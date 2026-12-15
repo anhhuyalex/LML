@@ -27,10 +27,10 @@ such blocks exist.
 
 ## Main declarations
 
-* `SpinGlasses.poissonCountingMeasure`: the counting measure of the first `N n` points of each
+* `ProbabilityTheory.poissonCountingMeasure`: the counting measure of the first `N n` points of each
   block.
-* `SpinGlasses.iIndepFun_hasLaw_poissonCountingMeasure_apply`: the counts of disjoint measurable
-  sets of finite mean measure are independent, and `M(A)` is `Po(μ A)`.
+* `ProbabilityTheory.iIndepFun_hasLaw_poissonCountingMeasure_apply`: the counts of disjoint
+  measurable sets of finite mean measure are independent, and `M(A)` is `Po(μ A)`.
 -/
 
 @[expose] public section
@@ -38,7 +38,7 @@ such blocks exist.
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S : Type*} [MeasurableSpace S]
 
@@ -431,4 +431,4 @@ theorem identDistrib_poissonCountingMeasure_canonical {Ω : Type*} [MeasurableSp
     hB.hasLaw_infinitePi hlaw (measurable_pi_iff.2 hBm).aemeasurable
   exact (hπ.identDistrib .id).comp measurable_poissonCountingMeasure
 
-end SpinGlasses
+end ProbabilityTheory

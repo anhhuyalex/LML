@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Foundations.Concentration
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletInvariance
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 

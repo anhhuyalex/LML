@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletLogSum
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.LogSum
 
 /-!
 # The law of a marked sum of a ζ-Poisson process
@@ -20,7 +20,7 @@ i.i.d. positive `Xₙ` with `0 < E X^ζ < ∞`, then `∑ uₙ Xₙ` has the law
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S : Type*} [MeasurableSpace S]
 
@@ -286,4 +286,4 @@ theorem integral_log_marked_sum_mul_eq
   rw [e, h1, h2]
   ring
 
-end SpinGlasses
+end ProbabilityTheory

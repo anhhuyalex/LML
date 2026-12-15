@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletTransform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
 
 /-!
 # The logarithm of the total mass of the ζ-Poisson process
@@ -21,7 +21,7 @@ Lemma 2.1 (`x ↦ log x ≤ x ^ a / a`); the negative part by a polynomial lower
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 
 /-- If the total mass `∑ x` is below `s`, then no atom exceeds `s`: `M (Ioi s) < 1`.  No sign
@@ -281,4 +281,4 @@ theorem ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top {Ω : Type*} [Me
   ae_all_iff.2 fun _ =>
     ae_poissonCountingMeasure_Ioi_prod_univ_lt_top hζ ρ ν r hBm hB hlaw hμ (by positivity)
 
-end SpinGlasses
+end ProbabilityTheory

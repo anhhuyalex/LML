@@ -5,24 +5,23 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximationCountable
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.Countable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
 public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 
 /-!
 # Theorem 1.3 of Panchenko with a bounded continuous function of the Gram matrix
 
-In `SpinGlasses.exists_continuousOn_gram_approx_countable` the function `F` of the Gram matrix is
-continuous on the closed set of matrices `Q` for which `(Cz (Q l l'))` and `(Cy (Q l l'))` are
+In `ProbabilityTheory.exists_continuousOn_gram_approx_countable` the function `F` of the Gram matrix
+is continuous on the closed set of matrices `Q` for which `(Cz (Q l l'))` and `(Cy (Q l l'))` are
 positive semidefinite. The book has a bounded continuous function of all the entries, and it uses
-this form with weak convergence of overlap arrays in Section 3.6. The Tietze extension theorem
-gives this form. The statement is for atomic measures on the unit sphere, as in the book: the
-bounds on the variances are then `Cz 1` and `Cy 1`, and the covariance functions are only needed
-on `[-1, 1]`.
+this form with weak convergence of overlap arrays in Section 3.6. The Tietze extension theorem gives
+this form. The statement is for atomic measures on the unit sphere, as in the book: the bounds on
+the variances are then `Cz 1` and `Cy 1`, and the covariance functions are only needed on `[-1, 1]`.
 
 ## Main declarations
 
-* `SpinGlasses.exists_boundedContinuousFunction_gram_approx`: Theorem 1.3.
+* `ProbabilityTheory.exists_boundedContinuousFunction_gram_approx`: Theorem 1.3.
 
 ## References
 
@@ -36,7 +35,7 @@ open scoped NNReal Matrix BoundedContinuousFunction RealInnerProductSpace
 
 universe u u' v
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- The matrices `Q` for which the entrywise image `(C (Q l l'))` is positive semidefinite form a
 closed set, for a continuous function `C`. -/
@@ -109,4 +108,4 @@ theorem exists_boundedContinuousFunction_gram_approx {Cz Cy : ℝ → ℝ}
     ⟨posSemidef_of_integral_mul_eq hz hzD j, posSemidef_of_integral_mul_eq hy hyD j⟩
   simpa only [hFG] using h
 
-end SpinGlasses
+end ProbabilityTheory

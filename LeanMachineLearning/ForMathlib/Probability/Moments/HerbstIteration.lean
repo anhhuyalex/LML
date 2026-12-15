@@ -12,6 +12,7 @@ public import Mathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubExponential
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.AlmostSureLimit
 
 /-!
 # Exponential moments from a variance bound
@@ -190,89 +191,6 @@ private theorem integral_exp_mul_sub_integral_le_of_variance_exp_mul_le_of_ae_bo
     _ ≤ Real.exp (-(c * m)) ^ 2 * (V * c ^ 2 * ∫ x, Real.exp (2 * c * X x) ∂μ) :=
       mul_le_mul_of_nonneg_left (hV c hc) (sq_nonneg _)
     _ = _ := by ring
-
-
-private theorem lintegral_le_of_tendsto_of_lintegral_le
-    {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {l : Filter ι}
-    [l.NeBot] [l.IsCountablyGenerated] {F : ι → Ω → ℝ≥0∞} {f : Ω → ℝ≥0∞} {B : ℝ≥0∞}
-    (hm : ∀ n, AEMeasurable (F n) μ) (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => F n x) l (𝓝 (f x)))
-    (hb : ∀ n, ∫⁻ x, F n x ∂μ ≤ B) : ∫⁻ x, f x ∂μ ≤ B := by
-  calc
-    _ = ∫⁻ x, liminf (fun n => F n x) l ∂μ :=
-      lintegral_congr_ae (hlim.mono fun _ hx => hx.liminf_eq.symm)
-    _ ≤ liminf (fun n => ∫⁻ x, F n x ∂μ) l := lintegral_liminf_le' hm
-    _ ≤ B := liminf_le_of_frequently_le' (Eventually.of_forall hb).frequently
-
-private theorem lintegral_exp_mul_sub_prod
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
-    {g : Ω → ℝ} (hg : AEMeasurable g μ) (t : ℝ) :
-    (∫⁻ z : Ω × Ω, ENNReal.ofReal (Real.exp (t * (g z.1 - g z.2))) ∂μ.prod μ) =
-      (∫⁻ x, ENNReal.ofReal (Real.exp (t * g x)) ∂μ) *
-        (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * g x))) ∂μ) := by
-  simp only [mul_sub, Real.exp_sub, div_eq_mul_inv, ← Real.exp_neg,
-    ENNReal.ofReal_mul (Real.exp_pos _).le]
-  exact lintegral_prod_mul (hg.const_mul t).exp.ennreal_ofReal
-    (hg.const_mul t).neg.exp.ennreal_ofReal
-
-private theorem lintegral_exp_mul_prod_lintegral_exp_neg_le_of_tendsto
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
-    {X : Ω → ℝ} {Y : ℕ → Ω → ℝ} (hm : ∀ n, AEMeasurable (Y n) μ)
-    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => Y n x) atTop (𝓝 (X x)))
-    {t : ℝ} {B : ℝ≥0∞}
-    (hB : ∀ n, (∫⁻ x, ENNReal.ofReal (Real.exp (t * Y n x)) ∂μ) *
-      (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * Y n x))) ∂μ) ≤ B) :
-    (∫⁻ x, ENNReal.ofReal (Real.exp (t * X x)) ∂μ) *
-      (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * X x))) ∂μ) ≤ B := by
-  let F (n : ℕ) (z : Ω × Ω) := ENNReal.ofReal (Real.exp (t * (Y n z.1 - Y n z.2)))
-  let f (z : Ω × Ω) := ENNReal.ofReal (Real.exp (t * (X z.1 - X z.2)))
-  have hFm (n : ℕ) : AEMeasurable (F n) (μ.prod μ) := by
-    have hfst : AEMeasurable (fun z : Ω × Ω => Y n z.1) (μ.prod μ) := (hm n).comp_fst
-    have hsnd : AEMeasurable (fun z : Ω × Ω => Y n z.2) (μ.prod μ) := (hm n).comp_snd
-    exact ((hfst.sub hsnd).const_mul t).exp.ennreal_ofReal
-  have hFlim : ∀ᵐ z ∂μ.prod μ, Tendsto (fun n => F n z) atTop (𝓝 (f z)) := by
-    have hfst := (Measure.quasiMeasurePreserving_fst (μ := μ) (ν := μ)).ae hlim
-    have hsnd := (Measure.quasiMeasurePreserving_snd (μ := μ) (ν := μ)).ae hlim
-    filter_upwards [hfst, hsnd] with z hz₁ hz₂
-    have hc : Continuous fun s : ℝ => Real.exp (t * s) := by fun_prop
-    exact ENNReal.tendsto_ofReal (hc.continuousAt.tendsto.comp (hz₁.sub hz₂))
-  have hX : AEMeasurable X μ := aemeasurable_of_tendsto_metrizable_ae atTop hm hlim
-  rw [← lintegral_exp_mul_sub_prod hX t]
-  refine lintegral_le_of_tendsto_of_lintegral_le hFm hFlim fun n => ?_
-  change (∫⁻ z : Ω × Ω, ENNReal.ofReal (Real.exp (t * (Y n z.1 - Y n z.2))) ∂μ.prod μ) ≤ B
-  rw [lintegral_exp_mul_sub_prod (hm n) t]
-  exact hB n
-
-private theorem lintegral_exp_mul_ne_zero
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [NeZero μ]
-    {X : Ω → ℝ} (hX : AEMeasurable X μ) (t : ℝ) :
-    (∫⁻ x, ENNReal.ofReal (Real.exp (t * X x)) ∂μ) ≠ 0 := by
-  intro h
-  have hz := (lintegral_eq_zero_iff' (hX.const_mul t).exp.ennreal_ofReal).mp h
-  obtain ⟨x, hx⟩ := hz.exists
-  exact (ne_of_gt (ENNReal.ofReal_pos.mpr (Real.exp_pos (t * X x)))) hx
-
-private theorem integrable_exp_mul_of_lintegral_exp_mul_prod_ne_top
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [NeZero μ]
-    {X : Ω → ℝ} (hX : AEMeasurable X μ) {t : ℝ}
-    (h : (∫⁻ x, ENNReal.ofReal (Real.exp (t * X x)) ∂μ) *
-      (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * X x))) ∂μ) ≠ ⊤) :
-    Integrable (fun x => Real.exp (t * X x)) μ ∧
-      Integrable (fun x => Real.exp (-(t * X x))) μ := by
-  have hp := (hX.const_mul t).exp
-  have hn := (hX.const_mul t).neg.exp
-  have hp₀ := lintegral_exp_mul_ne_zero hX t
-  have hn₀ : (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * X x))) ∂μ) ≠ 0 := by
-    simpa only [neg_mul] using lintegral_exp_mul_ne_zero hX (-t)
-  constructor
-  · refine (lintegral_ofReal_ne_top_iff_integrable hp.aestronglyMeasurable
-      (ae_of_all _ fun _ => (Real.exp_pos _).le)).mp ?_
-    intro ht
-    exact h (by rw [ht, ENNReal.top_mul hn₀])
-  · refine (lintegral_ofReal_ne_top_iff_integrable (by
-      simpa only [Pi.neg_apply] using hn.aestronglyMeasurable)
-      (ae_of_all _ fun _ => (Real.exp_pos _).le)).mp ?_
-    intro ht
-    exact h (by rw [ht, ENNReal.mul_top hp₀])
 
 
 private theorem nonneg_of_variance_exp_truncation_le

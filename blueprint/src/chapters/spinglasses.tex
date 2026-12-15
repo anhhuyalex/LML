@@ -33,7 +33,7 @@ Aizenman--Sims--Starr representation of the free energy increments, with the Lea
 Remark~\ref{rem:sg:ass-deviation}). Section~\ref{sec:sg:gram-approx} proves Theorem~1.3 (the Gram matrix approximation of Gibbs
 averages) and applies it to the increments $A_N$ (Eq.~(1.73)), with the Lean files
 \texttt{ForMathlib/Probability/Moments/SubGaussian.lean}, \texttt{GaussianExp.lean}, \texttt{GaussianContinuity.lean},
-\texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/AsymptoticGibbsApproximation.lean}, \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/AsymptoticGibbsApproximationCountable.lean} (the countable-atom case), \texttt{ForMathlib/MeasureTheory/Integral/TsumNonneg.lean} and \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/AizenmanSimsStarrApproximation.lean}
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GramApproximation/Finite.lean}, \texttt{ForMathlib/Probability/Distributions/Gaussian/GramApproximation/Countable.lean} (the countable-atom case), \texttt{ForMathlib/MeasureTheory/Integral/TsumNonneg.lean} and \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/AizenmanSimsStarrApproximation.lean}
 (deviations in Remark~\ref{rem:sg:gram-deviation}; background and a scorecard against the book in Section~\ref{sec:sg:gram-background}, and on the factor $a_N$ in Section~\ref{sec:sg:aN-limit}). Section~\ref{sec:sg:asymptotic-gibbs} treats the overlap array of the replicas
 (Eq.~(1.74)): it is positive semidefinite and exchangeable, and its annealed laws have weak limits with the same properties, which is the input of
 the Dovbysh--Sudakov theorem; the Lean files are \texttt{ForMathlib/Probability/ExchangeableMixture.lean},
@@ -42,7 +42,7 @@ the Dovbysh--Sudakov theorem; the Lean files are \texttt{ForMathlib/Probability/
 (deviations in Remark~\ref{rem:sg:asymptotic-deviation}).
 Section~\ref{sec:sg:aldous-hoover} covers Section~1.4 of the book: the general tools
 (the $L^2$ projection equality, the Coding Lemma and the sequential decoupling), de Finetti's theorem for exchangeable sequences (Lemma~1.5, Eq.~(1.88), Theorem~1.6), the Aldous--Hoover representation of weakly exchangeable arrays (Eq.~(1.89), Lemma~1.6, Eq.~(1.94), Theorem~1.5) and of separately exchangeable arrays (Theorem~1.4), each with its converse.
-Section~\ref{sec:sg:dovbysh-sudakov} proves the Dovbysh--Sudakov representation (Theorem~1.7) in the form of a function $h(w,u,\cdot)\in L^2(0,1)$; Section~\ref{sec:sg:reconstruction} proves Lemma~1.7 (measurable reconstruction of the random measure, up to an isometry, for a fixed law on a separable Hilbert space); Section~\ref{sec:sg:gibbs-measure} then produces the asymptotic Gibbs measure of the SK model, a measurable family of probability measures on the unit ball of $L^2(0,1)$ (Theorem~\ref{thm:sg:asymptotic-gibbs-measure}). The Lean files of these three sections are \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakov.lean} (with \texttt{DovbyshSudakovGaussian.lean} and \texttt{DovbyshSudakovLimit.lean}), \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakovReconstruction.lean} and \texttt{SpinGlasses/Panchenko/AsymptoticGibbs/AsymptoticGibbsMeasure.lean}, with the general tools \texttt{ForMathlib/LinearAlgebra/Matrix/CholeskyInfinite.lean}, \texttt{ForMathlib/Probability/EmpiricalConvergence.lean}, \texttt{ForMathlib/MeasureTheory/Measure/ProbabilityMeasureMeasurable.lean}, \texttt{ForMathlib/MeasureTheory/Function/LpSectionMeasurable.lean} and \texttt{ForMathlib/Analysis/InnerProductSpace/GramIsometry.lean}. Section~\ref{sec:sg:poisson} starts Chapter~2 of the book: Poisson point processes (the constructive definition, the Existence Theorem~2.5 and the Mapping, Superposition and Marking Theorems~2.1--2.3, and the Equivalence Theorem~2.4), with the Lean files \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcess.lean}, \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcessTransform.lean}, \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcessEquivalence.lean}, \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcessPartition.lean} and \texttt{ForMathlib/Probability/Distributions/Poisson/}. Section~\ref{sec:sg:pd} gives the first part of Section~2.2 of the book: the Poisson--Dirichlet intensity, Lemma~2.1, the decreasing enumeration of the points and the weights of $\mathrm{PD}(\zeta)$, then the homogeneity of the intensity, the Marking--Rescaling Theorem~2.6, the integrability of $\log\sum_{x\in\Pi}x$ and the log-sum identity of Lemma~2.2, with the Lean files \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichlet.lean}, \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletTransform.lean} and \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletLogSum.lean}. What remains open for Chapter~1 is the passage to the limit $a_N\to1$ (Section~\ref{sec:sg:aN-limit}) and, from the book's Chapter~3, the use of Theorem~1.3 for random Ruelle cascades (the countable-atom statement is now Theorem~\ref{thm:sg:gram13-countable}).
+Section~\ref{sec:sg:dovbysh-sudakov} proves the Dovbysh--Sudakov representation (Theorem~1.7) in the form of a function $h(w,u,\cdot)\in L^2(0,1)$; Section~\ref{sec:sg:reconstruction} proves Lemma~1.7 (measurable reconstruction of the random measure, up to an isometry, for a fixed law on a separable Hilbert space); Section~\ref{sec:sg:gibbs-measure} then produces the asymptotic Gibbs measure of the SK model, a measurable family of probability measures on the unit ball of $L^2(0,1)$ (Theorem~\ref{thm:sg:asymptotic-gibbs-measure}). The Lean files of these three sections are \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakov.lean} (with \texttt{DovbyshSudakovGaussian.lean} and \texttt{DovbyshSudakovLimit.lean}), \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakovReconstruction.lean} and \texttt{SpinGlasses/Panchenko/AsymptoticGibbs/AsymptoticGibbsMeasure.lean}, with the general tools \texttt{ForMathlib/LinearAlgebra/Matrix/CholeskyInfinite.lean}, \texttt{ForMathlib/Probability/EmpiricalConvergence.lean}, \texttt{ForMathlib/MeasureTheory/Measure/ProbabilityMeasureMeasurable.lean}, \texttt{ForMathlib/MeasureTheory/Function/LpSectionMeasurable.lean} and \texttt{ForMathlib/Analysis/InnerProductSpace/GramIsometry.lean}. Section~\ref{sec:sg:poisson} starts Chapter~2 of the book: Poisson point processes (the constructive definition, the Existence Theorem~2.5 and the Mapping, Superposition and Marking Theorems~2.1--2.3, and the Equivalence Theorem~2.4), with the Lean files \texttt{ForMathlib/Probability/PointProcess/Poisson/Basic.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/Transform.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/IntensityUniqueness.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/Partition.lean} and \texttt{ForMathlib/Probability/Distributions/Poisson/}. Section~\ref{sec:sg:pd} gives the first part of Section~2.2 of the book: the Poisson--Dirichlet intensity, Lemma~2.1, the decreasing enumeration of the points and the weights of $\mathrm{PD}(\zeta)$, then the homogeneity of the intensity, the Marking--Rescaling Theorem~2.6, the integrability of $\log\sum_{x\in\Pi}x$ and the log-sum identity of Lemma~2.2, with the Lean files \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Basic.lean}, \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Transform.lean} and \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/LogSum.lean}. What remains open for Chapter~1 is the passage to the limit $a_N\to1$ (Section~\ref{sec:sg:aN-limit}) and, from the book's Chapter~3, the use of Theorem~1.3 for random Ruelle cascades (the countable-atom statement is now Theorem~\ref{thm:sg:gram13-countable}).
 
 
 \medskip\noindent\textbf{Notation.}
@@ -1845,10 +1845,10 @@ $(w|x|)^k\le k!\,e^{w|x|}$; the case $w=0=k$ is the bound of the total mass by $
 \end{proof}
 
 \begin{lemma}[Elementary inequalities for the truncation]\label{lem:sg:clamp}
-  \lean{SpinGlasses.abs_log_le_add_inv, SpinGlasses.abs_log_sub_log_clamp_le, SpinGlasses.abs_clamp_sub_clamp_le,
-        Real.mul_abs_log_sub_log_le, SpinGlasses.abs_log_clamp_sub_le, SpinGlasses.abs_log_clamp_le,
-        SpinGlasses.abs_sub_comp_clamp_le, SpinGlasses.inv_finset_sum_mul_le, SpinGlasses.sum_mul_pos,
-        SpinGlasses.abs_clamp_le, SpinGlasses.abs_two_cosh_clamp_le, SpinGlasses.abs_exp_clamp_le}
+  \lean{ProbabilityTheory.abs_log_le_add_inv, ProbabilityTheory.abs_log_sub_log_clamp_le, ProbabilityTheory.abs_clamp_sub_clamp_le,
+        Real.mul_abs_log_sub_log_le, ProbabilityTheory.abs_log_clamp_sub_le, ProbabilityTheory.abs_log_clamp_le,
+        ProbabilityTheory.abs_sub_comp_clamp_le, ProbabilityTheory.inv_finset_sum_mul_le, ProbabilityTheory.sum_mul_pos,
+        ProbabilityTheory.abs_clamp_le, ProbabilityTheory.abs_two_cosh_clamp_le, ProbabilityTheory.abs_exp_clamp_le}
   \leanok
 Let $a\ge0$. (i) $|\log x|\le x+x^{-1}$ for $x>0$. (ii) $|\log x-\log T_a(x)|\le e^{-a}(x+x^{-1})$ for $x>0$. (iii) $T_a$ is $1$-Lipschitz, $\log T_a\in[-a,a]$,
 and $|\log T_a(x)-\log T_a(x')|\le e^a|x-x'|$. (iv) If $\varphi>0$ and $\varphi(x)\le Ae^{|x|}$, then
@@ -1868,9 +1868,9 @@ because $3|x|-2a\ge|x|$. (v) Jensen's inequality for the convex function $x\maps
 \end{proof}
 
 \begin{theorem}[Truncation of the Gibbs free energy, Panchenko Eqs.~(1.65), (1.68)--(1.72)]\label{thm:sg:gibbs-truncation}
-  \lean{SpinGlasses.integral_sum_mul_exp_abs_le, SpinGlasses.integrable_integral_le_of_le_sum_exp_abs,
-        SpinGlasses.integrable_sum_mul_comp, SpinGlasses.integrable_log_sum_mul_comp,
-        SpinGlasses.abs_integral_log_sub_integral_log_clamp_le}
+  \lean{ProbabilityTheory.integral_sum_mul_exp_abs_le, ProbabilityTheory.integrable_integral_le_of_le_sum_exp_abs,
+        ProbabilityTheory.integrable_sum_mul_comp, ProbabilityTheory.integrable_log_sum_mul_comp,
+        ProbabilityTheory.abs_integral_log_sub_integral_log_clamp_le}
   \leanok
   \uses{lem:sg:absmoment, lem:sg:clamp}
 Let $\varphi:\mathbb R\to(0,\infty)$ be continuous with $\varphi(x)\le Ae^{|x|}$ and $\varphi(x)^{-1}\le Be^{|x|}$, let $g_i$ ($i\in\iota$) be measurable and
@@ -1890,7 +1890,7 @@ Lemma~\ref{lem:sg:absmoment} ($\mathbb E\big[\sum_iw_ie^{3|g_i|}\big]\le2e^{9v/2
 \end{proof}
 
 \begin{theorem}[Polynomial approximation, Panchenko Eq.~(1.66)]\label{thm:sg:poly}
-  \lean{SpinGlasses.exists_polynomial_integral_log_approx}
+  \lean{ProbabilityTheory.exists_polynomial_integral_log_approx}
   \leanok
   \uses{thm:sg:gibbs-truncation}
 In the setting of Theorem~\ref{thm:sg:gibbs-truncation}, for every $\varepsilon>0$ there are $a\ge0$ and a polynomial $p$, depending only on $\varepsilon,v,\varphi,A,B$, such that
@@ -1906,8 +1906,8 @@ $|\mathbb E[\log T_a(X_a)]-\mathbb E[p(X_a)]|\le\varepsilon/2$. Combine with The
 
 \begin{theorem}[Replica expansion, Panchenko Eq.~(1.67)]\label{thm:sg:gibbs-replica}
   \lean{ProbabilityTheory.HasGaussianLaw.reindex, ProbabilityTheory.integral_comp_comp_eq_integral_multivariateGaussian,
-        ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal, SpinGlasses.integral_pow_sum_mul_comp_eq,
-        SpinGlasses.integral_eval_sum_mul_comp_eq}
+        ProbabilityTheory.map_toLp_dotProduct_pi_gaussianReal, ProbabilityTheory.integral_pow_sum_mul_comp_eq,
+        ProbabilityTheory.integral_eval_sum_mul_comp_eq}
   \leanok
   \uses{lem:sg:gram}
 Let $(g_i)_{i\in\iota}$ be a centered Gaussian family, $\psi$ bounded and measurable and $w$ a probability vector. Then for every $k$
@@ -1926,8 +1926,8 @@ $\mathcal N(0,S_j)$ (Lemma~\ref{lem:sg:gram}, the first part), and $\mathbb E\bi
 \begin{lemma}[Continuity of Gaussian integrals in the covariance matrix]\label{lem:sg:gausscont}
   \lean{ProbabilityTheory.continuousOn_integral_multivariateGaussian,
         ProbabilityTheory.continuousOn_integral_multivariateGaussian_of_bcf,
-        SpinGlasses.continuousOn_integral_prod_multivariateGaussian,
-        SpinGlasses.abs_integral_prod_multivariateGaussian_le}
+        ProbabilityTheory.continuousOn_integral_prod_multivariateGaussian,
+        ProbabilityTheory.abs_integral_prod_multivariateGaussian_le}
   \leanok
 Let $g$ be bounded and continuous on $\mathbb R^k$ with values in a real normed space. Then $S\mapsto\int g\,d\mathcal N(0,S)$ is continuous on the cone of positive semidefinite matrices.
 Consequently, for $\psi$ continuous with $|\psi|\le M$ and a continuous covariance function $C$, the replica functional
@@ -1944,8 +1944,8 @@ The bound is $|\prod_l\psi(x_l)|\le M^k$ against a probability measure; continui
 \end{proof}
 
 \begin{theorem}[Theorem~1.3: Gram matrix approximation of the Gibbs free energy, Panchenko Eq.~(1.64)]\label{thm:sg:gram13}
-  \lean{SpinGlasses.exists_gram_approx, SpinGlasses.exists_gram_approx_free_energy, SpinGlasses.sum_prod_mul_comp_castLE,
-        SpinGlasses.sum_mul_sum_comm, SpinGlasses.exists_continuousOn_gram_approx}
+  \lean{ProbabilityTheory.exists_gram_approx, ProbabilityTheory.exists_gram_approx_free_energy, ProbabilityTheory.sum_prod_mul_comp_castLE,
+        ProbabilityTheory.sum_mul_sum_comm, ProbabilityTheory.exists_continuousOn_gram_approx}
   \leanok
   \uses{thm:sg:poly, thm:sg:gibbs-replica, lem:sg:gausscont}
 Let $C_z,C_y:\mathbb R\to\mathbb R$ be continuous, $v_z,v_y\ge0$, $\varepsilon>0$. There are $m\in\mathbb N$ and a bounded function $F$ on $m\times m$ matrices, continuous
@@ -1968,15 +1968,15 @@ uses that a principal submatrix of a positive semidefinite matrix is positive se
 \end{proof}
 
 \begin{theorem}[Theorem~1.3 for countably many atoms]\label{thm:sg:gram13-countable}
-  \lean{SpinGlasses.exists_continuousOn_gram_approx_countable,
-        SpinGlasses.tendsto_integral_log_trunc,
-        SpinGlasses.integrable_tsum_mul_comp,
-        SpinGlasses.tendsto_sum_pi_trunc,
-        SpinGlasses.hasSum_prod_pi,
-        SpinGlasses.sum_pi_subtype,
+  \lean{ProbabilityTheory.exists_continuousOn_gram_approx_countable,
+        ProbabilityTheory.tendsto_integral_log_trunc,
+        ProbabilityTheory.integrable_tsum_mul_comp,
+        ProbabilityTheory.tendsto_sum_pi_trunc,
+        ProbabilityTheory.hasSum_prod_pi,
+        ProbabilityTheory.sum_pi_subtype,
         Filter.tendsto_atTop_finset_of_monotone,
-        SpinGlasses.inv_finset_sum_mul_le,
-        SpinGlasses.sum_mul_pos,
+        ProbabilityTheory.inv_finset_sum_mul_le,
+        ProbabilityTheory.sum_mul_pos,
         MeasureTheory.ae_summable_and_integrable_tsum_of_nonneg}
   \leanok
   \uses{thm:sg:gram13}
@@ -1998,10 +1998,10 @@ We return to the notation of Section~\ref{sec:sg:ass}: $G'_u=\mathrm{count.tilte
 and the cavity fields $z,y$ with covariances $2\beta^2a_NR$ and $\beta^2a_NR^2$ (Theorem~\ref{thm:sg:cavity-cov}; the factor $\beta$ is absorbed into $z,y$).
 
 \begin{lemma}[Jensen bounds for Gibbs averages]\label{lem:sg:jensen}
-  \lean{MeasureTheory.integral_log_le_log_integral, SpinGlasses.integral_sum_mul_le,
-        SpinGlasses.log_two_le_integral_log_sum_mul_two_cosh, SpinGlasses.integral_log_sum_mul_two_cosh_le,
-        SpinGlasses.zero_le_integral_log_sum_mul_exp, SpinGlasses.integral_log_sum_mul_exp_le,
-        SpinGlasses.exp_le_exp_abs_mul, SpinGlasses.inv_exp_le_exp_abs_mul, Real.two_cosh_le_exp_abs_mul,
+  \lean{MeasureTheory.integral_log_le_log_integral, ProbabilityTheory.integral_sum_mul_le,
+        ProbabilityTheory.log_two_le_integral_log_sum_mul_two_cosh, ProbabilityTheory.integral_log_sum_mul_two_cosh_le,
+        ProbabilityTheory.zero_le_integral_log_sum_mul_exp, ProbabilityTheory.integral_log_sum_mul_exp_le,
+        ProbabilityTheory.exp_le_exp_abs_mul, ProbabilityTheory.inv_exp_le_exp_abs_mul, Real.two_cosh_le_exp_abs_mul,
         Real.inv_two_cosh_le_exp_abs_mul}
   \leanok
   \uses{lem:sg:absmoment, thm:sg:gibbs-truncation}
@@ -2597,15 +2597,16 @@ description of the marginals this is $\mathbb E\big[\mathbf 1_A(X)\prod_{i\in t}
 \end{proof}
 
 \paragraph{Exchangeable sequences.}
-A sequence $(s_l)_{l\in\mathbb N}$ of random variables with values in a measurable space $E$ is \emph{exchangeable} if $(s_{e(l)})_{l}\overset d=(s_l)_{l}$ for every bijection $e:\mathbb N\to\mathbb N$ (equality of laws on $E^{\mathbb N}$).
-This is the hypothesis \texttt{hexch} of all statements below; no structure or definition is introduced. Panchenko's Eq.~(1.81) asks for this only for permutations moving finitely many indices. The two are equivalent
-(the restriction of a bijection of $\mathbb N$ to finitely many coordinates is the restriction of a finite permutation), but this equivalence is \emph{not} formalized; every theorem below is proved under the invariance for all bijections.
+A sequence $(s_l)_{l\in\mathbb N}$ of random variables with values in a measurable space $E$ is \emph{exchangeable} if $(s_{e(l)})_{l}\overset d=(s_l)_{l}$ for every permutation $e$ of $\mathbb N$ that moves only finitely many indices (equality of laws on $E^{\mathbb N}$).
+This is Panchenko's Eq.~(1.81) and the hypothesis \texttt{hexch} of all statements below; no structure or definition is introduced. The law is then invariant under every injection of $\mathbb N$, in particular under every bijection (Lemma~\ref{lem:sg:subseq}), so nothing is lost by asking for finitely many indices only.
 This is the form produced by mixtures of i.i.d.\ sequences (Lemma~\ref{lem:sg:mixture}) and used for the overlap array in Theorem~\ref{thm:sg:annealed-gram}.
 
 \begin{lemma}[Invariance along injections, Eq.~(1.84)]\label{lem:sg:subseq}
-  \lean{Equiv.Perm.exists_extending_pair,
-        SpinGlasses.identDistrib_comp_of_exchangeable,
-        SpinGlasses.identDistrib_subsequence_of_exchangeable}
+  \lean{Equiv.Perm.exists_extending_pair_of_finite,
+        ProbabilityTheory.identDistrib_comp_of_finite_perm,
+        Function.Injective.exists_perm_finite_eqOn,
+        ProbabilityTheory.identDistrib_comp_of_forall_finset,
+        ProbabilityTheory.identDistrib_comp_injective_of_finite_perm}
   \leanok
 Let $(s_l)$ be exchangeable. (a) If $a,b:\iota\to\mathbb N$ are injective and $\iota$ is finite, then $(s_{a(i)})_{i\in\iota}\overset d=(s_{b(i)})_{i\in\iota}$. (b) For every injective $\theta:\mathbb N\to\mathbb N$,
 $(s_{\theta(l)})_{l\in\mathbb N}\overset d=(s_l)_{l\in\mathbb N}$; in particular this holds for the subsequence along any infinite $I\subseteq\mathbb N$ enumerated increasingly.
@@ -2613,7 +2614,7 @@ $(s_{\theta(l)})_{l\in\mathbb N}\overset d=(s_l)_{l\in\mathbb N}$; in particular
 
 \begin{proof}
   \leanok
-(a) Two injections of a finite set into $\mathbb N$ differ by a permutation of $\mathbb N$: extend the bijection $a(\iota)\to b(\iota)$ to a permutation $e$ (permutations of the finite set $a(\iota)\cup b(\iota)$ extended by the identity),
+(a) Two injections of a finite set into $\mathbb N$ differ by a permutation of $\mathbb N$: extend the bijection $a(\iota)\to b(\iota)$ to a permutation $e$ that moves only finitely many indices (a permutation of the finite set $a(\iota)\cup b(\iota)$, extended by the identity),
 so $b=e\circ a$ and the claim follows by applying the exchangeability under $e$ and then restricting to the coordinates $a(\iota)$. (b) The laws of the two sequences on $E^{\mathbb N}$ agree if all their finite-dimensional marginals
 agree (Mathlib: \texttt{identDistrib\_iff\_forall\_finset\_identDistrib}), and for a finite set $J$ of coordinates this is (a) with $a=\theta|_J$ and $b=\mathrm{id}_J$.
 \end{proof}
@@ -2671,20 +2672,19 @@ Lemma~\ref{lem:sg:mixture}: a mixture of i.i.d.\ sequences is invariant under ev
 
 \paragraph{Weakly exchangeable arrays.}
 A symmetric array is a family $(s_c)_{c\in\operatorname{Sym}^2(\mathbb N)}$ indexed by unordered pairs $c=\{l,l'\}$ (diagonal pairs allowed), $s_{l,l'}=s_{\{l,l'\}}=s_{l',l}$; indexing by pairs makes the symmetry automatic. It is \emph{weakly exchangeable} if
-$(s_{e(c)})_{c}\overset d=(s_c)_{c}$ for every bijection $e:\mathbb N\to\mathbb N$, where $e$ acts on pairs by $e\{l,l'\}=\{e(l),e(l')\}$ (equality of laws on $E^{\operatorname{Sym}^2(\mathbb N)}$). As for sequences this is a hypothesis \texttt{hexch}, not a structure; invariance under
-finitely supported permutations only (the book's Eq.~(1.87)) is equivalent, but that equivalence is not formalized. The values lie in a nonempty standard Borel space $E$. This is the form satisfied by the overlap array of Section~\ref{sec:sg:asymptotic-gibbs}
+$(s_{e(c)})_{c}\overset d=(s_c)_{c}$ for every permutation $e$ of $\mathbb N$ that moves only finitely many indices, where $e$ acts on pairs by $e\{l,l'\}=\{e(l),e(l')\}$ (equality of laws on $E^{\operatorname{Sym}^2(\mathbb N)}$). As for sequences this is a hypothesis \texttt{hexch}, not a structure, and it implies invariance under all injections of the vertices (Lemma~\ref{lem:sg:subarray}). The values lie in a nonempty standard Borel space $E$. This is the form satisfied by the overlap array of Section~\ref{sec:sg:asymptotic-gibbs}
 (Eq.~(1.74) and the limit $\mu$), written there for ordered pairs.
 
 \begin{lemma}[Invariance along injections, Eq.~(1.89)]\label{lem:sg:subarray}
-  \lean{SpinGlasses.identDistrib_map_of_weakly_exchangeable}
+  \lean{ProbabilityTheory.identDistrib_sym2_map_injective_of_finite_perm}
   \leanok
 Let $(s_c)$ be weakly exchangeable and $\theta:\mathbb N\to\mathbb N$ injective. Then $(s_{\{\theta(l),\theta(l')\}})_{\{l,l'\}}\overset d=(s_{\{l,l'\}})_{\{l,l'\}}$.
 \end{lemma}
 
 \begin{proof}
   \leanok
-It suffices to compare finite-dimensional marginals (Mathlib: \texttt{identDistrib\_iff\_forall\_finset\_identDistrib}). For a finite set $J$ of pairs let $V$ be the finite set of their endpoints. Two injections of $V$ into $\mathbb N$ differ by a permutation of $\mathbb N$ (Lemma~\ref{lem:sg:subseq}(a)),
-so there is a bijection $e$ with $e(\theta(v))=v$ on $V$; then $s_{e(\theta(c))}=s_c$ for $c\in J$, and weak exchangeability under $e$ applied to the coordinates $\theta(c)$, $c\in J$, gives the claim.
+It suffices to compare finite-dimensional marginals (Mathlib: \texttt{identDistrib\_iff\_forall\_finset\_identDistrib}). For a finite set $J$ of pairs let $V$ be the finite set of their endpoints. Two injections of $V$ into $\mathbb N$ differ by a permutation of $\mathbb N$ that moves finitely many indices (Lemma~\ref{lem:sg:subseq}(a)),
+so there is such a permutation $e$ with $e(\theta(v))=v$ on $V$; then $s_{e(\theta(c))}=s_c$ for $c\in J$, and weak exchangeability under $e$ applied to the coordinates $\theta(c)$, $c\in J$, gives the claim.
 \end{proof}
 
 \begin{lemma}[Lemma~1.6 of the book]\label{lem:sg:lemma16}
@@ -2721,14 +2721,14 @@ This is the cell version of Theorem~\ref{thm:sg:seq-decoupling}: for $K\subseteq
 \end{proof}
 
 \begin{theorem}[Aldous--Hoover representation of weakly exchangeable arrays, Theorem~1.5 of the book, and its converse]\label{thm:sg:aldous-hoover}
-  \lean{SpinGlasses.identDistrib_vertexData_comp_equiv,
+  \lean{ProbabilityTheory.identDistrib_vertexData_sym2_comp_injective,
         ProbabilityTheory.identDistrib_vertexPair,
         ProbabilityTheory.condExp_vertexData_ae_eq_integral,
         ProbabilityTheory.map_vertexData_eq_compProd,
         ProbabilityTheory.measurable_reindex,
         ProbabilityTheory.infinite_even,
         Equiv.sym2Congr, Equiv.sym2Congr_apply, Equiv.sym2Congr_symm,
-        SpinGlasses.exists_equiv_fix_even, ProbabilityTheory.mem_range_vertexMap,
+        ProbabilityTheory.exists_injective_fix_even, ProbabilityTheory.mem_range_vertexMap,
         ProbabilityTheory.mk_mem_range_map,
         ProbabilityTheory.comap_vertexData, ProbabilityTheory.comap_vertexData_iSup,
         ProbabilityTheory.infinite_vertexSet, ProbabilityTheory.cells_vertexData,
@@ -2765,12 +2765,12 @@ The converse: relabelling the vertices by a bijection $e$ turns $(u_l)$ into $(u
 \end{proof}
 
 \paragraph{Curried arrays and Gram-type laws.}
-The overlap array of Section~\ref{sec:sg:asymptotic-gibbs} is a \emph{curried} array $A=(A_{l,l'})_{l,l'}$ which is only almost surely symmetric, with a law $\Lambda$ on $\mathbb R^{\mathbb N\times\mathbb N}$ invariant under $A\mapsto(A_{e(l),e(l')})_{l,l'}$ for every bijection $e$ of $\mathbb N$. The next two statements transfer Theorem~\ref{thm:sg:aldous-hoover} to this form.
+The overlap array of Section~\ref{sec:sg:asymptotic-gibbs} is a \emph{curried} array $A=(A_{l,l'})_{l,l'}$ which is only almost surely symmetric, with a law $\Lambda$ on $\mathbb R^{\mathbb N\times\mathbb N}$ invariant under $A\mapsto(A_{e(l),e(l')})_{l,l'}$ for every permutation $e$ of $\mathbb N$ that moves only finitely many indices. The next two statements transfer Theorem~\ref{thm:sg:aldous-hoover} to this form.
 
 \begin{theorem}[Theorem~1.5 for a curried array]\label{thm:sg:aldous-hoover-curried}
   \lean{ProbabilityTheory.exists_aldousHoover_representation_of_curried}
   \leanok
-Let $R=(R_{l,l'})_{l,l'\in\mathbb N}$ be a random array with values in a nonempty standard Borel space $E$ such that almost surely $R_{l,l'}=R_{l',l}$ for all $l,l'$, and $(R_{e(l),e(l')})_{l,l'}\overset d=(R_{l,l'})_{l,l'}$ for every bijection $e$ of $\mathbb N$. Then the conclusion of Theorem~\ref{thm:sg:aldous-hoover} holds for $(R_{l,l'})_{(l,l')\in\mathbb N\times\mathbb N}$.
+Let $R=(R_{l,l'})_{l,l'\in\mathbb N}$ be a random array with values in a nonempty standard Borel space $E$ such that almost surely $R_{l,l'}=R_{l',l}$ for all $l,l'$, and $(R_{e(l),e(l')})_{l,l'}\overset d=(R_{l,l'})_{l,l'}$ for every permutation $e$ of $\mathbb N$ that moves only finitely many indices. Then the conclusion of Theorem~\ref{thm:sg:aldous-hoover} holds for $(R_{l,l'})_{(l,l')\in\mathbb N\times\mathbb N}$.
 \end{theorem}
 
 \begin{proof}
@@ -2783,7 +2783,7 @@ Put $s_{\{a,b\}}=R_{\min(a,b),\max(a,b)}$; this is measurable for the pairs, and
   \lean{ProbabilityTheory.exists_aldousHoover_representation_of_gram,
         ProbabilityTheory.exists_aldousHoover_representation_of_gram_set}
   \leanok
-Let $\Lambda$ be a probability measure on $\mathbb R^{\mathbb N\times\mathbb N}$ which is concentrated on symmetric arrays with unit diagonal ($A_{l,l'}=A_{l',l}$ and $A_{l,l}=1$) and invariant under $A\mapsto(A_{e(l),e(l')})_{l,l'}$ for every bijection $e$ of $\mathbb N$. Then there is a measurable $f:[0,1]^4\to\mathbb R$, symmetric in its two middle arguments, such that $\Lambda$ is the law of
+Let $\Lambda$ be a probability measure on $\mathbb R^{\mathbb N\times\mathbb N}$ which is concentrated on symmetric arrays with unit diagonal ($A_{l,l'}=A_{l',l}$ and $A_{l,l}=1$) and invariant under $A\mapsto(A_{e(l),e(l')})_{l,l'}$ for every permutation $e$ of $\mathbb N$ that moves only finitely many indices. Then there is a measurable $f:[0,1]^4\to\mathbb R$, symmetric in its two middle arguments, such that $\Lambda$ is the law of
 \[\Big(\mathbf 1_{l=l'}+\mathbf 1_{l\ne l'}\,f\big(w,u_l,u_{l'},x_{\{l,l'\}}\big)\Big)_{l,l'\in\mathbb N},\]
 with $w$, $(u_l)$, $(x_c)_{c\in\operatorname{Sym}^2(\mathbb N)}$ independent and uniform on $[0,1]$.
 \end{theorem}
@@ -2797,7 +2797,7 @@ Apply Theorem~\ref{thm:sg:aldous-hoover-curried} to the identity array on $(\mat
 Theorem~\ref{thm:sg:aldous-hoover-gram} applies to the asymptotic overlap law $\mu$ of Theorem~\ref{thm:sg:asymptotic-overlap}: that theorem gives a probability measure concentrated on the closed set of symmetric, unit diagonal, positive semidefinite arrays with entries in $[-1,1]$ which is exchangeable. The Lean declaration \texttt{exists\_aldousHoover\_representation\_of\_gram\_set} takes exactly this form of hypothesis (the Gram set has measure one) and so applies to any limit produced by Theorem~\ref{thm:sg:asymptotic-overlap}, without restating its hypotheses. Positive semidefiniteness and the bound are not used here; that they force $f$ not to depend on the cell noise $x_{\{l,l'\}}$ is the Dovbysh--Sudakov theorem, formalized in Section~\ref{sec:sg:dovbysh-sudakov}.
 
 \paragraph{Separately exchangeable arrays.}
-An array $(s_{l,l'})_{l,l'\in\mathbb N}$ with values in a nonempty standard Borel space $E$ is \emph{separately exchangeable} if $(s_{e_1(l),e_2(l')})_{l,l'}\overset d=(s_{l,l'})_{l,l'}$ for every pair of bijections $e_1,e_2$ of $\mathbb N$ (Eq.~(1.76); as above, a hypothesis \texttt{hexch} on all bijections, not only finitely supported ones).
+An array $(s_{l,l'})_{l,l'\in\mathbb N}$ with values in a nonempty standard Borel space $E$ is \emph{separately exchangeable} if $(s_{e_1(l),e_2(l')})_{l,l'}\overset d=(s_{l,l'})_{l,l'}$ for every pair of permutations $e_1,e_2$ of $\mathbb N$ that move only finitely many indices (Eq.~(1.76); as above, a hypothesis \texttt{hexch}).
 
 \begin{lemma}[Restrictions of an i.i.d.\ family to disjoint index sets are independent]\label{lem:sg:iid-split}
   \lean{MeasureTheory.Measure.indepFun_restrict_infinitePi_of_disjoint,
@@ -2813,7 +2813,7 @@ The $\sigma$-algebras generated by the coordinates in two disjoint sets of indic
 \end{proof}
 
 \begin{lemma}[Invariance along injections, Lemma~\ref{lem:sg:subarray} for separately exchangeable arrays]\label{lem:sg:subarray-sep}
-  \lean{SpinGlasses.identDistrib_map_of_separately_exchangeable}
+  \lean{ProbabilityTheory.identDistrib_prodMap_injective_of_finite_perm}
   \leanok
 For injections $\theta_1,\theta_2:\mathbb N\to\mathbb N$, $(s_{\theta_1(l),\theta_2(l')})_{l,l'}\overset d=(s_{l,l'})_{l,l'}$.
 \end{lemma}
@@ -2821,7 +2821,7 @@ For injections $\theta_1,\theta_2:\mathbb N\to\mathbb N$, $(s_{\theta_1(l),\thet
 \begin{proof}
   \leanok
 \uses{lem:sg:subseq}
-As in Lemma~\ref{lem:sg:subarray}: compare finite-dimensional marginals and extend the restrictions of $\theta_1,\theta_2$ to the finitely many rows and columns involved to bijections $e_1,e_2$ of $\mathbb N$.
+As in Lemma~\ref{lem:sg:subarray}: compare finite-dimensional marginals and extend the restrictions of $\theta_1,\theta_2$ to the finitely many rows and columns involved to permutations $e_1,e_2$ of $\mathbb N$ that move finitely many indices.
 \end{proof}
 
 \begin{lemma}[The analogue of Lemma~1.6 for rectangles of cells]\label{lem:sg:lemma16-sep}
@@ -2850,8 +2850,7 @@ The same argument as for Theorem~\ref{thm:sg:cond-indep-array}, with Lemma~\ref{
 \end{proof}
 
 \begin{theorem}[Aldous--Hoover representation of separately exchangeable arrays, Theorem~1.4 of the book, and its converse]\label{thm:sg:aldous-hoover-sep}
-  \lean{ProbabilityTheory.exists_injective_fix_even,
-        ProbabilityTheory.identDistrib_vertexData_comp_inj,
+  \lean{        ProbabilityTheory.identDistrib_vertexData_comp_inj,
         ProbabilityTheory.identDistrib_rowColPair,
         ProbabilityTheory.measurable_oddEntry,
         ProbabilityTheory.range_vertexRow,
@@ -2889,20 +2888,20 @@ The converse: permuting rows and columns by $e_1,e_2$ permutes $(u_l)$, $(v_{l'}
 \item \emph{Norm equality as an integral.} The equality case of Lemma~\ref{lem:sg:l2proj} is stated with $\int(\mathbb E[f\mid\mathscr M_i])^2$ rather than with the $L^2$ norms in the book, because this is the form in which the exchangeability arguments produce it.
 \item \emph{Hypothesis only for the functions used.} The book assumes the conditioning identity for all bounded continuous $f$; Theorem~\ref{thm:sg:seq-decoupling} needs it only for the functions that occur in the product, and the filtration $\mathscr G_k$ is arbitrary.
 It is the forward half of Mathlib's characterization of conditional independence (\texttt{iCondIndepFun\_iff}), which requires a standard Borel ambient space that is not needed here.
-\item \emph{Exchangeability under all bijections.} Panchenko's Eq.~(1.81) uses finite permutations; we assume invariance of the law of the whole sequence under every bijection of $\mathbb N$ (see the paragraph on exchangeable sequences). The two are equivalent but the equivalence is not formalized.
+\item \emph{Exchangeability under finite permutations.} As in the book (Eqs.~(1.76), (1.78), (1.81)), the hypotheses ask for invariance only under permutations that move finitely many indices. The book uses the invariance along infinite subsequences (Eqs.~(1.84), (1.89)) without proof; it is Lemmas~\ref{lem:sg:subseq}, \ref{lem:sg:subarray} and~\ref{lem:sg:subarray-sep}, which hold for arbitrary index sets.
 \item \emph{Bounded measurable test functions and a standard Borel state space.} Lemma~\ref{lem:sg:lemma15} and Theorem~\ref{thm:sg:cond-indep} are stated for bounded \emph{measurable} $f$ (the book takes bounded continuous $f$; nothing in the proof needs continuity, and this avoids any approximation step), and the sequence takes values in an arbitrary nonempty standard Borel space instead of $\mathbb R$; the latter is what the array case needs, where the de Finetti theorem is applied to a sequence of arrays.
 \item \emph{Eq.~(1.88) for arbitrary infinite $K$.} The book states it for a set $I$ with infinite complement and indices in $I$; Theorem~\ref{thm:sg:cond-indep} takes any infinite $K$ and distinct indices outside $K$. Lemma~1.5 is proved through the equality of $L^2$ norms (Lemma~\ref{lem:sg:lemma15}(a)) and Lemma~\ref{lem:sg:l2proj}, as in the book.
 \item \emph{The mixture is identified directly.} The book concludes de Finetti's theorem by representing the conditional law; here the identification of the law of $(Y_i)$ with the mixture $\int\kappa^{\otimes\mathbb N}$ (Lemma~\ref{lem:sg:cond-iid}) is done on measurable boxes. For this the kernel form of the coding lemma from Mathlib (\texttt{Kernel.exists\_measurable\_map\_eq\_unitInterval}) is used directly; the transport statement \texttt{identDistrib\_coding} of Lemma~\ref{lem:sg:coding} is not needed for sequences (it is meant for the array case, where the pair of an array entry and the vertex noise must be coded).
 \item \emph{The coding lemma is not proved from scratch.} The book builds the quantile function by hand; here the existence of the kernel and of its uniform representation are Mathlib's \texttt{condDistrib} and \texttt{Kernel.exists\_measurable\_map\_eq\_unitInterval}, and the new content is the assembly into an identity of laws.
-\item \emph{Arrays are indexed by unordered pairs.} The book writes a symmetric array as $(s_{l,l'})_{l,l'}$ with $s_{l,l'}=s_{l',l}$ and the noise $x_{l,l'}=x_{l',l}$; we index both by $\operatorname{Sym}^2(\mathbb N)$, so that no symmetry hypothesis is needed. Weak exchangeability is invariance under every bijection of the vertices acting on pairs (compare Remark item on exchangeability under bijections). The Lean statement of Theorem~\ref{thm:sg:aldous-hoover} compares the arrays as functions on ordered pairs $(l,l')$, the nesting of the noise is $((w,(u_l)),(x_c))$, and the values are in an arbitrary nonempty standard Borel space (the book has real values).
+\item \emph{Arrays are indexed by unordered pairs.} The book writes a symmetric array as $(s_{l,l'})_{l,l'}$ with $s_{l,l'}=s_{l',l}$ and the noise $x_{l,l'}=x_{l',l}$; we index both by $\operatorname{Sym}^2(\mathbb N)$, so that no symmetry hypothesis is needed. Weak exchangeability is invariance under the permutations of finitely many vertices acting on pairs. The Lean statement of Theorem~\ref{thm:sg:aldous-hoover} compares the arrays as functions on ordered pairs $(l,l')$, the nesting of the noise is $((w,(u_l)),(x_c))$, and the values are in an arbitrary nonempty standard Borel space (the book has real values).
 The pair-indexed form $\mathrm{IdentDistrib}(\omega\mapsto(p\mapsto s_{[(e p_1,e p_2)]}(\omega)),\,\omega\mapsto(p\mapsto s_{[p]}(\omega)))$ suggested for the overlap array is the same statement composed with $p\mapsto[p]$. The curried form $R:\Omega\to\mathbb N\to\mathbb N\to E$ used for the overlap array ($\Lambda\circ(A\mapsto(A_{e(l),e(l')}))^{-1}=\Lambda$) is bridged to the $\operatorname{Sym}^2$-indexed form by Theorems~\ref{thm:sg:aldous-hoover-curried} and~\ref{thm:sg:aldous-hoover-gram}: the almost sure symmetry of $R$ is what allows $s$ to be defined on $\operatorname{Sym}^2(\mathbb N)$. We index by unordered pairs because the weak-exchangeability hypothesis is naturally an invariance under bijections of the vertices acting on pairs, and a symmetric array indexed by ordered pairs would carry an extra symmetry constraint through every lemma.
 \item \emph{Odd and even vertices; the set $I$.} The book fixes an arbitrary infinite set $I$ of vertices with infinite complement; we take $I$ to be the odd numbers. The vertex array of the odd vertex $2a+1$ is the sub-array on $\{2a+1\}\cup\{\text{even vertices}\}$, reindexed by $\kappa_a(0)=2a+1$, $\kappa_a(m+1)=2m$. The reindexing $\kappa$, the vertex arrays $S$ and the cell noise $Z$ are not Lean definitions: they are obtained inside the proof together with their defining equations, and every auxiliary lemma takes them as hypotheses with these equations, which keeps the lemmas reusable (for instance for separately exchangeable arrays). Lemma~\ref{lem:sg:lemma16} and Theorem~\ref{thm:sg:cond-indep-array} are stated for arbitrary sets $C$, $K$ of pairs satisfying the sandwich condition, not only for the pairs inside $V$.
 \item \emph{Symmetrization.} The book obtains a function $f$ symmetric in its two middle arguments by a symmetrization remark; here it is made explicit: the two vertex variables are ordered, $f(w,u,u',x)=H(X(w,u),X(w,u'),x)$ for $u\le u'$ and with the arguments swapped otherwise. This is legitimate because the conditional law $\nu$ of an entry given the two adjacent vertex arrays is symmetric almost everywhere (Lemma~\ref{lem:sg:cond-swap}); no explicit averaging of $f$ is needed.
 \item \emph{Shared lemmas.} Lemmas~1.5 and~1.6 are derived from one exhaustion principle (Lemma~\ref{lem:sg:exhaustion}) and Eqs.~(1.88) and~(1.94) from one decoupling statement for cells (Theorem~\ref{thm:sg:seq-decoupling}); the conditional independence in the array case is proved through the general mixture statement of Lemma~\ref{lem:sg:cond-iid}(a), in which the coordinate laws $\kappa_i$ differ from coordinate to coordinate, the sequence case (b) being its special case.
 \item \emph{The coding lemma, again.} For arrays the statement \texttt{identDistrib\_coding} of Lemma~\ref{lem:sg:coding} is still not used: after fixing the kernel $\nu$ of an entry given the two adjacent vertex arrays, Mathlib's \texttt{Kernel.exists\_measurable\_map\_eq\_unitInterval} codes it directly.
 \item \emph{Suggestions of the formalization review.} (i) Theorem~\ref{thm:sg:aldous-hoover} indeed applies the de Finetti theorem (Theorem~\ref{thm:sg:de-finetti}) verbatim to the sequence of vertex arrays, with state space $E'=E^{\operatorname{Sym}^2(\mathbb N)}$, which is standard Borel because $\operatorname{Sym}^2(\mathbb N)$ is countable. (ii) The converse is a reduction to the invariance of an infinite product measure under a bijection of the index set, used for the vertex noise and for the cell noise; it is about 50 lines rather than the expected 20, mostly measurability of the maps and the pushforward of the nested product. (iii) The array-update lemma shared with the sequential-learning files was not needed, since no coordinate-update argument occurs. (iv) The lemma rewriting a conditional expectation through \texttt{HasCondDistrib} was not moved to a shared file: Mathlib's \texttt{condExp\_ae\_eq\_integral\_condDistrib} is already the one-line rewrite used here, none of the new statements mentions \texttt{HasCondDistrib}, and moving it would only touch the sequential-learning files.
-\item \emph{Eq.~(1.96) is inlined.} The statement for unordered pairs, that the entry at $\{l,l'\}$ is a function of the two vertex arrays and the cell noise, is not a separate declaration; it is part of the proof of Theorem~\ref{thm:sg:aldous-hoover}. Also not formalized: the equivalence of finite-permutation and bijection weak exchangeability, and the unused transport lemma \texttt{identDistrib\_coding}.
-\item \emph{Separately exchangeable arrays: the route and the hypotheses.} The hypothesis of Theorem~\ref{thm:sg:aldous-hoover-sep} is invariance under all pairs of bijections of $\mathbb N$ (not finitely supported ones), and the cell noise is indexed by $\mathbb N\times\mathbb N$ (no symmetry is needed). The noise is nested as $\big((w,((u_l),(v_{l'}))),(x_c)\big)$. The independence of the row noise $(u_l)$ and the column noise $(v_{l'})$ is obtained by applying de Finetti's theorem once to the sequence of pairs $(S_k,T_k)$ of a row and a column vertex array and then reading $S$ off the even and $T$ off the odd i.i.d.\ variables (Lemma~\ref{lem:sg:iid-split}); I did not follow the book's order of arguments for this step and the book's text for Theorem~1.4 was not re-checked against it.
+\item \emph{Eq.~(1.96) is inlined.} The statement for unordered pairs, that the entry at $\{l,l'\}$ is a function of the two vertex arrays and the cell noise, is not a separate declaration; it is part of the proof of Theorem~\ref{thm:sg:aldous-hoover}. Also not formalized: the unused transport lemma \texttt{identDistrib\_coding}.
+\item \emph{Separately exchangeable arrays: the route and the hypotheses.} The hypothesis of Theorem~\ref{thm:sg:aldous-hoover-sep} is invariance under all pairs of permutations of $\mathbb N$ that move finitely many indices, and the cell noise is indexed by $\mathbb N\times\mathbb N$ (no symmetry is needed). The noise is nested as $\big((w,((u_l),(v_{l'}))),(x_c)\big)$. The independence of the row noise $(u_l)$ and the column noise $(v_{l'})$ is obtained by applying de Finetti's theorem once to the sequence of pairs $(S_k,T_k)$ of a row and a column vertex array and then reading $S$ off the even and $T$ off the odd i.i.d.\ variables (Lemma~\ref{lem:sg:iid-split}); I did not follow the book's order of arguments for this step and the book's text for Theorem~1.4 was not re-checked against it.
 \item \emph{Curried and Gram-type arrays.} The transfer to curried arrays defines the cell array through $\min$ and $\max$ of the two indices, so almost sure symmetry is the only property used. Theorem~\ref{thm:sg:aldous-hoover-gram} uses only symmetry and the unit diagonal of the law; positive semidefiniteness and the bound $|A_{l,l'}|\le1$ are not used, and the function $f$ is not shown to be bounded by $1$ or to be independent of the cell noise.
 \item \emph{Shared code.} The cell coding step is the generic Lemma \texttt{map\_codedCells\_eq\_compProd} (kernel of the cells given any vertex data, for any index set of cells), used for weakly and for separately exchangeable arrays; the injection-invariance of the vertex data is obtained from the sub-array lemma for $s$ itself (Lemma~\ref{lem:sg:subarray-sep}), by extending an injection of the odd numbers to an injection of $\mathbb N$ fixing the even numbers.
 \end{enumerate}
@@ -3243,7 +3242,7 @@ Chapter~2 of the book constructs the Ruelle probability cascades from Poisson po
 the first half of Section~2.1: the constructive definition of a Poisson process, the Existence Theorem~2.5 (the counts of disjoint sets are
 independent Poisson variables), and the Mapping, Superposition and Marking Theorems~2.1--2.3. The Equivalence Theorem~2.4 (independence of the
 construction from the decomposition of the mean measure) is proved below as well; Section~2.2 is in Section~\ref{sec:sg:pd}.
-The Lean files are \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcess.lean}, \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcessTransform.lean}, \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcessEquivalence.lean} (Campbell's formula and Theorem~2.4) and \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcessPartition.lean} (conditioning on a partition), with the general tools
+The Lean files are \texttt{ForMathlib/Probability/PointProcess/Poisson/Basic.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/Transform.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/IntensityUniqueness.lean} (Campbell's formula and Theorem~2.4) and \texttt{ForMathlib/Probability/PointProcess/Poisson/Partition.lean} (conditioning on a partition), with the general tools
 \texttt{ForMathlib/Probability/Distributions/Poisson/SumCountable.lean} (sums of Poisson variables),
 \texttt{ForMathlib/Probability/Distributions/Poisson/Thinning.lean} (Poisson splitting),
 \texttt{ForMathlib/Probability/Independence/Nonatomic.lean} (a nonatomic variable avoids an independent one) and
@@ -3257,15 +3256,15 @@ We write $\mu_n=r_n\nu_n$ with $r_n=\mu_n(S)\ge0$ and $\nu_n$ a probability meas
 \[B_n=\big(N_n,(X_{nl})_{l\ge0}\big),\qquad B_n\sim \mathrm{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N},\quad (B_n)_n\ \text{independent},\]
 the \emph{blocks}. The point configuration is recorded by its counting measure
 \[M=\sum_{n}\sum_{l<N_n}\delta_{X_{nl}},\qquad M(A)=\#\{(n,l):l<N_n,\ X_{nl}\in A\}\in[0,\infty],\]
-in Lean \texttt{SpinGlasses.poissonCountingMeasure}. Everything below is stated for \emph{any} probability space carrying such blocks
+in Lean \texttt{ProbabilityTheory.poissonCountingMeasure}. Everything below is stated for \emph{any} probability space carrying such blocks
 (hypotheses \texttt{hBm}: each $B_n$ measurable, \texttt{hB}: the $B_n$ independent, \texttt{hlaw}: the laws above);
 Lemma~\ref{thm:sg:poisson-blocks-exist} shows that they exist. No new structure or predicate ``is a Poisson process'' is introduced:
 ``$M$ is a Poisson process with mean measure $\mu=\sum_n r_n\nu_n$'' means exactly that these hypotheses hold.
 
 \begin{definition}[Counting measure of the blocks]\label{def:sg:poisson-counting}
-  \lean{SpinGlasses.poissonCountingMeasure,
-        SpinGlasses.poissonCountingMeasure_apply,
-        SpinGlasses.measurable_poissonCountingMeasure}
+  \lean{ProbabilityTheory.poissonCountingMeasure,
+        ProbabilityTheory.poissonCountingMeasure_apply,
+        ProbabilityTheory.measurable_poissonCountingMeasure}
   \leanok
 For counts $N:\mathbb N\to\mathbb N$ and points $X:\mathbb N\to\mathbb N\to S$, the counting measure is the measure $M=\sum_n\sum_{l<N_n}\delta_{X_{nl}}$ on $S$. This is a deterministic construction: probability enters only through the law of the blocks $(N_n,(X_{nl})_l)$. On a measurable set $A$ it evaluates to $M(A)=\sum_n\sum_{l<N_n}\mathbf 1_A(X_{nl})$, the number of sampled points in $A$ counted with multiplicity (an element of $[0,\infty]$). The map from all block coordinates $(N_n,(X_{nl})_l)_n$ to the measure $M$ is measurable for the Giry $\sigma$-algebra on measures on $S$ (the $\sigma$-algebra generated by evaluation at measurable sets), so $M$ is a random measure whenever the blocks are measurable.
 \end{definition}
@@ -3325,9 +3324,9 @@ Finite sums are Poisson by induction from Mathlib's theorem for two summands. Th
 \begin{lemma}[Distinctness of nonatomic samples]\label{lem:sg:poisson-distinct}
   \lean{ProbabilityTheory.IndepFun.measure_eq_zero,
         ProbabilityTheory.iIndepFun.ae_pairwise_ne,
-        SpinGlasses.ae_pairwise_ne_poissonBlocks,
-        SpinGlasses.poissonCountingMeasure_apply_eq_encard,
-        SpinGlasses.ae_poissonCountingMeasure_eq_encard}
+        ProbabilityTheory.ae_pairwise_ne_poissonBlocks,
+        ProbabilityTheory.poissonCountingMeasure_apply_eq_encard,
+        ProbabilityTheory.ae_poissonCountingMeasure_eq_encard}
   \leanok
 (a) If $X,Y$ are independent and the law of $Y$ has no atoms, then $\mathbb P(X=Y)=0$; a countable independent family with atomless laws is almost surely pairwise distinct.
 (b) Suppose $\nu_n$ has no atoms whenever $r_n\ne0$. Then almost surely the points $X_{nl}$, $l<N_n$, are pairwise distinct (over all blocks).
@@ -3340,7 +3339,7 @@ Finite sums are Poisson by induction from Mathlib's theorem for two summands. Th
 \end{proof}
 
 \begin{theorem}[Existence Theorem~2.5]\label{thm:sg:poisson-existence}
-  \lean{SpinGlasses.iIndepFun_hasLaw_poissonCountingMeasure_apply}
+  \lean{ProbabilityTheory.iIndepFun_hasLaw_poissonCountingMeasure_apply}
   \leanok
 Let $B_n$ be independent blocks with laws $\mathrm{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}$ and let $\mu=\sum_nr_n\nu_n$. Let $A_1,\dots,A_k$ be pairwise disjoint measurable sets. Then $M(A_1),\dots,M(A_k)$ are independent. If $\mu(A_i)<\infty$ then $M(A_i)\sim\mathrm{Po}(\mu(A_i))$, and if $\mu(A_i)=\infty$ then $M(A_i)=\infty$ almost surely.
 \end{theorem}
@@ -3352,17 +3351,17 @@ Put $A_0=S\setminus\bigcup_iA_i$ and sort $S$ into the $k+1$ cells with a measur
 \end{proof}
 
 \begin{lemma}[Blocks exist]\label{thm:sg:poisson-blocks-exist}
-  \lean{SpinGlasses.exists_poissonBlocks}
+  \lean{ProbabilityTheory.exists_poissonBlocks}
   \leanok
 For every $(r_n)$ and $(\nu_n)$ there is a probability measure on $\prod_n(\mathbb N\times S^{\mathbb N})$, namely $\bigotimes_n(\mathrm{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N})$, under which the coordinate maps are measurable, independent and have the laws above.
 \end{lemma}
 
 \begin{theorem}[Mapping Theorem~2.1]\label{thm:sg:poisson-map}
-  \lean{SpinGlasses.poissonCountingMeasure_map,
-        SpinGlasses.poissonBlocks_map,
-        SpinGlasses.poissonProcess_map,
-        SpinGlasses.nullSingletonClass_map_block,
-        SpinGlasses.ae_poissonProcess_map_eq_encard}
+  \lean{ProbabilityTheory.poissonCountingMeasure_map,
+        ProbabilityTheory.poissonBlocks_map,
+        ProbabilityTheory.poissonProcess_map,
+        ProbabilityTheory.nullSingletonClass_map_block,
+        ProbabilityTheory.ae_poissonProcess_map_eq_encard}
   \leanok
 Let $M$ come from blocks as above and $f:S\to S'$ be measurable. Then $f_*M=\sum_n\sum_{l<N_n}\delta_{f(X_{nl})}$ is the counting measure of the blocks $(N_n,(f(X_{nl}))_l)$, which have laws $\mathrm{Po}(r_n)\otimes(f_*\nu_n)^{\otimes\mathbb N}$ and are independent; its mean measure is $f_*\mu=\sum_nr_nf_*\nu_n$. Hence Theorem~\ref{thm:sg:poisson-existence} applies to $f_*M$. If moreover $f_*\mu$ has no atoms, then $f_*\nu_n$ has no atoms whenever $r_n\ne0$, and almost surely $f_*M(A)=\#(A\cap f(\Pi))$ for every measurable $A\subseteq S'$.
 \end{theorem}
@@ -3374,7 +3373,7 @@ Evaluate both sides on a measurable set. The block law is the image of $\mathrm{
 \end{proof}
 
 \begin{lemma}[Canonical law of block counting measures]\label{lem:sg:poisson-canonical-law}
-  \lean{SpinGlasses.identDistrib_poissonCountingMeasure_canonical}
+  \lean{ProbabilityTheory.identDistrib_poissonCountingMeasure_canonical}
   \leanok
 The law of the entire random counting measure of independent Poisson blocks agrees, as a Giry measure, with the law obtained from canonical product blocks with the same rates and sample laws.
 \end{lemma}
@@ -3383,9 +3382,9 @@ The joint law of the blocks is their infinite product by independence and the in
 \end{proof}
 
 \begin{theorem}[Superposition Theorem~2.2]\label{thm:sg:poisson-superposition}
-  \lean{SpinGlasses.poissonCountingMeasure_superposition,
-        SpinGlasses.poissonProcess_superposition,
-        SpinGlasses.ae_poissonProcess_superposition_eq_encard}
+  \lean{ProbabilityTheory.poissonCountingMeasure_superposition,
+        ProbabilityTheory.poissonProcess_superposition,
+        ProbabilityTheory.ae_poissonProcess_superposition_eq_encard}
   \leanok
 Let $B_{mn}$ be blocks with laws $\mathrm{Po}(r_{mn})\otimes\nu_{mn}^{\otimes\mathbb N}$ such that the families $(B_{mn})_n$ are independent over $m$ and the blocks are independent within each family. Let $M_m$ be the counting measure of $(B_{mn})_n$. Then $\sum_mM_m$ satisfies the conclusion of Theorem~\ref{thm:sg:poisson-existence} with $\mu=\sum_m\sum_nr_{mn}\nu_{mn}=\sum_m\mu_m$. If the laws $\nu_{mn}$ with $r_{mn}\ne0$ have no atoms, then almost surely $\sum_mM_m(A)$ is the cardinality of the intersection of $A$ with the union of all sampled points, for every measurable $A$.
 \end{theorem}
@@ -3397,11 +3396,11 @@ By the regrouping lemma the family $(B_{mn})_{(m,n)}$ is independent. Enumerate 
 \end{proof}
 
 \begin{theorem}[Marking Theorem~2.3]\label{thm:sg:poisson-marking}
-  \lean{SpinGlasses.poissonProcess_marking,
-        SpinGlasses.exists_markedPoissonBlocks,
-        SpinGlasses.nullSingletonClass_compProd,
-        SpinGlasses.ae_poissonProcess_marking_eq_encard,
-        SpinGlasses.iIndepFun_hasLaw_indepMarkedBlocks,
+  \lean{ProbabilityTheory.poissonProcess_marking,
+        ProbabilityTheory.exists_markedPoissonBlocks,
+        ProbabilityTheory.nullSingletonClass_compProd,
+        ProbabilityTheory.ae_poissonProcess_marking_eq_encard,
+        ProbabilityTheory.iIndepFun_hasLaw_indepMarkedBlocks,
         MeasureTheory.Measure.infinitePi_prod_map_zip}
   \leanok
 Let $K$ be a Markov kernel from $S$ to $S'$.
@@ -3419,11 +3418,11 @@ Let $K$ be a Markov kernel from $S$ to $S'$.
 
 \begin{lemma}[Campbell's formula and partition cells]\label{lem:sg:poisson-campbell}
   \lean{ProbabilityTheory.lintegral_natCast_poissonMeasure,
-        SpinGlasses.lintegral_poissonCountingMeasure,
-        SpinGlasses.hasCondDistrib_poissonBlockSamples,
-        SpinGlasses.hasLaw_partitionBlockCounts,
-        SpinGlasses.poissonCountingMeasure_partition_apply,
-        SpinGlasses.hasLaw_poissonCountingMeasure_partition_apply}
+        ProbabilityTheory.lintegral_poissonCountingMeasure,
+        ProbabilityTheory.hasCondDistrib_poissonBlockSamples,
+        ProbabilityTheory.hasLaw_partitionBlockCounts,
+        ProbabilityTheory.poissonCountingMeasure_partition_apply,
+        ProbabilityTheory.hasLaw_poissonCountingMeasure_partition_apply}
   \leanok
 Let $M$ come from blocks as above and $\mu=\sum_nr_n\nu_n$.
 (a) For measurable $f\ge0$, $\mathbb E\int f\,dM=\int f\,d\mu$. Neither independence of the blocks nor atomlessness is needed.
@@ -3440,8 +3439,8 @@ Let $M$ come from blocks as above and $\mu=\sum_nr_n\nu_n$.
   \lean{MeasureTheory.Measure.map_eq_of_finset_eval_eq,
         MeasureTheory.Measure.map_finset_eval_eq_of_disjoint,
         MeasureTheory.Measure.map_eq_of_disjoint_eval_eq,
-        SpinGlasses.hasLaw_poissonCountingMeasure_disjoint,
-        SpinGlasses.identDistrib_poissonCountingMeasure_of_intensity_eq}
+        ProbabilityTheory.hasLaw_poissonCountingMeasure_disjoint,
+        ProbabilityTheory.identDistrib_poissonCountingMeasure_of_intensity_eq}
   \leanok
 Let $M$ and $M'$ be the counting measures of two independent block families $(r_n,\nu_n)$ and $(r'_m,\nu'_m)$ (on possibly different probability spaces) with $\sum_nr_n\nu_n=\sum_mr'_m\nu'_m=\mu$. Then $M$ and $M'$ have the same law as random elements of the space of measures on $S$. More precisely, for pairwise disjoint measurable $A_1,\dots,A_k$ the vector $(M(A_i))_i$ has the product law whose $i$-th factor is $\mathrm{Po}(\mu(A_i))$ if $\mu(A_i)<\infty$ and the point mass at $\infty$ otherwise, and these finite-dimensional laws determine the law of the random measure.
 \end{theorem}
@@ -3453,11 +3452,11 @@ By Theorem~\ref{thm:sg:poisson-existence} the counts $M(A_i)$ are independent wi
 \end{proof}
 
 \begin{theorem}[Equivalence Theorem~2.4, conditional i.i.d.\ structure on a partition]\label{thm:sg:poisson-partition}
-  \lean{SpinGlasses.exists_identDistrib_restrict_poissonCountingMeasure,
-        SpinGlasses.poissonCountingMeasure_restrict_partition,
+  \lean{ProbabilityTheory.exists_identDistrib_restrict_poissonCountingMeasure,
+        ProbabilityTheory.poissonCountingMeasure_restrict_partition,
         MeasureTheory.Measure.measurable_restrict,
         ProbabilityTheory.sum_meas_smul_cond_of_iUnion_eq_univ,
-        SpinGlasses.measurable_poissonCountingMeasure_comp,
+        ProbabilityTheory.measurable_poissonCountingMeasure_comp,
         ProbabilityTheory.sum_meas_smul_cond,
         MeasureTheory.exists_measurable_partition_of_sigmaFinite,
         ProbabilityTheory.ae_all_mem_of_hasLaw_infinitePi}
@@ -3477,12 +3476,12 @@ By the law of total probability for the partition, $\mu=\sum_m\mu(A_m)\,p_m$, so
   \lean{ProbabilityTheory.integral_complex_pow_poissonMeasure,
         ProbabilityTheory.integral_prod_infinitePi_const,
         ProbabilityTheory.integral_prod_range_poisson_infinitePi,
-        SpinGlasses.ae_integrable_poissonCountingMeasure,
-        SpinGlasses.integral_cexp_integral_poissonCountingMeasure,
-        SpinGlasses.integral_cexp_dual_integral_poissonCountingMeasure,
+        ProbabilityTheory.ae_integrable_poissonCountingMeasure,
+        ProbabilityTheory.integral_cexp_integral_poissonCountingMeasure,
+        ProbabilityTheory.integral_cexp_dual_integral_poissonCountingMeasure,
         ProbabilityTheory.lintegral_exp_neg_sum_poisson_infinitePi,
-        SpinGlasses.lintegral_exp_neg_lintegral_poissonCountingMeasure,
-        SpinGlasses.ae_poissonCountingMeasure_apply_eq_top}
+        ProbabilityTheory.lintegral_exp_neg_lintegral_poissonCountingMeasure,
+        ProbabilityTheory.ae_poissonCountingMeasure_apply_eq_top}
   \leanok
   \uses{lem:sg:poisson-campbell, thm:sg:poisson-existence, thm:sg:poisson-blocks-exist}
 Let $M$ be the counting measure of independent blocks with intensity $\mu=\sum_nr_n\nu_n$ on $S$, so that $\int f\,dM$ is the sum of $f$ over the points of the process.
@@ -3514,9 +3513,9 @@ No integrability is needed, and both sides may be $0$.
 
 \begin{theorem}[Marks along an enumeration]\label{thm:sg:poisson-enumerated-marks}
   \lean{MeasureTheory.Measure.ext_of_lintegral_exp_neg_nat_mul,
-        SpinGlasses.identDistrib_poissonCountingMeasure_of_counts,
-        SpinGlasses.lintegral_exp_neg_tsum_marks,
-        SpinGlasses.map_tsum_marks_eq_map_lintegral}
+        ProbabilityTheory.identDistrib_poissonCountingMeasure_of_counts,
+        ProbabilityTheory.lintegral_exp_neg_tsum_marks,
+        ProbabilityTheory.map_tsum_marks_eq_map_lintegral}
   \leanok
   \uses{thm:sg:poisson-sum-transforms, thm:sg:poisson-equivalence, thm:sg:poisson-blocks-exist}
 \begin{enumerate}
@@ -3555,31 +3554,31 @@ Apply this to $nF$ for every $n\in\mathbb N$. The two laws on $[0,\infty]$ then 
 
 Section~2.2 of the book defines the Poisson--Dirichlet process $\mathrm{PD}(\zeta)$, $0<\zeta<1$, as follows. Let $\Pi$ be a Poisson process on $(0,\infty)$ with mean measure
 $\mu_\zeta(dx)=\zeta x^{-1-\zeta}\,dx$. Since $\mu_\zeta((0,\infty))=\infty$, the set $\Pi$ is infinite, and since $\mu_\zeta([q,\infty))=q^{-\zeta}<\infty$ for every $q>0$, only finitely many points lie above any level $q>0$, so $\Pi$ can be listed in decreasing order, $u_1\ge u_2\ge\dots>0$. The total mass $\sum_nu_n$ is finite (Lemma~2.1), and the normalized weights $v_n=u_n/\sum_lu_l$ form a random probability distribution on $\mathbb N$; its law is $\mathrm{PD}(\zeta)$. For a machine-learning reader: $(v_n)$ is a random ``Zipf-like'' distribution on $\mathbb N$ (heuristically $u_n\approx n^{-1/\zeta}$, since $\mu_\zeta([q,\infty))=q^{-\zeta}$; this heuristic is not formalized), and $\zeta$ controls how much mass the largest weights carry.
-This section describes the part of this construction that is formalized, in the files \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichlet.lean} (the process, Lemma~2.1), \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletTransform.lean} (homogeneity, Theorem~2.6) and \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletLogSum.lean} (Lemma~2.2 and Equation~(2.22)), \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletInvariance.lean} (Gaussian invariance and the order-free Lemma~2.3), \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletIdentities.lean} (the bridge to sums over block-indexed atoms), \texttt{SpinGlasses/Panchenko/Poisson/PoissonProcessIndepMarks.lean} (Gaussian marks independent of counts and masses), \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletGibbs.lean} (Lemma~2.3 as Gibbs series over block indices; see also the overview in Section~\ref{sec:sg:pd-overview}), and the general tools they use:
+This section describes the part of this construction that is formalized, in the files \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Basic.lean} (the process, Lemma~2.1), \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Transform.lean} (homogeneity, Theorem~2.6) and \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/LogSum.lean} (Lemma~2.2 and Equation~(2.22)), \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/GaussianMarks.lean} (Gaussian invariance and the order-free Lemma~2.3), \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletIdentities.lean} (the bridge to sums over block-indexed atoms), \texttt{ForMathlib/Probability/PointProcess/Poisson/IndepMarks.lean} (Gaussian marks independent of counts and masses), \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletGibbs.lean} (Lemma~2.3 as Gibbs series over block indices; see also the overview in Section~\ref{sec:sg:pd-overview}), and the general tools they use:
 \texttt{ForMathlib/Analysis/RpowTsum.lean} (subadditivity of $x^p$ for countable sums),
 \texttt{ForMathlib/MeasureTheory/Measure/NthLargestAtom.lean} (the decreasing enumeration of the atoms of a measure on $\mathbb R$) and
 \texttt{ForMathlib/MeasureTheory/Measure/RestrictPartition.lean} (restriction and decomposition of a measure along a partition).
-\emph{Status:} the intensity, the existence of the process, Lemma~2.1, the decreasing enumeration, and the definition and basic properties of the weights $v_n$ are formalized (Milestone 21A, \texttt{PoissonDirichlet.lean}). So are the homogeneity of $\mu_\zeta$, Theorem~2.6 (marking and rescaling, both as a statement about counts and as an equality in law of random measures), the integrability of $\log\sum_{x\in\Pi}x$, Lemma~2.2 (the log-sum identity) and Equation~(2.22) (independent extra factors), in \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletTransform.lean} and \texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletLogSum.lean} (Milestone 21B; see Subsections~\ref{sec:sg:pd-marking} and~\ref{sec:sg:pd-logsum}). Gaussian invariance and the Ghirlanda--Guerra identities for active block-index Gibbs weights and ranked weights are formalized (Theorems~\ref{thm:sg:pd-gg-blocks} and~\ref{thm:sg:pd-gg-ranked}). Uniqueness Theorem~2.8 is formalized in the abstract form of Theorem~\ref{thm:sg:pd-uniqueness} (with the explicit coefficients of Talagrand's identities (2.39) not computed; see there). The full marked-rank Bolthausen--Sznitman statement is not yet formalized.
+\emph{Status:} the intensity, the existence of the process, Lemma~2.1, the decreasing enumeration, and the definition and basic properties of the weights $v_n$ are formalized (Milestone 21A, \texttt{PoissonDirichlet.lean}). So are the homogeneity of $\mu_\zeta$, Theorem~2.6 (marking and rescaling, both as a statement about counts and as an equality in law of random measures), the integrability of $\log\sum_{x\in\Pi}x$, Lemma~2.2 (the log-sum identity) and Equation~(2.22) (independent extra factors), in \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Transform.lean} and \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/LogSum.lean} (Milestone 21B; see Subsections~\ref{sec:sg:pd-marking} and~\ref{sec:sg:pd-logsum}). Gaussian invariance and the Ghirlanda--Guerra identities for active block-index Gibbs weights and ranked weights are formalized (Theorems~\ref{thm:sg:pd-gg-blocks} and~\ref{thm:sg:pd-gg-ranked}). Uniqueness Theorem~2.8 is formalized in the abstract form of Theorem~\ref{thm:sg:pd-uniqueness} (with the explicit coefficients of Talagrand's identities (2.39) not computed; see there). The full marked-rank Bolthausen--Sznitman statement is not yet formalized.
 
 \medskip\noindent\textbf{How the process is represented.} As in Section~\ref{sec:sg:poisson}, we introduce no new notion of ``Poisson process''. A Poisson process with intensity $\mu_\zeta$ is a random counting measure $M=\sum_n\sum_{l<N_n}\delta_{X_{nl}}$ built from independent blocks $B_n=(N_n,(X_{nl})_l)\sim\mathrm{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}$ with $\sum_nr_n\nu_n=\mu_\zeta$. We write the sum of all points as the integral $\int_{(0,\infty)}x\,dM(x)$ with respect to $M$, so that ``$\sum_{x\in\Pi}x$'' is, in Lean, a lower Lebesgue integral \texttt{lintegral} of \texttt{ENNReal.ofReal} over \texttt{Ioi 0} with respect to \texttt{M $\omega$}, a value in $[0,\infty]$. We keep all sums in $[0,\infty]$ and only convert to real numbers at the end, because in Lean the real number ``$\infty$'' is $0$: a real-valued statement such as $\mathbb E(\sum x)^a<\infty$ would be vacuously true on an event where the sum is infinite.
 
 \begin{definition}[The intensity $\mu_\zeta$]\label{def:sg:pd-intensity}
-  \lean{SpinGlasses.zetaPoissonMeasure,
-        SpinGlasses.nullSingletonClass_zetaPoissonMeasure,
-        SpinGlasses.sigmaFinite_zetaPoissonMeasure}
+  \lean{ProbabilityTheory.zetaPoissonMeasure,
+        ProbabilityTheory.nullSingletonClass_zetaPoissonMeasure,
+        ProbabilityTheory.sigmaFinite_zetaPoissonMeasure}
   \leanok
 For $\zeta\in\mathbb R$, $\mu_\zeta$ is the measure on $\mathbb R$ with density $x\mapsto\zeta x^{-1-\zeta}\mathbf 1_{x>0}$ with respect to Lebesgue measure. It has no atoms and is $\sigma$-finite (for every real $\zeta$, because the density is finite at every point).
 \end{definition}
 
 \begin{lemma}[Mass and moments of $\mu_\zeta$]\label{lem:sg:pd-moments}
-  \lean{SpinGlasses.lintegral_zetaPoissonMeasure,
-        SpinGlasses.lintegral_zetaPoissonMeasure_indicator_rpow,
-        SpinGlasses.integral_Ioi_zeta_rpow_add,
-        SpinGlasses.integral_Ioi_zeta_rpow,
-        SpinGlasses.integral_Ioo_zeta_rpow,
-        SpinGlasses.zetaPoissonMeasure_Ioi_one,
-        SpinGlasses.zetaPoissonMeasure_Ioi_zero,
-        SpinGlasses.lintegral_zetaPoissonMeasure_Ici_rpow}
+  \lean{ProbabilityTheory.lintegral_zetaPoissonMeasure,
+        ProbabilityTheory.lintegral_zetaPoissonMeasure_indicator_rpow,
+        ProbabilityTheory.integral_Ioi_zeta_rpow_add,
+        ProbabilityTheory.integral_Ioi_zeta_rpow,
+        ProbabilityTheory.integral_Ioo_zeta_rpow,
+        ProbabilityTheory.zetaPoissonMeasure_Ioi_one,
+        ProbabilityTheory.zetaPoissonMeasure_Ioi_zero,
+        ProbabilityTheory.lintegral_zetaPoissonMeasure_Ici_rpow}
   \leanok
 Let $0<\zeta<1$. (a) $\mu_\zeta((1,\infty))=1$ and $\mu_\zeta((0,\infty))=\infty$. (b) $\int_{(0,1)}x\,\mu_\zeta(dx)=\zeta/(1-\zeta)$. (c) For $0\le a<\zeta$, $\int_{[1,\infty)}x^a\,\mu_\zeta(dx)=\zeta/(\zeta-a)$.
 \end{lemma}
@@ -3590,12 +3589,12 @@ Let $0<\zeta<1$. (a) $\mu_\zeta((1,\infty))=1$ and $\mu_\zeta((0,\infty))=\infty
 \end{proof}
 
 \begin{lemma}[Counting measures are sums of point masses; processes with a given $\sigma$-finite intensity exist]\label{lem:sg:pd-atomic}
-  \lean{SpinGlasses.poissonCountingMeasure_eq_sum_dirac,
-        SpinGlasses.lintegral_poissonCountingMeasure_eq_tsum,
-        SpinGlasses.poissonCountingMeasure_apply_eq_encard_index,
-        SpinGlasses.poissonCountingMeasure_apply_eq_top_or_natCast,
+  \lean{ProbabilityTheory.poissonCountingMeasure_eq_sum_dirac,
+        ProbabilityTheory.lintegral_poissonCountingMeasure_eq_tsum,
+        ProbabilityTheory.poissonCountingMeasure_apply_eq_encard_index,
+        ProbabilityTheory.poissonCountingMeasure_apply_eq_top_or_natCast,
         ProbabilityTheory.exists_probabilityMeasure_family_sum_smul_eq,
-        SpinGlasses.exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite}
+        ProbabilityTheory.exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite}
   \leanok
 \uses{thm:sg:poisson-blocks-exist}
 (a) The counting measure of blocks is $M=\sum_{q}\delta_{X_q}$, summed over the countable index set $\{q=(n,l):l<N_n\}$. Hence $\int f\,dM=\sum_qf(X_q)$ for measurable $f\ge0$, and $M(A)=\#\{q:X_q\in A\}$ takes values in $\mathbb N\cup\{\infty\}$ for every measurable $A$, even when some points coincide. (b) Let $\mu$ be a $\sigma$-finite measure on a nonempty space. Then $\mu=\sum_nr_n\nu_n$ with $r_n\ge0$ and $\nu_n$ probability measures; together with Lemma~\ref{thm:sg:poisson-blocks-exist}, there is a probability space carrying independent blocks whose counting measure is a Poisson process with intensity $\mu$.
@@ -3620,12 +3619,12 @@ For two summands this is $(x+y)^p\le x^p+y^p$ (in Mathlib); induction gives fini
 \end{proof}
 
 \begin{theorem}[Lemma~2.1: the total mass has a finite $a$-th moment]\label{thm:sg:pd-moment}
-  \lean{SpinGlasses.lintegral_poisson_sum_rpow_le,
-        SpinGlasses.integrable_poisson_sum_rpow,
-        SpinGlasses.integral_poisson_sum_rpow_le,
-        SpinGlasses.lintegral_lintegral_zeta_of_blocks,
-        SpinGlasses.integral_poisson_sum_rpow_le_of_blocks,
-        SpinGlasses.ae_lintegral_poisson_lt_top,
+  \lean{ProbabilityTheory.lintegral_poisson_sum_rpow_le,
+        ProbabilityTheory.integrable_poisson_sum_rpow,
+        ProbabilityTheory.integral_poisson_sum_rpow_le,
+        ProbabilityTheory.lintegral_lintegral_zeta_of_blocks,
+        ProbabilityTheory.integral_poisson_sum_rpow_le_of_blocks,
+        ProbabilityTheory.ae_lintegral_poisson_lt_top,
         MeasureTheory.Measure.measurable_lintegral_restrict}
   \leanok
 Let $0<a<\zeta<1$ and let $M$ be the counting measure of independent blocks with intensity $\mu_\zeta$. Then, with $S=\sum_{x\in\Pi}x=\int_{(0,\infty)}x\,dM(x)\in[0,\infty]$,
@@ -3669,17 +3668,17 @@ No choice of an ordering of the points is made: $u_n(M)$ is defined by a formula
 Part~(c) holds for arbitrary multiplicities of the atoms; we do not need to prove that $M=\sum_n\delta_{u_n}$ as measures, and we have not proved it. The hypothesis of (b), (c) holds for every counting measure of blocks by Lemma~\ref{lem:sg:pd-atomic}(a).
 
 \begin{definition}[The $\mathrm{PD}(\zeta)$ weights]\label{def:sg:pd-weights}
-  \lean{SpinGlasses.poissonDirichletWeight}
+  \lean{ProbabilityTheory.poissonDirichletWeight}
   \leanok
 For a measure $M$ on $\mathbb R$, $v_n(M)=u_n(M)\big/\sum_{l\ge0}u_l(M)$ (as a real number).
 \end{definition}
 
 \begin{theorem}[$\mathrm{PD}(\zeta)$ is well defined]\label{thm:sg:pd-weights}
-  \lean{SpinGlasses.measurable_poissonDirichletWeight,
-        SpinGlasses.antitone_poissonDirichletWeight,
-        SpinGlasses.hasSum_poissonDirichletWeight,
-        SpinGlasses.ae_poissonDirichletWeight,
-        SpinGlasses.exists_poissonDirichletWeight}
+  \lean{ProbabilityTheory.measurable_poissonDirichletWeight,
+        ProbabilityTheory.antitone_poissonDirichletWeight,
+        ProbabilityTheory.hasSum_poissonDirichletWeight,
+        ProbabilityTheory.ae_poissonDirichletWeight,
+        ProbabilityTheory.exists_poissonDirichletWeight}
   \leanok
 (a) For every $n$, $M\mapsto v_n(M)$ is measurable, and $v_0(M)\ge v_1(M)\ge\cdots$. If $0<\sum_lu_l(M)<\infty$ then $\sum_nv_n(M)=1$. (b) Let $0<\zeta<1$ and let $M$ be the counting measure of independent blocks with intensity $\mu_\zeta$. Almost surely: $u_n>0$ for all $n$, $\sum_nu_n<\infty$, and $(v_n)_{n\ge0}$ is a strictly positive, nonincreasing sequence with $\sum_nv_n=1$. (c) Such blocks exist, so the sequence $(v_n)$ is an almost surely defined random probability distribution on $\mathbb N$.
 \end{theorem}
@@ -3695,8 +3694,8 @@ For a measure $M$ on $\mathbb R$, $v_n(M)=u_n(M)\big/\sum_{l\ge0}u_l(M)$ (as a r
 The key property of the power-law intensity is that dilating all points multiplies it by a constant: the point process is ``self-similar''. This is what turns a random size-biased weight attached to each point into a deterministic rescaling of the whole configuration, and it is the reason the log-sum identity of the next subsection holds.
 
 \begin{lemma}[Homogeneity of $\mu_\zeta$]\label{lem:sg:pd-homogeneity}
-  \lean{SpinGlasses.zetaPoissonMeasure_map_mul,
-        SpinGlasses.zetaPoissonMeasure_Ioi}
+  \lean{ProbabilityTheory.zetaPoissonMeasure_map_mul,
+        ProbabilityTheory.zetaPoissonMeasure_Ioi}
   \leanok
 For $\zeta>0$ and $c>0$, the image of $\mu_\zeta$ under $u\mapsto uc$ is $c^{\zeta}\mu_\zeta$. In particular $\mu_\zeta\big((s,\infty)\big)=s^{-\zeta}$ for $s>0$.
 \end{lemma}
@@ -3707,17 +3706,17 @@ For a measurable $A$, $\mu_\zeta(\{u:uc\in A\})=\int_{A/c}\zeta u^{-1-\zeta}\,du
 \end{proof}
 
 \begin{definition}[The size-biased mark law $\nu_\zeta$]\label{def:sg:pd-tilt}
-  \lean{SpinGlasses.poissonMarkTilt}
+  \lean{ProbabilityTheory.poissonMarkTilt}
   \leanok
 Let $\tau$ be a law of a pair $(X,Y)$ with $X>0$ and $0<\mathbb EX^\zeta<\infty$. The size-biased law of $Y$ is $\nu_\zeta(B)=\mathbb E\big[X^\zeta\mathbf 1_B(Y)\big]\big/\mathbb EX^\zeta$. In Lean this is \texttt{poissonMarkTilt}, with the normalizing constant kept as an element of $[0,\infty]$, and it is a probability measure under the stated moment conditions.
 \end{definition}
 
 \begin{theorem}[Marking and rescaling: Theorem~2.6]\label{thm:sg:pd-marking}
-  \lean{SpinGlasses.poissonMarkTilt_isProbability,
-        SpinGlasses.zetaPoissonMeasure_prod_map_mul,
-        SpinGlasses.zetaPoissonMeasure_prod_map_mul_normalized,
-        SpinGlasses.poissonDirichlet_marked_transform,
-        SpinGlasses.identDistrib_poissonDirichlet_marked_transform}
+  \lean{ProbabilityTheory.poissonMarkTilt_isProbability,
+        ProbabilityTheory.zetaPoissonMeasure_prod_map_mul,
+        ProbabilityTheory.zetaPoissonMeasure_prod_map_mul_normalized,
+        ProbabilityTheory.poissonDirichlet_marked_transform,
+        ProbabilityTheory.identDistrib_poissonDirichlet_marked_transform}
   \leanok
 Let $0<\zeta$, let $\tau$ be a probability law of marks $(X,Y)\in(0,\infty)\times S$ with $m=\mathbb EX^\zeta\in(0,\infty)$ and let $\nu_\zeta$ be as above.
 (a) \emph{Intensity.} The image of $\mu_\zeta\otimes\tau$ under $(u,(x,y))\mapsto(ux,y)$ is $(m\,\mu_\zeta)\otimes\nu_\zeta$.
@@ -3736,13 +3735,13 @@ Let $0<\zeta$, let $\tau$ be a probability law of marks $(X,Y)\in(0,\infty)\time
 The identity $\mathbb E\log\sum_nu_nX_n=\mathbb E\log\sum_nu_n+\frac1\zeta\log\mathbb EX^\zeta$ needs that both expectations exist. The positive part of the logarithm is controlled by Lemma~2.1. The negative part is controlled by a lower tail bound: the total mass is unlikely to be small, because that would require that there is no point above a moderately small level.
 
 \begin{lemma}[Lower tail and integrability of $\log\sum_{x\in\Pi}x$]\label{lem:sg:pd-logint}
-  \lean{SpinGlasses.measure_Ioi_lt_one_of_lintegral_lt,
-        SpinGlasses.measure_lintegral_lt_le_of_blocks,
-        SpinGlasses.lintegral_ofReal_toReal_rpow_neg_lt_top,
+  \lean{ProbabilityTheory.measure_Ioi_lt_one_of_lintegral_lt,
+        ProbabilityTheory.measure_lintegral_lt_le_of_blocks,
+        ProbabilityTheory.lintegral_ofReal_toReal_rpow_neg_lt_top,
         Real.abs_log_le_rpow_add_rpow_neg,
-        SpinGlasses.integrable_log_toReal_of_tail,
-        SpinGlasses.integrable_log_lintegral_of_blocks,
-        SpinGlasses.ae_pos_of_tail}
+        ProbabilityTheory.integrable_log_toReal_of_tail,
+        ProbabilityTheory.integrable_log_lintegral_of_blocks,
+        ProbabilityTheory.ae_pos_of_tail}
   \leanok
 Let $0<\zeta<1$ and $T=\sum_{x\in\Pi}x$ for a Poisson process $\Pi$ with intensity $\mu_\zeta$. Then (a) $\mathbb P(T<s)\le s^{\zeta}$ for all $s>0$; (b) $\mathbb ET^{-\zeta/2}<\infty$, $T>0$ almost surely; (c) $\log T$ is integrable.
 \end{lemma}
@@ -3754,9 +3753,9 @@ Let $0<\zeta<1$ and $T=\sum_{x\in\Pi}x$ for a Poisson process $\Pi$ with intensi
 \end{proof}
 
 \begin{theorem}[Lemma~2.2: the log-sum identity]\label{thm:sg:pd-logsum}
-  \lean{SpinGlasses.lintegral_map_fst_Ioi,
-        SpinGlasses.lintegral_map_scale_fst,
-        SpinGlasses.integral_log_marked_sum_eq}
+  \lean{ProbabilityTheory.lintegral_map_fst_Ioi,
+        ProbabilityTheory.lintegral_map_scale_fst,
+        ProbabilityTheory.integral_log_marked_sum_eq}
   \leanok
 Let $0<\zeta<1$, let $\tau$ be a law of marks $t$, and let $X>0$ be a measurable function of the mark with $m=\mathbb EX^\zeta\in(0,\infty)$. Let $M$ be a Poisson process with intensity $\mu_\zeta\otimes\tau$, and let $M_0$ be any Poisson process with intensity $\mu_\zeta$. Then
 \[\mathbb E\log\Big(\sum_{(u,t)\in M}u\,X(t)\Big)=\mathbb E\log\Big(\sum_{u\in M_0}u\Big)+\frac1\zeta\log\mathbb EX^\zeta,\]
@@ -3770,8 +3769,8 @@ Replace the mark $t$ by the pair $(X(t),t)$, which turns $M$ into a process with
 \end{proof}
 
 \begin{theorem}[Equation~(2.22): independent extra factors]\label{thm:sg:pd-logsum-mul}
-  \lean{SpinGlasses.lintegral_prod_rpow_mul,
-        SpinGlasses.integral_log_marked_sum_mul_eq}
+  \lean{ProbabilityTheory.lintegral_prod_rpow_mul,
+        ProbabilityTheory.integral_log_marked_sum_mul_eq}
   \leanok
 Let $0<\zeta<1$, and let $M$ be a Poisson process with intensity $\mu_\zeta\otimes(\tau_X\otimes\tau_Z)$ on points $(u,(x,z))$, where $\tau_X,\tau_Z$ are laws on $(0,\infty)$ with $\mathbb EX^\zeta,\mathbb EZ^\zeta\in(0,\infty)$. Then
 \[\mathbb E\log\Big(\sum_{(u,(x,z))\in M}uxz\Big)=\mathbb E\log\Big(\sum_{(u,(x,z))\in M}uz\Big)+\frac1\zeta\log\mathbb EX^\zeta.\]
@@ -3784,7 +3783,7 @@ Apply Theorem~\ref{thm:sg:pd-logsum} twice to the same $M$ and the same referenc
 \end{proof}
 
 \begin{theorem}[Gaussian invariance of ranked Poisson--Dirichlet weights]\label{thm:sg:pd-gaussian-weights}
-  \lean{SpinGlasses.identDistrib_poissonDirichlet_gaussian_weights}
+  \lean{ProbabilityTheory.identDistrib_poissonDirichlet_gaussian_weights}
   \leanok
 Let $0<\zeta$ and $t\in\mathbb R$. Let independent Poisson blocks $B$ on a probability space $P$ have total intensity $\mu_\zeta\otimes\tau_t$, where $\tau_t$ is the law of $(\exp(t(g-t\zeta/2)),g-t\zeta)$ for a standard Gaussian $g$. Let independent reference blocks $B'$ on a possibly different probability space $Q$ have intensity $\mu_\zeta\otimes N(0,1)$. Mapping each point $(u,(x,y))$ of $B$ to $(ux,y)$ and then forgetting the marks, the sequence of normalized decreasing masses has the same law under $P$ as the normalized decreasing masses of $B'$ under $Q$.
 \end{theorem}
@@ -3794,12 +3793,12 @@ The Gaussian exponential multiplier has $\zeta$-moment one, and its size-biased 
 \end{proof}
 
 \begin{lemma}[Gaussian invariance of the marked counting measure, of all ranked masses, and finiteness on shells]\label{lem:sg:pd-gaussian-marked}
-  \lean{SpinGlasses.identDistrib_poissonDirichlet_gaussian_transform,
-        SpinGlasses.measurable_rankedMasses,
-        SpinGlasses.identDistrib_poissonDirichlet_gaussian_rankedMasses,
-        SpinGlasses.identDistrib_poissonDirichlet_gaussian_masses,
-        SpinGlasses.iUnion_Ioi_inv_succ_prod_univ,
-        SpinGlasses.ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top}
+  \lean{ProbabilityTheory.identDistrib_poissonDirichlet_gaussian_transform,
+        ProbabilityTheory.measurable_rankedMasses,
+        ProbabilityTheory.identDistrib_poissonDirichlet_gaussian_rankedMasses,
+        ProbabilityTheory.identDistrib_poissonDirichlet_gaussian_masses,
+        ProbabilityTheory.iUnion_Ioi_inv_succ_prod_univ,
+        ProbabilityTheory.ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top}
   \leanok
   \uses{thm:sg:pd-gaussian-weights, thm:sg:pd-marking}
 Work under the hypotheses of Theorem~\ref{thm:sg:pd-gaussian-weights}: $0<\zeta$, $t\in\mathbb R$, independent blocks $B$ whose total intensity is $\mu_\zeta\otimes\tau_t$, and independent reference blocks $B'$ whose total intensity is $\mu_\zeta\otimes N(0,1)$, possibly on a different probability space.
@@ -3813,14 +3812,14 @@ Part~(a) is the Marking Theorem (Theorem~\ref{thm:sg:pd-marking}) for the multip
 \end{proof}
 
 \begin{theorem}[Lemma~2.3, order-free form]\label{thm:sg:pd-lemma23}
-  \lean{SpinGlasses.identDistrib_lintegral_pi_poissonDirichlet_gaussian,
-        SpinGlasses.identDistrib_replica_average_poissonDirichlet_gaussian,
+  \lean{ProbabilityTheory.identDistrib_lintegral_pi_poissonDirichlet_gaussian,
+        ProbabilityTheory.identDistrib_replica_average_poissonDirichlet_gaussian,
         ProbabilityTheory.IdentDistrib.lintegral_pi_restrict,
         MeasureTheory.exists_measurable_lintegral_pi_restrict,
         MeasureTheory.exists_sFiniteKernel_locallyFinite,
         MeasureTheory.Measurable.lintegral_pi_kernel,
         MeasureTheory.integral_eq_signedToReal_lintegral,
-        SpinGlasses.ae_poissonCountingMeasure_Ioi_prod_univ_lt_top}
+        ProbabilityTheory.ae_poissonCountingMeasure_Ioi_prod_univ_lt_top}
   \leanok
 Let $M_t$ be the counting measure of the points $(ux,\,g-t\zeta)$ and $M_0$ the counting measure of the points $(u,g)$, built from the blocks of the previous theorem. For $n\ge1$ replicas, exponents $k_1,\dots,k_n$ and a measurable $f$ of the overlap matrix $R_{ll'}=\mathbf 1\{p_l=p_{l'}\}$, put
 \[\langle f(R)\textstyle\prod_l y_l^{k_l}\rangle_M=\frac{\int\prod_lx_l\,f(R)\prod_ly_l^{k_l}\,dM^{\otimes n}}{\int\prod_lx_l\,dM^{\otimes n}},\]
@@ -3876,7 +3875,7 @@ $\int F\,d(M\!\restriction\!A)^{\otimes n}=\sum_{q}\mathbf 1\{X_{q_i}\in A\ \for
 \begin{theorem}[Lemma~2.3 in block-index Gibbs form, on one probability space]\label{thm:sg:pd-gibbs}
   \lean{SpinGlasses.integral_gibbs_tilt_eq,
         SpinGlasses.intensity_tilt_eq_sum_map,
-        SpinGlasses.ae_forall_measure_Ioi_inv_succ_transform_lt_top,
+        ProbabilityTheory.ae_forall_measure_Ioi_inv_succ_transform_lt_top,
         SpinGlasses.ae_poissonBlocks_forall_mem,
         SpinGlasses.zetaPoissonMeasure_Iic_zero,
         SpinGlasses.ae_poissonDirichlet_gaussian_mass_pos}
@@ -3988,8 +3987,8 @@ Part~(a) is the finiteness of $\{0,1\}^{n\times n}$ and the bound $\sum_j\mathbf
 \end{proof}
 
 \begin{lemma}[Gaussian marks are independent of the counts and masses; fixed-index Gaussian inputs for integration by parts]\label{lem:sg:pd-gibbs-inputs}
-  \lean{SpinGlasses.indepFun_poissonBlocks_snd_marks,
-        SpinGlasses.map_poissonBlock_split,
+  \lean{ProbabilityTheory.indepFun_poissonBlocks_snd_marks,
+        ProbabilityTheory.map_poissonBlock_split,
         ProbabilityTheory.isGaussianProcess_pi_gaussianReal,
         SpinGlasses.exists_bound_index_overlap_observable,
         SpinGlasses.exists_bound_index_overlap_ibp_observable}
@@ -4517,8 +4516,8 @@ Push the almost sure environment statement of Lemma~\ref{lem:sg:pd-split-env} th
         SpinGlasses.measurableSet_tsum_ofReal_guarded_lt_top,
         SpinGlasses.measurable_gaussian_gibbs_replica_guard,
         SpinGlasses.measurable_gaussian_gibbs_replica_guard_of_index,
-        SpinGlasses.measurable_poissonBlocks_counts_fst,
-        SpinGlasses.measurable_poissonBlocks_snd,
+        ProbabilityTheory.measurable_poissonBlocks_counts_fst,
+        ProbabilityTheory.measurable_poissonBlocks_snd,
         tsum_div_tsum_eq_one}
   \leanok
   \uses{lem:sg:pd-split-env}
@@ -4567,7 +4566,7 @@ Independence says that the law of $(Z,G)$ is $P_Z\otimes P_G$. Apply the change 
   \lean{SpinGlasses.identDistrib_gibbs_tilt,
         SpinGlasses.integrable_gibbs_tilt_centered_mark,
         SpinGlasses.intensity_tilt_eq_sum_map,
-        SpinGlasses.ae_forall_measure_Ioi_inv_succ_transform_lt_top}
+        ProbabilityTheory.ae_forall_measure_Ioi_inv_succ_transform_lt_top}
   \leanok
   \uses{thm:sg:pd-gibbs, lem:sg:pd-untilted}
   Under the hypotheses of Theorem~\ref{thm:sg:pd-gibbs}, the tilted Gibbs functional $\langle f(R)\prod_l(g_{\sigma_l}-t\zeta)^{k_l}\rangle_t$ and the reference functional $\langle f(R)\prod_lg_{\sigma_l}^{k_l}\rangle_0$ are identically distributed random variables on the same probability space (not only equal in expectation). Consequently, for the split blocks, the tilted series with the centered mark $g_{r_0}-t\zeta$ is integrable at every real $t$, being equidistributed with the reference series of Lemma~\ref{lem:sg:pd-untilted}(c).
@@ -4625,13 +4624,13 @@ Realize the tilted process by applying $(u,g)\mapsto(u,(e^{t(g-t\zeta/2)},g-t\ze
         MeasureTheory.measurableSet_forall_measure_lt_top,
         ProbabilityTheory.gaussianPDF_zero_one_mul_exp,
         ProbabilityTheory.gaussianReal_withDensity_exp_mul,
-        SpinGlasses.ofReal_exp_cameronMartin_rpow,
-        SpinGlasses.lintegral_gaussian_multiplier,
-        SpinGlasses.poissonMarkTilt_gaussian,
-        SpinGlasses.poissonMarkTilt_apply,
-        SpinGlasses.eq_sum_map_fst_of_prod_eq,
-        SpinGlasses.poissonIntensity_map,
-        SpinGlasses.poissonCountingMeasure_map_fst}
+        ProbabilityTheory.ofReal_exp_cameronMartin_rpow,
+        ProbabilityTheory.lintegral_gaussian_multiplier,
+        ProbabilityTheory.poissonMarkTilt_gaussian,
+        ProbabilityTheory.poissonMarkTilt_apply,
+        ProbabilityTheory.eq_sum_map_fst_of_prod_eq,
+        ProbabilityTheory.poissonIntensity_map,
+        ProbabilityTheory.poissonCountingMeasure_map_fst}
   \leanok
   (a) The $0$-fold product measure is the Dirac mass at the empty tuple, and a series over empty tuples has one term; a guard that does not depend on the summation index can be moved inside a series. (b) The set of measures that are finite on every set of a given countable family is measurable for the Giry $\sigma$-algebra. (c) Exponential tilting of the standard Gaussian: $\exp(ag)\,N(0,1)(dg)=e^{a^2/2}N(a,1)(dg)$, which follows from the pointwise density identity obtained by completing the square. (d) The Cameron--Martin multiplier $e^{t(g-t\zeta/2)}$ has $\zeta$-th power $e^{-(t\zeta)^2/2}e^{t\zeta g}$ and unit $\zeta$-moment, so the size-biased law of the marks in Theorem~\ref{thm:sg:pd-marking} for the translated Gaussian mark is again standard Gaussian. (e) If $\mu\otimes\rho=\sum_nr_n\nu_n$ with $\rho$ a probability measure, then $\mu=\sum_nr_n(\nu_n)\circ\mathrm{pr}_1^{-1}$; the intensity and the counting measure commute with mapping.
 \end{lemma}
@@ -4642,11 +4641,11 @@ These are one-line consequences of the definitions together with standard facts:
 \end{proof}
 
 \begin{lemma}[Block-model helpers for Lemma~2.1 and for the Poisson bookkeeping]\label{lem:sg:pd-block-helpers}
-  \lean{SpinGlasses.expected_poisson_sum_lt_one,
-        SpinGlasses.measurable_lintegral_poisson_sum_rpow,
-        SpinGlasses.measurable_poissonCountingMeasure_of_blocks,
-        SpinGlasses.ae_lintegral_poisson_lt_top_of_blocks,
-        SpinGlasses.lintegral_poissonBlock_sampleSum,
+  \lean{ProbabilityTheory.expected_poisson_sum_lt_one,
+        ProbabilityTheory.measurable_lintegral_poisson_sum_rpow,
+        ProbabilityTheory.measurable_poissonCountingMeasure_of_blocks,
+        ProbabilityTheory.ae_lintegral_poisson_lt_top_of_blocks,
+        ProbabilityTheory.lintegral_poissonBlock_sampleSum,
         ProbabilityTheory.hasLaw_eval_infinitePi,
         ProbabilityTheory.indepFun_proj_infinitePi_infinitePi,
         ProbabilityTheory.iIndepFun.curry,
@@ -4722,11 +4721,11 @@ Using $\mathbb E\langle f\,g_1\rangle_1=\zeta\,\mathbb E\langle f\rangle_1$ (fro
 \begin{center}
 \begin{tabular}{ll}
 \texttt{PoissonProcess*.lean} & blocks, counting measure, existence, transformations \\
-\texttt{PoissonDirichlet.lean} & intensity $\mu_\zeta$, Lemma~2.1, the weights $v_n$ \\
-\texttt{PoissonDirichletTransform.lean}, \texttt{...LogSum.lean} & Theorem~2.6, Lemma~2.2, (2.22) \\
-\texttt{PoissonDirichletInvariance.lean} & Gaussian invariance, Lemma~2.3 (order-free) \\
+\texttt{PointProcess/PoissonDirichlet/Basic.lean} & intensity $\mu_\zeta$, Lemma~2.1, the weights $v_n$ \\
+\texttt{PointProcess/PoissonDirichlet/Transform.lean}, \texttt{...LogSum.lean} & Theorem~2.6, Lemma~2.2, (2.22) \\
+\texttt{PointProcess/PoissonDirichlet/GaussianMarks.lean} & Gaussian invariance, Lemma~2.3 (order-free) \\
 \texttt{PoissonDirichletIdentities.lean} & block-index bridge, Gaussian field inputs \\
-\texttt{PoissonProcessIndepMarks.lean} & Gaussian marks independent of counts and masses \\
+\texttt{PointProcess/Poisson/IndepMarks.lean} & Gaussian marks independent of counts and masses \\
 \texttt{PoissonDirichletGibbs.lean} & Lemma~2.3 as Gibbs series on block indices; split blocks; untilted integrability and mean zero \\
 \texttt{PoissonDirichletIBPAlgebra.lean} & extra-replica algebra of the IBP correction \\
 \texttt{PoissonDirichletGhirlandaGuerra*.lean} & conditional and product-law Gaussian IBP, centering, block-space transfer, expected overlap correction \\
@@ -4857,7 +4856,7 @@ recursion and the assumed equality of the two sums.
 \end{proof}
 
 \begin{lemma}[Marked first-moment bound for the ranked root]\label{lem:sg:cascade-marked}
-  \lean{SpinGlasses.lintegral_poisson_sum_rpow_le_of_two_tests,
+  \lean{ProbabilityTheory.lintegral_poisson_sum_rpow_le_of_two_tests,
         SpinGlasses.lintegral_rankedRoot_normalized_marked_positive,
         SpinGlasses.lintegral_rankedRoot_normalized_counting_positive,
         SpinGlasses.lintegral_rankedRoot_normalized_two_tests,
@@ -5063,7 +5062,7 @@ $n$-th subtree, where $\ell_n$ is the label of the $n$-th child of the root.
 \end{definition}
 
 \begin{theorem}[Theorem~2.6 for ranked atoms with i.i.d. marks]\label{thm:sg:ranked-marking}
-  \lean{SpinGlasses.identDistrib_marked_sum,
+  \lean{ProbabilityTheory.identDistrib_marked_sum,
         MeasureTheory.Measure.prod_infinitePi_map_assoc_zip,
         SpinGlasses.map_prod_infinitePi_allBlockMarks,
         SpinGlasses.iIndepFun_hasLaw_eval_blocks,
@@ -5641,7 +5640,7 @@ as measurable functions of counting measures, and the linear functional represen
 \subsection*{Power transformations of the Poisson intensity and rank preservation}
 
 \begin{theorem}[Power map of the $\zeta$-Poisson intensity]\label{thm:sg:zeta-power}
-  \lean{SpinGlasses.zetaPoissonMeasure_map_rpow}
+  \lean{ProbabilityTheory.zetaPoissonMeasure_map_rpow}
   \leanok
 For any $\zeta > 0$ and $e > 0$, the power map $x \mapsto x^e$ pushes forward the $\zeta$-Poisson intensity $\mu_\zeta(dx) = \zeta x^{-1-\zeta} dx$ on $(0, \infty)$ to the $(\zeta / e)$-Poisson intensity:
 \[
@@ -5718,7 +5717,7 @@ Under $\zeta_p < e_0$, the rescaled exponent $\zeta_p / e_0 < 1$ ensures that th
 \subsection*{Superposition of marked Poisson processes and connection to $\mathrm{PD}(\zeta_{r-1})$}
 
 \begin{theorem}[Intensity of the leaf superposition]\label{thm:sg:marked-intensity}
-  \lean{SpinGlasses.marked_intensity_eq}
+  \lean{ProbabilityTheory.marked_intensity_eq}
   \leanok
 Let $\Gamma$ be a countable set of parents, $e > 0$, and let $(w_\gamma)_{\gamma \in \Gamma}$ be positive weights such that $\lambda = \sum_{\gamma \in \Gamma} w_\gamma^e < \infty$.
 Let $c = \lambda^{1/e}$, and let $\Lambda = \sum_{\gamma \in \Gamma} (w_\gamma^e / \lambda) \delta_\gamma$ be the discrete probability measure on $\Gamma$.
@@ -5733,8 +5732,8 @@ Scaling the $\zeta$-Poisson intensity by $w_\gamma$ gives $(w_\gamma \cdot \mu_e
 \end{proof}
 
 \begin{theorem}[Marked Poisson superposition (Theorem~2.12 of the book)]\label{thm:sg:marked-superposition}
-  \lean{SpinGlasses.identDistrib_marked_superposition,
-        SpinGlasses.poissonDirichletWeight_counting_mul}
+  \lean{ProbabilityTheory.identDistrib_marked_superposition,
+        ProbabilityTheory.poissonDirichletWeight_counting_mul}
   \leanok
 Let $(B_{\gamma, k})_{\gamma \in \Gamma, k \in \mathbb N}$ be independent Poisson blocks generating independent Poisson processes of intensity $\mu_e$ for each parent $\gamma \in \Gamma$.
 Then the marked counting measure of all points scaled by $w_\gamma$ and carrying mark $\gamma$,
@@ -5828,7 +5827,7 @@ combined using the independence of the blocks.
 \end{proof}
 
 \begin{lemma}[Small-mass first moment of the $\zeta$-Poisson intensity]\label{lem:sg:small-mass}
-  \lean{SpinGlasses.lintegral_zetaPoissonMeasure_Ioo_one}
+  \lean{ProbabilityTheory.lintegral_zetaPoissonMeasure_Ioo_one}
   \leanok
 For $0<\zeta<1$, $\int_{(0,1)}x\,\mu_\zeta(dx)=\zeta/(1-\zeta)$, where $\mu_\zeta(dx)=\zeta x^{-1-\zeta}dx$ on $(0,\infty)$.
 \end{lemma}
@@ -5838,8 +5837,8 @@ Direct integration: $\int_0^1\zeta x^{-\zeta}dx=\zeta/(1-\zeta)$.
 \end{proof}
 
 \begin{lemma}[Marked sums with the size-biased reference process]\label{lem:sg:marked-tilt}
-  \lean{SpinGlasses.identDistrib_marked_sum_tilt,
-        SpinGlasses.measurable_lintegral_fst_Ioi,
+  \lean{ProbabilityTheory.identDistrib_marked_sum_tilt,
+        ProbabilityTheory.measurable_lintegral_fst_Ioi,
         SpinGlasses.measurable_tsum_active_mul,
         SpinGlasses.measurable_tsum_ranked_mul}
   \leanok

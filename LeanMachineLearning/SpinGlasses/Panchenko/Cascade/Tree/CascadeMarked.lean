@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeFiniteness
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletTransform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
 
 /-!
 # Independently marked ranked Poisson cascade roots

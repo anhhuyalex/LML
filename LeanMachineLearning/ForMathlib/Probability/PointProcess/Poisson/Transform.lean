@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcess
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import Mathlib.Probability.Kernel.Basic
 
@@ -22,7 +22,7 @@ and iid samples from the kernel-coupled measure.
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- Mapping every point of a counting measure commutes with its block construction.
 This deterministic statement does not require the image intensity to be nonatomic: coincident
@@ -420,4 +420,4 @@ theorem iIndepFun_hasLaw_indepMarkedBlocks {Ω S T : Type*} [MeasurableSpace Ω]
     rw [hCE n]
     exact (⟨hΘm.aemeasurable, hΘ⟩ : HasLaw _ _ _).comp (hlawE n)
 
-end SpinGlasses
+end ProbabilityTheory

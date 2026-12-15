@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichlet
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
 public import Mathlib.Data.Fin.Tuple.Take
 public import Mathlib.Data.Nat.Find
 
@@ -20,7 +20,7 @@ Leaves at depth `r` are functions `Fin r → ℕ`. A vertex of depth `p` is a fu
 
 namespace SpinGlasses
 
-open ENNReal
+open ENNReal ProbabilityTheory
 
 /-- The longest common prefix, with values from `0` through `r`. -/
 def prefixOverlap {ι : Type*} [DecidableEq ι] {r : ℕ} (α β : Fin r → ι) : Fin (r + 1) :=

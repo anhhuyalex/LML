@@ -372,10 +372,8 @@ private theorem integral_gibbs_replica_average_gaussian_countable_of_pos [Counta
   have hw0 : ∀ a ω, 0 < G a * Real.exp (y a ω) := fun a ω => mul_pos (hG a) (Real.exp_pos _)
   have hwm : ∀ a, AEMeasurable (fun ω => G a * Real.exp (y a ω)) P := fun a =>
     (Real.measurable_exp.comp_aemeasurable (hy.aemeasurable a)).const_mul _
-  have hws : ∀ᵐ ω ∂P, Summable fun a => G a * Real.exp (y a ω) := by
-    simpa using (ae_summable_and_integrable_tsum_mul_exp (X := fun _ _ => (1 : ℝ))
-      (fun a => (hG a).le) hGs hy.hasGaussianLaw_eval (fun _ => memLp_const 1) (a := 1)
-      (by simp) hyv).1
+  have hws : ∀ᵐ ω ∂P, Summable fun a => G a * Real.exp (y a ω) :=
+    (ae_summable_and_integrable_tsum_exp (fun a => (hG a).le) hGs hy.hasGaussianLaw_eval hyv).1
   obtain ⟨hxs, hxi⟩ := ae_summable_and_integrable_tsum_gibbs_ratio_mul_abs hy hxm hxv hyv
     (fun a => (hG a).le) hGs a₀
   have hCb : ∀ a b, |C a b| ≤ v := fun a b => by

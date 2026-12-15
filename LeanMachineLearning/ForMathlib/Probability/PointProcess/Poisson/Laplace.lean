@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundLaplace
 
 /-!
@@ -18,14 +18,14 @@ independent blocks. For `x ∈ [0, ∞]` the number `exp(-x)` is `EReal.exp (-(x
 
 ## Main results
 
-* `SpinGlasses.lintegral_exp_neg_lintegral_poissonCountingMeasure`: the Laplace functional
+* `ProbabilityTheory.lintegral_exp_neg_lintegral_poissonCountingMeasure`: the Laplace functional
   `E exp(-∑ f(x)) = exp(-∫ (1 - exp(-f)) dΛ)`, for every measurable `f` with values in `[0, ∞]`.
-* `SpinGlasses.identDistrib_poissonCountingMeasure_of_counts`: a random measure with independent
-  Poisson counts on disjoint sets has the law of the block construction.
-* `SpinGlasses.map_tsum_marks_eq_map_lintegral`: if the points `ξ_i`, `i ∈ ℕ`, enumerate a Poisson
-  process of intensity `Λ` and `Y_i` are i.i.d. marks of law `τ`, independent of the points, then
-  `∑ F(ξ_i, Y_i)` has the law of the sum of `F` over a Poisson process of intensity `Λ ⊗ τ`. The
-  enumeration may depend on the points, for example it may be the increasing one.
+* `ProbabilityTheory.identDistrib_poissonCountingMeasure_of_counts`: a random measure with
+  independent Poisson counts on disjoint sets has the law of the block construction.
+* `ProbabilityTheory.map_tsum_marks_eq_map_lintegral`: if the points `ξ_i`, `i ∈ ℕ`, enumerate a
+  Poisson process of intensity `Λ` and `Y_i` are i.i.d. marks of law `τ`, independent of the points,
+  then `∑ F(ξ_i, Y_i)` has the law of the sum of `F` over a Poisson process of intensity `Λ ⊗ τ`.
+  The enumeration may depend on the points, for example it may be the increasing one.
 
 ## References
 
@@ -40,7 +40,7 @@ open scoped NNReal ENNReal
 
 universe u
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S : Type*} [MeasurableSpace S] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   {ν : ℕ → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ℕ → ℝ≥0}
@@ -238,4 +238,4 @@ theorem map_tsum_marks_eq_map_lintegral {T : Type*} [MeasurableSpace T] {τ : Me
   rw [lintegral_exp_neg_tsum_marks hB hlaw hξ hM hY hξY hnF,
     lintegral_exp_neg_lintegral_poissonCountingMeasure hC hClaw hnF, hν']
 
-end SpinGlasses
+end ProbabilityTheory

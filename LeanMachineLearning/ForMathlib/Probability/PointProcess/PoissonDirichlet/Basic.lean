@@ -11,15 +11,15 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessPartition
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Partition
 
 /-!
 # The Poisson–Dirichlet intensity
 
 The intensity of the Poisson point process used to construct `PD(ζ)` is
 `ζ x ^ (-1 - ζ) dx` on the positive half-line. The counting measure itself is represented by
-the existing `SpinGlasses.poissonCountingMeasure`.
+the existing `ProbabilityTheory.poissonCountingMeasure`.
 -/
 
 @[expose] public section
@@ -27,7 +27,7 @@ the existing `SpinGlasses.poissonCountingMeasure`.
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- The intensity `ζ x ^ (-1 - ζ) dx` on the positive half-line. -/
 noncomputable def zetaPoissonMeasure (ζ : ℝ) : Measure ℝ :=
@@ -507,4 +507,4 @@ theorem exists_poissonDirichletWeight {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (fun _ => rfl)] with ω h
   exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
 
-end SpinGlasses
+end ProbabilityTheory

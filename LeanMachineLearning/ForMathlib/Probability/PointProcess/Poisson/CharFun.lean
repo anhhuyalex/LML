@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Probability.Independence.Integration
@@ -20,12 +20,12 @@ One block is `ProbabilityTheory.integral_prod_range_poisson_infinitePi`; the blo
 
 ## Main results
 
-* `SpinGlasses.ae_integrable_poissonCountingMeasure`: if `min(‖f‖, 1)` is `Λ`-integrable, then
+* `ProbabilityTheory.ae_integrable_poissonCountingMeasure`: if `min(‖f‖, 1)` is `Λ`-integrable, then
   almost surely the sum of `f` over the points converges absolutely.
-* `SpinGlasses.integral_cexp_dual_integral_poissonCountingMeasure`: the characteristic function
-  `E exp(i L(∑ f(x))) = exp(∫ (exp(i L(f)) - 1) dΛ)` for `f` with values in a real Banach space and
-  a continuous linear form `L`, under the same hypothesis.
-* `SpinGlasses.integral_cexp_integral_poissonCountingMeasure`: the case of a real function.
+* `ProbabilityTheory.integral_cexp_dual_integral_poissonCountingMeasure`: the characteristic
+  function `E exp(i L(∑ f(x))) = exp(∫ (exp(i L(f)) - 1) dΛ)` for `f` with values in a real Banach
+  space and a continuous linear form `L`, under the same hypothesis.
+* `ProbabilityTheory.integral_cexp_integral_poissonCountingMeasure`: the case of a real function.
 
 ## References
 
@@ -38,7 +38,7 @@ One block is `ProbabilityTheory.integral_prod_range_poisson_infinitePi`; the blo
 open MeasureTheory ProbabilityTheory Filter Topology
 open scoped NNReal ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {P : Measure Ω}
   {ν : ℕ → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ℕ → ℝ≥0}
@@ -264,4 +264,4 @@ theorem integral_cexp_dual_integral_poissonCountingMeasure {E : Type*} [NormedAd
   refine integral_congr_ae ((ae_integrable_poissonCountingMeasure hlaw hf hi).mono fun ω hω => ?_)
   simp only [L.integral_comp_comm hω]
 
-end SpinGlasses
+end ProbabilityTheory

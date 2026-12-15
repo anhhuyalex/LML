@@ -5,13 +5,13 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletTransform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribReplica
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignedToReal
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletLogSum
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.LogSum
 
 /-!
 # Gaussian marks for Poisson–Dirichlet invariance
@@ -25,7 +25,7 @@ exponentially tilted and shifted by the corresponding Cameron–Martin drift.
 open MeasureTheory ProbabilityTheory
 open scoped ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- The `ζ`-th power of the Cameron–Martin multiplier `exp (t (g - tζ/2))` is a constant times
 the density `exp (tζ g)` of the exponential tilting. -/
@@ -417,4 +417,4 @@ theorem identDistrib_replica_average_poissonDirichlet_gaussian
     rfl
   convert hid.comp hA using 1 <;> exact funext fun ω => hpt _
 
-end SpinGlasses
+end ProbabilityTheory

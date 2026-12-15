@@ -20,6 +20,9 @@ mean `∫ Ψ a c dν` (`ProbabilityTheory.ae_tendsto_mean_prod_infinitePi`): Ete
 (`ProbabilityTheory.strong_law_ae`) for each fixed `a`, and Fubini.  This is the form used for
 exchangeable arrays whose rows are conditionally independent given a random environment.
 
+Consequently one deterministic sequence `c` approximates `∫ Ψ a dν` for almost every `a`
+(`ProbabilityTheory.exists_seq_ae_tendsto_mul_sum`).
+
 For an i.i.d. sequence and a fixed observable this is the classical law
 (`ProbabilityTheory.ae_tendsto_mean_infinitePi`;
 `ProbabilityTheory.ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space).
@@ -88,6 +91,27 @@ theorem ae_tendsto_mean_prod_infinitePi (μ : Measure A)
   filter_upwards [hint] with a ha
   have hΨa : Measurable (Ψ a) := hΨ.comp (measurable_const.prodMk measurable_id)
   filter_upwards [ae_tendsto_mean_infinitePi ν hΨa ha] with c hc using hc
+
+/-- **Deterministic sample points for a parametric integral.**  Let `ν` be a finite nonzero measure
+and let `Ψ a` be `ν`-integrable for almost every `a`.  There is one sequence `c` such that the
+normalized sums `(ν(C) / n) ∑_{i<n} Ψ a (c i)` converge to `∫ Ψ a dν` for almost every `a`: almost
+every i.i.d. sequence with law `ν / ν(C)` has this property, by the strong law of large numbers. -/
+theorem exists_seq_ae_tendsto_mul_sum {A C : Type*} [MeasurableSpace A] [MeasurableSpace C]
+    (μ : Measure A) [SFinite μ] (ν : Measure C) [IsFiniteMeasure ν] [NeZero ν] {Ψ : A → C → ℝ}
+    (hΨ : Measurable (Function.uncurry Ψ)) (hint : ∀ᵐ a ∂μ, Integrable (Ψ a) ν) :
+    ∃ c : ℕ → C, ∀ᵐ a ∂μ, Tendsto (fun n : ℕ => ν.real Set.univ / n * ∑ i ∈ range n, Ψ a (c i))
+      atTop (𝓝 (∫ c, Ψ a c ∂ν)) := by
+  set ρ : Measure C := (ν Set.univ)⁻¹ • ν with hρ
+  have h := (Measure.measurePreserving_swap (μ := Measure.infinitePi fun _ : ℕ => ρ)
+    (ν := μ)).quasiMeasurePreserving.ae (ae_tendsto_mean_prod_infinitePi μ ρ hΨ
+      (hint.mono fun a ha => ha.smul_measure (by simp [NeZero.ne ν])))
+  obtain ⟨c, hc⟩ := (Measure.ae_ae_of_ae_prod h).exists
+  have hM : ν.real Set.univ ≠ 0 := measureReal_univ_pos.ne'
+  refine ⟨c, hc.mono fun a ha => ?_⟩
+  have h2 := ha.const_mul (ν.real Set.univ)
+  simp only [Prod.fst_swap, Prod.snd_swap, hρ, integral_smul_measure, ENNReal.toReal_inv,
+    ← measureReal_def, smul_eq_mul, mul_inv_cancel_left₀ hM, ← mul_assoc, ← div_eq_mul_inv] at h2
+  exact h2
 
 /-- **Strong law of large numbers along disjoint blocks of an i.i.d. family.**  Let `σ` be an
 i.i.d. family indexed by `J` and `f i : F → J` injective maps with pairwise disjoint ranges.  For

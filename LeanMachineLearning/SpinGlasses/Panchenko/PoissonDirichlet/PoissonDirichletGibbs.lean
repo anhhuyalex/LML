@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletIdentities
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessIndepMarks
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IndepMarks
 
 /-!
 # Lemma 2.3 as a statement about Gibbs measures on block indices

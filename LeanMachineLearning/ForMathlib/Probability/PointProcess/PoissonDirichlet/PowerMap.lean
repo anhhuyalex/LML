@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletTransform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
 public import Mathlib.MeasureTheory.Function.JacobianOneDim
 
 /-!
@@ -20,7 +20,7 @@ The map `x ↦ x ^ e` carries the intensity `ζ x ^ (-1 - ζ) dx` on `(0, ∞)` 
 open MeasureTheory Set
 open scoped ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- **Power maps of the `ζ`-Poisson intensity.** -/
 theorem zetaPoissonMeasure_map_rpow {ζ e : ℝ} (he : 0 < e) :
@@ -83,4 +83,4 @@ theorem zetaPoissonMeasure_map_rpow {ζ e : ℝ} (he : 0 < e) :
     rw [indicator_of_notMem hxA', indicator_of_notMem hxA]
     simp
 
-end SpinGlasses
+end ProbabilityTheory

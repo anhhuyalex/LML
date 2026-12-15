@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 
 /-!
@@ -24,7 +24,7 @@ restrictions being the sample counting measures `∑_{l<Nₘ} δ_{Zₘₗ}`.
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
 
@@ -104,4 +104,4 @@ theorem exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite [Nonempty S] (μ : 
     (fun i => (hfin i).ne) (Measure.dirac (Classical.arbitrary S))
   exact ⟨ν, fun m => (μ (A m)).toNNReal, hν, hsum.symm⟩
 
-end SpinGlasses
+end ProbabilityTheory

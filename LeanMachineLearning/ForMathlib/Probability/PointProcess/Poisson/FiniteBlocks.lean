@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IndepFunFinPadding
 
 /-!
@@ -24,7 +24,7 @@ independent families have the same law whenever the intensities `∑_c r_c μ_c`
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {P : Measure Ω}
 
@@ -113,4 +113,4 @@ theorem identDistrib_sum_poissonBlocks {Ω' C C' : Type*} [MeasurableSpace Ω'] 
     hBlaw' (hBμ.trans (hμ.trans hBμ'.symm))
   simpa only [hBc, hBc'] using this
 
-end SpinGlasses
+end ProbabilityTheory

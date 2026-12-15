@@ -5,8 +5,8 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessCharFun
-import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessLaplace
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Laplace
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.Order.SuccPred.IntervalSucc
 

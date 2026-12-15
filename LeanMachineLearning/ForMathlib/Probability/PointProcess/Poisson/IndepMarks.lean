@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessTransform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 
 /-!
 # Independent second marks of Poisson blocks
@@ -60,7 +60,7 @@ theorem IndepFun.integrable_comp_prod_iff
 
 end ProbabilityTheory
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- A block with product mark law `ν ⊗ γ` is, after separating the two marks, the product of a
 block with marks `ν` and an i.i.d. sequence of `γ`-marks. -/
@@ -171,4 +171,4 @@ theorem indepFun_poissonBlocks_snd_marks {Ω S T : Type*} [MeasurableSpace Ω] [
   rw [indepFun_iff_map_prod_eq_prod_map_map hZm.aemeasurable hGm.aemeasurable, hpair,
     hZ.map_eq, hG.map_eq]
 
-end SpinGlasses
+end ProbabilityTheory

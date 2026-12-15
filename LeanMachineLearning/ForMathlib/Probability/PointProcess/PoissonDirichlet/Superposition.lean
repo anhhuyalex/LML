@@ -5,9 +5,9 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletPower
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessTransform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.PowerMap
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RankedMark
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRpow
@@ -27,7 +27,7 @@ superposing gives a marked Poisson process of intensity `∑_γ w_γ^ζ μ_ζ �
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {Γ : Type*} [MeasurableSpace Γ]
 
@@ -224,4 +224,4 @@ theorem poissonDirichletWeight_counting_mul (b : ℕ → ℕ × (ℕ → ℝ))
 
 end Reference
 
-end SpinGlasses
+end ProbabilityTheory

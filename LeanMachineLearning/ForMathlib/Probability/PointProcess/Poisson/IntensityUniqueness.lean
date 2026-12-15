@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcess
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import Mathlib.Probability.Process.FiniteDimensionalLaws
 
@@ -21,7 +21,7 @@ canonically enumerate the points of an arbitrary counting measure.
 open MeasureTheory ProbabilityTheory
 open scoped NNReal ENNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
 
@@ -184,7 +184,7 @@ theorem hasLaw_poissonCountingMeasure_disjoint {κ : Type*} [Fintype κ]
       (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) (fun _ => rfl) hA hdisj
   exact (iIndepFun_iff_hasLaw_pi_pi hlaws).1 hind
 
-end SpinGlasses
+end ProbabilityTheory
 
 namespace MeasureTheory
 
@@ -386,7 +386,7 @@ theorem Measure.map_eq_of_disjoint_eval_eq {α Ω Ω' : Type*}
 
 end MeasureTheory
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {S : Type*} [MeasurableSpace S]
 
@@ -414,4 +414,4 @@ theorem identDistrib_poissonCountingMeasure_of_intensity_eq {Ω Ω' : Type*}
   rw [(hasLaw_poissonCountingMeasure_disjoint ν r hBm hB hlaw rfl hA hdisj).map_eq,
     (hasLaw_poissonCountingMeasure_disjoint ν' r' hBm' hB' hlaw' hμ hA hdisj).map_eq]
 
-end SpinGlasses
+end ProbabilityTheory

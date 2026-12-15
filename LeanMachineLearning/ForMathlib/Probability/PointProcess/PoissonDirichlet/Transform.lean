@@ -5,8 +5,8 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichlet
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessTransform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
@@ -21,7 +21,7 @@ for the marked Poisson-process transformation in Theorem 2.6.
 open MeasureTheory ProbabilityTheory Set
 open scoped ENNReal NNReal
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- Multiplying all points of the `ζ`-Poisson intensity by a positive constant multiplies
 its mass by the `ζ`-th power of that constant. -/
@@ -307,4 +307,4 @@ theorem identDistrib_poissonDirichlet_marked_transform
     hCm hCi hClaw hCm' hCi' hClaw' hint
   simpa only [poissonCountingMeasure_map _ _ hF, poissonCountingMeasure_map _ _ hG] using key
 
-end SpinGlasses
+end ProbabilityTheory

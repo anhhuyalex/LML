@@ -8,12 +8,12 @@ module
 public import LeanMachineLearning.ForMathlib.Data.Finset.MonotoneExhaustion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
-public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.Finite
 
 /-!
 # Gram-matrix approximation for countably many atoms (Panchenko, Theorem 1.3)
 
-`SpinGlasses.exists_continuousOn_gram_approx` treats a finitely supported measure
+`ProbabilityTheory.exists_continuousOn_gram_approx` treats a finitely supported measure
 `Γ = ∑ᵢ wᵢ δ_{ρⁱ}`.  The book states Theorem 1.3 for an arbitrary atomic measure, which is needed
 in Chapter 3 for the Ruelle probability cascades (countably many atoms).  Here the countable case
 is deduced from the finite one by truncation: if `sₙ` is an increasing sequence of finite sets
@@ -29,7 +29,7 @@ sides converge as `n → ∞`:
 
 ## Main declarations
 
-* `SpinGlasses.exists_continuousOn_gram_approx_countable`: Theorem 1.3 for a countable family
+* `ProbabilityTheory.exists_continuousOn_gram_approx_countable`: Theorem 1.3 for a countable family
   with summable weights.
 -/
 
@@ -38,7 +38,7 @@ sides converge as `n → ∞`:
 open MeasureTheory ProbabilityTheory Filter Finset Topology
 open scoped NNReal Matrix
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 section Series
 
@@ -221,16 +221,15 @@ section Main
 
 universe u u'
 
-/-- **Theorem 1.3 for countably many atoms (Panchenko Eq. (1.64)).**  The conclusion of
-`SpinGlasses.exists_continuousOn_gram_approx`, with the same `m` and `F`, holds for a probability
-vector `w` on a countable index type (`HasSum w 1`, Gibbs averages `∑' i, w i * ·`) and
+/-- **Theorem 1.3 for countably many atoms (Panchenko Eq. (1.64)).** The conclusion of
+`ProbabilityTheory.exists_continuousOn_gram_approx`, with the same `m` and `F`, holds for a
+probability vector `w` on a countable index type (`HasSum w 1`, Gibbs averages `∑' i, w i * ·`) and
 jointly Gaussian families `z`, `y` (every finite subfamily is jointly Gaussian) with covariances
-`Cz (q i j)`, `Cy (q i j)` and variances at most `vz`, `vy`: the right side is the
-`w`-average (a convergent series over `Fin m → ι`) of the continuous bounded function `F` of the
-overlaps of `m` replicas.  The proof truncates to finite subsets and passes to the limit
-(`tendsto_integral_log_trunc`, `tendsto_sum_pi_trunc`), so no new estimate is needed.  The
-Gaussian laws make `P`, `P'` probability measures and `z i`, `y i` measurable, so neither is
-assumed. -/
+`Cz (q i j)`, `Cy (q i j)` and variances at most `vz`, `vy`: the right side is the `w`-average (a
+convergent series over `Fin m → ι`) of the continuous bounded function `F` of the overlaps of `m`
+replicas. The proof truncates to finite subsets and passes to the limit
+(`tendsto_integral_log_trunc`, `tendsto_sum_pi_trunc`), so no new estimate is needed. The Gaussian
+laws make `P`, `P'` probability measures and `z i`, `y i` measurable, so neither is assumed. -/
 theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : Continuous Cz)
     (hCy : Continuous Cy) (vz vy : ℝ≥0) {ε : ℝ} (hε : 0 < ε) :
     ∃ (m : ℕ) (F : (Fin m → Fin m → ℝ) → ℝ),
@@ -296,4 +295,4 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
 
 end Main
 
-end SpinGlasses
+end ProbabilityTheory
