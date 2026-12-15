@@ -209,6 +209,15 @@ theorem tsum_prod_pi_all_eq {I : Type*} [Fintype I] [Nonempty I]
   simpa using tsum_prod_pi_fiber_eq (fun _ : I => ()) (fun _ => ⟨Classical.arbitrary I, rfl⟩)
     hws
 
+omit [Fintype J] in
+/-- A series over replicas `J → α` whose terms vanish as soon as one replica is outside `{a | p a}`
+is the series over `J → {a // p a}`. -/
+theorem tsum_pi_eq_tsum_pi_subtype {E : Type*} [AddCommMonoid E] [TopologicalSpace E] {p : α → Prop}
+    {F : (J → α) → E} (hF : ∀ σ j, ¬ p (σ j) → F σ = 0) :
+    (∑' σ : J → α, F σ) = ∑' σ : J → {a // p a}, F (fun j => (σ j).1) := by
+  refine ((Subtype.val_injective.comp_left).tsum_eq fun σ hσ => ?_).symm
+  exact ⟨fun j => ⟨σ j, not_not.1 fun h => hσ (hF σ j h)⟩, rfl⟩
+
 /-- Reindex a finite tuple of elements of a subset as a tuple of elements of the ambient
 set satisfying the coordinatewise membership guard (for values in any topological additive
 monoid). This also applies to `Option J` for the extra replica in Gaussian integration by
@@ -217,42 +226,8 @@ theorem tsum_pi_subtype_eq_tsum_ite {M : Type*} [AddCommMonoid M] [TopologicalSp
     {s : Set α} [DecidablePred (· ∈ s)] (f : (J → s) → M) :
     (∑' σ : J → s, f σ) =
       ∑' σ : J → α, if h : ∀ j, σ j ∈ s then f (fun j => ⟨σ j, h j⟩) else 0 := by
-  classical
-  let t : Set (J → α) := {σ | ∀ j, σ j ∈ s}
-  let e : (J → s) ≃ t :=
-    { toFun := fun σ => ⟨(fun j => (σ j).1), fun j => (σ j).2⟩
-      invFun := fun σ j => ⟨σ.1 j, σ.2 j⟩
-      left_inv := fun σ => by funext j; exact Subtype.ext rfl
-      right_inv := fun σ => by apply Subtype.ext; rfl }
-  calc
-    (∑' σ : J → s, f σ) = ∑' σ : t, f (e.symm σ) :=
-      (e.tsum_eq (fun σ : t => f (e.symm σ))) |>.trans (by
-        apply tsum_congr
-        intro σ
-        rfl)
-    _ = ∑' σ : J → α,
-        if h : σ ∈ t then f (e.symm ⟨σ, h⟩) else 0 := by
-      let F : (J → α) → M := fun σ =>
-        if h : σ ∈ t then f (e.symm ⟨σ, h⟩) else 0
-      have h := tsum_subtype t F
-      calc
-        _ = ∑' σ : t, F σ := by
-          apply tsum_congr
-          intro σ
-          simp [F, σ.property]
-        _ = ∑' σ : J → α, t.indicator F σ := h
-        _ = _ := by
-          apply tsum_congr
-          intro σ
-          by_cases hs : σ ∈ t <;> simp [F, Set.indicator, hs]
-    _ = _ := by
-      apply tsum_congr
-      intro σ
-      have hmem : σ ∈ t ↔ ∀ j, σ j ∈ s := Iff.rfl
-      by_cases h : ∀ j, σ j ∈ s
-      · simp only [dite_eq_left (hmem.mpr h), dite_eq_left h]
-        rfl
-      · simp only [dite_eq_right (fun ht => h (hmem.mp ht)), dite_eq_right h]
+  rw [tsum_pi_eq_tsum_pi_subtype (p := (· ∈ s)) fun σ j hj => dite_eq_right fun h => hj (h j)]
+  exact tsum_congr fun σ => by rw [dite_eq_left fun j => (σ j).2]
 
 /-- Replacing the factor at one coordinate `j₀` of a product `∏ⱼ a (σ j)` by `a (σ j₀) * b (σ j₀)`
 multiplies the product by `b (σ j₀)` (in any commutative monoid). -/

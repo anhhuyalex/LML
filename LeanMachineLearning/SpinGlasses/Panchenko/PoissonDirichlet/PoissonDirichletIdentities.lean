@@ -68,12 +68,12 @@ theorem summable_of_tsum_ofReal_lt_top {α : Type*} {G : α → ℝ}
   simpa only [ENNReal.toReal_ofReal (hG _)] using hs
 
 /-- Countable Gaussian integration by parts for any injectively indexed selection of
-coordinates from a doubly indexed standard Gaussian array. The deterministic `G` may be
+coordinates from a doubly indexed standard Gaussian array. The deterministic `G ≥ 0` may be
 taken to be the positive masses after fixing the Poisson counts and marks. -/
 theorem integral_gibbs_replica_average_gaussian_active
-    {α R : Type*} [Countable α] [Nonempty α] [Fintype R] [DecidableEq α]
+    {α R : Type*} [Countable α] [Fintype R] [DecidableEq α]
     (ι : α → ℕ × ℕ) (hι : Function.Injective ι)
-    (G : α → ℝ) (hG : ∀ a, 0 < G a) (hGs : Summable G)
+    (G : α → ℝ) (hG : ∀ a, 0 ≤ G a) (hGs : Summable G)
     (t : ℝ) (r₀ : R) (Φ : (R → α) → ℝ)
     {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
     let μ : Measure (ℕ → ℕ → ℝ) :=
@@ -94,7 +94,6 @@ theorem integral_gibbs_replica_average_gaussian_active
   let x : α → (ℕ → ℕ → ℝ) → ℝ := fun a g => g (ι a).1 (ι a).2
   have h := integral_gibbs_replica_average_gaussian_countable
     (P := μ) x (fun a g => t * x a g) hgauss hmean
-    (fun a => by rw [integral_const_mul, hmean a, mul_zero])
     (v := max 1 (t ^ 2))
     (fun a => by rw [hsecond a]; exact le_max_left _ _)
     (fun a => by

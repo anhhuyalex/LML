@@ -16,8 +16,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparati
 
 For `x ∈ [0, ∞]` the number `exp(-x) ∈ [0, 1]`, with `exp(-∞) = 0`, is written
 `EReal.exp (-(x : EReal))`. The map `x ↦ exp(-x)` is continuous and turns sums into products. Hence
-a probability measure on `[0, ∞]` is determined by its Laplace transform at the natural numbers, even if
-it charges the point `∞`.
+a probability measure on `[0, ∞]` is determined by its Laplace transform at the natural numbers,
+even if it charges the point `∞`.
 
 ## Main results
 

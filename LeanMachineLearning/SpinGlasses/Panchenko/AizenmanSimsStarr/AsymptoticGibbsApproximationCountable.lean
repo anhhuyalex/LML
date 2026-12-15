@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.MonotoneExhaustion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximation
@@ -255,17 +256,7 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
   have hP := (hzg ∅).isProbabilityMeasure
   have hP' := (hyg ∅).isProbabilityMeasure
   -- an exhaustion of the index type by finite sets
-  have hne : Nonempty ι := by
-    by_contra h
-    rw [not_nonempty_iff] at h
-    exact one_ne_zero (hw.unique hasSum_empty)
-  obtain ⟨f, hf⟩ := exists_surjective_nat ι
-  let s : ℕ → Finset ι := fun n => (Finset.range (n + 1)).image f
-  have hs : Monotone s := fun a b hab =>
-    Finset.image_subset_image (Finset.range_mono (by omega))
-  have hsU : ∀ i, ∃ n, i ∈ s n := fun i => by
-    obtain ⟨k, rfl⟩ := hf i
-    exact ⟨k, Finset.mem_image_of_mem f (Finset.mem_range.2 (by omega))⟩
+  obtain ⟨s, hs, hsU, -⟩ := Finset.exists_monotone_seq_forall_exists_mem (∅ : Finset ι)
   have hzsub : ∀ i, HasSubgaussianMGF (z i) vz P := fun i => by
     simpa using ((hzg {i}).eval ⟨i, Finset.mem_singleton_self i⟩
       ).hasSubgaussianMGF_of_integral_sq_le (hz0 i) (hzv i)

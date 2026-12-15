@@ -96,8 +96,6 @@ theorem ae_summable_gaussian_tilted_mark
     (Z := fun a g => t * g (iota a).1 (iota a).2) hu hs
     (fun a => by simpa only [smul_eq_mul] using
       (hlaw a).hasGaussianLaw.fun_smul t)
-    (fun a => by rw [integral_const_mul, integral_gaussianReal_coordinate hlaw a,
-      mul_zero])
     (fun a => ((hlaw a).hasGaussianLaw.memLp_two).sub (memLp_const c))
     (a := 2 + 2 * c ^ 2) (v := t ^ 2)
     (fun a => by

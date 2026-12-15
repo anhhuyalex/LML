@@ -88,6 +88,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.OverlapL
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.ProjectionDistance
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.QuadraticFormBound
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.RankOne
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
@@ -156,6 +157,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
 public import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
+public import LeanMachineLearning.ForMathlib.Data.Finset.MonotoneExhaustion
 public import LeanMachineLearning.ForMathlib.Data.Finset.PairwiseDisjointPigeonhole
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Data.Fintype.DisjointTransversal
@@ -464,6 +466,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasu
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
 public import LeanMachineLearning.ForMathlib.Probability.EmbeddingSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
+public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
@@ -952,6 +955,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSu
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovGaussian
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovReconstruction
+public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.GramArray
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
@@ -964,6 +968,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessCh
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessFiniteBlocks
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessIndepMarks
+public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessLaplace
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessPartition
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessTransform
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.GhirlandaGuerra.PoissonDirichletGhirlandaGuerra

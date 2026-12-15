@@ -27,7 +27,6 @@ theorem integral_gaussian_gibbs_replica_guard_tilt_ibp
     {J : Type*} [Fintype J] (t : ℝ) (r₀ : J)
     (Φ : (J → ℕ × ℕ) → ℝ) (M : ℝ) (hΦ : ∀ σ, |Φ σ| ≤ M)
     (z : ℕ → ℕ × (ℕ → ℝ))
-    (hn : ∃ p : ℕ × ℕ, p.2 < (z p.1).1)
     (hp : ∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 < (z p.1).2 p.2)
     (hs : Summable (fun p : ℕ × ℕ =>
       if p.2 < (z p.1).1 then (z p.1).2 p.2 else 0)) :
@@ -51,7 +50,6 @@ theorem integral_gaussian_gibbs_replica_guard_tilt_ibp
                 (if τ (some r₀) = τ none then 1 else 0)))
       else 0 ∂μ := by
   let α := {p : ℕ × ℕ // p.2 < (z p.1).1}
-  let _ : Nonempty α := by obtain ⟨p, hp'⟩ := hn; exact ⟨⟨p, hp'⟩⟩
   let u : α → ℝ := fun p => (z p.1.1).2 p.1.2
   have hu (p : α) : 0 < u p := hp p.1 p.2
   have hsum : Summable u :=
@@ -61,7 +59,7 @@ theorem integral_gaussian_gibbs_replica_guard_tilt_ibp
   let μ : Measure (ℕ → ℕ → ℝ) :=
     Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1
   have h := integral_gibbs_replica_average_gaussian_active
-    Subtype.val Subtype.val_injective u hu hsum t r₀
+    Subtype.val Subtype.val_injective u (fun p => (hu p).le) hsum t r₀
     (fun σ : J → α => Φ (fun j => (σ j).1)) hΦα
   have hrewrite {K : Type _} [Fintype K] (F : (K → ℕ × ℕ) → ℝ)
       (g : ℕ → ℕ → ℝ) :
@@ -106,8 +104,6 @@ theorem ae_summable_active_gaussian_tilt
     (Z := fun a g => t * g (iota a).1 (iota a).2) (G := u)
     hu hs (fun a => by simpa only [smul_eq_mul] using
       (hlaw a).hasGaussianLaw.fun_smul t)
-    (fun a => by
-      rw [integral_const_mul, integral_gaussianReal_coordinate (hlaw) a, mul_zero])
     (fun _ => memLp_const 1) (a := 1) (v := t ^ 2) (by simp)
     (fun a => by
       simp_rw [mul_pow, integral_const_mul,
@@ -548,8 +544,8 @@ theorem integral_gaussian_gibbs_replica_guard_tilt_ibp_prod
   change (∫ zg, L zg ∂ρ.prod μ) = ∫ zg, R zg ∂ρ.prod μ
   rw [integral_prod L hleft, integral_prod R hright]
   apply integral_congr_ae
-  filter_upwards [henv] with z ⟨hn, hp, hs⟩
-  exact integral_gaussian_gibbs_replica_guard_tilt_ibp t r₀ Φ M hΦ z hn hp hs
+  filter_upwards [henv] with z ⟨_, hp, hs⟩
+  exact integral_gaussian_gibbs_replica_guard_tilt_ibp t r₀ Φ M hΦ z hp hs
 
 end SpinGlasses
 

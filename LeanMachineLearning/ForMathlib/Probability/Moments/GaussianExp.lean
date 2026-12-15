@@ -56,18 +56,32 @@ theorem integrable_exp_mul_of_hasGaussianLaw {Z : Ω → ℝ} (hZ : HasGaussianL
   rw [← hZ.map_eq_gaussianReal] at this
   exact (integrable_map_measure (by fun_prop) hZ.aemeasurable).1 this
 
+/-- A Gaussian variable minus its mean is sub-Gaussian with parameter its variance, hence with any
+bound `v` of its second moment. -/
+theorem HasGaussianLaw.hasSubgaussianMGF_sub_integral_of_integral_sq_le {Z : Ω → ℝ}
+    (hZ : HasGaussianLaw Z P) {v : ℝ} (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) :
+    HasSubgaussianMGF (fun ω => Z ω - P[Z]) v.toNNReal P := by
+  have hP := hZ.isProbabilityMeasure
+  have hexp : ∀ t : ℝ, (fun ω => Real.exp (t * (Z ω - P[Z]))) =
+      fun ω => Real.exp (-(t * P[Z])) * Real.exp (t * Z ω) := fun t => by
+    funext ω
+    rw [← Real.exp_add]
+    ring_nf
+  refine ⟨fun t => ?_, fun t => ?_⟩
+  · rw [hexp]
+    exact (integrable_exp_mul_of_hasGaussianLaw hZ t).const_mul _
+  · rw [mgf, hexp, integral_const_mul, integral_exp_mul_of_hasGaussianLaw hZ, ← Real.exp_add]
+    have hvar : Var[Z; P] ≤ v.toNNReal :=
+      (variance_le_expectation_sq hZ.aemeasurable.aestronglyMeasurable).trans
+        (hv.trans (Real.le_coe_toNNReal v))
+    exact Real.exp_le_exp.2 (by nlinarith [sq_nonneg t])
+
 /-- A centered Gaussian variable with second moment at most `v` is sub-Gaussian with parameter
 `v`. -/
 theorem HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le {Z : Ω → ℝ}
     (hZ : HasGaussianLaw Z P) (h0 : ∫ ω, Z ω ∂P = 0) {v : ℝ} (hv : ∫ ω, Z ω ^ 2 ∂P ≤ v) :
     HasSubgaussianMGF Z v.toNNReal P := by
-  have hvar : Var[Z; P] = ∫ ω, Z ω ^ 2 ∂P := by
-    rw [variance_of_integral_eq_zero hZ.aemeasurable h0]
-  refine ⟨integrable_exp_mul_of_hasGaussianLaw hZ, fun t => ?_⟩
-  rw [mgf, integral_exp_mul_of_hasGaussianLaw hZ, h0, mul_zero, zero_add, hvar]
-  refine Real.exp_le_exp.2 ?_
-  have : (∫ ω, Z ω ^ 2 ∂P) ≤ (v.toNNReal : ℝ) := hv.trans (Real.le_coe_toNNReal v)
-  nlinarith [sq_nonneg t]
+  simpa only [h0, sub_zero] using hZ.hasSubgaussianMGF_sub_integral_of_integral_sq_le hv
 
 /-- **Cauchy–Schwarz bound for a variable times the exponential of a sub-Gaussian variable:**
 if `Z` is sub-Gaussian with parameter `v` and `𝔼 X² ≤ a`, then `‖X exp Z‖₁ ≤ √a exp v`. -/
@@ -167,16 +181,31 @@ theorem ae_summable_and_integrable_tsum_mul_exp_of_hasSubgaussianMGF {κ : Type*
   exact abs_of_nonneg (mul_nonneg (hG0 b) (mul_nonneg (abs_nonneg _) (Real.exp_pos _).le))
 
 /-- **A Gaussian-weighted series with summable coefficients is a.s. summable and integrable:**
-if `Z b` are centered Gaussians with `𝔼 (Z b)² ≤ v` and `X b` satisfy `𝔼 (X b)² ≤ a`, then for
-`G ≥ 0` summable, `∑_b G b |X b| exp (Z b)` converges a.s. and is integrable. -/
+if `Z b` are Gaussians with `𝔼 (Z b)² ≤ v` and `X b` satisfy `𝔼 (X b)² ≤ a`, then for
+`G ≥ 0` summable, `∑_b G b |X b| exp (Z b)` converges a.s. and is integrable.  The `Z b` need not
+be centered: their means are at most `√v`, and `exp (𝔼 Z b)` is absorbed into `G b`. -/
 theorem ae_summable_and_integrable_tsum_mul_exp {κ : Type*}
     [Countable κ] {X Z : κ → Ω → ℝ} {G : κ → ℝ} (hG0 : ∀ b, 0 ≤ G b) (hG : Summable G)
-    (hZ : ∀ b, HasGaussianLaw (Z b) P) (hZ0 : ∀ b, ∫ ω, Z b ω ∂P = 0)
+    (hZ : ∀ b, HasGaussianLaw (Z b) P)
     (hX : ∀ b, MemLp (X b) 2 P) {a v : ℝ}
     (ha : ∀ b, ∫ ω, X b ω ^ 2 ∂P ≤ a) (hv : ∀ b, ∫ ω, Z b ω ^ 2 ∂P ≤ v) :
     (∀ᵐ ω ∂P, Summable fun b => G b * (|X b ω| * Real.exp (Z b ω))) ∧
-      Integrable (fun ω => ∑' b, G b * (|X b ω| * Real.exp (Z b ω))) P :=
-  ae_summable_and_integrable_tsum_mul_exp_of_hasSubgaussianMGF hG0 hG
-    (fun b => HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le (hZ b) (hZ0 b) (hv b)) hX ha
-
+      Integrable (fun ω => ∑' b, G b * (|X b ω| * Real.exp (Z b ω))) P := by
+  have hm : ∀ b, P[Z b] ≤ √v := fun b => by
+    have hP := (hZ b).isProbabilityMeasure
+    refine Real.le_sqrt_of_sq_le (le_trans ?_ (hv b))
+    have h0 := variance_nonneg (Z b) P
+    rw [variance_eq_sub (hZ b).memLp_two] at h0
+    simpa using h0
+  have hexp : ∀ b ω, G b * Real.exp P[Z b] * (|X b ω| * Real.exp (Z b ω - P[Z b])) =
+      G b * (|X b ω| * Real.exp (Z b ω)) := fun b ω => by
+    rw [Real.exp_sub]
+    field_simp
+  simpa only [hexp] using ae_summable_and_integrable_tsum_mul_exp_of_hasSubgaussianMGF
+    (G := fun b => G b * Real.exp P[Z b]) (Z := fun b ω => Z b ω - P[Z b])
+    (fun b => mul_nonneg (hG0 b) (Real.exp_pos _).le)
+    ((hG.mul_right (Real.exp √v)).of_nonneg_of_le
+      (fun b => mul_nonneg (hG0 b) (Real.exp_pos _).le)
+      fun b => mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hm b)) (hG0 b))
+    (fun b => (hZ b).hasSubgaussianMGF_sub_integral_of_integral_sq_le (hv b)) hX ha
 end ProbabilityTheory

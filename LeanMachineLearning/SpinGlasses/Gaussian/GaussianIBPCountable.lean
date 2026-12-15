@@ -5,6 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.MonotoneExhaustion
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
@@ -14,11 +17,13 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
 
 This file extends the replica covariance formula of `SpinGlasses/Gaussian/GaussianIBP.lean` to a
 **countable** configuration space `α` ([Panchenko, 2013, Lemma 1.2, Eqs. (1.30)--(1.35)]).  The
-reference weights `G : α → ℝ` are positive and summable, `(x, y)` is a centered Gaussian process
-with uniformly bounded variances, and the Gibbs weights are
+reference weights `G : α → ℝ` are nonnegative and summable, `(x, y)` is a Gaussian process with
+`x` centered and uniformly bounded second moments, and the Gibbs weights are
 `G a exp (y a) / ∑ᵦ G b exp (y b)`.  Gibbs averages over `n` replicas are series over `R → α`.
 
-The proof truncates `α` to finite sets `A m` increasing to `α`, applies the finite formula
+Points of zero weight do not contribute (`tsum_replica_average_eq_tsum_subtype_pos`), so one may
+assume `G > 0`.  The proof then truncates `α` to finite sets `A m` increasing to `α`, applies the
+finite formula
 `SpinGlasses.integral_gibbs_replica_average_gaussian_option` on the finite type `↥(A m)`
 (`integral_truncated_gibbs_replica_average_gaussian`, which uses the bridge
 `integral_pi_count_tilted_subtype` between replica averages on `↥A` and series on `α`), and passes
@@ -29,7 +34,8 @@ to the limit `m → ∞` by dominated convergence:
   (`tendsto_tsum_prod_pi`) gives the pointwise limit;
 * the disorder-dependent bound `M ∑_b (g b / g a₁) |x b|` is integrable by the Gaussian estimate
   `ProbabilityTheory.ae_summable_and_integrable_tsum_mul_exp`, which uses the exponential moments of
-  the Gaussian increments `y b - y a₁` and Cauchy--Schwarz.
+  the Gaussian increments `y b - y a₁` and Cauchy--Schwarz;
+* `tendsto_integral_truncated_replica_average` puts the two together.
 
 ## Main declaration
 
@@ -161,6 +167,22 @@ theorem abs_tsum_truncated_le [Fintype J] [DecidableEq α] {g : α → ℝ}
   exact abs_integral_pi_count_tilted_le (R := J) _ (Ψ := fun σ : J → A => Ψ fun j => (σ j).1)
     fun σ => hΨ _
 
+/-- **Bound for the covariance correction of the replica formula:** if `|Φ| ≤ M` and `|C| ≤ v`,
+then the integrand on the right-hand side is at most `2 n v M` in absolute value. -/
+theorem abs_mul_sum_sub_card_mul_le [Fintype R] {C : α → α → ℝ} {v : ℝ}
+    (hC : ∀ a b, |C a b| ≤ v) {Φ : (R → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) (r₀ : R)
+    (τ : Option R → α) :
+    |Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
+      Fintype.card R * C (τ (some r₀)) (τ none))| ≤
+      M * (Fintype.card R * v + Fintype.card R * v) := by
+  rw [abs_mul]
+  refine mul_le_mul (hΦ _) ((abs_sub _ _).trans (add_le_add ?_ ?_)) (abs_nonneg _)
+    ((abs_nonneg _).trans (hΦ fun r => τ (some r)))
+  · refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun r _ => hC _ _).trans_eq ?_)
+    simp
+  · rw [abs_mul, Nat.abs_cast]
+    exact mul_le_mul_of_nonneg_left (hC _ _) (Nat.cast_nonneg _)
+
 section Truncation
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -232,17 +254,102 @@ theorem integral_truncated_gibbs_replica_average_gaussian [DecidableEq α] [Fint
   simp_rw [← e1, ← e2]
   exact h
 
-/-- **Gaussian integration by parts for a countable configuration space
-(Panchenko Lemma 1.2, Eqs. (1.30)–(1.35)).**  Let `α` be countable, `G > 0` summable, and
-`(x, y)` a centered Gaussian process with `𝔼 x(a)², 𝔼 y(a)² ≤ v`.  The Gibbs weights
-`G a exp (y a) / ∑ᵦ G b exp (y b)` are an a.s. well defined probability on `α`, and for a bounded
-observable `Φ` of `n = |R|` replicas,
-`𝔼⟨Φ x(σ^{r₀})⟩ = 𝔼⟨Φ (∑ᵣ C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩`
-(`⟨·⟩` are series over `R → α` and `Option R → α`).  Proof: Eq. (1.29) for finite truncations
-(`integral_gibbs_replica_average_gaussian_option`) and dominated convergence. -/
-theorem integral_gibbs_replica_average_gaussian_countable [Countable α] [Nonempty α]
+/-- **Convergence of the expected truncated replica averages.**  For positive random weights `w`
+with an a.s. convergent sum and finite sets `A m` increasing to `α`, the expectation of the replica
+average of `Ψ` for the weights restricted to `A m` converges to the expectation for all of `α`,
+if the truncated averages are dominated by an integrable `B`. -/
+theorem tendsto_integral_truncated_replica_average [Fintype J] [DecidableEq α] {w : α → Ω → ℝ}
+    (hw0 : ∀ a ω, 0 < w a ω) (hwm : ∀ a, AEMeasurable (w a) P)
+    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {A : ℕ → Finset α} (hA : Monotone A)
+    (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α} (h0 : ∀ m, a₀ ∈ A m) {Ψ : (J → α) → Ω → ℝ}
+    (hΨm : ∀ σ, AEMeasurable (Ψ σ) P)
+    (hΨ : ∀ᵐ ω ∂P, Summable fun σ : J → α => (∏ j, w (σ j) ω / w a₀ ω) * |Ψ σ ω|)
+    {B : Ω → ℝ} (hB : Integrable B P)
+    (hb : ∀ m, ∀ᵐ ω ∂P, |∑' σ : J → α,
+      (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * Ψ σ ω| ≤ B ω) :
+    Tendsto (fun m => ∫ ω, ∑' σ : J → α,
+        (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * Ψ σ ω ∂P) atTop
+      (𝓝 (∫ ω, ∑' σ : J → α, (∏ j, w (σ j) ω / ∑' b, w b ω) * Ψ σ ω ∂P)) := by
+  refine tendsto_integral_of_dominated_convergence B (fun m => ?_) hB hb ?_
+  · refine (aemeasurable_tsum_prod_pi_of_forall_notMem (A := A m)
+      (w := fun ω a => if a ∈ A m then w a ω / ∑ b ∈ A m, w b ω else 0) (fun a => ?_)
+      (fun ω a ha => ite_eq_right ha) (Ψ := fun ω σ => Ψ σ ω) hΨm).aestronglyMeasurable
+    split_ifs
+    exacts [(hwm a).div (Finset.aemeasurable_fun_sum _ fun b _ => hwm b), aemeasurable_const]
+  · filter_upwards [hws, hΨ] with ω hs hΨω
+    exact tendsto_truncated_replica_average (g := fun a => w a ω) (fun a => hw0 a ω) hs hA hAu h0
+      hΨω
+
+/-- `tendsto_integral_truncated_replica_average` for the observable `Φ(σ) x(σ j₀)` with `Φ`
+bounded, if `∑_b (w b / w a₀) |x b|` converges a.s. and is integrable. -/
+theorem tendsto_integral_truncated_replica_average_mul_eval [Fintype J] [DecidableEq α]
+    {w x : α → Ω → ℝ} (hw0 : ∀ a ω, 0 < w a ω) (hwm : ∀ a, AEMeasurable (w a) P)
+    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {A : ℕ → Finset α} (hA : Monotone A)
+    (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α} (h0 : ∀ m, a₀ ∈ A m) (hxm : ∀ a, AEMeasurable (x a) P)
+    (hxs : ∀ᵐ ω ∂P, Summable fun b => w b ω / w a₀ ω * |x b ω|)
+    (hxi : Integrable (fun ω => ∑' b, w b ω / w a₀ ω * |x b ω|) P) (j₀ : J)
+    {Φ : (J → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
+    Tendsto (fun m => ∫ ω, ∑' σ : J → α,
+        (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * (Φ σ * x (σ j₀) ω) ∂P)
+      atTop (𝓝 (∫ ω, ∑' σ : J → α, (∏ j, w (σ j) ω / ∑' b, w b ω) * (Φ σ * x (σ j₀) ω) ∂P)) := by
+  refine tendsto_integral_truncated_replica_average hw0 hwm hws hA hAu h0
+    (fun σ => aemeasurable_const.mul (hxm _)) ?_ (hxi.const_mul M) fun m => ?_
+  · filter_upwards [hws, hxs] with ω hs hx
+    exact summable_prod_pi_mul_abs_eval (fun a => div_nonneg (hw0 a ω).le (hw0 a₀ ω).le)
+      (hs.div_const _) hx j₀ hΦ
+  · filter_upwards [hxs] with ω hx
+    exact abs_tsum_truncated_mul_eval_le (g := fun b => w b ω) (fun b => hw0 b ω) (h0 m)
+      (fun b => x b ω) j₀ hΦ hx
+
+/-- `tendsto_integral_truncated_replica_average` for a bounded deterministic observable. -/
+theorem tendsto_integral_truncated_replica_average_of_abs_le [IsFiniteMeasure P] [Fintype J]
+    [DecidableEq α] {w : α → Ω → ℝ} (hw0 : ∀ a ω, 0 < w a ω) (hwm : ∀ a, AEMeasurable (w a) P)
+    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {A : ℕ → Finset α} (hA : Monotone A)
+    (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α} (h0 : ∀ m, a₀ ∈ A m) {Ψ : (J → α) → ℝ} {K : ℝ}
+    (hΨ : ∀ σ, |Ψ σ| ≤ K) :
+    Tendsto (fun m => ∫ ω, ∑' σ : J → α,
+        (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * Ψ σ ∂P) atTop
+      (𝓝 (∫ ω, ∑' σ : J → α, (∏ j, w (σ j) ω / ∑' b, w b ω) * Ψ σ ∂P)) := by
+  refine tendsto_integral_truncated_replica_average hw0 hwm hws hA hAu h0
+    (Ψ := fun σ _ => Ψ σ) (fun σ => aemeasurable_const) ?_ (integrable_const K)
+    fun m => ae_of_all _ fun ω => abs_tsum_truncated_le (fun b => hw0 b ω) (h0 m) hΨ
+  filter_upwards [hws] with ω hs
+  have hp : ∀ σ : J → α, 0 ≤ ∏ j, w (σ j) ω / w a₀ ω := fun σ =>
+    Finset.prod_nonneg fun j _ => div_nonneg (hw0 _ ω).le (hw0 a₀ ω).le
+  exact ((summable_prod_pi (J := J) (f := fun _ a => w a ω / w a₀ ω)
+    fun _ => hs.div_const _).mul_right K).of_nonneg_of_le
+    (fun σ => mul_nonneg (hp σ) (abs_nonneg _)) fun σ => mul_le_mul_of_nonneg_left (hΨ σ) (hp σ)
+
+/-- Summability of the Gibbs weights `G b exp (y b)` relative to a reference point `a₀`, times a
+field `x` with bounded second moments: the series converges a.s. and is integrable. -/
+theorem ae_summable_and_integrable_tsum_gibbs_ratio_mul_abs [Countable α] {x y : α → Ω → ℝ}
+    (hy : IsGaussianProcess y P) {v : ℝ} (hx : ∀ a, MemLp (x a) 2 P)
+    (hxv : ∀ a, ∫ ω, x a ω ^ 2 ∂P ≤ v) (hyv : ∀ a, ∫ ω, y a ω ^ 2 ∂P ≤ v) {G : α → ℝ}
+    (hG : ∀ a, 0 ≤ G a) (hGs : Summable G) (a₀ : α) :
+    (∀ᵐ ω ∂P, Summable fun b =>
+        G b * Real.exp (y b ω) / (G a₀ * Real.exp (y a₀ ω)) * |x b ω|) ∧
+      Integrable (fun ω => ∑' b,
+        G b * Real.exp (y b ω) / (G a₀ * Real.exp (y a₀ ω)) * |x b ω|) P := by
+  have hym : ∀ b, MemLp (y b) 2 P := fun b => (hy.hasGaussianLaw_eval b).memLp_two
+  have hZv : ∀ b, ∫ ω, (y b ω - y a₀ ω) ^ 2 ∂P ≤ 2 * v + 2 * v := fun b => by
+    have h := integral_sq_sub_le_two_mul_add (Y := fun _ => 0) ((hym b).sub (hym a₀)).integrable_sq
+      (by simpa using (hym b).integrable_sq) (by simpa using (hym a₀).integrable_sq)
+    simp only [sub_zero, zero_sub, neg_sq] at h
+    linarith [hyv b, hyv a₀]
+  have h := ae_summable_and_integrable_tsum_mul_exp (X := x) (Z := fun b ω => y b ω - y a₀ ω)
+    hG hGs (fun b => hy.hasGaussianLaw_fun_sub) hx hxv hZv
+  have e : ∀ ω b, G b * Real.exp (y b ω) / (G a₀ * Real.exp (y a₀ ω)) * |x b ω| =
+      (G a₀)⁻¹ * (G b * (|x b ω| * Real.exp (y b ω - y a₀ ω))) := fun ω b => by
+    rw [Real.exp_sub]
+    ring
+  simp_rw [e, tsum_mul_left]
+  exact ⟨h.1.mono fun ω hω => hω.mul_left _, h.2.const_mul _⟩
+
+/-- The case of strictly positive weights of
+`integral_gibbs_replica_average_gaussian_countable`. -/
+private theorem integral_gibbs_replica_average_gaussian_countable_of_pos [Countable α] [Nonempty α]
     [Fintype R] (x y : α → Ω → ℝ) (hxy : IsGaussianProcess (Sum.elim x y) P)
-    (hx : ∀ a, ∫ ω, x a ω ∂P = 0) (hy : ∀ a, ∫ ω, y a ω ∂P = 0) {v : ℝ}
+    (hx : ∀ a, ∫ ω, x a ω ∂P = 0) {v : ℝ}
     (hxv : ∀ a, ∫ ω, x a ω ^ 2 ∂P ≤ v) (hyv : ∀ a, ∫ ω, y a ω ^ 2 ∂P ≤ v)
     (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (G : α → ℝ)
     (hG : ∀ a, 0 < G a) (hGs : Summable G) (r₀ : R) (Φ : (R → α) → ℝ) {M : ℝ}
@@ -255,177 +362,85 @@ theorem integral_gibbs_replica_average_gaussian_countable [Countable α] [Nonemp
           Fintype.card R * C (τ (some r₀)) (τ none))) ∂P := by
   classical
   have hP := hxy.isProbabilityMeasure
-  obtain ⟨a₁⟩ := ‹Nonempty α›
-  obtain ⟨e, he⟩ := exists_surjective_nat α
-  let A : ℕ → Finset α := fun m => insert a₁ ((Finset.range (m + 1)).image e)
-  have hA : Monotone A := fun m n hmn =>
-    Finset.insert_subset_insert _ (Finset.image_subset_image (Finset.range_mono (by omega)))
-  have hAu : ∀ a, ∃ m, a ∈ A m := fun a => by
-    obtain ⟨n, rfl⟩ := he a
-    exact ⟨n, Finset.mem_insert_of_mem (Finset.mem_image.2 ⟨n, Finset.mem_range.2 (by omega), rfl⟩)⟩
-  have hA0 : ∀ m, a₁ ∈ A m := fun m => Finset.mem_insert_self _ _
-  have key : ∀ m, ∫ ω, ∑' σ : R → α, (∏ r, if σ r ∈ A m then G (σ r) * Real.exp (y (σ r) ω) /
-          ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) * (Φ σ * x (σ r₀) ω) ∂P =
-      ∫ ω, ∑' τ : Option R → α, (∏ o, if τ o ∈ A m then G (τ o) * Real.exp (y (τ o) ω) /
-          ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) *
-        (Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-          Fintype.card R * C (τ (some r₀)) (τ none))) ∂P := fun m =>
-    integral_truncated_gibbs_replica_average_gaussian x y hxy hx C hC G hG (A m)
-      ⟨a₁, hA0 m⟩ r₀ Φ
-  -- Gaussian facts
+  obtain ⟨a₀⟩ := ‹Nonempty α›
+  obtain ⟨A, hA, hAu, hA0⟩ := Finset.exists_monotone_seq_forall_exists_mem {a₀}
+  simp only [Finset.singleton_subset_iff] at hA0
+  have hy : IsGaussianProcess y P := hxy.comp_right Sum.inr
   have hxm : ∀ b, MemLp (x b) 2 P := fun b =>
     (hxy.hasGaussianLaw_eval (t := Sum.inl b)).memLp_two
-  have hym : ∀ b, MemLp (y b) 2 P := fun b =>
-    (hxy.hasGaussianLaw_eval (t := Sum.inr b)).memLp_two
-  have hxa : ∀ b, AEMeasurable (x b) P := fun b => hxy.aemeasurable (Sum.inl b)
-  have hya : ∀ b, AEMeasurable (y b) P := fun b => hxy.aemeasurable (Sum.inr b)
-  have hZg : ∀ b, HasGaussianLaw (fun ω => y b ω - y a₁ ω) P := fun b =>
-    hxy.hasGaussianLaw_fun_sub (s := Sum.inr b) (t := Sum.inr a₁)
-  have hZ0 : ∀ b, ∫ ω, (y b ω - y a₁ ω) ∂P = 0 := fun b => by
-    rw [integral_sub ((hym b).integrable one_le_two) ((hym a₁).integrable one_le_two), hy, hy,
-      sub_zero]
-  have hZv : ∀ b, ∫ ω, (y b ω - y a₁ ω) ^ 2 ∂P ≤ 4 * v := fun b => by
-    have h1 := (hym b).integrable_sq
-    have h2 := (hym a₁).integrable_sq
-    calc ∫ ω, (y b ω - y a₁ ω) ^ 2 ∂P ≤ ∫ ω, (2 * y b ω ^ 2 + 2 * y a₁ ω ^ 2) ∂P :=
-          integral_mono (((hym b).sub (hym a₁)).integrable_sq)
-            ((h1.const_mul 2).add (h2.const_mul 2))
-            fun ω => by nlinarith [sq_nonneg (y b ω + y a₁ ω)]
-      _ = 2 * ∫ ω, y b ω ^ 2 ∂P + 2 * ∫ ω, y a₁ ω ^ 2 ∂P := by
-          rw [integral_add (h1.const_mul 2) (h2.const_mul 2), integral_const_mul,
-            integral_const_mul]
-      _ ≤ 4 * v := by linarith [hyv b, hyv a₁]
-  have hS1 := ae_summable_and_integrable_tsum_mul_exp (P := P) (X := fun _ _ => (1 : ℝ))
-    (Z := fun b ω => y b ω - y a₁ ω) (G := G) (fun b => (hG b).le) hGs hZg hZ0
-    (fun _ => memLp_const 1) (a := 1) (by simp) hZv
-  have hS2 := ae_summable_and_integrable_tsum_mul_exp (P := P) (X := x)
-    (Z := fun b ω => y b ω - y a₁ ω) (G := G) (fun b => (hG b).le) hGs hZg hZ0 hxm hxv hZv
-  -- a.e. summability of the Gibbs weights
-  have hgs : ∀ᵐ ω ∂P, Summable fun b => G b * Real.exp (y b ω) := by
-    filter_upwards [hS1.1] with ω hω
-    refine (hω.mul_left (Real.exp (y a₁ ω))).congr fun b => ?_
-    rw [abs_one, one_mul, Real.exp_sub]
-    field_simp
-  have hgx : ∀ᵐ ω ∂P, Summable fun b =>
-      G b * Real.exp (y b ω) / (G a₁ * Real.exp (y a₁ ω)) * |x b ω| := by
-    filter_upwards [hS2.1] with ω hω
-    refine (hω.mul_left (G a₁)⁻¹).congr fun b => ?_
-    rw [Real.exp_sub]
-    field_simp
-  -- the covariance is bounded
+  have hym : ∀ b, MemLp (y b) 2 P := fun b => (hy.hasGaussianLaw_eval b).memLp_two
+  have hw0 : ∀ a ω, 0 < G a * Real.exp (y a ω) := fun a ω => mul_pos (hG a) (Real.exp_pos _)
+  have hwm : ∀ a, AEMeasurable (fun ω => G a * Real.exp (y a ω)) P := fun a =>
+    (Real.measurable_exp.comp_aemeasurable (hy.aemeasurable a)).const_mul _
+  have hws : ∀ᵐ ω ∂P, Summable fun a => G a * Real.exp (y a ω) := by
+    simpa using (ae_summable_and_integrable_tsum_mul_exp (X := fun _ _ => (1 : ℝ))
+      (fun a => (hG a).le) hGs hy.hasGaussianLaw_eval (fun _ => memLp_const 1) (a := 1)
+      (by simp) hyv).1
+  obtain ⟨hxs, hxi⟩ := ae_summable_and_integrable_tsum_gibbs_ratio_mul_abs hy hxm hxv hyv
+    (fun a => (hG a).le) hGs a₀
   have hCb : ∀ a b, |C a b| ≤ v := fun a b => by
+    have h := abs_integral_mul_le_weighted_add (hxm a) (hym b) one_pos
     rw [hC]
-    have hint : Integrable (fun ω => x a ω * y b ω) P := (hxm a).integrable_mul (hym b)
-    calc |∫ ω, x a ω * y b ω ∂P| ≤ ∫ ω, |x a ω * y b ω| ∂P := abs_integral_le_integral_abs
-      _ ≤ ∫ ω, (x a ω ^ 2 / 2 + y b ω ^ 2 / 2) ∂P :=
-          integral_mono hint.abs (((hxm a).integrable_sq.div_const 2).add
-            ((hym b).integrable_sq.div_const 2)) fun ω => by
-            rw [abs_mul]; nlinarith [sq_nonneg (|x a ω| - |y b ω|), sq_abs (x a ω), sq_abs (y b ω)]
-      _ = (∫ ω, x a ω ^ 2 ∂P) / 2 + (∫ ω, y b ω ^ 2 ∂P) / 2 := by
-          rw [integral_add ((hxm a).integrable_sq.div_const 2) ((hym b).integrable_sq.div_const 2),
-            integral_div, integral_div]
-      _ ≤ v := by linarith [hxv a, hyv b]
-  -- measurability of the truncated weights
-  have hwm : ∀ (m : ℕ) (a : α), AEMeasurable (fun ω => if a ∈ A m then G a * Real.exp (y a ω) /
-      ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) P := fun m a => by
-    by_cases ha : a ∈ A m
-    · simp only [ha, ite_true]
-      exact (aemeasurable_const.mul (Real.measurable_exp.comp_aemeasurable (hya a))).div
-        (Finset.aemeasurable_fun_sum _ fun b _ => aemeasurable_const.mul
-          (Real.measurable_exp.comp_aemeasurable (hya b)))
-    · simp only [ha, ite_false]; exact aemeasurable_const
-  have hLmeas : ∀ m, AEStronglyMeasurable (fun ω => ∑' σ : R → α,
-      (∏ r, if σ r ∈ A m then G (σ r) * Real.exp (y (σ r) ω) /
-          ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) * (Φ σ * x (σ r₀) ω)) P := fun m =>
-    (aemeasurable_tsum_prod_pi_of_forall_notMem (A := A m) (hwm m)
-      (fun ω a ha => by simp [ha]) (Ψ := fun ω σ => Φ σ * x (σ r₀) ω)
-      (fun σ => aemeasurable_const.mul (hxa _))).aestronglyMeasurable
-  have hRmeas : ∀ m, AEStronglyMeasurable (fun ω => ∑' τ : Option R → α,
-      (∏ o, if τ o ∈ A m then G (τ o) * Real.exp (y (τ o) ω) /
-          ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) *
-        (Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-          Fintype.card R * C (τ (some r₀)) (τ none)))) P := fun m =>
-    (aemeasurable_tsum_prod_pi_of_forall_notMem (A := A m) (hwm m)
-      (fun ω a ha => by simp [ha])
-      (Ψ := fun ω τ => Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-        Fintype.card R * C (τ (some r₀)) (τ none))) (fun τ => aemeasurable_const)
-      ).aestronglyMeasurable
-  -- bounds
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hΦ fun _ => a₁)
-  set K : ℝ := M * (Fintype.card R * v + Fintype.card R * v) with hK
-  have hΨb : ∀ τ : Option R → α, |Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-      Fintype.card R * C (τ (some r₀)) (τ none))| ≤ K := fun τ => by
-    rw [abs_mul]
-    refine mul_le_mul (hΦ _) ?_ (abs_nonneg _) hM0
-    calc |∑ r, C (τ (some r₀)) (τ (some r)) - Fintype.card R * C (τ (some r₀)) (τ none)|
-        ≤ |∑ r, C (τ (some r₀)) (τ (some r))| + |Fintype.card R * C (τ (some r₀)) (τ none)| :=
-          abs_sub _ _
-      _ ≤ Fintype.card R * v + Fintype.card R * v := by
-          refine add_le_add ?_ ?_
-          · calc |∑ r, C (τ (some r₀)) (τ (some r))| ≤ ∑ r, |C (τ (some r₀)) (τ (some r))| :=
-                  Finset.abs_sum_le_sum_abs _ _
-              _ ≤ ∑ _r : R, v := Finset.sum_le_sum fun r _ => hCb _ _
-              _ = Fintype.card R * v := by simp
-          · rw [abs_mul, Nat.abs_cast]
-            exact mul_le_mul_of_nonneg_left (hCb _ _) (Nat.cast_nonneg _)
-  have hgpos : ∀ ω b, 0 < G b * Real.exp (y b ω) := fun ω b => mul_pos (hG b) (Real.exp_pos _)
-  -- left-hand side
-  have hbL : Integrable (fun ω => M * ((G a₁)⁻¹ *
-      ∑' b, G b * (|x b ω| * Real.exp (y b ω - y a₁ ω)))) P := (hS2.2.const_mul _).const_mul M
-  have hLb : ∀ m, ∀ᵐ ω ∂P, ‖∑' σ : R → α, (∏ r, if σ r ∈ A m then G (σ r) * Real.exp (y (σ r) ω) /
-          ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) * (Φ σ * x (σ r₀) ω)‖ ≤
-      M * ((G a₁)⁻¹ * ∑' b, G b * (|x b ω| * Real.exp (y b ω - y a₁ ω))) := fun m => by
-    filter_upwards [hgx] with ω hω
-    rw [Real.norm_eq_abs]
-    refine (abs_tsum_truncated_mul_eval_le (g := fun b => G b * Real.exp (y b ω)) (hgpos ω)
-      (hA0 m) (fun b => x b ω) r₀ hΦ hω).trans (le_of_eq ?_)
-    congr 1
-    rw [← tsum_mul_left]
-    refine tsum_congr fun b => ?_
-    rw [Real.exp_sub]
-    field_simp
-  have hLlim : ∀ᵐ ω ∂P, Tendsto (fun m => ∑' σ : R → α,
-      (∏ r, if σ r ∈ A m then G (σ r) * Real.exp (y (σ r) ω) /
-          ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) * (Φ σ * x (σ r₀) ω)) atTop
-      (𝓝 (∑' σ : R → α, (∏ r, G (σ r) * Real.exp (y (σ r) ω) /
-          ∑' b, G b * Real.exp (y b ω)) * (Φ σ * x (σ r₀) ω))) := by
-    filter_upwards [hgs, hgx] with ω hs hx'
-    exact tendsto_truncated_replica_average (g := fun b => G b * Real.exp (y b ω)) (hgpos ω) hs
-      hA hAu (hA0) (Ψ := fun σ => Φ σ * x (σ r₀) ω)
-      (summable_prod_pi_mul_abs_eval (fun a => (hgpos ω a).le.trans' le_rfl |> fun _ =>
-        div_nonneg (hgpos ω a).le (hgpos ω a₁).le) (hs.div_const _) hx' r₀ hΦ)
-  -- right-hand side
-  have hRb : ∀ m, ∀ᵐ ω ∂P, ‖∑' τ : Option R → α, (∏ o, if τ o ∈ A m then G (τ o) *
-          Real.exp (y (τ o) ω) / ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) *
-        (Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-          Fintype.card R * C (τ (some r₀)) (τ none)))‖ ≤ K := fun m => ae_of_all _ fun ω => by
-    rw [Real.norm_eq_abs]
-    exact abs_tsum_truncated_le (g := fun b => G b * Real.exp (y b ω)) (hgpos ω) (hA0 m) hΨb
-  have hRlim : ∀ᵐ ω ∂P, Tendsto (fun m => ∑' τ : Option R → α,
-      (∏ o, if τ o ∈ A m then G (τ o) * Real.exp (y (τ o) ω) /
-          ∑ b ∈ A m, G b * Real.exp (y b ω) else 0) *
-        (Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-          Fintype.card R * C (τ (some r₀)) (τ none)))) atTop
-      (𝓝 (∑' τ : Option R → α, (∏ o, G (τ o) * Real.exp (y (τ o) ω) /
+    linarith [hxv a, hyv b]
+  refine tendsto_nhds_unique ((tendsto_integral_truncated_replica_average_mul_eval hw0 hwm hws hA
+    hAu hA0 (fun a => (hxm a).aemeasurable) hxs hxi r₀ hΦ).congr fun m => ?_)
+    (tendsto_integral_truncated_replica_average_of_abs_le (J := Option R) hw0 hwm hws hA hAu hA0
+      (abs_mul_sum_sub_card_mul_le hCb hΦ r₀))
+  exact integral_truncated_gibbs_replica_average_gaussian x y hxy hx C hC G hG (A m)
+    ⟨a₀, hA0 m⟩ r₀ Φ
+
+/-- Points of zero weight do not contribute to a replica average. -/
+theorem tsum_replica_average_eq_tsum_subtype_pos [Fintype J] {G : α → ℝ} (hG : ∀ a, 0 ≤ G a)
+    (e : α → ℝ) (Ψ : (J → α) → ℝ) :
+    (∑' σ : J → α, (∏ j, G (σ j) * e (σ j) / ∑' b, G b * e b) * Ψ σ) =
+      ∑' σ : J → {a // 0 < G a}, (∏ j, G (σ j) * e (σ j) /
+        ∑' b : {a // 0 < G a}, G b * e b) * Ψ (fun j => σ j) := by
+  have h0 : ∀ a, ¬ 0 < G a → G a = 0 := fun a ha => (hG a).antisymm' (not_lt.1 ha)
+  have hZ : ∑' b : {a // 0 < G a}, G b * e b = ∑' b, G b * e b :=
+    Subtype.val_injective.tsum_eq (f := fun b => G b * e b) fun b hb =>
+      ⟨⟨b, not_not.1 fun h => hb (by simp [h0 b h])⟩, rfl⟩
+  rw [hZ, tsum_pi_eq_tsum_pi_subtype fun σ j hj => ?_]
+  rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [h0 _ hj]), zero_mul]
+
+/-- **Gaussian integration by parts for a countable configuration space
+(Panchenko Lemma 1.2, Eqs. (1.30)–(1.35)).**  Let `α` be countable, `G ≥ 0` summable (a finite
+measure on `α`), and `(x, y)` a Gaussian process with `𝔼 x(a) = 0` and `𝔼 x(a)², 𝔼 y(a)² ≤ v`.
+The Gibbs weights `G a exp (y a) / ∑ᵦ G b exp (y b)` are an a.s. well defined probability on `α`
+when `G ≠ 0` (when `G = 0` both sides vanish), and for a bounded observable `Φ` of `n = |R|`
+replicas,
+`𝔼⟨Φ x(σ^{r₀})⟩ = 𝔼⟨Φ (∑ᵣ C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩`
+(`⟨·⟩` are series over `R → α` and `Option R → α`).  The book also takes `y` centered, which the
+proof does not use.  Proof: Eq. (1.29) for finite truncations
+(`integral_gibbs_replica_average_gaussian_option`) and dominated convergence, on the points of
+positive weight. -/
+theorem integral_gibbs_replica_average_gaussian_countable [Countable α]
+    [Fintype R] (x y : α → Ω → ℝ) (hxy : IsGaussianProcess (Sum.elim x y) P)
+    (hx : ∀ a, ∫ ω, x a ω ∂P = 0) {v : ℝ}
+    (hxv : ∀ a, ∫ ω, x a ω ^ 2 ∂P ≤ v) (hyv : ∀ a, ∫ ω, y a ω ^ 2 ∂P ≤ v)
+    (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (G : α → ℝ)
+    (hG : ∀ a, 0 ≤ G a) (hGs : Summable G) (r₀ : R) (Φ : (R → α) → ℝ) {M : ℝ}
+    (hΦ : ∀ σ, |Φ σ| ≤ M) :
+    ∫ ω, ∑' σ : R → α, (∏ r, G (σ r) * Real.exp (y (σ r) ω) /
+          ∑' b, G b * Real.exp (y b ω)) * (Φ σ * x (σ r₀) ω) ∂P =
+      ∫ ω, ∑' τ : Option R → α, (∏ o, G (τ o) * Real.exp (y (τ o) ω) /
           ∑' b, G b * Real.exp (y b ω)) *
         (Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀)) (τ (some r)) -
-          Fintype.card R * C (τ (some r₀)) (τ none))))) := by
-    filter_upwards [hgs] with ω hs
-    refine tendsto_truncated_replica_average (J := Option R) (g := fun b => G b * Real.exp (y b ω))
-      (hgpos ω) hs hA hAu hA0 (Ψ := fun τ => Φ (fun r => τ (some r)) * (∑ r, C (τ (some r₀))
-        (τ (some r)) - Fintype.card R * C (τ (some r₀)) (τ none))) ?_
-    have hB := summable_prod_pi (J := Option R) (f := fun _ a => G a * Real.exp (y a ω) /
-      (G a₁ * Real.exp (y a₁ ω))) fun _ => hs.div_const _
-    refine (hB.mul_left K).of_nonneg_of_le (fun τ => mul_nonneg
-      (Finset.prod_nonneg fun o _ => div_nonneg (hgpos ω _).le (hgpos ω a₁).le) (abs_nonneg _))
-      fun τ => ?_
-    rw [mul_comm]
-    exact mul_le_mul_of_nonneg_right (hΨb τ)
-      (Finset.prod_nonneg fun o _ => div_nonneg (hgpos ω _).le (hgpos ω a₁).le)
-  have h1 := tendsto_integral_of_dominated_convergence _ hLmeas hbL hLb hLlim
-  have h2 := tendsto_integral_of_dominated_convergence (fun _ => K) hRmeas (integrable_const K)
-    hRb hRlim
-  exact tendsto_nhds_unique (h1.congr key) h2
+          Fintype.card R * C (τ (some r₀)) (τ none))) ∂P := by
+  simp_rw [fun ω => tsum_replica_average_eq_tsum_subtype_pos (J := R) hG (fun a => Real.exp (y a ω))
+      fun σ => Φ σ * x (σ r₀) ω,
+    fun ω => tsum_replica_average_eq_tsum_subtype_pos (J := Option R) hG
+      (fun a => Real.exp (y a ω)) fun τ => Φ (fun r => τ (some r)) *
+        (∑ r, C (τ (some r₀)) (τ (some r)) - Fintype.card R * C (τ (some r₀)) (τ none))]
+  rcases isEmpty_or_nonempty {a // 0 < G a} with hS | hS
+  · have : IsEmpty (R → {a // 0 < G a}) := ⟨fun σ => hS.elim (σ r₀)⟩
+    have : IsEmpty (Option R → {a // 0 < G a}) := ⟨fun σ => hS.elim (σ none)⟩
+    simp only [tsum_empty]
+  have hxy' := hxy.comp_right (Sum.map (Subtype.val : {a // 0 < G a} → α)
+    (Subtype.val : {a // 0 < G a} → α))
+  rw [Sum.elim_comp_map] at hxy'
+  exact integral_gibbs_replica_average_gaussian_countable_of_pos _ _ hxy' (fun a => hx a)
+    (fun a => hxv a) (fun a => hyv a) (fun a b => C a b) (fun a b => hC a b) (fun a => G a)
+    (fun a => a.2) (hGs.subtype _) r₀ (fun σ => Φ fun r => σ r) fun σ => hΦ _
 
 end Truncation
 
