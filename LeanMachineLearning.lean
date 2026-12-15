@@ -269,6 +269,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPow
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshPressure
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogOneAddScaling
@@ -618,6 +619,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaTrick
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
@@ -965,6 +967,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniquen
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletTalagrandRecurrence
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniqueness
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniquenessMoments
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicatedPartition
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity

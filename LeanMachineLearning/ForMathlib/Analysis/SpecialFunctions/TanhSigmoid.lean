@@ -45,4 +45,29 @@ theorem one_add_tanh_div_two_eq_sigmoid (x : ℝ) :
   rw [one_add_tanh_div_two, Real.sigmoid_def, inv_eq_one_div, div_eq_div_iff h1.ne' h2.ne']
   linear_combination h3
 
+/-- `tanh x = 2 sigmoid (2 x) - 1`. -/
+theorem tanh_eq_two_mul_sigmoid_two_mul_sub_one (x : ℝ) :
+    Real.tanh x = 2 * Real.sigmoid (2 * x) - 1 := by
+  linarith [one_add_tanh_div_two_eq_sigmoid x]
+
+/-- `tanh` tends to `1` at `+∞`. -/
+theorem tendsto_tanh_atTop : Filter.Tendsto Real.tanh Filter.atTop (nhds 1) := by
+  have h := ((Real.tendsto_sigmoid_atTop.comp
+    (Filter.tendsto_id.const_mul_atTop (by norm_num : (0 : ℝ) < 2))).const_mul 2).sub_const 1
+  have e : Real.tanh = fun x => 2 * Real.sigmoid (2 * x) - 1 :=
+    funext tanh_eq_two_mul_sigmoid_two_mul_sub_one
+  rw [e]
+  norm_num at h
+  simpa [Function.comp_def] using h
+
+/-- `tanh` tends to `-1` at `-∞`. -/
+theorem tendsto_tanh_atBot : Filter.Tendsto Real.tanh Filter.atBot (nhds (-1)) := by
+  have h := ((Real.tendsto_sigmoid_atBot.comp
+    (Filter.tendsto_id.const_mul_atBot (by norm_num : (0 : ℝ) < 2))).const_mul 2).sub_const 1
+  have e : Real.tanh = fun x => 2 * Real.sigmoid (2 * x) - 1 :=
+    funext tanh_eq_two_mul_sigmoid_two_mul_sub_one
+  rw [e]
+  norm_num at h
+  simpa [Function.comp_def] using h
+
 end Real

@@ -639,43 +639,15 @@ theorem hasDerivAt_tanh_zero : HasDerivAt Real.tanh 1 0 := by
 
 Informal proof: divide the exponential expression for `tanh` by the dominant exponential.  See
 <https://en.wikipedia.org/wiki/Hyperbolic_functions#Definitions>. -/
-theorem tendsto_tanh_atTop : Tendsto Real.tanh atTop (nhds 1) := by
-  have hz : Tendsto (fun x => (Real.exp (2 * x) + 1)⁻¹) atTop (nhds 0) := by
-    have h : Tendsto (fun x => Real.exp (2 * x)) atTop atTop :=
-      Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop (by norm_num : (0 : ℝ) < 2))
-    have h' : Tendsto (fun x => Real.exp (2 * x) + 1) atTop atTop :=
-      tendsto_atTop_add_const_right atTop 1 h
-    exact tendsto_inv_atTop_zero.comp h'
-  have h : Tendsto (fun x => 1 - 2 * (Real.exp (2 * x) + 1)⁻¹) atTop (nhds 1) := by
-    simpa using tendsto_const_nhds.sub (hz.const_mul 2)
-  have htanh : (fun x => Real.tanh x) = fun x => 1 - 2 * (Real.exp (2 * x) + 1)⁻¹ := by
-    funext x
-    rw [tanh_eq_exp_two_mul]
-    field_simp
-    ring
-  simpa [htanh] using h
+theorem tendsto_tanh_atTop : Tendsto Real.tanh atTop (nhds 1) :=
+  Real.tendsto_tanh_atTop
 
 /-- `tanh` saturates to `-1` at `-∞`.
 
 Informal proof: divide the exponential expression for `tanh` by the dominant exponential.  See
 <https://en.wikipedia.org/wiki/Hyperbolic_functions#Definitions>. -/
-theorem tendsto_tanh_atBot : Tendsto Real.tanh atBot (nhds (-1)) := by
-  have he : Tendsto (fun x => Real.exp (2 * x)) atBot (nhds 0) :=
-    Real.tendsto_exp_atBot.comp (tendsto_id.const_mul_atBot (by norm_num : (0 : ℝ) < 2))
-  have hd : Tendsto (fun x => Real.exp (2 * x) + 1) atBot (nhds 1) := by
-    simpa using he.add (tendsto_const_nhds : Tendsto (fun _ : ℝ => (1 : ℝ)) atBot (nhds (1 : ℝ)))
-  have h : Tendsto (fun x => (Real.exp (2 * x) - 1) / (Real.exp (2 * x) + 1)) atBot (nhds (-1)) :=
-    by
-    have hnum : Tendsto (fun x => Real.exp (2 * x) - 1) atBot (nhds (-1)) := by
-      simpa using he.sub (tendsto_const_nhds : Tendsto (fun _ : ℝ => (1 : ℝ)) atBot (nhds (1 : ℝ)))
-    change Tendsto ((fun x => Real.exp (2 * x) - 1) / (fun x => Real.exp (2 * x) + 1))
-      atBot (nhds (-1))
-    simpa using hnum.div hd (by norm_num : (1 : ℝ) ≠ 0)
-  have htanh : (fun x => Real.tanh x) = fun x =>
-      (Real.exp (2 * x) - 1) / (Real.exp (2 * x) + 1) := by
-    funext x
-    exact tanh_eq_exp_two_mul x
-  simpa [htanh] using h
+theorem tendsto_tanh_atBot : Tendsto Real.tanh atBot (nhds (-1)) :=
+  Real.tendsto_tanh_atBot
 
 /-- Softplus agrees with the identity to within a vanishing error at `+∞`.
 

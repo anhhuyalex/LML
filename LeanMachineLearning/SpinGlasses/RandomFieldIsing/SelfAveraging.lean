@@ -30,14 +30,20 @@ open scoped NNReal
 
 namespace SpinGlasses
 
+/-- The partition function `Z_N(β, h) = ∑_σ exp (-β H_N(σ, h))` of the random field Ising model with
+Hamiltonian `H_N(σ, h) = -(N / 2) (∑ σ i / N) ^ 2 - ∑ h i σ i` (Krzakala--Zdeborová, Section 2). -/
+noncomputable def rfimPartition (β : ℝ) {N : ℕ} (h : Fin N → ℝ) : ℝ :=
+  ∑ σ : Fin N → ℤˣ,
+    Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
+
 /-- **Self-averaging of the free entropy** (Krzakala--Zdeborová, Theorem 7): for the random field
 Ising model with weight `exp (β / (2 N) (∑ σ i) ^ 2 + β ∑ h i σ i)` (that is, `exp (-β H_N)`) and
 i.i.d. `N(0, Δ)` fields, `Var [log Z_N / N] ≤ Δ β² / N`. The bound holds for every real `β`
 and every `N`. -/
 theorem variance_rfim_free_entropy_le (β : ℝ) (Δ : ℝ≥0) (N : ℕ) :
-    Var[fun h : Fin N → ℝ => Real.log (∑ σ : Fin N → ℤˣ,
-        Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)) / N;
+    Var[fun h : Fin N → ℝ => Real.log (rfimPartition β h) / N;
       Measure.pi fun _ : Fin N => gaussianReal 0 Δ] ≤ Δ * β ^ 2 / N := by
+  unfold rfimPartition
   have hs : ∀ σ : Fin N → ℤˣ, ∑ i, (β * ((σ i : ℤ) : ℝ)) ^ 2 ≤ (β * Real.sqrt N) ^ 2 := fun σ => by
     refine le_of_eq ?_
     rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
