@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
@@ -26,6 +28,10 @@ and `c` is a positive semidefinite kernel with unit diagonal, then the law of th
 * `ProbabilityTheory.isCompact_setOf_gram_array`: the set of arrays of Gram type is compact.
 * `ProbabilityTheory.annealed_gram_array`: the law of `(c (σˡ) (σˡ'))` is a probability measure,
   concentrated on the arrays of Gram type, and exchangeable.
+* `ProbabilityTheory.map_diag_eq_self_of_finite_perm`: invariance of a law on arrays under the
+  permutations of finitely many indices gives invariance under every injection.
+* `ProbabilityTheory.exists_tendsto_exchangeable_gram_arrays`: a sequence of exchangeable laws on
+  arrays of Gram type has a weakly convergent subsequence, with an exchangeable limit.
 
 ## References
 
@@ -34,8 +40,8 @@ and `c` is a positive semidefinite kernel with unit diagonal, then the law of th
 
 @[expose] public section
 
-open MeasureTheory Set Matrix
-open scoped Matrix
+open MeasureTheory Filter Set Matrix
+open scoped Matrix Topology
 
 namespace ProbabilityTheory
 
@@ -137,5 +143,50 @@ theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω �
       (congrArg (Measure.map _) (Measure.bind_infinitePi_map_comp_equiv hν e))
 
 end Annealed
+
+section Limit
+
+/-- If a finite measure on arrays is invariant under `A ↦ (A (e l) (e l'))` for every permutation
+`e` which moves finitely many indices, then it is invariant under `A ↦ (A (ι l) (ι l'))` for every
+injection `ι` of the index set. This is `identDistrib_diag_injective_of_finite_perm` for a law. -/
+theorem map_diag_eq_self_of_finite_perm {T E : Type*} [MeasurableSpace E]
+    {Λ : Measure (T → T → E)} [IsFiniteMeasure Λ]
+    (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
+      Λ.map (fun A l l' => A (e l) (e l')) = Λ)
+    {ι : T → T} (hι : Function.Injective ι) : Λ.map (fun A l l' => A (ι l) (ι l')) = Λ := by
+  have h := identDistrib_diag_injective_of_finite_perm (P := Λ) (R := fun A => A)
+    (fun l l' => by fun_prop) (fun e he => ⟨Measurable.aemeasurable (by fun_prop),
+      aemeasurable_id, (hexch e he).trans Measure.map_id.symm⟩) hι
+  exact h.map_eq.trans Measure.map_id
+
+/-- **Subsequential limits of exchangeable Gram-type arrays.**  If every `Λ n` is a probability
+measure on arrays concentrated on Gram-type arrays and invariant under the permutations of finitely
+many indices, then a subsequence converges weakly to a probability measure which is concentrated on
+Gram-type arrays and invariant under all permutations of the indices. -/
+theorem exists_tendsto_exchangeable_gram_arrays (Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ))
+    (hK : ∀ n, (Λ n : Measure (ℕ → ℕ → ℝ))
+      {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
+        (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} = 1)
+    (hexch : ∀ (n : ℕ) (e : Equiv.Perm ℕ), {l | e l ≠ l}.Finite →
+      (Λ n : Measure (ℕ → ℕ → ℝ)).map (fun A l l' => A (e l) (e l')) = Λ n) :
+    ∃ (φ : ℕ → ℕ) (μ : ProbabilityMeasure (ℕ → ℕ → ℝ)), StrictMono φ ∧
+      Tendsto (Λ ∘ φ) atTop (𝓝 μ) ∧
+      (μ : Measure (ℕ → ℕ → ℝ))
+        {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
+          (∀ l l', |A l l'| ≤ 1) ∧
+          ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} = 1 ∧
+      ∀ e : ℕ ≃ ℕ, (μ : Measure (ℕ → ℕ → ℝ)).map (fun A l l' => A (e l) (e l')) = μ := by
+  obtain ⟨φ, μ, hφ, hμK, hlim⟩ :=
+    ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one isCompact_setOf_gram_array Λ hK
+  refine ⟨φ, μ, hφ, hlim, hμK, fun e => ?_⟩
+  have hT : Continuous fun (A : ℕ → ℕ → ℝ) (l l' : ℕ) => A (e l) (e l') :=
+    continuous_pi fun l => continuous_pi fun l' =>
+      (continuous_apply (e l')).comp (continuous_apply (e l))
+  have h := ProbabilityMeasure.map_eq_of_tendsto (μ := Λ ∘ φ) hT
+    (fun n => ProbabilityMeasure.toMeasure_injective
+      (map_diag_eq_self_of_finite_perm (hexch (φ n)) e.injective)) hlim
+  exact congrArg ProbabilityMeasure.toMeasure h
+
+end Limit
 
 end ProbabilityTheory

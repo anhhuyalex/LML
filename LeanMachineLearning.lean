@@ -479,8 +479,14 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoov
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Weak
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DeFinetti
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakov
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovLimit
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovReconstruction
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
@@ -554,7 +560,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedRatioMeasur
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
-public import LeanMachineLearning.ForMathlib.Probability.GramDeFinettiArray
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
@@ -978,10 +983,6 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeMark
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeRankMarks
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeReplicaSum
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeTree
-public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakov
-public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovGaussian
-public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovLimit
-public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovReconstruction
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli

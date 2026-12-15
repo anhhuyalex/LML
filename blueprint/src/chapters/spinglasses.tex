@@ -42,7 +42,7 @@ the Dovbysh--Sudakov theorem; the Lean files are \texttt{ForMathlib/Probability/
 (deviations in Remark~\ref{rem:sg:asymptotic-deviation}).
 Section~\ref{sec:sg:aldous-hoover} covers Section~1.4 of the book: the general tools
 (the $L^2$ projection equality, the Coding Lemma and the sequential decoupling), de Finetti's theorem for exchangeable sequences (Lemma~1.5, Eq.~(1.88), Theorem~1.6), the Aldous--Hoover representation of weakly exchangeable arrays (Eq.~(1.89), Lemma~1.6, Eq.~(1.94), Theorem~1.5) and of separately exchangeable arrays (Theorem~1.4), each with its converse.
-Section~\ref{sec:sg:dovbysh-sudakov} proves the Dovbysh--Sudakov representation (Theorem~1.7) in the form of a function $h(w,u,\cdot)\in L^2(0,1)$; Section~\ref{sec:sg:reconstruction} proves Lemma~1.7 (measurable reconstruction of the random measure, up to an isometry, for a fixed law on a separable Hilbert space); Section~\ref{sec:sg:gibbs-measure} then produces the asymptotic Gibbs measure of the SK model, a measurable family of probability measures on the unit ball of $L^2(0,1)$ (Theorem~\ref{thm:sg:asymptotic-gibbs-measure}). The Lean files of these three sections are \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakov.lean} (with \texttt{DovbyshSudakovGaussian.lean} and \texttt{DovbyshSudakovLimit.lean}), \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakovReconstruction.lean} and \texttt{SpinGlasses/Panchenko/AsymptoticGibbs/AsymptoticGibbsMeasure.lean}, with the general tools \texttt{ForMathlib/LinearAlgebra/Matrix/CholeskyInfinite.lean}, \texttt{ForMathlib/Probability/EmpiricalConvergence.lean}, \texttt{ForMathlib/MeasureTheory/Measure/ProbabilityMeasureMeasurable.lean}, \texttt{ForMathlib/MeasureTheory/Function/LpSectionMeasurable.lean} and \texttt{ForMathlib/Analysis/InnerProductSpace/GramIsometry.lean}. Section~\ref{sec:sg:poisson} starts Chapter~2 of the book: Poisson point processes (the constructive definition, the Existence Theorem~2.5 and the Mapping, Superposition and Marking Theorems~2.1--2.3, and the Equivalence Theorem~2.4), with the Lean files \texttt{ForMathlib/Probability/PointProcess/Poisson/Basic.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/Transform.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/IntensityUniqueness.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/Partition.lean} and \texttt{ForMathlib/Probability/Distributions/Poisson/}. Section~\ref{sec:sg:pd} gives the first part of Section~2.2 of the book: the Poisson--Dirichlet intensity, Lemma~2.1, the decreasing enumeration of the points and the weights of $\mathrm{PD}(\zeta)$, then the homogeneity of the intensity, the Marking--Rescaling Theorem~2.6, the integrability of $\log\sum_{x\in\Pi}x$ and the log-sum identity of Lemma~2.2, with the Lean files \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Basic.lean}, \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Transform.lean} and \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/LogSum.lean}. What remains open for Chapter~1 is the passage to the limit $a_N\to1$ (Section~\ref{sec:sg:aN-limit}) and, from the book's Chapter~3, the use of Theorem~1.3 for random Ruelle cascades (the countable-atom statement is now Theorem~\ref{thm:sg:gram13-countable}).
+Section~\ref{sec:sg:dovbysh-sudakov} proves the Dovbysh--Sudakov representation (Theorem~1.7) in the form of a function $h(w,u,\cdot)\in L^2(0,1)$; Section~\ref{sec:sg:reconstruction} proves Lemma~1.7 (measurable reconstruction of the random measure, up to an isometry, for a fixed law on a separable Hilbert space); Section~\ref{sec:sg:gibbs-measure} then produces the asymptotic Gibbs measure of the SK model, a measurable family of probability measures on the unit ball of $L^2(0,1)$ (Theorem~\ref{thm:sg:asymptotic-gibbs-measure}). The Lean files of these three sections are \texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/DovbyshSudakov.lean} (with \texttt{DovbyshSudakovGaussian.lean} and \texttt{DovbyshSudakovLimit.lean}), \texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/DovbyshSudakovReconstruction.lean} and \texttt{SpinGlasses/Panchenko/AsymptoticGibbs/AsymptoticGibbsMeasure.lean}, with the general tools \texttt{ForMathlib/LinearAlgebra/Matrix/CholeskyInfinite.lean}, \texttt{ForMathlib/Probability/EmpiricalConvergence.lean}, \texttt{ForMathlib/MeasureTheory/Measure/ProbabilityMeasureMeasurable.lean}, \texttt{ForMathlib/MeasureTheory/Function/LpSectionMeasurable.lean} and \texttt{ForMathlib/Analysis/InnerProductSpace/GramIsometry.lean}. Section~\ref{sec:sg:poisson} starts Chapter~2 of the book: Poisson point processes (the constructive definition, the Existence Theorem~2.5 and the Mapping, Superposition and Marking Theorems~2.1--2.3, and the Equivalence Theorem~2.4), with the Lean files \texttt{ForMathlib/Probability/PointProcess/Poisson/Basic.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/Transform.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/IntensityUniqueness.lean}, \texttt{ForMathlib/Probability/PointProcess/Poisson/Partition.lean} and \texttt{ForMathlib/Probability/Distributions/Poisson/}. Section~\ref{sec:sg:pd} gives the first part of Section~2.2 of the book: the Poisson--Dirichlet intensity, Lemma~2.1, the decreasing enumeration of the points and the weights of $\mathrm{PD}(\zeta)$, then the homogeneity of the intensity, the Marking--Rescaling Theorem~2.6, the integrability of $\log\sum_{x\in\Pi}x$ and the log-sum identity of Lemma~2.2, with the Lean files \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Basic.lean}, \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/Transform.lean} and \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/LogSum.lean}. What remains open for Chapter~1 is the passage to the limit $a_N\to1$ (Section~\ref{sec:sg:aN-limit}) and, from the book's Chapter~3, the use of Theorem~1.3 for random Ruelle cascades (the countable-atom statement is now Theorem~\ref{thm:sg:gram13-countable}).
 
 
 \medskip\noindent\textbf{Notation.}
@@ -2912,7 +2912,7 @@ The pair-indexed form $\mathrm{IdentDistrib}(\omega\mapsto(p\mapsto s_{[(e p_1,e
 Section~1.5 of the book proves that an exchangeable random array $R=(R_{l,l'})$ which is almost surely positive semidefinite is, in law, the Gram array of an i.i.d.\ sample from a random measure on a Hilbert space, plus a nonnegative diagonal (Theorem~1.7).
 This is the structure theorem for the overlap array of Section~1.3: it says that the asymptotic overlap law is the law of the overlaps of replicas drawn from a (random) asymptotic Gibbs measure.
 The proof has one idea: positive semidefiniteness lets one attach to $R$ a \emph{Gaussian array} $g_{l,i}$ whose columns are conditionally i.i.d.\ Gaussian sequences with covariance $R$; this array is separately exchangeable, so the Aldous--Hoover representation of Theorem~1.4 applies to it; and the strong law of large numbers recovers $R$ from $g$ as the limit of the empirical covariances $n^{-1}\sum_{i\le n}g_{l,i}g_{l',i}$, which on the Aldous--Hoover side are computed by integrating out the cell noise.
-The files are \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakov.lean} (the theorems), \texttt{DovbyshSudakovGaussian.lean} (the Gaussian array) and \texttt{DovbyshSudakovLimit.lean} (the Aldous--Hoover side), with general-purpose inputs in \texttt{ForMathlib}.
+The files are \texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/DovbyshSudakov.lean} (the theorems), \texttt{DovbyshSudakovGaussian.lean} (the Gaussian array) and \texttt{DovbyshSudakovLimit.lean} (the Aldous--Hoover side), with general-purpose inputs in \texttt{ForMathlib}.
 Deviations are listed in Remark~\ref{rem:sg:dovbysh-sudakov-deviation}.
 
 \begin{lemma}[Cholesky factorization of an infinite positive semidefinite array]\label{lem:sg:cholesky}
@@ -2954,8 +2954,8 @@ finite-dimensional inner product spaces with $\langle a_p,a_q\rangle=\langle b_p
 
 \begin{theorem}[The Gaussian array of an exchangeable positive semidefinite array]\label{thm:sg:gaussian-array}
   \lean{ProbabilityTheory.identDistrib_prod_comp_of_ae_map_eq,
-        SpinGlasses.identDistrib_gaussianArray_separately,
-        SpinGlasses.ae_tendsto_gaussianArray_mean}
+        ProbabilityTheory.identDistrib_gaussianArray_separately,
+        ProbabilityTheory.ae_tendsto_gaussianArray_mean}
   \leanok
 Let $R$ be a random array, almost surely with positive semidefinite finite principal submatrices, whose law is invariant under $R\mapsto(R_{e(l),e(l')})$ for every bijection $e$. Let $\xi=(\xi_{i,k})$ be i.i.d.\ standard Gaussians independent of $R$ and $g_{l,i}=\sum_{k\le l}\operatorname{cholInf}(R)_{l,k}\xi_{i,k}$. Then $(g_{l,i})_{l,i}$ is separately exchangeable, and almost surely $n^{-1}\sum_{i<n}g_{l,i}g_{l',i}\to R_{l,l'}$ for all $l,l'$.
 \end{theorem}
@@ -3028,11 +3028,11 @@ The squared distance is the infimum over real $c\in\mathbb R^n$ of the quadratic
 \end{proof}
 
 \begin{theorem}[Empirical covariances of an Aldous--Hoover array]\label{thm:sg:ah-empirical}
-  \lean{SpinGlasses.measurePreserving_aldousHooverNoise,
-        SpinGlasses.ae_tendsto_mean_aldousHoover_offDiag,
-        SpinGlasses.ae_tendsto_mean_aldousHoover_diag,
-        SpinGlasses.ae_integrable_section_of_ae_exists_tendsto,
-        SpinGlasses.exists_ae_tendsto_mean_aldousHoover}
+  \lean{ProbabilityTheory.measurePreserving_aldousHooverNoise,
+        ProbabilityTheory.ae_tendsto_mean_aldousHoover_offDiag,
+        ProbabilityTheory.ae_tendsto_mean_aldousHoover_diag,
+        ProbabilityTheory.ae_integrable_section_of_ae_exists_tendsto,
+        ProbabilityTheory.exists_ae_tendsto_mean_aldousHoover}
   \leanok
 Let $\tau:[0,1]^4\to\mathbb R$ be measurable, $w$, $(u_l)$, $(v_i)$, $(x_{l,i})$ independent and uniform, and $s_{l,i}=\tau(w,u_l,v_i,x_{l,i})$.
 (a) If $n^{-1}\sum_{i<n}s_{0,i}^2$ converges almost surely to a finite limit, then $\tau(w,a,\cdot,\cdot)$ is square-integrable for almost every $(w,a)$.
@@ -3047,7 +3047,7 @@ All the randomness except $(w,(u_l))$ is realized as one i.i.d.\ family $\sigma$
 \end{proof}
 
 \begin{theorem}[Dovbysh--Sudakov representation, Theorem~1.7 of the book]\label{thm:sg:dovbysh-sudakov}
-  \lean{SpinGlasses.exists_dovbysh_sudakov_representation}
+  \lean{ProbabilityTheory.exists_dovbysh_sudakov_representation}
   \leanok
 Let $R=(R_{l,l'})$ be a random array whose finite principal submatrices are almost surely positive semidefinite and whose law is invariant under $R\mapsto(R_{e(l),e(l')})$ for every bijection $e$ of $\mathbb N$. Then there are measurable $h:[0,1]^3\to\mathbb R$ with $h(w,u,\cdot)\in L^2(0,1)$ for all $(w,u)$ and $a:[0,1]^2\to[0,\infty)$ such that, as arrays indexed by $\mathbb N\times\mathbb N$,
 \[R_{l,l'}\overset d=\int_0^1h(w,u_l,v)\,h(w,u_{l'},v)\,dv+\mathbf 1_{l=l'}\,a(w,u_l),\]
@@ -3063,8 +3063,8 @@ Take the Gaussian array $g$ of Theorem~\ref{thm:sg:gaussian-array}; it is separa
 The variable $w$ is the randomness of the random measure: conditionally on $w$, the pairs $(h(w,u_l,\cdot),a(w,u_l))$ are i.i.d.\ with a law $\eta(w)$ on $L^2(0,1)\times[0,\infty)$, so $R$ is, in law, the Gram array of an i.i.d.\ sample from a random measure plus an independent diagonal.
 
 \begin{theorem}[Dovbysh--Sudakov representation of a Gram-type law]\label{thm:sg:dovbysh-sudakov-gram}
-  \lean{SpinGlasses.exists_dovbysh_sudakov_representation_of_gram,
-        SpinGlasses.exists_dovbysh_sudakov_representation_of_gram_set}
+  \lean{ProbabilityTheory.exists_dovbysh_sudakov_representation_of_gram,
+        ProbabilityTheory.exists_dovbysh_sudakov_representation_of_gram_set}
   \leanok
 Let $\Lambda$ be a probability measure on $\mathbb R^{\mathbb N\times\mathbb N}$ concentrated on arrays with unit diagonal and positive semidefinite finite principal submatrices, and invariant under $A\mapsto(A_{e(l),e(l')})$. Then there is a measurable $h:[0,1]^3\to\mathbb R$ with $\int_0^1h(w,u,v)^2\,dv\le1$ for every $(w,u)$ such that $\Lambda$ is the law of
 \[\Big(\mathbf 1_{l=l'}+\mathbf 1_{l\ne l'}\int_0^1h(w,u_l,v)\,h(w,u_{l'},v)\,dv\Big)_{l,l'},\]
@@ -3094,7 +3094,7 @@ Lemma~1.7 of the book says that the random measure $\eta$ of the Dovbysh--Sudako
 We formalize it for a fixed law $\eta$ on $H\times\mathbb R$, $H$ a separable Hilbert space, which is the situation of the lemma conditionally on the mixing variable $w$.
 The idea of the proof is that the diagonal residual $a_0$ is the squared distance from $g_0=(h_0,\sqrt{a_0}\,e_0)$ to the span of the other $g_l=(h_l,\sqrt{a_l}\,e_l)$, with $e_l$ orthonormal, because $h_0$ is a cluster point of the sample and averaging kills the orthonormal jitter; that distance is a countable infimum of explicit functions of the entries of $R$.
 Then $\|h_l\|^2$ and all inner products $\langle h_l,h_{l'}\rangle$ are measurable functions of $R$, the vectors $h_l$ are re-created from their Gram matrix by a Cholesky factorization, and $\eta$ is the weak limit of the empirical measures of the re-created points.
-The Lean files are \texttt{SpinGlasses/Panchenko/DovbyshSudakov/DovbyshSudakovReconstruction.lean}, with the general inputs \texttt{ForMathlib/Probability/EmpiricalConvergence.lean}, \texttt{ForMathlib/MeasureTheory/Measure/ProbabilityMeasureMeasurable.lean} and \texttt{ForMathlib/Analysis/InnerProductSpace/GramIsometry.lean}.
+The Lean files are \texttt{ForMathlib/Probability/Exchangeable/DovbyshSudakov/DovbyshSudakovReconstruction.lean}, with the general inputs \texttt{ForMathlib/Probability/EmpiricalConvergence.lean}, \texttt{ForMathlib/MeasureTheory/Measure/ProbabilityMeasureMeasurable.lean} and \texttt{ForMathlib/Analysis/InnerProductSpace/GramIsometry.lean}.
 
 \begin{lemma}[Empirical measures of an i.i.d.\ sample (Varadarajan); the sample is dense in the support]\label{lem:sg:empirical}
   \lean{MeasureTheory.map_empiricalMeasure,
@@ -3141,8 +3141,8 @@ The norm of a finite linear combination $\|\sum c_ix_i\|^2=\sum c_ic_j\langle x_
 \end{proof}
 
 \begin{lemma}[The residuals $a_l$ and the Gram matrix of the $h_l$ are measurable functions of $R$]\label{lem:sg:diag-residual}
-  \lean{SpinGlasses.exists_measurable_diag_residual,
-        SpinGlasses.exists_measurable_gram_recovery}
+  \lean{ProbabilityTheory.exists_measurable_diag_residual,
+        ProbabilityTheory.exists_measurable_gram_recovery}
   \leanok
 Let $(h_l,a_l)_l$ be i.i.d.\ from a law $\eta$ on $H\times\mathbb R$ with $a\ge0$ $\eta$-almost surely, $H$ a separable Hilbert space, and $R_{l,l'}=\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$. There are Borel functions $a'_l$ and $\Gamma_{l,l'}$ of the array such that, almost surely, $a'_l(R)=a_l$ and $\Gamma_{l,l'}(R)=\langle h_l,h_{l'}\rangle$ for all $l,l'$.
 \end{lemma}
@@ -3156,7 +3156,7 @@ For a finite set $s\subseteq\mathbb N$ and rational weights $c$ on $s$ put $Q_c(
 \end{proof}
 
 \begin{theorem}[Measurable reconstruction of the random measure, Lemma~1.7 of the book]\label{thm:sg:reconstruction}
-  \lean{SpinGlasses.exists_measurable_dovbysh_reconstruction}
+  \lean{ProbabilityTheory.exists_measurable_dovbysh_reconstruction}
   \leanok
 Let $H,H'$ be separable Hilbert spaces, $(\varepsilon_k)$ an orthonormal sequence in $H'$, $\eta$ a probability measure on $H\times\mathbb R$ with $a\ge0$ $\eta$-almost surely, $(h_l,a_l)_l$ i.i.d.\ from $\eta$ and $R_{l,l'}=\langle h_l,h_{l'}\rangle+\mathbf 1_{l=l'}a_l$. There is a measurable map $\eta'$ from arrays to probability measures on $(H\oplus H')\times\mathbb R$ such that, almost surely, there is a linear isometry $U:H\to H\oplus H'$ with
 \[\eta'(R)=\text{the image of }\eta\text{ under }(h,a)\mapsto(Uh,a).\]

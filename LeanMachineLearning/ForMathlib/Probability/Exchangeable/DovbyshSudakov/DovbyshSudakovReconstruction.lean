@@ -8,7 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
-public import LeanMachineLearning.ForMathlib.Probability.GramDeFinettiArray
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
+public import Mathlib.Probability.Distributions.Poisson.Basic
 
 /-!
 # Measurable reconstruction of the Dovbysh–Sudakov measure (Panchenko §1.5, Lemma 1.7)
@@ -44,24 +45,27 @@ The proof has three steps, each formalized here.
 
 ## Main declarations
 
-* `SpinGlasses.exists_measurable_diag_residual`: `a₀ = A R` almost surely, for a Borel `A`.
-* `SpinGlasses.exists_measurable_gram_recovery`: the residuals `a_l` and the Gram matrix of the
-  `h_l` are Borel functions of `R`.
-* `SpinGlasses.exists_measurable_dovbysh_reconstruction`: Lemma 1.7 for every fixed law `η`, with
-  one reconstruction map for all laws.
-* `SpinGlasses.exists_measurable_dovbysh_reconstruction_kernel`: Lemma 1.7 for a random measure.
+* `ProbabilityTheory.exists_measurable_diag_residual`: `a₀ = A R` almost surely, for a Borel `A`.
+* `ProbabilityTheory.exists_measurable_gram_recovery`: the residuals `a_l` and the Gram matrix of
+  the `h_l` are Borel functions of `R`.
+* `ProbabilityTheory.exists_measurable_dovbysh_reconstruction`: Lemma 1.7 for every fixed law `η`,
+  with one reconstruction map for all laws.
+* `ProbabilityTheory.exists_measurable_dovbysh_reconstruction_kernel`: Lemma 1.7 for a random
+  measure.
+
+* `ProbabilityTheory.not_exists_dovbysh_reconstruction_linearIsometryEquiv`: the isometry in the
+  lemma cannot be required to be surjective.
 
 ## Deviations from the book
 
 The book's `U` is an orthogonal operator of `H`, that is, a surjective linear isometry.  Here `U` is
 a linear isometry of `H` into a given infinite-dimensional separable Hilbert space `H'`; for
 `H' = H` it is an isometry of `H` into itself, not necessarily onto.  Surjectivity cannot be
-obtained for any choice of the reconstruction map.  Let `S` be a linear isometry of `H` onto a
-proper closed subspace and let the closed span of the support of the first marginal of `η` be `H`.
-The law `η` and its image under `(h, a) ↦ (S h, a)` generate arrays with the same law, so a
-reconstruction map that works for both gives almost surely one measure which is the image of both
-laws under orthogonal operators; but the closed span of its support is `H` in the
-first case and a proper subspace in the second.
+obtained for any choice of the reconstruction map, measurable or not.  Let `S` be a linear isometry
+of `H` onto a proper closed subspace, and let the first marginal of `η` be carried by no proper
+closed subspace.  The law `η` and its image under `(h, a) ↦ (S h, a)` give arrays with the same law,
+so for almost every array `η' R` would be the image of both laws under orthogonal operators.  This
+is impossible, since the second law is carried by a proper closed subspace times `ℝ`.
 -/
 
 @[expose] public section
@@ -69,7 +73,7 @@ first case and a proper subspace in the second.
 open MeasureTheory ProbabilityTheory Filter Finset Set TopologicalSpace
 open scoped RealInnerProductSpace Topology
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 section Diagonal
 
@@ -353,4 +357,76 @@ theorem exists_measurable_dovbysh_reconstruction_kernel {ε : ℕ → H'} (hε :
 
 end Reconstruction
 
-end SpinGlasses
+section NotSurjective
+
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
+  [SeparableSpace H] [MeasurableSpace H] [BorelSpace H]
+
+omit [SeparableSpace H] [MeasurableSpace H] [BorelSpace H] in
+/-- The shift of a Hilbert basis: a linear isometry of `H` with `S (b n) = b (n + 1)`. -/
+private lemma exists_linearIsometry_shift (b : HilbertBasis ℕ ℝ H) :
+    ∃ S : H →ₗᵢ[ℝ] H, ∀ n, S (b n) = b (n + 1) := by
+  have hv := (b.orthonormal.comp _ (add_left_injective 1)).orthogonalFamily
+  refine ⟨hv.linearIsometry.comp b.repr.toLinearIsometry, fun n => ?_⟩
+  simp [HilbertBasis.repr_self]
+
+/-- If the images of a law `η` under `(h, a) ↦ (U h, a)` and `(h, a) ↦ (V h, a)` agree, then a
+vector which is orthogonal to `V h` for almost every `h` is orthogonal to `U h` for almost every
+`h`. -/
+private lemma ae_inner_eq_zero_of_map_eq {η : Measure (H × ℝ)} {U V : H → H} (hU : Continuous U)
+    (hV : Continuous V) (h : η.map (fun q => (U q.1, q.2)) = η.map fun q => (V q.1, q.2)) {z : H}
+    (hz : ∀ᵐ q ∂η, ⟪z, V q.1⟫ = 0) : ∀ᵐ q ∂η, ⟪z, U q.1⟫ = 0 := by
+  have hm : MeasurableSet {q : H × ℝ | ⟪z, q.1⟫ = 0} :=
+    measurableSet_eq_fun (by fun_prop) measurable_const
+  have hid : IdentDistrib (fun q : H × ℝ => (V q.1, q.2)) (fun q => (U q.1, q.2)) η η :=
+    ⟨Continuous.aemeasurable (by fun_prop), Continuous.aemeasurable (by fun_prop), h.symm⟩
+  exact hid.ae_snd (p := fun q => ⟪z, q.1⟫ = 0) hm hz
+
+/-- **The isometry in Lemma 1.7 cannot be chosen surjective.**  In a Hilbert space with a countably
+infinite Hilbert basis there is no map `η'` (measurable or not) from arrays to measures such that,
+for every law `η` with `a ≥ 0`, the measure `η' R` is almost surely the image of `η` under
+`(h, a) ↦ (U h, a)` for a *surjective* linear isometry `U` of `H`, that is, for an orthogonal
+operator.  Let `η` be a law on the points `(b n, 0)` which charges all of them, and let `S` be the
+shift `S (b n) = b (n + 1)`.  Then `η` and its image under `(h, a) ↦ (S h, a)` give arrays with the
+same law, but the first one is carried by no proper closed subspace and the second one is carried by
+the orthogonal complement of `b 0`. -/
+theorem not_exists_dovbysh_reconstruction_linearIsometryEquiv (b : HilbertBasis ℕ ℝ H) :
+    ¬ ∃ η' : (ℕ → ℕ → ℝ) → Measure (H × ℝ),
+      ∀ (η : Measure (H × ℝ)) [IsProbabilityMeasure η], (∀ᵐ q ∂η, 0 ≤ q.2) →
+        ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => η), ∃ U : H ≃ₗᵢ[ℝ] H,
+          η' GramArray[x] = η.map fun q => (U q.1, q.2) := by
+  rintro ⟨η', hη'⟩
+  obtain ⟨S, hS⟩ := exists_linearIsometry_shift b
+  have hSm : Measurable fun q : H × ℝ => (S q.1, q.2) := by fun_prop
+  set η : Measure (H × ℝ) := (poissonMeasure 1).map fun n => (b n, 0) with hη
+  have hae : ∀ {p : H × ℝ → Prop}, MeasurableSet {q | p q} →
+      ((∀ᵐ q ∂η, p q) ↔ ∀ n, p (b n, 0)) := by
+    intro p hp
+    rw [hη, ae_map_iff (by fun_prop) hp, ae_iff_of_countable]
+    refine forall_congr' fun n => ⟨fun h => h ?_, fun h _ => h⟩
+    simp only [poissonMeasure_singleton, ne_eq, ENNReal.ofReal_eq_zero, not_le]
+    positivity
+  have hpos : ∀ᵐ q ∂η, 0 ≤ q.2 :=
+    (hae (measurableSet_le measurable_const measurable_snd)).2 fun _ => le_rfl
+  have h1 := hη' η hpos
+  have h2 := hη' (η.map fun q => (S q.1, q.2))
+    ((ae_map_iff hSm.aemeasurable (measurableSet_le measurable_const measurable_snd)).2 hpos)
+  rw [← Measure.infinitePi_map_pi (μ := fun _ : ℕ => η) fun _ => hSm] at h2
+  obtain ⟨x, ⟨U, hU⟩, V, hV⟩ := (h1.and (ae_of_ae_map (by fun_prop) h2)).exists
+  simp only [S.inner_map_map] at hV
+  rw [hU, Measure.map_map (by fun_prop) hSm] at hV
+  have horth := ae_inner_eq_zero_of_map_eq (V := V ∘ S) (z := V (b 0)) U.continuous
+    (V.continuous.comp S.continuous) hV
+    ((hae (measurableSet_eq_fun (by fun_prop) measurable_const)).2 fun n => by
+      simpa [hS] using b.orthonormal.2 n.succ_ne_zero.symm)
+  have h0 : ∀ n, ⟪V (b 0), U (b n)⟫ = 0 :=
+    (hae (measurableSet_eq_fun (by fun_prop) measurable_const)).1 horth
+  have hz : U.symm (V (b 0)) = 0 := by
+    refine b.repr.map_eq_zero_iff.1 (lp.ext (funext fun n => ?_))
+    rw [b.repr_apply_apply, real_inner_comm, ← U.inner_map_map, U.apply_symm_apply]
+    exact h0 n
+  exact b.orthonormal.ne_zero 0 (by simpa using hz)
+
+end NotSurjective
+
+end ProbabilityTheory

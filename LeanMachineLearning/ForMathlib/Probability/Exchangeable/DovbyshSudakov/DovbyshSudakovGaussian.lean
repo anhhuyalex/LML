@@ -23,11 +23,11 @@ sequences with covariance `R`.  We realize them as
 
 ## Main declarations
 
-* `SpinGlasses.identDistrib_gaussianArray_separately`: `g` is separately exchangeable.  Columns
-  are exchangeable because they are conditionally i.i.d.; rows are exchangeable because `R` is
-  and the conditional law depends on `R` only through its covariance
+* `ProbabilityTheory.identDistrib_gaussianArray_separately`: `g` is separately exchangeable. Columns
+  are exchangeable because they are conditionally i.i.d.; rows are exchangeable because `R` is and
+  the conditional law depends on `R` only through its covariance
   (`ProbabilityTheory.map_cholInf_comp_equiv`).
-* `SpinGlasses.ae_tendsto_gaussianArray_mean`: almost surely,
+* `ProbabilityTheory.ae_tendsto_gaussianArray_mean`: almost surely,
   `n⁻¹ ∑_{i<n} g_{l, i} g_{l', i} → R_{l, l'}` (the strong law of large numbers).
 
 ## References
@@ -40,7 +40,7 @@ sequences with covariance `R`.  We realize them as
 open MeasureTheory ProbabilityTheory Matrix Finset Filter
 open scoped Topology
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [SFinite P]
   {R : Ω → ℕ → ℕ → ℝ}
@@ -148,4 +148,4 @@ theorem ae_tendsto_gaussianArray_mean (hR : ∀ l l', Measurable fun ω => R ω 
   rw [← hz'.2]
   simpa [hs, hΨ] using hz
 
-end SpinGlasses
+end ProbabilityTheory

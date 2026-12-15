@@ -9,8 +9,8 @@ public import LeanMachineLearning.ForMathlib.Probability.IdentDistribLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
-public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovGaussian
-public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovLimit
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 
 /-!
@@ -37,11 +37,11 @@ The difference of the latter and `∫ h (w, u_l, v)² dv` is `a (w, u_l) ≥ 0` 
 
 ## Main declarations
 
-* `SpinGlasses.exists_dovbysh_sudakov_representation`: Theorem 1.7.
-* `SpinGlasses.exists_dovbysh_sudakov_representation_of_gram`: Theorem 1.7 for a law concentrated
-  on positive semidefinite arrays with unit diagonal: then `a = 1 - ∫ h²` and every
+* `ProbabilityTheory.exists_dovbysh_sudakov_representation`: Theorem 1.7.
+* `ProbabilityTheory.exists_dovbysh_sudakov_representation_of_gram`: Theorem 1.7 for a law
+  concentrated on positive semidefinite arrays with unit diagonal: then `a = 1 - ∫ h²` and every
   `h (w, u, ·)` lies in the unit ball of `L²(0, 1)`.
-* `SpinGlasses.exists_dovbysh_sudakov_representation_of_gram_set`: the same for a law
+* `ProbabilityTheory.exists_dovbysh_sudakov_representation_of_gram_set`: the same for a law
   concentrated on the Gram set, the form of `SpinGlasses.exists_sk_asymptotic_overlap_law`.
 
 ## Implementation notes
@@ -69,7 +69,7 @@ The difference of the latter and `∫ h (w, u_l, v)² dv` is `a (w, u_l) ≥ 0` 
 open MeasureTheory ProbabilityTheory Matrix Finset Filter Set Function
 open scoped unitInterval Topology
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {R : Ω → ℕ → ℕ → ℝ}
@@ -118,7 +118,7 @@ array whose finite principal submatrices are almost surely positive semidefinite
 invariant under simultaneous permutations of finitely many rows and columns.  Then `R` has the law
 of `(∫ h (w, u_l, v) h (w, u_{l'}, v) dv + δ_{l, l'} a (w, u_l))_{l, l'}` for measurable `h` with
 square-integrable sections and `a ≥ 0`, with `w` and `(u_l)` i.i.d. uniform.  The form of the book,
-with a random measure on `L²(0, 1) × ℝ`, is `SpinGlasses.exists_dovbysh_sudakov_measure`. -/
+with a random measure on `L²(0, 1) × ℝ`, is `ProbabilityTheory.exists_dovbysh_sudakov_measure`. -/
 theorem exists_dovbysh_sudakov_representation (hR : ∀ l l', Measurable fun ω => R ω l l')
     (hpsd : ∀ᵐ ω ∂P, ∀ k : ℕ, (Matrix.of fun l l' : Fin k => R ω l l').PosSemidef)
     (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
@@ -237,12 +237,12 @@ theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ
           simpa using hη l
         · simp [hll', hball]
 
-/-- **Dovbysh–Sudakov representation of an exchangeable law on the Gram set.**  This is the form
-of the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic
-overlap law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` concentrated
-on the (closed) set of Gram-type arrays and invariant under the diagonal action of the permutations
-of finitely many indices is the law of the Gram array of an i.i.d. sample from a random probability measure on the unit ball of
-`L²(0, 1)`. -/
+/-- **Dovbysh–Sudakov representation of an exchangeable law on the Gram set.** This is the form of
+the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic overlap
+law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` concentrated on the
+(closed) set of Gram-type arrays and invariant under the diagonal action of the permutations of
+finitely many indices is the law of the Gram array of an i.i.d. sample from a random probability
+measure on the unit ball of `L²(0, 1)`. -/
 theorem exists_dovbysh_sudakov_representation_of_gram_set {μ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure μ]
     (hK : μ {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
@@ -258,4 +258,4 @@ theorem exists_dovbysh_sudakov_representation_of_gram_set {μ : Measure (ℕ →
     (Filter.Eventually.mono ((mem_ae_iff_prob_eq_one
       isCompact_setOf_gram_array.isClosed.measurableSet).2 hK) fun _ h => ⟨h.2.2.2, h.2.1⟩) hexch
 
-end SpinGlasses
+end ProbabilityTheory
