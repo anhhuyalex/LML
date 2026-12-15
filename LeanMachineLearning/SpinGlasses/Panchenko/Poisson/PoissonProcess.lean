@@ -6,6 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
@@ -57,16 +58,8 @@ theorem measurable_poissonCountingMeasure :
   intro n
   have hblock : Measurable fun q : ℕ × (ℕ → S) =>
       (∑ l ∈ Finset.range q.1, Measure.dirac (q.2 l)) s := by
-    apply measurable_from_prod_countable_right
-    intro k
-    change Measurable fun y : ℕ → S =>
-      (∑ l ∈ Finset.range k, Measure.dirac (y l)) s
-    rw [show (fun y : ℕ → S => (∑ l ∈ Finset.range k, Measure.dirac (y l)) s) =
-      (fun y => ∑ l ∈ Finset.range k, (Measure.dirac (y l)) s) by
-        funext y; simp only [FunLike.coe_sum, Finset.sum_apply]]
-    exact Finset.measurable_sum _ fun l _ =>
-      ((Measure.measurable_coe hs).comp Measure.measurable_dirac).comp
-        (measurable_pi_apply l)
+    simp only [FunLike.coe_sum, Finset.sum_apply]
+    exact measurable_sum_range_block ((Measure.measurable_coe hs).comp Measure.measurable_dirac)
   exact hblock.comp (measurable_pi_apply n)
 
 /-- The counting measure of measurable random blocks is a measurable random measure. -/
@@ -109,6 +102,14 @@ theorem lintegral_poissonCountingMeasure_eq_tsum (N : ℕ → ℕ) (X : ℕ → 
       ∑' q : {q : ℕ × ℕ // q.2 < N q.1}, f (X q.1.1 q.1.2) := by
   rw [poissonCountingMeasure_eq_sum_dirac, lintegral_sum_measure]
   exact tsum_congr fun q => lintegral_dirac' _ hf
+
+/-- Integrating against the counting measure sums over the blocks and, in each block, over its
+sampled points. -/
+theorem lintegral_poissonCountingMeasure_eq_tsum_sum (N : ℕ → ℕ) (X : ℕ → ℕ → S) {f : S → ℝ≥0∞}
+    (hf : Measurable f) :
+    ∫⁻ x, f x ∂poissonCountingMeasure N X = ∑' n, ∑ l ∈ Finset.range (N n), f (X n l) := by
+  simp only [poissonCountingMeasure, lintegral_sum_measure, lintegral_finsetSum_measure,
+    lintegral_dirac' _ hf]
 
 /-- The counting measure of a measurable set is the number of sampled points `(n, l)`, `l < N n`,
 lying in it, counted with multiplicity. -/

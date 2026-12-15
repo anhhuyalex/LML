@@ -48,12 +48,7 @@ theorem lintegral_poissonBlock_sampleSum {P : Measure Ω}
     {f : S → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ ω, ∑ l ∈ Finset.range (B ω).1, f ((B ω).2 l) ∂P =
       (r : ℝ≥0∞) • ∫⁻ s, f s ∂ν := by
-  have hg : Measurable fun q : ℕ × (ℕ → S) =>
-      ∑ l ∈ Finset.range q.1, f (q.2 l) := by
-    apply measurable_from_prod_countable_right
-    intro k
-    change Measurable fun y : ℕ → S => ∑ l ∈ Finset.range k, f (y l)
-    exact Finset.measurable_sum _ fun l _ => hf.comp (measurable_pi_apply l)
+  have hg := measurable_sum_range_block hf
   rw [hlaw.lintegral_comp hg.aemeasurable, lintegral_prod _ hg.aemeasurable]
   have hinner (k : ℕ) :
       (∫⁻ x : ℕ → S, ∑ l ∈ Finset.range k, f (x l) ∂
@@ -81,20 +76,11 @@ theorem lintegral_poissonCountingMeasure {P : Measure Ω}
     ∫⁻ ω, ∫⁻ s, f s ∂poissonCountingMeasure
       (fun n => (B n ω).1) (fun n l => (B n ω).2 l) ∂P =
       ∫⁻ s, f s ∂Measure.sum (fun n => (r n : ℝ≥0∞) • ν n) := by
-  have hm : ∀ n, AEMeasurable (fun ω =>
-      ∑ l ∈ Finset.range (B n ω).1, f ((B n ω).2 l)) P := fun n => by
-    have hg : Measurable fun q : ℕ × (ℕ → S) => ∑ l ∈ Finset.range q.1, f (q.2 l) := by
-      apply measurable_from_prod_countable_right
-      intro k
-      change Measurable fun y : ℕ → S => ∑ l ∈ Finset.range k, f (y l)
-      exact Finset.measurable_sum _ fun l _ => hf.comp (measurable_pi_apply l)
-    exact hg.comp_aemeasurable (hlaw n).aemeasurable
-  simp only [poissonCountingMeasure, lintegral_sum_measure, lintegral_finsetSum_measure,
-    lintegral_dirac' _ hf]
-  rw [lintegral_tsum (fun n => hm n)]
-  congr 1
-  ext n
-  rw [lintegral_smul_measure, lintegral_poissonBlock_sampleSum (ν n) (r n) (hlaw n) hf]
+  simp only [lintegral_poissonCountingMeasure_eq_tsum_sum _ _ hf, lintegral_sum_measure]
+  refine (lintegral_tsum fun n => (measurable_sum_range_block hf).comp_aemeasurable
+    (hlaw n).aemeasurable).trans (tsum_congr fun n => ?_)
+  rw [lintegral_smul_measure]
+  exact lintegral_poissonBlock_sampleSum (ν n) (r n) (hlaw n) hf
 
 /-- If the points of block `n` lie in the cell `A n` of a pairwise disjoint family, the counting
 measure restricted to that cell is exactly the counting measure of block `n`. -/

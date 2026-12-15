@@ -71,6 +71,15 @@ theorem transportCost_comp_eq [MeasurableEq α'] [MeasurableEq β'] [StandardBor
 
 end Pushforward
 
+/-- Every function is integrable for an empirical measure. -/
+theorem integrable_empiricalMeasure {ι α E : Type*} [Fintype ι] [MeasurableSpace α]
+    [MeasurableSingletonClass α] [NormedAddCommGroup E] (x : ι → α) (f : α → E) :
+    Integrable f (empiricalMeasure x) := by
+  cases isEmpty_or_nonempty ι
+  · simp [empiricalMeasure]
+  · exact (integrable_finsetSum_measure.2 fun _ _ => integrable_dirac (by simp)).smul_measure
+      (by simp)
+
 section Assignment
 
 variable {ι : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]

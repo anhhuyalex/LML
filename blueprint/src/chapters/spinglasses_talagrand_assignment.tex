@@ -32,8 +32,10 @@ refutation of (7.13) for the pair of Theorem~7.1.2
 the weight-scale shift $D_R$, the two logarithmic limits (H1)
 (Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}), the energy limit (H2)
 (Theorem~\ref{thm:sg-tal:assign-energy-limit}) and the corrected Theorem~7.1.4
-(Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}).
-Open: the identification of the operators with the Poisson formulas (7.9)--(7.10).
+(Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}). The operators characterized by (7.82) and (7.87) are
+identified with the Poisson formulas (7.9)--(7.10)
+(Proposition~\ref{prop:sg-tal:assign-poisson-identification}), and
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2-poisson} states Theorem~7.1.2 with these formulas.
 \end{remark}
 
 \section{The embedding sum (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-embedding-sum}
@@ -1607,7 +1609,10 @@ The book defines the operators $A$ and $B$ by the Poisson formulas (7.9)--(7.10)
 use only the ``defining properties'' (7.82) and (7.87) of Propositions~7.6.2 and~7.6.5, and it
 leaves the equivalence of the two descriptions to the reader (line 16949). The formalization
 follows the book's proofs: $A(\mu)$ and $B(\nu)$ are characterized by the sampling estimates
-(7.82) and (7.87) (gate G4 of the plan). Below, $a_N(\ell)=e^{-\beta NX_\ell}$ with $X_\ell$
+(7.82) and (7.87) (gate G4 of the plan).
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} then proves the equivalence with the Poisson
+formulas, and Theorem~\ref{thm:sg-tal:assign-thm-7-1-2-poisson} restates the main theorem with them.
+Below, $a_N(\ell)=e^{-\beta NX_\ell}$ with $X_\ell$
 i.i.d.\ uniform on $[0,1]$, $\gamma=\beta N$, and $\Delta$ is the quadratic transportation cost.
 
 \begin{lemma}[Lemma~7.6.9, minimum coupling]\label{lem:sg-tal:assign-lemma-7-6-9}
@@ -1942,8 +1947,8 @@ $(L/\beta^2)\Delta(\nu,\nu)=0$.
 The Poisson formula (7.10) defines one measure $B(\nu)$ for every $\nu$, and for that definition
 Remark~\ref{rem:sg-tal:assign-7-6-5-large-beta} gives a bound of the form (7.88) without any moment
 condition. So the hypothesis belongs to the definition of $B$ by (7.87), not to the operator of the
-book's introduction. Lean uses (7.87); the link with (7.10) is not formalized, and neither is this
-counterexample.
+book's introduction. For $\int x^2\,\mathrm d\nu<\infty$ the two definitions agree
+(Proposition~\ref{prop:sg-tal:assign-poisson-identification}). This counterexample is not formalized.
 
 \emph{Consequences.} Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} needs no moment condition. There
 $\nu=A(\mu)$ with $\mu$ on $[0,1]$, so $\nu$ has a finite second moment by
@@ -2028,6 +2033,183 @@ $\int x\,\mathrm d\mu_N=(M-N)/M$ (7.26). By uniqueness the whole sequence conver
 Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(2) transfers the limits to the laws of
 $u_{N,M}(j_N)$ and $w_{N,M}(i_N)$.
 \end{proof}
+
+\begin{proposition}[The operators of (7.82) and (7.87) are the Poisson operators]
+\label{prop:sg-tal:assign-poisson-identification}
+\lean{Complex.tendsto_prod_one_add_exp,
+  ProbabilityTheory.norm_charFun_map_exp_neg_mul_sub_le,
+  ProbabilityTheory.lipschitzWith_integral_Ioi_cexp_exp_neg,
+  SpinGlasses.tendsto_charFun_map_sum_mul_weightLaw,
+  SpinGlasses.IsColumnRatioLimitLaw.eq_map_inv_one_add, SpinGlasses.IsRowRatioLimitLaw.eq_map_inv,
+  SpinGlasses.IsColumnRatioLimitLaw.eq_poissonColumnOperator,
+  SpinGlasses.isColumnRatioLimitLaw_poissonColumnOperator,
+  SpinGlasses.IsRowRatioLimitLaw.eq_poissonRowOperator,
+  SpinGlasses.exists_isRowRatioLimitLaw_poissonRowOperator}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5, lem:sg-tal:assign-lemma-7-6-3,
+  def:sg-tal:assign-poisson-operators, lem:sg-tal:assign-poisson-sum}
+\talsource{(7.9)--(7.10) (line 16017); the equivalence left to the reader at line 16949}
+Let $\beta>0$. For a probability measure $\eta$ on $[0,\infty)$ with $\int y\,\mathrm d\eta<\infty$
+and for $c>0$ put
+\[
+\Phi_{c,\eta}(s)=\exp\Big(c\int\int_0^\infty\big(e^{isye^{-\beta x}}-1\big)\,\mathrm dx\,
+\mathrm d\eta(y)\Big),\qquad s\in\mathbb R.
+\]
+\begin{enumerate}
+\item \emph{The cavity sums.} Let $u_k$ be vectors with $m_k$ entries whose empirical measures
+  converge in $\Delta$ to a probability measure $\eta$ with a finite second moment. Let
+  $n_k\to\infty$ and $m_k/n_k\to c$. Let $S_k=\sum_{j\le m_k}a(j)u_k(j)$ with i.i.d.\ weights
+  $a(j)=e^{-\beta n_kX_j}$. Then $\mathrm E\,e^{isS_k}\to\Phi_{c,\eta}(s)$ for every $s$.
+\item \emph{The operator $B$.} Let $\nu$ be a probability measure on $[0,\infty)$ with
+  $\int x^2\,\mathrm d\nu<\infty$. A probability measure $\mu$ satisfies (7.87) for $\nu$ if and only
+  if it is the law of $1/(1+S)$, where $S\ge0$ has the characteristic function $\Phi_{1,\nu}$. This law
+  is the measure $B(\nu)$ of (7.10).
+\item \emph{The operator $A$.} Let $\alpha>0$ and $\kappa\ge1+\alpha$, and let $\mu$ be a probability
+  measure on $[0,1]$ with $\int x\,\mathrm d\mu>0$ and $\int x\,\mathrm d\mu\ge\alpha_0/4$. If a
+  probability measure $\nu$ satisfies (7.82) for $\mu$, with any constants, then $\nu$ is the law of
+  $1/S$, where $S$ has the characteristic function $\Phi_{1+\alpha,\mu}$. This law is the measure
+  $A(\mu)$ of (7.9). Conversely, if $\alpha_0>0$ and $\beta\le\alpha_0/160$, the measure $A(\mu)$ of
+  (7.9) satisfies (7.82) for $\mu$, with the constants of
+  Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+Write $\psi(v)=\int_0^\infty(e^{ive^{-\beta x}}-1)\,\mathrm dx$, so that
+$\Phi_{c,\eta}(s)=\exp(c\int\psi(sy)\,\mathrm d\eta(y))$. Since
+$|e^{ia}-e^{ib}|\le|a-b|$ for real $a,b$ and $\int_0^\infty e^{-\beta x}\,\mathrm dx=1/\beta$,
+\[
+|\psi(v)-\psi(v')|\le\frac{|v-v'|}\beta,\qquad
+\Big|\int_n^\infty\big(e^{ive^{-\beta x}}-1\big)\,\mathrm dx\Big|\le\frac{|v|e^{-\beta n}}\beta.
+\]
+
+\emph{Step 1 (one weight).} Let $X$ be uniform on $[0,1]$ and let $a=e^{-\beta nX}$. The substitution
+$x=nX$ gives
+\[
+z_n(v):=\mathrm E\,e^{iva}-1=\frac1n\int_0^n\big(e^{ive^{-\beta x}}-1\big)\,\mathrm dx,
+\]
+hence
+\[
+\Big|z_n(v)-\frac{\psi(v)}n\Big|\le\frac{|v|e^{-\beta n}}{\beta n},\qquad
+|z_n(v)|\le\frac{|v|}{\beta n}.
+\]
+
+\emph{Step 2 (proof of (1)).} By independence $\mathrm E\,e^{isS_k}=\prod_{j\le m_k}(1+z_{n_k}(su_k(j)))$.
+The second moments $m_k^{-1}\sum_ju_k(j)^2$ are bounded, because the empirical measures converge in
+$\Delta$ to $\eta$. With Step~1 and $m_k/n_k\to c$ this gives
+\begin{align*}
+\sum_{j\le m_k}z_{n_k}(su_k(j))
+&=\frac{m_k}{n_k}\cdot\frac1{m_k}\sum_{j\le m_k}\psi(su_k(j))+O(e^{-\beta n_k})
+\longrightarrow c\int\psi(sy)\,\mathrm d\eta(y),\\
+\sum_{j\le m_k}|z_{n_k}(su_k(j))|^2
+&\le\frac{s^2}{\beta^2n_k}\cdot\frac1{n_k}\sum_{j\le m_k}u_k(j)^2\longrightarrow0.
+\end{align*}
+The first limit uses that $y\mapsto\psi(sy)$ is Lipschitz. For complex numbers $z_j$ with
+$\max_j|z_j|\le1/2$ we have $|\log(1+z_j)-z_j|\le|z_j|^2$. So the product has the same limit as
+$\exp(\sum_jz_{n_k}(su_k(j)))$, which is $\Phi_{c,\eta}(s)$.
+
+\emph{Step 3 (the limit of $1/(1+S_k)$).} Let $\mu$ satisfy (7.87) for $\nu$. Take deterministic
+vectors $w_k\in[0,\infty)^{N_k}$ with $N_k\to\infty$ and empirical measures converging to $\nu$ in
+$\Delta$ (Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}), and let $S_k=\sum_{j\le N_k}a(j)w_k(j)$. By (7.87)
+the laws of $1/(1+S_k)$ converge to $\mu$. By Step~2 with $c=1$ and L\'evy's theorem, $S_k$ converges in
+law to a random variable $S$ with the characteristic function $\Phi_{1,\nu}$, and $S\ge0$ because
+$S_k\ge0$. The map $x\mapsto1/(1+|x|)$ is continuous, so $1/(1+S_k)$ converges in law to $1/(1+S)$.
+Limits in law are unique, so $\mu$ is the law of $1/(1+S)$.
+
+\emph{Step 4 (the limit of $1/S_k$).} Let $\nu$ satisfy (7.82) for $\mu$. Take vectors
+$u_k\in[0,1]^{M_k}$ with $M_k/N_k\to1+\alpha$ as in the proof of
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}, let $S_k=\sum_{l\le M_k}a(l)u_k(l)$ and
+$T_k=1/S_k$. Since $\int x\,\mathrm d\mu>0$, we have $S_k>0$ almost surely for large $k$. By
+(7.82) the laws of $T_k$ converge to $\nu$. Let $T$ have the law $\nu$. As in Step~3, $S_k$ converges in
+law to a variable $S\ge0$ with the characteristic function $\Phi_{1+\alpha,\mu}$, and $T\ge0$. The function
+$x\mapsto1/x$ is not continuous at $0$, so we do not apply it to $S_k$. Instead we use
+\[
+\frac1{1+S_k}=\frac{T_k}{1+T_k}.
+\]
+The maps $x\mapsto1/(1+|x|)$ and $x\mapsto|x|/(1+|x|)$ are continuous on $\mathbb R$. So $1/(1+S)$ and
+$T/(1+T)$ have the same law. The second variable is less than $1$, hence $S>0$ almost surely. Applying
+$r\mapsto r/(1-r)$ to both variables shows that $1/S$ and $T$ have the same law.
+
+\emph{Step 5 (the Poisson sums).} By Lemma~\ref{lem:sg-tal:assign-poisson-sum} the sum
+$\sum_iY_ie^{-\beta\xi_i/c}$, with marks $Y_i$ of law $\eta$, has the characteristic function
+$\Phi_{c,\eta}$. A law on $\mathbb R$ is determined by its characteristic function. So the laws in
+Steps~3 and~4 are the measures $B(\nu)$ and $A(\mu)$ of (7.10) and (7.9).
+
+\emph{Step 6 (the converse statements).} By Propositions~\ref{prop:sg-tal:assign-prop-7-6-2}
+and~\ref{prop:sg-tal:assign-prop-7-6-5} there is a measure that satisfies (7.82), respectively (7.87).
+By Steps~3--5 it is the measure given by the Poisson formula.
+\end{proof}
+
+\begin{theorem}[Theorem~7.1.2 with the Poisson formulas]\label{thm:sg-tal:assign-thm-7-1-2-poisson}
+\lean{SpinGlasses.existsUnique_poissonOperator_fixedPoint_and_tendsto}
+\leanok
+\uses{thm:sg-tal:assign-thm-7-1-2, prop:sg-tal:assign-poisson-identification,
+  prop:sg-tal:assign-prop-7-6-2, def:sg-tal:assign-poisson-operators}
+\talsource{Theorem~7.1.2 (line 16023), (7.9)--(7.12)}
+Let $A$ and $B$ be the operators defined by the Poisson formulas (7.9) and (7.10). For every
+$\alpha>0$ there is $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ the following holds, with
+$M=\lfloor N(1+\alpha)\rfloor$.
+\begin{enumerate}
+\item There are a probability measure $\mu$ on $[0,1]$ and a probability measure $\nu$ on $[0,\infty)$
+  with
+  \[
+  \int x\,\mathrm d\mu=\frac\alpha{1+\alpha},\qquad\mu=B(\nu),\qquad\nu=A(\mu).
+  \]
+\item This pair is unique. If $\mu_2$ is a measure with mean $\alpha/(1+\alpha)$ and $\nu_2$ is a
+  probability measure with $\mu_2=B(\nu_2)$ and $\nu_2=A(\mu_2)$, then $\mu_2=\mu$ and $\nu_2=\nu$.
+\item For every choice of columns $j_N$ and rows $i_N$,
+  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ and $\Delta(\mathcal L(w_{N,M}(i_N)),\nu)\to0$. With
+  $j_N=M$ and $i_N=N$ this gives (7.12).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\leanok
+Let $\alpha_0=\min(\alpha,1)$, and let $\beta_0$ be the smaller of $\alpha_0/160$ and the threshold of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Note that $\alpha_0/4\le\alpha/(1+\alpha)$.
+
+\emph{Existence and convergence.} Let $(\mu,\nu)$ be the pair of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. It satisfies (7.82) and (7.87), and $\nu$ has a finite second
+moment. By Proposition~\ref{prop:sg-tal:assign-poisson-identification} we have $\mu=B(\nu)$ and
+$\nu=A(\mu)$ for the Poisson operators. The limits are part of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
+
+\emph{Uniqueness.} Let $(\mu_2,\nu_2)$ be as in (2). From $\mu_2=B(\nu_2)$ we see that $\mu_2$ is a
+probability measure on $[0,1]$, because the formula (7.10) takes values in $[0,1]$. In the same way
+$\nu_2=A(\mu_2)$ is carried by $[0,\infty)$. Since $\mu_2$ has the mean $\alpha/(1+\alpha)$, part~(3) of
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} shows that $\nu_2=A(\mu_2)$ satisfies (7.82)
+for $\mu_2$. So $\int x^2\,\mathrm d\nu_2<\infty$ by Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}.
+Now part~(2) applies to $\nu_2$ and shows that $\mu_2=B(\nu_2)$ satisfies (7.87) for $\nu_2$. The pair
+$(\mu_2,\nu_2)$ is therefore a solution in the sense of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, and
+$(\mu_2,\nu_2)=(\mu,\nu)$ by its uniqueness statement.
+\end{proof}
+
+\begin{remark}[Comparison with the book: the Poisson form of Theorem~7.1.2]
+\label{rem:sg-tal:assign-thm-7-1-2-poisson-comparison}
+\uses{thm:sg-tal:assign-thm-7-1-2-poisson, prop:sg-tal:assign-poisson-identification}
+\talsource{Theorem~7.1.2 (line 16023), (7.9)--(7.12); line 16949}
+(1) \emph{Hypotheses the book assumes.} The book assumes $\alpha>0$ and $\beta\le\beta(\alpha)$, and
+$M=\lfloor N(1+\alpha)\rfloor$ for (7.12). Lean assumes $\alpha>0$ and $0<\beta\le\beta_0$. The range
+has to exclude $\beta\le0$, where the equations (7.11) have no solution. Let $\beta\le0$ and let
+$(\mu,\nu)$ be a solution. Then $\mu\ne\delta_0$, because its mean is positive. So infinitely many marks
+$Y_i$ exceed some fixed $\varepsilon>0$, the sum in (7.9) is infinite, and $\nu=A(\mu)=\delta_0$. But
+$B(\delta_0)=\delta_1$ has mean $1\ne\alpha/(1+\alpha)$.
+(2) \emph{Needed, or weaker?} The book asks that the solutions be probability measures on $[0,1]$ and
+on $[0,\infty)$. In the uniqueness statement Lean assumes only that $\nu_2$ is a probability measure;
+the rest follows from the equations. It assumes no moment of $\nu_2$ and no approximation property.
+(3) \emph{Supplied argument.} The book defines $A$ and $B$ by (7.9)--(7.10), proves Theorem~7.1.2 for the
+operators with the properties (7.82) and (7.87), and leaves the equivalence to the reader.
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} supplies it. For $B$ the equivalence needs
+$\int x^2\,\mathrm d\nu<\infty$, since (7.87) does not determine a measure otherwise
+(Remark~\ref{rem:sg-tal:assign-7-6-5-second-moment}). This costs nothing in Theorem~7.1.2, where
+$\nu=A(\mu)$ has a finite second moment.
+(4) \emph{Differences recorded.} The sums in (7.9) and (7.10) are computed in $[0,\infty]$ with
+$1/\infty=0$. The book admits every law $\eta$ on $[0,\infty)$, for which the sum in (7.10) may be
+infinite. It does not define $A(\delta_0)$, where the sum is $0$; Lean sets $A(\delta_0)=\delta_0$. At a
+solution of (7.11) the sums are finite, and the sum in (7.9) is positive, so these conventions play no
+role. The limits hold in $\Delta$, which is stronger than the convergence in law of (7.12), and for every
+choice of a column and of a row.
+\end{remark}
 
 \begin{lemma}[Continuity of the operators $A$ and $B$]\label{lem:sg-tal:assign-operators-continuous}
 \lean{SpinGlasses.tendsto_transportCost_of_isRowRatioLimitLaw,
@@ -2201,8 +2383,9 @@ product law).
 \begin{itemize}
 \item \emph{Operators.} $\nu=A(\mu)$ and $\mu=B(\nu)$ mean that $\nu$ satisfies (7.82) and $\mu$
   satisfies (7.87), as in Propositions~7.6.2 and~7.6.5, not the Poisson formulas (7.9)--(7.10). The
-  book also works only with (7.82) and (7.87) and leaves the equivalence to the reader (line 16949);
-  the identification with (7.9)--(7.10) is not formalized (optional milestone M9$'$ of the plan). The
+  book also works only with (7.82) and (7.87) and leaves the equivalence to the reader (line 16949).
+  Proposition~\ref{prop:sg-tal:assign-poisson-identification} proves it, and
+  Theorem~\ref{thm:sg-tal:assign-thm-7-1-2-poisson} is the statement with (7.9)--(7.10). The
   constants $K_1,L_1,L_2$ in (7.82) depend only on $\alpha$. The uniqueness does not depend on them:
   the second solution may satisfy (7.82) with other constants.
 \item \emph{Uniqueness.} The uniqueness is the book's: every solution of (7.11) is equal to
@@ -2869,8 +3052,10 @@ produces the first variable. It also does not use that the rows or the columns a
 fact that the $n+1$ rows have the same law.
 (4) \emph{Differences recorded.} The printed formula (7.13) lacks the term $-e(\beta)$ and is false
 (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point},
-Remark~\ref{rem:sg-tal:assign-errata-7-13}). The operators $A$ and $B$ are characterized by (7.82) and (7.87)
-and not by the Poisson formulas, as in Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
+Remark~\ref{rem:sg-tal:assign-errata-7-13}). The operators $A$ and $B$ are characterized by (7.82) and (7.87),
+as in Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. By
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} the pair $(\mu,\nu)$ also solves the equations with
+the Poisson formulas (7.9)--(7.10).
 \end{remark}
 
 \begin{remark}[Comparison with the book and with the paper notes: free energy]
@@ -3038,12 +3223,19 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
   $0<\beta\le\beta_0(\alpha)$. Severity: false as printed.
   Remarks~\ref{rem:sg-tal:assign-errata-7-13} and~\ref{rem:sg-tal:assign-thm-7-1-4-comparison}.
 \item \textbf{Section 7.1, Theorem 7.1.2 (line 16023).} Printed: operators given by
-  (7.9)--(7.10), and limits of the laws of $u_{N,M}(M)$ and $w_{N,M}(N)$. Formalized: $A$ and $B$
-  characterized by (7.82) and (7.87), as in the book's proof; the book's uniqueness among all
+  (7.9)--(7.10), $\beta\le\beta(\alpha)$, and limits of the laws of $u_{N,M}(M)$ and $w_{N,M}(N)$.
+  Formalized in two forms: with $A$ and $B$ characterized by (7.82) and (7.87), as in the book's proof,
+  and with the Poisson formulas (7.9)--(7.10). Both have the book's uniqueness among all
   solutions of (7.11), with no condition on the moments of $\nu$; limits
-  in $\Delta$ for every column and row, and $\Delta(\mu'_N,\mu),\Delta(\nu'_N,\nu)\to0$; every
-  $\alpha>0$. Severity: design choice (operators) and sharper in
-  Lean (limits). Remark~\ref{rem:sg-tal:assign-thm-7-1-2-comparison}.
+  in $\Delta$ for every column and row; and every $\alpha>0$. The range of $\beta$ must exclude
+  $\beta\le0$, where (7.11) has no solution. Severity: missing hypothesis ($\beta>0$) and sharper in
+  Lean (limits). Remarks~\ref{rem:sg-tal:assign-thm-7-1-2-comparison}
+  and~\ref{rem:sg-tal:assign-thm-7-1-2-poisson-comparison}.
+\item \textbf{Section 7.6, line 16949.} The book leaves it to the reader to check that the operators with
+  the properties (7.82) and (7.87) are those of (7.9) and (7.10). Lean proves it by characteristic
+  functions; for $B$ this needs $\int x^2\,\mathrm d\nu<\infty$. Severity: skipped step.
+  Proposition~\ref{prop:sg-tal:assign-poisson-identification} and
+  Remark~\ref{rem:sg-tal:assign-thm-7-1-2-poisson-comparison}.
 \item \textbf{Section 7.3, Lemma 7.3.2 and the convention $\beta'(N-1)=\beta N$.} With remaining
   index sets and fixed weights both identities hold by definition and no change of $\beta$ is
   needed. Severity: design choice. Remark~\ref{rem:sg-tal:assign-embedding-sum-def}.

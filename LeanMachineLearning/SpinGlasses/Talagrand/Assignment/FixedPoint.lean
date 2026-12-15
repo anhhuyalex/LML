@@ -489,12 +489,6 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
   · rw [Fintype.card_fin, Fintype.card_fin]; linarith
   · congr 1; field_simp
 
-/-- Every function on the points is integrable for an empirical measure. -/
-private lemma integrable_empiricalMeasure {ι α : Type*} [Fintype ι] [Nonempty ι]
-    [MeasurableSpace α] [MeasurableSingletonClass α] (x : ι → α) (f : α → ℝ) :
-    Integrable f (empiricalMeasure x) :=
-  (integrable_finsetSum_measure.2 fun _ _ => integrable_dirac (by simp)).smul_measure (by simp)
-
 /-- **The mean of a limit of random measures with a fixed mean.** If the random measure `emp a` has
 the mean `c` almost surely, then the mean of `μ` differs from `c` by at most the distances
 `E Δ(emp, θ)` and `Δ(θ, μ)`. -/

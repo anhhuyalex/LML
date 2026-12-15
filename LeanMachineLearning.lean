@@ -103,6 +103,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEnt
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialFourierIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ComplexProdOneAdd
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
@@ -338,6 +339,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsS
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiCurryRestrict
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LevyProkhorovMetric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LocallyFiniteKernel
@@ -418,6 +420,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDis
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Separation
 public import LeanMachineLearning.ForMathlib.Probability.ConditionalProbability
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformCharFun
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.DensityBounds
@@ -444,6 +447,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.B
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MixtureConvergence
@@ -677,6 +681,7 @@ public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OpenUnionBalls
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
+public import LeanMachineLearning.ForMathlib.Topology.TietzeExtension
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.CompactFactor
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
 public import LeanMachineLearning.Online.Bandit.Algorithms.ETC
@@ -914,6 +919,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.Aizenm
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarrApproximation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximationCountable
+public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.GramApproximationBoundedContinuous
 public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHoover
 public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHooverArray
 public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHooverOverlap
@@ -954,6 +960,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonMarkedSuperposition
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcess
+public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessCharFun
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessEquivalence
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessFiniteBlocks
 public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessIndepMarks
@@ -1005,10 +1012,13 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyTel
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorConvergence
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.PoissonFixedPoint
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.PoissonOperators
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioLimitLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowSumNegativeMoment
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.SamplingOperatorCharFun
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitraryCenter

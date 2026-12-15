@@ -295,8 +295,7 @@ theorem lintegral_poissonCountingMeasure_singletons
     {f : S → ENNReal} (hf : Measurable f) :
     (∫⁻ y, f y ∂poissonCountingMeasure (fun _ => 1) (fun n _ => x n)) =
       ∑' n, f (x n) := by
-  simp only [poissonCountingMeasure, lintegral_sum_measure, Finset.sum_range_one]
-  exact tsum_congr fun n => lintegral_dirac' (x n) hf
+  simp only [lintegral_poissonCountingMeasure_eq_tsum_sum _ _ hf, Finset.sum_range_one]
 
 /-- Dilation of the zeta intensity by a positive finite extended-nonnegative mark.
 The zero and infinite mark cases require separate treatment when applying this
