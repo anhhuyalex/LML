@@ -87,7 +87,7 @@ theorem measure_eq_one_of_tendsto_transportCost_edist_sq {α ι : Type*} [Pseudo
 
 /-- **First moments and the transport cost:** `∫ d(x, a) dμ ≤ W₁(μ, ν) + ∫ d(y, a) dν`. -/
 theorem lintegral_edist_le_transportCost_add {α : Type*} [PseudoEMetricSpace α]
-    [MeasurableSpace α] [OpensMeasurableSpace α] [SecondCountableTopology α] (μ ν : Measure α)
+    [MeasurableSpace α] [OpensMeasurableSpace α] (μ ν : Measure α)
     (a : α) : ∫⁻ x, edist x a ∂μ ≤
       transportCost (fun x y => edist x y) μ ν + ∫⁻ y, edist y a ∂ν := by
   have hm : Measurable fun x : α => edist x a := by fun_prop
@@ -99,13 +99,14 @@ theorem lintegral_edist_le_transportCost_add {α : Type*} [PseudoEMetricSpace α
         rw [← hγ.1, Measure.fst, lintegral_map hm measurable_fst]
     _ ≤ ∫⁻ p, (edist p.1 p.2 + edist p.2 a) ∂γ := lintegral_mono fun p => edist_triangle _ _ _
     _ = _ := by
-        rw [lintegral_add_right _ (by fun_prop : Measurable fun p : α × α => edist p.2 a), ← hγ.2,
+        have hm_snd : Measurable (fun p : α × α => edist p.2 a) := hm.comp measurable_snd
+        rw [lintegral_add_right _ hm_snd, ← hγ.2,
           Measure.snd, lintegral_map hm measurable_snd]
 
 /-- **Integrability through the transport cost.** A law on `ℝ` at finite quadratic transport cost
 from a law with a finite first moment has a finite first moment. -/
 theorem integrable_id_of_transportCost_edist_sq_ne_top {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hΔ : transportCost (fun x y : ℝ => edist x y ^ 2) μ ν ≠ ⊤)
+    (hΔ : transportCost (fun x y : ℝ => edist x y ^ 2) μ ν ≠ ⊤)
     (hν : Integrable (fun x => x) ν) : Integrable (fun x => x) μ := by
   have h1 : transportCost (fun x y : ℝ => edist x y) μ ν < ⊤ := by
     have h := (transportCost_edist_sq_le μ ν).trans_lt (lt_top_iff_ne_top.2 hΔ)
