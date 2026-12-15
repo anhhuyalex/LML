@@ -137,13 +137,49 @@ theorem inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition (hβ : 0 �
   rw [Finset.mul_sum]
   linarith
 
+/-- **Completing the square in the mean-field energy.** With `S = ∑ᵢ σᵢ` and `S̄ = S / N`,
+`β S² / (2 N) = β m S - β N m² / 2 + (β N / 2) (S̄ - m)²`: the interaction is the tangent of
+`S̄ ↦ β N S̄² / 2` at `m` (the linear term of the decoupled model) plus a square. The square is
+`≥ 0` in Guerra's lower bound and `≤ δ²` in `exp_rfim_weight_le`. -/
+theorem mean_field_energy_eq (hN : N ≠ 0) (β m S : ℝ) :
+    β / (2 * N) * S ^ 2 = β * m * S - β * N * m ^ 2 / 2 + β * N / 2 * (S / N - m) ^ 2 := by
+  have : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
+  field_simp
+  ring
+
+/-- **One Gibbs weight is dominated by that of a decoupled model.** If the magnetization of `σ` is
+within `δ` of `m`, then `exp (-β H (σ, h)) ≤ exp (β N δ² / 2) · exp (-β N m² / 2) ·
+exp (β ∑ᵢ σᵢ (hᵢ + m))`. -/
+theorem exp_rfim_weight_le (hβ : 0 ≤ β) (hN : N ≠ 0) (σ : Fin N → ℤˣ) {m δ : ℝ}
+    (hσ : |(∑ i, ((σ i : ℤ) : ℝ)) / N - m| ≤ δ) :
+    Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i) ≤
+      Real.exp (β * N * δ ^ 2 / 2) * (Real.exp (-(β * N * m ^ 2 / 2)) *
+        Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m))) := by
+  set S : ℝ := ∑ i, ((σ i : ℤ) : ℝ) with hS
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  have hq : (S / N - m) ^ 2 ≤ δ ^ 2 := by
+    have := sq_le_sq' (abs_le.1 hσ).1 (abs_le.1 hσ).2
+    simpa [sq_abs] using this
+  have hlin : ∑ i, ((σ i : ℤ) : ℝ) * (h i + m) = ∑ i, ((σ i : ℤ) : ℝ) * h i + m * S := by
+    simp only [hS, Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  have hsum : ∑ i, β * ((σ i : ℤ) : ℝ) * h i = β * ∑ i, ((σ i : ℤ) : ℝ) * h i := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  have h3 : β * N / 2 * (S / N - m) ^ 2 ≤ β * N / 2 * δ ^ 2 :=
+    mul_le_mul_of_nonneg_left hq (by positivity)
+  rw [← Real.exp_add, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  rw [mean_field_energy_eq hN β m S, hsum, hlin]
+  nlinarith [h3]
+
 /-- **Upper bound by a finite family of decoupled models.** Let `m j` (`j ∈ ι`, finite) be a
 `δ`-net of `[-1, 1]`. Writing `(∑ σᵢ) ^ 2 / N = N S̄ ^ 2` and
-`S̄ ^ 2 ≤ δ ^ 2 + 2 m_j S̄ - m_j ^ 2` for the nearest `m_j`, each Gibbs weight is dominated by that of
-a decoupled model with field `m_j`; summing,
+`S̄ ^ 2 ≤ δ ^ 2 + 2 m_j S̄ - m_j ^ 2` for the nearest `m_j`, each Gibbs weight is dominated by
+that of a decoupled model with field `m_j`; summing,
 `log Z_N ≤ β N δ ^ 2 / 2 + log ∑ⱼ exp (∑ᵢ log 2 cosh (β (hᵢ + m_j)) - β N m_j ^ 2 / 2)`.
-This is the reverse of Guerra's bound `inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition`
-and holds for every field `h`. -/
+This is the reverse of Guerra's bound
+`inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition` and holds for every field `h`. -/
 theorem log_rfimPartition_le {ι : Type*} [Fintype ι] [Nonempty ι] (hβ : 0 ≤ β) (hN : 0 < N)
     (m : ι → ℝ) {δ : ℝ} (hδ : ∀ s ∈ Set.Icc (-1 : ℝ) 1, ∃ j, |s - m j| ≤ δ) :
     Real.log (rfimPartition β h) ≤ β * N * δ ^ 2 / 2 + Real.log (∑ j,
@@ -169,44 +205,10 @@ theorem log_rfimPartition_le {ι : Type*} [Fintype ι] [Nonempty ι] (hβ : 0 �
           refine Finset.sum_le_sum fun σ _ => ?_
           obtain ⟨j, hj⟩ := hδ _ (by
             simpa [Fintype.card_fin] using sum_spins_div_card_mem_Icc σ)
-          set S : ℝ := ∑ i, ((σ i : ℤ) : ℝ) with hS
-          have hq : (S / N - m j) ^ 2 ≤ δ ^ 2 := by
-            have := sq_le_sq' (abs_le.1 hj).1 (abs_le.1 hj).2
-            simpa [sq_abs] using this
-          have hlin : ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j) =
-              ∑ i, ((σ i : ℤ) : ℝ) * h i + m j * S := by
-            simp only [hS, Finset.mul_sum, ← Finset.sum_add_distrib]
-            exact Finset.sum_congr rfl fun i _ => by ring
-          have hexp : β / (2 * N) * S ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i ≤
-              β * N * δ ^ 2 / 2 + (-(β * N * m j ^ 2 / 2) +
-                β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j)) := by
-            have hsum : ∑ i, β * ((σ i : ℤ) : ℝ) * h i = β * ∑ i, ((σ i : ℤ) : ℝ) * h i := by
-              rw [Finset.mul_sum]
-              exact Finset.sum_congr rfl fun i _ => by ring
-            rw [hsum, hlin]
-            have hSN : S = N * (S / N) := by field_simp
-            have key : β / (2 * N) * S ^ 2 ≤ β * N * δ ^ 2 / 2 - β * N * m j ^ 2 / 2 +
-                β * (m j * S) := by
-              have h1 : β / (2 * N) * S ^ 2 = β * N * (S / N) ^ 2 / 2 := by
-                field_simp
-              have h2 : β * (m j * S) = β * N * (m j * (S / N)) := by
-                rw [show β * N * (m j * (S / N)) = β * m j * (N * (S / N)) by ring, ← hSN]
-                ring
-              have h3 : β * N * ((S / N - m j) ^ 2) ≤ β * N * δ ^ 2 :=
-                mul_le_mul_of_nonneg_left hq (mul_nonneg hβ hN'.le)
-              rw [h1, h2]
-              nlinarith [h3]
-            linarith
-          calc Real.exp (β / (2 * N) * S ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
-              ≤ Real.exp (β * N * δ ^ 2 / 2 + (-(β * N * m j ^ 2 / 2) +
-                  β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j))) := Real.exp_le_exp.2 hexp
-            _ = Real.exp (β * N * δ ^ 2 / 2) * (Real.exp (-(β * N * m j ^ 2 / 2)) *
-                  Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j))) := by
-                rw [Real.exp_add, Real.exp_add]
-            _ ≤ _ := mul_le_mul_of_nonneg_left (Finset.single_le_sum
-                (f := fun j => Real.exp (-(β * N * m j ^ 2 / 2)) *
-                  Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j)))
-                (fun _ _ => by positivity) (Finset.mem_univ j)) (Real.exp_pos _).le
+          refine (exp_rfim_weight_le hβ hN.ne' σ hj).trans (mul_le_mul_of_nonneg_left
+            (Finset.single_le_sum (f := fun j => Real.exp (-(β * N * m j ^ 2 / 2)) *
+              Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j)))
+              (fun _ _ => by positivity) (Finset.mem_univ j)) (Real.exp_pos _).le)
       _ = _ := by
           rw [← Finset.mul_sum, Finset.sum_comm]
           congr 1

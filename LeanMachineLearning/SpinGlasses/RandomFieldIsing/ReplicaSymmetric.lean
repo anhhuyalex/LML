@@ -281,7 +281,9 @@ section Energy
 
 variable [IsProbabilityMeasure μ]
 
-private theorem integrable_log_two_mul_cosh_mul_add (hμ : Integrable id μ) (β m : ℝ) :
+/-- The one-site free entropy `h ↦ log (2 cosh (β (h + m)))` is integrable for a field law with a
+finite first moment. -/
+theorem integrable_log_two_mul_cosh_mul_add (hμ : Integrable id μ) (β m : ℝ) :
     Integrable (fun h => Real.log (2 * Real.cosh (β * (h + m)))) μ := by
   have hg : Integrable (fun h : ℝ => β * h) μ := hμ.const_mul β
   simpa only [mul_add] using integrable_log_two_mul_cosh_add hg (β * m)
