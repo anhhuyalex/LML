@@ -283,7 +283,8 @@ theorem exists_abs_interpPairTerm_le :
     refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun σ => ?_))
     simp only [lastSpinKernel_eq]
     ring
-  refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0 (Real.sqrt_pos.2 hm0) hsm haD
+  refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0
+    (Real.sqrt_pos.2 hm0) hsm haD
     hr hρ' hX0 (Real.sqrt_nonneg _) (le_max_left _ _) (le_max_right _ _) ?_
     (by simpa using hCb) (by simpa using hEb)
   · rw [hα, hMm]

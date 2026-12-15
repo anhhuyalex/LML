@@ -323,7 +323,8 @@ system, …) and write `x = ν_1((R₁₂ - q)²)`, `y = ν_1(g²)` and `G t = �
 
 The conclusion is `x ≤ C₀/m + Kc'/√m √x + 2 L a² D x` with `C₀ = 2 + 2 Kc + 2 L Cρ` and
 `Kc' = 4 L + 2 Kc + 2 L Cρ`.  The hypotheses `a D ≤ 1`, `a ≤ 2` are those of
-`overlap_sq_le_linear_sqrt_of_cavity_bounds`; the book's `D ≥ 1` of (5.5) with `a D ≤ 1` gives `a ≤ 1`. -/
+`overlap_sq_le_linear_sqrt_of_cavity_bounds`; the book's `D ≥ 1` of (5.5) with `a D ≤ 1` gives
+`a ≤ 1`. -/
 theorem overlap_sq_le_of_average_inputs {x y m a D L Kc Cρ : ℝ} {G : ℝ → ℝ} (hm : 1 ≤ m)
     (hx : 0 ≤ x) (hL : 0 ≤ L) (hKc : 0 ≤ Kc) (hCρ : 0 ≤ Cρ) (ha : 0 ≤ a) (hD : 0 ≤ D)
     (haD : a * D ≤ 1) (ha2 : a ≤ 2) (h_site : x ≤ 2 / m + G 1) (h_zero : G 0 = 0)

@@ -1049,7 +1049,8 @@ theorem sk_rect_second_moment (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h : �
     rw [Real.one_le_sqrt]
     linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hs2 : Real.sqrt ((N : ℝ) + 1) ^ 2 = (N : ℝ) + 1 := Real.sq_sqrt hM0.le
-  have harith := rect_error_le_div_pow_three (β := β) (β₀ := β₀) (K₁ := K₁) (K₂ := K₂) hs1 hβ2 hK₁.le hK₂.le
+  have harith := rect_error_le_div_pow_three (β := β) (β₀ := β₀) (K₁ := K₁) (K₂ := K₂)
+    hs1 hβ2 hK₁.le hK₂.le
   rw [hs2] at harith
   refine haux.trans (harith.trans ?_)
   have hs3 : 0 < Real.sqrt ((N : ℝ) + 1) ^ 3 := by positivity
