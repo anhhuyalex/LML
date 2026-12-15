@@ -130,8 +130,7 @@ constants `K₁, L₁, L₂` and `β₀ > 0` such that for every `β ∈ (0, β�
 1. for all large `N` there is a probability measure `ρ` on `[0, ∞)` with `ρ = A(μ'_N)`, that is,
    with the property (7.82), and every probability measure `ρ₂` with `ρ₂ = A(μ'_N)`, for any
    constants in (7.82), is equal to `ρ`;
-2. if `ρ N` is a probability measure with `ρ N = A(μ'_N)` for all large `N`, then
-   `Δ(ν'_N, ρ N) → 0`. -/
+2. if `ρ N = A(μ'_N)` for all large `N`, with any constants in (7.82), then `Δ(ν'_N, ρ N) → 0`. -/
 theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime {α : ℝ} (hα : 0 < α) :
     ∃ K₁ L₁ L₂ : ℝ, 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧ ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
       (∀ᶠ N : ℕ in atTop, ∃ ρ : Measure ℝ, IsProbabilityMeasure ρ ∧ ρ (Ici (0 : ℝ)) = 1 ∧

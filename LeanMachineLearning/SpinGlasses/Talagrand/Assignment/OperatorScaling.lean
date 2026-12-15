@@ -206,7 +206,6 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
       ENNReal.ofReal (((9 / 4) * (Fintype.card ι : ℝ) / γ ^ 2 +
           4 * (Fintype.card ι : ℝ) ^ 2 / γ ^ 4) *
         (2 * (2 * exp 1 * γ / s) ^ 4)) := by
-  classical
   intro Q₁ Q₂
   have : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
@@ -371,7 +370,6 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
     let M4 := 2 * (2 * exp 1 * γ / s) ^ 4
     ∫⁻ x, ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) ∂P ≤
       ENNReal.ofReal ((Fintype.card ι : ℝ) * d * M4 + (Fintype.card ι : ℝ) ^ 2 * d ^ 2 * M4) := by
-  classical
   intro P D S S' d M4
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ'0 : 0 < γ' := zero_lt_one.trans_le hγ'
@@ -446,7 +444,6 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
               (1 / (2 * γ)) * ∑ l : ι, (u l - u' l) ^ 2) +
           80 * (1 / γ) ^ 2 * (2 * exp 1 * γ / s) ^ 6 *
             (∑ l : ι, |u l - u' l|) ^ 2) := by
-  classical
   intro P S Stilde
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ

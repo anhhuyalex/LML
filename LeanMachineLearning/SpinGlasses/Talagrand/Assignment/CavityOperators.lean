@@ -302,14 +302,7 @@ private theorem exists_empirical_approx_rowRatio_seq
           ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 (hMs_pos k).ne') (ENNReal.natCast_ne_top _),
           one_mul]
       simp_rw [hemp]
-      have hself : transportCost (fun x y : ℝ => edist x y ^ 2) μ μ = 0 := by
-        refine le_antisymm ?_ zero_le
-        refine (transportCost_le_lintegral (P := μ) (X := id) (Y := id)
-          ⟨measurable_id.aemeasurable, Measure.map_id⟩
-          ⟨measurable_id.aemeasurable, Measure.map_id⟩
-          (measurable_edist.pow_const 2)).trans (le_of_eq ?_)
-        simp
-      simp_rw [hself]
+      simp_rw [transportCost_self_of_diag (fun x y : ℝ => edist x y ^ 2) (fun x => by simp) μ]
       exact tendsto_const_nhds
     · have hconst : ∀ k, (M_s k : ℝ)⁻¹ * ∑ _l : Fin (M_s k), (1 : ℝ) = ∫ x, x ∂μ := fun k => by
         have hM0 : (0 : ℝ) < M_s k := Nat.cast_pos.2 (hMs_pos k)
