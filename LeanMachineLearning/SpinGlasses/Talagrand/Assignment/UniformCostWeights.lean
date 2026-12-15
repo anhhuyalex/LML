@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import Mathlib.Analysis.Complex.ExponentialBounds
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 
 /-!
 # The uniform-cost weight law (Talagrand, Section 7.4)
@@ -25,6 +26,9 @@ properties of this law:
 The moments (W0)–(W2) come from Lemma 7.4.2, (7.39)
 (`ProbabilityTheory.integral_rpow_map_exp_neg_mul`) and are model-independent, so they live in
 `ForMathlib/Probability/Distributions/ExpNegUniformMoments.lean`; this file keeps Lemma 7.4.9.
+
+The file also records that almost every weight matrix and almost every weight vector has positive
+entries (`ae_forall_forall_pos_weightMatrixLaw`, `ae_forall_pos_pi_weightLaw`).
 
 ## References
 
@@ -114,5 +118,17 @@ theorem integral_exp_neg_mul_map_exp_neg_mul_le {γ l : ℝ} (hγ : 1 ≤ γ) (h
   refine (integral_exp_neg_mul_exp_neg_le hγ hl).trans_eq ?_
   congr 1
   ring
+
+/-- For `γ ≥ 0`, almost every matrix of i.i.d. uniform-cost weights has positive entries. -/
+theorem ae_forall_forall_pos_weightMatrixLaw {ι κ : Type*} [Fintype ι] [Fintype κ] {γ : ℝ}
+    (hγ : 0 ≤ γ) : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ i j, 0 < a i j :=
+  ae_forall_forall_pi_pi
+    ((ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ht => (exp_pos _).trans_le ht.1)
+
+/-- For `γ ≥ 0`, almost every vector of i.i.d. uniform-cost weights has positive entries. -/
+theorem ae_forall_pos_pi_weightLaw {ι : Type*} [Fintype ι] {γ : ℝ} (hγ : 0 ≤ γ) :
+    ∀ᵐ c ∂(Measure.pi fun _ : ι => weightLaw[γ]), ∀ i, 0 < c i :=
+  ae_all_iff.2 fun i => (Measure.tendsto_eval_ae_ae (i := i)).eventually
+    ((ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ht => (exp_pos _).trans_le ht.1)
 
 end SpinGlasses

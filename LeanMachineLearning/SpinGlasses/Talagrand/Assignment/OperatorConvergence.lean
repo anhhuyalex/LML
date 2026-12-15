@@ -56,12 +56,6 @@ local macro "nuPrime[" α:term ", " β:term ", " N:term "]" : term =>
 
 /-! ### Continuity of the operators `A` and `B` -/
 
-/-- A probability measure on a bounded interval has an integrable first moment. -/
-private lemma integrable_id_of_measure_Icc {θ : Measure ℝ} [IsProbabilityMeasure θ] {a b : ℝ}
-    (hθ : θ (Icc a b) = 1) : Integrable (fun x : ℝ => x) θ :=
-  Integrable.of_mem_Icc a b measurable_id.aemeasurable
-    ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hθ)
-
 /-- **The operator `A` is continuous for `Δ`.** Let `ν = A(μ)`, and `νs i = A(μs i)` for all large
 `i`, where the two relations may hold with different constants. If `Δ(μs i, μ) → 0`, then
 `Δ(νs i, ν) → 0`. This follows from the Lipschitz bound (7.83), since
@@ -76,7 +70,7 @@ theorem tendsto_transportCost_of_isRowRatioLimitLaw {ι : Type*} {l : Filter ι}
     (hlim : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (μs i) μ) l (𝓝 0)) :
     Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (νs i) ν) l (𝓝 0) := by
   let C₁ : ℝ≥0∞ := ENNReal.ofReal (2 * max (max L₁ L) 0 * β ^ 2)
-  let C₂ : ℝ≥0∞ := ENNReal.ofReal (4 * max (max L₂ L') 0 * β ^ 3)
+  let C₂ : ℝ≥0∞ := ENNReal.ofReal (4 * max L₂ L' * β ^ 3)
   have hbound : ∀ᶠ i in l, transportCost (fun x y : ℝ => edist x y ^ 2) (νs i) ν ≤
       (C₁ + C₂) * transportCost (fun x y : ℝ => edist x y ^ 2) (μs i) μ := by
     filter_upwards [hμsp, hνs] with i ⟨hp, hs⟩ hi
@@ -85,11 +79,11 @@ theorem tendsto_transportCost_of_isRowRatioLimitLaw {ι : Type*} {l : Filter ι}
       (integrable_id_of_measure_Icc hs)
     rw [ENNReal.coe_one, one_pow, one_mul] at hmean
     rw [transportCost_edist_sq_comm (νs i), transportCost_edist_sq_comm (μs i)]
-    refine (transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ (le_max_right _ 0)
-      hμs hμm (hν.mono hβ0.le (le_max_left K₁ K) ((le_max_left L₁ L).trans (le_max_left _ 0))
-        ((le_max_left L₂ L').trans (le_max_left _ _)))
+    refine (transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ hμs hμm
+      (hν.mono hβ0.le (le_max_left K₁ K) ((le_max_left L₁ L).trans (le_max_left _ 0))
+        (le_max_left L₂ L'))
       (hi.mono hβ0.le (le_max_right K₁ K) ((le_max_right L₁ L).trans (le_max_left _ _))
-        ((le_max_right L₂ L').trans (le_max_left _ _)))).trans ?_
+        (le_max_right L₂ L'))).trans ?_
     rw [add_mul, ENNReal.ofReal_mul (by positivity)]
     gcongr
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_

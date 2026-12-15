@@ -26,6 +26,10 @@ relabelling the rows and the columns preserves the law of the cost matrix
 * `integral_cavityL_eq`, `integral_cavityR_eq`: the laws of `L(k)` and `R(j)` (relative to the
   removed column `j₀`) do not depend on `k ∈ S` and `j ∈ T - j₀`.
 
+The ratios are measurable functions of the matrix (`measurable_colRatio`, `measurable_rowRatio`),
+and `embeddingSum_comp_perm_cols` and `embeddingSum_comp_perm_rows` are the two special cases of the
+relabelling that permute only the columns or only the rows.
+
 The weight map `φ` and the cost space `X` are arbitrary; no measurability is needed because the
 relabelling is a measurable equivalence.
 -/
@@ -43,6 +47,38 @@ theorem measurable_embeddingSum {ι κ R : Type*} [CommSemiring R] [MeasurableSp
     [MeasurableAdd₂ R] [MeasurableMul₂ R] (S : Finset ι) (T : Finset κ) :
     Measurable fun g : ι → κ → R => Z[g](S, T) := by
   fun_prop
+
+section Ratios
+
+variable {ι κ R : Type*} [Field R]
+
+/-- The column ratio `Z(S, T - j) / Z(S, T)` is a measurable function of the matrix. -/
+theorem measurable_colRatio [DecidableEq κ] [MeasurableSpace R] [MeasurableAdd₂ R]
+    [MeasurableMul₂ R] [MeasurableDiv₂ R] (S : Finset ι) (T : Finset κ) (j : κ) :
+    Measurable fun a : ι → κ → R => colRatio[a](S, T, j) :=
+  (measurable_embeddingSum S (T.erase j)).div (measurable_embeddingSum S T)
+
+/-- The row ratio `Z(S - i, T) / Z(S, T)` is a measurable function of the matrix. -/
+theorem measurable_rowRatio [DecidableEq ι] [MeasurableSpace R] [MeasurableAdd₂ R]
+    [MeasurableMul₂ R] [MeasurableDiv₂ R] (S : Finset ι) (T : Finset κ) (i : ι) :
+    Measurable fun a : ι → κ → R => rowRatio[a](S, T, i) :=
+  (measurable_embeddingSum (S.erase i) T).div (measurable_embeddingSum S T)
+
+/-- Permuting the columns of the matrix permutes the column set of the embedding sum. -/
+theorem embeddingSum_comp_perm_cols (a : ι → κ → R) (σ : Equiv.Perm κ) (S : Finset ι)
+    (T : Finset κ) : Z[fun i j => a i (σ j)](S, T) = Z[a](S, T.map σ.toEmbedding) := by
+  have h := embeddingSum_comp (S := S) (T := T) (Equiv.refl ι).toEmbedding σ.toEmbedding a
+  rw [Equiv.refl_toEmbedding, map_refl] at h
+  exact h
+
+/-- Permuting the rows of the matrix permutes the row set of the embedding sum. -/
+theorem embeddingSum_comp_perm_rows (a : ι → κ → R) (σ : Equiv.Perm ι) (S : Finset ι)
+    (T : Finset κ) : Z[fun i j => a (σ i) j](S, T) = Z[a](S.map σ.toEmbedding, T) := by
+  have h := embeddingSum_comp (S := S) (T := T) σ.toEmbedding (Equiv.refl κ).toEmbedding a
+  rw [Equiv.refl_toEmbedding, map_refl] at h
+  exact h
+
+end Ratios
 
 /-- The law of an embedding sum in an i.i.d. matrix depends only on the two side lengths.
 The two rectangles can lie in different ambient matrix spaces. -/

@@ -1031,27 +1031,8 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
 /-- **Uniqueness of fixed points** of the cavity operator pair `(A, B)` when `512 L₂ β < 1`
 (Step 1 of Theorem 7.1.2). -/
 private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
-    {α α₀ β K₁ L₁ L₂ : ℝ} (hβ0 : 0 < β) (hβ_contr : 512 * L₂ * β < 1)
-    (hα₀_mean : α₀ / 4 ≤ α / (1 + α))
-    (hOpA_lip : ∀ {μ μ' Aμ Aμ' : Measure ℝ}
-      [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
-      [IsProbabilityMeasure Aμ] [IsProbabilityMeasure Aμ'],
-      μ (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ →
-      μ' (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ' →
-      IsRowRatioLimitLaw α α₀ (1 + α) β K₁ L₁ L₂ μ Aμ →
-      IsRowRatioLimitLaw α α₀ (1 + α) β K₁ L₁ L₂ μ' Aμ' →
-      transportCost (fun x y : ℝ => edist x y ^ 2) Aμ Aμ' ≤
-        ENNReal.ofReal (2 * L₁ * β ^ 2 * (∫ x, x ∂μ - ∫ x, x ∂μ') ^ 2) +
-        ENNReal.ofReal (4 * L₂ * β ^ 3) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) μ μ')
-    (hOpB_lip : ∀ {ν ν' Bν Bν' : Measure ℝ}
-      [IsProbabilityMeasure ν] [IsProbabilityMeasure ν']
-      [IsProbabilityMeasure Bν] [IsProbabilityMeasure Bν'],
-      ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
-      IsColumnRatioLimitLaw β ν Bν → IsColumnRatioLimitLaw β ν' Bν' →
-      transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
-        ENNReal.ofReal (128 / β ^ 2) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) ν ν')
+    {α α₀ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hα₀ : 0 < α₀) (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160)
+    (hβ_contr : 512 * L₂ * β < 1) (hα₀_mean : α₀ / 4 ≤ α / (1 + α))
     {p₁ p₂ : Measure ℝ × Measure ℝ}
     [IsProbabilityMeasure p₁.1] [IsProbabilityMeasure p₁.2]
     [IsProbabilityMeasure p₂.1] [IsProbabilityMeasure p₂.2]
@@ -1068,13 +1049,14 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
   have hΔν : transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ ≤
       ENNReal.ofReal (4 * L₂ * β ^ 3) *
         transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ := by
-    have h := hOpA_lip hμ1s (hμ1m ▸ hα₀_mean) hμ2s (hμ2m ▸ hα₀_mean) hA1 hA2
+    have h := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ le_rfl hβ0 hβ hμ1s
+      (hμ1m ▸ hα₀_mean) hA1 hA2
     simpa only [hμ1m, hμ2m, sub_self, zero_pow two_ne_zero, mul_zero, ENNReal.ofReal_zero,
       zero_add] using h
   have hΔμ : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≤
       ENNReal.ofReal (128 / β ^ 2) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ :=
-    hOpB_lip hν1s hν12.ne hB1 hB2
+    transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hν1s hν12.ne hB1 hB2
   have hcontr : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≤
       ENNReal.ofReal (512 * L₂ * β) *
         transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ := by
@@ -1105,8 +1087,8 @@ theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (
         (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹)
     IsProbabilityMeasure μ' ∧ μ' (Icc (0 : ℝ) 1) = 1 := by
   intro M P Qu μ'
-  have hfm : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin N → ℝ) =>
-      (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹) := by fun_prop
+  have hS : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin N → ℝ) =>
+      ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k)) := by fun_prop
   have hprob : IsProbabilityMeasure μ' := inferInstance
   have h01 : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 ≤ t :=
     (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht => (exp_pos _).le.trans ht.1
@@ -1121,15 +1103,11 @@ theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (
       weightLaw[β * (N : ℝ)]) k).quasiMeasurePreserving.ae h01
   have hprod : ∀ᵐ p ∂(P.prod Qu), (∀ x y, 0 ≤ p.1 x y) ∧ (∀ k, 0 ≤ p.2 k) :=
     (Measure.quasiMeasurePreserving_fst.ae hP0).and (Measure.quasiMeasurePreserving_snd.ae hQ0)
-  have hsupp : μ' (Icc (0 : ℝ) 1) = 1 := by
-    rw [Measure.map_apply hfm measurableSet_Icc, ← measure_univ (μ := P.prod Qu)]
-    refine measure_congr (hprod.mono fun p ⟨h1, h2⟩ => ?_)
-    simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Icc, Set.mem_univ, iff_true]
-    have hs : 0 ≤ ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k) :=
-      sum_nonneg fun k _ => mul_nonneg (h2 k) (div_nonneg
-        (Finset.embeddingSum_nonneg fun x _ y _ => h1 x y)
-        (Finset.embeddingSum_nonneg fun x _ y _ => h1 x y))
-    exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
+  have hsupp : μ' (Icc (0 : ℝ) 1) = 1 :=
+    measure_map_inv_one_add_Icc hS.aemeasurable (hprod.mono fun p ⟨h1, h2⟩ =>
+        sum_nonneg fun k _ => mul_nonneg (h2 k) (div_nonneg
+          (Finset.embeddingSum_nonneg fun x _ y _ => h1 x y)
+          (Finset.embeddingSum_nonneg fun x _ y _ => h1 x y)))
   exact ⟨hprob, hsupp⟩
 
 /-- Support and uniform fourth-moment bound for the auxiliary row-ratio law `ν'_N`. -/
@@ -1146,8 +1124,7 @@ theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 < α) (h�
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν' ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
   intro M P Qw ν'
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
-  have hN0 : 0 < (N : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
+  have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 hγ0
   have hfm : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin M → ℝ) =>
       (∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) := by fun_prop
   have hprob : IsProbabilityMeasure ν' := inferInstance
@@ -1189,29 +1166,9 @@ theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 < α) (h�
         have := sum_embeddingSum_erase_div (S := Finset.univ) (T := Finset.univ) a hZ
         simp only [Finset.card_univ, Fintype.card_fin] at this
         rw [this]; linarith
-      have h01 : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], t ∈ Icc (0 : ℝ) 1 :=
-        (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos _).le.trans ht.1, ht.2⟩
-      have hθs : 8 ≤ (2 * (β * (N : ℝ)))⁻¹ * (α * (N : ℝ) / 2) := by
-        rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
-        nlinarith
-      obtain ⟨hpos_r, hint_r, hle_r⟩ := integral_rpow_neg_sum_mul_pi_le (ι := Fin M) h01
-        (by positivity : (0 : ℝ) ≤ (2 * (β * (N : ℝ)))⁻¹)
-        (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 husum (q := 4)
-        (by norm_num) (by linarith)
-      have hrew : ∀ᵐ r ∂Qw,
-          ‖(∑ j : Fin M, r j * u j)⁻¹‖ₑ ^ (4 : ℝ) =
-            ENNReal.ofReal ((∑ j : Fin M, u j * r j) ^ (-4 : ℝ)) := by
-        filter_upwards [hpos_r] with r hr
-        have hcomm : ∑ j : Fin M, r j * u j = ∑ j : Fin M, u j * r j :=
-          sum_congr rfl fun j _ => mul_comm _ _
-        rw [hcomm, Real.enorm_eq_ofReal (inv_nonneg.2 hr.le),
-          ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hr.le) (by norm_num),
-          inv_rpow hr.le, rpow_neg hr.le]
-      rw [lintegral_congr_ae hrew,
-        ← ofReal_integral_eq_lintegral_ofReal hint_r (hpos_r.mono fun _ h => rpow_nonneg h.le _)]
-      refine ENNReal.ofReal_le_ofReal (hle_r.trans_eq ?_)
-      rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
-      congr 2; field_simp; ring
+      refine (lintegral_enorm_inv_sum_pow_four_le hγ hu0 hu1 husum (by nlinarith)).trans_eq ?_
+      congr 3
+      field_simp; ring
     calc ∫⁻ a, ∫⁻ r, ‖(∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹‖ₑ ^ (4 : ℝ) ∂Qw ∂P
         ≤ ∫⁻ _ : Fin N → Fin M → ℝ, ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) ∂P :=
           lintegral_mono_ae hinner
@@ -1254,10 +1211,7 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
     (hψ.tendsto_atTop.eventually (eventually_assignment_sizes hα hβ0))
   let ψ' : ℕ → ℕ := fun k => ψ (k + k₀)
   have hψ' : StrictMono ψ' := hψ.comp (strictMono_id.add_const k₀)
-  have hμ_int : Integrable (fun x : ℝ => x) μ :=
-    Integrable.of_bound aestronglyMeasurable_id 1
-      (Eventually.mono ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμs) fun x hx => by
-        rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
+  have hμ_int := integrable_id_of_measure_Icc hμs
   have hpick_a : ∀ k : ℕ, ∃ a : Fin (ψ' k) → Fin (M (ψ' k)) → ℝ,
       (∀ x y, 0 < a x y) ∧
       transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp (ψ' k) a) (μ' (ψ' k)) ≤
@@ -1548,8 +1502,8 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     have h1 : β ≤ 1 / (1024 * L₂ + 1) := hβ_le.trans ((min_le_right _ _).trans (min_le_right _ _))
     have h2 : β * (1024 * L₂ + 1) ≤ 1 := (le_div_iff₀ (by positivity)).1 h1
     nlinarith
-  obtain ⟨hOpA_ex, hOpA_lip⟩ := hOpA hβ0 hβ_160
-  obtain ⟨hOpB_ex, hOpB_lip⟩ := exists_isColumnRatioLimitLaw hβ0 hβ_2
+  obtain ⟨hOpA_ex, -⟩ := hOpA hβ0 hβ_160
+  obtain ⟨hOpB_ex, -⟩ := exists_isColumnRatioLimitLaw hβ0 hβ_2
   obtain ⟨h751_u, h751_w⟩ := h751 β hβ_751
   let μ_emp (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
     empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
@@ -1563,8 +1517,8 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       p₁ = p₂ := by
     rintro ⟨μ₁, ν₁⟩ ⟨μ₂, ν₂⟩ hμ1p hμ1s hμ1m hν1p hν1s hν12 hA1 hB1
       hμ2p hμ2s hμ2m hν2p hA2 hB2
-    exact eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw hβ0 hβ_contr hα₀_mean.le
-      hOpA_lip hOpB_lip hμ1s hμ1m hν1s hν12 hA1 hB1 hμ2s hμ2m hA2 hB2
+    exact eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw hα hα₀ hβ0 hβ_160 hβ_contr
+      hα₀_mean.le hμ1s hμ1m hν1s hν12 hA1 hB1 hμ2s hμ2m hA2 hB2
   -- Step 2: Support and fourth-moment bounds for `μ' N` and `ν' N`
   let M4 : ℝ := 2 * (4 * exp 1 * β / α) ^ 4
   have hμ'_props : ∀ N, IsProbabilityMeasure (μ' N) ∧ (μ' N) (Icc (0 : ℝ) 1) = 1 := fun N =>

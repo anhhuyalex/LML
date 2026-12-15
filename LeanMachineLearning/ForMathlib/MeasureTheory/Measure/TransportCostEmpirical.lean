@@ -31,7 +31,8 @@ general steps.
 * `MeasureTheory.transportCost_empiricalMeasure_self_eq_iInf_perm`: the finite assignment problem.
 * `MeasureTheory.transportCost_empiricalMeasure_eq_iInf_perm`: Talagrand's Lemma 7.5.2 for any
   measurable cost, repeated points allowed; `exists_perm_transportCost_empiricalMeasure_eq`: an
-  optimal permutation exists; `measurable_transportCost_empiricalMeasure`: measurability.
+  optimal permutation exists; `measurable_transportCost_empiricalMeasure` and
+  `measurable_prod_transportCost_empiricalMeasure`: measurability.
 * `MeasureTheory.transportCost_empiricalMeasure_le_of_embedding`: an upper bound for families of
   different sizes, by matching the smaller family with a part of the larger one.
 
@@ -206,6 +207,17 @@ theorem measurable_transportCost_empiricalMeasure (hc : Measurable (Function.unc
   simp_rw [transportCost_empiricalMeasure_eq_iInf_perm hc]
   refine Measurable.iInf fun σ => measurable_const.mul (Finset.measurable_sum _ fun i _ => ?_)
   exact hc.comp (f := fun p : (ι → X) × (ι → Y) => (p.1 i, p.2 (σ i))) (by fun_prop)
+
+/-- The transport cost between the empirical measures of two families that depend measurably on
+parameters `ω` and `ω'` is a measurable function of `(ω, ω')`. -/
+theorem measurable_prod_transportCost_empiricalMeasure {Ω Ω' : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Ω'] (hc : Measurable (Function.uncurry c)) {U : Ω → ι → X} {V : Ω' → ι → Y}
+    (hU : Measurable U) (hV : Measurable V) :
+    Measurable fun p : Ω × Ω' =>
+      transportCost c (empiricalMeasure (U p.1)) (empiricalMeasure (V p.2)) := by
+  have h : Measurable fun p : Ω × Ω' => (U p.1, V p.2) :=
+    (hU.comp measurable_fst).prodMk (hV.comp measurable_snd)
+  simpa only [Function.comp_def] using (measurable_transportCost_empiricalMeasure hc).comp h
 
 end Empirical
 

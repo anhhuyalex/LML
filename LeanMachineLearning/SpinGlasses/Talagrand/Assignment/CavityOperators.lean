@@ -98,7 +98,16 @@ def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
       ENNReal.ofReal (32 / β ^ 2) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)
 
-/-! ### Two facts about the quadratic transport cost -/
+/-! ### Facts about the quadratic transport cost and `ENNReal` -/
+
+/-- Moving a factor `2` inside `ENNReal.ofReal`. -/
+private lemma two_mul_ofReal_add_ofReal_mul_two_mul (a b : ℝ) (x : ℝ≥0∞) :
+    2 * (ENNReal.ofReal a + ENNReal.ofReal b * (2 * x)) =
+      ENNReal.ofReal (2 * a) + ENNReal.ofReal (4 * b) * x := by
+  have h4 : (4 : ℝ≥0∞) = 2 * 2 := by norm_num
+  rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_four, ENNReal.ofReal_ofNat,
+    ENNReal.ofReal_ofNat, h4]
+  ring
 
 /-- **The quadratic transport cost is bounded by the second moments** about any point `a`:
 `Δ(μ, ρ) ≤ 2 (∫ d(x, a)² dμ + ∫ d(x, a)² dρ)`. -/
@@ -123,9 +132,48 @@ theorem eq_of_transportCost_edist_sq_eq_zero {X : Type*} [MeasurableSpace X]
   rw [h, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
   exact eq_of_transportCost_edist_eq_zero hW1
 
+/-- The law of `(1 + S)⁻¹` is carried by `[0, 1]` when `S ≥ 0` almost surely. -/
+theorem measure_map_inv_one_add_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {S : Ω → ℝ} (hS : AEMeasurable S P) (h0 : ∀ᵐ ω ∂P, 0 ≤ S ω) :
+    (P.map fun ω => (1 + S ω)⁻¹) (Icc (0 : ℝ) 1) = 1 := by
+  have hm : AEMeasurable (fun ω => (1 + S ω)⁻¹) P := (hS.const_add 1).inv
+  refine (mem_ae_iff_prob_eq_one measurableSet_Icc).1
+    ((ae_map_iff hm measurableSet_Icc).2 (h0.mono fun ω hω => ?_))
+  exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
+
 /-! ### Section 1: The row-ratio limit law, operator `A` (Talagrand, Proposition 7.6.2) -/
 
 section RowRatioLimitLaw
+
+/-- **Fourth moment of the inverse of a random weighted sum.** For `γ ≥ 1` and coefficients
+`u ∈ [0, 1]` with `16 γ ≤ s ≤ ∑ u`, the fourth moment of `(∑ₗ a(ℓ) u(ℓ))⁻¹`, for i.i.d. weights
+`a(ℓ) = exp (-γ X_ℓ)`, is at most `2 (2 e γ / s)⁴`. This is the case `q = 4` of Lemma 7.4.8. -/
+theorem lintegral_enorm_inv_sum_pow_four_le {ι : Type*} [Fintype ι] {γ s : ℝ} (hγ : 1 ≤ γ)
+    {u : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hus : s ≤ ∑ l, u l) (hs : 16 * γ ≤ s) :
+    ∫⁻ a, ‖(∑ l, a l * u l)⁻¹‖ₑ ^ (4 : ℝ) ∂(Measure.pi fun _ : ι => weightLaw[γ]) ≤
+      ENNReal.ofReal (2 * (2 * exp 1 * γ / s) ^ 4) := by
+  have hγ0 : 0 < γ := one_pos.trans_le hγ
+  have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Icc (0 : ℝ) 1 :=
+    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos _).le.trans ht.1, ht.2⟩
+  have hθs : 2 * (4 : ℝ) ≤ (2 * γ)⁻¹ * s := by
+    rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
+    linarith
+  obtain ⟨hpos, hint, hle⟩ := integral_rpow_neg_sum_mul_pi_le h01
+    (by positivity : (0 : ℝ) ≤ (2 * γ)⁻¹)
+    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 hus four_pos hθs
+  have hrew : ∀ᵐ a ∂(Measure.pi fun _ : ι => weightLaw[γ]),
+      ‖(∑ l, a l * u l)⁻¹‖ₑ ^ (4 : ℝ) = ENNReal.ofReal ((∑ l, u l * a l) ^ (-4 : ℝ)) := by
+    filter_upwards [hpos] with a ha
+    simp_rw [mul_comm (a _)]
+    rw [Real.enorm_eq_ofReal (inv_nonneg.2 ha.le),
+      ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ha.le) zero_le_four, inv_rpow ha.le,
+      rpow_neg ha.le]
+  rw [lintegral_congr_ae hrew,
+    ← ofReal_integral_eq_lintegral_ofReal hint (hpos.mono fun a ha => rpow_nonneg ha.le _)]
+  refine ENNReal.ofReal_le_ofReal (hle.trans_eq ?_)
+  rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
+  congr 2
+  field_simp
 
 /-- **Fourth-moment bound for the finite-`N` `A`-law.** For `α > 0`, `0 < β ≤ α / 160`,
 `1 ≤ β * N`, `N ≤ M`, and `u : Fin M → [0, 1]` with `M⁻¹ ∑ u ≥ α / 4`, the law
@@ -142,8 +190,8 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
       law (Ici (0 : ℝ)) = 1 ∧
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂law ≤ ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
   intro Q law
-  have hN0 : 0 < (N : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
+  have hN0 : 0 < (N : ℝ) :=
+    (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hMpos : 0 < M := (Nat.cast_pos.1 hN0).trans_le hNM
   have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hMpos
   have hNM_r : (N : ℝ) ≤ M := Nat.cast_le.2 hNM
@@ -159,64 +207,38 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
     filter_upwards [hbox_Q] with a ha
     simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Ici, Set.mem_univ, iff_true]
     exact inv_nonneg.2 (sum_nonneg fun l _ => mul_nonneg (ha l).1 (hu0 l))
-  -- Fourth-moment bound from `integral_rpow_neg_sum_mul_pi_le`
+  -- Fourth-moment bound from Lemma 7.4.8
   have hsum_u : α * N / 8 ≤ ∑ l : Fin M, u l := by
     have h1 : (M : ℝ) * (α / 4) ≤ ∑ l : Fin M, u l := by
       have := mul_le_mul_of_nonneg_left hmean hM0.le
       rwa [mul_inv_cancel_left₀ hM0.ne'] at this
     nlinarith
-  have hθs : 8 ≤ (2 * (β * N))⁻¹ * (α * N / 8) := by
-    rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
-    nlinarith
-  obtain ⟨hpos, hint, hle⟩ := integral_rpow_neg_sum_mul_pi_le (ι := Fin M) h01
-    (by positivity : (0 : ℝ) ≤ (2 * (β * N))⁻¹)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hN ht) hu0 hu1 hsum_u (q := 4)
-    (by norm_num) (by linarith)
   have hmom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂law ≤ ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
     rw [lintegral_map (continuous_enorm.measurable.pow_const 4) hfm]
-    have hrew : ∀ᵐ a ∂Q,
-        ‖(∑ l : Fin M, a l * u l)⁻¹‖ₑ ^ (4 : ℝ) =
-          ENNReal.ofReal ((∑ l : Fin M, u l * a l) ^ (-4 : ℝ)) := by
-      filter_upwards [hpos] with a ha
-      have hcomm : ∑ l : Fin M, a l * u l = ∑ l : Fin M, u l * a l :=
-        sum_congr rfl fun l _ => mul_comm _ _
-      rw [hcomm, Real.enorm_eq_ofReal (inv_nonneg.2 ha.le),
-        ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ha.le) (by norm_num),
-        inv_rpow ha.le, rpow_neg ha.le]
-    rw [lintegral_congr_ae hrew,
-      ← ofReal_integral_eq_lintegral_ofReal hint (hpos.mono fun a ha => rpow_nonneg ha.le _)]
-    refine ENNReal.ofReal_le_ofReal (hle.trans_eq ?_)
-    rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
-    congr 2
+    refine (lintegral_enorm_inv_sum_pow_four_le hN hu0 hu1 hsum_u (by nlinarith)).trans_eq ?_
+    congr 3
     field_simp; ring
   exact ⟨hprob, hsupp, hmom⟩
 
-/-- If a probability measure `μ` on `[0, 1]` has mean `1`, then `μ = Measure.dirac 1`. -/
-private theorem eq_dirac_one_of_support_Icc_of_integral_eq_one {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (hμ_supp : μ (Icc (0 : ℝ) 1) = 1) (hmean1 : ∫ x, x ∂μ = 1) :
-    μ = Measure.dirac 1 := by
-  have hμ_ae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
-    (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ_supp
-  have hμ_int : Integrable (fun x : ℝ => x) μ :=
-    Integrable.of_bound aestronglyMeasurable_id 1 (hμ_ae.mono fun x hx => by
-      rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
-  have hμ_eq1 : ∀ᵐ x ∂μ, x = 1 := by
-    have h0 : ∫ x, (1 - x) ∂μ = 0 := by
-      rw [integral_sub (integrable_const _) hμ_int, integral_const, hmean1]; simp
-    have hnn : 0 ≤ᵐ[μ] fun x => 1 - x := hμ_ae.mono fun x hx => sub_nonneg.2 hx.2
-    have hae0 := (integral_eq_zero_iff_of_nonneg_ae hnn
-      ((integrable_const _).sub hμ_int)).1 h0
-    exact hae0.mono fun x hx => by dsimp at hx; linarith
-  ext s hs
-  rw [Measure.dirac_apply' _ hs]
-  by_cases h1 : (1 : ℝ) ∈ s
-  · simp only [Set.indicator_of_mem h1, Pi.one_apply]
-    rw [← measure_univ (μ := μ)]
-    exact measure_congr (hμ_eq1.mono fun x hx => by
-      simp only [eq_iff_iff, Set.mem_univ, iff_true]; rwa [hx])
-  · simp only [Set.indicator_of_notMem h1]
-    exact measure_mono_null (fun x hx => by
-      simp only [Set.mem_ofPred_eq]; intro h; exact h1 (h ▸ hx)) (ae_iff.1 hμ_eq1)
+/-- A probability measure that is carried by `(-∞, b]`, has an integrable first moment and has
+mean `b` is the point mass at `b`. -/
+theorem eq_dirac_of_ae_le_of_integral_eq {μ : Measure ℝ} [IsProbabilityMeasure μ] {b : ℝ}
+    (hle : ∀ᵐ x ∂μ, x ≤ b) (hint : Integrable (fun x : ℝ => x) μ) (hmean : ∫ x, x ∂μ = b) :
+    μ = Measure.dirac b := by
+  have h0 : ∫ x, (b - x) ∂μ = 0 := by
+    rw [integral_sub (integrable_const _) hint, integral_const, hmean]; simp
+  have hae : ∀ᵐ x ∂μ, x = b :=
+    ((integral_eq_zero_iff_of_nonneg_ae (hle.mono fun x hx => sub_nonneg.2 hx)
+      ((integrable_const _).sub hint)).1 h0).mono fun x hx => (sub_eq_zero.1 hx).symm
+  calc μ = μ.map id := Measure.map_id.symm
+    _ = μ.map fun _ => b := Measure.map_congr hae
+    _ = Measure.dirac b := by simp
+
+/-- A probability measure on a bounded interval has an integrable first moment. -/
+theorem integrable_id_of_measure_Icc {θ : Measure ℝ} [IsProbabilityMeasure θ] {a b : ℝ}
+    (hθ : θ (Icc a b) = 1) : Integrable (fun x : ℝ => x) θ :=
+  Integrable.of_mem_Icc a b measurable_id.aemeasurable
+    ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hθ)
 
 /-- Given a probability measure `μ` on `[0, 1]` with `∫ x dμ ≥ α₀ / 4`, constructs a sequence
 `(N_s k, M_s k, u_s k)` with `N_s k → ∞`, `β N_s k ≥ 1`,
@@ -281,9 +303,7 @@ private theorem exists_empirical_approx_rowRatio_seq
       linarith
   have hμ_ae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
     (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ_supp
-  have hμ_int : Integrable (fun x : ℝ => x) μ :=
-    Integrable.of_bound aestronglyMeasurable_id 1 (hμ_ae.mono fun x hx => by
-      rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
+  have hμ_int := integrable_id_of_measure_Icc hμ_supp
   have hmean_le1 : ∫ x, x ∂μ ≤ 1 := by
     calc ∫ x, x ∂μ ≤ ∫ _ : ℝ, (1 : ℝ) ∂μ :=
           integral_mono_ae hμ_int (integrable_const _) (hμ_ae.mono fun _ h => h.2)
@@ -291,7 +311,7 @@ private theorem exists_empirical_approx_rowRatio_seq
   rcases eq_or_lt_of_le hmean_le1 with hmean1 | hmean_lt1
   · -- `∫ x dμ = 1`: `μ = Measure.dirac 1`, take `u_s k ≡ 1`
     have hμ_dirac : μ = Measure.dirac 1 :=
-      eq_dirac_one_of_support_Icc_of_integral_eq_one hμ_supp hmean1
+      eq_dirac_of_ae_le_of_integral_eq (hμ_ae.mono fun _ hx => hx.2) hμ_int hmean1
     refine ⟨N_s, M_s, fun k _ => 1, hNs_β, hNsM, hMsκ, hNs_inv, hMs_ratio,
       fun _ _ => right_mem_Icc.2 zero_le_one, fun k => ?_, ?_, ?_⟩
     · have hM0 : (0 : ℝ) < M_s k := Nat.cast_pos.2 (hMs_pos k)
@@ -430,10 +450,10 @@ private theorem exists_empirical_approx_rowRatio_seq
       hu_mean_tendsto⟩
 
 /-- **Lipschitz bound (7.83) for the operator `A`** (the second part of Proposition 7.6.2), for
-any constants `K₁`, `L₁` and `L₂ ≥ 0` in (7.82). The second measure `μ'` needs no condition. -/
+any constants `K₁`, `L₁`, `L₂` in (7.82). The second measure `μ'` needs no condition. -/
 theorem transportCost_edist_sq_le_of_isRowRatioLimitLaw
     {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hα₀ : 0 < α₀) (hκ : 1 + α ≤ κ)
-    (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160) (hL₂ : 0 ≤ L₂)
+    (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160)
     {μ μ' Aμ Aμ' : Measure ℝ} [IsProbabilityMeasure μ]
     (hμs : μ (Icc (0 : ℝ) 1) = 1) (hμm : α₀ / 4 ≤ ∫ x, x ∂μ)
     (hAμ : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ Aμ)
@@ -517,15 +537,10 @@ theorem transportCost_edist_sq_le_of_isRowRatioLimitLaw
     (Eventually.of_forall hle_c)
   refine hlim.trans (le_of_eq ?_)
   dsimp only [C]
-  have h2 : (2 : ℝ≥0∞) = ENNReal.ofReal 2 := (ENNReal.ofReal_ofNat 2).symm
-  rw [mul_add, h2, ← ENNReal.ofReal_mul zero_le_two]
+  rw [two_mul_ofReal_add_ofReal_mul_two_mul]
   congr 1
   · congr 1; ring
-  · rw [← mul_assoc, ← mul_assoc,
-      mul_comm (ENNReal.ofReal 2) (ENNReal.ofReal (L₂ * β ^ 3)),
-      mul_assoc (ENNReal.ofReal (L₂ * β ^ 3)), ← ENNReal.ofReal_mul zero_le_two,
-      ← ENNReal.ofReal_mul (by positivity : 0 ≤ L₂ * β ^ 3)]
-    congr 2; ring
+  · congr 2; ring
 
 /-- **Talagrand, Proposition 7.6.2 (existence, uniqueness, approximation (7.82), and Lipschitz
 bound (7.83) for the operator `A`, the row-ratio limit law).**
@@ -665,18 +680,13 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
       (Eventually.of_forall hle_c)
     refine hlim.trans (le_of_eq ?_)
     dsimp only [C]
-    have h2 : (2 : ℝ≥0∞) = ENNReal.ofReal 2 := (ENNReal.ofReal_ofNat 2).symm
-    rw [mul_add, h2, ← ENNReal.ofReal_mul zero_le_two]
+    rw [two_mul_ofReal_add_ofReal_mul_two_mul]
     congr 1
     · congr 1; simp only [K₁, L₁]; ring
-    · rw [← mul_assoc, ← mul_assoc,
-        mul_comm (ENNReal.ofReal 2) (ENNReal.ofReal (L₀₂ * β ^ 3)),
-        mul_assoc (ENNReal.ofReal (L₀₂ * β ^ 3)), ← ENNReal.ofReal_mul zero_le_two,
-        ← ENNReal.ofReal_mul (by positivity : 0 ≤ L₀₂ * β ^ 3)]
-      congr 2; simp only [L₂]; ring
+    · congr 2; simp only [L₂]; ring
   · -- Lipschitz bound (7.83)
     intro μ μ' Aμ Aμ' _ _ _ _ hμs hμm _ _ hAμ hAμ'
-    exact transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ (by positivity)
+    exact transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ
       hμs hμm hAμ hAμ'
 
 /-- **An image under the operator `A` has a finite second moment.** If `ν = A(μ)` in the sense of
@@ -738,11 +748,9 @@ theorem IsRowRatioLimitLaw.eq {α α₀ κ β K₁ L₁ L₂ K₁' L₁' L₂' :
     (hν' : IsRowRatioLimitLaw α α₀ κ β K₁' L₁' L₂' μ ν') : ν = ν' := by
   have hΔμ : transportCost (fun x y : ℝ => edist x y ^ 2) μ μ = 0 :=
     transportCost_self_of_diag _ (by simp) μ
-  have hΔ := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ
-    ((le_max_right L₂ 0).trans (le_max_left _ L₂')) hμs hμm
-    (hν.mono hβ0.le (le_max_left K₁ K₁') (le_max_left L₁ L₁')
-      ((le_max_left L₂ 0).trans (le_max_left _ L₂')))
-    (hν'.mono hβ0.le (le_max_right K₁ K₁') (le_max_right L₁ L₁') (le_max_right _ L₂'))
+  have hΔ := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ hμs hμm
+    (hν.mono hβ0.le (le_max_left K₁ K₁') (le_max_left L₁ L₁') (le_max_left L₂ L₂'))
+    (hν'.mono hβ0.le (le_max_right K₁ K₁') (le_max_right L₁ L₁') (le_max_right L₂ L₂'))
   rw [hΔμ, sub_self, zero_pow two_ne_zero, mul_zero, mul_zero, ENNReal.ofReal_zero, add_zero,
     nonpos_iff_eq_zero] at hΔ
   exact eq_of_transportCost_edist_sq_eq_zero hΔ
@@ -925,10 +933,8 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
         transportCost (fun x y : ℝ => edist x y ^ 2)
           (empiricalMeasure w) (empiricalMeasure w') := by
   intro Q Q'
-  have hN0 : 0 < (N : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
-  have hN'0 : 0 < (N' : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
+  have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
+  have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
   have hNpos : 0 < N := Nat.cast_pos.1 hN0
   have hN'pos : 0 < N' := Nat.cast_pos.1 hN'0
   let γ₁₂ : ℝ := β * N * N'
@@ -1170,10 +1176,8 @@ theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 
   refine (transportCost_edist_sq_le_two_mul_of_tendsto hθ_Bν hc_lim
     (Eventually.of_forall hle_c)).trans (le_of_eq ?_)
   dsimp only [C_lim]
-  have h2 : (2 : ℝ≥0∞) = ENNReal.ofReal 2 := (ENNReal.ofReal_ofNat 2).symm
-  rw [h2, ← mul_assoc, ← mul_assoc, mul_comm (ENNReal.ofReal 2) (ENNReal.ofReal (32 / β ^ 2)),
-    mul_assoc (ENNReal.ofReal (32 / β ^ 2)), ← ENNReal.ofReal_mul zero_le_two,
-    ← ENNReal.ofReal_mul (by positivity : 0 ≤ 32 / β ^ 2)]
+  rw [← zero_add (ENNReal.ofReal _ * _), ← ENNReal.ofReal_zero,
+    two_mul_ofReal_add_ofReal_mul_two_mul, mul_zero, ENNReal.ofReal_zero, zero_add]
   congr 2; ring
 
 /-- **The image under the operator `B` is unique.** If `μ = B(ν)` and `μ' = B(ν)` in the sense of
@@ -1229,20 +1233,15 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
       fun a => (1 + ∑ i : Fin (N_s k), a i * w_s k i)⁻¹
   have hθ_props : ∀ k, IsProbabilityMeasure (θ k) ∧ (θ k) (Icc (0 : ℝ) 1) = 1 ∧
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(θ k) ≤ 1 := fun k => by
-    have hfm : Measurable fun a : Fin (N_s k) → ℝ =>
-        (1 + ∑ i : Fin (N_s k), a i * w_s k i)⁻¹ := by fun_prop
     have hprob : IsProbabilityMeasure (θ k) := inferInstance
     have h01 : ∀ᵐ t ∂weightLaw[β * N_s k], t ∈ Icc (0 : ℝ) 1 :=
       (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht =>
         ⟨(exp_pos _).le.trans ht.1, ht.2⟩
-    have hsupp : (θ k) (Icc (0 : ℝ) 1) = 1 := by
-      rw [Measure.map_apply hfm measurableSet_Icc,
-        ← measure_univ (μ := Measure.pi fun _ : Fin (N_s k) => weightLaw[β * N_s k])]
-      refine measure_congr ((ae_forall_mem_Icc_pi (ι := Fin (N_s k)) h01).mono fun a ha => ?_)
-      simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Icc, Set.mem_univ, iff_true]
-      have hs : 0 ≤ ∑ i : Fin (N_s k), a i * w_s k i :=
-        sum_nonneg fun i _ => mul_nonneg (ha i).1 (hw_nn k i)
-      exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
+    have hsupp : (θ k) (Icc (0 : ℝ) 1) = 1 :=
+      measure_map_inv_one_add_Icc (S := fun a => ∑ i, a i * w_s k i)
+        (Measurable.aemeasurable (by fun_prop))
+        ((ae_forall_mem_Icc_pi (ι := Fin (N_s k)) h01).mono fun a ha =>
+          sum_nonneg fun i _ => mul_nonneg (ha i).1 (hw_nn k i))
     exact ⟨hprob, hsupp, lintegral_enorm_rpow_le_one_of_measure_Icc hsupp (by norm_num)⟩
   have : ∀ k, IsProbabilityMeasure (θ k) := fun k => (hθ_props k).1
   obtain ⟨φ, Bν, hφ, hBν_prob, -, hBν_closed, hBν_lim⟩ :=
@@ -1295,8 +1294,8 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
           9 / (β ^ 2 * N_s (φ k)) + 16 / (β ^ 4 * (N_s (φ k) : ℝ) ^ 2) := by
         have ha : 9 / (2 * β ^ 2 * N_s (φ k)) ≤ 9 / (β ^ 2 * N_s (φ k)) := by
           have h1 : (0 : ℝ) < β ^ 2 * N_s (φ k) := by
-            have : 0 < (N_s (φ k) : ℝ) := by
-              by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h, hNs_β (φ k)]
+            have : 0 < (N_s (φ k) : ℝ) :=
+              (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le (hNs_β (φ k)))
             positivity
           rw [show 2 * β ^ 2 * N_s (φ k) = 2 * (β ^ 2 * N_s (φ k)) by ring]
           exact div_le_div_of_nonneg_left (by norm_num) h1 (by linarith)
@@ -1312,15 +1311,10 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
     (Eventually.of_forall hle_c)
   refine hlim.trans (le_of_eq ?_)
   dsimp only [C_lim]
-  have h2 : (2 : ℝ≥0∞) = ENNReal.ofReal 2 := (ENNReal.ofReal_ofNat 2).symm
-  rw [mul_add, h2, ← ENNReal.ofReal_mul zero_le_two]
+  rw [two_mul_ofReal_add_ofReal_mul_two_mul]
   congr 1
   · congr 1; ring
-  · rw [← mul_assoc, ← mul_assoc,
-      mul_comm (ENNReal.ofReal 2) (ENNReal.ofReal (8 / β ^ 2)),
-      mul_assoc (ENNReal.ofReal (8 / β ^ 2)), ← ENNReal.ofReal_mul zero_le_two,
-      ← ENNReal.ofReal_mul (by positivity : 0 ≤ 8 / β ^ 2)]
-    congr 2; ring
+  · congr 2; ring
 
 end ColumnRatioLimitLaw
 

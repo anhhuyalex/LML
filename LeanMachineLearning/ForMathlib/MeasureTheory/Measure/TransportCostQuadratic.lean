@@ -28,8 +28,13 @@ triangle inequality for general costs, together with the comparisons with the fi
   the quasi-triangle inequality for costs with `c₃ x z ≤ K (c₁ x y + c₂ y z)`.
 * `MeasureTheory.transportCost_pow_le`: Jensen, `(transportCost c)^n ≤ transportCost (c^n)` for
   probability measures.
+* `Real.edist_sq_eq_ofReal`: on `ℝ` the cost `edist x y ^ 2` is `(x - y) ^ 2`.
 * `MeasureTheory.transportCost_edist_sq_le_two_mul_add`: Talagrand (7.72),
   `Δ(μ, ρ) ≤ 2 (Δ(μ, ν) + Δ(ν, ρ))`.
+* `MeasureTheory.eq_of_transportCost_edist_sq_eq_zero`: probability measures at `Δ`-distance zero
+  are equal.
+* `MeasureTheory.transportCost_edist_sq_le_two_mul_lintegral_add`: `Δ` is at most twice the sum of
+  the second moments about any point.
 * `MeasureTheory.eq_of_tendsto_transportCost_edist_sq`,
   `MeasureTheory.transportCost_edist_sq_le_two_mul_of_tendsto`: a `Δ`-limit is unique, and bounds
   pass to `Δ`-limits up to the factor `2` of (7.72).
@@ -57,6 +62,10 @@ triangle inequality for general costs, together with the comparisons with the fi
 
 open MeasureTheory Filter
 open scoped ENNReal Topology
+
+/-- The squared extended distance of two real numbers is their squared difference. -/
+theorem Real.edist_sq_eq_ofReal (x y : ℝ) : edist x y ^ 2 = ENNReal.ofReal ((x - y) ^ 2) := by
+  rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
 
 namespace MeasureTheory
 
@@ -195,6 +204,26 @@ theorem ofReal_sq_integral_sub_le_transportCost {μ ν : Measure α} [IsProbabil
     _ ≤ (K : ℝ≥0∞) ^ 2 * transportCost (fun x y => edist x y ^ 2) μ ν := by
         rw [mul_pow]; exact mul_le_mul_right (transportCost_edist_sq_le μ ν) _
 
+/-- Two probability measures at quadratic transport cost zero are equal. -/
+theorem eq_of_transportCost_edist_sq_eq_zero {μ ν : Measure α} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (h : transportCost (fun x y => edist x y ^ 2) μ ν = 0) : μ = ν := by
+  have hW1 := transportCost_edist_sq_le μ ν
+  rw [h, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
+  exact eq_of_transportCost_edist_eq_zero hW1
+
+/-- **The quadratic transport cost is bounded by the second moments** about any point `a`:
+`Δ(μ, ν) ≤ 2 (∫ d(x, a)² dμ + ∫ d(x, a)² dν)`. -/
+theorem transportCost_edist_sq_le_two_mul_lintegral_add [StandardBorelSpace α] (μ ν : Measure α)
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (a : α) :
+    transportCost (fun x y => edist x y ^ 2) μ ν ≤
+      2 * (∫⁻ x, edist x a ^ 2 ∂μ + ∫⁻ x, edist x a ^ 2 ∂ν) := by
+  have : Nonempty α := ⟨a⟩
+  have hm : Measurable (Function.uncurry fun x y : α => edist x y ^ 2) :=
+    measurable_edist.pow_const 2
+  rw [← transportCost_dirac_right hm μ a, ← transportCost_dirac_right hm ν a,
+    transportCost_edist_sq_comm ν]
+  exact transportCost_edist_sq_le_two_mul_add μ (Measure.dirac a) ν
+
 /-- **Uniqueness of a `Δ`-limit.** If `Δ(θ k, ν₁) → 0` and `Δ(θ k, ν₂) → 0` for probability
 measures, then `ν₁ = ν₂`. The proof uses only (7.72) and `W₁² ≤ Δ`, not the triangle inequality for
 `Δ^{1/2}`. -/
@@ -204,19 +233,14 @@ theorem eq_of_tendsto_transportCost_edist_sq [StandardBorelSpace α] [Nonempty �
     (h₁ : Tendsto (fun k => transportCost (fun x y => edist x y ^ 2) (θ k) ν₁) atTop (𝓝 0))
     (h₂ : Tendsto (fun k => transportCost (fun x y => edist x y ^ 2) (θ k) ν₂) atTop (𝓝 0)) :
     ν₁ = ν₂ := by
-  have h0 : transportCost (fun x y => edist x y ^ 2) ν₁ ν₂ = 0 := by
-    refine le_antisymm ?_ zero_le
-    have hlim : Tendsto (fun k =>
-        2 * (transportCost (fun x y => edist x y ^ 2) (θ k) ν₁ +
-          transportCost (fun x y => edist x y ^ 2) (θ k) ν₂)) atTop (𝓝 0) := by
-      simpa using ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-    refine ge_of_tendsto hlim (Eventually.of_forall fun k => ?_)
-    rw [transportCost_comm (fun x y => by rw [edist_comm]) (θ k) ν₁]
-    exact transportCost_edist_sq_le_two_mul_add ν₁ (θ k) ν₂
-  have hW1 : transportCost (fun x y => edist x y) ν₁ ν₂ = 0 := by
-    have hsq := transportCost_edist_sq_le ν₁ ν₂
-    rwa [h0, nonpos_iff_eq_zero, sq_eq_zero_iff] at hsq
-  exact eq_of_transportCost_edist_eq_zero hW1
+  refine eq_of_transportCost_edist_sq_eq_zero (le_antisymm ?_ zero_le)
+  have hlim : Tendsto (fun k =>
+      2 * (transportCost (fun x y => edist x y ^ 2) (θ k) ν₁ +
+        transportCost (fun x y => edist x y ^ 2) (θ k) ν₂)) atTop (𝓝 0) := by
+    simpa using ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
+  refine ge_of_tendsto hlim (Eventually.of_forall fun k => ?_)
+  rw [transportCost_edist_sq_comm (θ k) ν₁]
+  exact transportCost_edist_sq_le_two_mul_add ν₁ (θ k) ν₂
 
 /-- **Passing to the limit in a `Δ` bound.** If `Δ(θ k, ν) → 0` and eventually
 `Δ(θ k, ρ) ≤ c k` with `c k → C`, then `Δ(ν, ρ) ≤ 2 C`. The factor `2` comes from (7.72), which
@@ -346,8 +370,7 @@ theorem lintegral_edist_sq_empiricalMeasure {ι : Type*} [Fintype ι] [Nonempty 
   rw [lintegral_empiricalMeasure, ENNReal.ofReal_mul (by positivity),
     ENNReal.ofReal_inv_of_pos (Nat.cast_pos.2 Fintype.card_pos), ENNReal.ofReal_natCast,
     ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
-  refine congrArg _ (Finset.sum_congr rfl fun i _ => ?_)
-  rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+  exact congrArg _ (Finset.sum_congr rfl fun i _ => Real.edist_sq_eq_ofReal _ _)
 
 /-- **Empirical second moment controlled by quadratic transport distance:** for any finite
 nonempty family `w : ι → ℝ` and any measure `ν` on `ℝ`,
