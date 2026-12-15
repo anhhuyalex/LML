@@ -127,7 +127,7 @@ theorem absolutelyContinuous_count (μ : Measure α) : μ ≪ Measure.count :=
   .mk fun s _ hs => by rw [Measure.count_eq_zero_iff.1 hs, measure_empty]
 
 /-- Against counting measure, the log-likelihood ratio is the logarithm of the point mass. -/
-theorem llr_count [Countable α] (μ : Measure α) [IsFiniteMeasure μ] :
+theorem llr_count [Countable α] (μ : Measure α) :
     llr μ Measure.count =ᵐ[μ] fun a => log (μ.real {a}) := by
   have hμ : Measure.count.withDensity (fun a => μ {a}) = μ :=
     Measure.ext_of_singleton fun a => by

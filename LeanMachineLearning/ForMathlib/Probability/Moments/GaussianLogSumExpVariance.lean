@@ -1,0 +1,167 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincare
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiStdGaussian
+public import Mathlib.Analysis.InnerProductSpace.Calculus
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+
+/-!
+# Variance of a log-partition function under a Gaussian field
+
+Let `α` be a finite nonempty set of states, `c : α → ℝ` a fixed energy and `v : α → F` a family
+of vectors in a real inner product space. The log-partition function of the energy
+`c a + ⟪v a, y⟫` in the Gaussian field `y` is
+`F y = log ∑ₐ exp (c a + ⟪v a, y⟫)`.
+Its gradient is the Gibbs average of the vectors `v a`, so `‖∇F‖ ≤ max_a ‖v a‖`, and the Gaussian
+Poincaré inequality gives, for any Gaussian law `G = (stdGaussian E).map (m + T ·)`,
+`Var[F; G] ≤ ‖T‖² R²` whenever `‖v a‖ ≤ R` for all `a`.
+
+For the random field Ising model, `y` is the vector of fields, `v σ = β σ` and `R = β √N`
+(Krzakala--Zdeborová, Theorem 7, `SpinGlasses.variance_rfim_free_entropy_le`).
+
+* `hasFDerivAt_log_sum_exp_inner`: the gradient is the Gibbs average of `v`.
+* `norm_fderiv_log_sum_exp_inner_le`: its norm is at most `R`.
+* `ProbabilityTheory.variance_log_sum_exp_inner_le`: the variance bound.
+* `ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le`: the same for i.i.d.
+  `N(0, v)` coordinates, `Var ≤ v R²` when `∑ᵢ (s a i)² ≤ R²`.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory
+open scoped RealInnerProductSpace
+
+section Gradient
+
+variable {α F : Type*} [Fintype α] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- The log-partition function `y ↦ log ∑ₐ exp (c a + ⟪v a, y⟫)` has as gradient the Gibbs
+average `∑ₐ w a • ⟪v a, ·⟫` with weights `w a = exp (c a + ⟪v a, y⟫) / ∑_b exp (c b + ⟪v b, y⟫)`. -/
+theorem hasFDerivAt_log_sum_exp_inner [Nonempty α] (c : α → ℝ) (v : α → F) (y : F) :
+    HasFDerivAt (fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫)))
+      (∑ a, (Real.exp (c a + ⟪v a, y⟫) / ∑ b, Real.exp (c b + ⟪v b, y⟫)) •
+        innerSL ℝ (v a)) y := by
+  have hpos : 0 < ∑ b, Real.exp (c b + ⟪v b, y⟫) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hS : HasFDerivAt (fun y : F => ∑ a, Real.exp (c a + ⟪v a, y⟫))
+      (∑ a, Real.exp (c a + ⟪v a, y⟫) • innerSL ℝ (v a)) y :=
+    HasFDerivAt.fun_sum fun a _ => ((innerSL ℝ (v a)).hasFDerivAt.const_add (c a)).exp
+  convert hS.log hpos.ne' using 1
+  rw [Finset.smul_sum]
+  refine Finset.sum_congr rfl fun a _ => ?_
+  rw [smul_smul, div_eq_inv_mul]
+
+/-- The log-partition function of a Gaussian field is smooth. -/
+theorem contDiff_log_sum_exp_inner [Nonempty α] (c : α → ℝ) (v : α → F) :
+    ContDiff ℝ 1 (fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫))) :=
+  ContDiff.log (ContDiff.sum fun a _ =>
+    (contDiff_const.add ((innerSL ℝ (v a)).contDiff)).exp)
+    fun _ => (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty).ne'
+
+/-- **The gradient of a log-partition function is a Gibbs average:** if `‖v a‖ ≤ R` for all `a`,
+then `‖∇ log ∑ₐ exp (c a + ⟪v a, y⟫)‖ ≤ R`. -/
+theorem norm_fderiv_log_sum_exp_inner_le [Nonempty α] (c : α → ℝ) (v : α → F) {R : ℝ}
+    (hv : ∀ a, ‖v a‖ ≤ R) (y : F) :
+    ‖fderiv ℝ (fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫))) y‖ ≤ R := by
+  rw [(hasFDerivAt_log_sum_exp_inner c v y).fderiv]
+  set Z : ℝ := ∑ b, Real.exp (c b + ⟪v b, y⟫) with hZ
+  have hZpos : 0 < Z := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hw : ∀ a, 0 ≤ Real.exp (c a + ⟪v a, y⟫) / Z := fun a => by positivity
+  have hsum : ∑ a, Real.exp (c a + ⟪v a, y⟫) / Z = 1 := by
+    rw [← Finset.sum_div, div_self hZpos.ne']
+  calc ‖∑ a, (Real.exp (c a + ⟪v a, y⟫) / Z) • innerSL ℝ (v a)‖
+      ≤ ∑ a, ‖(Real.exp (c a + ⟪v a, y⟫) / Z) • innerSL ℝ (v a)‖ := norm_sum_le _ _
+    _ ≤ ∑ a, (Real.exp (c a + ⟪v a, y⟫) / Z) * R := Finset.sum_le_sum fun a _ => by
+        rw [norm_smul, Real.norm_of_nonneg (hw a), innerSL_apply_norm]
+        exact mul_le_mul_of_nonneg_left (hv a) (hw a)
+    _ = R := by rw [← Finset.sum_mul, hsum, one_mul]
+
+end Gradient
+
+namespace ProbabilityTheory
+
+variable {α : Type*} [Fintype α] [Nonempty α]
+variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [MeasurableSpace F] [BorelSpace F]
+
+/-- **Variance of a log-partition function in a Gaussian field** (Gaussian Poincaré inequality):
+for `G` the law of `m + T x` with `x` a standard Gaussian, a fixed energy `c` and vectors `v a` of
+norm at most `R`,
+`Var[y ↦ log ∑ₐ exp (c a + ⟪v a, y⟫); G] ≤ ‖T‖² R²`. -/
+theorem variance_log_sum_exp_inner_le (c : α → ℝ) (v : α → F) {R : ℝ} (hv : ∀ a, ‖v a‖ ≤ R)
+    (m : F) (T : E →L[ℝ] F) :
+    Var[fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫));
+        (stdGaussian E).map (fun x => m + T x)] ≤ ‖T‖ ^ 2 * R ^ 2 := by
+  set f : F → ℝ := fun y => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫)) with hf
+  have hcd : ContDiff ℝ 1 f := contDiff_log_sum_exp_inner c v
+  have hR : 0 ≤ R := by
+    obtain ⟨a⟩ := ‹Nonempty α›
+    exact (norm_nonneg _).trans (hv a)
+  have hbd : ∀ y, ‖fderiv ℝ f y‖ ≤ R := norm_fderiv_log_sum_exp_inner_le c v hv
+  have hlip : LipschitzWith ⟨R, hR⟩ f :=
+    lipschitzWith_of_nnnorm_fderiv_le (fun y => hcd.differentiable (by norm_num) y)
+      (fun y => by exact_mod_cast hbd y)
+  set G : Measure F := (stdGaussian E).map (fun x => m + T x) with hG
+  have : IsProbabilityMeasure G := by rw [hG]; infer_instance
+  have hint : Integrable (fun y => ‖fderiv ℝ f y‖ ^ 2) G := by
+    refine Integrable.mono' (integrable_const (R ^ 2))
+      ((hcd.continuous_fderiv (by norm_num)).norm.pow 2).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun y => ?_)
+    rw [Real.norm_of_nonneg (by positivity)]
+    exact pow_le_pow_left₀ (norm_nonneg _) (hbd y) 2
+  have h := (memLp_and_variance_le_integral_norm_fderiv_sq_map_stdGaussian m T
+    hlip.locallyLipschitz (Filter.Eventually.of_forall fun y => hcd.differentiable (by norm_num) y)
+    hint).2
+  refine h.trans (mul_le_mul_of_nonneg_left ?_ (sq_nonneg _))
+  calc ∫ y, ‖fderiv ℝ f y‖ ^ 2 ∂G ≤ ∫ _y, R ^ 2 ∂G :=
+        integral_mono hint (integrable_const _) fun y => pow_le_pow_left₀ (norm_nonneg _) (hbd y) 2
+    _ = R ^ 2 := by simp
+
+/-- **Variance of a log-partition function in i.i.d. Gaussian fields:** for `y` with independent
+`N(0, v)` coordinates, a fixed energy `c` and coupling vectors `s a` with `∑ᵢ (s a i)² ≤ R²`,
+`Var[log ∑ₐ exp (c a + ∑ᵢ s a i * y i)] ≤ v R²`. -/
+theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ] (c : α → ℝ)
+    (s : α → κ → ℝ) {R : ℝ} (hs : ∀ a, ∑ i, s a i ^ 2 ≤ R ^ 2) (v : ℝ≥0) :
+    Var[fun y : κ → ℝ => Real.log (∑ a, Real.exp (c a + ∑ i, s a i * y i));
+        Measure.pi fun _ : κ => gaussianReal 0 v] ≤ v * R ^ 2 := by
+  set f : EuclideanSpace ℝ κ → ℝ := fun y =>
+    Real.log (∑ a, Real.exp (c a + ⟪WithLp.toLp 2 (s a), y⟫)) with hf
+  have hfy : (fun y : κ → ℝ => Real.log (∑ a, Real.exp (c a + ∑ i, s a i * y i))) =
+      f ∘ WithLp.toLp 2 := by
+    ext y
+    simp only [hf, Function.comp_apply, PiLp.inner_apply, WithLp.ofLp_toLp, RCLike.inner_apply,
+      conj_trivial]
+    simp [mul_comm]
+  have hvn : ∀ a, ‖WithLp.toLp 2 (s a)‖ ≤ |R| := fun a => by
+    rw [EuclideanSpace.norm_eq]
+    refine Real.sqrt_le_iff.2 ⟨abs_nonneg R, ?_⟩
+    simpa [sq_abs] using hs a
+  have hT : ‖(Real.sqrt v : ℝ) • (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖ ≤
+      Real.sqrt v := by
+    refine (norm_smul_le _ _).trans ?_
+    rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
+    exact mul_le_of_le_one_right (Real.sqrt_nonneg _) ContinuousLinearMap.norm_id_le
+  have hmeas : AEMeasurable (WithLp.toLp 2 : (κ → ℝ) → EuclideanSpace ℝ κ)
+      (Measure.pi fun _ : κ => gaussianReal 0 v) := (WithLp.measurable_toLp 2 _).aemeasurable
+  have hfm : AEMeasurable f ((Measure.pi fun _ : κ => gaussianReal 0 v).map (WithLp.toLp 2)) := by
+    refine (contDiff_log_sum_exp_inner c (fun a => WithLp.toLp 2 (s a))).continuous.measurable
+      |>.aemeasurable
+  rw [hfy, ← variance_map hfm hmeas, map_toLp_pi_gaussianReal]
+  have h := variance_log_sum_exp_inner_le (E := EuclideanSpace ℝ κ) c
+    (fun a => WithLp.toLp 2 (s a)) hvn 0 ((Real.sqrt v : ℝ) • ContinuousLinearMap.id ℝ _)
+  simp only [zero_add, ContinuousLinearMap.smul_apply, ContinuousLinearMap.id_apply] at h
+  refine h.trans ?_
+  calc ‖(Real.sqrt v : ℝ) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ)‖ ^ 2 * |R| ^ 2
+      ≤ Real.sqrt v ^ 2 * |R| ^ 2 := by
+        gcongr
+    _ = v * R ^ 2 := by rw [Real.sq_sqrt v.2, sq_abs]
+
+end ProbabilityTheory

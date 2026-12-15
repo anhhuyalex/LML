@@ -484,7 +484,7 @@ along any subsequence `(ψ k)` along which `μ' (ψ k) → μ` in `Δ` and
 `∫ x dμ = α / (1 + α)`), then `Δ(ν' (ψ k), Aμ) → 0`. -/
 theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
     {α β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ80 : β ≤ α / 80)
-    {μ Aμ : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure Aμ]
+    {μ Aμ : Measure ℝ}
     (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
     (hAμ : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ Aμ)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
@@ -840,7 +840,7 @@ along any subsequence `(ψ k)` along which `ν' (ψ k) → ν` in `Δ` and
 moment), then `Δ(μ' (ψ k), Bν) → 0`. -/
 theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
     {α β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
-    {ν Bν : Measure ℝ} [IsProbabilityMeasure ν] [IsProbabilityMeasure Bν]
+    {ν Bν : Measure ℝ} [IsProbabilityMeasure ν]
     {C : ℝ≥0∞} (hC : C ≠ ⊤) (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C)
     (hBν : IsColumnRatioLimitLaw β ν Bν)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
