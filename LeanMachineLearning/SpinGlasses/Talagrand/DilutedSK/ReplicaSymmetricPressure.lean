@@ -61,7 +61,7 @@ variable {ι : Type*} [Fintype ι] [LinearOrder ι] [Nonempty ι] [Nonempty S] [
 omit [Nonempty ι] [MeasurableSpace S] [MeasurableSingletonClass S] in
 /-- **Cloud facts for the clause terms.** The terms `θ(x)(σ ∘ I)` of the clauses are measurable and
 their sizes integrable with a common bound, under a first-moment bound `|θ| ≤ B`, `B` integrable. -/
-theorem clause_cloud_facts (ν : Measure T) (B : T → ℝ) (hB : Integrable B ν)
+theorem measurable_and_integrable_clause_terms (ν : Measure T) (B : T → ℝ) (hB : Integrable B ν)
     (hθB : ∀ x s, |θ x s| ≤ B x) (hθm : ∀ s, Measurable fun x => θ x s) :
     (∀ (I : {I : Finset ι // I.card = p}) (σ : ι → S),
       Measurable fun x => θ x (σ ∘ I.1.orderEmbOfFin I.2)) ∧
@@ -72,7 +72,7 @@ theorem clause_cloud_facts (ν : Measure T) (B : T → ℝ) (hB : Integrable B �
         Fintype.card (ι → S) * ∫ x, B x ∂ν) := by
   have hB0 : ∀ x, 0 ≤ B x := fun x =>
     (abs_nonneg _).trans (hθB x (Classical.arbitrary (Fin p → S)))
-  exact dilutedCloudTerm_facts (ι := ι) θ (fun _ _ => 0) ν B hB hθB
+  exact measurable_and_integrable_dilutedCloudTerm (ι := ι) θ (fun _ _ => 0) ν B hB hθB
     (fun x s => by simpa using hB0 x) hθm (fun s => measurable_const) |> fun h =>
       ⟨fun I σ => h.1 (Sum.inl I) σ, fun I j => h.2.1 (Sum.inl I) j, fun I j => h.2.2 (Sum.inl I) j⟩
 
@@ -85,8 +85,9 @@ theorem integrable_log_sum_exp_dilutedEnergy (ν : Measure T) [IsProbabilityMeas
       log (∑ σ, exp (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2) σ)))
       (Measure.pi fun _ : {I : Finset ι // I.card = p} =>
         (poissonMeasure m).prod (Measure.infinitePi fun _ : ℕ => ν)) := by
-  obtain ⟨hg, hint, hM⟩ := clause_cloud_facts (ι := ι) θ ν B hB hθB hθm
-  obtain ⟨hmeas, hint', hM'⟩ := marks_cloud_facts (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
+  obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_clause_terms (ι := ι) θ ν B hB hθB hθm
+  obtain ⟨hmeas, hint', hM'⟩ := measurable_and_integrable_marks_cloud_terms
+    (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
     (fun (I : {I : Finset ι // I.card = p}) x (σ : ι → S) => θ x (σ ∘ I.1.orderEmbOfFin I.2)) hg
     hint hM
   have hF := integrable_log_sum_exp_cloudEnergy_prod
@@ -154,7 +155,7 @@ theorem hasDerivAt_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (�
   have hCpos : 0 < C := by
     have : 0 < (Fintype.card ι - 1).choose (p - 1) := Nat.choose_pos (by omega)
     rw [hC]; exact_mod_cast this
-  obtain ⟨hg, hint, hM⟩ := clause_cloud_facts (ι := ι) θ ν B hB hθB hθm
+  obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_clause_terms (ι := ι) θ ν B hB hθB hθm
   set g : {I : Finset ι // I.card = p} → T → (ι → S) → ℝ :=
     fun I x σ => θ x (σ ∘ I.1.orderEmbOfFin I.2) with hgdef
   have hder := hasDerivAt_integral_log_sum_exp_cloudEnergy_marks
@@ -235,8 +236,9 @@ theorem continuousWithinAt_dilutedPressure_zero (hp : 0 < p) (hpN : p ≤ Fintyp
   classical
   have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   set C : ℝ := ((Fintype.card ι - 1).choose (p - 1) : ℝ) with hC
-  obtain ⟨hg, hint, hM⟩ := clause_cloud_facts (ι := ι) θ ν B hB hθB hθm
-  obtain ⟨hmeas, hint', hM'⟩ := marks_cloud_facts (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
+  obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_clause_terms (ι := ι) θ ν B hB hθB hθm
+  obtain ⟨hmeas, hint', hM'⟩ := measurable_and_integrable_marks_cloud_terms
+    (fun _ : {I : Finset ι // I.card = p} × ℕ => ν)
     (fun (I : {I : Finset ι // I.card = p}) x (σ : ι → S) => θ x (σ ∘ I.1.orderEmbOfFin I.2)) hg
     hint hM
   have hder := hasDerivAt_tsum_integral_log_sum_exp_cloudEnergy

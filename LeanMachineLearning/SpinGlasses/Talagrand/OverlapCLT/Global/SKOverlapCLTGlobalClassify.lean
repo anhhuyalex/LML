@@ -266,8 +266,8 @@ theorem sk_overlap_blocks_same_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
   have hxy : x ≠ y := by
     rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact h1 ▸ h2 ▸ (sum_elim_injective_facts hinj).2.2 u0 u0
-    · exact h1 ▸ h2 ▸ ((sum_elim_injective_facts hinj).2.2 u0 u0).symm
+    · exact h1 ▸ h2 ▸ (ne_of_sum_elim_injective hinj).2.2 u0 u0
+    · exact h1 ▸ h2 ▸ ((ne_of_sum_elim_injective hinj).2.2 u0 u0).symm
   have hm : 1 ≤ Fintype.card V := Fintype.card_pos_iff.mpr ⟨u0⟩
   obtain ⟨C₁, hC₁0, hC₁⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ x (Fintype.card V - 1)
   obtain ⟨C₂, hC₂0, hC₂⟩ := sk_T_single_square_moment_uniform β₀ hβ₀ y (Fintype.card V - 1)
@@ -399,7 +399,7 @@ theorem sk_overlap_blocks_two_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
     |Φ x y - (ν (Fintype.card V + 1) + (2 * B2) * ν (Fintype.card V - 1))| ≤
       C / ((N : ℝ) + 1) ^ (((Fintype.card V + 2 : ℕ) : ℝ) / 2) := by
-  obtain ⟨hxx', hfx⟩ := block_facts hinj hx0
+  obtain ⟨hxx', hfx⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
   have hxy : x ≠ y := by
     obtain ⟨h1, h2, h3, h4⟩ := hfx u1 hu01.symm
     rcases hy0 with ⟨h5, -⟩ | ⟨-, h5⟩
@@ -466,8 +466,8 @@ theorem sk_overlap_blocks_two_touched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
         ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ x i : ℝ) - bmean g i) * bmean g i) *
         ((N + 1 : ℝ)⁻¹ * ∑ i, ((ρ y i : ℝ) - bmean g i) * bmean g i)
         ∂(Measure.pi fun _ : R => Measure.count.tilted (E g))
-        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) := by
-    exact (integral_congr_ae (Filter.Eventually.of_forall hg)).trans
+        ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) :=
+    (integral_congr_ae (Filter.Eventually.of_forall hg)).trans
       (integral_add_four hint.1 hint'.2.1 hint''.2.1 hint3.2.2.2)
   have hexp : Fintype.card V - 1 + 3 = Fintype.card V + 2 := by omega
   have hexp3 : Fintype.card V - 2 + 4 = Fintype.card V + 2 := by omega

@@ -2252,7 +2252,8 @@ lemma secondProof_continuity_and_endpoints
       congr 1
       have hprob_z : IsProbabilityMeasure
           (γ.tilted fun ξ => u (Real.sqrt q * ω.2 + Real.sqrt (1 - q) * ξ)) :=
-        isProbabilityMeasure_tilted (integrable_exp_cavityPath_new hu.measurable hB_le q ω.2)
+        isProbabilityMeasure_tilted (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+            hB_le q ω.2)
       have hθ : Measurable fun ξ : ℝ => deriv u (Real.sqrt q * ω.2 + Real.sqrt (1 - q) * ξ) :=
         hu'.measurable.comp (by fun_prop)
       rw [integral_pi_mul_of_ne _ (by decide : (0 : Fin 2) ≠ 1) hθ hθ, integral_tilted_eq_div,
@@ -2445,7 +2446,7 @@ theorem abs_perceptron_pressure_succ_sub_le_of_centered_overlap (D : ℝ) :
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   have hrhat_mem : perceptronRhat u q ∈ Icc (0 : ℝ) (|D| ^ 2) :=
     rhat_mem_Icc hu.abs_deriv_le_abs q
-      (fun z => integrable_exp_cavityPath_new hu.measurable hu.le_abs q z)
+      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hu.le_abs q z)
   have hrhat_le : perceptronRhat u q ≤ D ^ 2 := by simpa only [sq_abs] using hrhat_mem.2
   have h1 := h_inc N M hq_mem hd hb
   have h2 := h_ov N M hd hb hα hq hr

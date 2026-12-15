@@ -33,7 +33,8 @@ moments are finite.  This is Hölder's inequality `𝔼 exp ((a s + b t) X) ≤ 
 * `ProbabilityTheory.integral_rpow_eq_mgf_log` and
   `ProbabilityTheory.convexOn_log_integral_rpow`: the same for the real moments `t ↦ log 𝔼 Z^t` of a
   positive random variable `Z`.
-* `ProbabilityTheory.mul_integral_le_cgf`: Jensen lower bound `t * 𝔼 X ≤ cgf X μ t`.
+* `ProbabilityTheory.mul_integral_le_cgf`: Jensen lower bound `t * 𝔼 X ≤ cgf X μ t`, and its case
+  `t = 1`, `MeasureTheory.integral_le_log_integral_exp`: `∫ A dμ ≤ log ∫ exp A dμ`.
 * `ProbabilityTheory.cgf_add_const`: translation `cgf (X + c) μ t = cgf X μ t + t * c`.
 * `ProbabilityTheory.cgf_sandwich_of_hasSubgaussianMGF`: quadratic sandwich
   `t * 𝔼 X ≤ cgf X μ t ≤ t * 𝔼 X + c * t² / 2` for centered sub-Gaussian variables.
@@ -154,3 +155,19 @@ theorem monotoneOn_inv_mul_cgf [IsProbabilityMeasure μ] :
   rw [slope_def_field, cgf_zero, sub_zero, sub_zero, div_eq_inv_mul]
 
 end ProbabilityTheory
+
+namespace MeasureTheory
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} {A : α → ℝ}
+
+/-- **Jensen's inequality for the log-partition function:** `∫ A dμ ≤ log ∫ exp A dμ` for a
+probability measure `μ`, when `A` and `exp A` are integrable. This is the case `t = 1` of
+`ProbabilityTheory.mul_integral_le_cgf`, and the case `Q = μ` of the Gibbs variational inequality
+`InformationTheory.integral_sub_integral_llr_le_log_integral_exp`. -/
+theorem integral_le_log_integral_exp [IsProbabilityMeasure μ] (hA : Integrable A μ)
+    (hexp : Integrable (fun x => Real.exp (A x)) μ) :
+    ∫ x, A x ∂μ ≤ Real.log (∫ x, Real.exp (A x) ∂μ) := by
+  simpa only [ProbabilityTheory.cgf, ProbabilityTheory.mgf, one_mul] using
+    ProbabilityTheory.mul_integral_le_cgf hA (t := 1) (by simpa only [one_mul] using hexp)
+
+end MeasureTheory

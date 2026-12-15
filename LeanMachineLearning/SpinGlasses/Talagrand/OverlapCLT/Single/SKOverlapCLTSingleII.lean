@@ -850,8 +850,10 @@ theorem sum_sub_card_mul_le_signed {ι : Type*} (L M : Finset ι) (hML : M ⊆ L
         ((M.card : ℝ) * (c * D) - (M.card : ℝ) * (c * D'))| := congrArg abs (by ring)
     _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 h2)
 
-/-- The final numerical estimate of the hard step (1.319). -/
-theorem final_arith_term_II (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
+/-- Combining the two error terms of the hard step (1.319) over the common denominator `Dd`:
+`2 l (E / Dd) + m (c (C₁ / κ)) ≤ (2 l E + 4/3 m C₁ + 1) / Dd` when `c ≤ 4/(3 N')` and
+`Dd = N' κ` (needed only when `m ≠ 0`). -/
+theorem two_mul_mul_div_add_mul_mul_div_le (l m E C1 c N' Dd κ : ℝ) (hm : 0 ≤ m)
     (hC1 : 0 ≤ C1) (hDd : 0 < Dd) (hκ : 0 < κ) (hN : 0 < N')
     (hDdκ : m ≠ 0 → Dd = N' * κ) (hc : c ≤ 4 / 3 / N') :
     2 * l * (E / Dd) + m * (c * (C1 / κ)) ≤ (2 * l * E + 4 / 3 * m * C1 + 1) / Dd := by
@@ -1055,7 +1057,7 @@ theorem sk_cavity_single_II_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
       rw [← hcardd]; push_cast; ring
     change ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) = _
     rw [hexp, Real.rpow_add (by positivity), Real.rpow_one]
-  have hrhs := final_arith_term_II (Lset.card : ℝ) (M.card : ℝ) (Ea + Eb + Ec) C1
+  have hrhs := two_mul_mul_div_add_mul_mul_div_le (Lset.card : ℝ) (M.card : ℝ) (Ea + Eb + Ec) C1
     (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) ((N : ℝ) + 1) Dd
     (((N : ℝ) + 1) ^ ((((((Finset.univ : Finset J).erase p).erase u₀).card + 1 : ℕ) : ℝ) / 2))
     (Nat.cast_nonneg _) hC10.le hDd (by positivity) (by positivity) hDdκ hc2.2

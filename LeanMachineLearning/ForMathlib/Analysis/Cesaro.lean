@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 public import Mathlib.Order.LiminfLimsup
+public import Mathlib.Algebra.BigOperators.Intervals
 
 /-!
 # Cesàro averages and `liminf`
@@ -25,6 +26,10 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
   upper-bound twin.
 * `Filter.liminf_le_liminf_inv_mul_sum_range`: `liminf u ≤ liminf (n⁻¹ ∑_{j<n} u j)` for
   bounded `u`.
+* `Finset.eq_sum_Icc_sub_of_eq_zero`: telescoping `A N = ∑_{R=1}^{N} (A R - A (R - 1))` when
+  `A 0 = 0`; `Filter.Tendsto.inv_mul_sum_Icc_one` is the Cesàro limit over `1, …, N`.
+* `Filter.tendsto_inv_mul_sum_Icc_sum_range_of_abs_le`: blocks of `d R` terms that become
+  uniformly small have vanishing averages when `∑_{R ≤ N} d R = O(N)`.
 * `Filter.Tendsto.div_natCast_of_tendsto_sub`: if `u (n+1) - u n → l`, then `u n / n → l`
   (Krzakala–Zdeborová, Chapter 1, (1.19), where `u n = log Z_n`).
 -/
@@ -33,6 +38,23 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
 
 open Filter Finset
 open scoped Topology
+
+namespace Finset
+
+/-- Sums over `1, …, N` are sums over `range N` shifted by one. -/
+theorem sum_Icc_one_eq_sum_range {M : Type*} [AddCommMonoid M] (u : ℕ → M) (N : ℕ) :
+    ∑ R ∈ Icc 1 N, u R = ∑ i ∈ range N, u (i + 1) := by
+  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, Nat.add_sub_cancel]
+  exact sum_congr rfl fun i _ => by rw [add_comm]
+
+/-- **Telescoping over `1, …, N`:** if `A 0 = 0`, then `A N = ∑_{R=1}^{N} (A R - A (R - 1))`. -/
+theorem eq_sum_Icc_sub_of_eq_zero {G : Type*} [AddCommGroup G] {A : ℕ → G} (hA0 : A 0 = 0)
+    (N : ℕ) : A N = ∑ R ∈ Icc 1 N, (A R - A (R - 1)) := by
+  rw [sum_Icc_one_eq_sum_range]
+  simp only [Nat.add_sub_cancel]
+  rw [sum_range_sub, hA0, sub_zero]
+
+end Finset
 
 namespace Filter
 
@@ -82,6 +104,67 @@ theorem liminf_le_liminf_inv_mul_sum_range {u : ℕ → ℝ} (hu : IsBoundedUnde
       ((eventually_lt_of_lt_liminf h1 hu').mono fun n hn => hn.le) (half_pos hε))
   linarith
 
+/-- **Cesàro averages over `1, …, N`** (`Filter.Tendsto.cesaro` shifted by one). -/
+theorem Tendsto.inv_mul_sum_Icc_one {a : ℕ → ℝ} {L : ℝ} (ha : Tendsto a atTop (𝓝 L)) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∑ R ∈ Icc 1 N, a R) atTop (𝓝 L) :=
+  (ha.comp (tendsto_add_atTop_nat 1)).cesaro.congr fun N => by
+    rw [Finset.sum_Icc_one_eq_sum_range]; rfl
+
+/-- **Uniformly small blocks have vanishing averages.** If `∑_{R=1}^{N} d R ≤ C N` and the terms
+`v R j`, `j < d R`, become uniformly small as `R → ∞`, then
+`N⁻¹ ∑_{R=1}^{N} ∑_{j < d R} v R j → 0`. -/
+theorem tendsto_inv_mul_sum_Icc_sum_range_of_abs_le {d : ℕ → ℕ} {C : ℝ}
+    (hd : ∀ N, ∑ R ∈ Icc 1 N, (d R : ℝ) ≤ C * N) {v : ℕ → ℕ → ℝ}
+    (hv : ∀ ε > 0, ∀ᶠ R in atTop, ∀ j < d R, |v R j| ≤ ε) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∑ R ∈ Icc 1 N, ∑ j ∈ range (d R), v R j) atTop (𝓝 0) := by
+  rw [Metric.tendsto_nhds]
+  intro ε hε
+  set δ := ε / (2 * (|C| + 1)) with hδ_def
+  have hδ : 0 < δ := by positivity
+  obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 (hv δ hδ)
+  let B : ℝ := ∑ R ∈ Icc 1 N₀, ∑ j ∈ range (d R), |v R j|
+  obtain ⟨N₁, hN₁⟩ := exists_nat_gt (2 * B / ε)
+  filter_upwards [eventually_ge_atTop (max (N₀ + 1) (max N₁ 1))] with N hN
+  have hN_gt : N₀ < N := lt_of_lt_of_le (Nat.lt_succ_self N₀) (le_trans (le_max_left _ _) hN)
+  have hN_ge1 : (N₁ : ℝ) ≤ N := by
+    exact_mod_cast le_trans (le_max_left _ _) (le_trans (le_max_right _ _) hN)
+  have hN0 : (0 : ℝ) < N :=
+    Nat.cast_pos.2 (le_trans (le_max_right _ _) (le_trans (le_max_right _ _) hN))
+  rw [Real.dist_eq, sub_zero, abs_mul, abs_of_pos (inv_pos.2 hN0)]
+  have hsum_le : |∑ R ∈ Icc 1 N, ∑ j ∈ range (d R), v R j| ≤ B + C * N * δ := by
+    calc |∑ R ∈ Icc 1 N, ∑ j ∈ range (d R), v R j|
+        ≤ ∑ R ∈ Icc 1 N, ∑ j ∈ range (d R), |v R j| :=
+          (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun _ _ => abs_sum_le_sum_abs _ _)
+      _ = B + ∑ R ∈ Icc (N₀ + 1) N, ∑ j ∈ range (d R), |v R j| := by
+          have hunion : Icc 1 N = Icc 1 N₀ ∪ Icc (N₀ + 1) N := by
+            ext R; simp only [mem_Icc, mem_union]; omega
+          rw [hunion, sum_union (disjoint_left.2 fun R h1 h2 => by
+            simp only [mem_Icc] at h1 h2; omega)]
+      _ ≤ B + ∑ R ∈ Icc (N₀ + 1) N, (d R : ℝ) * δ := by
+          gcongr with R hR
+          rw [mem_Icc] at hR
+          calc ∑ j ∈ range (d R), |v R j| ≤ ∑ _j ∈ range (d R), δ :=
+                sum_le_sum fun j hj => hN₀ R (by omega) j (mem_range.1 hj)
+            _ = (d R : ℝ) * δ := by rw [sum_const, card_range, nsmul_eq_mul]
+      _ ≤ B + ∑ R ∈ Icc 1 N, (d R : ℝ) * δ := by
+          refine add_le_add_right ?_ B
+          exact sum_le_sum_of_subset_of_nonneg (fun R hR => by
+            simp only [mem_Icc] at hR ⊢; omega) (fun _ _ _ => by positivity)
+      _ ≤ B + C * N * δ := by
+          rw [← sum_mul]
+          gcongr
+          exact hd N
+  have hB : (N : ℝ)⁻¹ * B < ε / 2 := by
+    have h2 : 2 * B < N * ε := (div_lt_iff₀ hε).1 (hN₁.trans_le hN_ge1)
+    rw [inv_mul_eq_div, div_lt_iff₀ hN0]; linarith
+  have htail : (N : ℝ)⁻¹ * (C * N * δ) ≤ ε / 2 := by
+    calc (N : ℝ)⁻¹ * (C * N * δ) = C * δ := by field_simp
+      _ ≤ (|C| + 1) * δ := by gcongr; linarith [le_abs_self C]
+      _ = ε / 2 := by rw [hδ_def]; field_simp
+  calc (N : ℝ)⁻¹ * |∑ R ∈ Icc 1 N, ∑ j ∈ range (d R), v R j|
+      ≤ (N : ℝ)⁻¹ * (B + C * N * δ) := mul_le_mul_of_nonneg_left hsum_le (inv_nonneg.2 hN0.le)
+    _ = (N : ℝ)⁻¹ * B + (N : ℝ)⁻¹ * (C * N * δ) := mul_add _ _ _
+    _ < ε := by linarith
 /-- **Convergent increments give a convergent average** (Stolz–Cesàro): if `u (n+1) - u n → l`,
 then `u n / n → l`. The converse fails: `u n = (-1) ^ n` has `u n / n → 0`. -/
 theorem Tendsto.div_natCast_of_tendsto_sub {u : ℕ → ℝ} {l : ℝ}

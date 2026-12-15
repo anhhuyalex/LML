@@ -271,7 +271,7 @@ variable {φ : ℝ → ℝ} {B : ℝ}
 
 /-- `φ φ'` is continuous, bounded by `B φ'(0)`, odd and nonnegative on `[0, ∞)`: the hypotheses of
 the symmetrization `integral_odd_comp_affine_nonneg`. -/
-theorem integral_mul_deriv_nonneg_aux (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
+theorem mul_integral_mul_deriv_comp_affine_nonneg (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ (-y) = -φ y)
     (hB : ∀ y, |φ y| ≤ B) (hconc : StrictAntiOn (deriv φ) (Ici 0)) {w : ℝ} (hw : w ≠ 0) (h : ℝ) :
     0 ≤ h * ∫ z, φ (w * z + h) * deriv φ (w * z + h) ∂(gaussianReal 0 1) := by
   have hm := monotone_of_abs_le hc1 hodd hconc hB
@@ -356,7 +356,7 @@ theorem integral_mul_deriv_mul_id_lt (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ
         exact neg_ne_zero.2 (mul_mul_deriv_sub_self_neg hc1 hodd hm hconc hx).ne
     rw [integral_neg] at hpos
     linarith
-  have hsym := integral_mul_deriv_nonneg_aux hc1 hodd hB hconc hw h
+  have hsym := mul_integral_mul_deriv_comp_affine_nonneg hc1 hodd hB hconc hw h
   have hpt : ∀ z : ℝ, w * (g (w * z + h) * z) - φ (w * z + h) ^ 2 =
       f₁ (w * z + h) - h * g (w * z + h) := fun z => by
     simp only [hf₁, hg]; ring

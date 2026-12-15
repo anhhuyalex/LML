@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.LargeDeviations
-import Mathlib.Analysis.Convex.Deriv
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 
 /-!
@@ -24,8 +23,8 @@ Section 1.2.2 (*Legendre transforms*) of Krzakala--Zdeborová:
   the convex envelope of the zero-field rate function `I₀*(m)` on `[-1, 1]`.
 * `SpinGlasses.curieWeiss_convexEnvelope_eq_of_isMaxOn`: `I₀(m) = I₀*(m)` at every maximizer
   (exposed point) `m ∈ [-1, 1]` of `β t² / 2 + h' t + binEntropy ((1 + t) / 2)`.
-* `SpinGlasses.concaveOn_sq_add_binEntropy_of_le_one`: for `β ≤ 1`, `φ_{β, h}` is concave on
-  `[-1, 1]`, so `I₀*` is convex on `[-1, 1]`.
+* `Real.concaveOn_sq_add_binEntropy_of_le_one` (in `BinaryEntropyQuadraticMax`): for `β ≤ 1`,
+  `φ_{β, h}` is concave on `[-1, 1]`, so `I₀*` is convex on `[-1, 1]`.
 * `SpinGlasses.curieWeiss_convexEnvelope_eq_rate_of_le_one`: when `β ≤ 1`, `I₀(m) = I₀*(m)` for
   every `m ∈ [-1, 1]` by Fenchel--Moreau duality.
 * `SpinGlasses.curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt`: when `β > 1`, `I₀(0) < I₀*(0)`,
@@ -203,62 +202,6 @@ theorem curieWeiss_convexEnvelope_eq_of_isMaxOn {β h' m : ℝ} (hm : m ∈ Icc 
   · dsimp only [I₀s] at hsup_eq hle_env
     linarith [hsup_eq, hle_env]
 
-/-- For `β ≤ 1`, `t ↦ β t² / 2 + h t + binEntropy ((1 + t) / 2)` has second derivative
-`β - (1 - t²)⁻¹ ≤ 0` on `(-1, 1)`, hence is concave on `[-1, 1]`. -/
-theorem concaveOn_sq_add_binEntropy_of_le_one {β h : ℝ} (hβ : β ≤ 1) :
-    ConcaveOn ℝ (Icc (-1 : ℝ) 1)
-      (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) := by
-  let φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)
-  let φ' : ℝ → ℝ := fun t => β * t + h + (Real.log (1 - t) - Real.log (1 + t)) / 2
-  let φ'' : ℝ → ℝ := fun t => β - (1 - t ^ 2)⁻¹
-  refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Icc (-1 : ℝ) 1)
-    (Real.continuous_sq_add_binEntropy β h).continuousOn (f' := φ') (f'' := φ'') ?_ ?_ ?_
-  · intro t ht
-    rw [interior_Icc] at ht
-    have h1m : 0 < 1 - t := sub_pos.2 ht.2
-    have h1p : 0 < 1 + t := by linarith [ht.1]
-    have hp0 : (1 + t) / 2 ≠ 0 := by linarith
-    have hp1 : (1 + t) / 2 ≠ 1 := by linarith
-    have hquad : HasDerivAt (fun x : ℝ => β * x ^ 2 / 2 + h * x) (β * t + h) t := by
-      convert (((hasDerivAt_pow 2 t).const_mul β).div_const 2).add
-        ((hasDerivAt_id' t).const_mul h) using 1
-      ring
-    have hent : HasDerivAt (fun x : ℝ => Real.binEntropy ((1 + x) / 2))
-        ((Real.log (1 - t) - Real.log (1 + t)) / 2) t := by
-      have hc := (Real.hasDerivAt_binEntropy hp0 hp1).comp t
-        (((hasDerivAt_id' t).const_add 1).div_const 2)
-      refine hc.congr_deriv ?_
-      have hsub_eq : 1 - (1 + t) / 2 = (1 - t) / 2 := by ring
-      rw [hsub_eq, Real.log_div h1m.ne' two_ne_zero, Real.log_div h1p.ne' two_ne_zero]
-      ring
-    exact (hquad.add hent).hasDerivWithinAt
-  · intro t ht
-    rw [interior_Icc] at ht
-    have h1m : 0 < 1 - t := sub_pos.2 ht.2
-    have h1p : 0 < 1 + t := by linarith [ht.1]
-    have h1t2 : 0 < 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
-    have hlin : HasDerivAt (fun x : ℝ => β * x + h) β t := by
-      convert ((hasDerivAt_id' t).const_mul β).add_const h using 1
-      ring
-    have hm : HasDerivAt (fun x : ℝ => Real.log (1 - x)) (-(1 - t)⁻¹) t := by
-      convert ((hasDerivAt_id' t).const_sub 1).log h1m.ne' using 1
-      ring
-    have hp : HasDerivAt (fun x : ℝ => Real.log (1 + x)) (1 + t)⁻¹ t := by
-      convert ((hasDerivAt_id' t).const_add 1).log h1p.ne' using 1
-      ring
-    have hdiff : HasDerivAt (fun x : ℝ => (Real.log (1 - x) - Real.log (1 + x)) / 2)
-        (-(1 - t ^ 2)⁻¹) t := by
-      refine ((hm.sub hp).div_const 2).congr_deriv ?_
-      field_simp [h1m.ne', h1p.ne', h1t2.ne']
-      ring
-    exact (hlin.add hdiff).hasDerivWithinAt
-  · intro t ht
-    rw [interior_Icc] at ht
-    have h1t2 : 0 < 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
-    have hinv : 1 ≤ (1 - t ^ 2)⁻¹ := (one_le_inv₀ h1t2).2 (by linarith [sq_nonneg t])
-    dsimp only [φ'']
-    linarith
-
 /-- For `β ≤ 1`, the zero-field Curie--Weiss rate function `I₀*` is convex on `[-1, 1]`, so by
 Fenchel--Moreau duality the Legendre biconjugate `I₀(m)` recovers `I₀*(m)` everywhere on
 `[-1, 1]`. -/
@@ -275,7 +218,7 @@ theorem curieWeiss_convexEnvelope_eq_rate_of_le_one {β : ℝ} (hβ : β ≤ 1)
     β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1)
   set I₀s : ℝ → ℝ := fun t => Φ₀ - (β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2))
   have hconv : ConvexOn ℝ (Icc (-1 : ℝ) 1) I₀s := by
-    have hconc := concaveOn_sq_add_binEntropy_of_le_one hβ (h := 0)
+    have hconc := Real.concaveOn_sq_add_binEntropy_of_le_one hβ (h := 0)
     refine ⟨hconc.1, fun x hx y hy a b ha hb hab => ?_⟩
     have hc := hconc.2 hx hy ha hb hab
     have hΦab : a * Φ₀ + b * Φ₀ = Φ₀ := by rw [← add_mul, hab, one_mul]

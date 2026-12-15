@@ -246,7 +246,7 @@ the `z`-averaged derivative at the external spin law `extSpin[N, b(z')]`, bounde
 `exists_abs_interpZAverage_le`; Cauchy-Schwarz over `z'`
 (`abs_integral_le_of_abs_le_sqrt_mul_sqrt`), the Grönwall bound (5.19) from time `t` to time `1`
 (`integral_integral_integral_pi_interp_pairFieldEnergy_le_exp_mul`, factor `e^{16}`) and the
-arithmetic `abs_deriv_le_arith_five_five_three`. The constants do not depend on `s`. -/
+arithmetic `le_of_le_eight_mul_of_le_exp_eight_mul`. The constants do not depend on `s`. -/
 theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧
   ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
   PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
@@ -459,7 +459,7 @@ theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L �
     (hfibC _ _ hg1 fun σ => ((le_abs_self _).trans (hC1 σ)).trans (le_max_left _ _))
     (hfibC _ _ hg2 fun σ => ((le_abs_self _).trans (hC2 σ)).trans (le_max_right _ _)) hpoint
   rw [hEa, hEb] at habs
-  refine le_of_le_of_eq (abs_deriv_le_arith_five_five_three (L := L1) (Kc := Kc1)
+  refine le_of_le_of_eq (le_of_le_eight_mul_of_le_exp_eight_mul (L := L1) (Kc := Kc1)
     (a := (M : ℝ) / ((N : ℝ) + 1)) (D := D) (ρ := ρ') (s := √((N : ℝ) + 1)) (m := (N : ℝ) + 1)
     hL1 hKc1 haM0 hD hρ' (Real.sqrt_pos.2 hm0) hsm hDa (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
     (sqrt_le_exp_eight_mul hf2) (sqrt_le_exp_eight_mul hR2) (Real.sqrt_nonneg _) ?_) (by ring)

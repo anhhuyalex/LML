@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.Semicontinuity.Basic
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
 
 /-!
 # Varadhan's lemma from a large deviation principle on a compact set
@@ -39,14 +40,8 @@ section Varadhan
 theorem bddAbove_sub_of_isCompact_continuousOn_lowerSemicontinuousOn
     {X : Type*} [TopologicalSpace X] {K : Set X} {I ψ : X → ℝ}
     (hK : IsCompact K) (hψ : ContinuousOn ψ K) (hI : LowerSemicontinuousOn I K) :
-    BddAbove ((fun x => ψ x - I x) '' K) := by
-  rcases K.eq_empty_or_nonempty with rfl | hne
-  · simp
-  obtain ⟨M, hM⟩ := (hK.image_of_continuousOn hψ).bddAbove
-  obtain ⟨m, hm⟩ := hI.bddBelow_of_isCompact hK
-  refine ⟨M - m, ?_⟩
-  rintro _ ⟨x, hx, rfl⟩
-  exact sub_le_sub (hM ⟨x, hx, rfl⟩) (hm ⟨x, hx, rfl⟩)
+    BddAbove ((fun x => ψ x - I x) '' K) :=
+  (hK.image_of_continuousOn hψ).bddAbove.image_sub_of_bddBelow (hI.bddBelow_of_isCompact hK)
 
 variable {κ : Type*} {l : Filter κ}
   {X : Type*} [MeasurableSpace X] [TopologicalSpace X] [T2Space X] [RegularSpace X]

@@ -164,7 +164,8 @@ statement to Step~3.
   \lean{MeasureTheory.setOf_lt_neg_add_eq_setOf_sub_lt,
         MeasureTheory.tendsto_inv_mul_log_integral_exp_mul_atTop,
         MeasureTheory.tendsto_inv_mul_log_integral_exp_natCast_mul,
-        MeasureTheory.tendsto_inv_mul_log_integral_exp_mul_of_continuousAt}
+        MeasureTheory.tendsto_inv_mul_log_integral_exp_mul_of_continuousAt,
+        MeasureTheory.tendsto_inv_mul_log_integral_exp_mul_of_continuousWithinAt}
   \leanok
   \uses{thm:inference-zk:zero-temperature-free-energy}
 \zksource{Chapter 1, Section~1.2.2, Theorem~2 (Laplace method), logarithmic form}
@@ -176,14 +177,16 @@ $\int e^{\beta_0f}\,d\mu<\infty$ for some $\beta_0$. Then
 \frac1n\log\int e^{nf}\,d\mu\longrightarrow s_0\quad(n\to\infty,\ n\in\mathbb N).
 \]
 If moreover $X$ is a topological space, $f\le f(x_0)$ almost everywhere, $f$ is continuous at $x_0$ and $x_0$ lies in the
-support of $\mu$, then the limit is $f(x_0)$.
+support of $\mu$, then the limit is $f(x_0)$. Continuity within a set $S$ with $\mu(S^c)=0$ suffices (for instance at an
+endpoint of an interval carrying $\mu$).
 \end{theorem}
 \begin{proof}
   \leanok
 Apply Theorem~\ref{thm:inference-zk:zero-temperature-free-energy}(3) to $E=-f$ and $e_0=-s_0$: the sets
 $\{E<e_0+\varepsilon\}=\{f>s_0-\varepsilon\}$ agree. The sequence form is the composition with $n\mapsto n$, which tends to $+\infty$.
-For the last statement, take $s_0=f(x_0)$: continuity at $x_0$ puts a neighbourhood of $x_0$ inside $\{f>f(x_0)-\varepsilon\}$,
-and every neighbourhood of a point of the support has positive measure.
+For the last statement, take $s_0=f(x_0)$: continuity within $S$ at $x_0$ gives a neighbourhood $U$ of $x_0$ with
+$U\cap S\subseteq\{f>f(x_0)-\varepsilon\}$, so $\mu\{f>f(x_0)-\varepsilon\}\ge\mu(U\cap S)=\mu(U)>0$ because $\mu(S^c)=0$ and
+every neighbourhood of a point of the support has positive measure.
 \end{proof}
 
 \begin{theorem}[Counting the minimizers]\label{thm:inference-zk:count-minima}
@@ -610,7 +613,9 @@ $f(x)-f(x_0)-\frac12 f''(x_0)(x-x_0)^2 = o\bigl((x-x_0)^2\bigr)$ as $x\to x_0$.
   \leanok
 Apply Mathlib's integral Taylor remainder estimate \texttt{Convex.isLittleO\_pow\_succ} with $n=1$
 to $g(x)=f(x)-f(x_0)-f'(x_0)(x-x_0)-\frac12 f''(x-x_0,x-x_0)$, whose derivative along $s$ is
-$f'(x)-f'(x_0)-f''(x-x_0)=o(\|x-x_0\|)$ at $x_0$.
+$f'(x)-f'(x_0)-f''(x-x_0)=o(\|x-x_0\|)$ at $x_0$. The one-dimensional forms are specializations,
+and they keep the hypothesis that $f''$ exists only at $x_0$. The $C^2$ form is Mathlib's Taylor theorem
+\texttt{taylor\_isLittleO} of order $2$ on a ball around $x_0$, where $f'(x_0)=0$.
 \end{proof}
 
 \begin{theorem}[Laplace expectation ratio limit; (1.13)]\label{thm:inference-zk:laplace-ratio}
@@ -740,6 +745,8 @@ $N^{-1}\log\int e^{Nh'm}\,\mathrm{d}\mu_N(m) = N^{-1}\log Z_N(\beta,h') - N^{-1}
 \begin{theorem}[Legendre--Fenchel biconjugate and convex envelope]\label{thm:inference-zk:legendre-envelope}
   \lean{convexOn_sSup_sub_legendre,
         lowerSemicontinuousOn_sSup_sub_legendre,
+        sSup_sub_legendre_le,
+        le_sSup_sub_legendre_of_convexOn,
         sSup_sub_legendre_eq_of_isMaxOn,
         sSup_sub_legendre_lt_of_strictly_below,
         sSup_sub_legendre_eq_self,
@@ -750,7 +757,7 @@ Let $E$ be a locally convex real topological vector space, $s\subseteq E$ nonemp
 minorized on $s$ by a continuous affine function. Define the biconjugate
 $f^{**}(x)=\sup_{l\in\operatorname{dom}(f^*)}\bigl(l(x)-\sup_{y\in s}(l(y)-f(y))\bigr)$.
 \begin{enumerate}
-\item $f^{**}$ is convex on convex $s$, lower semicontinuous on $E$, and satisfies $f^{**}\le f$ on $s$.
+\item $f^{**}$ is convex on convex $s$, lower semicontinuous on $s$, and satisfies $f^{**}\le f$ on $s$.
 \item If $s$ is closed, then $f^{**}$ dominates every convex, lower semicontinuous function $g$ with
   $g\le f$ on $s$; in particular, if $f$ itself is convex and lower semicontinuous on closed $s$,
   then $f^{**}=f$ on $s$ (Fenchel--Moreau).
@@ -772,7 +779,7 @@ locally convex space applied to the epigraph of $g$.
 \begin{theorem}[Convex envelope of the Curie--Weiss rate function]\label{thm:inference-zk:cw-convex-envelope}
   \lean{SpinGlasses.curieWeiss_convexEnvelope_spec,
         SpinGlasses.curieWeiss_convexEnvelope_eq_of_isMaxOn,
-        SpinGlasses.concaveOn_sq_add_binEntropy_of_le_one,
+        Real.concaveOn_sq_add_binEntropy_of_le_one,
         SpinGlasses.curieWeiss_convexEnvelope_eq_rate_of_le_one,
         SpinGlasses.curieWeiss_convexEnvelope_zero_lt_rate_of_one_lt}
   \leanok
@@ -820,6 +827,15 @@ the library now formalizes both parts of Section~1.2.2:
 \emph{Hypotheses.} No smoothness beyond a local second-order remainder is needed for the sharp prefactor,
 and the ratio limit~(1.13) requires no differentiability at all. The logarithmic limit on $[a,b]$
 (\texttt{tendsto\_inv\_mul\_log\_intervalIntegral\_exp\_natCast\_mul}) removes both uniqueness and the interior hypothesis $x_0\in(a,b)$.
+\emph{Comparison with the notes (source text, lines~483--497).} The $C^2$ form
+\texttt{tendsto\_intervalIntegral\_exp\_natCast\_mul\_div\_sqrt\_of\_contDiffOn} assumes exactly the printed
+hypotheses of Theorem~2: $f$ twice continuously differentiable on $[a,b]$, a unique maximizer $x_0\in(a,b)$, and
+$f''(x_0)<0$. The printed weighted limit in~(1.13) names no hypothesis on $g$. The Lean statements
+(Theorem~\ref{thm:inference-zk:laplace-ratio}) assume that $g$ is integrable on $[a,b]$ and continuous at $x_0$.
+Both conditions are needed, so they are implicit hypotheses of the notes and not extra ones; see
+Remark~\ref{rem:inference-zk:laplace-observable} in the errata. The other general theorems (on a measure space, on a
+set $s\in\mathcal N(x_0)$, and Varadhan's lemma on a compact set) are library generalizations, not statements of
+the notes; their integrability and separation hypotheses replace the compactness of $[a,b]$.
 \end{remark}
 
 \begin{remark}[Comparison with the source, Chapter~1]\label{rem:inference-zk:cw-comparison}
@@ -842,6 +858,13 @@ fibres and finite tilted measures; the abstract Varadhan, Legendre--Fenchel, Tay
 (a) The variance formula~(1.11) for the Curie--Weiss law: the general CGF variance lemma exists (\texttt{iteratedDeriv\_two\_cgf}); the
   Curie--Weiss instance has no downstream caller yet.
 (b) The notation $f=-\Phi/\beta$ (a renaming of $\Phi$) and the illustrative figures of Chapter~1.
+\emph{The derivation of (1.14) (source text, lines~500--527).} The notes assume the large deviation principle
+and apply ``the Laplace method'' to a sum over the lattice of magnetizations. Theorem~2 does not apply to that
+sum, and its hypotheses (a $C^2$ exponent with a unique interior maximizer) fail at $h=0$, $\beta>1$. The
+formalization instead proves the principle (Theorem~\ref{thm:inference-zk:cw-ldp}) and uses Varadhan's lemma
+(Theorem~\ref{thm:inference-zk:varadhan-ldp}), so the Lean form of~(1.14), \texttt{curieWeiss\_freeEntropy\_sub\_eq\_sSup\_legendre},
+has no hypothesis at all. Two misprints of this passage are listed in
+Remark~\ref{rem:inference-zk:legendre-misprints}.
 \end{remark}
 
 \subsection*{1.2.3 The G\"artner--Ellis theorem}\label{sec:inference-zk:gartner-ellis}
@@ -1200,7 +1223,12 @@ measure. \emph{Weakened.} The space is arbitrary instead of $\mathbb R^N$, and t
 (Theorem~\ref{thm:inference-zk:variational-formula}) needs no integrability under the Gibbs measure.
 \emph{Stronger conclusions.} Equality holds only for the Gibbs measure. The lower bound of (1.6) is replaced,
 for $\beta\ge0$, by $\Phi_N\ge\max\phi$, without the error term $\log(N(N+1))/N$; this is obtained from the
-variational principle and not from the counting bounds. \emph{Differences} are listed in the errata.
+variational principle and not from the counting bounds. The sharper bound needs $\beta\ge0$, which the notes assume
+throughout; the counting bounds behind the printed~(1.6) hold in Lean for every real $\beta$, in the grouped
+form of Proposition~\ref{prop:inference-zk:cw-grouped}.
+\emph{Differences} are listed in the errata (Remarks~\ref{rem:inference-zk:gibbs-admissible},
+\ref{rem:inference-zk:lemma2-sharp}, \ref{rem:inference-zk:gibbs-diagonal}, \ref{rem:inference-zk:gibbs-finite-energy}
+and~\ref{rem:inference-zk:gibbs-support}).
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
 \end{remark}
 
@@ -1358,6 +1386,88 @@ listed in the errata.
 
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
+\begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
+\zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
+\emph{Printed} (source text, lines~483--497): under the hypotheses of Theorem~2,
+$\int_a^b g\,e^{nf}\big/\int_a^b e^{nf}\to g(x_0)$, with no condition on $g$.
+\emph{Correct:} this holds when $g$ is integrable on $[a,b]$ and continuous at $x_0$; $f$ need only be
+continuous with a unique maximizer $x_0\in(a,b)$. \emph{Reason:} the claim fails for general $g$. If $g$ is the
+indicator of $\{x_0\}$, the numerator is $0$ for every $n$ while $g(x_0)=1$. If $g(x)=1/(x-a)$ on $(a,b]$, the
+numerator is $+\infty$ for every $n$. Both hypotheses are therefore implicit in the notes, not extra.
+Remark~\ref{rem:inference-zk:laplace-observable-counterexample} works out counterexamples for a function $f$
+that satisfies every printed hypothesis of Theorem~2, and shows how each hypothesis on $g$ removes one of them.
+\emph{Lean names:} \texttt{tendsto\_intervalIntegral\_mul\_exp\_natCast\_div} (the interval form) and
+\texttt{MeasureTheory.tendsto\_integral\_mul\_exp\_div\_integral\_exp\_atTop} (general measure spaces, where
+integrability of $g\,e^{\beta_0 f}$ for one $\beta_0$ suffices). See
+Theorem~\ref{thm:inference-zk:laplace-ratio} and Remark~\ref{rem:inference-zk:cw-laplace}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
+\end{remark}
+
+\begin{remark}[Counterexamples to (1.13), and how the hypotheses on $g$ exclude them]
+\label{rem:inference-zk:laplace-observable-counterexample}
+\zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
+Take $[a,b]=[-1,1]$ and $f(x)=-x^2$. This $f$ satisfies every printed hypothesis of Theorem~2: it is
+twice continuously differentiable, its unique maximizer $x_0=0$ lies in the interior, and $f''(0)=-2<0$. Write
+$Z_n=\int_{-1}^{1}e^{-nx^2}\,dx$, which is positive and finite. The ratio in (1.13) is
+$R_n(g)=Z_n^{-1}\int_{-1}^{1}g(x)\,e^{-nx^2}\,dx$, the mean of $g$ under the probability density
+$e^{-nx^2}/Z_n$, which concentrates at $0$ as $n\to\infty$.
+
+(a) \emph{A jump at $x_0$: the limit exists but is not $g(x_0)$.} Let $g=\mathbf 1_{(0,1]}$, so $g(0)=0$.
+The density is even, so $\int_{-1}^{1}g(x)\,e^{-nx^2}\,dx=\int_0^1e^{-nx^2}\,dx=Z_n/2$, and $R_n(g)=1/2$ for every
+$n$, while $g(x_0)=0$. Redefining $g$ at the single point $0$ changes no integral, so no choice of $g(0)$ makes
+(1.13) true. The integrals see $g$ only up to sets of measure zero, so the value $g(x_0)$ is relevant only when
+it is the limit of $g$ at $x_0$; here the two one-sided limits are $0$ and $1$, and the symmetric density
+averages them.
+
+(b) \emph{A non-integrable $g$: the ratio is not even finite.} Let $g(x)=1/(x+1)$ for $x\in(-1,1]$ and
+$g(-1)=0$. This $g$ is continuous at $x_0=0$ with $g(0)=1$, but $g(x)\,e^{-nx^2}\ge e^{-n}/(x+1)$ on $(-1,1]$, so
+$\int_{-1}^{1}g\,e^{-nx^2}=+\infty$ for every $n$ and $R_n(g)=+\infty$, not $1$. (In Lean the Bochner integral of
+a non-integrable function is $0$, so the Lean ratio would be $0$; either way it does not tend to $g(x_0)$.)
+
+\emph{How the two hypotheses exclude these examples.} Let $f$ be continuous on $[a,b]$ with a unique maximizer
+$x_0$, let $g$ be integrable on $[a,b]$, and let $g$ be continuous at $x_0$. Fix $\varepsilon>0$, choose
+$\delta>0$ with $|g(x)-g(x_0)|\le\varepsilon$ whenever $|x-x_0|<\delta$, and let
+$U=\{x\in[a,b]:|x-x_0|<\delta\}$. Then
+$R_n(g)-g(x_0)=\int_a^b(g-g(x_0))\,e^{nf}\big/\int_a^b e^{nf}$, and the numerator splits into two parts.
+\begin{itemize}
+\item \emph{Near $x_0$, continuity of $g$ at $x_0$ is used.} On $U$ the integrand is at most $\varepsilon\,e^{nf}$
+in absolute value, so this part of the ratio is at most $\varepsilon$. In example (a) no $\delta$ works:
+$|g-g(0)|=1$ on $(0,\delta)$ for every $\delta>0$.
+\item \emph{Away from $x_0$, integrability of $g$ is used.} The set $[a,b]\setminus U$ is compact and does not
+contain $x_0$, so $f\le f(x_0)-\eta$ on it for some $\eta>0$, because the maximizer is unique and $f$ is
+continuous. By continuity of $f$ at $x_0$ there is an interval of length $\lambda>0$ in $[a,b]$ on which
+$f\ge f(x_0)-\eta/2$, so $\int_a^b e^{nf}\ge\lambda\,e^{n(f(x_0)-\eta/2)}$. The far part of the numerator is at
+most $\big(\|g\|_{L^1[a,b]}+|g(x_0)|\,(b-a)\big)\,e^{n(f(x_0)-\eta)}$, so its share of the ratio is at most
+$\lambda^{-1}\big(\|g\|_{L^1[a,b]}+|g(x_0)|\,(b-a)\big)\,e^{-n\eta/2}$, which tends to $0$. This bound is finite
+only because $\|g\|_{L^1[a,b]}<\infty$, which is exactly what fails in example (b).
+\end{itemize}
+Hence $\limsup_n|R_n(g)-g(x_0)|\le\varepsilon$ for every $\varepsilon>0$, which is (1.13). The argument uses
+neither differentiability of $f$, nor $f''(x_0)<0$, nor $x_0\in(a,b)$; these are needed only for the sharp
+prefactor $\sqrt{2\pi/(n|f''(x_0)|)}$. The Lean theorem
+\texttt{tendsto\_intervalIntegral\_mul\_exp\_natCast\_div} assumes exactly these two hypotheses on $g$ and these
+hypotheses on $f$, together with $x_0\in(a,b)$, which the argument above does not need. The two counterexamples
+themselves are not formalized in Lean.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
+\end{remark}
+
+\begin{remark}[Misprints in the derivation of (1.14)]\label{rem:inference-zk:legendre-misprints}
+\zksource{Chapter 1, Section~1.2.2, (1.14) and the definition of $I_0$}
+(a) \emph{Printed} (source text, line~504): the denominator of $\mathbb P(\bar S=m;h=0)$ is
+$e^{N\log\Phi_N(\beta,0)}$. \emph{Correct:} $Z_N(\beta,0)=e^{N\Phi_N(\beta,0)}$, since $\Phi_N=\frac1N\log Z_N$.
+(b) \emph{Printed} (line~517): $\Phi(\beta,h)-\Phi(\beta,0)=\max_m[\beta hm-I_0^*(m)]=\phi(m^*)$.
+\emph{Correct:} the last expression is $\phi(m^*)-\Phi(\beta,0)$. \emph{Reason:} by~(1.7),
+$\phi(m^*)=\Phi(\beta,h)$, and $\Phi(\beta,0)\ge\phi_{\beta,0}(0)=\log2>0$. The first equality is correct and is
+\texttt{SpinGlasses.curieWeiss\_freeEntropy\_sub\_eq\_sSup\_legendre}, stated for every real $\beta$ and field.
+(c) The caption of Figure~1.5 (line~547) calls the true rate $I$ and its convex envelope $I^*$, while the text
+calls them $I_0^*$ and $I_0$. The blueprint follows the text.
+(d) The ``Laplace method'' step of the passage is a heuristic: it is applied to a sum over the lattice of
+magnetizations, to which Theorem~2 does not apply, and the exponent has two maximizers at $h=0$, $\beta>1$.
+The formalization replaces it by the proved large deviation principle and Varadhan's lemma; see
+Remark~\ref{rem:inference-zk:cw-comparison}. The definition of $I_0$ writes $\max_h$, but the supremum need not
+be attained; see Remark~\ref{rem:inference-zk:cw-cgf-normalization}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=22}{Source passage}.
+\end{remark}
+
 \begin{remark}[Point events in Theorem~3]\label{rem:inference-zk:ge-point-events}
 \zksource{Chapter 1, Section~1.2.3, Theorem~3}
 The printed inequalities use $\mathbb P(A_N=a)$ and a limit, with equality at exposed points.
@@ -1476,6 +1586,39 @@ the integral runs over $\{\mathcal P>0\}$, so it equals $\mathcal Q(\mathcal P>0
 $\mathcal Q$ gives no mass to $\{\mathcal P=0\}$. The conclusion of the lemma is unchanged; the Lean proof is
 Mathlib's (\texttt{klDiv\_eq\_zero\_iff}).
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
+\end{remark}
+
+\begin{remark}[Admissible trial laws in Lemma~4 and Theorem~4]\label{rem:inference-zk:gibbs-admissible}
+\zksource{Chapter 1, Section~1.3, Theorem~4 and Lemma~4}
+\emph{Printed} (source text, lines~575--617): the bound $\Phi_N\ge\phi^{\mathrm{Gibbs}}(\mathcal Q)$ and the
+identity of Lemma~4 hold for ``an arbitrary probability distribution'' $\mathcal Q$ on $\mathbb R^N$, with entropy
+$-\langle\log\mathcal Q\rangle_{\mathcal Q}$. \emph{Formalized:} $Q$ is absolutely continuous with respect to the
+reference measure $\mu$ (Lebesgue measure in the notes, counting measure for spins), the energy $f=-\beta\mathcal H_N$
+and $\log(dQ/d\mu)$ are $Q$-integrable, and $Z=\int e^f\,d\mu$ is finite; $\mu$ is $\sigma$-finite.
+\emph{Reason:} without a density the entropy $-\langle\log\mathcal Q\rangle_{\mathcal Q}$ is not defined, and
+without the integrability $\mathcal S[\mathcal Q]-\beta\langle\mathcal H_N\rangle_{\mathcal Q}$ can be
+$\infty-\infty$ (Lean's integral would silently return $0$). The notes use these facts without stating them, so
+they are implicit hypotheses, not extra ones. On a finite spin space none of them remains:
+\texttt{InformationTheory.integral\_add\_sum\_negMulLog\_le\_log\_sum\_exp} holds for every law and every energy.
+\emph{Lean names:} \texttt{InformationTheory.log\_integral\_exp\_eq\_integral\_sub\_integral\_llr\_add\_klDiv},
+\texttt{InformationTheory.integral\_sub\_integral\_llr\_le\_log\_integral\_exp},
+\texttt{InformationTheory.integral\_sub\_integral\_llr\_eq\_log\_integral\_exp\_iff}. See
+Remark~\ref{rem:inference-zk:gibbs-comparison}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
+\end{remark}
+
+\begin{remark}[The sharper lower bound in Lemma~2 needs $\beta\ge0$]\label{rem:inference-zk:lemma2-sharp}
+\zksource{Chapter 1, Lemma~2, (1.6), and Section~1.3, (1.17)}
+\emph{Printed} (source text, lines~369--374):
+$\phi(m^*)-\frac{\log(N(N+1))}N\le\Phi_N\le\phi(m^*)+\frac{\log(N+1)}N$.
+\emph{Formalized:} for $\beta\ge0$ and $N\ge1$, $\max_{[-1,1]}\phi\le\Phi_N\le\max_{[-1,1]}\phi+\frac{\log(N+1)}N$
+(\texttt{SpinGlasses.inv\_card\_mul\_log\_sum\_exp\_mem\_Icc}). This is a stronger conclusion. It comes from the
+variational bound $\Phi_N\ge\phi(m)+\beta(1-m^2)/(2N)$ (\texttt{SpinGlasses.sq\_add\_binEntropy\_add\_le\_inv\_card\_mul\_log\_sum\_exp},
+valid for every real $\beta$), not from the counting argument of the notes. \emph{Hypotheses:} $\beta\ge0$ is
+assumed by the notes (line~296) and is needed for the sharper bound: for $N=1$ and zero field,
+$\Phi_1=\beta/2+\log2<\log2=\phi(0)$ when $\beta<0$. $N\ge1$ is needed because $\Phi_N$ divides by $N$.
+See Theorem~\ref{thm:inference-zk:cw-mean-field}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=18}{Source passage}.
 \end{remark}
 
 \begin{remark}[(1.19): the sum, and what Cesàro gives]\label{rem:inference-zk:cavity-cesaro}

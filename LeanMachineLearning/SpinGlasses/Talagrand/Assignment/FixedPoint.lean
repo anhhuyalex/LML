@@ -14,14 +14,16 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonic
 /-!
 # Fixed point and convergence of cavity laws (Talagrand, Section 7.6 and Theorem 7.1.2)
 
-We formalize Propositions 7.6.4 and 7.6.6 and the main result of Chapter 7, Theorem 7.1.2,
-of Talagrand's *Mean Field Models for Spin Glasses* (Volume I):
+We formalize the main result of Chapter 7, Theorem 7.1.2, of Talagrand's *Mean Field Models for
+Spin Glasses* (Volume I), together with the steps of Propositions 7.6.4 and 7.6.6 that its proof
+uses:
 
-1. **Proposition 7.6.4 (`tendsto_transportCost_nuPrime_operatorA`):**
-   `Δ(ν'_N, A(μ'_N)) → 0` as `N → ∞`, via coupling (without Jensen's inequality for random
-   measures).
-2. **Proposition 7.6.6 (`tendsto_transportCost_muPrime_operatorB`):**
-   `Δ(μ'_N, B(ν'_N)) → 0` as `N → ∞`, by the same coupling argument.
+1. **Step of Proposition 7.6.4 (`tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq`):** along a
+   subsequence with `Δ(μ'_N, μ) → 0`, and given Theorem 7.5.1, `Δ(ν'_N, A(μ)) → 0`, via
+   coupling (without Jensen's inequality for random measures). The printed (7.85), with
+   `A(μ'_N)` in place of `A(μ)`, is not formalized.
+2. **Step of Proposition 7.6.6 (`tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq`):**
+   the same for `Δ(μ'_N, B(ν)) → 0`; the printed (7.89) is not formalized.
 3. **Theorem 7.1.2 (`existsUnique_assignment_fixedPoint_and_tendsto`):**
    For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, there is a unique
    pair of probability measures `(μ, ν)` with `μ([0, 1]) = 1`, `∫ x dμ = α / (1 + α)`,
@@ -268,7 +270,7 @@ Proof: `w_{N, M}(i) = (∑_l a(i, l) u_{N-1, M}(l))⁻¹`, so by `map_cavityW_in
 its law equals the law of `(∑_l r(l) u_{N-1, M}(l))⁻¹` with `r` independent of `a`. Coupling on
 `(P N).prod (Qw N)` with `ν'_N = L((∑_l r(l) u_{N, M}(l))⁻¹)` and applying Proposition 7.4.5
 (`integral_sq_inv_sub_inv_le_of_sum_sub_eq_one`, since `u_{N-1, M} ≥ u_{N, M}` and
-`∑ (u_{N-1, M} - u_{N, M}) = 1`) gives `Δ(L(w_{N, M}(i)), ν'_N) ≤ C / (α N / 2) → 0`! -/
+`∑ (u_{N-1, M} - u_{N, M}) = 1`) gives `Δ(L(w_{N, M}(i)), ν'_N) ≤ C / (α N / 2) → 0`. -/
 theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
     (hβ80 : β ≤ α / 80) :
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
@@ -476,22 +478,15 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
     (Eventually.of_forall fun _ => zero_le) hbound
 
-/-- **Talagrand, Proposition 7.6.4 (subsequence form):** along any subsequence `(ψ k)` along
-which `μ' (ψ k) → μ` in `Δ` and `E Δ(μ_emp (ψ k), μ' (ψ k)) → 0`, if `Aμ` satisfies (7.82) for
-`μ` (with `∫ x dμ = α / (1 + α)`), then `Δ(ν' (ψ k), Aμ) → 0`. -/
-theorem tendsto_transportCost_nuPrime_operatorA_subseq
+/-- **Step of Talagrand, Proposition 7.6.4 (subsequence form, not the printed (7.85)):**
+along any subsequence `(ψ k)` along which `μ' (ψ k) → μ` in `Δ` and
+`E Δ(μ_emp (ψ k), μ' (ψ k)) → 0`, if `Aμ` satisfies (7.82) for `μ` (with
+`∫ x dμ = α / (1 + α)`), then `Δ(ν' (ψ k), Aμ) → 0`. -/
+theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
     {α β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ80 : β ≤ α / 80)
     {μ Aμ : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure Aμ]
     (hμ_mean : ∫ x, x ∂μ = α / (1 + α))
-    (hAμ : ∀ {N m : ℕ}, 1 ≤ β * N → N ≤ m → (m : ℝ) ≤ (1 + α) * N →
-      ∀ {u : Fin m → ℝ}, 0 ≤ u → u ≤ 1 → min α 1 / 4 ≤ (m : ℝ)⁻¹ * ∑ l : Fin m, u l →
-        transportCost (fun x y : ℝ => edist x y ^ 2) Aμ
-            ((Measure.pi fun _ : Fin m => weightLaw[β * N]).map
-              fun a => (∑ l : Fin m, a l * u l)⁻¹) ≤
-          ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(m : ℝ) / N - (1 + α)|) +
-            L₁ * β ^ 2 * (∫ x, x ∂μ - (m : ℝ)⁻¹ * ∑ l : Fin m, u l) ^ 2) +
-          ENNReal.ofReal (L₂ * β ^ 3) *
-            transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u))
+    (hAμ : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ Aμ)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
     (h751_u : Tendsto (fun N : ℕ =>
       let M := ⌊(N : ℝ) * (1 + α)⌋₊
@@ -839,21 +834,15 @@ theorem tendsto_transportCost_nuPrime_operatorA_subseq
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hrhs_lim
     (Eventually.of_forall fun _ => zero_le) hbound
 
-/-- **Talagrand, Proposition 7.6.6 (subsequence form):** along any subsequence `(ψ k)` along
-which `ν' (ψ k) → ν` in `Δ` and `E Δ(ν_emp (ψ k), ν' (ψ k)) → 0`, if `Bν` satisfies (7.87) for
-`ν` (with finite 4th moment), then `Δ(μ' (ψ k), Bν) → 0`. -/
-theorem tendsto_transportCost_muPrime_operatorB_subseq
+/-- **Step of Talagrand, Proposition 7.6.6 (subsequence form, not the printed (7.89)):**
+along any subsequence `(ψ k)` along which `ν' (ψ k) → ν` in `Δ` and
+`E Δ(ν_emp (ψ k), ν' (ψ k)) → 0`, if `Bν` satisfies (7.87) for `ν` (with finite fourth
+moment), then `Δ(μ' (ψ k), Bν) → 0`. -/
+theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
     {α β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
     {ν Bν : Measure ℝ} [IsProbabilityMeasure ν] [IsProbabilityMeasure Bν]
     {C : ℝ≥0∞} (hC : C ≠ ⊤) (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν ≤ C)
-    (hBν : ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
-      transportCost (fun x y : ℝ => edist x y ^ 2) Bν
-          ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map
-            fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
-        ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
-          ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
-        ENNReal.ofReal (32 / β ^ 2) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w))
+    (hBν : IsColumnRatioLimitLaw β ν Bν)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
     (h751_w : Tendsto (fun N : ℕ =>
       let M := ⌊(N : ℝ) * (1 + α)⌋₊
@@ -1181,7 +1170,7 @@ This formalizes Theorem 7.1.2 in the sampling-operator form of gate G4 (Proposit
 7.6.5, and 7.6.6 are established inside the proof). It holds for all `α > 0` (removing the book's
 `α ≤ 1` restriction, gate G3). -/
 theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α) :
-    ∃ (K₁ L₁ L₂ C₄ : ℝ), 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧ 0 ≤ C₄ ∧
+    ∃ (K₁ L₁ L₂ : ℝ), 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
       let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
       let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
@@ -1193,31 +1182,12 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       let ν' (N : ℕ) : Measure ℝ :=
         ((P N).prod (Qw N)).map (fun p =>
           (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
-      let α₀ : ℝ := min α 1
-      let IsA (μ ν : Measure ℝ) : Prop :=
-        ∀ {N m : ℕ}, 1 ≤ β * N → N ≤ m → (m : ℝ) ≤ (1 + α) * N →
-          ∀ {u : Fin m → ℝ}, 0 ≤ u → u ≤ 1 → α₀ / 4 ≤ (m : ℝ)⁻¹ * ∑ l : Fin m, u l →
-            transportCost (fun x y : ℝ => edist x y ^ 2) ν
-                ((Measure.pi fun _ : Fin m => weightLaw[β * N]).map
-                  fun a => (∑ l : Fin m, a l * u l)⁻¹) ≤
-              ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(m : ℝ) / N - (1 + α)|) +
-                L₁ * β ^ 2 * (∫ x, x ∂μ - (m : ℝ)⁻¹ * ∑ l : Fin m, u l) ^ 2) +
-              ENNReal.ofReal (L₂ * β ^ 3) *
-                transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)
-      let IsB (ν μ : Measure ℝ) : Prop :=
-        ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
-          transportCost (fun x y : ℝ => edist x y ^ 2) μ
-              ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map
-                fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
-            ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
-              ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
-            ENNReal.ofReal (32 / β ^ 2) *
-              transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)
       ∃! p : Measure ℝ × Measure ℝ,
         IsProbabilityMeasure p.1 ∧ p.1 (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂p.1 = α / (1 + α) ∧
         IsProbabilityMeasure p.2 ∧ p.2 (Ici (0 : ℝ)) = 1 ∧
-        (∃ C : ℝ≥0∞, C ≠ ⊤ ∧ ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂p.2 ≤ C) ∧
-        IsA p.1 p.2 ∧ IsB p.2 p.1 ∧
+        ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂p.2 < ⊤ ∧
+        IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ p.1 p.2 ∧
+        IsColumnRatioLimitLaw β p.2 p.1 ∧
         Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) p.1) atTop (𝓝 0) ∧
         Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) p.2) atTop (𝓝 0) ∧
         (∀ (j : ∀ N, 0 < M N → Fin (M N)),
@@ -1240,14 +1210,16 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     rcases le_total α 1 with h1 | h1
     · have : α₀ = α := min_eq_left h1; rw [this]; nlinarith
     · have : α₀ = 1 := min_eq_right h1; rw [this]; nlinarith
-  obtain ⟨K₁, L₁, L₂, C₄, hK₁, hL₁, hL₂, hC₄, hOpA⟩ :=
-    exists_assignment_operatorA α α₀ (1 + α) hα hα₀ le_rfl
+  obtain ⟨K₁, L₁, L₂, C₄, hK₁, hL₁, hL₂, -, hOpA⟩ :=
+    exists_isRowRatioLimitLaw α α₀ (1 + α) hα hα₀ le_rfl
   obtain ⟨β₇₅₁, hβ₇₅₁_pos, h751⟩ := tendsto_lintegral_transportCost_empirical_u_and_w hα
   let β₀ : ℝ := min (min β₇₅₁ (α₀ / 160)) (min 2 (1 / (1024 * L₂ + 1)))
   have hβ₀_pos : 0 < β₀ := lt_min (lt_min hβ₇₅₁_pos (by positivity))
     (lt_min two_pos (by positivity))
-  refine ⟨K₁, L₁, L₂, C₄, hK₁, hL₁, hL₂, hC₄, β₀, hβ₀_pos, fun β ⟨hβ0, hβ_le⟩ => ?_⟩
-  intro M P Qu Qw μ' ν' _α₀ IsA IsB
+  refine ⟨K₁, L₁, L₂, hK₁, hL₁, hL₂, β₀, hβ₀_pos, fun β ⟨hβ0, hβ_le⟩ => ?_⟩
+  intro M P Qu Qw μ' ν'
+  let IsA (μ ν : Measure ℝ) : Prop := IsRowRatioLimitLaw α α₀ (1 + α) β K₁ L₁ L₂ μ ν
+  let IsB (ν μ : Measure ℝ) : Prop := IsColumnRatioLimitLaw β ν μ
   have hβ_751 : β ∈ Set.Ioc 0 β₇₅₁ :=
     ⟨hβ0, hβ_le.trans ((min_le_left _ _).trans (min_le_left _ _))⟩
   have hβ_160 : β ≤ α₀ / 160 := hβ_le.trans ((min_le_left _ _).trans (min_le_right _ _))
@@ -1260,7 +1232,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     have h2 : β * (1024 * L₂ + 1) ≤ 1 := (le_div_iff₀ (by positivity)).1 h1
     nlinarith
   obtain ⟨hOpA_ex, hOpA_lip⟩ := hOpA hβ0 hβ_160
-  obtain ⟨hOpB_ex, hOpB_lip⟩ := exists_assignment_operatorB hβ0 hβ_2
+  obtain ⟨hOpB_ex, hOpB_lip⟩ := exists_isColumnRatioLimitLaw hβ0 hβ_2
   obtain ⟨h751_u, h751_w⟩ := h751 β hβ_751
   let μ_emp (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
     empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
@@ -1477,7 +1449,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
         _ = ENNReal.ofReal M4 := by simp
     exact ⟨hprob, hsupp, hmom⟩
   -- Step 4: Every subsequence `(μ' (ψ k), ν' (ψ k))` has a further subsequence converging in `Δ`
-  -- to a pair `(μ, ν)` satisfying all fixed-point conditions!
+  -- to a pair `(μ, ν)` satisfying all fixed-point conditions.
   have hsubseq_fp : ∀ (ψ : ℕ → ℕ), StrictMono ψ →
       ∃ (φ : ℕ → ℕ) (μ ν : Measure ℝ), StrictMono φ ∧
         IsProbabilityMeasure μ ∧ μ (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) ∧
@@ -1681,7 +1653,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     -- Proposition 7.6.4 along the subsequence: `IsA μ ν` (by showing `ν = Aμ`)
     have hIsA : IsA μ ν := by
       obtain ⟨Aμ, hAμp, _, _, hAμ⟩ := hOpA_ex hμs (hμ_mean ▸ hα₀_mean.le)
-      have hν'_Aμ := tendsto_transportCost_nuPrime_operatorA_subseq hα hβ0 hβ_80
+      have hν'_Aμ := tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq hα hβ0 hβ_80
         hμ_mean hAμ (hψ.comp hφ) h751_u hμ_lim'
       have hν_eq : ν = Aμ := eq_of_tendsto_transportCost_edist_sq hν_lim' hν'_Aμ
       rw [hν_eq]
@@ -1690,18 +1662,18 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     -- Proposition 7.6.6 along the subsequence: `IsB ν μ` (by showing `μ = Bν`)
     have hIsB : IsB ν μ := by
       obtain ⟨Bν, hBνp, _, hBν⟩ := hOpB_ex hνs ENNReal.ofReal_ne_top hν_mom
-      have hμ'_Bν := tendsto_transportCost_muPrime_operatorB_subseq hβ0 hβ_2
+      have hμ'_Bν := tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq hβ0 hβ_2
         ENNReal.ofReal_ne_top hν_mom hBν (hψ.comp hφ) h751_w hν_lim'
       have hμ_eq : μ = Bν := eq_of_tendsto_transportCost_edist_sq hμ_lim' hμ'_Bν
       rw [hμ_eq]
       intro N hN w hw0
       exact hBν hN hw0
     exact ⟨φ, μ, ν, hφ, hμp, hμs, hμ_mean, hνp, hνs, hν_mom, hIsA, hIsB, hμ_lim', hν_lim'⟩
-  -- Step 5: From `hsubseq_fp` + `huniq`, deduce existence, uniqueness, and full convergence!
+  -- Step 5: From `hsubseq_fp` + `huniq`, deduce existence, uniqueness, and full convergence.
   obtain ⟨φ₀, μ, ν, hφ₀, hμp, hμs, hμm, hνp, hνs, hν_mom, hIsA, hIsB, _, _⟩ :=
     hsubseq_fp id strictMono_id
   -- Full convergence `Δ(μ' N, μ) → 0` and `Δ(ν' N, ν) → 0` by the subsequence principle:
-  -- if not, some subsequence stays `≥ ε > 0`, contradicting `hsubseq_fp` + `huniq`!
+  -- if not, some subsequence stays `≥ ε > 0`, contradicting `hsubseq_fp` + `huniq`.
   have hμ'_lim : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ)
       atTop (𝓝 0) := by
     rw [ENNReal.tendsto_nhds_zero]
@@ -1781,10 +1753,10 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     · rw [dite_eq_left hN, dite_eq_left hN]
       exact transportCost_edist_sq_le_two_mul_add _ (ν' N) _
     · rw [dite_eq_right hN]; exact zero_le
-  refine ⟨(μ, ν), ⟨hμp, hμs, hμm, hνp, hνs, ⟨_, ENNReal.ofReal_ne_top, hν_mom⟩,
+  refine ⟨(μ, ν), ⟨hμp, hμs, hμm, hνp, hνs, hν_mom.trans_lt ENNReal.ofReal_lt_top,
     hIsA, hIsB, hμ'_lim, hν'_lim, hlaw_u, hlaw_w⟩, ?_⟩
   rintro ⟨μ₁, ν₁⟩ ⟨hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν14, hA1, hB1, _, _, _, _⟩
-  exact huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s hν14 hA1 hB1
+  exact huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s ⟨_, hν14.ne, le_rfl⟩ hA1 hB1
     hμp hμs hμm hνp hνs ⟨_, ENNReal.ofReal_ne_top, hν_mom⟩ hIsA hIsB
 
 end MainTheorem

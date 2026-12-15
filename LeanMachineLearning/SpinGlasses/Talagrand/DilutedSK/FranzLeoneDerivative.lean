@@ -131,7 +131,8 @@ variable [Nonempty S] [Nonempty ι]
 
 omit [Nonempty ι] [Nonempty S] in
 /-- The terms of the sources are measurable and their sizes integrable with a common bound. -/
-theorem dilutedCloudTerm_facts (θ : T → (Fin p → S) → ℝ) (u : T → S → ℝ) (ν : Measure T)
+theorem measurable_and_integrable_dilutedCloudTerm (θ : T → (Fin p → S) → ℝ) (u : T → S → ℝ)
+    (ν : Measure T)
     (B : T → ℝ) (hB : Integrable B ν) (hθB : ∀ x s, |θ x s| ≤ B x) (huB : ∀ x s, |u x s| ≤ B x)
     (hθm : ∀ s, Measurable fun x => θ x s) (hum : ∀ s, Measurable fun x => u x s) :
     (∀ (a : {I : Finset ι // I.card = p} ⊕ ι) (σ : ι → S),
@@ -217,7 +218,8 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
       0 < Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
         t * Sum.elim (fun _ => l) (fun _ => -γ) a := by
     rintro (I | i) <;> simp <;> nlinarith
-  obtain ⟨hg, hint, hM⟩ := dilutedCloudTerm_facts (ι := ι) θ u ν B hB hθB huB hθm hum
+  obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_dilutedCloudTerm (ι := ι) θ u ν B hB hθB huB
+      hθm hum
   have h := hasDerivAt_integral_log_sum_exp_cloudEnergy_marks (fun _ => ν)
     (dilutedCloudTerm θ u) hg hint hM
     (Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ)) (Sum.elim (fun _ => l) (fun _ => -γ)) t ht

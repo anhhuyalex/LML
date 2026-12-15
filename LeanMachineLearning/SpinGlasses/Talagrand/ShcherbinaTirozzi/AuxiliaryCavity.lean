@@ -377,7 +377,7 @@ theorem integral_shcherbinaTirozziAuxCavity_zero (κ h : ℝ) (r : ℝ≥0) (rBa
 
 /-- At `v = 0`, a weight of the auxiliary coordinates whose one-disorder average factors as
 `⟨f⟩ * k z` contributes the factor `∫ k` to `ν_{t,0}`. -/
-private theorem integral_aux_zero_of_factor (r : ℝ≥0)
+private theorem integral_auxLaw_eq_integral_mul_of_factor (r : ℝ≥0)
     (G : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ) (k : ℝ → ℝ)
     (J : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) → ℝ → ℝ)
     (hJ : ∀ d z, J d z = G (d.1, (fun j => d.2.1 j.castSucc, d.2.2)) * k z) :
@@ -426,7 +426,7 @@ theorem integral_shcherbinaTirozziAuxCavity_zero_deriv_mul (α κ h : ℝ) (r : 
   simp_rw [hS0]
   rw [mul_assoc]
   congr 1
-  refine integral_aux_zero_of_factor (N := N) (M := M) r
+  refine integral_auxLaw_eq_integral_mul_of_factor (N := N) (M := M) r
     (fun d => ∫ a : R → ℝ^(N + 1), f a ∂(Measure.pi fun _ : R =>
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ))
@@ -473,7 +473,7 @@ theorem integral_shcherbinaTirozziAuxCavity_zero_deriv_two (α κ h : ℝ) (r : 
   simp_rw [hS0]
   rw [mul_assoc]
   congr 1
-  refine integral_aux_zero_of_factor (N := N) (M := M) r
+  refine integral_auxLaw_eq_integral_mul_of_factor (N := N) (M := M) r
     (fun d => ∫ a : R → ℝ^(N + 1), f a ∂(Measure.pi fun _ : R =>
       (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t d.1 u d.2.1 d.2.2 σ))

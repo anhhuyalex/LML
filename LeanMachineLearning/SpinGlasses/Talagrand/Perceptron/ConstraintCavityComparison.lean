@@ -731,7 +731,8 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_of_split_pair_bound
     exact h
   have hrhat_b := rhat_mem_Icc (u := u) (D' := |D|)
     (fun x => (hu.abs_deriv_le x).trans (le_abs_self D)) q
-    (fun z => integrable_exp_cavityPath_new hu.measurable (fun x => hu.le x) q z)
+    (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+      (fun x => hu.le x) q z)
   rw [← hφ_w_0, ← hφ_u_0]
   calc |φ_w 0 - rhat * φ_u 0| ≤ K_w * B_err / 2 + |D| ^ 2 * (K_u * B_err / 2) :=
         Real.abs_sub_mul_le_half_of_exists_hasDerivAt hφ_w_pi

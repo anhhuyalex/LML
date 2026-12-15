@@ -28,6 +28,9 @@ triangle inequality for general costs, together with the comparisons with the fi
   probability measures.
 * `MeasureTheory.transportCost_edist_sq_le_two_mul_add`: Talagrand (7.72),
   `Δ(μ, ρ) ≤ 2 (Δ(μ, ν) + Δ(ν, ρ))`.
+* `MeasureTheory.eq_of_tendsto_transportCost_edist_sq`,
+  `MeasureTheory.transportCost_edist_sq_le_two_mul_of_tendsto`: a `Δ`-limit is unique, and bounds
+  pass to `Δ`-limits up to the factor `2` of (7.72).
 * `MeasureTheory.transportCost_edist_sq_le`, `MeasureTheory.transportCost_edist_sq_le_mul`:
   `W₁² ≤ Δ`, and `Δ ≤ D W₁` on a space of diameter `D`.
 * `MeasureTheory.ofReal_sq_integral_sub_le_transportCost`: Talagrand (7.61) for Lipschitz test
@@ -43,8 +46,8 @@ triangle inequality for general costs, together with the comparisons with the fi
 
 @[expose] public section
 
-open MeasureTheory
-open scoped ENNReal
+open MeasureTheory Filter
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 
@@ -138,6 +141,47 @@ theorem ofReal_sq_integral_sub_le_transportCost {μ ν : Measure α} [IsProbabil
         pow_le_pow_left₀ zero_le (ofReal_abs_integral_sub_le_transportCost hK hg hμ hν) 2
     _ ≤ (K : ℝ≥0∞) ^ 2 * transportCost (fun x y => edist x y ^ 2) μ ν := by
         rw [mul_pow]; exact mul_le_mul_right (transportCost_edist_sq_le μ ν) _
+
+/-- **Uniqueness of a `Δ`-limit.** If `Δ(θ k, ν₁) → 0` and `Δ(θ k, ν₂) → 0` for probability
+measures, then `ν₁ = ν₂`. The proof uses only (7.72) and `W₁² ≤ Δ`, not the triangle inequality for
+`Δ^{1/2}`. -/
+theorem eq_of_tendsto_transportCost_edist_sq [StandardBorelSpace α] [Nonempty α]
+    {θ : ℕ → Measure α} [∀ k, IsProbabilityMeasure (θ k)] {ν₁ ν₂ : Measure α}
+    [IsProbabilityMeasure ν₁] [IsProbabilityMeasure ν₂]
+    (h₁ : Tendsto (fun k => transportCost (fun x y => edist x y ^ 2) (θ k) ν₁) atTop (𝓝 0))
+    (h₂ : Tendsto (fun k => transportCost (fun x y => edist x y ^ 2) (θ k) ν₂) atTop (𝓝 0)) :
+    ν₁ = ν₂ := by
+  have h0 : transportCost (fun x y => edist x y ^ 2) ν₁ ν₂ = 0 := by
+    refine le_antisymm ?_ zero_le
+    have hlim : Tendsto (fun k =>
+        2 * (transportCost (fun x y => edist x y ^ 2) (θ k) ν₁ +
+          transportCost (fun x y => edist x y ^ 2) (θ k) ν₂)) atTop (𝓝 0) := by
+      simpa using ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
+    refine ge_of_tendsto hlim (Eventually.of_forall fun k => ?_)
+    rw [transportCost_comm (fun x y => by rw [edist_comm]) (θ k) ν₁]
+    exact transportCost_edist_sq_le_two_mul_add ν₁ (θ k) ν₂
+  have hW1 : transportCost (fun x y => edist x y) ν₁ ν₂ = 0 := by
+    have hsq := transportCost_edist_sq_le ν₁ ν₂
+    rwa [h0, nonpos_iff_eq_zero, sq_eq_zero_iff] at hsq
+  exact eq_of_transportCost_edist_eq_zero hW1
+
+/-- **Passing to the limit in a `Δ` bound.** If `Δ(θ k, ν) → 0` and eventually
+`Δ(θ k, ρ) ≤ c k` with `c k → C`, then `Δ(ν, ρ) ≤ 2 C`. The factor `2` comes from (7.72), which
+replaces the triangle inequality for `Δ^{1/2}`. -/
+theorem transportCost_edist_sq_le_two_mul_of_tendsto [StandardBorelSpace α] [Nonempty α]
+    {θ : ℕ → Measure α} [∀ k, IsProbabilityMeasure (θ k)] {ν ρ : Measure α}
+    (hθ : Tendsto (fun k => transportCost (fun x y => edist x y ^ 2) (θ k) ν) atTop (𝓝 0))
+    {c : ℕ → ℝ≥0∞} {C : ℝ≥0∞} (hc : Tendsto c atTop (𝓝 C))
+    (hle : ∀ᶠ k in atTop, transportCost (fun x y => edist x y ^ 2) (θ k) ρ ≤ c k) :
+    transportCost (fun x y => edist x y ^ 2) ν ρ ≤ 2 * C := by
+  have hlim : Tendsto (fun k =>
+      2 * (transportCost (fun x y => edist x y ^ 2) (θ k) ν + c k)) atTop (𝓝 (2 * C)) := by
+    simpa [zero_add] using
+      ENNReal.Tendsto.const_mul (hθ.add hc) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
+  refine ge_of_tendsto hlim ?_
+  filter_upwards [hle] with k hk
+  rw [transportCost_comm (fun x y => by rw [edist_comm]) (θ k) ν]
+  exact (transportCost_edist_sq_le_two_mul_add ν (θ k) ρ).trans (by gcongr)
 
 end Quadratic
 

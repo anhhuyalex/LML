@@ -348,7 +348,7 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     norm_num
     ring
   have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  obtain ⟨hdq, -, -, -⟩ := single_coeff_facts (by linarith) h q hfix
+  obtain ⟨hdq, -, -, -⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
   have hqh0 : 0 ≤ qh := integral_nonneg fun t => by positivity
   have hqh : qh ∈ Set.Icc (0 : ℝ) 1 := ⟨hqh0, by linarith [hq.2]⟩
   have hbj : ∀ c : ℕ, |b c| ≤ β₀ ^ 2 := fun c => by

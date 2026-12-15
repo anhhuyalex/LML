@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Calculus.Taylor
+import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
 /-!
 # Local second-order Taylor expansion in little-o form
@@ -18,9 +20,10 @@ derivative `f''` within `s` at `x₀`, then
 `f x - f x₀ - f' x₀ (x - x₀) - (1 / 2 : ℝ) • f'' (x - x₀) (x - x₀) = o(‖x - x₀‖ ^ 2)` along
 `𝓝[s] x₀`.
 
-Unlike `ContDiffOn` Taylor theorems, this requires second-order differentiability only at the
-single point `x₀`, works in arbitrary normed spaces on any convex set `s`, and directly gives the
-one-dimensional critical-point expansion used in Laplace's method.
+Unlike `ContDiffOn` Taylor theorems such as Mathlib's `taylor_isLittleO`, this requires
+second-order differentiability only at the single point `x₀` and works in arbitrary normed spaces
+on any convex set `s`. The one-dimensional forms below keep that weaker hypothesis; only the `C²`
+form `isLittleO_sub_taylor_two_of_contDiffOn` is derived from `taylor_isLittleO`.
 -/
 
 @[expose] public section
@@ -138,26 +141,21 @@ theorem isLittleO_sub_taylor_two_of_hasDerivAt_eq_zero {f f' : ℝ → ℝ} {x�
   ring
 
 /-- `ContDiffOn ℝ 2 f s` at an interior local maximizer `x₀ ∈ interior s` satisfies the second-order
-little-o Taylor expansion with `f'' = iteratedDeriv 2 f x₀`. -/
+little-o Taylor expansion with `f'' = iteratedDeriv 2 f x₀`. This is Mathlib's `taylor_isLittleO`
+at order `2` on a ball around `x₀`, where the first-order term vanishes. -/
 theorem isLittleO_sub_taylor_two_of_contDiffOn {f : ℝ → ℝ} {s : Set ℝ} {x₀ : ℝ}
     (hs_nhds : s ∈ 𝓝 x₀) (hf : ContDiffOn ℝ 2 f s) (hmax : IsLocalMax f x₀) :
     (fun x : ℝ => f x - f x₀ - (iteratedDeriv 2 f x₀ / 2) * (x - x₀) ^ 2) =o[𝓝 x₀]
       fun x : ℝ => (x - x₀) ^ 2 := by
   obtain ⟨δ, hδ0, hδ⟩ := Metric.mem_nhds_iff.1 hs_nhds
-  have hf_ball : ContDiffOn ℝ 2 f (Metric.ball x₀ δ) := hf.mono hδ
-  have hdiff1 : DifferentiableOn ℝ f (Metric.ball x₀ δ) := hf_ball.differentiableOn (by norm_num)
-  have hfd : ∀ᶠ t in 𝓝 x₀, HasDerivAt f (deriv f t) t := by
-    filter_upwards [Metric.ball_mem_nhds x₀ hδ0] with t ht
-    exact (hdiff1.differentiableAt (Metric.isOpen_ball.mem_nhds ht)).hasDerivAt
-  have hderiv_diff : DifferentiableOn ℝ (deriv f) (Metric.ball x₀ δ) := by
-    have h1 : ContDiffOn ℝ 1 (derivWithin f (Metric.ball x₀ δ)) (Metric.ball x₀ δ) :=
-      hf_ball.derivWithin Metric.isOpen_ball.uniqueDiffOn (by norm_num)
-    have heq : Set.EqOn (derivWithin f (Metric.ball x₀ δ)) (deriv f) (Metric.ball x₀ δ) :=
-      fun t ht => derivWithin_of_isOpen Metric.isOpen_ball ht
-    exact (h1.differentiableOn one_ne_zero).congr fun t ht => (heq ht).symm
-  have hf'' : HasDerivAt (deriv f) (iteratedDeriv 2 f x₀) x₀ := by
-    rw [iteratedDeriv_succ, iteratedDeriv_one]
-    exact (hderiv_diff.differentiableAt (Metric.ball_mem_nhds x₀ hδ0)).hasDerivAt
-  exact isLittleO_sub_taylor_two_of_hasDerivAt_eq_zero hfd hmax.deriv_eq_zero hf''
+  have hx₀ := Metric.mem_ball_self (x := x₀) hδ0
+  have h := taylor_isLittleO (convex_ball x₀ δ) hx₀ (hf.mono hδ)
+  rw [nhdsWithin_eq_nhds.2 (Metric.ball_mem_nhds x₀ hδ0)] at h
+  refine h.congr' (Eventually.of_forall fun x => ?_) (Eventually.of_forall fun _ => rfl)
+  have h1 := iteratedDerivWithin_of_isOpen (n := 1) (f := f) Metric.isOpen_ball hx₀
+  have h2 := iteratedDerivWithin_of_isOpen (n := 2) (f := f) Metric.isOpen_ball hx₀
+  rw [iteratedDeriv_one, hmax.deriv_eq_zero] at h1
+  simp [taylor_within_apply, h1, h2]
+  ring
 
 end RealDomain

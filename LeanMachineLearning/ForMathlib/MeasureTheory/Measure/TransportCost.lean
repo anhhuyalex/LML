@@ -25,7 +25,8 @@ Talagrand's Chapter 6 (the order parameter of the diluted SK model).
 * `MeasureTheory.transportCost`: the infimum over couplings.
 * `MeasureTheory.transportCost_le_lintegral`: any pair of random variables with laws `μ` and `ν`
   bounds the cost.
-* `MeasureTheory.transportCost_swap`: symmetry.
+* `MeasureTheory.transportCost_swap`: symmetry; `MeasureTheory.transportCost_comm` for a
+  symmetric cost.
 * `MeasureTheory.enorm_integral_sub_le_transportCost`: Lipschitz test functions valued in a
   normed space; `MeasureTheory.ofReal_abs_integral_sub_le_transportCost` is the real case.
 * `MeasureTheory.eq_of_transportCost_edist_eq_zero`: zero cost forces equal measures.
@@ -93,6 +94,12 @@ cost. -/
 theorem transportCost_swap (c : α → β → ℝ≥0∞) (μ : Measure α) (ν : Measure β) :
     transportCost (fun b a => c a b) ν μ = transportCost c μ ν :=
   le_antisymm (transportCost_le_swap _ ν μ) (transportCost_le_swap c μ ν)
+
+/-- For a symmetric cost (for example a power of a distance) the transport cost does not depend on
+the order of the two measures. -/
+theorem transportCost_comm {c : α → α → ℝ≥0∞} (hc : ∀ x y, c x y = c y x) (μ ν : Measure α) :
+    transportCost c μ ν = transportCost c ν μ := by
+  rw [← transportCost_swap c ν μ, show (fun x y => c y x) = c from funext₂ fun x y => hc y x]
 
 section Lipschitz
 

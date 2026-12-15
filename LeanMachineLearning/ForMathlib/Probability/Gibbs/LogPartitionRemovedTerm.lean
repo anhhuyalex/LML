@@ -77,14 +77,6 @@ theorem abs_log_integral_exp_add_sub_log_integral_exp_le {g e : α → ℝ}
 
 section Cgf
 
-/-- The cumulant-generating function of `X` under a Gibbs measure is a difference of log-partition
-functions: `cgf X (μ.tilted g) x = log ∫ exp (g + x X) dμ - log ∫ exp g dμ`. -/
-theorem cgf_tilted_eq_log_integral_exp_sub {g X : α → ℝ} (hg : Integrable (fun a => exp (g a)) μ)
-    {x : ℝ} (hgx : Integrable (fun a => exp (g a + x * X a)) μ) :
-    cgf X (μ.tilted g) x =
-      Real.log (∫ a, exp (g a + x * X a) ∂μ) - Real.log (∫ a, exp (g a) ∂μ) :=
-  cgf_tilted hg X x hgx
-
 omit [NeZero μ] in
 /-- A bounded observable keeps `exp (g + x X)` integrable when `exp g` is. -/
 theorem integrable_exp_add_mul_of_abs_le {g X : α → ℝ} {C : ℝ}
@@ -118,8 +110,8 @@ theorem abs_cgf_tilted_add_sub_cgf_tilted_le {g e X : α → ℝ} {C : ℝ}
       (ae_of_all _ fun a => by
         rw [Real.norm_of_nonneg (exp_pos _).le]
         exact exp_le_exp.2 (by linarith [he0 a]))
-  have h1 := cgf_tilted_eq_log_integral_exp_sub (X := X) hge (x := x) hgex
-  have h2 := cgf_tilted_eq_log_integral_exp_sub (X := X) hg (x := x) hgx
+  have h1 := cgf_tilted hge X x hgex
+  have h2 := cgf_tilted hg X x hgx
   have A1 := abs_log_integral_exp_add_sub_log_integral_exp_le (μ := μ)
     (g := fun a => g a + x * X a) (e := e) hgx (hgm.add (hXm.aemeasurable.const_mul x)) he0 hem heix
   have A2 := abs_log_integral_exp_add_sub_log_integral_exp_le (μ := μ) hg hgm he0 hem hei

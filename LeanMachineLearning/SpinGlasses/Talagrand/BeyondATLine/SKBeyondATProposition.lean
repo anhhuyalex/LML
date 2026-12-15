@@ -16,7 +16,8 @@ Beyond the Almeida--Thouless line, `β² (1 - 2q + q̂) > 1`, the overlap fluctu
 below: there is `δ > 0`, independent of `N`, with
 `ν(|R₁₂ - q|³) ≥ δ ν((R₁₂ - q)²) ≥ δ²/N` for large `N`.
 
-`sk_beyond_at_remainders` assembles Lemma 1.9.4 (`sk_lemma_194`) with Lemma 1.9.3
+`sk_beyond_at_remainders` assembles Lemma 1.9.4 (`sk_overlap_second_moments_approx_of_denominators`)
+with Lemma 1.9.3
 (`sk_beta_sq_mul_one_sub_four_add_three_lt_one`), which makes the denominator
 `1 - β² (1 - 4q + 3q̂)` positive, into the shape required by `exists_cubic_lower_bounds`.
 The fixed point is assumed to be positive (Lemma 1.9.3), and for `h = 0` this selects the
@@ -98,7 +99,8 @@ theorem sk_beyond_at_remainders (β h q qhat : ℝ) (hq : 0 < q)
             (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
           h * ∑ i : Fin (N + 1), (a i : ℝ))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := ⟨_, fun _ => rfl⟩
-  have key := sk_lemma_194 N β q h qhat δ hfix hqhat hδ hD₁ hD₂ ν₂ hν₂ ν₃ hν₃ ν₄ hν₄
+  have key := sk_overlap_second_moments_approx_of_denominators N β q h qhat δ hfix hqhat hδ hD₁ hD₂
+      ν₂ hν₂ ν₃ hν₃ ν₄ hν₄
     (Kr * (ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3) +
         (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 3)) rfl
@@ -135,7 +137,7 @@ theorem sk_beyond_at_remainders (β h q qhat : ℝ) (hq : 0 < q)
 (Eq. (1.266), beyond the AT line).  Then there are `δ > 0` and `N₀`, independent of `N`, such that
 for every `N ≥ N₀` the `(N+1)`-spin system satisfies
 `ν(|R₁₂ - q|³) ≥ δ ν((R₁₂ - q)²)` and `ν((R₁₂ - q)²) ≥ δ/(N+1)` (Eq. (1.269)). -/
-theorem sk_proposition_192 (β h q qhat : ℝ) (hq : 0 < q)
+theorem sk_overlap_moment_lower_bounds_of_beyond_at (β h q qhat : ℝ) (hq : 0 < q)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     (hAT : 1 < β ^ 2 * (1 - 2 * q + qhat)) :

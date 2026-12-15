@@ -43,7 +43,7 @@ open scoped BigOperators ENNReal
 namespace MeasureTheory
 
 /-- Injectivity of `Sum.elim ca da` as separate disjointness statements. -/
-theorem sum_elim_injective_facts {V R : Type*} {ca da : V → R}
+theorem ne_of_sum_elim_injective {V R : Type*} {ca da : V → R}
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) :
     (∀ u w, u ≠ w → ca u ≠ ca w) ∧ (∀ u w, u ≠ w → da u ≠ da w) ∧ ∀ u w, ca u ≠ da w :=
   ⟨fun u w h hh => h (Sum.inl_injective (hinj (by simpa using hh))),
@@ -51,11 +51,11 @@ theorem sum_elim_injective_facts {V R : Type*} {ca da : V → R}
     fun u w hh => Sum.inl_ne_inr (hinj (a₁ := Sum.inl u) (a₂ := Sum.inr w) (by simpa using hh))⟩
 
 /-- Facts about a block `{x, x'}` of a family of pairwise disjoint blocks. -/
-theorem block_facts {V R : Type*} {ca da : V → R}
+theorem ne_and_forall_ne_of_injective_sum_elim {V R : Type*} {ca da : V → R}
     (hinj : Function.Injective (Sum.elim ca da : V ⊕ V → R)) {u0 : V} {x x' : R}
     (hx0 : (ca u0 = x ∧ da u0 = x') ∨ (ca u0 = x' ∧ da u0 = x)) :
     x ≠ x' ∧ ∀ u, u ≠ u0 → ca u ≠ x ∧ ca u ≠ x' ∧ da u ≠ x ∧ da u ≠ x' := by
-  obtain ⟨hcc, hdd, hcd⟩ := sum_elim_injective_facts hinj
+  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
   rcases hx0 with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · subst h1 h2
     exact ⟨hcd u0 u0, fun u hu => ⟨hcc u u0 hu, (hcd u u0), (hcd u0 u).symm, hdd u u0 hu⟩⟩
@@ -240,7 +240,7 @@ theorem integral_pi_prod_overlap_blocks_inner (μ : Measure α) [IsProbabilityMe
     ∫ ρ, Z ρ * ∏ u ∈ W, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
       (∫ ρ, Z ρ ∂(Measure.pi fun _ : R => μ)) * Tg ^ W.card := by
   classical
-  obtain ⟨hcc, hdd, hcd⟩ := sum_elim_injective_facts hinj
+  obtain ⟨hcc, hdd, hcd⟩ := ne_of_sum_elim_injective hinj
   have hne : ∀ u, ca u ≠ da u := fun u => hcd u u
   have hovm : ∀ x y, MemLp (fun ρ => ov ρ x y) ∞ (Measure.pi fun _ : R => μ) := fun x y => by
     simp only [hov]
@@ -321,7 +321,7 @@ theorem integral_pi_blocks_one_touched_inner (μ : Measure α) [IsProbabilityMea
     ∫ ρ, Y ρ * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
       (∫ ρ, Y ρ * (A x ρ + Tg) ∂(Measure.pi fun _ : R => μ)) * Tg ^ (Fintype.card V - 1) := by
   classical
-  obtain ⟨hxx', hfac⟩ := block_facts hinj hx0
+  obtain ⟨hxx', hfac⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
   have hy0 := hy u0
   have hyx' : x' ≠ y := by
     rcases hx0 with ⟨-, h2⟩ | ⟨h1, -⟩
@@ -378,7 +378,7 @@ theorem integral_pi_blocks_same_inner (μ : Measure α) [IsProbabilityMeasure μ
     ∫ ρ, Y ρ * ∏ u, ov ρ (ca u) (da u) ∂(Measure.pi fun _ : R => μ) =
       (∫ ρ, Y ρ * ov ρ x y ∂(Measure.pi fun _ : R => μ)) * Tg ^ (Fintype.card V - 1) := by
   classical
-  obtain ⟨hxx', hfac⟩ := block_facts hinj hx0
+  obtain ⟨hxx', hfac⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
   have hsymm : ∀ ρ a a', ov ρ a a' = ov ρ a' a := fun ρ a a' => by
     rw [hov, hov, real_inner_comm]
   have hov0 : ∀ ρ, ov ρ (ca u0) (da u0) = ov ρ x y := fun ρ => by
@@ -426,8 +426,8 @@ theorem integral_pi_blocks_two_touched_inner (μ : Measure α) [IsProbabilityMea
       (∫ ρ, Y ρ * ((A x ρ + Tg) * (A y ρ + Tg)) ∂(Measure.pi fun _ : R => μ)) *
         Tg ^ (Fintype.card V - 2) := by
   classical
-  obtain ⟨hxx', hfx⟩ := block_facts hinj hx0
-  obtain ⟨hyy', hfy⟩ := block_facts hinj hy0
+  obtain ⟨hxx', hfx⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
+  obtain ⟨hyy', hfy⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hy0
   have hx1 := hfx u1 hu01.symm
   have hy1 := hfy u0 hu01
   -- the replicas of the two blocks are pairwise distinct

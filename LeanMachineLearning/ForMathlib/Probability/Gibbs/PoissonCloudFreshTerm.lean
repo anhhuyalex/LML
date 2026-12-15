@@ -60,7 +60,7 @@ omit [DecidableEq Λ] [Nonempty A] [Fintype Λ] in
 include hg hint hM in
 /-- The terms `g a (τ (a, j))` of the cloud with independent marks are measurable and their sizes
 are integrable with the bound `M a`. -/
-theorem marks_cloud_facts :
+theorem measurable_and_integrable_marks_cloud_terms :
     (∀ (b : Λ) (j : ℕ) (σ : A), Measurable fun τ : Λ × ℕ → T => g b (τ (b, j)) σ) ∧
     (∀ (b : Λ) (j : ℕ), Integrable (fun τ : Λ × ℕ → T => ∑ σ, |g b (τ (b, j)) σ|)
       (Measure.infinitePi ν)) ∧
@@ -95,7 +95,7 @@ theorem hasDerivAt_integral_log_sum_exp_cloudEnergy_marks (t : ℝ) (ht : ∀ a,
   classical
   set P := Measure.infinitePi ν with hP
   set ε : Λ → ℕ → (Λ × ℕ → T) → A → ℝ := fun b j τ => g b (τ (b, j)) with hε
-  obtain ⟨hmeas, hint', hM'⟩ := marks_cloud_facts ν g hg hint hM
+  obtain ⟨hmeas, hint', hM'⟩ := measurable_and_integrable_marks_cloud_terms ν g hg hint hM
   refine (hasDerivAt_integral_log_sum_exp_cloudEnergy (ε := ε) hmeas P hint' hM' α c t
     ht).congr_deriv ?_
   refine sum_congr rfl fun a _ => ?_
@@ -143,7 +143,7 @@ theorem integral_log_sum_exp_cloudEnergy_marks_le_of_derivative_le (h0 : ∀ a, 
         ∂Measure.infinitePi ν ∂Measure.pi (fun a => poissonMeasure (α a + 0 * c a).toNNReal) +
         B := by
   classical
-  obtain ⟨hmeas, hint', hM'⟩ := marks_cloud_facts ν g hg hint hM
+  obtain ⟨hmeas, hint', hM'⟩ := measurable_and_integrable_marks_cloud_terms ν g hg hint hM
   refine integral_log_sum_exp_cloudEnergy_le_of_derivative_le hmeas (Measure.infinitePi ν) hint'
     hM' α c h0 h1 fun t ht => ?_
   have hp : ∀ a, 0 < α a + t * c a := fun a => by

@@ -42,6 +42,8 @@ notation `Z[a](S, T)` (`open scoped EmbeddingSum`). Talagrand's `Z_{N,M}(A; B)` 
 * `Finset.embeddingSum_pos`, `Finset.embeddingSum_mono`, `Finset.embeddingSum_eq_zero_of_card_lt`,
   `Finset.embeddingSum_one`: positivity, monotonicity in the columns, vanishing when there are
   more rows than columns, and the count `card T` descending factorial `card S`.
+* `Finset.embeddingSum_mem_Icc`: entrywise bounds `c ≤ a ≤ d` bound `Z(S, T)` by `c ^ #S` and
+  `d ^ #S` times the number of injections.
 
 ## Implementation notes
 
@@ -389,5 +391,19 @@ theorem embeddingSum_mono [IsOrderedRing R] (ha : ∀ x ∈ S, ∀ y ∈ T', 0 �
   Fintype.sum_embedding_comp_le (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T'}) => a x.1 y.1)
     (fun x y => ha x.1 x.2 y.1 y.2) ⟨fun y => ⟨y.1, h y.2⟩, fun _ _ hy =>
       Subtype.ext (Subtype.mk.inj hy)⟩
+
+/-- **Entrywise bounds.** If every weight lies in `[c, d]` with `0 ≤ c`, then `Z(S, T)` lies
+between `c ^ #S` and `d ^ #S` times the number `(#T).descFactorial #S` of injections. -/
+theorem embeddingSum_mem_Icc [IsOrderedRing R] {c d : R} (hc : 0 ≤ c)
+    (ha : ∀ x ∈ S, ∀ y ∈ T, c ≤ a x y ∧ a x y ≤ d) :
+    Z[a](S, T) ∈ Set.Icc (((#T).descFactorial #S : ℕ) * c ^ #S)
+      (((#T).descFactorial #S : ℕ) * d ^ #S) := by
+  have hconst (e : R) : ∑ _σ : ({x // x ∈ S} ↪ {y // y ∈ T}), ∏ _x : {x // x ∈ S}, e =
+      ((#T).descFactorial #S : ℕ) * e ^ #S := by
+    simp [Fintype.card_embedding_eq]
+  have hax (σ : {x // x ∈ S} ↪ {y // y ∈ T}) (x : {x // x ∈ S}) := ha x.1 x.2 (σ x).1 (σ x).2
+  refine ⟨?_, ?_⟩ <;> rw [← hconst] <;> refine Finset.sum_le_sum fun σ _ => ?_
+  · exact Finset.prod_le_prod₀ (fun _ _ => hc) fun x _ => (hax σ x).1
+  · exact Finset.prod_le_prod₀ (fun x _ => hc.trans (hax σ x).1) fun x _ => (hax σ x).2
 
 end Finset

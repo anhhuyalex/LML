@@ -216,7 +216,8 @@ theorem continuous_rhat {u : ℝ → ℝ} (hu : Continuous u) (hdu : Continuous 
     (((measurable_integral_deriv_mul_exp_cavityPath hum q).div
       (measurable_integral_exp_cavityPath hum q)).pow_const 2).aestronglyMeasurable
   have hρ_bd (q z : ℝ) : ‖ρ q z‖ ≤ |D₁| ^ 2 := by
-    have hprob := isProbabilityMeasure_tilted (integrable_exp_cavityPath_new hum hB_le q z)
+    have hprob := isProbabilityMeasure_tilted (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hum
+        hB_le q z)
     have h := abs_integral_le_of_forall_abs_le
       (γ.tilted fun ξ : ℝ => u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ))
       (f := fun ξ => deriv u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) (M := |D₁|)
@@ -625,7 +626,7 @@ theorem exists_abs_rs_fixed_point_sub_le (D : ℝ) :
       _ ≤ (1 / 2) * |qa - qb| := mul_le_mul_of_nonneg_right haK_half (abs_nonneg _)
   have hR_le : perceptronRhat u qb ≤ D ^ 2 := by
     have hm := rhat_mem_Icc hD₁ qb
-      (fun z => integrable_exp_cavityPath_new hu.measurable hD_le qb z)
+      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hD_le qb z)
     simpa only [sq_abs] using hm.2
   have h5 : |a - b| * perceptronRhat u qb ≤ D ^ 2 * |a - b| := by
     calc |a - b| * _ ≤ |a - b| * D ^ 2 := mul_le_mul_of_nonneg_left hR_le (abs_nonneg _)

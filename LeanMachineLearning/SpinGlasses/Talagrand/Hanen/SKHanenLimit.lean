@@ -10,7 +10,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenTheorem
 /-!
 # Hanen's theorem as a limit, and the moments of the limit law (Talagrand, Eq. (1.329)-(1.330))
 
-`sk_hanen_theorem` gives the moments of `√N(⟨σ₁σ₂⟩ - ⟨σ₁⟩⟨σ₂⟩)` with an explicit error. Here
+`sk_spin_covariance_moment_approx` gives the moments of `√N(⟨σ₁σ₂⟩ - ⟨σ₁⟩⟨σ₂⟩)` with an explicit
+error. Here
 they are stated as limits, and the right-hand side is identified with the moments of the law
 `β g ch⁻²Y₁ ch⁻²Y₂ / √(1 - β²α)` of Eq. (1.330) for independent standard Gaussians `g, z₁, z₂`.
 Convergence in law is not claimed.
@@ -60,7 +61,7 @@ theorem sk_hanen_limit (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
         (∫ z : ℝ, (Real.cosh (β * z * Real.sqrt q + h) ^ (2 * k))⁻¹ ∂gaussianReal 0 1) ^ 2)) := by
   intro α a_k
   have hβ₀ : 4 * |β| ^ 2 < 1 := by rwa [sq_abs]
-  obtain ⟨K, hKpos, hK⟩ := sk_hanen_theorem |β| hβ₀ k
+  obtain ⟨K, hKpos, hK⟩ := sk_spin_covariance_moment_approx |β| hβ₀ k
   have hβ' : β ^ 2 ≤ |β| ^ 2 := (sq_abs β).ge
   have hα01 : α ∈ Set.Icc (0 : ℝ) 1 := by
     have := tanh_fourth_sub_two_add_one_mem_Icc (β * Real.sqrt q) h

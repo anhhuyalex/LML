@@ -106,7 +106,8 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   have hrhat_b := rhat_mem_Icc (u := u) (D' := |D|)
     (fun x => (hu.abs_deriv_le x).trans (le_abs_self D)) q
-    (fun z => integrable_exp_cavityPath_new hu.measurable (fun x => hu.le x) q z)
+    (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+      (fun x => hu.le x) q z)
   have hvar_eq : (variance : ℝ) = α * rhat :=
     Real.coe_toNNReal _ (mul_nonneg hα0 hrhat_b.1)
   have hderiv := hasDerivAt_integral_integral_pi_perceptron_smart_path_gaussian_rows

@@ -369,7 +369,8 @@ private lemma rotation_endpoint_pi_div_two_eq
     have hprob_z : IsProbabilityMeasure
         ((gaussianReal 0 1).tilted fun ξ =>
           u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * ξ)) :=
-      isProbabilityMeasure_tilted (integrable_exp_cavityPath_new hu hB_le q (w (Sum.inr ())))
+      isProbabilityMeasure_tilted
+        (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hB_le q (w (Sum.inr ())))
     have hmap_tilt : (((μ₀ ω).prod γ_aux).tilted (fun y => u (Y_fn w y))).map e_aux =
         ((((μ₀ ω).prod γ₂).prod (gaussianReal 0 1)).tilted
           (fun p => (0 : α × (K₂ → ℝ) → ℝ) p.1 +
@@ -402,7 +403,8 @@ private lemma rotation_endpoint_pi_div_two_eq
       have hprob_z : IsProbabilityMeasure
           ((gaussianReal 0 1).tilted fun ξ =>
             u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * ξ)) :=
-        isProbabilityMeasure_tilted (integrable_exp_cavityPath_new hu hB_le q (w (Sum.inr ())))
+        isProbabilityMeasure_tilted
+          (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hB_le q (w (Sum.inr ())))
       simpa using hinner_fact ω w (fun _ => 1)
     simp_rw [hpt]
     exact integral_congr_ae (ae_of_all _ fun _ => by simp)
@@ -435,7 +437,8 @@ private lemma rotation_endpoint_pi_div_two_eq
       have hprob_z : IsProbabilityMeasure
           ((gaussianReal 0 1).tilted fun ξ =>
             u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * ξ)) :=
-        isProbabilityMeasure_tilted (integrable_exp_cavityPath_new hu hB_le q (w (Sum.inr ())))
+        isProbabilityMeasure_tilted
+          (integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu hB_le q (w (Sum.inr ())))
       have h1 := hinner_fact ω w (fun τ =>
         deriv u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * τ r₁) *
           deriv u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * τ r₂))
@@ -1228,7 +1231,8 @@ private lemma abs_integral_interp_deriv_mul_sub_rhat_le_of_pair_bound
     exact hpi.2 hr
   have hrhat_b := rhat_mem_Icc (u := u) (D' := |D|)
     (fun x => (hu.abs_deriv_le x).trans (le_abs_self D)) q
-    (fun z => integrable_exp_cavityPath_new hu.measurable (fun x => hu.le x) q z)
+    (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable
+      (fun x => hu.le x) q z)
   rw [← hφ_w_0, ← hφ_u_0]
   calc |φ_w 0 - rhat * φ_u 0| ≤ K_w * B_err / 2 + |D| ^ 2 * (K_u * B_err / 2) :=
         Real.abs_sub_mul_le_half_of_exists_hasDerivAt hφ_w_pi

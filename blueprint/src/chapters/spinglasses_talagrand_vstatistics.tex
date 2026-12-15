@@ -1450,7 +1450,7 @@ $\nu_{t,s}(|g|)\le\nu_{t,s}(g^2)^{1/2}$ and $\int_0^{\pi/2}|\sin s\cos s|\,ds=\t
 \begin{lemma}[(5.35) integrated over the angle]\label{lem:sg-tal:vstat-cavity-spin-integrated}
 \lean{SpinGlasses.abs_deriv_arith_cavity_spin,
       SpinGlasses.six_mul_sq_mul_exp_le_pow,
-      SpinGlasses.cavity_spin_final,
+      SpinGlasses.add_div_two_le_exp_pow_mul_add_div,
       SpinGlasses.integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt,
       SpinGlasses.exists_abs_sub_cavity_spin_le}
 \leanok
@@ -1469,10 +1469,10 @@ the constant $6n^2e^{6n+12}$ is at most $(24e^{18})^n$.
 \end{proof}
 
 \begin{theorem}[Proposition~5.5.2, (5.77)]\label{thm:sg-tal:vstat-prop-552}
-\lean{SpinGlasses.abs_sub_le_of_five_five_two_chain_aux,
-      SpinGlasses.abs_sub_le_of_five_five_two_chain,
-      SpinGlasses.const_step_five_five_two,
-      SpinGlasses.mul_step_five_five_two,
+\lean{SpinGlasses.abs_mul_sub_mul_mul_le_of_approx_chain,
+      SpinGlasses.abs_mul_sub_mul_mul_le_of_approx_chain_div,
+      SpinGlasses.two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow,
+      SpinGlasses.mul_sq_mul_mul_le_of_le,
       SpinGlasses.exists_abs_sub_pairTripleKernel_le}
 \leanok
 \uses{thm:sg-tal:vstat-prop-551,lem:sg-tal:vstat-cavity-triple-integrated,lem:sg-tal:vstat-cavity-spin-integrated,lem:sg-tal:vstat-overlap-base,prop:sg-tal:vstat-triple-term}
@@ -1494,8 +1494,8 @@ Put $g=\varepsilon_a\varepsilon_bF$, so $g^2=F^2$. Let $X_0=\nu_{t,\pi/2}(\alpha
 The four brackets are bounded by (5.37) integrated (Lemma~\ref{lem:sg-tal:vstat-cavity-triple-integrated}, with $\lambda=\alpha^2$ and (5.34) at $s=0$ for $X_0$ vs.\ $C$), by (5.70), by (5.69) (Theorem~\ref{thm:sg-tal:vstat-prop-551}, for the replica
 type $\iota$ of cardinality $n$) and by (5.35) integrated (Lemma~\ref{lem:sg-tal:vstat-cavity-spin-integrated}). The second moments in the deleted system are replaced by $\nu_t$ at the price $e^{6n}$ in the square roots
 (Lemma~\ref{lem:sg-tal:vstat-overlap-base}\,(i), $|K^c|=3$, $aD\le1$; for the overlap, two replicas). Finally $0\le r^*\le(\alpha D)^2\le1$, $\alpha\le2$ and $\alpha D\le1$ allow all the error terms to be combined
-(the real inequalities \texttt{abs\_sub\_le\_of\_five\_five\_two\_chain} and \texttt{abs\_sub\_le\_of\_five\_five\_two\_chain\_aux}), the constants being $L=2L_2+2e^{12}L_1$ and $K_c=10K+4Ke^{6n}$ with $L_1,L_2$ the maxima of the constants of the four ingredients
-(\texttt{const\_step\_five\_five\_two}, \texttt{mul\_step\_five\_five\_two}).
+(the real inequalities \texttt{abs\_mul\_sub\_mul\_mul\_le\_of\_approx\_chain\_div} and \texttt{abs\_mul\_sub\_mul\_mul\_le\_of\_approx\_chain}), the constants being $L=2L_2+2e^{12}L_1$ and $K_c=10K+4Ke^{6n}$ with $L_1,L_2$ the maxima of the constants of the four ingredients
+(\texttt{two\_mul\_pow\_add\_two\_mul\_exp\_sq\_mul\_pow\_le\_pow}, \texttt{mul\_sq\_mul\_mul\_le\_of\_le}).
 \end{proof}
 
 \begin{lemma}[The derivative at the level of the pair combination and the pair terms]\label{lem:sg-tal:vstat-pair-combination}
@@ -1519,7 +1519,7 @@ $|a^3-\alpha^3|\le 9a^2/(N+1)$, $|C|\le D^2\nu_t(|F|)$, $|E|\le\nu_t(|F|)$, $\nu
 
 \begin{corollary}[Corollary~5.5.3, (5.80)]\label{cor:sg-tal:vstat-derivative-bound}
 \lean{SpinGlasses.exists_abs_pairTerm_le,
-      SpinGlasses.abs_deriv_le_arith_five_five_three,
+      SpinGlasses.le_of_le_eight_mul_of_le_exp_eight_mul,
       SpinGlasses.exists_abs_deriv_integral_le}
 \leanok
 \uses{thm:sg-tal:vstat-prop-552,lem:sg-tal:vstat-pair-combination,cor:sg-tal:vstat-domination,lem:sg-tal:vstat-overlap-base}
@@ -1536,7 +1536,7 @@ where $\nu=\nu_1$ is the end of the smart path, which is the original Gibbs meas
 By Lemma~\ref{lem:sg-tal:vstat-pair-combination} the derivative is, up to $O(1/(N+1))\nu_t(f^2)^{1/2}$, a combination of the pair terms $T(i,j)$, $i\ne j$, with weights $1$, $-2$, $3$ (eight terms at most, constant $2n^2=8$ for $n=2$);
 each is bounded by (5.77) (Theorem~\ref{thm:sg-tal:vstat-prop-552} for the four replicas $\iota=\{1,2,\ast_1,\ast_2\}$ and $F=f\circ(\text{first two})$; \texttt{exists\_abs\_pairTerm\_le}). The averages at time $t$ are replaced by those at time $1$ by Corollary~5.2.3
 (5.19) applied to the nonnegative two-replica observables $f^2$ and $(R_{1,2}-q)^2$, giving $\nu_t(h)\le e^{16}\nu_1(h)$ and hence $\nu_t(h)^{1/2}\le e^8\nu_1(h)^{1/2}$ (this needs $D^2a^3\le1$, which follows from $c_0\ge2$ and $a\le2$; and $a\le2$ follows from $D\ge1$, $a\le aD\le1/c_0$).
-The arithmetic is \texttt{abs\_deriv\_le\_arith\_five\_five\_three}.
+The arithmetic is \texttt{le\_of\_le\_eight\_mul\_of\_le\_exp\_eight\_mul}.
 \end{proof}
 
 \begin{lemma}[Site symmetry (5.84) and the bridge to the original model]\label{lem:sg-tal:vstat-site-symmetry}
@@ -3159,7 +3159,7 @@ The constants $c_0,L,K_c$ do not depend on $s$, $t$, $q$, $r$, $N$, $M$, $\gamma
 \emph{Step 2 (pointwise in $z'$).} For each $z'$ the inner integral over $z$ is bounded by Theorem~\ref{thm:sg-tal:vstat-interp-z-average} at the spin law $\rho=\rho_{b(z')}$ (it is finite and nonzero), with $X(z')^2=\int\!\!\int f^2\,d\nu\,dz$ and $Y(z')^2$ the same for $(R_{1,2}-q)^2$ (the fibers \texttt{fib}); both are bounded by the supremum of the observable, measurable in $z'$ (\texttt{measurable\_integral\_integral\_pi\_interpEffective\_fiber}) and nonnegative.
 \emph{Step 3 (Cauchy--Schwarz over $z'$).} By Lemma~\ref{lem:sg-tal:vstat-formathlib-sqrt-cs}, $\bigl|\int D(z')dz'\bigr|\le A\sqrt{\int X^2}\sqrt{\int Y^2}+B\sqrt{\int X^2}$ when $|D(z')|\le AX(z')Y(z')+BX(z')$; and $\int X^2dz'=\nu_{t,s}(f^2)$, $\int Y^2dz'=\nu_{t,s}((R_{1,2}-q)^2)$ by Fubini in $(z,z')$ (\texttt{interpAvg\_eq\_integral\_fiber}).
 \emph{Step 4 (to the end of the path).} Gr\"onwall (5.19) from $t$ to $1$ (Theorem~\ref{thm:sg-tal:vstat-interp-gronwall}) for the nonnegative two-replica observables $f^2$ and $(R_{1,2}-q)^2$ gives $\nu_{t,s}(h)\le e^{16}\nu_{1,s}(h)$, hence the square roots are bounded with the factor $e^8$; this needs $D^2a^3\le1$, which follows from $c_0\ge2$, $a=M/(N+1)\le2$ ($D\ge1$) and $c_0aD\le1$, and $v=sr\le1$.
-\emph{Step 5 (constants).} With $c_{0,1},L_1,K_{c,1}$ of Theorem~\ref{thm:sg-tal:vstat-interp-z-average}: $c_0=\max(c_{0,1},2)$, $L=8L_1e^{16}$ (from $e^8\cdot e^8$ for the product $XY$, and $e^8\le e^{16}$ for the $L_1\rho$ term), $K_c=(8K_{c,1}+32)e^8$ (the extra term $32D^2a^2/(N+1)\,X\le32(N+1)^{-1/2}X$ by $(aD)^2\le1$); the real arithmetic is \texttt{abs\_deriv\_le\_arith\_five\_five\_three}.
+\emph{Step 5 (constants).} With $c_{0,1},L_1,K_{c,1}$ of Theorem~\ref{thm:sg-tal:vstat-interp-z-average}: $c_0=\max(c_{0,1},2)$, $L=8L_1e^{16}$ (from $e^8\cdot e^8$ for the product $XY$, and $e^8\le e^{16}$ for the $L_1\rho$ term), $K_c=(8K_{c,1}+32)e^8$ (the extra term $32D^2a^2/(N+1)\,X\le32(N+1)^{-1/2}X$ by $(aD)^2\le1$); the real arithmetic is \texttt{le\_of\_le\_eight\_mul\_of\_le\_exp\_eight\_mul}.
 \end{proof}
 \begin{remark}[Comparison with the book: Corollary~5.5.3 for the interpolating system]
 \emph{Book:} Corollary~5.5.3 is for the original (smart-path) system; the proof of Theorem~5.5.8 says that one ``extends (5.83) to the interpolating system'', which needs (5.80) there. The book's hypotheses: $c_0$ such that $c_0\frac M{N+1}D\le1$, $D\ge1$ (5.5), symmetric $u$ (5.2), $v\le1$, $\gamma$ a fixed point of (5.46), $|v-\alpha r^*|\le\rho$, $\alpha=|K|/(N+1)$ ($K$ the three-constraint-deleted system).
@@ -3484,9 +3484,9 @@ Fix $q\in(0,1)$ and let $h=\gamma_{\alpha,q}$. By (5.68) (Lemma~\ref{lem:sg-tal:
 \begin{remark}[Exercise 5.5.7: comparison with the book and with the indirect proof]\label{rem:sg-tal:vstat-exercise-557}
 \emph{Book:} Exercise~5.5.7 (line 12901) asks for a direct proof of (5.93) and suggests proving the relation (5.94) $\partial_q\,\mathbb E\log\mathbb E_\xi\exp\gamma_{\alpha,q}(\theta)=\partial_\alpha(-r(\alpha,q)/2)$; it does not give a solution. Lean proves (5.93) itself, and (5.94) is then the equality of the mixed partials of $W$; (5.94) is not stated separately.
 \emph{(1) Assumed by the book?} The hypotheses are bounded $u$, symmetry (5.2), $\alpha\ge0$, $4e^4\alpha D\le1$ (the book's $L\alpha D\le1$ with $L=4e^4$, the constant of Lemma~5.4.2 in Lean), $q\in(0,1)$, and bounds on $u$, $\partial_1u$, $\partial_1^2u$ and $\partial_2\partial_1u$; all are part of the book's (5.4). Nothing derived by the book is assumed.
-\emph{(2) Needed, weakened?} Compared with the indirect proof (Theorem~\ref{thm:sg-tal:vstat-W-formula}): $D\ge1$ is dropped; the unspecified universal $c_0\ge4e^4$ is replaced by the explicit $4e^4$; the regularity is three bounded derivatives ($\partial_1u$, $\partial_1^2u$, $\partial_2\partial_1u$, via \texttt{PairPotential} and a Lipschitz $w(t,\cdot)$) instead of the full \texttt{PairPotentialTwo}. Theorem~A needs no derivative of $u$ at all, holds for every $q$ and every measurable map $\theta$ into any space, and so reproves (5.92) and the value (5.103) at $q=1$. Symmetry (5.2) is used exactly once, in (F1); without it $\gamma$ is not a stationary point of $G$. The endpoints $q=0,1$ are not covered, as in the indirect proof.
+\emph{(2) Needed, weakened?} Compared with the indirect proof (Theorem~\ref{thm:sg-tal:vstat-W-formula}): $D\ge1$ is dropped; the unspecified universal $c_0\ge4e^4$ is replaced by the explicit $4e^4$; the regularity is three bounded derivatives ($\partial_1u$, $\partial_1^2u$, $\partial_2\partial_1u$, via \texttt{PairPotential} and a Lipschitz $w(t,\cdot)$) instead of the full \texttt{PairPotentialTwo}. Theorem~A needs no derivative of $u$ at all and holds for every $q$ and, in the form \texttt{integral\_integral\_log\_fixedPoint\_eq}, for every measurable map $\theta$ into any space (that general form takes a measurable fixed point $\gamma_\beta$ for each $\beta\in[0,A]$ as data; the book-facing \texttt{Wfun\_eq\_fieldFreeEnergyFunctional} constructs them by Lemma~5.4.2, so no fixed point is assumed there). At $q=1$ the tilt does not depend on $\xi$, so $\gamma_{\alpha,1}(x)=\alpha\,\mathbb E\,u(z,x)$ and Theorem~A gives by hand $W(\alpha,1)=\frac{\alpha^2}2\mathbb E\,u(z,z')$, the limit of the corrected (5.103); this evaluation is not formalized (Lean has the value of $W(\alpha,1)$ only from the indirect route, \texttt{exists\_Wfun\_eq} at $q=1$). Symmetry (5.2) is used exactly once, in (F1); without it $\gamma$ is not a stationary point of $G$. The endpoints $q=0,1$ are not covered, as in the indirect proof.
 \emph{(3) Shorter, stronger?} The proof uses neither $p^*_{N,M}$ nor $N\to\infty$, and the fixed point is never differentiated in $q$ or $\alpha$, so no implicit-function argument for $\gamma_{\alpha,q}$ is needed. The general lemmas (Gibbs variational sandwich, Fubini for two expected Gibbs averages, coupling of two tilted averages, second-order agreement of derivatives) are stated for arbitrary probability spaces and maps.
-\emph{(4) Differences recorded.} The integrated formula $W(\alpha,x)=\frac{\alpha^2}2\mathbb E\,u(z,z')+\frac12\int_x^1r$ of Theorem~\ref{thm:sg-tal:vstat-W-formula} is still proved only by the indirect route; with Theorem~B and the value $W(\alpha,1)=\frac{\alpha^2}2\mathbb E\,u(z,z')$ from Theorem~A it would follow once $q\mapsto W(\alpha,q)$ is known to be continuous at the endpoints.
+\emph{(4) Differences recorded.} The integrated formula $W(\alpha,x)=\frac{\alpha^2}2\mathbb E\,u(z,z')+\frac12\int_x^1r$ of Theorem~\ref{thm:sg-tal:vstat-W-formula} is still proved only by the indirect route; with Theorem~B and the hand evaluation of $W(\alpha,1)$ from Theorem~A described in (2) it would follow once $q\mapsto W(\alpha,q)$ is known to be continuous at the endpoints. Range of $q$: Proposition~5.5.6 (line 12874) states (5.93) for $0\le q\le1$; Theorem~B is a two-sided derivative for $0<q<1$ only, because the coupling bound $\mathbb E|\theta_{q'}-\theta_q|\le(1/\sqrt q+1/\sqrt{1-q})|q'-q|$ and the Gaussian derivative of $A(q)$ degenerate at the endpoints (the same range as the indirect \texttt{exists\_hasDerivAt\_Wfun\_q}).
 \end{remark}
 
 \section{Exercise 5.5.9: Theorem 5.5.8 at rate $K/N$}\label{sec:sg-tal:vstat-exercise-559}
@@ -3503,6 +3503,7 @@ Let $\mu$ be a probability measure and $A$ a measurable function with $|A|\le a$
 \[
  0\le\log\int e^{A}\,d\mu-\int A\,d\mu\le\frac{e^{a}}2\int A^2\,d\mu .
 \]
+The lower bound (Jensen's inequality) holds for every $A$ such that $A$ and $e^{A}$ are integrable.
 If moreover $f$ is measurable with $|f|\le B$ almost everywhere and $\langle\cdot\rangle_A$ denotes the average under $\mu$ tilted by $A$ (density $e^{A}/\int e^{A}d\mu$), then
 \[
  \Bigl|\langle f\rangle_A-\int f\,d\mu-\Bigl(\int fA\,d\mu-\int f\,d\mu\int A\,d\mu\Bigr)\Bigr|\le 3e^{2a}B\int A^2\,d\mu .
@@ -3663,10 +3664,16 @@ There are universal $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{Pa
 Choose $\varphi$ with $\cos\varphi=\sqrt s$ and $\sin\varphi=\sqrt{1-s}$, and apply the extended-cavity form of (5.77) (Theorem~\ref{thm:sg-tal:vstat-prop-552-bg}) with $J=\{k_0,k_1,k_2\}$, background angle $\psi=\varphi$, the cavity spin's external field $\sqrt{1-s}\,z'\sqrt r$, at smart-path time $t=1$, for a fixed $z'$. Both sides of that estimate are averages of the kind covered by Lemma~\ref{lem:sg-tal:vstat-interp-extended-endpoint}: the left side through (2), the right side's $F^2$ and $(R_{1,2}-q)^2$ through (3). By Cauchy--Schwarz in $z'$, $\int\sqrt{A(z')}\sqrt{B(z')}\le\sqrt{\int A}\sqrt{\int B}$, the estimate survives integration over $z'$, and the integrated averages are those of the interpolating system. The extended-cavity overlap $N^{-1}\sum_{i\le N}\sigma^1_i\sigma^2_i+N^{-1}\varepsilon^1\varepsilon^2$ is the overlap $R_{1,2}$ of the $N+1$ glued spins.
 \end{proof}
 
+\begin{remark}[Comparison with the book: (5.77) for the interpolating system]\label{rem:sg-tal:vstat-interp-triple-kernel}
+\emph{Book.} The book states (5.77) (Proposition~5.5.2, line 12743) only along the cavity smart path of Section~5.3, and its proof of Theorem~5.5.8 (line 13107) only says that (5.83) ``extends'' to the interpolating system (5.86)--(5.87). Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel} is therefore not a printed statement: it is a precursor used for Exercise~5.5.9 and is not labelled with a book equation number of its own.
+\emph{Hypotheses.} Those of (5.77): symmetry (5.2), the regularity \texttt{PairPotentialTwo} (part of (5.4)), $D\ge1$ (5.5), the smallness $c_0\frac M{N+1}D\le1$ with a universal $c_0$, $q\in[0,1]$, and a measurable solution $\gamma$ of (5.46). Measurability of $\gamma$ is the implicit hypothesis discussed in Remark~\ref{rem:sg-tal:vstat-prop-552} (the book's $\gamma$ is continuous); no existence of $\gamma$ is assumed, since the statement is for every solution and a solution is supplied by Lemma~5.4.2. The parameter $s\in[0,1]$ is the book's interpolation parameter of (5.86); nothing is assumed on $r$, and $F$ is an arbitrary real function of the spins (no measurability or bound is asked: the spin space is finite).
+\emph{Differences, inherited from (5.77).} The fixed point is taken at the density $\alpha=(M-3)/(N+1)$ of the constraints outside $\{k_0,k_1,k_2\}$, not at the book's $M/N$ (Remark~\ref{rem:sg-tal:vstat-functional-equation-density}; the caller \texttt{exists\_abs\_integral\_interp\_overlap\_mul\_pairProduct\_sub\_le} moves to $M/(N+1)$ with Lemma~\ref{lem:sg-tal:vstat-fixed-point-near}); the error term is $K/\sqrt{N+1}$ times $\nu_s(F^2)^{1/2}$ instead of the printed $K/N$ (Remark~\ref{rem:sg-tal:vstat-prop-552}); and the left side is $\alpha^3$ times the two-replica kernel average, the form of (5.77) in which (5.22) is available. Three distinct constraints are needed, hence $M\ge3$ implicitly.
+\end{remark}
+
 \begin{theorem}[(5.105) at rate $K/N$]\label{thm:sg-tal:vstat-5-105-sharp}
 \lean{SpinGlasses.exists_abs_integral_interp_overlap_mul_pairProduct_sub_le,
       SpinGlasses.integral_interp_overlap_mul_pairProduct_eq,
-      SpinGlasses.abs_overlap_pairProduct_arith, SpinGlasses.abs_interpOverlap_le_one}
+      SpinGlasses.abs_overlap_pairProduct_le_div_of_bounds, SpinGlasses.abs_interpOverlap_le_one}
 \leanok
 \uses{thm:sg-tal:vstat-interp-triple-kernel,lem:sg-tal:vstat-interp-constraint-symmetry,thm:sg-tal:vstat-interp-overlap-unconditional,lem:sg-tal:vstat-fixed-point-near,thm:sg-tal:vstat-rs-theorem}
 \talsource{Exercise~5.5.9; proof of Theorem~5.5.8, (5.105)}
@@ -3715,7 +3722,7 @@ The mean value step of the proof of Theorem~\ref{thm:sg-tal:vstat-rs-theorem} ho
 \end{proof}
 
 \begin{remark}[Exercise 5.5.9: what is proved and what remains]\label{rem:sg-tal:vstat-exercise-559}
-\emph{Book:} Exercise~5.5.9 (line 13109) asks to improve (5.104) to $K/N$ and warns that this ``requires very significant work''. \emph{Proved:} all of it. Theorem~\ref{thm:sg-tal:vstat-rs-sharp} proves (5.104) at rate $K/N$ from two sharpened inputs. First, (5.100) and (5.91) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}): the book's proof of (5.100) compares the new interaction with $\gamma_{\alpha,q}$ and bounds a first absolute moment by the square root of (5.98); comparing with the exact mean field $g_M$ instead makes the first-order term vanish exactly, and $g_M$ is $O(1/N)$-close to $\gamma_{\alpha,q}$ by a contraction argument. Second, (5.105) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-5-105-sharp}): by symmetry between constraints (Lemma~\ref{lem:sg-tal:vstat-interp-constraint-symmetry}) the triple sum $T$ reduces to one triple of distinct constraints, the interpolating system is the extended cavity system at the end of the spin smart path (Lemma~\ref{lem:sg-tal:vstat-interp-extended-endpoint}), and (5.77) there (Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel}) with $f=\varepsilon_1\varepsilon_2(R_{1,2}-q)$ has error $L\alpha^2D\,\nu_s(f^2)+(K/\sqrt N)\nu_s(f^2)^{1/2}$, which is $K/N$ because $\nu_s(f^2)=\nu_s((R_{1,2}-q)^2)\le K/N$ by (5.83). The book's own proof bounds $|T-r|\le4$ and so keeps only $\nu_s((R_{1,2}-q)^2)^{1/2}\le K/\sqrt N$. \emph{Hypotheses:} exactly those of Theorem~5.5.8 (symmetric $u$ with two bounded derivatives in the sense of \texttt{PairPotentialTwo}, $D\ge1$, $c_0\alpha D\le1$, a solution of (5.46), (5.81), (5.82)); $c_0$ is universal and $K$ depends only on $u$, as in the book. \emph{Kept:} the $K/\sqrt N$ Theorem~\ref{thm:sg-tal:vstat-rs-theorem} formalizes the book's own, shorter proof; Theorem~\ref{thm:sg-tal:vstat-rs-sharp} implies it, since $1/(N+1)\le1/\sqrt{N+1}$, but it is kept as the formalization of the printed argument. A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_9\_note.md}.
+\emph{Book:} Exercise~5.5.9 (line 13109) asks to improve (5.104) to $K/N$ and warns that this ``requires very significant work''. \emph{Proved:} all of it. Theorem~\ref{thm:sg-tal:vstat-rs-sharp} proves (5.104) at rate $K/N$ from two sharpened inputs. First, (5.100) and (5.91) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}): the book's proof of (5.100) compares the new interaction with $\gamma_{\alpha,q}$ and bounds a first absolute moment by the square root of (5.98); comparing with the exact mean field $g_M$ instead makes the first-order term vanish exactly, and $g_M$ is $O(1/N)$-close to $\gamma_{\alpha,q}$ by a contraction argument. Second, (5.105) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-5-105-sharp}): by symmetry between constraints (Lemma~\ref{lem:sg-tal:vstat-interp-constraint-symmetry}) the triple sum $T$ reduces to one triple of distinct constraints, the interpolating system is the extended cavity system at the end of the spin smart path (Lemma~\ref{lem:sg-tal:vstat-interp-extended-endpoint}), and (5.77) there (Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel}) with $f=\varepsilon_1\varepsilon_2(R_{1,2}-q)$ has error $L\alpha^2D\,\nu_s(f^2)+(K/\sqrt N)\nu_s(f^2)^{1/2}$, which is $K/N$ because $\nu_s(f^2)=\nu_s((R_{1,2}-q)^2)\le K/N$ by (5.83). The book's own proof bounds $|T-r|\le4$ and so keeps only $\nu_s((R_{1,2}-q)^2)^{1/2}\le K/\sqrt N$. \emph{Hypotheses:} exactly those of Theorem~5.5.8 (symmetric $u$ with two bounded derivatives in the sense of \texttt{PairPotentialTwo}, $D\ge1$, $c_0\alpha D\le1$, a solution of (5.46), (5.81), (5.82)); $c_0$ is universal and $K$ depends only on $u$, as in the book. In detail: (i) the solution $(q,r,\gamma)$ is a universally quantified hypothesis, so its existence is not assumed (it is proved in Theorem~\ref{thm:sg-tal:vstat-rs-existence}, as in the book's Theorem~5.5.4); $\gamma$ must be measurable, an implicit hypothesis since the book's $\gamma$ is a bounded continuous function (Remark~\ref{rem:sg-tal:vstat-comparison-558}); $r\ge0$ and $q\in[0,1]$ are derived from (5.81)--(5.82), not assumed. (ii) Theorem~\ref{thm:sg-tal:vstat-pstar-sharp} needs less than Theorem~5.5.8: $u$ bounded, jointly measurable, symmetric and continuous in its second argument (all consequences of (5.2) and (5.4)), $4e^4\alpha D\le1$ and any real $q$; the book's $D\ge1$ enters only in (5.91), to get $M\le2(N+1)$ steps in the telescoping. (iii) In Theorem~\ref{thm:sg-tal:vstat-5-105-sharp} the bounded quantity is $\nu_s((R_{1,2}-q)(T-r))$ for $s\in[0,1]$; by the derivative formula (\texttt{hasDerivAt\_interpPressure}, on $0<s<1$) it is $-2$ times the left side of the printed (5.105), and the two-replica product carries $k_3$ as corrected in Remark~\ref{rem:sg-tal:vstat-comparison-interp-derivative}. (iv) The interpolating form of (5.77) used here is not printed in the book; its differences are in Remark~\ref{rem:sg-tal:vstat-interp-triple-kernel}. The case $M\le2$, where (5.77) is not available, is handled directly. \emph{Kept:} the $K/\sqrt N$ Theorem~\ref{thm:sg-tal:vstat-rs-theorem} formalizes the book's own, shorter proof; Theorem~\ref{thm:sg-tal:vstat-rs-sharp} implies it, since $1/(N+1)\le1/\sqrt{N+1}$, but it is kept as the formalization of the printed argument. A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_9\_note.md}.
 \end{remark}
 
 \section{Errata and differences from the book: Chapter 5}\label{sec:sg-tal:vstat-errata}
@@ -3764,8 +3771,10 @@ different power of $N$ than the statement), \emph{missing hypothesis} (the proof
  $w(S^2_{k_1,s},S^2_{k_3,s})$; the heuristic principle (2.58) is replaced by an exact computation. The rate $K/\sqrt N$ of (5.104) is correct as printed (it comes from the Cauchy--Schwarz step with the bounded factor $|T-r|\le4$) and needs (5.83) for the interpolating system, which Lean proves for every $M$.
  Severity: misprints. Remark~\ref{rem:sg-tal:vstat-comparison-interp-derivative}.
 \item \textbf{Section 5.5, Exercise 5.5.7 (line 12901) and (5.93).} The book asks for a direct proof of (5.93) and gives none. Lean proves (5.93) directly, through a variational functional that is stationary to second order at $\gamma_{\alpha,q}$,
- under weaker hypotheses than the indirect route (no $D\ge1$, the explicit constant $4e^4$, three bounded derivatives of $u$). Severity: skipped step (exercise solved). Remark~\ref{rem:sg-tal:vstat-exercise-557}.
+ under weaker hypotheses than the indirect route (no $D\ge1$, the explicit constant $4e^4$, three bounded derivatives of $u$), for $0<q<1$ only (Proposition~5.5.6 states $0\le q\le1$; the endpoints are open, as for the indirect route).
+ Severity: skipped step (exercise solved). Remark~\ref{rem:sg-tal:vstat-exercise-557}.
 \item \textbf{Section 5.5, Exercise 5.5.9 (line 13109) and the rate of (5.100)--(5.105).} The book's proof of (5.100) gives $K/\sqrt N$ because it compares the new interaction with $\gamma_{\alpha,q}$ through a first absolute moment.
  Comparing with the exact mean field of the old system makes the first-order term vanish and gives $K/N$ for (5.100) and (5.91); (5.105) also holds at rate $K/N$ through (5.77) for the interpolating system, so (5.104) holds at rate $K/N$. Severity: weaker rate (exercise solved).
+ The interpolating form of (5.77) is not printed; it inherits the density $(M-3)/(N+1)$ and the $K/\sqrt N$ error of (5.77) (Remark~\ref{rem:sg-tal:vstat-interp-triple-kernel}).
  Remark~\ref{rem:sg-tal:vstat-exercise-559}.
 \end{itemize}

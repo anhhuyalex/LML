@@ -545,32 +545,21 @@ theorem tendsto_inv_mul_log_intervalIntegral_exp_natCast_mul {a b x₀ : ℝ} {f
   have hf₀_meas : Measurable f₀ := by
     classical exact hf_cont.measurable_piecewise continuous_zero.continuousOn measurableSet_Icc
   have hf₀_eq : ∀ x ∈ Icc a b, f₀ x = f x := fun x hx => Set.piecewise_eq_of_mem _ _ _ hx
-  have hsupp : x₀ ∈ (volume.restrict (Icc a b)).support := mem_support_volume_restrict_Icc hab hx₀
-  have hf₀_contAt : ContinuousWithinAt f₀ (Icc a b) x₀ :=
-    (hf_cont x₀ hx₀).congr hf₀_eq (hf₀_eq x₀ hx₀)
-  -- Use `tendsto_inv_mul_log_integral_exp_mul_atTop` so `x₀` may be an endpoint of `[a, b]`
+  -- Continuity within `[a, b]` only, so that `x₀` may be an endpoint of `[a, b]`
   have hf₀_top : ∀ᵐ x ∂(volume.restrict (Icc a b)), f₀ x ≤ f₀ x₀ := by
     rw [ae_restrict_iff' measurableSet_Icc]
     exact ae_of_all _ fun x hx => by rw [hf₀_eq x hx, hf₀_eq x₀ hx₀]; exact hmax hx
-  have hlow : ∀ ε > 0, 0 < (volume.restrict (Icc a b)) {x | f₀ x₀ - ε < f₀ x} := by
-    intro ε hε
-    have hev : ∀ᶠ x in 𝓝[Icc a b] x₀, f₀ x₀ - ε < f₀ x :=
-      hf₀_contAt.eventually (lt_mem_nhds (by linarith : f₀ x₀ - ε < f₀ x₀))
-    rw [eventually_nhdsWithin_iff] at hev
-    obtain ⟨U, hU_sub, hU_open, hx₀U⟩ := mem_nhds_iff.1 hev
-    have hU_pos : 0 < (volume.restrict (Icc a b)) U :=
-      (Measure.mem_support_iff_forall x₀).1 hsupp U (hU_open.mem_nhds hx₀U)
-    rw [Measure.restrict_apply' measurableSet_Icc] at hU_pos ⊢
-    exact lt_of_lt_of_le hU_pos (measure_mono fun x ⟨hxU, hxI⟩ => ⟨hU_sub hxU hxI, hxI⟩)
   have hint : Integrable (fun x => Real.exp (0 * f₀ x)) (volume.restrict (Icc a b)) := by
     simp only [zero_mul, Real.exp_zero]
     exact (integrableOn_const measure_Icc_lt_top.ne :
       IntegrableOn (fun _ : ℝ => (1 : ℝ)) (Icc a b))
-  have hmain := tendsto_inv_mul_log_integral_exp_natCast_mul (μ := volume.restrict (Icc a b))
-    hf₀_meas hf₀_top hint hlow
+  have hmain := (tendsto_inv_mul_log_integral_exp_mul_of_continuousWithinAt hf₀_meas hf₀_top
+    (ae_restrict_mem measurableSet_Icc) ((hf_cont x₀ hx₀).congr hf₀_eq (hf₀_eq x₀ hx₀))
+    (mem_support_volume_restrict_Icc hab hx₀) hint).comp tendsto_natCast_atTop_atTop
   rw [hf₀_eq x₀ hx₀] at hmain
   refine hmain.congr fun n => ?_
-  rw [intervalIntegral.integral_of_le hab.le, ← integral_Icc_eq_integral_Ioc]
+  rw [Function.comp_apply, intervalIntegral.integral_of_le hab.le,
+    ← integral_Icc_eq_integral_Ioc]
   congr 2
   exact setIntegral_congr_fun measurableSet_Icc fun x hx => by rw [hf₀_eq x hx]
 

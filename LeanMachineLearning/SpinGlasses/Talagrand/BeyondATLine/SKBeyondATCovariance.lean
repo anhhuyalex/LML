@@ -111,7 +111,7 @@ Put `M = N + 1`, `Δ = ν(|R_{1,2} - q|³)` and `E = K(β) (Δ + M^{-3/2})`.  Th
 `ν(((σ¹ - σ²)(σ³ - σ⁴)/M)²) = 4 c₂ / (M D₁) + 𝓡₁` and `ν((R_{1,2} - q)²) = A² + 2B² + C² + 𝓡₂`
 with `|𝓡₁| ≤ 16 E/δ`, `|𝓡₂| ≤ K(β, δ) E`, and `|A² + 2B² + C²| ≤ K(β, δ)/M`.  No condition
 `4 β² < 1` and no moment bound on `R_{1,2} - q` is used. -/
-theorem sk_lemma_194 (N : ℕ) (β q h qhat δ : ℝ)
+theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat δ : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂(gaussianReal 0 1) = q)
     (hqhat : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1) = qhat)
     (hδ : 0 < δ) (hD₁ : δ ≤ |1 - β ^ 2 * (1 - 2 * q + qhat)|)

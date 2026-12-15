@@ -429,7 +429,7 @@ Let $G_N$ be the Gibbs measure of $-H_N$ and $m_N(\sigma)=N^{-1}\sum_i\sigma_i$,
 configurations with $m_N\in S$ divided by $Z_N$. Write $\varphi$ for the objective of Proposition~\ref{prop:sg-tal:hop-maximizers}.
 \begin{enumerate}
 \item For every $S\subseteq\mathbb R$ and $b\in\mathbb R$ with $\varphi\le b$ on $S\cap[-1,1]$, the unnormalized mass of $\{m_N\in S\}$ is at most
-$(N+1)e^{Nb}$. Dividing by $Z_N$ and using Proposition~\ref{prop:sg-tal:hop-partition-grouping} at any grid index $0\le j\le N$ gives the finite estimate (4.14) for every $N\ge1$: $G_N\{m_N\in S\}\le L(N+1)^2\exp\bigl(N(b-\varphi(t_j))\bigr)$, $L=e^2/(2\sqrt{2\pi})$, $t_j=(2j-N)/N$. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then $G_N\{m_N\in S\}\to0$.
+$(N+1)e^{Nb}$. Dividing by $Z_N$ and using Proposition~\ref{prop:sg-tal:hop-partition-grouping} at any grid index $0\le j\le N$ gives the finite estimate (4.14) for every $N\ge1$: $G_N\{m_N\in S\}\le L(N+1)^2\exp\bigl(N(b-\varphi(t_j))\bigr)$, $L=e^2/(2\sqrt{2\pi})$, $t_j=(2j-N)/N$. The Lean statement takes the spins indexed by any finite set of $N$ elements, so the large deviation bounds of the inference chapter use the same estimate. If moreover $b<\varphi(t_0)$ for some $t_0\in[-1,1]$, then $G_N\{m_N\in S\}\to0$.
 \item (All real $\beta,h$.) If $\varepsilon>0$ and every point of $S\cap[-1,1]$ is at distance at least $\varepsilon$ from every maximizer of $\varphi$ on $[-1,1]$,
 then $G_N\{m_N\in S\}\to0$.
 \item If $m$ is the only maximizer, then $G_N\{|m_N-m|<\varepsilon\}\to1$ for every $\varepsilon>0$. This holds for $h>0$ (with $m$ the positive root),

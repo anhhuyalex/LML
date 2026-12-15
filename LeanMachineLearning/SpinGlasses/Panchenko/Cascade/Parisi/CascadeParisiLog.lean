@@ -65,8 +65,8 @@ theorem identDistrib_cascadeMarkedSum_succ_root {Ω : Type*} [MeasurableSpace Ω
         (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
         (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l))) P P := by
   have h𝔡p : ∀ p, IsProbabilityMeasure (𝔡 p) := fun p => by rw [h𝔡 p]; infer_instance
-  obtain ⟨hfin, hpos, hmom⟩ := cascadeSubtree_unmarked_facts r ζ hζ0 hζ1 hmono nu rate hmu ρ 𝔡
-    h𝔡 D hDm hD hDlaw g hg hg0 hgf hgm
+  obtain ⟨hfin, hpos, hmom⟩ := ae_cascadeMarkedSum_lt_top_ne_zero_and_lintegral_rpow_lt_top r ζ hζ0
+    hζ1 hmono nu rate hmu ρ 𝔡 h𝔡 D hDm hD hDlaw g hg hg0 hgf hgm
   obtain ⟨σ, hσ⟩ : ∃ σ : Measure ((Σ p : ℕ, Fin p → ℕ) →
       (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)), σ = Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ =>
         𝔡 (v.1 + 1) := ⟨_, rfl⟩
@@ -149,7 +149,8 @@ theorem identDistrib_cascadeMarkedSum_succ_root {Ω : Type*} [MeasurableSpace Ω
 
 /-- Integrability of the logarithm and almost sure positivity and finiteness of the unmarked
 partition sum at depth `r + 1`. -/
-theorem cascadeMarkedSum_succ_log_facts {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem integrable_log_cascadeMarkedSum_succ_and_ae_pos_lt_top {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω}
     [IsProbabilityMeasure P] (r : ℕ) (ζ : ℕ → ℝ) (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     (hmono : StrictMono ζ) (nu : (p : ℕ) → ℕ → Measure ℝ) [∀ p k, IsProbabilityMeasure (nu p k)]
     (rate : (p : ℕ) → ℕ → ℝ≥0)
@@ -259,8 +260,8 @@ theorem integral_log_cascade_ratio_eq {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     nu rate hmu ρ 𝔡 h𝔡 D hDm hD hDlaw (fun _ => 1) measurable_const hg0 hgf
     (fun k hk => by have : k = r := by omega
                     subst this; exact hgm) Xf hXm hXint hXrec
-  obtain ⟨hlogS, hSpos, hSfin⟩ := cascadeMarkedSum_succ_log_facts r ζ hζ0 hζ1 hmono nu rate hmu ρ
-    𝔡 h𝔡 D hDm hD hDlaw (fun _ => 1) measurable_const hg0 hgf hgm
+  obtain ⟨hlogS, hSpos, hSfin⟩ := integrable_log_cascadeMarkedSum_succ_and_ae_pos_lt_top r ζ hζ0 hζ1
+    hmono nu rate hmu ρ 𝔡 h𝔡 D hDm hD hDlaw (fun _ => 1) measurable_const hg0 hgf hgm
   have hlogm : Measurable fun x : ℝ≥0∞ => Real.log x.toReal :=
     Real.measurable_log.comp ENNReal.measurable_toReal
   set X₀ := Xf 0 fun i => i.elim0 with hX₀

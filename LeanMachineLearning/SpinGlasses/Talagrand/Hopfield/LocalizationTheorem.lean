@@ -92,11 +92,6 @@ private theorem count_arith {M N l E : ℝ} (hMN : M ≤ N) (hl : 0 ≤ l) (hE :
   have := mul_nonneg (mul_nonneg hl hE) (sub_nonneg.2 hMN)
   nlinarith
 
-/-- Final arithmetic: far, big-ball and annulus bounds add up to `(11 + 12 l N) E`. -/
-private theorem final_arith {a b c N l E : ℝ} (ha : a ≤ 5 * E) (hb : b ≤ 6 * E)
-    (hc : c ≤ 12 * l * N * E) : a + b + c ≤ (11 + 12 * l * N) * E := by
-  linarith
-
 /-- **Theorem 4.3.2, smoothed form.** There is a universal `L ≥ 1` such that for `0 < ρ₀ ≤ m`
 there is `K > 0` with the following property. With sign rows as in
 `exists_const_integral_measureReal_smoothedGibbs_region_le`, `β ≥ 1`, `h ≥ 0`,
@@ -287,7 +282,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
             (integrable_finsetSum _ fun p _ => integrable_finsetSum _ fun j _ => hint _))
           (Filter.Eventually.of_forall hpt)
     _ ≤ (11 + 12 * l * N) * Real.exp (-(θ * N)) := by
-        rw [hsum]; exact final_arith hFarB hBigB hAnnSum
+        rw [hsum]; linarith [hFarB, hBigB, hAnnSum]
     _ ≤ K * Real.exp (-(N / K)) := hK (Fintype.card ι) (Nat.cast_nonneg _)
 
 /-- Square-root load bookkeeping for the transfer radius: `2 √(M / (β N)) ≤ ρ₀ / 2`. -/

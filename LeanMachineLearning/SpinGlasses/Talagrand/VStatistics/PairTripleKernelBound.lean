@@ -19,10 +19,11 @@ distinct replicas `a ≠ b`, three distinct constraints `k₀, k₁, k₂`, `K =
 fixed point `γ` of (5.46) for `α = |K|/(N+1)`, the quantity `α³ C_{a,b}` of (5.21) is within
 `Lⁿ α² D ν_t(F²)^{1/2} ν_t((R₁₂ - q)²)^{1/2} + Kc/√(N+1) ν_t(F²)^{1/2}` of `α r* ν_t(ε_a ε_b F)`.
 
-* `SpinGlasses.abs_sub_le_of_five_five_two_chain_aux`,
-  `SpinGlasses.abs_sub_le_of_five_five_two_chain`: the real-number bookkeeping chaining (5.70),
-  (5.69), (5.37), (5.35);
-* `SpinGlasses.const_step_five_five_two`, `SpinGlasses.mul_step_five_five_two`: constants;
+* `SpinGlasses.abs_mul_sub_mul_mul_le_of_approx_chain`,
+  `SpinGlasses.abs_mul_sub_mul_mul_le_of_approx_chain_div`: the real-number bookkeeping chaining
+  (5.70), (5.69), (5.37), (5.35);
+* `SpinGlasses.two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow`,
+  `SpinGlasses.mul_sq_mul_mul_le_of_le`: constants;
 * `SpinGlasses.exists_abs_sub_pairTripleKernelBg_le`: **(5.77)** for the interpolating system
   with a background angle `φ` and a spin law `ρ`, assembled from
   `exists_abs_integral_cavityBg_interp_sub_le` ((5.69), (5.70), via Theorem 5.4.3 for the extended
@@ -82,8 +83,10 @@ theorem integral_integral_pi_tilted_bgEff_deleted_le_exp_mul {N M : ℕ} {R : Ty
   have h := abs_pairFieldSum_sub_of_subset (c := c) hu.abs_le (Finset.subset_univ K) S'
   simpa [pairFieldEnergy_def, Fintype.card_fin, abs_sub_comm] using h
 
-/-- Real-number bookkeeping behind Proposition 5.5.2: chain (5.70), (5.69), (5.37), (5.35). -/
-theorem abs_sub_le_of_five_five_two_chain_aux
+/-- **Chaining four approximations.** If `X₀ ≈ rs Y_d`, `Y₀ ≈ Y_d`, `X₀ ≈ C` and `Y₀ ≈ E` with the
+errors of (5.70), (5.69), (5.37) and (5.35), then `|α C - α rs E|` is bounded by the sum of those
+errors; this is the real-number part of Talagrand's Proposition 5.5.2. -/
+theorem abs_mul_sub_mul_mul_le_of_approx_chain
     {α D rs a s s2 e A B Ad Bd C E X0 Y0 Yd L1 K1 L2 K2 : ℝ}
     (hα0 : 0 ≤ α) (hα2 : α ≤ 2) (hD : 0 ≤ D) (hαD : α * D ≤ 1) (haD : a * D ≤ 1)
     (ha0 : 0 ≤ a) (hrs0 : 0 ≤ rs) (hrs : rs ≤ (α * D) ^ 2) (hs2 : 0 ≤ s2) (hs : s2 ≤ s)
@@ -195,10 +198,11 @@ theorem abs_sub_le_of_five_five_two_chain_aux
   linarith [hkey1, hkey2, hkey3, hkey4]
 
 
-/-- Real-number bookkeeping behind Proposition 5.5.2, with the errors written as `K / √(N+1)` and
+/-- **Chaining four approximations, size-dependent form.** As
+`abs_mul_sub_mul_mul_le_of_approx_chain`, with the errors written as `K / √(N+1)` and
 `K / (N+1)` (`sr = √(N+1)`, `m = N+1`); the four error constants of (5.70), (5.69), (5.37), (5.35)
 are each bounded by a common one. -/
-theorem abs_sub_le_of_five_five_two_chain {α D rs a sr m e A B Ad Bd C E X0 Y0 Yd : ℝ}
+theorem abs_mul_sub_mul_mul_le_of_approx_chain_div {α D rs a sr m e A B Ad Bd C E X0 Y0 Yd : ℝ}
     {L1 K1 L2 K2 L1a K1a L1b K1b L2a K2a L2b K2b : ℝ}
     (hα0 : 0 ≤ α) (hα2 : α ≤ 2) (hD : 0 ≤ D) (hαD : α * D ≤ 1) (haD : a * D ≤ 1)
     (ha0 : 0 ≤ a) (hrs0 : 0 ≤ rs) (hrs : rs ≤ (α * D) ^ 2) (hsr : 0 < sr) (hsm : sr ≤ m)
@@ -220,17 +224,17 @@ theorem abs_sub_le_of_five_five_two_chain {α D rs a sr m e A B Ad Bd C E X0 Y0 
   have h69' : |Y0 - Yd| ≤ L1 * (α * D) * Ad * Bd + K1 / sr * Ad := h69.trans (by gcongr)
   have h37' : |X0 - C| ≤ α ^ 2 * (L2 * D ^ 2 * A * B + K2 / m * A) := h37.trans (by gcongr)
   have h35' : |Y0 - E| ≤ L2 * (a * D) ^ 2 * A * B + K2 / m * A := h35.trans (by gcongr)
-  have h := abs_sub_le_of_five_five_two_chain_aux (s := 1 / sr) (s2 := 1 / m) hα0 hα2 hD hαD haD
+  have h := abs_mul_sub_mul_mul_le_of_approx_chain (s := 1 / sr) (s2 := 1 / m) hα0 hα2 hD hαD haD
     ha0 hrs0 hrs (by positivity) (one_div_le_one_div_of_le hsr hsm) he hA hB hBd0 hAd hBd hL1 hK1
     hL2 hK2 (by rw [e1] at h70'; exact h70') (by rw [e1] at h69'; exact h69')
     (by rw [e2] at h37'; exact h37') (by rw [e2] at h35'; exact h35')
   rw [e1]
   exact h
 
-/-- Constant bookkeeping for Proposition 5.5.2: for `n ≥ 1`,
+/-- The constants of Proposition 5.5.2 combine into one power: for `n ≥ 1`,
 `2 Lₘ₂ⁿ + 2 (e⁶ⁿ)² Lₘ₁ⁿ ≤ (2 Lₘ₂ + 2 e¹² Lₘ₁)ⁿ`. -/
-theorem const_step_five_five_two {Lm1 Lm2 : ℝ} (hLm1 : 0 ≤ Lm1) (hLm2 : 0 ≤ Lm2) {n : ℕ}
-    (hn : 1 ≤ n) :
+theorem two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow {Lm1 Lm2 : ℝ} (hLm1 : 0 ≤ Lm1)
+    (hLm2 : 0 ≤ Lm2) {n : ℕ} (hn : 1 ≤ n) :
     2 * Lm2 ^ n + 2 * Real.exp (6 * n) ^ 2 * Lm1 ^ n ≤ (2 * Lm2 + 2 * Real.exp 12 * Lm1) ^ n := by
   have hn0 : n ≠ 0 := by omega
   have h2 : (2 : ℝ) ≤ 2 ^ n :=
@@ -248,8 +252,9 @@ theorem const_step_five_five_two {Lm1 Lm2 : ℝ} (hLm1 : 0 ≤ Lm1) (hLm2 : 0 �
   exact (add_le_add a1 a2).trans (pow_add_pow_le (mul_nonneg two_pos.le hLm2)
     (mul_nonneg (mul_nonneg two_pos.le (Real.exp_pos _).le) hLm1) hn0)
 
-/-- Final multiplication step of Proposition 5.5.2. -/
-theorem mul_step_five_five_two {c L α D A B : ℝ} (hc : c ≤ L) (hD : 0 ≤ D) (hA : 0 ≤ A)
+/-- Raising the constant: `c ≤ L` gives `c α² D (A B) ≤ L α² D A B` for `D, A, B ≥ 0`
+(the last step of Proposition 5.5.2). -/
+theorem mul_sq_mul_mul_le_of_le {c L α D A B : ℝ} (hc : c ≤ L) (hD : 0 ≤ D) (hA : 0 ≤ A)
     (hB : 0 ≤ B) : c * α ^ 2 * D * (A * B) ≤ L * α ^ 2 * D * A * B := by
   have := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right
     (mul_le_mul_of_nonneg_right hc (sq_nonneg α)) hD) (mul_nonneg hA hB)
@@ -504,7 +509,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
     nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hD0 : 0 < D := lt_of_lt_of_le one_pos hD1
   have haD1 : 1 / D * D = 1 := by field_simp
-  have key := abs_sub_le_of_five_five_two_chain (α := α) (D := D) (a := 1 / D)
+  have key := abs_mul_sub_mul_mul_le_of_approx_chain_div (α := α) (D := D) (a := 1 / D)
     (sr := √((N : ℝ) + 1)) (m := (N : ℝ) + 1) (e := Real.exp (6 * n)) (L1 := L0 ^ n)
     (K1 := Km) (L2 := Lm2 ^ n) (K2 := Km) hα0 hα2 hD hαD (by rw [haD1]) (by positivity) hrs.1
     (by simpa using hrs.2) (Real.sqrt_pos.2 hm0) hsm (Real.exp_pos _).le (Real.sqrt_nonneg _)
@@ -524,7 +529,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
     fun _ _ _ => by ring
   rw [hrw]
   refine key.trans (add_le_add ?_ le_rfl)
-  exact mul_step_five_five_two (const_step_five_five_two hL0 hLm2 (by omega))
+  exact mul_sq_mul_mul_le_of_le (two_mul_pow_add_two_mul_exp_sq_mul_pow_le_pow hL0 hLm2 (by omega))
     hD (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
 
 /-- **Proposition 5.5.2 (5.77), in the form needed for Corollary 5.5.3.**  For `n` replicas

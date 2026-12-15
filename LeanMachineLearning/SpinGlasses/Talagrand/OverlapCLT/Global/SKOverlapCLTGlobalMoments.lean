@@ -58,7 +58,7 @@ theorem sk_T_single_square_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
   refine ⟨C, hC0, fun β h q hfix hb N => ?_⟩
   intro E bmean Tg A qh α
   have h1 := hC β h q hfix hb N
-  obtain ⟨-, -, hX0, -⟩ := single_coeff_facts (by linarith) h q hfix
+  obtain ⟨-, -, hX0, -⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
   let Tf : Fin (j + 2) → (FinPairs (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ :=
     fun i g ρ => ((N + 1 : ℝ)⁻¹ * ∑ v : Fin (N + 1),
         (if decide (i.val < 2) = true then (ρ x v : ℝ) - bmean g v else bmean g v) *

@@ -72,15 +72,9 @@ theorem abs_pStar_increment_sub_Epress_le {N M : ℕ} {u : ℝ → ℝ → ℝ} 
   have hE : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) => pairFieldEnergy c u (θ p.1 p.2) :=
     (measurable_pairFieldSum hum c univ measurable_pi_apply).comp
       (measurable_pi_iff.mpr fun i => by dsimp [θ]; fun_prop)
-  have hVb (S : Fin M → ℝ) : pairFieldEnergy c u S ≤ |c| / 2 * (M : ℝ) ^ 2 * D := by
-    refine (le_abs_self _).trans ?_
-    simpa only [pairFieldEnergy_def, card_univ, Fintype.card_fin] using
-      abs_pairFieldSum_le (c := c) hu (univ : Finset (Fin M)) S
   have hprob (z : Fin M → ℝ) :
       IsProbabilityMeasure (P.tilted fun ξ => pairFieldEnergy c u (θ z ξ)) :=
-    isProbabilityMeasure_tilted_of_ae_le
-      (hE.comp (measurable_const.prodMk measurable_id)).aemeasurable
-      (ae_of_all _ fun ξ => hVb (θ z ξ))
+    isProbabilityMeasure_pi_tilted_pairFieldEnergy hum hu c q z
   have hsum {n : ℕ} (s : Fin n → ℝ) (x : ℝ) : |c * ∑ k, u (s k) x| ≤ c * n * D := by
     simpa using abs_mul_sum_le_mul_card_mul_of_abs_le hc univ _ fun k _ => hu (s k) x
   let T (z' ξ' : ℝ) := √q * z' + √(1 - q) * ξ'

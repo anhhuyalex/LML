@@ -33,7 +33,7 @@ Proposition 5.5.2.
 * `SpinGlasses.integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt`: `E⟨|f|⟩ ≤ E⟨f²⟩^{1/2}` for
   the smart-path Gibbs measures;
 * `SpinGlasses.abs_deriv_arith_cavity_spin`, `SpinGlasses.six_mul_sq_mul_exp_le_pow`,
-  `SpinGlasses.cavity_spin_final`: the real arithmetic of the proof.
+  `SpinGlasses.add_div_two_le_exp_pow_mul_add_div`: the real arithmetic of the proof.
 -/
 
 @[expose] public section
@@ -115,8 +115,9 @@ theorem six_mul_sq_mul_exp_le_pow (n : ℕ) :
         gcongr
       _ = _ := by ring
 
-/-- The closing arithmetic of `exists_abs_sub_cavity_spin_le`. -/
-theorem cavity_spin_final (n : ℕ) {a m s₁ s₂ : ℝ} (hs₁ : 0 ≤ s₁) (hs₂ : 0 ≤ s₂) :
+/-- Half of the two error terms of `exists_abs_sub_cavity_spin_le` is at most
+`(24 e¹⁸)ⁿ a² s₁ s₂ + 6 n² e¹²ⁿ s₁ / m`; this closes that proof. -/
+theorem add_div_two_le_exp_pow_mul_add_div (n : ℕ) {a m s₁ s₂ : ℝ} (hs₁ : 0 ≤ s₁) (hs₂ : 0 ≤ s₂) :
     (12 * (n : ℝ) ^ 2 * Real.exp (6 * n + 12) * a ^ 2 * s₁ * s₂ +
         12 * (n : ℝ) ^ 2 * Real.exp (12 * n) * (1 / m) * s₁) / 2 ≤
       (24 * Real.exp 18) ^ n * a ^ 2 * s₁ * s₂ + 6 * (n : ℝ) ^ 2 * Real.exp (12 * n) / m * s₁ := by
@@ -310,7 +311,7 @@ theorem exists_abs_sub_cavity_spin_le :
   have key := Real.abs_sub_le_half_of_abs_deriv_le hder hbd
   simp only [hψ] at key
   refine key.trans ?_
-  exact cavity_spin_final (Fintype.card ι) (m := (N : ℝ) + 1) (Real.sqrt_nonneg _)
+  exact add_div_two_le_exp_pow_mul_add_div (Fintype.card ι) (m := (N : ℝ) + 1) (Real.sqrt_nonneg _)
     (Real.sqrt_nonneg _)
 
 

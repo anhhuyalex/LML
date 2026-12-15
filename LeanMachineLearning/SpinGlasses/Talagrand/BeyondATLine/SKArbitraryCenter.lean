@@ -186,7 +186,8 @@ theorem sk_overlap_center_indicator (β h q qhat : ℝ) (hh : h ≠ 0)
   have hq : 0 < q := by
     have := fixedPointMap_pos hh (β * Real.sqrt q)
     rwa [hfix] at this
-  obtain ⟨δ, hδ, N₁, h192⟩ := sk_proposition_192 β h q qhat hq hfix hqhat hAT
+  obtain ⟨δ, hδ, N₁, h192⟩ := sk_overlap_moment_lower_bounds_of_beyond_at β h q qhat hq hfix hqhat
+      hAT
   obtain ⟨K, hK, hcen⟩ := sk_overlap_center_bound β h q qhat hh hfix hqhat
   set c₀ : ℝ := δ / (4 * K) with hc₀
   have hc₀0 : 0 < c₀ := by positivity

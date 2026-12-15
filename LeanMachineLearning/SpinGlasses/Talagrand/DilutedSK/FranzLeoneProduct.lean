@@ -572,7 +572,8 @@ theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qab : Mea
   have huB : ∀ x s, |productSite f m j₀ x s| ≤ productBound f m j₀ x := fun x s =>
     (single_le_sum (f := fun s : S => |productSite f m j₀ x s|) (fun _ _ => abs_nonneg _)
       (mem_univ s)).trans (le_add_of_nonneg_left (sum_nonneg fun _ _ => abs_nonneg _))
-  obtain ⟨hg, hint, hM⟩ := dilutedCloudTerm_facts (ι := ι) (productTheta f) (productSite f m j₀)
+  obtain ⟨hg, hint, hM⟩ := measurable_and_integrable_dilutedCloudTerm (ι := ι) (productTheta f)
+      (productSite f m j₀)
     ν (productBound f m j₀) hBi hθB huB hθm hum
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hCpos : (0 : ℝ) < ((Fintype.card ι - 1).choose (p - 1) : ℝ) := by

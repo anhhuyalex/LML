@@ -424,7 +424,8 @@ private lemma exists_abs_integral_constraint_last_cavity_le (D : ℝ) :
   have hD_le : ∀ x, u x ≤ |D| := hu.le_abs
   have hD₁ : ∀ x, |deriv u x| ≤ |D| := hu.abs_deriv_le_abs
   have hrhat_mem : rhat ∈ Icc (0 : ℝ) (|D| ^ 2) :=
-    rhat_mem_Icc hD₁ q (fun z => integrable_exp_cavityPath_new hu.measurable hD_le q z)
+    rhat_mem_Icc hD₁ q
+      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hD_le q z)
   let P₀ := ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ).prod
     (Measure.pi fun _ : Fin M => γ)).prod (Measure.pi fun _ : Fin (N + 1) => γ)
   let μ_base := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod (Measure.pi fun _ : Fin M => γ)
@@ -1027,7 +1028,8 @@ private lemma integral_partial_constraint_step_lt
   have hD_le : ∀ x, u x ≤ |D| := hu.le_abs
   have hD₁ : ∀ x, |deriv u x| ≤ |D| := hu.abs_deriv_le_abs
   have hrhat_mem : rhat ∈ Icc (0 : ℝ) (|D| ^ 2) :=
-    rhat_mem_Icc hD₁ q (fun z => integrable_exp_cavityPath_new hu.measurable hD_le q z)
+    rhat_mem_Icc hD₁ q
+      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hD_le q z)
   let M₁ : ℝ := (M + 1 : ℕ)
   have hM₁ : 0 < M₁ := by dsimp only [M₁]; positivity
   have hL0 : 0 < L := by dsimp only [L]; positivity
@@ -1651,7 +1653,8 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
     rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   let rhat := perceptronRhat u q
   have hrhat_mem : rhat ∈ Icc (0 : ℝ) (|D| ^ 2) :=
-    rhat_mem_Icc hD₁ q (fun z => integrable_exp_cavityPath_new hu.measurable hD_le q z)
+    rhat_mem_Icc hD₁ q
+      (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hD_le q z)
   let Ω := ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)
   have hP_prob : IsProbabilityMeasure P_s := by dsimp only [P_s, P_g, P_z, P_z']; infer_instance
   have hEm := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r

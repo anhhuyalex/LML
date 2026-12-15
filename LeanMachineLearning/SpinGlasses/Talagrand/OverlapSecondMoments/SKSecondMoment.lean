@@ -810,8 +810,8 @@ theorem sk_abs_dev_le (N : ℕ) (β h q K₁ : ℝ)
 `𝔼⟨(R_{1,2} - q)⁴⟩ ≤ K₂ / M²` then `ν(rect²)` differs from `4 c₂ / (M (1 - λ))` by at most
 `4/3 (e₁ + e₂/4 + e₃/(2M) + 4/M² + e₄/M)`, where the `e_i` are the error terms of Eq. (1.216),
 Eq. (1.215) for `rect⁻²`, the size of `ν(rect²)`, and Eq. (1.215) for `a_N²`. -/
-theorem sk_rect_second_moment_aux (N : ℕ) (β q h K₁ K₂ : ℝ) (hβ : 4 * β ^ 2 < 1)
-    (hK₁ : 0 ≤ K₁)
+theorem sk_rect_second_moment_of_overlap_moment_bounds (N : ℕ) (β q h K₁ K₂ : ℝ)
+    (hβ : 4 * β ^ 2 < 1) (hK₁ : 0 ≤ K₁)
     (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) :
     let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
     let c₂ : ℝ := (∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 4 ∂(gaussianReal 0 1)) -
@@ -905,7 +905,7 @@ theorem sk_rect_second_moment_aux (N : ℕ) (β q h K₁ K₂ : ℝ) (hβ : 4 * 
   ring
 
 /-- The elementary estimate that turns the explicit error terms of
-`sk_rect_second_moment_aux` into `K / s³`, `s = √(N+1)`. -/
+`sk_rect_second_moment_of_overlap_moment_bounds` into `K / s³`, `s = √(N+1)`. -/
 theorem rect_error_arith {β β₀ K₁ K₂ s : ℝ} (hs : 1 ≤ s) (hβ : β ^ 2 ≤ β₀ ^ 2)
     (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) :
     4 / 3 * (2304 * β ^ 4 * Real.exp (256 * β ^ 2) *
@@ -1043,7 +1043,7 @@ theorem sk_rect_second_moment (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h : �
           h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ≤ K₂ / ((N : ℝ) + 1) ^ 2 :=
     hD4
-  have haux := sk_rect_second_moment_aux N β q h K₁ K₂ hβ4 hK₁.le hfix hD2 hD4'
+  have haux := sk_rect_second_moment_of_overlap_moment_bounds N β q h K₁ K₂ hβ4 hK₁.le hfix hD2 hD4'
   have hM0 : 0 < (N : ℝ) + 1 := by positivity
   have hs1 : 1 ≤ Real.sqrt ((N : ℝ) + 1) := by
     rw [Real.one_le_sqrt]

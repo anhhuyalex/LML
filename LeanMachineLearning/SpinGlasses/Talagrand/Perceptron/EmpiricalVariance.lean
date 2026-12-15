@@ -1816,7 +1816,7 @@ theorem integral_interpolating_deriv_empirical_variance_le (D : ℝ) :
       (mul_le_mul_of_nonneg_left (le_max_right (max K_ov K_cav) 1) hα0).trans hα
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := hq ▸ integral_tanh_sq_sqrt_mem_Icc r
   have hrhat_mem := rhat_mem_Icc hD₁ q
-    (fun z => integrable_exp_cavityPath_new hu.measurable hD_le q z)
+    (fun z => integrable_exp_comp_sqrt_mul_add_sqrt_one_sub_mul hu.measurable hD_le q z)
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 hrhat_mem.1
   have hr_abs : |r| ≤ α * |D| ^ 2 := by
     rw [abs_of_nonneg hr0, hr]

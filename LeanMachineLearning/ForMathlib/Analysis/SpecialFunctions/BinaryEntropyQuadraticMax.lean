@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 public import Mathlib.Analysis.SpecialFunctions.BinaryEntropy
+import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # Maximizers of `β t² / 2 + h t + binEntropy ((1 + t) / 2)` on `[-1, 1]`
@@ -26,7 +27,9 @@ fixed-point equation `t = tanh (β t + h)`:
 * `Real.isMaxOn_sq_add_binEntropy_iff_of_pos`: for `β ≥ 0`, `h > 0`, the unique maximizer
   is the positive root; `Real.isMaxOn_sq_add_binEntropy_iff_of_le_one` and
   `Real.isMaxOn_sq_add_binEntropy_iff_of_one_lt` are the cases `h = 0`, `β ≤ 1` and
-  `h = 0`, `β > 1`.
+  `h = 0`, `β > 1`;
+* `Real.concaveOn_sq_add_binEntropy_of_le_one`: for `β ≤ 1`, `φ` is concave on `[-1, 1]` (its
+  second derivative is `β - (1 - t²)⁻¹ ≤ 0`).
 -/
 
 @[expose] public section
@@ -272,5 +275,61 @@ theorem isMaxOn_sq_add_binEntropy_iff_of_one_lt {β m t : ℝ} (hβ : 1 < β) (h
     · exact hsymm m
     · exact (hsymm m).symm
   exact isMaxOn_iff.2 fun x hx => (isMaxOn_iff.1 hmax x hx).trans_eq hval.symm
+
+/-- For `β ≤ 1`, `t ↦ β t² / 2 + h t + binEntropy ((1 + t) / 2)` has second derivative
+`β - (1 - t²)⁻¹ ≤ 0` on `(-1, 1)`, hence is concave on `[-1, 1]`. -/
+theorem concaveOn_sq_add_binEntropy_of_le_one {β h : ℝ} (hβ : β ≤ 1) :
+    ConcaveOn ℝ (Icc (-1 : ℝ) 1)
+      (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)) := by
+  let φ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2)
+  let φ' : ℝ → ℝ := fun t => β * t + h + (Real.log (1 - t) - Real.log (1 + t)) / 2
+  let φ'' : ℝ → ℝ := fun t => β - (1 - t ^ 2)⁻¹
+  refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Icc (-1 : ℝ) 1)
+    (continuous_sq_add_binEntropy β h).continuousOn (f' := φ') (f'' := φ'') ?_ ?_ ?_
+  · intro t ht
+    rw [interior_Icc] at ht
+    have h1m : 0 < 1 - t := sub_pos.2 ht.2
+    have h1p : 0 < 1 + t := by linarith [ht.1]
+    have hp0 : (1 + t) / 2 ≠ 0 := by linarith
+    have hp1 : (1 + t) / 2 ≠ 1 := by linarith
+    have hquad : HasDerivAt (fun x : ℝ => β * x ^ 2 / 2 + h * x) (β * t + h) t := by
+      convert (((hasDerivAt_pow 2 t).const_mul β).div_const 2).add
+        ((hasDerivAt_id' t).const_mul h) using 1
+      ring
+    have hent : HasDerivAt (fun x : ℝ => Real.binEntropy ((1 + x) / 2))
+        ((Real.log (1 - t) - Real.log (1 + t)) / 2) t := by
+      have hc := (Real.hasDerivAt_binEntropy hp0 hp1).comp t
+        (((hasDerivAt_id' t).const_add 1).div_const 2)
+      refine hc.congr_deriv ?_
+      have hsub_eq : 1 - (1 + t) / 2 = (1 - t) / 2 := by ring
+      rw [hsub_eq, Real.log_div h1m.ne' two_ne_zero, Real.log_div h1p.ne' two_ne_zero]
+      ring
+    exact (hquad.add hent).hasDerivWithinAt
+  · intro t ht
+    rw [interior_Icc] at ht
+    have h1m : 0 < 1 - t := sub_pos.2 ht.2
+    have h1p : 0 < 1 + t := by linarith [ht.1]
+    have h1t2 : 0 < 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
+    have hlin : HasDerivAt (fun x : ℝ => β * x + h) β t := by
+      convert ((hasDerivAt_id' t).const_mul β).add_const h using 1
+      ring
+    have hm : HasDerivAt (fun x : ℝ => Real.log (1 - x)) (-(1 - t)⁻¹) t := by
+      convert ((hasDerivAt_id' t).const_sub 1).log h1m.ne' using 1
+      ring
+    have hp : HasDerivAt (fun x : ℝ => Real.log (1 + x)) (1 + t)⁻¹ t := by
+      convert ((hasDerivAt_id' t).const_add 1).log h1p.ne' using 1
+      ring
+    have hdiff : HasDerivAt (fun x : ℝ => (Real.log (1 - x) - Real.log (1 + x)) / 2)
+        (-(1 - t ^ 2)⁻¹) t := by
+      refine ((hm.sub hp).div_const 2).congr_deriv ?_
+      field_simp [h1m.ne', h1p.ne', h1t2.ne']
+      ring
+    exact (hlin.add hdiff).hasDerivWithinAt
+  · intro t ht
+    rw [interior_Icc] at ht
+    have h1t2 : 0 < 1 - t ^ 2 := by nlinarith [ht.1, ht.2]
+    have hinv : 1 ≤ (1 - t ^ 2)⁻¹ := (one_le_inv₀ h1t2).2 (by linarith [sq_nonneg t])
+    dsimp only [φ'']
+    linarith
 
 end Real
