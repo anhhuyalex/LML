@@ -1632,6 +1632,27 @@ $\beta f=-\log Z/n$ and $(\log Z)'=-\langle H\rangle$ (Mathlib's \texttt{HasDeri
 $e=\partial_\beta(\beta f)$. The quotient rule gives $f'=(e-f)/\beta$, which is (1.28) after multiplying by $\beta^2$.
 \end{proof}
 
+\begin{proposition}[Appendix~1.B: energy and entropy densities of the Curie--Weiss model; (1.30)]\label{prop:inference-zk:cw-energy-entropy}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_curieWeiss_exponent,
+        SpinGlasses.tendsto_inv_mul_gibbs_entropy_curieWeiss}
+  \leanok
+  \uses{thm:inference-zk:cavity-lln, thm:inference-zk:cavity-free-entropy, prop:inference-zk:free-energy-density}
+\zksource{Chapter 1, Appendix~1.B, source text lines~1090--1096}
+Write $E_N=\frac\beta{2N}(\sum_i\sigma_i)^2+h\sum_i\sigma_i$ for the exponent of the Gibbs weight (here $h$ stands for
+$\beta h$ of the notes) and $\varphi(t)=\beta t^2/2+ht+\operatorname{binEntropy}((1+t)/2)$. If $\beta t^2/2+ht=c$ at every
+maximizer $t$ of $\varphi$ on $[-1,1]$, then $\langle E_N\rangle_N/N\to c$ and the Gibbs entropy per site
+$(\log Z_N-\langle E_N\rangle_N)/N$ tends to $\max\varphi-c$. At a maximizer $m^*$ these are $\beta m^{*2}/2+hm^*$ (minus
+$\beta$ times the energy density $-m^*(m^*/2+h)$) and $\operatorname{binEntropy}((1+m^*)/2)$.
+\end{proposition}
+\begin{proof}
+  \leanok
+The law of large numbers for functions of the magnetization (Theorem~\ref{thm:inference-zk:cavity-lln}) with
+$G(t)=\beta t^2/2+ht$ gives the first limit; the second is the difference of the free-entropy limit
+(Theorem~\ref{thm:inference-zk:cavity-free-entropy}) and the first.
+Uniqueness of the maximizer is not needed: at phase coexistence ($h=0$, $\beta>1$) the maximizers are $\pm m^*$
+and $G$ takes the same value at both.
+\end{proof}
+
 \begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
 \zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
 \emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
@@ -1658,7 +1679,8 @@ an instance.
   \lean{hasFDerivAt_log_sum_exp_inner, norm_fderiv_log_sum_exp_inner_le,
         ProbabilityTheory.variance_log_sum_exp_inner_le,
         ProbabilityTheory.map_toLp_pi_gaussianReal,
-        ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le}
+        ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le,
+        ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw}
   \leanok
 \zksource{Chapter 2, Section~2.1, proof of Theorem~7}
 Let $\alpha$ be finite and nonempty, $c:\alpha\to\mathbb R$, and $s_a\in\mathbb R^\kappa$ with
@@ -1668,6 +1690,9 @@ $\sum_i s_{a,i}^2\le R^2$. For $y$ with independent $\mathcal N(0,v)$ coordinate
 \]
 More generally, for any Gaussian law $G$ (the image of a standard Gaussian under $x\mapsto m+Tx$) and vectors $v_a$
 of norm at most $R$ in an inner product space, $\operatorname{Var}_G[\log\sum_a\exp(c_a+\langle v_a,y\rangle)]\le\|T\|^2R^2$.
+Finally, for any jointly Gaussian centred family $(g_a)_a$ with $\mathbb E g_a^2\le v$ and any $h_a$, 
+$\operatorname{Var}[\log\sum_a\exp(g_a+h_a)]\le v$ (Panchenko's variance bound, with the better constant $v$ in place of $2v$);
+the representation of the covariance as a Gram matrix reduces it to the previous case.
 \end{theorem}
 \begin{proof}
   \leanok

@@ -90,4 +90,27 @@ theorem tendsto_log_integral_rpow_div_zero_pos [IsProbabilityMeasure μ]
   rw [integral_rpow_eq_mgf_log hZ]
   rfl
 
+/-- The moment `t ↦ ∫ Z^t ∂μ` of a positive random variable has derivative `∫ log Z ∂μ` at `0`.
+This is the "replica trick" `𝔼 log Z = d/dn 𝔼 Z^n |_{n = 0}`; its hypothesis is exactly that
+`Z^t` is integrable for all `t` near `0`. -/
+theorem hasDerivAt_integral_rpow_zero [IsProbabilityMeasure μ]
+    {Z : Ω → ℝ} (hZ : ∀ᵐ ω ∂μ, 0 < Z ω)
+    (h : 0 ∈ interior (integrableExpSet (fun ω => Real.log (Z ω)) μ)) :
+    HasDerivAt (fun t : ℝ => ∫ ω, Z ω ^ t ∂μ) (∫ ω, Real.log (Z ω) ∂μ) 0 := by
+  have hd := (analyticAt_mgf h).differentiableAt.hasDerivAt
+  rw [deriv_mgf_zero h] at hd
+  refine hd.congr_of_eventuallyEq (Eventually.of_forall fun t => ?_)
+  beta_reduce
+  rw [integral_rpow_eq_mgf_log hZ]
+
+/-- **The replica trick.** For a positive random variable `Z` such that `Z^t` is integrable for
+`t` near `0`, `(∫ Z^t ∂μ - 1) / t` tends to `∫ log Z ∂μ` as `t → 0`. -/
+theorem tendsto_integral_rpow_sub_one_div_zero [IsProbabilityMeasure μ]
+    {Z : Ω → ℝ} (hZ : ∀ᵐ ω ∂μ, 0 < Z ω)
+    (h : 0 ∈ interior (integrableExpSet (fun ω => Real.log (Z ω)) μ)) :
+    Tendsto (fun t : ℝ => ((∫ ω, Z ω ^ t ∂μ) - 1) / t) (𝓝[≠] 0)
+      (𝓝 (∫ ω, Real.log (Z ω) ∂μ)) := by
+  have h0 : (∫ ω, Z ω ^ (0 : ℝ) ∂μ) = 1 := by simp
+  simpa [h0, div_eq_mul_inv, mul_comm] using (hasDerivAt_integral_rpow_zero hZ h).tendsto_slope_zero
+
 end ProbabilityTheory

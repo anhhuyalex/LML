@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
@@ -628,7 +629,9 @@ theorem measureReal_abs_sub_integral_ge_le_of_log_sum_exp
   simpa only [hc] using hsub.measureReal_abs_ge_le hx
 
 /-- **Variance of the free energy** ([Panchenko, 2013, Theorem 1.2]): under the assumptions of
-`hasSubgaussianMGF_log_sum_exp`, `𝔼 (F - 𝔼 F)² ≤ 2 v` (the book states `8 v`). -/
+`hasSubgaussianMGF_log_sum_exp`, `𝔼 (F - 𝔼 F)² ≤ 2 v` (the book states `8 v`). The Gaussian
+Poincaré inequality gives the sharper constant `v`
+(`ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`), from which this is derived. -/
 theorem integral_sq_sub_integral_le_of_log_sum_exp
     (hg : HasGaussianLaw (fun ω a => g a ω) P) (hm : ∀ a, Measurable (g a))
     (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
@@ -637,9 +640,10 @@ theorem integral_sq_sub_integral_le_of_log_sum_exp
   have hP := hg.isProbabilityMeasure
   obtain ⟨a₀⟩ := ‹Nonempty α›
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv a₀)
-  refine (hasSubgaussianMGF_log_sum_exp hg hm h0 hv h).integral_sq_le.trans_eq ?_
-  push_cast
-  rw [Real.coe_toNNReal _ hv0]
+  have hF : Measurable fun ω => Real.log (∑ a, Real.exp (g a ω + h a)) := by fun_prop
+  have h1 := variance_log_sum_exp_le_of_hasGaussianLaw hg hm h0 hv h
+  rw [variance_eq_integral hF.aemeasurable] at h1
+  linarith
 
 end Concentration
 

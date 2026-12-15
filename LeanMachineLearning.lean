@@ -1209,6 +1209,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityMainTermB
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CavityOverlapBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.EnergyEntropyDensity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GlauberConditional

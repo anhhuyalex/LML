@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sigmoid
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
@@ -240,32 +241,16 @@ theorem tanh_eq_exp_two_mul (x : ℝ) :
   rw [Real.tanh_eq, Real.exp_neg, exp_two_mul,
     div_sub_inv_eq (Real.exp x) (Real.exp_ne_zero x)]
 
--- Specializing `tanh_eq_exp_two_mul` to the half-argument: `tanh (x / 2)` is the
--- single-exponential quotient `(exp x - 1) / (exp x + 1)`.  This is the exponential
--- quotient substituted into the Real.sigmoid/tanh identity below.
-private lemma tanh_half_eq (x : ℝ) :
-    Real.tanh (x / 2) = (Real.exp x - 1) / (Real.exp x + 1) := by
-  rw [tanh_eq_exp_two_mul, show 2 * (x / 2) = x by ring]
-
--- Algebraic core of the Real.sigmoid/tanh identity: for `a ≠ 0` with `a + 1 ≠ 0`, the
--- reciprocal `(1 + a⁻¹)⁻¹` equals `1 / 2 + 1 / 2 * ((a - 1) / (a + 1))`.  This is the
--- denominator-clearing step of `logistic_eq_half_add_half_tanh`, independent of `exp`
--- (compare `div_sub_inv_eq` above).
-private lemma inv_add_one_eq_half_add_half (a : ℝ) (ha : a ≠ 0) (ha1 : a + 1 ≠ 0) :
-    (1 + a⁻¹)⁻¹ = 1 / 2 + 1 / 2 * ((a - 1) / (a + 1)) := by
-  field_simp [ha, ha1]
-  ring
-
 /-- The Real.sigmoid/tanh identity in the source.
 
-Informal proof: substitute the exponential quotient for `tanh (x / 2)`, multiply numerator and
-denominator by `exp (x / 2)`, and use `exp (x / 2)^2 = exp x`.  This is the standard identity
-recorded, for example, at
-<https://en.wikipedia.org/wiki/Logistic_function#Mathematical_properties>. -/
+Informal proof: `sigmoid (2 y) = (1 + tanh y) / 2` (`Real.one_add_tanh_div_two_eq_sigmoid`, the
+two-state heat-bath probability) with `y = x / 2`. This is the standard identity recorded, for
+example, at <https://en.wikipedia.org/wiki/Logistic_function#Mathematical_properties>. -/
 theorem logistic_eq_half_add_half_tanh (x : ℝ) :
     Real.sigmoid x = 1 / 2 + 1 / 2 * Real.tanh (x / 2) := by
-  rw [Real.sigmoid, tanh_half_eq, Real.exp_neg,
-    inv_add_one_eq_half_add_half (Real.exp x) (Real.exp_ne_zero x) (by positivity)]
+  have h := Real.one_add_tanh_div_two_eq_sigmoid (x / 2)
+  rw [show 2 * (x / 2) = x by ring] at h
+  linarith
 
 -- The standard-normal density integrates to `1 / 2` on the non-positive half-line.  The density
 -- is even and its total mass is one, so the two half-lines carry equal mass.

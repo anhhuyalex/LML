@@ -7,6 +7,10 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincare
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiStdGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
@@ -29,6 +33,8 @@ For the random field Ising model, `y` is the vector of fields, `v σ = β σ` an
 * `hasFDerivAt_log_sum_exp_inner`: the gradient is the Gibbs average of `v`.
 * `norm_fderiv_log_sum_exp_inner_le`: its norm is at most `R`.
 * `ProbabilityTheory.variance_log_sum_exp_inner_le`: the variance bound.
+* `ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`: a centred Gaussian field `g` on a
+  finite set with `𝔼 g a² ≤ v` has `Var log ∑ₐ exp (g a + h a) ≤ v` (Panchenko, Theorem 1.2).
 * `ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le`: the same for i.i.d.
   `N(0, v)` coordinates, `Var ≤ v R²` when `∑ᵢ (s a i)² ≤ R²`.
 -/
@@ -173,5 +179,57 @@ theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ
       ≤ Real.sqrt v ^ 2 * |R| ^ 2 := by
         exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hT 2) (sq_nonneg _)
     _ = v * R ^ 2 := by rw [Real.sq_sqrt (NNReal.coe_nonneg v), sq_abs]
+
+/-- **Variance of the free energy of a Gaussian field** (Panchenko, *The Sherrington--Kirkpatrick
+model*, Theorem 1.2, variance form). Let `g` be a centred Gaussian field on a finite set with
+`𝔼 g a² ≤ v` and `h` a deterministic bias. Then `Var [log ∑ₐ exp (g a + h a)] ≤ v`.
+Panchenko's route gives the constant `2 v`; the Gaussian Poincaré inequality gives `v`. The
+covariance of `g` is a Gram matrix `⟪u a, u b⟫`, so `g` has the law of `a ↦ ⟪u a, x⟫` for a standard
+Gaussian `x`, and `‖u a‖² = 𝔼 g a² ≤ v`. -/
+theorem variance_log_sum_exp_le_of_hasGaussianLaw [Nonempty α] {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {g : α → Ω → ℝ}
+    (hg : HasGaussianLaw (fun ω a => g a ω) P) (hm : ∀ a, Measurable (g a))
+    (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    Var[fun ω => Real.log (∑ a, Real.exp (g a ω + h a)); P] ≤ v := by
+  have hP := hg.isProbabilityMeasure
+  obtain ⟨u, hu⟩ := Matrix.posSemidef_iff_exists_eq_gram.mp (posSemidef_covariance_matrix hg)
+  have hcov : ∀ a b, ∫ ω, g a ω * g b ω ∂P = ⟪u a, u b⟫ := fun a b => by
+    have h1 := congrFun (congrFun hu a) b
+    simp only [Matrix.of_apply, Matrix.gram_apply] at h1
+    rw [← h1, covariance_eq_sub (hg.eval a).memLp_two (hg.eval b).memLp_two, h0 a, h0 b]
+    simp
+  have hu2 : ∀ a, ‖u a‖ ≤ Real.sqrt v := fun a => by
+    refine Real.le_sqrt_of_sq_le ?_
+    rw [← real_inner_self_eq_norm_sq, ← hcov a a]
+    simpa [sq] using hv a
+  have hlaw := map_eq_of_integral_mul_eq (X := g) (Y := fun a (x : EuclideanSpace ℝ α) => ⟪u a, x⟫)
+    hg (hasGaussianLaw_inner_family_stdGaussian u) h0 (fun a => integral_inner_stdGaussian _)
+    (fun a b => by rw [hcov a b, integral_inner_mul_inner_stdGaussian])
+  set Fv : (α → ℝ) → ℝ := fun z => Real.log (∑ a, Real.exp (z a + h a)) with hFv
+  have hFm : Measurable Fv := by
+    simp only [hFv]; fun_prop
+  have hgm : Measurable (fun ω a => g a ω) := Measurable.of_eval hm
+  have hYm : Measurable (fun (x : EuclideanSpace ℝ α) a => ⟪u a, x⟫) :=
+    Measurable.of_eval fun a => (innerSL ℝ (u a)).continuous.measurable
+  have h1 : Var[fun ω => Real.log (∑ a, Real.exp (g a ω + h a)); P] =
+      Var[Fv; (stdGaussian (EuclideanSpace ℝ α)).map (fun x a => ⟪u a, x⟫)] := by
+    rw [← hlaw, variance_map hFm.aemeasurable hgm.aemeasurable]
+    rfl
+  rw [h1, variance_map hFm.aemeasurable hYm.aemeasurable]
+  have h2 := variance_log_sum_exp_inner_le (E := EuclideanSpace ℝ α) h u hu2 0
+    (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ α))
+  simp only [zero_add, ContinuousLinearMap.id_apply, Measure.map_id'] at h2
+  refine (le_of_eq ?_).trans (h2.trans ?_)
+  · congr 1
+    funext x
+    simp [hFv, Function.comp, add_comm]
+  · have hv0 : 0 ≤ v := by
+      obtain ⟨a⟩ := ‹Nonempty α›
+      exact (integral_nonneg fun _ => sq_nonneg _).trans (hv a)
+    calc ‖ContinuousLinearMap.id ℝ (EuclideanSpace ℝ α)‖ ^ 2 * Real.sqrt v ^ 2
+        ≤ 1 ^ 2 * Real.sqrt v ^ 2 :=
+          mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _)
+            ContinuousLinearMap.norm_id_le 2) (sq_nonneg _)
+      _ = v := by rw [Real.sq_sqrt hv0]; ring
 
 end ProbabilityTheory
