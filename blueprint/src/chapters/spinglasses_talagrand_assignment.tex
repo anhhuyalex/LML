@@ -1792,6 +1792,129 @@ systems have the same weight scale $\beta NN'$, so the equal-size comparison is
 Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} and there is no analogue of term I.
 \end{proof}
 
+\begin{remark}[Proposition~7.6.5 fails for large $\beta$]
+\label{rem:sg-tal:assign-7-6-5-large-beta}
+\uses{prop:sg-tal:assign-prop-7-6-5}
+\talsource{Proposition~7.6.5 (line 17040), (7.87)--(7.88)}
+The book states Proposition~7.6.5 without a condition on $\beta$, with the factor $L/\beta^2$ in
+(7.87) and (7.88), where $L$ is a universal constant. Some bound on $\beta$ is necessary:
+\emph{if $L<1+\beta/2$, then no probability measure $B(\delta_0)$ satisfies (7.87) with the constant
+$L$, for any $K$ that does not depend on $N$} ($K$ may depend on $\beta$, $\nu$ and $\max_kw(k)$).
+So no $L$ works for all $\beta$. The counterexample uses only point masses.
+
+\emph{Step 1 ($B(\delta_0)=\delta_1$).} Take $\nu=\delta_0$ and $w=0$. Then $\eta=\delta_0$ and
+$1/(1+\sum_ka_N(k)w(k))=1$, so (7.87) gives $\Delta(B(\delta_0),\delta_1)\le K/N$ for all large $N$.
+Hence $B(\delta_0)=\delta_1$.
+
+\emph{Step 2 (constant $w$).} Let $\varepsilon>0$ and $w(k)=\varepsilon$ for all $k$. Then
+$\eta=\delta_\varepsilon$ and $\Delta(\delta_0,\delta_\varepsilon)=\varepsilon^2$. Write
+$S_N=\sum_{k\le N}a_N(k)$. The only coupling with a point mass is the product, so (7.87) reads
+\[
+\mathrm E\Big(1-\frac1{1+\varepsilon S_N}\Big)^2
+=\varepsilon^2\,\mathrm E\frac{S_N^2}{(1+\varepsilon S_N)^2}
+\le\frac KN+\frac L{\beta^2}\varepsilon^2.
+\]
+
+\emph{Step 3 (moments of $S_N$).} Since $a_N(k)=e^{-\beta NX_k}$ with $X_k$ uniform on $[0,1]$,
+$N\,\mathrm Ea_N(k)^j=(1-e^{-j\beta N})/(j\beta)\to1/(j\beta)$ for $j=1,2,3$. Expanding the powers of
+the sum of independent variables gives
+\begin{align*}
+\mathrm ES_N^2&\to m_2=\frac1{2\beta}+\frac1{\beta^2}, &
+\mathrm ES_N^3&\to m_3=\frac1{3\beta}+\frac3{2\beta^2}+\frac1{\beta^3}.
+\end{align*}
+
+\emph{Step 4 (conclusion).} For $s\ge0$ we have $(1+s)^{-2}\ge1-2s$. So the left side in Step~2 is at
+least $\varepsilon^2(\mathrm ES_N^2-2\varepsilon\,\mathrm ES_N^3)$. Let $N\to\infty$ and divide by
+$\varepsilon^2$:
+\[
+\frac1{2\beta}+\frac1{\beta^2}-2\varepsilon m_3\le\frac L{\beta^2}.
+\]
+Let $\varepsilon\to0$ and multiply by $\beta^2$. This gives $L\ge1+\beta/2$.
+
+\emph{Numerical example for (7.87).} Take $\beta=100$, $\varepsilon=1/10$ and $L=32$, the constant of
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-5}. The left side of the last display is
+$0.00440\ldots$, and the right side is $0.0032$.
+
+\emph{Numerical example for (7.88).} Define $B$ by the Poisson formula (7.10). Then
+$B(\delta_0)=\delta_1$, and $B(\delta_\varepsilon)$ is the law of $1/(1+\varepsilon S)$ with
+$S=\sum_ie^{-\beta\xi_i}$. By Campbell's formula, $S$ has the cumulants $1/\beta$, $1/(2\beta)$ and
+$1/(3\beta)$, so $\mathrm ES^2=m_2$ and $\mathrm ES^3=m_3$. For $\beta=1000$ and $\varepsilon=1/10$,
+Step~4 gives
+\[
+\Delta(B(\delta_0),B(\delta_{1/10}))\ge4.3\cdot10^{-6},\qquad
+\frac{128}{\beta^2}\Delta(\delta_0,\delta_{1/10})=1.28\cdot10^{-6}.
+\]
+So (7.88) fails with $L=128$. This does not contradict the Lean theorem on (7.88). That theorem
+assumes that $B(\nu)$ satisfies (7.87) with the constant $32$, and for $\beta=1000$ no measure does so
+when $\nu=\delta_0$.
+
+\emph{Where the term $1/(2\beta)$ comes from, and the repair.} For numbers $d(k)$,
+\[
+\mathrm E\Big(\sum_{k\le N}a_N(k)d(k)\Big)^2
+\le\frac1{2\beta N}\sum_{k\le N}d(k)^2+\frac1{\beta^2N^2}\Big(\sum_{k\le N}d(k)\Big)^2
+\le\Big(\frac1{2\beta}+\frac1{\beta^2}\Big)\frac1N\sum_{k\le N}d(k)^2.
+\]
+The factor is at most $2/\beta^2$ exactly when $\beta\le2$. This is how that condition enters
+(Remark~\ref{rem:sg-tal:assign-7-40-constant}). With the factor $1/(2\beta)+1/\beta^2$ no condition is
+needed. Indeed, for $B$ defined by (7.10), with the convention $1/\infty=0$, and for all $\beta>0$ and
+all $\nu,\nu'$ on $[0,\infty)$,
+\[
+\Delta(B(\nu),B(\nu'))\le\Big(\frac1{2\beta}+\frac1{\beta^2}\Big)\Delta(\nu,\nu').
+\]
+To see this, assume $\Delta(\nu,\nu')<\infty$. Use the same points $\xi_i$ for both measures, and
+independent pairs $(Y_i,Y_i')$ with the laws $\nu$, $\nu'$ and $\mathrm E(Y_i-Y_i')^2$ arbitrarily
+close to $\Delta(\nu,\nu')$. The map $s\mapsto1/(1+s)$ is $1$-Lipschitz on $[0,\infty]$, and by
+Campbell's formula, with $D_i=Y_i-Y_i'$,
+\[
+\mathrm E\Big(\sum_iD_ie^{-\beta\xi_i}\Big)^2
+=\frac1{2\beta}\mathrm ED_1^2+\frac1{\beta^2}(\mathrm ED_1)^2.
+\]
+By Step~4, the constant $1/(2\beta)+1/\beta^2$ is the best possible.
+
+\emph{Consequences.} The main results of the chapter are not affected. They concern
+$\beta\le\beta(\alpha)$, where $\beta$ is bounded. The computations in this remark are not formalized
+in Lean.
+\end{remark}
+
+\begin{remark}[Proposition~7.6.5 needs a second moment when $B$ is defined by (7.87)]
+\label{rem:sg-tal:assign-7-6-5-second-moment}
+\uses{prop:sg-tal:assign-prop-7-6-5}
+\talsource{Proposition~7.6.5 (line 17040), (7.87)--(7.88)}
+The book allows every probability measure $\nu$ on $[0,\infty)$. When $B(\nu)$ is characterized by
+its ``defining property'' (7.87), as in the book's Section~7.6 and in Lean, the uniqueness of $B(\nu)$
+and (7.88) are false without $\int x^2\,\mathrm d\nu<\infty$.
+
+\emph{Counterexample.} Let $\nu$ have the density $2x^{-3}$ on $[1,\infty)$. Its mean is $2$, but
+$\int x^2\,\mathrm d\nu=\int_1^\infty2x^{-1}\,\mathrm dx=\infty$.
+
+\emph{Step 1 ($\Delta(\nu,\eta)=\infty$).} Let $w(1),\ldots,w(N)\ge0$ with empirical measure $\eta$, and
+let $b=\max(1,\max_kw(k))$. For every coupling $(X,Y)$ of $\nu$ and $\eta$ we have $Y\le b$, so
+\[
+\mathrm E(X-Y)^2\ge\int_b^\infty(x-b)^2\,\frac{2}{x^3}\,\mathrm dx
+\ge\int_{2b}^\infty\frac{x^2}4\cdot\frac2{x^3}\,\mathrm dx=\infty.
+\]
+
+\emph{Step 2 (no uniqueness).} By Step~1 the right side of (7.87) is infinite for every $N$ and every
+$w$. So (7.87) holds for \emph{every} probability measure on $[0,1]$ in the place of $B(\nu)$. For
+instance, $\delta_0$ and $\delta_1$ both satisfy it.
+
+\emph{Step 3 (failure of (7.88)).} Take $\nu'=\nu$, and choose $\delta_0$ for $B(\nu)$ and $\delta_1$
+for $B(\nu')$. The left side of (7.88) is $\Delta(\delta_0,\delta_1)=1$, and the right side is
+$(L/\beta^2)\Delta(\nu,\nu)=0$.
+
+\emph{What is not false.} The existence of a measure that satisfies (7.87) is trivial in this case.
+The Poisson formula (7.10) defines one measure $B(\nu)$ for every $\nu$, and for that definition
+Remark~\ref{rem:sg-tal:assign-7-6-5-large-beta} gives a bound of the form (7.88) without any moment
+condition. So the hypothesis belongs to the definition of $B$ by (7.87), not to the operator of the
+book's introduction. Lean uses (7.87); the link with (7.10) is not formalized, and neither is this
+counterexample.
+
+\emph{Consequences.} Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} needs no moment condition. There
+$\nu=A(\mu)$ with $\mu$ on $[0,1]$, so $\nu$ has a finite second moment by
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}. The operator $A$ does not have this problem, because
+it acts on measures on $[0,1]$.
+\end{remark}
+
 \begin{proposition}[Steps of Propositions~7.6.4 and~7.6.6 and of the end of the proof of Theorem~7.1.2]
 \label{prop:sg-tal:assign-prop-7-6-4-6}
 \lean{SpinGlasses.tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq,
@@ -2008,11 +2131,10 @@ $\gamma\ge2$.
   its dependence unspecified. All applications use $w=w_{N,M}$, whose second moments are bounded by
   Lemma~\ref{lem:sg-tal:assign-w-fourth-moment}.
 \item Proposition~7.6.5 assumes $\beta\le2$ (so that Lemma~7.5.3 has the constant $2/(\beta^2N)$,
-  Remark~\ref{rem:sg-tal:assign-7-40-constant}) and a finite second moment of $\nu$. The second-moment
-  hypothesis is sharp in the sampling formulation: if $\int x^2\,\mathrm d\nu=\infty$ then
-  $\Delta(\nu,\eta)=\infty$ for every empirical measure $\eta$, so (7.87) holds for every measure and
-  does not determine $B(\nu)$. The book's $B$ is defined for every $\nu$ by (7.10), but its argument
-  for (7.87)--(7.88) (``similar, but simpler'') has the same limitation.
+  Remark~\ref{rem:sg-tal:assign-7-40-constant}) and a finite second moment of $\nu$. Neither can simply
+  be dropped. With the factor $L/\beta^2$, (7.87) and (7.88) fail for large $\beta$
+  (Remark~\ref{rem:sg-tal:assign-7-6-5-large-beta}). Without the second moment, (7.87) does not
+  determine $B(\nu)$ (Remark~\ref{rem:sg-tal:assign-7-6-5-second-moment}).
 \item The constants $K_1,L_1,L_2$ depend on $\alpha$ and $\kappa$ without the explicit powers
   $\alpha^{-4}$, $\alpha^{-6}$ of (7.81)--(7.83); only their independence of $\beta$, $N$, $M$ and $u$
   is used.
@@ -2743,6 +2865,84 @@ back to the lattice via (7.46)--(7.47) at the same scale $\beta(n+1)$.
 Section~\ref{sec:sg-tal:assign-errata}. None of these Lean statements is the printed (7.13).
 \end{remark}
 
+\begin{remark}[Possible generalizations]\label{rem:sg-tal:assign-generalizations}
+\uses{thm:sg-tal:assign-thm-7-1-2, thm:sg-tal:assign-thm-7-5-1, prop:sg-tal:assign-prop-7-6-2}
+This remark lists generalizations of the results of this chapter, and what each would require. None of
+them is formalized here. The sizes are estimates from reading the proofs; nothing has been tried.
+\emph{Small} means changes in one or two files, with the same proofs. \emph{Medium} means that
+many statements change, with no essentially new argument. \emph{Large} means new proofs as well. The
+medium and large items, (1) and (2), are postponed.
+
+\emph{(1) Any number of columns with $M_N/N\to1+\alpha$ (medium to large).} The limit theorems take
+$M=\lfloor N(1+\alpha)\rfloor$. The bounds for fixed $N$ and $M$, such as those of Section~7.4 and
+(7.82), do not use this choice. The following would change.
+\begin{itemize}
+\item The conditions on the sizes for large $N$, such as $M-N\ge\alpha N/2+2$, must be derived from
+  $M_N/N\to1+\alpha$.
+\item For $\lfloor N(1+\alpha)\rfloor$ we have $M\le(1+\alpha)N$, and Theorem~7.1.2 uses (7.82) for
+  $N\le M\le\kappa N$ with $\kappa=1+\alpha$. A general sequence can exceed this bound, so $\kappa$
+  must be larger, for example $\kappa=2+\alpha$. Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}
+  allows this, with other constants.
+\item Theorem~7.5.1, (7.12), (7.85), (7.89) and the energy limit must be restated. Their proofs
+  should not change otherwise.
+\item The free energy needs one more step, because its proof adds rows and columns along the
+  sequence $\lfloor N(1+\alpha)\rfloor$. Compare $M_N$ with $\lfloor N(1+\alpha)\rfloor$ for fixed
+  $N$: the two differ by $o(N)$ columns. Adding one column changes $\mathrm E\log Z$ by
+  $-\mathrm E\log u$, which is bounded uniformly by the small-ball estimate for $u$. So
+  $N^{-1}\mathrm E\log Z$ changes by $o(1)$.
+\end{itemize}
+
+\emph{(2) Other laws of the costs (large in general).} One expects the same limits for independent
+costs whose density $f$ on $[0,\infty)$ is continuous near $0$ with $f(0)=1$, because only costs of
+order $1/N$ matter. The book says this about the minimal cost (line 15946). For one weight
+$a=e^{-\gamma c}$ with $\gamma\ge1$, the estimates of Section~7.4 use only
+\[
+0<a\le1,\qquad \mathrm Ea\le\frac1\gamma,\qquad \mathrm Ea^2\le\frac1{2\gamma},\qquad
+\mathrm Ee^{-\lambda a}\le\lambda^{-1/(2\gamma)}\quad(\lambda\ge1).
+\]
+\begin{itemize}
+\item \emph{Exponential costs} satisfy all four. Indeed $\mathrm Ea=1/(1+\gamma)$ and
+  $\mathrm Ea^2=1/(1+2\gamma)$. The density of $a$ on $(0,1)$ is $\gamma^{-1}a^{1/\gamma-1}$, so
+  \[
+  \mathrm Ee^{-\lambda a}\le\frac1\gamma\int_0^\infty e^{-\lambda t}t^{1/\gamma-1}\,\mathrm dt
+  =\Gamma\Big(1+\frac1\gamma\Big)\lambda^{-1/\gamma}\le\lambda^{-1/(2\gamma)},
+  \]
+  because $\Gamma\le1$ on $[1,2]$. So the general estimates of Section~7.4 apply as they are. The results of
+  Sections~7.5 and~7.6 are stated for uniform costs, and their proofs must be redone with these four
+  properties as hypotheses.
+\item \emph{Lemma~7.6.9}, which compares a weight at scale $\gamma$ with the sum of $R$ weights at
+  scale $\gamma R$, needs a new proof for each law. For exponential costs it should be simpler: the
+  minimum of $R$ independent exponential costs, multiplied by $R$, is again exponential.
+\item \emph{The energy limit} integrates one uniform cost exactly. For a density $f$, the same
+  substitution $y=e^{-\gamma c}$ gives the extra factor $f(-\gamma^{-1}\log y)$, which tends to
+  $f(0)=1$. The limit $e(\beta)$ is then the same, with one more passage to the limit.
+\item \emph{General densities} need the four estimates up to a constant factor, so all explicit
+  constants of the chapter change. The operators $A$ and $B$ should be the same for all these laws.
+\end{itemize}
+
+\emph{(3) Auxiliary results in normed spaces (small).} Here ``higher dimension'' makes sense.
+\begin{itemize}
+\item The bound for $\iint\varphi(xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)$, with $\varphi$ Lipschitz and
+  $x,v$ real, uses only $|xv|\le|x||v|$ and the linearity in each variable. It should hold for
+  $\varphi(b(x,v))$, where $b:E\times F\to G$ is a continuous bilinear map of normed spaces. The
+  factor $\|b\|$ appears in the constant. It also needs the Banach-valued form of
+  $\|\int g\,\mathrm d\mu-\int g\,\mathrm d\nu\|^2\le K^2\Delta(\mu,\nu)$ for $K$-Lipschitz $g$.
+\item The lemmas on zero covariance after resampling one coordinate extend to functions with values
+  in a Banach space, multiplied by real functions. The second moment of an average of exchangeable
+  variables extends to a Hilbert space, with inner products instead of products.
+\item The function $\int_0^1k(y)\,t/(1+ty)\,\mathrm dy$ extends to $\int t/(1+ty)\,\mathrm d\theta(y)$ for
+  a finite measure $\theta$ on $[0,\infty)$. It is Lipschitz in $t\ge0$ with constant
+  $\theta([0,\infty))$.
+\end{itemize}
+
+\emph{(4) The main theorems in higher dimension (no natural form).} The operators $A$ and $B$ take the
+inverse of a sum of nonnegative numbers, and the proofs use the order of the real line:
+$0\le u\le1$, the monotonicity of the ratios in the sets of rows and columns, and the small-ball
+estimates. Vectors have no counterpart of this. The assignment problem with three or more index sets is a
+different model. Its partition function is not a sum over injections between two sets, so the
+identities of Section~7.3, on which the chapter rests, would have to be found again.
+\end{remark}
+
 \section{Errata and differences from the book: Chapter 7}\label{sec:sg-tal:assign-errata}
 % This section lists, sorted by the number of the section of the book, every misprint, skipped step,
 % missing or wrong hypothesis, counterexample, rate or constant difference found while formalizing
@@ -2867,8 +3067,12 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
   Remark~\ref{rem:sg-tal:assign-prop-7-6-4-6-comparison}.
 \item \textbf{Section 7.6, Proposition 7.6.5, (7.87) (line 17040).} The constant $K$ must depend on
   $N^{-1}\sum_kw(k)^2$ (Lean: $18/\beta^2+32/(\beta^4N)$ times it), and (7.87) does not determine $B(\nu)$
-  when $\int x^2\,\mathrm d\nu=\infty$; Lean assumes a finite second moment of $\nu$ and $\beta\le2$.
-  Severity: missing hypothesis. Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+  when $\int x^2\,\mathrm d\nu=\infty$ (counterexample in
+  Remark~\ref{rem:sg-tal:assign-7-6-5-second-moment}). With the factor $L/\beta^2$ and $L$ universal,
+  (7.87) and (7.88) are false for large $\beta$: they force $L\ge1+\beta/2$ (counterexample in
+  Remark~\ref{rem:sg-tal:assign-7-6-5-large-beta}). True: the factor $1/(2\beta)+1/\beta^2$. Lean
+  assumes a finite second moment of $\nu$ and $\beta\le2$. Severity: missing hypotheses; the main
+  results are not affected.
 \item \textbf{Section 7.6, Proposition 7.6.7, term I.} A factor $M$ is lost; the repaired bound is
   $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$. Severity: wrong constant.
   Remark~\ref{rem:sg-tal:assign-errata-7-6-7}.

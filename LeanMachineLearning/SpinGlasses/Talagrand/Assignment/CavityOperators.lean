@@ -172,36 +172,6 @@ private theorem transportCost_le_of_approx {θ η : ℕ → Measure ℝ} {μ μ'
 
 section RowRatioLimitLaw
 
-/-- **Fourth moment of the inverse of a random weighted sum.** For `γ ≥ 1` and coefficients
-`u ∈ [0, 1]` with `16 γ ≤ s ≤ ∑ u`, the fourth moment of `(∑ₗ a(ℓ) u(ℓ))⁻¹`, for i.i.d. weights
-`a(ℓ) = exp (-γ X_ℓ)`, is at most `2 (2 e γ / s)⁴`. This is the case `q = 4` of Lemma 7.4.8. -/
-theorem lintegral_enorm_inv_sum_pow_four_le {ι : Type*} [Fintype ι] {γ s : ℝ} (hγ : 1 ≤ γ)
-    {u : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hus : s ≤ ∑ l, u l) (hs : 16 * γ ≤ s) :
-    ∫⁻ a, ‖(∑ l, a l * u l)⁻¹‖ₑ ^ (4 : ℝ) ∂(Measure.pi fun _ : ι => weightLaw[γ]) ≤
-      ENNReal.ofReal (2 * (2 * exp 1 * γ / s) ^ 4) := by
-  have hγ0 : 0 < γ := one_pos.trans_le hγ
-  have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Icc (0 : ℝ) 1 :=
-    (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Ioc_subset_Icc_self ht
-  have hθs : 2 * (4 : ℝ) ≤ (2 * γ)⁻¹ * s := by
-    rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
-    linarith
-  obtain ⟨hpos, hint, hle⟩ := integral_rpow_neg_sum_mul_pi_le h01
-    (by positivity : (0 : ℝ) ≤ (2 * γ)⁻¹)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 hus four_pos hθs
-  have hrew : ∀ᵐ a ∂(Measure.pi fun _ : ι => weightLaw[γ]),
-      ‖(∑ l, a l * u l)⁻¹‖ₑ ^ (4 : ℝ) = ENNReal.ofReal ((∑ l, u l * a l) ^ (-4 : ℝ)) := by
-    filter_upwards [hpos] with a ha
-    simp_rw [mul_comm (a _)]
-    rw [Real.enorm_eq_ofReal (inv_nonneg.2 ha.le),
-      ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ha.le) zero_le_four, inv_rpow ha.le,
-      rpow_neg ha.le]
-  rw [lintegral_congr_ae hrew,
-    ← ofReal_integral_eq_lintegral_ofReal hint (hpos.mono fun a ha => rpow_nonneg ha.le _)]
-  refine ENNReal.ofReal_le_ofReal (hle.trans_eq ?_)
-  rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
-  congr 2
-  field_simp
-
 /-- **Fourth-moment bound for the finite-`N` `A`-law.** For `α > 0`, `0 < β ≤ α / 160`,
 `1 ≤ β * N`, `N ≤ M`, and `u : Fin M → [0, 1]` with `M⁻¹ ∑ u ≥ α / 4`, the law
 `λ = (weightLaw[β * N]^M).map (fun a => (∑ l, a l * u l)⁻¹)` is a probability measure on `[0, ∞)`

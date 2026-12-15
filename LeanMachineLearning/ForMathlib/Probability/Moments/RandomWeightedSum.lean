@@ -27,7 +27,8 @@ model-free form. The weights `ε k` are independent random variables; the sums a
 * `integrable_rpow_neg_sum_mul`: Lemma 7.4.8 for general weight laws: if every weight satisfies
   `E e^{-t ε} ≤ t^{-θ}` for `t ≥ 1`, then `E (∑ u ε)^{-k} ≤ (e/(θs))^k θs/(θs - k)` whenever
   `s ≤ ∑ u` and `0 < k < θ s`.
-* `integral_sq_inv_one_add_sub_le`: Lemma 7.5.3, (7.64), in the sharp form.
+* `integral_sq_inv_one_add_sub_le`: Lemma 7.5.3, (7.64), in the sharp form;
+  `integral_sq_inv_one_add_sub_pi_le` is the case of i.i.d. weights in `[0, 1]`.
 * `integral_sq_div_sq_mul_sq_le`: Proposition 7.4.5 in a three-term form that needs neither of
   the book's unstated hypotheses `b ≤ 1` and `M ≤ LN`.
 * `integral_sq_inv_sub_inv_le`: Lemma 7.5.11, (7.77).
@@ -594,6 +595,30 @@ theorem integral_mem_Icc_and_integral_sq_sub_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc
   · have h1 := variance_le_expectation_sq (μ := ρ) (X := id) aestronglyMeasurable_id
     rw [variance_eq_integral aemeasurable_id] at h1
     simpa using h1
+
+/-- **Lemma 7.5.3 for i.i.d. weights in `[0, 1]`.** Let `ρ` be a law on `[0, 1]` with `E a ≤ m₁` and
+`E a² ≤ m₂`. For coefficients `w, w' ≥ 0`,
+`E (1/(1 + ∑ a w) - 1/(1 + ∑ a w'))² ≤ m₂ ∑ (w - w')² + m₁² (∑ (w - w'))²`. -/
+theorem integral_sq_inv_one_add_sub_pi_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : ℝ) 1) {m₁ m₂ : ℝ}
+    (hm₁ : ∫ t, t ∂ρ ≤ m₁) (hm₂ : ∫ t, t ^ 2 ∂ρ ≤ m₂) {w w' : ι → ℝ} (hw : 0 ≤ w) (hw' : 0 ≤ w') :
+    ∫ a, (1 / (1 + ∑ k, a k * w k) - 1 / (1 + ∑ k, a k * w' k)) ^ 2
+        ∂(Measure.pi fun _ : ι => ρ) ≤
+      m₂ * ∑ k, (w k - w' k) ^ 2 + m₁ ^ 2 * (∑ k, (w k - w' k)) ^ 2 := by
+  obtain ⟨⟨hμ0, -⟩, hvar⟩ := integral_mem_Icc_and_integral_sq_sub_le h01
+  have hbox := ae_forall_mem_Icc_pi (ι := ι) h01
+  have hmean : ∀ k, ∫ a, a k ∂(Measure.pi fun _ : ι => ρ) = ∫ t, t ∂ρ := fun k =>
+    integral_comp_eval (μ := fun _ : ι => ρ) (f := fun t => t) (by fun_prop)
+  have hv : ∀ k, Var[fun a : ι → ℝ => a k; Measure.pi fun _ : ι => ρ] ≤ m₂ := fun k => by
+    rw [variance_eq_integral (measurable_pi_apply k).aemeasurable, hmean k,
+      integral_comp_eval (μ := fun _ : ι => ρ) (f := fun t => (t - ∫ t, t ∂ρ) ^ 2) (by fun_prop)]
+    exact hvar.trans hm₂
+  have hind : iIndepFun (fun k (a : ι → ℝ) => a k) (Measure.pi fun _ : ι => ρ) :=
+    iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id
+  refine (integral_sq_inv_one_add_sub_le (fun k l hkl => hind.indepFun hkl)
+    (fun k => MemLp.of_bound (measurable_pi_apply k).aestronglyMeasurable 1
+      (hbox.mono fun a ha => by rw [Real.norm_eq_abs, abs_of_nonneg (ha k).1]; exact (ha k).2))
+    (fun k => hbox.mono fun a ha => (ha k).1) hmean hv hw hw').trans ?_
+  gcongr
 
 /-- **Diagonal terms of Proposition 7.4.5** (step 4 of the proof in the notes). For a law `ρ` on
 `[0, 1]` with `E e^{-t a} ≤ t^{-θ}` (`t ≥ 1`), coefficients `0 ≤ u ≤ 1` with `s + 1 ≤ ∑ u` and
