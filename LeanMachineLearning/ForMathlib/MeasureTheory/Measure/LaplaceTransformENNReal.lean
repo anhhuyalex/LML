@@ -22,13 +22,15 @@ even if it charges the point `∞`.
 ## Main results
 
 * `EReal.exp_neg_coe_add`, `EReal.exp_neg_coe_sum`: `exp(-(x + y)) = exp(-x) exp(-y)` on `[0, ∞]`.
+* `MeasureTheory.tendsto_lintegral_exp_neg_sum_range`: `E exp(-∑ X_i)` for a series is the limit for
+  the partial sums.
 * `MeasureTheory.Measure.ext_of_lintegral_exp_neg_nat_mul`: two probability measures on `[0, ∞]`
   with the same integrals `∫ exp(-n x)`, `n ∈ ℕ`, are equal.
 -/
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory Filter Topology
 open scoped ENNReal
 
 namespace EReal
@@ -74,6 +76,22 @@ theorem exp_neg_coe_injective : Function.Injective fun x : ℝ≥0∞ => exp (-(
   fun _ _ h => coe_ennreal_injective (neg_injective (exp_strictMono.injective h))
 
 end EReal
+
+namespace MeasureTheory
+
+/-- The expectation of `exp(-∑ X_i)` for the series is the limit for the partial sums. -/
+theorem tendsto_lintegral_exp_neg_sum_range {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {X : ℕ → Ω → ℝ≥0∞} (hX : ∀ n, AEMeasurable (X n) P) :
+    Tendsto (fun K => ∫⁻ ω, EReal.exp (-((∑ n ∈ Finset.range K, X n ω : ℝ≥0∞) : EReal)) ∂P) atTop
+      (𝓝 (∫⁻ ω, EReal.exp (-((∑' n, X n ω : ℝ≥0∞) : EReal)) ∂P)) :=
+  tendsto_lintegral_of_dominated_convergence' (fun _ => 1)
+    (fun K => EReal.continuous_exp_neg_coe.measurable.comp_aemeasurable
+      (Finset.aemeasurable_fun_sum _ fun n _ => hX n))
+    (fun K => ae_of_all _ fun ω => EReal.exp_neg_coe_le_one _) (by simp)
+    (ae_of_all _ fun ω =>
+      (EReal.continuous_exp_neg_coe.tendsto _).comp (ENNReal.tendsto_nat_tsum _))
+
+end MeasureTheory
 
 namespace MeasureTheory.Measure
 

@@ -45,7 +45,7 @@ namespace SpinGlasses
 /-- The Aldous–Hoover noise as one i.i.d. family: the map
 `((w, u), σ) ↦ ((w, (u, v)), x)` with `v i = σ (inl i)` and `x p = σ (inr p)` sends
 `ν ⊗ ν^{⊗ℕ} ⊗ ν^{⊗(ℕ ⊕ ℕ × ℕ)}` to the noise measure of
-`SpinGlasses.exists_aldousHoover_representation_separately` (for `ν` the uniform measure). -/
+`ProbabilityTheory.exists_aldousHoover_representation_separately` (for `ν` the uniform measure). -/
 theorem measurePreserving_aldousHooverNoise {X : Type*} [MeasurableSpace X] (ν : Measure X)
     [IsProbabilityMeasure ν] :
     MeasurePreserving

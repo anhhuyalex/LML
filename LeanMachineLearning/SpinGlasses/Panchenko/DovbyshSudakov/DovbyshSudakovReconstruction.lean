@@ -5,21 +5,19 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.GramIsometry
+public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SeparableIsometry
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureMeasurable
-public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
-public import Mathlib.Analysis.InnerProductSpace.GramMatrix
-public import Mathlib.Analysis.InnerProductSpace.ProdL2
-public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
-public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
+public import LeanMachineLearning.ForMathlib.Probability.GramDeFinettiArray
 
 /-!
 # Measurable reconstruction of the Dovbysh–Sudakov measure (Panchenko §1.5, Lemma 1.7)
 
 Let `(h_l, a_l)_{l ≥ 0}` be i.i.d. from a probability measure `η` on `H × ℝ` with `a ≥ 0` almost
 surely, `H` a separable Hilbert space, and let `R_{l,l'} = ⟪h_l, h_l'⟫ + δ_{l,l'} a_l`.  Lemma 1.7
-says that `η` is, up to an isometry of `H`, a measurable function of the array `R` alone.
+says that `η` is, up to an isometry of `H`, a measurable function of the array `R` alone.  The
+function is the same for all laws `η`, so `η` may be random: this is the situation of the book,
+where the sample is i.i.d. from `η` conditionally on `η`.
 
 The proof has three steps, each formalized here.
 
@@ -33,30 +31,37 @@ The proof has three steps, each formalized here.
    `⟪h_l, h_l'⟫ = R_{l,l'}` and on it `⟪h_l, h_l⟫ = R_{l,l} - a_l`
    (`exists_measurable_gram_recovery`).
 2. **Realization.**  The Gram matrix `Γ` of the `h_l` is positive semidefinite, so the rows
-   `x_l = ∑_{k ≤ l} L_{l,k} ε_k` of its Cholesky factor (`Matrix.cholInf`, placed along an
-   orthonormal sequence `ε`) are measurable functions of `R` with Gram matrix `Γ`.  Vectors with
-   the same Gram matrix are related by a linear isometry, defined on the whole space once the
-   target contains a copy of `H` for the orthogonal complement of their span
-   (`exists_linearIsometry_of_inner_eq`).
+   `∑_{k ≤ l} L_{l,k} ε_k` of its Cholesky factor (`Matrix.cholInf`, placed along an orthonormal
+   sequence `ε` of the target space `H'`) are measurable functions of `R` with Gram matrix `Γ`.
+   After a fixed isometry `J` of `H'` into itself, they are the images of the `h_l` under a linear
+   isometry `U : H → H'` (`Orthonormal.exists_linearIsometry_forall_inner_eq`).
 3. **Limit.**  The empirical measures of the i.i.d. sample converge weakly to `η` almost surely
-   (Varadarajan, `ProbabilityTheory.ae_tendsto_empiricalMeasure`), hence those of the reconstructed
-   points `(x_l, a_l)` converge to the image of `η` under the isometry.  The weak limit of
-   empirical measures of measurable random points in a Polish space is a measurable function of
-   the points on the (measurable) set where it exists
-   (`MeasureTheory.exists_measurable_tendsto_empiricalMeasure`).
+   (Varadarajan, `ProbabilityTheory.ae_tendsto_empiricalMeasure`, and for a random measure
+   `ProbabilityTheory.ae_compProd_tendsto_empiricalMeasure`), hence those of the reconstructed
+   points converge to the image of `η` under the isometry.  The weak limit of empirical measures of
+   measurable random points in a Polish space is a measurable function of the points on the
+   (measurable) set where it exists (`MeasureTheory.exists_measurable_tendsto_empiricalMeasure`).
 
 ## Main declarations
 
 * `SpinGlasses.exists_measurable_diag_residual`: `a₀ = A R` almost surely, for a Borel `A`.
 * `SpinGlasses.exists_measurable_gram_recovery`: the residuals `a_l` and the Gram matrix of the
   `h_l` are Borel functions of `R`.
-* `SpinGlasses.exists_measurable_dovbysh_reconstruction`: Lemma 1.7.
+* `SpinGlasses.exists_measurable_dovbysh_reconstruction`: Lemma 1.7 for every fixed law `η`, with
+  one reconstruction map for all laws.
+* `SpinGlasses.exists_measurable_dovbysh_reconstruction_kernel`: Lemma 1.7 for a random measure.
 
 ## Deviations from the book
 
-The book's `U` is an orthogonal transformation of `H`; here `U` is a linear isometry of `H` into
-`H × H'` (with the `ℓ²` product norm), because an isometry `H → H'` need not exist when the
-orthogonal complement of the span of the `h_l` is larger than that of the span of the `x_l`.
+The book's `U` is an orthogonal operator of `H`, that is, a surjective linear isometry.  Here `U` is
+a linear isometry of `H` into a given infinite-dimensional separable Hilbert space `H'`; for
+`H' = H` it is an isometry of `H` into itself, not necessarily onto.  Surjectivity cannot be
+obtained for any choice of the reconstruction map.  Let `S` be a linear isometry of `H` onto a
+proper closed subspace and let the closed span of the support of the first marginal of `η` be `H`.
+The law `η` and its image under `(h, a) ↦ (S h, a)` generate arrays with the same law, so a
+reconstruction map that works for both gives almost surely one measure which is the image of both
+laws under orthogonal operators; but the closed span of its support is `H` in the
+first case and a proper subspace in the second.
 -/
 
 @[expose] public section
@@ -85,21 +90,20 @@ private theorem quadForm_def (R : ℕ → ℕ → ℝ) (p : Σ s : Finset ℕ, s
 /-- For the Gram array of the vectors `g_l = (h_l, √(a_l) e_l)` (`e_l` orthonormal), the form
 `quadForm` is `a₀ + ‖h₀ - ∑ c_j h_{j+1}‖² + ∑ c_j² a_{j+1}`: the orthonormal jitter contributes
 the last term. -/
-private lemma quadForm_eq (h : ℕ → H) (a : ℕ → ℝ) (p : Σ s : Finset ℕ, s → ℚ) :
-    quadForm (fun l l' => ⟪h l, h l'⟫ + if l = l' then a l else 0) p =
-      a 0 + ‖h 0 - ∑ j : p.1, (p.2 j : ℝ) • h (j + 1)‖ ^ 2 +
-        ∑ j : p.1, (p.2 j : ℝ) ^ 2 * a (j + 1) := by
+private lemma quadForm_eq (x : ℕ → H × ℝ) (p : Σ s : Finset ℕ, s → ℚ) :
+    quadForm GramArray[x] p =
+      (x 0).2 + ‖(x 0).1 - ∑ j : p.1, (p.2 j : ℝ) • (x (j + 1)).1‖ ^ 2 +
+        ∑ j : p.1, (p.2 j : ℝ) ^ 2 * (x (j + 1)).2 := by
   obtain ⟨s, c⟩ := p
-  have h1 : ‖h 0 - ∑ j : s, (c j : ℝ) • h (j + 1)‖ ^ 2 =
-      ⟪h 0, h 0⟫ - 2 * ∑ j : s, (c j : ℝ) * ⟪h 0, h (j + 1)⟫ +
-        ∑ j : s, ∑ k : s, (c j : ℝ) * (c k : ℝ) * ⟪h (j + 1), h (k + 1)⟫ := by
-    have hs := norm_sum_smul_sq (univ : Finset s) (fun j => (c j : ℝ)) fun j => h (j + 1)
+  have h1 : ‖(x 0).1 - ∑ j : s, (c j : ℝ) • (x (j + 1)).1‖ ^ 2 =
+      ⟪(x 0).1, (x 0).1⟫ - 2 * ∑ j : s, (c j : ℝ) * ⟪(x 0).1, (x (j + 1)).1⟫ +
+        ∑ j : s, ∑ k : s, (c j : ℝ) * (c k : ℝ) * ⟪(x (j + 1)).1, (x (k + 1)).1⟫ := by
+    have hs := norm_sum_smul_sq (univ : Finset s) (fun j => (c j : ℝ)) fun j => (x (j + 1)).1
     rw [norm_sub_sq_real, hs, inner_sum]
     simp only [real_inner_smul_right, real_inner_self_eq_norm_sq]
-  have hdiag : ∑ j : s, ∑ k : s, (c j : ℝ) * (c k : ℝ) *
-        ((fun l l' => ⟪h l, h l'⟫ + if l = l' then a l else 0) (j + 1) (k + 1)) =
-      ∑ j : s, ∑ k : s, (c j : ℝ) * (c k : ℝ) * ⟪h (j + 1), h (k + 1)⟫ +
-        ∑ j : s, (c j : ℝ) ^ 2 * a (j + 1) := by
+  have hdiag : ∑ j : s, ∑ k : s, (c j : ℝ) * (c k : ℝ) * GramArray[x] (j + 1) (k + 1) =
+      ∑ j : s, ∑ k : s, (c j : ℝ) * (c k : ℝ) * ⟪(x (j + 1)).1, (x (k + 1)).1⟫ +
+        ∑ j : s, (c j : ℝ) ^ 2 * (x (j + 1)).2 := by
     simp only [mul_add, sum_add_distrib, Nat.add_right_cancel_iff]
     congr 1
     refine sum_congr rfl fun j _ => ?_
@@ -109,75 +113,78 @@ private lemma quadForm_eq (h : ℕ → H) (a : ℕ → ℝ) (p : Σ s : Finset �
   simp
   ring
 
-/-- **The diagonal residual is a rational infimum.**  If `(h₀, a₀)` is a cluster point of the
-sequence `(h_l, a_l)` (and `a ≥ 0`), then `a₀` is the infimum of `quadForm R` over rational weights,
-where `R` is the Gram array of the `h_l` with `a_l` added on the diagonal.  Indeed `quadForm` is
-`a₀ + ‖h₀ - ∑ c_j h_{j+1}‖² + ∑ c_j² a_{j+1}` (`quadForm_eq`) and the average of `m` terms close
-to `(h₀, a₀)` makes the last two terms small. -/
-private lemma iInf_quadForm_eq (h : ℕ → H) (a : ℕ → ℝ) (ha : ∀ l, 0 ≤ a l)
-    (hclu : MapClusterPt (h 0, a 0) atTop fun l => (h l, a l)) :
-    ⨅ p : (Σ s : Finset ℕ, s → ℚ),
-        quadForm (fun l l' => ⟪h l, h l'⟫ + if l = l' then a l else 0) p = a 0 := by
-  set R : ℕ → ℕ → ℝ := fun l l' => ⟪h l, h l'⟫ + if l = l' then a l else 0 with hR
-  have hge : ∀ p, a 0 ≤ quadForm R p := fun p => by
-    rw [hR, quadForm_eq]
-    have := sum_nonneg fun j (_ : j ∈ (univ : Finset p.1)) =>
-      mul_nonneg (sq_nonneg (p.2 j : ℝ)) (ha (j + 1))
-    nlinarith [sq_nonneg ‖h 0 - ∑ j : p.1, (p.2 j : ℝ) • h (j + 1)‖]
-  refine le_antisymm ?_ (le_ciInf hge)
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  suffices ∃ p, quadForm R p ≤ a 0 + ε from
-    let ⟨p, hp⟩ := this
-    (ciInf_le ⟨a 0, fun _ ⟨q, hq⟩ => hq ▸ hge q⟩ p).trans hp
-  -- a set of `m` indices whose terms are `δ`-close to `(h₀, a₀)`
-  set δ : ℝ := min 1 (ε / 3) with hδ
-  have hδpos : 0 < δ := lt_min one_pos (by positivity)
-  obtain ⟨m, hm⟩ := exists_nat_gt (3 * (a 0 + 1) / ε)
-  have hmpos : (0 : ℝ) < m := lt_of_le_of_lt (by have := ha 0; positivity) hm
-  have hfreq : ∃ᶠ l in atTop, (h l, a l) ∈ Metric.ball (h 0, a 0) δ :=
-    mapClusterPt_iff_frequently.1 hclu _ (Metric.ball_mem_nhds _ hδpos)
-  have hinf : {i : ℕ | (h (i + 1), a (i + 1)) ∈ Metric.ball (h 0, a 0) δ}.Infinite := by
-    rw [← Nat.frequently_atTop_iff_infinite, frequently_atTop]
-    rw [frequently_atTop] at hfreq
-    intro N
-    obtain ⟨l, hl, hlP⟩ := hfreq (N + 1)
-    exact ⟨l - 1, by omega, by simpa [Nat.sub_add_cancel (by omega : 1 ≤ l)] using hlP⟩
-  obtain ⟨s, hsub, hcard⟩ := hinf.exists_subset_card_eq m
-  have hclose : ∀ j : s, ‖h 0 - h (j + 1)‖ < δ ∧ a (j + 1) ≤ a 0 + δ := fun j => by
-    have : (h (j + 1), a (j + 1)) ∈ Metric.ball (h 0, a 0) δ := hsub j.2
-    rw [Metric.mem_ball, Prod.dist_eq, max_lt_iff, dist_eq_norm, Real.dist_eq] at this
-    exact ⟨by rw [norm_sub_rev]; exact this.1, by linarith [(abs_lt.1 this.2).2]⟩
-  refine ⟨⟨s, fun _ => (1 / m : ℚ)⟩, ?_⟩
-  rw [hR, quadForm_eq]
-  simp only [Rat.cast_div, Rat.cast_one, Rat.cast_natCast]
-  have hm0 : (m : ℝ) ≠ 0 := hmpos.ne'
-  have hcardR : (Fintype.card s : ℝ) = m := by simp [hcard]
-  have hsum1 : ∑ _j : s, (1 / (m : ℝ)) = 1 := by
-    rw [sum_const, card_univ, nsmul_eq_mul, hcardR]; field_simp
-  have hvec : h 0 - ∑ j : s, (1 / (m : ℝ)) • h (j + 1) =
-      ∑ j : s, (1 / (m : ℝ)) • (h 0 - h (j + 1)) := by
-    simp only [smul_sub, sum_sub_distrib, ← sum_smul, hsum1, one_smul]
-  have hnorm : ‖h 0 - ∑ j : s, (1 / (m : ℝ)) • h (j + 1)‖ ≤ δ := by
+/-- The form of an array with `a ≥ 0` is at least `a₀`. -/
+private lemma le_quadForm {x : ℕ → H × ℝ} (hx : ∀ l, 0 ≤ (x l).2) (p : Σ s : Finset ℕ, s → ℚ) :
+    (x 0).2 ≤ quadForm GramArray[x] p := by
+  rw [quadForm_eq, add_assoc]
+  exact le_add_of_nonneg_right (add_nonneg (sq_nonneg _)
+    (sum_nonneg fun j _ => mul_nonneg (sq_nonneg _) (hx _)))
+
+/-- The form at the uniform weights on a set of `m` indices is at most `a₀ + δ² + (a₀ + δ) / m` if
+the corresponding terms of the sequence are `δ`-close to `(h₀, a₀)`. -/
+private lemma quadForm_average_le {x : ℕ → H × ℝ} {s : Finset ℕ} (hs : s.Nonempty) {δ : ℝ}
+    (hδ : ∀ j ∈ s, dist (x (j + 1)) (x 0) ≤ δ) :
+    quadForm GramArray[x] ⟨s, fun _ => (#s : ℚ)⁻¹⟩ ≤
+      (x 0).2 + δ ^ 2 + ((x 0).2 + δ) / #s := by
+  have hm : (0 : ℝ) < #s := by exact_mod_cast hs.card_pos
+  have hsum : ∑ _j : s, (#s : ℝ)⁻¹ = 1 := by simp [hm.ne']
+  have hvec : (x 0).1 - ∑ j : s, (#s : ℝ)⁻¹ • (x (j + 1)).1 =
+      ∑ j : s, (#s : ℝ)⁻¹ • ((x 0).1 - (x (j + 1)).1) := by
+    simp only [smul_sub, sum_sub_distrib, ← sum_smul, hsum, one_smul]
+  have hnorm : ‖(x 0).1 - ∑ j : s, (#s : ℝ)⁻¹ • (x (j + 1)).1‖ ≤ δ := by
     rw [hvec]
-    exact norm_sum_smul_le (fun j _ => by positivity) hsum1 fun j _ => (hclose j).1.le
-  have hsq : ‖h 0 - ∑ j : s, (1 / (m : ℝ)) • h (j + 1)‖ ^ 2 ≤ ε / 3 := by
-    have h1 : δ ≤ 1 := min_le_left _ _
-    have h2 : δ ≤ ε / 3 := min_le_right _ _
-    calc _ ≤ δ ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-      _ ≤ δ := by nlinarith
-      _ ≤ ε / 3 := h2
-  have hja : ∑ j : s, (1 / (m : ℝ)) ^ 2 * a (j + 1) ≤ ε / 3 := by
-    calc ∑ j : s, (1 / (m : ℝ)) ^ 2 * a (j + 1)
-        ≤ ∑ _j : s, (1 / (m : ℝ)) ^ 2 * (a 0 + 1) := sum_le_sum fun j _ =>
-          mul_le_mul_of_nonneg_left (by linarith [(hclose j).2, min_le_left 1 (ε / 3)])
-            (by positivity)
-      _ = (a 0 + 1) / m := by
-          rw [sum_const, card_univ, nsmul_eq_mul, hcardR]; field_simp
-      _ ≤ ε / 3 := by
-          rw [div_le_iff₀ hmpos]
+    refine norm_sum_smul_le (fun j _ => by positivity) hsum fun j _ => ?_
+    rw [← dist_eq_norm, dist_comm]
+    exact (le_max_left _ _).trans (hδ j j.2)
+  have ha : ∑ j : s, (#s : ℝ)⁻¹ ^ 2 * (x (j + 1)).2 ≤ ((x 0).2 + δ) / #s := by
+    calc ∑ j : s, (#s : ℝ)⁻¹ ^ 2 * (x (j + 1)).2
+        ≤ ∑ _j : s, (#s : ℝ)⁻¹ ^ 2 * ((x 0).2 + δ) := sum_le_sum fun j _ => by
+          have h1 : dist (x (j + 1)).2 (x 0).2 ≤ δ := (le_max_right _ _).trans (hδ j j.2)
+          gcongr
+          linarith [(abs_le.1 (Real.dist_eq _ _ ▸ h1)).2]
+      _ = ((x 0).2 + δ) / #s := by
+          rw [sum_const, card_univ, Fintype.card_coe, nsmul_eq_mul]
+          field_simp
+  rw [quadForm_eq]
+  push_cast
+  gcongr
+
+/-- A sequence with cluster point `p` has, for every `m`, a set of `m` positive indices whose terms
+are within distance `δ` of `p`. -/
+private lemma exists_finset_card_eq_forall_dist_le {E : Type*} [PseudoMetricSpace E] {x : ℕ → E}
+    {p : E} (hx : MapClusterPt p atTop x) {δ : ℝ} (hδ : 0 < δ) (m : ℕ) :
+    ∃ s : Finset ℕ, #s = m ∧ ∀ j ∈ s, dist (x (j + 1)) p ≤ δ := by
+  have hfreq := mapClusterPt_iff_frequently.1 hx _ (Metric.closedBall_mem_nhds p hδ)
+  rw [← map_add_atTop_eq_nat 1, frequently_map, Nat.frequently_atTop_iff_infinite] at hfreq
+  obtain ⟨s, hs, hcard⟩ := hfreq.exists_subset_card_eq m
+  exact ⟨s, hcard, fun j hj => hs hj⟩
+
+/-- **The diagonal residual is a rational infimum.**  If `x₀ = (h₀, a₀)` is a cluster point of the
+sequence `x_l = (h_l, a_l)` (and `a ≥ 0`), then `a₀` is the infimum of `quadForm R` over rational
+weights, where `R` is the Gram array of the `h_l` with `a_l` added on the diagonal.  Indeed
+`quadForm` is `a₀ + ‖h₀ - ∑ c_j h_{j+1}‖² + ∑ c_j² a_{j+1}` (`quadForm_eq`) and the average of `m`
+terms close to `(h₀, a₀)` makes the last two terms small. -/
+private lemma iInf_quadForm_eq {x : ℕ → H × ℝ} (hx : ∀ l, 0 ≤ (x l).2)
+    (hclu : MapClusterPt (x 0) atTop x) :
+    ⨅ p : (Σ s : Finset ℕ, s → ℚ), quadForm GramArray[x] p = (x 0).2 := by
+  refine le_antisymm (le_of_forall_pos_le_add fun ε hε => ?_) (le_ciInf (le_quadForm hx))
+  set δ : ℝ := min 1 (ε / 2) with hδ
+  have hδ0 : 0 < δ := lt_min one_pos (by positivity)
+  obtain ⟨m, hm⟩ := exists_nat_gt (2 * ((x 0).2 + 1) / ε)
+  have hm0 : (0 : ℝ) < m := lt_of_le_of_lt (by have := hx 0; positivity) hm
+  obtain ⟨s, rfl, hs⟩ := exists_finset_card_eq_forall_dist_le hclu hδ0 m
+  calc ⨅ p, quadForm GramArray[x] p ≤ (x 0).2 + δ ^ 2 + ((x 0).2 + δ) / #s :=
+        (ciInf_le ⟨_, forall_mem_range.2 (le_quadForm hx)⟩ _).trans
+          (quadForm_average_le (card_pos.1 (by exact_mod_cast hm0)) hs)
+    _ ≤ (x 0).2 + ε / 2 + ε / 2 := by
+        have h1 : δ ≤ 1 := min_le_left _ _
+        have h2 : ((x 0).2 + δ) / #s ≤ ε / 2 := by
           rw [div_lt_iff₀ hε] at hm
-          nlinarith
-  linarith
+          rw [div_le_iff₀ hm0]
+          linarith
+        have h3 : δ ^ 2 ≤ ε / 2 := (pow_le_of_le_one hδ0.le h1 two_ne_zero).trans (min_le_right _ _)
+        gcongr
+    _ = (x 0).2 + ε := by ring
 
 /-- A rational quadratic form in the entries of an array is measurable in the array. -/
 private lemma measurable_quadForm (p : Σ s : Finset ℕ, s → ℚ) :
@@ -189,66 +196,55 @@ end Diagonal
 
 section Sample
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [MeasurableSpace H]
+variable (H : Type*) [NormedAddCommGroup H] [InnerProductSpace ℝ H] [MeasurableSpace H]
   [BorelSpace H] [SecondCountableTopology H]
 
-/-- **The diagonal residual `a₀` is a measurable function of the array.**  For an i.i.d. sample
-`(h_l, a_l)_l` from a law `η` on `H × ℝ` with `a ≥ 0`, let `R_{l,l'} = ⟪h_l, h_l'⟫ + δ_{l,l'} a_l`.
-Then `a₀ = A R` almost surely, for an explicit Borel function `A` of the array: the infimum over
-rational weights of the quadratic form `‖g₀ - ∑ c_j g_{j+1}‖²` computed from the entries of `R`
-(`iInf_quadForm_eq`).  The almost sure input is that `(h₀, a₀)` lies in the support of `η`, hence is
-a cluster point of the sample (`ProbabilityTheory.ae_forall_mapClusterPt_of_mem_support`). -/
-theorem exists_measurable_diag_residual (η : Measure (H × ℝ)) [IsProbabilityMeasure η]
-    (hη : ∀ᵐ q ∂η, 0 ≤ q.2) :
+/-- **The diagonal residual `a₀` is a measurable function of the array.**  There is a Borel function
+`A` of an array such that, for every law `η` on `H × ℝ` with `a ≥ 0` and an i.i.d. sample
+`(h_l, a_l)_l` from `η`, `a₀ = A R` almost surely, where `R_{l,l'} = ⟪h_l, h_l'⟫ + δ_{l,l'} a_l`.
+The function `A` is the infimum over rational weights of the quadratic form `‖g₀ - ∑ c_j g_{j+1}‖²`
+computed from the entries of `R` (`iInf_quadForm_eq`); it does not depend on `η`.  The almost sure
+input is that `(h₀, a₀)` lies in the support of `η`, hence is a cluster point of the sample
+(`ProbabilityTheory.ae_forall_mapClusterPt_of_mem_support`). -/
+theorem exists_measurable_diag_residual :
     ∃ A : (ℕ → ℕ → ℝ) → ℝ, Measurable A ∧
-      ∀ᵐ ha ∂(Measure.infinitePi fun _ : ℕ => η),
-        A (fun l l' => ⟪(ha l).1, (ha l').1⟫ + if l = l' then (ha l).2 else 0) = (ha 0).2 := by
+      ∀ (η : Measure (H × ℝ)) [IsProbabilityMeasure η], (∀ᵐ q ∂η, 0 ≤ q.2) →
+        ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => η), A GramArray[x] = (x 0).2 := by
   refine ⟨fun R => ⨅ p : (Σ s : Finset ℕ, s → ℚ), quadForm R p,
-    Measurable.iInf measurable_quadForm, ?_⟩
+    Measurable.iInf measurable_quadForm, fun η _ hη => ?_⟩
   have hev := fun l : ℕ => measurePreserving_eval_infinitePi (fun _ : ℕ => η) l
   filter_upwards [ae_forall_mapClusterPt_of_mem_support η,
     (hev 0).quasiMeasurePreserving.ae (Measure.support_mem_ae (μ := η)),
-    ae_all_iff.2 fun l => (hev l).quasiMeasurePreserving.ae hη] with ha hclu hsupp hnn
-  exact iInf_quadForm_eq (fun l => (ha l).1) (fun l => (ha l).2) hnn (hclu _ hsupp)
+    ae_all_iff.2 fun l => (hev l).quasiMeasurePreserving.ae hη] with x hclu hsupp hnn
+  exact iInf_quadForm_eq hnn (hclu _ hsupp)
 
 /-- **The diagonal residuals `a_l` and the Gram matrix of the `h_l` are measurable functions of
-the array.**  In the situation of `exists_measurable_diag_residual`, there are Borel functions
-`a' l` and `Γ · l l'` of the array with `a' l R = a_l` and `Γ R l l' = ⟪h_l, h_l'⟫` almost
-surely: `a' l` applies the function `A` of `exists_measurable_diag_residual` to the array with the
-indices `0` and `l` exchanged (the law of the sample is invariant under this exchange), and off the
-diagonal `⟪h_l, h_l'⟫ = R l l'` while on the diagonal `⟪h_l, h_l⟫ = R l l - a_l`. -/
-theorem exists_measurable_gram_recovery (η : Measure (H × ℝ)) [IsProbabilityMeasure η]
-    (hη : ∀ᵐ q ∂η, 0 ≤ q.2) :
+the array.**  There are Borel functions `a' l` and `Γ · l l'` of an array such that, for every law
+`η` on `H × ℝ` with `a ≥ 0`, an i.i.d. sample `(h_l, a_l)_l` from `η` and its array `R`, almost
+surely `a' l R = a_l` and `Γ R l l' = ⟪h_l, h_l'⟫` for all `l, l'`.  Here `a' l` applies the
+function `A` of `exists_measurable_diag_residual` to the array with the indices `0` and `l`
+exchanged (the law of the sample is invariant under this exchange), and off the diagonal
+`⟪h_l, h_l'⟫ = R l l'` while on the diagonal `⟪h_l, h_l⟫ = R l l - a_l`. -/
+theorem exists_measurable_gram_recovery :
     ∃ (a' : ℕ → (ℕ → ℕ → ℝ) → ℝ) (Γ : (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ),
       (∀ l, Measurable (a' l)) ∧ (∀ l l', Measurable fun R => Γ R l l') ∧
-      ∀ᵐ ha ∂(Measure.infinitePi fun _ : ℕ => η), ∀ l l',
-        (a' l fun l l' => ⟪(ha l).1, (ha l').1⟫ + if l = l' then (ha l).2 else 0) = (ha l).2 ∧
-        (Γ (fun l l' => ⟪(ha l).1, (ha l').1⟫ + if l = l' then (ha l).2 else 0) l l') =
-          ⟪(ha l).1, (ha l').1⟫ := by
-  obtain ⟨A, hA, hAe⟩ := exists_measurable_diag_residual η hη
-  refine ⟨fun l R => A fun i j => R (Equiv.swap 0 l i) (Equiv.swap 0 l j),
-    fun R l l' => if l = l' then R l l - A (fun i j => R (Equiv.swap 0 l i) (Equiv.swap 0 l j))
-      else R l l', fun l => hA.comp (by fun_prop), fun l l' => ?_, ?_⟩
-  · by_cases hll : l = l'
-    · simp only [hll, ite_true]
-      have := hA.comp (show Measurable fun R : ℕ → ℕ → ℝ =>
-        fun i j => R (Equiv.swap 0 l i) (Equiv.swap 0 l j) by fun_prop)
-      fun_prop
-    · simp only [hll, ite_false]
-      fun_prop
-  · have hall : ∀ l : ℕ, ∀ᵐ ha ∂(Measure.infinitePi fun _ : ℕ => η),
-        (A fun i j => ⟪(ha (Equiv.swap 0 l i)).1, (ha (Equiv.swap 0 l j)).1⟫ +
-          if i = j then (ha (Equiv.swap 0 l i)).2 else 0) = (ha l).2 := fun l => by
+      ∀ (η : Measure (H × ℝ)) [IsProbabilityMeasure η], (∀ᵐ q ∂η, 0 ≤ q.2) →
+        ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => η), ∀ l l',
+          a' l GramArray[x] = (x l).2 ∧ Γ GramArray[x] l l' = ⟪(x l).1, (x l').1⟫ := by
+  obtain ⟨A, hA, hAe⟩ := exists_measurable_diag_residual H
+  set a' : ℕ → (ℕ → ℕ → ℝ) → ℝ := fun l R =>
+    A fun i j => R (Equiv.swap 0 l i) (Equiv.swap 0 l j) with ha'
+  have ha'm : ∀ l, Measurable (a' l) := fun l => hA.comp (by fun_prop)
+  refine ⟨a', fun R l l' => R l l' - if l = l' then a' l R else 0, ha'm, fun l l' => ?_,
+    fun η _ hη => ?_⟩
+  · by_cases h : l = l' <;> simp only [h, ite_true, ite_false] <;> fun_prop
+  · have hall : ∀ l : ℕ, ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => η),
+        a' l GramArray[x] = (x l).2 := fun l => by
       filter_upwards [(Measure.measurePreserving_comp_equiv_infinitePi η
-        (Equiv.swap 0 l)).quasiMeasurePreserving.ae hAe] with ha hha
-      simpa using hha
-    filter_upwards [ae_all_iff.2 hall] with ha hha l l'
-    have hb := hha l
-    refine ⟨by simpa using hb, ?_⟩
-    by_cases hll : l = l'
-    · subst hll
-      simp [hb]
-    · simp [hll]
+        (Equiv.swap 0 l)).quasiMeasurePreserving.ae (hAe η hη)] with x hx
+      simpa [ha'] using hx
+    filter_upwards [ae_all_iff.2 hall] with x hx l l'
+    exact ⟨hx l, by rw [hx l]; exact add_sub_cancel_right _ _⟩
 
 end Sample
 
@@ -259,71 +255,101 @@ variable {H H' : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Comple
   [InnerProductSpace ℝ H'] [CompleteSpace H'] [SeparableSpace H'] [MeasurableSpace H']
   [BorelSpace H']
 
-/-- **Lemma 1.7 (Panchenko §1.5), measurable reconstruction of the Dovbysh–Sudakov measure.**
-Let `(h_l, a_l)_l` be i.i.d. from a law `η` on `H × ℝ` with `a ≥ 0` almost surely and let
-`R_{l,l'} = ⟪h_l, h_l'⟫ + δ_{l,l'} a_l`.  Then there is a measurable map `η'` from arrays to
-probability measures such that, almost surely, `η' R` is the image of `η` under
-`(h, a) ↦ (U h, a)` for a linear isometry `U` (depending on the sample).  Thus `η` is recovered, up
-to an isometry, as a measurable function of the array `R` alone.
-
-The target `WithLp 2 (H × H')` contains a copy of `H'` (carrying an orthonormal sequence `ε`) in
-which the reconstructed vectors are placed: they are the rows `x_l = ∑_{k ≤ l} L_{l,k} ε_k` of the
-Cholesky factor of the Gram matrix `Γ` of the `h_l`, and the Gram matrix `Γ` and the residuals `a_l`
-are measurable functions of `R` (`exists_measurable_gram_recovery`).  An isometry `H → H'` need not
-exist (the orthogonal complement of the span of the `h_l` may be larger than that of the span of
-the `x_l`), which is why `H` itself is added as a factor of the target. -/
-theorem exists_measurable_dovbysh_reconstruction (ε : ℕ → H') (hε : Orthonormal ℝ ε)
-    (η : Measure (H × ℝ)) [IsProbabilityMeasure η] (hη : ∀ᵐ q ∂η, 0 ≤ q.2) :
-    ∃ η' : (ℕ → ℕ → ℝ) → ProbabilityMeasure (WithLp 2 (H × H') × ℝ), Measurable η' ∧
-      ∀ᵐ ha ∂(Measure.infinitePi fun _ : ℕ => η), ∃ U : H →ₗᵢ[ℝ] WithLp 2 (H × H'),
-        (η' fun l l' => ⟪(ha l).1, (ha l').1⟫ + if l = l' then (ha l).2 else 0 : Measure _) =
-          η.map fun q => (U q.1, q.2) := by
-  obtain ⟨a', Γ, ha'm, hΓm, hrec⟩ := exists_measurable_gram_recovery η hη
-  set y : ℕ → (ℕ → ℕ → ℝ) → WithLp 2 (H × H') × ℝ := fun l R =>
-    (WithLp.toLp 2 ((0 : H), ∑ k ∈ range (l + 1), Matrix.cholInf (Γ R) l k • ε k), a' l R)
-    with hy
-  have hΓ : Measurable Γ := measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' => hΓm l l'
-  have hym : ∀ l, Measurable (y l) := fun l => by
-    refine Measurable.prodMk ?_ (ha'm l)
-    refine (WithLp.measurable_toLp 2 (H × H')).comp (measurable_const.prodMk ?_)
-    exact Finset.measurable_sum _ fun k _ =>
-      ((Matrix.measurable_cholInf l k).comp hΓ).smul_const _
+/-- **Reconstruction of a law from one sequence.**  Let `a' l` and `Γ · l l'` be measurable
+functions of an array.  There is a measurable map `η'` from arrays to probability measures on
+`H' × ℝ` with the following property.  Let `x l = (h l, a l)` be a sequence whose empirical measures
+converge weakly to `η` and from whose array `R` the functions `a'` and `Γ` recover the `a l` and the
+Gram matrix of the `h l`.  Then `η' R` is the image of `η` under `(h, a) ↦ (U h, a)` for a linear
+isometry `U`. -/
+private lemma exists_measurable_reconstruction_of_tendsto {ε : ℕ → H'} (hε : Orthonormal ℝ ε)
+    {a' : ℕ → (ℕ → ℕ → ℝ) → ℝ} {Γ : (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ} (ha' : ∀ l, Measurable (a' l))
+    (hΓ : ∀ l l', Measurable fun R => Γ R l l') :
+    ∃ η' : (ℕ → ℕ → ℝ) → ProbabilityMeasure (H' × ℝ), Measurable η' ∧
+      ∀ (η : Measure (H × ℝ)) [IsProbabilityMeasure η] (x : ℕ → H × ℝ),
+        (∀ l l', a' l GramArray[x] = (x l).2 ∧ Γ GramArray[x] l l' = ⟪(x l).1, (x l').1⟫) →
+        Tendsto (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => x i).toProbabilityMeasure)
+          atTop (𝓝 η.toProbabilityMeasure) →
+        ∃ U : H →ₗᵢ[ℝ] H', (η' GramArray[x] : Measure (H' × ℝ)) = η.map fun q => (U q.1, q.2) := by
+  obtain ⟨J, hJ⟩ := hε.exists_linearIsometry_forall_inner_eq (ι := ℕ) (E := H)
+  set y : ℕ → (ℕ → ℕ → ℝ) → H' × ℝ := fun l R =>
+    (J (∑ k ∈ range (l + 1), Matrix.cholInf (Γ R) l k • ε k), a' l R) with hy
+  have hΓm : Measurable Γ := measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' => hΓ l l'
+  have hym : ∀ l, Measurable (y l) := fun l =>
+    (J.continuous.measurable.comp (Finset.measurable_sum _ fun k _ =>
+      ((Matrix.measurable_cholInf l k).comp hΓm).smul_const _)).prodMk (ha' l)
   obtain ⟨-, g, hgm, hg⟩ := exists_measurable_tendsto_empiricalMeasure hym
-  refine ⟨g, hgm, ?_⟩
-  filter_upwards [hrec, ae_tendsto_empiricalMeasure η] with ha hha hconv
-  set R : ℕ → ℕ → ℝ := fun l l' => ⟪(ha l).1, (ha l').1⟫ + if l = l' then (ha l).2 else 0 with hR
-  have hΓR : ∀ l l', Γ R l l' = ⟪(ha l).1, (ha l').1⟫ := fun l l' => (hha l l').2
-  have haR : ∀ l, a' l R = (ha l).2 := fun l => (hha l 0).1
-  have hpsd : ∀ k : ℕ, (Matrix.of fun l l' : Fin k => Γ R l l').PosSemidef := fun k => by
-    have e : (Matrix.of fun l l' : Fin k => Γ R l l') =
-        Matrix.gram ℝ (fun l : Fin k => (ha l).1) := by
-      ext l l'
-      simp [Matrix.gram, hΓR]
-    rw [e]
-    exact Matrix.posSemidef_gram ℝ _
-  obtain ⟨U, hU⟩ := exists_linearIsometry_of_inner_eq
-    (h := fun l => (ha l).1) (x := fun l => ∑ k ∈ range (l + 1), Matrix.cholInf (Γ R) l k • ε k)
-    fun l l' => by rw [Matrix.inner_cholInf_realization ε hε hpsd]; exact hΓR l l'
+  refine ⟨g, hgm, fun η _ x hx hconv => ?_⟩
+  have hpsd : ∀ k : ℕ, (Matrix.of fun l l' : Fin k => Γ GramArray[x] l l').PosSemidef := fun k => by
+    simp only [(hx _ _).2]
+    exact Matrix.posSemidef_gram ℝ fun l : Fin k => (x l).1
+  obtain ⟨U, hU⟩ := hJ (fun l => (x l).1) _ fun l l' =>
+    (Matrix.inner_cholInf_realization ε hε hpsd l l').trans (hx l l').2
   refine ⟨U, ?_⟩
-  set f : H × ℝ → WithLp 2 (H × H') × ℝ := fun q => (U q.1, q.2) with hf
+  set f : H × ℝ → H' × ℝ := fun q => (U q.1, q.2) with hf
   have hfc : Continuous f := by fun_prop
-  have hyl : ∀ l, y l R = f (ha l) := fun l => by simp [hy, hf, hU l, haR l]
-  have hfm : Measurable f := hfc.measurable
   -- the empirical measures of the reconstructed points are the images of those of the sample
-  have hT : ∀ n : ℕ, (empiricalMeasure fun i : Fin (n + 1) => y i R).toProbabilityMeasure =
-      ((empiricalMeasure fun i : Fin (n + 1) => ha i).toProbabilityMeasure).map f := fun n => by
-    refine ProbabilityMeasure.toMeasure_injective ?_
-    simp only [Measure.coe_toProbabilityMeasure, ProbabilityMeasure.toMeasure_map]
-    rw [map_empiricalMeasure _ hfm]
-    simp only [Function.comp_def, hyl]
-  have hlim : Tendsto
-      (fun n : ℕ => (empiricalMeasure fun i : Fin (n + 1) => y i R).toProbabilityMeasure)
-      atTop (𝓝 ((η.toProbabilityMeasure).map f)) := by
-    simp only [hT]
-    exact ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hconv hfc
-  have hg' := tendsto_nhds_unique (hg R ⟨_, hlim⟩) hlim
-  rw [hg']
-  rfl
+  have hT : ∀ n : ℕ, (empiricalMeasure fun i : Fin (n + 1) => y i GramArray[x]).toProbabilityMeasure
+      = ((empiricalMeasure fun i : Fin (n + 1) => x i).toProbabilityMeasure).map f := fun n => by
+    refine ProbabilityMeasure.toMeasure_injective ((congrArg empiricalMeasure ?_).trans
+      (map_empiricalMeasure _ hfc.measurable).symm)
+    exact funext fun i => Prod.ext (hU i).symm (hx i 0).1
+  have hlim := ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hconv hfc
+  simp only [← hT] at hlim
+  exact congrArg ProbabilityMeasure.toMeasure (tendsto_nhds_unique (hg _ ⟨_, hlim⟩) hlim)
+
+/-- **Lemma 1.7 (Panchenko §1.5), measurable reconstruction of the Dovbysh–Sudakov measure.**
+Let `H` be a separable Hilbert space and `H'` a separable Hilbert space that contains an infinite
+orthonormal sequence (for example `H' = H` if `H` has infinite dimension).  There is *one*
+measurable map `η'` from arrays to probability measures on `H' × ℝ` such that the following holds
+for every law `η` on `H × ℝ` with `a ≥ 0` almost surely.  If `(h_l, a_l)_l` are i.i.d. from `η` and
+`R_{l,l'} = ⟪h_l, h_l'⟫ + δ_{l,l'} a_l`, then almost surely `η' R` is the image of `η` under
+`(h, a) ↦ (U h, a)` for a linear isometry `U : H → H'` depending on the sample.  Thus `η` is
+recovered, up to an isometry, as a measurable function of the array `R` alone.
+
+The reconstructed vectors are the images, under a fixed isometry `J` of `H'` into itself, of the
+rows `∑_{k ≤ l} L_{l,k} ε_k` of the Cholesky factor of the Gram matrix of the `h_l`, which is a
+measurable function of `R` (`exists_measurable_gram_recovery`).  Without `J` the isometry `U` need
+not exist: the rows may span `H'` although the `h_l` do not span `H`. -/
+theorem exists_measurable_dovbysh_reconstruction {ε : ℕ → H'} (hε : Orthonormal ℝ ε) :
+    ∃ η' : (ℕ → ℕ → ℝ) → ProbabilityMeasure (H' × ℝ), Measurable η' ∧
+      ∀ (η : Measure (H × ℝ)) [IsProbabilityMeasure η], (∀ᵐ q ∂η, 0 ≤ q.2) →
+        ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => η), ∃ U : H →ₗᵢ[ℝ] H',
+          (η' GramArray[x] : Measure (H' × ℝ)) = η.map fun q => (U q.1, q.2) := by
+  obtain ⟨a', Γ, ha', hΓ, hrec⟩ := exists_measurable_gram_recovery H
+  obtain ⟨η', hη'm, hη'⟩ := exists_measurable_reconstruction_of_tendsto (H := H) hε ha' hΓ
+  refine ⟨η', hη'm, fun η _ hη => ?_⟩
+  filter_upwards [hrec η hη, ae_tendsto_empiricalMeasure η] with x hx hconv
+  exact hη' η x hx hconv
+
+/-- **Lemma 1.7 (Panchenko §1.5) for a random measure.**  Let `H` and `H'` be as in
+`exists_measurable_dovbysh_reconstruction`.  There is one measurable map `η'` from arrays to
+probability measures on `H' × ℝ` with the following property.  Let `η` be a random probability
+measure on `H × ℝ`, that is, a Markov kernel `ω ↦ η ω` on a measure space `(Ω, P)`, with `a ≥ 0`
+almost surely.  Let `(h_l, a_l)_l` be i.i.d. from `η ω` conditionally on `ω`: the pair of `ω` and
+the sample has the law `P ⊗ₘ K` with `K ω = (η ω)^{⊗ ℕ}`.  Then almost surely `η' R` is the image of
+`η ω` under `(h, a) ↦ (U h, a)` for a linear isometry `U : H → H'` depending on the sample and on
+`ω`, where `R_{l,l'} = ⟪h_l, h_l'⟫ + δ_{l,l'} a_l`. -/
+theorem exists_measurable_dovbysh_reconstruction_kernel {ε : ℕ → H'} (hε : Orthonormal ℝ ε) :
+    ∃ η' : (ℕ → ℕ → ℝ) → ProbabilityMeasure (H' × ℝ), Measurable η' ∧
+      ∀ {Ω : Type*} [MeasurableSpace Ω] (P : Measure Ω) (η : Kernel Ω (H × ℝ)) [IsMarkovKernel η]
+        (K : Kernel Ω (ℕ → H × ℝ)), (∀ ω, K ω = Measure.infinitePi fun _ => η ω) →
+        (∀ᵐ ω ∂P, ∀ᵐ q ∂η ω, 0 ≤ q.2) →
+        ∀ᵐ p ∂(P ⊗ₘ K), ∃ U : H →ₗᵢ[ℝ] H',
+          (η' GramArray[p.2] : Measure (H' × ℝ)) = (η p.1).map fun q => (U q.1, q.2) := by
+  obtain ⟨a', Γ, ha', hΓ, hrec⟩ := exists_measurable_gram_recovery H
+  obtain ⟨η', hη'm, hη'⟩ := exists_measurable_reconstruction_of_tendsto (H := H) hε ha' hΓ
+  refine ⟨η', hη'm, fun {Ω} _ P η _ K hK hη => ?_⟩
+  have hR : Measurable fun p : Ω × (ℕ → H × ℝ) => GramArray[p.2] :=
+    measurable_gramArray.comp measurable_snd
+  have hgram : ∀ᵐ p ∂(P ⊗ₘ K), ∀ l l', a' l GramArray[p.2] = (p.2 l).2 ∧
+      Γ GramArray[p.2] l l' = ⟪(p.2 l).1, (p.2 l').1⟫ := by
+    refine Measure.ae_compProd_of_ae_ae ?_ (hη.mono fun ω hω => by rw [hK]; exact hrec _ hω)
+    simp_rw [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun l => MeasurableSet.iInter fun l' =>
+      (measurableSet_eq_fun ((ha' l).comp hR) (by fun_prop)).inter
+        (measurableSet_eq_fun ((hΓ l l').comp hR) (by fun_prop))
+  filter_upwards [hgram, ae_compProd_tendsto_empiricalMeasure P η hK] with p hp hconv
+  exact hη' (η p.1) p.2 hp hconv
 
 end Reconstruction
 

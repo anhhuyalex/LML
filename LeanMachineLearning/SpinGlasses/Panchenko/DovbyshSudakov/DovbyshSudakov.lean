@@ -5,18 +5,20 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHooverArray
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHooverOverlap
+public import LeanMachineLearning.ForMathlib.Probability.IdentDistribLimit
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovGaussian
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovLimit
-public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.OverlapExchangeability
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 
 /-!
 # The Dovbysh–Sudakov representation (Panchenko §1.5, Theorem 1.7)
 
 Let `R = (R_{l, l'})` be a symmetric random array whose finite principal submatrices are almost
-surely positive semidefinite and whose law is invariant under simultaneous permutations of rows
-and columns.  Then, as an array indexed by `ℕ × ℕ`,
+surely positive semidefinite and whose law is invariant under simultaneous permutations of finitely
+many rows and columns.  Then, as an array indexed by `ℕ × ℕ`,
 `R_{l, l'} =_d ⟨h (w, u_l, ·), h (w, u_{l'}, ·)⟩_{L²(0, 1)} + δ_{l, l'} a (w, u_l)`
 for measurable `h : [0, 1]³ → ℝ` and `a : [0, 1]² → ℝ ≥ 0`, with `w` and `(u_l)` i.i.d. uniform.
 Conditionally on `w` the pairs `(h (w, u_l, ·), a (w, u_l))` are i.i.d., with a law `η (w)` on
@@ -72,10 +74,55 @@ namespace SpinGlasses
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {R : Ω → ℕ → ℕ → ℝ}
 
-/-- **Theorem 1.7 (Dovbysh–Sudakov representation).** -/
+/-- A measurable function of the first coordinate has the same law under `μ ⊗ ν` as under `μ`. -/
+private lemma identDistrib_comp_fst {α β G : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSpace G] {μ : Measure α} (ν : Measure β) [IsProbabilityMeasure ν] {f : α → G}
+    (hf : Measurable f) : IdentDistrib (fun z : α × β => f z.1) f (μ.prod ν) μ where
+  aemeasurable_fst := (hf.comp measurable_fst).aemeasurable
+  aemeasurable_snd := hf.aemeasurable
+  map_eq := (Measure.map_map hf measurable_fst).symm.trans
+    (congrArg (Measure.map f) (measurePreserving_fst (μ := μ) (ν := ν)).map_eq)
+
+/-- The Aldous–Hoover array of `exists_aldousHoover_representation_separately` has the same law when
+the column variables and the cell variables are taken from one i.i.d. family. -/
+private lemma identDistrib_aldousHooverArray_sum {τ : I × I × I × I → ℝ} (hτ : Measurable τ) :
+    IdentDistrib
+      (fun (η : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I)) (p : ℕ × ℕ) =>
+        τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p))
+      (fun (m : (I × (ℕ → I)) × (ℕ ⊕ ℕ × ℕ → I)) (p : ℕ × ℕ) =>
+        τ (m.1.1, m.1.2 p.1, m.2 (Sum.inl p.2), m.2 (Sum.inr p)))
+      (((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
+        (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).prod
+        (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I)))
+      (((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).prod
+        (Measure.infinitePi fun _ : ℕ ⊕ ℕ × ℕ => (volume : Measure I))) := by
+  have hm : Measurable fun (η : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I)) (p : ℕ × ℕ) =>
+      τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p) := by fun_prop
+  exact (hasLaw_map hm.aemeasurable).identDistrib
+    ((hasLaw_map hm.aemeasurable).comp (measurePreserving_aldousHooverNoise volume).hasLaw)
+
+/-- The array `(∫ h (w, u_l, v) h (w, u_{l'}, v) dv + δ_{l, l'} a (w, u_l))_{l, l'}` is a measurable
+function of `w` and `(u_l)_l`. -/
+private lemma measurable_sectionGramArray {h : I × I × I → ℝ} {a : I × I → ℝ} (hh : Measurable h)
+    (ha : Measurable a) :
+    Measurable fun (η : I × (ℕ → I)) (p : ℕ × ℕ) =>
+      (∫ v, h (η.1, η.2 p.1, v) * h (η.1, η.2 p.2, v)) +
+        if p.1 = p.2 then a (η.1, η.2 p.1) else 0 := by
+  refine measurable_pi_iff.2 fun p => Measurable.add ?_ (by split_ifs <;> fun_prop)
+  have h1 : Measurable fun x : (I × (ℕ → I)) × I =>
+      h (x.1.1, x.1.2 p.1, x.2) * h (x.1.1, x.1.2 p.2, x.2) := by fun_prop
+  exact h1.integral_prod_right'
+
+/-- **Theorem 1.7 (Dovbysh–Sudakov representation), in terms of functions.**  Let `R` be a random
+array whose finite principal submatrices are almost surely positive semidefinite and whose law is
+invariant under simultaneous permutations of finitely many rows and columns.  Then `R` has the law
+of `(∫ h (w, u_l, v) h (w, u_{l'}, v) dv + δ_{l, l'} a (w, u_l))_{l, l'}` for measurable `h` with
+square-integrable sections and `a ≥ 0`, with `w` and `(u_l)` i.i.d. uniform.  The form of the book,
+with a random measure on `L²(0, 1) × ℝ`, is `SpinGlasses.exists_dovbysh_sudakov_measure`. -/
 theorem exists_dovbysh_sudakov_representation (hR : ∀ l l', Measurable fun ω => R ω l l')
     (hpsd : ∀ᵐ ω ∂P, ∀ k : ℕ, (Matrix.of fun l l' : Fin k => R ω l l').PosSemidef)
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω l l' => R ω (e l) (e l')) R P P) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      IdentDistrib (fun ω l l' => R ω (e l) (e l')) R P P) :
     ∃ (h : I × I × I → ℝ) (a : I × I → ℝ), Measurable h ∧ Measurable a ∧ (∀ q : I × I, 0 ≤ a q) ∧
       (∀ q : I × I, Integrable (fun v => h (q.1, q.2, v) ^ 2)) ∧
       IdentDistrib (fun ω (p : ℕ × ℕ) => R ω p.1 p.2)
@@ -83,110 +130,67 @@ theorem exists_dovbysh_sudakov_representation (hR : ∀ l l', Measurable fun ω 
           (∫ v, h (η.1, η.2 p.1, v) * h (η.1, η.2 p.2, v)) +
             if p.1 = p.2 then a (η.1, η.2 p.1) else 0) P
         ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) := by
-  set ν := Measure.infinitePi fun _ : ℕ => gaussianReal 0 1 with hν
-  set γ := Measure.infinitePi fun _ : ℕ => ν with hγ
+  have hexch' := fun e : ℕ ≃ ℕ => identDistrib_diag_injective_of_finite_perm hR hexch e.injective
   have hRm : Measurable R := by fun_prop
-  obtain ⟨s, hs⟩ : ∃ s : ℕ × ℕ → Ω × (ℕ → ℕ → ℝ) → ℝ, ∀ p z,
-      s p z = ∑ k ∈ range (p.1 + 1), cholInf (R z.1) p.1 k * z.2 p.2 k := ⟨_, fun _ _ => rfl⟩
-  have hsm : ∀ p, Measurable (s p) := fun p => by
-    have : s p = fun z => ∑ k ∈ range (p.1 + 1), cholInf (R z.1) p.1 k * z.2 p.2 k :=
-      funext (hs p)
-    rw [this]
-    exact Finset.measurable_sum _ fun k _ => ((measurable_cholInf p.1 k).comp
-      (hRm.comp measurable_fst)).mul ((measurable_pi_apply k).comp
-        ((measurable_pi_apply p.2).comp measurable_snd))
-  have hexchG := identDistrib_gaussianArray_separately hR hpsd hexch hs
-  obtain ⟨τ, hτ, hid⟩ := exists_aldousHoover_representation_separately (P := P.prod γ) hsm
+  -- the Gaussian array `s` with covariance `R`, and its Aldous–Hoover representation
+  set γ := Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1 with hγ
+  set s : ℕ × ℕ → Ω × (ℕ → ℕ → ℝ) → ℝ := fun p z =>
+    ∑ k ∈ range (p.1 + 1), cholInf (R z.1) p.1 k * z.2 p.2 k with hs
+  have hsm : ∀ p, Measurable (s p) := fun p =>
+    Finset.measurable_sum _ fun k _ => ((measurable_cholInf p.1 k).comp
+      (hRm.comp measurable_fst)).mul (by fun_prop)
+  have hexchG := identDistrib_gaussianArray_separately hR hpsd hexch' (s := s) fun _ _ => rfl
+  obtain ⟨τ, hτ, hid₀⟩ := exists_aldousHoover_representation_separately (P := P.prod γ) hsm
     fun e₁ e₂ _ _ => hexchG e₁ e₂
-  -- the Aldous–Hoover noise realized on one i.i.d. family
-  have hT := measurePreserving_aldousHooverNoise (volume : Measure I)
-  set T := fun m : (I × (ℕ → I)) × (ℕ ⊕ ℕ × ℕ → I) =>
-    ((m.1.1, (m.1.2, fun i => m.2 (Sum.inl i))), fun p : ℕ × ℕ => m.2 (Sum.inr p)) with hTdef
-  set M := ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).prod
-    (Measure.infinitePi fun _ : ℕ ⊕ ℕ × ℕ => (volume : Measure I)) with hM
-  set arr : (I × (ℕ → I)) × (ℕ ⊕ ℕ × ℕ → I) → ℕ × ℕ → ℝ := fun m p =>
-    τ (m.1.1, m.1.2 p.1, m.2 (Sum.inl p.2), m.2 (Sum.inr p)) with harr
-  have harrm : Measurable arr := measurable_pi_iff.2 fun p => hτ.comp (by fun_prop)
-  have hid' : IdentDistrib (fun z (p : ℕ × ℕ) => s p z) arr (P.prod γ) M := by
-    refine hid.trans ?_
-    have hg𝒩 : Measurable fun (η : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I)) (p : ℕ × ℕ) =>
-        τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p) := measurable_pi_iff.2 fun p =>
-      hτ.comp (by fun_prop)
-    exact (hasLaw_map hg𝒩.aemeasurable).identDistrib
-      ((hasLaw_map hg𝒩.aemeasurable).comp hT.hasLaw)
-  -- the empirical second moments of `τ` converge: this is true for `g`, hence for `τ`
-  have hEg : MeasurableSet {y : ℕ × ℕ → ℝ | ∃ c : ℝ, Tendsto (fun n : ℕ => (n : ℝ)⁻¹ *
-      ∑ i ∈ range n, y (0, i) * y (0, i)) atTop (𝓝 c)} :=
-    measurableSet_exists_tendsto fun n => measurable_const.mul (Finset.measurable_sum _
-      fun i _ => (measurable_pi_apply (0, i)).mul (measurable_pi_apply (0, i)))
-  have hfin : ∀ᵐ m ∂M, ∃ c : ℝ, Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n,
-      τ (m.1.1, m.1.2 0, m.2 (Sum.inl i), m.2 (Sum.inr (0, i))) *
-        τ (m.1.1, m.1.2 0, m.2 (Sum.inl i), m.2 (Sum.inr (0, i)))) atTop (𝓝 c) := by
-    have h1 : ∀ᵐ z ∂(P.prod γ), ∃ c : ℝ, Tendsto (fun n : ℕ => (n : ℝ)⁻¹ *
-        ∑ i ∈ range n, s (0, i) z * s (0, i) z) atTop (𝓝 c) :=
-      (ae_tendsto_gaussianArray_mean hR hpsd hs 0 0).mono fun z hz => ⟨_, hz⟩
-    have h2 := hid'.measure_mem_eq hEg.compl
-    exact ae_iff.2 (h2.symm.trans (ae_iff.1 h1))
-  have hint4 := ae_integrable_section_of_ae_exists_tendsto (volume : Measure I) hτ hfin
-  obtain ⟨h, a, hhm, ham, ha0, hhint, hae⟩ :=
-    exists_ae_tendsto_mean_aldousHoover (volume : Measure I) hτ hint4
+  have hid := hid₀.trans (identDistrib_aldousHooverArray_sum hτ)
+  -- the empirical covariances of `s` converge to `R`
+  have hlimG : ∀ᵐ z ∂P.prod γ, ∀ p : ℕ × ℕ, Tendsto (fun n : ℕ => (n : ℝ)⁻¹ *
+      ∑ i ∈ range n, s (p.1, i) z * s (p.2, i) z) atTop (𝓝 (R z.1 p.1 p.2)) :=
+    ae_all_iff.2 fun p => ae_tendsto_gaussianArray_mean hR hpsd (fun _ _ => rfl) p.1 p.2
+  -- hence the sections of `τ` are square-integrable, and its empirical covariances converge
+  have hfin := hid.ae_snd (p := fun y => ∃ c : ℝ, Tendsto (fun n : ℕ => (n : ℝ)⁻¹ *
+      ∑ i ∈ range n, y (0, i) * y (0, i)) atTop (𝓝 c))
+    (measurableSet_exists_tendsto fun n => by fun_prop) (hlimG.mono fun z hz => ⟨_, hz (0, 0)⟩)
+  obtain ⟨h, a, hhm, ham, ha0, hhint, hlimAH⟩ := exists_ae_tendsto_mean_aldousHoover
+    (volume : Measure I) hτ (ae_integrable_section_of_ae_exists_tendsto volume hτ hfin)
   refine ⟨h, a, hhm, ham, ha0, hhint, ?_⟩
-  -- the limit functional
-  set Lim : (ℕ × ℕ → ℝ) → ℕ × ℕ → ℝ := fun y p =>
-    limsup (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, y (p.1, i) * y (p.2, i)) atTop with hLim
-  have hLimm : Measurable Lim := measurable_pi_iff.2 fun p => Measurable.limsup fun n =>
-    measurable_const.mul (Finset.measurable_sum _ fun i _ =>
-      (measurable_pi_apply (p.1, i)).mul (measurable_pi_apply (p.2, i)))
-  set Fn : (I × (ℕ → I)) → ℕ × ℕ → ℝ := fun η p =>
-    (∫ v, h (η.1, η.2 p.1, v) * h (η.1, η.2 p.2, v)) +
-      if p.1 = p.2 then a (η.1, η.2 p.1) else 0 with hFn
-  have hFnm : Measurable Fn := by
-    refine measurable_pi_iff.2 fun p => ?_
-    have h1 : Measurable fun x : (I × (ℕ → I)) × I =>
-        h (x.1.1, x.1.2 p.1, x.2) * h (x.1.1, x.1.2 p.2, x.2) :=
-      (hhm.comp (by fun_prop)).mul (hhm.comp (by fun_prop))
-    refine h1.integral_prod_right'.add ?_
-    by_cases hp : p.1 = p.2
-    · simp only [hp, ite_true]
-      exact ham.comp (by fun_prop)
-    · simp only [hp, ite_false]
-      exact measurable_const
-  -- Gaussian side: `R` is the limit of the empirical covariances of `g`
-  have hE1 : (fun (z : Ω × (ℕ → ℕ → ℝ)) (p : ℕ × ℕ) => R z.1 p.1 p.2) =ᵐ[P.prod γ]
-      fun z => Lim (fun p => s p z) := by
-    have : ∀ p : ℕ × ℕ, ∀ᵐ z ∂(P.prod γ), Tendsto (fun n : ℕ => (n : ℝ)⁻¹ *
-        ∑ i ∈ range n, s (p.1, i) z * s (p.2, i) z) atTop (𝓝 (R z.1 p.1 p.2)) := fun p =>
-      ae_tendsto_gaussianArray_mean hR hpsd hs p.1 p.2
-    filter_upwards [ae_all_iff.2 this] with z hz
-    funext p
-    exact ((hz p).limsup_eq).symm
-  have hRFm : Measurable fun (ω : Ω) (p : ℕ × ℕ) => R ω p.1 p.2 :=
-    measurable_pi_iff.2 fun p => hR p.1 p.2
-  have hRz : IdentDistrib (fun ω (p : ℕ × ℕ) => R ω p.1 p.2)
-      (fun (z : Ω × (ℕ → ℕ → ℝ)) (p : ℕ × ℕ) => R z.1 p.1 p.2) P (P.prod γ) :=
-    (hasLaw_map hRFm.aemeasurable).identDistrib ((hasLaw_map hRFm.aemeasurable).comp
-      (measurePreserving_fst (μ := P) (ν := γ)).hasLaw)
-  have hE1' : IdentDistrib (fun (z : Ω × (ℕ → ℕ → ℝ)) (p : ℕ × ℕ) => R z.1 p.1 p.2)
-      (fun z => Lim (fun p => s p z)) (P.prod γ) (P.prod γ) :=
-    IdentDistrib.of_ae_eq (hRFm.comp measurable_fst).aemeasurable hE1
-  have hE2 : IdentDistrib (fun z => Lim (fun p => s p z)) (fun m => Lim (arr m)) (P.prod γ) M :=
-    hid'.comp hLimm
-  -- Aldous–Hoover side: the same limit is `Fn`
-  have hE3 : (fun m => Lim (arr m)) =ᵐ[M] fun m p => Fn m.1 p := by
-    filter_upwards [hae] with m hm
-    funext p
-    exact (hm p.1 p.2).limsup_eq
-  have hE3' : IdentDistrib (fun m => Lim (arr m)) (fun m p => Fn m.1 p) M M :=
-    IdentDistrib.of_ae_eq (hLimm.comp harrm).aemeasurable hE3
-  have hE4 : IdentDistrib (fun m p => Fn m.1 p) (fun η p => Fn η p) M
-      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) :=
-    ((hasLaw_map hFnm.aemeasurable).comp measurePreserving_fst.hasLaw).identDistrib
-      (hasLaw_map hFnm.aemeasurable)
-  exact hRz.trans (hE1'.trans (hE2.trans (hE3'.trans hE4)))
+  -- the limits of the empirical covariances on the two sides have the same law
+  have hlim := hid.of_ae_tendsto_comp (l := atTop)
+    (F := fun (n : ℕ) (y : ℕ × ℕ → ℝ) (p : ℕ × ℕ) =>
+      (n : ℝ)⁻¹ * ∑ i ∈ range n, y (p.1, i) * y (p.2, i)) (fun n => by fun_prop)
+    (hlimG.mono fun z hz => tendsto_pi_nhds.2 hz)
+    (hlimAH.mono fun m hm => tendsto_pi_nhds.2 fun p => hm p.1 p.2)
+  exact ((identDistrib_comp_fst γ (by fun_prop)).symm.trans hlim).trans
+    (identDistrib_comp_fst _ (measurable_sectionGramArray hhm ham))
+
+/-- Set a function on `[0, 1]³` to zero on the sections `h (w, u, ·)` which are not in the unit ball
+of `L²(0, 1)`. -/
+private lemma exists_measurable_section_le_one {h : I × I × I → ℝ} (hh : Measurable h)
+    (hint : ∀ q : I × I, Integrable (fun v => h (q.1, q.2, v) ^ 2)) :
+    ∃ h' : I × I × I → ℝ, Measurable h' ∧
+      (∀ q : I × I, Integrable (fun v => h' (q.1, q.2, v) ^ 2)) ∧
+      (∀ q : I × I, ∫ v, h' (q.1, q.2, v) ^ 2 ≤ 1) ∧
+      ∀ q : I × I, ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1 → ∀ v, h' (q.1, q.2, v) = h (q.1, q.2, v) := by
+  classical
+  set S : Set (I × I) := {q | ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1} with hS
+  have hsq : Measurable fun p : (I × I) × I => h (p.1.1, p.1.2, p.2) ^ 2 := by fun_prop
+  have hSm : MeasurableSet S := measurableSet_le hsq.integral_prod_right' measurable_const
+  set h' : I × I × I → ℝ := fun q => if (q.1, q.2.1) ∈ S then h q else 0 with hh'
+  have heq : ∀ q ∈ S, ∀ v, h' (q.1, q.2, v) = h (q.1, q.2, v) := fun q hq v => by simp [hh', hq]
+  have hzero : ∀ q ∉ S, ∀ v, h' (q.1, q.2, v) = 0 := fun q hq v => by simp [hh', hq]
+  refine ⟨h', Measurable.ite (hSm.preimage (by fun_prop)) hh measurable_const, fun q => ?_,
+    fun q => ?_, heq⟩
+  all_goals by_cases hq : q ∈ S
+  · simpa only [heq q hq] using hint q
+  · simp [hzero q hq]
+  · simp only [heq q hq]
+    exact hq
+  · simp [hzero q hq]
 
 /-- **Dovbysh–Sudakov representation of an exchangeable Gram-type law.**  Let `Λ` be a probability
 measure on arrays, concentrated on arrays with positive semidefinite finite principal submatrices
-and unit diagonal, and invariant under the diagonal action of `ℕ ≃ ℕ`.  Then `Λ` is the law of
+and unit diagonal, and invariant under the diagonal action of the permutations of finitely many
+indices.  Then `Λ` is the law of
 the off-diagonal Gram array `(∫ h (w, u_l, v) h (w, u_{l'}, v) dv)_{l ≠ l'}` (with unit diagonal)
 of an i.i.d. sample `h (w, u_l, ·)` from a random probability measure `η (w)` on the unit ball of
 `L²(0, 1)`: the parameter `w` is the randomness of the asymptotic Gibbs measure.  Every
@@ -195,7 +199,8 @@ of an i.i.d. sample `h (w, u_l, ·)` from a random probability measure `η (w)` 
 theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure Λ]
     (hK : ∀ᵐ A ∂Λ, (∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef) ∧ ∀ l, A l l = 1)
-    (hexch : ∀ e : ℕ ≃ ℕ, Λ.map (fun A l l' => A (e l) (e l')) = Λ) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      Λ.map (fun A l l' => A (e l) (e l')) = Λ) :
     ∃ h : I × I × I → ℝ, Measurable h ∧ (∀ q : I × I, Integrable (fun v => h (q.1, q.2, v) ^ 2)) ∧
       (∀ q : I × I, ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1) ∧
       Λ = Measure.map (fun (η : I × (ℕ → I)) (l l' : ℕ) =>
@@ -206,79 +211,44 @@ theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ
     fun_prop
   obtain ⟨h, a, hhm, ham, ha0, hhint, hid⟩ := exists_dovbysh_sudakov_representation
     (P := Λ) (R := fun A => A) hR (hK.mono fun A hA => hA.1)
-    (fun e => ⟨(hm e).aemeasurable, aemeasurable_id, (hexch e).trans Measure.map_id.symm⟩)
-  set A0 := (volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))
-    with hA0
-  set Fn : (I × (ℕ → I)) → ℕ × ℕ → ℝ := fun η p =>
-    (∫ v, h (η.1, η.2 p.1, v) * h (η.1, η.2 p.2, v)) +
-      if p.1 = p.2 then a (η.1, η.2 p.1) else 0 with hFn
-  -- the diagonal is `1`
-  have hD : MeasurableSet {x : ℕ × ℕ → ℝ | ∀ l, x (l, l) = 1} := by
-    simp only [ofPred_forall]
-    exact MeasurableSet.iInter fun l => measurableSet_eq_fun (measurable_pi_apply _)
-      measurable_const
-  have hdiag : ∀ᵐ η ∂A0, ∀ l, Fn η (l, l) = 1 := by
-    have := hid.ae_snd hD (by filter_upwards [hK] with A hA l using hA.2 l)
-    filter_upwards [this] with η hη l using hη l
-  -- hence `h (w, u_l, ·)` is in the unit ball
-  set Gd : Set (I × I) := {q | ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1} with hGd
-  have hhsq : Measurable fun p : (I × I) × I => h (p.1.1, p.1.2, p.2) ^ 2 :=
-    (hhm.comp (by fun_prop)).pow_const 2
-  have hGdm : MeasurableSet Gd :=
-    measurableSet_le hhsq.integral_prod_right' measurable_const
-  have hgood : ∀ᵐ η ∂A0, ∀ l, (η.1, η.2 l) ∈ Gd := by
-    filter_upwards [hdiag] with η hη l
-    have h1 := hη l
-    have h2 := ha0 (η.1, η.2 l)
-    simp only [hFn, ite_true] at h1
-    have : (fun v => h (η.1, η.2 l, v) * h (η.1, η.2 l, v)) =
-        fun v => h (η.1, η.2 l, v) ^ 2 := funext fun v => (sq _).symm
-    rw [this] at h1
-    exact le_of_sub_nonneg (by linarith : 0 ≤ 1 - ∫ v, h (η.1, η.2 l, v) ^ 2)
-  set h' : I × I × I → ℝ := fun q => if (q.1, q.2.1) ∈ Gd then h q else 0 with hh'
-  have hh'm : Measurable h' :=
-    Measurable.ite (hGdm.preimage (by fun_prop)) hhm measurable_const
-  have hh'eq : ∀ q : I × I, q ∈ Gd → ∀ v, h' (q.1, q.2, v) = h (q.1, q.2, v) := fun q hq v => by
-    simp [hh', hq]
-  refine ⟨h', hh'm, fun q => ?_, fun q => ?_, ?_⟩
-  · by_cases hq : q ∈ Gd
-    · simpa only [hh'eq q hq] using hhint q
-    · simp [hh', hq]
-  · by_cases hq : q ∈ Gd
-    · have : (fun v => h' (q.1, q.2, v) ^ 2) = fun v => h (q.1, q.2, v) ^ 2 :=
-        funext fun v => by rw [hh'eq q hq]
-      rw [this]
-      exact hq
-    · simp [hh', hq]
-  · have hc : Measurable fun (x : ℕ × ℕ → ℝ) (l l' : ℕ) => x (l, l') := by fun_prop
-    calc Λ = (Λ.map fun A p => A p.1 p.2).map fun x l l' => x (l, l') :=
-          ((MeasurableEquiv.curry ℕ ℕ ℝ).map_map_symm (ν := Λ)).symm
-      _ = _ := by
-          rw [hid.map_eq, AEMeasurable.map_map_of_aemeasurable hc.aemeasurable
-            hid.aemeasurable_snd]
-          refine Measure.map_congr ?_
-          filter_upwards [hdiag, hgood] with η hd hg
-          funext l l'
-          by_cases hll' : l = l'
-          · subst hll'
-            simpa using hd l
-          · simp only [Function.comp_apply, hFn, hll', ite_false, add_zero]
-            have e1 : (fun v => h' (η.1, η.2 l, v) * h' (η.1, η.2 l', v)) =
-                fun v => h (η.1, η.2 l, v) * h (η.1, η.2 l', v) :=
-              funext fun v => by rw [hh'eq _ (hg l), hh'eq _ (hg l')]
-            rw [e1]
+    (fun e he => ⟨(hm e).aemeasurable, aemeasurable_id, (hexch e he).trans Measure.map_id.symm⟩)
+  -- the diagonal is `1`, hence `h (w, u_l, ·)` is in the unit ball
+  have hdiag := hid.ae_snd (p := fun x => ∀ l, x (l, l) = 1)
+    (by simp only [ofPred_forall]; exact MeasurableSet.iInter fun l =>
+      measurableSet_eq_fun (measurable_pi_apply _) measurable_const)
+    (hK.mono fun A hA l => hA.2 l)
+  obtain ⟨h', hh'm, hh'int, hh'le, hh'eq⟩ := exists_measurable_section_le_one hhm hhint
+  refine ⟨h', hh'm, hh'int, hh'le, ?_⟩
+  have hc : Measurable fun (x : ℕ × ℕ → ℝ) (l l' : ℕ) => x (l, l') := by fun_prop
+  calc Λ = (Λ.map fun A p => A p.1 p.2).map fun x l l' => x (l, l') :=
+        ((MeasurableEquiv.curry ℕ ℕ ℝ).map_map_symm (ν := Λ)).symm
+    _ = _ := by
+        rw [hid.map_eq, AEMeasurable.map_map_of_aemeasurable hc.aemeasurable hid.aemeasurable_snd]
+        refine Measure.map_congr ?_
+        filter_upwards [hdiag] with η hη
+        have hball : ∀ l v, h' (η.1, η.2 l, v) = h (η.1, η.2 l, v) := fun l =>
+          hh'eq (η.1, η.2 l) (by
+            have h1 := hη l
+            simp only [ite_true, ← sq] at h1
+            linarith [ha0 (η.1, η.2 l)])
+        funext l l'
+        by_cases hll' : l = l'
+        · subst hll'
+          simpa using hη l
+        · simp [hll', hball]
 
 /-- **Dovbysh–Sudakov representation of an exchangeable law on the Gram set.**  This is the form
 of the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic
 overlap law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` concentrated
-on the (closed) set of Gram-type arrays and invariant under the diagonal action of `ℕ ≃ ℕ` is the
-law of the Gram array of an i.i.d. sample from a random probability measure on the unit ball of
+on the (closed) set of Gram-type arrays and invariant under the diagonal action of the permutations
+of finitely many indices is the law of the Gram array of an i.i.d. sample from a random probability measure on the unit ball of
 `L²(0, 1)`. -/
 theorem exists_dovbysh_sudakov_representation_of_gram_set {μ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure μ]
     (hK : μ {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
       (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} = 1)
-    (hexch : ∀ e : ℕ ≃ ℕ, μ.map (fun A l l' => A (e l) (e l')) = μ) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      μ.map (fun A l l' => A (e l) (e l')) = μ) :
     ∃ h : I × I × I → ℝ, Measurable h ∧ (∀ q : I × I, Integrable (fun v => h (q.1, q.2, v) ^ 2)) ∧
       (∀ q : I × I, ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1) ∧
       μ = Measure.map (fun (η : I × (ℕ → I)) (l l' : ℕ) =>

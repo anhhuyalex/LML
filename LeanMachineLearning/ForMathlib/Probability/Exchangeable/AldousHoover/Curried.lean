@@ -5,30 +5,30 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHoover
-public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.OverlapExchangeability
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Weak
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 
 /-!
 # The Aldous–Hoover representation of curried symmetric arrays and of Gram-type laws
 
-`SpinGlasses.exists_aldousHoover_representation` is stated for arrays indexed by unordered pairs.
-The overlap array of §1.3 (`SpinGlasses.sk_annealed_gram_array`,
+`ProbabilityTheory.exists_aldousHoover_representation` is stated for arrays indexed by unordered
+pairs. The overlap array of §1.3 (`SpinGlasses.sk_annealed_gram_array`,
 `SpinGlasses.exists_sk_asymptotic_overlap_law`) is instead a *curried* array `A : ℕ → ℕ → ℝ`, which
-is only almost surely symmetric, with a law `Λ` invariant under `A ↦ (A (e l) (e l'))_{l, l'}`.
-This file bridges the two and records the consequence for Gram-type arrays, the input of the
+is only almost surely symmetric, with a law `Λ` invariant under `A ↦ (A (e l) (e l'))_{l, l'}`. This
+file bridges the two and records the consequence for Gram-type arrays, the input of the
 Dovbysh–Sudakov theorem (§1.5).
 
 ## Main declarations
 
-* `SpinGlasses.exists_aldousHoover_representation_of_curried`: Theorem 1.5 for a random curried
-  array `R : Ω → ℕ → ℕ → E` which is a.s. symmetric and whose law is invariant under the diagonal
-  action of the permutations of `ℕ` which move finitely many indices.
-* `SpinGlasses.exists_aldousHoover_representation_of_gram`: a law `Λ` on `ℕ → ℕ → ℝ` which is
+* `ProbabilityTheory.exists_aldousHoover_representation_of_curried`: Theorem 1.5 for a random
+  curried array `R : Ω → ℕ → ℕ → E` which is a.s. symmetric and whose law is invariant under the
+  diagonal action of the permutations of `ℕ` which move finitely many indices.
+* `ProbabilityTheory.exists_aldousHoover_representation_of_gram`: a law `Λ` on `ℕ → ℕ → ℝ` which is
   exchangeable and concentrated on symmetric arrays with unit diagonal is the law of
   `(if l = l' then 1 else f (w, u_l, u_{l'}, x_{l, l'}))_{l, l'}`, with `f` symmetric in its two
   middle arguments.
-* `SpinGlasses.exists_aldousHoover_representation_of_gram_set`: the same for an exchangeable law
-  concentrated on the set of Gram-type arrays, the form of the limits produced by
+* `ProbabilityTheory.exists_aldousHoover_representation_of_gram_set`: the same for an exchangeable
+  law concentrated on the set of Gram-type arrays, the form of the limits produced by
   `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and
   `SpinGlasses.exists_sk_asymptotic_overlap_law`.
 
@@ -52,16 +52,16 @@ Dovbysh–Sudakov theorem (§1.5).
 open MeasureTheory ProbabilityTheory Set Function
 open scoped unitInterval
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω}
 
 /-- **Theorem 1.5 for a curried array.**  Let `R : Ω → ℕ → ℕ → E` be a random array with values in a
-standard Borel space which is almost surely symmetric and whose law is invariant under `R ↦ (R (e l)
-(e l'))_{l, l'}` for every permutation `e` of `ℕ` which moves finitely many indices.  Then, as an
-array indexed by `ℕ × ℕ`, `R` has the law of `g (w, u_l)` on the diagonal and `f (w, u_l, u_{l'},
-x_{l, l'})` off it, with `f` symmetric in its middle arguments and `w`, `(u_l)`, `(x_c)` independent
-and uniform. -/
+standard Borel space which is almost surely symmetric and whose law is invariant under
+`R ↦ (R (e l) (e l'))_{l, l'}` for every permutation `e` of `ℕ` which moves finitely many indices.
+Then, as an array indexed by `ℕ × ℕ`, `R` has the law of `g (w, u_l)` on the diagonal and
+`f (w, u_l, u_{l'}, x_{l, l'})` off it, with `f` symmetric in its middle arguments and `w`,
+`(u_l)`, `(x_c)` independent and uniform. -/
 theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
     [StandardBorelSpace E] [Nonempty E] {R : Ω → ℕ → ℕ → E}
     (hR : ∀ l l', Measurable fun ω => R ω l l')
@@ -113,15 +113,16 @@ theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
 
 /-- **Aldous–Hoover representation of an exchangeable law on symmetric arrays with unit diagonal**
 (the form needed for the Dovbysh–Sudakov theorem).  Let `Λ` be a probability measure on `ℕ → ℕ → ℝ`,
-concentrated on symmetric arrays with `A l l = 1`, and invariant under `A ↦ (A (e l) (e l'))_{l,
-l'}` for every permutation `e` of `ℕ` which moves finitely many indices.  Then `Λ` is the law of
+concentrated on symmetric arrays with `A l l = 1`, and invariant under
+`A ↦ (A (e l) (e l'))_{l, l'}` for every permutation `e` of `ℕ` which moves finitely many indices.
+Then `Λ` is the law of
 `(if l = l' then 1 else f (w, u_l, u_{l'}, x_{l, l'}))_{l, l'}` for a measurable `f` which is
 symmetric in its two middle arguments, with `w`, `(u_l)`, `(x_c)` independent and uniform: the
 function `g` of Theorem 1.5 is `1`.
 
 The hypotheses are satisfied by any law concentrated on Gram-type arrays, such as the asymptotic
-overlap law of `SpinGlasses.exists_sk_asymptotic_overlap_law`
-(see `SpinGlasses.exists_aldousHoover_representation_of_gram_set`); symmetry and the unit diagonal
+overlap law of `SpinGlasses.exists_sk_asymptotic_overlap_law` (see
+`ProbabilityTheory.exists_aldousHoover_representation_of_gram_set`); symmetry and the unit diagonal
 are the only properties of Gram-type arrays which enter. -/
 theorem exists_aldousHoover_representation_of_gram {Λ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure Λ] (hK : ∀ᵐ A ∂Λ, (∀ l l', A l l' = A l' l) ∧ ∀ l, A l l = 1)
@@ -158,13 +159,14 @@ theorem exists_aldousHoover_representation_of_gram {Λ : Measure (ℕ → ℕ �
           simpa using hη l
         · simp [h]
 
-/-- **Aldous–Hoover representation of an exchangeable law on Gram-type arrays.**  This is the form
-of the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic overlap
+/-- **Aldous–Hoover representation of an exchangeable law on Gram-type arrays.** This is the form of
+the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic overlap
 law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` on arrays,
 concentrated on the (closed) set of Gram-type arrays and invariant under the diagonal action of the
-permutations of `ℕ` which move finitely many indices, is the law of `(if l = l' then 1 else f (w,
-u_l, u_{l'}, x_{l, l'}))_{l, l'}`.  What remains for the Dovbysh–Sudakov theorem is to show, using
-positive semidefiniteness, that `f` does not depend on `x`. -/
+permutations of `ℕ` which move finitely many indices, is the law of
+`(if l = l' then 1 else f (w, u_l, u_{l'}, x_{l, l'}))_{l, l'}`. What remains for the
+Dovbysh–Sudakov theorem is to show, using positive semidefiniteness, that `f` does not depend on
+`x`. -/
 theorem exists_aldousHoover_representation_of_gram_set {μ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure μ]
     (hK : μ {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
@@ -180,4 +182,4 @@ theorem exists_aldousHoover_representation_of_gram_set {μ : Measure (ℕ → �
     (Filter.Eventually.mono ((mem_ae_iff_prob_eq_one
       isCompact_setOf_gram_array.isClosed.measurableSet).2 hK) fun _ h => ⟨h.1, h.2.1⟩) hexch
 
-end SpinGlasses
+end ProbabilityTheory

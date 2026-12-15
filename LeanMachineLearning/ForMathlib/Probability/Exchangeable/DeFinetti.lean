@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
-public import LeanMachineLearning.ForMathlib.Probability.FinitePermutationInvariance
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.Data.Nat.Nth
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
@@ -20,18 +20,19 @@ public import Mathlib.Probability.Process.FiniteDimensionalLaws
 # Exchangeable sequences and de Finetti's theorem (Panchenko §1.4)
 
 A sequence `s : ℕ → Ω → E` is **exchangeable** if `(s (e l))_l =_d (s l)_l` for every permutation
-`e` of `ℕ` which moves finitely many indices.  Invariance under every injection of `ℕ`, `(s (ι l))_l
-=_d (s l)_l` (Eq. (1.84)), follows: `ProbabilityTheory.identDistrib_comp_injective_of_finite_perm`.
+`e` of `ℕ` which moves finitely many indices.  Invariance under every injection of `ℕ`,
+`(s (ι l))_l =_d (s l)_l` (Eq. (1.84)), follows:
+`ProbabilityTheory.identDistrib_comp_injective_of_finite_perm`.
 No structure is introduced: the hypothesis is the `IdentDistrib` statement itself, which is the form
 in which exchangeability is produced by mixtures of i.i.d. sequences
 (`MeasureTheory.Measure.bind_infinitePi_map_comp_equiv`) and in which it is consumed downstream.
 
 ## Main declarations
 
-* `SpinGlasses.condExp_comp_ae_eq_condExp_compl`: Lemma 1.5.
-* `SpinGlasses.condExp_prod_comp_eq_prod_condExp_of_exchangeable`: Eq. (1.88).
-* `SpinGlasses.exists_de_finetti_representation`: Theorem 1.6.
-* `SpinGlasses.identDistrib_deFinetti_comp_equiv`: the converse (the representation is
+* `ProbabilityTheory.condExp_comp_ae_eq_condExp_compl`: Lemma 1.5.
+* `ProbabilityTheory.condExp_prod_comp_eq_prod_condExp_of_exchangeable`: Eq. (1.88).
+* `ProbabilityTheory.exists_de_finetti_representation`: Theorem 1.6.
+* `ProbabilityTheory.identDistrib_deFinetti_comp_equiv`: the converse (the representation is
   exchangeable).
 
 ## References
@@ -45,7 +46,7 @@ in which exchangeability is produced by mixtures of i.i.d. sequences
 open MeasureTheory ProbabilityTheory Set Filter Function
 open scoped Topology unitInterval
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω}
 
@@ -227,4 +228,4 @@ theorem identDistrib_deFinetti_comp_equiv {α γ ι : Type*} [MeasurableSpace α
 
 end Representation
 
-end SpinGlasses
+end ProbabilityTheory

@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.DeFinetti
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DeFinetti
 
 /-!
 # Weakly exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4)
@@ -19,17 +19,18 @@ is introduced: the hypothesis is the `IdentDistrib` statement itself.
 
 ## Main declarations
 
-* `SpinGlasses.condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable`: Lemma 1.6.
-* `SpinGlasses.condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable`: Eq. (1.94), conditional
-  independence of the entries given a set of cells.
-* `SpinGlasses.condExp_vertexData_ae_eq_integral`, `SpinGlasses.map_vertexData_eq_compProd`: the
-  entries on the odd vertices are conditionally independent given the vertex arrays, with the law
-  `ν (S a, S b)` of an entry depending only on the two adjacent vertex arrays.
-* `SpinGlasses.map_codedArray_eq_compProd`: the coded array has the same joint law with the
+* `ProbabilityTheory.condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable`: Lemma 1.6.
+* `ProbabilityTheory.condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable`: Eq. (1.94),
+  conditional independence of the entries given a set of cells.
+* `ProbabilityTheory.condExp_vertexData_ae_eq_integral`,
+  `ProbabilityTheory.map_vertexData_eq_compProd`: the entries on the odd vertices are conditionally
+  independent given the vertex arrays, with the law `ν (S a, S b)` of an entry depending only on the
+  two adjacent vertex arrays.
+* `ProbabilityTheory.map_codedArray_eq_compProd`: the coded array has the same joint law with the
   vertex data.
-* `SpinGlasses.exists_aldousHoover_representation`: Theorem 1.5.
-* `SpinGlasses.identDistrib_aldousHoover_comp_equiv`: the converse (the representation is weakly
-  exchangeable).
+* `ProbabilityTheory.exists_aldousHoover_representation`: Theorem 1.5.
+* `ProbabilityTheory.identDistrib_aldousHoover_comp_equiv`: the converse (the representation is
+  weakly exchangeable).
 
 ## Implementation notes
 
@@ -51,7 +52,7 @@ is introduced: the hypothesis is the `IdentDistrib` statement itself.
 open MeasureTheory ProbabilityTheory Set Filter Function
 open scoped unitInterval
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω}
   {s : Sym2 ℕ → Ω → E}
@@ -231,10 +232,10 @@ theorem exists_injective_fix_even {ι : ℕ → ℕ} (hι : Injective ι) :
       simp [Equiv.natSumNatEquivNat_apply]⟩
 
 /-- **Exchangeability of the vertex data.**  Let `S a` be the sub-array of the vertex `2 a + 1`
-together with all even vertices (the vertex array of Eq. (1.91)), reindexed along `κ a`, and let `Z
-c` be the entries of the array on the odd vertices.  Re-indexing the odd vertices by an injection
-`π` (and fixing the even ones) re-indexes `S` and `Z` accordingly without changing their joint law.
--/
+together with all even vertices (the vertex array of Eq. (1.91)), reindexed along `κ a`, and let
+`Z c` be the entries of the array on the odd vertices.  Re-indexing the odd vertices by an injection
+`π` (and fixing the even ones) re-indexes `S` and `Z` accordingly without changing their joint
+law. -/
 theorem identDistrib_vertexData_sym2_comp_injective [IsFiniteMeasure P]
     (hs : ∀ c, Measurable (s c)) {κ : ℕ → ℕ → ℕ}
     (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
@@ -591,7 +592,8 @@ theorem exists_aldousHoover_representation [IsProbabilityMeasure P] [StandardBor
   -- de Finetti for the vertex arrays
   have hSexch : ∀ π : Equiv.Perm ℕ, {a | π a ≠ a}.Finite →
       IdentDistrib (fun ω a => S (π a) ω) (fun ω a => S a ω) P P := fun π _ =>
-    (identDistrib_vertexData_sym2_comp_injective hs hexch hκ0 hκ1 hS hZ π.injective).comp measurable_fst
+    (identDistrib_vertexData_sym2_comp_injective hs hexch hκ0 hκ1 hS hZ π.injective).comp
+      measurable_fst
   obtain ⟨X, hXm, hXid⟩ := exists_de_finetti_representation (s := S) hSm hSexch
   -- the kernel `ν` of an entry given the two adjacent vertex arrays, and its uniform coding `H`
   set ν := condDistrib (Z s(0, 1)) (fun ω => (S 0 ω, S 1 ω)) P with hν
@@ -794,4 +796,4 @@ theorem identDistrib_aldousHoover_comp_equiv {α γ δ ι : Type*} [MeasurableSp
 
 end Representation
 
-end SpinGlasses
+end ProbabilityTheory

@@ -5,32 +5,33 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHoover
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Weak
 
 /-!
 # Separately exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4, Theorem 1.4)
 
-An array `s : ℕ × ℕ → Ω → E` is **separately exchangeable** if `(s (e₁ l, e₂ l'))_{l, l'} =_d (s (l,
-l'))_{l, l'}` for every pair of permutations `e₁, e₂` of `ℕ` which move finitely many indices (Eq.
-(1.76)).  Sub-arrays along injections of the rows and of the columns have the same law:
-`ProbabilityTheory.identDistrib_prodMap_injective_of_finite_perm`.  As for sequences and weakly
-exchangeable arrays no structure is introduced: the hypothesis is the `IdentDistrib` statement
-itself.
+An array `s : ℕ × ℕ → Ω → E` is **separately exchangeable** if
+`(s (e₁ l, e₂ l'))_{l, l'} =_d (s (l, l'))_{l, l'}` for every pair of permutations `e₁, e₂` of `ℕ`
+which move finitely many indices (Eq. (1.76)).  Sub-arrays along injections of the rows and of the
+columns have the same law: `ProbabilityTheory.identDistrib_prodMap_injective_of_finite_perm`.  As
+for sequences and weakly exchangeable arrays no structure is introduced: the hypothesis is the
+`IdentDistrib` statement itself.
 
 ## Main declarations
 
-* `SpinGlasses.condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable`: the analogue of
+* `ProbabilityTheory.condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable`: the analogue of
   Lemma 1.6 for rectangles of cells.
-* `SpinGlasses.condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable`: the analogue of
+* `ProbabilityTheory.condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable`: the analogue of
   Eq. (1.94).
-* `SpinGlasses.identDistrib_vertexData_comp_inj`, `SpinGlasses.condExp_rowColData_ae_eq_integral`,
-  `SpinGlasses.map_rowColData_eq_compProd`: the row and column vertex arrays and the entries at the
-  odd rows and columns; given the vertex arrays the entries are independent with law
+* `ProbabilityTheory.identDistrib_vertexData_comp_inj`,
+  `ProbabilityTheory.condExp_rowColData_ae_eq_integral`,
+  `ProbabilityTheory.map_rowColData_eq_compProd`: the row and column vertex arrays and the entries
+  at the odd rows and columns; given the vertex arrays the entries are independent with law
   `ν (S a, T b)`.
-* `SpinGlasses.map_rowColData_eq_coded`: the vertex arrays are driven by independent row and
+* `ProbabilityTheory.map_rowColData_eq_coded`: the vertex arrays are driven by independent row and
   column noise (de Finetti for the pairs `(S k, T k)`, then disjoint sub-sequences).
-* `SpinGlasses.exists_aldousHoover_representation_separately`: Theorem 1.4.
-* `SpinGlasses.identDistrib_aldousHoover_separately_comp_equiv`: the converse (Eq. (1.77)).
+* `ProbabilityTheory.exists_aldousHoover_representation_separately`: Theorem 1.4.
+* `ProbabilityTheory.identDistrib_aldousHoover_separately_comp_equiv`: the converse (Eq. (1.77)).
 
 ## Implementation notes
 
@@ -49,7 +50,7 @@ The proofs reuse the shared statements of the weakly exchangeable case: the exha
 open MeasureTheory ProbabilityTheory Set Filter Function
 open scoped unitInterval
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω}
   {s : ℕ × ℕ → Ω → E}
@@ -517,86 +518,118 @@ The proof follows the book.  The row vertex arrays `S_a` and the column vertex a
 entries of the odd row `2 a + 1`, resp. odd column `2 b + 1`, against the even columns, resp. rows,
 together with the block of even rows and columns) are such that the pairs `(S_k, T_k)` form an
 exchangeable sequence, hence are coded by de Finetti's theorem.  Along the even, resp. odd, indices
-the rows and the columns use disjoint sets of the i.i.d. variables (`map_rowColData_eq_coded`); this
-is what makes the row noise `(u_a)` and the column noise `(v_b)` independent.  Given all the vertex
-arrays, the entries on the odd rows and columns are conditionally independent with a law depending
-only on the two adjacent vertex arrays (`map_rowColData_eq_compProd`), and the kernel is coded by a
-uniform variable.  The array on the odd rows and columns has the law of the whole array
-(`ProbabilityTheory.identDistrib_prodMap_injective_of_finite_perm`). -/ theorem
-exists_aldousHoover_representation_separately [IsProbabilityMeasure P]     [StandardBorelSpace E]
-[Nonempty E] (hs : ∀ c, Measurable (s c))     (hexch : ∀ e₁ e₂ : Equiv.Perm ℕ, {l | e₁ l ≠ l}.Finite
-→ {l | e₂ l ≠ l}.Finite →       IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p =>
-s p ω) P P) :     ∃ τ : I × I × I × I → E, Measurable τ ∧       IdentDistrib (fun ω (p : ℕ × ℕ) => s
-p ω)         (fun (η : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I)) (p : ℕ × ℕ) =>           τ (η.1.1,
-η.1.2.1 p.1, η.1.2.2 p.2, η.2 p)) P         (((volume : Measure I).prod ((Measure.infinitePi fun _ :
-ℕ => (volume : Measure I)).prod           (Measure.infinitePi fun _ : ℕ => (volume : Measure
-I)))).prod           (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I))) := by   obtain ⟨κ,
-hκ0, hκ1⟩ : ∃ κ : ℕ → ℕ → ℕ, (∀ a, κ a 0 = 2 * a + 1) ∧ ∀ a m, κ a (m + 1) = 2 * m :=     ⟨fun a n
-=> Nat.casesOn n (2 * a + 1) fun m => 2 * m, fun _ => rfl, fun _ _ => rfl⟩   obtain ⟨S, hS⟩ : ∃ S :
-ℕ → Ω → ℕ × ℕ → E, ∀ a ω p, S a ω p = s (κ a p.1, 2 * p.2) ω :=     ⟨fun a ω p => s (κ a p.1, 2 *
-p.2) ω, fun _ _ _ => rfl⟩   obtain ⟨T, hT⟩ : ∃ T : ℕ → Ω → ℕ × ℕ → E, ∀ b ω p, T b ω p = s (2 * p.1,
-κ b p.2) ω :=     ⟨fun b ω p => s (2 * p.1, κ b p.2) ω, fun _ _ _ => rfl⟩   obtain ⟨Q, hQ⟩ : ∃ Q : ℕ
-× ℕ → Ω → E, ∀ c ω, Q c ω = s (2 * c.1 + 1, 2 * c.2 + 1) ω :=     ⟨fun c ω => s (2 * c.1 + 1, 2 *
-c.2 + 1) ω, fun _ _ => rfl⟩   have hSm : ∀ a, Measurable (S a) := fun a => measurable_reindex hs (hS
-a)   have hTm : ∀ b, Measurable (T b) := fun b => measurable_reindex hs (hT b)   have hQm : ∀ c,
-Measurable (Q c) := measurable_oddEntry hs hQ   have hinj : ∀ ι₁ ι₂ : ℕ → ℕ, Injective ι₁ →
-Injective ι₂ →       IdentDistrib (fun ω => (fun a => S (ι₁ a) ω, fun b => T (ι₂ b) ω))         (fun
-ω => (fun a => S a ω, fun b => T b ω)) P P := fun ι₁ ι₂ h₁ h₂ =>
-(identDistrib_vertexData_comp_inj hs hexch hκ0 hκ1 hS hT hQ h₁ h₂).comp measurable_fst   have hZm :
-∀ k, Measurable fun ω => (S k ω, T k ω) := fun k => (hSm k).prodMk (hTm k)   -- de Finetti for the
-sequence of pairs of vertex arrays   have hZexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-IdentDistrib (fun ω k => (S (e k) ω, T (e k) ω))       (fun ω k => (S k ω, T k ω)) P P := fun e _ =>
-(hinj e e e.injective e.injective).comp       (u := fun x : (ℕ → ℕ × ℕ → E) × (ℕ → ℕ × ℕ → E) => fun
-k => (x.1 k, x.2 k))       (measurable_pi_iff.2 fun k => ((measurable_pi_apply k).comp
-measurable_fst).prodMk         ((measurable_pi_apply k).comp measurable_snd))   obtain ⟨G, hG, hid⟩
-:= exists_de_finetti_representation (s := fun k ω => (S k ω, T k ω)) hZm     hZexch   -- the kernel
-`ν` of an entry given the two adjacent vertex arrays, and its uniform coding `H`   obtain ⟨ν, hν⟩ :
-∃ ν : Kernel ((ℕ × ℕ → E) × (ℕ × ℕ → E)) E,       ν = condDistrib (Q (0, 0)) (fun ω => (S 0 ω, T 0
-ω)) P := ⟨_, rfl⟩   have : IsMarkovKernel ν := by rw [hν]; infer_instance   obtain ⟨H0, hHm, hH0ν⟩
-:= Kernel.exists_measurable_map_eq_unitInterval ν   set H := uncurry H0 with hHdef   have hHν : ∀ p,
-(volume : Measure I).map (fun y => H (p, y)) = ν p := hH0ν   obtain ⟨τ, hσ⟩ : ∃ τ : I × I × I × I →
-E, ∀ w u v y,       τ (w, u, v, y) = H (((G (w, u)).1, (G (w, v)).2), y) :=     ⟨fun p => H (((G
-(p.1, p.2.1)).1, (G (p.1, p.2.2.1)).2), p.2.2.2), fun _ _ _ _ => rfl⟩   have hσm : Measurable τ :=
-by     have : τ = fun p => H (((G (p.1, p.2.1)).1, (G (p.1, p.2.2.1)).2), p.2.2.2) :=       funext
-fun p => hσ _ _ _ _     rw [this]     exact hHm.comp (((measurable_fst.comp (hG.comp (by
-fun_prop))).prodMk       (measurable_snd.comp (hG.comp (by fun_prop)))).prodMk (by fun_prop))   --
-the kernel `K` of the odd entries given the vertex data   let K : Kernel ((ℕ → ℕ × ℕ → E) × (ℕ → ℕ ×
-ℕ → E)) (ℕ × ℕ → E) :=     ⟨fun x => Measure.infinitePi fun c : ℕ × ℕ => ν (x.1 c.1, x.2 c.2),
-Measure.measurable_infinitePi fun c => ν.measurable.comp         (((measurable_pi_apply _).comp
-measurable_fst).prodMk           ((measurable_pi_apply _).comp measurable_snd))⟩   have :
-IsMarkovKernel K := ⟨fun x => inferInstanceAs (IsProbabilityMeasure     (Measure.infinitePi fun c :
-ℕ × ℕ => ν (x.1 c.1, x.2 c.2)))⟩   have hP := map_rowColData_eq_compProd hs hexch hκ0 hκ1 hS hT hQ
-hν K fun _ => rfl   have hΛ := map_rowColData_eq_coded hSm hTm hG     (hinj (fun a => 2 * a) (fun b
-=> 2 * b + 1) (fun a b h => by simpa using h)       fun a b h => by simpa using h) hid   -- the
-coded array   set Q0 := (volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume :
-Measure I)).prod     (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) with hQ0   set Θ : I ×
-((ℕ → I) × (ℕ → I)) → (ℕ → ℕ × ℕ → E) × (ℕ → ℕ × ℕ → E) := fun q =>     (fun a => (G (q.1, q.2.1
-a)).1, fun b => (G (q.1, q.2.2 b)).2) with hΘdef   have hΘ : Measurable Θ :=
-(measurable_pi_iff.2 fun a => measurable_fst.comp (hG.comp (measurable_fst.prodMk
-((measurable_pi_apply a).comp (measurable_fst.comp measurable_snd))))).prodMk
-(measurable_pi_iff.2 fun b => measurable_snd.comp (hG.comp (measurable_fst.prodMk
-((measurable_pi_apply b).comp (measurable_snd.comp measurable_snd)))))   set g : ℕ × ℕ → (I × ((ℕ →
-I) × (ℕ → I))) × I → E := fun c r =>     τ (r.1.1, r.1.2.1 c.1, r.1.2.2 c.2, r.2) with hg   have hgm
-: ∀ c, Measurable (g c) := fun c => hσm.comp (by fun_prop)   have hcoded :=
-map_codedCells_eq_compProd (μ := Q0) (ν := (volume : Measure I)) Θ hΘ g hgm K
-(Filter.Eventually.of_forall fun q => by       change _ = Measure.infinitePi fun c : ℕ × ℕ => ν ((Θ
-q).1 c.1, (Θ q).2 c.2)       exact congrArg Measure.infinitePi (funext fun c => by simp only [hg,
-hσ]; exact hHν _))   have hjoint := hP.trans ((congrArg (· ⊗ₘ K) hΛ).trans hcoded.symm)   have hpair
-: Measurable fun ω =>       ((fun a => S a ω, fun b => T b ω), fun c : ℕ × ℕ => Q c ω) :=
-((measurable_pi_iff.2 hSm).prodMk (measurable_pi_iff.2 hTm)).prodMk       (measurable_pi_iff.2 hQm)
-have hcm : Measurable fun r : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I) =>       (Θ r.1, fun c : ℕ × ℕ
-=> g c (r.1, r.2 c)) :=     (hΘ.comp measurable_fst).prodMk (measurable_pi_iff.2 fun c => (hgm
-c).comp       (measurable_fst.prodMk ((measurable_pi_apply c).comp measurable_snd)))   have hQlaw :
-P.map (fun ω (c : ℕ × ℕ) => Q c ω) =       (Q0.prod (Measure.infinitePi fun _ : ℕ × ℕ => (volume :
-Measure I))).map         (fun r => fun c : ℕ × ℕ => g c (r.1, r.2 c)) := by     have := congrArg
-(Measure.map Prod.snd) hjoint     rw [Measure.map_map measurable_snd hpair, Measure.map_map
-measurable_snd hcm] at this     exact this   have hodd :=
-(identDistrib_prodMap_injective_of_finite_perm hs hexch     (ι₁ := fun a => 2 * a + 1) (ι₂ := fun b
-=> 2 * b + 1) (fun a b h => by simpa using h)     fun a b h => by simpa using h).symm   have hQ' :
-(fun ω (c : ℕ × ℕ) => Q c ω) = fun ω p => s (2 * p.1 + 1, 2 * p.2 + 1) ω :=     funext fun ω =>
-funext fun c => hQ c ω   refine ⟨τ, hσm, hodd.trans ⟨(measurable_pi_iff.2 fun p => hs
-_).aemeasurable,     (measurable_pi_iff.2 fun c => (hgm c).comp (measurable_fst.prodMk
-((measurable_pi_apply c).comp measurable_snd))).aemeasurable, ?_⟩⟩   rw [← hQ']   exact hQlaw
+the rows and the columns use disjoint sets of the i.i.d. variables (`map_rowColData_eq_coded`);
+this is what makes the row noise `(u_a)` and the column noise `(v_b)` independent.  Given all the
+vertex arrays, the entries on the odd rows and columns are conditionally independent with a law
+depending only on the two adjacent vertex arrays (`map_rowColData_eq_compProd`), and the kernel is
+coded by a uniform variable.  The array on the odd rows and columns has the law of the whole array
+(`ProbabilityTheory.identDistrib_prodMap_injective_of_finite_perm`). -/
+theorem exists_aldousHoover_representation_separately [IsProbabilityMeasure P]
+    [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
+    (hexch : ∀ e₁ e₂ : Equiv.Perm ℕ, {l | e₁ l ≠ l}.Finite → {l | e₂ l ≠ l}.Finite →
+      IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P) :
+    ∃ τ : I × I × I × I → E, Measurable τ ∧
+      IdentDistrib (fun ω (p : ℕ × ℕ) => s p ω)
+        (fun (η : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I)) (p : ℕ × ℕ) =>
+          τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p)) P
+        (((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
+          (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I))) := by
+  obtain ⟨κ, hκ0, hκ1⟩ : ∃ κ : ℕ → ℕ → ℕ, (∀ a, κ a 0 = 2 * a + 1) ∧ ∀ a m, κ a (m + 1) = 2 * m :=
+    ⟨fun a n => Nat.casesOn n (2 * a + 1) fun m => 2 * m, fun _ => rfl, fun _ _ => rfl⟩
+  obtain ⟨S, hS⟩ : ∃ S : ℕ → Ω → ℕ × ℕ → E, ∀ a ω p, S a ω p = s (κ a p.1, 2 * p.2) ω :=
+    ⟨fun a ω p => s (κ a p.1, 2 * p.2) ω, fun _ _ _ => rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T : ℕ → Ω → ℕ × ℕ → E, ∀ b ω p, T b ω p = s (2 * p.1, κ b p.2) ω :=
+    ⟨fun b ω p => s (2 * p.1, κ b p.2) ω, fun _ _ _ => rfl⟩
+  obtain ⟨Q, hQ⟩ : ∃ Q : ℕ × ℕ → Ω → E, ∀ c ω, Q c ω = s (2 * c.1 + 1, 2 * c.2 + 1) ω :=
+    ⟨fun c ω => s (2 * c.1 + 1, 2 * c.2 + 1) ω, fun _ _ => rfl⟩
+  have hSm : ∀ a, Measurable (S a) := fun a => measurable_reindex hs (hS a)
+  have hTm : ∀ b, Measurable (T b) := fun b => measurable_reindex hs (hT b)
+  have hQm : ∀ c, Measurable (Q c) := measurable_oddEntry hs hQ
+  have hinj : ∀ ι₁ ι₂ : ℕ → ℕ, Injective ι₁ → Injective ι₂ →
+      IdentDistrib (fun ω => (fun a => S (ι₁ a) ω, fun b => T (ι₂ b) ω))
+        (fun ω => (fun a => S a ω, fun b => T b ω)) P P := fun ι₁ ι₂ h₁ h₂ =>
+    (identDistrib_vertexData_comp_inj hs hexch hκ0 hκ1 hS hT hQ h₁ h₂).comp measurable_fst
+  have hZm : ∀ k, Measurable fun ω => (S k ω, T k ω) := fun k => (hSm k).prodMk (hTm k)
+  -- de Finetti for the sequence of pairs of vertex arrays
+  have hZexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      IdentDistrib (fun ω k => (S (e k) ω, T (e k) ω)) (fun ω k => (S k ω, T k ω)) P P := fun e _ =>
+    (hinj e e e.injective e.injective).comp
+      (u := fun x : (ℕ → ℕ × ℕ → E) × (ℕ → ℕ × ℕ → E) => fun k => (x.1 k, x.2 k))
+      (measurable_pi_iff.2 fun k => ((measurable_pi_apply k).comp measurable_fst).prodMk
+        ((measurable_pi_apply k).comp measurable_snd))
+  obtain ⟨G, hG, hid⟩ := exists_de_finetti_representation (s := fun k ω => (S k ω, T k ω)) hZm
+    hZexch
+  -- the kernel `ν` of an entry given the two adjacent vertex arrays, and its uniform coding `H`
+  obtain ⟨ν, hν⟩ : ∃ ν : Kernel ((ℕ × ℕ → E) × (ℕ × ℕ → E)) E,
+      ν = condDistrib (Q (0, 0)) (fun ω => (S 0 ω, T 0 ω)) P := ⟨_, rfl⟩
+  have : IsMarkovKernel ν := by rw [hν]; infer_instance
+  obtain ⟨H0, hHm, hH0ν⟩ := Kernel.exists_measurable_map_eq_unitInterval ν
+  set H := uncurry H0 with hHdef
+  have hHν : ∀ p, (volume : Measure I).map (fun y => H (p, y)) = ν p := hH0ν
+  obtain ⟨τ, hσ⟩ : ∃ τ : I × I × I × I → E, ∀ w u v y,
+      τ (w, u, v, y) = H (((G (w, u)).1, (G (w, v)).2), y) :=
+    ⟨fun p => H (((G (p.1, p.2.1)).1, (G (p.1, p.2.2.1)).2), p.2.2.2), fun _ _ _ _ => rfl⟩
+  have hσm : Measurable τ := by
+    have : τ = fun p => H (((G (p.1, p.2.1)).1, (G (p.1, p.2.2.1)).2), p.2.2.2) :=
+      funext fun p => hσ _ _ _ _
+    rw [this]
+    exact hHm.comp (((measurable_fst.comp (hG.comp (by fun_prop))).prodMk
+      (measurable_snd.comp (hG.comp (by fun_prop)))).prodMk (by fun_prop))
+  -- the kernel `K` of the odd entries given the vertex data
+  let K : Kernel ((ℕ → ℕ × ℕ → E) × (ℕ → ℕ × ℕ → E)) (ℕ × ℕ → E) :=
+    ⟨fun x => Measure.infinitePi fun c : ℕ × ℕ => ν (x.1 c.1, x.2 c.2),
+      Measure.measurable_infinitePi fun c => ν.measurable.comp
+        (((measurable_pi_apply _).comp measurable_fst).prodMk
+          ((measurable_pi_apply _).comp measurable_snd))⟩
+  have : IsMarkovKernel K := ⟨fun x => inferInstanceAs (IsProbabilityMeasure
+    (Measure.infinitePi fun c : ℕ × ℕ => ν (x.1 c.1, x.2 c.2)))⟩
+  have hP := map_rowColData_eq_compProd hs hexch hκ0 hκ1 hS hT hQ hν K fun _ => rfl
+  have hΛ := map_rowColData_eq_coded hSm hTm hG
+    (hinj (fun a => 2 * a) (fun b => 2 * b + 1) (fun a b h => by simpa using h)
+      fun a b h => by simpa using h) hid
+  -- the coded array
+  set Q0 := (volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
+    (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) with hQ0
+  set Θ : I × ((ℕ → I) × (ℕ → I)) → (ℕ → ℕ × ℕ → E) × (ℕ → ℕ × ℕ → E) := fun q =>
+    (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2) with hΘdef
+  have hΘ : Measurable Θ :=
+    (measurable_pi_iff.2 fun a => measurable_fst.comp (hG.comp (measurable_fst.prodMk
+      ((measurable_pi_apply a).comp (measurable_fst.comp measurable_snd))))).prodMk
+      (measurable_pi_iff.2 fun b => measurable_snd.comp (hG.comp (measurable_fst.prodMk
+      ((measurable_pi_apply b).comp (measurable_snd.comp measurable_snd)))))
+  set g : ℕ × ℕ → (I × ((ℕ → I) × (ℕ → I))) × I → E := fun c r =>
+    τ (r.1.1, r.1.2.1 c.1, r.1.2.2 c.2, r.2) with hg
+  have hgm : ∀ c, Measurable (g c) := fun c => hσm.comp (by fun_prop)
+  have hcoded := map_codedCells_eq_compProd (μ := Q0) (ν := (volume : Measure I)) Θ hΘ g hgm K
+    (Filter.Eventually.of_forall fun q => by
+      change _ = Measure.infinitePi fun c : ℕ × ℕ => ν ((Θ q).1 c.1, (Θ q).2 c.2)
+      exact congrArg Measure.infinitePi (funext fun c => by simp only [hg, hσ]; exact hHν _))
+  have hjoint := hP.trans ((congrArg (· ⊗ₘ K) hΛ).trans hcoded.symm)
+  have hpair : Measurable fun ω =>
+      ((fun a => S a ω, fun b => T b ω), fun c : ℕ × ℕ => Q c ω) :=
+    ((measurable_pi_iff.2 hSm).prodMk (measurable_pi_iff.2 hTm)).prodMk
+      (measurable_pi_iff.2 hQm)
+  have hcm : Measurable fun r : (I × ((ℕ → I) × (ℕ → I))) × (ℕ × ℕ → I) =>
+      (Θ r.1, fun c : ℕ × ℕ => g c (r.1, r.2 c)) :=
+    (hΘ.comp measurable_fst).prodMk (measurable_pi_iff.2 fun c => (hgm c).comp
+      (measurable_fst.prodMk ((measurable_pi_apply c).comp measurable_snd)))
+  have hQlaw : P.map (fun ω (c : ℕ × ℕ) => Q c ω) =
+      (Q0.prod (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I))).map
+        (fun r => fun c : ℕ × ℕ => g c (r.1, r.2 c)) := by
+    have := congrArg (Measure.map Prod.snd) hjoint
+    rw [Measure.map_map measurable_snd hpair, Measure.map_map measurable_snd hcm] at this
+    exact this
+  have hodd := (identDistrib_prodMap_injective_of_finite_perm hs hexch
+    (ι₁ := fun a => 2 * a + 1) (ι₂ := fun b => 2 * b + 1) (fun a b h => by simpa using h)
+    fun a b h => by simpa using h).symm
+  have hQ' : (fun ω (c : ℕ × ℕ) => Q c ω) = fun ω p => s (2 * p.1 + 1, 2 * p.2 + 1) ω :=
+    funext fun ω => funext fun c => hQ c ω
+  refine ⟨τ, hσm, hodd.trans ⟨(measurable_pi_iff.2 fun p => hs _).aemeasurable,
+    (measurable_pi_iff.2 fun c => (hgm c).comp (measurable_fst.prodMk
+      ((measurable_pi_apply c).comp measurable_snd))).aemeasurable, ?_⟩⟩
+  rw [← hQ']
+  exact hQlaw
 
 /-- **The converse of the Aldous–Hoover theorem for separately exchangeable arrays**
 [Panchenko, 2013, Eq. (1.77)].  Every array `T η (l, l') = τ (w, u_l, v_{l'}, x_{l, l'})`, with
@@ -640,4 +673,4 @@ theorem identDistrib_aldousHoover_separately_comp_equiv {α γ₁ γ₂ δ ι₁
 
 end Representation
 
-end SpinGlasses
+end ProbabilityTheory

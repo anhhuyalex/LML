@@ -215,6 +215,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AbsolutelyCo
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AllMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitzDensityCompact
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityClip
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
@@ -448,6 +449,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.A
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.BlockCountEvents
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundExponentialMoment
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundLaplace
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundMean
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundProduct
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundSecondMoment
@@ -467,8 +469,13 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMi
 public import LeanMachineLearning.ForMathlib.Probability.EmbeddingSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Curried
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Weak
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DeFinetti
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.Probability.FinitePermutationInvariance
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
@@ -541,9 +548,11 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedRatioMeasur
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
+public import LeanMachineLearning.ForMathlib.Probability.GramDeFinettiArray
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
+public import LeanMachineLearning.ForMathlib.Probability.IdentDistribLimit
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribReplica
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Basic
@@ -924,10 +933,6 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.Aizenm
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximation
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AsymptoticGibbsApproximationCountable
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.GramApproximationBoundedContinuous
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHoover
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHooverArray
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.AldousHooverOverlap
-public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.DeFinetti
 public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.AsymptoticGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.OverlapExchangeability
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeBS
@@ -956,7 +961,6 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSu
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovGaussian
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.DovbyshSudakovReconstruction
-public import LeanMachineLearning.SpinGlasses.Panchenko.DovbyshSudakov.GramArray
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
