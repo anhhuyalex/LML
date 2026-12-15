@@ -3071,7 +3071,7 @@ Theorem~\ref{thm:sg-tal:cavity-holder}, and $\beta_0$ is replaced by this explic
 
 \begin{theorem}[Higher moments of the overlap (Proposition 1.6.7)]
 \label{thm:sg-tal:overlap-moments}
-  \lean{SpinGlasses.sk_overlap_moment_arith,
+  \lean{SpinGlasses.overlap_moment_step_le_pow,
         SpinGlasses.abs_sk_overlap_sub_le_two,
         SpinGlasses.sk_overlap_moment_step,
         SpinGlasses.sk_overlap_moment_le}
@@ -5862,7 +5862,7 @@ Let $c_2=1-2q+\hat q$, $\mathrm{rect}^-$ and $f^*$ as above.  There is a decoupl
 \label{thm:sg-tal:prop-185}
   \uses{lem:sg-tal:rect-structure, lem:sg-tal:rect-comparisons}
   \lean{SpinGlasses.second_moment_assembly,
-        SpinGlasses.rect_error_arith,
+        SpinGlasses.rect_error_le_div_pow_three,
         SpinGlasses.sk_rect_second_moment_of_overlap_moment_bounds,
         SpinGlasses.sk_rect_second_moment}
   \leanok
@@ -5897,7 +5897,7 @@ Since $1-\lambda\ge\frac34$,
   \lean{SpinGlasses.sk_replica_avg_finset_sum,
         SpinGlasses.sk_rect_sq_eq_diag_add_offdiag,
         SpinGlasses.sk_nu_a_prod_eq_cov_sq,
-        SpinGlasses.pair_variance_arith,
+        SpinGlasses.abs_variance_sub_div_le_of_rect_approx,
         SpinGlasses.sk_truncated_pair_variance}
   \leanok
 \talsource{Corollary~1.8.6, Eq.~(1.244)}
@@ -5908,7 +5908,7 @@ Let $4\beta_0^2<1$ and $h\in\mathbb R$.  There is $K>0$ such that for $|\beta|\l
 \end{theorem}
 \begin{proof}
   \leanok
-By site symmetry (swaps of sites, \texttt{sk\_replica\_site\_perm}) $\nu(a_ka_l)$ depends only on whether $k=l$, so $\nu(\mathrm{rect}^2)=M^{-2}\sum_{k,l}\nu(a_ka_l)=\nu(a_N^2)/M+\frac{M-1}M\nu(a_ia_j)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(c), $\nu(a_ia_j)=4V$ with $V=\mathbb E(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$.  Solving, $V=(M\nu(\mathrm{rect}^2)-\nu(a_N^2))/(4(M-1))$.  Insert $\nu(\mathrm{rect}^2)=\frac{4c_2}{M(1-\lambda)}+O(M^{-3/2})$ (Theorem~\ref{thm:sg-tal:prop-185}) and $\nu(a_N^2)=4c_2+O(M^{-1/2})$ (Lemma~\ref{lem:sg-tal:rect-comparisons}(c) with Lemma~\ref{lem:sg-tal:rect-structure}(d)): the main term is $\frac{c_2\lambda}{(1-\lambda)M}$ and the elementary estimate \texttt{pair\_variance\_arith} bounds the remainder by $\frac2{3M^2}+\frac E2+\frac e{2M}$.
+By site symmetry (swaps of sites, \texttt{sk\_replica\_site\_perm}) $\nu(a_ka_l)$ depends only on whether $k=l$, so $\nu(\mathrm{rect}^2)=M^{-2}\sum_{k,l}\nu(a_ka_l)=\nu(a_N^2)/M+\frac{M-1}M\nu(a_ia_j)$.  By Lemma~\ref{lem:sg-tal:replica-marginals}(c), $\nu(a_ia_j)=4V$ with $V=\mathbb E(\langle\sigma_i\sigma_j\rangle-\langle\sigma_i\rangle\langle\sigma_j\rangle)^2$.  Solving, $V=(M\nu(\mathrm{rect}^2)-\nu(a_N^2))/(4(M-1))$.  Insert $\nu(\mathrm{rect}^2)=\frac{4c_2}{M(1-\lambda)}+O(M^{-3/2})$ (Theorem~\ref{thm:sg-tal:prop-185}) and $\nu(a_N^2)=4c_2+O(M^{-1/2})$ (Lemma~\ref{lem:sg-tal:rect-comparisons}(c) with Lemma~\ref{lem:sg-tal:rect-structure}(d)): the main term is $\frac{c_2\lambda}{(1-\lambda)M}$ and the elementary estimate \texttt{abs\_variance\_sub\_div\_le\_of\_rect\_approx} bounds the remainder by $\frac2{3M^2}+\frac E2+\frac e{2M}$.
 \end{proof}
 
 \subsection{Part D: General Lemma~1.8.2 and the AT Matrix System}
@@ -6332,7 +6332,7 @@ Apply Theorem~\ref{thm:sg-tal:row-expansion} with $(x,y)=(1,2)$ and $(a,b)=(1,2)
   \lean{SpinGlasses.sk_at_scalar_solution,
         SpinGlasses.sk_at_exact_errors,
         Matrix.dotProduct_system_of_transpose_eigenvector,
-        SpinGlasses.cov_error_arith,
+        SpinGlasses.covariance_error_le_div_pow_three,
         SpinGlasses.sk_overlap_covariances_nu,
         SpinGlasses.sk_overlap_covariances}
   \leanok
@@ -10036,7 +10036,7 @@ $G=\prod_{\mathcal I}U^-\prod_{\mathcal I'}U^-$. Then (i) $\nu_1(G^2)\le C(N+1)^
 \end{proof}
 
 \begin{lemma}[Gaussian reference for pair partitions]\label{lem:sg-tal:hanen-gaussian-pairings}
-\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports_dep, MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.hanen_rect_coeff, SpinGlasses.hanen_gaussian_rect_pairing_sq, SpinGlasses.hanen_gaussian_rect_pairings_of_ne}
+\lean{MeasureTheory.integral_pi_prod_of_disjoint_supports_dep, MeasureTheory.integral_pi_prod_of_disjoint_supports, Renormalization.integral_pi_gaussian_two_pairings_eq_prod, Renormalization.integral_pi_gaussian_pairing_sq, Renormalization.integral_pi_gaussian_two_pairings_of_ne, SpinGlasses.rect_pairWeight_coeff_properties, SpinGlasses.integral_pi_gaussian_rect_pairing_sq, SpinGlasses.integral_pi_gaussian_rect_pairings_of_ne}
 \leanok
 \talsource{Book, p.~5000: ``a pair $\{\ell,\ell'\}$ determines the rectangle $J$ it came from''}
 Let $(z_k)$ be i.i.d. standard Gaussians and let $V_{ab}=\sum_k V_{ab}(k)z_k$ be linear forms, symmetric in $(a,b)$,
@@ -10059,7 +10059,7 @@ which determines the labels $a,b$) one has $s=4A^2$.
 \end{proof}
 
 \begin{lemma}[Product of two pair partitions of full rectangles]\label{lem:sg-tal:hanen-full-pairings}
-\lean{SpinGlasses.sk_hanen_full_pairings_gaussian_data, SpinGlasses.sk_hanen_full_pairings_gaussian, SpinGlasses.sk_hanen_full_pairing_sq, SpinGlasses.sk_hanen_full_pairings_of_ne, SpinGlasses.hanen_rect_T_identity, SpinGlasses.hanen_A_sq_nonneg, SpinGlasses.exists_pos_forall_of_finite}
+\lean{SpinGlasses.sk_hanen_full_pairings_gaussian_data, SpinGlasses.sk_hanen_full_pairings_gaussian, SpinGlasses.sk_hanen_full_pairing_sq, SpinGlasses.sk_hanen_full_pairings_of_ne, SpinGlasses.sum_centered_pair_overlap_eq_rect, SpinGlasses.div_one_sub_sq_mul_tanh_fourth_nonneg_of_fixedPoint, SpinGlasses.exists_pos_forall_of_finite}
 \leanok
 \uses{lem:sg-tal:hanen-gaussian-pairings}
 \talsource{Eqs.~(1.345)--(1.346), via Theorem~1.10.1 for the pair variables $T_{\ell\ell'}$ only}
@@ -10079,7 +10079,7 @@ and dividing by $(N+1)^m$ gives the claim, since $(N+1)^{-m}(N+1)^{-1/2}=(N+1)^{
 \end{proof}
 
 \begin{lemma}[One subset of the blocks]\label{lem:sg-tal:hanen-subset-term}
-\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.hanen_full_rect_eq_trunc_add_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset}
+\lean{SpinGlasses.sk_hanen_full_subset_term, Finset.prod_mul_prod_add_mul_eq_sum_powerset, SpinGlasses.full_rect_eq_skCavityRectTrunc_add_last_spin, SpinGlasses.integral_spin_diff_sq, SpinGlasses.integral_prod_spin_diff_sq, Renormalization.exists_relabel_pairing_subset}
 \leanok
 \uses{prop:sg-tal:hanen-truncated-rect-eval}
 \talsource{Proof of Proposition~1.11.11, Eqs.~(1.347)--(1.348)}
@@ -10113,7 +10113,7 @@ Apply Proposition~\ref{prop:sg-tal:hanen-full-rect-eval} to $(\beta_-,h,q_-)$. T
 \end{proof}
 
 \begin{lemma}[Shift of the leading term]\label{lem:sg-tal:hanen-leading-shift}
-\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.hanen_param_gap, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.hanen_even_assemble, SpinGlasses.hanen_even_identity}
+\lean{SpinGlasses.sk_hanen_leading_term_shift, SpinGlasses.abs_mul_sqrt_sub_reduced_le_one_div_sqrt, SpinGlasses.abs_integral_inv_cosh_pow_sub_le, SpinGlasses.abs_integral_tanh_pow_four_sub_le, SpinGlasses.abs_hanen_leading_term_sub_le_of_close, SpinGlasses.abs_mul_sub_leading_le_of_taylor_and_pairing_bounds, SpinGlasses.gaussian_moment_eq_rescaled_leading_bracket}
 \leanok
 \talsource{Proof of Theorem~1.11.1, ``it is a very simple matter to check'', end of the proof}
 With $\beta_-=\beta\sqrt{(N+1)/(N+2)}$ and $|q-q_-|\le 1/(N+2)$, the leading terms
@@ -10136,7 +10136,7 @@ Hence $\alpha$ and the ratio $A^2=\alpha/(1-\beta^2\alpha)$ (the denominator is 
 \[
 \Big|x^p-y^p\Big|=O\big((N+2)^{-(p-1)}(N+2)^{-3/2}\big)=O\big((N+2)^{-(2p+1)/2}\big).
 \]
-\emph{Remark (the intermediate estimate in Step 3).} The original text only said that the bracket is $O((N+2)^{-1})$ and that its error is $O((N+2)^{-p-1/2})$. The statement that the two brackets differ by $O((N+2)^{-3/2})$ is the missing intermediate step, and it is exactly what the Lean proof \texttt{abs\_hanen\_leading\_term\_sub\_le\_of\_close} shows. With $t=N+2$, $\varepsilon=t^{-1/2}$, $b=\beta^2\le\frac14$, the reduced and full brackets are $a_m=4\big(t^{-1}+b\,\theta A_m/t\big)$ and $a=4\big(t^{-1}+b\,A/t\big)$ (the identity $\theta\cdot4\big(\frac1{N+1}+\dots\big)=4\big(\frac1{N+2}+\dots\big)$ is \texttt{hanen\_lead\_bracket\_eq}). From the parameter gap $|\theta A_m-A|\le13\varepsilon$ (\texttt{hanen\_param\_gap}),
+\emph{Remark (the intermediate estimate in Step 3).} The original text only said that the bracket is $O((N+2)^{-1})$ and that its error is $O((N+2)^{-p-1/2})$. The statement that the two brackets differ by $O((N+2)^{-3/2})$ is the missing intermediate step, and it is exactly what the Lean proof \texttt{abs\_hanen\_leading\_term\_sub\_le\_of\_close} shows. With $t=N+2$, $\varepsilon=t^{-1/2}$, $b=\beta^2\le\frac14$, the reduced and full brackets are $a_m=4\big(t^{-1}+b\,\theta A_m/t\big)$ and $a=4\big(t^{-1}+b\,A/t\big)$ (the identity $\theta\cdot4\big(\frac1{N+1}+\dots\big)=4\big(\frac1{N+2}+\dots\big)$ is \texttt{rescaled\_reduced\_bracket\_eq\_full\_bracket}). From the parameter gap $|\theta A_m-A|\le13\varepsilon$ (\texttt{abs\_mul\_sqrt\_sub\_reduced\_le\_one\_div\_sqrt}),
 \[
 |a_m-a|=\frac{4b\,|\theta A_m-A|}t\le\frac{13\,\varepsilon}t=13\,t^{-3/2},\qquad a,\ a_m\le\frac6t ,
 \]
@@ -10250,7 +10250,7 @@ For even $k=2p$, $\sqrt M^{\,2p}\,(\beta^2/(M(1-\beta^2\alpha)))^p=(\beta^2/(1-\
 \end{proof}
 
 \begin{lemma}[Moments of the limit law]\label{lem:sg-tal:hanen-law-moment}
-\lean{SpinGlasses.hanen_law_moment}
+\lean{SpinGlasses.integral_prod_gaussian_inv_cosh_sq_pow}
 \leanok
 \talsource{Eq.~(1.330)}
 Let $g,z_1,z_2$ be independent standard Gaussian variables, let $Y_i=\beta z_i\sqrt q+h$, and let $c\in\mathbb R$. Then, for every $k\in\mathbb N$,

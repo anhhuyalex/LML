@@ -29,7 +29,7 @@ namespace SpinGlasses
 
 /-- **Eq. (1.348), one block.** The full rectangle on `N + 1` sites equals the truncated rectangle
 plus `(N+1)^{-1}` times the product of the last-site spin differences of the two labels. -/
-theorem hanen_full_rect_eq_trunc_add_spin (N n m : ℕ) (q : ℝ)
+theorem full_rect_eq_skCavityRectTrunc_add_last_spin (N n m : ℕ) (q : ℝ)
     (pairMap : Fin (2 * m) → Fin n × Fin n) (σ : Fin n → Fin (N + 1) → ℤˣ)
     (a b : Fin (2 * m)) :
     (N + 1 : ℝ)⁻¹ * (∑ i : Fin (N + 1), (σ (pairMap a).1 i : ℝ) * (σ (pairMap b).1 i : ℝ)) -

@@ -257,7 +257,7 @@ theorem integral_interpDerivative_eq_cavityBg {R : Type*} [Fintype R] [LinearOrd
 
 /-- The arithmetic of the combination step in Corollary 5.5.3 for the interpolating system:
 `s x - s r z = s (x - a³ y) + s (a³ y - r z)` with `0 ≤ s ≤ 1`. -/
-theorem abs_interpDerivative_arith {s r a3 x y z err B8 : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
+theorem abs_mul_sub_mul_le_of_split {s r a3 x y z err B8 : ℝ} (hs0 : 0 ≤ s) (hs1 : s ≤ 1)
     (h1 : |x - a3 * y| ≤ err) (h2 : |a3 * y - r * z| ≤ B8) :
     |s * x - s * r * z| ≤ err + B8 := by
   have e : s * x - s * r * z = s * (x - a3 * y) + s * (a3 * y - r * z) := by ring
@@ -403,7 +403,7 @@ theorem abs_interpDerivative_le_of_pairTerms {u w w₁ : ℝ → ℝ → ℝ} {D
   rw [hv]
   rw [← hy] at key
   rw [← hz]
-  refine (abs_interpDerivative_arith (r := r) hs.1 hs.2 key h2).trans ?_
+  refine (abs_mul_sub_mul_le_of_split (r := r) hs.1 hs.2 key h2).trans ?_
   have hcoef : 0 ≤ 8 * (Fintype.card (Fin 2) : ℝ) ^ 2 * D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 2 /
       ((N : ℝ) + 1) := by positivity
   rw [hcard] at hcoef ⊢

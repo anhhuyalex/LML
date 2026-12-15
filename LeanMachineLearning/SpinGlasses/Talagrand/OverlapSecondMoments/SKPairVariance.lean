@@ -94,7 +94,8 @@ theorem sk_rect_sq_eq_diag_add_offdiag (N : ℕ) (β h : ℝ)
 
 /-- The elementary estimate behind Corollary 1.8.6: solving
 `X = Pa/M + (M-1)/M · 4V` for the variance `V`. -/
-theorem pair_variance_arith {X Pa V M lam c2 E e : ℝ} (hM : 2 ≤ M) (hlam0 : 0 ≤ lam)
+theorem abs_variance_sub_div_le_of_rect_approx {X Pa V M lam c2 E e : ℝ} (hM : 2 ≤ M)
+    (hlam0 : 0 ≤ lam)
     (hlam1 : lam ≤ 1 / 4) (hc0 : 0 ≤ c2) (hc1 : c2 ≤ 1)
     (hX : |X - 4 * c2 / (M * (1 - lam))| ≤ E) (hPa : |Pa - 4 * c2| ≤ e)
     (hrel : X = Pa / M + (M - 1) / M * (4 * V)) :
@@ -280,7 +281,7 @@ theorem sk_truncated_pair_variance (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h
               (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
             h * ∑ i : Fin (N + 1), (a i : ℝ))) ^ 2
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) with hV
-  have key := pair_variance_arith (X := ν (fun σ => ((N + 1 : ℝ)⁻¹ *
+  have key := abs_variance_sub_div_le_of_rect_approx (X := ν (fun σ => ((N + 1 : ℝ)⁻¹ *
       ((fun i : Fin (N + 1) => (σ 0 i : ℝ) - (σ 1 i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (σ 2 i : ℝ) - (σ 3 i : ℝ))) ^ 2))
     (Pa := ν (fun σ => ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *

@@ -270,7 +270,7 @@ private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
 
 /-- Numerical step in Eq. (2.97):
 `16 * (2k + 1) / L * (64 k / L)^k ≤ ((2k + 1) / (4 (k + 1))) * (64 (k + 1) / L)^{k + 1}`. -/
-private lemma overlap_high_moment_decoupled_arith (k : ℕ) {L : ℝ} (hL : 0 < L) :
+private lemma mul_div_mul_pow_le_succ_pow (k : ℕ) {L : ℝ} (hL : 0 < L) :
     16 * (2 * (k : ℝ) + 1) / L * (64 * (k : ℝ) / L) ^ k ≤
       (2 * (k : ℝ) + 1) / (4 * ((k : ℝ) + 1)) * (64 * ((k : ℝ) + 1) / L) ^ (k + 1) := by
   have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
@@ -287,7 +287,7 @@ private lemma overlap_high_moment_decoupled_arith (k : ℕ) {L : ℝ} (hL : 0 < 
 
 /-- Numerical step for the `1 / (N + 1)` remainder in Eq. (2.98):
 `(1 / (4 L)) * (64 k / L)^k ≤ (1 / (256 (k + 1))) * (64 (k + 1) / L)^{k + 1}`. -/
-private lemma overlap_high_moment_rem_arith (k : ℕ) {L : ℝ} (hL : 0 < L) :
+private lemma one_div_mul_pow_le_succ_pow (k : ℕ) {L : ℝ} (hL : 0 < L) :
     (1 / (4 * L)) * (64 * (k : ℝ) / L) ^ k ≤
       (1 / (256 * ((k : ℝ) + 1))) * (64 * ((k : ℝ) + 1) / L) ^ (k + 1) := by
   have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
@@ -725,7 +725,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
           mul_le_mul_of_nonneg_left hH_end zero_le_two
       _ = 16 * (2 * (k : ℝ) + 1) / L * (64 * (k : ℝ) / L) ^ k := by ring
       _ ≤ (2 * (k : ℝ) + 1) / (4 * ((k : ℝ) + 1)) * (64 * ((k : ℝ) + 1) / L) ^ (k + 1) :=
-          overlap_high_moment_decoupled_arith k hL
+          mul_div_mul_pow_le_succ_pow k hL
   -- Step 3: Derivative bound |g_path' t| along t ∈ (0, 1) with τ₁ = (2k+2)/(2k+1), τ₂ = 2k+2
   let τ₁ : ℝ := (2 * (k : ℝ) + 2) / (2 * (k : ℝ) + 1)
   let τ₂ : ℝ := 2 * (k : ℝ) + 2
@@ -903,7 +903,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
           (1 / (4 * L)) * (64 * (k : ℝ) / L) ^ k := by
         have hL_ne : L ≠ 0 := hL.ne'
         field_simp; ring
-      exact (hstep1.trans_eq hstep2).trans (overlap_high_moment_rem_arith k hL)
+      exact (hstep1.trans_eq hstep2).trans (one_div_mul_pow_le_succ_pow k hL)
     have hmain_le : α * K_der * (A_t ^ (1 / τ₁) * B_t ^ (1 / τ₂)) ≤
         (1 / 4) * V_n + (1 / 4) * V_0 := by
       calc α * K_der * (A_t ^ (1 / τ₁) * B_t ^ (1 / τ₂))

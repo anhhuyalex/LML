@@ -33,7 +33,7 @@ open Matrix (atRowZero atRowOne atRowTwo)
 namespace SpinGlasses
 
 /-- **The error terms of the covariance system are `O(M^{-3/2})`.** -/
-theorem cov_error_arith {β β₀ K₁ K₂ s : ℝ} (hs : 1 ≤ s) (hβ : β ^ 2 ≤ β₀ ^ 2)
+theorem covariance_error_le_div_pow_three {β β₀ K₁ K₂ s : ℝ} (hs : 1 ≤ s) (hβ : β ^ 2 ≤ β₀ ^ 2)
     (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) :
     2304 * β ^ 4 * Real.exp (256 * β ^ 2) *
         (Real.sqrt ((8 * K₁ + 8) / s ^ 2) * Real.sqrt (K₂ / (s ^ 2) ^ 2)) +
@@ -242,7 +242,7 @@ theorem sk_overlap_covariances_nu (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
   obtain ⟨R, hv, hR⟩ := sk_cov_system N β q h hfix qhat hqhat hqhat01 K₁ K₂ hK₁.le hK₂.le e
     ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ ν₆ hν₆ hD2' hD4' E hEdef
   have hEle : E ≤ CE / Real.sqrt ((N : ℝ) + 1) ^ 3 := by
-    have := cov_error_arith (s := Real.sqrt ((N : ℝ) + 1)) hs1 hβ2 hK₁.le hK₂.le
+    have := covariance_error_le_div_pow_three (s := Real.sqrt ((N : ℝ) + 1)) hs1 hβ2 hK₁.le hK₂.le
     rw [hs2] at this
     exact this
   have bu2 : skCavityBUnscaled q qhat 2 = 1 - q ^ 2 := by simp [skCavityBUnscaled]

@@ -36,7 +36,7 @@ theorem min_max_eq_iff {α : Type*} [LinearOrder α] (x y x' y' : α) :
 
 /-- Replicas of different difference labels, or of the two sides of one label, are different
 replicas: the replica `(pairMap v).1` or `(pairMap v).2` determines `v` and the side. -/
-theorem hanen_replica_injective {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
+theorem eq_of_disjoint_pairMap_apply {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
     (hxy : ∀ v, (pairMap v).1 ≠ (pairMap v).2)
     (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
       (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
@@ -61,7 +61,7 @@ theorem hanen_replica_injective {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × 
 /-- Properties of the coefficient vectors of the Gaussian rectangles: they are symmetric in the
 two labels, supported on pairwise disjoint sets of pair variables for different unordered pairs
 of labels, and have squared norm `4 A²` (four distinct pair variables with coefficients `±A`). -/
-theorem hanen_rect_coeff {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
+theorem rect_pairWeight_coeff_properties {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
     (hxy : ∀ v, (pairMap v).1 ≠ (pairMap v).2)
     (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
       (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
@@ -86,12 +86,12 @@ theorem hanen_rect_coeff {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
     simp only [κ, Sum.inl.injEq, Prod.mk.injEq] at h
     rcases (min_max_eq_iff _ _ _ _).1 h with ⟨h1, h2⟩ | ⟨h1, h2⟩
     · left
-      obtain ⟨ha, he1⟩ := hanen_replica_injective pairMap hxy hdisj _ _ _ _ h1
-      obtain ⟨hb, he2⟩ := hanen_replica_injective pairMap hxy hdisj _ _ _ _ h2
+      obtain ⟨ha, he1⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h1
+      obtain ⟨hb, he2⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h2
       exact ⟨ha, he1, hb, he2⟩
     · right
-      obtain ⟨ha, he1⟩ := hanen_replica_injective pairMap hxy hdisj _ _ _ _ h1
-      obtain ⟨hb, he2⟩ := hanen_replica_injective pairMap hxy hdisj _ _ _ _ h2
+      obtain ⟨ha, he1⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h1
+      obtain ⟨hb, he2⟩ := eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h2
       exact ⟨ha, he1, hb, he2⟩
   have hinj (a b : Fin (2 * m)) (hab : a ≠ b) : Function.Injective (κ a b) := by
     intro e e' h
@@ -167,7 +167,7 @@ theorem hanen_rect_coeff {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
 /-- **Gaussian reference, same pairing.** For the signed pair-variable rectangle kernel
 `K z a b = ∑_e c_e A z(κ(a,b,e))` of the labels `a, b`, the mean over i.i.d. standard Gaussian
 pair variables of the square of the block product of any pairing is `(4 A²)^m`. -/
-theorem hanen_gaussian_rect_pairing_sq {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
+theorem integral_pi_gaussian_rect_pairing_sq {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
     (hxy : ∀ v, (pairMap v).1 ≠ (pairMap v).2)
     (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
       (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
@@ -188,13 +188,14 @@ theorem hanen_gaussian_rect_pairing_sq {m n : ℕ} (pairMap : Fin (2 * m) → Fi
               (if e.2 then (pairMap b).2 else (pairMap b).1)))))
       ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1) =
       (4 * A ^ 2) ^ m := by
-  obtain ⟨hs, hd, hn, hz⟩ := hanen_rect_coeff pairMap hxy hdisj A
+  obtain ⟨hs, hd, hn, hz⟩ := rect_pairWeight_coeff_properties pairMap hxy hdisj A
   have h := Renormalization.integral_pi_gaussian_pairing_sq _ hs hd (4 * A ^ 2) hn P
   simp only [hz] at h
   rw [h, P.card_parts_of_card_eq (m := m) (by simp)]
 
 /-- **Gaussian reference, different pairings.** The mean vanishes. -/
-theorem hanen_gaussian_rect_pairings_of_ne {m n : ℕ} (pairMap : Fin (2 * m) → Fin n × Fin n)
+theorem integral_pi_gaussian_rect_pairings_of_ne {m n : ℕ}
+    (pairMap : Fin (2 * m) → Fin n × Fin n)
     (hxy : ∀ v, (pairMap v).1 ≠ (pairMap v).2)
     (hdisj : ∀ u v : Fin (2 * m), u ≠ v →
       (pairMap u).1 ≠ (pairMap v).1 ∧ (pairMap u).1 ≠ (pairMap v).2 ∧
@@ -214,7 +215,7 @@ theorem hanen_gaussian_rect_pairings_of_ne {m n : ℕ} (pairMap : Fin (2 * m) �
              max (if e.1 then (pairMap a).2 else (pairMap a).1)
               (if e.2 then (pairMap b).2 else (pairMap b).1)))))
       ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1) = 0 := by
-  obtain ⟨hs, hd, hn, hz⟩ := hanen_rect_coeff pairMap hxy hdisj A
+  obtain ⟨hs, hd, hn, hz⟩ := rect_pairWeight_coeff_properties pairMap hxy hdisj A
   have h := Renormalization.integral_pi_gaussian_two_pairings_of_ne _ hs hd (4 * A ^ 2) hn P₀ P hne
   simpa only [hz] using h
 

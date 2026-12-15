@@ -17,8 +17,8 @@ Step E3d of Proposition 1.11.10 (Talagrand, Eq. (1.345)-(1.346)): the coupled me
 `∏_{P₀} U ∏_P U`, with `U` the full rectangle on `N + 1` sites of the replica pairs `pairMap`,
 is `(4 A²/(N+1))^m` if `P = P₀` and `0` otherwise, up to `O((N+1)^{-(2m+1)/2})`.
 The pair `T` variables of the rectangles are Gaussian (`sk_T_lincomb_gibbs_moments_uniform`),
-and the Gaussian computation is the spin-free `hanen_gaussian_rect_pairing_sq`,
-`hanen_gaussian_rect_pairings_of_ne`.
+and the Gaussian computation is the spin-free `integral_pi_gaussian_rect_pairing_sq`,
+`integral_pi_gaussian_rect_pairings_of_ne`.
 -/
 
 @[expose] public section
@@ -30,7 +30,8 @@ namespace SpinGlasses
 /-- The signed sum over the four choices of one replica in each difference of the centered pair
 overlap `T` (replicas ordered by `min`/`max`) is the full rectangle: the centering `b` cancels,
 because each difference of replicas is centered. -/
-theorem hanen_rect_T_identity (N n : ℕ) (ρ : Fin n → Fin (N + 1) → ℤˣ) (b : Fin (N + 1) → ℝ)
+theorem sum_centered_pair_overlap_eq_rect (N n : ℕ) (ρ : Fin n → Fin (N + 1) → ℤˣ)
+    (b : Fin (N + 1) → ℝ)
     (x₁ x₂ y₁ y₂ : Fin n) :
     ∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
       ((N + 1 : ℝ)⁻¹ * ∑ i : Fin (N + 1),
@@ -109,7 +110,7 @@ theorem sk_hanen_full_pairings_gaussian_data (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
   let rep : Fin (2 * m) → Bool → Fin n := fun w e => if e then (pairMap w).2 else (pairMap w).1
   have hne (j : Fin (m + m)) (e : Bool × Bool) : rep (u j) e.1 ≠ rep (v j) e.2 := by
     intro h
-    exact huv j (hanen_replica_injective pairMap hxy hdisj _ _ _ _ h).1
+    exact huv j (eq_of_disjoint_pairMap_apply pairMap hxy hdisj _ _ _ _ h).1
   have ho : ∀ (j : Fin (m + m)) (e : Bool × Bool), (fun _ _ => true) j e = true →
       min (rep (u j) e.1) (rep (v j) e.2) < max (rep (u j) e.1) (rep (v j) e.2) :=
     fun j e _ => min_lt_max.2 (hne j e)
@@ -232,7 +233,7 @@ theorem sk_hanen_full_pairings_gaussian_data (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
       rw [h1 (pairMap x).1 (pairMap y).1, h1 (pairMap x).2 (pairMap y).1,
         h1 (pairMap x).1 (pairMap y).2, h1 (pairMap x).2 (pairMap y).2]
       ring
-    obtain ⟨hVs, -, -, hVz⟩ := hanen_rect_coeff pairMap hxy hdisj (Real.sqrt A_sq)
+    obtain ⟨hVs, -, -, hVz⟩ := rect_pairWeight_coeff_properties pairMap hxy hdisj (Real.sqrt A_sq)
     have hKsymm (z : (Fin n × Fin n) ⊕ Fin n → ℝ) (a b : Fin (2 * m)) :
         (∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
           (Real.sqrt A_sq * z (Sum.inl
@@ -258,7 +259,7 @@ theorem sk_hanen_full_pairings_gaussian_data (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
       rw [← hlab _ (hCsymm ρ)]
       refine Finset.prod_congr rfl fun j _ => ?_
       simp only [ite_true]
-      exact (hanen_rect_T_identity N n ρ _ _ _ _ _).symm
+      exact (sum_centered_pair_overlap_eq_rect N n ρ _ _ _ _ _).symm
     · funext z
       rw [← hlab _ (hKsymm z)]
       refine Finset.prod_congr rfl fun j _ => ?_
@@ -416,7 +417,8 @@ theorem sk_hanen_full_pairings_gaussian (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
     exact absurd ⟨(pairMap ⟨0, by omega⟩).1⟩ hn
 
 /-- Positivity of the variance `A² = α / (1 - β² α)` at a fixed point. -/
-theorem hanen_A_sq_nonneg (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (β h q : ℝ)
+theorem div_one_sub_sq_mul_tanh_fourth_nonneg_of_fixedPoint (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
+    (β h q : ℝ)
     (hfix : ∫ z : ℝ, Real.tanh (β * Real.sqrt q * z + h) ^ 2 ∂gaussianReal 0 1 = q)
     (hβ : β ^ 2 ≤ β₀ ^ 2) :
     0 ≤ ((∫ z : ℝ, Real.tanh (β * z * Real.sqrt q + h) ^ 4 ∂gaussianReal 0 1) - 2 * q + 1) /
@@ -457,8 +459,9 @@ theorem sk_hanen_full_pairing_sq (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (m n
   intro β h q hfix hβ N P₀ pairMap hxy hdisj α A_sq Cf
   have h1 := hKb β h q hfix hβ N P₀ P₀ pairMap hxy hdisj
   dsimp only at h1
-  rw [hanen_gaussian_rect_pairing_sq pairMap hxy hdisj (Real.sqrt A_sq) P₀,
-    Real.sq_sqrt (hanen_A_sq_nonneg β₀ hβ₀ β h q hfix hβ), ← mul_pow] at h1
+  rw [integral_pi_gaussian_rect_pairing_sq pairMap hxy hdisj (Real.sqrt A_sq) P₀,
+    Real.sq_sqrt (div_one_sub_sq_mul_tanh_fourth_nonneg_of_fixedPoint β₀ hβ₀ β h q hfix hβ),
+    ← mul_pow] at h1
   have e : ∀ X : ℝ, ((N : ℝ) + 1)⁻¹ * (4 * X) = 4 * X / ((N : ℝ) + 1) :=
     fun X => inv_mul_eq_div _ _
   simp only [e] at h1
@@ -490,7 +493,8 @@ theorem sk_hanen_full_pairings_of_ne (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
   intro β h q hfix hβ N P₀ P hne pairMap hxy hdisj Cf
   have h1 := hKb β h q hfix hβ N P₀ P pairMap hxy hdisj
   dsimp only at h1
-  rw [hanen_gaussian_rect_pairings_of_ne pairMap hxy hdisj _ P₀ P hne, mul_zero, sub_zero] at h1
+  rw [integral_pi_gaussian_rect_pairings_of_ne pairMap hxy hdisj _ P₀ P hne, mul_zero,
+    sub_zero] at h1
   exact h1
 
 end SpinGlasses

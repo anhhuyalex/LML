@@ -40,7 +40,7 @@ theorem single_recurrence_combine (F D' Dm II κ a1 d w m c₂ ε1 ε2 ε3 : ℝ
     exact mul_le_mul_of_nonneg_left h3 (abs_nonneg _)
 
 /-- The numerical estimate for the combined error. -/
-theorem single_recurrence_arith (ε1 ε2 ε3 C1 C2 C3 t m c N' Dd κ : ℝ) (ht : |t| ≤ 1)
+theorem add_mul_add_mul_le_div_of_bounds (ε1 ε2 ε3 C1 C2 C3 t m c N' Dd κ : ℝ) (ht : |t| ≤ 1)
     (hm : 0 ≤ m) (hc0 : 0 ≤ c) (hc : c ≤ 4 / 3 / N') (hN : 0 < N') (hκ : 0 < κ)
     (hε2 : 0 ≤ ε2) (hε3 : 0 ≤ ε3) (hDdκ : m ≠ 0 → Dd = N' * κ) (h1 : ε1 ≤ C1 / Dd)
     (h2 : ε2 ≤ C2 / Dd) (h3 : ε3 ≤ C3 / κ) :
@@ -151,7 +151,7 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform (β₀ : ℝ) (hβ₀ : 
       have : cls.card - 1 ≠ 0 := fun h0 => hm (by rw [h0, Nat.cast_zero])
       omega
     exact rpow_card_erase_erase p u₀ (Finset.ne_of_mem_erase (href hne)) N
-  have hfin := single_recurrence_arith
+  have hfin := add_mul_add_mul_le_div_of_bounds
     (C₁ / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2))
     (C₂ / ((N : ℝ) + 1) ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2))
     (C₃ / ((N : ℝ) + 1) ^

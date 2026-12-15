@@ -32,7 +32,7 @@ Proposition 5.5.2.
   observable (reused for (5.37)), `abs_sub_le_pi_mul_of_cavityBg_bounds` the angle integration;
 * `SpinGlasses.integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt`: `E⟨|f|⟩ ≤ E⟨f²⟩^{1/2}` for
   the smart-path Gibbs measures;
-* `SpinGlasses.abs_deriv_arith_cavity_spin`, `SpinGlasses.six_mul_sq_mul_exp_le_pow`,
+* `SpinGlasses.cavity_spin_deriv_bound_le`, `SpinGlasses.six_mul_sq_mul_exp_le_pow`,
   `SpinGlasses.add_div_two_le_exp_pow_mul_add_div`: the real arithmetic of the proof.
 -/
 
@@ -46,7 +46,7 @@ namespace SpinGlasses
 /-- **The arithmetic of (5.35) integrated.** The bound `4 sc n² (|J| a²) (√X₁ √X₂ + ε X₃)` with
 `|J| ≤ 3`, `a ≤ 1`, `X₁ ≤ e^{12n} A₁`, `X₂ ≤ e^{24} A₂`, `X₃ ≤ e^{12n} √A₁` is at most
 `sc (12 n² e^{6n+12} a² √A₁ √A₂ + 12 n² e^{12n} ε √A₁)`. -/
-theorem abs_deriv_arith_cavity_spin {n : ℕ} {cJ a ε sc X₁ X₂ X₃ A₁ A₂ : ℝ} (hcJ0 : 0 ≤ cJ)
+theorem cavity_spin_deriv_bound_le {n : ℕ} {cJ a ε sc X₁ X₂ X₃ A₁ A₂ : ℝ} (hcJ0 : 0 ≤ cJ)
     (hcJ : cJ ≤ 3) (ha0 : 0 ≤ a) (ha : a ≤ 1) (hε : 0 ≤ ε) (hsc : 0 ≤ sc)
     (hX₁ : X₁ ≤ Real.exp (12 * n) * A₁) (hX₂ : X₂ ≤ Real.exp 24 * A₂)
     (hX₃ : X₃ ≤ Real.exp (12 * n) * √A₁) :
@@ -303,7 +303,7 @@ theorem exists_abs_sub_cavity_spin_le :
       (hs.2.trans (by linarith [Real.pi_pos]))
     have hcos := Real.cos_nonneg_of_mem_Icc ⟨by linarith [hs.1, Real.pi_pos], hs.2⟩
     have hsc : 0 ≤ Real.sin s * Real.cos s := mul_nonneg hsin hcos
-    have h := (hb s).trans (abs_deriv_arith_cavity_spin (n := Fintype.card ι) (cJ := #J)
+    have h := (hb s).trans (cavity_spin_deriv_bound_le (n := Fintype.card ι) (cJ := #J)
       (a := (M : ℝ) / ((N : ℝ) + 1) * D) (ε := 1 / ((N : ℝ) + 1)) (sc := |Real.sin s *
         Real.cos s|) hcJ0 hcJ ha0 hMD hc0.le (abs_nonneg _) (hX₁ s) (hX₂ s) (hX₃' s))
     rw [abs_of_nonneg hsc] at h

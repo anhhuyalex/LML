@@ -461,7 +461,7 @@ theorem sk_hanen_full_rect_eval (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p n 
       rw [Renormalization.pairWeight_pair (C σ) hCsymm hab,
         Renormalization.pairWeight_pair _ (fun a b => skCavityRectTrunc_comm N n p q _ a b _) hab,
         Finset.prod_pair hab]
-      exact hanen_full_rect_eq_trunc_add_spin N n p q (fun j => (x j, y j)) σ a b
+      exact full_rect_eq_skCavityRectTrunc_add_last_spin N n p q (fun j => (x j, y j)) σ a b
     have hbp : P.blockProduct (Renormalization.pairWeight (C σ)) =
         ∏ B ∈ P.val.parts, (Renormalization.pairWeight (fun a b =>
           skCavityRectTrunc N n p q (fun j => (x j, y j)) a b (fun r i => σ r i.castSucc)) B +

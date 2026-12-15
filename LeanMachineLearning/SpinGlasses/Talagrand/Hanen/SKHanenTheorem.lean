@@ -323,7 +323,7 @@ theorem sk_spin_covariance_even_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ 
           K4 * (2 ^ (((2 * p + 1 : ℕ) : ℝ) / 2) * ((N : ℝ) + 1) ^ (((2 * p + 1 : ℕ) : ℝ) / 2)) :=
             mul_le_mul_of_nonneg_left hs hK4.le
         _ = _ := by ring
-    have hkey := hanen_even_assemble (p := p) (b := β ^ 2) (J := Jz)
+    have hkey := abs_mul_sub_leading_le_of_taylor_and_pairing_bounds (p := p) (b := β ^ 2) (J := Jz)
       (c := (2 : ℝ)⁻¹ ^ (2 * p))
       (card := (Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * p)))) : ℝ))
       (e2 := (Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * p)))) : ℝ) *
@@ -336,7 +336,8 @@ theorem sk_spin_covariance_even_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ 
           (univ : Finset (Fin (2 * p)))) : ℝ) *
           ((4 * (((N : ℝ) + 2)⁻¹ + β ^ 2 * ((α / (1 - β ^ 2 * α)) / ((N : ℝ) + 2)))) ^ p *
             Jz))) := by
-      have hid := hanen_even_identity p ((N : ℝ) + 2) (β ^ 2) α (α / (1 - β ^ 2 * α)) Jz
+      have hid := gaussian_moment_eq_rescaled_leading_bracket p ((N : ℝ) + 2) (β ^ 2) α
+        (α / (1 - β ^ 2 * α)) Jz
         (Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * p)))) : ℝ) a_2p ht0 hD rfl
         hcardR
       rw [← hid]

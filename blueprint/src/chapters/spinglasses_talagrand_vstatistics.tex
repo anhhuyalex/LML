@@ -1448,7 +1448,7 @@ $\nu_{t,s}(|g|)\le\nu_{t,s}(g^2)^{1/2}$ and $\int_0^{\pi/2}|\sin s\cos s|\,ds=\t
 \end{proof}
 
 \begin{lemma}[(5.35) integrated over the angle]\label{lem:sg-tal:vstat-cavity-spin-integrated}
-\lean{SpinGlasses.abs_deriv_arith_cavity_spin,
+\lean{SpinGlasses.cavity_spin_deriv_bound_le,
       SpinGlasses.six_mul_sq_mul_exp_le_pow,
       SpinGlasses.add_div_two_le_exp_pow_mul_add_div,
       SpinGlasses.integral_integral_pi_smartPathFieldEnergy_abs_le_sqrt,
@@ -1500,7 +1500,7 @@ type $\iota$ of cardinality $n$) and by (5.35) integrated (Lemma~\ref{lem:sg-tal
 
 \begin{lemma}[The derivative at the level of the pair combination and the pair terms]\label{lem:sg-tal:vstat-pair-combination}
 \lean{SpinGlasses.abs_deriv_sub_pairCombination_le,
-      SpinGlasses.abs_pairTerm_arith,
+      SpinGlasses.abs_pow_three_mul_sub_mul_le,
       SpinGlasses.abs_pairTerm_le_of_pairTripleKernel_le}
 \leanok
 \uses{prop:sg-tal:vstat-derivative,prop:sg-tal:vstat-triple-term}
@@ -1595,7 +1595,7 @@ $|\alpha r^*-\beta r^*{}'|\le|\alpha-\beta|r^*+\beta|r^*-r^*{}'|$. Collecting th
 \end{proof}
 
 \begin{lemma}[The inequality behind (5.83), (5.84)--(5.85)]\label{lem:sg-tal:vstat-overlap-inequality}
-\lean{SpinGlasses.overlap_inequality_arith,
+\lean{SpinGlasses.overlap_sq_le_linear_sqrt_of_cavity_bounds,
       SpinGlasses.exists_overlap_inequality_of_inputs,
       SpinGlasses.exists_overlap_inequality,
       quad_le_of_sqrt_error}
@@ -3107,7 +3107,7 @@ $a^3T_1-rT_2=(\alpha^3T_1-\alpha r^*T_2)+(a^3-\alpha^3)T_1+(\alpha r^*-r)T_2$, w
       SpinGlasses.integrable_replicaPairAverage_lastSpin,
       SpinGlasses.integral_integral_pi_tilted_abs_cavityBg_le_sqrt_interpEff,
       SpinGlasses.measurable_cavityBg_tripleKernel, SpinGlasses.abs_cavityBg_tripleKernel_le,
-      SpinGlasses.integral_interpDerivative_eq_cavityBg, SpinGlasses.abs_interpDerivative_arith,
+      SpinGlasses.integral_interpDerivative_eq_cavityBg, SpinGlasses.abs_mul_sub_mul_le_of_split,
       SpinGlasses.abs_interpDerivative_le_of_pairTerms,
       SpinGlasses.exists_abs_interpZAverage_le}
 \leanok

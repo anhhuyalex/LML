@@ -87,7 +87,8 @@ private theorem away_of_dist {κ : Type*} [Fintype κ] [DecidableEq κ] {m a : �
   · simpa [dist_eq_norm, sub_eq_add_neg] using hz (k', -1)
 
 /-- Counting arithmetic for the annuli: `2 M l (6 E) ≤ 12 l N E` when `M ≤ N`. -/
-private theorem count_arith {M N l E : ℝ} (hMN : M ≤ N) (hl : 0 ≤ l) (hE : 0 ≤ E) :
+private theorem two_mul_mul_six_le_twelve_mul {M N l E : ℝ} (hMN : M ≤ N) (hl : 0 ≤ l)
+    (hE : 0 ≤ E) :
     2 * M * l * (6 * E) ≤ 12 * l * N * E := by
   have := mul_nonneg (mul_nonneg hl hE) (sub_nonneg.2 hMN)
   nlinarith
@@ -274,7 +275,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
             Nat.add_sub_cancel, nsmul_eq_mul, hMdef]
           rw [Fintype.card_units_int]; push_cast; ring
       _ ≤ 12 * l * N * Real.exp (-(θ * N)) := by
-          exact count_arith hMN (Nat.cast_nonneg _) (Real.exp_pos _).le
+          exact two_mul_mul_six_le_twelve_mul hMN (Nat.cast_nonneg _) (Real.exp_pos _).le
   calc ∫ ω, g S ω ∂P ≤ ∫ ω, (g Far ω + g Big ω +
         ∑ p : κ × ℤˣ, ∑ j ∈ Finset.Icc 1 l, g (Ann p j) ω) ∂P :=
         integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω => measureReal_nonneg)

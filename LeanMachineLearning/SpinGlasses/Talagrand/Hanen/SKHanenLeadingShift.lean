@@ -47,7 +47,8 @@ theorem abs_integral_tanh_pow_four_sub_le (r r' h : ℝ) :
 /-- **Parameter gap.** The effective field strengths `r = β √q` of the full system and
 `rm = βm √qm` of the reduced system (`βm = β √((N+1)/(N+2))`, `|q - qm| ≤ 1/(N+2)`) differ by at
 most `1/√(N+2)`. -/
-theorem hanen_param_gap (β q qm : ℝ) (N : ℕ) (hβ : 4 * β ^ 2 < 1) (hqm0 : 0 ≤ qm)
+theorem abs_mul_sqrt_sub_reduced_le_one_div_sqrt (β q qm : ℝ) (N : ℕ) (hβ : 4 * β ^ 2 < 1)
+    (hqm0 : 0 ≤ qm)
     (hqm1 : qm ≤ 1) (hqq : |q - qm| ≤ 1 / ((N : ℝ) + 2)) :
     |β * Real.sqrt q - β * Real.sqrt (((N : ℝ) + 1) / ((N : ℝ) + 2)) * Real.sqrt qm| ≤
       1 / Real.sqrt ((N : ℝ) + 2) := by
@@ -112,7 +113,7 @@ theorem abs_div_sub_div_le_of_mem_Icc {α αm b bm : ℝ} (hα : α ∈ Set.Icc 
 
 /-- The reduced-system bracket, rescaled by `θ = (N+1)/(N+2)`, is the full-system bracket with
 `A` replaced by `θ A`. Pure algebra, kept apart so that no Gaussian average is unfolded. -/
-theorem hanen_lead_bracket_eq (N : ℝ) (hN : 0 < N + 1) (b A : ℝ) :
+theorem rescaled_reduced_bracket_eq_full_bracket (N : ℝ) (hN : 0 < N + 1) (b A : ℝ) :
     ((N + 1) / (N + 2)) * (4 * ((N + 1)⁻¹ + (b * ((N + 1) / (N + 2))) * (A / (N + 1)))) =
       4 * ((N + 2)⁻¹ + b * (((N + 1) / (N + 2)) * A / (N + 2))) := by
   have h2 : N + 2 ≠ 0 := by linarith
@@ -233,7 +234,7 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
     rw [show βm = β * Real.sqrt θ from rfl, mul_pow, Real.sq_sqrt hθ0]
   -- the parameter gap
   have hgap : |β * Real.sqrt q - βm * Real.sqrt qm| ≤ 1 / Real.sqrt t :=
-    hanen_param_gap β q qm N hβ4 hqm.1 hqm.2 hqq
+    abs_mul_sqrt_sub_reduced_le_one_div_sqrt β q qm N hβ4 hqm.1 hqm.2 hqq
   set ε : ℝ := 1 / Real.sqrt t with hε
   have hsqt : 0 < Real.sqrt t := Real.sqrt_pos.2 ht0
   have hε0 : 0 < ε := by positivity
@@ -321,7 +322,7 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
   have hβm0 : 0 ≤ βm ^ 2 := sq_nonneg βm
   have hAbd : A ∈ Set.Icc (0 : ℝ) (4 / 3) := hAr
   have hAmbd : Am ∈ Set.Icc (0 : ℝ) (4 / 3) := hAmr
-  have hlead := hanen_lead_bracket_eq (N : ℝ) hN (β ^ 2) Am
+  have hlead := rescaled_reduced_bracket_eq_full_bracket (N : ℝ) hN (β ^ 2) Am
   rw [← ht, ← hθ] at hlead
   have hJ1 : |∫ z : ℝ, (Real.cosh (βm * z * Real.sqrt qm + h) ^ (4 * p))⁻¹ ∂gaussianReal 0 1|
       ≤ 1 := by
@@ -339,7 +340,8 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
 /-- **Error assembly for the even case**, over plain reals. `Iphi` is the Taylor value, `Dp` the
 `p`-th derivative at zero, `S` the sum over pairings, `Lm` and `La` the reduced and full leading
 terms. -/
-theorem hanen_even_assemble (p : ℕ) (b J c card Iphi Dp S Lm La e1 e2 e3 : ℝ) (hb : 0 ≤ b)
+theorem abs_mul_sub_leading_le_of_taylor_and_pairing_bounds (p : ℕ)
+    (b J c card Iphi Dp S Lm La e1 e2 e3 : ℝ) (hb : 0 ≤ b)
     (hb4 : b ≤ 1 / 4) (hJ : |J| ≤ 1) (hc : 0 ≤ c) (hc1 : c ≤ 1) (hcard : 0 ≤ card)
     (h1 : |Iphi - (p.factorial : ℝ)⁻¹ * Dp| ≤ e1) (h2 : Dp = b ^ p * p.factorial * J * S)
     (h3 : |S - card * Lm| ≤ e2) (h4 : |Lm - La| ≤ e3) :
@@ -374,7 +376,8 @@ theorem hanen_even_assemble (p : ℕ) (b J c card Iphi Dp S Lm La e1 e2 e3 : ℝ
 
 /-- The final identity of the even case: the Gaussian-moment form of Hanen's limit equals
 `2^{-2p} b^p J · card · La`, with `La = (4 (1/t + b A/t))^p J` and `A = α/(1 - b α)`. -/
-theorem hanen_even_identity (p : ℕ) (t b α A J card a2p : ℝ) (ht : 0 < t) (hD : 1 - b * α ≠ 0)
+theorem gaussian_moment_eq_rescaled_leading_bracket (p : ℕ) (t b α A J card a2p : ℝ) (ht : 0 < t)
+    (hD : 1 - b * α ≠ 0)
     (hA : A = α / (1 - b * α)) (hcard : card = a2p) :
     a2p * (b / (t * (1 - b * α))) ^ p * J ^ 2 =
       (2⁻¹) ^ (2 * p) * (b ^ p * J * (card * ((4 * (t⁻¹ + b * (A / t))) ^ p * J))) := by

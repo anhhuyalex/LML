@@ -19,7 +19,7 @@ Convergence in law is not claimed.
 ## Main declarations
 
 * `SpinGlasses.sk_hanen_limit`: the limit form of Eq. (1.329).
-* `SpinGlasses.hanen_law_moment`: the moments of the displayed law.
+* `SpinGlasses.integral_prod_gaussian_inv_cosh_sq_pow`: the moments of the displayed law.
 -/
 
 @[expose] public section
@@ -122,7 +122,7 @@ theorem sk_hanen_limit (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
 `a_k c^k (𝔼 ch^{-2k} Y)²`, where `a_k = 𝔼 g^k`. The constant `c` is arbitrary here; the law of
 Eq. (1.330) has `c = β/√(1 - β²α)`, and `sk_hanen_limit` gives the matching limit of the moments
 of the overlap fluctuation. -/
-theorem hanen_law_moment (β h q c : ℝ) (k : ℕ) :
+theorem integral_prod_gaussian_inv_cosh_sq_pow (β h q c : ℝ) (k : ℕ) :
     ∫ w : ℝ × ℝ × ℝ,
       (c * w.1 * ((Real.cosh (β * w.2.1 * Real.sqrt q + h) ^ 2)⁻¹) *
         ((Real.cosh (β * w.2.2 * Real.sqrt q + h) ^ 2)⁻¹)) ^ k

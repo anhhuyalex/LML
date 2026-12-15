@@ -27,7 +27,7 @@ open scoped BigOperators Real Matrix
 namespace SpinGlasses
 
 /-- The numerical inequality closing the induction step of Proposition 1.6.7. -/
-theorem sk_overlap_moment_arith {k : ℕ} (hk : 1 ≤ k) {x : ℝ} (hx : 0 < x)
+theorem overlap_moment_step_le_pow {k : ℕ} (hk : 1 ≤ k) {x : ℝ} (hx : 0 < x)
     (hxk : 16 * ((k : ℝ) + 1) * x ≤ 1) :
     4 * (2 * (k : ℝ) + 1) * x *
         (2 * (64 * (k : ℝ) * x) ^ k + (1 + 4 * (k : ℝ)) ^ (2 * k - 1) * (2 * x) ^ (2 * k)) ≤
@@ -186,7 +186,7 @@ theorem sk_overlap_moment_step (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 :
       _ ≤ Real.exp (4 * ((2 : ℕ) : ℝ) ^ 2 * β ^ 2) * ν Gf := hB
       _ ≤ 2 * ν Gf := mul_le_mul_of_nonneg_right hexp hGnu
   have hVk' : ν (fun σ => Ab σ ^ (2 * k)) ≤ (64 * (k : ℝ) * x) ^ k := hVk
-  have harith := sk_overlap_moment_arith hk hx hxk
+  have harith := overlap_moment_step_le_pow hk hx hxk
   have hnx : 0 ≤ n * x := by positivity
   change ν (fun σ => Ab σ ^ (2 * k + 2)) ≤ _
   calc _ ≤ 2 * ((1 - q ^ 2) * ν₀ Tf) := h1'

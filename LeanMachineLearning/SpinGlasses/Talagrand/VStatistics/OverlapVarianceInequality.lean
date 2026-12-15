@@ -20,7 +20,7 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, proof of (5.83) (Theorem 5.5.4).
   `μ`, `ν` and tilting map `θ` ((5.47) and (5.68));
 * `SpinGlasses.exists_fixedPoint_near`: its Gaussian form, with `r*` the number `rStar[q, γ]` of
   (5.67): a fixed point at `β` with `|α r*(γ) - β r*(γ')| ≤ Cρ |α - β|`;
-* `SpinGlasses.overlap_inequality_arith`: the real arithmetic of (5.84)-(5.85);
+* `SpinGlasses.overlap_sq_le_linear_sqrt_of_cavity_bounds`: the real arithmetic of (5.84)-(5.85);
 * `SpinGlasses.overlap_sq_le_of_average_inputs`: the deduction of the overlap inequality from the
   five inputs (site symmetry (5.84), endpoint identity, fundamental theorem of calculus,
   (5.85), Corollary 5.5.3 (5.80)) for abstract real functions `t ↦ ν_t(g)`; it is the common
@@ -252,7 +252,8 @@ theorem exists_fixedPoint_near :
 `g₁ ≤ (L a² D √x + Kc/√m + L ρ) S` with `ρ = Cρ/m` (Corollary 5.5.3 integrated along the smart
 path) and `S ≤ 2(√x + 1/m)`, one gets
 `x ≤ (2 + 2Kc + 2LCρ)/m + (4L + 2Kc + 2LCρ)/√m · √x + 2 L a² D x`. -/
-theorem overlap_inequality_arith {x S g₁ m a D L Kc Cρ : ℝ} (hm : 1 ≤ m) (hx : 0 ≤ x)
+theorem overlap_sq_le_linear_sqrt_of_cavity_bounds {x S g₁ m a D L Kc Cρ : ℝ} (hm : 1 ≤ m)
+    (hx : 0 ≤ x)
     (hL : 0 ≤ L) (hKc : 0 ≤ Kc) (hCρ : 0 ≤ Cρ) (ha : 0 ≤ a) (hD : 0 ≤ D)
     (haD : a * D ≤ 1) (ha2 : a ≤ 2) (h₇ : x ≤ 2 / m + g₁)
     (h₉ : g₁ ≤ L * a ^ 2 * D * S * √x + (Kc / √m + L * (Cρ / m)) * S)
@@ -322,7 +323,7 @@ system, …) and write `x = ν_1((R₁₂ - q)²)`, `y = ν_1(g²)` and `G t = �
 
 The conclusion is `x ≤ C₀/m + Kc'/√m √x + 2 L a² D x` with `C₀ = 2 + 2 Kc + 2 L Cρ` and
 `Kc' = 4 L + 2 Kc + 2 L Cρ`.  The hypotheses `a D ≤ 1`, `a ≤ 2` are those of
-`overlap_inequality_arith`; the book's `D ≥ 1` of (5.5) with `a D ≤ 1` gives `a ≤ 1`. -/
+`overlap_sq_le_linear_sqrt_of_cavity_bounds`; the book's `D ≥ 1` of (5.5) with `a D ≤ 1` gives `a ≤ 1`. -/
 theorem overlap_sq_le_of_average_inputs {x y m a D L Kc Cρ : ℝ} {G : ℝ → ℝ} (hm : 1 ≤ m)
     (hx : 0 ≤ x) (hL : 0 ≤ L) (hKc : 0 ≤ Kc) (hCρ : 0 ≤ Cρ) (ha : 0 ≤ a) (hD : 0 ≤ D)
     (haD : a * D ≤ 1) (ha2 : a ≤ 2) (h_site : x ≤ 2 / m + G 1) (h_zero : G 0 = 0)
@@ -334,7 +335,7 @@ theorem overlap_sq_le_of_average_inputs {x y m a D L Kc Cρ : ℝ} {G : ℝ → 
       2 * L * a ^ 2 * D * x := by
   have hftc := h_ftc h_deriv
   rw [h_zero, sub_zero] at hftc
-  exact overlap_inequality_arith hm hx hL hKc hCρ ha hD haD ha2 h_site
+  exact overlap_sq_le_linear_sqrt_of_cavity_bounds hm hx hL hKc hCρ ha hD haD ha2 h_site
     ((le_abs_self _).trans hftc) h_sqrt
 
 /-- **The inequality behind (5.83) (the content of (5.84)-(5.85)), from its inputs.**  With

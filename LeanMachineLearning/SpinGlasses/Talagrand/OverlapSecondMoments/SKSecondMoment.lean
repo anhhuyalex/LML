@@ -906,7 +906,7 @@ theorem sk_rect_second_moment_of_overlap_moment_bounds (N : ℕ) (β q h K₁ K�
 
 /-- The elementary estimate that turns the explicit error terms of
 `sk_rect_second_moment_of_overlap_moment_bounds` into `K / s³`, `s = √(N+1)`. -/
-theorem rect_error_arith {β β₀ K₁ K₂ s : ℝ} (hs : 1 ≤ s) (hβ : β ^ 2 ≤ β₀ ^ 2)
+theorem rect_error_le_div_pow_three {β β₀ K₁ K₂ s : ℝ} (hs : 1 ≤ s) (hβ : β ^ 2 ≤ β₀ ^ 2)
     (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) :
     4 / 3 * (2304 * β ^ 4 * Real.exp (256 * β ^ 2) *
         (Real.sqrt ((512 * K₁ + 512) / s ^ 2) * Real.sqrt (K₂ / (s ^ 2) ^ 2)) +
@@ -1049,7 +1049,7 @@ theorem sk_rect_second_moment (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h : �
     rw [Real.one_le_sqrt]
     linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hs2 : Real.sqrt ((N : ℝ) + 1) ^ 2 = (N : ℝ) + 1 := Real.sq_sqrt hM0.le
-  have harith := rect_error_arith (β := β) (β₀ := β₀) (K₁ := K₁) (K₂ := K₂) hs1 hβ2 hK₁.le hK₂.le
+  have harith := rect_error_le_div_pow_three (β := β) (β₀ := β₀) (K₁ := K₁) (K₂ := K₂) hs1 hβ2 hK₁.le hK₂.le
   rw [hs2] at harith
   refine haux.trans (harith.trans ?_)
   have hs3 : 0 < Real.sqrt ((N : ℝ) + 1) ^ 3 := by positivity

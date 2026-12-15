@@ -17,7 +17,7 @@ Talagrand, *Spin Glasses* Vol. I, Section 5.5, Corollary 5.5.3: preparation.
 * `abs_deriv_sub_pairCombination_le`: (5.14) together with (5.22) at the level of the pair
   combination `∑_{r<r'} T(r, r') - n ∑_r T(r, ∗₁) + n (n + 1) / 2 T(∗₁, ∗₂)` of the pair terms
   `T(i, j) = a³ C_{i,j} - v ν_t(F̃ ε_i ε_j)`, for two replicas (`n = 2`);
-* `abs_pairTerm_arith`: the real arithmetic that replaces `α³ → a³` and `α r* → v` in (5.77);
+* `abs_pow_three_mul_sub_mul_le`: the real arithmetic that replaces `α³ → a³` and `α r* → v` in (5.77);
 * `abs_pairTerm_le_of_pairTripleKernel_le`: (5.77) for the observable `f ∘ ρ'` gives the bound of
   (5.80) for the pair term `T(i, j)` (the book's `v = r = α r*` with the extra error `ρ`).
 -/
@@ -156,7 +156,8 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
   exact mul_le_mul_of_nonneg_left hcs (by positivity)
 
 /-- Real arithmetic of `exists_abs_pairTerm_le`: replace `α³ → a³` and `α r* → v` in (5.77). -/
-theorem abs_pairTerm_arith {a α D v rs ρ C E X Y m s L1 L Kc : ℝ} (hD : 0 ≤ D) (hα : 0 ≤ α)
+theorem abs_pow_three_mul_sub_mul_le {a α D v rs ρ C E X Y m s L1 L Kc : ℝ} (hD : 0 ≤ D)
+    (hα : 0 ≤ α)
     (hαa : α ≤ a) (ham : a - α = 3 / m) (hm : 0 < m) (hs : 0 < s) (hsm : s ≤ m) (haD : a * D ≤ 1)
     (hr : |v - α * rs| ≤ ρ) (hρ : 0 ≤ ρ) (hX : 0 ≤ X) (hY : 0 ≤ Y) (hL1L : L1 ≤ L)
     (hL : 1 ≤ L) (h577 : |α ^ 3 * C - α * rs * E| ≤
@@ -211,7 +212,7 @@ then the pair term `a³ C_{i,j} - v ν_t(f ε_i ε_j)` is at most
 overlap factor.  Proof: `a³ C - v E = (α³ C - α r* E) + (a³ - α³) C + (α r* - v) E`; `|C| ≤ D²
 ν_t(|F|)`, `|E| ≤ ν_t(|F|)`, `ν_t(|F|) ≤ ν_t(F²)^{1/2}`
 (`abs_integral_integral_pi_tilted_le_mul_sqrt`), the marginal identity
-`ν_t(F²) = ν_t(f²)` (`integral_pi_comp_injective`) and `abs_pairTerm_arith`. -/
+`ν_t(F²) = ν_t(f²)` (`integral_pi_comp_injective`) and `abs_pow_three_mul_sub_mul_le`. -/
 theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fintype R]
     {ρ' : R → ι} (hρ' : Function.Injective ρ') {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
     (hu : PairPotential u w w₁ D) {N M m : ℕ} (hm : m + 3 = M) {k₀ k₁ k₂ : Fin M} (v : ℝ≥0)
@@ -308,7 +309,7 @@ theorem abs_pairTerm_le_of_pairTripleKernel_le {ι R : Type*} [Fintype ι] [Fint
     refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
     nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hMm : (M : ℝ) = m + 3 := by rw [← hm]; push_cast; ring
-  refine abs_pairTerm_arith hD (by rw [hα]; positivity) ?_ ?_ hm0 (Real.sqrt_pos.2 hm0) hsm haD
+  refine abs_pow_three_mul_sub_mul_le hD (by rw [hα]; positivity) ?_ ?_ hm0 (Real.sqrt_pos.2 hm0) hsm haD
     hr hρ hX0 hY hL₁L hL h577 (by simpa using hCb) (by simpa using hEb)
   · rw [hα, hMm]
     exact div_le_div_of_nonneg_right (by linarith) hm0.le
