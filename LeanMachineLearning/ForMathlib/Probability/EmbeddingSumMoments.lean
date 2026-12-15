@@ -28,8 +28,8 @@ open scoped EmbeddingSum
 namespace ProbabilityTheory
 
 /-- **Expectation of the rectangular permanent under independent rows:** the rows `a i` are
-independent with laws `μ i`, the entries of one row need not be independent. The mean of `Z[a](S, T)`
-is the rectangular permanent of the matrix of means. -/
+independent with laws `μ i`; the entries of one row need not be independent. The mean of
+`Z[a](S, T)` is the rectangular permanent of the matrix of means. -/
 theorem integral_embeddingSum_pi_rows {ι κ 𝕜 : Type*} [Fintype ι] [RCLike 𝕜]
     (μ : ι → Measure (κ → 𝕜)) [∀ i, IsProbabilityMeasure (μ i)] (S : Finset ι) (T : Finset κ)
     (hμ : ∀ i ∈ S, ∀ j ∈ T, Integrable (fun r => r j) (μ i)) :

@@ -30,7 +30,8 @@ open scoped NNReal
 
 namespace SpinGlasses
 
-/-- Shifting all fields by a constant `c` adds `c` times the sum of the spins to the field energy. -/
+/-- Shifting all fields by a constant `c` adds `c` times the sum of the spins to the field
+energy. -/
 theorem sum_mul_add_const {ι R : Type*} [Fintype ι] [CommSemiring R] (s h : ι → R) (c : R) :
     ∑ i, s i * (h i + c) = ∑ i, s i * h i + c * ∑ i, s i := by
   simp only [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, mul_comm c]

@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiTree
 
 /-!
@@ -158,13 +159,6 @@ theorem cascadeMarkedSum_ne_zero (r : ℕ) (X : (Fin r → Ξ) → ℝ)
   rw [h] at hle'
   exact hz (le_zero_iff.1 hle')
 
-/-- For `0 ≤ a ≤ b`, `x ^ a ≤ 1 + x ^ b`. -/
-theorem rpow_le_one_add_rpow {a b : ℝ} (ha : 0 ≤ a) (hab : a ≤ b) (x : ℝ≥0∞) :
-    x ^ a ≤ 1 + x ^ b := by
-  by_cases hx : x ≤ 1
-  · exact (ENNReal.rpow_le_one hx ha).trans le_self_add
-  · exact (ENNReal.rpow_le_rpow_of_exponent_le (not_le.1 hx).le hab).trans le_add_self
-
 /-- **Moment of the marked partition sum.** In the vertex data model with strictly increasing
 exponents, the `a`-th moment of `∑_α w_α g(d (r, α))` is finite for `0 < a < ζ 0` as soon as the
 leaf mark `g` has a finite `b`-th moment, where `b ≥ ζ (r - 1)` for `r ≥ 1` and `b ≥ a` for
@@ -201,9 +195,7 @@ theorem lintegral_cascadeMarkedSum_rpow_lt_top {Ω : Type*} [MeasurableSpace Ω]
     simp_rw [hS]
     rw [(hDlaw ⟨0, fun i => i.elim0⟩).lintegral_comp (f := fun x => g x ^ a)
       (hg.pow_const a).aemeasurable]
-    refine lt_of_le_of_lt (lintegral_mono fun x => rpow_le_one_add_rpow ha0.le (hab rfl) (g x)) ?_
-    rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
-    exact ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top, hgb⟩
+    exact lintegral_rpow_lt_top_of_exponent_le ha0.le (hab rfl) hgb
   | succ r ih =>
     intro ζ hζ0 hζ1 hmono nu _ rate hmu ρ _ 𝔡 h𝔡 D hDm hD hDlaw g hg hg0 hgf a b ha0 haζ hab hbζ
       hgb

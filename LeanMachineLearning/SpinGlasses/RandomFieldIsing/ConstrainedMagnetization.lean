@@ -22,7 +22,8 @@ the interaction term is a constant on the constraint set, and the interpolation 
   (the notes: "the last equality to 0 arises because we have restricted the magnetization");
 * `SpinGlasses.inv_mul_log_rfimConstrainedPartition_le`: the Chernoff bound
   (the weak duality of the Gärtner--Ellis step of Section 2.3.1) for every `y`,
-  `N⁻¹ log Z_1^m ≤ N⁻¹ ∑ᵢ log 2 cosh (β hᵢ + y) - y m + β m² / 2`, the empirical action `G_N (m, y)`.
+  `N⁻¹ log Z_1^m ≤ N⁻¹ ∑ᵢ log 2 cosh (β hᵢ + y) - y m + β m² / 2`, the empirical action
+  `G_N (m, y)`.
 -/
 
 @[expose] public section
@@ -53,11 +54,7 @@ theorem rfimConstrainedPartition_eq (hN : N ≠ 0) (t : ℝ) :
   rw [rfimConstrainedPartition, Finset.mul_sum]
   refine Finset.sum_congr rfl fun σ hσ => ?_
   have hS : ∑ i, ((σ i : ℤ) : ℝ) = N * m := (Finset.mem_filter.1 hσ).2
-  have hlin : ∑ i, ((σ i : ℤ) : ℝ) * (h i + m * (1 - t)) =
-      ∑ i, ((σ i : ℤ) : ℝ) * h i + m * (1 - t) * ∑ i, ((σ i : ℤ) : ℝ) := by
-    simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ => by ring
-  rw [← Real.exp_add, hlin, hS]
+  rw [← Real.exp_add, sum_mul_add_const, hS]
   congr 1
   field_simp
   ring
@@ -93,8 +90,8 @@ theorem hasDerivAt_inv_mul_log_rfimConstrainedPartition (hN : N ≠ 0)
   have := (((hasDerivAt_id t).div_const 2).const_sub 1).const_mul (β * m ^ 2) |>.add_const
     ((N : ℝ)⁻¹ * Real.log W)
   convert this using 1
-  simp
-  ring
+  · simp
+  · ring
 
 open scoped Classical in
 /-- **Weak duality at fixed magnetization** (the Chernoff half of the Gärtner--Ellis step of
@@ -120,11 +117,8 @@ theorem inv_mul_log_rfimConstrainedPartition_le (hN : N ≠ 0)
           have hS : ∑ i, ((σ i : ℤ) : ℝ) = N * m := (Finset.mem_filter.1 hσ).2
           rw [← Real.exp_add]
           refine congrArg Real.exp ?_
-          have : ∑ i, ((σ i : ℤ) : ℝ) * (β * h i + y) =
-              β * ∑ i, ((σ i : ℤ) : ℝ) * h i + y * ∑ i, ((σ i : ℤ) : ℝ) := by
-            simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
-            exact Finset.sum_congr rfl fun i _ => by ring
-          rw [this, hS]
+          rw [sum_mul_add_const, hS, Finset.mul_sum]
+          simp only [mul_left_comm β]
           ring
       _ ≤ ∑ σ : Fin N → ℤˣ, Real.exp (-(y * N * m)) *
             Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (β * h i + y)) :=

@@ -13,6 +13,7 @@ import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentrati
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 
@@ -22,15 +23,21 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 We formalize Propositions 7.6.2 and 7.6.5 of Talagrand's *Mean Field Models for Spin Glasses*
 (Volume I) using the sampling-operator approach (gate G4 of the Chapter 7 plan):
 
-* **Operator `A` (Proposition 7.6.2):** For `α > 0`, `κ ≥ 1 + α`, `0 < β ≤ α / 160`, and any
-  probability measure `μ` on `[0, 1]` with `∫ x dμ ≥ α / 4`, there exists a unique probability
-  measure `A(μ)` on `[0, ∞)` (with finite 4th moment) satisfying (7.82) for every finite family
-  `u : Fin M → [0, 1]` with `N ≤ M ≤ κ N`, `β N ≥ 1`, and `M⁻¹ ∑ u ≥ α / 4`. Moreover,
-  `Δ(A(μ), A(μ')) ≤ L₁ β² (∫ x dμ - ∫ x dμ')² + L₂ β³ Δ(μ, μ')` (7.83).
-* **Operator `B` (Proposition 7.6.5):** For `β > 0` (`β ≤ 2`) and any probability measure `ν` on
-  `[0, ∞)` with finite 4th moment `∫ x⁴ dν ≤ C`, there exists a unique probability measure `B(ν)`
-  on `[0, 1]` satisfying (7.87) for every finite family `w : Fin N → [0, ∞)` with `β N ≥ 1`.
-  Moreover, `Δ(B(ν), B(ν')) ≤ (2 / β²) Δ(ν, ν')` (7.88).
+* **Operator `A` (Proposition 7.6.2, `exists_isRowRatioLimitLaw`):** Let `α > 0`, `α₀ > 0`,
+  `κ ≥ 1 + α` and `0 < β ≤ α₀ / 160`. For every probability measure `μ` on `[0, 1]` with
+  `∫ x dμ ≥ α₀ / 4` there is a probability measure `A(μ)` on `[0, ∞)`, with finite fourth moment,
+  that satisfies (7.82) for every finite family `u : Fin M → [0, 1]` with `N ≤ M ≤ κ N`,
+  `β N ≥ 1` and `M⁻¹ ∑ u ≥ α₀ / 4`. It is unique and does not depend on the constants in (7.82)
+  (`IsRowRatioLimitLaw.eq`). Moreover (7.83) holds
+  (`transportCost_edist_sq_le_of_isRowRatioLimitLaw`):
+  `Δ(A(μ), A(μ')) ≤ 2 L₁ β² (∫ x dμ - ∫ x dμ')² + 4 L₂ β³ Δ(μ, μ')`.
+* **Operator `B` (Proposition 7.6.5, `exists_isColumnRatioLimitLaw`):** Let `0 < β ≤ 2`. For every
+  probability measure `ν` on `[0, ∞)` with finite second moment there is a probability measure
+  `B(ν)` on `[0, 1]` that satisfies (7.87) for every finite family `w : Fin N → [0, ∞)` with
+  `β N ≥ 1`. It is unique (`IsColumnRatioLimitLaw.eq`), and (7.88) holds
+  (`transportCost_edist_sq_le_of_isColumnRatioLimitLaw`): `Δ(B(ν), B(ν')) ≤ (128 / β²) Δ(ν, ν')`.
+* Every image `ν = A(μ)` has a finite second moment
+  (`lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw`), so `B` can always be applied to it.
 
 ## References
 
@@ -90,6 +97,31 @@ def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
         ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
       ENNReal.ofReal (32 / β ^ 2) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)
+
+/-! ### Two facts about the quadratic transport cost -/
+
+/-- **The quadratic transport cost is bounded by the second moments** about any point `a`:
+`Δ(μ, ρ) ≤ 2 (∫ d(x, a)² dμ + ∫ d(x, a)² dρ)`. -/
+theorem transportCost_edist_sq_le_two_mul_lintegral_add {X : Type*} [MeasurableSpace X]
+    [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X] [StandardBorelSpace X]
+    (μ ρ : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ρ] (a : X) :
+    transportCost (fun x y : X => edist x y ^ 2) μ ρ ≤
+      2 * (∫⁻ x, edist x a ^ 2 ∂μ + ∫⁻ x, edist x a ^ 2 ∂ρ) := by
+  have : Nonempty X := ⟨a⟩
+  have hm : Measurable (Function.uncurry fun x y : X => edist x y ^ 2) :=
+    measurable_edist.pow_const 2
+  rw [← transportCost_dirac_right hm μ a, ← transportCost_dirac_right hm ρ a,
+    transportCost_edist_sq_comm ρ]
+  exact transportCost_edist_sq_le_two_mul_add μ (Measure.dirac a) ρ
+
+/-- Two probability measures at quadratic transport cost zero are equal. -/
+theorem eq_of_transportCost_edist_sq_eq_zero {X : Type*} [MeasurableSpace X]
+    [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X] {μ ρ : Measure X}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ρ]
+    (h : transportCost (fun x y : X => edist x y ^ 2) μ ρ = 0) : μ = ρ := by
+  have hW1 := transportCost_edist_sq_le μ ρ
+  rw [h, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
+  exact eq_of_transportCost_edist_eq_zero hW1
 
 /-! ### Section 1: The row-ratio limit law, operator `A` (Talagrand, Proposition 7.6.2) -/
 
@@ -397,8 +429,9 @@ private theorem exists_empirical_approx_rowRatio_seq
     exact ⟨N_s, M_s, u_s, hNs_β, hNsM, hMsκ, hNs_inv, hMs_ratio, hu_box, hu_mean, hu_Δ,
       hu_mean_tendsto⟩
 
-/-- **Lipschitz stability of `IsRowRatioLimitLaw` (Talagrand, (7.83)).** -/
-private theorem transportCost_edist_sq_le_of_isRowRatioLimitLaw
+/-- **Lipschitz bound (7.83) for the operator `A`** (the second part of Proposition 7.6.2), for
+any constants `K₁`, `L₁` and `L₂ ≥ 0` in (7.82). The second measure `μ'` needs no condition. -/
+theorem transportCost_edist_sq_le_of_isRowRatioLimitLaw
     {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hα₀ : 0 < α₀) (hκ : 1 + α ≤ κ)
     (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160) (hL₂ : 0 ≤ L₂)
     {μ μ' Aμ Aμ' : Measure ℝ} [IsProbabilityMeasure μ]
@@ -496,24 +529,25 @@ private theorem transportCost_edist_sq_le_of_isRowRatioLimitLaw
 
 /-- **Talagrand, Proposition 7.6.2 (existence, uniqueness, approximation (7.82), and Lipschitz
 bound (7.83) for the operator `A`, the row-ratio limit law).**
-Given `α > 0` and `κ ≥ 1 + α`, there exist explicit constants `K₁, L₁, L₂, C₄ ≥ 0` depending only
-on `α` and `κ` such that for every `0 < β ≤ α / 160` and every probability measure `μ` on `[0, 1]`
-with `∫ x dμ ≥ α / 4`, there exists a unique probability measure `Aμ` on `[0, ∞)` (with 4th moment
-at most `C₄`) such that for every `N, M` with `N ≤ M ≤ κ N`, `β N ≥ 1`, and `u : Fin M → [0, 1]`
-with `M⁻¹ ∑ u ≥ α / 4`,
+Given `α > 0`, `α₀ > 0` and `κ ≥ 1 + α`, there exist constants `K₁, L₁, L₂, C₄ ≥ 0` depending
+only on `α₀` and `κ` such that for every `0 < β ≤ α₀ / 160` and every probability measure `μ` on
+`[0, 1]` with `∫ x dμ ≥ α₀ / 4`, there exists a probability measure `Aμ` on `[0, ∞)` (with fourth
+moment at most `C₄`; unique by `IsRowRatioLimitLaw.eq`) such that for every `N, M` with
+`N ≤ M ≤ κ N`, `β N ≥ 1`, and `u : Fin M → [0, 1]`
+with `M⁻¹ ∑ u ≥ α₀ / 4`,
 ```
 Δ(Aμ, L((∑ a_N u)⁻¹)) ≤ ENNReal.ofReal (K₁ * (1 / N + |M / N - (1 + α)|)
     + L₁ * β^2 * (∫ x dμ - M⁻¹ ∑ u)^2)
   + ENNReal.ofReal (L₂ * β^3) * Δ(μ, empiricalMeasure u).
 ```
-Moreover, if `μ'` is another probability measure on `[0, 1]` with `∫ x dμ' ≥ α / 4` and `Aμ'`
+Moreover, if `μ'` is another probability measure on `[0, 1]` with `∫ x dμ' ≥ α₀ / 4` and `Aμ'`
 satisfies the same property for `μ'`, then (7.83) holds:
 ```
-Δ(Aμ, Aμ') ≤ ENNReal.ofReal (L₁ * β^2 * (∫ x dμ - ∫ x dμ')^2)
-  + ENNReal.ofReal (L₂ * β^3) * Δ(μ, μ').
+Δ(Aμ, Aμ') ≤ ENNReal.ofReal (2 * L₁ * β^2 * (∫ x dμ - ∫ x dμ')^2)
+  + ENNReal.ofReal (4 * L₂ * β^3) * Δ(μ, μ').
 ```
-Here we include the missing hypotheses `β N ≥ 1`, `N ≤ M ≤ κ N`, and `∫ x dμ ≥ α / 4`
-(finding F7), and `β ≤ α / 160` (finding F9). -/
+Here we include the missing hypotheses `β N ≥ 1`, `N ≤ M ≤ κ N`, and `∫ x dμ ≥ α₀ / 4`
+(finding F7), and `β ≤ α₀ / 160` (finding F9). -/
 theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0 < α₀) (hκ : 1 + α ≤ κ) :
     ∃ K₁ L₁ L₂ C₄ : ℝ, 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧ 0 ≤ C₄ ∧
       ∀ {β : ℝ}, 0 < β → β ≤ α₀ / 160 →
@@ -644,6 +678,74 @@ theorem exists_isRowRatioLimitLaw (α α₀ κ : ℝ) (hα : 0 < α) (hα₀ : 0
     intro μ μ' Aμ Aμ' _ _ _ _ hμs hμm _ _ hAμ hAμ'
     exact transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ (by positivity)
       hμs hμm hAμ hAμ'
+
+/-- **An image under the operator `A` has a finite second moment.** If `ν = A(μ)` in the sense of
+(7.82) for a probability measure `μ` on `[0, 1]`, then `∫ x² dν < ∞`: compare `ν` with the law of
+`(∑ₗ a(ℓ))⁻¹`, the case `u = 1`, whose fourth moment is finite. -/
+theorem lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw
+    {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα₀ : 0 < α₀) (hα₀4 : α₀ ≤ 4) (hκ : 1 ≤ κ) (hβ0 : 0 < β)
+    (hβ : β ≤ α₀ / 160) {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    (hμ : μ (Icc (0 : ℝ) 1) = 1) (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
+    ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤ := by
+  obtain ⟨N, hN⟩ := exists_nat_ge (1 / β)
+  have hN1 : 1 ≤ β * N := (div_le_iff₀' hβ0).1 hN
+  have hN0 : (0 : ℝ) < N := (by positivity : 0 < 1 / β).trans_le hN
+  have : Nonempty (Fin N) := ⟨⟨0, Nat.cast_pos.1 hN0⟩⟩
+  have hmean : α₀ / 4 ≤ (N : ℝ)⁻¹ * ∑ l : Fin N, (1 : Fin N → ℝ) l := by
+    simp [hN0.ne']; linarith
+  obtain ⟨hlaw_prob, -, hlaw4⟩ := lintegral_enorm_pow_four_map_inv_sum_le hα₀ hβ0 hβ hN1 le_rfl
+    (u := 1) zero_le_one le_rfl hmean
+  have hνlaw := hA hN1 le_rfl (by nlinarith) (u := (1 : Fin N → ℝ)) zero_le_one le_rfl hmean
+  set law : Measure ℝ := (Measure.pi fun _ : Fin N => weightLaw[β * N]).map
+    fun a => (∑ l : Fin N, a l * (1 : Fin N → ℝ) l)⁻¹
+  have hlaw2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂law < ⊤ :=
+    lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
+      (hlaw4.trans_lt ENNReal.ofReal_lt_top)
+  have hμ2 := lintegral_enorm_rpow_le_one_of_measure_Icc hμ zero_le_two
+  simp only [ENNReal.rpow_two] at hlaw2 hμ2 ⊢
+  have hμemp : transportCost (fun x y : ℝ => edist x y ^ 2) μ
+      (empiricalMeasure (1 : Fin N → ℝ)) < ⊤ := by
+    refine (transportCost_edist_sq_le_two_mul_lintegral_add _ _ 0).trans_lt ?_
+    rw [lintegral_edist_sq_empiricalMeasure]
+    simp only [edist_zero_right]
+    exact ENNReal.mul_lt_top (by simp) (ENNReal.add_lt_top.2
+      ⟨hμ2.trans_lt ENNReal.one_lt_top, ENNReal.ofReal_lt_top⟩)
+  have hΔ : transportCost (fun x y : ℝ => edist x y ^ 2) ν law < ⊤ :=
+    hνlaw.trans_lt (ENNReal.add_lt_top.2
+      ⟨ENNReal.ofReal_lt_top, ENNReal.mul_lt_top ENNReal.ofReal_lt_top hμemp⟩)
+  have hν2 := lintegral_edist_sq_le_two_mul_transportCost_add ν law 0
+  simp only [edist_zero_right] at hν2
+  exact hν2.trans_lt (ENNReal.add_lt_top.2
+    ⟨ENNReal.mul_lt_top (by simp) hΔ, ENNReal.mul_lt_top (by simp) hlaw2⟩)
+
+/-- The relation `ν = A(μ)`, that is (7.82), gets weaker when its three constants increase. -/
+theorem IsRowRatioLimitLaw.mono {α α₀ κ β K₁ L₁ L₂ K₁' L₁' L₂' : ℝ} {μ ν : Measure ℝ}
+    (hβ0 : 0 ≤ β) (hK : K₁ ≤ K₁') (hL₁ : L₁ ≤ L₁') (hL₂ : L₂ ≤ L₂')
+    (h : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) :
+    IsRowRatioLimitLaw α α₀ κ β K₁' L₁' L₂' μ ν := by
+  intro N M hN hNM hMκ u hu0 hu1 hmean
+  refine (h hN hNM hMκ hu0 hu1 hmean).trans ?_
+  gcongr
+
+/-- **The image under the operator `A` is unique, and it does not depend on the constants
+of (7.82).** If `ν = A(μ)` and `ν' = A(μ)` hold with any two triples of constants,
+then `ν = ν'`. -/
+theorem IsRowRatioLimitLaw.eq {α α₀ κ β K₁ L₁ L₂ K₁' L₁' L₂' : ℝ} (hα : 0 < α) (hα₀ : 0 < α₀)
+    (hκ : 1 + α ≤ κ) (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160) {μ ν ν' : Measure ℝ}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] [IsProbabilityMeasure ν']
+    (hμs : μ (Icc (0 : ℝ) 1) = 1) (hμm : α₀ / 4 ≤ ∫ x, x ∂μ)
+    (hν : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν)
+    (hν' : IsRowRatioLimitLaw α α₀ κ β K₁' L₁' L₂' μ ν') : ν = ν' := by
+  have hΔμ : transportCost (fun x y : ℝ => edist x y ^ 2) μ μ = 0 :=
+    transportCost_self_of_diag _ (by simp) μ
+  have hΔ := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ
+    ((le_max_right L₂ 0).trans (le_max_left _ L₂')) hμs hμm
+    (hν.mono hβ0.le (le_max_left K₁ K₁') (le_max_left L₁ L₁')
+      ((le_max_left L₂ 0).trans (le_max_left _ L₂')))
+    (hν'.mono hβ0.le (le_max_right K₁ K₁') (le_max_right L₁ L₁') (le_max_right _ L₂'))
+  rw [hΔμ, sub_self, zero_pow two_ne_zero, mul_zero, mul_zero, ENNReal.ofReal_zero, add_zero,
+    nonpos_iff_eq_zero] at hΔ
+  exact eq_of_transportCost_edist_sq_eq_zero hΔ
 
 end RowRatioLimitLaw
 
@@ -1007,8 +1109,9 @@ private theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < �
     exact mul_le_mul_of_nonneg_left hk (by positivity)
   exact ⟨N_s, w_s, hNs_β, fun k i => hw0 _ i, hΔ_lim, hprod_lim⟩
 
-/-- **Lipschitz bound (7.88) for the operator `B`** (the second part of Proposition 7.6.5). -/
-private theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β)
+/-- **Lipschitz bound (7.88) for the operator `B`** (the second part of Proposition 7.6.5). The
+second measure `ν'` needs no condition. -/
+theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β)
     {ν ν' Bν Bν' : Measure ℝ} [IsProbabilityMeasure ν]
     (hνs : ν (Ici (0 : ℝ)) = 1) (hν2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
     (hBν : IsColumnRatioLimitLaw β ν Bν) (hBν' : IsColumnRatioLimitLaw β ν' Bν') :
@@ -1072,6 +1175,17 @@ private theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (h
     mul_assoc (ENNReal.ofReal (32 / β ^ 2)), ← ENNReal.ofReal_mul zero_le_two,
     ← ENNReal.ofReal_mul (by positivity : 0 ≤ 32 / β ^ 2)]
   congr 2; ring
+
+/-- **The image under the operator `B` is unique.** If `μ = B(ν)` and `μ' = B(ν)` in the sense of
+(7.87), where `ν` is a probability measure on `[0, ∞)` with a finite second moment, then
+`μ = μ'`. -/
+theorem IsColumnRatioLimitLaw.eq {β : ℝ} (hβ0 : 0 < β) {ν μ μ' : Measure ℝ}
+    [IsProbabilityMeasure ν] [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
+    (hνs : ν (Ici (0 : ℝ)) = 1) (hν2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
+    (hμ : IsColumnRatioLimitLaw β ν μ) (hμ' : IsColumnRatioLimitLaw β ν μ') : μ = μ' := by
+  have hΔ := transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hνs hν2 hμ hμ'
+  rw [transportCost_self_of_diag _ (by simp) ν, mul_zero, nonpos_iff_eq_zero] at hΔ
+  exact eq_of_transportCost_edist_sq_eq_zero hΔ
 
 /-- **Talagrand, Proposition 7.6.5 (existence, approximation (7.87), and Lipschitz bound (7.88)
 for the operator `B`, the column-ratio limit law).**

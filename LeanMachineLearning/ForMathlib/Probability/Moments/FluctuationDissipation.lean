@@ -74,7 +74,8 @@ theorem intervalIntegral_variance_tilted_mul_le_sub [IsFiniteMeasure μ] [NeZero
   rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := deriv (cgf X μ))
     (fun t _ => (hd1 t).differentiableAt.hasDerivAt)
     ((continuous_iff_continuousAt.2 fun t => (hd2 t).continuousAt).intervalIntegrable _ _)]
-  linarith [(deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb b).2, (deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb a).1]
+  exact sub_le_sub (deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb b).2
+    (deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb a).1
 
 /-- **Fluctuation--dissipation bound** (Krzakala--Zdeborová, Lemma 6). For `|X| ≤ B` almost
 surely, the tilted variance integrated over any interval is at most `2 B`:

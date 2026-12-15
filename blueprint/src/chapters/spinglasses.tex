@@ -5802,10 +5802,10 @@ and of countable sums of measurable $[0,\infty]$-valued functions. The equality 
 
 \begin{lemma}[Elementary facts used in the moment inductions]\label{lem:sg:moment-facts}
   \lean{SpinGlasses.ae_lt_top_of_lintegral_rpow_lt_top,
-        SpinGlasses.rpow_le_one_add_rpow}
+        ENNReal.rpow_le_one_add_rpow}
   \leanok
 (a) If $S\ge0$ is measurable, $a>0$ and $\mathbb E S^a<\infty$ then $S<\infty$ almost surely.
-(b) For $0<a\le b$ and $x\in[0,\infty]$: $x^a\le1+x^b$.
+(b) For $0\le a\le b$ and $x\in[0,\infty]$: $x^a\le1+x^b$.
 (c) In $[0,\infty]$, if $c\ne0,\infty$ and $ac=bc$ then $a=b$.
 \end{lemma}
 \begin{proof}

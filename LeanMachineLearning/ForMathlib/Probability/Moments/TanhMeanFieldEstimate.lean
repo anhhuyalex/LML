@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 public import Mathlib.Probability.Moments.Variance
 
 /-!
@@ -28,7 +29,8 @@ Krzakala--Zdeborová, Appendix 1.C, Theorem 5. If `X ∈ [-1, 1]` is concentrate
 open MeasureTheory ProbabilityTheory
 
 /-- `|a₁ / b₁ - a₂ / b₂| ≤ |a₁ - a₂| + |b₁ - b₂|` when `1 ≤ b₁`, `0 < b₂` and `|a₂| ≤ b₂`. -/
-theorem abs_div_sub_div_le_of_one_le {a₁ a₂ b₁ b₂ : ℝ} (hb₁ : 1 ≤ b₁) (hb₂ : 0 < b₂)
+theorem abs_div_sub_div_le_of_one_le {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+    {a₁ a₂ b₁ b₂ : 𝕜} (hb₁ : 1 ≤ b₁) (hb₂ : 0 < b₂)
     (ha₂ : |a₂| ≤ b₂) : |a₁ / b₁ - a₂ / b₂| ≤ |a₁ - a₂| + |b₁ - b₂| := by
   have hb₁0 : 0 < b₁ := one_pos.trans_le hb₁
   have key : a₁ / b₁ - a₂ / b₂ = (a₁ - a₂) / b₁ + (a₂ / b₂) * ((b₂ - b₁) / b₁) := by
@@ -57,15 +59,8 @@ namespace MeasureTheory
 theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
     {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (hX : MemLp X 2 ν) :
     ∫ ω, |X ω - ∫ x, X x ∂ν| ∂ν ≤ √(Var[X; ν]) := by
-  have hY : MemLp (fun ω => |X ω - ∫ x, X x ∂ν|) 2 ν := (hX.sub (memLp_const _)).abs
-  have hvar := variance_nonneg (fun ω => |X ω - ∫ x, X x ∂ν|) ν
-  rw [variance_eq_sub hY] at hvar
-  have hsq : ∫ ω, (fun ω => |X ω - ∫ x, X x ∂ν|) ω ^ 2 ∂ν = Var[X; ν] := by
-    rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
-    exact integral_congr_ae (Filter.Eventually.of_forall fun ω => sq_abs _)
-  simp only [Pi.pow_apply] at hvar
-  rw [hsq] at hvar
-  exact Real.le_sqrt_of_sq_le (by linarith)
+  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
+  exact Real.le_sqrt_of_sq_le (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)))
 
 /-- **Mean-field estimate** (Krzakala--Zdeborová, Appendix 1.C, Theorem 5). For a measurable random
 variable `X` with `|X| ≤ 1` almost surely (hence square integrable) and real `β`, `h`,
