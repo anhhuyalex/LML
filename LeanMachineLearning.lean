@@ -102,6 +102,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyQuadraticMax
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinaryEntropyTanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialEntropy
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.BinomialFourierIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.EvenMomentShift
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpLogInvBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSqBound
@@ -1209,6 +1210,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Magn
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.MeanField
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SaddlePoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SpinCounts
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.Curvature
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurvatureConcentration

@@ -1384,6 +1384,118 @@ listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=26}{Source passage}.
 \end{remark}
 
+\subsection*{1.5 The ``field-theoretic'' computation}\label{sec:inference-zk:field-theory}
+
+The notes write $Z_N$ as a two-dimensional integral of $e^{Ng(m,\hat m)}$, over a real variable $m$ and an
+imaginary variable $\hat m$, with (here with the rescaled field $h'=\beta h$ used throughout)
+\[
+g(m,\hat m)=\frac\beta2m^2+h'm+\hat m\,m+\log\big(2\cosh\hat m\big),
+\]
+and state that $\Phi=\operatorname{extr}_{m,\hat m}g$. The contour argument is not formalized (see
+Remark~\ref{rem:inference-zk:field-theory-comparison}). What is proved is the real content of the extremum, the
+check of consistency with Section~1.2, and the exact finite-$N$ identity that replaces the Dirac delta.
+
+\begin{proposition}[Dual representation of the entropy]\label{prop:inference-zk:entropy-dual}
+  \lean{Real.binEntropy_le_mul_add_log_two_mul_cosh,
+        Real.binEntropy_eq_mul_add_log_two_mul_cosh,
+        Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh,
+        Real.log_two_sub_binEntropy_tanh,
+        Real.eq_tanh_of_mul_sub_log_cosh_eq}
+  \leanok
+  \uses{thm:inference-zk:variational-formula}
+\zksource{Chapter 1, Section~1.5, the identity after the substitution $\hat m=-\tanh^{-1}m$}
+For $|t|\le1$,
+\[
+H\Big(\frac{1+t}2\Big)=\inf_{y\in\mathbb R}\big(y\,t+\log(2\cosh y)\big),\qquad H=\texttt{binEntropy}.
+\]
+If $|t|<1$ the infimum is attained, only at $y=-\operatorname{artanh}t$, and then
+$\log\big(2\cosh\operatorname{artanh}t\big)-t\operatorname{artanh}t=H\big(\tfrac{1+t}2\big)$. At $t=\pm1$ the
+infimum is $0$ and is not attained.
+\end{proposition}
+\begin{proof}
+  \leanok
+Weak duality $H\le yt+\log(2\cosh y)$ is the Gibbs variational inequality for one spin with energy $-ys$
+(Theorem~\ref{thm:inference-zk:variational-formula}), with equality exactly when $t=-\tanh y$. For $|t|<1$ take
+$y=-\operatorname{artanh}t$. For $t=1$ put $y=\tfrac12\log\varepsilon$: then $y+\log(2\cosh y)=\log(1+\varepsilon)\le\varepsilon$.
+The case $t=-1$ is the same after $y\mapsto-y$.
+\end{proof}
+
+\begin{theorem}[The extremum of the action is the free entropy]\label{thm:inference-zk:action-extremum}
+  \lean{SpinGlasses.iInf_curieWeiss_action_eq,
+        SpinGlasses.tendsto_inv_card_mul_log_sum_exp_curieWeiss_eq_sSup_iInf}
+  \leanok
+  \uses{prop:inference-zk:entropy-dual, thm:inference-zk:cw-pressure}
+\zksource{Chapter 1, Section~1.5, $\Phi=\operatorname{extr}_{m,\hat m}g$}
+For all real $\beta$ and $h'$ and every $m\in[-1,1]$,
+$\inf_{\hat m\in\mathbb R}g(m,\hat m)=\frac\beta2m^2+h'm+H\big(\frac{1+m}2\big)=\phi(m)$. Consequently, for finite spin
+index types whose sizes tend to infinity,
+\[
+\frac1N\log Z_N\;\longrightarrow\;\sup_{m\in[-1,1]}\ \inf_{\hat m\in\mathbb R}\ g(m,\hat m).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The terms $\beta m^2/2+h'm$ do not depend on $\hat m$, so Proposition~\ref{prop:inference-zk:entropy-dual}
+gives the first claim. The second is Theorem~\ref{thm:inference-zk:cw-pressure} for the function $\phi$.
+\end{proof}
+
+\begin{proposition}[Stationary points of the action; (1.9) and (1.23) again]\label{prop:inference-zk:action-critical}
+  \lean{SpinGlasses.curieWeiss_action_critical_iff,
+        SpinGlasses.curieWeiss_action_neg_field,
+        SpinGlasses.curieWeiss_action_eq_of_critical}
+  \leanok
+  \uses{prop:inference-zk:entropy-dual, prop:inference-zk:cavity-phi-tilde}
+\zksource{Chapter 1, Section~1.5, the two choices of $\hat m$}
+The partial derivatives are $\partial_mg=\beta m+h'+\hat m$ and $\partial_{\hat m}g=m+\tanh\hat m$. They vanish
+together exactly when $\hat m=-(\beta m+h')$ and $m=\tanh(\beta m+h')$. At such a point
+$g=\phi(m)=\tilde\phi(m)$. Putting only $\hat m=-(\beta m+h')$ gives
+$g(m,-(\beta m+h'))=\tilde\phi(m)=-\beta m^2/2+\log(2\cosh(\beta m+h'))$ for every $m$.
+\end{proposition}
+\begin{proof}
+  \leanok
+Direct differentiation. For the value, $m=-\tanh\hat m$ and Proposition~\ref{prop:inference-zk:entropy-dual} give
+$\phi(m)$. Substituting $\hat m=-(\beta m+h')$ and using that $\cosh$ is even gives $\tilde\phi(m)$.
+\end{proof}
+
+\begin{proposition}[Binomial coefficients as Fourier integrals]\label{prop:inference-zk:binomial-fourier}
+  \lean{integral_exp_intCast_mul_I_neg_pi_pi,
+        choose_mul_two_pi_eq_integral_cos_pow,
+        choose_mul_two_pi_eq_integral_cos_pow_mul_cos}
+  \leanok
+\zksource{Chapter 1, Section~1.5, the Dirac--Fourier method}
+For every integer $k$, $\int_{-\pi}^{\pi}e^{ik\theta}\,d\theta$ is $2\pi$ if $k=0$ and $0$ otherwise. For
+natural numbers $N,j$,
+\[
+\binom Nj\,2\pi=\int_{-\pi}^{\pi}(2\cos\theta)^N\cos\big((2j-N)\theta\big)\,d\theta .
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+Expand $(2\cos\theta)^N=(e^{i\theta}+e^{-i\theta})^N=\sum_l\binom Nl e^{i(2l-N)\theta}$, multiply by
+$e^{-i(2j-N)\theta}$, integrate term by term and use orthogonality: only $l=j$ survives. The real form is the real
+part. Since $\sum_{S}e^{i\theta\sum_jS_j}=(2\cos\theta)^N$, this says that the $\binom Nj$ configurations with
+$j$ spins equal to $+1$ are counted by a Fourier coefficient.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~1.5]\label{rem:inference-zk:field-theory-comparison}
+\zksource{Chapter 1, Section~1.5}
+\emph{Hypotheses.} The notes give no hypotheses for $\Phi=\operatorname{extr}g$. The Lean statements hold for
+every real $\beta$ and $h'$; $\beta\ge0$ is needed only for the physicists' form $\Phi=\max\tilde\phi$
+(Proposition~\ref{prop:inference-zk:cavity-phi-tilde}). The identity of Proposition~\ref{prop:inference-zk:entropy-dual}
+needs $|t|\le1$ (outside it the infimum is $-\infty$ and Lean's real $\inf$ returns $0$); it is stated with
+$\operatorname{artanh}$ only for $|t|<1$, where the notes use it, and $t=\pm1$ is the case the notes do not mention.
+\emph{Stronger conclusions.} The extremum in $\hat m$ is identified as an infimum over real $\hat m$ and the
+extremum in $m$ as a supremum, which is a precise form of ``extr''
+(Remark~\ref{rem:inference-zk:extremum-meaning}). \emph{Different route.} The notes obtain $\Phi=\operatorname{extr}g$
+by deforming a contour in $\mathbb C$ (the saddle point method of Exercise~1.3). That argument is \emph{not}
+formalized. The exact limit is already proved by counting (Theorem~\ref{thm:inference-zk:cw-pressure}), and
+Theorem~\ref{thm:inference-zk:action-extremum} shows that it agrees with the extremum of $g$. Because
+$\sum_j S_j$ is an integer, the Dirac delta of the notes is replaced by orthogonality on $[-\pi,\pi]$
+(Proposition~\ref{prop:inference-zk:binomial-fourier}); there is no integral over $m$ and no factor $N$.
+\emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
@@ -1655,4 +1767,35 @@ at the solutions of $m=\tanh(\beta m+h')$ holds for every $\beta$, so (1.22) is 
 \emph{Correct:} it gives the convex envelope of the rate function. The two agree for $\beta\le1$, and differ at
 $m=0$ for $\beta>1$. See Theorem~\ref{thm:inference-zk:cw-convex-envelope}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=28}{Source passage}.
+\end{remark}
+
+\begin{remark}[Misprints in Section~1.5]\label{rem:inference-zk:field-theory-misprints}
+\zksource{Chapter 1, Section~1.5}
+(a) \emph{Printed} (source text, line~733): $\mathcal H^0_N\approx-\frac1{2N}\sum_{i,j}S_iS_j-\sum_iS_i$.
+\emph{Correct:} the last term is $-h\sum_iS_i$; without $h$ the next display ($Z_N$ with $N\beta h\bar S$) does not
+follow. (b) \emph{Printed} (lines~764--765): the prefactor $2iN\pi$. \emph{Correct:} from $\hat m=2\pi i\lambda$
+one has $d\lambda=d\hat m/(2\pi i)$, so the prefactor is $N/(2\pi i)$. It does not affect $\Phi$. (c) \emph{Printed}
+(line~771): ``$N\log\cos\hat m\,\hat m$''. \emph{Correct:} $N\log\cosh\hat m$, as in the line above it and in
+$g$. (d) \emph{Printed} (line~795): ``$=\phi(m,\beta)$'' after $g(m)=\phi(\beta,m)+\beta hm$. \emph{Correct:} the
+function in the last equality is $\phi_{\beta,h}(m)=\frac\beta2m^2+\beta hm+H(m)$, with the field; the argument order
+differs between the two uses. (e) \emph{Printed} (line~808): ``Debye (1009)''; Debye's paper on the saddle point method
+(\emph{Math.\ Ann.}\ 67, 1909) is of 1909.
+\emph{Lean names:} (a)--(d) concern only the displayed formulas; the corrected action is used in
+\texttt{SpinGlasses.curieWeiss\_action\_critical\_iff}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
+\end{remark}
+
+\begin{remark}[``extr'' is a supremum over $m$ of an infimum over $\hat m$]\label{rem:inference-zk:extremum-meaning}
+\zksource{Chapter 1, Section~1.5, $\Phi=\operatorname{extr}_{m,\hat m}g$ and $\Phi=\operatorname{extr}_m\phi$}
+\emph{Printed} (source text, lines~775 and 795): $\Phi$ is the ``extremum'' of $g$, respectively of $\phi$.
+\emph{Correct:} not every stationary point gives $\Phi$. For $\beta>1$ and $h'=0$ the point $(m,\hat m)=(0,0)$
+is stationary (Proposition~\ref{prop:inference-zk:action-critical}), with $g=\log2$, while $\Phi>\log2$ by
+Section~1.2. The correct statement is $\Phi=\sup_m\inf_{\hat m}g$ (Theorem~\ref{thm:inference-zk:action-extremum}),
+equivalently the maximum of $\phi$; in the complex picture the contour passes through the saddle in the
+imaginary direction of $\hat m$, where the real-axis minimum becomes a maximum. For the second function the notes
+say ``max'' (line~802), which is right only for $\beta\ge0$
+(Remark~\ref{rem:inference-zk:cavity-negative-beta}).
+\emph{Lean names:} \texttt{SpinGlasses.tendsto\_inv\_card\_mul\_log\_sum\_exp\_curieWeiss\_eq\_sSup\_iInf},
+\texttt{SpinGlasses.curieWeiss\_action\_critical\_iff}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
 \end{remark}

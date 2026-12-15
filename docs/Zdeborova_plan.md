@@ -32,6 +32,47 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
 - [ ] **Optional.** *Declined 2026-12-14 (agent 5): no theorem needs it yet; the real `sSup` conjugate (needs bounded-above images, used for Fenchel--Moreau on `[-1, 1]`) and the `EReal` rate function (allows `+∞`, needed by Gärtner--Ellis) are different objects.* Add a bridge lemma between the real `sSup` conjugate of `Convex/Legendre.lean` and the `EReal` `⨆` rate function of `GartnerEllis.lean`, plus a conversion between the LDP-bound shapes of `VaradhanLDP` and the Gärtner–Ellis conclusions. Then the two developments can be chained without restating.
 
 
+### Section 1.5 (the field-theoretic computation): open items
+
+- [ ] **Exercise 1.3 and the complex saddle point.** The contour deformation behind
+  `Φ = extr g` is not formalized; the exact limit is proved by counting and agrees with the extremum
+  of `g` (Theorem `action-extremum`). To do: Part I of the exercise (mean value property of
+  holomorphic functions, so no local extrema; Mathlib has the maximum modulus principle and Cauchy
+  integral formula), then the steepest-descent asymptotics of `∫_γ h e^{λ f}`.
+- [ ] **Dual representation on a finite state space** (generalizes
+  `Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh`, which is the case `Ω = ℤˣ`):
+  `∑ a, negMulLog (p a) = ⨅ y : Ω → ℝ, (∑ a, p a * y a + log ∑ a, exp (-y a))`. The inequality is
+  `integral_add_sum_negMulLog_le_log_sum_exp`; equality at `y = -log p` when `p > 0`; the infimum
+  is approached on the boundary otherwise. Gives Potts and `q`-ary models. No caller yet.
+- [ ] **Vector order parameter** (higher dimension). `∑ i, binEntropy ((1 + m i) / 2) =
+  ⨅ y : ι → ℝ, ∑ i, (y i * m i + log (2 cosh (y i)))` (an infimum of a separable sum), and the
+  stationarity equations of `½ mᵀJm + h·m + ŷ·m + ∑ i log (2 cosh (ŷ i))` for symmetric `J`:
+  `ŷ = -(J m + h)` and `m = tanh (J m + h)` coordinatewise. The scalar Curie--Weiss action is
+  `J = (β/N)·𝟙𝟙ᵀ` restricted to constant `m`. This is the naive mean field of
+  `SpinGlasses/MeanField.lean` (whose bound is the weak-duality half) and the TAP/Hopfield
+  setting. No caller yet.
+- [ ] **Cramér form.** `binEntropy ((1 + t) / 2) = log 2 - I(t)` with `I = (log cosh)^*` the
+  Cramér rate function of a fair sign (`+∞` outside `[-1, 1]`). State it with the `EReal` rate
+  function of `GartnerEllis.lean` (the bridge item under Review feedback), then for a general
+  two-point law through `klDiv`, then for a probability measure on a finite-dimensional space
+  (Legendre transform of the cumulant generating function equals the least relative entropy at
+  fixed mean).
+- [ ] **Fourier coefficients on the circle.** State `choose_mul_two_pi_eq_integral_cos_pow` with
+  Mathlib's `fourierCoeff` on `AddCircle (2 * π)` instead of an interval integral, and for general
+  site weights: `∑_σ 1[∑σ = k] ∏ w i (σ i)` is the `k`-th Fourier coefficient of
+  `∏ i (w i 1 e^{iθ} + w i (-1) e^{-iθ})`. No caller yet.
+- [ ] **Finish the `log (2 cosh x)` clean-up.** `Real.log_two_mul_cosh` is now the one statement;
+  inline copies remain in `Replica/Moments/RealMomentGuerra.lean`,
+  `DecoupledSystems/SKFirstMoment.lean`, `Hopfield/CurieWeiss/PartitionBounds.lean`,
+  `Hopfield/CurieWeiss/Cavity.lean` and the two `hl1`/`hl2` steps of
+  `Real.log_two_sub_binEntropy_tanh`. Migrate them (each sits inside a larger `simp`/`rw`).
+- [ ] **Model-free one-spin sums.** `Real.log_two_sub_binEntropy_tanh`'s file has private
+  `log_sum_exp_oneSpin` and `oneSpin_gibbsFunctional`, which restate `sum_units_int_exp_mul`
+  (`SpinGlasses/Gibbs/GibbsMeasureNested.lean`) and `integral_count_tilted_spin_eq_tanh`
+  (`Talagrand/Hanen`). `ForMathlib` cannot import `SpinGlasses`, so move the model-free fact to
+  `ForMathlib/Algebra/BigOperators/HypercubeProduct.lean` first (keeping the old name as an alias
+  would be a parallel name; migrate callers instead).
+
 ### Duplicates and generalizations found while searching for Section 1.4
 - [ ] The Curie--Weiss weight `β/(2N) (∑ σ)² + h ∑ σ` is written out in full in most files of
   `Hopfield/CurieWeiss/`. Name the energy once, restate `cwMagLaw` with it, and migrate callers
@@ -56,6 +97,17 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
 
 ## Done
 
+- Section 1.5: the dual representation of the entropy
+  (`Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh`, including `t = ±1`), `lim N⁻¹ log Z_N =
+  sup_m inf_m̂ g` for every real `β`, `h` and any family of finite index types
+  (`SpinGlasses.tendsto_inv_card_mul_log_sum_exp_curieWeiss_eq_sSup_iInf`), the stationary points of
+  `g` and its values `φ` and `φ̃`, and `C(N, j)` as a Fourier integral
+  (`choose_mul_two_pi_eq_integral_cos_pow_mul_cos`), with blueprint section and two errata remarks.
+  All new theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- Duplicate removed: `integral_log_two_cosh_sqrt_eq` (Perceptron) re-proved the middle step of
+  `perceptronRSFunctional_eq_log_two_add` and its integrability block; both now follow from the
+  general `MeasureTheory.integral_log_two_mul_cosh` (any probability measure), and the lemma moved
+  to the earlier file under the same name.
 - Section 1.4: the one-added-spin identities (moved to the model-free `Gibbs/CavityIdentity.lean`),
   (1.18), the exact `⟨S₀⟩` and `Z_{N+1}/Z_N`, a law of large numbers for functions of the
   magnetization, `log (Z_{N+1}/Z_N) → Φ` for all real `β`, `h` (coexistence included),
@@ -79,6 +131,10 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
 
 ## Kept as is, and why
 
+- Section 1.5: `iInf_curieWeiss_action_eq` keeps `|m| ≤ 1`. Outside it the infimum is `-∞`, and
+  Lean's real `⨅` of an unbounded-below family is `0`, so the statement would be false. The theorem
+  is already stated for all real `β` and `h`, and for families of finite index types instead of
+  `Fin N`. The complex contour argument is not formalized (open item above).
 - `tendsto_inv_mul_log_sum_exp_sq_add` keeps its grid-point proof. The mean-field bound would give a
   second lower bound, but `tendsto_inv_mul_log_of_le_of_le_sqrt_mul` would lose its only caller, and
   the per-fibre Stirling bound is still needed for the large deviation statements.

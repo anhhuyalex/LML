@@ -85,4 +85,14 @@ theorem abs_log_integral_exp_sum_log_cosh_sub_le [NeZero ν] (row : ι → V →
     _ ≤ |β| * (‖row i X - row i Y‖ * R) := by gcongr
     _ = |β| * R * ‖row i X - row i Y‖ := by ring
 
+/-- **Splitting off `log 2`**: for a probability measure and `f` with `log cosh ∘ f` integrable,
+`∫ log (2 cosh (f a)) = log 2 + ∫ log cosh (f a)`. -/
+theorem integral_log_two_mul_cosh {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsProbabilityMeasure μ] {f : α → ℝ}
+    (hf : Integrable (fun a => Real.log (Real.cosh (f a))) μ) :
+    ∫ a, Real.log (2 * Real.cosh (f a)) ∂μ =
+      Real.log 2 + ∫ a, Real.log (Real.cosh (f a)) ∂μ := by
+  simp_rw [Real.log_two_mul_cosh]
+  rw [integral_add (integrable_const _) hf, integral_const, probReal_univ, one_smul]
+
 end MeasureTheory

@@ -70,6 +70,11 @@ theorem hasDerivAt_log_cosh (x : ℝ) :
   have h := (Real.hasDerivAt_cosh x).log (Real.cosh_pos x).ne'
   rwa [← Real.tanh_eq_sinh_div_cosh] at h
 
+/-- `log (2 cosh x) = log 2 + log cosh x`. -/
+theorem log_two_mul_cosh (x : ℝ) :
+    Real.log (2 * Real.cosh x) = Real.log 2 + Real.log (Real.cosh x) :=
+  Real.log_mul two_ne_zero (Real.cosh_pos x).ne'
+
 /-- `0 ≤ log (cosh x)`. -/
 theorem log_cosh_nonneg (x : ℝ) : 0 ≤ Real.log (Real.cosh x) :=
   Real.log_nonneg (Real.one_le_cosh x)
