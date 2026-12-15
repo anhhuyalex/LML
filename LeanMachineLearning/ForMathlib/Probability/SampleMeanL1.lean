@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Independence.InfinitePi
+public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
 # The `L¹` law of large numbers on finite product spaces
@@ -17,8 +18,10 @@ the triangular family `x ↦ N⁻¹ ∑ i : Fin N, f (x i)` on the product space
 space for each `N`.  Since the law of the first `N` coordinates of `infinitePi` is the finite
 product measure, the two statements are equivalent.
 
-* `ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub`: for an integrable observable `f` the
-  sample mean over `Fin N → α` converges to `∫ f dμ` in `L¹(μ^⊗N)`.
+* `ProbabilityTheory.tendsto_integral_norm_inv_smul_sum_sub`: for an integrable observable `f` with
+  values in a Banach space the sample mean over `Fin N → α` converges to `∫ f dμ` in `L¹(μ^⊗N)`;
+  `ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub` is the real case.
+* `ProbabilityTheory.integral_inv_card_smul_sum_comp_eval`: the sample mean has mean `∫ f dμ`.
 -/
 
 @[expose] public section
@@ -29,57 +32,74 @@ open scoped Topology ENNReal
 namespace ProbabilityTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-/-- **`L¹` law of large numbers on `Fin N → α`.** -/
-theorem tendsto_integral_abs_inv_mul_sum_sub {f : α → ℝ} (hm : Measurable f)
+/-- The sample mean of `f` over independent coordinates with law `μ` has the mean of `f`. -/
+theorem integral_inv_card_smul_sum_comp_eval {ι : Type*} [Fintype ι] [Nonempty ι]
+    {f : α → E} (hf : Integrable f μ) :
+    ∫ x : ι → α, (Fintype.card ι : ℝ)⁻¹ • ∑ i, f (x i) ∂(Measure.pi fun _ => μ) =
+      ∫ a, f a ∂μ := by
+  rw [integral_smul, integral_finsetSum _ fun i _ => integrable_comp_eval (μ := fun _ => μ) hf]
+  simp only [fun i : ι => integral_comp_eval (μ := fun _ : ι => μ) (i := i)
+    hf.aestronglyMeasurable, Finset.sum_const, Finset.card_univ]
+  rw [← Nat.cast_smul_eq_nsmul ℝ, inv_smul_smul₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero)]
+
+/-- The `L¹` law of large numbers for a strongly measurable observable; the measurability is
+removed in `tendsto_integral_norm_inv_smul_sum_sub`. -/
+private theorem tendsto_integral_norm_inv_smul_sum_sub_of_stronglyMeasurable [CompleteSpace E]
+    {f : α → E} (hm : StronglyMeasurable f) (hf : Integrable f μ) :
+    Tendsto (fun N : ℕ => ∫ x : Fin N → α, ‖(N : ℝ)⁻¹ • ∑ i, f (x i) - ∫ a, f a ∂μ‖
+      ∂Measure.pi fun _ => μ) atTop (𝓝 0) := by
+  borelize E
+  set P : Measure (ℕ → α) := Measure.infinitePi fun _ : ℕ => μ
+  have hev (n : ℕ) : MeasurePreserving (fun ω : ℕ → α => ω n) P μ :=
+    measurePreserving_eval_infinitePi (fun _ : ℕ => μ) n
+  have hident (n : ℕ) : IdentDistrib (fun ω : ℕ → α => f (ω n)) (fun ω => f (ω 0)) P P :=
+    IdentDistrib.comp (f := fun ω : ℕ → α => ω n) (g := fun ω : ℕ → α => ω 0)
+      ⟨(hev n).aemeasurable, (hev 0).aemeasurable, by rw [(hev n).map_eq, (hev 0).map_eq]⟩
+      hm.measurable
+  have hindep : Pairwise (fun i j => (fun ω : ℕ → α => f (ω i)) ⟂ᵢ[P] fun ω => f (ω j)) :=
+    fun i j hij => (iIndepFun_infinitePi (P := fun _ : ℕ => μ) (X := fun _ => f)
+      fun _ => hm.measurable).indepFun hij
+  have hlim := strong_law_Lp (p := 1) le_rfl ENNReal.one_ne_top (fun n (ω : ℕ → α) => f (ω n))
+    (memLp_one_iff_integrable.2 ((hev 0).integrable_comp_of_integrable hf)) hindep hident
+  refine ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).congr fun N => ?_
+  have hφ : Measurable fun (ω : ℕ → α) (i : Fin N) => ω i := by fun_prop
+  have hmap := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : ℕ => μ)
+    (f := ((↑) : Fin N → ℕ)) Fin.val_injective
+  have hmean : ∫ ω, f (ω 0) ∂P = ∫ a, f a ∂μ := by
+    rw [← (hev 0).map_eq, integral_map (hev 0).aemeasurable hm.aestronglyMeasurable]
+  have hsum : StronglyMeasurable fun x : Fin N → α => (N : ℝ)⁻¹ • ∑ i, f (x i) - ∫ a, f a ∂μ :=
+    ((Finset.stronglyMeasurable_fun_sum _ fun i _ =>
+      hm.comp_measurable (measurable_pi_apply i)).const_smul _).sub stronglyMeasurable_const
+  have hrange (ω : ℕ → α) : ∑ i ∈ range N, f (ω i) = ∑ i : Fin N, f (ω i) :=
+    (Fin.sum_univ_eq_sum_range (fun i => f (ω i)) N).symm
+  have haesm : AEStronglyMeasurable
+      (fun ω : ℕ → α => (N : ℝ)⁻¹ • ∑ i : Fin N, f (ω i) - ∫ a, f a ∂μ) P :=
+    (hsum.comp_measurable hφ).aestronglyMeasurable
+  simp only [Function.comp_apply, hrange, hmean]
+  rw [← Measure.infinitePi_eq_pi, ← hmap,
+    integral_map hφ.aemeasurable hsum.norm.aestronglyMeasurable,
+    eLpNorm_one_eq_lintegral_enorm haesm]
+  exact (integral_norm_eq_lintegral_enorm haesm).symm
+
+/-- **`L¹` law of large numbers on `Fin N → α`**, for observables with values in a Banach space. -/
+theorem tendsto_integral_norm_inv_smul_sum_sub [CompleteSpace E] {f : α → E}
     (hf : Integrable f μ) :
+    Tendsto (fun N : ℕ => ∫ x : Fin N → α, ‖(N : ℝ)⁻¹ • ∑ i, f (x i) - ∫ a, f a ∂μ‖
+      ∂Measure.pi fun _ => μ) atTop (𝓝 0) := by
+  refine (tendsto_integral_norm_inv_smul_sum_sub_of_stronglyMeasurable hf.1.stronglyMeasurable_mk
+    (hf.congr hf.1.ae_eq_mk)).congr fun N => ?_
+  have hae : ∀ᵐ x : Fin N → α ∂Measure.pi fun _ => μ, ∀ i, hf.1.mk f (x i) = f (x i) :=
+    ae_all_iff.2 fun i => (measurePreserving_eval (fun _ : Fin N => μ) i).quasiMeasurePreserving.ae
+      hf.1.ae_eq_mk.symm
+  rw [integral_congr_ae hf.1.ae_eq_mk]
+  exact integral_congr_ae (hae.mono fun x hx => by simp only [hx])
+
+/-- The `L¹` law of large numbers on `Fin N → α` for real observables. -/
+theorem tendsto_integral_abs_inv_mul_sum_sub {f : α → ℝ} (hf : Integrable f μ) :
     Tendsto (fun N : ℕ => ∫ x : Fin N → α, |(N : ℝ)⁻¹ * ∑ i, f (x i) - ∫ a, f a ∂μ|
       ∂Measure.pi fun _ => μ) atTop (𝓝 0) := by
-  set P : Measure (ℕ → α) := Measure.infinitePi fun _ : ℕ => μ
-  set X : ℕ → (ℕ → α) → ℝ := fun n ω => f (ω n) with hX
-  have hmeas : ∀ n, Measurable (X n) := fun n => hm.comp (measurable_pi_apply n)
-  have hlaw : ∀ n, P.map (X n) = μ.map f := fun n => by
-    have : X n = f ∘ fun ω : ℕ → α => ω n := rfl
-    rw [this, ← Measure.map_map hm (measurable_pi_apply n), Measure.infinitePi_map_eval]
-  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i =>
-    ⟨(hmeas i).aemeasurable, (hmeas 0).aemeasurable, by rw [hlaw, hlaw]⟩
-  have hindep : Pairwise (fun i j => X i ⟂ᵢ[P] X j) := fun i j hij =>
-    (iIndepFun_infinitePi (P := fun _ : ℕ => μ) (X := fun _ => f) fun _ => hm).indepFun hij
-  have hint : Integrable (X 0) P := by
-    have := (measurePreserving_eval_infinitePi (fun _ : ℕ => μ) 0).integrable_comp_of_integrable
-      hf
-    exact this
-  have hlim := strong_law_Lp (p := 1) le_rfl ENNReal.one_ne_top X
-    (memLp_one_iff_integrable.2 hint) hindep hident
-  have hmean : P[X 0] = ∫ a, f a ∂μ :=
-    by
-      have h := integral_map (μ := P) (φ := fun ω : ℕ → α => ω 0)
-        (measurable_pi_apply 0).aemeasurable (f := f)
-        (by rw [Measure.infinitePi_map_eval]; exact hm.aestronglyMeasurable)
-      rw [Measure.infinitePi_map_eval] at h
-      exact h.symm
-  have key : ∀ N : ℕ, ∫ x : Fin N → α, |(N : ℝ)⁻¹ * ∑ i, f (x i) - ∫ a, f a ∂μ|
-      ∂Measure.pi (fun _ => μ) =
-      (eLpNorm (fun ω => (N : ℝ)⁻¹ • (∑ i ∈ range N, X i ω) - P[X 0]) 1 P).toReal := by
-    intro N
-    have hmap := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : ℕ => μ)
-      (f := ((↑) : Fin N → ℕ)) Fin.val_injective
-    have hφ : Measurable fun (ω : ℕ → α) (i : Fin N) => ω i :=
-      measurable_pi_iff.2 fun i => measurable_pi_apply (i : ℕ)
-    have hsum : Measurable fun x : Fin N → α => |(N : ℝ)⁻¹ * ∑ i, f (x i) - ∫ a, f a ∂μ| := by
-      fun_prop
-    have haesm : AEStronglyMeasurable
-        (fun ω : ℕ → α => (N : ℝ)⁻¹ • (∑ i ∈ range N, X i ω) - P[X 0]) P := by
-      have h1 : Measurable fun ω : ℕ → α => ∑ i ∈ range N, X i ω :=
-        Finset.measurable_sum _ fun i _ => hmeas i
-      exact ((h1.const_smul (N : ℝ)⁻¹).sub_const (P[X 0])).aestronglyMeasurable
-    rw [← Measure.infinitePi_eq_pi, ← hmap, integral_map hφ.aemeasurable hsum.aestronglyMeasurable,
-      eLpNorm_one_eq_lintegral_enorm, ← integral_norm_eq_lintegral_enorm haesm]
-    · refine integral_congr_ae (Eventually.of_forall fun ω => ?_)
-      simp only [Fin.sum_univ_eq_sum_range (fun i => f (ω i)) N, smul_eq_mul, Real.norm_eq_abs, hX]
-      rw [← hmean]
-    · exact haesm
-  simp_rw [key]
-  exact (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim
+  simpa only [smul_eq_mul, Real.norm_eq_abs] using tendsto_integral_norm_inv_smul_sum_sub hf
 
 end ProbabilityTheory

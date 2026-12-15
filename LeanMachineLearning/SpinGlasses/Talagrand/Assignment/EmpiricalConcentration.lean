@@ -9,8 +9,10 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 
@@ -508,7 +510,7 @@ private theorem abs_integral_mul_sub_le_of_integral_eq_zero {Ω : Type*} [Measur
     (hBm : Measurable B) (hB₀m : Measurable B₀)
     (hB : ∀ ω, 0 ≤ B ω ∧ B ω ≤ 1) (hB₀ : ∀ ω, 0 ≤ B₀ ω ∧ B₀ ω ≤ 1)
     (hzero : ∫ ω, (f (U₀ ω) - B₀ ω) * (f (U₀' ω) - B₀ ω) ∂P = 0)
-    {ε₁ ε₂ ε₃ : ℝ} (hε₁ : 0 ≤ ε₁) (hε₂ : 0 ≤ ε₂) (hε₃ : 0 ≤ ε₃)
+    {ε₁ ε₂ ε₃ : ℝ}
     (h1 : ∫ ω, (U ω - U₀ ω) ^ 2 ∂P ≤ ε₁)
     (h2 : ∫ ω, (U' ω - U₀' ω) ^ 2 ∂P ≤ ε₂)
     (h3 : ∫ ω, (B ω - B₀ ω) ^ 2 ∂P ≤ ε₃)
@@ -520,34 +522,20 @@ private theorem abs_integral_mul_sub_le_of_integral_eq_zero {Ω : Type*} [Measur
   have hbd : ∀ (X Y : Ω → ℝ), (∀ ω, 0 ≤ X ω ∧ X ω ≤ 1) → (∀ ω, 0 ≤ Y ω ∧ Y ω ≤ 1) →
       ∀ ω, |X ω - Y ω| ≤ 1 := fun X Y hX hY ω =>
     abs_sub_le_iff.2 ⟨by linarith [(hX ω).2, (hY ω).1], by linarith [(hX ω).1, (hY ω).2]⟩
-  have hL1_of_L2 : ∀ {G : Ω → ℝ} {ε : ℝ}, Measurable G → 0 ≤ ε →
+  have hL1_of_L2 : ∀ {G : Ω → ℝ} {ε : ℝ}, Measurable G →
       Integrable (fun ω => G ω ^ 2) P → (∫ ω, G ω ^ 2 ∂P ≤ ε) →
       ∫ ω, |G ω| ∂P ≤ Real.sqrt ε := by
-    intro G ε hGm hε hG2 hle
-    have hG1 : Integrable (fun ω => |G ω|) P :=
-      (memLp_two_iff_integrable_sq hGm.aestronglyMeasurable |>.2 hG2 |>.integrable one_le_two).abs
-    have hpow : (∫⁻ ω, ENNReal.ofReal |G ω| ∂P) ^ 2 ≤ ENNReal.ofReal ε := by
-      refine (pow_lintegral_le_lintegral_pow
-        (f := fun ω => ENNReal.ofReal |G ω|)
-        (continuous_abs.measurable.comp hGm).ennreal_ofReal.aemeasurable two_ne_zero).trans ?_
-      simp_rw [← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-      rw [← ofReal_integral_eq_lintegral_ofReal hG2 (Eventually.of_forall fun _ => sq_nonneg _)]
-      exact ENNReal.ofReal_le_ofReal hle
-    have hsqrt : ENNReal.ofReal (Real.sqrt ε) ^ 2 = ENNReal.ofReal ε := by
-      rw [← ENNReal.ofReal_pow (Real.sqrt_nonneg _), Real.sq_sqrt hε]
-    rw [← hsqrt] at hpow
-    have hle' := (ENNReal.pow_le_pow_left_iff two_ne_zero).1 hpow
-    rw [← ofReal_integral_eq_lintegral_ofReal hG1 (Eventually.of_forall fun _ =>
-      abs_nonneg _)] at hle'
-    exact (ENNReal.ofReal_le_ofReal_iff (Real.sqrt_nonneg _)).1 hle'
+    intro G ε hGm hG2 hle
+    exact Real.le_sqrt_of_sq_le ((sq_integral_abs_le_integral_sq
+      ((memLp_two_iff_integrable_sq hGm.aestronglyMeasurable).2 hG2)).trans hle)
   have hint3 : Integrable (fun ω => (B ω - B₀ ω) ^ 2) P :=
     Integrable.of_bound ((hBm.sub hB₀m).pow_const 2).aestronglyMeasurable 1
       (Eventually.of_forall fun ω => by
         rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
         exact (sq_le_one_iff_abs_le_one _).2 (hbd B B₀ hB hB₀ ω))
-  have hL1_1 : ∫ ω, |U ω - U₀ ω| ∂P ≤ Real.sqrt ε₁ := hL1_of_L2 (hUm.sub hU₀m) hε₁ hint1 h1
-  have hL1_2 : ∫ ω, |U' ω - U₀' ω| ∂P ≤ Real.sqrt ε₂ := hL1_of_L2 (hU'm.sub hU₀'m) hε₂ hint2 h2
-  have hL1_3 : ∫ ω, |B ω - B₀ ω| ∂P ≤ Real.sqrt ε₃ := hL1_of_L2 (hBm.sub hB₀m) hε₃ hint3 h3
+  have hL1_1 : ∫ ω, |U ω - U₀ ω| ∂P ≤ Real.sqrt ε₁ := hL1_of_L2 (hUm.sub hU₀m) hint1 h1
+  have hL1_2 : ∫ ω, |U' ω - U₀' ω| ∂P ≤ Real.sqrt ε₂ := hL1_of_L2 (hU'm.sub hU₀'m) hint2 h2
+  have hL1_3 : ∫ ω, |B ω - B₀ ω| ∂P ≤ Real.sqrt ε₃ := hL1_of_L2 (hBm.sub hB₀m) hint3 h3
   have hint_lhs : Integrable (fun ω => (f (U ω) - B ω) * (f (U' ω) - B ω)) P :=
     Integrable.of_bound (((hfm.comp hUm).sub hBm).mul
       ((hfm.comp hU'm).sub hBm)).aestronglyMeasurable
@@ -1075,18 +1063,6 @@ private theorem integral_sq_colRatio_sub_decoupled_le_uniformCost {γ s : ℝ} (
     hbound_w1 (fun k hk => integrable_sq_sub_rowRatio_uniformCost hγ0.le hk
       (hST2.trans (card_le_card (erase_subset _ _))) hST2)
 
-/-- Boundedness in `[0, 1]` of the integral of a `[0, 1]`-valued measurable function against a
-probability measure. -/
-private lemma integral_mem_Icc_of_forall_mem_Icc {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω}
-    [IsProbabilityMeasure Q] {h : Ω → ℝ} (hm : Measurable h) (h01 : ∀ ω, 0 ≤ h ω ∧ h ω ≤ 1) :
-    0 ≤ ∫ ω, h ω ∂Q ∧ ∫ ω, h ω ∂Q ≤ 1 := by
-  refine ⟨integral_nonneg fun ω => (h01 ω).1, ?_⟩
-  have hint : Integrable h Q := Integrable.of_bound hm.aestronglyMeasurable 1
-    (Eventually.of_forall fun ω => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (h01 ω).1]; exact (h01 ω).2)
-  calc ∫ ω, h ω ∂Q ≤ ∫ _ : Ω, (1 : ℝ) ∂Q := integral_mono hint (integrable_const 1) fun ω => (h01 ω).2
-    _ = 1 := by simp
-
 /-- Helper for Lemma 7.5.4 (column ratios): L² difference between the full cavity average `B`
 and the two-column-removed cavity average `B₀`. -/
 private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
@@ -1179,12 +1155,14 @@ private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ
     hbound_wFull (fun k hk => integrable_sq_sub_rowRatio_uniformCost hγ0.le hk hST hST2)
   have hmeas_F : Measurable (fun a => ∫ c, (F_u (wFull a) c - F_u (wTwo a) c) ^ 2 ∂Q) :=
     (by fun_prop : Measurable (fun p : (ι → κ → ℝ) × (ι → ℝ) =>
-      (F_u (wFull p.1) p.2 - F_u (wTwo p.1) p.2) ^ 2)).stronglyMeasurable.integral_prod_right'.measurable
+      (F_u (wFull p.1) p.2 -
+        F_u (wTwo p.1) p.2) ^ 2)).stronglyMeasurable.integral_prod_right'.measurable
   have hint_rhs : Integrable (fun a => ∫ c, (F_u (wFull a) c - F_u (wTwo a) c) ^ 2 ∂Q) P := by
     refine Integrable.of_bound hmeas_F.aestronglyMeasurable 1 (hae_pos.mono fun a ha => ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
     calc ∫ c, (F_u (wFull a) c - F_u (wTwo a) c) ^ 2 ∂Q
-        ≤ ∫ _ : ι → ℝ, (1 : ℝ) ∂Q := integral_mono_ae (hint_F_a a ha) (integrable_const 1) (hF_sq_le1 a ha)
+        ≤ ∫ _ : ι → ℝ, (1 : ℝ) ∂Q :=
+          integral_mono_ae (hint_F_a a ha) (integrable_const 1) (hF_sq_le1 a ha)
       _ = 1 := by simp
   have hB_meas : Measurable B :=
     (hfK.continuous.measurable.comp (by fun_prop : Measurable (fun p : (ι → κ → ℝ) × (ι → ℝ) =>
@@ -1193,9 +1171,13 @@ private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ
     (hfK.continuous.measurable.comp (by fun_prop : Measurable (fun p : (ι → κ → ℝ) × (ι → ℝ) =>
       F_u (wTwo p.1) p.2))).stronglyMeasurable.integral_prod_right'.measurable
   have hB_bd : ∀ a, 0 ≤ B a ∧ B a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hfK.continuous.measurable.comp (by fun_prop)) fun _ => hf01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hfK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hf01 _)
   have hB₀_bd : ∀ a, 0 ≤ B₀ a ∧ B₀ a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hfK.continuous.measurable.comp (by fun_prop)) fun _ => hf01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hfK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hf01 _)
   have hint_B : Integrable (fun a => (B a - B₀ a) ^ 2) P :=
     Integrable.of_bound ((hB_meas.sub hB₀_meas).pow_const 2).aestronglyMeasurable 1
       (Eventually.of_forall fun a => by
@@ -1251,9 +1233,13 @@ theorem abs_integral_mul_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     (hfK.continuous.measurable.comp (by fun_prop : Measurable (fun p : (ι → κ → ℝ) × (ι → ℝ) =>
       F_u (wFull p.1) p.2))).stronglyMeasurable.integral_prod_right'.measurable
   have hB_bd : ∀ a, 0 ≤ B a ∧ B a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hfK.continuous.measurable.comp (by fun_prop)) fun _ => hf01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hfK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hf01 _)
   have hB₀_bd : ∀ a, 0 ≤ B₀ a ∧ B₀ a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hfK.continuous.measurable.comp (by fun_prop)) fun _ => hf01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hfK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hf01 _)
   have hwTwo_ind : ∀ (g : ι → κ → ℝ) (c₁ c₂ : ι → ℝ),
       wTwo (fun i => Function.update (Function.update (g i) j₁ (c₁ i)) j₂ (c₂ i)) = wTwo g :=
     fun g c₁ c₂ => funext fun k => by
@@ -1305,14 +1291,13 @@ theorem abs_integral_mul_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
       have h3 : 0 ≤ F_u (wTwo a) (fun i => a i j) := inv_nonneg.2 (by linarith)
       have h4 : F_u (wTwo a) (fun i => a i j) ≤ 1 := inv_le_one_of_one_le₀ (by linarith)
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]; nlinarith)
-  have hE_nn : 0 ≤ 8 * (S.card : ℝ) ^ 2 / γ ^ 2 * (Cw / s) := by dsimp only [Cw]; positivity
   have hE_le : 2 * (S.card : ℝ) ^ 2 / γ ^ 2 * (Cw / s) ≤
       8 * (S.card : ℝ) ^ 2 / γ ^ 2 * (Cw / s) := by
     have : 0 ≤ (S.card : ℝ) ^ 2 / γ ^ 2 * (Cw / s) := by dsimp only [Cw]; positivity
     rw [mul_div_assoc, mul_assoc, mul_div_assoc, mul_assoc]; linarith
   have hcomb := abs_integral_mul_sub_le_of_integral_eq_zero hfK hf01 (by fun_prop) (by fun_prop)
-    (by fun_prop) (by fun_prop) hB_meas hB₀_meas hB_bd hB₀_bd hzero hE_nn hE_nn
-    (mul_nonneg (sq_nonneg _) hE_nn) (hU_U₀.trans hE_le) (hU'_U₀'.trans hE_le) hB_B₀
+    (by fun_prop) (by fun_prop) hB_meas hB₀_meas hB_bd hB₀_bd hzero
+    (hU_U₀.trans hE_le) (hU'_U₀'.trans hE_le) hB_B₀
     (hint_sub hj₁) (hint_sub hj₂)
   refine hcomb.trans_eq ?_
   rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (NNReal.coe_nonneg K)]
@@ -1715,7 +1700,9 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
   have hs1 : s + 2 ≤ (T.card - (S.erase i₁).card : ℕ) :=
     hs.trans (Nat.cast_le.2 (by have := card_erase_of_mem hi₁; omega))
   have hs2 : s + 2 ≤ (T.card - S₂.card : ℕ) :=
-    hs1.trans (Nat.cast_le.2 (by have : S₂.card ≤ (S.erase i₁).card := card_le_card (erase_subset _ _); omega))
+    hs1.trans (Nat.cast_le.2 (by
+      have : S₂.card ≤ (S.erase i₁).card := card_le_card (erase_subset _ _)
+      omega))
   have hpt_ae : ∀ᵐ a ∂P, (B a - B₀ a) ^ 2 ≤ (K : ℝ) ^ 2 * (4 * (Cw / s)) := by
     filter_upwards [hae_pos] with a ha
     have hstep1 := integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost hγ hi₁ hST hs hγs ha
@@ -1738,7 +1725,8 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
           refine mul_le_mul_of_nonneg_left ?_ (sq_nonneg _)
           rw [← integral_const_mul, ← integral_const_mul,
             ← integral_add (hint_s1.const_mul 2) (hint_s2.const_mul 2)]
-          refine integral_mono hint_full ((hint_s1.const_mul 2).add (hint_s2.const_mul 2)) fun r => by
+          refine integral_mono hint_full
+            ((hint_s1.const_mul 2).add (hint_s2.const_mul 2)) fun r => by
             nlinarith [sq_nonneg ((F_w (fun j => colRatio[a](S, T, j)) r -
               F_w (fun j => colRatio[a](S.erase i₁, T, j)) r) -
               (F_w (fun j => colRatio[a](S.erase i₁, T, j)) r -
@@ -1747,14 +1735,20 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
       _ = (K : ℝ) ^ 2 * (4 * (Cw / s)) := by ring
   have hB_meas : Measurable B :=
     (hgK.continuous.measurable.comp (by fun_prop : Measurable (fun p : (ι → κ → ℝ) × (κ → ℝ) =>
-      F_w (fun j => colRatio[p.1](S, T, j)) p.2))).stronglyMeasurable.integral_prod_right'.measurable
+      F_w (fun j => colRatio[p.1](S, T, j))
+        p.2))).stronglyMeasurable.integral_prod_right'.measurable
   have hB₀_meas : Measurable B₀ :=
     (hgK.continuous.measurable.comp (by fun_prop : Measurable (fun p : (ι → κ → ℝ) × (κ → ℝ) =>
-      F_w (fun j => colRatio[p.1](S₂, T, j)) p.2))).stronglyMeasurable.integral_prod_right'.measurable
+      F_w (fun j => colRatio[p.1](S₂, T, j))
+        p.2))).stronglyMeasurable.integral_prod_right'.measurable
   have hB_bd : ∀ a, 0 ≤ B a ∧ B a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hgK.continuous.measurable.comp (by fun_prop)) fun _ => hg01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hgK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hg01 _)
   have hB₀_bd : ∀ a, 0 ≤ B₀ a ∧ B₀ a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hgK.continuous.measurable.comp (by fun_prop)) fun _ => hg01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hgK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hg01 _)
   have hint_B : Integrable (fun a => (B a - B₀ a) ^ 2) P :=
     Integrable.of_bound ((hB_meas.sub hB₀_meas).pow_const 2).aestronglyMeasurable 1
       (Eventually.of_forall fun a => by
@@ -1815,9 +1809,13 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
     (hgK.continuous.measurable.comp (by fun_prop : Measurable (fun p : (ι → κ → ℝ) × (κ → ℝ) =>
       F_w (uFull p.1) p.2))).stronglyMeasurable.integral_prod_right'.measurable
   have hB_bd : ∀ a, 0 ≤ B a ∧ B a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hgK.continuous.measurable.comp (by fun_prop)) fun _ => hg01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hgK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hg01 _)
   have hB₀_bd : ∀ a, 0 ≤ B₀ a ∧ B₀ a ≤ 1 := fun a =>
-    integral_mem_Icc_of_forall_mem_Icc (hgK.continuous.measurable.comp (by fun_prop)) fun _ => hg01 _
+    integral_mem_Icc_of_ae_mem_Icc
+      (hgK.continuous.measurable.comp (by fun_prop)).aestronglyMeasurable
+      (Eventually.of_forall fun _ => hg01 _)
   have huTwo_ind : ∀ (a : ι → κ → ℝ) (r₁ r₂ : κ → ℝ),
       uTwo (Function.update (Function.update a i₁ r₁) i₂ r₂) = uTwo a :=
     fun a r₁ r₂ => funext fun j => by
@@ -1884,11 +1882,10 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
   have hB_B₀ : ∫ a, (B a - B₀ a) ^ 2 ∂P ≤ (K : ℝ) ^ 2 * (4 * (Cw / s)) :=
     integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost hγ hs hγs hi₁ hi₂ hi hgK hg01
   have hCw_nn : 0 ≤ Cw := by dsimp only [Cw]; positivity
-  have hE_nn : 0 ≤ 4 * (Cw / s) := mul_nonneg (by norm_num) (div_nonneg hCw_nn hs0.le)
   have hE_le : Cw / s ≤ 4 * (Cw / s) := by linarith [div_nonneg hCw_nn hs0.le]
   have hcomb := abs_integral_mul_sub_le_of_integral_eq_zero hgK hg01 (by fun_prop) (by fun_prop)
-    (by fun_prop) (by fun_prop) hB_meas hB₀_meas hB_bd hB₀_bd hzero hE_nn hE_nn
-    (mul_nonneg (sq_nonneg _) hE_nn) (hW_W₀.trans hE_le) (hW'_W₀'.trans hE_le) hB_B₀
+    (by fun_prop) (by fun_prop) hB_meas hB₀_meas hB_bd hB₀_bd hzero
+    (hW_W₀.trans hE_le) (hW'_W₀'.trans hE_le) hB_B₀
     hint_W1 hint_W2
   refine hcomb.trans_eq ?_
   rw [Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (NNReal.coe_nonneg K)]

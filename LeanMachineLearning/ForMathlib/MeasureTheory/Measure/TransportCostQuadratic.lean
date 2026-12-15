@@ -363,10 +363,12 @@ theorem ofReal_avg_sq_le_two_mul_transportCost_add_secondMoment {ι : Type*} [Fi
 
 /-- A finite family whose empirical measure is within quadratic transport cost `1` of a measure `ν`
 with finite second moment has average square at most `2 + 2 ∫ x² dν`. -/
-theorem inv_card_mul_sum_sq_le_of_transportCost_le_one {ι : Type*} [Fintype ι] [Nonempty ι]
+theorem inv_card_mul_sum_sq_le_of_transportCost_le_one {ι : Type*} [Fintype ι]
     {ν : Measure ℝ} (hν : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤) {w : ι → ℝ}
     (hw : transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν ≤ 1) :
     (Fintype.card ι : ℝ)⁻¹ * ∑ i, w i ^ 2 ≤ 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal := by
+  cases isEmpty_or_nonempty ι
+  · simpa using add_nonneg zero_le_two (mul_nonneg zero_le_two ENNReal.toReal_nonneg)
   refine (ENNReal.ofReal_le_ofReal_iff (by positivity)).1
     ((ofReal_avg_sq_le_two_mul_transportCost_add_secondMoment ν w).trans ?_)
   rw [ENNReal.ofReal_add zero_le_two (by positivity), ENNReal.ofReal_mul zero_le_two,

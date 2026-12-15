@@ -18,6 +18,8 @@ import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 import Mathlib.Analysis.Convex.Deriv
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
+import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 public import LeanMachineLearning.ForMathlib.Probability.EmbeddingSumMoments
@@ -209,6 +211,21 @@ theorem tendsto_natCast_floor_mul_div {a : ℝ} (ha : 0 ≤ a) :
     Tendsto (fun N : ℕ => (⌊(N : ℝ) * a⌋₊ : ℝ) / N) atTop (𝓝 a) :=
   ((tendsto_nat_floor_mul_div_atTop ha).comp tendsto_natCast_atTop_atTop).congr fun N => by
     rw [Function.comp_apply, mul_comm]
+
+/-- `M(N) = ⌊N a⌋ → ∞` for `a > 0`. -/
+private lemma tendsto_natCast_floor_mul_atTop {a : ℝ} (ha : 0 < a) :
+    Tendsto (fun N : ℕ => ⌊(N : ℝ) * a⌋₊) atTop atTop :=
+  tendsto_nat_floor_atTop.comp (tendsto_natCast_atTop_atTop.atTop_mul_const ha)
+
+/-- The increments of `M(N) = ⌊N a⌋` are at most `⌈a⌉ + 1`. -/
+private lemma floor_natCast_succ_mul_sub_le {a : ℝ} (ha : 0 ≤ a) (n : ℕ) :
+    ⌊((n + 1 : ℕ) : ℝ) * a⌋₊ - ⌊(n : ℝ) * a⌋₊ ≤ ⌈a⌉₊ + 1 := by
+  have h1 : (⌊((n + 1 : ℕ) : ℝ) * a⌋₊ : ℝ) ≤ ((n + 1 : ℕ) : ℝ) * a := Nat.floor_le (by positivity)
+  have h2 : (n : ℝ) * a - 1 < (⌊(n : ℝ) * a⌋₊ : ℝ) := Nat.sub_one_lt_floor _
+  have h3 : a ≤ ⌈a⌉₊ := Nat.le_ceil _
+  have h4 : ⌊((n + 1 : ℕ) : ℝ) * a⌋₊ < ⌊(n : ℝ) * a⌋₊ + (⌈a⌉₊ + 1) := by
+    rw [← Nat.cast_lt (α := ℝ)]; push_cast at h1 ⊢; linarith
+  omega
 
 /-- The upper bound sequence of the annealed bound: with `M(N) = ⌊N(1 + α)⌋`,
 `((M + 1) / N) log ((M + 1) / N) - ((M - N + 1) / N) log ((M - N + 1) / N) - 1 - log β` tends to
@@ -939,10 +956,7 @@ private lemma tendsto_transportCost_rowRatioSampling_of_empirical
         ((Measure.pi fun _ : Fin (M N - 1 + 1) => weightLaw[β * (N : ℝ)]).map
           fun a => (∑ l : Fin (M N - 1 + 1), a l * u (M N - 1) l)⁻¹)) atTop (𝓝 0) := by
   intro M
-  have hM_tendsto : Tendsto M atTop atTop := tendsto_atTop_atTop.2 fun b => by
-    obtain ⟨N₀, hN₀⟩ := exists_nat_gt ((b : ℝ) / (1 + α))
-    refine ⟨N₀, fun N hN => Nat.le_floor ?_⟩
-    exact ((div_lt_iff₀ (by positivity)).1 (hN₀.trans_le (Nat.cast_le.2 hN))).le
+  have hM_tendsto : Tendsto M atTop atTop := tendsto_natCast_floor_mul_atTop (by positivity)
   have hM_div : Tendsto (fun N : ℕ => (M N : ℝ) / (N : ℝ)) atTop (𝓝 (1 + α)) :=
     tendsto_natCast_floor_mul_div (by positivity)
   have hsub1 : Tendsto (fun N : ℕ => M N - 1) atTop atTop :=
@@ -1022,10 +1036,7 @@ theorem mul_integral_le_of_isRowRatioLimitLaw
   obtain ⟨m', δ, hm'_gt2, hm'_lt, hδ0, hδ1, hΦ_close⟩ :=
     exists_perturbed_firstMoment_params hm4 hε
   let M (N : ℕ) : ℕ := ⌊(N : ℝ) * (1 + α)⌋₊
-  have hM_tendsto : Tendsto M atTop atTop := tendsto_atTop_atTop.2 fun b => by
-    obtain ⟨N₀, hN₀⟩ := exists_nat_gt ((b : ℝ) / (1 + α))
-    refine ⟨N₀, fun N hN => Nat.le_floor ?_⟩
-    exact ((div_lt_iff₀ (by positivity)).1 (hN₀.trans_le (Nat.cast_le.2 hN))).le
+  have hM_tendsto : Tendsto M atTop atTop := tendsto_natCast_floor_mul_atTop (by positivity)
   have hM_div : Tendsto (fun N : ℕ => (M N : ℝ) / (N : ℝ)) atTop (𝓝 (1 + α)) :=
     tendsto_natCast_floor_mul_div (by positivity)
   have hmean_N : Tendsto (fun N : ℕ =>
@@ -1069,13 +1080,9 @@ theorem mul_integral_le_of_isRowRatioLimitLaw
       (hexp_lim.eventually (Iio_mem_nhds hδ0))).and
       (htail_lim.eventually (Iio_mem_nhds hδ0))).and hΔ_small |>.exists
   have hβN0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ1
-  have hQ_prob : IsProbabilityMeasure weightLaw[β * (N : ℝ)] :=
-    isProbabilityMeasure_map_exp_neg_mul (β * (N : ℝ))
   have hfm : Measurable (fun a : Fin (M N - 1 + 1) → ℝ =>
       (∑ l : Fin (M N - 1 + 1), a l * u (M N - 1) l)⁻¹) := by fun_prop
-  have hlaw_prob : IsProbabilityMeasure (law N) := ⟨by
-    dsimp only [law]
-    rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hlaw_prob : IsProbabilityMeasure (law N) := inferInstance
   obtain ⟨hint_N, hmom_N⟩ := integral_inv_sum_mul_weightLaw_le hγ1
     (fun l => (hu01 (M N - 1) l).1) (fun l => (hu01 (M N - 1) l).2)
     hm'_gt2 ((le_div_iff₀ hβN0).1 hratio.le) hδ0 hδ1 hexp_δ.le htail_δ.le
@@ -1090,12 +1097,8 @@ theorem mul_integral_le_of_isRowRatioLimitLaw
       LipschitzWith.id hν_int hint_law
     simp only [ENNReal.coe_one, one_pow, one_mul] at h1
     exact (ENNReal.ofReal_le_ofReal_iff (sq_nonneg _)).1 (h1.trans hΔ_lt)
-  have hdiff : ∫ x, x ∂ν - ∫ x, x ∂(law N) ≤ ε / (2 * m) := by
-    have hsq : |∫ x, x ∂ν - ∫ x, x ∂(law N)| ^ 2 ≤ (ε / (2 * m)) ^ 2 := by rwa [sq_abs]
-    have h1 : |∫ x, x ∂ν - ∫ x, x ∂(law N)| ≤ ε / (2 * m) := by
-      nlinarith [abs_nonneg (∫ x, x ∂ν - ∫ x, x ∂(law N)),
-        show (0 : ℝ) ≤ ε / (2 * m) by positivity]
-    exact (le_abs_self _).trans h1
+  have hdiff : ∫ x, x ∂ν - ∫ x, x ∂(law N) ≤ ε / (2 * m) :=
+    (le_abs_self _).trans (abs_le_of_sq_le_sq hdiff_sq (by positivity))
   calc m * ∫ x, x ∂ν
       ≤ m * ∫ x, x ∂(law N) + m * (ε / (2 * m)) := by
         linarith [mul_le_mul_of_nonneg_left hdiff hm0.le]
@@ -1130,7 +1133,7 @@ theorem not_tendsto_freeEnergy_of_isRowRatioLimitLaw
       atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - ∫ x, log x ∂ν)) := by
   have hμ_int : Integrable (fun x : ℝ => x) μ :=
     Integrable.of_bound aestronglyMeasurable_id 1
-      ((ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ_supp)).mono fun x hx => by
+      (Eventually.mono ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ_supp) fun x hx => by
         rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
   exact not_tendsto_freeEnergy_of_moment_le hα hβ0 hβα hμ_pos hμ_int hμ_log hμ_mean
     hν_pos hν_int hν_log
@@ -1668,27 +1671,13 @@ theorem tendsto_assignment_freeEnergy_of_cavity_and_energy_limits
   -- Upper bound sequence `-(n / (n + 1)) * e_n n (β * (n + 1) / n) → -e β`
   have hβ'_lim : Tendsto (fun n : ℕ => β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 β) := by
     have h1 : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 1) := by
-      have h := (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add 1
-      rw [add_zero] at h
-      refine h.congr' ?_
-      filter_upwards [eventually_ge_atTop 1] with n hn
-      have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-      push_cast; field_simp
+      simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
     simpa [mul_div_assoc] using h1.const_mul β
   have hhi_lim : Tendsto (fun n : ℕ =>
       -((n : ℝ) / ((n + 1 : ℕ) : ℝ)) * e_n n (β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)))
       atTop (𝓝 (-e β)) := by
     have hratio : Tendsto (fun n : ℕ => -((n : ℝ) / ((n + 1 : ℕ) : ℝ))) atTop (𝓝 (-1)) := by
-      have h1 : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 1) := by
-        have h := (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add 1
-        rw [add_zero] at h
-        refine h.congr' ?_
-        filter_upwards [eventually_ge_atTop 1] with n hn
-        have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-        push_cast; field_simp
-      have hinv := (h1.inv₀ one_ne_zero).neg
-      rw [inv_one] at hinv
-      exact hinv.congr fun n => by rw [inv_div]
+      simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).neg
     have he_lim : Tendsto (fun n : ℕ => e_n n (β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)))
         atTop (𝓝 (e β)) := by
       rw [Metric.tendsto_nhds]
@@ -1740,221 +1729,48 @@ end TelescopingAndCorrectedFormula
 section SmallBallAndRegularity
 
 /-- **Small-ball bound from a `Δ`-limit:** if `Δ(θ_N, θ) → 0` for probability measures on `ℝ` and
-eventually `θ_N (Iio t) ≤ ENNReal.ofReal (K * t)` for all `t > 0`, then
-`θ (Icc 0 t) ≤ ENNReal.ofReal (K * t)` (and hence `θ (Iio t) ≤ ENNReal.ofReal (K * t)`) for
-every `t > 0`. Proof: test against the `δ⁻¹`-Lipschitz tent
-`f_{t, δ}(x) = max 0 (min 1 ((t + δ - x) / δ))`,
-which satisfies `1_{(-∞, t]} ≤ f_{t, δ} ≤ 1_{(-∞, t + δ)}`, pass to the limit `N → ∞` via (7.61),
-and let `δ → 0⁺`. -/
-theorem measure_Iic_le_of_tendsto_transportCost_edist_sq
-    {θs : ℕ → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
+for every `t > 0` eventually `θ_N (Iio t) ≤ ENNReal.ofReal (K * t)`, then
+`θ (Iic t) ≤ ENNReal.ofReal (K * t)` for every `t > 0`. Proof: quadratic transport convergence
+implies weak convergence, so `θ (Iic t) ≤ θ (Iio s) ≤ liminf θ_N (Iio s) ≤ ENNReal.ofReal (K * s)`
+for every `s > t`; let `s ↓ t`. -/
+theorem measure_Iic_le_of_tendsto_transportCost_edist_sq {ι : Type*} {L : Filter ι} [L.NeBot]
+    [L.IsCountablyGenerated] {θs : ι → Measure ℝ} [∀ N, IsProbabilityMeasure (θs N)]
     {θ : Measure ℝ} [IsProbabilityMeasure θ]
-    (hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ) atTop (𝓝 0))
-    {K : ℝ} (hK : 0 ≤ K)
-    (htail : ∀ t : ℝ, 0 < t → ∀ᶠ N : ℕ in atTop, θs N (Iio t) ≤ ENNReal.ofReal (K * t))
-    {t : ℝ} (ht : 0 < t) :
-    θ (Iic t) ≤ ENNReal.ofReal (K * t) := by
-  -- For any `δ > 0`, show `θ.real (Iic t) ≤ K * (t + δ)`, then let `δ → 0⁺`.
-  suffices hreal : θ.real (Iic t) ≤ K * t by
-    calc θ (Iic t) = ENNReal.ofReal (θ.real (Iic t)) :=
-          (ENNReal.ofReal_toReal (measure_ne_top θ _)).symm
-      _ ≤ ENNReal.ofReal (K * t) := ENNReal.ofReal_le_ofReal hreal
-  refine le_of_forall_pos_le_add fun ε hε => ?_
-  set δ : ℝ := ε / (K + 1)
-  have hδ0 : 0 < δ := by positivity
-  -- Define the `(1 / δ)`-Lipschitz tent `f(x) = max 0 (min 1 ((t + δ - x) / δ))`
-  let f : ℝ → ℝ := fun x => max 0 (min 1 ((t + δ - x) / δ))
-  have hf_bounds : ∀ x : ℝ, 0 ≤ f x ∧ f x ≤ 1 := fun x =>
-    ⟨le_max_left _ _, max_le zero_le_one (min_le_left _ _)⟩
-  set K_lip : NNReal := ⟨δ⁻¹, inv_nonneg.2 hδ0.le⟩
-  have hf_lip : LipschitzWith K_lip f := by
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    simp only [Real.dist_eq]
-    have h1 : |max (0 : ℝ) (min 1 ((t + δ - x) / δ)) - max (0 : ℝ) (min 1 ((t + δ - y) / δ))| ≤
-        |min (1 : ℝ) ((t + δ - x) / δ) - min (1 : ℝ) ((t + δ - y) / δ)| := by
-      rw [max_comm 0, max_comm 0]
-      exact abs_max_sub_max_le_abs _ _ _
-    have h2 : |min (1 : ℝ) ((t + δ - x) / δ) - min (1 : ℝ) ((t + δ - y) / δ)| ≤
-        |(t + δ - x) / δ - (t + δ - y) / δ| := by
-      set a := (t + δ - x) / δ; set b := (t + δ - y) / δ
-      rcases le_total 1 a with ha | ha <;> rcases le_total 1 b with hb | hb
-      · rw [min_eq_left ha, min_eq_left hb, sub_self, abs_zero]; exact abs_nonneg _
-      · rw [min_eq_left ha, min_eq_right hb, abs_of_nonneg (by linarith),
-          abs_of_nonneg (by linarith)]; linarith
-      · rw [min_eq_right ha, min_eq_left hb, abs_of_nonpos (by linarith),
-          abs_of_nonpos (by linarith)]; linarith
-      · rw [min_eq_right ha, min_eq_right hb]
-    have h3 : |(t + δ - x) / δ - (t + δ - y) / δ| = δ⁻¹ * |x - y| := by
-      rw [show (t + δ - x) / δ - (t + δ - y) / δ = δ⁻¹ * (y - x) by field_simp; ring,
-        abs_mul, abs_of_pos (inv_pos.2 hδ0), abs_sub_comm]
-    exact (h1.trans h2).trans_eq h3
-  have hf_int : ∀ (ρ : Measure ℝ) [IsProbabilityMeasure ρ], Integrable f ρ := fun ρ _ =>
-    Integrable.of_bound hf_lip.continuous.aestronglyMeasurable 1
-      (Eventually.of_forall fun x => by
-        rw [Real.norm_eq_abs, abs_of_nonneg (hf_bounds x).1]; exact (hf_bounds x).2)
-  -- `θ.real (Iic t) ≤ ∫ f dθ` since `1_{Iic t} ≤ f`
-  have hlo : θ.real (Iic t) ≤ ∫ x, f x ∂θ := by
-    have h1 : ∫ x, (Iic t).indicator (1 : ℝ → ℝ) x ∂θ = θ.real (Iic t) :=
-      integral_indicator_one measurableSet_Iic
-    rw [← h1]
-    refine integral_mono ((integrable_const (1 : ℝ)).indicator measurableSet_Iic) (hf_int θ)
-      fun x => ?_
-    by_cases hx : x ∈ Iic t
-    · rw [Set.indicator_of_mem hx, Pi.one_apply]
-      have hge1 : 1 ≤ (t + δ - x) / δ := (one_le_div hδ0).2 (by linarith [Set.mem_Iic.1 hx])
-      dsimp only [f]
-      rw [min_eq_left hge1, max_eq_right zero_le_one]
-    · rw [Set.indicator_of_notMem hx]; exact (hf_bounds x).1
-  -- For each `N`, `∫ f d(θs N) ≤ (θs N).real (Iio (t + δ))` since `f ≤ 1_{Iio (t + δ)}`
-  have hhi : ∀ N, ∫ x, f x ∂(θs N) ≤ (θs N).real (Iio (t + δ)) := fun N => by
-    have h1 : ∫ x, (Iio (t + δ)).indicator (1 : ℝ → ℝ) x ∂(θs N) =
-        (θs N).real (Iio (t + δ)) := integral_indicator_one measurableSet_Iio
-    rw [← h1]
-    refine integral_mono (hf_int (θs N))
-      ((integrable_const (1 : ℝ)).indicator measurableSet_Iio) fun x => ?_
-    by_cases hx : x ∈ Iio (t + δ)
-    · rw [Set.indicator_of_mem hx, Pi.one_apply]; exact (hf_bounds x).2
-    · rw [Set.indicator_of_notMem hx]
-      have hle0 : (t + δ - x) / δ ≤ 0 :=
-        div_nonpos_of_nonpos_of_nonneg (by linarith [Set.mem_Iio.not.1 hx]) hδ0.le
-      dsimp only [f]
-      rw [max_eq_left ((min_le_right _ _).trans hle0)]
-  -- By (7.61), `∫ f d(θs N) → ∫ f dθ`
-  have hlim : Tendsto (fun N => ∫ x, f x ∂(θs N)) atTop (𝓝 (∫ x, f x ∂θ)) := by
-    rw [Metric.tendsto_nhds]
-    intro η hη
-    have hrad : 0 < ENNReal.ofReal ((δ * η / 2) ^ 2) := ENNReal.ofReal_pos.2 (by positivity)
-    filter_upwards [(ENNReal.tendsto_nhds_zero.1 hΔ) _ hrad] with N hN
-    have hsq := ofReal_sq_integral_sub_le_transportCost (μ := θs N) (ν := θ)
-      hf_lip (hf_int (θs N)) (hf_int θ)
-    have hle : (∫ x, f x ∂(θs N) - ∫ x, f x ∂θ) ^ 2 ≤ (η / 2) ^ 2 := by
-      have h1 : ENNReal.ofReal ((∫ x, f x ∂(θs N) - ∫ x, f x ∂θ) ^ 2) ≤
-          ENNReal.ofReal ((η / 2) ^ 2) := by
-        have hKeq : (K_lip : ℝ≥0∞) ^ 2 = ENNReal.ofReal (δ⁻¹ ^ 2) := by
-          rw [← ENNReal.coe_pow, ← ENNReal.ofReal_coe_nnreal]; push_cast; rfl
-        calc ENNReal.ofReal ((∫ x, f x ∂(θs N) - ∫ x, f x ∂θ) ^ 2)
-            ≤ (K_lip : ℝ≥0∞) ^ 2 *
-                transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ := hsq
-          _ ≤ ENNReal.ofReal (δ⁻¹ ^ 2) * ENNReal.ofReal ((δ * η / 2) ^ 2) := by
-              rw [hKeq]; exact mul_le_mul_right hN _
-          _ = ENNReal.ofReal ((η / 2) ^ 2) := by
-              rw [← ENNReal.ofReal_mul (sq_nonneg _)]
-              congr 1; field_simp
-      exact (ENNReal.ofReal_le_ofReal_iff (sq_nonneg _)).1 h1
-    rw [Real.dist_eq]
-    nlinarith [sq_abs (∫ x, f x ∂(θs N) - ∫ x, f x ∂θ),
-      abs_nonneg (∫ x, f x ∂(θs N) - ∫ x, f x ∂θ)]
-  -- Pick `N` large so `∫ f dθ ≤ ∫ f d(θs N) + δ` and `(θs N).real (Iio (t + δ)) ≤ K * (t + δ)`
-  have hclose := hlim.eventually (Metric.ball_mem_nhds (∫ x, f x ∂θ) hδ0)
-  obtain ⟨N, hN_close, hN_tail⟩ := (hclose.and (htail (t + δ) (by linarith))).exists
-  have h1 : ∫ x, f x ∂θ ≤ ∫ x, f x ∂(θs N) + δ := by
-    have := (Metric.mem_ball.1 hN_close).le
-    rw [Real.dist_eq, abs_le] at this
-    linarith
-  have h2 : (θs N).real (Iio (t + δ)) ≤ K * (t + δ) :=
-    ENNReal.toReal_le_of_le_ofReal (mul_nonneg hK (by linarith)) hN_tail
-  have hKδ : (K + 1) * δ = ε := mul_div_cancel₀ ε (by positivity)
-  linarith [hhi N]
+    (hΔ : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ) L (𝓝 0))
+    {K : ℝ} (htail : ∀ t : ℝ, 0 < t → ∀ᶠ N in L, θs N (Iio t) ≤ ENNReal.ofReal (K * t))
+    {t : ℝ} (ht : 0 < t) : θ (Iic t) ≤ ENNReal.ofReal (K * t) := by
+  have hcont : ContinuousWithinAt (fun s => ENNReal.ofReal (K * s)) (Ioi t) t :=
+    (ENNReal.continuous_ofReal.comp (continuous_const_mul K)).continuousWithinAt
+  refine ge_of_tendsto hcont (eventually_mem_nhdsWithin.mono fun s (hs : t < s) => ?_)
+  exact (measure_mono (Set.Iic_subset_Iio.2 hs)).trans
+    (measure_le_of_tendsto_transportCost_edist_sq hΔ isOpen_Iio (htail s (ht.trans hs)))
 
 /-- **Log-integrability and a.e. positivity from a linear small-ball bound and finite moment:**
 if `θ` is a probability measure supported on `[0, ∞)` with finite second moment and
 `θ (Iic t) ≤ ENNReal.ofReal (K * t)` for all `t > 0`, then:
 1. `∀ᵐ x ∂θ, 0 < x` (no atom at `0`);
 2. `Integrable (fun x : ℝ => x) θ`;
-3. `Integrable (fun x : ℝ => log x) θ`. -/
+3. `Integrable (fun x : ℝ => log x) θ`.
+
+This is the case `c = 1` of `ProbabilityTheory.ae_pos_and_integrable_log_of_measureReal_le_le`. -/
 theorem ae_pos_and_integrable_log_of_smallBall
     {θ : Measure ℝ} [IsProbabilityMeasure θ]
     (hsupp : θ (Ici (0 : ℝ)) = 1)
     (hmom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ < ⊤)
-    {K : ℝ} (hK : 0 ≤ K)
-    (hball : ∀ t : ℝ, 0 < t → θ (Iic t) ≤ ENNReal.ofReal (K * t)) :
+    {K : ℝ} (hball : ∀ t : ℝ, 0 < t → θ (Iic t) ≤ ENNReal.ofReal (K * t)) :
     (∀ᵐ x ∂θ, 0 < x) ∧ Integrable (fun x : ℝ => x) θ ∧
       Integrable (fun x : ℝ => log x) θ := by
-  have hae_nn : ∀ᵐ x ∂θ, 0 ≤ x :=
-    ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Ici).2 hsupp)
-  -- (1) `θ {0} = 0`, hence `0 < x` a.e.
-  have hzero : θ ({0} : Set ℝ) = 0 := by
-    refine le_antisymm ?_ zero_le
-    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
-    rw [zero_add]
-    have hε0 : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
-    set t : ℝ := (ε : ℝ) / (K + 1)
-    have ht0 : 0 < t := by positivity
-    calc θ ({0} : Set ℝ) ≤ θ (Iic t) :=
-          measure_mono fun x hx => by
-            rw [Set.mem_singleton_iff] at hx
-            rw [hx]; exact ht0.le
-      _ ≤ ENNReal.ofReal (K * t) := hball t ht0
-      _ ≤ ENNReal.ofReal (ε : ℝ) := ENNReal.ofReal_le_ofReal (by
-          rw [show K * t = (K / (K + 1)) * (ε : ℝ) by dsimp only [t]; ring]
-          exact mul_le_of_le_one_left hε0.le ((div_le_one (by positivity)).2 (by linarith)))
-      _ = (ε : ℝ≥0∞) := ENNReal.ofReal_coe_nnreal
-  have hae_pos : ∀ᵐ x ∂θ, 0 < x := by
-    have hne : ∀ᵐ x ∂θ, x ≠ 0 := by rwa [ae_iff, show {x : ℝ | ¬x ≠ 0} = {0} by ext; simp]
-    filter_upwards [hae_nn, hne] with x hx0 hne0
-    exact lt_of_le_of_ne hx0 (Ne.symm hne0)
-  -- (2) `Integrable id θ` from finite second moment (`x ≤ 1 + x²`)
   have hint_id : Integrable (fun x : ℝ => x) θ := by
     refine ⟨aestronglyMeasurable_id, ?_⟩
     rw [hasFiniteIntegral_iff_enorm]
-    have hle : ∀ x : ℝ, ‖x‖ₑ ≤ 1 + ‖x‖ₑ ^ (2 : ℝ) := fun x => by
-      rcases le_total ‖x‖ₑ 1 with h1 | h1
-      · exact h1.trans le_self_add
-      · refine le_trans ?_ le_add_self
-        calc ‖x‖ₑ = ‖x‖ₑ ^ (1 : ℝ) := (ENNReal.rpow_one _).symm
-          _ ≤ ‖x‖ₑ ^ (2 : ℝ) := ENNReal.rpow_le_rpow_of_exponent_le h1 (by norm_num)
-    exact (lintegral_mono hle).trans_lt (by
-      rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one]
-      exact ENNReal.add_lt_top.2 ⟨ENNReal.one_lt_top, hmom2⟩)
-  -- (3) `Integrable log θ`: `|log x| ≤ x + x ^ (-1/2)`, and `∫⁻ x^(-1/2) < ⊤` from `hball`
-  have hint_neg : ∫⁻ x, ENNReal.ofReal (x ^ (-(1 / 2 : ℝ))) ∂θ < ⊤ := by
-    have hf : Measurable fun x : ℝ => x ^ (-(1 / 2 : ℝ)) := measurable_id.pow_const _
-    have hnn : ∀ᵐ x ∂θ, 0 ≤ x ^ (-(1 / 2 : ℝ)) := hae_nn.mono fun x hx => rpow_nonneg hx _
-    rw [lintegral_eq_lintegral_meas_lt θ hnn hf.aemeasurable]
-    have htail_t : ∀ t : ℝ, 0 < t →
-        θ {x : ℝ | t < x ^ (-(1 / 2 : ℝ))} ≤ ENNReal.ofReal (K * t ^ (-2 : ℝ)) := fun t ht => by
-      have hsub : {x : ℝ | t < x ^ (-(1 / 2 : ℝ))} ⊆ Iic (t ^ (-2 : ℝ)) := by
-        intro x hx
-        simp only [Set.mem_ofPred_eq] at hx
-        by_cases hx0 : x ≤ 0
-        · exact hx0.trans (rpow_nonneg ht.le _)
-        · push Not at hx0
-          have h1 : x ^ (1 / 2 : ℝ) < t⁻¹ := by
-            rw [rpow_neg hx0.le] at hx
-            exact (lt_inv_comm₀ ht (rpow_pos_of_pos hx0 _)).1 hx
-          have h2 : x < (t⁻¹) ^ (2 : ℝ) := by
-            have := rpow_lt_rpow (rpow_nonneg hx0.le _) h1 two_pos
-            rwa [← rpow_mul hx0.le, show (1 / 2 : ℝ) * 2 = 1 by norm_num, rpow_one] at this
-          rw [inv_rpow ht.le, ← rpow_neg ht.le] at h2
-          exact h2.le
-      exact (measure_mono hsub).trans (hball _ (rpow_pos_of_pos ht _))
-    calc ∫⁻ t in Ioi (0 : ℝ), θ {x : ℝ | t < x ^ (-(1 / 2 : ℝ))}
-        ≤ (∫⁻ _t in Ioc (0 : ℝ) 1, θ Set.univ) +
-            ∫⁻ t in Ioi (1 : ℝ), ENNReal.ofReal (K * t ^ (-2 : ℝ)) := by
-          rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, lintegral_union measurableSet_Ioi
-            (Ioc_disjoint_Ioi le_rfl)]
-          exact add_le_add (lintegral_mono fun _ => measure_mono (Set.subset_univ _))
-            (setLIntegral_mono' measurableSet_Ioi fun t ht => htail_t t (zero_lt_one.trans ht))
-      _ < ⊤ := ENNReal.add_lt_top.2 ⟨by simp,
-          ((integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) zero_lt_one).const_mul K
-            |>.lintegral_lt_top)⟩
-  have hint_neg' : Integrable (fun x : ℝ => x ^ (-(1 / 2 : ℝ))) θ :=
-    (lintegral_ofReal_ne_top_iff_integrable (measurable_id.pow_const _).aestronglyMeasurable
-      (hae_nn.mono fun x hx => rpow_nonneg hx _)).1 hint_neg.ne
-  have hint_log : Integrable (fun x : ℝ => log x) θ := by
-    refine Integrable.mono' ((hint_id.add (hint_neg'.const_mul 2)).add (integrable_const (1 : ℝ)))
-      measurable_log.aestronglyMeasurable (hae_pos.mono fun x hx => ?_)
-    simp only [Pi.add_apply, Real.norm_eq_abs, abs_le]
-    refine ⟨?_, ?_⟩
-    · have h1 : log (x ^ (-(1 / 2 : ℝ))) ≤ x ^ (-(1 / 2 : ℝ)) :=
-        (log_le_sub_one_of_pos (rpow_pos_of_pos hx _)).trans (by linarith)
-      rw [log_rpow hx] at h1
-      have : 0 ≤ x := hx.le
-      linarith
-    · have h1 : log x ≤ x := (log_le_sub_one_of_pos hx).trans (by linarith)
-      have h2 : 0 ≤ x ^ (-(1 / 2 : ℝ)) := rpow_nonneg hx.le _
-      linarith
-  exact ⟨hae_pos, hint_id, hint_log⟩
+    simpa using lintegral_rpow_lt_top_of_exponent_le zero_le_one one_le_two hmom2
+  have hx₀ : 0 < (|K| + 1)⁻¹ := by positivity
+  have h := ProbabilityTheory.ae_pos_and_integrable_log_of_measureReal_le_le hint_id
+    ((mem_ae_iff_prob_eq_one measurableSet_Ici).2 hsupp) hx₀ zero_lt_one fun t ht _ => by
+      rw [rpow_one, div_inv_eq_mul, mul_comm]
+      exact ENNReal.toReal_le_of_le_ofReal (by positivity) ((hball t ht).trans
+        (ENNReal.ofReal_le_ofReal (by gcongr; linarith [le_abs_self K])))
+  exact ⟨h.1, hint_id, h.2⟩
 
 /-- **General small-ball bound for a single column ratio `u_{N, M}(j)` at scale `γ`** (Talagrand,
 Section 7.6, source line 17342): for any `N ≥ 1`, `M ≥ N + 1`, `γ ≥ 1`, slack `s > 0` with
@@ -2001,10 +1817,7 @@ theorem measure_colRatio_lt_le_of_slack {N M : ℕ} {γ s : ℝ} (hN : 1 ≤ N) 
   let S : (Fin N → Fin M → ℝ) × (Fin N → ℝ) → ℝ := fun p =>
     1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ.erase j, k)
   have hS_meas : Measurable S := by fun_prop
-  have hae_P : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
-    ((measurePreserving_eval (fun _ : Fin M => weightLaw[γ]) y).comp
-      (measurePreserving_eval (fun _ : Fin N =>
-        Measure.pi fun _ : Fin M => weightLaw[γ]) x)).quasiMeasurePreserving.ae hpos_w
+  have hae_P : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_forall_forall_pi_pi hpos_w
   have hae_Q : ∀ᵐ c ∂Qu, ∀ k, 0 < c k := ae_all_iff.2 fun k =>
     (measurePreserving_eval (fun _ : Fin N => weightLaw[γ]) k).quasiMeasurePreserving.ae hpos_w
   have hsub' : ∀ᵐ p ∂(P.prod Qu), (S p)⁻¹ < t → ENNReal.ofReal t⁻¹ ≤ ENNReal.ofReal (S p) := by
@@ -2216,10 +2029,7 @@ theorem measure_rowRatio_lt_le_uniformCost {α β : ℝ} (hα : 0 < α) (hβ0 : 
   -- `∑ j, r j * u(j) ≤ ∑ j, r j` a.e., so `(∑ r u)⁻¹ < t` implies `t⁻¹ ≤ ∑ j, r j`
   let Rsum : (Fin N → Fin M → ℝ) × (Fin M → ℝ) → ℝ := fun p => ∑ j : Fin M, p.2 j
   have hR_meas : Measurable Rsum := by fun_prop
-  have hae_P : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
-    ((measurePreserving_eval (fun _ : Fin M => weightLaw[β * (N : ℝ)]) y).comp
-      (measurePreserving_eval (fun _ : Fin N =>
-        Measure.pi fun _ : Fin M => weightLaw[β * (N : ℝ)]) x)).quasiMeasurePreserving.ae hpos_w
+  have hae_P : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_forall_forall_pi_pi hpos_w
   have hae_Q : ∀ᵐ r ∂Qw, ∀ j, 0 < r j := ae_all_iff.2 fun j =>
     (measurePreserving_eval (fun _ : Fin M => weightLaw[β * (N : ℝ)]) j).quasiMeasurePreserving.ae
       hpos_w
@@ -2338,7 +2148,7 @@ private lemma exists_smallBall_of_tendsto_colRatio {α β : ℝ} (hα : 0 < α) 
       rw [Measure.map_apply (hmeas k) measurableSet_Iio]
       exact hk ⟨0, hMpos k⟩ s hs
   exact ⟨Ku, hKu0, fun t ht =>
-    measure_Iic_le_of_tendsto_transportCost_edist_sq hΔ hKu0 htail ht⟩
+    measure_Iic_le_of_tendsto_transportCost_edist_sq hΔ htail ht⟩
 
 /-- Small-ball bound for any `Δ`-limit `ν` of the row-ratio laws `L(w_{N, M(N)}(i))`. -/
 private lemma smallBall_of_tendsto_rowRatio {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
@@ -2372,7 +2182,7 @@ private lemma smallBall_of_tendsto_rowRatio {α β : ℝ} (hα : 0 < α) (hβ0 :
     dsimp only [θw]
     rw [Measure.map_apply (hmeas k) measurableSet_Iio]
     exact hk ⟨0, Nat.succ_pos k⟩ s hs
-  exact measure_Iic_le_of_tendsto_transportCost_edist_sq hΔ (by positivity) htail ht
+  exact measure_Iic_le_of_tendsto_transportCost_edist_sq hΔ htail ht
 
 /-- **Regularity-free refutation of the printed formula (7.13) for the fixed point `(μ, ν)` of
 Theorem 7.1.2** (notes Proposition 1 & Corollary 2, without assuming `hμ_pos`, `hμ_log`, `hν_pos`,
@@ -2409,62 +2219,39 @@ theorem not_tendsto_freeEnergy_of_fixedPoint
           log (Z[a](Finset.univ, Finset.univ))
           ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
       atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - ∫ x, log x ∂ν)) := by
-  obtain ⟨Ku, hKu0, hball_u⟩ := exists_smallBall_of_tendsto_colRatio hα hβ0 hβ80 hlim_u
+  obtain ⟨Ku, -, hball_u⟩ := exists_smallBall_of_tendsto_colRatio hα hβ0 hβ80 hlim_u
   have hball_w : ∀ t : ℝ, 0 < t → ν (Iic t) ≤ ENNReal.ofReal (((1 + α) / β) * t) := fun t ht =>
     smallBall_of_tendsto_rowRatio hα hβ0 hlim_w ht
   have hμ_supp' : μ (Ici (0 : ℝ)) = 1 :=
     le_antisymm prob_le_one (hμ_supp ▸ measure_mono fun _ hx => hx.1)
-  have hμ_mom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂μ < ⊤ := by
-    have hae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
-      ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ_supp)
-    calc ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂μ ≤ ∫⁻ _ : ℝ, (1 : ℝ≥0∞) ∂μ :=
-          lintegral_mono_ae (hae.mono fun x hx => by
-            rw [Real.enorm_eq_ofReal hx.1]
-            exact (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_one.2 hx.2) (by norm_num)).trans
-              (by simp))
-      _ = 1 := by simp
-      _ < ⊤ := ENNReal.one_lt_top
-  obtain ⟨hμ_pos, -, hμ_log⟩ := ae_pos_and_integrable_log_of_smallBall hμ_supp' hμ_mom2 hKu0 hball_u
+  have hμ_mom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂μ < ⊤ :=
+    (lintegral_enorm_rpow_le_one_of_measure_Icc hμ_supp zero_le_two).trans_lt ENNReal.one_lt_top
+  obtain ⟨hμ_pos, -, hμ_log⟩ := ae_pos_and_integrable_log_of_smallBall hμ_supp' hμ_mom2 hball_u
   obtain ⟨hν_pos, hν_int, hν_log⟩ :=
-    ae_pos_and_integrable_log_of_smallBall hν_supp hν_mom2 (by positivity) hball_w
+    ae_pos_and_integrable_log_of_smallBall hν_supp hν_mom2 hball_w
   exact ⟨hμ_pos, hμ_log, hν_pos, hν_int, hν_log,
     not_tendsto_freeEnergy_of_isRowRatioLimitLaw hα hβ0 (by linarith) hα₀ hκ
       hμ_supp hμ_pos hμ_log hμ_mean hν_pos hν_int hν_log hA⟩
 
 /-- Clamped logarithm `x ↦ log (max δ (min R x))` is `δ⁻¹`-Lipschitz for `δ > 0`. -/
-private lemma lipschitzWith_log_clamp {δ R : ℝ} (hδ0 : 0 < δ) :
-    LipschitzWith ⟨δ⁻¹, inv_nonneg.2 hδ0.le⟩ (fun x : ℝ => log (max δ (min R x))) := by
-  refine LipschitzWith.of_dist_le_mul fun x y => ?_
-  simp only [Real.dist_eq]
-  set a := max δ (min R x); set b := max δ (min R y)
-  have ha : δ ≤ a := le_max_left _ _
-  have hb : δ ≤ b := le_max_left _ _
-  have hlog_le_of : ∀ u v : ℝ, δ ≤ u → δ ≤ v → u ≤ v → |log u - log v| ≤ δ⁻¹ * |u - v| := by
-    intro u v hu hv huv
-    rw [abs_of_nonpos (sub_nonpos.2 (log_le_log (hδ0.trans_le hu) huv)),
-      abs_of_nonpos (sub_nonpos.2 huv), neg_sub, neg_sub,
-      ← log_div (hδ0.trans_le hv).ne' (hδ0.trans_le hu).ne']
-    calc log (v / u) ≤ v / u - 1 :=
-          log_le_sub_one_of_pos (div_pos (hδ0.trans_le hv) (hδ0.trans_le hu))
-      _ = u⁻¹ * (v - u) := by field_simp [(hδ0.trans_le hu).ne']
-      _ ≤ δ⁻¹ * (v - u) := mul_le_mul_of_nonneg_right (inv_anti₀ hδ0 hu) (sub_nonneg.2 huv)
-  have hlog : |log a - log b| ≤ δ⁻¹ * |a - b| := by
-    rcases le_total a b with hle | hle
-    · exact hlog_le_of a b ha hb hle
-    · rw [abs_sub_comm (log a), abs_sub_comm a]; exact hlog_le_of b a hb ha hle
-  have hclamp : |a - b| ≤ |x - y| := by
-    have h1 : |max δ (min R x) - max δ (min R y)| ≤ |min R x - min R y| := by
-      rw [max_comm δ, max_comm δ]; exact abs_max_sub_max_le_abs _ _ _
-    have h2 : |min R x - min R y| ≤ |x - y| := by
-      rcases le_total R x with hx | hx <;> rcases le_total R y with hy | hy
-      · rw [min_eq_left hx, min_eq_left hy, sub_self, abs_zero]; exact abs_nonneg _
-      · rw [min_eq_left hx, min_eq_right hy, abs_of_nonneg (by linarith),
-          abs_of_nonneg (by linarith)]; linarith
-      · rw [min_eq_right hx, min_eq_left hy, abs_of_nonpos (by linarith),
-          abs_of_nonpos (by linarith)]; linarith
-      · rw [min_eq_right hx, min_eq_right hy]
-    exact h1.trans h2
-  exact hlog.trans (mul_le_mul_of_nonneg_left hclamp (inv_nonneg.2 hδ0.le))
+private lemma lipschitzWith_log_clamp {δ : ℝ} (hδ0 : 0 < δ) (R : ℝ) :
+    LipschitzWith δ.toNNReal⁻¹ (fun x : ℝ => log (max δ (min R x))) := by
+  have hclamp : LipschitzWith 1 fun x : ℝ => max δ (min R x) :=
+    (LipschitzWith.id.const_min R).const_max δ
+  have h := (Real.lipschitzOnWith_log_Ici (Real.toNNReal_pos.2 hδ0)).comp
+    (hclamp.lipschitzOnWith (s := Set.univ)) fun x _ => by
+      rw [Set.mem_Ici, Real.coe_toNNReal δ hδ0.le]; exact le_max_left _ _
+  rwa [mul_one, lipschitzOnWith_univ] at h
+
+/-- The clamped logarithm is bounded, hence integrable for every finite measure. -/
+private lemma integrable_log_clamp (ρ : Measure ℝ) [IsFiniteMeasure ρ] {δ R : ℝ} (hδ0 : 0 < δ)
+    (hδR : δ ≤ R) : Integrable (fun x : ℝ => log (max δ (min R x))) ρ :=
+  Integrable.of_bound (lipschitzWith_log_clamp hδ0 R).continuous.aestronglyMeasurable
+    (max |log δ| |log R|) (Eventually.of_forall fun x => by
+      rw [Real.norm_eq_abs]
+      have h1 : δ ≤ max δ (min R x) := le_max_left _ _
+      have h2 : max δ (min R x) ≤ R := max_le hδR (min_le_left _ _)
+      exact abs_le_max_abs_abs (log_le_log hδ0 h1) (log_le_log (hδ0.trans_le h1) h2))
 
 /-- Lower-tail layer-cake bound on `∫_{x < δ} (-log x) dρ` under a linear small-ball bound
 `ρ (Iio t) ≤ K * t`. -/
@@ -2562,33 +2349,14 @@ private lemma abs_integral_log_sub_clamped_le_of_smallBall
     (hρt : ∀ t : ℝ, 0 < t → ρ (Iio t) ≤ ENNReal.ofReal (K * t)) :
     |∫ x, log x ∂ρ - ∫ x, log (max δ (min R x)) ∂ρ| ≤
       2 * (K * (δ * (1 - log δ))) + M₂ / R := by
-  have hρ_ball : ∀ t : ℝ, 0 < t → ρ (Iic t) ≤ ENNReal.ofReal (K * t) := fun t ht => by
-    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
-    have hε0 : (0 : ℝ) < (ε : ℝ) := NNReal.coe_pos.2 hε
-    set η : ℝ := (ε : ℝ) / (K + 1)
-    have hη0 : 0 < η := by positivity
-    calc ρ (Iic t) ≤ ρ (Iio (t + η)) :=
-          measure_mono fun x hx => Set.mem_Iio.2 (by linarith [Set.mem_Iic.1 hx])
-      _ ≤ ENNReal.ofReal (K * (t + η)) := hρt (t + η) (by linarith)
-      _ = ENNReal.ofReal (K * t) + ENNReal.ofReal (K * η) := by
-          rw [mul_add, ENNReal.ofReal_add (mul_nonneg hK ht.le) (mul_nonneg hK hη0.le)]
-      _ ≤ ENNReal.ofReal (K * t) + (ε : ℝ≥0∞) := by
-          refine add_le_add le_rfl ?_
-          rw [← ENNReal.ofReal_coe_nnreal]
-          exact ENNReal.ofReal_le_ofReal (by
-            rw [show K * η = (K / (K + 1)) * (ε : ℝ) by dsimp only [η]; ring]
-            exact mul_le_of_le_one_left hε0.le ((div_le_one (by positivity)).2 (by linarith)))
+  have hρ_ball : ∀ t : ℝ, 0 < t → ρ (Iic t) ≤ ENNReal.ofReal (K * 2 * t) := fun t ht => by
+    rw [mul_assoc]
+    exact (measure_mono (Set.Iic_subset_Iio.2 (by linarith))).trans (hρt (2 * t) (by positivity))
   have hρ_mom_lt : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ρ < ⊤ := hρm.trans_lt ENNReal.ofReal_lt_top
   obtain ⟨hρ_pos, -, hρ_log⟩ :=
-    ae_pos_and_integrable_log_of_smallBall hρs hρ_mom_lt hK hρ_ball
+    ae_pos_and_integrable_log_of_smallBall hρs hρ_mom_lt hρ_ball
   let g : ℝ → ℝ := fun x => log (max δ (min R x))
-  have hg_int : Integrable g ρ :=
-    Integrable.of_bound (lipschitzWith_log_clamp hδ0).continuous.aestronglyMeasurable
-      (max |log δ| |log R|) (Eventually.of_forall fun x => by
-        rw [Real.norm_eq_abs]
-        have h1 : δ ≤ max δ (min R x) := le_max_left _ _
-        have h2 : max δ (min R x) ≤ R := max_le (hδ1.trans hR1) (min_le_left _ _)
-        exact abs_le_max_abs_abs (log_le_log hδ0 h1) (log_le_log (hδ0.trans_le h1) h2))
+  have hg_int : Integrable g ρ := integrable_log_clamp ρ hδ0 (hδ1.trans hR1)
   rw [← integral_sub hρ_log hg_int]
   refine (abs_integral_le_integral_abs).trans ?_
   have hpt : ∀ᵐ x ∂ρ, |log x - g x| ≤
@@ -2669,7 +2437,7 @@ theorem tendsto_integral_log_of_tendsto_transportCost_edist_sq
     Tendsto (fun N => ∫ x, log x ∂(θs N)) atTop (𝓝 (∫ x, log x ∂θ)) := by
   have hθ_ball : ∀ t : ℝ, 0 < t → θ (Iio t) ≤ ENNReal.ofReal (K * t) := fun t ht =>
     (measure_mono Set.Iio_subset_Iic_self).trans
-      (measure_Iic_le_of_tendsto_transportCost_edist_sq hΔ hK
+      (measure_Iic_le_of_tendsto_transportCost_edist_sq hΔ
         (fun s hs => htail.mono fun _ h => h s hs) ht)
   set M₂ : ℝ := max C₂ (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ).toReal
   have hM₂0 : 0 ≤ M₂ := hC₂.trans (le_max_left _ _)
@@ -2719,38 +2487,17 @@ theorem tendsto_integral_log_of_tendsto_transportCost_edist_sq
     have h2 := (div_lt_iff₀ hε).1 h1
     linarith
   let g : ℝ → ℝ := fun x => log (max δ (min R x))
-  set Kg : NNReal := ⟨δ⁻¹, inv_nonneg.2 hδ0.le⟩
-  have hg_lip : LipschitzWith Kg g := lipschitzWith_log_clamp hδ0
   have hg_int : ∀ (ρ : Measure ℝ) [IsProbabilityMeasure ρ], Integrable g ρ := fun ρ _ =>
-    Integrable.of_bound hg_lip.continuous.aestronglyMeasurable (max |log δ| |log R|)
-      (Eventually.of_forall fun x => by
-        rw [Real.norm_eq_abs]
-        have h1 : δ ≤ max δ (min R x) := le_max_left _ _
-        have h2 : max δ (min R x) ≤ R := max_le (hδ1.trans hR1) (min_le_left _ _)
-        exact abs_le_max_abs_abs (log_le_log hδ0 h1) (log_le_log (hδ0.trans_le h1) h2))
+    integrable_log_clamp ρ hδ0 (hδ1.trans hR1)
+  have hg_lim := tendsto_integral_of_tendsto_transportCost_edist_sq hΔ
+    (lipschitzWith_log_clamp hδ0 R) (fun N => hg_int (θs N)) (hg_int θ)
   have hθ_err := abs_integral_log_sub_clamped_le_of_smallBall hK hM₂0 hδ0 hδ1 hR1
     hθ_supp hθ_m2 hθ_ball
-  have hΔ_ev := (ENNReal.tendsto_nhds_zero.1 hΔ) (ENNReal.ofReal ((δ * ε / 3) ^ 2))
-    (ENNReal.ofReal_pos.2 (by positivity))
-  filter_upwards [hθs_supp, hθs_mom2, htail, hΔ_ev] with N hNs hNm hNt hNΔ
+  filter_upwards [hθs_supp, hθs_mom2, htail, Metric.tendsto_nhds.1 hg_lim (ε / 3) (by positivity)]
+    with N hNs hNm hNt hg_diff
+  rw [Real.dist_eq] at hg_diff
   have hN_err := abs_integral_log_sub_clamped_le_of_smallBall hK hM₂0 hδ0 hδ1 hR1 hNs
     (hNm.trans (ENNReal.ofReal_le_ofReal (le_max_left _ _))) hNt
-  have hsq := ofReal_sq_integral_sub_le_transportCost (μ := θs N) (ν := θ)
-    hg_lip (hg_int (θs N)) (hg_int θ)
-  have hg_diff : |∫ x, g x ∂(θs N) - ∫ x, g x ∂θ| ≤ ε / 3 := by
-    have hKeq : (Kg : ℝ≥0∞) ^ 2 = ENNReal.ofReal (δ⁻¹ ^ 2) := by
-      rw [← ENNReal.coe_pow, ← ENNReal.ofReal_coe_nnreal]; push_cast; rfl
-    have h1 : ENNReal.ofReal ((∫ x, g x ∂(θs N) - ∫ x, g x ∂θ) ^ 2) ≤
-        ENNReal.ofReal ((ε / 3) ^ 2) := calc
-      ENNReal.ofReal ((∫ x, g x ∂(θs N) - ∫ x, g x ∂θ) ^ 2)
-          ≤ (Kg : ℝ≥0∞) ^ 2 * transportCost (fun x y : ℝ => edist x y ^ 2) (θs N) θ := hsq
-      _ ≤ ENNReal.ofReal (δ⁻¹ ^ 2) * ENNReal.ofReal ((δ * ε / 3) ^ 2) := by
-          rw [hKeq]; exact mul_le_mul_right hNΔ _
-      _ = ENNReal.ofReal ((ε / 3) ^ 2) := by
-          rw [← ENNReal.ofReal_mul (sq_nonneg _)]; congr 1; field_simp
-    have h2 : |∫ x, g x ∂(θs N) - ∫ x, g x ∂θ| ^ 2 ≤ (ε / 3) ^ 2 := by
-      rw [sq_abs]; exact (ENNReal.ofReal_le_ofReal_iff (sq_nonneg _)).1 h1
-    nlinarith [abs_nonneg (∫ x, g x ∂(θs N) - ∫ x, g x ∂θ)]
   rw [Real.dist_eq]
   have htri : |(∫ x, log x ∂(θs N)) - ∫ x, log x ∂θ| ≤
       |(∫ x, log x ∂(θs N)) - ∫ x, g x ∂(θs N)| +
@@ -2800,16 +2547,9 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost
     have hγ0 : 0 < β * ((n + 1 : ℕ) : ℝ) := by positivity
     have hpos_w : ∀ᵐ x ∂weightLaw[β * ((n + 1 : ℕ) : ℝ)], 0 < x :=
       (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1
-    have hae_P : ∀ᵐ a ∂(P (n + 1)), ∀ x y, 0 < a x y := ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
-      ((measurePreserving_eval (fun _ : Fin (M (n + 1)) => weightLaw[β * ((n + 1 : ℕ) : ℝ)]) y).comp
-        (measurePreserving_eval (fun _ : Fin (n + 1) =>
-          Measure.pi fun _ : Fin (M (n + 1)) =>
-            weightLaw[β * ((n + 1 : ℕ) : ℝ)]) x)).quasiMeasurePreserving.ae hpos_w
-    dsimp only [θs]
-    rw [Measure.map_apply (hmeas n) measurableSet_Ici,
-      ← prob_compl_eq_zero_iff ((hmeas n) measurableSet_Ici)]
-    change (P (n + 1)) {a | ¬(0 : ℝ) ≤ rowRatio[a](Finset.univ, Finset.univ, Fin.last n)} = 0
-    rw [← ae_iff]
+    have hae_P : ∀ᵐ a ∂(P (n + 1)), ∀ x y, 0 < a x y := ae_forall_forall_pi_pi hpos_w
+    refine (mem_ae_iff_prob_eq_one measurableSet_Ici).1
+      ((ae_map_iff (hmeas n).aemeasurable measurableSet_Ici).2 ?_)
     filter_upwards [hae_P] with a ha
     exact div_nonneg (Finset.embeddingSum_nonneg fun x _ y _ => (ha x y).le)
       (Finset.embeddingSum_nonneg fun x _ y _ => (ha x y).le)
@@ -3149,13 +2889,7 @@ private lemma tendsto_transportCost_colRatioZeroLaw_step {α β : ℝ} (hα : 0 
       atTop (𝓝 0) := by
   let M (N : ℕ) : ℕ := ⌊(N : ℝ) * (1 + α)⌋₊
   let D : ℕ := Nat.ceil (1 + α) + 1
-  have hdiff_le : ∀ n : ℕ, M (n + 1) - M n ≤ D := fun n => by
-    have h1 : (M (n + 1) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) * (1 + α) := Nat.floor_le (by positivity)
-    have h2 : (n : ℝ) * (1 + α) - 1 < (M n : ℝ) := Nat.sub_one_lt_floor _
-    have h3 : (1 + α : ℝ) ≤ Nat.ceil (1 + α) := Nat.le_ceil _
-    have h4 : (M (n + 1) : ℝ) < (M n : ℝ) + (D : ℝ) := by push_cast [D] at h1 ⊢; linarith
-    have h5 : M (n + 1) < M n + D := by exact_mod_cast h4
-    omega
+  have hdiff_le : ∀ n : ℕ, M (n + 1) - M n ≤ D := floor_natCast_succ_mul_sub_le (by positivity)
   have hM_succ_pos : ∀ n : ℕ, 0 < M (n + 1) := fun n => Nat.floor_pos.2 (by push_cast; nlinarith)
   let θ_row (n : ℕ) : Measure ℝ := colRatioZeroLaw (n + 1) (M (n + 1) - 1) (β * ((n + 1 : ℕ) : ℝ))
   let θ_mid (n : ℕ) : Measure ℝ := colRatioZeroLaw n (M (n + 1) - 1) (β * ((n + 1 : ℕ) : ℝ))
@@ -3215,10 +2949,8 @@ private lemma tendsto_transportCost_colRatioZeroLaw_step {α β : ℝ} (hα : 0 
     refine mul_le_mul_right (add_le_add hstep_col ?_) 2
     exact (transportCost_edist_sq_le_two_mul_add (θ_mid n) (θ_row n) μ).trans
       (mul_le_mul_right (add_le_add hstep_row le_rfl) 2)
-  have hM_atTop : Tendsto (fun n : ℕ => (M n : ℝ)) atTop atTop := by
-    refine tendsto_atTop_mono (fun n => (Nat.sub_one_lt_floor _).le) ?_
-    exact (tendsto_natCast_atTop_atTop.atTop_mul_const (by linarith : (0 : ℝ) < 1 + α)).atTop_add
-      tendsto_const_nhds
+  have hM_atTop : Tendsto (fun n : ℕ => (M n : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop.comp (tendsto_natCast_floor_mul_atTop (by positivity))
   have hlim1 : Tendsto (fun n : ℕ => (4 : ℝ≥0∞) ^ D * ENNReal.ofReal (1 / (M n : ℝ)))
       atTop (𝓝 0) := by
     have hreal : Tendsto (fun n : ℕ => (1 : ℝ) / (M n : ℝ)) atTop (𝓝 0) :=
@@ -3326,24 +3058,11 @@ theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost
           (-∫ x, log x ∂μ)| ≤ ε := by
   let M (N : ℕ) : ℕ := ⌊(N : ℝ) * (1 + α)⌋₊
   let D : ℕ := Nat.ceil (1 + α) + 1
-  have hdiff_le : ∀ n : ℕ, M (n + 1) - M n ≤ D := fun n => by
-    have h1 : (M (n + 1) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) * (1 + α) := Nat.floor_le (by positivity)
-    have h2 : (n : ℝ) * (1 + α) - 1 < (M n : ℝ) := Nat.sub_one_lt_floor _
-    have h3 : (1 + α : ℝ) ≤ Nat.ceil (1 + α) := Nat.le_ceil _
-    have h4 : (M (n + 1) : ℝ) < (M n : ℝ) + (D : ℝ) := by push_cast [D] at h1 ⊢; linarith
-    have h5 : M (n + 1) < M n + D := by exact_mod_cast h4
-    omega
+  have hdiff_le : ∀ n : ℕ, M (n + 1) - M n ≤ D := floor_natCast_succ_mul_sub_le (by positivity)
   have hμ_ici : μ (Ici (0 : ℝ)) = 1 :=
     le_antisymm prob_le_one (hμ_supp ▸ measure_mono fun _ hx => hx.1)
-  have hμ_mom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂μ < ⊤ := by
-    have hae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
-      ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ_supp)
-    calc ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂μ ≤ ∫⁻ _ : ℝ, (1 : ℝ≥0∞) ∂μ :=
-          lintegral_mono_ae (hae.mono fun x hx => by
-            rw [Real.enorm_eq_ofReal hx.1, ENNReal.rpow_two, ← ENNReal.ofReal_pow hx.1]
-            exact ENNReal.ofReal_le_one.2 (by nlinarith [hx.1, hx.2]))
-      _ = 1 := by simp
-      _ < ⊤ := ENNReal.one_lt_top
+  have hμ_mom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂μ < ⊤ :=
+    (lintegral_enorm_rpow_le_one_of_measure_Icc hμ_supp zero_le_two).trans_lt ENNReal.one_lt_top
   have hfixed : ∀ j : ℕ, j < D →
       Tendsto (fun n : ℕ =>
         -∫ a : Fin n → Fin (M n + j + 1) → ℝ,
@@ -3352,40 +3071,21 @@ theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost
         atTop (𝓝 (-∫ x, log x ∂μ)) := by
     intro j hjD
     let θs (n : ℕ) : Measure ℝ := colRatioZeroLaw n (M n + j) (β * ((n + 1 : ℕ) : ℝ))
-    have hsupp : ∀ᶠ n : ℕ in atTop, θs n (Ici (0 : ℝ)) = 1 := by
-      filter_upwards [eventually_ge_atTop 1] with n _
+    have hsupp : ∀ n, θs n (Icc (0 : ℝ) 1) = 1 := fun n => by
       have hγ0 : 0 < β * ((n + 1 : ℕ) : ℝ) := by positivity
-      have hae_P := ae_forall_forall_pi_pi (ι := Fin n) (κ := Fin (M n + j + 1))
-        ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1)
-      dsimp only [θs, colRatioZeroLaw]
-      rw [Measure.map_apply (measurable_colRatio_univ _) measurableSet_Ici,
-        ← prob_compl_eq_zero_iff ((measurable_colRatio_univ _) measurableSet_Ici)]
-      change weightMatrixLaw[Fin n, Fin (M n + j + 1), β * ((n + 1 : ℕ) : ℝ)]
-        {a | ¬(0 : ℝ) ≤ colRatio[a](Finset.univ, Finset.univ, ⟨0, Nat.succ_pos _⟩)} = 0
-      rw [← ae_iff]
-      exact hae_P.mono fun a ha => embeddingSum_erase_div_nonneg fun x _ y _ => (ha x y).le
-    have hmom2 : ∀ᶠ n : ℕ in atTop, ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂(θs n) ≤ ENNReal.ofReal 1 := by
-      filter_upwards [eventually_ge_atTop 1] with n _
-      have hγ0 : 0 < β * ((n + 1 : ℕ) : ℝ) := by positivity
-      have hae_P := ae_forall_forall_pi_pi (ι := Fin n) (κ := Fin (M n + j + 1))
-        ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1)
-      dsimp only [θs, colRatioZeroLaw]
-      rw [lintegral_map (continuous_enorm.measurable.pow_const _) (measurable_colRatio_univ _),
-        ENNReal.ofReal_one]
-      calc ∫⁻ a, ‖colRatio[a](Finset.univ, Finset.univ, ⟨0, Nat.succ_pos _⟩)‖ₑ ^ (2 : ℝ)
-              ∂weightMatrixLaw[Fin n, Fin (M n + j + 1), β * ((n + 1 : ℕ) : ℝ)]
-          ≤ ∫⁻ _a, (1 : ℝ≥0∞)
-              ∂weightMatrixLaw[Fin n, Fin (M n + j + 1), β * ((n + 1 : ℕ) : ℝ)] :=
-            lintegral_mono_ae (hae_P.mono fun a ha => by
-              have h0 := embeddingSum_erase_div_nonneg (S := Finset.univ) (T := Finset.univ)
-                (j := ⟨0, Nat.succ_pos _⟩) fun x _ y _ => (ha x y).le
-              have h1 := embeddingSum_erase_div_le_one (S := Finset.univ) (T := Finset.univ)
-                (j := ⟨0, Nat.succ_pos _⟩) fun x _ y _ => (ha x y).le
-              rw [Real.enorm_eq_ofReal h0, ENNReal.rpow_two, ← ENNReal.ofReal_pow h0]
-              exact ENNReal.ofReal_le_one.2 (by nlinarith))
-        _ = 1 := by rw [lintegral_const, measure_univ, one_mul]
-    have hlog_lim := tendsto_integral_log_of_tendsto_transportCost_edist_sq hsupp hμ_ici
-      zero_le_one hmom2 hμ_mom2 (by positivity)
+      refine (mem_ae_iff_prob_eq_one measurableSet_Icc).1
+        ((ae_map_iff (measurable_colRatio_univ _).aemeasurable measurableSet_Icc).2 ?_)
+      refine (ae_forall_forall_pi_pi (ι := Fin n) (κ := Fin (M n + j + 1))
+        ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1)).mono
+          fun a ha => ⟨embeddingSum_erase_div_nonneg fun x _ y _ => (ha x y).le,
+            embeddingSum_erase_div_le_one fun x _ y _ => (ha x y).le⟩
+    have hlog_lim := tendsto_integral_log_of_tendsto_transportCost_edist_sq
+      (Eventually.of_forall fun n =>
+        le_antisymm prob_le_one ((hsupp n).ge.trans (measure_mono Set.Icc_subset_Ici_self)))
+      hμ_ici zero_le_one
+      (Eventually.of_forall fun n => by
+        simpa using lintegral_enorm_rpow_le_one_of_measure_Icc (hsupp n) zero_le_two)
+      hμ_mom2 (by positivity)
       (eventually_colRatioZeroLaw_step_lt_le hα hβ0 hβ80 j)
       (tendsto_transportCost_colRatioZeroLaw_step hα hβ0 hlim_u hjD)
     refine hlog_lim.neg.congr fun n => ?_

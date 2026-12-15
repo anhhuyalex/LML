@@ -35,10 +35,6 @@ namespace SpinGlasses
 
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ] {β : ℝ}
 
-theorem integrable_comp_eval_pi {N : ℕ} {f : ℝ → ℝ} (hf : Integrable f μ) (i : Fin N) :
-    Integrable (fun h : Fin N → ℝ => f (h i)) (Measure.pi fun _ : Fin N => μ) :=
-  (measurePreserving_eval (fun _ : Fin N => μ) i).integrable_comp_of_integrable hf
-
 /-- The free entropy `log Z_N` of the random field Ising model is integrable for fields with a
 finite first moment. -/
 theorem integrable_log_rfimPartition (hμ : Integrable id μ) (N : ℕ) :
@@ -47,7 +43,7 @@ theorem integrable_log_rfimPartition (hμ : Integrable id μ) (N : ℕ) :
   have hB : Integrable (fun h : Fin N → ℝ => |β| * N / 2 + |β| * ∑ i, |h i|)
       (Measure.pi fun _ : Fin N => μ) :=
     (integrable_const _).add ((integrable_finsetSum _ fun i _ =>
-      integrable_comp_eval_pi (f := fun x => |x|) hμ.abs i).const_mul _)
+      integrable_comp_eval (μ := fun _ : Fin N => μ) (f := fun x => |x|) hμ.abs).const_mul _)
   exact integrable_log_sum_exp_of_abs_le (E := fun (h : Fin N → ℝ) (σ : Fin N → ℤˣ) =>
     β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
     (fun σ => (by fun_prop : Continuous fun h : Fin N → ℝ => β / (2 * N) *
@@ -61,29 +57,9 @@ theorem bddAbove_range_rfim_rs_potential (hμ : Integrable id μ) (hβ : 0 ≤ �
       -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ) := by
   refine ⟨Real.log 2 + β * ∫ h, |h| ∂μ + β / 2, ?_⟩
   rintro _ ⟨m, rfl⟩
-  have hab : Integrable (fun h : ℝ => |h|) μ := hμ.abs
-  have h1 : ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ ≤
-      ∫ h, ((Real.log 2 + β * |m|) + β * |h|) ∂μ := by
-    refine integral_mono (integrable_log_two_mul_cosh_mul_add hμ β m)
-      ((integrable_const _).add (hab.const_mul β)) fun h => ?_
-    have := Real.abs_log_two_mul_cosh_le (β * (h + m))
-    have h2 : |β * (h + m)| ≤ β * |h| + β * |m| := by
-      rw [abs_mul, abs_of_nonneg hβ, ← mul_add]
-      exact mul_le_mul_of_nonneg_left (abs_add_le _ _) hβ
-    linarith [(le_abs_self (Real.log (2 * Real.cosh (β * (h + m))))), this]
-  rw [integral_add (integrable_const _) (hab.const_mul β), integral_const,
-    integral_const_mul] at h1
-  simp only [probReal_univ, one_smul] at h1
+  have h1 := integral_log_two_mul_cosh_add_le (g := fun h : ℝ => β * h) (hμ.const_mul β) (β * m)
+  simp only [← mul_add, abs_mul, abs_of_nonneg hβ, integral_const_mul] at h1
   nlinarith [mul_nonneg hβ (sq_nonneg (|m| - 1)), sq_abs m]
-
-/-- The sample mean `N⁻¹ ∑ᵢ f (hᵢ)` of i.i.d. fields has the mean of `f`. -/
-theorem integral_inv_mul_sum_comp_eval {N : ℕ} (hN : N ≠ 0) {f : ℝ → ℝ} (hf : Integrable f μ) :
-    ∫ h : Fin N → ℝ, (N : ℝ)⁻¹ * ∑ i, f (h i) ∂(Measure.pi fun _ : Fin N => μ) =
-      ∫ x, f x ∂μ := by
-  rw [integral_const_mul, integral_finsetSum _ fun i _ => integrable_comp_eval_pi hf i]
-  simp only [fun i : Fin N => integral_comp_eval (μ := fun _ : Fin N => μ) (i := i)
-    hf.aestronglyMeasurable, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  field_simp
 
 /-- **Guerra's lower bound in expectation.** For `β ≥ 0`, every `N ≥ 1` and every `m`,
 `-β m² / 2 + 𝔼 log (2 cosh (β (h + m))) ≤ N⁻¹ 𝔼 log Z_N`. -/
@@ -93,11 +69,14 @@ theorem le_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ : 0 
       (N : ℝ)⁻¹ * ∫ h : Fin N → ℝ, Real.log (rfimPartition β h)
         ∂(Measure.pi fun _ : Fin N => μ) := by
   have hf := integrable_log_two_mul_cosh_mul_add hμ β m
-  have h1 := integral_inv_mul_sum_comp_eval hN hf
+  have : NeZero N := ⟨hN⟩
+  have h1 := ProbabilityTheory.integral_inv_card_smul_sum_comp_eval (ι := Fin N) hf
+  simp only [Fintype.card_fin, smul_eq_mul] at h1
   rw [← integral_const_mul]
   have hlhs : Integrable (fun h : Fin N → ℝ => (N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh
       (β * (h i + m)))) (Measure.pi fun _ : Fin N => μ) :=
-    ((integrable_finsetSum _ fun i _ => integrable_comp_eval_pi hf i)).const_mul _
+    (integrable_finsetSum _ fun i _ =>
+      integrable_comp_eval (μ := fun _ : Fin N => μ) hf).const_mul _
   calc -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ
       = ∫ h : Fin N → ℝ, ((N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * (h i + m))) -
           β * m ^ 2 / 2) ∂(Measure.pi fun _ : Fin N => μ) := by
@@ -128,8 +107,8 @@ theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι]
   set T : ι → (Fin N → ℝ) → ℝ := fun j h => |(N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh
     (β * (h i + m j))) - ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ| with hT
   have hTint : ∀ j, Integrable (T j) P := fun j =>
-    (((integrable_finsetSum _ fun i _ => integrable_comp_eval_pi
-      (integrable_log_two_mul_cosh_mul_add hμ β (m j)) i).const_mul _).sub
+    (((integrable_finsetSum _ fun i _ => integrable_comp_eval (μ := fun _ : Fin N => μ)
+      (integrable_log_two_mul_cosh_mul_add hμ β (m j))).const_mul _).sub
       (integrable_const _)).abs
   have hpt : ∀ h : Fin N → ℝ, (N : ℝ)⁻¹ * Real.log (rfimPartition β h) ≤
       β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card ι) + S + ∑ j, T j h := fun h => by
@@ -150,14 +129,13 @@ theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι]
       nlinarith [h4, hTj]
     have h5 : Real.log (∑ j, Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) -
         β * N * m j ^ 2 / 2)) ≤ Real.log (Fintype.card ι) + N * (S + ∑ k, T k h) := by
-      calc _ ≤ Real.log ((Fintype.card ι : ℝ) * Real.exp (N * (S + ∑ k, T k h))) := by
-            refine Real.log_le_log (Finset.sum_pos (fun _ _ => Real.exp_pos _)
-              Finset.univ_nonempty) ?_
-            refine (Finset.sum_le_card_nsmul _ _ _ fun j _ => Real.exp_le_exp.2 (h2 j)).trans ?_
-            simp
-        _ = _ := by
-            rw [Real.log_mul (Nat.cast_ne_zero.2 Fintype.card_ne_zero) (Real.exp_pos _).ne',
-              Real.log_exp]
+      have := inv_mul_log_sum_exp_le one_pos fun j =>
+        ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) - β * N * m j ^ 2 / 2
+      simp only [inv_one, one_mul] at this
+      refine this.trans ?_
+      gcongr
+      rw [← argmax_spec]
+      exact h2 _
     have h6 : Real.log (rfimPartition β h) ≤
         β * N * δ ^ 2 / 2 + (Real.log (Fintype.card ι) + N * (S + ∑ k, T k h)) :=
       h1.trans (by linarith)
@@ -220,7 +198,6 @@ theorem tendsto_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ
         atTop (𝓝 0) := fun j =>
       ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub
         (f := fun x => Real.log (2 * Real.cosh (β * (x + m j))))
-        (Real.continuous_log_two_mul_cosh.comp (by fun_prop)).measurable
         (integrable_log_two_mul_cosh_mul_add hμ β (m j))
     have hinv : Tendsto (fun N : ℕ => (N : ℝ)⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
@@ -238,12 +215,12 @@ theorem tendsto_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ
     exact (inv_mul_integral_log_rfimPartition_le hμ hβ hN0 m hδ hSj).trans_lt hN
 
 /-- **The free entropy is the extremum of the replica action** (Krzakala--Zdeborová, Sections 2.2.3
-and 2.3). For `β > 0` and i.i.d. fields with a finite first moment, `N⁻¹ 𝔼 log Z_N` converges to
+and 2.3). For `β ≥ 0` and i.i.d. fields with a finite first moment, `N⁻¹ 𝔼 log Z_N` converges to
 `Φ_RS (m*)`, the maximum of the replica-symmetric potential, and
 `Φ_RS (m*) = sup_m inf_{m̂} G (m, m̂)` for the action `G` with effective field law `ν = μ ∘ (β ·)⁻¹`
 (the infimum is taken in `EReal`); `m*` solves `m = 𝔼 tanh (β h + β m)`. -/
 theorem exists_tendsto_inv_mul_integral_log_rfimPartition_eq_iSup_iInf (hμ : Integrable id μ)
-    (hβ : 0 < β) :
+    (hβ : 0 ≤ β) :
     ∃ m' : ℝ, m' = ∫ x, Real.tanh (x + β * m') ∂(μ.map (β * ·)) ∧
       Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ h : Fin N → ℝ, Real.log (rfimPartition β h)
           ∂(Measure.pi fun _ : Fin N => μ)) atTop
@@ -252,13 +229,13 @@ theorem exists_tendsto_inv_mul_integral_log_rfimPartition_eq_iSup_iInf (hμ : In
         ∫ x, Real.log (2 * Real.cosh (x + y)) ∂(μ.map (β * ·)) : ℝ) : EReal) =
         ((-(β * m' ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m'))) ∂μ : ℝ) : EReal) := by
   have hν := integrable_id_map_mul hμ β
-  obtain ⟨m', hm'⟩ := exists_isMaxOn_rfim_rs_potential hν hβ
-  obtain ⟨hfix, hsup⟩ := iSup_iInf_rfim_action_eq hν hβ.ne' hm'
+  obtain ⟨m', hm', hfix⟩ := exists_isMaxOn_rfim_rs_potential_and_eq_integral_tanh hν hβ
+  have hsup := iSup_iInf_rfim_action_eq_of_eq_integral_tanh hν hm' hfix
   simp only [integral_log_two_mul_cosh_map_mul] at hsup hm'
   refine ⟨m', hfix, ?_, hsup⟩
-  have := tendsto_inv_mul_integral_log_rfimPartition hμ hβ.le
+  have := tendsto_inv_mul_integral_log_rfimPartition hμ hβ
   convert this using 2
-  exact le_antisymm (le_ciSup (bddAbove_range_rfim_rs_potential hμ hβ.le) m')
+  exact le_antisymm (le_ciSup (bddAbove_range_rfim_rs_potential hμ hβ) m')
     (ciSup_le fun m => hm' (Set.mem_univ m))
 
 end SpinGlasses

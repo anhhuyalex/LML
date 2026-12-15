@@ -13,13 +13,16 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 /-!
 # The mean of `log (2 cosh)` as a function of a shift
 
-For a probability measure `μ` and an integrable `g`, the function
+For a finite measure `μ` and an integrable `g`, the function
 `Λ y = ∫ log (2 cosh (g a + y)) dμ` is the cumulant function of a two-state spin in the random
-field `g`. It appears as the single-site free entropy of every mean-field model with random fields
-(Krzakala--Zdeborová, Section 2.2; Curie--Weiss is `μ = δ`).
+field `g`. For a probability measure it appears as the single-site free entropy of every mean-field
+model with random fields (Krzakala--Zdeborová, Section 2.2; Curie--Weiss is `μ = δ`).
 
 * `MeasureTheory.hasDerivAt_integral_log_two_mul_cosh_add`: `Λ' y = ∫ tanh (g a + y) dμ`.
 * `MeasureTheory.integral_log_two_mul_cosh_add_ge`: the tangent line of `Λ` lies below `Λ`.
+* `MeasureTheory.integral_log_two_mul_cosh_add_le`,
+  `MeasureTheory.abs_sub_integral_abs_le_integral_log_two_mul_cosh_add`: for a probability measure,
+  `|y| - ∫ |g| dμ ≤ Λ y ≤ log 2 + ∫ |g| dμ + |y|`.
 * `MeasureTheory.exists_integral_tanh_add_eq`: `∫ tanh (g a + y) dμ` takes every value in `(-1, 1)`.
 -/
 
@@ -63,7 +66,7 @@ end Real
 
 namespace MeasureTheory
 
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ] {g : α → ℝ}
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] {g : α → ℝ}
 
 theorem integrable_log_two_mul_cosh_add (hg : Integrable g μ) (y : ℝ) :
     Integrable (fun a => Real.log (2 * Real.cosh (g a + y))) μ := by
@@ -116,6 +119,34 @@ theorem continuous_integral_tanh_add (hg : AEStronglyMeasurable g μ) :
     (integrable_const _) (Eventually.of_forall fun a => ?_)
   exact Real.continuous_tanh.comp (continuous_const.add continuous_id)
 
+section Probability
+
+variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ] {g : α → ℝ}
+
+/-- `Λ y ≤ log 2 + ∫ |g| dμ + |y|` for the mean `Λ` of `log (2 cosh)` over a probability measure. -/
+theorem integral_log_two_mul_cosh_add_le (hg : Integrable g μ) (y : ℝ) :
+    ∫ a, Real.log (2 * Real.cosh (g a + y)) ∂μ ≤ Real.log 2 + ∫ a, |g a| ∂μ + |y| := by
+  calc ∫ a, Real.log (2 * Real.cosh (g a + y)) ∂μ
+      ≤ ∫ a, (|g a| + (Real.log 2 + |y|)) ∂μ := by
+        refine integral_mono (integrable_log_two_mul_cosh_add hg y)
+          (hg.abs.add (integrable_const _)) fun a => ?_
+        linarith [le_of_abs_le (Real.abs_log_two_mul_cosh_le (g a + y)), abs_add_le (g a) y]
+    _ = Real.log 2 + ∫ a, |g a| ∂μ + |y| := by
+        rw [integral_add hg.abs (integrable_const _), integral_const, probReal_univ, one_smul]
+        ring
+
+/-- `|y| - ∫ |g| dμ ≤ Λ y` for the mean `Λ` of `log (2 cosh)` over a probability measure. -/
+theorem abs_sub_integral_abs_le_integral_log_two_mul_cosh_add (hg : Integrable g μ) (y : ℝ) :
+    |y| - ∫ a, |g a| ∂μ ≤ ∫ a, Real.log (2 * Real.cosh (g a + y)) ∂μ := by
+  calc |y| - ∫ a, |g a| ∂μ = ∫ a, (|y| - |g a|) ∂μ := by
+        rw [integral_sub (integrable_const _) hg.abs, integral_const, probReal_univ, one_smul]
+    _ ≤ ∫ a, Real.log (2 * Real.cosh (g a + y)) ∂μ := by
+        refine integral_mono ((integrable_const _).sub hg.abs)
+          (integrable_log_two_mul_cosh_add hg y) fun a => ?_
+        have h := abs_sub_abs_le_abs_sub y (-g a)
+        rw [abs_neg, sub_neg_eq_add, add_comm y] at h
+        exact h.trans (Real.abs_le_log_two_mul_cosh _)
+
 theorem tendsto_integral_tanh_add_atTop (hg : AEStronglyMeasurable g μ) :
     Tendsto (fun y => ∫ a, Real.tanh (g a + y) ∂μ) atTop (𝓝 1) := by
   have := tendsto_integral_filter_of_dominated_convergence (μ := μ) (l := atTop)
@@ -147,5 +178,7 @@ theorem exists_integral_tanh_add_eq (hg : AEStronglyMeasurable g μ) {m : ℝ} (
   obtain ⟨b, hb⟩ := ((tendsto_order.1 (tendsto_integral_tanh_add_atTop hg)).1 m hm2).exists
   obtain ⟨a, ha⟩ := ((tendsto_order.1 (tendsto_integral_tanh_add_atBot hg)).2 m hm1).exists
   exact mem_range_of_exists_le_of_exists_ge (continuous_integral_tanh_add hg) ⟨a, ha.le⟩ ⟨b, hb.le⟩
+
+end Probability
 
 end MeasureTheory

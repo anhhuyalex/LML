@@ -23,11 +23,13 @@ model-free form. Let `Y ≥ 0` be a random variable whose Laplace transform deca
 
 The second step is a separate statement about polynomial lower tails,
 `integrable_rpow_neg_of_measureReal_le_le`: if `P (Y ≤ x) ≤ (x / x₀)^c` for `0 < x ≤ x₀`, then
-`E Y^{-k} ≤ x₀^{-k} c / (c - k)`.
+`E Y^{-k} ≤ x₀^{-k} c / (c - k)`. The same lower tail makes `Y` positive almost surely and, if `Y`
+is integrable, `log Y` integrable (`ae_pos_and_integrable_log_of_measureReal_le_le`).
 
 ## Main statements
 
 * `ProbabilityTheory.integrable_rpow_neg_of_measureReal_le_le`
+* `ProbabilityTheory.ae_pos_and_integrable_log_of_measureReal_le_le`
 * `ProbabilityTheory.measureReal_le_le_of_mgf_neg_le`
 * `ProbabilityTheory.ae_pos_of_mgf_neg_le`
 * `ProbabilityTheory.integrable_rpow_neg_of_mgf_neg_le`
@@ -126,6 +128,39 @@ theorem integrable_rpow_neg_of_measureReal_le_le [IsProbabilityMeasure P]
   rw [integral_eq_lintegral_of_nonneg_ae hf0 hfm.aestronglyMeasurable]
   exact ENNReal.toReal_le_of_le_ofReal (by positivity) hlin
 
+/-- **Positivity and log-integrability from a polynomial lower tail.** On a probability space, if
+`Y ≥ 0` is integrable and `P (Y ≤ x) ≤ (x / x₀)^c` for every `0 < x ≤ x₀`, with `c > 0`, then
+`Y > 0` almost surely and `log Y` is integrable. -/
+theorem ae_pos_and_integrable_log_of_measureReal_le_le [IsProbabilityMeasure P]
+    (hY : Integrable Y P) (hY0 : 0 ≤ᵐ[P] Y) {x₀ c : ℝ} (hx₀ : 0 < x₀) (hc : 0 < c)
+    (htail : ∀ x, 0 < x → x ≤ x₀ → P.real {ω | Y ω ≤ x} ≤ (x / x₀) ^ c) :
+    (∀ᵐ ω ∂P, 0 < Y ω) ∧ Integrable (fun ω => log (Y ω)) P := by
+  have hpos : ∀ᵐ ω ∂P, 0 < Y ω := by
+    have hlim : Tendsto (fun x : ℝ => (x / x₀) ^ c) (𝓝[>] 0) (𝓝 0) := by
+      have h : ContinuousAt (fun x : ℝ => (x / x₀) ^ c) 0 :=
+        (continuousAt_id.div_const x₀).rpow_const (Or.inr hc.le)
+      simpa [ContinuousAt, zero_rpow hc.ne'] using h.mono_left nhdsWithin_le_nhds
+    have h0 : P.real {ω | Y ω ≤ 0} ≤ 0 := by
+      refine ge_of_tendsto hlim ?_
+      filter_upwards [Ioc_mem_nhdsGT hx₀] with x hx
+      exact (measureReal_mono (s₁ := {ω | Y ω ≤ 0}) (s₂ := {ω | Y ω ≤ x})
+        fun ω (hω : Y ω ≤ 0) => hω.trans hx.1.le).trans (htail x hx.1 hx.2)
+    rw [ae_iff]
+    simp_rw [not_lt]
+    exact (measureReal_eq_zero_iff (measure_ne_top _ _)).1 (le_antisymm h0 measureReal_nonneg)
+  refine ⟨hpos, ?_⟩
+  -- `|log Y| ≤ Y + (c / 2)⁻¹ Y ^ (-(c / 2))`
+  have hneg := (integrable_rpow_neg_of_measureReal_le_le hY.aemeasurable hY0 hx₀ (half_pos hc)
+    (half_lt_self hc) htail).1
+  refine (hY.add (hneg.const_mul (c / 2)⁻¹)).mono'
+    (measurable_log.comp_aemeasurable hY.aemeasurable).aestronglyMeasurable ?_
+  filter_upwards [hpos] with ω hω
+  have h1 := log_le_rpow_div (inv_pos.2 hω).le (half_pos hc)
+  rw [log_inv, inv_rpow hω.le, ← rpow_neg hω.le, div_eq_inv_mul] at h1
+  have h2 : 0 ≤ (c / 2)⁻¹ * Y ω ^ (-(c / 2)) := by positivity
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  exact abs_le.2 ⟨by linarith, by linarith [log_le_sub_one_of_pos hω]⟩
+
 /-- The Laplace transform `t ↦ E e^{-t Y}` of a nonnegative random variable is finite. -/
 theorem integrable_exp_neg_mul_of_ae_nonneg [IsFiniteMeasure P] (hYm : AEMeasurable Y P)
     (hY0 : 0 ≤ᵐ[P] Y) {t : ℝ} (ht : 0 ≤ t) : Integrable (fun ω => exp (-t * Y ω)) P :=
@@ -188,11 +223,11 @@ theorem integrable_rpow_neg_of_mgf_neg_le [IsProbabilityMeasure P] (hYm : AEMeas
   rwa [rpow_neg (by positivity), ← inv_rpow (by positivity), inv_div] at h
 
 /-- **Gamma-Laplace identity for negative moments, `ℝ≥0∞` form** (Talagrand, Exercise 7.4.10).
-For any σ-finite measure `P`, a.e. positive measurable `Y`, and real `k > 0`,
+For any s-finite measure `P`, a.e. positive measurable `Y`, and real `k > 0`,
 `∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P =
   (ENNReal.ofReal (Gamma k))⁻¹ * ∫⁻ t in Ioi 0, ENNReal.ofReal (t ^ (k - 1)) *
     ∫⁻ ω, ENNReal.ofReal (exp (-(t * Y ω))) ∂P`. -/
-theorem lintegral_rpow_neg_eq_lintegral_laplace [SigmaFinite P] (hYm : AEMeasurable Y P)
+theorem lintegral_rpow_neg_eq_lintegral_laplace [SFinite P] (hYm : AEMeasurable Y P)
     (hY0 : ∀ᵐ ω ∂P, 0 < Y ω) {k : ℝ} (hk : 0 < k) :
     ∫⁻ ω, ENNReal.ofReal (Y ω ^ (-k)) ∂P =
       (ENNReal.ofReal (Real.Gamma k))⁻¹ *
@@ -256,10 +291,10 @@ theorem lintegral_rpow_neg_eq_lintegral_laplace [SigmaFinite P] (hYm : AEMeasura
     ENNReal.inv_mul_cancel (ENNReal.ofReal_pos.2 hΓ).ne' ENNReal.ofReal_ne_top, one_mul]
 
 /-- **Gamma-Laplace identity for negative moments, Bochner integral form** (Talagrand,
-Exercise 7.4.10). For a probability measure `P`, a.e. positive measurable `Y`, and real `k > 0`,
+Exercise 7.4.10). For a finite measure `P`, a.e. positive measurable `Y`, and real `k > 0`,
 if `Y ^ (-k)` is integrable, then
 `E Y^{-k} = (Γ k)⁻¹ * ∫ t in Ioi 0, t ^ (k - 1) * E exp (-t Y)`. -/
-theorem integral_rpow_neg_eq_integral_laplace [IsProbabilityMeasure P] (hYm : AEMeasurable Y P)
+theorem integral_rpow_neg_eq_integral_laplace [IsFiniteMeasure P] (hYm : AEMeasurable Y P)
     (hY0 : ∀ᵐ ω ∂P, 0 < Y ω) {k : ℝ} (hk : 0 < k)
     (hint : Integrable (fun ω => Y ω ^ (-k)) P) :
     ∫ ω, Y ω ^ (-k) ∂P =

@@ -151,43 +151,21 @@ private lemma transportCost_le_of_lintegral_empirical {Ω : Type*} [MeasurableSp
 
 /-- Convergence of `M(N) / N → 1 + α` along any strictly increasing subsequence `ψ`. -/
 private lemma tendsto_floor_mul_div_subseq {α : ℝ} (hα : 0 < α) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
-    Tendsto (fun k => (⌊(ψ k : ℝ) * (1 + α)⌋₊ : ℝ) / (ψ k : ℝ)) atTop (𝓝 (1 + α)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have h1N : Tendsto (fun k => (1 : ℝ) / (ψ k : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)
-  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h1N
-  filter_upwards [hψ.tendsto_atTop.eventually (eventually_ge_atTop 1)] with k hN1
-  have hN0 : (0 : ℝ) < ψ k := Nat.cast_pos.2 (by omega)
-  have hfl1 : (⌊(ψ k : ℝ) * (1 + α)⌋₊ : ℝ) ≤ (ψ k : ℝ) * (1 + α) := Nat.floor_le (by positivity)
-  have hfl2 : (ψ k : ℝ) * (1 + α) - 1 < (⌊(ψ k : ℝ) * (1 + α)⌋₊ : ℝ) := by
-    linarith [Nat.lt_floor_add_one ((ψ k : ℝ) * (1 + α))]
-  rw [Real.norm_eq_abs, abs_le]
-  constructor
-  · rw [le_sub_iff_add_le, le_div_iff₀ hN0]
-    have : (-(1 / (ψ k : ℝ)) + (1 + α)) * (ψ k : ℝ) = (ψ k : ℝ) * (1 + α) - 1 := by
-      field_simp; ring
-    linarith
-  · rw [sub_le_iff_le_add, div_le_iff₀ hN0]
-    have : (1 / (ψ k : ℝ) + (1 + α)) * (ψ k : ℝ) = (ψ k : ℝ) * (1 + α) + 1 := by
-      field_simp; ring
-    linarith
+    Tendsto (fun k => (⌊(ψ k : ℝ) * (1 + α)⌋₊ : ℝ) / (ψ k : ℝ)) atTop (𝓝 (1 + α)) :=
+  ((tendsto_nat_floor_mul_div_atTop (by positivity)).comp
+    (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)).congr fun k => by
+      simp only [Function.comp_apply, mul_comm]
 
-/-- Subsequence principle for `ENNReal`-valued sequences converging to `0`: if every strictly
-increasing subsequence has a further subsequence converging to `0`, then the sequence converges
-to `0`. -/
-private lemma tendsto_zero_of_forall_subseq_exists_subseq {f : ℕ → ℝ≥0∞}
-    (h : ∀ ψ : ℕ → ℕ, StrictMono ψ →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (fun k => f (ψ (φ k))) atTop (𝓝 0)) :
-    Tendsto f atTop (𝓝 0) := by
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  by_contra hnot
-  rw [Filter.not_eventually] at hnot
-  obtain ⟨ψ, hψ, hψ_gt⟩ :=
-    Filter.extraction_of_frequently_atTop (hnot.mono fun _ h => lt_of_not_ge h)
-  obtain ⟨φ, _, hlim⟩ := h ψ hψ
-  obtain ⟨k, hk⟩ := ((ENNReal.tendsto_nhds_zero.1 hlim) ε hε).exists
-  exact (hψ_gt (φ k)).not_ge hk
+/-- Subsequence principle: if every strictly increasing subsequence of `f` has a further subsequence
+converging to `x`, then `f` converges to `x`. -/
+private lemma tendsto_of_forall_subseq_exists_subseq {X : Type*} [TopologicalSpace X] {f : ℕ → X}
+    {x : X} (h : ∀ ψ : ℕ → ℕ, StrictMono ψ →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (fun k => f (ψ (φ k))) atTop (𝓝 x)) :
+    Tendsto f atTop (𝓝 x) :=
+  tendsto_of_subseq_tendsto fun ns hns => by
+    obtain ⟨χ, -, hχ⟩ := strictMono_subseq_of_tendsto_atTop hns
+    obtain ⟨φ, -, hφ⟩ := h _ hχ
+    exact ⟨χ ∘ φ, hφ⟩
 
 /-- Shared algebraic bound converting the two-term upper bound of
 `tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq` and
@@ -370,32 +348,6 @@ private lemma ae_transportCost_edist_sq_muBar_muPrime_le {β : ℝ} (hβ0 : 0 < 
     rw [Fintype.card_fin]; congr 2; field_simp
   exact ae_transportCost_edist_sq_map_le_of_perm_invariant P weightLaw[β * (N : ℝ)]
     X hX F hF hperm hAperm hXA hC
-
-/-- Second-moment bound for an empirical measure `empiricalMeasure w` that is within quadratic
-transport distance `1` of a probability measure `ν` with finite second moment:
-`N⁻¹ ∑ w_i² ≤ 2 + 2 (∫⁻ ‖x‖ₑ² dν).toReal`. -/
-private lemma avg_sq_le_of_transportCost_empiricalMeasure_le_one {N : ℕ} (hNpos : 0 < N)
-    {ν : Measure ℝ} [IsProbabilityMeasure ν] (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
-    {w : Fin N → ℝ}
-    (hΔ : transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w) ≤ 1) :
-    (N : ℝ)⁻¹ * ∑ i : Fin N, w i ^ 2 ≤ 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal := by
-  have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
-  let M₂ : ℝ := 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal
-  have hM2_eq : ENNReal.ofReal M₂ = 2 * 1 + 2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
-    simp only [M₂]
-    rw [ENNReal.ofReal_add zero_le_two (by positivity), ENNReal.ofReal_ofNat, mul_one,
-      ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal hν_mom]
-  have hle : ENNReal.ofReal ((N : ℝ)⁻¹ * ∑ i : Fin N, w i ^ 2) ≤ ENNReal.ofReal M₂ := by
-    calc ENNReal.ofReal ((N : ℝ)⁻¹ * ∑ i : Fin N, w i ^ 2)
-        ≤ 2 * transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
-            2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
-          simpa only [Fintype.card_fin] using
-            ofReal_avg_sq_le_two_mul_transportCost_add_secondMoment (ν := ν) w
-      _ ≤ 2 * 1 + 2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
-          rw [transportCost_edist_sq_comm (empiricalMeasure w) ν]; gcongr
-      _ = ENNReal.ofReal M₂ := hM2_eq.symm
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle
-
 
 /-- **Coupling the law of a single column ratio `u_{N, M}(j)` to `μ'_N`** (for the last step of
 Theorem 7.1.2, avoiding Jensen's inequality for random measures).
@@ -1037,8 +989,9 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
         rw [transportCost_edist_sq_comm]
       refine (transportCost_edist_sq_le_two_mul_add ν (ν' N) (ν_emp N a)).trans ?_
       rw [hsymm1, hsymm2]; gcongr
-    have hw2_le : (N : ℝ)⁻¹ * ∑ i : Fin N, rowRatio[a](Finset.univ, Finset.univ, i) ^ 2 ≤ M₂ :=
-      avg_sq_le_of_transportCost_empiricalMeasure_le_one hNpos hν_mom (hΔ_ν_emp.trans hΔ1)
+    have hw2_le : (N : ℝ)⁻¹ * ∑ i : Fin N, rowRatio[a](Finset.univ, Finset.univ, i) ^ 2 ≤ M₂ := by
+      simpa only [Fintype.card_fin] using inv_card_mul_sum_sq_le_of_transportCost_le_one hν_mom
+        ((transportCost_edist_sq_comm _ _).trans_le (hΔ_ν_emp.trans hΔ1))
     have h1 : transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μbar ≤
         ENNReal.ofReal (2 / β ^ 2) * (2 * (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ + I)) :=
       transportCost_le_of_lintegral_empirical ha_757 ha_emp
@@ -1130,9 +1083,9 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
         ⟨measurable_snd.aemeasurable, Measure.map_snd_prod.trans (by simp)⟩
         (measurable_edist.pow_const 2)).trans ?_
       have h1 : ∀ᵐ x ∂μ₁, x ∈ Icc (0 : ℝ) 1 :=
-        ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ1s)
+        (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ1s
       have h2 : ∀ᵐ y ∂μ₂, y ∈ Icc (0 : ℝ) 1 :=
-        ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ2s)
+        (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ2s
       have hprod : ∀ᵐ p ∂(μ₁.prod μ₂), p.1 ∈ Icc (0 : ℝ) 1 ∧ p.2 ∈ Icc (0 : ℝ) 1 :=
         (Measure.quasiMeasurePreserving_fst.ae h1).and (Measure.quasiMeasurePreserving_snd.ae h2)
       calc ∫⁻ p, edist p.1 p.2 ^ 2 ∂(μ₁.prod μ₂) ≤ ∫⁻ _ : ℝ × ℝ, (1 : ℝ≥0∞) ∂(μ₁.prod μ₂) :=
@@ -1282,17 +1235,6 @@ private theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 <
       _ = ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by simp
   exact ⟨hprob, hsupp, hmom⟩
 
-/-- Finite fourth moment implies finite second moment for a probability measure on `ℝ`. -/
-private lemma lintegral_enorm_sq_lt_top_of_fourth {θ : Measure ℝ} [IsProbabilityMeasure θ]
-    {C : ℝ≥0∞} (hC : C ≠ ⊤) (h4 : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂θ ≤ C) :
-    ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ < ⊤ := by
-  have hsq : (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ) ^ 2 ≤ C := by
-    refine (pow_lintegral_le_lintegral_pow (f := fun x => ‖x‖ₑ ^ (2 : ℝ))
-      (continuous_enorm.measurable.pow_const _).aemeasurable two_ne_zero).trans ?_
-    refine (lintegral_mono fun x => ?_).trans h4
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
-  exact (ENNReal.pow_lt_top_iff.1 (hsq.trans_lt hC.lt_top)).resolve_right two_ne_zero
-
 /-- Mean identification for any `Δ`-limit `μ` of a subsequence `μ' (ψ k)`:
 by Theorem 7.5.1 and (7.26), `∫ x d(μ_emp N) = (M N - N) / M N → α / (1 + α)`, so
 `∫ x dμ = α / (1 + α)`. -/
@@ -1331,7 +1273,7 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
   have hψ' : StrictMono ψ' := hψ.comp (strictMono_id.add_const k₀)
   have hμ_int : Integrable (fun x : ℝ => x) μ :=
     Integrable.of_bound aestronglyMeasurable_id 1
-      ((ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμs)).mono fun x hx => by
+      (Eventually.mono ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμs) fun x hx => by
         rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
   have hpick_a : ∀ k : ℕ, ∃ a : Fin (ψ' k) → Fin (M (ψ' k)) → ℝ,
       (∀ x y, 0 < a x y) ∧
@@ -1505,15 +1447,8 @@ private lemma exists_subseq_fixedPoint_of_strictMono
     fun k => hk₀' (k + k₀) (Nat.le_add_left k₀ k)
   have hμ'_prob : ∀ k, IsProbabilityMeasure (μ' (ψ' k)) := fun k => (hμ'_props (ψ' k)).1
   have hν'_prob : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) := fun k => (hk₀ k).1
-  have hμ'_mom : ∀ k, ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ 1 := fun k => by
-    have hae : ∀ᵐ x ∂(μ' (ψ' k)), x ∈ Icc (0 : ℝ) 1 :=
-      ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 (hμ'_props (ψ' k)).2)
-    calc ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ ∫⁻ _ : ℝ, (1 : ℝ≥0∞) ∂(μ' (ψ' k)) :=
-          lintegral_mono_ae (hae.mono fun x hx => by
-            rw [Real.enorm_eq_ofReal hx.1]
-            exact (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_one.2 hx.2) (by norm_num)).trans
-              (by simp))
-      _ = 1 := by simp
+  have hμ'_mom : ∀ k, ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ 1 := fun k =>
+    lintegral_enorm_rpow_le_one_of_measure_Icc (hμ'_props (ψ' k)).2 (by norm_num)
   obtain ⟨φ₁, μ, hφ₁, hμp, -, hμ_cl, hμ_lim⟩ :=
     exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top
       (fun k => μ' (ψ' k)) hμ'_mom
@@ -1538,7 +1473,8 @@ private lemma exists_subseq_fixedPoint_of_strictMono
     intro N m hN hNm hm u hu0 hu1 hmean
     exact hAμ hN hNm hm hu0 hu1 hmean
   have hν_mom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤ :=
-    lintegral_enorm_sq_lt_top_of_fourth ENNReal.ofReal_ne_top hν_mom
+    lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
+      (hν_mom.trans_lt ENNReal.ofReal_lt_top)
   have hIsB : IsColumnRatioLimitLaw β ν μ := by
     obtain ⟨Bν, hBνp, _, hBν⟩ := hOpB_ex hνs hν_mom2.ne
     have hμ'_Bν := tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq hβ0 hβ2
@@ -1663,11 +1599,12 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     hsubseq_fp id strictMono_id
   have hmom2_of_mom4 : ∀ {θ : Measure ℝ} [IsProbabilityMeasure θ],
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂θ ≤ ENNReal.ofReal M4 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ < ⊤ :=
-    fun h4 => lintegral_enorm_sq_lt_top_of_fourth ENNReal.ofReal_ne_top h4
+    fun h4 => lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
+      (h4.trans_lt ENNReal.ofReal_lt_top)
   -- Full convergence `Δ(μ' N, μ) → 0` and `Δ(ν' N, ν) → 0` by the subsequence principle:
   -- if not, some subsequence stays `≥ ε > 0`, contradicting `hsubseq_fp` + `huniq`.
   have hμ'_lim : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ)
-      atTop (𝓝 0) := tendsto_zero_of_forall_subseq_exists_subseq fun ψ hψ => by
+      atTop (𝓝 0) := tendsto_of_forall_subseq_exists_subseq fun ψ hψ => by
     obtain ⟨φ, μ₁, ν₁, hφ, hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν1m, hA1, hB1, hμ1_lim, _⟩ :=
       hsubseq_fp ψ hψ
     have hμeq : μ₁ = μ := congrArg Prod.fst <| huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s
@@ -1675,7 +1612,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     rw [hμeq] at hμ1_lim
     exact ⟨φ, hφ, hμ1_lim⟩
   have hν'_lim : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν)
-      atTop (𝓝 0) := tendsto_zero_of_forall_subseq_exists_subseq fun ψ hψ => by
+      atTop (𝓝 0) := tendsto_of_forall_subseq_exists_subseq fun ψ hψ => by
     obtain ⟨φ, μ₁, ν₁, hφ, hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν1m, hA1, hB1, _, hν1_lim⟩ :=
       hsubseq_fp ψ hψ
     have hνeq : ν₁ = ν := congrArg Prod.snd <| huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s

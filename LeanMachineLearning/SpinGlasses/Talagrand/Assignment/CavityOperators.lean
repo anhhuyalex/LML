@@ -164,7 +164,7 @@ private theorem eq_dirac_one_of_support_Icc_of_integral_eq_one {μ : Measure ℝ
     [IsProbabilityMeasure μ] (hμ_supp : μ (Icc (0 : ℝ) 1) = 1) (hmean1 : ∫ x, x ∂μ = 1) :
     μ = Measure.dirac 1 := by
   have hμ_ae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
-    ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ_supp)
+    (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ_supp
   have hμ_int : Integrable (fun x : ℝ => x) μ :=
     Integrable.of_bound aestronglyMeasurable_id 1 (hμ_ae.mono fun x hx => by
       rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
@@ -248,7 +248,7 @@ private theorem exists_empirical_approx_rowRatio_seq
         field_simp; ring
       linarith
   have hμ_ae : ∀ᵐ x ∂μ, x ∈ Icc (0 : ℝ) 1 :=
-    ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ_supp)
+    (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ_supp
   have hμ_int : Integrable (fun x : ℝ => x) μ :=
     Integrable.of_bound aestronglyMeasurable_id 1 (hμ_ae.mono fun x hx => by
       rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
@@ -958,16 +958,6 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
       · congr 1; ring
       · congr 2; ring
 
-/-- Empirical second moment controlled by quadratic transport distance to `ν` and the second moment
-of `ν`: `ofReal ((n + 1)⁻¹ ∑ w²) ≤ 2 Δ(emp w, ν) + 2 ∫⁻ ‖x‖ₑ² dν`. -/
-private theorem ofReal_avg_sq_le_two_mul_transportCost_add {ν : Measure ℝ}
-    [IsProbabilityMeasure ν] {n : ℕ} (w : Fin (n + 1) → ℝ) :
-    ENNReal.ofReal (((n + 1 : ℕ) : ℝ)⁻¹ * ∑ i : Fin (n + 1), w i ^ 2) ≤
-      2 * transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
-        2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν) := by
-  simpa only [Fintype.card_fin] using
-    ofReal_avg_sq_le_two_mul_transportCost_add_secondMoment (ν := ν) w
-
 /-- Empirical approximation sequence `(N_s, w_s)` for a probability measure `ν` on `[0, ∞)` with
 finite second moment, with `β N_s k ≥ 1`, `Δ(emp(w_s k), ν) → 0`, and vanishing scaling error
 `(9/(β² N_s k) + 16/(β⁴ (N_s k)²)) * (N_s k)⁻¹ ∑ (w_s k)² → 0`. -/
@@ -996,15 +986,7 @@ private theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < �
   let M : ℝ := 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal
   have hM_ev : ∀ᶠ k in atTop, (N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2 ≤ M := by
     filter_upwards [(ENNReal.tendsto_nhds_zero.1 hΔ_lim) 1 one_pos] with k hk
-    have hle : ENNReal.ofReal ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2) ≤
-        ENNReal.ofReal M := by
-      refine (ofReal_avg_sq_le_two_mul_transportCost_add (ν := ν) (w (k + N₀))).trans ?_
-      have hM_eq : ENNReal.ofReal M = 2 * 1 + 2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
-        simp only [M]
-        rw [ENNReal.ofReal_add zero_le_two (by positivity), ENNReal.ofReal_ofNat, mul_one,
-          ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal hν2]
-      rw [hM_eq]; gcongr
-    exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle
+    simpa only [Fintype.card_fin] using inv_card_mul_sum_sq_le_of_transportCost_le_one hν2 hk
   have hcoef_lim : Tendsto (fun k => 9 / (β ^ 2 * N_s k) + 16 / (β ^ 4 * (N_s k : ℝ) ^ 2))
       atTop (𝓝 0) := by
     have hNs_top : Tendsto (fun k => (N_s k : ℝ)) atTop atTop :=
@@ -1147,16 +1129,7 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
       have hs : 0 ≤ ∑ i : Fin (N_s k), a i * w_s k i :=
         sum_nonneg fun i _ => mul_nonneg (ha i).1 (hw_nn k i)
       exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
-    have hmom : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(θ k) ≤ 1 := by
-      have hae : ∀ᵐ x ∂(θ k), x ∈ Icc (0 : ℝ) 1 :=
-        ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hsupp)
-      calc ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(θ k) ≤ ∫⁻ _ : ℝ, (1 : ℝ≥0∞) ∂(θ k) :=
-            lintegral_mono_ae (hae.mono fun x hx => by
-              rw [Real.enorm_eq_ofReal hx.1]
-              exact (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_one.2 hx.2) (by norm_num)).trans
-                (by simp))
-        _ = 1 := by simp
-    exact ⟨hprob, hsupp, hmom⟩
+    exact ⟨hprob, hsupp, lintegral_enorm_rpow_le_one_of_measure_Icc hsupp (by norm_num)⟩
   have : ∀ k, IsProbabilityMeasure (θ k) := fun k => (hθ_props k).1
   obtain ⟨φ, Bν, hφ, hBν_prob, -, hBν_closed, hBν_lim⟩ :=
     exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top
