@@ -112,7 +112,7 @@ theorem le_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ : 0 
 Let `m j` be a finite `δ`-net of `[-1, 1]` on which `Φ_RS ≤ S`. Then
 `N⁻¹ 𝔼 log Z_N ≤ β δ² / 2 + N⁻¹ log |ι| + S + ∑ⱼ 𝔼 |N⁻¹ ∑ᵢ fⱼ (hᵢ) - 𝔼 fⱼ|`, with
 `fⱼ (h) = log (2 cosh (β (h + m j)))`; the last terms tend to `0` by the law of large numbers. -/
-theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι] [Nonempty ι]
+theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι]
     (hμ : Integrable id μ) (hβ : 0 ≤ β) {N : ℕ} (hN : 0 < N) (m : ι → ℝ) {δ S : ℝ}
     (hδ : ∀ s ∈ Set.Icc (-1 : ℝ) 1, ∃ j, |s - m j| ≤ δ)
     (hS : ∀ j, -(β * m j ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m j))) ∂μ ≤ S) :
@@ -121,6 +121,9 @@ theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι] [Nonempt
         ∑ j, ∫ h : Fin N → ℝ, |(N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) -
           ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ| ∂(Measure.pi fun _ : Fin N => μ) := by
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have : Nonempty ι := by
+    obtain ⟨j, -⟩ := hδ (-1) (by simp)
+    exact ⟨j⟩
   set P : Measure (Fin N → ℝ) := Measure.pi fun _ : Fin N => μ with hP
   set T : ι → (Fin N → ℝ) → ℝ := fun j h => |(N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh
     (β * (h i + m j))) - ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ| with hT
@@ -204,9 +207,6 @@ theorem tendsto_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ
         nlinarith
       nlinarith [mul_le_mul_of_nonneg_left h3 hβ]
     obtain ⟨t, -, ht, hcov⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).finite_cover_balls hδpos
-    have hne : Nonempty ↥ht.toFinset := by
-      obtain ⟨x, hx, -⟩ := Set.mem_iUnion₂.1 (hcov (Set.left_mem_Icc.2 (by norm_num)))
-      exact ⟨⟨x, ht.mem_toFinset.2 hx⟩⟩
     set m : ↥ht.toFinset → ℝ := fun j => (j : ℝ) with hm
     have hδ : ∀ s ∈ Set.Icc (-1 : ℝ) 1, ∃ j, |s - m j| ≤ δ := fun s hs => by
       obtain ⟨x, hx, hxs⟩ := Set.mem_iUnion₂.1 (hcov hs)

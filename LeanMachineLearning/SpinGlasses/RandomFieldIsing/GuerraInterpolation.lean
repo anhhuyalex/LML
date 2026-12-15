@@ -180,11 +180,14 @@ that of a decoupled model with field `m_j`; summing,
 `log Z_N ≤ β N δ ^ 2 / 2 + log ∑ⱼ exp (∑ᵢ log 2 cosh (β (hᵢ + m_j)) - β N m_j ^ 2 / 2)`.
 This is the reverse of Guerra's bound
 `inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition` and holds for every field `h`. -/
-theorem log_rfimPartition_le {ι : Type*} [Fintype ι] [Nonempty ι] (hβ : 0 ≤ β) (hN : 0 < N)
+theorem log_rfimPartition_le {ι : Type*} [Fintype ι] (hβ : 0 ≤ β) (hN : 0 < N)
     (m : ι → ℝ) {δ : ℝ} (hδ : ∀ s ∈ Set.Icc (-1 : ℝ) 1, ∃ j, |s - m j| ≤ δ) :
     Real.log (rfimPartition β h) ≤ β * N * δ ^ 2 / 2 + Real.log (∑ j,
       Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) - β * N * m j ^ 2 / 2)) := by
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have : Nonempty ι := by
+    obtain ⟨j, -⟩ := hδ (-1) (by simp)
+    exact ⟨j⟩
   have hprod : ∀ j, ∏ i, 2 * Real.cosh (β * (h i + m j)) =
       Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j)))) := fun j => by
     rw [Real.exp_sum]

@@ -21,8 +21,8 @@ the interaction term is a constant on the constraint set, and the interpolation 
   displayed computation of Section 2.3.2 with the Gibbs average of `(m - S̄) ^ 2` equal to `0`
   (the notes: "the last equality to 0 arises because we have restricted the magnetization");
 * `SpinGlasses.inv_mul_log_rfimConstrainedPartition_le`: the Chernoff bound
-  (the weak duality of the Gärtner--Ellis step of Section 2.3.1) for every `m̂`,
-  `N⁻¹ log Z_1^m ≤ N⁻¹ ∑ᵢ log 2 cosh (β hᵢ + m̂) - m̂ m + β m² / 2`, i.e. the empirical action `G_N (m, m̂)`.
+  (the weak duality of the Gärtner--Ellis step of Section 2.3.1) for every `y`,
+  `N⁻¹ log Z_1^m ≤ N⁻¹ ∑ᵢ log 2 cosh (β hᵢ + y) - y m + β m² / 2`, the empirical action `G_N (m, y)`.
 -/
 
 @[expose] public section
@@ -95,5 +95,60 @@ theorem hasDerivAt_inv_mul_log_rfimConstrainedPartition (hN : N ≠ 0)
   convert this using 1
   simp
   ring
+
+open scoped Classical in
+/-- **Weak duality at fixed magnetization** (the Chernoff half of the Gärtner--Ellis step of
+Krzakala--Zdeborová, Section 2.3.1): for every `y`, the constrained free entropy of the random
+field Ising model is at most the empirical action,
+`N⁻¹ log Z_1^m ≤ N⁻¹ ∑ᵢ log (2 cosh (β hᵢ + y)) - y m + β m² / 2`.
+Averaged over the fields the right-hand side is `G (m, y)` of Section 2.2.3. -/
+theorem inv_mul_log_rfimConstrainedPartition_le (hN : N ≠ 0)
+    (hne : ∃ σ : Fin N → ℤˣ, ∑ i, ((σ i : ℤ) : ℝ) = N * m) (y : ℝ) :
+    (N : ℝ)⁻¹ * Real.log (rfimConstrainedPartition β m 1 h) ≤
+      (N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * h i + y)) - y * m + β * m ^ 2 / 2 := by
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  have hpos := rfimConstrainedPartition_pos hN hne (β := β) (h := h) 1
+  -- the Chernoff bound `1_{S = N m} ≤ exp (y (S - N m))` on the decoupled sum
+  have hW : ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
+      Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i) ≤
+        Real.exp (-(y * N * m)) * ∏ i, 2 * Real.cosh (β * h i + y) := by
+    calc ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
+          Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i)
+        = ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
+            Real.exp (-(y * N * m)) * Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (β * h i + y)) := by
+          refine Finset.sum_congr rfl fun σ hσ => ?_
+          have hS : ∑ i, ((σ i : ℤ) : ℝ) = N * m := (Finset.mem_filter.1 hσ).2
+          rw [← Real.exp_add]
+          refine congrArg Real.exp ?_
+          have : ∑ i, ((σ i : ℤ) : ℝ) * (β * h i + y) =
+              β * ∑ i, ((σ i : ℤ) : ℝ) * h i + y * ∑ i, ((σ i : ℤ) : ℝ) := by
+            simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
+            exact Finset.sum_congr rfl fun i _ => by ring
+          rw [this, hS]
+          ring
+      _ ≤ ∑ σ : Fin N → ℤˣ, Real.exp (-(y * N * m)) *
+            Real.exp (∑ i, ((σ i : ℤ) : ℝ) * (β * h i + y)) :=
+          Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
+            fun _ _ _ => by positivity
+      _ = _ := by
+          rw [← Finset.mul_sum, sum_exp_sum_units_mul_eq_prod (fun i => β * h i + y)]
+  have h1 : rfimConstrainedPartition β m 1 h ≤ Real.exp (β * N * m ^ 2 / 2 - y * N * m) *
+      ∏ i, 2 * Real.cosh (β * h i + y) := by
+    rw [rfimConstrainedPartition_eq hN, show β * N * m ^ 2 * (1 - 1 / 2) =
+      β * N * m ^ 2 / 2 by ring, sub_eq_add_neg, Real.exp_add]
+    calc _ ≤ Real.exp (β * N * m ^ 2 / 2) * (Real.exp (-(y * N * m)) *
+            ∏ i, 2 * Real.cosh (β * h i + y)) :=
+          mul_le_mul_of_nonneg_left hW (Real.exp_pos _).le
+      _ = _ := by ring
+  have h2 := Real.log_le_log hpos h1
+  rw [Real.log_mul (Real.exp_pos _).ne' (Finset.prod_pos fun i _ =>
+    mul_pos two_pos (Real.cosh_pos _)).ne', Real.log_exp,
+    Real.log_prod fun i _ => (mul_pos two_pos (Real.cosh_pos _)).ne'] at h2
+  have h3 := mul_le_mul_of_nonneg_left h2 (inv_nonneg.2 hN'.le)
+  have h4 : (N : ℝ)⁻¹ * (β * N * m ^ 2 / 2 - y * N * m + ∑ i,
+      Real.log (2 * Real.cosh (β * h i + y))) = β * m ^ 2 / 2 - y * m + (N : ℝ)⁻¹ * ∑ i,
+        Real.log (2 * Real.cosh (β * h i + y)) := by
+    field_simp
+  linarith
 
 end SpinGlasses
