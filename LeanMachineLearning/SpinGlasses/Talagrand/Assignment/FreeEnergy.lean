@@ -268,7 +268,6 @@ theorem eventually_freeEnergy_le_annealed_add {α β : ℝ} (hα : 0 < α) (hβ 
     have hfl : (N : ℝ) * (1 + α) - 1 < (M N : ℝ) := Nat.sub_one_lt_floor _
     have : (N : ℝ) < (M N : ℝ) := by nlinarith
     exact (Nat.cast_lt.1 this).le
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hγ0 : 0 < β * (N : ℝ) := mul_pos hβ hN0
   have hjensen := integral_log_embeddingSum_le (ι := Fin N) (κ := Fin (M N))
     weightLaw[β * (N : ℝ)] (exp_pos (-(β * (N : ℝ))))
@@ -604,7 +603,6 @@ private lemma ae_pos_and_integrable_inv_sum_mul_weightLaw
     Integrable (fun a : Fin M → ℝ => (∑ l : Fin M, a l * u l)⁻¹) Q := by
   intro Q
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => ⟨(exp_pos _).le.trans h.1, h.2⟩
   have hind : iIndepFun (fun l (a : Fin M → ℝ) => a l) Q :=
@@ -659,7 +657,6 @@ private lemma integral_exp_neg_mul_sum_mul_weightLaw_bounds
       ∫ a, exp (-(t * ∑ l : Fin M, a l * u l)) ∂Q ≤ t ^ (-(m / 2))) := by
   intro Q
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => ⟨(exp_pos _).le.trans h.1, h.2⟩
   have hLaplace : ∀ t : ℝ,
@@ -761,7 +758,6 @@ private theorem integral_inv_sum_mul_weightLaw_le
       4 / (3 - 4 * δ) + m * exp (-(3 / 4 - δ) * m) / (m / 2 - 1) + m * δ := by
   intro Q
   have hm0 : 0 < m := by linarith
-  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   obtain ⟨hS_pos, hint_inv⟩ := ae_pos_and_integrable_inv_sum_mul_weightLaw hγ hu0 hu1 hm_gt hm_le
   obtain ⟨hL_le1, hL_mid, hL_hi⟩ :=
     integral_exp_neg_mul_sum_mul_weightLaw_bounds hγ hu0 hu1 hm_le hδ1 hγ_exp
@@ -1310,7 +1306,6 @@ theorem assignment_freeEnergy_telescoping_step {n m m' : ℕ} (hnm : n ≤ m) (h
     ∫ a : Fin k → Fin l → ℝ, log (Z[a](Finset.univ, Finset.univ))
       ∂weightMatrixLaw[Fin k, Fin l, t]
   change G (n + 1) m' γ' - G n m γ = _
-  let : IsProbabilityMeasure weightLaw[γ'] := isProbabilityMeasure_map_exp_neg_mul γ'
   have hlo : ∀ᵐ x ∂weightLaw[γ'], exp (-γ') ≤ x :=
     (ae_map_exp_neg_mul_mem_Icc hγ').mono fun _ h => h.1
   have hhi : ∀ᵐ x ∂weightLaw[γ'], x ≤ 1 :=
@@ -1973,7 +1968,6 @@ theorem measure_colRatio_lt_le_of_slack {N M : ℕ} {γ s : ℝ} (hN : 1 ≤ N) 
   let M4 : ℝ := 2 * (2 * exp 1 * γ / s) ^ 4
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul _
   rcases le_or_gt 1 t with ht1 | ht1
   · calc P {a | colRatio[a](Finset.univ, Finset.univ, j) < t}
         ≤ 1 := prob_le_one
@@ -2195,7 +2189,6 @@ theorem measure_rowRatio_lt_le_uniformCost {α β : ℝ} (hα : 0 < α) (hβ0 : 
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hMN : N ≤ M := Nat.le_floor (by nlinarith)
   have hMle : (M : ℝ) ≤ (N : ℝ) * (1 + α) := Nat.floor_le (by positivity)
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hpos_w : ∀ᵐ x ∂weightLaw[β * (N : ℝ)], 0 < x :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1
   have hST_er : ((Finset.univ : Finset (Fin N)).erase i).card ≤
@@ -2333,9 +2326,7 @@ private lemma exists_smallBall_of_tendsto_colRatio {α β : ℝ} (hα : 0 < α) 
       fun a =>
         colRatio[a](Finset.univ, Finset.univ, (⟨0, hMpos k⟩ : Fin ⌊((k + 1 : ℕ) : ℝ) * (1 + α)⌋₊))
   have hprob : ∀ k, IsProbabilityMeasure (θu k) := fun k => by
-    have : IsProbabilityMeasure weightLaw[β * ((k + 1 : ℕ) : ℝ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _
-    exact ⟨by rw [Measure.map_apply (hmeas k) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    exact inferInstance
   have hΔ : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θu k) μ)
       atTop (𝓝 0) :=
     ((hlim_u (fun _ hM => ⟨0, hM⟩)).comp (tendsto_add_atTop_nat 1)).congr fun k =>
@@ -2368,9 +2359,7 @@ private lemma smallBall_of_tendsto_rowRatio {α β : ℝ} (hα : 0 < α) (hβ0 :
     weightMatrixLaw[Fin (k + 1), Fin ⌊((k + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((k + 1 : ℕ) : ℝ)].map
       fun a => rowRatio[a](Finset.univ, Finset.univ, (⟨0, Nat.succ_pos k⟩ : Fin (k + 1)))
   have hprob : ∀ k, IsProbabilityMeasure (θw k) := fun k => by
-    have : IsProbabilityMeasure weightLaw[β * ((k + 1 : ℕ) : ℝ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _
-    exact ⟨by rw [Measure.map_apply (hmeas k) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    exact inferInstance
   have hΔ : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θw k) ν)
       atTop (𝓝 0) :=
     ((hlim_w (fun _ hN => ⟨0, hN⟩)).comp (tendsto_add_atTop_nat 1)).congr fun k => by
@@ -2804,15 +2793,11 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost
   let θs (n : ℕ) : Measure ℝ :=
     (P (n + 1)).map fun a => rowRatio[a](Finset.univ, Finset.univ, Fin.last n)
   have hprob : ∀ n, IsProbabilityMeasure (θs n) := fun n => by
-    have : IsProbabilityMeasure weightLaw[β * ((n + 1 : ℕ) : ℝ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _
-    exact ⟨by rw [Measure.map_apply (hmeas n) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    exact inferInstance
   have hsupp : ∀ᶠ n : ℕ in atTop, θs n (Ici (0 : ℝ)) = 1 := by
     obtain ⟨N₁, hN₁⟩ := exists_nat_gt (1 / β)
     filter_upwards [eventually_ge_atTop N₁] with n hn
     have hγ0 : 0 < β * ((n + 1 : ℕ) : ℝ) := by positivity
-    have : IsProbabilityMeasure weightLaw[β * ((n + 1 : ℕ) : ℝ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _
     have hpos_w : ∀ᵐ x ∂weightLaw[β * ((n + 1 : ℕ) : ℝ)], 0 < x :=
       (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1
     have hae_P : ∀ᵐ a ∂(P (n + 1)), ∀ x y, 0 < a x y := ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
@@ -2854,7 +2839,6 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost
       have hNcast : (N : ℝ) = (n : ℝ) + 1 := by push_cast [N]; rfl
       rw [hNcast] at hM_ge hαN ⊢; nlinarith
     have hγs : 16 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2 := by nlinarith
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have h4 := lintegral_ofReal_pow_four_cavityW_le_uniformCost (ι := Fin N) (κ := Fin (M N)) hγ
       (S := Finset.univ) (T := Finset.univ) (i := Fin.last n) (Finset.mem_univ _) hs' hγs
     have hM4_eq : 2 * (2 * exp 1 * (β * (N : ℝ)) / (α * (N : ℝ) / 2)) ^ 4 = M4 := by
@@ -2917,7 +2901,6 @@ private lemma transportCost_colRatio_erase_col_le {N M : ℕ} {γ : ℝ} (hγ0 :
       (P'.map fun a => colRatio[a](Finset.univ, Finset.univ, j)) ≤
       ENNReal.ofReal (1 / (M : ℝ)) := by
   intro P P'
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul _
   have hpos_w : ∀ᵐ t ∂weightLaw[γ], 0 < t :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1
   let e : Fin M ↪ Fin (M + 1) := Fin.castSuccEmb
@@ -2995,7 +2978,6 @@ private lemma transportCost_colRatio_erase_row_le {N M : ℕ} {γ : ℝ} (hγ0 :
       (P'.map fun a => colRatio[a](Finset.univ, Finset.univ, j)) ≤
       ENNReal.ofReal (1 / (M : ℝ)) := by
   intro P P'
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul _
   have hpos_w : ∀ᵐ t ∂weightLaw[γ], 0 < t :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1
   let e : Fin N ↪ Fin (N + 1) := Fin.castSuccEmb
@@ -3064,7 +3046,6 @@ private lemma map_colRatio_eq_of_fin {N M : ℕ} {γ : ℝ} (j₁ j₂ : Fin M) 
     weightMatrixLaw[Fin N, Fin M, γ].map (fun a => colRatio[a](Finset.univ, Finset.univ, j₁)) =
       weightMatrixLaw[Fin N, Fin M, γ].map
         (fun a => colRatio[a](Finset.univ, Finset.univ, j₂)) := by
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul _
   let σ : Equiv.Perm (Fin M) := Equiv.swap j₁ j₂
   have hmp : MeasurePreserving (fun (a : Fin N → Fin M → ℝ) i k => a i (σ k))
       weightMatrixLaw[Fin N, Fin M, γ] weightMatrixLaw[Fin N, Fin M, γ] :=
@@ -3097,12 +3078,9 @@ private noncomputable def colRatioZeroLaw (N m : ℕ) (γ : ℝ) : Measure ℝ :
       colRatio[a]((Finset.univ : Finset (Fin N)), (Finset.univ : Finset (Fin (m + 1))),
         ⟨0, Nat.succ_pos m⟩)
 
-private lemma isProbabilityMeasure_colRatioZeroLaw (N m : ℕ) (γ : ℝ) :
-    IsProbabilityMeasure (colRatioZeroLaw N m γ) := by
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul _
-  exact ⟨by
-    rw [colRatioZeroLaw, Measure.map_apply (measurable_colRatio_univ ⟨0, Nat.succ_pos m⟩)
-      MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+private instance isProbabilityMeasure_colRatioZeroLaw (N m : ℕ) (γ : ℝ) :
+    IsProbabilityMeasure (colRatioZeroLaw N m γ) :=
+  inferInstanceAs (IsProbabilityMeasure (Measure.map _ _))
 
 /-- **Iterated column-removal `Δ`-bound:** adding `d` columns to `(N, m + 1)` shifts the law of the
 first column ratio by at most `4 ^ d * ENNReal.ofReal (1 / (m + 1))`. -/
@@ -3115,8 +3093,6 @@ private lemma transportCost_colRatio_add_cols_le {N : ℕ} {γ : ℝ} (hγ0 : 0 
   induction d with
   | zero =>
     intro m
-    have : IsProbabilityMeasure (colRatioZeroLaw N m γ) :=
-      isProbabilityMeasure_colRatioZeroLaw N m γ
     simp only [Nat.add_zero, pow_zero, one_mul]
     have hμ : transportCost (fun x y : ℝ => edist x y ^ 2)
         (colRatioZeroLaw N m γ) (colRatioZeroLaw N m γ) = 0 := by
@@ -3129,8 +3105,6 @@ private lemma transportCost_colRatio_add_cols_le {N : ℕ} {γ : ℝ} (hγ0 : 0 
     rw [hμ]; exact zero_le
   | succ d ih =>
     intro m
-    have : IsProbabilityMeasure (colRatioZeroLaw N (m + d) γ) :=
-      isProbabilityMeasure_colRatioZeroLaw N (m + d) γ
     have hstep : transportCost (fun x y : ℝ => edist x y ^ 2)
         (colRatioZeroLaw N (m + (d + 1)) γ) (colRatioZeroLaw N (m + d) γ) ≤
         ENNReal.ofReal (1 / ((m + d + 1 : ℕ) : ℝ)) :=
@@ -3208,8 +3182,6 @@ private lemma tendsto_transportCost_colRatioZeroLaw_step {α β : ℝ} (hα : 0 
       nlinarith)
     have hMn_le : M n ≤ M (n + 1) := Nat.floor_mono (by push_cast; nlinarith)
     have hγ0 : 0 < β * ((n + 1 : ℕ) : ℝ) := by positivity
-    have : IsProbabilityMeasure (θ_mid n) := isProbabilityMeasure_colRatioZeroLaw _ _ _
-    have : IsProbabilityMeasure (θ_row n) := isProbabilityMeasure_colRatioZeroLaw _ _ _
     have hstep_row : transportCost (fun x y : ℝ => edist x y ^ 2) (θ_mid n) (θ_row n) ≤
         ENNReal.ofReal (1 / (M (n + 1) : ℝ)) := by
       rw [transportCost_edist_sq_comm]
@@ -3380,12 +3352,9 @@ theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost
         atTop (𝓝 (-∫ x, log x ∂μ)) := by
     intro j hjD
     let θs (n : ℕ) : Measure ℝ := colRatioZeroLaw n (M n + j) (β * ((n + 1 : ℕ) : ℝ))
-    have : ∀ n, IsProbabilityMeasure (θs n) := fun n => isProbabilityMeasure_colRatioZeroLaw _ _ _
     have hsupp : ∀ᶠ n : ℕ in atTop, θs n (Ici (0 : ℝ)) = 1 := by
       filter_upwards [eventually_ge_atTop 1] with n _
       have hγ0 : 0 < β * ((n + 1 : ℕ) : ℝ) := by positivity
-      have : IsProbabilityMeasure weightLaw[β * ((n + 1 : ℕ) : ℝ)] :=
-        isProbabilityMeasure_map_exp_neg_mul _
       have hae_P := ae_forall_forall_pi_pi (ι := Fin n) (κ := Fin (M n + j + 1))
         ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1)
       dsimp only [θs, colRatioZeroLaw]
@@ -3398,8 +3367,6 @@ theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost
     have hmom2 : ∀ᶠ n : ℕ in atTop, ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂(θs n) ≤ ENNReal.ofReal 1 := by
       filter_upwards [eventually_ge_atTop 1] with n _
       have hγ0 : 0 < β * ((n + 1 : ℕ) : ℝ) := by positivity
-      have : IsProbabilityMeasure weightLaw[β * ((n + 1 : ℕ) : ℝ)] :=
-        isProbabilityMeasure_map_exp_neg_mul _
       have hae_P := ae_forall_forall_pi_pi (ι := Fin n) (κ := Fin (M n + j + 1))
         ((ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ h => (exp_pos _).trans_le h.1)
       dsimp only [θs, colRatioZeroLaw]

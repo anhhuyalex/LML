@@ -426,7 +426,6 @@ theorem integral_sq_sub_cavityW_erase_le_uniformCost [Fintype ι] {γ : ℝ} (h�
           ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ]) ≤
       (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   exact (integral_sq_sub_cavityW_erase_le (exp_pos (-γ))
     (ae_map_exp_neg_mul_mem_Icc hγ0.le) (integral_map_exp_neg_mul_le hγ0)
     (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
@@ -443,7 +442,6 @@ theorem integral_sq_sub_cavityW_erase_row_le_uniformCost [Fintype ι] {γ : ℝ}
           ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ]) ≤
       (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   exact (integral_sq_sub_cavityW_erase_row_le (exp_pos (-γ))
     (ae_map_exp_neg_mul_mem_Icc hγ0.le) (integral_map_exp_neg_mul_le hγ0)
     (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
@@ -460,7 +458,6 @@ theorem integral_sq_cavityL_le_uniformCost [Fintype ι] {γ : ℝ} (hγ : 1 ≤ 
           ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ]) ≤
       ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) * (γ / s) ^ 3 := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   exact (integral_sq_cavityL_le (exp_pos (-γ))
     (ae_map_exp_neg_mul_mem_Icc hγ0.le) (integral_map_exp_neg_mul_le hγ0)
     (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
@@ -528,7 +525,6 @@ theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < 
     calc
       _ = (2 * C / α) / n := by dsimp [s]; field_simp
       _ ≤ _ := div_le_div_of_nonneg_right (by dsimp [K]; linarith) hn.le
-  let : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hPos := ae_map_exp_neg_mul (show 0 ≤ γ by linarith)
   have htri : (γ / s) ^ 3 ≤ 1 := by
     have h : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)

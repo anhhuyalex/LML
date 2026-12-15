@@ -110,15 +110,13 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
       law (Ici (0 : ℝ)) = 1 ∧
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂law ≤ ENNReal.ofReal (2 * (16 * exp 1 / α * β) ^ 4) := by
   intro Q law
-  have : IsProbabilityMeasure weightLaw[β * N] := isProbabilityMeasure_map_exp_neg_mul (β * N)
   have hN0 : 0 < (N : ℝ) := by
     by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
   have hMpos : 0 < M := (Nat.cast_pos.1 hN0).trans_le hNM
   have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hMpos
   have hNM_r : (N : ℝ) ≤ M := Nat.cast_le.2 hNM
   have hfm : Measurable fun a : Fin M → ℝ => (∑ l : Fin M, a l * u l)⁻¹ := by fun_prop
-  have hprob : IsProbabilityMeasure law := ⟨by
-    rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hprob : IsProbabilityMeasure law := inferInstance
   have h01 : ∀ᵐ t ∂weightLaw[β * N], t ∈ Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht =>
       ⟨(exp_pos _).le.trans ht.1, ht.2⟩
@@ -674,8 +672,6 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
   intro Q₁ Q₂
   have : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
   have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
-  have : IsProbabilityMeasure weightLaw[γ * R] := isProbabilityMeasure_map_exp_neg_mul (γ * R)
   set unif := volume.restrict (Icc (0 : ℝ) 1)
   set ν := Measure.pi fun _ : Fin R => unif
   set P := Measure.pi fun _ : Fin N => ν
@@ -827,8 +823,6 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
         transportCost (fun x y : ℝ => edist x y ^ 2)
           (empiricalMeasure w) (empiricalMeasure w') := by
   intro Q Q'
-  have : IsProbabilityMeasure weightLaw[β * N] := isProbabilityMeasure_map_exp_neg_mul (β * N)
-  have : IsProbabilityMeasure weightLaw[β * N'] := isProbabilityMeasure_map_exp_neg_mul (β * N')
   have hN0 : 0 < (N : ℝ) := by
     by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
   have hN'0 : 0 < (N' : ℝ) := by
@@ -839,7 +833,6 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
   have hγ₁₂_ge : 1 ≤ γ₁₂ := one_le_mul_of_one_le_of_one_le hN (Nat.one_le_cast.2 hN'pos)
   have hγ₁₂_eq : β * N' * N = γ₁₂ := by simp only [γ₁₂]; ring
   let Q₁₂ := Measure.pi fun _ : Fin (N * N') => weightLaw[γ₁₂]
-  have : IsProbabilityMeasure weightLaw[γ₁₂] := isProbabilityMeasure_map_exp_neg_mul γ₁₂
   let eNN' : Fin N × Fin N' ≃ Fin (N * N') := finProdFinEquiv
   let eN'N : Fin N' × Fin N ≃ Fin (N * N') :=
     (Equiv.prodComm (Fin N') (Fin N)).trans finProdFinEquiv
@@ -849,10 +842,8 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
   let L' := Q'.map fun a => (1 + ∑ k : Fin N', a k * w' k)⁻¹
   let LRep := Q₁₂.map fun a => (1 + ∑ k : Fin (N * N'), a k * wRep k)⁻¹
   let LRep' := Q₁₂.map fun a => (1 + ∑ k : Fin (N * N'), a k * wRep' k)⁻¹
-  have : IsProbabilityMeasure LRep := ⟨by
-    rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  have : IsProbabilityMeasure LRep' := ⟨by
-    rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have : IsProbabilityMeasure LRep := inferInstance
+  have : IsProbabilityMeasure LRep' := inferInstance
   -- Helper: `(∑ v)^2 ≤ n * ∑ v^2`
   have hCS_avg : ∀ {n : ℕ} (hn : 0 < (n : ℝ)) (v : Fin n → ℝ),
       (9 / (4 * (β * n) ^ 2)) * ∑ k : Fin n, v k ^ 2 +
@@ -1048,10 +1039,7 @@ private theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (h
     (Measure.pi fun _ : Fin (N_s k) => weightLaw[β * N_s k]).map
       fun a => (1 + ∑ i : Fin (N_s k), a i * w_s k i)⁻¹
   have : ∀ k, IsProbabilityMeasure (θ k) := fun k => by
-    have : IsProbabilityMeasure weightLaw[β * N_s k] :=
-      isProbabilityMeasure_map_exp_neg_mul (β * N_s k)
-    exact ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    exact inferInstance
   have h2err : Tendsto (fun k => (18 / (β ^ 2 * N_s k) + 32 / (β ^ 4 * (N_s k : ℝ) ^ 2)) *
       ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2)) atTop (𝓝 0) := by
     have h := hw_err.const_mul 2
@@ -1145,12 +1133,9 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
       fun a => (1 + ∑ i : Fin (N_s k), a i * w_s k i)⁻¹
   have hθ_props : ∀ k, IsProbabilityMeasure (θ k) ∧ (θ k) (Icc (0 : ℝ) 1) = 1 ∧
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(θ k) ≤ 1 := fun k => by
-    have : IsProbabilityMeasure weightLaw[β * N_s k] :=
-      isProbabilityMeasure_map_exp_neg_mul (β * N_s k)
     have hfm : Measurable fun a : Fin (N_s k) → ℝ =>
         (1 + ∑ i : Fin (N_s k), a i * w_s k i)⁻¹ := by fun_prop
-    have hprob : IsProbabilityMeasure (θ k) := ⟨by
-      rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    have hprob : IsProbabilityMeasure (θ k) := inferInstance
     have h01 : ∀ᵐ t ∂weightLaw[β * N_s k], t ∈ Icc (0 : ℝ) 1 :=
       (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht =>
         ⟨(exp_pos _).le.trans ht.1, ht.2⟩

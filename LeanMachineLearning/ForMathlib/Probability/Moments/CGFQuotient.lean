@@ -50,6 +50,27 @@ lemma mem_interior_integrableExpSet_of_forall
   rw [this, interior_univ]
   exact Set.mem_univ 0
 
+/-- **Exponential moments pass to affinely dominated variables.** If `|X| ≤ C + R |Y|` almost
+everywhere and `exp (ε |Y|)` is integrable for some `ε > 0`, then `exp (t * X)` is integrable for
+all `t` near `0`. The measure is arbitrary and no sign is assumed for `C` or `R`. -/
+theorem zero_mem_interior_integrableExpSet_of_abs_le {Y : Ω → ℝ} {C R ε : ℝ}
+    (hX : AEMeasurable X μ) (hXY : ∀ᵐ ω ∂μ, |X ω| ≤ C + R * |Y ω|) (hε : 0 < ε)
+    (hY : Integrable (fun ω => Real.exp (ε * |Y ω|)) μ) :
+    0 ∈ interior (integrableExpSet X μ) := by
+  refine mem_interior_integrableExpSet_of_ball (ε := ε / (|R| + 1)) (by positivity) fun t ht => ?_
+  have htε : |t| * |R| ≤ ε := by
+    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, lt_div_iff₀ (by positivity)] at ht
+    nlinarith [abs_nonneg t, abs_nonneg R]
+  refine (hY.const_mul (Real.exp (|t| * C))).mono'
+    (Real.measurable_exp.comp_aemeasurable (hX.const_mul t)).aestronglyMeasurable
+    (hXY.mono fun ω hω => ?_)
+  rw [Real.norm_eq_abs, Real.abs_exp, ← Real.exp_add]
+  refine Real.exp_le_exp.2 ?_
+  calc t * X ω ≤ |t| * |X ω| := (le_abs_self _).trans_eq (abs_mul _ _)
+    _ ≤ |t| * (C + |R| * |Y ω|) := by gcongr; exact hω.trans (by gcongr; exact le_abs_self R)
+    _ = |t| * C + |t| * |R| * |Y ω| := by ring
+    _ ≤ |t| * C + ε * |Y ω| := by gcongr
+
 /-- On a probability space, the derivative of `cgf X μ` at 0 is the expectation `∫ X ∂μ`. -/
 theorem hasDerivAt_cgf_zero [IsProbabilityMeasure μ]
     (h : 0 ∈ interior (integrableExpSet X μ)) :
@@ -93,7 +114,7 @@ theorem tendsto_log_integral_rpow_div_zero_pos [IsProbabilityMeasure μ]
 /-- The moment `t ↦ ∫ Z^t ∂μ` of a positive random variable has derivative `∫ log Z ∂μ` at `0`.
 This is the "replica trick" `𝔼 log Z = d/dn 𝔼 Z^n |_{n = 0}`; its hypothesis is exactly that
 `Z^t` is integrable for all `t` near `0`. -/
-theorem hasDerivAt_integral_rpow_zero [IsProbabilityMeasure μ]
+theorem hasDerivAt_integral_rpow_zero
     {Z : Ω → ℝ} (hZ : ∀ᵐ ω ∂μ, 0 < Z ω)
     (h : 0 ∈ interior (integrableExpSet (fun ω => Real.log (Z ω)) μ)) :
     HasDerivAt (fun t : ℝ => ∫ ω, Z ω ^ t ∂μ) (∫ ω, Real.log (Z ω) ∂μ) 0 := by

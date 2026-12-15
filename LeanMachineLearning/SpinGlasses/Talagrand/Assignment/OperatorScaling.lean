@@ -68,7 +68,6 @@ private theorem integral_rpow_neg_four_of_measurePreserving_weightLaw
     (∀ᵐ x ∂P, 0 < ∑ l, Φ x l * u l) ∧
       Integrable (fun x => (∑ l, Φ x l * u l) ^ (-4 : ℝ)) P ∧
       ∫ x, (∑ l, Φ x l * u l) ^ (-4 : ℝ) ∂P ≤ 2 * (2 * exp 1 * γ / s) ^ 4 := by
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hθs : 8 ≤ (2 * γ)⁻¹ * s := by
     rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
@@ -211,8 +210,6 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
   intro Q₁ Q₂
   have : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
-  have : IsProbabilityMeasure weightLaw[γ * R] := isProbabilityMeasure_map_exp_neg_mul (γ * R)
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hR0 : (0 : ℝ) < R := Nat.cast_pos.2 hR
   set ν := Measure.pi fun _ : Fin R => unifLaw
@@ -452,7 +449,6 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
   classical
   intro P S Stilde
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   let Q := Measure.pi fun _ : ι => weightLaw[γ]
@@ -562,8 +558,6 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
               (∑ l : ι, |u l - u' l|) ^ 2)) := by
   intro Q Q' d M4
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
-  have : IsProbabilityMeasure weightLaw[γ'] := isProbabilityMeasure_map_exp_neg_mul γ'
   have hγ'0 : 0 < γ' := zero_lt_one.trans_le hγ'
   have hγ : 1 ≤ γ := hγ'.trans hγ'γ
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
@@ -925,8 +919,6 @@ private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
         (QRep.map fun a => (∑ k : Fin K, a k * u (e.symm k).1)⁻¹) ≤
       ENNReal.ofReal (K_blk / (N : ℝ)) := by
   intro C4 K_blk Q QRep
-  have : IsProbabilityMeasure weightLaw[β * N * R] :=
-    isProbabilityMeasure_map_exp_neg_mul (β * N * R)
   have hN0 : 0 < (N : ℝ) := by
     by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
   have hNpos : 0 < N := Nat.cast_pos.1 hN0
@@ -1014,8 +1006,6 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
   refine ⟨K₁, L₁, L₂, by positivity, by positivity, by positivity, ?_⟩
   intro β hβ0 hβ N M N' M' hN hN' hNM hMκ hN'M' hM'κ u hu0 hu1 u' hu0' hu1' hmean hmean' Q Q'
-  have : IsProbabilityMeasure weightLaw[β * N] := isProbabilityMeasure_map_exp_neg_mul (β * N)
-  have : IsProbabilityMeasure weightLaw[β * N'] := isProbabilityMeasure_map_exp_neg_mul (β * N')
   have hN0 : 0 < (N : ℝ) := by
     by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
   have hN'0 : 0 < (N' : ℝ) := by
@@ -1035,10 +1025,6 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   -- Step 1: Block repetition for `(N, M, u)` with `R = M'` and `(N', M', u')` with `R = M`
   let Q₁₂ := Measure.pi fun _ : Fin (M * M') => weightLaw[β * N * M']
   let Q₂₁ := Measure.pi fun _ : Fin (M * M') => weightLaw[β * N' * M]
-  have : IsProbabilityMeasure weightLaw[β * N * M'] :=
-    isProbabilityMeasure_map_exp_neg_mul (β * N * M')
-  have : IsProbabilityMeasure weightLaw[β * N' * M] :=
-    isProbabilityMeasure_map_exp_neg_mul (β * N' * M)
   let eMM' : Fin M × Fin M' ≃ Fin (M * M') := finProdFinEquiv
   let eM'M : Fin M' × Fin M ≃ Fin (M * M') :=
     (Equiv.prodComm (Fin M') (Fin M)).trans finProdFinEquiv
@@ -1052,10 +1038,8 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   let L' := Q'.map fun a => (∑ l : Fin M', a l * u' l)⁻¹
   let LRep := Q₁₂.map fun a => (∑ k : Fin (M * M'), a k * uRep k)⁻¹
   let LRep' := Q₂₁.map fun a => (∑ k : Fin (M * M'), a k * uRep' k)⁻¹
-  have hLRep_prob : IsProbabilityMeasure LRep := ⟨by
-    rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  have hLRep'_prob : IsProbabilityMeasure LRep' := ⟨by
-    rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hLRep_prob : IsProbabilityMeasure LRep := inferInstance
+  have hLRep'_prob : IsProbabilityMeasure LRep' := inferInstance
   have hblk1 : transportCost (fun x y : ℝ => edist x y ^ 2) L LRep ≤
       ENNReal.ofReal (K_blk / (N : ℝ)) :=
     transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hM'pos hN hNM hMκ hu0 hu1

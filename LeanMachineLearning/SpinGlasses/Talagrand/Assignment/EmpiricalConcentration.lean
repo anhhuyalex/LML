@@ -165,7 +165,6 @@ theorem integral_pow_four_cavityW_le_uniformCost {γ : ℝ} (hγ : 1 ≤ γ)
     ∫ a, rowRatio[a](S, T, i) ^ 4 ∂weightMatrixLaw[ι, κ, γ] ≤
       2 * (2 * exp 1 * γ / s) ^ 4 := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hθs : 8 ≤ (2 * γ)⁻¹ * s := by
     rw [← div_eq_inv_mul]
     exact (le_div_iff₀ (by positivity)).2 (by linarith)
@@ -183,7 +182,6 @@ theorem lintegral_ofReal_pow_four_cavityW_le_uniformCost {γ : ℝ} (hγ : 1 ≤
     ∫⁻ a, ENNReal.ofReal (rowRatio[a](S, T, i) ^ 4) ∂weightMatrixLaw[ι, κ, γ] ≤
       ENNReal.ofReal (2 * (2 * exp 1 * γ / s) ^ 4) := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hST : S.card ≤ T.card := by
     have hS := card_pos.2 ⟨i, hi⟩
     have hgap : 0 < T.card - (S.erase i).card := by
@@ -232,7 +230,6 @@ theorem lintegral_edist_sq_inv_one_add_le_uniformCost [Nonempty ι] {γ : ℝ} (
   intro Q
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hn0 : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos (-γ)).le.trans ht.1, ht.2⟩
   have hind : Pairwise fun k l : ι => IndepFun (fun a : ι → ℝ => a k) (fun a : ι → ℝ => a l) Q :=
@@ -349,7 +346,6 @@ theorem lintegral_edist_sq_inv_sum_le_uniformCost {κ : Type*} [Fintype κ] [Non
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   have hm0 : (0 : ℝ) < Fintype.card κ := Nat.cast_pos.2 Fintype.card_pos
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos (-γ)).le.trans ht.1, ht.2⟩
   have hθs : 12 ≤ (2 * γ)⁻¹ * s := by
@@ -820,7 +816,6 @@ private theorem integral_integral_sq_inv_one_add_sub_le_uniformCost {γ : ℝ} (
   intro P Q
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hSR : (0 : ℝ) < S.card := Nat.cast_pos.2 (card_pos.2 hS)
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   let F_u (w : ι → ℝ) (c : ι → ℝ) : ℝ := (1 + ∑ k ∈ S, c k * w k)⁻¹
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos (-γ)).le.trans ht.1, ht.2⟩
@@ -957,7 +952,6 @@ private theorem integrable_sq_sub_rowRatio_uniformCost {γ : ℝ} (hγ0 : 0 ≤ 
     (hST₁ : S.card ≤ T₁.card) (hST₂ : S.card ≤ T₂.card) :
     Integrable (fun a => (rowRatio[a](S, T₁, k) - rowRatio[a](S, T₂, k)) ^ 2)
       weightMatrixLaw[ι, κ, γ] := by
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hae_pos : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ x y, exp (-γ) ≤ a x y :=
     ae_forall_forall_pi_pi (ι := ι) (κ := κ)
       ((ae_map_exp_neg_mul_mem_Icc hγ0).mono fun _ ht => ht.1)
@@ -993,7 +987,6 @@ private theorem integral_sq_colRatio_sub_decoupled_le_uniformCost {γ s : ℝ} (
   intro P T₂ Cw
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hT2_card : T₂.card = T.card - 2 := by
     rw [card_erase_of_mem (mem_erase.2 ⟨hj.symm, hj₂⟩), card_erase_of_mem hj₁]; omega
   have hST2 : S.card ≤ T₂.card := by
@@ -1111,7 +1104,6 @@ private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ
   intro P Q T₂ Cw
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hT2_card : T₂.card = T.card - 2 := by
     rw [card_erase_of_mem (mem_erase.2 ⟨hj.symm, hj₂⟩), card_erase_of_mem hj₁]; omega
   have hST2 : S.card ≤ T₂.card := by
@@ -1242,7 +1234,6 @@ theorem abs_integral_mul_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
   intro P Q B Cw
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   set T₂ := (T.erase j₁).erase j₂
   let F_u (w : ι → ℝ) (c : ι → ℝ) : ℝ := (1 + ∑ k ∈ S, c k * w k)⁻¹
   let wFull (a : ι → κ → ℝ) (k : ι) : ℝ := rowRatio[a](S, T, k)
@@ -1343,7 +1334,6 @@ theorem integral_sq_empirical_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤
     ∫ a, ((T.card : ℝ)⁻¹ * ∑ j ∈ T, f (colRatio[a](S, T, j)) - B a) ^ 2 ∂P ≤
       (T.card : ℝ)⁻¹ + (2 * K + 2 * K) * Real.sqrt (8 * (S.card : ℝ) ^ 2 / γ ^ 2 * (Cw / s)) := by
   intro P Q B Cw
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   obtain ⟨j₁, hj₁, j₂, hj₂, hne⟩ := Finset.one_lt_card.1 (by omega : 1 < T.card)
   have hB_meas : Measurable B := by
     have hm : Measurable (fun p : (ι → κ → ℝ) × (ι → ℝ) =>
@@ -1524,7 +1514,6 @@ private theorem integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost {γ s 
       (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have ha0 : ∀ x ∈ A, ∀ y ∈ T, 0 ≤ a x y := fun x _ y _ => ((exp_pos (-γ)).trans_le (ha x y)).le
   have ha0' : ∀ x ∈ A.erase l, ∀ y ∈ T, 0 ≤ a x y := fun x hx y hy =>
     ha0 x (mem_of_mem_erase hx) y hy
@@ -1625,7 +1614,6 @@ private theorem integrable_sq_inv_sum_colRatio_sub_uniformCost {γ s : ℝ} (hγ
     Integrable (fun r : κ → ℝ => ((∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ -
         (∑ j ∈ T, r j * colRatio[a](B', T, j))⁻¹) ^ 2)
       (Measure.pi fun _ : κ => weightLaw[γ]) := by
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hlower_r : ∀ᵐ r ∂(Measure.pi fun _ : κ => weightLaw[γ]), ∀ j : κ, exp (-γ) ≤ r j :=
     ae_all_iff.2 fun j => (measurePreserving_eval (fun _ : κ =>
       weightLaw[γ]) j).quasiMeasurePreserving.ae
@@ -1666,7 +1654,6 @@ private theorem integrable_sq_sub_rowRatio_erase_row_uniformCost {γ : ℝ} (hγ
     (hST : S.card ≤ T.card) :
     Integrable (fun a => (rowRatio[a](S, T, i) - rowRatio[a](S.erase l, T, i)) ^ 2)
       weightMatrixLaw[ι, κ, γ] := by
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hae_pos : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ x y, exp (-γ) ≤ a x y :=
     ae_forall_forall_pi_pi (ι := ι) (κ := κ)
       ((ae_map_exp_neg_mul_mem_Icc hγ0).mono fun _ ht => ht.1)
@@ -1695,17 +1682,8 @@ private theorem integrable_sq_sub_rowRatio_erase_row_uniformCost {γ : ℝ} (hγ
 /-- Truncation `x ↦ f (min x b)` preserves `K`-Lipschitz continuity. -/
 private lemma lipschitzWith_comp_min {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (b : ℝ) :
     LipschitzWith K (fun x => f (min x b)) := by
-  refine LipschitzWith.of_dist_le_mul fun x y =>
-    (hfK.dist_le_mul (min x b) (min y b)).trans
-      (mul_le_mul_of_nonneg_left ?_ (NNReal.coe_nonneg K))
-  rw [Real.dist_eq, Real.dist_eq]
-  have hxy : x - y ≤ |x - y| := le_abs_self _
-  have hyx : -(x - y) ≤ |x - y| := neg_le_abs _
-  rcases le_total x b with hx | hx <;> rcases le_total y b with hy | hy
-  · rw [min_eq_left hx, min_eq_left hy]
-  · rw [min_eq_left hx, min_eq_right hy, abs_of_nonpos (by linarith)]; linarith
-  · rw [min_eq_right hx, min_eq_left hy, abs_of_nonneg (by linarith)]; linarith
-  · rw [min_eq_right hx, min_eq_right hy, sub_self, abs_zero]; exact abs_nonneg _
+  rw [← mul_one K]
+  exact hfK.comp (LipschitzWith.id.min_const b)
 
 /-- Helper for Lemma 7.5.4 (row ratios): L² difference between the full cavity average `B` and the
 two-row-removed cavity average `B₀`. -/
@@ -1726,7 +1704,6 @@ private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ
   have hs0 : 0 < s := by linarith
   have hST : S.card ≤ T.card := by
     by_contra! h; rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   let F_w (u : κ → ℝ) (r : κ → ℝ) : ℝ := (∑ j ∈ T, r j * u j)⁻¹
   let B (a : ι → κ → ℝ) : ℝ := ∫ r, g (F_w (fun j => colRatio[a](S, T, j)) r) ∂Q
   let B₀ (a : ι → κ → ℝ) : ℝ := ∫ r, g (F_w (fun j => colRatio[a](S₂, T, j)) r) ∂Q
@@ -1819,7 +1796,6 @@ theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
   have hs0 : 0 < s := by linarith
   have hST : S.card ≤ T.card := by
     by_contra! h; rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hgK : LipschitzWith K g := lipschitzWith_comp_min hfK b
   have hg01 : ∀ x, 0 ≤ g x ∧ g x ≤ 1 := fun x => hf01 (min x b)
   set S₂ := (S.erase i₁).erase i₂
@@ -1936,20 +1912,8 @@ theorem integral_sq_empirical_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤
     ∫ a, ((S.card : ℝ)⁻¹ * ∑ i ∈ S, g (rowRatio[a](S, T, i)) - B a) ^ 2 ∂P ≤
       (S.card : ℝ)⁻¹ + (2 * K + 2 * K) * Real.sqrt (4 * (Cw / s)) := by
   intro P Q g B Cw
-  let _ : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   obtain ⟨i₁, hi₁, i₂, hi₂, hne⟩ := Finset.one_lt_card.1 (by omega : 1 < S.card)
-  have hgK : LipschitzWith K g := by
-    refine LipschitzWith.of_dist_le_mul fun x y => ?_
-    refine (hfK.dist_le_mul (min x b) (min y b)).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ (NNReal.coe_nonneg K)
-    rw [Real.dist_eq, Real.dist_eq]
-    have hxy : x - y ≤ |x - y| := le_abs_self _
-    have hyx : -(x - y) ≤ |x - y| := neg_le_abs _
-    rcases le_total x b with hx | hx <;> rcases le_total y b with hy | hy
-    · rw [min_eq_left hx, min_eq_left hy]
-    · rw [min_eq_left hx, min_eq_right hy, abs_of_nonpos (by linarith)]; linarith
-    · rw [min_eq_right hx, min_eq_left hy, abs_of_nonneg (by linarith)]; linarith
-    · rw [min_eq_right hx, min_eq_right hy, sub_self, abs_zero]; exact abs_nonneg _
+  have hgK : LipschitzWith K g := lipschitzWith_comp_min hfK b
   have hg01 : ∀ x, 0 ≤ g x ∧ g x ≤ 1 := fun x => hf01 (min x b)
   have hB_meas : Measurable B := by
     have hm : Measurable (fun p : (ι → κ → ℝ) × (κ → ℝ) =>
@@ -2224,7 +2188,7 @@ private theorem exists_measurable_ge_empirical_map_of_tendsto_integral_sq
     have := hKne n; infer_instance
   have hbarprob : ∀ n a, IsProbabilityMeasure ((Q (n + N₀)).map (Y (n + N₀) a)) := fun n a => by
     have := hQprob n
-    exact ⟨by rw [Measure.map_apply (hYma n a) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    exact inferInstance
   refine exists_measurable_ge_of_shift (N₀ := N₀) ?_
   refine @exists_measurable_ge_transportCost_edist_sq_tendsto_zero
     (fun n => Ω (n + N₀)) _ (fun n => P (n + N₀)) hPprob 0 b hb
@@ -2303,10 +2267,8 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
   obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hN_ev
   refine exists_measurable_ge_empirical_map_of_tendsto_integral_sq (P := P) (Q := Q) (K := M)
     zero_lt_one (N₀ := N₀)
-    (fun n => by let _ : IsProbabilityMeasure weightLaw[β * (n + N₀ : ℕ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _; infer_instance)
-    (fun n => by let _ : IsProbabilityMeasure weightLaw[β * (n + N₀ : ℕ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _; infer_instance)
+    (fun n => inferInstance)
+    (fun n => inferInstance)
     (fun n => by have := (hN₀ (n + N₀) (Nat.le_add_left N₀ n)).2.2.1; omega)
     (X := fun N a j => colRatio[a](Finset.univ, Finset.univ, j))
     (Y := fun N a c => (1 + ∑ k : Fin N, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
@@ -2317,8 +2279,6 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
           measurable_fst))).inv)
     (fun n => by
       have hγ := (hN₀ (n + N₀) (Nat.le_add_left N₀ n)).1
-      have : IsProbabilityMeasure weightLaw[β * ((n + N₀ : ℕ) : ℝ)] :=
-        isProbabilityMeasure_map_exp_neg_mul _
       filter_upwards [ae_forall_forall_pi_pi (ι := Fin (n + N₀)) (κ := Fin (M (n + N₀)))
         ((ae_map_exp_neg_mul_mem_Icc (by linarith)).mono fun _ ht => (exp_pos _).le.trans ht.1)]
         with a ha j
@@ -2326,8 +2286,6 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
         embeddingSum_erase_div_le_one fun x _ y _ => ha x y⟩)
     (fun n => by
       have hγ := (hN₀ (n + N₀) (Nat.le_add_left N₀ n)).1
-      have : IsProbabilityMeasure weightLaw[β * ((n + N₀ : ℕ) : ℝ)] :=
-        isProbabilityMeasure_map_exp_neg_mul _
       have h01c : ∀ᵐ c ∂(Q (n + N₀)), ∀ k, 0 ≤ c k :=
         ae_all_iff.2 fun k => (measurePreserving_eval (fun _ : Fin (n + N₀) =>
           weightLaw[β * ((n + N₀ : ℕ) : ℝ)]) k).quasiMeasurePreserving.ae
@@ -2432,10 +2390,8 @@ theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α
   obtain ⟨N₀, hN₀⟩ := eventually_atTop.1 hN_ev
   refine exists_measurable_ge_empirical_map_of_tendsto_integral_sq (P := P) (Q := Q)
     (K := fun N => N) hb (N₀ := N₀)
-    (fun n => by let _ : IsProbabilityMeasure weightLaw[β * (n + N₀ : ℕ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _; infer_instance)
-    (fun n => by let _ : IsProbabilityMeasure weightLaw[β * (n + N₀ : ℕ)] :=
-      isProbabilityMeasure_map_exp_neg_mul _; infer_instance)
+    (fun n => inferInstance)
+    (fun n => inferInstance)
     (fun n => by have := (hN₀ (n + N₀) (Nat.le_add_left N₀ n)).2.1; omega)
     (X := fun N a i => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
     (Y := fun N a r =>
@@ -2448,8 +2404,6 @@ theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α
           measurable_fst)).inv).min measurable_const)
     (fun n => by
       have hγ := (hN₀ (n + N₀) (Nat.le_add_left N₀ n)).1
-      have : IsProbabilityMeasure weightLaw[β * ((n + N₀ : ℕ) : ℝ)] :=
-        isProbabilityMeasure_map_exp_neg_mul _
       filter_upwards [ae_forall_forall_pi_pi (ι := Fin (n + N₀)) (κ := Fin (M (n + N₀)))
         ((ae_map_exp_neg_mul_mem_Icc (by linarith)).mono fun _ ht => (exp_pos _).le.trans ht.1)]
         with a ha i
@@ -2459,8 +2413,6 @@ theorem exists_measurable_ge_empirical_w_bar_trunc {α β b : ℝ} (hα : 0 < α
       exact ⟨le_min hnn hb.le, min_le_right _ _⟩)
     (fun n => by
       have hγ := (hN₀ (n + N₀) (Nat.le_add_left N₀ n)).1
-      have : IsProbabilityMeasure weightLaw[β * ((n + N₀ : ℕ) : ℝ)] :=
-        isProbabilityMeasure_map_exp_neg_mul _
       have h01r : ∀ᵐ r ∂(Q (n + N₀)), ∀ j, 0 ≤ r j :=
         ae_all_iff.2 fun j => (measurePreserving_eval (fun _ : Fin (M (n + N₀)) =>
           weightLaw[β * ((n + N₀ : ℕ) : ℝ)]) j).quasiMeasurePreserving.ae
@@ -2668,7 +2620,6 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
   have h_env_int : ∀ N, ∫⁻ a, h_env N a ∂(P N) = ENNReal.ofReal (2 / β ^ 2) *
       ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν N p.2)
         ∂((P N).prod (P N)) := fun N => by
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have hΔ := measurable_transportCost_empirical_rowRatio N (M N)
     dsimp only [h_env]
     rw [lintegral_const_mul _ hΔ.lintegral_prod_right', lintegral_prod _ hΔ.aemeasurable]
@@ -2685,7 +2636,6 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
       linarith
     have hγ0 : 0 ≤ β * (N : ℝ) := by linarith
     have hNpos : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 (by omega)
     let X : (Fin N → Fin (M N) → ℝ) → Fin N → ℝ :=
       fun a i => rowRatio[a](Finset.univ, Finset.univ, i)
@@ -2731,18 +2681,12 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
   have hG_ge : ∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
       transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N) ≤ G N a := by
     filter_upwards [hgle, h7578_ae] with N hgN hhN
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     filter_upwards [hgN, hhN] with a hga hha
-    have hμbar_fin : IsFiniteMeasure (μbar N a) := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]
-      exact ENNReal.one_lt_top⟩
+    have hμbar_fin : IsFiniteMeasure (μbar N a) := inferInstance
     exact (transportCost_edist_sq_le_two_mul_add (μ N a) (μbar N a) (μ' N)).trans
       (mul_le_mul_right (add_le_add hga hha) 2)
   have hμ'_fin : ∀ᶠ N in atTop, IsFiniteMeasure (μ' N) := Eventually.of_forall fun N => by
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-    exact ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]
-      exact ENNReal.one_lt_top⟩
+    exact inferInstance
   have hG_int : ∀ᶠ N in atTop, ∫⁻ a, G N a ∂(P N) ≤
       0 + 2 * (∫⁻ a, g N a ∂(P N) + ENNReal.ofReal (2 / β ^ 2) *
         ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν N p.2)
@@ -2750,9 +2694,7 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
     dsimp only [G]
     rw [zero_add, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_add_left (hgm N),
       h_env_int]
-  have : ∀ N, IsProbabilityMeasure (P N) := fun N => by
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-    infer_instance
+  have : ∀ N, IsProbabilityMeasure (P N) := fun N => inferInstance
   have ⟨h1, h2⟩ := limsup_lintegral_transportCost_and_prod_le_of_envelope (P := P) (μ := μ)
     (θ := μ') hμ'_fin hGm ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top hG_ge hG_int hglim
   have hc1 : (2 : ℝ≥0∞) * ENNReal.ofReal (2 / β ^ 2) = ENNReal.ofReal (4 / β ^ 2) := by
@@ -2792,7 +2734,6 @@ private theorem lintegral_avg_pow_four_cavityW_le_uniformCost {α β : ℝ} (hα
         ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4))
         ∂weightMatrixLaw[Fin N, Fin M, β * N] ≤
       ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
   have hmeas_i : ∀ i : Fin N, Measurable (fun a : Fin N → Fin M → ℝ =>
       ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) := fun i =>
@@ -2835,7 +2776,6 @@ private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hα :
     transportCost (fun x y : ℝ => edist x y ^ 2) ν' (ν'.map (min · b)) ≤
       ENNReal.ofReal ((2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) := by
   intro P Q ν'
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hNpos : (0 : ℝ) < N := by
     by_contra! h
@@ -2957,7 +2897,6 @@ private theorem ae_transportCost_edist_sq_nuBar_trunc_le {α β : ℝ} (hα : 0 
   intro P Q μ Cν
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have : Nonempty (Fin M) := Fin.pos_iff_nonempty.1 (by omega)
   let X : (Fin N → Fin M → ℝ) → Fin M → ℝ :=
     fun a j => colRatio[a](Finset.univ, Finset.univ, j)
@@ -2999,18 +2938,9 @@ private theorem ae_transportCost_edist_sq_nuBar_trunc_le {α β : ℝ} (hα : 0 
     have hmin_le : ∀ r, edist (F r u) (F r u') ^ 2 ≤
         edist ((∑ j : Fin M, r j * u j)⁻¹) ((∑ j : Fin M, r j * u' j)⁻¹) ^ 2 := fun r => by
       dsimp only [F]
-      refine pow_le_pow_left₀ zero_le ?_ 2
-      rw [edist_dist, edist_dist, Real.dist_eq, Real.dist_eq]
-      refine ENNReal.ofReal_le_ofReal ?_
-      set x := (∑ j : Fin M, r j * u j)⁻¹
-      set y := (∑ j : Fin M, r j * u' j)⁻¹
-      have hxy : x - y ≤ |x - y| := le_abs_self _
-      have hyx : -(x - y) ≤ |x - y| := neg_le_abs _
-      rcases le_total x b with hx | hx <;> rcases le_total y b with hy | hy
-      · rw [min_eq_left hx, min_eq_left hy]
-      · rw [min_eq_left hx, min_eq_right hy, abs_of_nonpos (by linarith)]; linarith
-      · rw [min_eq_right hx, min_eq_left hy, abs_of_nonneg (by linarith)]; linarith
-      · rw [min_eq_right hx, min_eq_right hy, sub_self, abs_zero]; exact abs_nonneg _
+      gcongr
+      simpa only [ENNReal.coe_one, one_mul, id] using
+        (LipschitzWith.id.min_const b).edist_le_mul _ _
     refine (lintegral_mono hmin_le).trans ?_
     have h7511 := lintegral_edist_sq_inv_sum_le_uniformCost (κ := Fin M)
       (γ := β * (N : ℝ)) (s := α * (N : ℝ) / 2) hγ hγs hu01 hu'01
@@ -3086,7 +3016,6 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
   have h_env_int : ∀ N, ∫⁻ a, h_env N a ∂(P N) = ENNReal.ofReal Cν *
       ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
         ∂((P N).prod (P N)) := fun N => by
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have hΔ := measurable_transportCost_empirical_colRatio N (M N)
     dsimp only [h_env]
     rw [lintegral_const_mul _ hΔ.lintegral_prod_right', lintegral_prod _ hΔ.aemeasurable]
@@ -3122,14 +3051,10 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
         (measurable_const.add ((measurable_const.mul (hgm N)).add
           (measurable_const.mul (h_env_meas N))))
     have hν'_fin : ∀ᶠ N in atTop, IsFiniteMeasure (ν' N) := Eventually.of_forall fun N => by
-      have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-      exact ⟨by
-        rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]
-        exact ENNReal.one_lt_top⟩
+      exact inferInstance
     have hG_ge : ∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
         transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ≤ G N a := by
       filter_upwards [hN_ev, hgle] with N ⟨hγ, hN1, hM1, hs, hγs⟩ hgb
-      have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
       have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 (by omega)
       have htν' := transportCost_edist_sq_nuPrime_map_min_le hα hβ0 hb hγ hs hγs
       have h7512 := ae_transportCost_edist_sq_nuBar_trunc_le hα hβ0 b hN1 hM1
@@ -3146,15 +3071,10 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
       have hν'b_eq : ν'b = ((P N).prod (Q N)).map (fun p =>
           min ((∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) b) := by
         dsimp only [ν'b, ν']; rw [Measure.map_map hmin_meas (by fun_prop)]; rfl
-      have hν'b_fin : IsFiniteMeasure ν'b := ⟨by
-        rw [hν'b_eq, Measure.map_apply (by fun_prop) MeasurableSet.univ,
-          Set.preimage_univ, measure_univ]
-        exact ENNReal.one_lt_top⟩
+      have hν'b_fin : IsFiniteMeasure ν'b := inferInstance
       filter_upwards [hgb, h7512] with a hga hha
       have : IsFiniteMeasure (νb a) := by rw [hνb_eq a]; infer_instance
-      have : IsFiniteMeasure (νbarb a) := ⟨by
-        rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]
-        exact ENNReal.one_lt_top⟩
+      have : IsFiniteMeasure (νbarb a) := inferInstance
       have hL_ge : transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (νb a) ≤ L N a := by
         refine (transportCost_edist_sq_map_min_le (ν N a) hb).trans_eq ?_
         congr 1; dsimp only [ν]; rw [lintegral_empiricalMeasure, Fintype.card_fin]
@@ -3177,7 +3097,6 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
             ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
               ∂((P N).prod (P N))) := by
       filter_upwards [hN_ev] with N ⟨hγ, hN1, _, hs, hγs⟩
-      have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
       have hL_int : ∫⁻ a, L N a ∂(P N) ≤ ENNReal.ofReal (M4 / b ^ 2) := by
         have hdiv : ∀ x : ℝ≥0∞, x / ENNReal.ofReal (b ^ 2) = (ENNReal.ofReal (b ^ 2))⁻¹ * x :=
           fun x => by rw [div_eq_mul_inv, mul_comm]
@@ -3214,9 +3133,7 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
                   ∂((P N).prod (P N))) := by
             rw [← add_assoc, ← add_mul, show (2 : ℝ≥0∞) + 4 = ENNReal.ofReal 6 by norm_num,
               ← ENNReal.ofReal_mul (by norm_num), mul_div_assoc', mul_add]
-    have : ∀ N, IsProbabilityMeasure (P N) := fun N => by
-      have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-      infer_instance
+    have : ∀ N, IsProbabilityMeasure (P N) := fun N => inferInstance
     have ⟨h1, h2⟩ := limsup_lintegral_transportCost_and_prod_le_of_envelope (P := P) (μ := ν)
       (θ := ν') hν'_fin hGm ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top hG_ge hG_int hglim
     have hc1 : (8 : ℝ≥0∞) * ENNReal.ofReal Cν = ENNReal.ofReal (8 * Cν) := by
@@ -3283,7 +3200,6 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
         (μ N p.1) (μ N p.2) ∂((P N).prod (P N)) ≤ 1 := by
       filter_upwards [eventually_ge_atTop 1] with N hN
       have hγ0 : 0 ≤ β * (N : ℝ) := by positivity
-      have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
       have hae : ∀ᵐ a ∂(P N), ∀ x y, 0 ≤ a x y :=
         ae_forall_forall_pi_pi (ι := Fin N) (κ := Fin (M N))
           ((ae_map_exp_neg_mul_mem_Icc hγ0).mono fun _ ht => (exp_pos _).le.trans ht.1)

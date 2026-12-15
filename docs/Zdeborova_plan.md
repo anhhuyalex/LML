@@ -7,6 +7,28 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
+### Review of the new results (2026-12-15, up to merge `168b4dd8`)
+
+The work of Sections 1.5, 1.6, 2.1--2.3 and Appendices 1.A--1.C accords with this plan. The full report, with compiled Lean
+for the items marked "A", is `docs/agent_reports/20261215_plan_conformance_review.md` in the autoform workspace. In order:
+
+- [ ] **Free-entropy limit without probability (A9, A10).** The lower bound and the finite-cover upper bound of Section 2.3
+  hold for every fixed field. If `N⁻¹ ∑ᵢ log 2cosh(β(hᵢ + m)) → Λ m` for every `m`, then
+  `N⁻¹ log Z_N(h) → sup_m (Λ m - β m²/2)`. Consequences: almost sure convergence for every integrable field law,
+  non-identical laws whenever the averages converge, and the Curie--Weiss pressure for `β ≥ 0` (constant field).
+- [ ] **Mean-field estimate with the variance (A11).** Theorem 5 holds with error `|β|³ cosh(β)² Var(X)` instead of
+  `2|β| cosh(|β|+|h|) √Var(X)`: order `1/N` instead of `1/√N` when the variance is of order `1/N`. Restate the Curie--Weiss
+  corollary and add a blueprint remark.
+- [ ] **Conditional law of one spin for any energy (A12)**, of which `curieWeiss_spin_conditional_prob` is a case. Add a lemma
+  that links it to the tilted measure; the present statement is only an identity between exponentials.
+- [ ] **Finite cover for a general energy (A6)**: `log ∑ exp E ≤ ε + log ∑_j ∑ exp (T j)` if every configuration has a `j` with
+  `E ≤ ε + T j`. It is the tool for the convex interaction and Potts items of Section 2.3.
+- [ ] **Lemma 5 in covariance form**: `√Var(O) · √Var(W) / 𝔼 W`, without `|O| ≤ C`. Not compiled.
+- [ ] **Energy density**: derive the hypothesis `hc` of `tendsto_inv_mul_integral_curieWeiss_exponent` for `β ≥ 0`. Not compiled.
+- [ ] **Small repairs.** Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
+  In `FreeEnergyDensity.lean`, correct the name of a missing theorem in the module text and the docstring of
+  `hasDerivAt_log_partition`. Delete or replace by a pointer the old runner prompt `docs/portkey_autoformalization_prompt.md`.
+
 ### CI: the Talagrand book build overflows the Lean stack
 
 - [ ] `scripts/build_talagrand_book.sh home_page/talagrand` fails on push with
@@ -220,12 +242,10 @@ the long `hZ` block of the upper bound became `mean_field_energy_eq` and `exp_rf
 
 Still to do (generalizations considered, none has a caller yet):
 - [ ] `tendsto_integral_abs_inv_mul_sum_sub`: drop `Measurable f` (use `hf.1.mk` and an a.e. equality of the coordinate
-  marginals) and allow vector-valued `f` in a Banach space `E`; move `integrable_comp_eval_pi` and
+  marginals) and allow vector-valued `f` in a Banach space `E`; move
   `integral_inv_mul_sum_comp_eval` to `ForMathlib` for an arbitrary measurable space and normed `E`.
 - [ ] The `EReal` corollary for `β = 0` (`ν = δ_0`, `m' = 0`, value `log 2`); the hypothesis `0 < β` can be `0 ≤ β`.
-- [ ] Convergence in probability (or `L²`) of `N⁻¹ log Z_N` to `sup Φ_RS`, by combining with `variance_rfim_free_entropy_le`
-  for Gaussian fields.
-- [ ] Non-identical per-site laws (needs uniform integrability of the fields).
+- [ ] Almost sure convergence, and non-identical per-site laws: first item of the review list at the top of this file.
 - [ ] A convex mean-field interaction `N F(S̄)` (e.g. `p`-spin) instead of `S̄² / 2`, by tangent lines and convex duality
   (the proof only uses `F` convex and the decoupled comparison per cover element).
 - [ ] Potts/vector spins with a vector order parameter (needs the vector `iSup_iInf` item above).

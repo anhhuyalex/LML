@@ -115,7 +115,6 @@ private lemma exists_of_ae_and_le_lintegral_add {Ω : Type*} [MeasurableSpace Ω
 /-- Under `weightMatrixLaw[Fin N, Fin M, γ]` with `γ > 0`, all matrix entries are positive a.e. -/
 private lemma ae_pos_weightMatrixLaw (N M : ℕ) {γ : ℝ} (hγ0 : 0 < γ) :
     ∀ᵐ a ∂weightMatrixLaw[Fin N, Fin M, γ], ∀ x y, 0 < a x y := by
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
   have hpos_w : ∀ᵐ t ∂weightLaw[γ], 0 < t :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
   exact ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
@@ -269,7 +268,6 @@ private lemma ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hα : 0 
   intro P Qw μ_emp ν' Cν
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_pos_weightMatrixLaw N M hγ0
   refine hPpos.and ?_
   let X : (Fin N → Fin M → ℝ) → Fin M → ℝ :=
@@ -340,7 +338,6 @@ private lemma ae_transportCost_edist_sq_muBar_muPrime_le {β : ℝ} (hβ0 : 0 < 
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hNpos : 0 < N := by omega
   have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_pos_weightMatrixLaw N M hγ0
   refine hPpos.and ?_
   let X : (Fin N → Fin M → ℝ) → Fin N → ℝ :=
@@ -441,7 +438,6 @@ theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
     have hMpos : 0 < M N := by omega
     rw [dite_eq_left hMpos]
     set j₀ : Fin (M N) := j N hMpos
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
     have hpos_w : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 < t :=
       (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
@@ -614,7 +610,6 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
     have hMN : N ≤ M N := by omega
     rw [dite_eq_left hNpos]
     set i₀ : Fin N := i N hNpos
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have hpos_w : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 < t :=
       (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
     have hST_er : ((Finset.univ : Finset (Fin N)).erase i₀).card ≤
@@ -844,9 +839,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
     have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
     have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
     have hγs : 24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2 := by nlinarith
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-    have hμ'p : IsProbabilityMeasure (μ' N) := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    have hμ'p : IsProbabilityMeasure (μ' N) := inferInstance
     have h7512 := ae_transportCost_edist_sq_nuBar_nuPrime_le hα hβ0 hN1 hMN hMle hγ hs hγs
     set I := ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp N b) (μ' N) ∂(P N)
     obtain ⟨a, ⟨ha_pos, ha_7512⟩, ha_emp⟩ := exists_of_ae_and_le_lintegral_add h7512
@@ -854,8 +847,7 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
       (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top (k + 1)))
     let νbar := (Qw N).map (fun r =>
       (∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹)
-    have : IsProbabilityMeasure νbar := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    have : IsProbabilityMeasure νbar := inferInstance
     have h1 : transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) νbar ≤
         ENNReal.ofReal Cν * (2 * (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ + I)) :=
       transportCost_le_of_lintegral_empirical ha_7512 ha_emp
@@ -1024,9 +1016,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
     have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
     have hNpos : 0 < N := by omega
     have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-    have hν'p : IsProbabilityMeasure (ν' N) := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    have hν'p : IsProbabilityMeasure (ν' N) := inferInstance
     have h757 := ae_transportCost_edist_sq_muBar_muPrime_le (M := M N) hβ0 hβ2 hN1 hγ
     set I := ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N b) (ν' N) ∂(P N)
     obtain ⟨a, ⟨ha_pos, ha_757⟩, ha_emp⟩ := exists_of_ae_and_le_lintegral_add h757
@@ -1034,8 +1024,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
       (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top (k + 1)))
     let μbar := (Qu N).map (fun c =>
       (1 + ∑ i : Fin N, c i * rowRatio[a](Finset.univ, Finset.univ, i))⁻¹)
-    have : IsProbabilityMeasure μbar := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+    have : IsProbabilityMeasure μbar := inferInstance
     -- Bound `Δ(ν, ν_emp N a)` and `N⁻¹ ∑ w_i^2 ≤ M₂`
     have hΔ_ν_emp : transportCost (fun x y : ℝ => edist x y ^ 2) ν (ν_emp N a) ≤
         2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν +
@@ -1180,11 +1169,9 @@ private theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0
         (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹)
     IsProbabilityMeasure μ' ∧ μ' (Icc (0 : ℝ) 1) = 1 := by
   intro M P Qu μ'
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hfm : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin N → ℝ) =>
       (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹) := by fun_prop
-  have hprob : IsProbabilityMeasure μ' := ⟨by
-    rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hprob : IsProbabilityMeasure μ' := inferInstance
   have h01 : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 ≤ t :=
     (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht => (exp_pos _).le.trans ht.1
   have hP0 : ∀ᵐ a ∂P, ∀ x y, 0 ≤ a x y :=
@@ -1225,11 +1212,9 @@ private theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 <
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hN0 : 0 < (N : ℝ) := by
     by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
   have hfm : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin M → ℝ) =>
       (∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) := by fun_prop
-  have hprob : IsProbabilityMeasure ν' := ⟨by
-    rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
+  have hprob : IsProbabilityMeasure ν' := inferInstance
   have hpos_w : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 < t :=
     (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
   have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y :=
@@ -1355,7 +1340,6 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
           (μ_emp (ψ' k) b) (μ' (ψ' k)) ∂(P (ψ' k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ := fun k => by
     have hγ0 : 0 < β * ((ψ' k : ℕ) : ℝ) :=
       zero_lt_one.trans_le (hk₀ (k + k₀) (Nat.le_add_left k₀ k)).1
-    have : IsProbabilityMeasure weightLaw[β * (ψ' k : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     exact exists_of_ae_and_le_lintegral_add (ae_pos_weightMatrixLaw (ψ' k) (M (ψ' k)) hγ0)
       (fun b => transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp (ψ' k) b) (μ' (ψ' k)))
       (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top (k + 1)))
