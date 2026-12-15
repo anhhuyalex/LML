@@ -52,48 +52,30 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P :
 
 section ConditionalNorms
 
-variable {s : ℕ → Ω → E}
+/-- **Lemma 1.5** [Panchenko, 2013]. For an exchangeable family with a countable index set `T`, an
+infinite set `J` of indices and `j ∉ J`, knowing the coordinates in `J` is as good as knowing all
+other coordinates for predicting `s j`: `P[f (s j) | F_J] = P[f (s j) | F_{T ∖ {j}}]` almost surely,
+for every bounded measurable `f` (no continuity is needed).
 
-/-- **Lemma 1.5** [Panchenko, 2013]. For an exchangeable sequence, an infinite set `J` of
-indices and `j ∉ J`, knowing the coordinates in `J` is as good as knowing all other coordinates
-for predicting `s j`: `P[f (s j) | F_J] = P[f (s j) | F_{ℕ ∖ {j}}]` almost surely, for every
-bounded measurable `f` (no continuity is needed).
-
-This is `ProbabilityTheory.condExp_comp_ae_eq_of_exhaustion` for the exhaustions of `J` and of
-`ℕ ∖ {j}` by their first `n` elements; the finite-dimensional laws agree by exchangeability. -/
+The law is invariant under an injection of `T` with range `J ∪ {j}` which fixes `j`, so
+`ProbabilityTheory.condExp_comp_ae_eq_compl_of_identDistrib` applies. -/
 theorem condExp_comp_ae_eq_condExp_compl [StandardBorelSpace E] [Nonempty E]
-    [IsFiniteMeasure P] (hs : ∀ l, Measurable (s l))
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+    [IsFiniteMeasure P] {T : Type*} [Countable T] {s : T → Ω → E} (hs : ∀ l, Measurable (s l))
+    (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
       IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
-    {J : Set ℕ} (hI : J.Infinite) {j : ℕ} (hj : j ∉ J) {f : E → ℝ} (hf : Measurable f)
+    {J : Set T} (hI : J.Infinite) {j : T} (hj : j ∉ J) {f : E → ℝ} (hf : Measurable f)
     (hfb : ∃ C, ∀ x, |f x| ≤ C) :
     P[fun ω => f (s j ω) | ⨆ l ∈ J, mE.comap (s l)] =ᵐ[P]
-      P[fun ω => f (s j ω) | ⨆ l ∈ ({j}ᶜ : Set ℕ), mE.comap (s l)] := by
-  have hcompl : ({j}ᶜ : Set ℕ).Infinite := (Set.finite_singleton j).infinite_compl
-  have hsub : J ⊆ {j}ᶜ := fun l hl hlj => hj (mem_singleton_iff.1 hlj ▸ hl)
-  have hU : ∀ u : ℕ → ℕ, (⋃ n, range fun m : Fin n => u m) = range u := fun u => by
-    ext x
-    refine ⟨fun hx => ?_, fun ⟨m, hm⟩ => mem_iUnion.2 ⟨m + 1, ⟨m, Nat.lt_succ_self m⟩, hm⟩⟩
-    obtain ⟨n, m, rfl⟩ := mem_iUnion.1 hx
-    exact ⟨m, rfl⟩
-  have hmono : ∀ (u : ℕ → ℕ) (n : ℕ), (range fun m : Fin n => u m) ⊆
-      range fun m : Fin (n + 1) => u m := fun u n x ⟨m, hm⟩ => ⟨m.castSucc, hm⟩
-  have hinj : ∀ (n : ℕ) (u : ℕ → ℕ), Injective u → j ∉ range u →
-      Injective fun o : Option (Fin n) => o.elim j fun m => u m := fun n u hu hj =>
-    Option.injective_iff.2 ⟨hu.comp Fin.val_injective, fun ⟨m, hm⟩ => hj ⟨m, hm⟩⟩
-  set u : ℕ → ℕ := Nat.nth (· ∈ J) with hu_def
-  set u' : ℕ → ℕ := Nat.nth (· ∈ ({j}ᶜ : Set ℕ)) with hu'_def
-  have hr : range u = J := Nat.range_nth_of_infinite hI
-  have hr' : range u' = {j}ᶜ := Nat.range_nth_of_infinite hcompl
-  have key := condExp_comp_ae_eq_of_exhaustion (P := P) (s := s) hs (κ := fun n => Fin n)
-    (fun n m => u m) (fun n m => u' m) (hmono u) (hmono u')
-    (by rw [hU, hU, hr, hr']; exact hsub) hf hfb (t := j) fun n => by
-      have hid := identDistrib_comp_of_finite_perm hexch
-        (hinj n u (Nat.nth_injective hI) (hr ▸ hj))
-        (hinj n u' (Nat.nth_injective hcompl) (hr' ▸ (by simp : j ∉ ({j}ᶜ : Set ℕ))))
-      exact hid.comp (u := fun ξ : Option (Fin n) → E => (fun m => ξ (some m), ξ none))
-        (by fun_prop)
-  rwa [hU, hU, hr, hr'] at key
+      P[fun ω => f (s j ω) | ⨆ l ∈ ({j}ᶜ : Set T), mE.comap (s l)] := by
+  have hV : (insert j J).Infinite := hI.mono (subset_insert j J)
+  obtain ⟨ι, hι, hr, hιj⟩ := hV.exists_injective_range_eq_of_finite_subset
+    (finite_singleton j) (singleton_subset_iff.2 (mem_insert j J))
+  have hj' : ι j = j := hιj j rfl
+  refine condExp_comp_ae_eq_compl_of_identDistrib hs
+    (identDistrib_comp_injective_of_finite_perm hs hexch hι) hj' ?_ hj hf hfb
+  rintro _ ⟨x, hx, rfl⟩
+  exact (hr ▸ mem_range_self x : ι x ∈ insert j J).resolve_left fun h =>
+    hx (hι (h.trans hj'.symm))
 
 /-- Conditionally on the coordinates in `K`, two coordinates outside `K` are identically
 distributed: `P[f (s i) | F_K] = P[f (s i') | F_K]` for `i, i' ∉ K` (swap `i` and `i'`, which fixes
@@ -130,10 +112,10 @@ exchangeable sequence the coordinates `s (l i)` are conditionally independent gi
 `P[∏ f i (s (l i)) | F_K] = ∏ P[f i (s (l i)) | F_K]` almost surely, for bounded measurable
 `f i`. -/
 theorem condExp_prod_comp_eq_prod_condExp_of_exchangeable [StandardBorelSpace E] [Nonempty E]
-    [IsFiniteMeasure P] (hs : ∀ l, Measurable (s l))
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+    [IsFiniteMeasure P] {T : Type*} [Countable T] {s : T → Ω → E} (hs : ∀ l, Measurable (s l))
+    (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
       IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
-    {K : Set ℕ} (hK : K.Infinite) {ι : Type*} (t : Finset ι) (l : ι → ℕ) (hl : Set.InjOn l t)
+    {K : Set T} (hK : K.Infinite) {ι : Type*} (t : Finset ι) (l : ι → T) (hl : Set.InjOn l t)
     (hlK : ∀ i ∈ t, l i ∉ K) (f : ι → E → ℝ) (hf : ∀ i, Measurable (f i))
     (hfb : ∀ i, ∃ C, ∀ x, |f i x| ≤ C) :
     P[fun ω => ∏ i ∈ t, f i (s (l i) ω) | ⨆ k ∈ K, mE.comap (s k)] =ᵐ[P]

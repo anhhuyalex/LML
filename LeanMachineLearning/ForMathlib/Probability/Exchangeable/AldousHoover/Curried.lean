@@ -29,7 +29,7 @@ Dovbysh–Sudakov theorem (§1.5).
   middle arguments.
 * `ProbabilityTheory.exists_aldousHoover_representation_of_gram_set`: the same for an exchangeable
   law concentrated on the set of Gram-type arrays, the form of the limits produced by
-  `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and
+  `ProbabilityTheory.exists_tendsto_exchangeable_gram_arrays` and
   `SpinGlasses.exists_sk_asymptotic_overlap_law`.
 
 ## Implementation notes
@@ -160,8 +160,8 @@ theorem exists_aldousHoover_representation_of_gram {Λ : Measure (ℕ → ℕ �
         · simp [h]
 
 /-- **Aldous–Hoover representation of an exchangeable law on Gram-type arrays.** This is the form of
-the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic overlap
-law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` on arrays,
+the limits of `ProbabilityTheory.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic
+overlap law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` on arrays,
 concentrated on the (closed) set of Gram-type arrays and invariant under the diagonal action of the
 permutations of `ℕ` which move finitely many indices, is the law of
 `(if l = l' then 1 else f (w, u_l, u_{l'}, x_{l, l'}))_{l, l'}`. What remains for the

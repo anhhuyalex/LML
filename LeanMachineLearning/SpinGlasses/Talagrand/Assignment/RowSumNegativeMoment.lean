@@ -168,24 +168,11 @@ theorem ae_pos_and_integrable_inv_sum_mul_weightLaw (hγ : 1 ≤ γ) (hu0 : 0 �
       Integrable (fun a : κ → ℝ => (∑ l, a l * u l)⁻¹)
         (Measure.pi fun _ : κ => weightLaw[γ]) := by
   have hγ0 : 0 < γ := one_pos.trans_le hγ
-  set Q := Measure.pi fun _ : κ => weightLaw[γ]
-  have hSm : AEMeasurable (fun a : κ → ℝ => ∑ l, a l * u l) Q   :=
-    (by fun_prop : Measurable _).aemeasurable
-  have hS0 : 0 ≤ᵐ[Q] fun a : κ → ℝ => ∑ l, a l * u l :=
-    (ae_forall_pos_pi_weightLaw hγ0.le).mono fun a ha =>
-      Finset.sum_nonneg fun l _ => mul_nonneg (ha l).le (hu0 l)
-  have hL (t : ℝ) (ht : 1 ≤ t) : mgf (fun a : κ → ℝ => ∑ l, a l * u l) Q (-t) ≤ t ^ (-(m / 2)) := by
-    have ht0 := one_pos.trans_le ht
-    have h := integral_exp_neg_mul_sum_mul_le hγ0 hu0 hu1 hm ht0.le
-      (A := log t / 2) (by linarith [log_nonneg ht])
-      ((integral_exp_neg_mul_map_exp_neg_mul_le hγ ht).trans_eq (by
-        rw [rpow_def_of_pos ht0]; congr 1; field_simp))
-    simp only [mgf, neg_mul]
-    refine h.trans_eq ?_
-    rw [rpow_def_of_pos ht0]; congr 1; ring
-  refine ⟨ae_pos_of_mgf_neg_le hSm hS0 (by linarith) hL, ?_⟩
-  simpa only [rpow_neg_one] using
-    (integrable_rpow_neg_of_mgf_neg_le hSm hS0 hL one_pos (by linarith)).1
+  obtain ⟨hpos, hint, -⟩ := integrable_rpow_neg_sum_mul_pi (ρ := weightLaw[γ]) (θ := (2 * γ)⁻¹)
+    ((ae_map_exp_neg_mul hγ0.le).mono fun _ h => h.1.le) (by positivity)
+    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 hm one_pos
+    (by field_simp; linarith)
+  exact ⟨by simpa only [mul_comm] using hpos, by simpa only [rpow_neg_one, mul_comm] using hint⟩
 
 /-- **Three bounds for the Laplace transform of the sum.** Let `e^{-γ/2} ≤ δ < 1/4` and
 `c = (3/4 - δ) m`. Then `E exp (-t ∑ a l u l)` is at most `e^{-ct}` for `t ≤ 1`, at most

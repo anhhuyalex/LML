@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostUniformContinuousOn
 import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 
@@ -29,7 +30,8 @@ Models for Spin Glasses* (Volume I).
   mean transport cost gives the convergence for every continuous test function.
 * `MeasureTheory.eventually_abs_integral_mul_sub_le_of_continuousOn`: for exchangeable points, the
   off-diagonal covariances tend to `0`.
-* `MeasureTheory.limsup_lintegral_transportCost_and_prod_le_of_envelope`: upper limits of the mean
+* `MeasureTheory.limsup_lintegral_transportCost_and_prod_le_of_envelope` and
+  `MeasureTheory.limsup_lintegral_transportCost_and_prod_le_of_copies`: upper limits of the mean
   cost to a deterministic measure and of the mean cost between two independent copies.
 -/
 
@@ -40,15 +42,20 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+section General
+
+variable {X : Type*} [MeasurableSpace X] [PseudoEMetricSpace X] [BorelSpace X]
+  [SecondCountableTopology X] [StandardBorelSpace X] [Nonempty X]
+
 /-- A bound for the quadratic transport cost along a chain of five measures. The weights suit the
 case that the first and the last step are truncations. -/
-theorem transportCost_edist_sq_le_of_chain (μ₀ μ₁ μ₂ μ₃ μ₄ : Measure ℝ) [IsFiniteMeasure μ₁]
+theorem transportCost_edist_sq_le_of_chain (μ₀ μ₁ μ₂ μ₃ μ₄ : Measure X) [IsFiniteMeasure μ₁]
     [IsFiniteMeasure μ₂] [IsFiniteMeasure μ₃] :
-    transportCost (fun x y : ℝ => edist x y ^ 2) μ₀ μ₄ ≤
-      2 * transportCost (fun x y : ℝ => edist x y ^ 2) μ₀ μ₁ +
-        (4 * transportCost (fun x y : ℝ => edist x y ^ 2) μ₃ μ₄ +
-          (8 * transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ +
-            8 * transportCost (fun x y : ℝ => edist x y ^ 2) μ₂ μ₃)) := by
+    transportCost (fun x y : X => edist x y ^ 2) μ₀ μ₄ ≤
+      2 * transportCost (fun x y : X => edist x y ^ 2) μ₀ μ₁ +
+        (4 * transportCost (fun x y : X => edist x y ^ 2) μ₃ μ₄ +
+          (8 * transportCost (fun x y : X => edist x y ^ 2) μ₁ μ₂ +
+            8 * transportCost (fun x y : X => edist x y ^ 2) μ₂ μ₃)) := by
   refine (transportCost_edist_sq_le_two_mul_add μ₀ μ₁ μ₄).trans ?_
   refine (mul_le_mul_right (add_le_add_right
     ((transportCost_edist_sq_le_two_mul_add μ₁ μ₃ μ₄).trans (mul_le_mul_right (add_le_add_left
@@ -59,16 +66,16 @@ theorem transportCost_edist_sq_le_of_chain (μ₀ μ₁ μ₂ μ₃ μ₄ : Meas
 if `Δ(μ a, θ) ≤ G a` a.e. for a finite measure `θ`, then
 `∫⁻ p, Δ(μ p.1, μ p.2) ∂(P × P) ≤ 4 * ∫⁻ a, G a ∂P`. -/
 theorem lintegral_prod_transportCost_le_four_mul_of_ae_le {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure ℝ} {θ : Measure ℝ}
+    {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure X} {θ : Measure X}
     [IsFiniteMeasure θ] {G : Ω → ℝ≥0∞} (hGm : Measurable G)
-    (hG : ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2) (μ a) θ ≤ G a) :
-    ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P) ≤
+    (hG : ∀ᵐ a ∂P, transportCost (fun x y : X => edist x y ^ 2) (μ a) θ ≤ G a) :
+    ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P) ≤
       4 * ∫⁻ a, G a ∂P := by
   have hprod_ae : ∀ᵐ p ∂(P.prod P),
-      transportCost (fun x y : ℝ => edist x y ^ 2) (μ p.1) θ ≤ G p.1 ∧
-      transportCost (fun x y : ℝ => edist x y ^ 2) (μ p.2) θ ≤ G p.2 :=
+      transportCost (fun x y : X => edist x y ^ 2) (μ p.1) θ ≤ G p.1 ∧
+      transportCost (fun x y : X => edist x y ^ 2) (μ p.2) θ ≤ G p.2 :=
     (Measure.quasiMeasurePreserving_fst.ae hG).and (Measure.quasiMeasurePreserving_snd.ae hG)
-  calc ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P)
+  calc ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P)
       ≤ ∫⁻ p, (2 * G p.1 + 2 * G p.2) ∂(P.prod P) :=
         lintegral_mono_ae (hprod_ae.mono fun p ⟨h1, h2⟩ => by
           rw [← mul_add]
@@ -97,31 +104,31 @@ theorem lintegral_prod_transportCost_le_four_mul_of_ae_le {Ω : Type*} [Measurab
 theorem limsup_lintegral_transportCost_and_prod_le_of_envelope
     {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)]
     {P : ∀ N, Measure (Ω N)} [∀ N, IsProbabilityMeasure (P N)]
-    {μ : ∀ N, Ω N → Measure ℝ} {θ : ℕ → Measure ℝ}
+    {μ : ∀ N, Ω N → Measure X} {θ : ℕ → Measure X}
     (hθ_fin : ∀ᶠ N in atTop, IsFiniteMeasure (θ N))
     {G g : ∀ N, Ω N → ℝ≥0∞} (hGm : ∀ N, Measurable (G N))
     {J : ℕ → ℝ≥0∞} {c K C : ℝ≥0∞} (hK : K ≠ ⊤) (hC : C ≠ ⊤)
     (hG_ge : ∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
-      transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (θ N) ≤ G N a)
+      transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ≤ G N a)
     (hG_int : ∀ᶠ N in atTop,
       ∫⁻ a, G N a ∂(P N) ≤ c + K * (∫⁻ a, g N a ∂(P N) + C * J N))
     (hglim : Tendsto (fun N => ∫⁻ a, g N a ∂(P N)) atTop (𝓝 0)) :
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (θ N) ∂(P N))
+    limsup (fun N => ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ∂(P N))
         atTop ≤ (K * C) * limsup J atTop + c ∧
-    limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
+    limsup (fun N => ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
         ∂((P N).prod (P N))) atTop ≤
       (4 * (K * C)) * limsup J atTop + 4 * c := by
   have h1 : ∀ᶠ N in atTop,
-      ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (θ N) ∂(P N) ≤
+      ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ∂(P N) ≤
         c + K * (∫⁻ a, g N a ∂(P N) + C * J N) := by
     filter_upwards [hG_ge, hG_int] with _ hge hint
     exact (lintegral_mono_ae hge).trans hint
   have h2 : ∀ᶠ N in atTop,
-      ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
+      ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
           ∂((P N).prod (P N)) ≤
         4 * c + (4 * K) * (∫⁻ a, g N a ∂(P N) + C * J N) := by
     filter_upwards [hθ_fin, hG_ge, hG_int] with N hfin hge hint
-    calc ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
+    calc ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
             ∂((P N).prod (P N))
         ≤ 4 * ∫⁻ a, G N a ∂(P N) :=
           lintegral_prod_transportCost_le_four_mul_of_ae_le (hGm N) hge
@@ -144,6 +151,37 @@ theorem limsup_lintegral_transportCost_and_prod_le_of_envelope
     exact add_le_add hc le_rfl
   exact ⟨hstep _ c K hK h1, (hstep _ (4 * c) (4 * K) (ENNReal.mul_ne_top ENNReal.ofNat_ne_top hK)
     h2).trans_eq (by rw [mul_assoc 4 K C])⟩
+
+/-- **Upper limits when the distance is controlled by independent copies.** Suppose that eventually,
+for almost every `a`, `Δ(μ_N a, θ_N) ≤ A_N a + K (g_N a + C ∫ D_N(a, a') dP_N(a'))`, where
+`∫ A_N ≤ c` and `∫ g_N → 0`. Then the upper limits of `E Δ(μ_N, θ_N)` and of `E Δ(μ_N, μ_N~)`, for
+an independent copy `μ_N~`, are bounded by the upper limit of the mean of `D_N` over two independent
+copies. This is the common part of Talagrand's Propositions 7.5.9 and 7.5.10. -/
+theorem limsup_lintegral_transportCost_and_prod_le_of_copies
+    {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)]
+    {P : ∀ N, Measure (Ω N)} [∀ N, IsProbabilityMeasure (P N)]
+    {μ : ∀ N, Ω N → Measure X} {θ : ℕ → Measure X} (hθ : ∀ᶠ N in atTop, IsFiniteMeasure (θ N))
+    {D : ∀ N, Ω N × Ω N → ℝ≥0∞} (hD : ∀ N, Measurable (D N)) {A g : ∀ N, Ω N → ℝ≥0∞}
+    (hA : ∀ N, Measurable (A N)) (hg : ∀ N, Measurable (g N)) {c K C : ℝ≥0∞} (hK : K ≠ ⊤)
+    (hC : C ≠ ⊤)
+    (hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ≤
+      A N a + K * (g N a + C * ∫⁻ a', D N (a, a') ∂P N))
+    (hAc : ∀ᶠ N in atTop, ∫⁻ a, A N a ∂P N ≤ c)
+    (hlim : Tendsto (fun N => ∫⁻ a, g N a ∂P N) atTop (𝓝 0)) :
+    limsup (fun N => ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2) (μ N a) (θ N) ∂P N)
+        atTop ≤ K * C * limsup (fun N => ∫⁻ p, D N p ∂(P N).prod (P N)) atTop + c ∧
+    limsup (fun N => ∫⁻ p, transportCost (fun x y : X => edist x y ^ 2) (μ N p.1) (μ N p.2)
+        ∂((P N).prod (P N))) atTop ≤
+      4 * (K * C) * limsup (fun N => ∫⁻ p, D N p ∂(P N).prod (P N)) atTop + 4 * c := by
+  refine limsup_lintegral_transportCost_and_prod_le_of_envelope hθ
+    (fun N => (hA N).add (((hg N).add ((hD N).lintegral_prod_right'.const_mul C)).const_mul K))
+    hK hC hle (hAc.mono fun N hN => ?_) hlim
+  simp only [Pi.add_apply]
+  rw [lintegral_add_left (hA N), lintegral_const_mul' _ _ hK, lintegral_add_left (hg N),
+    lintegral_const_mul_lintegral_eq_prod (hD N).aemeasurable]
+  gcongr
+
+end General
 
 /-- **Common form of Corollary 7.5.6 for `u` on `[0, 1]` and for the truncated `w` on `[0, b]`.**
 The points `X_N ω i`, `i < K N`, and the random variable `Y_N ω` take their values in `[0, b]`

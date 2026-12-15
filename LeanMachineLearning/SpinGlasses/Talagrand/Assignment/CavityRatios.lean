@@ -344,6 +344,12 @@ theorem colRatio_mem_Icc (ha : ∀ i j, 0 < a i j) (S : Finset ι) (T : Finset �
   ⟨embeddingSum_erase_div_nonneg fun x _ y _ => (ha x y).le,
     embeddingSum_erase_div_le_one fun x _ y _ => (ha x y).le⟩
 
+omit [DecidableEq ι] in
+/-- For a matrix with positive entries and `#S ≤ #T`, the column ratios sum to `#T - #S` (7.26). -/
+theorem sum_colRatio (ha : ∀ i j, 0 < a i j) (hST : #S ≤ #T) :
+    ∑ j ∈ T, colRatio[a](S, T, j) = ((#T - #S : ℕ) : R) :=
+  sum_embeddingSum_erase_div a (Finset.embeddingSum_pos (fun x _ y _ => ha x y) hST).ne'
+
 omit [DecidableEq κ] in
 /-- The row ratios of a matrix with positive entries are nonnegative. -/
 theorem rowRatio_nonneg (ha : ∀ i j, 0 < a i j) (S : Finset ι) (T : Finset κ) (i : ι) :

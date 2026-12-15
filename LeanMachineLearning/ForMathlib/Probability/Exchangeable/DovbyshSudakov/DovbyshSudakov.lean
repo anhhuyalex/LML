@@ -171,7 +171,6 @@ private lemma exists_measurable_section_le_one {h : I × I × I → ℝ} (hh : M
       (∀ q : I × I, Integrable (fun v => h' (q.1, q.2, v) ^ 2)) ∧
       (∀ q : I × I, ∫ v, h' (q.1, q.2, v) ^ 2 ≤ 1) ∧
       ∀ q : I × I, ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1 → ∀ v, h' (q.1, q.2, v) = h (q.1, q.2, v) := by
-  classical
   set S : Set (I × I) := {q | ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1} with hS
   have hsq : Measurable fun p : (I × I) × I => h (p.1.1, p.1.2, p.2) ^ 2 := by fun_prop
   have hSm : MeasurableSet S := measurableSet_le hsq.integral_prod_right' measurable_const
@@ -238,10 +237,10 @@ theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ
         · simp [hll', hball]
 
 /-- **Dovbysh–Sudakov representation of an exchangeable law on the Gram set.** This is the form of
-the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic overlap
-law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` concentrated on the
-(closed) set of Gram-type arrays and invariant under the diagonal action of the permutations of
-finitely many indices is the law of the Gram array of an i.i.d. sample from a random probability
+the limits of `ProbabilityTheory.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic
+overlap law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` concentrated
+on the (closed) set of Gram-type arrays and invariant under the diagonal action of the permutations
+of finitely many indices is the law of the Gram array of an i.i.d. sample from a random probability
 measure on the unit ball of `L²(0, 1)`. -/
 theorem exists_dovbysh_sudakov_representation_of_gram_set {μ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure μ]

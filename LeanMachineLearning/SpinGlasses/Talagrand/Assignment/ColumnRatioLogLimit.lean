@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 
@@ -190,9 +191,9 @@ theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost (hβ0 :
   have hsupp (p : ℕ × ℕ) : (weightMatrixLaw[Fin p.1, Fin (⌊(p.1 : ℝ) * (1 + α)⌋₊ + p.2 + 1),
       β * ((p.1 + 1 : ℕ) : ℝ)].map fun a => colRatio[a](univ, univ,
         Fin.last (⌊(p.1 : ℝ) * (1 + α)⌋₊ + p.2))) (Set.Icc 0 1) = 1 :=
-    (mem_ae_iff_prob_eq_one measurableSet_Icc).1 ((ae_map_iff (hm p).aemeasurable
-      measurableSet_Icc).2 ((ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono
-        fun a ha => colRatio_mem_Icc ha _ _ _))
+    map_eq_one_of_ae_mem (hm p).aemeasurable measurableSet_Icc
+      ((ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
+        colRatio_mem_Icc ha _ _ _)
   have hlim := (tendsto_integral_log_of_measure_Iio_le_mul (C₂ := 1) (K := 1 + 3 / β)
     (Eventually.of_forall fun p => le_antisymm prob_le_one ((hsupp p).ge.trans
       (measure_mono Set.Icc_subset_Ici_self)))

@@ -277,6 +277,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHold
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedTransfer
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LaplaceMethod
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LipschitzAffine
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogApproximation
@@ -349,6 +350,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzComp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LocallyFiniteKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOfIntegral
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPairInfinitePi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPrecompInvariant
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdFiberLaw
@@ -389,6 +392,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalTransfer
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
@@ -718,6 +722,7 @@ public import LeanMachineLearning.ForMathlib.Topology.ContinuousMap.SumProdAppro
 public import LeanMachineLearning.ForMathlib.Topology.DenseRangeCodRestrict
 public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
+public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OpenUnionBalls
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
@@ -1022,6 +1027,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EnergyLimit
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyAnnealedBound

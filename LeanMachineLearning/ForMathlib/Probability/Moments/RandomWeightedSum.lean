@@ -27,7 +27,7 @@ model-free form. The weights `ε k` are independent random variables; the sums a
   `E e^{-t ∑ u ε} ≤ ∏ (E e^{-t ε_k})^{u_k}` for `0 ≤ u ≤ 1`.
 * `integrable_rpow_neg_sum_mul`: Lemma 7.4.8 for general weight laws: if every weight satisfies
   `E e^{-t ε} ≤ t^{-θ}` for `t ≥ 1`, then `E (∑ u ε)^{-k} ≤ (e/(θs))^k θs/(θs - k)` whenever
-  `s ≤ ∑ u` and `0 < k < θ s`.
+  `s ≤ ∑ u` and `0 < k < θ s`. `integrable_rpow_neg_sum_mul_pi` is the case of a product measure.
 * `integral_sq_inv_one_add_sub_le`: Lemma 7.5.3, (7.64), in the sharp form;
   `integral_sq_inv_one_add_sub_pi_le` is the case of i.i.d. weights in `[0, 1]`.
 * `integral_sq_div_sq_mul_sq_le`: Proposition 7.4.5 in a three-term form that needs neither of
@@ -507,6 +507,64 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
           ← ENNReal.ofReal_add (by positivity) (by positivity)]
         congr 1; ring
 
+/-- **Second moment of a weighted sum of independent copies.** If `D` has mean at most `d₁` in
+absolute value and second moment at most `d₂`, and the `x k` are independent of law `ν`, then
+`E (∑ D(x k) w k)² ≤ d₂ ∑ w² + d₁² (∑ w)²`. -/
+theorem lintegral_sq_sum_comp_mul_le {E : Type*} [MeasurableSpace E]
+    {ν : Measure E} [IsProbabilityMeasure ν] {D : E → ℝ} (hDm : Measurable D) (hD : MemLp D 2 ν)
+    {d₁ d₂ : ℝ} (hd₁ : |∫ z, D z ∂ν| ≤ d₁) (hd₂ : ∫ z, D z ^ 2 ∂ν ≤ d₂) (w : ι → ℝ) :
+    ∫⁻ x, ENNReal.ofReal ((∑ k, D (x k) * w k) ^ 2) ∂(Measure.pi fun _ : ι => ν) ≤
+      ENNReal.ofReal (d₂ * ∑ k, w k ^ 2 + d₁ ^ 2 * (∑ k, w k) ^ 2) := by
+  set P := Measure.pi fun _ : ι => ν
+  have hmp : ∀ k, MeasurePreserving (fun x : ι → E => x k) P ν :=
+    measurePreserving_eval fun _ : ι => ν
+  have hL2 : ∀ k, MemLp (fun x : ι → E => D (x k)) 2 P := fun k =>
+    hD.comp_measurePreserving (hmp k)
+  have hmean : ∀ k, ∫ x, D (x k) ∂P = ∫ z, D z ∂ν := fun k => by
+    rw [← (hmp k).map_eq, integral_map (hmp k).measurable.aemeasurable hDm.aestronglyMeasurable]
+  have hvar : ∀ k, Var[fun x : ι → E => D (x k); P] ≤ d₂ := fun k => by
+    refine (variance_le_expectation_sq (hL2 k).aestronglyMeasurable).trans (le_trans ?_ hd₂)
+    rw [← (hmp k).map_eq, integral_map (hmp k).measurable.aemeasurable
+      (hDm.pow_const 2).aestronglyMeasurable]
+    rfl
+  have hind : Pairwise fun k l : ι =>
+      IndepFun (fun x : ι → E => D (x k)) (fun x : ι → E => D (x l)) P := fun k l hkl =>
+    (iIndepFun_pi (μ := fun _ : ι => ν) (X := fun _ => D) fun _ => hDm.aemeasurable).indepFun hkl
+  simp only [mul_comm (D _)]
+  have hint : Integrable (fun x : ι → E => (∑ k, w k * D (x k)) ^ 2) P :=
+    (memLp_finsetSum (f := fun k (x : ι → E) => w k * D (x k)) univ
+      fun k _ => (hL2 k).const_mul (w k)).integrable_sq
+  rw [← ofReal_integral_eq_lintegral_ofReal hint (Filter.Eventually.of_forall fun _ => sq_nonneg _)]
+  refine ENNReal.ofReal_le_ofReal ((integral_sq_sum_mul_le hind hL2 hmean hvar w).trans ?_)
+  have hd₁_sq : (∫ z, D z ∂ν) ^ 2 ≤ d₁ ^ 2 := sq_le_sq.2 (hd₁.trans (le_abs_self d₁))
+  gcongr
+
+/-- **Negative moments of a weighted sum of the coordinates of a product measure.** Let `ρ` be a law
+on `[0, ∞)` with `E e^{-t a} ≤ t^{-θ}` for `t ≥ 1`, and let `0 ≤ v ≤ 1` with `s ≤ ∑ v`. For every
+real `0 < q < θ s`, the sum `∑ v a` is positive almost surely, `(∑ v a)^{-q}` is integrable and
+`E (∑ v a)^{-q} ≤ (e / (θ s))^q · θ s / (θ s - q)`. -/
+theorem integrable_rpow_neg_sum_mul_pi (h0 : ∀ᵐ t ∂ρ, 0 ≤ t) {θ : ℝ} (hθ : 0 ≤ θ)
+    (hL : ∀ t, 1 ≤ t → ∫ x, exp (-(t * x)) ∂ρ ≤ t ^ (-θ)) {v : ι → ℝ} (hv0 : 0 ≤ v)
+    (hv1 : v ≤ 1) {s : ℝ} (hs : s ≤ ∑ k, v k) {q : ℝ} (hq : 0 < q) (hqs : q < θ * s) :
+    (∀ᵐ a ∂(Measure.pi fun _ : ι => ρ), 0 < ∑ k, v k * a k) ∧
+      Integrable (fun a : ι → ℝ => (∑ k, v k * a k) ^ (-q)) (Measure.pi fun _ : ι => ρ) ∧
+      ∫ a, (∑ k, v k * a k) ^ (-q) ∂(Measure.pi fun _ : ι => ρ) ≤
+        (exp 1 / (θ * s)) ^ q * (θ * s / (θ * s - q)) := by
+  have hind : iIndepFun (fun k (a : ι → ℝ) => a k) (Measure.pi fun _ : ι => ρ) :=
+    iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id
+  have hm : ∀ k, AEMeasurable (fun a : ι → ℝ => a k) (Measure.pi fun _ : ι => ρ) :=
+    fun k => (measurable_pi_apply k).aemeasurable
+  have h0' : ∀ k, 0 ≤ᵐ[Measure.pi fun _ : ι => ρ] fun a : ι → ℝ => a k := fun k =>
+    (Measure.tendsto_eval_ae_ae.eventually h0).mono fun _ h => h
+  have hL' : ∀ k, ∀ t, 1 ≤ t → mgf (fun a : ι → ℝ => a k) (Measure.pi fun _ : ι => ρ) (-t) ≤
+      t ^ (-θ) := fun k t ht => by
+    refine le_of_eq_of_le ?_ (hL t ht)
+    simp only [mgf, neg_mul]
+    exact integral_comp_eval (μ := fun _ : ι => ρ) (i := k) (f := fun x : ℝ => exp (-(t * x)))
+      (by fun_prop)
+  exact ⟨ae_pos_sum_mul hind hm h0' hθ hL' hv0 hv1 hs (hq.trans hqs),
+    integrable_rpow_neg_sum_mul hind hm h0' hθ hL' hv0 hv1 hs hq hqs⟩
+
 /-- The coordinates of `Measure.pi fun _ => ρ`, for a law `ρ` on `[0, 1]` with
 `E e^{-t a} ≤ t^{-θ}` (`t ≥ 1`): weighted sums `∑ v a` with `0 ≤ v ≤ 1` and `s ≤ ∑ v` are positive
 almost surely, and for `0 < q` with `2 q ≤ θ s`, `E (∑ v a)^{-q} ≤ 2 (e / (θ s))^q`. -/
@@ -516,23 +574,10 @@ theorem integral_rpow_neg_sum_mul_pi_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : �
     (∀ᵐ a ∂(Measure.pi fun _ : ι => ρ), 0 < ∑ k, v k * a k) ∧
       Integrable (fun a : ι → ℝ => (∑ k, v k * a k) ^ (-q)) (Measure.pi fun _ : ι => ρ) ∧
       ∫ a, (∑ k, v k * a k) ^ (-q) ∂(Measure.pi fun _ : ι => ρ) ≤ 2 * (exp 1 / (θ * s)) ^ q := by
-  have hind : iIndepFun (fun k (a : ι → ℝ) => a k) (Measure.pi fun _ : ι => ρ) :=
-    iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id
-  have hm : ∀ k, AEMeasurable (fun a : ι → ℝ => a k) (Measure.pi fun _ : ι => ρ) :=
-    fun k => (measurable_pi_apply k).aemeasurable
-  have h0 : ∀ k, 0 ≤ᵐ[Measure.pi fun _ : ι => ρ] fun a : ι → ℝ => a k := fun k =>
-    (Measure.tendsto_eval_ae_ae.eventually h01).mono fun a h => h.1
-  have hL' : ∀ k, ∀ t, 1 ≤ t → mgf (fun a : ι → ℝ => a k) (Measure.pi fun _ : ι => ρ) (-t) ≤
-      t ^ (-θ) := fun k t ht => by
-    refine le_of_eq_of_le ?_ (hL t ht)
-    simp only [mgf, neg_mul]
-    exact integral_comp_eval (μ := fun _ : ι => ρ) (i := k) (f := fun x : ℝ => exp (-(t * x)))
-      (by fun_prop)
   have hc : 0 < θ * s := by linarith
-  have hqc : q < θ * s := by linarith
-  refine ⟨ae_pos_sum_mul hind hm h0 hθ hL' hv0 hv1 hs hc, ?_⟩
-  obtain ⟨hint, hle⟩ := integrable_rpow_neg_sum_mul hind hm h0 hθ hL' hv0 hv1 hs hq hqc
-  refine ⟨hint, hle.trans ?_⟩
+  obtain ⟨hpos, hint, hle⟩ := integrable_rpow_neg_sum_mul_pi (h01.mono fun _ h => h.1) hθ hL
+    hv0 hv1 hs hq (by linarith)
+  refine ⟨hpos, hint, hle.trans ?_⟩
   rw [mul_comm]
   refine mul_le_mul_of_nonneg_right ?_ (by positivity)
   rw [div_le_iff₀ (by linarith)]

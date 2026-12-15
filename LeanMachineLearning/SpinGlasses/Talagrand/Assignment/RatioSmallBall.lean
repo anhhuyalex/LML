@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 
 /-!
@@ -243,10 +244,9 @@ theorem measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost_colRatio 
       rw [Function.comp_apply, dite_eq_left (hM n)]
   refine measure_Icc_eq_one_and_integrable_log_of_tendsto_transportCost hlim
     (K := 1 + 3 / β) (Eventually.of_forall fun n => ?_) fun t ht => ?_
-  · refine (mem_ae_iff_prob_eq_one measurableSet_Icc).1
-      ((ae_map_iff (hm n).aemeasurable measurableSet_Icc).2 ?_)
-    exact (ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
-      colRatio_mem_Icc ha _ _ _
+  · exact map_eq_one_of_ae_mem (hm n).aemeasurable measurableSet_Icc
+      ((ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
+        colRatio_mem_Icc ha _ _ _)
   · filter_upwards [(tendsto_add_atTop_nat 1).eventually
       (measure_colRatio_lt_le_uniformCost hα hβ0 hβ)] with n hn
     rw [Measure.map_apply (hm n) measurableSet_Iio]
@@ -295,10 +295,9 @@ theorem tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost (hβ0 : 0 < �
   refine (tendsto_integral_log_of_measure_Iio_le_mul (C₂ := 3) (K := (1 + α) / β)
     (Eventually.of_forall fun n => ?_) ?_ (by positivity)
     (Eventually.of_forall fun n t ht => ?_) hlim).neg.congr fun n => ?_
-  · refine (mem_ae_iff_prob_eq_one measurableSet_Ici).1
-      ((ae_map_iff (hm n).aemeasurable measurableSet_Ici).2 ?_)
-    exact (ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
-      rowRatio_nonneg ha _ _ _
+  · exact map_eq_one_of_ae_mem (hm n).aemeasurable measurableSet_Ici
+      ((ae_forall_forall_pos_weightMatrixLaw (by positivity)).mono fun a ha =>
+        rowRatio_nonneg ha _ _ _)
   · filter_upwards [(tendsto_add_atTop_nat 1).eventually ((tendsto_natCast_atTop_atTop (R := ℝ)
       |>.const_mul_atTop hβ0).eventually_ge_atTop 1)] with n hn
     rw [ENNReal.ofReal_ofNat, lintegral_map (measurable_enorm.pow_const _) (hm n)]

@@ -25,6 +25,8 @@ the rows and for the columns of a random matrix.
 
 ## Main statements
 
+* `MeasureTheory.integrable_and_integral_integral_le`: a conditional mean of a nonnegative function
+  is integrable, and its integral is bounded, when an integrable function bounds it.
 * `MeasureTheory.sq_integral_comp_sub_le_of_lipschitz`,
   `MeasureTheory.integral_sq_average_sub_average_le`: the averages of a Lipschitz function of two
   variables that are close in mean square are close in mean square.
@@ -43,17 +45,38 @@ open scoped ENNReal
 
 namespace MeasureTheory
 
+/-- **Integrating a bound for a conditional mean.** Let `H` be jointly measurable with values in a
+normed space, and let `G` be an integrable bound for the norm of the mean of `H ω` over the
+independent variable `c`. Then this mean is an integrable function of `ω`, and the integral of its
+norm is at most the integral of `G`. -/
+theorem integrable_and_integral_norm_integral_le {Ω Λ E : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace Λ] [NormedAddCommGroup E] [NormedSpace ℝ E] {P : Measure Ω} {Q : Measure Λ}
+    [SFinite Q] {H : Ω → Λ → E} (hH : AEStronglyMeasurable (Function.uncurry H) (P.prod Q))
+    {G : Ω → ℝ} (hG : Integrable G P) (hle : ∀ᵐ ω ∂P, ‖∫ c, H ω c ∂Q‖ ≤ G ω) :
+    Integrable (fun ω => ∫ c, H ω c ∂Q) P ∧ ∫ ω, ‖∫ c, H ω c ∂Q‖ ∂P ≤ ∫ ω, G ω ∂P := by
+  have h : Integrable (fun ω => ∫ c, H ω c ∂Q) P := hG.mono' hH.integral_prod_right' hle
+  exact ⟨h, integral_mono_ae h.norm hG hle⟩
+
+/-- The case of `integrable_and_integral_norm_integral_le` for a nonnegative real function. -/
+theorem integrable_and_integral_integral_le {Ω Λ : Type*} [MeasurableSpace Ω] [MeasurableSpace Λ]
+    {P : Measure Ω} {Q : Measure Λ} [SFinite Q] {H : Ω → Λ → ℝ}
+    (hH : AEStronglyMeasurable (Function.uncurry H) (P.prod Q)) (h0 : ∀ ω c, 0 ≤ H ω c)
+    {G : Ω → ℝ} (hG : Integrable G P) (hle : ∀ᵐ ω ∂P, ∫ c, H ω c ∂Q ≤ G ω) :
+    Integrable (fun ω => ∫ c, H ω c ∂Q) P ∧ ∫ ω, ∫ c, H ω c ∂Q ∂P ≤ ∫ ω, G ω ∂P := by
+  have hn (ω : Ω) : ‖∫ c, H ω c ∂Q‖ = ∫ c, H ω c ∂Q :=
+    Real.norm_of_nonneg (integral_nonneg (h0 ω))
+  simpa only [hn] using
+    integrable_and_integral_norm_integral_le hH hG (by simpa only [hn] using hle)
+
 /-- If `0 ≤ G ω c ≤ C` almost surely, then the integral of `G ω` over an independent `c` is an
 integrable function of `ω`. -/
 theorem integrable_integral_of_ae_ae_le {Ω Λ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace Λ] {P : Measure Ω} [IsFiniteMeasure P] {Q : Measure Λ} [IsProbabilityMeasure Q]
     {G : Ω → Λ → ℝ} (hG : Measurable (Function.uncurry G)) (h0 : ∀ ω c, 0 ≤ G ω c) {C : ℝ}
     (hC : ∀ᵐ ω ∂P, ∀ᵐ c ∂Q, G ω c ≤ C) : Integrable (fun ω => ∫ c, G ω c ∂Q) P :=
-  Integrable.of_bound hG.stronglyMeasurable.integral_prod_right'.measurable.aestronglyMeasurable C
-    (hC.mono fun ω hω => by
-      have h := norm_integral_le_of_norm_le_const (μ := Q) (f := G ω) (hω.mono fun c hc => by
-        rwa [Real.norm_eq_abs, abs_of_nonneg (h0 ω c)])
-      rwa [probReal_univ, mul_one] at h)
+  (integrable_and_integral_integral_le hG.aestronglyMeasurable h0 (integrable_const C)
+    (hC.mono fun ω hω => by simpa using
+      integral_mono_of_nonneg (ae_of_all Q (h0 ω)) (integrable_const C) hω)).1
 
 /-- The mean square of a difference is at most twice the sum of the mean squares of two steps. -/
 theorem integral_sq_sub_le_two_mul_add {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

@@ -6,23 +6,12 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostConcentration
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FiniteSizeConcentration
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
-import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
-import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ExchangeableAverage
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalAverage
-import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
-import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
-public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
-import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 
 /-!
 # Empirical-measure concentration for the assignment problem (Talagrand, Section 7.5)
@@ -35,31 +24,29 @@ in the quadratic transport cost `Δ`:
 * `∫⁻ a, Δ(μ_N a, μ'_N) ∂P_N → 0`,
 * `∫⁻ a, Δ(ν_N a, ν'_N) ∂P_N → 0`.
 
-## Main ingredients
+The estimates for a matrix of fixed size, with explicit constants, are in
+`LeanMachineLearning/SpinGlasses/Talagrand/Assignment/FiniteSizeConcentration.lean`. The notation
+for the four measures is in
+`LeanMachineLearning/SpinGlasses/Talagrand/Assignment/EmpiricalMeasures.lean`.
 
-1. **Fourth moment of the row ratio `w`:** `integral_pow_four_cavityW_le_uniformCost`, derived
-   from (7.28) and Lemma 7.4.8 (`integral_rpow_neg_sum_mul_pi_le`), giving `E w^4 ≤ K(α)` uniformly
-   in `β ≤ α/80` and `N`.
-2. **Lemma 7.5.4 and Corollary 7.5.5 for Lipschitz functions, with a rate:**
-   `abs_integral_mul_sub_bar_u_le_uniformCost` and `integral_sq_empirical_sub_bar_u_le_uniformCost`
-   for the column ratios, `abs_integral_mul_sub_bar_w_le_uniformCost` and
-   `integral_sq_empirical_sub_bar_w_le_uniformCost` for the row ratios truncated at `b`. The second
-   statement of each pair follows from the first one and an exact identity for exchangeable indices,
-   `integral_sq_average_colRatio_sub_eq` and `integral_sq_average_rowRatio_sub_eq`.
-3. **Corollary 7.5.6:** `tendsto_lintegral_transportCost_empirical_u_bar` and
-   `tendsto_lintegral_transportCost_empirical_w_bar_trunc`, obtained from the Lipschitz bounds via
-   the generic tent-function partition bound
+## Main statements
+
+1. **Corollary 7.5.6:** `tendsto_lintegral_transportCost_empirical_u_bar` and
+   `tendsto_lintegral_transportCost_empirical_w_bar_trunc`, obtained from the Lipschitz bounds
+   `integral_sq_empirical_sub_bar_u_le_uniformCost` and
+   `integral_sq_empirical_sub_bar_w_le_uniformCost` via the generic tent-function partition bound
    `tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq`.
-4. **Lemma 7.5.4 and Corollary 7.5.5 for every continuous function, as in the book:**
+2. **Lemma 7.5.4 and Corollary 7.5.5 for every continuous function, as in the book:**
    `eventually_abs_integral_mul_sub_bar_u_le` (7.66) and
    `tendsto_integral_sq_integral_empirical_u_sub_bar_u` (7.68), with the truncated row versions
    `eventually_abs_integral_mul_sub_bar_w_trunc_le` and
    `tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc`. They are deduced from
    Corollary 7.5.6, so they are not used in its proof.
-5. **Propositions 7.5.9 and 7.5.10:** via the merged permutation coupling
-   `lintegral_transportCost_edist_sq_map_le_of_perm_invariant`, Lemma 7.5.3, Lemma 7.5.11, and
+3. **Propositions 7.5.9 and 7.5.10:** `limsup_lintegral_transportCost_empirical_u_le` and
+   `limsup_lintegral_transportCost_empirical_w_le`, via the merged permutation coupling
+   `ae_transportCost_edist_sq_map_le_of_perm_invariant`, Lemma 7.5.3, Lemma 7.5.11, and
    the truncation estimate `transportCost_edist_sq_map_min_le` (7.80).
-6. **Theorem 7.5.1:** `tendsto_lintegral_transportCost_empirical_u_and_w`, combining
+4. **Theorem 7.5.1:** `tendsto_lintegral_transportCost_empirical_u_and_w`, combining
    Propositions 7.5.9 and 7.5.10 with `eq_zero_of_le_mul_self`. Here `β ≤ min (α / 80) 1` and
    `384 (K₁ + K₂) β < 1`, with constants `K₁`, `K₂` that depend only on `α`.
 
@@ -75,936 +62,7 @@ open scoped EmbeddingSum SpinGlasses.Assignment ENNReal
 
 namespace SpinGlasses
 
-/-! ### Section 1: Fourth moment of the row ratio `w` (used in (7.80)) -/
-
-/-- Almost every weight matrix has all its entries at least `exp (-γ)`. -/
-lemma ae_forall_forall_exp_neg_le_weightMatrixLaw {ι κ : Type*} [Fintype ι] [Fintype κ]
-    {γ : ℝ} (hγ : 0 ≤ γ) : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ x y, exp (-γ) ≤ a x y :=
-  ae_forall_forall_pi_pi ((ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ht => ht.1)
-
-/-- The mean of the squared distances of two finite families of real numbers. -/
-private lemma inv_card_mul_sum_edist_sq {ι : Type*} [Fintype ι] [Nonempty ι] (w w' : ι → ℝ) :
-    (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k, edist (w k) (w' k) ^ 2 =
-      ENNReal.ofReal ((Fintype.card ι : ℝ)⁻¹ * ∑ k, (w k - w' k) ^ 2) := by
-  rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos (by positivity),
-    ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
-  simp only [Real.edist_sq_eq_ofReal]
-
-/-- A sum over `S` is a sum over all indices after the two families are extended by zero. -/
-private lemma sum_univ_indicator {ι : Type*} [Fintype ι] (S : Finset ι) (w w' : ι → ℝ)
-    (φ : ι → ℝ → ℝ → ℝ) (h0 : ∀ k, φ k 0 0 = 0) :
-    ∑ k, φ k ((S : Set ι).indicator w k) ((S : Set ι).indicator w' k) =
-      ∑ k ∈ S, φ k (w k) (w' k) := by
-  rw [← Finset.sum_subset (subset_univ S) fun k _ hk => by simp [hk, h0]]
-  exact sum_congr rfl fun k hk => by simp [hk]
-
-private lemma inv_one_add_mem_Icc {x : ℝ} (hx : 0 ≤ x) : (1 + x)⁻¹ ∈ Set.Icc (0 : ℝ) 1 :=
-  ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
-
-private lemma sq_sub_le_sq_of_mem_Icc {x y C : ℝ} (hx : x ∈ Set.Icc 0 C) (hy : y ∈ Set.Icc 0 C) :
-    (x - y) ^ 2 ≤ C ^ 2 :=
-  sq_le_sq' (by linarith [hx.1, hy.2]) (by linarith [hx.2, hy.1])
-
-section FourthMoment
-
-variable {ι κ : Type*} [DecidableEq ι] [Fintype ι] [Fintype κ]
-
-omit [Fintype ι] in
-/-- Conditional 4th-moment bound for `w_{S,T}(i)` when row `i` is resampled from a law `ρ`
-satisfying (W0) and (W3). From (7.28) and Lemma 7.4.8 (`integral_rpow_neg_sum_mul_pi_le`). -/
-theorem integral_pow_four_cavityW_update_le {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
-    (h01 : ∀ᵐ t ∂ρ, t ∈ Set.Icc (0 : ℝ) 1) {θ : ℝ} (hθ : 0 ≤ θ)
-    (hL : ∀ t, 1 ≤ t → ∫ x, exp (-(t * x)) ∂ρ ≤ t ^ (-θ))
-    {S : Finset ι} {T : Finset κ} {i : ι} (hi : i ∈ S)
-    (a : ι → κ → ℝ) (ha : ∀ x ∈ S.erase i, ∀ y ∈ T, 0 < a x y)
-    {s : ℝ} (hs : s ≤ (T.card - (S.erase i).card : ℕ)) (hθs : 8 ≤ θ * s) :
-    ∫ b, rowRatio[Function.update a i b](S, T, i) ^ 4 ∂(Measure.pi fun _ : κ => ρ) ≤
-      2 * (exp 1 / (θ * s)) ^ 4 := by
-  classical
-  have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
-  have hcard : (S.erase i).card ≤ T.card := by
-    by_contra! h
-    have hzero : T.card - (S.erase i).card = 0 := Nat.sub_eq_zero_of_le h.le
-    rw [hzero, Nat.cast_zero] at hs
-    linarith
-  have hZ : Z[a](S.erase i, T) ≠ 0 := (Finset.embeddingSum_pos ha hcard).ne'
-  let u : κ → ℝ := fun j => if j ∈ T then Z[a](S.erase i, T.erase j) / Z[a](S.erase i, T) else 0
-  have ha0 : ∀ x ∈ S.erase i, ∀ y ∈ T, 0 ≤ a x y := fun x hx y hy => (ha x hx y hy).le
-  have hu01 : ∀ j, u j ∈ Set.Icc (0 : ℝ) 1 := fun j => by
-    by_cases hj : j ∈ T
-    · simp only [u, ite_eq_left hj, Set.mem_Icc]
-      exact ⟨embeddingSum_erase_div_nonneg ha0, embeddingSum_erase_div_le_one ha0⟩
-    · simp [u, hj]
-  have hsum_u : ∑ j, u j = (T.card - (S.erase i).card : ℕ) := by
-    have : ∑ j, u j = ∑ j ∈ T, Z[a](S.erase i, T.erase j) / Z[a](S.erase i, T) := by
-      simp only [u, ← sum_filter, filter_mem_eq_inter, univ_inter]
-    rw [this, sum_embeddingSum_erase_div a hZ]
-  have hbox := ae_forall_mem_Icc_pi (ι := κ) h01
-  have hEq : ∀ᵐ b ∂(Measure.pi fun _ : κ => ρ),
-      rowRatio[Function.update a i b](S, T, i) ^ 4 = (∑ j, u j * b j) ^ (-(4 : ℝ)) := by
-    filter_upwards [hbox] with b hb
-    have hC (D : Finset κ) : Z[Function.update a i b](S.erase i, D) = Z[a](S.erase i, D) :=
-      Finset.embeddingSum_congr _ fun x hx _ _ => congrFun (Function.update_of_ne
-        (ne_of_mem_erase hx) b a) _
-    rw [embeddingSum_erase_row_div_eq_inv _ hi (by rwa [hC])]
-    have hsum : ∑ l ∈ T, Function.update a i b i l *
-        (Z[Function.update a i b](S.erase i, T.erase l) /
-          Z[Function.update a i b](S.erase i, T)) = ∑ j, u j * b j := by
-      simp only [Function.update_self, hC]
-      have : ∑ j, u j * b j = ∑ j ∈ T, (Z[a](S.erase i, T.erase j) / Z[a](S.erase i, T)) * b j := by
-        simp only [u, ite_mul, zero_mul, ← sum_filter, filter_mem_eq_inter, univ_inter]
-      rw [this]
-      exact sum_congr rfl fun j _ => mul_comm _ _
-    have hnn : 0 ≤ ∑ j, u j * b j := sum_nonneg fun j _ => mul_nonneg (hu01 j).1 (hb j).1
-    rw [hsum, rpow_neg hnn, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, inv_pow]
-  rw [integral_congr_ae hEq]
-  have ⟨_, _, hle⟩ := integral_rpow_neg_sum_mul_pi_le h01 hθ hL
-    (fun j => (hu01 j).1) (fun j => (hu01 j).2) (hsum_u ▸ hs) (q := 4) (by norm_num) (by linarith)
-  simpa using hle
-
-/-- Unconditional 4th-moment bound for `w_{S,T}(i)` for any weight law supported on `[c, 1]`
-(`c > 0`) satisfying (W3). The bound is independent of `c`. -/
-theorem integral_pow_four_cavityW_le {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
-    {c : ℝ} (hc : 0 < c) (hbox : ∀ᵐ t ∂ρ, t ∈ Set.Icc c 1) {θ : ℝ} (hθ : 0 ≤ θ)
-    (hL : ∀ t, 1 ≤ t → ∫ x, exp (-(t * x)) ∂ρ ≤ t ^ (-θ))
-    {S : Finset ι} {T : Finset κ} {i : ι} (hi : i ∈ S)
-    {s : ℝ} (hs : s ≤ (T.card - (S.erase i).card : ℕ)) (hθs : 8 ≤ θ * s) :
-    ∫ a, rowRatio[a](S, T, i) ^ 4 ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ) ≤
-      2 * (exp 1 / (θ * s)) ^ 4 := by
-  have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
-  have hST : S.card ≤ T.card := by
-    have hS := card_pos.2 ⟨i, hi⟩
-    have hgap : 0 < T.card - (S.erase i).card := by
-      by_contra! hn
-      rw [Nat.eq_zero_of_le_zero hn, Nat.cast_zero] at hs
-      linarith
-    rw [card_erase_of_mem hi] at hgap
-    omega
-  let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
-  have hlower : ∀ᵐ t ∂ρ, c ≤ t := hbox.mono fun _ ht => ht.1
-  have hae := ae_forall_forall_pi_pi (ι := ι) (κ := κ) hlower
-  have hm : Measurable (fun a : ι → κ → ℝ => rowRatio[a](S, T, i) ^ 4) :=
-    (measurable_rowRatio S T i).pow_const 4
-  have hint : Integrable (fun a : ι → κ → ℝ => rowRatio[a](S, T, i) ^ 4) P :=
-    Integrable.of_bound hm.aestronglyMeasurable ((c⁻¹) ^ 4) (hae.mono fun a ha => by
-      have hZ := Finset.embeddingSum_pos (S := S.erase i) (T := T)
-        (fun x _ y _ => hc.trans_le (ha x y)) ((card_le_card (erase_subset i S)).trans hST)
-      have h0 : 0 ≤ rowRatio[a](S, T, i) := div_nonneg hZ.le
-        (Finset.embeddingSum_nonneg fun x _ j _ => (hc.trans_le (ha x j)).le)
-      have hle := embeddingSum_erase_row_div_le_inv_of_le hc hi hST
-        (fun x _ j _ => (hc.trans_le (ha x j)).le) (fun j _ => ha i j) hZ.ne'
-      rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg h0 4)]
-      exact pow_le_pow_left₀ h0 hle 4)
-  change (∫ a, rowRatio[a](S, T, i) ^ 4 ∂P) ≤ _
-  rw [integral_pi_eq_integral_update _ i hint]
-  calc ∫ a, ∫ b, rowRatio[Function.update a i b](S, T, i) ^ 4 ∂(Measure.pi fun _ : κ => ρ) ∂P
-      ≤ ∫ _ : ι → κ → ℝ, (2 * (exp 1 / (θ * s)) ^ 4) ∂P :=
-        integral_mono_ae (integrable_update_pi _ i hint).integral_prod_left (integrable_const _)
-          (hae.mono fun a ha => integral_pow_four_cavityW_update_le
-            (hbox.mono fun _ ht => ⟨hc.le.trans ht.1, ht.2⟩) hθ hL hi a
-            (fun x _ y _ => hc.trans_le (ha x y)) hs hθs)
-    _ = 2 * (exp 1 / (θ * s)) ^ 4 := by simp
-
-/-- **Uniform-cost 4th-moment bound for `w_{S,T}(i)`** (used in (7.80)). For `γ ≥ 1`,
-`s ≤ |T| - |S - i|` and `16 γ ≤ s`, `E w_{S,T}(i)⁴ ≤ 2 (2 e γ / s)⁴ ≤ 2 (e / 8)⁴`. -/
-theorem integral_pow_four_cavityW_le_uniformCost {γ : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ} {i : ι} (hi : i ∈ S)
-    {s : ℝ} (hs : s ≤ (T.card - (S.erase i).card : ℕ)) (hγs : 16 * γ ≤ s) :
-    ∫ a, rowRatio[a](S, T, i) ^ 4 ∂weightMatrixLaw[ι, κ, γ] ≤
-      2 * (2 * exp 1 * γ / s) ^ 4 := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hθs : 8 ≤ (2 * γ)⁻¹ * s := by
-    rw [← div_eq_inv_mul]
-    exact (le_div_iff₀ (by positivity)).2 (by linarith)
-  have h := integral_pow_four_cavityW_le (exp_pos (-γ)) (ae_map_exp_neg_mul_mem_Icc hγ0.le)
-    (by positivity) (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hi hs hθs
-  refine h.trans_eq ?_
-  congr 2
-  field_simp
-
-/-- **Lintegral 4th-moment bound for `w_{S,T}(i)`**, convenient for the truncation estimate
-  (7.80). -/
-theorem lintegral_ofReal_pow_four_cavityW_le_uniformCost {γ : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ} {i : ι} (hi : i ∈ S)
-    {s : ℝ} (hs : s ≤ (T.card - (S.erase i).card : ℕ)) (hγs : 16 * γ ≤ s) :
-    ∫⁻ a, ENNReal.ofReal (rowRatio[a](S, T, i) ^ 4) ∂weightMatrixLaw[ι, κ, γ] ≤
-      ENNReal.ofReal (2 * (2 * exp 1 * γ / s) ^ 4) := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hST : S.card ≤ T.card := by
-    have hS := card_pos.2 ⟨i, hi⟩
-    have hgap : 0 < T.card - (S.erase i).card := by
-      by_contra! hn
-      rw [Nat.eq_zero_of_le_zero hn, Nat.cast_zero] at hs
-      linarith
-    rw [card_erase_of_mem hi] at hgap
-    omega
-  have hae := ae_forall_forall_exp_neg_le_weightMatrixLaw (ι := ι) (κ := κ) hγ0.le
-  have hm : Measurable (fun a : ι → κ → ℝ => rowRatio[a](S, T, i) ^ 4) :=
-    (measurable_rowRatio S T i).pow_const 4
-  have hint : Integrable (fun a : ι → κ → ℝ => rowRatio[a](S, T, i) ^ 4) weightMatrixLaw[ι, κ, γ] :=
-    Integrable.of_bound hm.aestronglyMeasurable (((exp (-γ))⁻¹) ^ 4) (hae.mono fun a ha => by
-      have hZ := Finset.embeddingSum_pos (S := S.erase i) (T := T)
-        (fun x _ y _ => (exp_pos (-γ)).trans_le (ha x y))
-        ((card_le_card (erase_subset i S)).trans hST)
-      have h0 : 0 ≤ rowRatio[a](S, T, i) := div_nonneg hZ.le
-        (Finset.embeddingSum_nonneg fun x _ j _ => ((exp_pos (-γ)).trans_le (ha x j)).le)
-      have hle := embeddingSum_erase_row_div_le_inv_of_le (exp_pos (-γ)) hi hST
-        (fun x _ j _ => ((exp_pos (-γ)).trans_le (ha x j)).le) (fun j _ => ha i j) hZ.ne'
-      rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg h0 4)]
-      exact pow_le_pow_left₀ h0 hle 4)
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun a => by positivity)]
-  exact ENNReal.ofReal_le_ofReal (integral_pow_four_cavityW_le_uniformCost hγ hi hs hγs)
-
-end FourthMoment
-
-/-! ### Section 2: Lemma 7.5.3 and Lemma 7.5.11 in `ℝ≥0∞` form for uniform-cost weights -/
-
-section UniformCostReciprocalBounds
-
-variable {ι : Type*} [Fintype ι] {γ : ℝ}
-
-/-- The map `c ↦ (1 + ∑ k ∈ S, c k * w k)⁻¹` takes values in `[0, 1]`, so the square of a difference
-of two such maps is at most `1`. -/
-private lemma ae_sq_inv_one_add_sub_le_one (hγ : 0 ≤ γ) {S : Finset ι} {w w' : ι → ℝ}
-    (hw : ∀ k ∈ S, 0 ≤ w k) (hw' : ∀ k ∈ S, 0 ≤ w' k) :
-    ∀ᵐ c ∂(Measure.pi fun _ : ι => weightLaw[γ]),
-      ((1 + ∑ k ∈ S, c k * w k)⁻¹ - (1 + ∑ k ∈ S, c k * w' k)⁻¹) ^ 2 ≤ 1 :=
-  (ae_forall_pos_pi_weightLaw hγ).mono fun _ hc =>
-    (sq_sub_le_sq_of_mem_Icc
-      (inv_one_add_mem_Icc (sum_nonneg fun k hk => mul_nonneg (hc k).le (hw k hk)))
-      (inv_one_add_mem_Icc (sum_nonneg fun k hk => mul_nonneg (hc k).le (hw' k hk)))).trans_eq
-      (one_pow 2)
-
-private lemma integrable_sq_inv_one_add_sub (hγ : 0 ≤ γ) {S : Finset ι} {w w' : ι → ℝ}
-    (hw : ∀ k ∈ S, 0 ≤ w k) (hw' : ∀ k ∈ S, 0 ≤ w' k) :
-    Integrable (fun c => ((1 + ∑ k ∈ S, c k * w k)⁻¹ - (1 + ∑ k ∈ S, c k * w' k)⁻¹) ^ 2)
-      (Measure.pi fun _ : ι => weightLaw[γ]) :=
-  Integrable.of_bound (by fun_prop) 1 ((ae_sq_inv_one_add_sub_le_one hγ hw hw').mono fun c hc => by
-    rwa [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)])
-
-/-- **Lemma 7.5.3 (7.64) for the uniform-cost weights, for sums over a set `S` of indices.** If
-`w, w' ≥ 0` on `S`, then
-`E ((1 + ∑ c w)⁻¹ - (1 + ∑ c w')⁻¹)² ≤ (1 / (2γ) + |S| / γ²) ∑ (w - w')²`. -/
-private theorem integral_sq_inv_one_add_sub_le_uniformCost (hγ0 : 0 < γ) {S : Finset ι}
-    {w w' : ι → ℝ} (hw : ∀ k ∈ S, 0 ≤ w k) (hw' : ∀ k ∈ S, 0 ≤ w' k) :
-    ∫ c, ((1 + ∑ k ∈ S, c k * w k)⁻¹ - (1 + ∑ k ∈ S, c k * w' k)⁻¹) ^ 2
-        ∂(Measure.pi fun _ : ι => weightLaw[γ]) ≤
-      (1 / (2 * γ) + #S / γ ^ 2) * ∑ k ∈ S, (w k - w' k) ^ 2 := by
-  have h := integral_sq_inv_one_add_sub_pi_le
-    ((ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Set.Ioc_subset_Icc_self ht)
-    (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0)
-    (w := (S : Set ι).indicator w) (w' := (S : Set ι).indicator w')
-    (Set.indicator_nonneg hw) (Set.indicator_nonneg hw')
-  have hsum : ∀ c v : ι → ℝ, ∑ k, c k * (S : Set ι).indicator v k = ∑ k ∈ S, c k * v k :=
-    fun _ v => sum_univ_indicator S v v (fun k x _ => _ * x) fun _ => mul_zero _
-  simp only [hsum, sum_univ_indicator S w w' (fun _ x y => (x - y) ^ 2) (by simp),
-    sum_univ_indicator S w w' (fun _ x y => x - y) (by simp), one_div] at h
-  refine h.trans ?_
-  calc (2 * γ)⁻¹ * ∑ k ∈ S, (w k - w' k) ^ 2 + γ⁻¹ ^ 2 * (∑ k ∈ S, (w k - w' k)) ^ 2
-      ≤ (2 * γ)⁻¹ * ∑ k ∈ S, (w k - w' k) ^ 2 +
-          γ⁻¹ ^ 2 * (#S * ∑ k ∈ S, (w k - w' k) ^ 2) := by
-        gcongr; exact sq_sum_le_card_mul_sum_sq
-    _ = (1 / (2 * γ) + #S / γ ^ 2) * ∑ k ∈ S, (w k - w' k) ^ 2 := by field_simp
-
-/-- **Lemma 7.5.3 (7.64) (uniform-cost `ℝ≥0∞` form).** For every `γ > 0` and `w, w' ≥ 0`, with
-`n = card ι`, the mean of `edist (1 + ∑ a w)⁻¹ (1 + ∑ a w')⁻¹ ^ 2` is at most
-`(n / (2γ) + (n / γ)²)` times the mean of `edist (w k) (w' k) ^ 2`. If `γ = β n`, the factor is
-`1 / (2β) + 1 / β²`. The book has `L / β²`, which is the same for bounded `β`. -/
-theorem lintegral_edist_sq_inv_one_add_uniformCost_le [Nonempty ι] (hγ : 0 < γ) {w w' : ι → ℝ}
-    (hw : 0 ≤ w) (hw' : 0 ≤ w') :
-    ∫⁻ a, edist ((1 + ∑ k, a k * w k)⁻¹) ((1 + ∑ k, a k * w' k)⁻¹) ^ 2
-        ∂(Measure.pi fun _ : ι => weightLaw[γ]) ≤
-      ENNReal.ofReal ((Fintype.card ι : ℝ) / (2 * γ) + ((Fintype.card ι : ℝ) / γ) ^ 2) *
-        ((Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ k : ι, edist (w k) (w' k) ^ 2) := by
-  rw [lintegral_edist_sq_eq_ofReal_integral (integrable_sq_inv_one_add_sub (S := univ) hγ.le
-    (fun k _ => hw k) fun k _ => hw' k), inv_card_mul_sum_edist_sq,
-    ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal ((integral_sq_inv_one_add_sub_le_uniformCost (S := univ) hγ
-    (fun k _ => hw k) fun k _ => hw' k).trans_eq ?_)
-  rw [card_univ]
-  field_simp
-
-omit [Fintype ι] in
-/-- If all `r j ≥ exp (-γ)` and `∑ u ≥ s > 0`, then `(∑ r u)⁻¹` is at most `(exp (-γ) s)⁻¹`. -/
-private lemma inv_sum_mul_mem_Icc {s : ℝ} (hs0 : 0 < s) {T : Finset ι} {r u : ι → ℝ}
-    (hr : ∀ j, exp (-γ) ≤ r j) (hu : ∀ j ∈ T, 0 ≤ u j) (hs : s ≤ ∑ j ∈ T, u j) :
-    (∑ j ∈ T, r j * u j)⁻¹ ∈ Set.Icc 0 (exp (-γ) * s)⁻¹ := by
-  have h : exp (-γ) * s ≤ ∑ j ∈ T, r j * u j := calc
-    exp (-γ) * s ≤ exp (-γ) * ∑ j ∈ T, u j := by gcongr
-    _ = ∑ j ∈ T, exp (-γ) * u j := mul_sum _ _ _
-    _ ≤ ∑ j ∈ T, r j * u j := sum_le_sum fun j hj => mul_le_mul_of_nonneg_right (hr j) (hu j hj)
-  have hpos : 0 < exp (-γ) * s := by positivity
-  exact ⟨inv_nonneg.2 (hpos.le.trans h), inv_anti₀ hpos h⟩
-
-private lemma integrable_sq_inv_sum_sub (hγ : 0 ≤ γ) {s : ℝ} (hs0 : 0 < s) {T : Finset ι}
-    {u v : ι → ℝ} (hu : ∀ j ∈ T, 0 ≤ u j) (hv : ∀ j ∈ T, 0 ≤ v j) (hsu : s ≤ ∑ j ∈ T, u j)
-    (hsv : s ≤ ∑ j ∈ T, v j) :
-    Integrable (fun r => ((∑ j ∈ T, r j * u j)⁻¹ - (∑ j ∈ T, r j * v j)⁻¹) ^ 2)
-      (Measure.pi fun _ : ι => weightLaw[γ]) := by
-  have hr : ∀ᵐ r ∂(Measure.pi fun _ : ι => weightLaw[γ]), ∀ j, exp (-γ) ≤ r j :=
-    ae_all_iff.2 fun _ => Measure.tendsto_eval_ae_ae.eventually
-      ((ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ht => ht.1)
-  refine Integrable.of_bound (by fun_prop) ((exp (-γ) * s)⁻¹ ^ 2) (hr.mono fun r hr => ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-  exact sq_sub_le_sq_of_mem_Icc (inv_sum_mul_mem_Icc hs0 hr hu hsu)
-    (inv_sum_mul_mem_Icc hs0 hr hv hsv)
-
-/-- **Lemma 7.5.11 (7.77) for the uniform-cost weights, in real form.** If `∑ u = ∑ u'`, then
-`E ((∑ a u)⁻¹ - (∑ a u')⁻¹)²` is at most a constant times `∑ (u - u')²`. -/
-private theorem integral_sq_inv_sum_sub_le_uniformCost {s : ℝ} (hγ : 1 ≤ γ) (hγs : 24 * γ ≤ s)
-    {u u' : ι → ℝ} (hu : ∀ l, u l ∈ Set.Icc (0 : ℝ) 1) (hu' : ∀ l, u' l ∈ Set.Icc (0 : ℝ) 1)
-    (heq : ∑ l, u l = ∑ l, u' l) (hs : s + 2 ≤ ∑ l, u l) :
-    ∫ a, ((∑ l, a l * u l)⁻¹ - (∑ l, a l * u' l)⁻¹) ^ 2 ∂(Measure.pi fun _ : ι => weightLaw[γ]) ≤
-      (2 * (2 * exp 1) ^ 4 * γ ^ 3 / s ^ 4 +
-        80 * (2 * exp 1) ^ 6 * (Fintype.card ι : ℝ) * γ ^ 4 / s ^ 6) * ∑ l, (u l - u' l) ^ 2 := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hs0 : 0 < s := by linarith
-  have h := integral_sq_inv_sub_inv_le
-    ((ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Set.Ioc_subset_Icc_self ht)
-    (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
-    (fun l => (hu l).1) (fun l => (hu l).2) (fun l => (hu' l).1) (fun l => (hu' l).2)
-    hs (heq ▸ hs) (by rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]; linarith)
-  have hdiff0 : ∑ l, (u l - u' l) = 0 := by rw [sum_sub_distrib, heq, sub_self]
-  have hcomm : ∀ a v : ι → ℝ, 1 / ∑ l, v l * a l = (∑ l, a l * v l)⁻¹ := fun a v => by
-    simp only [one_div, mul_comm]
-  have hCS : (∑ l, |u l - u' l|) ^ 2 ≤ Fintype.card ι * ∑ l, (u l - u' l) ^ 2 := by
-    simpa [sq_abs] using sq_sum_le_card_mul_sum_sq (s := univ) (f := fun l => |u l - u' l|)
-  have hpow (k : ℕ) : (exp 1 / ((2 * γ)⁻¹ * s)) ^ k = (2 * exp 1) ^ k * (γ / s) ^ k := by
-    rw [← mul_pow]; congr 1; field_simp
-  simp only [hcomm, hdiff0] at h
-  refine h.trans ((add_le_add le_rfl (mul_le_mul_of_nonneg_left hCS (by positivity))).trans_eq ?_)
-  rw [hpow, hpow]
-  field_simp
-  ring
-
-/-- **Lemma 7.5.11 (uniform-cost `ℝ≥0∞` form, equal-sum case).** For `γ ≥ 1`, `24 * γ ≤ s`,
-and `u, u' : κ → ℝ` with `u, u' ∈ [0, 1]`, `∑ u = ∑ u'` and `s + 2 ≤ ∑ u`,
-`∫⁻ a, edist ((∑ l, a l * u l)⁻¹) ((∑ l, a l * u' l)⁻¹) ^ 2 ∂ρ_γ^κ ≤
-  ENNReal.ofReal (C_w * (γ / s) ^ 3 * (card κ / s) * (1 + card κ / s ^ 2 * (γ / s))) *
-    ((card κ)⁻¹ * ∑ l, edist (u l) (u' l) ^ 2)`.
-When `s = α N / 2`, `γ = β N` and `M = card κ = ⌊N(1+α)⌋`, this gives `L β³ / α⁶` (actually
-`L (1 + α) β³ / α⁴` + `L (1 + α)² β⁴ / α⁶`). -/
-theorem lintegral_edist_sq_inv_sum_le_uniformCost {κ : Type*} [Fintype κ] [Nonempty κ]
-    {s : ℝ} (hγ : 1 ≤ γ) (hγs : 24 * γ ≤ s)
-    {u u' : κ → ℝ} (hu : ∀ l, u l ∈ Set.Icc (0 : ℝ) 1) (hu' : ∀ l, u' l ∈ Set.Icc (0 : ℝ) 1)
-    (heq : ∑ l, u l = ∑ l, u' l) (hs : s + 2 ≤ ∑ l, u l) :
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    ∫⁻ a, edist ((∑ l, a l * u l)⁻¹) ((∑ l, a l * u' l)⁻¹) ^ 2 ∂Q ≤
-      ENNReal.ofReal ((2 * (2 * exp 1) ^ 4 * (Fintype.card κ : ℝ) * γ ^ 3 / s ^ 4 +
-        80 * (2 * exp 1) ^ 6 * (Fintype.card κ : ℝ) ^ 2 * γ ^ 4 / s ^ 6)) *
-        ((Fintype.card κ : ℝ≥0∞)⁻¹ * ∑ l : κ, edist (u l) (u' l) ^ 2) := by
-  intro Q
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hs0 : 0 < s := by linarith
-  rw [lintegral_edist_sq_eq_ofReal_integral (integrable_sq_inv_sum_sub (T := univ) hγ0.le hs0
-    (fun l _ => (hu l).1) (fun l _ => (hu' l).1) (by linarith) (by linarith)),
-    inv_card_mul_sum_edist_sq, ← ENNReal.ofReal_mul (by positivity)]
-  refine ENNReal.ofReal_le_ofReal
-    ((integral_sq_inv_sum_sub_le_uniformCost hγ hγs hu hu' heq hs).trans_eq ?_)
-  field_simp
-
-/-- **Fourth moment of the inverse of a random weighted sum.** For `γ ≥ 1` and coefficients
-`u ∈ [0, 1]` with `16 γ ≤ s ≤ ∑ u`, the fourth moment of `(∑ₗ a(ℓ) u(ℓ))⁻¹`, for i.i.d. weights
-`a(ℓ) = exp (-γ X_ℓ)`, is at most `2 (2 e γ / s)⁴`. This is the case `q = 4` of Lemma 7.4.8. -/
-theorem lintegral_enorm_inv_sum_pow_four_le {ι : Type*} [Fintype ι] {γ s : ℝ} (hγ : 1 ≤ γ)
-    {u : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hus : s ≤ ∑ l, u l) (hs : 16 * γ ≤ s) :
-    ∫⁻ a, ‖(∑ l, a l * u l)⁻¹‖ₑ ^ (4 : ℝ) ∂(Measure.pi fun _ : ι => weightLaw[γ]) ≤
-      ENNReal.ofReal (2 * (2 * exp 1 * γ / s) ^ 4) := by
-  have hγ0 : 0 < γ := one_pos.trans_le hγ
-  have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Set.Icc (0 : ℝ) 1 :=
-    (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Set.Ioc_subset_Icc_self ht
-  have hθs : 2 * (4 : ℝ) ≤ (2 * γ)⁻¹ * s := by
-    rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
-    linarith
-  obtain ⟨hpos, hint, hle⟩ := integral_rpow_neg_sum_mul_pi_le h01
-    (by positivity : (0 : ℝ) ≤ (2 * γ)⁻¹)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 hus four_pos hθs
-  have hrew : ∀ᵐ a ∂(Measure.pi fun _ : ι => weightLaw[γ]),
-      ‖(∑ l, a l * u l)⁻¹‖ₑ ^ (4 : ℝ) = ENNReal.ofReal ((∑ l, u l * a l) ^ (-4 : ℝ)) := by
-    filter_upwards [hpos] with a ha
-    simp_rw [mul_comm (a _)]
-    rw [Real.enorm_eq_ofReal (inv_nonneg.2 ha.le),
-      ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 ha.le) zero_le_four, inv_rpow ha.le,
-      rpow_neg ha.le]
-  rw [lintegral_congr_ae hrew,
-    ← ofReal_integral_eq_lintegral_ofReal hint (hpos.mono fun a ha => rpow_nonneg ha.le _)]
-  refine ENNReal.ofReal_le_ofReal (hle.trans_eq ?_)
-  rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
-  congr 2
-  field_simp
-
-end UniformCostReciprocalBounds
-
-/-! ### Section 3: Lemma 7.5.4, Corollary 7.5.5 and Corollary 7.5.6 -/
-
-section Lemma754
-
-variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] [Fintype ι] [Fintype κ]
-
-/-- **Mean square of the average over the columns.** For a bounded measurable `f` and
-`B a = ∫ f dμ̄`, where `μ̄` is the law of `(1 + ∑ k ∈ S, c k * w(k))⁻¹` for fresh weights `c`, the
-expectation of `(|T|⁻¹ ∑_{j ∈ T} f(u(j)) - B)²` is the combination of one diagonal and one
-off-diagonal term given by the exchangeability of the columns. -/
-theorem integral_sq_average_colRatio_sub_eq (γ : ℝ) {S : Finset ι} {T : Finset κ} {j₁ j₂ : κ}
-    (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hne : j₁ ≠ j₂) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
-    (hC : ∀ x, |f x| ≤ C) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let B (a : ι → κ → ℝ) : ℝ := ∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹)
-      ∂(Measure.pi fun _ : ι => weightLaw[γ])
-    ∫ a, ((#T : ℝ)⁻¹ * ∑ j ∈ T, f (colRatio[a](S, T, j)) - B a) ^ 2 ∂P =
-      (#T : ℝ)⁻¹ * ∫ a, (f (colRatio[a](S, T, j₁)) - B a) ^ 2 ∂P +
-        ((#T : ℝ) - 1) / #T *
-          ∫ a, (f (colRatio[a](S, T, j₁)) - B a) * (f (colRatio[a](S, T, j₂)) - B a) ∂P := by
-  have hU : ∀ j, Measurable fun a : ι → κ → ℝ => colRatio[a](S, T, j) := measurable_colRatio S T
-  have hW : Measurable fun (a : ι → κ → ℝ) k => rowRatio[a](S, T, k) :=
-    measurable_pi_iff.2 (measurable_rowRatio S T)
-  have hY : Measurable (Function.uncurry fun (w c : ι → ℝ) => (1 + ∑ k ∈ S, c k * w k)⁻¹) :=
-    (measurable_const.add (Finset.measurable_sum S fun k _ =>
-      ((measurable_pi_apply k).comp measurable_snd).mul
-        ((measurable_pi_apply k).comp measurable_fst))).inv
-  have hΦ : ∀ σ : Equiv.Perm κ, MeasurePreserving (fun (a : ι → κ → ℝ) i j => a i (σ j))
-      weightMatrixLaw[ι, κ, γ] weightMatrixLaw[ι, κ, γ] := fun σ =>
-    measurePreserving_pi _ _ fun _ => measurePreserving_pi_comp_injective _ σ.injective
-  exact integral_sq_average_comp_sub_eq (P := weightMatrixLaw[ι, κ, γ])
-    (Q := Measure.pi fun _ : ι => weightLaw[γ]) hj₁ hj₂ hne hU hW hY hf hC fun σ hσ =>
-      ⟨_, hΦ σ, fun a => ⟨funext fun k => by
-        rw [embeddingSum_comp_perm_cols, embeddingSum_comp_perm_cols, hσ], fun j _ => by
-        rw [embeddingSum_comp_perm_cols, embeddingSum_comp_perm_cols, map_erase, hσ]; rfl⟩⟩
-
-/-- **Mean square of the average over the rows**, the analogue of
-`integral_sq_average_colRatio_sub_eq` for the row ratios `w(i)`. Here `B a` is the integral of `f`
-for the law of `(∑ j ∈ T, r j * u(j))⁻¹` with fresh weights `r`. -/
-theorem integral_sq_average_rowRatio_sub_eq (γ : ℝ) {S : Finset ι} {T : Finset κ} {i₁ i₂ : ι}
-    (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hne : i₁ ≠ i₂) {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ}
-    (hC : ∀ x, |f x| ≤ C) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let B (a : ι → κ → ℝ) : ℝ := ∫ r, f ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹)
-      ∂(Measure.pi fun _ : κ => weightLaw[γ])
-    ∫ a, ((#S : ℝ)⁻¹ * ∑ i ∈ S, f (rowRatio[a](S, T, i)) - B a) ^ 2 ∂P =
-      (#S : ℝ)⁻¹ * ∫ a, (f (rowRatio[a](S, T, i₁)) - B a) ^ 2 ∂P +
-        ((#S : ℝ) - 1) / #S *
-          ∫ a, (f (rowRatio[a](S, T, i₁)) - B a) * (f (rowRatio[a](S, T, i₂)) - B a) ∂P := by
-  have hU : ∀ i, Measurable fun a : ι → κ → ℝ => rowRatio[a](S, T, i) := measurable_rowRatio S T
-  have hW : Measurable fun (a : ι → κ → ℝ) j => colRatio[a](S, T, j) :=
-    measurable_pi_iff.2 (measurable_colRatio S T)
-  have hY : Measurable (Function.uncurry fun (u r : κ → ℝ) => (∑ j ∈ T, r j * u j)⁻¹) :=
-    (Finset.measurable_sum T fun j _ => ((measurable_pi_apply j).comp measurable_snd).mul
-      ((measurable_pi_apply j).comp measurable_fst)).inv
-  have hΦ : ∀ σ : Equiv.Perm ι, MeasurePreserving (fun (a : ι → κ → ℝ) i j => a (σ i) j)
-      weightMatrixLaw[ι, κ, γ] weightMatrixLaw[ι, κ, γ] := fun σ =>
-    measurePreserving_pi_comp_injective _ σ.injective
-  exact integral_sq_average_comp_sub_eq (P := weightMatrixLaw[ι, κ, γ])
-    (Q := Measure.pi fun _ : κ => weightLaw[γ]) hi₁ hi₂ hne hU hW hY hf hC fun σ hσ =>
-      ⟨_, hΦ σ, fun a => ⟨funext fun j => by
-        rw [embeddingSum_comp_perm_rows, embeddingSum_comp_perm_rows, hσ], fun i _ => by
-        rw [embeddingSum_comp_perm_rows, embeddingSum_comp_perm_rows, map_erase, hσ]; rfl⟩⟩
-
-omit [DecidableEq ι] [DecidableEq κ] in
-/-- Given two random row-ratio vectors `w₁, w₂` on `S`, integrating the squared difference
-of `c ↦ (1 + ∑_{k ∈ S} c k * w k)⁻¹` over an independent fresh column `c` with uniform-cost weights
-bounds the expectation by `(|S| / (2γ) + (|S| / γ)²) δ` whenever `E (w₁ k - w₂ k)² ≤ δ` for every
-`k ∈ S`. The inner integral is an integrable function of the matrix. -/
-private theorem integral_integral_sq_inv_one_add_sub_le_uniformCost {γ : ℝ} (hγ0 : 0 < γ)
-    {S : Finset ι} {w₁ w₂ : (ι → κ → ℝ) → ι → ℝ} (hm₁ : Measurable w₁)
-    (hm₂ : Measurable w₂)
-    (hnn : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ k ∈ S, 0 ≤ w₁ a k ∧ 0 ≤ w₂ a k)
-    {δ : ℝ} (hδ : ∀ k ∈ S, ∫ a, (w₁ a k - w₂ a k) ^ 2 ∂weightMatrixLaw[ι, κ, γ] ≤ δ)
-    (hint : ∀ k ∈ S, Integrable (fun a => (w₁ a k - w₂ a k) ^ 2) weightMatrixLaw[ι, κ, γ]) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let D (a : ι → κ → ℝ) : ℝ :=
-      ∫ c, ((1 + ∑ k ∈ S, c k * w₁ a k)⁻¹ - (1 + ∑ k ∈ S, c k * w₂ a k)⁻¹) ^ 2 ∂Q
-    Integrable D P ∧ ∫ a, D a ∂P ≤ (#S / (2 * γ) + (#S / γ) ^ 2) * δ := by
-  intro P Q D
-  let G : (ι → κ → ℝ) → (ι → ℝ) → ℝ := fun a c =>
-    ((1 + ∑ k ∈ S, c k * w₁ a k)⁻¹ - (1 + ∑ k ∈ S, c k * w₂ a k)⁻¹) ^ 2
-  have hG : Measurable (Function.uncurry G) := by fun_prop
-  have hD : Integrable D P := integrable_integral_of_ae_ae_le hG (fun _ _ => sq_nonneg _)
-    (hnn.mono fun a ha =>
-      ae_sq_inv_one_add_sub_le_one hγ0.le (fun k hk => (ha k hk).1) fun k hk => (ha k hk).2)
-  refine ⟨hD, ?_⟩
-  calc ∫ a, D a ∂P ≤ ∫ a, (1 / (2 * γ) + #S / γ ^ 2) * ∑ k ∈ S, (w₁ a k - w₂ a k) ^ 2 ∂P :=
-        integral_mono_ae hD ((integrable_finsetSum S hint).const_mul _) (hnn.mono fun a ha =>
-          integral_sq_inv_one_add_sub_le_uniformCost hγ0 (fun k hk => (ha k hk).1)
-            fun k hk => (ha k hk).2)
-    _ = (1 / (2 * γ) + #S / γ ^ 2) * ∑ k ∈ S, ∫ a, (w₁ a k - w₂ a k) ^ 2 ∂P := by
-        rw [integral_const_mul, integral_finsetSum S hint]
-    _ ≤ (1 / (2 * γ) + #S / γ ^ 2) * ∑ _k ∈ S, δ := by gcongr with k hk; exact hδ k hk
-    _ = (#S / (2 * γ) + (#S / γ) ^ 2) * δ := by
-        rw [sum_const, nsmul_eq_mul]; field_simp
-
-omit [DecidableEq κ] in
-/-- If `|S₁| ≤ |T₁|` and `|S₂| ≤ |T₂|`, the squared difference of the row ratios `w_{S₁,T₁}(i)` and
-`w_{S₂,T₂}(i)` of a row `i ∈ S₁ ∩ S₂` is integrable for the uniform-cost weights. -/
-theorem integrable_sq_sub_rowRatio_uniformCost {γ : ℝ} (hγ : 0 ≤ γ) {S₁ S₂ : Finset ι}
-    {T₁ T₂ : Finset κ} {i : ι} (hi₁ : i ∈ S₁) (hi₂ : i ∈ S₂) (h₁ : #S₁ ≤ #T₁) (h₂ : #S₂ ≤ #T₂) :
-    Integrable (fun a => (rowRatio[a](S₁, T₁, i) - rowRatio[a](S₂, T₂, i)) ^ 2)
-      weightMatrixLaw[ι, κ, γ] := by
-  have hbd : ∀ {S : Finset ι} {T : Finset κ}, i ∈ S → #S ≤ #T → ∀ a : ι → κ → ℝ,
-      (∀ x y, exp (-γ) ≤ a x y) → rowRatio[a](S, T, i) ∈ Set.Icc 0 (exp (-γ))⁻¹ :=
-    fun {S T} hi hST a ha => by
-      have ha0 : ∀ x y, 0 < a x y := fun x y => (exp_pos _).trans_le (ha x y)
-      exact ⟨rowRatio_nonneg ha0 S T i, embeddingSum_erase_row_div_le_inv_of_le (exp_pos _) hi hST
-        (fun x _ y _ => (ha0 x y).le) (fun y _ => ha i y) (embeddingSum_pos (fun x _ y _ => ha0 x y)
-          ((card_le_card (erase_subset i S)).trans hST)).ne'⟩
-  refine Integrable.of_bound
-    (((measurable_rowRatio S₁ T₁ i).sub (measurable_rowRatio S₂ T₂ i)).pow_const
-      2).aestronglyMeasurable ((exp (-γ))⁻¹ ^ 2)
-    ((ae_forall_forall_exp_neg_le_weightMatrixLaw hγ).mono fun a ha => ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-  exact sq_sub_le_sq_of_mem_Icc (hbd hi₁ h₁ a ha) (hbd hi₂ h₂ a ha)
-
-/-- The squared difference of a column ratio and a value `(1 + ∑_{k ∈ S} a(k,j) w_{S,T'}(k))⁻¹` is
-integrable, because both variables are in `[0, 1]`. -/
-private theorem integrable_sq_colRatio_sub_inv_one_add {γ : ℝ} (hγ : 0 ≤ γ) (S : Finset ι)
-    (T T' : Finset κ) (j : κ) :
-    Integrable (fun a : ι → κ → ℝ => (colRatio[a](S, T, j) -
-      (1 + ∑ k ∈ S, a k j * rowRatio[a](S, T', k))⁻¹) ^ 2) weightMatrixLaw[ι, κ, γ] := by
-  have h₁ : Measurable fun a : ι → κ → ℝ => colRatio[a](S, T, j) := measurable_colRatio S T j
-  have h₂ : ∀ k, Measurable fun a : ι → κ → ℝ => rowRatio[a](S, T', k) := measurable_rowRatio S T'
-  refine Integrable.of_bound (by fun_prop) 1
-    ((ae_forall_forall_pos_weightMatrixLaw hγ).mono fun a ha => ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-  exact (sq_sub_le_sq_of_mem_Icc (colRatio_mem_Icc ha S T j) (inv_one_add_mem_Icc
-    (sum_nonneg fun k _ => mul_nonneg (ha k j).le (rowRatio_nonneg ha S T' k)))).trans_eq
-      (one_pow 2)
-
-omit [DecidableEq ι] [Fintype ι] [Fintype κ] in
-/-- If `T` without two of its elements has a positive surplus over `S` without one element, then
-`S` has at most as many elements as `T` without the two elements. -/
-private lemma card_le_card_erase_erase {s : ℝ} (hs0 : 0 < s) {S : Finset ι} {T : Finset κ}
-    (hs : s + 2 ≤ ((#T - 2) - (#S - 1) : ℕ)) {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T)
-    (hj : j₁ ≠ j₂) : #((T.erase j₁).erase j₂) = #T - 2 ∧ #S ≤ #((T.erase j₁).erase j₂) := by
-  have hcard : #((T.erase j₁).erase j₂) = #T - 2 := by
-    rw [card_erase_of_mem (mem_erase.2 ⟨hj.symm, hj₂⟩), card_erase_of_mem hj₁]; omega
-  have hgap : 0 < (#T - 2) - (#S - 1) := by
-    by_contra! hn; rw [Nat.eq_zero_of_le_zero hn, Nat.cast_zero] at hs; linarith
-  exact ⟨hcard, by omega⟩
-
-/-- **L² approximation of a column ratio `u_{S, T}(j₁)` by its two-column-decoupled version**
-`(1 + ∑_{k ∈ S} a(k, j₁) w_{S, T \ {j₁, j₂}}(k))⁻¹` (Step 2 of Lemma 7.5.4 for `u`). -/
-private theorem integral_sq_colRatio_sub_decoupled_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ}
-    (hs : s + 2 ≤ ((#T - 2) - (#S - 1) : ℕ)) (hγs : 24 * γ ≤ s)
-    {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂) :
-    let T₂ := (T.erase j₁).erase j₂
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, (colRatio[a](S, T, j₁) - (1 + ∑ k ∈ S, a k j₁ * rowRatio[a](S, T₂, k))⁻¹) ^ 2
-        ∂weightMatrixLaw[ι, κ, γ] ≤ (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s) := by
-  intro T₂ Cw
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  obtain ⟨hT₂, hST₂⟩ := card_le_card_erase_erase (by linarith) hs hj₁ hj₂ hj
-  have hST₁ : #S ≤ #(T.erase j₁) := hST₂.trans (card_le_card (erase_subset _ _))
-  -- the column `j₁` is resampled; the row ratios without this column do not change
-  rw [integral_pi_pi_eq_integral_update_column j₁
-    (integrable_sq_colRatio_sub_inv_one_add hγ0.le S T T₂ j₁)]
-  have hj₂' : j₁ ∉ T₂ := fun h => notMem_erase j₁ T (mem_of_mem_erase h)
-  have hpos := ae_forall_forall_pos_weightMatrixLaw (ι := ι) (κ := κ) hγ0.le
-  rw [integral_congr_ae (hpos.mono fun a ha => integral_congr_ae (Eventually.of_forall fun c => by
-    simp only [colRatio_update_column_self hj₁ hST₁ ha, Function.update_self,
-      rowRatio_update_column hj₂']; rfl))]
-  exact (integral_integral_sq_inv_one_add_sub_le_uniformCost hγ0
-    (w₁ := fun a k => rowRatio[a](S, T.erase j₁, k))
-    (w₂ := fun a k => rowRatio[a](S, T₂, k))
-    (measurable_pi_iff.2 (measurable_rowRatio S (T.erase j₁)))
-    (measurable_pi_iff.2 (measurable_rowRatio S T₂))
-    (hpos.mono fun a ha k _ => ⟨rowRatio_nonneg ha _ _ k, rowRatio_nonneg ha _ _ k⟩)
-    (fun k hk => integral_sq_sub_cavityW_erase_le_uniformCost hγ hk (mem_erase.2 ⟨hj.symm, hj₂⟩)
-      (by rwa [hT₂, card_erase_of_mem hk]) hγs)
-    fun k hk => integrable_sq_sub_rowRatio_uniformCost hγ0.le hk hk hST₁ hST₂).2
-
-/-- Removing two columns changes a row ratio by at most `4 C_w / s` in mean square. This is (7.48)
-applied twice. -/
-private theorem integral_sq_rowRatio_sub_erase_erase_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ} (hs : s + 2 ≤ ((#T - 2) - (#S - 1) : ℕ)) (hγs : 24 * γ ≤ s)
-    {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂) {i : ι} (hi : i ∈ S) :
-    ∫ a, (rowRatio[a](S, T, i) - rowRatio[a](S, (T.erase j₁).erase j₂, i)) ^ 2
-        ∂weightMatrixLaw[ι, κ, γ] ≤ 4 * ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  obtain ⟨hT₂, hST₂⟩ := card_le_card_erase_erase (by linarith) hs hj₁ hj₂ hj
-  have hST₁ : #S ≤ #(T.erase j₁) := hST₂.trans (card_le_card (erase_subset _ _))
-  have hST : #S ≤ #T := hST₁.trans (card_le_card (erase_subset _ _))
-  have h₁ := integral_sq_sub_cavityW_erase_le_uniformCost hγ hi hj₁ (s := s) (hs.trans
-    (Nat.cast_le.2 (by rw [card_erase_of_mem hj₁, card_erase_of_mem hi]; omega))) hγs
-  have h₂ := integral_sq_sub_cavityW_erase_le_uniformCost hγ hi (mem_erase.2 ⟨hj.symm, hj₂⟩)
-    (s := s) (by rwa [hT₂, card_erase_of_mem hi]) hγs
-  linarith [integral_sq_sub_le_two_mul_add
-    (integrable_sq_sub_rowRatio_uniformCost hγ0.le hi hi hST hST₂)
-    (integrable_sq_sub_rowRatio_uniformCost hγ0.le hi hi hST hST₁)
-    (integrable_sq_sub_rowRatio_uniformCost hγ0.le hi hi hST₁ hST₂)]
-
-/-- Helper for Lemma 7.5.4 (column ratios): L² difference between the full cavity average `B`
-and the two-column-removed cavity average `B₀`. -/
-private theorem integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ}
-    (hs : s + 2 ≤ ((#T - 2) - (#S - 1) : ℕ)) (hγs : 24 * γ ≤ s)
-    {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂)
-    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let T₂ := (T.erase j₁).erase j₂
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹) ∂Q) -
-          (∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T₂, k))⁻¹) ∂Q)) ^ 2 ∂P ≤
-      (K : ℝ) ^ 2 * (4 * (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s)) := by
-  intro P Q T₂ Cw
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  obtain ⟨-, hST₂⟩ := card_le_card_erase_erase (by linarith) hs hj₁ hj₂ hj
-  have hST : #S ≤ #T := hST₂.trans (card_le_card ((erase_subset _ _).trans (erase_subset _ _)))
-  have hpos := ae_forall_forall_pos_weightMatrixLaw (ι := ι) (κ := κ) hγ0.le
-  let F (w c : ι → ℝ) : ℝ := (1 + ∑ k ∈ S, c k * w k)⁻¹
-  let w (T' : Finset κ) (a : ι → κ → ℝ) (k : ι) : ℝ := rowRatio[a](S, T', k)
-  have hF : Measurable (Function.uncurry F) := by fun_prop
-  have h := integral_integral_sq_inv_one_add_sub_le_uniformCost hγ0 (w₁ := w T) (w₂ := w T₂)
-    (measurable_pi_iff.2 (measurable_rowRatio S T)) (measurable_pi_iff.2 (measurable_rowRatio S T₂))
-    (hpos.mono fun a ha k _ => ⟨rowRatio_nonneg ha _ _ k, rowRatio_nonneg ha _ _ k⟩)
-    (fun k hk => integral_sq_rowRatio_sub_erase_erase_le_uniformCost hγ hs hγs hj₁ hj₂ hj hk)
-    fun k hk => integrable_sq_sub_rowRatio_uniformCost hγ0.le hk hk hST hST₂
-  refine (integral_sq_average_sub_average_le hF (w T) (w T₂) hfK hf01
-    (hpos.mono fun a ha => integrable_sq_inv_one_add_sub hγ0.le
-      (fun k _ => rowRatio_nonneg ha _ _ k) fun k _ => rowRatio_nonneg ha _ _ k) h.1 h.2).trans_eq
-    ?_
-  ring
-
-/-- **Quantitative Lemma 7.5.4 for column ratios `u`.**
-For `γ ≥ 1`, `s + 2 ≤ |T| - 2 - (|S| - 1)`, `24 γ ≤ s`, distinct columns
-`j₁, j₂ ∈ T`, and any `K`-Lipschitz `f : ℝ → ℝ` with values in `[0, 1]`,
-`|E [(f(u(j₁)) - ∫ f dμ̄) (f(u(j₂)) - ∫ f dμ̄)]| ≤ 4 K √(4 (|S| / (2γ) + (|S| / γ)²) C_w / s)`. -/
-theorem abs_integral_mul_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ}
-    (hs : s + 2 ≤ ((T.card - 2) - (S.card - 1) : ℕ)) (hγs : 24 * γ ≤ s)
-    {j₁ j₂ : κ} (hj₁ : j₁ ∈ T) (hj₂ : j₂ ∈ T) (hj : j₁ ≠ j₂)
-    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    |∫ a, (f (colRatio[a](S, T, j₁)) - B a) * (f (colRatio[a](S, T, j₂)) - B a) ∂P| ≤
-      (2 * K + 2 * K) *
-        Real.sqrt (4 * (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s)) := by
-  intro P Q B Cw
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  set T₂ := (T.erase j₁).erase j₂ with hT₂
-  let F (w c : ι → ℝ) : ℝ := (1 + ∑ k ∈ S, c k * w k)⁻¹
-  let w₂ (a : ι → κ → ℝ) (k : ι) : ℝ := rowRatio[a](S, T₂, k)
-  have hF : Measurable (Function.uncurry F) := by fun_prop
-  have hcol : ∀ j, Measurable fun (a : ι → κ → ℝ) i => a i j := fun j => by fun_prop
-  -- Step 1: the ratios without the columns `j₁`, `j₂` do not depend on the column `j₁`
-  have hw₂ : ∀ (a : ι → κ → ℝ) (c : ι → ℝ), w₂ (fun i => Function.update (a i) j₁ (c i)) = w₂ a :=
-    fun a c => funext (rowRatio_update_column (fun h => notMem_erase j₁ T (mem_of_mem_erase h))
-      a c S)
-  have hzero := integral_sub_integral_mul_eq_zero_of_update_column (μ := weightLaw[γ]) (j := j₁)
-    (φ := fun a c => f (F (w₂ a) c))
-    (ψ := fun a => f (F (w₂ a) fun i => a i j₂) - ∫ c, f (F (w₂ a) c) ∂Q)
-    (fun a c => by rw [hw₂]) fun a c => by simp only [hw₂, Function.update_of_ne hj.symm]
-  -- Step 2: the three mean square errors
-  have hs0 : 0 < s := by linarith
-  have hle : ((#S : ℝ) / (2 * γ) + (#S / γ) ^ 2) * (Cw / s) ≤
-      4 * (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s) := by
-    have : 0 ≤ ((#S : ℝ) / (2 * γ) + (#S / γ) ^ 2) * (Cw / s) := by dsimp only [Cw]; positivity
-    linarith
-  have hU₁ := integral_sq_colRatio_sub_decoupled_le_uniformCost hγ hs hγs hj₁ hj₂ hj
-  have hU₂ := integral_sq_colRatio_sub_decoupled_le_uniformCost hγ hs hγs hj₂ hj₁ hj.symm
-  rw [erase_right_comm, ← hT₂] at hU₂
-  exact abs_integral_mul_sub_average_le hF (measurable_pi_iff.2 (measurable_rowRatio S T))
-    (measurable_pi_iff.2 (measurable_rowRatio S T₂)) (hcol j₁) (hcol j₂)
-    (measurable_colRatio S T j₁) (measurable_colRatio S T j₂) hfK hf01 hzero
-    (integrable_sq_colRatio_sub_inv_one_add hγ0.le S T T₂ j₁)
-    (integrable_sq_colRatio_sub_inv_one_add hγ0.le S T T₂ j₂) (hU₁.trans hle) (hU₂.trans hle)
-    (integral_sq_bar_u_sub_bar_u_erase_two_le_uniformCost hγ hs hγs hj₁ hj₂ hj hfK hf01)
-
-/-- **Quantitative Corollary 7.5.5 for column ratios `u`.**
-For `γ ≥ 1`, `s + 2 ≤ |T| - 2 - (|S| - 1)`, `24 γ ≤ s`, `2 ≤ |T|`, and any
-`K`-Lipschitz `f : ℝ → ℝ` with values in `[0, 1]`,
-`E (|T|⁻¹ ∑_{j ∈ T} f(u(j)) - ∫ f dμ̄)² ≤ |T|⁻¹ + 4 K √(4 (|S| / (2γ) + (|S| / γ)²) C_w / s)`. -/
-theorem integral_sq_empirical_sub_bar_u_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ} (hT2 : 2 ≤ T.card)
-    (hs : s + 2 ≤ ((T.card - 2) - (S.card - 1) : ℕ)) (hγs : 24 * γ ≤ s)
-    {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : ι => weightLaw[γ]
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ c, f ((1 + ∑ k ∈ S, c k * rowRatio[a](S, T, k))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((T.card : ℝ)⁻¹ * ∑ j ∈ T, f (colRatio[a](S, T, j)) - B a) ^ 2 ∂P ≤
-      (T.card : ℝ)⁻¹ +
-        (2 * K + 2 * K) * Real.sqrt (4 * (#S / (2 * γ) + (#S / γ) ^ 2) * (Cw / s)) := by
-  intro P Q B Cw
-  obtain ⟨j₁, hj₁, j₂, hj₂, hne⟩ := Finset.one_lt_card.1 (by omega : 1 < T.card)
-  exact le_inv_add_of_average_eq (by exact_mod_cast (by omega : 1 ≤ T.card))
-    (integral_sq_sub_integral_le_one P Q hf01 _ _)
-    (abs_integral_mul_sub_bar_u_le_uniformCost hγ hs hγs hj₁ hj₂ hne hfK hf01)
-    (integral_sq_average_colRatio_sub_eq γ hj₁ hj₂ hne hfK.continuous.measurable (C := 1)
-      fun x => by rw [abs_of_nonneg (hf01 x).1]; exact (hf01 x).2)
-
-end Lemma754
-
-/-! ### Section 4: Row-ratio analogue of Lemma 7.5.4 and Corollary 7.5.5 (truncated at `b`) -/
-
-section Lemma754Row
-
-variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] [Fintype ι] [Fintype κ]
-
-omit [DecidableEq κ] in
-/-- **Proposition 7.4.5 for the uniform-cost weights, for sums over a set `T` of indices.** If
-`0 ≤ v ≤ u ≤ 1` on `T`, the total masses differ by `1`, and `∑ v ≥ s + 2`, then
-`E ((∑ r v)⁻¹ - (∑ r u)⁻¹)² ≤ C_w / s`. -/
-private theorem integral_sq_inv_sum_sub_le_of_sum_sub_eq_one_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    (hγs : 24 * γ ≤ s) {T : Finset κ} {u v : κ → ℝ} (hu : ∀ j ∈ T, u j ∈ Set.Icc (0 : ℝ) 1)
-    (hv : ∀ j ∈ T, v j ∈ Set.Icc (0 : ℝ) 1) (hvu : ∀ j ∈ T, v j ≤ u j)
-    (hδ : ∑ j ∈ T, (u j - v j) = 1) (hs : s + 2 ≤ ∑ j ∈ T, v j) :
-    ∫ r, ((∑ j ∈ T, r j * v j)⁻¹ - (∑ j ∈ T, r j * u j)⁻¹) ^ 2
-        ∂(Measure.pi fun _ : κ => weightLaw[γ]) ≤
-      (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have h01 : ∀ {w : κ → ℝ}, (∀ j ∈ T, w j ∈ Set.Icc (0 : ℝ) 1) →
-      ∀ j, (T : Set κ).indicator w j ∈ Set.Icc (0 : ℝ) 1 := fun hw j => by
-    by_cases hj : j ∈ T
-    · simpa [hj] using hw j hj
-    · simp [hj]
-  have hsum : ∀ w r : κ → ℝ, ∑ j, (T : Set κ).indicator w j * r j = ∑ j ∈ T, r j * w j :=
-    fun w r => (sum_univ_indicator T w w (fun j x _ => x * r j) fun _ => zero_mul _).trans
-      (sum_congr rfl fun _ _ => mul_comm _ _)
-  have h := integral_sq_inv_sub_inv_le_of_sum_sub_eq_one
-    ((ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Set.Ioc_subset_Icc_self ht)
-    (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0) (by positivity)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) (h01 hu) (h01 hv)
-    (fun j => Set.indicator_le_indicator' (hvu j))
-    ((sum_univ_indicator T u v (fun _ x y => x - y) fun _ => sub_self _).trans hδ)
-    (hs.trans_eq (sum_univ_indicator T v v (fun _ x _ => x) fun _ => rfl).symm)
-    (half_inv_scale_mul_slack hγ0 hγs)
-  simp only [hsum, one_div] at h
-  simp only [sub_sq_comm (∑ j ∈ T, _ * v j)⁻¹]
-  refine h.trans ?_
-  simpa only [one_div] using uniformCost_reciprocal_bound_le_div hγ hγs
-
-omit [Fintype ι] in
-/-- Single-row-removal `L²` sensitivity of `(∑_{j ∈ T} r j * u_{A,T}(j))⁻¹` under a fresh
-uniform-cost row `r`: removing one row `l ∈ A` shifts `u_{A,T}` monotonically by total mass `1`,
-so Proposition 7.4.5 (`integral_sq_inv_sub_inv_le_of_sum_sub_eq_one`) bounds the squared difference
-by `Cw / s`. -/
-theorem integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {A : Finset ι} {T : Finset κ} {l : ι} (hl : l ∈ A) (hAT : A.card ≤ T.card)
-    (hsA : s + 2 ≤ (T.card - A.card : ℕ)) (hγs : 24 * γ ≤ s)
-    {a : ι → κ → ℝ} (ha : ∀ x y, exp (-γ) ≤ a x y) :
-    ∫ r, ((∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ -
-        (∑ j ∈ T, r j * colRatio[a](A.erase l, T, j))⁻¹) ^ 2
-        ∂(Measure.pi fun _ : κ => weightLaw[γ]) ≤
-      (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
-  have hpos : ∀ x y, 0 < a x y := fun x y => (exp_pos (-γ)).trans_le (ha x y)
-  have ha0 : ∀ x ∈ A, ∀ y ∈ T, 0 ≤ a x y := fun x _ y _ => (hpos x y).le
-  have hZ : Z[a](A, T) ≠ 0 := (embeddingSum_pos (fun x _ y _ => hpos x y) hAT).ne'
-  exact integral_sq_inv_sum_sub_le_of_sum_sub_eq_one_uniformCost hγ hγs
-    (fun j _ => colRatio_mem_Icc hpos (A.erase l) T j) (fun j _ => colRatio_mem_Icc hpos A T j)
-    (fun j _ => embeddingSum_erase_div_le_erase_row_div ha0 l j)
-    (sum_sub_embeddingSum_erase_row_div ha0 hl hZ)
-    (hsA.trans_eq (sum_embeddingSum_erase_div a hZ).symm)
-
-omit [DecidableEq ι] [Fintype ι] in
-/-- Integrability of `r ↦ ((∑ j ∈ T, r j * u_{A,T}(j))⁻¹ - (∑ j ∈ T, r j * u_{B',T}(j))⁻¹)²`
-under a fresh uniform-cost row `r`, whenever `a ≥ exp(-γ)` and `|T| - |A|, |T| - |B'| ≥ s`. -/
-theorem integrable_sq_inv_sum_colRatio_sub_uniformCost {γ s : ℝ} (hγ0 : 0 ≤ γ)
-    (hs0 : 0 < s) {A B' : Finset ι} {T : Finset κ}
-    (hAT : A.card ≤ T.card) (hBT : B'.card ≤ T.card)
-    (hsA : s ≤ (T.card - A.card : ℕ)) (hsB : s ≤ (T.card - B'.card : ℕ))
-    {a : ι → κ → ℝ} (ha : ∀ x y, exp (-γ) ≤ a x y) :
-    Integrable (fun r : κ → ℝ => ((∑ j ∈ T, r j * colRatio[a](A, T, j))⁻¹ -
-        (∑ j ∈ T, r j * colRatio[a](B', T, j))⁻¹) ^ 2)
-      (Measure.pi fun _ : κ => weightLaw[γ]) := by
-  have hpos : ∀ x y, 0 < a x y := fun x y => (exp_pos (-γ)).trans_le (ha x y)
-  have hsum : ∀ {C : Finset ι}, C.card ≤ T.card →
-      ∑ j ∈ T, colRatio[a](C, T, j) = (T.card - C.card : ℕ) := fun hC =>
-    sum_embeddingSum_erase_div a (embeddingSum_pos (fun x _ y _ => hpos x y) hC).ne'
-  exact integrable_sq_inv_sum_sub hγ0 hs0 (fun j _ => (colRatio_mem_Icc hpos A T j).1)
-    (fun j _ => (colRatio_mem_Icc hpos B' T j).1) (hsA.trans_eq (hsum hAT).symm)
-    (hsB.trans_eq (hsum hBT).symm)
-
-omit [Fintype ι] in
-/-- Removing two rows changes `(∑_{j ∈ T} r j * u_{S,T}(j))⁻¹` by at most `4 C_w / s` in mean square
-for a fresh uniform-cost row `r`. -/
-private theorem integral_sq_inv_sum_colRatio_sub_erase_erase_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ} (hST : #S ≤ #T) (hs : s + 2 ≤ (#T - #S : ℕ)) (hγs : 24 * γ ≤ s)
-    {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂) {a : ι → κ → ℝ}
-    (ha : ∀ x y, exp (-γ) ≤ a x y) :
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let D (r : κ → ℝ) : ℝ := ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹ -
-      (∑ j ∈ T, r j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2
-    Integrable D Q ∧
-      ∫ r, D r ∂Q ≤ 4 * ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) := by
-  have hγ0 : 0 ≤ γ := by linarith
-  have hs0 : 0 < s := by linarith
-  have hcard : ∀ {C : Finset ι}, C ⊆ S → #C ≤ #T ∧ s + 2 ≤ (#T - #C : ℕ) := fun hC =>
-    ⟨(card_le_card hC).trans hST,
-      hs.trans (Nat.cast_le.2 (Nat.sub_le_sub_left (card_le_card hC) _))⟩
-  obtain ⟨hT₁, hs₁⟩ := hcard (erase_subset i₁ S)
-  obtain ⟨hT₂, hs₂⟩ := hcard ((erase_subset i₂ _).trans (erase_subset i₁ S))
-  have hint := fun {A B : Finset ι} hA hB hsA hsB =>
-    integrable_sq_inv_sum_colRatio_sub_uniformCost (A := A) (B' := B) (T := T) hγ0 hs0 hA hB hsA hsB
-      ha
-  have hint₀₂ := hint hST hT₂ (by linarith) (by linarith)
-  refine ⟨hint₀₂, ?_⟩
-  have h := integral_sq_sub_le_two_mul_add hint₀₂ (hint hST hT₁ (by linarith) (by linarith))
-    (hint hT₁ hT₂ (by linarith) (by linarith))
-  have h₁ := integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost hγ hi₁ hST hs hγs ha
-  have h₂ := integral_sq_inv_sum_colRatio_sub_erase_row_le_uniformCost hγ
-    (mem_erase.2 ⟨hi.symm, hi₂⟩) hT₁ hs₁ hγs ha
-  linarith
-
-/-- Truncation `x ↦ f (min x b)` preserves `K`-Lipschitz continuity. -/
-private lemma lipschitzWith_comp_min {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (b : ℝ) :
-    LipschitzWith K (fun x => f (min x b)) := by
-  rw [← mul_one K]
-  exact hfK.comp (LipschitzWith.id.min_const b)
-
-/-- Helper for Lemma 7.5.4 (row ratios): L² difference between the full cavity average `B` and the
-two-row-removed cavity average `B₀`. -/
-private theorem integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ}
-    (hs : s + 2 ≤ (T.card - S.card : ℕ)) (hγs : 24 * γ ≤ s)
-    {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂)
-    {g : ℝ → ℝ} {K : NNReal} (hgK : LipschitzWith K g) (hg01 : ∀ x, 0 ≤ g x ∧ g x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let S₂ := (S.erase i₁).erase i₂
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((∫ r, g ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹) ∂Q) -
-          (∫ r, g ((∑ j ∈ T, r j * colRatio[a](S₂, T, j))⁻¹) ∂Q)) ^ 2 ∂P ≤
-      (K : ℝ) ^ 2 * (4 * (Cw / s)) := by
-  intro P Q S₂ Cw
-  have hγ0 : 0 ≤ γ := by linarith
-  have hST : S.card ≤ T.card := by
-    by_contra! h; rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
-  let F (u r : κ → ℝ) : ℝ := (∑ j ∈ T, r j * u j)⁻¹
-  let u (A : Finset ι) (a : ι → κ → ℝ) (j : κ) : ℝ := colRatio[a](A, T, j)
-  have hF : Measurable (Function.uncurry F) := by fun_prop
-  -- the two sampling maps are close for almost every matrix
-  have hpt : ∀ᵐ a ∂P, Integrable (fun r => (F (u S a) r - F (u S₂ a) r) ^ 2) Q ∧
-      ∫ r, (F (u S a) r - F (u S₂ a) r) ^ 2 ∂Q ≤ 4 * (Cw / s) :=
-    (ae_forall_forall_exp_neg_le_weightMatrixLaw hγ0).mono fun a ha =>
-      integral_sq_inv_sum_colRatio_sub_erase_erase_le_uniformCost hγ hST hs hγs hi₁ hi₂ hi ha
-  have hmeas : Measurable fun a => ∫ r, (F (u S a) r - F (u S₂ a) r) ^ 2 ∂Q :=
-    (by fun_prop : Measurable fun p : (ι → κ → ℝ) × (κ → ℝ) =>
-      (F (u S p.1) p.2 - F (u S₂ p.1) p.2) ^ 2).stronglyMeasurable.integral_prod_right'.measurable
-  have hint : Integrable (fun a => ∫ r, (F (u S a) r - F (u S₂ a) r) ^ 2 ∂Q) P :=
-    Integrable.of_bound hmeas.aestronglyMeasurable _ (hpt.mono fun a ha => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]; exact ha.2)
-  refine integral_sq_average_sub_average_le hF (u S) (u S₂) hgK hg01 (hpt.mono fun _ h => h.1)
-    hint ?_
-  simpa using integral_mono_ae hint (integrable_const (4 * (Cw / s))) (hpt.mono fun _ h => h.2)
-
-/-- **L² approximation of a row ratio by its two-row-decoupled version.** Let `i₁ ≠ i₂` be rows in
-`S`. Almost surely the ratio `w_{S-i₂,T}(i₁)` is equal to
-`(∑_{j ∈ T} a(i₁, j) u_{S-i₁-i₂,T}(j))⁻¹`, so (7.49) bounds its distance to `w_{S,T}(i₁)`. -/
-private theorem integral_sq_rowRatio_sub_decoupled_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ} (hST : #S ≤ #T) (hs : s + 2 ≤ (#T - #S : ℕ)) (hγs : 24 * γ ≤ s)
-    {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let D (a : ι → κ → ℝ) : ℝ := (rowRatio[a](S, T, i₁) -
-      (∑ j ∈ T, a i₁ j * colRatio[a]((S.erase i₁).erase i₂, T, j))⁻¹) ^ 2
-    Integrable D P ∧ ∫ a, D a ∂P ≤ (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
-  intro P D
-  have hγ0 : 0 ≤ γ := by linarith
-  have hST₂ : #(S.erase i₂) ≤ #T := (card_le_card (erase_subset _ _)).trans hST
-  have hi₁' : i₁ ∈ S.erase i₂ := mem_erase.2 ⟨hi, hi₁⟩
-  have heq : (fun a => (rowRatio[a](S, T, i₁) - rowRatio[a](S.erase i₂, T, i₁)) ^ 2) =ᵐ[P] D := by
-    filter_upwards [ae_forall_forall_pos_weightMatrixLaw hγ0] with a ha
-    have hZ : Z[a]((S.erase i₂).erase i₁, T) ≠ 0 := (embeddingSum_pos (fun x _ y _ => ha x y)
-      ((card_le_card (erase_subset _ _)).trans hST₂)).ne'
-    dsimp only [D]
-    rw [embeddingSum_erase_row_div_eq_inv _ hi₁' hZ, erase_right_comm]
-  refine ⟨(integrable_sq_sub_rowRatio_uniformCost hγ0 hi₁ hi₁' hST hST₂).congr heq, ?_⟩
-  rw [← integral_congr_ae heq]
-  exact integral_sq_sub_cavityW_erase_row_le_uniformCost hγ hi₁ (mem_erase.2 ⟨hi.symm, hi₂⟩)
-    (hs.trans (Nat.cast_le.2 (Nat.sub_le_sub_left (card_le_card (erase_subset _ _)) _))) hγs
-
-/-- **Quantitative row-ratio analogue of Lemma 7.5.4 (for truncated `w`).**
-For `γ ≥ 1`, `s + 2 ≤ |T| - |S|`, `24 γ ≤ s`, distinct rows `i₁, i₂ ∈ S`, `b > 0`, and any
-`K`-Lipschitz `f : ℝ → ℝ` with values in `[0, 1]`, writing `g x = f (min x b)` and
-`B_w a = ∫ r, g ((∑ j ∈ T, r j * u_{S,T}(j))⁻¹) ∂Q`, we have
-`|E [(g(w(i₁)) - B_w)(g(w(i₂)) - B_w)]| ≤ 4 K √(4 Cw / s)` with
-`Cw = 6 (2e)⁴ + 80 (2e)⁶`.
-The proof compares with the system where row `i₂` (resp. `i₁`) is removed:
-`E (w_{S,T}(i₁) - w_{S-i₂,T}(i₁))² ≤ Cw / s` is (7.49)
-(`integral_sq_sub_cavityW_erase_row_le_uniformCost`), and the averages `B_w` for `u_{S,T}` and
-`u_{S-i₁-i₂,T}` (which differ by total mass `2`) are compared through
-`integral_sq_inv_sub_inv_le_of_sum_sub_eq_one`. -/
-theorem abs_integral_mul_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ}
-    (hs : s + 2 ≤ (T.card - S.card : ℕ)) (hγs : 24 * γ ≤ s)
-    {i₁ i₂ : ι} (hi₁ : i₁ ∈ S) (hi₂ : i₂ ∈ S) (hi : i₁ ≠ i₂)
-    {b : ℝ} {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f)
-    (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let g : ℝ → ℝ := fun x => f (min x b)
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ r, g ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    |∫ a, (g (rowRatio[a](S, T, i₁)) - B a) * (g (rowRatio[a](S, T, i₂)) - B a) ∂P| ≤
-      (2 * K + 2 * K) * Real.sqrt (4 * (Cw / s)) := by
-  intro P Q g B Cw
-  have hST : S.card ≤ T.card := by
-    by_contra! h; rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
-  have hgK : LipschitzWith K g := lipschitzWith_comp_min hfK b
-  have hg01 : ∀ x, 0 ≤ g x ∧ g x ≤ 1 := fun x => hf01 (min x b)
-  set S₂ := (S.erase i₁).erase i₂ with hS₂
-  let F (u r : κ → ℝ) : ℝ := (∑ j ∈ T, r j * u j)⁻¹
-  let u₂ (a : ι → κ → ℝ) (j : κ) : ℝ := colRatio[a](S₂, T, j)
-  have hF : Measurable (Function.uncurry F) := by fun_prop
-  -- Step 1: the ratios without the rows `i₁`, `i₂` do not depend on the row `i₁`
-  have hu₂ : ∀ (a : ι → κ → ℝ) (r : κ → ℝ), u₂ (Function.update a i₁ r) = u₂ a := fun a r =>
-    funext (colRatio_update_row (fun h => notMem_erase i₁ S (mem_of_mem_erase h)) a r T)
-  have hzero := integral_sub_integral_mul_eq_zero_of_update
-    (μ := fun _ : ι => Measure.pi fun _ : κ => weightLaw[γ]) (i := i₁)
-    (φ := fun a r => g (F (u₂ a) r)) (ψ := fun a => g (F (u₂ a) (a i₂)) - ∫ r, g (F (u₂ a) r) ∂Q)
-    (fun a r => by rw [hu₂]) fun a r => by simp only [hu₂, Function.update_of_ne hi.symm]
-  -- Step 2: the three mean square errors
-  obtain ⟨hint₁, hW₁⟩ := integral_sq_rowRatio_sub_decoupled_le_uniformCost hγ hST hs hγs hi₁ hi₂ hi
-  obtain ⟨hint₂, hW₂⟩ :=
-    integral_sq_rowRatio_sub_decoupled_le_uniformCost hγ hST hs hγs hi₂ hi₁ hi.symm
-  rw [erase_right_comm, ← hS₂] at hint₂ hW₂
-  have hs0 : 0 < s := by linarith
-  have hle : Cw / s ≤ 4 * (Cw / s) := by
-    have : 0 ≤ Cw / s := by dsimp only [Cw]; positivity
-    linarith
-  exact abs_integral_mul_sub_average_le hF (measurable_pi_iff.2 (measurable_colRatio S T))
-    (measurable_pi_iff.2 (measurable_colRatio S₂ T)) (measurable_pi_apply i₁)
-    (measurable_pi_apply i₂) (measurable_rowRatio S T i₁) (measurable_rowRatio S T i₂) hgK hg01
-    hzero hint₁ hint₂ (hW₁.trans hle) (hW₂.trans hle)
-    (integral_sq_bar_w_sub_bar_w_erase_two_le_uniformCost hγ hs hγs hi₁ hi₂ hi hgK hg01)
-
-/-- **Quantitative row-ratio analogue of Corollary 7.5.5 (truncated at `b`).**
-For `γ ≥ 1`, `2 ≤ |S|`, `s + 2 ≤ |T| - |S|`, `24 γ ≤ s`, `b : ℝ`, and any `K`-Lipschitz
-`f : ℝ → ℝ` with values in `[0, 1]`, writing `g x = f (min x b)` and
-`B_w a = ∫ r, g ((∑ j ∈ T, r j * u_{S,T}(j))⁻¹) ∂Q`, we have
-`E (|S|⁻¹ ∑_{i ∈ S} g(w(i)) - B_w)² ≤ |S|⁻¹ + 4 K √(4 C_w / s)`. -/
-theorem integral_sq_empirical_sub_bar_w_le_uniformCost {γ s : ℝ} (hγ : 1 ≤ γ)
-    {S : Finset ι} {T : Finset κ} (hS2 : 2 ≤ S.card)
-    (hs : s + 2 ≤ (T.card - S.card : ℕ)) (hγs : 24 * γ ≤ s)
-    {b : ℝ} {f : ℝ → ℝ} {K : NNReal} (hfK : LipschitzWith K f) (hf01 : ∀ x, 0 ≤ f x ∧ f x ≤ 1) :
-    let P := weightMatrixLaw[ι, κ, γ]
-    let Q := Measure.pi fun _ : κ => weightLaw[γ]
-    let g : ℝ → ℝ := fun x => f (min x b)
-    let B (a : ι → κ → ℝ) : ℝ :=
-      ∫ r, g ((∑ j ∈ T, r j * colRatio[a](S, T, j))⁻¹) ∂Q
-    let Cw := 6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6
-    ∫ a, ((S.card : ℝ)⁻¹ * ∑ i ∈ S, g (rowRatio[a](S, T, i)) - B a) ^ 2 ∂P ≤
-      (S.card : ℝ)⁻¹ + (2 * K + 2 * K) * Real.sqrt (4 * (Cw / s)) := by
-  intro P Q g B Cw
-  obtain ⟨i₁, hi₁, i₂, hi₂, hne⟩ := Finset.one_lt_card.1 (by omega : 1 < S.card)
-  have hg01 : ∀ x, 0 ≤ g x ∧ g x ≤ 1 := fun x => hf01 (min x b)
-  exact le_inv_add_of_average_eq (by exact_mod_cast (by omega : 1 ≤ S.card))
-    (integral_sq_sub_integral_le_one P Q hg01 _ _)
-    (abs_integral_mul_sub_bar_w_le_uniformCost hγ hs hγs hi₁ hi₂ hne hfK hf01)
-    (integral_sq_average_rowRatio_sub_eq γ hi₁ hi₂ hne
-      (lipschitzWith_comp_min hfK b).continuous.measurable (C := 1)
-      fun x => by rw [abs_of_nonneg (hg01 x).1]; exact (hg01 x).2)
-
-end Lemma754Row
-
-/-! ### Section 5: Corollary 7.5.6 -/
+/-! ### Section 1: Corollary 7.5.6 -/
 
 section Corollary756
 
@@ -1054,7 +112,7 @@ private lemma ae_ratios_mem_Icc (N M : ℕ) {γ : ℝ} (hγ : 0 ≤ γ) :
     ⟨colRatio_mem_Icc ha univ univ, (ae_forall_pos_pi_weightLaw hγ).mono fun c hc => ?_⟩
   have h : 0 ≤ ∑ k, c k * rowRatio[a](univ, univ, k) :=
     sum_nonneg fun k _ => mul_nonneg (hc k).le (rowRatio_nonneg ha univ univ k)
-  exact ⟨inv_nonneg.2 (by linarith), inv_le_one_of_one_le₀ (by linarith)⟩
+  exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
 
 private lemma ae_min_ratios_mem_Icc (N M : ℕ) {γ b : ℝ} (hγ : 0 ≤ γ) (hb : 0 ≤ b) :
     ∀ᵐ a ∂weightMatrixLaw[Fin N, Fin M, γ],
@@ -1075,16 +133,14 @@ theorem exists_measurable_ge_empirical_u_bar {α β : ℝ} (hα : 0 < α) (hβ0 
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     let Q (N : ℕ) := Measure.pi fun _ : Fin N => weightLaw[β * N]
-    let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
     let μbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun c => (1 + ∑ k : Fin N, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
     ∃ g : ∀ N, (Fin N → Fin (M N) → ℝ) → ℝ≥0∞,
       (∀ N, Measurable (g N)) ∧
       (∀ᶠ N in atTop, ∀ᵐ a ∂(P N),
-        transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μbar N a) ≤ g N a) ∧
+        transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a] (μbar N a) ≤ g N a) ∧
       Tendsto (fun N => ∫⁻ a, g N a ∂(P N)) atTop (𝓝 0) := by
-  intro M P Q μ μbar
+  intro M P Q μbar
   have hfloor := tendsto_natFloor_natCast_mul_atTop (by positivity : 0 < 1 + α)
   have hae := fun N : ℕ => ae_ratios_mem_Icc N (M N) (γ := β * N) (by positivity)
   have hsizes := eventually_natFloor_mul_one_add_sizes hα hβ0
@@ -1130,12 +186,10 @@ theorem tendsto_lintegral_transportCost_empirical_u_bar {α β : ℝ} (hα : 0 <
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     let Q (N : ℕ) := Measure.pi fun _ : Fin N => weightLaw[β * N]
-    let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
     let μbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun c => (1 + ∑ k : Fin N, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
-    Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μbar N a)
-      ∂(P N)) atTop (𝓝 0) := by
+    Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+      (μbar N a) ∂(P N)) atTop (𝓝 0) := by
   obtain ⟨g, _, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hα hβ0 hβ
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hglim
     (Eventually.of_forall fun _ => zero_le) (hgle.mono fun N hN => lintegral_mono_ae hN)
@@ -1209,7 +263,7 @@ theorem tendsto_lintegral_transportCost_empirical_w_bar_trunc {α β b : ℝ} (h
 
 end Corollary756
 
-/-! ### Section 6: Lemma 7.5.4 and Corollary 7.5.5 for continuous test functions -/
+/-! ### Section 2: Lemma 7.5.4 and Corollary 7.5.5 for continuous test functions -/
 
 section ContinuousTest
 
@@ -1229,12 +283,11 @@ theorem tendsto_integral_sq_integral_empirical_u_sub_bar_u (hα : 0 < α) (hβ0 
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
     let Q (N : ℕ) := Measure.pi fun _ : Fin N => weightLaw[β * N]
-    let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
     let μbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
       (Q N).map (fun c => (1 + ∑ k : Fin N, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
-    Tendsto (fun N => ∫ a, (∫ x, f x ∂μ N a - ∫ x, f x ∂μbar N a) ^ 2 ∂P N) atTop (𝓝 0) := by
-  intro M P Q μ μbar
+    Tendsto (fun N => ∫ a, (∫ x, f x ∂colRatioEmpirical[a] - ∫ x, f x ∂μbar N a) ^ 2 ∂P N)
+      atTop (𝓝 0) := by
+  intro M P Q μbar
   have hfloor := tendsto_natFloor_natCast_mul_atTop (by positivity : 0 < 1 + α)
   have hae := fun N : ℕ => ae_ratios_mem_Icc N (M N) (γ := β * N) (by positivity)
   exact tendsto_integral_sq_integral_sub_of_continuousOn (P := P) (Q := Q)
@@ -1341,60 +394,67 @@ end Rows
 
 end ContinuousTest
 
-/-! ### Section 7: Propositions 7.5.9, 7.5.10 and Theorem 7.5.1 -/
+/-! ### Section 3: Propositions 7.5.9, 7.5.10 and Theorem 7.5.1 -/
 
 section Theorem751
 
-/-- Measurability of the pairwise quadratic transport distance between empirical row-ratio
-measures. -/
-private theorem measurable_transportCost_empirical_rowRatio (N M : ℕ) :
-    Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin N → Fin M → ℝ) =>
-      transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (fun i : Fin N => rowRatio[p.1](Finset.univ, Finset.univ, i)))
-        (empiricalMeasure (fun i : Fin N => rowRatio[p.2](Finset.univ, Finset.univ, i)))) := by
-  have hX : Measurable fun (a : Fin N → Fin M → ℝ) (i : Fin N) => rowRatio[a](univ, univ, i) :=
-    measurable_pi_iff.2 (measurable_rowRatio univ univ)
-  have hc : Measurable (Function.uncurry fun x y : ℝ => edist x y ^ 2) :=
-    measurable_edist.pow_const 2
-  simpa only using measurable_prod_transportCost_empiricalMeasure hc hX hX
-
-/-- The mean over `a` of `C ∫⁻ D(a, a') dP(a')` is `C` times the mean of `D` over two independent
-copies. -/
-private lemma lintegral_const_mul_lintegral_eq_prod {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [SFinite P] {D : Ω × Ω → ℝ≥0∞} (hD : Measurable D) (C : ℝ≥0∞) :
-    ∫⁻ a, C * ∫⁻ a', D (a, a') ∂P ∂P = C * ∫⁻ p, D p ∂(P.prod P) := by
-  rw [lintegral_const_mul _ hD.lintegral_prod_right', lintegral_prod _ hD.aemeasurable]
-
-/-- **Lemmas 7.5.7 and 7.5.8 at a fixed size.** For almost every matrix `a`, the law `μ̄(a)` of
-`(1 + ∑ k, c k * w(k))⁻¹` is close to its mean law `μ'`: the distance is at most
-`N / (2γ) + (N / γ)²` times the mean distance of the empirical measure `ν(a)` of the row ratios to
-an independent copy. -/
-private theorem ae_transportCost_edist_sq_map_inv_one_add_le {N M : ℕ} (hN : 0 < N) {γ : ℝ}
-    (hγ : 0 < γ) :
-    let P := weightMatrixLaw[Fin N, Fin M, γ]
-    let Q := Measure.pi fun _ : Fin N => weightLaw[γ]
-    let ν (a : Fin N → Fin M → ℝ) : Measure ℝ :=
-      empiricalMeasure fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i)
+/-- **Lemmas 7.5.7 and 7.5.8 at the scale `γ = β N`.** For almost every matrix `a`, the law `μ̄(a)`
+is close to its mean law `μ'_N`. -/
+theorem ae_transportCost_edist_sq_muBar_muPrime_le {β : ℝ} (hβ0 : 0 < β) {N M : ℕ} (hN : 0 < N) :
+    let P := weightMatrixLaw[Fin N, Fin M, β * N]
     ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (Q.map fun c => (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
-        ((P.prod Q).map fun p =>
-          (1 + ∑ k, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹) ≤
-      ENNReal.ofReal ((N : ℝ) / (2 * γ) + ((N : ℝ) / γ) ^ 2) *
-        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) (ν a) (ν a') ∂P := by
-  intro P Q ν
+        ((Measure.pi fun _ : Fin N => weightLaw[β * N]).map fun c =>
+          (1 + ∑ k, c k * rowRatio[a](Finset.univ, Finset.univ, k))⁻¹)
+        muPrime[Fin N, Fin M, β * N] ≤
+      ENNReal.ofReal (1 / (2 * β) + 1 / β ^ 2) *
+        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+          rowRatioEmpirical[a'] ∂P := by
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
-  let F (c w : Fin N → ℝ) : ℝ := (1 + ∑ k, c k * w k)⁻¹
-  have hF : Measurable (Function.uncurry F) := by fun_prop
-  refine ae_transportCost_edist_sq_map_le_of_perm_invariant P weightLaw[γ]
-    (fun a i => rowRatio[a](Finset.univ, Finset.univ, i))
-    (measurable_pi_iff.2 (measurable_rowRatio univ univ)) F hF (fun τ c w => ?_)
-    (A := {w | 0 ≤ w}) (fun τ _ hw k => hw (τ k))
-    ((ae_forall_forall_pos_weightMatrixLaw hγ.le).mono fun a ha k => rowRatio_nonneg ha univ univ k)
-    fun w hw w' hw' => ?_
-  · dsimp only [F]; congr 2; exact Fintype.sum_equiv τ _ _ fun k => by simp
-  · have h := lintegral_edist_sq_inv_one_add_uniformCost_le hγ hw hw'
-    rw [Fintype.card_fin] at h ⊢
-    exact h
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have h := ae_transportCost_edist_sq_map_inv_one_add_muPrime_le (ι := Fin N) (κ := Fin M)
+    (mul_pos hβ0 hN0)
+  rwa [Fintype.card_fin, show (N : ℝ) / (2 * (β * N)) + (N / (β * N)) ^ 2 =
+    1 / (2 * β) + 1 / β ^ 2 by field_simp] at h
+
+/-- **Lemma 7.5.12 at the scale `γ = β N`.** Let `M ≤ N (1 + α)` and `M - N ≥ α N / 2 + 2`. For
+almost every matrix `a`, the law `ν̄(a)` is close to its mean law `ν'_N`, with a constant of order
+`β³`. -/
+theorem ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+    (hβ : β ≤ α / 80) {N M : ℕ} (hM : (M : ℝ) ≤ (1 + α) * N) (hγ : 1 ≤ β * (N : ℝ))
+    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
+    let P := weightMatrixLaw[Fin N, Fin M, β * N]
+    ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
+        ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun r =>
+          (∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) nuPrime[Fin N, Fin M, β * N] ≤
+      ENNReal.ofReal (2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
+          80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6) *
+        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+          colRatioEmpirical[a'] ∂P := by
+  intro P
+  have hN0 : (N : ℝ) ≠ 0 := fun h => by rw [h, mul_zero] at hγ; linarith
+  refine (ae_transportCost_edist_sq_map_inv_sum_nuPrime_le (ι := Fin N) (κ := Fin M) hγ
+    (twentyfour_mul_natCast_le hα hβ N)
+    (by rwa [Fintype.card_fin, Fintype.card_fin])).mono fun a ha => ha.trans ?_
+  gcongr ENNReal.ofReal ?_ * _
+  rw [Fintype.card_fin]
+  calc 2 * (2 * exp 1) ^ 4 * (M : ℝ) * (β * N) ^ 3 / (α * N / 2) ^ 4 +
+        80 * (2 * exp 1) ^ 6 * (M : ℝ) ^ 2 * (β * N) ^ 4 / (α * N / 2) ^ 6
+      ≤ 2 * (2 * exp 1) ^ 4 * ((1 + α) * N) * (β * N) ^ 3 / (α * N / 2) ^ 4 +
+        80 * (2 * exp 1) ^ 6 * ((1 + α) * N) ^ 2 * (β * N) ^ 4 / (α * N / 2) ^ 6 := by gcongr
+    _ = _ := by field_simp
+
+/-- The fourth moment of the law `ν'_N` is at most a constant that depends only on `β / α`. -/
+theorem lintegral_enorm_pow_four_nuPrime_natCast_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+    (hβ : β ≤ α / 80) {N M : ℕ} (hγ : 1 ≤ β * (N : ℝ))
+    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
+    ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂nuPrime[Fin N, Fin M, β * N] ≤
+      ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
+  have hN0 : (N : ℝ) ≠ 0 := fun h => by rw [h, mul_zero] at hγ; linarith
+  refine (lintegral_enorm_rpow_nuPrime_le (ι := Fin N) (κ := Fin M) (s := α * N / 2) hγ four_pos
+    (by linarith [twentyfour_mul_natCast_le hα hβ N])
+    (by rw [Fintype.card_fin, Fintype.card_fin]; linarith)).trans_eq ?_
+  rw [← rpow_natCast _ 4, Nat.cast_ofNat]
+  congr 3; field_simp; ring
 
 /-- **Proposition 7.5.9.** For `α > 0` and `0 < β ≤ α / 80`, with `M(N) = ⌊N(1 + α)⌋`
 and `γ(N) = β N`:
@@ -1406,52 +466,35 @@ theorem limsup_lintegral_transportCost_empirical_u_le {α β : ℝ} (hα : 0 < �
     (hβ : β ≤ α / 80) :
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
-    let Q (N : ℕ) := Measure.pi fun _ : Fin N => weightLaw[β * N]
-    let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
-    let μ' (N : ℕ) : Measure ℝ :=
-      ((P N).prod (Q N)).map (fun p =>
-        (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹)
-    let ν (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N) ∂(P N))
-        atTop ≤
+    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+        muPrime[Fin N, Fin (M N), β * N] ∂P N) atTop ≤
       ENNReal.ofReal (2 * (1 / (2 * β) + 1 / β ^ 2)) *
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop ∧
+          rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ∧
     limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop ≤
+        colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ≤
       ENNReal.ofReal (8 * (1 / (2 * β) + 1 / β ^ 2)) *
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop := by
-  intro M P Q μ μ' ν
+          rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop := by
+  intro M P
   let C := ENNReal.ofReal (1 / (2 * β) + 1 / β ^ 2)
-  let D (N : ℕ) (p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ)) : ℝ≥0∞ :=
-    transportCost (fun x y : ℝ => edist x y ^ 2) (ν N p.1) (ν N p.2)
-  have hD : ∀ N, Measurable (D N) := fun N => measurable_transportCost_empirical_rowRatio N (M N)
+  have hX : ∀ N, Measurable fun (a : Fin N → Fin (M N) → ℝ) i => rowRatio[a](univ, univ, i) :=
+    fun N => measurable_pi_iff.2 (measurable_rowRatio univ univ)
   obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_u_bar hα hβ0 hβ
-  -- `2 (g + h)` is a measurable upper envelope for `Δ(μ N a, μ' N)`
-  let h (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : ℝ≥0∞ := C * ∫⁻ a', D N (a, a') ∂P N
-  have hhm : ∀ N, Measurable (h N) := fun N => measurable_const.mul (hD N).lintegral_prod_right'
-  have hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N,
-      transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N) ≤ 2 * (g N a + h N a) := by
+  have hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N, transportCost (fun x y : ℝ => edist x y ^ 2)
+      colRatioEmpirical[a] muPrime[Fin N, Fin (M N), β * N] ≤ 0 + 2 * (g N a + C *
+        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+          rowRatioEmpirical[a'] ∂P N) := by
     filter_upwards [hgle, eventually_gt_atTop 0] with N hgN hN
-    have hN0 : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN.ne'
-    have hhN := ae_transportCost_edist_sq_map_inv_one_add_le (M := M N) hN
-      (mul_pos hβ0 (Nat.cast_pos.2 hN))
-    rw [show (N : ℝ) / (2 * (β * N)) + (N / (β * N)) ^ 2 = 1 / (2 * β) + 1 / β ^ 2 by
-      field_simp] at hhN
-    filter_upwards [hgN, hhN] with a hga hha
+    filter_upwards [hgN, ae_transportCost_edist_sq_muBar_muPrime_le hβ0 hN] with a hga hha
+    rw [zero_add]
     exact (transportCost_edist_sq_le_two_mul_add _ _ _).trans
       (mul_le_mul_right (add_le_add hga hha) 2)
-  have hint : ∀ N, ∫⁻ a, 2 * (g N a + h N a) ∂P N ≤
-      0 + 2 * (∫⁻ a, g N a ∂P N + C * ∫⁻ p, D N p ∂(P N).prod (P N)) := fun N => by
-    rw [zero_add, lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_add_left (hgm N),
-      lintegral_const_mul_lintegral_eq_prod (hD N)]
-  have ⟨h1, h2⟩ := limsup_lintegral_transportCost_and_prod_le_of_envelope (P := P) (μ := μ)
-    (θ := μ') (Eventually.of_forall fun N => inferInstance)
-    (fun N => measurable_const.mul ((hgm N).add (hhm N))) ENNReal.ofNat_ne_top
-    ENNReal.ofReal_ne_top hle (Eventually.of_forall hint) hglim
+  have ⟨h1, h2⟩ := limsup_lintegral_transportCost_and_prod_le_of_copies
+    (Eventually.of_forall fun N => inferInstance)
+    (fun N => measurable_prod_transportCost_empiricalMeasure (measurable_edist.pow_const 2) (hX N)
+      (hX N)) (fun _ => measurable_const) hgm ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top hle
+    (Eventually.of_forall fun N => lintegral_zero.le) hglim
   have hc : (2 : ℝ≥0∞) * C = ENNReal.ofReal (2 * (1 / (2 * β) + 1 / β ^ 2)) := by
     rw [ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
   have hc' : (4 : ℝ≥0∞) * (2 * C) = ENNReal.ofReal (8 * (1 / (2 * β) + 1 / β ^ 2)) := by
@@ -1470,307 +513,149 @@ private theorem le_of_forall_pos_le_add_ofReal_div_sq {a B : ℝ≥0∞} {c : �
 
 /-- Average fourth-moment bound for the empirical row ratios `w_{N, M}(i)` under uniform costs. -/
 private theorem lintegral_avg_pow_four_cavityW_le_uniformCost {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
-    {N M : ℕ} (hN1 : 1 ≤ N) (hγ : 1 ≤ β * (N : ℝ))
-    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) (hγs : 24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2) :
-    ∫⁻ a, ((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
-        ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4))
+    (hβ : β ≤ α / 80) {N M : ℕ} (hN : 0 < N) (hγ : 1 ≤ β * (N : ℝ))
+    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
+    ∫⁻ a, (N : ℝ≥0∞)⁻¹ * ∑ i : Fin N, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)
         ∂weightMatrixLaw[Fin N, Fin M, β * N] ≤
       ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
-  have hmeas_i : ∀ i : Fin N, Measurable (fun a : Fin N → Fin M → ℝ =>
-      ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) := fun i =>
-    (((measurable_embeddingSum _ _).div (measurable_embeddingSum _ _)).pow_const 4).ennreal_ofReal
-  rw [lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (Nat.cast_ne_zero.2 (by omega))),
-    lintegral_finsetSum Finset.univ fun i _ => hmeas_i i]
-  have h4 : ∀ i : Fin N, ∫⁻ a, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)
-      ∂weightMatrixLaw[Fin N, Fin M, β * N] ≤
-      ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := fun i => by
-    have hs' : α * (N : ℝ) / 2 ≤ ((Finset.univ : Finset (Fin M)).card -
-        ((Finset.univ : Finset (Fin N)).erase i).card : ℕ) := by
-      simp only [Finset.card_univ, Fintype.card_fin, card_erase_of_mem (Finset.mem_univ i)]
-      have hle : (M - N : ℕ) ≤ (M - (N - 1) : ℕ) := by omega
-      exact (by linarith : α * (N : ℝ) / 2 ≤ α * (N : ℝ) / 2 + 2).trans
-        (hs.trans (Nat.cast_le.2 hle))
-    have hbd := lintegral_ofReal_pow_four_cavityW_le_uniformCost
-      (ι := Fin N) (κ := Fin M) (S := Finset.univ) (T := Finset.univ) (i := i)
-      hγ (Finset.mem_univ i) hs' (by linarith)
-    refine hbd.trans_eq ?_
-    congr 1; field_simp; ring
-  calc (N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
-          ∫⁻ a, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)
-            ∂weightMatrixLaw[Fin N, Fin M, β * N]
-      ≤ (N : ℝ≥0∞)⁻¹ * ∑ _i : Fin N, ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
-        gcongr with i; exact h4 i
-    _ = ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
-        rw [sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_assoc,
-          ENNReal.inv_mul_cancel (Nat.cast_ne_zero.2 (by omega)) (ENNReal.natCast_ne_top N),
-          one_mul]
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
+  have h := lintegral_inv_card_mul_sum_le (P := weightMatrixLaw[Fin N, Fin M, β * N])
+    (F := fun i a => ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4))
+    (fun i => ((measurable_rowRatio _ _ i).pow_const 4).ennreal_ofReal.aemeasurable) fun i =>
+      lintegral_ofReal_pow_four_cavityW_le_uniformCost (s := α * N / 2) hγ (mem_univ i) (by
+        have hle : (M - N : ℕ) ≤ M - (N - 1) := by omega
+        rw [card_univ, card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin,
+          Fintype.card_fin]
+        linarith [(Nat.cast_le (α := ℝ)).2 hle])
+        (by linarith [twentyfour_mul_natCast_le hα hβ N])
+  rw [Fintype.card_fin] at h
+  refine h.trans_eq ?_
+  congr 3; field_simp; ring
 
-/-- For almost every `N × M` weight matrix with `N ≤ M`, the column ratios are in `[0, 1]` and their
-sum is `M - N`. -/
-private lemma ae_colRatio_mem_Icc_and_sum_eq {N M : ℕ} (hNM : N ≤ M) {γ : ℝ} (hγ : 0 ≤ γ) :
-    ∀ᵐ a ∂weightMatrixLaw[Fin N, Fin M, γ],
-      (∀ j, colRatio[a](Finset.univ, Finset.univ, j) ∈ Set.Icc (0 : ℝ) 1) ∧
-        ∑ j, colRatio[a](Finset.univ, Finset.univ, j) = ((M - N : ℕ) : ℝ) := by
-  filter_upwards [ae_forall_forall_pos_weightMatrixLaw hγ] with a ha
-  have hZ : Z[a]((univ : Finset (Fin N)), (univ : Finset (Fin M))) ≠ 0 :=
-    (embeddingSum_pos (fun x _ y _ => ha x y) (by simpa using hNM)).ne'
-  exact ⟨colRatio_mem_Icc ha univ univ,
-    by simpa only [card_univ, Fintype.card_fin] using sum_embeddingSum_erase_div a hZ⟩
+/-- The mean of the deterministic part of the bound of
+`ae_transportCost_edist_sq_empirical_rowRatio_le`. -/
+private lemma lintegral_truncation_error_le {α β b : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+    (hβ : β ≤ α / 80) (hb : 0 < b) {N M : ℕ} (hN : 0 < N) (hγ : 1 ≤ β * (N : ℝ))
+    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
+    ∫⁻ a, 2 * (((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N, ENNReal.ofReal
+        (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) / ENNReal.ofReal (b ^ 2)) +
+        4 * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2)
+      ∂weightMatrixLaw[Fin N, Fin M, β * N] ≤
+      ENNReal.ofReal (6 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) := by
+  have hb2 : (ENNReal.ofReal (b ^ 2))⁻¹ ≠ ⊤ :=
+    ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have h6 : ENNReal.ofReal (6 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) =
+      (2 + 4) * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) := by
+    rw [mul_div_assoc, ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
+    norm_num
+  rw [lintegral_add_right _ measurable_const, lintegral_const, measure_univ, mul_one, h6, add_mul,
+    lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+  simp only [div_eq_mul_inv _ (ENNReal.ofReal (b ^ 2))]
+  rw [lintegral_mul_const' _ _ hb2, ENNReal.ofReal_div_of_pos (by positivity), div_eq_mul_inv]
+  gcongr
+  exact lintegral_avg_pow_four_cavityW_le_uniformCost hα hβ0 hβ hN hγ hs
 
 /-- Truncation error bound for the auxiliary row-ratio law `ν'_N` (Talagrand (7.80)). -/
 private theorem transportCost_edist_sq_nuPrime_map_min_le {α β b : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
-    (hb : 0 < b) {N M : ℕ} (hγ : 1 ≤ β * (N : ℝ))
-    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) (hγs : 24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2) :
-    let P := weightMatrixLaw[Fin N, Fin M, β * N]
-    let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
-    let ν' : Measure ℝ :=
-      (P.prod Q).map (fun p =>
-        (∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
-    transportCost (fun x y : ℝ => edist x y ^ 2) ν' (ν'.map (min · b)) ≤
+    (hβ : β ≤ α / 80) (hb : 0 < b) {N M : ℕ} (hγ : 1 ≤ β * (N : ℝ))
+    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) :
+    transportCost (fun x y : ℝ => edist x y ^ 2) nuPrime[Fin N, Fin M, β * N]
+        (nuPrime[Fin N, Fin M, β * N].map (min · b)) ≤
       ENNReal.ofReal ((2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) := by
-  intro P Q ν'
-  have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
-  have hN0 : (N : ℝ) ≠ 0 := fun h => by rw [h, mul_zero] at hγ0; exact lt_irrefl 0 hγ0
-  have hNM : N ≤ M := by
-    by_contra! h
-    rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
-  let Y (p : (Fin N → Fin M → ℝ) × (Fin M → ℝ)) : ℝ :=
-    (∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹
-  have hY : Measurable Y := by fun_prop
-  have hpow : Measurable fun x : ℝ => ENNReal.ofReal (x ^ 4) := by fun_prop
-  have hmoment : ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂ν' ≤
-      ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
-    calc ∫⁻ x, ENNReal.ofReal (x ^ 4) ∂ν'
-        = ∫⁻ a, ∫⁻ r, ENNReal.ofReal (Y (a, r) ^ 4) ∂Q ∂P := by
-          rw [lintegral_map hpow hY]; exact lintegral_prod _ (hpow.comp hY).aemeasurable
-      _ ≤ ∫⁻ _a, ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) ∂P := by
-          refine lintegral_mono_ae ((ae_colRatio_mem_Icc_and_sum_eq hNM hγ0.le).mono
-            fun a ⟨hu, hsum⟩ => ?_)
-          have h := lintegral_enorm_inv_sum_pow_four_le hγ (s := α * (N : ℝ) / 2)
-            (fun j => (hu j).1) (fun j => (hu j).2) (by rw [hsum]; linarith) (by linarith)
-          rw [show 2 * exp 1 * (β * N) / (α * N / 2) = 4 * exp 1 * β / α by field_simp; ring] at h
-          refine (lintegral_congr fun r => ?_).trans_le h
-          rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_four,
-            show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, Real.norm_eq_abs,
-            Even.pow_abs (by decide)]
-      _ = ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by simp
-  refine (transportCost_edist_sq_map_min_le ν' hb).trans ?_
+  refine (transportCost_edist_sq_map_min_le _ hb).trans ?_
   rw [ENNReal.ofReal_div_of_pos (by positivity)]
-  exact ENNReal.div_le_div_right hmoment _
-
-/-- Measurability of the pairwise quadratic transport distance between empirical column-ratio
-measures. -/
-private theorem measurable_transportCost_empirical_colRatio (N M : ℕ) :
-    Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin N → Fin M → ℝ) =>
-      transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure (fun j : Fin M => colRatio[p.1](Finset.univ, Finset.univ, j)))
-        (empiricalMeasure (fun j : Fin M => colRatio[p.2](Finset.univ, Finset.univ, j)))) := by
-  have hX : Measurable fun (a : Fin N → Fin M → ℝ) (j : Fin M) => colRatio[a](univ, univ, j) :=
-    measurable_pi_iff.2 (measurable_colRatio univ univ)
-  have hc : Measurable (Function.uncurry fun x y : ℝ => edist x y ^ 2) :=
-    measurable_edist.pow_const 2
-  simpa only using measurable_prod_transportCost_empiricalMeasure hc hX hX
-
-/-- **Lemma 7.5.11 at the scale of the problem.** Let `M ≤ N (1 + α)`, and let `u, u'` be vectors in
-`[0, 1]^M` with the same sum, which is at least `α N / 2 + 2`. Then the mean square distance of the
-truncated inverses `min (∑ r u)⁻¹ b` and `min (∑ r u')⁻¹ b` is at most a constant of order `β³`
-times the mean of the squares `(u j - u' j)²`. -/
-private theorem lintegral_edist_sq_min_inv_sum_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (b : ℝ)
-    {N M : ℕ} (hM1 : 1 ≤ M) (hM_le : (M : ℝ) ≤ (N : ℝ) * (1 + α))
-    (hγ : 1 ≤ β * (N : ℝ)) (hγs : 24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2) {u u' : Fin M → ℝ}
-    (hu : ∀ j, u j ∈ Set.Icc (0 : ℝ) 1) (hu' : ∀ j, u' j ∈ Set.Icc (0 : ℝ) 1)
-    (heq : ∑ j, u j = ∑ j, u' j) (hs : α * (N : ℝ) / 2 + 2 ≤ ∑ j, u j) :
-    ∫⁻ r, edist (min (∑ j, r j * u j)⁻¹ b) (min (∑ j, r j * u' j)⁻¹ b) ^ 2
-        ∂(Measure.pi fun _ : Fin M => weightLaw[β * N]) ≤
-      ENNReal.ofReal (2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
-        80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6) *
-        ((Fintype.card (Fin M) : ℝ≥0∞)⁻¹ * ∑ j, edist (u j) (u' j) ^ 2) := by
-  have : Nonempty (Fin M) := Fin.pos_iff_nonempty.1 hM1
-  have hN0 : (N : ℝ) ≠ 0 := fun h => by rw [h, mul_zero] at hγ; linarith
-  have hmin : ∀ x y : ℝ, edist (min x b) (min y b) ^ 2 ≤ edist x y ^ 2 := fun x y => by
-    gcongr
-    simpa only [ENNReal.coe_one, one_mul, id] using
-      (LipschitzWith.id.min_const b).edist_le_mul x y
-  refine ((lintegral_mono fun r => hmin _ _).trans
-    (lintegral_edist_sq_inv_sum_le_uniformCost hγ hγs hu hu' heq hs)).trans ?_
-  gcongr ENNReal.ofReal ?_ * _
-  rw [Fintype.card_fin]
-  calc 2 * (2 * exp 1) ^ 4 * (M : ℝ) * (β * N) ^ 3 / (α * N / 2) ^ 4 +
-        80 * (2 * exp 1) ^ 6 * (M : ℝ) ^ 2 * (β * N) ^ 4 / (α * N / 2) ^ 6
-      ≤ 2 * (2 * exp 1) ^ 4 * (N * (1 + α)) * (β * N) ^ 3 / (α * N / 2) ^ 4 +
-        80 * (2 * exp 1) ^ 6 * (N * (1 + α)) ^ 2 * (β * N) ^ 4 / (α * N / 2) ^ 6 := by gcongr
-    _ = _ := by field_simp
-
-/-- Pointwise a.e. Lemma 7.5.12 for the truncated row-ratio laws `ν̄_{N, b}` and `ν'_{N, b}`. -/
-private theorem ae_transportCost_edist_sq_nuBar_trunc_le {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
-    (b : ℝ) {N M : ℕ} (hM1 : 1 ≤ M) (hM_le : (M : ℝ) ≤ (N : ℝ) * (1 + α))
-    (hγ : 1 ≤ β * (N : ℝ)) (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ))
-    (hγs : 24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2) :
-    let P := weightMatrixLaw[Fin N, Fin M, β * N]
-    let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
-    let μ (a : Fin N → Fin M → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin M => colRatio[a](Finset.univ, Finset.univ, j))
-    let Cν : ℝ :=
-      2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
-      80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
-    ∀ᵐ a ∂P,
-      transportCost (fun x y : ℝ => edist x y ^ 2)
-        (Q.map (fun r =>
-          min ((∑ j : Fin M, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b))
-        ((P.prod Q).map (fun p =>
-          min ((∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) b)) ≤
-      ENNReal.ofReal Cν *
-        ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) (μ a) (μ a') ∂P := by
-  intro P Q μ Cν
-  have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
-  have hNM : N ≤ M := by
-    by_contra! h
-    rw [Nat.sub_eq_zero_of_le h.le, Nat.cast_zero] at hs; linarith
-  let F (r u : Fin M → ℝ) : ℝ := min ((∑ j : Fin M, r j * u j)⁻¹) b
-  have hF : Measurable (Function.uncurry F) := by fun_prop
-  refine ae_transportCost_edist_sq_map_le_of_perm_invariant P weightLaw[β * (N : ℝ)]
-    (fun a j => colRatio[a](Finset.univ, Finset.univ, j))
-    (measurable_pi_iff.2 (measurable_colRatio univ univ)) F hF (fun τ r u => ?_)
-    (A := {u | (∀ j, u j ∈ Set.Icc (0 : ℝ) 1) ∧ ∑ j, u j = (M - N : ℕ)})
-    (fun τ u ⟨hu, hsum⟩ => ⟨fun j => hu (τ j), (Equiv.sum_comp τ u).trans hsum⟩)
-    (ae_colRatio_mem_Icc_and_sum_eq hNM hγ0.le) fun u ⟨hu, hsum⟩ u' ⟨hu', hsum'⟩ =>
-      lintegral_edist_sq_min_inv_sum_le hα hβ0 b hM1 hM_le hγ hγs hu hu' (hsum.trans hsum'.symm)
-        (hsum ▸ hs)
-  dsimp only [F]; congr 2; exact Fintype.sum_equiv τ _ _ fun j => by simp
+  refine ENNReal.div_le_div_right ((lintegral_congr fun x => ?_).trans_le
+    (lintegral_enorm_pow_four_nuPrime_natCast_le hα hβ0 hβ hγ hs)) _
+  rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) zero_le_four,
+    show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast, Real.norm_eq_abs,
+    Even.pow_abs (by decide)]
 
 /-- **The chain of Proposition 7.5.10 at a fixed size.** The empirical measure `ν(a)` of the row
 ratios is compared with its truncation at `b`, with the law of the truncated
 `(∑ j, r j * u(j))⁻¹` for a fresh row `r` (this step has the bound `g a`), with the mean of this
 law, and with the law `ν'` without truncation. -/
 private theorem ae_transportCost_edist_sq_empirical_rowRatio_le {α β b : ℝ} (hα : 0 < α)
-    (hβ0 : 0 < β) (hb : 0 < b) {N M : ℕ} (hN1 : 1 ≤ N) (hM1 : 1 ≤ M)
-    (hM_le : (M : ℝ) ≤ (N : ℝ) * (1 + α)) (hγ : 1 ≤ β * (N : ℝ))
-    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) (hγs : 24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2)
-    {g : (Fin N → Fin M → ℝ) → ℝ≥0∞} :
+    (hβ0 : 0 < β) (hβ : β ≤ α / 80) (hb : 0 < b) {N M : ℕ} (hN : 0 < N)
+    (hM : (M : ℝ) ≤ (1 + α) * N) (hγ : 1 ≤ β * (N : ℝ))
+    (hs : α * (N : ℝ) / 2 + 2 ≤ (M - N : ℕ)) {g : (Fin N → Fin M → ℝ) → ℝ≥0∞} :
     let P := weightMatrixLaw[Fin N, Fin M, β * N]
-    let Q := Measure.pi fun _ : Fin M => weightLaw[β * N]
-    let μ (a : Fin N → Fin M → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin M => colRatio[a](Finset.univ, Finset.univ, j))
     let Cν : ℝ :=
       2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
       80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
     (∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
       (empiricalMeasure fun i : Fin N => min (rowRatio[a](Finset.univ, Finset.univ, i)) b)
-      (Q.map fun r =>
+      ((Measure.pi fun _ : Fin M => weightLaw[β * N]).map fun r =>
         min ((∑ j : Fin M, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹) b) ≤ g a) →
-    ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (empiricalMeasure fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
-        ((P.prod Q).map fun p =>
-          (∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) ≤
+    ∀ᵐ a ∂P, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+        nuPrime[Fin N, Fin M, β * N] ≤
       2 * (((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
           ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) / ENNReal.ofReal (b ^ 2)) +
-        (4 * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) +
-          (8 * g a + 8 * (ENNReal.ofReal Cν *
-            ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) (μ a) (μ a') ∂P))) := by
-  intro P Q μ Cν hg
-  have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN1
+        4 * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) +
+        8 * (g a + ENNReal.ofReal Cν * ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2)
+          colRatioEmpirical[a] colRatioEmpirical[a'] ∂P) := by
+  intro P Cν hg
+  have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
   have hmin : Measurable fun x : ℝ => min x b := measurable_id.min measurable_const
-  let Y (p : (Fin N → Fin M → ℝ) × (Fin M → ℝ)) : ℝ :=
-    (∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹
-  have hY : Measurable Y := by fun_prop
-  have hcut : ((P.prod Q).map Y).map (fun x => min x b) = (P.prod Q).map fun p => min (Y p) b :=
-    Measure.map_map hmin hY
-  have hlast : transportCost (fun x y : ℝ => edist x y ^ 2)
-      ((P.prod Q).map fun p => min (Y p) b) ((P.prod Q).map Y) ≤
-        ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) := by
-    rw [transportCost_edist_sq_comm, ← hcut]
-    exact transportCost_edist_sq_nuPrime_map_min_le hα hβ0 hb hγ hs hγs
-  filter_upwards [hg, ae_transportCost_edist_sq_nuBar_trunc_le hα hβ0 b hM1 hM_le hγ hs hγs]
-    with a hga hha
-  let ν : Measure ℝ := empiricalMeasure fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i)
-  have hfirst := transportCost_edist_sq_map_min_le ν hb
+  have hlast := (transportCost_edist_sq_comm _ _).trans_le
+    (transportCost_edist_sq_nuPrime_map_min_le hα hβ0 hβ hb hγ hs)
+  filter_upwards [hg, ae_transportCost_edist_sq_nuBar_nuPrime_le hα hβ0 hβ hM hγ hs] with a hga hha
+  have hfirst := transportCost_edist_sq_map_min_le rowRatioEmpirical[a] hb
   rw [map_empiricalMeasure _ hmin, lintegral_empiricalMeasure, Fintype.card_fin] at hfirst
+  have hthird := (transportCost_edist_sq_map_le one_ne_zero (LipschitzWith.id.min_const b)
+    _ _).trans_eq (by rw [ENNReal.coe_one, one_pow, one_mul]) |>.trans hha
+  simp only [id] at hthird
+  rw [Measure.map_map hmin (by fun_prop)] at hthird
+  rw [mul_add, add_assoc]
   exact (transportCost_edist_sq_le_of_chain _ _ _ _ _).trans (add_le_add
     (mul_le_mul_right hfirst 2) (add_le_add (mul_le_mul_right hlast 4)
-      (add_le_add (mul_le_mul_right hga 8) (mul_le_mul_right hha 8))))
+      (add_le_add (mul_le_mul_right hga 8) (mul_le_mul_right hthird 8))))
 
 /-- **Proposition 7.5.10 with the error of the truncation at `b`.** -/
 private theorem limsup_lintegral_transportCost_empirical_w_le_add {α β b : ℝ} (hα : 0 < α)
     (hβ0 : 0 < β) (hβ : β ≤ α / 80) (hb : 0 < b) :
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
-    let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
-    let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
-    let ν (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
-    let ν' (N : ℕ) : Measure ℝ :=
-      ((P N).prod (Q N)).map (fun p =>
-        (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
     let Cν : ℝ :=
       2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
       80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N))
-        atTop ≤
+    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+        nuPrime[Fin N, Fin (M N), β * N] ∂P N) atTop ≤
       ENNReal.ofReal (8 * Cν) *
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop +
+          colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop +
         ENNReal.ofReal (6 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) ∧
     limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop ≤
+        rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ≤
       ENNReal.ofReal (32 * Cν) *
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop +
+          colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop +
         ENNReal.ofReal (24 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) := by
-  intro M P Q μ ν ν' Cν
-  let M₄ : ℝ := 2 * (4 * exp 1 * β / α) ^ 4
-  let D (N : ℕ) (p : (Fin N → Fin (M N) → ℝ) × (Fin N → Fin (M N) → ℝ)) : ℝ≥0∞ :=
-    transportCost (fun x y : ℝ => edist x y ^ 2) (μ N p.1) (μ N p.2)
-  have hD : ∀ N, Measurable (D N) := fun N => measurable_transportCost_empirical_colRatio N (M N)
-  let L (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : ℝ≥0∞ :=
-    ((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) /
-      ENNReal.ofReal (b ^ 2)
-  have hL : ∀ N, Measurable (L N) := fun N => by fun_prop
+  intro M P Cν
+  have hX : ∀ N, Measurable fun (a : Fin N → Fin (M N) → ℝ) j => colRatio[a](univ, univ, j) :=
+    fun N => measurable_pi_iff.2 (measurable_colRatio univ univ)
   obtain ⟨g, hgm, hgle, hglim⟩ := exists_measurable_ge_empirical_w_bar_trunc hα hβ0 hβ hb
-  let h (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : ℝ≥0∞ :=
-    ENNReal.ofReal Cν * ∫⁻ a', D N (a, a') ∂P N
-  have hhm : ∀ N, Measurable (h N) := fun N => measurable_const.mul (hD N).lintegral_prod_right'
-  have hm : ∀ N, Measurable fun a => 8 * g N a + 8 * h N a := fun N =>
-    (measurable_const.mul (hgm N)).add (measurable_const.mul (hhm N))
   have hsizes := eventually_natFloor_mul_one_add_sizes hα hβ0
-  -- the bound of the chain is a measurable upper envelope for `Δ(ν N a, ν' N)`
-  have hle : ∀ᶠ N in atTop, ∀ᵐ a ∂P N, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ≤
-      2 * L N a + (4 * ENNReal.ofReal (M₄ / b ^ 2) + (8 * g N a + 8 * h N a)) := by
-    filter_upwards [hsizes, hgle] with N ⟨hγ, hN2, hMN, hM, hs, _⟩ hgN
-    exact ae_transportCost_edist_sq_empirical_rowRatio_le hα hβ0 hb (by omega) (by omega)
-      (hM.trans_eq (mul_comm _ _)) hγ (by linarith) (twentyfour_mul_natCast_le hα hβ N) hgN
-  have hint : ∀ᶠ N in atTop, ∫⁻ a, (2 * L N a + (4 * ENNReal.ofReal (M₄ / b ^ 2) +
-        (8 * g N a + 8 * h N a))) ∂P N ≤ ENNReal.ofReal (6 * M₄ / b ^ 2) +
-      8 * (∫⁻ a, g N a ∂P N + ENNReal.ofReal Cν * ∫⁻ p, D N p ∂(P N).prod (P N)) := by
-    filter_upwards [hsizes] with N ⟨hγ, hN2, hMN, _, hs, _⟩
-    have hLN : ∫⁻ a, L N a ∂P N ≤ ENNReal.ofReal (M₄ / b ^ 2) := by
-      simp only [L, div_eq_mul_inv]
-      rw [lintegral_mul_const' _ _
-          (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 (by positivity)).ne'), ← div_eq_mul_inv,
-        ← div_eq_mul_inv, ENNReal.ofReal_div_of_pos (by positivity)]
-      exact ENNReal.div_le_div_right (lintegral_avg_pow_four_cavityW_le_uniformCost hα hβ0
-        (by omega) hγ (by linarith) (twentyfour_mul_natCast_le hα hβ N)) _
-    have h6 : ENNReal.ofReal (6 * M₄ / b ^ 2) = (2 + 4) * ENNReal.ofReal (M₄ / b ^ 2) := by
-      rw [mul_div_assoc, ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-      norm_num
-    rw [lintegral_add_left ((hL N).const_mul 2), lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
-      lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-      lintegral_add_left ((hgm N).const_mul 8), lintegral_const_mul' _ _ ENNReal.ofNat_ne_top,
-      lintegral_const_mul' _ _ ENNReal.ofNat_ne_top, lintegral_const_mul_lintegral_eq_prod (hD N),
-      ← add_assoc, ← mul_add, h6, add_mul]
-    gcongr
-  have ⟨h₁, h₂⟩ := limsup_lintegral_transportCost_and_prod_le_of_envelope (P := P) (μ := ν)
-    (θ := ν') (Eventually.of_forall fun N => inferInstance)
-    (fun N => ((hL N).const_mul 2).add (measurable_const.add (hm N))) ENNReal.ofNat_ne_top
-    ENNReal.ofReal_ne_top hle hint hglim
-  have h8 : ∀ x : ℝ, (8 : ℝ≥0∞) * ENNReal.ofReal x = ENNReal.ofReal (8 * x) := fun x => by
+  have hle := hsizes.mp (hgle.mono fun N hgN ⟨hγ, hN2, _, hM, hs, _⟩ =>
+    ae_transportCost_edist_sq_empirical_rowRatio_le hα hβ0 hβ hb (by omega) hM hγ (by linarith) hgN)
+  have hA : ∀ N, Measurable fun a : Fin N → Fin (M N) → ℝ => 2 * (((N : ℝ≥0∞)⁻¹ * ∑ i : Fin N,
+      ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)) / ENNReal.ofReal (b ^ 2)) +
+      4 * ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4 / b ^ 2) := fun N => by fun_prop
+  have ⟨h₁, h₂⟩ := limsup_lintegral_transportCost_and_prod_le_of_copies
+    (Eventually.of_forall fun N => inferInstance)
+    (fun N => measurable_prod_transportCost_empiricalMeasure (measurable_edist.pow_const 2) (hX N)
+      (hX N)) hA hgm ENNReal.ofNat_ne_top ENNReal.ofReal_ne_top hle
+    (hsizes.mono fun N ⟨hγ, hN2, _, _, hs, _⟩ =>
+      lintegral_truncation_error_le hα hβ0 hβ hb (by omega) hγ (by linarith)) hglim
+  have e₁ : (8 : ℝ≥0∞) * ENNReal.ofReal Cν = ENNReal.ofReal (8 * Cν) := by
     rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-  have h4 : ∀ x : ℝ, (4 : ℝ≥0∞) * ENNReal.ofReal x = ENNReal.ofReal (4 * x) := fun x => by
-    rw [ENNReal.ofReal_mul (by norm_num), ENNReal.ofReal_ofNat]
-  rw [h8] at h₁ h₂
-  rw [h4, h4, ← mul_assoc, ← mul_div_assoc, ← mul_assoc] at h₂
-  norm_num only at h₂
+  have e₂ : (4 : ℝ≥0∞) * ENNReal.ofReal (8 * Cν) = ENNReal.ofReal (32 * Cν) := by
+    rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]; congr 1; ring
+  have e₃ : (4 : ℝ≥0∞) * ENNReal.ofReal (6 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) =
+      ENNReal.ofReal (24 * (2 * (4 * exp 1 * β / α) ^ 4) / b ^ 2) := by
+    rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num)]; congr 1; ring
+  rw [e₁] at h₁ h₂
+  rw [e₂, e₃] at h₂
   exact ⟨h₁, h₂⟩
 
 /-- **Proposition 7.5.10.** For `α > 0` and `0 < β ≤ α / 80`, with `M(N) = ⌊N(1 + α)⌋`
@@ -1785,31 +670,22 @@ theorem limsup_lintegral_transportCost_empirical_w_le {α β : ℝ} (hα : 0 < �
     (hβ : β ≤ α / 80) :
     let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
     let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
-    let Q (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
-    let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
-    let ν (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-      empiricalMeasure (fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
-    let ν' (N : ℕ) : Measure ℝ :=
-      ((P N).prod (Q N)).map (fun p =>
-        (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
     let Cν : ℝ :=
       2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
       80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
-    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N))
-        atTop ≤
+    limsup (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+        nuPrime[Fin N, Fin (M N), β * N] ∂P N) atTop ≤
       ENNReal.ofReal (8 * Cν) *
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop ∧
+          colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ∧
     limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-        (ν N p.1) (ν N p.2) ∂((P N).prod (P N))) atTop ≤
+        rowRatioEmpirical[p.1] rowRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop ≤
       ENNReal.ofReal (32 * Cν) *
         limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop := by
-  intro M P Q μ ν ν' Cν
-  exact ⟨le_of_forall_pos_le_add_ofReal_div_sq fun b hb =>
+          colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop :=
+  ⟨le_of_forall_pos_le_add_ofReal_div_sq fun _ hb =>
       (limsup_lintegral_transportCost_empirical_w_le_add hα hβ0 hβ hb).1,
-    le_of_forall_pos_le_add_ofReal_div_sq fun b hb =>
+    le_of_forall_pos_le_add_ofReal_div_sq fun _ hb =>
       (limsup_lintegral_transportCost_empirical_w_le_add hα hβ0 hβ hb).2⟩
 
 /-- The column ratios are in `[0, 1]`, so the distance of the empirical measures of two matrices
@@ -1817,23 +693,19 @@ is at most `1`. -/
 private lemma lintegral_transportCost_empirical_colRatio_le_one {N M : ℕ} (hM : 0 < M) {γ : ℝ}
     (hγ : 0 ≤ γ) :
     let P := weightMatrixLaw[Fin N, Fin M, γ]
-    let μ (a : Fin N → Fin M → ℝ) : Measure ℝ :=
-      empiricalMeasure fun j : Fin M => colRatio[a](Finset.univ, Finset.univ, j)
-    ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P) ≤ 1 := by
-  intro P μ
+    ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[p.1]
+      colRatioEmpirical[p.2] ∂(P.prod P) ≤ 1 := by
+  intro P
   have : Nonempty (Fin M) := Fin.pos_iff_nonempty.1 hM
-  have hae : ∀ᵐ a ∂P, ∀ᵐ x ∂μ a, x ∈ Set.Icc (0 : ℝ) 1 := by
-    filter_upwards [ae_forall_forall_pos_weightMatrixLaw hγ] with a ha
-    exact ae_empiricalMeasure_mem measurableSet_Icc fun j => colRatio_mem_Icc ha univ univ j
-  calc ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2) (μ p.1) (μ p.2) ∂(P.prod P)
-      ≤ ∫⁻ _p, 1 ∂(P.prod P) := by
-        refine lintegral_mono_ae ?_
-        filter_upwards [Measure.quasiMeasurePreserving_fst.ae hae,
-          Measure.quasiMeasurePreserving_snd.ae hae] with p h₁ h₂
-        refine transportCost_le_of_ae_mem h₁ h₂ fun x hx y hy => pow_le_one₀ zero_le ?_
-        rw [edist_dist]
-        exact ENNReal.ofReal_le_one.2 (Real.dist_le_of_mem_Icc_01 hx hy)
-    _ = 1 := by simp
+  have hae : ∀ᵐ a ∂P, ∀ᵐ x ∂colRatioEmpirical[a], x ∈ Set.Icc (0 : ℝ) 1 :=
+    (ae_forall_forall_pos_weightMatrixLaw hγ).mono fun a ha =>
+      ae_empiricalMeasure_mem measurableSet_Icc fun j => colRatio_mem_Icc ha univ univ j
+  refine (lintegral_mono_ae (g := 1) ?_).trans_eq (by simp)
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hae,
+    Measure.quasiMeasurePreserving_snd.ae hae] with p h₁ h₂
+  refine transportCost_le_of_ae_mem h₁ h₂ fun x hx y hy => pow_le_one₀ zero_le ?_
+  rw [edist_dist]
+  exact ENNReal.ofReal_le_one.2 (Real.dist_le_of_mem_Icc_01 hx hy)
 
 /-- The product of the constants of Propositions 7.5.9 and 7.5.10 is less than `1` for small `β`. -/
 private lemma mul_constants_lt_one {K₁ K₂ β : ℝ} (hK₁ : 0 ≤ K₁) (hK₂ : 0 ≤ K₂) (hβ0 : 0 < β)
@@ -1845,11 +717,6 @@ private lemma mul_constants_lt_one {K₁ K₂ β : ℝ} (hK₁ : 0 ≤ K₁) (hK
     _ ≤ 256 * (1 / 2 + 1) * (K₁ + K₂ * 1) * β := by gcongr
     _ < 1 := by linarith
 
-/-- A sequence in `[0, ∞]` with upper limit at most `0` tends to `0`. -/
-private lemma tendsto_zero_of_limsup_le_zero {u : ℕ → ℝ≥0∞} (h : limsup u atTop ≤ 0) :
-    Tendsto u atTop (𝓝 0) :=
-  tendsto_of_le_liminf_of_limsup_le zero_le h
-
 /-- **Talagrand, Theorem 7.5.1 (7.62): concentration of the empirical measures `μ_N` and `ν_N`.**
 For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, with
 `M(N) = ⌊N(1 + α)⌋` and weight scale `γ(N) = β N`, the expected quadratic transport distances
@@ -1860,35 +727,23 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
       let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
       let P (N : ℕ) := weightMatrixLaw[Fin N, Fin (M N), β * N]
-      let Qu (N : ℕ) := Measure.pi fun _ : Fin N => weightLaw[β * N]
-      let Qw (N : ℕ) := Measure.pi fun _ : Fin (M N) => weightLaw[β * N]
-      let μ (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-        empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
-      let μ' (N : ℕ) : Measure ℝ :=
-        ((P N).prod (Qu N)).map (fun p =>
-          (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹)
-      let ν (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
-        empiricalMeasure (fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
-      let ν' (N : ℕ) : Measure ℝ :=
-        ((P N).prod (Qw N)).map (fun p =>
-          (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
-      Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (μ N a) (μ' N) ∂(P N))
-          atTop (𝓝 0) ∧
-      Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) (ν N a) (ν' N) ∂(P N))
-          atTop (𝓝 0) := by
+      Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) colRatioEmpirical[a]
+        muPrime[Fin N, Fin (M N), β * N] ∂P N) atTop (𝓝 0) ∧
+      Tendsto (fun N => ∫⁻ a, transportCost (fun x y : ℝ => edist x y ^ 2) rowRatioEmpirical[a]
+        nuPrime[Fin N, Fin (M N), β * N] ∂P N) atTop (𝓝 0) := by
   let K₁ : ℝ := 2 * (2 * exp 1) ^ 4 * (1 + α) / (α / 2) ^ 4
   let K₂ : ℝ := 80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 / (α / 2) ^ 6
   have hK₁ : 0 ≤ K₁ := by positivity
   have hK₂ : 0 ≤ K₂ := by positivity
   refine ⟨min (min (α / 80) 1) (1 / (384 * (K₁ + K₂) + 1)), by positivity, fun β ⟨hβ0, hβ⟩ => ?_⟩
-  intro M P Qu Qw μ μ' ν ν'
+  intro M P
   have hfloor := tendsto_natFloor_natCast_mul_atTop (by positivity : 0 < 1 + α)
   have hβ80 : β ≤ α / 80 := hβ.trans ((min_le_left _ _).trans (min_le_left _ _))
   have hβ1 : β ≤ 1 := hβ.trans ((min_le_left _ _).trans (min_le_right _ _))
   obtain ⟨hμ, hμμ⟩ := limsup_lintegral_transportCost_empirical_u_le hα hβ0 hβ80
   obtain ⟨hν, hνν⟩ := limsup_lintegral_transportCost_empirical_w_le hα hβ0 hβ80
   let X := limsup (fun N => ∫⁻ p, transportCost (fun x y : ℝ => edist x y ^ 2)
-    (μ N p.1) (μ N p.2) ∂((P N).prod (P N))) atTop
+    colRatioEmpirical[p.1] colRatioEmpirical[p.2] ∂((P N).prod (P N))) atTop
   have hX1 : X ≤ 1 := limsup_le_of_le (by isBoundedDefault)
     (hfloor.eventually_gt_atTop 0 |>.mono fun N hM =>
       lintegral_transportCost_empirical_colRatio_le_one hM (by positivity))
@@ -1902,8 +757,8 @@ theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < 
     ((hμμ.trans (mul_le_mul_right hνν _)).trans_eq (mul_assoc _ _ _).symm)
   change _ ≤ _ * X at hν hνν
   rw [hX0, mul_zero] at hν hνν
-  exact ⟨tendsto_zero_of_limsup_le_zero (hμ.trans ((mul_le_mul_right hνν _).trans_eq
-    (mul_zero _))), tendsto_zero_of_limsup_le_zero hν⟩
+  exact ⟨tendsto_of_le_liminf_of_limsup_le zero_le (hμ.trans ((mul_le_mul_right hνν _).trans_eq
+    (mul_zero _))), tendsto_of_le_liminf_of_limsup_le zero_le hν⟩
 
 end Theorem751
 

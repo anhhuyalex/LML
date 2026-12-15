@@ -35,9 +35,8 @@ for sequences and weakly exchangeable arrays no structure is introduced: the hyp
 
 ## Implementation notes
 
-The proofs reuse the shared statements of the weakly exchangeable case: the exhaustion principle
-`ProbabilityTheory.condExp_comp_ae_eq_of_exhaustion`, the sandwich lemma
-`MeasureTheory.condExp_ae_eq_of_le_of_le` and the cell decoupling
+The proofs reuse the shared statements of the weakly exchangeable case: the invariance principle
+`ProbabilityTheory.condExp_comp_ae_eq_compl_of_identDistrib` and the cell decoupling
 `MeasureTheory.condExp_finset_prod_comp_eq_prod_condExp`.
 
 ## References
@@ -57,96 +56,34 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P :
 
 section Lemma16
 
-/-- Enumerate an infinite set of vertices injectively, listing a prescribed element first. -/
-theorem exists_enum_of_infinite_first {V : Set ℕ} (hV : V.Infinite) {j : ℕ} (hj : j ∈ V) :
-    ∃ W : ℕ → ℕ, Injective W ∧ range W = V ∧ W 0 = j := by
-  obtain ⟨j', hj', hne⟩ := (hV.sdiff (Set.toFinite {j})).nonempty
-  obtain ⟨W, hW, hWr, h0, -⟩ := exists_enum_of_infinite hV (Ne.symm (by simpa using hne)) hj hj'
-  exact ⟨W, hW, hWr, h0⟩
-
-/-- Exhaustion of the cells in the rectangle `range W₁ × range W₂` (other than the corner
-`(W₁ 0, W₂ 0)`) by the cells of the first `n + 1` rows and columns.  Comparing two pairs of
-enumerations that agree at `0` gives the core of the analogue of Lemma 1.6. -/
-private theorem condExp_cells_ae_eq [IsFiniteMeasure P] [StandardBorelSpace E] [Nonempty E]
-    (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e₁ e₂ : Equiv.Perm ℕ, {l | e₁ l ≠ l}.Finite → {l | e₂ l ≠ l}.Finite →
-      IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    {W₁ W₂ W₁' W₂' : ℕ → ℕ} (hW₁ : Injective W₁) (hW₂ : Injective W₂) (hW₁' : Injective W₁')
-    (hW₂' : Injective W₂') (h₁ : W₁ 0 = W₁' 0) (h₂ : W₂ 0 = W₂' 0)
-    (hsub₁ : range W₁ ⊆ range W₁') (hsub₂ : range W₂ ⊆ range W₂') {f : E → ℝ}
-    (hf : Measurable f) (hfb : ∃ C, ∀ x, |f x| ≤ C) :
-    P[fun ω => f (s (W₁ 0, W₂ 0) ω) |
-        ⨆ c ∈ {c | c ≠ (W₁ 0, W₂ 0) ∧ c.1 ∈ range W₁ ∧ c.2 ∈ range W₂}, mE.comap (s c)] =ᵐ[P]
-      P[fun ω => f (s (W₁ 0, W₂ 0) ω) |
-        ⨆ c ∈ {c | c ≠ (W₁ 0, W₂ 0) ∧ c.1 ∈ range W₁' ∧ c.2 ∈ range W₂'}, mE.comap (s c)] := by
-  let κ : ℕ → Type := fun n => {p : ℕ × ℕ // p.1 < n + 1 ∧ p.2 < n + 1 ∧ p ≠ (0, 0)}
-  have hU : ∀ V₁ V₂ : ℕ → ℕ, Injective V₁ → Injective V₂ →
-      (⋃ n, range fun p : κ n => (V₁ p.1.1, V₂ p.1.2)) =
-        {c | c ≠ (V₁ 0, V₂ 0) ∧ c.1 ∈ range V₁ ∧ c.2 ∈ range V₂} := by
-    intro V₁ V₂ hV₁ hV₂
-    ext ⟨x, y⟩
-    refine ⟨fun hc => ?_, fun ⟨hne, ⟨a, ha⟩, ⟨b, hb⟩⟩ => ?_⟩
-    · obtain ⟨n, p, hp⟩ := mem_iUnion.1 hc
-      obtain ⟨hx, hy⟩ := Prod.mk.inj hp
-      refine ⟨fun h => p.2.2.2 ?_, ⟨_, hx⟩, ⟨_, hy⟩⟩
-      obtain ⟨h1, h2⟩ := Prod.mk.inj (hp.trans h)
-      exact Prod.ext (hV₁ h1) (hV₂ h2)
-    · refine mem_iUnion.2 ⟨max a b, ⟨(a, b), ⟨by omega, by omega, fun h => hne ?_⟩⟩, ?_⟩
-      · obtain ⟨h1, h2⟩ := Prod.mk.inj h
-        subst h1 h2
-        exact Prod.ext ha.symm hb.symm
-      · simp [ha, hb]
-  have key := condExp_comp_ae_eq_of_exhaustion (P := P) (s := s) hs (κ := κ)
-    (fun n p => (W₁ p.1.1, W₂ p.1.2)) (fun n p => (W₁' p.1.1, W₂' p.1.2))
-    (fun n _ ⟨p, hp⟩ => ⟨⟨p.1, by have := p.2.1; omega, by have := p.2.2.1; omega, p.2.2.2⟩, hp⟩)
-    (fun n _ ⟨p, hp⟩ => ⟨⟨p.1, by have := p.2.1; omega, by have := p.2.2.1; omega, p.2.2.2⟩, hp⟩)
-    (by rw [hU W₁ W₂ hW₁ hW₂, hU W₁' W₂' hW₁' hW₂']
-        exact fun c ⟨h1, h2, h3⟩ => ⟨by rwa [← h₁, ← h₂], hsub₁ h2, hsub₂ h3⟩)
-    hf hfb (t := (W₁ 0, W₂ 0)) fun n => by
-      obtain ⟨e₁, hf₁, he₁⟩ := Equiv.Perm.exists_extending_pair_of_finite
-        (ι := Fin (n + 1)) (hW₁.comp Fin.val_injective) (hW₁'.comp Fin.val_injective)
-      obtain ⟨e₂, hf₂, he₂⟩ := Equiv.Perm.exists_extending_pair_of_finite
-        (ι := Fin (n + 1)) (hW₂.comp Fin.val_injective) (hW₂'.comp Fin.val_injective)
-      have h := (hexch e₁ e₂ hf₁ hf₂).comp
-        (u := fun ξ : ℕ × ℕ → E => (fun p : κ n => ξ (W₁ p.1.1, W₂ p.1.2), ξ (W₁ 0, W₂ 0)))
-        (by fun_prop)
-      have t₁ : e₁ (W₁ 0) = W₁ 0 := (he₁ ⟨0, by omega⟩).trans h₁.symm
-      have t₂ : e₂ (W₂ 0) = W₂ 0 := (he₂ ⟨0, by omega⟩).trans h₂.symm
-      have hc : ∀ p : κ n, (e₁ (W₁ p.1.1), e₂ (W₂ p.1.2)) = (W₁' p.1.1, W₂' p.1.2) := fun p =>
-        Prod.ext (he₁ ⟨p.1.1, by have := p.2.1; omega⟩) (he₂ ⟨p.1.2, by have := p.2.2.1; omega⟩)
-      simp only [Function.comp_def, hc, t₁, t₂] at h
-      exact h.symm
-  rw [hU W₁ W₂ hW₁ hW₂, hU W₁' W₂' hW₁' hW₂', ← h₁, ← h₂] at key
-  exact key
-
 /-- **The analogue of Lemma 1.6 for separately exchangeable arrays.**  Let `V₁, V₂` be infinite sets
-of rows and columns containing `j` and `j'`, and let `C` be a set of cells which contains all the
-cells of `V₁ × V₂` other than `(j, j')` but not `(j, j')` itself.  Then knowing the entries in `C`
-is as good as knowing all the other entries for predicting `s (j, j')`:
-`P[f (s (j, j')) | F_C] = P[f (s (j, j')) | F_{c ≠ (j, j')}]` almost surely, for every bounded
-measurable `f`. -/
+of rows and columns which contain the row and the column of the cell `t`, and let `C` be a set of
+cells which contains all the cells of `V₁ × V₂` other than `t` but not `t` itself.  Then knowing the
+entries in `C` is as good as knowing all the other entries for predicting `s t`:
+`P[f (s t) | F_C] = P[f (s t) | F_{c ≠ t}]` almost surely, for every bounded measurable `f`. The
+rows and the columns may be indexed by two different countable types. -/
 theorem condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable [IsFiniteMeasure P]
-    [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e₁ e₂ : Equiv.Perm ℕ, {l | e₁ l ≠ l}.Finite → {l | e₂ l ≠ l}.Finite →
-      IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    {V₁ V₂ : Set ℕ} (hV₁ : V₁.Infinite) (hV₂ : V₂.Infinite) {j j' : ℕ} (hj : j ∈ V₁)
-    (hj' : j' ∈ V₂) {C : Set (ℕ × ℕ)} (hC : {c | c ≠ (j, j') ∧ c.1 ∈ V₁ ∧ c.2 ∈ V₂} ⊆ C)
-    (hC' : (j, j') ∉ C) {f : E → ℝ} (hf : Measurable f) (hfb : ∃ C, ∀ x, |f x| ≤ C) :
-    P[fun ω => f (s (j, j') ω) | ⨆ c ∈ C, mE.comap (s c)] =ᵐ[P]
-      P[fun ω => f (s (j, j') ω) | ⨆ c ∈ ({(j, j')}ᶜ : Set (ℕ × ℕ)), mE.comap (s c)] := by
-  obtain ⟨W₁, hW₁, hW₁r, h₁⟩ := exists_enum_of_infinite_first hV₁ hj
-  obtain ⟨W₂, hW₂, hW₂r, h₂⟩ := exists_enum_of_infinite_first hV₂ hj'
-  obtain ⟨W₁', hW₁', hW₁'r, h₁'⟩ := exists_enum_of_infinite_first infinite_univ (mem_univ j)
-  obtain ⟨W₂', hW₂', hW₂'r, h₂'⟩ := exists_enum_of_infinite_first infinite_univ (mem_univ j')
-  have key := condExp_cells_ae_eq hs hexch hW₁ hW₂ hW₁' hW₂' (h₁.trans h₁'.symm)
-    (h₂.trans h₂'.symm) (by rw [hW₁'r]; exact subset_univ _) (by rw [hW₂'r]; exact subset_univ _)
-    hf hfb
-  rw [h₁, h₂, hW₁r, hW₂r, hW₁'r, hW₂'r] at key
-  have hm₃ : (⨆ c ∈ ({(j, j')}ᶜ : Set (ℕ × ℕ)), mE.comap (s c)) ≤ mΩ :=
-    iSup₂_le fun c _ => (hs c).comap_le
-  refine condExp_ae_eq_of_le_of_le (biSup_mono hC) (biSup_mono fun c hc hct => hC' (hct ▸ hc)) hm₃
-    ?_
-  simpa [mem_univ] using key
+    [StandardBorelSpace E] [Nonempty E] {T₁ T₂ : Type*} [Countable T₁] [Countable T₂]
+    {s : T₁ × T₂ → Ω → E} (hs : ∀ c, Measurable (s c))
+    (hexch : ∀ (e₁ : Equiv.Perm T₁) (e₂ : Equiv.Perm T₂), {l | e₁ l ≠ l}.Finite →
+      {l | e₂ l ≠ l}.Finite →
+      IdentDistrib (fun ω (p : T₁ × T₂) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
+    {V₁ : Set T₁} {V₂ : Set T₂} (hV₁ : V₁.Infinite) (hV₂ : V₂.Infinite) {t : T₁ × T₂}
+    (h₁ : t.1 ∈ V₁) (h₂ : t.2 ∈ V₂) {C : Set (T₁ × T₂)}
+    (hC : {c | c ≠ t ∧ c.1 ∈ V₁ ∧ c.2 ∈ V₂} ⊆ C) (hC' : t ∉ C)
+    {f : E → ℝ} (hf : Measurable f) (hfb : ∃ C, ∀ x, |f x| ≤ C) :
+    P[fun ω => f (s t ω) | ⨆ c ∈ C, mE.comap (s c)] =ᵐ[P]
+      P[fun ω => f (s t ω) | ⨆ c ∈ ({t}ᶜ : Set (T₁ × T₂)), mE.comap (s c)] := by
+  obtain ⟨ι₁, hι₁, hr₁, hf₁⟩ := hV₁.exists_injective_range_eq_of_finite_subset
+    (finite_singleton t.1) (singleton_subset_iff.2 h₁)
+  obtain ⟨ι₂, hι₂, hr₂, hf₂⟩ := hV₂.exists_injective_range_eq_of_finite_subset
+    (finite_singleton t.2) (singleton_subset_iff.2 h₂)
+  have ht' : (ι₁ t.1, ι₂ t.2) = t := Prod.ext (hf₁ _ rfl) (hf₂ _ rfl)
+  refine condExp_comp_ae_eq_compl_of_identDistrib hs (a := fun p => (ι₁ p.1, ι₂ p.2))
+    (identDistrib_prodMap_injective_of_finite_perm hs hexch hι₁ hι₂) ht' ?_ hC' hf hfb
+  rintro _ ⟨c, hc, rfl⟩
+  exact hC ⟨fun h => hc ((hι₁.prodMap hι₂) (h.trans ht'.symm)), hr₁ ▸ mem_range_self _,
+    hr₂ ▸ mem_range_self _⟩
 
 end Lemma16
 
@@ -159,12 +96,14 @@ conditionally independent given `F_K = σ(s c : c ∈ K)`:
 `P[∏ f i (s (l i)) | F_K] = ∏ P[f i (s (l i)) | F_K]` almost surely, for bounded measurable
 `f i`. -/
 theorem condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable [IsFiniteMeasure P]
-    [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e₁ e₂ : Equiv.Perm ℕ, {l | e₁ l ≠ l}.Finite → {l | e₂ l ≠ l}.Finite →
-      IdentDistrib (fun ω (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
-    {K : Set (ℕ × ℕ)} {ι : Type*} (t : Finset ι) (l : ι → ℕ × ℕ) (hl : InjOn l t)
+    [StandardBorelSpace E] [Nonempty E] {T₁ T₂ : Type*} [Countable T₁] [Countable T₂]
+    {s : T₁ × T₂ → Ω → E} (hs : ∀ c, Measurable (s c))
+    (hexch : ∀ (e₁ : Equiv.Perm T₁) (e₂ : Equiv.Perm T₂), {l | e₁ l ≠ l}.Finite →
+      {l | e₂ l ≠ l}.Finite →
+      IdentDistrib (fun ω (p : T₁ × T₂) => s (e₁ p.1, e₂ p.2) ω) (fun ω p => s p ω) P P)
+    {K : Set (T₁ × T₂)} {ι : Type*} (t : Finset ι) (l : ι → T₁ × T₂) (hl : InjOn l t)
     (hlK : ∀ i ∈ t, l i ∉ K)
-    (hrich : ∀ i ∈ t, ∃ V₁ V₂ : Set ℕ, V₁.Infinite ∧ V₂.Infinite ∧ (l i).1 ∈ V₁ ∧
+    (hrich : ∀ i ∈ t, ∃ (V₁ : Set T₁) (V₂ : Set T₂), V₁.Infinite ∧ V₂.Infinite ∧ (l i).1 ∈ V₁ ∧
       (l i).2 ∈ V₂ ∧ {c | c ≠ l i ∧ c.1 ∈ V₁ ∧ c.2 ∈ V₂} ⊆ K)
     (f : ι → E → ℝ) (hf : ∀ i, Measurable (f i)) (hfb : ∀ i, ∃ C, ∀ x, |f i x| ≤ C) :
     P[fun ω => ∏ i ∈ t, f i (s (l i) ω) | ⨆ c ∈ K, mE.comap (s c)] =ᵐ[P]
@@ -172,12 +111,10 @@ theorem condExp_prod_comp_eq_prod_condExp_of_separately_exchangeable [IsFiniteMe
   refine condExp_finset_prod_comp_eq_prod_condExp hs K t l hl hlK f hf hfb
     fun i hi K' hKK' hn => ?_
   obtain ⟨V₁, V₂, hV₁, hV₂, hj, hj', hVK⟩ := hrich i hi
-  have hiK := hlK i hi
-  have key := fun {C : Set (ℕ × ℕ)} (hC : {c | c ≠ l i ∧ c.1 ∈ V₁ ∧ c.2 ∈ V₂} ⊆ C)
-    (hC' : l i ∉ C) => condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable (j := (l i).1)
-      (j' := (l i).2) hs hexch hV₁ hV₂ hj hj' (by simpa using hC) (by simpa using hC') (hf i)
-      (hfb i)
-  exact (key (hVK.trans hKK') hn).trans (key hVK hiK).symm
+  exact (condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable hs hexch hV₁ hV₂ hj hj'
+    (hVK.trans hKK') hn (hf i) (hfb i)).trans
+    (condExp_comp_ae_eq_condExp_compl_of_separately_exchangeable hs hexch hV₁ hV₂ hj hj' hVK
+      (hlK i hi) (hf i) (hfb i)).symm
 
 end Decoupling
 

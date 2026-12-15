@@ -29,16 +29,13 @@ namespace SpinGlasses
 
 variable {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] [Fintype κ]
 
-private theorem sum_ite_mem (C : Finset κ) (f : κ → ℝ) :
-    ∑ j, (if j ∈ C then f j else 0) = ∑ j ∈ C, f j := by
-  rw [← sum_filter]
-  simp
-
 local notation "coeff[" a "](" A ", " C ")" =>
   (fun j : κ => ite (Membership.mem C j) (Z[a](A, Finset.erase C j) / Z[a](A, C)) 0)
 
 omit [Fintype κ] [DecidableEq ι] in
-private theorem colRatios_mem_Icc {A : Finset ι} {C : Finset κ} {a : ι → κ → ℝ}
+/-- The column ratios of nonnegative weights, extended by `0` to all columns, are in `[0, 1]`. -/
+theorem colRatios_mem_Icc {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {A : Finset ι} {C : Finset κ} {a : ι → κ → R}
     (ha : ∀ x ∈ A, ∀ y ∈ C, 0 ≤ a x y) (j : κ) :
     coeff[a](A, C) j ∈ Set.Icc 0 1 := by
   by_cases h : j ∈ C
@@ -48,13 +45,17 @@ private theorem colRatios_mem_Icc {A : Finset ι} {C : Finset κ} {a : ι → κ
   · simp [h]
 
 omit [DecidableEq ι] in
-private theorem sum_colRatios {A : Finset ι} {C : Finset κ} {a : ι → κ → ℝ}
+/-- The sum of the column ratios, extended by `0` to all columns (7.26). -/
+theorem sum_colRatios {R : Type*} [Field R] {A : Finset ι} {C : Finset κ} {a : ι → κ → R}
     (hZ : Z[a](A, C) ≠ 0) :
     ∑ j, coeff[a](A, C) j = (C.card - A.card : ℕ) := by
-  rw [sum_ite_mem, sum_embeddingSum_erase_div a hZ]
+  rw [Fintype.sum_ite_mem, sum_embeddingSum_erase_div a hZ]
 
-private theorem embeddingSum_erase_row_div_update_eq {S : Finset ι} {C : Finset κ}
-    {i : ι} (hi : i ∈ S) {a : ι → κ → ℝ} (hZ : Z[a](S.erase i, C) ≠ 0) (b : κ → ℝ) :
+/-- **A row ratio as a function of its own row.** If the row `i` of `a` is replaced by `b`, then its
+row ratio is the inverse of a weighted sum of `b`. The coefficients are the column ratios of the
+system without the row `i`. -/
+theorem embeddingSum_erase_row_div_update_eq {R : Type*} [Field R] {S : Finset ι} {C : Finset κ}
+    {i : ι} (hi : i ∈ S) {a : ι → κ → R} (hZ : Z[a](S.erase i, C) ≠ 0) (b : κ → R) :
     Z[Function.update a i b](S.erase i, C) / Z[Function.update a i b](S, C) =
       1 / ∑ j, coeff[a](S.erase i, C) j * b j := by
   have hC (D : Finset κ) : Z[Function.update a i b](S.erase i, D) = Z[a](S.erase i, D) :=
@@ -64,7 +65,7 @@ private theorem embeddingSum_erase_row_div_update_eq {S : Finset ι} {C : Finset
   congr 1
   simp only [Function.update_self]
   simp_rw [ite_mul, zero_mul]
-  rw [sum_ite_mem]
+  rw [Fintype.sum_ite_mem]
   refine sum_congr rfl fun j _ => ?_
   rw [hC C, hC (C.erase j), mul_comm]
 
@@ -86,12 +87,8 @@ theorem integral_sq_sub_cavityW_erase_update_le {ρ : Measure ℝ} [IsProbabilit
   let B := T.erase j₀
   have hB : B ⊆ T := erase_subset _ _
   have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
-  have hcard : A.card ≤ B.card := by
-    by_contra! h
-    have hzero : B.card - A.card = 0 := Nat.sub_eq_zero_of_le h.le
-    change s + 2 ≤ ((B.card - A.card : ℕ) : ℝ) at hs
-    rw [hzero, Nat.cast_zero] at hs
-    linarith
+  have hcard : A.card ≤ B.card :=
+    (Nat.sub_pos_iff_lt.1 (Nat.cast_pos.1 ((by linarith : (0 : ℝ) < s + 2).trans_le hs))).le
   have hZB : Z[a](A, B) ≠ 0 :=
     (Finset.embeddingSum_pos (fun x hx y hy => ha x hx y (hB hy)) hcard).ne'
   have hZT : Z[a](A, T) ≠ 0 :=
@@ -149,12 +146,8 @@ theorem integral_sq_sub_cavityW_erase_row_update_le {ρ : Measure ℝ} [IsProbab
   have hAA : A' ⊆ A := erase_subset _ _
   have hi' : i ∈ S.erase l := mem_erase.2 ⟨(ne_of_mem_erase hl).symm, hi⟩
   have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
-  have hcard : A.card ≤ T.card := by
-    by_contra! h
-    have hzero : T.card - A.card = 0 := Nat.sub_eq_zero_of_le h.le
-    change s + 2 ≤ ((T.card - A.card : ℕ) : ℝ) at hs
-    rw [hzero, Nat.cast_zero] at hs
-    linarith
+  have hcard : A.card ≤ T.card :=
+    (Nat.sub_pos_iff_lt.1 (Nat.cast_pos.1 ((by linarith : (0 : ℝ) < s + 2).trans_le hs))).le
   have hZA : Z[a](A, T) ≠ 0 := (Finset.embeddingSum_pos ha hcard).ne'
   have hZA' : Z[a](A', T) ≠ 0 :=
     (Finset.embeddingSum_pos (fun x hx y hy => ha x (hAA hx) y hy)
@@ -174,7 +167,7 @@ theorem integral_sq_sub_cavityW_erase_row_update_le {ρ : Measure ℝ} [IsProbab
         Z[a](A, T.erase j) / Z[a](A, T) else 0 := by
     by_cases hj : j ∈ T <;> simp [u, v, hj]
   have hδ : (∑ j, (v j - u j)) = 1 := by
-    simp_rw [hvu, sum_ite_mem]
+    simp_rw [hvu, Fintype.sum_ite_mem]
     exact sum_sub_embeddingSum_erase_row_div ha0 hl hZA
   have hEq (b : κ → ℝ) :
       (Z[Function.update a i b](A, T) / Z[Function.update a i b](S, T) -
@@ -219,36 +212,33 @@ theorem embeddingSum_erase_row_div_le_inv_of_le {R : Type*} [Field R] [LinearOrd
     _ ≤ _ := sum_le_sum fun j hj =>
       mul_le_mul_of_nonneg_right (hirow j hj) (embeddingSum_erase_div_nonneg ha)
 
+omit [Fintype κ] [DecidableEq κ] in
+/-- If all the entries of `a` are at least `c > 0` and `#S ≤ #T`, then the row ratio of `i ∈ S` is
+in `[0, c⁻¹]`. -/
+theorem rowRatio_mem_Icc_inv {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    {S : Finset ι} {T : Finset κ} {i : ι} {a : ι → κ → R} {c : R} (hc : 0 < c)
+    (ha : ∀ x y, c ≤ a x y) (hi : i ∈ S) (hST : #S ≤ #T) :
+    rowRatio[a](S, T, i) ∈ Set.Icc 0 c⁻¹ := by
+  have ha0 : ∀ x y, 0 < a x y := fun x y => hc.trans_le (ha x y)
+  exact ⟨rowRatio_nonneg ha0 S T i, embeddingSum_erase_row_div_le_inv_of_le hc hi hST
+    (fun x _ y _ => (ha0 x y).le) (fun y _ => ha i y) (embeddingSum_pos (fun x _ y _ => ha0 x y)
+      ((card_le_card (erase_subset i S)).trans hST)).ne'⟩
+
 omit [DecidableEq κ] in
-private theorem integrable_sq_sub_cavityW [Fintype ι] {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+/-- If the weight law is carried by `[c, ∞)` with `c > 0`, the squared difference of the row ratios
+of `i` for two systems `(S, T)` and `(S', T')` is integrable. -/
+theorem integrable_sq_sub_cavityW [Fintype ι] {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
     {c : ℝ} (hc : 0 < c) (hlower : ∀ᵐ t ∂ρ, c ≤ t)
     {S S' : Finset ι} {T T' : Finset κ} {i : ι}
     (hi : i ∈ S) (hi' : i ∈ S') (hST : S.card ≤ T.card) (hST' : S'.card ≤ T'.card) :
     Integrable (fun a => (rowRatio[a](S, T, i) - rowRatio[a](S', T', i)) ^ 2)
       (Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ) := by
-  let W (A : Finset ι) (B : Finset κ) (a : ι → κ → ℝ) := rowRatio[a](A, B, i)
-  let F (a : ι → κ → ℝ) := (W S T a - W S' T' a) ^ 2
-  let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
-  have hW (A : Finset ι) (B : Finset κ) (hiA : i ∈ A) (hAB : A.card ≤ B.card)
-      (a : ι → κ → ℝ) (ha : ∀ x j, c ≤ a x j) : |W A B a| ≤ c⁻¹ := by
-    have hZ := Finset.embeddingSum_pos (S := A.erase i) (T := B)
-      (fun x _ y _ => hc.trans_le (ha x y)) ((card_le_card (erase_subset i A)).trans hAB)
-    have h0 : 0 ≤ W A B a := div_nonneg hZ.le
-      (Finset.embeddingSum_nonneg fun x _ j _ => (hc.trans_le (ha x j)).le)
-    rw [abs_of_nonneg h0]
-    exact embeddingSum_erase_row_div_le_inv_of_le hc hiA hAB
-      (fun x _ j _ => (hc.trans_le (ha x j)).le) (fun j _ => ha i j) hZ.ne'
-  have hm (A : Finset ι) (B : Finset κ) : Measurable (W A B) :=
-    (measurable_embeddingSum (A.erase i) B).div (measurable_embeddingSum A B)
-  have hF : Measurable F := (hm S T |>.sub (hm S' T')).pow_const 2
-  have hae := ae_forall_forall_pi_pi (ι := ι) (κ := κ) hlower
-  exact Integrable.of_bound hF.aestronglyMeasurable ((2 * c⁻¹) ^ 2)
-    (hae.mono fun a ha => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
-      change (W S T a - W S' T' a) ^ 2 ≤ (2 * c⁻¹) ^ 2
-      rw [← sq_abs (W S T a - W S' T' a), two_mul]
-      exact pow_le_pow_left₀ (abs_nonneg _) ((abs_sub _ _).trans (add_le_add
-        (hW S T hi hST a ha) (hW S' T' hi' hST' a ha))) 2)
+  refine Integrable.of_bound (by fun_prop) (c⁻¹ ^ 2)
+    ((ae_forall_forall_pi_pi hlower).mono fun a ha => ?_)
+  obtain ⟨h₁, h₂⟩ := rowRatio_mem_Icc_inv hc ha hi hST
+  obtain ⟨h₃, h₄⟩ := rowRatio_mem_Icc_inv hc ha hi' hST'
+  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
+  exact sq_le_sq' (by linarith) (by linarith)
 
 omit [DecidableEq κ] in
 private theorem integral_sq_sub_cavityW_le_of_update [Fintype ι] {ρ : Measure ℝ}
@@ -274,18 +264,33 @@ private theorem integral_sq_sub_cavityW_le_of_update [Fintype ι] {ρ : Measure 
         (integrable_const C) (hae.mono hinner)
     _ = _ := by simp
 
+omit [DecidableEq κ] in
+/-- If the weight law is carried by `[c, ∞)` with `c > 0`, then every power of a row ratio is
+integrable. -/
+theorem integrable_rowRatio_pow [Fintype ι] {ρ : Measure ℝ} [IsProbabilityMeasure ρ] {c : ℝ}
+    (hc : 0 < c) (hlower : ∀ᵐ t ∂ρ, c ≤ t) {S : Finset ι} {T : Finset κ} {i : ι} (hi : i ∈ S)
+    (hST : #S ≤ #T) (n : ℕ) : Integrable (fun a => rowRatio[a](S, T, i) ^ n)
+      (Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ) :=
+  Integrable.of_bound ((measurable_rowRatio S T i).pow_const n).aestronglyMeasurable (c⁻¹ ^ n)
+    ((ae_forall_forall_pi_pi hlower).mono fun a ha => by
+    obtain ⟨h₀, h₁⟩ := rowRatio_mem_Icc_inv hc ha hi hST
+    rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg h₀ n)]
+    exact pow_le_pow_left₀ h₀ h₁ n)
+
+omit [Fintype κ] [DecidableEq κ] in
+/-- If `T` has more elements than `S` without one of its elements, then `#S ≤ #T`. -/
+theorem card_le_card_of_pos_sub_card_erase {S : Finset ι} {T : Finset κ} {i : ι} (hi : i ∈ S)
+    (h : (0 : ℝ) < (#T - #(S.erase i) : ℕ)) : #S ≤ #T := by
+  have hgap := Nat.sub_pos_iff_lt.1 (Nat.cast_pos.1 h)
+  rw [card_erase_of_mem hi] at hgap
+  omega
+
 omit [Fintype κ] [DecidableEq κ] in
 private theorem card_le_of_cavity_slack {S : Finset ι} {T : Finset κ} {i : ι}
     (hi : i ∈ S) {s θ : ℝ} (hθ : 0 ≤ θ) (hθs : 12 ≤ θ * s)
     (hs : s + 2 ≤ (T.card - (S.erase i).card : ℕ)) : S.card ≤ T.card := by
   have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
-  have hS := card_pos.2 ⟨i, hi⟩
-  have hgap : 0 < T.card - (S.erase i).card := by
-    by_contra! hn
-    rw [Nat.eq_zero_of_le_zero hn, Nat.cast_zero] at hs
-    linarith
-  rw [card_erase_of_mem hi] at hgap
-  omega
+  exact card_le_card_of_pos_sub_card_erase hi (by linarith)
 
 /-- The scale-free estimate (7.48). The positive lower bound on the weight law guarantees
 integrability before conditioning. The estimate is independent of the lower bound. -/

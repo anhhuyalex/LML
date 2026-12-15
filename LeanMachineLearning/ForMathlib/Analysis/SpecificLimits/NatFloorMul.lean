@@ -14,6 +14,7 @@ Limits and increments of the sequence `n ↦ ⌊n a⌋₊` for a number `a ≥ 0
 
 * `Nat.floor_add_sub_floor_le_ceil`: `⌊x + y⌋₊ - ⌊x⌋₊ ≤ ⌈y⌉₊` for `x, y ≥ 0`.
 * `tendsto_natFloor_natCast_mul_div`: `⌊n a⌋₊ / n → a`.
+* `tendsto_natFloor_natCast_mul_one_add_sub_div`: `(⌊n (1 + a)⌋₊ - n) / ⌊n (1 + a)⌋₊ → a / (1 + a)`.
 * `tendsto_natFloor_natCast_mul_atTop`: `⌊n a⌋₊ → ∞` for `a > 0`.
 -/
 
@@ -38,6 +39,21 @@ theorem tendsto_natFloor_natCast_mul_div [TopologicalSpace K] [OrderTopology K] 
     Tendsto (fun n : ℕ => (⌊(n : K) * a⌋₊ : K) / n) atTop (𝓝 a) :=
   ((tendsto_nat_floor_mul_div_atTop ha).comp tendsto_natCast_atTop_atTop).congr fun n => by
     rw [Function.comp_apply, mul_comm]
+
+/-- `(⌊n (1 + a)⌋₊ - n) / ⌊n (1 + a)⌋₊ → a / (1 + a)` for `a ≥ 0`. -/
+theorem tendsto_natFloor_natCast_mul_one_add_sub_div [TopologicalSpace K] [OrderTopology K]
+    [Archimedean K] {a : K} (ha : 0 ≤ a) :
+    Tendsto (fun n : ℕ => ((⌊(n : K) * (1 + a)⌋₊ - n : ℕ) : K) / ⌊(n : K) * (1 + a)⌋₊) atTop
+      (𝓝 (a / (1 + a))) := by
+  have h := (tendsto_const_nhds (x := (1 : K))).sub
+    ((tendsto_natFloor_natCast_mul_div (by positivity : 0 ≤ 1 + a)).inv₀ (by positivity))
+  rw [show (1 : K) - (1 + a)⁻¹ = a / (1 + a) by field_simp; ring] at h
+  refine h.congr' ((eventually_ge_atTop 1).mono fun n hn => ?_)
+  have hM : n ≤ ⌊(n : K) * (1 + a)⌋₊ :=
+    Nat.le_floor (le_mul_of_one_le_right (Nat.cast_nonneg _) (le_add_of_nonneg_right ha))
+  have hM0 : (⌊(n : K) * (1 + a)⌋₊ : K) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
+  beta_reduce
+  rw [Nat.cast_sub hM, sub_div, div_self hM0, inv_div]
 
 /-- `⌊n a⌋₊ → ∞` for `a > 0`. -/
 theorem tendsto_natFloor_natCast_mul_atTop [Archimedean K] {a : K} (ha : 0 < a) :

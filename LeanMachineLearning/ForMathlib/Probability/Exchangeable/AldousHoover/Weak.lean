@@ -66,156 +66,62 @@ theorem measurable_reindex {ι κ : Type*} {X : κ → Ω → E} (hX : ∀ c, Me
 
 section Lemma16
 
-/-- Enumerate an infinite set of vertices injectively, listing two prescribed elements first. -/
-theorem exists_enum_of_infinite {V : Set ℕ} (hV : V.Infinite) {j j' : ℕ} (hjj' : j ≠ j')
-    (hj : j ∈ V) (hj' : j' ∈ V) :
-    ∃ W : ℕ → ℕ, Injective W ∧ range W = V ∧ W 0 = j ∧ W 1 = j' := by
-  have hV' : (V \ {j, j'}).Infinite := hV.sdiff (Set.toFinite _)
-  set u : ℕ → ℕ := Nat.nth (· ∈ V \ {j, j'}) with hu
-  have hu_inj : Injective u := Nat.nth_injective hV'
-  have hu_range : range u = V \ {j, j'} := Nat.range_nth_of_infinite hV'
-  have hu_mem : ∀ n, u n ∈ V ∧ u n ≠ j ∧ u n ≠ j' := fun n => by
-    have : u n ∈ V \ {j, j'} := hu_range ▸ mem_range_self n
-    simpa [not_or] using this
-  refine ⟨fun n => Nat.casesOn n j fun n => Nat.casesOn n j' u, ?_, ?_, rfl, rfl⟩
-  · intro a b h
-    rcases a with _ | _ | a <;> rcases b with _ | _ | b
-    · rfl
-    · exact absurd h hjj'
-    · exact absurd h.symm (hu_mem b).2.1
-    · exact absurd h.symm hjj'
-    · rfl
-    · exact absurd h.symm (hu_mem b).2.2
-    · exact absurd h (hu_mem a).2.1
-    · exact absurd h (hu_mem a).2.2
-    · exact congrArg (fun n => n + 2) (hu_inj h)
-  · ext x
-    constructor
-    · rintro ⟨n, rfl⟩
-      rcases n with _ | _ | n
-      · exact hj
-      · exact hj'
-      · exact (hu_mem n).1
-    · intro hx
-      by_cases h1 : x = j
-      · exact ⟨0, h1.symm⟩
-      by_cases h2 : x = j'
-      · exact ⟨1, h2.symm⟩
-      obtain ⟨n, hn⟩ : x ∈ range u := hu_range ▸ ⟨hx, by simp [h1, h2]⟩
-      exact ⟨n + 2, hn⟩
-
-/-- Exhaustion of the cells with both vertices in `range W` (other than `{W 0, W 1}`) by the cells
-of the first `n + 2` vertices.  Comparing two enumerations `W`, `W'` that agree at `0, 1` gives the
-core of Lemma 1.6. -/
-private theorem condExp_cells_ae_eq [IsFiniteMeasure P] [StandardBorelSpace E] [Nonempty E]
-    (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
-      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
-    {W W' : ℕ → ℕ} (hW : Injective W) (hW' : Injective W') (h0 : W 0 = W' 0) (h1 : W 1 = W' 1)
-    (hsub : range W ⊆ range W') {f : E → ℝ} (hf : Measurable f) (hfb : ∃ C, ∀ x, |f x| ≤ C) :
-    P[fun ω => f (s s(W 0, W 1) ω) |
-        ⨆ c ∈ {c | c ≠ s(W 0, W 1) ∧ ∀ v ∈ c, v ∈ range W}, mE.comap (s c)] =ᵐ[P]
-      P[fun ω => f (s s(W 0, W 1) ω) |
-        ⨆ c ∈ {c | c ≠ s(W 0, W 1) ∧ ∀ v ∈ c, v ∈ range W'}, mE.comap (s c)] := by
-  let κ : ℕ → Type := fun n => {p : Sym2 ℕ // (∀ v ∈ p, v < n + 2) ∧ p ≠ s(0, 1)}
-  have hU : ∀ V : ℕ → ℕ, Injective V → ∀ t : Sym2 ℕ, s(V 0, V 1) = t →
-      (⋃ n, range fun p : κ n => p.1.map V) = {c | c ≠ t ∧ ∀ v ∈ c, v ∈ range V} := by
-    intro V hV t ht
-    ext c
-    refine ⟨fun hc => ?_, fun ⟨hct, hcv⟩ => ?_⟩
-    · obtain ⟨n, p, rfl⟩ := mem_iUnion.1 hc
-      refine ⟨fun h => p.2.2 (Sym2.map.injective hV ?_), fun v hv => ?_⟩
-      · exact (show Sym2.map V p.1 = t from h).trans (ht.symm.trans (Sym2.map_mk V 0 1).symm)
-      · obtain ⟨a, -, rfl⟩ := Sym2.mem_map.1 hv
-        exact mem_range_self a
-    · refine Sym2.ind (fun x y hct hcv => ?_) c hct hcv
-      obtain ⟨a, ha⟩ := hcv x (Sym2.mem_mk_left x y)
-      obtain ⟨b, hb⟩ := hcv y (Sym2.mem_mk_right x y)
-      refine mem_iUnion.2 ⟨max a b, ⟨s(a, b), fun v hv => ?_, fun h => hct ?_⟩, ?_⟩
-      · rcases Sym2.mem_iff.1 hv with rfl | rfl <;> omega
-      · rw [← ht, ← ha, ← hb]
-        exact congrArg (Sym2.map V) h
-      · simp [ha, hb]
-  have key := condExp_comp_ae_eq_of_exhaustion (P := P) (s := s) hs (κ := κ)
-    (fun n p => p.1.map W) (fun n p => p.1.map W')
-    (fun n _ ⟨p, hp⟩ => ⟨⟨p.1, fun v hv => by have := p.2.1 v hv; omega, p.2.2⟩, hp⟩)
-    (fun n _ ⟨p, hp⟩ => ⟨⟨p.1, fun v hv => by have := p.2.1 v hv; omega, p.2.2⟩, hp⟩)
-    (by rw [hU W hW _ rfl, hU W' hW' s(W 0, W 1) (by rw [h0, h1])]
-        exact fun c ⟨h1, h2⟩ => ⟨h1, fun v hv => hsub (h2 v hv)⟩)
-    hf hfb (t := s(W 0, W 1)) fun n => by
-      obtain ⟨e, hfin, he⟩ := Equiv.Perm.exists_extending_pair_of_finite (ι := Fin (n + 2))
-        (hW.comp Fin.val_injective) (hW'.comp Fin.val_injective)
-      have h := (hexch e hfin).comp
-        (u := fun ξ : Sym2 ℕ → E => (fun p : κ n => ξ (p.1.map W), ξ s(W 0, W 1)))
-        (by fun_prop)
-      have hc : ∀ p : κ n, (p.1.map W).map e = p.1.map W' := fun p => by
-        rw [Sym2.map_map]
-        exact Sym2.map_congr fun v hv => he ⟨v, p.2.1 v hv⟩
-      have ht : (s(W 0, W 1)).map e = s(W 0, W 1) := by
-        have e0 : e (W 0) = W' 0 := he ⟨0, by omega⟩
-        have e1 : e (W 1) = W' 1 := he ⟨1, by omega⟩
-        change s(e (W 0), e (W 1)) = s(W 0, W 1)
-        rw [e0, e1, ← h0, ← h1]
-      simp only [Function.comp_def, hc, ht] at h
-      exact h.symm
-  rwa [hU W hW _ rfl, hU W' hW' s(W 0, W 1) (by rw [h0, h1])] at key
-
-/-- **Lemma 1.6** [Panchenko, 2013]. For a weakly exchangeable array, an infinite set `V` of
-vertices containing two distinct vertices `j, j'`, and any set `C` of cells that contains all the
-cells with both vertices in `V` except `{j, j'}`, but not `{j, j'}` itself, knowing the entries in
-`C` is as good as knowing all the other entries for predicting `s {j, j'}`:
-`P[f (s {j, j'}) | F_C] = P[f (s {j, j'}) | F_{c ≠ {j, j'}}]` almost surely, for every bounded
-measurable `f`. -/
+/-- **Lemma 1.6** [Panchenko, 2013]. For a weakly exchangeable array over a countable set `T` of
+vertices, an infinite set `V` of vertices containing the vertices of the cell `t`, and any set `C`
+of cells that contains all the cells with both vertices in `V` except `t`, but not `t` itself,
+knowing the entries in `C` is as good as knowing all the other entries for predicting `s t`:
+`P[f (s t) | F_C] = P[f (s t) | F_{c ≠ t}]` almost surely, for every bounded measurable `f`. The
+book takes `t = {j, j'}` with `j ≠ j'`; the diagonal cells are allowed here. -/
 theorem condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable [IsFiniteMeasure P]
-    [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+    [StandardBorelSpace E] [Nonempty E] {T : Type*} [Countable T] {s : Sym2 T → Ω → E}
+    (hs : ∀ c, Measurable (s c))
+    (hexch : ∀ e : Equiv.Perm T, {v | e v ≠ v}.Finite →
       IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
-    {V : Set ℕ} (hV : V.Infinite) {j j' : ℕ} (hjj' : j ≠ j') (hj : j ∈ V) (hj' : j' ∈ V)
-    {C : Set (Sym2 ℕ)} (hC : {c | c ≠ s(j, j') ∧ ∀ v ∈ c, v ∈ V} ⊆ C) (hC' : s(j, j') ∉ C)
+    {V : Set T} (hV : V.Infinite) {t : Sym2 T} (ht : ∀ v ∈ t, v ∈ V)
+    {C : Set (Sym2 T)} (hC : {c | c ≠ t ∧ ∀ v ∈ c, v ∈ V} ⊆ C) (hC' : t ∉ C)
     {f : E → ℝ} (hf : Measurable f) (hfb : ∃ C, ∀ x, |f x| ≤ C) :
-    P[fun ω => f (s s(j, j') ω) | ⨆ c ∈ C, mE.comap (s c)] =ᵐ[P]
-      P[fun ω => f (s s(j, j') ω) | ⨆ c ∈ ({s(j, j')}ᶜ : Set (Sym2 ℕ)), mE.comap (s c)] := by
-  obtain ⟨W, hW, hWr, h0, h1⟩ := exists_enum_of_infinite hV hjj' hj hj'
-  obtain ⟨W', hW', hW'r, h0', h1'⟩ :=
-    exists_enum_of_infinite infinite_univ hjj' (mem_univ j) (mem_univ j')
-  have key := condExp_cells_ae_eq hs hexch hW hW' (h0.trans h0'.symm) (h1.trans h1'.symm)
-    (by rw [hW'r]; exact subset_univ _) hf hfb
-  rw [h0, h1, hWr, hW'r] at key
-  have hm₃ : (⨆ c ∈ ({s(j, j')}ᶜ : Set (Sym2 ℕ)), mE.comap (s c)) ≤ mΩ :=
-    iSup₂_le fun c _ => (hs c).comap_le
-  refine condExp_ae_eq_of_le_of_le (biSup_mono hC) (biSup_mono fun c hc hct => hC' (hct ▸ hc)) hm₃
-    ?_
-  simpa [mem_univ] using key
+    P[fun ω => f (s t ω) | ⨆ c ∈ C, mE.comap (s c)] =ᵐ[P]
+      P[fun ω => f (s t ω) | ⨆ c ∈ ({t}ᶜ : Set (Sym2 T)), mE.comap (s c)] := by
+  classical
+  obtain ⟨ι, hι, hr, hιt⟩ := hV.exists_injective_range_eq_of_finite_subset
+    (F := {v | v ∈ t}) (t.toFinset.finite_toSet.subset fun v hv => by simpa using hv) ht
+  have ht' : t.map ι = t := by
+    rw [Sym2.map_congr (g := id) hιt]; exact congrFun Sym2.map_id t
+  refine condExp_comp_ae_eq_compl_of_identDistrib hs
+    (identDistrib_sym2_map_injective_of_finite_perm hs hexch hι) ht' ?_ hC' hf hfb
+  rintro _ ⟨c, hc, rfl⟩
+  refine hC ⟨fun h => hc (Sym2.map.injective hι (h.trans ht'.symm)), fun v hv => ?_⟩
+  obtain ⟨a, -, rfl⟩ := Sym2.mem_map.1 hv
+  exact hr ▸ mem_range_self a
 
 end Lemma16
 
 section Decoupling
 
 /-- **Eq. (1.94).** Let `K` be a set of cells and `l i ∉ K` distinct cells such that each `l i` is a
-pair `{j, j'}` of vertices of an infinite vertex set `V` all of whose other cells lie in `K`.  For a
-weakly exchangeable array the entries `s (l i)` are conditionally independent given
-`F_K = σ(s c : c ∈ K)`: `P[∏ f i (s (l i)) | F_K] = ∏ P[f i (s (l i)) | F_K]` almost surely, for
-bounded measurable `f i`. -/
+pair of vertices of an infinite vertex set `V` all of whose other cells lie in `K`.  For a weakly
+exchangeable array over a countable vertex set the entries `s (l i)` are conditionally independent
+given `F_K = σ(s c : c ∈ K)`: `P[∏ f i (s (l i)) | F_K] = ∏ P[f i (s (l i)) | F_K]` almost surely,
+for bounded measurable `f i`. -/
 theorem condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable [IsFiniteMeasure P]
-    [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+    [StandardBorelSpace E] [Nonempty E] {T : Type*} [Countable T] {s : Sym2 T → Ω → E}
+    (hs : ∀ c, Measurable (s c))
+    (hexch : ∀ e : Equiv.Perm T, {v | e v ≠ v}.Finite →
       IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
-    {K : Set (Sym2 ℕ)} {ι : Type*} (t : Finset ι) (l : ι → Sym2 ℕ) (hl : InjOn l t)
+    {K : Set (Sym2 T)} {ι : Type*} (t : Finset ι) (l : ι → Sym2 T) (hl : InjOn l t)
     (hlK : ∀ i ∈ t, l i ∉ K)
-    (hrich : ∀ i ∈ t, ∃ (V : Set ℕ) (j j' : ℕ), V.Infinite ∧ j ≠ j' ∧ j ∈ V ∧ j' ∈ V ∧
-      l i = s(j, j') ∧ {c | c ≠ l i ∧ ∀ v ∈ c, v ∈ V} ⊆ K)
+    (hrich : ∀ i ∈ t, ∃ V : Set T, V.Infinite ∧ (∀ v ∈ l i, v ∈ V) ∧
+      {c | c ≠ l i ∧ ∀ v ∈ c, v ∈ V} ⊆ K)
     (f : ι → E → ℝ) (hf : ∀ i, Measurable (f i)) (hfb : ∀ i, ∃ C, ∀ x, |f i x| ≤ C) :
     P[fun ω => ∏ i ∈ t, f i (s (l i) ω) | ⨆ c ∈ K, mE.comap (s c)] =ᵐ[P]
       fun ω => ∏ i ∈ t, P[fun ω' => f i (s (l i) ω') | ⨆ c ∈ K, mE.comap (s c)] ω := by
   refine condExp_finset_prod_comp_eq_prod_condExp hs K t l hl hlK f hf hfb
     fun i hi K' hKK' hn => ?_
-  obtain ⟨V, j, j', hV, hjj', hj, hj', hli, hVK⟩ := hrich i hi
-  have hiK := hlK i hi
-  rw [hli] at hVK hn hiK ⊢
-  exact (condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable hs hexch hV hjj' hj hj'
+  obtain ⟨V, hV, hlV, hVK⟩ := hrich i hi
+  exact (condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable hs hexch hV hlV
     (hVK.trans hKK') hn (hf i) (hfb i)).trans
-    (condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable hs hexch hV hjj' hj hj' hVK
-      hiK (hf i) (hfb i)).symm
+    (condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable hs hexch hV hlV hVK (hlK i hi)
+      (hf i) (hfb i)).symm
 
 end Decoupling
 
@@ -406,7 +312,7 @@ theorem condExp_vertexData_ae_eq_integral [IsFiniteMeasure P] [StandardBorelSpac
         P[fun ω => g (s s(2 * a + 1, 2 * b + 1) ω) |
           ⨆ c ∈ ({s(2 * a + 1, 2 * b + 1)}ᶜ : Set (Sym2 ℕ)), mE.comap (s c)] :=
     fun D hD hD' => condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable hs hexch hV
-      (by omega) (Or.inr (Or.inl rfl)) (Or.inr (Or.inr rfl)) hD hD' hg ⟨C, hC⟩
+      (Sym2.ball.2 ⟨Or.inr (Or.inl rfl), Or.inr (Or.inr rfl)⟩) hD hD' hg ⟨C, hC⟩
   have h1 := (key _ hsub₁ hn₁).trans (key _ hsub₂ hn₂).symm
   have h2 : P[fun ω => g (s s(2 * a + 1, 2 * b + 1) ω) |
       ⨆ c ∈ range (Sym2.map (κ a)) ∪ range (Sym2.map (κ b)), mE.comap (s c)] =ᵐ[P]
@@ -469,10 +375,10 @@ theorem map_vertexData_eq_compProd [IsProbabilityMeasure P] [StandardBorelSpace 
       rw [hl i]
       exact (cells_vertexData hκ0 hκ1 (hne i)).1
     · intro i _
-      refine ⟨_, 2 * (ori i).1 + 1, 2 * (ori i).2 + 1, infinite_vertexSet _ _,
-        by have := hne i; omega, Or.inr (Or.inl rfl), Or.inr (Or.inr rfl), hl i, ?_⟩
       rw [hl i]
-      exact cells_vertexData_subset hκ0 hκ1 (hne i)
+      exact ⟨_, infinite_vertexSet (ori i).1 (ori i).2,
+        Sym2.ball.2 ⟨Or.inr (Or.inl rfl), Or.inr (Or.inr rfl)⟩,
+        cells_vertexData_subset hκ0 hκ1 (hne i)⟩
 
 end VertexData
 

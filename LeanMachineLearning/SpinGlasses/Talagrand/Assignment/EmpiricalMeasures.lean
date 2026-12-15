@@ -5,24 +5,63 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
-# The independent cavity laws for the assignment problem
+# The empirical measures and the independent cavity laws for the assignment problem
 
-The measures `μ'_N` and `ν'_N` of Section 7.5 are the laws of the ratio at a newly added
-column and row. The auxiliary weights can be supplied by resampling a coordinate outside the
-original rectangle in the same finite product probability space.
+Let `a` be an `ι × κ` matrix of i.i.d. uniform-cost weights at scale `γ`. This file gives the
+common notation for the four measures of Section 7.5 of Talagrand's *Mean Field Models for Spin
+Glasses* (Volume I). The book takes `ι = {1, …, N}`, `κ = {1, …, ⌊N(1 + α)⌋}` and `γ = β N`.
+
+* `colRatioEmpirical[a]` and `rowRatioEmpirical[a]` are the empirical measures `μ_N` and `ν_N` of
+  the column ratios and of the row ratios of `a`.
+* `muPrime[ι, κ, γ]` and `nuPrime[ι, κ, γ]` are the laws `μ'_N` and `ν'_N` of
+  `(1 + ∑ₖ c(k) w(k))⁻¹` and `(∑ⱼ r(j) u(j))⁻¹`, where `w` and `u` are the row and column ratios
+  of `a`, and `c` and `r` are fresh weights, independent of `a`.
+
+The laws `μ'_N` and `ν'_N` are probability measures by instance inference. They are carried by
+`[0, 1]` and `[0, ∞)` (`muPrime_Icc`, `nuPrime_Ici`). They are also the laws of the ratio at a
+newly added column and row (`map_cavityU_insert_eq_map_inv_one_add`,
+`map_cavityW_insert_eq_map_inv_sum`). The auxiliary weights can be supplied by resampling a
+coordinate outside the original rectangle in the same finite product probability space.
 -/
 
 @[expose] public section
 
 open Finset MeasureTheory
-open scoped EmbeddingSum
+open scoped EmbeddingSum SpinGlasses.Assignment
 
 namespace SpinGlasses
+
+namespace Assignment
+
+/-- The empirical measure `μ_N` of the column ratios of the matrix `a`. -/
+scoped notation "colRatioEmpirical[" a "]" =>
+  empiricalMeasure fun j => colRatio[a](Finset.univ, Finset.univ, j)
+
+/-- The empirical measure `ν_N` of the row ratios of the matrix `a`. -/
+scoped notation "rowRatioEmpirical[" a "]" =>
+  empiricalMeasure fun i => rowRatio[a](Finset.univ, Finset.univ, i)
+
+/-- The auxiliary law `μ'_N`: the law of `(1 + ∑ₖ c(k) w(k))⁻¹` for fresh weights `c`, where `w`
+are the row ratios of an independent `ι × κ` matrix of weights at scale `γ`. -/
+scoped macro "muPrime[" ι:term ", " κ:term ", " γ:term "]" : term =>
+  `((weightMatrixLaw[$ι, $κ, $γ].prod (Measure.pi fun _ : $ι => weightLaw[$γ])).map fun p =>
+    (1 + ∑ k, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹)
+
+/-- The auxiliary law `ν'_N`: the law of `(∑ⱼ r(j) u(j))⁻¹` for fresh weights `r`, where `u` are
+the column ratios of an independent `ι × κ` matrix of weights at scale `γ`. -/
+scoped macro "nuPrime[" ι:term ", " κ:term ", " γ:term "]" : term =>
+  `((weightMatrixLaw[$ι, $κ, $γ].prod (Measure.pi fun _ : $κ => weightLaw[$γ])).map fun p =>
+    (∑ j, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
+
+end Assignment
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ] {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
 
@@ -95,5 +134,29 @@ theorem map_cavityW_insert_eq_map_inv_sum [DecidableEq ι] [DecidableEq κ]
   rw [hformula]
   congr 1
   exact sum_congr rfl fun l _ => by simp only [U, Function.update_self, hZ]
+
+/-! ### Supports of the auxiliary laws -/
+
+section Support
+
+variable {γ : ℝ}
+
+/-- The law `μ'_N` is carried by `[0, 1]`. -/
+theorem muPrime_Icc [DecidableEq ι] (hγ : 0 ≤ γ) : muPrime[ι, κ, γ] (Set.Icc (0 : ℝ) 1) = 1 := by
+  refine map_eq_one_of_ae_mem (by fun_prop) measurableSet_Icc ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_forall_forall_pos_weightMatrixLaw hγ),
+    Measure.quasiMeasurePreserving_snd.ae (ae_forall_pos_pi_weightLaw hγ)] with p h₁ h₂
+  have h : 0 ≤ ∑ k, p.2 k * rowRatio[p.1](univ, univ, k) :=
+    sum_nonneg fun k _ => mul_nonneg (h₂ k).le (rowRatio_nonneg h₁ _ _ k)
+  exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
+
+/-- The law `ν'_N` is carried by `[0, ∞)`. -/
+theorem nuPrime_Ici [DecidableEq κ] (hγ : 0 ≤ γ) : nuPrime[ι, κ, γ] (Set.Ici (0 : ℝ)) = 1 := by
+  refine map_eq_one_of_ae_mem (by fun_prop) measurableSet_Ici ?_
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae (ae_forall_forall_pos_weightMatrixLaw hγ),
+    Measure.quasiMeasurePreserving_snd.ae (ae_forall_pos_pi_weightLaw hγ)] with p h₁ h₂
+  exact inv_nonneg.2 (sum_nonneg fun j _ => mul_nonneg (h₂ j).le (colRatio_mem_Icc h₁ _ _ j).1)
+
+end Support
 
 end SpinGlasses

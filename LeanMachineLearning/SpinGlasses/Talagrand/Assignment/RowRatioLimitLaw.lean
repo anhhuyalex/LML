@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowSumNegativeMoment
@@ -146,8 +147,8 @@ theorem ae_pos_and_integrable_of_isRowRatioLimitLaw (hα : 0 < α) (hβ0 : 0 < �
       ((integrable_map_measure aestronglyMeasurable_id (hf N).aemeasurable).2 hi)
   have hν_supp : ν (Set.Ici (0 : ℝ)) = 1 :=
     measure_eq_one_of_tendsto_transportCost_edist_sq hΔ isClosed_Ici (hev.mono fun N hN =>
-      (mem_ae_iff_prob_eq_one measurableSet_Ici).1 ((ae_map_iff (hf N).aemeasurable
-        measurableSet_Ici).2 (hN.2.1.mono fun a ha => inv_nonneg.2 ha.le)))
+      map_eq_one_of_ae_mem (hf N).aemeasurable measurableSet_Ici
+        (hN.2.1.mono fun a ha => inv_nonneg.2 ha.le))
   have hball (t : ℝ) (ht : 0 < t) : ν (Set.Iic t) ≤ ENNReal.ofReal ((α / β + 1) * t) := by
     refine measure_Iic_le_of_tendsto_transportCost_edist_sq hΔ (fun t ht => ?_) ht
     filter_upwards [hev, hratio.eventually (Iic_mem_nhds (lt_add_one (α / β)))] with N hN hle

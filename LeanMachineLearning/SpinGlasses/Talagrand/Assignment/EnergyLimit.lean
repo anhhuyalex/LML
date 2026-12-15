@@ -10,6 +10,7 @@ import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogKernelIntegral
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
+import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralAverage
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
@@ -70,10 +71,6 @@ column ratios of the matrix `a` and `x` is a row of i.i.d. weights at scale `γ`
 local notation "extraRowMean[" h ", " a ", " γ "]" =>
   ∫ x : _ → ℝ, ∑ j, h (x j) * (x j * colRatio[a](Finset.univ, Finset.univ, j) /
     ∑ l, x l * colRatio[a](Finset.univ, Finset.univ, l)) ∂(Measure.pi fun _ => weightLaw[γ])
-
-/-- The empirical measure of the column ratios. -/
-local notation "colRatioEmpirical[" a "]" =>
-  empiricalMeasure fun j => colRatio[a](Finset.univ, Finset.univ, j)
 
 /-- The mean over the columns of `E φ(u_j / ∑_l x_l u_l)`. -/
 local notation "extraRowAvg[" φ ", " m ", " a ", " γ "]" =>
@@ -445,11 +442,8 @@ private theorem colRatio_univ_mem_Icc_and_sum {n m : ℕ} (hnm : n ≤ m) {a : F
     0 ≤ (fun j => colRatio[a](Finset.univ, Finset.univ, j)) ∧
       (fun j => colRatio[a](Finset.univ, Finset.univ, j)) ≤ 1 ∧
       ∑ j, colRatio[a](Finset.univ, Finset.univ, j) = ((m - n : ℕ) : ℝ) := by
-  refine ⟨fun j => embeddingSum_erase_div_nonneg fun x _ y _ => (ha x y).le,
-    fun j => embeddingSum_erase_div_le_one fun x _ y _ => (ha x y).le, ?_⟩
-  simpa using sum_embeddingSum_erase_div a
-    (Finset.embeddingSum_pos (S := Finset.univ) (T := Finset.univ) (fun x _ y _ => ha x y)
-      (by simpa using hnm)).ne'
+  refine ⟨fun j => (colRatio_mem_Icc ha _ _ j).1, fun j => (colRatio_mem_Icc ha _ _ j).2, ?_⟩
+  simpa using sum_colRatio (S := Finset.univ) (T := Finset.univ) ha (by simpa using hnm)
 
 /-- The sum `∑_j h(x_j) x_j u_j / ∑_l x_l u_l` is integrable over the row `x` and the matrix: it is
 a.s. a weighted average of the bounded numbers `h(x_j)`. -/
@@ -552,17 +546,6 @@ private theorem tendsto_cavity_comparison_error (hα : 0 < α) (K₁ L₁ β : �
     rw [Nat.cast_sub (by omega), mul_sub, inv_mul_cancel₀ hm, div_eq_inv_mul (n : ℝ)]
   have h := (((e1.add e2).const_mul K₁).add ((e3.pow 2).const_mul (L₁ * β ^ 2))).const_mul 2
   simpa only [add_zero, mul_zero, zero_pow two_ne_zero] using h
-
-/-- A function is at most its lower integral plus `ε` at some point of every set of full measure. -/
-private theorem exists_and_le_lintegral_add {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {p : Ω → Prop} (hp : ∀ᵐ ω ∂P, p ω) (f : Ω → ℝ≥0∞) {ε : ℝ≥0∞}
-    (hε : ε ≠ 0) : ∃ ω, p ω ∧ f ω ≤ ∫⁻ ω, f ω ∂P + ε := by
-  rcases eq_or_ne (∫⁻ ω, f ω ∂P) ⊤ with h | h
-  · exact hp.exists.imp fun ω hω => ⟨hω, by simp [h]⟩
-  by_contra! hlt
-  have h1 := lintegral_mono_ae (hp.mono fun ω hω => (hlt ω hω).le)
-  rw [lintegral_const, measure_univ, mul_one] at h1
-  exact (ENNReal.lt_add_right h hε).not_ge h1
 
 /-- **The limit of the empirical measures of the column ratios.** If the empirical measures of the
 column ratios of the `n × m` system converge to `μ` in `Δ`, in mean, then `μ` is carried by `[0, 1]`

@@ -201,6 +201,23 @@ theorem ae_tendsto_mean_aldousHoover_diag (hτ : Measurable τ)
   rw [hI] at hm
   simpa [G, sq] using hm
 
+/-- A measurable `τ` whose sections `τ (w, a, ·, ·)` are square-integrable for almost every `(w, a)`
+can be changed to `0` on the other sections, so that all sections are square-integrable. -/
+private theorem exists_measurable_integrable_section (hτ : Measurable τ)
+    (hint : ∀ᵐ q ∂(ν.prod ν),
+      Integrable (fun p : X × X => τ (q.1, q.2, p.1, p.2) ^ 2) (ν.prod ν)) :
+    ∃ τ' : X × X × X × X → ℝ, Measurable τ' ∧
+      (∀ q : X × X, Integrable (fun p : X × X => τ' (q.1, q.2, p.1, p.2) ^ 2) (ν.prod ν)) ∧
+      ∀ᵐ q ∂(ν.prod ν), ∀ p : X × X, τ' (q.1, q.2, p) = τ (q.1, q.2, p) := by
+  classical
+  refine ⟨fun y => if Integrable (fun p : X × X => τ (y.1, y.2.1, p.1, p.2) ^ 2) (ν.prod ν)
+      then τ y else 0,
+    Measurable.ite ((measurableSet_integrable_section ν hτ).preimage
+      (show Measurable fun y : X × X × X × X => (y.1, y.2.1) by fun_prop)) hτ measurable_const,
+    fun q => ?_, hint.mono fun q hq p => ite_eq_left hq⟩
+  by_cases hq : Integrable (fun p : X × X => τ (q.1, q.2, p.1, p.2) ^ 2) (ν.prod ν) <;>
+    simp [hq]
+
 /-- **The empirical covariance of an Aldous–Hoover array with square-integrable `τ`.**  Let
 `τ` be measurable such that `τ (w, a, ·, ·)` is square-integrable for almost every `(w, a)`.
 There are measurable `h : X³ → ℝ` (the partial integral
@@ -220,90 +237,37 @@ theorem exists_ae_tendsto_mean_aldousHoover (hτ : Measurable τ)
               τ (m.1.1, m.1.2 l', m.2 (Sum.inl i), m.2 (Sum.inr (l', i)))) atTop
           (𝓝 ((∫ v, h (m.1.1, m.1.2 l, v) * h (m.1.1, m.1.2 l', v) ∂ν) +
             if l = l' then a (m.1.1, m.1.2 l) else 0)) := by
-  classical
-  set Gd : Set (X × X) := {q | Integrable (fun p : X × X => τ (q.1, q.2, p.1, p.2) ^ 2)
-    (ν.prod ν)} with hGd
-  have hGdm : MeasurableSet Gd := measurableSet_integrable_section ν hτ
-  have hGd_ae : ∀ᵐ q ∂(ν.prod ν), q ∈ Gd := hint
-  -- truncate `τ` off the bad set
-  set τ' : X × X × X × X → ℝ := fun y => if (y.1, y.2.1) ∈ Gd then τ y else 0 with hτ'
-  have hτ'm : Measurable τ' :=
-    Measurable.ite (hGdm.preimage (by fun_prop)) hτ measurable_const
-  have hslice : ∀ q : X × X, Integrable (fun p : X × X => τ' (q.1, q.2, p.1, p.2) ^ 2) (ν.prod ν) :=
-    fun q => by
-      by_cases hq : q ∈ Gd
-      · have : (fun p : X × X => τ' (q.1, q.2, p.1, p.2) ^ 2) =
-            fun p => τ (q.1, q.2, p.1, p.2) ^ 2 := by
-          funext p; simp [hτ', hq]
-        rw [this]
-        exact hq
-      · have : (fun p : X × X => τ' (q.1, q.2, p.1, p.2) ^ 2) = fun _ => 0 := by
-          funext p; simp [hτ', hq]
-        rw [this]; exact integrable_zero _ _ _
-  set h : X × X × X → ℝ := fun q => ∫ x, τ' (q.1, q.2.1, q.2.2, x) ∂ν with hh
-  set D : X × X → ℝ := fun q => ∫ z : X × X, τ' (q.1, q.2, z.1, z.2) ^ 2 ∂(ν.prod ν) with hD
-  set a : X × X → ℝ := fun q => D q - ∫ v, h (q.1, q.2, v) ^ 2 ∂ν with ha
-  have hhm : Measurable h := by
-    have : Measurable fun p : (X × X × X) × X => τ' (p.1.1, p.1.2.1, p.1.2.2, p.2) :=
-      hτ'm.comp (by fun_prop)
-    exact this.integral_prod_right'
-  have hDm : Measurable D := by
-    have : Measurable fun p : (X × X) × (X × X) => τ' (p.1.1, p.1.2, p.2.1, p.2.2) ^ 2 :=
-      (hτ'm.comp (by fun_prop)).pow_const 2
-    exact this.integral_prod_right'
+  obtain ⟨τ', hτ'm, hslice, hτ'⟩ := exists_measurable_integrable_section ν hτ hint
+  let h : X × X × X → ℝ := fun q => ∫ x, τ' (q.1, q.2.1, q.2.2, x) ∂ν
+  let D : X × X → ℝ := fun q => ∫ z : X × X, τ' (q.1, q.2, z.1, z.2) ^ 2 ∂(ν.prod ν)
+  have hhm : Measurable h :=
+    (show Measurable fun p : (X × X × X) × X => τ' (p.1.1, p.1.2.1, p.1.2.2, p.2) from
+      hτ'm.comp (by fun_prop)).integral_prod_right'
+  have hDm : Measurable D :=
+    (show Measurable fun p : (X × X) × (X × X) => τ' (p.1.1, p.1.2, p.2.1, p.2.2) ^ 2 from
+      (hτ'm.comp (by fun_prop)).pow_const 2).integral_prod_right'
+  have hh2m : Measurable fun q : X × X => ∫ v, h (q.1, q.2, v) ^ 2 ∂ν :=
+    (show Measurable fun p : (X × X) × X => h (p.1.1, p.1.2, p.2) ^ 2 from
+      (hhm.comp (by fun_prop)).pow_const 2).integral_prod_right'
   have hjens : ∀ q : X × X, Integrable (fun v => h (q.1, q.2, v) ^ 2) ν ∧
       ∫ v, h (q.1, q.2, v) ^ 2 ∂ν ≤ D q := fun q =>
     integrable_sq_integral_prod (μV := ν) (μX := ν)
       (f := fun z : X × X => τ' (q.1, q.2, z.1, z.2)) (hτ'm.comp (by fun_prop)) (hslice q)
-  have ham : Measurable a := by
-    have : Measurable fun p : (X × X) × X => h (p.1.1, p.1.2, p.2) ^ 2 :=
-      (hhm.comp (by fun_prop)).pow_const 2
-    exact hDm.sub this.integral_prod_right'
-  have hG_ae : ∀ᵐ m ∂((ν.prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-      (Measure.infinitePi fun _ : ℕ ⊕ ℕ × ℕ => ν)), ∀ l : ℕ, (m.1.1, m.1.2 l) ∈ Gd := by
-    exact ae_all_iff.2 fun l => ((measurePreserving_prodMk_eval ν l).comp
-      measurePreserving_fst).quasiMeasurePreserving.ae hGd_ae
-  have hoff : ∀ l l' : ℕ, ∀ᵐ m ∂((ν.prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-      (Measure.infinitePi fun _ : ℕ ⊕ ℕ × ℕ => ν)), l ≠ l' → Tendsto (fun n : ℕ =>
-        (n : ℝ)⁻¹ * ∑ i ∈ range n,
-          τ' (m.1.1, m.1.2 l, m.2 (Sum.inl i), m.2 (Sum.inr (l, i))) *
-            τ' (m.1.1, m.1.2 l', m.2 (Sum.inl i), m.2 (Sum.inr (l', i)))) atTop
-        (𝓝 (∫ v, (∫ x, τ' (m.1.1, m.1.2 l, v, x) ∂ν) * ∫ x, τ' (m.1.1, m.1.2 l', v, x) ∂ν ∂ν)) :=
-    fun l l' => by
-      by_cases hll' : l = l'
-      · exact Filter.Eventually.of_forall fun m h => absurd hll' h
-      · exact (ae_tendsto_mean_aldousHoover_offDiag ν hτ'm (Filter.Eventually.of_forall hslice)
-          hll').mono fun m hm _ => hm
-  have hdg := fun l => ae_tendsto_mean_aldousHoover_diag ν hτ'm
-    (Filter.Eventually.of_forall hslice) l
-  refine ⟨h, a, hhm, ham, fun q => ?_, fun q => (hjens q).1, ?_⟩
-  · have := (hjens q).2
-    simp only [ha]
-    linarith
-  · have h1 := ae_all_iff.2 fun l => ae_all_iff.2 fun l' => hoff l l'
-    have h2 := ae_all_iff.2 hdg
-    filter_upwards [hG_ae, h1, h2] with m hG hm1 hm2 l l'
-    have hsum : (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n,
-          τ (m.1.1, m.1.2 l, m.2 (Sum.inl i), m.2 (Sum.inr (l, i))) *
-            τ (m.1.1, m.1.2 l', m.2 (Sum.inl i), m.2 (Sum.inr (l', i)))) =
-        fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n,
-          τ' (m.1.1, m.1.2 l, m.2 (Sum.inl i), m.2 (Sum.inr (l, i))) *
-            τ' (m.1.1, m.1.2 l', m.2 (Sum.inl i), m.2 (Sum.inr (l', i))) := by
-      funext n
-      simp [hτ', hG l, hG l']
-    rw [hsum]
-    by_cases hll' : l = l'
-    · subst hll'
-      have hv : (∫ v, h (m.1.1, m.1.2 l, v) * h (m.1.1, m.1.2 l, v) ∂ν) +
-          (if l = l then a (m.1.1, m.1.2 l) else 0) = D (m.1.1, m.1.2 l) := by
-        have : (fun v => h (m.1.1, m.1.2 l, v) * h (m.1.1, m.1.2 l, v)) =
-            fun v => h (m.1.1, m.1.2 l, v) ^ 2 := funext fun v => (sq _).symm
-        simp only [ite_true, ha, this]
-        ring
-      rw [hv]
-      exact hm2 l
-    · simp only [hll', ite_false, add_zero]
-      exact hm1 l l' hll'
+  refine ⟨h, fun q => D q - ∫ v, h (q.1, q.2, v) ^ 2 ∂ν, hhm, hDm.sub hh2m,
+    fun q => sub_nonneg.2 (hjens q).2, fun q => (hjens q).1, ?_⟩
+  have heq := ae_all_iff.2 fun l => ((measurePreserving_prodMk_eval ν l).comp
+    (measurePreserving_fst (ν := Measure.infinitePi fun _ : ℕ ⊕ ℕ × ℕ => ν))
+    ).quasiMeasurePreserving.ae hτ'
+  have hoff := ae_all_iff.2 fun l => ae_all_iff.2 fun l' => ae_all_iff.2 fun hll' : l ≠ l' =>
+    ae_tendsto_mean_aldousHoover_offDiag ν hτ'm (ae_of_all _ hslice) hll'
+  have hdiag := ae_all_iff.2 (ae_tendsto_mean_aldousHoover_diag ν hτ'm (ae_of_all _ hslice))
+  filter_upwards [heq, hoff, hdiag] with m hm hm1 hm2 l l'
+  simp only [comp_apply] at hm
+  simp only [← hm]
+  by_cases hll' : l = l'
+  · subst hll'
+    simpa only [ite_true, ← sq, add_sub_cancel] using hm2 l
+  · simpa only [hll', ite_false, add_zero] using hm1 l l' hll'
 
 /-- **Square-integrable sections from a finite empirical limit.**  If the empirical second moments
 `n⁻¹ ∑_{i<n} τ (w, u_0, v_i, x_{0, i})²` converge to a finite limit almost surely, then

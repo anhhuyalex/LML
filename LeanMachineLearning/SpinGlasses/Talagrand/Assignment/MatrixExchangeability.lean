@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowCo
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import Mathlib.Probability.IdentDistrib
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOfIntegral
 
 /-!
 # Exchangeability of the assignment problem (Talagrand, Chapter 7)
@@ -250,19 +251,6 @@ section Empirical
 variable [MeasurableSpace R] [MeasurableAdd₂ R] [MeasurableMul₂ R] [MeasurableDiv₂ R]
   [IsProbabilityMeasure μ] {φ}
 
-private theorem map_eq_of_integral_comp_eq {Ω Y : Type*} [MeasurableSpace Ω] [MeasurableSpace Y]
-    {P : Measure Ω} [IsFiniteMeasure P] {g h : Ω → Y} (hg : Measurable g) (hh : Measurable h)
-    (hG : ∀ G : Y → ℝ, ∫ ω, G (g ω) ∂P = ∫ ω, G (h ω) ∂P) :
-    P.map g = P.map h := by
-  ext s hs
-  apply (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (measure_ne_top _ _)).1
-  rw [← measureReal_def, ← measureReal_def, ← integral_indicator_one hs,
-    ← integral_indicator_one hs]
-  have hI : Measurable (s.indicator (1 : Y → ℝ)) := measurable_one.indicator hs
-  rw [integral_map hg.aemeasurable hI.aestronglyMeasurable,
-    integral_map hh.aemeasurable hI.aestronglyMeasurable]
-  exact hG _
-
 omit [DecidableEq ι] in
 /-- The expected empirical law of the column cavity ratios is the law of any chosen
 remaining column, as used for the measure (7.59). -/
@@ -281,7 +269,8 @@ theorem bind_empiricalMeasure_cavityU_eq_map (hφ : Measurable φ) (j : T) :
     exact ((measurable_embeddingSum S (T.erase k.1)).comp hmφ).div
       ((measurable_embeddingSum S T).comp hmφ)
   exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
-    map_eq_of_integral_comp_eq (hm k) (hm j) (integral_cavityU_eq μ φ k.2 j.2)
+    map_eq_map_of_forall_integral_comp_eq (hm k).aemeasurable (hm j).aemeasurable
+      (integral_cavityU_eq μ φ k.2 j.2)
 
 omit [DecidableEq κ] in
 /-- The expected empirical law of the row cavity ratios is the law of any chosen
@@ -301,7 +290,8 @@ theorem bind_empiricalMeasure_cavityW_eq_map (hφ : Measurable φ) (i : S) :
     exact ((measurable_embeddingSum (S.erase k.1) T).comp hmφ).div
       ((measurable_embeddingSum S T).comp hmφ)
   exact bind_empiricalMeasure_eq_of_map_eq _ (measurable_pi_iff.2 hm) fun k =>
-    map_eq_of_integral_comp_eq (hm k) (hm i) (integral_cavityW_eq μ φ k.2 i.2)
+    map_eq_map_of_forall_integral_comp_eq (hm k).aemeasurable (hm i).aemeasurable
+      (integral_cavityW_eq μ φ k.2 i.2)
 
 end Empirical
 

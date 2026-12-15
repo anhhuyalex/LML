@@ -22,6 +22,8 @@ bijections is equivalent.
   permutation moving finitely many elements.
 * `Function.Injective.exists_perm_finite_eqOn`: an injection agrees on a finite set with a
   permutation moving finitely many elements.
+* `Set.Infinite.exists_injective_range_eq_of_finite_subset`: an infinite set is the range of an
+  injection which fixes finitely many of its elements.
 * `ProbabilityTheory.identDistrib_comp_of_forall_finset`: the general statement, for a family with
   an arbitrary index type and an arbitrary re-indexing.
 * `ProbabilityTheory.identDistrib_comp_of_finite_perm`: two finite re-indexings have the same law.
@@ -63,6 +65,38 @@ theorem Function.Injective.exists_perm_finite_eqOn {T : Type*} {ι : T → T} (h
   obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (ι := J) (a := Subtype.val)
     Subtype.val_injective (hι.comp Subtype.val_injective)
   exact ⟨σ, hσ, fun t ht => h ⟨t, ht⟩⟩
+
+/-- An infinite subset `V` of a countable type is the range of an injection which fixes a given
+finite subset of `V` pointwise. -/
+theorem Set.Infinite.exists_injective_range_eq_of_finite_subset {T : Type*} [Countable T]
+    {V F : Set T} (hV : V.Infinite) (hF : F.Finite) (hFV : F ⊆ V) :
+    ∃ ι : T → T, Injective ι ∧ range ι = V ∧ ∀ x ∈ F, ι x = x := by
+  classical
+  have : Infinite T := (hV.mono (subset_univ V)).to_subtype |>.of_injective _
+    (Equiv.Set.univ T).injective
+  have : Infinite ↥Fᶜ := hF.infinite_compl.to_subtype
+  have : Infinite ↥(V \ F) := (hV.sdiff hF).to_subtype
+  obtain ⟨e⟩ := nonempty_equiv_of_countable (α := ↥Fᶜ) (β := ↥(V \ F))
+  have h1 (x : T) (h : x ∉ F) : (e ⟨x, h⟩ : T) ∈ V \ F := (e ⟨x, h⟩).2
+  refine ⟨fun x => if h : x ∈ F then x else e ⟨x, h⟩, fun x y hxy => ?_, ?_,
+    fun x hx => dite_eq_left hx⟩
+  · by_cases hx : x ∈ F <;> by_cases hy : y ∈ F <;> simp only [hx, hy, dite_true, dite_false] at hxy
+    · exact hxy
+    · exact absurd (hxy ▸ hx) (h1 y hy).2
+    · exact absurd (hxy ▸ hy) (h1 x hx).2
+    · exact congrArg Subtype.val (e.injective (Subtype.ext hxy))
+  · ext x
+    refine ⟨?_, fun hx => ?_⟩
+    · rintro ⟨y, rfl⟩
+      by_cases hy : y ∈ F
+      · simpa [hy] using hFV hy
+      · simpa [hy] using (h1 y hy).1
+    · by_cases hxF : x ∈ F
+      · exact ⟨x, dite_eq_left hxF⟩
+      · refine ⟨e.symm ⟨x, hx, hxF⟩, ?_⟩
+        have := (e.symm ⟨x, hx, hxF⟩).2
+        simp only [mem_compl_iff] at this
+        simp [this]
 
 namespace ProbabilityTheory
 

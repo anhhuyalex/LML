@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
@@ -14,10 +15,12 @@ import Mathlib.Algebra.Order.Chebyshev
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapEqOneOfAeMem
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostPartition
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
 
 /-!
 # Cavity operators A and B for the assignment problem (Talagrand, Section 7.6)
@@ -117,10 +120,8 @@ private lemma two_mul_ofReal_add_ofReal_mul_two_mul (a b : ℝ) (x : ℝ≥0∞)
 theorem measure_map_inv_one_add_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {S : Ω → ℝ} (hS : AEMeasurable S P) (h0 : ∀ᵐ ω ∂P, 0 ≤ S ω) :
     (P.map fun ω => (1 + S ω)⁻¹) (Icc (0 : ℝ) 1) = 1 := by
-  have hm : AEMeasurable (fun ω => (1 + S ω)⁻¹) P := (hS.const_add 1).inv
-  refine (mem_ae_iff_prob_eq_one measurableSet_Icc).1
-    ((ae_map_iff hm measurableSet_Icc).2 (h0.mono fun ω hω => ?_))
-  exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
+  refine map_eq_one_of_ae_mem (hS.const_add 1).inv measurableSet_Icc (h0.mono fun ω hω => ?_)
+  exact ⟨inv_nonneg.2 (by linarith), inv_le_one_of_one_le₀ (by linarith)⟩
 
 /-! ### Limits of sampling laws in the quadratic transport cost -/
 
@@ -219,12 +220,6 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
     congr 3
     field_simp; ring
   exact ⟨hprob, hsupp, hmom⟩
-
-/-- A probability measure on a bounded interval has an integrable first moment. -/
-theorem integrable_id_of_measure_Icc {θ : Measure ℝ} [IsProbabilityMeasure θ] {a b : ℝ}
-    (hθ : θ (Icc a b) = 1) : Integrable (fun x : ℝ => x) θ :=
-  Integrable.of_mem_Icc a b measurable_id.aemeasurable
-    ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hθ)
 
 /-- **Raising the mean of a family in `[0, 1]`.** A family `w` in `[0, 1]` with mean `m` can be
 changed to a family in `[0, 1]` with mean `max m c`, at quadratic cost at most `max m c - m`. The
@@ -521,38 +516,6 @@ end RowRatioLimitLaw
 /-! ### Section 2: The column-ratio limit law, operator `B` (Talagrand, Proposition 7.6.5) -/
 
 section ColumnRatioLimitLaw
-
-/-- **Second moment of a weighted sum of independent copies.** If `D` has mean at most `d₁` in
-absolute value and second moment at most `d₂`, and the `x k` are independent of law `ν`, then
-`E (∑ D(x k) w k)² ≤ d₂ ∑ w² + d₁² (∑ w)²`. -/
-theorem lintegral_sq_sum_comp_mul_le {ι E : Type*} [Fintype ι] [MeasurableSpace E]
-    {ν : Measure E} [IsProbabilityMeasure ν] {D : E → ℝ} (hDm : Measurable D) (hD : MemLp D 2 ν)
-    {d₁ d₂ : ℝ} (hd₁ : |∫ z, D z ∂ν| ≤ d₁) (hd₂ : ∫ z, D z ^ 2 ∂ν ≤ d₂) (w : ι → ℝ) :
-    ∫⁻ x, ENNReal.ofReal ((∑ k, D (x k) * w k) ^ 2) ∂(Measure.pi fun _ : ι => ν) ≤
-      ENNReal.ofReal (d₂ * ∑ k, w k ^ 2 + d₁ ^ 2 * (∑ k, w k) ^ 2) := by
-  set P := Measure.pi fun _ : ι => ν
-  have hmp : ∀ k, MeasurePreserving (fun x : ι → E => x k) P ν :=
-    measurePreserving_eval fun _ : ι => ν
-  have hL2 : ∀ k, MemLp (fun x : ι → E => D (x k)) 2 P := fun k =>
-    hD.comp_measurePreserving (hmp k)
-  have hmean : ∀ k, ∫ x, D (x k) ∂P = ∫ z, D z ∂ν := fun k => by
-    rw [← (hmp k).map_eq, integral_map (hmp k).measurable.aemeasurable hDm.aestronglyMeasurable]
-  have hvar : ∀ k, Var[fun x : ι → E => D (x k); P] ≤ d₂ := fun k => by
-    refine (variance_le_expectation_sq (hL2 k).aestronglyMeasurable).trans (le_trans ?_ hd₂)
-    rw [← (hmp k).map_eq, integral_map (hmp k).measurable.aemeasurable
-      (hDm.pow_const 2).aestronglyMeasurable]
-    rfl
-  have hind : Pairwise fun k l : ι =>
-      IndepFun (fun x : ι → E => D (x k)) (fun x : ι → E => D (x l)) P := fun k l hkl =>
-    (iIndepFun_pi (μ := fun _ : ι => ν) (X := fun _ => D) fun _ => hDm.aemeasurable).indepFun hkl
-  simp only [mul_comm (D _)]
-  have hint : Integrable (fun x : ι → E => (∑ k, w k * D (x k)) ^ 2) P :=
-    (memLp_finsetSum (f := fun k (x : ι → E) => w k * D (x k)) univ
-      fun k _ => (hL2 k).const_mul (w k)).integrable_sq
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (Eventually.of_forall fun _ => sq_nonneg _)]
-  refine ENNReal.ofReal_le_ofReal ((integral_sq_sum_mul_le hind hL2 hmean hvar w).trans ?_)
-  have hd₁_sq : (∫ z, D z ∂ν) ^ 2 ≤ d₁ ^ 2 := sq_le_sq.2 (hd₁.trans (le_abs_self d₁))
-  gcongr
 
 /-- **Block repetition for the `B`-operator** (the analogue of Proposition 7.6.8 for `B`).
 Repeating each `w k` exactly `R` times and scaling `γ` to `γ R` changes the law of

@@ -21,7 +21,7 @@ estimates of `ForMathlib/Probability/Distributions/Gaussian/GramApproximation/Fi
 
 * `SpinGlasses.sk_increment_bounds`: the *a priori* bounds
   `log 2 - β²/2 ≤ A_N ≤ log 2 + β²` (Jensen), which remove the boundedness hypotheses from the
-  Cesàro bound `SpinGlasses.liminf_increment_le_liminf_free_energy_of_pos`:
+  Cesàro bound `SpinGlasses.sk_liminf_increment_le_liminf_free_energy`:
   `liminf A_N ≤ liminf F_N`.
 * `SpinGlasses.abs_increment_sub_integral_overlap_le` (Eq. (1.73)): for every `ε > 0`,
   `A_N` is within `ε` of the `u`-average of a Gibbs average of a bounded continuous function of the
@@ -248,7 +248,7 @@ include hH
 Eq. (1.58), `A_N` is the `u`-average of `𝔼_ζ log ⟨2 cosh (β z)⟩' - 𝔼_v log ⟨exp (β y)⟩'`, and by
 Jensen `log 2 ≤ 𝔼 log ⟨2 cosh (β z)⟩' ≤ log 2 + β² a_N` while `0 ≤ 𝔼 log ⟨exp (β y)⟩' ≤ β² a_N / 2`,
 with `a_N = N / (N + 1) ≤ 1`. -/
-theorem sk_increment_bounds {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N) :
+theorem sk_increment_bounds {β : ℝ} {N : ℕ} (hN : 0 < N) :
     Real.log 2 - β ^ 2 / 2 ≤ (∫ G, Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ)) ∂𝒢[N + 1]) -
         ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N] ∧
       (∫ G, Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ)) ∂𝒢[N + 1]) -
@@ -295,16 +295,16 @@ theorem sk_increment_bounds {β : ℝ} (hβ : 0 < β) {N : ℕ} (hN : 0 < N) :
 
 /-- **The Cesàro bound without boundedness hypotheses** (`liminf_N A_N ≤ liminf_N F_N`): the
 increments `A_N` are bounded by `sk_increment_bounds`. -/
-theorem liminf_increment_le_liminf_free_energy_of_pos {β : ℝ} (hβ : 0 < β) :
+theorem sk_liminf_increment_le_liminf_free_energy {β : ℝ} :
     liminf (fun N : ℕ => (∫ G, Real.log (∑ σ, Real.exp (β * H (N + 1) G σ)) ∂𝒢[N + 1]) -
         ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N]) atTop ≤
       liminf (fun N : ℕ => (N : ℝ)⁻¹ * ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N])
         atTop :=
   liminf_increment_le_liminf_free_energy H hH β
     (isBoundedUnder_of_eventually_le (a := Real.log 2 + β ^ 2)
-      ((eventually_ge_atTop 1).mono fun _ hN => (sk_increment_bounds H hH hβ hN).2))
+      ((eventually_ge_atTop 1).mono fun _ hN => (sk_increment_bounds H hH hN).2))
     (isBoundedUnder_of_eventually_ge (a := Real.log 2 - β ^ 2 / 2)
-      ((eventually_ge_atTop 1).mono fun _ hN => (sk_increment_bounds H hH hβ hN).1))
+      ((eventually_ge_atTop 1).mono fun _ hN => (sk_increment_bounds H hH hN).1))
 
 end Bounds
 
@@ -328,7 +328,7 @@ continuous and bounded functions of the overlap matrix
 (`continuousOn_integral_prod_multivariateGaussian`).
 This is `exists_gram_approx_free_energy` for the cavity fields of `SpinGlasses.sk_cavity_z`
 and `SpinGlasses.sk_cavity_y`, integrated over `u`. -/
-theorem abs_increment_sub_integral_overlap_le {β : ℝ} (hβ : 0 < β) {ε : ℝ} (hε : 0 < ε) :
+theorem abs_increment_sub_integral_overlap_le {β : ℝ} {ε : ℝ} (hε : 0 < ε) :
     ∃ (az ay : ℝ) (pz py : Polynomial ℝ), 0 ≤ az ∧ 0 ≤ ay ∧
       ∀ (N : ℕ), 0 < N →
         ∀ (f wt : (Fin N × Fin N → ℝ) → (Fin N → ℤˣ) → ℝ)

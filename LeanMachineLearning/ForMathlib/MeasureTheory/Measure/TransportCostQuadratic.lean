@@ -42,6 +42,8 @@ triangle inequality for general costs, together with the comparisons with the fi
   `W₁² ≤ Δ`, and `Δ ≤ D W₁` on a space of diameter `D`.
 * `MeasureTheory.ofReal_sq_integral_sub_le_transportCost`: Talagrand (7.61) for Lipschitz test
   functions, `(∫ g dμ - ∫ g dν)² ≤ K² Δ(μ, ν)`.
+* `MeasureTheory.transportCost_map_map_le`, `MeasureTheory.transportCost_edist_sq_map_le`: the cost
+  of transport between image measures; a `K`-Lipschitz map increases `Δ` by at most `K²`.
 * `MeasureTheory.transportCost_dirac_right`: the cost of transport to a point mass.
 * `MeasureTheory.lintegral_edist_sq_le_two_mul_transportCost_add`: second moments are controlled by
   `Δ`, for arbitrary measures.
@@ -110,6 +112,29 @@ theorem transportCost_pow_le {c : α → β → ℝ≥0∞} (hc : Measurable (Fu
   exact (pow_le_pow_left₀ zero_le (transportCost_le hπ.1 hπ.2) n).trans
     (pow_lintegral_le_lintegral_pow hc.aemeasurable hn)
 
+/-- The transport cost of two image measures is at most the cost of transport before the maps, for
+the cost `c (f x) (g y)`. -/
+theorem transportCost_map_map_le {α' β' : Type*} [MeasurableSpace α'] [MeasurableSpace β']
+    {c : α' → β' → ℝ≥0∞} (hc : Measurable (Function.uncurry c)) {f : α → α'} {g : β → β'}
+    (hf : Measurable f) (hg : Measurable g) (μ : Measure α) (ν : Measure β) :
+    transportCost c (μ.map f) (ν.map g) ≤ transportCost (fun x y => c (f x) (g y)) μ ν :=
+  le_iInf₂ fun π hπ => transportCost_le_lintegral (X := fun p : α × β => f p.1)
+    (Y := fun p => g p.2)
+    ⟨(hf.comp measurable_fst).aemeasurable, by
+      rw [← hπ.1, Measure.fst, Measure.map_map hf measurable_fst]; rfl⟩
+    ⟨(hg.comp measurable_snd).aemeasurable, by
+      rw [← hπ.2, Measure.snd, Measure.map_map hg measurable_snd]; rfl⟩ hc
+
+/-- Two functions of the same pair of independent variables couple their laws. -/
+theorem transportCost_map_prod_le {Ω Λ : Type*} [MeasurableSpace Ω] [MeasurableSpace Λ]
+    {P : Measure Ω} {Q : Measure Λ} [SFinite Q] {c : α → β → ℝ≥0∞}
+    (hc : Measurable (Function.uncurry c)) {X : Ω × Λ → α} {Y : Ω × Λ → β} (hX : Measurable X)
+    (hY : Measurable Y) :
+    transportCost c ((P.prod Q).map X) ((P.prod Q).map Y) ≤
+      ∫⁻ a, ∫⁻ b, c (X (a, b)) (Y (a, b)) ∂Q ∂P :=
+  (transportCost_le_lintegral ⟨hX.aemeasurable, rfl⟩ ⟨hY.aemeasurable, rfl⟩ hc).trans_eq
+    (lintegral_prod _ (hc.comp (hX.prodMk hY)).aemeasurable)
+
 /-- **Transport to a point mass.** The only coupling of a probability measure `μ` with `δ_b` is
 `(id, b)`, so the transport cost is `∫ c (x, b) dμ`, for any measurable cost on any two spaces. -/
 theorem transportCost_dirac_right [MeasurableSingletonClass β] {c : α → β → ℝ≥0∞}
@@ -128,6 +153,19 @@ theorem transportCost_dirac_right [MeasurableSingletonClass β] {c : α → β �
 section Quadratic
 
 variable [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α]
+
+/-- A `K`-Lipschitz map increases the quadratic transport cost by at most the factor `K²`. -/
+theorem transportCost_edist_sq_map_le [PseudoEMetricSpace β] [BorelSpace β]
+    [SecondCountableTopology β] {K : NNReal} (hK : K ≠ 0) {φ : α → β}
+    (hφ : LipschitzWith K φ) (μ ν : Measure α) :
+    transportCost (fun x y => edist x y ^ 2) (μ.map φ) (ν.map φ) ≤
+      (K : ℝ≥0∞) ^ 2 * transportCost (fun x y => edist x y ^ 2) μ ν := by
+  have hm := hφ.continuous.measurable
+  rw [← transportCost_const_mul (measurable_edist.pow_const 2) (by simpa using hK) (by simp)]
+  refine (transportCost_map_map_le (measurable_edist.pow_const 2) hm hm μ ν).trans
+    (transportCost_mono (fun x y => ?_) μ ν)
+  rw [← mul_pow]
+  exact pow_le_pow_left₀ zero_le (hφ.edist_le_mul x y) 2
 
 omit [BorelSpace α] [SecondCountableTopology α] in
 /-- The quadratic transport cost is symmetric in its two measures. -/
