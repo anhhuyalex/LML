@@ -22,6 +22,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 * `abs_tanh_pow_four_sub_le`: `tanh ^ 4` is 4-Lipschitz.
 * `abs_sinh_sub_sinh_le_cosh_mul`, `abs_cosh_sub_cosh_le_sinh_mul`: on `[-M, M]`, `sinh` is
   `cosh M`-Lipschitz and `cosh` is `sinh M`-Lipschitz (Krzakala--Zdeborová, Appendix 1.C).
+* `Real.abs_sinh_sub_self_le`: `|sinh x - x| ≤ |x| ^ 3 / 2 * cosh (x / 2) ^ 2`.
 * `Real.lipschitzOnWith_log_Ici`: `log` is `δ⁻¹`-Lipschitz on `[δ, ∞)`, for `δ > 0`.
 
 These were first written for the Lipschitz estimates of Hanen's theorem
@@ -111,6 +112,34 @@ theorem abs_sinh_sub_sinh_le_cosh_mul {M x y : ℝ} (hx : |x| ≤ M) (hy : |y| �
     (fun t _ => (Real.hasDerivAt_sinh t).hasDerivWithinAt) hM (convex_Icc _ _)
     (abs_le.1 hy) (abs_le.1 hx)
   simpa [Real.norm_eq_abs, abs_sub_comm] using h
+
+/-- `sinh x ≤ x cosh x` in absolute value. -/
+theorem Real.abs_sinh_le_abs_mul_cosh (x : ℝ) : |Real.sinh x| ≤ |x| * Real.cosh x := by
+  have h := abs_sinh_sub_sinh_le_cosh_mul (M := |x|) (x := x) (y := 0) le_rfl (by simp)
+  simpa [mul_comm, Real.cosh_abs] using h
+
+/-- **Cubic remainder of `sinh`:** `|sinh x - x| ≤ |x| ^ 3 / 2 * cosh (x / 2) ^ 2`. -/
+theorem Real.abs_sinh_sub_self_le (x : ℝ) :
+    |Real.sinh x - x| ≤ |x| ^ 3 / 2 * Real.cosh (x / 2) ^ 2 := by
+  wlog hx : 0 ≤ x
+  · have := this (-x) (by linarith)
+    rwa [Real.sinh_neg, neg_div, Real.cosh_neg, abs_neg, neg_sub_neg, abs_sub_comm] at this
+  have h1 : Real.sinh x ≤ x * Real.cosh x := by
+    simpa [abs_of_nonneg hx, abs_of_nonneg (Real.sinh_nonneg_iff.2 hx)] using
+      Real.abs_sinh_le_abs_mul_cosh x
+  have h2 : Real.sinh (x / 2) ^ 2 ≤ (x / 2) ^ 2 * Real.cosh (x / 2) ^ 2 := by
+    rw [← mul_pow]
+    exact sq_le_sq.2 (by
+      rw [abs_mul, abs_of_pos (Real.cosh_pos _)]
+      exact Real.abs_sinh_le_abs_mul_cosh (x / 2))
+  have h3 : Real.cosh x = 1 + 2 * Real.sinh (x / 2) ^ 2 := by
+    have := Real.cosh_two_mul (x / 2)
+    rw [mul_div_cancel₀ x two_ne_zero, Real.cosh_sq'] at this
+    linarith
+  rw [abs_of_nonneg (sub_nonneg.2 (Real.self_le_sinh_iff.2 hx)), abs_of_nonneg hx]
+  calc Real.sinh x - x ≤ x * (2 * Real.sinh (x / 2) ^ 2) := by rw [h3] at h1; linarith
+    _ ≤ x * (2 * ((x / 2) ^ 2 * Real.cosh (x / 2) ^ 2)) := by gcongr
+    _ = _ := by ring
 
 /-- `cosh` is `sinh M`-Lipschitz on `[-M, M]`. -/
 theorem abs_cosh_sub_cosh_le_sinh_mul {M x y : ℝ} (hx : |x| ≤ M) (hy : |y| ≤ M) :

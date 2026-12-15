@@ -32,6 +32,8 @@ general steps.
 * `MeasureTheory.transportCost_empiricalMeasure_eq_iInf_perm`: Talagrand's Lemma 7.5.2 for any
   measurable cost, repeated points allowed; `exists_perm_transportCost_empiricalMeasure_eq`: an
   optimal permutation exists; `measurable_transportCost_empiricalMeasure`: measurability.
+* `MeasureTheory.transportCost_empiricalMeasure_le_of_embedding`: an upper bound for families of
+  different sizes, by matching the smaller family with a part of the larger one.
 
 ## References
 
@@ -206,5 +208,71 @@ theorem measurable_transportCost_empiricalMeasure (hc : Measurable (Function.unc
   exact hc.comp (f := fun p : (ι → X) × (ι → Y) => (p.1 i, p.2 (σ i))) (by fun_prop)
 
 end Empirical
+
+section Subfamily
+
+variable {ι κ X Y : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace X] [MeasurableSpace Y]
+  {c : X → Y → ℝ≥0∞}
+
+/-- **Empirical measures of families of different sizes.** Let `e : κ ↪ ι` match every point of the
+smaller family `y` with a point of `x`, and let the cost from an unmatched `x i` to any `y k` be at
+most `D`. Then the transport cost between the two empirical measures is at most
+`(card ι)⁻¹ (∑ k, c (x (e k)) (y k) + (card ι - card κ) D)`. The coupling sends `x (e k)` to `y k`
+and an unmatched point to the empirical measure of `y`. -/
+theorem transportCost_empiricalMeasure_le_of_embedding [Nonempty κ]
+    (hc : Measurable (Function.uncurry c)) (x : ι → X) (y : κ → Y) (e : κ ↪ ι) {D : ℝ≥0∞}
+    (hD : ∀ i ∉ Set.range e, ∀ k, c (x i) (y k) ≤ D) :
+    transportCost c (empiricalMeasure x) (empiricalMeasure y) ≤
+      (Fintype.card ι : ℝ≥0∞)⁻¹ *
+        (∑ k, c (x (e k)) (y k) + (Fintype.card ι - Fintype.card κ : ℕ) * D) := by
+  classical
+  have : Nonempty ι := Nonempty.map e inferInstance
+  have hι : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by simp
+  have hκ : (Fintype.card κ : ℝ≥0∞) ≠ 0 := by simp
+  set s : Finset ι := Finset.univ.map e with hs
+  have hcard : sᶜ.card = Fintype.card ι - Fintype.card κ := by
+    rw [Finset.card_compl, Finset.card_map, Finset.card_univ]
+  let π : Measure (X × Y) := (Fintype.card ι : ℝ≥0∞)⁻¹ •
+    (∑ k, Measure.dirac (x (e k), y k) +
+      ∑ i ∈ sᶜ, (Measure.dirac (x i)).prod (empiricalMeasure y))
+  have hfst : π.fst = empiricalMeasure x := by
+    have h := Finset.sum_add_sum_compl s fun i => Measure.dirac (x i)
+    rw [Finset.sum_map] at h
+    rw [Measure.fst, ← Measure.mapₗ_apply_of_measurable measurable_fst, map_smul, map_add, map_sum,
+      map_sum]
+    simp only [Measure.mapₗ_apply_of_measurable measurable_fst, Measure.map_dirac' measurable_fst,
+      Measure.map_fst_prod, measure_univ, one_smul, h]
+    rfl
+  have hy : ∑ k, Measure.dirac (y k) = (Fintype.card κ : ℝ≥0∞) • empiricalMeasure y := by
+    rw [empiricalMeasure, smul_smul, ENNReal.mul_inv_cancel hκ (ENNReal.natCast_ne_top _),
+      one_smul]
+  have hsnd : π.snd = empiricalMeasure y := by
+    rw [Measure.snd, ← Measure.mapₗ_apply_of_measurable measurable_snd, map_smul, map_add, map_sum,
+      map_sum]
+    simp only [Measure.mapₗ_apply_of_measurable measurable_snd, Measure.map_dirac' measurable_snd,
+      Measure.map_snd_prod, measure_univ, one_smul, hy, Finset.sum_const, hcard]
+    rw [← Nat.cast_smul_eq_nsmul ℝ≥0∞, ← add_smul, smul_smul, ← Nat.cast_add,
+      Nat.add_sub_cancel' (Fintype.card_le_of_embedding e),
+      ENNReal.inv_mul_cancel hι (ENNReal.natCast_ne_top _), one_smul]
+  refine (transportCost_le (π := π) hfst hsnd).trans ?_
+  have hc' : Measurable fun p : X × Y => c p.1 p.2 := hc
+  rw [lintegral_smul_measure, lintegral_add_measure, lintegral_finsetSum_measure,
+    lintegral_finsetSum_measure, smul_eq_mul]
+  gcongr with k
+  · rw [lintegral_dirac' _ hc']
+  · rw [← hcard, ← nsmul_eq_mul]
+    refine Finset.sum_le_card_nsmul _ _ _ fun i hi => ?_
+    have hi' : i ∉ Set.range e := by simpa [hs] using hi
+    rw [lintegral_prod _ hc'.aemeasurable, lintegral_dirac' _ hc'.lintegral_prod_right',
+      empiricalMeasure, lintegral_smul_measure, lintegral_finsetSum_measure]
+    have hdirac : ∀ k, ∫⁻ z, c (x i) z ∂Measure.dirac (y k) = c (x i) (y k) := fun k =>
+      lintegral_dirac' _ (hc'.comp (measurable_prodMk_left (x := x i)))
+    simp only [hdirac, smul_eq_mul]
+    calc _ ≤ (Fintype.card κ : ℝ≥0∞)⁻¹ * ∑ _k : κ, D := by gcongr with k; exact hD i hi' k
+      _ = D := by
+        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← mul_assoc,
+          ENNReal.inv_mul_cancel hκ (ENNReal.natCast_ne_top _), one_mul]
+
+end Subfamily
 
 end MeasureTheory

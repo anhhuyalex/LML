@@ -1934,27 +1934,26 @@ to compare the slope on $[\gamma_0,\gamma_1]$ with the derivatives at $\gamma_0$
 and integrate over the product uniform measure on $[0,1]^{n\times m}$.
 \end{proof}
 
-\begin{proposition}[Corrected free-energy formula with energy-limit hypothesis (H2)]
+\begin{lemma}[The weight-scale shift and the energy]
 \label{prop:sg-tal:assign-corrected-free-energy-energy}
-\lean{SpinGlasses.tendsto_assignment_freeEnergy_of_cavity_and_energy_limits}
+\lean{SpinGlasses.tendsto_scaleShift_of_tendsto_meanCost}
 \leanok
-\uses{lem:sg-tal:assign-scale-shift-bounds, prop:sg-tal:assign-corrected-free-energy-model}
-\talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
-Under the cavity-limit hypotheses (H1a)--(H1b) of
-Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model} and the notes' energy hypothesis
-(H2): $e_n(\beta')\to e(\beta')$ uniformly for $\beta'\in[\beta,2\beta]$ with $e$ continuous at
-$\beta$, where $e_n(\beta')=\beta'\mathbb E\langle\sum_i c(i,\sigma(i))\rangle_{\beta' n}$, we have
+\uses{lem:sg-tal:assign-scale-shift-bounds}
+\talsource{Theorem~7.1.4 (line 16042); paper notes, Section~9, Step~8}
+Let $\alpha,\beta>0$ and $M(n)=\lfloor n(1+\alpha)\rfloor$. Write $\mathcal E(n,\gamma)=\mathbb
+E\langle\sum_{i\le n}c(i,\sigma(i))\rangle_\gamma$ for the mean total cost of an assignment with $n$
+rows, $M(n)$ columns and weight scale $\gamma$. If $\beta\,\mathcal E(n,\beta n)\to e$ and
+$\beta\,\mathcal E(n,\beta(n+1))\to e$, then
 \[
-\frac1N\mathbb E_{\rho_{\beta N}}\log Z_{N,M(N)}\longrightarrow -(1+\alpha)I_\mu-I_\nu-e(\beta).
+D_{n+1}=G(n,M(n),\beta(n+1))-G(n,M(n),\beta n)\longrightarrow -e .
 \]
-\end{proposition}
+\end{lemma}
 
 \begin{proof}
 \leanok
-By Lemma~\ref{lem:sg-tal:assign-scale-shift-bounds} with $\gamma_0=\beta n$ and
-$\gamma_1=\beta(n+1)$, $-e_n(\beta)\le D_{n+1}\le -\frac{n}{n+1}e_n(\beta\frac{n+1}{n})$. Both
-sides tend to $-e(\beta)$ by (H2) and continuity of $e$ at $\beta$, so $D_{n+1}\to -e(\beta)$;
-apply Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}.
+Lemma~\ref{lem:sg-tal:assign-scale-shift-bounds} with $\gamma_0=\beta n$ and $\gamma_1=\beta(n+1)$
+gives $-\beta\,\mathcal E(n,\beta n)\le D_{n+1}\le-\beta\,\mathcal E(n,\beta(n+1))$. Both bounds tend
+to $-e$.
 \end{proof}
 
 \begin{proposition}[Small-ball bounds, log-integrability, regularity-free refutation, and (H1)]
@@ -2015,27 +2014,29 @@ Applying the same log-convergence lemma and intersecting over the finitely many 
 yields (H1b) uniformly.
 \end{proof}
 
-\begin{theorem}[Corrected Theorem~7.1.4 assuming only the energy limit (H2)]
+\begin{theorem}[The corrected Theorem~7.1.4 from the energy limit]
 \label{thm:sg-tal:assign-corrected-7-1-4}
 \lean{SpinGlasses.tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit}
 \leanok
-\uses{prop:sg-tal:assign-corrected-free-energy-energy, prop:sg-tal:assign-small-ball-refutation}
+\uses{prop:sg-tal:assign-corrected-free-energy-energy, prop:sg-tal:assign-small-ball-refutation,
+  prop:sg-tal:assign-corrected-free-energy-model}
 \talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
-Let $\alpha>0$, $0<\beta\le\alpha/80$, and let $(\mu,\nu)$ be a pair satisfying the conclusions of
-Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Assume the notes' energy-limit hypothesis (H2):
-$e_n(\beta')\to e(\beta')$ uniformly for $\beta'\in[\beta,2\beta]$ with $e$ continuous at $\beta$.
-Then
+Let $\alpha>0$, $0<\beta\le\alpha/80$, and let $\mu$ and $\nu$ be the limits in $\Delta$ of the laws of
+the column ratios and of the row ratios (Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}). Assume that
+$\beta\,\mathcal E(n,\beta n)\to e$ and $\beta\,\mathcal E(n,\beta(n+1))\to e$, in the notation of
+Lemma~\ref{prop:sg-tal:assign-corrected-free-energy-energy}. Then
 \[
 \frac1N\mathbb E_{\rho_{\beta N}}\log Z_{N,M(N)}
-\longrightarrow -(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log x\,\mathrm d\nu(x)-e(\beta).
+\longrightarrow -(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log x\,\mathrm d\nu(x)-e.
 \]
 \end{theorem}
 
 \begin{proof}
 \leanok
-Combine Proposition~\ref{prop:sg-tal:assign-small-ball-refutation} (which establishes (H1a) and
-(H1b) with $I_\mu=\int\log x\,\mathrm d\mu$ and $I_\nu=\int\log x\,\mathrm d\nu$) with
-Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-energy}.
+Proposition~\ref{prop:sg-tal:assign-small-ball-refutation} proves (H1a) and (H1b) with
+$I_\mu=\int\log x\,\mathrm d\mu$ and $I_\nu=\int\log x\,\mathrm d\nu$.
+Lemma~\ref{prop:sg-tal:assign-corrected-free-energy-energy} proves (H2). Apply
+Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}.
 \end{proof}
 
 \begin{remark}[Comparison with the book and with the paper notes: free energy]

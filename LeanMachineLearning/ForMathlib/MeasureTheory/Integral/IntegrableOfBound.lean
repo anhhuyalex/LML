@@ -250,4 +250,15 @@ theorem continuous_integral_comp_add_smul_of_norm_le_pow {Ω 𝕜 E F : Type*} [
       (mul_le_mul_of_nonneg_right ((norm_snd_le w).trans hw') (norm_nonneg _))
   · exact (hf.comp (show Continuous fun w : E × 𝕜 => w.1 + w.2 • X z by fun_prop)).continuousAt
 
+/-- A continuous function of an almost everywhere bounded map into a proper normed space is
+integrable for a finite measure. -/
+theorem integrable_comp_of_continuous_of_ae_norm_le {Ω E F : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsFiniteMeasure μ] [NormedAddCommGroup E] [ProperSpace E]
+    [NormedAddCommGroup F] {f : E → F} (hf : Continuous f) {X : Ω → E}
+    (hX : AEStronglyMeasurable X μ) {R : ℝ} (hR : ∀ᵐ ω ∂μ, ‖X ω‖ ≤ R) :
+    Integrable (fun ω => f (X ω)) μ := by
+  obtain ⟨B, hB⟩ := (isCompact_closedBall (0 : E) R).exists_bound_of_continuousOn hf.continuousOn
+  exact Integrable.of_bound (hf.comp_aestronglyMeasurable hX) B
+    (hR.mono fun ω hω => hB _ (mem_closedBall_zero_iff.2 hω))
+
 end MeasureTheory

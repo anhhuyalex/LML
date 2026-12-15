@@ -25,10 +25,11 @@ uses:
 2. **Step of Proposition 7.6.6 (`tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq`):**
    the same for `Δ(μ'_N, B(ν)) → 0`; the printed (7.89) is not formalized.
 3. **Theorem 7.1.2 (`existsUnique_assignment_fixedPoint_and_tendsto`):**
-   For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, there is a unique
-   pair of probability measures `(μ, ν)` with `μ([0, 1]) = 1`, `∫ x dμ = α / (1 + α)`,
-   `ν([0, ∞)) = 1` (with finite 4th moment), `ν = A(μ)` and `μ = B(ν)` (characterized by the
-   sampling-operator limits (7.82) and (7.87), gate G4). Moreover:
+   For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, there is a pair
+   `(μ, ν)` of probability measures with `μ([0, 1]) = 1`, `∫ x dμ = α / (1 + α)`,
+   `ν([0, ∞)) = 1`, `ν = A(μ)` and `μ = B(ν)` (characterized by the sampling-operator limits
+   (7.82) and (7.87), gate G4), and every solution of these equations (7.11) is equal to `(μ, ν)`.
+   Moreover `ν` has a finite second moment, and:
    * `Δ(μ'_N, μ) → 0` and `Δ(ν'_N, ν) → 0`,
    * `Δ(L(u_{N, M_N}(j)), μ) → 0` and `Δ(L(w_{N, M_N}(i)), ν) → 0` (7.12, in `Δ`, stronger than
      weak convergence).
@@ -1077,40 +1078,18 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
     rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
     congr 2; field_simp; ring
   have hfin : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≠ ⊤ := by
-    have hle1 : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≤ 1 := by
-      refine (transportCost_le_lintegral (P := μ₁.prod μ₂) (X := Prod.fst) (Y := Prod.snd)
-        ⟨measurable_fst.aemeasurable, Measure.map_fst_prod.trans (by simp)⟩
-        ⟨measurable_snd.aemeasurable, Measure.map_snd_prod.trans (by simp)⟩
-        (measurable_edist.pow_const 2)).trans ?_
-      have h1 : ∀ᵐ x ∂μ₁, x ∈ Icc (0 : ℝ) 1 :=
-        (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ1s
-      have h2 : ∀ᵐ y ∂μ₂, y ∈ Icc (0 : ℝ) 1 :=
-        (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ2s
-      have hprod : ∀ᵐ p ∂(μ₁.prod μ₂), p.1 ∈ Icc (0 : ℝ) 1 ∧ p.2 ∈ Icc (0 : ℝ) 1 :=
-        (Measure.quasiMeasurePreserving_fst.ae h1).and (Measure.quasiMeasurePreserving_snd.ae h2)
-      calc ∫⁻ p, edist p.1 p.2 ^ 2 ∂(μ₁.prod μ₂) ≤ ∫⁻ _ : ℝ × ℝ, (1 : ℝ≥0∞) ∂(μ₁.prod μ₂) :=
-            lintegral_mono_ae (hprod.mono fun p ⟨hp1, hp2⟩ => by
-              rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _),
-                ← ENNReal.ofReal_one]
-              refine ENNReal.ofReal_le_ofReal ?_
-              have : |p.1 - p.2| ≤ 1 := by
-                rw [abs_le]; constructor <;> linarith [hp1.1, hp1.2, hp2.1, hp2.2]
-              simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) this 2)
-        _ = 1 := by simp
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top hle1
+    have hmom (θ : Measure ℝ) [IsProbabilityMeasure θ] (hθ : θ (Icc (0 : ℝ) 1) = 1) :
+        ∫⁻ x, edist x 0 ^ 2 ∂θ < ⊤ := by
+      simpa only [edist_zero_right, ENNReal.rpow_two] using
+        (lintegral_enorm_rpow_le_one_of_measure_Icc hθ zero_le_two).trans_lt ENNReal.one_lt_top
+    exact ((transportCost_edist_sq_le_two_mul_lintegral_add μ₁ μ₂ 0).trans_lt
+      (ENNReal.mul_lt_top (by simp) (ENNReal.add_lt_top.2 ⟨hmom μ₁ hμ1s, hmom μ₂ hμ2s⟩))).ne
   have hμ0 : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ = 0 :=
     eq_zero_of_le_mul_self hfin (ENNReal.ofReal_lt_one.2 hβ_contr) hcontr
   have hν0 : transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ = 0 := by
     rw [hμ0, mul_zero] at hΔν; exact le_antisymm hΔν zero_le
-  have hμ_eq : μ₁ = μ₂ := by
-    have hW1 := transportCost_edist_sq_le μ₁ μ₂
-    rw [hμ0, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
-    exact eq_of_transportCost_edist_eq_zero hW1
-  have hν_eq : ν₁ = ν₂ := by
-    have hW1 := transportCost_edist_sq_le ν₁ ν₂
-    rw [hν0, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
-    exact eq_of_transportCost_edist_eq_zero hW1
-  exact Prod.ext hμ_eq hν_eq
+  exact Prod.ext (eq_of_transportCost_edist_sq_eq_zero hμ0)
+    (eq_of_transportCost_edist_sq_eq_zero hν0)
 
 /-- Support and probability properties of the auxiliary column-ratio law `μ'_N`. -/
 private theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (N : ℕ) :
@@ -1488,19 +1467,25 @@ private lemma exists_subseq_fixedPoint_of_strictMono
 For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, with
 `M(N) = ⌊N(1 + α)⌋` and weights `a(i, j) = exp (-β N c(i, j))`:
 
-1. There exists a unique pair `(μ, ν)` of probability measures on `ℝ` such that:
-   * `μ` is supported on `[0, 1]` with mean `∫ x dμ = α / (1 + α)`;
-   * `ν` is supported on `[0, ∞)` with finite 4th moment `∫⁻ x, ‖x‖ₑ ^ 4 ∂ν < ⊤`;
+1. There is a pair `(μ, ν)` of probability measures on `ℝ` that solves (7.11):
+   * `μ` is supported on `[0, 1]` with mean `∫ x dμ = α / (1 + α)`, and `ν` on `[0, ∞)`;
    * `ν = A(μ)` (satisfying the sampling-operator approximation (7.82) of Proposition 7.6.2);
    * `μ = B(ν)` (satisfying the sampling-operator approximation (7.87) of Proposition 7.6.5).
-2. The auxiliary laws converge in `Δ`: `Δ(μ'_N, μ) → 0` and `Δ(ν'_N, ν) → 0`.
-3. The laws of the cavity ratios converge in `Δ` (stronger than weak convergence, (7.12)):
+
+   Moreover `ν` has a finite second moment. This follows from `ν = A(μ)`
+   (`lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw`).
+2. The solution of (7.11) is unique: if `μ₂` is a probability measure on `[0, 1]` with mean
+   `α / (1 + α)` and `ν₂` a probability measure with `ν₂ = A(μ₂)` and `μ₂ = B(ν₂)`, then
+   `(μ₂, ν₂) = (μ, ν)`. The relation `ν₂ = A(μ₂)` may hold with any constants in (7.82), and
+   nothing is assumed about the support or the moments of `ν₂`.
+3. The auxiliary laws converge in `Δ`: `Δ(μ'_N, μ) → 0` and `Δ(ν'_N, ν) → 0`.
+4. The laws of the cavity ratios converge in `Δ` (stronger than weak convergence, (7.12)):
    * for any column selection `j N`, `Δ(L(u_{N, M(N)}(j N)), μ) → 0`;
    * for any row selection `i N`, `Δ(L(w_{N, M(N)}(i N)), ν) → 0`.
 
-This formalizes Theorem 7.1.2 in the sampling-operator form of gate G4 (Propositions 7.6.2, 7.6.4,
-7.6.5, and 7.6.6 are established inside the proof). It holds for all `α > 0` (removing the book's
-`α ≤ 1` restriction, gate G3). -/
+This formalizes Theorem 7.1.2 in the sampling-operator form of gate G4. The proof uses
+Propositions 7.6.2 and 7.6.5 and the versions of Propositions 7.6.4 and 7.6.6 along subsequences.
+It holds for all `α > 0` (removing the book's `α ≤ 1` restriction, gate G3). -/
 theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α) :
     ∃ (K₁ L₁ L₂ : ℝ), 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
@@ -1514,25 +1499,29 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       let ν' (N : ℕ) : Measure ℝ :=
         ((P N).prod (Qw N)).map (fun p =>
           (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
-      ∃! p : Measure ℝ × Measure ℝ,
-        IsProbabilityMeasure p.1 ∧ p.1 (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂p.1 = α / (1 + α) ∧
-        IsProbabilityMeasure p.2 ∧ p.2 (Ici (0 : ℝ)) = 1 ∧
-        ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂p.2 < ⊤ ∧
-        IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ p.1 p.2 ∧
-        IsColumnRatioLimitLaw β p.2 p.1 ∧
-        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) p.1) atTop (𝓝 0) ∧
-        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) p.2) atTop (𝓝 0) ∧
+      ∃ μ ν : Measure ℝ,
+        IsProbabilityMeasure μ ∧ μ (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) ∧
+        IsProbabilityMeasure ν ∧ ν (Ici (0 : ℝ)) = 1 ∧
+        ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤ ∧
+        IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν ∧
+        IsColumnRatioLimitLaw β ν μ ∧
+        (∀ (K L L' : ℝ) (μ₂ ν₂ : Measure ℝ), IsProbabilityMeasure μ₂ →
+          μ₂ (Icc (0 : ℝ) 1) = 1 → ∫ x, x ∂μ₂ = α / (1 + α) → IsProbabilityMeasure ν₂ →
+          IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' μ₂ ν₂ →
+          IsColumnRatioLimitLaw β ν₂ μ₂ → μ₂ = μ ∧ ν₂ = ν) ∧
+        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ) atTop (𝓝 0) ∧
+        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν) atTop (𝓝 0) ∧
         (∀ (j : ∀ N, 0 < M N → Fin (M N)),
           Tendsto (fun N =>
             if hM : 0 < M N then
               transportCost (fun x y : ℝ => edist x y ^ 2)
-                ((P N).map fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) p.1
+                ((P N).map fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
             else 0) atTop (𝓝 0)) ∧
         (∀ (i : ∀ N, 0 < N → Fin N),
           Tendsto (fun N =>
             if hN : 0 < N then
               transportCost (fun x y : ℝ => edist x y ^ 2)
-                ((P N).map fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) p.2
+                ((P N).map fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
             else 0) atTop (𝓝 0)) := by
   -- Step 0: Collect constants from Theorem 7.5.1 and Prop. 7.6.2 (`α₀ = min α 1`, `κ = 1 + α`)
   let α₀ : ℝ := min α 1
@@ -1574,11 +1563,10 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       IsProbabilityMeasure p₁.2 → p₁.2 (Ici (0 : ℝ)) = 1 →
       ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂p₁.2 < ⊤ → IsA p₁.1 p₁.2 → IsB p₁.2 p₁.1 →
       IsProbabilityMeasure p₂.1 → p₂.1 (Icc (0 : ℝ) 1) = 1 → ∫ x, x ∂p₂.1 = α / (1 + α) →
-      IsProbabilityMeasure p₂.2 → p₂.2 (Ici (0 : ℝ)) = 1 →
-      IsA p₂.1 p₂.2 → IsB p₂.2 p₂.1 →
+      IsProbabilityMeasure p₂.2 → IsA p₂.1 p₂.2 → IsB p₂.2 p₂.1 →
       p₁ = p₂ := by
     rintro ⟨μ₁, ν₁⟩ ⟨μ₂, ν₂⟩ hμ1p hμ1s hμ1m hν1p hν1s hν12 hA1 hB1
-      hμ2p hμ2s hμ2m hν2p _ hA2 hB2
+      hμ2p hμ2s hμ2m hν2p hA2 hB2
     exact eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw hβ0 hβ_contr hα₀_mean.le
       hOpA_lip hOpB_lip hμ1s hμ1m hν1s hν12 hA1 hB1 hμ2s hμ2m hA2 hB2
   -- Step 2: Support and fourth-moment bounds for `μ' N` and `ν' N`
@@ -1608,7 +1596,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     obtain ⟨φ, μ₁, ν₁, hφ, hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν1m, hA1, hB1, hμ1_lim, _⟩ :=
       hsubseq_fp ψ hψ
     have hμeq : μ₁ = μ := congrArg Prod.fst <| huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s
-      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hνs hIsA hIsB
+      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hIsA hIsB
     rw [hμeq] at hμ1_lim
     exact ⟨φ, hφ, hμ1_lim⟩
   have hν'_lim : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν)
@@ -1616,7 +1604,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     obtain ⟨φ, μ₁, ν₁, hφ, hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν1m, hA1, hB1, _, hν1_lim⟩ :=
       hsubseq_fp ψ hψ
     have hνeq : ν₁ = ν := congrArg Prod.snd <| huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s
-      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hνs hIsA hIsB
+      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hIsA hIsB
     rw [hνeq] at hν1_lim
     exact ⟨φ, hφ, hν1_lim⟩
   have hlaw_u := fun j => tendsto_transportCost_dite_of_tendsto_mid
@@ -1625,11 +1613,16 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
   have hlaw_w := fun i => tendsto_transportCost_dite_of_tendsto_mid
     (hν'_props.mono fun _ h => h.1)
     (tendsto_transportCost_law_w_nuPrime hα hβ0 hβ_80 i) hν'_lim
-  refine ⟨(μ, ν), ⟨hμp, hμs, hμm, hνp, hνs, hmom2_of_mom4 hν_mom,
-    hIsA, hIsB, hμ'_lim, hν'_lim, hlaw_u, hlaw_w⟩, ?_⟩
-  rintro ⟨μ₁, ν₁⟩ ⟨hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν12, hA1, hB1, _, _, _, _⟩
-  exact huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s hν12 hA1 hB1
-    hμp hμs hμm hνp hνs hIsA hIsB
+  refine ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hmom2_of_mom4 hν_mom, hIsA, hIsB, ?_,
+    hμ'_lim, hν'_lim, hlaw_u, hlaw_w⟩
+  intro K L L' μ₂ ν₂ hμ2p hμ2s hμ2m hν2p hA2 hB2
+  have hμ2_mean : α₀ / 4 ≤ ∫ x, x ∂μ₂ := hμ2m ▸ hα₀_mean.le
+  -- The relation `ν₂ = A(μ₂)` does not depend on the constants.
+  obtain ⟨ρ, hρp, -, -, hρ⟩ := hOpA_ex hμ2s hμ2_mean
+  have hνρ : ν₂ = ρ := hA2.eq hα hα₀ le_rfl hβ0 hβ_160 hμ2s hμ2_mean hρ
+  have h := huniq (μ, ν) (μ₂, ν₂) hμp hμs hμm hνp hνs (hmom2_of_mom4 hν_mom) hIsA hIsB
+    hμ2p hμ2s hμ2m hν2p (hνρ ▸ hρ) hB2
+  exact ⟨(congrArg Prod.fst h).symm, (congrArg Prod.snd h).symm⟩
 
 end MainTheorem
 

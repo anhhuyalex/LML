@@ -87,6 +87,47 @@ theorem le_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ : 0 
         ((integrable_log_rfimPartition hμ N).const_mul _) fun h =>
         inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition hβ hN
 
+/-- **The finite-cover upper bound for a fixed field.** If `m j` is a finite `δ`-net of `[-1, 1]`
+and `N⁻¹ ∑ᵢ log (2 cosh (β (hᵢ + m j))) - β (m j)² / 2 ≤ S` for every `j`, then
+`N⁻¹ log Z_N ≤ β δ² / 2 + N⁻¹ log |ι| + S`. -/
+theorem inv_mul_log_rfimPartition_le {ι : Type*} [Fintype ι] (hβ : 0 ≤ β) {N : ℕ} (hN : 0 < N)
+    {h : Fin N → ℝ} (m : ι → ℝ) {δ S : ℝ} (hδ : ∀ s ∈ Set.Icc (-1 : ℝ) 1, ∃ j, |s - m j| ≤ δ)
+    (hS : ∀ j, (N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) -
+      β * m j ^ 2 / 2 ≤ S) :
+    (N : ℝ)⁻¹ * Real.log (rfimPartition β h) ≤
+      β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card ι) + S := by
+  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have : Nonempty ι := ⟨(hδ (-1) (by simp)).choose⟩
+  set a : ι → ℝ := fun j => ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) -
+    β * N * m j ^ 2 / 2 with ha
+  have hmax : a.max ≤ N * S := by
+    rw [← argmax_spec, ← inv_mul_le_iff₀ hN']
+    refine le_of_eq_of_le ?_ (hS (argmax a))
+    simp only [ha]
+    field_simp
+  have hlog := inv_mul_log_sum_exp_le one_pos a
+  simp only [inv_one, one_mul] at hlog
+  calc (N : ℝ)⁻¹ * Real.log (rfimPartition β h)
+      ≤ (N : ℝ)⁻¹ * (β * N * δ ^ 2 / 2 + (Real.log (Fintype.card ι) + N * S)) := by
+        gcongr
+        exact (log_rfimPartition_le hβ hN m hδ).trans (by linarith)
+    _ = _ := by
+        field_simp
+        ring
+
+/-- The interval `[-1, 1]` has finite nets whose error `β δ² / 2` is as small as one wants. -/
+theorem exists_finset_Icc_net_mul_sq_div_two_lt (β : ℝ) {η : ℝ} (hη : 0 < η) :
+    ∃ (s : Finset ℝ) (δ : ℝ), (∀ x ∈ Set.Icc (-1 : ℝ) 1, ∃ m : s, |x - m| ≤ δ) ∧
+      β * δ ^ 2 / 2 < η := by
+  have hlim : Tendsto (fun δ : ℝ => β * δ ^ 2 / 2) (𝓝[>] 0) (𝓝 0) :=
+    tendsto_nhdsWithin_of_tendsto_nhds
+      ((by fun_prop : Continuous fun δ : ℝ => β * δ ^ 2 / 2).tendsto' 0 0 (by simp))
+  obtain ⟨δ, hδη, hδ⟩ := ((hlim.eventually_lt_const hη).and self_mem_nhdsWithin).exists
+  obtain ⟨t, -, ht, hcov⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).finite_cover_balls hδ
+  refine ⟨ht.toFinset, δ, fun x hx => ?_, hδη⟩
+  obtain ⟨m, hm, hxm⟩ := Set.mem_iUnion₂.1 (hcov hx)
+  exact ⟨⟨m, ht.mem_toFinset.2 hm⟩, (Metric.mem_ball.1 hxm).le⟩
+
 /-- **The upper bound in expectation, up to the fluctuations of finitely many sample means.**
 Let `m j` be a finite `δ`-net of `[-1, 1]` on which `Φ_RS ≤ S`. Then
 `N⁻¹ 𝔼 log Z_N ≤ β δ² / 2 + N⁻¹ log |ι| + S + ∑ⱼ 𝔼 |N⁻¹ ∑ᵢ fⱼ (hᵢ) - 𝔼 fⱼ|`, with
@@ -99,10 +140,6 @@ theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι]
       β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card ι) + S +
         ∑ j, ∫ h : Fin N → ℝ, |(N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) -
           ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ| ∂(Measure.pi fun _ : Fin N => μ) := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have : Nonempty ι := by
-    obtain ⟨j, -⟩ := hδ (-1) (by simp)
-    exact ⟨j⟩
   set P : Measure (Fin N → ℝ) := Measure.pi fun _ : Fin N => μ with hP
   set T : ι → (Fin N → ℝ) → ℝ := fun j h => |(N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh
     (β * (h i + m j))) - ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ| with hT
@@ -112,40 +149,11 @@ theorem inv_mul_integral_log_rfimPartition_le {ι : Type*} [Fintype ι]
       (integrable_const _)).abs
   have hpt : ∀ h : Fin N → ℝ, (N : ℝ)⁻¹ * Real.log (rfimPartition β h) ≤
       β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card ι) + S + ∑ j, T j h := fun h => by
-    have h1 := log_rfimPartition_le (h := h) hβ hN m hδ
-    have h2 : ∀ j, ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) - β * N * m j ^ 2 / 2 ≤
-        N * (S + ∑ k, T k h) := fun j => by
-      have hj := hS j
-      have hTj : T j h ≤ ∑ k, T k h :=
-        Finset.single_le_sum (f := fun k => T k h) (fun k _ => abs_nonneg _) (Finset.mem_univ j)
-      have := le_abs_self ((N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) -
-        ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ)
-      have h3 : (N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) ≤
-          S + β * m j ^ 2 / 2 + T j h := by
-        simp only [hT] at hTj ⊢
-        linarith
-      have h4 := mul_le_mul_of_nonneg_left h3 hN'.le
-      rw [← mul_assoc, mul_inv_cancel₀ hN'.ne', one_mul] at h4
-      nlinarith [h4, hTj]
-    have h5 : Real.log (∑ j, Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) -
-        β * N * m j ^ 2 / 2)) ≤ Real.log (Fintype.card ι) + N * (S + ∑ k, T k h) := by
-      have := inv_mul_log_sum_exp_le one_pos fun j =>
-        ∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) - β * N * m j ^ 2 / 2
-      simp only [inv_one, one_mul] at this
-      refine this.trans ?_
-      gcongr
-      rw [← argmax_spec]
-      exact h2 _
-    have h6 : Real.log (rfimPartition β h) ≤
-        β * N * δ ^ 2 / 2 + (Real.log (Fintype.card ι) + N * (S + ∑ k, T k h)) :=
-      h1.trans (by linarith)
-    have h7 := mul_le_mul_of_nonneg_left h6 (inv_nonneg.2 hN'.le)
-    have h8 : (N : ℝ)⁻¹ * (β * N * δ ^ 2 / 2 + (Real.log (Fintype.card ι) +
-        N * (S + ∑ k, T k h))) = β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card ι) + S +
-          ∑ j, T j h := by
-      field_simp
-      ring
-    linarith
+    rw [add_assoc _ S]
+    refine inv_mul_log_rfimPartition_le hβ hN m hδ fun j => ?_
+    have h1 : T j h ≤ ∑ k, T k h :=
+      Finset.single_le_sum (f := fun k => T k h) (fun k _ => abs_nonneg _) (Finset.mem_univ j)
+    linarith [hS j, (le_abs_self _).trans h1]
   rw [← integral_const_mul]
   calc ∫ h, (N : ℝ)⁻¹ * Real.log (rfimPartition β h) ∂P
       ≤ ∫ h, (β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card ι) + S + ∑ j, T j h) ∂P :=
@@ -171,25 +179,8 @@ theorem tendsto_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ
     filter_upwards [eventually_ne_atTop 0] with N hN
     exact hm.trans_le (le_inv_mul_integral_log_rfimPartition hμ hβ hN m)
   · set S : ℝ := ⨆ m, Φ m with hS
-    set η : ℝ := (b - S) / 2 with hη
-    have hηpos : 0 < η := by linarith
-    set δ : ℝ := min 1 (η / (β + 1)) with hδdef
-    have hδpos : 0 < δ := lt_min one_pos (by positivity)
-    have hδη : β * δ ^ 2 / 2 < η := by
-      have h1 : δ ≤ 1 := min_le_left _ _
-      have h2 : δ ≤ η / (β + 1) := min_le_right _ _
-      have h3 : δ ^ 2 ≤ δ := by nlinarith
-      have h4 : β * δ ≤ β * (η / (β + 1)) := mul_le_mul_of_nonneg_left h2 hβ
-      have h5 : β * (η / (β + 1)) < η := by
-        rw [mul_div_assoc', div_lt_iff₀ (by positivity)]
-        nlinarith
-      nlinarith [mul_le_mul_of_nonneg_left h3 hβ]
-    obtain ⟨t, -, ht, hcov⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).finite_cover_balls hδpos
-    set m : ↥ht.toFinset → ℝ := fun j => (j : ℝ) with hm
-    have hδ : ∀ s ∈ Set.Icc (-1 : ℝ) 1, ∃ j, |s - m j| ≤ δ := fun s hs => by
-      obtain ⟨x, hx, hxs⟩ := Set.mem_iUnion₂.1 (hcov hs)
-      exact ⟨⟨x, ht.mem_toFinset.2 hx⟩, le_of_lt (by simpa [Metric.mem_ball, Real.dist_eq,
-        abs_sub_comm] using hxs)⟩
+    obtain ⟨s, δ, hδ, hδη⟩ := exists_finset_Icc_net_mul_sq_div_two_lt β (sub_pos.2 hb)
+    set m : s → ℝ := fun j => (j : ℝ) with hm
     have hSj : ∀ j, -(β * m j ^ 2 / 2) +
         ∫ h, Real.log (2 * Real.cosh (β * (h + m j))) ∂μ ≤ S := fun j => le_ciSup hbdd (m j)
     have hlln : ∀ j, Tendsto (fun N : ℕ => ∫ h : Fin N → ℝ, |(N : ℝ)⁻¹ * ∑ i,
@@ -201,12 +192,11 @@ theorem tendsto_inv_mul_integral_log_rfimPartition (hμ : Integrable id μ) (hβ
         (integrable_log_two_mul_cosh_mul_add hμ β (m j))
     have hinv : Tendsto (fun N : ℕ => (N : ℝ)⁻¹) atTop (𝓝 0) :=
       tendsto_inv_atTop_zero.comp tendsto_natCast_atTop_atTop
-    have hlim : Tendsto (fun N : ℕ => β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card
-        ↥ht.toFinset) + S + ∑ j, ∫ h : Fin N → ℝ, |(N : ℝ)⁻¹ * ∑ i,
+    have hlim : Tendsto (fun N : ℕ => β * δ ^ 2 / 2 + (N : ℝ)⁻¹ * Real.log (Fintype.card s) +
+        S + ∑ j, ∫ h : Fin N → ℝ, |(N : ℝ)⁻¹ * ∑ i,
           Real.log (2 * Real.cosh (β * (h i + m j))) -
             ∫ x, Real.log (2 * Real.cosh (β * (x + m j))) ∂μ| ∂(Measure.pi fun _ : Fin N => μ))
-        atTop (𝓝 (β * δ ^ 2 / 2 + 0 * Real.log (Fintype.card ↥ht.toFinset) + S + ∑ _j :
-          ↥ht.toFinset, (0 : ℝ))) :=
+        atTop (𝓝 (β * δ ^ 2 / 2 + 0 * Real.log (Fintype.card s) + S + ∑ _j : s, (0 : ℝ))) :=
       (((tendsto_const_nhds.add (hinv.mul_const _)).add tendsto_const_nhds).add
         (tendsto_finsetSum _ fun j _ => hlln j))
     simp only [zero_mul, add_zero, Finset.sum_const_zero] at hlim

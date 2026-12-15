@@ -43,6 +43,16 @@ theorem log_two_mul_cosh_add_tanh_mul_sub_le (x y : ℝ) :
   simp only [Real.log_two_mul_cosh]
   linarith [Real.log_cosh_add_tanh_mul_sub_le_log_cosh x y]
 
+/-- `log (2 cosh)` is `1`-Lipschitz. -/
+theorem abs_log_two_mul_cosh_sub_le (x y : ℝ) :
+    |Real.log (2 * Real.cosh x) - Real.log (2 * Real.cosh y)| ≤ |x - y| := by
+  have key (x y : ℝ) : Real.log (2 * Real.cosh x) - Real.log (2 * Real.cosh y) ≤ |x - y| := by
+    have h : |Real.tanh x * (x - y)| ≤ |x - y| := by
+      rw [abs_mul]
+      exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one x).le
+    linarith [log_two_mul_cosh_add_tanh_mul_sub_le x y, le_abs_self (Real.tanh x * (x - y))]
+  exact abs_sub_le_iff.2 ⟨key x y, abs_sub_comm x y ▸ key y x⟩
+
 theorem continuous_log_two_mul_cosh : Continuous fun x : ℝ => Real.log (2 * Real.cosh x) :=
   (continuous_const.mul Real.continuous_cosh).log fun x => (mul_pos two_pos (Real.cosh_pos x)).ne'
 

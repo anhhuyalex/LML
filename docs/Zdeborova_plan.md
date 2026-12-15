@@ -12,11 +12,11 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 The work of Sections 1.5, 1.6, 2.1--2.3 and Appendices 1.A--1.C accords with this plan. The full report, with compiled Lean
 for the items marked "A", is `docs/agent_reports/20261215_plan_conformance_review.md` in the autoform workspace. In order:
 
-- [ ] **Free-entropy limit without probability (A9, A10).** The lower bound and the finite-cover upper bound of Section 2.3
+- [x] **Free-entropy limit without probability (A9, A10).** *Done 2026-12-15, `FreeEntropyLimitFixedFields.lean`; A10 holds for pairwise independent, identically distributed, integrable fields on any probability space.* The lower bound and the finite-cover upper bound of Section 2.3
   hold for every fixed field. If `N⁻¹ ∑ᵢ log 2cosh(β(hᵢ + m)) → Λ m` for every `m`, then
   `N⁻¹ log Z_N(h) → sup_m (Λ m - β m²/2)`. Consequences: almost sure convergence for every integrable field law,
   non-identical laws whenever the averages converge, and the Curie--Weiss pressure for `β ≥ 0` (constant field).
-- [ ] **Mean-field estimate with the variance (A11).** Theorem 5 holds with error `|β|³ cosh(β)² Var(X)` instead of
+- [x] **Mean-field estimate with the variance (A11).** *Done 2026-12-15 for `|X| ≤ R`, with error `R|β|³ cosh(Rβ)² Var X`; the older bound is kept, also for `|X| ≤ R`.* Theorem 5 holds with error `|β|³ cosh(β)² Var(X)` instead of
   `2|β| cosh(|β|+|h|) √Var(X)`: order `1/N` instead of `1/√N` when the variance is of order `1/N`. Restate the Curie--Weiss
   corollary and add a blueprint remark.
 - [ ] **Conditional law of one spin for any energy (A12)**, of which `curieWeiss_spin_conditional_prob` is a case. Add a lemma
@@ -25,9 +25,40 @@ for the items marked "A", is `docs/agent_reports/20261215_plan_conformance_revie
   `E ≤ ε + T j`. It is the tool for the convex interaction and Potts items of Section 2.3.
 - [ ] **Lemma 5 in covariance form**: `√Var(O) · √Var(W) / 𝔼 W`, without `|O| ≤ C`. Not compiled.
 - [ ] **Energy density**: derive the hypothesis `hc` of `tendsto_inv_mul_integral_curieWeiss_exponent` for `β ≥ 0`. Not compiled.
-- [ ] **Small repairs.** Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
+- [ ] **Small repairs.** *Done 2026-12-15 except the old runner prompt.* Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
   In `FreeEnergyDensity.lean`, correct the name of a missing theorem in the module text and the docstring of
   `hasDerivAt_log_partition`. Delete or replace by a pointer the old runner prompt `docs/portkey_autoformalization_prompt.md`.
+
+### Generality audit, 2026-12-15
+
+Full report: `docs/agent_reports/20261215_generality_audit.md` in the autoform workspace.
+
+Applied in this chapter's files:
+- The replica trick (`ReplicaTrick.lean`) holds on any probability space for exponents with `|f a| ≤ C + R |Y|`, where `exp (ε |Y|)` is
+  integrable. Independent real fields are the case `Y = ∑ |h i|`.
+- The fluctuation--dissipation bound (`FluctuationDissipation.lean`) is `B - A` for values in `[A, B]` and any finite nonzero measure.
+- The `L¹` law of large numbers (`SampleMeanL1.lean`) takes values in a Banach space and needs only integrability.
+- `0 < β` became `0 ≤ β` in the two theorems that identify the limit with `sup inf`.
+- The free-entropy limit for fixed fields, almost sure convergence, and the mean-field estimate that is linear in the variance are new.
+- `sum_exp_sum_sum_eq_prod_prod_sum` allows an alphabet that depends on the site and the replica.
+
+Kept, with the reason:
+- `rfimPartition` uses `Fin N`. A finite type `ι` would need `Fintype.card ι` in the coupling, and no caller needs another index type.
+- `Integrable id μ` for the fields is necessary (counterexample in the blueprint). `0 ≤ β` is necessary in the limit theorem.
+- The limits of the log-cosh integrals at `±∞` stay for probability measures; the other lemmas of these files hold for finite measures.
+
+To do (duplicates and possible generalizations; names, proposal, state):
+- [ ] `FreeEnergyDensity.*` is stated for a sum over a finite type. The statements follow from the `cgf` of `-H` for any measure, on the
+  interior of `integrableExpSet`.
+- [ ] `log_rfimPartition_le` is a finite-cover bound for a general energy (item A6 above). Prove A6 in `ForMathlib` and derive it.
+- [ ] `inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition` also follows from `mean_field_energy_eq` without the interpolation.
+  Keep the interpolation, because it is the proof of the notes.
+- [ ] The softmax identities in `GaussianLogSumExpVariance.lean` and `LogSumExpShift.lean` should share one definition-free lemma file.
+- [ ] `sq_integral_abs_le_integral_sq` belongs in `CauchySchwarz.lean`.
+- [ ] `integrable_comp_of_continuous_of_abs_le` (`QuenchedProductConcentration.lean`) is the case `E = J → ℝ` of the new
+  `MeasureTheory.integrable_comp_of_continuous_of_ae_norm_le` (`IntegrableOfBound.lean`), which needs the bound only almost everywhere.
+- [ ] `tendsto_inv_mul_integral_log_rfimPartition` (limit of the mean) may follow from the almost sure limit and uniform integrability.
+  Not tried. It would remove `inv_mul_integral_log_rfimPartition_le`.
 
 ### CI: the Talagrand book build overflows the Lean stack
 
@@ -228,7 +259,7 @@ Hypothesis audit (four questions):
   are otherwise not integrable/finite); the notes' Gaussian fields satisfy it. `0 ≤ β` needed: for `β < 0`, `h = 0`
   the limit is `log 2` but `sup Φ_RS = +∞`. `N ≠ 0` needed (`N⁻¹` junk at `N = 0`).
 - Removed in this pass: `Nonempty ι` (a consequence of the covering hypothesis at `s = -1`), any `β > 0` for the real
-  limit (only the `EReal` corollary needs it). `Measurable f` stays in the sample-mean lemma (see below).
+  limit (only the `EReal` corollary needed it; since 2026-12-15 it holds for `0 ≤ β`). `Measurable f` is gone from the sample-mean lemma.
 - Constrained statements keep `hne : ∃ σ, ∑ σ_i = N m` (the constrained sum is empty otherwise); not derived from
   `|m| ≤ 1` and parity because no caller needs it. `exists_spins_sum_eq` would make it `∃ k ≤ N, N m = 2k - N`.
 - Not assumed by Lean, assumed by the notes: the constraint `S̄ = m` in the interpolation (the notes' `Z_1 ≡ Z_RFIM` is
@@ -241,11 +272,11 @@ it now follows from `sum_exp_sum_units_mul_eq_prod` (`GibbsMeasureNested.lean`),
 the long `hZ` block of the upper bound became `mean_field_energy_eq` and `exp_rfim_weight_le`.
 
 Still to do (generalizations considered, none has a caller yet):
-- [ ] `tendsto_integral_abs_inv_mul_sum_sub`: drop `Measurable f` (use `hf.1.mk` and an a.e. equality of the coordinate
+- [x] *(Done 2026-12-15.)* `tendsto_integral_abs_inv_mul_sum_sub`: drop `Measurable f` (use `hf.1.mk` and an a.e. equality of the coordinate
   marginals) and allow vector-valued `f` in a Banach space `E`; move
   `integral_inv_mul_sum_comp_eval` to `ForMathlib` for an arbitrary measurable space and normed `E`.
-- [ ] The `EReal` corollary for `β = 0` (`ν = δ_0`, `m' = 0`, value `log 2`); the hypothesis `0 < β` can be `0 ≤ β`.
-- [ ] Almost sure convergence, and non-identical per-site laws: first item of the review list at the top of this file.
+- [x] *(Done 2026-12-15: both theorems now assume `0 ≤ β`.)* The `EReal` corollary for `β = 0` (`ν = δ_0`, `m' = 0`, value `log 2`); the hypothesis `0 < β` can be `0 ≤ β`.
+- [x] *(Done 2026-12-15.)* Almost sure convergence, and non-identical per-site laws: first item of the review list at the top of this file.
 - [ ] A convex mean-field interaction `N F(S̄)` (e.g. `p`-spin) instead of `S̄² / 2`, by tangent lines and convex duality
   (the proof only uses `F` convex and the decoupled comparison per cover element).
 - [ ] Potts/vector spins with a vector order parameter (needs the vector `iSup_iInf` item above).

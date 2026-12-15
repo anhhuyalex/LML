@@ -55,15 +55,16 @@ We formalize milestone M10 of the Chapter 7 plan (gate G5; notes Section 1):
    (`tendsto_freeEnergy_of_cavity_limits`,
    `tendsto_assignment_freeEnergy_of_cavity_and_scale_limits`,
    `log_embeddingSum_exp_sub_bounds`, `assignment_scale_shift_bounds`,
-   `tendsto_assignment_freeEnergy_of_cavity_and_energy_limits`):
-   from convexity of `γ ↦ log Z(exp (-γ c))` we derive the scale-shift energy bound (1.1) and
-   restate the corrected formula with the notes' uniform energy-limit hypothesis (H2).
+   `tendsto_scaleShift_of_tendsto_meanCost`):
+   from convexity of `γ ↦ log Z(exp (-γ c))` we derive the scale-shift energy bound (1.1). The
+   dropped term `D_R` tends to `-e` if `β` times the mean total cost tends to `e` at the two weight
+   scales `βn` and `β(n+1)`.
 5. **Small-ball bounds, log-integrability, regularity-free refutation, (H1a), (H1b), and the
    energy-only corrected Theorem 7.1.4**
    (`measure_Iic_le_of_tendsto_transportCost_edist_sq`,
    `ae_pos_and_integrable_log_of_smallBall`, `measure_colRatio_lt_le_of_slack`,
    `measure_colRatio_lt_le_uniformCost`, `measure_rowRatio_lt_le_uniformCost`,
-   `not_tendsto_freeEnergy_of_fixedPoint`,
+   `not_tendsto_freeEnergy_of_fixedPoint`, `not_tendsto_freeEnergy_fixedPoint`,
    `tendsto_integral_log_of_tendsto_transportCost_edist_sq`,
    `tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost`,
    `tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost`,
@@ -73,7 +74,8 @@ We formalize milestone M10 of the Chapter 7 plan (gate G5; notes Section 1):
    log-integrability, removes the regularity assumptions from the refutation of (7.13), proves
    both (H1a) (`-E log w_{n+1, M(n+1)}(last) → -∫ log dν`) and (H1b) (uniform convergence
    `-E log u_{n, M(n)+j+1}(last) → -∫ log dμ` over the column steps), and combines them into
-   the corrected Theorem 7.1.4 assuming only (H2).
+   the corrected Theorem 7.1.4 with the energy limit as a hypothesis. `EnergyLimit.lean` proves
+   the energy limit and the final form of the theorem.
 
 ## References
 
@@ -612,7 +614,7 @@ private theorem integral_exp_neg_mul_weightLaw_le_of_one_le {γ t u : ℝ} (hγ 
 
 /-- Positivity and integrability of `(∑ l, a l * u l)⁻¹` under `weightLaw[γ]^M` when
 `m * γ ≤ ∑ u` with `m > 2` and `γ ≥ 1`. -/
-private lemma ae_pos_and_integrable_inv_sum_mul_weightLaw
+theorem ae_pos_and_integrable_inv_sum_mul_weightLaw
     {M : ℕ} {γ : ℝ} (hγ : 1 ≤ γ) {u : Fin M → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
     {m : ℝ} (hm_gt : 2 < m) (hm_le : m * γ ≤ ∑ l : Fin M, u l) :
     let Q := Measure.pi fun _ : Fin M => weightLaw[γ]
@@ -1109,14 +1111,14 @@ theorem mul_integral_le_of_isRowRatioLimitLaw
           ε / 2 := by gcongr
     _ ≤ 4 / 3 + m * exp (-(3 * m / 4)) / (m / 2 - 1) + ε := by linarith
 
-/-- **Unconditional refutation of the printed formula (7.13) for any row-ratio limit law
-`ν = A(μ)` (notes Proposition 1 & Corollary 2):**
-For every `α > 0` and `0 < β ≤ α / 4`, if `μ` is a probability measure on `[0, 1]` with
-`μ`-a.e. positive values and mean `α / (1 + α)`, and `ν` is a probability measure on `(0, ∞)`
-with `ν = A(μ)` (`IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν`), then
-`-(1 + α) ∫ log x dμ - ∫ log x dν` is NOT the limit of `(1 / N) E log Z_{N, M(N)}`.
-In particular, this refutes (7.13) unconditionally for the unique fixed point `(μ, ν)` of
-Theorem 7.1.2 (`existsUnique_assignment_fixedPoint_and_tendsto`). -/
+/-- **Refutation of the printed formula (7.13) for any row-ratio limit law `ν = A(μ)`** (notes
+Proposition 1 and Corollary 2). Let `α > 0` and `0 < β ≤ α / 4`. Let `μ` be a probability measure
+on `[0, 1]` with mean `α / (1 + α)` and let `ν = A(μ)`
+(`IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν`). Assume that `μ` and `ν` are carried by `(0, ∞)`, that
+`x` is integrable for `ν`, and that `log x` is integrable for `μ` and for `ν`. Then
+`-(1 + α) ∫ log x dμ - ∫ log x dν` is not the limit of `(1 / N) E log Z_{N, M(N)}`. For the pair of
+Theorem 7.1.2 these assumptions are proved, not assumed: see `not_tendsto_freeEnergy_of_fixedPoint`
+and `not_tendsto_freeEnergy_fixedPoint`. -/
 theorem not_tendsto_freeEnergy_of_isRowRatioLimitLaw
     {α α₀ κ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβα : β ≤ α / 4)
     (hα₀ : α₀ / 4 < α / (1 + α)) (hκ : 1 + α ≤ κ)
@@ -1506,18 +1508,28 @@ theorem log_embeddingSum_exp_sub_bounds {n m : ℕ} (hnm : n ≤ m)
   rw [slope_def_field, div_le_iff₀ (sub_pos.2 hγ)] at hhi
   exact ⟨by linarith, by linarith⟩
 
+namespace Assignment
+
+/-- The expected Gibbs average `E⟨∑ i, c i (σ i)⟩` of the total cost of an assignment, for `n`
+rows, `m` columns, i.i.d. costs `c i j` uniform on `[0, 1]` and Gibbs weights
+`exp (-γ ∑ i, c i (σ i))`. -/
+scoped notation "meanCost[" n ", " m ", " γ "]" =>
+  ∫ c : Fin n → Fin m → ℝ,
+    ((∑ σ : Fin n ↪ Fin m, exp (-(γ * ∑ i : Fin n, c i (σ i))) * ∑ i : Fin n, c i (σ i)) /
+      ∑ σ : Fin n ↪ Fin m, exp (-(γ * ∑ i : Fin n, c i (σ i))))
+    ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin m => volume.restrict (Set.Icc (0 : ℝ) 1))
+
+end Assignment
+
+open scoped SpinGlasses.Assignment
+
 /-- **Expected scale-shift energy bound (notes (1.1)):**
 For `n ≤ m` and `0 ≤ γ₀ < γ₁`, letting `G(γ) = ∫ log Z ∂weightMatrixLaw[Fin n, Fin m, γ]` and
-`E_cost(γ) = ∫ c, ⟨∑ i, c i (σ i)⟩_γ ∂U^{n × m}` (expected Gibbs total cost), we have
-`-(γ₁ - γ₀) * E_cost(γ₀) ≤ G(γ₁) - G(γ₀) ≤ -(γ₁ - γ₀) * E_cost(γ₁)`. -/
+`meanCost[n, m, γ] = E⟨∑ i, c i (σ i)⟩_γ` (expected Gibbs average of the total cost), we have
+`-(γ₁ - γ₀) * meanCost[n, m, γ₀] ≤ G(γ₁) - G(γ₀) ≤ -(γ₁ - γ₀) * meanCost[n, m, γ₁]`. -/
 theorem assignment_scale_shift_bounds {n m : ℕ} (hnm : n ≤ m) {γ₀ γ₁ : ℝ}
     (hγ₀ : 0 ≤ γ₀) (hγ : γ₀ < γ₁) :
-    -(γ₁ - γ₀) *
-        (∫ c : Fin n → Fin m → ℝ,
-          ((∑ σ : Fin n ↪ Fin m, exp (-(γ₀ * ∑ i : Fin n, c i (σ i))) * ∑ i : Fin n, c i (σ i)) /
-            ∑ σ : Fin n ↪ Fin m, exp (-(γ₀ * ∑ i : Fin n, c i (σ i))))
-          ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin m =>
-            volume.restrict (Icc (0 : ℝ) 1))) ≤
+    -(γ₁ - γ₀) * meanCost[n, m, γ₀] ≤
         (∫ a : Fin n → Fin m → ℝ, log (Z[a](Finset.univ, Finset.univ))
             ∂weightMatrixLaw[Fin n, Fin m, γ₁]) -
           (∫ a : Fin n → Fin m → ℝ, log (Z[a](Finset.univ, Finset.univ))
@@ -1526,13 +1538,7 @@ theorem assignment_scale_shift_bounds {n m : ℕ} (hnm : n ≤ m) {γ₀ γ₁ :
           ∂weightMatrixLaw[Fin n, Fin m, γ₁]) -
         (∫ a : Fin n → Fin m → ℝ, log (Z[a](Finset.univ, Finset.univ))
           ∂weightMatrixLaw[Fin n, Fin m, γ₀]) ≤
-        -(γ₁ - γ₀) *
-          (∫ c : Fin n → Fin m → ℝ,
-            ((∑ σ : Fin n ↪ Fin m,
-                exp (-(γ₁ * ∑ i : Fin n, c i (σ i))) * ∑ i : Fin n, c i (σ i)) /
-              ∑ σ : Fin n ↪ Fin m, exp (-(γ₁ * ∑ i : Fin n, c i (σ i))))
-            ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin m =>
-              volume.restrict (Icc (0 : ℝ) 1))) := by
+        -(γ₁ - γ₀) * meanCost[n, m, γ₁] := by
   let U : Measure (Fin n → Fin m → ℝ) :=
     Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin m => volume.restrict (Icc (0 : ℝ) 1)
   let gibbsCost (γ : ℝ) (c : Fin n → Fin m → ℝ) : ℝ :=
@@ -1619,108 +1625,26 @@ theorem assignment_scale_shift_bounds {n m : ℕ} (hnm : n ≤ m) {γ₀ γ₁ :
     integral_mono ((hint_log γ₁ hγ₁).sub (hint_log γ₀ hγ₀)) ((hint_cost γ₁).const_mul _)
       fun c => (log_embeddingSum_exp_sub_bounds hnm c hγ).2⟩
 
-/-- **Corrected conditional free-energy formula with the notes' energy hypothesis (H2)**
-(notes Proposition 3, using (1.1) to deduce `D_R → -e(β)` from uniform convergence of the energy
-per site `e_n(β') = (1/n) E⟨β' n ∑ c(i, σ(i))⟩` on `[β, 2β]` and continuity of `e` at `β`). -/
-theorem tendsto_assignment_freeEnergy_of_cavity_and_energy_limits
-    {α β Iμ Iν : ℝ} {e : ℝ → ℝ} (hα : 0 < α) (hβ : 0 < β)
-    (he_cont : ContinuousAt e β)
-    (hH1a : Tendsto (fun n : ℕ =>
-      -∫ a : Fin (n + 1) → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
-        log (rowRatio[a](Finset.univ, Finset.univ, Fin.last n))
-        ∂weightMatrixLaw[Fin (n + 1), Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊,
-          β * ((n + 1 : ℕ) : ℝ)]) atTop (𝓝 (-Iν)))
-    (hH1b : ∀ ε > 0, ∀ᶠ n : ℕ in atTop,
-      ∀ j < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ - ⌊(n : ℝ) * (1 + α)⌋₊,
-        |(-∫ a : Fin n → Fin (⌊(n : ℝ) * (1 + α)⌋₊ + j + 1) → ℝ,
-            log (colRatio[a](Finset.univ, Finset.univ,
-              Fin.last (⌊(n : ℝ) * (1 + α)⌋₊ + j)))
-            ∂weightMatrixLaw[Fin n,
-              Fin (⌊(n : ℝ) * (1 + α)⌋₊ + j + 1), β * ((n + 1 : ℕ) : ℝ)]) - (-Iμ)| ≤ ε)
-    (hH2_energy : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ β' ∈ Icc β (2 * β),
-      |β' * (∫ c : Fin n → Fin ⌊(n : ℝ) * (1 + α)⌋₊ → ℝ,
-          ((∑ σ : Fin n ↪ Fin ⌊(n : ℝ) * (1 + α)⌋₊,
-              exp (-(β' * (n : ℝ) * ∑ i : Fin n, c i (σ i))) * ∑ i : Fin n, c i (σ i)) /
-            ∑ σ : Fin n ↪ Fin ⌊(n : ℝ) * (1 + α)⌋₊,
-              exp (-(β' * (n : ℝ) * ∑ i : Fin n, c i (σ i))))
-          ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin ⌊(n : ℝ) * (1 + α)⌋₊ =>
-            volume.restrict (Icc (0 : ℝ) 1))) - e β'| ≤ ε) :
-    Tendsto (fun N : ℕ =>
-      (N : ℝ)⁻¹ * ∫ a : Fin N → Fin ⌊(N : ℝ) * (1 + α)⌋₊ → ℝ,
-        log (Z[a](Finset.univ, Finset.univ))
-        ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
-      atTop (𝓝 (-(1 + α) * Iμ - Iν - e β)) := by
-  refine tendsto_assignment_freeEnergy_of_cavity_and_scale_limits hα hβ hH1a hH1b ?_
-  -- Deduce `D_n → -e β` from `assignment_scale_shift_bounds` (1.1) and `hH2_energy` + `he_cont`
-  let M (n : ℕ) : ℕ := ⌊(n : ℝ) * (1 + α)⌋₊
-  let U (n : ℕ) : Measure (Fin n → Fin (M n) → ℝ) :=
-    Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin (M n) => volume.restrict (Icc (0 : ℝ) 1)
-  let E_cost (n : ℕ) (γ : ℝ) : ℝ :=
-    ∫ c : Fin n → Fin (M n) → ℝ,
-      ((∑ σ : Fin n ↪ Fin (M n), exp (-(γ * ∑ i : Fin n, c i (σ i))) * ∑ i : Fin n, c i (σ i)) /
-        ∑ σ : Fin n ↪ Fin (M n), exp (-(γ * ∑ i : Fin n, c i (σ i)))) ∂(U n)
-  let e_n (n : ℕ) (β' : ℝ) : ℝ := β' * E_cost n (β' * (n : ℝ))
-  -- Lower bound sequence `-e_n n β → -e β`
-  have hlo_lim : Tendsto (fun n : ℕ => -e_n n β) atTop (𝓝 (-e β)) := by
-    rw [Metric.tendsto_nhds]
-    intro ε hε
-    filter_upwards [hH2_energy (ε / 2) (half_pos hε)] with n hn
-    have h1 := hn β ⟨le_rfl, by linarith⟩
-    rw [Real.dist_eq, show -e_n n β - -e β = -(e_n n β - e β) by ring, abs_neg]
-    exact h1.trans_lt (half_lt_self hε)
-  -- Upper bound sequence `-(n / (n + 1)) * e_n n (β * (n + 1) / n) → -e β`
-  have hβ'_lim : Tendsto (fun n : ℕ => β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 β) := by
-    have h1 : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) / (n : ℝ)) atTop (𝓝 1) := by
-      simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).inv₀ one_ne_zero
-    simpa [mul_div_assoc] using h1.const_mul β
-  have hhi_lim : Tendsto (fun n : ℕ =>
-      -((n : ℝ) / ((n + 1 : ℕ) : ℝ)) * e_n n (β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)))
-      atTop (𝓝 (-e β)) := by
-    have hratio : Tendsto (fun n : ℕ => -((n : ℝ) / ((n + 1 : ℕ) : ℝ))) atTop (𝓝 (-1)) := by
-      simpa using (tendsto_natCast_div_add_atTop (1 : ℝ)).neg
-    have he_lim : Tendsto (fun n : ℕ => e_n n (β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)))
-        atTop (𝓝 (e β)) := by
-      rw [Metric.tendsto_nhds]
-      intro ε hε
-      filter_upwards [eventually_ge_atTop 1, hH2_energy (ε / 2) (half_pos hε),
-        (he_cont.tendsto.comp hβ'_lim).eventually (Metric.ball_mem_nhds (e β) (half_pos hε))]
-        with n hn1 hn_unif hn_cont
-      set β' := β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)
-      have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 (by omega)
-      have hβ'_mem : β' ∈ Icc β (2 * β) := by
-        refine ⟨(le_div_iff₀ hn0).2 (by push_cast; nlinarith),
-          (div_le_iff₀ hn0).2 (by push_cast; nlinarith [show (1 : ℝ) ≤ n by exact_mod_cast hn1])⟩
-      have h1 := hn_unif β' hβ'_mem
-      have h2 : |e β' - e β| < ε / 2 := by
-        simpa only [Metric.mem_ball, Real.dist_eq, Function.comp_apply, β'] using hn_cont
-      rw [Real.dist_eq]
-      calc |e_n n β' - e β| = |(e_n n β' - e β') + (e β' - e β)| := by ring_nf
-        _ ≤ |e_n n β' - e β'| + |e β' - e β| := abs_add_le _ _
-        _ < ε := by linarith
-    simpa using hratio.mul he_lim
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlo_lim hhi_lim ?_ ?_
-  · filter_upwards [eventually_ge_atTop 1] with n hn1
-    have hnm : n ≤ M n := Nat.le_floor (by nlinarith)
-    have hγlt : β * (n : ℝ) < β * ((n + 1 : ℕ) : ℝ) := by push_cast; linarith
-    have hstep := (assignment_scale_shift_bounds hnm (by positivity) hγlt).1
-    have hdiff : β * ((n + 1 : ℕ) : ℝ) - β * (n : ℝ) = β := by push_cast; ring
-    rw [hdiff] at hstep
-    simpa only [e_n, E_cost, U, M, neg_mul] using hstep
-  · filter_upwards [eventually_ge_atTop 1] with n hn1
-    have hnm : n ≤ M n := Nat.le_floor (by nlinarith)
-    have hγlt : β * (n : ℝ) < β * ((n + 1 : ℕ) : ℝ) := by push_cast; linarith
-    have hstep := (assignment_scale_shift_bounds hnm (by positivity) hγlt).2
-    have hdiff : β * ((n + 1 : ℕ) : ℝ) - β * (n : ℝ) = β := by push_cast; ring
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    have hn1_ne : ((n + 1 : ℕ) : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    have hγ'_eq : β * ((n + 1 : ℕ) : ℝ) / (n : ℝ) * (n : ℝ) = β * ((n + 1 : ℕ) : ℝ) :=
-      div_mul_cancel₀ _ hn0
-    have hcoef_eq : -((n : ℝ) / ((n + 1 : ℕ) : ℝ)) * (β * ((n + 1 : ℕ) : ℝ) / (n : ℝ)) = -β := by
-      field_simp
-    rw [hdiff] at hstep
-    refine hstep.trans_eq ?_
-    dsimp only [e_n, E_cost, U, M]
-    rw [hγ'_eq, ← mul_assoc, hcoef_eq]
+/-- **The scale-shift term and the energy.** The book's telescoping drops the term
+`D_{n+1} = G(n, M(n), β(n+1)) - G(n, M(n), βn)`. It tends to `-e` as soon as `β` times the mean
+total cost tends to `e` at the two weight scales `βn` and `β(n+1)`: by the energy bound (1.1),
+`assignment_scale_shift_bounds`, it lies between two sequences with the limit `-e`. -/
+theorem tendsto_scaleShift_of_tendsto_meanCost {α β e : ℝ} (hα : 0 < α) (hβ : 0 < β)
+    (h₀ : Tendsto (fun n : ℕ => β * meanCost[n, ⌊(n : ℝ) * (1 + α)⌋₊, β * n]) atTop (𝓝 e))
+    (h₁ : Tendsto (fun n : ℕ =>
+      β * meanCost[n, ⌊(n : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)]) atTop (𝓝 e)) :
+    Tendsto (fun n : ℕ =>
+      (∫ a : Fin n → Fin ⌊(n : ℝ) * (1 + α)⌋₊ → ℝ, log (Z[a](Finset.univ, Finset.univ))
+        ∂weightMatrixLaw[Fin n, Fin ⌊(n : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)]) -
+      (∫ a : Fin n → Fin ⌊(n : ℝ) * (1 + α)⌋₊ → ℝ, log (Z[a](Finset.univ, Finset.univ))
+        ∂weightMatrixLaw[Fin n, Fin ⌊(n : ℝ) * (1 + α)⌋₊, β * (n : ℝ)])) atTop (𝓝 (-e)) := by
+  have key (n : ℕ) := assignment_scale_shift_bounds (n := n) (m := ⌊(n : ℝ) * (1 + α)⌋₊)
+    (Nat.le_floor (by nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]))
+    (γ₀ := β * n) (γ₁ := β * ((n + 1 : ℕ) : ℝ)) (by positivity) (by push_cast; linarith)
+  have hd (n : ℕ) : β * ((n + 1 : ℕ) : ℝ) - β * n = β := by push_cast; ring
+  simp only [hd, neg_mul] at key
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le h₀.neg h₁.neg (fun n => (key n).1)
+    fun n => (key n).2
 
 end TelescopingAndCorrectedFormula
 
@@ -2232,6 +2156,40 @@ theorem not_tendsto_freeEnergy_of_fixedPoint
   exact ⟨hμ_pos, hμ_log, hν_pos, hν_int, hν_log,
     not_tendsto_freeEnergy_of_isRowRatioLimitLaw hα hβ0 (by linarith) hα₀ hκ
       hμ_supp hμ_pos hμ_log hμ_mean hν_pos hν_int hν_log hA⟩
+
+/-- **The printed free-energy formula (7.13) of Talagrand, Theorem 7.1.4, is false.** For every
+`α > 0` there is `β₀ > 0` such that for every `β ∈ (0, β₀]` the pair `(μ, ν)` of Theorem 7.1.2,
+which is the only solution of (7.11), has positive values and integrable logarithms, but
+`(1 / N) E log Z_N` does not converge to `-(1 + α) ∫ log dμ - ∫ log dν`. -/
+theorem not_tendsto_freeEnergy_fixedPoint {α : ℝ} (hα : 0 < α) :
+    ∃ (K₁ L₁ L₂ : ℝ), ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀, ∃ μ ν : Measure ℝ,
+      IsProbabilityMeasure μ ∧ μ (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) ∧
+      IsProbabilityMeasure ν ∧ ν (Ici (0 : ℝ)) = 1 ∧
+      IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν ∧
+      IsColumnRatioLimitLaw β ν μ ∧
+      (∀ (K L L' : ℝ) (μ₂ ν₂ : Measure ℝ), IsProbabilityMeasure μ₂ →
+        μ₂ (Icc (0 : ℝ) 1) = 1 → ∫ x, x ∂μ₂ = α / (1 + α) → IsProbabilityMeasure ν₂ →
+        IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' μ₂ ν₂ →
+        IsColumnRatioLimitLaw β ν₂ μ₂ → μ₂ = μ ∧ ν₂ = ν) ∧
+      (∀ᵐ x ∂μ, 0 < x) ∧ Integrable (fun x : ℝ => log x) μ ∧
+      (∀ᵐ x ∂ν, 0 < x) ∧ Integrable (fun x : ℝ => log x) ν ∧
+      ¬ Tendsto (fun N : ℕ =>
+        (N : ℝ)⁻¹ * ∫ a : Fin N → Fin ⌊(N : ℝ) * (1 + α)⌋₊ → ℝ,
+          log (Z[a](Finset.univ, Finset.univ))
+          ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
+      atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - ∫ x, log x ∂ν)) := by
+  obtain ⟨K₁, L₁, L₂, -, -, -, β₀, hβ₀, H⟩ := existsUnique_assignment_fixedPoint_and_tendsto hα
+  refine ⟨K₁, L₁, L₂, min β₀ (α / 80), lt_min hβ₀ (by positivity), fun β hβ => ?_⟩
+  obtain ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hν2, hA, hB, huniq, -, -, hu, hw⟩ :=
+    H β ⟨hβ.1, hβ.2.trans (min_le_left _ _)⟩
+  have hα₀ : min α 1 / 4 < α / (1 + α) := by
+    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
+    rcases le_total α 1 with h | h
+    · rw [min_eq_left h]; nlinarith
+    · rw [min_eq_right h]; nlinarith
+  obtain ⟨hμ_pos, hμ_log, hν_pos, -, hν_log, hnot⟩ := not_tendsto_freeEnergy_of_fixedPoint hα hβ.1
+    (hβ.2.trans (min_le_right _ _)) hα₀ le_rfl hμs hμm hνs hν2 hA hu hw
+  exact ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hA, hB, huniq, hμ_pos, hμ_log, hν_pos, hν_log, hnot⟩
 
 /-- Clamped logarithm `x ↦ log (max δ (min R x))` is `δ⁻¹`-Lipschitz for `δ > 0`. -/
 private lemma lipschitzWith_log_clamp {δ : ℝ} (hδ0 : 0 < δ) (R : ℝ) :
@@ -3108,17 +3066,15 @@ theorem tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost
   filter_upwards [hall] with n hn j hj
   exact hn j (Finset.mem_range.2 (lt_of_lt_of_le hj (hdiff_le n)))
 
-/-- **Corrected Theorem 7.1.4 (assuming only the uniform energy-limit hypothesis (H2)):**
-for every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, if `(μ, ν)` is the
-unique fixed-point pair of Theorem 7.1.2 (`existsUnique_assignment_fixedPoint_and_tendsto`) and
-the energy per site `e_n(β')` converges uniformly on `[β, 2β]` to a function `e` continuous at
-`β` (notes hypothesis (H2)), then
-`(1 / N) E log Z_{N, M(N)} → -(1 + α) ∫ log dμ - ∫ log dν - e(β)`.
-Both cavity-log hypotheses (H1a) and (H1b) are proved unconditionally from Theorem 7.1.2 and
-the small-ball bounds; only (H2) remains as a hypothesis. -/
+/-- **The corrected Theorem 7.1.4 from the energy limit.** Let `0 < β ≤ α / 80`, and let `μ` and `ν`
+be the limits in `Δ` of the laws of the column and row ratios (Theorem 7.1.2,
+`existsUnique_assignment_fixedPoint_and_tendsto`). If `β` times the mean total cost tends to `e` at
+the two weight scales `βn` and `β(n+1)`, then
+`(1 / N) E log Z_{N, M(N)} → -(1 + α) ∫ log dμ - ∫ log dν - e`.
+The two logarithmic limits (H1a) and (H1b) are proved from the small-ball bounds. The two limits of
+the energy are proved in `EnergyLimit.lean`. -/
 theorem tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit
-    {α β : ℝ} {e : ℝ → ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ80 : β ≤ α / 80)
-    (he_cont : ContinuousAt e β)
+    {α β e : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ80 : β ≤ α / 80)
     {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ_supp : μ (Icc (0 : ℝ) 1) = 1)
     (hν_supp : ν (Ici (0 : ℝ)) = 1) (hν_mom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤)
@@ -3136,23 +3092,18 @@ theorem tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit
             (weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N].map
               fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
         else 0) atTop (𝓝 0))
-    (hH2_energy : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ β' ∈ Icc β (2 * β),
-      |β' * (∫ c : Fin n → Fin ⌊(n : ℝ) * (1 + α)⌋₊ → ℝ,
-          ((∑ σ : Fin n ↪ Fin ⌊(n : ℝ) * (1 + α)⌋₊,
-              exp (-(β' * (n : ℝ) * ∑ i : Fin n, c i (σ i))) * ∑ i : Fin n, c i (σ i)) /
-            ∑ σ : Fin n ↪ Fin ⌊(n : ℝ) * (1 + α)⌋₊,
-              exp (-(β' * (n : ℝ) * ∑ i : Fin n, c i (σ i))))
-          ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin ⌊(n : ℝ) * (1 + α)⌋₊ =>
-            volume.restrict (Icc (0 : ℝ) 1))) - e β'| ≤ ε) :
+    (h₀ : Tendsto (fun n : ℕ => β * meanCost[n, ⌊(n : ℝ) * (1 + α)⌋₊, β * n]) atTop (𝓝 e))
+    (h₁ : Tendsto (fun n : ℕ =>
+      β * meanCost[n, ⌊(n : ℝ) * (1 + α)⌋₊, β * ((n + 1 : ℕ) : ℝ)]) atTop (𝓝 e)) :
     Tendsto (fun N : ℕ =>
       (N : ℝ)⁻¹ * ∫ a : Fin N → Fin ⌊(N : ℝ) * (1 + α)⌋₊ → ℝ,
         log (Z[a](Finset.univ, Finset.univ))
         ∂weightMatrixLaw[Fin N, Fin ⌊(N : ℝ) * (1 + α)⌋₊, β * N])
-      atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - (∫ x, log x ∂ν) - e β)) :=
-  tendsto_assignment_freeEnergy_of_cavity_and_energy_limits hα hβ0 he_cont
+      atTop (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - (∫ x, log x ∂ν) - e)) :=
+  tendsto_assignment_freeEnergy_of_cavity_and_scale_limits hα hβ0
     (tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost hα hβ0 hβ80 hν_supp hν_mom2 hlim_w)
     (tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost hα hβ0 hβ80 hμ_supp hlim_u)
-    hH2_energy
+    (tendsto_scaleShift_of_tendsto_meanCost hα hβ0 h₀ h₁)
 
 end SmallBallAndRegularity
 
