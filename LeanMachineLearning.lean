@@ -991,6 +991,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EnergyLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability

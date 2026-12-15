@@ -356,12 +356,16 @@ theorem integral_sq_cavityL_le [Fintype ι] {ρ : Measure ℝ} [IsProbabilityMea
     · ring
   exact hcon.trans (integral_sq_sub_cavityW_erase_le hc hbox hm₁ hm₂ hθ hL hi hj₀ hs hθs)
 
-private theorem half_inv_scale_mul_slack {γ s : ℝ} (hγ : 0 < γ) (hγs : 24 * γ ≤ s) :
+/-- The condition `24 γ ≤ s` gives `12 ≤ θ s` for the exponent `θ = 1 / (2γ)` of the uniform-cost
+weight law. -/
+theorem half_inv_scale_mul_slack {γ s : ℝ} (hγ : 0 < γ) (hγs : 24 * γ ≤ s) :
     12 ≤ (2 * γ)⁻¹ * s := by
   rw [← div_eq_inv_mul]
   exact (le_div_iff₀ (by positivity)).2 (by linarith)
 
-private theorem uniformCost_reciprocal_bound {γ s : ℝ} (hγ : 1 ≤ γ) (hγs : 24 * γ ≤ s) :
+/-- The constant of Proposition 7.4.5 for the uniform-cost weights (`E a ≤ 1/γ`, `E a² ≤ 1/(2γ)`,
+`θ = 1/(2γ)`), for a change of total mass one: it is of order `(γ / s)³ / s`. -/
+theorem uniformCost_reciprocal_bound {γ s : ℝ} (hγ : 1 ≤ γ) (hγs : 24 * γ ≤ s) :
     4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) +
         80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤
       ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) * (γ / s) ^ 3 := by
@@ -406,7 +410,8 @@ private theorem uniformCost_reciprocal_bound {γ s : ℝ} (hγ : 1 ≤ γ) (hγs
   rw [add_div, add_mul]
   exact add_le_add hleft hright
 
-private theorem uniformCost_reciprocal_bound_le_div {γ s : ℝ}
+/-- The bound `uniformCost_reciprocal_bound` without the factor `(γ / s)³ ≤ 1`. -/
+theorem uniformCost_reciprocal_bound_le_div {γ s : ℝ}
     (hγ : 1 ≤ γ) (hγs : 24 * γ ≤ s) :
     4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) +
         80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤

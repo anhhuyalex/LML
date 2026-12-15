@@ -913,7 +913,7 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
 /-- **Uniqueness of fixed points** of the cavity operator pair `(A, B)` when `512 L₂ β < 1`
 (Step 1 of Theorem 7.1.2). -/
 private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
-    {α α₀ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hα₀ : 0 < α₀) (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160)
+    {α α₀ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
     (hβ_contr : 512 * L₂ * β < 1) (hα₀_mean : α₀ / 4 ≤ α / (1 + α))
     {p₁ p₂ : Measure ℝ × Measure ℝ}
     [IsProbabilityMeasure p₁.1] [IsProbabilityMeasure p₁.2]
@@ -931,7 +931,7 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
   have hΔν : transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ ≤
       ENNReal.ofReal (4 * L₂ * β ^ 3) *
         transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ := by
-    have h := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ le_rfl hβ0 hβ hμ1s
+    have h := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα le_rfl hβ0 hμ1s
       (hμ1m ▸ hα₀_mean) hA1 hA2
     simpa only [hμ1m, hμ2m, sub_self, zero_pow two_ne_zero, mul_zero, ENNReal.ofReal_zero,
       zero_add] using h
@@ -1369,7 +1369,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       p₁ = p₂ := by
     rintro ⟨μ₁, ν₁⟩ ⟨μ₂, ν₂⟩ hμ1p hμ1s hμ1m hν1p hν1s hν12 hA1 hB1
       hμ2p hμ2s hμ2m hν2p hA2 hB2
-    exact eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw hα hα₀ hβ0 hβ_160 hβ_contr
+    exact eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw hα hβ0 hβ_contr
       hα₀_mean.le hμ1s hμ1m hν1s hν12 hA1 hB1 hμ2s hμ2m hA2 hB2
   -- Step 2: Support and fourth-moment bounds for `μ' N` and `ν' N`
   let M4 : ℝ := 2 * (4 * exp 1 * β / α) ^ 4
@@ -1421,7 +1421,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
   have hμ2_mean : α₀ / 4 ≤ ∫ x, x ∂μ₂ := hμ2m ▸ hα₀_mean.le
   -- The relation `ν₂ = A(μ₂)` does not depend on the constants.
   obtain ⟨ρ, hρp, -, -, hρ⟩ := hOpA_ex hμ2s hμ2_mean
-  have hνρ : ν₂ = ρ := hA2.eq hα hα₀ le_rfl hβ0 hβ_160 hμ2s hμ2_mean hρ
+  have hνρ : ν₂ = ρ := hA2.eq hα le_rfl hβ0 hμ2s hμ2_mean hρ
   have h := huniq (μ, ν) (μ₂, ν₂) hμp hμs hμm hνp hνs (hmom2_of_mom4 hν_mom) hIsA hIsB
     hμ2p hμ2s hμ2m hν2p (hνρ ▸ hρ) hB2
   exact ⟨(congrArg Prod.fst h).symm, (congrArg Prod.snd h).symm⟩

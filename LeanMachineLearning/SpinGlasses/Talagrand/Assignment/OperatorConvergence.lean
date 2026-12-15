@@ -61,8 +61,8 @@ local macro "nuPrime[" α:term ", " β:term ", " N:term "]" : term =>
 `Δ(νs i, ν) → 0`. This follows from the Lipschitz bound (7.83), since
 `(∫ x dμ - ∫ x dμ')² ≤ Δ(μ, μ')`. -/
 theorem tendsto_transportCost_of_isRowRatioLimitLaw {ι : Type*} {l : Filter ι}
-    {α α₀ κ β K L L' K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hα₀ : 0 < α₀) (hκ : 1 + α ≤ κ)
-    (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160) {μ ν : Measure ℝ} {μs νs : ι → Measure ℝ}
+    {α α₀ κ β K L L' K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hκ : 1 + α ≤ κ)
+    (hβ0 : 0 < β) {μ ν : Measure ℝ} {μs νs : ι → Measure ℝ}
     [IsProbabilityMeasure μ] (hμs : μ (Icc (0 : ℝ) 1) = 1) (hμm : α₀ / 4 ≤ ∫ x, x ∂μ)
     (hν : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν)
     (hμsp : ∀ᶠ i in l, IsProbabilityMeasure (μs i) ∧ μs i (Icc (0 : ℝ) 1) = 1)
@@ -79,7 +79,7 @@ theorem tendsto_transportCost_of_isRowRatioLimitLaw {ι : Type*} {l : Filter ι}
       (integrable_id_of_measure_Icc hs)
     rw [ENNReal.coe_one, one_pow, one_mul] at hmean
     rw [transportCost_edist_sq_comm (νs i), transportCost_edist_sq_comm (μs i)]
-    refine (transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ hκ hβ0 hβ hμs hμm
+    refine (transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hκ hβ0 hμs hμm
       (hν.mono hβ0.le (le_max_left K₁ K) ((le_max_left L₁ L).trans (le_max_left _ 0))
         (le_max_left L₂ L'))
       (hi.mono hβ0.le (le_max_right K₁ K) ((le_max_right L₁ L).trans (le_max_left _ _))
@@ -165,10 +165,10 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime {α : ℝ} (hα :
   · filter_upwards [hmean] with N hN
     obtain ⟨ρ, hρp, hρs, -, hρ⟩ := (hA hβ0 hβ160).1 (hμ' N).2 hN
     exact ⟨ρ, hρp, hρs, hρ, fun K L L' ρ₂ hρ₂p hρ₂ =>
-      hρ₂.eq hα hα₀ le_rfl hβ0 hβ160 (hμ' N).2 hN hρ⟩
+      hρ₂.eq hα le_rfl hβ0 (hμ' N).2 hN hρ⟩
   · intro K L L' ρ hρ
     exact tendsto_transportCost_edist_sq_of_tendsto_of_tendsto hν'_lim
-      (tendsto_transportCost_of_isRowRatioLimitLaw hα hα₀ le_rfl hβ0 hβ160 hμs
+      (tendsto_transportCost_of_isRowRatioLimitLaw hα le_rfl hβ0 hμs
         (hμm ▸ hα₀_mean.le) hν (Eventually.of_forall hμ') hρ hμ'_lim)
 
 /-- **Talagrand, Proposition 7.6.6: `Δ(μ'_N, B(ν'_N)) → 0` (7.89).** For every `α > 0` there is

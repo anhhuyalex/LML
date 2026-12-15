@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
 
@@ -53,7 +54,85 @@ namespace SpinGlasses
 
 local notation "unifLaw" => (volume.restrict (Icc (0 : ℝ) 1))
 
-/-! ### Section 1: Block repetition (Proposition 7.6.8) -/
+/-! ### Section 1: Coupling one family of weights with its repetition -/
+
+section Coupling
+
+/-- The law of a function of a measure-preserving map is the law of the function. -/
+theorem map_comp_eq_of_measurePreserving {Ω E F : Type*} [MeasurableSpace Ω] [MeasurableSpace E]
+    [MeasurableSpace F] {P : Measure Ω} {Q : Measure E} {Φ : Ω → E} (h : MeasurePreserving Φ P Q)
+    {g : E → F} (hg : Measurable g) {f : Ω → F} (hf : ∀ x, f x = g (Φ x)) : P.map f = Q.map g := by
+  rw [funext hf, ← h.map_eq, Measure.map_map hg h.measurable]; rfl
+
+/-- If `xₗ` are independent uniform variables, then `exp (-(γ xₗ))` are independent weights of
+law `weightLaw[γ]`. -/
+theorem measurePreserving_exp_neg_mul_pi (ι : Type*) [Fintype ι] (γ : ℝ) :
+    MeasurePreserving (fun (x : ι → ℝ) l => exp (-(γ * x l))) (Measure.pi fun _ : ι => unifLaw)
+      (Measure.pi fun _ : ι => weightLaw[γ]) := by
+  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
+  exact ⟨measurable_pi_iff.2 fun l => (measurable_const.mul (measurable_pi_apply l)).neg.exp,
+    by rw [Measure.pi_map_pi fun _ =>
+      (by fun_prop : Measurable fun t : ℝ => exp (-(γ * t))).aemeasurable]⟩
+
+/-- **Coupling of a family of weights with the sums of their repetitions** (Lemma 7.6.9 for
+families). There are independent variables `x l`, `l : ι`, of some law `ν` and two nonnegative
+functions `Y`, `Y'` such that the `Y (x l)` are independent weights at scale `γ`, the `Y' (x l)`
+are the sums of `R` independent weights at scale `γ R` (the family `Φ x`), and `|Y - Y'|` has mean
+at most `2 / γ²` and second moment at most `9 / (4 γ²)`. -/
+theorem exists_coupling_weightLaw_blockRepeat (ι : Type*) [Fintype ι] {R : ℕ} (hR : 0 < R)
+    {γ : ℝ} (hγ : 0 < γ) :
+    ∃ (ν : Measure (Fin R → ℝ)) (Y Y' : (Fin R → ℝ) → ℝ)
+      (Φ : (ι → Fin R → ℝ) → ι × Fin R → ℝ),
+      IsProbabilityMeasure ν ∧ Measurable Y ∧ Measurable Y' ∧ 0 ≤ Y ∧ 0 ≤ Y' ∧
+      MeasurePreserving (fun x l => Y (x l)) (Measure.pi fun _ : ι => ν)
+        (Measure.pi fun _ : ι => weightLaw[γ]) ∧
+      MeasurePreserving Φ (Measure.pi fun _ : ι => ν)
+        (Measure.pi fun _ : ι × Fin R => weightLaw[γ * R]) ∧
+      (∀ x (v : ι → ℝ), ∑ l, Y' (x l) * v l = ∑ p, Φ x p * v p.1) ∧
+      Integrable (fun z => |Y z - Y' z|) ν ∧ ∫ z, |Y z - Y' z| ∂ν ≤ 2 / γ ^ 2 ∧
+      Integrable (fun z => |Y z - Y' z| ^ 2) ν ∧ ∫ z, |Y z - Y' z| ^ 2 ∂ν ≤ 9 / (4 * γ ^ 2) := by
+  have : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
+  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
+  obtain ⟨hY_law, hD1_int, hD1_le, hD2_int, hD2_le⟩ :=
+    map_exp_neg_min_coupling_and_integral_abs_sub_le hR hγ
+  have hYm : Measurable fun x : Fin R → ℝ =>
+      exp (-(γ * (1 - (1 - univ.inf' univ_nonempty x) ^ R))) :=
+    (measurable_const.mul
+      (measurable_const.sub ((measurable_const.sub measurable_min).pow_const R))).neg.exp
+  refine ⟨Measure.pi fun _ => unifLaw, _, fun x => ∑ r : Fin R, exp (-(γ * R * x r)),
+    fun x p => exp (-(γ * R * x p.1 p.2)), inferInstance, hYm,
+    Finset.measurable_sum _ fun r _ => (measurable_const.mul (measurable_pi_apply r)).neg.exp,
+    fun _ => (exp_pos _).le, fun _ => sum_nonneg fun _ _ => (exp_pos _).le,
+    ⟨measurable_pi_iff.2 fun l => hYm.comp (measurable_pi_apply l), ?_⟩,
+    (measurePreserving_exp_neg_mul_pi (ι × Fin R) (γ * R)).comp
+      (measurePreserving_curry_symm fun (_ : ι) (_ : Fin R) => unifLaw),
+    fun x v => by simp only [sum_mul, Fintype.sum_prod_type],
+    hD1_int, hD1_le.trans ?_, by simpa only [sq_abs] using hD2_int,
+    by simpa only [sq_abs] using hD2_le⟩
+  · rw [Measure.pi_map_pi fun _ => hYm.aemeasurable]
+    congr 1; funext _; exact hY_law
+  · rw [div_le_div_iff₀ (by positivity) (by positivity)]; nlinarith
+
+/-- The squared distance of two inverses, when the two numbers differ by at most `B`. -/
+theorem edist_inv_inv_sq_le {s t B : ℝ} (hs : 0 < s) (ht : 0 < t) (h : |t - s| ≤ B) :
+    edist s⁻¹ t⁻¹ ^ 2 ≤ ENNReal.ofReal (B ^ 2 / (s ^ 2 * t ^ 2)) := by
+  rw [Real.edist_sq_eq_ofReal]
+  refine ENNReal.ofReal_le_ofReal ?_
+  rw [show s⁻¹ - t⁻¹ = (t - s) / (s * t) by field_simp, div_pow, mul_pow]
+  exact div_le_div_of_nonneg_right
+    (by simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) h 2) (by positivity)
+
+/-- Two weighted sums with the same coefficients `v ≥ 0` differ by at most
+`∑ |Yₗ - Y'ₗ| vₗ`. -/
+theorem abs_sum_mul_sub_sum_mul_le {ι : Type*} [Fintype ι] (y y' : ι → ℝ) {v : ι → ℝ}
+    (hv : 0 ≤ v) : |∑ l, y' l * v l - ∑ l, y l * v l| ≤ ∑ l, |y l - y' l| * v l := by
+  rw [← sum_sub_distrib]
+  refine (abs_sum_le_sum_abs _ _).trans_eq (sum_congr rfl fun l _ => ?_)
+  rw [← sub_mul, abs_mul, abs_of_nonneg (hv l), abs_sub_comm]
+
+end Coupling
+
+/-! ### Section 2: Block repetition (Proposition 7.6.8) -/
 
 section BlockRepetition
 
@@ -91,33 +170,6 @@ private theorem integral_rpow_neg_four_of_measurePreserving_weightLaw
     refine hle_w.trans_eq ?_
     rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
     congr 2; field_simp
-
-/-- **Negative fourth moment for a uniform-cost weighted sum** (used in Propositions 7.6.7 and
-7.6.8). For `γ ≥ 1`, `u : ι → [0, 1]`, `s > 0` with `s ≤ ∑ u` and `16 γ ≤ s`, writing
-`S(x) = ∑ l, u l * exp (-(γ * x l))` under `P = Measure.pi (fun _ : ι => unifLaw)`:
-`0 < S` a.e., `S^{-4}` is integrable, and `∫ S^{-4} ∂P ≤ 2 * (2 e γ / s)^4`. -/
-private theorem integral_rpow_neg_four_unif_weighted_sum_le
-    {ι : Type*} [Fintype ι] {γ : ℝ} (hγ : 1 ≤ γ) {u : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
-    {s : ℝ} (hs : s ≤ ∑ l, u l) (hγs : 16 * γ ≤ s) :
-    let P := Measure.pi fun _ : ι => unifLaw
-    let S : (ι → ℝ) → ℝ := fun x => ∑ l, u l * exp (-(γ * x l))
-    (∀ᵐ x ∂P, 0 < S x) ∧
-      Integrable (fun x => S x ^ (-4 : ℝ)) P ∧
-      ∫ x, S x ^ (-4 : ℝ) ∂P ≤ 2 * (2 * exp 1 * γ / s) ^ 4 := by
-  intro P S
-  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
-  let φ : (ι → ℝ) → (ι → ℝ) := fun x l => exp (-(γ * x l))
-  have hφm : Measurable φ := measurable_pi_iff.2 fun l =>
-    (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hmp : MeasurePreserving φ P (Measure.pi fun _ : ι => weightLaw[γ]) :=
-    ⟨hφm, by rw [Measure.pi_map_pi fun _ =>
-      (by fun_prop : Measurable fun t : ℝ => exp (-(γ * t))).aemeasurable]⟩
-  have hcomm : ∀ x : ι → ℝ, S x = ∑ l, φ x l * u l := fun x =>
-    sum_congr rfl fun l _ => mul_comm _ _
-  have ⟨h1, h2, h3⟩ := integral_rpow_neg_four_of_measurePreserving_weightLaw hγ hmp hu0 hu1 hs hγs
-  exact ⟨h1.mono fun x hx => by rwa [hcomm],
-    h2.congr (Filter.Eventually.of_forall fun x => by dsimp only; rw [← hcomm]),
-    by simpa only [hcomm] using h3⟩
 
 /-- **Weighted-sum lower-bound specialization of `lintegral_sq_sum_div_sq_mul_sq_le_of_indep`.**
 Given i.i.d. coordinates `x : ι → Ω` under `P = Measure.pi (fun _ => ν)`, two nonnegative weight
@@ -186,6 +238,28 @@ private theorem lintegral_sq_sum_div_sq_mul_sq_weighted_le
     filter_upwards [hdom, hdom', h1p, h2p] with x hd hd' hp1 hp2
     exact ⟨hp1, hd _ hv0 hvu, hp2, hd' _ hv0' hvu'⟩
 
+/-- **Negative fourth moment for repeated weights.** If `T x v = ∑ₗ Y'ₗ vₗ` is a weighted sum of
+`|ι| R` independent weights at scale `γ R`, in which each coefficient `vₗ` is repeated `R` times,
+then it satisfies the same bound as a sum of `|ι|` weights at scale `γ`. -/
+private theorem integral_rpow_neg_four_blockRepeat_le
+    {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω] {P : Measure Ω} {R : ℕ} (hR : 0 < R)
+    {γ : ℝ} (hγ : 1 ≤ γ) {Φ : Ω → ι × Fin R → ℝ}
+    (hmp : MeasurePreserving Φ P (Measure.pi fun _ : ι × Fin R => weightLaw[γ * R]))
+    {v : ι → ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) {s : ℝ} (hs : s ≤ ∑ l, v l) (hγs : 16 * γ ≤ s)
+    {T : Ω → ℝ} (hT : ∀ x, T x = ∑ p, Φ x p * v p.1) :
+    (∀ᵐ x ∂P, 0 < T x) ∧ Integrable (fun x => T x ^ (-4 : ℝ)) P ∧
+      ∫ x, T x ^ (-4 : ℝ) ∂P ≤ 2 * (2 * exp 1 * γ / s) ^ 4 := by
+  have hR0 : (0 : ℝ) < R := Nat.cast_pos.2 hR
+  have hsum : s * R ≤ ∑ p : ι × Fin R, v p.1 := by
+    rw [Fintype.sum_prod_type]
+    simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum]
+    rw [mul_comm (R : ℝ)]; exact mul_le_mul_of_nonneg_right hs hR0.le
+  have ⟨h1, h2, h3⟩ := integral_rpow_neg_four_of_measurePreserving_weightLaw
+    (one_le_mul_of_one_le_of_one_le hγ (Nat.one_le_cast.2 hR)) hmp
+    (u := fun p => v p.1) (fun p => hv0 p.1) (fun p => hv1 p.1) hsum (by nlinarith)
+  simp only [← hT] at h1 h2 h3
+  exact ⟨h1, h2, h3.trans_eq (by congr 2; field_simp)⟩
+
 /-- **Talagrand, Proposition 7.6.8 (block repetition).**
 Given `γ ≥ 1`, `R ≥ 1`, and `u : ι → [0, 1]` on a finite index type `ι` with `s + 2 ≤ ∑ u` and
 `16 γ ≤ s`, let `uRep : ι × Fin R → ℝ` repeat each `u(l)` `R` times (`uRep (l, r) = u l`). Then
@@ -207,141 +281,47 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
           4 * (Fintype.card ι : ℝ) ^ 2 / γ ^ 4) *
         (2 * (2 * exp 1 * γ / s) ^ 4)) := by
   intro Q₁ Q₂
-  have : Nonempty (Fin R) := ⟨⟨0, hR⟩⟩
-  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
-  have hR0 : (0 : ℝ) < R := Nat.cast_pos.2 hR
-  set ν := Measure.pi fun _ : Fin R => unifLaw
+  obtain ⟨ν, Y, Y', Φ, _, hYm, hY'm, hY0, hY'0, hmp₁, hmp₂, hΦ, hD1_int, hD1_le, hD2_int, hD2_le⟩ :=
+    exists_coupling_weightLaw_blockRepeat ι hR hγ0
   set P := Measure.pi fun _ : ι => ν
-  -- Coupled weights `Y, Y' : (Fin R → ℝ) → ℝ` from Lemma 7.6.9
-  let Y : (Fin R → ℝ) → ℝ := fun x => exp (-(γ * (1 - (1 - univ.inf' univ_nonempty x) ^ R)))
-  let Y' : (Fin R → ℝ) → ℝ := fun x => ∑ r : Fin R, exp (-(γ * R * x r))
-  have hYm : Measurable Y :=
-    (measurable_const.mul
-      (measurable_const.sub ((measurable_const.sub measurable_min).pow_const R))).neg.exp
-  have hY'm : Measurable Y' :=
-    Finset.measurable_sum _ fun r _ => (measurable_const.mul (measurable_pi_apply r)).neg.exp
-  obtain ⟨hY_law, hD1_int, hD1_le, hD2_int, hD2_le⟩ :=
-    map_exp_neg_min_coupling_and_integral_abs_sub_le hR hγ0
-  -- Coupled sums `S, S' : (ι → Fin R → ℝ) → ℝ`
-  let S : (ι → Fin R → ℝ) → ℝ := fun x => ∑ l : ι, Y (x l) * u l
-  let S' : (ι → Fin R → ℝ) → ℝ := fun x => ∑ l : ι, Y' (x l) * u l
-  have hSm : Measurable S :=
-    Finset.measurable_sum _ fun l _ => (hYm.comp (measurable_pi_apply l)).mul measurable_const
-  have hS'm : Measurable S' :=
-    Finset.measurable_sum _ fun l _ => (hY'm.comp (measurable_pi_apply l)).mul measurable_const
-  -- Marginal 1: `P.map (fun x => (S x)⁻¹) = Q₁.map (fun a => (∑ l, a l * u l)⁻¹)`
-  have hS_law : P.map (fun x => (S x)⁻¹) = Q₁.map (fun a => (∑ l : ι, a l * u l)⁻¹) := by
-    let Φ₁ : (ι → Fin R → ℝ) → (ι → ℝ) := fun x l => Y (x l)
-    have hΦ₁m : Measurable Φ₁ := measurable_pi_iff.2 fun l => hYm.comp (measurable_pi_apply l)
-    have hΦ₁_map : P.map Φ₁ = Q₁ := by
-      rw [Measure.pi_map_pi fun _ => hYm.aemeasurable]
-      congr 1; funext _; exact hY_law
-    have hcomp : (fun x => (S x)⁻¹) = (fun a : ι → ℝ => (∑ l : ι, a l * u l)⁻¹) ∘ Φ₁ := rfl
-    rw [hcomp, ← Measure.map_map (by fun_prop) hΦ₁m, hΦ₁_map]
-  -- Marginal 2: `P.map (fun x => (S' x)⁻¹) = Q₂.map (fun b => (∑ p, b p * u p.1)⁻¹)`
-  have hmp_e : MeasurePreserving (MeasurableEquiv.curry ι (Fin R) ℝ).symm P
-      (Measure.pi fun _ : ι × Fin R => unifLaw) :=
-    measurePreserving_curry_symm (fun (_ : ι) (_ : Fin R) => unifLaw)
-  let Φ₂ : (ι → Fin R → ℝ) → (ι × Fin R → ℝ) :=
-    fun x p => exp (-(γ * R * x p.1 p.2))
-  have hΦ₂m : Measurable Φ₂ := measurable_pi_iff.2 fun p => by
-    have hcoord : Measurable (fun x : ι → Fin R → ℝ => x p.1 p.2) :=
-      (measurable_pi_apply p.2).comp (measurable_pi_apply p.1)
-    exact (measurable_const.mul hcoord).neg.exp
-  have hΦ₂_map : P.map Φ₂ = Q₂ := by
-    let ψ : (ι × Fin R → ℝ) → (ι × Fin R → ℝ) := fun z p => exp (-(γ * R * z p))
-    have hψm : Measurable ψ := measurable_pi_iff.2 fun p =>
-      (measurable_const.mul (measurable_pi_apply p)).neg.exp
-    have hcomp : Φ₂ = ψ ∘ (MeasurableEquiv.curry ι (Fin R) ℝ).symm := rfl
-    rw [hcomp, ← Measure.map_map hψm hmp_e.measurable, hmp_e.map_eq,
-      Measure.pi_map_pi fun _ => (by fun_prop : Measurable fun t : ℝ =>
-        exp (-(γ * R * t))).aemeasurable]
-  have hS'_eq : ∀ x, S' x = ∑ p : ι × Fin R, Φ₂ x p * u p.1 := fun x => by
-    simp only [S', Y', Φ₂, sum_mul, Fintype.sum_prod_type]
-  have hS'_law : P.map (fun x => (S' x)⁻¹) =
-      Q₂.map (fun b => (∑ p : ι × Fin R, b p * u p.1)⁻¹) := by
-    have hcomp : (fun x => (S' x)⁻¹) =
-        (fun b : ι × Fin R → ℝ => (∑ p : ι × Fin R, b p * u p.1)⁻¹) ∘ Φ₂ := by
-      funext x; exact congrArg Inv.inv (hS'_eq x)
-    rw [hcomp, ← Measure.map_map (by fun_prop) hΦ₂m, hΦ₂_map]
-  -- Apply `transportCost_le_lintegral` to the coupling `(S⁻¹, S'⁻¹)`
-  refine (transportCost_le_lintegral (P := P) (X := fun x => (S x)⁻¹) (Y := fun x => (S' x)⁻¹)
-    ⟨(hSm.inv).aemeasurable, hS_law⟩ ⟨(hS'm.inv).aemeasurable, hS'_law⟩
-    (measurable_edist.pow_const 2)).trans ?_
-  -- Set up negative-fourth-moment helpers for `S` and `S'` with 1 or 2 blocks removed
-  set M4 : ℝ := 2 * (2 * exp 1 * γ / s) ^ 4 with hM4_def
+  set M4 : ℝ := 2 * (2 * exp 1 * γ / s) ^ 4
   have hM4_nn : 0 ≤ M4 := by positivity
-  let Φ₁ : (ι → Fin R → ℝ) → (ι → ℝ) := fun x l => Y (x l)
-  have hmp₁ : MeasurePreserving Φ₁ P Q₁ :=
-    ⟨measurable_pi_iff.2 fun l => hYm.comp (measurable_pi_apply l), by
-      rw [Measure.pi_map_pi fun _ => hYm.aemeasurable]; congr 1; funext _; exact hY_law⟩
-  have hS_neg4 : ∀ v : ι → ℝ, 0 ≤ v → v ≤ 1 → s ≤ ∑ l, v l →
-      (∀ᵐ x ∂P, 0 < ∑ l, Y (x l) * v l) ∧
-      Integrable (fun x => (∑ l, Y (x l) * v l) ^ (-4 : ℝ)) P ∧
-      ∫ x, (∑ l, Y (x l) * v l) ^ (-4 : ℝ) ∂P ≤ M4 := fun v hv0 hv1 hsv =>
+  let S : (ι → Fin R → ℝ) → ℝ := fun x => ∑ l, Y (x l) * u l
+  let S' : (ι → Fin R → ℝ) → ℝ := fun x => ∑ l, Y' (x l) * u l
+  have hSm : Measurable S :=
+    Finset.measurable_sum _ fun l _ => (hYm.comp (measurable_pi_apply l)).mul_const _
+  have hS'm : Measurable S' :=
+    Finset.measurable_sum _ fun l _ => (hY'm.comp (measurable_pi_apply l)).mul_const _
+  refine (transportCost_le_lintegral (P := P) (X := fun x => (S x)⁻¹) (Y := fun x => (S' x)⁻¹)
+    ⟨hSm.inv.aemeasurable, map_comp_eq_of_measurePreserving hmp₁
+      (g := fun a => (∑ l, a l * u l)⁻¹) (by fun_prop) fun _ => rfl⟩
+    ⟨hS'm.inv.aemeasurable, map_comp_eq_of_measurePreserving hmp₂
+      (g := fun b => (∑ p, b p * u p.1)⁻¹) (by fun_prop) fun x => congrArg _ (hΦ x u)⟩
+    (measurable_edist.pow_const 2)).trans ?_
+  have hneg4 := fun (v : ι → ℝ) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hsv : s ≤ ∑ l, v l) =>
     integral_rpow_neg_four_of_measurePreserving_weightLaw hγ hmp₁ hv0 hv1 hsv hγs
-  have hS'_neg4 : ∀ v : ι → ℝ, 0 ≤ v → v ≤ 1 → s ≤ ∑ l, v l →
-      (∀ᵐ x ∂P, 0 < ∑ l, Y' (x l) * v l) ∧
-      Integrable (fun x => (∑ l, Y' (x l) * v l) ^ (-4 : ℝ)) P ∧
-      ∫ x, (∑ l, Y' (x l) * v l) ^ (-4 : ℝ) ∂P ≤ M4 := fun v hv0 hv1 hsv => by
-    have hγR : 1 ≤ γ * R := one_le_mul_of_one_le_of_one_le hγ (Nat.one_le_cast.2 hR)
-    have hv_sum : s * R ≤ ∑ p : ι × Fin R, v p.1 := by
-      rw [Fintype.sum_prod_type]
-      simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum]
-      rw [mul_comm (R : ℝ)]; exact mul_le_mul_of_nonneg_right hsv hR0.le
-    have hsum_v : ∀ x : ι → Fin R → ℝ,
-        ∑ l : ι, Y' (x l) * v l = ∑ p : ι × Fin R, Φ₂ x p * v p.1 := fun x => by
-      simp only [Y', Φ₂, sum_mul, Fintype.sum_prod_type]
-    have ⟨h1, h2, h3⟩ := integral_rpow_neg_four_of_measurePreserving_weightLaw hγR ⟨hΦ₂m, hΦ₂_map⟩
-      (fun p => hv0 p.1) (fun p => hv1 p.1) hv_sum (by nlinarith)
-    refine ⟨h1.mono fun x hx => by rwa [hsum_v],
-      h2.congr (Filter.Eventually.of_forall fun x => by dsimp only; rw [← hsum_v]), ?_⟩
-    rw [show ∫ x, (∑ l, Y' (x l) * v l) ^ (-4 : ℝ) ∂P =
-        ∫ x, (∑ p : ι × Fin R, Φ₂ x p * v p.1) ^ (-4 : ℝ) ∂P from
-      integral_congr_ae (Filter.Eventually.of_forall fun x => by dsimp only; rw [hsum_v])]
-    exact h3.trans_eq (by rw [hM4_def]; congr 2; field_simp)
-  -- Pointwise bound: `edist (S⁻¹) (S'⁻¹) ^ 2 ≤ ENNReal.ofReal ((∑ |Y - Y'|)^2 / (S^2 S'^2))`
-  let D : (Fin R → ℝ) → ℝ := fun z => |Y z - Y' z|
-  have hDm : Measurable D := continuous_abs.measurable.comp (hYm.sub hY'm)
-  have hpt_edist : ∀ᵐ x ∂P,
-      edist ((S x)⁻¹) ((S' x)⁻¹) ^ 2 ≤
-        ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) := by
-    filter_upwards [(hS_neg4 u hu0 hu1 (by linarith)).1,
-      (hS'_neg4 u hu0 hu1 (by linarith)).1] with x hS0 hS'0
-    have hS0' : 0 < S x := hS0
-    have hS'0' : 0 < S' x := hS'0
-    rw [Real.edist_sq_eq_ofReal]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [show (S x)⁻¹ - (S' x)⁻¹ = (S' x - S x) / (S x * S' x) by field_simp, div_pow, mul_pow]
-    refine div_le_div_of_nonneg_right ?_ (by positivity)
-    have habs : |S' x - S x| ≤ ∑ l : ι, D (x l) := by
-      rw [show S' x - S x = ∑ l : ι, (Y' (x l) - Y (x l)) * u l by
-        simp only [S', S, ← sum_sub_distrib, sub_mul]]
-      refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun l _ => ?_)
-      rw [abs_mul, abs_of_nonneg (hu0 l), abs_sub_comm]
-      exact mul_le_of_le_one_right (abs_nonneg _) (hu1 l)
-    simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) habs 2
-  refine (lintegral_mono_ae hpt_edist).trans ?_
-  have hmain := lintegral_sq_sum_div_sq_mul_sq_weighted_le hDm
-    (Filter.Eventually.of_forall fun _ => abs_nonneg _) hD1_int
-    (hD2_int.congr (Filter.Eventually.of_forall fun z => (sq_abs _).symm))
+  have hneg4' := fun (v : ι → ℝ) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hsv : s ≤ ∑ l, v l) =>
+    integral_rpow_neg_four_blockRepeat_le hR hγ hmp₂ hv0 hv1 hsv hγs fun x => hΦ x v
+  have hpt : ∀ᵐ x ∂P, edist ((S x)⁻¹) ((S' x)⁻¹) ^ 2 ≤
+      ENNReal.ofReal ((∑ l, |Y (x l) - Y' (x l)|) ^ 2 / (S x ^ 2 * S' x ^ 2)) := by
+    filter_upwards [(hneg4 u hu0 hu1 (by linarith)).1, (hneg4' u hu0 hu1 (by linarith)).1]
+      with x hS0 hS'0
+    exact edist_inv_inv_sq_le hS0 hS'0 ((abs_sum_mul_sub_sum_mul_le _ _ hu0).trans
+      (sum_le_sum fun l _ => mul_le_of_le_one_right (abs_nonneg _) (hu1 l)))
+  refine (lintegral_mono_ae hpt).trans ((lintegral_sq_sum_div_sq_mul_sq_weighted_le
+    (continuous_abs.measurable.comp (hYm.sub hY'm))
+    (Filter.Eventually.of_forall fun _ => abs_nonneg _) hD1_int hD2_int
     hYm hY'm hu0 hu1 hu0 hu1 hs hs hM4_nn
     (Filter.Eventually.of_forall fun x v _ hvu => sum_le_sum fun l _ =>
-      mul_le_mul_of_nonneg_left (hvu l) (exp_pos _).le)
+      mul_le_mul_of_nonneg_left (hvu l) (hY0 _))
     (Filter.Eventually.of_forall fun x v _ hvu => sum_le_sum fun l _ =>
-      mul_le_mul_of_nonneg_left (hvu l) (sum_nonneg fun _ _ => (exp_pos _).le))
-    hS_neg4 hS'_neg4
-  refine hmain.trans (ENNReal.ofReal_le_ofReal ?_)
-  have hD1_le' : ∫ z, D z ∂ν ≤ 2 / γ ^ 2 := hD1_le.trans (by
-    rw [div_le_div_iff₀ (by positivity) (by positivity)]
-    nlinarith)
-  have hD1_nn : 0 ≤ ∫ z, D z ∂ν := integral_nonneg fun _ => abs_nonneg _
-  have hD2_le' : ∫ z, D z ^ 2 ∂ν ≤ 9 / (4 * γ ^ 2) := by
-    simpa only [D, sq_abs] using hD2_le
-  have hD1_sq : (∫ z, D z ∂ν) ^ 2 ≤ (2 / γ ^ 2) ^ 2 := pow_le_pow_left₀ hD1_nn hD1_le' 2
-  calc (Fintype.card ι : ℝ) * (∫ z, D z ^ 2 ∂ν) * M4 +
-          (Fintype.card ι : ℝ) ^ 2 * (∫ z, D z ∂ν) ^ 2 * M4
+      mul_le_mul_of_nonneg_left (hvu l) (hY'0 _))
+    hneg4 hneg4').trans (ENNReal.ofReal_le_ofReal ?_))
+  have hD1_sq : (∫ z, |Y z - Y' z| ∂ν) ^ 2 ≤ (2 / γ ^ 2) ^ 2 :=
+    pow_le_pow_left₀ (integral_nonneg fun _ => abs_nonneg _) hD1_le 2
+  calc (Fintype.card ι : ℝ) * (∫ z, |Y z - Y' z| ^ 2 ∂ν) * M4 +
+          (Fintype.card ι : ℝ) ^ 2 * (∫ z, |Y z - Y' z| ∂ν) ^ 2 * M4
       ≤ (Fintype.card ι : ℝ) * (9 / (4 * γ ^ 2)) * M4 +
           (Fintype.card ι : ℝ) ^ 2 * (2 / γ ^ 2) ^ 2 * M4 := by gcongr
     _ = ((9 / 4) * (Fintype.card ι : ℝ) / γ ^ 2 +
@@ -349,7 +329,7 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
 
 end BlockRepetition
 
-/-! ### Section 2: Equal column count (Proposition 7.6.7, repaired term I) -/
+/-! ### Section 3: Equal column count (Proposition 7.6.7, repaired term I) -/
 
 section EqualColumns
 
@@ -379,11 +359,8 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
   have hM4_nn : 0 ≤ M4 := by positivity
   have hDm : Measurable D :=
     (measurable_const.mul measurable_id).neg.exp.sub (measurable_const.mul measurable_id).neg.exp
-  have hbox : ∀ᵐ x ∂P, ∀ l : ι, x l ∈ Icc (0 : ℝ) 1 := by
-    rw [ae_all_iff]
-    intro l
-    exact (measurePreserving_eval (fun _ : ι => unifLaw) l).quasiMeasurePreserving.ae
-      (ae_restrict_mem measurableSet_Icc)
+  have hbox : ∀ᵐ x ∂P, ∀ l : ι, x l ∈ Icc (0 : ℝ) 1 :=
+    ae_forall_mem_Icc_pi (ae_restrict_mem measurableSet_Icc)
   have hD_box : ∀ᵐ t ∂unifLaw, D t ∈ Icc (0 : ℝ) 1 :=
     (ae_restrict_mem measurableSet_Icc).mono fun t ht => by
       refine ⟨sub_nonneg.2 (exp_le_exp.2 (by nlinarith [ht.1])), ?_⟩
@@ -405,16 +382,9 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
       _ ≤ d := hED_le
   let W : ℝ → ℝ := fun t => exp (-(γ * t))
   have hWm : Measurable W := (measurable_const.mul measurable_id).neg.exp
-  have hneg4 : ∀ v : ι → ℝ, 0 ≤ v → v ≤ 1 → s ≤ ∑ l, v l →
-      (∀ᵐ x ∂P, 0 < ∑ l, W (x l) * v l) ∧
-      Integrable (fun x => (∑ l, W (x l) * v l) ^ (-4 : ℝ)) P ∧
-      ∫ x, (∑ l, W (x l) * v l) ^ (-4 : ℝ) ∂P ≤ M4 := fun v hv0 hv1 hsv => by
-    have hcomm : ∀ x : ι → ℝ, ∑ l, W (x l) * v l = ∑ l, v l * exp (-(γ * x l)) := fun x =>
-      sum_congr rfl fun l _ => mul_comm _ _
-    have ⟨h1, h2, h3⟩ := integral_rpow_neg_four_unif_weighted_sum_le hγ hv0 hv1 hsv hγs
-    exact ⟨h1.mono fun x hx => by rwa [hcomm],
-      h2.congr (Filter.Eventually.of_forall fun x => by dsimp only; rw [hcomm]),
-      by simpa only [hcomm] using h3⟩
+  have hneg4 := fun (v : ι → ℝ) (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hsv : s ≤ ∑ l, v l) =>
+    integral_rpow_neg_four_of_measurePreserving_weightLaw hγ
+      (measurePreserving_exp_neg_mul_pi ι γ) hv0 hv1 hsv hγs
   have hmain := lintegral_sq_sum_div_sq_mul_sq_weighted_le (S := S) (S' := S')
     hDm (hD_box.mono fun _ h => h.1) hD1_int hD2_int hWm hWm hu0 hu1 hu0' hu1' hs hs' hM4_nn
     (Filter.Eventually.of_forall fun x v _ hvu => sum_le_sum fun l _ => by
@@ -426,6 +396,45 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
   refine hmain.trans (ENNReal.ofReal_le_ofReal ?_)
   have hd_sq : (∫ t, D t ∂unifLaw) ^ 2 ≤ d ^ 2 := pow_le_pow_left₀ hED_nn hED_le 2
   gcongr
+
+/-- `1 / (x² y²)` is at most the mean of `x⁻⁴` and `y⁻⁴`. -/
+private theorem inv_sq_mul_sq_le {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    (x ^ 2 * y ^ 2)⁻¹ ≤ (x ^ (-4 : ℝ) + y ^ (-4 : ℝ)) / 2 := by
+  have h : ∀ {z : ℝ}, 0 < z → z ^ (-4 : ℝ) = (z ^ 2)⁻¹ ^ 2 := fun {z} hz => by
+    rw [rpow_neg hz.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]; ring
+  rw [h hx, h hy, mul_inv]
+  nlinarith [sq_nonneg ((x ^ 2)⁻¹ - (y ^ 2)⁻¹)]
+
+/-- `(∑ (uₗ - u'ₗ) aₗ)² ≤ |ι|²` when all the numbers lie in `[0, 1]`. -/
+private theorem sq_sum_sub_mul_le_card_sq {ι : Type*} [Fintype ι] {u u' a : ι → ℝ} (hu0 : 0 ≤ u)
+    (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1) (ha : ∀ l, a l ∈ Icc (0 : ℝ) 1) :
+    (∑ l, (u l - u' l) * a l) ^ 2 ≤ (Fintype.card ι : ℝ) ^ 2 := by
+  have hterm : ∀ l, |(u l - u' l) * a l| ≤ 1 := fun l => by
+    have h1 : |u l - u' l| ≤ 1 := abs_sub_le_iff.2
+      ⟨(sub_le_self _ (hu0' l)).trans (hu1 l), (sub_le_self _ (hu0 l)).trans (hu1' l)⟩
+    rw [abs_mul, abs_of_nonneg (ha l).1]
+    exact (mul_le_mul h1 (ha l).2 (ha l).1 zero_le_one).trans_eq (one_mul 1)
+  have habs : |∑ l, (u l - u' l) * a l| ≤ Fintype.card ι :=
+    (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun l _ => hterm l).trans_eq (by simp))
+  simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) habs 2
+
+/-- The integrand of term II is integrable: it is at most a multiple of the sum of the negative
+fourth powers of the two weighted sums. -/
+private theorem integrable_sq_sum_sub_mul_div {ι : Type*} [Fintype ι] {Q : Measure (ι → ℝ)}
+    {u u' : ι → ℝ} (hu0 : 0 ≤ u) (hu1 : u ≤ 1) (hu0' : 0 ≤ u') (hu1' : u' ≤ 1)
+    (hbox : ∀ᵐ a ∂Q, ∀ l, a l ∈ Icc (0 : ℝ) 1)
+    (hpos : ∀ᵐ a ∂Q, 0 < ∑ l, u l * a l) (hpos' : ∀ᵐ a ∂Q, 0 < ∑ l, u' l * a l)
+    (hint : Integrable (fun a => (∑ l, u l * a l) ^ (-4 : ℝ)) Q)
+    (hint' : Integrable (fun a => (∑ l, u' l * a l) ^ (-4 : ℝ)) Q) :
+    Integrable (fun a => (∑ l, (u l - u' l) * a l) ^ 2 /
+      ((∑ l, u l * a l) ^ 2 * (∑ l, u' l * a l) ^ 2)) Q := by
+  refine ((hint.add hint').const_mul ((Fintype.card ι : ℝ) ^ 2 / 2)).mono'
+    (by fun_prop : Measurable _).aestronglyMeasurable ?_
+  filter_upwards [hbox, hpos, hpos'] with a ha h1 h2
+  rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), div_eq_mul_inv]
+  refine (mul_le_mul (sq_sum_sub_mul_le_card_sq hu0 hu1 hu0' hu1' ha) (inv_sq_mul_sq_le h1 h2)
+    (by positivity) (by positivity)).trans_eq ?_
+  simp only [Pi.add_apply]; ring
 
 /-- **Term II of Proposition 7.6.7:** applying the three-term Proposition 7.4.5 bound
 (`integral_sq_div_sq_mul_sq_le`) to the uniform-cost weight law `weightLaw[γ]`. -/
@@ -445,81 +454,51 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
           80 * (1 / γ) ^ 2 * (2 * exp 1 * γ / s) ^ 6 *
             (∑ l : ι, |u l - u' l|) ^ 2) := by
   intro P S Stilde
-  have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   let Q := Measure.pi fun _ : ι => weightLaw[γ]
-  let φ : (ι → ℝ) → (ι → ℝ) := fun x l => exp (-(γ * x l))
-  have hφm : Measurable φ := measurable_pi_iff.2 fun l =>
-    (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hφ_map : P.map φ = Q := by
-    rw [Measure.pi_map_pi fun _ =>
-      (by fun_prop : Measurable fun t : ℝ => exp (-(γ * t))).aemeasurable]
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Ioc_subset_Icc_self ht
+  have hθ : (0 : ℝ) ≤ (2 * γ)⁻¹ := by positivity
   have hθs : 12 ≤ (2 * γ)⁻¹ * s := by
     rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
-  have hprop := integral_sq_div_sq_mul_sq_le (ι := ι) h01
-    (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0)
-    (by positivity : (0 : ℝ) ≤ (2 * γ)⁻¹)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht)
-    hu0 hu1 hu0' hu1' hs hs' hθs (fun l => u l - u' l)
+  have hlap := fun (t : ℝ) ht => integral_exp_neg_mul_map_exp_neg_mul_le (l := t) hγ ht
+  obtain ⟨hpu, hiu, _⟩ := integral_rpow_neg_sum_mul_pi_le (ι := ι) h01 hθ hlap hu0 hu1 (s := s)
+    (by linarith) (q := 4) (by norm_num) (by linarith)
+  obtain ⟨hpu', hiu', _⟩ := integral_rpow_neg_sum_mul_pi_le (ι := ι) h01 hθ hlap hu0' hu1' (s := s)
+    (by linarith) (q := 4) (by norm_num) (by linarith)
   let g : (ι → ℝ) → ℝ := fun a =>
     (∑ l : ι, (u l - u' l) * a l) ^ 2 /
       ((∑ l : ι, u l * a l) ^ 2 * (∑ l : ι, u' l * a l) ^ 2)
-  have hgm : Measurable g := by fun_prop
-  have hmp : MeasurePreserving φ P Q := ⟨hφm, hφ_map⟩
   rw [show ∫⁻ x, ENNReal.ofReal ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
-        (S x ^ 2 * Stilde x ^ 2)) ∂P =
-      ∫⁻ a, ENNReal.ofReal (g a) ∂Q from hmp.lintegral_comp hgm.ennreal_ofReal]
-  obtain ⟨hpu, hiu, _⟩ := integral_rpow_neg_sum_mul_pi_le (ι := ι) h01
-    (by positivity : (0 : ℝ) ≤ (2 * γ)⁻¹)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 (s := s) (by linarith)
-    (q := 4) (by norm_num) (by linarith)
-  obtain ⟨hpu', hiu', _⟩ := integral_rpow_neg_sum_mul_pi_le (ι := ι) h01
-    (by positivity : (0 : ℝ) ≤ (2 * γ)⁻¹)
-    (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0' hu1' (s := s) (by linarith)
-    (q := 4) (by norm_num) (by linarith)
-  have hbox_Q := ae_forall_mem_Icc_pi (ι := ι) h01
-  have hg_int : Integrable g Q := by
-    refine ((hiu.add hiu').const_mul ((Fintype.card ι : ℝ) ^ 2 / 2)).mono'
-      hgm.aestronglyMeasurable ?_
-    filter_upwards [hbox_Q, hpu, hpu'] with a ha h1 h2
-    rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-    have hnum : (∑ l : ι, (u l - u' l) * a l) ^ 2 ≤ (Fintype.card ι : ℝ) ^ 2 := by
-      have habs : |∑ l : ι, (u l - u' l) * a l| ≤ Fintype.card ι := by
-        refine (abs_sum_le_sum_abs _ _).trans ?_
-        calc ∑ l : ι, |(u l - u' l) * a l| ≤ ∑ _l : ι, (1 : ℝ) :=
-              sum_le_sum fun l _ => by
-                rw [abs_mul, abs_of_nonneg (ha l).1]
-                have hu0l : 0 ≤ u l := hu0 l
-                have hu1l : u l ≤ 1 := hu1 l
-                have hu0'l : 0 ≤ u' l := hu0' l
-                have hu1'l : u' l ≤ 1 := hu1' l
-                have h1u : |u l - u' l| ≤ 1 := by rw [abs_le]; constructor <;> linarith
-                nlinarith [(ha l).1, (ha l).2]
-          _ = Fintype.card ι := by simp
-      simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) habs 2
-    have hinv : ((∑ l : ι, u l * a l) ^ 2 * (∑ l : ι, u' l * a l) ^ 2)⁻¹ ≤
-        ((∑ l : ι, u l * a l) ^ (-4 : ℝ) + (∑ l : ι, u' l * a l) ^ (-4 : ℝ)) / 2 := by
-      have e1 : (∑ l : ι, u l * a l) ^ (-4 : ℝ) = ((∑ l : ι, u l * a l) ^ 2)⁻¹ ^ 2 := by
-        rw [rpow_neg h1.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]; ring
-      have e2 : (∑ l : ι, u' l * a l) ^ (-4 : ℝ) = ((∑ l : ι, u' l * a l) ^ 2)⁻¹ ^ 2 := by
-        rw [rpow_neg h2.le, show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]; ring
-      rw [e1, e2, mul_inv]
-      nlinarith [sq_nonneg (((∑ l : ι, u l * a l) ^ 2)⁻¹ - ((∑ l : ι, u' l * a l) ^ 2)⁻¹)]
-    calc g a = (∑ l : ι, (u l - u' l) * a l) ^ 2 *
-          ((∑ l : ι, u l * a l) ^ 2 * (∑ l : ι, u' l * a l) ^ 2)⁻¹ := div_eq_mul_inv _ _
-      _ ≤ (Fintype.card ι : ℝ) ^ 2 *
-          (((∑ l : ι, u l * a l) ^ (-4 : ℝ) + (∑ l : ι, u' l * a l) ^ (-4 : ℝ)) / 2) :=
-        mul_le_mul hnum hinv (by positivity) (by positivity)
-      _ = (Fintype.card ι : ℝ) ^ 2 / 2 *
-          ((∑ l : ι, u l * a l) ^ (-4 : ℝ) + (∑ l : ι, u' l * a l) ^ (-4 : ℝ)) := by ring
-  rw [← ofReal_integral_eq_lintegral_ofReal hg_int
-    (Filter.Eventually.of_forall fun a => by positivity)]
-  refine ENNReal.ofReal_le_ofReal (hprop.trans_eq ?_)
-  have heq : exp 1 / ((2 * γ)⁻¹ * s) = 2 * exp 1 * γ / s := by field_simp
-  rw [heq]
+        (S x ^ 2 * Stilde x ^ 2)) ∂P = ∫⁻ a, ENNReal.ofReal (g a) ∂Q from
+      (measurePreserving_exp_neg_mul_pi ι γ).lintegral_comp
+        (by fun_prop : Measurable g).ennreal_ofReal,
+    ← ofReal_integral_eq_lintegral_ofReal (integrable_sq_sum_sub_mul_div hu0 hu1 hu0' hu1'
+      (ae_forall_mem_Icc_pi h01) hpu hpu' hiu hiu')
+      (Filter.Eventually.of_forall fun a => by positivity)]
+  refine ENNReal.ofReal_le_ofReal ((integral_sq_div_sq_mul_sq_le (ι := ι) h01
+    (integral_map_exp_neg_mul_le hγ0) (integral_sq_map_exp_neg_mul_le hγ0) hθ hlap
+    hu0 hu1 hu0' hu1' hs hs' hθs (fun l => u l - u' l)).trans_eq ?_)
+  rw [show exp 1 / ((2 * γ)⁻¹ * s) = 2 * exp 1 * γ / s by field_simp]
+
+/-- **The splitting of Proposition 7.6.7.** If `s' - s = a - b`, `|a| ≤ A` and `0 < t ≤ s'`, then
+the squared distance of `1 / s` and `1 / s'` is at most `2 A² / (s² s'²) + 2 b² / (s² t²)`. -/
+theorem edist_inv_inv_sq_le_two_mul_add {s s' t a b A : ℝ} (hs : 0 < s) (ht : 0 < t)
+    (hts : t ≤ s') (h : s' - s = a - b) (ha : |a| ≤ A) :
+    edist s⁻¹ s'⁻¹ ^ 2 ≤ 2 * ENNReal.ofReal (A ^ 2 / (s ^ 2 * s' ^ 2)) +
+      2 * ENNReal.ofReal (b ^ 2 / (s ^ 2 * t ^ 2)) := by
+  have hs' : 0 < s' := ht.trans_le hts
+  have haA : a ^ 2 ≤ A ^ 2 := by simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) ha 2
+  rw [Real.edist_sq_eq_ofReal, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
+    ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (by positivity) (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  calc (s⁻¹ - s'⁻¹) ^ 2 = (a - b) ^ 2 / (s ^ 2 * s' ^ 2) := by
+        rw [← h, show s⁻¹ - s'⁻¹ = (s' - s) / (s * s') by field_simp, div_pow, mul_pow]
+    _ ≤ (2 * A ^ 2 + 2 * b ^ 2) / (s ^ 2 * s' ^ 2) :=
+        div_le_div_of_nonneg_right (by nlinarith [sq_nonneg (a + b)]) (by positivity)
+    _ = 2 * (A ^ 2 / (s ^ 2 * s' ^ 2)) + 2 * (b ^ 2 / (s ^ 2 * s' ^ 2)) := by ring
+    _ ≤ 2 * (A ^ 2 / (s ^ 2 * s' ^ 2)) + 2 * (b ^ 2 / (s ^ 2 * t ^ 2)) := by gcongr
 
 /-- **Talagrand, Proposition 7.6.7 (equal column count, repaired term I), scale-free form.**
 Given `1 ≤ γ' ≤ γ`, `u, u' : ι → [0, 1]` on a finite index type `ι`, and `s > 0` with
@@ -557,127 +536,46 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ'0 : 0 < γ' := zero_lt_one.trans_le hγ'
   have hγ : 1 ≤ γ := hγ'.trans hγ'γ
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   have hd_nn : 0 ≤ d := sub_nonneg.2 (one_div_le_one_div_of_le hγ'0 hγ'γ)
   set P := Measure.pi fun _ : ι => unifLaw
-  let φ : (ι → ℝ) → (ι → ℝ) := fun x l => exp (-(γ * x l))
-  let φ' : (ι → ℝ) → (ι → ℝ) := fun x l => exp (-(γ' * x l))
-  have hφm : Measurable φ := measurable_pi_iff.2 fun l =>
-    (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hφ'm : Measurable φ' := measurable_pi_iff.2 fun l =>
-    (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hφ_map : P.map φ = Q := by
-    rw [Measure.pi_map_pi fun _ =>
-      (by fun_prop : Measurable fun t : ℝ => exp (-(γ * t))).aemeasurable]
-  have hφ'_map : P.map φ' = Q' := by
-    rw [Measure.pi_map_pi fun _ =>
-      (by fun_prop : Measurable fun t : ℝ => exp (-(γ' * t))).aemeasurable]
   let S : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u l * exp (-(γ * x l))
   let S' : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u' l * exp (-(γ' * x l))
   let Stilde : (ι → ℝ) → ℝ := fun x => ∑ l : ι, u' l * exp (-(γ * x l))
-  have hSm : Measurable S :=
-    Finset.measurable_sum _ fun l _ =>
-      measurable_const.mul (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hS'm : Measurable S' :=
-    Finset.measurable_sum _ fun l _ =>
-      measurable_const.mul (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hStm : Measurable Stilde :=
-    Finset.measurable_sum _ fun l _ =>
-      measurable_const.mul (measurable_const.mul (measurable_pi_apply l)).neg.exp
-  have hS_law : P.map (fun x => (S x)⁻¹) = Q.map (fun a => (∑ l : ι, a l * u l)⁻¹) := by
-    have hcomp : (fun x => (S x)⁻¹) = (fun a : ι → ℝ => (∑ l : ι, a l * u l)⁻¹) ∘ φ := by
-      funext x; congr 1; exact sum_congr rfl fun l _ => mul_comm _ _
-    rw [hcomp, ← Measure.map_map (by fun_prop) hφm, hφ_map]
-  have hS'_law : P.map (fun x => (S' x)⁻¹) = Q'.map (fun a => (∑ l : ι, a l * u' l)⁻¹) := by
-    have hcomp : (fun x => (S' x)⁻¹) = (fun a : ι → ℝ => (∑ l : ι, a l * u' l)⁻¹) ∘ φ' := by
-      funext x; congr 1; exact sum_congr rfl fun l _ => mul_comm _ _
-    rw [hcomp, ← Measure.map_map (by fun_prop) hφ'm, hφ'_map]
-  refine (transportCost_le_lintegral (P := P) (X := fun x => (S x)⁻¹) (Y := fun x => (S' x)⁻¹)
-    ⟨hSm.inv.aemeasurable, hS_law⟩ ⟨hS'm.inv.aemeasurable, hS'_law⟩
-    (measurable_edist.pow_const 2)).trans ?_
-  have hbox : ∀ᵐ x ∂P, ∀ l : ι, x l ∈ Icc (0 : ℝ) 1 := by
-    rw [ae_all_iff]
-    intro l
-    exact (measurePreserving_eval (fun _ : ι => unifLaw) l).quasiMeasurePreserving.ae
-      (ae_restrict_mem measurableSet_Icc)
-  have hSpos : ∀ᵐ x ∂P, 0 < S x :=
-    (integral_rpow_neg_four_unif_weighted_sum_le hγ hu0 hu1 (s := s) (by linarith) (by linarith)).1
-  have hStpos : ∀ᵐ x ∂P, 0 < Stilde x :=
-    (integral_rpow_neg_four_unif_weighted_sum_le hγ hu0' hu1'
-      (s := s) (by linarith) (by linarith)).1
-  have hSt_le_S' : ∀ᵐ x ∂P, Stilde x ≤ S' x := hbox.mono fun x hx =>
-    sum_le_sum fun l _ => mul_le_mul_of_nonneg_left
-      (exp_le_exp.2 (by nlinarith [(hx l).1])) (hu0' l)
   let D : ℝ → ℝ := fun t => exp (-(γ' * t)) - exp (-(γ * t))
-  have hDm : Measurable D :=
-    (measurable_const.mul measurable_id).neg.exp.sub (measurable_const.mul measurable_id).neg.exp
-  have hpt_split : ∀ᵐ x ∂P,
-      edist ((S x)⁻¹) ((S' x)⁻¹) ^ 2 ≤
+  have hlaw : ∀ (c : ℝ) (v : ι → ℝ), P.map (fun x => (∑ l, v l * exp (-(c * x l)))⁻¹) =
+      (Measure.pi fun _ : ι => weightLaw[c]).map fun a => (∑ l, a l * v l)⁻¹ := fun c v =>
+    map_comp_eq_of_measurePreserving (measurePreserving_exp_neg_mul_pi ι c) (by fun_prop)
+      fun _ => by simp only [mul_comm]
+  refine (transportCost_le_lintegral (P := P) (X := fun x => (S x)⁻¹) (Y := fun x => (S' x)⁻¹)
+    ⟨(by fun_prop : Measurable _).aemeasurable, hlaw γ u⟩
+    ⟨(by fun_prop : Measurable _).aemeasurable, hlaw γ' u'⟩ (measurable_edist.pow_const 2)).trans ?_
+  have hpos : ∀ v : ι → ℝ, 0 ≤ v → v ≤ 1 → s + 2 ≤ ∑ l, v l →
+      ∀ᵐ x ∂P, 0 < ∑ l, v l * exp (-(γ * x l)) := fun v hv0 hv1 hv => by
+    simpa only [mul_comm] using (integral_rpow_neg_four_of_measurePreserving_weightLaw hγ
+      (measurePreserving_exp_neg_mul_pi ι γ) hv0 hv1 (s := s) (by linarith) (by linarith)).1
+  have hpt_split : ∀ᵐ x ∂P, edist ((S x)⁻¹) ((S' x)⁻¹) ^ 2 ≤
         2 * ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) +
         2 * ENNReal.ofReal ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
           (S x ^ 2 * Stilde x ^ 2)) := by
-    filter_upwards [hbox, hSpos, hStpos, hSt_le_S'] with x hx hS0 hSt0 hStS'
-    have hS'0 : 0 < S' x := hSt0.trans_le hStS'
-    rw [Real.edist_sq_eq_ofReal, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
-      ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (by positivity) (by positivity)]
-    refine ENNReal.ofReal_le_ofReal ?_
-    have hdiff : (S x)⁻¹ - (S' x)⁻¹ = (S' x - S x) / (S x * S' x) := by field_simp
-    rw [hdiff, div_pow, mul_pow]
-    have hsplit_num : S' x - S x =
-        ∑ l : ι, D (x l) * u' l - ∑ l : ι, (u l - u' l) * exp (-(γ * x l)) := by
-      simp only [S', S, D, ← sum_sub_distrib]; refine sum_congr rfl fun l _ => by ring
-    have hsq_le : (S' x - S x) ^ 2 ≤
-        2 * (∑ l : ι, D (x l) * u' l) ^ 2 +
-          2 * (∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 := by
-      rw [hsplit_num]
-      nlinarith [sq_nonneg ((∑ l : ι, D (x l) * u' l) +
-        ∑ l : ι, (u l - u' l) * exp (-(γ * x l)))]
-    have hD_le : (∑ l : ι, D (x l) * u' l) ^ 2 ≤ (∑ l : ι, D (x l)) ^ 2 := by
-      have hnn : ∀ l : ι, 0 ≤ D (x l) := fun l =>
-        sub_nonneg.2 (exp_le_exp.2 (by nlinarith [(hx l).1]))
-      exact pow_le_pow_left₀ (sum_nonneg fun l _ => mul_nonneg (hnn l) (hu0' l))
-        (sum_le_sum fun l _ => mul_le_of_le_one_right (hnn l) (hu1' l)) 2
-    have hdenom : S x ^ 2 * Stilde x ^ 2 ≤ S x ^ 2 * S' x ^ 2 :=
-      mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hSt0.le hStS' 2) (sq_nonneg _)
-    calc (S' x - S x) ^ 2 / (S x ^ 2 * S' x ^ 2)
-        ≤ (2 * (∑ l : ι, D (x l) * u' l) ^ 2 +
-            2 * (∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2) / (S x ^ 2 * S' x ^ 2) :=
-          div_le_div_of_nonneg_right hsq_le (by positivity)
-      _ = 2 * ((∑ l : ι, D (x l) * u' l) ^ 2 / (S x ^ 2 * S' x ^ 2)) +
-            2 * ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 / (S x ^ 2 * S' x ^ 2)) := by
-          ring
-      _ ≤ 2 * ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) +
-            2 * ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
-              (S x ^ 2 * Stilde x ^ 2)) := by
-          gcongr
+    filter_upwards [ae_forall_mem_Icc_pi (ι := ι) (ae_restrict_mem measurableSet_Icc),
+      hpos u hu0 hu1 hs, hpos u' hu0' hu1' hs'] with x hx hS0 hSt0
+    have hexp : ∀ l, exp (-(γ * x l)) ≤ exp (-(γ' * x l)) := fun l =>
+      exp_le_exp.2 (by nlinarith [(hx l).1])
+    refine edist_inv_inv_sq_le_two_mul_add (a := ∑ l, D (x l) * u' l) hS0 hSt0
+      (sum_le_sum fun l _ => mul_le_mul_of_nonneg_left (hexp l) (hu0' l)) ?_ ?_
+    · simp only [S', S, D, ← sum_sub_distrib]; exact sum_congr rfl fun l _ => by ring
+    · rw [abs_of_nonneg (sum_nonneg fun l _ => mul_nonneg (sub_nonneg.2 (hexp l)) (hu0' l))]
+      exact sum_le_sum fun l _ => mul_le_of_le_one_right (sub_nonneg.2 (hexp l)) (hu1' l)
   refine (lintegral_mono_ae hpt_split).trans ?_
-  have hI_meas : Measurable fun x : ι → ℝ =>
-      ENNReal.ofReal ((∑ l : ι, D (x l)) ^ 2 / (S x ^ 2 * S' x ^ 2)) :=
-    (((Finset.measurable_sum _ fun l _ => hDm.comp (measurable_pi_apply l)).pow_const 2).div
-      ((hSm.pow_const 2).mul (hS'm.pow_const 2))).ennreal_ofReal
-  have hII_meas : Measurable fun x : ι → ℝ =>
-      ENNReal.ofReal ((∑ l : ι, (u l - u' l) * exp (-(γ * x l))) ^ 2 /
-        (S x ^ 2 * Stilde x ^ 2)) :=
-    (((Finset.measurable_sum _ fun l _ => measurable_const.mul
-      (measurable_const.mul (measurable_pi_apply l)).neg.exp).pow_const 2).div
-      ((hSm.pow_const 2).mul (hStm.pow_const 2))).ennreal_ofReal
-  rw [lintegral_add_left (hI_meas.const_mul 2), lintegral_const_mul 2 hI_meas,
-    lintegral_const_mul 2 hII_meas]
-  have htermI := lintegral_sq_sum_exp_sub_div_sq_mul_sq_le hγ' hγ'γ hu0 hu1 hu0' hu1' hs hs'
-    (by linarith)
-  have htermII := lintegral_sq_sum_sub_mul_div_sq_mul_sq_le hγ hu0 hu1 hu0' hu1' hs hs' hγs
-  have hI_nn : 0 ≤ (Fintype.card ι : ℝ) * d * M4 + (Fintype.card ι : ℝ) ^ 2 * d ^ 2 * M4 := by
-    positivity
-  have hII_nn : 0 ≤ 4 * (2 * exp 1 * γ / s) ^ 4 *
-        ((1 / γ) ^ 2 * (∑ l : ι, (u l - u' l)) ^ 2 +
-          (1 / (2 * γ)) * ∑ l : ι, (u l - u' l) ^ 2) +
-      80 * (1 / γ) ^ 2 * (2 * exp 1 * γ / s) ^ 6 * (∑ l : ι, |u l - u' l|) ^ 2 := by
-    have h1 : 0 ≤ ∑ l : ι, (u l - u' l) ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
-    positivity
-  rw [ENNReal.ofReal_add (by positivity) (by positivity),
+  have hsq_nn : 0 ≤ ∑ l : ι, (u l - u' l) ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
+  rw [lintegral_add_left (by fun_prop), lintegral_const_mul 2 (by fun_prop),
+    lintegral_const_mul 2 (by fun_prop), ENNReal.ofReal_add (by positivity) (by positivity),
     ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
-  exact add_le_add (mul_le_mul_right htermI 2) (mul_le_mul_right htermII 2)
+  exact add_le_add
+    (mul_le_mul_right (lintegral_sq_sum_exp_sub_div_sq_mul_sq_le hγ' hγ'γ hu0 hu1 hu0' hu1' hs hs'
+      (by linarith)) 2)
+    (mul_le_mul_right (lintegral_sq_sum_sub_mul_div_sq_mul_sq_le hγ hu0 hu1 hu0' hu1' hs hs' hγs) 2)
 
 /-- Reindexing i.i.d. weights along an equivalence `e : ι ≃ κ` preserves the law of any measurable
 function `φ` of the weighted sum `∑ i, a i * v (e i)`. -/
@@ -695,6 +593,54 @@ theorem map_sum_mul_piCongrLeft {ι κ : Type*} [Fintype ι] [Fintype κ] (e : �
   have hψm : Measurable (fun b : κ → ℝ => φ (∑ k : κ, b k * v k)) :=
     hφ.comp (Finset.measurable_sum _ fun k _ => (measurable_pi_apply k).mul_const _)
   rw [hcomp, ← Measure.map_map hψm hmp.measurable, hmp.map_eq]
+
+/-- The size conditions of Proposition 7.6.7 for the threshold `s = 3 α g / 16`, where `γ = β g` is
+the larger weight scale. -/
+private theorem scale_slack {α β g : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
+    (hγ : 1 ≤ β * g) :
+    0 < 3 * (α * g) / 16 ∧ 3 * (α * g) / 16 + 2 ≤ α / 4 * g ∧ 24 * (β * g) ≤ 3 * (α * g) / 16 ∧
+      2 * exp 1 * (β * g) / (3 * (α * g) / 16) ≤ 16 * exp 1 / α * β := by
+  have hg : 0 < g := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hγ)
+  have h1 : β * g ≤ α / 160 * g := mul_le_mul_of_nonneg_right hβ hg.le
+  refine ⟨by positivity, by linarith, by linarith, ?_⟩
+  rw [show 2 * exp 1 * (β * g) / (3 * (α * g) / 16) = 32 / 3 * (exp 1 / α * β) by field_simp; ring,
+    show 16 * exp 1 / α * β = 16 * (exp 1 / α * β) by ring]
+  exact mul_le_mul_of_nonneg_right (by norm_num) (by positivity)
+
+/-- **Term I with the constants of Proposition 7.6.1.** Here `d = 1 / γ' - 1 / γ`, and
+`K d = β⁻¹ δ` with `δ = |M / N - M' / N'| ≤ 2 κ`. -/
+private theorem sameCard_termI_le {C β b κ K d δ : ℝ} (hC : 0 ≤ C) (hβ0 : 0 < β) (hβ : β ≤ b)
+    (hδ0 : 0 ≤ δ) (hδ : δ ≤ 2 * κ) (hd : K * d = β⁻¹ * δ) :
+    2 * (K * d * (2 * (C * β ^ 4)) + K ^ 2 * d ^ 2 * (2 * (C * β ^ 4))) ≤
+      2 * (b ^ 3 + 2 * κ * b ^ 2) * (2 * C) * δ := by
+  have hb : 0 ≤ b := hβ0.le.trans hβ
+  have hκ : 0 ≤ κ := by linarith
+  calc 2 * (K * d * (2 * (C * β ^ 4)) + K ^ 2 * d ^ 2 * (2 * (C * β ^ 4)))
+      = 2 * (β ^ 3 + δ * β ^ 2) * (2 * C) * δ := by rw [← mul_pow, hd]; field_simp
+    _ ≤ 2 * (b ^ 3 + 2 * κ * b ^ 2) * (2 * C) * δ := by gcongr
+
+/-- **Term II with the constants of Proposition 7.6.1.** Here `z = u - u'` has `K` entries,
+`γ = β g` is the larger weight scale, and `K / g ≤ κ`. -/
+private theorem sameCard_termII_le {K : ℕ} (z : Fin K → ℝ) {C₄ C₆ β b κ g : ℝ} (hC₄ : 0 ≤ C₄)
+    (hC₆ : 0 ≤ C₆) (hβ0 : 0 < β) (hβ : β ≤ b) (hg : 0 < g) (hK : 0 < (K : ℝ)) (hκ : K / g ≤ κ) :
+    2 * (4 * (C₄ * β ^ 4) * ((1 / (β * g)) ^ 2 * (∑ k, z k) ^ 2 +
+        1 / (2 * (β * g)) * ∑ k, z k ^ 2) +
+      80 * (1 / (β * g)) ^ 2 * (C₆ * β ^ 6) * (∑ k, |z k|) ^ 2) ≤
+      8 * C₄ * κ ^ 2 * β ^ 2 * ((K : ℝ)⁻¹ * ∑ k, z k) ^ 2 +
+        (16 * C₄ * κ + 160 * C₆ * b * κ ^ 2) * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, z k ^ 2) := by
+  have hb : 0 ≤ b := hβ0.le.trans hβ
+  have hκ0 : 0 ≤ κ := le_trans (by positivity) hκ
+  have hz : 0 ≤ ∑ k, z k ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
+  have hCS : (∑ k, |z k|) ^ 2 ≤ (K : ℝ) * ∑ k, z k ^ 2 := by
+    simpa only [card_univ, Fintype.card_fin, sq_abs] using
+      sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Fin K))) (f := fun k => |z k|)
+  calc _ ≤ 2 * (4 * (C₄ * β ^ 4) * ((1 / (β * g)) ^ 2 * (∑ k, z k) ^ 2 +
+          1 / (2 * (β * g)) * ∑ k, z k ^ 2) +
+        80 * (1 / (β * g)) ^ 2 * (C₆ * β ^ 6) * ((K : ℝ) * ∑ k, z k ^ 2)) := by gcongr
+    _ = 8 * C₄ * (K / g) ^ 2 * β ^ 2 * ((K : ℝ)⁻¹ * ∑ k, z k) ^ 2 +
+        (4 * C₄ * (K / g) + 160 * C₆ * β * (K / g) ^ 2) * β ^ 3 *
+          ((K : ℝ)⁻¹ * ∑ k, z k ^ 2) := by field_simp; ring
+    _ ≤ _ := by gcongr; norm_num
 
 /-- **Equal column counts with ordered weight scales** (the middle step of Proposition 7.6.1).
 Two systems with the same number `K = m_hi m_lo` of columns, weight scales
@@ -728,174 +674,148 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
           ((K : ℝ)⁻¹ * ∑ k, v_hi k - (K : ℝ)⁻¹ * ∑ k, v_lo k) ^ 2 +
         (L₂ / 4) * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2)) := by
   intro C4 C6 K_diff L₁ L₂ Q_hi Q_lo
-  set s_hi : ℝ := 3 * (α * n_hi * m_lo) / 16 with hs_hi_def
+  have hg0 : 0 < (n_hi : ℝ) * m_lo := mul_pos hnh0 hml0
   have hK_r : (K : ℝ) = m_hi * m_lo := by exact_mod_cast hK
-  have hγhi_ge : 1 ≤ γ_hi := hγlo.trans hle
-  have hnhml_pos : 0 < (n_hi : ℝ) * m_lo := mul_pos hnh0 hml0
-  have h160 : 160 ≤ α * n_hi * m_lo := by
-    have h1 : 1 ≤ β * n_hi * m_lo := hγhi_eq ▸ hγhi_ge
-    have h2 : β * (n_hi * m_lo) ≤ (α / 160) * (n_hi * m_lo) :=
-      mul_le_mul_of_nonneg_right hβ hnhml_pos.le
-    linarith [show β * (n_hi * m_lo) = β * n_hi * m_lo by ring,
-      show (α / 160) * (n_hi * m_lo) = α * n_hi * m_lo / 160 by ring]
-  have h4le : α * n_hi * m_lo / 4 ≤ α / 4 * (m_hi * m_lo) := by
-    have : (n_hi : ℝ) * m_lo ≤ m_hi * m_lo := mul_le_mul_of_nonneg_right hnmh hml0.le
-    have := mul_le_mul_of_nonneg_left this (show (0 : ℝ) ≤ α / 4 by positivity)
-    linarith [show α / 4 * (n_hi * m_lo) = α * n_hi * m_lo / 4 by ring]
-  have hs_hi_sum : s_hi + 2 ≤ ∑ k, v_hi k := by rw [hs_hi_def]; linarith
-  have hs_lo_sum : s_hi + 2 ≤ ∑ k, v_lo k := by rw [hs_hi_def]; linarith
-  have h24 : 24 * γ_hi ≤ s_hi := by
-    rw [hγhi_eq, hs_hi_def]
-    have h2 : β * (n_hi * m_lo) ≤ (α / 160) * (n_hi * m_lo) :=
-      mul_le_mul_of_nonneg_right hβ hnhml_pos.le
-    have h3 : 0 ≤ α * n_hi * m_lo := by positivity
-    have h4 : 24 * (β * (n_hi * m_lo)) ≤ 24 * ((α / 160) * (n_hi * m_lo)) :=
-      mul_le_mul_of_nonneg_left h2 (by norm_num)
-    linarith [show β * (n_hi * m_lo) = β * n_hi * m_lo by ring,
-      show 24 * ((α / 160) * (n_hi * m_lo)) = 3 * (α * n_hi * m_lo) / 20 by ring]
-  have h767 := transportCost_edist_sq_inv_sum_sameCard_le hγlo hle hv0 hv1 hv0' hv1'
-    hs_hi_sum hs_lo_sum h24
-  simp only [Fintype.card_fin] at h767
-  refine h767.trans (ENNReal.ofReal_le_ofReal ?_)
-  have hratio_le : 2 * exp 1 * γ_hi / s_hi ≤ (16 * exp 1 / α) * β := by
-    have h1 : 2 * exp 1 * γ_hi / s_hi = (32 / 3 * exp 1 / α) * β := by
-      rw [hγhi_eq, hs_hi_def]; field_simp; ring
-    rw [h1]
-    have : 0 ≤ exp 1 / α * β := by positivity
-    linarith [show 32 / 3 * exp 1 / α * β = (32 / 3) * (exp 1 / α * β) by ring,
-      show 16 * exp 1 / α * β = 16 * (exp 1 / α * β) by ring]
-  have hpow4 : (2 * exp 1 * γ_hi / s_hi) ^ 4 ≤ C4 * β ^ 4 := by
-    have hnn : 0 ≤ 2 * exp 1 * γ_hi / s_hi := by rw [hs_hi_def]; positivity
-    simpa only [C4, mul_pow] using pow_le_pow_left₀ hnn hratio_le 4
-  have hpow6 : (2 * exp 1 * γ_hi / s_hi) ^ 6 ≤ C6 * β ^ 6 := by
-    have hnn : 0 ≤ 2 * exp 1 * γ_hi / s_hi := by rw [hs_hi_def]; positivity
-    simpa only [C6, mul_pow] using pow_le_pow_left₀ hnn hratio_le 6
-  have hmono_767 :
-      2 * ((K : ℝ) * (1 / γ_lo - 1 / γ_hi) * (2 * (2 * exp 1 * γ_hi / s_hi) ^ 4) +
-          (K : ℝ) ^ 2 * (1 / γ_lo - 1 / γ_hi) ^ 2 * (2 * (2 * exp 1 * γ_hi / s_hi) ^ 4)) +
-        2 * (4 * (2 * exp 1 * γ_hi / s_hi) ^ 4 *
-              ((1 / γ_hi) ^ 2 * (∑ l, (v_hi l - v_lo l)) ^ 2 +
-                1 / (2 * γ_hi) * ∑ l, (v_hi l - v_lo l) ^ 2) +
-            80 * (1 / γ_hi) ^ 2 * (2 * exp 1 * γ_hi / s_hi) ^ 6 *
-              (∑ l, |v_hi l - v_lo l|) ^ 2) ≤
-      2 * ((K : ℝ) * (1 / γ_lo - 1 / γ_hi) * (2 * (C4 * β ^ 4)) +
-          (K : ℝ) ^ 2 * (1 / γ_lo - 1 / γ_hi) ^ 2 * (2 * (C4 * β ^ 4))) +
-        2 * (4 * (C4 * β ^ 4) *
-              ((1 / γ_hi) ^ 2 * (∑ l, (v_hi l - v_lo l)) ^ 2 +
-                1 / (2 * γ_hi) * ∑ l, (v_hi l - v_lo l) ^ 2) +
-            80 * (1 / γ_hi) ^ 2 * (C6 * β ^ 6) *
-              (∑ l, |v_hi l - v_lo l|) ^ 2) := by
-    have hd_nn : 0 ≤ 1 / γ_lo - 1 / γ_hi :=
-      sub_nonneg.2 (one_div_le_one_div_of_le (by linarith) hle)
-    have hsum_nn : 0 ≤ ∑ l : Fin K, (v_hi l - v_lo l) ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
-    gcongr
-  refine hmono_767.trans ?_
+  have hKpos : 0 < (K : ℝ) := by rw [hK_r]; positivity
+  have hγhi : γ_hi = β * (n_hi * m_lo) := by rw [hγhi_eq, mul_assoc]
+  obtain ⟨hs0, hs2, h24, hratio⟩ := scale_slack hα hβ0 hβ (hγhi ▸ hγlo.trans hle)
+  set s : ℝ := 3 * (α * (n_hi * m_lo)) / 16
+  have hs : s + 2 ≤ α / 4 * (m_hi * m_lo) := hs2.trans (by gcongr)
+  refine (transportCost_edist_sq_inv_sum_sameCard_le hγlo hle hv0 hv1 hv0' hv1'
+    (hs.trans hsumh) (hs.trans hsuml) (hγhi ▸ h24)).trans (ENNReal.ofReal_le_ofReal ?_)
+  simp only [Fintype.card_fin]
+  have hd_nn : 0 ≤ 1 / γ_lo - 1 / γ_hi :=
+    sub_nonneg.2 (one_div_le_one_div_of_le (by linarith) hle)
+  -- `K (1 / γ_lo - 1 / γ_hi) = β⁻¹ |m_hi / n_hi - m_lo / n_lo|`
   have hMd : (K : ℝ) * (1 / γ_lo - 1 / γ_hi) = β⁻¹ * ((m_lo : ℝ) / n_lo - (m_hi : ℝ) / n_hi) := by
     rw [hK_r, hγlo_eq, hγhi_eq]; field_simp
-  have hMd_nn : 0 ≤ (m_lo : ℝ) / n_lo - (m_hi : ℝ) / n_hi := by
-    have h1 : 0 ≤ 1 / γ_lo - 1 / γ_hi :=
-      sub_nonneg.2 (one_div_le_one_div_of_le (by linarith) hle)
-    have h2 : 0 ≤ (K : ℝ) * (1 / γ_lo - 1 / γ_hi) := by positivity
-    rw [hMd] at h2
-    exact nonneg_of_mul_nonneg_right h2 (inv_pos.2 hβ0)
-  have hMd_abs : (m_lo : ℝ) / n_lo - (m_hi : ℝ) / n_hi =
-      |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| := by
-    rw [abs_sub_comm, abs_of_nonneg hMd_nn]
-  have hMd_le_2κ : |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| ≤ 2 * κ := by
-    rw [← hMd_abs]; linarith [div_nonneg hmh0.le hnh0.le]
-  -- Term I
-  have htermI : 2 * ((K : ℝ) * (1 / γ_lo - 1 / γ_hi) * (2 * (C4 * β ^ 4)) +
-        (K : ℝ) ^ 2 * (1 / γ_lo - 1 / γ_hi) ^ 2 * (2 * (C4 * β ^ 4))) ≤
-      K_diff * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| := by
-    have h1 : (K : ℝ) * (1 / γ_lo - 1 / γ_hi) * (2 * (C4 * β ^ 4)) =
-        |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| * β ^ 3 * (2 * C4) := by
-      rw [hMd, hMd_abs]; field_simp
-    have h2 : (K : ℝ) ^ 2 * (1 / γ_lo - 1 / γ_hi) ^ 2 * (2 * (C4 * β ^ 4)) =
-        |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| ^ 2 * β ^ 2 * (2 * C4) := by
-      rw [← mul_pow, hMd, hMd_abs, mul_pow]; field_simp
-    rw [h1, h2]
-    have hβ3 : β ^ 3 ≤ (α / 160) ^ 3 := pow_le_pow_left₀ hβ0.le hβ 3
-    have hβ2 : β ^ 2 ≤ (α / 160) ^ 2 := pow_le_pow_left₀ hβ0.le hβ 2
-    have hsq : |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| ^ 2 ≤
-        2 * κ * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| := by
-      rw [sq]; exact mul_le_mul_of_nonneg_right hMd_le_2κ (abs_nonneg _)
-    have ha : |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| * β ^ 3 ≤
-        |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| * (α / 160) ^ 3 :=
-      mul_le_mul_of_nonneg_left hβ3 (abs_nonneg _)
-    have hb : |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| ^ 2 * β ^ 2 ≤
-        2 * κ * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| * (α / 160) ^ 2 :=
-      mul_le_mul hsq hβ2 (by positivity) (by positivity)
-    have hC4 : 0 ≤ 2 * C4 := by positivity
-    calc 2 * (|(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| * β ^ 3 * (2 * C4) +
-            |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| ^ 2 * β ^ 2 * (2 * C4))
-        ≤ 2 * (|(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| * (α / 160) ^ 3 * (2 * C4) +
-            2 * κ * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| * (α / 160) ^ 2 * (2 * C4)) := by
-          gcongr
-      _ = K_diff * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| := by simp only [K_diff]; ring
-  -- Term II
-  have hKpos : 0 < (K : ℝ) := by rw [hK_r]; positivity
-  have hCS : (∑ k : Fin K, |v_hi k - v_lo k|) ^ 2 ≤
-      (K : ℝ) * ∑ k : Fin K, (v_hi k - v_lo k) ^ 2 := by
-    have h := sum_mul_sq_le_sq_mul_sq (univ : Finset (Fin K)) (fun _ => (1 : ℝ))
-      (fun k => |v_hi k - v_lo k|)
-    simpa only [one_mul, one_pow, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
-      sq_abs] using h
-  have hmean_rew : (∑ k : Fin K, (v_hi k - v_lo k)) ^ 2 =
-      (K : ℝ) ^ 2 * ((K : ℝ)⁻¹ * ∑ k, v_hi k - (K : ℝ)⁻¹ * ∑ k, v_lo k) ^ 2 := by
-    rw [sum_sub_distrib, ← mul_sub, ← mul_pow, ← mul_assoc,
-      mul_inv_cancel₀ hKpos.ne', one_mul]
-  have hsum_sq_nn : 0 ≤ ∑ k : Fin K, (v_hi k - v_lo k) ^ 2 :=
-    sum_nonneg fun _ _ => sq_nonneg _
-  have hκ_ratio : (K : ℝ) / (n_hi * m_lo) ≤ κ := by
-    rw [hK_r, mul_div_mul_right _ _ hml0.ne']; exact hκh
-  have hκ_sq : ((K : ℝ) / (n_hi * m_lo)) ^ 2 ≤ κ ^ 2 :=
-    pow_le_pow_left₀ (by positivity) hκ_ratio 2
-  have hp1 : 2 * (4 * (C4 * β ^ 4) * ((1 / γ_hi) ^ 2 * (∑ k : Fin K, (v_hi k - v_lo k)) ^ 2)) ≤
-      (L₁ / 4) * β ^ 2 * ((K : ℝ)⁻¹ * ∑ k, v_hi k - (K : ℝ)⁻¹ * ∑ k, v_lo k) ^ 2 := by
-    rw [hmean_rew, hγhi_eq]
-    have h1 : 2 * (4 * (C4 * β ^ 4) * ((1 / (β * n_hi * m_lo)) ^ 2 *
-          ((K : ℝ) ^ 2 * ((K : ℝ)⁻¹ * ∑ k, v_hi k - (K : ℝ)⁻¹ * ∑ k, v_lo k) ^ 2))) =
-        8 * C4 * ((K : ℝ) / (n_hi * m_lo)) ^ 2 * β ^ 2 *
-          ((K : ℝ)⁻¹ * ∑ k, v_hi k - (K : ℝ)⁻¹ * ∑ k, v_lo k) ^ 2 := by
-      field_simp; ring
-    rw [h1]
-    have hcoef : 8 * C4 * ((K : ℝ) / (n_hi * m_lo)) ^ 2 ≤ L₁ / 4 := by
-      rw [show L₁ / 4 = 8 * C4 * κ ^ 2 by simp only [L₁]; ring]
-      exact mul_le_mul_of_nonneg_left hκ_sq (by positivity)
-    gcongr
-  have hp2 : 2 * (4 * (C4 * β ^ 4) * ((1 / (2 * γ_hi)) * ∑ k : Fin K, (v_hi k - v_lo k) ^ 2)) ≤
-      16 * C4 * κ * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2) := by
-    rw [hγhi_eq]
-    have h1 : 2 * (4 * (C4 * β ^ 4) * ((1 / (2 * (β * n_hi * m_lo))) *
-          ∑ k : Fin K, (v_hi k - v_lo k) ^ 2)) =
-        4 * C4 * ((K : ℝ) / (n_hi * m_lo)) * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2) := by
-      field_simp
-    rw [h1]
-    have hcoef : 4 * C4 * ((K : ℝ) / (n_hi * m_lo)) ≤ 16 * C4 * κ :=
-      (mul_le_mul_of_nonneg_left hκ_ratio (by positivity)).trans (by
-        have : 0 ≤ C4 * κ := by positivity
-        linarith)
-    gcongr
-  have hp3 : 2 * (80 * (1 / γ_hi) ^ 2 * (C6 * β ^ 6) * (∑ k : Fin K, |v_hi k - v_lo k|) ^ 2) ≤
-      160 * C6 * (α / 160) * κ ^ 2 * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2) := by
-    calc 2 * (80 * (1 / γ_hi) ^ 2 * (C6 * β ^ 6) * (∑ k : Fin K, |v_hi k - v_lo k|) ^ 2)
-        ≤ 2 * (80 * (1 / γ_hi) ^ 2 * (C6 * β ^ 6) *
-            ((K : ℝ) * ∑ k : Fin K, (v_hi k - v_lo k) ^ 2)) := by gcongr
-      _ = 160 * C6 * β * ((K : ℝ) / (n_hi * m_lo)) ^ 2 * β ^ 3 *
-            ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2) := by
-          rw [hγhi_eq]; field_simp; ring
-      _ ≤ 160 * C6 * (α / 160) * κ ^ 2 * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2) := by
-          gcongr
-  have hL2_eq : L₂ / 4 = 16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2 := by
-    simp only [L₂]; ring
-  have htermII : 2 * (4 * (C4 * β ^ 4) *
-        ((1 / γ_hi) ^ 2 * (∑ k : Fin K, (v_hi k - v_lo k)) ^ 2 +
-          (1 / (2 * γ_hi)) * ∑ k : Fin K, (v_hi k - v_lo k) ^ 2) +
-        80 * (1 / γ_hi) ^ 2 * (C6 * β ^ 6) * (∑ k : Fin K, |v_hi k - v_lo k|) ^ 2) ≤
-      (L₁ / 4) * β ^ 2 * ((K : ℝ)⁻¹ * ∑ k, v_hi k - (K : ℝ)⁻¹ * ∑ k, v_lo k) ^ 2 +
-      (L₂ / 4) * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2) := by
-    rw [hL2_eq]; linarith
-  linarith
+  have hδ_nn : 0 ≤ (m_lo : ℝ) / n_lo - (m_hi : ℝ) / n_hi :=
+    nonneg_of_mul_nonneg_right (hMd ▸ mul_nonneg hKpos.le hd_nn) (inv_pos.2 hβ0)
+  have hδ_abs : |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| =
+      (m_lo : ℝ) / n_lo - (m_hi : ℝ) / n_hi := by rw [abs_sub_comm, abs_of_nonneg hδ_nn]
+  have hx : 0 ≤ 2 * exp 1 * γ_hi / s := by rw [hγhi]; positivity
+  have hpow4 : (2 * exp 1 * γ_hi / s) ^ 4 ≤ C4 * β ^ 4 := by
+    exact (pow_le_pow_left₀ hx (hγhi ▸ hratio) 4).trans_eq (mul_pow _ _ _)
+  have hpow6 : (2 * exp 1 * γ_hi / s) ^ 6 ≤ C6 * β ^ 6 := by
+    exact (pow_le_pow_left₀ hx (hγhi ▸ hratio) 6).trans_eq (mul_pow _ _ _)
+  have hsq : 0 ≤ ∑ k, (v_hi k - v_lo k) ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
+  calc _ ≤ 2 * ((K : ℝ) * (1 / γ_lo - 1 / γ_hi) * (2 * (C4 * β ^ 4)) +
+            (K : ℝ) ^ 2 * (1 / γ_lo - 1 / γ_hi) ^ 2 * (2 * (C4 * β ^ 4))) +
+          2 * (4 * (C4 * β ^ 4) * ((1 / γ_hi) ^ 2 * (∑ k, (v_hi k - v_lo k)) ^ 2 +
+              1 / (2 * γ_hi) * ∑ k, (v_hi k - v_lo k) ^ 2) +
+            80 * (1 / γ_hi) ^ 2 * (C6 * β ^ 6) * (∑ k, |v_hi k - v_lo k|) ^ 2) := by
+        have hγ0 : 0 < γ_hi := one_pos.trans_le (hγlo.trans hle)
+        gcongr
+    _ ≤ K_diff * |(m_hi : ℝ) / n_hi - (m_lo : ℝ) / n_lo| +
+          (8 * C4 * κ ^ 2 * β ^ 2 * ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k)) ^ 2 +
+            (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2) * β ^ 3 *
+              ((K : ℝ)⁻¹ * ∑ k, (v_hi k - v_lo k) ^ 2)) := by
+        refine add_le_add ?_ ?_
+        · exact sameCard_termI_le (by positivity) hβ0 hβ (abs_nonneg _)
+            (by rw [hδ_abs]; linarith [div_nonneg hmh0.le hnh0.le]) (by rw [hMd, hδ_abs])
+        · rw [hγhi]
+          exact sameCard_termII_le (fun k => v_hi k - v_lo k) (by positivity) (by positivity) hβ0
+            hβ hg0 hKpos (by rw [hK_r, mul_div_mul_right _ _ hml0.ne']; exact hκh)
+    _ = _ := by rw [sum_sub_distrib]; simp only [L₁, L₂]; ring
+
+/-- Repeating each entry of a finite family the same number of times does not change its
+empirical measure. -/
+theorem empiricalMeasure_blockRepeat {ι κ τ : Type*} [Fintype ι] [Finite κ] [Fintype τ]
+    [Nonempty ι] [Nonempty κ] (e : ι × κ ≃ τ) (u : ι → ℝ) :
+    empiricalMeasure (fun k => u (e.symm k).1) = empiricalMeasure u := by
+  have := Fintype.ofFinite κ
+  rw [← empiricalMeasure_comp_equiv e,
+    show (fun k => u (e.symm k).1) ∘ e = fun p : ι × κ => u p.1 from funext fun p => by simp]
+  exact empiricalMeasure_comp_fst u
+
+/-- Repeating each entry of a finite family the same number of times does not change its mean. -/
+theorem mean_blockRepeat {ι κ τ : Type*} [Fintype ι] [Finite κ] [Fintype τ] [Nonempty κ]
+    (e : ι × κ ≃ τ) (u : ι → ℝ) :
+    (Fintype.card τ : ℝ)⁻¹ * ∑ k, u (e.symm k).1 = (Fintype.card ι : ℝ)⁻¹ * ∑ l, u l := by
+  have := Fintype.ofFinite κ
+  rw [Fintype.sum_equiv e.symm _ (fun p : ι × κ => u p.1) (fun _ => rfl), Fintype.sum_prod_type,
+    ← Fintype.card_congr e, Fintype.card_prod, Nat.cast_mul]
+  simp only [sum_const, card_univ, nsmul_eq_mul, ← mul_sum]
+  have : (Fintype.card κ : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  field_simp
+
+/-- **Equal column counts, with the optimal pairing** (the middle step of Proposition 7.6.1). The
+two families `v`, `v'` have `M M'` entries each, and the weight scales are `β N M'` and `β N' M`.
+Pairing the entries by a permutation that is optimal for the quadratic cost turns the mean squared
+difference into `Δ` of the two empirical measures. -/
+private theorem transportCost_edist_sq_inv_sum_sameCard_le_transportCost
+    {α κ β : ℝ} (hα : 0 < α) (hκ : 1 ≤ κ) (hβ0 : 0 < β) (hβ : β ≤ α / 160)
+    {N M N' M' : ℕ} (hN : 1 ≤ β * N) (hN' : 1 ≤ β * N') (hNM : N ≤ M) (hMκ : (M : ℝ) / N ≤ κ)
+    (hN'M' : N' ≤ M') (hM'κ : (M' : ℝ) / N' ≤ κ) (hM : 0 < M) (hM' : 0 < M')
+    {v v' : Fin (M * M') → ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 1) (hv0' : 0 ≤ v') (hv1' : v' ≤ 1)
+    (hmean : α / 4 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v k)
+    (hmean' : α / 4 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v' k) :
+    let C4 : ℝ := (16 * exp 1 / α) ^ 4
+    let C6 : ℝ := (16 * exp 1 / α) ^ 6
+    let K_diff : ℝ := 2 * ((α / 160) ^ 3 + 2 * κ * (α / 160) ^ 2) * (2 * C4)
+    let L₁ : ℝ := 32 * C4 * κ ^ 2
+    let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
+    transportCost (fun x y : ℝ => edist x y ^ 2)
+        ((Measure.pi fun _ => weightLaw[β * N * M']).map fun a => (∑ k, a k * v k)⁻¹)
+        ((Measure.pi fun _ => weightLaw[β * N' * M]).map fun a => (∑ k, a k * v' k)⁻¹) ≤
+      ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| + (L₁ / 4) * β ^ 2 *
+          (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v k - ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, v' k) ^ 2) +
+        ENNReal.ofReal ((L₂ / 4) * β ^ 3) *
+          transportCost (fun x y : ℝ => edist x y ^ 2)
+            (empiricalMeasure v) (empiricalMeasure v') := by
+  intro C4 C6 K_diff L₁ L₂
+  have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
+  have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
+  have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hM
+  have hM'0 : 0 < (M' : ℝ) := Nat.cast_pos.2 hM'
+  have hMM' : 0 < ((M * M' : ℕ) : ℝ) := Nat.cast_pos.2 (Nat.mul_pos hM hM')
+  have : Nonempty (Fin (M * M')) := ⟨⟨0, Nat.mul_pos hM hM'⟩⟩
+  obtain ⟨σ, hσ⟩ := exists_perm_transportCost_empiricalMeasure_eq
+    (c := fun x y : ℝ => edist x y ^ 2) (measurable_edist.pow_const 2) v v'
+  have hσ_sum : ∑ k, v' (σ k) = ∑ k, v' k := Fintype.sum_equiv σ _ _ fun _ => rfl
+  have hσ_eq : transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure v)
+      (empiricalMeasure v') =
+        ENNReal.ofReal (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, (v k - v' (σ k)) ^ 2) := by
+    rw [hσ, Fintype.card_fin, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hMM',
+      ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
+    simp only [Real.edist_sq_eq_ofReal]
+  have hsum : ∀ {S : ℝ}, α / 4 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * S → α / 4 * (M * M' : ℝ) ≤ S := fun h => by
+    have := (le_inv_mul_iff₀ hMM').1 h
+    rwa [Nat.cast_mul, mul_comm] at this
+  have hsq : 0 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, (v k - v' (σ k)) ^ 2 :=
+    mul_nonneg (by positivity) (sum_nonneg fun _ _ => sq_nonneg _)
+  rw [hσ_eq, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
+    (by positivity), ← map_sum_mul_piCongrLeft σ weightLaw[β * N' * M] measurable_inv v',
+    ← hσ_sum]
+  have hmid := fun {γ_hi γ_lo : ℝ} {n_hi m_hi n_lo m_lo : ℕ} {v_hi v_lo : Fin (M * M') → ℝ} =>
+    transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le hα hκ hβ0 hβ (K := M * M')
+      (γ_hi := γ_hi) (γ_lo := γ_lo) (n_hi := n_hi) (m_hi := m_hi) (n_lo := n_lo) (m_lo := m_lo)
+      (v_hi := v_hi) (v_lo := v_lo)
+  rcases le_total (β * N' * M) (β * N * M') with hle | hle
+  · exact hmid (one_le_mul_of_one_le_of_one_le hN' (Nat.one_le_cast.2 hM)) hle rfl rfl rfl
+      hN0 hM0 hN'0 hM'0 (Nat.cast_le.2 hNM) hMκ hM'κ hv0 hv1 (fun k => hv0' (σ k))
+      (fun k => hv1' (σ k)) (hsum hmean) (by rw [hσ_sum]; exact hsum hmean')
+  · rw [transportCost_edist_sq_comm]
+    refine (hmid (v_hi := fun k => v' (σ k)) (v_lo := v)
+      (one_le_mul_of_one_le_of_one_le hN (Nat.one_le_cast.2 hM')) hle rfl rfl (mul_comm M M')
+      hN'0 hM'0 hN0 hM0 (Nat.cast_le.2 hN'M') hM'κ hMκ (fun k => hv0' (σ k)) (fun k => hv1' (σ k))
+      hv0 hv1 (by rw [mul_comm (M' : ℝ), hσ_sum]; exact hsum hmean')
+      (by rw [mul_comm (M' : ℝ)]; exact hsum hmean)).trans_eq ?_
+    rw [abs_sub_comm, sub_sq_comm (_ * ∑ k, v' (σ k))]
+    simp only [sub_sq_comm (v' _)]
+    rfl
+
+/-- The three-step bound with one Lipschitz term in the middle, written as one constant and one
+multiple of `x`. -/
+theorem two_mul_ofReal_add_four_mul_add_four_mul_ofReal {a p b c : ℝ} (ha : 0 ≤ a) (hp : 0 ≤ p)
+    (hc : 0 ≤ c) (x : ℝ≥0∞) :
+    2 * ENNReal.ofReal a + 4 * (ENNReal.ofReal p + ENNReal.ofReal b * x) + 4 * ENNReal.ofReal c =
+      ENNReal.ofReal (2 * a + 4 * p + 4 * c) + ENNReal.ofReal (4 * b) * x := by
+  have h4 : (0 : ℝ) ≤ 4 := by norm_num
+  rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_add (by positivity)
+    (by positivity), ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul h4, ENNReal.ofReal_mul h4,
+    ENNReal.ofReal_mul h4, ENNReal.ofReal_ofNat, ENNReal.ofReal_ofNat]
+  ring
 
 /-- Block-repetition bound specialized to the parameters of Proposition 7.6.1: repeating each
 entry of `u : Fin M → [0, 1]` `R ≥ 1` times and scaling `β N` to `β N R` moves the law of
@@ -1003,195 +923,39 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   intro β hβ0 hβ N M N' M' hN hN' hNM hMκ hN'M' hM'κ u hu0 hu1 u' hu0' hu1' hmean hmean' Q Q'
   have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
-  have hNpos : 0 < N := Nat.cast_pos.1 hN0
-  have hN'pos : 0 < N' := Nat.cast_pos.1 hN'0
-  have hMpos : 0 < M := hNpos.trans_le hNM
-  have hM'pos : 0 < M' := hN'pos.trans_le hN'M'
-  have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hMpos
-  have hM'0 : 0 < (M' : ℝ) := Nat.cast_pos.2 hM'pos
-  have hNM_r : (N : ℝ) ≤ M := Nat.cast_le.2 hNM
-  have hN'M'_r : (N' : ℝ) ≤ M' := Nat.cast_le.2 hN'M'
-  have hMN_κ : (M : ℝ) / N ≤ κ := (div_le_iff₀ hN0).2 hMκ
-  have hM'N'_κ : (M' : ℝ) / N' ≤ κ := (div_le_iff₀ hN'0).2 hM'κ
-  have hN_ge1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hNpos
-  have hN'_ge1 : (1 : ℝ) ≤ N' := Nat.one_le_cast.2 hN'pos
-  -- Step 1: Block repetition for `(N, M, u)` with `R = M'` and `(N', M', u')` with `R = M`
-  let Q₁₂ := Measure.pi fun _ : Fin (M * M') => weightLaw[β * N * M']
-  let Q₂₁ := Measure.pi fun _ : Fin (M * M') => weightLaw[β * N' * M]
-  let eMM' : Fin M × Fin M' ≃ Fin (M * M') := finProdFinEquiv
-  let eM'M : Fin M' × Fin M ≃ Fin (M * M') :=
-    (Equiv.prodComm (Fin M') (Fin M)).trans finProdFinEquiv
-  let uRep : Fin (M * M') → ℝ := fun k => u (eMM'.symm k).1
-  let uRep' : Fin (M * M') → ℝ := fun k => u' (eM'M.symm k).1
-  have huRep0 : 0 ≤ uRep := fun k => hu0 _
-  have huRep1 : uRep ≤ 1 := fun k => hu1 _
-  have huRep'0 : 0 ≤ uRep' := fun k => hu0' _
-  have huRep'1 : uRep' ≤ 1 := fun k => hu1' _
-  let L := Q.map fun a => (∑ l : Fin M, a l * u l)⁻¹
-  let L' := Q'.map fun a => (∑ l : Fin M', a l * u' l)⁻¹
-  let LRep := Q₁₂.map fun a => (∑ k : Fin (M * M'), a k * uRep k)⁻¹
-  let LRep' := Q₂₁.map fun a => (∑ k : Fin (M * M'), a k * uRep' k)⁻¹
-  have hLRep_prob : IsProbabilityMeasure LRep := inferInstance
-  have hLRep'_prob : IsProbabilityMeasure LRep' := inferInstance
-  have hblk1 : transportCost (fun x y : ℝ => edist x y ^ 2) L LRep ≤
-      ENNReal.ofReal (K_blk / (N : ℝ)) :=
-    transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hM'pos hN hNM hMκ hu0 hu1
-      hmean eMM'
-  have hblk2 : transportCost (fun x y : ℝ => edist x y ^ 2) L' LRep' ≤
-      ENNReal.ofReal (K_blk / (N' : ℝ)) :=
-    transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hMpos hN' hN'M' hM'κ hu0'
-      hu1' hmean' eM'M
-  -- Step 2: Compare `LRep` and `LRep'` using Prop 7.6.7 + optimal permutation (Lemma 7.5.2)
-  have : Nonempty (Fin M) := ⟨⟨0, hMpos⟩⟩
-  have : Nonempty (Fin M') := ⟨⟨0, hM'pos⟩⟩
-  have hemp1 : empiricalMeasure uRep = empiricalMeasure u := by
-    rw [← empiricalMeasure_comp_equiv eMM' uRep,
-      show uRep ∘ eMM' = fun p : Fin M × Fin M' => u p.1 from funext fun p => by simp [uRep]]
-    exact empiricalMeasure_comp_fst u
-  have hemp2 : empiricalMeasure uRep' = empiricalMeasure u' := by
-    rw [← empiricalMeasure_comp_equiv eM'M uRep',
-      show uRep' ∘ eM'M = fun p : Fin M' × Fin M => u' p.1 from funext fun p => by simp [uRep']]
-    exact empiricalMeasure_comp_fst u'
-  have hsum_uRep : ∑ k : Fin (M * M'), uRep k = M' * ∑ l : Fin M, u l := by
-    rw [Fintype.sum_equiv eMM'.symm _ (fun p : Fin M × Fin M' => u p.1) (fun _ => rfl),
-      Fintype.sum_prod_type]
-    simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum]
-  have hsum_uRep' : ∑ k : Fin (M * M'), uRep' k = M * ∑ l : Fin M', u' l := by
-    rw [Fintype.sum_equiv eM'M.symm _ (fun p : Fin M' × Fin M => u' p.1) (fun _ => rfl),
-      Fintype.sum_prod_type]
-    simp only [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, ← mul_sum]
-  obtain ⟨σ, hσ⟩ := exists_perm_transportCost_empiricalMeasure_eq
-    (c := fun x y : ℝ => edist x y ^ 2) (measurable_edist.pow_const 2) uRep uRep'
-  have hLRep'_perm := map_sum_mul_piCongrLeft σ weightLaw[β * N' * M] measurable_inv uRep'
-  -- Core middle comparison for `γ_hi ≥ γ_lo`, symmetric in `(N, M, u)` and `(N', M', u')`
-  have hmid := fun {γ_hi γ_lo : ℝ} {n_hi m_hi n_lo m_lo : ℕ}
-      {v_hi v_lo : Fin (M * M') → ℝ} =>
-    transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le hα hκ hβ0 hβ (K := M * M')
-      (γ_hi := γ_hi) (γ_lo := γ_lo) (n_hi := n_hi) (m_hi := m_hi) (n_lo := n_lo) (m_lo := m_lo)
-      (v_hi := v_hi) (v_lo := v_lo)
-  -- Step 3: Apply `hmid` to `(uRep, uRep' ∘ σ)` (in whichever order `β N M' ≥ β N' M` holds)
-  have hsum_uRep_mean : ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k : Fin (M * M'), uRep k =
-      (M : ℝ)⁻¹ * ∑ l : Fin M, u l := by
-    rw [hsum_uRep, Nat.cast_mul]; field_simp
-  have hsum_uRep'σ : ∑ k : Fin (M * M'), uRep' (σ k) = ∑ k : Fin (M * M'), uRep' k :=
-    Fintype.sum_equiv σ _ _ fun _ => rfl
-  have hsum_uRep'_mean : ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k : Fin (M * M'), uRep' (σ k) =
-      (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l := by
-    rw [hsum_uRep'σ, hsum_uRep', Nat.cast_mul]; field_simp
-  have hsum_uRep_ge : α / 4 * (M * M' : ℝ) ≤ ∑ k : Fin (M * M'), uRep k := by
-    have h1 := mul_le_mul_of_nonneg_right hmean (show (0 : ℝ) ≤ M * M' by positivity)
-    rw [← hsum_uRep_mean, Nat.cast_mul, mul_comm ((M * M' : ℝ)⁻¹),
-      inv_mul_cancel_right₀ (show (M * M' : ℝ) ≠ 0 by positivity)] at h1
-    exact h1
-  have hsum_uRep'σ_ge : α / 4 * (M * M' : ℝ) ≤ ∑ k : Fin (M * M'), uRep' (σ k) := by
-    have h1 := mul_le_mul_of_nonneg_right hmean' (show (0 : ℝ) ≤ M * M' by positivity)
-    rw [← hsum_uRep'_mean, Nat.cast_mul, mul_comm ((M * M' : ℝ)⁻¹),
-      inv_mul_cancel_right₀ (show (M * M' : ℝ) ≠ 0 by positivity)] at h1
-    exact h1
-  have hσ_eq : ENNReal.ofReal
-      (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k : Fin (M * M'), (uRep k - uRep' (σ k)) ^ 2) =
-      transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure u) (empiricalMeasure u') := by
-    rw [← hemp1, ← hemp2, hσ, Fintype.card_fin]
-    have hMM'pos : (0 : ℝ) < (M * M' : ℕ) := by positivity
-    rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hMM'pos,
-      ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
-    congr 1; refine sum_congr rfl fun k _ => ?_
-    rw [Real.edist_sq_eq_ofReal]
-  have hγ12 : 1 ≤ β * N * M' :=
-    one_le_mul_of_one_le_of_one_le hN (Nat.one_le_cast.2 hM'pos)
-  have hγ21 : 1 ≤ β * N' * M :=
-    one_le_mul_of_one_le_of_one_le hN' (Nat.one_le_cast.2 hMpos)
-  have hmid : transportCost (fun x y : ℝ => edist x y ^ 2) LRep LRep' ≤
-      ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| +
-        (L₁ / 4) * β ^ 2 * ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2) +
-      ENNReal.ofReal ((L₂ / 4) * β ^ 3) *
-        transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure u) (empiricalMeasure u') := by
-    have hsplit_ofReal :
-        ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| +
-          (L₁ / 4) * β ^ 2 *
-            ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2 +
-          (L₂ / 4) * β ^ 3 * (((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, (uRep k - uRep' (σ k)) ^ 2)) =
-        ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| +
-          (L₁ / 4) * β ^ 2 *
-            ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2) +
-        ENNReal.ofReal ((L₂ / 4) * β ^ 3) *
-          transportCost (fun x y : ℝ => edist x y ^ 2)
-          (empiricalMeasure u) (empiricalMeasure u') := by
-      have hsq_nn : 0 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k : Fin (M * M'), (uRep k - uRep' (σ k)) ^ 2 :=
-        mul_nonneg (by positivity) (sum_nonneg fun _ _ => sq_nonneg _)
-      rw [ENNReal.ofReal_add (by positivity) (by positivity),
-        ENNReal.ofReal_mul (by positivity), hσ_eq]
-    rw [← hsplit_ofReal]
-    rcases le_total (β * N' * M) (β * N * M') with hle | hle
-    · have h := hmid (v_hi := uRep) (v_lo := fun k => uRep' (σ k)) hγ21 hle rfl rfl rfl
-        hN0 hM0 hN'0 hM'0 hNM_r hMN_κ hM'N'_κ huRep0 huRep1
-        (fun k => huRep'0 (σ k)) (fun k => huRep'1 (σ k)) hsum_uRep_ge hsum_uRep'σ_ge
-      dsimp only at h
-      rw [hLRep'_perm, hsum_uRep_mean, hsum_uRep'_mean] at h
-      exact h
-    · have h := hmid (v_hi := fun k => uRep' (σ k)) (v_lo := uRep) hγ12 hle rfl rfl
-        (mul_comm M M') hN'0 hM'0 hN0 hM0 hN'M'_r hM'N'_κ hMN_κ
-        (fun k => huRep'0 (σ k)) (fun k => huRep'1 (σ k)) huRep0 huRep1
-        (by rw [mul_comm (M' : ℝ)]; exact hsum_uRep'σ_ge)
-        (by rw [mul_comm (M' : ℝ)]; exact hsum_uRep_ge)
-      dsimp only at h
-      rw [hLRep'_perm, hsum_uRep_mean, hsum_uRep'_mean, transportCost_edist_sq_comm] at h
-      refine h.trans_eq ?_
-      congr 1
-      rw [abs_sub_comm, sub_sq_comm ((M' : ℝ)⁻¹ * ∑ l, u' l)]
-      congr 3; exact sum_congr rfl fun k _ => sub_sq_comm _ _
-  -- Step 4: Glue `L - LRep - LRep' - L'`
-  refine (transportCost_edist_sq_le_three_step L LRep LRep' L').trans ?_
-  calc 2 * transportCost (fun x y : ℝ => edist x y ^ 2) L LRep +
-        4 * transportCost (fun x y : ℝ => edist x y ^ 2) LRep LRep' +
-        4 * transportCost (fun x y : ℝ => edist x y ^ 2) L' LRep'
-      ≤ 2 * ENNReal.ofReal (K_blk / (N : ℝ)) +
-        4 * (ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| +
-          (L₁ / 4) * β ^ 2 *
-            ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2) +
-          ENNReal.ofReal ((L₂ / 4) * β ^ 3) *
-            transportCost (fun x y : ℝ => edist x y ^ 2)
-              (empiricalMeasure u) (empiricalMeasure u')) +
-        4 * ENNReal.ofReal (K_blk / (N' : ℝ)) := by gcongr
-    _ = (2 * ENNReal.ofReal (K_blk / (N : ℝ)) + 4 * ENNReal.ofReal (K_blk / (N' : ℝ)) +
-          4 * ENNReal.ofReal (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'| +
-            (L₁ / 4) * β ^ 2 *
-              ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2)) +
-        (4 * ENNReal.ofReal ((L₂ / 4) * β ^ 3)) *
-          transportCost (fun x y : ℝ => edist x y ^ 2)
-            (empiricalMeasure u) (empiricalMeasure u') := by ring
-    _ ≤ ENNReal.ofReal (K₁ * (1 / (N : ℝ) + 1 / (N' : ℝ) + |(M : ℝ) / N - (M' : ℝ) / N'|) +
-          L₁ * β ^ 2 * ((M : ℝ)⁻¹ * ∑ l : Fin M, u l - (M' : ℝ)⁻¹ * ∑ l : Fin M', u' l) ^ 2) +
-        ENNReal.ofReal (L₂ * β ^ 3) *
-          transportCost (fun x y : ℝ => edist x y ^ 2)
-            (empiricalMeasure u) (empiricalMeasure u') := by
-      refine add_le_add ?_ ?_
-      · rw [← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_ofNat 4,
-          ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 4),
-          ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 4),
-          ← ENNReal.ofReal_add (by positivity) (by positivity),
-          ← ENNReal.ofReal_add (by positivity) (by positivity)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have hKblk_nn : 0 ≤ K_blk := by positivity
-        have hKdiff_nn : 0 ≤ K_diff := by positivity
-        have hKblk_le : 4 * K_blk ≤ K₁ := by
-          simp only [K₁]; linarith [le_max_left K_blk (2 * K_diff)]
-        have hKdiff_le : 4 * K_diff ≤ K₁ := by
-          simp only [K₁]; linarith [le_max_right K_blk (2 * K_diff)]
-        have h1 : 2 * (K_blk / (N : ℝ)) ≤ K₁ * (1 / (N : ℝ)) := by
-          rw [mul_one_div, ← mul_div_assoc]
-          exact div_le_div_of_nonneg_right (by linarith) hN0.le
-        have h2 : 4 * (K_blk / (N' : ℝ)) ≤ K₁ * (1 / (N' : ℝ)) := by
-          rw [mul_one_div, ← mul_div_assoc]
-          exact div_le_div_of_nonneg_right hKblk_le hN'0.le
-        have h3 : 4 * (K_diff * |(M : ℝ) / N - (M' : ℝ) / N'|) ≤
-            K₁ * |(M : ℝ) / N - (M' : ℝ) / N'| := by
-          rw [← mul_assoc]; exact mul_le_mul_of_nonneg_right hKdiff_le (abs_nonneg _)
-        linarith
-      · rw [← ENNReal.ofReal_ofNat 4, ← ENNReal.ofReal_mul (by norm_num : (0 : ℝ) ≤ 4)]
-        refine mul_le_mul_left (ENNReal.ofReal_le_ofReal ?_) _
-        linarith
+  have hM : 0 < M := (Nat.cast_pos.1 hN0).trans_le hNM
+  have hM' : 0 < M' := (Nat.cast_pos.1 hN'0).trans_le hN'M'
+  have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
+  have : Nonempty (Fin M') := ⟨⟨0, hM'⟩⟩
+  -- Repeat `u` `M'` times and `u'` `M` times, so that both families have `M M'` entries
+  let e : Fin M × Fin M' ≃ Fin (M * M') := finProdFinEquiv
+  let e' : Fin M' × Fin M ≃ Fin (M * M') := (Equiv.prodComm (Fin M') (Fin M)).trans finProdFinEquiv
+  have hm := mean_blockRepeat e u
+  have hm' := mean_blockRepeat e' u'
+  simp only [Fintype.card_fin] at hm hm'
+  have hmid := transportCost_edist_sq_inv_sum_sameCard_le_transportCost hα hκ hβ0 hβ hN hN' hNM
+    ((div_le_iff₀ hN0).2 hMκ) hN'M' ((div_le_iff₀ hN'0).2 hM'κ) hM hM'
+    (v := fun k => u (e.symm k).1) (v' := fun k => u' (e'.symm k).1)
+    (fun _ => hu0 _) (fun _ => hu1 _) (fun _ => hu0' _) (fun _ => hu1' _)
+    (hm ▸ hmean) (hm' ▸ hmean')
+  dsimp only at hmid
+  rw [hm, hm', empiricalMeasure_blockRepeat, empiricalMeasure_blockRepeat] at hmid
+  refine (transportCost_edist_sq_le_three_step _ _ _ _).trans ((add_le_add (add_le_add
+    (mul_le_mul_right (transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hM' hN hNM
+      hMκ hu0 hu1 hmean e) 2) (mul_le_mul_right hmid 4))
+    (mul_le_mul_right (transportCost_edist_sq_inv_sum_blockRepeat_le_const hα hκ hβ0 hβ hM hN' hN'M'
+      hM'κ hu0' hu1' hmean' e') 4)).trans ?_)
+  rw [two_mul_ofReal_add_four_mul_add_four_mul_ofReal (by positivity) (by positivity)
+    (by positivity)]
+  refine add_le_add (ENNReal.ofReal_le_ofReal ?_) (le_of_eq (by congr 2; ring))
+  have hKblk : K_blk ≤ K₁ / 4 := by simp only [K₁]; linarith [le_max_left K_blk (2 * K_diff)]
+  have hKdiff0 : 0 ≤ K_diff := by positivity
+  have hKdiff : 4 * K_diff ≤ K₁ := by simp only [K₁]; linarith [le_max_right K_blk (2 * K_diff)]
+  have h1 : K_blk / N ≤ K₁ / 4 / N := by gcongr
+  have h2 : K_blk / N' ≤ K₁ / 4 / N' := by gcongr
+  have h3 := mul_le_mul_of_nonneg_right hKdiff (abs_nonneg ((M : ℝ) / N - (M' : ℝ) / N'))
+  have h4 : 0 ≤ K₁ / 4 / N := by positivity
+  linear_combination 2 * h1 + 4 * h2 + h3 + 2 * h4
 
 end EqualColumns
 

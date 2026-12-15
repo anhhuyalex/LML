@@ -30,11 +30,10 @@ notes' Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$ and the result
 refutation of (7.13) for the pair of Theorem~7.1.2
 (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}), the exact telescoping identity with
 the weight-scale shift $D_R$, the two logarithmic limits (H1)
-(Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}), and the
-corrected model formula conditional on the energy limit (H2)
-(Section~\ref{sec:sg-tal:assign-free-energy}).
-Open: the identification of the operators with the Poisson formulas (7.9)--(7.10), and the energy
-limit (H2) of the corrected free-energy formula.
+(Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}), the energy limit (H2)
+(Theorem~\ref{thm:sg-tal:assign-energy-limit}) and the corrected Theorem~7.1.4
+(Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}).
+Open: the identification of the operators with the Poisson formulas (7.9)--(7.10).
 \end{remark}
 
 \section{The embedding sum (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-embedding-sum}
@@ -2073,9 +2072,10 @@ Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. This formula is false as printed
 the printed right side, the first-moment bound of the notes' Proposition~1 (c) for any row-ratio
 limit law $\nu=A(\mu)$ and the resulting refutation of (7.13) for the pair of
 Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, the exact one-step
-removal and telescoping identities with the weight-scale shift $D_R$, and the corrected
-formula, whose two logarithmic limits (H1) are proved in
-Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}. Throughout, $Z(S,T)$ is the embedding sum of
+removal and telescoping identities with the weight-scale shift $D_R$, and the two logarithmic limits
+(H1) (Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}). The energy limit (H2) and the
+corrected theorem (Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}) are in
+\texttt{SpinGlasses/Talagrand/Assignment/EnergyLimit.lean}. Throughout, $Z(S,T)$ is the embedding sum of
 Definition~\ref{def:sg-tal:assign-embedding-sum} and $(x)_n=x(x-1)\cdots(x-n+1)$.
 
 \begin{lemma}[Mean and Jensen bound of the embedding sum]\label{lem:sg-tal:assign-annealed-mean}
@@ -2486,6 +2486,233 @@ Lemma~\ref{prop:sg-tal:assign-corrected-free-energy-energy} proves (H2). Apply
 Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}.
 \end{proof}
 
+\subsection{The energy limit and the corrected theorem}\label{subsec:sg-tal:assign-energy-limit}
+
+The declarations are in \texttt{SpinGlasses/Talagrand/Assignment/EnergyLimit.lean}. Fix $\alpha>0$,
+$0<\beta\le\alpha/80$ and an integer $r\ge1$. For $n\ge1$ put
+\[
+  m=\lfloor(n+1)(1+\alpha)\rfloor,\qquad\gamma=\beta(n+r).
+\]
+Let $a'$ be a matrix of weights with $n$ rows, $m$ columns and scale $\gamma$, and let $u=u(a')$ be its
+column ratios. Let $x=(x_j)_{j\le m}$ be one more row of weights at scale $\gamma$, independent of $a'$. The
+rows of $a'$ and the row $x$ together are a system with $n+1$ rows and $m$ columns.
+
+\begin{lemma}[The Gibbs average of a sum over the rows]\label{lem:sg-tal:assign-extra-row}
+\lean{SpinGlasses.sum_embedding_prod_mul_apply_eq, SpinGlasses.sum_embedding_prod_mul_apply_div_eq,
+  SpinGlasses.integral_weightMatrixLaw_sum_embedding_div_eq,
+  SpinGlasses.weightMatrixLaw_eq_map_costs, SpinGlasses.integral_weightMatrixLaw_eq_integral_costs,
+  SpinGlasses.mul_meanCost_succ_eq}
+\leanok
+\uses{def:sg-tal:assign-embedding-sum}
+\talsource{Not in the book; (7.21) is used. Needed for the energy term missing in (7.13)}
+Let $n\le m$ and $\gamma\ge0$, and let $h$ be a measurable function that is bounded almost surely under the
+law of one weight. Let $a$ be a matrix of weights with $n+1$ rows, $m$ columns and scale $\gamma$. Then
+\[
+  \mathbb E\Big\langle\sum_{i\le n+1}h(a(i,\sigma(i)))\Big\rangle
+  =(n+1)\,\mathbb E\sum_{j\le m}h(x_j)\,\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+In particular, the mean total cost $\mathcal E(n+1,\gamma)$ with $m$ columns satisfies
+\[
+  \gamma\,\mathcal E(n+1,\gamma)
+  =(n+1)\,\mathbb E\sum_{j\le m}(-\log x_j)\,\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (one row).} Fix the row $i$ of $a$. Let $a'$ be the matrix of the other rows and $x$ the row
+$i$. The injections $\sigma$ with $\sigma(i)=j$ contribute $x_jZ(a';j\text{ removed})$ to $Z(a)$, by the
+expansion (7.21) along the row $i$. Divide the numerator and the denominator by $Z(a')>0$. Then
+\[
+  \langle\mathbf 1_{\sigma(i)=j}\rangle=\frac{x_ju_j}{\sum_\ell x_\ell u_\ell},\qquad
+  \langle h(a(i,\sigma(i)))\rangle=\sum_jh(x_j)\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+
+\emph{Step 2 (all rows).} For every $i$ the pair $(x,a')$ has the same law, the product of the law of one
+row and the law of a matrix with $n$ rows. The right side of Step~1 is bounded by $\sup|h|$, so Fubini's
+theorem applies. All $n+1$ rows give the same expectation.
+
+\emph{Step 3 (the cost).} Take $h=-\log$. If $x_j=e^{-\gamma c_j}$, then $h(x_j)=\gamma c_j\in[0,\gamma]$.
+\end{proof}
+
+\begin{proposition}[The limit for one extra row]\label{prop:sg-tal:assign-extra-row-limit}
+\lean{SpinGlasses.tendsto_mul_integral_sum_colProb}
+\leanok
+\uses{lem:sg-tal:assign-log-kernel-integral, prop:sg-tal:assign-prop-7-6-2, lem:sg-tal:assign-lemma-7-4-8,
+  prop:sg-tal:assign-empirical-row-removed, lem:sg-tal:assign-transport-basic}
+\talsource{Not in the book; needed for the energy term missing in (7.13). Paper notes, Section~9,
+  Steps~1--5}
+Let $k\ge0$ be a function on $[0,1]$, continuous on $(0,1]$, with $\int_0^1k(y)\,\mathrm dy\le1$. For
+$t\ge0$ put
+\[
+  G(t)=\int_0^1k(y)\,\frac{t}{1+ty}\,\mathrm dy .
+\]
+Let $\mu$ and $\nu$ be probability measures on $[0,\infty)$ with finite means, with
+$\int x\,\mathrm d\mu=\alpha/(1+\alpha)$ and $\nu=A(\mu)$ in the sense of (7.82). Suppose that the empirical
+measure $\eta_n$ of $u$ satisfies $\mathbb E\Delta(\mu,\eta_n)\to0$. Then, as $n\to\infty$,
+\[
+  \frac\gamma m\,\mathbb E\sum_{j\le m}k(x_j)\,\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}
+  \longrightarrow\iint G(xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v).
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+Write $S=\sum_\ell x_\ell u_\ell$, $W_j=\sum_{\ell\ne j}x_\ell u_\ell$ and $R_j=u_j/W_j$. The function $G$ is
+$1$-Lipschitz on $[0,\infty)$, because $\int k\le1$. In Steps~1 and~2 the vector $u\in[0,1]^m$ is fixed, with
+$\sum_\ell u_\ell\ge8\gamma+1$ and $\gamma\ge1$.
+
+\emph{Step 1 (one column).} Since $S=W_j+x_ju_j$, we have $x_ju_j/S=x_jR_j/(1+x_jR_j)$, and $R_j$ does not
+depend on $x_j$. The substitution $y=e^{-\gamma c}$ gives, for a number $R\ge0$,
+\[
+  \gamma\,\mathbb E\Big[k(x_j)\frac{x_jR}{1+x_jR}\Big]=\int_{e^{-\gamma}}^1k(y)\frac{R}{1+Ry}\,\mathrm dy .
+\]
+This differs from $G(R)$ by at most $H(\gamma)R$, where $H(\gamma)=\int_0^{e^{-\gamma}}k\to0$. Moreover
+\[
+  0\le R_j-\frac{u_j}S=\frac{x_ju_j^2}{W_jS}\le\frac{x_j}{W_j^2}.
+\]
+The variables $x_j$ and $W_j$ are independent and $\mathbb Ex_j\le1/\gamma$. Hence
+\[
+  \Big|\gamma\,\mathbb E\Big[k(x_j)\frac{x_ju_j}S\Big]-\mathbb EG\Big(\frac{u_j}S\Big)\Big|
+  \le H(\gamma)\,\mathbb EW_j^{-1}+\gamma^{-1}\,\mathbb EW_j^{-2}\le2H(\gamma)+\frac1\gamma .
+\]
+The last step is Lemma~7.4.8 with $\theta=1/(2\gamma)$ and $s=8\gamma$. Then $\theta s=4$, so
+$\mathbb EW_j^{-1}\le2$ and $\mathbb EW_j^{-2}\le1$.
+
+\emph{Step 2 (average over the columns).} Let $\eta$ be the empirical measure of $u$ and let $\lambda$ be the
+law of $1/S$. The variable $1/S$ is the same for every $j$, so
+\[
+  \frac1m\sum_{j\le m}\mathbb EG\Big(\frac{u_j}S\Big)=\iint G(xw)\,\mathrm d\eta(x)\,\mathrm d\lambda(w).
+\]
+Let $C_\nu=\int v\,\mathrm d\nu$. The function $v\mapsto\int G(xv)\,\mathrm d\eta(x)$ is $1$-Lipschitz, and
+$x\mapsto\int G(xv)\,\mathrm d\nu(v)$ is $C_\nu$-Lipschitz. Two changes of measure give
+\[
+  \Big(\iint G(xw)\,\mathrm d\eta\,\mathrm d\lambda-\iint G(xv)\,\mathrm d\mu\,\mathrm d\nu\Big)^2
+  \le2\Delta(\nu,\lambda)+2C_\nu^2\,\Delta(\mu,\eta).
+\]
+Property (7.82) with $N=n+r$ and $M=m$ bounds $\Delta(\nu,\lambda)$. So the left side is at most
+$d_n+(2L_2\beta^3+2C_\nu^2)\Delta(\mu,\eta)$ with
+\[
+  d_n=2K_1\Big(\frac1{n+r}+\Big|\frac m{n+r}-(1+\alpha)\Big|\Big)
+  +2L_1\beta^2\Big(\int x\,\mathrm d\mu-\frac1m\sum_\ell u_\ell\Big)^2 .
+\]
+
+\emph{Step 3 (the vector of column ratios).} Take $u=u(a')$. Then $0\le u\le1$ and $\sum_ju_j=m-n$ by (7.26),
+so $d_n$ is not random. It tends to $0$, because $(m-n)/m\to\alpha/(1+\alpha)=\int x\,\mathrm d\mu$. For large
+$n$ the conditions of Steps~1 and~2 hold, because $\beta\le\alpha/80$ gives
+$8\gamma+1\le\frac\alpha{10}(n+r)+1\le m-n$.
+
+\emph{Step 4 (conclusion).} By Step~2 and the hypothesis on $\eta_n$, the difference of the two double
+integrals tends to $0$ in mean square, hence in mean. Step~1, divided by $m$ and summed over $j$, gives
+the claim.
+\end{proof}
+
+\begin{theorem}[An exact identity for the limit pair]\label{thm:sg-tal:assign-log-identity}
+\lean{SpinGlasses.integral_log_one_add_mul_eq}
+\leanok
+\uses{prop:sg-tal:assign-extra-row-limit, lem:sg-tal:assign-extra-row}
+\talsource{Not in the book; paper notes, Section~9, Step~6}
+Let $\mu$ and $\nu$ be as in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}. Then
+\[
+  \iint\log(1+xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)=\frac\beta{1+\alpha}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Take $k=1$ in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}; then $G(t)=\log(1+t)$. The
+probabilities $x_ju_j/S$ of the columns add up to $1$, so the left side of the proposition is
+$\gamma/m$, which tends to $\beta/(1+\alpha)$.
+\end{proof}
+
+\begin{theorem}[The energy limit]\label{thm:sg-tal:assign-energy-limit}
+\lean{SpinGlasses.tendsto_mul_meanCost}
+\leanok
+\uses{prop:sg-tal:assign-extra-row-limit, lem:sg-tal:assign-extra-row}
+\talsource{Not in the book; paper notes, Section~9, Step~7}
+Let $\mu$ and $\nu$ be as in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}, and let $s\ge0$ be a
+fixed integer. Suppose that the hypothesis on $\eta_n$ holds for $r=s+1$. Then
+\[
+  \beta\,\mathcal E(N,\beta(N+s))\longrightarrow
+  e(\beta)=\frac{1+\alpha}\beta\iint g(xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v),\qquad
+  g(t)=\int_0^1(-\log y)\,\frac{t}{1+ty}\,\mathrm dy .
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+The weight $k=-\log$ is nonnegative and continuous on $(0,1]$, and its integral is $1$. By
+Lemma~\ref{lem:sg-tal:assign-extra-row} with $N=n+1$ and $r=s+1$, so that $\gamma=\beta(N+s)$,
+\[
+  \beta\,\mathcal E(n+1,\gamma)=\frac{n+1}{n+r}\cdot\frac m{\beta(n+r)}\cdot
+  \frac\gamma m\,\mathbb E\sum_{j\le m}(-\log x_j)\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+The three factors tend to $1$, to $(1+\alpha)/\beta$ and, by
+Proposition~\ref{prop:sg-tal:assign-extra-row-limit}, to $\iint g(xv)\,\mathrm d\mu\,\mathrm d\nu$.
+\end{proof}
+
+\begin{theorem}[Theorem~7.1.4, corrected]\label{thm:sg-tal:assign-thm-7-1-4}
+\lean{SpinGlasses.exists_fixedPoint_tendsto_assignment_freeEnergy}
+\leanok
+\uses{thm:sg-tal:assign-energy-limit, thm:sg-tal:assign-log-identity,
+  thm:sg-tal:assign-corrected-7-1-4, thm:sg-tal:assign-thm-7-1-2, thm:sg-tal:assign-thm-7-5-1,
+  prop:sg-tal:assign-empirical-row-removed}
+\talsource{Theorem~7.1.4, (7.13) (line 16042)}
+For every $\alpha>0$ there is $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ the solution
+$(\mu,\nu)$ of (7.11), which is unique by Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, has the following
+properties. Both measures are carried by $(0,\infty)$, and $\log x$ is integrable under both. With
+$M=\lfloor N(1+\alpha)\rfloor$,
+\[
+  \lim_{N\to\infty}\frac1N\mathbb E\log Z_{N,M}
+  =-(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log x\,\mathrm d\nu(x)-e(\beta),
+\]
+where
+\[
+  e(\beta)=\frac{1+\alpha}\beta\iint\int_0^1(-\log y)\,\frac{xv}{1+xvy}\,\mathrm dy\,
+  \mathrm d\mu(x)\,\mathrm d\nu(v)
+  =\lim_{N\to\infty}\beta\,\mathbb E\Big\langle\sum_{i\le N}c(i,\sigma(i))\Big\rangle_{\beta N}.
+\]
+Moreover $\iint\log(1+xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)=\beta/(1+\alpha)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Let $\beta_0$ be the smallest of $\alpha/80$ and the constants of Theorems~\ref{thm:sg-tal:assign-thm-7-1-2}
+and~\ref{thm:sg-tal:assign-thm-7-5-1}. Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} gives the pair, the relation
+$\nu=A(\mu)$, the finite second moment of $\nu$ and $\Delta(\mu'_N,\mu)\to0$.
+Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} gives $\mathbb E\Delta(\mu_N,\mu'_N)\to0$. So
+Proposition~\ref{prop:sg-tal:assign-empirical-row-removed} gives $\mathbb E\Delta(\mu,\eta_n)\to0$ for every
+$r\ge1$. Theorem~\ref{thm:sg-tal:assign-energy-limit} with $s=0$ and $s=1$ gives
+\[
+  \beta\,\mathcal E(n,\beta n)\to e(\beta)\qquad\text{and}\qquad
+  \beta\,\mathcal E(n,\beta(n+1))\to e(\beta).
+\]
+These are the two hypotheses of Theorem~\ref{thm:sg-tal:assign-corrected-7-1-4}. The integrability of the
+logarithms is Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}(2), and the identity is
+Theorem~\ref{thm:sg-tal:assign-log-identity}.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Theorem~7.1.4]\label{rem:sg-tal:assign-thm-7-1-4-comparison}
+\uses{thm:sg-tal:assign-thm-7-1-4}
+\talsource{Theorem~7.1.4 (line 16042); proof at line 17335}
+(1) \emph{Hypotheses the book assumes.} The book assumes $\beta\le\beta(\alpha)$ and
+$M=\lfloor N(1+\alpha)\rfloor$. The formal theorem has the same hypotheses. It holds for every $\alpha>0$; the
+book restricts itself to $\alpha\le1$ in its proofs.
+(2) \emph{Needed and weakenable?} The condition $\beta\le\alpha/80$ gives the negative moments of the row sum
+and the small-ball bounds. The other restrictions on $\beta$ come from Theorems~7.1.2 and~7.5.1. The
+proof of Proposition~\ref{prop:sg-tal:assign-extra-row-limit} uses $\nu=A(\mu)$ and the convergence of the
+empirical measures, but not $\mu=B(\nu)$ and not the uniqueness of the pair.
+(3) \emph{Shortened, stronger, or supplied?} The book does not mention the energy term, so the energy limit
+and its proof are supplied here. The proof does not use the asymptotic independence of a column ratio
+$u_j$ and a row ratio $w$: the variable $w$ is the same for all columns, and the average over the columns
+produces the first variable. It also does not use that the rows or the columns are exchangeable beyond the
+fact that the $n+1$ rows have the same law.
+(4) \emph{Differences recorded.} The printed formula (7.13) lacks the term $-e(\beta)$ and is false
+(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point},
+Remark~\ref{rem:sg-tal:assign-errata-7-13}). The operators $A$ and $B$ are characterized by (7.82) and (7.87)
+and not by the Poisson formulas, as in Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
+\end{remark}
+
 \begin{remark}[Comparison with the book and with the paper notes: free energy]
 \label{rem:sg-tal:assign-free-energy-comparison}
 \uses{prop:sg-tal:assign-annealed-bound, prop:sg-tal:assign-printed-lower,
@@ -2503,8 +2730,9 @@ integrability of $x$ and $\log x$ directly from Theorem~\ref{thm:sg-tal:assign-t
 book's tightness remark (line 17342).
 (2) \emph{Needed hypotheses.} Theorem~\ref{thm:sg-tal:assign-corrected-7-1-4} proves both
 cavity-log hypotheses (H1a) and (H1b) unconditionally from Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}
-and identifies $I_\mu=\int\log x\,\mathrm d\mu$, $I_\nu=\int\log x\,\mathrm d\nu$; only the notes'
-energy-limit hypothesis (H2) remains as an assumption.
+and identifies $I_\mu=\int\log x\,\mathrm d\mu$, $I_\nu=\int\log x\,\mathrm d\nu$. Its remaining
+hypothesis, the energy limit (H2), is proved in Theorem~\ref{thm:sg-tal:assign-energy-limit}, and the
+result without this hypothesis is Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}.
 (3) \emph{Supplied arguments.} The book telescopes without changing the weight scale;
 Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping} makes explicit the weight-scale shift
 $D_R=G(R-1,M(R-1),\beta R)-G(R-1,M(R-1),\beta(R-1))$ that the book drops,
@@ -2536,15 +2764,21 @@ at least $0.46$ (paper notes, Section~1, Proposition~1). The proof telescopes
 $A_{N,M}-A_{N-1,M}=-\mathbb E\log w_{N,M}(N)$, which holds only if $A_{N-1,M}$ is taken at
 $\beta'=\beta N/(N-1)$; the telescoping therefore changes the weight scale between steps and drops
 the energy term $e(\beta)=\lim_N\mathbb E\langle\beta Nc(N,\sigma(N))\rangle$. The corrected formula
-subtracts $e(\beta)$; it is proved in the notes conditionally on the book's ingredients and an
-energy limit. Formalized (Section~\ref{sec:sg-tal:assign-free-energy}): the annealed bound
+subtracts $e(\beta)$. Theorem~\ref{thm:sg-tal:assign-thm-7-1-4} proves it for every $\alpha>0$ and every
+small $\beta$, with
+\[
+  e(\beta)=\frac{1+\alpha}\beta\iint\int_0^1(-\log y)\,\frac{xv}{1+xvy}\,\mathrm dy\,
+  \mathrm d\mu(x)\,\mathrm d\nu(v)>0 .
+\]
+Formalized (Section~\ref{sec:sg-tal:assign-free-energy}): the annealed bound
 (Proposition~\ref{prop:sg-tal:assign-annealed-bound}); the moment bound of the notes'
 Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$
 (Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit}) and the unconditional refutation
-(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}); the exact telescoping identity with the
-weight-scale shift $D_R$ (Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping}); and the
-corrected model formula conditional only on (H1) and (H2)
-(Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}).
+(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}); the exact telescoping identity with the
+weight-scale shift $D_R$ (Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping}); the two logarithmic
+limits (H1) (Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}); the energy limit (H2)
+(Theorem~\ref{thm:sg-tal:assign-energy-limit}); and the corrected theorem
+(Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}).
 \end{remark}
 
 \begin{remark}[Erratum: Proposition~7.6.7, term I]\label{rem:sg-tal:assign-errata-7-6-7}
@@ -2559,11 +2793,12 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
 \begin{itemize}
 \item \textbf{Section 7.1, Theorem 7.1.4, (7.13).} Printed:
   $\lim N^{-1}\mathbb E\log Z_{N,M}=-(1+\alpha)\int\log\mathrm d\mu-\int\log\mathrm d\nu$. True: the
-  right side must be decreased by the energy term $e(\beta)$ (conditionally proved); the printed
-  formula fails for $\beta\le\alpha/4$. Lean: the annealed bound, and the refutation conditional on
-  the moment bound of the notes' Proposition~1 (c) for $\nu$; the corrected formula only as a
-  Ces\`aro statement that assumes the telescoping identity. Severity: false as printed.
-  Remarks~\ref{rem:sg-tal:assign-errata-7-13} and~\ref{rem:sg-tal:assign-refutation-conditional}.
+  right side must be decreased by the energy term $e(\beta)>0$, the limit of $\beta$ times the mean total
+  cost. Lean: the printed formula fails for the pair of Theorem~7.1.2
+  (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}), and the corrected formula holds
+  (Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}). The only hypotheses of both are $\alpha>0$ and
+  $0<\beta\le\beta_0(\alpha)$. Severity: false as printed.
+  Remarks~\ref{rem:sg-tal:assign-errata-7-13} and~\ref{rem:sg-tal:assign-thm-7-1-4-comparison}.
 \item \textbf{Section 7.1, Theorem 7.1.2 (line 16023).} Printed: operators given by
   (7.9)--(7.10), and limits of the laws of $u_{N,M}(M)$ and $w_{N,M}(N)$. Formalized: $A$ and $B$
   characterized by (7.82) and (7.87), as in the book's proof; the book's uniqueness among all
