@@ -22,7 +22,8 @@ the interaction term is a constant on the constraint set, and the interpolation 
   (the notes: "the last equality to 0 arises because we have restricted the magnetization");
 * `SpinGlasses.inv_mul_log_rfimConstrainedPartition_le`: the Chernoff bound
   (the weak duality of the Gärtner--Ellis step of Section 2.3.1) for every `y`,
-  `N⁻¹ log Z_1^m ≤ N⁻¹ ∑ᵢ log 2 cosh (β hᵢ + y) - y m + β m² / 2`, the empirical action `G_N (m, y)`.
+  `N⁻¹ log Z_1^m ≤ N⁻¹ ∑ᵢ log 2 cosh (β hᵢ + y) - y m + β m² / 2`, the empirical action
+  `G_N (m, y)`.
 -/
 
 @[expose] public section

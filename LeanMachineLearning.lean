@@ -570,6 +570,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuationCGF
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DiscreteLyapunov
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
+public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinBernoulliSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogMulSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverageAbel
