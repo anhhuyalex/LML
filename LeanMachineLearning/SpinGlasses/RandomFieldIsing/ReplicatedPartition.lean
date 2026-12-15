@@ -43,19 +43,20 @@ namespace SpinGlasses
 /-- **Summing over `n` replicas** (Krzakala--Zdeborová, Section 2.2.1, step (c)): the sum over all
 `n` replicas of `N` Ising spins of `exp (∑ₐ ∑ᵢ (y a + h i) σᵃᵢ)` is the product over sites and
 replicas of `2 cosh (y a + h i)`. -/
-theorem sum_exp_replicas_eq_prod {n N : ℕ} (y : Fin n → ℝ) (h : Fin N → ℝ) :
-    ∑ s : Fin n → Fin N → ℤˣ, Real.exp (∑ a, ∑ i, (y a + h i) * ((s a i : ℤ) : ℝ)) =
+theorem sum_exp_replicas_eq_prod {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] (y : κ → ℝ) (h : ι → ℝ) :
+    ∑ s : κ → ι → ℤˣ, Real.exp (∑ a, ∑ i, (y a + h i) * ((s a i : ℤ) : ℝ)) =
       ∏ i, ∏ a, 2 * Real.cosh (y a + h i) := by
-  have e1 : ∀ s : Fin n → Fin N → ℤˣ,
+  have e1 : ∀ s : κ → ι → ℤˣ,
       Real.exp (∑ a, ∑ i, (y a + h i) * ((s a i : ℤ) : ℝ)) =
         ∏ a, ∏ i, Real.exp ((y a + h i) * ((s a i : ℤ) : ℝ)) := fun s => by
     simp only [Real.exp_sum]
   simp_rw [e1]
-  rw [← Fintype.piFinset_univ, ← Finset.prod_univ_sum (fun _ : Fin n => (Finset.univ : Finset
-    (Fin N → ℤˣ))) (fun a σ => ∏ i, Real.exp ((y a + h i) * ((σ i : ℤ) : ℝ)))]
+  rw [← Fintype.piFinset_univ, ← Finset.prod_univ_sum (fun _ : κ => (Finset.univ : Finset
+    (ι → ℤˣ))) (fun a σ => ∏ i, Real.exp ((y a + h i) * ((σ i : ℤ) : ℝ)))]
   rw [Finset.prod_comm]
   refine Finset.prod_congr rfl fun a _ => ?_
-  have := Finset.prod_univ_sum (fun _ : Fin N => (Finset.univ : Finset ℤˣ))
+  have := Finset.prod_univ_sum (fun _ : ι => (Finset.univ : Finset ℤˣ))
     (fun i τ => Real.exp ((y a + h i) * ((τ : ℤ) : ℝ)))
   rw [Fintype.piFinset_univ] at this
   rw [← this]
@@ -65,17 +66,18 @@ theorem sum_exp_replicas_eq_prod {n N : ℕ} (y : Fin n → ℝ) (h : Fin N → 
 
 /-- **Averaging the replicated sum over i.i.d. fields** (Krzakala--Zdeborová, Section 2.2.1,
 step (d)): the product over sites becomes an `N`-th power,
-`𝔼 ∑_{σ¹, …, σⁿ} exp (∑ₐ ∑ᵢ (y a + β hᵢ) σᵃᵢ) = (𝔼 ∏ₐ 2 cosh (y a + β h)) ^ N`. -/
-theorem integral_sum_exp_replicas_eq_pow {n N : ℕ} (μ : Measure ℝ) [IsProbabilityMeasure μ]
-    (β : ℝ) (y : Fin n → ℝ) :
-    ∫ h : Fin N → ℝ, ∑ s : Fin n → Fin N → ℤˣ,
+`𝔼 ∑_{σ¹, …, σⁿ} exp (∑ₐ ∑ᵢ (y a + β hᵢ) σᵃᵢ) = (𝔼 ∏ₐ 2 cosh (y a + β h)) ^ N`.
+The replicas and the sites may be indexed by any finite types. -/
+theorem integral_sum_exp_replicas_eq_pow {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
+    [DecidableEq ι] (μ : Measure ℝ) [IsProbabilityMeasure μ] (β : ℝ) (y : κ → ℝ) :
+    ∫ h : ι → ℝ, ∑ s : κ → ι → ℤˣ,
         Real.exp (∑ a, ∑ i, (y a + β * h i) * ((s a i : ℤ) : ℝ)) ∂(Measure.pi fun _ => μ) =
-      (∫ x, ∏ a, 2 * Real.cosh (y a + β * x) ∂μ) ^ N := by
-  have := integral_fintype_prod_eq_pow (ι := Fin N) (fun x => ∏ a, 2 * Real.cosh (y a + β * x))
+      (∫ x, ∏ a, 2 * Real.cosh (y a + β * x) ∂μ) ^ Fintype.card ι := by
+  have := integral_fintype_prod_eq_pow (ι := ι) (fun x => ∏ a, 2 * Real.cosh (y a + β * x))
     (μ := μ)
-  rw [Fintype.card_fin] at this
   rw [← this]
-  exact integral_congr_ae (Eventually.of_forall fun h => sum_exp_replicas_eq_prod y fun i => β * h i)
+  exact integral_congr_ae
+    (Eventually.of_forall fun h => sum_exp_replicas_eq_prod y fun i => β * h i)
 
 /-- The exponent of the Gibbs weight of `rfimPartition` is bounded by `|β| N / 2 + |β| ∑ |hᵢ|`. -/
 private theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fin N → ℝ) :
@@ -99,34 +101,47 @@ private theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ)
   exact (abs_add_le _ _).trans (add_le_add h1 h2)
 
 /-- **The replica trick for the random field Ising model** (Krzakala--Zdeborová, Section 2.2):
-for i.i.d. fields with all exponential moments, `(𝔼 Z ^ n - 1) / n → 𝔼 log Z` as `n → 0`. The
+for i.i.d. fields with an exponential moment, `(𝔼 Z ^ n - 1) / n → 𝔼 log Z` as `n → 0`. The
 exchange of the limit and the expectation, which the notes call "by no means evident", holds
-because `Z ^ n` is integrable for all real `n`. -/
+because `Z ^ n` is integrable for all real `n` near `0`. -/
 theorem tendsto_integral_rfimPartition_rpow_sub_one_div {N : ℕ} (β : ℝ) {μ : Measure ℝ}
-    [IsProbabilityMeasure μ] (hμ : ∀ c : ℝ, Integrable (fun x => Real.exp (c * |x|)) μ) :
+    [IsProbabilityMeasure μ]
+    (hμ : ∃ ε : ℝ, 0 < ε ∧ Integrable (fun x => Real.exp (ε * |x|)) μ) :
     Tendsto (fun t : ℝ => ((∫ h : Fin N → ℝ, rfimPartition β h ^ t ∂(Measure.pi fun _ => μ)) - 1)
         / t) (𝓝[≠] 0)
       (𝓝 (∫ h : Fin N → ℝ, Real.log (rfimPartition β h) ∂(Measure.pi fun _ => μ))) := by
   have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  exact tendsto_integral_sum_exp_rpow_sub_one_div (f := fun (σ : Fin N → ℤˣ) (h : Fin N → ℝ) =>
-    β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
-    (fun σ => by fun_prop) (abs_nonneg β) (fun σ h => abs_rfim_exponent_le β σ h) hμ
+  obtain ⟨ε, hε, hμε⟩ := hμ
+  exact tendsto_integral_sum_exp_rpow_sub_one_div (μ := fun _ => μ)
+    (f := fun (σ : Fin N → ℤˣ) (h : Fin N → ℝ) =>
+      β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
+    (fun σ => by fun_prop) (fun σ h => abs_rfim_exponent_le β σ h) ⟨ε, hε, fun _ => hμε⟩
 
-/-- **The last step of the replica computation**: for a field law `μ` with all exponential
-moments, `n⁻¹ log 𝔼 (2 cosh (β h + y)) ^ n → 𝔼 log (2 cosh (β h + y))` as `n → 0+`
+/-- **The last step of the replica computation**: for a field law `μ` with an exponential moment
+`𝔼 exp (ε |h|) < ∞`, `n⁻¹ log 𝔼 (2 cosh (β h + y)) ^ n → 𝔼 log (2 cosh (β h + y))` as `n → 0+`
 (Krzakala--Zdeborová, Section 2.2.2, step (d)). -/
 theorem tendsto_inv_mul_log_integral_two_mul_cosh_rpow {μ : Measure ℝ} [IsProbabilityMeasure μ]
-    (hμ : ∀ c : ℝ, Integrable (fun x => Real.exp (c * |x|)) μ) (β y : ℝ) :
+    (hμ : ∃ ε : ℝ, 0 < ε ∧ Integrable (fun x => Real.exp (ε * |x|)) μ) (β y : ℝ) :
     Tendsto (fun t : ℝ => Real.log (∫ x, (2 * Real.cosh (β * x + y)) ^ t ∂μ) / t) (𝓝[>] 0)
       (𝓝 (∫ x, Real.log (2 * Real.cosh (β * x + y)) ∂μ)) := by
   have hpos : ∀ x : ℝ, 0 < 2 * Real.cosh (β * x + y) := fun x => by
     have := Real.cosh_pos (β * x + y)
     positivity
   have hmeas : Measurable fun x : ℝ => Real.log (2 * Real.cosh (β * x + y)) :=
-    (Real.continuous_log_two_mul_cosh.comp (by fun_prop : Continuous fun x : ℝ => β * x + y)).measurable
+    (Real.continuous_log_two_mul_cosh.comp
+      (by fun_prop : Continuous fun x : ℝ => β * x + y)).measurable
+  obtain ⟨ε, hε, hμε⟩ := hμ
   refine tendsto_log_integral_rpow_div_zero_pos (Eventually.of_forall hpos)
-    (mem_interior_integrableExpSet_of_forall fun t => ?_)
-  refine ((hμ (|t| * |β|)).const_mul (Real.exp (|t| * (Real.log 2 + |y|)))).mono'
+    (mem_interior_integrableExpSet_of_ball (ε := ε / (|β| + 1)) (by positivity) fun t ht => ?_)
+  have htε : |t| * |β| ≤ ε := by
+    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, lt_div_iff₀ (by positivity)] at ht
+    nlinarith [abs_nonneg t, abs_nonneg β]
+  have hexp : Integrable (fun x : ℝ => Real.exp (|t| * |β| * |x|)) μ := hμε.mono'
+    (by fun_prop : Continuous fun x : ℝ => Real.exp (|t| * |β| * |x|)).aestronglyMeasurable
+    (Eventually.of_forall fun x => by
+      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
+      exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right htε (abs_nonneg x)))
+  refine (hexp.const_mul (Real.exp (|t| * (Real.log 2 + |y|)))).mono'
     (Real.measurable_exp.comp (measurable_const.mul hmeas)).aestronglyMeasurable
     (Eventually.of_forall fun x => ?_)
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]

@@ -74,8 +74,9 @@ theorem hasDerivAt_rfim_action_left (μ : Measure ℝ) (β m y : ℝ) :
       (β * m - y) m := by
   have h := (((hasDerivAt_pow 2 m).const_mul β).div_const 2).sub ((hasDerivAt_id m).const_mul y)
   convert h.add_const (∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ) using 1
-  simp
-  ring
+  · simp
+  · norm_num
+    ring
 
 section Integrable
 
@@ -264,6 +265,18 @@ theorem exists_isMaxOn_rfim_rs_potential (hμ : Integrable id μ) (hβ : 0 < β)
       exact hbig m (by rw [abs_of_pos (by linarith)]; linarith)
   obtain ⟨x, hx⟩ := hcont.exists_forall_ge' 0 hev
   exact ⟨x, fun y _ => hx y⟩
+
+/-- **Existence of the replica-symmetric solution** (Krzakala--Zdeborová, (2.1)): for `β > 0`
+there is a solution `m*` of the mean-field equation `m = 𝔼 tanh (β (h + m))`, namely a global
+maximizer of `Φ_RS`, and `sup_{m ∈ [-1, 1]} inf_{m̂} G(m, m̂) = Φ_RS (m*)`. No assumption on `m*`
+is needed: the notes' "where `m*` will satisfy" is a conclusion here. -/
+theorem exists_sSup_iInf_rfim_action_eq (hμ : Integrable id μ) (hβ : 0 < β) :
+    ∃ m' : ℝ, m' = ∫ h, Real.tanh (β * (h + m')) ∂μ ∧
+      sSup ((fun m => ⨅ y, (β * m ^ 2 / 2 - y * m +
+        ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ)) '' Icc (-1 : ℝ) 1) =
+        -(β * m' ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m'))) ∂μ := by
+  obtain ⟨m', hm'⟩ := exists_isMaxOn_rfim_rs_potential hμ hβ
+  exact ⟨m', sSup_iInf_rfim_action_eq hμ hβ.ne' hm'⟩
 
 /-- **The energy in the replica-symmetric picture** (Krzakala--Zdeborová, (2.2)): the derivative in
 `β` of `Φ_RS` at a fixed magnetization `m` is `-m² / 2 + 𝔼 [(h + m) tanh (β (h + m))]`. -/

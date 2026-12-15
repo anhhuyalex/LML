@@ -1734,6 +1734,147 @@ Remark~\ref{rem:inference-zk:self-averaging-gaps}). \emph{Differences} are liste
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
 
+\subsection*{2.2 The replica method}\label{sec:inference-zk:replica}
+
+Section~2.2 computes $\Phi(\beta,\Delta)=\lim_N N^{-1}\mathbb E\log Z_N$ for the random field Ising model with the
+replica trick and the replica symmetric ansatz. The notes call the method non-rigorous; what is formalized here is every
+step that is a theorem: the replica trick under an explicit moment hypothesis, the exact replicated sum, and the
+analysis of the replica symmetric action. That the limit $\Phi$ equals the replica symmetric formula is \emph{not}
+proved here (it is the topic of Section~2.3 of the notes). Throughout, the field law $\mu$ is any probability measure
+on $\mathbb R$ (the notes take $\mu=\mathcal N(0,\Delta)$), $h$ denotes $\beta h$ of the notes only where stated, and
+\[
+G(m,\hat m)=\tfrac\beta2m^2-\hat m\,m+\mathbb E\log\big(2\cosh(\beta h+\hat m)\big),\qquad
+\Phi_{\mathrm{RS}}(m)=-\tfrac\beta2m^2+\mathbb E\log\big(2\cosh(\beta(h+m))\big)
+\]
+are written out in every Lean statement (there are no auxiliary definitions).
+
+\begin{proposition}[The replica trick; Section~2.2]\label{prop:inference-zk:replica-trick}
+  \lean{ProbabilityTheory.hasDerivAt_integral_rpow_zero,
+        ProbabilityTheory.tendsto_integral_rpow_sub_one_div_zero,
+        ProbabilityTheory.tendsto_log_integral_rpow_div_zero_pos,
+        ProbabilityTheory.zero_mem_interior_integrableExpSet_log_sum_exp,
+        ProbabilityTheory.tendsto_integral_sum_exp_rpow_sub_one_div,
+        ProbabilityTheory.tendsto_log_integral_sum_exp_rpow_div,
+        SpinGlasses.tendsto_integral_rfimPartition_rpow_sub_one_div,
+        SpinGlasses.tendsto_inv_mul_log_integral_two_mul_cosh_rpow}
+  \leanok
+\zksource{Chapter 2, Section~2.2 and 2.2.2 (d), source text lines~1306--1319 and 1373--1384}
+Let $Z>0$ be a random variable with $Z^t$ integrable for all $t$ near $0$. Then $t\mapsto\mathbb EZ^t$ is differentiable
+at $0$ with derivative $\mathbb E\log Z$, so $(\mathbb EZ^t-1)/t\to\mathbb E\log Z$ and $t^{-1}\log\mathbb EZ^t\to\mathbb E\log Z$ as
+$t\to0$. For $Z=\sum_a\exp f_a(h)$ with $|f_a(h)|\le C+R\sum_i|h_i|$ and independent fields with a finite exponential moment
+$\mathbb E\,e^{\varepsilon|h_i|}$, the hypothesis holds; in particular for the partition function of the random field Ising
+model, and for the one-site factor $2\cosh(\beta h+\hat m)$.
+\end{proposition}
+\begin{proof}
+  \leanok
+For $Z>0$, $\mathbb EZ^t=\mathbb E e^{t\log Z}$ is the moment generating function of $\log Z$; if it is finite near $0$ it is
+analytic there (Mathlib's \texttt{analyticAt\_mgf}) with derivative $\mathbb E\log Z$ at $0$. For the finite sum, $|\log Z|\le C+R\sum_i|h_i|+\log|\alpha|$,
+so $Z^t\le e^{|t|(C+\log|\alpha|)}\prod_ie^{|t||R||h_i|}$, which is integrable for $|t||R|\le\varepsilon$.
+\end{proof}
+
+\begin{proposition}[The replicated partition sum; Section~2.2.1]\label{prop:inference-zk:replicated-sum}
+  \lean{SpinGlasses.sum_exp_replicas_eq_prod,
+        SpinGlasses.integral_sum_exp_replicas_eq_pow,
+        SpinGlasses.rfimPartition_pow_eq_integral_prod}
+  \leanok
+\zksource{Chapter 2, Section~2.2.1, source text lines~1325--1344}
+For fixed fields and replica multipliers $y_a$, $\sum_{\sigma^1,\dots,\sigma^n}\exp\sum_{a,i}(y_a+h_i)\sigma^a_i=\prod_i\prod_a2\cosh(y_a+h_i)$
+(steps (c) of the notes); for independent identically distributed fields $h_i\sim\mu$, the average of this over $h$ is
+$\big(\mathbb E\prod_a2\cosh(y_a+\beta h)\big)^N$ (step (d)). For $\beta\ge0$ and every $n$, with $g_1,\dots,g_n$ independent standard Gaussians,
+$Z_N(\beta,h)^n=\mathbb E_g\prod_{i}\prod_a2\cosh\big(\sqrt{\beta/N}\,g_a+\beta h_i\big)$, which is the exact form of steps (a) and (b).
+\end{proposition}
+\begin{proof}
+  \leanok
+The first identity is the distributivity of finite sums over products. The second is the factorisation of the expectation of a product of functions
+of independent coordinates (\texttt{integral\_fintype\_prod\_eq\_pow}). For the third, Hubbard--Stratonovich:
+$e^{\beta S^2/(2N)}=\mathbb E\,e^{\sqrt{\beta/N}\,gS}$ for $g\sim\mathcal N(0,1)$ (the moment generating function of a Gaussian); take the product over replicas and sum over
+spin configurations.
+\end{proof}
+
+\begin{theorem}[Replica symmetric action and the mean-field equation; Sections~2.2.2--2.2.3, (2.1)]\label{thm:inference-zk:rs-action}
+  \lean{Real.hasDerivAt_log_two_mul_cosh,
+        MeasureTheory.hasDerivAt_integral_log_two_mul_cosh_add,
+        MeasureTheory.integral_log_two_mul_cosh_add_ge,
+        MeasureTheory.exists_integral_tanh_add_eq,
+        SpinGlasses.critical_rfim_action_iff,
+        SpinGlasses.rfim_action_mul_self,
+        SpinGlasses.hasDerivAt_rfim_action_left,
+        SpinGlasses.hasDerivAt_rfim_action_right,
+        SpinGlasses.hasDerivAt_rfim_rs_potential,
+        SpinGlasses.rfim_action_le_of_integral_tanh_eq,
+        SpinGlasses.bddBelow_range_rfim_action,
+        SpinGlasses.iInf_rfim_action_le,
+        SpinGlasses.sSup_iInf_rfim_action_eq,
+        SpinGlasses.exists_isMaxOn_rfim_rs_potential,
+        SpinGlasses.exists_sSup_iInf_rfim_action_eq}
+  \leanok
+  \uses{prop:inference-zk:replicated-sum, thm:inference-zk:action-extremum}
+\zksource{Chapter 2, Sections~2.2.2--2.2.3, source text lines~1385--1417}
+Let $\mu$ be a probability measure with $\int|h|\,d\mu<\infty$ and $\beta>0$. (i) $\partial_mG=\beta m-\hat m$ and $\partial_{\hat m}G=-m+\mathbb E\tanh(\beta h+\hat m)$;
+both vanish iff $\hat m=\beta m$ and $m=\mathbb E\tanh(\beta(h+m))$. (ii) $G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$ and $\Phi_{\mathrm{RS}}'(m)=\beta(\mathbb E\tanh(\beta(h+m))-m)$.
+(iii) $\Phi_{\mathrm{RS}}$ has a global maximizer $m^*$; it solves $m^*=\mathbb E\tanh(\beta(h+m^*))$ and
+\[
+\sup_{m\in[-1,1]}\ \inf_{\hat m\in\mathbb R}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*).
+\]
+For $\beta\ne0$ every global maximizer of $\Phi_{\mathrm{RS}}$ has these properties.
+\end{theorem}
+\begin{proof}
+  \leanok
+By dominated differentiation, $\hat m\mapsto\mathbb E\log2\cosh(\beta h+\hat m)$ has derivative $\mathbb E\tanh(\beta h+\hat m)$ (the derivative of $\log2\cosh$ is $\tanh$, bounded by $1$).
+It is convex, so its graph lies above each tangent line; at a root $\hat m_0$ of $\mathbb E\tanh(\beta h+\hat m_0)=m$ this says $\hat m_0$ minimizes $G(m,\cdot)$.
+For $|m|\le1$, $\log2\cosh x\ge|x|$ shows $G(m,\cdot)$ is bounded below, and $\inf_{\hat m}G(m,\hat m)\le G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$. At a global maximizer $m^*$ the derivative of $\Phi_{\mathrm{RS}}$ vanishes,
+which is the mean-field equation; then $\hat m=\beta m^*$ is a root, so $\inf_{\hat m}G(m^*,\hat m)=\Phi_{\mathrm{RS}}(m^*)$, and every other $m$ satisfies $\inf G(m,\cdot)\le\Phi_{\mathrm{RS}}(m)\le\Phi_{\mathrm{RS}}(m^*)$.
+Existence: $\Phi_{\mathrm{RS}}(m)\le-\beta m^2/2+\log2+\beta\,\mathbb E|h|+\beta|m|$ while $\Phi_{\mathrm{RS}}(0)\ge\log2$, so $\Phi_{\mathrm{RS}}\le\Phi_{\mathrm{RS}}(0)$ outside a compact set; use continuity.
+\end{proof}
+
+\begin{proposition}[The large deviation function and the Curie--Weiss case; end of Section~2.2.3]\label{prop:inference-zk:rs-large-deviation}
+  \lean{SpinGlasses.exists_iInf_rfim_action_eq, SpinGlasses.iInf_rfim_action_dirac}
+  \leanok
+  \uses{thm:inference-zk:rs-action, prop:inference-zk:entropy-dual}
+\zksource{Chapter 2, Section~2.2.3, source text lines~1418--1431}
+For $|m|<1$ there is $\hat m^*$ with $m=\mathbb E\tanh(\beta h+\hat m^*)$, and $\inf_{\hat m}G(m,\hat m)=G(m,\hat m^*)$, which is the notes' $\Phi^{\mathrm{LD}}$. For a constant field $h\equiv c$
+(the Curie--Weiss model with field $\beta c$) and $|m|\le1$ it equals $\frac\beta2m^2+\beta c\,m+\operatorname{binEntropy}\big(\tfrac{1+m}2\big)$, the function of Chapter~1.
+\end{proposition}
+\begin{proof}
+  \leanok
+The mean $\mathbb E\tanh(\beta h+y)$ is continuous in $y$ with limits $\pm1$ at $\pm\infty$ (dominated convergence), so it takes every value in $(-1,1)$; minimality follows from the tangent inequality of the previous theorem.
+For $\mu=\delta_c$ the substitution $y\mapsto-(\beta c+y)$ turns $G$ into the Curie--Weiss action of Section~1.5.
+\end{proof}
+
+\begin{proposition}[The energy and its zero temperature limit; (2.2), (2.3)]\label{prop:inference-zk:rs-energy}
+  \lean{SpinGlasses.hasDerivAt_rfim_rs_potential_beta,
+        SpinGlasses.eq_of_hasDerivAt_of_rfim_rs_potential_le,
+        SpinGlasses.tendsto_integral_mul_tanh_mul_atTop,
+        Real.tendsto_mul_tanh_mul_atTop}
+  \leanok
+\zksource{Chapter 2, Section~2.2.3, source text lines~1432--1443}
+For fixed $m$, $\partial_\beta\Phi_{\mathrm{RS}}=-m^2/2+\mathbb E[(h+m)\tanh(\beta(h+m))]$. If $V$ is differentiable at $\beta_0$, $V\ge\Phi_{\mathrm{RS}}(m)$ everywhere and $V(\beta_0)=\Phi_{\mathrm{RS}}(m)$
+at $\beta_0$ (as for $V=\sup_m\Phi_{\mathrm{RS}}$ and $m=m^*$), then $V'(\beta_0)$ is this derivative; this is (2.2) without differentiating $m^*(\beta)$.
+As $\beta\to\infty$, $\mathbb E[(h+m)\tanh(\beta(h+m))]\to\mathbb E|h+m|$ (2.3).
+\end{proposition}
+\begin{proof}
+  \leanok
+Differentiate under the integral with the dominating function $|h+m|$ (the derivative of $\beta\mapsto\log2\cosh(\beta x)$ is $x\tanh(\beta x)$, $|x\tanh(\beta x)|\le|x|$).
+For the envelope statement $\beta\mapsto\Phi_{\mathrm{RS}}(m;\beta)-V(\beta)$ has a local maximum at $\beta_0$, so its derivative vanishes.
+Pointwise $x\tanh(\beta x)\to|x|$, and dominated convergence applies.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~2.2]\label{rem:inference-zk:replica-comparison}
+\zksource{Chapter 2, Section~2.2}
+\emph{Hypotheses.} The notes take Gaussian fields; every statement holds for a probability measure $\mu$ with a finite first moment
+(replica trick: an exponential moment $\mathbb E e^{\varepsilon|h|}<\infty$; the replica trick for sums also allows different laws at different sites), and the replicated
+sums are indexed by arbitrary finite sets. The Hubbard--Stratonovich form needs $\beta\ge0$ (the notes do not say so); the saddle point statements need $\beta\ne0$ for the
+characterization of maximizers and $\beta>0$ for their existence, which the notes assume implicitly. The finite first moment $\int|h|\,d\mu<\infty$ (automatic for Gaussian fields) cannot be dropped: $\log2\cosh x\sim|x|$, so without it $\mathbb E\log2\cosh(\beta h+\hat m)=+\infty$ and the free entropy itself is infinite.
+The magnetization is restricted to $[-1,1]$ in the supremum because $\inf_{\hat m}G(m,\hat m)=-\infty$ for $|m|>1$.
+\emph{Stronger conclusions.} Existence of the solution $m^*$ of the mean-field equation (the notes write ``where $m^*$ will satisfy'');
+the large deviation function is attained; the Curie--Weiss case is recovered; the replica trick is a theorem for these partition functions.
+\emph{Not formalized.} (a) That $\Phi=\lim_NN^{-1}\mathbb E\log Z_N$ equals $\Phi_{\mathrm{RS}}(m^*)$ (the exchange of the limits $N\to\infty$ and $n\to0$ of step (b), and the
+saddle point method for integer $n$); (b) the delta functions and the contour integrals of steps (a)--(b) of Section~2.2.1 (replaced by the exact Hubbard--Stratonovich identity);
+(c) the zero temperature limit of $m^*(\beta)$ in (2.3) (only the convergence of the integral for fixed $m$ is proved); (d) Figure~2.2.1.
+\emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
@@ -2109,3 +2250,35 @@ $\Phi_N(\boldsymbol h,\beta)$, as in the statement of Theorem~7.
 \texttt{norm\_fderiv\_log\_sum\_exp\_inner\_le}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
+
+\begin{remark}[Gaps and misreadings in Section~2.2]\label{rem:inference-zk:replica-gaps}
+\zksource{Chapter 2, Section~2.2, source text lines~1306--1443}
+(1) The notes call $\operatorname{extr}$ an extremum, but the correct reading is a supremum over $m$ of an infimum over $\hat m$ (the action is convex in $\hat m$),
+as for the Curie--Weiss model (Remark~\ref{rem:inference-zk:extremum-meaning}); a critical point of $\Phi_{\mathrm{RS}}$ is not enough, since for $\Delta=0$, $\beta>1$, $h=0$
+the point $m=0$ is critical but not the maximizer.
+(2) Step (d) of Section~2.2.2 is said to require ``some concentration property''. For the identity $\log\mathbb EX^n\approx n\,\mathbb E\log X$ it requires integrability of $X^n$ near $n=0$
+(Proposition~\ref{prop:inference-zk:replica-trick}); concentration is what justifies exchanging $N\to\infty$ with $n\to0$ in step (b), which is not proved.
+(3) The notes introduce $\Phi^{\mathrm{LD}}$ with ``extr'' over $\hat m$; it is an infimum, attained exactly where $m=\mathbb E\tanh(\beta h+\hat m)$, which requires $|m|<1$.
+The equation is referred to as ``eq.~(2.2.3)'', which is a section number; and the claim that this ``recovers the large deviation function of the previous chapter'' is true only for a constant field
+(Proposition~\ref{prop:inference-zk:rs-large-deviation}).
+(4) Equation (2.2), $\mathbb E\langle e\rangle=-\partial_\beta\Phi$, differentiates the optimal value; this is justified by the envelope argument
+(Proposition~\ref{prop:inference-zk:rs-energy}) when $\Phi$ is differentiable, and equation (2.3) takes $\beta\to\infty$ with $m^*$ fixed, whereas $m^*$ depends on $\beta$.
+(5) The Hubbard--Stratonovich identity of Section~2.2.1 requires $\beta\ge0$; the notes' Fourier route with $\hat m=2\pi\mathrm i\lambda$ requires a contour deformation that is not justified.
+\end{remark}
+
+\begin{remark}[The first moment of the field law cannot be dropped]\label{rem:inference-zk:replica-first-moment}
+\zksource{Chapter 2, Section~2.2.3, source text lines~1385--1417}
+Let $\mu$ be the Cauchy law with density $1/(\pi(1+x^2))$, $\beta=1$. It is a probability measure with $\int|h|\,d\mu=\infty$.
+Since $\log2\cosh x\ge|x|$, $\mathbb E\log2\cosh(h+\hat m)\ge\mathbb E|h|-|\hat m|=\infty$ for every $\hat m$: the action $G$ and the potential $\Phi_{\mathrm{RS}}$ are $+\infty$ everywhere,
+so there is nothing to maximize and no free entropy to compute. In Lean the integral of a non-integrable function is $0$, and the statement without the hypothesis becomes false:
+the left-hand side of
+\[
+\partial_{\hat m}\Big(\tfrac12m^2-\hat m m+\mathbb E\log2\cosh(h+\hat m)\Big)=-m+\mathbb E\tanh(h+\hat m)
+\]
+is read as $\partial_{\hat m}(\tfrac12m^2-\hat m m+0)=-m$, while for $\hat m=y>0$ the right-hand side is strictly larger than $-m$: by the symmetry $h\mapsto-h$ of $\mu$,
+$\mathbb E\tanh(h+y)=\tfrac12\mathbb E\big[\tanh(y+h)+\tanh(y-h)\big]=\tfrac12\mathbb E\big[\sinh(2y)/(\cosh(y+h)\cosh(y-h))\big]>0$.
+The replica trick fails for the same reason: $(2\cosh h)^t\ge e^{t|h|}$ has infinite Cauchy mean for every $t>0$, so $t\mapsto\mathbb E Z_1^t$ is not even finite on a neighborhood of $0$.
+Hence the hypotheses \texttt{Integrable id $\mu$} (Theorem~\ref{thm:inference-zk:rs-action}) and the exponential moment (Proposition~\ref{prop:inference-zk:replica-trick}) are necessary;
+for the Gaussian fields of the notes both hold.
+\end{remark}
+
