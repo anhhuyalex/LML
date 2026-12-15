@@ -228,4 +228,36 @@ theorem exists_tendsto_inv_mul_integral_log_rfimPartition_eq_iSup_iInf (hμ : In
   exact le_antisymm (le_ciSup (bddAbove_range_rfim_rs_potential hμ hβ) m')
     (ciSup_le fun m => hm' (Set.mem_univ m))
 
+/-- **The replica-symmetric formula in an external field** (Krzakala--Zdeborová, Exercise 2.2 (4)
+and (5)). Adding a term `B ∑ᵢ σᵢ` to the Hamiltonian replaces the fields `hᵢ` by `hᵢ + B`, so
+`N⁻¹ 𝔼 log Z_N (β, h + B) → sup_m (-β m² / 2 + 𝔼 log (2 cosh (β (h + B + m))))`: the upper bound
+of item (4) and the converse bound of item (5) at once. -/
+theorem tendsto_inv_mul_integral_log_rfimPartition_add (hμ : Integrable id μ) (hβ : 0 ≤ β)
+    (B : ℝ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ h : Fin N → ℝ, Real.log (rfimPartition β fun i => h i + B)
+        ∂(Measure.pi fun _ : Fin N => μ)) atTop
+      (𝓝 (⨆ m : ℝ, -(β * m ^ 2 / 2) +
+        ∫ h, Real.log (2 * Real.cosh (β * (h + B + m))) ∂μ)) := by
+  have hadd : Measurable fun x : ℝ => x + B := measurable_id.add_const B
+  have hμ' : Integrable id (μ.map fun x => x + B) :=
+    (integrable_map_measure aestronglyMeasurable_id hadd.aemeasurable).2
+      (hμ.add (integrable_const B))
+  have hlim := tendsto_inv_mul_integral_log_rfimPartition hμ' hβ
+  have hsup : (⨆ m : ℝ, -(β * m ^ 2 / 2) +
+      ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂(μ.map fun x => x + B)) =
+      ⨆ m : ℝ, -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + B + m))) ∂μ := by
+    refine iSup_congr fun m => ?_
+    rw [integral_map hadd.aemeasurable (integrable_log_two_mul_cosh_mul_add hμ' β m).1]
+  rw [hsup] at hlim
+  refine hlim.congr fun N => ?_
+  have hpi : (Measure.pi fun _ : Fin N => μ).map (fun h i => h i + B) =
+      Measure.pi fun _ : Fin N => μ.map fun x => x + B :=
+    Measure.pi_map_pi (f := fun _ x => x + B) fun _ => hadd.aemeasurable
+  have hm : Measurable fun (h : Fin N → ℝ) (i : Fin N) => h i + B :=
+    measurable_pi_iff.2 fun i => hadd.comp (measurable_pi_apply i)
+  have hmeas : AEStronglyMeasurable (fun h : Fin N → ℝ => Real.log (rfimPartition β h))
+      ((Measure.pi fun _ : Fin N => μ).map fun h i => h i + B) := by
+    rw [hpi]; exact (integrable_log_rfimPartition hμ' N).1
+  rw [← hpi, integral_map hm.aemeasurable hmeas]
+
 end SpinGlasses

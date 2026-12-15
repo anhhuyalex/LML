@@ -43,6 +43,31 @@ theorem hasDerivAt_log_sum_exp_add_mul {α : Type*} [Fintype α] [Nonempty α] (
     Finset.sum_pos (fun x _ => Real.exp_pos _) univ_nonempty
   simpa using hS.log hpos.ne'
 
+/-- **Derivative of a Gibbs average in a tilt parameter** (the second derivative of the
+log-partition function when `g = b`). For the weights `exp (d x + r b x)`, the average
+`⟨g⟩_r = ∑ exp (d + r b) g / ∑ exp (d + r b)` has derivative `⟨b g⟩_r - ⟨b⟩_r ⟨g⟩_r`: the covariance
+of `b` and `g`. -/
+theorem hasDerivAt_sum_exp_mul_div_sum_exp_add_mul {α : Type*} [Fintype α] [Nonempty α]
+    (d b g : α → ℝ) (s : ℝ) :
+    HasDerivAt (fun r : ℝ => (∑ x, Real.exp (d x + r * b x) * g x) /
+        ∑ x, Real.exp (d x + r * b x))
+      ((∑ x, Real.exp (d x + s * b x) * (b x * g x)) / (∑ x, Real.exp (d x + s * b x)) -
+        ((∑ x, Real.exp (d x + s * b x) * g x) / ∑ x, Real.exp (d x + s * b x)) *
+          ((∑ x, Real.exp (d x + s * b x) * b x) / ∑ x, Real.exp (d x + s * b x))) s := by
+  have hE : ∀ x, HasDerivAt (fun r : ℝ => Real.exp (d x + r * b x))
+      (Real.exp (d x + s * b x) * b x) s := fun x => by
+    simpa using (((hasDerivAt_id' s).mul_const (b x)).const_add (d x)).exp
+  have hZ : HasDerivAt (fun r : ℝ => ∑ x, Real.exp (d x + r * b x))
+      (∑ x, Real.exp (d x + s * b x) * b x) s := HasDerivAt.fun_sum fun x _ => hE x
+  have hN : HasDerivAt (fun r : ℝ => ∑ x, Real.exp (d x + r * b x) * g x)
+      (∑ x, Real.exp (d x + s * b x) * b x * g x) s :=
+    HasDerivAt.fun_sum fun x _ => (hE x).mul_const (g x)
+  have hpos : 0 < ∑ x, Real.exp (d x + s * b x) :=
+    Finset.sum_pos (fun x _ => Real.exp_pos _) univ_nonempty
+  have h := hN.div hZ hpos.ne'
+  convert h using 1
+  field_simp
+
 section Gradient
 
 variable {α : Type*} [Fintype α] (h : α → ℝ)

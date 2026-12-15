@@ -461,6 +461,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFieldSecondOrder
@@ -672,6 +673,7 @@ public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OpenUnionBalls
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.CompactFactor
 public import LeanMachineLearning.ForMathlib.Topology.UniformSpace.LimitInterchange
@@ -982,9 +984,11 @@ public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnet
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimitFixedFields
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.MagnetizationConcentration
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicatedPartition
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.StateEvolution
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
