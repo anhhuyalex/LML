@@ -79,13 +79,10 @@ theorem curieWeiss_action_critical_iff {β h m y : ℝ} :
     ((((hasDerivAt_pow 2 m).const_mul β).div_const 2).add ((hasDerivAt_id m).const_mul h)).add
       (((hasDerivAt_id m).const_mul y).add (hasDerivAt_const m _)) |>.congr_deriv
         (by simp; ring)
-  have hlog : HasDerivAt (fun y' : ℝ => Real.log (2 * Real.cosh y')) (Real.tanh y) y :=
-    ((Real.hasDerivAt_log_cosh y).const_add (Real.log 2)).congr_of_eventuallyEq
-      (Eventually.of_forall fun y' => Real.log_two_mul_cosh y')
   have hy : HasDerivAt (fun y' : ℝ => β * m ^ 2 / 2 + h * m +
       (y' * m + Real.log (2 * Real.cosh y'))) (m + Real.tanh y) y :=
-    (((hasDerivAt_id y).mul_const m).add hlog).const_add (β * m ^ 2 / 2 + h * m) |>.congr_deriv
-      (by simp)
+    (((hasDerivAt_id y).mul_const m).add (Real.hasDerivAt_log_two_mul_cosh y)).const_add
+      (β * m ^ 2 / 2 + h * m) |>.congr_deriv (by simp)
   rw [hm.deriv, hy.deriv]
   constructor
   · rintro ⟨h1, h2⟩

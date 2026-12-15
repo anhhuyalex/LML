@@ -32,11 +32,6 @@ open MeasureTheory Filter Topology
 
 namespace Real
 
-/-- The derivative of `x ↦ log (2 cosh x)` is `tanh x`. -/
-theorem hasDerivAt_log_two_mul_cosh (x : ℝ) :
-    HasDerivAt (fun y => Real.log (2 * Real.cosh y)) (Real.tanh x) x := by
-  simpa only [Real.log_two_mul_cosh] using (Real.hasDerivAt_log_cosh x).const_add (Real.log 2)
-
 /-- The tangent line of `log (2 cosh)` at `x` lies below the graph. -/
 theorem log_two_mul_cosh_add_tanh_mul_sub_le (x y : ℝ) :
     Real.log (2 * Real.cosh x) + Real.tanh x * (y - x) ≤ Real.log (2 * Real.cosh y) := by

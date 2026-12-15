@@ -44,9 +44,10 @@ theorem abs_integral_last_spin_curieWeiss_sub_tanh_le (β h : ℝ) (N : ℕ) :
     (MemLp.of_discrete (p := 2)).aestronglyMeasurable (Filter.Eventually.of_forall hb)
 
 /-- **Mean-field equation for one spin, variance form.** The error in
-`⟨σ_{N+1}⟩ ≈ tanh (β ⟨S̄⟩_N + h)` is at most `|β| ^ 3 cosh β ^ 2 Var S̄`. It is linear in the variance of the magnetization `S̄`
-and the constant does not depend on the field `h`. Whenever `Var S̄` is of order `1 / N`, this
-gives an error of order `1 / N` instead of `1 / √N`. -/
+`⟨σ_{N+1}⟩ ≈ tanh (β ⟨S̄⟩_N + h)` is at most `|β| ^ 3 cosh β ^ 2 Var S̄`. It is
+linear in the variance of the magnetization `S̄`, and the constant does not depend on the field
+`h`. Whenever `Var S̄` is of order `1 / N`, this gives an error of order `1 / N` instead of
+`1 / √N`. -/
 theorem abs_integral_last_spin_curieWeiss_sub_tanh_le_mul_variance (β h : ℝ) (N : ℕ) :
     |(∫ σ : Fin (N + 1) → ℤˣ, ((σ (Fin.last N) : ℤ) : ℝ) ∂(Measure.count.tilted fun σ =>
         β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((σ i : ℤ) : ℝ))) -

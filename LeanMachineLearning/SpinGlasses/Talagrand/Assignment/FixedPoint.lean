@@ -51,8 +51,16 @@ namespace SpinGlasses
 
 section MainTheorem
 
+/-- The mean `α / (1 + α)` of the limit law `μ` is above the threshold `α₀ / 4` of
+Proposition 7.6.2, with `α₀ = min α 1`. -/
+theorem min_one_div_four_lt_div_one_add {α : ℝ} (hα : 0 < α) : min α 1 / 4 < α / (1 + α) := by
+  rw [div_lt_div_iff₀ four_pos (by positivity)]
+  rcases le_total α 1 with h | h
+  · rw [min_eq_left h]; nlinarith
+  · rw [min_eq_right h]; nlinarith
+
 /-- Shared eventual size bounds for `M(N) = ⌊N(1 + α)⌋` with `α₀ = min α 1`. -/
-private lemma eventually_assignment_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) :
+theorem eventually_assignment_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) :
     ∀ᶠ N : ℕ in atTop,
       1 ≤ β * (N : ℝ) ∧ 2 ≤ N ∧ N + 1 ≤ ⌊(N : ℝ) * (1 + α)⌋₊ ∧
       (⌊(N : ℝ) * (1 + α)⌋₊ : ℝ) ≤ (1 + α) * N ∧
@@ -60,11 +68,7 @@ private lemma eventually_assignment_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0
       min α 1 / 4 ≤ ((⌊(N : ℝ) * (1 + α)⌋₊ - N : ℕ) : ℝ) / (⌊(N : ℝ) * (1 + α)⌋₊ : ℝ) := by
   let α₀ : ℝ := min α 1
   let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
-  have hα₀_mean : α₀ / 4 < α / (1 + α) := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
-    rcases le_total α 1 with h1 | h1
-    · rw [show α₀ = α from min_eq_left h1]; nlinarith
-    · rw [show α₀ = 1 from min_eq_right h1]; nlinarith
+  have hα₀_mean : α₀ / 4 < α / (1 + α) := min_one_div_four_lt_div_one_add hα
   obtain ⟨N₁, hN₁⟩ := exists_nat_gt
     (max (1 / β) (max 2 (max (6 / α) (2 / (α / (1 + α) - α₀ / 4)))))
   filter_upwards [eventually_ge_atTop (max N₁ 2)] with N hN
@@ -1092,7 +1096,7 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
     (eq_of_transportCost_edist_sq_eq_zero hν0)
 
 /-- Support and probability properties of the auxiliary column-ratio law `μ'_N`. -/
-private theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (N : ℕ) :
+theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (N : ℕ) :
     let M := ⌊(N : ℝ) * (1 + α)⌋₊
     let P := weightMatrixLaw[Fin N, Fin M, β * N]
     let Qu := Measure.pi fun _ : Fin N => weightLaw[β * N]
@@ -1129,7 +1133,7 @@ private theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0
   exact ⟨hprob, hsupp⟩
 
 /-- Support and uniform fourth-moment bound for the auxiliary row-ratio law `ν'_N`. -/
-private theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
     (hβ80 : β ≤ α / 80) {N : ℕ} (hγ : 1 ≤ β * (N : ℝ)) (hMN : N ≤ ⌊(N : ℝ) * (1 + α)⌋₊)
     (hs : α * (N : ℝ) / 2 + 2 ≤ ((⌊(N : ℝ) * (1 + α)⌋₊ - N : ℕ) : ℝ)) :
     let M := ⌊(N : ℝ) * (1 + α)⌋₊
@@ -1406,11 +1410,7 @@ private lemma exists_subseq_fixedPoint_of_strictMono
       Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' (ψ (φ k))) ν)
         atTop (𝓝 0) := by
   intro M P Qu Qw μ' ν'
-  have hα₀_mean : min α 1 / 4 < α / (1 + α) := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
-    rcases le_total α 1 with h1 | h1
-    · rw [min_eq_left h1]; nlinarith
-    · rw [min_eq_right h1]; nlinarith
+  have hα₀_mean := min_one_div_four_lt_div_one_add hα
   have hμ'_props : ∀ N, IsProbabilityMeasure (μ' N) ∧ (μ' N) (Icc (0 : ℝ) 1) = 1 := fun N =>
     isProbabilityMeasure_and_support_muPrime hβ0 N
   have hν'_props : ∀ᶠ N in atTop,
@@ -1526,11 +1526,7 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
   -- Step 0: Collect constants from Theorem 7.5.1 and Prop. 7.6.2 (`α₀ = min α 1`, `κ = 1 + α`)
   let α₀ : ℝ := min α 1
   have hα₀ : 0 < α₀ := lt_min hα zero_lt_one
-  have hα₀_mean : α₀ / 4 < α / (1 + α) := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
-    rcases le_total α 1 with h1 | h1
-    · have : α₀ = α := min_eq_left h1; rw [this]; nlinarith
-    · have : α₀ = 1 := min_eq_right h1; rw [this]; nlinarith
+  have hα₀_mean : α₀ / 4 < α / (1 + α) := min_one_div_four_lt_div_one_add hα
   obtain ⟨K₁, L₁, L₂, C₄, hK₁, hL₁, hL₂, -, hOpA⟩ :=
     exists_isRowRatioLimitLaw α α₀ (1 + α) hα hα₀ le_rfl
   obtain ⟨β₇₅₁, hβ₇₅₁_pos, h751⟩ := tendsto_lintegral_transportCost_empirical_u_and_w hα

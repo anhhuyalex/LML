@@ -992,6 +992,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeas
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorConvergence
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights

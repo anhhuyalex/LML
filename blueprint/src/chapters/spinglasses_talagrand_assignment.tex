@@ -23,15 +23,18 @@ uniform-cost weight law and the random weighted sums of Section~7.4
 Lemma~7.5.2 and the truncation step (7.84) (Section~\ref{sec:sg-tal:assign-transport}); the
 decoupling Theorems~7.4.1 and~7.4.7 and the concentration Theorem~7.5.1 of the empirical measures
 (Section~\ref{sec:sg-tal:assign-empirical}); and the operators of Section~7.6 with the main
-Theorem~7.1.2, in the sampling form of Propositions~7.6.2 and~7.6.5
-(Section~\ref{sec:sg-tal:assign-operators}); and, for the free energy (Theorem~7.1.4, false as
+Theorem~7.1.2 and the limits (7.85) and (7.89), in the sampling form of Propositions~7.6.2
+and~7.6.5 (Section~\ref{sec:sg-tal:assign-operators}); and, for the free energy (Theorem~7.1.4, false as
 printed; Remark~\ref{rem:sg-tal:assign-errata-7-13}), the annealed bound, the moment bound of the
-notes' Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$ and the resulting unconditional
-refutation of (7.13), the exact telescoping identity with the weight-scale shift $D_R$, and the
-corrected model formula conditional on (H1) and (H2) (Section~\ref{sec:sg-tal:assign-free-energy}).
-Open: the identification of the operators with the Poisson formulas (7.9)--(7.10), the printed
-forms (7.85) and (7.89) of Propositions~7.6.4 and~7.6.6, and proving the limits (H1) and (H2) of
-the corrected free-energy formula.
+notes' Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$ and the resulting
+refutation of (7.13) for the pair of Theorem~7.1.2
+(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}), the exact telescoping identity with
+the weight-scale shift $D_R$, the two logarithmic limits (H1)
+(Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}), and the
+corrected model formula conditional on the energy limit (H2)
+(Section~\ref{sec:sg-tal:assign-free-energy}).
+Open: the identification of the operators with the Poisson formulas (7.9)--(7.10), and the energy
+limit (H2) of the corrected free-energy formula.
 \end{remark}
 
 \section{The embedding sum (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-embedding-sum}
@@ -1429,7 +1432,9 @@ second moment) and take a diagonal sequence.
 
 \begin{proposition}[Proposition~7.6.2, the operator $A$]\label{prop:sg-tal:assign-prop-7-6-2}
 \lean{SpinGlasses.IsRowRatioLimitLaw, SpinGlasses.exists_isRowRatioLimitLaw,
-  SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le}
+  SpinGlasses.lintegral_enorm_pow_four_map_inv_sum_le,
+  SpinGlasses.transportCost_edist_sq_le_of_isRowRatioLimitLaw, SpinGlasses.IsRowRatioLimitLaw.eq,
+  SpinGlasses.lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw}
 \leanok
 \uses{prop:sg-tal:assign-prop-7-6-1, lem:sg-tal:assign-lemma-7-6-3, lem:sg-tal:assign-lemma-7-4-8}
 \talsource{Proposition~7.6.2 (line 16974), (7.82)--(7.83)}
@@ -1451,7 +1456,14 @@ In Lean, ``$\nu$ has this property for $\mu$'' is the predicate
 Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6} and by Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
 Any two measures with this property for $\mu$ and $\mu'$ satisfy
 $\Delta(A(\mu),A(\mu'))\le2L_1\beta^2(\int x\,\mathrm d\mu-\int x\,\mathrm d\mu')^2
-+4L_2\beta^3\Delta(\mu,\mu')$; in particular $A(\mu)$ is unique.
++4L_2\beta^3\Delta(\mu,\mu')$. Two further facts follow from (7.82):
+\begin{itemize}
+\item $A(\mu)$ is unique, and it does not depend on the constants: if two probability measures
+  satisfy (7.82) for the same $\mu$, the first with constants $K_1,L_1,L_2$ and the second with
+  constants $K_1',L_1',L_2'$, then they are equal.
+\item Every $\nu$ that satisfies (7.82) for $\mu$ has $\int x^2\,\mathrm d\nu<\infty$, if
+  $\alpha_0\le4$.
+\end{itemize}
 \end{proposition}
 
 \begin{proof}
@@ -1462,12 +1474,22 @@ The laws of the corresponding inverses have fourth moment at most $C_4$ by
 Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, so a subsequence converges in $\Delta$
 (Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}); call the limit $A(\mu)$. Then (7.82) and (7.83) follow
 from Proposition~\ref{prop:sg-tal:assign-prop-7-6-1} by passing to the limit.
+\emph{Uniqueness.} The estimate (7.82) gets weaker when its constants increase, so both measures
+satisfy it with the larger constant in each place. Then (7.83) with $\mu'=\mu$ shows that their
+distance is $0$.
+\emph{Second moment.} Take $M=N$ with $\beta N\ge1$ and $u=1$ in (7.82). The right side is finite,
+because $\mu$ and $\eta=\delta_1$ are carried by $[0,1]$. So $\Delta(\nu,\lambda)<\infty$, where
+$\lambda$ is the law of $(\sum_{\ell\le N}a_N(\ell))^{-1}$. This law has a finite fourth moment by
+Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, and
+$\int x^2\,\mathrm d\nu\le2\Delta(\nu,\lambda)+2\int x^2\,\mathrm d\lambda$.
 \end{proof}
 
 \begin{proposition}[Proposition~7.6.5, the operator $B$]\label{prop:sg-tal:assign-prop-7-6-5}
 \lean{SpinGlasses.IsColumnRatioLimitLaw, SpinGlasses.exists_isColumnRatioLimitLaw,
   SpinGlasses.transportCost_edist_sq_inv_one_add_blockRepeat_le,
-  SpinGlasses.transportCost_edist_sq_inv_one_add_scaling_le}
+  SpinGlasses.transportCost_edist_sq_inv_one_add_scaling_le,
+  SpinGlasses.transportCost_edist_sq_le_of_isColumnRatioLimitLaw,
+  SpinGlasses.IsColumnRatioLimitLaw.eq}
 \leanok
 \uses{lem:sg-tal:assign-lemma-7-6-9, lem:sg-tal:assign-lemma-7-5-3, lem:sg-tal:assign-lemma-7-6-3,
   thm:sg-tal:assign-lemma-7-5-2}
@@ -1484,7 +1506,8 @@ Since $1/(1+\sum_ka(k)w(k))$ is the form (7.27) of a column ratio $u=Z(S,T\setmi
 $B(\nu)$ is the limit law of the column ratios; in Lean this property is the predicate
 \texttt{IsColumnRatioLimitLaw}.
 Any two measures with this property for $\nu$ and $\nu'$ (with $\nu$ on $[0,\infty)$ having finite
-second moment) satisfy $\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$.
+second moment) satisfy $\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$; in particular
+$B(\nu)$ is unique.
 \end{proposition}
 
 \begin{proof}
@@ -1536,21 +1559,32 @@ vector with sum $1$.
   lem:sg-tal:assign-lemma-7-6-3, thm:sg-tal:assign-thm-7-5-1}
 \talsource{Theorem~7.1.2 (line 16023), (7.11)--(7.12); proof at line 17068}
 Let $\alpha>0$ and $M=\lfloor N(1+\alpha)\rfloor$. There are constants $K_1,L_1,L_2$ and
-$\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ there is exactly one pair $(\mu,\nu)$ of
-probability measures with $\mu([0,1])=1$, $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$,
-$\nu([0,\infty))=1$, $\int x^2\,\mathrm d\nu<\infty$, $\nu=A(\mu)$ in the sense that $\nu$ satisfies
-(7.82) for $\mu$ (with the constants $K_1,L_1,L_2$, $\kappa=1+\alpha$ and $\alpha_0=\min(\alpha,1)$),
-and $\mu=B(\nu)$ in the sense of (7.87). Moreover $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$,
-and for every choice of columns $j_N$ and rows $i_N$,
-$\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ and $\Delta(\mathcal L(w_{N,M}(i_N)),\nu)\to0$.
+$\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ the following holds.
+\begin{enumerate}
+\item \emph{Existence.} There are probability measures $\mu$ on $[0,1]$ and $\nu$ on $[0,\infty)$
+  that solve (7.11): $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, $\nu=A(\mu)$ in the sense that $\nu$
+  satisfies (7.82) for $\mu$ (with the constants $K_1,L_1,L_2$, $\kappa=1+\alpha$ and
+  $\alpha_0=\min(\alpha,1)$), and $\mu=B(\nu)$ in the sense of (7.87). Moreover
+  $\int x^2\,\mathrm d\nu<\infty$.
+\item \emph{Uniqueness.} Let $\mu_2$ be a probability measure on $[0,1]$ with mean
+  $\alpha/(1+\alpha)$, and let $\nu_2$ be a probability measure with $\nu_2=A(\mu_2)$ and
+  $\mu_2=B(\nu_2)$, where (7.82) may hold with any constants. Then $\mu_2=\mu$ and $\nu_2=\nu$.
+\item \emph{Convergence.} $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$,
+  and for every choice of columns $j_N$ and rows $i_N$,
+  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ and $\Delta(\mathcal L(w_{N,M}(i_N)),\nu)\to0$.
+\end{enumerate}
 \end{theorem}
 
 \begin{proof}
 \leanok
-\emph{Uniqueness}, as in the book: for two solutions, (7.83) with equal means gives
+\emph{Uniqueness}, as in the book. By Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}, the measure
+$A(\mu_2)$ exists with the constants $K_1,L_1,L_2$ and equals $\nu_2$, so we may assume that both
+solutions satisfy (7.82) with these constants. Write $(\mu_1,\nu_1)=(\mu,\nu)$. Then (7.83) with
+equal means gives
 $\Delta(\nu_1,\nu_2)\le4L_2\beta^3\Delta(\mu_1,\mu_2)$ and (7.88) gives
 $\Delta(\mu_1,\mu_2)\le(128/\beta^2)\Delta(\nu_1,\nu_2)$; since $\Delta(\mu_1,\mu_2)\le1$ and
-$512L_2\beta<1$, both distances vanish. \emph{Existence and convergence:} $\nu'_N$ has fourth moment
+$512L_2\beta<1$, both distances vanish. Here (7.88) needs a finite second moment for one of the
+two measures only, and $\nu_1$ has one. \emph{Existence and convergence:} $\nu'_N$ has fourth moment
 at most $2(4e\beta/\alpha)^4$ by Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, so every subsequence of
 $(\mu'_N,\nu'_N)$ has a further subsequence converging in $\Delta$
 (Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}); by Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(1)
@@ -1559,6 +1593,117 @@ $\int x\,\mathrm d\mu_N=(M-N)/M$ (7.26). By uniqueness the whole sequence conver
 Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(2) transfers the limits to the laws of
 $u_{N,M}(j_N)$ and $w_{N,M}(i_N)$.
 \end{proof}
+
+\begin{lemma}[Continuity of the operators $A$ and $B$]\label{lem:sg-tal:assign-operators-continuous}
+\lean{SpinGlasses.tendsto_transportCost_of_isRowRatioLimitLaw,
+  SpinGlasses.tendsto_transportCost_of_isColumnRatioLimitLaw,
+  SpinGlasses.tendsto_transportCost_edist_sq_of_tendsto_of_tendsto}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5, lem:sg-tal:assign-transport-basic,
+  lem:sg-tal:assign-transport-w1}
+\talsource{Propositions~7.6.2 and~7.6.5, (7.83) and (7.88)}
+\begin{enumerate}
+\item Let $\alpha,\alpha_0,\kappa,\beta$ be as in Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}, and
+  let $\mu,\mu_1,\mu_2,\dots$ be probability measures on $[0,1]$ with
+  $\int x\,\mathrm d\mu\ge\alpha_0/4$ and $\Delta(\mu_n,\mu)\to0$. If $\nu=A(\mu)$ and
+  $\nu_n=A(\mu_n)$ for all large $n$, then $\Delta(\nu_n,\nu)\to0$. The relations $\nu_n=A(\mu_n)$
+  must hold with the same constants for all $n$, but these may differ from the constants in
+  $\nu=A(\mu)$.
+\item Let $\beta>0$, and let $\nu$ be a probability measure on $[0,\infty)$ with
+  $\int x^2\,\mathrm d\nu<\infty$ and $\Delta(\nu_n,\nu)\to0$. If $\mu=B(\nu)$ and
+  $\mu_n=B(\nu_n)$ for all large $n$, then $\Delta(\mu_n,\mu)\to0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+(1) Replace all constants by the larger ones. Since $x\mapsto x$ is $1$-Lipschitz,
+$(\int x\,\mathrm d\mu-\int x\,\mathrm d\mu_n)^2\le\Delta(\mu,\mu_n)$
+(Lemma~\ref{lem:sg-tal:assign-transport-w1}). So (7.83) gives
+$\Delta(\nu,\nu_n)\le(2L_1\beta^2+4L_2\beta^3)\,\Delta(\mu,\mu_n)\to0$.
+(2) This is (7.88): $\Delta(\mu,\mu_n)\le(128/\beta^2)\Delta(\nu,\nu_n)\to0$.
+\end{proof}
+
+\begin{proposition}[Proposition~7.6.4, the limit (7.85)]\label{prop:sg-tal:assign-prop-7-6-4}
+\lean{SpinGlasses.tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime}
+\leanok
+\uses{thm:sg-tal:assign-thm-7-1-2, prop:sg-tal:assign-prop-7-6-2,
+  lem:sg-tal:assign-operators-continuous, lem:sg-tal:assign-transport-w1}
+\talsource{Proposition~7.6.4 (line 17010), (7.85)}
+Let $\alpha>0$ and $M=\lfloor N(1+\alpha)\rfloor$. There are constants $K_1,L_1,L_2\ge0$ and
+$\beta_0>0$ such that for every $\beta\in(0,\beta_0]$:
+\begin{enumerate}
+\item for all large $N$ there is a probability measure $A(\mu'_N)$ on $[0,\infty)$ that satisfies
+  (7.82) for $\mu=\mu'_N$, with the constants $K_1,L_1,L_2$, $\kappa=1+\alpha$ and
+  $\alpha_0=\min(\alpha,1)$, and it is the only probability measure that satisfies (7.82) for
+  $\mu'_N$, whatever the constants;
+\item $\displaystyle\lim_{N\to\infty}\Delta\left(\nu'_N,A(\mu'_N)\right)=0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+Let $(\mu,\nu)$ be the pair of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, and let
+$\beta\le\alpha_0/160$.
+\emph{Step 1 (the image exists and is unique).} The measure $\mu'_N$ is carried by $[0,1]$. Since
+$\Delta(\mu'_N,\mu)\to0$, its mean tends to $\int x\,\mathrm d\mu=\alpha/(1+\alpha)>\alpha_0/4$. So
+$\int x\,\mathrm d\mu'_N\ge\alpha_0/4$ for large $N$, and
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-2} applies to $\mu'_N$.
+\emph{Step 2 (convergence).} We have $\nu=A(\mu)$ and $\Delta(\mu'_N,\mu)\to0$. By
+Lemma~\ref{lem:sg-tal:assign-operators-continuous}(1), $\Delta(A(\mu'_N),\nu)\to0$. Also
+$\Delta(\nu'_N,\nu)\to0$ by Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Hence
+\[
+\Delta\left(\nu'_N,A(\mu'_N)\right)\le2\Delta(\nu'_N,\nu)+2\Delta\left(\nu,A(\mu'_N)\right)
+\longrightarrow0 .
+\]
+\end{proof}
+
+\begin{proposition}[Proposition~7.6.6, the limit (7.89)]\label{prop:sg-tal:assign-prop-7-6-6}
+\lean{SpinGlasses.tendsto_transportCost_muPrime_columnRatioLimitLaw_nuPrime}
+\leanok
+\uses{thm:sg-tal:assign-thm-7-1-2, prop:sg-tal:assign-prop-7-6-5,
+  lem:sg-tal:assign-operators-continuous, lem:sg-tal:assign-lemma-7-4-8}
+\talsource{Proposition~7.6.6 (line 17059), (7.89)}
+Let $\alpha>0$ and $M=\lfloor N(1+\alpha)\rfloor$. There is $\beta_0>0$ such that for every
+$\beta\in(0,\beta_0]$:
+\begin{enumerate}
+\item for all large $N$ there is exactly one probability measure $B(\nu'_N)$ that satisfies (7.87)
+  for $\nu=\nu'_N$, and it is carried by $[0,1]$;
+\item $\displaystyle\lim_{N\to\infty}\Delta\left(\mu'_N,B(\nu'_N)\right)=0$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+Take $\beta\le\min(\alpha/80,2)$. For large $N$ the measure $\nu'_N$ is carried by $[0,\infty)$ and
+has fourth moment at most $2(4e\beta/\alpha)^4$ by Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, so its
+second moment is finite and Proposition~\ref{prop:sg-tal:assign-prop-7-6-5} applies. This gives (1).
+For (2), let $(\mu,\nu)$ be the pair of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Then $\mu=B(\nu)$
+and $\Delta(\nu'_N,\nu)\to0$, so $\Delta(B(\nu'_N),\mu)\to0$ by
+Lemma~\ref{lem:sg-tal:assign-operators-continuous}(2), and
+$\Delta(\mu'_N,B(\nu'_N))\le2\Delta(\mu'_N,\mu)+2\Delta(\mu,B(\nu'_N))\to0$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: (7.85) and (7.89)]\label{rem:sg-tal:assign-prop-7-6-4-6-comparison}
+\uses{prop:sg-tal:assign-prop-7-6-4, prop:sg-tal:assign-prop-7-6-6,
+  prop:sg-tal:assign-prop-7-6-4-6}
+\talsource{Propositions~7.6.4 (line 17010) and~7.6.6 (line 17059)}
+(1) \emph{Hypotheses the book assumes.} $\alpha>0$, $\beta\le\beta(\alpha)$ and
+$M=\lfloor N(1+\alpha)\rfloor$. Lean assumes nothing else, and it does not need $\alpha\le1$.
+(2) \emph{Needed and weakenable?} The existence of $A(\mu'_N)$ needs
+$\int x\,\mathrm d\mu'_N\ge\alpha_0/4$, which is true only for large $N$; the book makes the same
+restriction in its proof. The threshold is $\min(\alpha,1)/4$ instead of $\alpha/4$, as in
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}.
+(3) \emph{Shorter, stronger, or supplied?} The order of the arguments is reversed. The book proves
+(7.85) and (7.89) from Theorem~7.5.1 and derives Theorem~7.1.2 from them. The Lean proof of
+Theorem~7.1.2 uses these two steps along subsequences only
+(Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(1)), and the full limits then follow from
+Theorem~7.1.2. This is not circular, since the subsequence form is proved from Theorem~7.5.1
+directly. It avoids Jensen's inequality for random measures, which the book uses at this place.
+The book does not discuss whether $A(\mu'_N)$ depends on the constants in (7.82); it does not
+(Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}).
+(4) \emph{Differences recorded} in Section~\ref{sec:sg-tal:assign-errata}.
+\end{remark}
 
 \begin{remark}[Comparison with the book: Section~7.6]\label{rem:sg-tal:assign-operators-comparison}
 \uses{lem:sg-tal:assign-lemma-7-6-9, prop:sg-tal:assign-prop-7-6-8, prop:sg-tal:assign-prop-7-6-7,
@@ -1596,12 +1741,8 @@ $\gamma\ge2$.
 \item The constants $K_1,L_1,L_2$ depend on $\alpha$ and $\kappa$ without the explicit powers
   $\alpha^{-4}$, $\alpha^{-6}$ of (7.81)--(7.83); only their independence of $\beta$, $N$, $M$ and $u$
   is used.
-\item Propositions~7.6.4 and~7.6.6 are proved only in the subsequence form of
-  Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(1), which takes Theorem~7.5.1 and the convergence
-  $\Delta(\mu'_{N_k},\mu)\to0$ as hypotheses and compares $\nu'_{N_k}$ with $A(\mu)$ for the limit
-  $\mu$, not with $A(\mu'_N)$ as in (7.85). These are intermediate steps of the proof of
-  Theorem~7.1.2, whose statement is unconditional; the printed (7.85) and (7.89) themselves are not
-  formalized.
+\item Propositions~7.6.4 and~7.6.6 are derived from Theorem~7.1.2, while the book derives
+  Theorem~7.1.2 from them (Remark~\ref{rem:sg-tal:assign-prop-7-6-4-6-comparison}).
 \end{itemize}
 (3) \emph{Shorter, stronger, or supplied?} Lemma~7.6.9 holds for every $\gamma>0$ with explicit
 constants, by the minimum coupling instead of the quantile coupling and the informal ``area
@@ -1628,12 +1769,16 @@ product law).
   satisfies (7.87), as in Propositions~7.6.2 and~7.6.5, not the Poisson formulas (7.9)--(7.10). The
   book also works only with (7.82) and (7.87) and leaves the equivalence to the reader (line 16949);
   the identification with (7.9)--(7.10) is not formalized (optional milestone M9$'$ of the plan). The
-  constants $K_1,L_1,L_2$ in (7.82) are fixed by the theorem (they depend only on $\alpha$).
-\item \emph{Uniqueness class.} Uniqueness is asserted among pairs with $\int x^4\,\mathrm d\nu<\infty$.
-  The book asserts uniqueness among all probability measures $\nu$ on $\mathbb R^+$. In the sampling
-  formulation the restriction is necessary: (7.87) does not determine $\mu$ when $\nu$ has an infinite
-  second moment (Remark~\ref{rem:sg-tal:assign-operators-comparison}). The solution constructed has
-  fourth moment at most $2(4e\beta/\alpha)^4$, as in the book's proof ($\nu\in D(L)$).
+  constants $K_1,L_1,L_2$ in (7.82) depend only on $\alpha$. The uniqueness does not depend on them:
+  the second solution may satisfy (7.82) with other constants.
+\item \emph{Uniqueness.} The uniqueness is the book's: every solution of (7.11) is equal to
+  $(\mu,\nu)$, whether or not it is a limit of the laws of the model. Lean assumes nothing about the
+  support or the moments of the second solution $\nu_2$. A moment condition on $\nu_2$ would be
+  redundant, although (7.87) alone does not determine $\mu_2$ when $\nu_2$ has an infinite second
+  moment (Remark~\ref{rem:sg-tal:assign-operators-comparison}). The reason is that $\nu_2=A(\mu_2)$
+  excludes such a $\nu_2$ (Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}). The solution that the
+  proof constructs has fourth moment at most $2(4e\beta/\alpha)^4$, as in the book's proof
+  ($\nu\in D(L)$).
 \item \emph{Stronger conclusions.} The limits (7.12) hold in $\Delta$ (which implies weak convergence
   and convergence of second moments), for every choice of column $j_N$ and row $i_N$ rather than only
   $j=M$ and $i=N$, and the auxiliary laws converge: $\Delta(\mu'_N,\mu)\to0$, $\Delta(\nu'_N,\nu)\to0$.
@@ -1650,9 +1795,11 @@ Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. This formula is false as printed
 (Remark~\ref{rem:sg-tal:assign-errata-7-13}). The declarations below are in
 \texttt{SpinGlasses/Talagrand/Assignment/FreeEnergy.lean}: the annealed upper bound, a lower bound on
 the printed right side, the first-moment bound of the notes' Proposition~1 (c) for any row-ratio
-limit law $\nu=A(\mu)$ and the resulting unconditional refutation of (7.13), the exact one-step
-removal and telescoping identities with the weight-scale shift $D_R$, and the corrected model
-formula conditional only on (H1) and (H2). Throughout, $Z(S,T)$ is the embedding sum of
+limit law $\nu=A(\mu)$ and the resulting refutation of (7.13) for the pair of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, the exact one-step
+removal and telescoping identities with the weight-scale shift $D_R$, and the corrected
+formula, whose two logarithmic limits (H1) are proved in
+Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}. Throughout, $Z(S,T)$ is the embedding sum of
 Definition~\ref{def:sg-tal:assign-embedding-sum} and $(x)_n=x(x-1)\cdots(x-n+1)$.
 
 \begin{lemma}[Mean and Jensen bound of the embedding sum]\label{lem:sg-tal:assign-annealed-mean}
@@ -1790,7 +1937,7 @@ for all sufficiently large $N$.
 yields the bound.
 \end{proof}
 
-\begin{theorem}[Unconditional refutation of (7.13) for $\nu=A(\mu)$]\label{thm:sg-tal:assign-refutation-7-13-uncond}
+\begin{theorem}[Refutation of (7.13) for $\nu=A(\mu)$ with integrable logarithms]\label{thm:sg-tal:assign-refutation-7-13-uncond}
 \lean{SpinGlasses.not_tendsto_freeEnergy_of_isRowRatioLimitLaw}
 \leanok
 \uses{thm:sg-tal:assign-refutation-7-13, prop:sg-tal:assign-moment-bound-row-limit}
@@ -1798,8 +1945,9 @@ yields the bound.
 Under the hypotheses of Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit}, assuming also
 that $\mu$ and $\nu$ are carried by $(0,\infty)$ with $\log x$ integrable under both,
 $N^{-1}\mathbb E\log Z_{N,M(N)}$ does not converge to
-$-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu$. In particular, (7.13) fails for
-the unique fixed point $(\mu,\nu)$ of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
+$-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu$. For the pair $(\mu,\nu)$ of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} the integrability is proved in
+Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}.
 \end{theorem}
 
 \begin{proof}
@@ -1816,7 +1964,7 @@ The paper notes prove Proposition~1 (c) from the Poisson formula (7.9) via the L
 of a Poisson process. Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit} proves the exact
 same bound directly from the sampling-operator property \texttt{IsRowRatioLimitLaw} (7.82) of
 Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, so Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}
-refutes (7.13) unconditionally without waiting for the Poisson identification (milestone M9$'$).
+refutes (7.13) without the Poisson identification (milestone M9$'$).
 \end{remark}
 
 \begin{lemma}[Removing one row or one column]\label{lem:sg-tal:assign-free-energy-steps}
@@ -2014,6 +2162,29 @@ Applying the same log-convergence lemma and intersecting over the finitely many 
 yields (H1b) uniformly.
 \end{proof}
 
+\begin{theorem}[The printed formula (7.13) fails for the pair of Theorem~7.1.2]
+\label{thm:sg-tal:assign-refutation-7-13-fixed-point}
+\lean{SpinGlasses.not_tendsto_freeEnergy_fixedPoint}
+\leanok
+\uses{thm:sg-tal:assign-thm-7-1-2, prop:sg-tal:assign-small-ball-refutation}
+\talsource{Theorem~7.1.4, (7.13) (line 16042)}
+For every $\alpha>0$ there is $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ the solution
+$(\mu,\nu)$ of (7.11), which is unique by Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, has the
+following properties. Both measures are carried by $(0,\infty)$, $\log x$ is integrable under both,
+and $N^{-1}\mathbb E\log Z_{N,M}$, with $M=\lfloor N(1+\alpha)\rfloor$, does not converge to
+$-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Take $\beta_0$ at most $\alpha/80$ and at most the constant of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. That theorem gives the pair $(\mu,\nu)$, the relation
+$\nu=A(\mu)$, the finite second moment of $\nu$, and the convergence of the laws of the column and
+row ratios to $\mu$ and $\nu$. These are the hypotheses of
+Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}(2), whose conclusion is the claim. The
+only hypothesis left is $\alpha>0$.
+\end{proof}
+
 \begin{theorem}[The corrected Theorem~7.1.4 from the energy limit]
 \label{thm:sg-tal:assign-corrected-7-1-4}
 \lean{SpinGlasses.tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit}
@@ -2117,12 +2288,12 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
   the moment bound of the notes' Proposition~1 (c) for $\nu$; the corrected formula only as a
   Ces\`aro statement that assumes the telescoping identity. Severity: false as printed.
   Remarks~\ref{rem:sg-tal:assign-errata-7-13} and~\ref{rem:sg-tal:assign-refutation-conditional}.
-\item \textbf{Section 7.1, Theorem 7.1.2 (line 16023).} Printed: uniqueness among all pairs with
-  $\nu$ on $\mathbb R^+$, operators given by (7.9)--(7.10), limits of the laws of $u_{N,M}(M)$ and
-  $w_{N,M}(N)$. Formalized: $A$ and $B$ characterized by (7.82) and (7.87), as in the book's proof;
-  uniqueness among pairs with $\int x^4\,\mathrm d\nu<\infty$ (necessary in that formulation); limits
+\item \textbf{Section 7.1, Theorem 7.1.2 (line 16023).} Printed: operators given by
+  (7.9)--(7.10), and limits of the laws of $u_{N,M}(M)$ and $w_{N,M}(N)$. Formalized: $A$ and $B$
+  characterized by (7.82) and (7.87), as in the book's proof; the book's uniqueness among all
+  solutions of (7.11), with no condition on the moments of $\nu$; limits
   in $\Delta$ for every column and row, and $\Delta(\mu'_N,\mu),\Delta(\nu'_N,\nu)\to0$; every
-  $\alpha>0$. Severity: restriction in the formalization (uniqueness class, operators) and sharper in
+  $\alpha>0$. Severity: design choice (operators) and sharper in
   Lean (limits). Remark~\ref{rem:sg-tal:assign-thm-7-1-2-comparison}.
 \item \textbf{Section 7.3, Lemma 7.3.2 and the convention $\beta'(N-1)=\beta N$.} With remaining
   index sets and fixed weights both identities hold by definition and no change of $\beta$ is
@@ -2172,14 +2343,14 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
 \item \textbf{Section 7.6, Lemma 7.6.3 (line 16996).} The ``pieces fit together'' construction is
   replaced by Prokhorov's theorem, for any moment of order $p>2$. Severity: design choice.
   Remark~\ref{rem:sg-tal:assign-operators-comparison}.
-\item \textbf{Section 7.6, Propositions 7.6.4 and 7.6.6, (7.85) and (7.89).} Formalized only in a
-  subsequence form used inside the proof of Theorem~7.1.2 (comparison with $A(\mu)$ for the limit $\mu$,
-  with Theorem~7.5.1 as a hypothesis); the printed forms with $A(\mu'_N)$, $B(\nu'_N)$ are not
-  formalized. Severity: restriction in the formalization.
-  Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+\item \textbf{Section 7.6, Propositions 7.6.4 and 7.6.6, (7.85) and (7.89).} Printed: first these
+  two limits, then Theorem~7.1.2 from them. Lean: Theorem~7.1.2 from the versions along subsequences,
+  then (7.85) and (7.89) for the full sequence from Theorem~7.1.2. The images $A(\mu'_N)$ and
+  $B(\nu'_N)$ exist and are unique for all large $N$. Severity: design choice (order of the proofs).
+  Remark~\ref{rem:sg-tal:assign-prop-7-6-4-6-comparison}.
 \item \textbf{Section 7.6, Proposition 7.6.5, (7.87) (line 17040).} The constant $K$ must depend on
   $N^{-1}\sum_kw(k)^2$ (Lean: $18/\beta^2+32/(\beta^4N)$ times it), and (7.87) does not determine $B(\nu)$
-  when $\int x^2\,\mathrm d\nu=\infty$; Lean assumes a finite fourth moment of $\nu$ and $\beta\le2$.
+  when $\int x^2\,\mathrm d\nu=\infty$; Lean assumes a finite second moment of $\nu$ and $\beta\le2$.
   Severity: missing hypothesis. Remark~\ref{rem:sg-tal:assign-operators-comparison}.
 \item \textbf{Section 7.6, Proposition 7.6.7, term I.} A factor $M$ is lost; the repaired bound is
   $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$. Severity: wrong constant.
