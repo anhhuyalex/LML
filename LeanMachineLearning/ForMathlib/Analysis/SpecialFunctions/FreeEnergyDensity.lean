@@ -20,7 +20,7 @@ Then `e = ∂_β (β f)`, and with `s(β) = β² f'(β)` (the entropy density, (
 
 * `hasDerivAt_free_energy_density`: `f' = (e - f) / β`, the differential form of (1.28).
 * `free_energy_density_eq_energy_sub_entropy_div`: (1.28).
-* `hasDerivAt_mul_free_energy_density`: (1.27), `e = ∂_β (β f)`.
+* `hasDerivAt_neg_log_partition_div`: (1.27), `e = ∂_β (β f)`.
 
 The size `n` is any real number; no hypothesis `n ≠ 0` is needed (for `n = 0` all three
 densities vanish in Lean).
@@ -34,7 +34,7 @@ namespace FreeEnergyDensity
 
 variable {α : Type*} [Fintype α] [Nonempty α]
 
-/-- The partition function `Z(β) = ∑ₓ exp (-β H x)`. -/
+/-- The derivative of `log Z(β)`, for `Z(β) = ∑ₓ exp (-β H x)`, is minus the mean energy. -/
 private lemma hasDerivAt_log_partition (H : α → ℝ) (β : ℝ) :
     HasDerivAt (fun b : ℝ => Real.log (∑ x, Real.exp (-(b * H x))))
       (-((∑ x, Real.exp (-(β * H x)) * H x) / ∑ x, Real.exp (-(β * H x)))) β := by

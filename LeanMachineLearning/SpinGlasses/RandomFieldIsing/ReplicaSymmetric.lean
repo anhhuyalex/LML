@@ -31,7 +31,9 @@ finite first moment (the notes take `ν = N(0, β² Δ)`):
 * `SpinGlasses.iSup_iInf_rfim_action_eq`: if `m*` maximizes `Φ_RS` then `m*` solves the mean-field
   equation and `sup_m inf_{m̂} G = Φ_RS (m*)` (in `EReal`), so "extr" is a supremum over `m` of an
   infimum over `m̂` (`G` is convex in `m̂`), as in the Curie--Weiss model;
-* `SpinGlasses.exists_isMaxOn_rfim_rs_potential`: for `β > 0` such an `m*` exists;
+* `SpinGlasses.exists_isMaxOn_rfim_rs_potential`: for `β > 0` such an `m*` exists, and for `β ≥ 0`
+  there is a maximizer that solves the mean-field equation
+  (`SpinGlasses.exists_isMaxOn_rfim_rs_potential_and_eq_integral_tanh`);
 * `SpinGlasses.exists_iInf_rfim_action_eq`: the large deviation function `inf_{m̂} G(m, m̂)` is
   attained at a solution of `m = 𝔼 tanh (x + m̂)`;
 * `SpinGlasses.iInf_rfim_action_dirac`: for a constant effective field `c` it is the Curie--Weiss
@@ -138,17 +140,7 @@ theorem bddBelow_range_rfim_action (hν : Integrable id ν) (hm : |m| ≤ 1) :
       β * m ^ 2 / 2 - y * m + ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν) := by
   refine ⟨β * m ^ 2 / 2 - ∫ x, |x| ∂ν, ?_⟩
   rintro _ ⟨y, rfl⟩
-  have hab : Integrable (fun x : ℝ => |x|) ν := hν.abs
-  have h1 : ∫ x, (|y| - |x|) ∂ν ≤ ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν := by
-    refine integral_mono ((integrable_const _).sub hab)
-      (integrable_log_two_mul_cosh_add (g := fun x : ℝ => x) hν y) fun x => ?_
-    refine le_trans ?_ (Real.abs_le_log_two_mul_cosh _)
-    have := abs_add_le (x + y) (-x)
-    simp only [abs_neg] at this
-    rw [add_neg_cancel_comm] at this
-    linarith
-  rw [integral_sub (integrable_const _) hab, integral_const] at h1
-  simp only [probReal_univ, smul_eq_mul, one_mul] at h1
+  have h1 := abs_sub_integral_abs_le_integral_log_two_mul_cosh_add (g := fun x : ℝ => x) hν y
   have h2 : |y * m| ≤ |y| := by
     rw [abs_mul]
     exact mul_le_of_le_one_right (abs_nonneg _) hm
@@ -168,6 +160,25 @@ theorem exists_iInf_rfim_action_eq (hν : Integrable id ν) (hm : |m| < 1) :
   exact ⟨y₀, hy, le_antisymm (ciInf_le (bddBelow_range_rfim_action hν hm.le) y₀)
     (le_ciInf fun y => rfim_action_le_of_integral_tanh_eq hν hy y)⟩
 
+/-- **The replica-symmetric free entropy is the value of the extremum, at a maximizer that solves
+the mean-field equation.** If `m*` maximizes `Φ_RS` and `m* = 𝔼 tanh (x + β m*)`, then
+`sup_{m ∈ ℝ} inf_{m̂ ∈ ℝ} (β m² / 2 - m̂ m + 𝔼 log (2 cosh (x + m̂))) = Φ_RS (m*)`, where the
+infimum is taken in `EReal` (it is `-∞` for `|m| > 1`). For `β ≠ 0` every maximizer solves the
+equation (`iSup_iInf_rfim_action_eq`); for `β = 0` every `m` is a maximizer. -/
+theorem iSup_iInf_rfim_action_eq_of_eq_integral_tanh (hν : Integrable id ν) {m' : ℝ}
+    (hmax : IsMaxOn (fun m => -(β * m ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν)
+      univ m') (hfix : m' = ∫ x, Real.tanh (x + β * m') ∂ν) :
+    ⨆ m : ℝ, ⨅ y : ℝ, ((β * m ^ 2 / 2 - y * m +
+      ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν : ℝ) : EReal) =
+      ((-(β * m' ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m')) ∂ν : ℝ) : EReal) := by
+  refine le_antisymm (iSup_le fun m => ?_) ?_
+  · refine (iInf_le _ (β * m)).trans ?_
+    rw [rfim_action_mul_self]
+    exact_mod_cast hmax (mem_univ m)
+  · refine le_iSup_of_le m' (le_iInf fun y => ?_)
+    rw [← rfim_action_mul_self]
+    exact_mod_cast rfim_action_le_of_integral_tanh_eq hν hfix.symm y
+
 /-- **The replica-symmetric free entropy is the value of the extremum** (Krzakala--Zdeborová,
 Section 2.2.3, (2.1)). If `m*` maximizes `Φ_RS (m) = -β m² / 2 + 𝔼 log (2 cosh (x + β m))` over
 `ℝ`, then `m*` solves the mean-field equation `m = 𝔼 tanh (x + β m)` and
@@ -181,34 +192,9 @@ theorem iSup_iInf_rfim_action_eq (hν : Integrable id ν) (hβ : β ≠ 0) {m' :
         ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν : ℝ) : EReal) =
         ((-(β * m' ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m')) ∂ν : ℝ) : EReal) := by
   have hd := (hmax.isLocalMax univ_mem).hasDerivAt_eq_zero (hasDerivAt_rfim_rs_potential hν β m')
-  have hfix : ∫ x, Real.tanh (x + β * m') ∂ν = m' := by
-    rcases mul_eq_zero.1 hd with h | h
-    · exact absurd h hβ
-    · linarith
-  refine ⟨hfix.symm, le_antisymm (iSup_le fun m => ?_) ?_⟩
-  · refine (iInf_le _ (β * m)).trans ?_
-    rw [rfim_action_mul_self]
-    exact_mod_cast hmax (mem_univ m)
-  · refine le_iSup_of_le m' (le_iInf fun y => ?_)
-    rw [← rfim_action_mul_self]
-    exact_mod_cast rfim_action_le_of_integral_tanh_eq hν hfix y
-
-private theorem integral_log_two_mul_cosh_add_le (hν : Integrable id ν) (β m : ℝ)
-    (hβ : 0 ≤ β) :
-    ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν ≤
-      Real.log 2 + ∫ x, |x| ∂ν + β * |m| := by
-  have hab : Integrable (fun x : ℝ => |x|) ν := hν.abs
-  have h1 := integral_mono (integrable_log_two_mul_cosh_add (g := fun x : ℝ => x) hν (β * m))
-    ((integrable_const (Real.log 2 + β * |m|)).add hab) fun x => by
-    refine (le_abs_self _).trans ((Real.abs_log_two_mul_cosh_le _).trans ?_)
-    have := abs_add_le x (β * m)
-    rw [abs_mul, abs_of_nonneg hβ] at this
-    change _ ≤ Real.log 2 + β * |m| + |x|
-    linarith
-  simp only [Pi.add_apply] at h1
-  rw [integral_add (integrable_const _) hab, integral_const] at h1
-  simp only [probReal_univ, smul_eq_mul, one_mul] at h1
-  linarith
+  have hfix : m' = ∫ x, Real.tanh (x + β * m') ∂ν := by
+    linarith [(mul_eq_zero.1 hd).resolve_left hβ]
+  exact ⟨hfix, iSup_iInf_rfim_action_eq_of_eq_integral_tanh hν hmax hfix⟩
 
 /-- **The replica-symmetric potential has a global maximizer** when `β > 0`; by
 `iSup_iInf_rfim_action_eq` it solves the mean-field equation. -/
@@ -231,7 +217,8 @@ theorem exists_isMaxOn_rfim_rs_potential (hν : Integrable id ν) (hβ : 0 < β)
   have hIJ : I = β * J := by rw [hJ]; field_simp
   have hJ0 : 0 ≤ J := div_nonneg hI0 hβ.le
   have hbig : ∀ m, 2 + 2 * J ≤ |m| → Φ m ≤ Φ 0 := fun m hm => by
-    have h1 := integral_log_two_mul_cosh_add_le hν β m hβ.le
+    have h1 := integral_log_two_mul_cosh_add_le (g := fun x : ℝ => x) hν (β * m)
+    rw [abs_mul, abs_of_pos hβ] at h1
     have h3 : 0 ≤ β * (m ^ 2 / 2 - |m| - J) := by
       refine mul_nonneg hβ.le ?_
       have : m ^ 2 = |m| ^ 2 := (sq_abs m).symm
@@ -250,17 +237,29 @@ theorem exists_isMaxOn_rfim_rs_potential (hν : Integrable id ν) (hβ : 0 < β)
   obtain ⟨x, hx⟩ := hcont.exists_forall_ge' 0 hev
   exact ⟨x, fun y _ => hx y⟩
 
-/-- **Existence of the replica-symmetric solution** (Krzakala--Zdeborová, (2.1)): for `β > 0`
+/-- For `β ≥ 0` the replica-symmetric potential has a global maximizer that solves the mean-field
+equation `m = 𝔼 tanh (x + β m)`. For `β = 0` the potential is constant and the solution is
+`m = 𝔼 tanh x`. -/
+theorem exists_isMaxOn_rfim_rs_potential_and_eq_integral_tanh (hν : Integrable id ν)
+    (hβ : 0 ≤ β) :
+    ∃ m', IsMaxOn (fun m => -(β * m ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν)
+      univ m' ∧ m' = ∫ x, Real.tanh (x + β * m') ∂ν := by
+  rcases hβ.eq_or_lt with rfl | hβ
+  · exact ⟨∫ x, Real.tanh x ∂ν, fun m _ => by simp, by simp⟩
+  · obtain ⟨m', hm'⟩ := exists_isMaxOn_rfim_rs_potential hν hβ
+    exact ⟨m', hm', (iSup_iInf_rfim_action_eq hν hβ.ne' hm').1⟩
+
+/-- **Existence of the replica-symmetric solution** (Krzakala--Zdeborová, (2.1)): for `β ≥ 0`
 there is a solution `m*` of the mean-field equation `m = 𝔼 tanh (x + β m)`, namely a global
 maximizer of `Φ_RS`, and `sup_m inf_{m̂} G(m, m̂) = Φ_RS (m*)`. No assumption on `m*` is needed:
 the notes' "where `m*` will satisfy" is a conclusion here. -/
-theorem exists_iSup_iInf_rfim_action_eq (hν : Integrable id ν) (hβ : 0 < β) :
+theorem exists_iSup_iInf_rfim_action_eq (hν : Integrable id ν) (hβ : 0 ≤ β) :
     ∃ m' : ℝ, m' = ∫ x, Real.tanh (x + β * m') ∂ν ∧
       ⨆ m : ℝ, ⨅ y : ℝ, ((β * m ^ 2 / 2 - y * m +
         ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν : ℝ) : EReal) =
         ((-(β * m' ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m')) ∂ν : ℝ) : EReal) := by
-  obtain ⟨m', hm'⟩ := exists_isMaxOn_rfim_rs_potential hν hβ
-  exact ⟨m', iSup_iInf_rfim_action_eq hν hβ.ne' hm'⟩
+  obtain ⟨m', hmax, hfix⟩ := exists_isMaxOn_rfim_rs_potential_and_eq_integral_tanh hν hβ
+  exact ⟨m', hfix, iSup_iInf_rfim_action_eq_of_eq_integral_tanh hν hmax hfix⟩
 
 /-- **Curie--Weiss as the case of a constant field**: for the point mass `ν = δ_c` the infimum of
 the action over `m̂` is the Curie--Weiss function `β m² / 2 + c m + binEntropy ((1 + m) / 2)`

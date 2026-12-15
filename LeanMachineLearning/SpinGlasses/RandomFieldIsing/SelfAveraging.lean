@@ -30,6 +30,12 @@ open scoped NNReal
 
 namespace SpinGlasses
 
+/-- Shifting all fields by a constant `c` adds `c` times the sum of the spins to the field
+energy. -/
+theorem sum_mul_add_const {ι R : Type*} [Fintype ι] [CommSemiring R] (s h : ι → R) (c : R) :
+    ∑ i, s i * (h i + c) = ∑ i, s i * h i + c * ∑ i, s i := by
+  simp only [mul_add, Finset.sum_add_distrib, ← Finset.sum_mul, mul_comm c]
+
 /-- The partition function `Z_N(β, h) = ∑_σ exp (-β H_N(σ, h))` of the random field Ising model with
 Hamiltonian `H_N(σ, h) = -(N / 2) (∑ σ i / N) ^ 2 - ∑ h i σ i` (Krzakala--Zdeborová, Section 2). -/
 noncomputable def rfimPartition (β : ℝ) {N : ℕ} (h : Fin N → ℝ) : ℝ :=
@@ -64,7 +70,7 @@ and every `N`. -/
 theorem variance_rfim_free_entropy_le (β : ℝ) (Δ : ℝ≥0) (N : ℕ) :
     Var[fun h : Fin N → ℝ => Real.log (rfimPartition β h) / N;
       Measure.pi fun _ : Fin N => gaussianReal 0 Δ] ≤ Δ * β ^ 2 / N := by
-  unfold rfimPartition
+  simp only [rfimPartition]
   have hs : ∀ σ : Fin N → ℤˣ, ∑ i, (β * ((σ i : ℤ) : ℝ)) ^ 2 ≤ (β * Real.sqrt N) ^ 2 := fun σ => by
     refine le_of_eq ?_
     rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg N)]

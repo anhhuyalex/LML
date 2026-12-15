@@ -15,7 +15,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 /-!
 # The mean of a log-partition function as a function of a vector shift
 
-For a probability measure `μ` and an integrable `g : α → (S → ℝ)` with a finite alphabet `S`, the
+For a finite measure `μ` and an integrable `g : α → (S → ℝ)` with a finite alphabet `S`, the
 function `Λ y = ∫ log ∑ₛ exp (g a s + y s) dμ` is the cumulant function of a `|S|`-state spin in
 the random field `g`. It is the `|S|`-state analogue of
 `MeasureTheory.hasDerivAt_integral_log_two_mul_cosh_add` (for `S = {±1}`, `g a s = s x`,
@@ -57,7 +57,7 @@ theorem log_sum_exp_add_tangent_le {S : Type*} [Fintype S] [Nonempty S] (u y₀ 
 
 namespace MeasureTheory
 
-variable {α S : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ] [Fintype S]
+variable {α S : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] [Fintype S]
   [Nonempty S] {g : α → S → ℝ}
 
 omit [Nonempty S] in
@@ -68,7 +68,7 @@ theorem integrable_log_sum_exp_add (hg : Integrable g μ) (y : S → ℝ) :
       (integrable_const _)
   simpa only [one_mul] using h
 
-omit [IsProbabilityMeasure μ] in
+omit [IsFiniteMeasure μ] in
 theorem aestronglyMeasurable_softmax (hg : AEStronglyMeasurable g μ) (y : S → ℝ) (s : S) :
     AEStronglyMeasurable (fun a => Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) μ := by
   have hc : Continuous fun u : S → ℝ => Real.exp (u s + y s) / ∑ t, Real.exp (u t + y t) :=
@@ -76,7 +76,7 @@ theorem aestronglyMeasurable_softmax (hg : AEStronglyMeasurable g μ) (y : S →
       fun u => (Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty).ne'
   exact hc.comp_aestronglyMeasurable hg
 
-omit [IsProbabilityMeasure μ] in
+omit [IsFiniteMeasure μ] in
 theorem aestronglyMeasurable_softmax_mul (hg : AEStronglyMeasurable g μ) (y v : S → ℝ) :
     AEStronglyMeasurable (fun a => ∑ s, (Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) *
       v s) μ :=

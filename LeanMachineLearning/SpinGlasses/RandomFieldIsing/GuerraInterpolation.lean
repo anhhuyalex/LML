@@ -48,14 +48,14 @@ theorem rfimInterpolatedPartition_pos (t : ℝ) : 0 < rfimInterpolatedPartition 
 /-- At `t = 0` the spins decouple (Section 2.3.1): `Z₀ = ∏ᵢ 2 cosh (β (hᵢ + m))`. -/
 theorem rfimInterpolatedPartition_zero :
     rfimInterpolatedPartition β m 0 h = ∏ i, 2 * Real.cosh (β * (h i + m)) := by
-  unfold rfimInterpolatedPartition
-  simp only [mul_zero, zero_div, zero_mul, add_zero, sub_zero, mul_one, Finset.mul_sum]
+  simp only [rfimInterpolatedPartition, mul_zero, zero_div, zero_mul, add_zero, sub_zero, mul_one,
+    Finset.mul_sum]
   rw [← sum_exp_sum_units_mul_eq_prod (fun i => β * (h i + m))]
   exact Finset.sum_congr rfl fun σ _ => by congr 1; exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- At `t = 1` the interpolation is the random field Ising model, for every `m`. -/
 theorem rfimInterpolatedPartition_one : rfimInterpolatedPartition β m 1 h = rfimPartition β h := by
-  unfold rfimInterpolatedPartition rfimPartition
+  rw [rfimInterpolatedPartition, rfimPartition]
   refine Finset.sum_congr rfl fun σ _ => ?_
   congr 1
   simp only [sub_self, mul_zero, add_zero, mul_one, Finset.mul_sum, mul_assoc]
@@ -76,11 +76,7 @@ theorem hasDerivAt_inv_mul_log_rfimInterpolatedPartition (hN : N ≠ 0) (t : ℝ
   set b : (Fin N → ℤˣ) → ℝ := fun σ => β / (2 * N) * S σ ^ 2 - β * m * S σ with hb
   have hexp : ∀ σ t, β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m * (1 - t)) +
       β * t / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 = d σ + t * b σ := fun σ t => by
-    have : ∑ i, ((σ i : ℤ) : ℝ) * (h i + m * (1 - t)) =
-        ∑ i, ((σ i : ℤ) : ℝ) * (h i + m) - t * m * S σ := by
-      simp only [hS, Finset.mul_sum, ← Finset.sum_sub_distrib]
-      exact Finset.sum_congr rfl fun i _ => by ring
-    simp only [hd, hb, this]
+    simp only [hd, hb, hS, sum_mul_add_const]
     ring
   have hfun : (fun t => (N : ℝ)⁻¹ * Real.log (rfimInterpolatedPartition β m t h)) =
       fun t => (N : ℝ)⁻¹ * Real.log (∑ σ, Real.exp (d σ + t * b σ)) := by
@@ -160,17 +156,13 @@ theorem exp_rfim_weight_le (hβ : 0 ≤ β) (hN : N ≠ 0) (σ : Fin N → ℤˣ
   have hq : (S / N - m) ^ 2 ≤ δ ^ 2 := by
     have := sq_le_sq' (abs_le.1 hσ).1 (abs_le.1 hσ).2
     simpa [sq_abs] using this
-  have hlin : ∑ i, ((σ i : ℤ) : ℝ) * (h i + m) = ∑ i, ((σ i : ℤ) : ℝ) * h i + m * S := by
-    simp only [hS, Finset.mul_sum, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun i _ => by ring
   have hsum : ∑ i, β * ((σ i : ℤ) : ℝ) * h i = β * ∑ i, ((σ i : ℤ) : ℝ) * h i := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => by ring
+    simp only [mul_assoc, Finset.mul_sum]
   have h3 : β * N / 2 * (S / N - m) ^ 2 ≤ β * N / 2 * δ ^ 2 :=
     mul_le_mul_of_nonneg_left hq (by positivity)
   rw [← Real.exp_add, ← Real.exp_add]
   refine Real.exp_le_exp.2 ?_
-  rw [mean_field_energy_eq hN β m S, hsum, hlin]
+  rw [mean_field_energy_eq hN β m S, hsum, sum_mul_add_const]
   nlinarith [h3]
 
 /-- **Upper bound by a finite family of decoupled models.** Let `m j` (`j ∈ ι`, finite) be a

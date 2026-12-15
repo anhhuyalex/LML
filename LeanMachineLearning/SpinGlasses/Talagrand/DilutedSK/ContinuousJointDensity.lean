@@ -685,24 +685,8 @@ private theorem integral_abs_dilutedJointDensity_sub_prod_marginals_unary
     exact (ENNReal.ofReal_prod_of_nonneg fun i _ => hD0 i.1 (ε i)).symm
   have hjoint := map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity η s hθm hθ ω
   have hF := integrable_dilutedJointDensity η s hθm hθ ω
-  have hfi : ∫⁻ ε, ENNReal.ofReal (dilutedJointDensity η s θ ω ε) ∂ηs ≠ ∞ := by
-    have hprob_pi : IsProbabilityMeasure (Measure.pi fun i : {i : ι // ¬ i ∉ s} =>
-        η.tilted (g i.1)) := inferInstance
-    have h := measure_univ (μ := Measure.pi fun i : {i : ι // ¬ i ∉ s} => η.tilted (g i.1))
-    have hT : ∀ i : {i : ι // ¬ i ∉ s},
-        η.tilted (g i.1) = η.withDensity (fun x => ENNReal.ofReal (D i.1 x)) := fun _ => rfl
-    have hsf : ∀ i : {i : ι // ¬ i ∉ s},
-        SigmaFinite (η.withDensity fun x => ENNReal.ofReal (D i.1 x)) := fun i =>
-      hT i ▸ inferInstance
-    have hprod : (Measure.pi fun i : {i : ι // ¬ i ∉ s} => η.tilted (g i.1)) =
-        ηs.withDensity (fun ε => ENNReal.ofReal (∏ i : {i : ι // ¬ i ∉ s}, D i.1 (ε i))) := by
-      simp_rw [hT]
-      rw [Measure.pi_withDensity_of_aemeasurable (fun _ : {i : ι // ¬ i ∉ s} => η)
-        (fun i => (hDm i.1).ennreal_ofReal.aemeasurable)]
-      congr 1; funext ε; exact (ENNReal.ofReal_prod_of_nonneg fun i _ => hD0 i.1 (ε i)).symm
-    rw [hprod, ← htilted_eq, hjoint, withDensity_apply _ MeasurableSet.univ,
-      Measure.restrict_univ] at h
-    rw [h]; exact ENNReal.one_ne_top
+  have hfi : ∫⁻ ε, ENNReal.ofReal (dilutedJointDensity η s θ ω ε) ∂ηs ≠ ∞ :=
+    hF.lintegral_lt_top.ne
   have hFae : dilutedJointDensity η s θ ω =ᵐ[ηs] fun ε => ∏ i, D i.1 (ε i) := by
     have h1 := (withDensity_eq_iff hF.aestronglyMeasurable.aemeasurable.ennreal_ofReal
       ((Finset.measurable_prod _ fun i _ =>
@@ -718,10 +702,8 @@ private theorem integral_abs_dilutedJointDensity_sub_prod_marginals_unary
     rw [tilted_pi_dilutedEnergy_unary,
       (measurePreserving_eval (fun j => η.tilted (g j)) i.1).map_eq] at h1
     have hT : η.tilted (g i.1) = η.withDensity (fun x => ENNReal.ofReal (D i.1 x)) := rfl
-    have hfi1 : ∫⁻ x, ENNReal.ofReal (D i.1 x) ∂η ≠ ∞ := by
-      have h := measure_univ (μ := η.tilted (g i.1))
-      rw [hT, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at h
-      rw [h]; exact ENNReal.one_ne_top
+    have hfi1 : ∫⁻ x, ENNReal.ofReal (D i.1 x) ∂η ≠ ∞ :=
+      ((hint i.1).div_const _).lintegral_lt_top.ne
     have hYae :
         ⇑(gibbsSiteDensity 1 θ η (fun I => (ω I).1) (fun I => (ω I).2) i.1) =ᵐ[η] D i.1 := by
       have h2 := (withDensity_eq_iff (hDm i.1).ennreal_ofReal.aemeasurable

@@ -82,19 +82,23 @@ theorem integral_sum_exp_replicas_eq_pow {κ ι : Type*} [Fintype κ] [Fintype �
 
 
 /-- **The replica trick for the random field Ising model** (Krzakala--Zdeborová, Section 2.2):
-for independent fields with a common exponential moment, `(𝔼 Z ^ n - 1) / n → 𝔼 log Z` as `n → 0`. The
-exchange of the limit and the expectation, which the notes call "by no means evident", holds
-because `Z ^ n` is integrable for all real `n` near `0`. -/
+for independent fields with a common exponential moment, `(𝔼 Z ^ n - 1) / n → 𝔼 log Z` as
+`n → 0`. The exchange of the limit and the expectation, which the notes call "by no means
+evident", holds because `Z ^ n` is integrable for all real `n` near `0`. -/
 theorem tendsto_integral_rfimPartition_rpow_sub_one_div {N : ℕ} (β : ℝ) {μ : Fin N → Measure ℝ}
     [∀ i, IsProbabilityMeasure (μ i)]
     (hμ : ∃ ε : ℝ, 0 < ε ∧ ∀ i, Integrable (fun x => Real.exp (ε * |x|)) (μ i)) :
     Tendsto (fun t : ℝ => ((∫ h : Fin N → ℝ, rfimPartition β h ^ t ∂(Measure.pi μ)) - 1) / t)
       (𝓝[≠] 0) (𝓝 (∫ h : Fin N → ℝ, Real.log (rfimPartition β h) ∂(Measure.pi μ))) := by
-  have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  exact tendsto_integral_sum_exp_rpow_sub_one_div (μ := μ)
+  obtain ⟨ε, hε, hμε⟩ := hμ
+  exact tendsto_integral_sum_exp_rpow_sub_one_div (μ := Measure.pi μ)
     (f := fun (σ : Fin N → ℤˣ) (h : Fin N → ℝ) =>
       β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
-    (fun σ => by fun_prop) (fun σ h => abs_rfim_exponent_le β σ h) hμ
+    (Y := fun h => ∑ i, ‖h i‖) (fun σ => Measurable.aemeasurable (by fun_prop))
+    (fun σ => Eventually.of_forall fun h => (abs_rfim_exponent_le β σ h).trans (by
+      simp only [Real.norm_eq_abs]
+      gcongr
+      exact le_abs_self _)) hε (integrable_exp_mul_abs_sum_norm_pi hμε)
 
 /-- **The last step of the replica computation**: for a field law `μ` with an exponential moment
 `𝔼 exp (ε |h|) < ∞`, `n⁻¹ log 𝔼 (2 cosh (β h + y)) ^ n → 𝔼 log (2 cosh (β h + y))` as `n → 0+`
@@ -103,36 +107,16 @@ theorem tendsto_inv_mul_log_integral_two_mul_cosh_rpow {μ : Measure ℝ} [IsPro
     (hμ : ∃ ε : ℝ, 0 < ε ∧ Integrable (fun x => Real.exp (ε * |x|)) μ) (β y : ℝ) :
     Tendsto (fun t : ℝ => Real.log (∫ x, (2 * Real.cosh (β * x + y)) ^ t ∂μ) / t) (𝓝[>] 0)
       (𝓝 (∫ x, Real.log (2 * Real.cosh (β * x + y)) ∂μ)) := by
-  have hpos : ∀ x : ℝ, 0 < 2 * Real.cosh (β * x + y) := fun x => by
-    have := Real.cosh_pos (β * x + y)
-    positivity
-  have hmeas : Measurable fun x : ℝ => Real.log (2 * Real.cosh (β * x + y)) :=
-    (Real.continuous_log_two_mul_cosh.comp
-      (by fun_prop : Continuous fun x : ℝ => β * x + y)).measurable
   obtain ⟨ε, hε, hμε⟩ := hμ
-  refine tendsto_log_integral_rpow_div_zero_pos (Eventually.of_forall hpos)
-    (mem_interior_integrableExpSet_of_ball (ε := ε / (|β| + 1)) (by positivity) fun t ht => ?_)
-  have htε : |t| * |β| ≤ ε := by
-    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs, lt_div_iff₀ (by positivity)] at ht
-    nlinarith [abs_nonneg t, abs_nonneg β]
-  have hexp : Integrable (fun x : ℝ => Real.exp (|t| * |β| * |x|)) μ := hμε.mono'
-    (by fun_prop : Continuous fun x : ℝ => Real.exp (|t| * |β| * |x|)).aestronglyMeasurable
-    (Eventually.of_forall fun x => by
-      rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
-      exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right htε (abs_nonneg x)))
-  refine (hexp.const_mul (Real.exp (|t| * (Real.log 2 + |y|)))).mono'
-    (Real.measurable_exp.comp (measurable_const.mul hmeas)).aestronglyMeasurable
-    (Eventually.of_forall fun x => ?_)
-  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
-  refine Real.exp_le_exp.2 ?_
-  have h1 := Real.abs_log_two_mul_cosh_le (β * x + y)
-  have h2 : |β * x + y| ≤ |β| * |x| + |y| := by simpa only [abs_mul] using abs_add_le (β * x) y
-  calc t * Real.log (2 * Real.cosh (β * x + y)) ≤ |t * Real.log (2 * Real.cosh (β * x + y))| :=
-        le_abs_self _
-    _ = |t| * |Real.log (2 * Real.cosh (β * x + y))| := abs_mul _ _
-    _ ≤ |t| * (Real.log 2 + (|β| * |x| + |y|)) :=
-        mul_le_mul_of_nonneg_left (h1.trans (by linarith)) (abs_nonneg t)
-    _ = |t| * (Real.log 2 + |y|) + |t| * |β| * |x| := by ring
+  refine tendsto_log_integral_rpow_div_zero_pos
+    (Eventually.of_forall fun x => mul_pos two_pos (Real.cosh_pos _))
+    (zero_mem_interior_integrableExpSet_of_abs_le (Y := id) (C := Real.log 2 + |y|) (R := |β|)
+      (Real.continuous_log_two_mul_cosh.comp (by fun_prop)).measurable.aemeasurable
+      (Eventually.of_forall fun x => ?_) hε hμε)
+  have h := abs_add_le (β * x) y
+  rw [abs_mul] at h
+  rw [id]
+  linarith [Real.abs_log_two_mul_cosh_le (β * x + y)]
 
 /-- **Hubbard--Stratonovich form of the replicated partition sum** (the exact version of steps
 (a) and (b) of Krzakala--Zdeborová, Section 2.2.1, for `β ≥ 0`): with `n` independent standard

@@ -25,10 +25,11 @@ uses:
 2. **Step of Proposition 7.6.6 (`tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq`):**
    the same for `Δ(μ'_N, B(ν)) → 0`; the printed (7.89) is not formalized.
 3. **Theorem 7.1.2 (`existsUnique_assignment_fixedPoint_and_tendsto`):**
-   For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, there is a unique
-   pair of probability measures `(μ, ν)` with `μ([0, 1]) = 1`, `∫ x dμ = α / (1 + α)`,
-   `ν([0, ∞)) = 1` (with finite 4th moment), `ν = A(μ)` and `μ = B(ν)` (characterized by the
-   sampling-operator limits (7.82) and (7.87), gate G4). Moreover:
+   For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, there is a pair
+   `(μ, ν)` of probability measures with `μ([0, 1]) = 1`, `∫ x dμ = α / (1 + α)`,
+   `ν([0, ∞)) = 1`, `ν = A(μ)` and `μ = B(ν)` (characterized by the sampling-operator limits
+   (7.82) and (7.87), gate G4), and every solution of these equations (7.11) is equal to `(μ, ν)`.
+   Moreover `ν` has a finite second moment, and:
    * `Δ(μ'_N, μ) → 0` and `Δ(ν'_N, ν) → 0`,
    * `Δ(L(u_{N, M_N}(j)), μ) → 0` and `Δ(L(w_{N, M_N}(i)), ν) → 0` (7.12, in `Δ`, stronger than
      weak convergence).
@@ -50,8 +51,16 @@ namespace SpinGlasses
 
 section MainTheorem
 
+/-- The mean `α / (1 + α)` of the limit law `μ` is above the threshold `α₀ / 4` of
+Proposition 7.6.2, with `α₀ = min α 1`. -/
+theorem min_one_div_four_lt_div_one_add {α : ℝ} (hα : 0 < α) : min α 1 / 4 < α / (1 + α) := by
+  rw [div_lt_div_iff₀ four_pos (by positivity)]
+  rcases le_total α 1 with h | h
+  · rw [min_eq_left h]; nlinarith
+  · rw [min_eq_right h]; nlinarith
+
 /-- Shared eventual size bounds for `M(N) = ⌊N(1 + α)⌋` with `α₀ = min α 1`. -/
-private lemma eventually_assignment_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) :
+theorem eventually_assignment_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) :
     ∀ᶠ N : ℕ in atTop,
       1 ≤ β * (N : ℝ) ∧ 2 ≤ N ∧ N + 1 ≤ ⌊(N : ℝ) * (1 + α)⌋₊ ∧
       (⌊(N : ℝ) * (1 + α)⌋₊ : ℝ) ≤ (1 + α) * N ∧
@@ -59,11 +68,7 @@ private lemma eventually_assignment_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0
       min α 1 / 4 ≤ ((⌊(N : ℝ) * (1 + α)⌋₊ - N : ℕ) : ℝ) / (⌊(N : ℝ) * (1 + α)⌋₊ : ℝ) := by
   let α₀ : ℝ := min α 1
   let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
-  have hα₀_mean : α₀ / 4 < α / (1 + α) := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
-    rcases le_total α 1 with h1 | h1
-    · rw [show α₀ = α from min_eq_left h1]; nlinarith
-    · rw [show α₀ = 1 from min_eq_right h1]; nlinarith
+  have hα₀_mean : α₀ / 4 < α / (1 + α) := min_one_div_four_lt_div_one_add hα
   obtain ⟨N₁, hN₁⟩ := exists_nat_gt
     (max (1 / β) (max 2 (max (6 / α) (2 / (α / (1 + α) - α₀ / 4)))))
   filter_upwards [eventually_ge_atTop (max N₁ 2)] with N hN
@@ -112,112 +117,103 @@ private lemma exists_of_ae_and_le_lintegral_add {Ω : Type*} [MeasurableSpace Ω
       _ ≤ I := lintegral_mono_ae (hP.mono fun a ha => (hall a ha).le)
     exact (ENNReal.lt_add_right hfin hδ.ne').not_ge hge
 
-/-- Under `weightMatrixLaw[Fin N, Fin M, γ]` with `γ > 0`, all matrix entries are positive a.e. -/
-private lemma ae_pos_weightMatrixLaw (N M : ℕ) {γ : ℝ} (hγ0 : 0 < γ) :
-    ∀ᵐ a ∂weightMatrixLaw[Fin N, Fin M, γ], ∀ x y, 0 < a x y := by
-  have : IsProbabilityMeasure weightLaw[γ] := isProbabilityMeasure_map_exp_neg_mul γ
-  have hpos_w : ∀ᵐ t ∂weightLaw[γ], 0 < t :=
-    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
-  exact ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
-    ((measurePreserving_eval (fun _ : Fin M => weightLaw[γ]) y).comp
-      (measurePreserving_eval (fun _ : Fin N =>
-        Measure.pi fun _ : Fin M => weightLaw[γ]) x)).quasiMeasurePreserving.ae hpos_w
+/-- `M(N) / N → 1 + α` for `M(N) = ⌊N(1 + α)⌋`. -/
+private lemma tendsto_floor_mul_div {α : ℝ} (hα : 0 < α) :
+    Tendsto (fun N : ℕ => (⌊(N : ℝ) * (1 + α)⌋₊ : ℝ) / (N : ℝ)) atTop (𝓝 (1 + α)) :=
+  ((tendsto_nat_floor_mul_div_atTop (by positivity)).comp tendsto_natCast_atTop_atTop).congr
+    fun N => by rw [Function.comp_apply, mul_comm]
 
-/-- Pointwise coupling step for `tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq` and
-`tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq`: given `νbar` bounded by
-`C * ∫⁻ a', Δ(emp a, emp a')` from `ν'` and `Δ(emp a, μ') ≤ I + δ`, we get
-`Δ(ν', νbar) ≤ C * (2 * (I + δ + I))`. -/
-private lemma transportCost_le_of_lintegral_empirical {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] {emp : Ω → Measure ℝ} {μ' ν' νbar : Measure ℝ}
-    [IsProbabilityMeasure μ'] {C δ : ℝ≥0∞} {a : Ω}
-    (hmap : transportCost (fun x y : ℝ => edist x y ^ 2) νbar ν' ≤
-      C * ∫⁻ a', transportCost (fun x y : ℝ => edist x y ^ 2) (emp a) (emp a') ∂P)
-    (hemp : transportCost (fun x y : ℝ => edist x y ^ 2) (emp a) μ' ≤
-      (∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) (emp b) μ' ∂P) + δ) :
-    transportCost (fun x y : ℝ => edist x y ^ 2) ν' νbar ≤
-      C * (2 * ((∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) (emp b) μ' ∂P) + δ +
-        ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) (emp b) μ' ∂P)) := by
-  rw [transportCost_edist_sq_comm]
-  refine hmap.trans (mul_le_mul_right ?_ C)
-  have hpt : ∀ a' : Ω,
-      transportCost (fun x y : ℝ => edist x y ^ 2) (emp a) (emp a') ≤
-        2 * transportCost (fun x y : ℝ => edist x y ^ 2) (emp a) μ' +
-        2 * transportCost (fun x y : ℝ => edist x y ^ 2) (emp a') μ' := fun a' => by
-    rw [← mul_add, transportCost_edist_sq_comm (emp a') μ']
-    exact transportCost_edist_sq_le_two_mul_add _ μ' _
-  refine (lintegral_mono hpt).trans ?_
-  rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
-    lintegral_const_mul' _ _ (ENNReal.ofNat_ne_top (n := 2)), mul_add]
-  gcongr
+/-- With `M = ⌊N(1+α)⌋`, the mean `(M - N) / M` of the column ratios tends to `α / (1 + α)`. -/
+private lemma tendsto_natCast_floor_sub_div_floor {α : ℝ} (hα : 0 < α) :
+    Tendsto (fun N : ℕ => ((⌊(N : ℝ) * (1 + α)⌋₊ - N : ℕ) : ℝ) / (⌊(N : ℝ) * (1 + α)⌋₊ : ℝ))
+      atTop (𝓝 (α / (1 + α))) := by
+  have h := (tendsto_const_nhds (x := (1 : ℝ))).sub
+    ((tendsto_floor_mul_div hα).inv₀ (by positivity))
+  rw [show (1 : ℝ) - (1 + α)⁻¹ = α / (1 + α) by field_simp; ring] at h
+  refine h.congr' ((eventually_ge_atTop 1).mono fun N hN => ?_)
+  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
+  have hM : N ≤ ⌊(N : ℝ) * (1 + α)⌋₊ := Nat.le_floor (by nlinarith)
+  have hM0 : (0 : ℝ) < ⌊(N : ℝ) * (1 + α)⌋₊ := Nat.cast_pos.2 (hN.trans hM)
+  beta_reduce
+  rw [Nat.cast_sub hM]; field_simp
 
-/-- Convergence of `M(N) / N → 1 + α` along any strictly increasing subsequence `ψ`. -/
-private lemma tendsto_floor_mul_div_subseq {α : ℝ} (hα : 0 < α) {ψ : ℕ → ℕ} (hψ : StrictMono ψ) :
-    Tendsto (fun k => (⌊(ψ k : ℝ) * (1 + α)⌋₊ : ℝ) / (ψ k : ℝ)) atTop (𝓝 (1 + α)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have h1N : Tendsto (fun k => (1 : ℝ) / (ψ k : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)
-  refine squeeze_zero' (Eventually.of_forall fun _ => norm_nonneg _) ?_ h1N
-  filter_upwards [hψ.tendsto_atTop.eventually (eventually_ge_atTop 1)] with k hN1
-  have hN0 : (0 : ℝ) < ψ k := Nat.cast_pos.2 (by omega)
-  have hfl1 : (⌊(ψ k : ℝ) * (1 + α)⌋₊ : ℝ) ≤ (ψ k : ℝ) * (1 + α) := Nat.floor_le (by positivity)
-  have hfl2 : (ψ k : ℝ) * (1 + α) - 1 < (⌊(ψ k : ℝ) * (1 + α)⌋₊ : ℝ) := by
-    linarith [Nat.lt_floor_add_one ((ψ k : ℝ) * (1 + α))]
-  rw [Real.norm_eq_abs, abs_le]
-  constructor
-  · rw [le_sub_iff_add_le, le_div_iff₀ hN0]
-    have : (-(1 / (ψ k : ℝ)) + (1 + α)) * (ψ k : ℝ) = (ψ k : ℝ) * (1 + α) - 1 := by
-      field_simp; ring
-    linarith
-  · rw [sub_le_iff_le_add, div_le_iff₀ hN0]
-    have : (1 / (ψ k : ℝ) + (1 + α)) * (ψ k : ℝ) = (ψ k : ℝ) * (1 + α) + 1 := by
-      field_simp; ring
-    linarith
+/-- Subsequence principle: if every strictly increasing subsequence of `f` has a further subsequence
+converging to `x`, then `f` converges to `x`. -/
+private lemma tendsto_of_forall_subseq_exists_subseq {X : Type*} [TopologicalSpace X] {f : ℕ → X}
+    {x : X} (h : ∀ ψ : ℕ → ℕ, StrictMono ψ →
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (fun k => f (ψ (φ k))) atTop (𝓝 x)) :
+    Tendsto f atTop (𝓝 x) :=
+  tendsto_of_subseq_tendsto fun ns hns => by
+    obtain ⟨χ, -, hχ⟩ := strictMono_subseq_of_tendsto_atTop hns
+    obtain ⟨φ, -, hφ⟩ := h _ hχ
+    exact ⟨χ ∘ φ, hφ⟩
 
-/-- Subsequence principle for `ENNReal`-valued sequences converging to `0`: if every strictly
-increasing subsequence has a further subsequence converging to `0`, then the sequence converges
-to `0`. -/
-private lemma tendsto_zero_of_forall_subseq_exists_subseq {f : ℕ → ℝ≥0∞}
-    (h : ∀ ψ : ℕ → ℕ, StrictMono ψ →
-      ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (fun k => f (ψ (φ k))) atTop (𝓝 0)) :
-    Tendsto f atTop (𝓝 0) := by
-  rw [ENNReal.tendsto_nhds_zero]
-  intro ε hε
-  by_contra hnot
-  rw [Filter.not_eventually] at hnot
-  obtain ⟨ψ, hψ, hψ_gt⟩ :=
-    Filter.extraction_of_frequently_atTop (hnot.mono fun _ h => lt_of_not_ge h)
-  obtain ⟨φ, _, hlim⟩ := h ψ hψ
-  obtain ⟨k, hk⟩ := ((ENNReal.tendsto_nhds_zero.1 hlim) ε hε).exists
-  exact (hψ_gt (φ k)).not_ge hk
-
-/-- Shared algebraic bound converting the two-term upper bound of
-`tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq` and
-`tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq` into convergence to `0`:
-if `d k ≤ 2 * (C₁ * (2 * (I k + δ k + I k)) + (r k + C₂ * (2 * (e k + (I k + δ k)))))`
-eventually, with `C₁, C₂ ≠ ⊤` and `I, δ, r, e → 0`, then `d → 0`. -/
-private lemma tendsto_zero_of_eventually_le_coupling_rhs {d I δ r e : ℕ → ℝ≥0∞} {C₁ C₂ : ℝ≥0∞}
-    (hC₁ : C₁ ≠ ⊤) (hC₂ : C₂ ≠ ⊤)
-    (hI : Tendsto I atTop (𝓝 0)) (hδ : Tendsto δ atTop (𝓝 0))
-    (hr : Tendsto r atTop (𝓝 0)) (he : Tendsto e atTop (𝓝 0))
-    (hle : ∀ᶠ k in atTop,
-      d k ≤ 2 * (C₁ * (2 * (I k + δ k + I k)) + (r k + C₂ * (2 * (e k + (I k + δ k)))))) :
-    Tendsto d atTop (𝓝 0) := by
-  have hp1 : Tendsto (fun k => C₁ * (2 * (I k + δ k + I k))) atTop (𝓝 0) := by
-    have ha := ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞)) ((hI.add hδ).add hI)
-      (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-    simpa using ENNReal.Tendsto.const_mul (a := C₁) ha (Or.inr hC₁)
-  have hp2 : Tendsto (fun k => r k + C₂ * (2 * (e k + (I k + δ k)))) atTop (𝓝 0) := by
-    have hd1 := ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞)) (he.add (hI.add hδ))
-      (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-    have hd2 := ENNReal.Tendsto.const_mul (a := C₂) hd1 (Or.inr hC₂)
-    simpa only [zero_add, mul_zero] using hr.add hd2
-  have hrhs : Tendsto (fun k =>
-      2 * (C₁ * (2 * (I k + δ k + I k)) + (r k + C₂ * (2 * (e k + (I k + δ k))))))
-      atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞)) (hp1.add hp2)
-      (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hrhs
-    (Eventually.of_forall fun _ => zero_le) hle
+/-- **Transfer through an empirical measure** (the common part of the proofs of Propositions 7.6.4
+and 7.6.6). The random measures `emp k` are close in mean to the laws `θ k`, and `θ k → m`. The law
+`η k` is close to the random law `bar k a` as soon as `emp k a` is close to its independent copies,
+and `bar k a` is close to `T` as soon as `emp k a` is close to `m`. Then `η k → T`. All distances
+are quadratic transport costs, and `G k` is an almost sure property that the last bound needs. -/
+private lemma tendsto_transportCost_of_empirical_coupling {X : Type*} [MeasurableSpace X]
+    [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X] [StandardBorelSpace X]
+    {Ω : ℕ → Type*} [∀ k, MeasurableSpace (Ω k)] {P : ∀ k, Measure (Ω k)}
+    [∀ k, IsProbabilityMeasure (P k)] {emp bar : ∀ k, Ω k → Measure X} {G : ∀ k, Ω k → Prop}
+    {θ η : ℕ → Measure X} {m T : Measure X} [∀ k, IsProbabilityMeasure (θ k)]
+    [∀ k a, IsProbabilityMeasure (bar k a)] {C₁ C₂ : ℝ≥0∞} (hC₁ : C₁ ≠ ⊤) (hC₂ : C₂ ≠ ⊤)
+    {r : ℕ → ℝ≥0∞} (hr : Tendsto r atTop (𝓝 0))
+    (hemp : Tendsto (fun k => ∫⁻ a, transportCost (fun x y : X => edist x y ^ 2)
+      (emp k a) (θ k) ∂P k) atTop (𝓝 0))
+    (hθ : Tendsto (fun k => transportCost (fun x y : X => edist x y ^ 2) (θ k) m) atTop (𝓝 0))
+    (hbar : ∀ᶠ k in atTop, ∀ᵐ a ∂P k, G k a ∧
+      transportCost (fun x y : X => edist x y ^ 2) (bar k a) (η k) ≤
+        C₁ * ∫⁻ a', transportCost (fun x y : X => edist x y ^ 2) (emp k a) (emp k a') ∂P k)
+    (hT : ∀ᶠ k in atTop, ∀ a, G k a →
+      transportCost (fun x y : X => edist x y ^ 2) m (emp k a) ≤ 1 →
+      transportCost (fun x y : X => edist x y ^ 2) T (bar k a) ≤
+        r k + C₂ * transportCost (fun x y : X => edist x y ^ 2) m (emp k a)) :
+    Tendsto (fun k => transportCost (fun x y : X => edist x y ^ 2) (η k) T) atTop (𝓝 0) := by
+  have : Nonempty X := nonempty_of_isProbabilityMeasure (θ 0)
+  let Δ : Measure X → Measure X → ℝ≥0∞ := transportCost fun x y : X => edist x y ^ 2
+  let I : ℕ → ℝ≥0∞ := fun k => ∫⁻ a, Δ (emp k a) (θ k) ∂P k
+  let e : ℕ → ℝ≥0∞ := fun k => I k + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹
+  have hmul : ∀ {C : ℝ≥0∞} {f : ℕ → ℝ≥0∞}, C ≠ ⊤ → Tendsto f atTop (𝓝 0) →
+      Tendsto (fun k => C * f k) atTop (𝓝 0) := fun hC hf => by
+    simpa only [mul_zero] using ENNReal.Tendsto.const_mul hf (Or.inr hC)
+  have he : Tendsto e atTop (𝓝 0) := by
+    have h := hemp.add (ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1))
+    rw [add_zero] at h
+    exact h
+  have hs : Tendsto (fun k => 2 * (Δ (θ k) m + e k)) atTop (𝓝 0) :=
+    hmul ENNReal.ofNat_ne_top (by simpa only [add_zero] using hθ.add he)
+  have hlim : Tendsto (fun k => 2 * (C₁ * (2 * (e k + I k)) +
+      (r k + C₂ * (2 * (Δ (θ k) m + e k))))) atTop (𝓝 0) := by
+    refine hmul ENNReal.ofNat_ne_top ?_
+    have h1 : Tendsto (fun k => C₁ * (2 * (e k + I k))) atTop (𝓝 0) :=
+      hmul hC₁ (hmul ENNReal.ofNat_ne_top (by simpa only [add_zero] using he.add hemp))
+    simpa only [add_zero] using h1.add (hr.add (hmul hC₂ hs))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
+    (Eventually.of_forall fun _ => zero_le) ?_
+  filter_upwards [hbar, hT, ENNReal.tendsto_nhds_zero.1 hs 1 one_pos] with k hbar hT hs1
+  obtain ⟨a, ⟨hG, ha⟩, hae⟩ := exists_of_ae_and_le_lintegral_add hbar (fun b => Δ (emp k b) (θ k))
+    (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top (k + 1)))
+  have hm : Δ m (emp k a) ≤ 2 * (Δ (θ k) m + e k) := by
+    refine (transportCost_edist_sq_le_two_mul_add m (θ k) (emp k a)).trans ?_
+    rw [transportCost_edist_sq_comm m, transportCost_edist_sq_comm (θ k) (emp k a)]
+    exact mul_le_mul_right (add_le_add le_rfl hae) 2
+  have hcopies : ∫⁻ a', Δ (emp k a) (emp k a') ∂P k ≤ 2 * (e k + I k) := by
+    have hpt : ∀ a', Δ (emp k a) (emp k a') ≤ 2 * e k + 2 * Δ (emp k a') (θ k) := fun a' => by
+      refine (transportCost_edist_sq_le_two_mul_add _ (θ k) _).trans ?_
+      rw [transportCost_edist_sq_comm (θ k) (emp k a'), mul_add]
+      exact add_le_add (mul_le_mul_right hae 2) le_rfl
+    refine (lintegral_mono hpt).trans_eq ?_
+    rw [lintegral_add_left measurable_const, lintegral_const, measure_univ, mul_one,
+      lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
+    exact (mul_add _ _ _).symm
+  refine (transportCost_edist_sq_le_two_mul_add (η k) (bar k a) T).trans
+    (mul_le_mul_right (add_le_add ?_ ?_) 2)
+  · rw [transportCost_edist_sq_comm]
+    exact ha.trans (mul_le_mul_right hcopies C₁)
+  · rw [transportCost_edist_sq_comm]
+    exact (hT a hG (hm.trans hs1)).trans (add_le_add le_rfl (mul_le_mul_right hm C₂))
 
 /-- Shared `Δ`-convergence transfer through an intermediate sequence of probability measures:
 if `Δ(μ_N, θ_N) → 0` (on `hN`), `Δ(θ_N, λ) → 0`, and `θ_N` is eventually a probability measure,
@@ -269,8 +265,7 @@ private lemma ae_transportCost_edist_sq_nuBar_nuPrime_le {α β : ℝ} (hα : 0 
   intro P Qw μ_emp ν' Cν
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-  have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_pos_weightMatrixLaw N M hγ0
+  have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_forall_forall_pos_weightMatrixLaw hγ0.le
   refine hPpos.and ?_
   let X : (Fin N → Fin M → ℝ) → Fin M → ℝ :=
     fun a j => colRatio[a](Finset.univ, Finset.univ, j)
@@ -340,8 +335,7 @@ private lemma ae_transportCost_edist_sq_muBar_muPrime_le {β : ℝ} (hβ0 : 0 < 
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
   have hNpos : 0 < N := by omega
   have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-  have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_pos_weightMatrixLaw N M hγ0
+  have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_forall_forall_pos_weightMatrixLaw hγ0.le
   refine hPpos.and ?_
   let X : (Fin N → Fin M → ℝ) → Fin N → ℝ :=
     fun a i => rowRatio[a](Finset.univ, Finset.univ, i)
@@ -373,32 +367,6 @@ private lemma ae_transportCost_edist_sq_muBar_muPrime_le {β : ℝ} (hβ0 : 0 < 
     rw [Fintype.card_fin]; congr 2; field_simp
   exact ae_transportCost_edist_sq_map_le_of_perm_invariant P weightLaw[β * (N : ℝ)]
     X hX F hF hperm hAperm hXA hC
-
-/-- Second-moment bound for an empirical measure `empiricalMeasure w` that is within quadratic
-transport distance `1` of a probability measure `ν` with finite second moment:
-`N⁻¹ ∑ w_i² ≤ 2 + 2 (∫⁻ ‖x‖ₑ² dν).toReal`. -/
-private lemma avg_sq_le_of_transportCost_empiricalMeasure_le_one {N : ℕ} (hNpos : 0 < N)
-    {ν : Measure ℝ} [IsProbabilityMeasure ν] (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
-    {w : Fin N → ℝ}
-    (hΔ : transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w) ≤ 1) :
-    (N : ℝ)⁻¹ * ∑ i : Fin N, w i ^ 2 ≤ 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal := by
-  have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
-  let M₂ : ℝ := 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal
-  have hM2_eq : ENNReal.ofReal M₂ = 2 * 1 + 2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
-    simp only [M₂]
-    rw [ENNReal.ofReal_add zero_le_two (by positivity), ENNReal.ofReal_ofNat, mul_one,
-      ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat, ENNReal.ofReal_toReal hν_mom]
-  have hle : ENNReal.ofReal ((N : ℝ)⁻¹ * ∑ i : Fin N, w i ^ 2) ≤ ENNReal.ofReal M₂ := by
-    calc ENNReal.ofReal ((N : ℝ)⁻¹ * ∑ i : Fin N, w i ^ 2)
-        ≤ 2 * transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
-            2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
-          simpa only [Fintype.card_fin] using
-            ofReal_avg_sq_le_two_mul_transportCost_add_secondMoment (ν := ν) w
-      _ ≤ 2 * 1 + 2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
-          rw [transportCost_edist_sq_comm (empiricalMeasure w) ν]; gcongr
-      _ = ENNReal.ofReal M₂ := hM2_eq.symm
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hle
-
 
 /-- **Coupling the law of a single column ratio `u_{N, M}(j)` to `μ'_N`** (for the last step of
 Theorem 7.1.2, avoiding Jensen's inequality for random measures).
@@ -441,10 +409,9 @@ theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
     have hMpos : 0 < M N := by omega
     rw [dite_eq_left hMpos]
     set j₀ : Fin (M N) := j N hMpos
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
     have hpos_w : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 < t :=
-      (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
+      (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => ht.1
     have hST_er : (Finset.univ : Finset (Fin N)).card ≤
         ((Finset.univ : Finset (Fin (M N))).erase j₀).card := by
       simp only [Finset.card_univ, Fintype.card_fin, card_erase_of_mem (Finset.mem_univ j₀)]
@@ -467,7 +434,7 @@ theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
       ⟨hXm.aemeasurable, rfl⟩ ⟨hYm.aemeasurable, rfl⟩ (measurable_edist.pow_const 2)).trans ?_
     rw [lintegral_prod (f := fun p => edist (X p) (Y p) ^ 2)
       ((measurable_edist.comp (hXm.prodMk hYm)).pow_const 2).aemeasurable]
-    have hae_pos : ∀ᵐ a ∂(P N), ∀ x y, 0 < a x y := ae_pos_weightMatrixLaw N (M N) hγ0
+    have hae_pos : ∀ᵐ a ∂(P N), ∀ x y, 0 < a x y := ae_forall_forall_pos_weightMatrixLaw hγ0.le
     have hinner : ∀ᵐ a ∂(P N),
         ∫⁻ c, edist (X (a, c)) (Y (a, c)) ^ 2 ∂(Qu N) ≤
           ENNReal.ofReal (2 / β ^ 2) *
@@ -553,7 +520,7 @@ theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
             (rowRatio[a](Finset.univ, Finset.univ, k)) ^ 2 =
           ENNReal.ofReal ((rowRatio[a](Finset.univ, Finset.univ, k) -
             rowRatio[a](Finset.univ, Finset.univ.erase j₀, k)) ^ 2) := fun a => by
-        rw [edist_comm, edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+        rw [edist_comm, Real.edist_sq_eq_ofReal]
       simp_rw [hpt]
       rw [← ofReal_integral_eq_lintegral_ofReal hint_sq (Eventually.of_forall fun _ => sq_nonneg _)]
       exact ENNReal.ofReal_le_ofReal hdec
@@ -614,9 +581,8 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
     have hMN : N ≤ M N := by omega
     rw [dite_eq_left hNpos]
     set i₀ : Fin N := i N hNpos
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
     have hpos_w : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 < t :=
-      (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
+      (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => ht.1
     have hST_er : ((Finset.univ : Finset (Fin N)).erase i₀).card ≤
         (Finset.univ : Finset (Fin (M N))).card := by
       simp only [Finset.card_univ, Fintype.card_fin, card_erase_of_mem (Finset.mem_univ i₀)]
@@ -639,7 +605,7 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
       ⟨hXm.aemeasurable, rfl⟩ ⟨hYm.aemeasurable, rfl⟩ (measurable_edist.pow_const 2)).trans ?_
     rw [lintegral_prod (f := fun p => edist (X p) (Y p) ^ 2)
       ((measurable_edist.comp (hXm.prodMk hYm)).pow_const 2).aemeasurable]
-    have hae_pos : ∀ᵐ a ∂(P N), ∀ x y, 0 < a x y := ae_pos_weightMatrixLaw N (M N) hγ0
+    have hae_pos : ∀ᵐ a ∂(P N), ∀ x y, 0 < a x y := ae_forall_forall_pos_weightMatrixLaw hγ0.le
     set s : ℝ := α * (N : ℝ) / 2 with hs_def
     have hs0 : 0 < s := by positivity
     have hγs : 24 * (β * (N : ℝ)) ≤ s := by dsimp only [s]; nlinarith
@@ -672,7 +638,7 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
         have h1 : (M N - (N - 1) : ℕ) = (M N - N) + 1 := by omega
         rw [h1, Nat.cast_add, Nat.cast_one]; ring
       have h01 : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], t ∈ Icc (0 : ℝ) 1 :=
-        (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos _).le.trans ht.1, ht.2⟩
+        (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Ioc_subset_Icc_self ht
       have hθs : 12 ≤ (2 * (β * (N : ℝ)))⁻¹ * s := by
         rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
       have hsum1_ge : s + 2 ≤ ∑ j : Fin (M N), u₁ j := by
@@ -712,7 +678,7 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
           (abs_sub_le_iff.2 ⟨by linarith [h1.2, h2.1], by linarith [h1.1, h2.2]⟩) 2
       have hpt : ∀ r, edist (X (a, r)) (Y (a, r)) ^ 2 =
           ENNReal.ofReal ((X (a, r) - Y (a, r)) ^ 2) := fun r => by
-        rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+        rw [Real.edist_sq_eq_ofReal]
       simp_rw [hpt]
       rw [← ofReal_integral_eq_lintegral_ofReal hint_r (Eventually.of_forall fun _ => sq_nonneg _)]
       refine ENNReal.ofReal_le_ofReal ?_
@@ -815,124 +781,51 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_subseq
   let ν' (N : ℕ) : Measure ℝ :=
     ((P N).prod (Qw N)).map (fun p =>
       (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
-  let α₀ : ℝ := min α 1
   let Cν : ℝ :=
     2 * (2 * exp 1) ^ 4 * (1 + α) * β ^ 3 / (α / 2) ^ 4 +
     80 * (2 * exp 1) ^ 6 * (1 + α) ^ 2 * β ^ 4 / (α / 2) ^ 6
-  have hN_ev : ∀ᶠ k : ℕ in atTop,
-      let N := ψ k
-      1 ≤ β * (N : ℝ) ∧ 1 ≤ N ∧ N ≤ M N ∧ (M N : ℝ) ≤ (1 + α) * N ∧
-      α * (N : ℝ) / 2 + 2 ≤ (M N - N : ℕ) ∧
-      α₀ / 4 ≤ ((M N - N : ℕ) : ℝ) / (M N : ℝ) :=
-    (hψ.tendsto_atTop.eventually (eventually_assignment_sizes hα hβ0)).mono fun _ h =>
-      ⟨h.1, by omega, Nat.le_of_succ_le h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2⟩
-  -- Step 1: Pick a good `a` via Lemma 7.5.12 and `Δ(μ_emp a, μ') ≤ E Δ + (k+1)⁻¹`
-  have hbound : ∀ᶠ k : ℕ in atTop,
-      transportCost (fun x y : ℝ => edist x y ^ 2) (ν' (ψ k)) Aμ ≤
-        2 * (ENNReal.ofReal Cν * (2 * ((∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-              (μ_emp (ψ k) b) (μ' (ψ k)) ∂(P (ψ k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ +
-            ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-              (μ_emp (ψ k) b) (μ' (ψ k)) ∂(P (ψ k)))) +
-          (ENNReal.ofReal (K₁ * (1 / (ψ k : ℝ) + |(M (ψ k) : ℝ) / (ψ k : ℝ) - (1 + α)|) +
-              L₁ * β ^ 2 * (∫ x, x ∂μ - ((M (ψ k) - ψ k : ℕ) : ℝ) / (M (ψ k) : ℝ)) ^ 2) +
-            ENNReal.ofReal (L₂ * β ^ 3) * (2 * (transportCost (fun x y : ℝ => edist x y ^ 2)
-                (μ' (ψ k)) μ +
-              ((∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-                (μ_emp (ψ k) b) (μ' (ψ k)) ∂(P (ψ k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹))))) := by
-    filter_upwards [hN_ev] with k ⟨hγ, hN1, hMN, hMle, hs, hmean_lb⟩
-    set N := ψ k
-    have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
-    have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
-    have hγs : 24 * (β * (N : ℝ)) ≤ α * (N : ℝ) / 2 := by nlinarith
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-    have hμ'p : IsProbabilityMeasure (μ' N) := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-    have h7512 := ae_transportCost_edist_sq_nuBar_nuPrime_le hα hβ0 hN1 hMN hMle hγ hs hγs
-    set I := ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp N b) (μ' N) ∂(P N)
-    obtain ⟨a, ⟨ha_pos, ha_7512⟩, ha_emp⟩ := exists_of_ae_and_le_lintegral_add h7512
-      (fun b => transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp N b) (μ' N))
-      (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top (k + 1)))
-    let νbar := (Qw N).map (fun r =>
-      (∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹)
-    have : IsProbabilityMeasure νbar := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-    have h1 : transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) νbar ≤
-        ENNReal.ofReal Cν * (2 * (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ + I)) :=
-      transportCost_le_of_lintegral_empirical ha_7512 ha_emp
-    have h2 : transportCost (fun x y : ℝ => edist x y ^ 2) νbar Aμ ≤
-        ENNReal.ofReal (K₁ * (1 / (N : ℝ) + |(M N : ℝ) / (N : ℝ) - (1 + α)|) +
-          L₁ * β ^ 2 * (∫ x, x ∂μ - ((M N - N : ℕ) : ℝ) / (M N : ℝ)) ^ 2) +
-        ENNReal.ofReal (L₂ * β ^ 3) * (2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ +
-          (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹))) := by
-      have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) νbar Aμ =
-          transportCost (fun x y : ℝ => edist x y ^ 2) Aμ νbar := by
-        rw [transportCost_edist_sq_comm]
-      rw [hsymm]
-      have hZ : Z[a]((Finset.univ : Finset (Fin N)), (Finset.univ : Finset (Fin (M N)))) ≠ 0 :=
-        (Finset.embeddingSum_pos (fun x _ y _ => ha_pos x y) (by simpa using hMN)).ne'
-      have hsum := sum_embeddingSum_erase_div (S := Finset.univ) (T := Finset.univ) a hZ
-      simp only [Finset.card_univ, Fintype.card_fin] at hsum
-      have hmean_eq : (M N : ℝ)⁻¹ * ∑ j : Fin (M N), colRatio[a](Finset.univ, Finset.univ, j) =
-          ((M N - N : ℕ) : ℝ) / (M N : ℝ) := by rw [hsum, div_eq_inv_mul]
-      have h782 := hAμ hγ hMN hMle
-        (u := fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
-        (fun j => embeddingSum_erase_div_nonneg fun x _ y _ => (ha_pos x y).le)
-        (fun j => embeddingSum_erase_div_le_one fun x _ y _ => (ha_pos x y).le)
-        (hmean_eq ▸ hmean_lb)
-      rw [hmean_eq] at h782
-      refine h782.trans (add_le_add le_rfl (mul_le_mul_right ?_ _))
-      have hsymm1 : transportCost (fun x y : ℝ => edist x y ^ 2) μ (μ' N) =
-          transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ := by
-        rw [transportCost_edist_sq_comm]
-      have hsymm2 : transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) (μ_emp N a) =
-          transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp N a) (μ' N) := by
-        rw [transportCost_edist_sq_comm]
-      refine (transportCost_edist_sq_le_two_mul_add μ (μ' N) (μ_emp N a)).trans ?_
-      rw [hsymm1, hsymm2]
-      gcongr
-    exact (transportCost_edist_sq_le_two_mul_add (ν' N) νbar Aμ).trans
-      (mul_le_mul_right (add_le_add h1 h2) 2)
-  -- Step 2: Show the RHS tends to 0 as `k → ∞`
-  have hinv : Tendsto (fun k : ℕ => ((k + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
-    ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-  have hE_u : Tendsto (fun k => ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-      (μ_emp (ψ k) b) (μ' (ψ k)) ∂(P (ψ k))) atTop (𝓝 0) :=
-    h751_u.comp hψ.tendsto_atTop
-  have hN_top : Tendsto (fun k => (ψ k : ℝ)) atTop atTop :=
-    tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop
+  let νbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+    (Qw N).map fun r => (∑ j : Fin (M N), r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹
+  have hsizes := hψ.tendsto_atTop.eventually (eventually_assignment_sizes hα hβ0)
   have h1N : Tendsto (fun k => (1 : ℝ) / (ψ k : ℝ)) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop hN_top
-  have hMN_lim : Tendsto (fun k => (M (ψ k) : ℝ) / (ψ k : ℝ)) atTop (𝓝 (1 + α)) :=
-    tendsto_floor_mul_div_subseq hα hψ
+    tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop)
   have hratio0 : Tendsto (fun k => |(M (ψ k) : ℝ) / (ψ k : ℝ) - (1 + α)|) atTop (𝓝 0) := by
-    simpa using (hMN_lim.sub (tendsto_const_nhds (x := 1 + α))).abs
+    simpa using (((tendsto_floor_mul_div hα).comp hψ.tendsto_atTop).sub
+      (tendsto_const_nhds (x := 1 + α))).abs
   have hmean_diff : Tendsto (fun k =>
       (∫ x, x ∂μ - ((M (ψ k) - ψ k : ℕ) : ℝ) / (M (ψ k) : ℝ)) ^ 2) atTop (𝓝 0) := by
-    have heq : ∀ᶠ k in atTop, ((M (ψ k) - ψ k : ℕ) : ℝ) / (M (ψ k) : ℝ) =
-        1 - ((M (ψ k) : ℝ) / (ψ k : ℝ))⁻¹ := by
-      filter_upwards [hN_ev] with k ⟨_, hN1, hMN, _, _, _⟩
-      have hN0 : (0 : ℝ) < ψ k := Nat.cast_pos.2 (by omega)
-      have hM0 : (0 : ℝ) < M (ψ k) := Nat.cast_pos.2 (by omega)
-      rw [Nat.cast_sub hMN]; field_simp
-    have h1 : Tendsto (fun k => 1 - ((M (ψ k) : ℝ) / (ψ k : ℝ))⁻¹) atTop (𝓝 (α / (1 + α))) := by
-      have h := (tendsto_const_nhds (x := (1 : ℝ))).sub (hMN_lim.inv₀ (by positivity))
-      rwa [show (1 : ℝ) - (1 + α)⁻¹ = α / (1 + α) by field_simp; ring] at h
-    have h2 : Tendsto (fun k => ((M (ψ k) - ψ k : ℕ) : ℝ) / (M (ψ k) : ℝ))
-        atTop (𝓝 (α / (1 + α))) := h1.congr' (heq.mono fun _ h => h.symm)
     rw [hμ_mean]
-    simpa using ((tendsto_const_nhds (x := α / (1 + α))).sub h2).pow 2
+    simpa using ((tendsto_const_nhds (x := α / (1 + α))).sub
+      ((tendsto_natCast_floor_sub_div_floor hα).comp hψ.tendsto_atTop)).pow 2
   have hr : Tendsto (fun k =>
       ENNReal.ofReal (K₁ * (1 / (ψ k : ℝ) + |(M (ψ k) : ℝ) / (ψ k : ℝ) - (1 + α)|) +
         L₁ * β ^ 2 * (∫ x, x ∂μ - ((M (ψ k) - ψ k : ℕ) : ℝ) / (M (ψ k) : ℝ)) ^ 2))
       atTop (𝓝 0) := by
-    have hreal : Tendsto (fun k =>
-        K₁ * (1 / (ψ k : ℝ) + |(M (ψ k) : ℝ) / (ψ k : ℝ) - (1 + α)|) +
-        L₁ * β ^ 2 * (∫ x, x ∂μ - ((M (ψ k) - ψ k : ℕ) : ℝ) / (M (ψ k) : ℝ)) ^ 2)
-        atTop (𝓝 0) := by
-      simpa using ((h1N.add hratio0).const_mul K₁).add (hmean_diff.const_mul (L₁ * β ^ 2))
-    simpa using ENNReal.tendsto_ofReal hreal
-  exact tendsto_zero_of_eventually_le_coupling_rhs ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    hE_u hinv hr hμ_lim hbound
+    simpa using ENNReal.tendsto_ofReal
+      (((h1N.add hratio0).const_mul K₁).add (hmean_diff.const_mul (L₁ * β ^ 2)))
+  have hμ'p : ∀ k, IsProbabilityMeasure (μ' (ψ k)) := fun k => inferInstance
+  have hνp : ∀ k a, IsProbabilityMeasure (νbar (ψ k) a) := fun k a => inferInstance
+  refine tendsto_transportCost_of_empirical_coupling (P := fun k => P (ψ k))
+    (emp := fun k => μ_emp (ψ k)) (bar := fun k => νbar (ψ k)) (θ := fun k => μ' (ψ k))
+    (G := fun _ a => ∀ x y, 0 < a x y) (C₁ := ENNReal.ofReal Cν) (C₂ := ENNReal.ofReal (L₂ * β ^ 3))
+    ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top hr (h751_u.comp hψ.tendsto_atTop) hμ_lim
+    (hsizes.mono fun k ⟨hγ, hN2, hMN, hMle, hs, _⟩ =>
+      ae_transportCost_edist_sq_nuBar_nuPrime_le hα hβ0 (by omega) (Nat.le_of_succ_le hMN) hMle hγ
+        hs (by nlinarith))
+    (hsizes.mono fun k ⟨hγ, _, hMN, hMle, _, hmean_lb⟩ a ha_pos _ => ?_)
+  have hMN : ψ k ≤ M (ψ k) := Nat.le_of_succ_le hMN
+  have hZ : Z[a]((Finset.univ : Finset (Fin (ψ k))), (Finset.univ : Finset (Fin (M (ψ k))))) ≠ 0 :=
+    (Finset.embeddingSum_pos (fun x _ y _ => ha_pos x y) (by simpa using hMN)).ne'
+  have hsum := sum_embeddingSum_erase_div (S := Finset.univ) (T := Finset.univ) a hZ
+  simp only [Finset.card_univ, Fintype.card_fin] at hsum
+  have hmean_eq : (M (ψ k) : ℝ)⁻¹ * ∑ j, colRatio[a](Finset.univ, Finset.univ, j) =
+      ((M (ψ k) - ψ k : ℕ) : ℝ) / (M (ψ k) : ℝ) := by rw [hsum, div_eq_inv_mul]
+  have h782 := hAμ hγ hMN hMle
+    (u := fun j : Fin (M (ψ k)) => colRatio[a](Finset.univ, Finset.univ, j))
+    (fun j => embeddingSum_erase_div_nonneg fun x _ y _ => (ha_pos x y).le)
+    (fun j => embeddingSum_erase_div_le_one fun x _ y _ => (ha_pos x y).le)
+    (hmean_eq ▸ hmean_lb)
+  rwa [hmean_eq] at h782
 
 /-- **Step of Talagrand, Proposition 7.6.6 (subsequence form, not the printed (7.89)):**
 along any subsequence `(ψ k)` along which `ν' (ψ k) → ν` in `Δ` and
@@ -940,8 +833,7 @@ along any subsequence `(ψ k)` along which `ν' (ψ k) → ν` in `Δ` and
 moment), then `Δ(μ' (ψ k), Bν) → 0`. -/
 theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
     {α β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
-    {ν Bν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
+    {ν Bν : Measure ℝ} (hν_mom : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
     (hBν : IsColumnRatioLimitLaw β ν Bν)
     {ψ : ℕ → ℕ} (hψ : StrictMono ψ)
     (h751_w : Tendsto (fun N : ℕ =>
@@ -981,95 +873,14 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
   let ν' (N : ℕ) : Measure ℝ :=
     ((P N).prod (Qw N)).map (fun p =>
       (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
-  have hinv : Tendsto (fun k : ℕ => ((k + 1 : ℕ) : ℝ≥0∞)⁻¹) atTop (𝓝 0) :=
-    ENNReal.tendsto_inv_nat_nhds_zero.comp (tendsto_add_atTop_nat 1)
-  have hE_w : Tendsto (fun k => ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-      (ν_emp (ψ k) b) (ν' (ψ k)) ∂(P (ψ k))) atTop (𝓝 0) :=
-    h751_w.comp hψ.tendsto_atTop
-  have hN_ev : ∀ᶠ k : ℕ in atTop,
-      1 ≤ β * (ψ k : ℝ) ∧ 1 ≤ ψ k ∧
-      2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (ν' (ψ k)) ν +
-        ((∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (ν_emp (ψ k) b) (ν' (ψ k)) ∂(P (ψ k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹)) ≤ 1 := by
-    obtain ⟨N₁, hN₁⟩ := exists_nat_gt (1 / β)
-    have hν_lim' : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' (ψ k)) ν)
-        atTop (𝓝 0) := hν_lim
-    have hlim : Tendsto (fun k => 2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (ν' (ψ k)) ν +
-        ((∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-          (ν_emp (ψ k) b) (ν' (ψ k)) ∂(P (ψ k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹))) atTop (𝓝 0) := by
-      have h := ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞)) (hν_lim'.add (hE_w.add hinv))
-        (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-      simpa only [zero_add, mul_zero] using h
-    filter_upwards [hψ.tendsto_atTop.eventually (eventually_ge_atTop (max N₁ 1)),
-      (ENNReal.tendsto_nhds_zero.1 hlim) 1 one_pos] with k hN hle1
-    have hN_ge1 : (N₁ : ℝ) ≤ ψ k := by exact_mod_cast le_trans (le_max_left _ _) hN
-    have h1β : 1 / β < ψ k := hN₁.trans_le hN_ge1
-    have hγ : 1 ≤ β * (ψ k : ℝ) := by have := (div_lt_iff₀ hβ0).1 h1β; linarith
-    exact ⟨hγ, le_trans (le_max_right _ _) hN, hle1⟩
+  let μbar (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
+    (Qu N).map fun c => (1 + ∑ i : Fin N, c i * rowRatio[a](Finset.univ, Finset.univ, i))⁻¹
   let M₂ : ℝ := 2 + 2 * (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν).toReal
-  have hM₂0 : 0 ≤ M₂ := by positivity
-  have hbound : ∀ᶠ k : ℕ in atTop,
-      transportCost (fun x y : ℝ => edist x y ^ 2) (μ' (ψ k)) Bν ≤
-        2 * (ENNReal.ofReal (2 / β ^ 2) * (2 * ((∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-              (ν_emp (ψ k) b) (ν' (ψ k)) ∂(P (ψ k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ +
-            ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-              (ν_emp (ψ k) b) (ν' (ψ k)) ∂(P (ψ k)))) +
-          (ENNReal.ofReal ((18 / (β ^ 2 * (ψ k : ℝ)) + 32 / (β ^ 4 * (ψ k : ℝ) ^ 2)) * M₂) +
-            ENNReal.ofReal (32 / β ^ 2) * (2 * (transportCost (fun x y : ℝ => edist x y ^ 2)
-                (ν' (ψ k)) ν +
-              ((∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2)
-                (ν_emp (ψ k) b) (ν' (ψ k)) ∂(P (ψ k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹))))) := by
-    filter_upwards [hN_ev] with k ⟨hγ, hN1, hΔ1⟩
-    set N := ψ k
-    have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
-    have hNpos : 0 < N := by omega
-    have : Nonempty (Fin N) := ⟨⟨0, hNpos⟩⟩
-    have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-    have hν'p : IsProbabilityMeasure (ν' N) := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-    have h757 := ae_transportCost_edist_sq_muBar_muPrime_le (M := M N) hβ0 hβ2 hN1 hγ
-    set I := ∫⁻ b, transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N b) (ν' N) ∂(P N)
-    obtain ⟨a, ⟨ha_pos, ha_757⟩, ha_emp⟩ := exists_of_ae_and_le_lintegral_add h757
-      (fun b => transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N b) (ν' N))
-      (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top (k + 1)))
-    let μbar := (Qu N).map (fun c =>
-      (1 + ∑ i : Fin N, c i * rowRatio[a](Finset.univ, Finset.univ, i))⁻¹)
-    have : IsProbabilityMeasure μbar := ⟨by
-      rw [Measure.map_apply (by fun_prop) MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-    -- Bound `Δ(ν, ν_emp N a)` and `N⁻¹ ∑ w_i^2 ≤ M₂`
-    have hΔ_ν_emp : transportCost (fun x y : ℝ => edist x y ^ 2) ν (ν_emp N a) ≤
-        2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν +
-          (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹)) := by
-      have hsymm1 : transportCost (fun x y : ℝ => edist x y ^ 2) ν (ν' N) =
-          transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν := by
-        rw [transportCost_edist_sq_comm]
-      have hsymm2 : transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) (ν_emp N a) =
-          transportCost (fun x y : ℝ => edist x y ^ 2) (ν_emp N a) (ν' N) := by
-        rw [transportCost_edist_sq_comm]
-      refine (transportCost_edist_sq_le_two_mul_add ν (ν' N) (ν_emp N a)).trans ?_
-      rw [hsymm1, hsymm2]; gcongr
-    have hw2_le : (N : ℝ)⁻¹ * ∑ i : Fin N, rowRatio[a](Finset.univ, Finset.univ, i) ^ 2 ≤ M₂ :=
-      avg_sq_le_of_transportCost_empiricalMeasure_le_one hNpos hν_mom (hΔ_ν_emp.trans hΔ1)
-    have h1 : transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μbar ≤
-        ENNReal.ofReal (2 / β ^ 2) * (2 * (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ + I)) :=
-      transportCost_le_of_lintegral_empirical ha_757 ha_emp
-    have h2 : transportCost (fun x y : ℝ => edist x y ^ 2) μbar Bν ≤
-        ENNReal.ofReal ((18 / (β ^ 2 * (N : ℝ)) + 32 / (β ^ 4 * (N : ℝ) ^ 2)) * M₂) +
-        ENNReal.ofReal (32 / β ^ 2) * (2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν +
-          (I + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹))) := by
-      have hsymm : transportCost (fun x y : ℝ => edist x y ^ 2) μbar Bν =
-          transportCost (fun x y : ℝ => edist x y ^ 2) Bν μbar := by
-        rw [transportCost_edist_sq_comm]
-      rw [hsymm]
-      have h787 := hBν hγ (w := fun i : Fin N => rowRatio[a](Finset.univ, Finset.univ, i))
-        (fun i => div_nonneg (Finset.embeddingSum_nonneg fun x _ y _ => (ha_pos x y).le)
-          (Finset.embeddingSum_nonneg fun x _ y _ => (ha_pos x y).le))
-      refine h787.trans (add_le_add (ENNReal.ofReal_le_ofReal ?_) (mul_le_mul_right hΔ_ν_emp _))
-      exact mul_le_mul_of_nonneg_left hw2_le (by positivity)
-    exact (transportCost_edist_sq_le_two_mul_add (μ' N) μbar Bν).trans
-      (mul_le_mul_right (add_le_add h1 h2) 2)
   have hN_top : Tendsto (fun k => (ψ k : ℝ)) atTop atTop :=
     tendsto_natCast_atTop_atTop.comp hψ.tendsto_atTop
+  have hN_ev : ∀ᶠ k : ℕ in atTop, 1 ≤ β * (ψ k : ℝ) ∧ 1 ≤ ψ k :=
+    ((hN_top.const_mul_atTop hβ0).eventually_ge_atTop 1).and
+      (hψ.tendsto_atTop.eventually_ge_atTop 1)
   have hcoef : Tendsto (fun k =>
       (18 / (β ^ 2 * (ψ k : ℝ)) + 32 / (β ^ 4 * (ψ k : ℝ) ^ 2)) * M₂) atTop (𝓝 0) := by
     have h1 : Tendsto (fun k => 18 / (β ^ 2 * (ψ k : ℝ))) atTop (𝓝 0) :=
@@ -1078,33 +889,32 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq
       tendsto_const_nhds.div_atTop
         ((tendsto_pow_atTop two_ne_zero |>.comp hN_top).const_mul_atTop (by positivity : 0 < β ^ 4))
     simpa using (h1.add h2).mul_const M₂
-  exact tendsto_zero_of_eventually_le_coupling_rhs ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
-    hE_w hinv (by simpa using ENNReal.tendsto_ofReal hcoef) hν_lim hbound
+  have hν'p : ∀ k, IsProbabilityMeasure (ν' (ψ k)) := fun k => inferInstance
+  have hμp : ∀ k a, IsProbabilityMeasure (μbar (ψ k) a) := fun k a => inferInstance
+  refine tendsto_transportCost_of_empirical_coupling (P := fun k => P (ψ k))
+    (emp := fun k => ν_emp (ψ k)) (bar := fun k => μbar (ψ k)) (θ := fun k => ν' (ψ k))
+    (G := fun _ a => ∀ x y, 0 < a x y) (C₁ := ENNReal.ofReal (2 / β ^ 2))
+    (C₂ := ENNReal.ofReal (32 / β ^ 2)) ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
+    (by simpa using ENNReal.tendsto_ofReal hcoef) (h751_w.comp hψ.tendsto_atTop) hν_lim
+    (hN_ev.mono fun k ⟨hγ, hN1⟩ => ae_transportCost_edist_sq_muBar_muPrime_le hβ0 hβ2 hN1 hγ)
+    (hN_ev.mono fun k ⟨hγ, hN1⟩ a ha_pos hΔ1 => ?_)
+  have : Nonempty (Fin (ψ k)) := ⟨⟨0, hN1⟩⟩
+  -- The second moment of the empirical measure is at most `M₂`, because `Δ(ν, ν_emp a) ≤ 1`.
+  have hw2_le : (ψ k : ℝ)⁻¹ * ∑ i : Fin (ψ k), rowRatio[a](Finset.univ, Finset.univ, i) ^ 2 ≤
+      M₂ := by
+    simpa only [Fintype.card_fin] using inv_card_mul_sum_sq_le_of_transportCost_le_one hν_mom
+      ((transportCost_edist_sq_comm _ _).trans_le hΔ1)
+  refine (hBν hγ (w := fun i : Fin (ψ k) => rowRatio[a](Finset.univ, Finset.univ, i))
+    (fun i => div_nonneg (Finset.embeddingSum_nonneg fun x _ y _ => (ha_pos x y).le)
+      (Finset.embeddingSum_nonneg fun x _ y _ => (ha_pos x y).le))).trans
+    (add_le_add (ENNReal.ofReal_le_ofReal ?_) le_rfl)
+  exact mul_le_mul_of_nonneg_left hw2_le (by positivity)
 
 /-- **Uniqueness of fixed points** of the cavity operator pair `(A, B)` when `512 L₂ β < 1`
 (Step 1 of Theorem 7.1.2). -/
 private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
-    {α α₀ β K₁ L₁ L₂ : ℝ} (hβ0 : 0 < β) (hβ_contr : 512 * L₂ * β < 1)
-    (hα₀_mean : α₀ / 4 ≤ α / (1 + α))
-    (hOpA_lip : ∀ {μ μ' Aμ Aμ' : Measure ℝ}
-      [IsProbabilityMeasure μ] [IsProbabilityMeasure μ']
-      [IsProbabilityMeasure Aμ] [IsProbabilityMeasure Aμ'],
-      μ (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ →
-      μ' (Icc (0 : ℝ) 1) = 1 → α₀ / 4 ≤ ∫ x, x ∂μ' →
-      IsRowRatioLimitLaw α α₀ (1 + α) β K₁ L₁ L₂ μ Aμ →
-      IsRowRatioLimitLaw α α₀ (1 + α) β K₁ L₁ L₂ μ' Aμ' →
-      transportCost (fun x y : ℝ => edist x y ^ 2) Aμ Aμ' ≤
-        ENNReal.ofReal (2 * L₁ * β ^ 2 * (∫ x, x ∂μ - ∫ x, x ∂μ') ^ 2) +
-        ENNReal.ofReal (4 * L₂ * β ^ 3) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) μ μ')
-    (hOpB_lip : ∀ {ν ν' Bν Bν' : Measure ℝ}
-      [IsProbabilityMeasure ν] [IsProbabilityMeasure ν']
-      [IsProbabilityMeasure Bν] [IsProbabilityMeasure Bν'],
-      ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
-      IsColumnRatioLimitLaw β ν Bν → IsColumnRatioLimitLaw β ν' Bν' →
-      transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
-        ENNReal.ofReal (128 / β ^ 2) *
-          transportCost (fun x y : ℝ => edist x y ^ 2) ν ν')
+    {α α₀ β K₁ L₁ L₂ : ℝ} (hα : 0 < α) (hα₀ : 0 < α₀) (hβ0 : 0 < β) (hβ : β ≤ α₀ / 160)
+    (hβ_contr : 512 * L₂ * β < 1) (hα₀_mean : α₀ / 4 ≤ α / (1 + α))
     {p₁ p₂ : Measure ℝ × Measure ℝ}
     [IsProbabilityMeasure p₁.1] [IsProbabilityMeasure p₁.2]
     [IsProbabilityMeasure p₂.1] [IsProbabilityMeasure p₂.2]
@@ -1121,13 +931,14 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
   have hΔν : transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ ≤
       ENNReal.ofReal (4 * L₂ * β ^ 3) *
         transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ := by
-    have h := hOpA_lip hμ1s (hμ1m ▸ hα₀_mean) hμ2s (hμ2m ▸ hα₀_mean) hA1 hA2
+    have h := transportCost_edist_sq_le_of_isRowRatioLimitLaw hα hα₀ le_rfl hβ0 hβ hμ1s
+      (hμ1m ▸ hα₀_mean) hA1 hA2
     simpa only [hμ1m, hμ2m, sub_self, zero_pow two_ne_zero, mul_zero, ENNReal.ofReal_zero,
       zero_add] using h
   have hΔμ : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≤
       ENNReal.ofReal (128 / β ^ 2) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ :=
-    hOpB_lip hν1s hν12.ne hB1 hB2
+    transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hν1s hν12.ne hB1 hB2
   have hcontr : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≤
       ENNReal.ofReal (512 * L₂ * β) *
         transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ := by
@@ -1135,43 +946,21 @@ private theorem eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw
     rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity)]
     congr 2; field_simp; ring
   have hfin : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≠ ⊤ := by
-    have hle1 : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ ≤ 1 := by
-      refine (transportCost_le_lintegral (P := μ₁.prod μ₂) (X := Prod.fst) (Y := Prod.snd)
-        ⟨measurable_fst.aemeasurable, Measure.map_fst_prod.trans (by simp)⟩
-        ⟨measurable_snd.aemeasurable, Measure.map_snd_prod.trans (by simp)⟩
-        (measurable_edist.pow_const 2)).trans ?_
-      have h1 : ∀ᵐ x ∂μ₁, x ∈ Icc (0 : ℝ) 1 :=
-        ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ1s)
-      have h2 : ∀ᵐ y ∂μ₂, y ∈ Icc (0 : ℝ) 1 :=
-        ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ2s)
-      have hprod : ∀ᵐ p ∂(μ₁.prod μ₂), p.1 ∈ Icc (0 : ℝ) 1 ∧ p.2 ∈ Icc (0 : ℝ) 1 :=
-        (Measure.quasiMeasurePreserving_fst.ae h1).and (Measure.quasiMeasurePreserving_snd.ae h2)
-      calc ∫⁻ p, edist p.1 p.2 ^ 2 ∂(μ₁.prod μ₂) ≤ ∫⁻ _ : ℝ × ℝ, (1 : ℝ≥0∞) ∂(μ₁.prod μ₂) :=
-            lintegral_mono_ae (hprod.mono fun p ⟨hp1, hp2⟩ => by
-              rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _),
-                ← ENNReal.ofReal_one]
-              refine ENNReal.ofReal_le_ofReal ?_
-              have : |p.1 - p.2| ≤ 1 := by
-                rw [abs_le]; constructor <;> linarith [hp1.1, hp1.2, hp2.1, hp2.2]
-              simpa [sq_abs] using pow_le_pow_left₀ (abs_nonneg _) this 2)
-        _ = 1 := by simp
-    exact ne_top_of_le_ne_top ENNReal.one_ne_top hle1
+    have hmom (θ : Measure ℝ) [IsProbabilityMeasure θ] (hθ : θ (Icc (0 : ℝ) 1) = 1) :
+        ∫⁻ x, edist x 0 ^ 2 ∂θ < ⊤ := by
+      simpa only [edist_zero_right, ENNReal.rpow_two] using
+        (lintegral_enorm_rpow_le_one_of_measure_Icc hθ zero_le_two).trans_lt ENNReal.one_lt_top
+    exact ((transportCost_edist_sq_le_two_mul_lintegral_add μ₁ μ₂ 0).trans_lt
+      (ENNReal.mul_lt_top (by simp) (ENNReal.add_lt_top.2 ⟨hmom μ₁ hμ1s, hmom μ₂ hμ2s⟩))).ne
   have hμ0 : transportCost (fun x y : ℝ => edist x y ^ 2) μ₁ μ₂ = 0 :=
     eq_zero_of_le_mul_self hfin (ENNReal.ofReal_lt_one.2 hβ_contr) hcontr
   have hν0 : transportCost (fun x y : ℝ => edist x y ^ 2) ν₁ ν₂ = 0 := by
     rw [hμ0, mul_zero] at hΔν; exact le_antisymm hΔν zero_le
-  have hμ_eq : μ₁ = μ₂ := by
-    have hW1 := transportCost_edist_sq_le μ₁ μ₂
-    rw [hμ0, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
-    exact eq_of_transportCost_edist_eq_zero hW1
-  have hν_eq : ν₁ = ν₂ := by
-    have hW1 := transportCost_edist_sq_le ν₁ ν₂
-    rw [hν0, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
-    exact eq_of_transportCost_edist_eq_zero hW1
-  exact Prod.ext hμ_eq hν_eq
+  exact Prod.ext (eq_of_transportCost_edist_sq_eq_zero hμ0)
+    (eq_of_transportCost_edist_sq_eq_zero hν0)
 
 /-- Support and probability properties of the auxiliary column-ratio law `μ'_N`. -/
-private theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (N : ℕ) :
+theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0 < β) (N : ℕ) :
     let M := ⌊(N : ℝ) * (1 + α)⌋₊
     let P := weightMatrixLaw[Fin N, Fin M, β * N]
     let Qu := Measure.pi fun _ : Fin N => weightLaw[β * N]
@@ -1180,37 +969,22 @@ private theorem isProbabilityMeasure_and_support_muPrime {α β : ℝ} (hβ0 : 0
         (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹)
     IsProbabilityMeasure μ' ∧ μ' (Icc (0 : ℝ) 1) = 1 := by
   intro M P Qu μ'
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-  have hfm : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin N → ℝ) =>
-      (1 + ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k))⁻¹) := by fun_prop
-  have hprob : IsProbabilityMeasure μ' := ⟨by
-    rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  have h01 : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 ≤ t :=
-    (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht => (exp_pos _).le.trans ht.1
-  have hP0 : ∀ᵐ a ∂P, ∀ x y, 0 ≤ a x y :=
-    ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
-      ((measurePreserving_eval (fun _ : Fin M => weightLaw[β * (N : ℝ)]) y).comp
-        (measurePreserving_eval (fun _ : Fin N =>
-          Measure.pi fun _ : Fin M => weightLaw[β * (N : ℝ)]) x)).quasiMeasurePreserving.ae
-        h01
-  have hQ0 : ∀ᵐ c ∂Qu, ∀ k, 0 ≤ c k :=
-    ae_all_iff.2 fun k => (measurePreserving_eval (fun _ : Fin N =>
-      weightLaw[β * (N : ℝ)]) k).quasiMeasurePreserving.ae h01
-  have hprod : ∀ᵐ p ∂(P.prod Qu), (∀ x y, 0 ≤ p.1 x y) ∧ (∀ k, 0 ≤ p.2 k) :=
-    (Measure.quasiMeasurePreserving_fst.ae hP0).and (Measure.quasiMeasurePreserving_snd.ae hQ0)
-  have hsupp : μ' (Icc (0 : ℝ) 1) = 1 := by
-    rw [Measure.map_apply hfm measurableSet_Icc, ← measure_univ (μ := P.prod Qu)]
-    refine measure_congr (hprod.mono fun p ⟨h1, h2⟩ => ?_)
-    simp only [eq_iff_iff, Set.mem_preimage, Set.mem_Icc, Set.mem_univ, iff_true]
-    have hs : 0 ≤ ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k) :=
-      sum_nonneg fun k _ => mul_nonneg (h2 k) (div_nonneg
-        (Finset.embeddingSum_nonneg fun x _ y _ => h1 x y)
-        (Finset.embeddingSum_nonneg fun x _ y _ => h1 x y))
-    exact ⟨by positivity, inv_le_one_of_one_le₀ (by linarith)⟩
+  have hS : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin N → ℝ) =>
+      ∑ k : Fin N, p.2 k * rowRatio[p.1](Finset.univ, Finset.univ, k)) := by fun_prop
+  have hprob : IsProbabilityMeasure μ' := inferInstance
+  have hγ0 : 0 ≤ β * (N : ℝ) := by positivity
+  have hprod : ∀ᵐ p ∂(P.prod Qu), (∀ x y, 0 < p.1 x y) ∧ (∀ k, 0 < p.2 k) :=
+    (Measure.quasiMeasurePreserving_fst.ae (ae_forall_forall_pos_weightMatrixLaw hγ0)).and
+      (Measure.quasiMeasurePreserving_snd.ae (ae_forall_pos_pi_weightLaw hγ0))
+  have hsupp : μ' (Icc (0 : ℝ) 1) = 1 :=
+    measure_map_inv_one_add_Icc hS.aemeasurable (hprod.mono fun p ⟨h1, h2⟩ =>
+        sum_nonneg fun k _ => mul_nonneg (h2 k).le (div_nonneg
+          (Finset.embeddingSum_nonneg fun x _ y _ => (h1 x y).le)
+          (Finset.embeddingSum_nonneg fun x _ y _ => (h1 x y).le)))
   exact ⟨hprob, hsupp⟩
 
 /-- Support and uniform fourth-moment bound for the auxiliary row-ratio law `ν'_N`. -/
-private theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
+theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β)
     (hβ80 : β ≤ α / 80) {N : ℕ} (hγ : 1 ≤ β * (N : ℝ)) (hMN : N ≤ ⌊(N : ℝ) * (1 + α)⌋₊)
     (hs : α * (N : ℝ) / 2 + 2 ≤ ((⌊(N : ℝ) * (1 + α)⌋₊ - N : ℕ) : ℝ)) :
     let M := ⌊(N : ℝ) * (1 + α)⌋₊
@@ -1223,26 +997,14 @@ private theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 <
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂ν' ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
   intro M P Qw ν'
   have hγ0 : 0 < β * (N : ℝ) := zero_lt_one.trans_le hγ
-  have hN0 : 0 < (N : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
-  have : IsProbabilityMeasure weightLaw[β * (N : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
+  have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 hγ0
   have hfm : Measurable (fun p : (Fin N → Fin M → ℝ) × (Fin M → ℝ) =>
       (∑ j : Fin M, p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹) := by fun_prop
-  have hprob : IsProbabilityMeasure ν' := ⟨by
-    rw [Measure.map_apply hfm MeasurableSet.univ, Set.preimage_univ, measure_univ]⟩
-  have hpos_w : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], 0 < t :=
-    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => (exp_pos _).trans_le ht.1
-  have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y :=
-    ae_all_iff.2 fun x => ae_all_iff.2 fun y =>
-      ((measurePreserving_eval (fun _ : Fin M => weightLaw[β * (N : ℝ)]) y).comp
-        (measurePreserving_eval (fun _ : Fin N =>
-          Measure.pi fun _ : Fin M => weightLaw[β * (N : ℝ)]) x)).quasiMeasurePreserving.ae
-        hpos_w
-  have hQpos : ∀ᵐ r ∂Qw, ∀ j, 0 < r j :=
-    ae_all_iff.2 fun j => (measurePreserving_eval (fun _ : Fin M =>
-      weightLaw[β * (N : ℝ)]) j).quasiMeasurePreserving.ae hpos_w
+  have hprob : IsProbabilityMeasure ν' := inferInstance
+  have hPpos : ∀ᵐ a ∂P, ∀ x y, 0 < a x y := ae_forall_forall_pos_weightMatrixLaw hγ0.le
   have hprod : ∀ᵐ p ∂(P.prod Qw), (∀ x y, 0 < p.1 x y) ∧ (∀ j, 0 < p.2 j) :=
-    (Measure.quasiMeasurePreserving_fst.ae hPpos).and (Measure.quasiMeasurePreserving_snd.ae hQpos)
+    (Measure.quasiMeasurePreserving_fst.ae hPpos).and
+      (Measure.quasiMeasurePreserving_snd.ae (ae_forall_pos_pi_weightLaw hγ0.le))
   have hsupp : ν' (Ici (0 : ℝ)) = 1 := by
     rw [Measure.map_apply hfm measurableSet_Ici, ← measure_univ (μ := P.prod Qw)]
     refine measure_congr (hprod.mono fun p ⟨h1, h2⟩ => ?_)
@@ -1268,45 +1030,14 @@ private theorem isProbabilityMeasure_and_moment_nuPrime {α β : ℝ} (hα : 0 <
         have := sum_embeddingSum_erase_div (S := Finset.univ) (T := Finset.univ) a hZ
         simp only [Finset.card_univ, Fintype.card_fin] at this
         rw [this]; linarith
-      have h01 : ∀ᵐ t ∂weightLaw[β * (N : ℝ)], t ∈ Icc (0 : ℝ) 1 :=
-        (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos _).le.trans ht.1, ht.2⟩
-      have hθs : 8 ≤ (2 * (β * (N : ℝ)))⁻¹ * (α * (N : ℝ) / 2) := by
-        rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
-        nlinarith
-      obtain ⟨hpos_r, hint_r, hle_r⟩ := integral_rpow_neg_sum_mul_pi_le (ι := Fin M) h01
-        (by positivity : (0 : ℝ) ≤ (2 * (β * (N : ℝ)))⁻¹)
-        (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 husum (q := 4)
-        (by norm_num) (by linarith)
-      have hrew : ∀ᵐ r ∂Qw,
-          ‖(∑ j : Fin M, r j * u j)⁻¹‖ₑ ^ (4 : ℝ) =
-            ENNReal.ofReal ((∑ j : Fin M, u j * r j) ^ (-4 : ℝ)) := by
-        filter_upwards [hpos_r] with r hr
-        have hcomm : ∑ j : Fin M, r j * u j = ∑ j : Fin M, u j * r j :=
-          sum_congr rfl fun j _ => mul_comm _ _
-        rw [hcomm, Real.enorm_eq_ofReal (inv_nonneg.2 hr.le),
-          ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hr.le) (by norm_num),
-          inv_rpow hr.le, rpow_neg hr.le]
-      rw [lintegral_congr_ae hrew,
-        ← ofReal_integral_eq_lintegral_ofReal hint_r (hpos_r.mono fun _ h => rpow_nonneg h.le _)]
-      refine ENNReal.ofReal_le_ofReal (hle_r.trans_eq ?_)
-      rw [show (4 : ℝ) = ((4 : ℕ) : ℝ) by norm_num, rpow_natCast]
-      congr 2; field_simp; ring
+      refine (lintegral_enorm_inv_sum_pow_four_le hγ hu0 hu1 husum (by nlinarith)).trans_eq ?_
+      congr 3
+      field_simp; ring
     calc ∫⁻ a, ∫⁻ r, ‖(∑ j, r j * colRatio[a](Finset.univ, Finset.univ, j))⁻¹‖ₑ ^ (4 : ℝ) ∂Qw ∂P
         ≤ ∫⁻ _ : Fin N → Fin M → ℝ, ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) ∂P :=
           lintegral_mono_ae hinner
       _ = ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by simp
   exact ⟨hprob, hsupp, hmom⟩
-
-/-- Finite fourth moment implies finite second moment for a probability measure on `ℝ`. -/
-private lemma lintegral_enorm_sq_lt_top_of_fourth {θ : Measure ℝ} [IsProbabilityMeasure θ]
-    {C : ℝ≥0∞} (hC : C ≠ ⊤) (h4 : ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂θ ≤ C) :
-    ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ < ⊤ := by
-  have hsq : (∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ) ^ 2 ≤ C := by
-    refine (pow_lintegral_le_lintegral_pow (f := fun x => ‖x‖ₑ ^ (2 : ℝ))
-      (continuous_enorm.measurable.pow_const _).aemeasurable two_ne_zero).trans ?_
-    refine (lintegral_mono fun x => ?_).trans h4
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
-  exact (ENNReal.pow_lt_top_iff.1 (hsq.trans_lt hC.lt_top)).resolve_right two_ne_zero
 
 /-- Mean identification for any `Δ`-limit `μ` of a subsequence `μ' (ψ k)`:
 by Theorem 7.5.1 and (7.26), `∫ x d(μ_emp N) = (M N - N) / M N → α / (1 + α)`, so
@@ -1344,10 +1075,7 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
     (hψ.tendsto_atTop.eventually (eventually_assignment_sizes hα hβ0))
   let ψ' : ℕ → ℕ := fun k => ψ (k + k₀)
   have hψ' : StrictMono ψ' := hψ.comp (strictMono_id.add_const k₀)
-  have hμ_int : Integrable (fun x : ℝ => x) μ :=
-    Integrable.of_bound aestronglyMeasurable_id 1
-      ((ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμs)).mono fun x hx => by
-        rw [Real.norm_eq_abs, abs_of_nonneg hx.1]; exact hx.2)
+  have hμ_int := integrable_id_of_measure_Icc hμs
   have hpick_a : ∀ k : ℕ, ∃ a : Fin (ψ' k) → Fin (M (ψ' k)) → ℝ,
       (∀ x y, 0 < a x y) ∧
       transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp (ψ' k) a) (μ' (ψ' k)) ≤
@@ -1355,8 +1083,7 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
           (μ_emp (ψ' k) b) (μ' (ψ' k)) ∂(P (ψ' k))) + ((k + 1 : ℕ) : ℝ≥0∞)⁻¹ := fun k => by
     have hγ0 : 0 < β * ((ψ' k : ℕ) : ℝ) :=
       zero_lt_one.trans_le (hk₀ (k + k₀) (Nat.le_add_left k₀ k)).1
-    have : IsProbabilityMeasure weightLaw[β * (ψ' k : ℝ)] := isProbabilityMeasure_map_exp_neg_mul _
-    exact exists_of_ae_and_le_lintegral_add (ae_pos_weightMatrixLaw (ψ' k) (M (ψ' k)) hγ0)
+    exact exists_of_ae_and_le_lintegral_add (ae_forall_forall_pos_weightMatrixLaw hγ0.le)
       (fun b => transportCost (fun x y : ℝ => edist x y ^ 2) (μ_emp (ψ' k) b) (μ' (ψ' k)))
       (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top (k + 1)))
   choose a_k ha_pos ha_le using hpick_a
@@ -1401,19 +1128,7 @@ private lemma integral_eq_div_one_add_of_tendsto_muPrime {α β : ℝ} (hα : 0 
     rw [hsum, smul_eq_mul, div_eq_inv_mul]
   have hmean_lim1 : Tendsto (fun k => ∫ x, x ∂(μ_emp (ψ' k) (a_k k))) atTop (𝓝 (α / (1 + α))) := by
     simp_rw [hmean_emp]
-    have hMN_lim := tendsto_floor_mul_div_subseq hα hψ'
-    have heq : ∀ k, ((M (ψ' k) - ψ' k : ℕ) : ℝ) / (M (ψ' k) : ℝ) =
-        1 - ((M (ψ' k) : ℝ) / (ψ' k : ℝ))⁻¹ := fun k => by
-      have hsz := hk₀ (k + k₀) (Nat.le_add_left k₀ k)
-      have hMN : ψ' k ≤ M (ψ' k) := Nat.le_of_succ_le hsz.2.2.1
-      have hN2 : 2 ≤ ψ' k := hsz.2.1
-      have hNpos : 0 < ψ' k := by omega
-      have hN0 : (0 : ℝ) < ψ' k := Nat.cast_pos.2 hNpos
-      have hM0 : (0 : ℝ) < M (ψ' k) := Nat.cast_pos.2 (lt_of_lt_of_le hNpos hMN)
-      rw [Nat.cast_sub hMN]; field_simp
-    simp_rw [heq]
-    have h1 := (tendsto_const_nhds (x := (1 : ℝ))).sub (hMN_lim.inv₀ (by positivity))
-    rwa [show (1 : ℝ) - (1 + α)⁻¹ = α / (1 + α) by field_simp; ring] at h1
+    exact (tendsto_natCast_floor_sub_div_floor hα).comp hψ'.tendsto_atTop
   have hmean_lim2 : Tendsto (fun k => ∫ x, x ∂(μ_emp (ψ' k) (a_k k))) atTop (𝓝 (∫ x, x ∂μ)) := by
     rw [Metric.tendsto_nhds]
     intro ε hε
@@ -1501,11 +1216,7 @@ private lemma exists_subseq_fixedPoint_of_strictMono
       Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' (ψ (φ k))) ν)
         atTop (𝓝 0) := by
   intro M P Qu Qw μ' ν'
-  have hα₀_mean : min α 1 / 4 < α / (1 + α) := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
-    rcases le_total α 1 with h1 | h1
-    · rw [min_eq_left h1]; nlinarith
-    · rw [min_eq_right h1]; nlinarith
+  have hα₀_mean := min_one_div_four_lt_div_one_add hα
   have hμ'_props : ∀ N, IsProbabilityMeasure (μ' N) ∧ (μ' N) (Icc (0 : ℝ) 1) = 1 := fun N =>
     isProbabilityMeasure_and_support_muPrime hβ0 N
   have hν'_props : ∀ᶠ N in atTop,
@@ -1521,15 +1232,8 @@ private lemma exists_subseq_fixedPoint_of_strictMono
     fun k => hk₀' (k + k₀) (Nat.le_add_left k₀ k)
   have hμ'_prob : ∀ k, IsProbabilityMeasure (μ' (ψ' k)) := fun k => (hμ'_props (ψ' k)).1
   have hν'_prob : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) := fun k => (hk₀ k).1
-  have hμ'_mom : ∀ k, ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ 1 := fun k => by
-    have hae : ∀ᵐ x ∂(μ' (ψ' k)), x ∈ Icc (0 : ℝ) 1 :=
-      ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 (hμ'_props (ψ' k)).2)
-    calc ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ ∫⁻ _ : ℝ, (1 : ℝ≥0∞) ∂(μ' (ψ' k)) :=
-          lintegral_mono_ae (hae.mono fun x hx => by
-            rw [Real.enorm_eq_ofReal hx.1]
-            exact (ENNReal.rpow_le_rpow (ENNReal.ofReal_le_one.2 hx.2) (by norm_num)).trans
-              (by simp))
-      _ = 1 := by simp
+  have hμ'_mom : ∀ k, ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(μ' (ψ' k)) ≤ 1 := fun k =>
+    lintegral_enorm_rpow_le_one_of_measure_Icc (hμ'_props (ψ' k)).2 (by norm_num)
   obtain ⟨φ₁, μ, hφ₁, hμp, -, hμ_cl, hμ_lim⟩ :=
     exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top
       (fun k => μ' (ψ' k)) hμ'_mom
@@ -1554,7 +1258,8 @@ private lemma exists_subseq_fixedPoint_of_strictMono
     intro N m hN hNm hm u hu0 hu1 hmean
     exact hAμ hN hNm hm hu0 hu1 hmean
   have hν_mom2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤ :=
-    lintegral_enorm_sq_lt_top_of_fourth ENNReal.ofReal_ne_top hν_mom
+    lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
+      (hν_mom.trans_lt ENNReal.ofReal_lt_top)
   have hIsB : IsColumnRatioLimitLaw β ν μ := by
     obtain ⟨Bν, hBνp, _, hBν⟩ := hOpB_ex hνs hν_mom2.ne
     have hμ'_Bν := tendsto_transportCost_muPrime_columnRatioLimitLaw_subseq hβ0 hβ2
@@ -1568,19 +1273,25 @@ private lemma exists_subseq_fixedPoint_of_strictMono
 For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, with
 `M(N) = ⌊N(1 + α)⌋` and weights `a(i, j) = exp (-β N c(i, j))`:
 
-1. There exists a unique pair `(μ, ν)` of probability measures on `ℝ` such that:
-   * `μ` is supported on `[0, 1]` with mean `∫ x dμ = α / (1 + α)`;
-   * `ν` is supported on `[0, ∞)` with finite 4th moment `∫⁻ x, ‖x‖ₑ ^ 4 ∂ν < ⊤`;
+1. There is a pair `(μ, ν)` of probability measures on `ℝ` that solves (7.11):
+   * `μ` is supported on `[0, 1]` with mean `∫ x dμ = α / (1 + α)`, and `ν` on `[0, ∞)`;
    * `ν = A(μ)` (satisfying the sampling-operator approximation (7.82) of Proposition 7.6.2);
    * `μ = B(ν)` (satisfying the sampling-operator approximation (7.87) of Proposition 7.6.5).
-2. The auxiliary laws converge in `Δ`: `Δ(μ'_N, μ) → 0` and `Δ(ν'_N, ν) → 0`.
-3. The laws of the cavity ratios converge in `Δ` (stronger than weak convergence, (7.12)):
+
+   Moreover `ν` has a finite second moment. This follows from `ν = A(μ)`
+   (`lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw`).
+2. The solution of (7.11) is unique: if `μ₂` is a probability measure on `[0, 1]` with mean
+   `α / (1 + α)` and `ν₂` a probability measure with `ν₂ = A(μ₂)` and `μ₂ = B(ν₂)`, then
+   `(μ₂, ν₂) = (μ, ν)`. The relation `ν₂ = A(μ₂)` may hold with any constants in (7.82), and
+   nothing is assumed about the support or the moments of `ν₂`.
+3. The auxiliary laws converge in `Δ`: `Δ(μ'_N, μ) → 0` and `Δ(ν'_N, ν) → 0`.
+4. The laws of the cavity ratios converge in `Δ` (stronger than weak convergence, (7.12)):
    * for any column selection `j N`, `Δ(L(u_{N, M(N)}(j N)), μ) → 0`;
    * for any row selection `i N`, `Δ(L(w_{N, M(N)}(i N)), ν) → 0`.
 
-This formalizes Theorem 7.1.2 in the sampling-operator form of gate G4 (Propositions 7.6.2, 7.6.4,
-7.6.5, and 7.6.6 are established inside the proof). It holds for all `α > 0` (removing the book's
-`α ≤ 1` restriction, gate G3). -/
+This formalizes Theorem 7.1.2 in the sampling-operator form of gate G4. The proof uses
+Propositions 7.6.2 and 7.6.5 and the versions of Propositions 7.6.4 and 7.6.6 along subsequences.
+It holds for all `α > 0` (removing the book's `α ≤ 1` restriction, gate G3). -/
 theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α) :
     ∃ (K₁ L₁ L₂ : ℝ), 0 ≤ K₁ ∧ 0 ≤ L₁ ∧ 0 ≤ L₂ ∧
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
@@ -1594,34 +1305,34 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       let ν' (N : ℕ) : Measure ℝ :=
         ((P N).prod (Qw N)).map (fun p =>
           (∑ j : Fin (M N), p.2 j * colRatio[p.1](Finset.univ, Finset.univ, j))⁻¹)
-      ∃! p : Measure ℝ × Measure ℝ,
-        IsProbabilityMeasure p.1 ∧ p.1 (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂p.1 = α / (1 + α) ∧
-        IsProbabilityMeasure p.2 ∧ p.2 (Ici (0 : ℝ)) = 1 ∧
-        ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂p.2 < ⊤ ∧
-        IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ p.1 p.2 ∧
-        IsColumnRatioLimitLaw β p.2 p.1 ∧
-        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) p.1) atTop (𝓝 0) ∧
-        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) p.2) atTop (𝓝 0) ∧
+      ∃ μ ν : Measure ℝ,
+        IsProbabilityMeasure μ ∧ μ (Icc (0 : ℝ) 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) ∧
+        IsProbabilityMeasure ν ∧ ν (Ici (0 : ℝ)) = 1 ∧
+        ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν < ⊤ ∧
+        IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν ∧
+        IsColumnRatioLimitLaw β ν μ ∧
+        (∀ (K L L' : ℝ) (μ₂ ν₂ : Measure ℝ), IsProbabilityMeasure μ₂ →
+          μ₂ (Icc (0 : ℝ) 1) = 1 → ∫ x, x ∂μ₂ = α / (1 + α) → IsProbabilityMeasure ν₂ →
+          IsRowRatioLimitLaw α (min α 1) (1 + α) β K L L' μ₂ ν₂ →
+          IsColumnRatioLimitLaw β ν₂ μ₂ → μ₂ = μ ∧ ν₂ = ν) ∧
+        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ) atTop (𝓝 0) ∧
+        Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν) atTop (𝓝 0) ∧
         (∀ (j : ∀ N, 0 < M N → Fin (M N)),
           Tendsto (fun N =>
             if hM : 0 < M N then
               transportCost (fun x y : ℝ => edist x y ^ 2)
-                ((P N).map fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) p.1
+                ((P N).map fun a => colRatio[a](Finset.univ, Finset.univ, j N hM)) μ
             else 0) atTop (𝓝 0)) ∧
         (∀ (i : ∀ N, 0 < N → Fin N),
           Tendsto (fun N =>
             if hN : 0 < N then
               transportCost (fun x y : ℝ => edist x y ^ 2)
-                ((P N).map fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) p.2
+                ((P N).map fun a => rowRatio[a](Finset.univ, Finset.univ, i N hN)) ν
             else 0) atTop (𝓝 0)) := by
   -- Step 0: Collect constants from Theorem 7.5.1 and Prop. 7.6.2 (`α₀ = min α 1`, `κ = 1 + α`)
   let α₀ : ℝ := min α 1
   have hα₀ : 0 < α₀ := lt_min hα zero_lt_one
-  have hα₀_mean : α₀ / 4 < α / (1 + α) := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
-    rcases le_total α 1 with h1 | h1
-    · have : α₀ = α := min_eq_left h1; rw [this]; nlinarith
-    · have : α₀ = 1 := min_eq_right h1; rw [this]; nlinarith
+  have hα₀_mean : α₀ / 4 < α / (1 + α) := min_one_div_four_lt_div_one_add hα
   obtain ⟨K₁, L₁, L₂, C₄, hK₁, hL₁, hL₂, -, hOpA⟩ :=
     exists_isRowRatioLimitLaw α α₀ (1 + α) hα hα₀ le_rfl
   obtain ⟨β₇₅₁, hβ₇₅₁_pos, h751⟩ := tendsto_lintegral_transportCost_empirical_u_and_w hα
@@ -1643,8 +1354,8 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     have h1 : β ≤ 1 / (1024 * L₂ + 1) := hβ_le.trans ((min_le_right _ _).trans (min_le_right _ _))
     have h2 : β * (1024 * L₂ + 1) ≤ 1 := (le_div_iff₀ (by positivity)).1 h1
     nlinarith
-  obtain ⟨hOpA_ex, hOpA_lip⟩ := hOpA hβ0 hβ_160
-  obtain ⟨hOpB_ex, hOpB_lip⟩ := exists_isColumnRatioLimitLaw hβ0 hβ_2
+  obtain ⟨hOpA_ex, -⟩ := hOpA hβ0 hβ_160
+  obtain ⟨hOpB_ex, -⟩ := exists_isColumnRatioLimitLaw hβ0 hβ_2
   obtain ⟨h751_u, h751_w⟩ := h751 β hβ_751
   let μ_emp (N : ℕ) (a : Fin N → Fin (M N) → ℝ) : Measure ℝ :=
     empiricalMeasure (fun j : Fin (M N) => colRatio[a](Finset.univ, Finset.univ, j))
@@ -1654,13 +1365,12 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       IsProbabilityMeasure p₁.2 → p₁.2 (Ici (0 : ℝ)) = 1 →
       ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂p₁.2 < ⊤ → IsA p₁.1 p₁.2 → IsB p₁.2 p₁.1 →
       IsProbabilityMeasure p₂.1 → p₂.1 (Icc (0 : ℝ) 1) = 1 → ∫ x, x ∂p₂.1 = α / (1 + α) →
-      IsProbabilityMeasure p₂.2 → p₂.2 (Ici (0 : ℝ)) = 1 →
-      IsA p₂.1 p₂.2 → IsB p₂.2 p₂.1 →
+      IsProbabilityMeasure p₂.2 → IsA p₂.1 p₂.2 → IsB p₂.2 p₂.1 →
       p₁ = p₂ := by
     rintro ⟨μ₁, ν₁⟩ ⟨μ₂, ν₂⟩ hμ1p hμ1s hμ1m hν1p hν1s hν12 hA1 hB1
-      hμ2p hμ2s hμ2m hν2p _ hA2 hB2
-    exact eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw hβ0 hβ_contr hα₀_mean.le
-      hOpA_lip hOpB_lip hμ1s hμ1m hν1s hν12 hA1 hB1 hμ2s hμ2m hA2 hB2
+      hμ2p hμ2s hμ2m hν2p hA2 hB2
+    exact eq_of_isRowRatioLimitLaw_and_isColumnRatioLimitLaw hα hα₀ hβ0 hβ_160 hβ_contr
+      hα₀_mean.le hμ1s hμ1m hν1s hν12 hA1 hB1 hμ2s hμ2m hA2 hB2
   -- Step 2: Support and fourth-moment bounds for `μ' N` and `ν' N`
   let M4 : ℝ := 2 * (4 * exp 1 * β / α) ^ 4
   have hμ'_props : ∀ N, IsProbabilityMeasure (μ' N) ∧ (μ' N) (Icc (0 : ℝ) 1) = 1 := fun N =>
@@ -1679,23 +1389,24 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
     hsubseq_fp id strictMono_id
   have hmom2_of_mom4 : ∀ {θ : Measure ℝ} [IsProbabilityMeasure θ],
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂θ ≤ ENNReal.ofReal M4 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂θ < ⊤ :=
-    fun h4 => lintegral_enorm_sq_lt_top_of_fourth ENNReal.ofReal_ne_top h4
+    fun h4 => lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
+      (h4.trans_lt ENNReal.ofReal_lt_top)
   -- Full convergence `Δ(μ' N, μ) → 0` and `Δ(ν' N, ν) → 0` by the subsequence principle:
   -- if not, some subsequence stays `≥ ε > 0`, contradicting `hsubseq_fp` + `huniq`.
   have hμ'_lim : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (μ' N) μ)
-      atTop (𝓝 0) := tendsto_zero_of_forall_subseq_exists_subseq fun ψ hψ => by
+      atTop (𝓝 0) := tendsto_of_forall_subseq_exists_subseq fun ψ hψ => by
     obtain ⟨φ, μ₁, ν₁, hφ, hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν1m, hA1, hB1, hμ1_lim, _⟩ :=
       hsubseq_fp ψ hψ
     have hμeq : μ₁ = μ := congrArg Prod.fst <| huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s
-      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hνs hIsA hIsB
+      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hIsA hIsB
     rw [hμeq] at hμ1_lim
     exact ⟨φ, hφ, hμ1_lim⟩
   have hν'_lim : Tendsto (fun N => transportCost (fun x y : ℝ => edist x y ^ 2) (ν' N) ν)
-      atTop (𝓝 0) := tendsto_zero_of_forall_subseq_exists_subseq fun ψ hψ => by
+      atTop (𝓝 0) := tendsto_of_forall_subseq_exists_subseq fun ψ hψ => by
     obtain ⟨φ, μ₁, ν₁, hφ, hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν1m, hA1, hB1, _, hν1_lim⟩ :=
       hsubseq_fp ψ hψ
     have hνeq : ν₁ = ν := congrArg Prod.snd <| huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s
-      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hνs hIsA hIsB
+      (hmom2_of_mom4 hν1m) hA1 hB1 hμp hμs hμm hνp hIsA hIsB
     rw [hνeq] at hν1_lim
     exact ⟨φ, hφ, hν1_lim⟩
   have hlaw_u := fun j => tendsto_transportCost_dite_of_tendsto_mid
@@ -1704,11 +1415,16 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
   have hlaw_w := fun i => tendsto_transportCost_dite_of_tendsto_mid
     (hν'_props.mono fun _ h => h.1)
     (tendsto_transportCost_law_w_nuPrime hα hβ0 hβ_80 i) hν'_lim
-  refine ⟨(μ, ν), ⟨hμp, hμs, hμm, hνp, hνs, hmom2_of_mom4 hν_mom,
-    hIsA, hIsB, hμ'_lim, hν'_lim, hlaw_u, hlaw_w⟩, ?_⟩
-  rintro ⟨μ₁, ν₁⟩ ⟨hμ1p, hμ1s, hμ1m, hν1p, hν1s, hν12, hA1, hB1, _, _, _, _⟩
-  exact huniq (μ₁, ν₁) (μ, ν) hμ1p hμ1s hμ1m hν1p hν1s hν12 hA1 hB1
-    hμp hμs hμm hνp hνs hIsA hIsB
+  refine ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hmom2_of_mom4 hν_mom, hIsA, hIsB, ?_,
+    hμ'_lim, hν'_lim, hlaw_u, hlaw_w⟩
+  intro K L L' μ₂ ν₂ hμ2p hμ2s hμ2m hν2p hA2 hB2
+  have hμ2_mean : α₀ / 4 ≤ ∫ x, x ∂μ₂ := hμ2m ▸ hα₀_mean.le
+  -- The relation `ν₂ = A(μ₂)` does not depend on the constants.
+  obtain ⟨ρ, hρp, -, -, hρ⟩ := hOpA_ex hμ2s hμ2_mean
+  have hνρ : ν₂ = ρ := hA2.eq hα hα₀ le_rfl hβ0 hβ_160 hμ2s hμ2_mean hρ
+  have h := huniq (μ, ν) (μ₂, ν₂) hμp hμs hμm hνp hνs (hmom2_of_mom4 hν_mom) hIsA hIsB
+    hμ2p hμ2s hμ2m hν2p (hνρ ▸ hρ) hB2
+  exact ⟨(congrArg Prod.fst h).symm, (congrArg Prod.snd h).symm⟩
 
 end MainTheorem
 

@@ -75,6 +75,11 @@ theorem log_two_mul_cosh (x : ℝ) :
     Real.log (2 * Real.cosh x) = Real.log 2 + Real.log (Real.cosh x) :=
   Real.log_mul two_ne_zero (Real.cosh_pos x).ne'
 
+/-- The derivative of `x ↦ log (2 cosh x)` is `tanh x`. -/
+theorem hasDerivAt_log_two_mul_cosh (x : ℝ) :
+    HasDerivAt (fun y => Real.log (2 * Real.cosh y)) (Real.tanh x) x := by
+  simpa only [Real.log_two_mul_cosh] using (Real.hasDerivAt_log_cosh x).const_add (Real.log 2)
+
 /-- `0 ≤ log (cosh x)`. -/
 theorem log_cosh_nonneg (x : ℝ) : 0 ≤ Real.log (Real.cosh x) :=
   Real.log_nonneg (Real.one_le_cosh x)

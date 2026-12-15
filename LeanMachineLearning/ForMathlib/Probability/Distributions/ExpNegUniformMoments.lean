@@ -59,7 +59,7 @@ local notation "ρ[" γ "]" =>
   Measure.map (fun x : ℝ => exp (-(γ * x))) (volume.restrict (Set.Icc (0 : ℝ) 1))
 
 /-- The weight law is a probability measure. -/
-theorem isProbabilityMeasure_map_exp_neg_mul (γ : ℝ) : IsProbabilityMeasure ρ[γ] := by
+instance isProbabilityMeasure_map_exp_neg_mul (γ : ℝ) : IsProbabilityMeasure ρ[γ] := by
   have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) :=
     ⟨by simp⟩
   infer_instance

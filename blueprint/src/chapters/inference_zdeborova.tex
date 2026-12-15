@@ -1575,14 +1575,19 @@ Cauchy--Schwarz bound of the covariance and $\int W\ge a$.
   \lean{abs_sinh_sub_sinh_le_cosh_mul, abs_cosh_sub_cosh_le_sinh_mul,
         abs_div_sub_div_le_of_one_le, MeasureTheory.integral_abs_sub_integral_le_sqrt_variance,
         MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le,
-        SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le}
+        MeasureTheory.integral_sinh_div_integral_cosh_sub_tanh_eq,
+        MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_integral_le,
+        MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le_mul_variance,
+        SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le,
+        SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le_mul_variance}
   \leanok
 \zksource{Chapter 1, Appendix~1.C, source text lines~1192--1212}
-For a measurable $X$ with $|X|\le1$ almost surely (hence square integrable) and all real $\beta,h$,
+For a measurable $X$ with $|X|\le R$ almost surely (hence square integrable) and all real $\beta,h$,
 \[
 \Big|\frac{\int\sinh(\beta X+h)}{\int\cosh(\beta X+h)}-\tanh\big(\beta\,\mathbb EX+h\big)\Big|
-\le2|\beta|\cosh(|\beta|+|h|)\sqrt{\operatorname{Var}X}.
+\le\min\Big(2|\beta|\cosh(|\beta|R+|h|)\sqrt{\operatorname{Var}X},\ R|\beta|^3\cosh(R\beta)^2\operatorname{Var}X\Big).
 \]
+The notes have $R=1$ and only the first bound. The second bound is linear in the variance and does not depend on $h$.
 For the Curie--Weiss model, with $X=\bar S$ the magnetization of $N$ spins and $h$ standing for $\beta h$, the left
 ratio is the mean of the new spin (Lemma~\ref{lem:inference-zk:cavity-curie-weiss}), so $\langle S_{N+1}\rangle$ is
 within the same bound of $\tanh(\beta\langle\bar S\rangle_N+h)$.
@@ -1592,26 +1597,42 @@ within the same bound of $\tanh(\beta\langle\bar S\rangle_N+h)$.
 Let $m=\mathbb EX$. On $[-M,M]$ with $M=|\beta|+|h|$, $\sinh$ is $\cosh M$-Lipschitz and $\cosh$ is $\sinh M$-Lipschitz
 (mean value theorem), and $\mathbb E|X-m|\le\sqrt{\operatorname{Var}X}$. Hence the numerator and the denominator move by at
 most $\cosh M\,|\beta|\sqrt{\operatorname{Var}X}$ each. For $b_1\ge1$, $b_2>0$ and $|a_2|\le b_2$ one has
-$|a_1/b_1-a_2/b_2|\le|a_1-a_2|+|b_1-b_2|$.
+$|a_1/b_1-a_2/b_2|\le|a_1-a_2|+|b_1-b_2|$. This gives the first bound.
+
+For the second bound put $Y=\beta X+h$ and $a=\mathbb EY$. Since $\sinh(Y-a)=\cosh a\sinh Y-\sinh a\cosh Y$, there is the exact identity
+\[
+\frac{\mathbb E\sinh Y}{\mathbb E\cosh Y}-\tanh a=\frac{\mathbb E\sinh(Y-a)}{\cosh a\ \mathbb E\cosh Y},
+\]
+whose denominator is at least $1$. Because $\mathbb E(Y-a)=0$, the numerator equals $\mathbb E[\sinh(Y-a)-(Y-a)]$. With
+$|\sinh z-z|\le\tfrac12|z|^3\cosh(z/2)^2$ and $|Y-a|\le2M$, $M=R|\beta|$, it is at most
+$M\cosh(M)^2\operatorname{Var}Y=R|\beta|^3\cosh(R\beta)^2\operatorname{Var}X$.
 \end{proof}
+
+\begin{remark}[The rate in Theorem~5 can be improved]\label{rem:inference-zk:cavity-tanh-rate}
+The notes bound the error by a multiple of $\sqrt{\operatorname{Var}X}$. The first-order term of $\sinh$ has mean zero, so the error is in fact
+at most a multiple of $\operatorname{Var}X$. For a magnetization with variance of order $1/N$ this is an error of order $1/N$ instead of $1/\sqrt N$.
+For large $\beta$ and a variance of order one the first bound can be the smaller one, so both are kept.
+\end{remark}
 
 \begin{lemma}[Appendix~1.C, Lemma~6: fluctuation--dissipation]\label{lem:inference-zk:fluctuation-dissipation}
   \lean{ProbabilityTheory.intervalIntegral_variance_tilted_mul_le,
-        ProbabilityTheory.abs_deriv_cgf_le_of_abs_le,
-        ProbabilityTheory.integrableExpSet_eq_univ_of_abs_le}
+        ProbabilityTheory.intervalIntegral_variance_tilted_mul_le_sub,
+        ProbabilityTheory.deriv_cgf_mem_Icc_of_ae_mem_Icc,
+        ProbabilityTheory.abs_deriv_cgf_le_of_abs_le}
   \leanok
 \zksource{Chapter 1, Appendix~1.C, source text lines~1216--1229}
-For a probability measure $\mu$ and $|X|\le B$ almost surely, for all real $a,b$,
+For a finite nonzero measure $\mu$ and $A\le X\le B$ almost everywhere, for all real $a,b$,
 \[
-\int_a^b\operatorname{Var}_{\mu_t}(X)\,dt\le2B,\qquad\mu_t=\mu\text{ tilted by }e^{tX}.
+\int_a^b\operatorname{Var}_{\mu_t}(X)\,dt\le B-A,\qquad\mu_t=\mu\text{ tilted by }e^{tX}.
 \]
+In particular the integral is at most $2B$ when $|X|\le B$, which is the bound of the notes.
 For the Curie--Weiss model $X=N\bar S$, $t=\beta h$, $B=N$, this reads
 $\int\operatorname{Var}(\bar S)\,d(\beta h)\le2/N$.
 \end{lemma}
 \begin{proof}
   \leanok
 The tilted mean is the derivative of the cumulant generating function, and the tilted variance is its second
-derivative (Mathlib's \texttt{variance\_tilted\_mul}). Integrate the second derivative; the tilted mean lies in $[-B,B]$.
+derivative (Mathlib's \texttt{variance\_tilted\_mul}). Integrate the second derivative; the tilted mean lies in $[A,B]$.
 \end{proof}
 
 \begin{proposition}[Appendix~1.A: free energy, energy and entropy densities; (1.26)--(1.28)]\label{prop:inference-zk:free-energy-density}
@@ -1656,8 +1677,8 @@ and $G$ takes the same value at both.
 \begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
 \zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
 \emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
-measurable $|X|\le1$ (square integrability is derived, not assumed); the spinodal lemma holds for every $\beta>0$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
-\emph{Stronger conclusions.} Theorem~5 has an explicit constant. \emph{Not formalized.} Exercises~1.3, 1.4 and 1.6
+measurable bounded $|X|\le R$ (square integrability is derived, not assumed); the spinodal lemma holds for every $\beta>0$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
+\emph{Stronger conclusions.} Theorem~5 has an explicit constant and a second form that is linear in the variance (Remark~\ref{rem:inference-zk:cavity-tanh-rate}). \emph{Not formalized.} Exercises~1.3, 1.4 and 1.6
 (the complex saddle point; Metropolis--Hastings, set aside by agreement; the Potts model), the
 mean-field dynamics of Exercise~1.5 (b), the complex saddle point of Exercise~1.3, Theorem~6 as printed (the
 limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2), and the Taylor expansion and
@@ -1755,7 +1776,9 @@ not multiples of a fixed law.
   \lean{ProbabilityTheory.hasDerivAt_integral_rpow_zero,
         ProbabilityTheory.tendsto_integral_rpow_sub_one_div_zero,
         ProbabilityTheory.tendsto_log_integral_rpow_div_zero_pos,
+        ProbabilityTheory.zero_mem_interior_integrableExpSet_of_abs_le,
         ProbabilityTheory.zero_mem_interior_integrableExpSet_log_sum_exp,
+        ProbabilityTheory.integrable_exp_mul_abs_sum_norm_pi,
         ProbabilityTheory.tendsto_integral_sum_exp_rpow_sub_one_div,
         ProbabilityTheory.tendsto_log_integral_sum_exp_rpow_div,
         SpinGlasses.tendsto_integral_rfimPartition_rpow_sub_one_div,
@@ -1764,15 +1787,17 @@ not multiples of a fixed law.
 \zksource{Chapter 2, Section~2.2 and 2.2.2 (d), source text lines~1306--1319 and 1373--1384}
 Let $Z>0$ be a random variable with $Z^t$ integrable for all $t$ near $0$. Then $t\mapsto\mathbb EZ^t$ is differentiable
 at $0$ with derivative $\mathbb E\log Z$, so $(\mathbb EZ^t-1)/t\to\mathbb E\log Z$ and $t^{-1}\log\mathbb EZ^t\to\mathbb E\log Z$ as
-$t\to0$. For $Z=\sum_a\exp f_a(h)$ with $|f_a(h)|\le C+R\sum_i|h_i|$ and independent fields with a finite exponential moment
-$\mathbb E\,e^{\varepsilon|h_i|}$, the hypothesis holds; in particular for the partition function of the random field Ising
+$t\to0$. For a finite sum $Z=\sum_a\exp f_a$ with $|f_a|\le C+R|Y|$ almost surely, where $Y$ is a random variable with
+$\mathbb E\,e^{\varepsilon|Y|}<\infty$ for some $\varepsilon>0$, the hypothesis holds. This applies to $Y=\sum_i|h_i|$ when the fields $h_i$
+are independent with $\mathbb E\,e^{\varepsilon|h_i|}<\infty$; in particular for the partition function of the random field Ising
 model, and for the one-site factor $2\cosh(\beta h+\hat m)$.
 \end{proposition}
 \begin{proof}
   \leanok
 For $Z>0$, $\mathbb EZ^t=\mathbb E e^{t\log Z}$ is the moment generating function of $\log Z$; if it is finite near $0$ it is
-analytic there (Mathlib's \texttt{analyticAt\_mgf}) with derivative $\mathbb E\log Z$ at $0$. For the finite sum, $|\log Z|\le C+R\sum_i|h_i|+\log|\alpha|$,
-so $Z^t\le e^{|t|(C+\log|\alpha|)}\prod_ie^{|t||R||h_i|}$, which is integrable for $|t||R|\le\varepsilon$.
+analytic there (Mathlib's \texttt{analyticAt\_mgf}) with derivative $\mathbb E\log Z$ at $0$. For the finite sum over $a\in\alpha$, $|\log Z|\le C+R|Y|+\log|\alpha|$,
+so $Z^t\le e^{|t|(C+\log|\alpha|)}e^{|t||R||Y|}$, which is integrable for $|t||R|\le\varepsilon$. For $Y=\sum_i|h_i|$ with independent
+$h_i$, $\mathbb E\,e^{\varepsilon Y}=\prod_i\mathbb E\,e^{\varepsilon|h_i|}<\infty$.
 \end{proof}
 
 \begin{proposition}[The replicated partition sum; Section~2.2.1]\label{prop:inference-zk:replicated-sum}
@@ -1809,15 +1834,17 @@ spin configurations.
         SpinGlasses.hasDerivAt_rfim_rs_potential,
         SpinGlasses.rfim_action_le_of_integral_tanh_eq,
         SpinGlasses.bddBelow_range_rfim_action,
-                SpinGlasses.iSup_iInf_rfim_action_eq,
+        SpinGlasses.iSup_iInf_rfim_action_eq,
+        SpinGlasses.iSup_iInf_rfim_action_eq_of_eq_integral_tanh,
         SpinGlasses.exists_isMaxOn_rfim_rs_potential,
+        SpinGlasses.exists_isMaxOn_rfim_rs_potential_and_eq_integral_tanh,
         SpinGlasses.exists_iSup_iInf_rfim_action_eq}
   \leanok
   \uses{prop:inference-zk:replicated-sum, thm:inference-zk:action-extremum}
 \zksource{Chapter 2, Sections~2.2.2--2.2.3, source text lines~1385--1417}
-Let $\nu$ be a probability measure with $\int|x|\,d\nu<\infty$ and $\beta>0$. (i) $\partial_mG=\beta m-\hat m$ and $\partial_{\hat m}G=-m+\mathbb E_\nu\tanh(x+\hat m)$;
+Let $\nu$ be a probability measure with $\int|x|\,d\nu<\infty$ and $\beta\in\mathbb R$. (i) $\partial_mG=\beta m-\hat m$ and $\partial_{\hat m}G=-m+\mathbb E_\nu\tanh(x+\hat m)$;
 both vanish iff $\hat m=\beta m$ and $m=\mathbb E_\nu\tanh(x+\beta m)$. (ii) $G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$ and $\Phi_{\mathrm{RS}}'(m)=\beta(\mathbb E_\nu\tanh(x+\beta m)-m)$.
-(iii) $\Phi_{\mathrm{RS}}$ has a global maximizer $m^*$; it solves $m^*=\mathbb E_\nu\tanh(x+\beta m^*)$ and
+(iii) For $\beta\ge0$, $\Phi_{\mathrm{RS}}$ has a global maximizer $m^*$ which solves $m^*=\mathbb E_\nu\tanh(x+\beta m^*)$, and
 \[
 \sup_{m\in\mathbb R}\ \inf_{\hat m\in\mathbb R}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*),
 \]
@@ -1829,7 +1856,8 @@ By dominated differentiation, $\hat m\mapsto\mathbb E\log2\cosh(\beta h+\hat m)$
 It is convex, so its graph lies above each tangent line; at a root $\hat m_0$ of $\mathbb E\tanh(\beta h+\hat m_0)=m$ this says $\hat m_0$ minimizes $G(m,\cdot)$.
 For every $m$, $\inf_{\hat m}G(m,\hat m)\le G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$. At a global maximizer $m^*$ the derivative of $\Phi_{\mathrm{RS}}$ vanishes,
 which is the mean-field equation; then $\hat m=\beta m^*$ is a root, so $\inf_{\hat m}G(m^*,\hat m)=\Phi_{\mathrm{RS}}(m^*)$, and every other $m$ satisfies $\inf G(m,\cdot)\le\Phi_{\mathrm{RS}}(m)\le\Phi_{\mathrm{RS}}(m^*)$.
-Existence: $\Phi_{\mathrm{RS}}(m)\le-\beta m^2/2+\log2+\mathbb E_\nu|x|+\beta|m|$ while $\Phi_{\mathrm{RS}}(0)\ge\log2$, so $\Phi_{\mathrm{RS}}\le\Phi_{\mathrm{RS}}(0)$ outside a compact set; use continuity.
+Existence: $\Phi_{\mathrm{RS}}(m)\le-\beta m^2/2+\log2+\mathbb E_\nu|x|+\beta|m|$ while $\Phi_{\mathrm{RS}}(0)\ge\log2$, so for $\beta>0$ we have $\Phi_{\mathrm{RS}}\le\Phi_{\mathrm{RS}}(0)$ outside a compact set; use continuity.
+For $\beta=0$ the potential is constant, every $m$ is a maximizer, and $m^*=\mathbb E_\nu\tanh(x)$ solves the equation.
 \end{proof}
 
 \begin{proposition}[The large deviation function and the Curie--Weiss case; end of Section~2.2.3]\label{prop:inference-zk:rs-large-deviation}
@@ -2020,6 +2048,7 @@ because a Gibbs average of a square is nonnegative. Hence $g$ is nondecreasing, 
         SpinGlasses.exp_rfim_weight_le,
         SpinGlasses.log_rfimPartition_le,
         SpinGlasses.inv_mul_integral_log_rfimPartition_le,
+        ProbabilityTheory.tendsto_integral_norm_inv_smul_sum_sub,
         ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub}
   \leanok
   \uses{prop:inference-zk:interpolation-endpoints}
@@ -2032,7 +2061,7 @@ For i.i.d.\ fields with a finite first moment, with $f_j=\log2\cosh(\beta(\cdot+
 \[
 \frac1N\mathbb E\log Z_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+C+\sum_j\mathbb E\Big|\frac1N\sum_if_j(h_i)-\mathbb Ef_j\Big| ,
 \]
-and the last sum tends to $0$ (the $L^1$ law of large numbers).
+and the last sum tends to $0$ (the $L^1$ law of large numbers, which Lean proves for Bochner integrable functions with values in any Banach space).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2062,8 +2091,7 @@ so $\max_ja_j/N$ is at most $C$ plus the sum over $j$ of the absolute deviations
         SpinGlasses.exists_tendsto_inv_mul_integral_log_rfimPartition_eq_iSup_iInf,
         SpinGlasses.integrable_log_rfimPartition,
         SpinGlasses.bddAbove_range_rfim_rs_potential,
-        SpinGlasses.integral_inv_mul_sum_comp_eval,
-        SpinGlasses.integrable_comp_eval_pi,
+        ProbabilityTheory.integral_inv_card_smul_sum_comp_eval,
         SpinGlasses.abs_rfim_exponent_le,
         SpinGlasses.integrable_log_two_mul_cosh_mul_add}
   \leanok
@@ -2073,7 +2101,7 @@ Let the fields $h_i$ be i.i.d.\ with a law $\mu$ with finite first moment and le
 \[
 \frac1N\,\mathbb E\log Z_N(\beta,h)\ \longrightarrow\ \sup_{m\in\mathbb R}\Big(-\frac{\beta m^2}2+\mathbb E\log2\cosh(\beta(h+m))\Big)\qquad(N\to\infty).
 \]
-If $\beta>0$ the supremum is attained at a solution $m^*$ of $m=\mathbb E\tanh(\beta h+\beta m)$, and it equals $\sup_m\inf_{\hat m}G(m,\hat m)$ (the infimum in the extended reals), the extremum of the replica action of Theorem~\ref{thm:inference-zk:rs-action}.
+The supremum is attained at a solution $m^*$ of $m=\mathbb E\tanh(\beta h+\beta m)$, and it equals $\sup_m\inf_{\hat m}G(m,\hat m)$ (the infimum in the extended reals), the extremum of the replica action of Theorem~\ref{thm:inference-zk:rs-action}.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2088,7 +2116,41 @@ F_N\ge\Phi^* .
 F_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+\Phi^*+\sum_{j\in J}\mathbb E\Big|\frac1N\sum_if_j(h_i)-\mathbb Ef_j\Big| .
 \]
 \emph{Step 4 (the limit).} As $N\to\infty$ the second term tends to $0$ and each of the finitely many $L^1$ deviations tends to $0$, so $\limsup F_N\le\Phi^*+\eta/2$ for every $\eta>0$. With Step 2, $F_N\to\Phi^*$.
-\emph{Step 5 (the extremum form).} For $\beta>0$ apply Theorem~\ref{thm:inference-zk:rs-action} to $\nu=\mu\circ(\beta\,\cdot)^{-1}$, the law of $x=\beta h$: $\Phi_{\mathrm{RS}}$ has a maximizer $m^*$ solving $m^*=\mathbb E\tanh(x+\beta m^*)$, and $\sup_m\inf_{\hat m}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*)=\Phi^*$.
+\emph{Step 5 (the extremum form).} Apply Theorem~\ref{thm:inference-zk:rs-action} to $\nu=\mu\circ(\beta\,\cdot)^{-1}$, the law of $x=\beta h$: $\Phi_{\mathrm{RS}}$ has a maximizer $m^*$ solving $m^*=\mathbb E\tanh(x+\beta m^*)$, and $\sup_m\inf_{\hat m}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*)=\Phi^*$.
+\end{proof}
+
+\begin{theorem}[The limit for fixed fields, and almost sure convergence]\label{thm:inference-zk:free-entropy-limit-fixed}
+  \lean{SpinGlasses.inv_mul_log_rfimPartition_le,
+        SpinGlasses.exists_finset_Icc_net_mul_sq_div_two_lt,
+        SpinGlasses.tendsto_inv_mul_log_rfimPartition_of_tendsto,
+        SpinGlasses.lipschitzWith_inv_mul_sum_log_two_mul_cosh,
+        SpinGlasses.ae_tendsto_inv_mul_log_rfimPartition}
+  \leanok
+  \uses{thm:inference-zk:guerra-lower-bound, thm:inference-zk:guerra-upper-bound}
+\zksource{Chapter 2, Section~2.3 (a stronger form; the notes state the limit of the mean)}
+Let $\beta\ge0$. (i) For each $N$ let $h^{(N)}\in\mathbb R^N$ be arbitrary fixed fields such that, for every $m\in\mathbb R$,
+$\frac1N\sum_i\log2\cosh(\beta(h^{(N)}_i+m))\to\Lambda(m)$. Then
+\[
+\frac1N\log Z_N(\beta,h^{(N)})\ \longrightarrow\ \sup_{m\in\mathbb R}\Big(\Lambda(m)-\frac{\beta m^2}2\Big).
+\]
+(ii) Let $h_0,h_1,\dots$ be pairwise independent, identically distributed random fields with $\mathbb E|h_0|<\infty$. Then, almost surely,
+\[
+\frac1N\log Z_N(\beta,(h_0,\dots,h_{N-1}))\ \longrightarrow\ \sup_{m\in\mathbb R}\Big(\mathbb E\log2\cosh(\beta(h_0+m))-\frac{\beta m^2}2\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Part (i).} For every $m$ and $N\ge1$ the lower bound of Theorem~\ref{thm:inference-zk:guerra-lower-bound} for a fixed field is
+$\frac1N\sum_i\log2\cosh(\beta(h_i+m))-\frac{\beta m^2}2\le\frac1N\log Z_N$. Let $(m_j)_{j\in J}$ be a finite $\delta$-net of $[-1,1]$. If
+$\frac1N\sum_i\log2\cosh(\beta(h_i+m_j))-\frac{\beta m_j^2}2\le S$ for every $j$, the first bound of
+Theorem~\ref{thm:inference-zk:guerra-upper-bound} gives $\frac1N\log Z_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+S$.
+With the one-point net $\{0\}$ and $\delta=1$, the two bounds give $\Lambda(m)-\frac{\beta m^2}2\le\frac\beta2+\Lambda(0)$, so the supremum $S^*$ is finite.
+The lower bound gives $\liminf\ge S^*$. For $\eta>0$ take a net with $\beta\delta^2/2<\eta$; for large $N$ the hypothesis on the finitely many $m_j$
+holds with $S=S^*+\eta$, so $\limsup\le S^*+2\eta$.
+
+\emph{Part (ii).} By the strong law of large numbers, almost surely the averages in (i) converge to $\Lambda(q)=\mathbb E\log2\cosh(\beta(h_0+q))$ for all
+rational $q$ at once. The averages are $\beta$-Lipschitz functions of $m$, uniformly in $N$, and $\Lambda$ is continuous, so the convergence holds
+for every real $m$. Apply (i).
 \end{proof}
 
 \begin{proposition}[The interpolation at fixed magnetization; Section~2.3.2]\label{prop:inference-zk:constrained-interpolation}
@@ -2505,7 +2567,8 @@ Theorem~\ref{thm:inference-zk:cavity-ratio}. \emph{Lean names:}
 (a) \emph{Printed} (source text, lines~1297--1298): ``$\Phi(\beta,\Delta)\triangleq\lim_N\mathbb E_h\Phi_N$'' and
 ``$\Phi_N$ converges in probability to $\Phi$''. \emph{Correct:} Theorem~7 shows only that
 $\Phi_N-\mathbb E\Phi_N\to0$ in $L^2$. Convergence to a constant also needs the existence of the limit of
-$\mathbb E\Phi_N$, which the notes do not show at this point. (b) \emph{Printed} (line~1298): ``the probability to
+$\mathbb E\Phi_N$, which the notes do not show at this point. Theorem~\ref{thm:inference-zk:free-entropy-limit-fixed} proves
+more than the printed claim for $\beta\ge0$: $\Phi_N$ converges almost surely, for every field law with a finite first moment. (b) \emph{Printed} (line~1298): ``the probability to
 have a deviation larger than the variance is exponentially low''. \emph{Correct (not proved in the notes):} the
 function $h\mapsto\Phi_N(h,\beta)$ is $\beta/\sqrt N$-Lipschitz (its gradient has norm at most $\beta/\sqrt N$, by the
 same Gibbs-average bound as above), so Gaussian concentration gives
