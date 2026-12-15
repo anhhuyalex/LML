@@ -109,29 +109,6 @@ private lemma two_mul_ofReal_add_ofReal_mul_two_mul (a b : ℝ) (x : ℝ≥0∞)
     ENNReal.ofReal_ofNat, h4]
   ring
 
-/-- **The quadratic transport cost is bounded by the second moments** about any point `a`:
-`Δ(μ, ρ) ≤ 2 (∫ d(x, a)² dμ + ∫ d(x, a)² dρ)`. -/
-theorem transportCost_edist_sq_le_two_mul_lintegral_add {X : Type*} [MeasurableSpace X]
-    [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X] [StandardBorelSpace X]
-    (μ ρ : Measure X) [IsProbabilityMeasure μ] [IsProbabilityMeasure ρ] (a : X) :
-    transportCost (fun x y : X => edist x y ^ 2) μ ρ ≤
-      2 * (∫⁻ x, edist x a ^ 2 ∂μ + ∫⁻ x, edist x a ^ 2 ∂ρ) := by
-  have : Nonempty X := ⟨a⟩
-  have hm : Measurable (Function.uncurry fun x y : X => edist x y ^ 2) :=
-    measurable_edist.pow_const 2
-  rw [← transportCost_dirac_right hm μ a, ← transportCost_dirac_right hm ρ a,
-    transportCost_edist_sq_comm ρ]
-  exact transportCost_edist_sq_le_two_mul_add μ (Measure.dirac a) ρ
-
-/-- Two probability measures at quadratic transport cost zero are equal. -/
-theorem eq_of_transportCost_edist_sq_eq_zero {X : Type*} [MeasurableSpace X]
-    [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X] {μ ρ : Measure X}
-    [IsProbabilityMeasure μ] [IsProbabilityMeasure ρ]
-    (h : transportCost (fun x y : X => edist x y ^ 2) μ ρ = 0) : μ = ρ := by
-  have hW1 := transportCost_edist_sq_le μ ρ
-  rw [h, nonpos_iff_eq_zero, sq_eq_zero_iff] at hW1
-  exact eq_of_transportCost_edist_eq_zero hW1
-
 /-- The law of `(1 + S)⁻¹` is carried by `[0, 1]` when `S ≥ 0` almost surely. -/
 theorem measure_map_inv_one_add_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {S : Ω → ℝ} (hS : AEMeasurable S P) (h0 : ∀ᵐ ω ∂P, 0 ≤ S ω) :
@@ -154,7 +131,7 @@ theorem lintegral_enorm_inv_sum_pow_four_le {ι : Type*} [Fintype ι] {γ s : �
       ENNReal.ofReal (2 * (2 * exp 1 * γ / s) ^ 4) := by
   have hγ0 : 0 < γ := one_pos.trans_le hγ
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Icc (0 : ℝ) 1 :=
-    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos _).le.trans ht.1, ht.2⟩
+    (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Ioc_subset_Icc_self ht
   have hθs : 2 * (4 : ℝ) ≤ (2 * γ)⁻¹ * s := by
     rw [← div_eq_inv_mul, le_div_iff₀ (by positivity)]
     linarith
@@ -198,8 +175,7 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
   have hfm : Measurable fun a : Fin M → ℝ => (∑ l : Fin M, a l * u l)⁻¹ := by fun_prop
   have hprob : IsProbabilityMeasure law := inferInstance
   have h01 : ∀ᵐ t ∂weightLaw[β * N], t ∈ Icc (0 : ℝ) 1 :=
-    (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht =>
-      ⟨(exp_pos _).le.trans ht.1, ht.2⟩
+    (ae_map_exp_neg_mul (by positivity)).mono fun _ ht => Ioc_subset_Icc_self ht
   have hbox_Q := ae_forall_mem_Icc_pi (ι := Fin M) h01
   have hsupp : law (Ici (0 : ℝ)) = 1 := by
     rw [Measure.map_apply hfm measurableSet_Ici, ← measure_univ (μ := Q)]
@@ -419,7 +395,7 @@ private theorem exists_empirical_approx_rowRatio_seq
         have hpt : ∀ l : Fin (M_s k),
             edist (u_s k l) (w' k l) ^ 2 ≤ ENNReal.ofReal (t k ^ 2) := by
           intro l
-          rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+          rw [Real.edist_sq_eq_ofReal]
           refine ENNReal.ofReal_le_ofReal ?_
           have hdiff : u_s k l - w' k l = t k * (1 - w' k l) := by simp only [u_s]; ring
           rw [hdiff, mul_pow]
@@ -850,7 +826,7 @@ theorem transportCost_edist_sq_inv_one_add_blockRepeat_le
       have : 0 ≤ ∑ k : Fin N, Y' (x k) * w k :=
         sum_nonneg fun k _ => mul_nonneg (sum_nonneg fun _ _ => (exp_pos _).le) (hw0 k)
       linarith
-    rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+    rw [Real.edist_sq_eq_ofReal]
     refine ENNReal.ofReal_le_ofReal ?_
     have hdiff : |(S x)⁻¹ - (S' x)⁻¹| ≤ ∑ k : Fin N, w k * D (x k) := by
       rw [show (S x)⁻¹ - (S' x)⁻¹ = (S' x - S x) / (S x * S' x) by field_simp,
@@ -1235,8 +1211,7 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(θ k) ≤ 1 := fun k => by
     have hprob : IsProbabilityMeasure (θ k) := inferInstance
     have h01 : ∀ᵐ t ∂weightLaw[β * N_s k], t ∈ Icc (0 : ℝ) 1 :=
-      (ae_map_exp_neg_mul_mem_Icc (by positivity)).mono fun _ ht =>
-        ⟨(exp_pos _).le.trans ht.1, ht.2⟩
+      (ae_map_exp_neg_mul (by positivity)).mono fun _ ht => Ioc_subset_Icc_self ht
     have hsupp : (θ k) (Icc (0 : ℝ) 1) = 1 :=
       measure_map_inv_one_add_Icc (S := fun a => ∑ i, a i * w_s k i)
         (Measurable.aemeasurable (by fun_prop))

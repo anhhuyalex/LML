@@ -1523,6 +1523,33 @@ end Assignment
 
 open scoped SpinGlasses.Assignment
 
+/-- The law of an i.i.d. weight matrix at scale `γ` is the image of the law of an i.i.d. cost
+matrix, with costs uniform on `[0, 1]`, under `c ↦ exp (-γ c)`. -/
+theorem weightMatrixLaw_eq_map_costs (ι κ : Type*) [Fintype ι] [Fintype κ] (γ : ℝ) :
+    weightMatrixLaw[ι, κ, γ] =
+      (Measure.pi fun _ : ι => Measure.pi fun _ : κ => volume.restrict (Set.Icc (0 : ℝ) 1)).map
+        fun c i j => exp (-(γ * c i j)) := by
+  have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  have hrow : Measure.pi (fun _ : κ => weightLaw[γ]) =
+      (Measure.pi fun _ : κ => volume.restrict (Set.Icc (0 : ℝ) 1)).map
+        fun r j => exp (-(γ * r j)) :=
+    (Measure.pi_map_pi fun _ =>
+      (by fun_prop : Measurable fun x : ℝ => exp (-(γ * x))).aemeasurable).symm
+  rw [hrow]
+  exact (Measure.pi_map_pi fun _ => (by fun_prop : Measurable fun (r : κ → ℝ) (j : κ) =>
+    exp (-(γ * r j))).aemeasurable).symm
+
+/-- Expectations over the weight matrix are expectations over the cost matrix. -/
+theorem integral_weightMatrixLaw_eq_integral_costs {ι κ E : Type*} [Fintype ι] [Fintype κ]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (γ : ℝ) {g : (ι → κ → ℝ) → E}
+    (hg : StronglyMeasurable g) :
+    ∫ a, g a ∂weightMatrixLaw[ι, κ, γ] = ∫ c : ι → κ → ℝ, g (fun i j => exp (-(γ * c i j)))
+      ∂(Measure.pi fun _ => Measure.pi fun _ => volume.restrict (Set.Icc (0 : ℝ) 1)) := by
+  rw [weightMatrixLaw_eq_map_costs]
+  exact integral_map
+    (by fun_prop : Measurable fun (c : ι → κ → ℝ) i j => exp (-(γ * c i j))).aemeasurable
+    hg.aestronglyMeasurable
+
 /-- **Expected scale-shift energy bound (notes (1.1)):**
 For `n ≤ m` and `0 ≤ γ₀ < γ₁`, letting `G(γ) = ∫ log Z ∂weightMatrixLaw[Fin n, Fin m, γ]` and
 `meanCost[n, m, γ] = E⟨∑ i, c i (σ i)⟩_γ` (expected Gibbs average of the total cost), we have
@@ -1554,25 +1581,13 @@ theorem assignment_scale_shift_bounds {n m : ℕ} (hnm : n ≤ m) {γ₀ γ₁ :
   have hmat_meas : ∀ γ : ℝ,
       Measurable (fun (c : Fin n → Fin m → ℝ) (i : Fin n) (j : Fin m) => exp (-(γ * c i j))) :=
     fun γ => by fun_prop
-  have hlog_eq : ∀ γ : ℝ, 0 ≤ γ →
+  have hlog_eq (γ : ℝ) :
       (∫ a : Fin n → Fin m → ℝ, log (Z[a](Finset.univ, Finset.univ))
           ∂weightMatrixLaw[Fin n, Fin m, γ]) =
         ∫ c : Fin n → Fin m → ℝ,
-          log (Z[fun i j => exp (-(γ * c i j))](Finset.univ, Finset.univ)) ∂U := fun γ _ => by
-    have hmap : weightMatrixLaw[Fin n, Fin m, γ] = U.map (fun c i j => exp (-(γ * c i j))) := by
-      have hφ : Measurable (fun x : ℝ => exp (-(γ * x))) := by fun_prop
-      have hrow : Measure.pi (fun _ : Fin m => weightLaw[γ]) =
-          (Measure.pi fun _ : Fin m => volume.restrict (Icc (0 : ℝ) 1)).map
-            (fun r j => exp (-(γ * r j))) :=
-        (Measure.pi_map_pi fun _ => hφ.aemeasurable).symm
-      change Measure.pi (fun _ : Fin n => Measure.pi fun _ : Fin m => weightLaw[γ]) = _
-      simp_rw [hrow]
-      exact (Measure.pi_map_pi fun _ =>
-        (by fun_prop : Measurable fun (r : Fin m → ℝ) (j : Fin m) =>
-          exp (-(γ * r j))).aemeasurable).symm
-    rw [hmap]
-    exact integral_map (hmat_meas γ).aemeasurable
-      ((measurable_embeddingSum _ _).log).aestronglyMeasurable
+          log (Z[fun i j => exp (-(γ * c i j))](Finset.univ, Finset.univ)) ∂U :=
+    integral_weightMatrixLaw_eq_integral_costs γ
+      (measurable_embeddingSum _ _).log.stronglyMeasurable
   have hint_log : ∀ γ : ℝ, 0 ≤ γ →
       Integrable (fun c : Fin n → Fin m → ℝ =>
         log (Z[fun i j => exp (-(γ * c i j))](Finset.univ, Finset.univ))) U := fun γ hγ0 => by
@@ -1618,7 +1633,7 @@ theorem assignment_scale_shift_bounds {n m : ℕ} (hnm : n ≤ m) {γ₀ γ₁ :
         _ = (n : ℝ) := by simp
     rw [Real.norm_eq_abs, abs_of_nonneg (div_nonneg hnum_nn hZpos.le)]
     exact (div_le_iff₀ hZpos).2 hnum_le
-  rw [hlog_eq γ₁ hγ₁, hlog_eq γ₀ hγ₀, ← integral_sub (hint_log γ₁ hγ₁) (hint_log γ₀ hγ₀),
+  rw [hlog_eq γ₁, hlog_eq γ₀, ← integral_sub (hint_log γ₁ hγ₁) (hint_log γ₀ hγ₀),
     ← integral_const_mul, ← integral_const_mul]
   exact ⟨integral_mono ((hint_cost γ₀).const_mul _) ((hint_log γ₁ hγ₁).sub (hint_log γ₀ hγ₀))
       fun c => (log_embeddingSum_exp_sub_bounds hnm c hγ).1,
@@ -2182,13 +2197,9 @@ theorem not_tendsto_freeEnergy_fixedPoint {α : ℝ} (hα : 0 < α) :
   refine ⟨K₁, L₁, L₂, min β₀ (α / 80), lt_min hβ₀ (by positivity), fun β hβ => ?_⟩
   obtain ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hν2, hA, hB, huniq, -, -, hu, hw⟩ :=
     H β ⟨hβ.1, hβ.2.trans (min_le_left _ _)⟩
-  have hα₀ : min α 1 / 4 < α / (1 + α) := by
-    rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 4) (by positivity)]
-    rcases le_total α 1 with h | h
-    · rw [min_eq_left h]; nlinarith
-    · rw [min_eq_right h]; nlinarith
   obtain ⟨hμ_pos, hμ_log, hν_pos, -, hν_log, hnot⟩ := not_tendsto_freeEnergy_of_fixedPoint hα hβ.1
-    (hβ.2.trans (min_le_right _ _)) hα₀ le_rfl hμs hμm hνs hν2 hA hu hw
+    (hβ.2.trans (min_le_right _ _)) (min_one_div_four_lt_div_one_add hα) le_rfl hμs hμm hνs hν2 hA
+    hu hw
   exact ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hA, hB, huniq, hμ_pos, hμ_log, hν_pos, hν_log, hnot⟩
 
 /-- Clamped logarithm `x ↦ log (max δ (min R x))` is `δ⁻¹`-Lipschitz for `δ > 0`. -/

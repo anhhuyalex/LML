@@ -72,7 +72,7 @@ private theorem integral_rpow_neg_four_of_measurePreserving_weightLaw
   have hθs : 8 ≤ (2 * γ)⁻¹ * s := by
     rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Icc (0 : ℝ) 1 :=
-    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos (-γ)).le.trans ht.1, ht.2⟩
+    (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Ioc_subset_Icc_self ht
   obtain ⟨hpos_w, hint_w, hle_w⟩ := integral_rpow_neg_sum_mul_pi_le (ι := ι) h01
     (by positivity : (0 : ℝ) ≤ (2 * γ)⁻¹)
     (fun t ht => integral_exp_neg_mul_map_exp_neg_mul_le hγ ht) hu0 hu1 hs (q := 4)
@@ -312,7 +312,7 @@ theorem transportCost_edist_sq_inv_sum_blockRepeat_le
       (hS'_neg4 u hu0 hu1 (by linarith)).1] with x hS0 hS'0
     have hS0' : 0 < S x := hS0
     have hS'0' : 0 < S' x := hS'0
-    rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+    rw [Real.edist_sq_eq_ofReal]
     refine ENNReal.ofReal_le_ofReal ?_
     rw [show (S x)⁻¹ - (S' x)⁻¹ = (S' x - S x) / (S x * S' x) by field_simp, div_pow, mul_pow]
     refine div_le_div_of_nonneg_right ?_ (by positivity)
@@ -459,7 +459,7 @@ private theorem lintegral_sq_sum_sub_mul_div_sq_mul_sq_le
     rw [Measure.pi_map_pi fun _ =>
       (by fun_prop : Measurable fun t : ℝ => exp (-(γ * t))).aemeasurable]
   have h01 : ∀ᵐ t ∂weightLaw[γ], t ∈ Icc (0 : ℝ) 1 :=
-    (ae_map_exp_neg_mul_mem_Icc hγ0.le).mono fun _ ht => ⟨(exp_pos (-γ)).le.trans ht.1, ht.2⟩
+    (ae_map_exp_neg_mul hγ0.le).mono fun _ ht => Ioc_subset_Icc_self ht
   have hθs : 12 ≤ (2 * γ)⁻¹ * s := by
     rw [← div_eq_inv_mul]; exact (le_div_iff₀ (by positivity)).2 (by linarith)
   have hprop := integral_sq_div_sq_mul_sq_le (ι := ι) h01
@@ -622,9 +622,8 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
           (S x ^ 2 * Stilde x ^ 2)) := by
     filter_upwards [hbox, hSpos, hStpos, hSt_le_S'] with x hx hS0 hSt0 hStS'
     have hS'0 : 0 < S' x := hSt0.trans_le hStS'
-    rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs,
-      ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_mul zero_le_two,
-      ← ENNReal.ofReal_add (by positivity) (by positivity)]
+    rw [Real.edist_sq_eq_ofReal, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two,
+      ← ENNReal.ofReal_mul zero_le_two, ← ENNReal.ofReal_add (by positivity) (by positivity)]
     refine ENNReal.ofReal_le_ofReal ?_
     have hdiff : (S x)⁻¹ - (S' x)⁻¹ = (S' x - S x) / (S x * S' x) := by field_simp
     rw [hdiff, div_pow, mul_pow]
@@ -919,8 +918,7 @@ private theorem transportCost_edist_sq_inv_sum_blockRepeat_le_const
         (QRep.map fun a => (∑ k : Fin K, a k * u (e.symm k).1)⁻¹) ≤
       ENNReal.ofReal (K_blk / (N : ℝ)) := by
   intro C4 K_blk Q QRep
-  have hN0 : 0 < (N : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
+  have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
   have hNpos : 0 < N := Nat.cast_pos.1 hN0
   have hMpos : 0 < M := hNpos.trans_le hNM
   have hM0 : 0 < (M : ℝ) := Nat.cast_pos.2 hMpos
@@ -1006,10 +1004,8 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
   let L₂ : ℝ := 4 * (16 * C4 * κ + 160 * C6 * (α / 160) * κ ^ 2)
   refine ⟨K₁, L₁, L₂, by positivity, by positivity, by positivity, ?_⟩
   intro β hβ0 hβ N M N' M' hN hN' hNM hMκ hN'M' hM'κ u hu0 hu1 u' hu0' hu1' hmean hmean' Q Q'
-  have hN0 : 0 < (N : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
-  have hN'0 : 0 < (N' : ℝ) := by
-    by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hβ0.le h]
+  have hN0 : 0 < (N : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN)
+  have hN'0 : 0 < (N' : ℝ) := (mul_pos_iff_of_pos_left hβ0).1 (one_pos.trans_le hN')
   have hNpos : 0 < N := Nat.cast_pos.1 hN0
   have hN'pos : 0 < N' := Nat.cast_pos.1 hN'0
   have hMpos : 0 < M := hNpos.trans_le hNM
@@ -1103,7 +1099,7 @@ theorem exists_transportCost_edist_sq_inv_sum_le (α κ : ℝ) (hα : 0 < α) (h
     rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_inv_of_pos hMM'pos,
       ENNReal.ofReal_natCast, ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
     congr 1; refine sum_congr rfl fun k _ => ?_
-    rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+    rw [Real.edist_sq_eq_ofReal]
   have hγ12 : 1 ≤ β * N * M' :=
     one_le_mul_of_one_le_of_one_le hN (Nat.one_le_cast.2 hM'pos)
   have hγ21 : 1 ≤ β * N' * M :=

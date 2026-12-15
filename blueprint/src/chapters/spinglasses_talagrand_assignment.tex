@@ -507,6 +507,51 @@ $[e,\infty)$; the Lean proof uses $e^y\ge1+y$ instead, which avoids a derivative
 weighted sums below assume (gate G2 of the plan: explicit hypotheses with the same shapes).
 \end{remark}
 
+\begin{lemma}[Integrals of $\log y$ against $t/(1+ty)$]\label{lem:sg-tal:assign-log-kernel-integral}
+\lean{abs_div_one_add_mul_sub_le,
+  Real.integral_mul_div_one_add_mul_mem_Icc, Real.abs_integral_mul_div_one_add_mul_sub_le,
+  Real.integral_mul_div_one_add_mul_sub_mem_Icc, Real.integral_neg_log_zero_left,
+  Real.integral_div_one_add_mul, Real.integral_neg_log_mul_div_one_add_mul_mem_Icc,
+  Real.abs_integral_neg_log_mul_div_one_add_mul_sub_le,
+  Real.integral_neg_log_mul_div_one_add_mul_sub_mem_Icc,
+  Real.integral_comp_exp_neg_mul_mul_exp_neg, Real.integral_comp_exp_neg_mul_div_one_add,
+  Real.integral_mul_exp_neg_mul_div_one_add}
+\leanok
+\talsource{Not in the book; needed for the energy term missing in (7.13)}
+For $0\le a\le1$ and $t\ge0$ let
+$g_{(a)}(t)=\int_a^1(-\log y)\,\dfrac{t}{1+ty}\,\mathrm dy$, and let $g=g_{(0)}$.
+\begin{enumerate}
+\item $0\le g_{(a)}(t)\le t$, and $|g_{(a)}(t)-g_{(a)}(s)|\le|t-s|$ for $s,t\ge0$.
+\item For $\gamma\ge0$, $0\le g(t)-g_{(e^{-\gamma})}(t)\le t(1+\gamma)e^{-\gamma}$.
+\item For $\gamma>0$, $R\ge0$, and $X$ uniform on $[0,1]$ with the weight $a=e^{-\gamma X}$,
+  \[
+    \mathbb E\Big[\gamma X\,\frac{aR}{1+aR}\Big]=\frac1\gamma\,g_{(e^{-\gamma})}(R).
+  \]
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (the kernel).} For $s,t,y\ge0$,
+\[
+  \frac{t}{1+ty}-\frac{s}{1+sy}=\frac{t-s}{(1+ty)(1+sy)},
+\]
+and both factors of the denominator are at least $1$. So the left side is at most $|t-s|$ in absolute
+value, and the case $s=0$ gives $0\le t/(1+ty)\le t$.
+
+\emph{Step 2 (item 1).} Multiply the bounds of Step~1 by $-\log y\ge0$ and integrate over $[a,1]$.
+Since $\int_0^b(-\log y)\,\mathrm dy=b(1-\log b)$, the factor $\int_a^1(-\log y)\,\mathrm dy$ is at
+most $\int_0^1(-\log y)\,\mathrm dy=1$.
+
+\emph{Step 3 (item 2).} The difference is $\int_0^{e^{-\gamma}}(-\log y)\,t/(1+ty)\,\mathrm dy$. By
+Step~1 it lies between $0$ and $t\int_0^{e^{-\gamma}}(-\log y)\,\mathrm dy=t\,e^{-\gamma}(1+\gamma)$.
+
+\emph{Step 4 (item 3).} Substitute $y=e^{-\gamma x}$ in $\int_0^1\gamma x\,
+\dfrac{e^{-\gamma x}R}{1+e^{-\gamma x}R}\,\mathrm dx$. Then $\gamma x=-\log y$ and
+$\mathrm dy=-\gamma y\,\mathrm dx$, so $y\,\mathrm dx$ becomes $\gamma^{-1}\mathrm dy$ on
+$[e^{-\gamma},1]$.
+\end{proof}
+
 \subsection{Random weighted sums}
 
 The statements are in \texttt{ForMathlib/Probability/Moments/NegativeMoment.lean} and
@@ -1218,6 +1263,146 @@ at most $1$) and $M(M-1)$ off-diagonal terms, which are all equal by column exch
 Lemma~\ref{lem:sg-tal:assign-tent-bound} on $[0,1]$ (resp.\ $[0,b]$ for the truncated row ratios).
 \end{proof}
 
+\begin{lemma}[Mean square of an average of exchangeable variables]\label{lem:sg-tal:assign-exchangeable-average}
+\lean{MeasureTheory.integral_sq_average_sub_eq,
+  MeasureTheory.integral_sq_average_sub_eq_of_exchangeable,
+  SpinGlasses.integral_sq_average_colRatio_sub_eq,
+  SpinGlasses.integral_sq_average_rowRatio_sub_eq}
+\leanok
+\uses{thm:sg-tal:assign-exchangeability}
+\talsource{Proof of Corollary~7.5.5}
+Let $(X_j)_{j\in T}$ and $B$ be random variables with integrable products
+$(X_j-B)(X_{j'}-B)$. Suppose that every permutation $\sigma$ of $T$ is realized by a
+measure-preserving map $\Phi$ with $X_j\circ\Phi=X_{\sigma(j)}$ for all $j\in T$ and $B\circ\Phi=B$. Then
+for any two distinct $j_1,j_2\in T$
+\[
+  \mathbb E\Big(\frac1{|T|}\sum_{j\in T}X_j-B\Big)^2
+  =\frac1{|T|}\,\mathbb E(X_{j_1}-B)^2
+  +\Big(1-\frac1{|T|}\Big)\mathbb E(X_{j_1}-B)(X_{j_2}-B).
+\]
+This applies to $X_j=f(u(j))$ and $B=\int f\,\mathrm d\bar\mu_N$, and to $X_i=f(w(i))$ and
+$B=\int f\,\mathrm d\bar\nu_N$, for every bounded measurable $f$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (equal terms).} Let $\sigma$ be the transposition of $j$ and $j_1$. The map $\Phi$ gives
+$\mathbb E(X_j-B)^2=\mathbb E(X_{j_1}-B)^2$. For $j\ne j'$, apply first this transposition and then
+the one of the image of $j'$ and $j_2$, which fixes $j_1$. This gives
+$\mathbb E(X_j-B)(X_{j'}-B)=\mathbb E(X_{j_1}-B)(X_{j_2}-B)$.
+
+\emph{Step 2 (expansion).} The left side is $|T|^{-2}\sum_{j,j'\in T}\mathbb E(X_j-B)(X_{j'}-B)$. It has
+$|T|$ diagonal terms and $|T|(|T|-1)$ off-diagonal terms.
+
+\emph{Step 3 (the ratios).} Permuting the columns of the weight matrix preserves its law
+(Theorem~\ref{thm:sg-tal:assign-exchangeability}), permutes the ratios $u(j)$, and does not change
+$w$, so it does not change $\int f\,\mathrm d\bar\mu_N$. The argument for the rows is the same.
+\end{proof}
+
+\begin{lemma}[Uniformly continuous test functions]\label{lem:sg-tal:assign-uniformly-continuous-test}
+\lean{UniformContinuousOn.exists_enorm_sub_le_add_mul_edist_pow,
+  MeasureTheory.enorm_integral_sub_le_add_mul_transportCost,
+  UniformContinuousOn.exists_enorm_integral_sub_le_add_mul_transportCost,
+  UniformContinuousOn.tendsto_integral_sq_norm_integral_sub_of_tendsto_transportCost}
+\leanok
+\uses{lem:sg-tal:assign-transport-w1}
+\talsource{Used for Corollary~7.5.5; (7.61) is the Lipschitz case}
+Let $f$ be uniformly continuous and bounded on a measurable subset $A$ of a metric space. For every
+$\varepsilon>0$ there is a constant $K$ such that, for all probability measures $\mu,\nu$ carried by $A$,
+\[
+  \Big|\int f\,\mathrm d\mu-\int f\,\mathrm d\nu\Big|\le\varepsilon+K\,\Delta(\mu,\nu).
+\]
+Consequently, if $\mu_N,\nu_N$ are random probability measures carried by $A$ almost surely and
+$\int^{-}\Delta(\mu_N,\nu_N)\,\mathrm dP_N\to0$, then
+$\mathbb E(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\nu_N)^2\to0$.
+\end{lemma}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (pointwise bound).} Let $|f|\le C$ on $A$, and let $\delta\in(0,1]$ be such that
+$|f(x)-f(y)|\le\varepsilon$ for $x,y\in A$ with $d(x,y)<\delta$. If $d(x,y)\ge\delta$, then
+$|f(x)-f(y)|\le2C\le2C\delta^{-2}d(x,y)^2$. So $|f(x)-f(y)|\le\varepsilon+K\,d(x,y)^2$ on $A$ with
+$K=2C\delta^{-2}$.
+
+\emph{Step 2 (integration).} For a coupling $\pi$ of $\mu$ and $\nu$,
+\[
+  \Big|\int f\,\mathrm d\mu-\int f\,\mathrm d\nu\Big|\le\int|f(x)-f(y)|\,\mathrm d\pi
+  \le\varepsilon+K\int d(x,y)^2\,\mathrm d\pi.
+\]
+Take the infimum over $\pi$.
+
+\emph{Step 3 (random measures).} The difference $D_N=\int f\,\mathrm d\mu_N-\int f\,\mathrm d\nu_N$
+satisfies $|D_N|\le2C$. So $\mathbb E D_N^2\le2C\,\mathbb E|D_N|
+\le2C(\varepsilon+K\int^{-}\Delta(\mu_N,\nu_N)\,\mathrm dP_N)$. Let $N\to\infty$ and then
+$\varepsilon\to0$.
+\end{proof}
+
+\begin{proposition}[Lemma~7.5.4 and Corollary~7.5.5 for continuous functions]\label{prop:sg-tal:assign-cor-7-5-5-continuous}
+\lean{SpinGlasses.tendsto_integral_sq_integral_empirical_u_sub_bar_u,
+  SpinGlasses.eventually_abs_integral_mul_sub_bar_u_le,
+  SpinGlasses.tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc,
+  SpinGlasses.eventually_abs_integral_mul_sub_bar_w_trunc_le}
+\leanok
+\uses{prop:sg-tal:assign-cor-7-5-6, lem:sg-tal:assign-exchangeable-average,
+  lem:sg-tal:assign-uniformly-continuous-test}
+\talsource{Lemma~7.5.4, (7.66); Corollary~7.5.5, (7.68); and their truncated row-ratio analogues}
+Let $\alpha>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$ and the weight scale $\beta N$.
+\begin{enumerate}
+\item Let $0<\beta\le\min(\alpha/80,2)$ and let $f$ be continuous on $[0,1]$. Then
+  \[
+    \lim_{N\to\infty}\mathbb E\Big(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\bar\mu_N\Big)^2=0,
+  \]
+  and
+  \[
+    \lim_{N\to\infty}\max_{j_1\ne j_2}\Big|\mathbb E\Big(f(u(j_1))-\int f\,\mathrm d\bar\mu_N\Big)
+    \Big(f(u(j_2))-\int f\,\mathrm d\bar\mu_N\Big)\Big|=0.
+  \]
+\item Let $0<\beta\le\alpha/80$, $b>0$ and let $f$ be continuous on $[0,b]$. The same two limits hold
+  for the truncated row ratios $\min(w(i),b)$ in place of $u(j)$, with $\nu_{N,b}$ and
+  $\bar\nu_{N,b}$ in place of $\mu_N$ and $\bar\mu_N$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+The argument is the same for columns and for rows; it is given here for the columns.
+
+\emph{Step 1 (the first limit).} Almost surely all ratios $u(j)$ lie in $[0,1]$, and
+$\bar\mu_N$ is the law of $(1+\sum_ka_kw(k))^{-1}\in[0,1]$. So both measures are carried by $[0,1]$.
+By Proposition~\ref{prop:sg-tal:assign-cor-7-5-6}, $\int^{-}\Delta(\mu_N,\bar\mu_N)\,\mathrm dP_N\to0$.
+The function $f$ is uniformly continuous and bounded on $[0,1]$, so
+Lemma~\ref{lem:sg-tal:assign-uniformly-continuous-test} gives the limit.
+
+\emph{Step 2 (the second limit).} Let $|f|\le C$ on $[0,1]$. Extend $f$ to a bounded continuous
+function on $\mathbb R$, constant on each side of $[0,1]$; this changes nothing almost surely. Let
+$A_N$ be the expectation of Step~1, and let $D_N$ and $O_N$ be the diagonal and the off-diagonal
+expectation for the pair $(j_1,j_2)$. By Lemma~\ref{lem:sg-tal:assign-exchangeable-average},
+$A_N=M^{-1}D_N+(1-M^{-1})O_N$, where $0\le D_N\le4C^2$. For $M\ge2$ this gives
+\[
+  |O_N|\le2A_N+\frac{8C^2}{M}.
+\]
+The right side does not depend on the pair, and it tends to $0$ by Step~1.
+\end{proof}
+
+\begin{remark}[Comparison with the book: continuous test functions]\label{rem:sg-tal:assign-cor-7-5-5-continuous-comparison}
+\uses{prop:sg-tal:assign-cor-7-5-5-continuous}
+(1) \emph{Hypotheses the book assumes.} $f$ continuous on $\mathbb R$ and $\beta\le\beta(\alpha)$.
+(2) \emph{Needed and weakenable?} Continuity on $[0,1]$ (or on $[0,b]$) is enough, because the ratios
+take their values there. The range $\beta\le\min(\alpha/80,2)$ is explicit.
+(3) \emph{Shorter, stronger, or supplied?} The book proves (7.66) first, for a continuous $f$ and the
+last two columns, and deduces (7.68) from it by expanding the square. Here (7.66) and (7.68) are first
+proved with a rate for Lipschitz $f$ (Proposition~\ref{prop:sg-tal:assign-cor-7-5-6}). This gives
+Corollary~7.5.6, then (7.68) for continuous $f$, and then (7.66) for continuous $f$ from the same
+expansion read in the other direction. There is no circle, because the proof of Corollary~7.5.6 uses
+only Lipschitz functions. The limit in (7.66) is uniform over all pairs of distinct columns.
+(4) \emph{Differences recorded.} The order of the proofs; for continuous $f$ there is no rate. Two points
+of the book's proof of (7.66) are recorded in Section~\ref{sec:sg-tal:assign-errata}. It replaces
+$u_{N,M}(M)$ by a variable $u$ with $\mathbb E(u_{N,M}(M)-u)^2\le K/N$ inside $f$ without comment; for a
+continuous $f$ this needs the uniform continuity of $f$ on $[0,1]$, which
+Lemma~\ref{lem:sg-tal:assign-uniformly-continuous-test} supplies here. In the definition of $u_2'$ the
+sum over $k\le M$ is a sum over $k\le N$.
+\end{remark}
+
 \begin{proposition}[Propositions~7.5.9 and~7.5.10]\label{prop:sg-tal:assign-prop-7-5-9-10}
 \lean{SpinGlasses.limsup_lintegral_transportCost_empirical_u_le,
   SpinGlasses.limsup_lintegral_transportCost_empirical_w_le}
@@ -1288,9 +1473,100 @@ Lemma~7.5.12) into a single explicit permutation coupling
 (Lemma~\ref{lem:sg-tal:assign-perm-coupling}), avoiding Kantorovich duality (A.74) and Jensen's
 inequality for random measures; it also supplies the full truncation details that the book leaves
 as ``straightforward'' (line~16945), including the factors of $2$ from (7.72) that the book omits.
-(4) \emph{Differences recorded.} Expectations of $\Delta$ are lower integrals (gate~G6); Lemma~7.5.4
-and Corollary~7.5.5 are stated quantitatively for bounded Lipschitz test functions, which suffices
-for the tent-function partition bound of Lemma~\ref{lem:sg-tal:assign-tent-bound}.
+(4) \emph{Differences recorded.} Expectations of $\Delta$ are lower integrals (gate~G6). The proof uses
+Lemma~7.5.4 and Corollary~7.5.5 only for Lipschitz test functions, with a rate; the statements of the
+book for continuous functions are in
+Proposition~\ref{prop:sg-tal:assign-cor-7-5-5-continuous}.
+\end{remark}
+
+\begin{lemma}[Removing several rows and columns]\label{lem:sg-tal:assign-remove-rows-cols}
+\lean{SpinGlasses.colRatio_le_colRatio_of_subset_rows,
+  SpinGlasses.colRatio_le_colRatio_of_subset_cols,
+  SpinGlasses.sum_sq_sub_colRatio_le_of_subset, SpinGlasses.colRatio_comp_embedding,
+  MeasureTheory.transportCost_empiricalMeasure_le_of_embedding,
+  SpinGlasses.transportCost_empirical_colRatio_comp_embedding_le}
+\leanok
+\uses{lem:sg-tal:assign-cavity-monotonicity, lem:sg-tal:assign-ratio-bounds,
+  thm:sg-tal:assign-lemma-7-5-2}
+\talsource{Extends the pointwise content of (7.46) and (7.47) to any number of removals}
+Let $a$ be a matrix with positive entries, with row set $S$ and column set $T$, $|S|\le|T|$. Let
+$S'\subset S$ and $T'\subset T$ with $|S'|\le|T'|$, $T'\ne\emptyset$, and put $r=|S\setminus S'|$,
+$s=|T\setminus T'|$. Let $u(j)$ and $u'(j)$ be the column ratios of $(S,T)$ and of $(S',T')$. Then
+\[
+  \sum_{j\in T'}(u(j)-u'(j))^2\le r+s,\qquad
+  \Delta\Big(\frac1{|T|}\sum_{j\in T}\delta_{u(j)},\,\frac1{|T'|}\sum_{j\in T'}\delta_{u'(j)}\Big)
+  \le\frac{r+2s}{|T|}.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (monotonicity).} Let $v(j)$ be the ratios of $(S',T)$. Removing one row increases every
+column ratio, and removing one column decreases the ratio of every column that stays
+(Lemma~\ref{lem:sg-tal:assign-cavity-monotonicity}). By induction, $u(j)\le v(j)$ for $j\in T$ and
+$u'(j)\le v(j)$ for $j\in T'$.
+
+\emph{Step 2 (sums).} By (7.26) (Lemma~\ref{lem:sg-tal:assign-ratio-bounds}),
+$\sum_{j\in T}u(j)=|T|-|S|$, $\sum_{j\in T}v(j)=|T|-|S'|$ and $\sum_{j\in T'}u'(j)=|T'|-|S'|$. So
+\[
+  \sum_{j\in T'}(v(j)-u(j))\le\sum_{j\in T}(v(j)-u(j))=r,\qquad
+  \sum_{j\in T'}(v(j)-u'(j))\le\sum_{j\in T}v(j)-\sum_{j\in T'}u'(j)=s.
+\]
+All ratios lie in $[0,1]$, so $(u-u')^2\le|u-u'|\le(v-u)+(v-u')$. Sum over $j\in T'$.
+
+\emph{Step 3 (empirical measures).} Let $m=|T'|$. Couple the two measures so that $u(j)$ with $j\in T'$
+sends the mass $1/|T|$ to $u'(j)$, and each $u(j)$ with $j\notin T'$ sends the mass $1/(|T|m)$ to every
+$u'(k)$. The second marginal gives each $u'(k)$ the mass $1/|T|+s/(|T|m)=1/m$. The first part costs at
+most $(r+s)/|T|$ by Step~2. The second part has total mass $s/|T|$ and cost at most $1$ per unit of mass.
+\end{proof}
+
+\begin{proposition}[The empirical measure of a system without some rows]\label{prop:sg-tal:assign-empirical-row-removed}
+\lean{SpinGlasses.lintegral_weightMatrixLaw_le_lintegral_comp_embedding,
+  SpinGlasses.lintegral_transportCost_empirical_colRatio_le_of_embedding,
+  SpinGlasses.tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed}
+\leanok
+\uses{lem:sg-tal:assign-remove-rows-cols, lem:sg-tal:assign-transport-basic}
+\talsource{Not in the book; needed for the energy term missing in (7.13)}
+Let $\alpha\ge0$, $\beta\ge0$ and $M(N)=\lfloor N(1+\alpha)\rfloor$. Let $\rho_N$ be finite measures and
+$\mu$ a measure with
+\[
+  \int^{-}\Delta(\mu_N,\rho_N)\,\mathrm dP_N\to0\qquad\text{and}\qquad\Delta(\rho_N,\mu)\to0.
+\]
+Fix an integer $r\ge1$. Let $\eta_n$ be the empirical measure of the column ratios of the system with $n$
+rows, $M(n+1)$ columns and the weight scale $\beta(n+r)$. Then
+$\int^{-}\Delta(\mu,\eta_n)\,\mathrm dP\to0$ as $n\to\infty$.
+
+Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} gives the first hypothesis for $\rho_N=\mu'_N$, and
+Theorem~7.1.2 gives the second one.
+\end{proposition}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (a larger system).} Put $N=n+r$. The system of $\eta_n$ has the law of the subsystem of the
+$N\times M(N)$ system at scale $\beta N$ that consists of the first $n$ rows and the first $M(n+1)$
+columns. It is obtained by removing $r$ rows and $s_n=M(n+r)-M(n+1)\le\lceil r(1+\alpha)\rceil+1$ columns.
+
+\emph{Step 2 (deterministic comparison).} Almost surely all weights are positive. By
+Lemma~\ref{lem:sg-tal:assign-remove-rows-cols},
+$\Delta(\mu_N,\eta_n)\le(r+2s_n)/M(N)\le C/n$ with $C$ independent of $n$.
+
+\emph{Step 3 (conclusion).} Two applications of (7.72) give
+\[
+  \Delta(\mu,\eta_n)\le4\Delta(\mu,\rho_N)+4\Delta(\rho_N,\mu_N)+2\Delta(\mu_N,\eta_n).
+\]
+Integrate. The three terms tend to $0$ by the two hypotheses and Step~2.
+\end{proof}
+
+\begin{remark}[Comparison with the book: removed rows]\label{rem:sg-tal:assign-empirical-row-removed-comparison}
+\uses{prop:sg-tal:assign-empirical-row-removed}
+(1) \emph{Hypotheses the book assumes.} The book has no such statement. Its proof of Theorem~7.1.4 does
+not compute the energy term (Remark~\ref{rem:sg-tal:assign-errata-7-13}), and the limit of that term uses
+the system without one row, which is independent of the weights of this row.
+(2) \emph{Needed and weakenable?} The proposition needs no condition on $\beta$ and allows $\alpha=0$; the
+conditions on $\beta$ enter only through the two theorems that give its hypotheses.
+(3) \emph{Shorter, stronger, or supplied?} The bound treats all removals at once. A chain of single
+removals with (7.72) would lose a factor for each removal.
+(4) \emph{Differences recorded.} None.
 \end{remark}
 
 \section{The operators and the main theorem (Talagrand, Section~7.6)}\label{sec:sg-tal:assign-operators}
@@ -2326,6 +2602,12 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
 \item \textbf{Section 7.5, Lemma 7.5.2.} The proof treats distinct points only; Lean proves the
   general case for any measurable cost. Severity: skipped step.
   Remark~\ref{rem:sg-tal:assign-errata-7-5-2}.
+\item \textbf{Section 7.5, Lemma 7.5.4 and Corollary 7.5.5 (lines 16673 and 16728).} The proof uses an
+  $L^2$ bound for the arguments of a continuous $f$ without the uniform continuity of $f$; and in the
+  definition of $u_2'$ (line 16712) the sum runs over $k\le M$ instead of $k\le N$. Lean proves both
+  statements for every $f$ continuous on $[0,1]$, uniformly over the pairs of columns in (7.66), and with
+  a rate for Lipschitz $f$. Severity: skipped step, and misprint.
+  Remark~\ref{rem:sg-tal:assign-cor-7-5-5-continuous-comparison}.
 \item \textbf{Section 7.5, Proposition 7.5.10 (line 16945).} The truncation details are called
   ``straightforward'' and the factors $2$ of (7.72) are missing; Lean supplies both (constants only).
   Severity: skipped step. Remark~\ref{rem:sg-tal:assign-thm-7-5-1-comparison}.

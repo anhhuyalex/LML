@@ -10,7 +10,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
-import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 
 /-!
 # Column ratios of a weight matrix and of a submatrix
@@ -178,8 +177,6 @@ theorem transportCost_empirical_colRatio_comp_embedding_le [Nonempty κ'] {a : �
         (empiricalMeasure fun j : κ' => colRatio[fun x y => a (e x) (f y)](univ, univ, j)) ≤
       ((Fintype.card ι - Fintype.card ι' + 2 * (Fintype.card κ - Fintype.card κ') : ℕ) : ℝ≥0∞) /
         Fintype.card κ := by
-  have hpt : ∀ x y : ℝ, edist x y ^ 2 = ENNReal.ofReal ((x - y) ^ 2) := fun x y => by
-    rw [edist_dist, Real.dist_eq, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
   have ha0 : ∀ (S : Finset ι) (T : Finset κ), ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y :=
     fun _ _ x _ y _ => (ha x y).le
   have hZ : Z[a](univ, univ) ≠ 0 :=
@@ -193,12 +190,13 @@ theorem transportCost_empirical_colRatio_comp_embedding_le [Nonempty κ'] {a : �
       (subset_univ (univ.map f)) hZ hZ'
     rw [sum_map] at hsq
     simp only [card_univ, card_map] at hsq
-    simp only [hpt, colRatio_comp_embedding]
+    simp only [Real.edist_sq_eq_ofReal, colRatio_comp_embedding]
     rw [← ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _, ← ENNReal.ofReal_natCast]
     exact ENNReal.ofReal_le_ofReal hsq
   refine (transportCost_empiricalMeasure_le_of_embedding (measurable_edist.pow_const 2) _ _ f
     (D := 1) fun i _ k => ?_).trans ?_
-  · rw [colRatio_comp_embedding, hpt, ENNReal.ofReal_le_one, sq_le_one_iff_abs_le_one]
+  · rw [colRatio_comp_embedding, Real.edist_sq_eq_ofReal, ENNReal.ofReal_le_one,
+      sq_le_one_iff_abs_le_one]
     have h1 := embeddingSum_erase_div_nonneg (j := i) (ha0 univ univ)
     have h2 := embeddingSum_erase_div_le_one (j := i) (ha0 univ univ)
     have h3 := embeddingSum_erase_div_nonneg (j := f k) (ha0 (univ.map e) (univ.map f))
@@ -241,9 +239,6 @@ theorem lintegral_transportCost_empirical_colRatio_le_of_embedding [Nonempty κ'
         2 * (((Fintype.card ι - Fintype.card ι' +
           2 * (Fintype.card κ - Fintype.card κ') : ℕ) : ℝ≥0∞) / Fintype.card κ) := by
   have : Nonempty κ := Nonempty.map f inferInstance
-  have hpos : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ x y, 0 < a x y :=
-    ae_forall_forall_pi_pi ((ProbabilityTheory.ae_map_exp_neg_mul_mem_Icc hγ).mono
-      fun _ ht => (Real.exp_pos _).trans_le ht.1)
   set E : ℝ≥0∞ := ((Fintype.card ι - Fintype.card ι' +
     2 * (Fintype.card κ - Fintype.card κ') : ℕ) : ℝ≥0∞) / Fintype.card κ
   refine (lintegral_weightMatrixLaw_le_lintegral_comp_embedding γ e f _).trans ?_
@@ -251,7 +246,7 @@ theorem lintegral_transportCost_empirical_colRatio_le_of_embedding [Nonempty κ'
             (empiricalMeasure fun j : κ => colRatio[a](univ, univ, j)) ρ +
           (4 * transportCost (fun x y : ℝ => edist x y ^ 2) ρ μ + 2 * E))
           ∂weightMatrixLaw[ι, κ, γ] := by
-        refine lintegral_mono_ae (hpos.mono fun a ha => ?_)
+        refine lintegral_mono_ae ((ae_forall_forall_pos_weightMatrixLaw hγ).mono fun a ha => ?_)
         have hdet := transportCost_empirical_colRatio_comp_embedding_le ha e f h h'
         rw [transportCost_edist_sq_comm, transportCost_edist_sq_comm ρ μ]
         rw [transportCost_edist_sq_comm] at hdet
