@@ -1740,13 +1740,16 @@ Section~2.2 computes $\Phi(\beta,\Delta)=\lim_N N^{-1}\mathbb E\log Z_N$ for the
 replica trick and the replica symmetric ansatz. The notes call the method non-rigorous; what is formalized here is every
 step that is a theorem: the replica trick under an explicit moment hypothesis, the exact replicated sum, and the
 analysis of the replica symmetric action. That the limit $\Phi$ equals the replica symmetric formula is \emph{not}
-proved here (it is the topic of Section~2.3 of the notes). Throughout, the field law $\mu$ is any probability measure
-on $\mathbb R$ (the notes take $\mu=\mathcal N(0,\Delta)$), $h$ denotes $\beta h$ of the notes only where stated, and
+proved here (it is the topic of Section~2.3 of the notes). The fields $h_i$ may have any law $\mu_i$ (the notes take
+$\mathcal N(0,\Delta)$). In the replica symmetric computation the fields enter only through the effective field $x=\beta h$,
+whose law $\nu$ is the image of $\mu$ under $h\mapsto\beta h$ (Lean: \texttt{integral\_log\_two\_mul\_cosh\_map\_mul}), and the action and potential
 \[
-G(m,\hat m)=\tfrac\beta2m^2-\hat m\,m+\mathbb E\log\big(2\cosh(\beta h+\hat m)\big),\qquad
-\Phi_{\mathrm{RS}}(m)=-\tfrac\beta2m^2+\mathbb E\log\big(2\cosh(\beta(h+m))\big)
+G(m,\hat m)=\tfrac\beta2m^2-\hat m\,m+\mathbb E_\nu\log\big(2\cosh(x+\hat m)\big),\qquad
+\Phi_{\mathrm{RS}}(m)=-\tfrac\beta2m^2+\mathbb E_\nu\log\big(2\cosh(x+\beta m)\big)
 \]
-are written out in every Lean statement (there are no auxiliary definitions).
+are written out in every Lean statement (there are no auxiliary definitions); in the notes' variables
+$\mathbb E_\nu\log2\cosh(x+\beta m)=\mathbb E_h\log2\cosh(\beta(h+m))$. Working with $\nu$ also covers $\beta=0$ and fields that are
+not multiples of a fixed law.
 
 \begin{proposition}[The replica trick; Section~2.2]\label{prop:inference-zk:replica-trick}
   \lean{ProbabilityTheory.hasDerivAt_integral_rpow_zero,
@@ -1774,6 +1777,7 @@ so $Z^t\le e^{|t|(C+\log|\alpha|)}\prod_ie^{|t||R||h_i|}$, which is integrable f
 
 \begin{proposition}[The replicated partition sum; Section~2.2.1]\label{prop:inference-zk:replicated-sum}
   \lean{SpinGlasses.sum_exp_replicas_eq_prod,
+        SpinGlasses.integral_sum_exp_replicas_eq_prod_integral,
         SpinGlasses.integral_sum_exp_replicas_eq_pow,
         SpinGlasses.rfimPartition_pow_eq_integral_prod}
   \leanok
@@ -1798,33 +1802,34 @@ spin configurations.
         MeasureTheory.exists_integral_tanh_add_eq,
         SpinGlasses.critical_rfim_action_iff,
         SpinGlasses.rfim_action_mul_self,
+        SpinGlasses.integral_log_two_mul_cosh_map_mul,
+        SpinGlasses.integrable_id_map_mul,
         SpinGlasses.hasDerivAt_rfim_action_left,
         SpinGlasses.hasDerivAt_rfim_action_right,
         SpinGlasses.hasDerivAt_rfim_rs_potential,
         SpinGlasses.rfim_action_le_of_integral_tanh_eq,
         SpinGlasses.bddBelow_range_rfim_action,
-        SpinGlasses.iInf_rfim_action_le,
-        SpinGlasses.sSup_iInf_rfim_action_eq,
+                SpinGlasses.iSup_iInf_rfim_action_eq,
         SpinGlasses.exists_isMaxOn_rfim_rs_potential,
-        SpinGlasses.exists_sSup_iInf_rfim_action_eq}
+        SpinGlasses.exists_iSup_iInf_rfim_action_eq}
   \leanok
   \uses{prop:inference-zk:replicated-sum, thm:inference-zk:action-extremum}
 \zksource{Chapter 2, Sections~2.2.2--2.2.3, source text lines~1385--1417}
-Let $\mu$ be a probability measure with $\int|h|\,d\mu<\infty$ and $\beta>0$. (i) $\partial_mG=\beta m-\hat m$ and $\partial_{\hat m}G=-m+\mathbb E\tanh(\beta h+\hat m)$;
-both vanish iff $\hat m=\beta m$ and $m=\mathbb E\tanh(\beta(h+m))$. (ii) $G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$ and $\Phi_{\mathrm{RS}}'(m)=\beta(\mathbb E\tanh(\beta(h+m))-m)$.
-(iii) $\Phi_{\mathrm{RS}}$ has a global maximizer $m^*$; it solves $m^*=\mathbb E\tanh(\beta(h+m^*))$ and
+Let $\nu$ be a probability measure with $\int|x|\,d\nu<\infty$ and $\beta>0$. (i) $\partial_mG=\beta m-\hat m$ and $\partial_{\hat m}G=-m+\mathbb E_\nu\tanh(x+\hat m)$;
+both vanish iff $\hat m=\beta m$ and $m=\mathbb E_\nu\tanh(x+\beta m)$. (ii) $G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$ and $\Phi_{\mathrm{RS}}'(m)=\beta(\mathbb E_\nu\tanh(x+\beta m)-m)$.
+(iii) $\Phi_{\mathrm{RS}}$ has a global maximizer $m^*$; it solves $m^*=\mathbb E_\nu\tanh(x+\beta m^*)$ and
 \[
-\sup_{m\in[-1,1]}\ \inf_{\hat m\in\mathbb R}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*).
+\sup_{m\in\mathbb R}\ \inf_{\hat m\in\mathbb R}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*),
 \]
-For $\beta\ne0$ every global maximizer of $\Phi_{\mathrm{RS}}$ has these properties.
+where the infimum is taken in the extended reals (it is $-\infty$ for $|m|>1$). For $\beta\ne0$ every global maximizer of $\Phi_{\mathrm{RS}}$ has these properties.
 \end{theorem}
 \begin{proof}
   \leanok
 By dominated differentiation, $\hat m\mapsto\mathbb E\log2\cosh(\beta h+\hat m)$ has derivative $\mathbb E\tanh(\beta h+\hat m)$ (the derivative of $\log2\cosh$ is $\tanh$, bounded by $1$).
 It is convex, so its graph lies above each tangent line; at a root $\hat m_0$ of $\mathbb E\tanh(\beta h+\hat m_0)=m$ this says $\hat m_0$ minimizes $G(m,\cdot)$.
-For $|m|\le1$, $\log2\cosh x\ge|x|$ shows $G(m,\cdot)$ is bounded below, and $\inf_{\hat m}G(m,\hat m)\le G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$. At a global maximizer $m^*$ the derivative of $\Phi_{\mathrm{RS}}$ vanishes,
+For every $m$, $\inf_{\hat m}G(m,\hat m)\le G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$. At a global maximizer $m^*$ the derivative of $\Phi_{\mathrm{RS}}$ vanishes,
 which is the mean-field equation; then $\hat m=\beta m^*$ is a root, so $\inf_{\hat m}G(m^*,\hat m)=\Phi_{\mathrm{RS}}(m^*)$, and every other $m$ satisfies $\inf G(m,\cdot)\le\Phi_{\mathrm{RS}}(m)\le\Phi_{\mathrm{RS}}(m^*)$.
-Existence: $\Phi_{\mathrm{RS}}(m)\le-\beta m^2/2+\log2+\beta\,\mathbb E|h|+\beta|m|$ while $\Phi_{\mathrm{RS}}(0)\ge\log2$, so $\Phi_{\mathrm{RS}}\le\Phi_{\mathrm{RS}}(0)$ outside a compact set; use continuity.
+Existence: $\Phi_{\mathrm{RS}}(m)\le-\beta m^2/2+\log2+\mathbb E_\nu|x|+\beta|m|$ while $\Phi_{\mathrm{RS}}(0)\ge\log2$, so $\Phi_{\mathrm{RS}}\le\Phi_{\mathrm{RS}}(0)$ outside a compact set; use continuity.
 \end{proof}
 
 \begin{proposition}[The large deviation function and the Curie--Weiss case; end of Section~2.2.3]\label{prop:inference-zk:rs-large-deviation}
@@ -1832,13 +1837,13 @@ Existence: $\Phi_{\mathrm{RS}}(m)\le-\beta m^2/2+\log2+\beta\,\mathbb E|h|+\beta
   \leanok
   \uses{thm:inference-zk:rs-action, prop:inference-zk:entropy-dual}
 \zksource{Chapter 2, Section~2.2.3, source text lines~1418--1431}
-For $|m|<1$ there is $\hat m^*$ with $m=\mathbb E\tanh(\beta h+\hat m^*)$, and $\inf_{\hat m}G(m,\hat m)=G(m,\hat m^*)$, which is the notes' $\Phi^{\mathrm{LD}}$. For a constant field $h\equiv c$
-(the Curie--Weiss model with field $\beta c$) and $|m|\le1$ it equals $\frac\beta2m^2+\beta c\,m+\operatorname{binEntropy}\big(\tfrac{1+m}2\big)$, the function of Chapter~1.
+For $|m|<1$ there is $\hat m^*$ with $m=\mathbb E_\nu\tanh(x+\hat m^*)$, and $\inf_{\hat m}G(m,\hat m)=G(m,\hat m^*)$, which is the notes' $\Phi^{\mathrm{LD}}$. For a constant effective field $x\equiv c$
+(the Curie--Weiss model with rescaled field $c=\beta h$) and $|m|\le1$ it equals $\frac\beta2m^2+c\,m+\operatorname{binEntropy}\big(\tfrac{1+m}2\big)$, the function of Chapter~1.
 \end{proposition}
 \begin{proof}
   \leanok
-The mean $\mathbb E\tanh(\beta h+y)$ is continuous in $y$ with limits $\pm1$ at $\pm\infty$ (dominated convergence), so it takes every value in $(-1,1)$; minimality follows from the tangent inequality of the previous theorem.
-For $\mu=\delta_c$ the substitution $y\mapsto-(\beta c+y)$ turns $G$ into the Curie--Weiss action of Section~1.5.
+The mean $\mathbb E_\nu\tanh(x+y)$ is continuous in $y$ with limits $\pm1$ at $\pm\infty$ (dominated convergence), so it takes every value in $(-1,1)$; minimality follows from the tangent inequality of the previous theorem.
+For $\nu=\delta_c$ the substitution $y\mapsto-(c+y)$ turns $G$ into the Curie--Weiss action of Section~1.5.
 \end{proof}
 
 \begin{proposition}[The energy and its zero temperature limit; (2.2), (2.3)]\label{prop:inference-zk:rs-energy}
@@ -1865,7 +1870,7 @@ Pointwise $x\tanh(\beta x)\to|x|$, and dominated convergence applies.
 (replica trick: an exponential moment $\mathbb E e^{\varepsilon|h|}<\infty$; the replica trick for sums also allows different laws at different sites), and the replicated
 sums are indexed by arbitrary finite sets. The Hubbard--Stratonovich form needs $\beta\ge0$ (the notes do not say so); the saddle point statements need $\beta\ne0$ for the
 characterization of maximizers and $\beta>0$ for their existence, which the notes assume implicitly. The finite first moment $\int|h|\,d\mu<\infty$ (automatic for Gaussian fields) cannot be dropped: $\log2\cosh x\sim|x|$, so without it $\mathbb E\log2\cosh(\beta h+\hat m)=+\infty$ and the free entropy itself is infinite.
-The magnetization is restricted to $[-1,1]$ in the supremum because $\inf_{\hat m}G(m,\hat m)=-\infty$ for $|m|>1$.
+The supremum over $m\in\mathbb R$ is taken with the infimum over $\hat m$ in the extended reals ($-\infty$ for $|m|>1$).
 \emph{Stronger conclusions.} Existence of the solution $m^*$ of the mean-field equation (the notes write ``where $m^*$ will satisfy'');
 the large deviation function is attained; the Curie--Weiss case is recovered; the replica trick is a theorem for these partition functions.
 \emph{Not formalized.} (a) That $\Phi=\lim_NN^{-1}\mathbb E\log Z_N$ equals $\Phi_{\mathrm{RS}}(m^*)$ (the exchange of the limits $N\to\infty$ and $n\to0$ of step (b), and the

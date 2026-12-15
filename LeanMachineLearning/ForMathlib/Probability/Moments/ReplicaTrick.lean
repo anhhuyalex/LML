@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFQuotient
 public import Mathlib.MeasureTheory.Integral.Pi
 
@@ -34,31 +35,6 @@ namespace ProbabilityTheory
 variable {α ι : Type*} [Fintype α] [Nonempty α] [Fintype ι] {μ : ι → Measure ℝ}
   [∀ i, IsProbabilityMeasure (μ i)] {f : α → (ι → ℝ) → ℝ} {C R : ℝ}
 
-private theorem abs_log_sum_exp_le (hb : ∀ a h, |f a h| ≤ C + R * ∑ i, |h i|) (h : ι → ℝ) :
-    |Real.log (∑ a, Real.exp (f a h))| ≤ C + R * ∑ i, |h i| + Real.log (Fintype.card α) := by
-  set B := C + R * ∑ i, |h i|
-  obtain ⟨a₀⟩ := ‹Nonempty α›
-  have hcard : (1 : ℝ) ≤ Fintype.card α := by exact_mod_cast Fintype.card_pos
-  have hL : 0 ≤ Real.log (Fintype.card α) := Real.log_nonneg hcard
-  have hB : 0 ≤ B := (abs_nonneg _).trans (hb a₀ h)
-  have hpos : 0 < ∑ a, Real.exp (f a h) := Finset.sum_pos (fun a _ => Real.exp_pos _) ⟨a₀, by simp⟩
-  have hup : ∑ a, Real.exp (f a h) ≤ Fintype.card α * Real.exp B := by
-    have := Finset.sum_le_card_nsmul Finset.univ (fun a => Real.exp (f a h)) (Real.exp B)
-      fun a _ => Real.exp_le_exp.2 (le_of_abs_le (hb a h))
-    simpa using this
-  have hlo : Real.exp (-B) ≤ ∑ a, Real.exp (f a h) :=
-    (Real.exp_le_exp.2 (neg_le_of_abs_le (hb a₀ h))).trans
-      (Finset.single_le_sum (f := fun a => Real.exp (f a h)) (fun a _ => (Real.exp_pos _).le)
-        (Finset.mem_univ a₀))
-  rw [abs_le]
-  constructor
-  · have := Real.log_le_log (Real.exp_pos _) hlo
-    rw [Real.log_exp] at this
-    linarith
-  · have := Real.log_le_log hpos hup
-    rw [Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_exp] at this
-    linarith
-
 /-- If the exponents `f a` are measurable and grow at most linearly in `∑ i, |h i|`, and the
 site laws `μ i` have some exponential moment `𝔼 exp (ε |h i|) < ∞`, then `Z ^ t` is integrable for
 all `t` near `0`, where `Z h = ∑ a, exp (f a h)`. -/
@@ -84,7 +60,7 @@ theorem zero_mem_interior_integrableExpSet_log_sum_exp (hf : ∀ a, Measurable (
       (Finset.measurable_sum _ fun a _ => Real.measurable_exp.comp (hf a))))).aestronglyMeasurable
   · rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_sum, ← Real.exp_add]
     refine Real.exp_le_exp.2 ?_
-    have h1 := abs_log_sum_exp_le hb h
+    have h1 := abs_log_sum_exp_le_of_forall (fun a => f a h) (hb · h)
     have h2 : R * ∑ i, |h i| ≤ |R| * ∑ i, |h i| :=
       mul_le_mul_of_nonneg_right (le_abs_self R) (Finset.sum_nonneg fun i _ => abs_nonneg _)
     calc t * Real.log (∑ a, Real.exp (f a h)) ≤ |t * Real.log (∑ a, Real.exp (f a h))| :=

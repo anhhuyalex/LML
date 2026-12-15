@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshShift
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaTrick
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
@@ -47,37 +48,38 @@ theorem sum_exp_replicas_eq_prod {κ ι : Type*} [Fintype κ] [Fintype ι] [Deci
     [DecidableEq ι] (y : κ → ℝ) (h : ι → ℝ) :
     ∑ s : κ → ι → ℤˣ, Real.exp (∑ a, ∑ i, (y a + h i) * ((s a i : ℤ) : ℝ)) =
       ∏ i, ∏ a, 2 * Real.cosh (y a + h i) := by
-  have e1 : ∀ s : κ → ι → ℤˣ,
-      Real.exp (∑ a, ∑ i, (y a + h i) * ((s a i : ℤ) : ℝ)) =
-        ∏ a, ∏ i, Real.exp ((y a + h i) * ((s a i : ℤ) : ℝ)) := fun s => by
-    simp only [Real.exp_sum]
-  simp_rw [e1]
-  rw [← Fintype.piFinset_univ, ← Finset.prod_univ_sum (fun _ : κ => (Finset.univ : Finset
-    (ι → ℤˣ))) (fun a σ => ∏ i, Real.exp ((y a + h i) * ((σ i : ℤ) : ℝ)))]
-  rw [Finset.prod_comm]
-  refine Finset.prod_congr rfl fun a _ => ?_
-  have := Finset.prod_univ_sum (fun _ : ι => (Finset.univ : Finset ℤˣ))
-    (fun i τ => Real.exp ((y a + h i) * ((τ : ℤ) : ℝ)))
-  rw [Fintype.piFinset_univ] at this
-  rw [← this]
-  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [Real.sum_exp_sum_sum_eq_prod_prod_sum (fun a i (τ : ℤˣ) => (y a + h i) * ((τ : ℤ) : ℝ))]
+  refine Finset.prod_congr rfl fun i _ => Finset.prod_congr rfl fun a _ => ?_
   rw [← sum_units_int_exp_mul]
   simp [mul_comm]
 
-/-- **Averaging the replicated sum over i.i.d. fields** (Krzakala--Zdeborová, Section 2.2.1,
-step (d)): the product over sites becomes an `N`-th power,
-`𝔼 ∑_{σ¹, …, σⁿ} exp (∑ₐ ∑ᵢ (y a + β hᵢ) σᵃᵢ) = (𝔼 ∏ₐ 2 cosh (y a + β h)) ^ N`.
-The replicas and the sites may be indexed by any finite types. -/
+/-- **Averaging the replicated sum over independent fields** (Krzakala--Zdeborová,
+Section 2.2.1, step (d)): the product over sites becomes a product of one-site averages,
+`𝔼 ∑_{σ¹, …, σⁿ} exp (∑ₐ ∑ᵢ (y a + β hᵢ) σᵃᵢ) = ∏ᵢ 𝔼 ∏ₐ 2 cosh (y a + β hᵢ)`; for identically
+distributed fields this is the `N`-th power `(𝔼 ∏ₐ 2 cosh (y a + β h)) ^ N`
+(`SpinGlasses.integral_sum_exp_replicas_eq_pow`). The replicas and the sites may be indexed by any
+finite types. -/
+theorem integral_sum_exp_replicas_eq_prod_integral {κ ι : Type*} [Fintype κ] [Fintype ι]
+    [DecidableEq κ] [DecidableEq ι] (μ : ι → Measure ℝ) [∀ i, IsProbabilityMeasure (μ i)]
+    (β : ℝ) (y : κ → ℝ) :
+    ∫ h : ι → ℝ, ∑ s : κ → ι → ℤˣ,
+        Real.exp (∑ a, ∑ i, (y a + β * h i) * ((s a i : ℤ) : ℝ)) ∂(Measure.pi μ) =
+      ∏ i, ∫ x, ∏ a, 2 * Real.cosh (y a + β * x) ∂(μ i) := by
+  rw [← integral_fintype_prod_eq_prod (fun i x => ∏ a, 2 * Real.cosh (y a + β * x))]
+  exact integral_congr_ae
+    (Eventually.of_forall fun h => sum_exp_replicas_eq_prod y fun i => β * h i)
+
+/-- **Averaging the replicated sum over i.i.d. fields**: the `N`-th power form of
+`SpinGlasses.integral_sum_exp_replicas_eq_prod_integral`,
+`𝔼 ∑_{σ¹, …, σⁿ} exp (∑ₐ ∑ᵢ (y a + β hᵢ) σᵃᵢ) = (𝔼 ∏ₐ 2 cosh (y a + β h)) ^ N`. -/
 theorem integral_sum_exp_replicas_eq_pow {κ ι : Type*} [Fintype κ] [Fintype ι] [DecidableEq κ]
     [DecidableEq ι] (μ : Measure ℝ) [IsProbabilityMeasure μ] (β : ℝ) (y : κ → ℝ) :
     ∫ h : ι → ℝ, ∑ s : κ → ι → ℤˣ,
         Real.exp (∑ a, ∑ i, (y a + β * h i) * ((s a i : ℤ) : ℝ)) ∂(Measure.pi fun _ => μ) =
       (∫ x, ∏ a, 2 * Real.cosh (y a + β * x) ∂μ) ^ Fintype.card ι := by
-  have := integral_fintype_prod_eq_pow (ι := ι) (fun x => ∏ a, 2 * Real.cosh (y a + β * x))
-    (μ := μ)
-  rw [← this]
-  exact integral_congr_ae
-    (Eventually.of_forall fun h => sum_exp_replicas_eq_prod y fun i => β * h i)
+  rw [integral_sum_exp_replicas_eq_prod_integral (fun _ => μ), Finset.prod_const,
+    Finset.card_univ]
+
 
 /-- The exponent of the Gibbs weight of `rfimPartition` is bounded by `|β| N / 2 + |β| ∑ |hᵢ|`. -/
 private theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fin N → ℝ) :
@@ -101,21 +103,19 @@ private theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ)
   exact (abs_add_le _ _).trans (add_le_add h1 h2)
 
 /-- **The replica trick for the random field Ising model** (Krzakala--Zdeborová, Section 2.2):
-for i.i.d. fields with an exponential moment, `(𝔼 Z ^ n - 1) / n → 𝔼 log Z` as `n → 0`. The
+for independent fields with a common exponential moment, `(𝔼 Z ^ n - 1) / n → 𝔼 log Z` as `n → 0`. The
 exchange of the limit and the expectation, which the notes call "by no means evident", holds
 because `Z ^ n` is integrable for all real `n` near `0`. -/
-theorem tendsto_integral_rfimPartition_rpow_sub_one_div {N : ℕ} (β : ℝ) {μ : Measure ℝ}
-    [IsProbabilityMeasure μ]
-    (hμ : ∃ ε : ℝ, 0 < ε ∧ Integrable (fun x => Real.exp (ε * |x|)) μ) :
-    Tendsto (fun t : ℝ => ((∫ h : Fin N → ℝ, rfimPartition β h ^ t ∂(Measure.pi fun _ => μ)) - 1)
-        / t) (𝓝[≠] 0)
-      (𝓝 (∫ h : Fin N → ℝ, Real.log (rfimPartition β h) ∂(Measure.pi fun _ => μ))) := by
+theorem tendsto_integral_rfimPartition_rpow_sub_one_div {N : ℕ} (β : ℝ) {μ : Fin N → Measure ℝ}
+    [∀ i, IsProbabilityMeasure (μ i)]
+    (hμ : ∃ ε : ℝ, 0 < ε ∧ ∀ i, Integrable (fun x => Real.exp (ε * |x|)) (μ i)) :
+    Tendsto (fun t : ℝ => ((∫ h : Fin N → ℝ, rfimPartition β h ^ t ∂(Measure.pi μ)) - 1) / t)
+      (𝓝[≠] 0) (𝓝 (∫ h : Fin N → ℝ, Real.log (rfimPartition β h) ∂(Measure.pi μ))) := by
   have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  obtain ⟨ε, hε, hμε⟩ := hμ
-  exact tendsto_integral_sum_exp_rpow_sub_one_div (μ := fun _ => μ)
+  exact tendsto_integral_sum_exp_rpow_sub_one_div (μ := μ)
     (f := fun (σ : Fin N → ℤˣ) (h : Fin N → ℝ) =>
       β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
-    (fun σ => by fun_prop) (fun σ h => abs_rfim_exponent_le β σ h) ⟨ε, hε, fun _ => hμε⟩
+    (fun σ => by fun_prop) (fun σ h => abs_rfim_exponent_le β σ h) hμ
 
 /-- **The last step of the replica computation**: for a field law `μ` with an exponential moment
 `𝔼 exp (ε |h|) < ∞`, `n⁻¹ log 𝔼 (2 cosh (β h + y)) ^ n → 𝔼 log (2 cosh (β h + y))` as `n → 0+`

@@ -135,30 +135,34 @@ Hypothesis audit (what the Lean statements assume that the book does not, and wh
 - `m ∈ [-1, 1]` in the supremum: for `|m| > 1` the infimum over `m̂` is `-∞`, which `⨅` on `ℝ` reads as `0`.
 - `rfimPartition` is the only definition added (four users: variance bound, replicated sum, replica trick, HS).
 
-To do (generalizations noticed while writing Section 2.2):
-- [ ] State the potential results for the law `ν` of the effective field `g = β h` (so `G(m, m̂) = β m²/2 - m̂ m +
-  𝔼 log 2cosh(g + m̂)`): drops the factor `β` inside the integrals, covers `β = 0`, and makes `μ`
-  and `β` enter only through `ν`.
-- [ ] Per-site laws: `tendsto_integral_rfimPartition_rpow_sub_one_div` and `integral_sum_exp_replicas_eq_pow` for
-  `Measure.pi μ` with `μ : ι → Measure ℝ` (the generic `ReplicaTrick.lean` is already per-site); non-identically
-  distributed fields give the "random field with disorder profile" model.
+Done from this list (2026-12-15): the potential results are stated for the law `ν` of the effective field
+`βh` (`ReplicaSymmetric.lean`; covers `β = 0` where no maximizer is claimed, and the bridging lemmas
+`integral_log_two_mul_cosh_map_mul`, `integrable_id_map_mul` give the notes' form); per-site laws
+(`integral_sum_exp_replicas_eq_prod_integral`, `tendsto_integral_rfimPartition_rpow_sub_one_div` with
+`Measure.pi μ`); the supremum over all `m ∈ ℝ` with an `EReal` infimum (`iSup_iInf_rfim_action_eq`; the proof
+is shorter than the `[-1, 1]` version because `iInf_le` needs no `BddBelow` in `EReal`); the private
+`abs_log_sum_exp_le` of `ReplicaTrick.lean` was a duplicate of `abs_log_sum_exp_le_of_forall` and was removed.
+
+Decided against: deriving `iInf_curieWeiss_action_eq` from the RFIM statements. The Curie--Weiss lemma is the
+primitive (it is the entropy duality `binEntropy_eq_iInf_mul_add_log_two_mul_cosh`), and
+`iInf_rfim_action_dirac` is derived from it; the reverse would reprove the duality. Not a duplicate.
+
+Checked, no duplicate: `SKFixedPointRS.lean` and `Perceptron/RSFixedPoint.lean` differentiate `𝔼 log cosh` in the
+*Gaussian scale* (`√y`, via Gaussian integration by parts), not in a shift, so
+`hasDerivAt_integral_log_two_mul_cosh_add` does not replace them. `integrable_log_sum_exp_linear_gaussian`
+proves integrability of `log Z`, whereas `ReplicaTrick.zero_mem_interior_integrableExpSet_log_sum_exp` proves
+integrability of `Z ^ t`; different statements (the shared bound `abs_log_sum_exp_le_of_forall` is reused).
+
+Still to do:
 - [ ] Vector spins: `log (2 cosh)` → `log ∑_s exp (g_s + y_s)` on `ℝ^q`, `tanh` → softmax, using
   `hasFDerivAt_log_sum_exp`; the replicated sum over a general finite spin alphabet is `Fintype.prod_sum`
-  (`sum_exp_replicas_eq_prod` is the `±1` case). This is Exercise 1.6 (Potts) and the vector Theorem 5.
-- [ ] `sSup_iInf_rfim_action_eq` over all `m ∈ ℝ` using `EReal`-valued infimum (removes the restriction to
-  `[-1, 1]`).
-- [ ] Derive the Curie--Weiss statements `iInf_curieWeiss_action_eq`, `curieWeiss_action_critical_iff` from the
-  RFIM ones with `μ = δ_c` (the `±1` sign convention of `m̂` differs; `iInf_rfim_action_dirac` goes one way).
+  (`sum_exp_replicas_eq_prod` is the `±1` case). This is Exercise 1.6 (Potts) and the vector Theorem 5. The proof of
+  `iSup_iInf_rfim_action_eq` only uses the tangent inequality and the stationarity of `Φ_RS`, so it carries over;
+  the existence of `m̂` with `∇Λ(m̂) = m` (the large deviation function) needs surjectivity of the gradient of a
+  strictly convex function onto the open simplex.
 - [ ] The theorem the notes only claim: `lim N⁻¹ 𝔼 log Z_N = sup_m Φ_RS(m)` (Section 2.3; by the Laplace principle
   applied to the Hubbard--Stratonovich integral together with the law of large numbers for
   `N⁻¹ ∑ log 2cosh(y + β h_i)`, uniformly in `y` since `log 2cosh` is `1`-Lipschitz).
-- [ ] Duplicates seen: `integrable_log_sum_exp_linear_gaussian` (`GaussianLogSumExp.lean`) and
-  `ReplicaTrick.zero_mem_interior_integrableExpSet_log_sum_exp` both prove integrability of a finite
-  log-partition function; the former is Gaussian only and could be derived from the latter for moments.
-  `integrable_cosh_rpow_affine_gaussianReal` (`GaussianPiExp.lean`) is the Gaussian case of the one-site
-  bound in `tendsto_inv_mul_log_integral_two_mul_cosh_rpow`. Several files (`SKFixedPointRS.lean`,
-  `Perceptron/RSFixedPoint.lean`) differentiate `𝔼 log cosh` by hand for Gaussians: use
-  `hasDerivAt_integral_log_two_mul_cosh_add` for the shift derivative.
 
 ## Done
 

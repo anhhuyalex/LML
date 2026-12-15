@@ -11,32 +11,34 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Sadd
 /-!
 # The replica-symmetric free entropy of the random field Ising model
 
-Krzakala--Zdeborová, Sections 2.2.2 and 2.2.3. With i.i.d. fields `h ∼ μ` the replica computation
-gives the action (the exponent of the integrand over the magnetization `m` and its conjugate `m̂`)
+Krzakala--Zdeborová, Sections 2.2.2 and 2.2.3. In the replica computation the fields `h` enter
+only through the *effective field* `βh`, with law `ν` (for `h ∼ μ` this is the image of `μ` under
+`x ↦ β x`, see `SpinGlasses.integral_log_two_mul_cosh_map_mul`). The action (the exponent of the
+integrand over the magnetization `m` and its conjugate `m̂`) is
 
-`G(m, m̂) = β m² / 2 - m̂ m + 𝔼 log (2 cosh (β h + m̂))`
+`G(m, m̂) = β m² / 2 - m̂ m + 𝔼_ν log (2 cosh (x + m̂))`
 
-and, after eliminating `m̂ = β m`, the replica-symmetric potential
+and, after eliminating `m̂ = β m`, the replica-symmetric potential is
 
-`Φ_RS(m) = -β m² / 2 + 𝔼 log (2 cosh (β (h + m)))`.
+`Φ_RS(m) = -β m² / 2 + 𝔼_ν log (2 cosh (x + β m))`.
 
 Both are written out in every statement below. The notes write
-`Φ(β, Δ) = extr_{m, m̂} G = extr_m Φ_RS`. What this file proves, for an arbitrary law `μ` of the
-fields with a finite first moment (the notes take `μ = N(0, Δ)`):
+`Φ(β, Δ) = extr_{m, m̂} G = extr_m Φ_RS`. What this file proves, for an arbitrary law `ν` with a
+finite first moment (the notes take `ν = N(0, β² Δ)`):
 
 * `SpinGlasses.critical_rfim_action_iff`: the two stationarity equations hold exactly when
-  `m̂ = β m` and `m = 𝔼 tanh (β (h + m))` (the mean-field equation);
-* `SpinGlasses.sSup_iInf_rfim_action_eq`: if `m*` maximizes `Φ_RS` then `m*` solves the mean-field
-  equation and `sup_{m ∈ [-1, 1]} inf_{m̂} G = Φ_RS (m*)`, so "extr" is a supremum over `m` of an
+  `m̂ = β m` and `m = 𝔼 tanh (x + β m)` (the mean-field equation);
+* `SpinGlasses.iSup_iInf_rfim_action_eq`: if `m*` maximizes `Φ_RS` then `m*` solves the mean-field
+  equation and `sup_m inf_{m̂} G = Φ_RS (m*)` (in `EReal`), so "extr" is a supremum over `m` of an
   infimum over `m̂` (`G` is convex in `m̂`), as in the Curie--Weiss model;
 * `SpinGlasses.exists_isMaxOn_rfim_rs_potential`: for `β > 0` such an `m*` exists;
 * `SpinGlasses.exists_iInf_rfim_action_eq`: the large deviation function `inf_{m̂} G(m, m̂)` is
-  attained at a solution of `m = 𝔼 tanh (β h + m̂)`;
-* `SpinGlasses.iInf_rfim_action_dirac`: for a constant field it is the Curie--Weiss function
-  `β m² / 2 + β h m + binEntropy ((1 + m) / 2)`;
+  attained at a solution of `m = 𝔼 tanh (x + m̂)`;
+* `SpinGlasses.iInf_rfim_action_dirac`: for a constant effective field `c` it is the Curie--Weiss
+  function `β m² / 2 + c m + binEntropy ((1 + m) / 2)`;
 * `SpinGlasses.eq_of_hasDerivAt_of_rfim_rs_potential_le` and
   `SpinGlasses.tendsto_integral_mul_tanh_mul_atTop`: the energy (2.2) and its zero-temperature
-  limit (2.3).
+  limit (2.3), stated for the field law `μ` since they differentiate in `β`.
 -/
 
 @[expose] public section
@@ -45,99 +47,107 @@ open MeasureTheory Filter Topology Set
 
 namespace SpinGlasses
 
-variable {μ : Measure ℝ} {β m y : ℝ}
+variable {ν μ : Measure ℝ} {β m y : ℝ}
+
+/-- For `ν` the image of the field law `μ` under `x ↦ β x`, the expectations over `ν` are the
+notes' expectations `𝔼_h log (2 cosh (β (h + m)))`. -/
+theorem integral_log_two_mul_cosh_map_mul (μ : Measure ℝ) (β m : ℝ) :
+    ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂(μ.map (β * ·)) =
+      ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ := by
+  have hf : Continuous fun x : ℝ => Real.log (2 * Real.cosh (x + β * m)) :=
+    Real.continuous_log_two_mul_cosh.comp (by fun_prop)
+  rw [integral_map (φ := fun x : ℝ => β * x) (by fun_prop) hf.aestronglyMeasurable]
+  simp only [mul_add]
+
+/-- A field law with a finite first moment has an effective field with a finite first moment. -/
+theorem integrable_id_map_mul (hμ : Integrable id μ) (β : ℝ) :
+    Integrable id (μ.map (β * ·)) := by
+  rw [integrable_map_measure aestronglyMeasurable_id (by fun_prop)]
+  exact hμ.const_mul β
 
 /-- **Stationary points of the action** (Krzakala--Zdeborová, Section 2.2.3): `∂G/∂m = 0` and
-`∂G/∂m̂ = 0` hold exactly when `m̂ = β m` and `m = 𝔼 tanh (β (h + m))`. -/
-theorem critical_rfim_action_iff (μ : Measure ℝ) (β m y : ℝ) :
-    (β * m - y = 0 ∧ -m + ∫ h, Real.tanh (β * h + y) ∂μ = 0) ↔
-      (y = β * m ∧ m = ∫ h, Real.tanh (β * (h + m)) ∂μ) := by
+`∂G/∂m̂ = 0` hold exactly when `m̂ = β m` and `m = 𝔼 tanh (x + β m)`. -/
+theorem critical_rfim_action_iff (ν : Measure ℝ) (β m y : ℝ) :
+    (β * m - y = 0 ∧ -m + ∫ x, Real.tanh (x + y) ∂ν = 0) ↔
+      (y = β * m ∧ m = ∫ x, Real.tanh (x + β * m) ∂ν) := by
   constructor
   · rintro ⟨h1, h2⟩
     obtain rfl : y = β * m := by linarith
-    exact ⟨rfl, by simp only [mul_add]; linarith⟩
+    exact ⟨rfl, by linarith⟩
   · rintro ⟨rfl, h2⟩
-    refine ⟨by ring, ?_⟩
-    simp only [← mul_add]
-    linarith
+    exact ⟨by ring, by linarith⟩
 
 /-- Eliminating `m̂ = β m` turns the action into the replica-symmetric potential. -/
-theorem rfim_action_mul_self (μ : Measure ℝ) (β m : ℝ) :
-    β * m ^ 2 / 2 - β * m * m + ∫ h, Real.log (2 * Real.cosh (β * h + β * m)) ∂μ =
-      -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ := by
-  simp only [mul_add]
+theorem rfim_action_mul_self (ν : Measure ℝ) (β m : ℝ) :
+    β * m ^ 2 / 2 - β * m * m + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν =
+      -(β * m ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν := by
   ring
 
 /-- The derivative of the action in `m` is `β m - m̂`. -/
-theorem hasDerivAt_rfim_action_left (μ : Measure ℝ) (β m y : ℝ) :
-    HasDerivAt (fun m => β * m ^ 2 / 2 - y * m + ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ)
+theorem hasDerivAt_rfim_action_left (ν : Measure ℝ) (β m y : ℝ) :
+    HasDerivAt (fun m => β * m ^ 2 / 2 - y * m + ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν)
       (β * m - y) m := by
   have h := (((hasDerivAt_pow 2 m).const_mul β).div_const 2).sub ((hasDerivAt_id m).const_mul y)
-  convert h.add_const (∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ) using 1
+  convert h.add_const (∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν) using 1
   · simp
   · norm_num
     ring
 
 section Integrable
 
-variable [IsProbabilityMeasure μ]
+variable [IsProbabilityMeasure ν]
 
-/-- The derivative of the action in `m̂` is `-m + 𝔼 tanh (β h + m̂)`. -/
-theorem hasDerivAt_rfim_action_right (hμ : Integrable id μ) (β m y : ℝ) :
-    HasDerivAt (fun y => β * m ^ 2 / 2 - y * m + ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ)
-      (-m + ∫ h, Real.tanh (β * h + y) ∂μ) y := by
-  have hg : Integrable (fun h => β * h) μ := hμ.const_mul β
-  have h1 := hasDerivAt_integral_log_two_mul_cosh_add hg y
+/-- The derivative of the action in `m̂` is `-m + 𝔼 tanh (x + m̂)`. -/
+theorem hasDerivAt_rfim_action_right (hν : Integrable id ν) (β m y : ℝ) :
+    HasDerivAt (fun y => β * m ^ 2 / 2 - y * m + ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν)
+      (-m + ∫ x, Real.tanh (x + y) ∂ν) y := by
+  have h1 := hasDerivAt_integral_log_two_mul_cosh_add (g := fun x : ℝ => x) hν y
   have h2 := ((hasDerivAt_id y).mul_const m).const_sub (β * m ^ 2 / 2)
   convert h2.add h1 using 1
   · ext y'
     simp only [Pi.add_apply, id]
   · simp
 
-/-- The derivative of `Φ_RS` is `β (𝔼 tanh (β (h + m)) - m)`: its critical points solve the
-mean-field equation `m = 𝔼 tanh (β (h + m))`. -/
-theorem hasDerivAt_rfim_rs_potential (hμ : Integrable id μ) (β m : ℝ) :
-    HasDerivAt (fun m => -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ)
-      (β * ((∫ h, Real.tanh (β * (h + m)) ∂μ) - m)) m := by
-  have hg : Integrable (fun h => β * h) μ := hμ.const_mul β
-  have h1 := (hasDerivAt_integral_log_two_mul_cosh_add hg (β * m)).comp m
+/-- The derivative of `Φ_RS` is `β (𝔼 tanh (x + β m) - m)`: its critical points solve the
+mean-field equation `m = 𝔼 tanh (x + β m)`. -/
+theorem hasDerivAt_rfim_rs_potential (hν : Integrable id ν) (β m : ℝ) :
+    HasDerivAt (fun m => -(β * m ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν)
+      (β * ((∫ x, Real.tanh (x + β * m) ∂ν) - m)) m := by
+  have h1 := (hasDerivAt_integral_log_two_mul_cosh_add (g := fun x : ℝ => x) hν (β * m)).comp m
     ((hasDerivAt_id m).const_mul β)
   have h2 := (((hasDerivAt_pow 2 m).const_mul β).div_const 2).neg
   convert h2.add h1 using 1
   · ext m'
-    simp only [Pi.add_apply, Pi.neg_apply, Function.comp_apply, mul_add]
-  · simp only [mul_add]
-    simp
+    simp only [Pi.add_apply, Pi.neg_apply, Function.comp_apply]
+  · simp
     ring
 
-/-- **The action is minimal in `m̂` at a solution of `m = 𝔼 tanh (β h + m̂)`**: the tangent line of
-the convex function `m̂ ↦ 𝔼 log (2 cosh (β h + m̂))` lies below its graph. -/
-theorem rfim_action_le_of_integral_tanh_eq (hμ : Integrable id μ) {y₀ : ℝ}
-    (hy : ∫ h, Real.tanh (β * h + y₀) ∂μ = m) (y : ℝ) :
-    β * m ^ 2 / 2 - y₀ * m + ∫ h, Real.log (2 * Real.cosh (β * h + y₀)) ∂μ ≤
-      β * m ^ 2 / 2 - y * m + ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ := by
-  have := integral_log_two_mul_cosh_add_ge (hμ.const_mul β) y₀ y
-  simp only [id] at this
+/-- **The action is minimal in `m̂` at a solution of `m = 𝔼 tanh (x + m̂)`**: the tangent line of
+the convex function `m̂ ↦ 𝔼 log (2 cosh (x + m̂))` lies below its graph. -/
+theorem rfim_action_le_of_integral_tanh_eq (hν : Integrable id ν) {y₀ : ℝ}
+    (hy : ∫ x, Real.tanh (x + y₀) ∂ν = m) (y : ℝ) :
+    β * m ^ 2 / 2 - y₀ * m + ∫ x, Real.log (2 * Real.cosh (x + y₀)) ∂ν ≤
+      β * m ^ 2 / 2 - y * m + ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν := by
+  have := integral_log_two_mul_cosh_add_ge (g := fun x : ℝ => x) hν y₀ y
   rw [hy] at this
   nlinarith
 
 /-- The action is bounded below in `m̂` for `|m| ≤ 1`. -/
-theorem bddBelow_range_rfim_action (hμ : Integrable id μ) (hm : |m| ≤ 1) :
+theorem bddBelow_range_rfim_action (hν : Integrable id ν) (hm : |m| ≤ 1) :
     BddBelow (range fun y =>
-      β * m ^ 2 / 2 - y * m + ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ) := by
-  refine ⟨β * m ^ 2 / 2 - |β| * ∫ h, |h| ∂μ, ?_⟩
+      β * m ^ 2 / 2 - y * m + ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν) := by
+  refine ⟨β * m ^ 2 / 2 - ∫ x, |x| ∂ν, ?_⟩
   rintro _ ⟨y, rfl⟩
-  have hab : Integrable (fun h : ℝ => |h|) μ := hμ.abs
-  have h1 : ∫ h, (|y| - |β| * |h|) ∂μ ≤ ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ := by
-    refine integral_mono ((integrable_const _).sub (hab.const_mul _))
-      (integrable_log_two_mul_cosh_add (hμ.const_mul β) y) fun h => ?_
+  have hab : Integrable (fun x : ℝ => |x|) ν := hν.abs
+  have h1 : ∫ x, (|y| - |x|) ∂ν ≤ ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν := by
+    refine integral_mono ((integrable_const _).sub hab)
+      (integrable_log_two_mul_cosh_add (g := fun x : ℝ => x) hν y) fun x => ?_
     refine le_trans ?_ (Real.abs_le_log_two_mul_cosh _)
-    have := abs_add_le (β * h + y) (-(β * h))
-    simp only [abs_neg, abs_mul] at this
+    have := abs_add_le (x + y) (-x)
+    simp only [abs_neg] at this
     rw [add_neg_cancel_comm] at this
     linarith
-  rw [integral_sub (integrable_const _) (hab.const_mul _), integral_const, integral_const_mul]
-    at h1
+  rw [integral_sub (integrable_const _) hab, integral_const] at h1
   simp only [probReal_univ, smul_eq_mul, one_mul] at h1
   have h2 : |y * m| ≤ |y| := by
     rw [abs_mul]
@@ -146,137 +156,135 @@ theorem bddBelow_range_rfim_action (hμ : Integrable id μ) (hm : |m| ≤ 1) :
   beta_reduce
   linarith
 
-/-- Infimum over `m̂` is at most the value at `m̂ = β m`, i.e. `Φ_RS (m)`. -/
-theorem iInf_rfim_action_le (hμ : Integrable id μ) (hm : |m| ≤ 1) :
-    ⨅ y, (β * m ^ 2 / 2 - y * m + ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ) ≤
-      -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ := by
-  rw [← rfim_action_mul_self]
-  exact ciInf_le (bddBelow_range_rfim_action hμ hm) (β * m)
-
 /-- **The large deviation function of the magnetization** (Krzakala--Zdeborová, Section 2.2.3):
 for `|m| < 1` the infimum over `m̂` of the action is attained at some `m̂` with
-`m = 𝔼 tanh (β h + m̂)`. -/
-theorem exists_iInf_rfim_action_eq (hμ : Integrable id μ) (hm : |m| < 1) :
-    ∃ y₀, ∫ h, Real.tanh (β * h + y₀) ∂μ = m ∧
-      ⨅ y, (β * m ^ 2 / 2 - y * m + ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ) =
-        β * m ^ 2 / 2 - y₀ * m + ∫ h, Real.log (2 * Real.cosh (β * h + y₀)) ∂μ := by
-  obtain ⟨y₀, hy⟩ := exists_integral_tanh_add_eq (g := fun h => β * h)
-    (hμ.const_mul β).aestronglyMeasurable hm
-  refine ⟨y₀, hy, le_antisymm (ciInf_le (bddBelow_range_rfim_action hμ hm.le) y₀)
-    (le_ciInf fun y => rfim_action_le_of_integral_tanh_eq hμ hy y)⟩
+`m = 𝔼 tanh (x + m̂)`. -/
+theorem exists_iInf_rfim_action_eq (hν : Integrable id ν) (hm : |m| < 1) :
+    ∃ y₀, ∫ x, Real.tanh (x + y₀) ∂ν = m ∧
+      ⨅ y, (β * m ^ 2 / 2 - y * m + ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν) =
+        β * m ^ 2 / 2 - y₀ * m + ∫ x, Real.log (2 * Real.cosh (x + y₀)) ∂ν := by
+  obtain ⟨y₀, hy⟩ := exists_integral_tanh_add_eq (g := fun x : ℝ => x)
+    hν.aestronglyMeasurable hm
+  exact ⟨y₀, hy, le_antisymm (ciInf_le (bddBelow_range_rfim_action hν hm.le) y₀)
+    (le_ciInf fun y => rfim_action_le_of_integral_tanh_eq hν hy y)⟩
 
 /-- **The replica-symmetric free entropy is the value of the extremum** (Krzakala--Zdeborová,
-Section 2.2.3, (2.1)). If `m*` maximizes `Φ_RS (m) = -β m² / 2 + 𝔼 log (2 cosh (β (h + m)))`
-over `ℝ`, then `m*` solves the mean-field equation `m = 𝔼 tanh (β (h + m))` and
-`sup_{m ∈ [-1, 1]} inf_{m̂} (β m² / 2 - m̂ m + 𝔼 log (2 cosh (β h + m̂))) = Φ_RS (m*)`. -/
-theorem sSup_iInf_rfim_action_eq (hμ : Integrable id μ) (hβ : β ≠ 0) {m' : ℝ}
-    (hmax : IsMaxOn (fun m => -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ)
+Section 2.2.3, (2.1)). If `m*` maximizes `Φ_RS (m) = -β m² / 2 + 𝔼 log (2 cosh (x + β m))` over
+`ℝ`, then `m*` solves the mean-field equation `m = 𝔼 tanh (x + β m)` and
+`sup_{m ∈ ℝ} inf_{m̂ ∈ ℝ} (β m² / 2 - m̂ m + 𝔼 log (2 cosh (x + m̂))) = Φ_RS (m*)`, where the
+infimum is taken in `EReal` (it is `-∞` for `|m| > 1`). -/
+theorem iSup_iInf_rfim_action_eq (hν : Integrable id ν) (hβ : β ≠ 0) {m' : ℝ}
+    (hmax : IsMaxOn (fun m => -(β * m ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν)
       univ m') :
-    m' = ∫ h, Real.tanh (β * (h + m')) ∂μ ∧
-      sSup ((fun m => ⨅ y, (β * m ^ 2 / 2 - y * m +
-        ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ)) '' Icc (-1 : ℝ) 1) =
-        -(β * m' ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m'))) ∂μ := by
-  have hd := (hmax.isLocalMax univ_mem).hasDerivAt_eq_zero (hasDerivAt_rfim_rs_potential hμ β m')
-  have hfix : ∫ h, Real.tanh (β * (h + m')) ∂μ = m' := by
+    m' = ∫ x, Real.tanh (x + β * m') ∂ν ∧
+      ⨆ m : ℝ, ⨅ y : ℝ, ((β * m ^ 2 / 2 - y * m +
+        ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν : ℝ) : EReal) =
+        ((-(β * m' ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m')) ∂ν : ℝ) : EReal) := by
+  have hd := (hmax.isLocalMax univ_mem).hasDerivAt_eq_zero (hasDerivAt_rfim_rs_potential hν β m')
+  have hfix : ∫ x, Real.tanh (x + β * m') ∂ν = m' := by
     rcases mul_eq_zero.1 hd with h | h
     · exact absurd h hβ
     · linarith
-  refine ⟨hfix.symm, ?_⟩
-  have hm' : |m'| ≤ 1 := by
-    rw [← hfix]
-    simpa using norm_integral_le_of_norm_le_const (μ := μ)
-      (f := fun h => Real.tanh (β * (h + m'))) (C := 1)
-      (Eventually.of_forall fun h => by simpa using (Real.abs_tanh_lt_one _).le)
-  have hy : ∫ h, Real.tanh (β * h + β * m') ∂μ = m' := by simpa only [mul_add] using hfix
-  have hle : ∀ m ∈ Icc (-1 : ℝ) 1, ⨅ y, (β * m ^ 2 / 2 - y * m +
-      ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ) ≤
-        -(β * m' ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m'))) ∂μ := fun m hm =>
-    (iInf_rfim_action_le hμ (abs_le.2 hm)).trans (hmax (mem_univ m))
-  have hval : ⨅ y, (β * m' ^ 2 / 2 - y * m' + ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ) =
-      -(β * m' ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m'))) ∂μ := by
-    refine le_antisymm (hle m' (abs_le.1 hm')) (le_ciInf fun y => ?_)
+  refine ⟨hfix.symm, le_antisymm (iSup_le fun m => ?_) ?_⟩
+  · refine (iInf_le _ (β * m)).trans ?_
+    rw [rfim_action_mul_self]
+    exact_mod_cast hmax (mem_univ m)
+  · refine le_iSup_of_le m' (le_iInf fun y => ?_)
     rw [← rfim_action_mul_self]
-    exact rfim_action_le_of_integral_tanh_eq hμ hy y
-  refine le_antisymm (csSup_le ⟨_, m', abs_le.1 hm', rfl⟩ ?_) ?_
-  · rintro _ ⟨m, hm, rfl⟩
-    exact hle m hm
-  · have hbdd : BddAbove ((fun m => ⨅ y, (β * m ^ 2 / 2 - y * m +
-        ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ)) '' Icc (-1 : ℝ) 1) :=
-      ⟨_, by rintro _ ⟨m, hm, rfl⟩; exact hle m hm⟩
-    exact hval.ge.trans (le_csSup hbdd ⟨m', abs_le.1 hm', rfl⟩)
+    exact_mod_cast rfim_action_le_of_integral_tanh_eq hν hfix y
 
-private theorem integrable_log_two_mul_cosh_mul_add (hμ : Integrable id μ) (β m : ℝ) :
-    Integrable (fun h => Real.log (2 * Real.cosh (β * (h + m)))) μ := by
-  have hg : Integrable (fun h : ℝ => β * h) μ := hμ.const_mul β
-  simpa only [mul_add] using integrable_log_two_mul_cosh_add hg (β * m)
-
-private theorem integral_log_two_mul_cosh_mul_add_le (hμ : Integrable id μ) (hβ : 0 ≤ β)
-    (m : ℝ) :
-    ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ ≤
-      Real.log 2 + β * ∫ h, |h| ∂μ + β * |m| := by
-  have hab : Integrable (fun h : ℝ => |h|) μ := hμ.abs
-  have hi := integrable_log_two_mul_cosh_mul_add hμ β m
-  have h1 := integral_mono hi (((integrable_const (Real.log 2 + β * |m|)).add
-    (hab.const_mul β))) fun h => by
+private theorem integral_log_two_mul_cosh_add_le (hν : Integrable id ν) (β m : ℝ)
+    (hβ : 0 ≤ β) :
+    ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν ≤
+      Real.log 2 + ∫ x, |x| ∂ν + β * |m| := by
+  have hab : Integrable (fun x : ℝ => |x|) ν := hν.abs
+  have h1 := integral_mono (integrable_log_two_mul_cosh_add (g := fun x : ℝ => x) hν (β * m))
+    ((integrable_const (Real.log 2 + β * |m|)).add hab) fun x => by
     refine (le_abs_self _).trans ((Real.abs_log_two_mul_cosh_le _).trans ?_)
-    have := abs_add_le h m
-    rw [abs_mul, abs_of_nonneg hβ]
-    change _ ≤ Real.log 2 + β * |m| + β * |h|
-    nlinarith [mul_le_mul_of_nonneg_left this hβ]
+    have := abs_add_le x (β * m)
+    rw [abs_mul, abs_of_nonneg hβ] at this
+    change _ ≤ Real.log 2 + β * |m| + |x|
+    linarith
   simp only [Pi.add_apply] at h1
-  rw [integral_add (integrable_const _) (hab.const_mul β), integral_const, integral_const_mul]
-    at h1
+  rw [integral_add (integrable_const _) hab, integral_const] at h1
   simp only [probReal_univ, smul_eq_mul, one_mul] at h1
   linarith
 
 /-- **The replica-symmetric potential has a global maximizer** when `β > 0`; by
-`sSup_iInf_rfim_action_eq` it solves the mean-field equation. -/
-theorem exists_isMaxOn_rfim_rs_potential (hμ : Integrable id μ) (hβ : 0 < β) :
-    ∃ m', IsMaxOn (fun m => -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ)
+`iSup_iInf_rfim_action_eq` it solves the mean-field equation. -/
+theorem exists_isMaxOn_rfim_rs_potential (hν : Integrable id ν) (hβ : 0 < β) :
+    ∃ m', IsMaxOn (fun m => -(β * m ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν)
       univ m' := by
-  set Φ : ℝ → ℝ := fun m => -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ
+  set Φ : ℝ → ℝ := fun m => -(β * m ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m)) ∂ν
   have hcont : Continuous Φ :=
-    continuous_iff_continuousAt.2 fun m => (hasDerivAt_rfim_rs_potential hμ β m).continuousAt
-  set I := ∫ h, |h| ∂μ with hI
-  have hI0 : 0 ≤ I := integral_nonneg fun h => abs_nonneg h
-  have hΦ0 : Real.log 2 ≤ ∫ h, Real.log (2 * Real.cosh (β * (h + 0))) ∂μ := by
-    have : ∫ h : ℝ, Real.log 2 ∂μ ≤ ∫ h, Real.log (2 * Real.cosh (β * (h + 0))) ∂μ := by
-      refine integral_mono (integrable_const _) (integrable_log_two_mul_cosh_mul_add hμ β 0)
-        fun h => ?_
+    continuous_iff_continuousAt.2 fun m => (hasDerivAt_rfim_rs_potential hν β m).continuousAt
+  set I := ∫ x, |x| ∂ν with hI
+  have hI0 : 0 ≤ I := integral_nonneg fun x => abs_nonneg x
+  have hΦ0 : Real.log 2 ≤ ∫ x, Real.log (2 * Real.cosh (x + β * 0)) ∂ν := by
+    have : ∫ x : ℝ, Real.log 2 ∂ν ≤ ∫ x, Real.log (2 * Real.cosh (x + β * 0)) ∂ν := by
+      refine integral_mono (integrable_const _)
+        (integrable_log_two_mul_cosh_add (g := fun x : ℝ => x) hν (β * 0)) fun x => ?_
       rw [Real.log_two_mul_cosh]
-      linarith [Real.log_cosh_nonneg (β * (h + 0))]
+      linarith [Real.log_cosh_nonneg (x + β * 0)]
     simpa using this
-  have hbig : ∀ m, 2 + 2 * I ≤ |m| → Φ m ≤ Φ 0 := fun m hm => by
-    have h1 := integral_log_two_mul_cosh_mul_add_le hμ hβ.le m
-    have h2 : I ≤ |m| * I := le_mul_of_one_le_left hI0 (by linarith)
-    have h3 : 0 ≤ β * (m ^ 2 / 2 - |m| - I) := by
+  set J := I / β with hJ
+  have hIJ : I = β * J := by rw [hJ]; field_simp
+  have hJ0 : 0 ≤ J := div_nonneg hI0 hβ.le
+  have hbig : ∀ m, 2 + 2 * J ≤ |m| → Φ m ≤ Φ 0 := fun m hm => by
+    have h1 := integral_log_two_mul_cosh_add_le hν β m hβ.le
+    have h3 : 0 ≤ β * (m ^ 2 / 2 - |m| - J) := by
       refine mul_nonneg hβ.le ?_
       have : m ^ 2 = |m| ^ 2 := (sq_abs m).symm
       nlinarith [abs_nonneg m]
     simp only [Φ]
+    rw [← hI] at h1
     nlinarith
   have hev : ∀ᶠ m in cocompact ℝ, Φ m ≤ Φ 0 := by
     refine Eventually.filter_mono cocompact_le_atBot_atTop ?_
     rw [eventually_sup]
     refine ⟨?_, ?_⟩
-    · filter_upwards [eventually_le_atBot (-(2 + 2 * I))] with m hm
+    · filter_upwards [eventually_le_atBot (-(2 + 2 * J))] with m hm
       exact hbig m (by rw [abs_of_neg (by linarith)]; linarith)
-    · filter_upwards [eventually_ge_atTop (2 + 2 * I)] with m hm
+    · filter_upwards [eventually_ge_atTop (2 + 2 * J)] with m hm
       exact hbig m (by rw [abs_of_pos (by linarith)]; linarith)
   obtain ⟨x, hx⟩ := hcont.exists_forall_ge' 0 hev
   exact ⟨x, fun y _ => hx y⟩
 
 /-- **Existence of the replica-symmetric solution** (Krzakala--Zdeborová, (2.1)): for `β > 0`
-there is a solution `m*` of the mean-field equation `m = 𝔼 tanh (β (h + m))`, namely a global
-maximizer of `Φ_RS`, and `sup_{m ∈ [-1, 1]} inf_{m̂} G(m, m̂) = Φ_RS (m*)`. No assumption on `m*`
-is needed: the notes' "where `m*` will satisfy" is a conclusion here. -/
-theorem exists_sSup_iInf_rfim_action_eq (hμ : Integrable id μ) (hβ : 0 < β) :
-    ∃ m' : ℝ, m' = ∫ h, Real.tanh (β * (h + m')) ∂μ ∧
-      sSup ((fun m => ⨅ y, (β * m ^ 2 / 2 - y * m +
-        ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂μ)) '' Icc (-1 : ℝ) 1) =
-        -(β * m' ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m'))) ∂μ := by
-  obtain ⟨m', hm'⟩ := exists_isMaxOn_rfim_rs_potential hμ hβ
-  exact ⟨m', sSup_iInf_rfim_action_eq hμ hβ.ne' hm'⟩
+there is a solution `m*` of the mean-field equation `m = 𝔼 tanh (x + β m)`, namely a global
+maximizer of `Φ_RS`, and `sup_m inf_{m̂} G(m, m̂) = Φ_RS (m*)`. No assumption on `m*` is needed:
+the notes' "where `m*` will satisfy" is a conclusion here. -/
+theorem exists_iSup_iInf_rfim_action_eq (hν : Integrable id ν) (hβ : 0 < β) :
+    ∃ m' : ℝ, m' = ∫ x, Real.tanh (x + β * m') ∂ν ∧
+      ⨆ m : ℝ, ⨅ y : ℝ, ((β * m ^ 2 / 2 - y * m +
+        ∫ x, Real.log (2 * Real.cosh (x + y)) ∂ν : ℝ) : EReal) =
+        ((-(β * m' ^ 2 / 2) + ∫ x, Real.log (2 * Real.cosh (x + β * m')) ∂ν : ℝ) : EReal) := by
+  obtain ⟨m', hm'⟩ := exists_isMaxOn_rfim_rs_potential hν hβ
+  exact ⟨m', iSup_iInf_rfim_action_eq hν hβ.ne' hm'⟩
+
+/-- **Curie--Weiss as the case of a constant field**: for the point mass `ν = δ_c` the infimum of
+the action over `m̂` is the Curie--Weiss function `β m² / 2 + c m + binEntropy ((1 + m) / 2)`
+(`SpinGlasses.iInf_curieWeiss_action_eq` with the rescaled field `c`). -/
+theorem iInf_rfim_action_dirac (c : ℝ) (hm : |m| ≤ 1) :
+    ⨅ y, (β * m ^ 2 / 2 - y * m +
+        ∫ x, Real.log (2 * Real.cosh (x + y)) ∂(Measure.dirac c)) =
+      β * m ^ 2 / 2 + c * m + Real.binEntropy ((1 + m) / 2) := by
+  rw [← iInf_curieWeiss_action_eq (β := β) (h := c) hm]
+  refine ((Equiv.addLeft c).trans (Equiv.neg ℝ)).iInf_congr fun y => ?_
+  simp only [integral_dirac, Equiv.trans_apply, Equiv.coe_addLeft, Equiv.neg_apply, neg_mul,
+    Real.cosh_neg]
+  ring
+
+end Integrable
+
+section Energy
+
+variable [IsProbabilityMeasure μ]
+
+private theorem integrable_log_two_mul_cosh_mul_add (hμ : Integrable id μ) (β m : ℝ) :
+    Integrable (fun h => Real.log (2 * Real.cosh (β * (h + m)))) μ := by
+  have hg : Integrable (fun h : ℝ => β * h) μ := hμ.const_mul β
+  simpa only [mul_add] using integrable_log_two_mul_cosh_add hg (β * m)
 
 /-- **The energy in the replica-symmetric picture** (Krzakala--Zdeborová, (2.2)): the derivative in
 `β` of `Φ_RS` at a fixed magnetization `m` is `-m² / 2 + 𝔼 [(h + m) tanh (β (h + m))]`. -/
@@ -340,19 +348,6 @@ theorem tendsto_integral_mul_tanh_mul_atTop (hμ : Integrable id μ) (m : ℝ) :
   rw [Real.norm_eq_abs, abs_mul]
   exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_tanh_lt_one _).le
 
-/-- **Curie--Weiss as the case of a constant field**: for the point mass `μ = δ_c` the infimum of
-the action over `m̂` is the Curie--Weiss function `β m² / 2 + β c m + binEntropy ((1 + m) / 2)`
-(`SpinGlasses.iInf_curieWeiss_action_eq` with the rescaled field `β c`). -/
-theorem iInf_rfim_action_dirac (c : ℝ) (hm : |m| ≤ 1) :
-    ⨅ y, (β * m ^ 2 / 2 - y * m +
-        ∫ h, Real.log (2 * Real.cosh (β * h + y)) ∂(Measure.dirac c)) =
-      β * m ^ 2 / 2 + β * c * m + Real.binEntropy ((1 + m) / 2) := by
-  rw [← iInf_curieWeiss_action_eq (β := β) (h := β * c) hm]
-  refine ((Equiv.addLeft (β * c)).trans (Equiv.neg ℝ)).iInf_congr fun y => ?_
-  simp only [integral_dirac, Equiv.trans_apply, Equiv.coe_addLeft, Equiv.neg_apply, neg_mul,
-    Real.cosh_neg]
-  ring
-
-end Integrable
+end Energy
 
 end SpinGlasses
