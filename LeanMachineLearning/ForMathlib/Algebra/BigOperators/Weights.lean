@@ -34,8 +34,8 @@ identities in the weakest ring class their proofs need.
   observable does not depend on, changes nothing.
 * `Weights.abs_sum_mul_le`, `Weights.abs_sum_mul_le_sum_mul_abs`, `Weights.abs_sum_sum_mul_le`:
   absolute values of averages.
-* `Weights.sum_smul_sub_avg`, `Weights.norm_weighted_sum_le`: module- and normed-space-valued
-  versions.
+* `Weights.sum_smul_sub_avg`, `Weights.norm_weighted_sum_le`,
+  `Weights.norm_normalized_weighted_sum_le`: module- and normed-space-valued versions.
 -/
 
 @[expose] public section
@@ -181,6 +181,19 @@ theorem abs_mul_sum_mul_le_mul_sum_abs (c : R) (hc : 0 ≤ c)
   exact mul_le_of_le_one_right (abs_nonneg _) (ha i)
 
 end LinearOrderedCommRing
+
+/-- A normalized sum with nonnegative weights preserves a uniform norm bound.
+If the weights sum to zero, Lean's division convention makes the normalized sum zero. -/
+theorem norm_normalized_weighted_sum_le {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] {w : ι → ℝ} {z : ι → E} {B : ℝ}
+    (hB : 0 ≤ B) (hw : ∀ i, 0 ≤ w i) (hz : ∀ i, ‖z i‖ ≤ B) :
+    ‖∑ i, (w i / ∑ j, w j) • z i‖ ≤ B := by
+  have hw_sum : 0 ≤ ∑ i, w i := Finset.sum_nonneg fun i _ => hw i
+  calc
+    _ ≤ (∑ i, ‖w i / ∑ j, w j‖) * B := norm_weighted_sum_le _ z hz
+    _ = ((∑ i, w i) / ∑ j, w j) * B := by
+      simp only [Real.norm_of_nonneg (div_nonneg (hw _) hw_sum), Finset.sum_div]
+    _ ≤ B := mul_le_of_le_one_left hB (div_self_le_one _)
 
 end Weights
 

@@ -158,10 +158,11 @@ theorem measure_colRatio_lt_le_of_slack [DecidableEq κ] (hγ : 1 ≤ γ)
 /-- **Small-ball bound for a row ratio** (Talagrand, Section 7.6). Let `|S| ≤ |T|`, `i ∈ S` and
 `γ > 0`. Then `P(w_{S, T}(i) < t) ≤ (|T| / γ) t` for every `t > 0`. The inverse of the ratio is
 `∑_l a(i, l) u(l)` with ratios `u(l) ≤ 1`, so it is at most `∑_l a(i, l)`. -/
-theorem measure_rowRatio_lt_le [DecidableEq ι] [DecidableEq κ] (hγ : 0 < γ) (hST : S.card ≤ T.card)
+theorem measure_rowRatio_lt_le [DecidableEq ι] (hγ : 0 < γ) (hST : S.card ≤ T.card)
     {i : ι} (hi : i ∈ S) {t : ℝ} (ht : 0 < t) :
     weightMatrixLaw[ι, κ, γ] {a | rowRatio[a](S, T, i) < t} ≤
       ENNReal.ofReal (T.card / γ * t) := by
+  classical
   have hpos := ae_forall_forall_pos_weightMatrixLaw (ι := ι) (κ := κ) hγ.le
   have hT : T.Nonempty := card_pos.1 ((card_pos.2 ⟨i, hi⟩).trans_le hST)
   have hle : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], (∑ l ∈ T, a i l)⁻¹ ≤ rowRatio[a](S, T, i) := by

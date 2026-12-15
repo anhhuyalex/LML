@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyAnnealedBound
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpSlope
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
@@ -297,8 +298,8 @@ theorem tendsto_assignment_freeEnergy_of_cavity_and_scale_limits
 /-! ### Section 4: Convexity in weight scale and the energy bound (1.1) -/
 
 /-- The sum over the injections of the whole index types. -/
-private lemma embeddingSum_univ {ι κ R : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
-    [DecidableEq κ] [CommSemiring R] (a : ι → κ → R) :
+private lemma embeddingSum_univ {ι κ R : Type*} [Fintype ι] [Fintype κ] [CommSemiring R]
+    (a : ι → κ → R) :
     Z[a](Finset.univ, Finset.univ) = ∑ σ : ι ↪ κ, ∏ i, a i (σ i) :=
   Fintype.sum_equiv (Equiv.embeddingCongr (Equiv.subtypeUnivEquiv Finset.mem_univ)
     (Equiv.subtypeUnivEquiv Finset.mem_univ)) _ _ fun _ =>
@@ -309,8 +310,8 @@ For any cost matrix `c` with at least as many columns as rows and any real `γ�
 `log Z(γ₁) - log Z(γ₀)` is between `-(γ₁ - γ₀) ⟨Σ c⟩_{γ₀}` and `-(γ₁ - γ₀) ⟨Σ c⟩_{γ₁}`, where
 `⟨Σ c⟩_γ` is the Gibbs average of `σ ↦ ∑ i, c i (σ i)`. The numbers `γ₀` and `γ₁` can be in any
 order. -/
-theorem log_embeddingSum_exp_sub_bounds {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
-    [DecidableEq κ] (hικ : Fintype.card ι ≤ Fintype.card κ) (c : ι → κ → ℝ) (γ₀ γ₁ : ℝ) :
+theorem log_embeddingSum_exp_sub_bounds {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (hικ : Fintype.card ι ≤ Fintype.card κ) (c : ι → κ → ℝ) (γ₀ γ₁ : ℝ) :
     -(γ₁ - γ₀) * ((∑ σ : ι ↪ κ, exp (-(γ₀ * ∑ i, c i (σ i))) * ∑ i, c i (σ i)) /
           ∑ σ : ι ↪ κ, exp (-(γ₀ * ∑ i, c i (σ i)))) ≤
         log (Z[fun i j => exp (-(γ₁ * c i j))](Finset.univ, Finset.univ)) -
@@ -368,36 +369,29 @@ theorem integral_weightMatrixLaw_eq_integral_costs {ι κ E : Type*} [Fintype ι
     (by fun_prop : Measurable fun (c : ι → κ → ℝ) i j => exp (-(γ * c i j))).aemeasurable
     hg.aestronglyMeasurable
 
-/-- A weighted average of numbers in `[0, C]` is in `[0, C]`. -/
-private lemma abs_sum_mul_div_sum_le {S : Type*} [Fintype S] [Nonempty S] {w E : S → ℝ} {C : ℝ}
-    (hw : ∀ s, 0 < w s) (hE : ∀ s, E s ∈ Set.Icc 0 C) :
-    |(∑ s, w s * E s) / ∑ s, w s| ≤ C := by
-  have hpos : 0 < ∑ s, w s := Finset.sum_pos (fun s _ => hw s) Finset.univ_nonempty
-  rw [abs_of_nonneg (div_nonneg (Finset.sum_nonneg fun s _ =>
-    mul_nonneg (hw s).le (hE s).1) hpos.le), div_le_iff₀ hpos, Finset.mul_sum]
-  exact Finset.sum_le_sum fun s _ => (mul_le_mul_of_nonneg_left (hE s).2 (hw s).le).trans_eq
-    (mul_comm _ _)
-
 /-- The Gibbs average of the total cost is integrable for i.i.d. uniform costs, because it is at
 most the number of rows. -/
-private lemma integrable_gibbsAverage_cost {n m : ℕ} (hnm : n ≤ m) (γ : ℝ) :
+private lemma integrable_gibbsAverage_cost (n m : ℕ) (γ : ℝ) :
     Integrable (fun c : Fin n → Fin m → ℝ =>
       (∑ σ : Fin n ↪ Fin m, exp (-(γ * ∑ i, c i (σ i))) * ∑ i, c i (σ i)) /
         ∑ σ : Fin n ↪ Fin m, exp (-(γ * ∑ i, c i (σ i))))
       (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin m =>
         volume.restrict (Set.Icc (0 : ℝ) 1)) := by
   have : IsProbabilityMeasure (volume.restrict (Set.Icc (0 : ℝ) 1)) := ⟨by simp⟩
-  have : Nonempty (Fin n ↪ Fin m) :=
-    Function.Embedding.nonempty_of_card_le (by simpa using hnm)
   have hE (σ : Fin n ↪ Fin m) : Measurable fun c : Fin n → Fin m → ℝ => ∑ i, c i (σ i) := by
     fun_prop
   refine Integrable.of_bound (Measurable.aestronglyMeasurable
     ((Finset.measurable_sum _ fun σ _ => ((hE σ).const_mul γ).neg.exp.mul (hE σ)).div
       (Finset.measurable_sum _ fun σ _ => ((hE σ).const_mul γ).neg.exp))) (n : ℝ)
-    ((ae_forall_forall_pi_pi (ae_restrict_mem measurableSet_Icc)).mono fun c hc =>
-      abs_sum_mul_div_sum_le (fun _ => exp_pos _) fun σ =>
-        ⟨Finset.sum_nonneg fun i _ => (hc i (σ i)).1, ?_⟩)
-  simpa using Finset.sum_le_card_nsmul Finset.univ _ (1 : ℝ) fun i _ => (hc i (σ i)).2
+    ((ae_forall_forall_pi_pi (ae_restrict_mem measurableSet_Icc)).mono fun c hc => ?_)
+  have hcost (σ : Fin n ↪ Fin m) : ‖∑ i, c i (σ i)‖ ≤ (n : ℝ) := by
+    rw [Real.norm_eq_abs, abs_of_nonneg (Finset.sum_nonneg fun i _ => (hc i (σ i)).1)]
+    simpa using Finset.sum_le_card_nsmul Finset.univ _ (1 : ℝ) fun i _ => (hc i (σ i)).2
+  simpa only [smul_eq_mul, div_mul_eq_mul_div, Finset.sum_div] using
+    Weights.norm_normalized_weighted_sum_le
+      (w := fun σ : Fin n ↪ Fin m => exp (-(γ * ∑ i, c i (σ i))))
+      (z := fun σ : Fin n ↪ Fin m => ∑ i, c i (σ i))
+      (Nat.cast_nonneg n) (fun _ => exp_nonneg _) hcost
 
 /-- `log Z` is integrable for the weights `exp (-γ c i j)` as a function of the costs. -/
 private lemma integrable_log_embeddingSum_costs {n m : ℕ} (hnm : n ≤ m) (γ : ℝ) :
@@ -431,7 +425,7 @@ theorem assignment_scale_shift_bounds {n m : ℕ} (hnm : n ≤ m) (γ₀ γ₁ :
   have hlog (γ : ℝ) := integral_weightMatrixLaw_eq_integral_costs (ι := Fin n) (κ := Fin m) γ
     (measurable_embeddingSum Finset.univ Finset.univ).log.stronglyMeasurable
   have hZ := integrable_log_embeddingSum_costs hnm
-  have hE := integrable_gibbsAverage_cost hnm
+  have hE := integrable_gibbsAverage_cost n m
   rw [hlog, hlog, ← integral_sub (hZ γ₁) (hZ γ₀), ← integral_const_mul, ← integral_const_mul]
   have key (c : Fin n → Fin m → ℝ) := log_embeddingSum_exp_sub_bounds (by simpa using hnm) c γ₀ γ₁
   exact ⟨integral_mono ((hE γ₀).const_mul _) ((hZ γ₁).sub (hZ γ₀)) fun c => (key c).1,

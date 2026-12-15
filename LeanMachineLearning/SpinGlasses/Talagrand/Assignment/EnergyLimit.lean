@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
+import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogKernelIntegral
 import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
@@ -437,17 +438,6 @@ private theorem eventually_cavity_sizes {α β : ℝ} (hβ0 : 0 < β) (hβ : β 
 
 /-! ### The limit for one extra row -/
 
-/-- A weighted average of numbers of absolute value at most `B` has absolute value at most `B`. -/
-private theorem abs_sum_mul_div_sum_le {κ : Type*} [Fintype κ] {B : ℝ} (hB : 0 ≤ B) {k p : κ → ℝ}
-    (hp : 0 ≤ p) (hk : ∀ j, |k j| ≤ B) : |∑ j, k j * (p j / ∑ l, p l)| ≤ B := by
-  have h0 : 0 ≤ ∑ l, p l := Finset.sum_nonneg fun l _ => hp l
-  calc |∑ j, k j * (p j / ∑ l, p l)| ≤ ∑ j, B * (p j / ∑ l, p l) := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ => ?_)
-        rw [abs_mul, abs_of_nonneg (div_nonneg (hp j) h0)]
-        exact mul_le_mul_of_nonneg_right (hk j) (div_nonneg (hp j) h0)
-    _ = B * ((∑ l, p l) / ∑ l, p l) := by rw [← Finset.mul_sum, Finset.sum_div]
-    _ ≤ B := mul_le_of_le_one_right hB (div_self_le_one _)
-
 /-- The column ratios of an `n × m` matrix of positive weights lie in `[0, 1]`, and their sum is
 `m - n` (7.26). -/
 private theorem colRatio_univ_mem_Icc_and_sum {n m : ℕ} (hnm : n ≤ m) {a : Fin n → Fin m → ℝ}
@@ -482,8 +472,11 @@ private theorem integrable_sum_mul_colProb {n m : ℕ} (hnm : n ≤ m) {γ : ℝ
   refine Integrable.of_bound (by fun_prop) B ?_
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae h1,
     Measure.quasiMeasurePreserving_snd.ae h2] with p hp hp'
-  exact abs_sum_mul_div_sum_le hB0
-    (fun j => mul_nonneg (hp j).2 ((colRatio_univ_mem_Icc_and_sum hnm hp').1 j)) fun j => (hp j).1
+  simpa only [Real.norm_eq_abs, smul_eq_mul, mul_comm] using
+    Weights.norm_normalized_weighted_sum_le
+      (w := fun j => p.1 j * colRatio[p.2](Finset.univ, Finset.univ, j)) (z := fun j => h (p.1 j))
+      hB0 (fun j => mul_nonneg (hp j).2 ((colRatio_univ_mem_Icc_and_sum hnm hp').1 j))
+      (fun j => (hp j).1)
 
 /-- The mean over the columns is a measurable function of the matrix. -/
 private theorem measurable_extraRowAvg {n m : ℕ} {γ : ℝ} {φ : ℝ → ℝ} (hφ : Measurable φ) :

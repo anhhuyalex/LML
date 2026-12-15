@@ -2262,7 +2262,7 @@ inequality $\mathbb E\log Z\le\log\mathbb EZ$ for the concave logarithm.
 \end{proof}
 
 \begin{proposition}[Annealed upper bound]\label{prop:sg-tal:assign-annealed-bound}
-\lean{SpinGlasses.eventually_freeEnergy_le_annealed_add, SpinGlasses.tendsto_natCast_floor_mul_div}
+\lean{SpinGlasses.eventually_freeEnergy_le_annealed_add, tendsto_natFloor_natCast_mul_div}
 \leanok
 \uses{lem:sg-tal:assign-annealed-mean, lem:sg-tal:assign-weight-moments}
 \talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.1}
@@ -2541,20 +2541,20 @@ to $-e$.
 
 \begin{proposition}[Small-ball bounds, log-integrability, regularity-free refutation, and (H1)]
 \label{prop:sg-tal:assign-small-ball-refutation}
-\lean{SpinGlasses.measure_Iic_le_of_tendsto_transportCost_edist_sq,
-  SpinGlasses.ae_pos_and_integrable_log_of_smallBall,
+\lean{MeasureTheory.measure_Iic_le_of_tendsto_transportCost_edist_sq,
+  MeasureTheory.ae_pos_and_integrable_log_of_smallBall,
   SpinGlasses.measure_colRatio_lt_le_of_slack,
   SpinGlasses.measure_colRatio_lt_le_uniformCost,
   SpinGlasses.measure_rowRatio_lt_le_uniformCost,
   SpinGlasses.not_tendsto_freeEnergy_of_fixedPoint,
-  SpinGlasses.tendsto_integral_log_of_tendsto_transportCost_edist_sq,
+  MeasureTheory.tendsto_integral_log_of_tendsto_transportCost_edist_sq,
   SpinGlasses.tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost,
   SpinGlasses.tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost}
 \leanok
 \uses{thm:sg-tal:assign-refutation-7-13-uncond, thm:sg-tal:assign-thm-7-1-2,
   thm:sg-tal:assign-decoupling}
 \talsource{Section~7.6, tightness remark (line 17342); paper notes, Proposition~1 and Proposition~3}
-Let $\alpha>0$ and $0<\beta\le\alpha/80$.
+Let $\alpha>0$ and $0<\beta\le\alpha/32$.
 \begin{enumerate}
 \item For all large $N$ and all $t>0$, $\mathbb P(u_{N,M}(j)<t)\le K_u t$ (and more generally at
   arbitrary slack $s\ge 16\gamma$ and scale $\gamma\ge 1$) and
@@ -2612,7 +2612,7 @@ $-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu$.
 
 \begin{proof}
 \leanok
-Take $\beta_0$ at most $\alpha/80$ and at most the constant of
+Take $\beta_0$ at most $\alpha/32$ and at most the constant of
 Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. That theorem gives the pair $(\mu,\nu)$, the relation
 $\nu=A(\mu)$, the finite second moment of $\nu$, and the convergence of the laws of the column and
 row ratios to $\mu$ and $\nu$. These are the hypotheses of
@@ -2627,7 +2627,7 @@ only hypothesis left is $\alpha>0$.
 \uses{prop:sg-tal:assign-corrected-free-energy-energy, prop:sg-tal:assign-small-ball-refutation,
   prop:sg-tal:assign-corrected-free-energy-model}
 \talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
-Let $\alpha>0$, $0<\beta\le\alpha/80$, and let $\mu$ and $\nu$ be the limits in $\Delta$ of the laws of
+Let $\alpha>0$, $0<\beta\le\alpha/32$, and let $\mu$ and $\nu$ be the limits in $\Delta$ of the laws of
 the column ratios and of the row ratios (Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}). Assume that
 $\beta\,\mathcal E(n,\beta n)\to e$ and $\beta\,\mathcal E(n,\beta(n+1))\to e$, in the notation of
 Lemma~\ref{prop:sg-tal:assign-corrected-free-energy-energy}. Then
@@ -2648,7 +2648,7 @@ Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}.
 \subsection{The energy limit and the corrected theorem}\label{subsec:sg-tal:assign-energy-limit}
 
 The declarations are in \texttt{SpinGlasses/Talagrand/Assignment/EnergyLimit.lean}. Fix $\alpha>0$,
-$0<\beta\le\alpha/80$ and an integer $r\ge1$. For $n\ge1$ put
+$0<\beta<\alpha/8$ and an integer $r\ge1$. For $n\ge1$ put
 \[
   m=\lfloor(n+1)(1+\alpha)\rfloor,\qquad\gamma=\beta(n+r).
 \]
@@ -2758,8 +2758,8 @@ $d_n+(2L_2\beta^3+2C_\nu^2)\Delta(\mu,\eta)$ with
 
 \emph{Step 3 (the vector of column ratios).} Take $u=u(a')$. Then $0\le u\le1$ and $\sum_ju_j=m-n$ by (7.26),
 so $d_n$ is not random. It tends to $0$, because $(m-n)/m\to\alpha/(1+\alpha)=\int x\,\mathrm d\mu$. For large
-$n$ the conditions of Steps~1 and~2 hold, because $\beta\le\alpha/80$ gives
-$8\gamma+1\le\frac\alpha{10}(n+r)+1\le m-n$.
+$n$ the conditions of Steps~1 and~2 hold. The inequality $8\beta<\alpha$ gives
+$8\gamma+1\le m-n$ eventually, since $(m-n)/n\to\alpha$ and $\gamma/n\to\beta$.
 
 \emph{Step 4 (conclusion).} By Step~2 and the hypothesis on $\eta_n$, the difference of the two double
 integrals tends to $0$ in mean square, hence in mean. Step~1, divided by $m$ and summed over $j$, gives
@@ -2836,7 +2836,7 @@ Moreover $\iint\log(1+xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)=\beta/(1+\alpha)$.
 
 \begin{proof}
 \leanok
-Let $\beta_0$ be the smallest of $\alpha/80$ and the constants of Theorems~\ref{thm:sg-tal:assign-thm-7-1-2}
+Let $\beta_0$ be the smallest of $\alpha/32$ and the constants of Theorems~\ref{thm:sg-tal:assign-thm-7-1-2}
 and~\ref{thm:sg-tal:assign-thm-7-5-1}. Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} gives the pair, the relation
 $\nu=A(\mu)$, the finite second moment of $\nu$ and $\Delta(\mu'_N,\mu)\to0$.
 Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} gives $\mathbb E\Delta(\mu_N,\mu'_N)\to0$. So
@@ -2857,8 +2857,9 @@ Theorem~\ref{thm:sg-tal:assign-log-identity}.
 (1) \emph{Hypotheses the book assumes.} The book assumes $\beta\le\beta(\alpha)$ and
 $M=\lfloor N(1+\alpha)\rfloor$. The formal theorem has the same hypotheses. It holds for every $\alpha>0$; the
 book restricts itself to $\alpha\le1$ in its proofs.
-(2) \emph{Needed and weakenable?} The condition $\beta\le\alpha/80$ gives the negative moments of the row sum
-and the small-ball bounds. The other restrictions on $\beta$ come from Theorems~7.1.2 and~7.5.1. The
+(2) \emph{Needed and weakenable?} The small-ball and cavity-log bounds use $\beta\le\alpha/32$.
+The energy comparison uses $\beta<\alpha/8$. The other restrictions on $\beta$ come from
+Theorems~7.1.2 and~7.5.1. The
 proof of Proposition~\ref{prop:sg-tal:assign-extra-row-limit} uses $\nu=A(\mu)$ and the convergence of the
 empirical measures, but not $\mu=B(\nu)$ and not the uniqueness of the pair.
 (3) \emph{Shortened, stronger, or supplied?} The book does not mention the energy term, so the energy limit

@@ -1854,8 +1854,8 @@ private lemma tendsto_zero_of_limsup_le_zero {u : ℕ → ℝ≥0∞} (h : limsu
 For every `α > 0`, there exists `β₀ > 0` such that for every `β ∈ (0, β₀]`, with
 `M(N) = ⌊N(1 + α)⌋` and weight scale `γ(N) = β N`, the expected quadratic transport distances
 `∫⁻ a, Δ(μ_N a, μ'_N) ∂P_N` and `∫⁻ a, Δ(ν_N a, ν'_N) ∂P_N` both converge to `0` as `N → ∞`.
-(We also record the independent-copy limits `∫⁻ p, Δ(μ_N p.1, μ_N p.2) ∂(P_N × P_N) → 0` and
-`∫⁻ p, Δ(ν_N p.1, ν_N p.2) ∂(P_N × P_N) → 0`.) -/
+The proof first shows that the expected costs between independent copies of the empirical
+measures tend to zero. -/
 theorem tendsto_lintegral_transportCost_empirical_u_and_w {α : ℝ} (hα : 0 < α) :
     ∃ β₀ > 0, ∀ β ∈ Set.Ioc 0 β₀,
       let M (N : ℕ) := ⌊(N : ℝ) * (1 + α)⌋₊
