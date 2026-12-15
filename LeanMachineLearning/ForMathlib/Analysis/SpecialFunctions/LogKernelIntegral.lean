@@ -19,7 +19,8 @@ Chapter 7): `k = 1`, which gives `log (1 + t)`, and `k = -log`, which gives
 ## Main statements
 
 * `abs_div_one_add_mul_sub_le`: `t ↦ t / (1 + t y)` is 1-Lipschitz on `[0, ∞)` for `y ≥ 0`.
-* `Real.integral_mul_div_one_add_mul_mem_Icc`, `Real.abs_integral_mul_div_one_add_mul_sub_le`:
+* `Real.integral_mul_div_one_add_mul_mem_Icc`, `Real.abs_integral_mul_div_one_add_mul_sub_le`,
+  `Real.abs_integral_mul_div_one_add_mul_sub_le_integral_abs` (weight of any sign):
   the bounds for a general weight.
 * `Real.integral_neg_log_mul_div_one_add_mul_mem_Icc`,
   `Real.abs_integral_neg_log_mul_div_one_add_mul_sub_le`: the bounds for the weight `-log`.
@@ -78,19 +79,30 @@ theorem integral_mul_div_one_add_mul_mem_Icc (hk : IntervalIntegrable k volume a
   rw [mul_comm t (k y)]
   exact mul_le_mul_of_nonneg_left (div_le_self ht (h1 y hy)) (hk0 y hy)
 
+/-- **Lipschitz bound for an integrable weight of any sign.** If `k` is integrable on `[a, b]` and
+`0 ≤ a`, then `t ↦ ∫ y in a..b, k y * (t / (1 + t * y))` is Lipschitz on `[0, ∞)` with constant
+`∫ |k|`. -/
+theorem abs_integral_mul_div_one_add_mul_sub_le_integral_abs (hk : IntervalIntegrable k volume a b)
+    (ha : 0 ≤ a) (hab : a ≤ b) (hs : 0 ≤ s) (ht : 0 ≤ t) :
+    |(∫ y in a..b, k y * (t / (1 + t * y))) - ∫ y in a..b, k y * (s / (1 + s * y))| ≤
+      (∫ y in a..b, |k y|) * |t - s| := by
+  have hIt := intervalIntegrable_mul_div_one_add_mul hk ha hab ht
+  have hIs := intervalIntegrable_mul_div_one_add_mul hk ha hab hs
+  rw [← intervalIntegral.integral_sub hIt hIs, ← intervalIntegral.integral_mul_const]
+  refine (intervalIntegral.abs_integral_le_integral_abs hab).trans
+    (intervalIntegral.integral_mono_on hab (hIt.sub hIs).abs (hk.abs.mul_const _) fun y hy => ?_)
+  rw [← mul_sub, abs_mul]
+  exact mul_le_mul_of_nonneg_left (abs_div_one_add_mul_sub_le hs ht (ha.trans hy.1))
+    (abs_nonneg _)
+
 /-- **Lipschitz bound for a general weight.** If `k ≥ 0` on `[a, b]` and `0 ≤ a`, then
 `t ↦ ∫ y in a..b, k y * (t / (1 + t * y))` is Lipschitz on `[0, ∞)` with constant `∫ k`. -/
 theorem abs_integral_mul_div_one_add_mul_sub_le (hk : IntervalIntegrable k volume a b)
     (hk0 : ∀ y ∈ Icc a b, 0 ≤ k y) (ha : 0 ≤ a) (hab : a ≤ b) (hs : 0 ≤ s) (ht : 0 ≤ t) :
     |(∫ y in a..b, k y * (t / (1 + t * y))) - ∫ y in a..b, k y * (s / (1 + s * y))| ≤
       (∫ y in a..b, k y) * |t - s| := by
-  have hIt := intervalIntegrable_mul_div_one_add_mul hk ha hab ht
-  have hIs := intervalIntegrable_mul_div_one_add_mul hk ha hab hs
-  rw [← intervalIntegral.integral_sub hIt hIs, ← intervalIntegral.integral_mul_const]
-  refine (intervalIntegral.abs_integral_le_integral_abs hab).trans
-    (intervalIntegral.integral_mono_on hab (hIt.sub hIs).abs (hk.mul_const _) fun y hy => ?_)
-  rw [← mul_sub, abs_mul, abs_of_nonneg (hk0 y hy)]
-  exact mul_le_mul_of_nonneg_left (abs_div_one_add_mul_sub_le hs ht (ha.trans hy.1)) (hk0 y hy)
+  refine (abs_integral_mul_div_one_add_mul_sub_le_integral_abs hk ha hab hs ht).trans_eq ?_
+  rw [intervalIntegral.integral_congr fun y hy => abs_of_nonneg (hk0 y (uIcc_of_le hab ▸ hy))]
 
 /-- **The error of a cut, general weight.** If `k ≥ 0` on `[0, 1]`, `0 ≤ ε ≤ 1` and `t ≥ 0`, then
 replacing the lower limit `0` by `ε` lowers `∫ y in 0..1, k y * (t / (1 + t * y))` by at most

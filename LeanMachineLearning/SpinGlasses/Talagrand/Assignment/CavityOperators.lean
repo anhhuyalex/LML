@@ -32,11 +32,13 @@ We formalize Propositions 7.6.2 and 7.6.5 of Talagrand's *Mean Field Models for 
   (`IsRowRatioLimitLaw.eq`). Moreover (7.83) holds
   (`transportCost_edist_sq_le_of_isRowRatioLimitLaw`):
   `Δ(A(μ), A(μ')) ≤ 2 L₁ β² (∫ x dμ - ∫ x dμ')² + 4 L₂ β³ Δ(μ, μ')`.
-* **Operator `B` (Proposition 7.6.5, `exists_isColumnRatioLimitLaw`):** Let `0 < β ≤ 2`. For every
+* **Operator `B` (Proposition 7.6.5, `exists_isColumnRatioLimitLaw`):** Let `β > 0`. For every
   probability measure `ν` on `[0, ∞)` with finite second moment there is a probability measure
   `B(ν)` on `[0, 1]` that satisfies (7.87) for every finite family `w : Fin N → [0, ∞)` with
   `β N ≥ 1`. It is unique (`IsColumnRatioLimitLaw.eq`), and (7.88) holds
-  (`transportCost_edist_sq_le_of_isColumnRatioLimitLaw`): `Δ(B(ν), B(ν')) ≤ (128 / β²) Δ(ν, ν')`.
+  (`transportCost_edist_sq_le_of_isColumnRatioLimitLaw`): `Δ(B(ν), B(ν')) ≤ 64 c Δ(ν, ν')`
+  with `c = 1 / (2 β) + 1 / β²`. The book has `L / β²` in place of `64 c`. That is false for large
+  `β`; for `β ≤ 2` it follows from the bound here.
 * Every image `ν = A(μ)` has a finite second moment
   (`lintegral_enorm_sq_lt_top_of_isRowRatioLimitLaw`), so `B` can always be applied to it.
 
@@ -87,8 +89,8 @@ def IsRowRatioLimitLaw (α α₀ κ β K₁ L₁ L₂ : ℝ) (μ ν : Measure �
 (7.10), characterized by its approximation property (7.87). In the sampling sense: for every
 `N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`, the law of `(1 + ∑ₖ a(k) w(k))⁻¹` for i.i.d.
 weights `a(k) = exp (-β N X_k)` is within
-`(18 / (β² N) + 32 / (β⁴ N²)) N⁻¹ ∑ w² + (32 / β²) Δ(ν, ν_w)` of `μ` in `Δ`, where `ν_w` is the
-empirical measure of `w`. -/
+`(18 / (β² N) + 32 / (β⁴ N²)) N⁻¹ ∑ w² + 16 (1 / (2 β) + 1 / β²) Δ(ν, ν_w)` of `μ` in `Δ`,
+where `ν_w` is the empirical measure of `w`. -/
 def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
   ∀ {N : ℕ}, 1 ≤ β * N → ∀ {w : Fin N → ℝ}, 0 ≤ w →
     transportCost (fun x y : ℝ => edist x y ^ 2) μ
@@ -96,7 +98,7 @@ def IsColumnRatioLimitLaw (β : ℝ) (ν μ : Measure ℝ) : Prop :=
           fun a => (1 + ∑ k : Fin N, a k * w k)⁻¹) ≤
       ENNReal.ofReal ((18 / (β ^ 2 * N) + 32 / (β ^ 4 * N ^ 2)) *
         ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2)) +
-      ENNReal.ofReal (32 / β ^ 2) *
+      ENNReal.ofReal (16 * (1 / (2 * β) + 1 / β ^ 2)) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν (empiricalMeasure w)
 
 /-! ### Facts about the quadratic transport cost and `ENNReal` -/
@@ -625,15 +627,15 @@ private theorem transportCost_edist_sq_inv_one_add_blockRepeat_le_mean {β : ℝ
         field_simp
 
 /-- **Equal row counts, with the optimal pairing** (Lemmas 7.5.2 and 7.5.3). Two families of `n`
-nonnegative numbers with the same weight scale `γ ∈ [1, 2 n]` give laws of `(1 + ∑ a w)⁻¹` at
-distance at most `(2 n² / γ²) Δ` of the two empirical measures. -/
+nonnegative numbers with the same weight scale `γ > 0` give laws of `(1 + ∑ a w)⁻¹` at distance at
+most `(n / (2 γ) + (n / γ)²) Δ` of the two empirical measures. -/
 theorem transportCost_edist_sq_inv_one_add_le_transportCost_empiricalMeasure {ι : Type*}
-    [Fintype ι] [Nonempty ι] {γ : ℝ} (hγ : 1 ≤ γ) (hγ2 : γ ≤ 2 * Fintype.card ι) {w w' : ι → ℝ}
+    [Fintype ι] [Nonempty ι] {γ : ℝ} (hγ : 0 < γ) {w w' : ι → ℝ}
     (hw : 0 ≤ w) (hw' : 0 ≤ w') :
     let Q := Measure.pi fun _ : ι => weightLaw[γ]
     transportCost (fun x y : ℝ => edist x y ^ 2)
         (Q.map fun a => (1 + ∑ k, a k * w k)⁻¹) (Q.map fun a => (1 + ∑ k, a k * w' k)⁻¹) ≤
-      ENNReal.ofReal (2 * (Fintype.card ι : ℝ) ^ 2 / γ ^ 2) *
+      ENNReal.ofReal ((Fintype.card ι : ℝ) / (2 * γ) + ((Fintype.card ι : ℝ) / γ) ^ 2) *
         transportCost (fun x y : ℝ => edist x y ^ 2)
           (empiricalMeasure w) (empiricalMeasure w') := by
   intro Q
@@ -646,19 +648,19 @@ theorem transportCost_edist_sq_inv_one_add_le_transportCost_empiricalMeasure {ι
   exact (transportCost_le_lintegral (P := Q)
     ⟨(by fun_prop : Measurable _).aemeasurable, rfl⟩
     ⟨(by fun_prop : Measurable _).aemeasurable, rfl⟩ (measurable_edist.pow_const 2)).trans
-    (lintegral_edist_sq_inv_one_add_le_uniformCost hγ hγ2 hw fun k => hw' (σ k))
+    (lintegral_edist_sq_inv_one_add_uniformCost_le hγ hw fun k => hw' (σ k))
 
 /-- **Scaling comparison for the finite-`N` `B`-operator** (analogue of Proposition 7.6.1 for
-`B`). For `0 < β ≤ 2`, `β N ≥ 1`, `β N' ≥ 1`, and `w : Fin N → [0, ∞)`, `w' : Fin N' → [0, ∞)`:
+`B`). For `β > 0`, `β N ≥ 1`, `β N' ≥ 1`, and `w : Fin N → [0, ∞)`, `w' : Fin N' → [0, ∞)`:
 ```
 Δ(L((1 + ∑ a_N w)⁻¹), L((1 + ∑ a_{N'} w')⁻¹))
   ≤ ENNReal.ofReal ((9 / (2 β^2 N) + 8 / (β^4 N^2)) * (N⁻¹ ∑ w^2)
       + (9 / (β^2 N') + 16 / (β^4 N'^2)) * (N'⁻¹ ∑ w'^2))
-    + ENNReal.ofReal (8 / β^2) * Δ(empiricalMeasure w, empiricalMeasure w').
+    + ENNReal.ofReal (4 * (1 / (2 β) + 1 / β^2)) * Δ(empiricalMeasure w, empiricalMeasure w').
 ```
 Here `(N⁻¹ ∑ w)^2 ≤ N⁻¹ ∑ w^2` by Cauchy-Schwarz. -/
 theorem transportCost_edist_sq_inv_one_add_scaling_le
-    {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2)
+    {β : ℝ} (hβ0 : 0 < β)
     {N N' : ℕ} (hN : 1 ≤ β * N) (hN' : 1 ≤ β * N')
     {w : Fin N → ℝ} (hw0 : 0 ≤ w) {w' : Fin N' → ℝ} (hw0' : 0 ≤ w') :
     let Q := Measure.pi fun _ : Fin N => weightLaw[β * N]
@@ -670,7 +672,7 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
             ((N : ℝ)⁻¹ * ∑ k : Fin N, w k ^ 2) +
           (9 / (β ^ 2 * N') + 16 / (β ^ 4 * N' ^ 2)) *
             ((N' : ℝ)⁻¹ * ∑ k : Fin N', w' k ^ 2)) +
-      ENNReal.ofReal (8 / β ^ 2) *
+      ENNReal.ofReal (4 * (1 / (2 * β) + 1 / β ^ 2)) *
         transportCost (fun x y : ℝ => edist x y ^ 2)
           (empiricalMeasure w) (empiricalMeasure w') := by
   intro Q Q'
@@ -691,11 +693,11 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
   have h2 := transportCost_edist_sq_inv_one_add_le_transportCost_empiricalMeasure
     (ι := Fin (N * N')) (γ := β * N * N') (w := fun k => w (e.symm k).1)
     (w' := fun k => w' (e'.symm k).1)
-    (one_le_mul_of_one_le_of_one_le hN (Nat.one_le_cast.2 hN'pos))
-    (by rw [hcard, mul_assoc]; exact mul_le_mul_of_nonneg_right hβ2 (by positivity))
+    (by positivity)
     (fun _ => hw0 _) (fun _ => hw0' _)
   rw [empiricalMeasure_blockRepeat e w, empiricalMeasure_blockRepeat e' w', hcard,
-    show 2 * ((N : ℝ) * N') ^ 2 / (β * N * N') ^ 2 = 2 / β ^ 2 by field_simp,
+    show (N : ℝ) * N' / (2 * (β * N * N')) + (N * N' / (β * N * N')) ^ 2 =
+      1 / (2 * β) + 1 / β ^ 2 by field_simp,
     ← zero_add (ENNReal.ofReal _ * _), ← ENNReal.ofReal_zero] at h2
   refine (transportCost_edist_sq_le_three_step _ _ _ _).trans ((add_le_add (add_le_add
     (mul_le_mul_right h1 2) (mul_le_mul_right h2 4)) (mul_le_mul_right h3 4)).trans_eq ?_)
@@ -703,7 +705,8 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
       ((n : ℝ)⁻¹ * ∑ k, v k ^ 2) := fun v =>
     mul_nonneg (by positivity) (mul_nonneg (by positivity) (sum_nonneg fun _ _ => sq_nonneg _))
   rw [two_mul_ofReal_add_four_mul_add_four_mul_ofReal (hpos w) le_rfl (hpos w')]
-  congr 2 <;> ring_nf
+  congr 2
+  ring_nf
 
 /-- Empirical approximation sequence `(N_s, w_s)` for a probability measure `ν` on `[0, ∞)` with
 finite second moment, with `β N_s k ≥ 1`, `Δ(emp(w_s k), ν) → 0`, and vanishing scaling error
@@ -761,7 +764,7 @@ theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 
     (hνs : ν (Ici (0 : ℝ)) = 1) (hν2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤)
     (hBν : IsColumnRatioLimitLaw β ν Bν) (hBν' : IsColumnRatioLimitLaw β ν' Bν') :
     transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
-      ENNReal.ofReal (128 / β ^ 2) *
+      ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2)) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν ν' := by
   obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err⟩ :=
     exists_empirical_approx_columnRatio_seq hβ0 hνs hν2
@@ -791,22 +794,24 @@ theorem IsColumnRatioLimitLaw.eq {β : ℝ} (hβ0 : 0 < β) {ν μ μ' : Measure
 
 /-- **Talagrand, Proposition 7.6.5 (existence, approximation (7.87), and Lipschitz bound (7.88)
 for the operator `B`, the column-ratio limit law).**
-For `0 < β ≤ 2` and any probability measure `ν` on `[0, ∞)` with finite 2nd moment
+For `β > 0` and any probability measure `ν` on `[0, ∞)` with finite 2nd moment
 `∫⁻ x, ‖x‖ₑ ^ 2 ∂ν ≠ ⊤`, there exists a probability measure `Bν` on `[0, 1]` such that for
 every `N` with `β N ≥ 1` and every `w : Fin N → [0, ∞)`,
 ```
 Δ(Bν, L((1 + ∑_{k : Fin N} a_N(k) w(k))⁻¹))
   ≤ ENNReal.ofReal ((18 / (β^2 N) + 32 / (β^4 N^2)) * (N⁻¹ ∑ w^2))
-    + ENNReal.ofReal (32 / β^2) * Δ(ν, empiricalMeasure w).
+    + ENNReal.ofReal (16 * (1 / (2 β) + 1 / β^2)) * Δ(ν, empiricalMeasure w).
 ```
 Moreover, if `ν'` is another probability measure and `Bν'` satisfies the same property for `ν'`,
 then (7.88) holds:
 ```
-Δ(Bν, Bν') ≤ ENNReal.ofReal (128 / β^2) * Δ(ν, ν').
+Δ(Bν, Bν') ≤ ENNReal.ofReal (64 * (1 / (2 β) + 1 / β^2)) * Δ(ν, ν').
 ```
 Note: we state the exact dependence on `β`, `N`, and `N⁻¹ ∑ w^2` (finding F7: the book leaves
-the dependence of `K` in (7.87) unspecified). -/
-theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2) :
+the dependence of `K` in (7.87) unspecified). The book has the factor `L / β²` with a universal
+constant `L`. This is false for large `β`: for `ν = δ₀` and `ν' = δ_ε` the quotient
+`Δ(Bν, Bν') / Δ(ν, ν')` tends to `1 / (2 β) + 1 / β²` as `ε → 0`. -/
+theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) :
     (∀ {ν : Measure ℝ} [IsProbabilityMeasure ν],
       ν (Ici (0 : ℝ)) = 1 → ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤ →
       ∃ (Bν : Measure ℝ), IsProbabilityMeasure Bν ∧ Bν (Icc (0 : ℝ) 1) = 1 ∧
@@ -818,7 +823,7 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
       IsColumnRatioLimitLaw β ν Bν →
       IsColumnRatioLimitLaw β ν' Bν' →
       transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
-        ENNReal.ofReal (128 / β ^ 2) *
+        ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2)) *
           transportCost (fun x y : ℝ => edist x y ^ 2) ν ν') := by
   refine ⟨fun {ν} _ hνs hν2 => ?_, fun hνs hν2 hBν hBν' =>
     transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hνs hν2 hBν hBν'⟩
@@ -838,12 +843,13 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) (hβ2 : β ≤ 2
     exists_tendsto_transportCost_edist_sq_subseq (p := 4) (by norm_num) ENNReal.one_ne_top
       θ (fun k => lintegral_enorm_rpow_le_one_of_measure_Icc (hθ_supp k) (by norm_num))
   refine ⟨Bν, hBν_prob, hBν_closed (Icc 0 1) isClosed_Icc hθ_supp, fun {N} hN {w} hw0 => ?_⟩
-  refine (transportCost_le_of_approx (θ := fun k => θ (φ k)) (c := 8 / β ^ 2) hBν_lim
-    (hw_Δ.comp hφ.tendsto_atTop) ((hw_err.comp hφ.tendsto_atTop).add_const
+  refine (transportCost_le_of_approx (θ := fun k => θ (φ k))
+    (c := 4 * (1 / (2 * β) + 1 / β ^ 2)) hBν_lim (hw_Δ.comp hφ.tendsto_atTop)
+    ((hw_err.comp hφ.tendsto_atTop).add_const
       ((9 / (β ^ 2 * N) + 16 / (β ^ 4 * (N : ℝ) ^ 2)) * ((N : ℝ)⁻¹ * ∑ i, w i ^ 2)))
     fun k => ?_).trans_eq (by congr 2 <;> ring_nf)
   rw [transportCost_edist_sq_comm, transportCost_edist_sq_comm (empiricalMeasure w)]
-  refine (transportCost_edist_sq_inv_one_add_scaling_le hβ0 hβ2 (hNs_β (φ k)) hN
+  refine (transportCost_edist_sq_inv_one_add_scaling_le hβ0 (hNs_β (φ k)) hN
     (hw_nn (φ k)) hw0).trans ?_
   gcongr ENNReal.ofReal (?_ + _) + _
   rw [Function.comp_apply]

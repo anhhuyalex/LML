@@ -7,11 +7,14 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
 import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogKernelIntegral
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateAverageBound
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanSquareConvergence
-import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompMulProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd
+import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
+import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowSumNegativeMoment
 
 /-!
 # The energy limit and the corrected Theorem 7.1.4 (Talagrand, Section 7.6)
@@ -39,8 +42,8 @@ The weight `h = -log` gives the energy, because `-log(x_j) = γ c_j`.
 
 ## Main declarations
 
-* `SpinGlasses.tendsto_mul_integral_sum_colProb`: the limit for a weight `k ≥ 0` on `(0, 1]` of mass
-  at most `1`.
+* `SpinGlasses.tendsto_mul_integral_sum_colProb`: the limit for a weight `k` that is continuous on
+  `(0, 1]` and integrable.
 * `SpinGlasses.integral_log_one_add_mul_eq`: `E log(1 + U V) = β / (1 + α)`.
 * `SpinGlasses.integral_weightMatrixLaw_sum_embedding_div_eq`, `SpinGlasses.mul_meanCost_succ_eq`:
   the expected Gibbs average of a sum over the rows, and the mean cost, through one extra row.
@@ -247,6 +250,21 @@ private theorem abs_mul_integral_colProb_sub_integral_le (hγ : 1 ≤ γ) (hh : 
 
 end FixedVector
 
+/-- The mean over the columns of `E φ(u_j S)`, for one random variable `S`, is the integral of
+`φ(x w)` for the product of the empirical measure of `u` and the law of `S`. -/
+private theorem integral_avg_comp_mul_eq_integral_prod {Ω : Type*} [MeasurableSpace Ω]
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {m : ℕ} [Nonempty (Fin m)] {φ : ℝ → ℝ}
+    (hφ : LipschitzWith 1 φ) {S : Ω → ℝ} (hSm : Measurable S) (hS : Integrable S Q) (u : Fin m → ℝ)
+    (hη : Integrable (fun x => x) (empiricalMeasure u)) :
+    ∫ x, (m : ℝ)⁻¹ * ∑ j, φ (u j * S x) ∂Q =
+      ∫ p, φ (p.1 * p.2) ∂((empiricalMeasure u).prod (Q.map S)) := by
+  have hi : Integrable (fun p : ℝ × ℝ => φ (p.1 * p.2)) ((empiricalMeasure u).prod (Q.map S)) :=
+    hφ.integrable_comp_bilin_prod (.mul ℝ ℝ) hη
+      ((integrable_map_measure aestronglyMeasurable_id hSm.aemeasurable).2 hS)
+  rw [integral_prod_symm _ hi, integral_map hSm.aemeasurable
+    hi.integral_prod_right.aestronglyMeasurable]
+  simp only [integral_empiricalMeasure, Fintype.card_fin, smul_eq_mul]
+
 /-- **Comparison with the limit law, for a fixed vector `u`.** Let `ν = A(μ)`, in the form (7.82),
 and let `φ` be 1-Lipschitz. The mean over the columns of `E φ(u_j / ∑ x_l u_l)` is the integral of
 `φ(x w)` for the product of the empirical measure of `u` and the law of `w = 1 / ∑ x_l u_l`, because
@@ -266,56 +284,39 @@ private theorem ofReal_sq_integral_avg_comp_mul_inv_sub_le {α α₀ κ β K₁ 
         ∫ p, φ (p.1 * p.2) ∂(μ.prod ν)) ^ 2) ≤
       ENNReal.ofReal (2 * (K₁ * (1 / (N : ℝ) + |(m : ℝ) / N - (1 + α)|) +
           L₁ * β ^ 2 * (∫ x, x ∂μ - (m : ℝ)⁻¹ * ∑ l, u l) ^ 2)) +
-        ENNReal.ofReal (2 * (L₂ * β ^ 3) + 2 * (∫ v, |v| ∂ν) ^ 2) *
+        ENNReal.ofReal (2 * (L₂ * β ^ 3) + 2 * (∫ v, ‖v‖ ∂ν) ^ 2) *
           transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u) := by
   have hm : Nonempty (Fin m) := by
     refine Fin.pos_iff_nonempty.1 (lt_of_lt_of_le (Nat.pos_of_ne_zero ?_) hNm)
     rintro rfl
     norm_num at hN
-  set Q := Measure.pi fun _ : Fin m => weightLaw[β * N]
-  set S := fun x : Fin m → ℝ => (∑ l, x l * u l)⁻¹
-  have hSm : Measurable S := by fun_prop
-  have hη : Integrable (fun x => x) (empiricalMeasure u) := by
-    rw [empiricalMeasure]
-    refine Integrable.smul_measure (integrable_finsetSum_measure.2 fun j _ => ?_)
-      (by simp [Fin.pos_iff_nonempty.2 hm |>.ne'])
-    exact integrable_dirac (by simp)
-  have : IsProbabilityMeasure (Q.map S) :=
-    (Measure.isProbabilityMeasure_map_iff hSm.aemeasurable).2 inferInstance
-  have hθ : Integrable (fun x => x) (Q.map S) :=
-    (integrable_map_measure aestronglyMeasurable_id hSm.aemeasurable).2 hint
-  have heq : ∫ x, (m : ℝ)⁻¹ * ∑ j, φ (u j * S x) ∂Q =
-      ∫ p, φ (p.1 * p.2) ∂((empiricalMeasure u).prod (Q.map S)) := by
-    have hi := hφ.integrable_comp_mul_prod hη hθ
-    rw [integral_prod_symm _ hi, integral_map hSm.aemeasurable
-      hi.integral_prod_right.aestronglyMeasurable]
-    simp only [integral_empiricalMeasure, Fintype.card_fin, smul_eq_mul]
-  have hmain := ofReal_sq_integral_comp_mul_prod_sub_le hφ hμ hν hη hθ
-  have hη1 : ∫ x, |x| ∂(empiricalMeasure u) ≤ 1 := by
-    rw [integral_empiricalMeasure, smul_eq_mul]
-    refine inv_mul_le_one_of_le₀ ?_ (Nat.cast_nonneg _)
-    refine (Finset.sum_le_card_nsmul _ _ 1 fun j _ => ?_).trans (by simp)
-    rw [abs_of_nonneg (hu0 j)]; exact hu1 j
-  change ENNReal.ofReal ((∫ x, (m : ℝ)⁻¹ * ∑ j, φ (u j * S x) ∂Q - _) ^ 2) ≤ _
-  rw [heq]
-  refine hmain.trans ?_
-  have hν0 : 0 ≤ ∫ v, |v| ∂ν := integral_nonneg fun _ => abs_nonneg _
-  have hc1 : (((1 : ℝ≥0) * (∫ x, |x| ∂(empiricalMeasure u)).toNNReal : ℝ≥0) : ℝ≥0∞) ^ 2 ≤ 1 := by
-    rw [one_mul]
-    exact pow_le_one₀ zero_le (ENNReal.ofReal_le_one.2 hη1)
-  have hc2 : (((1 : ℝ≥0) * (∫ v, |v| ∂ν).toNNReal : ℝ≥0) : ℝ≥0∞) ^ 2 =
-      ENNReal.ofReal ((∫ v, |v| ∂ν) ^ 2) := by
-    rw [one_mul, ENNReal.ofReal_pow hν0]; rfl
-  rw [hc2]
+  have hSm : Measurable fun x : Fin m → ℝ => (∑ l, x l * u l)⁻¹ := by fun_prop
+  have hη01 : ∀ᵐ x ∂(empiricalMeasure u), x ∈ Set.Icc (0 : ℝ) 1 :=
+    ae_empiricalMeasure_mem measurableSet_Icc fun j => ⟨hu0 j, hu1 j⟩
+  have hη : Integrable (fun x => x) (empiricalMeasure u) :=
+    Integrable.of_mem_Icc 0 1 aemeasurable_id hη01
+  have hη1 : ∫ x, ‖x‖ ∂(empiricalMeasure u) ≤ 1 := by
+    simpa using integral_mono_ae hη.norm (integrable_const 1) (hη01.mono fun x hx => by
+      exact (Real.norm_of_nonneg hx.1).trans_le hx.2)
+  have hmain := ofReal_sq_integral_comp_bilin_prod_sub_le hφ (.mul ℝ ℝ) hμ hν hη
+    ((integrable_map_measure aestronglyMeasurable_id hSm.aemeasurable).2 hint)
+  simp only [ContinuousLinearMap.mul_apply', ContinuousLinearMap.opNNNorm_mul, one_mul] at hmain
+  have hAu := hA hN hNm hmN hu0 hu1 hmean
   set d := K₁ * (1 / (N : ℝ) + |(m : ℝ) / N - (1 + α)|) +
     L₁ * β ^ 2 * (∫ x, x ∂μ - (m : ℝ)⁻¹ * ∑ l, u l) ^ 2
   have hd : 0 ≤ d := by positivity
-  set Δ := transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)
-  have hAu : transportCost (fun x y : ℝ => edist x y ^ 2) ν (Q.map S) ≤
-      ENNReal.ofReal d + ENNReal.ofReal (L₂ * β ^ 3) * Δ := hA hN hNm hmN hu0 hu1 hmean
   clear_value d
-  calc _ ≤ 2 * 1 * (ENNReal.ofReal d + ENNReal.ofReal (L₂ * β ^ 3) * Δ) +
-        2 * ENNReal.ofReal ((∫ v, |v| ∂ν) ^ 2) * Δ := by gcongr
+  have hν0 : 0 ≤ ∫ v, ‖v‖ ∂ν := integral_nonneg fun _ => norm_nonneg _
+  rw [integral_avg_comp_mul_eq_integral_prod hφ hSm hint u hη]
+  calc _ ≤ 2 * 1 * (ENNReal.ofReal d + ENNReal.ofReal (L₂ * β ^ 3) *
+          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)) +
+        2 * ENNReal.ofReal ((∫ v, ‖v‖ ∂ν) ^ 2) *
+          transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u) := by
+        refine hmain.trans ?_
+        rw [ENNReal.ofReal_pow hν0]
+        gcongr
+        · exact pow_le_one₀ zero_le (ENNReal.ofReal_le_one.2 hη1)
+        · exact le_rfl
     _ = _ := by
         rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul zero_le_two,
           ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
@@ -387,7 +388,7 @@ private theorem tendsto_cavity_size_ratios {α : ℝ} (hα : 0 < α) (β : ℝ) 
     simpa [add_comm] using tendsto_add_mul_div_add_mul_atTop_nhds (s : ℝ) t 1 one_ne_zero
   have hM : Tendsto (fun n : ℕ => (⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ : ℝ) / ((n + 1 : ℕ) : ℝ)) atTop
       (𝓝 (1 + α)) :=
-    (tendsto_natCast_floor_mul_div (by positivity : (0 : ℝ) ≤ 1 + α)).comp
+    (tendsto_natFloor_natCast_mul_div (by positivity : (0 : ℝ) ≤ 1 + α)).comp
       (tendsto_add_atTop_nat 1)
   have hMr (s : ℕ) : Tendsto (fun n : ℕ =>
       (⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ : ℝ) / ((n + s : ℕ) : ℝ)) atTop (𝓝 (1 + α)) := by
@@ -402,7 +403,7 @@ private theorem tendsto_cavity_size_ratios {α : ℝ} (hα : 0 < α) (β : ℝ) 
 
 /-- For large `n`, a system with `n` rows, `m = ⌊(n + 1)(1 + α)⌋` columns and weight scale
 `β(n + r)` satisfies the conditions of the two comparisons for a fixed vector. -/
-private theorem eventually_cavity_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0 < β) (hβ : β ≤ α / 80)
+private theorem eventually_cavity_sizes {α β : ℝ} (hβ0 : 0 < β) (hβ : β < α / 8)
     {r : ℕ} (hr : 1 ≤ r) :
     ∀ᶠ n : ℕ in atTop,
       1 ≤ β * ((n + r : ℕ) : ℝ) ∧ n + r ≤ ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ ∧
@@ -410,12 +411,13 @@ private theorem eventually_cavity_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0 <
       8 * (β * ((n + r : ℕ) : ℝ)) + 1 ≤ ((⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ - n : ℕ) : ℝ) ∧
       min α 1 / 4 ≤ (⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ : ℝ)⁻¹ *
         ((⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ - n : ℕ) : ℝ) := by
+  have hα : 0 < α := by linarith
   have hmean : min α 1 / 4 < 1 - (1 + α)⁻¹ := by
     rw [show 1 - (1 + α)⁻¹ = α / (1 + α) by field_simp; ring]
     exact min_one_div_four_lt_div_one_add hα
   have hlin {c : ℝ} (hc : 0 < c) (d : ℝ) : ∀ᶠ n : ℕ in atTop, d ≤ c * n :=
     ((tendsto_natCast_atTop_atTop (R := ℝ)).const_mul_atTop hc).eventually_ge_atTop d
-  filter_upwards [hlin hβ0 1, hlin hα (r + 1), hlin (show 0 < α * 9 / 10 by positivity)
+  filter_upwards [hlin hβ0 1, hlin hα (r + 1), hlin (show 0 < α - 8 * β by linarith)
     (8 * β * r + 2), ((tendsto_cavity_size_ratios hα β r).2.1.const_sub 1).eventually_const_le
       hmean] with n h1 h2 h3 h4
   set m := ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊
@@ -430,7 +432,7 @@ private theorem eventually_cavity_sizes {α β : ℝ} (hα : 0 < α) (hβ0 : 0 <
     exact_mod_cast this
   have hsub : ((m - n : ℕ) : ℝ) = m - n := Nat.cast_sub (by omega)
   refine ⟨by push_cast; nlinarith, hnr, by push_cast; nlinarith, ?_, ?_⟩
-  · rw [hsub]; push_cast; nlinarith [mul_le_mul_of_nonneg_right hβ hn0]
+  · rw [hsub]; push_cast; nlinarith
   · rw [hsub, mul_sub, inv_mul_cancel₀ hm0.ne', ← div_eq_inv_mul]; exact h4
 
 /-! ### The limit for one extra row -/
@@ -459,12 +461,6 @@ private theorem colRatio_univ_mem_Icc_and_sum {n m : ℕ} (hnm : n ≤ m) {a : F
     (Finset.embeddingSum_pos (S := Finset.univ) (T := Finset.univ) (fun x _ y _ => ha x y)
       (by simpa using hnm)).ne'
 
-/-- The column ratios of a measurable random matrix are measurable. -/
-private theorem measurable_colRatio_comp {Ω : Type*} [MeasurableSpace Ω] {n m : ℕ}
-    {f : Ω → Fin n → Fin m → ℝ} (hf : Measurable f) (j : Fin m) :
-    Measurable fun ω => colRatio[f ω](Finset.univ, Finset.univ, j) :=
-  ((measurable_embeddingSum _ _).comp hf).div ((measurable_embeddingSum _ _).comp hf)
-
 /-- The sum `∑_j h(x_j) x_j u_j / ∑_l x_l u_l` is integrable over the row `x` and the matrix: it is
 a.s. a weighted average of the bounded numbers `h(x_j)`. -/
 private theorem integrable_sum_mul_colProb {n m : ℕ} (hnm : n ≤ m) {γ : ℝ} (hγ : 0 ≤ γ) {h : ℝ → ℝ}
@@ -473,8 +469,9 @@ private theorem integrable_sum_mul_colProb {n m : ℕ} (hnm : n ≤ m) {γ : ℝ
         ∑ j, h (p.1 j) * (p.1 j * colRatio[p.2](Finset.univ, Finset.univ, j) /
           ∑ l, p.1 l * colRatio[p.2](Finset.univ, Finset.univ, l)))
       ((Measure.pi fun _ : Fin m => weightLaw[γ]).prod weightMatrixLaw[Fin n, Fin m, γ]) := by
-  have hum := measurable_colRatio_comp (n := n) (m := m)
-    (measurable_snd (α := Fin m → ℝ) (β := Fin n → Fin m → ℝ))
+  have hum (j : Fin m) : Measurable fun p : (Fin m → ℝ) × (Fin n → Fin m → ℝ) =>
+      colRatio[p.2](Finset.univ, Finset.univ, j) :=
+    (measurable_colRatio Finset.univ Finset.univ j).comp measurable_snd
   have hlaw := ae_map_exp_neg_mul hγ
   have hB0 : 0 ≤ B := hB.exists.elim fun t ht => (abs_nonneg _).trans ht
   have h1 : ∀ᵐ x ∂(Measure.pi fun _ : Fin m => weightLaw[γ]), ∀ j, |h (x j)| ≤ B ∧ 0 ≤ x j :=
@@ -491,8 +488,9 @@ private theorem integrable_sum_mul_colProb {n m : ℕ} (hnm : n ≤ m) {γ : ℝ
 /-- The mean over the columns is a measurable function of the matrix. -/
 private theorem measurable_extraRowAvg {n m : ℕ} {γ : ℝ} {φ : ℝ → ℝ} (hφ : Measurable φ) :
     Measurable fun a : Fin n → Fin m → ℝ => extraRowAvg[φ, m, a, γ] := by
-  have hum := measurable_colRatio_comp (n := n) (m := m)
-    (measurable_fst (α := Fin n → Fin m → ℝ) (β := Fin m → ℝ))
+  have hum (j : Fin m) : Measurable fun p : (Fin n → Fin m → ℝ) × (Fin m → ℝ) =>
+      colRatio[p.1](Finset.univ, Finset.univ, j) :=
+    (measurable_colRatio Finset.univ Finset.univ j).comp measurable_fst
   exact (Measurable.stronglyMeasurable (f := fun p : (Fin n → Fin m → ℝ) × (Fin m → ℝ) =>
     (m : ℝ)⁻¹ * ∑ j, φ (colRatio[p.1](Finset.univ, Finset.univ, j) *
       (∑ l, p.2 l * colRatio[p.1](Finset.univ, Finset.univ, l))⁻¹))
@@ -562,13 +560,60 @@ private theorem tendsto_cavity_comparison_error (hα : 0 < α) (K₁ L₁ β : �
   have h := (((e1.add e2).const_mul K₁).add ((e3.pow 2).const_mul (L₁ * β ^ 2))).const_mul 2
   simpa only [add_zero, mul_zero, zero_pow two_ne_zero] using h
 
+/-- A function is at most its lower integral plus `ε` at some point of every set of full measure. -/
+private theorem exists_and_le_lintegral_add {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {p : Ω → Prop} (hp : ∀ᵐ ω ∂P, p ω) (f : Ω → ℝ≥0∞) {ε : ℝ≥0∞}
+    (hε : ε ≠ 0) : ∃ ω, p ω ∧ f ω ≤ ∫⁻ ω, f ω ∂P + ε := by
+  rcases eq_or_ne (∫⁻ ω, f ω ∂P) ⊤ with h | h
+  · exact hp.exists.imp fun ω hω => ⟨hω, by simp [h]⟩
+  by_contra! hlt
+  have h1 := lintegral_mono_ae (hp.mono fun ω hω => (hlt ω hω).le)
+  rw [lintegral_const, measure_univ, mul_one] at h1
+  exact (ENNReal.lt_add_right h hε).not_ge h1
+
+/-- **The limit of the empirical measures of the column ratios.** If the empirical measures of the
+column ratios of the `n × m` system converge to `μ` in `Δ`, in mean, then `μ` is carried by `[0, 1]`
+and has the mean `lim (m - n) / m = α / (1 + α)`. -/
+private theorem measure_Icc_eq_one_and_integral_eq_of_tendsto (hα : 0 < α) (hβ0 : 0 ≤ β)
+    (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
+        transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
+        ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
+      atTop (𝓝 0)) : μ (Set.Icc 0 1) = 1 ∧ ∫ x, x ∂μ = α / (1 + α) := by
+  have hn (n : ℕ) : n + 1 ≤ ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ :=
+    Nat.le_floor (le_mul_of_one_le_right (Nat.cast_nonneg _) (by linarith))
+  have hne (n : ℕ) : Nonempty (Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊) :=
+    Fin.pos_iff_nonempty.1 (n.succ_pos.trans_le (hn n))
+  choose a ha hle using fun n : ℕ => exists_and_le_lintegral_add
+    (ae_forall_forall_pos_weightMatrixLaw (ι := Fin n)
+      (κ := Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊) (show 0 ≤ β * ((n + r : ℕ) : ℝ) by positivity))
+    (fun a => transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a])
+    (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n))
+  have hlim : Tendsto (fun n => transportCost (fun x y : ℝ => edist x y ^ 2)
+      colRatioEmpirical[a n] μ) atTop (𝓝 0) := by
+    simp only [transportCost_edist_sq_comm _ μ]
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le) hle
+    simpa using hΔ.add ENNReal.tendsto_inv_nat_nhds_zero
+  have h01 (n : ℕ) : colRatioEmpirical[a n] (Set.Icc 0 1) = 1 :=
+    (mem_ae_iff_prob_eq_one measurableSet_Icc).1
+      (ae_empiricalMeasure_mem measurableSet_Icc fun j => colRatio_mem_Icc (ha n) _ _ j)
+  have hμ := measure_eq_one_of_tendsto_transportCost_edist_sq hlim isClosed_Icc
+    (Eventually.of_forall h01)
+  refine ⟨hμ, tendsto_nhds_unique (tendsto_integral_of_tendsto_transportCost_edist_sq hlim
+    LipschitzWith.id (fun n => integrable_id_of_measure_Icc (h01 n))
+    (integrable_id_of_measure_Icc hμ)) ?_⟩
+  have h := (tendsto_cavity_size_ratios hα β r).2.1.const_sub 1
+  rw [show 1 - (1 + α)⁻¹ = α / (1 + α) by field_simp; ring] at h
+  refine h.congr fun n => ?_
+  have hm : (⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (n.succ_pos.trans_le (hn n)).ne'
+  rw [integral_empiricalMeasure, (colRatio_univ_mem_Icc_and_sum (by linarith [hn n]) (ha n)).2.2,
+    Fintype.card_fin, smul_eq_mul, Nat.cast_sub (by linarith [hn n]), mul_sub, inv_mul_cancel₀ hm,
+    div_eq_inv_mul]
+
 /-- **The mean over the columns converges.** The squared distance of `E φ(u_j / ∑_l x_l u_l)`,
 averaged over `j`, from `∫ φ(x v) dμ dν` is at most a deterministic error plus a constant
 times `Δ(μ, μ_u)`. Both tend to `0` in mean. -/
-private theorem tendsto_integral_extraRowAvg_sub (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ : β ≤ α / 80) (hK₁ : 0 ≤ K₁) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
-    (hμ : Integrable (fun x => x) μ) (hμm : ∫ x, x ∂μ = α / (1 + α))
-    (hν : Integrable (fun x => x) ν)
+private theorem tendsto_integral_extraRowAvg_sub (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
         transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
@@ -579,15 +624,22 @@ private theorem tendsto_integral_extraRowAvg_sub (hα : 0 < α) (hβ0 : 0 < β)
           ∫ p, φ (p.1 * p.2) ∂(μ.prod ν))
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0) := by
-  refine tendsto_integral_zero_of_lintegral_ofReal_sq
-    (fun n => (measurable_extraRowAvg hφ.continuous.measurable).sub_const _) ?_
-  have hlim := (ENNReal.tendsto_ofReal (tendsto_cavity_comparison_error hα K₁ L₁ β r)).add
+  have hα : 0 < α := by linarith
+  obtain ⟨hμs, hμm⟩ := measure_Icc_eq_one_and_integral_eq_of_tendsto hα hβ0.le hΔ
+  obtain ⟨-, hν, -⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hα hβ0 (by linarith)
+    (min_one_div_four_lt_div_one_add hα) le_rfl hμs hμm hA
+  have hA' : IsRowRatioLimitLaw α (min α 1) (1 + α) β (max K₁ 0) (max L₁ 0) (max L₂ 0) μ ν :=
+    hA.mono hβ0.le (le_max_left _ _) (le_max_left _ _) (le_max_left _ _)
+  refine tendsto_integral_zero_of_lintegral_ofReal_sq (fun n =>
+    ((measurable_extraRowAvg hφ.continuous.measurable).sub_const _).aemeasurable) ?_
+  have hlim := (ENNReal.tendsto_ofReal (tendsto_cavity_comparison_error hα (max K₁ 0) (max L₁ 0) β
+      r)).add
     (ENNReal.Tendsto.const_mul hΔ (Or.inr (ENNReal.ofReal_ne_top
-      (r := 2 * (L₂ * β ^ 3) + 2 * (∫ v, |v| ∂ν) ^ 2))))
+      (r := 2 * (max L₂ 0 * β ^ 3) + 2 * (∫ v, ‖v‖ ∂ν) ^ 2))))
   rw [ENNReal.ofReal_zero, mul_zero, add_zero] at hlim
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hlim
     (Eventually.of_forall fun n => zero_le) ?_
-  filter_upwards [eventually_cavity_sizes hα hβ0 hβ hr] with n ⟨h1, h2, h3, h4, h5⟩
+  filter_upwards [eventually_cavity_sizes hβ0 hβ hr] with n ⟨h1, h2, h3, h4, h5⟩
   rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   have hc (c : ℝ≥0∞) : c = ∫⁻ _, c ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊,
       β * ((n + r : ℕ) : ℝ)] := by simp
@@ -599,18 +651,16 @@ private theorem tendsto_integral_extraRowAvg_sub (hα : 0 < α) (hβ0 : 0 < β)
   obtain ⟨hu0, hu1, hus⟩ := colRatio_univ_mem_Icc_and_sum (by omega) ha
   have hint := (ae_pos_and_integrable_inv_sum_mul_weightLaw h1 hu0 hu1
     (show (2 : ℝ) < 8 by norm_num) (by rw [hus]; linarith)).2
-  have := ofReal_sq_integral_avg_comp_mul_inv_sub_le hK₁ hL₁ hL₂ hβ0 hμ hν hA hφ h1 h2 h3
-    hu0 hu1 (by rw [hus]; exact h5) hint
+  have := ofReal_sq_integral_avg_comp_mul_inv_sub_le (le_max_right _ _) (le_max_right _ _)
+    (le_max_right _ _) hβ0 (integrable_id_of_measure_Icc hμs) hν hA' hφ h1 h2 h3 hu0 hu1
+    (by rw [hus]; exact h5) hint
   rwa [hus, hμm] at this
 
 /-- **The limit for a 1-Lipschitz function.** Let `(μ, ν)` satisfy `ν = A(μ)`, and let the empirical
 measures of the column ratios of the `n × m` system converge to `μ` in `Δ`, in mean. Add one
 independent row `x` of weights. If `γ ∫ h(t) t R / (1 + t R)` is within `H(γ) R` of `φ R` and
 `H(γ) → 0`, then `(γ / m) E[∑_j h(x_j) x_j u_j / ∑_l x_l u_l] → ∫ φ(x v) dμ dν`. -/
-private theorem tendsto_mul_integral_sum_colProb_of_lipschitz (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ : β ≤ α / 80) (hK₁ : 0 ≤ K₁) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
-    (hμ : Integrable (fun x => x) μ) (hμm : ∫ x, x ∂μ = α / (1 + α))
-    (hν : Integrable (fun x => x) ν)
+private theorem tendsto_mul_integral_sum_colProb_of_lipschitz (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
         transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
@@ -630,11 +680,11 @@ private theorem tendsto_mul_integral_sum_colProb_of_lipschitz (hα : 0 < α) (h�
   have herr := ((hH.comp hγ).const_mul 2).add
     (tendsto_const_nhds (x := (1 : ℝ)).div_atTop hγ)
   rw [mul_zero, add_zero] at herr
-  have hdiff := squeeze_zero_norm' ((eventually_cavity_sizes hα hβ0 hβ hr).mono
+  have hdiff := squeeze_zero_norm' ((eventually_cavity_sizes hβ0 hβ hr).mono
     fun n ⟨h1, h2, _, h4, _⟩ => abs_mul_integral_extraRowMean_sub_le (by omega) h1 h4 hh (hB _ h1)
       hφ (hφh _ h1) (∫ p, φ (p.1 * p.2) ∂(μ.prod ν))) herr
-  have h := (hdiff.add (tendsto_integral_extraRowAvg_sub hα hβ0 hβ hK₁ hL₁ hL₂ hμ hμm hν hA hr hΔ
-    hφ)).add_const (∫ p, φ (p.1 * p.2) ∂(μ.prod ν))
+  have h := (hdiff.add (tendsto_integral_extraRowAvg_sub hβ0 hβ hA hr hΔ hφ)).add_const
+    (∫ p, φ (p.1 * p.2) ∂(μ.prod ν))
   simpa only [sub_add_cancel, add_zero, zero_add] using h
 
 end Limit
@@ -780,21 +830,26 @@ private theorem tendsto_integral_zero_exp_neg (hki : IntervalIntegrable k volume
   exact ⟨(exp_pos _).le, exp_le_one_iff.2 (neg_nonpos.2 hγ)⟩
 
 /-- **One weight.** If `t` has the law of `exp (-γ X)`, then `γ E[k(t) t R / (1 + t R)]` is within
-`R ∫ y in 0..exp (-γ), k y` of `∫ y in 0..1, k y * (R / (1 + R y))`. -/
+`R ∫ y in 0..exp (-γ), |k y|` of `∫ y in 0..1, k y * (R / (1 + R y))`. -/
 private theorem abs_mul_integral_weightLaw_sub_integral_le (hkm : Measurable k)
-    (hkc : ContinuousOn k (Set.Ioc 0 1)) (hki : IntervalIntegrable k volume 0 1)
-    (hk0 : ∀ y ∈ Set.Icc (0 : ℝ) 1, 0 ≤ k y) {γ R : ℝ} (hγ : 0 < γ) (hR : 0 ≤ R) :
+    (hkc : ContinuousOn k (Set.Ioc 0 1)) (hki : IntervalIntegrable k volume 0 1) {γ R : ℝ}
+    (hγ : 0 < γ) (hR : 0 ≤ R) :
     |γ * ∫ t, k t * (t * R / (1 + t * R)) ∂weightLaw[γ] -
-      ∫ y in (0 : ℝ)..1, k y * (R / (1 + R * y))| ≤ (∫ y in (0 : ℝ)..exp (-γ), k y) * R := by
-  have h1 : γ * ∫ t, k t * (t * R / (1 + t * R)) ∂weightLaw[γ] =
-      ∫ y in exp (-γ)..1, k y * (R / (1 + R * y)) := by
-    rw [integral_map_exp_neg_mul (g := fun t => k t * (t * R / (1 + t * R))) (by fun_prop),
-      integral_comp_exp_neg_mul_div_one_add hγ hR
-        (hkc.mono fun y hy => ⟨(exp_pos _).trans_le hy.1, hy.2⟩), mul_inv_cancel_left₀ hγ.ne']
-  have h2 := integral_mul_div_one_add_mul_sub_mem_Icc hki hk0 (exp_pos (-γ)).le
-    (exp_le_one_iff.2 (neg_nonpos.2 hγ.le)) hR
-  rw [h1, abs_sub_comm, abs_of_nonneg h2.1, mul_comm]
-  exact h2.2
+      ∫ y in (0 : ℝ)..1, k y * (R / (1 + R * y))| ≤ (∫ y in (0 : ℝ)..exp (-γ), |k y|) * R := by
+  have h0 := (exp_pos (-γ)).le
+  have h1 : exp (-γ) ≤ 1 := exp_le_one_iff.2 (neg_nonpos.2 hγ.le)
+  have hk₁ : IntervalIntegrable k volume 0 (exp (-γ)) := hki.mono_set (by
+    rw [Set.uIcc_of_le h0, Set.uIcc_of_le zero_le_one]; exact Set.Icc_subset_Icc_right h1)
+  have hk₂ : IntervalIntegrable k volume (exp (-γ)) 1 := hki.mono_set (by
+    rw [Set.uIcc_of_le h1, Set.uIcc_of_le zero_le_one]; exact Set.Icc_subset_Icc_left h0)
+  rw [integral_map_exp_neg_mul (g := fun t => k t * (t * R / (1 + t * R))) (by fun_prop),
+    integral_comp_exp_neg_mul_div_one_add hγ hR
+      (hkc.mono fun y hy => ⟨(exp_pos _).trans_le hy.1, hy.2⟩), mul_inv_cancel_left₀ hγ.ne',
+    ← intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_mul_div_one_add_mul hk₁ le_rfl h0 hR)
+      (intervalIntegrable_mul_div_one_add_mul hk₂ h0 h1 hR), sub_add_cancel_right, abs_neg]
+  simpa [abs_of_nonneg hR] using
+    abs_integral_mul_div_one_add_mul_sub_le_integral_abs hk₁ le_rfl h0 le_rfl hR
 
 /-- A function that is continuous on `(0, 1]` is a.s. bounded under the weight law at scale `γ`. -/
 private theorem ae_weightLaw_abs_le_of_continuousOn (hkc : ContinuousOn k (Set.Ioc 0 1)) {γ : ℝ}
@@ -803,18 +858,17 @@ private theorem ae_weightLaw_abs_le_of_continuousOn (hkc : ContinuousOn k (Set.I
     (hkc.mono fun y hy => ⟨(exp_pos _).trans_le hy.1, hy.2⟩)
   exact ⟨B, (ae_map_exp_neg_mul_mem_Icc hγ).mono fun t ht => hB t ht⟩
 
-/-- For a weight `k ≥ 0` of mass at most `1`, the function
+/-- For a weight `k` with `∫ y in 0..1, |k y| ≤ 1`, the function
 `t ↦ ∫ y in 0..1, k y * (t⁺ / (1 + t⁺ y))` is 1-Lipschitz on `ℝ`. -/
 private theorem lipschitzWith_integral_mul_div_one_add_mul_max
-    (hki : IntervalIntegrable k volume 0 1)
-    (hk0 : ∀ y ∈ Set.Icc (0 : ℝ) 1, 0 ≤ k y) (hk1 : ∫ y in (0 : ℝ)..1, k y ≤ 1) :
+    (hki : IntervalIntegrable k volume 0 1) (hk1 : ∫ y in (0 : ℝ)..1, |k y| ≤ 1) :
     LipschitzWith 1 fun t : ℝ =>
       ∫ y in (0 : ℝ)..1, k y * (max t 0 / (1 + max t 0 * y)) := by
   refine LipschitzWith.of_dist_le_mul fun s t => ?_
   rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq]
-  calc _ ≤ (∫ y in (0 : ℝ)..1, k y) * |max s 0 - max t 0| :=
-        abs_integral_mul_div_one_add_mul_sub_le hki hk0 le_rfl zero_le_one (le_max_right _ _)
-          (le_max_right _ _)
+  calc _ ≤ (∫ y in (0 : ℝ)..1, |k y|) * |max s 0 - max t 0| :=
+        abs_integral_mul_div_one_add_mul_sub_le_integral_abs hki le_rfl zero_le_one
+          (le_max_right _ _) (le_max_right _ _)
     _ ≤ |max s 0 - max t 0| := mul_le_of_le_one_left (abs_nonneg _) hk1
     _ ≤ |s - t| := abs_max_sub_max_le_abs s t 0
 
@@ -827,16 +881,56 @@ section Energy
 variable {α β K₁ L₁ L₂ : ℝ} {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
   {r : ℕ}
 
-/-- **The limit for a weight on `(0, 1]`.** Let `k ≥ 0` be continuous on `(0, 1]` with
-`∫ y in 0..1, k y ≤ 1`. Let `(μ, ν)` be two laws on `[0, ∞)` with `ν = A(μ)` such that the empirical
-measures of the column ratios `u` of the system with `n` rows, `m = ⌊(n + 1)(1 + α)⌋` columns and
-weight scale `γ = β(n + r)` converge to `μ` in `Δ`, in mean. Add one independent row `x`. Then
+/-- Both laws of the limit pair are carried by `[0, ∞)`. -/
+private theorem ae_prod_nonneg_of_isRowRatioLimitLaw (hβ0 : 0 < β) (hβ : β < α / 8)
+    (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν)
+    (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
+        transportCost (fun x y : ℝ => edist x y ^ 2) μ
+          colRatioEmpirical[a]
+        ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
+      atTop (𝓝 0)) : ∀ᵐ p ∂(μ.prod ν), 0 ≤ p.1 * p.2 := by
+  have hα : 0 < α := by linarith
+  obtain ⟨hμs, hμm⟩ := measure_Icc_eq_one_and_integral_eq_of_tendsto hα hβ0.le hΔ
+  obtain ⟨hν0, -, -⟩ := ae_pos_and_integrable_of_isRowRatioLimitLaw hα hβ0 (by linarith)
+    (min_one_div_four_lt_div_one_add hα) le_rfl hμs hμm hA
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae
+    ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμs),
+    Measure.quasiMeasurePreserving_snd.ae hν0] with p hp1 hp2
+  exact mul_nonneg (Set.mem_Icc.1 hp1).1 hp2.le
+
+/-- The limit for a weight `k` on `(0, 1]` with `∫ y in 0..1, |k y| ≤ 1`. -/
+private theorem tendsto_mul_integral_sum_colProb_of_integral_abs_le_one (hβ0 : 0 < β)
+    (hβ : β < α / 8) (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
+    (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
+        transportCost (fun x y : ℝ => edist x y ^ 2) μ
+          colRatioEmpirical[a]
+        ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
+      atTop (𝓝 0))
+    {k : ℝ → ℝ} (hkm : Measurable k) (hkc : ContinuousOn k (Set.Ioc 0 1))
+    (hki : IntervalIntegrable k volume 0 1) (hk1 : ∫ y in (0 : ℝ)..1, |k y| ≤ 1) :
+    Tendsto (fun n : ℕ => β * ((n + r : ℕ) : ℝ) / ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ *
+        ∫ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
+          extraRowMean[k, a, β * ((n + r : ℕ) : ℝ)]
+          ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
+      atTop (𝓝 (∫ p, (∫ y in (0 : ℝ)..1, k y * (p.1 * p.2 / (1 + p.1 * p.2 * y)))
+        ∂(μ.prod ν))) := by
+  have h := tendsto_mul_integral_sum_colProb_of_lipschitz hβ0 hβ hA hr hΔ hkm
+    (fun γ hγ => ae_weightLaw_abs_le_of_continuousOn hkc (zero_le_one.trans hγ))
+    (lipschitzWith_integral_mul_div_one_add_mul_max hki hk1)
+    (tendsto_integral_zero_exp_neg hki.abs) fun γ hγ R hR => by
+      rw [max_eq_left hR]
+      exact abs_mul_integral_weightLaw_sub_integral_le hkm hkc hki (zero_lt_one.trans_le hγ) hR
+  refine h.trans_eq (congrArg 𝓝 (integral_congr_ae ?_))
+  filter_upwards [ae_prod_nonneg_of_isRowRatioLimitLaw hβ0 hβ hA hΔ] with p hp
+  simp only [max_eq_left hp]
+
+/-- **The limit for a weight on `(0, 1]`.** Let `k` be continuous on `(0, 1]` and integrable on
+`[0, 1]`. Let `μ` and `ν = A(μ)` be two laws such that the empirical measures of the column ratios
+`u` of the system with `n` rows, `m = ⌊(n + 1)(1 + α)⌋` columns and weight scale `γ = β(n + r)`
+converge to `μ` in `Δ`, in mean. Add one independent row `x`. Then
 `(γ / m) E[∑_j k(x_j) x_j u_j / ∑_l x_l u_l]` tends to
 `∫∫ y in 0..1, k y * (x v / (1 + x v y)) dμ(x) dν(v)`. -/
-theorem tendsto_mul_integral_sum_colProb (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ : β ≤ α / 80) (hK₁ : 0 ≤ K₁) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
-    (hμ : Integrable (fun x => x) μ) (hμm : ∫ x, x ∂μ = α / (1 + α)) (hμ0 : ∀ᵐ x ∂μ, 0 ≤ x)
-    (hν : Integrable (fun x => x) ν) (hν0 : ∀ᵐ x ∂ν, 0 ≤ x)
+theorem tendsto_mul_integral_sum_colProb (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
         transportCost (fun x y : ℝ => edist x y ^ 2) μ
@@ -844,37 +938,29 @@ theorem tendsto_mul_integral_sum_colProb (hα : 0 < α) (hβ0 : 0 < β)
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0))
     {k : ℝ → ℝ} (hkm : Measurable k) (hkc : ContinuousOn k (Set.Ioc 0 1))
-    (hki : IntervalIntegrable k volume 0 1) (hk0 : ∀ y ∈ Set.Icc (0 : ℝ) 1, 0 ≤ k y)
-    (hk1 : ∫ y in (0 : ℝ)..1, k y ≤ 1) :
+    (hki : IntervalIntegrable k volume 0 1) :
     Tendsto (fun n : ℕ => β * ((n + r : ℕ) : ℝ) / ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ *
         ∫ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
           extraRowMean[k, a, β * ((n + r : ℕ) : ℝ)]
           ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 (∫ p, (∫ y in (0 : ℝ)..1, k y * (p.1 * p.2 / (1 + p.1 * p.2 * y)))
         ∂(μ.prod ν))) := by
-  have h := tendsto_mul_integral_sum_colProb_of_lipschitz hα hβ0 hβ hK₁ hL₁ hL₂ hμ hμm hν hA hr hΔ
-    hkm (fun γ hγ => ae_weightLaw_abs_le_of_continuousOn hkc (zero_le_one.trans hγ))
-    (lipschitzWith_integral_mul_div_one_add_mul_max hki hk0 hk1)
-    (tendsto_integral_zero_exp_neg hki) fun γ hγ R hR => by
-      rw [max_eq_left hR]
-      exact abs_mul_integral_weightLaw_sub_integral_le hkm hkc hki hk0
-        (zero_lt_one.trans_le hγ) hR
-  have heq : ∫ p, (∫ y in (0 : ℝ)..1, k y * (max (p.1 * p.2) 0 / (1 + max (p.1 * p.2) 0 * y)))
-      ∂(μ.prod ν) =
-      ∫ p, (∫ y in (0 : ℝ)..1, k y * (p.1 * p.2 / (1 + p.1 * p.2 * y))) ∂(μ.prod ν) := by
-    refine integral_congr_ae ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ0,
-      Measure.quasiMeasurePreserving_snd.ae hν0] with p hp1 hp2
-    simp only [max_eq_left (mul_nonneg hp1 hp2)]
-  rwa [heq] at h
+  have hk0 : 0 ≤ ∫ y in (0 : ℝ)..1, |k y| :=
+    intervalIntegral.integral_nonneg zero_le_one fun _ _ => abs_nonneg _
+  obtain ⟨C, hC, hkC⟩ : ∃ C : ℝ, 0 < C ∧ ∫ y in (0 : ℝ)..1, |k y| ≤ C :=
+    ⟨(∫ y in (0 : ℝ)..1, |k y|) + 1, by linarith, by linarith⟩
+  have h := (tendsto_mul_integral_sum_colProb_of_integral_abs_le_one hβ0 hβ hA hr hΔ
+    (hkm.const_mul C⁻¹) (hkc.const_smul C⁻¹) (hki.const_mul C⁻¹) (by
+      simp only [abs_mul, abs_inv, abs_of_pos hC, intervalIntegral.integral_const_mul]
+      exact inv_mul_le_one_of_le₀ hkC hC.le)).const_mul C
+  simp only [mul_assoc C⁻¹, ← Finset.mul_sum, integral_const_mul,
+    intervalIntegral.integral_const_mul, mul_inv_cancel_left₀ hC.ne', mul_left_comm _ C⁻¹] at h
+  exact h
 
 /-- **An exact identity for the limit pair:** if `(U, V)` has the law `μ ⊗ ν`, then
 `E log(1 + U V) = β / (1 + α)`. This is the case `k = 1`: the Gibbs probabilities of the columns add
 up to `1`, so the left side of `tendsto_mul_integral_sum_colProb` is `γ / m → β / (1 + α)`. -/
-theorem integral_log_one_add_mul_eq (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ : β ≤ α / 80) (hK₁ : 0 ≤ K₁) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
-    (hμ : Integrable (fun x => x) μ) (hμm : ∫ x, x ∂μ = α / (1 + α)) (hμ0 : ∀ᵐ x ∂μ, 0 ≤ x)
-    (hν : Integrable (fun x => x) ν) (hν0 : ∀ᵐ x ∂ν, 0 ≤ x)
+theorem integral_log_one_add_mul_eq (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
         transportCost (fun x y : ℝ => edist x y ^ 2) μ
@@ -882,18 +968,17 @@ theorem integral_log_one_add_mul_eq (hα : 0 < α) (hβ0 : 0 < β)
         ∂weightMatrixLaw[Fin n, Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)])
       atTop (𝓝 0)) :
     ∫ p, log (1 + p.1 * p.2) ∂(μ.prod ν) = β / (1 + α) := by
-  have h := tendsto_mul_integral_sum_colProb hα hβ0 hβ hK₁ hL₁ hL₂ hμ hμm hμ0 hν hν0 hA hr hΔ
-    (k := fun _ => 1) measurable_const continuousOn_const intervalIntegrable_const
-    (fun _ _ => zero_le_one) (by simp)
+  have hα : 0 < α := by linarith
+  have h := tendsto_mul_integral_sum_colProb hβ0 hβ hA hr hΔ (k := fun _ => 1) measurable_const
+    continuousOn_const intervalIntegrable_const
   have heq : ∫ p, (∫ y in (0 : ℝ)..1, 1 * (p.1 * p.2 / (1 + p.1 * p.2 * y))) ∂(μ.prod ν) =
       ∫ p, log (1 + p.1 * p.2) ∂(μ.prod ν) := by
     refine integral_congr_ae ?_
-    filter_upwards [Measure.quasiMeasurePreserving_fst.ae hμ0,
-      Measure.quasiMeasurePreserving_snd.ae hν0] with p hp1 hp2
-    simpa using integral_div_one_add_mul le_rfl zero_le_one (mul_nonneg hp1 hp2)
+    filter_upwards [ae_prod_nonneg_of_isRowRatioLimitLaw hβ0 hβ hA hΔ] with p hp
+    simpa using integral_div_one_add_mul le_rfl zero_le_one hp
   rw [heq] at h
   refine tendsto_nhds_unique h ((tendsto_cavity_size_ratios hα β r).2.2.congr' ?_)
-  filter_upwards [eventually_cavity_sizes hα hβ0 hβ hr] with n ⟨h1, h2, _⟩
+  filter_upwards [eventually_cavity_sizes hβ0 hβ hr] with n ⟨h1, h2, _⟩
   have hnm : n + 1 ≤ ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ := by omega
   have h3 := integral_weightMatrixLaw_sum_embedding_div_eq (n := n)
     (m := ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊) (by omega) (zero_le_one.trans h1) (h := fun _ => 1)
@@ -917,10 +1002,7 @@ theorem integral_log_one_add_mul_eq (hα : 0 < α) (hβ0 : 0 < β)
   rw [← mul_left_cancel₀ (by positivity) h3, mul_one]
 
 /-- The energy limit for `n + 1` rows and the weight scale `β(n + r)`, `r ≥ 1`. -/
-private theorem tendsto_mul_meanCost_succ (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ : β ≤ α / 80) (hK₁ : 0 ≤ K₁) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
-    (hμ : Integrable (fun x => x) μ) (hμm : ∫ x, x ∂μ = α / (1 + α)) (hμ0 : ∀ᵐ x ∂μ, 0 ≤ x)
-    (hν : Integrable (fun x => x) ν) (hν0 : ∀ᵐ x ∂ν, 0 ≤ x)
+private theorem tendsto_mul_meanCost_succ (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (hr : 1 ≤ r)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
         transportCost (fun x y : ℝ => edist x y ^ 2) μ
@@ -931,18 +1013,16 @@ private theorem tendsto_mul_meanCost_succ (hα : 0 < α) (hβ0 : 0 < β)
         β * meanCost[n + 1, ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊, β * ((n + r : ℕ) : ℝ)]) atTop
       (𝓝 ((1 + α) / β *
         ∫ p, (∫ y in (0 : ℝ)..1, -log y * (p.1 * p.2 / (1 + p.1 * p.2 * y))) ∂(μ.prod ν))) := by
-  have h := tendsto_mul_integral_sum_colProb hα hβ0 hβ hK₁ hL₁ hL₂ hμ hμm hμ0 hν hν0 hA hr hΔ
-    (k := fun y => -log y) measurable_log.neg
-    (continuousOn_log.mono fun y hy => (Set.mem_Ioc.1 hy).1.ne').neg
+  have hα : 0 < α := by linarith
+  have h := tendsto_mul_integral_sum_colProb hβ0 hβ hA hr hΔ (k := fun y => -log y)
+    measurable_log.neg (continuousOn_log.mono fun y hy => (Set.mem_Ioc.1 hy).1.ne').neg
     intervalIntegral.intervalIntegrable_log'.neg
-    (fun y hy => neg_nonneg.2 (log_nonpos hy.1 hy.2))
-    (by rw [integral_neg_log_zero_left]; simp)
   have hn : Tendsto (fun n : ℕ => ((n + 1 : ℕ) : ℝ) / ((n + r : ℕ) : ℝ)) atTop (𝓝 1) := by
     simpa [add_comm] using tendsto_add_mul_div_add_mul_atTop_nhds (1 : ℝ) r 1 one_ne_zero
   have h1 := (hn.mul ((tendsto_cavity_size_ratios hα β r).1.div_const β)).mul h
   rw [one_mul] at h1
   refine h1.congr' ?_
-  filter_upwards [eventually_cavity_sizes hα hβ0 hβ hr] with n ⟨h2, h3, _⟩
+  filter_upwards [eventually_cavity_sizes hβ0 hβ hr] with n ⟨h2, h3, _⟩
   have hm : (⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ : ℝ) ≠ 0 := by
     have : 0 < ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ := by omega
     exact_mod_cast this.ne'
@@ -960,10 +1040,7 @@ fixed `s`, `β` times the mean total cost tends to
 `((1 + α) / β) ∫∫ y in 0..1, -log y * (x v / (1 + x v y)) dμ(x) dν(v)`. The limit does not depend on
 `s`. The last hypothesis is about the system without one row: its scale is `β(n + (1 + s))` for `n`
 rows, and the empirical measures of its column ratios converge to `μ`. -/
-theorem tendsto_mul_meanCost (hα : 0 < α) (hβ0 : 0 < β)
-    (hβ : β ≤ α / 80) (hK₁ : 0 ≤ K₁) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂)
-    (hμ : Integrable (fun x => x) μ) (hμm : ∫ x, x ∂μ = α / (1 + α)) (hμ0 : ∀ᵐ x ∂μ, 0 ≤ x)
-    (hν : Integrable (fun x => x) ν) (hν0 : ∀ᵐ x ∂ν, 0 ≤ x)
+theorem tendsto_mul_meanCost (hβ0 : 0 < β) (hβ : β < α / 8)
     (hA : IsRowRatioLimitLaw α (min α 1) (1 + α) β K₁ L₁ L₂ μ ν) (s : ℕ)
     (hΔ : Tendsto (fun n : ℕ => ∫⁻ a : Fin n → Fin ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊ → ℝ,
         transportCost (fun x y : ℝ => edist x y ^ 2) μ colRatioEmpirical[a]
@@ -972,8 +1049,7 @@ theorem tendsto_mul_meanCost (hα : 0 < α) (hβ0 : 0 < β)
     Tendsto (fun N : ℕ => β * meanCost[N, ⌊(N : ℝ) * (1 + α)⌋₊, β * ((N + s : ℕ) : ℝ)]) atTop
       (𝓝 ((1 + α) / β *
         ∫ p, (∫ y in (0 : ℝ)..1, -log y * (p.1 * p.2 / (1 + p.1 * p.2 * y))) ∂(μ.prod ν))) := by
-  have h := tendsto_mul_meanCost_succ hα hβ0 hβ hK₁ hL₁ hL₂ hμ hμm hμ0 hν hν0 hA
-    (Nat.le_add_right 1 s) hΔ
+  have h := tendsto_mul_meanCost_succ hβ0 hβ hA (Nat.le_add_right 1 s) hΔ
   simp only [← Nat.add_assoc] at h
   exact (tendsto_add_atTop_iff_nat (f := fun N : ℕ =>
     β * meanCost[N, ⌊(N : ℝ) * (1 + α)⌋₊, β * ((N + s : ℕ) : ℝ)]) 1).1 h
@@ -1018,32 +1094,25 @@ theorem exists_fixedPoint_tendsto_assignment_freeEnergy {α : ℝ} (hα : 0 < α
         (𝓝 (-(1 + α) * (∫ x, log x ∂μ) - (∫ x, log x ∂ν) -
           (1 + α) / β * ∫ p, (∫ y in (0 : ℝ)..1,
             -log y * (p.1 * p.2 / (1 + p.1 * p.2 * y))) ∂(μ.prod ν))) := by
-  obtain ⟨K₁, L₁, L₂, hK₁, hL₁, hL₂, β₁, hβ₁, H⟩ :=
-    existsUnique_assignment_fixedPoint_and_tendsto hα
+  obtain ⟨K₁, L₁, L₂, -, -, -, β₁, hβ₁, H⟩ := existsUnique_assignment_fixedPoint_and_tendsto hα
   obtain ⟨β₂, hβ₂, Hemp⟩ := tendsto_lintegral_transportCost_empirical_u_and_w hα
-  refine ⟨K₁, L₁, L₂, min (min β₁ β₂) (α / 80), lt_min (lt_min hβ₁ hβ₂) (div_pos hα (by simp)),
+  refine ⟨K₁, L₁, L₂, min (min β₁ β₂) (α / 32), lt_min (lt_min hβ₁ hβ₂) (div_pos hα (by simp)),
     fun β hβ' => ?_⟩
   obtain ⟨hβ0, hβ⟩ := hβ'
-  have hβ80 : β ≤ α / 80 := hβ.trans (min_le_right _ _)
+  have hβ32 : β ≤ α / 32 := hβ.trans (min_le_right _ _)
+  have hβ8 : β < α / 8 := by linarith
   have hβ12 : β ≤ min β₁ β₂ := hβ.trans (min_le_left _ _)
-  obtain ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hν2, hA, hB, huniq, hμ', -, hu, hw⟩ :=
+  obtain ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, -, hA, hB, huniq, hμ', -, hu, hw⟩ :=
     H β ⟨hβ0, hβ12.trans (min_le_left _ _)⟩
-  obtain ⟨hμ_pos, hμ_log, hν_pos, hν_int, hν_log, -⟩ := not_tendsto_freeEnergy_of_fixedPoint hα hβ0
-    hβ80 (min_one_div_four_lt_div_one_add hα) le_rfl hμs hμm hνs hν2 hA hu hw
-  have hμ_int : Integrable (fun x => x) μ :=
-    Integrable.of_mem_Icc 0 1 aemeasurable_id ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμs)
-  have hμ0 : ∀ᵐ x ∂μ, 0 ≤ x := hμ_pos.mono fun _ hx => hx.le
-  have hν0 : ∀ᵐ x ∂ν, 0 ≤ x := hν_pos.mono fun _ hx => hx.le
+  obtain ⟨hμ_pos, hμ_log, hν_pos, hν_log, -⟩ := not_tendsto_freeEnergy_of_fixedPoint hβ0 hβ32
+    (min_one_div_four_lt_div_one_add hα) le_rfl hμm hA hu
   have hΔ {r : ℕ} (hr : 1 ≤ r) := tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed
     hα.le hβ0.le (Hemp β ⟨hβ0, hβ12.trans (min_le_right _ _)⟩).1 hμ' hr
-  have hE (s : ℕ) := tendsto_mul_meanCost hα hβ0 hβ80 hK₁ hL₁ hL₂ hμ_int hμm hμ0 hν_int hν0 hA s
-    (hΔ (Nat.le_add_right 1 s))
+  have hE (s : ℕ) := tendsto_mul_meanCost hβ0 hβ8 hA s (hΔ (Nat.le_add_right 1 s))
   have hE₀ := hE 0
   simp only [add_zero] at hE₀
   exact ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hA, hB, huniq, hμ_pos, hμ_log, hν_pos, hν_log,
-    integral_log_one_add_mul_eq hα hβ0 hβ80 hK₁ hL₁ hL₂ hμ_int hμm hμ0 hν_int hν0 hA le_rfl
-      (hΔ le_rfl),
-    hE₀, tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit hα hβ0 hβ80 hμs hνs hν2 hu hw
-      hE₀ (hE 1)⟩
+    integral_log_one_add_mul_eq hβ0 hβ8 hA le_rfl (hΔ le_rfl), hE₀,
+    tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit hβ0 hβ32 hu hw hE₀ (hE 1)⟩
 
 end SpinGlasses

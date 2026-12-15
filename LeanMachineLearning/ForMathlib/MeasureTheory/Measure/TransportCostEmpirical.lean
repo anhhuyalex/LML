@@ -199,6 +199,13 @@ theorem exists_perm_transportCost_empiricalMeasure_eq (hc : Measurable (Function
     (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, c (x i) (y (σ i)))
   exact ⟨σ, by rw [transportCost_empiricalMeasure_eq_iInf_perm hc, hσ]⟩
 
+/-- An empirical measure is carried by every measurable set that contains all its points. -/
+theorem ae_empiricalMeasure_mem {ι α : Type*} [Fintype ι] [MeasurableSpace α] {x : ι → α}
+    {s : Set α} (hs : MeasurableSet s) (h : ∀ i, x i ∈ s) : ∀ᵐ y ∂empiricalMeasure x, y ∈ s := by
+  change empiricalMeasure x sᶜ = 0
+  rw [empiricalMeasure_apply _ hs.compl]
+  simp [h]
+
 /-- The transport cost between two empirical measures is a measurable function of the two
 families (a finite infimum of measurable functions). -/
 theorem measurable_transportCost_empiricalMeasure (hc : Measurable (Function.uncurry c)) :

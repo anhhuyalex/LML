@@ -123,6 +123,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRpow
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpSlope
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
@@ -143,6 +144,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmo
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
 public import LeanMachineLearning.ForMathlib.Analysis.WeightedHolder
@@ -229,6 +231,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvolutionSetB
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.IntegralOdd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AbsSqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AffineTiltedBounds
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BlockwiseProductDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BlockwiseProductRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
@@ -336,7 +339,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiCurryRestrict
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LevyProkhorovMetric
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompMulProd
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LocallyFiniteKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LogLikelihoodRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapCountTilted
@@ -378,9 +381,11 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalApprox
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiricalLLN
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLog
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMixture
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMomentCompact
@@ -988,16 +993,22 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiric
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatios
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.ColumnRatioLogLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.Decoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalMeasures
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EnergyLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergy
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyAnnealedBound
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.FreeEnergyTelescoping
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.MatrixExchangeability
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorConvergence
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RatioSmallBall
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioDecoupling
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowRatioLimitLaw
+public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.RowSumNegativeMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.UniformCostWeights
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKArbitraryCenter

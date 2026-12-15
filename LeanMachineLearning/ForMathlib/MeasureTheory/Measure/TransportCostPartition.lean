@@ -99,54 +99,60 @@ theorem transportCost_edist_le_mul_of_mass_eq (μ ν : Measure Y) [IsFiniteMeasu
     _ = δ * μ univ := by
       rw [lintegral_const, ← Measure.fst_univ (ρ := π), h1, mul_comm]
 
-/-- **Mixtures of the same components with different weights.** For probability measures `m i` and
-weights `a, b` of the same finite total, with `edist ≤ D` everywhere, the transport cost between
-`∑ a i • m i` and `∑ b i • m i` is at most `D ∑ (a i - min (a i) (b i))`: the common part
-`∑ min (a i) (b i) • m i` is matched with itself and the rest, of equal mass, is coupled by the
-product measure. -/
+/-- The masses `a i` split into a part `c i ≤ a i` of finite sum and the rest. -/
+private lemma sum_tsub_add_sum_eq {ι : Type*} [Fintype ι] {a c : ι → ℝ≥0∞}
+    (h : ∀ i, c i ≤ a i) : ∑ i, (a i - c i) + ∑ i, c i = ∑ i, a i := by
+  rw [← Finset.sum_add_distrib]
+  exact Finset.sum_congr rfl fun i _ => tsub_add_cancel_of_le (h i)
+
+/-- **Mixtures of the same components with different weights, on a bounded set.** For probability
+measures `m i` carried by `T` and weights `a, b` of the same finite total, with `edist ≤ D` on `T`,
+the transport cost between `∑ a i • m i` and `∑ b i • m i` is at most
+`D ∑ (a i - min (a i) (b i))`: the common part `∑ min (a i) (b i) • m i` is matched with itself and
+the rest, of equal mass, is coupled by the product measure. -/
+theorem transportCost_edist_le_mixture_weights_of_support {ι : Type*} [Fintype ι]
+    (m : ι → Measure Y) [∀ i, IsProbabilityMeasure (m i)] (a b : ι → ℝ≥0∞) (ha : ∀ i, a i ≠ ⊤)
+    (hab : ∑ i, a i = ∑ i, b i) {T : Set Y} (hT : ∀ i, m i Tᶜ = 0) {D : ℝ≥0∞}
+    (hD : ∀ x ∈ T, ∀ y ∈ T, edist x y ≤ D) :
+    transportCost (fun x y : Y => edist x y) (∑ i, a i • m i) (∑ i, b i • m i) ≤
+      D * ∑ i, (a i - min (a i) (b i)) := by
+  set c : ι → ℝ≥0∞ := fun i => min (a i) (b i)
+  have hca : ∀ i, c i ≤ a i := fun i => min_le_left _ _
+  have hcb : ∀ i, c i ≤ b i := fun i => min_le_right _ _
+  have hsplit : ∀ w : ι → ℝ≥0∞, (∀ i, c i ≤ w i) →
+      ∑ i, w i • m i = ∑ i, c i • m i + ∑ i, (w i - c i) • m i := fun w hw => by
+    rw [← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by rw [← add_smul, add_tsub_cancel_of_le (hw i)]
+  have hcfin : ∑ i, c i ≠ ⊤ :=
+    ENNReal.sum_ne_top.2 fun i _ => ne_top_of_le_ne_top (ha i) (hca i)
+  have hmass : ∑ i, (a i - c i) = ∑ i, (b i - c i) := (ENNReal.add_left_inj hcfin).1
+    ((sum_tsub_add_sum_eq hca).trans (hab.trans (sum_tsub_add_sum_eq hcb).symm))
+  have huniv : ∀ w : ι → ℝ≥0∞, (∑ i, w i • m i) univ = ∑ i, w i := fun w => by simp
+  have hfin : ∑ i, (a i - c i) ≠ ⊤ :=
+    ENNReal.sum_ne_top.2 fun i _ => ne_top_of_le_ne_top (ha i) tsub_le_self
+  have : IsFiniteMeasure (∑ i, (a i - c i) • m i) := ⟨by rw [huniv]; exact hfin.lt_top⟩
+  have : IsFiniteMeasure (∑ i, (b i - c i) • m i) := ⟨by rw [huniv, ← hmass]; exact hfin.lt_top⟩
+  have hsum := transportCost_sum_le (fun x y : Y => edist x y)
+    (fun k : Bool => cond k (∑ i, c i • m i) (∑ i, (a i - c i) • m i))
+    (fun k : Bool => cond k (∑ i, c i • m i) (∑ i, (b i - c i) • m i))
+  simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false, transportCost_self,
+    zero_add] at hsum
+  have hrest := transportCost_edist_le_mul_of_mass_eq (∑ i, (a i - c i) • m i)
+    (∑ i, (b i - c i) • m i) (by rw [huniv, huniv, hmass]) (S := T) (T := T)
+    (by simp [hT]) (by simp [hT]) hD
+  rw [huniv] at hrest
+  rw [hsplit a hca, hsplit b hcb]
+  exact hsum.trans hrest
+
+/-- **Mixtures of the same components with different weights.** The bound
+`transportCost_edist_le_mixture_weights_of_support` on a space where `edist ≤ D` everywhere. -/
 theorem transportCost_edist_le_mixture_weights {ι : Type*} [Fintype ι] (m : ι → Measure Y)
     [∀ i, IsProbabilityMeasure (m i)] (a b : ι → ℝ≥0∞) (ha : ∀ i, a i ≠ ⊤)
     (hab : ∑ i, a i = ∑ i, b i) {D : ℝ≥0∞} (hD : ∀ x y : Y, edist x y ≤ D) :
     transportCost (fun x y : Y => edist x y) (∑ i, a i • m i) (∑ i, b i • m i) ≤
-      D * ∑ i, (a i - min (a i) (b i)) := by
-  set c : ι → ℝ≥0∞ := fun i => min (a i) (b i) with hc
-  have hca : ∀ i, c i ≤ a i := fun i => min_le_left _ _
-  have hcb : ∀ i, c i ≤ b i := fun i => min_le_right _ _
-  set X : Measure Y := ∑ i, c i • m i with hX
-  set A' : Measure Y := ∑ i, (a i - c i) • m i with hA'
-  set B' : Measure Y := ∑ i, (b i - c i) • m i with hB'
-  have hsplit : ∀ w : ι → ℝ≥0∞, (∀ i, c i ≤ w i) → ∑ i, w i • m i = X + ∑ i, (w i - c i) • m i := by
-    intro w hw
-    rw [hX, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← add_smul, add_tsub_cancel_of_le (hw i)]
-  have hcfin : ∑ i, c i ≠ ⊤ := ne_of_lt (lt_of_le_of_lt (Finset.sum_le_sum fun i _ => hca i)
-    (by rw [ENNReal.sum_lt_top]; exact fun i _ => lt_top_iff_ne_top.2 (ha i)))
-  have hmass : ∑ i, (a i - c i) = ∑ i, (b i - c i) := by
-    have h1 : ∑ i, (a i - c i) + ∑ i, c i = ∑ i, a i := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ => tsub_add_cancel_of_le (hca i)
-    have h2 : ∑ i, (b i - c i) + ∑ i, c i = ∑ i, b i := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ => tsub_add_cancel_of_le (hcb i)
-    exact (ENNReal.add_left_inj hcfin).1 (h1.trans (hab.trans h2.symm))
-  have hmA : A' univ = ∑ i, (a i - c i) := by simp [hA']
-  have hmB : B' univ = ∑ i, (b i - c i) := by simp [hB']
-  have hfin : ∑ i, (a i - c i) ≠ ⊤ := ne_of_lt (lt_of_le_of_lt
-    (Finset.sum_le_sum fun i _ => tsub_le_self)
-    (by rw [ENNReal.sum_lt_top]; exact fun i _ => lt_top_iff_ne_top.2 (ha i)))
-  have : IsFiniteMeasure A' := ⟨by rw [hmA]; exact lt_top_iff_ne_top.2 hfin⟩
-  have : IsFiniteMeasure B' := ⟨by rw [hmB, ← hmass]; exact lt_top_iff_ne_top.2 hfin⟩
-  rw [hsplit a hca, hsplit b hcb]
-  have hsum := transportCost_sum_le (fun x y : Y => edist x y) (fun k : Bool => cond k X A')
-    (fun k : Bool => cond k X B')
-  simp only [Fintype.sum_bool, Bool.cond_true, Bool.cond_false] at hsum
-  refine hsum.trans ?_
-  rw [transportCost_self, zero_add]
-  have := transportCost_edist_le_mul_of_mass_eq A' B' (by rw [hmA, hmB, hmass]) (S := univ)
-    (T := univ) (by simp) (by simp) (δ := D) fun x _ y _ => hD x y
-  rw [hmA] at this
-  exact this
+      D * ∑ i, (a i - min (a i) (b i)) :=
+  transportCost_edist_le_mixture_weights_of_support m a b ha hab (T := univ) (by simp)
+    fun x _ y _ => hD x y
 
 section Partition
 

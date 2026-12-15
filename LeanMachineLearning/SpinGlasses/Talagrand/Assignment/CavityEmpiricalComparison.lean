@@ -25,10 +25,6 @@ without one row is independent of the weights of that row.
 
 ## Main statements
 
-* `colRatio_le_colRatio_of_subset_rows`, `colRatio_le_colRatio_of_subset_cols`: monotonicity of the
-  column ratios under the removal of sets of rows and columns.
-* `sum_sq_sub_colRatio_le_of_subset`: the squared differences of the column ratios of the two
-  systems sum to at most the number of removed rows and columns.
 * `transportCost_empirical_colRatio_comp_embedding_le`: the deterministic bound `(r + 2 s) / M`
   for the transport cost between the two empirical measures.
 * `tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed`: the convergence of the
@@ -52,110 +48,6 @@ open Finset MeasureTheory
 open scoped ENNReal EmbeddingSum SpinGlasses.Assignment
 
 namespace SpinGlasses
-
-/-! ### Removing several rows and columns -/
-
-section Removal
-
-variable {ι κ R : Type*} [DecidableEq κ] [Field R] [LinearOrder R]
-  [IsStrictOrderedRing R] {a : ι → κ → R} {S S' : Finset ι} {T T' : Finset κ}
-
-/-- Removing a set of rows increases every column ratio. -/
-theorem colRatio_le_colRatio_of_subset_rows (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) (hS : S' ⊆ S)
-    (j : κ) : colRatio[a](S, T, j) ≤ colRatio[a](S', T, j) := by
-  classical
-  have h : ∀ D : Finset ι, colRatio[a](S, T, j) ≤ colRatio[a](S \ D, T, j) := fun D => by
-    induction D using Finset.induction_on with
-    | empty => rw [sdiff_empty]
-    | insert i D _ ih =>
-      rw [sdiff_insert]
-      exact ih.trans (embeddingSum_erase_div_le_erase_row_div
-        (fun x hx y hy => ha x (sdiff_subset hx) y hy) i j)
-  have h' := h (S \ S')
-  rwa [Finset.sdiff_sdiff_eq_self hS] at h'
-
-/-- Removing a set of columns decreases the ratio of every column that stays. -/
-theorem colRatio_le_colRatio_of_subset_cols (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) (hT : T' ⊆ T)
-    {j : κ} (hj : j ∈ T') : colRatio[a](S, T', j) ≤ colRatio[a](S, T, j) := by
-  have h : ∀ D : Finset κ, j ∉ D → colRatio[a](S, T \ D, j) ≤ colRatio[a](S, T, j) := fun D => by
-    induction D using Finset.induction_on with
-    | empty => rw [sdiff_empty]; exact fun _ => le_rfl
-    | insert l D _ ih =>
-      intro hjD
-      rw [mem_insert, not_or] at hjD
-      rw [sdiff_insert]
-      exact (embeddingSum_erase_erase_div_le
-        (fun x hx y hy => ha x hx y (sdiff_subset hy)) hjD.1).trans (ih hjD.2)
-  have h' := h (T \ T') fun h => (mem_sdiff.1 h).2 hj
-  rwa [Finset.sdiff_sdiff_eq_self hT] at h'
-
-/-- **Removing rows and columns, deterministic bound.** If the system `(S', T')` is contained in
-`(S, T)`, the squared differences of the column ratios of the columns in `T'` sum to at most
-the number of removed rows plus the number of removed columns. This extends the pointwise content
-of Talagrand's (7.46) and (7.47) from one removal to any number. -/
-theorem sum_sq_sub_colRatio_le_of_subset (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) (hS : S' ⊆ S)
-    (hT : T' ⊆ T) (hZ : Z[a](S, T) ≠ 0) (hZ' : Z[a](S', T') ≠ 0) :
-    ∑ j ∈ T', (colRatio[a](S, T, j) - colRatio[a](S', T', j)) ^ 2 ≤
-      ((#S - #S' + (#T - #T') : ℕ) : R) := by
-  have haS : ∀ x ∈ S', ∀ y ∈ T, 0 ≤ a x y := fun x hx => ha x (hS hx)
-  have haT : ∀ x ∈ S', ∀ y ∈ T', 0 ≤ a x y := fun x hx y hy => haS x hx y (hT hy)
-  have hZm : Z[a](S', T) ≠ 0 := ((lt_of_le_of_ne (embeddingSum_nonneg haT) hZ'.symm).trans_le
-    (embeddingSum_mono haS hT)).ne'
-  have hcard : ∀ {U : Finset ι} {V : Finset κ}, Z[a](U, V) ≠ 0 → #U ≤ #V := fun h => by
-    by_contra h'
-    exact h (embeddingSum_eq_zero_of_card_lt a (by omega))
-  have hST := hcard hZ
-  have hST' := hcard hZ'
-  have hcS := card_le_card hS
-  have hcT := card_le_card hT
-  -- compare both ratios with the ratio `v j` of the system `(S', T)`, which is the largest
-  have hrow : ∑ j ∈ T', (colRatio[a](S', T, j) - colRatio[a](S, T, j)) ≤ (#S : R) - #S' := by
-    calc _ ≤ ∑ j ∈ T, (colRatio[a](S', T, j) - colRatio[a](S, T, j)) :=
-          sum_le_sum_of_subset_of_nonneg hT fun j _ _ =>
-            sub_nonneg.2 (colRatio_le_colRatio_of_subset_rows ha hS j)
-      _ = _ := by
-          rw [sum_sub_distrib, sum_embeddingSum_erase_div a hZm, sum_embeddingSum_erase_div a hZ,
-            Nat.cast_sub (hcS.trans hST), Nat.cast_sub hST]
-          ring
-  have hcol : ∑ j ∈ T', (colRatio[a](S', T, j) - colRatio[a](S', T', j)) ≤ (#T : R) - #T' := by
-    calc _ ≤ ∑ j ∈ T, colRatio[a](S', T, j) - ∑ j ∈ T', colRatio[a](S', T', j) := by
-          rw [sum_sub_distrib]
-          gcongr
-          exact fun _ _ _ => embeddingSum_erase_div_nonneg haS
-      _ = _ := by
-          rw [sum_embeddingSum_erase_div a hZm, sum_embeddingSum_erase_div a hZ',
-            Nat.cast_sub (hcS.trans hST), Nat.cast_sub hST']
-          ring
-  calc ∑ j ∈ T', (colRatio[a](S, T, j) - colRatio[a](S', T', j)) ^ 2
-      ≤ ∑ j ∈ T', ((colRatio[a](S', T, j) - colRatio[a](S, T, j)) +
-          (colRatio[a](S', T, j) - colRatio[a](S', T', j))) := by
-        refine sum_le_sum fun j hj => ?_
-        have h1 := colRatio_le_colRatio_of_subset_rows ha hS j
-        have h2 := colRatio_le_colRatio_of_subset_cols haS hT hj
-        have h3 := embeddingSum_erase_div_nonneg (j := j) ha
-        have h4 := embeddingSum_erase_div_le_one (j := j) haS
-        have h5 := embeddingSum_erase_div_nonneg (j := j) haT
-        generalize colRatio[a](S, T, j) = u at *
-        generalize colRatio[a](S', T, j) = v at *
-        generalize colRatio[a](S', T', j) = w at *
-        rw [← sq_abs]
-        have h6 : |u - w| ≤ 1 := abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-        have h7 : |u - w| ≤ (v - u) + (v - w) := abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
-        exact (pow_le_of_le_one (abs_nonneg _) h6 two_ne_zero).trans h7
-    _ ≤ (#S - #S') + (#T - #T') := by
-        rw [sum_add_distrib]
-        exact add_le_add hrow hcol
-    _ = _ := by rw [Nat.cast_add, Nat.cast_sub hcS, Nat.cast_sub hcT]
-
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-/-- A column ratio of a subsystem, given by embeddings of its rows and columns, is a column ratio of
-the large weight matrix. -/
-theorem colRatio_comp_embedding {ι' κ' : Type*} [DecidableEq κ'] (a : ι → κ → R) (e : ι' ↪ ι)
-    (f : κ' ↪ κ) (S : Finset ι') (T : Finset κ') (j : κ') :
-    colRatio[fun x y => a (e x) (f y)](S, T, j) = colRatio[a](S.map e, T.map f, f j) := by
-  rw [embeddingSum_comp, embeddingSum_comp, map_erase]
-
-end Removal
 
 /-! ### Transport cost between the empirical measures of a system and of a subsystem -/
 
@@ -209,17 +101,23 @@ theorem transportCost_empirical_colRatio_comp_embedding_le [Nonempty κ'] {a : �
     ring
 
 omit [DecidableEq κ] [DecidableEq κ'] in
+/-- The law of a submatrix of the weight matrix is the weight matrix law at the same scale. The
+submatrix is given by embeddings `e` of its rows and `f` of its columns. -/
+theorem measurePreserving_weightMatrixLaw_comp_embedding (γ : ℝ) (e : ι' ↪ ι) (f : κ' ↪ κ) :
+    MeasurePreserving (fun (a : ι → κ → ℝ) x y => a (e x) (f y))
+      weightMatrixLaw[ι, κ, γ] weightMatrixLaw[ι', κ', γ] :=
+  (measurePreserving_pi (fun _ : ι' => Measure.pi fun _ : κ => weightLaw[γ]) _ fun _ =>
+    measurePreserving_pi_comp_injective _ f.injective).comp
+    (measurePreserving_pi_comp_injective _ e.injective)
+
+omit [DecidableEq κ] [DecidableEq κ'] in
 /-- The law of a submatrix of the weight matrix is the weight matrix law at the same scale. For the
 lower integral of a function that need not be measurable this gives an inequality. -/
 theorem lintegral_weightMatrixLaw_le_lintegral_comp_embedding (γ : ℝ) (e : ι' ↪ ι) (f : κ' ↪ κ)
     (F : (ι' → κ' → ℝ) → ℝ≥0∞) :
     ∫⁻ b, F b ∂weightMatrixLaw[ι', κ', γ] ≤
       ∫⁻ a, F (fun x y => a (e x) (f y)) ∂weightMatrixLaw[ι, κ, γ] := by
-  have hmp : MeasurePreserving (fun (a : ι → κ → ℝ) x y => a (e x) (f y))
-      weightMatrixLaw[ι, κ, γ] weightMatrixLaw[ι', κ', γ] :=
-    (measurePreserving_pi (fun _ : ι' => Measure.pi fun _ : κ => weightLaw[γ]) _ fun _ =>
-      measurePreserving_pi_comp_injective _ f.injective).comp
-      (measurePreserving_pi_comp_injective _ e.injective)
+  have hmp := measurePreserving_weightMatrixLaw_comp_embedding γ e f
   rw [← hmp.map_eq]
   exact lintegral_map_le F hmp.measurable.aemeasurable
 

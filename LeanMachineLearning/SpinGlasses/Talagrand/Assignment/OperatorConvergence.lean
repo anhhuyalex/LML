@@ -103,10 +103,10 @@ theorem tendsto_transportCost_of_isColumnRatioLimitLaw {ι : Type*} {l : Filter 
     Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (μs i) μ) l (𝓝 0) := by
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds ?_
     (Eventually.of_forall fun _ => zero_le)
-    (h := fun i => ENNReal.ofReal (128 / β ^ 2) *
+    (h := fun i => ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2)) *
       transportCost (fun x y : ℝ => edist x y ^ 2) (νs i) ν) (hμs.mono fun i hi => ?_)
-  · simpa using ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (128 / β ^ 2)) hlim
-      (Or.inr ENNReal.ofReal_ne_top)
+  · simpa only [mul_zero] using ENNReal.Tendsto.const_mul
+      (a := ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2))) hlim (Or.inr ENNReal.ofReal_ne_top)
   · rw [transportCost_edist_sq_comm (μs i), transportCost_edist_sq_comm (νs i)]
     exact transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hνs hν2 hμ hi
 
@@ -188,20 +188,20 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_nuPrime {α : ℝ} (h�
         Tendsto (fun N : ℕ => transportCost (fun x y : ℝ => edist x y ^ 2)
           muPrime[α, β, N] (σ N)) atTop (𝓝 0) := by
   obtain ⟨_, _, _, -, -, -, β₁, hβ₁, hfix⟩ := existsUnique_assignment_fixedPoint_and_tendsto hα
-  refine ⟨min β₁ (min (α / 80) 2), lt_min hβ₁ (lt_min (by positivity) two_pos),
+  refine ⟨min β₁ (α / 80), lt_min hβ₁ (by positivity),
     fun β ⟨hβ0, hβ⟩ => ?_⟩
-  have hβ80 : β ≤ α / 80 := hβ.trans ((min_le_right _ _).trans (min_le_left _ _))
-  have hβ2 : β ≤ 2 := hβ.trans ((min_le_right _ _).trans (min_le_right _ _))
+  have hβ80 : β ≤ α / 80 := hβ.trans (min_le_right _ _)
   obtain ⟨μ, ν, hμp, -, -, hνp, hνs, hν2, -, hμ, -, hμ'_lim, hν'_lim, -, -⟩ :=
     hfix β ⟨hβ0, hβ.trans (min_le_left _ _)⟩
   constructor
-  · filter_upwards [eventually_assignment_sizes hα hβ0] with N ⟨hγ, _, hMN, _, hgap, _⟩
+  · filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, _, hMN, _, hgap, _⟩
     obtain ⟨hν'p, hν's, hν'4⟩ :=
-      isProbabilityMeasure_and_moment_nuPrime hα hβ0 hβ80 hγ (Nat.le_of_succ_le hMN) hgap
+      isProbabilityMeasure_and_moment_nuPrime hα hβ0 hβ80 hγ
+        ((Nat.le_add_right N 2).trans hMN) (by linarith)
     have hν'2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂nuPrime[α, β, N] ≠ ⊤ :=
       (lintegral_rpow_lt_top_of_exponent_le zero_le_two (by norm_num)
         (hν'4.trans_lt ENNReal.ofReal_lt_top)).ne
-    obtain ⟨σ, hσp, hσs, hσ⟩ := (exists_isColumnRatioLimitLaw hβ0 hβ2).1 hν's hν'2
+    obtain ⟨σ, hσp, hσs, hσ⟩ := (exists_isColumnRatioLimitLaw hβ0).1 hν's hν'2
     exact ⟨σ, hσp, hσs, hσ, fun σ₂ hσ₂p hσ₂ => hσ₂.eq hβ0 hν's hν'2 hσ⟩
   · intro σ hσ
     exact tendsto_transportCost_edist_sq_of_tendsto_of_tendsto hμ'_lim

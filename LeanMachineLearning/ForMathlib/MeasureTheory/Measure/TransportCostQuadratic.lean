@@ -69,6 +69,13 @@ theorem Real.edist_sq_eq_ofReal (x y : ℝ) : edist x y ^ 2 = ENNReal.ofReal ((x
 
 namespace MeasureTheory
 
+/-- The integral of `edist X Y ^ 2` is the Bochner integral of `(X - Y) ^ 2`. -/
+theorem lintegral_edist_sq_eq_ofReal_integral {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {X Y : Ω → ℝ} (h : Integrable (fun ω => (X ω - Y ω) ^ 2) P) :
+    ∫⁻ ω, edist (X ω) (Y ω) ^ 2 ∂P = ENNReal.ofReal (∫ ω, (X ω - Y ω) ^ 2 ∂P) := by
+  rw [ofReal_integral_eq_lintegral_ofReal h (Eventually.of_forall fun _ => sq_nonneg _)]
+  simp only [Real.edist_sq_eq_ofReal]
+
 variable {α : Type*} [MeasurableSpace α]
 
 variable {β γ : Type*} [MeasurableSpace β] [MeasurableSpace γ]

@@ -130,11 +130,79 @@ theorem measure_compl_closedBall_le_lintegral_div {F : Type*} [NormedAddCommGrou
   refine (measure_mono fun x hx => ?_).trans (meas_ge_le_lintegral_div
     (continuous_enorm.measurable.pow_const p).aemeasurable
     (by simp [ENNReal.rpow_eq_zero_iff, hR, hp])
-    (by simp [ENNReal.rpow_eq_top_iff, hp]; intro h; linarith))
+    (ENNReal.rpow_ne_top_of_nonneg hp.le ENNReal.ofReal_ne_top))
   simp only [mem_compl_iff, mem_closedBall, dist_zero_right, not_le] at hx
   change ENNReal.ofReal R ^ p ≤ ‖x‖ₑ ^ p
   rw [← ofReal_norm]
   exact ENNReal.rpow_le_rpow (ENNReal.ofReal_le_ofReal hx.le) hp.le
+
+/-- A family of measures on a finite-dimensional normed space whose moments of order `p > 0` are
+bounded by one finite constant is tight, by Markov's inequality. -/
+theorem isTightMeasureSet_of_lintegral_enorm_rpow_le {p : ℝ} (hp : 0 < p) {C : ℝ≥0∞} (hC : C ≠ ⊤)
+    {T : Set (Measure E)} (hT : ∀ θ ∈ T, ∫⁻ x, ‖x‖ₑ ^ p ∂θ ≤ C) : IsTightMeasureSet T := by
+  rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
+  intro ε hε
+  obtain ⟨R, hRε, hR⟩ := (((tendsto_div_ofReal_rpow_atTop hC hp).eventually
+    (eventually_le_nhds hε)).and (eventually_gt_atTop 0)).exists
+  exact ⟨closedBall 0 R, isCompact_closedBall 0 R, fun θ hθ =>
+    (measure_compl_closedBall_le_lintegral_div θ hp hR).trans
+      ((ENNReal.div_le_div_right (hT θ hθ) _).trans hRε)⟩
+
+/-- If `P k` converges weakly to `ν`, then the radial truncations of `P k` at a level `b > 0`
+converge to the truncation of `ν` in the quadratic transport cost: they live on a compact ball,
+where weak convergence implies convergence of the transport cost. -/
+theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → ProbabilityMeasure E}
+    {ν : ProbabilityMeasure E} (hP : Tendsto P atTop (𝓝 ν)) {b : ℝ} (hb : 0 < b) :
+    Tendsto (fun k => transportCost (fun x y : E => edist x y ^ 2)
+      ((P k : Measure E).map fun x => (b / max b ‖x‖) • x)
+      ((ν : Measure E).map fun x => (b / max b ‖x‖) • x)) atTop (𝓝 0) := by
+  set K : Set E := closedBall 0 b
+  have hK : IsClosed K := isClosed_closedBall
+  have : PolishSpace K := hK.polishSpace
+  have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_closedBall 0 b)
+  have : Nonempty K := ⟨⟨0, mem_closedBall_self hb.le⟩⟩
+  let r : E → K := fun x => ⟨(b / max b ‖x‖) • x, mem_closedBall_zero_iff.2
+    (norm_div_max_smul_le hb.le x)⟩
+  have hr : Continuous r := (continuous_div_max_smul hb).subtype_mk _
+  have he : MeasurableEmbedding ((↑) : K → E) := MeasurableEmbedding.subtype_coe hK.measurableSet
+  have hval : ∀ ρ : Measure E, (ρ.map r).map ((↑) : K → E) =
+      ρ.map fun x => (b / max b ‖x‖) • x := fun ρ => by
+    rw [Measure.map_map he.measurable hr.measurable]; rfl
+  have hD : ∀ x y : K, edist x y ≤ ENNReal.ofReal (2 * b) := fun x y => by
+    rw [edist_dist, Subtype.dist_eq]
+    refine ENNReal.ofReal_le_ofReal ((dist_triangle_right (x : E) y 0).trans ?_)
+    linarith [mem_closedBall.1 x.2, mem_closedBall.1 y.2]
+  have hW := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (2 * b))
+    (tendsto_transportCost_edist_of_tendsto hD ENNReal.ofReal_ne_top (fun k => (P k).map r)
+      (ν.map r) (fun ε hε => ⟨univ, isCompact_univ, by simpa using hε⟩)
+      (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP hr))
+    (Or.inr ENNReal.ofReal_ne_top)
+  rw [mul_zero] at hW
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hW (fun _ => zero_le)
+    fun k => ?_
+  rw [← hval, ← hval, transportCost_map_embedding he (fun _ _ => rfl)
+    (measurable_edist.pow_const 2)]
+  exact transportCost_edist_sq_le_mul hD ENNReal.ofReal_ne_top _ _
+
+/-- If the radial truncations of `θ` and `ν` at the level `b` move both measures by at most `δ`, and
+the truncated measures are at cost at most `δ`, then `θ` and `ν` are at cost at most `12 δ`. -/
+private lemma transportCost_edist_sq_le_of_map_le (θ ν : Measure E) [IsProbabilityMeasure θ]
+    [IsProbabilityMeasure ν] {f : E → E} (hf : Measurable f) {δ : ℝ≥0∞}
+    (hθ : transportCost (fun x y : E => edist x y ^ 2) θ (θ.map f) ≤ δ)
+    (hν : transportCost (fun x y : E => edist x y ^ 2) ν (ν.map f) ≤ δ)
+    (h : transportCost (fun x y : E => edist x y ^ 2) (θ.map f) (ν.map f) ≤ δ) :
+    transportCost (fun x y : E => edist x y ^ 2) θ ν ≤ 12 * δ := by
+  have : IsProbabilityMeasure (θ.map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
+  have : IsProbabilityMeasure (ν.map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
+  rw [transportCost_edist_sq_comm] at hν
+  calc transportCost (fun x y : E => edist x y ^ 2) θ ν ≤ 2 * (δ + 2 * (δ + δ)) :=
+        (transportCost_edist_sq_le_two_mul_add _ (θ.map f) _).trans (by
+          gcongr
+          exact (transportCost_edist_sq_le_two_mul_add _ (ν.map f) _).trans (by gcongr))
+    _ = 10 * δ := by ring
+    _ ≤ 12 * δ := by gcongr; norm_num
 
 /-- **Talagrand, Lemma 7.6.3 (compactness of `D(C)`), sequential form.** Let `θ n` be probability
 measures on a finite-dimensional real normed space with `∫ ‖x‖ᵖ dθ n ≤ C < ∞` for some `p > 2`.
@@ -150,16 +218,9 @@ theorem exists_tendsto_transportCost_edist_sq_subseq {p : ℝ} (hp : 2 < p) {C :
         (𝓝 0) := by
   have hp0 : 0 < p := by linarith
   let P : ℕ → ProbabilityMeasure E := fun n => ⟨θ n, inferInstance⟩
-  -- tightness, by Markov's inequality
-  have htight : IsTightMeasureSet {((μ : ProbabilityMeasure E) : Measure E) | μ ∈ range P} := by
-    rw [isTightMeasureSet_iff_exists_isCompact_measure_compl_le]
-    intro ε hε
-    obtain ⟨R, hRε, hR⟩ := (((tendsto_div_ofReal_rpow_atTop hC hp0).eventually
-      (eventually_le_nhds hε)).and (eventually_gt_atTop 0)).exists
-    refine ⟨closedBall 0 R, isCompact_closedBall 0 R, ?_⟩
-    rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩
-    exact (measure_compl_closedBall_le_lintegral_div (θ n) hp0 hR).trans
-      ((ENNReal.div_le_div_right (hθ n) _).trans hRε)
+  have htight : IsTightMeasureSet {((μ : ProbabilityMeasure E) : Measure E) | μ ∈ range P} :=
+    isTightMeasureSet_of_lintegral_enorm_rpow_le hp0 hC (by
+      rintro _ ⟨_, ⟨n, rfl⟩, rfl⟩; exact hθ n)
   obtain ⟨ν, -, φ, hφ, hlim⟩ := (isCompact_closure_of_isTightMeasureSet htight).tendsto_subseq
     fun n => subset_closure ⟨n, rfl⟩
   -- the moment bound passes to the limit
@@ -175,76 +236,21 @@ theorem exists_tendsto_transportCost_edist_sq_subseq {p : ℝ} (hp : 2 < p) {C :
   · refine le_antisymm prob_le_one ?_
     refine le_trans ?_ (ProbabilityMeasure.limsup_measure_closed_le_of_tendsto hlim hF)
     exact le_limsup_of_frequently_le' (Frequently.of_forall fun k => (h1 (φ k)).ge)
-  -- the truncated measures converge on the compact ball
-  have htrunc : ∀ b : ℝ, 0 < b → Tendsto (fun k => transportCost (fun x y : E => edist x y ^ 2)
-      ((θ (φ k)).map fun x => (b / max b ‖x‖) • x)
-      ((ν : Measure E).map fun x => (b / max b ‖x‖) • x)) atTop (𝓝 0) := by
-    intro b hb
-    set K : Set E := closedBall 0 b
-    have hK : IsClosed K := isClosed_closedBall
-    have : PolishSpace K := hK.polishSpace
-    have : CompactSpace K := isCompact_iff_compactSpace.1 (isCompact_closedBall 0 b)
-    have : Nonempty K := ⟨⟨0, mem_closedBall_self hb.le⟩⟩
-    let r : E → K := fun x => ⟨(b / max b ‖x‖) • x, mem_closedBall_zero_iff.2
-      (norm_div_max_smul_le hb.le x)⟩
-    have hr : Continuous r := (continuous_div_max_smul hb).subtype_mk _
-    have he : MeasurableEmbedding ((↑) : K → E) := MeasurableEmbedding.subtype_coe hK.measurableSet
-    have hval : ∀ ρ : Measure E, (ρ.map r).map ((↑) : K → E) =
-        ρ.map fun x => (b / max b ‖x‖) • x := fun ρ => by
-      rw [Measure.map_map he.measurable hr.measurable]; rfl
-    have hD : ∀ x y : K, edist x y ≤ ENNReal.ofReal (2 * b) := fun x y => by
-      rw [edist_dist, Subtype.dist_eq]
-      refine ENNReal.ofReal_le_ofReal ((dist_triangle (x : E) 0 y).trans ?_)
-      have hx := mem_closedBall_zero_iff.1 x.2
-      have hy := mem_closedBall_zero_iff.1 y.2
-      rw [dist_zero_right, dist_zero_left]
-      linarith
-    have hW := tendsto_transportCost_edist_of_tendsto hD ENNReal.ofReal_ne_top
-      (fun k => (P (φ k)).map r) (ν.map r)
-      (fun ε hε => ⟨univ, isCompact_univ, by simpa using hε⟩)
-      (ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hlim hr)
-    have hW' := ENNReal.Tendsto.const_mul (a := ENNReal.ofReal (2 * b)) hW
-      (Or.inr ENNReal.ofReal_ne_top)
-    rw [mul_zero] at hW'
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hW' (fun _ => zero_le)
-      fun k => ?_
-    have hc : Measurable (Function.uncurry fun x y : E => edist x y ^ 2) :=
-      measurable_edist.pow_const 2
-    rw [← hval, ← hval, transportCost_map_embedding he (fun _ _ => rfl) hc]
-    exact transportCost_edist_sq_le_mul hD ENNReal.ofReal_ne_top _ _
-  -- the quasi-triangle inequality (7.72) twice
+  -- truncate both measures at a level that costs at most `ε / 12`
   rw [ENNReal.tendsto_nhds_zero]
   intro ε hε
-  by_cases hεt : ε = ⊤
-  · exact Eventually.of_forall fun _ => hεt ▸ le_top
-  set δ := ε / 12 with hδ
-  have hδ0 : 0 < δ := ENNReal.div_pos hε.ne' (by simp)
+  have hδ : 0 < ε / 12 := ENNReal.div_pos hε.ne' (by simp)
   obtain ⟨b, hbδ, hb⟩ := (((tendsto_div_ofReal_rpow_atTop hC
-    (by linarith : 0 < p - 2)).eventually (eventually_le_nhds hδ0)).and
+    (by linarith : 0 < p - 2)).eventually (eventually_le_nhds hδ)).and
       (eventually_gt_atTop 0)).exists
-  have hsymm : ∀ μ ρ : Measure E, transportCost (fun x y : E => edist x y ^ 2) μ ρ =
-      transportCost (fun x y : E => edist x y ^ 2) ρ μ := fun μ ρ =>
-    transportCost_edist_sq_comm μ ρ
-  have htr : ∀ ρ : Measure E, ∫⁻ x, ‖x‖ₑ ^ p ∂ρ ≤ C →
-      transportCost (fun x y : E => edist x y ^ 2) ρ (ρ.map fun x => (b / max b ‖x‖) • x) ≤ δ :=
-    fun ρ hρ => (transportCost_edist_sq_map_div_max_smul_le ρ hb hp.le).trans
+  have htr : ∀ ρ : Measure E, ∫⁻ x, ‖x‖ₑ ^ p ∂ρ ≤ C → transportCost (fun x y : E => edist x y ^ 2)
+      ρ (ρ.map fun x => (b / max b ‖x‖) • x) ≤ ε / 12 := fun ρ hρ =>
+    (transportCost_edist_sq_map_div_max_smul_le ρ hb hp.le).trans
       ((ENNReal.div_le_div_right hρ _).trans hbδ)
-  filter_upwards [(ENNReal.tendsto_nhds_zero.1 (htrunc b hb)) δ hδ0] with k hk
-  calc transportCost (fun x y : E => edist x y ^ 2) (θ (φ k)) ν
-      ≤ 2 * (δ + 2 * (δ + δ)) := by
-        refine (transportCost_edist_sq_le_two_mul_add _
-          ((θ (φ k)).map fun x => (b / max b ‖x‖) • x) _).trans ?_
-        gcongr
-        · exact htr _ (hθ _)
-        refine (transportCost_edist_sq_le_two_mul_add _
-          ((ν : Measure E).map fun x => (b / max b ‖x‖) • x) _).trans ?_
-        gcongr
-        rw [hsymm]
-        exact htr _ hνC
-    _ ≤ 12 * δ := by
-        rw [show (2 : ℝ≥0∞) * (δ + 2 * (δ + δ)) = 10 * δ by ring]
-        gcongr; norm_num
-    _ = ε := ENNReal.mul_div_cancel (by norm_num) (by norm_num)
+  filter_upwards [(ENNReal.tendsto_nhds_zero.1
+    (tendsto_transportCost_edist_sq_map_div_max_smul hlim hb)) _ hδ] with k hk
+  exact (transportCost_edist_sq_le_of_map_le (θ (φ k)) ν (continuous_div_max_smul hb).measurable
+    (htr _ (hθ _)) (htr _ hνC) hk).trans_eq (ENNReal.mul_div_cancel (by norm_num) (by norm_num))
 
 end Compact
 
