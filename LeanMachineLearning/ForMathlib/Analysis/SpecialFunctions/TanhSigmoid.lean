@@ -70,4 +70,16 @@ theorem tendsto_tanh_atBot : Filter.Tendsto Real.tanh Filter.atBot (nhds (-1)) :
   norm_num at h
   simpa [Function.comp_def] using h
 
+/-- `x tanh (β x) → |x|` as `β → +∞`: the zero-temperature limit of `x tanh (β x)`. -/
+theorem tendsto_mul_tanh_mul_atTop (x : ℝ) :
+    Filter.Tendsto (fun β : ℝ => x * Real.tanh (β * x)) Filter.atTop (nhds |x|) := by
+  rcases lt_trichotomy x 0 with hx | rfl | hx
+  · have h := (tendsto_tanh_atBot.comp (Filter.tendsto_id.atTop_mul_const_of_neg hx)).const_mul x
+    rw [abs_of_neg hx]
+    simpa [Function.comp_def] using h
+  · simp
+  · have h := (tendsto_tanh_atTop.comp (Filter.tendsto_id.atTop_mul_const hx)).const_mul x
+    rw [abs_of_pos hx]
+    simpa [Function.comp_def] using h
+
 end Real
