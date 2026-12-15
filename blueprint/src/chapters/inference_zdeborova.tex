@@ -2204,6 +2204,206 @@ Guerra's interpolation for the random field Ising model is the same device as th
 See Remark~\ref{rem:sg-tal:rfim-comparison} for the same comparison from the side of the Sherrington--Kirkpatrick model.
 \end{remark}
 
+\subsection*{2.4 Exercises}\label{sec:inference-zk:chapter2-exercises}
+
+The exercises of Chapter~2 are formalized in the order of the notes: Efron--Stein and its Rademacher
+form (Exercise~2.1), the cavity computation for the random field Ising model (Exercise~2.2), and the
+state evolution of the mean field algorithm (Exercise~2.3). Write $S=\sum_i\sigma_i$ and
+$\bar S=S/N$ throughout.
+
+\begin{theorem}[Efron--Stein with an independent copy; Exercise~2.1, items 1--3, Theorem~8]\label{thm:inference-zk:efron-stein-copy}
+  \lean{MeasureTheory.measurable_update_const, MeasureTheory.measurable_integral_update,
+        MeasureTheory.integral_sq_sub_integral_update_eq,
+        MeasureTheory.integral_sq_sub_integral_le_half_sum_integral_update}
+  \leanok
+  \uses{thm:sg-tal:convex-efron-stein}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1}
+Let $X=(X_1,\dots,X_n)$ have independent coordinates with laws $\mu_i$ and let $\varphi$ be a measurable
+square integrable function of $X$. Write $\omega^{(i,c)}$ for $\omega$ with the $i$-th coordinate replaced by
+$c$. Then
+\[
+\operatorname{Var}\varphi(X)\le\frac12\sum_{i=1}^n\mathbb E\,\mathbb E_{c\sim\mu_i}\big(\varphi(X)-\varphi(X^{(i,c)})\big)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (conditional means).} Put $\psi_i(\omega)=\int\varphi(\omega^{(i,c)})\,d\mu_i(c)$, which does not
+depend on $\omega_i$. The Efron--Stein inequality for independent coordinates (Theorem~\ref{thm:sg-tal:convex-efron-stein})
+gives
+\[
+\operatorname{Var}\varphi\le\sum_i\mathbb E(\varphi-\psi_i)^2 .
+\]
+\emph{Step 2 (two copies).} For fixed $\omega$ the map $c\mapsto\varphi(\omega^{(i,c)})$ is measurable, and
+$\psi_i(\omega)$ is its mean, so $\int(\varphi(\omega)-\psi_i(\omega))^2\,d\mu_i(\omega_i)$ is the variance of
+$\varphi(\omega^{(i,\cdot)})$ and equals half the integral of $(\varphi(\omega^{(i,c')})-\varphi(\omega^{(i,c)}))^2$
+over two independent copies $c,c'\sim\mu_i$ (the identity $\operatorname{Var}Y=\frac12\mathbb E(Y-Y')^2$). Integrating
+over the other coordinates and using Fubini gives
+\[
+\mathbb E(\varphi-\psi_i)^2=\frac12\,\mathbb E\,\mathbb E_{c}\big(\varphi(X)-\varphi(X^{(i,c)})\big)^2 .
+\]
+Summing over $i$ gives the claim.
+\end{proof}
+
+\begin{proposition}[The Rademacher bound; Exercise~2.1, item 4]\label{prop:inference-zk:rademacher-variance}
+  \lean{ProbabilityTheory.integral_sq_sub_bernoulli_eq,
+        ProbabilityTheory.variance_comp_sum_pi_bernoulli_le}
+  \leanok
+  \uses{thm:inference-zk:efron-stein-copy}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1}
+Let $\omega_1,\dots,\omega_{m+1}$ be independent with $\mathbb P(\omega_i=1)=p=1-\mathbb P(\omega_i=-1)$, let
+$a\in\mathbb R$, $f:\mathbb R\to\mathbb R$ and $T_m=\omega_1+\dots+\omega_m$. Then
+\[
+\operatorname{Var}f\big(a(T_m+\omega_{m+1})\big)\le(m+1)\,p(1-p)\,\mathbb E\big(f(aT_m+a)-f(aT_m-a)\big)^2 .
+\]
+For $p=1/2$, $a=1/\sqrt n$ and $m=n-1$ this is the bound $\frac n4\mathbb E(f(S_{n-1}/\sqrt n+1/\sqrt n)-f(S_{n-1}/\sqrt n-1/\sqrt n))^2$ of the exercise.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one flipped coordinate).} Apply Theorem~\ref{thm:inference-zk:efron-stein-copy} to
+$\varphi(\omega)=f(a\sum_j\omega_j)$. Replacing $\omega_i$ by an independent copy $c$ changes $\varphi$ only if
+$c\ne\omega_i$, and then $a\sum_j\omega_j$ moves between $aR+a$ and $aR-a$, where $R=\sum_{j\ne i}\omega_j$.
+\emph{Step 2 (the two point law).} Averaging over $(\omega_i,c)$ gives
+\[
+\mathbb E_{\omega_i,c}\big(\varphi(\omega)-\varphi(\omega^{(i,c)})\big)^2=2p(1-p)\big(f(aR+a)-f(aR-a)\big)^2 .
+\]
+\emph{Step 3 (exchangeability).} The law of $R$ is that of $T_m$ for every $i$ (the coordinate map that moves
+the $i$-th coordinate to the last place preserves the product measure), so the $m+1$ terms of Step~1 are
+equal, and the factor $\frac12$ cancels the $2$ of Step~2.
+\end{proof}
+
+\begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
+  \lean{SpinGlasses.rfimPartition_snoc_eq_sum, SpinGlasses.rfimPartition_snoc_eq,
+        SpinGlasses.log_rfimPartition_snoc_eq, SpinGlasses.abs_log_rfimPartition_snoc_sub_le}
+  \leanok
+  \uses{lem:sg-tal:cavity-log-factorization}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (1)}
+Let $Z_N(h)$ be the partition function of $N$ spins in the fields $h\in\mathbb R^N$ and write $(h,h')$ for the
+fields of $N+1$ spins. With $A(\rho)=\frac{\beta}{2(N+1)}S^2+\frac{\beta}{2(N+1)}+\beta\sum_i\rho_ih_i$ and
+$L(\rho)=\beta(h'+S/(N+1))$, where $S=\sum_i\rho_i$ and $\rho\in\{\pm1\}^N$,
+\[
+Z_{N+1}(h,h')=\sum_\rho e^{A(\rho)}\,2\cosh L(\rho),\qquad
+\log Z_{N+1}=\log2+\log\sum_\rho e^{A(\rho)}+\log\big\langle\cosh L\big\rangle_{A}.
+\]
+Moreover, for $\beta\ge0$, $N\ge1$ and all fields,
+\[
+\Big|\log Z_{N+1}-\log Z_N-\log\Big\langle e^{-\beta\bar S^2/2}\,2\cosh\big(\beta(\bar S+h')\big)\Big\rangle_N\Big|\le\frac{2\beta}{N+1},
+\]
+where $\langle\cdot\rangle_N$ is the Gibbs average of the $N$ spin system. The $o(1)$ of the notes is this explicit error.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the exponent).} For $\sigma=(\rho,\sigma_{N+1})$ the exponent of $Z_{N+1}$ is
+$\frac{\beta}{2(N+1)}(S+\sigma_{N+1})^2+\beta\sum_i\sigma_ih_i+\beta\sigma_{N+1}h'$. Since $\sigma_{N+1}^2=1$ it equals
+$A(\rho)+\sigma_{N+1}L(\rho)$.
+\emph{Step 2 (the last spin).} Summing over $\sigma_{N+1}=\pm1$ gives $2\cosh L(\rho)$, and the logarithm of this
+identity is Lemma~\ref{lem:sg-tal:cavity-log-factorization} with the energy $A$ and the field $L$.
+\emph{Step 3 (comparison, term by term).} Write $c=\beta/(N+1)$. The exponent of $e^{A(\rho)}$ exceeds
+$\frac{\beta}{2N}S^2-\frac{\beta}{2}\bar S^2+\beta\sum_i\rho_ih_i$ by
+\[
+\frac{\beta}{2(N+1)}\big(1+\bar S^2\big)\in[0,c],
+\]
+because $\frac1{2(N+1)}-\frac1{2N}+\frac1{2N^2}=\frac1{2N^2(N+1)}$. The arguments of $\cosh$ differ by
+$\beta S/(N+1)-\beta\bar S=-\beta S/(N(N+1))$, of modulus at most $c$ since $|S|\le N$, and
+$e^{-|\delta|}\le\cosh(x+\delta)/\cosh x\le e^{|\delta|}$. So the logarithm of the ratio of the two terms lies in $[-c,2c]$.
+\emph{Step 4 (the sums).} All terms are positive, so the logarithm of the ratio of the two sums, which is
+$\log Z_{N+1}-\log Z_N-\log\langle\cdots\rangle_N$, also lies in $[-c,2c]$ and its modulus is at most $2c$.
+\end{proof}
+
+\begin{theorem}[The integrated variance in the conjugate field; Exercise~2.2, item 2]\label{thm:inference-zk:integrated-variance}
+  \lean{hasDerivAt_integral_tilted_add_mul, integral_tilted_variance_le, integral_gibbs_variance_le,
+        SpinGlasses.integral_gibbs_variance_magnetization_le}
+  \leanok
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (2)}
+Let $\mu$ be a finite nonzero measure, $d$ bounded above and $b$ measurable with $|b|\le K$, and
+$\mu_B\propto e^{d+Bb}\mu$. Then $B\mapsto\langle b\rangle_B$ is differentiable with derivative
+$\langle b^2\rangle_B-\langle b\rangle_B^2$, and for all $B_1,B_2$
+\[
+\int_{B_1}^{B_2}\big(\langle b^2\rangle_B-\langle b\rangle_B^2\big)\,dB\le2K .
+\]
+For the random field Ising model with $N\ne0$, $\beta>0$, weights $e^{\frac{\beta}{2N}S^2+\beta\sum_i\sigma_i(h_i+B)}$,
+\[
+\int_{B_1}^{B_2}\big(\langle\bar S^2\rangle_B-\langle\bar S\rangle_B^2\big)\,dB\le\frac{2}{\beta N}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (derivative).} The derivative of the mean of a bounded observable $F$ along the exponential family
+$\mu_B$ is the covariance $\langle Fb\rangle_B-\langle F\rangle_B\langle b\rangle_B$ (differentiation under the integral
+sign, with the envelope $|b|\le K$ and the upper bound on $d$). Take $F=b$.
+\emph{Step 2 (fundamental theorem).} The derivative is continuous, since $\langle b^2\rangle_B$ and $\langle b\rangle_B$
+are differentiable (Step~1 with $F=b^2$), so the integral equals $\langle b\rangle_{B_2}-\langle b\rangle_{B_1}$,
+and $|\langle b\rangle_B|\le K$ because $\mu_B$ is a probability measure.
+\emph{Step 3 (finite sums).} The counting measure on $\{\pm1\}^N$ gives the Gibbs form.
+\emph{Step 4 (the magnetization).} Take $b(\sigma)=\beta S$, so $K=\beta N$ and $\operatorname{Var}(b)=\beta^2N^2\operatorname{Var}(\bar S)$;
+dividing $2\beta N$ by $\beta^2N^2$ gives $2/(\beta N)$.
+\end{proof}
+
+\begin{theorem}[The free entropy with an external field; Exercise~2.2, items 4--5]\label{thm:inference-zk:external-field-limit}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_log_rfimPartition_add}
+  \leanok
+  \uses{thm:inference-zk:free-entropy-limit}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (4)--(5)}
+For $\beta\ge0$, $B\in\mathbb R$ and $h_i$ i.i.d.\ with $\mathbb E|h_1|<\infty$,
+\[
+\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_N(\beta,h+B)=\sup_{m\in\mathbb R}\Big[-\frac{\beta m^2}2+\mathbb E\log2\cosh\big(\beta(m+h_1+B)\big)\Big].
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Shifting the fields by $B$ replaces the law $\mu$ of $h_1$ by its image under $h\mapsto h+B$ (a product of
+images is the image of the product), which is again integrable. Theorem~\ref{thm:inference-zk:free-entropy-limit} for the
+shifted law is the statement.
+\end{proof}
+
+\begin{theorem}[State evolution of the mean field algorithm; Exercise~2.3, item 3]\label{thm:inference-zk:state-evolution}
+  \lean{tendsto_apply_of_monotone_of_tendsto_rat, SpinGlasses.ae_continuousAt_add_of_monotone,
+        SpinGlasses.continuous_integral_comp_add, SpinGlasses.ae_tendsto_iterate_inv_mul_sum,
+        SpinGlasses.ae_tendsto_iterate_inv_mul_sum_sign, SpinGlasses.ae_tendsto_iterate_inv_mul_sum_tanh,
+        SpinGlasses.exists_tendsto_iterate_of_monotone,
+        SpinGlasses.exists_tendsto_iterate_integral_comp_add}
+  \leanok
+\zksource{Chapter 2, Section~2.4, Exercise~2.3 (3)}
+Let $\phi$ be monotone with $|\phi|\le C$, let $\mu$ be a probability law on $\mathbb R$ such that
+$F(m)=\int\phi(x+m)\,d\mu(x)$ is continuous, and let $h_1,h_2,\dots$ be i.i.d.\ with law $\mu$. For $m\in\mathbb R$ put
+$F_N(m)=N^{-1}\sum_{i\le N}\phi(h_i+m)$. Then almost surely, for every $t$ and $m_0$,
+\[
+F_N^{\circ t}(m_0)\longrightarrow F^{\circ t}(m_0)\qquad(N\to\infty).
+\]
+This applies to $\phi=\operatorname{sign}$ (with $\mu$ without atoms, giving $m^{t+1}=\mathbb E\,\operatorname{sign}(h+m^t)$) and to
+$\phi=\tanh(\beta\,\cdot)$, $\beta\ge0$. If $|\phi|\le1$, then $F^{\circ t}(1)$ decreases to a fixed point $L=F(L)$ of
+the replica symmetric equation, which is the limit of the iteration started at $m_0=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (almost sure convergence at rational points).} By the strong law (applied to $\phi(h_i+q)$,
+bounded) there is a probability one event on which $F_N(q)\to F(q)$ for every rational $q$.
+\emph{Step 2 (monotone squeeze).} Each $F_N$ is monotone. If $m_N\to x$ and $F$ is continuous at $x$,
+choosing rationals $q<x<q'$ close to $x$ and using $F_N(q)\le F_N(m_N)\le F_N(q')$ eventually gives
+$F_N(m_N)\to F(x)$.
+\emph{Step 3 (induction on $t$).} Apply Step~2 with $m_N=F_N^{\circ t}(m_0)\to F^{\circ t}(m_0)=x$.
+\emph{Step 4 (the fixed point).} $F$ is monotone and continuous with $|F|\le1$, so the iterates started at
+$1\ge F(1)$ decrease, are bounded below, and converge to a point $L$ with $L=F(L)$.
+\end{proof}
+
+\begin{remark}[Relation to Talagrand's cavity method and the gaps of Section~2.4]\label{rem:inference-zk:exercises-comparison}
+\zksource{Chapter 2, Section~2.4}
+The one added spin identity (Proposition~\ref{prop:inference-zk:one-added-spin}) is the pointwise core of the cavity
+method of Talagrand (Lemma~\ref{lem:sg-tal:cavity-log-factorization}, Eq.~(1.176)): both are the single
+lemma $\log\sum_\sigma e^{A(\rho)+\sigma_{N+1}L(\rho)}=\log2+\log\sum_\rho e^{A}+\log\langle\cosh L\rangle_A$ for an
+arbitrary base energy $A$ and last spin field $L$; only the choice of $A$ and $L$ differs (a Gaussian pair
+interaction for the Sherrington--Kirkpatrick model, a mean field term for the random field Ising model). The
+integrated variance bound (Theorem~\ref{thm:inference-zk:integrated-variance}) is the generic form of the
+field-integrated overlap bounds used for Talagrand's concentration of the overlap: for every finite family of
+weights $e^{d+Bb}$ it bounds $\int\operatorname{Var}_B(b)\,dB$ by $2\sup|b|$.
+\emph{Hypotheses.} In Theorem~\ref{thm:inference-zk:integrated-variance} the order $B_1\le B_2$ is not needed, and $d$ only has to be
+bounded above. Theorem~\ref{thm:inference-zk:efron-stein-copy} needs $\varphi$ measurable; the notes say nothing about this.
+\emph{Not formalized.} Exercise~2.1, item 5 (the central limit theorem route to the Gaussian Poincar\'e inequality, Theorem~9;
+the inequality itself is proved directly, with the sharper form for Lipschitz functions, in Section~2.1);
+Exercise~2.2 items (1) in expectation (only the pointwise error $2\beta/(N+1)$ is proved) and (3) (the almost
+every $B$ identity with $\langle\bar S\rangle$ plugged in); Exercise~2.3 items (1) and (2) (an explanation and a code,
+which are not statements).
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}

@@ -348,3 +348,71 @@ Still to do (generalizations considered, none has a caller yet):
   versions already cover finite nonzero measures.
 - The extended-real Gärtner--Ellis theorem assumes convexity and lower semicontinuity of the
   cumulant; it goes beyond the notes and the blueprint says so.
+
+## Chapter 2 exercises (2.1--2.3): done, duplicates, and open items
+
+Done (Lean, no `sorry`):
+
+- Exercise 2.1 items 1--3 (Theorem 8, Efron--Stein by the independent-copy form):
+  `integral_sq_sub_integral_le_half_sum_integral_update` (`EfronStein.lean`). Item 4 (Rademacher
+  bound): `variance_comp_sum_pi_bernoulli_le` (`EfronSteinBernoulliSum.lean`).
+- Exercise 2.2 (1): `rfimPartition_snoc_eq_sum`, `rfimPartition_snoc_eq`,
+  `log_rfimPartition_snoc_eq` (the log form is `log_sum_exp_fin_snoc_cavity`, the same core as
+  Talagrand's Eq. (1.176) / `log_sum_exp_sk_cavity_snoc`) and the pointwise `2 β / (N + 1)` error
+  `abs_log_rfimPartition_snoc_sub_le`. (2): `integral_tilted_variance_le` (any finite measure and
+  exponential family), `integral_gibbs_variance_le` (counting measure) and
+  `integral_gibbs_variance_magnetization_le`. (4)+(5): `tendsto_inv_mul_integral_log_rfimPartition_add`.
+- Exercise 2.3 (3): `StateEvolution.lean` (`ae_tendsto_iterate_inv_mul_sum` and the sign and tanh
+  corollaries, `exists_tendsto_iterate_integral_comp_add`).
+
+Duplicates found and what was done:
+
+- `ae_tendsto_inv_mul_sum_infinitePi` (my first draft) duplicated `ae_tendsto_mean_infinitePi` in
+  `StrongLawMixture.lean`: removed, the repo lemma is used.
+- `hasDerivAt_sum_exp_mul_div_sum_exp_add_mul` (finite sums) was the counting-measure case of
+  `hasDerivAt_integral_tilted_of_bounded` (`BoundedTilted.lean`): removed;
+  `hasDerivAt_integral_tilted_add_mul` now states it for any finite measure, and
+  `integral_gibbs_variance_le` is derived from `integral_tilted_variance_le` with `Measure.count`.
+- The inline `hf` in `integral_sq_sub_integral_le_sum_update` is now `measurable_update_const`.
+
+To do (generalizations and duplicates not yet unified):
+
+1. `SampleMeanL1.tendsto_integral_abs_inv_mul_sum_sub` sets up identically distributed variables by
+   hand; `StrongLawMixture` does it with `HasLaw`. Re-prove it from that setup, for Banach-valued
+   `f`, and drop `Measurable f` if `AEStronglyMeasurable` suffices.
+2. `integral_prod_sq_sub_eq_two_mul_variance` (`EVarianceLowerSemicontinuity`) and
+   `SpinGlasses.variance_eq_integral_pi_two` (`VectorSpins/FreeEnergy/Basic`) both state
+   "variance equals half the two-copy square". Unify behind one lemma and use it in
+   `integral_sq_sub_integral_update_eq`.
+3. `variance_comp_sum_pi_bernoulli_le`: generalize to a vector-valued `f` and to spin alphabets
+   other than `ℤˣ` (a uniform law on a finite set with a coordinate map); the two-point lemma
+   `integral_sq_sub_bernoulli_eq` is the `Ber(p)` case of a two-point law.
+4. Field-integrated concentration: `integral_tilted_variance_le` is the generic form of
+   `exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le` (`VStatistics/InterpOverlapInequality`)
+   and `exists_const_integral_spinGibbs_overlap_sub_pow_le` (`Hopfield/SpinOverlap`); both prove a
+   field-integral bound for an overlap by a different mechanism (interpolation / convexity).
+   Check whether they follow from it by taking `b` to be the overlap and `K = N`, and
+   `integral_integral_sub_integral_sq_pi_count_tilted_le`
+   (`Gaussian/GaussianInterpolationReplica`) as well.
+5. `log_integral_cosh_count_tilted_eq` and `log_sum_exp_fin_snoc_cavity` hold for `ℤˣ`-valued spins;
+   `OneAddedSpin` and Talagrand's SK cavity both specialize them. A single `snoc` lemma for any
+   energy `A` and field `L` is already shared; the remaining duplicates are the per-model
+   rewriting of `Fin.snoc` sums.
+6. State evolution: drop the monotone hypothesis (needs a different argument); non-identically
+   distributed fields; joint limit `N → ∞`, `t → ∞`; an `L¹` version when only `h ∈ L¹` is known.
+7. Hypothesis audit. Kept: `Measurable φ` in the independent-copy Efron--Stein (needed for the
+   Fubini step); `0 < β` and `N ≠ 0` in the magnetization bound (`K = β N` degenerates otherwise);
+   `NullSingletonClass μ` for the sign map (an atom at `0` breaks continuity of the population
+   map); `0 ≤ β` in the external-field limit (the sup over `m` of a concave function needs it).
+   Removed: the order `B₁ ≤ B₂` in the field-variance bound; upper bound `d ≤ D` is the only
+   condition on the base energy.
+
+Open exercise items:
+
+- 2.1 item 5 (CLT route to the Gaussian Poincaré inequality, Theorem 9): the inequality is already
+  proved directly (`GaussianPoincare.lean`); Mathlib has the CLT
+  (`tendstoInDistribution_inv_sqrt_mul_sum_sub`). Deriving it from the Rademacher bound would
+  need lower semicontinuity of the variance under convergence in distribution for Lipschitz `f`.
+- 2.2 (1) in expectation (only the pointwise error is proved), (3) (almost every `B`, with `⟨S̄⟩`
+  plugged in; needs (2) and a Lipschitz estimate), and the proof that `A_N` converges.
+- 2.3 (1) explanation and (2) code are not formalizable; the blueprint says so.

@@ -13,7 +13,9 @@ public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 # Adding one spin to the random field Ising model
 
 Krzakala--Zdeborová, Exercise 2.2 (1).  Summing out the last spin of the system of `N + 1` spins
-with fields `(h, h')` (`SpinGlasses.sum_exp_fin_snoc_cavity`) gives exactly
+with fields `(h, h')` (`SpinGlasses.sum_exp_fin_snoc_cavity`;
+its logarithm is `log_rfimPartition_snoc_eq`, from
+`SpinGlasses.log_sum_exp_fin_snoc_cavity`) gives exactly
 `Z_{N+1} = ∑_ρ exp (A ρ) 2 cosh (L ρ)` with `A ρ = β S² / (2 (N + 1)) + β / (2 (N + 1)) + β ∑ ρᵢ hᵢ`
 and `L ρ = β (h' + S / (N + 1))`, where `S = ∑ ρᵢ`.  Comparing with the Gibbs average of the book,
 `log Z_{N+1} - log Z_N = log ⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N + o (1)`, the error is at most
@@ -28,6 +30,24 @@ namespace SpinGlasses
 
 variable {N : ℕ} (β : ℝ)
 
+/-- The partition function of `N + 1` spins with fields `Fin.snoc h h'` is the full sum over
+`Fin (N + 1) → ℤˣ` of `exp (A ρ + σ_last L ρ)`, with `ρ` the first `N` spins: the shape to which
+the general cavity identities of `SpinGlasses.Gibbs.CavityIdentity` apply. -/
+theorem rfimPartition_snoc_eq_sum (h : Fin N → ℝ) (h' : ℝ) :
+    rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h') = ∑ σ : Fin (N + 1) → ℤˣ,
+      Real.exp ((β / (2 * ((N : ℝ) + 1)) * (∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) ^ 2 +
+          β / (2 * ((N : ℝ) + 1)) + ∑ i : Fin N, β * ((σ i.castSucc : ℤ) : ℝ) * h i) +
+        ((σ (Fin.last N) : ℤ) : ℝ) *
+          (β * (h' + (∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) / ((N : ℝ) + 1)))) := by
+  have hsq : ∀ s : ℤˣ, ((s : ℤ) : ℝ) ^ 2 = 1 := fun s => by
+    rcases Int.units_eq_one_or s with h | h <;> simp [h]
+  refine Finset.sum_congr rfl fun σ _ => ?_
+  congr 1
+  simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Nat.cast_add, Nat.cast_one]
+  have h1 := hsq (σ (Fin.last N))
+  simp only [div_eq_mul_inv, mul_inv]
+  linear_combination (β * 2⁻¹ * ((N : ℝ) + 1)⁻¹) * h1
+
 /-- **One added spin: the partition function.** The partition function of `N + 1` spins with fields
 `Fin.snoc h h'` is the sum over the old spins of `exp (A ρ) 2 cosh (L ρ)`. -/
 theorem rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
@@ -35,21 +55,30 @@ theorem rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
       Real.exp (β / (2 * ((N : ℝ) + 1)) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
         ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) *
       (2 * Real.cosh (β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))) := by
-  have hsq : ∀ s : ℤˣ, ((s : ℤ) : ℝ) ^ 2 = 1 := fun s => by
-    rcases Int.units_eq_one_or s with h | h <;> simp [h]
-  have key := sum_exp_fin_snoc_cavity N
+  rw [rfimPartition_snoc_eq_sum, sum_exp_fin_snoc_cavity N
+    (fun ρ => β / (2 * ((N : ℝ) + 1)) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
+      ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)
+    (fun ρ => β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1))), Finset.mul_sum]
+  exact Finset.sum_congr rfl fun ρ _ => by ring
+
+/-- **One added spin: the logarithmic cavity identity** (the random field Ising analogue of
+Talagrand's Eq. (1.176), `SpinGlasses.log_sum_exp_fin_snoc_cavity`):
+`log Z_{N+1} = log 2 + log Z' + log ⟨cosh L⟩'`, where `Z' = ∑_ρ exp (A ρ)` and `⟨·⟩'` is the Gibbs
+average with energy `A`. -/
+theorem log_rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
+    Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) = Real.log 2 +
+      Real.log (∑ ρ : Fin N → ℤˣ, Real.exp (β / (2 * ((N : ℝ) + 1)) *
+          (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
+          ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)) +
+      Real.log (∫ ρ : Fin N → ℤˣ, Real.cosh (β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))
+        ∂MeasureTheory.Measure.count.tilted (fun ρ => β / (2 * ((N : ℝ) + 1)) *
+          (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
+          ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)) := by
+  rw [rfimPartition_snoc_eq_sum]
+  exact log_sum_exp_fin_snoc_cavity N
     (fun ρ => β / (2 * ((N : ℝ) + 1)) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
       ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)
     (fun ρ => β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))
-  unfold rfimPartition
-  rw [Finset.sum_congr rfl fun σ _ => ?_]
-  · rw [key, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun ρ _ => by ring
-  · congr 1
-    simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Nat.cast_add, Nat.cast_one]
-    have h1 := hsq (σ (Fin.last N))
-    simp only [div_eq_mul_inv, mul_inv]
-    linear_combination (β * 2⁻¹ * ((N : ℝ) + 1)⁻¹) * h1
 
 /-- **The cavity formula for the free entropy increment, with its error** (Krzakala--Zdeborová,
 Exercise 2.2 (1)). For `β ≥ 0`, `N ≥ 1` and all fields `h`, `h'`,
@@ -93,7 +122,8 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
     have hcosh : ∀ x : ℝ, Real.log (2 * Real.cosh x) = Real.log 2 + Real.log (Real.cosh x) :=
       fun x => by rw [Real.log_mul two_ne_zero (Real.cosh_pos x).ne']
     have eU : Real.log (U ρ) = β / (2 * ((N : ℝ) + 1)) * S ρ ^ 2 + β / (2 * ((N : ℝ) + 1)) +
-        ∑ i, β * ((ρ i : ℤ) : ℝ) * h i + Real.log (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) := by
+        ∑ i, β * ((ρ i : ℤ) : ℝ) * h i +
+          Real.log (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) := by
       simp only [hU]
       rw [Real.log_mul (Real.exp_pos _).ne' (mul_pos two_pos (Real.cosh_pos _)).ne',
         Real.log_exp]
