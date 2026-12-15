@@ -110,18 +110,6 @@ theorem tendsto_transportCost_of_isColumnRatioLimitLaw {ι : Type*} {l : Filter 
   · rw [transportCost_edist_sq_comm (μs i), transportCost_edist_sq_comm (νs i)]
     exact transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hνs hν2 hμ hi
 
-/-- Two families of laws with the same `Δ`-limit are asymptotically at `Δ`-distance zero. -/
-theorem tendsto_transportCost_edist_sq_of_tendsto_of_tendsto {X ι : Type*} [MeasurableSpace X]
-    [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X] [StandardBorelSpace X]
-    [Nonempty X] {l : Filter ι} {θs ρs : ι → Measure X} {η : Measure X} [IsFiniteMeasure η]
-    (hθ : Tendsto (fun i => transportCost (fun x y : X => edist x y ^ 2) (θs i) η) l (𝓝 0))
-    (hρ : Tendsto (fun i => transportCost (fun x y : X => edist x y ^ 2) (ρs i) η) l (𝓝 0)) :
-    Tendsto (fun i => transportCost (fun x y : X => edist x y ^ 2) (θs i) (ρs i)) l (𝓝 0) := by
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
-    fun i => transportCost_edist_sq_le_two_mul_add (θs i) η (ρs i)
-  simp_rw [transportCost_edist_sq_comm η]
-  simpa using ENNReal.Tendsto.const_mul (hθ.add hρ) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-
 /-! ### The limits (7.85) and (7.89) -/
 
 /-- **Talagrand, Proposition 7.6.4: `Δ(ν'_N, A(μ'_N)) → 0` (7.85).** For every `α > 0` there are
@@ -167,7 +155,8 @@ theorem tendsto_transportCost_nuPrime_rowRatioLimitLaw_muPrime {α : ℝ} (hα :
     exact ⟨ρ, hρp, hρs, hρ, fun K L L' ρ₂ hρ₂p hρ₂ =>
       hρ₂.eq hα le_rfl hβ0 (hμ' N).2 hN hρ⟩
   · intro K L L' ρ hρ
-    exact tendsto_transportCost_edist_sq_of_tendsto_of_tendsto hν'_lim
+    exact tendsto_transportCost_edist_sq_of_tendsto_of_tendsto
+      (Eventually.of_forall fun _ => inferInstance) hν'_lim
       (tendsto_transportCost_of_isRowRatioLimitLaw hα le_rfl hβ0 hμs
         (hμm ▸ hα₀_mean.le) hν (Eventually.of_forall hμ') hρ hμ'_lim)
 
@@ -204,7 +193,8 @@ theorem tendsto_transportCost_muPrime_columnRatioLimitLaw_nuPrime {α : ℝ} (h�
     obtain ⟨σ, hσp, hσs, hσ⟩ := (exists_isColumnRatioLimitLaw hβ0).1 hν's hν'2
     exact ⟨σ, hσp, hσs, hσ, fun σ₂ hσ₂p hσ₂ => hσ₂.eq hβ0 hν's hν'2 hσ⟩
   · intro σ hσ
-    exact tendsto_transportCost_edist_sq_of_tendsto_of_tendsto hμ'_lim
+    exact tendsto_transportCost_edist_sq_of_tendsto_of_tendsto
+      (Eventually.of_forall fun _ => inferInstance) hμ'_lim
       (tendsto_transportCost_of_isColumnRatioLimitLaw hβ0 hνs hν2.ne hμ hσ hν'_lim)
 
 end SpinGlasses

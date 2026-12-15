@@ -168,32 +168,21 @@ private lemma tendsto_transportCost_of_empirical_coupling {X : Type*} [Measurabl
   · rw [transportCost_edist_sq_comm]
     exact (hT a hG (hm.trans hs1)).trans (add_le_add le_rfl (mul_le_mul_right hm C₂))
 
-/-- Shared `Δ`-convergence transfer through an intermediate sequence of probability measures:
-if `Δ(μ_N, θ_N) → 0` (on `hN`), `Δ(θ_N, λ) → 0`, and `θ_N` is eventually a probability measure,
-then `Δ(μ_N, λ) → 0` (on `hN`). -/
+/-- **Convergence through a middle law, for a family defined only where `P N` holds**, as for the
+laws of a ratio whose index type is empty for small `N`: if `Δ(μ_N, θ_N) → 0` and
+`Δ(θ_N, η) → 0`, then `Δ(μ_N, η) → 0`. -/
 private lemma tendsto_transportCost_dite_of_tendsto_mid {P : ℕ → Prop} [DecidablePred P]
-    {μ : ∀ N, P N → Measure ℝ} {θ : ℕ → Measure ℝ} {η : Measure ℝ}
-    (hθp : ∀ᶠ N in atTop, IsProbabilityMeasure (θ N))
-    (h1 : Tendsto (fun N => if h : P N then
+    (hP : ∀ᶠ N in atTop, P N) {μ : ∀ N, P N → Measure ℝ} {θ : ℕ → Measure ℝ} {η : Measure ℝ}
+    (hθ : ∀ᶠ N in atTop, IsFiniteMeasure (θ N))
+    (h₁ : Tendsto (fun N => if h : P N then
       transportCost (fun x y : ℝ => edist x y ^ 2) (μ N h) (θ N) else 0) atTop (𝓝 0))
-    (h2 : Tendsto (fun N =>
+    (h₂ : Tendsto (fun N =>
       transportCost (fun x y : ℝ => edist x y ^ 2) (θ N) η) atTop (𝓝 0)) :
     Tendsto (fun N => if h : P N then
-      transportCost (fun x y : ℝ => edist x y ^ 2) (μ N h) η else 0) atTop (𝓝 0) := by
-  have hrhs : Tendsto (fun N =>
-      2 * ((if h : P N then
-        transportCost (fun x y : ℝ => edist x y ^ 2) (μ N h) (θ N) else 0) +
-        transportCost (fun x y : ℝ => edist x y ^ 2) (θ N) η)) atTop (𝓝 0) := by
-    have h := ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞)) (h1.add h2)
-      (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-    rwa [zero_add, mul_zero] at h
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hrhs
-    (Eventually.of_forall fun _ => zero_le) ?_
-  filter_upwards [hθp] with N _
-  by_cases h : P N
-  · rw [dite_eq_left h, dite_eq_left h]
-    exact transportCost_edist_sq_le_two_mul_add _ (θ N) _
-  · rw [dite_eq_right h]; exact zero_le
+      transportCost (fun x y : ℝ => edist x y ^ 2) (μ N h) η else 0) atTop (𝓝 0) :=
+  (tendsto_transportCost_edist_sq_trans (μs := fun N => if h : P N then μ N h else 0) hθ
+    (h₁.congr' (hP.mono fun N h => by simp only [h, dite_eq_left])) h₂).congr'
+    (hP.mono fun N h => by simp only [h, dite_eq_left])
 
 /-- Pointwise a.e. permutation-coupling bound (Lemma 7.5.12) for the row-ratio auxiliary law
 `ν'`. -/
@@ -1118,9 +1107,12 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
       atTop (𝓝 0) := tendsto_of_forall_subseq_exists_subseq fun ψ hψ =>
     (hfull ψ hψ).imp fun _ h => ⟨h.1, h.2.2⟩
   refine ⟨μ, ν, hμp, hμs, hμm, hνp, hνs, hν2, hA, hB, ?_, hμ'_lim, hν'_lim,
-    fun j => tendsto_transportCost_dite_of_tendsto_mid (Eventually.of_forall hμ'p)
+    fun j => tendsto_transportCost_dite_of_tendsto_mid
+      ((tendsto_natFloor_natCast_mul_atTop (by positivity)).eventually_gt_atTop 0)
+      (Eventually.of_forall fun _ => inferInstance)
       (tendsto_transportCost_law_u_muPrime hα hβ0 hβ_80 j) hμ'_lim,
-    fun i => tendsto_transportCost_dite_of_tendsto_mid (Eventually.of_forall hν'p)
+    fun i => tendsto_transportCost_dite_of_tendsto_mid (eventually_gt_atTop 0)
+      (Eventually.of_forall fun _ => inferInstance)
       (tendsto_transportCost_law_w_nuPrime hα hβ0 hβ_80 i) hν'_lim⟩
   intro K L L' μ₂ ν₂ hμ₂p hμ₂s hμ₂m hν₂p hA₂ hB₂
   -- The relation `ν₂ = A(μ₂)` does not depend on the constants.

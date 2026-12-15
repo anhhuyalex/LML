@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.OperatorScaling
 import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.EmpiricalConcentration
 import Mathlib.Algebra.Order.Chebyshev
+import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
@@ -124,20 +125,21 @@ theorem measure_map_inv_one_add_Icc {Ω : Type*} [MeasurableSpace Ω] {P : Measu
 /-! ### Limits of sampling laws in the quadratic transport cost -/
 
 /-- The error term of (7.82) and (7.87) converges when its two parts converge. -/
-private theorem tendsto_ofReal_add_ofReal_mul {f : ℕ → ℝ} {g : ℕ → ℝ≥0∞} {a : ℝ} {b : ℝ≥0∞}
-    (hf : Tendsto f atTop (𝓝 a)) (hg : Tendsto g atTop (𝓝 b)) (c : ℝ) :
-    Tendsto (fun k => ENNReal.ofReal (f k) + ENNReal.ofReal c * g k) atTop
+private theorem tendsto_ofReal_add_ofReal_mul {ι : Type*} {l : Filter ι} {f : ι → ℝ}
+    {g : ι → ℝ≥0∞} {a : ℝ} {b : ℝ≥0∞} (hf : Tendsto f l (𝓝 a)) (hg : Tendsto g l (𝓝 b)) (c : ℝ) :
+    Tendsto (fun k => ENNReal.ofReal (f k) + ENNReal.ofReal c * g k) l
       (𝓝 (ENNReal.ofReal a + ENNReal.ofReal c * b)) :=
   (ENNReal.tendsto_ofReal hf).add (ENNReal.Tendsto.const_mul hg (Or.inr ENNReal.ofReal_ne_top))
 
-/-- If `Δ(A, θ k) ≤ f k + c Δ(μ, η k)` with `f k → 0` and `η k → μ`, then `θ k → A`. -/
-private theorem tendsto_transportCost_of_approx {θ η : ℕ → Measure ℝ} {μ A : Measure ℝ}
-    {f : ℕ → ℝ} {c : ℝ} (hf : Tendsto f atTop (𝓝 0))
-    (hη : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (η k) μ) atTop (𝓝 0))
+/-- If `Δ(A, θ k) ≤ f k + c Δ(μ, η k)` with `f k → 0` and `η k → μ` along a filter, then
+`θ k → A`. -/
+theorem tendsto_transportCost_of_approx {ι : Type*} {l : Filter ι} {θ η : ι → Measure ℝ}
+    {μ A : Measure ℝ} {f : ι → ℝ} {c : ℝ} (hf : Tendsto f l (𝓝 0))
+    (hη : Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (η k) μ) l (𝓝 0))
     (h : ∀ k, transportCost (fun x y : ℝ => edist x y ^ 2) A (θ k) ≤
       ENNReal.ofReal (f k) + ENNReal.ofReal c *
         transportCost (fun x y : ℝ => edist x y ^ 2) μ (η k)) :
-    Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) A) atTop (𝓝 0) := by
+    Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2) (θ k) A) l (𝓝 0) := by
   simp_rw [transportCost_edist_sq_comm _ A]
   simp_rw [transportCost_edist_sq_comm _ μ] at hη
   exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
@@ -282,10 +284,11 @@ private theorem exists_sizes_rowRatio {α κ β : ℝ} (hα : 0 < α) (hκ : 1 +
     rwa [div_le_iff₀' hβ0] at h
   · rw [hM k, mul_comm κ]
     exact (Nat.floor_le (by positivity)).trans (mul_le_mul_of_nonneg_left hκ (Nat.cast_nonneg _))
-  · have h := ((tendsto_nat_floor_mul_div_atTop (by positivity : (0 : ℝ) ≤ 1 + α)).comp
-      hN_top).sub_const (1 + α)
+  · have h := (((tendsto_natFloor_natCast_mul_div (by positivity : 0 ≤ 1 + α)).comp
+      (tendsto_add_atTop_nat (⌈1 / β⌉₊ + 1))).sub_const (1 + α)).abs
+    rw [sub_self, abs_zero] at h
     simp only [hM]
-    simpa only [Function.comp_apply, mul_comm (1 + α), sub_self, abs_zero] using h.abs
+    exact h
   · exact tendsto_atTop_mono (fun k => Nat.sub_le_sub_right (hN k) 1)
       (tendsto_atTop_mono (fun k => by dsimp only [N, id]; omega) tendsto_id)
 
@@ -294,7 +297,7 @@ private theorem exists_sizes_rowRatio {α κ β : ℝ} (hα : 0 < α) (hκ : 1 +
 `N_s k ≤ M_s k = ⌊N_s k (1 + α)⌋ ≤ κ N_s k`, `u_s k ∈ [0, 1]`,
 `M_s k⁻¹ ∑ u_s k ≥ α₀ / 4`, `Δ(empiricalMeasure (u_s k), μ) → 0`, and
 `M_s k⁻¹ ∑ u_s k → ∫ x dμ`. -/
-private theorem exists_empirical_approx_rowRatio_seq
+theorem exists_empirical_approx_rowRatio_seq
     {α α₀ κ β : ℝ} (hα : 0 < α) (hκ : 1 + α ≤ κ) (hβ0 : 0 < β)
     {μ : Measure ℝ} [IsProbabilityMeasure μ]
     (hμ_supp : μ (Icc (0 : ℝ) 1) = 1) (hμ_mean : α₀ / 4 ≤ ∫ x, x ∂μ) :
@@ -331,11 +334,8 @@ private theorem exists_empirical_approx_rowRatio_seq
       (by simpa using ENNReal.tendsto_ofReal (hmax.sub hm)) (fun _ => zero_le) hu_Δ
   refine ⟨N, fun k => M k + 1, u, hNβ, hNM, hMκ, hN_inv, hMN, hu_box,
     fun k => (le_max_right _ _).trans_eq (hu_mean k).symm, ?_, hmax.congr fun k => (hu_mean k).symm⟩
-  have hsum := ENNReal.Tendsto.const_mul (a := (2 : ℝ≥0∞)) (hcost.add (hw_Δ.comp hM_top))
-    (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-  rw [add_zero, mul_zero] at hsum
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ => zero_le)
-    fun k => transportCost_edist_sq_le_two_mul_add _ (empiricalMeasure (w (M k))) _
+  exact tendsto_transportCost_edist_sq_trans (Eventually.of_forall fun _ => inferInstance) hcost
+    (hw_Δ.comp hM_top)
 
 /-- **Lipschitz bound (7.83) for the operator `A`** (the second part of Proposition 7.6.2), for
 any constants `K₁`, `L₁`, `L₂` in (7.82). The second measure `μ'` needs no condition. -/
@@ -709,9 +709,10 @@ theorem transportCost_edist_sq_inv_one_add_scaling_le
   ring_nf
 
 /-- Empirical approximation sequence `(N_s, w_s)` for a probability measure `ν` on `[0, ∞)` with
-finite second moment, with `β N_s k ≥ 1`, `Δ(emp(w_s k), ν) → 0`, and vanishing scaling error
+finite second moment, with `N_s k → ∞`, `β N_s k ≥ 1`, `Δ(emp(w_s k), ν) → 0`, and vanishing
+scaling error
 `(9/(β² N_s k) + 16/(β⁴ (N_s k)²)) * (N_s k)⁻¹ ∑ (w_s k)² → 0`. -/
-private theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < β)
+theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < β)
     {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hνs : ν (Ici (0 : ℝ)) = 1) (hν2 : ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν ≠ ⊤) :
     ∃ (N_s : ℕ → ℕ) (w_s : ∀ k, Fin (N_s k) → ℝ),
@@ -720,7 +721,8 @@ private theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < �
       Tendsto (fun k => transportCost (fun x y : ℝ => edist x y ^ 2)
         (empiricalMeasure (w_s k)) ν) atTop (𝓝 0) ∧
       Tendsto (fun k => (9 / (β ^ 2 * N_s k) + 16 / (β ^ 4 * (N_s k : ℝ) ^ 2)) *
-        ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2)) atTop (𝓝 0) := by
+        ((N_s k : ℝ)⁻¹ * ∑ i : Fin (N_s k), w_s k i ^ 2)) atTop (𝓝 0) ∧
+      Tendsto N_s atTop atTop := by
   obtain ⟨w, hw0, hw_Δ⟩ := exists_empirical_approx_Ici_of_moment hνs hν2
   let N₀ : ℕ := Nat.ceil (1 / β)
   let N_s : ℕ → ℕ := fun k => (k + N₀) + 1
@@ -755,7 +757,8 @@ private theorem exists_empirical_approx_columnRatio_seq {β : ℝ} (hβ0 : 0 < �
       (by simpa using hcoef_lim.mul_const M)
     filter_upwards [hM_ev] with k hk
     exact mul_le_mul_of_nonneg_left hk (by positivity)
-  exact ⟨N_s, w_s, hNs_β, fun k i => hw0 _ i, hΔ_lim, hprod_lim⟩
+  exact ⟨N_s, w_s, hNs_β, fun k i => hw0 _ i, hΔ_lim, hprod_lim,
+    (tendsto_add_atTop_nat 1).comp (tendsto_add_atTop_nat N₀)⟩
 
 /-- **Lipschitz bound (7.88) for the operator `B`** (the second part of Proposition 7.6.5). The
 second measure `ν'` needs no condition. -/
@@ -766,7 +769,7 @@ theorem transportCost_edist_sq_le_of_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 
     transportCost (fun x y : ℝ => edist x y ^ 2) Bν Bν' ≤
       ENNReal.ofReal (64 * (1 / (2 * β) + 1 / β ^ 2)) *
         transportCost (fun x y : ℝ => edist x y ^ 2) ν ν' := by
-  obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err⟩ :=
+  obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err, -⟩ :=
     exists_empirical_approx_columnRatio_seq hβ0 hνs hν2
   let θ : ℕ → Measure ℝ := fun k =>
     (Measure.pi fun _ : Fin (N_s k) => weightLaw[β * N_s k]).map
@@ -827,7 +830,7 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) :
           transportCost (fun x y : ℝ => edist x y ^ 2) ν ν') := by
   refine ⟨fun {ν} _ hνs hν2 => ?_, fun hνs hν2 hBν hBν' =>
     transportCost_edist_sq_le_of_isColumnRatioLimitLaw hβ0 hνs hν2 hBν hBν'⟩
-  obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err⟩ :=
+  obtain ⟨N_s, w_s, hNs_β, hw_nn, hw_Δ, hw_err, -⟩ :=
     exists_empirical_approx_columnRatio_seq hβ0 hνs hν2
   let θ : ℕ → Measure ℝ := fun k =>
     (Measure.pi fun _ : Fin (N_s k) => weightLaw[β * N_s k]).map

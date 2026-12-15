@@ -191,25 +191,35 @@ theorem transportCost_edist_sq_le_mul {D : ℝ≥0∞} (hD : ∀ x y : α, edist
   rw [← transportCost_const_mul measurable_edist hD₀ hD']
   exact transportCost_mono (fun x y => by rw [sq]; exact mul_le_mul_left (hD x y) _) μ ν
 
+/-- **Talagrand (7.61), for Lipschitz test functions with values in a normed space.** For
+probability measures and a `K`-Lipschitz `g`, integrable against both,
+`‖∫ g dμ - ∫ g dν‖² ≤ K² Δ(μ, ν)`. -/
+theorem enorm_integral_sub_sq_le_transportCost {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ ν : Measure α} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {g : α → E} {K : NNReal}
+    (hg : LipschitzWith K g) (hμ : Integrable g μ) (hν : Integrable g ν) :
+    ‖∫ x, g x ∂μ - ∫ x, g x ∂ν‖ₑ ^ 2 ≤
+      (K : ℝ≥0∞) ^ 2 * transportCost (fun x y => edist x y ^ 2) μ ν := by
+  by_cases hK : K = 0
+  · obtain ⟨x₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure μ
+    have hc : ∀ x, g x = g x₀ := fun x =>
+      edist_le_zero.1 ((hg.edist_le_mul x x₀).trans_eq (by simp [hK]))
+    by_cases hE : CompleteSpace E
+    · simp [hc]
+    · simp [integral_of_not_completeSpace hE]
+  · refine (pow_le_pow_left₀ zero_le (enorm_integral_sub_le_transportCost hK hg hμ hν) 2).trans ?_
+    rw [mul_pow]
+    exact mul_le_mul_right (transportCost_edist_sq_le μ ν) _
+
 /-- **Talagrand (7.61), for Lipschitz test functions.** For probability measures and a
 `K`-Lipschitz real function `g`, integrable against both,
-`(∫ g dμ - ∫ g dν)² ≤ K² Δ(μ, ν)`. -/
+`(∫ g dμ - ∫ g dν)² ≤ K² Δ(μ, ν)`. The real case of `enorm_integral_sub_sq_le_transportCost`. -/
 theorem ofReal_sq_integral_sub_le_transportCost {μ ν : Measure α} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {g : α → ℝ} {K : NNReal} (hg : LipschitzWith K g)
     (hμ : Integrable g μ) (hν : Integrable g ν) :
     ENNReal.ofReal ((∫ x, g x ∂μ - ∫ x, g x ∂ν) ^ 2) ≤
       (K : ℝ≥0∞) ^ 2 * transportCost (fun x y => edist x y ^ 2) μ ν := by
-  rcases eq_or_ne K 0 with rfl | hK
-  · obtain ⟨x₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure μ
-    have hc : ∀ x, g x = g x₀ := fun x => by simpa using hg.edist_le_mul x x₀
-    simp [hc]
-  calc ENNReal.ofReal ((∫ x, g x ∂μ - ∫ x, g x ∂ν) ^ 2)
-      = ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ^ 2 := by
-        rw [← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
-    _ ≤ ((K : ℝ≥0∞) * transportCost (fun x y => edist x y) μ ν) ^ 2 :=
-        pow_le_pow_left₀ zero_le (ofReal_abs_integral_sub_le_transportCost hK hg hμ hν) 2
-    _ ≤ (K : ℝ≥0∞) ^ 2 * transportCost (fun x y => edist x y ^ 2) μ ν := by
-        rw [mul_pow]; exact mul_le_mul_right (transportCost_edist_sq_le μ ν) _
+  rw [← sq_abs, ENNReal.ofReal_pow (abs_nonneg _), ← Real.enorm_eq_ofReal_abs]
+  exact enorm_integral_sub_sq_le_transportCost hg hμ hν
 
 /-- Two probability measures at quadratic transport cost zero are equal. -/
 theorem eq_of_transportCost_edist_sq_eq_zero {μ ν : Measure α} [IsProbabilityMeasure μ]
@@ -231,23 +241,42 @@ theorem transportCost_edist_sq_le_two_mul_lintegral_add [StandardBorelSpace α] 
     transportCost_edist_sq_comm ν]
   exact transportCost_edist_sq_le_two_mul_add μ (Measure.dirac a) ν
 
-/-- **Uniqueness of a `Δ`-limit.** If `Δ(θ k, ν₁) → 0` and `Δ(θ k, ν₂) → 0` for probability
-measures, then `ν₁ = ν₂`. The proof uses only (7.72) and `W₁² ≤ Δ`, not the triangle inequality for
-`Δ^{1/2}`. -/
-theorem eq_of_tendsto_transportCost_edist_sq [StandardBorelSpace α] [Nonempty α]
-    {θ : ℕ → Measure α} [∀ k, IsProbabilityMeasure (θ k)] {ν₁ ν₂ : Measure α}
+/-- **Convergence through a middle law.** If `Δ(μs i, νs i) → 0` and `Δ(νs i, ρs i) → 0` along a
+filter, then `Δ(μs i, ρs i) → 0`. The middle laws need to be finite only eventually. -/
+theorem tendsto_transportCost_edist_sq_trans [StandardBorelSpace α] [Nonempty α] {ι : Type*}
+    {l : Filter ι} {μs νs ρs : ι → Measure α} (hν : ∀ᶠ i in l, IsFiniteMeasure (νs i))
+    (h₁ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (μs i) (νs i)) l (𝓝 0))
+    (h₂ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (νs i) (ρs i)) l (𝓝 0)) :
+    Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (μs i) (ρs i)) l (𝓝 0) :=
+  tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds
+    (by simpa using
+      ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2))))
+    (Eventually.of_forall fun _ => zero_le)
+    (hν.mono fun i _ => transportCost_edist_sq_le_two_mul_add (μs i) (νs i) (ρs i))
+
+/-- Two families of laws that are asymptotically at `Δ`-distance zero from the same family `ηs`, for
+instance from a common limit, are asymptotically at `Δ`-distance zero from each other. -/
+theorem tendsto_transportCost_edist_sq_of_tendsto_of_tendsto [StandardBorelSpace α] [Nonempty α]
+    {ι : Type*} {l : Filter ι} {θs ρs ηs : ι → Measure α}
+    (hη : ∀ᶠ i in l, IsFiniteMeasure (ηs i))
+    (hθ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θs i) (ηs i)) l (𝓝 0))
+    (hρ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (ρs i) (ηs i)) l (𝓝 0)) :
+    Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θs i) (ρs i)) l (𝓝 0) :=
+  tendsto_transportCost_edist_sq_trans hη hθ
+    (hρ.congr fun _ => transportCost_edist_sq_comm _ _)
+
+/-- **Uniqueness of a `Δ`-limit.** If `Δ(θ i, ν₁) → 0` and `Δ(θ i, ν₂) → 0` along a nontrivial
+filter, for probability measures `ν₁` and `ν₂`, then `ν₁ = ν₂`. The proof uses only (7.72) and
+`W₁² ≤ Δ`, not the triangle inequality for `Δ^{1/2}`. -/
+theorem eq_of_tendsto_transportCost_edist_sq [StandardBorelSpace α] [Nonempty α] {ι : Type*}
+    {l : Filter ι} [l.NeBot] {θ : ι → Measure α} [∀ i, IsFiniteMeasure (θ i)] {ν₁ ν₂ : Measure α}
     [IsProbabilityMeasure ν₁] [IsProbabilityMeasure ν₂]
-    (h₁ : Tendsto (fun k => transportCost (fun x y => edist x y ^ 2) (θ k) ν₁) atTop (𝓝 0))
-    (h₂ : Tendsto (fun k => transportCost (fun x y => edist x y ^ 2) (θ k) ν₂) atTop (𝓝 0)) :
-    ν₁ = ν₂ := by
-  refine eq_of_transportCost_edist_sq_eq_zero (le_antisymm ?_ zero_le)
-  have hlim : Tendsto (fun k =>
-      2 * (transportCost (fun x y => edist x y ^ 2) (θ k) ν₁ +
-        transportCost (fun x y => edist x y ^ 2) (θ k) ν₂)) atTop (𝓝 0) := by
-    simpa using ENNReal.Tendsto.const_mul (h₁.add h₂) (Or.inr (ENNReal.ofNat_ne_top (n := 2)))
-  refine ge_of_tendsto hlim (Eventually.of_forall fun k => ?_)
-  rw [transportCost_edist_sq_comm (θ k) ν₁]
-  exact transportCost_edist_sq_le_two_mul_add ν₁ (θ k) ν₂
+    (h₁ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θ i) ν₁) l (𝓝 0))
+    (h₂ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θ i) ν₂) l (𝓝 0)) :
+    ν₁ = ν₂ :=
+  eq_of_transportCost_edist_sq_eq_zero (tendsto_nhds_unique tendsto_const_nhds
+    (tendsto_transportCost_edist_sq_trans (Eventually.of_forall inferInstance)
+      (h₁.congr fun _ => transportCost_edist_sq_comm _ _) h₂))
 
 /-- **Passing to the limit in a `Δ` bound.** If `Δ(θ k, ν) → 0` and eventually
 `Δ(θ k, ρ) ≤ c k` with `c k → C`, then `Δ(ν, ρ) ≤ 2 C`. The factor `2` comes from (7.72), which
@@ -292,20 +321,21 @@ theorem lintegral_edist_sq_le_two_mul_transportCost_add (μ ν : Measure α) (a 
           lintegral_map hm measurable_snd]
 
 /-- **Lipschitz observables converge along the quadratic transport cost.** If `Δ(θs i, θ) → 0` then
-`∫ g dθs i → ∫ g dθ` for every Lipschitz `g` integrable against all the measures. -/
-theorem tendsto_integral_of_tendsto_transportCost_edist_sq {ι : Type*} {L : Filter ι}
-    {θs : ι → Measure α} [∀ i, IsProbabilityMeasure (θs i)] {θ : Measure α}
-    [IsProbabilityMeasure θ]
+`∫ g dθs i → ∫ g dθ` for every Lipschitz `g`, with values in a real normed space, that is integrable
+against all the measures. -/
+theorem tendsto_integral_of_tendsto_transportCost_edist_sq {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {ι : Type*} {L : Filter ι} {θs : ι → Measure α}
+    [∀ i, IsProbabilityMeasure (θs i)] {θ : Measure α} [IsProbabilityMeasure θ]
     (hθ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θs i) θ) L (𝓝 0))
-    {g : α → ℝ} {K : NNReal} (hg : LipschitzWith K g) (hgs : ∀ i, Integrable g (θs i))
+    {g : α → E} {K : NNReal} (hg : LipschitzWith K g) (hgs : ∀ i, Integrable g (θs i))
     (hgθ : Integrable g θ) : Tendsto (fun i => ∫ x, g x ∂θs i) L (𝓝 (∫ x, g x ∂θ)) := by
-  rw [tendsto_iff_norm_sub_tendsto_zero]
-  have h0 : Tendsto (fun i => ENNReal.ofReal ((∫ x, g x ∂θs i - ∫ x, g x ∂θ) ^ 2)) L (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds ?_ (fun _ => zero_le)
-      fun i => ofReal_sq_integral_sub_le_transportCost hg (hgs i) hgθ
-    simpa using ENNReal.Tendsto.const_mul (a := (K : ℝ≥0∞) ^ 2) hθ (Or.inr (by finiteness))
-  have h1 := ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h0).sqrt
-  simpa [Function.comp_def, ENNReal.toReal_ofReal (sq_nonneg _), Real.sqrt_sq_eq_abs] using h1
+  simp only [tendsto_iff_edist_tendsto_0, edist_eq_enorm_sub]
+  have h := (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using ENNReal.Tendsto.const_mul (a := (K : ℝ≥0∞) ^ 2) hθ (Or.inr (by finiteness)))
+    (fun _ => zero_le)
+    fun i => enorm_integral_sub_sq_le_transportCost hg (hgs i) hgθ).ennrpow_const (2 : ℝ)⁻¹
+  refine (h.congr fun i => ?_).trans (by simp)
+  exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero _
 
 end Quadratic
 
