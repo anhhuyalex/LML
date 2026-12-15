@@ -153,10 +153,31 @@ Checked, no duplicate: `SKFixedPointRS.lean` and `Perceptron/RSFixedPoint.lean` 
 proves integrability of `log Z`, whereas `ReplicaTrick.zero_mem_interior_integrableExpSet_log_sum_exp` proves
 integrability of `Z ^ t`; different statements (the shared bound `abs_log_sum_exp_le_of_forall` is reused).
 
+Blueprint web rendering (plasTeX 3.1 in a scratch virtualenv, scratch copy of `blueprint/`): succeeded, the 2.2 nodes and
+`prop:inference-zk:log-sum-exp-shift` appear in `chap-inference-zdeborova.html` and the dependency graph; only
+bibliography/imager warnings. Not rendered in the repo's own CI toolchain.
+
+Duplicate/generalization search after the vector shift file (2026-12-15, repo + Mathlib):
+- [x] `integrable_log_sum_exp_add` duplicated `MeasureTheory.integrable_log_sum_exp` (`LogSumExpMax.lean`);
+  now derived from it (coordinates of an integrable vector are integrable via `ContinuousLinearMap.proj`).
+- [ ] `LogCoshShift.integrable_log_two_mul_cosh_add` is the `S = {±1}` case of the same statement; it could be
+  derived from `integrable_log_sum_exp` too (rewrite `log (2 cosh x) = log ∑_{σ=±1} exp (σ x)`); left as is since its
+  proof is three lines from `abs_log_two_mul_cosh_le`, but worth unifying once the vector `iSup_iInf` theorem exists.
+- [ ] `tendsto_integral_tanh_add_atTop/atBot` and `exists_integral_tanh_add_eq` (scalar) have vector analogues
+  (softmax tends to a vertex; the gradient image is the open simplex) not yet formalized (same open item as below).
+- No other duplicates of `log_sum_exp_add_tangent_le` / softmax measurability / softmax integrability found
+  (`log_sum_exp_add_sub_ge` in `LogSumExpTilt.lean` is a tilt-on-a-subset bound, a different statement).
+
 Still to do:
-- [ ] Vector spins: `log (2 cosh)` → `log ∑_s exp (g_s + y_s)` on `ℝ^q`, `tanh` → softmax, using
-  `hasFDerivAt_log_sum_exp`; the replicated sum over a general finite spin alphabet is `Fintype.prod_sum`
-  (`sum_exp_replicas_eq_prod` is the `±1` case). This is Exercise 1.6 (Potts) and the vector Theorem 5. The proof of
+- [~] Vector spins (partly done 2026-12-15): `ForMathlib/MeasureTheory/Integral/LogSumExpShift.lean` has the
+  `|S|`-state shift calculus: `log_sum_exp_add_tangent_le`, `integrable_log_sum_exp_add`, `integrable_softmax`,
+  `integral_log_sum_exp_add_tangent_le`, `hasDerivAt_integral_log_sum_exp_add_mul` (directional derivative, softmax
+  weights), `integral_log_sum_exp_add_sub_inner_le` (a stationary point minimizes the Legendre functional; the
+  vector form of `rfim_action_le_of_integral_tanh_eq`). Blueprint node `prop:inference-zk:log-sum-exp-shift`. The replicated sum over a general finite spin alphabet is
+  `Real.sum_exp_sum_sum_eq_prod_prod_sum` (`sum_exp_replicas_eq_prod` is the `±1` case). Not rederiving the scalar
+  `LogCoshShift` lemmas from these (`log (2 cosh x) = log ∑_{σ=±1} exp (σ x)`) because the scalar statements carry the
+  `tanh` form used by every caller. Still open: the vector analogue of `iSup_iInf_rfim_action_eq`
+  (Exercise 1.6 Potts and the vector Theorem 5). The proof of
   `iSup_iInf_rfim_action_eq` only uses the tangent inequality and the stationarity of `Φ_RS`, so it carries over;
   the existence of `m̂` with `∇Λ(m̂) = m` (the large deviation function) needs surjectivity of the gradient of a
   strictly convex function onto the open simplex.

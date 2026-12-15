@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Deriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 
 /-!
@@ -16,13 +17,17 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 
 For a probability measure `μ` and an integrable `g : α → (S → ℝ)` with a finite alphabet `S`, the
 function `Λ y = ∫ log ∑ₛ exp (g a s + y s) dμ` is the cumulant function of a `|S|`-state spin in
-the random field `g`. It is the `|S|`-state analogue of `MeasureTheory.hasDerivAt_integral_log_two_mul_cosh_add`
-(for `S = {±1}`, `g a s = s x`, `y s = s y` one has `log ∑ₛ exp (s (x + y)) = log (2 cosh (x + y))`).
+the random field `g`. It is the `|S|`-state analogue of
+`MeasureTheory.hasDerivAt_integral_log_two_mul_cosh_add` (for `S = {±1}`, `g a s = s x`,
+`y s = s y` one has `log ∑ₛ exp (s (x + y)) = log (2 cosh (x + y))`).
 Its derivative in a direction `v` is the mean of the Gibbs weights paired with `v`.
 
 * `log_sum_exp_add_tangent_le`: the tangent plane of `y ↦ log ∑ₛ exp (u s + y s)` lies below it.
+* `MeasureTheory.integrable_log_sum_exp_add`, `integrable_softmax`: the integrands are integrable.
 * `MeasureTheory.integral_log_sum_exp_add_tangent_le`: the same for `Λ`.
 * `MeasureTheory.hasDerivAt_integral_log_sum_exp_add_mul`: the directional derivative of `Λ`.
+* `MeasureTheory.integral_log_sum_exp_add_sub_inner_le`: a stationary point minimizes the Legendre
+  functional `Λ y - ⟨y, m⟩`.
 -/
 
 @[expose] public section
@@ -55,16 +60,108 @@ namespace MeasureTheory
 variable {α S : Type*} [MeasurableSpace α] {μ : Measure α} [IsProbabilityMeasure μ] [Fintype S]
   [Nonempty S] {g : α → S → ℝ}
 
+omit [Nonempty S] in
 theorem integrable_log_sum_exp_add (hg : Integrable g μ) (y : S → ℝ) :
     Integrable (fun a => Real.log (∑ s, Real.exp (g a s + y s))) μ := by
-  refine Integrable.mono' ((integrable_const (Real.log (Fintype.card S) + ‖y‖)).add hg.norm)
-    ((contDiff_log_sum_exp (n := 0) y).continuous.comp_aestronglyMeasurable
-      hg.aestronglyMeasurable) (Eventually.of_forall fun a => ?_)
-  have := abs_log_sum_exp_le_of_forall (fun s => g a s + y s) (M := ‖g a‖ + ‖y‖) fun s =>
-    (abs_add_le _ _).trans (add_le_add (by simpa using norm_le_pi_norm (g a) s)
-      (by simpa using norm_le_pi_norm y s))
-  rw [Real.norm_eq_abs]
-  simp only [Pi.add_apply]
+  have h := integrable_log_sum_exp (β := 1) (H := fun a s => g a s + y s) fun s =>
+    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : S => ℝ) s).integrable_comp hg).add
+      (integrable_const _)
+  simpa only [one_mul] using h
+
+omit [IsProbabilityMeasure μ] in
+theorem aestronglyMeasurable_softmax (hg : AEStronglyMeasurable g μ) (y : S → ℝ) (s : S) :
+    AEStronglyMeasurable (fun a => Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) μ := by
+  have hc : Continuous fun u : S → ℝ => Real.exp (u s + y s) / ∑ t, Real.exp (u t + y t) :=
+    (by fun_prop : Continuous fun u : S → ℝ => Real.exp (u s + y s)).div (by fun_prop)
+      fun u => (Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty).ne'
+  exact hc.comp_aestronglyMeasurable hg
+
+omit [IsProbabilityMeasure μ] in
+theorem aestronglyMeasurable_softmax_mul (hg : AEStronglyMeasurable g μ) (y v : S → ℝ) :
+    AEStronglyMeasurable (fun a => ∑ s, (Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) *
+      v s) μ :=
+  Finset.univ.aestronglyMeasurable_fun_sum fun s _ =>
+    (aestronglyMeasurable_softmax hg y s).mul_const _
+
+theorem integrable_softmax (hg : AEStronglyMeasurable g μ) (y : S → ℝ) (s : S) :
+    Integrable (fun a => Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) μ :=
+  Integrable.mono' (integrable_const 1) (aestronglyMeasurable_softmax hg y s)
+    (Eventually.of_forall fun a => by
+      have hZ : 0 < ∑ t, Real.exp (g a t + y t) :=
+        Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty
+      rw [Real.norm_eq_abs, abs_of_pos (div_pos (Real.exp_pos _) hZ)]
+      exact (div_le_one hZ).2 (Finset.single_le_sum (f := fun t => Real.exp (g a t + y t))
+        (fun t _ => (Real.exp_pos _).le) (Finset.mem_univ s)))
+
+/-- **Directional derivative of the mean of the log-partition function.** -/
+theorem hasDerivAt_integral_log_sum_exp_add_mul (hg : Integrable g μ) (y v : S → ℝ) :
+    HasDerivAt (fun x : ℝ => ∫ a, Real.log (∑ s, Real.exp (g a s + (y s + x * v s))) ∂μ)
+      (∫ a, ∑ s, (Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) * v s ∂μ) 0 := by
+  have hF : ∀ x : ℝ, Continuous fun u : S → ℝ =>
+      Real.log (∑ s, Real.exp (u s + (y s + x * v s))) := fun x =>
+    (contDiff_log_sum_exp (n := 0) (fun s => y s + x * v s)).continuous
+  have h0 : Integrable (fun a => Real.log (∑ s, Real.exp (g a s + (y s + 0 * v s)))) μ := by
+    simp only [zero_mul, add_zero]
+    exact integrable_log_sum_exp_add hg y
+  have hF' : AEStronglyMeasurable (fun a => ∑ s, (Real.exp (g a s + (y s + 0 * v s)) /
+      ∑ t, Real.exp (g a t + (y t + 0 * v t))) * v s) μ := by
+    simp only [zero_mul, add_zero]
+    exact aestronglyMeasurable_softmax_mul hg.aestronglyMeasurable y v
+  have hd : ∀ a (x : ℝ),
+      HasDerivAt (fun x : ℝ => Real.log (∑ s, Real.exp (g a s + (y s + x * v s))))
+      (∑ s, (Real.exp (g a s + (y s + x * v s)) /
+        ∑ t, Real.exp (g a t + (y t + x * v t))) * v s) x := by
+    intro a x
+    have := hasDerivAt_log_sum_exp_add_mul (fun s => g a s + y s) v x
+    simp only [add_assoc] at this
+    convert this using 1
+    rw [Finset.sum_div]
+    simp only [div_mul_eq_mul_div]
+  have hb : ∀ a (x : ℝ), ‖∑ s, (Real.exp (g a s + (y s + x * v s)) /
+      ∑ t, Real.exp (g a t + (y t + x * v t))) * v s‖ ≤ ∑ s, |v s| := by
+    intro a x
+    have hZ : 0 < ∑ t, Real.exp (g a t + (y t + x * v t)) :=
+      Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty
+    rw [Real.norm_eq_abs]
+    refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun s _ => ?_)
+    rw [abs_mul, abs_of_pos (div_pos (Real.exp_pos _) hZ)]
+    refine mul_le_of_le_one_left (abs_nonneg _) ((div_le_one hZ).2 ?_)
+    exact Finset.single_le_sum (f := fun t => Real.exp (g a t + (y t + x * v t)))
+      (fun t _ => (Real.exp_pos _).le) (Finset.mem_univ s)
+  have key := hasDerivAt_integral_of_norm_deriv_le_const (x₀ := 0) (𝕜 := ℝ)
+    (F := fun x a => Real.log (∑ s, Real.exp (g a s + (y s + x * v s))))
+    (F' := fun x a => ∑ s, (Real.exp (g a s + (y s + x * v s)) /
+      ∑ t, Real.exp (g a t + (y t + x * v t))) * v s) (∑ s, |v s|)
+    (fun x => (hF x).comp_aestronglyMeasurable hg.aestronglyMeasurable) h0 hF'
+    (Eventually.of_forall hb) (Eventually.of_forall hd)
+  simpa only [zero_mul, add_zero] using key
+
+/-- **Tangent inequality** for `Λ y = ∫ log ∑ₛ exp (g a s + y s) dμ`: `Λ` lies above its tangent
+planes, as `∂ₛ Λ y₀ = ∫ exp (g a s + y₀ s) / ∑ₜ exp (g a t + y₀ t) dμ`. -/
+theorem integral_log_sum_exp_add_tangent_le (hg : Integrable g μ) (y₀ y : S → ℝ) :
+    ∫ a, Real.log (∑ s, Real.exp (g a s + y₀ s)) ∂μ +
+        ∑ s, (y s - y₀ s) * ∫ a, Real.exp (g a s + y₀ s) / ∑ t, Real.exp (g a t + y₀ t) ∂μ ≤
+      ∫ a, Real.log (∑ s, Real.exp (g a s + y s)) ∂μ := by
+  have h1 := integrable_log_sum_exp_add hg y₀
+  have h2 := fun s => (integrable_softmax hg.aestronglyMeasurable y₀ s).const_mul (y s - y₀ s)
+  simp_rw [← integral_const_mul]
+  rw [← integral_finsetSum _ fun s _ => h2 s,
+    ← integral_add h1 (integrable_finsetSum _ fun s _ => h2 s)]
+  refine integral_mono (h1.add (integrable_finsetSum _ fun s _ => h2 s))
+    (integrable_log_sum_exp_add hg y) fun a => ?_
+  simpa only [Pi.add_apply, Finset.mul_sum, mul_comm] using
+    log_sum_exp_add_tangent_le (g a) y₀ y
+
+/-- **The Legendre minimum is attained at a stationary point.** If the Gibbs means at `y₀` equal
+`m`, then `y₀` minimizes `y ↦ Λ y - ∑ₛ yₛ mₛ`: this is the vector form of the minimality of the
+large deviation function `inf_{m̂} G(m, m̂)` in Zdeborová's Section 2.2.3. -/
+theorem integral_log_sum_exp_add_sub_inner_le (hg : Integrable g μ) {y₀ : S → ℝ} {m : S → ℝ}
+    (hm : ∀ s, ∫ a, Real.exp (g a s + y₀ s) / ∑ t, Real.exp (g a t + y₀ t) ∂μ = m s)
+    (y : S → ℝ) :
+    ∫ a, Real.log (∑ s, Real.exp (g a s + y₀ s)) ∂μ - ∑ s, y₀ s * m s ≤
+      ∫ a, Real.log (∑ s, Real.exp (g a s + y s)) ∂μ - ∑ s, y s * m s := by
+  have h := integral_log_sum_exp_add_tangent_le hg y₀ y
+  simp only [hm, sub_mul, Finset.sum_sub_distrib] at h ⊢
   linarith
 
 end MeasureTheory

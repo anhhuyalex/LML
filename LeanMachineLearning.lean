@@ -644,6 +644,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.UniformTruncate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianDirection
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
@@ -969,6 +970,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniquen
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletTalagrandRecurrence
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniqueness
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniquenessMoments
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicatedPartition
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging

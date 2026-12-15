@@ -26,6 +26,17 @@ exponentials.
 
 namespace Real
 
+/-- **Factorization of a sum over configurations** with a site-additive exponent:
+`∑_{s : ι → S} exp (∑ᵢ w i (s i)) = ∏ᵢ ∑_τ exp (w i τ)`. -/
+theorem sum_exp_sum_eq_prod_sum {ι S : Type*} [Fintype ι] [Fintype S] [DecidableEq ι]
+    (w : ι → S → ℝ) :
+    ∑ s : ι → S, Real.exp (∑ i, w i (s i)) = ∏ i, ∑ τ, Real.exp (w i τ) := by
+  simp_rw [Real.exp_sum]
+  have := Finset.prod_univ_sum (fun _ : ι => (Finset.univ : Finset S))
+    (fun i τ => Real.exp (w i τ))
+  rw [Fintype.piFinset_univ] at this
+  exact this.symm
+
 /-- **Factorization of the replicated sum over a finite alphabet.** -/
 theorem sum_exp_sum_sum_eq_prod_prod_sum {κ ι S : Type*} [Fintype κ] [Fintype ι] [Fintype S]
     [DecidableEq κ] [DecidableEq ι] (w : κ → ι → S → ℝ) :
@@ -39,9 +50,7 @@ theorem sum_exp_sum_sum_eq_prod_prod_sum {κ ι S : Type*} [Fintype κ] [Fintype
     (ι → S))) (fun a σ => ∏ i, Real.exp (w a i (σ i)))]
   rw [Finset.prod_comm]
   refine Finset.prod_congr rfl fun a _ => ?_
-  have := Finset.prod_univ_sum (fun _ : ι => (Finset.univ : Finset S))
-    (fun i τ => Real.exp (w a i τ))
-  rw [Fintype.piFinset_univ] at this
-  exact this.symm
+  rw [← sum_exp_sum_eq_prod_sum (w a)]
+  simp_rw [Real.exp_sum]
 
 end Real

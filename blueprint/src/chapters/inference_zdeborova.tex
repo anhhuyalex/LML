@@ -1846,6 +1846,27 @@ The mean $\mathbb E_\nu\tanh(x+y)$ is continuous in $y$ with limits $\pm1$ at $\
 For $\nu=\delta_c$ the substitution $y\mapsto-(c+y)$ turns $G$ into the Curie--Weiss action of Section~1.5.
 \end{proof}
 
+\begin{proposition}[Spins with finitely many states: the shift calculus (extension of Section~2.2.3)]\label{prop:inference-zk:log-sum-exp-shift}
+  \lean{log_sum_exp_add_tangent_le,
+        MeasureTheory.integrable_log_sum_exp_add,
+        MeasureTheory.integrable_softmax,
+        MeasureTheory.integral_log_sum_exp_add_tangent_le,
+        MeasureTheory.hasDerivAt_integral_log_sum_exp_add_mul,
+        MeasureTheory.integral_log_sum_exp_add_sub_inner_le}
+  \leanok
+  \uses{thm:inference-zk:rs-action}
+This is not in the notes: it is the calculus behind Theorem~\ref{thm:inference-zk:rs-action} for a spin with a finite alphabet $S$ (the Potts case of Exercise~1.6) instead of $\pm1$.
+For an integrable random vector $g\in\mathbb R^S$ let $\Lambda(y)=\mathbb E\log\sum_se^{g_s+y_s}$ and $w_s(y)=e^{g_s+y_s}/\sum_te^{g_t+y_t}$. Then $\Lambda$ is finite, its directional derivative in the direction $v$ is $\mathbb E\sum_sw_s(y)v_s$,
+it lies above its tangent planes, $\Lambda(y)\ge\Lambda(y_0)+\sum_s(y_s-y_{0,s})\,\mathbb Ew_s(y_0)$, and if $\mathbb Ew_s(y_0)=m_s$ for all $s$ then $y_0$ minimizes $y\mapsto\Lambda(y)-\sum_sy_sm_s$.
+For $S=\{\pm1\}$, $g_s=sx$, $y_s=sy$ this is the $\log2\cosh$, $\tanh$ calculus used above.
+What is not formalized is the vector analogue of the existence of $\hat m^*$ (the gradient of $\Lambda$ maps onto the open simplex).
+\end{proposition}
+\begin{proof}
+  \leanok
+Integrability is the bound $|\log\sum_se^{u_s}|\le\log|S|+\max_s|u_s|$; the derivative is dominated differentiation with the bound $\sum_s|v_s|$ since $0\le w_s\le1$;
+the tangent plane inequality is convexity of $\tau\mapsto\log\sum_se^{u_s+\tau b_s}$ along the segment, integrated.
+\end{proof}
+
 \begin{proposition}[The energy and its zero temperature limit; (2.2), (2.3)]\label{prop:inference-zk:rs-energy}
   \lean{SpinGlasses.hasDerivAt_rfim_rs_potential_beta,
         SpinGlasses.eq_of_hasDerivAt_of_rfim_rs_potential_le,

@@ -36,6 +36,27 @@ noncomputable def rfimPartition (β : ℝ) {N : ℕ} (h : Fin N → ℝ) : ℝ :
   ∑ σ : Fin N → ℤˣ,
     Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
 
+/-- The exponent of the Gibbs weight of `rfimPartition` is bounded by `|β| N / 2 + |β| ∑ |hᵢ|`. -/
+theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fin N → ℝ) :
+    |β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i| ≤
+      |β| * N / 2 + |β| * ∑ i, |h i| := by
+  have h1 : |β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2| ≤ |β| * N / 2 := by
+    rcases Nat.eq_zero_or_pos N with rfl | hN
+    · simp
+    · have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
+      rw [abs_mul, abs_div, abs_pow, abs_of_pos (by positivity : (0 : ℝ) < 2 * N)]
+      have := abs_sum_units_cast_le σ
+      rw [Fintype.card_fin] at this
+      rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
+      have h2 : |∑ i, ((σ i : ℤ) : ℝ)| ^ 2 ≤ (N : ℝ) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
+      nlinarith [abs_nonneg β, mul_le_mul_of_nonneg_left h2 (abs_nonneg β)]
+  have h2 : |∑ i, β * ((σ i : ℤ) : ℝ) * h i| ≤ |β| * ∑ i, |h i| := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [abs_mul, abs_mul, abs_units_cast_eq_one, mul_one]
+  exact (abs_add_le _ _).trans (add_le_add h1 h2)
+
 /-- **Self-averaging of the free entropy** (Krzakala--Zdeborová, Theorem 7): for the random field
 Ising model with weight `exp (β / (2 N) (∑ σ i) ^ 2 + β ∑ h i σ i)` (that is, `exp (-β H_N)`) and
 i.i.d. `N(0, Δ)` fields, `Var [log Z_N / N] ≤ Δ β² / N`. The bound holds for every real `β`
