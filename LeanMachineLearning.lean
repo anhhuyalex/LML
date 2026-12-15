@@ -468,6 +468,7 @@ public import LeanMachineLearning.ForMathlib.Probability.EmbeddingSumMoments
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergence
 public import LeanMachineLearning.ForMathlib.Probability.EmpiricalConvergenceKernel
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.FinitePermutationInvariance
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath

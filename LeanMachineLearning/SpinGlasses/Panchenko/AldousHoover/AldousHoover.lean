@@ -12,12 +12,13 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.AldousHoover.DeFinetti
 # Weakly exchangeable arrays and the Aldous–Hoover theorem (Panchenko §1.4)
 
 A symmetric array `s : Sym2 ℕ → Ω → E` is **weakly exchangeable** if `(s (c.map e))_c =_d (s c)_c`
-for every permutation `e : ℕ ≃ ℕ` of the vertices.  As for sequences no structure is introduced:
-the hypothesis is the `IdentDistrib` statement itself.
+for every permutation `e` of the vertices which moves finitely many of them.  Sub-arrays along
+injections have the same law (Eq. (1.89)):
+`ProbabilityTheory.identDistrib_sym2_map_injective_of_finite_perm`.  As for sequences no structure
+is introduced: the hypothesis is the `IdentDistrib` statement itself.
 
 ## Main declarations
 
-* `SpinGlasses.identDistrib_map_of_weakly_exchangeable`: Eq. (1.89), sub-arrays have the same law.
 * `SpinGlasses.condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable`: Lemma 1.6.
 * `SpinGlasses.condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable`: Eq. (1.94), conditional
   independence of the entries given a set of cells.
@@ -61,35 +62,6 @@ theorem measurable_reindex {ι κ : Type*} {X : κ → Ω → E} (hX : ∀ c, Me
   measurable_pi_iff.2 fun i => by
     rw [show (fun ω => S ω i) = X (f i) from funext fun ω => hS ω i]
     exact hX _
-
-section Subarray
-
-/-- **Eq. (1.89).** Along any injection `ι : T → T` of the vertices a weakly exchangeable array has
-the same law: `(s (c.map ι))_c =_d (s c)_c`. The vertex type `T` is arbitrary. -/
-theorem identDistrib_map_of_weakly_exchangeable {T : Type*} {s : Sym2 T → Ω → E} [IsFiniteMeasure P]
-    (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : T ≃ T, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
-    {ι : T → T} (hι : Injective ι) :
-    IdentDistrib (fun ω c => s (Sym2.map ι c) ω) (fun ω c => s c ω) P P := by
-  classical
-  have hm : ∀ ι : T → T, AEMeasurable (fun ω (c : Sym2 T) => s (c.map ι) ω) P := fun ι =>
-    (measurable_pi_iff.2 fun c : Sym2 T => hs (c.map ι)).aemeasurable
-  refine (identDistrib_iff_forall_finset_identDistrib (X := fun (c : Sym2 T) ω => s (c.map ι) ω)
-    (Y := s) (hm ι) (measurable_pi_iff.2 hs).aemeasurable).2 fun J => ?_
-  obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair (β := T) (α := J.biUnion Sym2.toFinset)
-    (f := fun v => ι v) (g := fun v => (v : T)) (hι.comp Subtype.val_injective)
-    Subtype.val_injective
-  have hu : Measurable fun (ξ : Sym2 T → E) (c : J) => ξ (c.1.map ι) :=
-    measurable_pi_iff.2 fun c => measurable_pi_apply _
-  have h := (hexch e).comp hu
-  have hc : ∀ c : J, (c.1.map ι).map e = c.1 := fun c => by
-    rw [Sym2.map_map, Sym2.map_congr (g := id) fun v hv =>
-      he ⟨v, Finset.mem_biUnion.2 ⟨c.1, c.2, Sym2.mem_toFinset.2 hv⟩⟩]
-    exact congrFun Sym2.map_id c.1
-  simp only [Function.comp_def, hc] at h
-  exact h.symm
-
-end Subarray
 
 section Lemma16
 
@@ -136,7 +108,8 @@ of the first `n + 2` vertices.  Comparing two enumerations `W`, `W'` that agree 
 core of Lemma 1.6. -/
 private theorem condExp_cells_ae_eq [IsFiniteMeasure P] [StandardBorelSpace E] [Nonempty E]
     (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {W W' : ℕ → ℕ} (hW : Injective W) (hW' : Injective W') (h0 : W 0 = W' 0) (h1 : W 1 = W' 1)
     (hsub : range W ⊆ range W') {f : E → ℝ} (hf : Measurable f) (hfb : ∃ C, ∀ x, |f x| ≤ C) :
     P[fun ω => f (s s(W 0, W 1) ω) |
@@ -169,10 +142,9 @@ private theorem condExp_cells_ae_eq [IsFiniteMeasure P] [StandardBorelSpace E] [
     (by rw [hU W hW _ rfl, hU W' hW' s(W 0, W 1) (by rw [h0, h1])]
         exact fun c ⟨h1, h2⟩ => ⟨h1, fun v hv => hsub (h2 v hv)⟩)
     hf hfb (t := s(W 0, W 1)) fun n => by
-      obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair (β := ℕ) (α := Fin (n + 2))
-        (f := fun i => W i) (g := fun i => W' i) (hW.comp Fin.val_injective)
-        (hW'.comp Fin.val_injective)
-      have h := (hexch e).comp
+      obtain ⟨e, hfin, he⟩ := Equiv.Perm.exists_extending_pair_of_finite (ι := Fin (n + 2))
+        (hW.comp Fin.val_injective) (hW'.comp Fin.val_injective)
+      have h := (hexch e hfin).comp
         (u := fun ξ : Sym2 ℕ → E => (fun p : κ n => ξ (p.1.map W), ξ s(W 0, W 1)))
         (by fun_prop)
       have hc : ∀ p : κ n, (p.1.map W).map e = p.1.map W' := fun p => by
@@ -195,7 +167,8 @@ cells with both vertices in `V` except `{j, j'}`, but not `{j, j'}` itself, know
 measurable `f`. -/
 theorem condExp_comp_ae_eq_condExp_compl_of_weakly_exchangeable [IsFiniteMeasure P]
     [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {V : Set ℕ} (hV : V.Infinite) {j j' : ℕ} (hjj' : j ≠ j') (hj : j ∈ V) (hj' : j' ∈ V)
     {C : Set (Sym2 ℕ)} (hC : {c | c ≠ s(j, j') ∧ ∀ v ∈ c, v ∈ V} ⊆ C) (hC' : s(j, j') ∉ C)
     {f : E → ℝ} (hf : Measurable f) (hfb : ∃ C, ∀ x, |f x| ≤ C) :
@@ -224,7 +197,8 @@ weakly exchangeable array the entries `s (l i)` are conditionally independent gi
 bounded measurable `f i`. -/
 theorem condExp_prod_comp_eq_prod_condExp_of_weakly_exchangeable [IsFiniteMeasure P]
     [StandardBorelSpace E] [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {K : Set (Sym2 ℕ)} {ι : Type*} (t : Finset ι) (l : ι → Sym2 ℕ) (hl : InjOn l t)
     (hlK : ∀ i ∈ t, l i ∉ K)
     (hrich : ∀ i ∈ t, ∃ (V : Set ℕ) (j j' : ℕ), V.Infinite ∧ j ≠ j' ∧ j ∈ V ∧ j' ∈ V ∧
@@ -246,32 +220,36 @@ end Decoupling
 
 section VertexData
 
-/-- A permutation of the odd numbers `2 a + 1` extends to a permutation of `ℕ` fixing the even
+/-- An injection of the odd numbers `2 a + 1` extends to an injection of `ℕ` fixing the even
 numbers. -/
-theorem exists_equiv_fix_even (π : ℕ ≃ ℕ) :
-    ∃ e : ℕ ≃ ℕ, (∀ m, e (2 * m) = 2 * m) ∧ ∀ a, e (2 * a + 1) = 2 * π a + 1 := by
-  refine ⟨Equiv.natSumNatEquivNat.symm.trans
-    (((Equiv.refl ℕ).sumCongr π).trans Equiv.natSumNatEquivNat), fun m => ?_, fun a => ?_⟩
-  · simp [Equiv.natSumNatEquivNat_apply]
-  · simp [Equiv.natSumNatEquivNat_apply]
+theorem exists_injective_fix_even {ι : ℕ → ℕ} (hι : Injective ι) :
+    ∃ j : ℕ → ℕ, Injective j ∧ (∀ m, j (2 * m) = 2 * m) ∧ ∀ a, j (2 * a + 1) = 2 * ι a + 1 :=
+  ⟨Equiv.natSumNatEquivNat ∘ Sum.map id ι ∘ Equiv.natSumNatEquivNat.symm,
+    Equiv.natSumNatEquivNat.injective.comp ((Sum.map_injective.2 ⟨injective_id, hι⟩).comp
+      Equiv.natSumNatEquivNat.symm.injective),
+    fun m => by simp [Equiv.natSumNatEquivNat_apply], fun a => by
+      simp [Equiv.natSumNatEquivNat_apply]⟩
 
 /-- **Exchangeability of the vertex data.**  Let `S a` be the sub-array of the vertex `2 a + 1`
-together with all even vertices (the vertex array of Eq. (1.91)), reindexed along `κ a`, and let
-`Z c` be the entries of the array on the odd vertices.  Permuting the odd vertices by `π` (and
-fixing the even ones) permutes `S` and `Z` accordingly without changing their joint law. -/
-theorem identDistrib_vertexData_comp_equiv {κ : ℕ → ℕ → ℕ}
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+together with all even vertices (the vertex array of Eq. (1.91)), reindexed along `κ a`, and let `Z
+c` be the entries of the array on the odd vertices.  Re-indexing the odd vertices by an injection
+`π` (and fixing the even ones) re-indexes `S` and `Z` accordingly without changing their joint law.
+-/
+theorem identDistrib_vertexData_sym2_comp_injective [IsFiniteMeasure P]
+    (hs : ∀ c, Measurable (s c)) {κ : ℕ → ℕ → ℕ}
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     (hκ0 : ∀ a, κ a 0 = 2 * a + 1) (hκ1 : ∀ a m, κ a (m + 1) = 2 * m)
     {S : ℕ → Ω → Sym2 ℕ → E} (hS : ∀ a ω c, S a ω c = s (Sym2.map (κ a) c) ω)
     {Z : Sym2 ℕ → Ω → E} (hZ : ∀ c ω, Z c ω = s (Sym2.map (fun a => 2 * a + 1) c) ω)
-    (π : ℕ ≃ ℕ) :
+    {π : ℕ → ℕ} (hπ : Injective π) :
     IdentDistrib (fun ω => (fun a => S (π a) ω, fun c => Z (Sym2.map π c) ω))
       (fun ω => (fun a => S a ω, fun c => Z c ω)) P P := by
-  obtain ⟨e, he0, he1⟩ := exists_equiv_fix_even π
+  obtain ⟨e, he, he0, he1⟩ := exists_injective_fix_even hπ
   have hκe : ∀ a n, e (κ a n) = κ (π a) n := fun a n => by
     cases n <;> simp [hκ0, hκ1, he0, he1]
   have hS' : ∀ a ω, S a ω = fun c => s (Sym2.map (κ a) c) ω := fun a ω => funext (hS a ω)
-  have h := (hexch e).comp
+  have h := (identDistrib_sym2_map_injective_of_finite_perm hs hexch he).comp
     (u := fun ξ : Sym2 ℕ → E => (fun a c => ξ (Sym2.map (κ a) c),
       fun c => ξ (Sym2.map (fun a => 2 * a + 1) c)))
     ((measurable_pi_iff.2 fun a => measurable_pi_iff.2 fun c => measurable_pi_apply _).prodMk
@@ -320,8 +298,10 @@ theorem comap_vertexData_iSup {κ : ℕ → ℕ → ℕ} {S : ℕ → Ω → Sym
 
 /-- **The vertex arrays of two odd vertices behave like the first two.** For `a ≠ b`, the triple
 `(S a, S b, entry {a, b})` has the same law as `(S 0, S 1, entry {0, 1})`. -/
-theorem identDistrib_vertexPair {κ : ℕ → ℕ → ℕ}
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+theorem identDistrib_vertexPair [IsFiniteMeasure P] (hs : ∀ c, Measurable (s c))
+    {κ : ℕ → ℕ → ℕ}
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     (hκ0 : ∀ a, κ a 0 = 2 * a + 1) (hκ1 : ∀ a m, κ a (m + 1) = 2 * m)
     {S : ℕ → Ω → Sym2 ℕ → E} (hS : ∀ a ω c, S a ω c = s (Sym2.map (κ a) c) ω)
     {Z : Sym2 ℕ → Ω → E} (hZ : ∀ c ω, Z c ω = s (Sym2.map (fun a => 2 * a + 1) c) ω)
@@ -334,7 +314,7 @@ theorem identDistrib_vertexPair {κ : ℕ → ℕ → ℕ}
     (fun i j h => by fin_cases i <;> fin_cases j <;> simp_all [hab.symm])
   have hπ0 : π 0 = a := by simpa using hπ 0
   have hπ1 : π 1 = b := by simpa using hπ 1
-  have h := (identDistrib_vertexData_comp_equiv hexch hκ0 hκ1 hS hZ π).comp
+  have h := (identDistrib_vertexData_sym2_comp_injective hs hexch hκ0 hκ1 hS hZ π.injective).comp
     (u := fun p : (ℕ → Sym2 ℕ → E) × (Sym2 ℕ → E) => ((p.1 0, p.1 1), p.2 s(0, 1)))
     (by fun_prop)
   simpa [Function.comp_def, Sym2.map_mk, hπ0, hπ1] using h
@@ -390,7 +370,8 @@ the conditional law of the entry `{2 a + 1, 2 b + 1}` given all the vertex array
 on `(S a, S b)`, through the same kernel `ν` for every pair (second half of Eq. (1.94)). -/
 theorem condExp_vertexData_ae_eq_integral [IsFiniteMeasure P] [StandardBorelSpace E]
     [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0 = 2 * a + 1) (hκ1 : ∀ a m, κ a (m + 1) = 2 * m)
     {S : ℕ → Ω → Sym2 ℕ → E} (hS : ∀ a ω c, S a ω c = s (Sym2.map (κ a) c) ω)
     {Z : Sym2 ℕ → Ω → E} (hZ : ∀ c ω, Z c ω = s (Sym2.map (fun a => 2 * a + 1) c) ω)
@@ -434,7 +415,7 @@ theorem condExp_vertexData_ae_eq_integral [IsFiniteMeasure P] [StandardBorelSpac
       hg.stronglyMeasurable hint
   have h3 : condDistrib (Z s(a, b)) (fun ω => (S a ω, S b ω)) P = ν := by
     rw [hν]
-    exact condDistrib_eq_of_map_eq (identDistrib_vertexPair hexch hκ0 hκ1 hS hZ hab).map_eq
+    exact condDistrib_eq_of_map_eq (identDistrib_vertexPair hs hexch hκ0 hκ1 hS hZ hab).map_eq
   rw [h3] at h2
   rw [hZab, hσ]
   exact h1.trans h2
@@ -450,7 +431,8 @@ the off-diagonal cells `c = {a, b}` of `ν (x a, x b)`.  (Here `ori c = (a, b)` 
 orientation of the cell `c`.) -/
 theorem map_vertexData_eq_compProd [IsProbabilityMeasure P] [StandardBorelSpace E] [Nonempty E]
     (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P)
     {κ : ℕ → ℕ → ℕ} (hκ0 : ∀ a, κ a 0 = 2 * a + 1) (hκ1 : ∀ a m, κ a (m + 1) = 2 * m)
     {S : ℕ → Ω → Sym2 ℕ → E} (hS : ∀ a ω c, S a ω c = s (Sym2.map (κ a) c) ω)
     {Z : Sym2 ℕ → Ω → E} (hZ : ∀ c ω, Z c ω = s (Sym2.map (fun a => 2 * a + 1) c) ω)
@@ -586,7 +568,8 @@ ordering the two vertex variables.  Finally the array on the odd vertices has th
 array (Eq. (1.89)). -/
 theorem exists_aldousHoover_representation [IsProbabilityMeasure P] [StandardBorelSpace E]
     [Nonempty E] (hs : ∀ c, Measurable (s c))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {v | e v ≠ v}.Finite →
+      IdentDistrib (fun ω c => s (Sym2.map e c) ω) (fun ω c => s c ω) P P) :
     ∃ (g : I × I → E) (f : I × I × I × I → E), Measurable g ∧ Measurable f ∧
       (∀ w u₁ u₂ y, f (w, u₁, u₂, y) = f (w, u₂, u₁, y)) ∧
       IdentDistrib (fun ω (p : ℕ × ℕ) => s s(p.1, p.2) ω)
@@ -606,8 +589,9 @@ theorem exists_aldousHoover_representation [IsProbabilityMeasure P] [StandardBor
     rw [show Z c = s (Sym2.map (fun a => 2 * a + 1) c) from funext (hZ c)]
     exact hs _
   -- de Finetti for the vertex arrays
-  have hSexch : ∀ π : ℕ ≃ ℕ, IdentDistrib (fun ω a => S (π a) ω) (fun ω a => S a ω) P P :=
-    fun π => (identDistrib_vertexData_comp_equiv hexch hκ0 hκ1 hS hZ π).comp measurable_fst
+  have hSexch : ∀ π : Equiv.Perm ℕ, {a | π a ≠ a}.Finite →
+      IdentDistrib (fun ω a => S (π a) ω) (fun ω a => S a ω) P P := fun π _ =>
+    (identDistrib_vertexData_sym2_comp_injective hs hexch hκ0 hκ1 hS hZ π.injective).comp measurable_fst
   obtain ⟨X, hXm, hXid⟩ := exists_de_finetti_representation (s := S) hSm hSexch
   -- the kernel `ν` of an entry given the two adjacent vertex arrays, and its uniform coding `H`
   set ν := condDistrib (Z s(0, 1)) (fun ω => (S 0 ω, S 1 ω)) P with hν
@@ -651,7 +635,7 @@ theorem exists_aldousHoover_representation [IsProbabilityMeasure P] [StandardBor
   have hP := map_vertexData_eq_compProd hs hexch hκ0 hκ1 hS hZ hν ori hori K fun _ => rfl
   -- the kernel is symmetric
   have hswap : ∀ᵐ pq ∂P.map (fun ω => (S 0 ω, S 1 ω)), ν pq.swap = ν pq := by
-    have h := identDistrib_vertexPair hexch hκ0 hκ1 hS hZ (a := 1) (b := 0) (by omega)
+    have h := identDistrib_vertexPair hs hexch hκ0 hκ1 hS hZ (a := 1) (b := 0) (by omega)
     rw [show (s(1, 0) : Sym2 ℕ) = s(0, 1) from Sym2.eq_swap] at h
     exact condDistrib_swap_ae_eq (hSm 0) (hSm 1) (hZm _) h
   have hsymm : ∀ a b, a ≠ b → ∀ᵐ q ∂(volume : Measure I).prod
@@ -660,7 +644,7 @@ theorem exists_aldousHoover_representation [IsProbabilityMeasure P] [StandardBor
     have hlaw : ((volume : Measure I).prod
         (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).map
         (fun q => (X (q.1, q.2 a), X (q.1, q.2 b))) = P.map (fun ω => (S 0 ω, S 1 ω)) := by
-      have h1 := (identDistrib_vertexPair hexch hκ0 hκ1 hS hZ hab).comp measurable_fst
+      have h1 := (identDistrib_vertexPair hs hexch hκ0 hκ1 hS hZ hab).comp measurable_fst
       have hm : Measurable fun x : ℕ → Sym2 ℕ → E => (x a, x b) :=
         (measurable_pi_apply a).prodMk (measurable_pi_apply b)
       have hXh : Measurable fun q : I × (ℕ → I) => fun a => X (q.1, q.2 a) :=
@@ -759,7 +743,7 @@ theorem exists_aldousHoover_representation [IsProbabilityMeasure P] [StandardBor
   -- the array on the odd vertices has the law of the whole array (Eq. (1.89))
   have hodd : IdentDistrib (fun ω (p : ℕ × ℕ) => s s(p.1, p.2) ω)
       (fun ω (p : ℕ × ℕ) => s s(2 * p.1 + 1, 2 * p.2 + 1) ω) P P :=
-    (identDistrib_map_of_weakly_exchangeable hs hexch (ι := fun a => 2 * a + 1)
+    (identDistrib_sym2_map_injective_of_finite_perm hs hexch (ι := fun a => 2 * a + 1)
       (fun a b h => by simpa using h)).comp
       (u := fun ξ : Sym2 ℕ → E => fun p : ℕ × ℕ => ξ s(p.1, p.2)) (by fun_prop) |>.symm
   refine ⟨fun q => X q s(0, 0), f, (measurable_pi_apply _).comp hXm, hfm, hfsymm, ?_⟩

@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Anh-Huy Nguyen. All rights reserved.
+Copyright (c) 2026 LML Contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Anh-Huy Nguyen
+Authors: LML Contributors
 -/
 module
 
@@ -18,10 +18,13 @@ bijections is equivalent.
 
 ## Main statements
 
+* `Equiv.Perm.exists_extending_pair_of_finite`: two injections of a finite type are related by a
+  permutation moving finitely many elements.
 * `Function.Injective.exists_perm_finite_eqOn`: an injection agrees on a finite set with a
   permutation moving finitely many elements.
 * `ProbabilityTheory.identDistrib_comp_of_forall_finset`: the general statement, for a family with
   an arbitrary index type and an arbitrary re-indexing.
+* `ProbabilityTheory.identDistrib_comp_of_finite_perm`: two finite re-indexings have the same law.
 * `ProbabilityTheory.identDistrib_comp_injective_of_finite_perm`: sequences.
 * `ProbabilityTheory.identDistrib_sym2_map_injective_of_finite_perm`: arrays indexed by unordered
   pairs of vertices.
@@ -35,28 +38,31 @@ bijections is equivalent.
 
 open MeasureTheory Set Function
 
-/-- An injection `ι : T → T` agrees on any finite set with a permutation of `T` which moves only
-finitely many elements. (`Equiv.Perm.exists_extending_pair` gives a permutation without control on
-the set of moved elements.) -/
-theorem Function.Injective.exists_perm_finite_eqOn {T : Type*} {ι : T → T} (hι : Injective ι)
-    (J : Finset T) : ∃ e : Equiv.Perm T, {t | e t ≠ t}.Finite ∧ ∀ t ∈ J, e t = ι t := by
+/-- For two injections `a, b` of a finite type into `T` there is a permutation of `T` which maps
+`a i` to `b i` and moves only finitely many elements. This refines
+`Equiv.Perm.exists_extending_pair`, which does not control the set of moved elements. -/
+theorem Equiv.Perm.exists_extending_pair_of_finite {ι T : Type*} [Finite ι] {a b : ι → T}
+    (ha : Injective a) (hb : Injective b) :
+    ∃ σ : Equiv.Perm T, {t | σ t ≠ t}.Finite ∧ ∀ i, σ (a i) = b i := by
   classical
-  set K := J ∪ J.image ι with hK
-  obtain ⟨g, hg⟩ := Finset.exists_equiv_extend_of_card_eq (α := K) (t := K) (by simp)
-    (s := J.subtype (· ∈ K)) (f := fun t => ι t)
-    (by
-      intro t ht
-      simp only [Finset.mem_image, Finset.mem_subtype] at ht
-      obtain ⟨a, ha, rfl⟩ := ht
-      exact Finset.mem_union_right _ (Finset.mem_image_of_mem _ ha))
-    (fun a _ b _ h => Subtype.ext (hι h))
-  refine ⟨Equiv.Perm.ofSubtype (p := (· ∈ K)) g, K.finite_toSet.subset fun t ht => ?_,
-    fun t ht => ?_⟩
+  have hK : (range a ∪ range b).Finite := (finite_range a).union (finite_range b)
+  have : Finite ↥(range a ∪ range b) := hK
+  obtain ⟨σ, hσ⟩ := Equiv.Perm.exists_extending_pair
+    (fun i => (⟨a i, .inl ⟨i, rfl⟩⟩ : ↥(range a ∪ range b))) (fun i => ⟨b i, .inr ⟨i, rfl⟩⟩)
+    (fun i j h => ha (congrArg Subtype.val h)) fun i j h => hb (congrArg Subtype.val h)
+  refine ⟨Equiv.Perm.ofSubtype σ, hK.subset fun t ht => ?_, fun i => ?_⟩
   · by_contra h
     exact ht (Equiv.Perm.ofSubtype_apply_of_not_mem _ h)
-  · have h : t ∈ K := Finset.mem_union_left _ ht
-    rw [Equiv.Perm.ofSubtype_apply_of_mem _ h]
-    exact hg ⟨t, h⟩ (by simpa using ht)
+  · rw [Equiv.Perm.ofSubtype_apply_of_mem _ (show a i ∈ range a ∪ range b from .inl ⟨i, rfl⟩)]
+    exact congrArg Subtype.val (hσ i)
+
+/-- An injection `ι : T → T` agrees on any finite set with a permutation of `T` which moves only
+finitely many elements. -/
+theorem Function.Injective.exists_perm_finite_eqOn {T : Type*} {ι : T → T} (hι : Injective ι)
+    (J : Finset T) : ∃ σ : Equiv.Perm T, {t | σ t ≠ t}.Finite ∧ ∀ t ∈ J, σ t = ι t := by
+  obtain ⟨σ, hσ, h⟩ := Equiv.Perm.exists_extending_pair_of_finite (ι := J) (a := Subtype.val)
+    Subtype.val_injective (hι.comp Subtype.val_injective)
+  exact ⟨σ, hσ, fun t ht => h ⟨t, ht⟩⟩
 
 namespace ProbabilityTheory
 
@@ -78,6 +84,20 @@ theorem identDistrib_comp_of_forall_finset {s : κ → Ω → E} (hs : ∀ c, Me
     funext fun ω => funext fun c => by simp only [Finset.restrict, hg c c.2]
   rw [hJ]
   exact hid.comp (Finset.measurable_restrict J)
+
+/-- If the law of `(s t)_t` is invariant under the permutations which move finitely many indices,
+then `(s (a i))_i` and `(s (b i))_i` have the same law for any two injections `a, b` of a finite
+type. No measurability of the variables is needed. -/
+theorem identDistrib_comp_of_finite_perm {Ω E ι T : Type*} {mΩ : MeasurableSpace Ω}
+    {mE : MeasurableSpace E} {P : Measure Ω} {s : T → Ω → E} [Finite ι]
+    (hexch : ∀ e : Equiv.Perm T, {t | e t ≠ t}.Finite →
+      IdentDistrib (fun ω t => s (e t) ω) (fun ω t => s t ω) P P)
+    {a b : ι → T} (ha : Injective a) (hb : Injective b) :
+    IdentDistrib (fun ω i => s (a i) ω) (fun ω i => s (b i) ω) P P := by
+  obtain ⟨e, hfin, he⟩ := Equiv.Perm.exists_extending_pair_of_finite ha hb
+  have h := (hexch e hfin).comp (u := fun (ξ : T → E) (i : ι) => ξ (a i)) (by fun_prop)
+  simp only [Function.comp_def, he] at h
+  exact h.symm
 
 /-- **Sequences.** If the law of the family `(s t)_t` is invariant under the permutations of the
 index set which move finitely many indices, then it is invariant under every injection of the index

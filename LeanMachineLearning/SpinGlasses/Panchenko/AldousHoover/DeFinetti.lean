@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.SequentialDecoupling
 public import LeanMachineLearning.ForMathlib.Probability.ConditionallyIID
+public import LeanMachineLearning.ForMathlib.Probability.FinitePermutationInvariance
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.Data.Nat.Nth
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
@@ -19,16 +20,14 @@ public import Mathlib.Probability.Process.FiniteDimensionalLaws
 # Exchangeable sequences and de Finetti's theorem (Panchenko §1.4)
 
 A sequence `s : ℕ → Ω → E` is **exchangeable** if `(s (e l))_l =_d (s l)_l` for every permutation
-`e : ℕ ≃ ℕ`.  No structure is introduced: the hypothesis is the `IdentDistrib` statement itself,
-which is the form in which exchangeability is produced by mixtures of i.i.d. sequences
+`e` of `ℕ` which moves finitely many indices.  Invariance under every injection of `ℕ`, `(s (ι l))_l
+=_d (s l)_l` (Eq. (1.84)), follows: `ProbabilityTheory.identDistrib_comp_injective_of_finite_perm`.
+No structure is introduced: the hypothesis is the `IdentDistrib` statement itself, which is the form
+in which exchangeability is produced by mixtures of i.i.d. sequences
 (`MeasureTheory.Measure.bind_infinitePi_map_comp_equiv`) and in which it is consumed downstream.
 
 ## Main declarations
 
-* `SpinGlasses.identDistrib_comp_of_exchangeable`: finite re-indexings by injective maps have the
-  same law.
-* `SpinGlasses.identDistrib_subsequence_of_exchangeable`: Eq. (1.84), `(s (ι l))_l =_d (s l)_l`
-  for every injection `ι : ℕ → ℕ`.
 * `SpinGlasses.condExp_comp_ae_eq_condExp_compl`: Lemma 1.5.
 * `SpinGlasses.condExp_prod_comp_eq_prod_condExp_of_exchangeable`: Eq. (1.88).
 * `SpinGlasses.exists_de_finetti_representation`: Theorem 1.6.
@@ -50,39 +49,6 @@ namespace SpinGlasses
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω}
 
-section Exchangeable
-
-variable {T : Type*} {s : T → Ω → E}
-
-/-- **Exchangeability transfers to finite re-indexings:** if `s` is invariant in law under all
-permutations of the index set, then `(s (a i))_i =_d (s (b i))_i` for any two injections `a, b`
-from a finite type. -/
-theorem identDistrib_comp_of_exchangeable {ι : Type*} [Finite ι]
-    (hexch : ∀ e : T ≃ T, IdentDistrib (fun ω t => s (e t) ω) (fun ω t => s t ω) P P)
-    {a b : ι → T} (ha : Injective a) (hb : Injective b) :
-    IdentDistrib (fun ω i => s (a i) ω) (fun ω i => s (b i) ω) P P := by
-  obtain ⟨e, he⟩ := Equiv.Perm.exists_extending_pair _ _ ha hb
-  have hu : Measurable fun (ξ : T → E) (i : ι) => ξ (a i) := measurable_pi_iff.2 fun i =>
-    measurable_pi_apply (a i)
-  have h := (hexch e).comp hu
-  simp only [Function.comp_def, he] at h
-  exact h.symm
-
-/-- **Eq. (1.84).** Along any injection `ι` of the index set the sequence has the same law:
-`(s (ι l))_l =_d (s l)_l`. -/
-theorem identDistrib_subsequence_of_exchangeable [IsFiniteMeasure P] (hs : ∀ t, Measurable (s t))
-    (hexch : ∀ e : T ≃ T, IdentDistrib (fun ω t => s (e t) ω) (fun ω t => s t ω) P P)
-    {ι : T → T} (hι : Injective ι) :
-    IdentDistrib (fun ω t => s (ι t) ω) (fun ω t => s t ω) P P := by
-  have hm : ∀ ι : T → T, AEMeasurable (fun ω t => s (ι t) ω) P := fun ι =>
-    (measurable_pi_iff.2 fun t => hs (ι t)).aemeasurable
-  refine (identDistrib_iff_forall_finset_identDistrib (X := fun t ω => s (ι t) ω)
-    (Y := s) (hm ι) (hm id)).2 fun J => ?_
-  exact identDistrib_comp_of_exchangeable hexch (a := fun i : J => ι i) (b := fun i : J => i)
-    (hι.comp Subtype.val_injective) Subtype.val_injective
-
-end Exchangeable
-
 section ConditionalNorms
 
 variable {s : ℕ → Ω → E}
@@ -96,7 +62,8 @@ This is `ProbabilityTheory.condExp_comp_ae_eq_of_exhaustion` for the exhaustions
 `ℕ ∖ {j}` by their first `n` elements; the finite-dimensional laws agree by exchangeability. -/
 theorem condExp_comp_ae_eq_condExp_compl [StandardBorelSpace E] [Nonempty E]
     [IsFiniteMeasure P] (hs : ∀ l, Measurable (s l))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
     {J : Set ℕ} (hI : J.Infinite) {j : ℕ} (hj : j ∉ J) {f : E → ℝ} (hf : Measurable f)
     (hfb : ∃ C, ∀ x, |f x| ≤ C) :
     P[fun ω => f (s j ω) | ⨆ l ∈ J, mE.comap (s l)] =ᵐ[P]
@@ -120,7 +87,7 @@ theorem condExp_comp_ae_eq_condExp_compl [StandardBorelSpace E] [Nonempty E]
   have key := condExp_comp_ae_eq_of_exhaustion (P := P) (s := s) hs (κ := fun n => Fin n)
     (fun n m => u m) (fun n m => u' m) (hmono u) (hmono u')
     (by rw [hU, hU, hr, hr']; exact hsub) hf hfb (t := j) fun n => by
-      have hid := identDistrib_comp_of_exchangeable hexch
+      have hid := identDistrib_comp_of_finite_perm hexch
         (hinj n u (Nat.nth_injective hI) (hr ▸ hj))
         (hinj n u' (Nat.nth_injective hcompl) (hr' ▸ (by simp : j ∉ ({j}ᶜ : Set ℕ))))
       exact hid.comp (u := fun ξ : Option (Fin n) → E => (fun m => ξ (some m), ξ none))
@@ -132,7 +99,8 @@ distributed: `P[f (s i) | F_K] = P[f (s i') | F_K]` for `i, i' ∉ K` (swap `i` 
 `K` pointwise). The index type `T` is arbitrary. -/
 theorem condExp_comp_ae_eq_of_exchangeable [StandardBorelSpace E] [Nonempty E] {T : Type*}
     {s : T → Ω → E} [IsFiniteMeasure P] (hs : ∀ l, Measurable (s l))
-    (hexch : ∀ e : T ≃ T, IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
+    (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
+      IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
     {K : Set T} {i i' : T} (hi : i ∉ K) (hi' : i' ∉ K) {f : E → ℝ} (hf : Measurable f)
     (hfb : ∃ C, ∀ x, |f x| ≤ C) :
     P[fun ω => f (s i ω) | ⨆ k ∈ K, mE.comap (s k)] =ᵐ[P]
@@ -142,7 +110,11 @@ theorem condExp_comp_ae_eq_of_exchangeable [StandardBorelSpace E] [Nonempty E] {
       MeasurableSpace.pi.comap (fun ω (k : K) => s k ω) :=
     (MeasurableSpace.comap_pi_subtype s).symm
   rw [hcomap]
-  have hid := (hexch (Equiv.swap i i')).comp
+  have hfin : {l | Equiv.swap i i' l ≠ l}.Finite := (toFinite {i, i'}).subset fun l hl => by
+    by_contra h
+    simp only [mem_insert_iff, mem_singleton_iff, not_or] at h
+    exact hl (Equiv.swap_apply_of_ne_of_ne h.1 h.2)
+  have hid := (hexch _ hfin).comp
     (u := fun ξ : T → E => (fun k : K => ξ k, ξ i')) (by fun_prop)
   have hfix : ∀ k : K, Equiv.swap i i' k = k := fun k =>
     Equiv.swap_apply_of_ne_of_ne (fun h => hi (h ▸ k.2)) fun h => hi' (h ▸ k.2)
@@ -158,7 +130,8 @@ exchangeable sequence the coordinates `s (l i)` are conditionally independent gi
 `f i`. -/
 theorem condExp_prod_comp_eq_prod_condExp_of_exchangeable [StandardBorelSpace E] [Nonempty E]
     [IsFiniteMeasure P] (hs : ∀ l, Measurable (s l))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P)
     {K : Set ℕ} (hK : K.Infinite) {ι : Type*} (t : Finset ι) (l : ι → ℕ) (hl : Set.InjOn l t)
     (hlK : ∀ i ∈ t, l i ∉ K) (f : ι → E → ℝ) (hf : ∀ i, Measurable (f i))
     (hfb : ∀ i, ∃ C, ∀ x, |f i x| ≤ C) :
@@ -188,7 +161,8 @@ variables (`MeasureTheory.Measure.exists_measurable_map_eq`,
 `ProbabilityTheory.Kernel.exists_measurable_map_eq_unitInterval`). -/
 theorem exists_de_finetti_representation [StandardBorelSpace E] [Nonempty E]
     [IsProbabilityMeasure P] (hs : ∀ l, Measurable (s l))
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      IdentDistrib (fun ω l => s (e l) ω) (fun ω l => s l ω) P P) :
     ∃ g : I × I → E, Measurable g ∧
       IdentDistrib (fun ω l => s l ω) (fun (p : I × (ℕ → I)) l => g (p.1, p.2 l)) P
         ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) := by
@@ -214,7 +188,7 @@ theorem exists_de_finetti_representation [StandardBorelSpace E] [Nonempty E]
       exact condExp_prod_comp_eq_prod_condExp_of_exchangeable hs hexch hK t (fun i => 2 * i + 1)
         (hinj.injOn) (fun i _ => hodd i) f hf hfb
   have hsub : IdentDistrib (fun ω i => Y i ω) (fun ω l => s l ω) P P :=
-    identDistrib_subsequence_of_exchangeable hs hexch hinj
+    identDistrib_comp_injective_of_finite_perm hs hexch hinj
   obtain ⟨φ, hφ, hφX⟩ := Measure.exists_measurable_map_eq (P.map X)
   obtain ⟨h, hh, hhκ⟩ := Kernel.exists_measurable_map_eq_unitInterval (condDistrib (Y 0) X P)
   have hg : Measurable fun p : I × I => h (φ p.1) p.2 :=

@@ -252,7 +252,6 @@ theorem exists_continuousOn_gram_approx_countable {Cz Cy : ℝ → ℝ} (hCz : C
   obtain ⟨m, F, hFc, ⟨M, hM⟩, hfin⟩ := exists_continuousOn_gram_approx.{u, u'} hCz hCy vz vy hε
   refine ⟨m, F, hFc, ⟨M, hM⟩, ?_⟩
   intro ι _ w q hw0 hw Ω _ P z Ω' _ P' y hzg hz0 hzv hzc hyg hy0 hyv hyc
-  classical
   have hP := (hzg ∅).isProbabilityMeasure
   have hP' := (hyg ∅).isProbabilityMeasure
   -- an exhaustion of the index type by finite sets

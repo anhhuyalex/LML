@@ -97,7 +97,7 @@ theorem exists_dovbysh_sudakov_representation (hR : ∀ l l', Measurable fun ω 
         ((measurable_pi_apply p.2).comp measurable_snd))
   have hexchG := identDistrib_gaussianArray_separately hR hpsd hexch hs
   obtain ⟨τ, hτ, hid⟩ := exists_aldousHoover_representation_separately (P := P.prod γ) hsm
-    hexchG
+    fun e₁ e₂ _ _ => hexchG e₁ e₂
   -- the Aldous–Hoover noise realized on one i.i.d. family
   have hT := measurePreserving_aldousHooverNoise (volume : Measure I)
   set T := fun m : (I × (ℕ → I)) × (ℕ ⊕ ℕ × ℕ → I) =>

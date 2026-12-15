@@ -184,6 +184,7 @@ theorem integral_gibbs_leafField_ibp {R : Type*} [Fintype R] (Q : Fin (r + 1) �
     · exact sq_nonneg (σ i)
   exact integral_gibbs_replica_average_gaussian_countable (P := μΛ) g g
     (isGaussianProcess_leafField_sumElim hg) (integral_leafField hg)
-    hvar hvar (fun a b => Q (prefixOverlap a b)) (fun a b => hcov a b) G (fun a => (hG a).le) hGs r₀ Φ hΦ
+    hvar hvar (fun a b => Q (prefixOverlap a b)) (fun a b => hcov a b) G (fun a => (hG a).le) hGs
+    r₀ Φ hΦ
 
 end SpinGlasses

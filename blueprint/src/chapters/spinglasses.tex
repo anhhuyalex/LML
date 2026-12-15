@@ -3473,6 +3473,68 @@ Consequently, conditionally on the counts $(M(A_m))_m$, the restriction of $M$ t
 By the law of total probability for the partition, $\mu=\sum_m\mu(A_m)\,p_m$, so the blocks of Lemma~\ref{thm:sg:poisson-blocks-exist} with rates $\mu(A_m)$ and sample laws $p_m$ have the intensity $\mu$. Theorem~\ref{thm:sg:poisson-equivalence} gives equal laws of the two counting measures $M$ and $M'$. The map $\nu\mapsto((\nu(A_m))_m,(\nu|_{A_m})_m)$ is measurable for the Giry $\sigma$-algebra, so it carries this equality to the pair above. For the model $M'$ the points of block $m$ lie in $A_m$ almost surely, because $p_m(A_m^c)=0$ (if $\mu(A_m)=0$ the count $N_m$ is $0$ almost surely, since $\mathrm{Po}(0)=\delta_0$); hence $M'(A_m)=N_m$ and $M'|_{A_m}=\sum_{l<N_m}\delta_{Z_{ml}}$ almost surely. A $\sigma$-finite measure has a countable partition into sets of finite mass (the disjointification of a spanning sequence); the cells may have mass zero, and for a finite measure they cannot all have positive mass, which is why null cells are allowed.
 \end{proof}
 
+\begin{theorem}[Characteristic function and Laplace functional of a Poisson sum]\label{thm:sg:poisson-sum-transforms}
+  \lean{ProbabilityTheory.integral_complex_pow_poissonMeasure,
+        ProbabilityTheory.integral_prod_infinitePi_const,
+        ProbabilityTheory.integral_prod_range_poisson_infinitePi,
+        SpinGlasses.ae_integrable_poissonCountingMeasure,
+        SpinGlasses.integral_cexp_integral_poissonCountingMeasure,
+        SpinGlasses.integral_cexp_dual_integral_poissonCountingMeasure,
+        ProbabilityTheory.lintegral_exp_neg_sum_poisson_infinitePi,
+        SpinGlasses.lintegral_exp_neg_lintegral_poissonCountingMeasure,
+        SpinGlasses.ae_poissonCountingMeasure_apply_eq_top}
+  \leanok
+  \uses{lem:sg:poisson-campbell, thm:sg:poisson-existence, thm:sg:poisson-blocks-exist}
+Let $M$ be the counting measure of independent blocks with intensity $\mu=\sum_nr_n\nu_n$ on $S$, so that $\int f\,dM$ is the sum of $f$ over the points of the process.
+\begin{enumerate}
+\item \emph{One block.} If $N\sim\mathrm{Po}(r)$ is independent of the i.i.d.\ points $X_l\sim\nu$ and $g\colon S\to\mathbb C$ is measurable and $\nu$-integrable, then $\mathbb E\prod_{l<N}g(X_l)=\exp\big(r(\int g\,d\nu-1)\big)$.
+\item \emph{Absolute convergence.} Let $f$ take values in a normed space and let $\min(\|f\|,1)$ be $\mu$-integrable. Then $\int\|f\|\,dM<\infty$ almost surely.
+\item \emph{Characteristic function.} Let $f$ take values in a real Banach space $E$, with $\min(\|f\|,1)$ integrable for $\mu$; this holds if $f$ is $\mu$-integrable. For every continuous linear form $L$ on $E$,
+$$\mathbb E\exp\Big(iL\Big(\int f\,dM\Big)\Big)=\exp\Big(\int_S\big(e^{iL(f)}-1\big)\,d\mu\Big).$$
+For $E=\mathbb R$ this reads $\mathbb E\exp(i\int f\,dM)=\exp\int(e^{if}-1)\,d\mu$.
+\item \emph{Laplace functional.} For every measurable $f\colon S\to[0,\infty]$, with $e^{-\infty}=0$,
+$$\mathbb E\exp\Big(-\int f\,dM\Big)=\exp\Big(-\int_S\big(1-e^{-f}\big)\,d\mu\Big).$$
+No integrability is needed, and both sides may be $0$.
+\item \emph{Infinite intensity.} If $\mu(A)=\infty$ then $M(A)=\infty$ almost surely.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+  \leanok
+(1) Conditionally on $N=k$ the expectation is $(\int g\,d\nu)^k$ by independence, and $\sum_ke^{-r}\frac{r^k}{k!}z^k=e^{r(z-1)}$ for every complex $z$. Fubini's theorem applies because $\mathbb E\prod_{l<N}|g(X_l)|=\exp(r(\int|g|\,d\nu-1))<\infty$.
+
+(2) By Campbell's formula (Lemma~\ref{lem:sg:poisson-campbell}(a)), $\mathbb E\int\min(\|f\|,1)\,dM=\int\min(\|f\|,1)\,d\mu<\infty$. So almost surely the sum of $\min(\|f(x)\|,1)$ over the points is finite. Then $\|f(x)\|<1$ for all but finitely many points, and for these points the minimum is $\|f(x)\|$. Hence the sum of $\|f(x)\|$ is finite too.
+
+(3) Since $L(\int f\,dM)=\int L(f)\,dM$ and $\min(|L(f)|,1)\le\max(\|L\|,1)\min(\|f\|,1)$, it suffices to treat a real function $f$. Part (1) with $g=e^{if}$ gives the formula for one block, with the intensity $r_n\nu_n$ in place of $\mu$. The blocks are independent, so for the sum over the first $K$ blocks the right-hand side is $\exp\big(\sum_{n<K}r_n\int(e^{if}-1)\,d\nu_n\big)$. Let $K\to\infty$. On the left the sums converge almost surely by (2), and the integrands have modulus $1$, so dominated convergence applies. On the right we use $|e^{if}-1|\le2\min(|f|,1)$, which shows that $e^{if}-1$ is $\mu$-integrable. A function that is measurable only up to a $\mu$-null set is replaced by a measurable one: by Campbell's formula, almost surely no point of the process lies in a given null set.
+
+(4) The argument is the same, with $g=e^{-f}\in[0,1]$. The partial sums increase to $\int f\,dM$, and $x\mapsto e^{-x}$ is continuous on $[0,\infty]$.
+
+(5) This is the case $\mu(A)=\infty$ of Theorem~\ref{thm:sg:poisson-existence}.
+\end{proof}
+
+\begin{theorem}[Marks along an enumeration]\label{thm:sg:poisson-enumerated-marks}
+  \lean{MeasureTheory.Measure.ext_of_lintegral_exp_neg_nat_mul,
+        SpinGlasses.identDistrib_poissonCountingMeasure_of_counts,
+        SpinGlasses.lintegral_exp_neg_tsum_marks,
+        SpinGlasses.map_tsum_marks_eq_map_lintegral}
+  \leanok
+  \uses{thm:sg:poisson-sum-transforms, thm:sg:poisson-equivalence, thm:sg:poisson-blocks-exist}
+\begin{enumerate}
+\item Let $M$ be a random measure such that $M(A)\sim\mathrm{Po}(\mu(A))$ for every measurable $A$ (with $M(A)=\infty$ almost surely if $\mu(A)=\infty$), and such that the counts of finitely many disjoint sets are independent. If $\mu=\sum_nr_n\nu_n$, then $M$ has the law of the counting measure of independent blocks with intensity $\mu$.
+\item Let $\xi_1,\xi_2,\dots$ be random points such that $\sum_i\delta_{\xi_i}$ is a Poisson process of intensity $\mu$ in this sense. Let $Y_1,Y_2,\dots$ be i.i.d.\ of law $\tau$, independent of the sequence $(\xi_i)$. Then, for every measurable $F\ge0$ with values in $[0,\infty]$, the sum $\sum_iF(\xi_i,Y_i)$ has the law of $\int F\,dM^*$, where $M^*$ is a Poisson process of intensity $\mu\otimes\tau$.
+\end{enumerate}
+The enumeration may depend on the process. For example, the $\xi_i$ may be its points in increasing order.
+\end{theorem}
+
+\begin{proof}
+  \leanok
+(1) The hypotheses give the joint law of the counts of disjoint sets, and these joint laws determine the law of a random measure (Theorem~\ref{thm:sg:poisson-equivalence}).
+
+(2) Define $G(x)\in[0,\infty]$ by $e^{-G(x)}=\mathbb Ee^{-F(x,Y_1)}$. For fixed points $x_i$ the variables $F(x_i,Y_i)$ are independent, so $\mathbb E\exp(-\sum_iF(x_i,Y_i))=\prod_ie^{-G(x_i)}=\exp(-\sum_iG(x_i))$; for infinite sums this is a limit of finite ones. Since $(Y_i)$ is independent of $(\xi_i)$, it follows that $\mathbb E\exp(-\sum_iF(\xi_i,Y_i))=\mathbb E\exp(-\sum_iG(\xi_i))$. The last expression depends only on the law of $\sum_i\delta_{\xi_i}$. By part (4) of Theorem~\ref{thm:sg:poisson-sum-transforms} it equals
+$$\exp\Big(-\int\big(1-e^{-G}\big)\,d\mu\Big)=\exp\Big(-\int\!\!\int\big(1-e^{-F(x,y)}\big)\,d\tau(y)\,d\mu(x)\Big)=\mathbb E\exp\Big(-\int F\,dM^*\Big).$$
+Apply this to $nF$ for every $n\in\mathbb N$. The two laws on $[0,\infty]$ then have the same integrals of $e^{-nx}$, $n\ge0$. The polynomials in $e^{-x}$ are dense in the continuous functions on the compact space $[0,\infty]$ (Stone--Weierstrass), so the two laws are equal.
+\end{proof}
+
 \begin{remark}[Differences from the book, and why]\label{rem:sg:poisson-deviation}
 \begin{enumerate}
 \item \emph{No canonical space, no definition.} The book makes the construction the definition of ``Poisson process''. We state each theorem for an arbitrary probability space carrying independent blocks with the prescribed laws, and prove the existence of such a space separately (Lemma~\ref{thm:sg:poisson-blocks-exist}). Reason: this is the form in which the theorems are used (the blocks of a transformed process are built on the same space as the original), it needs no one-line wrapper definition of the canonical measure, and it matches the repository's convention of not introducing new definitions. The price is that a ``Poisson process'' is a bundle of hypotheses rather than a term.

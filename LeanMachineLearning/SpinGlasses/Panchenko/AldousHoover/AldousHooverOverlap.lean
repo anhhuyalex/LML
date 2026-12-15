@@ -22,7 +22,7 @@ Dovbysh–Sudakov theorem (§1.5).
 
 * `SpinGlasses.exists_aldousHoover_representation_of_curried`: Theorem 1.5 for a random curried
   array `R : Ω → ℕ → ℕ → E` which is a.s. symmetric and whose law is invariant under the diagonal
-  action of `ℕ ≃ ℕ`.
+  action of the permutations of `ℕ` which move finitely many indices.
 * `SpinGlasses.exists_aldousHoover_representation_of_gram`: a law `Λ` on `ℕ → ℕ → ℝ` which is
   exchangeable and concentrated on symmetric arrays with unit diagonal is the law of
   `(if l = l' then 1 else f (w, u_l, u_{l'}, x_{l, l'}))_{l, l'}`, with `f` symmetric in its two
@@ -56,16 +56,18 @@ namespace SpinGlasses
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω}
 
-/-- **Theorem 1.5 for a curried array.**  Let `R : Ω → ℕ → ℕ → E` be a random array with values in
-a standard Borel space which is almost surely symmetric and whose law is invariant under
-`R ↦ (R (e l) (e l'))_{l, l'}` for every permutation `e` of `ℕ`.  Then, as an array indexed by
-`ℕ × ℕ`, `R` has the law of `g (w, u_l)` on the diagonal and `f (w, u_l, u_{l'}, x_{l, l'})` off
-it, with `f` symmetric in its middle arguments and `w`, `(u_l)`, `(x_c)` independent and uniform. -/
+/-- **Theorem 1.5 for a curried array.**  Let `R : Ω → ℕ → ℕ → E` be a random array with values in a
+standard Borel space which is almost surely symmetric and whose law is invariant under `R ↦ (R (e l)
+(e l'))_{l, l'}` for every permutation `e` of `ℕ` which moves finitely many indices.  Then, as an
+array indexed by `ℕ × ℕ`, `R` has the law of `g (w, u_l)` on the diagonal and `f (w, u_l, u_{l'},
+x_{l, l'})` off it, with `f` symmetric in its middle arguments and `w`, `(u_l)`, `(x_c)` independent
+and uniform. -/
 theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
     [StandardBorelSpace E] [Nonempty E] {R : Ω → ℕ → ℕ → E}
     (hR : ∀ l l', Measurable fun ω => R ω l l')
     (hsymm : ∀ᵐ ω ∂P, ∀ l l', R ω l l' = R ω l' l)
-    (hexch : ∀ e : ℕ ≃ ℕ, IdentDistrib (fun ω l l' => R ω (e l) (e l')) R P P) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      IdentDistrib (fun ω l l' => R ω (e l) (e l')) R P P) :
     ∃ (g : I × I → E) (f : I × I × I × I → E), Measurable g ∧ Measurable f ∧
       (∀ w u₁ u₂ y, f (w, u₁, u₂, y) = f (w, u₂, u₁, y)) ∧
       IdentDistrib (fun ω (p : ℕ × ℕ) => R ω p.1 p.2)
@@ -92,7 +94,8 @@ theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
   have hsm : ∀ e : ℕ ≃ ℕ, Measurable fun ω (c : Sym2 ℕ) => Φ (R ω) (Sym2.map e c) := fun e =>
     measurable_pi_iff.2 fun c => (measurable_pi_apply _).comp (hΦm.comp hRm)
   obtain ⟨g, f, hg, hf, hfs, hid⟩ := exists_aldousHoover_representation (P := P)
-    (s := fun c ω => Φ (R ω) c) (fun c => (measurable_pi_apply c).comp (hΦm.comp hRm)) fun e => by
+    (s := fun c ω => Φ (R ω) c) (fun c => (measurable_pi_apply c).comp (hΦm.comp hRm))
+    fun e he => by
       have hae : (fun ω (c : Sym2 ℕ) => Φ (R ω) (Sym2.map e c)) =ᵐ[P]
           Φ ∘ fun ω l l' => R ω (e l) (e l') := by
         filter_upwards [hsymm] with ω h
@@ -101,7 +104,7 @@ theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
         | _ a b =>
           simp only [Sym2.map_mk, comp]
           rw [hΦs _ h, hΦs _ fun l l' => h _ _]
-      exact (IdentDistrib.of_ae_eq (hsm e).aemeasurable hae).trans ((hexch e).comp hΦm)
+      exact (IdentDistrib.of_ae_eq (hsm e).aemeasurable hae).trans ((hexch e he).comp hΦm)
   refine ⟨g, f, hg, hf, hfs, (IdentDistrib.of_ae_eq ?_ ?_).trans hid⟩
   · exact (measurable_pi_iff.2 fun p : ℕ × ℕ => hR p.1 p.2).aemeasurable
   · filter_upwards [hsymm] with ω h
@@ -109,9 +112,9 @@ theorem exists_aldousHoover_representation_of_curried [IsProbabilityMeasure P]
     exact (hΦs _ h p.1 p.2).symm
 
 /-- **Aldous–Hoover representation of an exchangeable law on symmetric arrays with unit diagonal**
-(the form needed for the Dovbysh–Sudakov theorem).  Let `Λ` be a probability measure on
-`ℕ → ℕ → ℝ`, concentrated on symmetric arrays with `A l l = 1`, and invariant under
-`A ↦ (A (e l) (e l'))_{l, l'}` for every permutation `e` of `ℕ`.  Then `Λ` is the law of
+(the form needed for the Dovbysh–Sudakov theorem).  Let `Λ` be a probability measure on `ℕ → ℕ → ℝ`,
+concentrated on symmetric arrays with `A l l = 1`, and invariant under `A ↦ (A (e l) (e l'))_{l,
+l'}` for every permutation `e` of `ℕ` which moves finitely many indices.  Then `Λ` is the law of
 `(if l = l' then 1 else f (w, u_l, u_{l'}, x_{l, l'}))_{l, l'}` for a measurable `f` which is
 symmetric in its two middle arguments, with `w`, `(u_l)`, `(x_c)` independent and uniform: the
 function `g` of Theorem 1.5 is `1`.
@@ -122,7 +125,8 @@ overlap law of `SpinGlasses.exists_sk_asymptotic_overlap_law`
 are the only properties of Gram-type arrays which enter. -/
 theorem exists_aldousHoover_representation_of_gram {Λ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure Λ] (hK : ∀ᵐ A ∂Λ, (∀ l l', A l l' = A l' l) ∧ ∀ l, A l l = 1)
-    (hexch : ∀ e : ℕ ≃ ℕ, Λ.map (fun A l l' => A (e l) (e l')) = Λ) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      Λ.map (fun A l l' => A (e l) (e l')) = Λ) :
     ∃ f : I × I × I × I → ℝ, Measurable f ∧ (∀ w u₁ u₂ y, f (w, u₁, u₂, y) = f (w, u₂, u₁, y)) ∧
       Λ = Measure.map (fun (η : (I × (ℕ → I)) × (Sym2 ℕ → I)) (l l' : ℕ) =>
           if l = l' then (1 : ℝ) else f (η.1.1, η.1.2 l, η.1.2 l', η.2 s(l, l')))
@@ -132,8 +136,8 @@ theorem exists_aldousHoover_representation_of_gram {Λ : Measure (ℕ → ℕ �
     fun_prop
   have hR : ∀ l l', Measurable fun A : ℕ → ℕ → ℝ => A l l' := fun l l' => by fun_prop
   obtain ⟨g, f, hg, hf, hfs, hid⟩ := exists_aldousHoover_representation_of_curried (P := Λ)
-    (R := fun A => A) hR (hK.mono fun A h => h.1) fun e =>
-    ⟨(hm e).aemeasurable, aemeasurable_id, (hexch e).trans Measure.map_id.symm⟩
+    (R := fun A => A) hR (hK.mono fun A h => h.1) fun e he =>
+    ⟨(hm e).aemeasurable, aemeasurable_id, (hexch e he).trans Measure.map_id.symm⟩
   refine ⟨f, hf, hfs, ?_⟩
   have hc : Measurable fun (x : ℕ × ℕ → ℝ) (l l' : ℕ) => x (l, l') := by fun_prop
   have hD : MeasurableSet {x : ℕ × ℕ → ℝ | ∀ l, x (l, l) = 1} := by
@@ -154,18 +158,19 @@ theorem exists_aldousHoover_representation_of_gram {Λ : Measure (ℕ → ℕ �
           simpa using hη l
         · simp [h]
 
-/-- **Aldous–Hoover representation of an exchangeable law on Gram-type arrays.**  This is the
-form of the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic
-overlap law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` on arrays,
-concentrated on the (closed) set of Gram-type arrays and invariant under the diagonal action of
-`ℕ ≃ ℕ`, is the law of `(if l = l' then 1 else f (w, u_l, u_{l'}, x_{l, l'}))_{l, l'}`.  What
-remains for the Dovbysh–Sudakov theorem is to show, using positive semidefiniteness, that `f` does
-not depend on `x`. -/
+/-- **Aldous–Hoover representation of an exchangeable law on Gram-type arrays.**  This is the form
+of the limits of `SpinGlasses.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic overlap
+law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` on arrays,
+concentrated on the (closed) set of Gram-type arrays and invariant under the diagonal action of the
+permutations of `ℕ` which move finitely many indices, is the law of `(if l = l' then 1 else f (w,
+u_l, u_{l'}, x_{l, l'}))_{l, l'}`.  What remains for the Dovbysh–Sudakov theorem is to show, using
+positive semidefiniteness, that `f` does not depend on `x`. -/
 theorem exists_aldousHoover_representation_of_gram_set {μ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure μ]
     (hK : μ {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
       (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} = 1)
-    (hexch : ∀ e : ℕ ≃ ℕ, μ.map (fun A l l' => A (e l) (e l')) = μ) :
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      μ.map (fun A l l' => A (e l) (e l')) = μ) :
     ∃ f : I × I × I × I → ℝ, Measurable f ∧ (∀ w u₁ u₂ y, f (w, u₁, u₂, y) = f (w, u₂, u₁, y)) ∧
       μ = Measure.map (fun (η : (I × (ℕ → I)) × (Sym2 ℕ → I)) (l l' : ℕ) =>
           if l = l' then (1 : ℝ) else f (η.1.1, η.1.2 l, η.1.2 l', η.2 s(l, l')))
