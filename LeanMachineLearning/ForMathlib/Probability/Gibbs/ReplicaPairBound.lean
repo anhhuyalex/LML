@@ -152,13 +152,14 @@ theorem integrable_pi_tilted_and_integrable_integral_abs_of_rpow
 
 /-- **Iterated Hölder for a random replica Gibbs law on an arbitrary state space.**
 For interior conjugate exponents `Real.HolderConjugate p q`, if `f ω` is in `L^p` under `pi (ν ω)`
-and `d` is in `L^q` for almost every two-replica law, with integrable conditional moments,
-the expected pair average of `|f ω (σ ∘ e)| * d (σ r₁) (σ r₂)` (`r₁ ≠ r₂`) is bounded by the
-product of the iterated `L^p` and `L^q` moments. -/
+and `d` is in `L^q` for almost every two-replica law (each `ν ω` zero or a probability measure),
+with integrable conditional moments, the expected pair average of
+`|f ω (σ ∘ e)| * d (σ r₁) (σ r₂)` (`r₁ ≠ r₂`) is bounded by the product of the iterated `L^p` and
+`L^q` moments. -/
 theorem integral_integral_pair_holder_prob
     {Ω α R ι : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Fintype R] [Fintype ι]
     (P : Measure Ω)
-    (ν : Ω → Measure α) [∀ ω, IsProbabilityMeasure (ν ω)]
+    (ν : Ω → Measure α) [∀ ω, IsZeroOrProbabilityMeasure (ν ω)]
     {e : R → ι} (he : Function.Injective e) {r₁ r₂ : ι} (hr : r₁ ≠ r₂)
     {f : Ω → (R → α) → ℝ}
     {d : α → α → ℝ} (hd0 : ∀ a b, 0 ≤ d a b)
@@ -174,6 +175,7 @@ theorem integral_integral_pair_holder_prob
       (∫ ω, ∫ a : R → α, |f ω a| ^ p ∂(Measure.pi fun _ : R => ν ω) ∂P) ^ (1 / p) *
       (∫ ω, ∫ τ : Fin 2 → α, d (τ 0) (τ 1) ^ q
         ∂(Measure.pi fun _ : Fin 2 => ν ω) ∂P) ^ (1 / q) := by
+  have : Nonempty ι := ⟨r₁⟩
   have hp : 0 < p := hpq.pos
   have hq : 0 < q := hpq.symm.pos
   set A : Ω → ℝ := fun ω => ∫ a : R → α, |f ω a| ^ p ∂(Measure.pi fun _ : R => ν ω)
@@ -185,22 +187,25 @@ theorem integral_integral_pair_holder_prob
   have hinner : ∀ᵐ ω ∂P, ∫ σ : ι → α, |f ω (fun r => σ (e r))| * d (σ r₁) (σ r₂)
         ∂(Measure.pi fun _ : ι => ν ω) ≤ A ω ^ (1 / p) * B ω ^ (1 / q) := by
     filter_upwards [hfp_mem, hdq_mem] with ω hf hd
-    have hmp_e := measurePreserving_pi_comp_injective (ν ω) he
-    have hf_ι : MemLp (fun σ : ι → α => |f ω (fun r => σ (e r))|) (ENNReal.ofReal p)
-        (Measure.pi fun _ : ι => ν ω) :=
-      hf.abs.comp_measurePreserving hmp_e
-    have hd_ι : MemLp (fun σ : ι → α => d (σ r₁) (σ r₂)) (ENNReal.ofReal q)
-        (Measure.pi fun _ : ι => ν ω) :=
-      hd.comp_measurePreserving (measurePreserving_pi_comp_injective (ν ω) hρ)
-    have hhold := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := Measure.pi fun _ : ι => ν ω) hpq
-      (ae_of_all _ fun _ => abs_nonneg _) (ae_of_all _ fun _ => hd0 _ _) hf_ι hd_ι
-    have he1 : ∫ σ : ι → α, |f ω (fun r => σ (e r))| ^ p ∂(Measure.pi fun _ : ι => ν ω) = A ω :=
-      integral_pi_comp_injective (ν ω) he (fun a => |f ω a| ^ p)
-        (hf.abs.aestronglyMeasurable.aemeasurable.pow_const p).aestronglyMeasurable
-    have he2 : ∫ σ : ι → α, d (σ r₁) (σ r₂) ^ q ∂(Measure.pi fun _ : ι => ν ω) = B ω :=
-      integral_pi_comp_injective (ν ω) hρ (fun τ : Fin 2 → α => d (τ 0) (τ 1) ^ q)
-        (hd.aestronglyMeasurable.aemeasurable.pow_const q).aestronglyMeasurable
-    simpa only [he1, he2] using hhold
+    rcases eq_zero_or_isProbabilityMeasure (ν ω) with h0 | _
+    · simp only [h0, pi_const_zero_eq_zero, integral_zero_measure]
+      exact mul_nonneg (Real.rpow_nonneg (hA0 ω) _) (Real.rpow_nonneg (hB0 ω) _)
+    · have hmp_e := measurePreserving_pi_comp_injective (ν ω) he
+      have hf_ι : MemLp (fun σ : ι → α => |f ω (fun r => σ (e r))|) (ENNReal.ofReal p)
+          (Measure.pi fun _ : ι => ν ω) :=
+        hf.abs.comp_measurePreserving hmp_e
+      have hd_ι : MemLp (fun σ : ι → α => d (σ r₁) (σ r₂)) (ENNReal.ofReal q)
+          (Measure.pi fun _ : ι => ν ω) :=
+        hd.comp_measurePreserving (measurePreserving_pi_comp_injective (ν ω) hρ)
+      have hhold := integral_mul_le_Lp_mul_Lq_of_nonneg (μ := Measure.pi fun _ : ι => ν ω) hpq
+        (ae_of_all _ fun _ => abs_nonneg _) (ae_of_all _ fun _ => hd0 _ _) hf_ι hd_ι
+      have he1 : ∫ σ : ι → α, |f ω (fun r => σ (e r))| ^ p ∂(Measure.pi fun _ : ι => ν ω) = A ω :=
+        integral_pi_comp_injective (ν ω) he (fun a => |f ω a| ^ p)
+          (hf.abs.aestronglyMeasurable.aemeasurable.pow_const p).aestronglyMeasurable
+      have he2 : ∫ σ : ι → α, d (σ r₁) (σ r₂) ^ q ∂(Measure.pi fun _ : ι => ν ω) = B ω :=
+        integral_pi_comp_injective (ν ω) hρ (fun τ : Fin 2 → α => d (τ 0) (τ 1) ^ q)
+          (hd.aestronglyMeasurable.aemeasurable.pow_const q).aestronglyMeasurable
+      simpa only [he1, he2] using hhold
   have hA_mem : MemLp (fun ω => A ω ^ (1 / p)) (ENNReal.ofReal p) P :=
     memLp_rpow_inv_of_integrable hp hA0 hfp_int
   have hB_mem : MemLp (fun ω => B ω ^ (1 / q)) (ENNReal.ofReal q) P :=

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LintegralPowJensen
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCost
 public import Mathlib.Analysis.MeanInequalitiesPow
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
@@ -110,6 +111,28 @@ theorem transportCost_edist_sq_le_two_mul_add [StandardBorelSpace α] [Nonempty 
   norm_num [ENNReal.rpow_two] at h
   exact (pow_le_pow_left₀ zero_le (edist_triangle x y z) 2).trans h
 
+/-- Three-step quadratic quasi-triangle inequality:
+`Δ(μ, τ) ≤ 2 Δ(μ, ν) + 4 Δ(ν, ρ) + 4 Δ(τ, ρ)`, obtained by applying
+`transportCost_edist_sq_le_two_mul_add` twice and `transportCost_edist_sq_comm`. -/
+theorem transportCost_edist_sq_le_three_step [StandardBorelSpace α] [Nonempty α]
+    (μ ν ρ τ : Measure α) [IsFiniteMeasure ν] [IsFiniteMeasure ρ] :
+    transportCost (fun x y => edist x y ^ 2) μ τ ≤
+      2 * transportCost (fun x y => edist x y ^ 2) μ ν +
+      4 * transportCost (fun x y => edist x y ^ 2) ν ρ +
+      4 * transportCost (fun x y => edist x y ^ 2) τ ρ := by
+  calc transportCost (fun x y => edist x y ^ 2) μ τ
+      ≤ 2 * (transportCost (fun x y => edist x y ^ 2) μ ν +
+          transportCost (fun x y => edist x y ^ 2) ν τ) :=
+        transportCost_edist_sq_le_two_mul_add μ ν τ
+    _ ≤ 2 * (transportCost (fun x y => edist x y ^ 2) μ ν +
+          2 * (transportCost (fun x y => edist x y ^ 2) ν ρ +
+            transportCost (fun x y => edist x y ^ 2) ρ τ)) := by
+        gcongr; exact transportCost_edist_sq_le_two_mul_add ν ρ τ
+    _ = 2 * transportCost (fun x y => edist x y ^ 2) μ ν +
+          4 * transportCost (fun x y => edist x y ^ 2) ν ρ +
+          4 * transportCost (fun x y => edist x y ^ 2) τ ρ := by
+        rw [transportCost_edist_sq_comm ρ τ]; ring
+
 /-- The first-moment cost is controlled by the quadratic one: `W₁(μ, ν)² ≤ Δ(μ, ν)` for
 probability measures. -/
 theorem transportCost_edist_sq_le (μ : Measure α) [IsProbabilityMeasure μ] (ν : Measure α) :
@@ -213,5 +236,74 @@ theorem transportCost_edist_sq_map_min_le (θ : Measure ℝ) {b : ℝ} (hb : 0 <
     have h₂ : b ^ 2 ≤ x ^ 2 := pow_le_pow_left₀ hb.le hx.le 2
     calc (x - b) ^ 2 * b ^ 2 ≤ x ^ 2 * x ^ 2 := mul_le_mul h₁ h₂ (sq_nonneg _) (sq_nonneg _)
       _ = x ^ 4 := by ring
+
+/-- The quadratic transport cost from a probability measure `ν` to `Measure.dirac 0` is at most
+the second moment `∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν`. -/
+theorem transportCost_edist_sq_dirac_zero_le (ν : Measure ℝ) [IsProbabilityMeasure ν] :
+    transportCost (fun x y : ℝ => edist x y ^ 2) ν (Measure.dirac 0) ≤
+      ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
+  refine (transportCost_le_lintegral (P := ν) (X := id) (Y := fun _ => 0)
+    ⟨measurable_id.aemeasurable, Measure.map_id⟩
+    ⟨measurable_const.aemeasurable, by simp⟩
+    (measurable_edist.pow_const 2)).trans (lintegral_mono fun x => ?_)
+  rw [id_eq, edist_zero_right, ← ENNReal.rpow_natCast]
+  norm_num
+
+/-- The quadratic transport cost from `empiricalMeasure w` to `Measure.dirac 0` is the average
+square `(card ι)⁻¹ ∑ (w i)²`. -/
+theorem transportCost_edist_sq_empiricalMeasure_dirac_zero {ι : Type*} [Fintype ι] [Nonempty ι]
+    (w : ι → ℝ) :
+    transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) (Measure.dirac 0) =
+      ENNReal.ofReal ((Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, w i ^ 2) := by
+  have hcard_pos : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
+  refine le_antisymm ?_ ?_
+  · refine (transportCost_le_lintegral (P := empiricalMeasure w) (X := id) (Y := fun _ => 0)
+      ⟨measurable_id.aemeasurable, Measure.map_id⟩
+      ⟨measurable_const.aemeasurable, by simp⟩
+      (measurable_edist.pow_const 2)).trans_eq ?_
+    rw [lintegral_empiricalMeasure, ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_inv_of_pos hcard_pos, ENNReal.ofReal_natCast,
+      ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [id_eq, edist_dist, Real.dist_eq, sub_zero, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+  · refine le_iInf₂ fun π hπ => ?_
+    have hfst : ∀ᵐ p ∂π, p.2 = 0 := by
+      have hnull : π (Prod.snd ⁻¹' ({0}ᶜ : Set ℝ)) = 0 := by
+        rw [← Measure.snd_apply (measurableSet_singleton 0).compl, hπ.2]
+        simp
+      exact ae_iff.2 (by simpa [Set.preimage] using hnull)
+    have hEq : ∫⁻ p : ℝ × ℝ, edist p.1 p.2 ^ 2 ∂π =
+        ∫⁻ x : ℝ, edist x 0 ^ 2 ∂(empiricalMeasure w) := by
+      calc ∫⁻ p : ℝ × ℝ, edist p.1 p.2 ^ 2 ∂π
+          = ∫⁻ p : ℝ × ℝ, edist p.1 0 ^ 2 ∂π :=
+            lintegral_congr_ae (hfst.mono fun p hp => by simp [hp])
+        _ = ∫⁻ x : ℝ, edist x 0 ^ 2 ∂π.fst := by
+            rw [Measure.fst, lintegral_map (by fun_prop) measurable_fst]
+        _ = ∫⁻ x : ℝ, edist x 0 ^ 2 ∂(empiricalMeasure w) := by rw [hπ.1]
+    rw [hEq, lintegral_empiricalMeasure, ENNReal.ofReal_mul (by positivity),
+      ENNReal.ofReal_inv_of_pos hcard_pos, ENNReal.ofReal_natCast,
+      ENNReal.ofReal_sum_of_nonneg fun _ _ => sq_nonneg _]
+    refine le_of_eq (congrArg _ (Finset.sum_congr rfl fun i _ => ?_))
+    rw [edist_dist, Real.dist_eq, sub_zero, ← ENNReal.ofReal_pow (abs_nonneg _), sq_abs]
+
+/-- **Empirical second moment controlled by quadratic transport distance:** for any finite
+nonempty family `w : ι → ℝ` and any probability measure `ν` on `ℝ`,
+`ofReal ((card ι)⁻¹ ∑ (w i)²) ≤ 2 Δ(empiricalMeasure w, ν) + 2 ∫⁻ ‖x‖ₑ² dν`. -/
+theorem ofReal_avg_sq_le_two_mul_transportCost_add_secondMoment {ι : Type*} [Fintype ι]
+    [Nonempty ι] {ν : Measure ℝ} [IsProbabilityMeasure ν] (w : ι → ℝ) :
+    ENNReal.ofReal ((Fintype.card ι : ℝ)⁻¹ * ∑ i : ι, w i ^ 2) ≤
+      2 * transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
+        2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := by
+  rw [← transportCost_edist_sq_empiricalMeasure_dirac_zero w]
+  calc transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) (Measure.dirac 0)
+      ≤ 2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
+          transportCost (fun x y : ℝ => edist x y ^ 2) ν (Measure.dirac 0)) :=
+        transportCost_edist_sq_le_two_mul_add _ ν _
+    _ ≤ 2 * (transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
+          ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν) := by
+        gcongr; exact transportCost_edist_sq_dirac_zero_le ν
+    _ = 2 * transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure w) ν +
+          2 * ∫⁻ x, ‖x‖ₑ ^ (2 : ℝ) ∂ν := mul_add _ _ _
 
 end MeasureTheory

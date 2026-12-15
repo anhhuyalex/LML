@@ -215,8 +215,8 @@ theorem abs_deriv_integral_integral_pi_tilted_cavityFieldEnergyBg_field_le {R : 
   have h (k : Fin M) (hk : k ∈ J) := abs_integral_fieldCrossTerm_tilted_le
     (μ := (smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
     (P := (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1))
-    (measurable_cavityFieldEnergyBg (N := N) hV.measurable J t q φ ψ)
-    (isProbabilityMeasure_tilted_cavityFieldEnergyBg hV.measurable hV.le J t q φ ψ) hFm
+    (E := fun p x => cavityFieldEnergyBg V J t q φ ψ p.1 p.2 x)
+    (measurable_cavityFieldEnergyBg (N := N) hV.measurable J t q φ ψ) hFm
     (fun _ _ => hfb _ _)
     (F := fun p σ => Φ (fun r => (σ r).1.1) (fun r => cavityFieldVecBg J t q φ ψ p.1 p.2 (σ r)))
     (F' := fun p r σ => Φ' k r (fun r => (σ r).1.1)

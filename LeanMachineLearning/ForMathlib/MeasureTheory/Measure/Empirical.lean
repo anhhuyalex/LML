@@ -74,6 +74,20 @@ lemma empiricalMeasure_apply (x : ι → α) {s : Set α} (hs : MeasurableSet s)
   simp only [empiricalMeasure, smul_apply, FunLike.coe_sum, Finset.sum_apply,
     Measure.dirac_apply' _ hs, smul_eq_mul]
 
+/-- Repeating each entry of `x : ι → α` uniformly over a nonempty finite type `κ` does not change
+its empirical measure. -/
+lemma empiricalMeasure_comp_fst {κ : Type*} [Fintype κ] [Nonempty ι] [Nonempty κ] (x : ι → α) :
+    empiricalMeasure (fun p : ι × κ => x p.1) = empiricalMeasure x := by
+  have hι0 : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by simp
+  have hκ0 : (Fintype.card κ : ℝ≥0∞) ≠ 0 := by simp
+  have hκt : (Fintype.card κ : ℝ≥0∞) ≠ ⊤ := ENNReal.natCast_ne_top _
+  ext s hs
+  rw [empiricalMeasure_apply _ hs, empiricalMeasure_apply _ hs, Fintype.card_prod, Nat.cast_mul,
+    ENNReal.mul_inv (Or.inl hι0) (Or.inl (ENNReal.natCast_ne_top _)), Fintype.sum_prod_type]
+  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Finset.mul_sum]
+  rw [mul_comm ((Fintype.card ι : ℝ≥0∞)⁻¹), mul_comm ((Fintype.card κ : ℝ≥0∞)⁻¹), mul_assoc,
+    ← mul_assoc ((Fintype.card κ : ℝ≥0∞)⁻¹), ENNReal.inv_mul_cancel hκ0 hκt, one_mul]
+
 /-- The `ℝ`-valued version of `empiricalMeasure_apply`. -/
 theorem empiricalMeasure_apply_toReal (x : ι → α) {s : Set α} (hs : MeasurableSet s) :
     (empiricalMeasure x s).toReal =

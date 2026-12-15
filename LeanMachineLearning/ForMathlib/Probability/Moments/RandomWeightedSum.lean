@@ -114,6 +114,31 @@ theorem sum_mul_update_of_eq_zero {v : ι → ℝ} [DecidableEq ι] {k : ι} (hv
   · subst hj; simp [hv]
   · simp [hj]
 
+/-- Zeroing one entry of `u : ι → [0, 1]` preserves `[0, 1]` bounds and lowers the sum by at most
+`1`. -/
+lemma update_zero_bounds_and_sum {u : ι → ℝ} [DecidableEq ι] (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
+    {s : ℝ} (hs : s + 1 ≤ ∑ j, u j) (k : ι) :
+    0 ≤ Function.update u k 0 ∧ Function.update u k 0 ≤ 1 ∧
+      s ≤ ∑ j, Function.update u k 0 j := by
+  refine ⟨fun j => by simp only [Function.update_apply]; split_ifs <;> [exact le_rfl; exact hu0 j],
+    fun j => by simp only [Function.update_apply]; split_ifs <;> [exact zero_le_one; exact hu1 j],
+    ?_⟩
+  have h1 := sum_update_zero_mul u (fun _ => (1 : ℝ)) k
+  simp only [mul_one] at h1
+  have huk : u k ≤ 1 := hu1 k
+  linarith
+
+/-- Zeroing two distinct entries of `u : ι → [0, 1]` preserves `[0, 1]` bounds and lowers the sum
+by at most `2`. -/
+lemma update_zero_two_bounds_and_sum {u : ι → ℝ} [DecidableEq ι] (hu0 : 0 ≤ u) (hu1 : u ≤ 1)
+    {s : ℝ} (hs : s + 2 ≤ ∑ j, u j) {k l : ι} (hkl : k ≠ l) :
+    let v := Function.update (Function.update u k 0) l 0
+    v k = 0 ∧ v l = 0 ∧ 0 ≤ v ∧ v ≤ 1 ∧ s ≤ ∑ j, v j := by
+  intro v
+  have ⟨h0k, h1k, hsk⟩ := update_zero_bounds_and_sum hu0 hu1 (s := s + 1) (by linarith) k
+  have ⟨h0l, h1l, hsl⟩ := update_zero_bounds_and_sum h0k h1k (s := s) (by linarith) l
+  exact ⟨by simp [v, Function.update_of_ne hkl], by simp [v], h0l, h1l, hsl⟩
+
 /-! ### Second moments -/
 
 /-- **Second moment of an independent weighted sum** (corrected Talagrand (7.40)). For pairwise

@@ -1911,27 +1911,157 @@ $A_0=0$ (since $Z_{0,0}=1$) and the telescoping hypothesis supplied by
 Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping}.
 \end{proof}
 
+\begin{lemma}[Convexity in weight scale and energy bound (1.1)]\label{lem:sg-tal:assign-scale-shift-bounds}
+\lean{SpinGlasses.log_embeddingSum_exp_sub_bounds, SpinGlasses.assignment_scale_shift_bounds}
+\leanok
+\talsource{paper notes, Section~1.4, (1.1)}
+For $n\le m$ and $0\le\gamma_0<\gamma_1$, the function $\gamma\mapsto\log Z(\exp(-\gamma c))$ is
+convex on $\mathbb R$ with derivative $-\langle\sum_{i}c(i,\sigma(i))\rangle_\gamma$. Taking
+expectations over i.i.d.\ uniform costs $c(i,j)$ on $[0,1]$,
+\[
+-(\gamma_1-\gamma_0)\,\mathbb E\langle\sum_i c(i,\sigma(i))\rangle_{\gamma_0}
+\le G(n,m,\gamma_1)-G(n,m,\gamma_0)
+\le -(\gamma_1-\gamma_0)\,\mathbb E\langle\sum_i c(i,\sigma(i))\rangle_{\gamma_1}.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+Write $Z(\exp(-\gamma c))=\sum_{\sigma}\exp(-\gamma E(\sigma))$ with $E(\sigma)=\sum_i c(i,\sigma(i))$,
+apply convexity and differentiability of $\gamma\mapsto\log\sum_\sigma\exp(\gamma(-E(\sigma)))$
+to compare the slope on $[\gamma_0,\gamma_1]$ with the derivatives at $\gamma_0$ and $\gamma_1$,
+and integrate over the product uniform measure on $[0,1]^{n\times m}$.
+\end{proof}
+
+\begin{proposition}[Corrected free-energy formula with energy-limit hypothesis (H2)]
+\label{prop:sg-tal:assign-corrected-free-energy-energy}
+\lean{SpinGlasses.tendsto_assignment_freeEnergy_of_cavity_and_energy_limits}
+\leanok
+\uses{lem:sg-tal:assign-scale-shift-bounds, prop:sg-tal:assign-corrected-free-energy-model}
+\talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
+Under the cavity-limit hypotheses (H1a)--(H1b) of
+Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model} and the notes' energy hypothesis
+(H2): $e_n(\beta')\to e(\beta')$ uniformly for $\beta'\in[\beta,2\beta]$ with $e$ continuous at
+$\beta$, where $e_n(\beta')=\beta'\mathbb E\langle\sum_i c(i,\sigma(i))\rangle_{\beta' n}$, we have
+\[
+\frac1N\mathbb E_{\rho_{\beta N}}\log Z_{N,M(N)}\longrightarrow -(1+\alpha)I_\mu-I_\nu-e(\beta).
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+By Lemma~\ref{lem:sg-tal:assign-scale-shift-bounds} with $\gamma_0=\beta n$ and
+$\gamma_1=\beta(n+1)$, $-e_n(\beta)\le D_{n+1}\le -\frac{n}{n+1}e_n(\beta\frac{n+1}{n})$. Both
+sides tend to $-e(\beta)$ by (H2) and continuity of $e$ at $\beta$, so $D_{n+1}\to -e(\beta)$;
+apply Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}.
+\end{proof}
+
+\begin{proposition}[Small-ball bounds, log-integrability, regularity-free refutation, and (H1)]
+\label{prop:sg-tal:assign-small-ball-refutation}
+\lean{SpinGlasses.measure_Iic_le_of_tendsto_transportCost_edist_sq,
+  SpinGlasses.ae_pos_and_integrable_log_of_smallBall,
+  SpinGlasses.measure_colRatio_lt_le_of_slack,
+  SpinGlasses.measure_colRatio_lt_le_uniformCost,
+  SpinGlasses.measure_rowRatio_lt_le_uniformCost,
+  SpinGlasses.not_tendsto_freeEnergy_of_fixedPoint,
+  SpinGlasses.tendsto_integral_log_of_tendsto_transportCost_edist_sq,
+  SpinGlasses.tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost,
+  SpinGlasses.tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost}
+\leanok
+\uses{thm:sg-tal:assign-refutation-7-13-uncond, thm:sg-tal:assign-thm-7-1-2,
+  thm:sg-tal:assign-decoupling}
+\talsource{Section~7.6, tightness remark (line 17342); paper notes, Proposition~1 and Proposition~3}
+Let $\alpha>0$ and $0<\beta\le\alpha/80$.
+\begin{enumerate}
+\item For all large $N$ and all $t>0$, $\mathbb P(u_{N,M}(j)<t)\le K_u t$ (and more generally at
+  arbitrary slack $s\ge 16\gamma$ and scale $\gamma\ge 1$) and
+  $\mathbb P(w_{N,M}(i)<t)\le\frac{1+\alpha}{\beta}t$ uniformly in $j,i$ (Markov's inequality via
+  (7.27)--(7.28)).
+\item For any pair $(\mu,\nu)$ satisfying the conclusions of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2},
+  the small-ball bounds pass to $\mu$ and $\nu$, implying $\mu,\nu$ are supported on $(0,\infty)$
+  with integrable $x$ and $\log x$, and refuting the printed formula (7.13) with no regularity
+  hypothesis.
+\item Moreover, both cavity-log limits (H1a) and (H1b) hold with $I_\nu=\int\log x\,\mathrm d\nu$
+  and $I_\mu=\int\log x\,\mathrm d\mu$:
+  $-\mathbb E_{\rho_{\beta(n+1)}}\log w_{n+1,M(n+1)}(\mathrm{last})\to-\int\log x\,\mathrm d\nu$
+  and $-\mathbb E_{\rho_{\beta(n+1)}}\log u_{n,M(n)+j+1}(\mathrm{last})\to-\int\log x\,\mathrm d\mu$
+  uniformly in $j<M(n+1)-M(n)$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (finite-$N$ small-ball bounds).} By (7.27), $u_{N,M}(j)=(1+\sum_k a(k,j)w_{N,M-1}(k))^{-1}$,
+and the uniform fourth-moment bound on $w$ yields $\mathbb E[1+\sum_k a(k,j)w_{N,M-1}(k)]\le K_u$;
+Markov's inequality gives $\mathbb P(u_{N,M}(j)<t)\le K_u t$ (uniformly in any slack $s\ge 16\gamma$).
+By (7.28) and $u\le 1$,
+$\mathbb P(w_{N,M}(i)<t)\le t\,\mathbb E[\sum_\ell a(i,\ell)]\le\frac{1+\alpha}{\beta}t$.
+\emph{Step 2 (passing to the limit and log-integrability).} Testing against Lipschitz tent
+functions shows $\Delta(\theta_N,\theta)\to0$ preserves $\theta((-\infty,t])\le Kt$. Hence
+$\theta(\{0\})=0$ and layer-cake integration yields $\int x^{-1/2}\,\mathrm d\theta<\infty$, giving
+$\log\in L^1(\theta)$ and removing all regularity assumptions from
+Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}.
+\emph{Step 3 (proof of (H1a) and (H1b)).} Truncating $\log$ to $[\delta,R]$ (which is
+$\delta^{-1}$-Lipschitz) and bounding the lower tail by $2K\delta(1-\log\delta)$ and the upper tail
+by $M_2/R$ gives $\int\log\,\mathrm d\theta_N\to\int\log\,\mathrm d\theta$ whenever
+$\Delta(\theta_N,\theta)\to0$ with uniform second-moment and small-ball bounds. This gives (H1a)
+directly from Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. For (H1b), at fixed step
+$j<\lceil 1+\alpha\rceil+1$, the decoupling bounds (7.46)--(7.47)
+(Theorem~\ref{thm:sg-tal:assign-decoupling}) couple the law of $u_{n,M(n)+j+1}$ at scale
+$\beta(n+1)$ to the law of $u_{n+1,M(n+1)}$ at the same scale $\beta(n+1)$ via at most
+$\lceil 1+\alpha\rceil+1$ column removals and one row removal, at $\Delta$-cost $O(1/M(n))\to 0$.
+Applying the same log-convergence lemma and intersecting over the finitely many $j<\lceil 1+\alpha\rceil+1$
+yields (H1b) uniformly.
+\end{proof}
+
+\begin{theorem}[Corrected Theorem~7.1.4 assuming only the energy limit (H2)]
+\label{thm:sg-tal:assign-corrected-7-1-4}
+\lean{SpinGlasses.tendsto_assignment_freeEnergy_of_fixedPoint_and_energy_limit}
+\leanok
+\uses{prop:sg-tal:assign-corrected-free-energy-energy, prop:sg-tal:assign-small-ball-refutation}
+\talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
+Let $\alpha>0$, $0<\beta\le\alpha/80$, and let $(\mu,\nu)$ be a pair satisfying the conclusions of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Assume the notes' energy-limit hypothesis (H2):
+$e_n(\beta')\to e(\beta')$ uniformly for $\beta'\in[\beta,2\beta]$ with $e$ continuous at $\beta$.
+Then
+\[
+\frac1N\mathbb E_{\rho_{\beta N}}\log Z_{N,M(N)}
+\longrightarrow -(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log x\,\mathrm d\nu(x)-e(\beta).
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Combine Proposition~\ref{prop:sg-tal:assign-small-ball-refutation} (which establishes (H1a) and
+(H1b) with $I_\mu=\int\log x\,\mathrm d\mu$ and $I_\nu=\int\log x\,\mathrm d\nu$) with
+Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-energy}.
+\end{proof}
+
 \begin{remark}[Comparison with the book and with the paper notes: free energy]
 \label{rem:sg-tal:assign-free-energy-comparison}
 \uses{prop:sg-tal:assign-annealed-bound, prop:sg-tal:assign-printed-lower,
   thm:sg-tal:assign-refutation-7-13, prop:sg-tal:assign-moment-bound-row-limit,
   thm:sg-tal:assign-refutation-7-13-uncond, lem:sg-tal:assign-free-energy-steps,
   lem:sg-tal:assign-free-energy-telescoping, prop:sg-tal:assign-corrected-free-energy,
-  prop:sg-tal:assign-corrected-free-energy-model}
+  prop:sg-tal:assign-corrected-free-energy-model, lem:sg-tal:assign-scale-shift-bounds,
+  prop:sg-tal:assign-corrected-free-energy-energy, prop:sg-tal:assign-small-ball-refutation,
+  thm:sg-tal:assign-corrected-7-1-4}
 \talsource{Theorem~7.1.4 (line 16042); proof at line 17335}
 (1) \emph{Hypotheses the book assumes.} Theorem~7.1.4 assumes $\beta\le\beta(\alpha)$ and
-$M=\lfloor N(1+\alpha)\rfloor$. The annealed bound holds for every $\beta>0$. The unconditional
-refutation (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}) assumes $\beta\le\alpha/4$,
-which covers the book's whole range ($\beta(\alpha)\le\alpha/80$), together with the sampling
-property $\nu=A(\mu)$ of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} and integrability of $x$ and
-$\log x$ (needed to give the printed right side a meaning).
-(2) \emph{Needed hypotheses.} Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}
-derives the exact telescoping identity with the weight-scale shift $D_R$ from the model and assumes
-only (H1a), (H1b) and (H2) of the paper notes' Proposition~3. Proving (H1), (H2) and the energy
-bounds (1.1) remains open.
+$M=\lfloor N(1+\alpha)\rfloor$. The annealed bound holds for every $\beta>0$. The regularity-free
+refutation (Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}) derives positivity and
+integrability of $x$ and $\log x$ directly from Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} via the
+book's tightness remark (line 17342).
+(2) \emph{Needed hypotheses.} Theorem~\ref{thm:sg-tal:assign-corrected-7-1-4} proves both
+cavity-log hypotheses (H1a) and (H1b) unconditionally from Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}
+and identifies $I_\mu=\int\log x\,\mathrm d\mu$, $I_\nu=\int\log x\,\mathrm d\nu$; only the notes'
+energy-limit hypothesis (H2) remains as an assumption.
 (3) \emph{Supplied arguments.} The book telescopes without changing the weight scale;
 Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping} makes explicit the weight-scale shift
-$D_R=G(R-1,M(R-1),\beta R)-G(R-1,M(R-1),\beta(R-1))$ that the book drops.
+$D_R=G(R-1,M(R-1),\beta R)-G(R-1,M(R-1),\beta(R-1))$ that the book drops,
+Lemma~\ref{lem:sg-tal:assign-scale-shift-bounds} establishes (1.1), and
+Proposition~\ref{prop:sg-tal:assign-small-ball-refutation} couples the off-lattice column steps
+back to the lattice via (7.46)--(7.47) at the same scale $\beta(n+1)$.
 (4) \emph{Differences recorded} in Remark~\ref{rem:sg-tal:assign-errata-7-13} and
 Section~\ref{sec:sg-tal:assign-errata}. None of these Lean statements is the printed (7.13).
 \end{remark}

@@ -3862,17 +3862,21 @@ The Gibbs densities, the operator $T_\gamma$ and the cost $c$ depend on the mark
 \end{remark}
 
 \begin{theorem}[Talagrand Theorem~6.6.8 (6.165): the one-site densities under (6.151)]\label{thm:sg-tal:continuous-thm-6-6-8-rate}
-  \lean{SpinGlasses.exists_coupling_siteDensities_le_div,
+  \lean{SpinGlasses.exists_coupling_siteDensities_le_div_of_slot_invariant,
+    SpinGlasses.exists_coupling_siteDensities_le_div,
     SpinGlasses.sixteen_mul_mul_le_mul_pow_three_mul_add_pow_three, SpinGlasses.le_two_mul_of_succ_eq_add_mul,
     MeasurableSpace.CountablyGenerated.iSup, MeasurableSpace.CountablyGenerated.pi}
   \leanok
-  \uses{thm:sg-tal:continuous-solution-law}
+  \uses{thm:sg-tal:continuous-solution, thm:sg-tal:continuous-solution-law}
 \talsource{Section~6.6, Theorem~6.6.4 for (6.151) (source line 14884) and Theorem~6.6.8, (6.165) (source line 15090)}
 For every $p=q+1\ge1$ and $\gamma_0\ge0$ there is a constant $K$, depending only on $p$ and $\gamma_0$, with the following property.
-Let the spin space be a second countable metrizable space whose $\sigma$-algebra is countably generated and contains the open sets, $\eta$ a probability measure on it,
-and $\theta_t$ marks continuous in the spins with $(t,x)\mapsto\theta_t(x)$ measurable, $|\theta_t|\le S_\theta(t)$, $S_\theta$ measurable,
-$\mathrm E S_\theta e^{4S_\theta}<\infty$, the law of $\theta$ invariant under every permutation of the $p$ slots, and (6.151) in the form
-$320p^3(\gamma_0+\gamma_0^3)\,\mathrm E S_\theta e^{4S_\theta}\le1$. Then for every finite linearly ordered set of $N$ sites, every $\gamma\le\gamma_0$ with
+Let the spin space have a countably generated $\sigma$-algebra, $\eta$ a probability measure on it,
+and $\theta_t$ marks with $(t,x)\mapsto\theta_t(x)$ jointly measurable, $|\theta_t|\le S_\theta(t)$, $S_\theta$ measurable,
+$\mathrm E S_\theta e^{4S_\theta}<\infty$, and (6.151) in the form
+$320p^3(\gamma_0+\gamma_0^3)\,\mathrm E S_\theta e^{4S_\theta}\le1$. Assume either:
+(a) coupling slot invariance (\texttt{exists\_coupling\_siteDensities\_le\_div\_of\_slot\_invariant}: every slot permutation $\psi$ is realized by a measurable $\nu$-preserving map $e$ of the parameter space with $\theta_{e(t)}(s)=\theta_t(s\circ\psi)$, with no topology on the spin space and no continuity of $\theta_t$); or
+(b) function-law slot invariance (\texttt{exists\_coupling\_siteDensities\_le\_div}: the spin space is second countable metrizable with a countably generated $\sigma$-algebra containing the open sets, each $\theta_t$ is continuous in the spins, and the law of $\theta$ is invariant under every permutation of the $p$ slots).
+Then for every finite linearly ordered set of $N$ sites, every $\gamma\le\gamma_0$ with
 $\lambda\binom{N-1}{q}=\gamma$, and every set $A$ of $k$ sites, there is a fixed point $\mu=T_\gamma\mu$ carried by the densities $\mathcal D$ and a coupling
 of the vector of Gibbs densities $(Y_i)_{i\in A}$ with i.i.d.\ densities $(X_i)_{i\in A}$ of law $\mu$ such that
 \[
@@ -3881,12 +3885,12 @@ of the vector of Gibbs densities $(Y_i)_{i\in A}$ with i.i.d.\ densities $(X_i)_
 \end{theorem}
 
 \begin{proof}
-(6.151) with $K_1(p)=320p^3$ implies (6.62), $16\gamma_0p\,\mathrm ES_\theta e^{4S_\theta}\le1$ (\texttt{sixteen\_mul\_mul\_le\_mul\_pow\_three\_mul\_add\_pow\_three}), and
-$40p^3(\gamma_0+\gamma_0^3)\cdot4\,\mathrm ES_\theta e^{2S_\theta}\le\frac12$, so the recursion $A(n+1)=A_0+cA(n)$ of Theorem~\ref{thm:sg-tal:continuous-solution-law}
+For (a), (6.151) with $K_1(p)=320p^3$ implies (6.62), $16\gamma_0p\,\mathrm ES_\theta e^{4S_\theta}\le1$ (\texttt{sixteen\_mul\_mul\_le\_mul\_pow\_three\_mul\_add\_pow\_three}), and
+$40p^3(\gamma_0+\gamma_0^3)\cdot4\,\mathrm ES_\theta e^{2S_\theta}\le\frac12$, so the recursion $A(n+1)=A_0+cA(n)$ of Theorem~\ref{thm:sg-tal:continuous-solution}
 has $c\le\frac12$ and $A(n)\le2A_0$ (\texttt{le\_two\_mul\_of\_succ\_eq\_add\_mul}). Letting $n\to\infty$ in $c(\gamma,N,k)\le2^{1-n}k+2k^3A_0/N$ gives
 $c(\gamma,N,k)\le K'k^3\,\mathrm Ee^{2S_\theta}/N$ when $N\ge p$; when $N<p$
 the cost is at most $2k\le4pk^3/N$ (diameter $2$ of $\mathcal D$, \texttt{continuousSpinCost\_le}). A cost below the bound gives a coupling below the bound
-(\texttt{exists\_coupling\_of\_continuousSpinCost\_lt}), and $\mathrm Ee^{2S_\theta}\ge1$ absorbs the constants.
+(\texttt{exists\_coupling\_of\_continuousSpinCost\_lt}), and $\mathrm Ee^{2S_\theta}\ge1$ absorbs the constants. Part (b) follows from (a) on the canonical model of continuous bounded marks (Theorem~\ref{thm:sg-tal:continuous-solution-law}).
 \end{proof}
 
 \begin{theorem}[Talagrand Theorem~6.6.4 (6.152): the joint density of $k$ spins]\label{thm:sg-tal:continuous-thm-6-6-4-joint}
@@ -3894,6 +3898,7 @@ the cost is at most $2k\le4pk^3/N$ (diameter $2$ of $\mathcal D$, \texttt{contin
     SpinGlasses.map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity,
     SpinGlasses.exists_coupling_dilutedJointDensity_le_add,
     SpinGlasses.marginalProductBound_le_cube_div,
+    SpinGlasses.exists_coupling_dilutedJointDensity_le_div_of_slot_invariant,
     SpinGlasses.exists_coupling_dilutedJointDensity_le_div,
     MeasureTheory.lpPiProduct, MeasureTheory.coeFn_lpPiProduct, MeasureTheory.lpPiProduct_mem,
     MeasureTheory.norm_lpPiProduct_sub_le, MeasureTheory.edist_toL1_lpPiProduct,
@@ -3903,7 +3908,7 @@ the cost is at most $2k\le4pk^3/N$ (diameter $2$ of $\mathcal D$, \texttt{contin
   \leanok
   \uses{thm:sg-tal:continuous-thm-6-6-8-rate, thm:sg-tal:continuous-prop-6-6-7, lem:sg-tal:continuous-tensor-l1}
 \talsource{Section~6.6, Theorem~6.6.4, (6.151)--(6.152) (source lines 14884--14895), and the deduction from (6.159), (6.164), (6.165) (source lines 15075--15095)}
-Let $p=q+1\ge2$ and keep the hypotheses of Theorem~\ref{thm:sg-tal:continuous-thm-6-6-8-rate}. For a set $s$ of $k$ sites let $Y_{N,k}$ be the
+Let $p=q+1\ge1$ and keep the hypotheses of Theorem~\ref{thm:sg-tal:continuous-thm-6-6-8-rate} (either (a) Borel marks with coupling slot invariance, or (b) continuous marks with function-law slot invariance). For a set $s$ of $k$ sites let $Y_{N,k}$ be the
 density with respect to $\eta^{\otimes s}$ of the law of $(\sigma_i)_{i\in s}$ under the Gibbs measure (\texttt{dilutedJointDensity};
 \texttt{map\_tilted\_dilutedEnergy\_eq\_withDensity\_dilutedJointDensity} identifies it as that density). There is a constant $K$, depending only on $p$ and
 $\gamma_0$, such that for every $N$, every $\gamma\le\gamma_0$ and every set $s$ of $k$ sites there are a fixed point $\mu=T_\gamma\mu$ carried by $\mathcal D$
@@ -3917,7 +3922,7 @@ and i.i.d.\ densities $(X_i)_{i\in s}$ of law $\mu$, coupled with the disorder, 
 Let $(Y_i)$ be the one-site densities, the marginals of $Y_{N,k}$. Theorem~\ref{thm:sg-tal:continuous-thm-6-6-8-rate} couples $(Y_i)$ with $(X_i)$;
 gluing this coupling with the disorder (\texttt{exists\_coupling\_dilutedJointDensity\_le\_add}) and the triangle inequality bound the left-hand side by
 $\mathrm E\|Y_{N,k}-\bigotimes Y_i\|_1+\mathrm E\sum_i\|Y_i-X_i\|_1$, using (6.164) for the second term
-(\texttt{exists\_coupling\_lpPiProduct\_le\_add}). When $2k\le N$ and $p<N$ the first term is bounded by (6.159)
+(\texttt{exists\_coupling\_lpPiProduct\_le\_add}). For $p=1$ ($q=0$) the Gibbs measure is a product over the sites (\texttt{tilted\_pi\_dilutedEnergy\_unary}), so $Y_{N,k}=\bigotimes Y_i$ almost everywhere and the first term vanishes. For $p\ge2$, when $2k\le N$ and $p<N$ the first term is bounded by (6.159)
 (Theorem~\ref{thm:sg-tal:continuous-prop-6-6-7}), and \texttt{marginalProductBound\_le\_cube\_div} turns its constant into $K'k^3/N\cdot\mathrm Ee^{2S_\theta}$.
 When $k=0$ the first term is $0$. Otherwise $N<2k$ or $N\le p$, and the first term is at most $2\le 4pk^3/N$ because both densities have $L^1$ norm one.
 \end{proof}
@@ -3932,20 +3937,13 @@ $K(p,\gamma_0)$; the spin space is $\mathbb R$ with a probability $\eta$ and $\m
 (2) \emph{Lean's hypotheses and which are needed.} $K_1(p)=320p^3$, which implies both (6.62) and (6.66). The slot invariance of the mark law is needed:
 without it (6.152) is false for $k=1$ (Remark~\ref{rem:sg-tal:continuous-errata}). The bound $|\theta_t|\le S_\theta(t)$ with $S_\theta$ measurable is (6.134) with any measurable
 bound in place of the supremum; $\mathrm ES_\theta e^{4S_\theta}<\infty$ is implicit in the book's reading of (6.151) (a Lean integral of a non-integrable function is $0$), and
-the joint measurability of $(t,x)\mapsto\theta_t(x)$ is the implicit meaning of a random Borel function. \emph{Added hypothesis, kept:} the marks are continuous in the spins.
-The book does not assume it. Lean states the symmetry as the equality of the laws of the function-valued marks, $\nu\circ(\theta(\cdot)\circ\psi)^{-1}=\nu\circ\theta^{-1}$, and passes to
-the canonical model of the marks, whose evaluation map is jointly measurable only for marks continuous in the spins (Theorem~\ref{thm:sg-tal:continuous-solution-law});
-this is the only use of the continuity. The coupling form of the symmetry (Theorem~\ref{thm:sg-tal:continuous-solution}, \texttt{exists\_continuousSpinCost\_le\_of\_slot\_invariant})
-needs no continuity and no topology on the spin space; its packaging at the rate $k^3/N$ would repeat the arithmetic of \texttt{exists\_coupling\_siteDensities\_le\_div} with that
-theorem in place of \texttt{exists\_continuousSpinCost\_le\_of\_law} (no new mathematics) and is not done. A law-form statement for marks that are only Borel in the spins needs
+the joint measurability of $(t,x)\mapsto\theta_t(x)$ is the implicit meaning of a random Borel function. Both forms of the rate-$k^3/N$ theorems are now formalized:
+\texttt{exists\_coupling\_siteDensities\_le\_div\_of\_slot\_invariant} and \texttt{exists\_coupling\_dilutedJointDensity\_le\_div\_of\_slot\_invariant} assume no continuity of the marks and no topology on the spin space (Borel marks, matching the book, with the coupling form of slot invariance);
+\texttt{exists\_coupling\_siteDensities\_le\_div} and \texttt{exists\_coupling\_dilutedJointDensity\_le\_div} replace coupling slot invariance by the function-law form $\nu\circ(\theta(\cdot)\circ\psi)^{-1}=\nu\circ\theta^{-1}$ via the canonical model of continuous bounded marks (Theorem~\ref{thm:sg-tal:continuous-solution-law}), which is the only place continuity of $\theta_t$ enters. A law-form statement for marks that are only Borel in the spins needs
 the Gibbs densities to be measurable functions of the law of the mark, which is open here (Remark~\ref{rem:sg-tal:continuous-prop-646}(2)). The rate is in the per-clause model
 $\lambda\binom{N-1}{q}=\gamma$ of Exercise~6.2.3.
-The spin space is second countable metrizable with a countably generated $\sigma$-algebra containing the open sets: the topology is used for the joint measurability of
-the evaluation of continuous marks (Theorem~\ref{thm:sg-tal:continuous-solution-law}), and the countable generation for the separability of $L^1(\eta)$ and of every
-$L^1(\eta^{\otimes L})$. Earlier versions also assumed this separability and the second countability of $L^1(\eta)$ as instance hypotheses; they are now derived
-(a countable product of countably generated $\sigma$-algebras is countably generated, \texttt{MeasurableSpace.CountablyGenerated.pi}). The joint statement (6.152)
-is proved for $p\ge2$ because (6.159) is. For $p=1$ the Gibbs measure is a product over the sites, so $Y_{N,k}$ is the product of its marginals and (6.152)
-reduces to (6.165), which Lean proves for $p=1$; that companion is not formalized yet.
+The countable generation of the spin $\sigma$-algebra gives the separability of $L^1(\eta)$ and of every $L^1(\eta^{\otimes L})$ (\texttt{MeasurableSpace.CountablyGenerated.pi}).
+Both (6.165) and (6.152) now cover all $p\ge1$, including $p=1$ (where the Gibbs measure is a product over the sites and $Y_{N,k}$ equals the product of its marginals).
 (3) \emph{Shorter, stronger or supplied arguments.} (a) \emph{Finding (skipped step):} the book deduces (6.152) from (6.159) and (6.165) for every $N$ and $k$, but
 the proof of (6.159) removes $k$ sites from a system that must keep at least $k$ sites and a clause outside them. Lean uses (6.159) only for $2k\le N$ and $p<N$,
 and covers the remaining sizes by the diameter $2$ of the densities, which costs $4pk^3/N$. Theorem~6.6.8 likewise needs $N\ge p$ for its recursion; for $N<p$ the
@@ -3953,7 +3951,7 @@ same diameter bound applies. (b) \emph{Stronger:} the constant is uniform in the
 a measure on (disorder, densities) whose first marginal is the law of the disorder and whose second is $\mu^{\otimes k}$.
 (4) \emph{Differences recorded.} The fixed point $\mu$ is constructed, not taken from Theorem~6.6.1; since (6.151) implies (6.52), it is the unique fixed point of that
 theorem (\texttt{existsUnique\_continuousSpinOperator\_fixedPoint}). The sites are any finite linearly ordered set and $s$ any set of $k$ sites
-(not the first $k$). The continuity of the marks in the spins is an added hypothesis (2); errata section, item on Theorems~6.6.4 and~6.6.8.
+(not the first $k$). Continuity of the marks is needed only for the function-law form (2); the coupling-symmetry form assumes only jointly measurable marks.
 \end{remark}
 
 \begin{remark}[Erratum: the constant in (6.156) of Lemma 6.6.6 leaves the number of coordinates undefined]\label{rem:sg-tal:continuous-errata-6156}
