@@ -2028,7 +2028,11 @@ Let $\beta\ge0$ and let $(m_j)_{j\in J}$ be a finite family with $\min_j|s-m_j|\
 \[
 \log Z_N(\beta,h)\le\frac{\beta N\delta^2}2+\log\sum_j\exp\Big(\sum_i\log2\cosh(\beta(h_i+m_j))-\frac{\beta Nm_j^2}2\Big).
 \]
-For i.i.d.\ fields with a finite first moment this gives $N^{-1}\mathbb E\log Z_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+C+\sum_j\mathbb E\big|\frac1N\sum_if_j(h_i)-\mathbb Ef_j\big|$, where $f_j=\log2\cosh(\beta(\cdot+m_j))$ and $C\ge\Phi_{\mathrm{RS}}(m_j)$ for all $j$ (in Lean, the constant $S$); the last sum tends to $0$ (the $L^1$ law of large numbers).
+For i.i.d.\ fields with a finite first moment, with $f_j=\log2\cosh(\beta(\cdot+m_j))$ and a constant $C\ge\Phi_{\mathrm{RS}}(m_j)$ for all $j$ (the constant $S$ in Lean),
+\[
+\frac1N\mathbb E\log Z_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+C+\sum_j\mathbb E\Big|\frac1N\sum_if_j(h_i)-\mathbb Ef_j\Big| ,
+\]
+and the last sum tends to $0$ (the $L^1$ law of large numbers).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2095,8 +2099,11 @@ F_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+\Phi^*+\sum_{j\in J}\mathbb E\Big|\f
   \leanok
   \uses{def:inference-zk:interpolated-partition, thm:inference-zk:guerra-derivative}
 \zksource{Chapter 2, Section~2.3.1 and 2.3.2, source text lines~1461--1482 and 1523--1527}
-Let some configuration have $\sum_i\sigma_i=Nm$. Then $Z^{(m)}_t=e^{\beta Nm^2(1-t/2)}\sum_{\sum\sigma_i=Nm}e^{\beta\sum_i\sigma_ih_i}$, so $\partial_tN^{-1}\log Z^{(m)}_t=-\beta m^2/2$ exactly (the notes' ``the last equality to $0$ arises because we have restricted the magnetization'')
-and $N^{-1}\log Z^{(m)}_1=N^{-1}\log Z^{(m)}_0-\beta m^2/2$. Moreover, for every $y\in\mathbb R$,
+Let some configuration have $\sum_i\sigma_i=Nm$. Then
+\[
+Z^{(m)}_t=e^{\beta Nm^2(1-t/2)}\sum_{\sum_i\sigma_i=Nm}e^{\beta\sum_i\sigma_ih_i},\qquad\partial_t\frac1N\log Z^{(m)}_t=-\frac{\beta m^2}2
+\]
+exactly (the notes' ``the last equality to $0$ arises because we have restricted the magnetization''), so $N^{-1}\log Z^{(m)}_1=N^{-1}\log Z^{(m)}_0-\beta m^2/2$. Moreover, for every $y\in\mathbb R$,
 \[
 \frac1N\log Z^{(m)}_1(\beta,h)\le\frac1N\sum_i\log2\cosh(\beta h_i+y)-y\,m+\frac{\beta m^2}2 ,
 \]
@@ -2121,7 +2128,7 @@ Z^{(m)}_1\le e^{\beta Nm^2/2}e^{-yNm}\sum_{\sigma}e^{\sum_i\sigma_i(\beta h_i+y)
 Taking $N^{-1}\log$ gives the stated inequality.
 \end{proof}
 
-\begin{remark}[Relation to the smart path of Talagrand (Section~1.3)]\label{rem:inference-zk:smart-path-comparison}
+\begin{remark}[Relation to Talagrand's smart path (Section~1.3)]\label{rem:inference-zk:smart-path-comparison}
 \zksource{Chapter 2, Section~2.3.2}
 Guerra's interpolation for the random field Ising model is the same device as the smart path for the Sherrington--Kirkpatrick (SK) model of Definition~\ref{def:sg-tal:smart-path}: connect the interacting model to a decoupled one whose free entropy is explicit, so that the derivative is an explicit constant plus (or minus) a Gibbs average of a square, and drop the square. The two are compared term by term.
 \begin{itemize}

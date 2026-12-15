@@ -181,9 +181,60 @@ Still to do:
   `iSup_iInf_rfim_action_eq` only uses the tangent inequality and the stationarity of `Φ_RS`, so it carries over;
   the existence of `m̂` with `∇Λ(m̂) = m` (the large deviation function) needs surjectivity of the gradient of a
   strictly convex function onto the open simplex.
-- [ ] The theorem the notes only claim: `lim N⁻¹ 𝔼 log Z_N = sup_m Φ_RS(m)` (Section 2.3; by the Laplace principle
-  applied to the Hubbard--Stratonovich integral together with the law of large numbers for
-  `N⁻¹ ∑ log 2cosh(y + β h_i)`, uniformly in `y` since `log 2cosh` is `1`-Lipschitz).
+- [x] The theorem the notes only claim, `lim N⁻¹ 𝔼 log Z_N = sup_m Φ_RS(m)`: proved in Section 2.3 below (by Guerra's
+  interpolation and a finite cover of `[-1, 1]`, not by the Laplace principle).
+
+### Section 2.3 (Guerra's interpolation): done, audit, and open items (2026-12-15)
+
+Done (blueprint `sec:inference-zk:interpolation`, errata `rem:inference-zk:interpolation-gaps`, comparison with Talagrand
+`rem:inference-zk:smart-path-comparison` and `rem:sg-tal:rfim-comparison`):
+- `GuerraInterpolation.lean`: `rfimInterpolatedPartition` (endpoints `_zero`, `_one`, `_pos`), the `t`-derivative
+  `hasDerivAt_inv_mul_log_rfimInterpolatedPartition`, the lower bound
+  `inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition` (`β ≥ 0`, every `N ≠ 0`, `m`, `h`), and the
+  deterministic upper bound by a finite family of decoupled models, `log_rfimPartition_le` with helpers
+  `mean_field_energy_eq`, `exp_rfim_weight_le`.
+- `FreeEntropyLimit.lean`: `tendsto_inv_mul_integral_log_rfimPartition` (`N⁻¹ 𝔼 log Z_N → ⨆ m, Φ_RS(m)`, i.i.d. fields,
+  `Integrable id μ`, `0 ≤ β`) and `exists_tendsto_inv_mul_integral_log_rfimPartition_eq_iSup_iInf` (`0 < β`: the limit is
+  `Φ_RS(m*)`, `m*` solves the mean-field equation, and it equals `⨆ m ⨅ y G` in `EReal`).
+- `ConstrainedMagnetization.lean`: `rfimConstrainedPartition` (the notes' indicator version), the exact `t`-derivative
+  `-β m²/2`, and the Chernoff half of the Gärtner--Ellis step.
+- `ForMathlib/Probability/SampleMeanL1.lean`: `tendsto_integral_abs_inv_mul_sum_sub` (`L¹` law of large numbers for the
+  sample mean, from `strong_law_Lp`).
+
+Hypothesis audit (four questions):
+- `Integrable id μ`: needed (the Cauchy counterexample of `rem:inference-zk:replica-first-moment`; `log Z_N` and `Φ_RS`
+  are otherwise not integrable/finite); the notes' Gaussian fields satisfy it. `0 ≤ β` needed: for `β < 0`, `h = 0`
+  the limit is `log 2` but `sup Φ_RS = +∞`. `N ≠ 0` needed (`N⁻¹` junk at `N = 0`).
+- Removed in this pass: `Nonempty ι` (a consequence of the covering hypothesis at `s = -1`), any `β > 0` for the real
+  limit (only the `EReal` corollary needs it). `Measurable f` stays in the sample-mean lemma (see below).
+- Constrained statements keep `hne : ∃ σ, ∑ σ_i = N m` (the constrained sum is empty otherwise); not derived from
+  `|m| ≤ 1` and parity because no caller needs it. `exists_spins_sum_eq` would make it `∃ k ≤ N, N m = 2k - N`.
+- Not assumed by Lean, assumed by the notes: the constraint `S̄ = m` in the interpolation (the notes' `Z_1 ≡ Z_RFIM` is
+  false with the constraint; recorded in the errata remark).
+
+Duplicates found and removed this round: `SKDecoupled.decoupled_partition_function_eq` reproved the Ising product formula;
+it now follows from `sum_exp_sum_units_mul_eq_prod` (`GibbsMeasureNested.lean`), itself from the new
+`Real.sum_exp_sum_eq_prod_sum` (`ExpSumReplicas.lean`, shared with `sum_exp_sum_sum_eq_prod_prod_sum`);
+`abs_rfim_exponent_le` was private in `ReplicatedPartition.lean` and is now public in `SelfAveraging.lean`;
+the long `hZ` block of the upper bound became `mean_field_energy_eq` and `exp_rfim_weight_le`.
+
+Still to do (generalizations considered, none has a caller yet):
+- [ ] `tendsto_integral_abs_inv_mul_sum_sub`: drop `Measurable f` (use `hf.1.mk` and an a.e. equality of the coordinate
+  marginals) and allow vector-valued `f` in a Banach space `E`; move `integrable_comp_eval_pi` and
+  `integral_inv_mul_sum_comp_eval` to `ForMathlib` for an arbitrary measurable space and normed `E`.
+- [ ] The `EReal` corollary for `β = 0` (`ν = δ_0`, `m' = 0`, value `log 2`); the hypothesis `0 < β` can be `0 ≤ β`.
+- [ ] Convergence in probability (or `L²`) of `N⁻¹ log Z_N` to `sup Φ_RS`, by combining with `variance_rfim_free_entropy_le`
+  for Gaussian fields.
+- [ ] Non-identical per-site laws (needs uniform integrability of the fields).
+- [ ] A convex mean-field interaction `N F(S̄)` (e.g. `p`-spin) instead of `S̄² / 2`, by tangent lines and convex duality
+  (the proof only uses `F` convex and the decoupled comparison per cover element).
+- [ ] Potts/vector spins with a vector order parameter (needs the vector `iSup_iInf` item above).
+- [ ] The Gärtner--Ellis lower bound for the constrained free entropy (tilted measure, Chebyshev on a window, bad-event
+  control by the `L¹` law of large numbers; windows need width at least `2/N`).
+- Checks run for this block: module builds of the four new files; full tree build, `checkdecls`, axioms: see the report.
+  Blueprint: `print.tex` compiled twice with `xelatex` in a scratch copy (no overfull box or undefined reference from the
+  2.3 lines); converter unit tests: one failure remains, `check_nav_js` (`window is not defined` under Node 26.6.0 in
+  `book/typstverso/templates/html/book-nav.js`, a file this work did not touch).
 
 ## Done
 
