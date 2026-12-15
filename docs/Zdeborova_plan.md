@@ -7,24 +7,10 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
-### CI: the Talagrand book build overflows the Lean stack
-
-- [ ] `scripts/build_talagrand_book.sh home_page/talagrand` fails on push with
-  `Stack overflow detected. Aborting.` while evaluating 5208 `#check` commands in
-  `book/typstverso/ExportLean.lean`. Reproduce locally, find the cause, fix it. The same builder
-  makes the Zdeborova book, so it is checked too.
-
-### Section 1.4 (the cavity method) -- after Section 1.3
-
-- [ ] Search before writing: the one-added-spin identity, the dual formula (1.23), concentration
-  implying convergence of expectations, the Cesàro step.
-- [ ] (1.18) and the exact one-added-spin identities: `⟨S₀⟩` for `N + 1` spins, and `Z_{N+1}/Z_N`
-  with all finite-size factors (the notes' (1.21) drops them).
-- [ ] Under a unique maximizer: `⟨S₀⟩ → tanh (β (m* + h))`, the ratio limit, and (1.22).
-- [ ] (1.19) and the Cesàro step, with the existence of the ratio limit as a hypothesis.
-- [ ] (1.23): `max φ̃ = max φ` for `β ≥ 0`, equal values at fixed points.
-- [ ] Blueprint section and errata remarks (index in (1.19), direction of the Cesàro step,
-  (1.21) is a limit and not an identity, `β ≥ 0` in (1.23)).
+### The root build fails in `Assignment/FreeEnergy.lean`
+- [ ] `lake build LeanMachineLearning` fails there (from commit `8388e668`; the root import of it
+  came from a later `mk_all` run). The library builds without that one import. Waiting for the
+  owner of the file.
 
 ### Duplicates and generalizations found while searching for Section 1.4
 - [ ] The Curie--Weiss weight `β/(2N) (∑ σ)² + h ∑ σ` is written out in full in most files of
@@ -51,6 +37,17 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## Done
 
+- CI, stack overflow in the Talagrand book build: Lean's printer reused variable ids; fixed in
+  `book/typstverso/ExportLean.lean`. Both books now build in full locally (Talagrand about 135
+  minutes with 6 jobs, Zdeborová under 3).
+- Section 1.4: the one-added-spin identities (moved to the model-free `Gibbs/CavityIdentity.lean`),
+  (1.18), the exact `⟨S₀⟩` and `Z_{N+1}/Z_N`, a law of large numbers for functions of the
+  magnetization, `log (Z_{N+1}/Z_N) → Φ` for all real `β`, `h` (coexistence included),
+  `⟨S₀⟩ → m*` under a unique maximizer, the Cesàro step, blueprint section and four errata.
+  All new theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- Section 1.4, kept as is: `Fin N` (a ratio `Z_{N+1}/Z_N` is a statement about a sequence);
+  `max φ̃ = max φ` needs `β ≥ 0`. Appendix 1.C is not formalized: its conclusions are proved by
+  the route above.
 - Section 1.3: log-likelihood lemmas, Theorem 4 and Lemmas 3 and 4, the variational formula, the
   mean-field bounds, the Curie--Weiss ansatz with the corrected (1.17), blueprint section, errata.
   All new theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.

@@ -1204,6 +1204,158 @@ variational principle and not from the counting bounds. \emph{Differences} are l
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
 \end{remark}
 
+\subsection*{1.4 The cavity method}\label{sec:inference-zk:cavity}
+
+\medskip\noindent\textbf{Notation.} As in Section~1.2 the field is rescaled, $h'=\beta h$, and
+$E_N(\sigma)=\frac{\beta}{2N}M^2+h'M$ with $M=\sum_{i\le N}\sigma_i$ and $\bar S=M/N$. The partition
+function is $Z_N=\sum_{\sigma\in\{\pm1\}^N}e^{E_N(\sigma)}$, $\langle\cdot\rangle_N$ is the Gibbs mean, and
+$\phi(t)=\beta t^2/2+h't+H\big(\tfrac{1+t}{2}\big)$ on $[-1,1]$, where $H$ is the binary entropy. The new
+spin is written $S_0$.
+
+\begin{lemma}[Adding one Ising spin]\label{lem:inference-zk:cavity-spin}
+  \lean{SpinGlasses.integral_count_tilted_cavity_units,
+        SpinGlasses.integral_last_spin_count_tilted_snoc,
+        SpinGlasses.sum_exp_fin_snoc_cavity}
+  \leanok
+\zksource{Chapter 1, Section~1.4}
+Let the energy of $N+1$ spins be $A(\rho)+\varepsilon L(\rho)$, where $\rho$ are the first $N$ spins and
+$\varepsilon$ is the last one, with any functions $A$ and $L$. Write $\langle\cdot\rangle_A$ for the Gibbs
+mean of the energy $A$. Then the mean of the last spin is
+$\langle\sinh L\rangle_A/\langle\cosh L\rangle_A$, and the partition function is
+$2\sum_\rho e^{A(\rho)}\cosh L(\rho)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Sum over $\varepsilon=\pm1$.
+\end{proof}
+
+\begin{lemma}[The new spin in the Curie--Weiss model; (1.18)]\label{lem:inference-zk:cavity-curie-weiss}
+  \lean{SpinGlasses.curieWeiss_energy_snoc,
+        SpinGlasses.count_tilted_curieWeiss_snoc,
+        SpinGlasses.integral_last_spin_curieWeiss}
+  \leanok
+  \uses{lem:inference-zk:cavity-spin}
+\zksource{Chapter 1, Section~1.4, (1.18)}
+For every quadratic coefficient $c$,
+\[
+c\,(M+S_0)^2+h'(M+S_0)=\big(cM^2+h'M\big)+S_0\,(2cM+h')+c .
+\]
+With $c=\beta/(2N)$, which is $\beta'/(2(N+1))$ for $\beta'=\beta(N+1)/N$, the field on $S_0$ is
+$\beta\bar S+h'$. Hence, for every $N$, in the system of $N+1$ spins with this coefficient,
+\[
+\langle S_0\rangle=\frac{\langle\sinh(\beta\bar S+h')\rangle_N}{\langle\cosh(\beta\bar S+h')\rangle_N}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Expand the square and use $S_0^2=1$. Constants do not change a Gibbs measure, so
+Lemma~\ref{lem:inference-zk:cavity-spin} applies.
+\end{proof}
+
+\begin{theorem}[The ratio of partition functions; (1.20), (1.21)]\label{thm:inference-zk:cavity-ratio}
+  \lean{SpinGlasses.sum_exp_curieWeiss_succ_div}
+  \leanok
+  \uses{lem:inference-zk:cavity-curie-weiss}
+\zksource{Chapter 1, Section~1.4, (1.20), (1.21)}
+With both systems at the same $\beta$ and $r=N/(N+1)$,
+\[
+\frac{Z_{N+1}}{Z_N}
+=\Big\langle e^{\beta(1-r)/2}\;e^{-\beta r\bar S^2/2}\;2\cosh(\beta r\bar S+h')\Big\rangle_N .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Lemma~\ref{lem:inference-zk:cavity-spin} to the coefficient $\beta/(2(N+1))$ and divide by $Z_N$.
+\end{proof}
+
+\begin{theorem}[Law of large numbers for functions of the magnetization]\label{thm:inference-zk:cavity-lln}
+  \lean{SpinGlasses.tendsto_integral_comp_magnetization,
+        MeasureTheory.tendsto_integral_of_tendsto_measureReal_norm_sub_ge}
+  \leanok
+  \uses{thm:inference-zk:cw-concentration}
+\zksource{Chapter 1, Section~1.4, concentration of $\bar S$}
+Let $G_N\to G$ uniformly on $[-1,1]$, with $G$ continuous, and let $G=c$ at every maximizer of $\phi$. Then
+$\langle G_N(\bar S)\rangle_N\to c$. The maximizer need not be unique.
+\end{theorem}
+\begin{proof}
+  \leanok
+The set of $t\in[-1,1]$ with $|G(t)-c|\ge\varepsilon/2$ is compact and contains no maximizer, so $\phi$ stays
+a positive amount below its maximum there, and its Gibbs mass tends to $0$
+(\texttt{tendsto\_gibbs\_mass\_of\_lt}). Bounded random variables that concentrate at $c$ have means tending
+to $c$.
+\end{proof}
+
+\begin{theorem}[Free entropy by the cavity method; (1.19), (1.22)]\label{thm:inference-zk:cavity-free-entropy}
+  \lean{SpinGlasses.tendsto_log_sum_exp_curieWeiss_succ_sub,
+        Filter.Tendsto.div_natCast_of_tendsto_sub}
+  \leanok
+  \uses{thm:inference-zk:cavity-ratio, thm:inference-zk:cavity-lln, prop:inference-zk:cavity-phi-tilde}
+\zksource{Chapter 1, Section~1.4, (1.19), (1.22), (1.23)}
+For all real $\beta$ and $h'$,
+\[
+\log Z_{N+1}-\log Z_N\;\longrightarrow\;\Phi=\max_{[-1,1]}\phi ,
+\]
+so that at every maximizer $m^*$, $\Phi=-\beta m^{*2}/2+\log\big(2\cosh(\beta m^*+h')\big)$. By Cesàro,
+convergence of these increments gives $N^{-1}\log Z_N\to\Phi$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The integrand of Theorem~\ref{thm:inference-zk:cavity-ratio} converges uniformly to
+$G(t)=e^{-\beta t^2/2}\,2\cosh(\beta t+h')$, and $G=e^{\Phi}$ at every maximizer by
+Proposition~\ref{prop:inference-zk:cavity-phi-tilde}. Apply Theorem~\ref{thm:inference-zk:cavity-lln} and take
+logarithms.
+\end{proof}
+
+\begin{theorem}[The mean-field equation from the new spin]\label{thm:inference-zk:cavity-mean-field}
+  \lean{SpinGlasses.tendsto_integral_last_spin_curieWeiss,
+        Real.eq_tanh_of_isMaxOn_sq_add_binEntropy}
+  \leanok
+  \uses{lem:inference-zk:cavity-curie-weiss, thm:inference-zk:cavity-lln}
+\zksource{Chapter 1, Section~1.4}
+Every maximizer $m$ of $\phi$ satisfies $m=\tanh(\beta m+h')$. If the maximizer is unique, then
+$\langle S_0\rangle\to m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the first claim put $s=\tanh(\beta m+h')$. Since $s$ maximizes $t\mapsto(\beta m+h')t+H((1+t)/2)$,
+concavity of the entropy shows that moving from $m$ towards $s$ increases $\phi$ at first order unless
+$m=s$; no derivative is used. For the second, apply Theorem~\ref{thm:inference-zk:cavity-lln} to
+$\sinh(\beta\bar S+h')$ and $\cosh(\beta\bar S+h')$ in Lemma~\ref{lem:inference-zk:cavity-curie-weiss}.
+\end{proof}
+
+\begin{proposition}[The two variational functions; (1.23)]\label{prop:inference-zk:cavity-phi-tilde}
+  \lean{Real.sq_add_mul_add_binEntropy_le,
+        Real.sq_add_mul_add_binEntropy_tanh,
+        Real.tanh_mul_add_eq_of_isMaxOn}
+  \leanok
+\zksource{Chapter 1, Section~1.4, (1.23) and Figure~1.6}
+Let $\tilde\phi(s)=-\beta s^2/2+\log\big(2\cosh(\beta s+h')\big)$. For all real $\beta$: $\phi\le\tilde\phi$ on
+$[-1,1]$, and $\phi(m)=\tilde\phi(m)$ whenever $m=\tanh(\beta m+h')$. If $\beta\ge0$, then
+$\max_{\mathbb R}\tilde\phi=\max_{[-1,1]}\phi$.
+\end{proposition}
+\begin{proof}
+  \leanok
+For all $t\in[-1,1]$ and $s\in\mathbb R$,
+\[
+\phi(t)\le\tilde\phi(s)+\beta(t-s)^2/2,\qquad\text{with equality at }t=\tanh(\beta s+h').
+\]
+Take $s=t$ for the inequality and $s=t=m$ for the equality. For $\beta\ge0$ the equality gives
+$\tilde\phi(s)\le\phi(\tanh(\beta s+h'))\le\max\phi$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~1.4]\label{rem:inference-zk:cavity-comparison}
+\zksource{Chapter 1, Section~1.4}
+\emph{Hypotheses.} The notes \emph{assume} that $\bar S$ concentrates; here concentration is proved
+(\texttt{tendsto\_gibbs\_mass\_of\_lt}). The notes assume $\beta\ge0$; all statements hold for every real $\beta$
+except $\max\tilde\phi=\max\phi$. \emph{Stronger conclusions.} The identities for $\langle S_0\rangle$ and
+$Z_{N+1}/Z_N$ are exact at every $N$, and the limit of $\log(Z_{N+1}/Z_N)$ also holds at phase coexistence.
+\emph{Method.} Concentration is obtained from the counting bounds of Section~1.2.1, so the cavity method
+gives a second route to the value of $\Phi$, not to concentration. \emph{Not formalized:} the rigorous cavity
+argument of Appendix~1.C, whose conclusions are obtained here by the route above. \emph{Differences} are
+listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=26}{Source passage}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[Point events in Theorem~3]\label{rem:inference-zk:ge-point-events}
@@ -1324,4 +1476,40 @@ the integral runs over $\{\mathcal P>0\}$, so it equals $\mathcal Q(\mathcal P>0
 $\mathcal Q$ gives no mass to $\{\mathcal P=0\}$. The conclusion of the lemma is unchanged; the Lean proof is
 Mathlib's (\texttt{klDiv\_eq\_zero\_iff}).
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
+\end{remark}
+
+\begin{remark}[(1.19): the sum, and what Cesàro gives]\label{rem:inference-zk:cavity-cesaro}
+\zksource{Chapter 1, Section~1.4, (1.19)}
+\emph{Printed:} $\frac1N\log Z_N=\frac1N\sum_{n=0}^{N}\log\frac{Z_{n+1}}{Z_n}$, hence
+$\Phi=\lim\log(Z_{N+1}/Z_N)$. \emph{Correct:} the sum ends at $n=N-1$, with $Z_0=1$. Cesàro's lemma gives one
+direction only: \emph{if} $\log(Z_{N+1}/Z_N)$ converges, then $N^{-1}\log Z_N$ has the same limit
+(\texttt{Filter.Tendsto.div\_natCast\_of\_tendsto\_sub}). The existence of the limit of the ratio is a
+separate fact; for this model it is Theorem~\ref{thm:inference-zk:cavity-free-entropy}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=27}{Source passage}.
+\end{remark}
+
+\begin{remark}[(1.21) holds up to a factor $1+o(1)$]\label{rem:inference-zk:cavity-ratio-error}
+\zksource{Chapter 1, Section~1.4, (1.21)}
+\emph{Printed:} $Z_{N+1}/Z_N=\langle e^{-\beta\bar S^2/2}\,2\cosh(\beta\bar S+h')\rangle_{N}$. \emph{Correct:}
+this is not an equality at finite $N$. The exact formula is Theorem~\ref{thm:inference-zk:cavity-ratio}; the
+printed one is obtained by replacing $r=N/(N+1)$ with $1$. Already at $N=1$ and $h'=0$ the two sides differ
+when $\beta\ne0$.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=27}{Source passage}.
+\end{remark}
+
+\begin{remark}[(1.23) needs $\beta\ge0$]\label{rem:inference-zk:cavity-negative-beta}
+\zksource{Chapter 1, Section~1.4, (1.23)}
+\emph{Printed:} $\Phi=\max_m\tilde\phi(m)$. \emph{Correct:} this holds for $\beta\ge0$. For $\beta<0$ one has
+$\tilde\phi(s)\ge-\beta s^2/2+\log2\to+\infty$, so there is no maximum. The equality of $\tilde\phi$ and $\phi$
+at the solutions of $m=\tanh(\beta m+h')$ holds for every $\beta$, so (1.22) is unaffected.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=28}{Source passage}.
+\end{remark}
+
+\begin{remark}[The Legendre transform of $\Phi$ gives the convex envelope]
+  \label{rem:inference-zk:cavity-legendre}
+\zksource{Chapter 1, Section~1.4, after (1.23)}
+\emph{Printed:} the Legendre transform of $\Phi(\beta,h)$ gives back the large deviation function $\phi$.
+\emph{Correct:} it gives the convex envelope of the rate function. The two agree for $\beta\le1$, and differ at
+$m=0$ for $\beta>1$. See Theorem~\ref{thm:inference-zk:cw-convex-envelope}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=28}{Source passage}.
 \end{remark}
