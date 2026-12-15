@@ -18,7 +18,8 @@ public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 Let `g` be a Gaussian process indexed by a finite measure space `(S, G)`, with `𝔼 g(s)² ≤ v`, and
 let `X = log ∫ exp (g s) dG(s)`. Sums over finitely many sample points approximate `X` almost surely
 (strong law of large numbers), so estimates for finite Gaussian families pass to `X`. A countable
-set with summable weights is the special case of an atomic measure. The process need not be centered.
+set with summable weights is the special case of an atomic measure. The process need not be
+centered.
 
 ## Main declarations
 
