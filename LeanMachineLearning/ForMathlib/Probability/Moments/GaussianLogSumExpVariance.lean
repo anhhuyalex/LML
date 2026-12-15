@@ -36,7 +36,7 @@ For the random field Ising model, `y` is the vector of fields, `v σ = β σ` an
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory
-open scoped RealInnerProductSpace
+open scoped RealInnerProductSpace NNReal
 
 section Gradient
 
@@ -87,7 +87,7 @@ end Gradient
 
 namespace ProbabilityTheory
 
-variable {α : Type*} [Fintype α] [Nonempty α]
+variable {α : Type*} [Fintype α]
 variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [MeasurableSpace F] [BorelSpace F]
@@ -100,10 +100,15 @@ theorem variance_log_sum_exp_inner_le (c : α → ℝ) (v : α → F) {R : ℝ} 
     (m : F) (T : E →L[ℝ] F) :
     Var[fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫));
         (stdGaussian E).map (fun x => m + T x)] ≤ ‖T‖ ^ 2 * R ^ 2 := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · have h0 : (fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫))) = 0 := by
+      funext y; simp
+    rw [h0, variance_zero]
+    positivity
   set f : F → ℝ := fun y => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫)) with hf
   have hcd : ContDiff ℝ 1 f := contDiff_log_sum_exp_inner c v
   have hR : 0 ≤ R := by
-    obtain ⟨a⟩ := ‹Nonempty α›
+    obtain ⟨a⟩ := hα
     exact (norm_nonneg _).trans (hv a)
   have hbd : ∀ y, ‖fderiv ℝ f y‖ ≤ R := norm_fderiv_log_sum_exp_inner_le c v hv
   have hlip : LipschitzWith ⟨R, hR⟩ f :=
@@ -132,12 +137,17 @@ theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ
     (s : α → κ → ℝ) {R : ℝ} (hs : ∀ a, ∑ i, s a i ^ 2 ≤ R ^ 2) (v : ℝ≥0) :
     Var[fun y : κ → ℝ => Real.log (∑ a, Real.exp (c a + ∑ i, s a i * y i));
         Measure.pi fun _ : κ => gaussianReal 0 v] ≤ v * R ^ 2 := by
+  rcases isEmpty_or_nonempty α with hα | hα
+  · have h0 : (fun y : κ → ℝ => Real.log (∑ a, Real.exp (c a + ∑ i, s a i * y i))) = 0 := by
+      funext y; simp
+    rw [h0, variance_zero]
+    positivity
   set f : EuclideanSpace ℝ κ → ℝ := fun y =>
     Real.log (∑ a, Real.exp (c a + ⟪WithLp.toLp 2 (s a), y⟫)) with hf
   have hfy : (fun y : κ → ℝ => Real.log (∑ a, Real.exp (c a + ∑ i, s a i * y i))) =
       f ∘ WithLp.toLp 2 := by
     ext y
-    simp only [hf, Function.comp_apply, PiLp.inner_apply, WithLp.ofLp_toLp, RCLike.inner_apply,
+    simp only [hf, Function.comp_apply, PiLp.inner_apply, RCLike.inner_apply,
       conj_trivial]
     simp [mul_comm]
   have hvn : ∀ a, ‖WithLp.toLp 2 (s a)‖ ≤ |R| := fun a => by
@@ -146,7 +156,7 @@ theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ
     simpa [sq_abs] using hs a
   have hT : ‖(Real.sqrt v : ℝ) • (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))‖ ≤
       Real.sqrt v := by
-    refine (norm_smul_le _ _).trans ?_
+    refine (norm_smul_le (Real.sqrt v) (ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ))).trans ?_
     rw [Real.norm_of_nonneg (Real.sqrt_nonneg _)]
     exact mul_le_of_le_one_right (Real.sqrt_nonneg _) ContinuousLinearMap.norm_id_le
   have hmeas : AEMeasurable (WithLp.toLp 2 : (κ → ℝ) → EuclideanSpace ℝ κ)
@@ -157,11 +167,11 @@ theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ
   rw [hfy, ← variance_map hfm hmeas, map_toLp_pi_gaussianReal]
   have h := variance_log_sum_exp_inner_le (E := EuclideanSpace ℝ κ) c
     (fun a => WithLp.toLp 2 (s a)) hvn 0 ((Real.sqrt v : ℝ) • ContinuousLinearMap.id ℝ _)
-  simp only [zero_add, ContinuousLinearMap.smul_apply, ContinuousLinearMap.id_apply] at h
+  simp only [zero_add, smul_apply, ContinuousLinearMap.id_apply] at h
   refine h.trans ?_
   calc ‖(Real.sqrt v : ℝ) • ContinuousLinearMap.id ℝ (EuclideanSpace ℝ κ)‖ ^ 2 * |R| ^ 2
       ≤ Real.sqrt v ^ 2 * |R| ^ 2 := by
-        gcongr
-    _ = v * R ^ 2 := by rw [Real.sq_sqrt v.2, sq_abs]
+        exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hT 2) (sq_nonneg _)
+    _ = v * R ^ 2 := by rw [Real.sq_sqrt (NNReal.coe_nonneg v), sq_abs]
 
 end ProbabilityTheory

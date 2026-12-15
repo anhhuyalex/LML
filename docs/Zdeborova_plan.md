@@ -73,6 +73,47 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
   `ForMathlib/Algebra/BigOperators/HypercubeProduct.lean` first (keeping the old name as an alias
   would be a parallel name; migrate callers instead).
 
+### Hypothesis audit and further generalizations (Sections 1.5--2.1, 2026-12-15)
+
+Audit: every Lean hypothesis of the theorems added for Sections 1.5, 1.6, Appendix 1.A--1.C and 2.1
+was compared with the notes. Hypotheses that the notes derive or that the proof does not need were
+removed:
+- `abs_integral_sinh_div_integral_cosh_sub_tanh_le`: `MemLp X 2` is now derived from `|X| ≤ 1`; only
+  measurability remains. The Curie--Weiss corollary needs no hypothesis.
+- Lemma 5 (`ReweightedMean.lean`): `MemLp W 2` is now derived from `|W - c| ≤ D`, `D ∈ L²`.
+- `Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff`: `1 < β` weakened to `0 < β`.
+- `variance_log_sum_exp_inner_le` and the i.i.d. version: `Nonempty α` removed (empty sum gives `log 0 = 0`).
+Kept: `|t| ≤ 1` in the dual entropy and `|m| ≤ 1` in the action (real `⨅` of an unbounded-below family
+is `0`); `0 ≤ L` and `0 < a` in Lemma 5 (`L < 0` forces `W = c`, so the bound is true but needs a separate
+argument; `a > 0` is the book's `cosh ≥ 1`); `0 < N` in Exercise 1.1 (equality at `N = 0`).
+The assumptions of `tendsto_integral_last_spin_curieWeiss` (`hmax`, `huniq`) are the notes' "if `S̄`
+concentrates"; the concentration itself is derived in `Concentration.lean`, not assumed.
+
+- [ ] **Self-averaging beyond Gaussian fields.** `variance_log_sum_exp_inner_le` holds for any Gaussian
+  law on any finite-dimensional inner product space. Next: (i) the Gaussian concentration form
+  `P(|F - 𝔼F| > t) ≤ 2 exp (-t² / (2 ‖T‖² R²))` (the notes' "exponentially low", `GaussianConvexConcentration.lean`
+  has the machinery); (ii) fields with a general covariance `Γ` (`T = Γ^{1/2}`) and a non-centred mean `m`,
+  already allowed by the lemma but not stated for `Measure.pi`; (iii) non-Gaussian i.i.d. fields
+  (Efron--Stein: `Var ≤ ∑ᵢ 𝔼 Var_i`, Exercise 2.1), which needs the bounded-difference form
+  `|F(h) - F(h')| ≤ β |h_i - h'_i|`; (iv) a spin system on any finite set (Potts, Hopfield patterns)
+  is already covered by `α` arbitrary.
+- [ ] **Theorem 5 and Lemma 5 in higher dimension.** Vector `X` in a Hilbert space with the linear form
+  `⟪w, X⟫`; replace `tanh` by the softmax for `q`-state spins (Potts cavity, Exercise 1.6 (c)).
+- [ ] **Free energy density.** `FreeEnergyDensity.*` is stated for `exp (-β H x)` on a finite type. Extend to
+  a measure (`TiltedZeroTemperature.lean` has the derivative `hasDerivAt_log_integral_exp_neg_mul`) so that
+  continuous spins and Gaussian models are covered.
+- [ ] **Duplicates seen while searching for Section 2.1.**
+  (1) `SpinGlasses.integral_sq_sub_integral_le_of_log_sum_exp` (`Gaussian/LogSumExpConcentration.lean`,
+  Panchenko Theorem 1.2, `Var ≤ 2 v`, proved by interpolation) is implied, with the better constant `v`,
+  by `variance_log_sum_exp_inner_le` once a centred Gaussian vector is written as `g a = ⟪v a, x⟫`
+  (`GaussianCholesky.lean`). Derive it and shorten the interpolation file where the sub-Gaussian bound is
+  not needed. (2) `Real.one_add_tanh_div_two_eq_sigmoid` and `Optimization/Renormalization/Activation.lean`
+  `logistic_eq_half_add_half_tanh` state the same identity; migrate the latter to the former.
+  (3) `map_pi_eq_stdGaussian` is rescaled by hand in `StdGaussianDirection.lean` and `ExpSq.lean`; use
+  `map_toLp_pi_gaussianReal`. (4) The Gaussian Poincaré inequality had no caller before Theorem 7;
+  `SKVariance`-type bounds elsewhere (`Perceptron/EmpiricalVariance.lean`) could use
+  `variance_log_sum_exp_sum_mul_pi_gaussianReal_le`.
+
 ### Generalizing the Section 1.6 / Appendix results (review of own theorems)
 
 - [x] **Lemma 5 with a dominating function.** *Done:* `abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq`

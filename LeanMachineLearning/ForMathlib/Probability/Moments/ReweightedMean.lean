@@ -30,18 +30,27 @@ open MeasureTheory ProbabilityTheory
 namespace MeasureTheory
 
 /-- **Reweighting by a concentrated weight** (Krzakala--Zdeborová, Lemma 5): for `|O| ≤ C`,
-`a ≤ W` and `|W - c| ≤ D` with `W`, `D` square integrable,
+`a ≤ W` and `|W - c| ≤ D` with `W` measurable and `D` square integrable (so `W` is too),
 `|∫ O W / ∫ W - ∫ O| ≤ C √(∫ D²) / a`. The dominating function `D` is the only place where the
 random variable `X` of the book enters (see `abs_integral_mul_div_integral_sub_integral_le`). -/
 theorem abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq {Ω : Type*}
     [MeasurableSpace Ω] {ν : Measure Ω} [IsProbabilityMeasure ν] {O W D : Ω → ℝ} {C a c : ℝ}
-    (hO : AEStronglyMeasurable O ν) (hOC : ∀ᵐ ω ∂ν, |O ω| ≤ C) (hW : MemLp W 2 ν)
-    (hD : MemLp D 2 ν) (ha : 0 < a) (hWa : ∀ᵐ ω ∂ν, a ≤ W ω)
+    (hO : AEStronglyMeasurable O ν) (hOC : ∀ᵐ ω ∂ν, |O ω| ≤ C)
+    (hWm : AEStronglyMeasurable W ν) (hD : MemLp D 2 ν) (ha : 0 < a) (hWa : ∀ᵐ ω ∂ν, a ≤ W ω)
     (hWD : ∀ᵐ ω ∂ν, |W ω - c| ≤ D ω) :
     |(∫ ω, O ω * W ω ∂ν) / ∫ ω, W ω ∂ν - ∫ ω, O ω ∂ν| ≤ C * √(∫ ω, D ω ^ 2 ∂ν) / a := by
   have hC : 0 ≤ C := by
     obtain ⟨ω, hω⟩ := hOC.exists
     exact (abs_nonneg _).trans hω
+  -- square integrability of `W` is a consequence of `|W - c| ≤ D`
+  have hW : MemLp W 2 ν := by
+    have h1 : MemLp (fun ω => W ω - c) 2 ν := MemLp.of_le hD (hWm.sub aestronglyMeasurable_const)
+      (hWD.mono fun ω h => by
+        rw [Real.norm_eq_abs, Real.norm_eq_abs]
+        exact h.trans (le_abs_self _))
+    refine (h1.add (memLp_const c)).congr_norm hWm ?_
+    filter_upwards with ω
+    simp
   have hO2 : MemLp O 2 ν := MemLp.of_bound hO C (hOC.mono fun ω h => by simpa using h)
   have hcov := abs_integral_mul_sub_integral_mul_integral_le (ν := ν) (φ := fun _ => C) hO
     (memLp_const C) (hW.sub (memLp_const c)) hOC
@@ -86,8 +95,9 @@ Lemma 5, (1.32)): for `|O| ≤ C`, `a ≤ W`, `|W - c| ≤ L |X - 𝔼 X|` and `
 `|∫ O W / ∫ W - ∫ O| ≤ C L √Var X / a`. -/
 theorem abs_integral_mul_div_integral_sub_integral_le {Ω : Type*} [MeasurableSpace Ω]
     {ν : Measure Ω} [IsProbabilityMeasure ν] {O W X : Ω → ℝ} {C L a c : ℝ}
-    (hO : AEStronglyMeasurable O ν) (hOC : ∀ᵐ ω ∂ν, |O ω| ≤ C) (hW : MemLp W 2 ν)
-    (hX : MemLp X 2 ν) (hL : 0 ≤ L) (ha : 0 < a) (hWa : ∀ᵐ ω ∂ν, a ≤ W ω)
+    (hO : AEStronglyMeasurable O ν) (hOC : ∀ᵐ ω ∂ν, |O ω| ≤ C)
+    (hWm : AEStronglyMeasurable W ν) (hX : MemLp X 2 ν) (hL : 0 ≤ L) (ha : 0 < a)
+    (hWa : ∀ᵐ ω ∂ν, a ≤ W ω)
     (hWX : ∀ᵐ ω ∂ν, |W ω - c| ≤ L * |X ω - ∫ x, X x ∂ν|) :
     |(∫ ω, O ω * W ω ∂ν) / ∫ ω, W ω ∂ν - ∫ ω, O ω ∂ν| ≤ C * L * √(Var[X; ν]) / a := by
   have hD : MemLp (fun ω => L * |X ω - ∫ x, X x ∂ν|) 2 ν :=
@@ -96,7 +106,7 @@ theorem abs_integral_mul_div_integral_sub_integral_le {Ω : Type*} [MeasurableSp
     rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable, ← integral_const_mul]
     exact integral_congr_ae (Filter.Eventually.of_forall fun ω => by
       simp only [mul_pow, sq_abs])
-  have := abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq hO hOC hW hD ha hWa hWX
+  have := abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq hO hOC hWm hD ha hWa hWX
   rwa [hint, Real.sqrt_mul (sq_nonneg L), Real.sqrt_sq hL, ← mul_assoc] at this
 
 end MeasureTheory

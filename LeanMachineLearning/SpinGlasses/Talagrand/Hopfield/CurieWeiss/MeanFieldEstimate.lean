@@ -41,6 +41,6 @@ theorem abs_integral_last_spin_curieWeiss_sub_tanh_le (β h : ℝ) (N : ℕ) :
   have hb : ∀ ρ : Fin N → ℤˣ, |(∑ i, ((ρ i : ℤ) : ℝ)) / N| ≤ 1 := fun ρ => by
     simpa using abs_le.2 (by simpa using sum_spins_div_card_mem_Icc ρ)
   exact abs_integral_sinh_div_integral_cosh_sub_tanh_le β h
-    (MemLp.of_discrete) (Filter.Eventually.of_forall hb)
+    (MemLp.of_discrete (p := 2)).aestronglyMeasurable (Filter.Eventually.of_forall hb)
 
 end SpinGlasses

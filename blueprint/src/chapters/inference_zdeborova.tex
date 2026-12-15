@@ -1542,12 +1542,12 @@ $e^{x}/(e^{x}+e^{-x})=(1+\tanh x)/2$.
   \lean{Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff}
   \leanok
 \zksource{Chapter 1, Appendix~1.B, source text lines~1133--1140}
-For $\beta>1$, the equation $x=\tanh(\beta(x+h))$ has a double root $x$ (a root where the slope of
+For $\beta>0$ (the notes state $\beta>1$), the equation $x=\tanh(\beta(x+h))$ has a double root $x$ (a root where the slope of
 $x\mapsto\tanh(\beta(x+h))$ equals $1$, i.e.\ $\beta(1-x^2)=1$) exactly when
 \[
 x^2=1-\frac1\beta,\qquad h=\frac{\operatorname{artanh}x}\beta-x .
 \]
-For $x=-\sqrt{1-1/\beta}$ this is $h_{\mathrm{sp}}=\sqrt{1-1/\beta}-\operatorname{artanh}\big(\sqrt{1-1/\beta}\big)/\beta>0$.
+For $0<\beta<1$ there is no solution and for $\beta=1$ only $x=h=0$. For $\beta>1$ and $x=-\sqrt{1-1/\beta}$ this is $h_{\mathrm{sp}}=\sqrt{1-1/\beta}-\operatorname{artanh}\big(\sqrt{1-1/\beta}\big)/\beta>0$.
 \end{proposition}
 \begin{proof}
   \leanok
@@ -1560,7 +1560,8 @@ The slope condition is $x^2=1-1/\beta$. From $x=\tanh(\beta(x+h))$ one gets $\be
         MeasureTheory.abs_integral_mul_div_integral_sub_integral_le}
   \leanok
 \zksource{Chapter 1, Appendix~1.C, source text lines~1152--1186}
-Let $\nu$ be a probability measure, $|O|\le C$, $W\ge a>0$ and $|W-c|\le D$ with $W,D$ square integrable. Then
+Let $\nu$ be a probability measure, $|O|\le C$ measurable, $W\ge a>0$ measurable and $|W-c|\le D$ with $D$ square
+integrable ($W$ is then square integrable too). Then
 $\big|\int OW/\!\int W-\int O\big|\le C\sqrt{\int D^2}/a$. In particular, if $|W-c|\le L|X-\mathbb EX|$, the
 bound is $CL\sqrt{\operatorname{Var}X}/a$.
 \end{lemma}
@@ -1577,7 +1578,7 @@ Cauchy--Schwarz bound of the covariance and $\int W\ge a$.
         SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le}
   \leanok
 \zksource{Chapter 1, Appendix~1.C, source text lines~1192--1212}
-For a square integrable $X$ with $|X|\le1$ and all real $\beta,h$,
+For a measurable $X$ with $|X|\le1$ almost surely (hence square integrable) and all real $\beta,h$,
 \[
 \Big|\frac{\int\sinh(\beta X+h)}{\int\cosh(\beta X+h)}-\tanh\big(\beta\,\mathbb EX+h\big)\Big|
 \le2|\beta|\cosh(|\beta|+|h|)\sqrt{\operatorname{Var}X}.
@@ -1613,16 +1614,98 @@ The tilted mean is the derivative of the cumulant generating function, and the t
 derivative (Mathlib's \texttt{variance\_tilted\_mul}). Integrate the second derivative; the tilted mean lies in $[-B,B]$.
 \end{proof}
 
+\begin{proposition}[Appendix~1.A: free energy, energy and entropy densities; (1.26)--(1.28)]\label{prop:inference-zk:free-energy-density}
+  \lean{FreeEnergyDensity.hasDerivAt_free_energy_density,
+        FreeEnergyDensity.free_energy_density_eq_energy_sub_entropy_div,
+        FreeEnergyDensity.sq_mul_deriv_free_energy_density,
+        FreeEnergyDensity.hasDerivAt_neg_log_partition_div}
+  \leanok
+\zksource{Chapter 1, Appendix~1.A, source text lines~1039--1052}
+Let $\Omega$ be finite, $H:\Omega\to\mathbb R$, $n\in\mathbb R$, $Z(\beta)=\sum_xe^{-\beta H(x)}$,
+$f(\beta)=-\log Z(\beta)/(\beta n)$ and $e(\beta)=\langle H\rangle_\beta/n$. Then for $\beta\neq0$:
+$e=\partial_\beta(\beta f)$ (1.27); the entropy density $s=\beta^2f'$ equals $(\log Z+\beta\langle H\rangle_\beta)/n$,
+the Gibbs entropy per site; and $f=e-s/\beta$ (1.28).
+\end{proposition}
+\begin{proof}
+  \leanok
+$\beta f=-\log Z/n$ and $(\log Z)'=-\langle H\rangle$ (Mathlib's \texttt{HasDerivAt.log} on the partition sum), so
+$e=\partial_\beta(\beta f)$. The quotient rule gives $f'=(e-f)/\beta$, which is (1.28) after multiplying by $\beta^2$.
+\end{proof}
+
 \begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
 \zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
 \emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
-$|X|\le1$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
-\emph{Stronger conclusions.} Theorem~5 has an explicit constant. \emph{Not formalized.} Exercises~1.2--1.4 and 1.6
-(Laplace's method is Mathlib's \texttt{integral\_gaussian}; Metropolis--Hastings detailed balance; Potts model), the
+measurable $|X|\le1$ (square integrability is derived, not assumed); the spinodal lemma holds for every $\beta>0$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
+\emph{Stronger conclusions.} Theorem~5 has an explicit constant. \emph{Not formalized.} Exercises~1.3, 1.4 and 1.6
+(the complex saddle point; Metropolis--Hastings, set aside by agreement; the Potts model), the
 mean-field dynamics of Exercise~1.5 (b), the complex saddle point of Exercise~1.3, Theorem~6 as printed (the
 limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2), and the Taylor expansion and
-critical slowing down of Appendix~1.B. Appendix~1.A, (1.27)--(1.28): the identity $f=e-s/\beta$ was checked by hand against the
-derivative of the log-partition function but is not stated as a theorem (see the plan). \emph{Differences} are listed in the errata.
+critical slowing down of Appendix~1.B. Appendix~1.A, (1.27)--(1.28): Proposition~\ref{prop:inference-zk:free-energy-density}. Exercise~1.2 (Laplace's
+method) is Theorem~\ref{thm:inference-zk:laplace-method}, with $\int e^{-t^2}=\sqrt\pi$ from Mathlib's \texttt{integral\_gaussian}. \emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\subsection*{2.1 Self-averaging and concentration}\label{sec:inference-zk:self-averaging}
+
+Chapter~2 adds i.i.d.\ Gaussian fields $h_i\sim\mathcal N(0,\Delta)$ to the Curie--Weiss Hamiltonian,
+$\mathcal H_N(s,h)=-\frac N2\big(\sum_is_i/N\big)^2-\sum_ih_is_i$. With the weight $e^{-\beta\mathcal H_N}$ the free
+entropy density is $\Phi_N(h,\beta)=\log Z_N(\beta,h)/N$. The only result of Section~2.1 is Theorem~7. Its proof
+in the notes is the Gaussian Poincar\'e inequality; here the inequality is applied to the log-partition function
+of any finite family of energies that are linear in the Gaussian field, of which the random field Ising model is
+an instance.
+
+\begin{theorem}[Gaussian log-partition functions are almost Lipschitz]\label{thm:inference-zk:gaussian-log-partition-variance}
+  \lean{hasFDerivAt_log_sum_exp_inner, norm_fderiv_log_sum_exp_inner_le,
+        ProbabilityTheory.variance_log_sum_exp_inner_le,
+        ProbabilityTheory.map_toLp_pi_gaussianReal,
+        ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le}
+  \leanok
+\zksource{Chapter 2, Section~2.1, proof of Theorem~7}
+Let $\alpha$ be finite and nonempty, $c:\alpha\to\mathbb R$, and $s_a\in\mathbb R^\kappa$ with
+$\sum_i s_{a,i}^2\le R^2$. For $y$ with independent $\mathcal N(0,v)$ coordinates,
+\[
+\operatorname{Var}\Big[\log\sum_{a}\exp\Big(c_a+\sum_is_{a,i}y_i\Big)\Big]\le v\,R^2 .
+\]
+More generally, for any Gaussian law $G$ (the image of a standard Gaussian under $x\mapsto m+Tx$) and vectors $v_a$
+of norm at most $R$ in an inner product space, $\operatorname{Var}_G[\log\sum_a\exp(c_a+\langle v_a,y\rangle)]\le\|T\|^2R^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The gradient of $y\mapsto\log\sum_a e^{c_a+\langle v_a,y\rangle}$ is the Gibbs average $\sum_aw_av_a$, with weights
+$w_a\ge0$ summing to $1$, so its norm is at most $R$. The Gaussian Poincar\'e inequality
+(\texttt{memLp\_and\_variance\_le\_integral\_norm\_fderiv\_sq\_map\_stdGaussian}) bounds the variance by $\|T\|^2$ times the mean
+squared norm of the gradient. Independent $\mathcal N(0,v)$ coordinates are the image of the standard Gaussian under
+$x\mapsto\sqrt v\,x$.
+\end{proof}
+
+\begin{theorem}[Self-averaging; Theorem~7]\label{thm:inference-zk:self-averaging}
+  \lean{SpinGlasses.variance_rfim_free_entropy_le}
+  \leanok
+  \uses{thm:inference-zk:gaussian-log-partition-variance}
+\zksource{Chapter 2, Section~2.1, Theorem~7, source text lines~1280--1300}
+For every real $\beta$, $\Delta\ge0$ and every $N$, with $h_i$ i.i.d.\ $\mathcal N(0,\Delta)$,
+\[
+\operatorname{Var}\big[\Phi_N(h,\beta)\big]\le\frac{\Delta\beta^2}{N}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:gaussian-log-partition-variance} with $\alpha=\{\pm1\}^N$,
+$c_\sigma=\frac\beta{2N}(\sum_i\sigma_i)^2$, $s_{\sigma,i}=\beta\sigma_i$, so $R^2=\beta^2N$ and
+$v=\Delta$; then $\operatorname{Var}[\log Z/N]=N^{-2}\operatorname{Var}[\log Z]\le\Delta\beta^2/N$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~2.1]\label{rem:inference-zk:self-averaging-comparison}
+\zksource{Chapter 2, Section~2.1}
+\emph{Hypotheses.} The notes assume $\beta\ge0$ implicitly; the Lean statement holds for every real $\beta$ and
+every $N$ (for $N=0$ both sides are $0$). The notes take $\Delta>0$; $\Delta=0$ is allowed (the fields vanish).
+The Poincar\'e inequality is applied to the smooth function $\log Z_N$ with bounded gradient, so no integrability
+hypothesis appears. \emph{Stronger conclusions.} The bound holds for any deterministic part $c_\sigma$ of the energy
+and any coupling vectors of norm at most $R$; the Curie--Weiss interaction is not used.
+\emph{Not formalized.} The notes also define $\Phi(\beta,\Delta)=\lim_N\mathbb E\Phi_N$ and say that the deviation
+probability is exponentially small (``we could work a bit more''); neither the existence of the limit nor the
+exponential bound is proved in the notes at this point, and neither is formalized here (see
+Remark~\ref{rem:inference-zk:self-averaging-gaps}). \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
 
@@ -1981,5 +2064,23 @@ Theorem~\ref{thm:inference-zk:cavity-ratio}. \emph{Lean names:}
 \texttt{MeasureTheory.abs\_integral\_mul\_div\_integral\_sub\_integral\_le},
 \texttt{MeasureTheory.abs\_integral\_sinh\_div\_integral\_cosh\_sub\_tanh\_le},
 \texttt{ProbabilityTheory.intervalIntegral\_variance\_tilted\_mul\_le}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\begin{remark}[Gaps in Section~2.1]\label{rem:inference-zk:self-averaging-gaps}
+\zksource{Chapter 2, Section~2.1}
+(a) \emph{Printed} (source text, lines~1297--1298): ``$\Phi(\beta,\Delta)\triangleq\lim_N\mathbb E_h\Phi_N$'' and
+``$\Phi_N$ converges in probability to $\Phi$''. \emph{Correct:} Theorem~7 shows only that
+$\Phi_N-\mathbb E\Phi_N\to0$ in $L^2$. Convergence to a constant also needs the existence of the limit of
+$\mathbb E\Phi_N$, which the notes do not show at this point. (b) \emph{Printed} (line~1298): ``the probability to
+have a deviation larger than the variance is exponentially low''. \emph{Correct (not proved in the notes):} the
+function $h\mapsto\Phi_N(h,\beta)$ is $\beta/\sqrt N$-Lipschitz (its gradient has norm at most $\beta/\sqrt N$, by the
+same Gibbs-average bound as above), so Gaussian concentration gives
+$\mathbb P(|\Phi_N-\mathbb E\Phi_N|>t)\le2e^{-Nt^2/(2\Delta\beta^2)}$. This is a statement about the
+deviation $t$, not about the variance, and it does not follow from the Poincar\'e inequality. It is not formalized
+here (see the plan). (c) \emph{Printed} (line~1298): ``$\Phi_N(\beta,\delta,\boldsymbol h)$''. \emph{Correct:}
+$\Phi_N(\boldsymbol h,\beta)$, as in the statement of Theorem~7.
+\emph{Lean names:} \texttt{SpinGlasses.variance\_rfim\_free\_entropy\_le},
+\texttt{norm\_fderiv\_log\_sum\_exp\_inner\_le}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}

@@ -67,15 +67,16 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
   rw [hsq] at hvar
   exact Real.le_sqrt_of_sq_le (by linarith)
 
-/-- **Mean-field estimate** (Krzakala--Zdeborová, Appendix 1.C, Theorem 5). For a random variable
-`X` with `|X| ≤ 1` almost surely, square integrable, and real `β`, `h`,
+/-- **Mean-field estimate** (Krzakala--Zdeborová, Appendix 1.C, Theorem 5). For a measurable random
+variable `X` with `|X| ≤ 1` almost surely (hence square integrable) and real `β`, `h`,
 `|∫ sinh (β X + h) / ∫ cosh (β X + h) - tanh (β 𝔼 X + h)| ≤ 2 |β| cosh (|β| + |h|) √Var X`. -/
 theorem abs_integral_sinh_div_integral_cosh_sub_tanh_le {Ω : Type*} [MeasurableSpace Ω]
-    {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (β h : ℝ) (hX : MemLp X 2 ν)
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (β h : ℝ) (hXm : AEStronglyMeasurable X ν)
     (hb : ∀ᵐ ω ∂ν, |X ω| ≤ 1) :
     |(∫ ω, Real.sinh (β * X ω + h) ∂ν) / ∫ ω, Real.cosh (β * X ω + h) ∂ν -
         Real.tanh (β * ∫ x, X x ∂ν + h)| ≤
       2 * |β| * Real.cosh (|β| + |h|) * √(Var[X; ν]) := by
+  have hX : MemLp X 2 ν := MemLp.of_bound hXm 1 (hb.mono fun ω h => by simpa using h)
   set m := ∫ x, X x ∂ν with hm
   set M := |β| + |h| with hM
   have hbd : ∀ x : ℝ, |x| ≤ 1 → |β * x + h| ≤ M := fun x hx =>
@@ -83,7 +84,6 @@ theorem abs_integral_sinh_div_integral_cosh_sub_tanh_le {Ω : Type*} [Measurable
   have hm1 : |m| ≤ 1 := by
     have := norm_integral_le_of_norm_le_const (μ := ν) (f := X) (C := 1) (by simpa using hb)
     simpa using this
-  have hXm : AEStronglyMeasurable X ν := hX.aestronglyMeasurable
   have hsinh : Integrable (fun ω => Real.sinh (β * X ω + h)) ν := by
     refine Integrable.of_bound (C := Real.cosh M)
       (Real.continuous_sinh.comp_aestronglyMeasurable
