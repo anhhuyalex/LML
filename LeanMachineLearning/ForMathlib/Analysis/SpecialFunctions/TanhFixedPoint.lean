@@ -243,4 +243,32 @@ theorem eq_neg_or_eq_zero_or_eq_of_tanh_mul_eq_self {m : ℝ} (hm : 0 < m)
 
 end Root
 
+section Spinodal
+
+/-- **Spinodal points** (Krzakala--Zdeborová, Appendix 1.B; see the errata remark for the printed
+formula, which has a wrong first term): for `β > 1`, the fixed-point equation
+`x = tanh (β (x + h))` has a double root `x` (the root and the slope condition
+`β (1 - x²) = 1`, that is `d/dx tanh (β (x + h)) = 1`) exactly when `x² = 1 - 1/β` and
+`h = artanh x / β - x`. -/
+theorem tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff {β h x : ℝ} (hβ : 1 < β) :
+    (Real.tanh (β * (x + h)) = x ∧ β * (1 - x ^ 2) = 1) ↔
+      x ^ 2 = 1 - β⁻¹ ∧ h = Real.artanh x / β - x := by
+  have hβ0 : 0 < β := by linarith
+  constructor
+  · rintro ⟨h1, h2⟩
+    refine ⟨by field_simp; linarith, ?_⟩
+    have h3 : β * (x + h) = Real.artanh x := by
+      simpa [Real.artanh_tanh] using congrArg Real.artanh h1
+    rw [eq_sub_iff_add_eq, eq_div_iff hβ0.ne']
+    linarith
+  · rintro ⟨h1, h2⟩
+    have hx : x ∈ Set.Ioo (-1 : ℝ) 1 := by
+      have : x ^ 2 < 1 := by rw [h1]; have : 0 < β⁻¹ := inv_pos.2 hβ0; linarith
+      exact abs_lt.1 (abs_lt_of_sq_lt_sq (by simpa using this) zero_le_one)
+    refine ⟨?_, by rw [h1]; field_simp; ring⟩
+    have : β * (x + h) = Real.artanh x := by rw [h2]; field_simp; ring
+    rw [this, Real.tanh_artanh hx]
+
+end Spinodal
+
 end Real

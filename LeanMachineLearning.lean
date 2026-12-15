@@ -136,6 +136,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCriticalRoot
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
@@ -567,6 +568,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogMulS
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverageAbel
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FiniteRecurrence
+public import LeanMachineLearning.ForMathlib.Probability.Moments.FluctuationDissipation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.FourthMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCentralMoments
@@ -613,6 +615,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.ReweightedMean
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RowGramConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SignCubeChaos
@@ -625,6 +628,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Squ
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.WeightedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TailMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TiltedIntegrationByParts
 public import LeanMachineLearning.ForMathlib.Probability.Moments.TruncatedSquare
@@ -1203,11 +1207,13 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Cavi
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Concentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.FiberMass
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GaussianIntegral
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GlauberConditional
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.GroupedBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.LargeDeviations
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Legendre
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Magnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.MeanField
+public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.MeanFieldEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.PartitionBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.Pressure
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hopfield.CurieWeiss.SaddlePoint

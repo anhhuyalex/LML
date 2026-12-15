@@ -73,6 +73,68 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
   `ForMathlib/Algebra/BigOperators/HypercubeProduct.lean` first (keeping the old name as an alias
   would be a parallel name; migrate callers instead).
 
+### Generalizing the Section 1.6 / Appendix results (review of own theorems)
+
+- [x] **Lemma 5 with a dominating function.** *Done:* `abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq`
+  needs only `|W - c| ≤ D`; the printed real-variable form is a corollary. A vector-valued `X` is the
+  same corollary with `D = L ‖X - 𝔼X‖`, written as an application when a caller appears.
+- [ ] **Lemma 5 on a finite measure.** Divide by the mass; kept for probability measures because
+  every caller is one.
+- [ ] **Theorem 5, vector version.** Replace `β X + h` by a linear form `⟪w, X⟫ + h` on a Hilbert
+  space (constant `‖w‖`); needed for the Hopfield/multi-species cavity step. No caller yet.
+- [ ] **Theorem 5 without `|X| ≤ 1`.** The constant uses `cosh (|β| + |h|)`; for `|X| ≤ B` it is
+  `2 |β| cosh (|β| B + |h|)`. Keep `B = 1` (Curie--Weiss).
+- [x] **`sinh`/`cosh` Lipschitz bounds** are stated once, on `[-M, M]`, in `LipschitzBounds.lean`.
+  The other mean-value-theorem copies are bounds for *different* functions (`tanh`, `log cosh`,
+  `sech`, `tanh⁴`), so they are not duplicates; a single lemma "`f` Lipschitz on `[-M, M]` if
+  `|f'| ≤ K` there" would shorten all of them (`Convex.norm_image_sub_le_of_norm_hasDerivWithin_le`
+  with `Icc` is the common shape). To do: add it and migrate (needs care with `abs_inv_cosh_sub_le`,
+  which is global).
+- [ ] **Spinodal lemma.** Generalization to any odd `C²` `f` is `β f'(f⁻¹ x) = 1`; kept for `tanh`
+  (no second caller). `1 < β` is used only through `0 < β`; weaken if a caller needs it.
+- [ ] **Fluctuation--dissipation (Lemma 6) as an almost-everywhere bound.** The book's a.e. claim
+  does not follow (errata); what follows is a measure bound by Markov's inequality,
+  `|{t ∈ [a, b] : Var_t > K}| ≤ 2B / K`. Add if a caller needs it.
+- [ ] **Curie--Weiss specialization of Lemma 6** (`X = N S̄`, `B = N`): state
+  `∫ Var(S̄) d(βh) ≤ 2 / N` for `count.tilted`; needs the identification of the tilt in `βh` with the
+  Curie--Weiss weight.
+- [ ] **Theorem 6 (free entropy by the cavity method)** with Stolz--Cesàro: the Lean proof of
+  `Φ = max φ̃` (Section 1.4) goes through the Section 1.2 counting argument, not through Lemmas 5,
+  6. A second proof by the book's route needs the a.e.-in-`h` concentration (previous items) plus
+  continuity in `h`.
+- [ ] **Appendix 1.A (1.27)--(1.28).** `f = e - s/β` from `∂_β (β f) = e` and `∂_β f`; stated for the
+  general Gibbs measure through `hasDerivAt_log_sum_exp` (finite) and
+  `hasDerivAt_log_integral_exp_neg_mul` (measure).
+- [ ] **Appendix 1.B (1.29)--(1.31).** Envelope formulas `m* = -∂_h f`, `e = -m*(m*/2 + h)`,
+  `s = H(m*)`; Taylor expansion `φ = log 2 + (β - 1) m²/2 + O(m⁴)` (`QuadraticTaylor.lean`); critical
+  slowing down of `m ↦ tanh (β m)` (`TanhFixedPoint.lean`).
+- [ ] **Exercises 1.2--1.4, 1.6, and 1.5 (b).** Laplace (Mathlib `integral_gaussian`); Metropolis
+  detailed balance (`ProbabilityTheory.Kernel.IsReversible`, with the Boltzmann weight); Glauber
+  kernel reversible w.r.t. the Curie--Weiss measure (uses `curieWeiss_spin_conditional_prob`);
+  Potts (finite-state dual, Section 1.5 items).
+
+### Duplicates and generalizations found while searching for Section 1.6 and the appendices
+
+- [ ] **Covariance bound lives in a Gibbs file.** `MeasureTheory.abs_integral_mul_sub_integral_mul_integral_le`
+  (`ForMathlib/Probability/Gibbs/ReplicaSegment.lean`) is a model-free Cauchy--Schwarz bound for a
+  covariance, now also used by Lemma 5 (`ReweightedMean.lean`). Mathlib has `covariance` but no such
+  bound. State `|cov[X, Y; μ]| ≤ √Var X * √Var Y` in a `ForMathlib/Probability/Moments` file, derive the
+  existing statement from it, and import that file from `ReplicaSegment`.
+- [ ] **One mean-value argument, five copies.** The `Convex.norm_image_sub_le_of_norm_hasDerivWithin_le`
+  step is repeated in `abs_tanh_sub_tanh_le`, `abs_log_cosh_sub_log_cosh_le`
+  (`Analysis/SpecialFunctions/Tanh.lean`), `abs_inv_cosh_sub_le`, `abs_tanh_pow_four_sub_le`
+  (`LipschitzBounds.lean`), and now for `sinh`, `cosh` (`LipschitzBounds.lean`). State once
+  `|f x - f y| ≤ M |x - y|` from `HasDerivAt f (f' t) t` and `|f' t| ≤ M` on a convex set (Mathlib has
+  `LipschitzWith` versions on all of `ℝ`) and instantiate it.
+- [ ] **Log-partition derivative, finite and measure forms.** `hasDerivAt_log_sum_exp`,
+  `hasDerivAt_log_sum_exp_path` (`Gibbs/GibbsMeasure.lean`) are the counting-measure cases of
+  `MeasureTheory.hasDerivAt_log_integral_exp_neg_mul` (`Measure/TiltedZeroTemperature.lean`). Needed for
+  Appendix 1.A, (1.27): `e_N = ∂_β(β f_N)`. Check whether the finite form can be derived from the measure
+  form and removed, or the reverse.
+- [x] **Exercise 1.1 lower bound and the spinodal lemma.** *Done 2026-12-15:*
+  `Nat.exp_mul_binEntropy_lt_succ_mul_choose` is derived from the Stirling form (the notes'
+  largest-term argument was not needed), and the spinodal lemma sits in `TanhFixedPoint.lean`.
+
 ### Duplicates and generalizations found while searching for Section 1.4
 - [ ] The Curie--Weiss weight `β/(2N) (∑ σ)² + h ∑ σ` is written out in full in most files of
   `Hopfield/CurieWeiss/`. Name the energy once, restate `cwMagLaw` with it, and migrate callers
@@ -96,6 +158,18 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
   as its parameter converges", now a `have` block in `tendsto_log_sum_exp_curieWeiss_succ_sub`.
 
 ## Done
+
+- [x] **Section 1.6 and Appendices 1.B, 1.C (2026-12-15).** Exercise 1.1 lower bound
+  (`Nat.exp_mul_binEntropy_lt_succ_mul_choose`, from the Stirling form); Exercise 1.5 (a) heat-bath
+  probability (`SpinGlasses.curieWeiss_spin_conditional_prob`, `Real.exp_add_div_exp_add_add_exp_sub`,
+  `Real.one_add_tanh_div_two_eq_sigmoid`); spinodal double root
+  (`Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff`); Lemma 5 for a dominating function
+  (`ReweightedMean.lean`); Theorem 5 for any bounded variable and its Curie--Weiss corollary
+  (`TanhMeanFieldEstimate.lean`, `CurieWeiss/MeanFieldEstimate.lean`, with `sinh`/`cosh` Lipschitz
+  bounds in `LipschitzBounds.lean`); Lemma 6 for any bounded variable
+  (`FluctuationDissipation.lean`, from Mathlib's `variance_tilted_mul`). Errata remarks
+  `exercises-misprints`, `appendix-phase-misprints`, `appendix-cavity-misprints`. Checks recorded in
+  the report of that date.
 
 - Section 1.5: the dual representation of the entropy
   (`Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh`, including `t = ±1`), `lim N⁻¹ log Z_N =

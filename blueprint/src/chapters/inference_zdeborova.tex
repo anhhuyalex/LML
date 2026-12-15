@@ -1378,8 +1378,9 @@ $\tilde\phi(s)\le\phi(\tanh(\beta s+h'))\le\max\phi$.
 except $\max\tilde\phi=\max\phi$. \emph{Stronger conclusions.} The identities for $\langle S_0\rangle$ and
 $Z_{N+1}/Z_N$ are exact at every $N$, and the limit of $\log(Z_{N+1}/Z_N)$ also holds at phase coexistence.
 \emph{Method.} Concentration is obtained from the counting bounds of Section~1.2.1, so the cavity method
-gives a second route to the value of $\Phi$, not to concentration. \emph{Not formalized:} the rigorous cavity
-argument of Appendix~1.C, whose conclusions are obtained here by the route above. \emph{Differences} are
+gives a second route to the value of $\Phi$, not to concentration. \emph{Appendix~1.C:} the rigorous
+cavity argument is formalized in Section~1.6 below, except the almost-everywhere variance bound
+(Remark~\ref{rem:inference-zk:appendix-cavity-misprints}). \emph{Differences} are
 listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=26}{Source passage}.
 \end{remark}
@@ -1494,6 +1495,135 @@ $\sum_j S_j$ is an integer, the Dirac delta of the notes is replaced by orthogon
 (Proposition~\ref{prop:inference-zk:binomial-fourier}); there is no integral over $m$ and no factor $N$.
 \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
+\end{remark}
+
+\subsection*{1.6 Exercises and appendices}\label{sec:inference-zk:exercises-appendices}
+
+This section collects what is formalized from the exercises and from Appendices~1.A--1.C of the notes. Each
+statement is proved in the generality its proof allows (a probability measure instead of the Curie--Weiss
+measure, a dominating function instead of a Lipschitz one), and the Curie--Weiss version is a corollary.
+
+\begin{proposition}[Exercise~1.1: bounds on the binomial coefficient]\label{prop:inference-zk:binomial-bounds}
+  \lean{Nat.cast_choose_le_exp_mul_binEntropy, Nat.exp_mul_binEntropy_lt_succ_mul_choose}
+  \leanok
+  \uses{lem:inference-zk:cw-binomial}
+\zksource{Chapter 1, Exercise~1.1, source text lines~812--831}
+For $0\le k\le n$ one has $\binom nk\le e^{nH(k/n)}$, with strict inequality when $0<k<n$, and for $n\ge1$
+\[
+e^{nH(k/n)}<(n+1)\binom nk .
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+The upper bound is part (b): one term of $1=\sum_i\binom ni p^i(1-p)^{n-i}$ with $p=k/n$. For the lower bound the
+notes use that the term $i=k$ is the largest of the $n+1$ terms. Here it is derived from the Stirling form
+$e^{nH(k/n)}\le L\sqrt n\binom nk$ of Lemma~\ref{lem:inference-zk:cw-binomial}, whose constant
+$L=e^2/(2\sqrt{2\pi})$ is below $2$, so that $L\sqrt n<2\sqrt n\le n+1$.
+\end{proof}
+
+\begin{proposition}[Exercise~1.5, Part~I (a): the Glauber heat-bath probability]\label{prop:inference-zk:glauber-conditional}
+  \lean{SpinGlasses.curieWeiss_spin_conditional_prob, Real.exp_add_div_exp_add_add_exp_sub,
+        Real.one_add_tanh_div_two_eq_sigmoid}
+  \leanok
+\zksource{Chapter 1, Exercise~1.5, source text lines~953--958}
+Fix all spins but one, with total $M_0$. With the weight $\exp(\frac\beta{2N}M^2+h'M)$, the weights of the
+two values $s=\pm1$ of the free spin are $e^{a\pm x}$ with $x=\beta M_0/N+h'$, so
+\[
+\mathbb P(S_i=+1\mid\text{others})=\frac{1+\tanh(\beta M_0/N+h')}2=\operatorname{sigmoid}(2x).
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+$(M_0\pm1)^2=M_0^2+1\pm2M_0$, so the weights are $e^{a\pm x}$ with $a=\frac\beta{2N}(M_0^2+1)+h'M_0$, and
+$e^{x}/(e^{x}+e^{-x})=(1+\tanh x)/2$.
+\end{proof}
+
+\begin{proposition}[Appendix~1.B: the spinodal field]\label{prop:inference-zk:spinodal}
+  \lean{Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff}
+  \leanok
+\zksource{Chapter 1, Appendix~1.B, source text lines~1133--1140}
+For $\beta>1$, the equation $x=\tanh(\beta(x+h))$ has a double root $x$ (a root where the slope of
+$x\mapsto\tanh(\beta(x+h))$ equals $1$, i.e.\ $\beta(1-x^2)=1$) exactly when
+\[
+x^2=1-\frac1\beta,\qquad h=\frac{\operatorname{artanh}x}\beta-x .
+\]
+For $x=-\sqrt{1-1/\beta}$ this is $h_{\mathrm{sp}}=\sqrt{1-1/\beta}-\operatorname{artanh}\big(\sqrt{1-1/\beta}\big)/\beta>0$.
+\end{proposition}
+\begin{proof}
+  \leanok
+The slope condition is $x^2=1-1/\beta$. From $x=\tanh(\beta(x+h))$ one gets $\beta(x+h)=\operatorname{artanh}x$
+(Mathlib's \texttt{Real.artanh\_tanh}); conversely $|x|<1$ and \texttt{Real.tanh\_artanh} give the root.
+\end{proof}
+
+\begin{lemma}[Appendix~1.C, Lemma~5: reweighting by a concentrated weight]\label{lem:inference-zk:reweighted-mean}
+  \lean{MeasureTheory.abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq,
+        MeasureTheory.abs_integral_mul_div_integral_sub_integral_le}
+  \leanok
+\zksource{Chapter 1, Appendix~1.C, source text lines~1152--1186}
+Let $\nu$ be a probability measure, $|O|\le C$, $W\ge a>0$ and $|W-c|\le D$ with $W,D$ square integrable. Then
+$\big|\int OW/\!\int W-\int O\big|\le C\sqrt{\int D^2}/a$. In particular, if $|W-c|\le L|X-\mathbb EX|$, the
+bound is $CL\sqrt{\operatorname{Var}X}/a$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The left side is $\operatorname{Cov}(O,W-c)/\int W$ (the covariance does not depend on $c$); apply the
+Cauchy--Schwarz bound of the covariance and $\int W\ge a$.
+\end{proof}
+
+\begin{theorem}[Appendix~1.C, Theorem~5: the mean-field equation for one spin]\label{thm:inference-zk:cavity-tanh-estimate}
+  \lean{abs_sinh_sub_sinh_le_cosh_mul, abs_cosh_sub_cosh_le_sinh_mul,
+        abs_div_sub_div_le_of_one_le, MeasureTheory.integral_abs_sub_integral_le_sqrt_variance,
+        MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le,
+        SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le}
+  \leanok
+\zksource{Chapter 1, Appendix~1.C, source text lines~1192--1212}
+For a square integrable $X$ with $|X|\le1$ and all real $\beta,h$,
+\[
+\Big|\frac{\int\sinh(\beta X+h)}{\int\cosh(\beta X+h)}-\tanh\big(\beta\,\mathbb EX+h\big)\Big|
+\le2|\beta|\cosh(|\beta|+|h|)\sqrt{\operatorname{Var}X}.
+\]
+For the Curie--Weiss model, with $X=\bar S$ the magnetization of $N$ spins and $h$ standing for $\beta h$, the left
+ratio is the mean of the new spin (Lemma~\ref{lem:inference-zk:cavity-curie-weiss}), so $\langle S_{N+1}\rangle$ is
+within the same bound of $\tanh(\beta\langle\bar S\rangle_N+h)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m=\mathbb EX$. On $[-M,M]$ with $M=|\beta|+|h|$, $\sinh$ is $\cosh M$-Lipschitz and $\cosh$ is $\sinh M$-Lipschitz
+(mean value theorem), and $\mathbb E|X-m|\le\sqrt{\operatorname{Var}X}$. Hence the numerator and the denominator move by at
+most $\cosh M\,|\beta|\sqrt{\operatorname{Var}X}$ each. For $b_1\ge1$, $b_2>0$ and $|a_2|\le b_2$ one has
+$|a_1/b_1-a_2/b_2|\le|a_1-a_2|+|b_1-b_2|$.
+\end{proof}
+
+\begin{lemma}[Appendix~1.C, Lemma~6: fluctuation--dissipation]\label{lem:inference-zk:fluctuation-dissipation}
+  \lean{ProbabilityTheory.intervalIntegral_variance_tilted_mul_le,
+        ProbabilityTheory.abs_deriv_cgf_le_of_abs_le,
+        ProbabilityTheory.integrableExpSet_eq_univ_of_abs_le}
+  \leanok
+\zksource{Chapter 1, Appendix~1.C, source text lines~1216--1229}
+For a probability measure $\mu$ and $|X|\le B$ almost surely, for all real $a,b$,
+\[
+\int_a^b\operatorname{Var}_{\mu_t}(X)\,dt\le2B,\qquad\mu_t=\mu\text{ tilted by }e^{tX}.
+\]
+For the Curie--Weiss model $X=N\bar S$, $t=\beta h$, $B=N$, this reads
+$\int\operatorname{Var}(\bar S)\,d(\beta h)\le2/N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The tilted mean is the derivative of the cumulant generating function, and the tilted variance is its second
+derivative (Mathlib's \texttt{variance\_tilted\_mul}). Integrate the second derivative; the tilted mean lies in $[-B,B]$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
+\zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
+\emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
+$|X|\le1$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
+\emph{Stronger conclusions.} Theorem~5 has an explicit constant. \emph{Not formalized.} Exercises~1.2--1.4 and 1.6
+(Laplace's method is Mathlib's \texttt{integral\_gaussian}; Metropolis--Hastings detailed balance; Potts model), the
+mean-field dynamics of Exercise~1.5 (b), the complex saddle point of Exercise~1.3, Theorem~6 as printed (the
+limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2), and the Taylor expansion and
+critical slowing down of Appendix~1.B. Appendix~1.A, (1.27)--(1.28): the identity $f=e-s/\beta$ was checked by hand against the
+derivative of the log-partition function but is not stated as a theorem (see the plan). \emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
 
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
@@ -1798,4 +1928,58 @@ say ``max'' (line~802), which is right only for $\beta\ge0$
 \emph{Lean names:} \texttt{SpinGlasses.tendsto\_inv\_card\_mul\_log\_sum\_exp\_curieWeiss\_eq\_sSup\_iInf},
 \texttt{SpinGlasses.curieWeiss\_action\_critical\_iff}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
+\end{remark}
+
+\begin{remark}[Misprints in Exercises~1.1 and 1.5]\label{rem:inference-zk:exercises-misprints}
+\zksource{Chapter 1, Exercises~1.1 and 1.5}
+(a) \emph{Printed} (source text, lines~814--816): $\binom nk<e^{nH(k/n)}$ with strict inequality for all $k$, and
+$H(k/m)$ in the left bound. \emph{Correct:} for $k=0$ and $k=n$ both sides equal $1$, so the strict upper bound holds
+only for $0<k<n$ (the non-strict one for all $k$); $m$ is a misprint for $n$; and the lower bound needs $n\ge1$ for
+strictness (for $n=0$ both sides are $1$). \emph{Lean names:} \texttt{Nat.cast\_choose\_le\_exp\_mul\_binEntropy},
+\texttt{Nat.exp\_mul\_binEntropy\_lt\_succ\_mul\_choose}.
+(b) \emph{Printed} (line~957): $P_\pm=\frac{1\pm\tanh(\beta(\bar S+h))}2$ with $\bar S$ the magnetization of all
+$N$ spins. \emph{Correct:} the spin does not feel itself, so the argument is $\beta(\bar S-S_i/N+h)$ (with $h$ the
+field, i.e.\ $\beta M_0/N+h'$ in the repository's units); the printed formula is off by $\beta S_i/N$, which is
+negligible as $N\to\infty$ but not exact at finite $N$. \emph{Lean name:}
+\texttt{SpinGlasses.curieWeiss\_spin\_conditional\_prob}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\begin{remark}[Misprints in Appendix~1.B]\label{rem:inference-zk:appendix-phase-misprints}
+\zksource{Chapter 1, Appendix~1.B}
+(a) \emph{Printed} (lines~1085--1091): ``the minimization problem'' and ``single global minimum at $m^\star=0$'';
+at $\beta_c$ ``$m=0$ becomes a maximum, with two global minima''; ``from a minimum to a maximum''. \emph{Correct:}
+$m^\star$ maximizes $\phi$ (the same text writes \texttt{argmax}); the entropy has a global \emph{maximum} at $0$; at
+$\beta_c$ the point $m=0$ turns from a maximum into a local \emph{minimum} of $\phi$, with two global
+\emph{maxima}. The expansion $\phi=\log2+\frac{m^2}2(\beta-1)+O(m^4)$ shows this directly. (b) \emph{Printed}
+(line~1138): $h_{\mathrm{sp}}=\pm\sqrt{\frac1\beta(1-\frac1\beta)}\mp\frac1\beta\operatorname{artanh}\sqrt{1-\frac1\beta}$.
+\emph{Correct:} $h_{\mathrm{sp}}=\sqrt{1-\frac1\beta}-\frac1\beta\operatorname{artanh}\sqrt{1-\frac1\beta}$; the first term
+has no factor $\frac1\beta$ under the root. At $\beta=1.5$ the printed value is $0.032$ and the correct one is
+$0.138$; only the latter makes $m=\tanh(\beta(m+h))$ and its derivative vanish together. (c) \emph{Printed}
+(lines~1141): ``for $h=0$ we are in the paramagnetic phase''. \emph{Correct:} for $\beta>1$ and $h=0$ the system is
+ferromagnetic, with $m(0^\pm)=\pm m_\beta$; the jump of the magnetization at $h=0$ is the first order transition.
+\emph{Lean names:} \texttt{Real.tanh\_mul\_add\_eq\_and\_mul\_one\_sub\_sq\_eq\_one\_iff}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\begin{remark}[Misprints and gaps in Appendix~1.C]\label{rem:inference-zk:appendix-cavity-misprints}
+\zksource{Chapter 1, Appendix~1.C}
+(a) \emph{Printed} (lines~1161--1172): the covariance is bounded using $\cosh\ge1$, and the constant is
+$\beta\sinh(\beta h+\beta)$. \emph{Correct:} $\cosh\ge1$ gives the bound on the quotient by a signed covariance only
+after taking absolute values, and the Lipschitz constant of $\cosh(\beta(x+h))$ on $|x|\le1$ is
+$|\beta|\sinh(|\beta|(1+|h|))$, which needs $|h|$ unless $h\ge0$. (b) \emph{Printed} (Theorem~5, lines~1192--1212):
+the left side compares the mean spin of the system of $N+1$ spins at $\beta'$ with the right side at $N$ spins. The
+proof gives the bound for $\langle S_{N+1}\rangle_{N+1,\beta'}$, and the passage to $\langle S_i\rangle_{N,\beta}$ uses
+Lemma~5 and the change from $\beta'$ to $\beta$, which the notes omit. The Lean statement is for the new spin of the
+$(N+1)$-spin system. (c) \emph{Printed} (Lemma~6, line~1218): ``so that $\operatorname{Var}(\bar S)\le2/N$ for almost
+every $h$''. \emph{Correct:} the integral bound controls $\operatorname{Var}$ only on average over $h$ (Markov's
+inequality gives $\operatorname{Var}\le2/(N\varepsilon)$ outside a set of measure $\varepsilon(h_2-h_1)$); a
+pointwise a.e.\ bound uniform in $N$ does not follow. Also the integral is over $\beta h$, so the right side is
+$2/N$, not $2/(\beta N)$. (d) \emph{Printed} (Theorem~6): equation~(1.21) is used as an equality up to $o(1)$; it holds only up to a factor $1+o(1)$ that must be
+proved (Remark~\ref{rem:inference-zk:cavity-ratio-error}); the exact formula is
+Theorem~\ref{thm:inference-zk:cavity-ratio}. \emph{Lean names:}
+\texttt{MeasureTheory.abs\_integral\_mul\_div\_integral\_sub\_integral\_le},
+\texttt{MeasureTheory.abs\_integral\_sinh\_div\_integral\_cosh\_sub\_tanh\_le},
+\texttt{ProbabilityTheory.intervalIntegral\_variance\_tilted\_mul\_le}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
