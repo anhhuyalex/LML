@@ -20,6 +20,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 * `abs_inv_cosh_sub_le`, `abs_inv_cosh_pow_sub_le`: `sech` is 1-Lipschitz and `sech ^ n` is
   `n`-Lipschitz.
 * `abs_tanh_pow_four_sub_le`: `tanh ^ 4` is 4-Lipschitz.
+* `abs_sinh_sub_sinh_le_cosh_mul`, `abs_cosh_sub_cosh_le_sinh_mul`: on `[-M, M]`, `sinh` is
+  `cosh M`-Lipschitz and `cosh` is `sinh M`-Lipschitz (Krzakala--Zdeborová, Appendix 1.C).
 
 These were first written for the Lipschitz estimates of Hanen's theorem
 (`SpinGlasses/Talagrand/Hanen/SKHanenLeadingShift.lean`).
@@ -93,3 +95,35 @@ theorem abs_tanh_pow_four_sub_le (u v : ℝ) :
   exact h.trans (by
     push_cast
     exact mul_le_mul_of_nonneg_left (Real.abs_tanh_sub_tanh_le u v) (by norm_num))
+
+/-- `sinh` is `cosh M`-Lipschitz on `[-M, M]`. -/
+theorem abs_sinh_sub_sinh_le_cosh_mul {M x y : ℝ} (hx : |x| ≤ M) (hy : |y| ≤ M) :
+    |Real.sinh x - Real.sinh y| ≤ Real.cosh M * |x - y| := by
+  have hM : ∀ t ∈ Set.Icc (-M) M, ‖Real.cosh t‖ ≤ Real.cosh M := fun t ht => by
+    rw [Real.norm_eq_abs, abs_of_pos (Real.cosh_pos t)]
+    exact Real.cosh_le_cosh.2 (by
+      rw [abs_of_nonneg (by linarith [abs_nonneg x, ht.1, ht.2, neg_abs_le x, le_abs_self x] :
+        0 ≤ M)]
+      exact abs_le.2 ⟨ht.1, ht.2⟩)
+  have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := Real.sinh)
+    (f' := Real.cosh) (s := Set.Icc (-M) M) (C := Real.cosh M)
+    (fun t _ => (Real.hasDerivAt_sinh t).hasDerivWithinAt) hM (convex_Icc _ _)
+    (abs_le.1 hy |> fun h => ⟨h.1, h.2⟩) (abs_le.1 hx |> fun h => ⟨h.1, h.2⟩)
+  simpa [Real.norm_eq_abs, abs_sub_comm] using h
+
+/-- `cosh` is `sinh M`-Lipschitz on `[-M, M]`. -/
+theorem abs_cosh_sub_cosh_le_sinh_mul {M x y : ℝ} (hx : |x| ≤ M) (hy : |y| ≤ M) :
+    |Real.cosh x - Real.cosh y| ≤ Real.sinh M * |x - y| := by
+  have hM0 : 0 ≤ M := (abs_nonneg x).trans hx
+  have hM : ∀ t ∈ Set.Icc (-M) M, ‖Real.sinh t‖ ≤ Real.sinh M := fun t ht => by
+    rw [Real.norm_eq_abs]
+    rcases le_total 0 t with h | h
+    · rw [abs_of_nonneg (Real.sinh_nonneg_iff.2 h)]
+      exact Real.sinh_le_sinh.2 ht.2
+    · rw [abs_of_nonpos (Real.sinh_nonpos_iff.2 h), ← Real.sinh_neg]
+      exact Real.sinh_le_sinh.2 (by linarith [ht.1])
+  have h := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (f := Real.cosh)
+    (f' := Real.sinh) (s := Set.Icc (-M) M) (C := Real.sinh M)
+    (fun t _ => (Real.hasDerivAt_cosh t).hasDerivWithinAt) hM (convex_Icc _ _)
+    (abs_le.1 hy |> fun h => ⟨h.1, h.2⟩) (abs_le.1 hx |> fun h => ⟨h.1, h.2⟩)
+  simpa [Real.norm_eq_abs, abs_sub_comm] using h

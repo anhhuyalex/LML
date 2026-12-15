@@ -14,6 +14,8 @@ Octo indexes only what is on GitHub, so always run `rg` too.
   `book/typstverso/ExportLean.lean`. Reproduce locally, find the cause, fix it. The same builder
   makes the Zdeborova book, so it is checked too.
   *Review 2026-12-14:* commit `7f74f034` gives each pretty-printer run its own name-generator prefix (`withFreshBinderIds` in `book/typstverso/ExportLean.lean`, recorded in `VENDORED.md` and `lml-changes.patch`). Tick this item only after a CI run of the book build passes.
+  *Local check 2026-12-14:* both books build in full with that commit (Talagrand about 135 minutes
+  with 6 jobs, Zdeborová under 3).
 
 ### Review feedback (2026-12-14, plan conformance of `f530c5d0..87be8373`)
 
@@ -29,43 +31,244 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
 - [ ] **Docstrings and placement.** `tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop` (`LaplaceMethod.lean:144`) still mentions the bound removed in `87be8373`. `integral_pi_bernoulliMeasure_prod_spin` (`SpinGlasses/MeanField.lean:46`) is model-free and belongs in `ForMathlib` next to the Bernoulli lemmas of `LogLikelihoodRatio.lean`. Two files named `MeanField.lean` (`SpinGlasses/` and `CurieWeiss/`) are uninformative; consider `SpinGlasses/HypercubeMeanFieldBound.lean`.
 - [ ] **Optional.** *Declined 2026-12-14 (agent 5): no theorem needs it yet; the real `sSup` conjugate (needs bounded-above images, used for Fenchel--Moreau on `[-1, 1]`) and the `EReal` rate function (allows `+∞`, needed by Gärtner--Ellis) are different objects.* Add a bridge lemma between the real `sSup` conjugate of `Convex/Legendre.lean` and the `EReal` `⨆` rate function of `GartnerEllis.lean`, plus a conversion between the LDP-bound shapes of `VaradhanLDP` and the Gärtner–Ellis conclusions. Then the two developments can be chained without restating.
 
-### Section 1.4 (the cavity method) -- after Section 1.3
 
-- [ ] Search before writing: the one-added-spin identity, the dual formula (1.23), concentration
-  implying convergence of expectations, the Cesàro step.
-- [ ] (1.18) and the exact one-added-spin identities: `⟨S₀⟩` for `N + 1` spins, and `Z_{N+1}/Z_N`
-  with all finite-size factors (the notes' (1.21) drops them).
-- [ ] Under a unique maximizer: `⟨S₀⟩ → tanh (β (m* + h))`, the ratio limit, and (1.22).
-- [ ] (1.19) and the Cesàro step, with the existence of the ratio limit as a hypothesis.
-- [ ] (1.23): `max φ̃ = max φ` for `β ≥ 0`, equal values at fixed points.
-- [ ] Blueprint section and errata remarks (index in (1.19), direction of the Cesàro step,
-  (1.21) is a limit and not an identity, `β ≥ 0` in (1.23)).
+### Section 1.5 (the field-theoretic computation): open items
 
-### Duplicates and generalizations found while searching for Section 1.4
-- [ ] The Curie--Weiss weight `β/(2N) (∑ σ)² + h ∑ σ` is written out in full in most files of
-  `Hopfield/CurieWeiss/` (31 matching lines in `Concentration`, 23 in `LargeDeviations`, 12 in
-  `Magnetization`). Name the energy once, restate `cwBoltzmann` with it, and migrate callers
-  without changing public statements.
-- [ ] Gibbs averages there are written both as ratios of sums and as integrals against
-  `Measure.count.tilted`. Move the internal proofs to the measure form
-  (`integral_count_tilted`, `real_count_tilted_finset`).
-- [ ] `tendsto_gibbs_mean_magnetization` is the case `G = id` of
-  `tendsto_integral_comp_magnetization`. Extend the latter to arbitrary finite index types, then
-  derive the former (and `tendsto_gibbs_mass_ball_of_unique_maximizer`) from it.
-- [ ] `SpinGlasses.units_cast_sq` (`Basic.lean`) and `Int.cast_units_mul_self`
-  (`ForMathlib/Data/Int/Order/Units.lean`) state the same fact. Derive one from the other, and
-  replace the inline `rcases Int.units_eq_one_or` proofs of it.
-- [ ] One-spin facts are spread over three places: `sum_units_int_mul_exp` (`GibbsMeasure`),
-  `sum_units_int_exp_mul` (`GibbsMeasureNested`) and the model-free
-  `integral_count_tilted_spin_eq_tanh` (`Talagrand/Hanen`). Put them beside each other in
-  `Gibbs/CavityIdentity.lean`.
-- [ ] `integral_count_tilted_cavity_units` proves its numerator and denominator by two copies of
-  the same `calc`. Extract the common step.
-- [ ] If a second user appears: "a jointly continuous family converges uniformly on a compact set
-  as its parameter converges", now a `have` block in `tendsto_log_sum_exp_curieWeiss_succ_sub`.
+- [ ] **Exercise 1.3 and the complex saddle point.** The contour deformation behind
+  `Φ = extr g` is not formalized; the exact limit is proved by counting and agrees with the extremum
+  of `g` (Theorem `action-extremum`). To do: Part I of the exercise (mean value property of
+  holomorphic functions, so no local extrema; Mathlib has the maximum modulus principle and Cauchy
+  integral formula), then the steepest-descent asymptotics of `∫_γ h e^{λ f}`.
+- [ ] **Dual representation on a finite state space** (generalizes
+  `Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh`, which is the case `Ω = ℤˣ`):
+  `∑ a, negMulLog (p a) = ⨅ y : Ω → ℝ, (∑ a, p a * y a + log ∑ a, exp (-y a))`. The inequality is
+  `integral_add_sum_negMulLog_le_log_sum_exp`; equality at `y = -log p` when `p > 0`; the infimum
+  is approached on the boundary otherwise. Gives Potts and `q`-ary models. No caller yet.
+- [ ] **Vector order parameter** (higher dimension). `∑ i, binEntropy ((1 + m i) / 2) =
+  ⨅ y : ι → ℝ, ∑ i, (y i * m i + log (2 cosh (y i)))` (an infimum of a separable sum), and the
+  stationarity equations of `½ mᵀJm + h·m + ŷ·m + ∑ i log (2 cosh (ŷ i))` for symmetric `J`:
+  `ŷ = -(J m + h)` and `m = tanh (J m + h)` coordinatewise. The scalar Curie--Weiss action is
+  `J = (β/N)·𝟙𝟙ᵀ` restricted to constant `m`. This is the naive mean field of
+  `SpinGlasses/MeanField.lean` (whose bound is the weak-duality half) and the TAP/Hopfield
+  setting. No caller yet.
+- [ ] **Cramér form.** `binEntropy ((1 + t) / 2) = log 2 - I(t)` with `I = (log cosh)^*` the
+  Cramér rate function of a fair sign (`+∞` outside `[-1, 1]`). State it with the `EReal` rate
+  function of `GartnerEllis.lean` (the bridge item under Review feedback), then for a general
+  two-point law through `klDiv`, then for a probability measure on a finite-dimensional space
+  (Legendre transform of the cumulant generating function equals the least relative entropy at
+  fixed mean).
+- [ ] **Fourier coefficients on the circle.** State `choose_mul_two_pi_eq_integral_cos_pow` with
+  Mathlib's `fourierCoeff` on `AddCircle (2 * π)` instead of an interval integral, and for general
+  site weights: `∑_σ 1[∑σ = k] ∏ w i (σ i)` is the `k`-th Fourier coefficient of
+  `∏ i (w i 1 e^{iθ} + w i (-1) e^{-iθ})`. No caller yet.
+- [ ] **Finish the `log (2 cosh x)` clean-up.** `Real.log_two_mul_cosh` is now the one statement;
+  inline copies remain in `Replica/Moments/RealMomentGuerra.lean`,
+  `DecoupledSystems/SKFirstMoment.lean`, `Hopfield/CurieWeiss/PartitionBounds.lean`,
+  `Hopfield/CurieWeiss/Cavity.lean` and the two `hl1`/`hl2` steps of
+  `Real.log_two_sub_binEntropy_tanh`. Migrate them (each sits inside a larger `simp`/`rw`).
+- [ ] **Model-free one-spin sums.** `Real.log_two_sub_binEntropy_tanh`'s file has private
+  `log_sum_exp_oneSpin` and `oneSpin_gibbsFunctional`, which restate `sum_units_int_exp_mul`
+  (`SpinGlasses/Gibbs/GibbsMeasureNested.lean`) and `integral_count_tilted_spin_eq_tanh`
+  (`Talagrand/Hanen`). `ForMathlib` cannot import `SpinGlasses`, so move the model-free fact to
+  `ForMathlib/Algebra/BigOperators/HypercubeProduct.lean` first (keeping the old name as an alias
+  would be a parallel name; migrate callers instead).
+
+### Hypothesis audit and further generalizations (Sections 1.5--2.1, 2026-12-15)
+
+Audit: every Lean hypothesis of the theorems added for Sections 1.5, 1.6, Appendix 1.A--1.C and 2.1
+was compared with the notes. Hypotheses that the notes derive or that the proof does not need were
+removed:
+- `abs_integral_sinh_div_integral_cosh_sub_tanh_le`: `MemLp X 2` is now derived from `|X| ≤ 1`; only
+  measurability remains. The Curie--Weiss corollary needs no hypothesis.
+- Lemma 5 (`ReweightedMean.lean`): `MemLp W 2` is now derived from `|W - c| ≤ D`, `D ∈ L²`.
+- `Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff`: `1 < β` weakened to `0 < β`.
+- `variance_log_sum_exp_inner_le` and the i.i.d. version: `Nonempty α` removed (empty sum gives `log 0 = 0`).
+Kept: `|t| ≤ 1` in the dual entropy and `|m| ≤ 1` in the action (real `⨅` of an unbounded-below family
+is `0`); `0 ≤ L` and `0 < a` in Lemma 5 (`L < 0` forces `W = c`, so the bound is true but needs a separate
+argument; `a > 0` is the book's `cosh ≥ 1`); `0 < N` in Exercise 1.1 (equality at `N = 0`).
+The assumptions of `tendsto_integral_last_spin_curieWeiss` (`hmax`, `huniq`) are the notes' "if `S̄`
+concentrates"; the concentration itself is derived in `Concentration.lean`, not assumed.
+
+- [ ] **Self-averaging beyond Gaussian fields.** `variance_log_sum_exp_inner_le` holds for any Gaussian
+  law on any finite-dimensional inner product space. Next: (i) the Gaussian concentration form
+  `P(|F - 𝔼F| > t) ≤ 2 exp (-t² / (2 ‖T‖² R²))` (the notes' "exponentially low", `GaussianConvexConcentration.lean`
+  has the machinery); (ii) fields with a general covariance `Γ` (`T = Γ^{1/2}`) and a non-centred mean `m`,
+  already allowed by the lemma but not stated for `Measure.pi`; (iii) non-Gaussian i.i.d. fields
+  (Efron--Stein: `Var ≤ ∑ᵢ 𝔼 Var_i`, Exercise 2.1), which needs the bounded-difference form
+  `|F(h) - F(h')| ≤ β |h_i - h'_i|`; (iv) a spin system on any finite set (Potts, Hopfield patterns)
+  is already covered by `α` arbitrary.
+- [ ] **Theorem 5 and Lemma 5 in higher dimension.** Vector `X` in a Hilbert space with the linear form
+  `⟪w, X⟫`; replace `tanh` by the softmax for `q`-state spins (Potts cavity, Exercise 1.6 (c)).
+- [ ] **Free energy density.** `FreeEnergyDensity.*` is stated for `exp (-β H x)` on a finite type. Extend to
+  a measure (`TiltedZeroTemperature.lean` has the derivative `hasDerivAt_log_integral_exp_neg_mul`) so that
+  continuous spins and Gaussian models are covered.
+- [x] **Duplicates seen while searching for Section 2.1 (resolved 2026-12-15).**
+  (1) Done: `ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw` (`GaussianLogSumExpVariance.lean`,
+  variance `≤ v` for any centred jointly Gaussian family) now implies Panchenko's Theorem 1.2;
+  `SpinGlasses.integral_sq_sub_integral_le_of_log_sum_exp` keeps its name and signature and is derived from it
+  (its interpolation proof is gone). (2) Done: `logistic_eq_half_add_half_tanh` uses
+  `Real.one_add_tanh_div_two_eq_sigmoid`; the private helpers were removed. In the same way
+  `NeuralNetwork.tendsto_tanh_atTop/atBot` are now the one-line `Real.tendsto_tanh_atTop/atBot`
+  (`TanhSigmoid.lean`, from Mathlib's `Real.tendsto_sigmoid_atTop`). (3) Checked, no change:
+  `StdGaussianDirection.lean` and `ExpSq.lean` use `map_pi_eq_stdGaussian` only for the *standard* law
+  (variance 1), so `map_toLp_pi_gaussianReal` (variance `v`) does not apply; the earlier claim was wrong.
+  (4) Still open: the Gaussian Poincaré inequality has one caller (Theorem 7); `SKVariance`-type bounds
+  elsewhere (`Perceptron/EmpiricalVariance.lean`) could use
+  `variance_log_sum_exp_sum_mul_pi_gaussianReal_le`.
+
+### Section 2.2 (the replica method): audit, duplicates, and generalizations (2026-12-15)
+
+Done (see `rem:inference-zk:replica-comparison`): replica trick (`hasDerivAt_integral_rpow_zero`,
+`tendsto_integral_rpow_sub_one_div_zero`, `ReplicaTrick.lean`, `rfimPartition` and one-site versions);
+exact replicated sum and Hubbard--Stratonovich form (`ReplicatedPartition.lean`); action, critical points,
+mean-field equation, `sup inf = Φ_RS(m*)`, existence of `m*`, large deviation function, Curie--Weiss as
+`μ = δ_c`, energy envelope (2.2), zero temperature (2.3) (`ReplicaSymmetric.lean`, `LogCoshShift.lean`).
+
+Hypothesis audit (what the Lean statements assume that the book does not, and why):
+- `Integrable id μ`: necessary (counterexample for the Cauchy law in `rem:inference-zk:replica-first-moment`);
+  automatic for Gaussian fields. Replica trick: exponential moment `𝔼 exp(ε|h|) < ∞`, weakened from "all
+  exponential moments" in this pass; necessary by the same remark.
+- `β ≠ 0` for "every maximizer solves the mean-field equation" (at `β = 0` every `m` maximizes the constant
+  `Φ_RS` but `m = 𝔼 tanh 0 = 0` fails); `β > 0` for existence of a maximizer; `β ≥ 0` for Hubbard--Stratonovich.
+  The unused `0 ≤ R` hypothesis of the replica trick was removed.
+- The existence of `m*` is a conclusion (`exists_sSup_iInf_rfim_action_eq`), not an assumption.
+- `m ∈ [-1, 1]` in the supremum: for `|m| > 1` the infimum over `m̂` is `-∞`, which `⨅` on `ℝ` reads as `0`.
+- `rfimPartition` is the only definition added (four users: variance bound, replicated sum, replica trick, HS).
+
+Done from this list (2026-12-15): the potential results are stated for the law `ν` of the effective field
+`βh` (`ReplicaSymmetric.lean`; covers `β = 0` where no maximizer is claimed, and the bridging lemmas
+`integral_log_two_mul_cosh_map_mul`, `integrable_id_map_mul` give the notes' form); per-site laws
+(`integral_sum_exp_replicas_eq_prod_integral`, `tendsto_integral_rfimPartition_rpow_sub_one_div` with
+`Measure.pi μ`); the supremum over all `m ∈ ℝ` with an `EReal` infimum (`iSup_iInf_rfim_action_eq`; the proof
+is shorter than the `[-1, 1]` version because `iInf_le` needs no `BddBelow` in `EReal`); the private
+`abs_log_sum_exp_le` of `ReplicaTrick.lean` was a duplicate of `abs_log_sum_exp_le_of_forall` and was removed.
+
+Decided against: deriving `iInf_curieWeiss_action_eq` from the RFIM statements. The Curie--Weiss lemma is the
+primitive (it is the entropy duality `binEntropy_eq_iInf_mul_add_log_two_mul_cosh`), and
+`iInf_rfim_action_dirac` is derived from it; the reverse would reprove the duality. Not a duplicate.
+
+Checked, no duplicate: `SKFixedPointRS.lean` and `Perceptron/RSFixedPoint.lean` differentiate `𝔼 log cosh` in the
+*Gaussian scale* (`√y`, via Gaussian integration by parts), not in a shift, so
+`hasDerivAt_integral_log_two_mul_cosh_add` does not replace them. `integrable_log_sum_exp_linear_gaussian`
+proves integrability of `log Z`, whereas `ReplicaTrick.zero_mem_interior_integrableExpSet_log_sum_exp` proves
+integrability of `Z ^ t`; different statements (the shared bound `abs_log_sum_exp_le_of_forall` is reused).
+
+Blueprint web rendering (plasTeX 3.1 in a scratch virtualenv, scratch copy of `blueprint/`): succeeded, the 2.2 nodes and
+`prop:inference-zk:log-sum-exp-shift` appear in `chap-inference-zdeborova.html` and the dependency graph; only
+bibliography/imager warnings. Not rendered in the repo's own CI toolchain.
+
+Duplicate/generalization search after the vector shift file (2026-12-15, repo + Mathlib):
+- [x] `integrable_log_sum_exp_add` duplicated `MeasureTheory.integrable_log_sum_exp` (`LogSumExpMax.lean`);
+  now derived from it (coordinates of an integrable vector are integrable via `ContinuousLinearMap.proj`).
+- [ ] `LogCoshShift.integrable_log_two_mul_cosh_add` is the `S = {±1}` case of the same statement; it could be
+  derived from `integrable_log_sum_exp` too (rewrite `log (2 cosh x) = log ∑_{σ=±1} exp (σ x)`); left as is since its
+  proof is three lines from `abs_log_two_mul_cosh_le`, but worth unifying once the vector `iSup_iInf` theorem exists.
+- [ ] `tendsto_integral_tanh_add_atTop/atBot` and `exists_integral_tanh_add_eq` (scalar) have vector analogues
+  (softmax tends to a vertex; the gradient image is the open simplex) not yet formalized (same open item as below).
+- No other duplicates of `log_sum_exp_add_tangent_le` / softmax measurability / softmax integrability found
+  (`log_sum_exp_add_sub_ge` in `LogSumExpTilt.lean` is a tilt-on-a-subset bound, a different statement).
+
+Still to do:
+- [~] Vector spins (partly done 2026-12-15): `ForMathlib/MeasureTheory/Integral/LogSumExpShift.lean` has the
+  `|S|`-state shift calculus: `log_sum_exp_add_tangent_le`, `integrable_log_sum_exp_add`, `integrable_softmax`,
+  `integral_log_sum_exp_add_tangent_le`, `hasDerivAt_integral_log_sum_exp_add_mul` (directional derivative, softmax
+  weights), `integral_log_sum_exp_add_sub_inner_le` (a stationary point minimizes the Legendre functional; the
+  vector form of `rfim_action_le_of_integral_tanh_eq`). Blueprint node `prop:inference-zk:log-sum-exp-shift`. The replicated sum over a general finite spin alphabet is
+  `Real.sum_exp_sum_sum_eq_prod_prod_sum` (`sum_exp_replicas_eq_prod` is the `±1` case). Not rederiving the scalar
+  `LogCoshShift` lemmas from these (`log (2 cosh x) = log ∑_{σ=±1} exp (σ x)`) because the scalar statements carry the
+  `tanh` form used by every caller. Still open: the vector analogue of `iSup_iInf_rfim_action_eq`
+  (Exercise 1.6 Potts and the vector Theorem 5). The proof of
+  `iSup_iInf_rfim_action_eq` only uses the tangent inequality and the stationarity of `Φ_RS`, so it carries over;
+  the existence of `m̂` with `∇Λ(m̂) = m` (the large deviation function) needs surjectivity of the gradient of a
+  strictly convex function onto the open simplex.
+- [x] The theorem the notes only claim, `lim N⁻¹ 𝔼 log Z_N = sup_m Φ_RS(m)`: proved in Section 2.3 below (by Guerra's
+  interpolation and a finite cover of `[-1, 1]`, not by the Laplace principle).
+
+### Section 2.3 (Guerra's interpolation): done, audit, and open items (2026-12-15)
+
+Done (blueprint `sec:inference-zk:interpolation`, errata `rem:inference-zk:interpolation-gaps`, comparison with Talagrand
+`rem:inference-zk:smart-path-comparison` and `rem:sg-tal:rfim-comparison`):
+- `GuerraInterpolation.lean`: `rfimInterpolatedPartition` (endpoints `_zero`, `_one`, `_pos`), the `t`-derivative
+  `hasDerivAt_inv_mul_log_rfimInterpolatedPartition`, the lower bound
+  `inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition` (`β ≥ 0`, every `N ≠ 0`, `m`, `h`), and the
+  deterministic upper bound by a finite family of decoupled models, `log_rfimPartition_le` with helpers
+  `mean_field_energy_eq`, `exp_rfim_weight_le`.
+- `FreeEntropyLimit.lean`: `tendsto_inv_mul_integral_log_rfimPartition` (`N⁻¹ 𝔼 log Z_N → ⨆ m, Φ_RS(m)`, i.i.d. fields,
+  `Integrable id μ`, `0 ≤ β`) and `exists_tendsto_inv_mul_integral_log_rfimPartition_eq_iSup_iInf` (`0 < β`: the limit is
+  `Φ_RS(m*)`, `m*` solves the mean-field equation, and it equals `⨆ m ⨅ y G` in `EReal`).
+- `ConstrainedMagnetization.lean`: `rfimConstrainedPartition` (the notes' indicator version), the exact `t`-derivative
+  `-β m²/2`, and the Chernoff half of the Gärtner--Ellis step.
+- `ForMathlib/Probability/SampleMeanL1.lean`: `tendsto_integral_abs_inv_mul_sum_sub` (`L¹` law of large numbers for the
+  sample mean, from `strong_law_Lp`).
+
+Hypothesis audit (four questions):
+- `Integrable id μ`: needed (the Cauchy counterexample of `rem:inference-zk:replica-first-moment`; `log Z_N` and `Φ_RS`
+  are otherwise not integrable/finite); the notes' Gaussian fields satisfy it. `0 ≤ β` needed: for `β < 0`, `h = 0`
+  the limit is `log 2` but `sup Φ_RS = +∞`. `N ≠ 0` needed (`N⁻¹` junk at `N = 0`).
+- Removed in this pass: `Nonempty ι` (a consequence of the covering hypothesis at `s = -1`), any `β > 0` for the real
+  limit (only the `EReal` corollary needs it). `Measurable f` stays in the sample-mean lemma (see below).
+- Constrained statements keep `hne : ∃ σ, ∑ σ_i = N m` (the constrained sum is empty otherwise); not derived from
+  `|m| ≤ 1` and parity because no caller needs it. `exists_spins_sum_eq` would make it `∃ k ≤ N, N m = 2k - N`.
+- Not assumed by Lean, assumed by the notes: the constraint `S̄ = m` in the interpolation (the notes' `Z_1 ≡ Z_RFIM` is
+  false with the constraint; recorded in the errata remark).
+
+Duplicates found and removed this round: `SKDecoupled.decoupled_partition_function_eq` reproved the Ising product formula;
+it now follows from `sum_exp_sum_units_mul_eq_prod` (`GibbsMeasureNested.lean`), itself from the new
+`Real.sum_exp_sum_eq_prod_sum` (`ExpSumReplicas.lean`, shared with `sum_exp_sum_sum_eq_prod_prod_sum`);
+`abs_rfim_exponent_le` was private in `ReplicatedPartition.lean` and is now public in `SelfAveraging.lean`;
+the long `hZ` block of the upper bound became `mean_field_energy_eq` and `exp_rfim_weight_le`.
+
+Still to do (generalizations considered, none has a caller yet):
+- [ ] `tendsto_integral_abs_inv_mul_sum_sub`: drop `Measurable f` (use `hf.1.mk` and an a.e. equality of the coordinate
+  marginals) and allow vector-valued `f` in a Banach space `E`; move `integrable_comp_eval_pi` and
+  `integral_inv_mul_sum_comp_eval` to `ForMathlib` for an arbitrary measurable space and normed `E`.
+- [ ] The `EReal` corollary for `β = 0` (`ν = δ_0`, `m' = 0`, value `log 2`); the hypothesis `0 < β` can be `0 ≤ β`.
+- [ ] Convergence in probability (or `L²`) of `N⁻¹ log Z_N` to `sup Φ_RS`, by combining with `variance_rfim_free_entropy_le`
+  for Gaussian fields.
+- [ ] Non-identical per-site laws (needs uniform integrability of the fields).
+- [ ] A convex mean-field interaction `N F(S̄)` (e.g. `p`-spin) instead of `S̄² / 2`, by tangent lines and convex duality
+  (the proof only uses `F` convex and the decoupled comparison per cover element).
+- [ ] Potts/vector spins with a vector order parameter (needs the vector `iSup_iInf` item above).
+- [ ] The Gärtner--Ellis lower bound for the constrained free entropy (tilted measure, Chebyshev on a window, bad-event
+  control by the `L¹` law of large numbers; windows need width at least `2/N`).
+- Checks run for this block: module builds of the four new files; full tree build, `checkdecls`, axioms: see the report.
+  Blueprint: `print.tex` compiled twice with `xelatex` in a scratch copy (no overfull box or undefined reference from the
+  2.3 lines); converter unit tests: one failure remains, `check_nav_js` (`window is not defined` under Node 26.6.0 in
+  `book/typstverso/templates/html/book-nav.js`, a file this work did not touch).
 
 ## Done
 
+- [x] **Section 1.6 and Appendices 1.B, 1.C (2026-12-15).** Exercise 1.1 lower bound
+  (`Nat.exp_mul_binEntropy_lt_succ_mul_choose`, from the Stirling form); Exercise 1.5 (a) heat-bath
+  probability (`SpinGlasses.curieWeiss_spin_conditional_prob`, `Real.exp_add_div_exp_add_add_exp_sub`,
+  `Real.one_add_tanh_div_two_eq_sigmoid`); spinodal double root
+  (`Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff`); Lemma 5 for a dominating function
+  (`ReweightedMean.lean`); Theorem 5 for any bounded variable and its Curie--Weiss corollary
+  (`TanhMeanFieldEstimate.lean`, `CurieWeiss/MeanFieldEstimate.lean`, with `sinh`/`cosh` Lipschitz
+  bounds in `LipschitzBounds.lean`); Lemma 6 for any bounded variable
+  (`FluctuationDissipation.lean`, from Mathlib's `variance_tilted_mul`). Errata remarks
+  `exercises-misprints`, `appendix-phase-misprints`, `appendix-cavity-misprints`. Checks recorded in
+  the report of that date.
+
+- Section 1.5: the dual representation of the entropy
+  (`Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh`, including `t = ±1`), `lim N⁻¹ log Z_N =
+  sup_m inf_m̂ g` for every real `β`, `h` and any family of finite index types
+  (`SpinGlasses.tendsto_inv_card_mul_log_sum_exp_curieWeiss_eq_sSup_iInf`), the stationary points of
+  `g` and its values `φ` and `φ̃`, and `C(N, j)` as a Fourier integral
+  (`choose_mul_two_pi_eq_integral_cos_pow_mul_cos`), with blueprint section and two errata remarks.
+  All new theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- Duplicate removed: `integral_log_two_cosh_sqrt_eq` (Perceptron) re-proved the middle step of
+  `perceptronRSFunctional_eq_log_two_add` and its integrability block; both now follow from the
+  general `MeasureTheory.integral_log_two_mul_cosh` (any probability measure), and the lemma moved
+  to the earlier file under the same name.
+- Section 1.4: the one-added-spin identities (moved to the model-free `Gibbs/CavityIdentity.lean`),
+  (1.18), the exact `⟨S₀⟩` and `Z_{N+1}/Z_N`, a law of large numbers for functions of the
+  magnetization, `log (Z_{N+1}/Z_N) → Φ` for all real `β`, `h` (coexistence included),
+  `⟨S₀⟩ → m*` under a unique maximizer, the Cesàro step, blueprint section and four errata.
+  All new theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
+- Section 1.4, kept as is: `Fin N` (a ratio `Z_{N+1}/Z_N` is a statement about a sequence);
+  `max φ̃ = max φ` needs `β ≥ 0`. Appendix 1.C is not formalized: its conclusions are proved by
+  the route above.
 - Section 1.3: log-likelihood lemmas, Theorem 4 and Lemmas 3 and 4, the variational formula, the
   mean-field bounds, the Curie--Weiss ansatz with the corrected (1.17), blueprint section, errata.
   All new theorems depend only on `propext`, `Classical.choice`, `Quot.sound`.
@@ -81,6 +284,10 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
 
 ## Kept as is, and why
 
+- Section 1.5: `iInf_curieWeiss_action_eq` keeps `|m| ≤ 1`. Outside it the infimum is `-∞`, and
+  Lean's real `⨅` of an unbounded-below family is `0`, so the statement would be false. The theorem
+  is already stated for all real `β` and `h`, and for families of finite index types instead of
+  `Fin N`. The complex contour argument is not formalized (open item above).
 - `tendsto_inv_mul_log_sum_exp_sq_add` keeps its grid-point proof. The mean-field bound would give a
   second lower bound, but `tendsto_inv_mul_log_of_le_of_le_sqrt_mul` would lose its only caller, and
   the per-fibre Stirling bound is still needed for the large deviation statements.

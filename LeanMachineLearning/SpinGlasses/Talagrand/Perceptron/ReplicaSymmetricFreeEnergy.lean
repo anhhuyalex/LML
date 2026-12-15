@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.RSFixedPoint
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshPressure
 
 /-!
 # Convergence of the perceptron free energy to the replica-symmetric solution (Theorem 2.4.2)
@@ -60,6 +61,13 @@ theorem perceptronRSFunctional_def (u : ℝ → ℝ) (α r q : ℝ) :
         Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
         ∂gaussianReal 0 1 := rfl
 
+/-- Splitting `𝔼 log(2 cosh(z √r))` into `log 2 + 𝔼 log cosh(z √r)`. -/
+theorem integral_log_two_cosh_sqrt_eq (r : ℝ) :
+    ∫ z : ℝ, Real.log (2 * Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1 =
+      Real.log 2 + ∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1 :=
+  integral_log_two_mul_cosh (f := fun z => z * Real.sqrt r)
+    (by simpa [mul_comm] using integrable_log_cosh_affine_gaussianReal (Real.sqrt r) 0)
+
 /-- Rewriting `𝔼 log(2 cosh(z √r))` as `log 2 + 𝔼 log cosh(z √r)`. -/
 theorem perceptronRSFunctional_eq_log_two_add (u : ℝ → ℝ) (α r q : ℝ) :
     perceptronRSFunctional u α r q =
@@ -69,20 +77,7 @@ theorem perceptronRSFunctional_eq_log_two_add (u : ℝ → ℝ) (α r q : ℝ) :
           Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
           ∂gaussianReal 0 1 := by
   simp only [perceptronRSFunctional_def]
-  have hpt (z : ℝ) :
-      Real.log (2 * Real.cosh (z * Real.sqrt r)) =
-        Real.log 2 + Real.log (Real.cosh (z * Real.sqrt r)) :=
-    Real.log_mul two_ne_zero (Real.cosh_pos _).ne'
-  have hint_cosh : Integrable (fun z : ℝ => Real.log (Real.cosh (z * Real.sqrt r)))
-      (gaussianReal 0 1) := by
-    have heq : (fun z : ℝ => Real.log (Real.cosh (z * Real.sqrt r))) =
-        fun z : ℝ => Real.log (Real.cosh (Real.sqrt r * z + 0)) := by
-      funext z; ring_nf
-    rw [heq]
-    exact integrable_log_cosh_affine_gaussianReal (Real.sqrt r) 0
-  simp_rw [hpt]
-  rw [integral_add (integrable_const (Real.log 2)) hint_cosh, integral_const, probReal_univ,
-    one_smul]
+  rw [integral_log_two_cosh_sqrt_eq]
   ring
 
 /-- At zero interpolation time the centered free energy is a sum of two centered averages. -/

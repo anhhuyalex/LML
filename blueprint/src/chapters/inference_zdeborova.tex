@@ -1232,6 +1232,916 @@ and~\ref{rem:inference-zk:gibbs-support}).
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=25}{Source passage}.
 \end{remark}
 
+\subsection*{1.4 The cavity method}\label{sec:inference-zk:cavity}
+
+\medskip\noindent\textbf{Notation.} As in Section~1.2 the field is rescaled, $h'=\beta h$, and
+$E_N(\sigma)=\frac{\beta}{2N}M^2+h'M$ with $M=\sum_{i\le N}\sigma_i$ and $\bar S=M/N$. The partition
+function is $Z_N=\sum_{\sigma\in\{\pm1\}^N}e^{E_N(\sigma)}$, $\langle\cdot\rangle_N$ is the Gibbs mean, and
+$\phi(t)=\beta t^2/2+h't+H\big(\tfrac{1+t}{2}\big)$ on $[-1,1]$, where $H$ is the binary entropy. The new
+spin is written $S_0$.
+
+\begin{lemma}[Adding one Ising spin]\label{lem:inference-zk:cavity-spin}
+  \lean{SpinGlasses.integral_count_tilted_cavity_units,
+        SpinGlasses.integral_last_spin_count_tilted_snoc,
+        SpinGlasses.sum_exp_fin_snoc_cavity}
+  \leanok
+\zksource{Chapter 1, Section~1.4}
+Let the energy of $N+1$ spins be $A(\rho)+\varepsilon L(\rho)$, where $\rho$ are the first $N$ spins and
+$\varepsilon$ is the last one, with any functions $A$ and $L$. Write $\langle\cdot\rangle_A$ for the Gibbs
+mean of the energy $A$. Then the mean of the last spin is
+$\langle\sinh L\rangle_A/\langle\cosh L\rangle_A$, and the partition function is
+$2\sum_\rho e^{A(\rho)}\cosh L(\rho)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Sum over $\varepsilon=\pm1$.
+\end{proof}
+
+\begin{lemma}[The new spin in the Curie--Weiss model; (1.18)]\label{lem:inference-zk:cavity-curie-weiss}
+  \lean{SpinGlasses.curieWeiss_energy_snoc,
+        SpinGlasses.count_tilted_curieWeiss_snoc,
+        SpinGlasses.integral_last_spin_curieWeiss}
+  \leanok
+  \uses{lem:inference-zk:cavity-spin}
+\zksource{Chapter 1, Section~1.4, (1.18)}
+For every quadratic coefficient $c$,
+\[
+c\,(M+S_0)^2+h'(M+S_0)=\big(cM^2+h'M\big)+S_0\,(2cM+h')+c .
+\]
+With $c=\beta/(2N)$, which is $\beta'/(2(N+1))$ for $\beta'=\beta(N+1)/N$, the field on $S_0$ is
+$\beta\bar S+h'$. Hence, for every $N$, in the system of $N+1$ spins with this coefficient,
+\[
+\langle S_0\rangle=\frac{\langle\sinh(\beta\bar S+h')\rangle_N}{\langle\cosh(\beta\bar S+h')\rangle_N}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Expand the square and use $S_0^2=1$. Constants do not change a Gibbs measure, so
+Lemma~\ref{lem:inference-zk:cavity-spin} applies.
+\end{proof}
+
+\begin{theorem}[The ratio of partition functions; (1.20), (1.21)]\label{thm:inference-zk:cavity-ratio}
+  \lean{SpinGlasses.sum_exp_curieWeiss_succ_div}
+  \leanok
+  \uses{lem:inference-zk:cavity-curie-weiss}
+\zksource{Chapter 1, Section~1.4, (1.20), (1.21)}
+With both systems at the same $\beta$ and $r=N/(N+1)$,
+\[
+\frac{Z_{N+1}}{Z_N}
+=\Big\langle e^{\beta(1-r)/2}\;e^{-\beta r\bar S^2/2}\;2\cosh(\beta r\bar S+h')\Big\rangle_N .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Lemma~\ref{lem:inference-zk:cavity-spin} to the coefficient $\beta/(2(N+1))$ and divide by $Z_N$.
+\end{proof}
+
+\begin{theorem}[Law of large numbers for functions of the magnetization]\label{thm:inference-zk:cavity-lln}
+  \lean{SpinGlasses.tendsto_integral_comp_magnetization,
+        MeasureTheory.tendsto_integral_of_tendsto_measureReal_norm_sub_ge}
+  \leanok
+  \uses{thm:inference-zk:cw-concentration}
+\zksource{Chapter 1, Section~1.4, concentration of $\bar S$}
+Let $G_N\to G$ uniformly on $[-1,1]$, with $G$ continuous, and let $G=c$ at every maximizer of $\phi$. Then
+$\langle G_N(\bar S)\rangle_N\to c$. The maximizer need not be unique.
+\end{theorem}
+\begin{proof}
+  \leanok
+The set of $t\in[-1,1]$ with $|G(t)-c|\ge\varepsilon/2$ is compact and contains no maximizer, so $\phi$ stays
+a positive amount below its maximum there, and its Gibbs mass tends to $0$
+(\texttt{tendsto\_gibbs\_mass\_of\_lt}). Bounded random variables that concentrate at $c$ have means tending
+to $c$.
+\end{proof}
+
+\begin{theorem}[Free entropy by the cavity method; (1.19), (1.22)]\label{thm:inference-zk:cavity-free-entropy}
+  \lean{SpinGlasses.tendsto_log_sum_exp_curieWeiss_succ_sub,
+        Filter.Tendsto.div_natCast_of_tendsto_sub}
+  \leanok
+  \uses{thm:inference-zk:cavity-ratio, thm:inference-zk:cavity-lln, prop:inference-zk:cavity-phi-tilde}
+\zksource{Chapter 1, Section~1.4, (1.19), (1.22), (1.23)}
+For all real $\beta$ and $h'$,
+\[
+\log Z_{N+1}-\log Z_N\;\longrightarrow\;\Phi=\max_{[-1,1]}\phi ,
+\]
+so that at every maximizer $m^*$, $\Phi=-\beta m^{*2}/2+\log\big(2\cosh(\beta m^*+h')\big)$. By Ces\'aro,
+convergence of these increments gives $N^{-1}\log Z_N\to\Phi$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The integrand of Theorem~\ref{thm:inference-zk:cavity-ratio} converges uniformly to
+$G(t)=e^{-\beta t^2/2}\,2\cosh(\beta t+h')$, and $G=e^{\Phi}$ at every maximizer by
+Proposition~\ref{prop:inference-zk:cavity-phi-tilde}. Apply Theorem~\ref{thm:inference-zk:cavity-lln} and take
+logarithms.
+\end{proof}
+
+\begin{theorem}[The mean-field equation from the new spin]\label{thm:inference-zk:cavity-mean-field}
+  \lean{SpinGlasses.tendsto_integral_last_spin_curieWeiss,
+        Real.eq_tanh_of_isMaxOn_sq_add_binEntropy}
+  \leanok
+  \uses{lem:inference-zk:cavity-curie-weiss, thm:inference-zk:cavity-lln}
+\zksource{Chapter 1, Section~1.4}
+Every maximizer $m$ of $\phi$ satisfies $m=\tanh(\beta m+h')$. If the maximizer is unique, then
+$\langle S_0\rangle\to m$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the first claim put $s=\tanh(\beta m+h')$. Since $s$ maximizes $t\mapsto(\beta m+h')t+H((1+t)/2)$,
+concavity of the entropy shows that moving from $m$ towards $s$ increases $\phi$ at first order unless
+$m=s$; no derivative is used. For the second, apply Theorem~\ref{thm:inference-zk:cavity-lln} to
+$\sinh(\beta\bar S+h')$ and $\cosh(\beta\bar S+h')$ in Lemma~\ref{lem:inference-zk:cavity-curie-weiss}.
+\end{proof}
+
+\begin{proposition}[The two variational functions; (1.23)]\label{prop:inference-zk:cavity-phi-tilde}
+  \lean{Real.sq_add_mul_add_binEntropy_le,
+        Real.sq_add_mul_add_binEntropy_tanh,
+        Real.tanh_mul_add_eq_of_isMaxOn}
+  \leanok
+\zksource{Chapter 1, Section~1.4, (1.23) and Figure~1.6}
+Let $\tilde\phi(s)=-\beta s^2/2+\log\big(2\cosh(\beta s+h')\big)$. For all real $\beta$: $\phi\le\tilde\phi$ on
+$[-1,1]$, and $\phi(m)=\tilde\phi(m)$ whenever $m=\tanh(\beta m+h')$. If $\beta\ge0$, then
+$\max_{\mathbb R}\tilde\phi=\max_{[-1,1]}\phi$.
+\end{proposition}
+\begin{proof}
+  \leanok
+For all $t\in[-1,1]$ and $s\in\mathbb R$,
+\[
+\phi(t)\le\tilde\phi(s)+\beta(t-s)^2/2,\qquad\text{with equality at }t=\tanh(\beta s+h').
+\]
+Take $s=t$ for the inequality and $s=t=m$ for the equality. For $\beta\ge0$ the equality gives
+$\tilde\phi(s)\le\phi(\tanh(\beta s+h'))\le\max\phi$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~1.4]\label{rem:inference-zk:cavity-comparison}
+\zksource{Chapter 1, Section~1.4}
+\emph{Hypotheses.} The notes \emph{assume} that $\bar S$ concentrates; here concentration is proved
+(\texttt{tendsto\_gibbs\_mass\_of\_lt}). The notes assume $\beta\ge0$; all statements hold for every real $\beta$
+except $\max\tilde\phi=\max\phi$. \emph{Stronger conclusions.} The identities for $\langle S_0\rangle$ and
+$Z_{N+1}/Z_N$ are exact at every $N$, and the limit of $\log(Z_{N+1}/Z_N)$ also holds at phase coexistence.
+\emph{Method.} Concentration is obtained from the counting bounds of Section~1.2.1, so the cavity method
+gives a second route to the value of $\Phi$, not to concentration. \emph{Appendix~1.C:} the rigorous
+cavity argument is formalized in Section~1.6 below, except the almost-everywhere variance bound
+(Remark~\ref{rem:inference-zk:appendix-cavity-misprints}). \emph{Differences} are
+listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=26}{Source passage}.
+\end{remark}
+
+\subsection*{1.5 The ``field-theoretic'' computation}\label{sec:inference-zk:field-theory}
+
+The notes write $Z_N$ as a two-dimensional integral of $e^{Ng(m,\hat m)}$, over a real variable $m$ and an
+imaginary variable $\hat m$, with (here with the rescaled field $h'=\beta h$ used throughout)
+\[
+g(m,\hat m)=\frac\beta2m^2+h'm+\hat m\,m+\log\big(2\cosh\hat m\big),
+\]
+and state that $\Phi=\operatorname{extr}_{m,\hat m}g$. The contour argument is not formalized (see
+Remark~\ref{rem:inference-zk:field-theory-comparison}). What is proved is the real content of the extremum, the
+check of consistency with Section~1.2, and the exact finite-$N$ identity that replaces the Dirac delta.
+
+\begin{proposition}[Dual representation of the entropy]\label{prop:inference-zk:entropy-dual}
+  \lean{Real.binEntropy_le_mul_add_log_two_mul_cosh,
+        Real.binEntropy_eq_mul_add_log_two_mul_cosh,
+        Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh,
+        Real.log_two_sub_binEntropy_tanh,
+        Real.eq_tanh_of_mul_sub_log_cosh_eq}
+  \leanok
+  \uses{thm:inference-zk:variational-formula}
+\zksource{Chapter 1, Section~1.5, the identity after the substitution $\hat m=-\tanh^{-1}m$}
+For $|t|\le1$,
+\[
+H\Big(\frac{1+t}2\Big)=\inf_{y\in\mathbb R}\big(y\,t+\log(2\cosh y)\big),\qquad H=\texttt{binEntropy}.
+\]
+If $|t|<1$ the infimum is attained, only at $y=-\operatorname{artanh}t$, and then
+$\log\big(2\cosh\operatorname{artanh}t\big)-t\operatorname{artanh}t=H\big(\tfrac{1+t}2\big)$. At $t=\pm1$ the
+infimum is $0$ and is not attained.
+\end{proposition}
+\begin{proof}
+  \leanok
+Weak duality $H\le yt+\log(2\cosh y)$ is the Gibbs variational inequality for one spin with energy $-ys$
+(Theorem~\ref{thm:inference-zk:variational-formula}), with equality exactly when $t=-\tanh y$. For $|t|<1$ take
+$y=-\operatorname{artanh}t$. For $t=1$ put $y=\tfrac12\log\varepsilon$: then $y+\log(2\cosh y)=\log(1+\varepsilon)\le\varepsilon$.
+The case $t=-1$ is the same after $y\mapsto-y$.
+\end{proof}
+
+\begin{theorem}[The extremum of the action is the free entropy]\label{thm:inference-zk:action-extremum}
+  \lean{SpinGlasses.iInf_curieWeiss_action_eq,
+        SpinGlasses.tendsto_inv_card_mul_log_sum_exp_curieWeiss_eq_sSup_iInf}
+  \leanok
+  \uses{prop:inference-zk:entropy-dual, thm:inference-zk:cw-pressure}
+\zksource{Chapter 1, Section~1.5, $\Phi=\operatorname{extr}_{m,\hat m}g$}
+For all real $\beta$ and $h'$ and every $m\in[-1,1]$,
+$\inf_{\hat m\in\mathbb R}g(m,\hat m)=\frac\beta2m^2+h'm+H\big(\frac{1+m}2\big)=\phi(m)$. Consequently, for finite spin
+index types whose sizes tend to infinity,
+\[
+\frac1N\log Z_N\;\longrightarrow\;\sup_{m\in[-1,1]}\ \inf_{\hat m\in\mathbb R}\ g(m,\hat m).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The terms $\beta m^2/2+h'm$ do not depend on $\hat m$, so Proposition~\ref{prop:inference-zk:entropy-dual}
+gives the first claim. The second is Theorem~\ref{thm:inference-zk:cw-pressure} for the function $\phi$.
+\end{proof}
+
+\begin{proposition}[Stationary points of the action; (1.9) and (1.23) again]\label{prop:inference-zk:action-critical}
+  \lean{SpinGlasses.curieWeiss_action_critical_iff,
+        SpinGlasses.curieWeiss_action_neg_field,
+        SpinGlasses.curieWeiss_action_eq_of_critical}
+  \leanok
+  \uses{prop:inference-zk:entropy-dual, prop:inference-zk:cavity-phi-tilde}
+\zksource{Chapter 1, Section~1.5, the two choices of $\hat m$}
+The partial derivatives are $\partial_mg=\beta m+h'+\hat m$ and $\partial_{\hat m}g=m+\tanh\hat m$. They vanish
+together exactly when $\hat m=-(\beta m+h')$ and $m=\tanh(\beta m+h')$. At such a point
+$g=\phi(m)=\tilde\phi(m)$. Putting only $\hat m=-(\beta m+h')$ gives
+$g(m,-(\beta m+h'))=\tilde\phi(m)=-\beta m^2/2+\log(2\cosh(\beta m+h'))$ for every $m$.
+\end{proposition}
+\begin{proof}
+  \leanok
+Direct differentiation. For the value, $m=-\tanh\hat m$ and Proposition~\ref{prop:inference-zk:entropy-dual} give
+$\phi(m)$. Substituting $\hat m=-(\beta m+h')$ and using that $\cosh$ is even gives $\tilde\phi(m)$.
+\end{proof}
+
+\begin{proposition}[Binomial coefficients as Fourier integrals]\label{prop:inference-zk:binomial-fourier}
+  \lean{integral_exp_intCast_mul_I_neg_pi_pi,
+        choose_mul_two_pi_eq_integral_cos_pow,
+        choose_mul_two_pi_eq_integral_cos_pow_mul_cos}
+  \leanok
+\zksource{Chapter 1, Section~1.5, the Dirac--Fourier method}
+For every integer $k$, $\int_{-\pi}^{\pi}e^{ik\theta}\,d\theta$ is $2\pi$ if $k=0$ and $0$ otherwise. For
+natural numbers $N,j$,
+\[
+\binom Nj\,2\pi=\int_{-\pi}^{\pi}(2\cos\theta)^N\cos\big((2j-N)\theta\big)\,d\theta .
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+Expand $(2\cos\theta)^N=(e^{i\theta}+e^{-i\theta})^N=\sum_l\binom Nl e^{i(2l-N)\theta}$, multiply by
+$e^{-i(2j-N)\theta}$, integrate term by term and use orthogonality: only $l=j$ survives. The real form is the real
+part. Since $\sum_{S}e^{i\theta\sum_jS_j}=(2\cos\theta)^N$, this says that the $\binom Nj$ configurations with
+$j$ spins equal to $+1$ are counted by a Fourier coefficient.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~1.5]\label{rem:inference-zk:field-theory-comparison}
+\zksource{Chapter 1, Section~1.5}
+\emph{Hypotheses.} The notes give no hypotheses for $\Phi=\operatorname{extr}g$. The Lean statements hold for
+every real $\beta$ and $h'$; $\beta\ge0$ is needed only for the physicists' form $\Phi=\max\tilde\phi$
+(Proposition~\ref{prop:inference-zk:cavity-phi-tilde}). The identity of Proposition~\ref{prop:inference-zk:entropy-dual}
+needs $|t|\le1$ (outside it the infimum is $-\infty$ and Lean's real $\inf$ returns $0$); it is stated with
+$\operatorname{artanh}$ only for $|t|<1$, where the notes use it, and $t=\pm1$ is the case the notes do not mention.
+\emph{Stronger conclusions.} The extremum in $\hat m$ is identified as an infimum over real $\hat m$ and the
+extremum in $m$ as a supremum, which is a precise form of ``extr''
+(Remark~\ref{rem:inference-zk:extremum-meaning}). \emph{Different route.} The notes obtain $\Phi=\operatorname{extr}g$
+by deforming a contour in $\mathbb C$ (the saddle point method of Exercise~1.3). That argument is \emph{not}
+formalized. The exact limit is already proved by counting (Theorem~\ref{thm:inference-zk:cw-pressure}), and
+Theorem~\ref{thm:inference-zk:action-extremum} shows that it agrees with the extremum of $g$. Because
+$\sum_j S_j$ is an integer, the Dirac delta of the notes is replaced by orthogonality on $[-\pi,\pi]$
+(Proposition~\ref{prop:inference-zk:binomial-fourier}); there is no integral over $m$ and no factor $N$.
+\emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
+\end{remark}
+
+\subsection*{1.6 Exercises and appendices}\label{sec:inference-zk:exercises-appendices}
+
+This section collects what is formalized from the exercises and from Appendices~1.A--1.C of the notes. Each
+statement is proved in the generality its proof allows (a probability measure instead of the Curie--Weiss
+measure, a dominating function instead of a Lipschitz one), and the Curie--Weiss version is a corollary.
+
+\begin{proposition}[Exercise~1.1: bounds on the binomial coefficient]\label{prop:inference-zk:binomial-bounds}
+  \lean{Nat.cast_choose_le_exp_mul_binEntropy, Nat.exp_mul_binEntropy_lt_succ_mul_choose}
+  \leanok
+  \uses{lem:inference-zk:cw-binomial}
+\zksource{Chapter 1, Exercise~1.1, source text lines~812--831}
+For $0\le k\le n$ one has $\binom nk\le e^{nH(k/n)}$, with strict inequality when $0<k<n$, and for $n\ge1$
+\[
+e^{nH(k/n)}<(n+1)\binom nk .
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+The upper bound is part (b): one term of $1=\sum_i\binom ni p^i(1-p)^{n-i}$ with $p=k/n$. For the lower bound the
+notes use that the term $i=k$ is the largest of the $n+1$ terms. Here it is derived from the Stirling form
+$e^{nH(k/n)}\le L\sqrt n\binom nk$ of Lemma~\ref{lem:inference-zk:cw-binomial}, whose constant
+$L=e^2/(2\sqrt{2\pi})$ is below $2$, so that $L\sqrt n<2\sqrt n\le n+1$.
+\end{proof}
+
+\begin{proposition}[Exercise~1.5, Part~I (a): the Glauber heat-bath probability]\label{prop:inference-zk:glauber-conditional}
+  \lean{SpinGlasses.curieWeiss_spin_conditional_prob, Real.exp_add_div_exp_add_add_exp_sub,
+        Real.one_add_tanh_div_two_eq_sigmoid}
+  \leanok
+\zksource{Chapter 1, Exercise~1.5, source text lines~953--958}
+Fix all spins but one, with total $M_0$. With the weight $\exp(\frac\beta{2N}M^2+h'M)$, the weights of the
+two values $s=\pm1$ of the free spin are $e^{a\pm x}$ with $x=\beta M_0/N+h'$, so
+\[
+\mathbb P(S_i=+1\mid\text{others})=\frac{1+\tanh(\beta M_0/N+h')}2=\operatorname{sigmoid}(2x).
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+$(M_0\pm1)^2=M_0^2+1\pm2M_0$, so the weights are $e^{a\pm x}$ with $a=\frac\beta{2N}(M_0^2+1)+h'M_0$, and
+$e^{x}/(e^{x}+e^{-x})=(1+\tanh x)/2$.
+\end{proof}
+
+\begin{proposition}[Appendix~1.B: the spinodal field]\label{prop:inference-zk:spinodal}
+  \lean{Real.tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff}
+  \leanok
+\zksource{Chapter 1, Appendix~1.B, source text lines~1133--1140}
+For $\beta>0$ (the notes state $\beta>1$), the equation $x=\tanh(\beta(x+h))$ has a double root $x$ (a root where the slope of
+$x\mapsto\tanh(\beta(x+h))$ equals $1$, i.e.\ $\beta(1-x^2)=1$) exactly when
+\[
+x^2=1-\frac1\beta,\qquad h=\frac{\operatorname{artanh}x}\beta-x .
+\]
+For $0<\beta<1$ there is no solution and for $\beta=1$ only $x=h=0$. For $\beta>1$ and $x=-\sqrt{1-1/\beta}$ this is $h_{\mathrm{sp}}=\sqrt{1-1/\beta}-\operatorname{artanh}\big(\sqrt{1-1/\beta}\big)/\beta>0$.
+\end{proposition}
+\begin{proof}
+  \leanok
+The slope condition is $x^2=1-1/\beta$. From $x=\tanh(\beta(x+h))$ one gets $\beta(x+h)=\operatorname{artanh}x$
+(Mathlib's \texttt{Real.artanh\_tanh}); conversely $|x|<1$ and \texttt{Real.tanh\_artanh} give the root.
+\end{proof}
+
+\begin{lemma}[Appendix~1.C, Lemma~5: reweighting by a concentrated weight]\label{lem:inference-zk:reweighted-mean}
+  \lean{MeasureTheory.abs_integral_mul_div_integral_sub_integral_le_sqrt_integral_sq,
+        MeasureTheory.abs_integral_mul_div_integral_sub_integral_le}
+  \leanok
+\zksource{Chapter 1, Appendix~1.C, source text lines~1152--1186}
+Let $\nu$ be a probability measure, $|O|\le C$ measurable, $W\ge a>0$ measurable and $|W-c|\le D$ with $D$ square
+integrable ($W$ is then square integrable too). Then
+$\big|\int OW/\!\int W-\int O\big|\le C\sqrt{\int D^2}/a$. In particular, if $|W-c|\le L|X-\mathbb EX|$, the
+bound is $CL\sqrt{\operatorname{Var}X}/a$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The left side is $\operatorname{Cov}(O,W-c)/\int W$ (the covariance does not depend on $c$); apply the
+Cauchy--Schwarz bound of the covariance and $\int W\ge a$.
+\end{proof}
+
+\begin{theorem}[Appendix~1.C, Theorem~5: the mean-field equation for one spin]\label{thm:inference-zk:cavity-tanh-estimate}
+  \lean{abs_sinh_sub_sinh_le_cosh_mul, abs_cosh_sub_cosh_le_sinh_mul,
+        abs_div_sub_div_le_of_one_le, MeasureTheory.integral_abs_sub_integral_le_sqrt_variance,
+        MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le,
+        SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le}
+  \leanok
+\zksource{Chapter 1, Appendix~1.C, source text lines~1192--1212}
+For a measurable $X$ with $|X|\le1$ almost surely (hence square integrable) and all real $\beta,h$,
+\[
+\Big|\frac{\int\sinh(\beta X+h)}{\int\cosh(\beta X+h)}-\tanh\big(\beta\,\mathbb EX+h\big)\Big|
+\le2|\beta|\cosh(|\beta|+|h|)\sqrt{\operatorname{Var}X}.
+\]
+For the Curie--Weiss model, with $X=\bar S$ the magnetization of $N$ spins and $h$ standing for $\beta h$, the left
+ratio is the mean of the new spin (Lemma~\ref{lem:inference-zk:cavity-curie-weiss}), so $\langle S_{N+1}\rangle$ is
+within the same bound of $\tanh(\beta\langle\bar S\rangle_N+h)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m=\mathbb EX$. On $[-M,M]$ with $M=|\beta|+|h|$, $\sinh$ is $\cosh M$-Lipschitz and $\cosh$ is $\sinh M$-Lipschitz
+(mean value theorem), and $\mathbb E|X-m|\le\sqrt{\operatorname{Var}X}$. Hence the numerator and the denominator move by at
+most $\cosh M\,|\beta|\sqrt{\operatorname{Var}X}$ each. For $b_1\ge1$, $b_2>0$ and $|a_2|\le b_2$ one has
+$|a_1/b_1-a_2/b_2|\le|a_1-a_2|+|b_1-b_2|$.
+\end{proof}
+
+\begin{lemma}[Appendix~1.C, Lemma~6: fluctuation--dissipation]\label{lem:inference-zk:fluctuation-dissipation}
+  \lean{ProbabilityTheory.intervalIntegral_variance_tilted_mul_le,
+        ProbabilityTheory.abs_deriv_cgf_le_of_abs_le,
+        ProbabilityTheory.integrableExpSet_eq_univ_of_abs_le}
+  \leanok
+\zksource{Chapter 1, Appendix~1.C, source text lines~1216--1229}
+For a probability measure $\mu$ and $|X|\le B$ almost surely, for all real $a,b$,
+\[
+\int_a^b\operatorname{Var}_{\mu_t}(X)\,dt\le2B,\qquad\mu_t=\mu\text{ tilted by }e^{tX}.
+\]
+For the Curie--Weiss model $X=N\bar S$, $t=\beta h$, $B=N$, this reads
+$\int\operatorname{Var}(\bar S)\,d(\beta h)\le2/N$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The tilted mean is the derivative of the cumulant generating function, and the tilted variance is its second
+derivative (Mathlib's \texttt{variance\_tilted\_mul}). Integrate the second derivative; the tilted mean lies in $[-B,B]$.
+\end{proof}
+
+\begin{proposition}[Appendix~1.A: free energy, energy and entropy densities; (1.26)--(1.28)]\label{prop:inference-zk:free-energy-density}
+  \lean{FreeEnergyDensity.hasDerivAt_free_energy_density,
+        FreeEnergyDensity.free_energy_density_eq_energy_sub_entropy_div,
+        FreeEnergyDensity.sq_mul_deriv_free_energy_density,
+        FreeEnergyDensity.hasDerivAt_neg_log_partition_div}
+  \leanok
+\zksource{Chapter 1, Appendix~1.A, source text lines~1039--1052}
+Let $\Omega$ be finite, $H:\Omega\to\mathbb R$, $n\in\mathbb R$, $Z(\beta)=\sum_xe^{-\beta H(x)}$,
+$f(\beta)=-\log Z(\beta)/(\beta n)$ and $e(\beta)=\langle H\rangle_\beta/n$. Then for $\beta\neq0$:
+$e=\partial_\beta(\beta f)$ (1.27); the entropy density $s=\beta^2f'$ equals $(\log Z+\beta\langle H\rangle_\beta)/n$,
+the Gibbs entropy per site; and $f=e-s/\beta$ (1.28).
+\end{proposition}
+\begin{proof}
+  \leanok
+$\beta f=-\log Z/n$ and $(\log Z)'=-\langle H\rangle$ (Mathlib's \texttt{HasDerivAt.log} on the partition sum), so
+$e=\partial_\beta(\beta f)$. The quotient rule gives $f'=(e-f)/\beta$, which is (1.28) after multiplying by $\beta^2$.
+\end{proof}
+
+\begin{proposition}[Appendix~1.B: energy and entropy densities of the Curie--Weiss model; (1.30)]\label{prop:inference-zk:cw-energy-entropy}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_curieWeiss_exponent,
+        SpinGlasses.tendsto_inv_mul_gibbs_entropy_curieWeiss}
+  \leanok
+  \uses{thm:inference-zk:cavity-lln, thm:inference-zk:cavity-free-entropy, prop:inference-zk:free-energy-density}
+\zksource{Chapter 1, Appendix~1.B, source text lines~1090--1096}
+Write $E_N=\frac\beta{2N}(\sum_i\sigma_i)^2+h\sum_i\sigma_i$ for the exponent of the Gibbs weight (here $h$ stands for
+$\beta h$ of the notes) and $\varphi(t)=\beta t^2/2+ht+\operatorname{binEntropy}((1+t)/2)$. If $\beta t^2/2+ht=c$ at every
+maximizer $t$ of $\varphi$ on $[-1,1]$, then $\langle E_N\rangle_N/N\to c$ and the Gibbs entropy per site
+$(\log Z_N-\langle E_N\rangle_N)/N$ tends to $\max\varphi-c$. At a maximizer $m^*$ these are $\beta m^{*2}/2+hm^*$ (minus
+$\beta$ times the energy density $-m^*(m^*/2+h)$) and $\operatorname{binEntropy}((1+m^*)/2)$.
+\end{proposition}
+\begin{proof}
+  \leanok
+The law of large numbers for functions of the magnetization (Theorem~\ref{thm:inference-zk:cavity-lln}) with
+$G(t)=\beta t^2/2+ht$ gives the first limit; the second is the difference of the free-entropy limit
+(Theorem~\ref{thm:inference-zk:cavity-free-entropy}) and the first.
+Uniqueness of the maximizer is not needed: at phase coexistence ($h=0$, $\beta>1$) the maximizers are $\pm m^*$
+and $G$ takes the same value at both.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
+\zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
+\emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
+measurable $|X|\le1$ (square integrability is derived, not assumed); the spinodal lemma holds for every $\beta>0$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
+\emph{Stronger conclusions.} Theorem~5 has an explicit constant. \emph{Not formalized.} Exercises~1.3, 1.4 and 1.6
+(the complex saddle point; Metropolis--Hastings, set aside by agreement; the Potts model), the
+mean-field dynamics of Exercise~1.5 (b), the complex saddle point of Exercise~1.3, Theorem~6 as printed (the
+limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2), and the Taylor expansion and
+critical slowing down of Appendix~1.B. Appendix~1.A, (1.27)--(1.28): Proposition~\ref{prop:inference-zk:free-energy-density}. Exercise~1.2 (Laplace's
+method) is Theorem~\ref{thm:inference-zk:laplace-method}, with $\int e^{-t^2}=\sqrt\pi$ from Mathlib's \texttt{integral\_gaussian}. \emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\subsection*{2.1 Self-averaging and concentration}\label{sec:inference-zk:self-averaging}
+
+Chapter~2 adds i.i.d.\ Gaussian fields $h_i\sim\mathcal N(0,\Delta)$ to the Curie--Weiss Hamiltonian,
+$\mathcal H_N(s,h)=-\frac N2\big(\sum_is_i/N\big)^2-\sum_ih_is_i$. With the weight $e^{-\beta\mathcal H_N}$ the free
+entropy density is $\Phi_N(h,\beta)=\log Z_N(\beta,h)/N$. The only result of Section~2.1 is Theorem~7. Its proof
+in the notes is the Gaussian Poincar\'e inequality; here the inequality is applied to the log-partition function
+of any finite family of energies that are linear in the Gaussian field, of which the random field Ising model is
+an instance.
+
+\begin{theorem}[Gaussian log-partition functions are almost Lipschitz]\label{thm:inference-zk:gaussian-log-partition-variance}
+  \lean{hasFDerivAt_log_sum_exp_inner, norm_fderiv_log_sum_exp_inner_le,
+        ProbabilityTheory.variance_log_sum_exp_inner_le,
+        ProbabilityTheory.map_toLp_pi_gaussianReal,
+        ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le,
+        ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw}
+  \leanok
+\zksource{Chapter 2, Section~2.1, proof of Theorem~7}
+Let $\alpha$ be finite and nonempty, $c:\alpha\to\mathbb R$, and $s_a\in\mathbb R^\kappa$ with
+$\sum_i s_{a,i}^2\le R^2$. For $y$ with independent $\mathcal N(0,v)$ coordinates,
+\[
+\operatorname{Var}\Big[\log\sum_{a}\exp\Big(c_a+\sum_is_{a,i}y_i\Big)\Big]\le v\,R^2 .
+\]
+More generally, for any Gaussian law $G$ (the image of a standard Gaussian under $x\mapsto m+Tx$) and vectors $v_a$
+of norm at most $R$ in an inner product space, $\operatorname{Var}_G[\log\sum_a\exp(c_a+\langle v_a,y\rangle)]\le\|T\|^2R^2$.
+Finally, for any jointly Gaussian centred family $(g_a)_a$ with $\mathbb E g_a^2\le v$ and any $h_a$, 
+$\operatorname{Var}[\log\sum_a\exp(g_a+h_a)]\le v$ (Panchenko's variance bound, with the better constant $v$ in place of $2v$);
+the representation of the covariance as a Gram matrix reduces it to the previous case.
+\end{theorem}
+\begin{proof}
+  \leanok
+The gradient of $y\mapsto\log\sum_a e^{c_a+\langle v_a,y\rangle}$ is the Gibbs average $\sum_aw_av_a$, with weights
+$w_a\ge0$ summing to $1$, so its norm is at most $R$. The Gaussian Poincar\'e inequality
+(\texttt{memLp\_and\_variance\_le\_integral\_norm\_fderiv\_sq\_map\_stdGaussian}) bounds the variance by $\|T\|^2$ times the mean
+squared norm of the gradient. Independent $\mathcal N(0,v)$ coordinates are the image of the standard Gaussian under
+$x\mapsto\sqrt v\,x$.
+\end{proof}
+
+\begin{theorem}[Self-averaging; Theorem~7]\label{thm:inference-zk:self-averaging}
+  \lean{SpinGlasses.variance_rfim_free_entropy_le}
+  \leanok
+  \uses{thm:inference-zk:gaussian-log-partition-variance}
+\zksource{Chapter 2, Section~2.1, Theorem~7, source text lines~1280--1300}
+For every real $\beta$, $\Delta\ge0$ and every $N$, with $h_i$ i.i.d.\ $\mathcal N(0,\Delta)$,
+\[
+\operatorname{Var}\big[\Phi_N(h,\beta)\big]\le\frac{\Delta\beta^2}{N}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:gaussian-log-partition-variance} with $\alpha=\{\pm1\}^N$,
+$c_\sigma=\frac\beta{2N}(\sum_i\sigma_i)^2$, $s_{\sigma,i}=\beta\sigma_i$, so $R^2=\beta^2N$ and
+$v=\Delta$; then $\operatorname{Var}[\log Z/N]=N^{-2}\operatorname{Var}[\log Z]\le\Delta\beta^2/N$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~2.1]\label{rem:inference-zk:self-averaging-comparison}
+\zksource{Chapter 2, Section~2.1}
+\emph{Hypotheses.} The notes assume $\beta\ge0$ implicitly; the Lean statement holds for every real $\beta$ and
+every $N$ (for $N=0$ both sides are $0$). The notes take $\Delta>0$; $\Delta=0$ is allowed (the fields vanish).
+The Poincar\'e inequality is applied to the smooth function $\log Z_N$ with bounded gradient, so no integrability
+hypothesis appears. \emph{Stronger conclusions.} The bound holds for any deterministic part $c_\sigma$ of the energy
+and any coupling vectors of norm at most $R$; the Curie--Weiss interaction is not used.
+\emph{Not formalized.} The notes also define $\Phi(\beta,\Delta)=\lim_N\mathbb E\Phi_N$ and say that the deviation
+probability is exponentially small (``we could work a bit more''); neither the existence of the limit nor the
+exponential bound is proved in the notes at this point, and neither is formalized here (see
+Remark~\ref{rem:inference-zk:self-averaging-gaps}). \emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\subsection*{2.2 The replica method}\label{sec:inference-zk:replica}
+
+Section~2.2 computes $\Phi(\beta,\Delta)=\lim_N N^{-1}\mathbb E\log Z_N$ for the random field Ising model with the
+replica trick and the replica symmetric ansatz. The notes call the method non-rigorous; what is formalized here is every
+step that is a theorem: the replica trick under an explicit moment hypothesis, the exact replicated sum, and the
+analysis of the replica symmetric action. That the limit $\Phi$ equals the replica symmetric formula is \emph{not}
+proved here (it is the topic of Section~2.3 of the notes). The fields $h_i$ may have any law $\mu_i$ (the notes take
+$\mathcal N(0,\Delta)$). In the replica symmetric computation the fields enter only through the effective field $x=\beta h$,
+whose law $\nu$ is the image of $\mu$ under $h\mapsto\beta h$ (Lean: \texttt{integral\_log\_two\_mul\_cosh\_map\_mul}), and the action and potential
+\[
+G(m,\hat m)=\tfrac\beta2m^2-\hat m\,m+\mathbb E_\nu\log\big(2\cosh(x+\hat m)\big),\qquad
+\Phi_{\mathrm{RS}}(m)=-\tfrac\beta2m^2+\mathbb E_\nu\log\big(2\cosh(x+\beta m)\big)
+\]
+are written out in every Lean statement (there are no auxiliary definitions); in the notes' variables
+$\mathbb E_\nu\log2\cosh(x+\beta m)=\mathbb E_h\log2\cosh(\beta(h+m))$. Working with $\nu$ also covers $\beta=0$ and fields that are
+not multiples of a fixed law.
+
+\begin{proposition}[The replica trick; Section~2.2]\label{prop:inference-zk:replica-trick}
+  \lean{ProbabilityTheory.hasDerivAt_integral_rpow_zero,
+        ProbabilityTheory.tendsto_integral_rpow_sub_one_div_zero,
+        ProbabilityTheory.tendsto_log_integral_rpow_div_zero_pos,
+        ProbabilityTheory.zero_mem_interior_integrableExpSet_log_sum_exp,
+        ProbabilityTheory.tendsto_integral_sum_exp_rpow_sub_one_div,
+        ProbabilityTheory.tendsto_log_integral_sum_exp_rpow_div,
+        SpinGlasses.tendsto_integral_rfimPartition_rpow_sub_one_div,
+        SpinGlasses.tendsto_inv_mul_log_integral_two_mul_cosh_rpow}
+  \leanok
+\zksource{Chapter 2, Section~2.2 and 2.2.2 (d), source text lines~1306--1319 and 1373--1384}
+Let $Z>0$ be a random variable with $Z^t$ integrable for all $t$ near $0$. Then $t\mapsto\mathbb EZ^t$ is differentiable
+at $0$ with derivative $\mathbb E\log Z$, so $(\mathbb EZ^t-1)/t\to\mathbb E\log Z$ and $t^{-1}\log\mathbb EZ^t\to\mathbb E\log Z$ as
+$t\to0$. For $Z=\sum_a\exp f_a(h)$ with $|f_a(h)|\le C+R\sum_i|h_i|$ and independent fields with a finite exponential moment
+$\mathbb E\,e^{\varepsilon|h_i|}$, the hypothesis holds; in particular for the partition function of the random field Ising
+model, and for the one-site factor $2\cosh(\beta h+\hat m)$.
+\end{proposition}
+\begin{proof}
+  \leanok
+For $Z>0$, $\mathbb EZ^t=\mathbb E e^{t\log Z}$ is the moment generating function of $\log Z$; if it is finite near $0$ it is
+analytic there (Mathlib's \texttt{analyticAt\_mgf}) with derivative $\mathbb E\log Z$ at $0$. For the finite sum, $|\log Z|\le C+R\sum_i|h_i|+\log|\alpha|$,
+so $Z^t\le e^{|t|(C+\log|\alpha|)}\prod_ie^{|t||R||h_i|}$, which is integrable for $|t||R|\le\varepsilon$.
+\end{proof}
+
+\begin{proposition}[The replicated partition sum; Section~2.2.1]\label{prop:inference-zk:replicated-sum}
+  \lean{SpinGlasses.sum_exp_replicas_eq_prod,
+        SpinGlasses.integral_sum_exp_replicas_eq_prod_integral,
+        SpinGlasses.integral_sum_exp_replicas_eq_pow,
+        SpinGlasses.rfimPartition_pow_eq_integral_prod}
+  \leanok
+\zksource{Chapter 2, Section~2.2.1, source text lines~1325--1344}
+For fixed fields and replica multipliers $y_a$, $\sum_{\sigma^1,\dots,\sigma^n}\exp\sum_{a,i}(y_a+h_i)\sigma^a_i=\prod_i\prod_a2\cosh(y_a+h_i)$
+(steps (c) of the notes); for independent identically distributed fields $h_i\sim\mu$, the average of this over $h$ is
+$\big(\mathbb E\prod_a2\cosh(y_a+\beta h)\big)^N$ (step (d)). For $\beta\ge0$ and every $n$, with $g_1,\dots,g_n$ independent standard Gaussians,
+$Z_N(\beta,h)^n=\mathbb E_g\prod_{i}\prod_a2\cosh\big(\sqrt{\beta/N}\,g_a+\beta h_i\big)$, which is the exact form of steps (a) and (b).
+\end{proposition}
+\begin{proof}
+  \leanok
+The first identity is the distributivity of finite sums over products. The second is the factorisation of the expectation of a product of functions
+of independent coordinates (\texttt{integral\_fintype\_prod\_eq\_pow}). For the third, Hubbard--Stratonovich:
+$e^{\beta S^2/(2N)}=\mathbb E\,e^{\sqrt{\beta/N}\,gS}$ for $g\sim\mathcal N(0,1)$ (the moment generating function of a Gaussian); take the product over replicas and sum over
+spin configurations.
+\end{proof}
+
+\begin{theorem}[Replica symmetric action and the mean-field equation; Sections~2.2.2--2.2.3, (2.1)]\label{thm:inference-zk:rs-action}
+  \lean{Real.hasDerivAt_log_two_mul_cosh,
+        MeasureTheory.hasDerivAt_integral_log_two_mul_cosh_add,
+        MeasureTheory.integral_log_two_mul_cosh_add_ge,
+        MeasureTheory.exists_integral_tanh_add_eq,
+        SpinGlasses.critical_rfim_action_iff,
+        SpinGlasses.rfim_action_mul_self,
+        SpinGlasses.integral_log_two_mul_cosh_map_mul,
+        SpinGlasses.integrable_id_map_mul,
+        SpinGlasses.hasDerivAt_rfim_action_left,
+        SpinGlasses.hasDerivAt_rfim_action_right,
+        SpinGlasses.hasDerivAt_rfim_rs_potential,
+        SpinGlasses.rfim_action_le_of_integral_tanh_eq,
+        SpinGlasses.bddBelow_range_rfim_action,
+                SpinGlasses.iSup_iInf_rfim_action_eq,
+        SpinGlasses.exists_isMaxOn_rfim_rs_potential,
+        SpinGlasses.exists_iSup_iInf_rfim_action_eq}
+  \leanok
+  \uses{prop:inference-zk:replicated-sum, thm:inference-zk:action-extremum}
+\zksource{Chapter 2, Sections~2.2.2--2.2.3, source text lines~1385--1417}
+Let $\nu$ be a probability measure with $\int|x|\,d\nu<\infty$ and $\beta>0$. (i) $\partial_mG=\beta m-\hat m$ and $\partial_{\hat m}G=-m+\mathbb E_\nu\tanh(x+\hat m)$;
+both vanish iff $\hat m=\beta m$ and $m=\mathbb E_\nu\tanh(x+\beta m)$. (ii) $G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$ and $\Phi_{\mathrm{RS}}'(m)=\beta(\mathbb E_\nu\tanh(x+\beta m)-m)$.
+(iii) $\Phi_{\mathrm{RS}}$ has a global maximizer $m^*$; it solves $m^*=\mathbb E_\nu\tanh(x+\beta m^*)$ and
+\[
+\sup_{m\in\mathbb R}\ \inf_{\hat m\in\mathbb R}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*),
+\]
+where the infimum is taken in the extended reals (it is $-\infty$ for $|m|>1$). For $\beta\ne0$ every global maximizer of $\Phi_{\mathrm{RS}}$ has these properties.
+\end{theorem}
+\begin{proof}
+  \leanok
+By dominated differentiation, $\hat m\mapsto\mathbb E\log2\cosh(\beta h+\hat m)$ has derivative $\mathbb E\tanh(\beta h+\hat m)$ (the derivative of $\log2\cosh$ is $\tanh$, bounded by $1$).
+It is convex, so its graph lies above each tangent line; at a root $\hat m_0$ of $\mathbb E\tanh(\beta h+\hat m_0)=m$ this says $\hat m_0$ minimizes $G(m,\cdot)$.
+For every $m$, $\inf_{\hat m}G(m,\hat m)\le G(m,\beta m)=\Phi_{\mathrm{RS}}(m)$. At a global maximizer $m^*$ the derivative of $\Phi_{\mathrm{RS}}$ vanishes,
+which is the mean-field equation; then $\hat m=\beta m^*$ is a root, so $\inf_{\hat m}G(m^*,\hat m)=\Phi_{\mathrm{RS}}(m^*)$, and every other $m$ satisfies $\inf G(m,\cdot)\le\Phi_{\mathrm{RS}}(m)\le\Phi_{\mathrm{RS}}(m^*)$.
+Existence: $\Phi_{\mathrm{RS}}(m)\le-\beta m^2/2+\log2+\mathbb E_\nu|x|+\beta|m|$ while $\Phi_{\mathrm{RS}}(0)\ge\log2$, so $\Phi_{\mathrm{RS}}\le\Phi_{\mathrm{RS}}(0)$ outside a compact set; use continuity.
+\end{proof}
+
+\begin{proposition}[The large deviation function and the Curie--Weiss case; end of Section~2.2.3]\label{prop:inference-zk:rs-large-deviation}
+  \lean{SpinGlasses.exists_iInf_rfim_action_eq, SpinGlasses.iInf_rfim_action_dirac}
+  \leanok
+  \uses{thm:inference-zk:rs-action, prop:inference-zk:entropy-dual}
+\zksource{Chapter 2, Section~2.2.3, source text lines~1418--1431}
+For $|m|<1$ there is $\hat m^*$ with $m=\mathbb E_\nu\tanh(x+\hat m^*)$, and $\inf_{\hat m}G(m,\hat m)=G(m,\hat m^*)$, which is the notes' $\Phi^{\mathrm{LD}}$. For a constant effective field $x\equiv c$
+(the Curie--Weiss model with rescaled field $c=\beta h$) and $|m|\le1$ it equals $\frac\beta2m^2+c\,m+\operatorname{binEntropy}\big(\tfrac{1+m}2\big)$, the function of Chapter~1.
+\end{proposition}
+\begin{proof}
+  \leanok
+The mean $\mathbb E_\nu\tanh(x+y)$ is continuous in $y$ with limits $\pm1$ at $\pm\infty$ (dominated convergence), so it takes every value in $(-1,1)$; minimality follows from the tangent inequality of the previous theorem.
+For $\nu=\delta_c$ the substitution $y\mapsto-(c+y)$ turns $G$ into the Curie--Weiss action of Section~1.5.
+\end{proof}
+
+\begin{proposition}[Spins with finitely many states: the shift calculus (extension of Section~2.2.3)]\label{prop:inference-zk:log-sum-exp-shift}
+  \lean{log_sum_exp_add_tangent_le,
+        MeasureTheory.integrable_log_sum_exp_add,
+        MeasureTheory.integrable_softmax,
+        MeasureTheory.integral_log_sum_exp_add_tangent_le,
+        MeasureTheory.hasDerivAt_integral_log_sum_exp_add_mul,
+        MeasureTheory.integral_log_sum_exp_add_sub_inner_le}
+  \leanok
+  \uses{thm:inference-zk:rs-action}
+This is not in the notes: it is the calculus behind Theorem~\ref{thm:inference-zk:rs-action} for a spin with a finite alphabet $S$ (the Potts case of Exercise~1.6) instead of $\pm1$.
+For an integrable random vector $g\in\mathbb R^S$ let $\Lambda(y)=\mathbb E\log\sum_se^{g_s+y_s}$ and $w_s(y)=e^{g_s+y_s}/\sum_te^{g_t+y_t}$. Then $\Lambda$ is finite, its directional derivative in the direction $v$ is $\mathbb E\sum_sw_s(y)v_s$,
+it lies above its tangent planes, $\Lambda(y)\ge\Lambda(y_0)+\sum_s(y_s-y_{0,s})\,\mathbb Ew_s(y_0)$, and if $\mathbb Ew_s(y_0)=m_s$ for all $s$ then $y_0$ minimizes $y\mapsto\Lambda(y)-\sum_sy_sm_s$.
+For $S=\{\pm1\}$, $g_s=sx$, $y_s=sy$ this is the $\log2\cosh$, $\tanh$ calculus used above.
+What is not formalized is the vector analogue of the existence of $\hat m^*$ (the gradient of $\Lambda$ maps onto the open simplex).
+\end{proposition}
+\begin{proof}
+  \leanok
+Write $u_s=g_s+y_s$, $L(u)=\log\sum_se^{u_s}$ and $w_s(u)=e^{u_s}/\sum_te^{u_t}$, so that $\Lambda(y)=\mathbb EL(g+y)$.
+\emph{Step 1 (integrability).} $|L(u)|\le\log|S|+\max_s|u_s|$, so $L(g+y)$ is integrable for every $y$.
+\emph{Step 2 (derivative).} $\partial_{v}L(u)=\sum_sw_s(u)v_s$ and $0\le w_s\le1$, so $|\partial_vL|\le\sum_s|v_s|$ is a constant dominating function, and
+\[
+\partial_v\Lambda(y)=\mathbb E\sum_sw_s(g+y)v_s .
+\]
+\emph{Step 3 (tangent plane).} $\tau\mapsto L(u+\tau b)$ is convex, so it lies above its tangent at $0$: $L(u+b)\ge L(u)+\sum_sw_s(u)b_s$. Taking $u=g+y_0$ and $b=y-y_0$ and integrating,
+\[
+\Lambda(y)\ge\Lambda(y_0)+\sum_s(y_s-y_{0,s})\,\mathbb Ew_s(g+y_0).
+\]
+\emph{Step 4 (minimizer).} If $\mathbb Ew_s(g+y_0)=m_s$ for all $s$, Step 3 reads $\Lambda(y)-\sum_sy_sm_s\ge\Lambda(y_0)-\sum_sy_{0,s}m_s$, so $y_0$ is a minimizer.
+\end{proof}
+
+\begin{proposition}[The energy and its zero temperature limit; (2.2), (2.3)]\label{prop:inference-zk:rs-energy}
+  \lean{SpinGlasses.hasDerivAt_rfim_rs_potential_beta,
+        SpinGlasses.eq_of_hasDerivAt_of_rfim_rs_potential_le,
+        SpinGlasses.tendsto_integral_mul_tanh_mul_atTop,
+        Real.tendsto_mul_tanh_mul_atTop}
+  \leanok
+\zksource{Chapter 2, Section~2.2.3, source text lines~1432--1443}
+For fixed $m$, $\partial_\beta\Phi_{\mathrm{RS}}=-m^2/2+\mathbb E[(h+m)\tanh(\beta(h+m))]$. If $V$ is differentiable at $\beta_0$, $V\ge\Phi_{\mathrm{RS}}(m)$ everywhere and $V(\beta_0)=\Phi_{\mathrm{RS}}(m)$
+at $\beta_0$ (as for $V=\sup_m\Phi_{\mathrm{RS}}$ and $m=m^*$), then $V'(\beta_0)$ is this derivative; this is (2.2) without differentiating $m^*(\beta)$.
+As $\beta\to\infty$, $\mathbb E[(h+m)\tanh(\beta(h+m))]\to\mathbb E|h+m|$ (2.3).
+\end{proposition}
+\begin{proof}
+  \leanok
+Write $x=h+m$ and $\Phi_{\mathrm{RS}}(m;\beta)=-\beta m^2/2+\mathbb E\log2\cosh(\beta x)$.
+\emph{Step 1 (pointwise derivative and its bound).}
+\[
+\frac{\partial}{\partial\beta}\log2\cosh(\beta x)=x\tanh(\beta x),\qquad|x\tanh(\beta x)|\le|x|,
+\]
+and $|x|=|h+m|$ is integrable.
+\emph{Step 2 (differentiation under the integral).} By dominated differentiation with this bound,
+\[
+\partial_\beta\Phi_{\mathrm{RS}}(m;\beta)=-\frac{m^2}2+\mathbb E\big[(h+m)\tanh(\beta(h+m))\big].
+\]
+\emph{Step 3 (the envelope).} If $V\ge\Phi_{\mathrm{RS}}(m;\cdot)$ with equality at $\beta_0$, then $\beta\mapsto\Phi_{\mathrm{RS}}(m;\beta)-V(\beta)\le0$ has a local maximum at $\beta_0$, where it is differentiable, so its derivative vanishes: $V'(\beta_0)=\partial_\beta\Phi_{\mathrm{RS}}(m;\beta_0)$.
+\emph{Step 4 (zero temperature).} Pointwise $x\tanh(\beta x)\to|x|$ as $\beta\to\infty$, with the dominating function $|x|$, so $\mathbb E[x\tanh(\beta x)]\to\mathbb E|x|$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~2.2]\label{rem:inference-zk:replica-comparison}
+\zksource{Chapter 2, Section~2.2}
+\emph{Hypotheses.} The notes take Gaussian fields; every statement holds for a probability measure $\mu$ with a finite first moment
+(replica trick: an exponential moment $\mathbb E e^{\varepsilon|h|}<\infty$; the replica trick for sums also allows different laws at different sites), and the replicated
+sums are indexed by arbitrary finite sets. The Hubbard--Stratonovich form needs $\beta\ge0$ (the notes do not say so); the saddle point statements need $\beta\ne0$ for the
+characterization of maximizers and $\beta>0$ for their existence, which the notes assume implicitly. The finite first moment $\int|h|\,d\mu<\infty$ (automatic for Gaussian fields) cannot be dropped: $\log2\cosh x\sim|x|$, so without it $\mathbb E\log2\cosh(\beta h+\hat m)=+\infty$ and the free entropy itself is infinite.
+The supremum over $m\in\mathbb R$ is taken with the infimum over $\hat m$ in the extended reals ($-\infty$ for $|m|>1$).
+\emph{Stronger conclusions.} Existence of the solution $m^*$ of the mean-field equation (the notes write ``where $m^*$ will satisfy'');
+the large deviation function is attained; the Curie--Weiss case is recovered; the replica trick is a theorem for these partition functions.
+\emph{Not formalized.} (a) That the replica computation itself is exact (the exchange of the limits $N\to\infty$ and $n\to0$ of step (b), and the
+saddle point method for integer $n$); the exactness of the final formula, $\Phi=\lim_NN^{-1}\mathbb E\log Z_N=\Phi_{\mathrm{RS}}(m^*)$, is proved by the interpolation of Theorem~\ref{thm:inference-zk:free-entropy-limit} instead; (b) the delta functions and the contour integrals of steps (a)--(b) of Section~2.2.1 (replaced by the exact Hubbard--Stratonovich identity);
+(c) the zero temperature limit of $m^*(\beta)$ in (2.3) (only the convergence of the integral for fixed $m$ is proved); (d) Figure~2.2.1.
+\emph{Differences} are listed in the errata.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\subsection*{2.3 A rigorous computation with the interpolation technique}\label{sec:inference-zk:interpolation}
+
+Section~2.3 proves that the replica symmetric formula is exact, with Guerra's interpolation. What is formalized: the interpolating partition function and its two endpoints; the displayed $t$-derivative; Guerra's lower bound
+$N^{-1}\mathbb E\log Z_N\ge\Phi_{\mathrm{RS}}(m)$ for every $N$ and every $m$; the matching upper bound; their consequence
+$N^{-1}\mathbb E\log Z_N\to\sup_m\Phi_{\mathrm{RS}}(m)=\sup_m\inf_{\hat m}G(m,\hat m)$ for i.i.d.\ fields with a finite first moment; and the fixed magnetization version of the notes (exact interpolation and the Chernoff half of the G\"artner--Ellis step).
+What is not formalized is the limit of the constrained free entropy at fixed magnetization (the lower bound of the G\"artner--Ellis step); see the errata. The upper bound below is not the route of the notes: it covers $[-1,1]$ by finitely many intervals and compares each Gibbs weight with a decoupled one, which avoids the constraint.
+
+\begin{definition}[The interpolating partition functions]\label{def:inference-zk:interpolated-partition}
+  \lean{SpinGlasses.rfimInterpolatedPartition, SpinGlasses.rfimConstrainedPartition}
+  \leanok
+\zksource{Chapter 2, Section~2.3.2, source text lines~1487--1497}
+For $\beta,m,t\in\mathbb R$ and fields $h\in\mathbb R^N$ put
+$Z_t(\beta,h;m)=\sum_{\sigma\in\{\pm1\}^N}\exp\big(\beta\sum_i\sigma_i(h_i+m(1-t))+\tfrac{\beta t}{2N}(\sum_i\sigma_i)^2\big)$, and let $Z^{(m)}_t$ be the same sum restricted to $\sum_i\sigma_i=Nm$.
+\end{definition}
+
+\begin{proposition}[The endpoints of the interpolation; (2.3.1)]\label{prop:inference-zk:interpolation-endpoints}
+  \lean{SpinGlasses.rfimInterpolatedPartition_pos,
+        SpinGlasses.rfimInterpolatedPartition_zero,
+        SpinGlasses.rfimInterpolatedPartition_one,
+        SpinGlasses.sum_exp_sum_units_mul_eq_prod,
+        Real.sum_exp_sum_eq_prod_sum}
+  \leanok
+  \uses{def:inference-zk:interpolated-partition}
+\zksource{Chapter 2, Section~2.3.1 and (2.3.2), source text lines~1457--1458 and 1494--1496}
+$Z_t>0$; $Z_0(\beta,h;m)=\prod_i2\cosh(\beta(h_i+m))$ (decoupled spins); and $Z_1(\beta,h;m)$ is the partition function $Z_N(\beta,h)$ of the random field Ising model, for every $m$.
+\end{proposition}
+\begin{proof}
+  \leanok
+Write $c_i=\beta(h_i+m)$. Both identities rest on one product formula, so the steps compare the exponents.
+\emph{Step 1 (the sum over spins factorizes).} For every $c\in\mathbb R^N$,
+\[
+\sum_{\sigma\in\{\pm1\}^N}\exp\Big(\sum_i\sigma_ic_i\Big)=\prod_i\sum_{\sigma_i=\pm1}e^{\sigma_ic_i}=\prod_i2\cosh(c_i)
+\]
+(distributivity of the finite sum over the product; \texttt{sum\_exp\_sum\_units\_mul\_eq\_prod}).
+\emph{Step 2 ($t=0$).} The interaction term carries the factor $t$, and $\beta\sum_i\sigma_i(h_i+m(1-t))$ at $t=0$ is $\sum_i\sigma_ic_i$, so
+$Z_0(\beta,h;m)=\prod_i2\cosh(\beta(h_i+m))$ by Step 1.
+\emph{Step 3 ($t=1$).} The factor $m(1-t)$ vanishes, so the exponent is $\beta\sum_i\sigma_ih_i+\frac\beta{2N}(\sum_i\sigma_i)^2$, which is that of $Z_N(\beta,h)$.
+\emph{Step 4 (positivity).} $Z_t$ is a nonempty sum of exponentials.
+\end{proof}
+
+\begin{theorem}[The $t$-derivative of the interpolating free entropy]\label{thm:inference-zk:guerra-derivative}
+  \lean{SpinGlasses.hasDerivAt_inv_mul_log_rfimInterpolatedPartition}
+  \leanok
+  \uses{prop:inference-zk:interpolation-endpoints}
+\zksource{Chapter 2, Section~2.3.2, source text lines~1511--1518}
+For $N\ge1$ and all $t\in\mathbb R$,
+\[
+\frac{\partial}{\partial t}\frac{\log Z_t(\beta,h;m)}N=\beta\Big(\tfrac12\big\langle(m-\bar S)^2\big\rangle_t-\tfrac{m^2}2\Big),\qquad\bar S=\frac1N\sum_i\sigma_i,
+\]
+where $\langle\cdot\rangle_t$ is the Gibbs average of the weights of $Z_t$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $S(\sigma)=\sum_i\sigma_i$, $\bar S=S/N$, $d(\sigma)=\beta\sum_i\sigma_i(h_i+m)$ and $b(\sigma)=\frac\beta{2N}S(\sigma)^2-\beta m\,S(\sigma)$.
+\emph{Step 1 (the exponent is affine in $t$).} Splitting $m(1-t)=m-tm$,
+\[
+\beta\sum_i\sigma_i\big(h_i+m(1-t)\big)+\frac{\beta t}{2N}S(\sigma)^2=d(\sigma)+t\,b(\sigma),\qquad Z_t=\sum_\sigma e^{d(\sigma)+t\,b(\sigma)}.
+\]
+\emph{Step 2 (derivative of a log-sum-exp in a tilt).} Differentiating $\log\sum_\sigma e^{d+tb}$ in $t$ gives the Gibbs average of $b$:
+\[
+\frac{\partial}{\partial t}\log Z_t=\frac{\sum_\sigma e^{d(\sigma)+t\,b(\sigma)}\,b(\sigma)}{Z_t}=\langle b\rangle_t .
+\]
+\emph{Step 3 (completing the square).} Dividing by $N$ and using $S=N\bar S$, pointwise in $\sigma$,
+\[
+\frac{b(\sigma)}N=\beta\Big(\frac{\bar S^2}2-m\bar S\Big)=\beta\Big(\frac{(m-\bar S)^2}2-\frac{m^2}2\Big).
+\]
+Averaging over the Gibbs weights, which sum to $1$, gives the displayed derivative.
+\end{proof}
+
+\begin{theorem}[Guerra's lower bound]\label{thm:inference-zk:guerra-lower-bound}
+  \lean{SpinGlasses.inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition,
+        SpinGlasses.le_inv_mul_integral_log_rfimPartition}
+  \leanok
+  \uses{thm:inference-zk:guerra-derivative}
+\zksource{Chapter 2, Section~2.3.2, source text lines~1498--1527}
+For $\beta\ge0$, every $N\ge1$, every $m\in\mathbb R$ and every field $h$,
+\[
+\frac1N\sum_i\log2\cosh(\beta(h_i+m))-\frac{\beta m^2}2\le\frac1N\log Z_N(\beta,h),
+\]
+and for i.i.d.\ fields with law $\mu$ and a finite first moment, $\Phi_{\mathrm{RS}}(m)=-\frac{\beta m^2}2+\mathbb E\log2\cosh(\beta(h+m))\le N^{-1}\mathbb E\log Z_N$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $g(t)=N^{-1}\log Z_t(\beta,h;m)+\beta m^2t/2$.
+\emph{Step 1 (the derivative of $g$ is nonnegative).} By Theorem~\ref{thm:inference-zk:guerra-derivative},
+\[
+g'(t)=\frac\beta2\big\langle(m-\bar S)^2\big\rangle_t\ \ge\ 0\qquad(\beta\ge0),
+\]
+because a Gibbs average of a square is nonnegative. Hence $g$ is nondecreasing, so $g(0)\le g(1)$.
+\emph{Step 2 (the endpoints).} By Proposition~\ref{prop:inference-zk:interpolation-endpoints}, $Z_0=\prod_i2\cosh(\beta(h_i+m))$ and $Z_1=Z_N(\beta,h)$:
+\[
+\frac1N\sum_i\log2\cosh(\beta(h_i+m))\ \le\ \frac1N\log Z_N(\beta,h)+\frac{\beta m^2}2 .
+\]
+\emph{Step 3 (averaging).} For i.i.d.\ fields with law $\mu$ the left side has mean $\mathbb E\log2\cosh(\beta(h+m))$ (the sum has $N$ identically distributed terms, each integrable since $\mu$ has a finite first moment), and $\log Z_N$ is integrable; taking the expectation gives $\Phi_{\mathrm{RS}}(m)\le N^{-1}\mathbb E\log Z_N$.
+\end{proof}
+
+\begin{theorem}[The matching upper bound]\label{thm:inference-zk:guerra-upper-bound}
+  \lean{SpinGlasses.mean_field_energy_eq,
+        SpinGlasses.exp_rfim_weight_le,
+        SpinGlasses.log_rfimPartition_le,
+        SpinGlasses.inv_mul_integral_log_rfimPartition_le,
+        ProbabilityTheory.tendsto_integral_abs_inv_mul_sum_sub}
+  \leanok
+  \uses{prop:inference-zk:interpolation-endpoints}
+\zksource{Chapter 2, Section~2.3 (the step the notes obtain from the constraint)}
+Let $\beta\ge0$ and let $(m_j)_{j\in J}$ be a finite family with $\min_j|s-m_j|\le\delta$ for every $s\in[-1,1]$. For every field $h$,
+\[
+\log Z_N(\beta,h)\le\frac{\beta N\delta^2}2+\log\sum_j\exp\Big(\sum_i\log2\cosh(\beta(h_i+m_j))-\frac{\beta Nm_j^2}2\Big).
+\]
+For i.i.d.\ fields with a finite first moment, with $f_j=\log2\cosh(\beta(\cdot+m_j))$ and a constant $C\ge\Phi_{\mathrm{RS}}(m_j)$ for all $j$ (the constant $S$ in Lean),
+\[
+\frac1N\mathbb E\log Z_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+C+\sum_j\mathbb E\Big|\frac1N\sum_if_j(h_i)-\mathbb Ef_j\Big| ,
+\]
+and the last sum tends to $0$ (the $L^1$ law of large numbers).
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $S=\sum_i\sigma_i$, $\bar S=S/N$, and $\Lambda_j=\sum_i\log2\cosh(\beta(h_i+m_j))$.
+\emph{Step 1 (completing the square in the energy).}
+\[
+\frac\beta{2N}S^2=\beta mS-\frac{\beta Nm^2}2+\frac{\beta N}2(\bar S-m)^2 .
+\]
+\emph{Step 2 (one weight against a decoupled weight).} Choose $j$ with $|\bar S-m_j|\le\delta$; Step 1 for $m=m_j$ and $\beta\ge0$ give
+\[
+e^{\frac\beta{2N}S^2+\beta\sum_i\sigma_ih_i}\ \le\ e^{\beta N\delta^2/2}\,e^{-\beta Nm_j^2/2}\,e^{\beta\sum_i\sigma_i(h_i+m_j)} .
+\]
+\emph{Step 3 (sum over $\sigma$ and over $j$).} Bound the weight by the sum over all $j$, sum over $\sigma$, and use Step 1 of Proposition~\ref{prop:inference-zk:interpolation-endpoints} for each $j$:
+\[
+Z_N(\beta,h)\le e^{\beta N\delta^2/2}\sum_je^{-\beta Nm_j^2/2}\prod_i2\cosh(\beta(h_i+m_j))=e^{\beta N\delta^2/2}\sum_je^{\Lambda_j-\beta Nm_j^2/2}.
+\]
+Taking logarithms gives the first inequality.
+\emph{Step 4 (expectation).} Write $a_j=\Lambda_j-\beta Nm_j^2/2$. Then $\log\sum_je^{a_j}\le\log|J|+\max_ja_j$, and with $f_j=\log2\cosh(\beta(\cdot+m_j))$ and $\Phi_{\mathrm{RS}}(m_j)\le C$,
+\[
+\frac{a_j}N=\frac1N\sum_i\big(f_j(h_i)-\mathbb Ef_j\big)+\Phi_{\mathrm{RS}}(m_j)\ \le\ \Big|\frac1N\sum_if_j(h_i)-\mathbb Ef_j\Big|+C ,
+\]
+so $\max_ja_j/N$ is at most $C$ plus the sum over $j$ of the absolute deviations. Taking expectations gives the stated bound, and the deviations tend to $0$ in $L^1$ by the law of large numbers (\texttt{tendsto\_integral\_abs\_inv\_mul\_sum\_sub}).
+\end{proof}
+
+\begin{theorem}[The replica symmetric formula is exact; Section~2.3]\label{thm:inference-zk:free-entropy-limit}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_log_rfimPartition,
+        SpinGlasses.exists_tendsto_inv_mul_integral_log_rfimPartition_eq_iSup_iInf,
+        SpinGlasses.integrable_log_rfimPartition,
+        SpinGlasses.bddAbove_range_rfim_rs_potential,
+        SpinGlasses.integral_inv_mul_sum_comp_eval,
+        SpinGlasses.integrable_comp_eval_pi,
+        SpinGlasses.abs_rfim_exponent_le,
+        SpinGlasses.integrable_log_two_mul_cosh_mul_add}
+  \leanok
+  \uses{thm:inference-zk:guerra-lower-bound, thm:inference-zk:guerra-upper-bound, thm:inference-zk:rs-action}
+\zksource{Chapter 2, Section~2.3.2, source text lines~1519--1527}
+Let the fields $h_i$ be i.i.d.\ with a law $\mu$ with finite first moment and let $\beta\ge0$. Then $\log Z_N$ is integrable and
+\[
+\frac1N\,\mathbb E\log Z_N(\beta,h)\ \longrightarrow\ \sup_{m\in\mathbb R}\Big(-\frac{\beta m^2}2+\mathbb E\log2\cosh(\beta(h+m))\Big)\qquad(N\to\infty).
+\]
+If $\beta>0$ the supremum is attained at a solution $m^*$ of $m=\mathbb E\tanh(\beta h+\beta m)$, and it equals $\sup_m\inf_{\hat m}G(m,\hat m)$ (the infimum in the extended reals), the extremum of the replica action of Theorem~\ref{thm:inference-zk:rs-action}.
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $\Phi^*=\sup_m\Phi_{\mathrm{RS}}(m)$ and $F_N=N^{-1}\mathbb E\log Z_N(\beta,h)$.
+\emph{Step 1 (integrability and a finite supremum).} $|\log Z_N|\le N\log2+\beta\sum_i|h_i|+\beta N/2$ (every weight is at most $e^{\beta N/2+\beta\sum_i|h_i|}$ and there are $2^N$ of them, and $Z_N\ge e^{-\beta\sum_i|h_i|}$), which is integrable. Likewise $\Phi_{\mathrm{RS}}(m)\le\log2+\beta\,\mathbb E|h|+\beta/2$ for every $m$, so $\Phi^*<\infty$.
+\emph{Step 2 (lower bound).} Theorem~\ref{thm:inference-zk:guerra-lower-bound} holds for every $m$ and every $N\ge1$; take the supremum over $m$:
+\[
+F_N\ge\Phi^* .
+\]
+\emph{Step 3 (upper bound).} Fix $\eta>0$ and $\delta=\min(1,\eta/(\beta+1))$, so that $\beta\delta^2/2\le\eta/2$. Cover $[-1,1]$ by finitely many balls of radius $\delta$ (compactness), with centers $m_j$, $j\in J$. Theorem~\ref{thm:inference-zk:guerra-upper-bound} with $C=\Phi^*$ gives
+\[
+F_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+\Phi^*+\sum_{j\in J}\mathbb E\Big|\frac1N\sum_if_j(h_i)-\mathbb Ef_j\Big| .
+\]
+\emph{Step 4 (the limit).} As $N\to\infty$ the second term tends to $0$ and each of the finitely many $L^1$ deviations tends to $0$, so $\limsup F_N\le\Phi^*+\eta/2$ for every $\eta>0$. With Step 2, $F_N\to\Phi^*$.
+\emph{Step 5 (the extremum form).} For $\beta>0$ apply Theorem~\ref{thm:inference-zk:rs-action} to $\nu=\mu\circ(\beta\,\cdot)^{-1}$, the law of $x=\beta h$: $\Phi_{\mathrm{RS}}$ has a maximizer $m^*$ solving $m^*=\mathbb E\tanh(x+\beta m^*)$, and $\sup_m\inf_{\hat m}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*)=\Phi^*$.
+\end{proof}
+
+\begin{proposition}[The interpolation at fixed magnetization; Section~2.3.2]\label{prop:inference-zk:constrained-interpolation}
+  \lean{SpinGlasses.rfimConstrainedPartition_eq,
+        SpinGlasses.rfimConstrainedPartition_pos,
+        SpinGlasses.hasDerivAt_inv_mul_log_rfimConstrainedPartition,
+        SpinGlasses.inv_mul_log_rfimConstrainedPartition_le}
+  \leanok
+  \uses{def:inference-zk:interpolated-partition, thm:inference-zk:guerra-derivative}
+\zksource{Chapter 2, Section~2.3.1 and 2.3.2, source text lines~1461--1482 and 1523--1527}
+Let some configuration have $\sum_i\sigma_i=Nm$. Then
+\[
+Z^{(m)}_t=e^{\beta Nm^2(1-t/2)}\sum_{\sum_i\sigma_i=Nm}e^{\beta\sum_i\sigma_ih_i},\qquad\partial_t\frac1N\log Z^{(m)}_t=-\frac{\beta m^2}2
+\]
+exactly (the notes' ``the last equality to $0$ arises because we have restricted the magnetization''), so $N^{-1}\log Z^{(m)}_1=N^{-1}\log Z^{(m)}_0-\beta m^2/2$. Moreover, for every $y\in\mathbb R$,
+\[
+\frac1N\log Z^{(m)}_1(\beta,h)\le\frac1N\sum_i\log2\cosh(\beta h_i+y)-y\,m+\frac{\beta m^2}2 ,
+\]
+the empirical version of $G(m,y)$ of Section~2.2.3.
+\end{proposition}
+\begin{proof}
+  \leanok
+Write $S=\sum_i\sigma_i$ and $A_m=\{\sigma:S(\sigma)=Nm\}$, which is nonempty by hypothesis.
+\emph{Step 1 (the exponent on the constraint set).} For $\sigma\in A_m$ we have $S=Nm$, so $\beta m(1-t)S=\beta Nm^2(1-t)$ and $\frac{\beta t}{2N}S^2=\frac{\beta tNm^2}2$:
+\[
+\beta\sum_i\sigma_i\big(h_i+m(1-t)\big)+\frac{\beta t}{2N}S^2=\beta\sum_i\sigma_ih_i+\beta Nm^2\Big(1-\frac t2\Big).
+\]
+Summing over $A_m$ gives $Z^{(m)}_t=e^{\beta Nm^2(1-t/2)}\sum_{\sigma\in A_m}e^{\beta\sum_i\sigma_ih_i}$.
+\emph{Step 2 (the $t$-derivative).} The sum over $A_m$ does not depend on $t$, so
+\[
+\frac1N\log Z^{(m)}_t=\beta m^2\Big(1-\frac t2\Big)+\frac1N\log\sum_{\sigma\in A_m}e^{\beta\sum_i\sigma_ih_i},\qquad\frac{\partial}{\partial t}\frac1N\log Z^{(m)}_t=-\frac{\beta m^2}2 .
+\]
+\emph{Step 3 (Chernoff).} For every $y\in\mathbb R$ and $\sigma\in A_m$, $1\le e^{y(S-Nm)}$; hence, with Step 1 at $t=1$ and Step 1 of Proposition~\ref{prop:inference-zk:interpolation-endpoints} for the unconstrained sum,
+\[
+Z^{(m)}_1\le e^{\beta Nm^2/2}e^{-yNm}\sum_{\sigma}e^{\sum_i\sigma_i(\beta h_i+y)}=e^{\beta Nm^2/2-yNm}\prod_i2\cosh(\beta h_i+y).
+\]
+Taking $N^{-1}\log$ gives the stated inequality.
+\end{proof}
+
+\begin{remark}[Relation to Talagrand's smart path (Section~1.3)]\label{rem:inference-zk:smart-path-comparison}
+\zksource{Chapter 2, Section~2.3.2}
+Guerra's interpolation for the random field Ising model is the same device as the smart path for the Sherrington--Kirkpatrick (SK) model of Definition~\ref{def:sg-tal:smart-path}: connect the interacting model to a decoupled one whose free entropy is explicit, so that the derivative is an explicit constant plus (or minus) a Gibbs average of a square, and drop the square. The two are compared term by term.
+\begin{itemize}
+\item \emph{Decoupled end.} Here $Z_0=\prod_i2\cosh(\beta(h_i+m))$ (Proposition~\ref{prop:inference-zk:interpolation-endpoints}): independent spins in the fields $h_i+m$. For SK it is the product of $2\cosh(\beta\sqrt q\,z_i+h)$ (Theorem~\ref{thm:sg-tal:decoupled-partition}), independent spins in the Gaussian cavity fields $\beta\sqrt q\,z_i$. In both cases one parameter of the decoupled model is free: the magnetization $m$ here, the overlap $q$ in SK. They are the order parameters of one replica and of two replicas, respectively.
+\item \emph{The path.} The coupling here is deterministic, $\frac{\beta}{2N}(\sum_i\sigma_i)^2$, and the exponent is exactly linear in $t$, so the derivative is a Gibbs average of a fixed function (Theorem~\ref{thm:inference-zk:guerra-derivative}); no integration by parts is needed. For SK the couplings are Gaussian random variables and the path $\cos s\,X+\sin s\,Y$ needs Gaussian integration by parts, which turns the derivative into a difference of covariances (Theorem~\ref{thm:sg-tal:smart-path-deriv}).
+\item \emph{The derivative.} Here $\beta(\tfrac12\langle(m-\bar S)^2\rangle_t-\tfrac{m^2}2)$. For SK, $\frac{\beta^2}2\sin s\cos s\,(A(s)-(1-q)^2)$ with $A(s)=\mathbb E\langle(R_{1,2}-q)^2\rangle_s$. The squares $(m-\bar S)^2$ and $(R_{1,2}-q)^2$ play the same role: the distance of the order parameter from its decoupled value.
+\item \emph{The sign, and hence the direction of the bound.} The two bounds point in opposite directions (the inverse relationship). Along the path from the decoupled model to the interacting model the square enters with a plus sign for the random field Ising model, because the mean field interaction $+\frac\beta{2N}(\sum_i\sigma_i)^2$ is a deterministic convex function of the magnetization, so the interacting free entropy is bounded \emph{below} by $\Phi_{\mathrm{RS}}(m)$ (Theorem~\ref{thm:inference-zk:guerra-lower-bound}), and one takes the supremum over $m$. For SK the interaction is Gaussian and its covariance $\mathbb E[X_\sigma X_\tau]=\frac{N\beta^2}2(R^2-\frac1N)$ makes the square enter with a minus sign, so the interacting free entropy is bounded \emph{above} by the replica symmetric expression (Theorem~\ref{thm:sg-tal:guerra-rs-bound}), and one takes the infimum over $q$.
+\item \emph{The missing half.} For the random field Ising model the opposite inequality is easy because the interaction depends on the configuration only through the one-replica quantity $\bar S$: a finite cover of $[-1,1]$ and the decoupled models give it (Theorem~\ref{thm:inference-zk:guerra-upper-bound}), hence the exact limit (Theorem~\ref{thm:inference-zk:free-entropy-limit}). For SK the order parameter is the two-replica overlap, and the opposite inequality is not available by this argument; this is why Talagrand's chapter continues with the cavity method and the concentration of the overlap (Theorems~\ref{thm:sg-tal:profile-comp}--\ref{thm:sg-tal:centered-profile}), which show that $A(s)$ is small only at high temperature.
+\item \emph{The fixed point equations.} The stationary point of the lower bound is the mean field equation $m=\mathbb E\tanh(\beta h+\beta m)$ (Theorem~\ref{thm:inference-zk:rs-action}); the optimal $q$ of the upper bound is $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$ (Theorem~\ref{thm:sg-tal:guerra-rs-bound-unique}). In the first the law of the effective field $\beta h$ is fixed by the model; in the second the law $\mathcal N(0,\beta^2q)$ of the cavity field is part of the unknown.
+\end{itemize}
+See Remark~\ref{rem:sg-tal:rfim-comparison} for the same comparison from the side of the Sherrington--Kirkpatrick model.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
@@ -1467,4 +2377,185 @@ assumed by the notes (line~296) and is needed for the sharper bound: for $N=1$ a
 $\Phi_1=\beta/2+\log2<\log2=\phi(0)$ when $\beta<0$. $N\ge1$ is needed because $\Phi_N$ divides by $N$.
 See Theorem~\ref{thm:inference-zk:cw-mean-field}.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=18}{Source passage}.
+\end{remark}
+
+\begin{remark}[(1.19): the sum, and what Ces\'aro gives]\label{rem:inference-zk:cavity-cesaro}
+\zksource{Chapter 1, Section~1.4, (1.19)}
+\emph{Printed:} $\frac1N\log Z_N=\frac1N\sum_{n=0}^{N}\log\frac{Z_{n+1}}{Z_n}$, hence
+$\Phi=\lim\log(Z_{N+1}/Z_N)$. \emph{Correct:} the sum ends at $n=N-1$, with $Z_0=1$. Ces\'aro's lemma gives one
+direction only: \emph{if} $\log(Z_{N+1}/Z_N)$ converges, then $N^{-1}\log Z_N$ has the same limit
+(\texttt{Filter.Tendsto.div\_natCast\_of\_tendsto\_sub}). The existence of the limit of the ratio is a
+separate fact; for this model it is Theorem~\ref{thm:inference-zk:cavity-free-entropy}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=27}{Source passage}.
+\end{remark}
+
+\begin{remark}[(1.21) holds up to a factor $1+o(1)$]\label{rem:inference-zk:cavity-ratio-error}
+\zksource{Chapter 1, Section~1.4, (1.21)}
+\emph{Printed:} $Z_{N+1}/Z_N=\langle e^{-\beta\bar S^2/2}\,2\cosh(\beta\bar S+h')\rangle_{N}$. \emph{Correct:}
+this is not an equality at finite $N$. The exact formula is Theorem~\ref{thm:inference-zk:cavity-ratio}; the
+printed one is obtained by replacing $r=N/(N+1)$ with $1$. Already at $N=1$ and $h'=0$ the two sides differ
+when $\beta\ne0$.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=27}{Source passage}.
+\end{remark}
+
+\begin{remark}[(1.23) needs $\beta\ge0$]\label{rem:inference-zk:cavity-negative-beta}
+\zksource{Chapter 1, Section~1.4, (1.23)}
+\emph{Printed:} $\Phi=\max_m\tilde\phi(m)$. \emph{Correct:} this holds for $\beta\ge0$. For $\beta<0$ one has
+$\tilde\phi(s)\ge-\beta s^2/2+\log2\to+\infty$, so there is no maximum. The equality of $\tilde\phi$ and $\phi$
+at the solutions of $m=\tanh(\beta m+h')$ holds for every $\beta$, so (1.22) is unaffected.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=28}{Source passage}.
+\end{remark}
+
+\begin{remark}[The Legendre transform of $\Phi$ gives the convex envelope]
+  \label{rem:inference-zk:cavity-legendre}
+\zksource{Chapter 1, Section~1.4, after (1.23)}
+\emph{Printed:} the Legendre transform of $\Phi(\beta,h)$ gives back the large deviation function $\phi$.
+\emph{Correct:} it gives the convex envelope of the rate function. The two agree for $\beta\le1$, and differ at
+$m=0$ for $\beta>1$. See Theorem~\ref{thm:inference-zk:cw-convex-envelope}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=28}{Source passage}.
+\end{remark}
+
+\begin{remark}[Misprints in Section~1.5]\label{rem:inference-zk:field-theory-misprints}
+\zksource{Chapter 1, Section~1.5}
+(a) \emph{Printed} (source text, line~733): $\mathcal H^0_N\approx-\frac1{2N}\sum_{i,j}S_iS_j-\sum_iS_i$.
+\emph{Correct:} the last term is $-h\sum_iS_i$; without $h$ the next display ($Z_N$ with $N\beta h\bar S$) does not
+follow. (b) \emph{Printed} (lines~764--765): the prefactor $2iN\pi$. \emph{Correct:} from $\hat m=2\pi i\lambda$
+one has $d\lambda=d\hat m/(2\pi i)$, so the prefactor is $N/(2\pi i)$. It does not affect $\Phi$. (c) \emph{Printed}
+(line~771): ``$N\log\cos\hat m\,\hat m$''. \emph{Correct:} $N\log\cosh\hat m$, as in the line above it and in
+$g$. (d) \emph{Printed} (line~795): ``$=\phi(m,\beta)$'' after $g(m)=\phi(\beta,m)+\beta hm$. \emph{Correct:} the
+function in the last equality is $\phi_{\beta,h}(m)=\frac\beta2m^2+\beta hm+H(m)$, with the field; the argument order
+differs between the two uses. (e) \emph{Printed} (line~808): ``Debye (1009)''; Debye's paper on the saddle point method
+(\emph{Math.\ Ann.}\ 67, 1909) is of 1909.
+\emph{Lean names:} (a)--(d) concern only the displayed formulas; the corrected action is used in
+\texttt{SpinGlasses.curieWeiss\_action\_critical\_iff}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
+\end{remark}
+
+\begin{remark}[``extr'' is a supremum over $m$ of an infimum over $\hat m$]\label{rem:inference-zk:extremum-meaning}
+\zksource{Chapter 1, Section~1.5, $\Phi=\operatorname{extr}_{m,\hat m}g$ and $\Phi=\operatorname{extr}_m\phi$}
+\emph{Printed} (source text, lines~775 and 795): $\Phi$ is the ``extremum'' of $g$, respectively of $\phi$.
+\emph{Correct:} not every stationary point gives $\Phi$. For $\beta>1$ and $h'=0$ the point $(m,\hat m)=(0,0)$
+is stationary (Proposition~\ref{prop:inference-zk:action-critical}), with $g=\log2$, while $\Phi>\log2$ by
+Section~1.2. The correct statement is $\Phi=\sup_m\inf_{\hat m}g$ (Theorem~\ref{thm:inference-zk:action-extremum}),
+equivalently the maximum of $\phi$; in the complex picture the contour passes through the saddle in the
+imaginary direction of $\hat m$, where the real-axis minimum becomes a maximum. For the second function the notes
+say ``max'' (line~802), which is right only for $\beta\ge0$
+(Remark~\ref{rem:inference-zk:cavity-negative-beta}).
+\emph{Lean names:} \texttt{SpinGlasses.tendsto\_inv\_card\_mul\_log\_sum\_exp\_curieWeiss\_eq\_sSup\_iInf},
+\texttt{SpinGlasses.curieWeiss\_action\_critical\_iff}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf#page=29}{Source passage}.
+\end{remark}
+
+\begin{remark}[Misprints in Exercises~1.1 and 1.5]\label{rem:inference-zk:exercises-misprints}
+\zksource{Chapter 1, Exercises~1.1 and 1.5}
+(a) \emph{Printed} (source text, lines~814--816): $\binom nk<e^{nH(k/n)}$ with strict inequality for all $k$, and
+$H(k/m)$ in the left bound. \emph{Correct:} for $k=0$ and $k=n$ both sides equal $1$, so the strict upper bound holds
+only for $0<k<n$ (the non-strict one for all $k$); $m$ is a misprint for $n$; and the lower bound needs $n\ge1$ for
+strictness (for $n=0$ both sides are $1$). \emph{Lean names:} \texttt{Nat.cast\_choose\_le\_exp\_mul\_binEntropy},
+\texttt{Nat.exp\_mul\_binEntropy\_lt\_succ\_mul\_choose}.
+(b) \emph{Printed} (line~957): $P_\pm=\frac{1\pm\tanh(\beta(\bar S+h))}2$ with $\bar S$ the magnetization of all
+$N$ spins. \emph{Correct:} the spin does not feel itself, so the argument is $\beta(\bar S-S_i/N+h)$ (with $h$ the
+field, i.e.\ $\beta M_0/N+h'$ in the repository's units); the printed formula is off by $\beta S_i/N$, which is
+negligible as $N\to\infty$ but not exact at finite $N$. \emph{Lean name:}
+\texttt{SpinGlasses.curieWeiss\_spin\_conditional\_prob}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\begin{remark}[Misprints in Appendix~1.B]\label{rem:inference-zk:appendix-phase-misprints}
+\zksource{Chapter 1, Appendix~1.B}
+(a) \emph{Printed} (lines~1085--1091): ``the minimization problem'' and ``single global minimum at $m^\star=0$'';
+at $\beta_c$ ``$m=0$ becomes a maximum, with two global minima''; ``from a minimum to a maximum''. \emph{Correct:}
+$m^\star$ maximizes $\phi$ (the same text writes \texttt{argmax}); the entropy has a global \emph{maximum} at $0$; at
+$\beta_c$ the point $m=0$ turns from a maximum into a local \emph{minimum} of $\phi$, with two global
+\emph{maxima}. The expansion $\phi=\log2+\frac{m^2}2(\beta-1)+O(m^4)$ shows this directly. (b) \emph{Printed}
+(line~1138): $h_{\mathrm{sp}}=\pm\sqrt{\frac1\beta(1-\frac1\beta)}\mp\frac1\beta\operatorname{artanh}\sqrt{1-\frac1\beta}$.
+\emph{Correct:} $h_{\mathrm{sp}}=\sqrt{1-\frac1\beta}-\frac1\beta\operatorname{artanh}\sqrt{1-\frac1\beta}$; the first term
+has no factor $\frac1\beta$ under the root. At $\beta=1.5$ the printed value is $0.032$ and the correct one is
+$0.138$; only the latter makes $m=\tanh(\beta(m+h))$ and its derivative vanish together. (c) \emph{Printed}
+(lines~1141): ``for $h=0$ we are in the paramagnetic phase''. \emph{Correct:} for $\beta>1$ and $h=0$ the system is
+ferromagnetic, with $m(0^\pm)=\pm m_\beta$; the jump of the magnetization at $h=0$ is the first order transition.
+\emph{Lean names:} \texttt{Real.tanh\_mul\_add\_eq\_and\_mul\_one\_sub\_sq\_eq\_one\_iff}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\begin{remark}[Misprints and gaps in Appendix~1.C]\label{rem:inference-zk:appendix-cavity-misprints}
+\zksource{Chapter 1, Appendix~1.C}
+(a) \emph{Printed} (lines~1161--1172): the covariance is bounded using $\cosh\ge1$, and the constant is
+$\beta\sinh(\beta h+\beta)$. \emph{Correct:} $\cosh\ge1$ gives the bound on the quotient by a signed covariance only
+after taking absolute values, and the Lipschitz constant of $\cosh(\beta(x+h))$ on $|x|\le1$ is
+$|\beta|\sinh(|\beta|(1+|h|))$, which needs $|h|$ unless $h\ge0$. (b) \emph{Printed} (Theorem~5, lines~1192--1212):
+the left side compares the mean spin of the system of $N+1$ spins at $\beta'$ with the right side at $N$ spins. The
+proof gives the bound for $\langle S_{N+1}\rangle_{N+1,\beta'}$, and the passage to $\langle S_i\rangle_{N,\beta}$ uses
+Lemma~5 and the change from $\beta'$ to $\beta$, which the notes omit. The Lean statement is for the new spin of the
+$(N+1)$-spin system. (c) \emph{Printed} (Lemma~6, line~1218): ``so that $\operatorname{Var}(\bar S)\le2/N$ for almost
+every $h$''. \emph{Correct:} the integral bound controls $\operatorname{Var}$ only on average over $h$ (Markov's
+inequality gives $\operatorname{Var}\le2/(N\varepsilon)$ outside a set of measure $\varepsilon(h_2-h_1)$); a
+pointwise a.e.\ bound uniform in $N$ does not follow. Also the integral is over $\beta h$, so the right side is
+$2/N$, not $2/(\beta N)$. (d) \emph{Printed} (Theorem~6): equation~(1.21) is used as an equality up to $o(1)$; it holds only up to a factor $1+o(1)$ that must be
+proved (Remark~\ref{rem:inference-zk:cavity-ratio-error}); the exact formula is
+Theorem~\ref{thm:inference-zk:cavity-ratio}. \emph{Lean names:}
+\texttt{MeasureTheory.abs\_integral\_mul\_div\_integral\_sub\_integral\_le},
+\texttt{MeasureTheory.abs\_integral\_sinh\_div\_integral\_cosh\_sub\_tanh\_le},
+\texttt{ProbabilityTheory.intervalIntegral\_variance\_tilted\_mul\_le}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\begin{remark}[Gaps in Section~2.1]\label{rem:inference-zk:self-averaging-gaps}
+\zksource{Chapter 2, Section~2.1}
+(a) \emph{Printed} (source text, lines~1297--1298): ``$\Phi(\beta,\Delta)\triangleq\lim_N\mathbb E_h\Phi_N$'' and
+``$\Phi_N$ converges in probability to $\Phi$''. \emph{Correct:} Theorem~7 shows only that
+$\Phi_N-\mathbb E\Phi_N\to0$ in $L^2$. Convergence to a constant also needs the existence of the limit of
+$\mathbb E\Phi_N$, which the notes do not show at this point. (b) \emph{Printed} (line~1298): ``the probability to
+have a deviation larger than the variance is exponentially low''. \emph{Correct (not proved in the notes):} the
+function $h\mapsto\Phi_N(h,\beta)$ is $\beta/\sqrt N$-Lipschitz (its gradient has norm at most $\beta/\sqrt N$, by the
+same Gibbs-average bound as above), so Gaussian concentration gives
+$\mathbb P(|\Phi_N-\mathbb E\Phi_N|>t)\le2e^{-Nt^2/(2\Delta\beta^2)}$. This is a statement about the
+deviation $t$, not about the variance, and it does not follow from the Poincar\'e inequality. It is not formalized
+here (see the plan). (c) \emph{Printed} (line~1298): ``$\Phi_N(\beta,\delta,\boldsymbol h)$''. \emph{Correct:}
+$\Phi_N(\boldsymbol h,\beta)$, as in the statement of Theorem~7.
+\emph{Lean names:} \texttt{SpinGlasses.variance\_rfim\_free\_entropy\_le},
+\texttt{norm\_fderiv\_log\_sum\_exp\_inner\_le}.
+\href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
+
+\begin{remark}[Gaps and misreadings in Section~2.2]\label{rem:inference-zk:replica-gaps}
+\zksource{Chapter 2, Section~2.2, source text lines~1306--1443}
+(1) The notes call $\operatorname{extr}$ an extremum, but the correct reading is a supremum over $m$ of an infimum over $\hat m$ (the action is convex in $\hat m$),
+as for the Curie--Weiss model (Remark~\ref{rem:inference-zk:extremum-meaning}); a critical point of $\Phi_{\mathrm{RS}}$ is not enough, since for $\Delta=0$, $\beta>1$, $h=0$
+the point $m=0$ is critical but not the maximizer.
+(2) Step (d) of Section~2.2.2 is said to require ``some concentration property''. For the identity $\log\mathbb EX^n\approx n\,\mathbb E\log X$ it requires integrability of $X^n$ near $n=0$
+(Proposition~\ref{prop:inference-zk:replica-trick}); concentration is what justifies exchanging $N\to\infty$ with $n\to0$ in step (b), which is not proved.
+(3) The notes introduce $\Phi^{\mathrm{LD}}$ with ``extr'' over $\hat m$; it is an infimum, attained exactly where $m=\mathbb E\tanh(\beta h+\hat m)$, which requires $|m|<1$.
+The equation is referred to as ``eq.~(2.2.3)'', which is a section number; and the claim that this ``recovers the large deviation function of the previous chapter'' is true only for a constant field
+(Proposition~\ref{prop:inference-zk:rs-large-deviation}).
+(4) Equation (2.2), $\mathbb E\langle e\rangle=-\partial_\beta\Phi$, differentiates the optimal value; this is justified by the envelope argument
+(Proposition~\ref{prop:inference-zk:rs-energy}) when $\Phi$ is differentiable, and equation (2.3) takes $\beta\to\infty$ with $m^*$ fixed, whereas $m^*$ depends on $\beta$.
+(5) The Hubbard--Stratonovich identity of Section~2.2.1 requires $\beta\ge0$; the notes' Fourier route with $\hat m=2\pi\mathrm i\lambda$ requires a contour deformation that is not justified.
+\end{remark}
+
+\begin{remark}[The first moment of the field law cannot be dropped]\label{rem:inference-zk:replica-first-moment}
+\zksource{Chapter 2, Section~2.2.3, source text lines~1385--1417}
+Let $\mu$ be the Cauchy law with density $1/(\pi(1+x^2))$, $\beta=1$. It is a probability measure with $\int|h|\,d\mu=\infty$.
+Since $\log2\cosh x\ge|x|$, $\mathbb E\log2\cosh(h+\hat m)\ge\mathbb E|h|-|\hat m|=\infty$ for every $\hat m$: the action $G$ and the potential $\Phi_{\mathrm{RS}}$ are $+\infty$ everywhere,
+so there is nothing to maximize and no free entropy to compute. In Lean the integral of a non-integrable function is $0$, and the statement without the hypothesis becomes false:
+the left-hand side of
+\[
+\partial_{\hat m}\Big(\tfrac12m^2-\hat m m+\mathbb E\log2\cosh(h+\hat m)\Big)=-m+\mathbb E\tanh(h+\hat m)
+\]
+is read as $\partial_{\hat m}(\tfrac12m^2-\hat m m+0)=-m$, while for $\hat m=y>0$ the right-hand side is strictly larger than $-m$: by the symmetry $h\mapsto-h$ of $\mu$,
+$\mathbb E\tanh(h+y)=\tfrac12\mathbb E\big[\tanh(y+h)+\tanh(y-h)\big]=\tfrac12\mathbb E\big[\sinh(2y)/(\cosh(y+h)\cosh(y-h))\big]>0$.
+The replica trick fails for the same reason: $(2\cosh h)^t\ge e^{t|h|}$ has infinite Cauchy mean for every $t>0$, so $t\mapsto\mathbb E Z_1^t$ is not even finite on a neighborhood of $0$.
+Hence the hypotheses \texttt{Integrable id $\mu$} (Theorem~\ref{thm:inference-zk:rs-action}) and the exponential moment (Proposition~\ref{prop:inference-zk:replica-trick}) are necessary;
+for the Gaussian fields of the notes both hold.
+\end{remark}
+
+\begin{remark}[Section~2.3: the constraint, the two meanings of $\Phi_{\mathrm{RS}}$, and the sign of $\beta$]\label{rem:inference-zk:interpolation-gaps}
+\zksource{Chapter 2, Section~2.3.1 and 2.3.2, source text lines~1448--1527}
+\emph{Printed.} The interpolating partition function carries the indicator $\mathbf 1(\bar S=m)$ and the notes write $Z_1(\beta,h;m)\equiv Z_{\mathrm{RFIM}}(\beta,h,m)$ for every $m\in[-1,1]$; the last line of the computation, that the integral term is $0$ ``because we have restricted the magnetization'', is then read as the proof of $\Phi=\operatorname{extr}_{\hat m}\Phi_{\mathrm{RS}}(m,\hat m)$ ``at all values of $m$''.
+\emph{Correct and formalized.} (1) The constrained sum $Z^{(m)}_1$ is not $Z_{\mathrm{RFIM}}$: it keeps only the configurations with $\sum_i\sigma_i=Nm$, so $Z^{(m)}_1\le Z_N$. Only the unconstrained path has $Z_1=Z_N$ for every $m$ (Proposition~\ref{prop:inference-zk:interpolation-endpoints}), and then the integral term is a Gibbs average of a square, which is not $0$ but is nonnegative when $\beta\ge0$ (Theorem~\ref{thm:inference-zk:guerra-derivative}). The notes' vanishing of the integral holds for the constrained path (Proposition~\ref{prop:inference-zk:constrained-interpolation}), whose limit is a free entropy at fixed magnetization, not the free entropy $\Phi$ of the model.
+(2) For a real $m$ the constraint $\sum_i\sigma_i=Nm$ is empty unless $|m|\le1$ and $Nm\equiv N\pmod 2$, so a limit at fixed $m$ exists only along suitable sequences (or magnetization windows); the Lean statements assume that some configuration satisfies the constraint.
+(3) The same symbol $\Phi_{\mathrm{RS}}(m)$ names two functions: the constrained value $\Phi_0(\beta,m,\Delta)-\beta m^2/2=\operatorname{extr}_{\hat m}G(m,\hat m)$, and the unconstrained potential $-\beta m^2/2+\mathbb E\log2\cosh(\beta(h+m))$. They agree at a maximizer $m^*$ of the second, where $\hat m=\beta m^*$ is the optimal multiplier, and not elsewhere. Lean uses the second one throughout (the first is $\inf_{\hat m}G(m,\hat m)$).
+(4) The notes do not state the last step. The unconstrained interpolation gives the lower bound $\Phi\ge\Phi_{\mathrm{RS}}(m)$ for every $m$, hence $\Phi\ge\sup_m\Phi_{\mathrm{RS}}(m)$; the upper bound is the missing half and is obtained here by covering $[-1,1]$ with finitely many decoupled models (Theorem~\ref{thm:inference-zk:guerra-upper-bound}), not from the constraint. The result needs $\beta\ge0$: for $\beta<0$ and $h=0$ the free entropy per spin tends to $\log2$ (every weight is at most $1$ and typical configurations have $S^2\approx N$, so the interaction changes $\log Z_N$ by $O(1)$), while $\sup_m\Phi_{\mathrm{RS}}(m)=+\infty$ because $-\beta m^2/2\to+\infty$.
+(5) Not formalized: the Gartner--Ellis limit of the constrained free entropy $\Phi_0(\beta,m,\Delta)=\operatorname{extr}_{\hat m}\{\mathbb E\log2\cosh(\beta h+\hat m)-m\hat m+\beta m^2\}$; only the Chernoff inequality for the empirical version (the upper half) is proved.
+\emph{Lean hypotheses.} $\mu$ has a finite first moment and the fields are i.i.d.\ (the notes: Gaussian); $\beta\ge0$ (the notes state no sign condition, see (4)); $N\ne0$. The finite first moment is necessary (Remark~\ref{rem:inference-zk:replica-first-moment}); the Lean upper bound does not assume that the family of centers is nonempty (it follows from the covering property).
 \end{remark}

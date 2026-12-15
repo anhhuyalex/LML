@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
+public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Probability.IdentDistrib
 
@@ -84,19 +85,8 @@ into `2^N ∏ cosh(Y i)`. -/
 theorem decoupled_partition_function_eq [DecidableEq ι] (Y : ι → ℝ) :
     ∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * Y i) =
       (2 : ℝ) ^ Fintype.card ι * ∏ i, Real.cosh (Y i) := by
-  have h_exp (σ : ι → ℤˣ) : Real.exp (∑ i, ((σ i : ℤ) : ℝ) * Y i) =
-      ∏ i, Real.exp (((σ i : ℤ) : ℝ) * Y i) := by
-    rw [Real.exp_sum]
-  simp_rw [h_exp]
-  rw [hypercube_sum_prod_eq_prod_add (fun i s => Real.exp (((s : ℤ) : ℝ) * Y i))]
-  have h_cosh : (∏ i : ι, (Real.exp ((((1 : ℤˣ) : ℤ) : ℝ) * Y i) +
-      Real.exp ((((-1 : ℤˣ) : ℤ) : ℝ) * Y i))) = ∏ i, (2 * Real.cosh (Y i)) := by
-    congr 1
-    ext i
-    rw [Real.cosh_eq]
-    simp
-    ring
-  rw [h_cosh, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+  rw [SpinGlasses.sum_exp_sum_units_mul_eq_prod, Finset.prod_mul_distrib, Finset.prod_const,
+    Finset.card_univ]
 
 /-- Decoupled partition function expressed as a product over `univ.erase j` and coordinate `j`. -/
 theorem decoupled_partition_function_eq_mul_erase [DecidableEq ι] (Y : ι → ℝ) (j : ι) :

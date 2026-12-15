@@ -23,7 +23,6 @@ as a function of three unrelated real variables `α`, `r`, `q`.
 
 ## Main declarations
 
-* `SpinGlasses.integral_log_two_cosh_sqrt_eq`: `𝔼 log(2 cosh(z √r)) = log 2 + 𝔼 log cosh(z √r)`.
 * `SpinGlasses.hasDerivAt_integral_log_two_cosh_sqrt`: for `r > 0`,
   `(d/dr) 𝔼 log(2 cosh(z √r)) = (1 / 2)(1 - 𝔼 tanh²(z √r))`.
 * `SpinGlasses.hasDerivAt_perceptronRSFunctional_r`: for `r > 0`,
@@ -59,22 +58,6 @@ open scoped BigOperators NNReal ENNReal Topology
 namespace SpinGlasses
 
 section VariationalCalculus
-
-/-- Splitting `𝔼 log(2 cosh(z √r))` into `log 2 + 𝔼 log cosh(z √r)`. -/
-theorem integral_log_two_cosh_sqrt_eq (r : ℝ) :
-    ∫ z : ℝ, Real.log (2 * Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1 =
-      Real.log 2 + ∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂gaussianReal 0 1 := by
-  have hpt (z : ℝ) :
-      Real.log (2 * Real.cosh (z * Real.sqrt r)) =
-        Real.log 2 + Real.log (Real.cosh (z * Real.sqrt r)) :=
-    Real.log_mul two_ne_zero (Real.cosh_pos _).ne'
-  have hint_c : Integrable (fun z : ℝ => Real.log (Real.cosh (z * Real.sqrt r)))
-      (gaussianReal 0 1) := by
-    have heq : (fun z : ℝ => Real.log (Real.cosh (z * Real.sqrt r))) =
-        fun z : ℝ => Real.log (Real.cosh (Real.sqrt r * z + 0)) := by funext z; ring_nf
-    rw [heq]; exact integrable_log_cosh_affine_gaussianReal (Real.sqrt r) 0
-  simp_rw [hpt]
-  rw [integral_add (integrable_const (Real.log 2)) hint_c, integral_const, probReal_univ, one_smul]
 
 /-- Derivative of `r' ↦ 𝔼 log(2 cosh(z √r'))` for `r > 0`:
 equals `(1 / 2) * (1 - 𝔼 tanh²(z √r))`. -/

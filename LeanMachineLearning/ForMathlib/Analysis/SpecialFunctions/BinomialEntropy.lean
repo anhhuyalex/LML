@@ -16,7 +16,8 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 # Binomial coefficients and the binary entropy
 
 `C(N, j) ≤ exp (N * binEntropy (j / N))` for `j ≤ N` (Talagrand, Section 4.1, the upper bound in
-(4.4) and (4.6)).
+(4.4) and (4.6)), and the elementary lower bound `exp (N * binEntropy (j / N)) < (N + 1) * C(N, j)`
+(Krzakala--Zdeborová, Exercise 1.1).
 -/
 
 @[expose] public section
@@ -199,5 +200,33 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
       ≤ (e1 / √2) * (e1 / √2) * N := by gcongr
     _ = Real.exp 2 / 2 * N := by rw [hbb]
     _ ≤ _ := hnum
+
+/-- **Elementary entropy lower bound for binomial coefficients** (Krzakala--Zdeborová,
+Exercise 1.1): `exp (N * binEntropy (j / N)) < (N + 1) * C(N, j)` for `0 < N` and `j ≤ N`.
+It follows from the Stirling form `exp_mul_binEntropy_le_mul_sqrt_mul_choose`, whose constant
+`L = exp 2 / (2 √(2π))` is below `2`, so that `L √N < 2 √N ≤ N + 1`. At `N = 0` both sides are
+`1` and the inequality is an equality. -/
+theorem exp_mul_binEntropy_lt_succ_mul_choose {N j : ℕ} (hN : 0 < N) (hj : j ≤ N) :
+    Real.exp (N * Real.binEntropy (j / N)) < (N + 1) * (N.choose j : ℝ) := by
+  have hL : Real.exp 2 / (2 * √(2 * Real.pi)) < 2 := by
+    have h1 : 2 ≤ √(2 * Real.pi) := by
+      rw [Real.le_sqrt (by norm_num) (by positivity)]
+      linarith [Real.pi_gt_three]
+    have h2 : Real.exp 2 < 8 := by
+      have := Real.exp_one_lt_d9
+      have h3 : Real.exp 2 = Real.exp 1 * Real.exp 1 := by rw [← Real.exp_add]; norm_num
+      nlinarith [Real.exp_pos 1]
+    rw [div_lt_iff₀ (by positivity)]
+    linarith
+  have hc : (0 : ℝ) < N.choose j := Nat.cast_pos.2 (Nat.choose_pos hj)
+  have hs : 0 < √(N : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hN)
+  have hsq : √(N : ℝ) ^ 2 = N := Real.sq_sqrt (Nat.cast_nonneg N)
+  calc Real.exp (N * Real.binEntropy (j / N))
+      ≤ (Real.exp 2 / (2 * √(2 * Real.pi))) * √N * (N.choose j : ℝ) :=
+        exp_mul_binEntropy_le_mul_sqrt_mul_choose hN hj
+    _ < 2 * √N * (N.choose j : ℝ) := by gcongr
+    _ ≤ (N + 1) * (N.choose j : ℝ) := by
+        gcongr
+        nlinarith [sq_nonneg (√(N : ℝ) - 1)]
 
 end Nat

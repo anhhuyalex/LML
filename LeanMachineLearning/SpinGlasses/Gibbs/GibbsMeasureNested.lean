@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
@@ -112,6 +113,12 @@ theorem sum_units_int_exp_mul (x : ℝ) : (∑ s : ℤˣ, Real.exp ((s : ℝ) * 
   simp only [Units.val_one, Int.cast_one, one_mul, Units.val_neg, Int.cast_neg, neg_mul]
   rw [Real.cosh_eq]
   ring
+
+/-- **Decoupled Ising spins**: `∑_σ exp (∑ᵢ σᵢ cᵢ) = ∏ᵢ 2 cosh cᵢ`. -/
+theorem sum_exp_sum_units_mul_eq_prod {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι → ℝ) :
+    ∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * c i) = ∏ i, 2 * Real.cosh (c i) := by
+  rw [Real.sum_exp_sum_eq_prod_sum (fun i (τ : ℤˣ) => ((τ : ℤ) : ℝ) * c i)]
+  exact Finset.prod_congr rfl fun i _ => sum_units_int_exp_mul (c i)
 
 section Units
 
