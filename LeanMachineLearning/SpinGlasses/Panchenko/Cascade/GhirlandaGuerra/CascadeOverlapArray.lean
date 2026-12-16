@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGeometry
@@ -74,10 +73,10 @@ theorem ghirlandaGuerra_cascade_prefixOverlap :
   have key : ∀ (m : ℕ) (g : (Fin m → Fin m → Fin (r + 1)) → ℝ),
       ∫ R, g (fun l l' => R l l') ∂Λ = ∫ ω, gibbs0 m g ω ∂P := fun m g => by
     obtain ⟨C, hC⟩ := Finite.exists_le fun x => ‖g x‖
-    rw [integral_map_bind_infinitePi hGm (measurable_of_countable _) hΛ
+    rw [integral_map_bind_infinitePi_eq_tsum hGm (measurable_of_countable _) hΛ
       (measurable_of_countable g).stronglyMeasurable hC]
     refine integral_congr_ae (hG.mono fun ω hω => ?_)
-    simp only [integral_pi_eq_tsum, hω, hgibbs0, smul_eq_mul]
+    simp only [hω, hgibbs0, smul_eq_mul]
   rw [← hΛ, ghirlandaGuerra_iff_integral_mul]
   intro n j f ψ _ _ _ _
   have h := ghirlandaGuerra r ζ nu rate 𝔡 D u _ gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu rfl
@@ -95,6 +94,7 @@ theorem ghirlandaGuerra_cascade_inner {e : (Σ p : Fin r, Fin (p.val + 1) → �
     (he : Orthonormal ℝ e) {q : Fin (r + 1) → ℝ} (hq : Monotone q) (hq0 : q 0 = 0) :
     GhirlandaGuerra ((P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => ⟪cascadePoint e q (σ l), cascadePoint e q (σ l')⟫) := by
+  have := isProbabilityMeasure_of_eq_map_bind (P := P) hGm (K := prefixOverlap) rfl
   have h := (ghirlandaGuerra_cascade_prefixOverlap r ζ nu rate 𝔡 D u hζ0 hζ1 hmono hmu h𝔡 hDm hD
     hDlaw hu hGm hG).map (measurable_of_countable q)
   rw [Measure.map_map (by fun_prop)

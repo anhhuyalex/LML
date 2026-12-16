@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.Optimization.NTK.Shallow.Linearization
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianRadial
 public import Mathlib.MeasureTheory.Integral.Gamma
 public import Mathlib.Analysis.SpecialFunctions.PolarCoord
@@ -236,19 +237,8 @@ is the product of the first two marginals. -/
 lemma map_pi_eval_two {d : ℕ} (hd : 2 ≤ d) {μ : Fin d → Measure ℝ}
     [∀ i, IsProbabilityMeasure (μ i)] :
     Measure.map (fun t : Fin d → ℝ => (t ⟨0, by linarith⟩, t ⟨1, by linarith⟩)) (Measure.pi μ) =
-      (μ ⟨0, by linarith⟩).prod (μ ⟨1, by linarith⟩) := by
-  have h_indep : iIndepFun (fun i (t : Fin d → ℝ) => t i) (Measure.pi μ) :=
-    iIndepFun_pi (fun _ => aemeasurable_id)
-  have h01 : (fun (t : Fin d → ℝ) => t ⟨0, by linarith⟩) ⟂ᵢ[Measure.pi μ]
-      (fun t => t ⟨1, by linarith⟩) := by
-    refine h_indep.indepFun ?_
-    intro h_eq
-    have h_val : (⟨0, by linarith⟩ : Fin d).val = (⟨1, by linarith⟩ : Fin d).val := by rw [h_eq]
-    simp at h_val
-  have h_map := IndepFun.map_prod_eq_prod_map_map
-    ((measurable_pi_apply (⟨0, by linarith⟩ : Fin d)).aemeasurable)
-    ((measurable_pi_apply (⟨1, by linarith⟩ : Fin d)).aemeasurable) h01
-  simpa only [Measure.pi_map_eval, measure_univ, Finset.prod_const_one, one_smul] using h_map
+      (μ ⟨0, by linarith⟩).prod (μ ⟨1, by linarith⟩) :=
+  (measurePreserving_eval_pair μ (by simp)).map_eq
 
 /-- An integral against `𝒩(0,1) ⊗ 𝒩(0,1)` written with the explicit Gaussian densities. -/
 lemma integral_prod_stdGaussian_eq_density (f : ℝ × ℝ → ℝ) :

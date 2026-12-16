@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
@@ -27,17 +28,20 @@ is a Hilbert space and `K` the scalar product, `R` is the Gram matrix of the sam
 
 * `ProbabilityTheory.integral_map_bind_infinitePi`: averages over the array are averages over finite
   samples from `G`.
+* `ProbabilityTheory.integral_map_bind_infinitePi_eq_tsum`: the same average as a series, for a
+  countable space.
 * `ProbabilityTheory.ae_ae_ae_mem_of_map_bind`: a property of `R 0 1` that holds almost surely holds
   for `G ω`-almost all pairs of points, for almost every `ω` (Lemma 2.7 (b)).
 * `ProbabilityTheory.GhirlandaGuerra.ae_ae_measure_ne_zero`: if `R 0 1 ∈ A` with positive
   probability then, for almost every `ω` and `G ω`-almost every `x`, `G ω {y | K x y ∈ A} > 0`
   (Lemma 2.7 (a)).
-* `ProbabilityTheory.GhirlandaGuerra.ae_ae_norm_sq_eq`: `G ω` is concentrated on a sphere, the
-  radius of which does not depend on `ω` (Theorem 2.15).
-* `ProbabilityTheory.GhirlandaGuerra.exists_isGreatest_support_and_ae_ae_norm_sq_eq`: the same for
-  measures on a ball, where the radius exists.
-* `ProbabilityTheory.GhirlandaGuerra.ae_ae_ae_inner_nonneg`: the positivity principle for `G`
-  (Theorem 2.16).
+* `ProbabilityTheory.GhirlandaGuerra.ae_ae_apply_self_eq`: for a continuous positive semidefinite
+  kernel `K`, the value `K x x` is almost surely the largest overlap (Theorem 2.15).
+* `ProbabilityTheory.GhirlandaGuerra.ae_ae_ae_apply_nonneg`: the positivity principle for such a
+  kernel (Theorem 2.16).
+* `ProbabilityTheory.GhirlandaGuerra.exists_isGreatest_support_and_ae_ae_norm_sq_eq`,
+  `ProbabilityTheory.GhirlandaGuerra.ae_ae_ae_inner_nonneg`: Theorems 2.15 and 2.16 as in the book,
+  for a random measure on a ball of a Hilbert space.
 
 ## References
 
@@ -84,7 +88,8 @@ theorem integral_map_bind_infinitePi [IsFiniteMeasure P] (hG : Measurable G)
       ∫ ω, ∫ σ, g (fun l l' => K (σ l) (σ l')) ∂Measure.pi (fun _ : Fin m => G ω) ∂P := by
   let κ : Kernel Ω (ℕ → X) :=
     ⟨fun ω => Measure.infinitePi fun _ : ℕ => G ω, Measure.measurable_infinitePi_const hG⟩
-  have : IsMarkovKernel κ := ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
+  have : IsMarkovKernel κ :=
+    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
   have hm : StronglyMeasurable fun σ : Fin m → X => g fun l l' => K (σ l) (σ l') :=
     hg.comp_measurable (measurable_array_of_uncurry hK)
   have hpre : Measurable fun (σ : ℕ → X) (i : Fin m) => σ i := by fun_prop
@@ -96,8 +101,20 @@ theorem integral_map_bind_infinitePi [IsFiniteMeasure P] (hG : Measurable G)
   · exact Integrable.of_bound (hm.comp_measurable hpre).aestronglyMeasurable C
       (ae_of_all _ fun σ => hC _)
   · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    exact (measurePreserving_prefixMap (G ω) m).hasLaw.integral_comp
+    exact (Measure.measurePreserving_prefixMap (G ω) m).hasLaw.integral_comp
       (f := fun σ : Fin m → X => g fun l l' => K (σ l) (σ l')) hm.aestronglyMeasurable
+
+/-- For a random measure on a countable space the average of a function of finitely many entries of
+the array is a series, with the products of the masses of the points as weights. -/
+theorem integral_map_bind_infinitePi_eq_tsum [Countable X] [MeasurableSingletonClass X]
+    [IsFiniteMeasure P] (hG : Measurable G) (hK : Measurable (uncurry K))
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [FiniteDimensional ℝ F] {m : ℕ} {g : (Fin m → Fin m → E) → F} (hg : StronglyMeasurable g)
+    {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) :
+    ∫ R, g (fun l l' => R l l') ∂Λ =
+      ∫ ω, ∑' τ : Fin m → X, (∏ l, (G ω).real {τ l}) • g (fun l l' => K (τ l) (τ l')) ∂P := by
+  simp_rw [integral_map_bind_infinitePi hG hK hΛ hg hC, integral_pi_eq_tsum]
 
 /-- **Lemma 2.7 (b) (Panchenko).**  Let `R l l' = K (σ l) (σ l')` for a sample `σ` from the random
 measure `G`.  If `R 0 1 ∈ A` almost surely then, for almost every `ω`, `K x y ∈ A` for
@@ -157,6 +174,97 @@ theorem GhirlandaGuerra.ae_ae_measure_ne_zero [IsProbabilityMeasure P] (hG : Mea
 
 end Kernel
 
+section PosSemidef
+
+variable {Ω X : Type*} [MeasurableSpace Ω] [TopologicalSpace X] [SecondCountableTopology X]
+  [MeasurableSpace X] [OpensMeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P]
+  {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] {K : X → X → ℝ} {Λ : Measure (ℕ → ℕ → ℝ)}
+
+/-- **The self-overlaps are constant**, for a continuous positive semidefinite kernel (Panchenko,
+Theorem 2.15, where `K` is the scalar product of a Hilbert space).  Let `R l l' = K (σ l) (σ l')`
+for an i.i.d. sample `σ` from the random probability measure `G`, and suppose that the law of `R`
+satisfies the Ghirlanda–Guerra identities.  If `q` is the largest point in the support of the law of
+`R 0 1`, then `K x x = q` for almost every `ω` and `G ω`-almost every `x`. -/
+theorem GhirlandaGuerra.ae_ae_apply_self_eq (hG : Measurable G) (hK : Continuous (uncurry K))
+    (hpsd : ∀ (k : ℕ) (x : Fin k → X), (Matrix.of fun i j => K (x i) (x j)).PosSemidef)
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) (h : GhirlandaGuerra Λ) {q : ℝ}
+    (hq : IsGreatest (Λ.map fun R => R 0 1).support q) : ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω, K x x = q := by
+  have hev : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
+  have hle : ∀ᵐ R ∂Λ, R 0 1 ∈ Iic q := ae_of_ae_map hev.aemeasurable
+    (Filter.mem_of_superset Measure.support_mem_ae fun x hx => hq.2 hx)
+  have hge : ∀ m : ℕ, ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω,
+      G ω {y | K x y ∈ Ioi (q - 1 / ((m : ℝ) + 1))} ≠ 0 := fun m => by
+    refine h.ae_ae_measure_ne_zero hG hK.measurable hΛ measurableSet_Ioi ?_
+    have := Measure.mem_support_iff_forall q |>.1 hq.1 (Ioi (q - 1 / ((m : ℝ) + 1)))
+      (Ioi_mem_nhds (sub_lt_self q (by positivity)))
+    rw [Measure.map_apply hev measurableSet_Ioi] at this
+    exact this.ne'
+  filter_upwards [ae_ae_ae_mem_of_map_bind hG hK.measurable hΛ measurableSet_Iic hle,
+    ae_all_iff.2 hge] with ω hω hωge
+  have hdiag : ∀ᵐ x ∂G ω, K x x ≤ q := ae_apply_self_mem_of_ae_ae_mem hK isClosed_Iic hω
+  filter_upwards [hdiag, ae_all_iff.2 hωge] with x hx hxge
+  refine hx.antisymm (not_lt.1 fun hlt => ?_)
+  -- otherwise `K x y ≤ √(K x x * q) < q` for almost every `y`
+  have hx0 : 0 ≤ K x x := (hpsd 1 fun _ => x).diag_nonneg (i := 0)
+  have hlt' : √(K x x * q) < q := by
+    rw [Real.sqrt_lt' (hx0.trans_lt hlt), sq]
+    exact mul_lt_mul_of_pos_right hlt (hx0.trans_lt hlt)
+  obtain ⟨m, hm⟩ := exists_nat_one_div_lt (sub_pos.2 hlt')
+  refine hxge m (measure_eq_zero_iff_ae_notMem.2 (hdiag.mono fun y hy hxy => ?_))
+  have h1 : K x y ≤ √(K x x * q) := Real.le_sqrt_of_sq_le
+    (((hpsd 2 ![x, y]).sq_apply_le 0 1).trans (mul_le_mul_of_nonneg_left hy hx0))
+  have h2 : q - 1 / ((m : ℝ) + 1) < K x y := hxy
+  linarith
+
+/-- **Theorem 2.15 (Panchenko) for overlaps bounded above.**  If `R 0 1 ≤ C` almost surely, the
+support of the law of `R 0 1` has a largest point `q`, and `K x x = q` almost surely. -/
+theorem GhirlandaGuerra.exists_isGreatest_support_and_ae_ae_apply_self_eq (hG : Measurable G)
+    (hK : Continuous (uncurry K))
+    (hpsd : ∀ (k : ℕ) (x : Fin k → X), (Matrix.of fun i j => K (x i) (x j)).PosSemidef)
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) (h : GhirlandaGuerra Λ) {C : ℝ} (hC : ∀ᵐ R ∂Λ, R 0 1 ≤ C) :
+    ∃ q, IsGreatest (Λ.map fun R => R 0 1).support q ∧ ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω, K x x = q := by
+  have hev : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
+  have := isProbabilityMeasure_of_eq_map_bind hG hΛ
+  have hsub : (Λ.map fun R => R 0 1).support ⊆ Iic C :=
+    Measure.support_subset_of_isClosed isClosed_Iic
+      ((ae_map_iff hev.aemeasurable measurableSet_Iic).2 hC)
+  have hq := Measure.isClosed_support.isGreatest_csSup
+    (Measure.nonempty_support (IsProbabilityMeasure.ne_zero (Λ.map fun R => R 0 1)))
+    ⟨C, fun x hx => hsub hx⟩
+  exact ⟨_, hq, h.ae_ae_apply_self_eq hG hK hpsd hΛ hq⟩
+
+/-- **Talagrand's positivity principle for random measures** and a continuous positive semidefinite
+kernel (Panchenko, Theorem 2.16, where `K` is the scalar product of a Hilbert space).  Only an upper
+bound on `R 0 1` is assumed: by Theorem 2.15 it bounds the diagonal. -/
+theorem GhirlandaGuerra.ae_ae_ae_apply_nonneg (hG : Measurable G) (hK : Continuous (uncurry K))
+    (hpsd : ∀ (k : ℕ) (x : Fin k → X), (Matrix.of fun i j => K (x i) (x j)).PosSemidef)
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) (h : GhirlandaGuerra Λ) {C : ℝ} (hC : ∀ᵐ R ∂Λ, R 0 1 ≤ C) :
+    ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω, ∀ᵐ y ∂G ω, 0 ≤ K x y := by
+  have := isProbabilityMeasure_of_eq_map_bind hG hΛ
+  have hR := (measurable_array_of_uncurry (ι := ℕ) hK.measurable).aemeasurable (μ :=
+    P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω)
+  obtain ⟨q, -, hq⟩ :=
+    h.exists_isGreatest_support_and_ae_ae_apply_self_eq hG hK hpsd hΛ hC
+  have hdiag : Measurable fun x => K x x := hK.measurable.comp (measurable_id.prodMk measurable_id)
+  refine ae_ae_ae_mem_of_map_bind hG hK.measurable hΛ measurableSet_Ici
+    (h.ae_nonneg (C := q) ?_ ?_)
+  · rw [hΛ, ae_map_iff hR]
+    · exact ae_of_all _ fun σ k => hpsd k fun l => σ l
+    · simp_rw [Set.ofPred_forall]
+      refine MeasurableSet.iInter fun k =>
+        (isClosed_setOfPred_posSemidef.preimage ?_).measurableSet
+      fun_prop
+  · rw [hΛ, ae_map_iff hR]
+    · exact Measure.ae_bind_infinitePi_forall_mem (ι := ℕ) hG
+        (measurableSet_le hdiag measurable_const) (hq.mono fun ω hω => hω.mono fun x hx => hx.le)
+    · simp_rw [Set.ofPred_forall]
+      exact MeasurableSet.iInter fun l => measurableSet_le (by fun_prop) measurable_const
+
+end PosSemidef
+
 section Hilbert
 
 variable {Ω H : Type*} [MeasurableSpace Ω] [NormedAddCommGroup H] [InnerProductSpace ℝ H]
@@ -164,105 +272,47 @@ variable {Ω H : Type*} [MeasurableSpace Ω] [NormedAddCommGroup H] [InnerProduc
   [IsProbabilityMeasure P] {G : Ω → Measure H} [∀ ω, IsProbabilityMeasure (G ω)]
   {Λ : Measure (ℕ → ℕ → ℝ)}
 
-/-- **The self-overlaps are constant** (Panchenko, Theorem 2.15).  Let `G` be a random probability
-measure on a separable Hilbert space, and suppose that the Gram matrix `R l l' = ⟪σ l, σ l'⟫` of an
-i.i.d. sample from `G` satisfies the Ghirlanda–Guerra identities.  If `q` is the largest point in
-the support of the law of `R 0 1`, then `‖σ‖ ^ 2 = q` for almost every `ω` and `G ω`-almost every
-`σ`. -/
-theorem GhirlandaGuerra.ae_ae_norm_sq_eq (hG : Measurable G)
-    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
-      fun σ l l' => ⟪σ l, σ l'⟫) (h : GhirlandaGuerra Λ) {q : ℝ}
-    (hq : IsGreatest (Λ.map fun R => R 0 1).support q) : ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ‖σ‖ ^ 2 = q := by
-  have hK : Measurable (uncurry fun x y : H => ⟪x, y⟫) := by fun_prop
-  have hev : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
-  have hle : ∀ᵐ R ∂Λ, R 0 1 ∈ Iic q := ae_of_ae_map hev.aemeasurable
-    (Filter.mem_of_superset Measure.support_mem_ae fun x hx => hq.2 hx)
-  have hge : ∀ m : ℕ, ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω,
-      G ω {y | ⟪x, y⟫ ∈ Ioi (q - 1 / ((m : ℝ) + 1))} ≠ 0 := fun m => by
-    refine h.ae_ae_measure_ne_zero hG hK hΛ measurableSet_Ioi ?_
-    have := Measure.mem_support_iff_forall q |>.1 hq.1 (Ioi (q - 1 / ((m : ℝ) + 1)))
-      (Ioi_mem_nhds (sub_lt_self q (by positivity)))
-    rw [Measure.map_apply hev measurableSet_Ioi] at this
-    exact this.ne'
-  filter_upwards [ae_ae_ae_mem_of_map_bind hG hK hΛ measurableSet_Iic hle, ae_all_iff.2 hge]
-    with ω hω hωge
-  have hdiag : ∀ᵐ x ∂G ω, ⟪x, x⟫ ∈ Iic q :=
-    ae_apply_self_mem_of_ae_ae_mem (f := fun x y : H => ⟪x, y⟫) (by fun_prop) isClosed_Iic hω
-  simp only [real_inner_self_eq_norm_sq, mem_Iic] at hdiag
-  filter_upwards [hdiag, ae_all_iff.2 hωge] with x hx hxge
-  refine hx.antisymm (not_lt.1 fun hlt => ?_)
-  -- otherwise `⟪x, y⟫ ≤ ‖x‖ √q < q` for almost every `y`
-  have hq0 : 0 ≤ q := (sq_nonneg _).trans hx
-  have hlt' : ‖x‖ * √q < q := by
-    have hsq := Real.sq_sqrt hq0
-    nlinarith [norm_nonneg x, Real.sqrt_nonneg q, abs_lt_of_sq_lt_sq (hlt.trans_eq hsq.symm)
-      (Real.sqrt_nonneg q), le_abs_self ‖x‖]
-  obtain ⟨m, hm⟩ := exists_nat_one_div_lt (sub_pos.2 hlt')
-  refine hxge m ?_
-  rw [← nonpos_iff_eq_zero, ← (measure_eq_zero_iff_ae_notMem (s := {y : H | ¬‖y‖ ^ 2 ≤ q})).2
-    (hdiag.mono fun y hy => not_not.2 hy)]
-  refine measure_mono fun y hy hyq => ?_
-  have h1 : ⟪x, y⟫ ≤ ‖x‖ * √q :=
-    (real_inner_le_norm x y).trans (mul_le_mul_of_nonneg_left (Real.le_sqrt_of_sq_le hyq)
-      (norm_nonneg x))
-  have h2 : q - 1 / ((m : ℝ) + 1) < ⟪x, y⟫ := hy
-  linarith
-
 omit [IsProbabilityMeasure P] in
 /-- If `G ω` is carried by the ball of radius `C`, almost surely all scalar products of the sample
-lie in `[-C ^ 2, C ^ 2]`. -/
-theorem ae_forall_inner_mem_Icc_of_ae_ae_norm_le (hG : Measurable G)
+are at most `C ^ 2` in absolute value. -/
+theorem ae_forall_abs_le_sq_of_ae_ae_norm_le (hG : Measurable G)
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => ⟪σ l, σ l'⟫) {C : ℝ} (hC : ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ‖σ‖ ≤ C) :
-    ∀ᵐ R ∂Λ, ∀ l l', R l l' ∈ Icc (-C ^ 2) (C ^ 2) := by
+    ∀ᵐ R ∂Λ, ∀ l l', |R l l'| ≤ C ^ 2 := by
   have hK : Measurable (uncurry fun x y : H => ⟪x, y⟫) := by fun_prop
   rw [hΛ, ae_map_iff (measurable_array_of_uncurry hK).aemeasurable]
   · filter_upwards [Measure.ae_bind_infinitePi_forall_mem (ι := ℕ) hG
       (measurableSet_le measurable_norm measurable_const) hC] with σ hσ l l'
-    have h := (abs_real_inner_le_norm (σ l) (σ l')).trans
+    rw [sq]
+    exact (abs_real_inner_le_norm (σ l) (σ l')).trans
       (mul_le_mul (hσ l) (hσ l') (norm_nonneg _) ((norm_nonneg _).trans (hσ l)))
-    rw [← sq] at h
-    exact ⟨by linarith [neg_le_of_abs_le h], (le_abs_self _).trans h⟩
   · simp_rw [Set.ofPred_forall]
     exact MeasurableSet.iInter fun l => MeasurableSet.iInter fun l' =>
-      (show Measurable fun R : ℕ → ℕ → ℝ => R l l' by fun_prop) measurableSet_Icc
+      measurableSet_le (by fun_prop) measurable_const
 
-/-- **Theorem 2.15 (Panchenko) for measures on a ball.**  If moreover `‖σ‖ ≤ C` almost surely, the
-support of the law of `R 0 1` is compact, so it has a largest point `q`, and `G ω` is carried by the
-sphere `‖σ‖ ^ 2 = q` for almost every `ω`. -/
+/-- **Theorem 2.15 (Panchenko).**  Let `G` be a random probability measure on a separable Hilbert
+space, carried by a ball, and suppose that the Gram matrix `R l l' = ⟪σ l, σ l'⟫` of an i.i.d.
+sample from `G` satisfies the Ghirlanda–Guerra identities.  Then `G ω` is carried by the sphere
+`‖σ‖ ^ 2 = q` for almost every `ω`, where `q` is the largest point of the support of the law of
+`R 0 1`. -/
 theorem GhirlandaGuerra.exists_isGreatest_support_and_ae_ae_norm_sq_eq (hG : Measurable G)
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => ⟪σ l, σ l'⟫) (h : GhirlandaGuerra Λ) {C : ℝ}
     (hC : ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ‖σ‖ ≤ C) :
     ∃ q, IsGreatest (Λ.map fun R => R 0 1).support q ∧ ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ‖σ‖ ^ 2 = q := by
-  have hev : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
-  have hsub : (Λ.map fun R => R 0 1).support ⊆ Icc (-C ^ 2) (C ^ 2) :=
-    Measure.support_subset_of_isClosed isClosed_Icc
-      ((ae_map_iff hev.aemeasurable measurableSet_Icc).2
-        ((ae_forall_inner_mem_Icc_of_ae_ae_norm_le hG hΛ hC).mono fun R hR => hR 0 1))
-  have hne : Λ.map (fun R => R 0 1) ≠ 0 := by
-    have := isProbabilityMeasure_of_eq_map_bind hG hΛ
-    exact IsProbabilityMeasure.ne_zero _
-  obtain ⟨q, hq⟩ := (isCompact_Icc.of_isClosed_subset Measure.isClosed_support
-    hsub).exists_isGreatest (Measure.nonempty_support hne)
-  exact ⟨q, hq, h.ae_ae_norm_sq_eq hG hΛ hq⟩
+  simpa only [real_inner_self_eq_norm_sq] using
+    h.exists_isGreatest_support_and_ae_ae_apply_self_eq hG (K := fun x y => ⟪x, y⟫)
+      (by fun_prop) (fun k x => Matrix.posSemidef_gram ℝ x) hΛ
+      ((ae_forall_abs_le_sq_of_ae_ae_norm_le hG hΛ hC).mono fun R hR => (abs_le.1 (hR 0 1)).2)
 
 /-- **Talagrand's positivity principle for random measures** (Panchenko, Theorem 2.16).  Under the
-assumptions of Theorem 2.15 for measures on a ball, `0 ≤ ⟪σ, τ⟫` for almost every `ω` and
-`G ω`-almost all `σ` and `τ`. -/
+assumptions of Theorem 2.15, `0 ≤ ⟪σ, τ⟫` for almost every `ω` and `G ω`-almost all `σ` and `τ`. -/
 theorem GhirlandaGuerra.ae_ae_ae_inner_nonneg (hG : Measurable G)
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => ⟪σ l, σ l'⟫) (h : GhirlandaGuerra Λ) {C : ℝ}
-    (hC : ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ‖σ‖ ≤ C) : ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ∀ᵐ τ ∂G ω, 0 ≤ ⟪σ, τ⟫ := by
-  have hK : Measurable (uncurry fun x y : H => ⟪x, y⟫) := by fun_prop
-  have := isProbabilityMeasure_of_eq_map_bind hG hΛ
-  refine ae_ae_ae_mem_of_map_bind hG hK hΛ measurableSet_Ici (h.ae_nonneg ?_
-    ((ae_forall_inner_mem_Icc_of_ae_ae_norm_le hG hΛ hC).mono fun R hR l => (hR l l).2))
-  rw [hΛ, ae_map_iff (measurable_array_of_uncurry hK).aemeasurable]
-  · exact ae_of_all _ fun σ k => Matrix.posSemidef_gram ℝ fun l : Fin k => σ l
-  · simp_rw [Set.ofPred_forall]
-    refine MeasurableSet.iInter fun k => (isClosed_setOfPred_posSemidef.preimage ?_).measurableSet
-    fun_prop
+    (hC : ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ‖σ‖ ≤ C) : ∀ᵐ ω ∂P, ∀ᵐ σ ∂G ω, ∀ᵐ τ ∂G ω, 0 ≤ ⟪σ, τ⟫ :=
+  h.ae_ae_ae_apply_nonneg hG (by fun_prop) (fun k x => Matrix.posSemidef_gram ℝ x) hΛ
+    ((ae_forall_abs_le_sq_of_ae_ae_norm_le hG hΛ hC).mono fun R hR => (abs_le.1 (hR 0 1)).2)
 
 end Hilbert
 

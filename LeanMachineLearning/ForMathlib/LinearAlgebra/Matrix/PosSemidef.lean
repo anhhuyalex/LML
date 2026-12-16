@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
+public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.Topology.Instances.Matrix
@@ -16,6 +17,8 @@ public import Mathlib.Topology.Instances.Matrix
 Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_posSemidef`.
 
 * `Matrix.PosSemidef.sum_mul_mul_nonneg`: the quadratic form as a double sum `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ ≥ 0`.
+* `Matrix.PosSemidef.mul_apply_le`, `Matrix.PosSemidef.sq_apply_le`: the Cauchy--Schwarz inequality
+  `M i j * M j i ≤ M i i * M j j` for the entries.
 * `Matrix.posSemidef_symm`: an infinite array all of whose finite principal submatrices are
   positive semidefinite is symmetric.
 * `Matrix.posSemidef_comp`: if every finite principal submatrix of an infinite array is
@@ -42,6 +45,22 @@ theorem PosSemidef.sum_mul_mul_nonneg {R : Type*} [CommRing R] [PartialOrder R] 
   simp only [star_trivial, dotProduct, Matrix.mulVec, Finset.mul_sum] at h
   refine le_of_le_of_eq h (Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_)
   ring
+
+open scoped ComplexOrder in
+/-- **Cauchy--Schwarz for the entries** of a real or complex positive semidefinite matrix.  The
+index type can be infinite. -/
+theorem PosSemidef.mul_apply_le {𝕜 : Type*} [RCLike 𝕜] {M : Matrix n n 𝕜}
+    (hM : M.PosSemidef) (i j : n) : M i j * M j i ≤ M i i * M j j := by
+  have h := (hM.submatrix ![i, j]).det_nonneg
+  rw [det_fin_two] at h
+  simpa using h
+
+/-- **Cauchy--Schwarz for the entries** of a real positive semidefinite matrix. -/
+theorem PosSemidef.sq_apply_le {M : Matrix n n ℝ} (hM : M.PosSemidef) (i j : n) :
+    M i j ^ 2 ≤ M i i * M j j := by
+  have h := hM.isHermitian.apply i j
+  rw [star_trivial] at h
+  simpa only [h, sq] using hM.mul_apply_le i j
 
 /-- **Dot-product Gram matrices are positive semidefinite:** the matrix with entries
 `c * (v l ⬝ᵥ v l')` is positive semidefinite whenever `0 ≤ c` (over any star-ordered commutative

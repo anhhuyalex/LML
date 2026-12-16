@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Topology.Instances.Matrix
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 
 /-!
 # Gram factorizations and the elliptope
@@ -98,28 +99,8 @@ theorem mem_elliptope_iff_exists_eq_gram [Fintype ι] {X : Matrix ι ι ℝ} :
 /-- Every entry of a real positive semidefinite matrix with unit diagonal lies in `[-1, 1]`. -/
 theorem abs_apply_le_one_of_posSemidef_of_diag_eq_one {X : Matrix ι ι ℝ} (hX : X.PosSemidef)
     (hdiag : ∀ k, X k k = 1) (i j : ι) : |X i j| ≤ 1 := by
-  let idx : Fin 2 → ι := ![i, j]
-  have hsub : (X.submatrix idx idx).PosSemidef := hX.submatrix idx
-  let s : ℝ := if 0 ≤ X i j then 1 else -1
-  let x : Fin 2 → ℝ := ![1, -s]
-  have hnn : 0 ≤ star x ⬝ᵥ (X.submatrix idx idx) *ᵥ x :=
-    hsub.dotProduct_mulVec_nonneg x
-  have hsym : X j i = X i j := by
-    have := congr_fun (congr_fun hX.isHermitian.eq i) j
-    simpa using this
-  have hquad : star x ⬝ᵥ (X.submatrix idx idx) *ᵥ x =
-      1 - 2 * s * X i j + s ^ 2 := by
-    simp only [dotProduct, mulVec, Fin.sum_univ_two, Pi.star_apply, star_trivial, submatrix_apply,
-      x, idx, Matrix.cons_val_zero, Matrix.cons_val_one, hdiag, hsym]
-    ring
-  dsimp only [s] at hquad
-  split_ifs at hquad with h
-  · rw [hquad] at hnn
-    rw [abs_of_nonneg h]
-    linarith
-  · rw [hquad] at hnn
-    rw [abs_of_neg (not_le.1 h)]
-    linarith
+  rw [← sq_le_one_iff_abs_le_one]
+  simpa only [hdiag, mul_one] using hX.sq_apply_le i j
 
 /-- The elliptope is compact: it is closed and all entries lie in `[-1, 1]`. -/
 theorem isCompact_elliptope : IsCompact (elliptope ι) := by
