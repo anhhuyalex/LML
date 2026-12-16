@@ -50,17 +50,4 @@ theorem gaussianReal_withDensity_cameronMartin_map_sub (ζ t : ℝ) :
     ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
   simp [neg_div, gaussianReal_map_sub_const]
 
-/-- The same identity when the Gaussian variable is paired with a further independent mark of any
-s-finite law `κ`, which is not changed. -/
-theorem gaussianReal_prod_withDensity_cameronMartin_map_sub {S : Type*} [MeasurableSpace S]
-    (ζ t : ℝ) (κ : Measure S) [SFinite κ] :
-    (((gaussianReal 0 1).prod κ).withDensity
-      fun m => ENNReal.ofReal (Real.exp (t * (m.1 - t * ζ / 2))) ^ ζ).map
-        (fun m : ℝ × S => (m.1 - t * ζ, m.2)) = (gaussianReal 0 1).prod κ := by
-  rw [← prod_withDensity_left (f := fun g => ENNReal.ofReal (Real.exp (t * (g - t * ζ / 2))) ^ ζ)
-      (by fun_prop),
-    show (fun m : ℝ × S => (m.1 - t * ζ, m.2)) = Prod.map (fun g => g - t * ζ) id from rfl,
-    ← Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_id,
-    gaussianReal_withDensity_cameronMartin_map_sub]
-
 end ProbabilityTheory

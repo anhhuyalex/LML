@@ -78,8 +78,8 @@ theorem ae_tiltedMass_pos_finite (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 
       (∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α *
         ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i))) *
         ENNReal.ofReal (Real.exp (-(t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i))) := fun ω => by
-    rw [← ENNReal.tsum_mul_right, ← (π ω).tsum_eq]
-    refine tsum_congr fun α => ?_
+    rw [← ENNReal.tsum_mul_right]
+    refine Eq.trans (tsum_congr fun α => ?_) ((π ω).tsum_eq _)
     rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, sub_eq_add_neg]
   have hae := hident.symm.ae_snd (p := fun x => x ≠ 0 ∧ x ≠ ∞)
     ((measurableSet_singleton 0).compl.inter (measurableSet_singleton ∞).compl)

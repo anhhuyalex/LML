@@ -11,7 +11,6 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.MarkedSum
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedAtoms
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.ReplicaIntegrals
 
 /-!
 # Marks attached to the ranked atoms of a Poisson process
@@ -31,8 +30,6 @@ The hypothesis `h` in the theorems says that the blocks and the marks together h
 * `ProbabilityTheory.identDistrib_ranked_marks`: the law of the points `(uₙ, Yₙ)`.
 * `ProbabilityTheory.identDistrib_ranked_marks_map`: if `X ^ ζ • τ` is mapped to `τ` by `Φ`, then
   the points `(uₙ X(Yₙ), Φ(Yₙ))` have the same law as the points `(uₙ, Yₙ)`.
-* `ProbabilityTheory.identDistrib_ranked_replica_sum_map`: the same for any family of sums over
-  tuples of points.
 * `ProbabilityTheory.identDistrib_ranked_marked_sum`: `∑ uₙ X(Yₙ)` has the law of
   `(E X(Y) ^ ζ) ^ (1 / ζ) ∑ uₙ`.
 * `ProbabilityTheory.lintegral_ranked_marked_sum_rpow_lt_top`: the moments of order `a < ζ` of
@@ -222,58 +219,6 @@ theorem identDistrib_ranked_marks_map (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
   have h3 := ((h1.comp (Measure.measurable_map _ hmap)).trans h2).trans h1.symm
   simpa only [Function.comp_def, Measure.map_sum hmap.aemeasurable, Measure.map_dirac' hmap]
     using h3
-
-/-- **Invariance of the replica sums under a change of marks.** Under the hypotheses of
-`identDistrib_ranked_marks_map`, replacing every pair `(uₙ, Yₙ)` by `(uₙ X(Yₙ), Φ(Yₙ))` does not
-change the joint law of any family of sums over finite tuples of ranked atoms. -/
-theorem identDistrib_ranked_replica_sum_map (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun k => (r k : ℝ≥0∞) • ν k)
-    (h : HasLaw (fun ω => ((fun k => B k ω), fun n => Y n ω))
-      ((Measure.infinitePi fun k => Po(r k).prod (Measure.infinitePi fun _ : ℕ => ν k)).prod
-        (Measure.infinitePi fun _ : ℕ => τ)) P)
-    (hX : Measurable X) (hpos : ∀ᵐ t ∂τ, 0 < X t) (hΦ : Measurable Φ)
-    (hτ : (τ.withDensity fun t => ENNReal.ofReal (X t) ^ ζ).map Φ = τ)
-    {κ : Type*} {J : κ → Type*} [∀ i, Finite (J i)] (Θ : (i : κ) → (J i → ℝ≥0∞ × T) → ℝ≥0∞)
-    (hΘ : ∀ i, Measurable (Θ i)) :
-    IdentDistrib
-      (fun ω i => ∑' m : J i → ℕ, Θ i fun l => (nthLargestAtom (m l) (poissonCountingMeasure
-        (fun k => (B k ω).1) fun k l => (B k ω).2 l) * ENNReal.ofReal (X (Y (m l) ω)),
-          Φ (Y (m l) ω)))
-      (fun ω i => ∑' m : J i → ℕ, Θ i fun l => (nthLargestAtom (m l) (poissonCountingMeasure
-        (fun k => (B k ω).1) fun k l => (B k ω).2 l), Y (m l) ω)) P P := by
-  have := fun i => Fintype.ofFinite (J i)
-  have hμ' : (zetaPoissonMeasure ζ).prod τ = Measure.sum fun k => (r k : ℝ≥0∞) • (ν k).prod τ := by
-    rw [hμ]; simp only [Measure.prod_sum_left, Measure.prod_smul_left]
-  obtain ⟨hD, hDlaw⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi (X := fun b => b)
-    (HasLaw.id (μ := Measure.infinitePi fun k => Po(r k).prod
-      (Measure.infinitePi fun _ : ℕ => (ν k).prod τ)))
-  have hid := identDistrib_ranked_marks_map hζ0 hζ1 hμ h hX hpos hΦ hτ
-  -- the counts away from zero are finite for both families of points
-  have hS := measurableSet_forall_measure_lt_top fun k : ℕ =>
-    (measurableSet_Ioi (a := 1 / ((k : ℝ) + 1))).prod (MeasurableSet.univ (α := T))
-  have hfin := (identDistrib_ranked_marks hζ0 hζ1 hμ h hD hDlaw hμ').symm.ae_snd hS
-    (ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top hζ0 τ hDlaw hμ')
-  have hfin' := hid.symm.ae_snd hS hfin
-  -- the atoms and the factors are positive
-  obtain ⟨hB, hlaw, hYlaw⟩ := blocks_and_marks_of_hasLaw h
-  have hatom := ae_injective_nthLargestAtom_pos_finite hζ0 hζ1 hB hlaw hμ
-  have hXpos : ∀ᵐ ω ∂P, ∀ n, 0 < X (Y n ω) := ae_all_iff.2 fun n =>
-    ae_of_ae_map (hYlaw n).aemeasurable ((hYlaw n).map_eq ▸ hpos)
-  have hΘ' : ∀ i, Measurable fun q : J i → ℝ × T =>
-      Θ i fun l => (ENNReal.ofReal (q l).1, (q l).2) := fun i => (hΘ i).comp (by fun_prop)
-  have key := hid.lintegral_pi_restrict_pos hfin hΘ'
-  refine (IdentDistrib.of_ae_eq key.aemeasurable_fst ?_).symm.trans
-    (key.trans (IdentDistrib.of_ae_eq key.aemeasurable_snd ?_))
-  · filter_upwards [hfin', hatom, hXpos] with ω h1 h2 h3
-    funext i
-    rw [lintegral_pi_restrict_pos_sum_dirac _ (fun n => mul_pos
-      (ENNReal.toReal_pos (h2.2 n).1 (h2.2 n).2) (h3 n)) h1 (hΘ' i)]
-    simp only [ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal (h2.2 _).2]
-  · filter_upwards [hfin, hatom] with ω h1 h2
-    funext i
-    rw [lintegral_pi_restrict_pos_sum_dirac _ (fun n =>
-      ENNReal.toReal_pos (h2.2 n).1 (h2.2 n).2) h1 (hΘ' i)]
-    simp only [ENNReal.ofReal_toReal (h2.2 _).2]
 
 /-- **Theorem 2.6 for ranked atoms.** Let `X > 0` with `E X(Y) ^ ζ < ∞`. Then `∑ uₙ X(Yₙ)` has the
 law of `c ∑ uₙ` with `c = (E X(Y) ^ ζ) ^ (1 / ζ)`. -/

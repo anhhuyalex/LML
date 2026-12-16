@@ -43,8 +43,7 @@ Sections~2.4, 2.5 & Section~\ref{sec:sg:gg-random-measures} &
 \texttt{SpinGlasses/Panchenko/Cascade/GhirlandaGuerra/}\\
 \end{tabular}
 \end{center}
-\emph{Not formalized.} The random bijection of Theorem~2.11 (Lemma~2.5 and Theorem~2.10 are
-proved without it); the full statement of Theorem~2.12, of which
+\emph{Not formalized.} The full statement of Theorem~2.12, of which
 Section~\ref{sec:sg:coalescent} proves the ingredients; and Chapters~3 and~4, in particular the Parisi formula. The differences
 from the book are collected in Section~\ref{sec:sg:errata}.
 \end{remark}
@@ -6461,7 +6460,6 @@ multiplying the points by $X$ and replacing $g$ by $Y$ does not change the law o
         ProbabilityTheory.gaussianReal_withDensity_exp_mul,
         ProbabilityTheory.ofReal_exp_cameronMartin_rpow,
         ProbabilityTheory.gaussianReal_withDensity_cameronMartin_map_sub,
-        ProbabilityTheory.gaussianReal_prod_withDensity_cameronMartin_map_sub,
         ProbabilityTheory.iUnion_Ioi_inv_succ_prod_univ,
         ProbabilityTheory.ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top}
   \leanok
@@ -6471,9 +6469,6 @@ Let $\zeta,t\in\mathbb R$, let $g\sim N(0,1)$, and put $X(g)=e^{t(g-t\zeta/2)}$.
 \begin{enumerate}
 \item $X^\zeta=e^{t\zeta g-t^2\zeta^2/2}$, $\mathbb EX(g)^\zeta=1$, and for every measurable $D\subseteq\mathbb R$
 \[\mathbb E\big[X(g)^\zeta\,\mathbf 1\{g-t\zeta\in D\}\big]=\mathbb P(g\in D).\]
-More generally, let $V$ be a random element of a measurable space $S$, independent of $g$. Then for every
-measurable $D\subseteq\mathbb R\times S$
-\[\mathbb E\big[X(g)^\zeta\,\mathbf 1\{(g-t\zeta,V)\in D\}\big]=\mathbb P\big((g,V)\in D\big).\]
 \item Let $\zeta>0$ and let $M$ be a Poisson process of points $(u,g)$ with mean measure
 $\mu_\zeta\otimes N(0,1)$. Then its image under $(u,g)\mapsto(u\,X(g),\,g-t\zeta)$ has the same law as $M$.
 \item Let $\zeta>0$. For every finite measure $\rho$ on a measurable space $S$ and every Poisson process $M'$
@@ -6485,8 +6480,8 @@ $k\in\mathbb N$. These sets increase to $(0,\infty)\times S$.
 \begin{proof}
   \leanok
 (1) The formula for $X^\zeta$ is elementary. For real $a$, $e^{ag-a^2/2}$ is the density of $N(a,1)$ with respect
-to $N(0,1)$. With $a=t\zeta$ the left side of the first identity is $\mathbb P(g'-t\zeta\in D)$ for
-$g'\sim N(t\zeta,1)$. The density does not involve $V$, which gives the second identity.
+to $N(0,1)$. With $a=t\zeta$ the left side of the identity is $\mathbb P(g'-t\zeta\in D)$ for
+$g'\sim N(t\zeta,1)$.
 
 (2) is Theorem~\ref{thm:sg:pd-marking}(2) with $\Psi(g)=g-t\zeta$: by (1), $\widetilde\tau=N(0,1)$.
 
@@ -6711,8 +6706,7 @@ content only for $\zeta<1$.
 \emph{The sequences (2.24) and (2.26).} They are proved in Theorem~\ref{thm:sg:pd-marks-permutation}, for general marks.
 The book does not explain why the equality of the laws of the two \emph{sets} of points gives the equality of the laws of
 the two ranked \emph{sequences}. This is Theorem~\ref{thm:sg:ranked-sequence-law}. It holds for points of any measurable
-space. The book needs that the new points are distinct; in Lean this follows from the equality of the laws. The
-equality in law of all replica sums is Theorem~\ref{thm:sg:bs-ranked-replica}.
+space. The book needs that the new points are distinct; in Lean this follows from the equality of the laws.
 \end{remark}
 
 \subsection{Marks attached to the ranks}\label{sec:sg:pd-ranked}
@@ -7793,6 +7787,7 @@ parameter on which $X$ depends.
         MeasureTheory.Measure.map_prod_eq_of_ae_map_fiber_eq,
         ProbabilityTheory.identDistrib_map_replace,
         ProbabilityTheory.identDistrib_of_hasLaw_map_eq,
+        ProbabilityTheory.identDistrib_of_hasLaw_map_eq_two,
         SpinGlasses.map_root_sum_replace,
         SpinGlasses.lintegral_prod_rpow_exp_mul,
         MeasureTheory.Measure.prod_infinitePi_map_assoc_zip,
@@ -7967,9 +7962,11 @@ Multiply the weight of every leaf $\alpha$ by $e^{tg(\alpha)}$, where $g$ is a G
 leaves whose covariance is a function of $\alpha\wedge\beta$. This section proves that the expected
 Gibbs averages of functions of the overlaps do not depend on $t$, and that $g-tb$ has mean zero
 under the tilted measure, for an explicit constant $b$. The Ghirlanda--Guerra identities of the next
-section follow from these two facts. Formalized in
-\texttt{SpinGlasses/Panchenko/Cascade/BolthausenSznitman/} and
-\texttt{SpinGlasses/Panchenko/Cascade/Tree/CascadeReplicaSum.lean}.
+section follow from these two facts. Both follow from Theorem~2.11: a random permutation of the leaves that preserves the
+common prefixes takes the tilted cascade to a cascade with the original law. Formalized in
+\texttt{SpinGlasses/Panchenko/Cascade/BolthausenSznitman/} and in the files
+\texttt{CascadePermutation.lean} and \texttt{CascadeGibbsAverage.lean} of
+\texttt{SpinGlasses/Panchenko/Cascade/Tree/}.
 
 \subsection{Setting and comparison with the book}\label{sec:sg:bs-setting}
 
@@ -7996,178 +7993,149 @@ Lemma~2.5 follows: for bounded $f$, $k_1,\dots,k_n\ge0$ and $t\ge0$,
    f(R^n)\prod_{l\le n}g(\sigma^l)^{k_l}\Big\rangle .
 \]
 
-\emph{What Lean proves.} Lemma~2.5 for all exponents and every real $t$, together with the almost sure
+\emph{What Lean proves.} Theorem~2.11 (Theorem~\ref{thm:sg:leaf-permutation}(3)), with the measurability of $\pi$. More is
+true: the weights have the same joint law with the labels of all levels, and not only with the field $g$, and there is a
+version for labels of any law. Lemma~2.5 is proved for all exponents and every real $t$, together with the almost sure
 convergence and the integrability of the left side (Theorem~\ref{thm:sg:lemma25}). It is the case of a
 polynomial in the field of a more general statement: the same identity holds for every function of the overlaps
 and of the single labels $\eta_{\alpha,i}$ that is nonnegative and measurable
 (Theorem~\ref{thm:sg:bs-gibbs}) or integrable at $t=0$ (Theorem~\ref{thm:sg:lemma25-real}).
 
-\emph{How the proof differs.} No bijection is constructed. Theorem~\ref{thm:sg:bs-replica} states
-that the numerators and denominators of the Gibbs averages have the same joint law before and after
-the tilt. It is proved by induction on the depth: the first level is removed, and the invariance
-(2.85) is applied to the Poisson process at the root, the points of which carry the sums over their
-subtrees as extra marks. This gives the identity for products of functions of single labels, and a measure on
-$\mathbb R^{nr}$ is determined by the integrals of such products.
+\emph{How the proof differs.} The permutation is the same: the permutation of the children at each vertex
+sorts the new points, and these permutations are combined from the root downwards. The book proves the equality of the laws
+(2.92) by induction over the levels from the root. Conditionally on the levels above, it permutes an i.i.d.\
+family by a fixed permutation. Lean uses induction on the depth of the tree, and removes the root. The
+data below the children of the root are i.i.d.\ and independent of the permutation of these children, so the conditional
+expectation is replaced by one statement on an i.i.d.\ family and an independent random permutation
+(Theorem~\ref{thm:sg:glue-permutations}(1)). Lemma~2.5 is deduced from Theorem~2.11 as in the book.
 
 \emph{Hypotheses of the book that are not needed.} $\zeta_0<\dots<\zeta_{r-1}$ is not needed for the
-equality of laws, nor for the statements in $[0,\infty]$. The function $f$ need not be assumed bounded: the
-overlap pattern takes finitely many values.
+equality of laws, nor for the statements in $[0,\infty]$. If the total mass is infinite, both normalized weights are $0$ by
+convention. In Lemma~2.5 the function $f$ need not be assumed bounded: the overlap pattern takes finitely many values.
 
-\emph{Not formalized.} Theorem~2.11.
+\emph{A correction.} In the proof of (2.92) the book says that the permutation on $\mathbb N^{p+1}$ is a function of the
+processes $\Pi_\alpha$ with $|\alpha|\le p$, and lets $\mathscr F_p$ be the $\sigma$-algebra generated by them.
+But $\Pi_\alpha=\{u_{\alpha n}\}$ contains only the points, and $\pi_\alpha$ sorts numbers that contain the labels
+$g_{\alpha n}$ too. The $\sigma$-algebra has to be generated by the sequences $S_\alpha=((u_{\alpha n},g_{\alpha n}))_n$ with $|\alpha|\le p$.
+The same holds for the sentence before (2.90), where the independence of the $S_\alpha$ is deduced from that of the
+$\Pi_\alpha$.
 \end{remark}
 
-\subsection{Invariance of replica sums over one marked Poisson process}\label{sec:sg:bs-poisson}
+\subsection{The random permutation of the leaves}\label{sec:sg:leaf-permutation}
 
-\begin{theorem}[Invariance of replica sums over ranked points]\label{thm:sg:bs-ranked-replica}
-  \lean{ProbabilityTheory.identDistrib_ranked_replica_sum_map}
+\begin{definition}[Label of a leaf at a level]\label{def:sg:leaf-label}
+  \lean{SpinGlasses.leafLabel}
   \leanok
-  \uses{thm:sg:pd-ranked-marks, lem:sg:pd-gaussian-marked, thm:sg:pd-lemma23, thm:sg:pd-blockindex}
-\pansource{(2.85), and towards the equality $S'_\alpha\overset{d}{=}S_\alpha$ after (2.89)}
-Let $0<\zeta<1$, let $u_0>u_1>\dots$ be the ranked points of independent Poisson
-blocks with mean measure $\mu_\zeta$, and let $(Y_m)_{m\in\mathbb N}$ be i.i.d.\ with law
-$\tau$ on a measurable space $T$, independent of the blocks. Let $X:T\to\mathbb R$ and $\Psi:T\to T$ be measurable with
-$X>0$ $\tau$-almost surely and
-\[
- \int X^\zeta\,\mathbf 1\{\Psi\in D\}\,d\tau=\tau(D)\qquad\text{for all measurable }D .
-\]
-Put $z_m=(u_m,Y_m)$ and $z'_m=(u_m\,X(Y_m),\,\Psi(Y_m))$.
-Let $K_x$ be finite sets and $\Theta_x$ measurable $[0,\infty]$-valued functions of $|K_x|$ points,
-$x$ in an arbitrary index set. Then
-\[
- \Big(\sum_{m\in\mathbb N^{K_x}}\Theta_x\big((z'_{m_l})_{l\in K_x}\big)\Big)_x\ \overset{d}{=}
- \Big(\sum_{m\in\mathbb N^{K_x}}\Theta_x\big((z_{m_l})_{l\in K_x}\big)\Big)_x .
-\]
-In particular this holds for $t\in\mathbb R$, $Y_m=(\eta_m,V_m)$ with the law $N(0,1)\otimes\kappa$, where $\kappa$ is any
-probability measure, and
-\[
- z'_m=\big(u_m\,e^{t(\eta_m-t\zeta/2)},\,(\eta_m-t\zeta,\,V_m)\big).
-\]
-\end{theorem}
-\begin{proof}
-  \leanok
-\emph{Step 1 (equality of the laws of the two point processes).} By Theorem~\ref{thm:sg:pd-ranked-marks}(2) the counting
-measures $\Pi=\sum_m\delta_{z_m}$ and $\Pi'=\sum_m\delta_{z'_m}$ have the same law.
-
-\emph{Step 2 (replica sums as integrals).} By Theorem~\ref{thm:sg:pd-blockindex}(3)
-\[
- \sum_{m\in\mathbb N^{K_x}}\Theta_x\big((z_{m_l})_l\big)=\int\Theta_x\,d\big(\Pi|_{\{u>0\}}\big)^{\otimes K_x},
-\]
-and the same holds for $z'$ and $\Pi'$. Almost surely $\Pi$ is finite on every set $\{u>1/(k+1)\}$, so the two families
-of integrals have the same joint law by Theorem~\ref{thm:sg:pd-lemma23}(1).
-
-\emph{Step 3 (Gaussian marks).} For $X(\eta,V)=e^{t(\eta-t\zeta/2)}$ and $\Psi(\eta,V)=(\eta-t\zeta,V)$ the hypothesis on
-$\tau=N(0,1)\otimes\kappa$ is Lemma~\ref{lem:sg:pd-gaussian-marked}(1).
-\end{proof}
-
-\subsection{Replica sums of the cascade and their first-level recursion}\label{sec:sg:replica-sums}
-
-\begin{definition}[Replica sums of the cascade]\label{def:sg:replica-sum}
-  \lean{SpinGlasses.leafLabel, SpinGlasses.replicaSum, SpinGlasses.prefixOverlap_cons,
-        SpinGlasses.cascadeReplicaSum, SpinGlasses.measurable_cascadeReplicaSum}
-  \leanok
-  \uses{def:sg:cascade-overlap, def:sg:cascade-weight}
-Let $\iota$ be a finite set of replicas, $P\in\mathbb N^{\iota\times\iota}$ a matrix of prescribed
-overlaps, and $a_{l,i}:\mathbb R\to[0,\infty]$ ($l\in\iota$, $i\in\mathbb N$) test functions. The
-replica sum of depth $r$ is
-\[
- Z_r[P,a]=\sum_{\alpha:\iota\to\mathbb N^r}\mathbf 1\{\alpha_l\wedge\alpha_{l'}=P_{ll'}\ \forall l,l'\}
- \prod_{l\in\iota}\Big(w_{\alpha_l}\prod_{i<r}a_{l,i}(\eta_{\alpha_l,i})\Big)\in[0,\infty].
-\]
-If the $a_{l,i}$ are measurable, it is a measurable function of the vertex data.
+  \uses{def:sg:cascade-weight}
+Let $V$ and $T$ be sets, and let $\lambda_{\gamma,n}\in T$ be given for every vertex $\gamma\in V^p$, $p\ge0$, and every
+child $n\in V$. The label of the leaf $\alpha\in V^r$ at level $i<r$ is $\lambda_{\alpha|_i,\alpha_i}$, the label of
+the vertex of the path to $\alpha$ at depth $i+1$. For $T=[0,\infty]$ and $\lambda=u$ the weight $w_\alpha$ is the product of the labels of $\alpha$.
 \end{definition}
 
-\begin{theorem}[First-level recursion of a replica sum]\label{thm:sg:replica-peeling}
-  \lean{ENNReal.tsum_pi_prod_fin, ENNReal.tsum_pi_prod,
-        SpinGlasses.tsum_pi_fiberwise,
-        SpinGlasses.replicaSum_congr_equiv,
-        SpinGlasses.fiber_sum_eq_replicaSum_block,
-        SpinGlasses.prod_fiber_sum_eq,
-        SpinGlasses.tsum_replicaSum_succ_inner,
-        SpinGlasses.forall_child_eq_iff_of_overlap,
-        SpinGlasses.replicaSum_succ}
+\begin{theorem}[Permutations of the children give a permutation of the leaves]\label{thm:sg:glue-permutations}
+  \lean{MeasureTheory.Measure.measurePreserving_prodMk_comp_infinitePi,
+        Measurable.apply_countable_index,
+        SpinGlasses.measurable_leafLabel_data,
+        SpinGlasses.exists_perm_identDistrib_leafLabel,
+        SpinGlasses.exists_perm_identDistrib_leafLabel_of_iIndepFun}
   \leanok
-  \uses{def:sg:replica-sum, lem:sg:cascade-mass}
-Let $\iota$ be finite and linearly ordered. Let $u_n,\eta_n$ be the atoms and labels of the root,
-and $Z^{(n)}_r$ the replica sums of the subtree below its child $n$. For $l\in\iota$ let
+  \uses{def:sg:leaf-label, lem:sg:cascade-prefix, lem:sg:cascade-conditional, lem:sg:peeling-bookkeeping,
+    lem:sg:cons-measurable}
+\pansource{(2.90)--(2.93), for any tree with independent data at the vertices}
+\begin{enumerate}
+\item Let $K$ be countable, let $\omega$ be a random element of a measurable space, and let $(W_k)_{k\in K}$ be i.i.d.\ random
+elements of a measurable space, independent of $\omega$. Let $\sigma_\omega:I\to K$ be a map
+that depends on $\omega$ in a measurable way and is almost surely injective. Then
 \[
- \iota^{(l)}=\{l':P_{ll'}>0\},\qquad P^{(l)}_{l'l''}=P_{l'l''}-1,\qquad
-   a^{(l)}_{l',i}=a_{l',i+1}\qquad(l',l''\in\iota^{(l)}).
+ \big(\omega,(W_{\sigma_\omega(i)})_{i\in I}\big)\ \overset d=\ \big(\omega,(W'_i)_{i\in I}\big),
 \]
-Then $Z_{r+1}[P,a]=\sum_{m\in\mathbb N^\iota}T_m$, where $T_m=0$ unless $m_l=m_{l'}\Leftrightarrow
-P_{ll'}>0$ for all $l,l'$, and in that case
+where the $W'_i$ are i.i.d.\ with the law of $W_k$ and independent of $\omega$.
+\item Let $V$ be countable, and let $D_v$ be independent random elements of a measurable space, indexed by the vertices of the
+tree with children in $V$, such that the law $d_p$ of $D_v$ depends only on the depth $p$ of $v$. Let $f_p(d,n)$ and
+$g_p(d,n)$ be measurable functions of $d$ for every child $n\in V$, with values in a measurable space. Let
+$\sigma_p(d)$ be a permutation of $V$ that depends on $d$ in a measurable way. Suppose that for every $p$
 \[
- T_m=\prod_{l\in\iota}u_{m_l}\,a_{l,0}(\eta_{m_l})\cdot\prod_{l:\ l=\min\iota^{(l)}}Z_r^{(m_l)}
-   \big[P^{(l)},a^{(l)}\big].
+ \big(f_p(d,\sigma_p(d)(n))\big)_{n\in V}\ \overset d=\ \big(g_p(d,n)\big)_{n\in V}\qquad\text{if $d$ has the law }d_p .
 \]
+Then for every $r$ there is a random permutation $\pi$ of $V^r$, measurable in the data, with
+$\pi(\alpha)\wedge\pi(\beta)=\alpha\wedge\beta$ for all $\alpha,\beta\in V^r$, such that
+\[
+ \big(f_i(D_{\pi(\alpha)|_i},\pi(\alpha)_i)\big)_{\alpha\in V^r,\,i<r}\ \overset d=\
+ \big(g_i(D_{\alpha|_i},\alpha_i)\big)_{\alpha\in V^r,\,i<r}.
+\]
+\end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (splitting the leaves).} Write $\alpha_l=m_l\beta_l$ with $m_l\in\mathbb N$,
-$\beta_l\in\mathbb N^r$. Then
+(1) For a fixed injection $\sigma$ the family $(W_{\sigma(i)})_i$ is i.i.d.\ with the law of $W_k$. This law does not
+depend on $\sigma$. So the conditional law of $(W_{\sigma_\omega(i)})_i$ given $\omega$ is the same for almost all $\omega$.
+
+(2) Induction on $r$, for all laws and functions at once. For $r=0$ there is nothing to prove. Suppose that the claim holds for
+$r$. Let $\pi'$ be the permutation of $V^r$ that it gives for the laws $d_{p+1}$ and the functions
+$f_{p+1},g_{p+1},\sigma_{p+1}$. Let $D^{(n)}$ be the data below the child $n$ of the root, and put
+$\sigma=\sigma_0(D_\emptyset)$ and
 \[
- (m\beta)\wedge(m'\beta')=\begin{cases}1+\beta\wedge\beta',&m=m',\\0,&m\ne m',\end{cases}\qquad
- w_{m\beta}=u_m\,w^{(m)}_\beta ,
+ \pi(n\beta)=\sigma(n)\,\pi'_{D^{(\sigma(n))}}(\beta),\qquad n\in V,\ \beta\in V^r .
 \]
-and the labels of $m\beta$ are $\eta_m$ and the labels of $\beta$ in the subtree below $m$.
+This is a permutation of $V^{r+1}$. It preserves the common prefixes by the last formula of Lemma~\ref{lem:sg:cascade-prefix},
+because $\sigma$ is injective and $\pi'$ preserves them.
 
-\emph{Step 2 (coincidences).} The constraint on the overlaps forces $m_l=m_{l'}\Leftrightarrow
-P_{ll'}>0$. Therefore the fibres of $m$ are the sets $\iota^{(l)}$, and on each of them the
-constraint becomes $\beta_{l'}\wedge\beta_{l''}=P_{l'l''}-1$.
-
-\emph{Step 3 (factorization).} For fixed $m$ the sum over $(\beta_l)_l$ is a product over the
-fibres, because in $[0,\infty]$ the sum of a product of functions of separate variables is the
-product of the sums. The factor of a fibre is its replica sum, and each fibre is counted once, by
-its least element.
+Let $F_n$ be the family of the values of $f$ below the child $n$, permuted by $\pi'_{D^{(n)}}$, and let $G_n$ be the
+family of the values of $g$ below $n$. By Lemma~\ref{lem:sg:cascade-conditional} the $F_n$ are i.i.d.\ and independent of
+$D_\emptyset$. The same holds for the $G_n$, and $F_n\overset d=G_n$ by the induction hypothesis. The left side of the claim is
+the family of the pairs $\big(f_0(D_\emptyset,\sigma(n)),F_{\sigma(n)}\big)_{n\in V}$. By (1) its law is the law of
+$\big(f_0(D_\emptyset,\sigma(n)),F_n\big)_{n\in V}$, and by the hypothesis for $p=0$ this is the law of
+$\big(g_0(D_\emptyset,n),G_n\big)_{n\in V}$, the right side.
 \end{proof}
 
-\begin{theorem}[The replica sums have the same joint law before and after the tilt]\label{thm:sg:bs-replica}
-  \lean{SpinGlasses.tiltTest, SpinGlasses.measurable_tiltTest,
-        SpinGlasses.replicaTheta, SpinGlasses.measurable_replicaTheta,
-        SpinGlasses.cascadeReplicaSum_succ, SpinGlasses.replicaTheta_tilt,
-        SpinGlasses.hasLaw_cascadeRoot_marks,
-        ProbabilityTheory.identDistrib_of_hasLaw_map_eq_two,
-        SpinGlasses.identDistrib_cascadeReplicaSum_tilt_succ,
-        SpinGlasses.identDistrib_cascadeReplicaSum_tilt}
+\begin{theorem}[Theorem 2.11: the random permutation of the leaves]\label{thm:sg:leaf-permutation}
+  \lean{SpinGlasses.exists_perm_identDistrib_cascade_marks_map,
+        SpinGlasses.exists_perm_identDistrib_cascadeBranchWeight_tilt,
+        SpinGlasses.exists_perm_identDistrib_cascadeGibbs_tilt}
   \leanok
-  \uses{thm:sg:replica-peeling, thm:sg:bs-ranked-replica, thm:sg:root-step, lem:sg:cascade-conditional,
-    lem:sg:pd-ranked-atoms}
-\pansource{towards (2.84): its consequence for sums over replicas}
-In the model of Section~\ref{sec:sg:bs-setting} let $0<\zeta_i<1$, $\sigma_i\in\mathbb R$ and
-$t\in\mathbb R$. Let $(\iota_x,P_x,a_x)_x$ be an arbitrary family of finite linearly ordered sets,
-overlap matrices and measurable tests. Put
+  \uses{thm:sg:glue-permutations, thm:sg:pd-marks-permutation, lem:sg:pd-gaussian-marked, lem:sg:pd-ranked-atoms,
+    def:sg:cascade-weight}
+\pansource{Theorem~2.11, (2.84), (2.93), (2.94)}
+In the model of Section~\ref{sec:sg:bs-setting} let $0<\zeta_p<1$ for all $p$.
+\begin{enumerate}
+\item Let the labels at depth $p$ have a law $\tau_p$ on a measurable space $T$, instead of $N(0,1)$. Let $X_p:T\to\mathbb R$ and
+$\Psi_p:T\to T$ be measurable, with $X_p>0$ $\tau_p$-almost surely and
+$\int X_p^{\zeta_p}\mathbf 1\{\Psi_p\in D\}\,d\tau_p=\tau_p(D)$ for all measurable $D$. There is a random
+permutation $\pi$ of $\mathbb N^r$ with $\pi(\alpha)\wedge\pi(\beta)=\alpha\wedge\beta$, such that
 \[
- \tilde a_{x,l,i}(y)=a_{x,l,i}(y-t\sigma_i\zeta_i)\,
-   \exp\Big(t\sigma_i\big(y-\tfrac{1}{2}t\sigma_i\zeta_i\big)\Big).
+ \big(u_{\pi(\alpha)|_i,\pi(\alpha)_i}\,X_i(\eta_{\pi(\alpha),i}),\ \Psi_i(\eta_{\pi(\alpha),i})\big)_{\alpha\in\mathbb N^r,\,i<r}
+ \ \overset d=\ \big(u_{\alpha|_i,\alpha_i},\ \eta_{\alpha,i}\big)_{\alpha\in\mathbb N^r,\,i<r}.
 \]
-Then $\big(Z_r[P_x,\tilde a_x]\big)_x\overset{d}{=}\big(Z_r[P_x,a_x]\big)_x$ as random families.
+\item Let $\sigma_i,t\in\mathbb R$. For Gaussian labels there is a $\pi$ as in (1) with
+\[
+ \Big(w_{\pi(\alpha)}\,e^{tg(\pi(\alpha))-t^2b/2},\ \big(\eta_{\pi(\alpha),i}-t\sigma_i\zeta_i\big)_{i<r}\Big)_{\alpha\in\mathbb N^r}
+ \ \overset d=\ \big(w_\alpha,\ (\eta_{\alpha,i})_{i<r}\big)_{\alpha\in\mathbb N^r}.
+\]
+\item Under the hypotheses of (2) there is a $\pi$ as in (1) with
+\[
+ \Big(\frac{w_{\pi(\alpha)}\,e^{tg(\pi(\alpha))}}{\sum_\beta w_\beta\,e^{tg(\beta)}},\ g(\pi(\alpha))-tb\Big)_{\alpha\in\mathbb N^r}
+ \ \overset d=\ \Big(\frac{w_\alpha}{\sum_\beta w_\beta},\ g(\alpha)\Big)_{\alpha\in\mathbb N^r}.
+\]
+\end{enumerate}
+In each case $\pi$ is measurable: for every $\alpha$ the leaf $\pi(\alpha)$ is a random variable.
 \end{theorem}
 \begin{proof}
   \leanok
-Induction on $r$, for all parameters, all families and all realizations of the model at once. For
-$r=0$ a replica sum does not depend on the tests. Let the claim hold at depth $r$.
-
-\emph{Step 1 (the sum at depth $r+1$ as a replica sum over the root).} Let $V_n$ be the collection
-of all sums $Z^{(n)}_r[P_x^{(l)},a_x^{(l)}]$ over $x$ and $l\in\iota_x$. The atoms $u_n$ are
-distinct almost surely, so $m_l=m_{l'}$ is equivalent to the equality of the points
-$z_{m_l},z_{m_{l'}}$, where $z_n=(u_n,(\eta_n,V_n))$. By Theorem~\ref{thm:sg:replica-peeling} there
-are measurable functions $\Theta_x$ with
+(1) Let $(u_n)$ be the ranked points at a vertex of depth $p$ and $(\eta_n)$ the labels of its children. By
+Theorem~\ref{thm:sg:pd-marks-permutation}(1) there is a permutation $\rho_p$ of $\mathbb N$, a function of the data of the vertex, with
 \[
- Z_{r+1}[P_x,a_x]=\sum_{m\in\mathbb N^{\iota_x}}\Theta_x\big((z_{m_l})_l\big).
+ \big(u_{\rho_p(n)}X_p(\eta_{\rho_p(n)}),\Psi_p(\eta_{\rho_p(n)})\big)_n\ \overset d=\ (u_n,\eta_n)_n .
 \]
-\emph{Step 2 (the tilted sum).} Let $\tilde V_n$ be the collection $V_n$ for the tilted tests. The
-factor of the replica $l$ at the root is
-\[
- u_n\,\tilde a_{x,l,0}(\eta_n)=u_n\,e^{t\sigma_0(\eta_n-t\sigma_0\zeta_0/2)}\;a_{x,l,0}(\eta_n-t\sigma_0\zeta_0),
-\]
-so $Z_{r+1}[P_x,\tilde a_x]$ is the same sum of $\Theta_x$ over the points
-$z'_n=\big(u_ne^{t\sigma_0(\eta_n-t\sigma_0\zeta_0/2)},(\eta_n-t\sigma_0\zeta_0,\tilde V_n)\big)$.
-The transformation of the points is injective almost surely, so the coincidences are the same.
+Apply Theorem~\ref{thm:sg:glue-permutations}(2).
 
-\emph{Step 3 (conclusion).} The pairs $(\eta_n,\tilde V_n)$ are i.i.d.\ with law
-$N(0,1)\otimes\mathrm{law}(\tilde V_0)$ and independent of the root blocks. By
-Theorem~\ref{thm:sg:bs-ranked-replica} with $t\sigma_0$ in the place of $t$, the family of Step 2
-has the law of the replica sums over the points $(u_n,(\eta_n,\tilde V_n))$. The induction
-hypothesis for the subtree gives $\mathrm{law}(\tilde V_0)=\mathrm{law}(V_0)$.
+(2) Take $X_p(y)=e^{t\sigma_p(y-t\sigma_p\zeta_p/2)}$ and $\Psi_p(y)=y-t\sigma_p\zeta_p$. The hypothesis on
+$\tau_p=N(0,1)$ is Lemma~\ref{lem:sg:pd-gaussian-marked}(1) with $t\sigma_p$ in the place of $t$. Multiply the first
+coordinates in (1) over the levels $i<r$:
+\[
+ \prod_{i<r}e^{t\sigma_i(\eta_{\alpha,i}-t\sigma_i\zeta_i/2)}=e^{tg(\alpha)-t^2b/2}.
+\]
+(3) Take the $\pi$ of (2). The field $\sum_i\sigma_i(\eta_{\alpha,i}-t\sigma_i\zeta_i)$ is $g(\alpha)-tb$. Divide the weights in (2) by their sum over all
+leaves. The sum does not depend on the order of the leaves, and the factor $e^{-t^2b/2}$ cancels.
 \end{proof}
 
 \subsection{Gibbs averages of functions of the overlaps and the labels}\label{sec:sg:cascade-gibbs}
@@ -8175,7 +8143,7 @@ hypothesis for the subtree gives $\mathrm{law}(\tilde V_0)=\mathrm{law}(V_0)$.
 \begin{definition}[Gibbs averages of the cascade]\label{def:sg:cascade-gibbs}
   \lean{SpinGlasses.replicaGibbs}
   \leanok
-  \uses{def:sg:replica-sum}
+  \uses{def:sg:leaf-label, def:sg:cascade-overlap, def:sg:cascade-weight}
 \pansource{(2.68), (2.71)}
 Let $n\ge0$. For leaves $\alpha_1,\dots,\alpha_n$ let $R^n=(\alpha_l\wedge\alpha_{l'})_{l,l'\le n}$ be their
 overlap pattern and $\eta^n=(\eta_{\alpha_l,i})_{l\le n,\,i<r}\in\mathbb R^{n\times r}$ the array of their
@@ -8189,49 +8157,26 @@ with $x/\infty=0$ and $0/0=0$. A function of the numbers $q_{\alpha_l\wedge\alph
 function of $R^n$, and a function of the field $g(\alpha_1),\dots,g(\alpha_n)$ is a function of $\eta^n$.
 \end{definition}
 
-\begin{theorem}[Gibbs averages as quotients of replica sums]\label{thm:sg:gibbs-ratio}
-  \lean{SpinGlasses.prod_tiltTest_one, SpinGlasses.tiltTest_apply, SpinGlasses.sum_replicaSum_tilt_pattern,
-        SpinGlasses.replicaGibbs_eq_div, SpinGlasses.replicaGibbs_eq_tsum,
+\begin{lemma}[A Gibbs average is at most the supremum of the function]\label{lem:sg:gibbs-bound}
+  \lean{ENNReal.tsum_pi_prod_fin, ENNReal.tsum_pi_prod,
+        SpinGlasses.replicaGibbs_eq_tsum,
         SpinGlasses.replicaGibbs_le}
   \leanok
-  \uses{def:sg:cascade-gibbs, thm:sg:bs-replica}
-Let $c=\exp\big(-\tfrac{t^2}{2}\sum_{i<r}\sigma_i^2\zeta_i\big)$. For every $[0,\infty]$-valued
-function $f$ of the overlap pattern and all tests $a$,
-\[
- \sum_Pf(P)\,Z_r[P,\tilde a]=c^n\sum_{\alpha_1,\dots,\alpha_n}\prod_{l\le
-   n}\Big(w_{\alpha_l}e^{tg(\alpha_l)}
- \prod_{i<r}a_{l,i}(\eta_{\alpha_l,i}-t\sigma_i\zeta_i)\Big)f(R^n),
-\]
-where $P$ runs over the finitely many matrices in $\{0,\dots,r\}^{n\times n}$. Consequently
-\[
- \Big\langle f(R^n)\prod_{l\le n}\prod_{i<r}a_{l,i}(\eta_{\alpha_l,i}-t\sigma_i\zeta_i)\Big\rangle_t
- =\frac{\sum_Pf(P)\,Z_r[P,\tilde a]}{\sum_PZ_r[P,\tilde1]} .
-\]
+  \uses{def:sg:cascade-gibbs}
 If $H\le C$, then $\langle H(R^n,\eta^n)\rangle_t\le C$ for every $t$, for all masses and labels.
-\end{theorem}
+\end{lemma}
 \begin{proof}
   \leanok
-\emph{Step 1 (one leaf).} The product of the exponential factors of the tilts along the path of
-$\alpha$ is
-\[
- \prod_{i<r}e^{t\sigma_i(\eta_{\alpha,i}-t\sigma_i\zeta_i/2)}=e^{tg(\alpha)-\frac{t^2}{2}
-   \sum_i\sigma_i^2\zeta_i}=c\,e^{tg(\alpha)} .
-\]
-\emph{Step 2 (sum over the patterns).} Every $n$-tuple of leaves has exactly one overlap pattern, so
-the sum over $P$ removes the indicator in $Z_r$ and puts $f(R^n)$ in its place. For $f=1$ and $a=1$
-the result is $c^n(\sum_\alpha w_\alpha e^{tg(\alpha)})^n$, and the factors $c^n$ cancel in the
-quotient.
-
-\emph{Step 3 (bound).} Let $Z$ be the total tilted mass. The numerator is at most $CZ^n$, and
-$CZ^n/Z^n\le C$ in $[0,\infty]$, also for $Z\in\{0,\infty\}$.
+Let $Z=\sum_\alpha w_\alpha e^{tg(\alpha)}$. In $[0,\infty]$ the sum of a product of functions of separate variables is the
+product of the sums. So the numerator is at most $CZ^n$, and
+$CZ^n/Z^n\le C$, also for $Z\in\{0,\infty\}$.
 \end{proof}
 
 \begin{theorem}[Invariance of the expected Gibbs averages under the tilt]\label{thm:sg:bs-gibbs}
   \lean{SpinGlasses.identDistrib_replicaGibbs_tilt,
-        SpinGlasses.lintegral_replicaGibbs_congr_of_prod,
         SpinGlasses.lintegral_replicaGibbs_tilt}
   \leanok
-  \uses{thm:sg:gibbs-ratio, thm:sg:bs-replica}
+  \uses{def:sg:cascade-gibbs, thm:sg:leaf-permutation}
 \pansource{Lemma~2.5, for nonnegative functions of the overlaps and the labels}
 In the model of Section~\ref{sec:sg:bs-setting} with $0<\zeta_p<1$ let $t\in\mathbb R$ and let
 $H\ge0$ be a function of the overlap pattern of $n$ leaves and, measurably, of their labels. Then
@@ -8239,25 +8184,21 @@ $H\ge0$ be a function of the overlap pattern of $n$ leaves and, measurably, of t
  \mathbb E\big\langle H\big(R^n,(\eta_{\alpha_l,i}-t\sigma_i\zeta_i)_{l,i}\big)\big\rangle_t
  =\mathbb E\big\langle H(R^n,\eta^n)\big\rangle_0 .
 \]
-For functions $H$ of the form $f(R^n)\prod_{l,i}a_{l,i}(\eta_{\alpha_l,i})$ the Gibbs averages themselves have the
-same law, jointly for any family of such functions.
+Moreover the Gibbs averages themselves have the same law, jointly for any family of such functions $H$.
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (products).} By Theorem~\ref{thm:sg:gibbs-ratio}, for functions of product form the average at
-$t$ is a fixed measurable function of the family of the tilted replica sums $Z_r[P,\tilde a]$, $Z_r[P,\tilde1]$,
-and the average at $0$ is the same function of the untilted sums. The two families have the same law by
-Theorem~\ref{thm:sg:bs-replica}.
-
-\emph{Step 2 (all functions).} For a pattern $Q$ and a Borel set $B\subseteq\mathbb R^{n\times r}$ put
+Let $\pi$ be the permutation of Theorem~\ref{thm:sg:leaf-permutation}(2). The average at $0$ is a fixed measurable function
+of the family $\big(w_\alpha,(\eta_{\alpha,i})_i\big)_\alpha$:
 \[
- \nu_t^Q(B)=\mathbb E\big\langle\mathbf 1\{R^n=Q\}\,
-   \mathbf 1\{(\eta_{\alpha_l,i}-t\sigma_i\zeta_i)_{l,i}\in B\}\big\rangle_t .
+ \langle H(R^n,\eta^n)\rangle_0=\frac{\sum_{\alpha_1,\dots,\alpha_n}\prod_lw_{\alpha_l}\;
+   H\big((\alpha_l\wedge\alpha_{l'})_{l,l'},(\eta_{\alpha_l,i})_{l,i}\big)}{\big(\sum_\alpha w_\alpha\big)^n}.
 \]
-This is a measure of mass at most $1$. By Step 1, $\nu^Q_t$ and $\nu^Q_0$ agree on products of Borel sets, which
-form a $\pi$-system that generates the Borel sets, and on the whole space; hence $\nu_t^Q=\nu_0^Q$. The
-left side of the claim is $\sum_Q\int H(Q,y)\,\nu_t^Q(\mathrm dy)$, a finite sum, and the right side is the same
-expression at $t=0$.
+Put the family on the left side of Theorem~\ref{thm:sg:leaf-permutation}(2) into this function. The factors
+$e^{-t^2b/2}$ cancel. Since $\alpha_l\wedge\alpha_{l'}=\pi(\alpha_l)\wedge\pi(\alpha_{l'})$, every term
+is a function of $\pi(\alpha_1),\dots,\pi(\alpha_n)$, and $\pi$ is a bijection. So the value is
+$\langle H(R^n,(\eta_{\alpha_l,i}-t\sigma_i\zeta_i)_{l,i})\rangle_t$. This holds for all $H$ with the same $\pi$, which gives the
+joint laws. The identity of the expectations follows.
 \end{proof}
 
 \begin{theorem}[Without the tilt the weights and the labels separate]\label{thm:sg:gibbs-untilted}
@@ -8267,7 +8208,7 @@ expression at $t=0$.
         SpinGlasses.lintegral_replicaGibbs_zero,
         SpinGlasses.lintegral_replicaGibbs_zero_le}
   \leanok
-  \uses{def:sg:cascade-gibbs, thm:sg:gibbs-ratio}
+  \uses{def:sg:cascade-gibbs, lem:sg:gibbs-bound}
 In the model of Section~\ref{sec:sg:bs-setting}, for labels of any law, let $H\ge0$ be as in
 Theorem~\ref{thm:sg:bs-gibbs}. Then
 \[
@@ -8282,7 +8223,7 @@ $\mathbb E\langle H(R^n,\eta^n)\rangle_0\le C$.
   \leanok
 The weights $(w_\alpha)_\alpha$ are functions of the blocks and the labels are independent of the blocks. Exchange
 the sum and the expectation (Tonelli) and factorize each term. For $H=1$ the left side is at most $1$ by
-Theorem~\ref{thm:sg:gibbs-ratio}, so the first factors have sum at most $1$.
+Lemma~\ref{lem:sg:gibbs-bound}, so the first factors have sum at most $1$.
 \end{proof}
 
 \section{Ghirlanda--Guerra identities of the cascade (Panchenko Section~2.3)}\label{sec:sg:gg-cascade}
@@ -8408,7 +8349,7 @@ For almost all weights the inner expectations agree by the Gaussian integration 
         SpinGlasses.integral_cascadeSeries_tilt,
         SpinGlasses.integral_cascadeSeries_eq_zero}
   \leanok
-  \uses{thm:sg:bs-gibbs, thm:sg:gibbs-untilted, thm:sg:cascade-finite, thm:sg:bs-replica, thm:sg:gibbs-series}
+  \uses{thm:sg:bs-gibbs, thm:sg:gibbs-untilted, thm:sg:cascade-finite, thm:sg:leaf-permutation, thm:sg:gibbs-series}
 \pansource{Lemma~2.5, for real functions of the overlaps and the labels}
 Let $0<\zeta_0<\zeta_1<\dots<1$ and $t\in\mathbb R$.
 \begin{enumerate}
@@ -8427,7 +8368,7 @@ $\alpha\in(\mathbb N^r)^n$, have bounded first absolute moments and mean zero, t
 \end{theorem}
 \begin{proof}
   \leanok
-(1) By Theorem~\ref{thm:sg:bs-replica} for one replica and the constant test,
+(1) Sum the weights in Theorem~\ref{thm:sg:leaf-permutation}(2) over all leaves:
 \[
  e^{-\frac{t^2}{2}b}\sum_\alpha w_\alpha e^{tg(\alpha)}\ \overset{d}{=}\ \sum_\alpha w_\alpha ,
 \]
@@ -9854,40 +9795,21 @@ Every coordinate is measurable.
 
 \subsection{Splitting a leaf below the root}\label{sec:sg:support-splitting}
 
-\begin{lemma}[Weights, labels and replica sums of a leaf written as root child and leaf of the subtree]
+\begin{lemma}[Labels of a leaf written as root child and leaf of the subtree]
   \label{lem:sg:peeling-bookkeeping}
   \lean{SpinGlasses.take_succ_cons,
         SpinGlasses.leafLabel_cons_zero,
         SpinGlasses.leafLabel_cons_succ,
-        SpinGlasses.cascadeBranchWeight_mul_prod_cons,
-        SpinGlasses.consPiEquiv,
-        SpinGlasses.replicaSum_succ_term,
-        SpinGlasses.tiltTest_zero}
+        SpinGlasses.leafLabel_cons}
   \leanok
-  \uses{def:sg:replica-sum, lem:sg:cascade-mass}
-Write a leaf of depth $r+1$ as $n\beta$ with $n\in\mathbb N$ and $\beta\in\mathbb N^r$. A
-superscript $(n)$ refers to the subtree below $n$, and $\eta_n$ is the label of $n$.
-\begin{enumerate}
-\item $(n\beta)|_{k+1}=n(\beta|_k)$, $\eta_{n\beta,0}=\eta_n$ and
-$\eta_{n\beta,i+1}=\eta^{(n)}_{\beta,i}$.
-\item For all functions $a_i:\mathbb R\to[0,\infty]$,
-\[
- w_{n\beta}\prod_{i\le r}a_i(\eta_{n\beta,i})=u_{\emptyset,n}\,a_0(\eta_n)\cdot
-   w^{(n)}_\beta\prod_{i<r}a_{i+1}(\eta^{(n)}_{\beta,i}).
-\]
-\item $(m,\beta)\mapsto(m_l\beta_l)_{l\in\iota}$ is a bijection of
-$\mathbb N^\iota\times(\mathbb N^r)^\iota$ onto $(\mathbb N^{r+1})^\iota$. If
-$m_l=m_{l'}\Leftrightarrow P_{ll'}>0$ for all $l,l'$, then the term of $Z_{r+1}[P,a]$ at
-$(m_l\beta_l)_l$ is $\prod_lu_{\emptyset,m_l}a_{l,0}(\eta_{m_l})$ times the product over $l$ of the
-factors of the subtrees as in (2), times the indicator that $\beta_l\wedge\beta_{l'}+1=P_{ll'}$
-whenever $m_l=m_{l'}$.
-\item For $t=0$ the tilt of Theorem~\ref{thm:sg:bs-replica} is the identity, $\tilde a=a$.
-\end{enumerate}
+  \uses{def:sg:leaf-label}
+Write a leaf of depth $r+1$ as $n\beta$ with $n\in V$ and $\beta\in V^r$. Then $(n\beta)|_{k+1}=n(\beta|_k)$ for $k\le r$. The label of
+$n\beta$ at level $0$ is the label of the child $n$ of the root, and its label at level $i+1$ is the label of
+$\beta$ at level $i$ in the subtree below $n$.
 \end{lemma}
 \begin{proof}
   \leanok
-(1), (2) and (4) are the definitions. (3) follows from (2) and from $m\beta\wedge
-m'\beta'=1+\beta\wedge\beta'$ for $m=m'$ and $=0$ for $m\ne m'$.
+Both statements follow from the definitions.
 \end{proof}
 
 \subsection{Gibbs averages as real series}\label{sec:sg:support-gibbs-series}
@@ -10295,6 +10217,10 @@ each step of the induction is an equality in law. See Remark~\ref{rem:sg:parisi-
 \item \emph{Lemma~2.5, (2.73) (skipped step).} The integrands are unbounded, and the book does not discuss the
 existence of the averages before it integrates by parts. It is proved, for all exponents, in
 Theorem~\ref{thm:sg:lemma25}; see Remark~\ref{rem:sg:energy-integrable}.
+\item \emph{Proof of Theorem~2.11, (2.90) and (2.92) (lines 2044 and 2073; misprint).} The $\sigma$-algebra $\mathscr F_p$ and the
+independence of the sequences $S_\alpha$ are derived from the processes $\Pi_\alpha$ of the points. The permutations
+$\pi_\alpha$ depend on the labels $g_{\alpha n}$ too, so $\Pi_\alpha$ has to be replaced by $S_\alpha$. See
+Remark~\ref{rem:sg:bs-comparison}.
 \item \emph{Lemma~2.7 and Theorems~2.15, 2.16 (lines 2244--2330; sharper in Lean).} The book considers the
 scalar product on the unit ball of a Hilbert space. Lemma~2.7 holds for entries in any measurable space, and
 the two theorems hold for continuous positive semidefinite kernels with $R_{1,2}$ bounded above. See
