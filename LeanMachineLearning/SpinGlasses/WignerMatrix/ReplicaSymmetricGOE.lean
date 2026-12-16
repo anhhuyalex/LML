@@ -21,14 +21,17 @@ Krzakala--Zdeborová, Section 3.2.2.  After averaging the replicas, the moment
 or for the reduced functional `log q̂ - q q̂ - λ q - q²/2`: the lemmas are stated with the explicit
 expressions.
 
-* `sum_filter_le_diagonal_mul_diagonal`, `sum_diagonal_apply_self`, `sum_sq_diagonal_apply`,
-  `replicaSymmetric_potential`: under the ansatz `qᵃᵇ = δᵃᵇ q`, `q̂ᵃᵇ = -½ δᵃᵇ q̂` the potential
-  collapses to `-(n/2) (log q̂ - q q̂ - λ q - q²/2)`.
-* `log_integral_pi_exp_neg_half_mul_sq`: the Gaussian integral `Ψ(q̂) = -(n/2) log q̂`, i.e.
-  `∫ ∏ₐ dxᵃ/√(2π) exp(-½ q̂ ∑ₐ (xᵃ)²) = q̂^{-n/2}`.
-* `rsFunctional_stationary_iff`: the saddle point equations `q̂ = 1/q`, `q = -q̂ - λ` are equivalent
-  to `1/q + q + λ = 0`, i.e. `q² + λ q + 1 = 0`.
-* `sq_add_mul_add_one_eq_zero_iff`: the roots `q = (-λ ± √(λ² - 4)) / 2`, real iff `|λ| ≥ 2`.
+* `replicaSymmetric_potential`: under the ansatz `qᵃᵇ = δᵃᵇ q`, `q̂ᵃᵇ = -½ δᵃᵇ q̂` the potential
+  collapses to `-(n/2) (log q̂ - q q̂ - λ q - q²/2)`, by the sums
+  `sum_filter_le_diagonal_mul_diagonal`, `sum_diagonal_apply_self`, `sum_sq_diagonal_apply`
+  (`ForMathlib`).
+* `log_integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow` (`ForMathlib`): the Gaussian integral
+  `Ψ(q̂) = -(n/2) log q̂`, i.e. `∫ ∏ₐ dxᵃ/√(2π) exp(-½ q̂ ∑ₐ (xᵃ)²) = q̂^{-n/2}`.
+* `replicaSymmetric_functional_stationary_iff`: the saddle point equations `q̂ = 1/q`,
+  `q = -q̂ - λ` are equivalent to
+  `1/q + q + λ = 0`, i.e. `q² + λ q + 1 = 0`.
+* `sq_add_mul_add_one_eq_zero_iff` (`ForMathlib`): the roots `q = (-λ ± √(λ² - 4)) / 2`, real iff
+  `|λ| ≥ 2`.
 * `hasDerivAt_extremum_of_stationary`, `hasDerivAt_extremum_stieltjes_root`: the envelope theorem
   `g'(λ) = -q(λ)` for the extremal value `g`, hence `S(λ) = -g'(λ) = q(λ)` by `(3.2)`.
 * `cpow_mul_cpow_ofReal_of_le_neg_two` (in `SemicircleResolvent.lean`) identifies this root with
@@ -49,8 +52,8 @@ section Potential
 
 variable {n : ℕ}
 
-/-- **The replica symmetric ansatz** `qᵃᵇ = δᵃᵇ q`, `q̂ᵃᵇ = -½ δᵃᵇ q̂` with `Ψ = -(n/2) log q̂` turns
-the potential `-∑_{a≤b} q̂ᵃᵇ qᵃᵇ + (λ/2) ∑ₐ qᵃᵃ + ¼ ∑_{a,b} (qᵃᵇ)² + Ψ` into `-(n/2)` times
+/-- **The replica symmetric ansatz** `qᵃᵇ = δᵃᵇ q`, `q̂ᵃᵇ = -½ δᵃᵇ q̂` with `Ψ = -(n/2) log q̂`
+turns the potential `-∑_{a≤b} q̂ᵃᵇ qᵃᵇ + (λ/2) ∑ₐ qᵃᵃ + ¼ ∑_{a,b} (qᵃᵇ)² + Ψ` into `-(n/2)` times
 `log q̂ - q q̂ - λ q - q²/2`. -/
 theorem replicaSymmetric_potential (lam q qh : ℝ) :
     -∑ p ∈ univ.filter (fun p : Fin n × Fin n => p.1 ≤ p.2),
@@ -67,14 +70,14 @@ end Potential
 
 section Stationarity
 
-theorem hasDerivAt_rsFunctional_left (lam qh q : ℝ) :
+theorem hasDerivAt_replicaSymmetric_functional_left (lam qh q : ℝ) :
     HasDerivAt (fun q => log qh - q * qh - lam * q - q ^ 2 / 2) (-qh - lam - q) q := by
   have := ((((hasDerivAt_id' q).mul_const qh).const_sub (log qh)).sub
     ((hasDerivAt_id' q).const_mul lam)).sub ((hasDerivAt_pow 2 q).div_const 2)
   refine this.congr_deriv ?_
   simp
 
-theorem hasDerivAt_rsFunctional_right (lam q : ℝ) {qh : ℝ} (hqh : qh ≠ 0) :
+theorem hasDerivAt_replicaSymmetric_functional_right (lam q : ℝ) {qh : ℝ} (hqh : qh ≠ 0) :
     HasDerivAt (fun qh => log qh - q * qh - lam * q - q ^ 2 / 2) (qh⁻¹ - q) qh := by
   have := (((Real.hasDerivAt_log hqh).sub ((hasDerivAt_id' qh).const_mul q)).sub_const
     (lam * q)).sub_const (q ^ 2 / 2)
@@ -83,7 +86,7 @@ theorem hasDerivAt_rsFunctional_right (lam q : ℝ) {qh : ℝ} (hqh : qh ≠ 0) 
 
 /-- **The saddle point equations** `q̂ = 1/q`, `q = -q̂ - λ`, are the self-consistency equation
 `1/q + q + λ = 0`, i.e. `q² + λ q + 1 = 0` (Section 3.2.2). -/
-theorem rsFunctional_stationary_iff (lam : ℝ) {q qh : ℝ} (hq : q ≠ 0) :
+theorem replicaSymmetric_functional_stationary_iff (lam : ℝ) {q qh : ℝ} (hq : q ≠ 0) :
     (qh⁻¹ - q = 0 ∧ -qh - lam - q = 0) ↔ qh = q⁻¹ ∧ q ^ 2 + lam * q + 1 = 0 := by
   constructor
   · rintro ⟨h1, h2⟩
@@ -103,8 +106,9 @@ end Stationarity
 section Envelope
 
 /-- **Envelope theorem** (Section 3.2.2).  If `q` is a differentiable branch of the saddle point,
-`1/q + q + λ = 0` (the stationarity of `log q̂ - q q̂ - λ q - q²/2` at `q̂ = 1/q`), then the extremal
-value `g(λ) = log q̂ - q q̂ - λ q - q²/2` at `q = q(λ)`, `q̂ = 1/q(λ)` has `g'(λ) = -q(λ)`; the
+`1/q + q + λ = 0` (the stationarity of `log q̂ - q q̂ - λ q - q²/2` at `q̂ = 1/q`), then the
+extremal value `g(λ) = log q̂ - q q̂ - λ q - q²/2` at `q = q(λ)`, `q̂ = 1/q(λ)` has
+`g'(λ) = -q(λ)`; the
 derivative of `q` drops out because the functional is stationary.  By `(3.2)` the Stieltjes
 transform is then `-g'(λ) = q(λ)`. -/
 theorem hasDerivAt_extremum_of_stationary {q : ℝ → ℝ} {q' lam : ℝ} (hq : HasDerivAt q q' lam)

@@ -11,8 +11,8 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 /-!
 # The area of a half disc
 
-Mathlib has `integral_sqrt_one_sub_sq : ∫ x in (-1)..1, √(1 - x²) = π / 2`.  Rescaling gives the half
-disc of any radius `r > 0`: `∫ x, √(r² - x²) = π r² / 2`, the integrand vanishing outside
+Mathlib has `integral_sqrt_one_sub_sq : ∫ x in (-1)..1, √(1 - x²) = π / 2`.  Rescaling gives the
+half disc of any radius `r > 0`: `∫ x, √(r² - x²) = π r² / 2`, the integrand vanishing outside
 `[-r, r]` because `√` of a negative number is `0`.
 
 * `sqrt_sq_sub_sq_eq_zero_of_notMem`, `integrable_sqrt_sq_sub_sq`: support and integrability.

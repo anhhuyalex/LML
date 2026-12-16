@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Algebra.DefinitionalFormulas
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianIntegralPosDef
 public import LeanMachineLearning.Optimization.Renormalization.Expectation
 public import LeanMachineLearning.Optimization.Renormalization.Gaussian
 public import LeanMachineLearning.Optimization.Renormalization.Perturbation
@@ -245,173 +246,6 @@ theorem quadraticAction_normalizable {ι : Type uI} [Fintype ι] [DecidableEq ι
   by simpa only [Action.Normalizable, Renormalization.Normalizable, neg_one_mul] using
     integrable_exp_neg_quadraticAction_of_posDef K⁻¹ hK.inv
 
--- The Lebesgue measure on `EuclideanSpace ℝ ι` is the transport of the product measure on
--- `ι → ℝ` along the canonical equivalence; an invertible matrix therefore rescales it by the
--- absolute determinant, exactly as on `ℝⁿ`.
-private lemma map_toEuclideanCLM_volume {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (M : Matrix ι ι ℝ) (hM : M.det ≠ 0) :
-    Measure.map (fun x : EuclideanSpace ℝ ι => toEuclideanCLM (𝕜 := ℝ) M x) volume =
-      ENNReal.ofReal (|(M.det)⁻¹|) • volume := by
-  have hvol_pi : Measure.map (fun x : ι → ℝ => WithLp.toLp 2 x) (volume : Measure (ι → ℝ)) =
-      (volume : Measure (EuclideanSpace ℝ ι)) :=
-    (PiLp.volume_preserving_toLp ι).map_eq
-  symm
-  calc
-    ENNReal.ofReal (|(M.det)⁻¹|) • (volume : Measure (EuclideanSpace ℝ ι))
-        = ENNReal.ofReal (|(M.det)⁻¹|) •
-            Measure.map (fun x : ι → ℝ => WithLp.toLp 2 x) (volume : Measure (ι → ℝ)) := by
-            rw [← hvol_pi]
-    _ = Measure.map (fun x : ι → ℝ => WithLp.toLp 2 x)
-          (ENNReal.ofReal (|(M.det)⁻¹|) • (volume : Measure (ι → ℝ))) := by
-            rw [Measure.map_smul _ (PiLp.volume_preserving_toLp ι).measurable.aemeasurable]
-    _ = Measure.map (fun x : ι → ℝ => WithLp.toLp 2 x)
-          (Measure.map (fun x : ι → ℝ => toLin' M x) (volume : Measure (ι → ℝ))) := by
-            rw [Real.map_matrix_volume_pi_eq_smul_volume_pi hM]
-    _ = Measure.map (fun x : ι → ℝ => WithLp.toLp 2 (toLin' M x)) (volume : Measure (ι → ℝ)) := by
-            rw [Measure.map_map (PiLp.volume_preserving_toLp ι).measurable
-              (LinearMap.continuous_on_pi (toLin' M)).measurable]
-            rfl
-    _ = Measure.map (fun x : EuclideanSpace ℝ ι => toEuclideanCLM (𝕜 := ℝ) M x)
-          (Measure.map (fun y : ι → ℝ => WithLp.toLp 2 y) (volume : Measure (ι → ℝ))) := by
-          simpa [Function.comp_def, toEuclideanCLM_toLp, Matrix.toLin'_apply] using
-            (Measure.map_map (toEuclideanCLM (𝕜 := ℝ) M).continuous.measurable
-              (PiLp.volume_preserving_toLp ι).measurable).symm
-    _ = Measure.map (fun x : EuclideanSpace ℝ ι => toEuclideanCLM (𝕜 := ℝ) M x) volume := by
-            rw [← hvol_pi]
-
--- Integral form of the change of variables: substituting `y ↦ toEuclideanCLM M y` rescales by
--- the inverse absolute determinant.
-private lemma integral_comp_toEuclideanCLM {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (M : Matrix ι ι ℝ) (hM : M.det ≠ 0) {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
-    (f : EuclideanSpace ℝ ι → G) (hf : Continuous f) :
-    (∫ y : EuclideanSpace ℝ ι, f (toEuclideanCLM (𝕜 := ℝ) M y) ∂volume) =
-      (|(M.det)⁻¹| : ℝ) • ∫ z : EuclideanSpace ℝ ι, f z ∂volume := by
-  calc
-    (∫ y : EuclideanSpace ℝ ι, f (toEuclideanCLM (𝕜 := ℝ) M y) ∂volume)
-        = ∫ z : EuclideanSpace ℝ ι, f z
-            ∂Measure.map (fun y : EuclideanSpace ℝ ι => toEuclideanCLM (𝕜 := ℝ) M y) volume :=
-          (MeasureTheory.integral_map
-            (toEuclideanCLM (𝕜 := ℝ) M).continuous.aemeasurable hf.aestronglyMeasurable).symm
-    _ = ∫ z : EuclideanSpace ℝ ι, f z
-          ∂(ENNReal.ofReal (|(M.det)⁻¹|) • volume) := by
-          rw [map_toEuclideanCLM_volume M hM]
-    _ = (ENNReal.ofReal (|(M.det)⁻¹|)).toReal • ∫ z : EuclideanSpace ℝ ι, f z ∂volume := by
-          rw [MeasureTheory.integral_smul_measure]
-    _ = (|(M.det)⁻¹| : ℝ) • ∫ z : EuclideanSpace ℝ ι, f z ∂volume := by
-          simp
-
--- The quadratic form of a positive-semidefinite matrix is the squared norm of its square root:
--- `quadraticAction A z = (1/2) * ‖sqrt A · z‖²`.
-private lemma quadraticAction_eq_half_normSq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (hA : A.PosSemidef) (z : EuclideanSpace ℝ ι) :
-    quadraticAction A z =
-      (1 / 2 : ℝ) * ‖toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z‖ ^ 2 := by
-  have hL : IsSelfAdjoint (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A)) :=
-    (CFC.sqrt_nonneg A).isSelfAdjoint.map (toEuclideanCLM (𝕜 := ℝ))
-  have hadj :
-      inner ℝ z (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A)
-        (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z)) =
-        inner ℝ (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z)
-          (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z) := by
-    rw [← ContinuousLinearMap.adjoint_inner_right]
-    rw [hL.adjoint_eq]
-  calc
-    quadraticAction A z = (1 / 2 : ℝ) * (z ⬝ᵥ A *ᵥ z) := rfl
-    _ = (1 / 2 : ℝ) * inner ℝ z (toEuclideanCLM (𝕜 := ℝ) A z) := by
-      congr 1
-      rw [inner_toEuclideanCLM]
-    _ = (1 / 2 : ℝ) * inner ℝ (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z)
-          (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z) := by
-      congr 1
-      calc
-        inner ℝ z (toEuclideanCLM (𝕜 := ℝ) A z)
-            = inner ℝ z (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A * CFC.sqrt A) z) := by
-              rw [CFC.sqrt_mul_sqrt_self A hA.nonneg]
-        _ = inner ℝ z (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A)
-              (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z)) := by
-              rw [map_mul]
-              simp [ContinuousLinearMap.mul_def]
-        _ = inner ℝ (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z)
-              (toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z) := hadj
-    _ = (1 / 2 : ℝ) * ‖toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z‖ ^ 2 := by
-      congr 1
-      rw [real_inner_self_eq_norm_sq]
-
--- For a self-adjoint matrix `S`, the squared Euclidean norm of `S · t` is the quadratic form
--- `t ⬝ᵥ (S * S) *ᵥ t`.
-private lemma normSq_toEuclideanCLM {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (S : Matrix ι ι ℝ) (hS : IsSelfAdjoint (toEuclideanCLM (𝕜 := ℝ) S))
-    (t : EuclideanSpace ℝ ι) :
-    ‖toEuclideanCLM (𝕜 := ℝ) S t‖ ^ 2 = t ⬝ᵥ (S * S) *ᵥ t := by
-  calc
-    ‖toEuclideanCLM (𝕜 := ℝ) S t‖ ^ 2
-        = inner ℝ (toEuclideanCLM (𝕜 := ℝ) S t) (toEuclideanCLM (𝕜 := ℝ) S t) := by
-          rw [← real_inner_self_eq_norm_sq]
-    _ = inner ℝ t (toEuclideanCLM (𝕜 := ℝ) S (toEuclideanCLM (𝕜 := ℝ) S t)) := by
-          rw [← ContinuousLinearMap.adjoint_inner_right]
-          rw [hS.adjoint_eq]
-    _ = inner ℝ t (toEuclideanCLM (𝕜 := ℝ) (S * S) t) := by
-          rw [map_mul]
-          simp [ContinuousLinearMap.mul_def]
-    _ = t ⬝ᵥ (S * S) *ᵥ t := by
-          rw [inner_toEuclideanCLM]
-
--- The squared norm of the inverse square root applied to `t` is the covariance quadratic form
--- `t ⬝ᵥ A⁻¹ *ᵥ t`: `(sqrt A)⁻¹` is the (nonnegative) inverse square root, so its square is `A⁻¹`.
-private lemma normSq_sqrt_inv {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (hA : A.PosDef) (t : EuclideanSpace ℝ ι) :
-    ‖toEuclideanCLM (𝕜 := ℝ) ((CFC.sqrt A)⁻¹) t‖ ^ 2 = t ⬝ᵥ (A⁻¹) *ᵥ t := by
-  have hT_nonneg : 0 ≤ (CFC.sqrt A)⁻¹ := by
-    simpa using (Matrix.PosSemidef.inv (CFC.sqrt_nonneg A)).nonneg
-  have hT_selfadj : IsSelfAdjoint (toEuclideanCLM (𝕜 := ℝ) ((CFC.sqrt A)⁻¹)) :=
-    hT_nonneg.isSelfAdjoint.map (toEuclideanCLM (𝕜 := ℝ))
-  calc
-    ‖toEuclideanCLM (𝕜 := ℝ) ((CFC.sqrt A)⁻¹) t‖ ^ 2
-        = t ⬝ᵥ (((CFC.sqrt A)⁻¹) * (CFC.sqrt A)⁻¹) *ᵥ t := by
-          exact normSq_toEuclideanCLM ((CFC.sqrt A)⁻¹) hT_selfadj t
-    _ = t ⬝ᵥ ((CFC.sqrt A * CFC.sqrt A)⁻¹) *ᵥ t := by
-          congr 1
-          rw [Matrix.mul_inv_rev]
-    _ = t ⬝ᵥ (A⁻¹) *ᵥ t := by
-          rw [CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-
-/-- Squaring the determinant of the positive square root recovers the determinant. -/
-private lemma det_sqrt_sq {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (hA : A.PosDef) :
-    ((CFC.sqrt A).det) ^ 2 = A.det := by
-  calc
-    ((CFC.sqrt A).det) ^ 2 = (CFC.sqrt A * CFC.sqrt A).det := by
-      rw [Matrix.det_mul]
-      ring
-    _ = A.det := by rw [CFC.sqrt_mul_sqrt_self A hA.posSemidef.nonneg]
-
--- The normalization constant of the Gaussian integral, isolated for reuse:
--- `sqrt ((2π)^n / det A) = |det (sqrt A)⁻¹| * (π / (1/2))^(n/2)`.
-private lemma gaussianConstant {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : Matrix ι ι ℝ) (hA : A.PosDef) :
-    Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) =
-      (|(CFC.sqrt A).det⁻¹| : ℝ) * (Real.pi / (1 / 2 : ℝ)) ^ (Fintype.card ι / 2 : ℝ) := by
-  have hL_sq := det_sqrt_sq A hA
-  have hA_det_pos : 0 < A.det := hA.det_pos
-  have hL_abs : |(CFC.sqrt A).det| = Real.sqrt (A.det) := by
-    rw [← hL_sq, Real.sqrt_sq_eq_abs]
-  have hsq : Real.sqrt ((2 * Real.pi) ^ Fintype.card ι) =
-      (2 * Real.pi) ^ ((Fintype.card ι : ℝ) / 2) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul (by positivity : 0 ≤ (2 * Real.pi))]
-    congr 1
-    ring
-  calc
-    Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det)
-        = Real.sqrt ((A.det)⁻¹ * (2 * Real.pi) ^ Fintype.card ι) := by
-          congr 1
-          field_simp [ne_of_gt hA_det_pos]
-    _ = (|(CFC.sqrt A).det⁻¹| : ℝ) * Real.sqrt ((2 * Real.pi) ^ Fintype.card ι) := by
-          rw [Real.sqrt_mul (by positivity : 0 ≤ (A.det)⁻¹), Real.sqrt_inv, ← hL_abs, ← abs_inv]
-    _ = (|(CFC.sqrt A).det⁻¹| : ℝ) * (2 * Real.pi) ^ ((Fintype.card ι : ℝ) / 2) := by
-          rw [hsq]
-    _ = (|(CFC.sqrt A).det⁻¹| : ℝ) * (Real.pi / (1 / 2 : ℝ)) ^ (Fintype.card ι / 2 : ℝ) := by
-          rw [show Real.pi / (1 / 2 : ℝ) = 2 * Real.pi by ring_nf]
-
 -- The complex Fourier transform of the Gaussian with quadratic action:
 -- `∫ exp (I ⟪z, t⟫) exp (-quadraticAction A z) dz = Z · exp (-quadraticAction A⁻¹ t)`.
 private lemma fourierIntegral_exp_neg_quadraticAction {ι : Type*} [Fintype ι] [DecidableEq ι]
@@ -532,7 +366,8 @@ private lemma fourierIntegral_exp_neg_quadraticAction {ι : Type*} [Fintype ι] 
               Real.exp (-((1 / 2 : ℝ) * ‖toEuclideanCLM (𝕜 := ℝ) L z‖ ^ 2)) ∂volume := by
           apply integral_congr_ae
           filter_upwards with z
-          rw [hTcomp z, quadraticAction_eq_half_normSq A hA.posSemidef z]
+          rw [hTcomp z, quadraticAction_def,
+            half_dotProduct_mulVec_eq_half_normSq A hA.posSemidef z]
   have h2 :
       (∫ z : EuclideanSpace ℝ ι,
           Complex.exp (Complex.I * ⟪T (toEuclideanCLM (𝕜 := ℝ) L z), t⟫) *
@@ -560,42 +395,6 @@ private lemma fourierIntegral_exp_neg_quadraticAction {ι : Type*} [Fintype ι] 
             Complex.exp (-(↑((1 / 2 : ℝ) * ‖w‖ ^ 2)))) :=
     (h2.trans h3).trans (congrArg (fun x : ℂ => (|(L.det)⁻¹| : ℝ) • x) hisoF)
   exact h1.trans (h24.trans hstep5)
-
--- The full finite-dimensional Gaussian integral with a positive-definite precision matrix:
--- `∫ exp (-quadraticAction A z) dz = sqrt ((2π)^n / det A)`.  The proof substitutes
--- `z ↦ sqrt A · z` (a linear change of variables with Jacobian `det (sqrt A) = sqrt (det A)`),
--- reducing the integral to the isotropic Gaussian computed by `GaussianFourier`.
-private lemma gaussianIntegral_exp_neg_quadraticAction_of_posDef {ι : Type*} [Fintype ι]
-    [DecidableEq ι] (A : Matrix ι ι ℝ) (hA : A.PosDef) :
-    (∫ z : EuclideanSpace ℝ ι, Real.exp (-(quadraticAction A z)) ∂volume) =
-      Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) := by
-  have hL_sq := det_sqrt_sq A hA
-  have hL_det_ne : (CFC.sqrt A).det ≠ 0 := by
-    intro hzero
-    have : ((CFC.sqrt A).det) ^ 2 = 0 := by rw [hzero, zero_pow two_ne_zero]
-    rw [hL_sq] at this
-    exact (ne_of_gt hA.det_pos) this
-  have hiso : (∫ y : EuclideanSpace ℝ ι, Real.exp (-((1 / 2 : ℝ) * ‖y‖ ^ 2)) ∂volume) =
-      (Real.pi / (1 / 2 : ℝ)) ^ (Fintype.card ι / 2 : ℝ) := by
-    convert GaussianFourier.integral_rexp_neg_mul_sq_norm (V := EuclideanSpace ℝ ι)
-      (b := 1 / 2) (by norm_num) using 1
-    · ring_nf
-    · simp
-  calc
-    (∫ z : EuclideanSpace ℝ ι, Real.exp (-(quadraticAction A z)) ∂volume)
-        = ∫ z : EuclideanSpace ℝ ι,
-            Real.exp (-((1 / 2 : ℝ) * ‖toEuclideanCLM (𝕜 := ℝ) (CFC.sqrt A) z‖ ^ 2)) ∂volume := by
-          apply integral_congr_ae
-          filter_upwards with z
-          rw [quadraticAction_eq_half_normSq A hA.posSemidef z]
-    _ = (|(CFC.sqrt A).det⁻¹| : ℝ) •
-          ∫ y : EuclideanSpace ℝ ι, Real.exp (-((1 / 2 : ℝ) * ‖y‖ ^ 2)) ∂volume := by
-          rw [← integral_comp_toEuclideanCLM (CFC.sqrt A) hL_det_ne
-            (fun y : EuclideanSpace ℝ ι => Real.exp (-((1 / 2 : ℝ) * ‖y‖ ^ 2))) (by fun_prop)]
-    _ = (|(CFC.sqrt A).det⁻¹| : ℝ) * (Real.pi / (1 / 2 : ℝ)) ^ (Fintype.card ι / 2 : ℝ) := by
-          rw [hiso]
-          simp
-    _ = Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) := (gaussianConstant A hA).symm
 
 /-- Analytic core of the finite-dimensional Gaussian normalization formula.
 
@@ -626,7 +425,7 @@ theorem gaussianIntegral_exp_neg_quadraticAction_inv_of_posDef {ι : Type uI}
   calc
     (∫ z : EuclideanSpace ℝ ι, Real.exp (-(quadraticAction K⁻¹ z)) ∂volume)
         = Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / (K⁻¹).det) :=
-          gaussianIntegral_exp_neg_quadraticAction_of_posDef K⁻¹ hK.inv
+          integral_exp_neg_half_dotProduct_mulVec_of_posDef K⁻¹ hK.inv
     _ = Real.sqrt ((2 * Real.pi) ^ Fintype.card ι * K.det) := by
           rw [Matrix.det_nonsing_inv, Ring.inverse_eq_inv]
           field_simp [ne_of_gt hK.det_pos]

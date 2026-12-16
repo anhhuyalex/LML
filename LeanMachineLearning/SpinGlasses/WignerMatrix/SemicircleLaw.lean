@@ -46,9 +46,12 @@ theorem integral_sqrt_four_sub_sq_div_two_pi : ∫ x : ℝ, √(4 - x ^ 2) / (2 
 theorem isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi :
     IsProbabilityMeasure
       (volume.withDensity fun x : ℝ => ENNReal.ofReal (√(4 - x ^ 2) / (2 * Real.pi))) := by
+  have hint : Integrable fun x : ℝ => √(4 - x ^ 2) := by
+    simpa only [show (2 : ℝ) ^ 2 = 4 by norm_num] using
+      integrable_sqrt_sq_sub_sq (r := 2) (by norm_num)
   refine ⟨?_⟩
   rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
-    ← ofReal_integral_eq_lintegral_ofReal ((integrable_sqrt_sq_sub_sq (r := 2) (by norm_num)).div_const _)
+    ← ofReal_integral_eq_lintegral_ofReal (hint.div_const _)
       (Filter.Eventually.of_forall fun x => by positivity), integral_sqrt_four_sub_sq_div_two_pi]
   simp
 

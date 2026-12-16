@@ -2784,6 +2784,233 @@ there; the Wigner matrix itself (convergence to the semicircle law) belongs to t
 \emph{Differences} from the source are listed in the errata.
 \end{remark}
 
+\subsection*{3.2 The replica computation for the Wigner matrix}\label{sec:inference-zk:replica-wigner}
+
+Section~3.2 of the notes computes the Stieltjes transform of the Wigner matrix $A=(G+G^{\top})/\sqrt{2N}$ with the replica
+method. The formalized part is the exact algebra and the integrals that feed the formal steps (the $n\to0$ limit, the delta
+functions and the saddle point are not rigorous in the notes and are not formalized; see
+Remark~\ref{rem:inference-zk:replica-formal}). No separate name is introduced for the functional
+$\log\hat q-q\hat q-\lambda q-q^2/2$, for the potential $\Phi$, for the Wigner matrix or for the semicircle density: the
+statements use the explicit expressions.
+
+\begin{lemma}[The Gaussian integral with a positive-definite matrix; footnote~2]\label{lem:inference-zk:gaussian-posdef}
+  \lean{integral_exp_neg_half_dotProduct_mulVec_of_posDef,
+        integral_exp_neg_half_dotProduct_mulVec_div_sqrt_two_pi_pow,
+        integral_comp_toEuclideanCLM, map_toEuclideanCLM_volume,
+        half_dotProduct_mulVec_eq_half_normSq, normSq_toEuclideanCLM, normSq_sqrt_inv,
+        det_sqrt_sq, gaussianConstant}
+  \leanok
+\zksource{Chapter 3, Section~3.2.1, footnote~2}
+Let $M$ be a real symmetric positive-definite $n\times n$ matrix. Then
+\[
+\int_{\mathbb R^n}e^{-\frac12 z^{\top}Mz}\,dz=\sqrt{\frac{(2\pi)^n}{\det M}},\qquad
+\frac1{(2\pi)^{n/2}}\int_{\mathbb R^n}e^{-\frac12 z^{\top}Mz}\,dz=(\det M)^{-1/2}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Write $L=\sqrt M$ for the positive square root, so $\det L^{2}=\det M$ and $\tfrac12 z^{\top}Mz=\tfrac12\|Lz\|^2$.
+\emph{Step 1 (substitution).} The linear map $z\mapsto Lz$ rescales Lebesgue measure by $|\det L|^{-1}$,
+\[
+\int e^{-\frac12\|Lz\|^2}\,dz=|\det L|^{-1}\int e^{-\frac12\|y\|^2}\,dy .
+\]
+\emph{Step 2 (isotropic Gaussian).} Mathlib's \texttt{GaussianFourier.integral\_rexp\_neg\_mul\_sq\_norm} gives
+$\int e^{-\frac12\|y\|^2}dy=(2\pi)^{n/2}$.
+\emph{Step 3 (constant).} Since $|\det L|=\sqrt{\det M}$, the product is $\sqrt{(2\pi)^n/\det M}$; dividing by
+$(2\pi)^{n/2}$ gives the second form.
+\end{proof}
+
+\begin{theorem}[Averaging the replicas over the GOE]\label{thm:inference-zk:goe-replica-average}
+  \lean{SpinGlasses.integral_exp_neg_half_sum_dotProduct_symmetrize,
+        SpinGlasses.integral_exp_neg_half_sum_dotProduct_wigner,
+        sum_dotProduct_mulVec_symmetrize, sum_sq_sum_mul_eq_sum_dotProduct_sq,
+        integral_exp_sum_mul_gaussianReal, MeasureTheory.measurePreserving_curry_symm}
+  \leanok
+\zksource{Chapter 3, Section~3.2.1, the average before (3.4)}
+Let $\iota$ and $\kappa$ be finite types, $G=(G_{ij})_{i,j\in\iota}$ with independent standard Gaussian entries,
+$\sigma\in\mathbb R$, $A_{ij}=\sigma(G_{ij}+G_{ji})$ and $x^a\in\mathbb R^{\iota}$ for $a\in\kappa$. Then
+\[
+\mathbb E\exp\Bigl(-\frac12\sum_{a}x^a\cdot Ax^a\Bigr)=\exp\Bigl(\frac{\sigma^2}{2}\sum_{a,b}(x^a\cdot x^b)^2\Bigr).
+\]
+For $\iota=\{1,\dots,N\}$ and the Wigner scaling $\sigma=1/\sqrt{2N}$ this is
+$\exp\bigl(\frac N4\sum_{a,b}(x^a\cdot x^b/N)^2\bigr)$, as printed in the notes.
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $s_{ij}=\sum_a x^a_ix^a_j$, which is symmetric in $(i,j)$.
+\emph{Step 1 (linear form).} Since $s$ is symmetric,
+\[
+-\frac12\sum_a x^a\cdot Ax^a=-\sigma\sum_{i,j}s_{ij}G_{ij}.
+\]
+\emph{Step 2 (independent entries).} The matrix $G$ with the iterated product measure is transported to the flat product
+measure on $\iota\times\iota$ by uncurrying (\texttt{measurePreserving\_curry\_symm}), and
+$\mathbb E\exp(\sum_e c_eg_e)=\exp(\sum_e c_e^2/2)$ for independent standard Gaussians, so the average is
+$\exp(\frac{\sigma^2}2\sum_{i,j}s_{ij}^2)$.
+\emph{Step 3 (Gram sum).} $\sum_{i,j}s_{ij}^2=\sum_{a,b}(x^a\cdot x^b)^2$ by expanding the square and exchanging the sums.
+\emph{Step 4 (Wigner scaling).} For $\sigma^2=1/(2N)$ the exponent is $\frac1{4N}\sum_{a,b}(x^a\cdot x^b)^2
+=\frac N4\sum_{a,b}(x^a\cdot x^b/N)^2$.
+\end{proof}
+
+\begin{proposition}[The replica symmetric ansatz]\label{prop:inference-zk:rs-ansatz}
+  \lean{SpinGlasses.replicaSymmetric_potential, sum_filter_le_diagonal_mul_diagonal,
+        sum_diagonal_apply_self, sum_sq_diagonal_apply,
+        integral_exp_neg_half_mul_sq_div_sqrt_two_pi,
+        integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow,
+        log_integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow}
+  \leanok
+\zksource{Chapter 3, Section~3.2.2, the ansatz and $\Psi_x(\hat q)$}
+For $q^{ab}=\delta^{ab}q$ and $\hat q^{ab}=-\frac12\delta^{ab}\hat q$ on $n$ replicas,
+\[
+\sum_{a\le b}\hat q^{ab}q^{ab}=-\frac n2\hat qq,\qquad\sum_aq^{aa}=nq,\qquad\sum_{a,b}(q^{ab})^2=nq^2 ,
+\]
+and for $\hat q>0$
+\[
+\Psi_x(\hat q)=\log\int\prod_{a=1}^{n}\frac{dx^a}{\sqrt{2\pi}}\,e^{-\frac{\hat q}2\sum_a(x^a)^2}=-\frac n2\log\hat q .
+\]
+Consequently
+$-\sum_{a\le b}\hat q^{ab}q^{ab}+\frac\lambda2\sum_aq^{aa}+\frac14\sum_{a,b}(q^{ab})^2+\Psi_x(\hat q)
+=-\frac n2\bigl(\log\hat q-q\hat q-\lambda q-\frac{q^2}2\bigr)$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (sums).} Only the diagonal terms of the diagonal matrices survive in each sum.
+\emph{Step 2 (Gaussian integral).} The one-dimensional integral is $\hat q^{-1/2}$ by
+$\int e^{-bx^2}=\sqrt{\pi/b}$ with $b=\hat q/2$. The integral over any finite product of coordinates is the product of the
+one-dimensional ones (Fubini for the product measure), so its logarithm is $-\frac n2\log\hat q$.
+\emph{Step 3 (assembling).} Substituting the three sums and $\Psi_x$ gives the displayed identity.
+\end{proof}
+
+\begin{proposition}[The saddle point equations]\label{prop:inference-zk:rs-saddle}
+  \lean{SpinGlasses.hasDerivAt_replicaSymmetric_functional_left,
+        SpinGlasses.hasDerivAt_replicaSymmetric_functional_right,
+        SpinGlasses.replicaSymmetric_functional_stationary_iff,
+        sq_add_mul_add_one_eq_zero_iff, sq_add_mul_add_one_ne_zero}
+  \leanok
+\zksource{Chapter 3, Section~3.2.2, the saddle point equations and $q^{\star}_{\pm}$}
+Let $f(q,\hat q)=\log\hat q-q\hat q-\lambda q-q^2/2$. Then $\partial_qf=-\hat q-\lambda-q$ and, for $\hat q\ne0$,
+$\partial_{\hat q}f=\hat q^{-1}-q$. For $q\ne0$ both vanish if and only if $\hat q=1/q$ and $q^2+\lambda q+1=0$,
+equivalently $1/q+q+\lambda=0$. The real solutions of $q^2+\lambda q+1=0$ are
+$q=\frac{-\lambda\pm\sqrt{\lambda^2-4}}2$ when $|\lambda|\ge2$, and there are none when $|\lambda|<2$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (derivatives).} Differentiate the three terms of $f$ in each variable.
+\emph{Step 2 (stationarity).} The second equation gives $\hat q=1/q$; substituting into the first and multiplying by $q$
+gives $q^2+\lambda q+1=0$; the converse is the same computation backwards.
+\emph{Step 3 (roots).} The quadratic formula with discriminant $\lambda^2-4$ gives the roots; for $|\lambda|<2$,
+$q^2+\lambda q+1=(q+\lambda/2)^2+1-\lambda^2/4>0$.
+\end{proof}
+
+\begin{theorem}[Envelope theorem: the Stieltjes transform is the saddle point]\label{thm:inference-zk:rs-envelope}
+  \lean{SpinGlasses.hasDerivAt_extremum_of_stationary,
+        SpinGlasses.hasDerivAt_extremum_stieltjes_root}
+  \leanok
+  \uses{prop:inference-zk:rs-saddle}
+\zksource{Chapter 3, Section~3.2.2, $\lim\mathbb E S_{A_N}(\lambda)=-\partial_\lambda(\cdot)=q^{\star}$}
+Let $q$ be differentiable at $\lambda$ with $q(\lambda)\ne0$ and $1/q(\lambda)+q(\lambda)+\lambda=0$. Then
+$g(l)=f_l(q(l),1/q(l))=\log q(l)^{-1}-1-l\,q(l)-q(l)^2/2$ has $g'(\lambda)=-q(\lambda)$. In particular, for
+$\lambda<-2$ and $q(l)=\frac{-l-\sqrt{l^2-4}}2>0$, the extremal value of the replica symmetric functional has derivative
+$-q(\lambda)$, so that $-\partial_\lambda g=q$ is the Stieltjes transform by (3.2).
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (chain rule).} Differentiating $g$ with the product, inverse, logarithm and power rules gives
+\[
+g'(\lambda)=-q(\lambda)-q'(\lambda)\Bigl(\frac1{q(\lambda)}+\lambda+q(\lambda)\Bigr).
+\]
+\emph{Step 2 (stationarity).} The bracket vanishes by assumption, so $q'$ drops out and $g'(\lambda)=-q(\lambda)$.
+\emph{Step 3 (the root).} For $\lambda<-2$ the function $l\mapsto\sqrt{l^2-4}$ is differentiable at $\lambda$, $q(\lambda)>0$
+because $\sqrt{\lambda^2-4}<-\lambda$, and $q(\lambda)$ solves $q^2+\lambda q+1=0$ by
+Proposition~\ref{prop:inference-zk:rs-saddle}.
+\end{proof}
+
+\begin{proposition}[The product of the two principal square roots on the real line]\label{prop:inference-zk:sqrt-boundary}
+  \lean{continuousWithinAt_cpow_inv_two, ofReal_cpow_inv_two_of_nonneg, ofReal_cpow_inv_two_of_neg,
+        SpinGlasses.cpow_mul_cpow_ofReal_of_two_le,
+        SpinGlasses.cpow_mul_cpow_ofReal_of_le_neg_two,
+        SpinGlasses.im_cpow_mul_cpow_ofReal,
+        SpinGlasses.sq_add_mul_add_one_eq_zero_of_cpow}
+  \leanok
+\zksource{Chapter 3, Section~3.2.3, the two cases $|\lambda|>2$ and $|\lambda|<2$}
+Write $w^{1/2}$ for the principal square root, $r(z)=(z-2)^{1/2}(z+2)^{1/2}$ and $q(z)=(-z+r(z))/2$. Then
+$q(z)^2+zq(z)+1=0$ for every $z\in\mathbb C$. For real $x$,
+\[
+r(x)=\sqrt{x^2-4}\ (x\ge2),\qquad r(x)=-\sqrt{x^2-4}\ (x\le-2),\qquad\operatorname{Im}r(x)=\sqrt{4-x^2}\ \text{for all }x,
+\]
+where $\sqrt{\cdot}$ of a negative number is $0$. The map $w\mapsto w^{1/2}$ is continuous on the closed upper half plane.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the equation).} $(w^{1/2})^2=w$, so $r(z)^2=(z-2)(z+2)=z^2-4$, and then
+$q^2+zq+1=\frac14\bigl(r^2-(z^2-4)\bigr)=0$.
+\emph{Step 2 (real arguments).} For $t\ge0$, $t^{1/2}=\sqrt t$; for $t<0$, $t^{1/2}=i\sqrt{-t}$ (the argument of $t$ is $\pi$).
+For $x\ge2$ both factors are real and nonnegative, so $r(x)=\sqrt{(x-2)(x+2)}$. For $x\le-2$ both are $i$ times a nonnegative
+real number, so $r(x)=i^2\sqrt{(2-x)(-2-x)}=-\sqrt{x^2-4}$. For $|x|<2$ exactly one factor is imaginary, and the product is
+$i\sqrt{(2-x)(2+x)}=i\sqrt{4-x^2}$.
+\emph{Step 3 (continuity).} Off the cut the power is continuous; at a point of the negative real axis approached from the upper
+half plane the logarithm tends to $\log|z|+i\pi$ (Mathlib's \texttt{continuousWithinAt\_log\_of\_re\_neg\_of\_im\_zero}), and
+$w^{1/2}=\exp(\frac12\log w)$ away from $0$.
+\end{proof}
+
+\begin{theorem}[From Stieltjes to the spectrum]\label{thm:inference-zk:spectrum-from-stieltjes}
+  \lean{SpinGlasses.continuousWithinAt_cpow_mul_cpow,
+        SpinGlasses.tendsto_inv_pi_mul_im_cpow_mul_cpow}
+  \leanok
+  \uses{prop:inference-zk:sqrt-boundary}
+\zksource{Chapter 3, Section~3.2.3, $\nu(\lambda)=\frac1\pi\lim_{\epsilon\to0}\Im S(\lambda+i\epsilon)$}
+For every real $\lambda$,
+\[
+\lim_{\varepsilon\to0^+}\frac1\pi\operatorname{Im}q(\lambda+i\varepsilon)=\frac{\sqrt{4-\lambda^2}}{2\pi},
+\]
+which is $0$ for $|\lambda|\ge2$ (including the edges $\lambda=\pm2$).
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (continuity up to the boundary).} Both factors $z\mapsto(z\mp2)^{1/2}$ are continuous on the closed upper half
+plane (Proposition~\ref{prop:inference-zk:sqrt-boundary}) because $z\mapsto z\mp2$ preserves it, so $q$ is continuous within
+$\{\operatorname{Im}z\ge0\}$ at every real point.
+\emph{Step 2 (the path).} $\varepsilon\mapsto\lambda+i\varepsilon$ tends to $\lambda$ within the closed upper half plane as
+$\varepsilon\to0^+$, so $\operatorname{Im}q(\lambda+i\varepsilon)\to\operatorname{Im}q(\lambda)=\frac12\operatorname{Im}r(\lambda)$.
+\emph{Step 3 (value).} By Proposition~\ref{prop:inference-zk:sqrt-boundary}, $\operatorname{Im}r(\lambda)=\sqrt{4-\lambda^2}$, which
+gives the limit; the notes' expansions of $\sqrt{(\lambda+i\epsilon)^2-4}$ for $|\lambda|>2$ and $|\lambda|<2$ are the two cases
+of Step~3 of Proposition~\ref{prop:inference-zk:sqrt-boundary}.
+\end{proof}
+
+\begin{proposition}[The semicircle law]\label{prop:inference-zk:semicircle-law}
+  \lean{integral_sqrt_sq_sub_sq, intervalIntegral_sqrt_sq_sub_sq, integrable_sqrt_sq_sub_sq,
+        sqrt_sq_sub_sq_eq_zero_of_notMem,
+        SpinGlasses.integral_sqrt_four_sub_sq, SpinGlasses.integral_sqrt_four_sub_sq_div_two_pi,
+        SpinGlasses.isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi}
+  \leanok
+\zksource{Chapter 3, Section~3.2.3, $\nu(\lambda)=\frac1{2\pi}\sqrt{4-\lambda^2}$ on $(-2,2)$}
+For $r>0$, $\int_{\mathbb R}\sqrt{r^2-x^2}\,dx=\pi r^2/2$ (the integrand is $0$ outside $[-r,r]$). In particular
+$\nu(x)=\frac{1}{2\pi}\sqrt{4-x^2}$ integrates to one, so $\nu(x)\,dx$ is a probability measure on $\mathbb R$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (rescaling).} Mathlib has $\int_{-1}^{1}\sqrt{1-x^2}\,dx=\pi/2$. Substituting $x=ru$,
+$\int_{-r}^{r}\sqrt{r^2-x^2}\,dx=r^2\int_{-1}^{1}\sqrt{1-u^2}\,du$.
+\emph{Step 2 (the tails).} Outside $[-r,r]$ the argument of the square root is negative, so the integrand is $0$ and the integral over
+$\mathbb R$ equals the integral over $[-r,r]$.
+\emph{Step 3 (normalization).} For $r=2$ the integral is $2\pi$; dividing by $2\pi$ gives mass one, and the density is nonnegative and
+integrable, so $\nu(x)\,dx$ is a probability measure.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~3.2]\label{rem:inference-zk:replica-wigner-comparison}
+\emph{Hypotheses.} Every statement above is exact; the matrices and integrals are over arbitrary finite index sets, and
+Theorem~\ref{thm:inference-zk:goe-replica-average} holds for any scale $\sigma$ and any number of replicas, the Wigner scaling
+$1/\sqrt{2N}$ being a corollary for $N\ne0$. Lemma~\ref{lem:inference-zk:gaussian-posdef} assumes positive definiteness, as the
+notes do, and omits the linear term $B^{\top}x$ of the displayed general formula, which is never used afterwards.
+\emph{Needed or removable.} Proposition~\ref{prop:inference-zk:rs-saddle} needs only $q\ne0$, not $\hat q\ne0$ (for $q\ne0$ the
+equation $\hat q^{-1}=q$ forces $\hat q\ne0$ in the real numbers). Theorem~\ref{thm:inference-zk:rs-envelope} holds for any
+differentiable branch of the root, not only the Stieltjes one, because the derivative of the branch drops out.
+\emph{Generalization.} The Gaussian integrals are stated for any finite index type; the positive-definite formula is in the
+repository's \texttt{ForMathlib} (moved there from the renormalization files) and is the single source for both the isotropic and
+the matrix case; the half disc area is stated for every radius.
+\emph{Differences} from the notes are in Remarks~\ref{rem:inference-zk:replica-formal},
+\ref{rem:inference-zk:wigner-root-choice} and \ref{rem:inference-zk:wigner-converse}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
@@ -3210,4 +3437,45 @@ The identity $\nu_A(\lambda)=\frac1\pi\lim\operatorname{Im}S_A(\lambda+i\epsilon
 for a finite matrix); Theorem~\ref{thm:inference-zk:matrix-stieltjes} states it against bounded continuous test functions. The formula
 $\partial_\lambda\log\det(A-\lambda\mathbf 1)$ needs $\lambda$ outside the spectrum, and for complex $\lambda$ the logarithm of
 the determinant has no global branch; the Lean statement uses the logarithmic derivative $\det'/\det$ instead.
+\end{remark}
+
+\begin{remark}[Section~3.2: the replica identity is formal, and what is exact]\label{rem:inference-zk:replica-formal}
+\zksource{Chapter 3, Section~3.2.1, (3.3)--(3.5)}
+\emph{Printed.} $\mathbb E\det(A_N-\lambda)^{-n/2}$ is written as the replica integral (3.3), then as the saddle point integral
+(3.5) with delta functions, and finally as $\exp(N\operatorname{extr}\Phi)$.
+\emph{Correct.} Only the disorder average is exact (Theorem~\ref{thm:inference-zk:goe-replica-average}) and the Gaussian
+determinant formula of footnote~2 requires $A_N-\lambda$ to be positive definite (Lemma~\ref{lem:inference-zk:gaussian-posdef}),
+which holds for $\lambda$ below the smallest eigenvalue. \emph{Reason.} For $n=1$ the left side of (3.3) is $+\infty$ with
+positive probability, since $A_N-\lambda$ fails to be positive definite for a Gaussian matrix with positive probability, and
+the right side $\int\exp(\lambda|x|^2/2+|x|^4/(4N))\,dx$ is $+\infty$ because of the quartic term, for every $\lambda$.
+Thus (3.3) holds as an identity of formal expressions, the delta functions, the saddle point and the limit $n\to0$
+are the non-rigorous steps, and the exact content lies in the averaged Gaussian integrals formalized here. The same
+statement holds for the replica symmetric reduction: Proposition~\ref{prop:inference-zk:rs-ansatz} is exact algebra, the
+extremization over $(q,\hat q)$ is formal. \emph{Lean names:} see the nodes cited.
+\end{remark}
+
+\begin{remark}[Section~3.2: which root is the Stieltjes transform]\label{rem:inference-zk:wigner-root-choice}
+\zksource{Chapter 3, Section~3.2.2 and 3.2.3, ``only one of them will be the correct one''}
+\emph{Printed.} The saddle point has two roots $q^{\star}_{\pm}=(-\lambda\pm\sqrt{\lambda^2-4})/2$, and the choice is made at the
+end, ``finally choosing the correct replica solution to be the $+$ to have a positive distribution''.
+\emph{Correct.} The root that is the Stieltjes transform $-\frac1N\sum_i(\lambda-\lambda_i)^{-1}$ at a real $\lambda$ to the left of
+the spectrum is $(-\lambda-\sqrt{\lambda^2-4})/2$, which is positive and tends to $0$ as $\lambda\to-\infty$ (Theorem~\ref{thm:inference-zk:rs-envelope}); the
+sign printed as $+$ refers to the branch of the square root in the upper half plane, namely
+$q(z)=(-z+(z-2)^{1/2}(z+2)^{1/2})/2$, whose value at real $\lambda\le-2$ is $(-\lambda-\sqrt{\lambda^2-4})/2$ and at
+$\lambda\ge2$ is $(-\lambda+\sqrt{\lambda^2-4})/2$ (Proposition~\ref{prop:inference-zk:sqrt-boundary}). \emph{Reason.} The principal
+root of $z^2-4$ jumps across the imaginary axis, while the product of the two principal roots is analytic off $(-\infty,2]$;
+the notes' ``$\pm$'' with $\sqrt{\cdot}$ of a real number conflates the two. \emph{Lean names:}
+\texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_two\_le}, \texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_le\_neg\_two}.
+\end{remark}
+
+\begin{remark}[Section~3.2.3: only the inversion direction is formalized]\label{rem:inference-zk:wigner-converse}
+\zksource{Chapter 3, Section~3.2.3}
+Theorem~\ref{thm:inference-zk:spectrum-from-stieltjes} shows that the closed form $q(z)$ has boundary values
+$\frac1\pi\operatorname{Im}q(\lambda+i0)=\frac1{2\pi}\sqrt{4-\lambda^2}$, and Proposition~\ref{prop:inference-zk:semicircle-law}
+that this is a probability density. That the function $q$ \emph{is} the Stieltjes transform of this density, that is
+$\int\frac{\sqrt{4-x^2}}{2\pi(x-z)}\,dx=q(z)$ for $\operatorname{Im}z>0$, and that the empirical spectral measures of Wigner matrices
+converge to it, are not formalized: the first is a contour integral not used by the notes, the second is the convergence
+theorem the replica computation only motivates (the notes assume self-averaging). The notes' expansions
+$\sqrt{(\lambda+i\epsilon)^2-4}\approx\ldots$ are replaced by continuity of the principal roots up to the real axis, which gives the
+limit at every real $\lambda$ including the edges $\pm2$ (where the notes' two cases do not apply).
 \end{remark}
