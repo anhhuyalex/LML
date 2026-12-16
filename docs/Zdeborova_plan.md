@@ -688,6 +688,11 @@ Lean, all without `sorry`:
 
 Blueprint: subsection "3.3 The cavity method" and two errata remarks.
 
-Open (not formalized, stated in `rem:inference-zk:cavity-scope`): self-averaging of
-`N⁻¹ Tr R_N`, exchangeability of the diagonal entries, the `N/(N+1)` variance rescaling, and
-stability of the recursion under vanishing errors.
+Stability under vanishing errors is also done (`ForMathlib/Topology/PseudoOrbit.lean` for a
+general pseudometric space, `Complex.tendsto_of_tendsto_add_neg_inv_add` for the recursion): if
+`Im s_N ≥ 0` and `s_{N+1} + (z + s_N)⁻¹ → 0` then `s_N` converges to the Stieltjes root.
+
+Open (not formalized, stated in `rem:inference-zk:cavity-scope`): that the errors do tend to `0`
+for `s_N = E S_{A_N}(z)`, which needs (i) self-averaging of `N⁻¹ Tr R_N` (Gaussian Poincaré on
+the entries), (ii) exchangeability of the diagonal entries, (iii) the `N/(N+1)` rescaling. This
+is the next step toward a full convergence theorem for the semicircle law.

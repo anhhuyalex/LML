@@ -32,4 +32,19 @@ theorem measurePreserving_pi_comp_injective_of_ne {R R' X : Type*} [Fintype R] [
       (Measure.pi fun r : R => μ (ρ r)) :=
   ⟨by fun_prop, Measure.map_pi_comp_injective μ hρ⟩
 
+/-- **Splitting along an injection:** the coordinates `φ a` and the remaining coordinates of a
+vector with independent entries are independent, with the product laws. -/
+theorem measurePreserving_pi_comp_prod_compl {α β X : Type*} [Fintype α] [Fintype β]
+    [MeasurableSpace X] (μ : β → Measure X) [∀ b, IsProbabilityMeasure (μ b)] {φ : α → β}
+    (hφ : Function.Injective φ) [DecidablePred (· ∈ Set.range φ)] :
+    MeasurePreserving (fun x : β → X => (fun a => x (φ a), fun b : {b // b ∉ Set.range φ} => x b.1))
+      (Measure.pi μ)
+      ((Measure.pi fun a => μ (φ a)).prod
+        (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1)) := by
+  have h1 := measurePreserving_piEquivPiSubtypeProd μ (· ∈ Set.range φ)
+  have h2 := measurePreserving_pi_comp_injective_of_ne
+    (fun b : {b // b ∈ Set.range φ} => μ b.1) (ρ := fun a => ⟨φ a, a, rfl⟩)
+    fun _ _ h => hφ (Subtype.ext_iff.1 h)
+  exact (h2.prod (MeasurePreserving.id _)).comp h1
+
 end MeasureTheory

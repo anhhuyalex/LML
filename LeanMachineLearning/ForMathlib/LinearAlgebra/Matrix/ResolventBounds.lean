@@ -156,4 +156,11 @@ theorem im_trace_inv_nonneg (hA : A.IsHermitian) (hz : 0 < z.im) :
     rw [hA.im_inv_apply_self hz.ne' k]
     exact mul_nonneg hz.le (Finset.sum_nonneg fun i _ => sq_nonneg _)
 
+/-- Adding a nonnegative multiple of the trace of the resolvent to `z` does not decrease the
+imaginary part: `Im z ≤ Im (z + c tr (A - z)⁻¹)`. -/
+theorem le_im_add_ofReal_mul_trace_inv (hA : A.IsHermitian) (hz : 0 < z.im) {c : ℝ}
+    (hc : 0 ≤ c) : z.im ≤ (z + c * ((A - z • 1)⁻¹).trace).im := by
+  rw [Complex.add_im, Complex.im_ofReal_mul]
+  exact le_add_of_nonneg_right (mul_nonneg hc (hA.im_trace_inv_nonneg hz))
+
 end Matrix.IsHermitian

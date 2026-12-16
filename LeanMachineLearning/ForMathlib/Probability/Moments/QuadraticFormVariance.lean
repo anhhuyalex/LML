@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Function.L2Space
+public import Mathlib.Analysis.Complex.Basic
 
 /-!
 # The variance of a quadratic form in independent coordinates
@@ -16,7 +17,8 @@ For `x` with independent coordinates of law `ν`, centred, of unit variance and 
 
 `E (∑ᵢⱼ Cᵢⱼ (xᵢ xⱼ - δᵢⱼ))² = ∑ᵢⱼ Cᵢⱼ (Cᵢⱼ + Cⱼᵢ) + (μ₄ - 3) ∑ᵢ Cᵢᵢ²`,
 
-hence it is at most `(2 + (μ₄ - 3)₊) ‖C‖_F²`. No Gaussianity is used.
+hence it is at most `(2 + (μ₄ - 3)₊) ‖C‖_F²`; the bound also holds for complex `C`. No Gaussianity
+is used.
 -/
 
 @[expose] public section
@@ -264,5 +266,62 @@ theorem integral_sq_quadForm_sub_trace_le_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
     simp only [mul_add, sq, Finset.sum_add_distrib]
   rw [hsplit]
   linarith
+
+/-- A centred quadratic form in independent coordinates with finite fourth moments is
+square-integrable. -/
+theorem memLp_quadForm_pi (h4 : ∀ i, MemLp (fun y => y) 4 (ν i))
+    (C : Matrix ι ι ℝ) :
+    MemLp (fun x : ι → ℝ => ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0))
+      2 (Measure.pi ν) := by
+  have : ENNReal.HolderTriple 4 4 2 := ⟨by
+    rw [show (4 : ℝ≥0∞) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
+      ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
+  refine memLp_finsetSum _ fun p _ => (MemLp.sub ?_ (memLp_const _)).const_mul _
+  exact (memLp_eval_pi p.1 (h4 p.1)).fun_mul (memLp_eval_pi p.2 (h4 p.2))
+
+/-- **The variance bound for complex coefficients:**
+`E ‖∑ Cᵢⱼ (xᵢ xⱼ - δᵢⱼ)‖² ≤ (2 + κ) ∑ ‖Cᵢⱼ‖²`, together with the square integrability. -/
+theorem integral_norm_sq_quadForm_sub_trace_le_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
+    (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1) (h4 : ∀ i, MemLp (fun y => y) 4 (ν i))
+    {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ i, ∫ y, y ^ 4 ∂ν i ≤ 3 + κ) (C : Matrix ι ι ℂ) :
+    MemLp (fun x : ι → ℝ => ∑ p : ι × ι,
+        C p.1 p.2 * ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ)) 2 (Measure.pi ν) ∧
+      ∫ x : ι → ℝ, ‖∑ p : ι × ι,
+          C p.1 p.2 * ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ)‖ ^ 2
+          ∂(Measure.pi ν) ≤ (2 + κ) * ∑ i, ∑ j, ‖C i j‖ ^ 2 := by
+  set S : (ι → ℝ) → ℂ := fun x =>
+    ∑ p : ι × ι, C p.1 p.2 * ((x p.1 * x p.2 - if p.1 = p.2 then 1 else 0 : ℝ) : ℂ) with hS
+  set Cre : Matrix ι ι ℝ := Matrix.of fun i j => (C i j).re
+  set Cim : Matrix ι ι ℝ := Matrix.of fun i j => (C i j).im
+  have hre := memLp_quadForm_pi h4 Cre
+  have him := memLp_quadForm_pi h4 Cim
+  have hSsq : ∀ x, ‖S x‖ ^ 2 =
+      (∑ p : ι × ι, Cre p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) ^ 2 +
+        (∑ p : ι × ι, Cim p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) ^ 2 := fun x => by
+    have hr : (S x).re = ∑ p : ι × ι,
+        Cre p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0) := by
+      simp only [hS, Complex.re_sum, Complex.re_mul_ofReal, Cre, Matrix.of_apply]
+    have hi : (S x).im = ∑ p : ι × ι,
+        Cim p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0) := by
+      simp only [hS, Complex.im_sum, Complex.im_mul_ofReal, Cim, Matrix.of_apply]
+    rw [Complex.sq_norm, Complex.normSq_apply, hr, hi]
+    ring
+  have hSm : Measurable S := by
+    simp only [hS]
+    fun_prop
+  refine ⟨(memLp_two_iff_integrable_sq_norm hSm.aestronglyMeasurable).2 ?_, ?_⟩
+  · exact (hre.integrable_sq.add him.integrable_sq).congr
+      (Filter.Eventually.of_forall fun x => (hSsq x).symm)
+  · refine (integral_congr_ae (Filter.Eventually.of_forall hSsq)).trans_le ?_
+    rw [integral_add hre.integrable_sq him.integrable_sq]
+    refine (add_le_add (integral_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom Cre)
+      (integral_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom Cim)).trans_eq ?_
+    rw [← mul_add, ← Finset.sum_add_distrib]
+    congr 1
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_add_distrib]
+    refine Finset.sum_congr rfl fun j _ => ?_
+    rw [Complex.sq_norm, Complex.normSq_apply]
+    simp only [Cre, Cim, Matrix.of_apply, sq]
 
 end ProbabilityTheory

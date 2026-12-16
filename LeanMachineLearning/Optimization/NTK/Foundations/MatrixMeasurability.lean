@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
 public import LeanMachineLearning.Optimization.NTK.Foundations.MatrixUtil
 
 /-!
@@ -82,20 +83,6 @@ lemma measurable_mulVec [Fintype p] {A : Z → Matrix n p ℝ} {v : Z → p → 
     (measurable_matrix_entry hA i k).mul (measurable_vec_entry hv k)
 
 end measurability
-
-section inverse
-
-/-- The matrix inverse is measurable (it is `det⁻¹ • adjugate`, with the convention `0⁻¹ = 0`). -/
-@[fun_prop]
-lemma measurable_matrix_nonsing_inv {n : Type*} [Fintype n] [DecidableEq n] :
-    Measurable fun A : Matrix n n ℝ => A⁻¹ := by
-  have h : (fun A : Matrix n n ℝ => A⁻¹) = fun A => (A.det)⁻¹ • A.adjugate := by
-    funext A; rw [Matrix.inv_def, Ring.inverse_eq_inv']
-  rw [h]
-  exact (measurable_inv.comp (continuous_id.matrix_det).measurable).smul
-    (continuous_id.matrix_adjugate).measurable
-
-end inverse
 
 section orthogonal
 

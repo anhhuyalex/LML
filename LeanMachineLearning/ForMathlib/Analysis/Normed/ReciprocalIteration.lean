@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Topology.PseudoOrbit
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Polynomial.Basic
@@ -155,5 +156,186 @@ theorem tendsto_of_eq_neg_inv_add_of_im_pos {z p : ℂ} (hp : p ^ 2 + z * p + 1 
     linarith [him n]
   · rw [h, inv_im] at h0
     exact absurd h0 (not_le.2 (div_neg_of_neg_of_pos (neg_neg_of_pos hpim) (normSq_pos.2 hp0)))
+
+/-- **Stability of the fixed-point equation:** in the closed upper half plane, the distance to the
+root `p` with `0 < Im p` is controlled by the defect `s + (z + s)⁻¹`. -/
+theorem norm_sub_le_mul_norm_add_neg_inv_add {z p s : ℂ} (hp : p ^ 2 + z * p + 1 = 0)
+    (hz : 0 < z.im) (hpim : 0 < p.im) (hs : 0 ≤ s.im) :
+    ‖s - p‖ ≤ (1 + ‖p‖ / (-(p⁻¹).im)) * ‖s + (z + s)⁻¹‖ := by
+  have hp0 : p ≠ 0 := fun h => by simp [h] at hp
+  have hc : 0 < -(p⁻¹).im := by
+    rw [inv_im, neg_div, neg_neg]
+    exact div_pos hpim (normSq_pos.2 hp0)
+  have hsub : -(p⁻¹).im ≤ ‖s - p⁻¹‖ := by
+    refine le_trans ?_ (im_le_norm _)
+    rw [sub_im]
+    linarith
+  have h1 : z + s ≠ 0 := fun h => by
+    have := congrArg im h
+    rw [add_im, zero_im] at this
+    linarith
+  have h2 : s - p⁻¹ ≠ 0 := norm_pos_iff.1 (hc.trans_le hsub)
+  have hzp : z = -p - p⁻¹ := by
+    field_simp
+    linear_combination hp
+  have hfac : (s + (z + s)⁻¹) * (z + s) = (s - p) * (s - p⁻¹) := by
+    rw [add_mul, inv_mul_cancel₀ h1, hzp]
+    field_simp
+    ring
+  have hzs : ‖z + s‖ ≤ (1 + ‖p‖ / (-(p⁻¹).im)) * ‖s - p⁻¹‖ := by
+    have h3 : z + s = (s - p⁻¹) - p := by rw [hzp]; ring
+    have h4 : ‖p‖ ≤ ‖p‖ / (-(p⁻¹).im) * ‖s - p⁻¹‖ := by
+      rw [div_mul_eq_mul_div, le_div_iff₀ hc]
+      exact mul_le_mul_of_nonneg_left hsub (norm_nonneg p)
+    rw [h3, add_mul, one_mul]
+    exact (norm_sub_le _ _).trans (add_le_add_right h4 _)
+  refine le_of_mul_le_mul_right ?_ (norm_pos_iff.2 h2)
+  calc ‖s - p‖ * ‖s - p⁻¹‖ = ‖s + (z + s)⁻¹‖ * ‖z + s‖ := by
+        rw [← norm_mul, ← norm_mul, hfac]
+    _ ≤ ‖s + (z + s)⁻¹‖ * ((1 + ‖p‖ / (-(p⁻¹).im)) * ‖s - p⁻¹‖) :=
+        mul_le_mul_of_nonneg_left hzs (norm_nonneg _)
+    _ = (1 + ‖p‖ / (-(p⁻¹).im)) * ‖s + (z + s)⁻¹‖ * ‖s - p⁻¹‖ := by ring
+
+/-- On a bounded part of the closed upper half plane the iterates of `s ↦ -(z + s)⁻¹` converge
+uniformly to the root with `0 < Im p`. -/
+theorem tendstoUniformlyOn_iterate_neg_inv_add {z p : ℂ} (hp : p ^ 2 + z * p + 1 = 0)
+    (hz : 0 < z.im) (hpim : 0 < p.im) (B : ℝ) :
+    TendstoUniformlyOn (fun n => (fun s => -(z + s)⁻¹)^[n]) (fun _ => p) atTop
+      {s : ℂ | 0 ≤ s.im ∧ ‖s‖ ≤ B} := by
+  have hp0 : p ≠ 0 := fun h => by simp [h] at hp
+  have hp1 := norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim
+  have hpinv : (p⁻¹).im < 0 := by
+    rw [inv_im]
+    exact div_neg_of_neg_of_pos (neg_neg_of_pos hpim) (normSq_pos.2 hp0)
+  set f : ℂ → ℂ := fun s => -(z + s)⁻¹
+  have hmaps : ∀ s : ℂ, 0 ≤ s.im → 0 ≤ (f s).im := fun s hs => by
+    simp only [f, neg_im, inv_im, neg_div, neg_neg]
+    exact div_nonneg (by rw [add_im]; linarith) (normSq_nonneg _)
+  have horb : ∀ s : ℂ, 0 ≤ s.im → ∀ n, 0 ≤ (f^[n] s).im := fun s hs n => by
+    induction n with
+    | zero => exact hs
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      exact hmaps _ ih
+  have hsub : ∀ s : ℂ, 0 ≤ s.im → -(p⁻¹).im ≤ ‖s - p⁻¹‖ := fun s hs => by
+    refine le_trans ?_ (im_le_norm _)
+    rw [sub_im]
+    linarith
+  set c : ℝ := -(p⁻¹).im with hc
+  have hc0 : 0 < c := by simpa [hc] using hpinv
+  set C : ℝ := (B + ‖p‖) / c
+  set u : ℂ → ℂ := fun s => (s - p) / (s - p⁻¹)
+  have hne : ∀ s : ℂ, 0 ≤ s.im → s - p⁻¹ ≠ 0 := fun s hs =>
+    norm_pos_iff.1 (hc0.trans_le (hsub s hs))
+  have hstep : ∀ s : ℂ, 0 ≤ s.im → u (f s) = p ^ 2 * u s := fun s hs => by
+    have h1 : z + s ≠ 0 := fun h => by
+      have := congrArg im h
+      rw [add_im, zero_im] at this
+      linarith
+    have h2 := hne s hs
+    have hstep' : ∀ q : ℂ, q ^ 2 + z * q + 1 = 0 → f s - q = -q * (s - q) / (z + s) :=
+      fun q hq => by
+        simp only [f]
+        rw [eq_div_iff h1, sub_mul, neg_mul, inv_mul_cancel₀ h1]
+        linear_combination -hq
+    have hp' : p⁻¹ ^ 2 + z * p⁻¹ + 1 = 0 := by
+      field_simp
+      linear_combination hp
+    simp only [u]
+    rw [hstep' p hp, hstep' p⁻¹ hp']
+    field_simp
+  have hiter : ∀ s : ℂ, 0 ≤ s.im → ∀ n, u (f^[n] s) = (p ^ 2) ^ n * u s := fun s hs n => by
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', hstep _ (horb s hs n), ih, pow_succ']
+      ring
+  rw [Metric.tendstoUniformlyOn_iff]
+  intro ε hε
+  have hlim : Tendsto (fun n => (‖p‖ ^ 2) ^ n * C) atTop (𝓝 0) := by
+    have h2 : ‖p‖ ^ 2 < 1 := pow_lt_one₀ (norm_nonneg p) hp1 two_ne_zero
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sq_nonneg ‖p‖) h2).mul_const C
+  have hsmall : ∀ᶠ n in atTop, (‖p‖ ^ 2) ^ n * C < min (1 / 2) (ε / (2 * (‖p - p⁻¹‖ + 1))) :=
+    hlim.eventually_lt_const (lt_min (by norm_num) (by positivity))
+  filter_upwards [hsmall] with n hn s hs
+  obtain ⟨hsim, hsB⟩ := hs
+  have hu : ‖u (f^[n] s)‖ ≤ (‖p‖ ^ 2) ^ n * C := by
+    rw [hiter s hsim, norm_mul, norm_pow, norm_pow]
+    refine mul_le_mul_of_nonneg_left ?_ (by positivity)
+    simp only [u, norm_div, C]
+    exact div_le_div₀ (by linarith [norm_nonneg s, norm_nonneg p]) ((norm_sub_le _ _).trans
+      (add_le_add_left hsB _)) hc0 (hsub s hsim)
+  have h12 : ‖u (f^[n] s)‖ < 1 / 2 := hu.trans_lt (hn.trans_le (min_le_left _ _))
+  have hden : (1 / 2 : ℝ) ≤ ‖1 - u (f^[n] s)‖ := by
+    have := norm_sub_norm_le (1 : ℂ) (u (f^[n] s))
+    rw [norm_one] at this
+    linarith
+  have hsolve : f^[n] s - p = u (f^[n] s) * (p - p⁻¹) / (1 - u (f^[n] s)) := by
+    have h2 := hne _ (horb s hsim n)
+    have h3 : u (f^[n] s) * (f^[n] s - p⁻¹) = f^[n] s - p := div_mul_cancel₀ _ h2
+    rw [eq_div_iff (norm_pos_iff.1 (lt_of_lt_of_le (by norm_num) hden))]
+    linear_combination -h3
+  rw [dist_comm, dist_eq_norm, hsolve, norm_div, norm_mul, div_lt_iff₀ (by linarith)]
+  have h13 : ‖u (f^[n] s)‖ < ε / (2 * (‖p - p⁻¹‖ + 1)) :=
+    hu.trans_lt (hn.trans_le (min_le_right _ _))
+  calc ‖u (f^[n] s)‖ * ‖p - p⁻¹‖
+      ≤ ε / (2 * (‖p - p⁻¹‖ + 1)) * ‖p - p⁻¹‖ :=
+        mul_le_mul_of_nonneg_right h13.le (norm_nonneg _)
+    _ < ε / 2 := by
+        rw [div_mul_eq_mul_div, div_lt_div_iff₀ (by positivity) two_pos]
+        nlinarith [norm_nonneg (p - p⁻¹)]
+    _ ≤ ε * ‖1 - u (f^[n] s)‖ := by
+        rw [div_eq_mul_one_div]
+        exact mul_le_mul_of_nonneg_left hden hε.le
+
+/-- **The cavity recursion is stable under vanishing errors:** if `Im sₙ ≥ 0` and
+`sₙ₊₁ + (z + sₙ)⁻¹ → 0`, then `sₙ` converges to the root of `p² + z p + 1 = 0` with `0 < Im p`. -/
+theorem tendsto_of_tendsto_add_neg_inv_add {z p : ℂ} (hp : p ^ 2 + z * p + 1 = 0)
+    (hz : 0 < z.im) (hpim : 0 < p.im) {s : ℕ → ℂ} (hsim : ∀ n, 0 ≤ (s n).im)
+    (herr : Tendsto (fun n => s (n + 1) + (z + s n)⁻¹) atTop (𝓝 0)) : Tendsto s atTop (𝓝 p) := by
+  set f : ℂ → ℂ := fun s => -(z + s)⁻¹
+  have hzs : ∀ w : ℂ, 0 ≤ w.im → z.im ≤ ‖z + w‖ := fun w hw => by
+    refine le_trans ?_ (im_le_norm _)
+    rw [add_im]
+    linarith
+  have hfle : ∀ w : ℂ, 0 ≤ w.im → ‖f w‖ ≤ (z.im)⁻¹ := fun w hw => by
+    simp only [f, norm_neg, norm_inv]
+    exact inv_anti₀ hz (hzs w hw)
+  obtain ⟨E, hE⟩ := (Metric.isBounded_range_of_tendsto _ herr).exists_norm_le
+  set B : ℝ := max (‖s 0‖) (E + (z.im)⁻¹)
+  set K : Set ℂ := {w : ℂ | 0 ≤ w.im ∧ ‖w‖ ≤ B}
+  have hsK : ∀ n, s n ∈ K := by
+    intro n
+    refine ⟨hsim n, ?_⟩
+    cases n with
+    | zero => exact le_max_left _ _
+    | succ n =>
+      refine le_trans ?_ (le_max_right _ _)
+      have h1 := hE _ ⟨n, rfl⟩
+      have h2 : s (n + 1) = (s (n + 1) + (z + s n)⁻¹) + f (s n) := by simp [f]
+      rw [h2]
+      exact (norm_add_le _ _).trans (add_le_add h1 (hfle _ (hsim n)))
+  have hinvB : (z.im)⁻¹ ≤ B := by
+    have h0 : (0 : ℝ) ≤ E := (norm_nonneg _).trans (hE _ ⟨0, rfl⟩)
+    exact le_trans (by linarith) (le_max_right _ _)
+  have hmaps : Set.MapsTo f K K := fun w hw => by
+    refine ⟨?_, (hfle w hw.1).trans hinvB⟩
+    simp only [f, neg_im, inv_im, neg_div, neg_neg]
+    exact div_nonneg (by rw [add_im]; linarith [hw.1]) (normSq_nonneg _)
+  have hKc : IsCompact K := by
+    have h : K = {w : ℂ | 0 ≤ w.im} ∩ Metric.closedBall 0 B := by
+      ext w
+      simp [K]
+    rw [h]
+    exact (isCompact_closedBall 0 B).inter_left (isClosed_le continuous_const continuous_im)
+  have huc : UniformContinuousOn f K := by
+    refine hKc.uniformContinuousOn_of_continuous
+      ((continuousOn_const.add continuousOn_id).inv₀ fun w hw h => ?_).neg
+    exact (lt_of_lt_of_le hz (hzs w hw.1)).ne' (by simp [show z + w = 0 from h])
+  refine tendsto_of_tendsto_dist_succ huc hmaps
+    (tendstoUniformlyOn_iterate_neg_inv_add hp hz hpim B) hsK ?_
+  have h := herr.norm
+  rw [norm_zero] at h
+  exact h.congr fun n => by simp [f, dist_eq_norm, sub_neg_eq_add]
 
 end Complex

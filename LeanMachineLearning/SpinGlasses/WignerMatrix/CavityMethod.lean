@@ -5,8 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InvSubInv
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuadraticFormVariance
@@ -33,41 +32,6 @@ namespace SpinGlasses
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {A : Matrix ι ι ℂ} {z : ℂ}
   {ν : ι → Measure ℝ} [∀ i, IsProbabilityMeasure (ν i)]
-
-/-- **The corner entry of the bordered resolvent** (cofactor formula, Schur complement). -/
-theorem inv_fromBlocks_sub_smul_one_apply_inr (hA : A.IsHermitian) (hz : 0 < z.im) (a : ι → ℝ)
-    (d : ℝ) :
-    (fromBlocks A (replicateCol Unit fun i => (a i : ℂ)) (replicateRow Unit fun i => (a i : ℂ))
-        (of fun _ _ => (d : ℂ)) - z • 1)⁻¹ (Sum.inr ()) (Sum.inr ()) =
-      (d - z - (fun i => (a i : ℂ)) ⬝ᵥ (A - z • 1)⁻¹ *ᵥ (fun i => (a i : ℂ)))⁻¹ ∧
-    z.im ≤ ‖(d : ℂ) - z - (fun i => (a i : ℂ)) ⬝ᵥ (A - z • 1)⁻¹ *ᵥ (fun i => (a i : ℂ))‖ := by
-  set v : ι → ℂ := fun i => (a i : ℂ) with hv
-  have hstar : star v = v := by
-    funext i
-    simp [hv]
-  have him : 0 ≤ (v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ v).im := by
-    have h := hA.im_star_dotProduct_inv_mulVec hz.ne' v
-    rw [hstar] at h
-    rw [h]
-    exact mul_nonneg hz.le (Finset.sum_nonneg fun i _ => sq_nonneg _)
-  have hX : z.im ≤ ‖(d : ℂ) - z - v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ v‖ := by
-    refine le_trans ?_ (abs_im_le_norm _)
-    have : ((d : ℂ) - z - v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ v).im =
-        -(z.im + (v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ v).im) := by
-      rw [sub_im, sub_im, ofReal_im]
-      ring
-    rw [this, abs_neg, abs_of_nonneg (add_nonneg hz.le him)]
-    linarith
-  refine ⟨?_, hX⟩
-  have hM : fromBlocks A (replicateCol Unit v) (replicateRow Unit v) (of fun _ _ => (d : ℂ)) -
-      z • 1 = fromBlocks (A - z • 1) (replicateCol Unit v) (replicateRow Unit v)
-        (of fun _ _ => (d : ℂ) - z) := by
-    ext (i | i) (j | j) <;> simp [fromBlocks, Matrix.one_apply]
-  have hS : (d : ℂ) - z - v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ v ≠ 0 :=
-    norm_pos_iff.1 (hz.trans_le hX)
-  rw [hM]
-  exact inv_fromBlocks_replicate_apply_inr (k := Unit) (A - z • 1) v v ((d : ℂ) - z)
-    (hA.det_sub_smul_one_ne_zero hz.ne').isUnit hS
 
 /-- **The cavity estimate** (Zdeborová–Krzakala, Section 3.3): the corner entry of the resolvent
 of the bordered matrix is close in `L¹` to `(-z - σ² tr R)⁻¹`, `R = (A - z)⁻¹`. -/
@@ -100,65 +64,27 @@ theorem integral_norm_cavity_resolvent_sub_le (hA : A.IsHermitian) (hz : 0 < z.i
   have hXm : ∀ x, X x - m = d - (σ : ℂ) ^ 2 * S x := fun x => by
     simp only [hXdef, hm, hquad]
     ring
+  have hstar : ∀ x : ι → ℝ, star (fun i => ((σ * x i : ℝ) : ℂ)) =
+      fun i => ((σ * x i : ℝ) : ℂ) := fun x => funext fun i => Complex.conj_ofReal _
   have hXη : ∀ x, z.im ≤ ‖X x‖ := fun x =>
-    (inv_fromBlocks_sub_smul_one_apply_inr hA hz (fun i => σ * x i) d).2
+    le_trans (le_mul_of_one_le_right hz.le (le_add_of_nonneg_right
+      (Finset.sum_nonneg fun i _ => sq_nonneg _))) (hA.le_norm_bordered_schur hz (hstar x) d)
   have hmη : z.im ≤ ‖m‖ := by
-    refine le_trans ?_ (abs_im_le_norm _)
-    have htr := hA.im_trace_inv_nonneg hz
-    rw [← hR] at htr
-    have : m.im = -(z.im + σ ^ 2 * R.trace.im) := by
-      rw [hm, sub_im, neg_im, ← ofReal_pow, im_ofReal_mul]
-      ring
-    rw [this, abs_neg, abs_of_nonneg (add_nonneg hz.le (mul_nonneg (sq_nonneg _) htr))]
-    nlinarith [mul_nonneg (sq_nonneg σ) htr]
+    have h := hA.le_im_add_ofReal_mul_trace_inv hz (sq_nonneg σ)
+    rw [ofReal_pow, ← hR] at h
+    rw [hm, ← neg_add', norm_neg]
+    exact h.trans (im_le_norm _)
   -- square integrability of `S` and its variance bound
-  have hprod : ∀ a b : ι, MemLp (fun x : ι → ℝ => x a * x b) 2 (Measure.pi ν) := fun a b => by
-    have : ENNReal.HolderTriple 4 4 2 := ⟨by
-      rw [show (4 : ENNReal) = 2 * 2 by norm_num, ENNReal.mul_inv (by simp) (by simp), ← two_mul,
-        ← mul_assoc, ENNReal.mul_inv_cancel (by norm_num) (by simp), one_mul]⟩
-    exact (ProbabilityTheory.memLp_eval_pi a (h4 a)).fun_mul
-      (ProbabilityTheory.memLp_eval_pi b (h4 b))
-  have hcomp : ∀ C : Matrix ι ι ℝ, MemLp (fun x : ι → ℝ =>
-      ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)) 2 (Measure.pi ν) :=
-    fun C => memLp_finsetSum _ fun p _ => ((hprod p.1 p.2).sub (memLp_const _)).const_mul _
-  set Cre : Matrix ι ι ℝ := Matrix.of fun i j => (R i j).re
-  set Cim : Matrix ι ι ℝ := Matrix.of fun i j => (R i j).im
-  set Qre : (ι → ℝ) → ℝ := fun x =>
-    ∑ p : ι × ι, Cre p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)
-  set Qim : (ι → ℝ) → ℝ := fun x =>
-    ∑ p : ι × ι, Cim p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0)
-  have hSsq : ∀ x, ‖S x‖ ^ 2 = Qre x ^ 2 + Qim x ^ 2 := fun x => by
-    have hre : (S x).re = Qre x := by
-      simp only [hS, re_sum, re_mul_ofReal, Qre, Cre, of_apply]
-    have him : (S x).im = Qim x := by
-      simp only [hS, im_sum, im_mul_ofReal, Qim, Cim, of_apply]
-    rw [Complex.sq_norm, normSq_apply, hre, him]
-    ring
-  have hSint : Integrable (fun x => ‖S x‖ ^ 2) (Measure.pi ν) := by
-    simp only [hSsq]
-    exact (hcomp Cre).integrable_sq.add (hcomp Cim).integrable_sq
+  obtain ⟨hSLp, hS2⟩ :=
+    ProbabilityTheory.integral_norm_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom R
   have hSm : Measurable S := by
     simp only [hS]
     fun_prop
-  have hS2 : ∫ x, ‖S x‖ ^ 2 ∂(Measure.pi ν) ≤ (2 + κ) * ∑ i, ∑ j, ‖R i j‖ ^ 2 := by
-    simp only [hSsq]
-    rw [integral_add (hcomp Cre).integrable_sq (hcomp Cim).integrable_sq]
-    refine (add_le_add
-      (ProbabilityTheory.integral_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom Cre)
-      (ProbabilityTheory.integral_sq_quadForm_sub_trace_le_pi h1 h2 h4 hκ hmom Cim)).trans_eq ?_
-    rw [← mul_add, ← Finset.sum_add_distrib]
-    congr 1
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Complex.sq_norm, normSq_apply]
-    simp only [Cre, Cim, of_apply, sq]
   have hS1 : ∫ x, ‖S x‖ ∂(Measure.pi ν) ≤ √((2 + κ) * ∑ i, ∑ j, ‖R i j‖ ^ 2) := by
     refine Real.le_sqrt_of_sq_le ?_
-    exact (MeasureTheory.sq_integral_le_integral_sq hSm.norm hSint).trans hS2
-  have hSi : Integrable (fun x => ‖S x‖) (Measure.pi ν) :=
-    ((memLp_two_iff_integrable_sq hSm.norm.aestronglyMeasurable).2 hSint).integrable
-      (by norm_num)
+    exact (MeasureTheory.sq_integral_le_integral_sq hSm.norm
+      ((memLp_two_iff_integrable_sq_norm hSm.aestronglyMeasurable).1 hSLp)).trans hS2
+  have hSi : Integrable (fun x => ‖S x‖) (Measure.pi ν) := (hSLp.integrable (by norm_num)).norm
   have hbound : ∀ x, ‖X x - m‖ ≤ |d| + σ ^ 2 * ‖S x‖ := fun x => by
     rw [hXm]
     refine (norm_sub_le _ _).trans_eq ?_
@@ -172,7 +98,7 @@ theorem integral_norm_cavity_resolvent_sub_le (hA : A.IsHermitian) (hz : 0 < z.i
   have hentry : ∀ x, (fromBlocks A (replicateCol Unit fun i => ((σ * x i : ℝ) : ℂ))
       (replicateRow Unit fun i => ((σ * x i : ℝ) : ℂ)) (of fun _ _ => (d : ℂ)) - z • 1)⁻¹
       (Sum.inr ()) (Sum.inr ()) = (X x)⁻¹ := fun x =>
-    (inv_fromBlocks_sub_smul_one_apply_inr hA hz (fun i => σ * x i) d).1
+    hA.inv_fromBlocks_sub_smul_one_apply_inr hz (hstar x) d
   simp only [hentry]
   refine (integral_norm_inv_sub_inv_le (Y := fun _ => m) hz (Filter.Eventually.of_forall hXη)
     (Filter.Eventually.of_forall fun _ => hmη) hXm_int).trans ?_

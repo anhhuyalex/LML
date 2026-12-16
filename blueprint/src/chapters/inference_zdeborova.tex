@@ -3181,6 +3181,34 @@ Hence $\operatorname{Im}p\ne0$, one of $p,p^{-1}$ has positive imaginary part, a
 $p^{-1}$ has negative imaginary part, so the hypotheses hold for every $\operatorname{Im}s_0\ge0$.
 \end{proof}
 
+\begin{theorem}[The recursion is stable under vanishing errors]\label{thm:inference-zk:recursion-stability}
+  \uses{prop:inference-zk:recursion}
+  \lean{tendsto_dist_add_iterate_of_tendsto_dist_succ, tendsto_of_tendsto_dist_succ,
+        Complex.tendstoUniformlyOn_iterate_neg_inv_add, Complex.tendsto_of_tendsto_add_neg_inv_add}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $\operatorname{Im}z>0$, let $p$ be the root of $p^2+zp+1=0$ with $\operatorname{Im}p>0$, and let $(s_n)$ satisfy
+$\operatorname{Im}s_n\ge0$ and $s_{n+1}+(z+s_n)^{-1}\to0$. Then $s_n\to p$. More generally, if the iterates of $f$ converge to
+$p$ uniformly on an invariant set $K$ of a pseudometric space on which $f$ is uniformly continuous, then every sequence in $K$
+with $d(s_{n+1},f(s_n))\to0$ converges to $p$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{prop:inference-zk:recursion}
+\emph{Step 1 (finitely many steps).} By induction on $m$, using uniform continuity of $f$, a pseudo-orbit stays close to the true
+orbit over any fixed number of steps:
+\[d\big(s_{n+m},f^{m}(s_n)\big)\to0\quad(n\to\infty).\]
+\emph{Step 2 (uniform attraction).} Choose $m$ with $d(f^m(x),p)<\epsilon/2$ for all $x\in K$. For $n$ large, Step~1 gives
+\[d(s_{n+m},p)\le d\big(s_{n+m},f^m(s_n)\big)+d\big(f^m(s_n),p\big)<\epsilon.\]
+\emph{Step 3 (the set $K$).} For $f(s)=-(z+s)^{-1}$ one has $|f(s)|\le(\operatorname{Im}z)^{-1}$ on the closed upper half plane, so
+$s_n$ is bounded and lies in
+\[K=\{\operatorname{Im}s\ge0,\ |s|\le B\},\]
+which is compact and invariant.
+\emph{Step 4 (uniform convergence).} In the coordinate $u=(s-p)/(s-p^{-1})$, bounded on $K$ because
+$\operatorname{Im}p^{-1}<0$, the orbit is $u_m=p^{2m}u_0$, so $f^m\to p$ uniformly on $K$:
+\[|f^m(s)-p|=\frac{|u_m|\,|p-p^{-1}|}{|1-u_m|}\to0.\]
+\end{proof}
+
 \begin{remark}[Comparison with the notes for Section~3.3]\label{rem:inference-zk:cavity-wigner-comparison}
 \emph{Hypotheses.} The estimate assumes only independence, mean zero, unit variance and a bounded fourth moment of the new
 column, $\operatorname{Im}z>0$ and a Hermitian $A$; the notes assume i.i.d. entries of $A_N$ without stating moments.
@@ -3684,6 +3712,8 @@ for one row and column added to a fixed matrix, and Proposition~\ref{prop:infere
 recursion. Three links between them are used by the notes and are not formalized: (i)~self-averaging, that
 $N^{-1}\operatorname{Tr}R_N$ is close to its mean; (ii)~exchangeability, that the mean of the last diagonal entry equals the mean
 of $(N+1)^{-1}\operatorname{Tr}R_{N+1}$; (iii)~the change of normalization, since the top left block of $A_{N+1}$ has entries
-of variance $1/(N+1)$, not $1/N$. Hence the displayed identity holds only in the limit, and convergence of
-$\mathbb E\,S_{A_N}(z)$ to the root of $p^2+zp+1=0$ is not proved here.
+of variance $1/(N+1)$, not $1/N$. Hence the displayed identity holds only up to errors. By
+Theorem~\ref{thm:inference-zk:recursion-stability} it suffices that these errors tend to $0$: since
+$\operatorname{Im}S_{A_N}(z)\ge0$, this would give convergence of $\mathbb E\,S_{A_N}(z)$ to the root of $p^2+zp+1=0$ with
+positive imaginary part. That the errors (i)--(iii) tend to $0$ is not proved here.
 \end{remark}
