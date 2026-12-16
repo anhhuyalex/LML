@@ -38,15 +38,14 @@ Section~2.2 & Section~\ref{sec:sg:pd} &
 \texttt{SpinGlasses/Panchenko/PoissonDirichlet/}\\
 Section~2.3 & Sections~\ref{sec:sg:cascade}--\ref{sec:sg:cascade-support} &
 \texttt{SpinGlasses/Panchenko/Cascade/}\\
-Section~2.4 & Section~\ref{sec:sg:gg-random-measures} &
-\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}\\
+Sections~2.4, 2.5 & Section~\ref{sec:sg:gg-random-measures} &
+\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/},
+\texttt{SpinGlasses/Panchenko/Cascade/GhirlandaGuerra/}\\
 \end{tabular}
 \end{center}
 \emph{Not formalized.} The random bijection of Theorem~2.11 (Lemma~2.5 and Theorem~2.10 are
 proved without it); the full statement of Theorem~2.12, of which
-Section~\ref{sec:sg:coalescent} proves the ingredients; Theorems~2.13, 2.14 and~2.17 of Section~2.4 (the
-Ghirlanda--Guerra identities determine the law of the overlap array, and the overlap array is ultrametric);
-Section~2.5 (Theorems~2.18--2.20); and Chapters~3 and~4, in particular the Parisi formula. The differences
+Section~\ref{sec:sg:coalescent} proves the ingredients; and Chapters~3 and~4, in particular the Parisi formula. The differences
 from the book are collected in Section~\ref{sec:sg:errata}.
 \end{remark}
 
@@ -8875,17 +8874,22 @@ $\mathrm{PD}(\zeta_{r-1})$ for the ranked leaf weights of the cascade, and the d
 Gram matrix. So Theorem~2.12 itself is not proved in Lean.
 \end{remark}
 
-\section{Random measures that satisfy the Ghirlanda--Guerra identities (Panchenko Section~2.4)}
+\section{Random measures that satisfy the Ghirlanda--Guerra identities (Panchenko Sections~2.4 and~2.5)}
   \label{sec:sg:gg-random-measures}
 
 Section~2.4 of the book starts from a random measure on a Hilbert space that satisfies the
 Ghirlanda--Guerra identities and asks what they imply. This section states the identities for the law of
-an array, shows that the Ruelle probability cascade satisfies them, and proves Lemma~2.7 and
-Theorems~2.15 and~2.16: the points of the measure have a constant norm, and their scalar products are
-nonnegative. The main theorems of the book's Section~2.4, Theorems~2.13, 2.14 and~2.17, are not
-formalized, see Remark~\ref{rem:sg:gg-random-measures}. Formalized in
-\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/} and
-\texttt{SpinGlasses/Panchenko/Cascade/GhirlandaGuerra/CascadeOverlapArray.lean}.
+an array and shows that the Ruelle probability cascade satisfies them. Then it proves the following results.
+\begin{itemize}
+\item The points of the measure have a constant norm, and their scalar products are nonnegative (Theorems~2.15
+and~2.16).
+\item The array of the scalar products is ultrametric (Theorem~2.14). The proof uses the invariance of the law under
+changes of density (Theorems~2.18--2.20).
+\item The law of one scalar product determines the law of the array (Theorem~2.13), and it can be any law on $[0,1]$
+(Theorem~2.17).
+\end{itemize}
+Formalized in \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/} and
+\texttt{SpinGlasses/Panchenko/Cascade/GhirlandaGuerra/}.
 
 \subsection{The identities for the law of an array}\label{sec:sg:gg-array}
 
@@ -9147,7 +9151,7 @@ which is false for large $n$.
 Lemma~\ref{lem:sg:gg-lemma27}~(2).
 \end{proof}
 
-\begin{remark}[Comparison with the book, Section~2.4]\label{rem:sg:gg-random-measures}
+\begin{remark}[Comparison with the book, Lemma~2.7 and Theorems~2.15, 2.16]\label{rem:sg:gg-random-measures}
 \pansource{Section~2.4, (2.105)--(2.112)}
 \emph{What is more general in Lean.} Definition~\ref{def:sg:gg-array} and Lemma~\ref{lem:sg:gg-lemma27}
 hold for entries in any measurable space. Theorems~\ref{thm:sg:gg-self-overlap}
@@ -9158,10 +9162,486 @@ $\|\sigma\|\le1$; an upper bound on $R_{1,2}$ is enough.
 event in Theorem~\ref{thm:sg:gg-positivity}~(1) is only known to have probability at least $p^n$, which
 does not exclude that the diagonal entries are large on it. As in the book, the functions $f$ in the
 identities depend on the entries off the diagonal only.
+\end{remark}
 
-\emph{Not formalized.} Theorem~2.13 (the law of $R_{1,2}$ determines the law of the array), Theorem~2.14
-(ultrametricity), Theorem~2.17 (existence and continuity), Remark~2.1, and Section~2.5
-(Theorems~2.18--2.20), which contains the proof of Theorem~2.14.
+\subsection{Invariance under changes of density (Panchenko Section~2.5)}\label{sec:sg:gg-invariance}
+
+The setting is the one of Section~\ref{sec:sg:gg-samples}: $K:X\times X\to E$ is measurable, $G$ is a random
+probability measure on $X$, and $R_{l,l'}=K(\sigma^l,\sigma^{l'})$ for an i.i.d.\ sample from $G$. We write
+$\Lambda$ for the law of $R$ and $\langle\cdot\rangle$ for the average over the sample with $G$ fixed.
+
+\begin{lemma}[Integrating out one point of the sample]\label{lem:sg:gg-resample}
+  \lean{MeasureTheory.measurePreserving_update_infinitePi,
+        MeasureTheory.integral_infinitePi_apply_coord,
+        ProbabilityTheory.measurePreserving_update_compProd_infinitePi,
+        ProbabilityTheory.integral_compProd_infinitePi_apply_coord,
+        ProbabilityTheory.lintegral_compProd_infinitePi_apply_coord,
+        ProbabilityTheory.measure_compProd_infinitePi_apply_coord,
+        ProbabilityTheory.measure_inter_le_of_measure_update_mem_le}
+  \leanok
+  \uses{def:sg:update}
+\pansource{used implicitly in Section~2.5}
+Let $I$ be any index set and let $(G_i)_{i\in I}$ be random probability measures on spaces $X_i$. Given $G$, let
+$\sigma=(\sigma^i)_{i\in I}$ have the law $\bigotimes_iG_i$, and let $x$ be a further point with law $G_j$.
+\begin{enumerate}
+\item The pair $(G,\sigma[j:=x])$ has the same law as $(G,\sigma)$.
+\item Let $\Phi(G,\sigma,x)$ take values in a normed space and not depend on $\sigma^j$. If
+$\Phi(G,\sigma,\sigma^j)$ is integrable, then
+$\mathbb E\langle\Phi(G,\sigma,\sigma^j)\rangle=\mathbb E\langle\int\Phi(G,\sigma,x)\,G_j(dx)\rangle$. The same
+holds for measurable $\Phi\ge0$.
+\item Let $B$ be an event and $W\ge0$ a function such that almost surely on $B$
+\[
+ G_j\big(x:(G,\sigma[j:=x])\in B\big)\le W(G,\sigma).
+\]
+Then $\mathbb P(B,\ W\le\delta)\le\delta$ for every $\delta\ge0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) For fixed $G$ the two product measures agree on cylinder sets.
+(2) Apply (1) to the function $\Phi(G,\sigma,\sigma^j)$ and use Fubini's theorem.
+(3) Let $m(G,\sigma)=G_j(x:(G,\sigma[j:=x])\in B)$. It does not depend on $\sigma^j$, and
+$B\cap\{W\le\delta\}\subseteq B\cap\{m\le\delta\}$ up to a null set. By (2) the probability of the last event is
+$\mathbb E\langle m\,\mathbf 1[m\le\delta]\rangle\le\delta$.
+\end{proof}
+
+\begin{lemma}[Vanishing derivatives of factorial growth]\label{lem:sg:factorial-derivatives}
+  \lean{norm_le_mul_pow_div_factorial_of_hasDerivAt_succ,
+        eq_of_hasDerivAt_succ_of_norm_le_factorial}
+  \leanok
+\pansource{end of the proof of Theorem~2.18}
+Let $a:\mathbb R\to V$ be a smooth function with values in a real normed space. Suppose that $a^{(k)}(0)=0$
+for all $k\ge1$ and that for some $C,L$ and $n\in\mathbb N$
+\[
+ \|a^{(k)}(t)\|\le C\,(n+k)!\,L^k\qquad(k\ge0,\ 0\le t\le T).
+\]
+Then $a$ is constant on $[0,T]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+One may assume $L>0$. Suppose that $a^{(i)}(s)=0$ for all $i\ge1$. By Taylor's formula at $s$, for $k,j\ge1$ and
+$s\le t\le s+\frac1{2L}$
+\[
+ \|a^{(k)}(t)\|\le C\,(n+k+j)!\,L^{k+j}\,\frac{(t-s)^j}{j!}\le C\,L^k\,\frac{(n+k+j)!}{j!}\,2^{-j}.
+\]
+The quotient $(n+k+j)!/j!$ is a polynomial in $j$, so the right side tends to $0$ as $j\to\infty$. So all
+derivatives vanish on $[s,s+\frac1{2L}]$. Finitely many steps from $s=0$ cover $[0,T]$, and $a'=0$ there.
+\end{proof}
+
+\begin{lemma}[Derivative of an average with a normalized weight]\label{lem:sg:replica-density-derivative}
+  \lean{ProbabilityTheory.hasDerivAt_integral_mul_exp_sub_mul_cgf,
+        ProbabilityTheory.integral_mul_exp_sub_mul_cgf_eq_integral}
+  \leanok
+  \uses{lem:sg:factorial-derivatives}
+\pansource{(2.127) and the formula for $\varphi^{(k)}$}
+Let $M$ be a finite measure on a space $\mathcal W$, let $\eta_w$ be a probability measure on $X$ for every
+$w\in\mathcal W$, and let $F(w,x)$, $S(w)$ and $\Psi(w)$ be bounded and measurable. Put
+$Z_t(w)=\int e^{tF(w,x)}\,\eta_w(dx)$. For every $c\in\mathbb R$
+\[
+ \frac{d}{dt}\int\Psi\,\frac{e^{tS}}{Z_t^{\,c}}\,dM
+ =\int\!\!\int\Psi(w)\,\big(S(w)-c\,F(w,x)\big)\,\frac{e^{t(S(w)+F(w,x))}}{Z_t(w)^{c+1}}\,\eta_w(dx)\,M(dw).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The derivative of $e^{tS}/Z_t^{\,c}$ is $\big(S-c\,\dot Z_t/Z_t\big)e^{tS}/Z_t^{\,c}$ with
+$\dot Z_t=\int Fe^{tF}d\eta$. Multiply $S$ by $1=\int e^{tF}d\eta/Z_t$. All functions are bounded, so one can
+differentiate under the integral.
+\end{proof}
+
+\begin{theorem}[Invariance under changes of density]\label{thm:sg:gg-density-invariance}
+  \lean{ProbabilityTheory.GhirlandaGuerra.integral_mul_sum_sub_eq_zero,
+        ProbabilityTheory.GhirlandaGuerra.integral_compProd_mul_exp_sub_mul_cgf,
+        ProbabilityTheory.GhirlandaGuerra.integral_eq_integral_exp_div}
+  \leanok
+  \uses{thm:sg:gg-array-integral, lem:sg:gg-resample, lem:sg:factorial-derivatives,
+        lem:sg:replica-density-derivative}
+\pansource{Theorem~2.18, (2.123)--(2.127)}
+Suppose that $\Lambda$ satisfies the Ghirlanda--Guerra identities. Let $f_1,\dots,f_n:E\to\mathbb R$ be bounded and
+measurable, and put
+\[
+ F(x)=\sum_{j\le n}f_j(K(\sigma^j,x)),\qquad
+ F_l=\sum_{j\le n,\ j\ne l}f_j(R_{j,l})+\mathbb E\langle f_l(R_{1,2})\rangle\quad(l\le n).
+\]
+For every bounded measurable function $\Phi$ of $R^{n,\ne}$
+\[
+ \mathbb E\langle\Phi\rangle=\mathbb E\Big\langle
+ \frac{\Phi\,\exp\sum_{l\le n}F_l}{\big(\int e^{F(x)}\,G(dx)\big)^n}\Big\rangle .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the identities, summed).} Put $F_l=F(\sigma^l)$ for $l>n$. Let $m\ge n$ and let $\Psi$ be a bounded
+function of $R^{m,\ne}$. The identities for $m$ replicas and the function $f_j$, summed over $j\le n$, say that
+\begin{equation}\label{eq:sg:gg-summed}
+ \mathbb E\Big\langle\Psi\,\Big(\sum_{l\le m}F_l-m\,F_{m+1}\Big)\Big\rangle=0 .
+\end{equation}
+
+\emph{Step 2 (derivatives).} For $t\in[0,1]$ let $Z_t=\int e^{tF}\,dG$ and
+$A_m(\Psi,t)=\mathbb E\langle\Psi\,e^{t\sum_{l\le m}F_l}/Z_t^{\,m}\rangle$. By
+Lemma~\ref{lem:sg:replica-density-derivative}, and because a further point with law $G$ can be taken as
+$\sigma^{m+1}$ (Lemma~\ref{lem:sg:gg-resample}),
+\[
+ \frac{d}{dt}A_m(\Psi,t)=A_{m+1}(\Psi D_{m+1},t),\qquad D_{m+1}=\sum_{l\le m}F_l-m\,F_{m+1}.
+\]
+So the $k$-th derivative of $A_n(\Phi,\cdot)$ is $A_{n+k}(\Phi D_{n+1}\cdots D_{n+k},\cdot)$. At $t=0$ it vanishes
+for $k\ge1$ by \eqref{eq:sg:gg-summed}.
+
+\emph{Step 3 (growth).} Let $|f_j|\le L$ and $B=nL$. Then $|F_l|\le B$, $|D_{m+1}|\le2mB$ and $Z_t\ge e^{-B}$. So
+the $k$-th derivative is at most $\sup|\Phi|\,(n+k)!\,(2B)^k\,e^{2(n+k)B}$ on $[0,1]$. By
+Lemma~\ref{lem:sg:factorial-derivatives}, $A_n(\Phi,0)=A_n(\Phi,1)$.
+\end{proof}
+
+\begin{theorem}[Invariance with the weights of a partition]\label{thm:sg:gg-partition-weights}
+  \lean{ProbabilityTheory.GhirlandaGuerra.integral_mul_prod_integral_eq,
+        ProbabilityTheory.GhirlandaGuerra.map_prodMk_integral_eq_map_withDensity,
+        ProbabilityTheory.GhirlandaGuerra.integral_comp_prodMk_integral_eq}
+  \leanok
+  \uses{thm:sg:gg-density-invariance, lem:sg:gg-resample}
+\pansource{Theorem~2.19, (2.128)--(2.130)}
+In the setting of Theorem~\ref{thm:sg:gg-density-invariance} let $A$ be a finite set and, for $a\in A$, let
+$u_a(R^{n,\ne},(K(\sigma^j,x))_{j\le n})$ be a bounded measurable function of the overlaps of the sample and of the
+overlaps of a further point $x$ with it. Put
+\[
+ W_a=\int u_a\,dG,\qquad T(W)_a=\frac{\int u_a\,e^F\,dG}{\int e^F\,dG}.
+\]
+Then for every bounded measurable $g$
+\[
+ \mathbb E\big\langle g(R^{n,\ne},W)\big\rangle=\mathbb E\Big\langle
+ \frac{g\big(R^{n,\ne},T(W)\big)\,\exp\sum_{l\le n}F_l}{\big(\int e^{F}\,dG\big)^n}\Big\rangle .
+\]
+The book has the case $u_a=\mathbf 1_{B_a}$ for a partition $(B_a)$ of the space.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $g(R^{n,\ne},w)=\Phi(R^{n,\ne})\,w_{a_1}\cdots w_{a_k}$. Then $\mathbb E\langle g(R^{n,\ne},W)\rangle$ is the
+average of $\Phi\prod_{i\le k}u_{a_i}(R^{n,\ne},(R_{j,n+i})_j)$ over $n+k$ replicas. Apply
+Theorem~\ref{thm:sg:gg-density-invariance} to this function with $f_{n+1}=\dots=f_{n+k}=0$. On the right side the
+replica $n+i$ has the factor $e^{F(\sigma^{n+i})}/\int e^F\,dG$. Integrating it out gives $T(W)_{a_i}$.
+
+Both sides of the claim are integrals of $g$ against finite measures, and the second variable is in a fixed cube.
+We have shown that the mixed moments of these measures in $w$ agree, with any bounded function of the first variable
+as a factor. So the measures are equal.
+\end{proof}
+
+\begin{theorem}[Duplication of a point]\label{thm:sg:gg-duplication}
+  \lean{ProbabilityTheory.GhirlandaGuerra.measure_mem_inter_le_exp_mul,
+        ProbabilityTheory.measureReal_le_of_integral_tilted_indicator_le,
+        ProbabilityTheory.GhirlandaGuerra.measure_duplicate_ne_zero}
+  \leanok
+  \uses{thm:sg:gg-partition-weights, lem:sg:gg-lemma27, lem:sg:gg-resample}
+\pansource{Theorem~2.20, (2.132)--(2.135)}
+Suppose that $\Lambda$ satisfies the Ghirlanda--Guerra identities. Let $n\ge2$, $k\le n$, let $S\subseteq E$ be
+measurable, and let $D$ be a measurable set of values of $R^{n,\ne}$ such that
+\[
+ R^{n,\ne}\in D\quad\Longrightarrow\quad R_{k,l}\notin S\ \text{ for all }l\le n,\ l\ne k .
+\]
+Let $R'$ be the array of the sample in which $\sigma^k$ is replaced by $\sigma^{n+1}$. If
+$\mathbb P(R^{n,\ne}\in D)>0$, then
+\[
+ \mathbb P\big(R^{n,\ne}\in D,\ R'^{\,n,\ne}\in D,\ R_{k,n+1}\notin S\big)>0 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Suppose that the last probability is $0$. Let $W=G(y:K(\sigma^k,y)\in S)$, let $O$ be the set of the points $x$ such
+that $R^{n,\ne}\in D$ holds with $x$ in the place of $\sigma^k$, and let $\gamma=\mathbb P(R_{1,2}\in S)$.
+
+\emph{Step 1.} By Lemma~\ref{lem:sg:gg-resample}, almost surely on $\{R^{n,\ne}\in D\}$, almost every $x\in O$
+satisfies $K(\sigma^k,x)\in S$. So $G(O)\le W$, and part (3) of that lemma gives
+$\mathbb P(R^{n,\ne}\in D,\ W\le\delta)\le\delta$ for all $\delta\ge0$.
+
+\emph{Step 2.} Let $t\ge0$ and $p<1$. Apply Theorem~\ref{thm:sg:gg-partition-weights} with $f_k=t\mathbf 1_S$,
+$f_j=0$ for $j\ne k$, and the weight $W$. On $\{R^{n,\ne}\in D\}$ the terms $\mathbf 1_S(R_{k,l})$ vanish, so
+$\sum_lF_l=t\gamma$. The normalization $1-W+We^t$ is at least $1$, and $W$ becomes
+$We^t/(1-W+We^t)$. If this is at most $p$, then $W\le e^{-t}\frac p{1-p}$. Together with Step~1
+\[
+ \mathbb P(R^{n,\ne}\in D,\ W\le p)\le
+ e^{t\gamma}\,\mathbb P\Big(R^{n,\ne}\in D,\ W\le e^{-t}\frac p{1-p}\Big)\le e^{-t(1-\gamma)}\frac p{1-p}.
+\]
+
+\emph{Step 3.} Since $n\ge2$ and $R_{k,l}\notin S$ with positive probability, $\gamma<1$. With $t\to\infty$ it
+follows that $W=1$ almost surely on $\{R^{n,\ne}\in D\}$. But Lemma~\ref{lem:sg:gg-lemma27}~(1) for the complement of
+$S$ says that $W<1$ almost surely. This contradicts $\mathbb P(R^{n,\ne}\in D)>0$.
+\end{proof}
+
+\subsection{Ultrametricity}\label{sec:sg:gg-ultrametricity}
+
+\begin{theorem}[Groups of replicas]\label{thm:sg:gg-groups}
+  \lean{ProbabilityTheory.GhirlandaGuerra.measure_forall_mem_groups_ne_zero}
+  \leanok
+  \uses{thm:sg:gg-duplication}
+\pansource{proof of Theorem~2.14, conditions (a) and (b)}
+Suppose that $\Lambda$ satisfies the Ghirlanda--Guerra identities and that $K$ is symmetric. Let $g(l)\in I$ be the
+group of replica $l$, where every replica $n>r$ is in the group of an earlier one and $r\ge2$. Let $U_{i,j}\subseteq E$,
+$i,j\in I$, be measurable with $U_{i,j}\subseteq U_{i,i}$. If with positive probability
+\[
+ R_{l,l'}\in U_{g(l),g(l')}\qquad\text{for all }l\ne l'\le n
+\]
+for $n=r$, then this holds for every $n\ge r$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Induction on $n$. Let $k\le n$ be in the group $i$ of replica $n+1$, let $D$ be the event for $n$ replicas, and let
+$S$ be the complement of $U_{i,i}$. On $D$ the overlaps $R_{k,l}$ are in $U_{i,g(l)}\subseteq U_{i,i}$, so they are not
+in $S$. Theorem~\ref{thm:sg:gg-duplication} gives a replica $n+1$ whose overlaps with the replicas $l\ne k$ satisfy
+the conditions for $\sigma^k$, and whose overlap with $\sigma^k$ is in $U_{i,i}$.
+\end{proof}
+
+\begin{lemma}[Three groups of points]\label{lem:sg:psd-three-groups}
+  \lean{Matrix.PosSemidef.add_mul_sub_add_sq_mul_nonneg_of_three_groups}
+  \leanok
+\pansource{proof of Theorem~2.14, (2.138)}
+Let $M$ be a real positive semidefinite matrix whose index set is divided into three groups of $m\ge1$ indices.
+Suppose that the entries are at most $a$ between groups $0$ and $1$, at least $b$ between groups $0$ and $2$, and at
+least $c$ between groups $1$ and $2$, that two different indices of one group have an entry at most $d$, and that all
+entries inside a group are at most $C$. Then for every $s\ge0$
+\[
+ 0\le C+2s(a-b)+s^2\Big(2(d-c)+\frac{2(C-d)}m\Big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $v$ have the value $\frac1m$ on group $0$, $\frac sm$ on group $1$ and $-\frac sm$ on group $2$. The right side is an
+upper bound for $v^{\mathsf T}Mv\ge0$.
+\end{proof}
+
+\begin{theorem}[The overlap array is ultrametric]\label{thm:sg:gg-ultrametric}
+  \lean{ProbabilityTheory.GhirlandaGuerra.min_le_of_forall_measure_ne_zero,
+        ProbabilityTheory.GhirlandaGuerra.ae_min_le,
+        ProbabilityTheory.GhirlandaGuerra.ae_min_inner_le}
+  \leanok
+  \uses{thm:sg:gg-groups, lem:sg:psd-three-groups}
+\pansource{Theorem~2.14, (2.109)}
+Let $K:X\times X\to\mathbb R$ be measurable with positive semidefinite matrices $(K(x_i,x_j))_{i,j}$, and suppose
+that $K(x,x)\le C$ for $G$-almost every $x$ almost surely. If $\Lambda$ satisfies the Ghirlanda--Guerra identities, then
+almost surely
+\[
+ R_{l_1,l_2}\ge\min(R_{l_1,l_3},R_{l_2,l_3})\qquad\text{for all distinct }l_1,l_2,l_3 .
+\]
+In particular this holds for the scalar product and a random measure on a ball of a separable Hilbert space.
+\end{theorem}
+\begin{proof}
+  \leanok
+By exchangeability it is enough to consider the replicas $1,2,3$. Let $(a,b,c)$ be in the support of the law of
+$(R_{1,2},R_{1,3},R_{2,3})$ and suppose that $a<\min(b,c)$. By symmetry let $b\le c$. Let $\varepsilon>0$ and put replica
+$l$ in the group $l$ modulo $3$. In Theorem~\ref{thm:sg:gg-groups} let $U_{i,j}$ for $i\ne j$ be the
+$\varepsilon$-neighbourhood of the number in $\{a,b,c\}$ that belongs to the pair of groups, and
+$U_{i,i}=(-\infty,c+\varepsilon)$. The condition $U_{i,j}\subseteq U_{i,i}$ holds because $c$ is the largest of the three
+numbers. So for every $m$ there are three groups of $m$ points with these overlaps. Let $C'=\max(C,c+1)$.
+Lemma~\ref{lem:sg:psd-three-groups} gives, for $\varepsilon\le1$ and $s\ge0$,
+\[
+ 0\le C'+2s(a-b+2\varepsilon)+s^2\Big(4\varepsilon+\frac{2(C'-c-\varepsilon)}m\Big).
+\]
+With $\varepsilon=1/m\to0$ this becomes $0\le C'+2s(a-b)$ for every $s\ge0$, which is false for large $s$. So every point
+$(a,b,c)$ of the support satisfies $a\ge\min(b,c)$, and the law is carried by its support.
+\end{proof}
+
+\subsection{The law of one overlap determines the law of the array}\label{sec:sg:gg-uniqueness}
+
+\begin{lemma}[Lower bounds for a row of an ultrametric array]\label{lem:sg:ultrametric-thresholds}
+  \lean{ProbabilityTheory.forall_le_succ_iff_of_min_le,
+        MeasureTheory.Measure.pi_ext_Ici}
+  \leanok
+\pansource{in the place of (2.116)}
+Let $E$ be linearly ordered.
+\begin{enumerate}
+\item Let $R$ be a symmetric and ultrametric array with entries in $E$, and let $(t_{l,l'})$ be symmetric thresholds
+for $n+1$ replicas, of which $t_{i,n+1}$, $i\le n$, is the largest. Put $u_{i,l}=u_{l,i}=\max(t_{i,l},t_{l,n+1})$ for
+$l\ne i$ and $u_{l,l'}=t_{l,l'}$ for the other pairs. Then
+\[
+ R_{l,l'}\ge t_{l,l'}\ (l\ne l'\le n+1)\quad\Longleftrightarrow\quad
+ R_{l,l'}\ge u_{l,l'}\ (l\ne l'\le n)\ \text{ and }\ R_{i,n+1}\ge t_{i,n+1}.
+\]
+\item Let $E$ have a countable base for its order topology. Two finite measures on a finite power of $E$ with the same
+mass are equal if they agree on the sets $\{x:x_i\ge t_i\text{ for all }i\}$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $R_{i,n+1}\ge t_{i,n+1}$. Ultrametricity gives $R_{i,l}\ge\min(R_{l,n+1},R_{i,n+1})$ and
+$R_{l,n+1}\ge\min(R_{i,l},R_{i,n+1})$. Since $t_{l,n+1}\le t_{i,n+1}$, one of the bounds $R_{l,n+1}\ge t_{l,n+1}$ and
+$R_{i,l}\ge t_{l,n+1}$ implies the other.
+(2) These sets are closed under intersection and generate the $\sigma$-algebra.
+\end{proof}
+
+\begin{theorem}[Uniqueness]\label{thm:sg:gg-uniqueness}
+  \lean{ProbabilityTheory.GhirlandaGuerra.mul_measure_forall_le_eq,
+        ProbabilityTheory.GhirlandaGuerra.measure_forall_le_eq,
+        ProbabilityTheory.GhirlandaGuerra.map_offDiag_eq,
+        ProbabilityTheory.GhirlandaGuerra.eq_of_map_apply_zero_one_eq,
+        ProbabilityTheory.GhirlandaGuerra.eq_of_map_inner_eq}
+  \leanok
+  \uses{lem:sg:ultrametric-thresholds, thm:sg:gg-array-integral, thm:sg:gg-ultrametric, thm:sg:gg-self-overlap}
+\pansource{Theorem~2.13}
+\begin{enumerate}
+\item Let $E$ be a linear order with a countable base for its order topology. Let $\mu$ and $\nu$ be laws of
+symmetric and ultrametric arrays with entries in $E$ that are invariant under the permutations of finitely many
+indices and satisfy the Ghirlanda--Guerra identities. If $R_{1,2}$ has the same law under $\mu$ and $\nu$, then
+$(R_{l,l'})_{l\ne l'}$ has the same law.
+\item Let $G$ and $G'$ be random probability measures on separable Hilbert spaces, not necessarily on the same one,
+and let $G$ be carried by a ball. If the Gram matrices of their samples satisfy the Ghirlanda--Guerra identities and
+the laws of $R_{1,2}$ agree, then the laws of the whole Gram matrices agree, including the diagonal.
+\end{enumerate}
+Part (2) holds for continuous positive semidefinite kernels on spaces with a countable base.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Lemma~\ref{lem:sg:ultrametric-thresholds}~(2) it is enough to show by induction on $n$ that, for all thresholds
+$t$, the event $\{R_{l,l'}\ge t_{l,l'}\text{ for all }l\ne l'\le n\}$ has the same probability under $\mu$ and $\nu$.
+For $n=2$ this is the assumption. Consider $n+1$ replicas. Since $R$ is symmetric, one may take $t$
+symmetric. By exchangeability one may assume that the largest threshold is $t_{i,n+1}$ for some $i\le n$. Let $D$ be the
+event for $n$ replicas with the thresholds $u$ of Lemma~\ref{lem:sg:ultrametric-thresholds}~(1). By that lemma and the
+identities
+\[
+ n\,\mathbb P(R_{l,l'}\ge t_{l,l'},\ l\ne l'\le n+1)=\mathbb P(D)\,\mathbb P(R_{1,2}\ge t_{i,n+1})
+ +\sum_{j\le n,\ j\ne i}\mathbb P(D,\ R_{i,j}\ge t_{i,n+1}).
+\]
+All events on the right side have the required form for $n$ replicas.
+
+(2) The scalar products of samples from $G'$ are also bounded above, because $R_{1,2}$ has the same law. By
+Theorem~\ref{thm:sg:gg-self-overlap} the diagonal entries are in both cases the largest point $q^*$ of the support of the
+law of $R_{1,2}$. So Theorem~\ref{thm:sg:gg-ultrametric} and (1) apply.
+\end{proof}
+
+\subsection{Existence and continuity}\label{sec:sg:gg-existence}
+
+For $q\in\mathbb R$ let $\mathcal G_q$ be the set of the laws of real arrays $R$ that satisfy the Ghirlanda--Guerra
+identities, are invariant under the permutations of finitely many indices, are almost surely positive semidefinite, and
+have $R_{l,l}=q$ for all $l$ almost surely. It carries the topology of weak convergence.
+
+\begin{lemma}[Weak limits]\label{lem:sg:gg-weak-limit}
+  \lean{ProbabilityTheory.GhirlandaGuerra.of_tendsto,
+        ProbabilityTheory.exists_kernel_map_inner_offDiag_eq,
+        ProbabilityTheory.GhirlandaGuerra.ae_min_le_of_exchangeable,
+        ProbabilityTheory.GhirlandaGuerra.ae_mem_Icc_of_exchangeable,
+        ProbabilityTheory.GhirlandaGuerra.eq_of_exchangeable}
+  \leanok
+  \uses{thm:sg:gg-array-integral, thm:sg:dovbysh-sudakov-measure, thm:sg:gg-ultrametric, thm:sg:gg-positivity,
+        thm:sg:gg-uniqueness}
+\pansource{first part of the proof of Theorem~2.17}
+\begin{enumerate}
+\item Let $E$ be a metrizable space with a countable base. A weak limit of laws of arrays in $E$ that satisfy the
+Ghirlanda--Guerra identities satisfies them.
+\item If $R$ has a law in $\mathcal G_q$, then almost surely $R_{1,2}\in[0,q]$, and $R$ is ultrametric. Two laws in
+$\mathcal G_q$ for which $R_{1,2}$ has the same law are equal.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) For bounded continuous $f$ and $\psi$ both sides of the integral form of the identities are continuous in the law.
+Products of bounded continuous functions determine a finite measure.
+(2) By the Dovbysh--Sudakov theorem (Theorem~\ref{thm:sg:dovbysh-sudakov-measure}) the entries of $R$ off the
+diagonal are the scalar products of a sample from a random measure on the ball of radius $\sqrt q$ of a Hilbert space.
+The identities involve only these entries. So Theorems~\ref{thm:sg:gg-ultrametric}, \ref{thm:sg:gg-positivity}
+and~\ref{thm:sg:gg-uniqueness} apply, and $R_{1,2}\le q$ by the Cauchy--Schwarz inequality.
+\end{proof}
+
+\begin{theorem}[The law of one overlap as a coordinate]\label{thm:sg:gg-law-space}
+  \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw,
+        ProbabilityTheory.isCompact_setOf_isGhirlandaGuerraOverlapLaw,
+        ProbabilityTheory.isClosedEmbedding_map_apply_zero_one,
+        ProbabilityTheory.exists_tendsto_of_tendsto_map_apply_zero_one}
+  \leanok
+  \uses{lem:sg:gg-weak-limit}
+\pansource{Theorem~2.17, continuity; Remark~2.1}
+\begin{enumerate}
+\item $\mathcal G_q$ is compact.
+\item The map $\mathcal G_q\to\mathcal P(\mathbb R)$ that sends the law of $R$ to the law of $R_{1,2}$ is a homeomorphism
+onto a closed set.
+\item Let $\Gamma_i\in\mathcal G_q$ be a net, or more generally a family with a filter. If the laws of $R_{1,2}$ under
+$\Gamma_i$ converge weakly to $\zeta$, then $\Gamma_i$ converges weakly to a law in $\mathcal G_q$, under which $R_{1,2}$
+has the law $\zeta$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The entries are in $[-|q|,|q|]$, so the laws in $\mathcal G_q$ are carried by one compact set of arrays. All conditions
+are preserved under weak limits, the identities by Lemma~\ref{lem:sg:gg-weak-limit}~(1).
+(2) The map is continuous. It is injective by Lemma~\ref{lem:sg:gg-weak-limit}~(2). A continuous injective map from a
+compact space to a Hausdorff space is a homeomorphism onto its image, and the image is closed. (3) follows from (2).
+\end{proof}
+
+\begin{lemma}[Laws with finite support are dense]\label{lem:sg:finite-support-dense}
+  \lean{MeasureTheory.ProbabilityMeasure.exists_tendsto_mixture,
+        MeasureTheory.ProbabilityMeasure.exists_tendsto_finite_support}
+  \leanok
+\pansource{used without proof in the proof of Theorem~2.17}
+Let $E$ be a metric space with its Borel $\sigma$-algebra, let $\mu$ be a probability measure on $E$, and let
+$e_0,e_1,\dots$ be a sequence whose closure has full measure. Then there are probability measures $\rho_n\to\mu$ such that
+$\rho_n$ is carried by $\{e_0,\dots,e_n\}$ and gives each of these points a positive mass.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $X$ have the law $\mu$, and let $X_n$ be the point of $\{e_0,\dots,e_n\}$ that is nearest to $X$, the first one if there
+are several. Then $X_n\to X$ almost surely. Let $\rho_n$ be the mixture of the law of $X_n$ with weight $\frac n{n+1}$ and
+the uniform law on $\{e_0,\dots,e_n\}$ with weight $\frac1{n+1}$.
+\end{proof}
+
+\begin{theorem}[Existence and continuity]\label{thm:sg:gg-existence}
+  \lean{SpinGlasses.exists_cascade_overlap_law,
+        SpinGlasses.exists_isGhirlandaGuerraOverlapLaw_of_strictMono,
+        SpinGlasses.exists_isGhirlandaGuerraOverlapLaw,
+        SpinGlasses.exists_homeomorph_isGhirlandaGuerraOverlapLaw,
+        SpinGlasses.exists_kernel_ghirlandaGuerra_inner}
+  \leanok
+  \uses{thm:sg:gg-cascade-array, thm:sg:gg-law-space, lem:sg:finite-support-dense, thm:sg:dovbysh-sudakov-measure}
+\pansource{Theorem~2.17}
+\begin{enumerate}
+\item For every law $\zeta$ on $[0,q]$ there is exactly one law $\Gamma_\zeta\in\mathcal G_q$ under which $R_{1,2}$ has the law
+$\zeta$, and $\zeta\mapsto\Gamma_\zeta$ is a homeomorphism from $\mathcal P([0,q])$ to $\mathcal G_q$.
+\item For every law $\zeta$ on $[0,q]$ and every separable Hilbert space $H$ of infinite dimension there is a random
+probability measure $G$ on the ball of radius $\sqrt q$ of $H$ such that the scalar products of a sample from $G$ satisfy
+the Ghirlanda--Guerra identities and $\sigma^1\cdot\sigma^2$ has the law $\zeta$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let first $\zeta$ be carried by points $0=q_0<\dots<q_r=q$, with a positive mass at each of them. By (2.82) the cascade
+with $r$ levels, the parameters $\zeta_p=\zeta([0,q_p])$ and the points $h_\alpha$ of Definition~\ref{def:sg:cascade-point} has
+$\zeta$ as the law of one overlap. Its array is in $\mathcal G_q$ by Theorem~\ref{thm:sg:gg-cascade-array}, with
+$R_{l,l}=q_r=q$. For general $\zeta$ take a dense sequence of $[0,q]$ that contains $0$ and $q$. By
+Lemma~\ref{lem:sg:finite-support-dense} and the first case, $\zeta$ is a limit of laws of $R_{1,2}$ under elements of $\mathcal G_q$. So
+Theorem~\ref{thm:sg:gg-law-space}~(3) gives $\Gamma_\zeta$. Uniqueness and continuity are Theorem~\ref{thm:sg:gg-law-space}~(2).
+
+(2) Apply the Dovbysh--Sudakov theorem to $\Gamma_\zeta$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorems~2.13, 2.14 and~2.17--2.20]\label{rem:sg:gg-section-25}
+\pansource{Theorems~2.13, 2.14, 2.17--2.20; Remarks~2.1 and~2.2}
+\emph{Hypotheses.} Lean assumes nothing that the book does not assume. The book works with the scalar product on the unit
+ball of a separable Hilbert space. Here Theorems~\ref{thm:sg:gg-density-invariance}, \ref{thm:sg:gg-partition-weights}
+and~\ref{thm:sg:gg-duplication} hold for any measurable kernel with values in any measurable space;
+Theorem~\ref{thm:sg:gg-ultrametric} holds for measurable positive semidefinite kernels that are bounded above on the
+diagonal; Theorem~\ref{thm:sg:gg-uniqueness}~(1) holds for entries in a linear order. In
+Theorem~\ref{thm:sg:gg-duplication} the condition $a_n^*+\varepsilon<q^*$ of the book is not needed: with
+$S=[a_n^*+\varepsilon,\infty)$ the statement is also true if $R_{1,2}\in S$ has probability $0$.
+
+\emph{What is kept.} The functions $f_j$, $\Phi$ and $u_a$ are bounded, as in the book. In
+Theorem~\ref{thm:sg:gg-density-invariance} the bound on $f_j$ controls the growth of the derivatives. Ultrametricity needs an
+upper bound on the diagonal, because the term $K(x,x)/m$ in the average over a group has to vanish. The function $\Phi$
+depends on the entries off the diagonal only. For the scalar product this is no restriction, because the
+diagonal is constant (Theorem~\ref{thm:sg:gg-self-overlap}).
+
+\emph{How the proofs differ.}
+\begin{itemize}
+\item Theorem~2.18: the book integrates out the replicas $n+1,\dots,n+k$ to bound the $k$-th derivative. Here the
+exponential is bounded for each sample. The bound is larger by $e^{2kB}$, which does not matter.
+\item Theorem~2.20: the book uses neighbourhoods of points in the support of $G$. Here one point of the sample is replaced
+by a new one, so no topology is needed. Only one weight $W$ and the bound $W\le p$ occur, instead of
+$W_1\in(p,p')$.
+\item Theorem~2.14: the book chooses $a<b\le c<q^*$ and does not explain why $c<q^*$. This is true: if $c=q^*$, then
+$\sigma^2=\sigma^3$ on the sphere of radius $\sqrt{q^*}$, so $a=b$. The proof above does not need this case, the sphere,
+or Remark~2.2.
+\item Theorem~2.13: see Remark~\ref{rem:sg:gg-repeated-maximum}.
+\item Theorem~2.17: the book chooses subsequences. Here the same facts are used as ``an injective continuous map on a compact
+space is a homeomorphism onto its image''.
+\end{itemize}
+
+\emph{Stronger statements.} The book says that the law of the array is a continuous function of $\zeta$. By
+Theorem~\ref{thm:sg:gg-existence} it is a homeomorphism. The whole array is included, because the diagonal is set to a
+constant $q$ that does not depend on $\zeta$. With the self-overlap $q^*$ of Theorem~\ref{thm:sg:gg-self-overlap} on the
+diagonal the map is not continuous, as the book explains after Theorem~2.17.
 \end{remark}
 
 \begin{remark}[The largest overlap may be repeated: (2.116)]\label{rem:sg:gg-repeated-maximum}
@@ -9203,7 +9683,7 @@ for $2\le l\le n$,
 So the event for $n+1$ replicas is an event of the same kind for $n$ replicas, intersected with
 $\{R_{1,n+1}\ge t_{1,n+1}\}$, and the identities give a recursion over $n$. These events determine the law of the
 array, for overlaps with any law. The approximation by finitely many values, (2.118)--(2.122), is not needed. This
-proof is not formalized yet.
+is the proof of Theorem~\ref{thm:sg:gg-uniqueness}.
 \end{remark}
 
 \section{Supporting lemmas for the sections on the cascade (Panchenko Section~2.3)}
@@ -9745,4 +10225,10 @@ Remark~\ref{rem:sg:gg-random-measures}.
 \item \emph{Proof of Theorem~2.13, (2.116) (lines 2346--2355; false step).} The probability (2.115) is not equal to (2.116)
 if the largest of the prescribed overlaps occurs twice in the row of the first replica. The theorem is true, and the
 proof can be repaired with events $\{R_{l,l'}\ge t_{l,l'}\}$. See Remark~\ref{rem:sg:gg-repeated-maximum}.
+\item \emph{Theorem~2.17 (sharper in Lean).} The law of the array with a fixed diagonal $q$ is a homeomorphic image of the law
+of one overlap. See Theorem~\ref{thm:sg:gg-existence}.
+\item \emph{Proof of Theorem~2.14, (2.137) (skipped step).} The book takes $c<q^*$ without a reason. It follows from
+$\sigma^2=\sigma^3$ for $c=q^*$. The proof in Lean does not need it. See Remark~\ref{rem:sg:gg-section-25}.
+\item \emph{Theorem~2.20 (unnecessary hypothesis).} The condition $a_n^*+\varepsilon<q^*$ can be omitted, and the proof does
+not use the support of the measure. See Remark~\ref{rem:sg:gg-section-25}.
 \end{enumerate}
