@@ -850,16 +850,75 @@ Kept, with the reason:
 Source: notes lines 1908--1957. Content: the random field Ising model on a graph, and the
 magnetization of one new spin connected to `N` isolated spins, equation (4.1).
 
-To do:
+- [x] C1. General star: `MeasureTheory.map_fst_tilted_prod_pi` (dependent leaf spaces,
+      sigma-finite base measures, only exponential integrability). `integral_pi_tilted_prod_sum`
+      now uses it. This is the belief propagation update; Sections 4.2 and 5.2 will use it.
+- [x] C2. Spins: `SpinGlasses.map_fst_tilted_star_units`, `integral_fst_tilted_star_units`, for
+      arbitrary neighbour laws. Helpers: `integral_exp_mul_of_eq_one_or_neg_one` (any random
+      sign on a probability space), `Real.log_one_add_eq_log_one_sub_sq_div_two_add_artanh`,
+      `Real.artanh_neg_eq_neg_artanh`.
+- [x] C3. (4.1) with edge dependent couplings: `SpinGlasses.integral_fst_count_tilted_star`.
+- [x] C4. Blueprint section 4.1 and errata for two misprints: `(1+S m)/2` is missing a factor `2`
+      in the denominator, and `m0 = (X+ - X-)/(X+ X-)` should have `X+ + X-` below.
+- [x] C5. Duplicate: `decoupled_gibbs_spin_eq` now follows from `Measure.pi_tilted`; its two
+      private-purpose sum lemmas (`decoupled_partition_function_eq_mul_erase`,
+      `decoupled_sum_spin_mul_exp_eq`) had no other caller and were removed.
+- [x] C6. Duplicate: `neZero_measure_pi` (constant family) against the dependent version proved
+      inside C1. Replace both by one `NeZero (Measure.pi ..)` instance.
 
-- [ ] C1. ForMathlib, general star: the marginal of the new variable under
-      `φ(x₀) + ∑ᵢ ψᵢ(x₀, xᵢ)` is `μ` tilted by `φ + ∑ᵢ log ∫ exp ψᵢ dνᵢ`
-      (`map_fst_tilted_prod` and Fubini). This is the belief propagation update; Sections 4.2
-      and 5.2 will use it.
-- [ ] C2. ForMathlib, spins: for any laws `νᵢ` of the neighbours with magnetizations `mᵢ`, the
-      new spin is one spin in the field `b + ∑ᵢ artanh(mᵢ tanh Jᵢ)`.
-- [ ] C3. The notes' (4.1), with `J` allowed to depend on the edge.
-- [ ] C4. Blueprint section, errata for the two misprints, checks.
-- [ ] C5. Duplicate found: `decoupled_gibbs_spin_eq` (`DecoupledSystems/SKDecoupled.lean`)
-      recomputes the single spin mean by hand; derive it from
-      `integral_count_tilted_units_int_eq_tanh`.
+Kept, with reasons:
+
+- The graph Hamiltonian of the chapter opening has no Lean definition: Section 4.1 only uses
+  the star, and a definition would be a wrapper. Revisit when 4.2 needs general graphs.
+- Spins are `ℤˣ` valued in C2 and C3 because the `artanh` form of the message is special to two
+  values; the general alphabet statement is C1.
+- `integral_pi_tilted_prod_sum` keeps one leaf space type and bounded potentials: its callers
+  need no more.
+
+## The large-N replica exponent for Wishart matrices: done (2026-12-16)
+
+Asked for on 2026-12-16. Lean, without `sorry`; blueprint `thm:inference-zk:wishart-exponent` and the
+table in `rem:inference-zk:wishart-comparison`.
+
+- [x] `ProbabilityTheory.tendsto_log_integral_det_rpow_wishart`: for `lambda < 0`, `M/N -> alpha` and
+      every real `t` (not only whole replica numbers),
+      `(1/M) log E det(A - lambda)^(-t/2) -> (t/2) (1 + log q + lambda q - log(1 + alpha q)/alpha)`.
+- [x] `ProbabilityTheory.tendsto_integral_log_det_wishart`: the quenched limit of
+      `(1/M) E log det(A - lambda)`, for any independent standardised entries with four moments.
+      This is what the `n -> 0` step computes.
+- [x] Reusable pieces: `ProbabilityTheory.integral_log_add_marchenkoPastur` (logarithmic potential
+      of the law), `Matrix.PosDef.log_det_sub_log_det_le`,
+      `Matrix.lipschitzWith_log_det_smul_one_add_gram`, `LipschitzWith.of_sub_le_mul_norm_add_mul_sq`,
+      `ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le`.
+
+Route: the spectral measures converge (already proved), the logarithm is truncated using
+`E tr A = M`, and `log det` concentrates because it is Lipschitz. No integral over overlap matrices
+is analysed, so the saddle point *method* and concentration of the overlaps at `q 1` remain
+unproved. There is no annealed analogue for the Wigner matrix: the expectation is infinite.
+
+Kept, with reasons: the concentration step needs Gaussian entries (the tool is Gaussian
+concentration); `lambda < 0` is needed for `A - lambda` to be positive definite.
+
+## Chapter 4, Sections 4.2 and 4.2.1 (trees, belief propagation): plan (2026-12-16)
+
+Source: notes lines 1959--2077. Section 4.3 is out of scope.
+
+- [ ] D1. Lemmas on iterated marginals: `DependsOn.lmarginal`, factorization over disjoint blocks
+      (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, written, not built).
+- [ ] D2. Branches of a tree and finite convergence of message passing
+      (`ForMathlib/Combinatorics/SimpleGraph/Branch.lean`, written, not built).
+- [ ] D3. Pairwise models on a tree: the messages are the partial partition functions (4.4), (4.5),
+      vertex and edge marginals, normalized belief propagation (4.6)--(4.9), `Z` through
+      `z_i` and `z_ij` (Bethe free energy), the factorization of the measure.
+- [ ] D4. Ising model: (4.2) and (4.3), reusing `StarCavity.lean`.
+- [ ] D5. Zero field: nonzero fixed point of `m = tanh((c - 1) artanh(m tanh beta J))` if and only if
+      `(c - 1) tanh beta J > 1`, and the values of `beta_BP` for `c = 2 d`.
+- [ ] D6. Blueprint section 4.2 and errata (`d = 2 c` should read `c = 2 d`).
+- [x] D7. Duplicates found on the way (both done, verified by a full build):
+      `neZero_measure_pi` replaced by the instance `Measure.pi.instNeZero` (C6); the two special
+      cases of the disjoint-block product theorem removed in favour of
+      `integral_pi_prod_of_disjoint_supports`.
+
+Not formalized, as the notes give no proof: the lattice values of `beta`, that `beta_BP` bounds the
+transition from above on every graph, the loopy belief propagation claims, the variational
+parametrization and the zero temperature ground state. Factor graphs belong to Section 5.2.

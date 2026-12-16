@@ -3612,15 +3612,129 @@ $\det(1+\alpha q\,1_n)=(1+\alpha q)^n$.
 \emph{Step 4 (envelope).} Theorem~\ref{thm:inference-zk:rs-envelope}.
 \end{proof}
 
+\begin{lemma}[The log-determinant of a shifted Gram matrix]\label{lem:inference-zk:logdet-lipschitz}
+  \lean{Matrix.IsHermitian.det_add_smul_one, Matrix.PosDef.log_det_le_re_trace_sub_card,
+        Matrix.PosDef.log_det_sub_log_det_le, Matrix.posDef_smul_one_add_smul_mul_transpose,
+        Matrix.lipschitzWith_log_det_smul_one_add_gram, LipschitzWith.of_sub_le_mul_norm_add_mul_sq}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1}
+For positive definite $A,B$, $\log\det B-\log\det A\le\operatorname{Tr}\big(A^{-1}(B-A)\big)$. For real $M\times N$
+matrices $X$, $a\ge0$ and $c>0$, the function $X\mapsto\log\det(c+a\,XX^{\top})$ is $\sqrt{aM/c}$-Lipschitz for the
+Frobenius norm.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (tangent inequality).} Apply $\log x\le x-1$ to the eigenvalues of $A^{-1/2}BA^{-1/2}$.
+\emph{Step 2 (increment).} With $R=(c+aXX^{\top})^{-1}$ and an increment $D$, the increase is at most
+$2a\operatorname{Tr}(RXD^{\top})+a\operatorname{Tr}(RDD^{\top})$.
+\emph{Step 3 (two bounds).} $a\|RX\|^2=\operatorname{Tr}R-c\operatorname{Tr}R^2\le M/(4c)$, and
+$\operatorname{Tr}(D^{\top}RD)\le\|D\|^2/c$. Hence the increase is at most $\sqrt{aM/c}\,\|D\|+(a/c)\|D\|^2$.
+\emph{Step 4 (subdivision).} Cutting the segment into $n$ pieces and letting $n\to\infty$ removes the quadratic term.
+\end{proof}
+
+\begin{lemma}[Exponential moments of a Lipschitz function of a Gaussian]\label{lem:inference-zk:gaussian-mgf}
+  \lean{ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le}
+  \leanok
+  \uses{cor:sg-tal:st-gaussian-poincare}
+\zksource{Chapter 3, Exercise~3.1}
+Let $\gamma$ be the standard Gaussian law of a finite dimensional inner product space, tilted by $e^{U}$ with $U$
+concave, and $f$ $A$-Lipschitz with $A>0$. Then $\int e^{s(f-\int f\,d\gamma)}\,d\gamma\le4\,e^{4A^2s^2}$ for every real
+$s$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{cor:sg-tal:st-gaussian-poincare}
+$sx\le x^2/(16A^2)+4A^2s^2$, and $\int e^{(f-\int f)^2/(16A^2)}d\gamma\le4$.
+\end{proof}
+
+\begin{theorem}[The logarithmic potential of the Marchenko--Pastur law]\label{thm:inference-zk:mp-log-potential}
+  \uses{def:inference-zk:marchenko-pastur, thm:inference-zk:mp-stieltjes}
+  \lean{ProbabilityTheory.ae_mem_Icc_marchenkoPastur, ProbabilityTheory.integral_log_add_marchenkoPastur}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1}
+$\nu_\alpha$ is supported in $[0,(1+\sqrt\alpha)^2]$. For $c>0$ and $q>0$ the root of $\alpha cq^2+(c+1-\alpha)q=1$,
+\[\int\log(x+c)\,\nu_\alpha(dx)=\alpha^{-1}\log(1+\alpha q)+cq-\log q-1 .\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:mp-stieltjes}
+\emph{Step 1 (left side).} Its derivative in $c$ is $\int(x+c)^{-1}\nu_\alpha(dx)=S(-c)=q(c)$.
+\emph{Step 2 (right side).} The equation says $1/q=c+1/(1+\alpha q)$, so the terms containing $q'(c)$ cancel and the
+derivative is also $q(c)$.
+\emph{Step 3 (constant).} Both sides equal $\log c+o(1)$ as $c\to\infty$.
+\end{proof}
+
+\begin{theorem}[The replica exponent of a Wishart matrix in the large size limit]\label{thm:inference-zk:wishart-exponent}
+  \uses{thm:inference-zk:mp-convergence, thm:inference-zk:mp-log-potential, lem:inference-zk:logdet-lipschitz,
+        lem:inference-zk:gaussian-mgf}
+  \lean{ProbabilityTheory.tendsto_integral_log_det_wishart, ProbabilityTheory.tendsto_log_integral_det_rpow_wishart}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1, item~1}
+Let $N\to\infty$ with $M/N\to\alpha>0$, let $\lambda<0$ and let $q>0$ solve
+$\alpha\lambda q^2+(\lambda+\alpha-1)q+1=0$. Put
+\[\Psi=1+\log q+\lambda q-\alpha^{-1}\log(1+\alpha q).\]
+\emph{(a) Quenched.} If the entries of $X$ are independent with mean $0$, variance $1$ and fourth moment at most
+$3+\kappa$, then
+\[\frac1M\,\mathbb E\log\det(\hat\Sigma-\lambda)\longrightarrow-\Psi .\]
+\emph{(b) Annealed.} If the entries are standard Gaussian, then for every real $t$
+\[\frac1M\log\mathbb E\det(\hat\Sigma-\lambda)^{-t/2}\longrightarrow\frac t2\,\Psi .\]
+In particular (b) with $t=n$ is the replica symmetric value of the replica computation with $n$ replicas.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:mp-convergence, thm:inference-zk:mp-log-potential, lem:inference-zk:logdet-lipschitz,
+        lem:inference-zk:gaussian-mgf}
+\emph{Step 1 (truncation).} $\log(x-\lambda)$ is unbounded. Truncate $x$ at a level $T\ge(1+\sqrt\alpha)^2$: the error is at
+most $\operatorname{Tr}\hat\Sigma/(M(T-\lambda))$, and $\mathbb E\operatorname{Tr}\hat\Sigma=M$. The truncated function is
+bounded, so Theorem~\ref{thm:inference-zk:mp-convergence} applies, and the truncation does not change the limit integral.
+\emph{Step 2 (evaluation).} Theorem~\ref{thm:inference-zk:mp-log-potential} with $c=-\lambda$ gives (a).
+\emph{Step 3 (concentration).} With $f=\log\det(\hat\Sigma-\lambda)$, Lemma~\ref{lem:inference-zk:logdet-lipschitz} gives the
+Lipschitz constant $\sqrt{M/(N|\lambda|)}$, so Lemma~\ref{lem:inference-zk:gaussian-mgf} and Jensen's inequality give
+$1\le\mathbb E\,e^{s(f-\mathbb Ef)}\le4e^{4s^2M/(N|\lambda|)}$. Hence
+$\log\mathbb E\,e^{sf}=s\,\mathbb Ef+O(1)$; take $s=-t/2$.
+\end{proof}
+
 \begin{remark}[Exercise 3.1: what is proved and how]\label{rem:inference-zk:wishart-comparison}
 \zksource{Chapter 3, Exercise~3.1}
-As for the Wigner matrix, the replica computation is formal: the limit $n\to0$ and the saddle point are not justified, and
-only the identities of Theorem~\ref{thm:inference-zk:wishart-replica} are claimed. The conclusions of items~1, 2 and~4 are
-proved independently by Theorem~\ref{thm:inference-zk:mp-convergence}. Item~2 asks for $\alpha<1$; the statements here hold for
-every $\alpha>0$, and item~4 is answered by the atom of mass $1-\alpha^{-1}$ at $0$ when $\alpha>1$: the $M\times M$ matrix
-has rank at most $N$. The $\pm$ in item~1 is resolved as for the Wigner matrix: the minus sign is correct at real
-$\lambda<0$. \emph{Not formalized:} the numerical simulations of items~3 and~4, the complex Hermitian case, and almost sure
-(rather than mean) convergence.
+``The saddle point'' can mean two things: the \emph{method} (the integral is dominated by one stationary point) and the
+\emph{equations} (where the function is stationary). The notes and the Lean code stand differently on each step.
+\begin{center}
+\begin{tabular}{p{0.25\textwidth}p{0.25\textwidth}p{0.40\textwidth}}
+\toprule
+Step & The notes & The Lean code\\
+\midrule
+Average over the disorder, for a whole number $n$ of replicas & derived & proved
+(Theorem~\ref{thm:inference-zk:wishart-replica}(a))\\
+Replica symmetric ansatz & assumed & the algebra after substituting it is proved; the value it gives is proved
+correct for $\lambda<0$ (Theorem~\ref{thm:inference-zk:wishart-exponent}(b))\\
+Saddle point method: as $N\to\infty$ the integral over the matrices $q,\hat q$ is governed by one stationary point &
+asserted & the integral over $q,\hat q$ is not analysed; its conclusion for the exponent is proved by another route
+(Theorem~\ref{thm:inference-zk:wishart-exponent}(b))\\
+Saddle point equations & derived & proved, if and only if (Theorem~\ref{thm:inference-zk:wishart-replica}(c))\\
+Limit $n\to0$ & done formally, with $\approx$ & the quantity it computes,
+$\lim\frac1M\mathbb E\log\det(\hat\Sigma-\lambda)$, is proved for $\lambda<0$, without replicas
+(Theorem~\ref{thm:inference-zk:wishart-exponent}(a))\\
+The derivative of the extremal value is $-q$ & used & proved (Theorem~\ref{thm:inference-zk:wishart-replica}(d))\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \emph{The notes} have real gaps: they write $\approx$, apply the saddle point method, restrict to replica symmetry and
+send $n\to0$ without justification. This is normal for a replica computation.
+\item \emph{The Lean code} assumes nothing and leaves nothing unproved in these theorems. Theorem~\ref{thm:inference-zk:wishart-replica}
+consists of exact statements about the pieces around the gaps, and
+Theorem~\ref{thm:inference-zk:wishart-exponent} proves what the two unjustified limits are used to obtain.
+\item \emph{What is not proved:} that the overlap matrices concentrate at $q\,1_n$. Theorem~\ref{thm:inference-zk:wishart-exponent}
+shows that the replica symmetric \emph{value} is correct, not that the dominant configurations are replica symmetric.
+Nothing is claimed for $\lambda\ge0$. There is no analogue of (b) for the Wigner matrix, where the expectation is infinite
+(Remark~\ref{rem:inference-zk:replica-formal}).
+\item The Stieltjes transform of $\hat\Sigma$ converges in mean to that of $\nu_\alpha$, whose value at $\lambda<0$ is $q$
+(Theorem~\ref{thm:inference-zk:mp-convergence}); this gives the conclusions of items~1, 2 and~4 without replicas.
+\end{itemize}
+Item~2 asks for $\alpha<1$; the statements here hold for every $\alpha>0$, and item~4 is answered by the atom of mass
+$1-\alpha^{-1}$ at $0$ when $\alpha>1$: the $M\times M$ matrix has rank at most $N$. The $\pm$ in item~1 is resolved as for the
+Wigner matrix: the minus sign is correct at real $\lambda<0$. \emph{Not formalized:} the numerical simulations of
+items~3 and~4, the complex Hermitian case, and almost sure (rather than mean) convergence.
 \end{remark}
 
 \subsection*{4.1 The root of all cavity arguments}\label{sec:inference-zk:cavity-root}

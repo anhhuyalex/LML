@@ -40,16 +40,6 @@ theorem exists_abs_le_of_finite {X G : Type*} [Finite X] [Lattice G] [AddGroup G
 variable {α ι : Type*} [MeasurableSpace α] [Fintype ι] {μ : Measure α} [IsFiniteMeasure μ]
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
-/-- The finite replica base measure is nonzero whenever its common σ-finite base measure is. -/
-theorem neZero_measure_pi {α J : Type*} [MeasurableSpace α] [Fintype J] (μ : Measure α)
-    [SigmaFinite μ] [NeZero μ] : NeZero (Measure.pi fun _ : J => μ) :=
-  ⟨fun h => by
-    have := congrArg (fun m : Measure (J → α) => m Set.univ) h
-    simp only [Measure.pi_univ, FunLike.coe_zero, Pi.zero_apply] at this
-    rw [Finset.prod_eq_zero_iff] at this
-    obtain ⟨i, -, hi⟩ := this
-    exact (NeZero.ne μ) (Measure.measure_univ_eq_zero.mp hi)⟩
-
 /-- The product of copies of the zero measure over a nonempty finite index type is zero. -/
 theorem pi_const_zero_eq_zero {α J : Type*} [MeasurableSpace α] [Fintype J] [Nonempty J] :
     Measure.pi (fun _ : J => (0 : Measure α)) = 0 :=
@@ -247,7 +237,6 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
     integrable_finsetSum _ fun i _ => integrable_comp_eval hb
   have hderb (r : ℝ) (hr : r ∈ s) (σ : R → α) : |J' r σ| ≤ ∑ i, b (σ i) :=
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => hdb r hr (σ i))
-  have : NeZero (Measure.pi fun _ : R => μ) := neZero_measure_pi μ
   have hres := hasDerivAt_integral_tilted_of_integrable_moving
     (μ := Measure.pi fun _ : R => μ) (E := J) (E' := J') hs hJ hJ' hJb hib
     hderb (fun σ r hr => HasDerivAt.fun_sum fun i _ => hd (σ i) r hr) hΨ hΨ' hΨb hb₂ hΨ'b hΨd

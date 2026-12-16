@@ -24,6 +24,8 @@ log-concave (a centered Gaussian of variance `w` is the case `g = -‖z‖² / (
   `∫ (f - ∫ f) ^ (2 k) ≤ 4 (8 k A² / κ) ^ k`;
 * `ConcaveOn.integral_exp_sq_sub_integral_tilted_le_four`: Talagrand (3.16),
   `∫ exp (κ (f - ∫ f)² / (8 A²)) ≤ 4`;
+* `ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le`: the moment generating
+  function, `∫ exp (s (f - ∫ f)) ≤ 4 exp (4 A² s²)`;
 * `ConcaveOn.memLp_and_variance_tilted_stdGaussian_le` and its moment and exponential versions:
   the same for `(stdGaussian E).tilted U` with `U` concave (`κ = 1 / 2`), through
   `ProbabilityTheory.tilted_stdGaussian_eq_tilted_volume`.
@@ -198,3 +200,36 @@ theorem ConcaveOn.integral_exp_sq_sub_integral_tilted_stdGaussian_le_four
     ring
   rw [e] at h
   simpa only [one_div, inv_mul_eq_div] using h
+
+/-- **The moment generating function of a Lipschitz function** under a concave tilt of the
+standard Gaussian: `∫ exp (s (f - ∫ f)) ≤ 4 exp (4 A² s²)` for `A`-Lipschitz `f`, `A > 0`, and
+every real `s`, with integrability part of the conclusion. -/
+theorem ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le
+    (hU : ConcaveOn ℝ Set.univ U) {A : ℝ≥0} (hA : 0 < A) {f : E → ℝ} (hf : LipschitzWith A f)
+    (s : ℝ) :
+    Integrable (fun x => Real.exp (s * (f x - ∫ y, f y ∂(stdGaussian E).tilted U)))
+        ((stdGaussian E).tilted U) ∧
+      ∫ x, Real.exp (s * (f x - ∫ y, f y ∂(stdGaussian E).tilted U)) ∂(stdGaussian E).tilted U
+        ≤ 4 * Real.exp (4 * (A : ℝ) ^ 2 * s ^ 2) := by
+  obtain ⟨hint, hle⟩ := hU.integral_exp_sq_sub_integral_tilted_stdGaussian_le_four hA hf
+  set m := ∫ y, f y ∂(stdGaussian E).tilted U
+  have hA0 : (A : ℝ) ≠ 0 := by positivity
+  have hpt : ∀ x, Real.exp (s * (f x - m)) ≤
+      Real.exp (4 * (A : ℝ) ^ 2 * s ^ 2) * Real.exp ((f x - m) ^ 2 / (16 * (A : ℝ) ^ 2)) := by
+    intro x
+    rw [← Real.exp_add, Real.exp_le_exp]
+    have e : ((f x - m) / (4 * A) - 2 * A * s) ^ 2
+        = (f x - m) ^ 2 / (16 * (A : ℝ) ^ 2) - s * (f x - m) + 4 * (A : ℝ) ^ 2 * s ^ 2 := by
+      field_simp
+      ring
+    linarith [sq_nonneg ((f x - m) / (4 * A) - 2 * A * s)]
+  have hcont := hf.continuous
+  have h : Integrable (fun x => Real.exp (s * (f x - m))) ((stdGaussian E).tilted U) :=
+    (hint.const_mul (Real.exp (4 * (A : ℝ) ^ 2 * s ^ 2))).mono'
+      (by fun_prop : Continuous fun x => Real.exp (s * (f x - m))).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun x => by
+        rw [Real.norm_of_nonneg (Real.exp_pos _).le]
+        exact hpt x)
+  refine ⟨h, (integral_mono h (hint.const_mul _) hpt).trans ?_⟩
+  rw [integral_const_mul, mul_comm]
+  exact mul_le_mul_of_nonneg_right hle (Real.exp_pos _).le

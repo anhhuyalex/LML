@@ -90,10 +90,11 @@ theorem integral_prod_spin_diff_sq {ι κ : Type*} [Fintype κ]
       (2 * ((Real.cosh Y)⁻¹) ^ 2) ^ Λ.card := by
   classical
   have : Inhabited ℤˣ := ⟨1⟩
-  have h := integral_pi_prod_of_disjoint_supports
-    (Measure.count.tilted fun s : ℤˣ => (s : ℝ) * Y) (D := κ) (V := ι)
+  have h := integral_pi_prod_of_disjoint_supports (D := κ) (V := ι)
+    (fun _ => Measure.count.tilted fun s : ℤˣ => (s : ℝ) * Y)
     (fun v => ({x v, y v} : Finset κ))
-    (fun u v huv => by
+    (fun v ε => ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2) Λ
+    (fun u _ v _ huv => by
       have := hdisj u v huv
       rw [Finset.disjoint_left]
       intro a ha hb
@@ -103,11 +104,9 @@ theorem integral_prod_spin_diff_sq {ι κ : Type*} [Fintype κ]
       · exact this.2.1 h
       · exact this.2.2.1 h
       · exact this.2.2.2 h)
-    (fun v ε => ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2)
-    (fun v => measurable_of_finite _)
-    (fun v ε ε' h => by
+    (fun v _ => measurable_of_finite _)
+    (fun v _ ε ε' h => by
       simp only [h (x v) (by simp), h (y v) (by simp)])
-    Λ
   rw [h]
   rw [Finset.prod_congr rfl (fun v _ => integral_spin_diff_sq Y (x v) (y v) (hxy v)),
     Finset.prod_const]

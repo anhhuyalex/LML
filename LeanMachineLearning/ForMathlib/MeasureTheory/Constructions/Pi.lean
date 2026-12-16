@@ -61,6 +61,16 @@ theorem Measure.count_prod_count {α β : Type*} [MeasurableSpace α] [Measurabl
     rw [show ({x} : Set (α × β)) = {x.1} ×ˢ {x.2} by simp, Measure.prod_prod]
     simp
 
+/-- A finite product of nonzero σ-finite measures is nonzero. -/
+instance Measure.pi.instNeZero {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i)] :
+    NeZero (Measure.pi μ) :=
+  ⟨fun h => by
+    have h' : Measure.pi μ Set.univ = 0 := by simp [h]
+    rw [Measure.pi_univ, Finset.prod_eq_zero_iff] at h'
+    obtain ⟨i, -, hi⟩ := h'
+    exact NeZero.ne (μ i) (Measure.measure_univ_eq_zero.mp hi)⟩
+
 /-- **Coordinate marginal of a product law:** if `z` has the product law `Measure.pi μ`, then its
 `i`-th coordinate has law `μ i`. -/
 theorem Measure.map_apply_eq_of_map_eq_pi {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]

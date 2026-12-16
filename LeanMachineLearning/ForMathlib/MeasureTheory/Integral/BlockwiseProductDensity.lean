@@ -40,8 +40,9 @@ theorem integral_prod_div_integral_integral_prod_eq_prod (μ : ι → Measure X)
     (∫ ρ, ∏ l, F l ρ (ε l) ∂Measure.pi μ) /
         (∫ ρ, ∫ ε', ∏ l, F l ρ (ε' l) ∂(Measure.pi fun _ : L => η) ∂Measure.pi μ) =
       ∏ l, (∫ ρ, F l ρ (ε l) ∂Measure.pi μ) / ∫ ρ, ∫ y, F l ρ y ∂η ∂Measure.pi μ := by
-  have hnum := integral_prod_eq_prod_integral_pi_of_disjoint μ J hJ (fun l ρ => F l ρ (ε l))
-    (fun l => (hF l).comp (measurable_id.prodMk measurable_const)) (fun l ρ ρ' h => hFJ l ρ ρ' _ h)
+  have hnum := integral_pi_prod_of_disjoint_supports μ J (fun l ρ => F l ρ (ε l)) Finset.univ
+    (fun _ _ _ _ h => hJ h) (fun l _ => (hF l).comp (measurable_id.prodMk measurable_const))
+    (fun l _ ρ ρ' h => hFJ l ρ ρ' _ h)
   have hden := integral_integral_prod_pi_eq_prod_integral μ η J hJ (fun _ _ => 1) F
     (fun l => (measurable_const.mul (hF l)).comp
       (show Measurable fun p : (ι → X) × Y => (p.1, p.2) from measurable_id)) hFJ

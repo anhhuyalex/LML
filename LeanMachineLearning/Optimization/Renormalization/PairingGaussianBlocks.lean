@@ -123,7 +123,8 @@ theorem integral_pi_gaussian_two_pairings_eq_prod [Fintype L] (V : L → L → D
           exact ⟨a, b, hab, hBe, hk⟩
         rw [hzz k hkS]
     · simp [Y, hmult0 B hB]
-  have hmain := integral_pi_prod_of_disjoint_supports (gaussianReal 0 1) S hS Y hYm hY W
+  have hmain := integral_pi_prod_of_disjoint_supports (fun _ => gaussianReal 0 1) S Y W
+    (fun v _ w _ h => hS v w h) (fun v _ => hYm v) fun v _ => hY v
   have hval (B : Finset L) (hB : B ∈ W) :
       ∫ z, Y B z ∂(Measure.pi fun _ : D => gaussianReal 0 1) =
         if B ∈ P₀.1.parts ∧ B ∈ P.1.parts then s else 0 := by

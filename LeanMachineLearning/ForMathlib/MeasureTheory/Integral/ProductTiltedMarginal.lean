@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -121,11 +122,6 @@ theorem map_fst_tilted_prod_pi {A K : Type*} [MeasurableSpace A] [Fintype K] {B 
       (μ.prod (Measure.pi ν))) :
     ((μ.prod (Measure.pi ν)).tilted fun p => D p.1 + ∑ k, V p.1 k (p.2 k)).map Prod.fst =
       μ.tilted fun a => D a + ∑ k, Real.log (∫ b, Real.exp (V a k b) ∂ν k) := by
-  have : NeZero (Measure.pi ν) := ⟨fun h => by
-    have h' := congrArg (fun m : Measure (∀ k, B k) => m Set.univ) h
-    simp only [Measure.pi_univ, FunLike.coe_zero, Pi.zero_apply, Finset.prod_eq_zero_iff] at h'
-    obtain ⟨k, -, hk⟩ := h'
-    exact NeZero.ne (ν k) (Measure.measure_univ_eq_zero.mp hk)⟩
   rw [map_fst_tilted_prod hi]
   refine tilted_congr (hi.prod_right_ae.mono fun a ha => ?_)
   have hZ : ∫ b, Real.exp (D a + ∑ k, V a k (b k)) ∂Measure.pi ν =

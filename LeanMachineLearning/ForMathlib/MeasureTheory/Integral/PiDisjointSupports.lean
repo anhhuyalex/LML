@@ -16,7 +16,7 @@ For a product `Measure.pi μ` of probability measures and measurable functions
 `Y v` that each depend only on the coordinates in a finite set `S v`, with the sets `S v`
 pairwise disjoint, the integral of the product `∏ v ∈ W, Y v` is the product of the integrals.
 This is the grouped form of `iIndepFun.integral_fun_prod_comp`, which handles one coordinate
-per factor.
+per factor. It is the factorization behind Talagrand's Lemma 6.4.5 ((6.88)–(6.89)).
 -/
 
 @[expose] public section
@@ -30,7 +30,7 @@ namespace MeasureTheory
 `μ d`, let `Y v`, `v ∈ W`, be measurable functions with values in `ℝ` or `ℂ` which depend only on
 the coordinates `S v`, the sets `S v` being pairwise disjoint. Then
 `∫ ∏_{v ∈ W} Y v = ∏_{v ∈ W} ∫ Y v`. No integrability is needed. -/
-theorem integral_pi_prod_of_disjoint_supports_dep {D V 𝕜 : Type*} [RCLike 𝕜] [Fintype D]
+theorem integral_pi_prod_of_disjoint_supports {D V 𝕜 : Type*} [RCLike 𝕜] [Fintype D]
     {α : D → Type*} [∀ d, MeasurableSpace (α d)] (μ : ∀ d, Measure (α d))
     [∀ d, IsProbabilityMeasure (μ d)] (S : V → Finset D) (Y : V → (∀ d, α d) → 𝕜) (W : Finset V)
     (hS : ∀ v ∈ W, ∀ w ∈ W, v ≠ w → Disjoint (S v) (S w)) (hYm : ∀ v ∈ W, Measurable (Y v))
@@ -88,18 +88,5 @@ theorem integral_pi_prod_of_disjoint_supports_dep {D V 𝕜 : Type*} [RCLike �
       exact hI.comp hmeas1 hmeas2
     exact hI'.integral_fun_mul_eq_mul_integral (hYm w hwmem).aestronglyMeasurable
       (Finset.measurable_prod _ fun v hv => hYm v (hsub v hv)).aestronglyMeasurable
-
-/-- **Product of functions of disjoint coordinate groups**, for a power of one measure and
-functions valued in any `RCLike` field: the homogeneous case of
-`integral_pi_prod_of_disjoint_supports_dep`. -/
-theorem integral_pi_prod_of_disjoint_supports {α D V 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace α]
-    [Fintype D] (μ : Measure α) [IsProbabilityMeasure μ]
-    (S : V → Finset D) (hS : ∀ v w, v ≠ w → Disjoint (S v) (S w)) (Y : V → (D → α) → 𝕜)
-    (hYm : ∀ v, Measurable (Y v))
-    (hY : ∀ v (z z' : D → α), (∀ d ∈ S v, z d = z' d) → Y v z = Y v z') (W : Finset V) :
-    ∫ z, ∏ v ∈ W, Y v z ∂(Measure.pi fun _ : D => μ) =
-      ∏ v ∈ W, ∫ z, Y v z ∂(Measure.pi fun _ : D => μ) :=
-  integral_pi_prod_of_disjoint_supports_dep (fun _ => μ) S Y W (fun v _ w _ h => hS v w h)
-    (fun v _ => hYm v) fun v _ => hY v
 
 end MeasureTheory

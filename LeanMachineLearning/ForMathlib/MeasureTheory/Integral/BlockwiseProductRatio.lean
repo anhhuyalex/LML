@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Independence.PiDisjointBlocks
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiDisjointSupports
 public import Mathlib.MeasureTheory.Constructions.Pi
 
 /-!
@@ -50,8 +50,8 @@ theorem integral_integral_prod_pi_eq_prod_integral (μ : ι → Measure X)
       ∏ l, ∫ y, w l y * F l ρ y ∂η := fun ρ =>
     integral_fintype_prod_eq_prod (μ := fun _ : L => η) (fun l y => w l y * F l ρ y)
   simp only [h1]
-  refine integral_prod_eq_prod_integral_pi_of_disjoint μ J hJ
-    (fun l ρ => ∫ y, w l y * F l ρ y ∂η) (fun l => ?_) (fun l ρ ρ' h => ?_)
+  refine integral_pi_prod_of_disjoint_supports μ J (fun l ρ => ∫ y, w l y * F l ρ y ∂η)
+    Finset.univ (fun _ _ _ _ h => hJ h) (fun l _ => ?_) (fun l _ ρ ρ' h => ?_)
   · exact (hm l).stronglyMeasurable.integral_prod_right'.measurable
   · refine integral_congr_ae (ae_of_all _ fun y => ?_)
     simp only [hFJ l ρ ρ' y h]
