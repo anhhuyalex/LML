@@ -523,3 +523,71 @@ Sections 1--3.1, and they belong to Sections 3.2--3.3):
    needs it); `hz : z ∉ spectrum` in the `logDeriv` form (otherwise both sides are `0` by Lean's
    convention and the equality fails); `ε ≠ 0` in the weak limit (for `ε = 0` the kernel is `0`).
    Removed: `hε` in `cauchyPDFReal_eq_scale` (true for `ε = 0`).
+
+## Chapter 3, Section 3.2 (Replica computation for the Wigner matrix): done, duplicates, open items
+
+Done (Lean, no `sorry`; blueprint subsection 3.2 with the comparison remark
+`rem:inference-zk:replica-wigner-comparison` and the errata remarks
+`rem:inference-zk:replica-formal`, `rem:inference-zk:wigner-root-choice`,
+`rem:inference-zk:wigner-converse`). No thin definitions were introduced (the density, the
+potential `Φ`, the functional `log q̂ - q q̂ - λ q - q²/2`, the root and the resolvent are written
+explicitly in the statements), and every model-independent lemma lives in `ForMathlib`.
+
+- `ForMathlib/Analysis/SpecialFunctions/GaussianIntegralPosDef.lean`: footnote 2,
+  `integral_exp_neg_half_dotProduct_mulVec_of_posDef` (`∫ e^{-½ zᵀAz} = √((2π)^n / det A)`) and the
+  normalized form `… / √(2π)^n = (√det A)⁻¹`. **Moved out of**
+  `Optimization/Renormalization/Action.lean` (where it was a private lemma with eight private
+  helpers: `map_toEuclideanCLM_volume`, `integral_comp_toEuclideanCLM`, `normSq_toEuclideanCLM`,
+  `normSq_sqrt_inv`, `det_sqrt_sq`, `gaussianConstant`, …); `Action.lean` now imports it, restated
+  without `quadraticAction`.
+- `GaussianPiIntegral.lean`: `∫ x : ι → ℝ, e^{-(q/2)∑ xₐ²} / √(2π)^{card ι} = q^{-card ι / 2}` and
+  its logarithm, for any finite `ι` (the first draft was for `Fin n`).
+- `IntegralSqrtSubSq.lean`: the half-disc area `∫ √(r² - x²) = π r²/2` for every `r > 0` (first draft:
+  `r = 2` only); `SemicircleLaw.lean` is the case `r = 2` plus `IsProbabilityMeasure`.
+- `ComplexSqrtBoundary.lean`: continuity of `z ↦ z ^ (1/2)` on the closed upper half plane;
+  `ofReal_cpow_inv_two_of_nonneg/neg`. `ReciprocalQuadratic.lean`: the roots of `q² + b q + 1`.
+- `DiagonalSums.lean` (over a commutative semiring, not only `ℝ`), `SymmetrizedQuadraticForm.lean`
+  (over a commutative ring): the replica bookkeeping.
+- `SpinGlasses/WignerMatrix/`: `GOEReplicaAverage` (the exact disorder average, in the repository's
+  iterated Gaussian-matrix convention `Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1`,
+  via `measurePreserving_curry_symm`), `ReplicaSymmetricGOE` (ansatz, saddle point equations,
+  envelope theorem for any differentiable branch), `SemicircleResolvent` (closed form,
+  boundary values at every real `λ` including `±2`), `SemicircleLaw`.
+
+Duplicate search (Octo, scope `repo:anhhuyalex/LML`, 2026-12-16): the positive-definite Gaussian
+integral already existed privately in `Action.lean` (moved, see above); `GaussianFourier.integral_rexp_neg_mul_sq_norm`
+(Mathlib) is the isotropic case on a Euclidean space; `hasDerivWithinAt_saddle_envelope`
+(`SaddleEnvelope.lean`) is a min-max envelope theorem with only continuity of the maximizers, which
+does not give the stationary-point chain rule used here; `map_gaussianMatrix_transpose`
+(`DoubleDescent/RandomMatrixFoundations.lean`) fixes the iterated convention followed here, and
+`Complex.sqrt` in Mathlib is the order-theoretic root of a nonnegative complex number, not the
+principal branch. No semicircle, Stieltjes-closed-form, GOE or replica-symmetric statement existed.
+
+Generalizations done: `Fin n → ι`, `ℝ → CommRing` for the Gram identities and the symmetrized
+quadratic form, `ℝ → CommSemiring` for the diagonal sums, arbitrary radius for the half disc,
+arbitrary differentiable branch `q` for the envelope theorem, iterated Gaussian matrices.
+
+Open (to do), with reasons:
+
+1. Envelope theorem in a normed space: for `F : ℝ × E → ℝ` differentiable at `(l, q l)` with
+   `∂_E F = 0` there, `d/dl F (l, q l) = ∂_l F`. It would give `hasDerivAt_extremum_of_stationary`
+   as the case `E = ℝ × ℝ`, `q̂ = 1/q` and also cover the matrix potential `Φ(q^{ab}, q̂^{ab})`;
+   not done because the only caller is the real, one-variable case above.
+2. The Gaussian integral with a linear term, `∫ e^{-½ xᵀAx + Bᵀx} = √((2π)^n/det A) e^{½ BᵀA⁻¹B}`
+   (footnote 2, general form): follows from the moved lemma by completing the square, no caller
+   in Section 3.2 (the replica computation only uses `B = 0`).
+3. The converse of Section 3.2.3: the closed form `q(z)` equals the Stieltjes transform of the
+   semicircle law, and convergence of the empirical spectral measures of Wigner matrices
+   (`rem:inference-zk:wigner-converse`). Not formalized; the notes assume self-averaging.
+4. The `n → 0` limit and the saddle point evaluation (`rem:inference-zk:replica-formal`) are not
+   rigorous in the notes and are not formalized.
+5. Hypothesis audit. Kept: `N ≠ 0` in the Wigner scaling (for `N = 0` the scale `1/√0` is `0`; the
+   statement is then still true but the corollary form divides by `N`); `0 < q` in the Gaussian
+   integrals (for `q ≤ 0` the integral diverges, and Lean returns `0`); `0 < r` for the half disc
+   (`r = 0` is trivial, `r < 0` is false). Removed: `q̂ ≠ 0` from the stationarity equivalence
+   (`q ≠ 0` forces it), `DecidableEq` from the diagonal sums.
+
+Traps found: `π` without `open scoped Real` is silently an auto-bound implicit variable in a
+`module` file (the statement then elaborates and later goals show `π x : ℝ`); `lake exe checkdecls`
+and `check_blueprint_decls.py` read the built root library, so new modules must be built through
+`lake build LeanMachineLearning` before they can be checked.

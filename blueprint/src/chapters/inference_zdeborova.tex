@@ -2924,14 +2924,14 @@ because $\sqrt{\lambda^2-4}<-\lambda$, and $q(\lambda)$ solves $q^2+\lambda q+1=
 Proposition~\ref{prop:inference-zk:rs-saddle}.
 \end{proof}
 
-\begin{proposition}[The product of the two principal square roots on the real line]\label{prop:inference-zk:sqrt-boundary}
+\begin{proposition}[Square roots on the real line]\label{prop:inference-zk:sqrt-boundary}
   \lean{continuousWithinAt_cpow_inv_two, ofReal_cpow_inv_two_of_nonneg, ofReal_cpow_inv_two_of_neg,
         SpinGlasses.cpow_mul_cpow_ofReal_of_two_le,
         SpinGlasses.cpow_mul_cpow_ofReal_of_le_neg_two,
         SpinGlasses.im_cpow_mul_cpow_ofReal,
         SpinGlasses.sq_add_mul_add_one_eq_zero_of_cpow}
   \leanok
-\zksource{Chapter 3, Section~3.2.3, the two cases $|\lambda|>2$ and $|\lambda|<2$}
+\zksource{Chapter 3, Section~3.2.3, the two cases}
 Write $w^{1/2}$ for the principal square root, $r(z)=(z-2)^{1/2}(z+2)^{1/2}$ and $q(z)=(-z+r(z))/2$. Then
 $q(z)^2+zq(z)+1=0$ for every $z\in\mathbb C$. For real $x$,
 \[
@@ -2982,7 +2982,7 @@ of Step~3 of Proposition~\ref{prop:inference-zk:sqrt-boundary}.
         SpinGlasses.integral_sqrt_four_sub_sq, SpinGlasses.integral_sqrt_four_sub_sq_div_two_pi,
         SpinGlasses.isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi}
   \leanok
-\zksource{Chapter 3, Section~3.2.3, $\nu(\lambda)=\frac1{2\pi}\sqrt{4-\lambda^2}$ on $(-2,2)$}
+\zksource{Chapter 3, Section~3.2.3}
 For $r>0$, $\int_{\mathbb R}\sqrt{r^2-x^2}\,dx=\pi r^2/2$ (the integrand is $0$ outside $[-r,r]$). In particular
 $\nu(x)=\frac{1}{2\pi}\sqrt{4-x^2}$ integrates to one, so $\nu(x)\,dx$ is a probability measure on $\mathbb R$.
 \end{proposition}
@@ -3468,7 +3468,7 @@ the notes' ``$\pm$'' with $\sqrt{\cdot}$ of a real number conflates the two. \em
 \texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_two\_le}, \texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_le\_neg\_two}.
 \end{remark}
 
-\begin{remark}[Section~3.2.3: only the inversion direction is formalized]\label{rem:inference-zk:wigner-converse}
+\begin{remark}[Section~3.2.3: the converse]\label{rem:inference-zk:wigner-converse}
 \zksource{Chapter 3, Section~3.2.3}
 Theorem~\ref{thm:inference-zk:spectrum-from-stieltjes} shows that the closed form $q(z)$ has boundary values
 $\frac1\pi\operatorname{Im}q(\lambda+i0)=\frac1{2\pi}\sqrt{4-\lambda^2}$, and Proposition~\ref{prop:inference-zk:semicircle-law}
