@@ -325,7 +325,7 @@ theorem _root_.MeasureTheory.integral_pi_mul_of_update_eq [DecidableEq ι] {α :
     (hint : Integrable (fun x => f (x i) * g x) (Measure.pi fun _ : ι => μ)) :
     ∫ x, f (x i) * g x ∂(Measure.pi fun _ : ι => μ) =
       (∫ t, f t ∂μ) * ∫ x, g x ∂(Measure.pi fun _ : ι => μ) := by
-  rw [MeasureTheory.integral_pi_integrate_out_replica_of_integrable μ i (fun x t => f t * g x)
+  rw [MeasureTheory.integral_pi_integrate_out_coordinate (fun _ => μ) i (fun x t => f t * g x)
     (fun x s t => by simp only [hg]) hint]
   simp_rw [integral_mul_const]
   exact integral_const_mul _ _

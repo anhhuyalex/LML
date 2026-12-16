@@ -164,7 +164,7 @@ private theorem integrable_and_integral_mul_div_add_eq [DecidableEq κ] (hγ : 0
   · filter_upwards [hpos] with x hx
     exact (norm_integral_le_of_norm_le_const (hlaw.mono fun t ht => hbound hx ht)).trans_eq
       (by simp)
-  · rw [← integral_pi_integrate_out_replica_of_integrable weightLaw[γ] j Φ
+  · rw [← integral_pi_integrate_out_coordinate (fun _ => weightLaw[γ]) j Φ
       (fun x s t => by simp only [Φ, hW]) (Integrable.of_bound
         (hΦm.comp (measurable_id.prodMk (measurable_pi_apply j))).aestronglyMeasurable B
         (by filter_upwards [hpos, hcoord] with x hx hxj using hbound hx hxj))]

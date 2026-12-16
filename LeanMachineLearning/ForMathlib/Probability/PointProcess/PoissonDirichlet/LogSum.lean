@@ -176,47 +176,4 @@ theorem integrable_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
 
 end BlockModel
 
-/-- Scaling all points of a measure on `ℝ` by `c > 0` scales the sum of the positive points by `c`.
--/
-theorem setLIntegral_Ioi_ofReal_map_mul (m : Measure ℝ) {c : ℝ} (hc : 0 < c) :
-    ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(m.map fun x => x * c) =
-      ENNReal.ofReal c * ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂m := by
-  have hs : Function.support ENNReal.ofReal ⊆ Ioi (0 : ℝ) := fun x hx => by simpa using hx
-  rw [setLIntegral_eq_of_support_subset hs, setLIntegral_eq_of_support_subset hs,
-    lintegral_map ENNReal.measurable_ofReal (by fun_prop),
-    ← lintegral_const_mul _ ENNReal.measurable_ofReal]
-  simp_rw [ENNReal.ofReal_mul' hc.le, mul_comm]
-
-/-- A measure of the form `ℙ(T < s) ≤ s ^ ζ` for all `s > 0` makes `T` positive almost surely. -/
-theorem ae_pos_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : Ω → ℝ≥0∞} {ζ : ℝ}
-    (hζ : 0 < ζ)
-    (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ)) :
-    ∀ᵐ ω ∂P, 0 < T ω := by
-  have h0 : P {ω | T ω = 0} = 0 := by
-    refine le_antisymm ?_ bot_le
-    refine ENNReal.le_of_forall_pos_le_add fun ε hε _ => ?_
-    have hs : 0 < (ε : ℝ) ^ ζ⁻¹ := Real.rpow_pos_of_pos (by exact_mod_cast hε) _
-    have hsub : {ω | T ω = 0} ⊆ {ω | T ω < ENNReal.ofReal ((ε : ℝ) ^ ζ⁻¹)} := fun ω hω => by
-      simpa [show T ω = 0 from hω] using hs
-    refine (measure_mono hsub).trans ((htail _ hs).trans ?_)
-    rw [Real.rpow_inv_rpow ε.coe_nonneg hζ.ne', zero_add]
-    exact le_of_eq (by simp)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with ω hω
-  exact pos_iff_ne_zero.2 hω
-
-/-- **Local finiteness of the marked process.** For a ζ-Poisson process with marks `ρ`, almost
-surely only finitely many points have first coordinate above `1 / (k + 1)`, for all `k` at the same
-time. -/
-theorem ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top {ι Ω S : Type*} [Countable ι]
-    [MeasurableSpace Ω] [MeasurableSpace S] {P : Measure Ω} {ζ : ℝ} (hζ : 0 < ζ) (ρ : Measure S)
-    [IsFiniteMeasure ρ] {ν : ι → Measure (ℝ × S)} [∀ n, IsProbabilityMeasure (ν n)]
-    {r : ι → ℝ≥0} {B : ι → Ω → ℕ × (ℕ → ℝ × S)}
-    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : (zetaPoissonMeasure ζ).prod ρ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n) :
-    ∀ᵐ ω ∂P, ∀ k : ℕ, poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)
-      (Ioi (1 / ((k : ℝ) + 1)) ×ˢ univ) < ∞ :=
-  ae_all_iff.2 fun k => ae_poissonCountingMeasure_apply_lt_top hlaw <| by
-    rw [← hμ, Measure.prod_prod, zetaPoissonMeasure_Ioi hζ (by positivity)]
-    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top ρ _)
-
 end ProbabilityTheory

@@ -79,12 +79,14 @@ private theorem ae_poissonProcessLaw_zeta (hζ0 : 0 < ζ) (hζ1 : ζ < 1) :
   obtain ⟨ν, r, _, hμ⟩ := exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure ζ)
   obtain ⟨Q, hQ, hm, hB, hlaw⟩ := exists_poissonBlocks ν r
   refine ⟨_, _, Q, _, hasLaw_poissonCountingMeasure hB hlaw hμ, ?_⟩
-  filter_upwards [ae_exists_equiv_nthLargestAtom hζ0 hζ1 hB hlaw hμ,
-    ae_poissonDirichletWeight ν r hζ0 hζ1 hB hlaw hμ fun _ => rfl] with ω ⟨e, he, hpos, hinj⟩ h
-  refine ⟨(antitone_nthLargestAtom _).strictAnti_of_injective fun m n hmn => ?_, h.1, h.2.1, ?_⟩
+  filter_upwards [ae_exists_equiv_nthLargestAtom hζ0 hζ1 hB hlaw hμ] with ω ⟨e, he, hpos, hs, hinj⟩
+  refine ⟨(antitone_nthLargestAtom _).strictAnti_of_injective fun m n hmn => ?_,
+    fun n => he n ▸ ENNReal.ofReal_pos.2 (hpos _), ?_, ?_⟩
   · simp only [he] at hmn
     exact e.symm.injective
       (hinj ((ENNReal.ofReal_eq_ofReal_iff (hpos _).le (hpos _).le).1 hmn))
+  · simp only [he]
+    exact ((e.symm.summable_iff.2 hs).tsum_ofReal_lt_top :)
   · simp only [he]
     rw [poissonCountingMeasure_eq_sum_dirac, Measure.map_sum (by fun_prop)]
     simp only [Measure.map_dirac' ENNReal.measurable_ofReal]
@@ -162,14 +164,5 @@ theorem HasLaw.ae_poissonDirichletLaw (hζ0 : 0 < ζ) (hζ1 : ζ < 1) {v : Ω �
   rw [tsum_congr fun n => ENNReal.ofReal_toReal (hfin n)]
   simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
   exact ENNReal.mul_inv_cancel h0 hsum.ne
-
-/-- The weights `poissonDirichletWeight n M` of a Poisson process `M` with intensity
-`ζ x ^ (-1 - ζ) dx` have the law `PD(ζ)`. -/
-theorem hasLaw_poissonDirichletWeight {M : Ω → Measure ℝ}
-    (hM : HasLaw M (poissonProcessLaw (zetaPoissonMeasure ζ)) P) :
-    HasLaw (fun ω n => poissonDirichletWeight n (M ω)) (poissonDirichletLaw ζ) P :=
-  (HasLaw.comp ⟨measurable_nthLargestAtom_pi.aemeasurable, rfl⟩ hM).normalize_rankedZetaPoissonLaw
-
-/-! ### Recognition of the ranked points -/
 
 end ProbabilityTheory

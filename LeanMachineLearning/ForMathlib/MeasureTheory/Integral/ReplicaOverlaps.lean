@@ -123,7 +123,7 @@ theorem integral_pi_overlap_pendant_inner (μ : Measure α) [IsProbabilityMeasur
     ∫ ρ, Z ρ * (c * inner ℝ (v (ρ x)) (v (ρ d)) - q) ∂(Measure.pi fun _ : R => μ) =
       ∫ ρ, Z ρ * (c * inner ℝ (v (ρ x)) b - q) ∂(Measure.pi fun _ : R => μ) := by
   have hvi : Integrable v μ := hv.integrable le_top
-  have h := integral_pi_integrate_out_replica_of_integrable μ d
+  have h := integral_pi_integrate_out_coordinate (fun _ => μ) d
     (fun ρ t => Z ρ * (c * inner ℝ (v (ρ x)) (v t) - q)) (fun ρ s t => by
       simp only [hZ, Function.update_of_ne hxd])
     (hZi.mul_of_top_left (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
@@ -147,7 +147,7 @@ theorem integral_pi_overlap_block_inner (μ : Measure α) [IsProbabilityMeasure 
       (∫ ρ, Z ρ ∂(Measure.pi fun _ : R => μ)) * (c * inner ℝ b b - q) := by
   have hvi : Integrable v μ := hv.integrable le_top
   rw [integral_pi_overlap_pendant_inner μ hv hb c q hxd Z hZd hZi]
-  have h := integral_pi_integrate_out_replica_of_integrable μ x
+  have h := integral_pi_integrate_out_coordinate (fun _ => μ) x
     (fun ρ t => Z ρ * (c * inner ℝ (v t) b - q)) (fun ρ s t => by simp only [hZx])
     (hZi.mul_of_top_left (memLp_top_const_mul_inner_sub c q (memLp_top_comp_eval μ hv x)
       (memLp_const b)))
@@ -212,7 +212,7 @@ theorem integral_pi_centered_replica_inner (μ : Measure α) [IsProbabilityMeasu
     have h := memLp_top_const_mul_inner_sub c 0 hwm hs
     simp only [sub_zero] at h
     exact h
-  have h := integral_pi_integrate_out_replica_of_integrable μ d
+  have h := integral_pi_integrate_out_coordinate (fun _ => μ) d
     (fun ρ t => Z ρ * (c * inner ℝ (w ρ) (v t - b))) (fun ρ s t => by
       simp only [hZ, hw]) (hZi.mul_of_top_left hg)
   rw [h]

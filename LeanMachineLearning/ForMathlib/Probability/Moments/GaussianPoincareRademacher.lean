@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinBernoulliSum
 public import Mathlib.Probability.CentralLimitTheorem
 public import Mathlib.Probability.Independence.InfinitePi
+public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 public import Mathlib.Analysis.Calculus.MeanValue
 
@@ -71,26 +72,16 @@ theorem abs_sq_slope_sub_sq_deriv_le {f : ℝ → ℝ} (hf : Differentiable ℝ 
 
 section Rademacher
 
-variable (ν : Measure ℤˣ) [IsProbabilityMeasure ν]
-
-/-- The first `n` coordinates of an i.i.d. sequence are i.i.d. -/
-theorem map_infinitePi_fin (n : ℕ) :
-    (Measure.infinitePi fun _ : ℕ => ν).map (fun ω (i : Fin n) => ω i) =
-      Measure.pi fun _ : Fin n => ν := by
-  rw [Measure.map_infinitePi_infinitePi_of_inj (P := fun _ : ℕ => ν) (f := ((↑) : Fin n → ℕ))
-    Fin.val_injective, Measure.infinitePi_eq_pi]
-
 /-- The Rademacher law on `ℤˣ`: `±1` with probability `1/2` each. -/
 noncomputable def rademacher : Measure ℤˣ := Ber((1 : ℤˣ), -1, ⟨1 / 2, by norm_num, by norm_num⟩)
 
-instance : IsProbabilityMeasure rademacher := by unfold rademacher; infer_instance
+instance : IsProbabilityMeasure rademacher := by simp only [rademacher]; infer_instance
 
 /-- The partial sum `∑_{k < n} ω_k` of a sequence of signs. -/
 def signSum (n : ℕ) (ω : ℕ → ℤˣ) : ℝ := ∑ k ∈ Finset.range n, ((ω k : ℤ) : ℝ)
 
-theorem measurable_signSum (n : ℕ) : Measurable (signSum n) := by
-  unfold signSum
-  exact Finset.measurable_sum _ fun k _ => (measurable_of_finite fun u : ℤˣ => ((u : ℤ) : ℝ)).comp
+theorem measurable_signSum (n : ℕ) : Measurable (signSum n) :=
+  Finset.measurable_sum _ fun k _ => (measurable_of_finite fun u : ℤˣ => ((u : ℤ) : ℝ)).comp
     (measurable_pi_apply k)
 
 /-- **Efron--Stein for the first `m + 1` signs of an infinite sequence** (Exercise 2.1, item 4,
@@ -102,8 +93,8 @@ theorem variance_comp_signSum_le (f : ℝ → ℝ) (a : ℝ) (m : ℕ) :
   have h := variance_comp_sum_pi_bernoulli_le (p := ⟨1 / 2, by norm_num, by norm_num⟩) f a m
   change Var[_; Measure.pi fun _ : Fin (m + 1) => rademacher] ≤ _ * ∫ τ : Fin m → ℤˣ, _
     ∂Measure.pi fun _ : Fin m => rademacher at h
-  rw [← map_infinitePi_fin rademacher (m + 1), ← map_infinitePi_fin rademacher m,
-    variance_map, integral_map] at h
+  rw [← (Measure.measurePreserving_prefixMap rademacher (m + 1)).map_eq,
+    ← (Measure.measurePreserving_prefixMap rademacher m).map_eq, variance_map, integral_map] at h
   · convert h using 2
     · funext ω
       simp [signSum, Fin.sum_univ_eq_sum_range (fun i => ((ω i : ℤ) : ℝ)) (m + 1)]
@@ -136,7 +127,7 @@ theorem integral_comp_signCoord (g : ℝ → ℝ) (k : ℕ) :
     (measurable_pi_apply k).aemeasurable
     (measurable_of_finite fun u : ℤˣ => g ((u : ℤ) : ℝ)).aestronglyMeasurable
   rw [h] at this
-  unfold signCoord
+  simp only [signCoord]
   rw [← this]
   simp only [rademacher, integral_bernoulliMeasure, smul_eq_mul]
   simp
@@ -154,8 +145,7 @@ theorem variance_signCoord (k : ℕ) :
   norm_num
 
 theorem abs_signCoord (k : ℕ) (ω : ℕ → ℤˣ) : |signCoord k ω| = 1 := by
-  unfold signCoord
-  rcases Int.units_eq_one_or (ω k) with h | h <;> simp [h]
+  rcases Int.units_eq_one_or (ω k) with h | h <;> simp [signCoord, h]
 
 /-- **The central limit theorem for Rademacher sums:** `n^{-1/2} ∑_{k<n} ω_k → N(0, 1)` in
 distribution. -/
@@ -175,7 +165,7 @@ theorem tendstoInDistribution_normalizedSignSum :
       (X := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) fun _ => measurable_of_finite _
   have hident : ∀ i, IdentDistrib (signCoord i) (signCoord 0) P P := fun i =>
     identDistrib_comp_eval_infinitePi (f := fun u : ℤˣ => ((u : ℤ) : ℝ)) rademacher
-      (measurable_of_finite _) i
+      (measurable_of_finite _) i 0
   have := tendstoInDistribution_inv_sqrt_mul_sum_sub hY hX hindep hident
   have hfun : normalizedSignSum = fun (n : ℕ) (ω : ℕ → ℤˣ) =>
       (√(n : ℝ))⁻¹ * (∑ k ∈ Finset.range n, signCoord k ω - n * ∫ x, signCoord 0 x ∂P) := by
@@ -194,14 +184,6 @@ theorem tendsto_integral_comp_normalizedSignSum {g : ℝ → ℝ} (hg : Continuo
     (fun n => (measurable_normalizedSignSum n).aemeasurable) aemeasurable_id).1
     tendstoInDistribution_normalizedSignSum
     (BoundedContinuousFunction.ofNormedAddCommGroup g hg C fun x => by simpa using hC x)
-  simpa using this
-
-/-- The variance of a bounded measurable function on a probability space. -/
-theorem variance_eq_integral_sq_sub_sq {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω}
-    [IsProbabilityMeasure Q] {φ : Ω → ℝ} (hφ : Measurable φ) {B : ℝ} (hB : ∀ x, |φ x| ≤ B) :
-    Var[φ; Q] = ∫ x, φ x ^ 2 ∂Q - (∫ x, φ x ∂Q) ^ 2 := by
-  have := variance_eq_sub (MemLp.of_bound (μ := Q) hφ.aestronglyMeasurable B
-    (ae_of_all _ fun x => by simpa using hB x))
   simpa using this
 
 /-- The Gaussian Poincaré inequality from the Rademacher bound and the central limit theorem for
@@ -292,10 +274,14 @@ theorem variance_gaussianReal_le_integral_sq_deriv_of_bounded {f : ℝ → ℝ}
     have e1 := hshift (g := fun x => f x ^ 2) (hfc.pow 2) (C := B ^ 2) fun x => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hB x) 2
     have e2 := hshift (g := f) hfc hB
-    rw [variance_eq_integral_sq_sub_sq hfc.measurable hB]
+    have hL2 {Ω : Type} [MeasurableSpace Ω] (Q : Measure Ω) [IsProbabilityMeasure Q] {Z : Ω → ℝ}
+        (hZ : Measurable Z) : MemLp (fun ω => f (Z ω)) 2 Q :=
+      MemLp.of_bound (hfc.measurable.comp hZ).aestronglyMeasurable B
+        (ae_of_all _ fun _ => by simpa using hB _)
+    rw [variance_eq_sub (X := f) (hL2 (gaussianReal 0 1) measurable_id)]
     refine (e1.sub (e2.pow 2)).congr fun m => ?_
-    rw [variance_eq_integral_sq_sub_sq (φ := fun ω => f (normalizedSignSum (m + 1) ω))
-      (hfc.measurable.comp (hmZ _)) (fun ω => hB _)]
+    rw [variance_eq_sub (hL2 P (hmZ _))]
+    rfl
   have hh0 : Tendsto h atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp
       (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))

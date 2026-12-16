@@ -332,49 +332,6 @@ theorem integral_poisson_sum_rpow_le {a : ℝ} (ha0 : 0 < a) (haζ : a < ζ) (h�
           ENNReal.toReal_add ENNReal.one_ne_top ENNReal.ofReal_ne_top, ENNReal.toReal_one,
           ENNReal.toReal_ofReal h1, ENNReal.toReal_ofReal h2]
 
-/-- **The `PD(ζ)` weights.** If `u₀ ≥ u₁ ≥ …` is the decreasing enumeration of the atoms of `M`
-(`MeasureTheory.nthLargestAtom`), then `vₙ = uₙ / ∑ₗ uₗ`. For a ζ-Poisson counting measure these are
-almost surely positive, decreasing, and sum to one (`ae_poissonDirichletWeight`): their law is
-`PD(ζ)`. -/
-noncomputable def poissonDirichletWeight (n : ℕ) (M : Measure ℝ) : ℝ :=
-  (nthLargestAtom n M / ∑' l, nthLargestAtom l M).toReal
-
-/-- The defining formula of `poissonDirichletWeight`, for rewriting. -/
-theorem poissonDirichletWeight_def (n : ℕ) (M : Measure ℝ) :
-    poissonDirichletWeight n M =
-      (nthLargestAtom n M / ∑' l, nthLargestAtom l M).toReal := rfl
-
-/-- `M ↦ vₙ(M)` is measurable for the Giry σ-algebra. -/
-theorem measurable_poissonDirichletWeight (n : ℕ) : Measurable (poissonDirichletWeight n) :=
-  ((measurable_nthLargestAtom n).div
-    (Measurable.tsum measurable_nthLargestAtom)).ennreal_toReal
-
-/-- The weights are nonincreasing: `v₀ ≥ v₁ ≥ …`. -/
-theorem antitone_poissonDirichletWeight (M : Measure ℝ) :
-    Antitone fun n => poissonDirichletWeight n M := by
-  intro m n hmn
-  have hle : nthLargestAtom m M ≤ ∑' l, nthLargestAtom l M :=
-    le_tsum (f := fun l => nthLargestAtom l M) m
-  refine ENNReal.toReal_mono (ne_top_of_le_ne_top ENNReal.one_ne_top
-    ((ENNReal.div_le_div_right hle _).trans ENNReal.div_self_le_one)) ?_
-  exact ENNReal.div_le_div_right (antitone_nthLargestAtom M hmn) _
-
-/-- If the total mass `∑ₗ uₗ` is positive and finite, the weights sum to `1`. -/
-theorem hasSum_poissonDirichletWeight {M : Measure ℝ} (h0 : 0 < ∑' l, nthLargestAtom l M)
-    (hT : ∑' l, nthLargestAtom l M < ∞) : HasSum (fun n => poissonDirichletWeight n M) 1 := by
-  set T := ∑' l, nthLargestAtom l M with hTdef
-  have h1 : ∑' n, nthLargestAtom n M / T = 1 := by
-    simp_rw [div_eq_mul_inv]
-    rw [ENNReal.tsum_mul_right]
-    exact ENNReal.mul_inv_cancel h0.ne' hT.ne
-  have hne : ∀ n, nthLargestAtom n M / T ≠ ⊤ := fun n =>
-    ne_top_of_le_ne_top ENNReal.one_ne_top
-      (h1 ▸ le_tsum (f := fun n => nthLargestAtom n M / T) n)
-  have hsum := ENNReal.summable_toReal (f := fun n => nthLargestAtom n M / T)
-    (h1 ▸ ENNReal.one_ne_top)
-  have := hsum.hasSum
-  rwa [← ENNReal.tsum_toReal_eq hne, h1, ENNReal.toReal_one] at this
-
 /-- The intensity `ζ x ^ (-1 - ζ) dx` has infinite mass near `0`: the process has infinitely many
 points. -/
 theorem zetaPoissonMeasure_Ioi_zero {ζ : ℝ} (hζ : 0 < ζ) :
@@ -446,43 +403,6 @@ theorem ae_lintegral_poisson_lt_top_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (funext hM ▸ aemeasurable_poissonCountingMeasure_of_hasLaw hlaw)
     (fun ω => ⟨_, _, hM ω⟩) fun _ hf => lintegral_lintegral_zeta_of_blocks ν r hlaw hμ hM hf
 
-/-- **`PD(ζ)` is well defined.** Almost surely, the atoms `u₀ > 0, u₁ > 0, …` of the ζ-Poisson
-process are all positive, their sum `∑ₙ uₙ = ∑_{x ∈ Π} x` is finite, and so the weights
-`vₙ = uₙ / ∑ₗ uₗ` are positive, nonincreasing and sum to one. -/
-theorem ae_poissonDirichletWeight (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hB : iIndepFun B P)
-    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
-    (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
-    ∀ᵐ ω ∂P, (∀ n, 0 < nthLargestAtom n (M ω)) ∧ ∑' n, nthLargestAtom n (M ω) < ∞ ∧
-      HasSum (fun n => poissonDirichletWeight n (M ω)) 1 ∧
-      (∀ n, 0 < poissonDirichletWeight n (M ω)) ∧
-      Antitone fun n => poissonDirichletWeight n (M ω) := by
-  -- the process has infinitely many points
-  have hinf := ae_poissonCountingMeasure_apply_eq_top hB hlaw (measurableSet_Ioi (a := (0 : ℝ)))
-    (hμ ▸ zetaPoissonMeasure_Ioi_zero hζ0)
-  filter_upwards [hinf, ae_lintegral_poisson_lt_top_of_blocks ν r hζ0 hζ1 hlaw hμ hM]
-    with ω hω hfin
-  rw [← hM ω] at hω
-  obtain ⟨N, X, hNX⟩ : ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X :=
-    ⟨_, _, hM ω⟩
-  have hint : ∀ s : ℝ, 0 < s → M ω (Ioi s) = ⊤ ∨ ∃ m : ℕ, M ω (Ioi s) = m := fun s _ => by
-    rw [hNX]; exact poissonCountingMeasure_apply_eq_top_or_natCast N X measurableSet_Ioi
-  have hpos : ∀ n, 0 < nthLargestAtom n (M ω) := fun n => by
-    have := (ofReal_lt_nthLargestAtom_iff (M := M ω) n le_rfl hint).2 (by rw [hω]; exact le_top)
-    simpa using this
-  have hsum := tsum_nthLargestAtom hint
-  have hT0 : 0 < ∑' n, nthLargestAtom n (M ω) :=
-    (hpos 0).trans_le (le_tsum (f := fun n => nthLargestAtom n (M ω)) 0)
-  have hT : ∑' n, nthLargestAtom n (M ω) < ∞ := hsum ▸ hfin
-  refine ⟨hpos, hT, hasSum_poissonDirichletWeight hT0 hT, fun n => ?_,
-    antitone_poissonDirichletWeight (M ω)⟩
-  refine ENNReal.toReal_pos ?_ ?_
-  · exact (ENNReal.div_pos_iff.2 ⟨(hpos n).ne', hT.ne⟩).ne'
-  · exact ne_top_of_le_ne_top ENNReal.one_ne_top
-      ((ENNReal.div_le_div_right
-        (le_tsum (f := fun l => nthLargestAtom l (M ω)) n) _).trans
-        ENNReal.div_self_le_one)
-
 omit [IsProbabilityMeasure P] ν r in
 /-- The function `min(|x|, 1)` is integrable for the intensity `ζ x ^ (-1 - ζ) dx`, if
 `0 < ζ < 1`. -/
@@ -531,50 +451,5 @@ theorem ae_zetaPoissonBlocks {S : Type*} [MeasurableSpace S] (hζ0 : 0 < ζ) (h�
   exact ⟨h1, h2, h3.of_norm, h4⟩
 
 end BlockModel
-
-/-- Two block constructions of Poisson processes with the same intensity have the same joint law of
-the normalized ranked atoms. So the law of `PD(ζ)` does not depend on the blocks. -/
-theorem identDistrib_poissonDirichlet_weights_of_intensity_eq
-    {ι ι' Ω Ω' : Type*} [Countable ι] [Countable ι'] [MeasurableSpace Ω] [MeasurableSpace Ω']
-    {P : Measure Ω} {Q : Measure Ω'}
-    (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
-    (ν' : ι' → Measure ℝ) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ι' → ℝ≥0)
-    {B : ι → Ω → ℕ × (ℕ → ℝ)} (hB : iIndepFun B P)
-    (hlaw : ∀ n, HasLaw (B n)
-      (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    {B' : ι' → Ω' → ℕ × (ℕ → ℝ)} (hB' : iIndepFun B' Q)
-    (hlaw' : ∀ n, HasLaw (B' n)
-      (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) Q)
-    (hμ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) =
-      Measure.sum fun n => (r' n : ℝ≥0∞) • ν' n) :
-    IdentDistrib
-      (fun ω k => poissonDirichletWeight k
-        (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)))
-      (fun ω k => poissonDirichletWeight k
-        (poissonCountingMeasure (fun n => (B' n ω).1) (fun n l => (B' n ω).2 l)))
-      P Q :=
-  (identDistrib_poissonCountingMeasure_of_intensity_eq hB hlaw hB' hlaw' hμ).comp
-    (measurable_pi_iff.2 measurable_poissonDirichletWeight)
-
-/-- **Existence of `PD(ζ)`.** For `0 < ζ < 1` there is a probability space carrying independent
-Poisson blocks whose counting measure is a Poisson process with intensity `ζ x ^ (-1 - ζ) dx`, and
-almost surely the normalized decreasing atoms `vₙ` of that process are positive, nonincreasing and
-sum to one. The law of `(vₙ)ₙ` on the simplex is `PD(ζ)`. -/
-theorem exists_poissonDirichletWeight {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1) :
-    ∃ P : Measure (ℕ → ℕ × (ℕ → ℝ)), IsProbabilityMeasure P ∧
-      ∀ᵐ ω ∂P, HasSum (fun n => poissonDirichletWeight n
-          (poissonCountingMeasure (fun k => (ω k).1) (fun k l => (ω k).2 l))) 1 ∧
-        (∀ n, 0 < poissonDirichletWeight n
-          (poissonCountingMeasure (fun k => (ω k).1) (fun k l => (ω k).2 l))) ∧
-        Antitone fun n => poissonDirichletWeight n
-          (poissonCountingMeasure (fun k => (ω k).1) (fun k l => (ω k).2 l)) := by
-  obtain ⟨ν, r, hν, hμ⟩ :=
-    exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure ζ)
-  obtain ⟨P, hP, -, hB, hlaw⟩ := exists_poissonBlocks ν r
-  refine ⟨P, hP, ?_⟩
-  filter_upwards [ae_poissonDirichletWeight (P := P) (B := fun n ω => ω n) ν r hζ0 hζ1 hB
-    hlaw hμ (M := fun ω => poissonCountingMeasure (fun k => (ω k).1) (fun k l => (ω k).2 l))
-    (fun _ => rfl)] with ω h
-  exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩
 
 end ProbabilityTheory

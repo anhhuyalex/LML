@@ -5,6 +5,7 @@ Authors: Rémy Degenne
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -32,8 +33,7 @@ lemma measurable_sum_of_measurable_index {ι κ : Type*} [MeasurableSpace κ] [C
     [MeasurableSingletonClass κ] (s : κ → Finset ι) {f : ι → α → M} {g : α → κ}
     (hf : ∀ i, Measurable (f i)) (hg : Measurable g) :
     Measurable (fun a ↦ ∑ i ∈ s (g a), f i a) :=
-  (measurable_from_prod_countable_left (f := fun p : α × κ ↦ ∑ i ∈ s p.2, f i p.1)
-    fun n ↦ Finset.measurable_sum (s n) fun i _ ↦ hf i).comp (measurable_id.prodMk hg)
+  Measurable.apply_countable_index (fun n ↦ Finset.measurable_sum (s n) fun i _ ↦ hf i) hg
 
 /-- `a ↦ ∑ i ∈ range (g a), f i a` is measurable when `g : α → ℕ` and all the `f i` are. -/
 lemma measurable_sum_range {f : ℕ → α → M} {g : α → ℕ} (hf : ∀ i, Measurable (f i))

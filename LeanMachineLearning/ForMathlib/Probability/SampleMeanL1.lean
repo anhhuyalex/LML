@@ -55,7 +55,7 @@ private theorem tendsto_integral_norm_inv_smul_sum_sub_of_stronglyMeasurable [Co
   set P : Measure (ℕ → α) := Measure.infinitePi fun _ : ℕ => μ
   have hev (n : ℕ) : MeasurePreserving (fun ω : ℕ → α => ω n) P μ :=
     measurePreserving_eval_infinitePi (fun _ : ℕ => μ) n
-  have hident (n : ℕ) := identDistrib_comp_eval_infinitePi μ hm.measurable n
+  have hident (n : ℕ) := identDistrib_comp_eval_infinitePi μ hm.measurable n 0
   have hindep : Pairwise (fun i j => (fun ω : ℕ → α => f (ω i)) ⟂ᵢ[P] fun ω => f (ω j)) :=
     fun i j hij => (iIndepFun_infinitePi (P := fun _ : ℕ => μ) (X := fun _ => f)
       fun _ => hm.measurable).indepFun hij

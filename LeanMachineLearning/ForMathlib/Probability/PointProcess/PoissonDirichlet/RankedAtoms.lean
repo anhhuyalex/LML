@@ -27,7 +27,6 @@ order is claimed or needed.
   integral of `x` over the positive points.
 * `ProbabilityTheory.exists_equiv_nthLargestAtom_poissonCountingMeasure`
 * `ProbabilityTheory.ae_exists_equiv_nthLargestAtom`
-* `ProbabilityTheory.ae_injective_nthLargestAtom_pos_finite`
 -/
 
 @[expose] public section
@@ -66,7 +65,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [Countable ι] {ζ :
   {B : ι → Ω → ℕ × (ℕ → ℝ)}
 
 /-- Almost surely, the ranked atoms of the `ζ`-Poisson process are its points in another order, and
-the points are positive and pairwise distinct. -/
+the points are positive, summable and pairwise distinct. -/
 theorem ae_exists_equiv_nthLargestAtom (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hB : iIndepFun B P)
     (hlaw : ∀ k, HasLaw (B k) (Po(r k).prod (Measure.infinitePi fun _ : ℕ => ν k)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun k => (r k : ℝ≥0∞) • ν k) :
@@ -74,28 +73,12 @@ theorem ae_exists_equiv_nthLargestAtom (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hB : iIn
       (∀ n, nthLargestAtom n (poissonCountingMeasure (fun k => (B k ω).1) fun k l => (B k ω).2 l) =
         ENNReal.ofReal ((B (e.symm n).1.1 ω).2 (e.symm n).1.2)) ∧
       (∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, 0 < (B q.1.1 ω).2 q.1.2) ∧
+      Summable (fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => (B q.1.1 ω).2 q.1.2) ∧
       Function.Injective fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => (B q.1.1 ω).2 q.1.2 := by
   filter_upwards [ae_zetaPoissonBlocks hζ0 hζ1 hB hlaw measurable_id (by rw [Measure.map_id, hμ])]
     with ω ⟨_, hpos, hs, hinj⟩
   obtain ⟨e, he⟩ := exists_equiv_nthLargestAtom_poissonCountingMeasure (fun k => (B k ω).1)
     (fun k l => (B k ω).2 l) hpos hs hinj
-  exact ⟨e, he, hpos, hinj⟩
-
-/-- Almost surely, the ranked atoms of the `ζ`-Poisson process are pairwise distinct, positive and
-finite. -/
-theorem ae_injective_nthLargestAtom_pos_finite (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hB : iIndepFun B P)
-    (hlaw : ∀ k, HasLaw (B k) (Po(r k).prod (Measure.infinitePi fun _ : ℕ => ν k)) P)
-    (hμ : zetaPoissonMeasure ζ = Measure.sum fun k => (r k : ℝ≥0∞) • ν k) :
-    ∀ᵐ ω ∂P, (Function.Injective fun n => nthLargestAtom n
-        (poissonCountingMeasure (fun k => (B k ω).1) fun k l => (B k ω).2 l)) ∧
-      ∀ n, nthLargestAtom n
-          (poissonCountingMeasure (fun k => (B k ω).1) fun k l => (B k ω).2 l) ≠ 0 ∧
-        nthLargestAtom n
-          (poissonCountingMeasure (fun k => (B k ω).1) fun k l => (B k ω).2 l) ≠ ∞ := by
-  filter_upwards [ae_exists_equiv_nthLargestAtom hζ0 hζ1 hB hlaw hμ] with ω ⟨e, he, hpos, hinj⟩
-  simp only [he]
-  exact ⟨fun n n' h => e.symm.injective
-    (hinj ((ENNReal.ofReal_eq_ofReal_iff (hpos _).le (hpos _).le).1 h)),
-    fun n => ⟨(ENNReal.ofReal_pos.2 (hpos _)).ne', ENNReal.ofReal_ne_top⟩⟩
+  exact ⟨e, he, hpos, hs, hinj⟩
 
 end ProbabilityTheory

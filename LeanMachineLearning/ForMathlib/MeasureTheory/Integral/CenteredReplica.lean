@@ -46,7 +46,7 @@ theorem integral_pi_centered_replica_eq_zero {α R ι 𝕜 : Type*} [MeasurableS
   simp_rw [Finset.mul_sum]
   rw [integral_finsetSum _ hint]
   refine Finset.sum_eq_zero fun j hj => ?_
-  rw [integral_pi_integrate_out_replica_of_integrable μ ℓ
+  rw [integral_pi_integrate_out_coordinate (fun _ => μ) ℓ
     (fun σ t => H σ * (z j t * c j σ)) (fun σ a t => by simp only [hH, hc j hj]) (hint j hj)]
   simp [integral_const_mul, integral_mul_const, hz j hj]
 

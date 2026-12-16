@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTermsField
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMixtureCoupling
@@ -136,9 +137,8 @@ theorem map_marks_means_eq_pi {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (hθ 
       Measure.pi fun _ : 𝒯 => (ν.map θ).prod (Measure.pi fun _ : Fin q => μ) := by
   set sel₁ : (M' → T) → 𝒯 → T := fun τ j => τ (ϕ j) with hsel₁
   set sel₂ : (κ → ℝ) → 𝒯 × Fin q → ℝ := fun Y c => Y (β c) with hsel₂
-  have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν := by
-    rw [← Measure.infinitePi_eq_pi]
-    exact Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hϕ
+  have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν :=
+    (Measure.measurePreserving_restrict_infinitePi ν hϕ).map_eq
   have e2 : (Measure.pi fun _ : κ => μ).map sel₂ = Measure.pi fun _ : 𝒯 × Fin q => μ :=
     Measure.map_pi_comp_injective (fun _ : κ => μ) hβ
   set zip : (𝒯 → T) × (𝒯 × Fin q → ℝ) → 𝒯 → T × (Fin q → ℝ) :=

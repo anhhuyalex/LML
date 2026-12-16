@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePreservingSymmetry
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Moments.Variance
@@ -155,14 +156,6 @@ variable (μ : Fin n → Measure Ω) [∀ i, IsProbabilityMeasure (μ i)]
 /-- The product law of the pair of copies. -/
 noncomputable abbrev lindebergLaw : Measure (Fin n → Ω × Ω) := Measure.pi fun i => (μ i).prod (μ i)
 
-omit [MeasurableSpace Ω] in
-/-- Integrating a function of a measure preserving map. -/
-theorem integral_comp_measurePreserving {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    {P : Measure α} {ν : Measure β} {g : α → β} (hg : MeasurePreserving g P ν) {φ : β → ℝ}
-    (hφ : AEStronglyMeasurable φ ν) : ∫ ω, φ (g ω) ∂P = ∫ y, φ y ∂ν := by
-  rw [← hg.map_eq] at hφ ⊢
-  exact (integral_map hg.aemeasurable hφ).symm
-
 theorem measurePreserving_lindebergHybrid_zero :
     MeasurePreserving (lindebergHybrid (n := n) (Ω := Ω) 0) (lindebergLaw μ)
       (Measure.pi μ) := by
@@ -208,13 +201,13 @@ theorem variance_eq_integral_mul_sub (hf : MemLp f 2 (Measure.pi μ)) :
   have h1 : ∫ ω, f (lindebergHybrid 0 ω) * f (lindebergHybrid 0 ω) ∂lindebergLaw μ =
       ∫ x, f x ^ 2 ∂Measure.pi μ := by
     simp only [← sq]
-    exact integral_comp_measurePreserving (φ := fun x => f x ^ 2)
-      (measurePreserving_lindebergHybrid_zero μ) (hf.aestronglyMeasurable.pow 2)
+    exact (measurePreserving_lindebergHybrid_zero μ).integral_comp_of_aestronglyMeasurable
+      (g := fun x => f x ^ 2) (hf.aestronglyMeasurable.pow 2)
   have h2 : ∫ ω, f (lindebergHybrid 0 ω) * f (lindebergHybrid n ω) ∂lindebergLaw μ =
       (∫ x, f x ∂Measure.pi μ) ^ 2 := by
     have hmp := measurePreserving_arrowProdEquivProdArrow Ω Ω (Fin n) μ μ
-    have := integral_comp_measurePreserving (φ := fun q : (Fin n → Ω) × (Fin n → Ω) =>
-      f q.1 * f q.2) hmp
+    have := hmp.integral_comp_of_aestronglyMeasurable
+      (g := fun q : (Fin n → Ω) × (Fin n → Ω) => f q.1 * f q.2)
       ((hf.aestronglyMeasurable.comp_fst (ν := Measure.pi μ)).mul
         (hf.aestronglyMeasurable.comp_snd (μ := Measure.pi μ)))
     rw [integral_prod_mul, ← sq] at this

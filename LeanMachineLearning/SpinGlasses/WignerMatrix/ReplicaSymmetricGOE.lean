@@ -63,7 +63,8 @@ theorem replicaSymmetric_potential (lam q qh : ℝ) :
       + 1 / 4 * ∑ a : Fin n, ∑ b : Fin n, (Matrix.diagonal fun _ : Fin n => q) a b ^ 2
       + -(n / 2) * log qh =
     -(n / 2) * (log qh - q * qh - lam * q - q ^ 2 / 2) := by
-  rw [sum_filter_le_diagonal_mul_diagonal, sum_diagonal_apply_self, sum_sq_diagonal_apply]
+  rw [sum_filter_le_diagonal_mul_diagonal, sum_diagonal_apply_self, sum_sq_diagonal_apply,
+    Fintype.card_fin]
   ring
 
 end Potential

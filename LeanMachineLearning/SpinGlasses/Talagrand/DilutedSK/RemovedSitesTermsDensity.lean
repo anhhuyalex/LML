@@ -179,9 +179,8 @@ theorem map_marks_densities_eq_pi (ν : Measure T) [IsProbabilityMeasure ν]
     measurableSet_setOf_ae_nonneg_integral_eq_one η
   set sel₁ : (M' → T) → 𝒯 → T := fun τ j => τ (ϕ j) with hsel₁
   set sel₂ : (κ → Lp ℝ 1 η) → 𝒯 × Fin q → Lp ℝ 1 η := fun Y c => Y (β c) with hsel₂
-  have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν := by
-    rw [← Measure.infinitePi_eq_pi]
-    exact Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hϕ
+  have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν :=
+    (Measure.measurePreserving_restrict_infinitePi ν hϕ).map_eq
   have e2 : (Measure.pi fun _ : κ => μ).map sel₂ = Measure.pi fun _ : 𝒯 × Fin q => μ :=
     Measure.map_pi_comp_injective (fun _ : κ => μ) hβ
   set zip : (𝒯 → T) × (𝒯 × Fin q → Lp ℝ 1 η) → 𝒯 → T × (Fin q → Lp ℝ 1 η) :=

@@ -37,6 +37,9 @@ i.i.d. marks.
   almost surely finite (Lemma 2.4).
 * `SpinGlasses.integral_log_tsum_cascade_mul`, `SpinGlasses.integral_log_tsum_cascade_exp`:
   Theorem 2.9.
+* `SpinGlasses.ae_prod_parisi_recursion`, `SpinGlasses.integral_log_tsum_cascade_prod`,
+  `SpinGlasses.integral_log_tsum_cascade_exp_sum`: the recursion and Theorem 2.9 for finitely many
+  independent families of labels, (2.59) and (2.60).
 
 ## References
 
@@ -352,6 +355,16 @@ theorem integral_log_tsum_cascade_mul (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p
   rw [integral_add (integrable_const _) hlog]
   simp
 
+/-- The recursion `X = (1 / ζ) log ∫ exp (ζ f)`, written for `exp X` and `exp f`. -/
+theorem ofReal_exp_eq_lintegral_rpow {μ : Measure T} [NeZero μ] {f : T → ℝ} {z x : ℝ}
+    (hf : Integrable (fun ξ => Real.exp (z * f ξ)) μ)
+    (hx : x = z⁻¹ * Real.log (∫ ξ, Real.exp (z * f ξ) ∂μ)) :
+    ENNReal.ofReal (Real.exp x) = (∫⁻ ξ, ENNReal.ofReal (Real.exp (f ξ)) ^ z ∂μ) ^ z⁻¹ := by
+  have hp := integral_exp_pos hf
+  simp only [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul, mul_comm (f _)]
+  rw [← ofReal_integral_eq_lintegral_ofReal hf (.of_forall fun _ => (Real.exp_pos _).le),
+    ENNReal.ofReal_rpow_of_pos hp, hx, Real.rpow_def_of_pos hp, mul_comm]
+
 /-- **Theorem 2.9 (Panchenko).** Let `v α` be the normalized weights of a Ruelle cascade of depth
 `r` whose vertices have children with independent labels, with the law `τ p` at level `p`. Let `X r`
 be a measurable function of the labels on the path to a leaf, and let the functions `X l` satisfy
@@ -374,14 +387,106 @@ theorem integral_log_tsum_cascade_exp (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p
       (∫⁻ ξ, ENNReal.ofReal (Real.exp (X (l + 1) (Fin.snoc θ ξ))) ^ ζ l ∂τ l) ^ (ζ l)⁻¹ := by
     intro l hl
     filter_upwards [hXint l hl, hX l hl] with θ h1 h2
-    have hp := integral_exp_pos h1
-    simp only [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul,
-      mul_comm (X (l + 1) _)]
-    rw [← ofReal_integral_eq_lintegral_ofReal h1 (.of_forall fun _ => (Real.exp_pos _).le),
-      ENNReal.ofReal_rpow_of_pos hp, h2, Real.rpow_def_of_pos hp, mul_comm]
+    exact ofReal_exp_eq_lintegral_rpow h1 h2
   have hmain := integral_log_tsum_cascade_mul hζ0 hζ1 hmono
     (Y := fun l θ => ENNReal.ofReal (Real.exp (X l θ))) (by fun_prop) hY
     (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top h
   simpa only [ENNReal.toReal_ofReal (Real.exp_pos (X 0 Fin.elim0)).le, Real.log_exp] using hmain
 
+section Independent
+
+/-! ### Several independent copies of the labels -/
+
+variable {K : Type*} [Fintype K] {T : K → Type*} [∀ k, MeasurableSpace (T k)]
+  {τ : ℕ → (k : K) → Measure (T k)} [∀ p k, IsProbabilityMeasure (τ p k)]
+  {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} {η : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → (k : K) → T k}
+
+/-- **The Parisi recursion is multiplicative (Panchenko, Eq. (2.59)).** Let every label be a family
+of independent labels, one for each `k` in a finite set. If the functions `Y k l` satisfy the
+recursion for every `k`, then their products over `k` satisfy the recursion. -/
+theorem ae_prod_parisi_recursion {Y : (k : K) → (l : ℕ) → (Fin l → T k) → ℝ≥0∞}
+    (hYr : ∀ k, Measurable (Y k r)) (hζ : ∀ p < r, 0 ≤ ζ p)
+    (hY : ∀ k, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
+      Y k l θ = (∫⁻ ξ, Y k (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l k) ^ (ζ l)⁻¹) {l : ℕ} (hl : l < r) :
+    ∀ᵐ θ ∂Measure.pi fun i : Fin l => Measure.pi (τ i),
+      ∏ k, Y k l (fun i => θ i k) =
+        (∫⁻ ξ, (∏ k, Y k (l + 1) fun i => (Fin.snoc θ ξ : Fin (l + 1) → (k : K) → T k) i k) ^ ζ l
+          ∂Measure.pi (τ l)) ^ (ζ l)⁻¹ := by
+  have hcoord (k : K) : MeasurePreserving (fun (θ : Fin l → (k : K) → T k) i => θ i k)
+      (Measure.pi fun i : Fin l => Measure.pi (τ i)) (Measure.pi fun i : Fin l => τ i k) :=
+    measurePreserving_pi _ _ fun i : Fin l => measurePreserving_eval (τ i) k
+  have hsec (k : K) : ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
+      AEMeasurable (fun ξ => Y k (l + 1) (Fin.snoc θ ξ)) (τ l k) :=
+    (((aemeasurable_parisi_recursion (hYr k) (hY k) hl).comp_quasiMeasurePreserving
+      (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i k).quasiMeasurePreserving
+        ).aestronglyMeasurable.prodMk_left).mono fun _ h => h.aemeasurable
+  filter_upwards [ae_all_iff.2 fun k => (hcoord k).quasiMeasurePreserving.ae (hY k l hl),
+    ae_all_iff.2 fun k => (hcoord k).quasiMeasurePreserving.ae (hsec k)] with θ h1 h2
+  have hsnoc (ξ : (k : K) → T k) (k : K) :
+      (fun i => (Fin.snoc θ ξ : Fin (l + 1) → (k : K) → T k) i k) =
+        Fin.snoc (fun i => θ i k) (ξ k) := by
+    funext i
+    refine Fin.lastCases ?_ (fun j => ?_) i <;> simp
+  simp only [hsnoc, h1, ← ENNReal.prod_rpow_of_nonneg (hζ l hl)]
+  rw [lintegral_fintype_prod_eq_prod_of_aemeasurable (τ l) fun k => (h2 k).pow_const (ζ l),
+    ENNReal.prod_rpow_of_nonneg (inv_nonneg.2 (hζ l hl))]
+
+/-- **Theorem 2.9 for independent copies, in multiplicative form (Panchenko, Eq. (2.60)).** Let
+every label of the cascade be a family of independent labels, one for each `k` in a finite set, and
+let the functions `Y k l` satisfy the recursion for every `k`. Then
+`E log ∑ α, v α ∏ k, Y k r(labels `k` of α) = ∑ k, log Y k 0`. -/
+theorem integral_log_tsum_cascade_prod (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {Y : (k : K) → (l : ℕ) → (Fin l → T k) → ℝ≥0∞}
+    (hYr : ∀ k, Measurable (Y k r)) (hY : ∀ k, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
+      Y k l θ = (∫⁻ ξ, Y k (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l k) ^ (ζ l)⁻¹)
+    (h0 : ∀ k, Y k 0 Fin.elim0 ≠ 0) (htop : ∀ k, Y k 0 Fin.elim0 ≠ ∞)
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(fun p => Measure.pi (τ p))) P) :
+    Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) *
+        ∏ k, Y k r fun i => leafLabel (η ω) α i k).toReal) P ∧
+    ∫ ω, Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) *
+        ∏ k, Y k r fun i => leafLabel (η ω) α i k).toReal ∂P =
+      ∑ k, Real.log (Y k 0 Fin.elim0).toReal := by
+  have h00 (k : K) : (fun i : Fin 0 => (Fin.elim0 i : (k : K) → T k) k) = Fin.elim0 :=
+    Subsingleton.elim _ _
+  have hmain := integral_log_tsum_cascade_mul hζ0 hζ1 hmono
+    (Y := fun l (θ : Fin l → (k : K) → T k) => ∏ k, Y k l fun i => θ i k) (by fun_prop)
+    (fun l hl => ae_prod_parisi_recursion hYr (fun p hp => (hζ0 p hp).le) hY hl)
+    (by simpa only [h00, Finset.prod_ne_zero_iff] using fun k _ => h0 k)
+    (by simpa only [h00] using ENNReal.prod_ne_top fun k _ => htop k) h
+  refine ⟨hmain.1, hmain.2.trans ?_⟩
+  simp only [h00, ENNReal.toReal_prod]
+  exact Real.log_prod fun k _ => ENNReal.toReal_ne_zero.2 ⟨h0 k, htop k⟩
+
+/-- **Theorem 2.9 for independent copies (Panchenko, Eq. (2.60)).** Let every label of the cascade
+be a family of independent labels, one for each `k` in a finite set, and let the functions `X k l`
+satisfy the recursion of Theorem 2.9 for every `k`. Then
+`E log ∑ α, v α exp (∑ k, X k r(labels `k` of α)) = ∑ k, X k 0`. For `N` copies of the same label
+and the same function, the right side is `N X 0`. -/
+theorem integral_log_tsum_cascade_exp_sum (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {X : (k : K) → (l : ℕ) → (Fin l → T k) → ℝ}
+    (hXr : ∀ k, Measurable (X k r))
+    (hXint : ∀ k, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
+      Integrable (fun ξ => Real.exp (ζ l * X k (l + 1) (Fin.snoc θ ξ))) (τ l k))
+    (hX : ∀ k, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
+      X k l θ = (ζ l)⁻¹ * Real.log (∫ ξ, Real.exp (ζ l * X k (l + 1) (Fin.snoc θ ξ)) ∂τ l k))
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(fun p => Measure.pi (τ p))) P) :
+    Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) *
+        ENNReal.ofReal (Real.exp (∑ k, X k r fun i => leafLabel (η ω) α i k))).toReal) P ∧
+    ∫ ω, Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) *
+        ENNReal.ofReal (Real.exp (∑ k, X k r fun i => leafLabel (η ω) α i k))).toReal ∂P =
+      ∑ k, X k 0 Fin.elim0 := by
+  have hmain := integral_log_tsum_cascade_prod hζ0 hζ1 hmono
+    (Y := fun k l θ => ENNReal.ofReal (Real.exp (X k l θ))) (fun k => by fun_prop)
+    (fun k l hl => by
+      filter_upwards [hXint k l hl, hX k l hl] with θ h1 h2
+      exact ofReal_exp_eq_lintegral_rpow h1 h2)
+    (fun k => (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne') (fun k => ENNReal.ofReal_ne_top) h
+  simpa only [ENNReal.toReal_ofReal (Real.exp_pos _).le, Real.log_exp, Real.exp_sum,
+    ENNReal.ofReal_prod_of_nonneg fun _ _ => (Real.exp_pos _).le] using hmain
+
+end Independent
 end SpinGlasses
