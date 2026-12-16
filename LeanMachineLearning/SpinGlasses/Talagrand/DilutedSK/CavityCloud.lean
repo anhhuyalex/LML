@@ -210,7 +210,7 @@ theorem integral_mul_exp_cavityLaw_eq_of_cloud [Fintype ι] {X T : Type*} [Measu
       have h : Measurable fun σ : ι → X => ((fun l => σ (β (j, l)).1, σ a) : (Fin q → X) × X) :=
         (measurable_pi_iff.2 fun l => measurable_pi_apply (β (j, l)).1).prodMk
           (measurable_pi_apply a)
-      exact measurable_fin_snoc_pair.comp h
+      exact (measurable_fin_snoc_pair (α := fun _ => _)).comp h
   have hEm : Measurable E := by
     rw [show E = fun σ => ∑ j, θ (u j) (Fin.snoc (α := fun _ => X)
       (fun l => σ (β (j, l))) (σ a)) from funext hE]
@@ -255,7 +255,7 @@ theorem integral_mul_exp_cavityLaw_eq_of_cloud [Fintype ι] {X T : Type*} [Measu
   refine Finset.measurable_sum _ fun j _ => (hθm _).comp ?_
   have h : Measurable fun ε : X => ((fun l => ρ (β (j, l)), ε) : (Fin q → X) × X) :=
     measurable_const.prodMk measurable_id
-  exact measurable_fin_snoc_pair.comp h
+  exact (measurable_fin_snoc_pair (α := fun _ => _)).comp h
 
 section Weight
 
@@ -301,7 +301,7 @@ theorem measurable_integral_mul_exp_cloud [SFinite η] (hθm : Measurable (uncur
     exact hθm.comp (f := fun z : ((Fin r → T) × (Option (Fin r × Fin q) → X)) × X =>
       (z.1.1 j, (Fin.snoc (α := fun _ => X) (fun l => z.1.2 (some (j, l))) z.2 :
         Fin (q + 1) → X))) (((measurable_pi_apply j).comp (measurable_fst.comp measurable_fst)
-          ).prodMk (measurable_fin_snoc_pair.comp hs))
+          ).prodMk ((measurable_fin_snoc_pair (α := fun _ => _)).comp hs))
   exact (hint.stronglyMeasurable.integral_prod_right' (ν := η)).measurable
 
 omit [MeasurableSpace T] in
@@ -328,7 +328,7 @@ theorem continuous_integral_mul_exp_cloud [TopologicalSpace X] [OpensMeasurableS
     refine (hφ.measurable.comp (f := fun ε : X => (y none, ε))
       (measurable_const.prodMk measurable_id)).mul (measurable_exp.comp
         (Finset.measurable_sum _ fun j _ => (hθc _).measurable.comp ?_))
-    exact measurable_fin_snoc_pair.comp (f := fun ε : X =>
+    exact (measurable_fin_snoc_pair (α := fun _ => _)).comp (f := fun ε : X =>
       ((fun l => y (some (j, l)), ε) : (Fin q → X) × X)) (measurable_const.prodMk measurable_id)
   · rw [Real.norm_eq_abs, abs_mul, abs_of_pos (exp_pos _)]
     calc |φ (y none) ε| * exp _ ≤ C * 1 :=

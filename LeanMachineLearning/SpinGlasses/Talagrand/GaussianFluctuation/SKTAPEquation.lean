@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKOldSpinCavity
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKLastSpinGaussian
@@ -187,7 +188,8 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
     measurable_integral_count_tilted_dep Aw hA _ fun a => measurable_const
   have hs1' : ∀ w, |sW w| ≤ 1 := fun w => abs_integral_sinh_div_integral_cosh_le _ _
   have hF1 : ∀ w i, |FW w i| ≤ 1 := fun w i =>
-    abs_integral_mul_cosh_div_le _ _ _ fun a => abs_units_cast_le_one (a i)
+    abs_integral_mul_div_integral_le (.of_forall fun _ => (Real.cosh_pos _).le) zero_le_one
+      (.of_forall fun a => abs_units_cast_le_one (a i))
   have hm1 : ∀ w i, |mW w i| ≤ 1 := fun w i => abs_integral_spin_le_one _ i
   have hβ₀1 : β₀ ≤ 1 := by nlinarith
   have hb1 : |bm * (1 - qm)| ≤ 1 := by

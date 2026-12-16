@@ -16,7 +16,8 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
   the comaps of the σ-algebras of the coordinates by the coordinates of `g`.
 * `MeasurableSpace.iSup_comap_restrictFin`: the σ-algebras of the projections of `ℕ → E` on the
   first `n` coordinates generate the product σ-algebra.
-* `measurable_fin_cons_pair`: prepending a coordinate to a tuple is measurable.
+* `measurable_fin_cons_pair`, `measurable_fin_snoc_pair`: prepending and appending a coordinate to a
+  tuple are measurable.
 * `Measurable.apply_countable_index`: a countable family of measurable functions, evaluated at a
   measurable index, is measurable.
 -/

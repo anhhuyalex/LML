@@ -60,13 +60,13 @@ theorem zetaPoissonMeasure_map_ofReal_map_mul (hζ : 0 < ζ) {y : ℝ≥0∞} (h
 
 /-- **Invariance of the ranked points under a change of the points and of the marks** (Panchenko,
 Theorem 2.6 and Eq. (2.24)). Let `u₀ > u₁ > …` be the points of the Poisson process with intensity
-`ζ x ^ (-1 - ζ) dx`, with i.i.d. marks `Yₙ` of law `τ`. Let `X` have values in `(0, ∞)`, and let `Φ`
+`ζ x ^ (-1 - ζ) dx`, with i.i.d. marks `Yₙ` of law `τ`. Let `X > 0`, and let `Φ`
 map the measure with density `X ^ ζ` with respect to `τ` to `c ^ ζ • τ'`, for a probability measure
 `τ'`. There is a random permutation `π` that puts the points `uₙ X(Yₙ)` in decreasing order. In this
 order, the points divided by `c` are the ranked points of the same process, and the new marks
 `Φ(Yₙ)` are i.i.d. with law `τ'` and independent of them. -/
 theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
-    (hX0 : ∀ᵐ t ∂τ, 0 < X t) (hXt : ∀ᵐ t ∂τ, X t < ∞) {Φ : T → S} (hΦ : Measurable Φ)
+    (hX0 : ∀ᵐ t ∂τ, 0 < X t) {Φ : T → S} (hΦ : Measurable Φ)
     {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) {τ' : Measure S} [IsProbabilityMeasure τ']
     (hτ : (τ.withDensity fun t => X t ^ ζ).map Φ = c ^ ζ • τ')
     (h : HasLaw (fun ω => (u ω, Y ω))
@@ -78,6 +78,13 @@ theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Me
   obtain ⟨hu, hY, huY⟩ := h.fst_snd_indepFun_of_prod
   have hum := hu.aemeasurable
   have hYm := hY.aemeasurable
+  -- the density has the finite total mass `c ^ ζ`
+  have hXt : ∀ᵐ t ∂τ, X t < ∞ := by
+    have hm := congrArg (fun m : Measure S => m univ) hτ
+    simp only [Measure.map_apply hΦ .univ, preimage_univ, withDensity_apply _ .univ,
+      Measure.restrict_univ, smul_apply, measure_univ, smul_eq_mul, mul_one] at hm
+    exact (ae_lt_top (hX.pow_const ζ) (hm ▸ ENNReal.rpow_ne_top_of_nonneg hζ0.le hc)).mono
+      fun t ht => lt_top_iff_ne_top.2 fun h => by simp [h, hζ0] at ht
   have hf : Measurable fun p : ℝ≥0∞ × T => (p.1 * (X p.2 / c), Φ p.2) := by fun_prop
   have hmap : (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ).map
       (fun p => (p.1 * (X p.2 / c), Φ p.2)) =
@@ -204,7 +211,7 @@ theorem identDistrib_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX :
 weights in decreasing order. In this order, they have the law `PD(ζ)`, and the new marks are i.i.d.
 with law `τ'` and independent of them. -/
 theorem exists_perm_hasLaw_poissonDirichlet_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
-    (hX0 : ∀ᵐ t ∂τ, 0 < X t) (hXt : ∀ᵐ t ∂τ, X t < ∞) {Φ : T → S} (hΦ : Measurable Φ)
+    (hX0 : ∀ᵐ t ∂τ, 0 < X t) {Φ : T → S} (hΦ : Measurable Φ)
     {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) {τ' : Measure S} [IsProbabilityMeasure τ']
     (hτ : (τ.withDensity fun t => X t ^ ζ).map Φ = c ^ ζ • τ')
     (h : HasLaw (fun ω => (u ω, Y ω))
@@ -214,7 +221,7 @@ theorem exists_perm_hasLaw_poissonDirichlet_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1
       HasLaw (fun ω => (fun n => (u ω (π ω n) * X (Y ω (π ω n)) /
         ∑' m, u ω m * X (Y ω m)).toReal, fun n => Φ (Y ω (π ω n))))
         ((poissonDirichletLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ')) P := by
-  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_perm_hasLaw_ranked_marks hζ0 hζ1 hX hX0 hXt hΦ hc0 hc hτ h
+  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_perm_hasLaw_ranked_marks hζ0 hζ1 hX hX0 hΦ hc0 hc hτ h
   refine ⟨π, hπ, hanti, ?_⟩
   have hn : Measurable fun (x : ℕ → ℝ≥0∞) n => (x n / ∑' m, x m).toReal := by fun_prop
   have h2 := HasLaw.comp (Y := Prod.map (fun (x : ℕ → ℝ≥0∞) n => (x n / ∑' m, x m).toReal) id)
@@ -244,8 +251,7 @@ theorem exists_perm_hasLaw_poissonDirichlet_gaussian (hζ0 : 0 < ζ) (hζ1 : ζ 
     (Real.exp (t * (t * ζ / 2)))) (X := fun x => ENNReal.ofReal (Real.exp (t * x)))
     (Φ := fun x => x - t * ζ) hζ0 hζ1 (by fun_prop)
     (.of_forall fun x => ENNReal.ofReal_pos.2 (Real.exp_pos _))
-    (.of_forall fun x => ENNReal.ofReal_lt_top) (by fun_prop)
-    (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top ?_ h
+    (by fun_prop) (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top ?_ h
   conv_rhs => rw [← gaussianReal_withDensity_cameronMartin_map_sub ζ t]
   rw [← Measure.map_smul]
   swap

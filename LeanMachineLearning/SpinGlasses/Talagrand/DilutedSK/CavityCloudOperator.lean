@@ -59,7 +59,7 @@ theorem measurable_cloudWeight (hθm : Measurable (uncurry θ)) (u : Fin r → T
       measurable_snd
   exact hθm.comp (f := fun p : (Fin r × Fin q → ℝ) × ℝ =>
     (u k, (Fin.snoc (α := fun _ => ℝ) (fun l => p.1 (k, l)) p.2 : Fin (q + 1) → ℝ)))
-    (measurable_const.prodMk (measurable_fin_snoc_pair.comp hs))
+    (measurable_const.prodMk ((measurable_fin_snoc_pair (α := fun _ => _)).comp hs))
 
 /-- **One cloud weight, integrated in the decoupled average.** For a bounded measurable `g`, the
 decoupled average of `U(y) = ∫ g(ε) exp ∑_k θ_{u_k}(y_{k,·}, ε) dη` at the site `b` is
@@ -153,7 +153,8 @@ theorem measurable_prod_integral_mul_normalizedProductAverage {q r : ℕ}
         (measurable_fst.comp measurable_snd)).prodMk (measurable_snd.comp measurable_snd)
     exact hθm.comp (f := fun p : (Fin r → T) × (Fin r × Fin q → ℝ) × ℝ =>
       (p.1 k, (Fin.snoc (α := fun _ => ℝ) (fun l => p.2.1 (k, l)) p.2.2 : Fin (q + 1) → ℝ)))
-      (((measurable_pi_apply k).comp measurable_fst).prodMk (measurable_fin_snoc_pair.comp hs))
+      (((measurable_pi_apply k).comp measurable_fst).prodMk
+        ((measurable_fin_snoc_pair (α := fun _ => _)).comp hs))
   have hnpa := measurable_normalizedProductAverage_subtype_of_pos (η := gaussianReal 0 w)
     (Θ := Fin r → T) (M := fun _ => 1) (W := fun u σ ε => exp (∑ k, θ (u k)
       (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε))) hWm (fun _ _ _ => exp_pos _)

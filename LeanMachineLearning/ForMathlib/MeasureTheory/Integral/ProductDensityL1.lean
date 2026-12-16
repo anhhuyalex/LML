@@ -52,7 +52,7 @@ theorem integral_abs_prod_sub_prod_le {a b : ∀ i, E i → ℝ} (ha0 : ∀ i x,
     · exact hb m
     · subst h2; exact ((ha m).sub (hb m)).abs
     · exact ha m
-  have hpt : ∀ x : ∀ i, E i, |∏ i, a i (x i) - ∏ i, b i (x i)| ≤ ∑ j, ∏ m, g j m (x m) := fun x => by
+  have hpt (x : ∀ i, E i) : |∏ i, a i (x i) - ∏ i, b i (x i)| ≤ ∑ j, ∏ m, g j m (x m) := by
     let G : Finset ι → ℝ := fun S => ∏ m, if m ∈ S then b m (x m) else a m (x m)
     have htel := Finset.sum_filter_lt_sub_filter_le G univ
     have hG0 : G ∅ = ∏ i, a i (x i) := by simp [G]

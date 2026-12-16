@@ -65,8 +65,8 @@ theorem integral_diag_clause_eq (θ : T → (Fin p → ℤˣ) → ℝ)
   have h3 : ∫ s, g s ∂Measure.pi (fun ℓ => spinLaw[Y (e ℓ)]) =
       ∫ ρ : ι → ℤˣ, g (fun ℓ => ρ (e ℓ)) ∂Measure.pi (fun k => spinLaw[Y k]) := by
     rw [← hmp]
-    exact integral_map (μ := Measure.pi fun k => spinLaw[Y k]) (by fun_prop)
-      (measurable_of_finite g).aestronglyMeasurable
+    exact integral_map (μ := Measure.pi fun k => spinLaw[Y k])
+      (Measurable.aemeasurable (by fun_prop)) (measurable_of_finite g).aestronglyMeasurable
   rw [← h3, integral_pi_spinLaw (fun ℓ => hY1 (e ℓ))]
 
 /-- **(6.113), first step: replacing the spins of a clause by spins of independent replicas.**

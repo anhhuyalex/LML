@@ -131,6 +131,30 @@ lemma iIndepFun.indepFun_set_of_disjoint {Ω ι : Type*} [MeasurableSpace Ω] {P
   rw [IndepFun_iff_Indep, MeasurableSpace.comap_pi_subtype, MeasurableSpace.comap_pi_subtype]
   exact hind
 
+/-- A member of an independent family is independent of every subfamily that does not contain it. -/
+lemma iIndepFun.indepFun_of_notMem {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {f : (i : ι) → Ω → β i}
+    (hf : iIndepFun f P) (hfm : ∀ i, Measurable (f i)) {i : ι} {T : Set ι} (hi : i ∉ T) :
+    IndepFun (f i) (fun ω (j : T) => f j ω) P :=
+  (hf.indepFun_set_of_disjoint hfm {i} T (Set.disjoint_singleton_left.2 hi)).comp
+    (measurable_pi_apply (⟨i, rfl⟩ : ({i} : Set ι))) measurable_id
+
+/-- A member of an independent family is independent of the whole family with this member
+replaced by a constant. -/
+lemma iIndepFun.indepFun_update {Ω ι : Type*} [DecidableEq ι] [MeasurableSpace Ω] {P : Measure Ω}
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {f : (i : ι) → Ω → β i}
+    (hf : iIndepFun f P) (hfm : ∀ i, Measurable (f i)) (i : ι) (c : β i) :
+    IndepFun (f i) (fun ω => Function.update (fun j => f j ω) i c) P := by
+  refine ((hf.indepFun_of_notMem hfm (T := {i}ᶜ) (by simp)).comp measurable_id
+    (ψ := fun v j => if h : j = i then h ▸ c else v ⟨j, h⟩) (measurable_pi_iff.2 fun j => ?_)).congr
+    .rfl (.of_forall fun ω => funext fun j => ?_)
+  · by_cases h : j = i
+    · simp only [h, dite_true]; exact measurable_const
+    · simp only [h, dite_false]; exact measurable_pi_apply _
+  · rcases eq_or_ne j i with rfl | h
+    · simp
+    · simp [h]
+
 /-- Two subfamilies of an independent family are independent, if the maps `a` and `b` that choose
 the indices have disjoint ranges. The maps need not be injective. -/
 lemma iIndepFun.indepFun_precomp_of_disjoint_range {Ω ι α κ : Type*} [MeasurableSpace Ω]

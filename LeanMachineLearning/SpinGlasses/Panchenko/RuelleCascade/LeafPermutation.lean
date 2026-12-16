@@ -167,7 +167,7 @@ variable {Ω T S : Type*} [MeasurableSpace Ω] [MeasurableSpace T] [MeasurableSp
 
 /-- **The points and the labels on the paths of a cascade** (Panchenko, Eq. (2.93)). Let `u` be the
 points of a Ruelle cascade whose vertices have children with independent labels, with the law `τ p`
-at level `p`. For `p < r` let `X p` have values in `(0, ∞)`, and let `Φ p` map the measure with
+at level `p`. For `p < r` let `X p > 0`, and let `Φ p` map the measure with
 density `X p ^ ζ p` with respect to `τ p` to `c p ^ ζ p • τ' p`. There is a random permutation `π`
 of the leaves that preserves the number of common vertices of two leaves, such that the pairs
 `(u * X p (label) / c p, Φ p (label))` on the paths to the leaves `π α` have, jointly for all the
@@ -175,7 +175,7 @@ leaves `α` and all the levels, the law of the pairs of points and labels on the
 `α` in a cascade with the same parameters and the laws `τ' p` of the labels. -/
 theorem exists_perm_identDistrib_cascade_marks (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     {X : ℕ → T → ℝ≥0∞} (hX : ∀ p, Measurable (X p)) (hX0 : ∀ p < r, ∀ᵐ y ∂τ p, 0 < X p y)
-    (hXt : ∀ p < r, ∀ᵐ y ∂τ p, X p y < ∞) {Φ : ℕ → T → S} (hΦ : ∀ p, Measurable (Φ p))
+    {Φ : ℕ → T → S} (hΦ : ∀ p, Measurable (Φ p))
     {c : ℕ → ℝ≥0∞} (hc0 : ∀ p < r, c p ≠ 0) (hc : ∀ p < r, c p ≠ ∞)
     (hτ : ∀ p < r, ((τ p).withDensity fun y => X p y ^ ζ p).map (Φ p) = c p ^ ζ p • τ' p)
     (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(τ)) P) :
@@ -196,7 +196,7 @@ theorem exists_perm_identDistrib_cascade_marks (hζ0 : ∀ p < r, 0 < ζ p) (hζ
     intro p
     by_cases hp : p < r
     · obtain ⟨σ, hσ, -, hlaw⟩ := exists_perm_hasLaw_ranked_marks (hζ0 p hp) (hζ1 p hp) (hX p)
-        (hX0 p hp) (hXt p hp) (hΦ p) (hc0 p hp) (hc p hp) (hτ p hp)
+        (hX0 p hp) (hΦ p) (hc0 p hp) (hc p hp) (hτ p hp)
         (HasLaw.id (μ := (rankedZetaPoissonLaw (ζ p)).prod (Measure.infinitePi fun _ : ℕ => τ p)))
       exact ⟨σ, measurable_pi_iff.2 fun n => measurable_to_countable' fun m => hσ n m, fun _ =>
         (hlaw.identDistrib HasLaw.id).comp

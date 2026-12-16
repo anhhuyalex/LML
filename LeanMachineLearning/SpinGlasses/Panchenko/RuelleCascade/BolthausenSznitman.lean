@@ -85,7 +85,6 @@ theorem exists_perm_identDistrib_cascade_tilt :
   obtain ⟨π, hπm, hπo, hπ⟩ := exists_perm_identDistrib_cascade_marks r hζ0 hζ1
     (X := fun p y => ENNReal.ofReal (Real.exp (t * δ p * (y - t * δ p * ζ p / 2))))
     (fun p => by fun_prop) (fun p _ => .of_forall fun y => ENNReal.ofReal_pos.2 (Real.exp_pos _))
-    (fun p _ => .of_forall fun y => ENNReal.ofReal_lt_top)
     (Φ := fun p y => y - t * δ p * ζ p) (fun p => by fun_prop) (c := fun _ => 1) (by simp)
     (by simp) (τ' := fun _ => gaussianReal 0 1)
     (fun p _ => by simpa using gaussianReal_withDensity_cameronMartin_map_sub (ζ p) (t * δ p)) h
@@ -135,7 +134,7 @@ end Permutation
 
 section Replicas
 
-variable [IsProbabilityMeasure P] {K : Type*} [Fintype K]
+variable {K : Type*} [Fintype K]
   (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
   (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)) P)
   (δ : ℕ → ℝ) (t : ℝ)
@@ -169,6 +168,7 @@ theorem integral_cascade_gibbs_tilt {H : (K → K → Fin (r + 1)) → (K → Fi
       ∫ ω, ∑' σ : K → Fin r → ℕ, (∏ k, gibbsWeight(r, δ, t, u ω, η ω; σ k)) *
         H (fun k l => prefixOverlap (σ k) (σ l))
           (fun k i => leafLabel (η ω) (σ k) i - t * δ i * ζ i) ∂P = 0) := by
+  have := h.isProbabilityMeasure
   obtain ⟨π, -, hπo, hπ⟩ := exists_perm_identDistrib_cascade_gibbs_tilt r hζ0 hζ1 h δ t
   have hw : Measurable fun (v : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) (α : Fin r → ℕ) =>
       cascadeWeight(r, v; α) := by fun_prop
@@ -196,10 +196,11 @@ theorem hasLaw_leafField (hη : HasLaw η labelLaw(fun _ => gaussianReal 0 1) P)
     (hasLaw_leafLabel (τ := fun _ => gaussianReal 0 1) hη α)
 
 /-- The mixed moments of the field `g` are bounded, uniformly in the leaves. -/
-theorem exists_lintegral_prod_pow_leafField_le [IsProbabilityMeasure P] {K : Type*} [Fintype K]
+theorem exists_lintegral_prod_pow_leafField_le {K : Type*} [Fintype K]
     (hη : HasLaw η labelLaw(fun _ => gaussianReal 0 1) P) (e : K → ℕ) :
     ∃ C : ℝ≥0∞, C ≠ ∞ ∧ ∀ α : K → Fin r → ℕ,
       ∫⁻ ω, ∏ k, ‖∑ i : Fin r, δ i * leafLabel (η ω) (α k) i‖ₑ ^ e k ∂P ≤ C := by
+  have := hη.isProbabilityMeasure
   have hlaw := hasLaw_leafField (δ := δ) r hη
   have hmom : ∫⁻ x, ‖x‖ₑ ^ (∑ k, e k) ∂gaussianReal 0 (∑ i : Fin r, δ i ^ 2).toNNReal ≠ ∞ := by
     have h := (memLp_id_gaussianReal (μ := 0) (v := (∑ i : Fin r, δ i ^ 2).toNNReal)
@@ -211,7 +212,7 @@ end Field
 
 section Moments
 
-variable [IsProbabilityMeasure P] {K : Type*} [Fintype K]
+variable {K : Type*} [Fintype K]
   (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
   (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)) P)
   (δ : ℕ → ℝ) (t : ℝ) (F : (K → K → Fin (r + 1)) → ℝ)

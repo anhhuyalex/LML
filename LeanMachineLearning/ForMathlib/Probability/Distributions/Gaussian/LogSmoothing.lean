@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 
@@ -114,14 +115,9 @@ theorem norm_inv_smul_integral_exp_smul_comp_add_le {μ : Measure ℝ} {F : Type
     [NormedAddCommGroup F] [NormedSpace ℝ F] {f : ℝ → F} {B : ℝ} (hB : ∀ x, ‖f x‖ ≤ B)
     {y c : ℝ} :
     ‖(∫ ξ, Real.exp (u (y + c * ξ)) ∂μ)⁻¹ • ∫ ξ, Real.exp (u (y + c * ξ)) • f (y + c * ξ) ∂μ‖ ≤
-      B := by
-  by_cases hexpi : Integrable (fun ξ => Real.exp (u (y + c * ξ))) μ
-  · rcases eq_zero_or_neZero μ with rfl | _
-    · simpa using (norm_nonneg _).trans (hB 0)
-    rw [← integral_tilted_eq_inv_smul (fun ξ => u (y + c * ξ)) fun ξ => f (y + c * ξ)]
-    exact norm_integral_tilted_le_of_ae_norm_le hexpi (ae_of_all _ fun _ => hB _)
-  · rw [integral_undef hexpi, inv_zero, zero_smul, norm_zero]
-    exact (norm_nonneg _).trans (hB 0)
+      B :=
+  norm_inv_integral_smul_integral_smul_le (ae_of_all _ fun _ => (Real.exp_pos _).le)
+    ((norm_nonneg _).trans (hB 0)) (ae_of_all _ fun _ => hB _)
 
 /-- The ratio `𝔼 [f e^{u}] / 𝔼 e^{u}` at `y + c ξ` is bounded by any bound of `|f|`, for any
 measure and without integrability. -/

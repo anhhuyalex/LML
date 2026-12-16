@@ -235,8 +235,8 @@ theorem ae_pi_prod_infinitePi_mem_Icc {L : Type*} [Fintype L] (ν : Measure T)
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     ∀ᵐ rr ∂(Measure.pi fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
       (Measure.infinitePi fun _ : ℕ × ℕ => μ)), ∀ ℓ i, (rr ℓ).2 i ∈ Set.Icc (-1 : ℝ) 1 :=
-  ae_all_iff.2 fun ℓ => (measurePreserving_eval (fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
-    (Measure.infinitePi fun _ : ℕ × ℕ => μ)) ℓ).quasiMeasurePreserving.ae
+  ae_all_iff.2 fun ℓ => (measurePreserving_eval
+    (fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)) ℓ).quasiMeasurePreserving.ae
       (Measure.quasiMeasurePreserving_snd.ae (Measure.ae_forall_infinitePi fun _ =>
         (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ))
 

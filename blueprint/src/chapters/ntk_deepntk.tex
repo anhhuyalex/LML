@@ -247,7 +247,7 @@ $\texttt{DeepMLPParams}\;d\;n_0\;n$ by applying $\texttt{ofTensor}$ to the popul
 \begin{theorem}[Layer splitting]\label{thm:ntkdn:layerSplit}
   \uses{def:ntkdn:deepSpace, thm:ntkcond:lemma226}
   \lean{NTK.measurable_zeroLayer, NTK.measurable_layerBlock,
-        NTK.map_layerBlock_infinitePi, NTK.indepFun_prod_of_indepFun_fst,
+        NTK.map_layerBlock_infinitePi, ProbabilityTheory.iIndepFun.indepFun_update, ProbabilityTheory.IndepFun.fst_prod,
         NTK.indepFun_layer_zeroLayer, NTK.measurePreserving_layerSplit}
   \leanok
 For $i_0<d$ let $\mathrm{zero}_{i_0}(\omega)$ be $\omega$ with the $i_0$-th weight population

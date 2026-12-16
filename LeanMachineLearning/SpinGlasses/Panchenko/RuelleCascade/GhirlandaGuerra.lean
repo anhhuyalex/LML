@@ -72,7 +72,7 @@ include hζ0 hζ1
 /-- The averages of a function of the numbers of common vertices of the replicas are the same with
 and without the factor `exp (t * g α)` in the weights. They converge absolutely almost surely and
 are integrable. -/
-theorem integral_cascade_gibbs_overlap [IsProbabilityMeasure P] (hu : HasLaw u cascadeLaw(ζ) P)
+theorem integral_cascade_gibbs_overlap (hu : HasLaw u cascadeLaw(ζ) P)
     (δ : ℕ → ℝ) (t : ℝ) {K : Type*} [Fintype K] (F : (K → K → Fin (r + 1)) → ℝ) :
     (∀ᵐ z ∂cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1),
       Summable fun σ : K → Fin r → ℕ => (∏ k, gibbsWeight(r, δ, t, z.1, z.2; σ k)) *
@@ -107,10 +107,9 @@ include hmono
 `E ⟨F (∑ k, Q (σ k₀ ∧ σ k) - |K| Q (σ k₀ ∧ σ'))⟩ = b E ⟨F⟩`.
 The sum contains the term `k = k₀`, which is the constant `Q r`. The new replica has the index
 `none`. -/
-theorem integral_cascade_replica_identity [IsProbabilityMeasure P]
-    (hu : HasLaw u cascadeLaw(ζ) P) (δ : ℕ → ℝ) {Q : Fin (r + 1) → ℝ}
-    (hQ : ∀ m, Q m = ∑ i : Fin r, if i.val < m.val then δ i ^ 2 else 0) {K : Type*} [Fintype K]
-    (F : (K → K → Fin (r + 1)) → ℝ) (k₀ : K) :
+theorem integral_cascade_replica_identity (hu : HasLaw u cascadeLaw(ζ) P) (δ : ℕ → ℝ)
+    {Q : Fin (r + 1) → ℝ} (hQ : ∀ m, Q m = ∑ i : Fin r, if i.val < m.val then δ i ^ 2 else 0)
+    {K : Type*} [Fintype K] (F : (K → K → Fin (r + 1)) → ℝ) (k₀ : K) :
     ∫ ω, ∑' σ : Option K → Fin r → ℕ, (∏ o, cascadeWeight(r, u ω; σ o)) *
       (F (fun k l => prefixOverlap (σ (some k)) (σ (some l))) *
         (∑ k, Q (prefixOverlap (σ (some k₀)) (σ (some k))) -
@@ -189,8 +188,6 @@ private theorem integral_mul_apply_eq {r : ℕ} {Λ : Measure (ℕ → ℕ → F
   simp only [hdec (R a b), mul_add, Finset.mul_sum]
   exact congrArg₂ _ (mul_comm _ _) (Finset.sum_congr rfl fun j _ => by ring)
 
-variable [IsProbabilityMeasure P]
-
 /-- **The random measure on the leaves.** There is a Markov kernel that gives each leaf, for almost
 all families of points, its normalized weight. -/
 theorem exists_kernel_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
@@ -217,7 +214,8 @@ include hGm hG hΛ
 
 /-- Averages over the array of the numbers of common vertices of a sample are series over the
 leaves, with the normalized weights of the cascade. -/
-theorem integral_cascade_array_eq_tsum {m : ℕ} (F : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
+theorem integral_cascade_array_eq_tsum [IsFiniteMeasure P] {m : ℕ}
+    (F : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
     ∫ R, F (fun l l' => R l l') ∂Λ = ∫ ω, ∑' σ : Fin m → Fin r → ℕ,
       (∏ l, cascadeWeight(r, u ω; σ l)) * F (fun l l' => prefixOverlap (σ l) (σ l')) ∂P := by
   obtain ⟨C, hC⟩ := Finite.exists_le fun x => ‖F x‖
@@ -238,6 +236,7 @@ theorem integral_cascade_lt_overlap (j : Fin r) {n : ℕ} (f : (Fin n → Fin n 
     (n : ℝ) * ∫ R, f (fun l l' => R l l') * (if j.val < (R k₀ n).val then 1 else 0) ∂Λ =
       (1 - ζ j) * ∫ R, f (fun l l' => R l l') ∂Λ + ∑ l ∈ Finset.univ.erase k₀,
         ∫ R, f (fun l l' => R l l') * (if j.val < (R k₀ l).val then 1 else 0) ∂Λ := by
+  have := hu.isProbabilityMeasure
   have := isProbabilityMeasure_of_eq_map_bind hGm hΛ
   obtain ⟨δ, hδ⟩ : ∃ δ : ℕ → ℝ, ∀ i, δ i = if i = j.val then 1 else 0 := ⟨_, fun _ => rfl⟩
   let Q : Fin (r + 1) → ℝ := fun m => if j.val < m.val then 1 else 0
@@ -294,6 +293,7 @@ theorem integral_cascade_lt_overlap (j : Fin r) {n : ℕ} (f : (Fin n → Fin n 
 `j` common vertices with probability `1 - ζ j`. -/
 theorem measureReal_cascade_lt_overlap (j : Fin r) :
     Λ.real {R | j.val < (R 0 1).val} = 1 - ζ j := by
+  have := hu.isProbabilityMeasure
   have := isProbabilityMeasure_of_eq_map_bind hGm hΛ
   have h := integral_cascade_lt_overlap r hGm hG hΛ hζ0 hζ1 hmono hu j
     (fun _ : Fin 1 → Fin 1 → _ => 1) 0
@@ -310,6 +310,7 @@ theorem measureReal_cascade_lt_overlap (j : Fin r) :
 mean of the scalar product of the points of the two replicas. -/
 theorem integral_cascade_overlap (ψ : Fin (r + 1) → ℝ) :
     ∫ R, ψ (R 0 1) ∂Λ = ψ 0 + ∑ j : Fin r, (ψ j.succ - ψ j.castSucc) * (1 - ζ j) := by
+  have := hu.isProbabilityMeasure
   have := isProbabilityMeasure_of_eq_map_bind hGm hΛ
   have h := integral_mul_apply_eq (Λ := Λ) (g := fun _ => 1) measurable_const (D := 1) (by simp)
     0 1 ψ
@@ -326,6 +327,7 @@ vertices is `p` with probability `ζ p - ζ (p - 1)`, where `ζ (-1) = 0` and `�
 theorem measureReal_cascade_overlap_eq (p : Fin (r + 1)) :
     Λ.real {R | R 0 1 = p} =
       (if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1)) := by
+  have := hu.isProbabilityMeasure
   have := isProbabilityMeasure_of_eq_map_bind hGm hΛ
   have hm (m : ℕ) : MeasurableSet {R : ℕ → ℕ → Fin (r + 1) | m ≤ (R 0 1).val} :=
     (measurable_of_countable fun m : Fin (r + 1) => m.val).comp
@@ -360,6 +362,7 @@ the random measure on the leaves that gives each leaf its normalized weight. The
 array of the numbers of common vertices of a sample from `G` satisfies the Ghirlanda–Guerra
 identities. -/
 theorem ghirlandaGuerra_cascade : GhirlandaGuerra Λ := by
+  have := hu.isProbabilityMeasure
   have := isProbabilityMeasure_of_eq_map_bind hGm hΛ
   rw [ghirlandaGuerra_iff_integral_mul]
   intro n k₀ f ψ hf _ hfb _

@@ -14,9 +14,9 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 For a measure `μ`, the integrals of `sinh (u + h)` and `cosh (u + h)` (with a vector-valued
 weight) are linear combinations of the integrals of `exp (±u)`; the integral of `cosh u` is at
-least the total mass, and `|∫ sinh u| ≤ ∫ cosh u`. A weighted average `∫ w • φ / ∫ w` of an
-observable `φ` valued in any real normed space is bounded in norm by a bound on `‖φ‖`. The
-statements for a probability measure on a finite space are the special cases where every function
+least the total mass, and `|∫ sinh u| ≤ ∫ cosh u`. If `‖φ‖ ≤ C`, then
+`‖∫ w • φ‖ ≤ C * ∫ w` for a weight `w ≥ 0` and an observable `φ` with values in any real normed
+space. The statements for a probability measure on a finite space are the special cases where every function
 is integrable.
 -/
 
@@ -110,27 +110,6 @@ theorem abs_integral_sinh_div_integral_cosh_le_of_integrable [IsFiniteMeasure μ
   rw [abs_div, abs_of_pos hD, div_le_one hD]
   exact abs_integral_sinh_le_integral_cosh_of_integrable μ hu
 
-/-- `‖(∫ cosh u)⁻¹ • ∫ cosh u • φ‖ ≤ C` for a nonzero finite measure and an observable `φ`,
-valued in any real normed space, with `‖φ‖ ≤ C`. -/
-theorem norm_inv_integral_cosh_smul_le_of_integrable [IsFiniteMeasure μ] [NeZero μ]
-    {φ : α → E} {u : α → ℝ} (hu : Integrable (fun a => Real.cosh (u a)) μ) {C : ℝ}
-    (hφ : ∀ᵐ a ∂μ, ‖φ a‖ ≤ C) :
-    ‖(∫ a, Real.cosh (u a) ∂μ)⁻¹ • ∫ a, Real.cosh (u a) • φ a ∂μ‖ ≤ C := by
-  have hD := integral_cosh_pos μ hu
-  rw [norm_smul, norm_inv, Real.norm_of_nonneg hD.le, inv_mul_le_iff₀ hD, mul_comm]
-  exact norm_integral_smul_le_mul_integral_of_integrable μ
-    (ae_of_all _ fun a => (Real.cosh_pos _).le) hu hφ
-
-/-- `|(∫ φ cosh u) / ∫ cosh u| ≤ C` for a nonzero finite measure and `|φ| ≤ C`. The real case
-of `norm_inv_integral_cosh_smul_le_of_integrable`. -/
-theorem abs_integral_mul_cosh_div_le_of_integrable [IsFiniteMeasure μ] [NeZero μ]
-    {φ u : α → ℝ} (hu : Integrable (fun a => Real.cosh (u a)) μ) {C : ℝ}
-    (hφ : ∀ᵐ a ∂μ, |φ a| ≤ C) :
-    |(∫ a, φ a * Real.cosh (u a) ∂μ) / ∫ a, Real.cosh (u a) ∂μ| ≤ C := by
-  simpa only [smul_eq_mul, Real.norm_eq_abs, mul_comm (Real.cosh _), inv_mul_eq_div] using
-    norm_inv_integral_cosh_smul_le_of_integrable μ (φ := φ) hu
-      (by simpa only [Real.norm_eq_abs] using hφ)
-
 end General
 
 section Finite
@@ -206,17 +185,5 @@ theorem abs_integral_mul_le_mul_integral [IsFiniteMeasure μ]
 theorem abs_integral_sinh_div_integral_cosh_le (u : α → ℝ) :
     |(∫ a, Real.sinh (u a) ∂μ) / ∫ a, Real.cosh (u a) ∂μ| ≤ 1 :=
   abs_integral_sinh_div_integral_cosh_le_of_integrable μ Integrable.of_finite
-
-/-- `‖⟨cosh u⟩⁻¹ • ⟨cosh u • φ⟩‖ ≤ C` when `‖φ‖ ≤ C`, for `φ` valued in any real normed
-space. -/
-theorem norm_inv_integral_cosh_smul_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (φ : α → E) (u : α → ℝ) {C : ℝ} (hφ : ∀ a, ‖φ a‖ ≤ C) :
-    ‖(∫ a, Real.cosh (u a) ∂μ)⁻¹ • ∫ a, Real.cosh (u a) • φ a ∂μ‖ ≤ C :=
-  norm_inv_integral_cosh_smul_le_of_integrable μ Integrable.of_finite (ae_of_all _ hφ)
-
-/-- `|⟨φ cosh u⟩ / ⟨cosh u⟩| ≤ C` when `|φ| ≤ C`. -/
-theorem abs_integral_mul_cosh_div_le (φ u : α → ℝ) {C : ℝ} (hφ : ∀ a, |φ a| ≤ C) :
-    |(∫ a, φ a * Real.cosh (u a) ∂μ) / ∫ a, Real.cosh (u a) ∂μ| ≤ C :=
-  abs_integral_mul_cosh_div_le_of_integrable μ Integrable.of_finite (ae_of_all _ hφ)
 
 end Finite

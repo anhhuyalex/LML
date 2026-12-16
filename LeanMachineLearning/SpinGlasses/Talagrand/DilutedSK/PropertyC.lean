@@ -186,7 +186,7 @@ theorem norm_gibbs_ratio_le (p : ℕ) (θ : T → (Fin p → X) → ℝ) (μ : M
     (hf' : ∀ σ, ‖f' σ‖ ≤ Q * f σ) :
     ‖(∫ σ, exp (∑ l, dilutedEnergy p θ r t fun j => σ j l) • f σ ∂μ)⁻¹ •
       ∫ σ, exp (∑ l, dilutedEnergy p θ r t fun j => σ j l) • f' σ ∂μ‖ ≤ Q :=
-  norm_inv_integral_smul_integral_le hQ fun σ => by
+  norm_inv_integral_smul_integral_le hQ <| .of_forall fun σ => by
     rw [norm_smul, Real.norm_eq_abs, abs_of_pos (exp_pos _), smul_eq_mul]
     calc _ ≤ exp (∑ l, dilutedEnergy p θ r t fun j => σ j l) * (Q * f σ) :=
           mul_le_mul_of_nonneg_left (hf' σ) (exp_pos _).le
@@ -657,7 +657,7 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   -- each ratio is bounded, hence integrable in the disorder
   have hratio : ∀ v ∈ J, ∀ ω₀, ‖(∫ ρ, w ω₀ ρ • F ρ ∂μρ)⁻¹ • ∫ ρ, w ω₀ ρ • Fv v ρ ∂μρ‖ ≤
       4 * Q * Sv v * exp (4 * s) := fun v hv ω₀ =>
-    norm_inv_integral_smul_integral_le (hQv0 v) fun ρ => by
+    norm_inv_integral_smul_integral_le (hQv0 v) <| .of_forall fun ρ => by
       have hw0 : 0 < w ω₀ ρ := by rw [hw]; exact exp_pos _
       rw [norm_smul, Real.norm_eq_abs, abs_of_pos hw0, smul_eq_mul]
       calc w ω₀ ρ * ‖Fv v ρ‖ ≤ w ω₀ ρ * (4 * Q * Sv v * exp (4 * s) * F ρ) :=

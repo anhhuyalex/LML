@@ -121,7 +121,7 @@ the random measure `∑ α, v α δ_{h α}` on the Hilbert space. The law `Λ` o
 sample from the image satisfies the identities. -/
 theorem ghirlandaGuerra_cascade_inner [MeasurableSpace H] [BorelSpace H]
     [SecondCountableTopology H] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {ζ : ℕ → ℝ} {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
+    {ζ : ℕ → ℝ} {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     {e : (Σ p : Fin r, Fin (p.val + 1) → ℕ) → H} (he : Orthonormal ℝ e)
     {G : Ω → Measure (Fin r → ℕ)} [∀ ω, IsProbabilityMeasure (G ω)] (hGm : Measurable G)
     (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin r → ℕ,
@@ -130,6 +130,7 @@ theorem ghirlandaGuerra_cascade_inner [MeasurableSpace H] [BorelSpace H]
     (hu : HasLaw u cascadeLaw(ζ) P) {Λ : Measure (ℕ → ℕ → ℝ)}
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => (G ω).map (cascadePoint e q)).map
       fun σ l l' => ⟪σ l, σ l'⟫) : GhirlandaGuerra Λ := by
+  have := hu.isProbabilityMeasure
   have hh : Measurable (cascadePoint e q) := measurable_of_countable _
   have := isProbabilityMeasure_of_eq_map_bind (P := P) hGm
     (K := fun α β : Fin r → ℕ => Fin.prefixOverlap α β) rfl

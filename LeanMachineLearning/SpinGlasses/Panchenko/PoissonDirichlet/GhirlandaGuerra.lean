@@ -31,7 +31,9 @@ repeats the argument for the cascades.
   probability `E ∑ n, v n ^ 2 = 1 - ζ`.
 * `SpinGlasses.ghirlandaGuerra_poissonDirichlet`: Theorem 2.7.
 * `SpinGlasses.hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra`: Theorem 2.8, the identities and
-  Eq. (2.34) characterize `PD(ζ)`.
+  Eq. (2.34) characterize `PD(ζ)`, for a random measure on `ℕ` with decreasing masses.
+* `SpinGlasses.hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra_of_enumeration`: Theorem 2.8 for the
+  decreasing enumeration of the masses of a random discrete measure on any space.
 
 ## References
 
@@ -235,5 +237,58 @@ theorem hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra [IsProbabilityMeasure P]
     (h01.trans (measureReal_poissonDirichlet_overlap_eq_one G'.measurable hlaw hζ0 hζ1 rfl).symm)
     hanti hanti'
   exact ⟨hid.aemeasurable_fst, hid.map_eq.trans hlaw.map_eq⟩
+
+/-- **Theorem 2.8 of Panchenko, with Theorem 2.7 as the converse, for any numbering of the atoms.**
+Let `w ω 0 ≥ w ω 1 ≥ …` be the decreasing enumeration of the masses of the atoms `e 0, e 1, …` of a
+random probability measure `G ω` on any space `X`, and let these masses have the sum one. Let `Λ` be
+the law of the array of the overlaps `1_{σ l = σ l'}` of a sample from `G`. The sequence `w` has the
+law `PD(ζ)` if and only if `Λ` satisfies the Ghirlanda–Guerra identities and two replicas agree with
+probability `1 - ζ`. -/
+theorem hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra_of_enumeration [IsProbabilityMeasure P]
+    {X : Type*} [MeasurableSpace X] [MeasurableEq X] [MeasurableSingletonClass X] [DecidableEq X]
+    {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] (hGm : Measurable G) (hζ0 : 0 < ζ)
+    (hζ1 : ζ < 1) {Λ : Measure (ℕ → ℕ → ℝ)}
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => if σ l = σ l' then 1 else 0)
+    {w : Ω → ℕ → ℝ} (hw : Measurable w) (hanti : ∀ᵐ ω ∂P, Antitone (w ω))
+    (he : ∀ᵐ ω ∂P, ∃ e : ℕ → X, Function.Injective e ∧ (∀ n, (G ω).real {e n} = w ω n) ∧
+      ∑' n, w ω n = 1) :
+    HasLaw w (poissonDirichletLaw ζ) P ↔ GhirlandaGuerra Λ ∧ Λ.real {R | R 0 1 = 1} = 1 - ζ := by
+  -- the random measure on `ℕ` with the masses `w`
+  have hsum : ∀ᵐ ω ∂P, (∀ n, 0 ≤ w ω n) ∧ ∑' n, ENNReal.ofReal (w ω n) = 1 := he.mono fun ω hω => by
+    obtain ⟨e, -, hew, h1⟩ := hω
+    have h0 (n : ℕ) : 0 ≤ w ω n := hew n ▸ measureReal_nonneg
+    refine ⟨h0, ?_⟩
+    have hs : Summable (w ω) := by
+      by_contra hs
+      exact one_ne_zero (h1.symm.trans (tsum_eq_zero_of_not_summable hs))
+    rw [← ENNReal.ofReal_tsum_of_nonneg h0 hs, h1,
+      ENNReal.ofReal_one]
+  obtain ⟨G', hG'p, hG'⟩ := exists_isMarkovKernel_sum_smul_dirac (P := P)
+    (w := fun n ω => ENNReal.ofReal (w ω n)) (x := fun n _ => n) (fun n => by fun_prop)
+    (fun _ => measurable_const) (hsum.mono fun ω h => h.2)
+  have hG'w : (fun ω n => (G' ω).real {n}) =ᵐ[P] w := by
+    filter_upwards [hG', hsum] with ω h1 h2
+    funext n
+    rw [Measure.real, h1, Measure.sum_smul_dirac_singleton]
+    exact ENNReal.toReal_ofReal (h2.1 n)
+  have hK : Measurable (Function.uncurry fun x y : X => if x = y then (1 : ℝ) else 0) :=
+    Measurable.ite measurableSet_diagonal measurable_const measurable_const
+  have hΛ' := hΛ.trans (Measure.map_array_bind_infinitePi_eq_of_map (G' := G') hGm G'.measurable hK
+    (K' := fun a b : ℕ => if a = b then (1 : ℝ) else 0) (measurable_of_countable _) (by
+      filter_upwards [hG', hsum, he] with ω h1 h2 ⟨e, hinj, hew, _⟩
+      refine ⟨e, measurable_of_countable e, ?_, fun a b => by simp [hinj.eq_iff]⟩
+      have hemb : MeasurableEmbedding e :=
+        ⟨hinj, measurable_of_countable e, fun {s} _ => (s.to_countable.image e).measurableSet⟩
+      have hc : G' ω = (G ω).comap e := Measure.ext_of_singleton fun n => by
+        rw [h1, Measure.sum_smul_dirac_singleton, hemb.comap_apply, Set.image_singleton, ← hew,
+          ofReal_measureReal]
+      have hr : G ω (Set.range e) = 1 := by
+        rw [← Set.image_univ, ← hemb.comap_apply, ← hc, measure_univ]
+      rw [hc, hemb.map_comap, Measure.restrict_eq_self_of_ae_mem]
+      exact (mem_ae_iff_prob_eq_one hemb.measurableSet_range).2 hr))
+  rw [← hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra G'.measurable hζ0 hζ1 hΛ'
+    (by filter_upwards [hG'w, hanti] with ω h h' using h ▸ h')]
+  exact ⟨fun h => h.congr hG'w, fun h => h.congr hG'w.symm⟩
 
 end SpinGlasses

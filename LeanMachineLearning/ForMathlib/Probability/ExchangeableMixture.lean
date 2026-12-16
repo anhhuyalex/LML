@@ -48,6 +48,8 @@ annealed law `𝔼 G^{⊗∞}`.
   therefore exchangeable.
 * `MeasureTheory.Measure.measurePreserving_array_comp`: an array built from a family in a way that
   commutes with relabelling is exchangeable if the family is.
+* `MeasureTheory.Measure.map_array_bind_infinitePi_eq_of_map`: the law of an array built from a
+  sample of a random measure does not depend on the names of the points.
 * `MeasureTheory.Measure.ae_bind_infinitePi_forall_mem`: almost sure properties of one term hold for
   all terms of the sample.
 * `MeasureTheory.Measure.measurable_pi_curry`, `MeasureTheory.Measure.measurable_map_curry`:
@@ -233,6 +235,31 @@ theorem _root_.MeasureTheory.measurable_array_of_uncurry {E : Type*} [Measurable
   measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' =>
     hK.comp (f := fun σ : ι → X => (σ l, σ l'))
       ((measurable_pi_apply l).prodMk (measurable_pi_apply l'))
+
+/-- **The array of a sample does not depend on the names of the points.** Let the random measure
+`G ω` on `X` be the image of the random measure `G' ω` on `Y` under a map `e`, which may depend on
+`ω`, and let `K (e y) (e y') = K' y y'`. Then the array `K (σ l) (σ l')` of a sample from `G` and
+the array `K' (τ l) (τ l')` of a sample from `G'` have the same law. The map `e` need not depend on
+`ω` in a measurable way. -/
+theorem map_array_bind_infinitePi_eq_of_map {Y E : Type*} [MeasurableSpace Y] [MeasurableSpace E]
+    {P : Measure Ω} {G : Ω → Measure X} {G' : Ω → Measure Y} [∀ ω, IsProbabilityMeasure (G ω)]
+    [∀ ω, IsProbabilityMeasure (G' ω)] (hG : Measurable G) (hG' : Measurable G') {K : X → X → E}
+    {K' : Y → Y → E} (hK : Measurable (Function.uncurry K)) (hK' : Measurable (Function.uncurry K'))
+    (h : ∀ᵐ ω ∂P, ∃ e : Y → X, Measurable e ∧ (G' ω).map e = G ω ∧
+      ∀ y y', K (e y) (e y') = K' y y') :
+    ((P.bind fun ω => Measure.infinitePi fun _ : ι => G ω).map fun σ l l' => K (σ l) (σ l')) =
+      (P.bind fun ω => Measure.infinitePi fun _ : ι => G' ω).map fun τ l l' => K' (τ l) (τ l') := by
+  rw [map_bind (measurable_infinitePi_const hG).aemeasurable
+      (measurable_array_of_uncurry hK).aemeasurable,
+    map_bind (measurable_infinitePi_const hG').aemeasurable
+      (measurable_array_of_uncurry hK').aemeasurable]
+  refine bind_congr_right (h.mono fun ω hω => ?_)
+  obtain ⟨e, he, hGe, hKe⟩ := hω
+  have hp := infinitePi_map_pi (fun _ : ι => G' ω) (f := fun _ => e) fun _ => he
+  simp only [hGe] at hp
+  beta_reduce
+  rw [← hp, map_map (measurable_array_of_uncurry hK) (by fun_prop)]
+  simp only [Function.comp_def, hKe]
 
 /-- **Arrays built from an exchangeable family are exchangeable.** Let relabelling along `f : ι → κ`
 map the law `m` of a family indexed by `κ` to the law `m'` of a family indexed by `ι`, and let the

@@ -214,15 +214,15 @@ lemma map_infinitePi_input_preactivations (d m : ℕ) (X : Fin m → Fin d → �
 
 /-- **Independence Across Depth**, for the uniform `Fin L → ℕ → ℕ → ℝ` layer population feeding
 `deepPreactivation`.  This is the infinite-population analogue of `indepFun_layer_history`
-(`NTK.Initialization.Peripheral`); both are instances of `indepFun_pi_apply_Iio`, with per-layer
-type `Fin n → Fin d → ℝ` resp. the infinite-population `ℕ → ℕ → ℝ`. -/
+(`NTK.Initialization.Peripheral`); both are instances of `iIndepFun.indepFun_of_notMem`, with
+per-layer type `Fin n → Fin d → ℝ` resp. the infinite-population `ℕ → ℕ → ℝ`. -/
 theorem indepFun_deepLayer_history (L : ℕ) (ℓ : Fin L) :
     IndepFun (fun ω : Fin L → ℕ → ℕ → ℝ => ω ℓ)
       (fun ω : Fin L → ℕ → ℕ → ℝ => fun i : Finset.Iio ℓ => ω i)
       (Measure.pi (fun _ : Fin L =>
         Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) :=
-  indepFun_pi_apply_Iio
-    (Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) ℓ
+  (iIndepFun_pi fun _ => aemeasurable_id).indepFun_of_notMem (T := (Finset.Iio ℓ : Set (Fin L)))
+    (fun i => measurable_pi_apply i) (by simp)
 
 /-! ### Matrix Convergence Reduction
 

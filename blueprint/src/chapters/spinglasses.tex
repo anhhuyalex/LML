@@ -7085,7 +7085,9 @@ $V\subset\mathbb R^{\mathbb N}$.
 \begin{theorem}[Theorem 2.8: the identities determine the law of the weights]\label{thm:sg:pd-uniqueness}
   \lean{ProbabilityTheory.GhirlandaGuerra.eq_of_measureReal_overlap_eq,
         ProbabilityTheory.GhirlandaGuerra.identDistrib_real_singleton,
-        SpinGlasses.hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra}
+        MeasureTheory.Measure.map_array_bind_infinitePi_eq_of_map,
+        SpinGlasses.hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra,
+        SpinGlasses.hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra_of_enumeration}
   \leanok
 \pansource{Theorem~2.8}
 \begin{enumerate}
@@ -7094,9 +7096,12 @@ $\mathbf 1\{\sigma^l=\sigma^{l'}\}$ of a sample from $G$ and of a sample from $G
 $\mathbb P(\sigma^1=\sigma^2)$ is the same for both. Then the two arrays of overlaps have the same law.
 \item If in addition $G$ and $G'$ are measures on $\mathbb N$ and almost surely $G\{0\}\ge G\{1\}\ge\cdots$ and
 $G'\{0\}\ge G'\{1\}\ge\cdots$, then the sequences of their masses have the same law.
-\item Let $0<\zeta<1$, and let $G$ be a random probability measure on $\mathbb N$ with
-$G\{0\}\ge G\{1\}\ge\cdots$ almost surely. The sequence $(G\{n\})_n$ has the law $\mathrm{PD}(\zeta)$ if and only if the law of the overlaps of a sample
-from $G$ satisfies the Ghirlanda--Guerra identities and $\mathbb P(\sigma^1=\sigma^2)=1-\zeta$.
+\item Let $0<\zeta<1$, and let $G$ be a random probability measure on a measurable space $X$ whose diagonal and whose points are
+measurable sets. Suppose that almost surely there are distinct points $e_0,e_1,\dots$ of $X$ with
+$G\{e_0\}\ge G\{e_1\}\ge\cdots$ and $\sum_nG\{e_n\}=1$, and that the masses $w_n=G\{e_n\}$ are random variables. The
+sequence $(w_n)_n$ has the law $\mathrm{PD}(\zeta)$ if and only if the law of the overlaps
+$\mathbf 1\{\sigma^l=\sigma^{l'}\}$ of a sample from $G$ satisfies the Ghirlanda--Guerra identities and
+$\mathbb P(\sigma^1=\sigma^2)=1-\zeta$. The points $e_n$ need not depend measurably on the randomness.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -7110,7 +7115,11 @@ Theorem~\ref{thm:sg:gg-uniqueness}.
 $s_1,\dots,s_k\ge2$. Nonincreasing weights with sum one lie in the compact set $V$ of Lemma~\ref{lem:sg:pd-compact-simplex}. Apply
 Lemma~\ref{lem:sg:pd-random-moment-ext}.
 
-(3) If the masses have the law $\mathrm{PD}(\zeta)$, the two properties are Theorem~\ref{thm:sg:pd-gg-ranked}. Conversely, compare $G$ with the random
+(3) Let $G'$ be the random measure on $\mathbb N$ with $G'\{n\}=w_n$. Then $G$ is almost surely the image of $G'$ under
+$n\mapsto e_n$, and $\mathbf 1\{e_a=e_b\}=\mathbf 1\{a=b\}$. So, conditionally on the randomness, the overlaps of a sample
+from $G$ and of a sample from $G'$ have the same law, and it is enough to treat $G'$.
+
+If the masses have the law $\mathrm{PD}(\zeta)$, the two properties are Theorem~\ref{thm:sg:pd-gg-ranked}. Conversely, compare $G'$ with the random
 measure of Theorem~\ref{thm:sg:pd-gg-ranked} and apply (2). Its masses are decreasing by Theorem~\ref{thm:sg:pd-weights}.
 \end{proof}
 
@@ -7121,6 +7130,7 @@ measure of Theorem~\ref{thm:sg:pd-gg-ranked} and apply (2). Its masses are decre
 Talagrand's identities (2.39) and computes from them all moments $S(n_1,\dots,n_k)$ recursively, starting from $S(2)=1-\zeta$.
 
 \emph{What Lean proves.} The same, as an equivalence. Parts (1) and (2) compare two random measures and do not refer to $\mathrm{PD}(\zeta)$.
+Part (3) holds for a random discrete measure on any space, with the atoms numbered by decreasing mass.
 
 \emph{How the proof differs.} The uniqueness is a special case of Theorem~2.13 of the book: an array with entries in $\{0,1\}$ that comes from a partition is
 ultrametric. So no induction over the moments is needed. The recursion (2.39) is proved as well
