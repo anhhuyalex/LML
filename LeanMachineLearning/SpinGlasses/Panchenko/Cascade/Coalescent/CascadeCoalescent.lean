@@ -69,39 +69,40 @@ section Power
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
   (ζ : ℕ → ℝ) (nu : (p : ℕ) → ℕ → Measure ℝ) [∀ p k, IsProbabilityMeasure (nu p k)]
   (rate : (p : ℕ) → ℕ → ℝ≥0)
-  (𝔡 : ℕ → Measure ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)))
-  (D D' : (Σ p : ℕ, Fin p → ℕ) → Ω → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) (e : ℕ → ℝ)
+  {S : Type*} [MeasurableSpace S] {τ : Measure S} [IsProbabilityMeasure τ]
+  (𝔡 : ℕ → Measure ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S)))
+  (D D' : (Σ p : ℕ, Fin p → ℕ) → Ω → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S)) (e : ℕ → ℝ)
 
 /-- **The powered data are again cascade data** (the model hypotheses of Lemma 2.6). If the vertex
-data `D` consist of independent Poisson blocks of intensity `μ_{ζ_p}` and i.i.d. standard Gaussian
-labels, then the data `D'` obtained by raising every point of every block at level `p` to the
-power `e p > 0` are independent, with blocks of the same rates and the sample laws
+data `D` consist of independent Poisson blocks of intensity `μ_{ζ_p}` and i.i.d. labels
+of any law `τ`, then the data `D'` obtained by raising every point of every block at level `p` to
+the power `e p > 0` are independent, with blocks of the same rates and the sample laws
 `νₚₖ.map (· ^ e p)`, whose intensity is `μ_{ζ_p / e p}`; the labels are unchanged. -/
 theorem cascade_power_model (he : ∀ p, 0 < e p)
     (hmu : ∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k)
     (h𝔡 : ∀ p, 𝔡 p = (Measure.infinitePi fun k =>
       Po(rate p k).prod (Measure.infinitePi fun _ : ℕ => nu p k)).prod
-        (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
+        (Measure.infinitePi fun _ : ℕ => τ))
     (hDm : ∀ v, Measurable (D v)) (hD : iIndepFun D P) (hDlaw : ∀ v, HasLaw (D v) (𝔡 v.1) P)
     (hD' : D' = fun v ω => (fun k => (((D v ω).1 k).1, fun l => ((D v ω).1 k).2 l ^ e v.1),
       (D v ω).2)) :
     (∀ v, Measurable (D' v)) ∧ iIndepFun D' P ∧
     (∀ v, HasLaw (D' v) ((Measure.infinitePi fun k => Po(rate v.1 k).prod
       (Measure.infinitePi fun _ : ℕ => (nu v.1 k).map fun x : ℝ => x ^ e v.1)).prod
-        (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) P) ∧
+        (Measure.infinitePi fun _ : ℕ => τ)) P) ∧
     (∀ p, zetaPoissonMeasure (ζ p / e p) =
       Measure.sum fun k => (rate p k : ℝ≥0∞) • (nu p k).map fun x : ℝ => x ^ e p) := by
-  have hT : ∀ p : ℕ, Measurable fun (d : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) =>
+  have hT : ∀ p : ℕ, Measurable fun (d : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S)) =>
       ((fun k => ((d.1 k).1, fun l => (d.1 k).2 l ^ e p), d.2) :
-        (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) := fun p => by fun_prop
+        (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S)) := fun p => by fun_prop
   subst hD'
   refine ⟨fun v => (hT v.1).comp (hDm v), hD.comp (fun v d => ((fun k => ((d.1 k).1,
-    fun l => (d.1 k).2 l ^ e v.1), d.2) : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ))) (fun v => hT v.1), ?_, ?_⟩
+    fun l => (d.1 k).2 l ^ e v.1), d.2) : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S))) (fun v => hT v.1), ?_, ?_⟩
   · intro v
     have h : HasLaw (fun ω => ((fun k => (((D v ω).1 k).1, fun l => ((D v ω).1 k).2 l ^ e v.1),
-        (D v ω).2) : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ))) ((𝔡 v.1).map fun (d : (ℕ → ℕ × (ℕ → ℝ)) ×
-          (ℕ → ℝ)) => ((fun k => ((d.1 k).1, fun l => (d.1 k).2 l ^ e v.1), d.2) :
-            (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ))) P :=
+        (D v ω).2) : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S))) ((𝔡 v.1).map fun (d : (ℕ → ℕ × (ℕ → ℝ)) ×
+          (ℕ → S)) => ((fun k => ((d.1 k).1, fun l => (d.1 k).2 l ^ e v.1), d.2) :
+            (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S))) P :=
       ⟨((hT v.1).comp (hDm v)).aemeasurable, by
         have := Measure.map_map (hT v.1) (hDm v) (μ := P)
         rw [← (hDlaw v).map_eq]
@@ -109,16 +110,16 @@ theorem cascade_power_model (he : ∀ p, 0 < e p)
     rw [h𝔡 v.1] at h
     have hmap : ((Measure.infinitePi fun k => Po(rate v.1 k).prod
         (Measure.infinitePi fun _ : ℕ => nu v.1 k)).prod
-          (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)).map
-        (fun (d : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) =>
+          (Measure.infinitePi fun _ : ℕ => τ)).map
+        (fun (d : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S)) =>
           ((fun k => ((d.1 k).1, fun l => (d.1 k).2 l ^ e v.1), d.2) :
-            (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ))) = (Measure.infinitePi fun k =>
+            (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S))) = (Measure.infinitePi fun k =>
           Po(rate v.1 k).prod
             (Measure.infinitePi fun _ : ℕ => (nu v.1 k).map fun x : ℝ => x ^ e v.1)).prod
-            (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1) := by
-      rw [show (fun (d : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) =>
+            (Measure.infinitePi fun _ : ℕ => τ) := by
+      rw [show (fun (d : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S)) =>
           ((fun k => ((d.1 k).1, fun l => (d.1 k).2 l ^ e v.1), d.2) :
-            (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ))) = Prod.map
+            (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → S))) = Prod.map
           (fun (b : ℕ → ℕ × (ℕ → ℝ)) k => ((b k).1, fun l => ((b k).2 l) ^ e v.1)) id from rfl,
         ← Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_id,
         map_infinitePi_blocks_rpow]
@@ -127,15 +128,6 @@ theorem cascade_power_model (he : ∀ p, 0 < e p)
   · intro p
     rw [← zetaPoissonMeasure_map_rpow (he p), hmu p,
       poissonIntensity_map _ _ (by fun_prop : Measurable fun x : ℝ => x ^ e p)]
-
-/-- The blocks of a vertex have the product law (the first marginal of the vertex law). -/
-theorem map_blocks_eq_of_hasLaw {B : Measure (ℕ → ℕ × (ℕ → ℝ))}
-    {G : Measure (ℕ → ℝ)} [IsProbabilityMeasure G] {X : Ω → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)}
-    (hX : HasLaw X (B.prod G) P) : P.map (fun ω => (X ω).1) = B := by
-  rw [show (fun ω => (X ω).1) = Prod.fst ∘ X from rfl,
-    ← AEMeasurable.map_map_of_aemeasurable measurable_fst.aemeasurable hX.aemeasurable,
-    hX.map_eq, Measure.map_fst_prod]
-  simp
 
 /-- **Ranked atoms of the powered cascade (Lemma 2.6).** Let `ζ_p < e p` for the levels `p < r`.
 For the cascade data `D` and the powered data `D'` (every point of every block at level `p` raised
@@ -146,7 +138,7 @@ theorem ae_cascade_power_atoms (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     (hmu : ∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k)
     (h𝔡 : ∀ p, 𝔡 p = (Measure.infinitePi fun k =>
       Po(rate p k).prod (Measure.infinitePi fun _ : ℕ => nu p k)).prod
-        (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
+        (Measure.infinitePi fun _ : ℕ => τ))
     (hDm : ∀ v, Measurable (D v)) (hD : iIndepFun D P) (hDlaw : ∀ v, HasLaw (D v) (𝔡 v.1) P)
     (hD' : D' = fun v ω => (fun k => (((D v ω).1 k).1, fun l => ((D v ω).1 k).2 l ^ e v.1),
       (D v ω).2)) :
@@ -164,15 +156,14 @@ theorem ae_cascade_power_atoms (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
       rw [div_lt_one (he v.1)]; exact hr _ hv
     have hlaw : HasLaw (D v) ((Measure.infinitePi fun k => Po(rate v.1 k).prod
         (Measure.infinitePi fun _ : ℕ => nu v.1 k)).prod
-          (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) P := by
+          (Measure.infinitePi fun _ : ℕ => τ)) P := by
       rw [← h𝔡 v.1]; exact hDlaw v
-    have h1 := ae_of_ae_map (hDm v).aemeasurable.fst
-      (by rw [map_blocks_eq_of_hasLaw hlaw]
-          exact ae_infinitePi_blocks_good (hζ0 v.1) (hζ1 v.1) (nu v.1) (rate v.1) (hmu v.1))
-    have h2 := ae_of_ae_map (hD'm v).aemeasurable.fst
-      (by rw [map_blocks_eq_of_hasLaw (hD'law v)]
-          exact ae_infinitePi_blocks_good (div_pos (hζ0 v.1) (he v.1)) hζv (fun k => (nu v.1 k).map
-            fun x : ℝ => x ^ e v.1) (rate v.1) (hmu' v.1))
+    obtain ⟨hB, hBlaw⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi_prod hlaw
+    obtain ⟨hB', hBlaw'⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi_prod (hD'law v)
+    have h1 := ae_zetaPoissonBlocks (hζ0 v.1) (hζ1 v.1) hB hBlaw measurable_id
+      (by rw [Measure.map_id, hmu v.1])
+    have h2 := ae_zetaPoissonBlocks (div_pos (hζ0 v.1) (he v.1)) hζv hB' hBlaw' measurable_id
+      (by rw [Measure.map_id, hmu' v.1])
     filter_upwards [h1, h2] with ω hω1 hω2 _ m
     obtain ⟨hinf, hpos, hsum, hinj⟩ := hω1
     have := hinf
@@ -192,7 +183,7 @@ theorem ae_cascade_power_weights (u u' : Ω → (p : ℕ) → (Fin p → ℕ) �
     (hmu : ∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k)
     (h𝔡 : ∀ p, 𝔡 p = (Measure.infinitePi fun k =>
       Po(rate p k).prod (Measure.infinitePi fun _ : ℕ => nu p k)).prod
-        (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1))
+        (Measure.infinitePi fun _ : ℕ => τ))
     (hDm : ∀ v, Measurable (D v)) (hD : iIndepFun D P) (hDlaw : ∀ v, HasLaw (D v) (𝔡 v.1) P)
     (hD' : D' = fun v ω => (fun k => (((D v ω).1 k).1, fun l => ((D v ω).1 k).2 l ^ e v.1),
       (D v ω).2))

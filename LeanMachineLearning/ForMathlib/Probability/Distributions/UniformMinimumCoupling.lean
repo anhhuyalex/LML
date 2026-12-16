@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.ExpNegUniformMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.RandomWeightedSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!
@@ -370,9 +371,8 @@ theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) 
         rw [Real.norm_eq_abs, abs_of_nonneg (exp_pos _).le, exp_le_one_iff]
         exact neg_nonpos.2 (by have h1 := (hx l).1; positivity))
     have hlaw : ∀ l, Measure.map (ε l) P = weightLaw[γ * R] := fun l => by
-      have hmp := measurePreserving_eval (fun _ : Fin R => unifLaw) l
-      have hcomp : ε l = (fun t => exp (-(γ * R * t))) ∘ Function.eval l := rfl
-      rw [hcomp, ← Measure.map_map (by fun_prop) hmp.measurable, hmp.map_eq]
+      exact ((measurePreserving_eval (fun _ : Fin R => unifLaw) l).identDistrib_comp
+        (T := fun t : ℝ => exp (-(γ * R * t))) (by fun_prop)).map_eq
     have hmean_eq : ∀ l, ∫ x, ε l x ∂P = ∫ a, a ∂weightLaw[γ * R] := fun l => by
       rw [← hlaw l]
       exact (integral_map (hεm l).aemeasurable (f := fun a : ℝ => a)

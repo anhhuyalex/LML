@@ -181,7 +181,7 @@ theorem map_marks_densities_eq_pi (ν : Measure T) [IsProbabilityMeasure ν]
   set sel₂ : (κ → Lp ℝ 1 η) → 𝒯 × Fin q → Lp ℝ 1 η := fun Y c => Y (β c) with hsel₂
   have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν := by
     rw [← Measure.infinitePi_eq_pi]
-    exact Measure.map_infinitePi_comp_injective ν hϕ
+    exact Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hϕ
   have e2 : (Measure.pi fun _ : κ => μ).map sel₂ = Measure.pi fun _ : 𝒯 × Fin q => μ :=
     Measure.map_pi_comp_injective (fun _ : κ => μ) hβ
   set zip : (𝒯 → T) × (𝒯 × Fin q → Lp ℝ 1 η) → 𝒯 → T × (Fin q → Lp ℝ 1 η) :=

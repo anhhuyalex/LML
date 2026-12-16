@@ -136,11 +136,10 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
     exact hm.aestronglyMeasurable.integral_prod_right'
   have hF : Integrable (fun η => ∫ ω,
       Real.log (∑ a, Real.exp (Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P) P₀ := by
-    have hint := integrable_log_sum_exp (μ := P₀.prod P) (β := 1)
+    have hint := integrable_log_sum_exp (μ := P₀.prod P)
       (H := fun (x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ)) a => E t x.1 x.2 a)
       (fun a => ((((hXi a).comp_snd P₀).const_mul _).add
         (((hYi a).comp_snd P₀).const_mul _)).add ((hBi a).comp_fst P))
-    simp only [one_mul] at hint
     exact hint.integral_prod_left
   have hDm : AEStronglyMeasurable (fun η => ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
       Real.sin t * Real.cos t *

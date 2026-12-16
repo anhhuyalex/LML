@@ -34,6 +34,8 @@ and `integral_condExp`), not with `condExpL2`.
 * `MeasureTheory.integral_sq_condExp_le_of_le`: monotonicity of the `L²` norm.
 * `MeasureTheory.condExp_ae_eq_of_integral_sq_condExp_eq`: equal norms imply equal conditional
   expectations almost everywhere.
+* `MeasureTheory.condExp_ae_eq_of_dominated_convergence`: equality of two conditional expectations
+  passes to dominated limits.
 * `MeasureTheory.condExp_ae_eq_of_le_of_le`: if two conditional expectations agree, so does every
   one in between.
 * `MeasureTheory.tendsto_integral_sq_condExp_of_ae_abs_le`: along an increasing sequence of
@@ -147,6 +149,25 @@ theorem condExp_ae_eq_of_le_of_le {m₃ : MeasurableSpace Ω} (hm₁₂ : m₁ �
     _ = μ[f | m₁] := condExp_of_stronglyMeasurable (hm₂₃.trans hm₃)
         (stronglyMeasurable_condExp.mono hm₁₂) integrable_condExp
     _ =ᵐ[μ] μ[f | m₃] := h
+
+/-- **Equality of conditional expectations passes to dominated limits.** If `f n → f` almost
+everywhere, with an integrable bound, and the conditional expectations of every `f n` given `m₁` and
+given `m₂` agree, then the conditional expectations of `f` agree. -/
+theorem condExp_ae_eq_of_dominated_convergence {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {f : ℕ → Ω → E} {g : Ω → E} {bound : Ω → ℝ} (hm₁ : m₁ ≤ m₀) (hm₂ : m₂ ≤ m₀)
+    (hf : ∀ n, AEStronglyMeasurable[m₀] (f n) μ) (hbound : Integrable bound μ)
+    (hle : ∀ n, ∀ᵐ ω ∂μ, ‖f n ω‖ ≤ bound ω)
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n => f n ω) atTop (𝓝 (g ω)))
+    (h : ∀ n, μ[f n | m₁] =ᵐ[μ] μ[f n | m₂]) : μ[g | m₁] =ᵐ[μ] μ[g | m₂] := by
+  have h1 := tendsto_condExpL1_of_dominated_convergence hm₁ bound hf hbound hle hlim
+  have h2 := tendsto_condExpL1_of_dominated_convergence hm₂ bound hf hbound hle hlim
+  have heq : ∀ n, condExpL1 hm₁ μ (f n) = condExpL1 hm₂ μ (f n) := fun n =>
+    Lp.ext ((condExp_ae_eq_condExpL1 hm₁ (f n)).symm.trans
+      ((h n).trans (condExp_ae_eq_condExpL1 hm₂ (f n))))
+  simp_rw [heq] at h1
+  refine (condExp_ae_eq_condExpL1 hm₁ g).trans ?_
+  rw [tendsto_nhds_unique h1 h2]
+  exact (condExp_ae_eq_condExpL1 hm₂ g).symm
 
 /-- **Convergence of `L²` norms along an increasing sequence of σ-algebras** (Lévy's upward
 theorem plus bounded convergence): if `f` is almost everywhere bounded then

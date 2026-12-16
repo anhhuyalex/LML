@@ -15,6 +15,8 @@ public import Mathlib.Probability.IdentDistrib
 
 * `identDistrib_map_right_iff`, `identDistrib_map_left_iff`: identical distribution with a random
   variable under an image measure.
+* `MeasurePreserving.identDistrib`, `MeasurePreserving.identDistrib_comp`: a measurable function has
+  the same law before and after a measure-preserving change of variables.
 * `identDistrib_of_forall_identDistrib_cond`: two random variables which are identically
   distributed conditionally on each atom of a countable measurable partition are identically
   distributed.
@@ -53,6 +55,19 @@ lemma identDistrib_map_left_iff {X : Ω → E} {Y : Ω' → E} {f : Ω → Ω'}
     IdentDistrib Y X (ν.map f) μ ↔ IdentDistrib (Y ∘ f) X ν μ := by
   rw [identDistrib_comm Y, identDistrib_comm _ X]
   exact identDistrib_map_right_iff hf hX hY
+
+/-- A measure-preserving map has the law of the identity. In particular, if the law of a random
+element `ω` is invariant under `f`, then `f ω` and `ω` have the same law. -/
+theorem _root_.MeasureTheory.MeasurePreserving.identDistrib {ν : Measure Ω'} {f : Ω → Ω'}
+    (hf : MeasurePreserving f μ ν) : IdentDistrib f id μ ν :=
+  ⟨hf.measurable.aemeasurable, aemeasurable_id, hf.map_eq.trans Measure.map_id.symm⟩
+
+/-- A measurable function of a measure-preserving change of variables has the law of the function
+itself. -/
+theorem _root_.MeasureTheory.MeasurePreserving.identDistrib_comp {ν : Measure Ω'} {f : Ω → Ω'}
+    (hf : MeasurePreserving f μ ν) {T : Ω' → E} (hT : Measurable T) :
+    IdentDistrib (T ∘ f) T μ ν :=
+  hf.identDistrib.comp hT
 
 end Map
 

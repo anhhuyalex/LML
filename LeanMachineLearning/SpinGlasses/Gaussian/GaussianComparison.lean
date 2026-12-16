@@ -132,10 +132,8 @@ theorem hasDerivAt_integral_log_sum_exp_trig [Fintype α] [Nonempty α] [Measura
     Filter.univ_mem
     (fun s a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
     (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
-    (integrable_log_sum_exp (β := 1)
-      (H := fun ω a => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
-      (fun a => (((hXi a).const_mul _).add ((hYi a).const_mul _)).add (integrable_const _))
-      |>.congr (ae_of_all _ fun ω => by simp))
+    (integrable_log_sum_exp fun a =>
+      (((hXi a).const_mul _).add ((hYi a).const_mul _)).add (integrable_const _))
     (fun ω s _ a => hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)
@@ -220,11 +218,9 @@ theorem hasDerivAt_integral_log_integral_cosh_trig [Finite α] [Nonempty α]
   have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
   have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   have hlog (s : ℝ) : Integrable (fun ω => Real.log (∑ x : α × ℤˣ,
-      Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x))) P := by
-    simpa only [one_mul] using integrable_log_sum_exp (μ := P) (β := 1)
-      (H := fun ω x => Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x)
-      (fun x => ((((hXi x.1).const_mul (x.2 : ℝ)).const_mul _).add
-        (((hYi x.1).const_mul (x.2 : ℝ)).const_mul _)).add (integrable_const _))
+      Real.exp (Real.cos s * Xs x ω + Real.sin s * Ys x ω + B x))) P :=
+    integrable_log_sum_exp fun x => ((((hXi x.1).const_mul (x.2 : ℝ)).const_mul _).add
+      (((hYi x.1).const_mul (x.2 : ℝ)).const_mul _)).add (integrable_const _)
   have hphi (s : ℝ) : Integrable (fun ω =>
       Real.log (∫ a, Real.cosh (Real.cos s * X a ω + Real.sin s * Y a ω + h a)
         ∂Measure.count.tilted A)) P := by

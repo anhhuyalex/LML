@@ -27,11 +27,12 @@ independent nonnegative diagonal.
 
 ## Proof (as in the book)
 
-Given `R`, build the Gaussian array `g_{l, i}` with i.i.d. columns of covariance `R`
-(`SpinGlasses.DovbyshSudakovGaussian`); it is separately exchangeable, so by Theorem 1.4
+Given `R`, build the Gaussian array `g_{l, i}` with i.i.d. columns of covariance `R`.  It is
+separately exchangeable (`ProbabilityTheory.identDistrib_gaussianArray_separately`), so by
+Theorem 1.4
 `g_{l, i} = τ (w, u_l, v_i, x_{l, i})` in law.  By the strong law of large numbers
 `R_{l, l'} = lim n⁻¹ ∑_{i<n} g_{l, i} g_{l', i}`, and the same limit computed on the
-Aldous–Hoover side (`SpinGlasses.DovbyshSudakovLimit`) is
+Aldous–Hoover side (`ProbabilityTheory.exists_ae_tendsto_mean_aldousHoover`) is
 `∫ h (w, u_l, v) h (w, u_{l'}, v) dv` for `l ≠ l'` and `∫∫ τ (w, u_l, v, x)² dx dv` for `l = l'`.
 The difference of the latter and `∫ h (w, u_l, v)² dv` is `a (w, u_l) ≥ 0` (Jensen).
 
@@ -41,8 +42,9 @@ The difference of the latter and `∫ h (w, u_l, v)² dv` is `a (w, u_l) ≥ 0` 
 * `ProbabilityTheory.exists_dovbysh_sudakov_representation_of_gram`: Theorem 1.7 for a law
   concentrated on positive semidefinite arrays with unit diagonal: then `a = 1 - ∫ h²` and every
   `h (w, u, ·)` lies in the unit ball of `L²(0, 1)`.
-* `ProbabilityTheory.exists_dovbysh_sudakov_representation_of_gram_set`: the same for a law
-  concentrated on the Gram set, the form of `SpinGlasses.exists_sk_asymptotic_overlap_law`.
+
+Both theorems are about arrays indexed by `ℕ`. The form with a random measure, for every infinite
+index type, is `ProbabilityTheory.exists_dovbysh_sudakov_measure`.
 
 ## Implementation notes
 
@@ -73,15 +75,6 @@ namespace ProbabilityTheory
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
   {R : Ω → ℕ → ℕ → ℝ}
-
-/-- A measurable function of the first coordinate has the same law under `μ ⊗ ν` as under `μ`. -/
-private lemma identDistrib_comp_fst {α β G : Type*} [MeasurableSpace α] [MeasurableSpace β]
-    [MeasurableSpace G] {μ : Measure α} (ν : Measure β) [IsProbabilityMeasure ν] {f : α → G}
-    (hf : Measurable f) : IdentDistrib (fun z : α × β => f z.1) f (μ.prod ν) μ where
-  aemeasurable_fst := (hf.comp measurable_fst).aemeasurable
-  aemeasurable_snd := hf.aemeasurable
-  map_eq := (Measure.map_map hf measurable_fst).symm.trans
-    (congrArg (Measure.map f) (measurePreserving_fst (μ := μ) (ν := ν)).map_eq)
 
 /-- The Aldous–Hoover array of `exists_aldousHoover_representation_separately` has the same law when
 the column variables and the cell variables are taken from one i.i.d. family. -/
@@ -136,9 +129,7 @@ theorem exists_dovbysh_sudakov_representation (hR : ∀ l l', Measurable fun ω 
   set γ := Measure.infinitePi fun _ : ℕ => Measure.infinitePi fun _ : ℕ => gaussianReal 0 1 with hγ
   set s : ℕ × ℕ → Ω × (ℕ → ℕ → ℝ) → ℝ := fun p z =>
     ∑ k ∈ range (p.1 + 1), cholInf (R z.1) p.1 k * z.2 p.2 k with hs
-  have hsm : ∀ p, Measurable (s p) := fun p =>
-    Finset.measurable_sum _ fun k _ => ((measurable_cholInf p.1 k).comp
-      (hRm.comp measurable_fst)).mul (by fun_prop)
+  have hsm : ∀ p, Measurable (s p) := fun p => by fun_prop
   have hexchG := identDistrib_gaussianArray_separately hR hpsd hexch' (s := s) fun _ _ => rfl
   obtain ⟨τ, hτ, hid₀⟩ := exists_aldousHoover_representation_separately (P := P.prod γ) hsm
     fun e₁ e₂ _ _ => hexchG e₁ e₂
@@ -160,8 +151,9 @@ theorem exists_dovbysh_sudakov_representation (hR : ∀ l l', Measurable fun ω 
       (n : ℝ)⁻¹ * ∑ i ∈ range n, y (p.1, i) * y (p.2, i)) (fun n => by fun_prop)
     (hlimG.mono fun z hz => tendsto_pi_nhds.2 hz)
     (hlimAH.mono fun m hm => tendsto_pi_nhds.2 fun p => hm p.1 p.2)
-  exact ((identDistrib_comp_fst γ (by fun_prop)).symm.trans hlim).trans
-    (identDistrib_comp_fst _ (measurable_sectionGramArray hhm ham))
+  exact ((measurePreserving_fst.identDistrib_comp (T := fun ω (p : ℕ × ℕ) => R ω p.1 p.2)
+    (by fun_prop)).symm.trans hlim).trans
+    (measurePreserving_fst.identDistrib_comp (measurable_sectionGramArray hhm ham))
 
 /-- Set a function on `[0, 1]³` to zero on the sections `h (w, u, ·)` which are not in the unit ball
 of `L²(0, 1)`. -/
@@ -186,18 +178,17 @@ private lemma exists_measurable_section_le_one {h : I × I × I → ℝ} (hh : M
     exact hq
   · simp [hzero q hq]
 
-/-- **Dovbysh–Sudakov representation of an exchangeable Gram-type law.**  Let `Λ` be a probability
-measure on arrays, concentrated on arrays with positive semidefinite finite principal submatrices
-and unit diagonal, and invariant under the diagonal action of the permutations of finitely many
-indices.  Then `Λ` is the law of
-the off-diagonal Gram array `(∫ h (w, u_l, v) h (w, u_{l'}, v) dv)_{l ≠ l'}` (with unit diagonal)
-of an i.i.d. sample `h (w, u_l, ·)` from a random probability measure `η (w)` on the unit ball of
-`L²(0, 1)`: the parameter `w` is the randomness of the asymptotic Gibbs measure.  Every
-`h (w, u, ·)` lies in the unit ball, `∫ h (w, u, v)² dv ≤ 1`, because the diagonal residual
-`a = 1 - ∫ h²` is nonnegative. -/
+/-- **Dovbysh–Sudakov representation of an exchangeable Gram-type law.** Let `Λ` be a probability
+measure on arrays, concentrated on positive semidefinite arrays with unit diagonal, and invariant
+under the diagonal action of the permutations of finitely many indices. Then `Λ` is the law of the
+off-diagonal Gram array `(∫ h (w, u_l, v) h (w, u_{l'}, v) dv)_{l ≠ l'}` (with unit diagonal) of an
+i.i.d. sample `h (w, u_l, ·)` from a random probability measure `η (w)` on the unit ball of `L²(0,
+1)`: the parameter `w` is the randomness of the asymptotic Gibbs measure. Every `h (w, u, ·)` lies
+in the unit ball, `∫ h (w, u, v)² dv ≤ 1`, because the diagonal residual `a = 1 - ∫ h²` is
+nonnegative. -/
 theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ → ℝ)}
     [IsProbabilityMeasure Λ]
-    (hK : ∀ᵐ A ∂Λ, (∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef) ∧ ∀ l, A l l = 1)
+    (hK : ∀ᵐ A ∂Λ, (Matrix.of A).PosSemidef ∧ ∀ l, A l l = 1)
     (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
       Λ.map (fun A l l' => A (e l) (e l')) = Λ) :
     ∃ h : I × I × I → ℝ, Measurable h ∧ (∀ q : I × I, Integrable (fun v => h (q.1, q.2, v) ^ 2)) ∧
@@ -205,12 +196,10 @@ theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ
       Λ = Measure.map (fun (η : I × (ℕ → I)) (l l' : ℕ) =>
           if l = l' then (1 : ℝ) else ∫ v, h (η.1, η.2 l, v) * h (η.1, η.2 l', v))
         ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) := by
-  have hR : ∀ l l', Measurable fun A : ℕ → ℕ → ℝ => A l l' := fun l l' => by fun_prop
-  have hm : ∀ e : ℕ ≃ ℕ, Measurable fun (A : ℕ → ℕ → ℝ) l l' => A (e l) (e l') := fun e => by
-    fun_prop
   obtain ⟨h, a, hhm, ham, ha0, hhint, hid⟩ := exists_dovbysh_sudakov_representation
-    (P := Λ) (R := fun A => A) hR (hK.mono fun A hA => hA.1)
-    (fun e he => ⟨(hm e).aemeasurable, aemeasurable_id, (hexch e he).trans Measure.map_id.symm⟩)
+    (P := Λ) (R := id) (fun l l' => by fun_prop)
+    (hK.mono fun A hA k => hA.1.submatrix fun l : Fin k => (l : ℕ))
+    fun e he => MeasurePreserving.identDistrib ⟨by fun_prop, hexch e he⟩
   -- the diagonal is `1`, hence `h (w, u_l, ·)` is in the unit ball
   have hdiag := hid.ae_snd (p := fun x => ∀ l, x (l, l) = 1)
     (by simp only [ofPred_forall]; exact MeasurableSet.iInter fun l =>
@@ -218,43 +207,14 @@ theorem exists_dovbysh_sudakov_representation_of_gram {Λ : Measure (ℕ → ℕ
     (hK.mono fun A hA l => hA.2 l)
   obtain ⟨h', hh'm, hh'int, hh'le, hh'eq⟩ := exists_measurable_section_le_one hhm hhint
   refine ⟨h', hh'm, hh'int, hh'le, ?_⟩
-  have hc : Measurable fun (x : ℕ × ℕ → ℝ) (l l' : ℕ) => x (l, l') := by fun_prop
-  calc Λ = (Λ.map fun A p => A p.1 p.2).map fun x l l' => x (l, l') :=
-        ((MeasurableEquiv.curry ℕ ℕ ℝ).map_map_symm (ν := Λ)).symm
-    _ = _ := by
-        rw [hid.map_eq, AEMeasurable.map_map_of_aemeasurable hc.aemeasurable hid.aemeasurable_snd]
-        refine Measure.map_congr ?_
-        filter_upwards [hdiag] with η hη
-        have hball : ∀ l v, h' (η.1, η.2 l, v) = h (η.1, η.2 l, v) := fun l =>
-          hh'eq (η.1, η.2 l) (by
-            have h1 := hη l
-            simp only [ite_true, ← sq] at h1
-            linarith [ha0 (η.1, η.2 l)])
-        funext l l'
-        by_cases hll' : l = l'
-        · subst hll'
-          simpa using hη l
-        · simp [hll', hball]
-
-/-- **Dovbysh–Sudakov representation of an exchangeable law on the Gram set.** This is the form of
-the limits of `ProbabilityTheory.exists_tendsto_exchangeable_gram_arrays` and of the asymptotic
-overlap law `SpinGlasses.exists_sk_asymptotic_overlap_law`: a probability measure `μ` concentrated
-on the (closed) set of Gram-type arrays and invariant under the diagonal action of the permutations
-of finitely many indices is the law of the Gram array of an i.i.d. sample from a random probability
-measure on the unit ball of `L²(0, 1)`. -/
-theorem exists_dovbysh_sudakov_representation_of_gram_set {μ : Measure (ℕ → ℕ → ℝ)}
-    [IsProbabilityMeasure μ]
-    (hK : μ {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
-      (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} = 1)
-    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
-      μ.map (fun A l l' => A (e l) (e l')) = μ) :
-    ∃ h : I × I × I → ℝ, Measurable h ∧ (∀ q : I × I, Integrable (fun v => h (q.1, q.2, v) ^ 2)) ∧
-      (∀ q : I × I, ∫ v, h (q.1, q.2, v) ^ 2 ≤ 1) ∧
-      μ = Measure.map (fun (η : I × (ℕ → I)) (l l' : ℕ) =>
-          if l = l' then (1 : ℝ) else ∫ v, h (η.1, η.2 l, v) * h (η.1, η.2 l', v))
-        ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))) :=
-  exists_dovbysh_sudakov_representation_of_gram
-    (Filter.Eventually.mono ((mem_ae_iff_prob_eq_one
-      isCompact_setOf_gram_array.isClosed.measurableSet).2 hK) fun _ h => ⟨h.2.2.2, h.2.1⟩) hexch
+  refine (eq_map_ite_of_identDistrib (hK.mono fun A hA => hA.2) hid).trans (Measure.map_congr ?_)
+  filter_upwards [hdiag] with η hη
+  have hball : ∀ l v, h' (η.1, η.2 l, v) = h (η.1, η.2 l, v) := fun l =>
+    hh'eq (η.1, η.2 l) (by
+      have h1 := hη l
+      simp only [ite_true, ← sq] at h1
+      linarith [ha0 (η.1, η.2 l)])
+  funext l l'
+  by_cases hll' : l = l' <;> simp [hll', hball]
 
 end ProbabilityTheory

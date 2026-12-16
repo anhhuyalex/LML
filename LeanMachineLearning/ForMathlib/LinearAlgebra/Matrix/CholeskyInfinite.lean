@@ -285,6 +285,7 @@ end
 variable {A}
 
 /-- Every entry of the Cholesky factor is a measurable function of the array. -/
+@[fun_prop]
 theorem measurable_cholInf (l k : ℕ) : Measurable fun A : ℕ → ℕ → ℝ => cholInf A l k := by
   induction l using Nat.strong_induction_on generalizing k with
   | _ l ihl =>

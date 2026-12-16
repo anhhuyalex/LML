@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapPrecompInvariant
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaTransport
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # Exchangeability of the sites of the diluted model
@@ -175,7 +176,7 @@ theorem MarkLawSymmetric.map_eq {X : Type*} {θ : T → (Fin p → X) → ℝ} {
     ν.map (fun t s => θ t (s ∘ ρ)) = ν.map θ := by
   obtain ⟨Φ, hΦ, hθΦ⟩ := h ρ
   have : (fun t s => θ t (s ∘ ρ)) = θ ∘ Φ := funext fun t => funext fun s => (hθΦ t s).symm
-  rw [this, ← Measure.map_map hθ hΦ.measurable, hΦ.map_eq]
+  rw [this, (hΦ.identDistrib_comp hθ).map_eq]
 
 /-- **The function law form of the symmetry gives the coupling form on the canonical model**:
 if `ν.map (t ↦ θ t ∘ ρ) = ν.map θ` for every permutation `ρ` of the slots, the marks `T' = ((Fin p

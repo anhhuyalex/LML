@@ -15,6 +15,7 @@ public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Basic.Real.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ConcaveSum
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 
 /-!
 # Semiconcavity of a product of bounded `C²` functions
@@ -56,12 +57,6 @@ theorem hasDerivAt_sum_prod_erase_mul {g g1 g2 : κ → ℝ → ℝ} {t : ℝ}
   simp only [smul_eq_mul] at h1
   exact h1.mul (hg1 l)
 
-omit [Fintype κ] [DecidableEq κ] in
-private theorem abs_prod_le_pow_card {g : κ → ℝ} {D : ℝ} (hg : ∀ l, |g l| ≤ D) (s : Finset κ) :
-    |∏ p ∈ s, g p| ≤ D ^ s.card := by
-  rw [abs_prod, ← prod_const]
-  exact prod_le_prod₀ (fun _ _ => abs_nonneg _) fun p _ => hg p
-
 /-- **Bound on the second derivative of a product along a line.** -/
 theorem sum_prod_erase_second_le {g g1 g2 v : κ → ℝ} {D : ℝ} (hD : 0 ≤ D) (hg : ∀ l, |g l| ≤ D)
     (hg1 : ∀ l, |g1 l| ≤ D * |v l|) (hg2 : ∀ l, |g2 l| ≤ D * v l ^ 2) :
@@ -84,7 +79,7 @@ theorem sum_prod_erase_second_le {g g1 g2 v : κ → ℝ} {D : ℝ} (hD : 0 ≤ 
     calc |∏ p ∈ (univ.erase l).erase m, g p| * |g1 m| * |g1 l|
         ≤ D ^ ((univ.erase l).erase m).card * (D * |v m|) * (D * |v l|) := by
           gcongr
-          · exact abs_prod_le_pow_card hg _
+          · exact Finset.abs_prod_le_pow_card _ fun p _ => hg p
           · exact hg1 m
           · exact hg1 l
       _ = D ^ n * (|v m| * |v l|) := by rw [← hc]; ring
@@ -97,7 +92,7 @@ theorem sum_prod_erase_second_le {g g1 g2 v : κ → ℝ} {D : ℝ} (hD : 0 ≤ 
     rw [abs_mul]
     calc |∏ m ∈ univ.erase l, g m| * |g2 l| ≤ D ^ (univ.erase l).card * (D * v l ^ 2) := by
           gcongr
-          · exact abs_prod_le_pow_card hg _
+          · exact Finset.abs_prod_le_pow_card _ fun p _ => hg p
           · exact hg2 l
       _ = D ^ n * v l ^ 2 := by rw [← hc]; ring
   have hA : ∀ l, (∑ m ∈ univ.erase l, (∏ p ∈ (univ.erase l).erase m, g p) * g1 m) * g1 l ≤

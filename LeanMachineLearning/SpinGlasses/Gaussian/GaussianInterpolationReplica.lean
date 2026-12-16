@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.Deriv.Prod
 
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
@@ -53,56 +53,8 @@ theorem hasDerivAt_integral_pi_count_tilted_path [Finite α] [Nonempty α] [Fint
     HasDerivAt (fun s => ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s)))
       (∫ σ, Ψ σ * (∑ r, f' (σ r) - Fintype.card R * ∫ τ, f' τ ∂(Measure.count.tilted (f t)))
         ∂(Measure.pi fun _ : R => Measure.count.tilted (f t))) t := by
-  have := Fintype.ofFinite α
-  classical
-  set G : (α → ℝ) → ℝ := fun v => ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted v)
-    with hG
-  have hGd : Differentiable ℝ G := by
-    have hfun : G = fun v : α → ℝ => ∑ σ : R → α,
-        (∏ r, Real.exp (v (σ r)) / ∑ b, Real.exp (v b)) * Ψ σ :=
-      funext fun v => integral_pi_count_tilted v Ψ
-    rw [hfun]
-    exact differentiable_replicaAverage Ψ
-  have hpath : HasDerivAt (fun s => f s) f' t := hasDerivAt_pi.2 hf
-  have h1 := (hGd (f t)).hasFDerivAt.comp_hasDerivAt t hpath
-  have hlin : f' = ∑ ρ, f' ρ • (Pi.single ρ (1 : ℝ) : α → ℝ) := by
-    ext a
-    simp [Finset.sum_apply, Pi.single_apply]
-  have hval : (∫ σ, Ψ σ * (∑ r, f' (σ r) - Fintype.card R *
-        ∫ τ, f' τ ∂(Measure.count.tilted (f t))) ∂(Measure.pi fun _ : R =>
-          Measure.count.tilted (f t))) = fderiv ℝ G (f t) f' := by
-    have hfd : fderiv ℝ G (f t) f' = ∑ ρ, f' ρ * fderiv ℝ G (f t) (Pi.single ρ 1) := by
-      conv_lhs => rw [hlin]
-      rw [map_sum]
-      simp only [map_smul, smul_eq_mul]
-    have hint : ∫ τ, f' τ ∂(Measure.count.tilted (f t)) =
-        ∑ ρ, (Measure.count.tilted (f t)).real {ρ} * f' ρ := by
-      rw [integral_fintype Integrable.of_finite]
-      simp [smul_eq_mul]
-    rw [hfd, hint]
-    simp only [hG, fderiv_integral_pi_count_tilted]
-    simp_rw [← integral_const_mul]
-    rw [← integral_finsetSum _ fun _ _ => Integrable.of_finite]
-    refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    have h1 : ∑ ρ, f' ρ * (∑ r, if σ r = ρ then (1 : ℝ) else 0) = ∑ r, f' (σ r) := by
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      simp
-    calc Ψ σ * (∑ r, f' (σ r) - Fintype.card R *
-            ∑ ρ, (Measure.count.tilted (f t)).real {ρ} * f' ρ)
-        = ∑ ρ, f' ρ * (((∑ r, if σ r = ρ then (1 : ℝ) else 0) -
-            Fintype.card R * (Measure.count.tilted (f t)).real {ρ}) * Ψ σ) := by
-          have : ∀ ρ, f' ρ * (((∑ r, if σ r = ρ then (1 : ℝ) else 0) -
-              Fintype.card R * (Measure.count.tilted (f t)).real {ρ}) * Ψ σ) =
-              Ψ σ * (f' ρ * (∑ r, if σ r = ρ then (1 : ℝ) else 0)) -
-                Ψ σ * Fintype.card R * ((Measure.count.tilted (f t)).real {ρ} * f' ρ) :=
-            fun ρ => by ring
-          simp_rw [this]
-          rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum, h1]
-          ring
-      _ = _ := rfl
-  rw [hval]
-  exact h1
+  simpa [mul_comm] using hasDerivAt_integral_pi_count_tilted_smul (Ψ := fun _ => Ψ) (Ψ' := 0)
+    (fun σ => hasDerivAt_const _ _) hf
 
 /-- **Derivative of a replica average of a moving observable along a path of energies.**
 If, in addition, the observable `Ψ s σ` has derivative `Ψ' σ` at `t`, the derivative of
@@ -115,35 +67,8 @@ theorem hasDerivAt_integral_pi_count_tilted_path_moving [Finite α] [Nonempty α
       (∫ σ, Ψ t σ * (∑ r, f' (σ r) - Fintype.card R * ∫ τ, f' τ ∂(Measure.count.tilted (f t)))
         ∂(Measure.pi fun _ : R => Measure.count.tilted (f t)) +
         ∫ σ, Ψ' σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f t))) t := by
-  have := Fintype.ofFinite α
-  classical
-  have h1 := hasDerivAt_integral_pi_count_tilted_path (R := R) (Ψ t) f f' t hf
-  have hpath : HasDerivAt (fun s => f s) f' t := hasDerivAt_pi.2 hf
-  have hW : ∀ σ : R → α, HasDerivAt (fun s => ∏ r, Real.exp (f s (σ r)) / ∑ b, Real.exp (f s b))
-      (fderiv ℝ (fun v : α → ℝ => ∏ r, Real.exp (v (σ r)) / ∑ b, Real.exp (v b)) (f t) f') t :=
-    fun σ => by
-      have hd : Differentiable ℝ fun v : α → ℝ =>
-          ∏ r, Real.exp (v (σ r)) / ∑ b, Real.exp (v b) := by
-        have := fun r : R => differentiable_gibbsWeight (σ r)
-        fun_prop
-      exact (hd (f t)).hasFDerivAt.comp_hasDerivAt t hpath
-  have h2 : HasDerivAt (fun s => ∑ σ : R → α, (∏ r, Real.exp (f s (σ r)) / ∑ b, Real.exp (f s b)) *
-      (Ψ s σ - Ψ t σ)) (∑ σ : R → α, (∏ r, Real.exp (f t (σ r)) / ∑ b, Real.exp (f t b)) *
-        Ψ' σ) t := by
-    have := HasDerivAt.fun_sum (u := (Finset.univ : Finset (R → α))) fun σ _ =>
-      (hW σ).mul ((hΨ σ).sub_const (Ψ t σ))
-    convert this using 1
-    simp
-  have e : ∀ s, ∫ σ, Ψ s σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s)) =
-      ∫ σ, Ψ t σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f s)) +
-        ∑ σ : R → α, (∏ r, Real.exp (f s (σ r)) / ∑ b, Real.exp (f s b)) * (Ψ s σ - Ψ t σ) :=
-    fun s => by
-      rw [integral_pi_count_tilted, integral_pi_count_tilted, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun σ _ => by ring
-  simp_rw [e]
-  refine (h1.add h2).congr_deriv ?_
-  rw [integral_pi_count_tilted (R := R) (f t) Ψ', integral_pi_count_tilted (R := R) (f t)
-    (fun σ => Ψ t σ * (∑ r, f' (σ r) - Fintype.card R * ∫ τ, f' τ ∂(Measure.count.tilted (f t))))]
+  simpa only [smul_eq_mul, mul_comm (Ψ t _)] using
+    hasDerivAt_integral_pi_count_tilted_smul hΨ hf
 
 section Path
 

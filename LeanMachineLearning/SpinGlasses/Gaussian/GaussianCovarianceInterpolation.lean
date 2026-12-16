@@ -327,12 +327,13 @@ theorem abs_integral_dotProduct_sub_le (a : κ → K → ℝ) (a' : κ → K' �
     rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, hdot1]
   have hcov2 : ∀ r s, ∫ ξ, a2 r ⬝ᵥ ξ * (a2 s ⬝ᵥ ξ) ∂P = a' r ⬝ᵥ a' s := fun r s => by
     rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal, hdot2]
-  have hEX := integral_comp_eq_integral_dotProduct (K := K) (P := P)
-    (X := fun l (ξ : K ⊕ K' → ℝ) => a1 l ⬝ᵥ ξ) a (hasGaussianLaw_dotProduct_family a1) hX hcov1
-    hFm
-  have hEY := integral_comp_eq_integral_dotProduct (K := K') (P := P)
-    (X := fun l (ξ : K ⊕ K' → ℝ) => a2 l ⬝ᵥ ξ) a' (hasGaussianLaw_dotProduct_family a2) hY hcov2
-    hFm
+  have hEX := ((identDistrib_dotProduct_family (P := P)
+    (X := fun l (ξ : K ⊕ K' → ℝ) => a1 l ⬝ᵥ ξ) a (hasGaussianLaw_dotProduct_family a1) hX hcov1)
+    |>.comp hFm).integral_eq
+  have hEY := ((identDistrib_dotProduct_family (P := P)
+    (X := fun l (ξ : K ⊕ K' → ℝ) => a2 l ⬝ᵥ ξ) a' (hasGaussianLaw_dotProduct_family a2) hY hcov2)
+    |>.comp hFm).integral_eq
+  simp only [Function.comp_def] at hEX hEY
   rw [← hEX, ← hEY]
   exact key
 
@@ -350,19 +351,18 @@ theorem integral_integral_dotProduct_add [Finite κ] (a₁ : κ → K → ℝ) (
   have hfam : HasGaussianLaw (fun (ζ : K ⊕ K' → ℝ) (r : κ) => Sum.elim (a₁ r) (a₂ r) ⬝ᵥ ζ)
       (Measure.pi fun _ : K ⊕ K' => gaussianReal 0 1) :=
     hasGaussianLaw_dotProduct_family fun r => Sum.elim (a₁ r) (a₂ r)
-  have h := integral_comp_eq_integral_dotProduct_prod (A := κ)
+  have h := ((identDistrib_dotProduct_prod (A := κ)
     (X := fun r (ζ : K ⊕ K' → ℝ) => Sum.elim (a₁ r) (a₂ r) ⬝ᵥ ζ) a₁ a₂ hfam
     (fun r => integral_dotProduct_pi_gaussianReal _)
     (fun r s => by
       rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-      simp [dotProduct, Fintype.sum_sum_type]) hFm
+      simp [dotProduct, Fintype.sum_sum_type])).comp hFm).integral_eq
   have hint : Integrable (fun q : (K → ℝ) × (K' → ℝ) => F fun r => a₁ r ⬝ᵥ q.1 + a₂ r ⬝ᵥ q.2)
       ((Measure.pi fun _ : K => gaussianReal 0 1).prod
         (Measure.pi fun _ : K' => gaussianReal 0 1)) :=
     Integrable.of_bound ((hFm.comp (measurable_dotProduct_prod a₁ a₂)).aestronglyMeasurable) B
       (ae_of_all _ fun q => by rw [Real.norm_eq_abs]; exact hFb _)
-  rw [h]
-  exact (integral_prod _ hint).symm
+  exact (h.trans (integral_prod _ hint)).symm
 
 end Gram
 
@@ -613,10 +613,10 @@ theorem integral_log_sum_exp_add_le_of_covariance_le {α β Ω Ω₁ Ω₂ : Typ
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
   have hZ₂ : ∀ ω, 0 < ∑ b, Real.exp (Y₂ b ω) := fun ω =>
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hint₁ : Integrable (fun ω => Real.log (∑ a, Real.exp (Y₁ a ω))) P₁ := by
-    simpa only [one_mul] using integrable_log_sum_exp (β := 1) fun a => (hY₁.eval a).integrable
-  have hint₂ : Integrable (fun ω => Real.log (∑ b, Real.exp (Y₂ b ω))) P₂ := by
-    simpa only [one_mul] using integrable_log_sum_exp (β := 1) fun b => (hY₂.eval b).integrable
+  have hint₁ : Integrable (fun ω => Real.log (∑ a, Real.exp (Y₁ a ω))) P₁ :=
+    integrable_log_sum_exp fun a => (hY₁.eval a).integrable
+  have hint₂ : Integrable (fun ω => Real.log (∑ b, Real.exp (Y₂ b ω))) P₂ :=
+    integrable_log_sum_exp fun b => (hY₂.eval b).integrable
   calc ∫ ω, Real.log (∑ a, Real.exp (Y₁ a ω)) ∂P₁ + ∫ ω, Real.log (∑ b, Real.exp (Y₂ b ω)) ∂P₂
       = ∫ ω, (Real.log (∑ a, Real.exp (Y₁ a ω.2.1)) +
           Real.log (∑ b, Real.exp (Y₂ b ω.2.2))) ∂μ := by

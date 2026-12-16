@@ -63,7 +63,7 @@ theorem edist_removedSitesField_le_two (p : ℕ) (θ : T → (Fin p → ℤˣ) �
       2 * Fintype.card {j // ¬ j ∉ A} := by
   have hb : ∀ z : {j // j ∉ A} → ℝ, ∀ ℓ, |removedSitesField p θ A d ω₁ z ℓ| ≤ 1 := by
     intro z ℓ
-    have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_one_min_one_le (z k))
+    have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (z k))
     exact abs_cavityRatio_le_one p θ A (not_not.1 ℓ.2) _ _ _
   calc _ ≤ ∑ _ℓ : {j // ¬ j ∉ A}, (2 : ℝ≥0∞) := Finset.sum_le_sum fun ℓ _ => by
         rw [edist_dist, Real.dist_eq]

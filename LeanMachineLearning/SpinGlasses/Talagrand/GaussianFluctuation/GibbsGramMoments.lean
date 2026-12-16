@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsProjectionBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
@@ -229,8 +230,8 @@ theorem gram_centered_eq (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N) (f : α �
     have e : ∀ i, u (σ ℓ) i * u (σ ℓ') i =
         (N : ℝ)⁻¹ * (ξ i (σ ℓ) * ξ i (σ ℓ')) - (N : ℝ)⁻¹ * (ξ i (σ ℓ) * mu i) -
           (N : ℝ)⁻¹ * (ξ i (σ ℓ') * mu i) + (N : ℝ)⁻¹ * (mu i * mu i) := fun i => by
-      have : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ := by
-        rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
+      have : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
+        Real.inv_sqrt_mul_self (Nat.cast_nonneg N)
       rw [hu, hu]
       calc _ = ((Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹) *
             ((ξ i (σ ℓ) - mu i) * (ξ i (σ ℓ') - mu i)) := by ring

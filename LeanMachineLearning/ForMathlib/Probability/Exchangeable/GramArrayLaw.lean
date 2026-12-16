@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
@@ -16,21 +15,29 @@ public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Order.Compact
 
 /-!
-# Laws on arrays of Gram type
+# Laws on arrays, and arrays of Gram type
 
-An infinite array `A : ℕ → ℕ → ℝ` is *of Gram type* if it is symmetric, has unit diagonal and
-entries in `[-1, 1]`, and all its finite principal submatrices are positive semidefinite.  The set
-of these arrays is compact.  If `σ¹, σ², …` is an i.i.d. sample from a random probability measure
-and `c` is a positive semidefinite kernel with unit diagonal, then the law of the array
-`c (σˡ) (σˡ')` is carried by this set and is exchangeable.
+If `σ¹, σ², …` is an i.i.d. sample from a random probability measure and `c` is a positive
+semidefinite kernel, then the law of the array `c (σˡ) (σˡ')` is exchangeable and is carried by the
+positive semidefinite arrays.  If moreover the diagonal entries `c a a` lie in a compact set, then
+so do the diagonal entries of the array, and the set of all such arrays is compact
+(`Matrix.isCompact_setOf_posSemidef_diag_mem`).  Hence a sequence of such laws has a convergent
+subsequence, and the limit is again an exchangeable law on such arrays.
+
+An array `A : T → T → ℝ` is called positive semidefinite if the (possibly infinite) matrix
+`Matrix.of A` is, that is, if all its finite principal submatrices are
+(`Matrix.posSemidef_iff_forall_finset`).  Such an array is symmetric, and if its diagonal is `1`,
+its entries lie in `[-1, 1]`.
 
 ## Main declarations
 
-* `ProbabilityTheory.isCompact_setOf_gram_array`: the set of arrays of Gram type is compact.
 * `ProbabilityTheory.annealed_gram_array`: the law of `(c (σˡ) (σˡ'))` is a probability measure,
-  concentrated on the arrays of Gram type, and exchangeable.
-* `ProbabilityTheory.exists_tendsto_exchangeable_gram_arrays`: a sequence of exchangeable laws on
-  arrays of Gram type has a weakly convergent subsequence, with an exchangeable limit.
+  concentrated on positive semidefinite arrays, and exchangeable.
+* `ProbabilityTheory.exists_tendsto_exchangeable_arrays`: a sequence of exchangeable laws on a
+  compact set of arrays has a weakly convergent subsequence, with an exchangeable limit on the same
+  set.
+* `ProbabilityTheory.eq_map_ite_of_identDistrib`: if an array has constant diagonal, its law does
+  not change when the diagonal of a representation of it is replaced by this constant.
 
 ## References
 
@@ -39,49 +46,10 @@ and `c` is a positive semidefinite kernel with unit diagonal, then the law of th
 
 @[expose] public section
 
-open MeasureTheory Filter Set Matrix
+open MeasureTheory Filter Set Matrix Function
 open scoped Matrix Topology
 
 namespace ProbabilityTheory
-
-section Compact
-
-/-- **Gram-type arrays form a compact set:** symmetric arrays `A : ℕ → ℕ → ℝ` with unit diagonal,
-entries in `[-1, 1]` and positive semidefinite finite principal submatrices.  It is closed (an
-intersection of closed conditions) and contained in the compact cube `[-1, 1]^{ℕ × ℕ}`. -/
-theorem isCompact_setOf_gram_array :
-    IsCompact {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
-      (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} := by
-  have hbox : IsCompact (Set.pi univ fun _ : ℕ => Set.pi univ fun _ : ℕ => Icc (-1 : ℝ) 1) :=
-    isCompact_univ_pi fun _ => isCompact_univ_pi fun _ => isCompact_Icc
-  refine hbox.of_isClosed_subset ?_ ?_
-  · have h1 : IsClosed {A : ℕ → ℕ → ℝ | ∀ l l', A l l' = A l' l} := by
-      simp_rw [Set.ofPred_forall]
-      exact isClosed_iInter fun l => isClosed_iInter fun l' => isClosed_eq
-        ((continuous_apply l').comp (continuous_apply l))
-        ((continuous_apply l).comp (continuous_apply l'))
-    have h2 : IsClosed {A : ℕ → ℕ → ℝ | ∀ l, A l l = 1} := by
-      simp_rw [Set.ofPred_forall]
-      exact isClosed_iInter fun l => isClosed_eq
-        ((continuous_apply l).comp (continuous_apply l)) continuous_const
-    have h3 : IsClosed {A : ℕ → ℕ → ℝ | ∀ l l', |A l l'| ≤ 1} := by
-      simp_rw [Set.ofPred_forall]
-      exact isClosed_iInter fun l => isClosed_iInter fun l' => isClosed_le
-        (continuous_abs.comp ((continuous_apply l').comp (continuous_apply l))) continuous_const
-    have h4 : IsClosed {A : ℕ → ℕ → ℝ | ∀ k : ℕ,
-        (Matrix.of fun l l' : Fin k => A l l').PosSemidef} := by
-      simp_rw [Set.ofPred_forall]
-      refine isClosed_iInter fun k => isClosed_setOfPred_posSemidef.preimage ?_
-      refine continuous_matrix fun l l' => ?_
-      simp only [Matrix.of_apply]
-      exact (continuous_apply _).comp (continuous_apply _)
-    convert h1.inter (h2.inter (h3.inter h4)) using 1
-    ext A
-    simp only [Set.mem_ofPred_eq, mem_inter_iff]
-  · intro A hA l _ l' _
-    exact abs_le.1 (hA.2.2.1 l l')
-
-end Compact
 
 section Annealed
 
@@ -89,79 +57,96 @@ variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
 /-- **The annealed law of the overlap array** (Panchenko Eq. (1.74)).  Let `ν ω` be a measurable
 family of probability measures on `α` (random Gibbs measures, with disorder `ω ~ P`) and `c` a
-measurable positive semidefinite kernel on `α` with unit diagonal.  Then
-the law `Λ` of the overlap array `(c (σˡ) (σˡ'))_{l,l'}` of i.i.d. replicas `σˡ ~ ν ω`, averaged
-over `ω`, is a probability measure on arrays, concentrated on the compact set of Gram-type arrays
-(`isCompact_setOf_gram_array`), and invariant under every permutation of the replicas.  The
-symmetry of `c` and the bound `|c| ≤ 1` are not assumed: they follow from positive
-semidefiniteness of the `2 × 2` matrices and the unit diagonal. -/
+measurable positive semidefinite kernel on `α` whose diagonal has values in a measurable set `B`.
+Then the law `Λ` of the overlap array `(c (σˡ) (σˡ'))_{l,l'}` of i.i.d. replicas `σˡ ~ ν ω`,
+averaged over `ω`, is a probability measure on arrays, concentrated on the positive semidefinite
+arrays with diagonal entries in `B`, and invariant under every injective re-indexing of the
+replicas, in particular under every permutation.  For the normalized overlaps `B = {1}`; then the
+entries of the array also lie in `[-1, 1]`
+(`Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one`).  The index type `T` of the replicas is any
+countable type. -/
 theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω → Measure α}
     [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) {c : α → α → ℝ}
-    (hc : Measurable fun p : α × α => c p.1 p.2) (hdiag : ∀ a, c a a = 1)
-    (hpsd : ∀ (k : ℕ) (a : Fin k → α), (Matrix.of fun l l' => c (a l) (a l')).PosSemidef)
-    {Λ : Measure (ℕ → ℕ → ℝ)}
-    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => ν ω).map
+    (hc : Measurable fun p : α × α => c p.1 p.2) (hpsd : (Matrix.of c).PosSemidef) {B : Set ℝ}
+    (hB : MeasurableSet B) (hdiag : ∀ a, c a a ∈ B) {T : Type*} [Countable T]
+    {Λ : Measure (T → T → ℝ)}
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : T => ν ω).map
       fun σ l l' => c (σ l) (σ l')) :
-    IsProbabilityMeasure Λ ∧
-      Λ {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
-        (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} =
-        1 ∧
-      ∀ e : ℕ ≃ ℕ, Λ.map (fun A l l' => A (e l) (e l')) = Λ := by
-  have hsymm : ∀ a b, c a b = c b a := fun a b => by
-    simpa using (hpsd 2 ![a, b]).isHermitian.apply 1 0
-  have hbd : ∀ a b, |c a b| ≤ 1 := fun a b =>
-    Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one (hpsd 2 ![a, b]) (fun _ => hdiag _) 0 1
-  have hR : Measurable fun (σ : ℕ → α) (l l' : ℕ) => c (σ l) (σ l') :=
+    IsProbabilityMeasure Λ ∧ (∀ᵐ A ∂Λ, (Matrix.of A).PosSemidef ∧ ∀ l, A l l ∈ B) ∧
+      ∀ e : T → T, Injective e → Λ.map (fun A l l' => A (e l) (e l')) = Λ := by
+  have hR : Measurable fun (σ : T → α) (l l' : T) => c (σ l) (σ l') :=
     measurable_array_of_uncurry hc
-  have hbind : IsProbabilityMeasure (P.bind fun ω => Measure.infinitePi fun _ : ℕ => ν ω) :=
+  have hbind : IsProbabilityMeasure (P.bind fun ω => Measure.infinitePi fun _ : T => ν ω) :=
     isProbabilityMeasure_bind (Measure.measurable_infinitePi_const hν).aemeasurable
       (ae_of_all _ fun ω => inferInstance)
-  refine ⟨?_, ?_, fun e => ?_⟩
-  · rw [hΛ]
-    infer_instance
-  · have hmeas := isCompact_setOf_gram_array.isClosed.measurableSet
-    rw [hΛ, Measure.map_apply hR hmeas]
-    convert measure_univ using 2
-    · ext σ
-      exact ⟨fun _ => trivial, fun _ => ⟨fun l l' => hsymm _ _, fun l => hdiag _,
-        fun l l' => hbd _ _, fun k => hpsd k fun l => σ l⟩⟩
-    · exact hbind
-  · rw [hΛ]
-    exact Measure.map_array_comp_equiv (Measure.bind_infinitePi_map_comp_equiv hν e) hR
-      fun _ _ _ => rfl
+  have hmeas : MeasurableSet {A : T → T → ℝ | (Matrix.of A).PosSemidef ∧ ∀ l, A l l ∈ B} := by
+    simp only [ofPred_and, ofPred_forall]
+    exact (isClosed_setOfPred_posSemidef.preimage
+      (continuous_id : Continuous fun A : T → T → ℝ => A)).measurableSet.inter
+      (MeasurableSet.iInter fun l => hB.preimage (by fun_prop))
+  subst hΛ
+  exact ⟨inferInstance, (ae_map_iff hR.aemeasurable hmeas).2
+    (ae_of_all _ fun σ => ⟨hpsd.submatrix σ, fun l => hdiag _⟩), fun e he =>
+    (Measure.measurePreserving_array_comp (Measure.measurePreserving_comp_bind_infinitePi hν he) hR
+      hR fun _ _ _ => rfl).map_eq⟩
 
 end Annealed
 
 section Limit
 
-/-- **Subsequential limits of exchangeable Gram-type arrays.**  If every `Λ n` is a probability
-measure on arrays concentrated on Gram-type arrays and invariant under the permutations of finitely
-many indices, then a subsequence converges weakly to a probability measure which is concentrated on
-Gram-type arrays and invariant under all permutations of the indices. -/
-theorem exists_tendsto_exchangeable_gram_arrays (Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ))
-    (hK : ∀ n, (Λ n : Measure (ℕ → ℕ → ℝ))
-      {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
-        (∀ l l', |A l l'| ≤ 1) ∧ ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} = 1)
-    (hexch : ∀ (n : ℕ) (e : Equiv.Perm ℕ), {l | e l ≠ l}.Finite →
-      (Λ n : Measure (ℕ → ℕ → ℝ)).map (fun A l l' => A (e l) (e l')) = Λ n) :
-    ∃ (φ : ℕ → ℕ) (μ : ProbabilityMeasure (ℕ → ℕ → ℝ)), StrictMono φ ∧
-      Tendsto (Λ ∘ φ) atTop (𝓝 μ) ∧
-      (μ : Measure (ℕ → ℕ → ℝ))
-        {A : ℕ → ℕ → ℝ | (∀ l l', A l l' = A l' l) ∧ (∀ l, A l l = 1) ∧
-          (∀ l l', |A l l'| ≤ 1) ∧
-          ∀ k : ℕ, (Matrix.of fun l l' : Fin k => A l l').PosSemidef} = 1 ∧
-      ∀ e : ℕ ≃ ℕ, (μ : Measure (ℕ → ℕ → ℝ)).map (fun A l l' => A (e l) (e l')) = μ := by
-  obtain ⟨φ, μ, hφ, hμK, hlim⟩ :=
-    ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one isCompact_setOf_gram_array Λ hK
-  refine ⟨φ, μ, hφ, hlim, hμK, fun e => ?_⟩
-  have hT : Continuous fun (A : ℕ → ℕ → ℝ) (l l' : ℕ) => A (e l) (e l') :=
-    continuous_pi fun l => continuous_pi fun l' =>
-      (continuous_apply (e l')).comp (continuous_apply (e l))
-  have h := ProbabilityMeasure.map_eq_of_tendsto (μ := Λ ∘ φ) hT
+/-- **Subsequential limits of exchangeable arrays.**  Let every `Λ n` be a probability measure on
+arrays which is concentrated on a compact set `K` of arrays and invariant under the permutations of
+finitely many indices.  Then a subsequence converges weakly to a probability measure which is
+concentrated on `K` and invariant under all injective re-indexings. -/
+theorem exists_tendsto_exchangeable_arrays {T E : Type*} [Countable T] [TopologicalSpace E]
+    [PolishSpace E] [MeasurableSpace E] [BorelSpace E] {K : Set (T → T → E)} (hKc : IsCompact K)
+    (Λ : ℕ → ProbabilityMeasure (T → T → E))
+    (hK : ∀ n, ∀ᵐ A ∂(Λ n : Measure (T → T → E)), A ∈ K)
+    (hexch : ∀ (n : ℕ) (e : Equiv.Perm T), {l | e l ≠ l}.Finite →
+      (Λ n : Measure (T → T → E)).map (fun A l l' => A (e l) (e l')) = Λ n) :
+    ∃ (φ : ℕ → ℕ) (μ : ProbabilityMeasure (T → T → E)), StrictMono φ ∧
+      Tendsto (Λ ∘ φ) atTop (𝓝 μ) ∧ (∀ᵐ A ∂(μ : Measure (T → T → E)), A ∈ K) ∧
+      ∀ e : T → T, Injective e →
+        (μ : Measure (T → T → E)).map (fun A l l' => A (e l) (e l')) = μ := by
+  have hKm : MeasurableSet K := hKc.isClosed.measurableSet
+  obtain ⟨φ, μ, hφ, hμK, hlim⟩ := ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one hKc Λ
+    fun n => (mem_ae_iff_prob_eq_one hKm).1 (hK n)
+  refine ⟨φ, μ, hφ, hlim, (mem_ae_iff_prob_eq_one hKm).2 hμK, fun e he => ?_⟩
+  exact congrArg ProbabilityMeasure.toMeasure (ProbabilityMeasure.map_eq_of_tendsto (μ := Λ ∘ φ)
+    (by fun_prop : Continuous fun (A : T → T → E) (l l' : T) => A (e l) (e l'))
     (fun n => ProbabilityMeasure.toMeasure_injective
-      (map_diag_eq_self_of_finite_perm (hexch (φ n)) e.injective)) hlim
-  exact congrArg ProbabilityMeasure.toMeasure h
+      (map_diag_eq_self_of_finite_perm (hexch (φ n)) he)) hlim)
 
 end Limit
+
+section Diagonal
+
+/-- **Arrays with constant diagonal.**  Let the law `Λ` of an array be carried by the arrays with
+diagonal entries `c`, and let the random family `X`, indexed by pairs, have the law `Λ`.  Then `Λ`
+is also the law of the array which is `c` on the diagonal and agrees with `X` off the diagonal. -/
+theorem eq_map_ite_of_identDistrib {T E Ω' : Type*} [Countable T] [DecidableEq T]
+    [MeasurableSpace E] [MeasurableSingletonClass E] {Λ : Measure (T → T → E)}
+    [MeasurableSpace Ω'] {Q : Measure Ω'} {c : E} {X : Ω' → T × T → E}
+    (hdiag : ∀ᵐ A ∂Λ, ∀ l, A l l = c)
+    (hid : IdentDistrib (fun A (p : T × T) => A p.1 p.2) X Λ Q) :
+    Λ = Q.map fun η l l' => if l = l' then c else X η (l, l') := by
+  have hc : Measurable fun (x : T × T → E) (l l' : T) => x (l, l') := by fun_prop
+  have hm : MeasurableSet {x : T × T → E | ∀ l, x (l, l) = c} := by
+    simp only [ofPred_forall]
+    exact MeasurableSet.iInter fun l =>
+      (measurableSet_singleton c).preimage (measurable_pi_apply (l, l))
+  calc Λ = (Λ.map fun A p => A p.1 p.2).map fun x l l' => x (l, l') :=
+        ((MeasurableEquiv.curry T T E).map_map_symm (ν := Λ)).symm
+    _ = _ := by
+        rw [hid.map_eq, AEMeasurable.map_map_of_aemeasurable hc.aemeasurable hid.aemeasurable_snd]
+        refine Measure.map_congr ?_
+        filter_upwards [hid.ae_snd hm hdiag] with η hη
+        funext l l'
+        by_cases hl : l = l'
+        · subst hl
+          simpa using hη l
+        · simp [hl]
+
+end Diagonal
 
 end ProbabilityTheory

@@ -168,7 +168,7 @@ theorem integral_normalized_gaussian_linear_form_mul (n β : ℝ) (hn : 0 ≤ n)
       n⁻¹ * β ^ 2 * (a ⬝ᵥ b) := by
   have hc (u v : ℝ) : ((Real.sqrt n)⁻¹ * β * u) * ((Real.sqrt n)⁻¹ * β * v) =
       n⁻¹ * β ^ 2 * (u * v) := by
-    rw [← Real.inv_sqrt_mul_self n hn]
+    rw [← Real.inv_sqrt_mul_self hn]
     ring
   simp_rw [sum_mul_comm_eq_dotProduct, hc]
   rw [integral_const_mul, integral_dotProduct_mul_dotProduct_pi_gaussianReal]

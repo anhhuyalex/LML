@@ -255,8 +255,8 @@ theorem exists_abs_avg_prod_sub_prod_le {p : ℕ} (hp : 1 ≤ p) [MeasurableSpac
           calc |∑ i, ∏ l, f l.1 s (σ i l)| ≤ ∑ i, |∏ l, f l.1 s (σ i l)| :=
               Finset.abs_sum_le_sum_abs _ _
             _ ≤ ∑ _i : ι, Cb := Finset.sum_le_sum fun i _ => by
-              have h1 := abs_prod_le_pow_card_of_abs_le (f := fun l : Σ j, Fin (m j) => f l.1 s)
-                (D := D) (fun l x => hb _ _ x) (σ i)
+              have h1 := Finset.univ.abs_prod_le_pow_card
+                (f := fun l : Σ j, Fin (m j) => f l.1 s (σ i l)) fun l _ => hb _ _ _
               refine h1.trans ?_
               have h2 : 0 ≤ D ^ Fintype.card (Σ j, Fin (m j)) := (abs_nonneg _).trans h1
               calc D ^ Fintype.card (Σ j, Fin (m j)) ≤ |D ^ Fintype.card (Σ j, Fin (m j))| :=
@@ -275,8 +275,7 @@ theorem exists_abs_avg_prod_sub_prod_le {p : ℕ} (hp : 1 ≤ p) [MeasurableSpac
     integrable_prod_pow_integral m hθm hθ0 (B := D ^ Fintype.card S)
       (F := fun j τ => ∏ s, f j s (τ (i s)))
       (fun j => Finset.measurable_prod _ fun s _ => (hfm j s).comp (measurable_pi_apply (i s)))
-      (fun j τ => abs_prod_le_pow_card_of_abs_le (f := f j) (D := D) (fun s x => hb j s x)
-        (fun s => τ (i s))) P
+      (fun j τ => Finset.univ.abs_prod_le_pow_card fun s _ => hb j s _) P
   have h1 : ∫ ω, ∫ σ, ∏ s, R s σ ∂G ω ∂P = ((Fintype.card ι : ℝ)⁻¹) ^ Fintype.card S *
       ∑ i : S → ι, ∫ ω, ∏ j, (∫ τ : ι → ℝ, ∏ s, f j s (τ (i s))
         ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted

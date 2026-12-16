@@ -52,7 +52,7 @@ theorem map_cloud_clauses_eq (ν : Measure T) [IsProbabilityMeasure ν] (mean : 
     rw [show (MeasurableEquiv.sumPiEquivProdPi (fun _ : C ⊕ ι => ℕ) : (C ⊕ ι → ℕ) → _) = _ from rfl,
       h, Measure.map_fst_prod]
     simp [hmean]
-  have hb := Measure.map_infinitePi_comp_injective ν hinj
+  have hb := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hinj
   have hfun : (fun (z : (C ⊕ ι → ℕ) × ((C ⊕ ι) × ℕ → T)) (I : C) =>
       (z.1 (Sum.inl I), fun j : ℕ => z.2 (Sum.inl I, j))) =
       (fun (w : (C → ℕ) × (C × ℕ → T)) (I : C) => (w.1 I, fun j : ℕ => w.2 (I, j))) ∘

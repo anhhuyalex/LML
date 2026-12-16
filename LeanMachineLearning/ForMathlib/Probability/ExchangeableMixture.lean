@@ -16,9 +16,10 @@ public import Mathlib.Probability.ProductMeasure
 
 If `ν ω` is a probability measure on `X` depending measurably on a parameter `ω`, then
 `ω ↦ infinitePi (fun _ => ν ω)` is a measurable family of probability measures on `ι → X`
-(`measurable_infinitePi_const`).  Each member is invariant under permutations of the coordinates
-(`infinitePi_map_comp_equiv`), hence so is the mixture `P.bind (fun ω => infinitePi ...)`
-(`bind_infinitePi_map_comp_equiv`): a mixture of i.i.d. sequences is exchangeable.
+(`measurable_infinitePi_const`).  Relabelling the coordinates along an injection `f : ι → κ`, for
+example a permutation, maps the product over `κ` to the product over `ι`
+(`measurePreserving_comp_infinitePi`), hence also the mixture `P.bind (fun ω => infinitePi ...)`
+(`measurePreserving_comp_bind_infinitePi`): a mixture of i.i.d. sequences is exchangeable.
 
 This is the easy half of de Finetti's theorem.  In spin glasses `ν ω` is the Gibbs measure of the
 random Hamiltonian `H(ω)`, the sequence is the sequence of replicas, and the mixture is the
@@ -29,9 +30,10 @@ annealed law `𝔼 G^{⊗∞}`.
 * `MeasureTheory.Measure.measurable_pi_family`, `measurable_infinitePi`: measurability of the
   product of a measurable family of probability measures in the parameter, and the special
   case `measurable_pi_const`, `measurable_infinitePi_const` of a constant factor.
-* `MeasureTheory.Measure.infinitePi_map_comp_equiv`: `infinitePi` of a constant family is
-  invariant under `σ ↦ σ ∘ e`, `e : ι ≃ ι`; `measurePreserving_comp_equiv_infinitePi` is the
-  `MeasurePreserving` form, to be combined with `MeasurePreserving.prod`.
+* `ProbabilityTheory.exists_kernel_infinitePi`: the product of a measurable family of
+  probability measures, as a Markov kernel.
+* `MeasureTheory.Measure.measurePreserving_comp_infinitePi`: relabelling an i.i.d. family along an
+  injection gives an i.i.d. family.
 * `MeasureTheory.Measure.indepFun_restrict_infinitePi_of_disjoint`: restrictions of an i.i.d.
   family to disjoint index sets are independent.
 * `MeasureTheory.Measure.measurePreserving_prefixMap`: the case of the first `n` coordinates.
@@ -39,7 +41,10 @@ annealed law `𝔼 G^{⊗∞}`.
   to the image of an injective map `f : ι → κ` (`ι` finite) gives the finite product measure; this
   is the passage from infinitely many replicas to `k` replicas.
 * `MeasureTheory.Measure.map_bind_eq_self`: a mixture of `T`-invariant measures is `T`-invariant.
-* `MeasureTheory.Measure.bind_infinitePi_map_comp_equiv`: exchangeability of the mixture.
+* `MeasureTheory.Measure.measurePreserving_comp_bind_infinitePi`: the same for the mixture, which is
+  therefore exchangeable.
+* `MeasureTheory.Measure.measurePreserving_array_comp`: an array built from a family in a way that
+  commutes with relabelling is exchangeable if the family is.
 * `MeasureTheory.Measure.ae_bind_infinitePi_forall_mem`: almost sure properties of one term hold for
   all terms of the sample.
 * `MeasureTheory.Measure.measurable_pi_curry`, `MeasureTheory.Measure.measurable_map_curry`:
@@ -92,21 +97,23 @@ theorem measurable_infinitePi_const {ν : Ω → Measure X} [∀ ω, IsProbabili
     (hν : Measurable ν) : Measurable fun ω => Measure.infinitePi fun _ : ι => ν ω :=
   measurable_infinitePi fun _ => hν
 
-/-- An i.i.d. sequence is invariant in law under any permutation of the indices. -/
-theorem infinitePi_map_comp_equiv (ν : Measure X) [IsProbabilityMeasure ν] (e : ι ≃ ι) :
-    (Measure.infinitePi fun _ : ι => ν).map (fun σ => σ ∘ e) = Measure.infinitePi fun _ => ν := by
-  have h := infinitePi_map_piCongrLeft (X := fun _ : ι => X) (fun _ => ν) e.symm
-  convert h using 2
-  ext σ i
-  rw [MeasurableEquiv.coe_piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
-  simp
+/-- The product over `i` of probability measures `ν i ω` that depend measurably on `ω` is a Markov
+kernel.  In particular the product of a family of Markov kernels is a Markov kernel. -/
+theorem _root_.ProbabilityTheory.exists_kernel_infinitePi {ν : ι → Ω → Measure X}
+    [∀ i ω, IsProbabilityMeasure (ν i ω)] (hν : ∀ i, Measurable (ν i)) :
+    ∃ K : Kernel Ω (ι → X), IsMarkovKernel K ∧ ∀ ω, K ω = Measure.infinitePi fun i => ν i ω :=
+  ⟨⟨_, measurable_infinitePi hν⟩,
+    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi fun i => ν i ω))⟩,
+    fun _ => rfl⟩
 
-/-- Relabelling the coordinates of an i.i.d. sequence by a permutation preserves its law. -/
-theorem measurePreserving_comp_equiv_infinitePi (ν : Measure X) [IsProbabilityMeasure ν]
-    (e : ι ≃ ι) :
-    MeasurePreserving (fun σ : ι → X => σ ∘ e) (Measure.infinitePi fun _ : ι => ν)
+/-- Relabelling the coordinates of an i.i.d. family along an injective map, for example a
+permutation of the indices, gives an i.i.d. family with the same one-coordinate law. -/
+theorem measurePreserving_comp_infinitePi {κ : Type*} (ν : Measure X) [IsProbabilityMeasure ν]
+    {f : ι → κ} (hf : Function.Injective f) :
+    MeasurePreserving (fun σ : κ → X => σ ∘ f) (Measure.infinitePi fun _ : κ => ν)
       (Measure.infinitePi fun _ : ι => ν) :=
-  ⟨measurable_pi_iff.2 fun i => measurable_pi_apply (e i), infinitePi_map_comp_equiv ν e⟩
+  ⟨measurable_pi_iff.2 fun i => measurable_pi_apply (f i),
+    map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hf⟩
 
 /-- **Finite marginals of an i.i.d. family:** restricting `infinitePi (fun _ : κ => ν)` along an
 injective map `f : ι → κ` from a finite type gives `Measure.pi (fun _ : ι => ν)`.  For `f = Fin.val`
@@ -135,16 +142,20 @@ theorem map_bind_eq_self {A : Type*} [MeasurableSpace A] {P : Measure Ω} {κ : 
   rw [map_bind hκ.aemeasurable hT.aemeasurable]
   simp_rw [h]
 
-/-- **A mixture of i.i.d. sequences is exchangeable:** if `ν : Ω → Measure X` is a measurable
-family of probability measures and `P` a measure on `Ω`, the law `P.bind (ω ↦ ν ω ^ ⊗ι)` of the
-sequence is invariant under every permutation `σ ↦ σ ∘ e` of the indices. -/
-theorem bind_infinitePi_map_comp_equiv {P : Measure Ω} {ν : Ω → Measure X}
-    [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) (e : ι ≃ ι) :
-    (P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω).map (fun σ => σ ∘ e) =
-      P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω :=
-  map_bind_eq_self (measurable_infinitePi_const hν)
-    (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
-    fun ω => infinitePi_map_comp_equiv (ν ω) e
+/-- **A mixture of i.i.d. sequences is exchangeable.** Let `ν : Ω → Measure X` be a measurable
+family of probability measures and `P` a measure on `Ω`. The law `P.bind (ω ↦ ν ω ^ ⊗κ)` of a sample
+from the random measure `ν`, relabelled along an injection `f : ι → κ` of the index types, is the
+law of a sample indexed by `ι`. For a permutation `f` of `κ` this is exchangeability. -/
+theorem measurePreserving_comp_bind_infinitePi {κ : Type*} {P : Measure Ω} {ν : Ω → Measure X}
+    [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) {f : ι → κ}
+    (hf : Function.Injective f) :
+    MeasurePreserving (fun σ : κ → X => σ ∘ f) (P.bind fun ω => Measure.infinitePi fun _ : κ => ν ω)
+      (P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω) where
+  measurable := by fun_prop
+  map_eq := by
+    rw [map_bind (measurable_infinitePi_const hν).aemeasurable
+      (Measurable.aemeasurable (by fun_prop))]
+    exact congrArg _ (funext fun ω => (measurePreserving_comp_infinitePi (ν ω) hf).map_eq)
 
 /-- For a measurable kernel `K`, the array `(K (σ l) (σ l'))` is a measurable function of the family
 `σ`. -/
@@ -155,19 +166,22 @@ theorem _root_.MeasureTheory.measurable_array_of_uncurry {E : Type*} [Measurable
     hK.comp (f := fun σ : ι → X => (σ l, σ l'))
       ((measurable_pi_apply l).prodMk (measurable_pi_apply l'))
 
-/-- **Arrays built from an exchangeable family are exchangeable.**  Let the law `m` of a family `σ`
-be invariant under the permutation `e` of the indices, and let `F` be a map from families to arrays
-that commutes with `e`.  Then the law of the array `F σ` is invariant under the simultaneous
-permutation of its rows and columns by `e`. -/
-theorem map_array_comp_equiv {E : Type*} [MeasurableSpace E] {m : Measure (ι → X)} {e : ι ≃ ι}
-    (hm : m.map (fun σ => σ ∘ e) = m) {F : (ι → X) → ι → ι → E} (hF : Measurable F)
-    (hFe : ∀ σ l l', F (σ ∘ e) l l' = F σ (e l) (e l')) :
-    (m.map F).map (fun A l l' => A (e l) (e l')) = m.map F := by
-  conv_rhs => rw [← hm, map_map hF (by fun_prop)]
-  rw [map_map (by fun_prop) hF]
-  congr 1
-  ext σ l l'
-  exact (hFe σ l l').symm
+/-- **Arrays built from an exchangeable family are exchangeable.** Let relabelling along `f : ι → κ`
+map the law `m` of a family indexed by `κ` to the law `m'` of a family indexed by `ι`, and let the
+arrays `F σ` and `F' σ'` be built from such families in a way that commutes with `f`. Then
+relabelling rows and columns along `f` maps the law of `F σ` to the law of `F' σ'`. For a
+permutation `f` and `F = F'` this says that the law of the array is exchangeable. -/
+theorem measurePreserving_array_comp {κ E : Type*} [MeasurableSpace E] {m : Measure (κ → X)}
+    {m' : Measure (ι → X)} {f : ι → κ} (hm : MeasurePreserving (fun σ => σ ∘ f) m m')
+    {F : (κ → X) → κ → κ → E} (hF : Measurable F) {F' : (ι → X) → ι → ι → E} (hF' : Measurable F')
+    (hFF' : ∀ σ l l', F' (σ ∘ f) l l' = F σ (f l) (f l')) :
+    MeasurePreserving (fun A l l' => A (f l) (f l')) (m.map F) (m'.map F') where
+  measurable := by fun_prop
+  map_eq := by
+    rw [← hm.map_eq, map_map hF' hm.measurable, map_map (by fun_prop) hF]
+    congr 1
+    ext σ l l'
+    exact (hFF' σ l l').symm
 
 /-- If `ν ω` is carried by the measurable set `A` for almost every `ω`, then almost surely all terms
 of the sample from the random measure `ν` lie in `A`. -/
@@ -186,9 +200,8 @@ theorem ae_bind_infinitePi_forall_mem [Countable ι] {P : Measure Ω} {ν : Ω �
 sequence `c`. -/
 theorem measurable_pi_curry {α γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
     {g : α × γ → X} (hg : Measurable g) :
-    Measurable fun (p : α × (ι → γ)) i => g (p.1, p.2 i) :=
-  measurable_pi_iff.2 fun i => hg.comp (measurable_fst.prodMk
-    ((measurable_pi_apply i).comp measurable_snd))
+    Measurable fun (p : α × (ι → γ)) i => g (p.1, p.2 i) := by
+  fun_prop
 
 /-- The law of `c ↦ g (a, c)` under `ν` depends measurably on the parameter `a`. -/
 theorem measurable_map_curry {α γ : Type*} [MeasurableSpace α] [MeasurableSpace γ]
@@ -211,9 +224,7 @@ theorem map_prod_infinitePi_eq_compProd {α γ : Type*} [MeasurableSpace α] [Me
     (hK : ∀ a, K a = Measure.infinitePi fun i => ν.map fun c => g i (a, c)) :
     (μ.prod (Measure.infinitePi fun _ : ι => ν)).map
       (fun p => (p.1, fun i => g i (p.1, p.2 i))) = μ ⊗ₘ K := by
-  have hF : Measurable fun p : α × (ι → γ) => (p.1, fun i => g i (p.1, p.2 i)) :=
-    measurable_fst.prodMk (measurable_pi_iff.2 fun i => (hg i).comp
-      (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd)))
+  have hF : Measurable fun p : α × (ι → γ) => (p.1, fun i => g i (p.1, p.2 i)) := by fun_prop
   ext S hS
   rw [Measure.map_apply hF hS, Measure.prod_apply (hF hS), Measure.compProd_apply hS]
   refine lintegral_congr fun a => ?_
@@ -230,17 +241,11 @@ theorem map_prod_infinitePi_eq_bind {α γ : Type*} [MeasurableSpace α] [Measur
     (hg : Measurable g) :
     (μ.prod (Measure.infinitePi fun _ : ι => ν)).map (fun p i => g (p.1, p.2 i)) =
       μ.bind fun a => Measure.infinitePi fun _ : ι => ν.map fun c => g (a, c) := by
-  have hν : Measurable fun a => ν.map fun c => g (a, c) := measurable_map_curry hg ν
-  let K : Kernel α (ι → X) :=
-    ⟨fun a => Measure.infinitePi fun _ : ι => ν.map fun c => g (a, c),
-      measurable_infinitePi_const hν⟩
-  have : IsMarkovKernel K :=
-    ⟨fun a => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
-  have := map_prod_infinitePi_eq_compProd (μ := μ) (ν := ν) (g := fun _ => g) (fun _ => hg) K
-    fun a => rfl
+  obtain ⟨K, _, hK⟩ := exists_kernel_infinitePi fun _ : ι => measurable_map_curry hg ν
+  have := map_prod_infinitePi_eq_compProd (μ := μ) (ν := ν) (g := fun _ => g) (fun _ => hg) K hK
   have h2 := congrArg (Measure.map Prod.snd) this
   rw [Measure.map_map measurable_snd (by fun_prop)] at h2
-  exact h2.trans (Measure.snd_compProd μ K)
+  exact h2.trans ((Measure.snd_compProd μ K).trans (congrArg _ (funext hK)))
 
 /-- **Restrictions of an i.i.d. family to disjoint sets of indices are independent.**  For
 injections `f : α → ι` and `g : β → ι` with disjoint ranges the sub-families

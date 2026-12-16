@@ -23,7 +23,7 @@ to `F` and the Gaussian density, whose derivative is `-(x / v) p(x)`.
 
 The coordinatewise version for a vector of independent centered Gaussians follows by resampling
 one coordinate (`MeasureTheory.integral_pi_eq_integral_update`) and applying the one-dimensional
-identity to the slices (`integral_eval_mul_pi_gaussianReal_eq`).
+identity to the slices (`integral_eval_mul_pi_gaussianReal_eq_of_coord`).
 
 The identities are proved for functions with values in a real normed space
 (`integral_id_smul_gaussianReal_eq`, `integral_eval_smul_pi_gaussianReal_eq_of_coord`,
@@ -354,20 +354,6 @@ theorem integral_eval_mul_pi_gaussianReal_eq_of_coord (v : ι → ℝ≥0) (j : 
     ∫ x, x j * G x ∂(Measure.pi fun i => gaussianReal 0 (v i)) =
       v j * ∫ x, G' x ∂(Measure.pi fun i => gaussianReal 0 (v i)) :=
   integral_eval_smul_pi_gaussianReal_eq_of_coord v j hG hxG hG'
-
-/-- **Coordinatewise Stein identity for independent centered Gaussians:**
-if `ξ` has independent coordinates `ξ i ~ 𝒩(0, v i)`, and `G` has partial derivatives `G' i`, then
-`𝔼[ξ j G(ξ)] = v j 𝔼[∂ⱼ G(ξ)]`.  The partial derivatives are expressed through
-`HasDerivAt (fun t => G (update x i t)) (G' i x) (x i)`, so that no joint differentiability of
-`G` is needed. -/
-theorem integral_eval_mul_pi_gaussianReal_eq (v : ι → ℝ≥0) (j : ι)
-    {G : (ι → ℝ) → ℝ} {G' : ι → (ι → ℝ) → ℝ}
-    (hG : ∀ (x : ι → ℝ) (i : ι), HasDerivAt (fun t => G (update x i t)) (G' i x) (x i))
-    (hxG : Integrable (fun x => x j * G x) (Measure.pi fun i => gaussianReal 0 (v i)))
-    (hG' : Integrable (G' j) (Measure.pi fun i => gaussianReal 0 (v i))) :
-    ∫ x, x j * G x ∂(Measure.pi fun i => gaussianReal 0 (v i)) =
-      v j * ∫ x, G' j x ∂(Measure.pi fun i => gaussianReal 0 (v i)) :=
-  integral_eval_mul_pi_gaussianReal_eq_of_coord v j (fun x => hG x j) hxG hG'
 
 
 /-- **Stein in one Gaussian coordinate with a spectator**, vector-valued. On `A × (K → ℝ)` with

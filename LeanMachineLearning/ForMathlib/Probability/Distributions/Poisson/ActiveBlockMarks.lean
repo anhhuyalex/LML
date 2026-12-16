@@ -75,7 +75,7 @@ theorem integral_comp_firstMarks_eq_integral_integral [Countable A]
   refine integral_congr_ae (ae_of_all _ fun n => ?_)
   have hinj : Function.Injective fun j : Fin (k n) => (ϕ n j, (0 : ℕ)) := fun j j' h =>
     hϕ n (Prod.mk.inj h).1
-  have hmap := Measure.map_infinitePi_comp_injective ν hinj
+  have hmap := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hinj
   rw [show Measure.infinitePi (fun _ : Fin (k n) => ν) = Measure.pi fun _ => ν from
     Measure.infinitePi_eq_pi _] at hmap
   simp only

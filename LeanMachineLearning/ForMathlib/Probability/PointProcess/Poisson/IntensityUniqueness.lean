@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import Mathlib.Probability.Process.FiniteDimensionalLaws
 
@@ -23,7 +23,7 @@ open scoped NNReal ENNReal
 
 namespace ProbabilityTheory
 
-variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
+variable {ι S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
 
 /-- Conditionally on a Poisson block's count, its entire sample sequence is i.i.d.
 This is stronger than the assertion concerning only the first `N` points. -/
@@ -67,9 +67,9 @@ theorem lintegral_poissonBlock_sampleSum {P : Measure Ω}
 
 /-- Campbell's formula for a family of independent Poisson blocks. No atomlessness or
 independence is needed for this expectation identity once each block law is known. -/
-theorem lintegral_poissonCountingMeasure {P : Measure Ω}
-    (ν : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → S)}
+theorem lintegral_poissonCountingMeasure [Countable ι] {P : Measure Ω}
+    (ν : ι → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → S)}
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {f : S → ℝ≥0∞} (hf : Measurable f) :
@@ -85,10 +85,10 @@ theorem lintegral_poissonCountingMeasure {P : Measure Ω}
 /-- If the points of block `n` lie in the cell `A n` of a pairwise disjoint family, the counting
 measure restricted to that cell is exactly the counting measure of block `n`. -/
 theorem poissonCountingMeasure_restrict_partition
-    (N : ℕ → ℕ) (X : ℕ → ℕ → S) (A : ℕ → Set S)
+    (N : ι → ℕ) (X : ι → ℕ → S) (A : ι → Set S)
     (hdisj : Pairwise (Function.onFun Disjoint A))
     (hX : ∀ n l, l < N n → X n l ∈ A n)
-    (hA : ∀ n, MeasurableSet (A n)) (n : ℕ) :
+    (hA : ∀ n, MeasurableSet (A n)) (n : ι) :
     (poissonCountingMeasure N X).restrict (A n) =
       ∑ l ∈ Finset.range (N n), Measure.dirac (X n l) := by
   ext t ht
@@ -107,10 +107,10 @@ theorem poissonCountingMeasure_restrict_partition
 block horizon as the counting measure of each cell. This deterministic identity is valid
 without atomlessness: repeated points are counted with multiplicity. -/
 theorem poissonCountingMeasure_partition_apply
-    (N : ℕ → ℕ) (X : ℕ → ℕ → S) (A : ℕ → Set S)
+    (N : ι → ℕ) (X : ι → ℕ → S) (A : ι → Set S)
     (hdisj : Pairwise (Function.onFun Disjoint A))
     (hX : ∀ n l, l < N n → X n l ∈ A n)
-    (hA : ∀ n, MeasurableSet (A n)) (n : ℕ) :
+    (hA : ∀ n, MeasurableSet (A n)) (n : ι) :
     (poissonCountingMeasure N X) (A n) = (N n : ℝ≥0∞) := by
   rw [← Measure.restrict_apply_univ,
     poissonCountingMeasure_restrict_partition N X A hdisj hX hA n, sum_apply]
@@ -119,10 +119,10 @@ theorem poissonCountingMeasure_partition_apply
 /-- In the independent-block representation, the counts on partition cells have the
 prescribed joint Poisson law. The full configuration law is the pushforward of these blocks;
 this avoids choosing an enumeration of the atoms of a general random counting measure. -/
-theorem hasLaw_partitionBlockCounts {P : Measure Ω}
-    (ν : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → S)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+theorem hasLaw_partitionBlockCounts [Countable ι] {P : Measure Ω}
+    (ν : ι → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → S)}
+    (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P) :
     HasLaw (fun ω n => (B n ω).1) (Measure.infinitePi fun n => Po(r n)) P := by
@@ -131,18 +131,18 @@ theorem hasLaw_partitionBlockCounts {P : Measure Ω}
   have hcount : ∀ n, HasLaw (fun ω => (B n ω).1) (Po(r n)) P :=
     fun n => measurePreserving_fst.hasLaw.comp (hlaw n)
   exact hi.hasLaw_infinitePi hcount
-    (measurable_pi_iff.2 fun n => measurable_fst.comp (hBm n)).aemeasurable
+    (aemeasurable_pi_iff.2 fun n => (hcount n).aemeasurable)
 
 /-- Counts of partition cells have the joint product-Poisson law when the block samples
 are supported in their respective cells. This packages the deterministic evaluation
 identity with the independent-block count theorem. -/
-theorem hasLaw_poissonCountingMeasure_partition_apply {P : Measure Ω}
-    (ν : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → S)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+theorem hasLaw_poissonCountingMeasure_partition_apply [Countable ι] {P : Measure Ω}
+    (ν : ι → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → S)}
+    (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (A : ℕ → Set S) (hA : ∀ n, MeasurableSet (A n))
+    (A : ι → Set S) (hA : ∀ n, MeasurableSet (A n))
     (hdisj : Pairwise (Function.onFun Disjoint A))
     (hsupport : ∀ ω n l, l < (B n ω).1 → (B n ω).2 l ∈ A n) :
     HasLaw (fun ω n => (poissonCountingMeasure (fun m => (B m ω).1)
@@ -154,22 +154,22 @@ theorem hasLaw_poissonCountingMeasure_partition_apply {P : Measure Ω}
     funext ω n
     exact poissonCountingMeasure_partition_apply _ _ A hdisj (hsupport ω) hA n
   rw [heq]
-  have hcast : HasLaw (fun x : ℕ → ℕ => fun n => (x n : ℝ≥0∞))
+  have hcast : HasLaw (fun x : ι → ℕ => fun n => (x n : ℝ≥0∞))
       (Measure.infinitePi fun n => (Po(r n)).map (Nat.cast : ℕ → ℝ≥0∞))
       (Measure.infinitePi fun n => Po(r n)) := by
     have hc : Measurable (Nat.cast : ℕ → ℝ≥0∞) := measurable_of_countable _
     exact ⟨(measurable_pi_iff.2 fun n => hc.comp (measurable_pi_apply n)).aemeasurable,
       Measure.infinitePi_map_pi (μ := fun n => Po(r n)) (fun _ => hc)⟩
-  exact hcast.fun_comp (hasLaw_partitionBlockCounts ν r hBm hB hlaw)
+  exact hcast.fun_comp (hasLaw_partitionBlockCounts ν r hB hlaw)
 
 /-- Joint law of the evaluations on finitely many disjoint measurable sets: independent
 Poisson counts, where a set of infinite intensity carries the point mass at `∞`. The law depends
 on the construction only through the intensity `μ = ∑ₙ rₙ νₙ`. -/
-theorem hasLaw_poissonCountingMeasure_disjoint {κ : Type*} [Fintype κ]
-    {P : Measure Ω} [IsProbabilityMeasure P]
-    (ν : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → S)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+theorem hasLaw_poissonCountingMeasure_disjoint [Countable ι] {κ : Type*} [Fintype κ]
+    {P : Measure Ω}
+    (ν : ι → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → S)}
+    (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {μ : Measure S} (hμ : μ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
@@ -179,8 +179,9 @@ theorem hasLaw_poissonCountingMeasure_disjoint {κ : Type*} [Fintype κ]
       (fun n l => (B n ω).2 l)) (A i))
       (Measure.pi fun i => if μ (A i) = ∞ then Measure.dirac ∞ else
         (Po((μ (A i)).toNNReal)).map (Nat.cast : ℕ → ℝ≥0∞)) P := by
+  have := hB.isProbabilityMeasure
   obtain ⟨hlaws, hind⟩ := iIndepFun_hasLaw_poissonCountingMeasure_apply
-    ν r hBm hB hlaw hμ (M := fun ω => poissonCountingMeasure
+    ν r hB hlaw hμ (M := fun ω => poissonCountingMeasure
       (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) (fun _ => rfl) hA hdisj
   exact (iIndepFun_iff_hasLaw_pi_pi hlaws).1 hind
 
@@ -324,26 +325,56 @@ variable {S : Type*} [MeasurableSpace S]
 
 /-- **Equivalence of constructions (Panchenko, Theorem 2.4).** Two independent-block
 constructions with the same intensity `∑ₙ rₙ νₙ = ∑ₘ r'ₘ ν'ₘ` produce counting measures with
-the same law on the space of measures, even if the decompositions into blocks differ. -/
-theorem identDistrib_poissonCountingMeasure_of_intensity_eq {Ω Ω' : Type*}
-    [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
-    [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
-    (ν : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    (ν' : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → S)} (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+the same law on the space of measures, even if the decompositions into blocks differ. The two
+families of blocks may have different countable index types. -/
+theorem identDistrib_poissonCountingMeasure_of_intensity_eq {ι ι' Ω Ω' : Type*} [Countable ι]
+    [Countable ι'] [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {Q : Measure Ω'}
+    (ν : ι → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    (ν' : ι' → Measure S) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ι' → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → S)} (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    {B' : ℕ → Ω' → ℕ × (ℕ → S)} (hBm' : ∀ n, Measurable (B' n)) (hB' : iIndepFun B' Q)
+    {B' : ι' → Ω' → ℕ × (ℕ → S)} (hB' : iIndepFun B' Q)
     (hlaw' : ∀ n, HasLaw (B' n) (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) Q)
     (hμ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) =
       Measure.sum fun n => (r' n : ℝ≥0∞) • ν' n) :
     IdentDistrib (fun ω => poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l))
       (fun ω => poissonCountingMeasure (fun n => (B' n ω).1) (fun n l => (B' n ω).2 l))
       P Q := by
-  have hM := measurable_poissonCountingMeasure_comp hBm
-  have hM' := measurable_poissonCountingMeasure_comp hBm'
-  refine ⟨hM.aemeasurable, hM'.aemeasurable, ?_⟩
-  refine Measure.map_eq_of_disjoint_eval_eq hM hM' fun κ _ A hA hdisj => ?_
-  rw [(hasLaw_poissonCountingMeasure_disjoint ν r hBm hB hlaw rfl hA hdisj).map_eq,
-    (hasLaw_poissonCountingMeasure_disjoint ν' r' hBm' hB' hlaw' hμ hA hdisj).map_eq]
+  refine ⟨aemeasurable_poissonCountingMeasure_of_hasLaw hlaw,
+    aemeasurable_poissonCountingMeasure_of_hasLaw hlaw', ?_⟩
+  have := hB.isProbabilityMeasure
+  obtain ⟨C, hCm, hC, hlaw, hBC⟩ := exists_measurable_poissonBlocks_ae_eq hB hlaw
+  obtain ⟨C', hCm', hC', hlaw', hBC'⟩ := exists_measurable_poissonBlocks_ae_eq hB' hlaw'
+  rw [Measure.map_congr (hBC.mono fun ω h => show _ = poissonCountingMeasure
+      (fun n => (C n ω).1) (fun n l => (C n ω).2 l) by simp only [h]),
+    Measure.map_congr (hBC'.mono fun ω h => show _ = poissonCountingMeasure
+      (fun n => (C' n ω).1) (fun n l => (C' n ω).2 l) by simp only [h])]
+  refine Measure.map_eq_of_disjoint_eval_eq (measurable_poissonCountingMeasure_comp hCm)
+    (measurable_poissonCountingMeasure_comp hCm') fun κ _ A hA hdisj => ?_
+  rw [(hasLaw_poissonCountingMeasure_disjoint ν r hC hlaw rfl hA hdisj).map_eq,
+    (hasLaw_poissonCountingMeasure_disjoint ν' r' hC' hlaw' hμ hA hdisj).map_eq]
+
+/-- **Mapping theorem in law.** Let `f` map the intensity `∑ₙ rₙ νₙ` of one Poisson process to the
+intensity `∑ₘ r'ₘ ν'ₘ` of another. Then the image of the first counting measure under `f` has the
+law of the second counting measure, on the space of measures. -/
+theorem identDistrib_map_poissonCountingMeasure {ι ι' Ω Ω' T : Type*} [Countable ι]
+    [Countable ι'] [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace T] {P : Measure Ω}
+    {Q : Measure Ω'} {ν : ι → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ι → ℝ≥0}
+    {ν' : ι' → Measure T} [∀ n, IsProbabilityMeasure (ν' n)] {r' : ι' → ℝ≥0}
+    {B : ι → Ω → ℕ × (ℕ → S)} (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    {B' : ι' → Ω' → ℕ × (ℕ → T)} (hB' : iIndepFun B' Q)
+    (hlaw' : ∀ n, HasLaw (B' n) (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) Q)
+    {f : S → T} (hf : Measurable f)
+    (hμ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n).map f =
+      Measure.sum fun n => (r' n : ℝ≥0∞) • ν' n) :
+    IdentDistrib
+      (fun ω => (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)).map f)
+      (fun ω => poissonCountingMeasure (fun n => (B' n ω).1) (fun n l => (B' n ω).2 l)) P Q := by
+  have : ∀ n, IsProbabilityMeasure ((ν n).map f) := fun _ => inferInstance
+  obtain ⟨hC, hClaw⟩ := poissonBlocks_map hB hlaw hf
+  simp only [poissonCountingMeasure_map _ _ hf]
+  exact identDistrib_poissonCountingMeasure_of_intensity_eq _ r ν' r' hC hClaw hB' hlaw'
+    (poissonIntensity_map ν r hf ▸ hμ)
 
 end ProbabilityTheory

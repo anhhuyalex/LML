@@ -26,14 +26,6 @@ namespace SpinGlasses
 
 variable {Ξ : Type*} [MeasurableSpace Ξ]
 
-/-- A finite `a`-th moment, `a > 0`, forces almost sure finiteness (for an almost everywhere
-measurable `S`). -/
-theorem ae_lt_top_of_lintegral_rpow_lt_top {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    {S : Ω → ℝ≥0∞} (hS : AEMeasurable S P) {a : ℝ} (ha : 0 < a)
-    (h : ∫⁻ ω, S ω ^ a ∂P < ∞) : ∀ᵐ ω ∂P, S ω < ∞ := by
-  filter_upwards [ae_lt_top' (hS.pow_const a) h.ne] with ω hω
-  exact (ENNReal.rpow_lt_top_iff_of_pos ha).1 hω
-
 /-- Prepending is jointly measurable, for dependent tuples. -/
 theorem measurable_fin_cons_pair {l : ℕ} {α : Fin (l + 1) → Type*}
     [∀ i, MeasurableSpace (α i)] :
@@ -131,7 +123,7 @@ theorem ae_cascadeMarkedSum_lt_top_ne_zero_and_lintegral_rpow_lt_top {Ω : Type*
     (fun p => hζ0 _) (fun p => hζ1 _) (fun p q h => hmono (Nat.succ_lt_succ h))
     (fun p k => nu (p + 1) k) (fun p k => rate (p + 1) k) (fun p => hmu (p + 1)) ρ
     (fun p => 𝔡 (p + 1)) (fun p => h𝔡 (p + 1)) (fun v => D ⟨v.1 + 1, Fin.cons 0 v.2⟩)
-    (fun v => hDm _) (iIndepFun_cascadeChildData D hD 0) (fun v => hDlaw _) g hg hg0 hgf
+    (fun v => hDm _) (iIndepFun_cascadeChildData D hD 0) (fun v => hDlaw _) g hg
     (ζ 0) (ζ r) (hζ0 0) (hmono Nat.zero_lt_one) (fun hr => by rw [hr])
     (fun k hk => by rw [hk]) hgm
   have hmomσ : ∫⁻ s, cascadeMarkedSum r (fun _ => (0 : ℝ)) g s ^ ζ 0
@@ -140,7 +132,7 @@ theorem ae_cascadeMarkedSum_lt_top_ne_zero_and_lintegral_rpow_lt_top {Ω : Type*
       ((hL0m.pow_const (ζ 0)).aemeasurable)]
     exact hQ
   refine ⟨ae_lt_top_of_lintegral_rpow_lt_top hL0m.aemeasurable (hζ0 0) hmomσ, ?_, hmomσ⟩
-  have hatoms := ae_cascadeData_atoms_pos_finite ζ hζ0 hζ1 nu rate hmu ρ D hDm hDlaw'
+  have hatoms := ae_cascadeData_atoms_pos_finite ζ hζ0 hζ1 nu rate hmu ρ D hDlaw'
   have hgpos : ∀ᵐ ω ∂P, ∀ γ : Fin (r + 1) → ℕ,
       g (D ⟨r + 1, γ⟩ ω) ≠ 0 ∧ g (D ⟨r + 1, γ⟩ ω) ≠ ∞ :=
     ae_all_iff.2 fun γ => ae_of_ae_map (hDm _).aemeasurable

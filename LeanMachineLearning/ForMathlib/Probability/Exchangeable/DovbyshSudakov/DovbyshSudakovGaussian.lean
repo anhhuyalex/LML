@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistribProd
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.StrongLawMixture
@@ -63,12 +64,9 @@ theorem identDistrib_gaussianArray_separately (hR : ∀ l l', Measurable fun ω 
   have hRm : Measurable R := by fun_prop
   set G : (ℕ → ℕ → ℝ) × (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ :=
     fun w i l => ∑ k ∈ range (l + 1), cholInf w.1 l k * w.2 i k with hG
-  have hGm : Measurable G := measurable_pi_iff.2 fun i => measurable_pi_iff.2 fun l =>
-    Finset.measurable_sum _ fun k _ => ((measurable_cholInf l k).comp measurable_fst).mul
-      ((measurable_pi_apply k).comp ((measurable_pi_apply i).comp measurable_snd))
+  have hGm : Measurable G := by fun_prop
   set Arr : (ℕ → ℕ → ℝ) → ℕ × ℕ → ℝ := fun C p => C p.2 p.1 with hArr
-  have hArrm : Measurable Arr :=
-    measurable_pi_iff.2 fun p => (measurable_pi_apply p.1).comp (measurable_pi_apply p.2)
+  have hArrm : Measurable Arr := by fun_prop
   have hsA : ∀ z p, s p z = Arr (G (R z.1, z.2)) p := fun z p => hs p z
   -- row permutation
   have hrow : IdentDistrib (fun z : Ω × (ℕ → ℕ → ℝ) =>
@@ -79,11 +77,9 @@ theorem identDistrib_gaussianArray_separately (hR : ∀ l l', Measurable fun ω 
     · fun_prop
     · filter_upwards [hpsd] with ω hω
       have hm1 : ∀ _ : ℕ, Measurable fun c : ℕ → ℝ => fun l => ∑ k ∈ range (e₁ l + 1),
-          cholInf (R ω) (e₁ l) k * c k := fun _ => measurable_pi_iff.2 fun l =>
-        Finset.measurable_sum _ fun k _ => measurable_const.mul (measurable_pi_apply k)
+          cholInf (R ω) (e₁ l) k * c k := fun _ => by fun_prop
       have hm2 : ∀ _ : ℕ, Measurable fun c : ℕ → ℝ => fun l => ∑ k ∈ range (l + 1),
-          cholInf (fun a b => R ω (e₁ a) (e₁ b)) l k * c k := fun _ => measurable_pi_iff.2 fun l =>
-        Finset.measurable_sum _ fun k _ => measurable_const.mul (measurable_pi_apply k)
+          cholInf (fun a b => R ω (e₁ a) (e₁ b)) l k * c k := fun _ => by fun_prop
       have h1 := Measure.infinitePi_map_pi (μ := fun _ : ℕ => ν)
         (f := fun _ (c : ℕ → ℝ) (l : ℕ) => ∑ k ∈ range (e₁ l + 1), cholInf (R ω) (e₁ l) k * c k)
         hm1
@@ -94,15 +90,11 @@ theorem identDistrib_gaussianArray_separately (hR : ∀ l l', Measurable fun ω 
       rw [h1, h2, map_cholInf_comp_equiv hω e₁]
   -- column permutation
   set X : Ω × (ℕ → ℕ → ℝ) → ℕ → ℕ → ℝ := fun z i l => G (R z.1, z.2) i (e₁ l) with hX
-  have hXm : Measurable X := measurable_pi_iff.2 fun i => measurable_pi_iff.2 fun l =>
-    (measurable_pi_apply (e₁ l)).comp ((measurable_pi_apply i).comp (hGm.comp
-      ((hRm.comp measurable_fst).prodMk measurable_snd)))
+  have hXm : Measurable X := by fun_prop
   set T : Ω × (ℕ → ℕ → ℝ) → Ω × (ℕ → ℕ → ℝ) := fun z => (z.1, z.2 ∘ e₂) with hT
   have hTmp : MeasurePreserving T (P.prod γ) (P.prod γ) :=
-    (MeasurePreserving.id P).prod (Measure.measurePreserving_comp_equiv_infinitePi ν e₂)
-  have hXT : IdentDistrib (X ∘ T) X (P.prod γ) (P.prod γ) := by
-    refine ⟨(hXm.comp hTmp.measurable).aemeasurable, hXm.aemeasurable, ?_⟩
-    rw [← Measure.map_map hXm hTmp.measurable, hTmp.map_eq]
+    (MeasurePreserving.id P).prod (Measure.measurePreserving_comp_infinitePi ν e₂.injective)
+  have hXT : IdentDistrib (X ∘ T) X (P.prod γ) (P.prod γ) := hTmp.identDistrib_comp hXm
   have hcomp : (fun z (p : ℕ × ℕ) => s (e₁ p.1, e₂ p.2) z) = Arr ∘ (X ∘ T) := by
     funext z p
     simp only [hsA, Function.comp_apply, hArr, hX, hT]

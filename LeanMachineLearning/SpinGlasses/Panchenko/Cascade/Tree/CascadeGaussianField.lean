@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeReplicaSum
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.GaussianIBPRandomWeights
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 
 /-!
@@ -16,8 +16,8 @@ Let `ℓ` be an array of i.i.d. standard Gaussians indexed by the vertices `v` o
 children `m` of `v`. The field `g(α) = ∑ᵢ σᵢ ℓ(α|ᵢ, αᵢ)` on the leaves `α : Fin r → ℕ` is a
 centred Gaussian process with covariance `E g(α) g(β) = ∑_{i < α ∧ β} σᵢ²`, because the labels of
 two leaves at level `i` are the same coordinate of `ℓ` exactly when the leaves agree up to and
-including level `i`. With this field the countable Gaussian integration by parts of
-`GaussianIBPCountable.lean` applies to the Gibbs measure of the cascade.
+including level `i`. With this field the Gaussian integration by parts with random weights of
+`GaussianIBPRandomWeights.lean` applies to the Gibbs measure of the cascade.
 -/
 
 @[expose] public section
@@ -159,32 +159,50 @@ theorem isGaussianProcess_leafField_sumElim : IsGaussianProcess (Sum.elim g g) �
   cases s <;> rfl
 
 include hg in
-/-- **Gaussian integration by parts for the Gibbs measure of the cascade, conditionally on the
-weights.** For deterministic positive summable weights `G` on the leaves, the leaf field `g` with
-covariance `Q (α ∧ β)` and a bounded observable `Φ` of replicas,
-`E ⟨Φ g(σ^{r₀})⟩ = E ⟨Φ (∑_r Q(σ^{r₀} ∧ σ^r) - n Q(σ^{r₀} ∧ σ^{n+1}))⟩`. -/
-theorem integral_gibbs_leafField_ibp {R : Type*} [Fintype R] (Q : Fin (r + 1) → ℝ)
+/-- **Gaussian integration by parts for the Gibbs measure of the cascade.** Let the random weights
+`W z` on the leaves be nonnegative, summable and independent of the labels. For the Gibbs weights
+`W z α * exp (g α)`, where the leaf field `g` has the covariance `Q (α ∧ β)`, and a bounded
+observable `Φ` of replicas,
+`E ⟨Φ g(σ^{r₀})⟩ = E ⟨Φ (∑_r Q(σ^{r₀} ∧ σ^r) - n Q(σ^{r₀} ∧ σ^{n+1}))⟩`,
+and both Gibbs averages are integrable. -/
+theorem integral_gibbs_leafField_ibp {R E : Type*} [Fintype R] [MeasurableSpace E] {ρ : Measure E}
+    [IsFiniteMeasure ρ] (Q : Fin (r + 1) → ℝ)
     (hQ : ∀ m, Q m = ∑ i : Fin r, if i.val < m.val then σ i ^ 2 else 0)
-    (G : (Fin r → ℕ) → ℝ) (hG : ∀ a, 0 < G a) (hGs : Summable G) (r₀ : R)
-    (Φ : (R → Fin r → ℕ) → ℝ) {M : ℝ} (hΦ : ∀ τ, |Φ τ| ≤ M) :
-    ∫ ℓ, ∑' τ : R → Fin r → ℕ, (∏ k, G (τ k) * Real.exp (g (τ k) ℓ) /
-          ∑' b, G b * Real.exp (g b ℓ)) * (Φ τ * g (τ r₀) ℓ) ∂μΛ =
-      ∫ ℓ, ∑' τ : Option R → Fin r → ℕ, (∏ o, G (τ o) * Real.exp (g (τ o) ℓ) /
-          ∑' b, G b * Real.exp (g b ℓ)) *
-        (Φ (fun k => τ (some k)) * (∑ k, Q (prefixOverlap (τ (some r₀)) (τ (some k))) -
-          Fintype.card R * Q (prefixOverlap (τ (some r₀)) (τ none)))) ∂μΛ := by
+    {W : E → (Fin r → ℕ) → ℝ} (hWm : ∀ a, Measurable fun z => W z a)
+    (hW : ∀ᵐ z ∂ρ, (∀ a, 0 ≤ W z a) ∧ Summable (W z)) (r₀ : R)
+    {Φ : (R → Fin r → ℕ) → ℝ} {M : ℝ} (hΦ : ∀ τ, |Φ τ| ≤ M) :
+    Integrable (fun p : E × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ) => ∑' τ : R → Fin r → ℕ,
+        (∏ k, W p.1 (τ k) * Real.exp (g (τ k) p.2) / ∑' b, W p.1 b * Real.exp (g b p.2)) *
+          (Φ τ * g (τ r₀) p.2)) (ρ.prod μΛ) ∧
+    Integrable (fun p : E × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ) => ∑' τ : Option R → Fin r → ℕ,
+        (∏ o, W p.1 (τ o) * Real.exp (g (τ o) p.2) / ∑' b, W p.1 b * Real.exp (g b p.2)) *
+          (Φ (fun k => τ (some k)) * (∑ k, Q (prefixOverlap (τ (some r₀)) (τ (some k))) -
+            Fintype.card R * Q (prefixOverlap (τ (some r₀)) (τ none))))) (ρ.prod μΛ) ∧
+    ∫ p, ∑' τ : R → Fin r → ℕ,
+        (∏ k, W p.1 (τ k) * Real.exp (g (τ k) p.2) / ∑' b, W p.1 b * Real.exp (g b p.2)) *
+          (Φ τ * g (τ r₀) p.2) ∂(ρ.prod μΛ) =
+      ∫ p, ∑' τ : Option R → Fin r → ℕ,
+        (∏ o, W p.1 (τ o) * Real.exp (g (τ o) p.2) / ∑' b, W p.1 b * Real.exp (g b p.2)) *
+          (Φ (fun k => τ (some k)) * (∑ k, Q (prefixOverlap (τ (some r₀)) (τ (some k))) -
+            Fintype.card R * Q (prefixOverlap (τ (some r₀)) (τ none)))) ∂(ρ.prod μΛ) := by
+  have hQv : ∀ m, |Q m| ≤ ∑ i : Fin r, σ i ^ 2 := fun m => by
+    rw [hQ, abs_of_nonneg (Finset.sum_nonneg fun i _ => by split_ifs <;> positivity)]
+    exact Finset.sum_le_sum fun i _ => by split_ifs <;> [exact le_rfl; positivity]
   have hcov : ∀ a b, Q (prefixOverlap a b) = ∫ ℓ, g a ℓ * g b ℓ ∂μΛ := fun a b => by
     rw [integral_leafField_mul hg, hQ]
   have hvar : ∀ a, ∫ ℓ, g a ℓ ^ 2 ∂μΛ ≤ ∑ i : Fin r, σ i ^ 2 := fun a => by
-    have e : ∫ ℓ, g a ℓ ^ 2 ∂μΛ = ∫ ℓ, g a ℓ * g a ℓ ∂μΛ := by simp_rw [sq]
-    rw [e, integral_leafField_mul hg]
-    refine Finset.sum_le_sum fun i _ => ?_
-    split_ifs with h
-    · exact le_rfl
-    · exact sq_nonneg (σ i)
-  exact integral_gibbs_replica_average_gaussian_countable (P := μΛ) g g
-    (isGaussianProcess_leafField_sumElim hg) (integral_leafField hg)
-    hvar hvar (fun a b => Q (prefixOverlap a b)) (fun a b => hcov a b) G (fun a => (hG a).le) hGs
-    r₀ Φ hΦ
+    simp_rw [sq (g a _), ← hcov]
+    exact (le_abs_self _).trans (hQv _)
+  have hgm : ∀ a, Measurable (g a) := fun a => by
+    rw [show g a = _ from funext (hg a)]
+    fun_prop
+  have hM : 0 ≤ M := (abs_nonneg _).trans (hΦ fun _ _ => 0)
+  have hgp := isGaussianProcess_leafField hg
+  exact ⟨integrable_prod_gibbs_mul_eval hgp hgm hgm (fun a => (hgp.hasGaussianLaw_eval a).memLp_two)
+      (integral_leafField hg) hvar hvar hWm hW r₀ hM hΦ,
+    integrable_prod_gibbs_of_bound hgm hWm (hW.mono fun _ h => h.1)
+      (mul_nonneg hM (by positivity)) (abs_mul_sum_sub_card_mul_le (fun a b => hQv _) hΦ r₀),
+    integral_prod_gibbs_ibp (isGaussianProcess_leafField_sumElim hg) hgm hgm
+      (integral_leafField hg) (integral_leafField hg) hvar hvar _ hcov hWm hW r₀ hΦ⟩
 
 end SpinGlasses

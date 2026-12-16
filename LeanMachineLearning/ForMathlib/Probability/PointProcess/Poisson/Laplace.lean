@@ -42,9 +42,10 @@ universe u
 
 namespace ProbabilityTheory
 
-variable {S : Type*} [MeasurableSpace S] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-  {ν : ℕ → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ℕ → ℝ≥0}
-  {B : ℕ → Ω → ℕ × (ℕ → S)}
+variable {ι S : Type*} [Countable ι] [MeasurableSpace S]
+  {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  {ν : ι → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ι → ℝ≥0}
+  {B : ι → Ω → ℕ × (ℕ → S)}
 
 /-- **Laplace functional of a Poisson process.** Let `M` be the counting measure of a Poisson
 process with intensity `Λ = ∑ₙ rₙ νₙ`. For every measurable `f` with values in `[0, ∞]`,
@@ -63,29 +64,29 @@ theorem lintegral_exp_neg_lintegral_poissonCountingMeasure (hB : iIndepFun B P)
   have hjoint : HasLaw (fun ω n => B n ω) (Measure.infinitePi fun n =>
       Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P :=
     hB.hasLaw_infinitePi hlaw (aemeasurable_pi_iff.2 fun n => (hlaw n).aemeasurable)
-  have hpart : ∀ K : ℕ, ∫⁻ ω, EReal.exp (-((∑ n ∈ Finset.range K,
+  have hpart : ∀ K : Finset ι, ∫⁻ ω, EReal.exp (-((∑ n ∈ K,
       ∑ l ∈ Finset.range (B n ω).1, f ((B n ω).2 l) : ℝ≥0∞) : EReal)) ∂P =
-      EReal.exp (-((∑ n ∈ Finset.range K, ∫⁻ s, (1 - EReal.exp (-(f s : EReal)))
+      EReal.exp (-((∑ n ∈ K, ∫⁻ s, (1 - EReal.exp (-(f s : EReal)))
         ∂((r n : ℝ≥0∞) • ν n) : ℝ≥0∞) : EReal)) := fun K => by
-    have h := hjoint.lintegral_comp (f := fun q => ∏ n ∈ Finset.range K,
+    have h := hjoint.lintegral_comp (f := fun q => ∏ n ∈ K,
       EReal.exp (-((∑ l ∈ Finset.range (q n).1, f ((q n).2 l) : ℝ≥0∞) : EReal)))
       (Finset.measurable_prod _ fun n _ => he.comp (measurable_pi_apply n)).aemeasurable
-    simp_rw [EReal.exp_neg_coe_sum (Finset.range K)]
-    exact (h.trans (lintegral_prod_infinitePi _ _ fun _ => he)).trans 
+    simp_rw [EReal.exp_neg_coe_sum K]
+    exact (h.trans (lintegral_prod_infinitePi _ _ fun _ => he)).trans
       (Finset.prod_congr rfl fun n _ => lintegral_exp_neg_sum_poisson_infinitePi (ν n) (r n) hf)
   simp_rw [lintegral_poissonCountingMeasure_eq_tsum_sum _ _ hf, lintegral_sum_measure]
-  refine tendsto_nhds_unique (tendsto_lintegral_exp_neg_sum_range fun n =>
+  refine tendsto_nhds_unique (tendsto_lintegral_exp_neg_sum fun n =>
     hT.comp_aemeasurable (hlaw n).aemeasurable) ?_
   simp only [hpart]
-  exact (EReal.continuous_exp_neg_coe.tendsto _).comp (ENNReal.tendsto_nat_tsum _)
+  exact (EReal.continuous_exp_neg_coe.tendsto _).comp CompleteLattice.summable.hasSum
 
 /-- **A random measure with independent Poisson counts is a Poisson process.** If the counts
 `M(A)` have the law `Po(Λ(A))` (the point mass at `∞` if `Λ(A) = ∞`), and the counts of finitely
 many disjoint sets are independent, then `M` has the law of the counting measure of independent
 blocks with intensity `Λ = ∑ₙ rₙ νₙ`. -/
 theorem identDistrib_poissonCountingMeasure_of_counts {S : Type u} [MeasurableSpace S]
-    {ν : ℕ → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {B : ℕ → Ω → ℕ × (ℕ → S)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    {ν : ι → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {B : ι → Ω → ℕ × (ℕ → S)}
+    (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {Λ : Measure S} (hΛ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) = Λ)
     {Ω' : Type*} [MeasurableSpace Ω'] {Q : Measure Ω'} {M : Ω' → Measure S} (hM : Measurable M)
@@ -98,10 +99,13 @@ theorem identDistrib_poissonCountingMeasure_of_counts {S : Type u} [MeasurableSp
   have := hB.isProbabilityMeasure
   have : IsProbabilityMeasure Q := (hind PEmpty (fun i => i.elim) (fun i => i.elim)
     (fun i => i.elim)).isProbabilityMeasure
-  have hMB := measurable_poissonCountingMeasure_comp hBm
-  refine ⟨hM.aemeasurable, hMB.aemeasurable, ?_⟩
-  refine Measure.map_eq_of_disjoint_eval_eq hM hMB fun κ _ A hA hdisj => ?_
-  rw [(hasLaw_poissonCountingMeasure_disjoint ν r hBm hB hlaw hΛ.symm hA hdisj).map_eq]
+  refine ⟨hM.aemeasurable, aemeasurable_poissonCountingMeasure_of_hasLaw hlaw, ?_⟩
+  obtain ⟨C, hCm, hC, hlaw, hBC⟩ := exists_measurable_poissonBlocks_ae_eq hB hlaw
+  rw [Measure.map_congr (hBC.mono fun ω h => show _ = poissonCountingMeasure
+    (fun n => (C n ω).1) (fun n l => (C n ω).2 l) by simp only [h])]
+  refine Measure.map_eq_of_disjoint_eval_eq hM (measurable_poissonCountingMeasure_comp hCm)
+    fun κ _ A hA hdisj => ?_
+  rw [(hasLaw_poissonCountingMeasure_disjoint ν r hC hlaw hΛ.symm hA hdisj).map_eq]
   exact ((iIndepFun_iff_hasLaw_pi_pi fun i => hcount (A i) (hA i)).1 (hind κ A hA hdisj)).map_eq
 
 /-! ### Independent marks of an enumerated process -/
@@ -128,16 +132,16 @@ private lemma lintegral_exp_neg_tsum_infinitePi {T : Type*} [MeasurableSpace T] 
     ∫⁻ y, EReal.exp (-((∑' i, F (x i, y i) : ℝ≥0∞) : EReal)) ∂Measure.infinitePi (fun _ : ℕ => τ) =
       EReal.exp (-((∑' i, G (x i) : ℝ≥0∞) : EReal)) := by
   have hFi : ∀ i, Measurable fun y => F (x i, y) := fun i => hF.comp measurable_prodMk_left
-  refine tendsto_nhds_unique (tendsto_lintegral_exp_neg_sum_range fun i =>
+  refine tendsto_nhds_unique (tendsto_lintegral_exp_neg_sum fun i =>
     ((hFi i).comp (measurable_pi_apply i)).aemeasurable) ?_
-  have hpart : ∀ K : ℕ, ∫⁻ y, EReal.exp (-((∑ i ∈ Finset.range K, F (x i, y i) : ℝ≥0∞) : EReal))
+  have hpart : ∀ K : Finset ℕ, ∫⁻ y, EReal.exp (-((∑ i ∈ K, F (x i, y i) : ℝ≥0∞) : EReal))
       ∂Measure.infinitePi (fun _ : ℕ => τ) =
-      EReal.exp (-((∑ i ∈ Finset.range K, G (x i) : ℝ≥0∞) : EReal)) := fun K => by
+      EReal.exp (-((∑ i ∈ K, G (x i) : ℝ≥0∞) : EReal)) := fun K => by
     simp_rw [EReal.exp_neg_coe_sum, hG]
     exact lintegral_prod_infinitePi (fun _ : ℕ => τ) _ fun i =>
       EReal.measurable_exp_neg_coe_comp (hFi i)
   simp only [hpart]
-  exact (EReal.continuous_exp_neg_coe.tendsto _).comp (ENNReal.tendsto_nat_tsum _)
+  exact (EReal.continuous_exp_neg_coe.tendsto _).comp CompleteLattice.summable.hasSum
 
 /-- Integrating over the marks: `∫ (1 - exp(-F)) d(Λ ⊗ τ) = ∫ (1 - exp(-G)) dΛ` if
 `exp(-G(x)) = E exp(-F(x, Y))`. -/
@@ -209,8 +213,9 @@ theorem map_tsum_marks_eq_map_lintegral {T : Type*} [MeasurableSpace T] {τ : Me
       (fun ω => poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) Q P)
     (hY : HasLaw (fun ω i => Y i ω) (Measure.infinitePi fun _ : ℕ => τ) Q)
     (hξY : IndepFun (fun ω i => ξ i ω) (fun ω i => Y i ω) Q)
-    {Ω'' : Type*} [MeasurableSpace Ω''] {R : Measure Ω''} {ν' : ℕ → Measure (S × T)}
-    [∀ n, IsProbabilityMeasure (ν' n)] {r' : ℕ → ℝ≥0} {C : ℕ → Ω'' → ℕ × (ℕ → S × T)}
+    {Ω'' : Type*} [MeasurableSpace Ω''] {R : Measure Ω''} {κ : Type*} [Countable κ]
+    {ν' : κ → Measure (S × T)} [∀ n, IsProbabilityMeasure (ν' n)] {r' : κ → ℝ≥0}
+    {C : κ → Ω'' → ℕ × (ℕ → S × T)}
     (hC : iIndepFun C R)
     (hClaw : ∀ n, HasLaw (C n) (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) R)
     (hν' : (Measure.sum fun n => (r' n : ℝ≥0∞) • ν' n) =
@@ -225,8 +230,8 @@ theorem map_tsum_marks_eq_map_lintegral {T : Type*} [MeasurableSpace T] {τ : Me
     AEMeasurable.tsum fun i => hF.comp_aemeasurable ((hξ i).aemeasurable.prodMk (hYi i))
   have hCm : AEMeasurable (fun ω => ∫⁻ p, F p ∂poissonCountingMeasure (fun n => (C n ω).1)
       (fun n l => (C n ω).2 l)) R :=
-    ((Measure.measurable_lintegral hF).comp measurable_poissonCountingMeasure).comp_aemeasurable
-      (f := fun ω n => C n ω) (aemeasurable_pi_iff.2 fun n => (hClaw n).aemeasurable)
+    (Measure.measurable_lintegral hF).comp_aemeasurable
+      (aemeasurable_poissonCountingMeasure_of_hasLaw hClaw)
   have := (Measure.isProbabilityMeasure_map_iff hSm).2 ‹_›
   have := (Measure.isProbabilityMeasure_map_iff hCm).2 ‹_›
   refine Measure.ext_of_lintegral_exp_neg_nat_mul fun n => ?_

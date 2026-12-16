@@ -16,7 +16,8 @@ public import Mathlib.Topology.UniformSpace.UniformConvergence
 If `F i x` is within `ε i → 0` of `A x` for all `x`, and each `F i` converges (along `l`) to `L i`,
 then in a complete space `L i` converges (along `p`) to some `ℓ`, and `A x` converges (along `l`) to
 the same `ℓ`.  Unlike `TendstoUniformly.tendsto_of_eventually_tendsto`, the limit `ℓ` of `L` is not
-assumed: it is produced, since `dist (L i) (L j) ≤ ε i + ε j` makes `L` Cauchy.
+assumed: it is produced, since `A` is Cauchy along `l`. The general statement, in a complete uniform
+space, is `exists_tendsto_of_tendstoUniformlyOnFilter`.
 
 In `SpinGlasses/Panchenko/Foundations/ThermodynamicLimit.lean`, `i` is the inverse temperature
 `β → ∞`, `x` the system size `N → ∞`, `F β N = F_N(β) / β` the normalized free energy,
@@ -27,34 +28,51 @@ In `SpinGlasses/Panchenko/Foundations/ThermodynamicLimit.lean`, `i` is the inver
 
 open Filter Topology
 
-/-- **Interchange of limits for a uniformly approximated family** in a complete space. -/
+/-- **Interchange of two limits** (Moore–Osgood) in a complete uniform space. If `F i → A` along
+`p`, uniformly along `l`, and `F i` tends to `L i` along `l` for `p`-almost every `i`, then `A` and
+`L` converge to the same limit. The existence of the limit is part of the conclusion. -/
+theorem exists_tendsto_of_tendstoUniformlyOnFilter {ι α E : Type*} [UniformSpace E]
+    [CompleteSpace E]
+    {p : Filter ι} [p.NeBot] {l : Filter α} [l.NeBot] {F : ι → α → E} {L : ι → E} {A : α → E}
+    (hF : TendstoUniformlyOnFilter F A p l) (hL : ∀ᶠ i in p, Tendsto (F i) l (𝓝 (L i))) :
+    ∃ ℓ, Tendsto A l (𝓝 ℓ) ∧ Tendsto L p (𝓝 ℓ) := by
+  have hA : Cauchy (l.map A) := by
+    refine ⟨inferInstance, fun V hV => ?_⟩
+    obtain ⟨W, hW, hWs, hWV⟩ := comp_comp_symm_mem_uniformity_sets hV
+    obtain ⟨pa, hpa, pb, hpb, hab⟩ := eventually_prod_iff.1 (hF W hW)
+    obtain ⟨i, hi, hLi⟩ := (hpa.and hL).exists
+    have hC := hLi.cauchy_map.2 hW
+    rw [prod_map_map_eq] at hC ⊢
+    have h2 := hpb.prod_mk hpb
+    rw [Filter.mem_map] at hC ⊢
+    filter_upwards [hC, h2] with z h1 h2
+    exact hWV ⟨F i z.2, ⟨F i z.1, hab hi h2.1, h1⟩, hWs.symm _ _ (hab hi h2.2)⟩
+  obtain ⟨ℓ, hℓ⟩ := CompleteSpace.complete hA
+  refine ⟨ℓ, hℓ, ?_⟩
+  rw [Uniform.tendsto_nhds_right, tendsto_def]
+  intro V hV
+  obtain ⟨W, hW, hWs, hWV⟩ := comp_comp_symm_mem_uniformity_sets hV
+  obtain ⟨pa, hpa, pb, hpb, hab⟩ := eventually_prod_iff.1 (hF W hW)
+  filter_upwards [hpa, hL] with i hi hLi
+  have h1 := (Uniform.tendsto_nhds_right.1 hLi) hW
+  have h2 := (Uniform.tendsto_nhds_right.1 (show Tendsto A l (𝓝 ℓ) from hℓ)) hW
+  have h1' : ∀ᶠ x in l, (L i, F i x) ∈ W := h1
+  have h2' : ∀ᶠ x in l, (ℓ, A x) ∈ W := h2
+  obtain ⟨x, hx1, hx2, hx3⟩ := (h1'.and (h2'.and hpb)).exists
+  exact hWV ⟨F i x, ⟨A x, hx2, hab hi hx3⟩, hWs.symm _ _ hx1⟩
+
+/-- **Interchange of limits for a uniformly approximated family** in a complete space, with an
+explicit error bound. -/
 theorem exists_tendsto_of_dist_le_of_tendsto {ι α E : Type*} [PseudoMetricSpace E] [CompleteSpace E]
     {p : Filter ι} [p.NeBot] {l : Filter α} [l.NeBot] {F : ι → α → E} {L : ι → E} {A : α → E}
     {ε : ι → ℝ} (hε : Tendsto ε p (𝓝 0)) (hF : ∀ᶠ i in p, ∀ x, dist (F i x) (A x) ≤ ε i)
     (hL : ∀ᶠ i in p, Tendsto (F i) l (𝓝 (L i))) :
     ∃ ℓ, Tendsto A l (𝓝 ℓ) ∧ Tendsto L p (𝓝 ℓ) := by
-  have hdist : ∀ i j, (∀ x, dist (F i x) (A x) ≤ ε i) → (∀ x, dist (F j x) (A x) ≤ ε j) →
-      Tendsto (F i) l (𝓝 (L i)) → Tendsto (F j) l (𝓝 (L j)) → dist (L i) (L j) ≤ ε i + ε j :=
-    fun i j hi hj hLi hLj => le_of_tendsto (hLi.dist hLj) (Eventually.of_forall fun x =>
-      (dist_triangle_right _ _ (A x)).trans (add_le_add (hi x) (hj x)))
-  have hcauchy : Cauchy (p.map L) := by
-    refine Metric.cauchy_iff.2 ⟨inferInstance, fun δ hδ => ?_⟩
-    have hS : ∀ᶠ i in p, ε i < δ / 2 ∧ (∀ x, dist (F i x) (A x) ≤ ε i) ∧
-        Tendsto (F i) l (𝓝 (L i)) :=
-      ((hε.eventually (gt_mem_nhds (half_pos hδ))).and hF).and hL |>.mono fun i h =>
-        ⟨h.1.1, h.1.2, h.2⟩
-    refine ⟨L '' {i | ε i < δ / 2 ∧ (∀ x, dist (F i x) (A x) ≤ ε i) ∧
-      Tendsto (F i) l (𝓝 (L i))}, image_mem_map hS, ?_⟩
-    rintro _ ⟨i, ⟨hi, hFi, hLi⟩, rfl⟩ _ ⟨j, ⟨hj, hFj, hLj⟩, rfl⟩
-    exact (hdist i j hFi hFj hLi hLj).trans_lt (by linarith)
-  obtain ⟨ℓ, hℓ⟩ := CompleteSpace.complete hcauchy
-  refine ⟨ℓ, ?_, hℓ⟩
-  have hunif : TendstoUniformly F A p := by
-    refine Metric.tendstoUniformly_iff.2 fun δ hδ => ?_
-    filter_upwards [hF, hε.eventually (gt_mem_nhds hδ)] with i hi hεi x
-    rw [dist_comm]
-    exact (hi x).trans_lt hεi
-  exact hunif.tendsto_of_eventually_tendsto hL hℓ
+  refine exists_tendsto_of_tendstoUniformlyOnFilter
+    (TendstoUniformly.tendstoUniformlyOnFilter (Metric.tendstoUniformly_iff.2 fun δ hδ => ?_)
+      |>.mono_right le_top) hL
+  filter_upwards [hF, hε.eventually (gt_mem_nhds hδ)] with i hi hεi x
+  rw [dist_comm]; exact (hi x).trans_lt hεi
 
 /-- **Interchange of limits when the limit of the approximating family is known** (the
 three-epsilon argument). If for every large `i` the quantity `a i x` is asymptotically (along `l`)

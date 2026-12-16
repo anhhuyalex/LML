@@ -117,7 +117,7 @@ theorem exists_integral_exp_mul_abs_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 
       calc ∑ i', ∏ m, f m (σ i' m) ≤ ∑ i' : ι, |∏ m, f m (σ i' m)| :=
           Finset.sum_le_sum fun _ _ => le_abs_self _
         _ ≤ ∑ _i' : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i' _ => abs_prod_le_pow_card_of_abs_le hb (σ i')
+          Finset.sum_le_sum fun i' _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
         _ = _ := by simp
     exact add_le_add h0 h1 |>.trans_eq (zero_add _)
   have hmap : ((Measure.pi fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 w).tilted U).map

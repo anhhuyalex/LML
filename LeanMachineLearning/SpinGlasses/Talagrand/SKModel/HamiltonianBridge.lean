@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedShift
@@ -56,8 +57,8 @@ theorem skPair_gram (hN : 0 < N) (σ τ : Fin N → ℤˣ) :
         ((τ p.val.2 : ℤ) : ℝ))) = 2 / N * (((σ p.val.1 : ℤ) : ℝ) * ((τ p.val.1 : ℤ) : ℝ) *
           (((σ p.val.2 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ))) := by
     intro p
-    have : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ := by
-      rw [← mul_inv, Real.mul_self_sqrt hNpos.le]
+    have : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
+      Real.inv_sqrt_mul_self hNpos.le
     calc _ = (Real.sqrt 2 * Real.sqrt 2) * ((Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹) *
           (((σ p.val.1 : ℤ) : ℝ) * ((τ p.val.1 : ℤ) : ℝ) *
           (((σ p.val.2 : ℤ) : ℝ) * ((τ p.val.2 : ℤ) : ℝ))) := by ring
@@ -91,7 +92,7 @@ theorem map_skHamiltonian_eq_pair (hN : 0 < N) :
           q.1 p * (((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + q.2 ()) := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have hcard : Fintype.card (Fin N) = N := Fintype.card_fin N
-  have hgram := map_eq_map_dotProduct_prod
+  have hgram := identDistrib_dotProduct_prod
     (P := Measure.pi fun _ : Fin N => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (X := fun σ G => H G σ)
     (fun (σ : Fin N → ℤˣ) (p : FinPairs N) => Real.sqrt 2 * (Real.sqrt N)⁻¹ *
@@ -103,7 +104,7 @@ theorem map_skHamiltonian_eq_pair (hN : 0 < N) :
       have := skPair_gram hN σ τ
       simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, mul_one] at this ⊢
       linarith)
-  rw [hgram]
+  rw [hgram.map_eq]
   congr 1
   funext q σ
   simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, one_mul, Finset.mul_sum]

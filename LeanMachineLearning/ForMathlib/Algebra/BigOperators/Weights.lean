@@ -27,6 +27,7 @@ identities in the weakest ring class their proofs need.
 ## Main declarations
 
 * `Weights.sq_sum_mul_le_sum_mul_sq`: Jensen, `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²`.
+* `Weights.sum_mul_pos`: an average of positive numbers is positive.
 * `Weights.sq_sum_mul_eq`: `(∑ₐ wₐ fₐ)² = ∑ₐ ∑ᵦ wₐ wᵦ fₐ fᵦ`.
 * `Weights.sum_sum_mul_centered`: two replicas of a centred function average to zero.
 * `Weights.sum_mul_const_of_sum_eq_one`, `Weights.sum_mul_mul_const`,
@@ -49,6 +50,15 @@ variable {α : Type*} [Fintype α]
 section LinearOrderedCommRing
 
 variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- A weighted average of positive numbers is positive: if `w ≥ 0` and `∑ w = 1` on a finite set
+`t`, and `f > 0` on `t`, then `∑_{a ∈ t} wₐ fₐ > 0`. -/
+theorem sum_mul_pos {κ : Type*} {t : Finset κ} {w f : κ → R} (hw : ∀ a ∈ t, 0 ≤ w a)
+    (hw1 : ∑ a ∈ t, w a = 1) (hf : ∀ a ∈ t, 0 < f a) : 0 < ∑ a ∈ t, w a * f a := by
+  obtain ⟨a, ha, h⟩ := Finset.exists_lt_of_sum_lt (s := t) (f := fun _ => (0 : R)) (g := w)
+    (by simp [hw1])
+  exact Finset.sum_pos' (fun b hb => mul_nonneg (hw b hb) (hf b hb).le)
+    ⟨a, ha, mul_pos h (hf a ha)⟩
 
 /-- **Jensen for a (sub-)probability vector:** `(∑ₐ wₐ fₐ)² ≤ ∑ₐ wₐ fₐ²` when `w ≥ 0` and
 `∑ w ≤ 1`, in any linearly ordered commutative ring. -/

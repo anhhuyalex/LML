@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.Rademacher
 public import Mathlib.Analysis.Convex.Measure
@@ -202,8 +203,7 @@ private theorem evariance_le_integral_limsup_sq_of_midpoint_gap_truncate
   let g : E → ℝ := fun x => truncate((M : ℝ), f, x)
   let F (n : ℕ) (x : E) := cutoff((n : ℝ), x) * g x
   have hg : LocallyLipschitz g := (hf.const_min _).const_max _
-  have hgM (x : E) : |g x| ≤ M :=
-    abs_le.mpr ⟨le_max_left _ _, max_le (neg_le_self M.coe_nonneg) (min_le_left _ _)⟩
+  have hgM (x : E) : |g x| ≤ M := abs_max_neg_min_left_le M.coe_nonneg _
   have hφ₀ (n : ℕ) (x : E) : 0 ≤ cutoff((n : ℝ), x) := le_max_left _ _
   have hφ₁ (n : ℕ) (x : E) : cutoff((n : ℝ), x) ≤ 1 := max_le zero_le_one (min_le_left _ _)
   have hFM (n : ℕ) (x : E) : ‖F n x‖ ≤ M := by
@@ -288,8 +288,7 @@ private theorem exists_seq_lipschitzWith_eventuallyEq
   let F (n : ℕ) (x : E) := cutoff((n : ℝ), x) * g n x
   have hFn (n : ℕ) : ∃ K, LipschitzWith K (F n) := by
     have hgn : LocallyLipschitz (g n) := (hf.const_min _).const_max _
-    have hn (x : E) : |g n x| ≤ (n : ℝ≥0) :=
-      abs_le.mpr ⟨le_max_left _ _, max_le (neg_le_self (Nat.cast_nonneg n)) (min_le_left _ _)⟩
+    have hn (x : E) : |g n x| ≤ (n : ℝ≥0) := abs_max_neg_min_left_le n.cast_nonneg _
     exact exists_lipschitzWith_cutoff_mul hgn _ hn
   refine ⟨F, hFn, fun x => ?_⟩
   filter_upwards [eventually_cutoff_mul_eq g x, eventually_truncate_eq hf.continuous.continuousAt]

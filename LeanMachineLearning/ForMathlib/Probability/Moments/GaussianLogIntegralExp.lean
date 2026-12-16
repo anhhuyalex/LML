@@ -78,10 +78,11 @@ theorem IsGaussianProcess.exists_seq_ae_tendsto_log_sum_exp [NeZero G]
         (𝓝 (Real.log (∫ s, Real.exp (g s ω) ∂G))) := by
   have hP := hg.isProbabilityMeasure
   have hi := (hg.ae_integrable_exp_and_integrable_integral_exp (G := G) hgm hv).1
-  obtain ⟨c, hc⟩ := exists_seq_ae_tendsto_mul_sum P G (Ψ := fun ω s => Real.exp (g s ω))
+  obtain ⟨c, hc⟩ := exists_seq_ae_tendsto_smul_sum P G (Ψ := fun ω s => Real.exp (g s ω))
     ((hgm.comp measurable_swap).exp) hi
   refine ⟨c, fun n => Real.log (G.real Set.univ / (n + 1 : ℕ)), ?_⟩
   filter_upwards [hi, hc] with ω hω hlim
+  simp only [smul_eq_mul] at hlim
   have hM : 0 < G.real Set.univ := measureReal_univ_pos
   refine (((tendsto_add_atTop_iff_nat 1).2 hlim).log (integral_exp_pos hω).ne').congr fun n => ?_
   have hp : 0 < G.real Set.univ / (n + 1 : ℕ) := by positivity

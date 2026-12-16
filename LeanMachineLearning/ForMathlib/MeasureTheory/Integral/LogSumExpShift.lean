@@ -62,11 +62,10 @@ variable {α S : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure 
 
 omit [Nonempty S] in
 theorem integrable_log_sum_exp_add (hg : Integrable g μ) (y : S → ℝ) :
-    Integrable (fun a => Real.log (∑ s, Real.exp (g a s + y s))) μ := by
-  have h := integrable_log_sum_exp (β := 1) (H := fun a s => g a s + y s) fun s =>
+    Integrable (fun a => Real.log (∑ s, Real.exp (g a s + y s))) μ :=
+  integrable_log_sum_exp fun s =>
     ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : S => ℝ) s).integrable_comp hg).add
       (integrable_const _)
-  simpa only [one_mul] using h
 
 omit [IsFiniteMeasure μ] in
 theorem aestronglyMeasurable_softmax (hg : AEStronglyMeasurable g μ) (y : S → ℝ) (s : S) :

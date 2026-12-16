@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import Mathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.IdentDistrib
 
 /-!
 # The law of a Gaussian family depends only on its Gram matrix
@@ -23,9 +24,9 @@ A centered Gaussian vector is determined in law by its covariance matrix
 * `ProbabilityTheory.integral_comp_comp_eq_integral_multivariateGaussian`: for a subfamily
   `(X (j l))_l` of a centered Gaussian family, expectations are Gaussian integrals against
   `multivariateGaussian 0 (𝔼 X (j l) X (j l'))`;
-* `ProbabilityTheory.integral_comp_eq_integral_dotProduct`: for measurable `f`,
-  `𝔼 f (X) = 𝔼 f (a ⬝ᵥ ξ)` (and the matching `integrable_comp_iff_dotProduct`);
-* `ProbabilityTheory.integral_comp_eq_integral_dotProduct_prod`: the same for two independent
+* `ProbabilityTheory.identDistrib_dotProduct_family`: `X` and `r ↦ a r ⬝ᵥ ξ` are identically
+  distributed, so integrals and integrability of measurable functions of them agree;
+* `ProbabilityTheory.identDistrib_dotProduct_prod`: the same for two independent
   blocks `(u, v) ~ 𝒩(0,1)^{K₁} ⊗ 𝒩(0,1)^{K₂}` and `r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v`, with Gram matrix
   `a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s`.
 
@@ -149,42 +150,19 @@ theorem map_dotProduct_pi_gaussianReal_of_dotProduct_self {a : K → ℝ} (ha : 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 
 /-- **Gram transfer.**  If `X` is a centered Gaussian family with `𝔼 X r X s = a r ⬝ᵥ a s`, then
-it has the law of the linear forms `r ↦ a r ⬝ᵥ ξ` of i.i.d. standard Gaussians. -/
-theorem map_eq_map_dotProduct_family {X : A → Ω → ℝ} (a : A → K → ℝ)
+it has the law of the linear forms `r ↦ a r ⬝ᵥ ξ` of i.i.d. standard Gaussians.  Composing with a
+measurable `f` (`IdentDistrib.comp`) gives equality of the integrals and equivalence of the
+integrability of `f X` and `f (r ↦ a r ⬝ᵥ ξ)`. -/
+theorem identDistrib_dotProduct_family {X : A → Ω → ℝ} (a : A → K → ℝ)
     (hX : HasGaussianLaw (fun ω r => X r ω) P) (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
     (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a r ⬝ᵥ a s) :
-    P.map (fun ω r => X r ω) =
-      (Measure.pi fun _ : K => gaussianReal 0 1).map (fun ξ r => a r ⬝ᵥ ξ) :=
-  map_eq_of_integral_mul_eq (Y := fun r ξ => a r ⬝ᵥ ξ) hX (hasGaussianLaw_dotProduct_family a)
-    hX0 (fun _ => integral_dotProduct_pi_gaussianReal _)
+    IdentDistrib (fun ω r => X r ω) (fun (ξ : K → ℝ) r => a r ⬝ᵥ ξ) P
+      (Measure.pi fun _ : K => gaussianReal 0 1) where
+  aemeasurable_fst := hX.aemeasurable
+  aemeasurable_snd := (hasGaussianLaw_dotProduct_family a).aemeasurable
+  map_eq := map_eq_of_integral_mul_eq (Y := fun r ξ => a r ⬝ᵥ ξ) hX
+    (hasGaussianLaw_dotProduct_family a) hX0 (fun _ => integral_dotProduct_pi_gaussianReal _)
     fun r s => (hcov r s).trans (integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _).symm
-
-/-- **Gram transfer, integrals:** for measurable `f`, valued in any real Banach space,
-`𝔼 f (X) = 𝔼 f (r ↦ a r ⬝ᵥ ξ)` whenever `X` is a centered Gaussian family with Gram matrix
-`a r ⬝ᵥ a s`. -/
-theorem integral_comp_eq_integral_dotProduct {X : A → Ω → ℝ} (a : A → K → ℝ)
-    (hX : HasGaussianLaw (fun ω r => X r ω) P) (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a r ⬝ᵥ a s) {f : (A → ℝ) → E} (hf : Measurable f) :
-    ∫ ω, f (fun r => X r ω) ∂P =
-      ∫ ξ, f (fun r => a r ⬝ᵥ ξ) ∂(Measure.pi fun _ : K => gaussianReal 0 1) := by
-  have h := map_eq_map_dotProduct_family a hX hX0 hcov
-  have h1 := integral_map hX.aemeasurable hf.aestronglyMeasurable
-  rw [← h1, h, integral_map (hasGaussianLaw_dotProduct_family a).aemeasurable
-    hf.aestronglyMeasurable]
-
-omit [NormedSpace ℝ E] in
-/-- **Gram transfer, integrability**, for `f` valued in any second-countable normed group. -/
-theorem integrable_comp_iff_dotProduct {X : A → Ω → ℝ} (a : A → K → ℝ)
-    (hX : HasGaussianLaw (fun ω r => X r ω) P) (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a r ⬝ᵥ a s) {f : (A → ℝ) → E} (hf : Measurable f) :
-    Integrable (fun ω => f (fun r => X r ω)) P ↔
-      Integrable (fun ξ => f (fun r => a r ⬝ᵥ ξ)) (Measure.pi fun _ : K => gaussianReal 0 1) := by
-  have h := map_eq_map_dotProduct_family a hX hX0 hcov
-  have h1 := integrable_map_measure (g := f) hf.aestronglyMeasurable hX.aemeasurable
-  have h2 := integrable_map_measure (g := f) hf.aestronglyMeasurable
-    (hasGaussianLaw_dotProduct_family a).aemeasurable
-  rw [h] at h1
-  exact h1.symm.trans h2
 
 end DotProduct
 
@@ -209,29 +187,25 @@ theorem measurable_dotProduct_prod (a₁ : A → K₁ → ℝ) (a₂ : A → K�
 
 /-- **Gram transfer, two independent blocks:** a centered Gaussian family `X` with
 `𝔼 X r X s = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s` has the law of
-`r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v` for independent `u ~ 𝒩(0,1)^{K₁}`, `v ~ 𝒩(0,1)^{K₂}`. -/
-theorem map_eq_map_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ → ℝ) (a₂ : A → K₂ → ℝ)
+`r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v` for independent `u ~ 𝒩(0,1)^{K₁}`, `v ~ 𝒩(0,1)^{K₂}`.  This is
+`identDistrib_dotProduct_family` for the concatenated coefficient vectors. -/
+theorem identDistrib_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ → ℝ) (a₂ : A → K₂ → ℝ)
     (hX : HasGaussianLaw (fun ω r => X r ω) P) (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
     (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s) :
-    P.map (fun ω r => X r ω) =
+    IdentDistrib (fun ω r => X r ω)
+      (fun (q : (K₁ → ℝ) × (K₂ → ℝ)) r => a₁ r ⬝ᵥ q.1 + a₂ r ⬝ᵥ q.2) P
       ((Measure.pi fun _ : K₁ => gaussianReal 0 1).prod
-        (Measure.pi fun _ : K₂ => gaussianReal 0 1)).map
-          (fun q r => a₁ r ⬝ᵥ q.1 + a₂ r ⬝ᵥ q.2) := by
-  rw [map_eq_map_dotProduct_family (fun r => Sum.elim (a₁ r) (a₂ r)) hX hX0
-    (fun r s => by
-      rw [hcov r s]
-      simp [dotProduct, Fintype.sum_sum_type])]
-  have hmp := measurePreserving_sumPiEquivProdPi_symm
-    (X := fun _ : K₁ ⊕ K₂ => ℝ) (fun _ => gaussianReal 0 1)
-  have hg : Measurable fun (ξ : K₁ ⊕ K₂ → ℝ) (r : A) => Sum.elim (a₁ r) (a₂ r) ⬝ᵥ ξ := by
-    refine measurable_pi_iff.2 fun r => ?_
-    simp only [dotProduct]
-    fun_prop
-  rw [← hmp.map_eq, Measure.map_map hg (MeasurableEquiv.measurable _)]
+        (Measure.pi fun _ : K₂ => gaussianReal 0 1)) := by
+  refine (identDistrib_dotProduct_family (fun r => Sum.elim (a₁ r) (a₂ r)) hX hX0 fun r s => by
+    rw [hcov r s]; simp [dotProduct, Fintype.sum_sum_type]).trans ?_
+  have hmp := measurePreserving_sumPiEquivProdPi (fun _ : K₁ ⊕ K₂ => gaussianReal 0 1)
+  have hm := measurable_dotProduct_prod a₁ a₂
+  refine ⟨(hasGaussianLaw_dotProduct_family fun r => Sum.elim (a₁ r) (a₂ r)).aemeasurable,
+    hm.aemeasurable, ?_⟩
+  rw [← hmp.map_eq, Measure.map_map hm hmp.measurable]
   congr 1
   funext ξ r
-  simp only [Function.comp_apply, sumElim_dotProduct_comp]
-  rfl
+  exact sumElim_dotProduct_comp (a₁ r) (a₂ r) ξ
 
 /-- **Finite Gaussian two-block rotation.**  A coordinatewise linear combination of two
 independent standard Gaussian vectors has the same law as a scaled standard Gaussian vector
@@ -268,8 +242,8 @@ theorem map_pi_gaussianReal_scale_eq_prod_linear_combo
       simpa [pow_two] using h
     · have hji : j ≠ i := Ne.symm hij
       simp [δ, hji]
-  have hmap := map_eq_map_dotProduct_prod (fun i k => a * δ i k) (fun i k => b * δ i k)
-    hX hX0 hcov
+  have hmap := (identDistrib_dotProduct_prod (fun i k => a * δ i k) (fun i k => b * δ i k)
+    hX hX0 hcov).map_eq
   simpa only [X, hdot] using hmap
 
 /-- **Finite Gaussian two-block rotation, integral form.**  Any measurable observable, valued in
@@ -292,41 +266,6 @@ theorem integral_pi_gaussianReal_scale_eq_prod_linear_combo
   rw [← integral_map hscale.aemeasurable hf.aestronglyMeasurable,
     map_pi_gaussianReal_scale_eq_prod_linear_combo a b c h,
     integral_map hcombo.aemeasurable hf.aestronglyMeasurable]
-
-/-- **Gram transfer, integrals, two independent blocks:** for measurable `f`, valued in any real
-Banach space, `𝔼 f (X) = 𝔼 f (r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v)`. -/
-theorem integral_comp_eq_integral_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ → ℝ)
-    (a₂ : A → K₂ → ℝ) (hX : HasGaussianLaw (fun ω r => X r ω) P)
-    (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s) {f : (A → ℝ) → E}
-    (hf : Measurable f) :
-    ∫ ω, f (fun r => X r ω) ∂P =
-      ∫ q, f (fun r => a₁ r ⬝ᵥ q.1 + a₂ r ⬝ᵥ q.2)
-        ∂((Measure.pi fun _ : K₁ => gaussianReal 0 1).prod
-          (Measure.pi fun _ : K₂ => gaussianReal 0 1)) := by
-  rw [← integral_map hX.aemeasurable hf.aestronglyMeasurable,
-    map_eq_map_dotProduct_prod a₁ a₂ hX hX0 hcov,
-    integral_map (measurable_dotProduct_prod a₁ a₂).aemeasurable hf.aestronglyMeasurable]
-
-omit [NormedSpace ℝ E] in
-/-- **Gram transfer, integrability, two independent blocks**, for `f` valued in any
-second-countable normed group. -/
-theorem integrable_comp_iff_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ → ℝ)
-    (a₂ : A → K₂ → ℝ) (hX : HasGaussianLaw (fun ω r => X r ω) P)
-    (hX0 : ∀ r, ∫ ω, X r ω ∂P = 0)
-    (hcov : ∀ r s, ∫ ω, X r ω * X s ω ∂P = a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s) {f : (A → ℝ) → E}
-    (hf : Measurable f) :
-    Integrable (fun ω => f (fun r => X r ω)) P ↔
-      Integrable (fun q => f (fun r => a₁ r ⬝ᵥ q.1 + a₂ r ⬝ᵥ q.2))
-        ((Measure.pi fun _ : K₁ => gaussianReal 0 1).prod
-          (Measure.pi fun _ : K₂ => gaussianReal 0 1)) := by
-  have h1 := integrable_map_measure (g := f) hf.aestronglyMeasurable hX.aemeasurable
-  have h2 := integrable_map_measure (g := f)
-    (μ := (Measure.pi fun _ : K₁ => gaussianReal 0 1).prod
-      (Measure.pi fun _ : K₂ => gaussianReal 0 1)) hf.aestronglyMeasurable
-    (measurable_dotProduct_prod a₁ a₂).aemeasurable
-  rw [map_eq_map_dotProduct_prod a₁ a₂ hX hX0 hcov] at h1
-  exact h1.symm.trans h2
 
 end Prod
 

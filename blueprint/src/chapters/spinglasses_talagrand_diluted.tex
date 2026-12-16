@@ -705,13 +705,12 @@ equivalence with the single Poisson number $M$ (the exercise itself) is Theorem~
 \end{remark}
 
 \begin{lemma}[Finite families of independent Poisson blocks, equality of the clouds in law]\label{lem:sg-tal:poisson-finite-blocks}
-  \lean{ProbabilityTheory.identDistrib_sum_poissonBlocks, ProbabilityTheory.exists_padded_poissonBlocks,
-    ProbabilityTheory.iIndepFun_dite_const}
+  \lean{ProbabilityTheory.identDistrib_poissonCountingMeasure_of_intensity_eq}
   \leanok
   \uses{thm:sg:poisson-equivalence}
-\talsource{Appendix on Poisson processes (the superposition and splitting properties used for Exercise~6.2.3); Panchenko, Theorem~2.4 for the countable form}
-Let $S$ be a measurable space, $C$ and $C'$ finite types, $\mu_c$ ($c\in C$) and $\mu'_{c'}$ ($c'\in C'$) probability measures on $S$, and $r_c,r'_{c'}\ge0$.
-On a probability space $\Omega$ let $X_c=(N_c,(x_{c,l})_{l\ge0})$ ($c\in C$) be independent measurable random elements with law
+\talsource{Appendix on Poisson processes (the superposition and splitting properties used for Exercise~6.2.3); Panchenko, Theorem~2.4}
+Let $S$ be a measurable space, $C$ and $C'$ finite sets, $\mu_c$ ($c\in C$) and $\mu'_{c'}$ ($c'\in C'$) probability measures on $S$, and $r_c,r'_{c'}\ge0$.
+On a probability space $\Omega$ let $X_c=(N_c,(x_{c,l})_{l\ge0})$ ($c\in C$) be independent random elements with law
 $\mathrm{Po}(r_c)\otimes\mu_c^{\otimes\mathbb N}$, and on a probability space $\Omega'$ let $X'_{c'}$ ($c'\in C'$) be independent with law
 $\mathrm{Po}(r'_{c'})\otimes(\mu'_{c'})^{\otimes\mathbb N}$. If $\sum_cr_c\mu_c=\sum_{c'}r'_{c'}\mu'_{c'}$ as measures on $S$, then the random measures
 $\sum_{c}\sum_{l<N_c}\delta_{x_{c,l}}$ and $\sum_{c'}\sum_{l<N'_{c'}}\delta_{x'_{c',l}}$ have the same law (as random elements of the space of measures
@@ -720,14 +719,7 @@ on $S$).
 
 \begin{proof}
   \leanok
-\uses{thm:sg:poisson-equivalence}
-(1) If $S$ is empty the space of measures on $S$ has one point and there is nothing to prove. (2) Let $K=\#C$ and fix a bijection $C\simeq\{0,\dots,K-1\}$ and
-a point $s_0\in S$. Extend the family $(X_c)$ to $\mathbb N$ by the constant block $(0,(s_0)_l)$ for the indices $n\ge K$. Constant blocks are independent of everything,
-so the extended family is independent (\texttt{iIndepFun\_dite\_const}); the constant block has law $\mathrm{Po}(0)\otimes\delta_{s_0}^{\otimes\mathbb N}$, so the extended family is an
-independent block family with rates $r_n=r_c$ ($n<K$) and $r_n=0$ ($n\ge K$) and sampling laws $\mu_n=\mu_c$ resp.\ $\delta_{s_0}$ (\texttt{exists\_padded\_poissonBlocks}). (3) The intensity
-$\sum_nr_n\mu_n$ of the extended family is $\sum_cr_c\mu_c$, because the padded terms are $0\cdot\delta_{s_0}=0$, and its counting measure
-$\sum_n\sum_{l<N_n}\delta_{x_{n,l}}$ is $\sum_c\sum_{l<N_c}\delta_{x_{c,l}}$, because the padded blocks have no points. (4) Do the same for the primed family and apply
-Theorem~\ref{thm:sg:poisson-equivalence} to the two extended families, whose intensities agree by hypothesis.
+This is Theorem~\ref{thm:sg:poisson-equivalence}, which holds for countable index sets and in particular for finite ones.
 \end{proof}
 
 \begin{theorem}[Exercise 6.2.3: a single Poisson number of uniform clauses is the per-clause model]\label{thm:sg-tal:uniform-clauses-equivalence}
@@ -2024,7 +2016,7 @@ $|bX|<1$ a.s.
   \lean{MeasureTheory.gibbsWeight_nonneg_sum_eq_one, MeasureTheory.log_sum_exp_add_sub,
     MeasureTheory.integral_log_sum_mul_exp_log_mul_product,
     MeasureTheory.abs_sum_mul_prod_le_prod, MeasureTheory.abs_sum_mul_mul_prod_erase_le_prod,
-    MeasureTheory.abs_prod_le_prod, MeasureTheory.sum_mul_pos_of_pos,
+    MeasureTheory.abs_prod_le_prod, Weights.sum_mul_pos,
     MeasureTheory.abs_log_sum_mul_le, MeasureTheory.one_add_mul_sum_eq,
     MeasureTheory.integrable_log_one_add_mul_sum, MeasureTheory.measurePreserving_map_snd_prod,
     MeasureTheory.integrable_log_one_add_mul_prod_sum, Finset.prod_sum_mul_eq_sum_prod_mul_prod,
@@ -2143,7 +2135,7 @@ repository's \texttt{dilutedEnergy} model; both are recorded in the plan.
 \end{remark}
 
 \begin{theorem}[Theorem~6.5.1 in the interpolation presentation]\label{thm:sg-tal:diluted-franz-leone-formal}
-  \lean{MeasureTheory.Measure.map_infinitePi_comp_injective, SpinGlasses.siteFreeEnergy,
+  \lean{MeasureTheory.Measure.map_infinitePi_infinitePi_of_inj, SpinGlasses.siteFreeEnergy,
     SpinGlasses.log_sum_exp_cloudEnergy_eq_sum, SpinGlasses.abs_log_sum_exp_range_le,
     SpinGlasses.integrable_log_sum_exp_range, SpinGlasses.abs_integral_log_sum_exp_range_le,
     SpinGlasses.integral_log_sum_exp_cloudEnergy_zero, SpinGlasses.franzLeone_free_energy_le}
@@ -4484,7 +4476,7 @@ agrees with the one built from $\omega_1$ glued to a default.
 \end{proof}
 
 \begin{theorem}[Proposition 6.4.4 in the diluted model]\label{thm:sg-tal:replica-symmetric-prop-644-model}
-  \lean{SpinGlasses.abs_max_neg_one_min_one_sub_le, SpinGlasses.abs_max_neg_one_min_one_le,
+  \lean{SpinGlasses.abs_max_neg_one_min_one_sub_le, abs_max_neg_min_left_le,
     SpinGlasses.removedSitesField, SpinGlasses.exists_label_of_not_mem_removedSitesBad,
     SpinGlasses.sum_abs_removedSitesField_sub_le, SpinGlasses.measurable_removedSitesField,
     SpinGlasses.removedSitesBlocks, SpinGlasses.edist_removedSitesField_le_two,
@@ -4610,8 +4602,7 @@ with $\bar Y$ the clamp of $Y$ to $[-1,1]$, and $|F_\ell|=\sum_{I\cap A=\{\ell\}
 \end{proof}
 
 \begin{lemma}[Given the counts, the magnetizations are independent fields]\label{lem:sg-tal:replica-symmetric-fibre-law}
-  \lean{MeasureTheory.Measure.map_infinitePi_comp_injective_family,
-    MeasureTheory.Measure.map_pi_comp_injective, MeasureTheory.Measure.map_pi_group,
+  \lean{MeasureTheory.Measure.map_pi_comp_injective, MeasureTheory.Measure.map_pi_group,
     MeasureTheory.Measure.map_pi_group_map, SpinGlasses.map_pi_termsCavityField_equiv,
     SpinGlasses.map_pi_termsCavityField_group, SpinGlasses.measurable_termsCavityField_group_data,
     SpinGlasses.map_dilutedCavityField_eq_map_pi_termsCavityField,
@@ -4626,7 +4617,7 @@ Let $\nu$ have $\nu\circ\theta^{-1}$ invariant under permutations of the slots (
 \end{lemma}
 
 \begin{proof}
-1. The marks of the terms $\tau_j=\tau(I,a)$ are selected from the i.i.d. array along the injection $j\mapsto(I,a)$ and the means $\bar Y_{\beta(j,k)}$ along the injection $\beta$: the marginal of an independent family along an injection is the independent family of the selected coordinates (\texttt{map\_infinitePi\_comp\_injective\_family}, \texttt{map\_pi\_comp\_injective}). The clamp does not change a product of laws concentrated on $[-1,1]$ (\texttt{map\_pi\_clamp\_eq}). 2. Regrouping the pair (mark, row of means) of each term turns the two independent families into one i.i.d. family of pairs (\texttt{map\_pi\_prod\_infinitePi\_curry\_general}). 3. The slot permutation $\sigma_j$ acts on each coordinate as a measurable map of the parameter; by \texttt{hperm} it does not change the law $\nu\circ\theta^{-1}$ of the parameter, so the family $(s\mapsto\theta_{\tau_j}(s\circ\sigma_j))_j$ has the same law as $(\theta_{\tau_j})_j$ (coordinatewise images of a product measure, \texttt{Measure.pi\_map\_pi}); this is the only use of the symmetry of $\theta$. 4. Grouping the terms by the removed site $\ell$: functions of disjoint groups of the coordinates of a finite product measure are independent with their individual laws (\texttt{map\_pi\_group\_map}, from \texttt{infinitePi\_map\_piCurry}), and the law of the field of a group does not depend on the enumeration of the terms (Lemma~\ref{lem:sg-tal:replica-symmetric-terms-field-props}(i)), so it is that of $|F_\ell|$ terms. 5. For fixed $r$, the field $\mathrm{diluted\_cavity\_field}(\theta,r,t,X)$ with $t\sim\nu^{\mathbb N}$ and $X\sim\mu^{\mathbb N\times\mathbb N}$ only reads the first $r$ marks and rows, which by the same injective marginals form a finite i.i.d. family (\texttt{map\_dilutedCavityField\_eq\_map\_pi\_termsCavityField}). Comparing 4 and 5 gives the claim, with $|F_\ell|=r_\ell$ by Lemma~\ref{lem:sg-tal:replica-symmetric-w-terms}.
+1. The marks of the terms $\tau_j=\tau(I,a)$ are selected from the i.i.d. array along the injection $j\mapsto(I,a)$ and the means $\bar Y_{\beta(j,k)}$ along the injection $\beta$: the marginal of an independent family along an injection is the independent family of the selected coordinates (\texttt{map\_infinitePi\_infinitePi\_of\_inj} in Mathlib, \texttt{map\_pi\_comp\_injective}). The clamp does not change a product of laws concentrated on $[-1,1]$ (\texttt{map\_pi\_clamp\_eq}). 2. Regrouping the pair (mark, row of means) of each term turns the two independent families into one i.i.d. family of pairs (\texttt{map\_pi\_prod\_infinitePi\_curry\_general}). 3. The slot permutation $\sigma_j$ acts on each coordinate as a measurable map of the parameter; by \texttt{hperm} it does not change the law $\nu\circ\theta^{-1}$ of the parameter, so the family $(s\mapsto\theta_{\tau_j}(s\circ\sigma_j))_j$ has the same law as $(\theta_{\tau_j})_j$ (coordinatewise images of a product measure, \texttt{Measure.pi\_map\_pi}); this is the only use of the symmetry of $\theta$. 4. Grouping the terms by the removed site $\ell$: functions of disjoint groups of the coordinates of a finite product measure are independent with their individual laws (\texttt{map\_pi\_group\_map}, from \texttt{infinitePi\_map\_piCurry}), and the law of the field of a group does not depend on the enumeration of the terms (Lemma~\ref{lem:sg-tal:replica-symmetric-terms-field-props}(i)), so it is that of $|F_\ell|$ terms. 5. For fixed $r$, the field $\mathrm{diluted\_cavity\_field}(\theta,r,t,X)$ with $t\sim\nu^{\mathbb N}$ and $X\sim\mu^{\mathbb N\times\mathbb N}$ only reads the first $r$ marks and rows, which by the same injective marginals form a finite i.i.d. family (\texttt{map\_dilutedCavityField\_eq\_map\_pi\_termsCavityField}). Comparing 4 and 5 gives the claim, with $|F_\ell|=r_\ell$ by Lemma~\ref{lem:sg-tal:replica-symmetric-w-terms}.
 \end{proof}
 
 \begin{lemma}[Mixtures over a countable index and their transport cost]\label{lem:sg-tal:replica-symmetric-mixture-fibres}
@@ -5705,7 +5696,7 @@ Let $\nu_\omega=\mu_0e^{E_\omega}/Z_\omega$ be Gibbs probability measures with a
 \end{proof}
 
 \begin{theorem}[Lemma 6.7.7, conditional form (6.184)]\label{thm:sg-tal:convex-overlap-fluctuation}
-  \lean{SpinGlasses.abs_prod_le_pow_card_of_abs_le, SpinGlasses.integral_sq_sub_integral_gibbs_overlap_le}
+  \lean{Finset.abs_prod_le_pow_card, SpinGlasses.integral_sq_sub_integral_gibbs_overlap_le}
   \leanok
   \uses{thm:sg-tal:convex-gibbs-mean-fluctuation, lem:sg-tal:convex-overlap-tilted-variance}
 \talsource{Section~6.7, Lemma~6.7.7, (6.184), source lines 15321--15329}
@@ -5893,11 +5884,11 @@ Let $Y$ be a Polish metric space with $\mathrm{edist}\le D<\infty$. If $\mu_i\to
     MeasureTheory.ext_of_integral_prod_eq_of_isTight}
   \leanok
 \talsource{Section~6.7, proof of Theorem~6.7.13, (6.224)--(6.226) (source lines 15866--15897)}
-Let $Y$ be a metric space and $g_f:Y\to[-1,1]$ continuous ($f\in\mathfrak F$) separating the points of $Y$. If two tight probability measures $\nu,\nu'$ satisfy $\int\prod_{s}g_{f_s}\,d\nu=\int\prod_sg_{f_s}\,d\nu'$ for every finite list $(f_s)$, then $\nu=\nu'$.
+Let $Y$ be a metric space and $g_f:Y\to[-1,1]$ continuous ($f\in\mathfrak F$) separating the points of $Y$. If two tight finite measures $\nu,\nu'$ satisfy $\int\prod_{s}g_{f_s}\,d\nu=\int\prod_sg_{f_s}\,d\nu'$ for every finite list $(f_s)$, then $\nu=\nu'$.
 \end{theorem}
 
 \begin{proof}
-1. The identity of the integrals extends to the linear span of the products, that is to the algebra $\mathcal A$ generated by the $g_f$ (products of lists are closed under concatenation; elements are bounded, hence integrable). 2. Let $\varphi$ be continuous with $|\varphi|\le1$ and $\varepsilon\in(0,1]$. Take compact $K$ with $\nu(K^c),\nu'(K^c)\le\varepsilon$. By the Stone--Weierstrass theorem on $K$ (the restriction of $\mathcal A$ separates the points of $K$) there is $\psi\in\mathcal A$ with $|\psi-\varphi|<\varepsilon$ on $K$. 3. Let $M$ bound $|\psi|$ and $p$ a polynomial within $\varepsilon$ of the clamp $t\mapsto\max(-1,\min(1,t))$ on $[-M,M]$ (Weierstrass). Then $b=p\circ\psi\in\mathcal A$, $|b|\le1+\varepsilon$ everywhere and $|b-\varphi|\le2\varepsilon$ on $K$. The clamp is the device that replaces the book's countable family and (6.226): it keeps the approximant bounded independently of $K$. 4. Hence $|\int\varphi\,d\nu-\int b\,d\nu|\le2\varepsilon+3\nu(K^c)\le5\varepsilon$, the same for $\nu'$, and $\int b\,d\nu=\int b\,d\nu'$; so the integrals of every bounded continuous function agree and $\nu=\nu'$ (Mathlib's \texttt{ext\_of\_forall\_integral\_eq\_of\_IsFiniteMeasure}).
+1. The identity of the integrals extends to the linear span of the products, that is to the algebra $\mathcal A$ generated by the $g_f$ (products of lists are closed under concatenation; elements are bounded, hence integrable). 2. Let $\varphi$ be continuous with $|\varphi|\le1$ and $\varepsilon\in(0,1]$. Take compact $K$ with $\nu(K^c),\nu'(K^c)\le\varepsilon$. By the Stone--Weierstrass theorem on $K$ (the restriction of $\mathcal A$ separates the points of $K$) there is $\psi\in\mathcal A$ with $|\psi-\varphi|<\varepsilon$ on $K$. 3. Let $M$ bound $|\psi|$ and $p$ a polynomial within $\varepsilon$ of the clamp $t\mapsto\max(-1,\min(1,t))$ on $[-M,M]$ (Weierstrass). Then $b=p\circ\psi\in\mathcal A$, $|b|\le1+\varepsilon$ everywhere and $|b-\varphi|\le2\varepsilon$ on $K$. The clamp is the device that replaces the book's countable family and (6.226): it keeps the approximant bounded independently of $K$. 4. Hence $|\int\varphi\,d\nu-\int b\,d\nu|\le2\varepsilon\,\nu(Y)+3\nu(K^c)\le(2\nu(Y)+3)\varepsilon$, the same for $\nu'$, and $\int b\,d\nu=\int b\,d\nu'$; so the integrals of every bounded continuous function agree and $\nu=\nu'$ (Mathlib's \texttt{ext\_of\_forall\_integral\_eq\_of\_IsFiniteMeasure}).
 \end{proof}
 
 \begin{theorem}[Theorem 6.7.13, abstract form (6.220)]\label{thm:sg-tal:tail-moment-limit}

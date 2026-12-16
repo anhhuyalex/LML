@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 public import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+public import Mathlib.Probability.IdentDistrib
 
 /-!
 # Gram–de Finetti arrays
@@ -25,7 +26,8 @@ elementary properties of the array, and the converse of the theorem, for an arbi
 * `ProbabilityTheory.measurable_gramArray`: the array is a measurable function of the family.
 * `ProbabilityTheory.posSemidef_gramArray`: its finite submatrices are positive semidefinite if
   `a ≥ 0`.
-* `ProbabilityTheory.map_gramArray_bind_comp_equiv`,
+* `ProbabilityTheory.map_gramArray_bind_comp_injective`,
+  `ProbabilityTheory.identDistrib_gramArray_comp_injective`,
   `ProbabilityTheory.ae_posSemidef_map_gramArray_bind`: for a sample of a random measure the law of
   the array is weakly exchangeable and is carried by the positive semidefinite arrays.
 -/
@@ -70,13 +72,27 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {η : Ω → Measure
 
 /-- **Converse of the Dovbysh–Sudakov theorem, exchangeability.**  If `x` is an i.i.d. sample from a
 random probability measure `η` on `H × ℝ`, the law of the array `⟪h l, h l'⟫ + δ_{l, l'} a l` is
-invariant under simultaneous permutations of the rows and columns. -/
-theorem map_gramArray_bind_comp_equiv (hη : Measurable η) (e : ι ≃ ι) :
-    ((P.bind fun ω => Measure.infinitePi fun _ : ι => η ω).map fun x => GramArray[x]).map
-        (fun A l l' => A (e l) (e l')) =
+invariant under simultaneous permutations of the rows and columns.  More generally, the sub-array
+along an injection `b : ι → κ` of index types has the law of the array indexed by `ι`. -/
+theorem map_gramArray_bind_comp_injective {κ : Type*} [DecidableEq κ] (hη : Measurable η)
+    {b : ι → κ} (hb : Function.Injective b) :
+    ((P.bind fun ω => Measure.infinitePi fun _ : κ => η ω).map fun x => GramArray[x]).map
+        (fun A l l' => A (b l) (b l')) =
       (P.bind fun ω => Measure.infinitePi fun _ : ι => η ω).map fun x => GramArray[x] :=
-  Measure.map_array_comp_equiv (Measure.bind_infinitePi_map_comp_equiv hη e) measurable_gramArray
-    fun x l l' => by simp
+  (Measure.measurePreserving_array_comp (Measure.measurePreserving_comp_bind_infinitePi hη hb)
+    measurable_gramArray measurable_gramArray fun x l l' => by simp [hb.eq_iff]).map_eq
+
+/-- The statement of `map_gramArray_bind_comp_injective` for the array as a random variable on the
+space of samples. -/
+theorem identDistrib_gramArray_comp_injective {κ : Type*} [DecidableEq κ] (hη : Measurable η)
+    {b : ι → κ} (hb : Function.Injective b) :
+    IdentDistrib (fun (x : κ → H × ℝ) (l l' : ι) => (fun l l' => GramArray[x] l l') (b l) (b l'))
+      (fun x => GramArray[x]) (P.bind fun ω => Measure.infinitePi fun _ : κ => η ω)
+      (P.bind fun ω => Measure.infinitePi fun _ : ι => η ω) := by
+  have hm : Measurable fun x : κ → H × ℝ => GramArray[x] := measurable_gramArray
+  have hb' : Measurable fun (A : κ → κ → ℝ) (l l' : ι) => A (b l) (b l') := by fun_prop
+  exact ⟨(hb'.comp hm).aemeasurable, measurable_gramArray.aemeasurable,
+    (Measure.map_map hb' hm).symm.trans (map_gramArray_bind_comp_injective hη hb)⟩
 
 /-- **Converse of the Dovbysh–Sudakov theorem, positivity.**  If `x` is an i.i.d. sample from a
 random probability measure `η` on `H × ℝ` with `a ≥ 0` almost surely, the array

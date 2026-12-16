@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
@@ -30,45 +31,58 @@ namespace SpinGlasses
 
 section MixedPSpin
 
-variable {ι : Type*} [Fintype ι] [Nonempty ι] [DecidableEq ι] {β : ℕ → ℝ}
-  (H : (∀ p : ℕ, (Fin p → ι) → ℝ) → (ι → ℤˣ) → ℝ)
-  (hH : ∀ g σ, H g σ = ∑' p, β p * ((Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) *
-    ∑ idx, g p idx * ∏ k, ((σ (idx k) : ℤ) : ℝ)))
+variable {ι : Type*} [Fintype ι] [Nonempty ι] {β : ℕ → ℝ} {S : Type*} (v : S → ι → ℝ)
+  (H : (∀ p : ℕ, (Fin p → ι) → ℝ) → S → ℝ)
+  (hH : ∀ g s, H g s = ∑' p, β p * ((Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) *
+    ∑ idx, g p idx * ∏ k, v s (idx k)))
   (hβ0 : β 0 = 0) (hβ : Summable fun p => |β p|)
 
 include hH hβ0 hβ
 
-omit [DecidableEq ι] in
-/-- The variance of the mixed Hamiltonian at a hypercube point is `N ξ(1)`, `ξ(1) = ∑ₚ β_p²`: the
-self-overlap is `1`. -/
-theorem integral_mixedPSpin_sq (σ : ι → ℤˣ) :
-    ∫ g, H g σ ^ 2 ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι =>
+/-- The variance of the mixed Hamiltonian at a configuration with `‖v s‖² ≤ N` is at most `N ξ(1)`,
+`ξ(1) = ∑ₚ β_p²`. -/
+theorem integral_mixedPSpin_sq_le {s : S} (hs : v s ⬝ᵥ v s ≤ Fintype.card ι) :
+    ∫ g, H g s ^ 2 ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι =>
+      gaussianReal 0 1) ≤ Fintype.card ι * ∑' p, β p ^ 2 := by
+  have hR := abs_inv_mul_dotProduct_le_one_of_dotProduct_self_le _ _ hs hs
+  simp only [sq (H _ s), integral_mixedPSpin_mul_mixedPSpin v H hH hβ0 hβ hs hs]
+  refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
+  refine (summable_sq_mul_pow_of_summable_abs hβ hR).tsum_le_tsum (fun p => ?_)
+    (hβ.of_abs.pow two_pos)
+  exact mul_le_of_le_one_right (sq_nonneg _)
+    ((le_abs_self _).trans ((abs_pow _ _).trans_le (pow_le_one₀ (abs_nonneg _) hR)))
+
+/-- The variance of the mixed Hamiltonian at a configuration with `‖v s‖² = N`, in particular at a
+point of the hypercube, is `N ξ(1)`, `ξ(1) = ∑ₚ β_p²`: the self-overlap is `1`. -/
+theorem integral_mixedPSpin_sq {s : S} (hs : v s ⬝ᵥ v s = Fintype.card ι) :
+    ∫ g, H g s ^ 2 ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι =>
       gaussianReal 0 1) = Fintype.card ι * ∑' p, β p ^ 2 := by
-  have h := integral_mixedPSpin_hypercube_mul_mixedPSpin_hypercube H hH hβ0 hβ σ σ
-  have hself := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ))
-    fun i => units_cast_sq (σ i)
-  rw [show (fun g => H g σ ^ 2) = fun g => H g σ * H g σ from funext fun g => sq (H g σ), h,
-    hself]
-  simp
+  simp only [sq (H _ s), integral_mixedPSpin_mul_mixedPSpin v H hH hβ0 hβ hs.le hs.le, hs,
+    inv_mul_cancel₀ (Nat.cast_ne_zero.2 Fintype.card_ne_zero : (Fintype.card ι : ℝ) ≠ 0), one_pow,
+    mul_one]
+
+variable [Fintype S] [Nonempty S] (hv : ∀ s, v s ⬝ᵥ v s ≤ Fintype.card ι)
+
+include hv
 
 /-- **The free energy of the mixed `p`-spin model is sub-Gaussian**: `X_N - 𝔼 X_N` with
-`X_N = N⁻¹ log Z_N`, `Z_N = ∑_σ exp (H_N(σ))`, is sub-Gaussian with parameter `2 ξ(1) / N`,
+`X_N = N⁻¹ log Z_N`, `Z_N = ∑_s exp (H_N(s))`, is sub-Gaussian with parameter `2 ξ(1) / N`,
 `ξ(1) = ∑ₚ β_p²`.  This is `hasSubgaussianMGF_log_sum_exp` rescaled by `N⁻¹`
 (`HasSubgaussianMGF.const_mul`). -/
 theorem mixedPSpin_free_energy_hasSubgaussianMGF :
     HasSubgaussianMGF
-      (fun g => (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ, Real.exp (H g σ)) -
-        (Fintype.card ι : ℝ)⁻¹ * ∫ g', Real.log (∑ σ, Real.exp (H g' σ))
+      (fun g => (Fintype.card ι : ℝ)⁻¹ * Real.log (∑ s, Real.exp (H g s)) -
+        (Fintype.card ι : ℝ)⁻¹ * ∫ g', Real.log (∑ s, Real.exp (H g' s))
           ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι => gaussianReal 0 1))
       (2 * (∑' p, β p ^ 2) / Fintype.card ι).toNNReal
       (Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι => gaussianReal 0 1) := by
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hξ : 0 ≤ ∑' p, β p ^ 2 := tsum_nonneg fun _ => sq_nonneg _
   have hc : 0 ≤ 2 * (∑' p, β p ^ 2) / Fintype.card ι := by positivity
-  have key := (hasSubgaussianMGF_log_sum_exp (mixedPSpin_hasGaussianLaw H hH hβ0 hβ)
-    (fun σ => (mixedPSpin_hypercube_hyps H hH hβ0 hβ σ).1)
-    (integral_mixedPSpin_eq_zero H hH hβ0 hβ) (v := Fintype.card ι * ∑' p, β p ^ 2)
-    (fun σ => (integral_mixedPSpin_sq H hH hβ0 hβ σ).le) (fun _ => 0)).const_mul
+  have key := (hasSubgaussianMGF_log_sum_exp (mixedPSpin_hasGaussianLaw v H hH hβ0 hβ hv)
+    (mixedPSpin_measurable v H hH) (fun s => integral_mixedPSpin_eq_zero v H hH hβ0 hβ (hv s))
+    (v := Fintype.card ι * ∑' p, β p ^ 2)
+    (fun s => integral_mixedPSpin_sq_le v H hH hβ0 hβ (hv s)) (fun _ => 0)).const_mul
     (Fintype.card ι : ℝ)⁻¹
   simp only [add_zero] at key
   convert key using 1
@@ -82,18 +96,18 @@ theorem mixedPSpin_free_energy_hasSubgaussianMGF :
     field_simp
 
 /-- **Concentration of the free energy of the mixed `p`-spin model**
-([Panchenko, 2013, Eq. (1.42)]): for `X_N = N⁻¹ log Z_N`, `Z_N = ∑_σ exp (H_N(σ))`,
+([Panchenko, 2013, Eq. (1.42)]): for `X_N = N⁻¹ log Z_N`, `Z_N = ∑_s exp (H_N(s))`,
 `ℙ(|X_N - 𝔼 X_N| ≥ x) ≤ 2 exp (-N x² / (4 ξ(1)))`, `ξ(1) = ∑ₚ β_p²`. -/
 theorem mixedPSpin_free_energy_concentration {x : ℝ} (hx : 0 ≤ x) :
     (Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι => gaussianReal 0 1).real
-      {g | x ≤ |(Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ, Real.exp (H g σ)) -
-        (Fintype.card ι : ℝ)⁻¹ * ∫ g', Real.log (∑ σ, Real.exp (H g' σ))
+      {g | x ≤ |(Fintype.card ι : ℝ)⁻¹ * Real.log (∑ s, Real.exp (H g s)) -
+        (Fintype.card ι : ℝ)⁻¹ * ∫ g', Real.log (∑ s, Real.exp (H g' s))
           ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι => gaussianReal 0 1)|} ≤
       2 * Real.exp (-(Fintype.card ι : ℝ) * x ^ 2 / (4 * ∑' p, β p ^ 2)) := by
   have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
   have hξ : 0 ≤ ∑' p, β p ^ 2 := tsum_nonneg fun _ => sq_nonneg _
   have hc : 0 ≤ 2 * (∑' p, β p ^ 2) / Fintype.card ι := by positivity
-  refine ((mixedPSpin_free_energy_hasSubgaussianMGF H hH hβ0 hβ).measureReal_abs_ge_le
+  refine ((mixedPSpin_free_energy_hasSubgaussianMGF v H hH hβ0 hβ hv).measureReal_abs_ge_le
     hx).trans_eq ?_
   rw [Real.coe_toNNReal _ hc]
   rcases eq_or_ne (∑' p, β p ^ 2) 0 with h0 | h0
@@ -102,19 +116,19 @@ theorem mixedPSpin_free_energy_concentration {x : ℝ} (hx : 0 ≤ x) :
     field_simp
     ring
 
-/-- **Variance of the free energy of the mixed `p`-spin model:** `Var(X_N) ≤ 2 ξ(1) / N`
-(the book has the constant `8`). -/
+/-- **Variance of the free energy of the mixed `p`-spin model:** `𝔼 (X_N - 𝔼 X_N)² ≤ ξ(1) / N`
+(the book has the constant `8`). The constant `1` comes from the Gaussian Poincaré inequality
+(`variance_log_sum_exp_le_of_hasGaussianLaw`). -/
 theorem mixedPSpin_free_energy_variance_le :
-    ∫ g, ((Fintype.card ι : ℝ)⁻¹ * Real.log (∑ σ, Real.exp (H g σ)) -
-        (Fintype.card ι : ℝ)⁻¹ * ∫ g', Real.log (∑ σ, Real.exp (H g' σ))
+    ∫ g, ((Fintype.card ι : ℝ)⁻¹ * Real.log (∑ s, Real.exp (H g s)) -
+        (Fintype.card ι : ℝ)⁻¹ * ∫ g', Real.log (∑ s, Real.exp (H g' s))
           ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι => gaussianReal 0 1)) ^ 2
       ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι => gaussianReal 0 1) ≤
-      2 * (∑' p, β p ^ 2) / Fintype.card ι := by
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hξ : 0 ≤ ∑' p, β p ^ 2 := tsum_nonneg fun _ => sq_nonneg _
-  have hc : 0 ≤ 2 * (∑' p, β p ^ 2) / Fintype.card ι := by positivity
-  refine (mixedPSpin_free_energy_hasSubgaussianMGF H hH hβ0 hβ).integral_sq_le.trans_eq ?_
-  exact Real.coe_toNNReal _ hc
+      (∑' p, β p ^ 2) / Fintype.card ι := by
+  refine (integral_sq_mul_log_sum_exp_sub_le (mixedPSpin_hasGaussianLaw v H hH hβ0 hβ hv)
+    (fun s => integral_mixedPSpin_sq_le v H hH hβ0 hβ (hv s)) _).trans_eq ?_
+  have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  field_simp
 
 end MixedPSpin
 

@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.AlmostSureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
-public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 
 /-!
@@ -17,8 +18,7 @@ Let `g p`, for `p` in a countable index type, be independent vectors with i.i.d.
 coordinates (`g ∼ infinitePi fun p => pi fun _ => 𝒩(0, 1)`) and `a p` coefficient vectors with
 `∑ₚ ‖a p‖ < ∞`.  Then the series `H_a(g) = ∑ₚ a p ⬝ᵥ g p` is exactly Gaussian,
 `H_a ∼ 𝒩(0, ∑ₚ ‖a p‖²)`, and finitely many such series form a Gaussian vector.  (The partial sums
-are sums of independent Gaussians; the series is their almost sure limit, and the characteristic
-function passes to the limit by dominated convergence.)  This is the missing input that makes the
+are sums of independent Gaussians, and the series is their almost sure limit.)  This makes the
 mixed `p`-spin Hamiltonian of `SpinGlasses/Panchenko/Foundations/MixedPSpin.lean` a Gaussian
 process.
 
@@ -108,83 +108,34 @@ theorem map_finsetSum_dotProduct (a : ∀ p, ρ p → ℝ) (s : Finset τ) :
   have h := (hasGaussianLaw_hasLaw hG).map_eq
   rwa [hmean, variance_of_integral_eq_zero hG.aemeasurable hmean, hvar] at h
 
-omit [Countable τ] in
-/-- `∑ₚ ‖a p‖ < ∞` implies `∑ₚ ‖a p‖² < ∞`. -/
-theorem summable_dotProduct_self {a : ∀ p, ρ p → ℝ}
-    (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) : Summable fun p => a p ⬝ᵥ a p := by
-  have hnn : ∀ p, 0 ≤ a p ⬝ᵥ a p := fun p => Finset.sum_nonneg fun i _ => mul_self_nonneg (a p i)
-  refine Summable.of_nonneg_of_le hnn (fun p => ?_) (ha.mul_left (∑' q, Real.sqrt (a q ⬝ᵥ a q)))
-  calc a p ⬝ᵥ a p = Real.sqrt (a p ⬝ᵥ a p) * Real.sqrt (a p ⬝ᵥ a p) :=
-        (Real.mul_self_sqrt (hnn p)).symm
-    _ ≤ (∑' q, Real.sqrt (a q ⬝ᵥ a q)) * Real.sqrt (a p ⬝ᵥ a p) :=
-        mul_le_mul_of_nonneg_right (ha.le_tsum p fun _ _ => Real.sqrt_nonneg _)
-          (Real.sqrt_nonneg _)
+/-- For `∑ₚ ‖a p‖ < ∞` the series `∑ₚ a p ⬝ᵥ g p` converges almost surely. -/
+theorem ae_summable_dotProduct {a : ∀ p, ρ p → ℝ}
+    (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) :
+    ∀ᵐ g ∂gaussianField, Summable fun p => a p ⬝ᵥ g p :=
+  ae_summable_of_tsum_eLpNorm_ne_top (f := fun p (g : ∀ p, ρ p → ℝ) => a p ⬝ᵥ g p)
+    (ne_top_of_le_ne_top (tsum_eLpNorm_coord_ne_top ha) (tsum_le_tsum fun _ =>
+      eLpNorm_le_eLpNorm_of_exponent_le one_le_two))
 
-/-- **The law of a Gaussian series** (an `L²`-limit of independent Gaussians is Gaussian):
-for `∑ₚ ‖a p‖ < ∞`, `∑ₚ a p ⬝ᵥ g p ∼ 𝒩(0, ∑ₚ ‖a p‖²)`. -/
+/-- **The law of a Gaussian series:** for `∑ₚ ‖a p‖ < ∞`, `∑ₚ a p ⬝ᵥ g p ∼ 𝒩(0, ∑ₚ ‖a p‖²)`. The
+partial sums are Gaussian and converge almost surely, and so do their variances
+(`hasLaw_gaussianReal_of_ae_tendsto`). -/
 theorem map_tsum_dotProduct_eq_gaussianReal {a : ∀ p, ρ p → ℝ}
     (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) :
     Measure.map (fun g : ∀ p, ρ p → ℝ => ∑' p, a p ⬝ᵥ g p) gaussianField =
       gaussianReal 0 (∑' p, a p ⬝ᵥ a p).toNNReal := by
-  have hnn : ∀ p, 0 ≤ a p ⬝ᵥ a p := fun p => Finset.sum_nonneg fun i _ => mul_self_nonneg (a p i)
-  have hv : 0 ≤ ∑' p, a p ⬝ᵥ a p := tsum_nonneg hnn
-  refine Measure.ext_of_charFun (funext fun t => ?_)
-  rw [charFun_gaussianReal, charFun_apply_real,
-    integral_map (measurable_tsum_dotProduct a).aemeasurable (by fun_prop)]
-  -- the partial sums converge almost surely to the series
-  have hae : ∀ᵐ g ∂gaussianField, Tendsto (fun s : Finset τ => ∑ p ∈ s, a p ⬝ᵥ g p) atTop
-      (𝓝 (∑' p, a p ⬝ᵥ g p)) := by
-    have := ae_summable_of_tsum_eLpNorm_ne_top (μ := gaussianField)
-      (f := fun p (g : ∀ p, ρ p → ℝ) => a p ⬝ᵥ g p)
-      (by
-        refine ne_top_of_le_ne_top (tsum_eLpNorm_coord_ne_top ha) (tsum_le_tsum fun p => ?_)
-        exact eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
-    filter_upwards [this] with g hg using hg.hasSum
-  have hlim : Tendsto (fun s : Finset τ =>
-      ∫ g, Complex.exp (t * (∑ p ∈ s, a p ⬝ᵥ g p) * Complex.I) ∂gaussianField) atTop
-      (𝓝 (∫ g, Complex.exp (t * (∑' p, a p ⬝ᵥ g p) * Complex.I) ∂gaussianField)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun _ => (1 : ℝ))
-      (Eventually.of_forall fun s => ?_)
-      (Eventually.of_forall fun s => ae_of_all _ fun g => ?_) (integrable_const _) ?_
-    · have : Measurable fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p :=
-        Finset.measurable_sum _ fun p _ => (measurable_dotProduct p (a p)).comp
-          (measurable_pi_apply p)
-      exact (Complex.measurable_exp.comp (((Complex.measurable_ofReal.comp this).const_mul
-        (t : ℂ)).mul_const Complex.I)).aestronglyMeasurable
-    · simp [Complex.norm_exp]
-    · filter_upwards [hae] with g hg
-      exact ((Complex.continuous_exp.tendsto _).comp
-        (((Complex.continuous_ofReal.tendsto _).comp hg).const_mul (t : ℂ) |>.mul_const
-          Complex.I))
-  -- the characteristic function of the partial sums is explicit
-  have hS : ∀ s : Finset τ,
-      ∫ g, Complex.exp (t * (∑ p ∈ s, a p ⬝ᵥ g p) * Complex.I) ∂gaussianField =
-        Complex.exp (-((∑ p ∈ s, a p ⬝ᵥ a p : ℝ) : ℂ) * t ^ 2 / 2) := fun s => by
-    have h := congrArg (fun μ => charFun μ t) (map_finsetSum_dotProduct a s)
-    have hmeas : Measurable fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p :=
-      Finset.measurable_sum _ fun p _ => (measurable_dotProduct p (a p)).comp
-        (measurable_pi_apply p)
-    rw [charFun_gaussianReal, charFun_apply_real,
-      integral_map hmeas.aemeasurable (by fun_prop)] at h
-    rw [h]
-    have hn : 0 ≤ ∑ p ∈ s, a p ⬝ᵥ a p := sum_nonneg fun p _ => hnn p
-    simp only [Real.coe_toNNReal _ hn]
-    congr 1
-    push_cast
-    ring
-  have hv' : Tendsto (fun s : Finset τ => ∑ p ∈ s, a p ⬝ᵥ a p) atTop
-      (𝓝 (∑' p, a p ⬝ᵥ a p)) :=
-    (summable_dotProduct_self ha).hasSum
-  have hlim2 : Tendsto (fun s : Finset τ =>
-      Complex.exp (-((∑ p ∈ s, a p ⬝ᵥ a p : ℝ) : ℂ) * t ^ 2 / 2))
-      atTop (𝓝 (Complex.exp (-((∑' p, a p ⬝ᵥ a p : ℝ) : ℂ) * t ^ 2 / 2))) :=
-    (Complex.continuous_exp.tendsto _).comp
-      ((((Complex.continuous_ofReal.tendsto _).comp hv').neg.mul_const _).div_const _)
-  simp only [hS] at hlim
-  rw [tendsto_nhds_unique hlim hlim2, Real.coe_toNNReal _ hv]
-  congr 1
-  push_cast
-  ring
+  have hsq : Summable fun p => a p ⬝ᵥ a p := (ha.pow two_pos).congr fun p =>
+    Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg (a p i))
+  have hY (s : Finset τ) : HasLaw (fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p)
+      (gaussianReal 0 (∑ p ∈ s, a p ⬝ᵥ a p).toNNReal) gaussianField :=
+    ⟨(Finset.measurable_sum _ fun p _ => (measurable_dotProduct p (a p)).comp
+      (measurable_pi_apply p)).aemeasurable, map_finsetSum_dotProduct a s⟩
+  have hv : Tendsto (fun s : Finset τ => (∑ p ∈ s, a p ⬝ᵥ a p).toNNReal) atTop
+      (𝓝 (∑' p, a p ⬝ᵥ a p).toNNReal) :=
+    (continuous_real_toNNReal.tendsto _).comp hsq.hasSum
+  have hlim : ∀ᵐ g : ∀ p, ρ p → ℝ ∂gaussianField,
+      Tendsto (fun s : Finset τ => ∑ p ∈ s, a p ⬝ᵥ g p) atTop (𝓝 (∑' p, a p ⬝ᵥ g p)) :=
+    (ae_summable_dotProduct ha).mono fun g hg => hg.hasSum
+  exact (hasLaw_gaussianReal_of_ae_tendsto hY hlim tendsto_const_nhds hv).map_eq
 
 /-- A Gaussian series is centered. -/
 theorem integral_tsum_dotProduct_eq_zero {a : ∀ p, ρ p → ℝ}
@@ -238,14 +189,7 @@ theorem hasGaussianLaw_tsum_dotProduct {S : Type*} [Finite S] {a : S → ∀ p, 
     exact (sum_congr rfl fun s _ => hsq s p).le
   -- almost surely every series converges, so `L X = H_b`
   have hae : ∀ᵐ g ∂gaussianField, ∀ s, Summable fun p => a s p ⬝ᵥ g p :=
-    ae_all_iff.2 fun s => by
-      have := ae_summable_of_tsum_eLpNorm_ne_top (μ := gaussianField)
-        (f := fun p (g : ∀ p, ρ p → ℝ) => a s p ⬝ᵥ g p)
-        (by
-          refine ne_top_of_le_ne_top (tsum_eLpNorm_coord_ne_top (ha s))
-            (tsum_le_tsum fun p => ?_)
-          exact eLpNorm_le_eLpNorm_of_exponent_le one_le_two)
-      exact this
+    ae_all_iff.2 fun s => ae_summable_dotProduct (ha s)
   have hEq : (fun g : ∀ p, ρ p → ℝ => L fun s => ∑' p, a s p ⬝ᵥ g p) =ᵐ[gaussianField]
       fun g => ∑' p, b p ⬝ᵥ g p := by
     filter_upwards [hae] with g hg

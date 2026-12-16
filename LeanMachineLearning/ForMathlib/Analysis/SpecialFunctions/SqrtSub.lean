@@ -33,7 +33,7 @@ public import Mathlib.Analysis.Normed.Module.Basic
 namespace Real
 
 /-- `(√n)⁻¹ * (√n)⁻¹ = n⁻¹` for `n ≥ 0`. -/
-theorem inv_sqrt_mul_self (n : ℝ) (hn : 0 ≤ n) :
+theorem inv_sqrt_mul_self {n : ℝ} (hn : 0 ≤ n) :
     (Real.sqrt n)⁻¹ * (Real.sqrt n)⁻¹ = n⁻¹ := by
   rw [← mul_inv, Real.mul_self_sqrt hn]
 

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
@@ -66,7 +67,7 @@ theorem integral_pow_abs_sub_integral_log_sum_exp_le {α Ω : Type*} [Fintype α
     hasSubgaussianMGF_log_sum_exp hg hm h0 hv bias
   obtain ⟨hint, hexp⟩ := hsub.integral_pow_abs_le k (Real.sqrt N)⁻¹
   have hN' : (N : ℝ)⁻¹ = (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt hN0.le]
+    rw [Real.inv_sqrt_mul_self hN0.le]
   have e : ∀ ω, (Real.sqrt N) ^ k * |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k =
       ((Real.sqrt N)⁻¹) ^ k * |F ω - ∫ ω', F ω' ∂P| ^ k := fun ω => by
     have e1 : (Real.sqrt N) * |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| =

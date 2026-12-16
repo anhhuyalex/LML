@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.Probability.Moments.IntegrableExpMul
@@ -224,9 +225,7 @@ theorem integrable_and_integral_exp_mul_sub_integral_le_of_variance_exp_truncati
   let B (t : ℝ) := Real.exp (t ^ 2 * V / (2 - t ^ 2 * V / 2))
   have hV₀ : 0 ≤ V := nonneg_of_variance_exp_truncation_le hV
   have hTm (n : ℕ) : AEMeasurable (T n) μ := aemeasurable_const.max (aemeasurable_const.min hX)
-  have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := by
-    have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
-    exact abs_le.mpr ⟨le_max_left _ _, max_le (neg_le_self hn) (min_le_left _ _)⟩
+  have hTn (n : ℕ) (x : Ω) : |T n x| ≤ n := abs_max_neg_min_left_le n.cast_nonneg _
   have hTx (n : ℕ) (x : Ω) : |T n x| ≤ |X x| := by
     have hn : (0 : ℝ) ≤ n := Nat.cast_nonneg n
     apply abs_le.mpr

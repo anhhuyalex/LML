@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
@@ -69,8 +70,7 @@ private theorem variance_exp_truncation_le_of_lipschitzWith_of_midpoint_gap
   have hT : LipschitzWith A (fun x : E => trunc(n, f, x)) := (hf.const_min _).const_max _
   have hum (x : E) : |u x| ≤ |c| * n := by
     rw [show u x = c * trunc(n, f, x) from rfl, abs_mul]
-    exact mul_le_mul_of_nonneg_left (abs_le.mpr ⟨le_max_left _ _,
-      max_le (neg_le_self (Nat.cast_nonneg n)) (min_le_left _ _)⟩) (abs_nonneg _)
+    exact mul_le_mul_of_nonneg_left (abs_max_neg_min_left_le n.cast_nonneg _) (abs_nonneg _)
   have hu : LipschitzWith B u := by
     apply LipschitzWith.of_dist_le_mul
     intro x y

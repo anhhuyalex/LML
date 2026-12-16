@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianCovarianceInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
@@ -123,7 +124,7 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
     simp [hbb, hu, sum_dotProduct, smul_dotProduct, Finset.mul_sum, mul_left_comm]
   have hR : ∀ a a', u a ⬝ᵥ u a' = (N : ℝ)⁻¹ * (x a ⬝ᵥ x a') := fun a a' => by
     simp only [hu, smul_dotProduct, dotProduct_smul, smul_eq_mul]
-    rw [← mul_assoc, ← mul_inv, Real.mul_self_sqrt hNpos.le]
+    rw [← mul_assoc, Real.inv_sqrt_mul_self hNpos.le]
   simp only [hua, hb, ← hR]
   obtain ⟨s, hs⟩ : ∃ s : ℝ, s = Real.sqrt (ρ - q) := ⟨_, rfl⟩
   have hss : s * s = ρ - q := by rw [hs]; exact Real.mul_self_sqrt (sub_nonneg.2 hqρ)

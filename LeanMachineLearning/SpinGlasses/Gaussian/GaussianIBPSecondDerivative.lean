@@ -12,7 +12,8 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationRepl
 
 For a finite spin set `α` and `n = |R|` replicas, the derivative of
 `⟨Ψ⟩ = ∫ Ψ d(count.tilted f)^{⊗R}` in the energy direction `e_ρ` is `⟨(N_ρ - n G_ρ) Ψ⟩` with
-`N_ρ = ∑_r 1[σ_r = ρ]` and `G_ρ` the Gibbs weight of `ρ` (`fderiv_integral_pi_count_tilted`).
+`N_ρ = ∑_r 1[σ_r = ρ]` and `G_ρ` the Gibbs weight of `ρ`
+(`hasDerivAt_integral_pi_count_tilted_smul`).
 Differentiating once more in the direction `e_{ρ'}` gives
 `⟨Ψ [(N_ρ - n G_ρ)(N_{ρ'} - n G_{ρ'}) - n G_ρ (1[ρ = ρ'] - G_{ρ'})]⟩`. In Talagrand's cavity in
 `M` (Section 2.3) these are the replica sums with the two extra replicas `n + 1, n + 2` of

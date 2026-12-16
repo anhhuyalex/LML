@@ -22,8 +22,8 @@ even if it charges the point `∞`.
 ## Main results
 
 * `EReal.exp_neg_coe_add`, `EReal.exp_neg_coe_sum`: `exp(-(x + y)) = exp(-x) exp(-y)` on `[0, ∞]`.
-* `MeasureTheory.tendsto_lintegral_exp_neg_sum_range`: `E exp(-∑ X_i)` for a series is the limit for
-  the partial sums.
+* `MeasureTheory.tendsto_lintegral_exp_neg_sum`: `E exp(-∑ X_i)` for a countable family is the limit
+  for the finite partial sums.
 * `MeasureTheory.Measure.ext_of_lintegral_exp_neg_nat_mul`: two probability measures on `[0, ∞]`
   with the same integrals `∫ exp(-n x)`, `n ∈ ℕ`, are equal.
 -/
@@ -79,17 +79,18 @@ end EReal
 
 namespace MeasureTheory
 
-/-- The expectation of `exp(-∑ X_i)` for the series is the limit for the partial sums. -/
-theorem tendsto_lintegral_exp_neg_sum_range {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsFiniteMeasure P] {X : ℕ → Ω → ℝ≥0∞} (hX : ∀ n, AEMeasurable (X n) P) :
-    Tendsto (fun K => ∫⁻ ω, EReal.exp (-((∑ n ∈ Finset.range K, X n ω : ℝ≥0∞) : EReal)) ∂P) atTop
-      (𝓝 (∫⁻ ω, EReal.exp (-((∑' n, X n ω : ℝ≥0∞) : EReal)) ∂P)) :=
-  tendsto_lintegral_of_dominated_convergence' (fun _ => 1)
-    (fun K => EReal.continuous_exp_neg_coe.measurable.comp_aemeasurable
-      (Finset.aemeasurable_fun_sum _ fun n _ => hX n))
-    (fun K => ae_of_all _ fun ω => EReal.exp_neg_coe_le_one _) (by simp)
-    (ae_of_all _ fun ω =>
-      (EReal.continuous_exp_neg_coe.tendsto _).comp (ENNReal.tendsto_nat_tsum _))
+/-- The expectation of `exp(-∑ X_i)` for a countable family is the limit of the expectations for the
+finite partial sums. -/
+theorem tendsto_lintegral_exp_neg_sum {Ω ι : Type*} [MeasurableSpace Ω] [Countable ι]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : ι → Ω → ℝ≥0∞} (hX : ∀ i, AEMeasurable (X i) P) :
+    Tendsto (fun s : Finset ι => ∫⁻ ω, EReal.exp (-((∑ i ∈ s, X i ω : ℝ≥0∞) : EReal)) ∂P) atTop
+      (𝓝 (∫⁻ ω, EReal.exp (-((∑' i, X i ω : ℝ≥0∞) : EReal)) ∂P)) :=
+  tendsto_lintegral_filter_of_dominated_convergence' (fun _ => 1)
+    (.of_forall fun _ => EReal.continuous_exp_neg_coe.measurable.comp_aemeasurable
+      (Finset.aemeasurable_fun_sum _ fun i _ => hX i))
+    (.of_forall fun _ => ae_of_all _ fun _ => EReal.exp_neg_coe_le_one _) (by simp)
+    (ae_of_all _ fun _ =>
+      (EReal.continuous_exp_neg_coe.tendsto _).comp CompleteLattice.summable.hasSum)
 
 end MeasureTheory
 

@@ -30,7 +30,7 @@ variable {I L D : Type*} [Fintype I] [Fintype L] [DecidableEq L] [MeasurableSpac
 theorem map_pi_group (g : I → L) (κ : I → Measure D) [∀ i, IsProbabilityMeasure (κ i)] :
     (Measure.pi κ).map (fun x (ℓ : L) (i : {i // g i = ℓ}) => x i.1) =
       Measure.pi fun ℓ : L => Measure.pi fun i : {i // g i = ℓ} => κ i.1 := by
-  have h1 := map_infinitePi_comp_injective_family κ (Equiv.sigmaFiberEquiv g).injective
+  have h1 := map_infinitePi_infinitePi_of_inj (P := κ) (Equiv.sigmaFiberEquiv g).injective
   have h2 := infinitePi_map_piCurry (X := fun _ _ => D) (ι := L) (κ := fun ℓ => {i // g i = ℓ})
     (fun ℓ i => κ i.1)
   rw [← infinitePi_eq_pi, ← infinitePi_eq_pi]

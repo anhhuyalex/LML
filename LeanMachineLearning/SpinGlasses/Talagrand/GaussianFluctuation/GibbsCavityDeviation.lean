@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GibbsGramMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SpinDecorrelation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
@@ -322,8 +323,8 @@ theorem sum_integral_gibbs_cosh_sq_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 <
     have hdot : ∀ a b, u a ⬝ᵥ u b = T a b := fun a b => by
       rw [hT, dotProduct, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
-      have : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ := by
-        rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
+      have : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
+        Real.inv_sqrt_mul_self (Nat.cast_nonneg N)
       rw [hu, hu, ← this]; ring
     have h01 : ((0 : Fin 2) = 1) = False := by decide
     simp only [h01, ite_false, sub_zero, hdot] at h

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.CavityOverlapConcentration
 
 /-!
@@ -520,8 +521,8 @@ private theorem abs_integral_mul_cavityDisorderDerivative_le {N M : ℕ}
       exact mul_le_mul_of_nonneg_left hsA (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine h1.trans ((mul_le_mul h2 hVn (norm_nonneg _)
       (mul_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))).trans_eq ?_)
-    have hsq : (Real.sqrt (N + 1))⁻¹ * (Real.sqrt (N + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ := by
-      rw [← mul_inv, Real.mul_self_sqrt hN0.le]
+    have hsq : (Real.sqrt (N + 1))⁻¹ * (Real.sqrt (N + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ :=
+      Real.inv_sqrt_mul_self hN0.le
     rw [div_eq_mul_inv, ← hsq]; ring
   have hd₀n : ‖d₀‖ ≤ δ := by
     have e : ‖d₀‖ = Real.sqrt A₀ := by

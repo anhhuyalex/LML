@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaOverlapVariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GibbsMeanFluctuation
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
@@ -43,14 +44,6 @@ namespace SpinGlasses
 universe u v
 
 variable {ι κ : Type*} [Fintype ι] [LinearOrder ι] [Fintype κ]
-
-omit [LinearOrder ι] in
-/-- A product of functions bounded by `D` is bounded by `D ^ n`. -/
-theorem abs_prod_le_pow_card_of_abs_le {f : κ → ℝ → ℝ} {D : ℝ} (hb : ∀ l x, |f l x| ≤ D)
-    (x : κ → ℝ) : |∏ l, f l (x l)| ≤ D ^ Fintype.card κ :=
-  calc |∏ l, f l (x l)| = ∏ l, |f l (x l)| := abs_prod _ _
-    _ ≤ ∏ _l : κ, D := prod_le_prod₀ (fun _ _ => abs_nonneg _) fun l _ => hb l _
-    _ = D ^ Fintype.card κ := by simp
 
 /-- **Lemma 6.7.7, conditional form (6.184).** Let `θ t` be concave and non positive, jointly
 measurable in `(t, s)`, `f_l` of class `C²` with `|f_l|, |f_l'|, |f_l''| ≤ D`, `w > 0` the variance
@@ -112,7 +105,7 @@ theorem integral_sq_sub_integral_gibbs_overlap_le {T : Type v} [MeasurableSpace 
   have hXb : ∀ σ, |X σ| ≤ N * D ^ Fintype.card κ := fun σ => by
     calc |X σ| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => abs_prod_le_pow_card_of_abs_le hb (σ i)
+          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
       _ = N * D ^ Fintype.card κ := by simp [hNdef]
   have hEmω : ∀ ω, Measurable (E ω) := fun ω => hEm.of_uncurry_left
   have hintE : ∀ ω, Integrable (fun σ => Real.exp (E ω σ)) μ₀ := fun ω =>

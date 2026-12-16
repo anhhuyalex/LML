@@ -30,10 +30,7 @@ theorem infinitePi_prod_map_zip (μ : ι → Measure X) (ν : ι → Measure Y)
     [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
     ((infinitePi μ).prod (infinitePi ν)).map (fun p i => (p.1 i, p.2 i)) =
       infinitePi fun i => (μ i).prod (ν i) := by
-  have hz : Measurable fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i) :=
-    measurable_pi_iff.2 fun i =>
-      ((measurable_pi_apply i).comp measurable_fst).prodMk
-        ((measurable_pi_apply i).comp measurable_snd)
+  have hz : Measurable fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i) := by fun_prop
   refine eq_infinitePi (fun i => (μ i).prod (ν i)) fun s t ht => ?_
   rw [Measure.map_apply hz (MeasurableSet.pi s.countable_toSet fun i _ => ht i)]
   have hpre : (fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i)) ⁻¹' Set.pi (↑s) t =
@@ -62,15 +59,33 @@ theorem prod_infinitePi_map_assoc_zip {A : Type*} [MeasurableSpace A] (μ : Meas
     ((μ.prod (infinitePi ν₁)).prod (infinitePi ν₂)).map
         (fun p => (p.1.1, fun i => (p.1.2 i, p.2 i))) =
       μ.prod (infinitePi fun i => (ν₁ i).prod (ν₂ i)) := by
-  have hz : Measurable fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i) :=
-    measurable_pi_iff.2 fun i => ((measurable_pi_apply i).comp measurable_fst).prodMk
-      ((measurable_pi_apply i).comp measurable_snd)
+  have hz : Measurable fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i) := by fun_prop
   have hassoc := measurePreserving_prodAssoc μ (infinitePi ν₁) (infinitePi ν₂)
   have hmap := Measure.map_prod_map μ ((infinitePi ν₁).prod (infinitePi ν₂))
     (f := id) (g := fun p : (ι → X) × (ι → Y) => fun i => (p.1 i, p.2 i)) measurable_id hz
   rw [infinitePi_prod_map_zip ν₁ ν₂, Measure.map_id] at hmap
   rw [hmap, ← hassoc.map_eq, Measure.map_map (measurable_id.prodMap hz)
     MeasurableEquiv.prodAssoc.measurable]
+  rfl
+
+/-- Let `(a_k, (x_{k,i})_i)`, `k ∈ κ`, be independent pairs, each with a product law, and let
+`(y_{k,i})` be an independent array that is independent of them. Attaching `y_{k,i}` to `x_{k,i}`
+gives independent pairs `(a_k, ((x_{k,i}, y_{k,i}))_i)`, again with product laws. -/
+theorem prod_infinitePi_map_attach_marks {κ A : Type*} [MeasurableSpace A]
+    (π : κ → Measure A) [∀ k, IsProbabilityMeasure (π k)]
+    (ν : κ → ι → Measure X) [∀ k i, IsProbabilityMeasure (ν k i)]
+    (γ : κ → ι → Measure Y) [∀ k i, IsProbabilityMeasure (γ k i)] :
+    ((infinitePi fun k => (π k).prod (infinitePi (ν k))).prod
+        (infinitePi fun k => infinitePi (γ k))).map
+      (fun p k => ((p.1 k).1, fun i => ((p.1 k).2 i, p.2 k i))) =
+      infinitePi fun k => (π k).prod (infinitePi fun i => (ν k i).prod (γ k i)) := by
+  have hpi := infinitePi_map_pi
+    (fun k => ((π k).prod (infinitePi (ν k))).prod (infinitePi (γ k)))
+    (f := fun _ w => ((w.1.1, fun i => (w.1.2 i, w.2 i)) : A × (ι → X × Y)))
+    (fun _ => by fun_prop)
+  simp only [prod_infinitePi_map_assoc_zip] at hpi
+  rw [← hpi, ← infinitePi_prod_map_zip (fun k => (π k).prod (infinitePi (ν k)))
+    (fun k => infinitePi (γ k)), Measure.map_map (by fun_prop) (by fun_prop)]
   rfl
 
 end MeasureTheory.Measure

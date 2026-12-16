@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.ProductOfWeightedSums
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 
 /-!
 # A fresh factor `a (1 + b R)` seen through a Gibbs average
@@ -53,18 +54,6 @@ theorem log_sum_exp_add_sub [Nonempty A] (E ψ : A → ℝ) :
   rw [← this, Real.log_div hN.ne' hZ.ne']
 
 omit [MeasurableSpace V] in
-/-- A probability average of positive numbers is positive. -/
-theorem sum_mul_pos_of_pos (μ : A → ℝ) (hμ0 : ∀ σ, 0 ≤ μ σ) (hμ1 : ∑ σ, μ σ = 1) (y : A → ℝ)
-    (hy : ∀ σ, 0 < y σ) : 0 < ∑ σ, μ σ * y σ := by
-  obtain ⟨σ₀, hσ₀⟩ : ∃ σ, 0 < μ σ := by
-    by_contra hneg
-    push Not at hneg
-    have : ∑ σ, μ σ ≤ 0 := sum_nonpos fun σ _ => hneg σ
-    linarith
-  exact sum_pos' (fun σ _ => mul_nonneg (hμ0 σ) (hy σ).le)
-    ⟨σ₀, mem_univ _, mul_pos hσ₀ (hy σ₀)⟩
-
-omit [MeasurableSpace V] in
 /-- The logarithm of a probability average of positive numbers is bounded by the sum of their
 absolute logarithms. -/
 theorem abs_log_sum_mul_le (μ : A → ℝ) (hμ0 : ∀ σ, 0 ≤ μ σ) (hμ1 : ∑ σ, μ σ = 1) (y : A → ℝ)
@@ -78,7 +67,7 @@ theorem abs_log_sum_mul_le (μ : A → ℝ) (hμ0 : ∀ σ, 0 ≤ μ σ) (hμ1 :
   have hlow : ∀ σ, exp (-M) ≤ y σ := fun σ => by
     rw [← Real.exp_log (hy σ)]
     exact Real.exp_le_exp.2 (by linarith [neg_abs_le (log (y σ)), hlog σ])
-  have hpos := sum_mul_pos_of_pos μ hμ0 hμ1 y hy
+  have hpos := Weights.sum_mul_pos (fun σ _ => hμ0 σ) hμ1 fun σ _ => hy σ
   have h1 : ∑ σ, μ σ * y σ ≤ exp M := by
     calc ∑ σ, μ σ * y σ ≤ ∑ σ, μ σ * exp M := sum_le_sum fun σ _ =>
           mul_le_mul_of_nonneg_left (hup σ) (hμ0 σ)
@@ -115,7 +104,7 @@ theorem integrable_log_one_add_mul_sum (Pz : Measure (ℝ × V)) (μ R : A → V
       Integrable (fun z : ℝ × V => log (1 + z.1 * ∑ σ, μ σ z.2 * R σ z.2)) Pz := by
   refine ⟨hpos.mono fun z hz => ?_, ?_⟩
   · rw [one_add_mul_sum_eq (fun σ => μ σ z.2) (hμ1 z.2)]
-    exact sum_mul_pos_of_pos (fun σ => μ σ z.2) (fun σ => hμ0 σ z.2) (hμ1 z.2) _ hz
+    exact Weights.sum_mul_pos (fun σ _ => hμ0 σ z.2) (hμ1 z.2) fun σ _ => hz σ
   · have hm : Measurable fun z : ℝ × V => log (1 + z.1 * ∑ σ, μ σ z.2 * R σ z.2) :=
       Real.measurable_log.comp (measurable_const.add (measurable_fst.mul
         (Finset.measurable_sum _ fun σ _ =>
@@ -193,7 +182,7 @@ theorem integral_log_sum_mul_exp_log_mul_product (Qab : Measure (ℝ × ℝ))
       log (∑ σ, μ σ * exp (log (x.1.1 * (1 + x.1.2 * R x.2 σ)))) =
         log x.1.1 + log (1 + x.1.2 * ∑ σ, μ σ * R x.2 σ) := by
     filter_upwards [hae1, hpos'] with x h1 h2
-    have hy := sum_mul_pos_of_pos μ hμ0 hμ1 _ h2
+    have hy := Weights.sum_mul_pos (fun σ _ => hμ0 σ) hμ1 fun σ _ => h2 σ
     have hexp : ∀ σ, exp (log (x.1.1 * (1 + x.1.2 * R x.2 σ))) =
         x.1.1 * (1 + x.1.2 * R x.2 σ) := fun σ => Real.exp_log (mul_pos h1 (h2 σ))
     have hsum : ∑ σ, μ σ * exp (log (x.1.1 * (1 + x.1.2 * R x.2 σ))) =

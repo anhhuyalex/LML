@@ -244,8 +244,8 @@ theorem exists_measurable_gram_recovery :
   · by_cases h : l = l' <;> simp only [h, ite_true, ite_false] <;> fun_prop
   · have hall : ∀ l : ℕ, ∀ᵐ x ∂(Measure.infinitePi fun _ : ℕ => η),
         a' l GramArray[x] = (x l).2 := fun l => by
-      filter_upwards [(Measure.measurePreserving_comp_equiv_infinitePi η
-        (Equiv.swap 0 l)).quasiMeasurePreserving.ae (hAe η hη)] with x hx
+      filter_upwards [(Measure.measurePreserving_comp_infinitePi η
+        (Equiv.swap 0 l).injective).quasiMeasurePreserving.ae (hAe η hη)] with x hx
       simpa [ha'] using hx
     filter_upwards [ae_all_iff.2 hall] with x hx l l'
     exact ⟨hx l, by rw [hx l]; exact add_sub_cancel_right _ _⟩

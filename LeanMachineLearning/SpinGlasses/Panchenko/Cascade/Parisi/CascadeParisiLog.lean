@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.LogSum
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiLaw
 
 /-!
@@ -23,25 +24,6 @@ open scoped ENNReal NNReal
 namespace SpinGlasses
 
 variable {Ξ : Type*} [MeasurableSpace Ξ]
-
-/-- `log ∑ uₙ` is integrable for the ranked atoms of the ζ-Poisson blocks. -/
-theorem integrable_log_tsum_ranked {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
-    (nu : ℕ → Measure ℝ) [∀ k, IsProbabilityMeasure (nu k)] (rate : ℕ → ℝ≥0)
-    (B : ℕ → Ω → ℕ × (ℕ → ℝ)) (hBm : ∀ k, Measurable (B k)) (hB : iIndepFun B P)
-    (hlaw : ∀ k, HasLaw (B k) (Po(rate k).prod (Measure.infinitePi fun _ : ℕ => nu k)) P)
-    (hmu : zetaPoissonMeasure ζ = Measure.sum fun k => (rate k : ℝ≥0∞) • nu k) :
-    Integrable (fun ω => Real.log (∑' n, nthLargestAtom n (poissonCountingMeasure
-      (fun k => (B k ω).1) (fun k l => (B k ω).2 l))).toReal) P := by
-  have h1 := integrable_log_lintegral_of_blocks (P := P) (ζ := ζ)
-    (M := fun ω => poissonCountingMeasure (fun k => (B k ω).1) (fun k l => (B k ω).2 l)) nu rate
-    hζ0 hζ1 hBm hB hlaw hmu (fun _ => rfl)
-  refine h1.congr ?_
-  filter_upwards [ae_tsum_rankedRoot_eq_lintegral hζ0 hζ1 nu rate B hBm hB hlaw hmu
-    (fun x => x) measurable_id] with ω hω
-  rw [hω, setLIntegral_eq_of_support_subset]
-  intro y hy
-  simpa using hy
 
 /-- The root-level law of the unmarked partition sum: `S_{r+1} =_d c ∑ uₙ` for
 `c = (E (S_r)^{ζ₀})^{1/ζ₀}`, where `∑ uₙ` is the total mass of the root's Poisson process. -/
@@ -67,77 +49,34 @@ theorem identDistrib_cascadeMarkedSum_succ_root {Ω : Type*} [MeasurableSpace Ω
   have h𝔡p : ∀ p, IsProbabilityMeasure (𝔡 p) := fun p => by rw [h𝔡 p]; infer_instance
   obtain ⟨hfin, hpos, hmom⟩ := ae_cascadeMarkedSum_lt_top_ne_zero_and_lintegral_rpow_lt_top r ζ hζ0
     hζ1 hmono nu rate hmu ρ 𝔡 h𝔡 D hDm hD hDlaw g hg hg0 hgf hgm
-  obtain ⟨σ, hσ⟩ : ∃ σ : Measure ((Σ p : ℕ, Fin p → ℕ) →
-      (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)), σ = Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ =>
-        𝔡 (v.1 + 1) := ⟨_, rfl⟩
-  have : IsProbabilityMeasure σ := by rw [hσ]; infer_instance
-  rw [← hσ] at hfin hpos hmom
-  have hlawS : ∀ n, HasLaw (fun ω (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω)
-      σ P := fun n => hσ ▸ hasLaw_cascadeSubtreeData D hDm hD 𝔡 hDlaw n
-  have hSm : ∀ n, Measurable fun ω (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω :=
-    fun n => measurable_pi_iff.2 fun v => hDm _
-  have hL0m : Measurable fun s : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) =>
-      cascadeMarkedSum r (fun _ => (0 : ℝ)) g s :=
-    measurable_cascadeMarkedSum r measurable_const hg
-  have hDlaw' : ∀ v, HasLaw (D v) ((Measure.infinitePi fun k =>
-      Po(rate v.1 k).prod (Measure.infinitePi fun _ : ℕ => nu v.1 k)).prod
-        (Measure.infinitePi fun _ : ℕ => ρ)) P := by
-    intro v
-    rw [← h𝔡 v.1]
-    exact hDlaw v
-  -- the root blocks
-  have hBvec : HasLaw (fun ω => (D ⟨0, fun i => i.elim0⟩ ω).1) (Measure.infinitePi fun k =>
-      Po(rate 0 k).prod (Measure.infinitePi fun _ : ℕ => nu 0 k)) P :=
-    (hasLaw_fst_prod _ _).comp (hDlaw' _)
-  obtain ⟨hB, hBlaw⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi hBvec
-  -- the marks: real parts of the subtree sums
-  have hXm : Measurable fun y : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) =>
-      (cascadeMarkedSum r (fun _ => (0 : ℝ)) g y).toReal := hL0m.ennreal_toReal
-  have hofX : ∀ᵐ y ∂σ, ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g y).toReal =
-      cascadeMarkedSum r (fun _ => (0 : ℝ)) g y := by
-    filter_upwards [hfin] with y hy
-    rw [ENNReal.ofReal_toReal hy.ne]
-  have hXpos : ∀ᵐ y ∂σ, 0 < (cascadeMarkedSum r (fun _ => (0 : ℝ)) g y).toReal := by
-    filter_upwards [hfin, hpos] with y h1 h2
-    exact ENNReal.toReal_pos h2 h1.ne
-  have hmomX : ∫⁻ y, ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g y).toReal ^ ζ 0
-      ∂σ = ∫⁻ y, cascadeMarkedSum r (fun _ => (0 : ℝ)) g y ^ ζ 0 ∂σ :=
-    lintegral_congr_ae (by filter_upwards [hofX] with y hy; rw [hy])
-  have hposX := lintegral_ofReal_rpow_pos hXm.aemeasurable hXpos (ζ 0)
-  have hY : iIndepFun (fun n ω (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) P :=
-    iIndepFun_cascadeSubtreeData D hDm hD
-  have hBY : IndepFun (fun ω k => (D ⟨0, fun i => i.elim0⟩ ω).1 k)
-      (fun ω n (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) P :=
-    (indepFun_cascadeRoot_subtreeData D hDm hD).comp
-      (φ := fun x : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) => x.1)
-      (ψ := fun s : ℕ → (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) => s)
-      measurable_fst measurable_id
-  have hid := identDistrib_ranked_marked_sum (hζ0 0) (hζ1 0) (nu 0) (rate 0)
-    (fun k ω => (D ⟨0, fun i => i.elim0⟩ ω).1 k)
-    (fun k => (measurable_pi_apply k).comp (measurable_fst.comp (hDm _))) hB hBlaw (hmu 0) σ
-    (fun n ω (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) hSm hY hlawS hBY hXm
-    hXpos (hmomX ▸ hmom)
-  refine ⟨(∫⁻ t, ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g t).toReal ^ ζ 0
-    ∂σ).toReal ^ (ζ 0)⁻¹, Real.rpow_pos_of_pos (ENNReal.toReal_pos hposX.ne'
-      (hmomX ▸ hmom).ne) _, ?_⟩
-  have hofXP : ∀ᵐ ω ∂P, ∀ n, ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g
-      (fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω)).toReal =
-      cascadeMarkedSum r (fun _ => (0 : ℝ)) g (fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) :=
-    ae_all_iff.2 fun n => ae_of_ae_map (hSm n).aemeasurable
-      (by rw [(hlawS n).map_eq]; exact hofX)
-  have hDvec : Measurable fun ω (v : Σ p : ℕ, Fin p → ℕ) => D v ω := measurable_pi_iff.2 hDm
-  have hSae := (measurable_cascadeMarkedSum (r + 1) (X := fun _ => (0 : ℝ))
-    measurable_const hg).comp hDvec
-  have hae : (fun ω => cascadeMarkedSum (r + 1) (fun _ => (0 : ℝ)) g (fun v => D v ω)) =ᵐ[P]
-      fun ω => ∑' n, nthLargestAtom n (poissonCountingMeasure
-        (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
-        (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l)) *
-        ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g
-          (fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω)).toReal := by
-    filter_upwards [hofXP] with ω hω
-    rw [cascadeMarkedSum_succ]
-    simp only [hω]
-  exact (IdentDistrib.of_ae_eq hSae.aemeasurable hae).trans hid
+  have hF := measurable_cascadeMarkedSum r (X := fun _ : Fin r → Ξ => (0 : ℝ)) measurable_const hg
+  -- the ranked atoms of the root, marked by the totals of the subtrees
+  have hlaw := hasLaw_cascadeRoot_subtreeMap D hDm hD 𝔡 hDlaw measurable_fst hF
+  rw [h𝔡 0, Measure.map_fst_prod, measure_univ, one_smul] at hlaw
+  have hprob := (Measure.isProbabilityMeasure_map_iff (μ := Measure.infinitePi
+    fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1)) hF.aemeasurable).2 inferInstance
+  have hτ := (ae_map_iff (p := fun t => 0 < t.toReal) hF.aemeasurable
+    (measurableSet_lt measurable_const ENNReal.measurable_toReal)).2 <| by
+      filter_upwards [hfin, hpos] with s h1 h2 using ENNReal.toReal_pos h2 h1.ne
+  have hmom' : ∫⁻ t, ENNReal.ofReal t.toReal ^ ζ 0 ∂(Measure.infinitePi
+      fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1)).map
+        (fun d => cascadeMarkedSum r (fun _ => (0 : ℝ)) g d) < ∞ := by
+    refine (lintegral_mono fun t => ENNReal.rpow_le_rpow ENNReal.ofReal_toReal_le
+      (hζ0 0).le).trans_lt ?_
+    rwa [lintegral_map (by fun_prop) hF]
+  have hid := identDistrib_ranked_marked_sum (hζ0 0) (hζ1 0) (hmu 0) hlaw
+    ENNReal.measurable_toReal hτ hmom'
+  refine ⟨_, Real.rpow_pos_of_pos (ENNReal.toReal_pos (lintegral_ofReal_rpow_pos
+    ENNReal.measurable_toReal.aemeasurable hτ (ζ 0)).ne' hmom'.ne) _,
+    (IdentDistrib.of_ae_eq ((measurable_cascadeMarkedSum (r + 1) measurable_const hg).comp
+      (measurable_pi_iff.2 hDm)).aemeasurable ?_).trans hid⟩
+  have hfinP : ∀ᵐ ω ∂P, ∀ n, cascadeMarkedSum r (fun _ => (0 : ℝ)) g
+      (fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) < ∞ := ae_all_iff.2 fun n => by
+    have h := hasLaw_cascadeSubtreeData D hDm hD 𝔡 hDlaw n
+    exact ae_of_ae_map h.aemeasurable (by rw [h.map_eq]; exact hfin)
+  filter_upwards [hfinP] with ω hω
+  rw [Function.comp_apply, cascadeMarkedSum_succ]
+  simp only [ENNReal.ofReal_toReal (hω _).ne]
 
 /-- Integrability of the logarithm and almost sure positivity and finiteness of the unmarked
 partition sum at depth `r + 1`. -/
@@ -163,29 +102,22 @@ theorem integrable_log_cascadeMarkedSum_succ_and_ae_pos_lt_top {Ω : Type*} [Mea
   obtain ⟨c, hc, hid⟩ := identDistrib_cascadeMarkedSum_succ_root r ζ hζ0 hζ1 hmono nu rate hmu ρ
     𝔡 h𝔡 D hDm hD hDlaw g hg hg0 hgf hgm
   have h𝔡p : ∀ p, IsProbabilityMeasure (𝔡 p) := fun p => by rw [h𝔡 p]; infer_instance
-  have hDlaw' : ∀ v, HasLaw (D v) ((Measure.infinitePi fun k =>
-      Po(rate v.1 k).prod (Measure.infinitePi fun _ : ℕ => nu v.1 k)).prod
-        (Measure.infinitePi fun _ : ℕ => ρ)) P := by
-    intro v
-    rw [← h𝔡 v.1]
-    exact hDlaw v
-  have hBvec : HasLaw (fun ω => (D ⟨0, fun i => i.elim0⟩ ω).1) (Measure.infinitePi fun k =>
-      Po(rate 0 k).prod (Measure.infinitePi fun _ : ℕ => nu 0 k)) P :=
-    (hasLaw_fst_prod _ _).comp (hDlaw' _)
-  obtain ⟨hB, hBlaw⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi hBvec
-  have hBm : ∀ k, Measurable fun ω => (D ⟨0, fun i => i.elim0⟩ ω).1 k := fun k =>
-    (measurable_pi_apply k).comp (measurable_fst.comp (hDm _))
-  have hlogU := integrable_log_tsum_ranked (hζ0 0) (hζ1 0) (nu 0) (rate 0)
-    (fun k ω => (D ⟨0, fun i => i.elim0⟩ ω).1 k) hBm hB hBlaw (hmu 0)
+  obtain ⟨hB, hBlaw⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi_prod
+    (h𝔡 0 ▸ hDlaw ⟨0, fun i => i.elim0⟩)
+  have hlogU := integrable_log_lintegral_of_blocks (M := fun ω =>
+      poissonCountingMeasure (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
+        (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l))
+    (nu 0) (rate 0) (hζ0 0) (hζ1 0) hB hBlaw (hmu 0) fun _ => rfl
+  simp only [← tsum_nthLargestAtom_poissonCountingMeasure] at hlogU
   have hUpos : ∀ᵐ ω ∂P, 0 < ∑' n, nthLargestAtom n (poissonCountingMeasure
       (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
       (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l)) ∧ ∑' n, nthLargestAtom n
       (poissonCountingMeasure (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
       (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l)) < ∞ := by
-    have h := ae_poissonDirichletWeight (P := P) (ζ := ζ 0) (nu 0) (rate 0) (hζ0 0) (hζ1 0) hBm
-      hB hBlaw (hmu 0) (B := fun k ω => (D ⟨0, fun i => i.elim0⟩ ω).1 k)
-      (M := fun ω => poissonCountingMeasure (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
-        (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l)) fun _ => rfl
+    have h := ae_poissonDirichletWeight (M := fun ω =>
+        poissonCountingMeasure (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
+          (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l))
+      (nu 0) (rate 0) (hζ0 0) (hζ1 0) hB hBlaw (hmu 0) fun _ => rfl
     filter_upwards [h] with ω hω
     exact ⟨lt_of_lt_of_le (hω.1 0) (le_tsum (f := fun n => nthLargestAtom n
       (poissonCountingMeasure (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)

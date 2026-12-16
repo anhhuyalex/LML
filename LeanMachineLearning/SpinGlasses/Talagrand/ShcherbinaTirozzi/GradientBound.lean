@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.PiLpLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.ShcherbinaTirozzi.OverlapConcentration
@@ -347,8 +348,8 @@ theorem abs_integral_mul_disorderDerivative_le {κ h : ℝ} (hκ : 0 < κ) {u : 
       exact mul_le_mul_of_nonneg_left hsA (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine h1.trans ((mul_le_mul h2 hVn (norm_nonneg _)
       (mul_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)) (Real.sqrt_nonneg _))).trans_eq ?_)
-    have hsq : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ := by
-      rw [← mul_inv, Real.mul_self_sqrt hN0.le]
+    have hsq : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
+      Real.inv_sqrt_mul_self hN0.le
     rw [div_eq_mul_inv, ← hsq]
     ring
   have hd₀n : ‖d₀‖ ≤ δ := by

@@ -32,19 +32,6 @@ theorem lintegral_pi_fin_zero (μ : Measure α) {Φ : (Fin 0 → α) → ℝ≥0
     (∫⁻ q, Φ q ∂Measure.pi fun _ : Fin 0 => μ) = Φ isEmptyElim := by
   rw [Measure.pi_of_empty, lintegral_dirac' _ hΦ]
 
-/-- A series over empty tuples, valued in any topological additive monoid, has the single term
-at the empty tuple. -/
-theorem tsum_fin_zero {β M : Type*} [AddCommMonoid M] [TopologicalSpace M] (f : (Fin 0 → β) → M) :
-    (∑' q : Fin 0 → β, f q) = f isEmptyElim := by
-  let _ : Unique (Fin 0 → β) := uniqueOfSubsingleton (fun i : Fin 0 => i.elim0)
-  rw [tsum_fintype, Fintype.sum_unique]
-  exact congrArg f (Subsingleton.elim _ _)
-
-/-- A guard that does not depend on the summation index can be moved inside a series. -/
-theorem ite_tsum_zero {M β : Type*} [AddCommMonoid M] [TopologicalSpace M] (P : Prop) [Decidable P]
-    (f : β → M) : (if P then ∑' b, f b else 0) = ∑' b, if P then f b else 0 := by
-  split_ifs <;> simp
-
 /-- The case `ι = Fin n` of `Measurable.lintegral_pi_kernel`, proved by peeling off the last
 coordinate with `measurePreserving_piFinSuccAbove`. -/
 private theorem measurable_lintegral_pi_fin_kernel (κ : Kernel A α) [IsSFiniteKernel κ]

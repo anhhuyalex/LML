@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Int.Cast.Lemmas
 public import Mathlib.Order.Interval.Finset.Defs
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrix
 
 /-!
@@ -60,8 +61,8 @@ theorem integral_skHamiltonian_mul_skHamiltonian [Nonempty ι] (σ τ : ι → �
       (Fintype.card ι : ℝ) * ((Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)) ^ 2 := by
   have hN : (Fintype.card ι : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
   have hc : (Real.sqrt (Fintype.card ι))⁻¹ * (Real.sqrt (Fintype.card ι))⁻¹ =
-      (Fintype.card ι : ℝ)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+      (Fintype.card ι : ℝ)⁻¹ :=
+    Real.inv_sqrt_mul_self (Nat.cast_nonneg _)
   simp_rw [mul_mul_mul_comm, hc]
   rw [integral_const_mul, integral_gaussianMatrix_bilinear_mul_bilinear]
   field_simp

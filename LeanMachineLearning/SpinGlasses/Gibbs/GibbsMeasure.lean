@@ -39,8 +39,6 @@ by `ProbabilityTheory.integral_tilted_mul_self`.
 * `SpinGlasses.hasDerivAt_log_sum_exp`: `(d/dβ) log Z(β) = ⟨H⟩`.
 * `SpinGlasses.hasDerivAt_integral_log_sum_exp`: for a random energy with integrable coordinates,
   `(d/dβ) 𝔼 log Z(β) = 𝔼 ⟨H⟩` for `β > 0`, by dominated differentiation under the integral.
-* `SpinGlasses.tendsto_real_count_tilted_singleton_of_lt`: at zero temperature, the Gibbs weight of
-  every non-ground state tends to `0`.
 * `SpinGlasses.tendsto_integral_count_tilted_max`: the Gibbs average of `H` tends to `max H`.
 * `SpinGlasses.sk_hasDerivAt_free_energy`: the SK instance, `(d/dβ) F_N(β) = N⁻¹ 𝔼 ⟨H_N⟩`.
 * `SpinGlasses.sum_exp_div_sum_exp`, `SpinGlasses.sum_exp_div_sum_exp_mem_Icc`: the Gibbs weights
@@ -501,28 +499,6 @@ section ZeroTemperature
 
 variable [Nonempty α]
 
-/-- **Zero-temperature concentration:** the Gibbs weight of a configuration which is not a ground
-state tends to `0` as `β → ∞`, since it is at most `exp (-β (max H - H a))`. -/
-theorem tendsto_real_count_tilted_singleton_of_lt (H : α → ℝ) {a : α} (ha : H a < H.max) :
-    Tendsto (fun β => (Measure.count.tilted fun a => β * H a).real {a}) atTop (𝓝 0) := by
-  have hd : 0 < H.max - H a := sub_pos.2 ha
-  have hlim : Tendsto (fun β : ℝ => Real.exp (-(β * (H.max - H a)))) atTop (𝓝 0) :=
-    Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.atTop_mul_const hd)
-  obtain ⟨b, hb⟩ := exists_argmax H
-  refine squeeze_zero (fun β => ?_) (fun β => ?_) hlim
-  · rw [real_count_tilted_singleton]
-    exact div_nonneg (Real.exp_pos _).le (Finset.sum_nonneg fun _ _ => (Real.exp_pos _).le)
-  · have hZ : 0 < ∑ c, Real.exp (β * H c) :=
-      Finset.sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
-    have hZb : Real.exp (β * H.max) ≤ ∑ c, Real.exp (β * H c) := by
-      rw [← hb]
-      exact Finset.single_le_sum (f := fun c => Real.exp (β * H c))
-        (fun _ _ => (Real.exp_pos _).le) (mem_univ b)
-    rw [real_count_tilted_singleton, div_le_iff₀ hZ]
-    calc Real.exp (β * H a) = Real.exp (-(β * (H.max - H a))) * Real.exp (β * H.max) := by
-          rw [← Real.exp_add]; congr 1; ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left hZb (Real.exp_pos _).le
-
 /-- **The Gibbs average of the energy tends to the ground-state energy** as `β → ∞`. This is the
 case of counting measure on a finite type of `tendsto_integral_tilted_neg_mul_atTop`, applied to
 the cost `-H` with essential infimum `-max H`. -/
@@ -720,7 +696,8 @@ theorem hasDerivAt_integral_log_sum_exp {β : ℝ}
       (∫ ω, ∫ a, H ω a ∂(Measure.count.tilted fun a => β * H ω a) ∂μ) β :=
   hasDerivAt_integral_log_sum_exp_path (f := fun b ω a => b * H ω a) (f' := fun _ ω a => H ω a)
     (S := Set.univ) Filter.univ_mem (fun s a => (hint a).aemeasurable.const_mul s)
-    (fun a => (hint a).aemeasurable) (integrable_log_sum_exp (β := β) hint)
+    (fun a => (hint a).aemeasurable)
+    (integrable_log_sum_exp fun a => (hint a).const_mul β)
     (fun ω s _ a => (hasDerivAt_id s).mul_const (H ω a) |>.congr_deriv (one_mul _))
     (integrable_finsetSum univ fun a _ => (hint a).abs)
     fun ω _ _ a => Finset.single_le_sum (f := fun b => |H ω b|) (fun _ _ => abs_nonneg _)

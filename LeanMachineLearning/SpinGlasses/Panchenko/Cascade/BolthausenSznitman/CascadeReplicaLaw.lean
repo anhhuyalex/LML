@@ -5,9 +5,9 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeReplicaSum
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeBSReplica
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiLaw
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeReplicaSum
 
 /-!
 # Bolthausen--Sznitman invariance of the replica sums of a Ruelle cascade
@@ -121,26 +121,6 @@ theorem cascadeReplicaSum_succ {r : ℕ} {ι W : Type*} [Fintype ι] [LinearOrde
   refine Finset.prod_congr rfl fun l _ => if_congr Iff.rfl ?_ rfl
   exact (hv (m l) l).symm
 
-/-- The ranked atoms of independent ζ-Poisson blocks are almost surely distinct. -/
-theorem ae_infinitePi_blocks_atoms_injective {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
-    (nu : ℕ → Measure ℝ) [∀ k, IsProbabilityMeasure (nu k)] (rate : ℕ → ℝ≥0)
-    (hmu : zetaPoissonMeasure ζ = Measure.sum fun k => (rate k : ℝ≥0∞) • nu k) :
-    ∀ᵐ b ∂(Measure.infinitePi fun k => Po(rate k).prod (Measure.infinitePi fun _ : ℕ => nu k)),
-      Function.Injective fun n => nthLargestAtom n
-        (poissonCountingMeasure (fun k => (b k).1) (fun k l => (b k).2 l)) := by
-  filter_upwards [ae_infinitePi_blocks_good hζ0 hζ1 nu rate hmu] with b hb
-  obtain ⟨hinf, hpos, hsum, hinj⟩ := hb
-  obtain ⟨e, he⟩ := exists_equiv_nthLargestAtom_sum_dirac
-    (fun q : {q : ℕ × ℕ // q.2 < (b q.1).1} => (b q.1.1).2 q.1.2) hinj hpos hsum
-  have hM := poissonCountingMeasure_eq_sum_dirac (fun k => (b k).1) (fun k l => (b k).2 l)
-  have hn : ∀ n, nthLargestAtom n
-      (poissonCountingMeasure (fun k => (b k).1) (fun k l => (b k).2 l)) =
-      ENNReal.ofReal ((b (e.symm n).1.1).2 (e.symm n).1.2) := fun n => by
-    rw [hM, ← he (e.symm n), Equiv.apply_symm_apply]
-  intro n n' h
-  simp only [hn] at h
-  exact e.symm.injective (hinj ((ENNReal.ofReal_eq_ofReal_iff (hpos _).le (hpos _).le).1 h))
-
 /-- Applying the tilt to the points of the root step is the tilt of the root tests. -/
 theorem replicaTheta_tilt {ι W : Type*} [Fintype ι] [LinearOrder ι] (c ζ : ℝ) (P : ι → ι → ℕ)
     (a₀ : ι → ℝ → ℝ≥0∞) (v : ι → W → ℝ≥0∞) (z : ι → ℝ≥0∞ × (ℝ × W)) :
@@ -225,57 +205,13 @@ theorem hasLaw_cascadeRoot_marks {Ω : Type*} [MeasurableSpace Ω] {P : Measure 
         Po(rate₀ k).prod (Measure.infinitePi fun _ : ℕ => nu₀ k)).prod
         (Measure.infinitePi fun _ : ℕ => ρ.prod
           ((Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1)).map Y))) P := by
-  have hjoint := hasLaw_cascadeRoot_subtreeData D hDm hD 𝔡 hDlaw
-  rw [h𝔡₀] at hjoint
-  have hzip := Measure.prod_infinitePi_map_assoc_zip (Measure.infinitePi fun k =>
-      Po(rate₀ k).prod (Measure.infinitePi fun _ : ℕ => nu₀ k)) (fun _ : ℕ => ρ)
-    (fun _ : ℕ => Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1))
-  set μ := Measure.infinitePi fun k =>
-    Po(rate₀ k).prod (Measure.infinitePi fun _ : ℕ => nu₀ k) with hμ
-  set σ := Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1) with hσ
-  have hz : Measurable fun p : ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) × (ℕ → ((Σ p : ℕ, Fin p → ℕ) →
-      (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ))) => (p.1.1, fun n => (p.1.2 n, p.2 n)) :=
-    (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun n =>
-      ((measurable_pi_apply n).comp (measurable_snd.comp measurable_fst)).prodMk
-        ((measurable_pi_apply n).comp measurable_snd))
-  have hG : Measurable fun q : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ × ((Σ p : ℕ, Fin p → ℕ) →
-      (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ))) => (q.1, fun n => ((q.2 n).1, Y (q.2 n).2)) :=
-    measurable_fst.prodMk (measurable_pi_iff.2 fun n =>
-      (measurable_fst.comp ((measurable_pi_apply n).comp measurable_snd)).prodMk
-        (hY.comp (measurable_snd.comp ((measurable_pi_apply n).comp measurable_snd))))
-  have hg1 : Measurable fun p : ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) × (ℕ → ((Σ p : ℕ, Fin p → ℕ) →
-      (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ))) => (p.1.1, fun n => (p.1.2 n, Y (p.2 n))) :=
-    measurable_fst.comp measurable_fst |>.prodMk (measurable_pi_iff.2 fun n =>
-      ((measurable_pi_apply n).comp (measurable_snd.comp measurable_fst)).prodMk
-        (hY.comp ((measurable_pi_apply n).comp measurable_snd)))
-  have hmap : ((μ.prod (Measure.infinitePi fun _ : ℕ => ρ)).prod
-      (Measure.infinitePi fun _ : ℕ => σ)).map
-      (fun p => (p.1.1, fun n => (p.1.2 n, Y (p.2 n)))) =
-      μ.prod (Measure.infinitePi fun _ : ℕ => ρ.prod (σ.map Y)) := by
-    have e1 : (fun p : ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) × (ℕ → ((Σ p : ℕ, Fin p → ℕ) →
-        (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ))) => (p.1.1, fun n => (p.1.2 n, Y (p.2 n)))) =
-        (fun q : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ × ((Σ p : ℕ, Fin p → ℕ) →
-          (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ))) => (q.1, fun n => ((q.2 n).1, Y (q.2 n).2))) ∘
-        (fun p => (p.1.1, fun n => (p.1.2 n, p.2 n))) := rfl
-    rw [e1, ← Measure.map_map hG hz, hzip]
-    have hid : Measurable fun x : Ξ × ((Σ p : ℕ, Fin p → ℕ) →
-        (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) => (x.1, Y x.2) :=
-      measurable_fst.prodMk (hY.comp measurable_snd)
-    have h1 := Measure.infinitePi_map_pi (fun _ : ℕ => ρ.prod σ) (f := fun _ => fun x : Ξ ×
-      ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) => (x.1, Y x.2)) fun _ => hid
-    have h2 := Measure.map_prod_map μ (Measure.infinitePi fun _ : ℕ => ρ.prod σ) (f := id)
-      (g := fun f : ℕ → Ξ × ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) =>
-        fun n => ((f n).1, Y (f n).2)) measurable_id (measurable_pi_iff.2 fun n =>
-          hid.comp (measurable_pi_apply n))
-    rw [h1, Measure.map_id] at h2
-    have h3 : (ρ.prod σ).map (fun x : Ξ × ((Σ p : ℕ, Fin p → ℕ) →
-        (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) => (x.1, Y x.2)) = ρ.prod (σ.map Y) := by
-      have := Measure.map_prod_map ρ σ (f := id) (g := Y) measurable_id hY
-      rw [Measure.map_id] at this
-      exact this.symm
-    rw [h3] at h2
-    exact h2.symm
-  exact (⟨hg1.aemeasurable, hmap⟩ : HasLaw _ _ _).comp hjoint
+  have hlaw := hasLaw_cascadeRoot_subtreeMap D hDm hD 𝔡 hDlaw measurable_id hY
+  rw [Measure.map_id, h𝔡₀] at hlaw
+  have hprob := (Measure.isProbabilityMeasure_map_iff (μ := Measure.infinitePi
+    fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1)) hY.aemeasurable).2 inferInstance
+  exact HasLaw.comp (Y := fun p : ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) × (ℕ → W) =>
+    (p.1.1, fun n => (p.1.2 n, p.2 n)))
+    ⟨by fun_prop, Measure.prod_infinitePi_map_assoc_zip _ (fun _ => ρ) fun _ => _⟩ hlaw
 
 /-- **The inductive step of the Bolthausen--Sznitman invariance of the replica sums.** -/
 theorem identDistrib_cascadeReplicaSum_tilt_succ {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -347,106 +283,47 @@ theorem identDistrib_cascadeReplicaSum_tilt_succ {Ω : Type*} [MeasurableSpace �
     have h := hih.map_eq
     rw [e1, e2, ← Measure.map_map hWmeas hSm, ← Measure.map_map hVmeas hSm, hlawS.map_eq] at h
     exact h
-  have hκp : IsProbabilityMeasure (σm.map Vm) := inferInstance
-  -- the marks of the root children and their joint law
-  have hlawY : ∀ {Y : ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) →
-      (Σ x, ι x) → ℝ≥0∞}, Measurable Y →
-      HasLaw (fun ω => ((D ⟨0, fun i => i.elim0⟩ ω).1,
-        fun n => ((D ⟨0, fun i => i.elim0⟩ ω).2 n,
-          Y fun v : Σ p : ℕ, Fin p → ℕ => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω)))
-        ((Measure.infinitePi fun k =>
-          Po(rate₀ k).prod (Measure.infinitePi fun _ : ℕ => nu₀ k)).prod
-          (Measure.infinitePi fun _ : ℕ => (gaussianReal 0 1).prod (σm.map Y))) P :=
-    fun hY => hasLaw_cascadeRoot_marks nu₀ rate₀ (gaussianReal 0 1) 𝔡 h𝔡₀ D hDm hD hDlaw _ hY
-  have hΦV := hlawY hVmeas
-  have hΦW := hlawY hWmeas
-  rw [hκ] at hΦW
-  -- the two functionals of the root points
-  obtain ⟨FU, hFU⟩ : ∃ FU : ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ × ((Σ x, ι x) → ℝ≥0∞))) →
-      X → ℝ≥0∞, ∀ p x, FU p x = ∑' m : ι x → ℕ, replicaTheta (Pm x) (fun l => a x l 0)
-        (fun l w => w ⟨x, l⟩) (fun l => (nthLargestAtom (m l) (poissonCountingMeasure
-          (fun k => (p.1 k).1) (fun k l => (p.1 k).2 l)), p.2 (m l))) := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨FT, hFT⟩ : ∃ FT : ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ × ((Σ x, ι x) → ℝ≥0∞))) →
-      X → ℝ≥0∞, ∀ p x, FT p x = ∑' m : ι x → ℕ, replicaTheta (Pm x) (fun l => a x l 0)
-        (fun l w => w ⟨x, l⟩) (fun l => (nthLargestAtom (m l) (poissonCountingMeasure
-          (fun k => (p.1 k).1) (fun k l => (p.1 k).2 l)) * ENNReal.ofReal (Real.exp
-            ((t * σ 0) * ((p.2 (m l)).1 - (t * σ 0) * ζ 0 / 2))),
-          ((p.2 (m l)).1 - (t * σ 0) * ζ 0, (p.2 (m l)).2))) := ⟨_, fun _ _ => rfl⟩
+  have hκp : IsProbabilityMeasure (σm.map Vm) :=
+    (Measure.isProbabilityMeasure_map_iff hVmeas.aemeasurable).2 inferInstance
+  -- the marks of the root children and their joint law with the root blocks
+  have hV := hasLaw_cascadeRoot_marks nu₀ rate₀ (gaussianReal 0 1) 𝔡 h𝔡₀ D hDm hD hDlaw _ hVmeas
+  have hW := hasLaw_cascadeRoot_marks nu₀ rate₀ (gaussianReal 0 1) 𝔡 h𝔡₀ D hDm hD hDlaw _ hWmeas
+  rw [← hσm, hκ] at hW
+  -- the root functionals
   have hΘ : ∀ x, Measurable (replicaTheta (Pm x) (fun l => a x l 0)
       (fun l (w : (Σ x, ι x) → ℝ≥0∞) => w ⟨x, l⟩)) := fun x =>
     measurable_replicaTheta _ _ _ (fun l => ha x l 0) fun l => measurable_pi_apply _
-  have hFUm : Measurable FU := measurable_pi_iff.2 fun x => by
-    have e : (fun p => FU p x) = fun p => ∑' m : ι x → ℕ, replicaTheta (Pm x)
-        (fun l => a x l 0) (fun l w => w ⟨x, l⟩) (fun l => (nthLargestAtom (m l)
-          (poissonCountingMeasure (fun k => (p.1 k).1) (fun k l => (p.1 k).2 l)), p.2 (m l))) :=
-      funext fun p => hFU p x
-    rw [e]
-    exact Measurable.tsum fun m => (hΘ x).comp (measurable_pi_iff.2 fun l =>
-      ((measurable_nthLargestAtom (m l)).comp
-        (measurable_poissonCountingMeasure.comp measurable_fst)).prodMk
-        ((measurable_pi_apply (m l)).comp measurable_snd))
-  have hFTm : Measurable FT := measurable_pi_iff.2 fun x => by
-    have e : (fun p => FT p x) = fun p => ∑' m : ι x → ℕ, replicaTheta (Pm x)
-        (fun l => a x l 0) (fun l w => w ⟨x, l⟩) (fun l => (nthLargestAtom (m l)
-          (poissonCountingMeasure (fun k => (p.1 k).1) (fun k l => (p.1 k).2 l)) *
-            ENNReal.ofReal (Real.exp ((t * σ 0) * ((p.2 (m l)).1 - (t * σ 0) * ζ 0 / 2))),
-          ((p.2 (m l)).1 - (t * σ 0) * ζ 0, (p.2 (m l)).2))) := funext fun p => hFT p x
-    rw [e]
-    have hη : ∀ n, Measurable fun p : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ × ((Σ x, ι x) → ℝ≥0∞)) =>
-        (p.2 n).1 := fun n => measurable_fst.comp ((measurable_pi_apply n).comp measurable_snd)
-    exact Measurable.tsum fun m => (hΘ x).comp (measurable_pi_iff.2 fun l =>
-      (((measurable_nthLargestAtom (m l)).comp
-        (measurable_poissonCountingMeasure.comp measurable_fst)).mul
-        (ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
-          (((hη (m l)).sub_const _).const_mul _)))).prodMk
-        (((hη (m l)).sub_const _).prodMk
-          (measurable_snd.comp ((measurable_pi_apply (m l)).comp measurable_snd))))
-  -- Bolthausen--Sznitman invariance of the replica sums over the ranked atoms of the root
-  have hBS := map_replica_ranked_tilt_eq_fintype hζ0 hζ1 nu₀ rate₀ hmu (σm.map Vm) (t * σ 0) ι
-    (fun x => replicaTheta (Pm x) (fun l => a x l 0) (fun l (w : (Σ x, ι x) → ℝ≥0∞) => w ⟨x, l⟩))
-    hΘ
-  have hFTfun : FT = fun p x => ∑' m : ι x → ℕ, replicaTheta (Pm x) (fun l => a x l 0)
-      (fun l (w : (Σ x, ι x) → ℝ≥0∞) => w ⟨x, l⟩) (fun l => (nthLargestAtom (m l)
-        (poissonCountingMeasure (fun k => (p.1 k).1) (fun k l => (p.1 k).2 l)) *
-          ENNReal.ofReal (Real.exp ((t * σ 0) * ((p.2 (m l)).1 - (t * σ 0) * ζ 0 / 2))),
-        ((p.2 (m l)).1 - (t * σ 0) * ζ 0, (p.2 (m l)).2))) := funext fun p => funext (hFT p)
-  have hFUfun : FU = fun p x => ∑' m : ι x → ℕ, replicaTheta (Pm x) (fun l => a x l 0)
-      (fun l (w : (Σ x, ι x) → ℝ≥0∞) => w ⟨x, l⟩) (fun l => (nthLargestAtom (m l)
-        (poissonCountingMeasure (fun k => (p.1 k).1) (fun k l => (p.1 k).2 l)), p.2 (m l))) :=
-    funext fun p => funext (hFU p)
-  rw [← hFTfun, ← hFUfun] at hBS
+  have hF : Measurable fun (p : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ × ((Σ x, ι x) → ℝ≥0∞))) x =>
+      ∑' m : ι x → ℕ, replicaTheta (Pm x) (fun l => a x l 0)
+        (fun l (w : (Σ x, ι x) → ℝ≥0∞) => w ⟨x, l⟩) fun l => (nthLargestAtom (m l)
+          (poissonCountingMeasure (fun k => (p.1 k).1) fun k l => (p.1 k).2 l), p.2 (m l)) :=
+    measurable_pi_iff.2 fun x => Measurable.tsum fun m => (hΘ x).comp
+      (measurable_pi_iff.2 fun l => ((measurable_nthLargestAtom (m l)).comp
+        (measurable_poissonCountingMeasure.comp measurable_fst)).prodMk (by fun_prop))
+  -- invariance of the root sums, and replacement of the tilted subtree sums by the untilted ones
+  have hBS := (identDistrib_ranked_replica_sum_map hζ0 hζ1 hmu hW
+    (X := fun q => Real.exp (t * σ 0 * (q.1 - t * σ 0 * ζ 0 / 2))) (by fun_prop)
+    (.of_forall fun _ => Real.exp_pos _) (Φ := fun q => (q.1 - t * σ 0 * ζ 0, q.2)) (by fun_prop)
+    (gaussianReal_prod_withDensity_cameronMartin_map_sub (ζ 0) (t * σ 0) _) _ hΘ).trans
+    ((hW.identDistrib hV).comp hF)
   -- the ranked atoms of the root are almost surely distinct
-  have hae : ∀ᵐ ω ∂P, Function.Injective fun n => nthLargestAtom n (poissonCountingMeasure
-      (fun k => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).1)
-      (fun k l => ((D ⟨0, fun i => i.elim0⟩ ω).1 k).2 l)) := by
-    have hmap : P.map (fun ω => (D ⟨0, fun i => i.elim0⟩ ω).1) =
-        Measure.infinitePi fun k => Po(rate₀ k).prod (Measure.infinitePi fun _ : ℕ => nu₀ k) := by
-      change P.map (Prod.fst ∘ D ⟨0, fun i => i.elim0⟩) = _
-      rw [← Measure.map_map measurable_fst (hDm _), (hDlaw ⟨0, fun i => i.elim0⟩).map_eq]
-      change (𝔡 0).map Prod.fst = _
-      rw [h𝔡₀, Measure.map_fst_prod, measure_univ, one_smul]
-    exact ae_of_ae_map (measurable_fst.comp (hDm _)).aemeasurable
-      (hmap ▸ ae_infinitePi_blocks_atoms_injective hζ0 hζ1 nu₀ rate₀ hmu)
-  have hDvec : Measurable fun ω (v : Σ p : ℕ, Fin p → ℕ) => D v ω := measurable_pi_iff.2 hDm
-  refine identDistrib_of_hasLaw_map_eq_two hΦW hΦV hFTm hFUm hBS ?_ ?_ ?_ ?_
-  · filter_upwards [hae] with ω hω
+  obtain ⟨hB, hBlaw⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi_prod
+    (h𝔡₀ ▸ hDlaw ⟨0, fun i => i.elim0⟩)
+  have hinj := ae_injective_nthLargestAtom_pos_finite hζ0 hζ1 hB hBlaw hmu
+  refine (IdentDistrib.of_ae_eq hBS.aemeasurable_fst ?_).symm.trans
+    (hBS.trans (IdentDistrib.of_ae_eq hBS.aemeasurable_snd ?_))
+  · filter_upwards [hinj] with ω hω
     funext x
-    rw [hFT]
-    have := cascadeReplicaSum_succ (r := r) (Pm x) (fun l i => tiltTest (t * σ i) (ζ i) (a x l i))
-      (fun v => D v ω) hω (fun n => Wm (fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω))
-      (fun l w => w ⟨x, l⟩) fun n l => hWm _ _
-    rw [this]
-    exact tsum_congr fun m => replicaTheta_tilt (t * σ 0) (ζ 0) _ _ _ _
-  · filter_upwards [hae] with ω hω
+    rw [cascadeReplicaSum_succ (Pm x) (fun l i => tiltTest (t * σ i) (ζ i) (a x l i))
+      (fun v => D v ω) hω.1 (fun n => Wm (fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω))
+      (fun l w => w ⟨x, l⟩) fun n l => hWm _ _]
+    refine Eq.symm (tsum_congr fun m => ?_)
+    exact replicaTheta_tilt (t * σ 0) (ζ 0) _ _ _ _
+  · filter_upwards [hinj] with ω hω
     funext x
-    rw [hFU]
-    exact cascadeReplicaSum_succ (r := r) (Pm x) (a x) (fun v => D v ω) hω
+    exact (cascadeReplicaSum_succ (Pm x) (a x) (fun v => D v ω) hω.1
       (fun n => Vm (fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω)) (fun l w => w ⟨x, l⟩)
-      fun n l => hVm _ _
-  · exact (measurable_pi_iff.2 fun x => (measurable_cascadeReplicaSum (r + 1) (Pm x) _
-      fun l i => measurable_tiltTest _ _ (ha x l i)).comp hDvec).aemeasurable
-  · exact (measurable_pi_iff.2 fun x => (measurable_cascadeReplicaSum (r + 1) (Pm x) _
-      fun l i => ha x l i).comp hDvec).aemeasurable
+      fun n l => hVm _ _).symm
 
 /-- **Gaussian Bolthausen--Sznitman invariance of the replica sums of a Ruelle cascade.**
 Let the vertex data of depth `p` have the law of ζ_p-Poisson blocks with i.i.d. standard Gaussian

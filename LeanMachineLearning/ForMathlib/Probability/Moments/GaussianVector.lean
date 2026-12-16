@@ -649,6 +649,15 @@ theorem IsGaussianProcess.hasGaussianLaw_pi {S : Type*} [Finite S] {X : S → Ω
     ContinuousLinearMap.pi fun s => ContinuousLinearMap.proj ⟨s, Finset.mem_univ s⟩
   exact (hX.hasGaussianLaw Finset.univ).map_fun L
 
+/-- A Gaussian vector with a finite index type is a Gaussian process, the converse of
+`IsGaussianProcess.hasGaussianLaw_pi`. -/
+theorem HasGaussianLaw.isGaussianProcess {S : Type*} [Finite S] {X : S → Ω → ℝ}
+    (hX : HasGaussianLaw (fun ω s => X s ω) P) : IsGaussianProcess X P where
+  hasGaussianLaw I := by
+    have := Fintype.ofFinite S
+    let L : (S → ℝ) →L[ℝ] (I → ℝ) :=
+      ContinuousLinearMap.pi fun s => ContinuousLinearMap.proj (s : S)
+    exact hX.map_fun L
 
 section Monomial
 
@@ -738,28 +747,9 @@ theorem HasGaussianLaw.prodMk_prod {Ω₁ Ω₂ E F : Type*} {m₁ : MeasurableS
   rw [h]
   infer_instance
 
-/-- **Two independent copies of a Gaussian vector are jointly Gaussian:** if `g` is a Gaussian
-vector `(g a)ₐ` under `P`, then `z ↦ (g a z.1, g a z.2)` is a Gaussian vector indexed by `κ ⊕ κ`
-under `P ⊗ P`. -/
-theorem HasGaussianLaw.sumElim_prod {Ω' κ' : Type*} {m : MeasurableSpace Ω'} {P' : Measure Ω'}
-    [Finite κ'] {g : κ' → Ω' → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P') :
-    HasGaussianLaw (fun (z : Ω' × Ω') (s : κ' ⊕ κ') =>
-      Sum.elim (fun a (z : Ω' × Ω') => g a z.1) (fun a (z : Ω' × Ω') => g a z.2) s z)
-      (P'.prod P') := by
-  have := Fintype.ofFinite κ'
-  have hpair := HasGaussianLaw.prodMk_prod hg hg
-  let L : ((κ' → ℝ) × (κ' → ℝ)) →L[ℝ] (κ' ⊕ κ' → ℝ) := ContinuousLinearMap.pi
-    (Sum.elim (fun a => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ' => ℝ) a).comp
-        (ContinuousLinearMap.fst ℝ (κ' → ℝ) (κ' → ℝ)))
-      (fun a => (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ' => ℝ) a).comp
-        (ContinuousLinearMap.snd ℝ (κ' → ℝ) (κ' → ℝ))))
-  convert hpair.map_fun L using 1
-  ext z (a | a) <;> simp [L]
-
-/-- **Independent Gaussian vectors from different source spaces are jointly Gaussian.**  This is
-the two-measure version of `HasGaussianLaw.sumElim_prod`, with two different (finite) index types
-`κ₁`, `κ₂`; it is useful when Gaussian fields have different index types, such as pair disorder
-and a site cavity field. -/
+/-- **Independent Gaussian vectors from different source spaces are jointly Gaussian.**  The
+two index types may differ, as for a pair disorder and a site cavity field. For two copies of one
+vector take `g = f` and `ν = μ`. -/
 theorem HasGaussianLaw.sumElim_prod_of_independent {Ω₁ Ω₂ κ₁ κ₂ : Type*}
     {m₁ : MeasurableSpace Ω₁} {m₂ : MeasurableSpace Ω₂} {μ : Measure Ω₁} {ν : Measure Ω₂}
     [Finite κ₁] [Finite κ₂] {f : Ω₁ → κ₁ → ℝ} {g : Ω₂ → κ₂ → ℝ}

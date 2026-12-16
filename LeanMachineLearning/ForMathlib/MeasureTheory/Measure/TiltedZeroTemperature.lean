@@ -325,6 +325,47 @@ theorem integrable_exp_neg_mul_of_le_of_ae_ge (hEm : AEMeasurable E μ) (hE : �
   change Real.exp (-(β * e₀)) * Real.exp (-(β * (E x - e₀))) = Real.exp (-(β * E x))
   rw [← Real.exp_add]; congr 1; ring
 
+/-- **Concentration at zero temperature.** Under the hypotheses of
+`tendsto_integral_tilted_neg_mul_atTop`, the Boltzmann measure `μ.tilted (-β E)` of the set
+`{E ≥ e₀ + δ}` tends to `0` as `β → ∞`, for every `δ > 0`. -/
+theorem tendsto_measureReal_tilted_neg_mul_setOf_add_le (hEm : Measurable E)
+    (hE : ∀ᵐ x ∂μ, e₀ ≤ E x)
+    (hint : Integrable (fun x => Real.exp (-(β₀ * E x))) μ)
+    (hlow : ∀ ε > 0, 0 < μ {x | E x < e₀ + ε}) {δ : ℝ} (hδ : 0 < δ) :
+    Tendsto (fun β : ℝ => (μ.tilted fun x => -(β * E x)).real {x | e₀ + δ ≤ E x}) atTop (𝓝 0) := by
+  have hμ : NeZero μ := ⟨fun h => by simpa [h] using hlow 1 one_pos⟩
+  have h := ((tendsto_integral_tilted_neg_mul_atTop hEm hE hint hlow).sub_const e₀).div_const δ
+  rw [sub_self, zero_div] at h
+  refine squeeze_zero' (Eventually.of_forall fun _ => measureReal_nonneg) ?_ h
+  filter_upwards [eventually_ge_atTop (β₀ + 1)] with β hβ
+  have hexp := integrable_exp_neg_mul_of_le_of_ae_ge hEm.aemeasurable hE hint
+    (β := β) (by linarith)
+  have hprob : IsProbabilityMeasure (μ.tilted fun x => -(β * E x)) :=
+    isProbabilityMeasure_tilted hexp
+  have hac : ∀ᵐ x ∂(μ.tilted fun x => -(β * E x)), 0 ≤ E x - e₀ :=
+    (tilted_absolutelyContinuous μ _).ae_le (hE.mono fun x hx => sub_nonneg.2 hx)
+  have hi0 : Integrable (fun x => E x - e₀) (μ.tilted fun x => -(β * E x)) := by
+    rw [integrable_tilted_iff hexp]
+    have := integrable_mul_exp_neg_mul_of_add_one_le (μ := μ) (d := fun x => E x - e₀) (β₀ := β₀)
+      (hE.mono fun x hx => sub_nonneg.2 hx) (hEm.sub_const _).aemeasurable
+      (integrable_exp_neg_mul_shift hint) hβ
+    refine (this.mul_const (Real.exp (-(β * e₀)))).congr (ae_of_all _ fun x => ?_)
+    simp only [smul_eq_mul]
+    rw [mul_assoc, ← Real.exp_add, mul_comm]
+    congr 2; ring
+  have hm := mul_meas_ge_le_integral_of_nonneg hac hi0 δ
+  have hI : ∫ x, (E x - e₀) ∂(μ.tilted fun x => -(β * E x)) =
+      (∫ x, E x ∂(μ.tilted fun x => -(β * E x))) - e₀ := by
+    rw [integral_sub ((hi0.add (integrable_const e₀)).congr (ae_of_all _ fun x => by simp))
+      (integrable_const _)]
+    simp
+  rw [hI] at hm
+  rw [le_div_iff₀ hδ, mul_comm]
+  refine (le_of_eq ?_).trans hm
+  congr 3
+  ext x
+  exact le_sub_iff_add_le'.symm
+
 /-- A real inequality for the domination in `hasDerivAt_log_integral_exp_neg_mul`: if `x ≥ e₀`,
 `β₀ < γ < r` and `|r| ≤ R`, then
 `|x| e^{-r x} ≤ e^{|e₀| R} (|e₀| + 1 / (γ - β₀)) e^{β₀ e₀} e^{-β₀ x}`. -/

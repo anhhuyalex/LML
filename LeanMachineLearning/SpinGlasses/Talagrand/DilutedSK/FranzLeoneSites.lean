@@ -177,7 +177,7 @@ theorem integral_log_sum_exp_cloudEnergy_zero (g : Λc ⊕ ι → T → (ι → 
     (Prod.mk.inj h).2
   have hmp : ∀ i : ι, MeasurePreserving (fun (τ : (Λc ⊕ ι) × ℕ → T) (j : ℕ) => τ (Sum.inr i, j))
       P (Measure.infinitePi (fun _ : ℕ => ν)) := fun i =>
-    ⟨by fun_prop, Measure.map_infinitePi_comp_injective ν (hinj i)⟩
+    ⟨by fun_prop, Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) (hinj i)⟩
   have hLint : ∀ (i : ι) (r : ℕ), Integrable (fun τ : (Λc ⊕ ι) × ℕ → T =>
       L r (fun j => τ (Sum.inr i, j))) P := fun i r =>
     (hmp i).integrable_comp_of_integrable (integrable_log_sum_exp_range ν u hum hu r)

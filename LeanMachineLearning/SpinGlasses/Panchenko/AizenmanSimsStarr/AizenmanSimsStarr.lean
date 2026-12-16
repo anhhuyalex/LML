@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
@@ -199,25 +200,6 @@ private theorem cavity_eq_dotProduct (N : ℕ) (q : (Fin N × Fin N → ℝ) × 
     exact Finset.sum_congr rfl fun i _ => by ring
   linarith
 
-/-- The cavity field is measurable in the blocks `(u, ζ)`. -/
-private theorem measurable_cavity (N : ℕ) :
-    Measurable fun (q : (Fin N × Fin N → ℝ) × (Fin (N + 1) ⊕ Fin N → ℝ)) (ρ : Fin (N + 1) → ℤˣ) =>
-      (Real.sqrt ((N : ℝ) + 1))⁻¹ * ((fun i => ((ρ i.succ : ℤ) : ℝ)) ⬝ᵥ
-        (Matrix.of (fun i j => q.1 (i, j)) *ᵥ fun i => ((ρ i.succ : ℤ) : ℝ))) +
-      ((ρ 0 : ℤ) : ℝ) * ((Real.sqrt ((N : ℝ) + 1))⁻¹ *
-        ∑ i, (q.2 (Sum.inl i.succ) + q.2 (Sum.inr i)) * ((ρ i.succ : ℤ) : ℝ)) +
-      (Real.sqrt ((N : ℝ) + 1))⁻¹ * q.2 (Sum.inl 0) := by
-  have h := measurable_dotProduct_prod (A := Fin (N + 1) → ℤˣ)
-    (K₁ := Fin N × Fin N) (K₂ := Fin (N + 1) ⊕ Fin N)
-    (fun ρ p => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
-      (((ρ p.1.succ : ℤ) : ℝ) * ((ρ p.2.succ : ℤ) : ℝ)))
-    (fun ρ => Sum.elim (fun j => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
-        (((ρ 0 : ℤ) : ℝ) * ((ρ j : ℤ) : ℝ)))
-      (fun i => (Real.sqrt ((N : ℝ) + 1))⁻¹ * (((ρ i.succ : ℤ) : ℝ) * ((ρ 0 : ℤ) : ℝ))))
-  convert h using 1
-  funext q ρ
-  exact cavity_eq_dotProduct N q ρ
-
 /-- A coordinate of a standard Gaussian block is centered and integrable. -/
 private theorem integral_coord_eq_zero {K : Type*} [Fintype K] (k : K) :
     ∫ ξ : K → ℝ, ξ k ∂(Measure.pi fun _ : K => gaussianReal 0 1) = 0 ∧
@@ -317,7 +299,7 @@ theorem map_skHamiltonian_succ (N : ℕ) :
     simpa only [Fintype.card_fin] using hH (N + 1) G σ
   have hc : (Real.sqrt ((N : ℝ) + 1))⁻¹ ^ 2 = ((N : ℝ) + 1)⁻¹ := by
     rw [inv_pow, Real.sq_sqrt (by positivity)]
-  have h := map_eq_map_dotProduct_prod (X := fun ρ G => H (N + 1) G ρ)
+  have h := identDistrib_dotProduct_prod (X := fun ρ G => H (N + 1) G ρ)
     (fun ρ => fun p : Fin N × Fin N => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
       (((ρ p.1.succ : ℤ) : ℝ) * ((ρ p.2.succ : ℤ) : ℝ)))
     (fun ρ => Sum.elim (fun j : Fin (N + 1) => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
@@ -331,12 +313,8 @@ theorem map_skHamiltonian_succ (N : ℕ) :
       simp only [Fintype.card_fin, Nat.cast_succ]
       rw [this, hc]
       field_simp
-  refine ⟨(measurable_skHamiltonian_pi H hH (N + 1)).aemeasurable,
-    (measurable_cavity N).aemeasurable, ?_⟩
-  rw [h]
-  congr 1
-  funext q ρ
-  exact (cavity_eq_dotProduct N q ρ).symm
+  simp only [cavity_eq_dotProduct]
+  exact h
 
 /-- **The decomposition `H_N = H' + y` in law** ([Panchenko, 2013, Eqs. (1.53)–(1.54)]).  For
 `N ≥ 1`, the Hamiltonian of `N` spins has the law of `σ ↦ H'(σ) + y(σ)` for independent blocks
@@ -356,7 +334,7 @@ theorem map_skHamiltonian_eq_add {N : ℕ} (hN : 0 < N) :
   have hH' : ∀ G σ, H N G σ = (Real.sqrt (Fintype.card (Fin N)))⁻¹ *
       ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) := fun G σ => by
     simpa only [Fintype.card_fin] using hH N G σ
-  have h := map_eq_map_dotProduct_prod (X := fun σ G => H N G σ)
+  have h := identDistrib_dotProduct_prod (X := fun σ G => H N G σ)
     (fun σ => fun p : Fin N × Fin N => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
       (((σ p.1 : ℤ) : ℝ) * ((σ p.2 : ℤ) : ℝ)))
     (fun σ => fun p : Fin N × Fin N => (Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ *
@@ -368,21 +346,8 @@ theorem map_skHamiltonian_eq_add {N : ℕ} (hN : 0 < N) :
         inv_pow, inv_pow, Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
       simp only [Fintype.card_fin]
       field_simp
-  have hm := measurable_dotProduct_prod (A := Fin N → ℤˣ) (K₁ := Fin N × Fin N)
-    (K₂ := Fin N × Fin N)
-    (fun σ => fun p : Fin N × Fin N => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
-      (((σ p.1 : ℤ) : ℝ) * ((σ p.2 : ℤ) : ℝ)))
-    (fun σ => fun p : Fin N × Fin N => (Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ *
-      (((σ p.1 : ℤ) : ℝ) * ((σ p.2 : ℤ) : ℝ)))
-  have e : (fun (q : (Fin N × Fin N → ℝ) × (Fin N × Fin N → ℝ)) (σ : Fin N → ℤˣ) =>
-      (Real.sqrt ((N : ℝ) + 1))⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
-          (Matrix.of (fun i j => q.1 (i, j)) *ᵥ fun i => ((σ i : ℤ) : ℝ))) +
-        (Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
-          (Matrix.of (fun i j => q.2 (i, j)) *ᵥ fun i => ((σ i : ℤ) : ℝ)))) = _ :=
-    funext fun q => funext fun σ => by
-      rw [mul_dotProduct_mulVec_eq_dotProduct, mul_dotProduct_mulVec_eq_dotProduct]
-  refine ⟨(measurable_skHamiltonian_pi H hH N).aemeasurable, (e ▸ hm).aemeasurable, ?_⟩
-  rw [h, e]
+  simp only [mul_dotProduct_mulVec_eq_dotProduct]
+  exact h
 
 /-- **`𝔼 log Z_{N+1}` through the cavity** ([Panchenko, 2013, Eq. (1.55)]): summing out the cavity
 spin gives `∑_ε exp (β ε z) = 2 cosh (β z)`, and the scalar Gaussian `g_{00}` shifts `log Z_{N+1}`
@@ -408,8 +373,8 @@ theorem integral_log_partition_succ_eq {β : ℝ} (N : ℕ) :
   have hHm := measurable_skHamiltonian_pi H hH (N + 1)
   -- the log-partition function is integrable, hence so is its image under the cavity law
   have hint : Integrable (fun G => Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ))) 𝒢[N + 1] :=
-    integrable_log_sum_exp (β := β) (H := fun G ρ => H (N + 1) G ρ)
-      fun ρ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable ρ).2
+    integrable_log_sum_exp fun ρ => .const_mul (by
+      simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable ρ).2) β
   have hint' := hid.integrable_snd hint
   rw [Function.comp_def] at hid
   -- peel off the centered shift `β (√(N+1))⁻¹ g_{00}`
@@ -480,8 +445,8 @@ theorem integrable_and_integral_log_partition_eq_cavity {β : ℝ} {N : ℕ} (hN
   have hid := (map_skHamiltonian_eq_add H hH hN).comp (measurable_log_sum_exp_pi (M := N) β)
   have hHm := measurable_skHamiltonian_pi H hH N
   have hint : Integrable (fun G => Real.log (∑ σ, Real.exp (β * H N G σ))) 𝒢[N] :=
-    integrable_log_sum_exp (β := β) (H := fun G σ => H N G σ)
-      fun σ => by simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).2
+    integrable_log_sum_exp fun σ => .const_mul (by
+      simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).2) β
   rw [Function.comp_def] at hid
   exact ⟨hid.integrable_snd hint, hid.integral_eq⟩
 
@@ -612,8 +577,8 @@ theorem integral_cavity_z_mul_z {N : ℕ} (hN : 0 < N) (σ τ : Fin N → ℝ) :
   rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
   simp only [dotProduct, Fintype.sum_sum_type, Fin.sum_univ_succ, Sum.elim_inl, Sum.elim_inr,
     Fin.cons_zero, Fin.cons_succ]
-  have hc : (Real.sqrt ((N : ℝ) + 1))⁻¹ * (Real.sqrt ((N : ℝ) + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
+  have hc : (Real.sqrt ((N : ℝ) + 1))⁻¹ * (Real.sqrt ((N : ℝ) + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ :=
+    Real.inv_sqrt_mul_self (by positivity)
   have : ∑ i : Fin N, (Real.sqrt ((N : ℝ) + 1))⁻¹ * σ i * ((Real.sqrt ((N : ℝ) + 1))⁻¹ * τ i) =
       ((N : ℝ) + 1)⁻¹ * ∑ i, σ i * τ i := by
     rw [Finset.mul_sum]

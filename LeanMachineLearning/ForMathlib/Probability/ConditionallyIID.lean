@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
@@ -24,7 +25,7 @@ Then the joint law of `(X, Y)` is `P.map X ⊗ₘ K` where `K x = ⊗ᵢ κ i x`
 (`map_prodMk_eq_compProd_infinitePi`).  Only the values on indicator functions are used, which is
 what the box measures of the product σ-algebra require.  If the coordinates are moreover identically
 distributed, the law of `Y` alone is the mixture
-`(P.map X).bind (x ↦ (condDistrib (Y 0) X P x)^{⊗ℕ})` of i.i.d. sequences
+`(P.map X).bind (x ↦ (condDistrib (Y i₀) X P x)^{⊗ι})` of i.i.d. families, for any index `i₀`
 (`map_eq_bind_infinitePi_condDistrib`).
 
 The first statement is the last step in the proof of the Aldous–Hoover theorem (Theorem 1.5, where
@@ -132,40 +133,30 @@ theorem map_prodMk_eq_compProd_infinitePi {Y : ι → Ω → E} (κ : ι → Ker
   rw [h1]
   exact Finset.prod_congr rfl h2
 
-/-- **Conditionally i.i.d. sequences are mixtures of i.i.d. sequences.** If the coordinates of `Y`
+/-- **Conditionally i.i.d. families are mixtures of i.i.d. families.** If the coordinates of `Y`
 are conditionally independent and identically distributed given `σ(X)` (in the sense of bounded
 measurable test functions), then the law of `Y` is the mixture, over the law of `X`, of the product
-measures `(condDistrib (Y 0) X P x)^{⊗ℕ}`. -/
-theorem map_eq_bind_infinitePi_condDistrib [StandardBorelSpace E] [Nonempty E] {Y : ℕ → Ω → E}
-    (hX : Measurable X) (hY : ∀ i, Measurable (Y i))
-    (hid : ∀ (i : ℕ) (f : E → ℝ), Measurable f → (∃ C, ∀ x, |f x| ≤ C) →
-      P[fun ω => f (Y i ω) | mβ.comap X] =ᵐ[P] P[fun ω => f (Y 0 ω) | mβ.comap X])
-    (hprod : ∀ (t : Finset ℕ) (f : ℕ → E → ℝ), (∀ i, Measurable (f i)) →
+measures `(condDistrib (Y i₀) X P x)^{⊗ι}`.  The index type `ι` and the index `i₀` are arbitrary. -/
+theorem map_eq_bind_infinitePi_condDistrib [StandardBorelSpace E] [Nonempty E] {Y : ι → Ω → E}
+    (i₀ : ι) (hX : Measurable X) (hY : ∀ i, Measurable (Y i))
+    (hid : ∀ (i : ι) (f : E → ℝ), Measurable f → (∃ C, ∀ x, |f x| ≤ C) →
+      P[fun ω => f (Y i ω) | mβ.comap X] =ᵐ[P] P[fun ω => f (Y i₀ ω) | mβ.comap X])
+    (hprod : ∀ (t : Finset ι) (f : ι → E → ℝ), (∀ i, Measurable (f i)) →
       (∀ i, ∃ C, ∀ x, |f i x| ≤ C) →
       P[fun ω => ∏ i ∈ t, f i (Y i ω) | mβ.comap X] =ᵐ[P]
         fun ω => ∏ i ∈ t, P[fun ω => f i (Y i ω) | mβ.comap X] ω) :
     P.map (fun ω i => Y i ω) =
-      (P.map X).bind fun x => Measure.infinitePi fun _ : ℕ => condDistrib (Y 0) X P x := by
-  set κ := condDistrib (Y 0) X P with hκdef
-  let K : Kernel β (ℕ → E) :=
-    ⟨fun x => Measure.infinitePi fun _ : ℕ => κ x,
-      Measure.measurable_infinitePi_const κ.measurable⟩
-  have : IsMarkovKernel K :=
-    ⟨fun x => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
-  have hmeasY : Measurable fun ω i => Y i ω := measurable_pi_iff.2 hY
-  have hjoint := map_prodMk_eq_compProd_infinitePi (P := P) (Y := Y) (fun _ => κ) K (fun _ => rfl)
-    hX hY (fun i f hf hfb => ?_) hprod
-  · calc P.map (fun ω i => Y i ω)
-        = (P.map (fun ω => (X ω, fun i => Y i ω))).snd := by
-          rw [Measure.snd, Measure.map_map measurable_snd (hX.prodMk hmeasY)]
-          rfl
-      _ = (P.map X).bind K := by rw [hjoint, Measure.snd_compProd]
-  · obtain ⟨C, hC⟩ := hfb
-    have hint : Integrable (fun ω => f (Y 0 ω)) P :=
-      Integrable.of_bound (hf.comp (hY 0)).aestronglyMeasurable C
-        (.of_forall fun ω => by simpa using hC (Y 0 ω))
-    filter_upwards [hid i f hf ⟨C, hC⟩, condExp_ae_eq_integral_condDistrib hX
-      (hY 0).aemeasurable hf.stronglyMeasurable hint] with ω h1 h2
-    rw [h1, h2]
+      (P.map X).bind fun x => Measure.infinitePi fun _ : ι => condDistrib (Y i₀) X P x := by
+  obtain ⟨K, _, hK⟩ := exists_kernel_infinitePi fun _ : ι => (condDistrib (Y i₀) X P).measurable
+  have hjoint := map_prodMk_eq_compProd_infinitePi (P := P) (Y := Y) _ K hK hX hY
+    (fun i f hf hfb => (hid i f hf hfb).trans (condExp_ae_eq_integral_condDistrib hX
+      (hY i₀).aemeasurable hf.stronglyMeasurable
+      (integrable_of_measurable_bound (hf.comp (hY i₀)) fun _ => hfb.choose_spec _))) hprod
+  calc P.map (fun ω i => Y i ω)
+      = (P.map (fun ω => (X ω, fun i => Y i ω))).snd := by
+        rw [Measure.snd, Measure.map_map measurable_snd (hX.prodMk (measurable_pi_iff.2 hY))]
+        rfl
+    _ = (P.map X).bind K := by rw [hjoint, Measure.snd_compProd]
+    _ = _ := congrArg _ (funext hK)
 
 end ProbabilityTheory

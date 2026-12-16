@@ -82,7 +82,7 @@ theorem integral_comp_cavity_row_eq [Finite ι] [Fintype κ] [DecidableEq κ] [F
       IndepFun (fun ω (q : ι × κ) => ζ (some q.1, q.2) ω) (fun ω k => ζ (none, k) ω) P := by
     rw [hX, hY]
     exact hXY.comp (Measurable.of_discrete (f := φ)) (Measurable.of_discrete (f := ψ))
-  rw [hind'.integral_comp_pair_eq_integral_integral_map' hXm hYm
+  rw [hind'.integral_comp_pair_eq_integral_integral_map hXm hYm
     StronglyMeasurable.of_discrete.aestronglyMeasurable
     ((Integrable.of_finite (μ := P.map fun ω => ((fun q : ι × κ => ζ (some q.1, q.2) ω),
       fun k => ζ (none, k) ω)) (f := Function.uncurry G)).comp_aemeasurable (hXm.prodMk hYm))]

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesIndependentMeans
 
 /-!
@@ -40,15 +41,7 @@ namespace SpinGlasses
 /-- Clamping to `[-1, 1]` does not increase distances. -/
 theorem abs_max_neg_one_min_one_sub_le (a b : ℝ) :
     |max (-1) (min 1 a) - max (-1) (min 1 b)| ≤ |a - b| := by
-  rw [max_comm (-1) (min 1 a), max_comm (-1) (min 1 b)]
-  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-  have := abs_min_sub_min_le_max 1 a 1 b
-  simpa using this
-
-/-- The clamp to `[-1, 1]` is bounded by one. -/
-theorem abs_max_neg_one_min_one_le (a : ℝ) : |max (-1) (min 1 a)| ≤ 1 := by
-  rw [abs_le]
-  exact ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
+  simpa only [max_comm (-1 : ℝ), min_comm (1 : ℝ)] using abs_max_min_sub_max_min_le 1 (-1) a b
 
 variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 
@@ -100,7 +93,7 @@ theorem abs_removedSitesField_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) →
     (d : ℕ × (ℕ → T))
     (ω₁ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T))
     (x : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}) : |removedSitesField p θ A d ω₁ x ℓ| ≤ 1 := by
-  have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_one_min_one_le (x k))
+  have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (x k))
   exact abs_cavityRatio_le_one p θ A (not_not.1 ℓ.2) _ _ _
 
 /-- **The estimate before (6.91).** Off the rare event, `∑_ℓ |w_ℓ(x) - w_ℓ(y)|` is at most
@@ -119,8 +112,8 @@ theorem sum_abs_removedSitesField_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ)
     fun I => glueDisorder_of_not_disjoint p A _ ω₁ I.1 I.2
   obtain ⟨hdisj, -⟩ := removedSitesBad_blocks p A hω
   obtain ⟨lab, hlab⟩ := exists_label_of_not_mem_removedSitesBad p A hω
-  have hx' : ∀ i, |max (-1) (min 1 (x i))| ≤ 1 := fun i => abs_max_neg_one_min_one_le _
-  have hy' : ∀ i, |max (-1) (min 1 (y i))| ≤ 1 := fun i => abs_max_neg_one_min_one_le _
+  have hx' : ∀ i, |max (-1) (min 1 (x i))| ≤ 1 := fun i => abs_max_neg_min_left_le zero_le_one _
+  have hy' : ∀ i, |max (-1) (min 1 (y i))| ≤ 1 := fun i => abs_max_neg_min_left_le zero_le_one _
   have key := sum_abs_cavityRatio_pi_spinLaw_sub_le p θ hθ A (fun I => (ωx I).1)
     (fun I => (ωx I).2) lab hlab hdisj (x := fun i => max (-1) (min 1 (x i)))
     (y := fun i => max (-1) (min 1 (y i))) hx' hy'
@@ -160,7 +153,7 @@ theorem measurable_removedSitesField (p : ℕ) {θ : T → (Fin p → ℤˣ) →
       exact hω₁ _
   have hμ : ∀ z, IsProbabilityMeasure (Measure.pi fun k : {j // j ∉ A} =>
       spinLaw[max (-1) (min 1 (X z k))]) := fun z => by
-    have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_one_min_one_le (X z k))
+    have := fun k => isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (X z k))
     infer_instance
   refine measurable_cavityRatio p hθ A (not_not.1 ℓ.2)
     (R := fun z I => (glueDisorder p A (fun _ => d) (ω₁ z) I).1)
@@ -171,7 +164,7 @@ theorem measurable_removedSitesField (p : ℕ) {θ : T → (Fin p → ℤˣ) →
   intro ρ
   have hfac : ∀ (z : Ω) (k : {j // j ∉ A}),
       IsProbabilityMeasure spinLaw[max (-1) (min 1 (X z k))] := fun z k =>
-    isProbabilityMeasure_spinLaw (abs_max_neg_one_min_one_le (X z k))
+    isProbabilityMeasure_spinLaw (abs_max_neg_min_left_le zero_le_one (X z k))
   simp only [Measure.pi_singleton, spinLaw_singleton]
   refine Finset.measurable_prod _ fun k _ => ENNReal.measurable_ofReal.comp ?_
   exact (measurable_const.add ((measurable_const.max (measurable_const.min (hX k))).mul

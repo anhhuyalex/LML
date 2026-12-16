@@ -89,11 +89,10 @@ theorem tsum_gibbs_depth_one_eq_poissonDirichlet
 the `ζ`-Poisson process from independent blocks. It is Theorem 2.10 (`ghirlandaGuerra`) for a tree
 of depth one. The book proves it directly, before it constructs the cascades. -/
 theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {ι Ω : Type*} [Countable ι] [MeasurableSpace Ω] {P : Measure Ω}
     {ζ : ℝ} (hζ : 0 < ζ) (hζ1 : ζ < 1)
-    (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → ℝ)} (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
@@ -144,21 +143,9 @@ theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
   have hDlaw : ∀ v, HasLaw (D v) (𝔡 v.1) Q := fun v =>
     hasLaw_eval_infinitePi (fun v : (Σ p : ℕ, Fin p → ℕ) => 𝔡 v.1) v
   let root : Σ p : ℕ, Fin p → ℕ := ⟨0, fun i => i.elim0⟩
-  let B' : ℕ → ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) → ℕ × (ℕ → ℝ) :=
-    fun k ω => (D root ω).1 k
-  have hBlaw : HasLaw (fun ω => (D root ω).1) (Measure.infinitePi fun k =>
-      Po(rate 0 k).prod (Measure.infinitePi fun _ : ℕ => nu 0 k)) Q :=
-    measurePreserving_fst.hasLaw.comp (hDlaw root)
-  have hBm' : ∀ k, Measurable (B' k) := fun k =>
-    (measurable_pi_apply k).comp (measurable_fst.comp (hDm root))
-  have hBlaw' : ∀ k, HasLaw (B' k)
-      (Po(rate 0 k).prod (Measure.infinitePi fun _ : ℕ => nu 0 k)) Q := fun k =>
-    (hasLaw_eval_infinitePi (fun k =>
-      Po(rate 0 k).prod (Measure.infinitePi fun _ : ℕ => nu 0 k)) k).comp hBlaw
-  have hBi : iIndepFun B' Q :=
-    (iIndepFun_iff_hasLaw_Pi_infinitePi hBlaw' hBlaw.aemeasurable).2 hBlaw
+  obtain ⟨hBi, hBlaw'⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi_prod (hDlaw root)
   have hid := identDistrib_poissonDirichlet_weights_of_intensity_eq ν r (nu 0) (rate 0)
-    hBm hB hlaw hBm' hBi hBlaw' (by rw [← hμ, ← hmu 0, hz00])
+    hB hlaw hBi hBlaw' (by rw [← hμ, ← hmu 0, hz00])
   -- the cascade of depth one
   let u := fun (ω : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) (p : ℕ)
     (γ : Fin p → ℕ) (m : ℕ) => nthLargestAtom m (poissonCountingMeasure
@@ -168,7 +155,7 @@ theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
     ∑' τ : Fin m → Fin 1 → ℕ, (∏ l, (cascadeBranchWeight (u ω) (τ l)).toReal /
       ∑' b : Fin 1 → ℕ, (cascadeBranchWeight (u ω) b).toReal) *
       Ξ (fun l l' => prefixOverlap (τ l) (τ l'))
-  have hfin := ae_cascadeData_atoms_pos_finite z hz0 hz1 nu rate hmu (gaussianReal 0 1) D hDm hDlaw
+  have hfin := ae_cascadeData_atoms_pos_finite z hz0 hz1 nu rate hmu (gaussianReal 0 1) D hDlaw
   -- transfer of every depth-one Gibbs average
   have key : ∀ (m : ℕ) (Ξ : (Fin m → Fin m → Fin (1 + 1)) → ℝ),
       ∫ ω, gibbs0 m Ξ ω ∂Q = ∫ ω, ∑' σ : Fin m → ℕ, (∏ l, poissonDirichletWeight (σ l)
@@ -214,23 +201,22 @@ theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
 /-- The expected probability that two replicas agree is `𝔼 ∑ₖ vₖ² = 1 - ζ`
 ([Panchenko, 2013, (2.34)]). This is the case of one replica and `f = 1` of the identities. -/
 theorem poissonDirichlet_expected_weight_sq_eq_one_sub_zeta_of_blocks
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {ι Ω : Type*} [Countable ι] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {ζ : ℝ} (hζ : 0 < ζ) (hζ1 : ζ < 1)
-    (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → ℝ)} (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n) :
     (∫ ω, ∑' k : ℕ, poissonDirichletWeight k
       (poissonCountingMeasure (fun n => (B n ω).1)
         (fun n l => (B n ω).2 l)) ^ 2 ∂P) = 1 - ζ := by
-  have h := ghirlanda_guerra_poissonDirichlet_of_blocks_parameter hζ hζ1 ν r hBm hB hlaw hμ 1 0
+  have h := ghirlanda_guerra_poissonDirichlet_of_blocks_parameter hζ hζ1 ν r hB hlaw hμ 1 0
     (fun _ => 1)
   have hone : ∫ ω, ∑' σ : Fin 1 → ℕ, (∏ k, poissonDirichletWeight (σ k)
       (poissonCountingMeasure (fun m => (B m ω).1) (fun m l => (B m ω).2 l))) * 1 ∂P = 1 := by
     rw [integral_congr_ae (g := fun _ => (1 : ℝ)), integral_const, probReal_univ, one_smul]
-    filter_upwards [ae_poissonDirichletWeight ν r hζ hζ1 hBm hB hlaw hμ fun _ => rfl] with ω hω
+    filter_upwards [ae_poissonDirichletWeight ν r hζ hζ1 hB hlaw hμ fun _ => rfl] with ω hω
     simp only [Fin.prod_univ_one, mul_one]
     rw [← hω.2.2.1.tsum_eq]
     exact (Equiv.funUnique (Fin 1) ℕ).tsum_eq fun k => poissonDirichletWeight k _
@@ -243,7 +229,7 @@ theorem poissonDirichlet_expected_weight_sq_eq_one_sub_zeta_of_blocks
   have hinj : Function.Injective fun (k : ℕ) (_ : Option (Fin 1)) => k :=
     fun a b hab => congrFun hab none
   refine Eq.trans ?_ (hinj.tsum_eq fun τ hτ => ⟨τ none, funext fun o => ?_⟩)
-  · exact tsum_congr fun k => by simp [Fintype.prod_option, sq]
+  · exact tsum_congr fun k => by simp [sq]
   · rcases o with _ | i
     · rfl
     · by_contra hne
@@ -255,11 +241,10 @@ theorem poissonDirichlet_expected_weight_sq_eq_one_sub_zeta_of_blocks
 every construction of the `ζ`-Poisson process from independent blocks. The distinguished replica
 `r₀` is arbitrary (the book takes the first one). -/
 theorem ghirlanda_guerra_poissonDirichlet_of_blocks
-    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {ι Ω : Type*} [Countable ι] [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {ζ : ℝ} (hζ : 0 < ζ) (hζ1 : ζ < 1)
-    (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → ℝ)} (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
@@ -288,9 +273,9 @@ theorem ghirlanda_guerra_poissonDirichlet_of_blocks
               (f (fun i l => if σ i = σ l then 1 else 0) *
                 if σ r₀ = σ j then 1 else 0) ∂P := by
   have h := ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
-    hζ hζ1 ν r hBm hB hlaw hμ n r₀ f
+    hζ hζ1 ν r hB hlaw hμ n r₀ f
   have hsq := poissonDirichlet_expected_weight_sq_eq_one_sub_zeta_of_blocks
-    hζ hζ1 ν r hBm hB hlaw hμ
+    hζ hζ1 ν r hB hlaw hμ
   have hn : (n : ℝ) ≠ 0 := by
     exact_mod_cast (Nat.ne_of_gt (Nat.zero_le r₀.val |>.trans_lt r₀.isLt))
   rw [hsq]

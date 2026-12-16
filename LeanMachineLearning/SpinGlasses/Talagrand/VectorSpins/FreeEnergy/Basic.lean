@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.Disorder
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Bounds
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TemperatureDerivative
@@ -121,8 +122,8 @@ theorem sum_skVectorPairFeature_mul {d : ℕ} (ξ : α → Fin d → ℝ) (N : �
     ∑ p : FinPairs N, skVectorPairFeature ξ N p σ * skVectorPairFeature ξ N p τ =
       (2 * (N : ℝ))⁻¹ * ∑ u, ∑ v, ((∑ i, ξ (σ i) u * ξ (τ i) v) ^ 2 -
         ∑ i, (ξ (σ i) u * ξ (τ i) v) ^ 2) := by
-  have hN : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
+  have hN : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
+    Real.inv_sqrt_mul_self (Nat.cast_nonneg N)
   have h1 : ∀ p : FinPairs N, skVectorPairFeature ξ N p σ * skVectorPairFeature ξ N p τ =
       (N : ℝ)⁻¹ * ∑ u, ∑ v, (ξ (σ p.val.1) u * ξ (τ p.val.1) v) *
         (ξ (σ p.val.2) u * ξ (τ p.val.2) v) := fun p => by

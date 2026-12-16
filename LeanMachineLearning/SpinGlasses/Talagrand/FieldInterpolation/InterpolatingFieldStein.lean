@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingExternalFieldStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaFieldSteinFirstMoment
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
@@ -162,7 +163,7 @@ theorem sum_interpSpeedCoef_mul_interpFieldSlope (N : ℕ) {M : ℕ} {q s : ℝ}
   have hs0 : √s ≠ 0 := (Real.sqrt_pos.2 hs.1).ne'
   have h1s : √(1 - s) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hs.2)).ne'
   have hsq_L : (Real.sqrt (N + 1 : ℕ))⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ = ((N : ℝ) + 1)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]; push_cast; rfl
+    rw [Real.inv_sqrt_mul_self (Nat.cast_nonneg _)]; push_cast; rfl
   have hq' : √q * √q = q := Real.mul_self_sqrt hq
   rw [Fintype.sum_sum_type]
   simp only [interpSpeedCoef, interpFieldSlope, Sum.elim_inl, Sum.elim_inr, Finset.univ_unique,

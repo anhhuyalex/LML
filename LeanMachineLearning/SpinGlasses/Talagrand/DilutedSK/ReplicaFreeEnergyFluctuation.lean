@@ -169,7 +169,7 @@ theorem sq_replicaFreeEnergy_update_sub_le {p : ℕ} [DecidableEq {I : Finset ι
   have hXb : ∀ σ, |X σ| ≤ N * D ^ Fintype.card κ := fun σ => by
     calc |X σ| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => abs_prod_le_pow_card_of_abs_le hb (σ i)
+          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
       _ = N * D ^ Fintype.card κ := by simp [hN]
   have hgi : Integrable (fun σ => Real.exp (g σ)) μ₀ :=
     integrable_exp_of_ae_le hgm.aemeasurable (ae_of_all _ hg0)

@@ -28,6 +28,39 @@ open MeasureTheory
 
 namespace ProbabilityTheory
 
+/-- Fubini for an observable of two independent random variables. The observable may
+couple the variables. It holds for observables valued in any real Banach
+space, almost everywhere measurable variables and any finite measure. -/
+theorem IndepFun.integral_comp_prod
+    {Ω S T E : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [MeasurableSpace T]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {P : Measure Ω} [IsFiniteMeasure P] {Z : Ω → S} {G : Ω → T}
+    (h : IndepFun Z G P) (hZ : AEMeasurable Z P) (hG : AEMeasurable G P)
+    {H : S × T → E} (hH : Integrable H ((P.map Z).prod (P.map G))) :
+    ∫ ω, H (Z ω, G ω) ∂P = ∫ z, ∫ g, H (z, g) ∂(P.map G) ∂(P.map Z) := by
+  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hZ hG).1 h
+  calc
+    ∫ ω, H (Z ω, G ω) ∂P = ∫ p, H p ∂(P.map fun ω => (Z ω, G ω)) :=
+      (integral_map (hZ.prodMk hG) (hpair.symm ▸ hH.aestronglyMeasurable)).symm
+    _ = ∫ p, H p ∂((P.map Z).prod (P.map G)) := by rw [hpair]
+    _ = ∫ z, ∫ g, H (z, g) ∂(P.map G) ∂(P.map Z) := integral_prod H hH
+
+/-- Joint integrability of an observable of independent variables is equivalent to
+integrability on the product of their laws (observables valued in any normed group, almost
+everywhere measurable variables, any finite measure). -/
+theorem IndepFun.integrable_comp_prod_iff
+    {Ω S T E : Type*} [MeasurableSpace Ω] [MeasurableSpace S] [MeasurableSpace T]
+    [NormedAddCommGroup E]
+    {P : Measure Ω} [IsFiniteMeasure P] {Z : Ω → S} {G : Ω → T}
+    (h : IndepFun Z G P) (hZ : AEMeasurable Z P) (hG : AEMeasurable G P)
+    {H : S × T → E}
+    (hH : AEStronglyMeasurable H ((P.map Z).prod (P.map G))) :
+    Integrable (fun ω => H (Z ω, G ω)) P ↔
+      Integrable H ((P.map Z).prod (P.map G)) := by
+  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hZ hG).1 h
+  rw [← hpair] at hH ⊢
+  exact (integrable_map_measure hH (hZ.prodMk hG)).symm
+
 variable {Ω α β E : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
   [NormedAddCommGroup E] [NormedSpace ℝ E]
   {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → α} {Y : Ω → β}
@@ -35,33 +68,13 @@ variable {Ω α β E : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [Measura
 /-- **Fubini for independent variables.** For independent a.e.-measurable `X, Y` and an integrand
 `H` that is a.e.-strongly measurable for the product of the laws, `E H(X, Y)` is the iterated
 integral `E_ω ∫ H(X ω, y) d(law Y)`. -/
-theorem IndepFun.integral_comp_pair_eq_integral_integral_map' (hX : AEMeasurable X P)
+theorem IndepFun.integral_comp_pair_eq_integral_integral_map (hX : AEMeasurable X P)
     (hY : AEMeasurable Y P) (hind : IndepFun X Y P) {H : α → β → E}
     (hH : AEStronglyMeasurable (Function.uncurry H) ((P.map X).prod (P.map Y)))
     (hint : Integrable (fun ω => H (X ω) (Y ω)) P) :
     ∫ ω, H (X ω) (Y ω) ∂P = ∫ ω, ∫ y, H (X ω) y ∂(P.map Y) ∂P := by
-  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hX hY).1 hind
-  have hXY : AEMeasurable (fun ω => (X ω, Y ω)) P := hX.prodMk hY
-  rw [← hpair] at hH
-  have hI : Integrable (Function.uncurry H) ((P.map X).prod (P.map Y)) := by
-    rw [← hpair]
-    exact (integrable_map_measure hH hXY).2 hint
-  have h1 : ∫ ω, H (X ω) (Y ω) ∂P = ∫ p, Function.uncurry H p ∂(P.map X).prod (P.map Y) := by
-    rw [← hpair, integral_map hXY hH]
-    rfl
-  rw [hpair] at hH
-  have hm : AEStronglyMeasurable (fun x => ∫ y, Function.uncurry H (x, y) ∂(P.map Y))
-      (P.map X) := hH.integral_prod_right'
-  rw [h1, integral_prod _ hI, integral_map hX hm]
-  rfl
-
-/-- **Fubini for independent variables, measurable integrand.** -/
-theorem IndepFun.integral_comp_pair_eq_integral_integral_map [MeasurableSpace E] [BorelSpace E]
-    [SecondCountableTopology E] (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
-    (hind : IndepFun X Y P) {H : α → β → E} (hH : Measurable (Function.uncurry H))
-    (hint : Integrable (fun ω => H (X ω) (Y ω)) P) :
-    ∫ ω, H (X ω) (Y ω) ∂P = ∫ ω, ∫ y, H (X ω) y ∂(P.map Y) ∂P :=
-  hind.integral_comp_pair_eq_integral_integral_map' hX hY hH.aestronglyMeasurable hint
+  exact (hind.integral_comp_prod hX hY ((hind.integrable_comp_prod_iff hX hY hH).1 hint)).trans
+    (integral_map hX hH.integral_prod_right')
 
 /-- **Expectation of a product of functions of disjoint blocks.** Let `(X i)` be mutually
 independent and group the indices into the fibers of `b : ι → κ`. For measurable functions

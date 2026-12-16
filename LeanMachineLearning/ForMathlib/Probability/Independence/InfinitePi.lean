@@ -149,6 +149,17 @@ lemma iIndepFun_hasLaw_of_hasLaw_infinitePi {Ω ι : Type*} [MeasurableSpace Ω]
   simp only [fun i => (hl i).map_eq]
   exact hX.map_eq
 
+/-- If the first component of `X` has an infinite product law and is independent of the second
+component, its coordinates are independent with the factor laws. -/
+lemma iIndepFun_hasLaw_of_hasLaw_infinitePi_prod {Ω ι F : Type*} [MeasurableSpace Ω] [Countable ι]
+    [MeasurableSpace F] {P : Measure Ω} {E : ι → Type*} [∀ i, MeasurableSpace (E i)]
+    {μ : (i : ι) → Measure (E i)} [∀ i, IsProbabilityMeasure (μ i)] {ρ : Measure F}
+    [IsProbabilityMeasure ρ] {X : Ω → ((i : ι) → E i) × F}
+    (hX : HasLaw X ((infinitePi μ).prod ρ) P) :
+    iIndepFun (fun i ω => (X ω).1 i) P ∧ ∀ i, HasLaw (fun ω => (X ω).1 i) (μ i) P := by
+  have := hX.isProbabilityMeasure
+  exact iIndepFun_hasLaw_of_hasLaw_infinitePi ((hasLaw_fst_prod _ _).comp hX)
+
 /-- **Coordinates of a finite product measure.** The coordinates of `Measure.pi μ` are independent
 with the factor laws. -/
 lemma iIndepFun_hasLaw_eval_pi {ι Ω : Type*} [Fintype ι] [MeasurableSpace Ω]

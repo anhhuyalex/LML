@@ -258,4 +258,19 @@ theorem variance_log_sum_exp_le_of_hasGaussianLaw [Nonempty α] {Ω : Type*} [Me
     (hgf.mono fun ω hω => by simp only [hω, add_assoc])]
   exact variance_log_sum_exp_le_of_centered hf hfm hf0 (fun a => (hfv a).trans (hv a)) _
 
+/-- The mean square deviation of the rescaled free energy `c log ∑ₐ exp (g a)` of a Gaussian field
+with `𝔼 g a² ≤ v` is at most `c² v`. With `c = N⁻¹` this is the variance of the free energy per
+site. -/
+theorem integral_sq_mul_log_sum_exp_sub_le [Nonempty α] {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P) {v : ℝ}
+    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (c : ℝ) :
+    ∫ ω, (c * Real.log (∑ a, Real.exp (g a ω)) -
+      c * ∫ ω', Real.log (∑ a, Real.exp (g a ω')) ∂P) ^ 2 ∂P ≤ c ^ 2 * v := by
+  have h := variance_log_sum_exp_le_of_hasGaussianLaw hg hv fun _ => 0
+  have hm := (hg.memLp_log_sum_exp fun _ => 0).aestronglyMeasurable.aemeasurable
+  simp only [add_zero] at h hm
+  rw [variance_eq_integral hm] at h
+  simp only [← mul_sub, mul_pow, integral_const_mul]
+  exact mul_le_mul_of_nonneg_left h (sq_nonneg c)
+
 end ProbabilityTheory

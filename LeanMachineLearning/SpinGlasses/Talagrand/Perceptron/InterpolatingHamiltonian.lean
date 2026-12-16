@@ -748,7 +748,7 @@ theorem interp_stein_cov_shared {N : ℕ} {s q : ℝ} (hs : s ∈ Ioo (0 : ℝ) 
     have h1s_ne : Real.sqrt (1 - s) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hs.2)).ne'
     have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
     have hsq_L : (Real.sqrt (N + 1 : ℕ))⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ = ((N : ℝ) + 1)⁻¹ := by
-      rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]; push_cast; rfl
+      rw [Real.inv_sqrt_mul_self (Nat.cast_nonneg _)]; push_cast; rfl
     have hsq_q : Real.sqrt q * Real.sqrt q = q := Real.mul_self_sqrt hq
     have h1 : (fun i : Fin (N + 1) =>
         (1 / (2 * Real.sqrt s)) * (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ₁ i : ℤ) : ℝ)) ⬝ᵥ

@@ -91,6 +91,21 @@ theorem abs_card_inv_mul_dotProduct_le_one (σ τ : ι → ℝ) (hσ : ∀ i, |�
     (hτ : ∀ i, |τ i| ≤ 1) : |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 :=
   abs_inv_mul_dotProduct_le_one le_rfl σ τ hσ hτ
 
+/-- **Cauchy–Schwarz for the normalized dot product:** `|c⁻¹ (σ ⬝ τ)| ≤ 1` when `‖σ‖² ≤ c` and
+`‖τ‖² ≤ c`. This covers the sphere of radius `√c` as well as the cube. -/
+theorem abs_inv_mul_dotProduct_le_one_of_dotProduct_self_le {c : ℝ} (σ τ : ι → ℝ)
+    (hσ : σ ⬝ᵥ σ ≤ c) (hτ : τ ⬝ᵥ τ ≤ c) : |c⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 := by
+  have hσ0 : 0 ≤ σ ⬝ᵥ σ := Finset.sum_nonneg fun i _ => mul_self_nonneg (σ i)
+  have hτ0 : 0 ≤ τ ⬝ᵥ τ := Finset.sum_nonneg fun i _ => mul_self_nonneg (τ i)
+  have hc : 0 ≤ c := hσ0.trans hσ
+  have h := Finset.sum_mul_sq_le_sq_mul_sq Finset.univ σ τ
+  have h2 : |σ ⬝ᵥ τ| ≤ c := abs_le_of_sq_le_sq (by
+    calc (σ ⬝ᵥ τ) ^ 2 ≤ (σ ⬝ᵥ σ) * (τ ⬝ᵥ τ) := by simpa [dotProduct, sq] using h
+      _ ≤ c * c := mul_le_mul hσ hτ hτ0 hc
+      _ = c ^ 2 := (sq c).symm) hc
+  rw [abs_mul, abs_inv, abs_of_nonneg hc, inv_mul_eq_div]
+  exact div_le_one_of_le₀ h2 hc
+
 /-- A normalized overlap of vectors in the unit cube differs from any `q ∈ [-1,1]` by at most
 two.  This dimension-free form is reusable beyond Ising configurations. -/
 theorem abs_card_inv_mul_dotProduct_sub_le_two
@@ -159,16 +174,6 @@ theorem abs_units_cast_mul_sub_le_two (u v : ℤˣ) {q : ℝ} (hq : q ∈ Set.Ic
     rw [hx, abs_of_nonneg hq.1]
     exact ((add_le_add_right hq.2 1).trans_eq one_add_one_eq_two))
 
-/-- The normalized overlap of two `(N + 1)`-spin configurations differs from any `q ∈ [0, 1]` by at
-most two. -/
-theorem abs_spin_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (x y : Fin (N + 1) → ℤˣ) :
-    |((N : ℝ) + 1)⁻¹ * ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q| ≤ 2 := by
-  have h := abs_card_inv_mul_dotProduct_sub_le_two (fun i => ((x i : ℤ) : ℝ))
-    (fun i => ((y i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _)
-    (fun i => abs_units_cast_le_one _) q (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)
-  simpa [dotProduct, Fintype.card_fin] using h
-
 /-- The overlap deviation `R - q` of two `(N+1)`-spin configurations has modulus at most `2`. -/
 theorem abs_sk_overlap_sub_le_two (N : ℕ) (q : ℝ) (hq : |q| ≤ 1)
     (a b : Fin (N + 1) → ℤˣ) :
@@ -179,9 +184,21 @@ theorem abs_sk_overlap_sub_le_two (N : ℕ) (q : ℝ) (hq : |q| ≤ 1)
     (fun i : Fin (N + 1) => (a i : ℝ)) (fun i : Fin (N + 1) => (b i : ℝ))
     (fun i => abs_units_cast_le_one (a i)) (fun i => abs_units_cast_le_one (b i)) q hq
 
+/-- The normalized overlap of two `(N + 1)`-spin configurations differs from any `q ∈ [0, 1]` by at
+most two. -/
+theorem abs_spin_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
+    (x y : Fin (N + 1) → ℤˣ) :
+    |((N : ℝ) + 1)⁻¹ * ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q| ≤ 2 :=
+  abs_sk_overlap_sub_le_two N q (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) x y
+
 /-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
 theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
+
+/-- A spin configuration has self-overlap `1`: `σ ⬝ σ` is the number of sites. -/
+theorem dotProduct_units_cast_self {ι : Type*} [Fintype ι] (σ : ι → ℤˣ) :
+    (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = Fintype.card ι := by
+  simp [dotProduct, ← sq, units_cast_sq]
 
 /-- The hypercube `ι → ℤˣ` of spin configurations has `2 ^ N` points. -/
 theorem card_spin_configurations [DecidableEq ι] :

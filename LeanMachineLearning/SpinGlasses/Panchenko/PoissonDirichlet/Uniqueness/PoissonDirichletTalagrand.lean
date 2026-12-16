@@ -198,15 +198,6 @@ theorem partition_merge_surjective {I K : Type*} [DecidableEq K]
   apply Subtype.ext
   simp [hi, m.2]
 
-/-- The fresh replica contributes one position to exactly one fiber. -/
-theorem card_partition_fresh_fiber {I K : Type*} [Fintype I]
-    [DecidableEq K] (b : I → K) (r : I) (m : K) :
-    Fintype.card {o : Option I // o.elim (b r) b = m} =
-      Fintype.card {i : I // b i = m} + if b r = m then 1 else 0 := by
-  simp only [Fintype.card_subtype, Finset.card_eq_sum_ones, Finset.sum_filter]
-  simp only [Fintype.sum_option, Option.elim]
-  exact add_comm _ _
-
 /-- Merging two block labels evaluates the old-replica overlap as a product of
 power sums on the remaining block-label subtype. No renumbering of `Fin k` is needed. -/
 theorem tsum_partition_overlap_merged_eq_powerSums {I K α : Type*}

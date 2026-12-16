@@ -12,7 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Sym
 
 Let `F n → Y` almost surely. Fatou's lemma for two independent copies shows that a bound on the
 symmetrized exponential moments `𝔼 exp (t (F n - F n'))` passes to `Y`, although nothing is assumed
-about the means of `F n`.
+about the means of `F n`. The limit is along any countably generated filter.
 
 ## Main declarations
 
@@ -58,27 +58,28 @@ theorem lintegral_exp_mul_sub_prod
 /-- A bound on `𝔼 exp (t Y n) 𝔼 exp (-t Y n)` passes to almost sure limits, by Fatou's lemma for two
 independent copies. No convergence of the means is needed. -/
 theorem lintegral_exp_mul_prod_lintegral_exp_neg_le_of_tendsto
-    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
-    {X : Ω → ℝ} {Y : ℕ → Ω → ℝ} (hm : ∀ n, AEMeasurable (Y n) μ)
-    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => Y n x) atTop (𝓝 (X x)))
+    {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [SFinite μ]
+    {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {X : Ω → ℝ} {Y : ι → Ω → ℝ} (hm : ∀ n, AEMeasurable (Y n) μ)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => Y n x) l (𝓝 (X x)))
     {t : ℝ} {B : ℝ≥0∞}
     (hB : ∀ n, (∫⁻ x, ENNReal.ofReal (Real.exp (t * Y n x)) ∂μ) *
       (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * Y n x))) ∂μ) ≤ B) :
     (∫⁻ x, ENNReal.ofReal (Real.exp (t * X x)) ∂μ) *
       (∫⁻ x, ENNReal.ofReal (Real.exp (-(t * X x))) ∂μ) ≤ B := by
-  let F (n : ℕ) (z : Ω × Ω) := ENNReal.ofReal (Real.exp (t * (Y n z.1 - Y n z.2)))
+  let F (n : ι) (z : Ω × Ω) := ENNReal.ofReal (Real.exp (t * (Y n z.1 - Y n z.2)))
   let f (z : Ω × Ω) := ENNReal.ofReal (Real.exp (t * (X z.1 - X z.2)))
-  have hFm (n : ℕ) : AEMeasurable (F n) (μ.prod μ) := by
+  have hFm (n : ι) : AEMeasurable (F n) (μ.prod μ) := by
     have hfst : AEMeasurable (fun z : Ω × Ω => Y n z.1) (μ.prod μ) := (hm n).comp_fst
     have hsnd : AEMeasurable (fun z : Ω × Ω => Y n z.2) (μ.prod μ) := (hm n).comp_snd
     exact ((hfst.sub hsnd).const_mul t).exp.ennreal_ofReal
-  have hFlim : ∀ᵐ z ∂μ.prod μ, Tendsto (fun n => F n z) atTop (𝓝 (f z)) := by
+  have hFlim : ∀ᵐ z ∂μ.prod μ, Tendsto (fun n => F n z) l (𝓝 (f z)) := by
     have hfst := (Measure.quasiMeasurePreserving_fst (μ := μ) (ν := μ)).ae hlim
     have hsnd := (Measure.quasiMeasurePreserving_snd (μ := μ) (ν := μ)).ae hlim
     filter_upwards [hfst, hsnd] with z hz₁ hz₂
     have hc : Continuous fun s : ℝ => Real.exp (t * s) := by fun_prop
     exact ENNReal.tendsto_ofReal (hc.continuousAt.tendsto.comp (hz₁.sub hz₂))
-  have hX : AEMeasurable X μ := aemeasurable_of_tendsto_metrizable_ae atTop hm hlim
+  have hX : AEMeasurable X μ := aemeasurable_of_tendsto_metrizable_ae l hm hlim
   rw [← lintegral_exp_mul_sub_prod hX t]
   refine lintegral_le_of_tendsto_of_lintegral_le hFm hFlim fun n => ?_
   change (∫⁻ z : Ω × Ω, ENNReal.ofReal (Real.exp (t * (Y n z.1 - Y n z.2))) ∂μ.prod μ) ≤ B
@@ -125,16 +126,17 @@ surely and that the symmetrized exponential moments
 Then `Y - 𝔼 Y` is sub-Gaussian with parameter `c`.  No convergence of the means is assumed: the
 symmetrized bound passes to the limit by Fatou's lemma, and it implies the claim
 (`hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le`). -/
-theorem hasSubgaussianMGF_sub_integral_of_ae_tendsto {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsProbabilityMeasure μ] {F : ℕ → Ω → ℝ} {Y : Ω → ℝ} {c : ℝ≥0}
+theorem hasSubgaussianMGF_sub_integral_of_ae_tendsto {Ω ι : Type*} {mΩ : MeasurableSpace Ω}
+    {μ : Measure Ω} [IsProbabilityMeasure μ] {l : Filter ι} [l.NeBot] [l.IsCountablyGenerated]
+    {F : ι → Ω → ℝ} {Y : Ω → ℝ} {c : ℝ≥0}
     (hint : ∀ n t, Integrable (fun ω => Real.exp (t * F n ω)) μ)
     (h : ∀ n, ∀ t : ℝ,
       ∫ z, Real.exp (t * (F n z.1 - F n z.2)) ∂(μ.prod μ) ≤ Real.exp (c * t ^ 2 / 2))
-    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n => F n ω) atTop (𝓝 (Y ω))) :
+    (hlim : ∀ᵐ ω ∂μ, Tendsto (fun n => F n ω) l (𝓝 (Y ω))) :
     HasSubgaussianMGF (fun ω => Y ω - ∫ ω', Y ω' ∂μ) c μ := by
   have hm : ∀ n, AEMeasurable (F n) μ := fun n => by
     simpa using (hint n 1).aemeasurable.log
-  have hY := aemeasurable_of_tendsto_metrizable_ae atTop hm hlim
+  have hY := aemeasurable_of_tendsto_metrizable_ae l hm hlim
   have hprod : ∀ {Z : Ω → ℝ}, (∀ t, Integrable (fun ω => Real.exp (t * Z ω)) μ) → ∀ t,
       Integrable (fun z : Ω × Ω => Real.exp (t * (Z z.1 - Z z.2))) (μ.prod μ) := fun hZ t => by
     refine ((hZ t).mul_prod (hZ (-t))).congr (ae_of_all _ fun z => ?_)

@@ -5,15 +5,24 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Transformations of the Poisson–Dirichlet intensity
 
-The power-law intensity is homogeneous under positive dilations. This is the analytic input
-for the marked Poisson-process transformation in Theorem 2.6.
+The power-law intensity is homogeneous under positive dilations. This gives the law of a marked
+Poisson process after every point `u` with mark `t` is replaced by the point `u * X t` with the new
+mark `Φ t` (Theorem 2.6).
+
+## Main statements
+
+* `ProbabilityTheory.identDistrib_poissonDirichlet_mark_map`: the law of the transformed process for
+  an arbitrary s-finite mark law `τ`, without a condition on the moments of `X`. The new mark law is
+  the image under `Φ` of the measure with density `X ^ ζ` with respect to `τ`.
+* `ProbabilityTheory.identDistrib_poissonDirichlet_marked_transform`: the form of the book, where
+  `E X ^ ζ < ∞` and the new mark law is normalized to a probability measure.
 -/
 
 @[expose] public section
@@ -113,71 +122,18 @@ theorem poissonMarkTilt_isProbability {S : Type*} [MeasurableSpace S]
   have hne : (∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂ν) ≠ ∞ := hfin.ne
   exact ENNReal.inv_mul_cancel hpos.ne' hne
 
-/-- The tilted law evaluates a measurable set by its ζ-weighted mark mass. -/
-theorem poissonMarkTilt_apply {S : Type*} [MeasurableSpace S] (ζ : ℝ)
-    (ν : Measure (ℝ × S)) {A : Set S} (hA : MeasurableSet A) :
-    poissonMarkTilt ζ ν A =
-      (∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂ν)⁻¹ *
-        ∫⁻ p in Prod.snd ⁻¹' A, ENNReal.ofReal p.1 ^ ζ ∂ν := by
-  rw [poissonMarkTilt, smul_apply, Measure.map_apply (by fun_prop) hA,
-    withDensity_apply _ (hA.preimage (by fun_prop))]
-  rfl
-
-/-- The transformed intensity of independently marked positive Poisson points factors into
-its power-law spatial intensity and the ζ-size-biased mark measure. This version avoids
-normalizing the mark law, so it also covers zero or infinite ζ-moments. -/
-theorem zetaPoissonMeasure_prod_map_mul {S : Type*} [MeasurableSpace S]
-    {ζ : ℝ} (hζ : 0 < ζ) (ν : Measure (ℝ × S)) [SFinite ν]
-    (hν : ∀ᵐ p ∂ν, 0 < p.1) :
-    ((zetaPoissonMeasure ζ).prod ν).map
-        (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2)) =
-      (zetaPoissonMeasure ζ).prod
-        ((ν.withDensity fun p => ENNReal.ofReal p.1 ^ ζ).map Prod.snd) := by
-  let f : ℝ × S → ℝ≥0∞ := fun p => ENNReal.ofReal p.1 ^ ζ
-  have hf : Measurable f := by fun_prop
-  let g : ℝ × (ℝ × S) → ℝ × S := fun p => (p.1 * p.2.1, p.2.2)
-  have hg : Measurable g := by fun_prop
-  let τ : Measure S := (ν.withDensity f).map Prod.snd
-  have hτ : ∀ A : Set S, MeasurableSet A → τ A =
-      ∫⁻ p in Prod.snd ⁻¹' A, f p ∂ν := by
-    intro A hA
-    exact Measure.map_apply (by fun_prop) hA |>.trans
-      (withDensity_apply _ (hA.preimage (by fun_prop)))
-  have hs : ∀ (p : ℝ × S), 0 < p.1 →
-      (zetaPoissonMeasure ζ).map (fun u => u * p.1) =
-        ENNReal.ofReal (p.1 ^ ζ) • zetaPoissonMeasure ζ :=
-    fun p hp => zetaPoissonMeasure_map_mul hζ hp
-  ext A hA
-  rw [Measure.map_apply hg hA, Measure.prod_apply hA]
-  have hsection : ∀ p : ℝ × S, 0 < p.1 →
-      (zetaPoissonMeasure ζ) {u | g (u, p) ∈ A} =
-        ENNReal.ofReal (p.1 ^ ζ) *
-          (zetaPoissonMeasure ζ) {u | (u, p.2) ∈ A} := by
-    intro p hp
-    have hmeas : Measurable fun u : ℝ => u * p.1 := by fun_prop
-    have hsectionmeas : MeasurableSet {u : ℝ | (u, p.2) ∈ A} :=
-      hA.preimage (by fun_prop)
-    have := congrArg (fun m : Measure ℝ => m {u | (u, p.2) ∈ A}) (hs p hp)
-    simpa only [Measure.map_apply hmeas hsectionmeas, smul_apply,
-      smul_eq_mul, g, Set.mem_ofPred_eq, Set.preimage_ofPred_eq] using this
-  have hleft : ((zetaPoissonMeasure ζ).prod ν) (g ⁻¹' A) =
-      ∫⁻ p, (zetaPoissonMeasure ζ) {u | g (u, p) ∈ A} ∂ν :=
-    Measure.prod_apply_symm (hA.preimage hg)
-  rw [hleft]
-  have hsections : (fun p => (zetaPoissonMeasure ζ) {u | g (u, p) ∈ A}) =ᵐ[ν]
-      (fun p => f p * (zetaPoissonMeasure ζ) {u | (u, p.2) ∈ A}) := by
-    filter_upwards [hν] with p hp
-    simpa only [f, ENNReal.ofReal_rpow_of_pos hp] using hsection p hp
-  rw [lintegral_congr_ae hsections]
-  have hprod : ((zetaPoissonMeasure ζ).prod τ) A =
-      ∫⁻ p, f p * (zetaPoissonMeasure ζ) {u | (u, p.2) ∈ A} ∂ν := by
-    have hmeas : Measurable fun p : ℝ × S =>
-        (zetaPoissonMeasure ζ) ((fun x => (x, p.2)) ⁻¹' A) :=
-      (measurable_measure_prodMk_right hA).comp measurable_snd
-    rw [Measure.prod_apply_symm hA, lintegral_map (measurable_measure_prodMk_right hA)
-      measurable_snd, lintegral_withDensity_eq_lintegral_mul _ hf hmeas]
-    rfl
-  simpa only [Measure.prod_apply hA, τ, f] using hprod.symm
+/-- The map `(u, t) ↦ (u * X t, Φ t)` sends the intensity of independently marked points to the
+product of the power-law intensity with the image under `Φ` of the measure with density `X ^ ζ` with
+respect to the mark law. The mark law is not normalized, so the `ζ`-moment of `X` may be zero or
+infinite. -/
+theorem zetaPoissonMeasure_prod_map_mul {T S : Type*} [MeasurableSpace T] [MeasurableSpace S]
+    {ζ : ℝ} (hζ : 0 < ζ) (τ : Measure T) [SFinite τ] {X : T → ℝ} (hX : Measurable X)
+    (hpos : ∀ᵐ t ∂τ, 0 < X t) {Φ : T → S} (hΦ : Measurable Φ) :
+    ((zetaPoissonMeasure ζ).prod τ).map (fun p => (p.1 * X p.2, Φ p.2)) =
+      (zetaPoissonMeasure ζ).prod ((τ.withDensity fun t => ENNReal.ofReal (X t) ^ ζ).map Φ) :=
+  Measure.prod_map_eq_prod_map_withDensity _ τ (a := fun p => p.1 * X p.2) (by fun_prop)
+    (by fun_prop) (hpos.mono fun t ht => by
+      rw [zetaPoissonMeasure_map_mul hζ ht, ENNReal.ofReal_rpow_of_pos ht]) hΦ
 
 /-- The `ζ`-moment of an almost surely positive random variable is positive, for every real `ζ` and
 every nonzero measure. -/
@@ -190,8 +146,7 @@ theorem lintegral_ofReal_rpow_pos {T : Type*} [MeasurableSpace T] {τ : Measure 
   exact (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 h2) ENNReal.ofReal_ne_top).ne' h1
 
 /-- The product intensity after transformation, expressed using the probability-valued
-size-biased mark law. This is the intensity identification in Theorem 2.6; the process-law
-statement additionally requires transfer of the Poisson counting-measure law. -/
+size-biased mark law. This is the identification of the intensity in Theorem 2.6. -/
 theorem zetaPoissonMeasure_prod_map_mul_normalized {S : Type*} [MeasurableSpace S]
     {ζ : ℝ} (hζ : 0 < ζ) (ν : Measure (ℝ × S)) [SFinite ν]
     (hν : ∀ᵐ p ∂ν, 0 < p.1)
@@ -205,57 +160,34 @@ theorem zetaPoissonMeasure_prod_map_mul_normalized {S : Type*} [MeasurableSpace 
   have hpos := lintegral_ofReal_rpow_pos measurable_fst.aemeasurable hν ζ
   have : IsProbabilityMeasure (poissonMarkTilt ζ ν) :=
     poissonMarkTilt_isProbability hpos hfin
-  rw [zetaPoissonMeasure_prod_map_mul hζ ν hν, Measure.prod_smul_left]
+  rw [zetaPoissonMeasure_prod_map_mul hζ ν measurable_fst hν measurable_snd,
+    Measure.prod_smul_left]
   simp only [poissonMarkTilt]
   rw [Measure.prod_smul_right, smul_smul, ENNReal.mul_inv_cancel hpos.ne' hfin.ne, one_smul]
 
-/-- **Theorem 2.6, finite-dimensional Poisson-process law.** Independent Poisson blocks
-of positive points, independently marked with a joint law of `(X,Y)`, are mapped by
-`(u,(x,y)) ↦ (u*x,y)`. Counts on disjoint sets of finite transformed intensity are
-independent Poisson variables with the normalized size-biased intensity. -/
-theorem poissonDirichlet_marked_transform
-    {Ω S κ : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
-    {P : Measure Ω} [IsProbabilityMeasure P]
-    {ζ : ℝ} (hζ : 0 < ζ)
-    (ν : ℕ → Measure (ℝ × (ℝ × S)))
-    [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    (τ : Measure (ℝ × S)) [IsProbabilityMeasure τ]
-    {B : ℕ → Ω → ℕ × (ℕ → ℝ × (ℝ × S))}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
-    (hlaw : ∀ n, HasLaw (B n)
-      (ProbabilityTheory.poissonMeasure (r n) |>.prod
-        (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : (zetaPoissonMeasure ζ).prod τ =
-      Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
-    (hτ : ∀ᵐ p ∂τ, 0 < p.1)
-    (hfin : ∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ < ∞)
-    {A : κ → Set (ℝ × S)} (hA : ∀ i, MeasurableSet (A i))
-    (hdisj : Pairwise (Function.onFun Disjoint A))
-    (hfinite : ∀ i, (((∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ) • zetaPoissonMeasure ζ).prod
-          (poissonMarkTilt ζ τ)) (A i) ≠ ∞) :
-    (∀ i, HasLaw (fun ω =>
-        (poissonCountingMeasure (fun n => (B n ω).1)
-          (fun n l => (B n ω).2 l)).map
-            (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2)) (A i))
-        ((ProbabilityTheory.poissonMeasure
-          ((((∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ) • zetaPoissonMeasure ζ).prod
-            (poissonMarkTilt ζ τ)) (A i)).toNNReal).map
-          (Nat.cast : ℕ → ℝ≥0∞)) P) ∧
-      iIndepFun (fun i ω =>
-        (poissonCountingMeasure (fun n => (B n ω).1)
-          (fun n l => (B n ω).2 l)).map
-            (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2)) (A i)) P := by
-  have hmap : Measurable (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2)) := by
-    fun_prop
-  have hmass : (Measure.sum fun n => (r n : ℝ≥0∞) • (ν n).map
-      (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2))) =
-      ((∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ) • zetaPoissonMeasure ζ).prod
-        (poissonMarkTilt ζ τ) := by
-    rw [← poissonIntensity_map ν r hmap, ← hμ]
-    exact zetaPoissonMeasure_prod_map_mul_normalized hζ τ hτ hfin
-  rw [← hmass]
-  exact poissonProcess_map ν r hBm hB hlaw hmap hA hdisj
-    (fun i => hmass.symm ▸ hfinite i)
+/-- **Theorem 2.6 for a general mark map.** Let a Poisson process on `ℝ × T` have the intensity
+`μ_ζ ⊗ τ`, and let `X > 0` almost everywhere. The process of the points `(u * X t, Φ t)` has the
+law, as a random measure, of every Poisson process with intensity `μ_ζ ⊗ Φ_*(X ^ ζ τ)`. The mark law
+`τ` is any s-finite measure, and there is no condition on the moments of `X`. -/
+theorem identDistrib_poissonDirichlet_mark_map {ι ι' Ω Ω' T S : Type*} [Countable ι]
+    [Countable ι'] [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace T] [MeasurableSpace S]
+    {P : Measure Ω} {Q : Measure Ω'} {ζ : ℝ} (hζ : 0 < ζ) (τ : Measure T) [SFinite τ]
+    {X : T → ℝ} (hX : Measurable X) (hpos : ∀ᵐ t ∂τ, 0 < X t) {Φ : T → S} (hΦ : Measurable Φ)
+    {ν : ι → Measure (ℝ × T)} [∀ n, IsProbabilityMeasure (ν n)] {r : ι → ℝ≥0}
+    {B : ι → Ω → ℕ × (ℕ → ℝ × T)} (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    (hμ : (zetaPoissonMeasure ζ).prod τ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
+    {ν' : ι' → Measure (ℝ × S)} [∀ n, IsProbabilityMeasure (ν' n)] {r' : ι' → ℝ≥0}
+    {B' : ι' → Ω' → ℕ × (ℕ → ℝ × S)} (hB' : iIndepFun B' Q)
+    (hlaw' : ∀ n, HasLaw (B' n) (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) Q)
+    (hμ' : (zetaPoissonMeasure ζ).prod ((τ.withDensity fun t => ENNReal.ofReal (X t) ^ ζ).map Φ) =
+      Measure.sum fun n => (r' n : ℝ≥0∞) • ν' n) :
+    IdentDistrib
+      (fun ω => (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)).map
+        fun p : ℝ × T => (p.1 * X p.2, Φ p.2))
+      (fun ω => poissonCountingMeasure (fun n => (B' n ω).1) (fun n l => (B' n ω).2 l)) P Q :=
+  identDistrib_map_poissonCountingMeasure hB hlaw hB' hlaw' (by fun_prop)
+    (by rw [← hμ, zetaPoissonMeasure_prod_map_mul hζ τ hX hpos hΦ, hμ'])
 
 /-- **Theorem 2.6 (Panchenko), equality in law.** Let `μ_ζ ⊗ τ` be the intensity of a Poisson
 process of points `(u, (x, y))` with positive marks `x` of finite ζ-moment `m = E X^ζ`.
@@ -263,18 +195,18 @@ Then the transformed process `(u, (x, y)) ↦ (u x, y)` has the same law, as a r
 the process with intensity `μ_ζ ⊗ ν_ζ` whose points are scaled by `c = m^{1/ζ}`, where `ν_ζ` is the
 size-biased mark law `poissonMarkTilt ζ τ`. The two processes may be built from different block
 decompositions (this is where the Equivalence Theorem 2.4 is used). -/
-theorem identDistrib_poissonDirichlet_marked_transform
-    {Ω Ω' S : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace S]
-    {P : Measure Ω} {Q : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+theorem identDistrib_poissonDirichlet_marked_transform {ι ι' Ω Ω' S : Type*} [Countable ι]
+    [Countable ι'] [MeasurableSpace Ω] [MeasurableSpace Ω'] [MeasurableSpace S]
+    {P : Measure Ω} {Q : Measure Ω'}
     {ζ : ℝ} (hζ : 0 < ζ) (τ : Measure (ℝ × S)) [IsProbabilityMeasure τ]
     (hτ : ∀ᵐ p ∂τ, 0 < p.1)
     (hfin : ∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ < ∞)
-    (ν : ℕ → Measure (ℝ × (ℝ × S))) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → ℝ × (ℝ × S))} (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (ν : ι → Measure (ℝ × (ℝ × S))) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → ℝ × (ℝ × S))} (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : (zetaPoissonMeasure ζ).prod τ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
-    (ν' : ℕ → Measure (ℝ × S)) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ℕ → ℝ≥0)
-    {B' : ℕ → Ω' → ℕ × (ℕ → ℝ × S)} (hBm' : ∀ n, Measurable (B' n)) (hB' : iIndepFun B' Q)
+    (ν' : ι' → Measure (ℝ × S)) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ι' → ℝ≥0)
+    {B' : ι' → Ω' → ℕ × (ℕ → ℝ × S)} (hB' : iIndepFun B' Q)
     (hlaw' : ∀ n, HasLaw (B' n) (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) Q)
     (hμ' : (zetaPoissonMeasure ζ).prod (poissonMarkTilt ζ τ) =
       Measure.sum fun n => (r' n : ℝ≥0∞) • ν' n) :
@@ -286,37 +218,22 @@ theorem identDistrib_poissonDirichlet_marked_transform
           (fun p : ℝ × S => (p.1 * (∫⁻ q, ENNReal.ofReal q.1 ^ ζ ∂τ).toReal ^ ζ⁻¹, p.2)))
       P Q := by
   have hpos := lintegral_ofReal_rpow_pos measurable_fst.aemeasurable hτ ζ
-  set m : ℝ≥0∞ := ∫⁻ q, ENNReal.ofReal q.1 ^ ζ ∂τ with hm
-  set c : ℝ := (m.toReal) ^ ζ⁻¹ with hc
+  set m : ℝ≥0∞ := ∫⁻ q, ENNReal.ofReal q.1 ^ ζ ∂τ
   have hmpos : 0 < m.toReal := ENNReal.toReal_pos hpos.ne' hfin.ne
-  have hcpos : 0 < c := Real.rpow_pos_of_pos hmpos _
-  have hF : Measurable (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2)) := by fun_prop
-  have hG : Measurable (fun p : ℝ × S => (p.1 * c, p.2)) := by fun_prop
-  have hmapF : ∀ n, IsProbabilityMeasure ((ν n).map
-      (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2))) := fun _ => inferInstance
-  have hmapG : ∀ n, IsProbabilityMeasure ((ν' n).map
-      (fun p : ℝ × S => (p.1 * c, p.2))) := fun _ => inferInstance
-  -- the mapped blocks
+  have hcpos : 0 < m.toReal ^ ζ⁻¹ := Real.rpow_pos_of_pos hmpos _
+  have hG : Measurable (fun p : ℝ × S => (p.1 * m.toReal ^ ζ⁻¹, p.2)) := by fun_prop
+  have : ∀ n, IsProbabilityMeasure ((ν' n).map
+      (fun p : ℝ × S => (p.1 * m.toReal ^ ζ⁻¹, p.2))) := fun _ => inferInstance
   have : IsProbabilityMeasure (poissonMarkTilt ζ τ) := poissonMarkTilt_isProbability hpos hfin
-  obtain ⟨hCm, hCi, hClaw⟩ := poissonBlocks_map hBm hB hlaw hF
-  obtain ⟨hCm', hCi', hClaw'⟩ := poissonBlocks_map hBm' hB' hlaw' hG
-  -- the two intensities coincide
-  have hint : (Measure.sum fun n => (r n : ℝ≥0∞) • (ν n).map
-        (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2))) =
-      Measure.sum fun n => (r' n : ℝ≥0∞) • (ν' n).map (fun p : ℝ × S => (p.1 * c, p.2)) := by
-    rw [← poissonIntensity_map ν r hF, ← hμ,
-      zetaPoissonMeasure_prod_map_mul_normalized hζ τ hτ hfin,
-      ← poissonIntensity_map ν' r' hG, ← hμ']
-    have hprod := Measure.map_prod_map (zetaPoissonMeasure ζ) (poissonMarkTilt ζ τ)
-      (f := fun u : ℝ => u * c) (g := id) (by fun_prop) measurable_id
-    have hcm : ENNReal.ofReal (c ^ ζ) = m := by
-      rw [hc, Real.rpow_inv_rpow hmpos.le hζ.ne', ENNReal.ofReal_toReal hfin.ne]
-    rw [show (fun p : ℝ × S => (p.1 * c, p.2)) = Prod.map (fun u : ℝ => u * c) id from rfl,
-      ← hprod, Measure.map_id, zetaPoissonMeasure_map_mul hζ hcpos, hcm]
-  have key := identDistrib_poissonCountingMeasure_of_intensity_eq
-    (fun n => (ν n).map (fun p : ℝ × (ℝ × S) => (p.1 * p.2.1, p.2.2))) r
-    (fun n => (ν' n).map (fun p : ℝ × S => (p.1 * c, p.2))) r'
-    hCm hCi hClaw hCm' hCi' hClaw' hint
-  simpa only [poissonCountingMeasure_map _ _ hF, poissonCountingMeasure_map _ _ hG] using key
+  obtain ⟨hC, hClaw⟩ := poissonBlocks_map hB' hlaw' hG
+  simp only [poissonCountingMeasure_map _ _ hG]
+  refine identDistrib_map_poissonCountingMeasure hB hlaw hC hClaw (by fun_prop) ?_
+  rw [← hμ, zetaPoissonMeasure_prod_map_mul_normalized hζ τ hτ hfin,
+    ← poissonIntensity_map ν' r' hG, ← hμ',
+    show (fun p : ℝ × S => (p.1 * m.toReal ^ ζ⁻¹, p.2)) =
+      Prod.map (fun u : ℝ => u * m.toReal ^ ζ⁻¹) id from rfl,
+    ← Measure.map_prod_map _ _ (by fun_prop) measurable_id, Measure.map_id,
+    zetaPoissonMeasure_map_mul hζ hcpos, Real.rpow_inv_rpow hmpos.le hζ.ne',
+    ENNReal.ofReal_toReal hfin.ne]
 
 end ProbabilityTheory

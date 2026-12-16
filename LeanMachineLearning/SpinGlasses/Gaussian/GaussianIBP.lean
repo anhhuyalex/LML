@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 
 /-!
@@ -23,8 +23,10 @@ input is Mathlib's `HasGaussianLaw` for the vector `(x, y)`.
 ## Main declarations
 
 * `MeasureTheory.integral_pi_count_tilted`: the `R`-replica average as an explicit finite sum.
-* `SpinGlasses.fderiv_integral_pi_count_tilted_add`: the derivative of a replica average with
-  respect to the energy `y(ρ)`, `∂_ρ ⟨Ψ⟩ = ⟨(∑ᵣ 1[σʳ = ρ] - n G(ρ)) Ψ⟩`.
+* `SpinGlasses.fderiv_integral_pi_count_tilted_add_apply`: the derivative of a replica average
+  with respect to the energy, in any direction.
+* `SpinGlasses.integral_mul_replica_average_gaussian`: integration by parts for `𝔼[W ⟨Φ⟩]`, where
+  `W` is any centered variable that is jointly Gaussian with the energy.
 * `SpinGlasses.integral_gibbs_replica_average_gaussian`: the replica covariance formula
   [Panchenko, 2013, Exercise 1.1, Eq. (1.29)], for an arbitrary finite replica index set `R` and
   an arbitrary observable `Φ` of the replicas; the extra replica is integrated out.
@@ -34,9 +36,9 @@ input is Mathlib's `HasGaussianLaw` for the vector `(x, y)`.
   `𝔼⟨x(σ)⟩ = 𝔼⟨C(σ¹, σ¹) - C(σ¹, σ²)⟩`, the case of one replica and `Φ ≡ 1`.
 
 The proof is Gaussian integration by parts
-(`ProbabilityTheory.integral_mul_comp_eq_sum_integral_mul_of_sum`) applied to the smooth function
-`y ↦ ⟨1[σ^{r₀} = a] Φ⟩_y` for each `a`, followed by the finite recombination
-`SpinGlasses.sum_sum_mul_integral_eq`.
+(`ProbabilityTheory.integral_smul_comp_eq_integral_fderiv_apply`) applied to the smooth function
+`y ↦ ⟨Φ⟩_y`. For the factor `x(σ^{r₀})`, take `W = x(a)` and the observable `1[σ^{r₀} = a] Φ`, and
+sum over `a`.
 
 ## References
 
@@ -79,140 +81,6 @@ theorem differentiable_replicaAverage [Fintype α] [Nonempty α] [Fintype R] [De
     have := fun r : R => differentiable_gibbsWeight (σ r)
     fun_prop
 
-omit [MeasurableSpace α] [MeasurableSingletonClass α] in
-/-- The product of `n` Gibbs weights along the line `f + t e_ρ` has derivative
-`(∏ w) (∑ᵣ 1[σ r = ρ] - n w_ρ)` at `t = 0`. -/
-theorem hasDerivAt_prod_gibbsWeight [Fintype α] [Nonempty α] [DecidableEq α] [Fintype R]
-    (f : α → ℝ) (ρ : α) (σ : R → α) :
-    HasDerivAt (fun t : ℝ => ∏ r, Real.exp (f (σ r) + t * if σ r = ρ then (1 : ℝ) else 0) /
-        ∑ b, Real.exp (f b + t * if b = ρ then (1 : ℝ) else 0))
-      ((∏ r, Real.exp (f (σ r)) / ∑ b, Real.exp (f b)) *
-        ((∑ r, if σ r = ρ then (1 : ℝ) else 0) -
-          Fintype.card R * (Real.exp (f ρ) / ∑ b, Real.exp (f b)))) 0 := by
-  set Z := ∑ b, Real.exp (f b) with hZdef
-  have hZ : 0 < Z := Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have e : ∀ t : ℝ, (∏ r, Real.exp (f (σ r) + t * if σ r = ρ then (1 : ℝ) else 0) /
-        ∑ b, Real.exp (f b + t * if b = ρ then (1 : ℝ) else 0)) =
-      Real.exp (∑ r, (f (σ r) + t * if σ r = ρ then (1 : ℝ) else 0)) /
-        (∑ b, Real.exp (f b + t * if b = ρ then (1 : ℝ) else 0)) ^ Fintype.card R := by
-    intro t
-    rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Real.exp_sum]
-  simp_rw [e]
-  have hN : HasDerivAt (fun t : ℝ => Real.exp (∑ r, (f (σ r) + t * if σ r = ρ then (1 : ℝ) else 0)))
-      (Real.exp (∑ r, f (σ r)) * ∑ r, if σ r = ρ then (1 : ℝ) else 0) 0 := by
-    have h1 : HasDerivAt (fun t : ℝ => ∑ r, (f (σ r) + t * if σ r = ρ then (1 : ℝ) else 0))
-        (∑ r, if σ r = ρ then (1 : ℝ) else 0) 0 := by
-      refine HasDerivAt.fun_sum fun r _ => ?_
-      simpa using ((hasDerivAt_id (0 : ℝ)).mul_const (if σ r = ρ then (1 : ℝ) else 0)).const_add
-        (f (σ r))
-    simpa [Real.exp_sum] using h1.exp
-  have hZ' : HasDerivAt (fun t : ℝ => ∑ b, Real.exp (f b + t * if b = ρ then (1 : ℝ) else 0))
-      (Real.exp (f ρ)) 0 := by
-    have : HasDerivAt (fun t : ℝ => ∑ b, Real.exp (f b + t * if b = ρ then (1 : ℝ) else 0))
-        (∑ b, Real.exp (f b) * if b = ρ then (1 : ℝ) else 0) 0 := by
-      refine HasDerivAt.fun_sum fun b _ => ?_
-      have := ((hasDerivAt_id (0 : ℝ)).mul_const (if b = ρ then (1 : ℝ) else 0)).const_add (f b)
-      simpa using this.exp
-    simpa using this
-  have hpow := hZ'.pow (Fintype.card R)
-  have hne : (∑ b, Real.exp (f b + (0 : ℝ) * if b = ρ then (1 : ℝ) else 0)) ^
-      Fintype.card R ≠ 0 := by
-    simp only [zero_mul, add_zero]; exact pow_ne_zero _ hZ.ne'
-  convert hN.div hpow hne using 1
-  simp only [zero_mul, add_zero, ← hZdef, Real.exp_sum, Pi.pow_apply, Finset.prod_div_distrib,
-    Finset.prod_const, Finset.card_univ]
-  generalize Fintype.card R = n
-  rcases n with _ | m
-  · simp
-  · simp only [Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, pow_succ]
-    field_simp
-
-/-- **Derivative of a replica average with respect to the energy.**  For
-`F(f) = ∫ Ψ ∂(count.tilted f)^{⊗R}`, the derivative in the direction `e_ρ` is
-`∫ (∑ᵣ 1[σ r = ρ] - |R| G_f(ρ)) Ψ(σ) ∂(count.tilted f)^{⊗R}`, where `G_f(ρ)` is the Gibbs
-weight of `ρ`. -/
-theorem fderiv_integral_pi_count_tilted [Finite α] [Nonempty α] [DecidableEq α] [Fintype R]
-    (Ψ : (R → α) → ℝ) (f : α → ℝ) (ρ : α) :
-    fderiv ℝ (fun f : α → ℝ => ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f)) f
-        (Pi.single ρ 1) =
-      ∫ σ, ((∑ r, if σ r = ρ then (1 : ℝ) else 0) -
-        Fintype.card R * (Measure.count.tilted f).real {ρ}) * Ψ σ
-          ∂(Measure.pi fun _ : R => Measure.count.tilted f) := by
-  have := Fintype.ofFinite α
-  classical
-  have hfun : (fun f : α → ℝ => ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f)) =
-      fun f => ∑ σ : R → α, (∏ r, Real.exp (f (σ r)) / ∑ b, Real.exp (f b)) * Ψ σ :=
-    funext fun f => integral_pi_count_tilted f Ψ
-  have hdiff := differentiable_replicaAverage (R := R) Ψ
-  rw [hfun, integral_pi_count_tilted]
-  have hline : HasDerivAt (fun t : ℝ => f + t • (Pi.single ρ (1 : ℝ) : α → ℝ))
-      (Pi.single ρ (1 : ℝ) : α → ℝ) 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single ρ (1 : ℝ) : α → ℝ)).const_add f
-  have h1 := (hdiff (f + (0 : ℝ) • (Pi.single ρ (1 : ℝ) : α → ℝ))).hasFDerivAt.comp_hasDerivAt
-    (0 : ℝ) hline
-  have h2 : HasDerivAt (fun t : ℝ => ∑ σ : R → α, (∏ r, Real.exp (f (σ r) +
-        t * if σ r = ρ then (1 : ℝ) else 0) /
-          ∑ b, Real.exp (f b + t * if b = ρ then (1 : ℝ) else 0)) * Ψ σ)
-      (∑ σ : R → α, ((∏ r, Real.exp (f (σ r)) / ∑ b, Real.exp (f b)) *
-        ((∑ r, if σ r = ρ then (1 : ℝ) else 0) -
-          Fintype.card R * (Real.exp (f ρ) / ∑ b, Real.exp (f b)))) * Ψ σ) 0 :=
-    HasDerivAt.fun_sum fun σ _ => (hasDerivAt_prod_gibbsWeight f ρ σ).mul_const _
-  have h3 : (fun t : ℝ => ∑ σ : R → α, (∏ r, Real.exp (f (σ r) +
-        t * if σ r = ρ then (1 : ℝ) else 0) /
-          ∑ b, Real.exp (f b + t * if b = ρ then (1 : ℝ) else 0)) * Ψ σ) =
-      fun t => (fun f : α → ℝ => ∑ σ : R → α,
-        (∏ r, Real.exp (f (σ r)) / ∑ b, Real.exp (f b)) * Ψ σ)
-          (f + t • (Pi.single ρ (1 : ℝ) : α → ℝ)) := by
-    funext t
-    simp [Pi.single_apply]
-  rw [h3] at h2
-  simp only [zero_smul, add_zero] at h1
-  rw [h1.unique h2, real_count_tilted_singleton]
-  simp [mul_assoc]
-
-/-- Recombination of the covariance terms in the replica Gaussian integration by parts. -/
-theorem sum_sum_mul_integral_eq [Fintype α] [DecidableEq α] [Fintype R]
-    (f : α → ℝ) (c : α → α → ℝ) (Φ : (R → α) → ℝ) (r₀ : R) :
-    ∑ a, ∑ b, c a b * ∫ σ, ((∑ r, if σ r = b then (1 : ℝ) else 0) -
-        Fintype.card R * (Measure.count.tilted f).real {b}) * (if σ r₀ = a then Φ σ else 0)
-          ∂(Measure.pi fun _ : R => Measure.count.tilted f) =
-      ∫ σ, Φ σ * (∑ r, c (σ r₀) (σ r) - Fintype.card R * ∫ τ, c (σ r₀) τ ∂(Measure.count.tilted f))
-        ∂(Measure.pi fun _ : R => Measure.count.tilted f) := by
-  classical
-  simp only [integral_pi_count_tilted, integral_count_tilted, real_count_tilted_singleton]
-  set w : α → ℝ := fun b => Real.exp (f b) / ∑ b, Real.exp (f b) with hw
-  set W : (R → α) → ℝ := fun σ => ∏ r, w (σ r) with hW
-  have hT : ∀ σ : R → α, ∑ a, ∑ b, c a b * (W σ * (((∑ r, if σ r = b then (1 : ℝ) else 0) -
-      Fintype.card R * w b) * if σ r₀ = a then Φ σ else 0)) =
-      W σ * (Φ σ * (∑ r, c (σ r₀) (σ r) - Fintype.card R * ∑ τ, w τ * c (σ r₀) τ)) := by
-    intro σ
-    rw [Finset.sum_eq_single (σ r₀)]
-    · simp only [ite_true]
-      have h1 : ∑ b, c (σ r₀) b * (∑ r, if σ r = b then (1 : ℝ) else 0) = ∑ r, c (σ r₀) (σ r) := by
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-        simp
-      have h2 : ∑ b, c (σ r₀) b * w b = ∑ τ, w τ * c (σ r₀) τ := by
-        simp_rw [mul_comm]
-      calc _ = W σ * Φ σ * (∑ b, c (σ r₀) b * (∑ r, if σ r = b then (1 : ℝ) else 0) -
-              Fintype.card R * ∑ b, c (σ r₀) b * w b) := by
-            rw [Finset.mul_sum Finset.univ (fun b => c (σ r₀) b * w b) (Fintype.card R : ℝ),
-              ← Finset.sum_sub_distrib, Finset.mul_sum]
-            refine Finset.sum_congr rfl fun b _ => by ring
-        _ = _ := by rw [h1, h2]; ring
-    · intro a _ ha
-      refine Finset.sum_eq_zero fun b _ => ?_
-      simp [Ne.symm ha]
-    · simp
-  calc _ = ∑ a, ∑ σ, ∑ b, c a b * (W σ * (((∑ r, if σ r = b then (1 : ℝ) else 0) -
-            Fintype.card R * w b) * if σ r₀ = a then Φ σ else 0)) := by
-        refine Finset.sum_congr rfl fun a _ => ?_
-        simp_rw [Finset.mul_sum]
-        rw [Finset.sum_comm]
-    _ = ∑ σ, ∑ a, ∑ b, c a b * (W σ * (((∑ r, if σ r = b then (1 : ℝ) else 0) -
-            Fintype.card R * w b) * if σ r₀ = a then Φ σ else 0)) := Finset.sum_comm
-    _ = _ := Finset.sum_congr rfl fun σ _ => hT σ
-
 /-- A replica average of `Φ χ(σ^{j₀})` with `Φ` bounded by `M` is at most `M ⟨|χ|⟩`. -/
 theorem abs_integral_pi_count_tilted_mul_eval_le [Finite α] [Nonempty α] [Fintype R]
     (f χ : α → ℝ) (j₀ : R) {Φ : (R → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
@@ -246,118 +114,91 @@ theorem differentiable_integral_pi_count_tilted_add [Finite α] [Nonempty α] [F
   rw [hfun]
   exact (differentiable_replicaAverage Ψ).comp (differentiable_id.add_const h)
 
-/-- Derivative of the shifted replica average in the direction `e_ρ`. -/
-theorem fderiv_integral_pi_count_tilted_add [Finite α] [Nonempty α] [DecidableEq α] [Fintype R]
-    (Ψ : (R → α) → ℝ) (h : α → ℝ) (v : α → ℝ) (ρ : α) :
+/-- **Derivative of a replica average with respect to the energy**, in the direction `u`:
+`∂_u ⟨Φ⟩_{v + h} = ⟨Φ (∑ᵣ u(σʳ) - |R| ⟨u⟩)⟩_{v + h}`. -/
+theorem fderiv_integral_pi_count_tilted_add_apply [Finite α] [Nonempty α] [Fintype R]
+    (Φ : (R → α) → ℝ) (h v u : α → ℝ) :
     fderiv ℝ (fun v : α → ℝ =>
-        ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => v b + h b)) v
-        (Pi.single ρ 1) =
-      ∫ σ, ((∑ r, if σ r = ρ then (1 : ℝ) else 0) -
-        Fintype.card R * (Measure.count.tilted fun b => v b + h b).real {ρ}) * Ψ σ
-          ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => v b + h b) := by
+        ∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => v b + h b)) v u =
+      ∫ σ, Φ σ * (∑ r, u (σ r) - Fintype.card R *
+          ∫ τ, u τ ∂(Measure.count.tilted fun b => v b + h b))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => v b + h b) := by
   have := Fintype.ofFinite α
-  have hfun : (fun v : α → ℝ => ∫ σ, Ψ σ ∂(Measure.pi fun _ : R =>
-      Measure.count.tilted fun b => v b + h b)) = fun v => (fun f : α → ℝ =>
-        ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f)) (v + h) :=
-    rfl
-  rw [hfun, fderiv_comp_add_right (f := fun f : α → ℝ =>
-    ∫ σ, Ψ σ ∂(Measure.pi fun _ : R => Measure.count.tilted f)) h]
-  exact fderiv_integral_pi_count_tilted Ψ (v + h) ρ
+  have h1 := hasDerivAt_integral_pi_count_tilted_smul (Ψ := fun _ => Φ) (Ψ' := 0)
+    (f := fun s b => (v + s • u) b + h b) (f' := u) (t := 0) (fun σ => hasDerivAt_const _ _)
+    fun a => by
+      simpa using (((hasDerivAt_id (0 : ℝ)).mul_const (u a)).const_add (v a)).add_const (h a)
+  have hl : HasDerivAt (fun s : ℝ => v + s • u) u 0 := by
+    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const u).const_add v
+  have h2 := (differentiable_integral_pi_count_tilted_add Φ h (v + (0 : ℝ) • u)).hasFDerivAt
+    |>.comp_hasDerivAt (0 : ℝ) hl
+  simpa [mul_comm] using h2.unique h1
+
+/-- In a replica average the mean `⟨c(σ, ·)⟩` over one more sample can be written with an
+additional replica, indexed by `none`. -/
+theorem integral_pi_option_mul_sub [Finite α] [Nonempty α] [Fintype R] (f : α → ℝ)
+    (Φ S : (R → α) → ℝ) (c : (R → α) → α → ℝ) (n : ℝ) :
+    ∫ τ, Φ (fun r => τ (some r)) * (S (fun r => τ (some r)) - n * c (fun r => τ (some r)) (τ none))
+        ∂(Measure.pi fun _ : Option R => Measure.count.tilted f) =
+      ∫ σ, Φ σ * (S σ - n * ∫ a, c σ a ∂(Measure.count.tilted f))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted f) := by
+  have := Fintype.ofFinite α
+  refine (integral_pi_option (Measure.count.tilted f)
+    (fun σ a => Φ σ * (S σ - n * c σ a))).trans ?_
+  refine integral_congr_ae (ae_of_all _ fun σ => ?_)
+  simp only
+  rw [integral_const_mul, integral_sub Integrable.of_finite Integrable.of_finite,
+    integral_const, integral_const_mul]
+  simp
 
 section Gaussian
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- **Gaussian integration by parts for replica averages of the Gibbs measure**
-(Panchenko Exercise 1.1, Eq. (1.29)).  Let `(x, y)` be a jointly Gaussian field on a finite set
-`α` with `x` centered (Panchenko also centers `y`; this is not needed), `C a b = 𝔼 x(a) y(b)`,
-and let `⟨·⟩` be the `R`-fold product of the Gibbs measure of the energy `y + h`.  For every
-observable `Φ` of the `|R|` replicas,
-`𝔼⟨Φ x(σ^{r₀})⟩ = 𝔼⟨Φ (∑ᵣ C(σ^{r₀}, σʳ) - |R| 𝔼_τ C(σ^{r₀}, τ))⟩`,
-where `τ` is drawn from the Gibbs measure itself (the extra replica `σ^{n+1}`). -/
-theorem integral_gibbs_replica_average_gaussian [Finite α] [Nonempty α] [Fintype R]
-    (x y : α → Ω → ℝ)
-    (hxy : HasGaussianLaw (fun ω s => Sum.elim x y s ω) P)
-    (hx : ∀ a, ∫ ω, x a ω ∂P = 0)
-    (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (h : α → ℝ) (r₀ : R)
-    (Φ : (R → α) → ℝ) :
-    ∫ ω, ∫ σ, Φ σ * x (σ r₀) ω
-        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) ∂P =
-      ∫ ω, ∫ σ, Φ σ * (∑ r, C (σ r₀) (σ r) - Fintype.card R *
-          ∫ τ, C (σ r₀) τ ∂(Measure.count.tilted fun a => y a ω + h a))
+/-- **Gaussian integration by parts for a replica average, with any Gaussian factor.** Let the real
+variable `W` be centered and jointly Gaussian with the random energy `y`. With `c(a) = 𝔼 W y(a)`,
+`𝔼[W ⟨Φ⟩] = 𝔼⟨Φ (∑ᵣ c(σʳ) - |R| ⟨c⟩)⟩` for every observable `Φ` of `|R|` replicas. -/
+theorem integral_mul_replica_average_gaussian [Finite α] [Nonempty α] [Fintype R]
+    {W : Ω → ℝ} {y : α → Ω → ℝ} (hWy : HasGaussianLaw (fun ω => (W ω, fun a => y a ω)) P)
+    (hW : ∫ ω, W ω ∂P = 0) (h : α → ℝ) (Φ : (R → α) → ℝ) :
+    ∫ ω, W ω * ∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) ∂P =
+      ∫ ω, ∫ σ, Φ σ * (∑ r, (∫ ω', W ω' * y (σ r) ω' ∂P) - Fintype.card R *
+          ∫ τ, (∫ ω', W ω' * y τ ω' ∂P) ∂(Measure.count.tilted fun a => y a ω + h a))
         ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) ∂P := by
   have := Fintype.ofFinite α
   classical
-  have hP := hxy.isProbabilityMeasure
-  set F : α → (α → ℝ) → ℝ := fun a v => ∫ σ, (if σ r₀ = a then Φ σ else 0)
-    ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => v b + h b) with hF
-  have hFd : ∀ a, Differentiable ℝ (F a) := fun a =>
-    differentiable_integral_pi_count_tilted_add _ h
-  have hYm : AEMeasurable (fun ω => fun b => y b ω) P :=
-    (measurable_pi_iff.2 fun b => measurable_pi_apply (Sum.inr b)).comp_aemeasurable
-      hxy.aemeasurable
-  -- uniform bounds on `F a` and its partial derivatives
-  set K : α → ℝ := fun a => ∑ σ : R → α, |if σ r₀ = a then Φ σ else 0| with hK
-  have hite : ∀ a σ, |if σ r₀ = a then Φ σ else 0| ≤ K a := fun a σ =>
-    Finset.single_le_sum (f := fun σ : R → α => |if σ r₀ = a then Φ σ else 0|)
-      (fun _ _ => abs_nonneg _) (Finset.mem_univ σ)
-  have hFg : ∀ a v, |F a v| ≤ K a * Real.exp (0 * ∑ l, |v l|) := fun a v => by
-    simpa using abs_integral_pi_count_tilted_le _ (hite a)
-  have hFg' : ∀ a b v, |fderiv ℝ (F a) v (Pi.single b 1)| ≤
-      (Fintype.card R * K a) * Real.exp (0 * ∑ l, |v l|) := by
-    intro a b v
-    rw [hF, fderiv_integral_pi_count_tilted_add]
-    simp only [zero_mul, Real.exp_zero, mul_one]
+  have hP := hWy.isProbabilityMeasure
+  set K : ℝ := ∑ σ, |Φ σ| with hK
+  have hΦ : ∀ σ, |Φ σ| ≤ K := fun σ =>
+    Finset.single_le_sum (f := fun σ => |Φ σ|) (fun _ _ => abs_nonneg _) (mem_univ σ)
+  have hK0 : 0 ≤ K := Finset.sum_nonneg fun _ _ => abs_nonneg _
+  have hd : ∀ v, ‖fderiv ℝ (fun v : α → ℝ => ∫ σ, Φ σ
+      ∂(Measure.pi fun _ : R => Measure.count.tilted fun b => v b + h b)) v‖ ≤
+        K * (2 * Fintype.card R) := fun v => by
+    refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u => ?_
+    rw [fderiv_integral_pi_count_tilted_add_apply, Real.norm_eq_abs, mul_assoc]
     refine abs_integral_pi_count_tilted_le _ fun σ => ?_
-    have hw0 := measureReal_nonneg (μ := Measure.count.tilted fun b => v b + h b) (s := {b})
-    have hw1 : (Measure.count.tilted fun b => v b + h b).real {b} ≤ 1 := measureReal_le_one
-    have hS0 : 0 ≤ ∑ r, if σ r = b then (1 : ℝ) else 0 :=
-      Finset.sum_nonneg fun _ _ => by split_ifs <;> norm_num
-    have hSn : (∑ r, if σ r = b then (1 : ℝ) else 0) ≤ Fintype.card R := by
-      calc _ ≤ ∑ _r : R, (1 : ℝ) := Finset.sum_le_sum fun _ _ => by split_ifs <;> norm_num
-        _ = _ := by simp
-    have hn : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _
     rw [abs_mul]
-    refine mul_le_mul ?_ (hite a σ) (abs_nonneg _) hn
-    rw [abs_le]
-    constructor <;> nlinarith
-  -- integrability of the building blocks
-  have hxi : ∀ a, Integrable (x a) P := fun a => by
-    simpa using (hxy.eval (X := Sum.elim x y) (Sum.inl a)).integrable
-  have hint1 : ∀ a, Integrable (fun ω => x a ω * F a (fun b => y b ω)) P := fun a =>
-    (hxi a).mul_bdd (c := K a)
-      (((hFd a).continuous.measurable.comp_aemeasurable hYm).aestronglyMeasurable)
-      (ae_of_all _ fun ω => by simpa using hFg a (fun b => y b ω))
-  have hint2 : ∀ a b, Integrable (fun ω => fderiv ℝ (F a) (fun k => y k ω) (Pi.single b 1)) P :=
-    fun a b => Integrable.of_bound (C := Fintype.card R * K a)
-      (((measurable_fderiv_apply_const ℝ (F a) _).comp_aemeasurable hYm).aestronglyMeasurable)
-      (ae_of_all _ fun ω => by simpa using hFg' a b (fun k => y k ω))
-  -- pointwise expansion of the left-hand side in the first replica
-  have hlhs : ∀ ω, ∫ σ, Φ σ * x (σ r₀) ω
-        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) =
-      ∑ a, x a ω * F a (fun b => y b ω) := by
-    intro ω
-    simp only [hF]
-    simp_rw [← integral_const_mul]
-    rw [← integral_finsetSum _ fun a _ => Integrable.of_finite]
-    refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-    simp [mul_comm, Finset.sum_ite_eq]
-  simp_rw [hlhs]
-  rw [integral_finsetSum _ fun a _ => hint1 a]
-  have hst := fun a => integral_mul_comp_eq_sum_integral_mul_of_sum hxy (i := a) (hx a)
-    (hFd a) (hFg a) (hFg' a)
-  rw [Finset.sum_congr rfl fun a _ => hst a]
-  simp_rw [← hC]
-  have e : ∀ a b, C a b * ∫ ω, fderiv ℝ (F a) (fun k => y k ω) (Pi.single b 1) ∂P =
-      ∫ ω, C a b * fderiv ℝ (F a) (fun k => y k ω) (Pi.single b 1) ∂P := fun a b =>
-    (integral_const_mul _ _).symm
-  rw [Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => e a b,
-    Finset.sum_congr rfl fun a _ =>
-      (integral_finsetSum _ fun b _ => (hint2 a b).const_mul (C a b)).symm,
-    ← integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => (hint2 a b).const_mul _]
-  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  simp only [hF, fderiv_integral_pi_count_tilted_add]
-  exact sum_sum_mul_integral_eq (fun a => y a ω + h a) C Φ r₀
+    refine mul_le_mul (hΦ σ) ?_ (abs_nonneg _) hK0
+    have h1 : |∑ r, u (σ r)| ≤ Fintype.card R * ‖u‖ :=
+      (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun r _ =>
+        norm_le_pi_norm u (σ r)).trans_eq (by simp))
+    have h2 : |∫ τ, u τ ∂(Measure.count.tilted fun b => v b + h b)| ≤ ‖u‖ := by
+      simpa using norm_integral_le_of_norm_le_const
+        (μ := Measure.count.tilted fun b => v b + h b) (ae_of_all _ fun τ => norm_le_pi_norm u τ)
+    calc _ ≤ |∑ r, u (σ r)| + |(Fintype.card R : ℝ) *
+          ∫ τ, u τ ∂(Measure.count.tilted fun b => v b + h b)| := abs_sub _ _
+      _ ≤ Fintype.card R * ‖u‖ + Fintype.card R * ‖u‖ := by
+          rw [abs_mul, Nat.abs_cast]
+          gcongr
+      _ = _ := by ring
+  have key := integral_smul_comp_eq_integral_fderiv_apply hWy hW
+    (differentiable_integral_pi_count_tilted_add Φ h) (C := K) (c := 0)
+    (D := K * (2 * Fintype.card R)) (d := 0)
+    (fun v => by simpa using abs_integral_pi_count_tilted_le _ hΦ) (fun v => by simpa using hd v)
+  have hcoord : ∀ a, (∫ ω, W ω • (fun a => y a ω) ∂P) a = ∫ ω, W ω * y a ω ∂P := fun a =>
+    integral_smul_pi_apply_eq_integral_mul hWy.fst.memLp_two hWy.snd.memLp_two a
+  simpa only [smul_eq_mul, fderiv_integral_pi_count_tilted_add_apply, hcoord] using key
 
 /-- **Replica covariance formula with the extra replica (Panchenko Eq. (1.29)).**
 `𝔼⟨Φ x(σ^{r₀})⟩ = 𝔼⟨Φ (∑ᵣ C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩`, where the right-hand side is a
@@ -374,16 +215,66 @@ theorem integral_gibbs_replica_average_gaussian_option [Finite α] [Nonempty α]
           Fintype.card R * C (τ (some r₀)) (τ none))
         ∂(Measure.pi fun _ : Option R => Measure.count.tilted fun a => y a ω + h a) ∂P := by
   have := Fintype.ofFinite α
-  rw [integral_gibbs_replica_average_gaussian x y hxy hx C hC h r₀ Φ]
-  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  symm
-  refine (integral_pi_option (Measure.count.tilted (fun a => y a ω + h a)) (fun σ a => Φ σ *
-    (∑ r, C (σ r₀) (σ r) - Fintype.card R * C (σ r₀) a))).trans ?_
-  refine integral_congr_ae (ae_of_all _ fun σ => ?_)
-  simp only
-  rw [integral_const_mul, integral_sub Integrable.of_finite Integrable.of_finite,
-    integral_const, integral_const_mul]
+  classical
+  have hP := hxy.isProbabilityMeasure
+  have hpair : ∀ a, HasGaussianLaw (fun ω => (x a ω, fun b => y b ω)) P := fun a =>
+    hxy.map_fun ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : α ⊕ α => ℝ) (Sum.inl a)).prod
+      (ContinuousLinearMap.pi fun b => ContinuousLinearMap.proj (Sum.inr b)))
+  have hym : ∀ a, AEMeasurable (fun ω => y a ω + h a) P := fun a =>
+    ((hpair a).snd.aemeasurable.eval a).add_const _
+  have hstep := fun a => (integral_mul_replica_average_gaussian (hpair a) (hx a) h
+    fun σ : R → α => if σ r₀ = a then Φ σ else 0).trans (integral_congr_ae (ae_of_all _ fun ω =>
+      (integral_pi_option_mul_sub (fun b => y b ω + h b) (fun σ => if σ r₀ = a then Φ σ else 0)
+        (fun σ => ∑ r, ∫ ω', x a ω' * y (σ r) ω' ∂P) (fun _ b => ∫ ω', x a ω' * y b ω' ∂P)
+        (Fintype.card R)).symm))
+  simp only [← hC] at hstep
+  have hL : ∀ ω, ∫ σ, Φ σ * x (σ r₀) ω
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) =
+      ∑ a, x a ω * ∫ σ, (if σ r₀ = a then Φ σ else 0)
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) := fun ω => by
+    simp_rw [← integral_const_mul]
+    rw [← integral_finsetSum _ fun a _ => Integrable.of_finite]
+    exact integral_congr_ae (ae_of_all _ fun σ => by simp [mul_comm])
+  simp_rw [hL]
+  have hi : ∀ a ∈ (univ : Finset α), Integrable (fun ω => x a ω *
+      ∫ σ : R → α, (if σ r₀ = a then Φ σ else 0)
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a)) P := fun a _ =>
+    (hpair a).fst.integrable.mul_bdd (c := ∑ σ, |Φ σ|)
+    (aestronglyMeasurable_integral_pi_count_tilted hym fun σ => aestronglyMeasurable_const)
+    (ae_of_all _ fun ω => abs_integral_pi_count_tilted_le _ fun σ => by
+      refine le_trans ?_ (Finset.single_le_sum (f := fun σ => |Φ σ|) (fun _ _ => abs_nonneg _)
+        (mem_univ σ))
+      split_ifs <;> simp)
+  refine (integral_finsetSum _ hi).trans ?_
+  rw [Finset.sum_congr rfl fun a _ => hstep a]
+  have hsum := integral_gibbs_finset_sum P (fun ω a => y a ω + h a) hym univ (fun _ : α => (1 : ℝ))
+    fun a (τ : Option R → α) => (if τ (some r₀) = a then Φ (fun r => τ (some r)) else 0) *
+      (∑ r, C a (τ (some r)) - Fintype.card R * C a (τ none))
+  simp only [one_mul] at hsum
+  rw [← hsum]
   simp
+
+/-- **Gaussian integration by parts for replica averages of the Gibbs measure**
+(Panchenko Exercise 1.1, Eq. (1.29)).  Let `(x, y)` be a jointly Gaussian field on a finite set
+`α` with `x` centered (`y` may have any mean), `C a b = 𝔼 x(a) y(b)`,
+and let `⟨·⟩` be the `R`-fold product of the Gibbs measure of the energy `y + h`.  For every
+observable `Φ` of the `|R|` replicas,
+`𝔼⟨Φ x(σ^{r₀})⟩ = 𝔼⟨Φ (∑ᵣ C(σ^{r₀}, σʳ) - |R| 𝔼_τ C(σ^{r₀}, τ))⟩`,
+where `τ` is drawn from the Gibbs measure itself (the extra replica `σ^{n+1}`). -/
+theorem integral_gibbs_replica_average_gaussian [Finite α] [Nonempty α] [Fintype R]
+    (x y : α → Ω → ℝ)
+    (hxy : HasGaussianLaw (fun ω s => Sum.elim x y s ω) P)
+    (hx : ∀ a, ∫ ω, x a ω ∂P = 0)
+    (C : α → α → ℝ) (hC : ∀ a b, C a b = ∫ ω, x a ω * y b ω ∂P) (h : α → ℝ) (r₀ : R)
+    (Φ : (R → α) → ℝ) :
+    ∫ ω, ∫ σ, Φ σ * x (σ r₀) ω
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) ∂P =
+      ∫ ω, ∫ σ, Φ σ * (∑ r, C (σ r₀) (σ r) - Fintype.card R *
+          ∫ τ, C (σ r₀) τ ∂(Measure.count.tilted fun a => y a ω + h a))
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => y a ω + h a) ∂P := by
+  rw [integral_gibbs_replica_average_gaussian_option x y hxy hx C hC h r₀ Φ]
+  exact integral_congr_ae (ae_of_all _ fun ω => integral_pi_option_mul_sub (fun a => y a ω + h a) Φ
+    (fun σ => ∑ r, C (σ r₀) (σ r)) (fun σ => C (σ r₀)) (Fintype.card R))
 
 /-- **Gaussian integration by parts for the Gibbs measure (Panchenko Lemma 1.1, Eq. (1.28)):**
 `𝔼⟨x(σ)⟩ = 𝔼⟨C(σ¹, σ¹) - C(σ¹, σ²)⟩`, the case of one replica and `Φ ≡ 1`. -/

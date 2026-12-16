@@ -67,7 +67,7 @@ theorem abs_replicaFreeEnergy_le {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} 
     fun σ => by
     calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => abs_prod_le_pow_card_of_abs_le hb (σ i)
+          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
       _ = _ := by simp
   have hp : IsProbabilityMeasure ((Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
       gaussianReal 0 w).tilted (replicaEnergy p θ ω)) :=
@@ -153,7 +153,7 @@ theorem integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
   have hXb : ∀ σ, |X σ| ≤ Fintype.card ι * D ^ Fintype.card κ := fun σ => by
     calc |X σ| ≤ ∑ i, |∏ l, f l (σ i l)| := Finset.abs_sum_le_sum_abs _ _
       _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-          Finset.sum_le_sum fun i _ => abs_prod_le_pow_card_of_abs_le hb (σ i)
+          Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
       _ = _ := by simp
   have hgm : Measurable g := measurable_replicaEnergy hθm' _
   have hg0 : ∀ σ, g σ ≤ 0 := replicaEnergy_nonpos hθ0 _

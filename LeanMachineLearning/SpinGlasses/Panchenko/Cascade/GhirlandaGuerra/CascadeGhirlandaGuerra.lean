@@ -52,90 +52,17 @@ variable (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1) (hmono : StrictMono �
         Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) b i)) *
       Ξ (fun l l' => prefixOverlap (τ l) (τ l')))
 
-include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab in
-/-- The weights `w_α exp (t g(α))` are almost surely nonnegative, summable, with a nonzero sum. -/
-theorem ae_cascadeWeights_good (t : ℝ) : ∀ᵐ ω ∂P,
-    (∀ α : Fin r → ℕ, 0 ≤ (cascadeBranchWeight (u ω) α).toReal *
-      Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i)) ∧
-    Summable (fun α : Fin r → ℕ => (cascadeBranchWeight (u ω) α).toReal *
-      Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i)) ∧
-    ∑' α : Fin r → ℕ, (cascadeBranchWeight (u ω) α).toReal *
-      Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i) ≠ 0 := by
-  have h0 := ae_cascadeMass_pos_finite_omega r ζ nu rate 𝔡 D u hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw
-    hu
-  have ht := ae_tiltedMass_pos_finite (P := P) r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
-    hDlaw hu hlab t
-  filter_upwards [h0, ht] with ω hω0 hωt
-  obtain ⟨hs, hne⟩ := summable_tsum_ne_zero_cascadeWeight r σ t (u ω) (lab ω)
-    (fun α => ne_top_of_tsum_ne_top hω0.2.ne α) hωt.1 hωt.2
-  exact ⟨fun α => mul_nonneg ENNReal.toReal_nonneg (Real.exp_pos _).le, hs, hne⟩
-
-include hDm hu hlab hgibbs in
-/-- The Gibbs series is a measurable function of `ω`. -/
-theorem measurable_gibbs (m : ℕ) (t : ℝ) (Ξ : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
-    Measurable (gibbs m t Ξ) := by
-  have hBm : Measurable fun ω (v : Σ p : ℕ, Fin p → ℕ) => (D v ω).1 :=
-    measurable_pi_iff.2 fun v => measurable_fst.comp (hDm v)
-  have hw : ∀ α : Fin r → ℕ, Measurable fun ω => (cascadeBranchWeight (u ω) α).toReal :=
-    fun α => by
-      subst hu
-      have h := (measurable_branchWeight_blocks α).comp hBm
-      exact ENNReal.measurable_toReal.comp h
-  have hl : ∀ (α : Fin r → ℕ) (i : Fin r), Measurable fun ω => leafLabel (lab ω) α i :=
-    fun α i => by
-      subst hlab
-      exact (measurable_pi_apply (α i)).comp (measurable_snd.comp (hDm _))
-  have hW : ∀ α : Fin r → ℕ, Measurable fun ω => (cascadeBranchWeight (u ω) α).toReal *
-      Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i) := fun α =>
-    (hw α).mul (Real.measurable_exp.comp (measurable_const.mul
-      (Finset.measurable_sum _ fun i _ => measurable_const.mul (hl α i))))
-  have h := measurable_tsum_prod_div_mul (K := Fin m)
-    (fun (ω : Ω) (α : Fin r → ℕ) => (cascadeBranchWeight (u ω) α).toReal *
-      Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i)) hW
-    (fun τ _ => Ξ (fun l l' => prefixOverlap (τ l) (τ l'))) fun τ => measurable_const
-  have e : gibbs m t Ξ = _ := funext (hgibbs m t Ξ)
-  rw [e]
-  exact h
-
-include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
-/-- The Gibbs series of a bounded observable is bounded by the same constant. -/
-theorem abs_gibbs_le (t : ℝ) {m : ℕ} (Ξ : (Fin m → Fin m → Fin (r + 1)) → ℝ) {M : ℝ}
-    (hΞ : ∀ P, |Ξ P| ≤ M) : ∀ᵐ ω ∂P, |gibbs m t Ξ ω| ≤ M := by
-  filter_upwards [ae_cascadeWeights_good r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
-    hDlaw hu hlab t] with ω ⟨h1, h2, h3⟩
-  rw [hgibbs]
-  exact abs_tsum_prod_div_mul_le h1 h3 fun τ => hΞ _
-
-include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
-/-- The Gibbs series of a function of the overlap pattern is integrable. -/
-theorem integrable_gibbs (t : ℝ) {m : ℕ} (Ξ : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
-    Integrable (gibbs m t Ξ) P := by
-  obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ P|
-  refine Integrable.of_bound (measurable_gibbs r σ D u lab gibbs hDm hu hlab hgibbs m t
-    Ξ).aestronglyMeasurable M ?_
-  exact (abs_gibbs_le r ζ σ nu rate 𝔡 D u lab gibbs hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab
-    hgibbs t Ξ hM).mono fun ω h => by rwa [Real.norm_eq_abs]
-
-include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
-/-- The Gibbs series is additive in the observable (finite sums). -/
-theorem gibbs_finset_sum (t : ℝ) {m : ℕ} {ι : Type*} (s : Finset ι)
-    (Ξ : ι → (Fin m → Fin m → Fin (r + 1)) → ℝ) :
-    ∀ᵐ ω ∂P, gibbs m t (fun P => ∑ i ∈ s, Ξ i P) ω = ∑ i ∈ s, gibbs m t (Ξ i) ω := by
-  filter_upwards [ae_cascadeWeights_good r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
-    hDlaw hu hlab t] with ω ⟨h1, h2, h3⟩
-  have hs : ∀ i ∈ s, Summable fun τ : Fin m → Fin r → ℕ =>
-      (∏ l, (cascadeBranchWeight (u ω) (τ l)).toReal *
-          Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) (τ l) i) /
-        ∑' b : Fin r → ℕ, (cascadeBranchWeight (u ω) b).toReal *
-          Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) b i)) *
-        Ξ i (fun l l' => prefixOverlap (τ l) (τ l')) := fun i _ => by
-    obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ i P|
-    exact summable_prod_div_mul h3 (Φ := fun τ => Ξ i (fun l l' => prefixOverlap (τ l)
-      (τ l'))) (M := M) fun τ => hM _
-  simp only [hgibbs]
-  rw [← Summable.tsum_finsetSum hs]
-  refine tsum_congr fun τ => ?_
-  rw [Finset.mul_sum]
+omit [IsProbabilityMeasure P] in
+include hDm hu hlab in
+/-- The weights `w_α exp (t g(α))` are measurable functions of `ω`. -/
+theorem measurable_cascadeWeight (t : ℝ) (α : Fin r → ℕ) :
+    Measurable fun ω => (cascadeBranchWeight (u ω) α).toReal *
+      Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i) := by
+  subst hu hlab
+  exact (ENNReal.measurable_toReal.comp ((measurable_branchWeight_blocks α).comp
+    (measurable_pi_iff.2 fun v => measurable_fst.comp (hDm v)))).mul
+    (Real.measurable_exp.comp (measurable_const.mul (Finset.measurable_sum _ fun i _ =>
+      measurable_const.mul ((measurable_pi_apply (α i)).comp (measurable_snd.comp (hDm _))))))
 
 omit [MeasurableSpace Ω] in
 include hgibbs in
@@ -165,10 +92,10 @@ include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
 does not depend on the tilt. -/
 theorem integral_gibbs_tilt (t : ℝ) {m : ℕ} (Ξ : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
     ∫ ω, gibbs m t Ξ ω ∂P = ∫ ω, gibbs m 0 Ξ ω ∂P := by
-  obtain ⟨M, hM⟩ := Finite.exists_le fun P => |Ξ P|
   simp_rw [hgibbs]
-  exact integral_cascadeSeries_tilt r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu
-    hlab m t Ξ hM
+  simpa only [Pi.zero_apply, Finset.prod_const_one, pow_zero, mul_one] using
+    (integral_cascadeSeries_prod_pow_tilt r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw
+      hu hlab m t Ξ 0).2.2
 
 omit [MeasurableSpace Ω] in
 include hgibbs in
@@ -186,33 +113,31 @@ theorem integral_gibbs_sum_const_mul (t : ℝ) {m : ℕ} {ι : Type*} (s : Finse
     (Ξ : ι → (Fin m → Fin m → Fin (r + 1)) → ℝ) :
     ∫ ω, gibbs m t (fun P => ∑ i ∈ s, c i * Ξ i P) ω ∂P =
       ∑ i ∈ s, c i * ∫ ω, gibbs m t (Ξ i) ω ∂P := by
-  have h := gibbs_finset_sum r ζ σ nu rate 𝔡 D u lab gibbs hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu
-    hlab hgibbs t s (fun i P => c i * Ξ i P)
-  rw [integral_congr_ae h, integral_finsetSum _ fun i _ =>
-    integrable_gibbs r ζ σ nu rate 𝔡 D u lab gibbs hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab
-      hgibbs t _]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  simp_rw [gibbs_const_mul r σ u lab gibbs hgibbs t (c i)]
-  rw [integral_const_mul]
+  choose M hM using fun i => Finite.exists_le fun P => |Ξ i P|
+  simp only [hgibbs]
+  exact integral_tsum_prod_div_smul_finset_sum (K := Fin m) (E := ℝ)
+    (W := fun ω α => (cascadeBranchWeight (u ω) α).toReal *
+      Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i))
+    (fun α => (measurable_cascadeWeight r σ D u lab hDm hu hlab t α).aestronglyMeasurable)
+    ((ae_cascadeWeights_good r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab
+      t).mono fun ω h => ⟨h.1, h.2.2⟩) s c
+    (Φ := fun i τ _ => Ξ i fun l l' => prefixOverlap (τ l) (τ l'))
+    (fun i τ => aestronglyMeasurable_const) (M := M) fun i => ae_of_all _ fun ω τ => hM i _
 
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs in
 /-- **The Ghirlanda--Guerra identity for a general covariance `Q`.** Let `Q m = ∑_{i < m} σᵢ²`
-and `b = ∑ᵢ σᵢ² ζᵢ`. For a nonnegative function `f` of the overlap pattern of `n` replicas,
+and `b = ∑ᵢ σᵢ² ζᵢ`. For a function `f` of the overlap pattern of `n` replicas,
 `n E⟨f Q(σ^{l₀} ∧ σ^{n+1})⟩ = (Q_r - b) E⟨f⟩ + ∑_{l ≠ l₀} E⟨f Q(σ^{l₀} ∧ σ^l)⟩`,
 where `⟨·⟩` is the Gibbs average of the weights `w_α`. -/
-theorem ghirlandaGuerra_Q (n : ℕ) (f : (Fin n → Fin n → Fin (r + 1)) → ℝ) (hf : ∀ P, 0 ≤ f P)
+theorem ghirlandaGuerra_Q (n : ℕ) (f : (Fin n → Fin n → Fin (r + 1)) → ℝ)
     (l₀ : Fin n) (Q : Fin (r + 1) → ℝ)
     (hQ : ∀ m, Q m = ∑ i : Fin r, if i.val < m.val then σ i ^ 2 else 0) :
     (n : ℝ) * ∫ ω, gibbs (n + 1) 0 (fun P => f (fun l l' => P l.castSucc l'.castSucc) *
         Q (P l₀.castSucc (Fin.last n))) ω ∂P =
       (Q (Fin.last r) - ∑ i : Fin r, σ i ^ 2 * ζ i) * ∫ ω, gibbs n 0 f ω ∂P +
         ∑ l ∈ Finset.univ.erase l₀, ∫ ω, gibbs n 0 (fun P => f P * Q (P l₀ l)) ω ∂P := by
-  obtain ⟨M, hM⟩ := Finite.exists_le fun P => |f P|
-  have hF : ∀ P, ENNReal.ofReal (f P) ≤ ENNReal.ofReal M := fun P =>
-    ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (hM P))
   obtain ⟨-, h2, h3⟩ := integral_cascade_ibp r ζ σ nu rate 𝔡 D u lab hζ0 hζ1 hmono hmu h𝔡 hDm hD
-    hDlaw hu hlab n (fun P => ENNReal.ofReal (f P)) (ENNReal.ofReal M) ENNReal.ofReal_ne_top hF l₀
-    Q hQ
+    hDlaw hu hlab n f l₀ Q hQ
   obtain ⟨c, hc0, hc1⟩ : ∃ c : Option (Fin n) → ℝ, c none = -n ∧ ∀ k, c (some k) = 1 :=
     ⟨fun o => Option.elim o (-(n : ℝ)) fun _ => 1, rfl, fun _ => rfl⟩
   obtain ⟨Ξ, hΞ⟩ : ∃ Ξ : Option (Fin n) → (Fin (n + 1) → Fin (n + 1) → Fin (r + 1)) → ℝ,
@@ -222,16 +147,15 @@ theorem ghirlandaGuerra_Q (n : ℕ) (f : (Fin n → Fin n → Fin (r + 1)) → �
           Real.exp (∑ i : Fin r, σ i * leafLabel (lab ω) (τ l) i) /
         ∑' b : Fin r → ℕ, (cascadeBranchWeight (u ω) b).toReal *
           Real.exp (∑ i : Fin r, σ i * leafLabel (lab ω) b i)) *
-        (ENNReal.ofReal (f fun l l' => prefixOverlap (τ l) (τ l'))).toReal =
+        f (fun l l' => prefixOverlap (τ l) (τ l')) =
       gibbs n 1 f ω := fun ω => by
     rw [hgibbs]
     simp_rw [one_mul]
-    exact tsum_congr fun τ => by rw [ENNReal.toReal_ofReal (hf _)]
   have e3 : ∀ ω, ∑' τ : Option (Fin n) → Fin r → ℕ, (∏ o, (cascadeBranchWeight (u ω) (τ o)).toReal *
           Real.exp (∑ i : Fin r, σ i * leafLabel (lab ω) (τ o) i) /
         ∑' b : Fin r → ℕ, (cascadeBranchWeight (u ω) b).toReal *
           Real.exp (∑ i : Fin r, σ i * leafLabel (lab ω) b i)) *
-        ((ENNReal.ofReal (f fun l l' => prefixOverlap (τ (some l)) (τ (some l')))).toReal *
+        (f (fun l l' => prefixOverlap (τ (some l)) (τ (some l'))) *
           (∑ k : Fin n, Q (prefixOverlap (τ (some l₀)) (τ (some k))) -
             n * Q (prefixOverlap (τ (some l₀)) (τ none)))) =
       gibbs (n + 1) 1 (fun P => ∑ o, c o * Ξ o P) ω := fun ω => by
@@ -244,7 +168,7 @@ theorem ghirlandaGuerra_Q (n : ℕ) (f : (Fin n → Fin n → Fin (r + 1)) → �
     refine tsum_congr fun τ => ?_
     congr 1
     simp only [Function.comp_apply, hΞ, Fintype.sum_option, hc0, hc1, one_mul,
-      finSuccEquivLast_symm_some, finSuccEquivLast_symm_none, ENNReal.toReal_ofReal (hf _)]
+      finSuccEquivLast_symm_some, finSuccEquivLast_symm_none]
     rw [← Finset.mul_sum]
     ring
   simp_rw [e2] at h2
@@ -315,11 +239,11 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 in
 /-- **The Ghirlanda--Guerra identity for the indicator of "the overlap exceeds level `j`".**
-For a nonnegative function `f` of the overlap pattern of `n` replicas and a level `j < r`,
+For a function `f` of the overlap pattern of `n` replicas and a level `j < r`,
 `n E⟨f 1[σ^{l₀} ∧ σ^{n+1} > j]⟩ = (1 - ζ_j) E⟨f⟩ + ∑_{l ≠ l₀} E⟨f 1[σ^{l₀} ∧ σ^l > j]⟩`,
 where `⟨·⟩` is the Gibbs average of the cascade weights. -/
 theorem ghirlandaGuerra_overlap_gt (j : Fin r) (n : ℕ) (f : (Fin n → Fin n → Fin (r + 1)) → ℝ)
-    (hf : ∀ P, 0 ≤ f P) (l₀ : Fin n) :
+    (l₀ : Fin n) :
     (n : ℝ) * ∫ ω, gibbs0 (n + 1) (fun P => f (fun l l' => P l.castSucc l'.castSucc) *
         if j.val < (P l₀.castSucc (Fin.last n)).val then 1 else 0) ω ∂P =
       (1 - ζ j) * ∫ ω, gibbs0 n f ω ∂P +
@@ -347,7 +271,7 @@ theorem ghirlandaGuerra_overlap_gt (j : Fin r) (n : ℕ) (f : (Fin n → Fin n �
       simp [hσ, this]
     · simp
   have hG := ghirlandaGuerra_Q r ζ σ nu rate 𝔡 D u lab gibbs hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu
-    hlab hgibbs n f hf l₀ Q hQσ
+    hlab hgibbs n f l₀ Q hQσ
   have hb : ∑ i : Fin r, σ i ^ 2 * ζ i = ζ j := by
     rw [Finset.sum_eq_single j]
     · simp [hσ]
@@ -382,7 +306,7 @@ replicas exceeds the level `j < r` is `1 - ζ_j`. -/
 theorem integral_gibbs0_overlap_gt (j : Fin r) :
     ∫ ω, gibbs0 2 (fun P => if j.val < (P 0 1).val then 1 else 0) ω ∂P = 1 - ζ j := by
   have h := ghirlandaGuerra_overlap_gt r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD
-    hDlaw hu hlab hgibbs0 j 1 (fun _ => 1) (fun _ => zero_le_one) 0
+    hDlaw hu hlab hgibbs0 j 1 (fun _ => 1) 0
   rw [integral_gibbs0_one r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab
     hgibbs0] at h
   simpa using h
@@ -480,12 +404,12 @@ theorem integral_gibbs0_apply {m : ℕ} (g : (Fin m → Fin m → Fin (r + 1)) �
   simp only [hc1, hΞs]
 
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 in
-/-- **Theorem 2.10 (Ghirlanda--Guerra identities) for the Ruelle probability cascade**, for a
-nonnegative function `f` of the overlap pattern of `n` replicas and any function `ψ` of the
-overlap level `0, …, r`:
+/-- **Theorem 2.10 (Ghirlanda--Guerra identities) for the Ruelle probability cascade.** For every
+function `f` of the overlap pattern of `n` replicas and every function `ψ` of the overlap level
+`0, …, r`, with `E⟨·⟩` the expected Gibbs average of the cascade weights,
 `n E⟨f ψ(σ^{l₀} ∧ σ^{n+1})⟩ = E⟨f⟩ E⟨ψ(σ¹ ∧ σ²)⟩ + ∑_{l ≠ l₀} E⟨f ψ(σ^{l₀} ∧ σ^l)⟩`. -/
-private theorem ghirlandaGuerra_nonneg (ψ : Fin (r + 1) → ℝ) (n : ℕ)
-    (f : (Fin n → Fin n → Fin (r + 1)) → ℝ) (hf : ∀ P, 0 ≤ f P) (l₀ : Fin n) :
+theorem ghirlandaGuerra (ψ : Fin (r + 1) → ℝ) (n : ℕ)
+    (f : (Fin n → Fin n → Fin (r + 1)) → ℝ) (l₀ : Fin n) :
     (n : ℝ) * ∫ ω, gibbs0 (n + 1) (fun P => f (fun l l' => P l.castSucc l'.castSucc) *
         ψ (P l₀.castSucc (Fin.last n))) ω ∂P =
       (∫ ω, gibbs0 n f ω ∂P) * ∫ ω, gibbs0 2 (fun P => ψ (P 0 1)) ω ∂P +
@@ -505,7 +429,7 @@ private theorem ghirlandaGuerra_nonneg (ψ : Fin (r + 1) → ℝ) (n : ℕ)
   have hfop := integral_gibbs0_overlap_gt r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD
     hDlaw hu hlab hgibbs0
   have hGG := fun j : Fin r => ghirlandaGuerra_overlap_gt r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1
-    hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 j n f hf l₀
+    hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 j n f l₀
   simp only [one_mul] at hB
   rw [hcast] at hA
   rw [h1] at hB
@@ -543,69 +467,6 @@ private theorem ghirlandaGuerra_nonneg (ψ : Fin (r + 1) → ℝ) (n : ℕ)
     Finset.sum_congr rfl fun j _ => by ring
   rw [e1, e2, hS, e3]
   ring
-
-include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 in
-/-- The expected Gibbs average of a difference. -/
-theorem integral_gibbs0_sub {m : ℕ} (g₁ g₂ : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
-    ∫ ω, gibbs0 m (fun P => g₁ P - g₂ P) ω ∂P =
-      ∫ ω, gibbs0 m g₁ ω ∂P - ∫ ω, gibbs0 m g₂ ω ∂P := by
-  have h := integral_gibbs0_sum_const_mul r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm
-    hD hDlaw hu hlab hgibbs0 (Finset.univ : Finset Bool) (fun b => if b then 1 else -1)
-    (fun b => if b then g₁ else g₂)
-  simp only [Fintype.sum_bool, ite_true, Bool.false_eq_true, ite_false] at h
-  simp only [one_mul, neg_mul] at h
-  have e : (fun P => g₁ P - g₂ P) = fun P => g₁ P + -g₂ P := funext fun P => sub_eq_add_neg _ _
-  rw [e]
-  simpa [sub_eq_add_neg] using h
-
-include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 in
-/-- **Theorem 2.10 (Ghirlanda--Guerra identities) for the Ruelle probability cascade.** For every
-function `f` of the overlap pattern of `n` replicas and every function `ψ` of the overlap level
-`0, …, r`, with `E⟨·⟩` the expected Gibbs average of the cascade weights,
-`n E⟨f ψ(σ^{l₀} ∧ σ^{n+1})⟩ = E⟨f⟩ E⟨ψ(σ¹ ∧ σ²)⟩ + ∑_{l ≠ l₀} E⟨f ψ(σ^{l₀} ∧ σ^l)⟩`. -/
-theorem ghirlandaGuerra (ψ : Fin (r + 1) → ℝ) (n : ℕ)
-    (f : (Fin n → Fin n → Fin (r + 1)) → ℝ) (l₀ : Fin n) :
-    (n : ℝ) * ∫ ω, gibbs0 (n + 1) (fun P => f (fun l l' => P l.castSucc l'.castSucc) *
-        ψ (P l₀.castSucc (Fin.last n))) ω ∂P =
-      (∫ ω, gibbs0 n f ω ∂P) * ∫ ω, gibbs0 2 (fun P => ψ (P 0 1)) ω ∂P +
-        ∑ l ∈ Finset.univ.erase l₀, ∫ ω, gibbs0 n (fun P => f P * ψ (P l₀ l)) ω ∂P := by
-  have hp := ghirlandaGuerra_nonneg r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw
-    hu hlab hgibbs0 ψ n (fun P => max (f P) 0) (fun P => le_max_right _ _) l₀
-  have hn := ghirlandaGuerra_nonneg r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw
-    hu hlab hgibbs0 ψ n (fun P => max (-f P) 0) (fun P => le_max_right _ _) l₀
-  have hsplit : ∀ P, f P = max (f P) 0 - max (-f P) 0 := fun P => by
-    rcases le_total 0 (f P) with h | h
-    · rw [max_eq_left h, max_eq_right (neg_nonpos.2 h)]; ring
-    · rw [max_eq_right h, max_eq_left (neg_nonneg.2 h)]; ring
-  have sub : ∀ {m : ℕ} (g₁ g₂ : (Fin m → Fin m → Fin (r + 1)) → ℝ),
-      ∫ ω, gibbs0 m (fun P => g₁ P - g₂ P) ω ∂P =
-        ∫ ω, gibbs0 m g₁ ω ∂P - ∫ ω, gibbs0 m g₂ ω ∂P := fun {m} g₁ g₂ =>
-    integral_gibbs0_sub r ζ nu rate 𝔡 D u lab gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab
-      hgibbs0 g₁ g₂
-  have e1 : (fun P : Fin (n + 1) → Fin (n + 1) → Fin (r + 1) =>
-        f (fun l l' => P l.castSucc l'.castSucc) * ψ (P l₀.castSucc (Fin.last n))) =
-      fun P : Fin (n + 1) → Fin (n + 1) → Fin (r + 1) =>
-      max (f fun l l' => P l.castSucc l'.castSucc) 0 * ψ (P l₀.castSucc (Fin.last n)) -
-        max (-f fun l l' => P l.castSucc l'.castSucc) 0 * ψ (P l₀.castSucc (Fin.last n)) :=
-    funext fun P => by rw [← sub_mul, ← hsplit]
-  have e2 : f = fun P => max (f P) 0 - max (-f P) 0 := funext hsplit
-  have e3 : ∀ l : Fin n, (fun P => f P * ψ (P l₀ l)) = fun P =>
-      max (f P) 0 * ψ (P l₀ l) - max (-f P) 0 * ψ (P l₀ l) := fun l =>
-    funext fun P => by rw [← sub_mul, ← hsplit]
-  have hB : ∫ ω, gibbs0 n f ω ∂P = ∫ ω, gibbs0 n (fun P => max (f P) 0) ω ∂P -
-      ∫ ω, gibbs0 n (fun P => max (-f P) 0) ω ∂P := by
-    have : gibbs0 n f = gibbs0 n (fun P => max (f P) 0 - max (-f P) 0) := by rw [← e2]
-    rw [this]
-    exact sub _ _
-  have hS : ∑ l ∈ Finset.univ.erase l₀, ∫ ω, gibbs0 n (fun P => f P * ψ (P l₀ l)) ω ∂P =
-      ∑ l ∈ Finset.univ.erase l₀, ∫ ω, gibbs0 n (fun P => max (f P) 0 * ψ (P l₀ l)) ω ∂P -
-        ∑ l ∈ Finset.univ.erase l₀, ∫ ω, gibbs0 n (fun P => max (-f P) 0 * ψ (P l₀ l)) ω ∂P := by
-    rw [← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    rw [e3 l]
-    exact sub _ _
-  rw [e1, sub _ _, hB, hS]
-  linear_combination hp - hn
 
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 in
 /-- **The expected overlap law, through any function of the overlap level**:

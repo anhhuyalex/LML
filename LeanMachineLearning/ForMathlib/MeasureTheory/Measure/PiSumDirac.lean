@@ -27,8 +27,8 @@ open scoped ENNReal
 namespace MeasureTheory
 
 /-- **Products of purely atomic measures.** The product over `j ∈ J` of the measures
-`∑ᵢ c j i • δ_{X j i}` is `∑_q (∏ⱼ c j (q j)) • δ_{(X j (q j))ⱼ}`, where `q` runs over the choices of
-one index for every `j`. -/
+`∑ᵢ c j i • δ_{X j i}` is `∑_q (∏ⱼ c j (q j)) • δ_{(X j (q j))ⱼ}`, where `q` runs over the choices
+of one index for every `j`. -/
 theorem Measure.pi_sum_smul_dirac {J : Type*} [Fintype J] {ι S : J → Type*}
     [∀ j, MeasurableSpace (S j)] (c : ∀ j, ι j → ℝ≥0∞) (X : ∀ j, ι j → S j)
     [∀ j, SigmaFinite (Measure.sum fun i => c j i • Measure.dirac (X j i))] :
@@ -37,9 +37,9 @@ theorem Measure.pi_sum_smul_dirac {J : Type*} [Fintype J] {ι S : J → Type*}
         (∏ j, c j (q j)) • Measure.dirac fun j => X j (q j) := by
   refine Measure.pi_eq fun s hs => ?_
   simp_rw [Measure.sum_apply _ (MeasurableSet.univ_pi hs), Measure.sum_apply _ (hs _)]
-  rw [← ENNReal.tsum_prod_pi]
+  rw [← ENNReal.tsum_pi_prod]
   refine tsum_congr fun q => ?_
-  simp only [Measure.smul_apply, smul_eq_mul, Finset.prod_mul_distrib,
+  simp only [smul_apply, smul_eq_mul, Finset.prod_mul_distrib,
     Measure.dirac_apply' _ (MeasurableSet.univ_pi hs), Measure.dirac_apply' _ (hs _)]
   congr 1
   by_cases h : ∀ j, X j (q j) ∈ s j

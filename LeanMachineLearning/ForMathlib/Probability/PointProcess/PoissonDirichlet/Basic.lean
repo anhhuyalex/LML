@@ -11,7 +11,7 @@ public import Mathlib.MeasureTheory.Measure.GiryMonad
 public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Partition
 
 /-!
@@ -57,6 +57,11 @@ theorem zetaPoissonMeasure_Iic_zero (ζ : ℝ) : zetaPoissonMeasure ζ (Iic 0) =
   rw [setLIntegral_congr_fun measurableSet_Iic (g := fun _ => 0)
     fun x hx => by simp [not_lt.2 (mem_Iic.1 hx)]]
   simp
+
+/-- The intensity is carried by the positive reals. -/
+theorem ae_pos_zetaPoissonMeasure (ζ : ℝ) : ∀ᵐ x ∂zetaPoissonMeasure ζ, 0 < x := by
+  rw [ae_iff]
+  simpa [Iic] using zetaPoissonMeasure_Iic_zero ζ
 
 /-- The `a`-th moment of the power-law density above one,
 `∫_{(1,∞)} ζ x ^ (a - 1 - ζ) dx = ζ / (ζ - a)` for `a < ζ`. -/
@@ -193,11 +198,11 @@ theorem expected_poisson_sum_lt_one {Ω : Type*} [MeasurableSpace Ω]
 /-- The fractional-moment argument only uses Campbell for the small-mass and
 large-mass test functions. In particular it does not require Campbell at zero. The parameter `ζ`
 enters only through the values of the two tests; the exponent needs `0 < a ≤ 1`. -/
-theorem lintegral_poisson_sum_rpow_le_of_two_tests {Ω : Type*} [MeasurableSpace Ω]
+theorem lintegral_poisson_sum_rpow_le_of_two_tests {ι Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} [IsProbabilityMeasure P] {ζ a : ℝ}
     (ha0 : 0 < a) (ha1 : a ≤ 1)
-    {M : Ω → Measure ℝ} (hMm : Measurable M)
-    (hatom : ∀ ω, ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X)
+    {M : Ω → Measure ℝ} (hMm : AEMeasurable M P)
+    (hatom : ∀ ω, ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X)
     (hsmall : ∫⁻ ω, ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) ∂P =
       ENNReal.ofReal (ζ / (1 - ζ)))
     (hlarge : ∫⁻ ω, ∫⁻ x,
@@ -207,9 +212,11 @@ theorem lintegral_poisson_sum_rpow_le_of_two_tests {Ω : Type*} [MeasurableSpace
       1 + ENNReal.ofReal (ζ / (1 - ζ)) + ENNReal.ofReal (ζ / (ζ - a)) := by
   set g₂ : ℝ → ℝ≥0∞ := (Ici (1 : ℝ)).indicator fun x => ENNReal.ofReal x ^ a with hg₂
   have hg₂m : Measurable g₂ := (ENNReal.measurable_ofReal.pow_const a).indicator measurableSet_Ici
-  have hA : Measurable fun ω => ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) :=
-    (Measure.measurable_lintegral_restrict measurableSet_Ioo ENNReal.measurable_ofReal).comp hMm
-  have hB : Measurable fun ω => ∫⁻ x, g₂ x ∂(M ω) := (Measure.measurable_lintegral hg₂m).comp hMm
+  have hA : AEMeasurable (fun ω => ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω)) P :=
+    (Measure.measurable_lintegral_restrict measurableSet_Ioo
+      ENNReal.measurable_ofReal).comp_aemeasurable hMm
+  have hB : AEMeasurable (fun ω => ∫⁻ x, g₂ x ∂(M ω)) P :=
+    (Measure.measurable_lintegral hg₂m).comp_aemeasurable hMm
   have hpt : ∀ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a ≤
       1 + ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) + ∫⁻ x, g₂ x ∂(M ω) := by
     intro ω
@@ -230,7 +237,7 @@ theorem lintegral_poisson_sum_rpow_le_of_two_tests {Ω : Type*} [MeasurableSpace
       ≤ ∫⁻ ω, (1 + ∫⁻ x in Ioo (0 : ℝ) 1, ENNReal.ofReal x ∂(M ω) + ∫⁻ x, g₂ x ∂(M ω)) ∂P :=
         lintegral_mono hpt
     _ = 1 + ENNReal.ofReal (ζ / (1 - ζ)) + ENNReal.ofReal (ζ / (ζ - a)) := by
-        rw [lintegral_add_right _ hB, lintegral_add_right _ hA, lintegral_const, measure_univ,
+        rw [lintegral_add_right' _ hB, lintegral_add_right' _ hA, lintegral_const, measure_univ,
           mul_one, hsmall, hlarge]
 
 /-- **Lemma 2.1, quantitative form (Panchenko, Eq. (2.15)).** For `0 < a < ζ < 1`, the `a`-th moment
@@ -242,10 +249,10 @@ would be vacuous on the event `∑ x = ∞` where `ENNReal.toReal ∞ = 0`.
 The process enters only through Campbell's formula and through the fact that each `M ω` is a
 counting measure `poissonCountingMeasure N X` (the subadditivity `(∑ xᵢ) ^ a ≤ ∑ xᵢ ^ a` is an
 atomic statement and fails for diffuse measures). -/
-theorem lintegral_poisson_sum_rpow_le {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+theorem lintegral_poisson_sum_rpow_le {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     [IsProbabilityMeasure P] {ζ a : ℝ} (ha0 : 0 < a) (haζ : a < ζ) (hζ1 : ζ < 1)
-    {M : Ω → Measure ℝ} (hMm : Measurable M)
-    (hatom : ∀ ω, ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X)
+    {M : Ω → Measure ℝ} (hMm : AEMeasurable M P)
+    (hatom : ∀ ω, ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X)
     (hCamp : ∀ f : ℝ → ℝ≥0∞, Measurable f →
       ∫⁻ ω, ∫⁻ x, f x ∂(M ω) ∂P = ∫⁻ x, f x ∂(zetaPoissonMeasure ζ)) :
     ∫⁻ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a ∂P ≤
@@ -258,62 +265,63 @@ theorem lintegral_poisson_sum_rpow_le {Ω : Type*} [MeasurableSpace Ω] {P : Mea
     hζ0 ha0.le haζ)
   exact lintegral_poisson_sum_rpow_le_of_two_tests ha0 (by linarith) hMm hatom hsmall hlarge
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {ζ : ℝ}
+variable {ι Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {ζ : ℝ}
   {M : Ω → Measure ℝ}
 
+omit [IsProbabilityMeasure P] in
 /-- The `a`-th power of the total mass `∑_{x ∈ Π} x` is measurable in the sample point. -/
-theorem measurable_lintegral_poisson_sum_rpow (hMm : Measurable M) (a : ℝ) :
-    Measurable fun ω => (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a :=
-  ((Measure.measurable_lintegral_restrict measurableSet_Ioi ENNReal.measurable_ofReal).comp
-    hMm).pow_const a
+theorem aemeasurable_lintegral_poisson_sum_rpow (hMm : AEMeasurable M P) (a : ℝ) :
+    AEMeasurable (fun ω => (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a) P :=
+  ((Measure.measurable_lintegral_restrict measurableSet_Ioi
+    ENNReal.measurable_ofReal).comp_aemeasurable hMm).pow_const a
 
 /-- **The total mass `∑_{x ∈ Π} x` of the `ζ`-Poisson process is finite almost surely.** This is a
 consequence of Lemma 2.1 (any `a ∈ (0, ζ)` works): the `a`-th moment of the total mass is finite,
 so the total mass is. -/
-theorem ae_lintegral_poisson_lt_top (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hMm : Measurable M)
-    (hatom : ∀ ω, ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X)
+theorem ae_lintegral_poisson_lt_top (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hMm : AEMeasurable M P)
+    (hatom : ∀ ω, ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X)
     (hCamp : ∀ f : ℝ → ℝ≥0∞, Measurable f →
       ∫⁻ ω, ∫⁻ x, f x ∂(M ω) ∂P = ∫⁻ x, f x ∂(zetaPoissonMeasure ζ)) :
     ∀ᵐ ω ∂P, ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω) < ∞ := by
   have ha0 : 0 < ζ / 2 := by positivity
   have hbound := lintegral_poisson_sum_rpow_le ha0 (by linarith : ζ / 2 < ζ) hζ1 hMm hatom hCamp
-  have hm := measurable_lintegral_poisson_sum_rpow hMm (ζ / 2)
+  have hm := aemeasurable_lintegral_poisson_sum_rpow hMm (ζ / 2)
   have hfin : ∫⁻ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ (ζ / 2) ∂P ≠ ∞ :=
     ne_top_of_le_ne_top (by simp) hbound
-  filter_upwards [ae_lt_top hm hfin] with ω hω
+  filter_upwards [ae_lt_top' hm hfin] with ω hω
   exact (ENNReal.rpow_lt_top_iff_of_pos ha0).1 hω
 
 /-- **Lemma 2.1, real form.** `𝔼 (∑_{x ∈ Π} x) ^ a < ∞` for `0 < a < ζ < 1`: the total mass has an
 integrable `a`-th power. Finiteness of the mass itself is `ae_lintegral_poisson_lt_top`. -/
 theorem integrable_poisson_sum_rpow {a : ℝ} (ha0 : 0 < a) (haζ : a < ζ) (hζ1 : ζ < 1)
-    (hMm : Measurable M)
-    (hatom : ∀ ω, ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X)
+    (hMm : AEMeasurable M P)
+    (hatom : ∀ ω, ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X)
     (hCamp : ∀ f : ℝ → ℝ≥0∞, Measurable f →
       ∫⁻ ω, ∫⁻ x, f x ∂(M ω) ∂P = ∫⁻ x, f x ∂(zetaPoissonMeasure ζ)) :
     Integrable (fun ω => (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal ^ a) P := by
   have hbound := lintegral_poisson_sum_rpow_le ha0 haζ hζ1 hMm hatom hCamp
-  have hm := measurable_lintegral_poisson_sum_rpow hMm a
-  have := integrable_toReal_of_lintegral_ne_top hm.aemeasurable
+  have hm := aemeasurable_lintegral_poisson_sum_rpow hMm a
+  have := integrable_toReal_of_lintegral_ne_top hm
     (ne_top_of_le_ne_top (by simp) hbound)
   simpa only [ENNReal.toReal_rpow] using this
 
 /-- **Lemma 2.1 (Panchenko, Eq. (2.15)).** For `0 < a < ζ < 1`,
 `𝔼 (∑_{x ∈ Π} x) ^ a ≤ 1 + ζ / (1 - ζ) + ζ / (ζ - a)`. -/
 theorem integral_poisson_sum_rpow_le {a : ℝ} (ha0 : 0 < a) (haζ : a < ζ) (hζ1 : ζ < 1)
-    (hMm : Measurable M)
-    (hatom : ∀ ω, ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X)
+    (hMm : AEMeasurable M P)
+    (hatom : ∀ ω, ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X)
     (hCamp : ∀ f : ℝ → ℝ≥0∞, Measurable f →
       ∫⁻ ω, ∫⁻ x, f x ∂(M ω) ∂P = ∫⁻ x, f x ∂(zetaPoissonMeasure ζ)) :
     ∫ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal ^ a ∂P ≤
       1 + ζ / (1 - ζ) + ζ / (ζ - a) := by
   have hζ0 : 0 < ζ := ha0.trans haζ
   have hbound := lintegral_poisson_sum_rpow_le ha0 haζ hζ1 hMm hatom hCamp
-  have hm := measurable_lintegral_poisson_sum_rpow hMm a
+  have hm := aemeasurable_lintegral_poisson_sum_rpow hMm a
   have hfin : ∫⁻ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a ∂P ≠ ∞ :=
     ne_top_of_le_ne_top (by simp) hbound
-  have hae : ∀ᵐ ω ∂P, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a < ∞ := ae_lt_top hm hfin
+  have hae : ∀ᵐ ω ∂P, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a < ∞ := ae_lt_top' hm hfin
   simp_rw [ENNReal.toReal_rpow]
-  rw [integral_toReal hm.aemeasurable hae]
+  rw [integral_toReal hm hae]
   have h1 : 0 ≤ ζ / (1 - ζ) := div_nonneg hζ0.le (by linarith)
   have h2 : 0 ≤ ζ / (ζ - a) := div_nonneg hζ0.le (by linarith)
   calc (∫⁻ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)) ^ a ∂P).toReal
@@ -399,17 +407,8 @@ section BlockModel
 Below, `M ω = poissonCountingMeasure (Nₙ ω) (Xₙₗ ω)` is the counting measure of independent blocks
 `Bₙ = (Nₙ, (Xₙₗ)ₗ) ~ Po(rₙ) ⊗ νₙ^{⊗ℕ}` whose intensity `∑ₙ rₙ νₙ` is `zetaPoissonMeasure ζ`. -/
 
-variable (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-  {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
-
-omit [IsProbabilityMeasure P] in
-/-- The counting measure of measurable blocks is a measurable random measure. -/
-theorem measurable_poissonCountingMeasure_of_blocks (hBm : ∀ n, Measurable (B n))
-    (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
-    Measurable M := by
-  have : M = fun ω => poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l) :=
-    funext hM
-  exact this ▸ measurable_poissonCountingMeasure_comp hBm
+variable [Countable ι] (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+  {B : ι → Ω → ℕ × (ℕ → ℝ)}
 
 omit [IsProbabilityMeasure P] in
 /-- Campbell's formula for the ζ-Poisson counting measure. -/
@@ -424,15 +423,14 @@ theorem lintegral_lintegral_zeta_of_blocks
 
 /-- **Lemma 2.1 for the block construction** (Panchenko, Eq. (2.15)). -/
 theorem integral_poisson_sum_rpow_le_of_blocks {a : ℝ} (ha0 : 0 < a) (haζ : a < ζ) (hζ1 : ζ < 1)
-    (hBm : ∀ n, Measurable (B n))
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
     Integrable (fun ω => (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal ^ a) P ∧
       ∫ ω, (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal ^ a ∂P ≤
         1 + ζ / (1 - ζ) + ζ / (ζ - a) := by
-  have hMm := measurable_poissonCountingMeasure_of_blocks hBm hM
-  have hatom : ∀ ω, ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X :=
+  have hMm : AEMeasurable M P := funext hM ▸ aemeasurable_poissonCountingMeasure_of_hasLaw hlaw
+  have hatom : ∀ ω, ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X :=
     fun ω => ⟨_, _, hM ω⟩
   have hCamp := fun f (hf : Measurable f) => lintegral_lintegral_zeta_of_blocks ν r hlaw hμ hM hf
   exact ⟨integrable_poisson_sum_rpow ha0 haζ hζ1 hMm hatom hCamp,
@@ -440,19 +438,18 @@ theorem integral_poisson_sum_rpow_le_of_blocks {a : ℝ} (ha0 : 0 < a) (haζ : a
 
 /-- The total mass `∑_{x ∈ Π} x` of the block construction is finite almost surely. -/
 theorem ae_lintegral_poisson_lt_top_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
-    (hBm : ∀ n, Measurable (B n))
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
     ∀ᵐ ω ∂P, ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω) < ∞ :=
-  ae_lintegral_poisson_lt_top hζ0 hζ1 (measurable_poissonCountingMeasure_of_blocks hBm hM)
+  ae_lintegral_poisson_lt_top hζ0 hζ1
+    (funext hM ▸ aemeasurable_poissonCountingMeasure_of_hasLaw hlaw)
     (fun ω => ⟨_, _, hM ω⟩) fun _ hf => lintegral_lintegral_zeta_of_blocks ν r hlaw hμ hM hf
 
 /-- **`PD(ζ)` is well defined.** Almost surely, the atoms `u₀ > 0, u₁ > 0, …` of the ζ-Poisson
 process are all positive, their sum `∑ₙ uₙ = ∑_{x ∈ Π} x` is finite, and so the weights
 `vₙ = uₙ / ∑ₗ uₗ` are positive, nonincreasing and sum to one. -/
-theorem ae_poissonDirichletWeight (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hBm : ∀ n, Measurable (B n))
-    (hB : iIndepFun B P)
+theorem ae_poissonDirichletWeight (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
@@ -461,17 +458,12 @@ theorem ae_poissonDirichletWeight (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hBm : ∀ n, 
       (∀ n, 0 < poissonDirichletWeight n (M ω)) ∧
       Antitone fun n => poissonDirichletWeight n (M ω) := by
   -- the process has infinitely many points
-  have hinf : ∀ᵐ ω ∂P, M ω (Ioi 0) = ∞ := by
-    have hL := (iIndepFun_hasLaw_poissonCountingMeasure_apply (κ := Unit) ν r hBm hB hlaw hμ hM
-      (A := fun _ => Ioi (0 : ℝ)) (fun _ => measurableSet_Ioi)
-      (fun i j hij => absurd (Subsingleton.elim i j) hij)).1 ()
-    simp only [zetaPoissonMeasure_Ioi_zero hζ0, ↓reduceIte] at hL
-    have : ∀ᵐ y ∂(P.map fun ω => M ω (Ioi 0)), y = ∞ := by
-      rw [hL.map_eq, ae_dirac_eq]; simp
-    exact (ae_map_iff hL.aemeasurable (measurableSet_singleton ∞)).1 this
-  filter_upwards [hinf, ae_lintegral_poisson_lt_top_of_blocks ν r hζ0 hζ1 hBm hlaw hμ hM]
+  have hinf := ae_poissonCountingMeasure_apply_eq_top hB hlaw (measurableSet_Ioi (a := (0 : ℝ)))
+    (hμ ▸ zetaPoissonMeasure_Ioi_zero hζ0)
+  filter_upwards [hinf, ae_lintegral_poisson_lt_top_of_blocks ν r hζ0 hζ1 hlaw hμ hM]
     with ω hω hfin
-  obtain ⟨N, X, hNX⟩ : ∃ (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ), M ω = poissonCountingMeasure N X :=
+  rw [← hM ω] at hω
+  obtain ⟨N, X, hNX⟩ : ∃ (N : ι → ℕ) (X : ι → ℕ → ℝ), M ω = poissonCountingMeasure N X :=
     ⟨_, _, hM ω⟩
   have hint : ∀ s : ℝ, 0 < s → M ω (Ioi s) = ⊤ ∨ ∃ m : ℕ, M ω (Ioi s) = m := fun s _ => by
     rw [hNX]; exact poissonCountingMeasure_apply_eq_top_or_natCast N X measurableSet_Ioi
@@ -491,21 +483,66 @@ theorem ae_poissonDirichletWeight (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hBm : ∀ n, 
         (le_tsum (f := fun l => nthLargestAtom l (M ω)) n) _).trans
         ENNReal.div_self_le_one)
 
+omit [IsProbabilityMeasure P] ν r in
+/-- The function `min(|x|, 1)` is integrable for the intensity `ζ x ^ (-1 - ζ) dx`, if
+`0 < ζ < 1`. -/
+theorem integrable_min_norm_one_zetaPoissonMeasure (hζ0 : 0 < ζ) (hζ1 : ζ < 1) :
+    Integrable (fun x : ℝ => min ‖x‖ 1) (zetaPoissonMeasure ζ) := by
+  refine ⟨by fun_prop, ?_⟩
+  rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ fun x => le_min (norm_nonneg _) zero_le_one)]
+  calc ∫⁻ x, ENNReal.ofReal (min ‖x‖ 1) ∂zetaPoissonMeasure ζ
+      ≤ ∫⁻ x, ((Ioo (0 : ℝ) 1).indicator ENNReal.ofReal x + (Ici (1 : ℝ)).indicator
+          (fun x => ENNReal.ofReal x ^ (0 : ℝ)) x) ∂zetaPoissonMeasure ζ := by
+        refine lintegral_mono_ae ((ae_pos_zetaPoissonMeasure ζ).mono fun x hx => ?_)
+        rcases lt_or_ge x 1 with h | h
+        · simp [indicator, hx, h, abs_of_pos hx, not_le.2 h]
+        · simp [indicator, h, not_lt.2 h]
+    _ = ENNReal.ofReal (ζ / (1 - ζ)) + ENNReal.ofReal (ζ / (ζ - 0)) := by
+        rw [lintegral_add_left (ENNReal.measurable_ofReal.indicator measurableSet_Ioo),
+          lintegral_zetaPoissonMeasure_Ioo_one hζ0 hζ1,
+          lintegral_zetaPoissonMeasure_Ici_rpow hζ0 le_rfl hζ0]
+    _ < ∞ := by simp
+
+omit [IsProbabilityMeasure P] ν r in
+/-- **The points of the `ζ`-Poisson process.** Let a Poisson process on any space `S` be built from
+independent blocks, and let `f` map its intensity to `ζ x ^ (-1 - ζ) dx`, where `0 < ζ < 1`. For
+example, `f` can be the identity of `ℝ`, or the projection of points with marks to their first
+coordinate. Then almost surely there are infinitely many points, and the values of `f` at the points
+are positive, summable and pairwise distinct. -/
+theorem ae_zetaPoissonBlocks {S : Type*} [MeasurableSpace S] (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
+    {ν : ι → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ι → ℝ≥0}
+    {B : ι → Ω → ℕ × (ℕ → S)} (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    {f : S → ℝ} (hf : Measurable f)
+    (hμ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n).map f = zetaPoissonMeasure ζ) :
+    ∀ᵐ ω ∂P, Infinite {q : ι × ℕ // q.2 < (B q.1 ω).1} ∧
+      (∀ q : {q : ι × ℕ // q.2 < (B q.1 ω).1}, 0 < f ((B q.1.1 ω).2 q.1.2)) ∧
+      Summable (fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.1.1 ω).2 q.1.2)) ∧
+      Function.Injective
+        fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => f ((B q.1.1 ω).2 q.1.2) := by
+  have htop : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) univ = ∞ := by
+    rw [← preimage_univ (f := f), ← Measure.map_apply hf MeasurableSet.univ, hμ]
+    exact top_le_iff.1 (zetaPoissonMeasure_Ioi_zero hζ0 ▸ measure_mono (subset_univ _))
+  filter_upwards [ae_infinite_poissonBlocks hB hlaw htop,
+    ae_forall_poissonBlocks hlaw (ae_of_ae_map hf.aemeasurable (hμ ▸ ae_pos_zetaPoissonMeasure ζ)),
+    ae_summable_norm_poissonBlocks hlaw hf.stronglyMeasurable
+      ((hμ ▸ integrable_min_norm_one_zetaPoissonMeasure hζ0 hζ1).comp_measurable hf),
+    ae_injective_poissonBlocks hB hlaw hf (hμ ▸ inferInstance)] with ω h1 h2 h3 h4
+  exact ⟨h1, h2, h3.of_norm, h4⟩
+
 end BlockModel
 
 /-- Two block constructions of Poisson processes with the same intensity have the same joint law of
 the normalized ranked atoms. So the law of `PD(ζ)` does not depend on the blocks. -/
 theorem identDistrib_poissonDirichlet_weights_of_intensity_eq
-    {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
-    {P : Measure Ω} {Q : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
-    (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-    (ν' : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ℕ → ℝ≥0)
-    {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    {ι ι' Ω Ω' : Type*} [Countable ι] [Countable ι'] [MeasurableSpace Ω] [MeasurableSpace Ω']
+    {P : Measure Ω} {Q : Measure Ω'}
+    (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+    (ν' : ι' → Measure ℝ) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ι' → ℝ≥0)
+    {B : ι → Ω → ℕ × (ℕ → ℝ)} (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    {B' : ℕ → Ω' → ℕ × (ℕ → ℝ)}
-    (hBm' : ∀ n, Measurable (B' n)) (hB' : iIndepFun B' Q)
+    {B' : ι' → Ω' → ℕ × (ℕ → ℝ)} (hB' : iIndepFun B' Q)
     (hlaw' : ∀ n, HasLaw (B' n)
       (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) Q)
     (hμ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) =
@@ -517,7 +554,7 @@ theorem identDistrib_poissonDirichlet_weights_of_intensity_eq
         (poissonCountingMeasure (fun n => (B' n ω).1) (fun n l => (B' n ω).2 l)))
       P Q :=
   (identDistrib_poissonCountingMeasure_of_intensity_eq
-    ν r ν' r' hBm hB hlaw hBm' hB' hlaw' hμ).comp
+    ν r ν' r' hB hlaw hB' hlaw' hμ).comp
     (measurable_pi_iff.2 measurable_poissonDirichletWeight)
 
 /-- **Existence of `PD(ζ)`.** For `0 < ζ < 1` there is a probability space carrying independent
@@ -534,9 +571,9 @@ theorem exists_poissonDirichletWeight {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
           (poissonCountingMeasure (fun k => (ω k).1) (fun k l => (ω k).2 l)) := by
   obtain ⟨ν, r, hν, hμ⟩ :=
     exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure ζ)
-  obtain ⟨P, hP, hBm, hB, hlaw⟩ := exists_poissonBlocks ν r
+  obtain ⟨P, hP, -, hB, hlaw⟩ := exists_poissonBlocks ν r
   refine ⟨P, hP, ?_⟩
-  filter_upwards [ae_poissonDirichletWeight (P := P) (B := fun n ω => ω n) ν r hζ0 hζ1 hBm hB
+  filter_upwards [ae_poissonDirichletWeight (P := P) (B := fun n ω => ω n) ν r hζ0 hζ1 hB
     hlaw hμ (M := fun ω => poissonCountingMeasure (fun k => (ω k).1) (fun k l => (ω k).2 l))
     (fun _ => rfl)] with ω h
   exact ⟨h.2.2.1, h.2.2.2.1, h.2.2.2.2⟩

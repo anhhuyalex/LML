@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 
@@ -169,7 +170,7 @@ theorem cavityCoef_dotProduct (ht : 0 ≤ t) (σ τ : PerceptronSpin N) :
       ((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) + t * (((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ))) /
         (N + 1) := by
   have h1 : (Real.sqrt (N + 1 : ℕ))⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ = 1 / (N + 1) := by
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
+    rw [Real.inv_sqrt_mul_self (Nat.cast_nonneg _)]
     push_cast
     simp
   have h2 : Real.sqrt (t / (N + 1)) * Real.sqrt (t / (N + 1)) = t / (N + 1) :=

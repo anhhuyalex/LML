@@ -23,7 +23,6 @@ open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
 
-
 /-- If the total mass `∑ x` is below `s`, then no atom exceeds `s`: `M (Ioi s) < 1`.  No sign
 condition on `s` is needed: for `s ≤ 0` the hypothesis is false. -/
 theorem measure_Ioi_lt_one_of_lintegral_lt {M : Measure ℝ} {s : ℝ}
@@ -42,19 +41,17 @@ theorem measure_Ioi_lt_one_of_lintegral_lt {M : Measure ℝ} {s : ℝ}
     le_trans (le_mul_of_one_le_right bot_le hM) h1
   exact absurd h (not_lt.2 this)
 
-
-
 /-- **Negative moments from a polynomial lower tail.** If `ℙ(T < s) ≤ s ^ ζ` for all `s > 0`, then
 `T ^ (-a)` is integrable for `0 < a < ζ` (with `T` read as `0` where it is infinite).  The measure
 need only be finite. -/
 theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ a : ℝ} (ha0 : 0 < a)
+    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : AEMeasurable T P) {ζ a : ℝ} (ha0 : 0 < a)
     (haζ : a < ζ)
     (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ)) :
     ∫⁻ ω, ENNReal.ofReal ((T ω).toReal ^ (-a)) ∂P < ∞ := by
-  have hf : Measurable fun ω => (T ω).toReal ^ (-a) := hT.ennreal_toReal.pow_const _
+  have hf : AEMeasurable (fun ω => (T ω).toReal ^ (-a)) P := hT.ennreal_toReal.pow_const _
   rw [lintegral_eq_lintegral_meas_lt P (Filter.Eventually.of_forall fun ω =>
-    Real.rpow_nonneg ENNReal.toReal_nonneg _) hf.aemeasurable]
+    Real.rpow_nonneg ENNReal.toReal_nonneg _) hf]
   -- the tail bound `ℙ(t < f) ≤ t ^ (-ζ/a)`, whose exponent is below `-1`
   have hbound : ∀ t : ℝ, 0 < t →
       P {ω | t < (T ω).toReal ^ (-a)} ≤ ENNReal.ofReal (t ^ (-(ζ / a))) := by
@@ -97,33 +94,32 @@ theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω
 `T ^ a` is integrable for some `0 < a < ζ`, then `log T` is integrable.  The measure need only be
 finite. -/
 theorem integrable_log_toReal_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ a : ℝ} (ha0 : 0 < a)
+    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : AEMeasurable T P) {ζ a : ℝ} (ha0 : 0 < a)
     (haζ : a < ζ)
     (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ))
     (hpos : Integrable (fun ω => (T ω).toReal ^ a) P) :
     Integrable (fun ω => Real.log (T ω).toReal) P := by
   have hneg : Integrable (fun ω => (T ω).toReal ^ (-a)) P := by
-    have hf : Measurable fun ω => (T ω).toReal ^ (-a) := hT.ennreal_toReal.pow_const _
+    have hf : AEMeasurable (fun ω => (T ω).toReal ^ (-a)) P := hT.ennreal_toReal.pow_const _
     exact (lintegral_ofReal_ne_top_iff_integrable hf.aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω => Real.rpow_nonneg ENNReal.toReal_nonneg _)).1
       (lintegral_ofReal_toReal_rpow_neg_lt_top hT ha0 haζ htail).ne
   refine Integrable.mono' ((hpos.add hneg).div_const a)
-    (Real.measurable_log.comp hT.ennreal_toReal).aestronglyMeasurable
+    (Real.measurable_log.comp_aemeasurable hT.ennreal_toReal).aestronglyMeasurable
     (Filter.Eventually.of_forall fun ω => ?_)
   rw [Real.norm_eq_abs]
   exact Real.abs_log_le_rpow_add_rpow_neg ENNReal.toReal_nonneg ha0
 
 section BlockModel
 
-variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {ζ : ℝ}
-  {M : Ω → Measure ℝ} (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
-  {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
+variable {ι Ω : Type*} [Countable ι] [MeasurableSpace Ω] {P : Measure Ω} {ζ : ℝ}
+  {M : Ω → Measure ℝ} (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → ℝ≥0)
+  {B : ι → Ω → ℕ × (ℕ → ℝ)}
 
 /-- **Lower tail of the total mass.** For the ζ-Poisson counting measure,
 `ℙ(∑_{x ∈ Π} x < s) ≤ s ^ ζ`: if the total mass is below `s`, there is no atom above `s`, which has
 probability `exp (-s ^ (-ζ)) ≤ s ^ ζ`. -/
-theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hBm : ∀ n, Measurable (B n))
-    (hB : iIndepFun B P)
+theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l))
@@ -132,7 +128,7 @@ theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hBm : ∀ n, Measurab
       ENNReal.ofReal (s ^ ζ) := by
   have hfin : zetaPoissonMeasure ζ (Ioi s) ≠ ∞ := by
     rw [zetaPoissonMeasure_Ioi hζ0 hs]; exact ENNReal.ofReal_ne_top
-  have hL := (iIndepFun_hasLaw_poissonCountingMeasure_apply (κ := Unit) ν r hBm hB hlaw hμ hM
+  have hL := (iIndepFun_hasLaw_poissonCountingMeasure_apply (κ := Unit) ν r hB hlaw hμ hM
     (A := fun _ => Ioi s) (fun _ => measurableSet_Ioi)
     (fun i j hij => absurd (Subsingleton.elim i j) hij)).1 ()
   simp only [hfin, ↓reduceIte] at hL
@@ -162,58 +158,34 @@ theorem measure_lintegral_lt_le_of_blocks (hζ0 : 0 < ζ) (hBm : ∀ n, Measurab
     _ = s ^ ζ := by rw [hlamval, Real.rpow_neg hs.le, inv_inv]
 
 
-
-
 /-- **`log ∑_{x ∈ Π} x` is integrable** for the ζ-Poisson counting measure built from blocks. -/
 theorem integrable_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
     (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
     Integrable (fun ω => Real.log (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal) P := by
-  have hMm := measurable_poissonCountingMeasure_of_blocks hBm hM
+  have := hB.isProbabilityMeasure
+  have hMm : AEMeasurable M P := funext hM ▸ aemeasurable_poissonCountingMeasure_of_hasLaw hlaw
   refine integrable_log_toReal_of_tail
-    ((Measure.measurable_lintegral_restrict measurableSet_Ioi ENNReal.measurable_ofReal).comp
-      hMm) (half_pos hζ0) (half_lt_self hζ0)
-    (fun s hs => measure_lintegral_lt_le_of_blocks ν r hζ0 hBm hB hlaw hμ hM hs) ?_
-  exact (integral_poisson_sum_rpow_le_of_blocks ν r (half_pos hζ0) (by linarith) hζ1 hBm hlaw hμ
+    ((Measure.measurable_lintegral_restrict measurableSet_Ioi
+      ENNReal.measurable_ofReal).comp_aemeasurable hMm) (half_pos hζ0) (half_lt_self hζ0)
+    (fun s hs => measure_lintegral_lt_le_of_blocks ν r hζ0 hB hlaw hμ hM hs) ?_
+  exact (integral_poisson_sum_rpow_le_of_blocks ν r (half_pos hζ0) (by linarith) hζ1 hlaw hμ
     hM).1
 
 end BlockModel
 
-
-variable {S : Type*} [MeasurableSpace S]
-
-/-- If `μ ⊗ ρ = ∑ rₙ νₙ` for a probability measure `ρ`, then the first coordinates of the blocks
-have intensity `μ`. -/
-theorem eq_sum_map_fst_of_prod_eq {μ : Measure ℝ} {ρ : Measure S} [IsProbabilityMeasure ρ]
-    (ν : ℕ → Measure (ℝ × S)) (r : ℕ → ℝ≥0)
-    (h : μ.prod ρ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n) :
-    μ = Measure.sum fun n => (r n : ℝ≥0∞) • (ν n).map Prod.fst := by
-  rw [← poissonIntensity_map ν r measurable_fst, ← h, Measure.map_fst_prod, measure_univ,
-    one_smul]
-
-/-- The total first coordinate of the points of `m` lying in `{p | 0 < p.1}`. -/
-theorem lintegral_map_fst_Ioi (m : Measure (ℝ × S)) :
-    ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(m.map Prod.fst) =
-      ∫⁻ p in Prod.fst ⁻¹' Ioi 0, ENNReal.ofReal p.1 ∂m := by
-  rw [Measure.restrict_map measurable_fst measurableSet_Ioi,
-    lintegral_map ENNReal.measurable_ofReal measurable_fst]
-
-/-- Scaling the first coordinate of all points by `c > 0` scales the total first coordinate. -/
-theorem lintegral_map_scale_fst (m : Measure (ℝ × S)) {c : ℝ} (hc : 0 < c) :
-    ∫⁻ p in Prod.fst ⁻¹' Ioi 0, ENNReal.ofReal p.1 ∂(m.map fun p : ℝ × S => (p.1 * c, p.2)) =
-      ENNReal.ofReal c * ∫⁻ p in Prod.fst ⁻¹' Ioi 0, ENNReal.ofReal p.1 ∂m := by
-  have hG : Measurable fun p : ℝ × S => (p.1 * c, p.2) := by fun_prop
-  have hpre : (fun p : ℝ × S => (p.1 * c, p.2)) ⁻¹' (Prod.fst ⁻¹' Ioi 0) =
-      Prod.fst ⁻¹' Ioi 0 := by
-    ext p; simp [mul_pos_iff_of_pos_right hc]
-  rw [Measure.restrict_map hG (measurableSet_Ioi.preimage measurable_fst),
-    lintegral_map (f := fun p : ℝ × S => ENNReal.ofReal p.1) (by fun_prop) hG, hpre,
-    ← lintegral_const_mul _ (by fun_prop : Measurable fun p : ℝ × S => ENNReal.ofReal p.1)]
-  refine setLIntegral_congr_fun (measurableSet_Ioi.preimage measurable_fst) fun p hp => ?_
-  change ENNReal.ofReal (p.1 * c) = _
-  rw [ENNReal.ofReal_mul (le_of_lt hp), mul_comm]
+/-- Scaling all points of a measure on `ℝ` by `c > 0` scales the sum of the positive points by `c`.
+-/
+theorem setLIntegral_Ioi_ofReal_map_mul (m : Measure ℝ) {c : ℝ} (hc : 0 < c) :
+    ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(m.map fun x => x * c) =
+      ENNReal.ofReal c * ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂m := by
+  have hs : Function.support ENNReal.ofReal ⊆ Ioi (0 : ℝ) := fun x hx => by simpa using hx
+  rw [setLIntegral_eq_of_support_subset hs, setLIntegral_eq_of_support_subset hs,
+    lintegral_map ENNReal.measurable_ofReal (by fun_prop),
+    ← lintegral_const_mul _ ENNReal.measurable_ofReal]
+  simp_rw [ENNReal.ofReal_mul' hc.le, mul_comm]
 
 /-- A measure of the form `ℙ(T < s) ≤ s ^ ζ` for all `s > 0` makes `T` positive almost surely. -/
 theorem ae_pos_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : Ω → ℝ≥0∞} {ζ : ℝ}
@@ -233,53 +205,18 @@ theorem ae_pos_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {T : �
   exact pos_iff_ne_zero.2 hω
 
 /-- **Local finiteness of the marked process.** For a ζ-Poisson process with marks `ρ`, almost
-surely only finitely many points have first coordinate above any level `s > 0`. -/
-theorem ae_poissonCountingMeasure_Ioi_prod_univ_lt_top {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {ζ : ℝ} (hζ : 0 < ζ) (ρ : Measure S)
-    [IsProbabilityMeasure ρ] (ν : ℕ → Measure (ℝ × S)) [∀ n, IsProbabilityMeasure (ν n)]
-    (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → ℝ × S)} (hBm : ∀ n, Measurable (B n))
-    (hB : iIndepFun B P)
-    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    (hμ : (zetaPoissonMeasure ζ).prod ρ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
-    {s : ℝ} (hs : 0 < s) :
-    ∀ᵐ ω ∂P, poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)
-      (Ioi s ×ˢ univ) < ∞ := by
-  have _ : ∀ n, IsProbabilityMeasure ((ν n).map Prod.fst) := fun _ => inferInstance
-  obtain ⟨hCm, hCi, hClaw⟩ := poissonBlocks_map hBm hB hlaw (measurable_fst (β := S))
-  have hμ0 := eq_sum_map_fst_of_prod_eq ν r hμ
-  have hM0 := fun ω => poissonCountingMeasure_map_fst (fun n => (B n ω).1)
-    (fun n l => (B n ω).2 l)
-  have hMm0 := measurable_poissonCountingMeasure_of_blocks
-    (M := fun ω => (poissonCountingMeasure (fun n => (B n ω).1)
-        (fun n l => (B n ω).2 l)).map Prod.fst) (B := fun n ω => ((B n ω).1,
-          fun l => ((B n ω).2 l).1)) hCm hM0
-  have hCamp := lintegral_lintegral_zeta_of_blocks (P := P)
-    (M := fun ω => (poissonCountingMeasure (fun n => (B n ω).1)
-        (fun n l => (B n ω).2 l)).map Prod.fst) (fun n => (ν n).map Prod.fst) r hClaw hμ0 hM0
-    (f := (Ioi s).indicator 1) (measurable_one.indicator measurableSet_Ioi)
-  simp only [lintegral_indicator measurableSet_Ioi, Pi.one_apply, lintegral_one,
-    Measure.restrict_apply MeasurableSet.univ, univ_inter] at hCamp
-  have hfin : ∫⁻ ω, (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)).map
-      Prod.fst (Ioi s) ∂P ≠ ∞ := by
-    rw [hCamp, zetaPoissonMeasure_Ioi hζ hs]; exact ENNReal.ofReal_ne_top
-  have hmeas : Measurable fun ω => (poissonCountingMeasure (fun n => (B n ω).1)
-      (fun n l => (B n ω).2 l)).map Prod.fst (Ioi s) :=
-    (Measure.measurable_coe measurableSet_Ioi).comp hMm0
-  filter_upwards [ae_lt_top hmeas hfin] with ω hω
-  rw [Measure.map_apply measurable_fst measurableSet_Ioi] at hω
-  rwa [show Ioi s ×ˢ (univ : Set S) = Prod.fst ⁻¹' Ioi s by ext; simp]
-
-/-- Almost surely every shell `{x > 1/(k+1)}` has finitely many points, simultaneously in `k`. -/
-theorem ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top {Ω : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} {ζ : ℝ} (hζ : 0 < ζ) (ρ : Measure S)
-    [IsProbabilityMeasure ρ] (ν : ℕ → Measure (ℝ × S)) [∀ n, IsProbabilityMeasure (ν n)]
-    (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → ℝ × S)} (hBm : ∀ n, Measurable (B n))
-    (hB : iIndepFun B P)
+surely only finitely many points have first coordinate above `1 / (k + 1)`, for all `k` at the same
+time. -/
+theorem ae_poissonCountingMeasure_Ioi_inv_succ_prod_univ_lt_top {ι Ω S : Type*} [Countable ι]
+    [MeasurableSpace Ω] [MeasurableSpace S] {P : Measure Ω} {ζ : ℝ} (hζ : 0 < ζ) (ρ : Measure S)
+    [IsFiniteMeasure ρ] {ν : ι → Measure (ℝ × S)} [∀ n, IsProbabilityMeasure (ν n)]
+    {r : ι → ℝ≥0} {B : ι → Ω → ℕ × (ℕ → ℝ × S)}
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : (zetaPoissonMeasure ζ).prod ρ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n) :
     ∀ᵐ ω ∂P, ∀ k : ℕ, poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)
       (Ioi (1 / ((k : ℝ) + 1)) ×ˢ univ) < ∞ :=
-  ae_all_iff.2 fun _ =>
-    ae_poissonCountingMeasure_Ioi_prod_univ_lt_top hζ ρ ν r hBm hB hlaw hμ (by positivity)
+  ae_all_iff.2 fun k => ae_poissonCountingMeasure_apply_lt_top hlaw <| by
+    rw [← hμ, Measure.prod_prod, zetaPoissonMeasure_Ioi hζ (by positivity)]
+    exact ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top ρ _)
 
 end ProbabilityTheory

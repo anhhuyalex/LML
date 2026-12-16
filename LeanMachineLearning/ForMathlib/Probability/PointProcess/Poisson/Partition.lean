@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 
 /-!
@@ -26,7 +26,7 @@ open scoped NNReal ENNReal
 
 namespace ProbabilityTheory
 
-variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
+variable {ι S Ω : Type*} [Countable ι] [Nonempty ι] [MeasurableSpace S] [MeasurableSpace Ω]
 
 /-- **Equivalence Theorem 2.4, conditional i.i.d. form.** Let `M` be the counting measure of
 independent Poisson blocks with intensity `μ`, and let `(Aₘ)` be a measurable partition of `S`
@@ -37,8 +37,8 @@ such that the pair `((M(Aₘ))ₘ, (M|Aₘ)ₘ)` has the same law as `((Nₘ)ₘ
 In particular, conditionally on the counts, the restriction of `M` to `Aₘ` is the counting measure
 of an i.i.d. sample of size `M(Aₘ)` from `μ[|Aₘ]`, independently over `m`. -/
 theorem exists_identDistrib_restrict_poissonCountingMeasure {P : Measure Ω}
-    [IsProbabilityMeasure P] (ν : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν n)]
-    (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → S)} (hBm : ∀ n, Measurable (B n))
+    (ν : ι → Measure S) [∀ n, IsProbabilityMeasure (ν n)]
+    (r : ι → ℝ≥0) {B : ι → Ω → ℕ × (ℕ → S)}
     (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {μ : Measure S} (hμ : μ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
@@ -58,32 +58,24 @@ theorem exists_identDistrib_restrict_poissonCountingMeasure {P : Measure Ω}
   obtain rfl : M = fun ω => poissonCountingMeasure
     (fun n => (B n ω).1) (fun n l => (B n ω).2 l) := funext hM
   obtain ⟨ν', hprob, hcond, hint⟩ :=
-    exists_probabilityMeasure_family_sum_smul_eq μ hA hdisj hcover hfin (ν 0)
+    exists_probabilityMeasure_family_sum_smul_eq μ hA hdisj hcover hfin (ν (Classical.arbitrary ι))
   obtain ⟨P', hP', hm', hi', hl'⟩ := exists_poissonBlocks ν' (fun m => (μ (A m)).toNNReal)
   have hid := identDistrib_poissonCountingMeasure_of_intensity_eq ν r ν'
-    (fun m => (μ (A m)).toNNReal) hBm hB hlaw hm' hi' hl' (hμ.symm.trans hint.symm)
+    (fun m => (μ (A m)).toNNReal) hB hlaw hi' hl' (hμ.symm.trans hint.symm)
   let Φ : Measure S → (ℕ → ℝ≥0∞) × (ℕ → Measure S) := fun m =>
     (fun k => m (A k), fun k => m.restrict (A k))
   have hΦ : Measurable Φ := Measurable.prodMk
     (measurable_pi_iff.2 fun k => Measure.measurable_coe (hA k))
     (measurable_pi_iff.2 fun k => Measure.measurable_restrict (hA k))
-  have hsupp : ∀ᵐ q ∂P', ∀ m l, l < (q m).1 → (q m).2 l ∈ A m := by
-    rw [ae_all_iff]
-    intro m
-    by_cases h0 : μ (A m) = 0
-    · have hr0 : (μ (A m)).toNNReal = 0 := by simp [h0]
-      have hN : HasLaw (fun q : ℕ → ℕ × (ℕ → S) => (q m).1) Po(0) P' := by
-        have h := measurePreserving_fst.hasLaw.comp (hl' m)
-        rwa [hr0] at h
-      filter_upwards [hN.ae_eq_zero_of_poisson_zero] with q hq l hl
-      omega
-    · have hpm : IsProbabilityMeasure μ[|A m] := hcond m h0 ▸ hprob m
-      have hl : HasLaw (fun q : ℕ → ℕ × (ℕ → S) => (q m).2)
-          (Measure.infinitePi fun _ : ℕ => μ[|A m]) P' := by
-        rw [← hcond m h0]
-        exact measurePreserving_snd.hasLaw.comp (hl' m)
-      filter_upwards [ae_all_mem_of_hasLaw_infinitePi hl (hA m) (ae_cond_mem (hA m))] with q hq l _
-      exact hq l
+  have hsupp : ∀ᵐ q ∂P', ∀ m, ∀ l < (q m).1, (q m).2 l ∈ A m := ae_all_iff.2 fun m => by
+    have hp : ∀ᵐ s ∂Measure.sum fun _ : Unit => ((μ (A m)).toNNReal : ℝ≥0∞) • ν' m, s ∈ A m :=
+      Measure.ae_sum_iff.2 fun _ => by
+        rcases eq_or_ne (μ (A m)) 0 with h | h
+        · simp [h]
+        · rw [hcond m h]
+          exact Measure.ae_smul_measure (ae_cond_mem (hA m)) _
+    exact (ae_forall_poissonBlocks (B := fun _ (q : ℕ → ℕ × (ℕ → S)) => q m)
+      (fun _ => hl' m) hp).mono fun q hq l hl => hq ⟨((), l), hl⟩
   refine ⟨ν', P', hprob, hcond, hP', hi', hl', ?_⟩
   refine (hid.comp hΦ).trans (IdentDistrib.of_ae_eq
     ((hΦ.comp (measurable_poissonCountingMeasure_comp hm')).aemeasurable) ?_)

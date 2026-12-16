@@ -29,23 +29,24 @@ namespace SpinGlasses
 /-- Every old-replica term of Theorem 2.7 for a block-overlap observable is again a block
 observable, for a surjective block map `g`: `b` itself when the two replicas already share a
 block, and the map merging their blocks otherwise. -/
-theorem partition_overlap_old_exists {I : Type*} {K : Type} [Fintype I] [Finite K]
-    [DecidableEq K] (b : I → K) (hb : Function.Surjective b) (r l : I) :
-    ∃ (K' : Type) (_ : Fintype K') (_ : DecidableEq K') (g : I → K'),
-      Function.Surjective g ∧ ∀ {w : ℕ → ℝ}, (∀ a, 0 ≤ w a) → Summable w →
-        (∑' σ : I → ℕ, (∏ i, w (σ i)) *
+theorem partition_overlap_old_exists.{u, v, w} {I : Type u} {α : Type v} {K : Type w}
+    [DecidableEq α] [Fintype I] [Finite K] [DecidableEq K] (b : I → K)
+    (hb : Function.Surjective b) (r l : I) :
+    ∃ (K' : Type w) (_ : Fintype K') (_ : DecidableEq K') (g : I → K'),
+      Function.Surjective g ∧ ∀ {w : α → ℝ}, Summable w →
+        (∑' σ : I → α, (∏ i, w (σ i)) *
           ((∏ i : I, ∏ j : I, if b i = b j then
             (if σ i = σ j then (1 : ℝ) else 0) else 1) *
             (if σ r = σ l then 1 else 0))) =
           ∏ m : K', ∑' a, w a ^ Fintype.card {i : I // g i = m} := by
   have := Fintype.ofFinite K
   by_cases h : b r = b l
-  · refine ⟨K, inferInstance, inferInstance, b, hb, fun {w} _ hws => ?_⟩
+  · refine ⟨K, inferInstance, inferInstance, b, hb, fun {w} hws => ?_⟩
     simp only [partition_overlap_same_block b _ r l h]
     exact tsum_partition_overlap_eq_powerSums b hb hws
   · exact ⟨{m : K // m ≠ b l}, inferInstance, inferInstance, _,
       partition_merge_surjective b hb r l h,
-      fun {w} _ hws => tsum_partition_overlap_merged_eq_powerSums b hb r l h hws⟩
+      fun {w} hws => tsum_partition_overlap_merged_eq_powerSums b hb r l h hws⟩
 
 section Recurrence
 
@@ -169,23 +170,24 @@ theorem integral_partition_fresh_eq {N : ℕ} {K : Type} [Fintype K] [DecidableE
           (if σ i = σ j' then (1 : ℝ) else 0) else 1) *
           if σ r₀ = σ j then 1 else 0) ∂P' := by
     intro j _
-    obtain ⟨K', _, _, g, hg, hgw⟩ := partition_overlap_old_exists b hb r₀ j
+    obtain ⟨K', _, _, g, hg, hgw⟩ :=
+      partition_overlap_old_exists (α := ℕ) b hb r₀ j
     have hl : (∫ ω, ∑' σ : Fin N → ℕ, (∏ k, v ω (σ k)) *
         ((∏ i : Fin N, ∏ j' : Fin N, if b i = b j' then
           (if σ i = σ j' then (1 : ℝ) else 0) else 1) *
           if σ r₀ = σ j then 1 else 0) ∂P) =
         ∫ ω, ∏ m : K', ∑' a, v ω a ^ Fintype.card {i : Fin N // g i = m} ∂P := by
       refine integral_congr_ae ?_
-      filter_upwards [hv] with ω ⟨hw0, hw⟩
-      exact hgw hw0 hw.summable
+      filter_upwards [hv] with ω ⟨_, hw⟩
+      exact hgw hw.summable
     have hr : (∫ ω, ∑' σ : Fin N → ℕ, (∏ k, v' ω (σ k)) *
         ((∏ i : Fin N, ∏ j' : Fin N, if b i = b j' then
           (if σ i = σ j' then (1 : ℝ) else 0) else 1) *
           if σ r₀ = σ j then 1 else 0) ∂P') =
         ∫ ω, ∏ m : K', ∑' a, v' ω a ^ Fintype.card {i : Fin N // g i = m} ∂P' := by
       refine integral_congr_ae ?_
-      filter_upwards [hv'] with ω ⟨hw0, hw⟩
-      exact hgw hw0 hw.summable
+      filter_upwards [hv'] with ω ⟨_, hw⟩
+      exact hgw hw.summable
     rw [hl, hr]
     exact hIH (Fin N) (Fintype.card_fin N) K' g hg
   have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Fin.pos r₀).ne'
@@ -288,9 +290,9 @@ satisfies the Ghirlanda-Guerra relations with parameter `ζ`. In particular `PD(
 characterized by (2.34)-(2.35). -/
 theorem identDistrib_poissonDirichlet_of_ghirlanda_guerra
     (hζ : 0 < ζ) (hζ1 : ζ < 1)
-    (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → NNReal)
-    {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    {ι : Type*} [Countable ι]
+    (ν : ι → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ι → NNReal)
+    {B : ι → Ω → ℕ × (ℕ → ℝ)} (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n)
       ((poissonMeasure (r n)).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hμ : zetaPoissonMeasure ζ = Measure.sum (fun n => (r n : ENNReal) • ν n))
@@ -308,15 +310,15 @@ theorem identDistrib_poissonDirichlet_of_ghirlanda_guerra
                 if σ r₀ = σ j then 1 else 0) ∂P') :
     IdentDistrib (fun ω k => poissonDirichletWeight k
       (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l))) v' P P' := by
-  have hae := ae_poissonDirichletWeight ν r hζ hζ1 hBm hB hlaw hμ (fun ω => rfl)
+  have hae := ae_poissonDirichletWeight ν r hζ hζ1 hB hlaw hμ (fun ω => rfl)
   refine identDistrib_of_ghirlanda_guerra
     (v := fun ω k => poissonDirichletWeight k
       (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)))
     (hae.mono fun ω h => ⟨fun a => (h.2.2.2.1 a).le, h.2.2.1⟩) hv'
     (fun n r₀ f _ => ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
-      hζ hζ1 ν r hBm hB hlaw hμ n r₀ f) hGG'
-    ((measurable_pi_iff.2 measurable_poissonDirichletWeight).comp
-      (measurable_poissonCountingMeasure_of_blocks hBm (fun ω => rfl))).aemeasurable
+      hζ hζ1 ν r hB hlaw hμ n r₀ f) hGG'
+    ((measurable_pi_iff.2 measurable_poissonDirichletWeight).comp_aemeasurable
+      (aemeasurable_poissonCountingMeasure_of_hasLaw hlaw))
     hv'm.aemeasurable
     (hae.mono fun ω h => h.2.2.2.2) hanti'
 

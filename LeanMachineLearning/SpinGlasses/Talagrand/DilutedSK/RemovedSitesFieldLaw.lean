@@ -68,7 +68,7 @@ theorem exists_removedSitesField_eq_termsCavityField (q : ℕ) (θ : T → (Fin 
   · exact fun j ℓ => label_eq_iff_mem_clause q A (fun I => (ωn I).1) lab hlab j ℓ
   · intro _ τ Y ℓ
     have hℓ : ℓ.1 ∈ A := not_not.1 ℓ.2
-    have hx : ∀ i, |max (-1) (min 1 (Y i))| ≤ 1 := fun i => abs_max_neg_one_min_one_le _
+    have hx : ∀ i, |max (-1) (min 1 (Y i))| ≤ 1 := fun i => abs_max_neg_min_left_le zero_le_one _
     have hωτ : ∀ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A},
         glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, fun a => τ (I, a))) I.1 =
           (n I, fun a => τ (I, a)) := fun I => glueDisorder_of_not_disjoint _ A _ _ I.1 I.2
@@ -138,7 +138,7 @@ theorem map_marks_means_eq_pi {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (hθ 
   set sel₂ : (κ → ℝ) → 𝒯 × Fin q → ℝ := fun Y c => Y (β c) with hsel₂
   have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν := by
     rw [← Measure.infinitePi_eq_pi]
-    exact Measure.map_infinitePi_comp_injective ν hϕ
+    exact Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν) hϕ
   have e2 : (Measure.pi fun _ : κ => μ).map sel₂ = Measure.pi fun _ : 𝒯 × Fin q => μ :=
     Measure.map_pi_comp_injective (fun _ : κ => μ) hβ
   set zip : (𝒯 → T) × (𝒯 × Fin q → ℝ) → 𝒯 → T × (Fin q → ℝ) :=

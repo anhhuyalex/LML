@@ -60,6 +60,18 @@ theorem integral_log_le_log_integral_of_ae_pos {Ω' : Type*} {m : MeasurableSpac
   have := integral_log_le_log_add_integral_div_sub_one hc hpos hf hlog
   rwa [div_self hc.ne', add_sub_cancel_right] at this
 
+/-- **Jensen for the logarithm, with a bound on the mean:** `𝔼 log f ≤ log K` if `𝔼 f ≤ K`. -/
+theorem integral_log_le_log_of_integral_le {Ω' : Type*} {m : MeasurableSpace Ω'}
+    {P : Measure Ω'} [IsProbabilityMeasure P] {f : Ω' → ℝ} {K : ℝ} (hpos : ∀ᵐ ω ∂P, 0 < f ω)
+    (hf : Integrable f P) (hlog : Integrable (fun ω => Real.log (f ω)) P)
+    (hK : ∫ ω, f ω ∂P ≤ K) :
+    ∫ ω, Real.log (f ω) ∂P ≤ Real.log K := by
+  refine (integral_log_le_log_integral_of_ae_pos hpos hf hlog).trans (Real.log_le_log ?_ hK)
+  refine (integral_pos_iff_support_of_nonneg_ae (hpos.mono fun _ h => h.le) hf).2 ?_
+  have : Function.support f =ᵐ[P] Set.univ :=
+    Filter.eventuallyEqSet_univ.2 (hpos.mono fun _ h => h.ne')
+  simp [measure_congr this]
+
 /-- **Jensen for the logarithm:** for a positive integrable `f` with integrable logarithm on a
 probability space, `𝔼 log f ≤ log 𝔼 f`. -/
 theorem integral_log_le_log_integral {Ω' : Type*} {m : MeasurableSpace Ω'} {P : Measure Ω'}

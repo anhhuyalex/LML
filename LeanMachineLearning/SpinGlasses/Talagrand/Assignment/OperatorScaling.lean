@@ -15,6 +15,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpiric
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.Integral
@@ -592,7 +593,7 @@ theorem map_sum_mul_piCongrLeft {ι κ : Type*} [Fintype ι] [Fintype κ] (e : �
       simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft]
   have hψm : Measurable (fun b : κ → ℝ => φ (∑ k : κ, b k * v k)) :=
     hφ.comp (Finset.measurable_sum _ fun k _ => (measurable_pi_apply k).mul_const _)
-  rw [hcomp, ← Measure.map_map hψm hmp.measurable, hmp.map_eq]
+  rw [hcomp, (hmp.identDistrib_comp hψm).map_eq]
 
 /-- The size conditions of Proposition 7.6.7 for the threshold `s = 3 α g / 16`, where `γ = β g` is
 the larger weight scale. -/

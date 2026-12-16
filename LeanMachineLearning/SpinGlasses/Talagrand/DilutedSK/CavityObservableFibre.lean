@@ -132,7 +132,8 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
       I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1)
       (fun j s => θ (p.1 (j.1, (j.2 : ℕ))) (s ∘ σ j))
       (fun j => Sθ (p.1 (j.1, (j.2 : ℕ)))) (fun j x => hθ _ _)
-      (X := fun i => max (-1) (min 1 (p.2 (β (i.1, i.2))))) (fun i => abs_max_neg_one_min_one_le _)
+      (X := fun i => max (-1) (min 1 (p.2 (β (i.1, i.2)))))
+      (fun i => abs_max_neg_min_left_le zero_le_one _)
     exact h
   have hdom : Integrable (fun p : ({I : {I : Finset ι // I.card = q + 1} //
       ¬ Disjoint I.1 ({a} : Finset ι)} × ℕ → T) × ({j // j ∉ ({a} : Finset ι)} → ℝ) =>

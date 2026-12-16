@@ -139,7 +139,7 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
       change R.map ((fun (z : Fin r → T) j => θ (z j)) ∘
         (fun (y : ℕ → T) (j : Fin r) => y j)) = _
       rw [← Measure.map_map hθv hres]
-      have hprefix := Measure.map_infinitePi_comp_injective ν
+      have hprefix := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν)
         (f := fun j : Fin r => (j : ℕ)) Fin.val_injective
       rw [show R.map (fun (y : ℕ → T) (j : Fin r) => y j) =
         Measure.pi (fun _ : Fin r => ν) by simpa [R, Measure.infinitePi_eq_pi] using hprefix]

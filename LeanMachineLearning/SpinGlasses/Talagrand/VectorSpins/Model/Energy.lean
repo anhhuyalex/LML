@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Geometry
 public import
   LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
@@ -149,8 +150,8 @@ theorem integral_skVectorEnergy_mul {D : Type*} [Fintype D] (N : ℕ)
         ∑ i, (∑ u, σ i u ^ 2) * ∑ v, τ i v ^ 2) := by
   simp_rw [skVectorEnergy_eq_dotProduct]
   rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-  have hs : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
+  have hs : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
+    Real.inv_sqrt_mul_self (Nat.cast_nonneg N)
   have hp (p : FinPairs N) :
       ((Real.sqrt N)⁻¹ * β * ∑ u, σ p.val.1 u * σ p.val.2 u) *
         ((Real.sqrt N)⁻¹ * β * ∑ v, τ p.val.1 v * τ p.val.2 v) =

@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FreshFactorProduc
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverageAbel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedFiniteCombination
+import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 
 /-!
 # The product structure (6.117) in the Franz-Leone proof
@@ -214,7 +215,7 @@ theorem productTheta_exchangeable (Qab : Measure (ℝ × ℝ)) [IsProbabilityMea
     simp only [productTheta, Function.comp_apply]
     congr 4
     exact (Equiv.prod_comp ρ (fun i => f (x.2 (ρ.symm i)) (s i))).symm.trans (by simp) |>.symm
-  rw [hfun, ← Measure.map_map hΘ hT.measurable, hT.map_eq]
+  rw [hfun, (hT.identDistrib_comp hΘ).map_eq]
 
 end Exchangeable
 

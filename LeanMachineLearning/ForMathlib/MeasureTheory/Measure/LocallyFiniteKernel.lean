@@ -133,16 +133,17 @@ theorem exists_sFiniteKernel_locallyFinite (hC : ∀ k, MeasurableSet (C k)) :
   · rw [shellKernel_sum_apply hC]
     simp [show M ∈ locFin C from hM]
 
-/-- **Giry measurability of replica integrals.** For an exhaustion `C` of `U = ⋃ₖ Cₖ`, the
-`n`-fold integral of a measurable function against `M.restrict U` agrees, on the measures that are
-finite on every `Cₖ`, with a function of `M` that is measurable for the Giry σ-algebra. -/
-theorem exists_measurable_lintegral_pi_restrict (hC : ∀ k, MeasurableSet (C k)) (n : ℕ)
-    {Φ : (Fin n → α) → ℝ≥0∞} (hΦ : Measurable Φ) :
+/-- **Giry measurability of replica integrals.** For an exhaustion `C` of `U = ⋃ₖ Cₖ`, the integral
+of a measurable function over a finite set `J` of replicas against `M.restrict U` agrees, on the
+measures that are finite on every `Cₖ`, with a function of `M` that is measurable for the Giry
+σ-algebra. -/
+theorem exists_measurable_lintegral_pi_restrict (hC : ∀ k, MeasurableSet (C k))
+    {J : Type*} [Fintype J] {Φ : (J → α) → ℝ≥0∞} (hΦ : Measurable Φ) :
     ∃ F : Measure α → ℝ≥0∞, Measurable F ∧ ∀ M : Measure α, (∀ k, M (C k) < ∞) →
-      F M = ∫⁻ q, Φ q ∂Measure.pi fun _ : Fin n => M.restrict (⋃ k, C k) := by
+      F M = ∫⁻ q, Φ q ∂Measure.pi fun _ : J => M.restrict (⋃ k, C k) := by
   obtain ⟨κ, hs, hσ, hκ⟩ := exists_sFiniteKernel_locallyFinite hC
-  refine ⟨fun M => ∫⁻ q, Φ q ∂Measure.pi fun _ : Fin n => κ M,
-    Measurable.lintegral_pi_kernel κ (Fin n) (hΦ.comp measurable_snd), fun M hM => ?_⟩
+  refine ⟨fun M => ∫⁻ q, Φ q ∂Measure.pi fun _ : J => κ M,
+    Measurable.lintegral_pi_kernel κ J (hΦ.comp measurable_snd), fun M hM => ?_⟩
   simp only [hκ M hM]
 
 end MeasureTheory

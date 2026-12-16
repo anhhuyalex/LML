@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.FiniteBlocks
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PointCloudSignedIntegral
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
@@ -52,50 +52,30 @@ theorem identDistrib_pointCloud_uniformClauses {p : ℕ} [MeasurableSpace T] (ν
       ((Po(lam * Fintype.card {I : Finset ι // I.card = p})).prod
         (Measure.infinitePi fun _ => (uniformOn Set.univ).prod ν)) (dilutedDisorder ι p ν lam) := by
   have hmeas : ∀ I : {I : Finset ι // I.card = p}, Measurable fun x : ℕ × (ℕ → T) =>
-      (x.1, fun l => (I, x.2 l)) := fun I =>
-    measurable_fst.prodMk (measurable_pi_iff.2 fun l =>
-      measurable_const.prodMk ((measurable_pi_apply l).comp measurable_snd))
-  have h := identDistrib_sum_poissonBlocks
+      (x.1, fun l => (I, x.2 l)) := fun I => by fun_prop
+  have h := identDistrib_poissonCountingMeasure_of_intensity_eq
     (P := (Po(lam * Fintype.card {I : Finset ι // I.card = p})).prod
       (Measure.infinitePi fun _ => (uniformOn Set.univ).prod ν))
-    (Q := dilutedDisorder ι p ν lam) (C := Unit) (C' := {I : Finset ι // I.card = p})
+    (Q := dilutedDisorder ι p ν lam) (ι := Unit) (ι' := {I : Finset ι // I.card = p})
     (fun _ => (uniformOn Set.univ).prod ν)
     (fun _ => lam * Fintype.card {I : Finset ι // I.card = p})
-    (X := fun _ => id) (fun _ => measurable_id) (iIndepFun.of_subsingleton) (fun _ => HasLaw.id)
-    (fun I => (Measure.dirac I).prod ν) (fun _ => lam)
-    (X' := fun I ω => ((ω I).1, fun l => (I, (ω I).2 l)))
-    (fun I => (hmeas I).comp (measurable_pi_apply I))
+    (fun I => ν.map (Prod.mk I)) (fun _ => lam)
+    (B := fun _ => id) iIndepFun.of_subsingleton (fun _ => HasLaw.id)
+    (B' := fun I ω => ((ω I).1, fun l => (I, (ω I).2 l)))
     (iIndepFun_pi (X := fun I (x : ℕ × (ℕ → T)) => (x.1, fun l => (I, x.2 l)))
       (μ := fun _ => (Po(lam)).prod (Measure.infinitePi fun _ : ℕ => ν))
-      fun I => (hmeas I).aemeasurable) (fun I => ?_) ?_
-  · simpa using h
-  · refine ⟨((hmeas I).comp (measurable_pi_apply I)).aemeasurable, ?_⟩
-    have hev := (measurePreserving_eval
+      fun I => (hmeas I).aemeasurable)
+    (fun I => hasLaw_map_prod_infinitePi (measurePreserving_eval
       (fun _ : {I : Finset ι // I.card = p} => (Po(lam)).prod (Measure.infinitePi fun _ : ℕ => ν))
-      I).map_eq
-    have hcomp : (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
-        ((ω I).1, fun l => (I, (ω I).2 l))) =
-        (fun x : ℕ × (ℕ → T) => (x.1, fun l => (I, x.2 l))) ∘ Function.eval I := rfl
-    rw [dilutedDisorder_def, hcomp, ← Measure.map_map (hmeas I) (measurable_pi_apply I), hev]
-    have hg := Measure.infinitePi_map_pi (μ := fun _ : ℕ => ν)
-      (Y := fun _ => {I : Finset ι // I.card = p} × T) (f := fun _ => Prod.mk I)
-      fun _ => measurable_prodMk_left (x := I)
-    have := Measure.map_prod_map (Po(lam)) (Measure.infinitePi fun _ : ℕ => ν)
-      (measurable_id (α := ℕ)) (g := fun (τ : ℕ → T) (l : ℕ) => (I, τ l))
-      (measurable_pi_iff.2 fun l => (measurable_const (a := I)).prodMk (measurable_pi_apply l))
-    simp only [Measure.dirac_prod, Measure.map_id] at *
-    rw [← hg]
-    exact this.symm
+      I).hasLaw measurable_prodMk_left) ?_
+  · simpa only [poissonCountingMeasure, Measure.sum_fintype, Finset.univ_unique,
+      Finset.sum_singleton, id_eq] using h
   · have hU := card_smul_uniformOn_univ (Ω := {I : Finset ι // I.card = p})
     rw [← Measure.sum_fintype] at hU
-    simp only [Finset.univ_unique, Finset.sum_singleton, ENNReal.coe_mul, ENNReal.coe_natCast,
-      mul_smul]
-    rw [← Measure.sum_fintype]
+    simp only [Measure.sum_fintype, Finset.univ_unique, Finset.sum_singleton, ENNReal.coe_mul,
+      ENNReal.coe_natCast, mul_smul]
     rw [← Measure.prod_smul_left, hU, Measure.prod_sum_left]
-    ext t ht
-    rw [smul_apply, Measure.sum_apply _ ht, Measure.sum_apply _ ht, smul_eq_mul,
-      ← ENNReal.tsum_mul_left]
-    simp only [smul_apply, smul_eq_mul]
+    simp only [Measure.sum_fintype, Measure.dirac_prod, Finset.smul_sum]
 
 /-- **Exercise 6.2.3.** The Hamiltonian of (6.4), `σ ↦ ∑_{k ≤ M} θ_k(σ_{i(k,1)}, …, σ_{i(k,p)})`
 with a `Po(lam * #C)` number of terms, clause `I_k` uniform over the `p`-subsets and i.i.d.

@@ -595,7 +595,8 @@ theorem integral_prod_exp_mul_log_sum_exp_sub_le (hg : HasGaussianLaw (fun ω a 
   have hgi : ∀ a, MemLp (g a) 2 P := fun a => (hg.eval a).memLp_two
   exact integral_exp_mul_log_sum_exp_sub_le (P := P.prod P)
     (g₁ := fun a z => g a z.1) (g₂ := fun a z => g a z.2)
-    (HasGaussianLaw.sumElim_prod hg) (fun a => (hm a).comp measurable_fst)
+    ((hg.sumElim_prod_of_independent hg).congr (ae_of_all _ fun z => funext fun s => by
+      rcases s with a | a <;> rfl)) (fun a => (hm a).comp measurable_fst)
     (fun a => (hm a).comp measurable_snd)
     (fun a => by rw [integral_fun_fst (fun ω => g a ω)]; simp [h0 a])
     (fun a => by rw [integral_fun_snd (fun ω => g a ω)]; simp [h0 a])

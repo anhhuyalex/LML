@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.SpinGlasses.Basic
@@ -47,8 +48,8 @@ private lemma normalized_spin_dotProduct (σ τ : Fin N → ℤˣ) :
     (fun i => (Real.sqrt N)⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => (Real.sqrt N)⁻¹ * ((τ i : ℤ) : ℝ)) =
       (Fintype.card (Fin N) : ℝ)⁻¹ *
         ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) := by
-  have h : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
+  have h : (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ = (N : ℝ)⁻¹ :=
+    Real.inv_sqrt_mul_self (Nat.cast_nonneg N)
   simp only [dotProduct, Finset.mul_sum, Fintype.card_fin]
   exact Finset.sum_congr rfl fun i _ => by rw [← h]; ring
 

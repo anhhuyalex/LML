@@ -112,7 +112,7 @@ marked points `(x, y)` is `markedPoissonSumLaw γ η`. -/
 theorem map_tsum_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     (γ : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] (ν : ℕ → Measure (ℝ × ℝ))
     [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → ℝ × ℝ)}
-    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     (hν : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) =
       (volume.restrict (Set.Ici (0 : ℝ))).prod η) :
@@ -121,8 +121,8 @@ theorem map_tsum_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpace Ω] {P : M
       markedPoissonSumLaw γ η := by
   have := hB.isProbabilityMeasure
   have hid := identDistrib_poissonCountingMeasure_of_intensity_eq ν r
-    (fun n : ℕ => (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η) (fun _ => 1) hBm hB hlaw
-    (fun n => measurable_pi_apply n) (iIndepFun_infinitePi (X := fun _ x => x) fun _ =>
+    (fun n : ℕ => (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η) (fun _ => 1) hB hlaw
+    (iIndepFun_infinitePi (X := fun _ x => x) fun _ =>
       measurable_id) (fun n => hasLaw_eval_infinitePi (fun n : ℕ => Po(1).prod (Measure.infinitePi
         fun _ : ℕ => (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η)) n)
     (hν.trans (sum_one_smul_restrict_Ico_prod η).symm)
@@ -147,7 +147,7 @@ private lemma exists_blocks_markedPoissonSumLaw (γ : ℝ) (η : Measure ℝ) [I
   refine ⟨P, hP, hm, hi, hl, ((Measure.measurable_lintegral
     (measurable_mark_mul_exp γ).ennreal_ofReal).comp
       (measurable_poissonCountingMeasure_comp hm)).aemeasurable, ?_⟩
-  rw [← map_tsum_eq_markedPoissonSumLaw γ η _ _ hm hi hl (sum_one_smul_restrict_Ico_prod η)]
+  rw [← map_tsum_eq_markedPoissonSumLaw γ η _ _ hi hl (sum_one_smul_restrict_Ico_prod η)]
   simp_rw [← lintegral_poissonCountingMeasure_eq_tsum_sum _ _
     (measurable_mark_mul_exp γ).ennreal_ofReal]
 
@@ -171,7 +171,7 @@ theorem map_tsum_enumeration_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpac
     P.map (fun ω => ∑' i, ENNReal.ofReal (Y i ω * Real.exp (-γ * ξ i ω))) =
       markedPoissonSumLaw γ η := by
   have := hY.isProbabilityMeasure
-  obtain ⟨Q, -, hm, hi, hl⟩ := exists_poissonBlocks
+  obtain ⟨Q, -, -, hi, hl⟩ := exists_poissonBlocks
     (fun n : ℕ => (volume : Measure ℝ).restrict (Set.Ico (n : ℝ) (n + 1))) (fun _ => 1)
   obtain ⟨R, -, -, hC, hClaw, hlaw⟩ := exists_blocks_markedPoissonSumLaw γ η
   have hM : Measurable fun ω => Measure.sum fun i => Measure.dirac (ξ i ω) :=
@@ -179,7 +179,7 @@ theorem map_tsum_enumeration_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpac
       simp only [Measure.sum_apply _ hA]
       exact Measurable.tsum fun i =>
         ((Measure.measurable_coe hA).comp Measure.measurable_dirac).comp (hξ i)
-  have hid := identDistrib_poissonCountingMeasure_of_counts hm hi hl
+  have hid := identDistrib_poissonCountingMeasure_of_counts hi hl
     sum_one_smul_restrict_Ico hM hcount hdisj
   rw [map_tsum_marks_eq_map_lintegral hi hl hξ hid
     (hY.hasLaw_infinitePi hYlaw (aemeasurable_pi_iff.2 fun i => (hYlaw i).aemeasurable)) hξY
@@ -244,7 +244,7 @@ of the process have a positive mark. For a law `η` on `[0, ∞)` the hypothesis
 the point mass at `0`. -/
 theorem ae_pos_markedPoissonSumLaw (γ : ℝ) {η : Measure ℝ} [IsProbabilityMeasure η]
     (hη : η (Set.Ioi 0) ≠ 0) : ∀ᵐ s ∂markedPoissonSumLaw γ η, 0 < s := by
-  obtain ⟨P, -, hm, hi, hl, hlaw⟩ := exists_blocks_markedPoissonSumLaw γ η
+  obtain ⟨P, -, -, hi, hl, hlaw⟩ := exists_blocks_markedPoissonSumLaw γ η
   rw [← hlaw.map_eq, ae_map_iff hlaw.aemeasurable measurableSet_Ioi]
   have hA : MeasurableSet (Set.univ ×ˢ Set.Ioi (0 : ℝ) : Set (ℝ × ℝ)) :=
     MeasurableSet.univ.prod measurableSet_Ioi
@@ -252,7 +252,7 @@ theorem ae_pos_markedPoissonSumLaw (γ : ℝ) {η : Measure ℝ} [IsProbabilityM
       (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η) (Set.univ ×ˢ Set.Ioi (0 : ℝ)) = ∞ := by
     rw [sum_one_smul_restrict_Ico_prod, Measure.prod_prod]
     simp [hη]
-  filter_upwards [ae_poissonCountingMeasure_apply_eq_top hm hi hl hA htop] with q hq
+  filter_upwards [ae_poissonCountingMeasure_apply_eq_top hi hl hA htop] with q hq
   refine pos_iff_ne_zero.2 fun h0 => ?_
   have h := (lintegral_eq_zero_iff (measurable_mark_mul_exp γ).ennreal_ofReal).1 h0
   refine ENNReal.top_ne_zero (hq.symm.trans (measure_mono_null (fun p hp => ?_) h))

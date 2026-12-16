@@ -5,35 +5,46 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianContinuity
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
-public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
-public import Mathlib.Analysis.Convex.Mul
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Topology.ContinuousMap.Weierstrass
 
 /-!
-# Truncating the logarithm of a weighted average of a Gaussian family
+# The logarithm of an average of a sub-Gaussian field
 
-For weights `w` with sum one, a finite family of centered sub-Gaussian variables `g`, and a positive
-function `φ` of exponential growth, let `X = ∑ᵢ wᵢ φ(gᵢ)`. With
-`ℓ_a x = log (max (min x e^a) e^{-a})`, the error of replacing `log X` by
-`ℓ_a (∑ᵢ wᵢ φ(clamp_a gᵢ))` is at most `C e^{-a}` in mean, where `C` depends on the sub-Gaussian
-parameter but not on the number of terms. Since `ℓ_a` is a uniform limit of polynomials on bounded
-intervals, `𝔼 log X` is approximated by the expectation of a polynomial of `∑ᵢ wᵢ ψ(gᵢ)`, uniformly
-in `w`.
+Let `G` be a probability measure on a measurable space `S`, let `g : S → Ω → ℝ` be a jointly
+measurable field on a probability space such that every `g s` is sub-Gaussian with parameter `v`,
+and let `φ` be a positive measurable function with `φ x ≤ A e^{|x|}` and `(φ x)⁻¹ ≤ B e^{|x|}`. The
+random variable `log X` with `X = ∫ φ (g s) dG(s)` is the free energy of the field under the
+reference measure `G`. All bounds below are uniform in `S`, in `G` and in the joint law of the
+field. A probability vector on a finite or countable set is the special case of an atomic measure
+`G`.
+
+With `ℓ_a x = log (max (min x e^a) e^{-a})`, the error of replacing `log X` by
+`ℓ_a (∫ φ (clamp_a (g s)) dG(s))` is at most `C e^{-a}` in mean. It is the sum of
+`𝔼 (|log X| - a)₊ ≤ e^{-a} 𝔼 (X + X⁻¹)`, where `𝔼 X` and `𝔼 X⁻¹` are bounded by Jensen's inequality,
+and of `e^a 𝔼 |X - ∫ φ (clamp_a (g s)) dG(s)|`, which is bounded by the exponential moments
+`𝔼 e^{3|g s|}` through `|φ x - φ (clamp_a x)| ≤ 2 A e^{-2a} e^{3|x|}`. Since `ℓ_a` is a uniform
+limit of polynomials on bounded intervals, `𝔼 log X` is approximated by the expectation of a
+polynomial of `∫ φ (clamp_a (g s)) dG(s)`.
 
 ## Main results
 
-* `ProbabilityTheory.abs_integral_log_sub_integral_log_clamp_le`: the truncation error
+* `ProbabilityTheory.integrable_log_integral_comp`: `log X` is integrable.
+* `ProbabilityTheory.abs_integral_log_integral_sub_clamp_le`: the truncation error
   ([Panchenko, 2013], Eqs. (1.65), (1.68)–(1.72)).
-* `ProbabilityTheory.exists_polynomial_integral_log_approx`: the polynomial approximation (Eq.
-  (1.66)).
+* `ProbabilityTheory.exists_polynomial_integral_log_integral_approx`: the polynomial approximation
+  (Eq. (1.66)).
+* `ProbabilityTheory.log_two_le_integral_log_integral_two_cosh`,
+  `ProbabilityTheory.integral_log_integral_two_cosh_le`,
+  `ProbabilityTheory.integral_log_integral_exp_nonneg`,
+  `ProbabilityTheory.integral_log_integral_exp_le`: Jensen bounds for `φ = 2 cosh` and `φ = exp`.
 
 ## References
 
@@ -42,8 +53,8 @@ in `w`.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter Finset
-open scoped NNReal Matrix
+open MeasureTheory ProbabilityTheory Filter Function
+open scoped NNReal
 
 namespace ProbabilityTheory
 
@@ -72,13 +83,6 @@ theorem abs_log_sub_log_clamp_le {a x : ℝ} (ha : 0 ≤ a) (hx : 0 < x) :
   · rw [min_eq_left h1, max_eq_left h2, sub_self, abs_zero]
     positivity
 
-/-- The map `x ↦ max (min x c₁) c₂` is `1`-Lipschitz, in any linearly ordered additive group. -/
-theorem abs_clamp_sub_clamp_le {α : Type*} [AddCommGroup α] [LinearOrder α]
-    [IsOrderedAddMonoid α] (c₁ c₂ x y : α) :
-    |max (min x c₁) c₂ - max (min y c₁) c₂| ≤ |x - y| := by
-  refine (abs_max_sub_max_le_abs _ _ _).trans ?_
-  simpa using abs_min_sub_min_le_max x c₁ y c₁
-
 /-- The truncated logarithm is `e^a`-Lipschitz on `[0, ∞)` in the argument. -/
 theorem abs_log_clamp_sub_le (a x y : ℝ) :
     |Real.log (max (min x (Real.exp a)) (Real.exp (-a))) -
@@ -87,7 +91,7 @@ theorem abs_log_clamp_sub_le (a x y : ℝ) :
     (le_max_right (min y (Real.exp a)) (Real.exp (-a)))
   replace h := mul_le_mul_of_nonneg_left h (Real.exp_pos a).le
   rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul] at h
-  exact h.trans (mul_le_mul_of_nonneg_left (abs_clamp_sub_clamp_le _ _ _ _) (Real.exp_pos _).le)
+  exact h.trans (mul_le_mul_of_nonneg_left (abs_max_min_sub_max_min_le _ _ _ _) (Real.exp_pos _).le)
 
 /-- `|log x| ≤ x + x⁻¹` for `x > 0`. -/
 theorem abs_log_le_add_inv {x : ℝ} (hx : 0 < x) : |Real.log x| ≤ x + x⁻¹ := by
@@ -108,9 +112,7 @@ theorem abs_sub_comp_clamp_le {φ : ℝ → ℝ} {A : ℝ} (hφ : ∀ x, 0 < φ 
   · obtain ⟨h1, h2⟩ := abs_le.1 h
     rw [min_eq_left h2, max_eq_right h1, sub_self, abs_zero]
     positivity
-  · have hc : |max (-a) (min x a)| ≤ a := by
-      rw [abs_le]
-      exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
+  · have hc := abs_max_neg_min_right_le ha x
     have hq := (hA (max (-a) (min x a))).trans
       (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hc.trans h)) hA0.le)
     have hp := hA x
@@ -121,118 +123,6 @@ theorem abs_sub_comp_clamp_le {φ : ℝ → ℝ} {A : ℝ} (hφ : ∀ x, 0 < φ 
     rw [abs_le]
     constructor <;> nlinarith [hφ x, hφ (max (-a) (min x a)), Real.exp_pos (-(2 * a)),
       Real.exp_pos (3 * |x|), mul_pos (Real.exp_pos (-(2 * a))) (Real.exp_pos (3 * |x|))]
-
-end Clamp
-
-section Gibbs
-
-variable {ι : Type*} [Fintype ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  {w : ι → ℝ} {g : ι → Ω → ℝ} {v : ℝ≥0}
-
-/-- A weighted average of `exp (s |g i|)` over sub-Gaussian `g i` is integrable with expectation at
-most `2 exp (v s² / 2)`, whatever the number of terms. -/
-theorem integral_sum_mul_exp_abs_le (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (s : ℝ) :
-    Integrable (fun ω => ∑ i, w i * Real.exp (s * |g i ω|)) P ∧
-      ∫ ω, ∑ i, w i * Real.exp (s * |g i ω|) ∂P ≤ 2 * Real.exp (v * s ^ 2 / 2) := by
-  have hi : ∀ i, Integrable (fun ω => w i * Real.exp (s * |g i ω|)) P := fun i =>
-    ((hsub i).integral_exp_abs_mul_le s).1.const_mul _
-  refine ⟨integrable_finsetSum _ fun i _ => hi i, ?_⟩
-  rw [integral_finsetSum _ fun i _ => hi i]
-  calc ∑ i, ∫ ω, w i * Real.exp (s * |g i ω|) ∂P
-      ≤ ∑ i, w i * (2 * Real.exp (v * s ^ 2 / 2)) := Finset.sum_le_sum fun i _ => by
-        rw [integral_const_mul]
-        exact mul_le_mul_of_nonneg_left ((hsub i).integral_exp_abs_mul_le s).2 (hw0 i)
-    _ = 2 * Real.exp (v * s ^ 2 / 2) := by rw [← Finset.sum_mul, hw1, one_mul]
-
-/-- **Domination by a Gibbs average of `exp (s |g i|)`.** -/
-theorem integrable_integral_le_of_le_sum_exp_abs (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) {F : Ω → ℝ}
-    (hF : AEStronglyMeasurable F P) (hF0 : ∀ ω, 0 ≤ F ω) {K : ℝ} (hK : 0 ≤ K) (s : ℝ)
-    (hFle : ∀ ω, F ω ≤ K * ∑ i, w i * Real.exp (s * |g i ω|)) :
-    Integrable F P ∧ ∫ ω, F ω ∂P ≤ 2 * K * Real.exp (v * s ^ 2 / 2) := by
-  obtain ⟨hi, hint⟩ := integral_sum_mul_exp_abs_le hw0 hw1 hsub s
-  have hFi : Integrable F P := (hi.const_mul K).mono' hF (Filter.Eventually.of_forall fun ω => by
-    rw [Real.norm_eq_abs, abs_of_nonneg (hF0 ω)]; exact hFle ω)
-  refine ⟨hFi, ?_⟩
-  calc ∫ ω, F ω ∂P ≤ ∫ ω, K * ∑ i, w i * Real.exp (s * |g i ω|) ∂P :=
-        integral_mono hFi (hi.const_mul K) hFle
-      _ = K * ∫ ω, ∑ i, w i * Real.exp (s * |g i ω|) ∂P := integral_const_mul _ _
-      _ ≤ K * (2 * Real.exp (v * s ^ 2 / 2)) := mul_le_mul_of_nonneg_left hint hK
-      _ = _ := by ring
-
-/-- **Jensen for the inverse on a finite set:** `(∑_{i ∈ t} uᵢ xᵢ)⁻¹ ≤ ∑_{i ∈ t} uᵢ xᵢ⁻¹` for
-weights `u ≥ 0` summing to `1` over `t` and `x > 0`. -/
-theorem inv_finset_sum_mul_le {κ : Type*} (t : Finset κ) {u x : κ → ℝ} (hu0 : ∀ i, 0 ≤ u i)
-    (hu1 : ∑ i ∈ t, u i = 1) (hx : ∀ i, 0 < x i) :
-    (∑ i ∈ t, u i * x i)⁻¹ ≤ ∑ i ∈ t, u i * (x i)⁻¹ := by
-  have := (convexOn_zpow (𝕜 := ℝ) (-1)).map_sum_le (t := t) (w := u) (p := x)
-    (fun i _ => hu0 i) hu1 (fun i _ => hx i)
-  simpa [smul_eq_mul] using this
-
-/-- A probability vector on a finite set has a positive sum against a positive function, in any
-ordered field. -/
-theorem sum_mul_pos {κ 𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-    {t : Finset κ} {u x : κ → 𝕜} (hu0 : ∀ i ∈ t, 0 ≤ u i) (hu1 : ∑ i ∈ t, u i = 1)
-    (hx : ∀ i ∈ t, 0 < x i) : 0 < ∑ i ∈ t, u i * x i := by
-  obtain ⟨i, hit, hi⟩ : ∃ i ∈ t, 0 < u i := by
-    by_contra h
-    push Not at h
-    have : ∑ i ∈ t, u i = 0 := Finset.sum_eq_zero fun i hi => le_antisymm (h i hi) (hu0 i hi)
-    exact one_ne_zero (hu1.symm.trans this)
-  exact Finset.sum_pos' (fun j hj => mul_nonneg (hu0 j hj) (hx j hj).le)
-    ⟨i, hit, mul_pos hi (hx i hit)⟩
-
-end Gibbs
-
-section Truncation
-
-variable {ι : Type*} [Fintype ι] {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
-  {w : ι → ℝ} {g : ι → Ω → ℝ} {v : ℝ≥0} {φ : ℝ → ℝ} {A B : ℝ}
-
-/-- **Integrability and size of a Gibbs average of a positive function of sub-Gaussian
-variables and of its inverse:** with `X = ∑ wᵢ φ (gᵢ)`, `𝔼 X ≤ 2 A e^{v/2}` and
-`𝔼 X⁻¹ ≤ 2 B e^{v/2}`.  Measurability of `gᵢ` is part of the sub-Gaussian hypothesis, and `φ` need
-only be measurable. -/
-theorem integrable_sum_mul_comp
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
-    (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) :
-    (Integrable (fun ω => ∑ i, w i * φ (g i ω)) P ∧
-        ∫ ω, ∑ i, w i * φ (g i ω) ∂P ≤ 2 * A * Real.exp (v * 1 ^ 2 / 2)) ∧
-      (Integrable (fun ω => (∑ i, w i * φ (g i ω))⁻¹) P ∧
-        ∫ ω, (∑ i, w i * φ (g i ω))⁻¹ ∂P ≤ 2 * B * Real.exp (v * 1 ^ 2 / 2)) := by
-  have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
-  have hB0 : 0 ≤ B := by simpa using (inv_pos.2 (hφ 0)).le.trans (hB 0)
-  have hXpos : ∀ ω, 0 < ∑ i, w i * φ (g i ω) := fun ω =>
-    sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => hφ _
-  have hXm : AEMeasurable (fun ω => ∑ i, w i * φ (g i ω)) P :=
-    Finset.aemeasurable_fun_sum _ fun i _ =>
-      (hφm.comp_aemeasurable (hsub i).aemeasurable).const_mul _
-  refine ⟨integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub hXm.aestronglyMeasurable
-    (fun ω => (hXpos ω).le) hA0 1 fun ω => ?_,
-    integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub hXm.inv.aestronglyMeasurable
-    (fun ω => (inv_pos.2 (hXpos ω)).le) hB0 1 fun ω => ?_⟩
-  · calc _ ≤ ∑ i, w i * (A * Real.exp (1 * |g i ω|)) := Finset.sum_le_sum fun i _ =>
-          mul_le_mul_of_nonneg_left (by simpa using hA (g i ω)) (hw0 i)
-      _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-  · calc _ ≤ ∑ i, w i * (φ (g i ω))⁻¹ := inv_finset_sum_mul_le Finset.univ hw0 hw1 fun i => hφ _
-      _ ≤ ∑ i, w i * (B * Real.exp (1 * |g i ω|)) := Finset.sum_le_sum fun i _ =>
-          mul_le_mul_of_nonneg_left (by simpa using hB (g i ω)) (hw0 i)
-      _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-
-/-- The logarithm of a Gibbs average of a sub-Gaussian field is integrable. -/
-theorem integrable_log_sum_mul_comp
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
-    (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) :
-    Integrable (fun ω => Real.log (∑ i, w i * φ (g i ω))) P := by
-  obtain ⟨⟨hXi, -⟩, ⟨hXii, -⟩⟩ := integrable_sum_mul_comp hw0 hw1 hsub hφm hφ hA hB
-  exact (hXi.add hXii).mono' (Real.measurable_log.comp_aemeasurable
-    (hXi.aemeasurable)).aestronglyMeasurable
-    (Filter.Eventually.of_forall fun ω => by
-      simpa [Real.norm_eq_abs] using
-        abs_log_le_add_inv (sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => hφ (g i ω)))
 
 /-- The truncated logarithm is bounded by `a`. -/
 theorem abs_log_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
@@ -247,167 +137,296 @@ theorem abs_log_clamp_le {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
           (max_le (min_le_right _ _) hle)
       _ = a := Real.log_exp _
 
-/-- **Truncation error for a Gibbs average of a sub-Gaussian field** (the estimates behind
-Panchenko Eqs. (1.65), (1.68)–(1.72)).  Let `φ > 0` be continuous with `φ x ≤ A e^{|x|}` and
-`φ x⁻¹ ≤ B e^{|x|}`, and let `g i` be sub-Gaussian with parameter `v`.  Then replacing
-`log ⟨φ (g)⟩` by `log` truncated to `[-a, a]` of `⟨φ (clamp g)⟩`, with `clamp` the projection to
-`[-a, a]`, changes the expectation by at most `C e^{-a}`, with `C` independent of the number of
-terms.  The measure need only be finite. -/
-theorem abs_integral_log_sub_integral_log_clamp_le [IsFiniteMeasure P]
-    (hw0 : ∀ i, 0 ≤ w i) (hw1 : ∑ i, w i = 1)
-    (hsub : ∀ i, HasSubgaussianMGF (g i) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
+/-- A function with `0 < φ x ≤ A e^{|x|}` is bounded by `A e^a` on `[-a, a]`. -/
+theorem abs_comp_clamp_le {φ : ℝ → ℝ} {A : ℝ} (hφ : ∀ x, 0 < φ x)
+    (hA : ∀ x, φ x ≤ A * Real.exp |x|) {a : ℝ} (ha : 0 ≤ a) (x : ℝ) :
+    |φ (max (-a) (min x a))| ≤ A * Real.exp a := by
+  have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
+  rw [abs_of_pos (hφ _)]
+  exact (hA _).trans (mul_le_mul_of_nonneg_left
+    (Real.exp_le_exp.2 (abs_max_neg_min_right_le ha x)) hA0)
+
+/-- `e^x ≤ 1 * e^{|x|}`, the growth hypothesis on `φ = exp` in this file. -/
+theorem exp_le_exp_abs_mul (x : ℝ) : Real.exp x ≤ 1 * Real.exp |x| := by
+  rw [one_mul]; exact Real.exp_le_exp.2 (le_abs_self x)
+
+/-- `(e^x)⁻¹ ≤ 1 * e^{|x|}`, the growth hypothesis on `φ⁻¹` for `φ = exp` in this file. -/
+theorem inv_exp_le_exp_abs_mul (x : ℝ) : (Real.exp x)⁻¹ ≤ 1 * Real.exp |x| := by
+  rw [one_mul, ← Real.exp_neg]; exact Real.exp_le_exp.2 (neg_le_abs x)
+
+end Clamp
+
+section Field
+
+variable {S Ω : Type*} {mS : MeasurableSpace S} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  {G : Measure S} [IsProbabilityMeasure G] {g : S → Ω → ℝ} {v : ℝ≥0} {φ : ℝ → ℝ} {A B : ℝ}
+
+/-- The exponential moments of a sub-Gaussian field are bounded uniformly in the averaging measure:
+`∫ ∫ e^{t |g s ω|} dG(s) dP(ω) ≤ 2 e^{v t² / 2}`. -/
+theorem integrable_exp_abs_prod [SFinite P]
+    (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) (t : ℝ) :
+    Integrable (fun p : S × Ω => Real.exp (t * |g p.1 p.2|)) (G.prod P) ∧
+      ∫ p : S × Ω, Real.exp (t * |g p.1 p.2|) ∂(G.prod P) ≤ 2 * Real.exp (v * t ^ 2 / 2) := by
+  have hm : AEStronglyMeasurable (fun p : S × Ω => Real.exp (t * |g p.1 p.2|)) (G.prod P) :=
+    ((continuous_abs.measurable.comp_aemeasurable hgm).const_mul t).exp.aestronglyMeasurable
+  have hi : Integrable (fun p : S × Ω => Real.exp (t * |g p.1 p.2|)) (G.prod P) := by
+    refine (integrable_prod_iff hm).2 ⟨ae_of_all _ fun s =>
+      ((hsub s).integral_exp_abs_mul_le t).1, ?_⟩
+    refine Integrable.of_bound hm.norm.integral_prod_right' (2 * Real.exp (v * t ^ 2 / 2))
+      (ae_of_all _ fun s => ?_)
+    simp only [Real.norm_eq_abs, Real.abs_exp]
+    rw [abs_of_nonneg (integral_nonneg fun _ => (Real.exp_pos _).le)]
+    exact ((hsub s).integral_exp_abs_mul_le t).2
+  refine ⟨hi, ?_⟩
+  rw [integral_prod _ hi]
+  refine (integral_mono hi.integral_prod_left (integrable_const _) fun s =>
+    ((hsub s).integral_exp_abs_mul_le t).2).trans_eq (by simp)
+
+/-- A function on `S × Ω` dominated by `K e^{t |g|}` is integrable, and its integral is at most
+`2 K e^{v t² / 2}`. -/
+theorem integrable_prod_of_le_exp_abs [SFinite P]
+    (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) {F : S × Ω → ℝ}
+    (hF : AEStronglyMeasurable F (G.prod P)) {K : ℝ} (hK : 0 ≤ K) (t : ℝ)
+    (hle : ∀ p, |F p| ≤ K * Real.exp (t * |g p.1 p.2|)) :
+    Integrable F (G.prod P) ∧ ∫ ω, ∫ s, F (s, ω) ∂G ∂P ≤ 2 * K * Real.exp (v * t ^ 2 / 2) := by
+  obtain ⟨hi, hb⟩ := integrable_exp_abs_prod hgm hsub t
+  have hFi : Integrable F (G.prod P) := (hi.const_mul K).mono' hF (ae_of_all _ hle)
+  refine ⟨hFi, ?_⟩
+  rw [← integral_prod_symm _ hFi]
+  calc _ ≤ ∫ p : S × Ω, K * Real.exp (t * |g p.1 p.2|) ∂(G.prod P) :=
+        integral_mono hFi (hi.const_mul K) fun p => (le_abs_self _).trans (hle p)
+    _ ≤ K * (2 * Real.exp (v * t ^ 2 / 2)) := by
+        rw [integral_const_mul]; exact mul_le_mul_of_nonneg_left hb hK
+    _ = _ := by ring
+
+/-- **The average `X = ∫ φ (g s) dG(s)`, its logarithm, and Jensen's inequality for `X⁻¹`.** Almost
+surely `s ↦ φ (g s)` is `G`-integrable, `X` is positive and `X⁻¹ ≤ ∫ (φ (g s))⁻¹ dG(s)`. The
+variables `X`, `∫ (φ (g s))⁻¹ dG(s)` and `log X` are integrable. -/
+theorem integrable_log_integral_comp [SFinite P] (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
+    (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) :
+    (∀ᵐ ω ∂P, Integrable (fun s => φ (g s ω)) G ∧ 0 < ∫ s, φ (g s ω) ∂G ∧
+        (∫ s, φ (g s ω) ∂G)⁻¹ ≤ ∫ s, (φ (g s ω))⁻¹ ∂G) ∧
+      Integrable (fun ω => ∫ s, φ (g s ω) ∂G) P ∧
+      Integrable (fun ω => ∫ s, (φ (g s ω))⁻¹ ∂G) P ∧
+      Integrable (fun ω => Real.log (∫ s, φ (g s ω) ∂G)) P := by
+  have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
+  have hB0 : 0 ≤ B := by simpa using (inv_pos.2 (hφ 0)).le.trans (hB 0)
+  have hm := hφm.comp_aemeasurable hgm
+  have hXi := (integrable_prod_of_le_exp_abs hgm hsub hm.aestronglyMeasurable hA0 1
+    fun p => by rw [comp_apply, abs_of_pos (hφ _), one_mul]; exact hA _).1
+  have hYi := (integrable_prod_of_le_exp_abs hgm hsub hm.inv.aestronglyMeasurable hB0 1
+    fun p => by
+      rw [Pi.inv_apply, comp_apply, abs_of_pos (inv_pos.2 (hφ _)), one_mul]; exact hB _).1
+  have hpt : ∀ᵐ ω ∂P, Integrable (fun s => φ (g s ω)) G ∧ 0 < ∫ s, φ (g s ω) ∂G ∧
+      (∫ s, φ (g s ω) ∂G)⁻¹ ≤ ∫ s, (φ (g s ω))⁻¹ ∂G := by
+    filter_upwards [hXi.prod_left_ae, hYi.prod_left_ae] with ω h1 h2
+    simp only [Pi.inv_apply, comp_apply, uncurry_apply_pair] at h1 h2
+    refine ⟨h1, (integral_pos_iff_support_of_nonneg (fun _ => (hφ _).le) h1).2 ?_,
+      inv_integral_le_integral_inv (ae_of_all _ fun s => hφ (g s ω)) h2⟩
+    rw [Set.eq_univ_of_forall (s := Function.support _) fun s => (hφ (g s ω)).ne']
+    simp
+  have hX := hXi.integral_prod_right
+  have hY := hYi.integral_prod_right
+  exact ⟨hpt, hX, hY, (hX.add hY).mono' (Real.measurable_log.comp_aemeasurable
+    hX.aemeasurable).aestronglyMeasurable (hpt.mono fun ω hω =>
+      (abs_log_le_add_inv hω.2.1).trans (by simpa using hω.2.2))⟩
+
+/-- **Truncation error for the logarithm of an average of a sub-Gaussian field** (the estimates
+behind Panchenko Eqs. (1.65), (1.68)–(1.72)). Replacing `log ∫ φ (g s) dG(s)` by the logarithm,
+truncated to `[-a, a]`, of `∫ φ (clamp (g s)) dG(s)`, with `clamp` the projection to `[-a, a]`,
+changes the expectation by at most `C e^{-a}`. The constant `C` depends only on `A`, `B` and `v`.
+The measure `P` need only be finite. -/
+theorem abs_integral_log_integral_sub_clamp_le [IsFiniteMeasure P]
+    (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x)
     (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) {a : ℝ}
     (ha : 0 ≤ a) :
-    |∫ ω, Real.log (∑ i, w i * φ (g i ω)) ∂P -
-        ∫ ω, Real.log (max (min (∑ i, w i * φ (max (-a) (min (g i ω) a))) (Real.exp a))
+    |∫ ω, Real.log (∫ s, φ (g s ω) ∂G) ∂P -
+        ∫ ω, Real.log (max (min (∫ s, φ (max (-a) (min (g s ω) a)) ∂G) (Real.exp a))
           (Real.exp (-a))) ∂P| ≤
       ((2 * A + 2 * B) * Real.exp (v / 2) + 4 * A * Real.exp (9 * v / 2)) * Real.exp (-a) := by
   have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
   have hB0 : 0 ≤ B := by simpa using (inv_pos.2 (hφ 0)).le.trans (hB 0)
-  have hm : ∀ i, AEMeasurable (g i) P := fun i => (hsub i).aemeasurable
-  set X : Ω → ℝ := fun ω => ∑ i, w i * φ (g i ω) with hX
-  set Xa : Ω → ℝ := fun ω => ∑ i, w i * φ (max (-a) (min (g i ω) a)) with hXa
-  set D : Ω → ℝ := fun ω => ∑ i, w i * |φ (g i ω) - φ (max (-a) (min (g i ω) a))| with hD
-  have hXpos : ∀ ω, 0 < X ω := fun ω => sum_mul_pos (fun i _ => hw0 i) hw1 fun i _ => hφ _
-  have hXam : AEMeasurable Xa P :=
-    Finset.aemeasurable_fun_sum _ fun i _ =>
-      (hφm.comp_aemeasurable ((aemeasurable_const.max ((hm i).min aemeasurable_const)))).const_mul _
-  have hDm : AEMeasurable D P := Finset.aemeasurable_fun_sum _ fun i _ =>
-    (continuous_abs.measurable.comp_aemeasurable ((hφm.comp_aemeasurable (hm i)).sub
-      (hφm.comp_aemeasurable ((aemeasurable_const.max
-        ((hm i).min aemeasurable_const)))))).const_mul _
-  -- integrability and size of `X`, `X⁻¹` and `D`
-  obtain ⟨⟨hXi, hXint⟩, ⟨hXii, hXiint⟩⟩ := integrable_sum_mul_comp hw0 hw1 hsub hφm hφ hA hB
-  obtain ⟨hDi, hDint⟩ := integrable_integral_le_of_le_sum_exp_abs hw0 hw1 hsub
-    hDm.aestronglyMeasurable
-    (fun ω => Finset.sum_nonneg fun i _ => mul_nonneg (hw0 i) (abs_nonneg _))
-    (K := 2 * A * Real.exp (-(2 * a))) (by positivity) 3 fun ω => by
-      calc D ω ≤ ∑ i, w i * (2 * A * Real.exp (-(2 * a)) * Real.exp (3 * |g i ω|)) :=
-            Finset.sum_le_sum fun i _ => mul_le_mul_of_nonneg_left
-              (abs_sub_comp_clamp_le hφ hA ha _) (hw0 i)
-        _ = _ := by rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-  have hlogX : Integrable (fun ω => Real.log (X ω)) P :=
-    integrable_log_sum_mul_comp hw0 hw1 hsub hφm hφ hA hB
-  have hlogT :
-      Integrable (fun ω => Real.log (max (min (Xa ω) (Real.exp a)) (Real.exp (-a)))) P :=
-    Integrable.of_bound (C := a)
-      (Real.measurable_log.comp_aemeasurable
-        ((hXam.min aemeasurable_const).max aemeasurable_const)).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun ω => by
-        rw [Real.norm_eq_abs]; exact abs_log_clamp_le ha _)
-  have hU : Integrable (fun ω => Real.exp (-a) * (X ω + (X ω)⁻¹) + Real.exp a * D ω) P :=
-    ((hXi.add hXii).const_mul _).add (hDi.const_mul _)
-  have hpt : ∀ ω, ‖Real.log (X ω) -
-      Real.log (max (min (Xa ω) (Real.exp a)) (Real.exp (-a)))‖ ≤
-        Real.exp (-a) * (X ω + (X ω)⁻¹) + Real.exp a * D ω := fun ω => by
-    have h1 := abs_log_sub_log_clamp_le ha (hXpos ω)
-    have h2 := abs_log_clamp_sub_le a (X ω) (Xa ω)
-    have h3 : |X ω - Xa ω| ≤ D ω := by
-      simp only [hX, hXa, hD, ← Finset.sum_sub_distrib, ← mul_sub]
-      refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-      rw [abs_mul, abs_of_nonneg (hw0 i)]
-    rw [Real.norm_eq_abs]
-    calc _ = |(Real.log (X ω) - Real.log (max (min (X ω) (Real.exp a)) (Real.exp (-a)))) +
-          (Real.log (max (min (X ω) (Real.exp a)) (Real.exp (-a))) -
-            Real.log (max (min (Xa ω) (Real.exp a)) (Real.exp (-a))))| := by ring_nf
-      _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1
-          (h2.trans (mul_le_mul_of_nonneg_left h3 (Real.exp_pos _).le)))
+  have hm1 : AEMeasurable (fun p : S × Ω => φ (g p.1 p.2)) (G.prod P) := hφm.comp_aemeasurable hgm
+  have hm2 : AEMeasurable (fun p : S × Ω => φ (max (-a) (min (g p.1 p.2) a))) (G.prod P) :=
+    hφm.comp_aemeasurable (aemeasurable_const.max (hgm.min aemeasurable_const))
+  obtain ⟨hae, hPX, hPY, hlogX⟩ := integrable_log_integral_comp hgm hsub hφm hφ hA hB
+  have hXb := (integrable_prod_of_le_exp_abs hgm hsub hm1.aestronglyMeasurable hA0 1
+    fun p => by rw [abs_of_pos (hφ _), one_mul]; exact hA _).2
+  have hYb := (integrable_prod_of_le_exp_abs hgm hsub hm1.inv.aestronglyMeasurable hB0 1
+    fun p => by
+      rw [Pi.inv_apply, abs_of_pos (inv_pos.2 (hφ _)), one_mul]; exact hB _).2
+  obtain ⟨hDi, hDb⟩ := integrable_prod_of_le_exp_abs hgm hsub (K := 2 * A * Real.exp (-(2 * a)))
+    (continuous_abs.measurable.comp_aemeasurable (hm1.sub hm2)).aestronglyMeasurable
+    (by positivity) 3 fun p => (abs_abs _).trans_le (abs_sub_comp_clamp_le hφ hA ha _)
+  have hXai : Integrable (fun p : S × Ω => φ (max (-a) (min (g p.1 p.2) a))) (G.prod P) :=
+    Integrable.of_bound hm2.aestronglyMeasurable _
+      (ae_of_all _ fun p => abs_comp_clamp_le hφ hA ha _)
+  have hPD := hDi.integral_prod_right
+  have hPXa := hXai.integral_prod_right
+  -- the pointwise estimate
+  have hpt : ∀ᵐ ω ∂P, ‖Real.log (∫ s, φ (g s ω) ∂G) -
+        Real.log (max (min (∫ s, φ (max (-a) (min (g s ω) a)) ∂G) (Real.exp a)) (Real.exp (-a)))‖ ≤
+      Real.exp (-a) * (∫ s, φ (g s ω) ∂G + ∫ s, (φ (g s ω))⁻¹ ∂G) +
+        Real.exp a * ∫ s, |φ (g s ω) - φ (max (-a) (min (g s ω) a))| ∂G := by
+    filter_upwards [hae, hXai.prod_left_ae] with ω ⟨h1, hpos, hinv⟩ h3
+    have e1 := abs_log_sub_log_clamp_le ha hpos
+    have e2 := abs_log_clamp_sub_le a (∫ s, φ (g s ω) ∂G) (∫ s, φ (max (-a) (min (g s ω) a)) ∂G)
+    have e3 : |∫ s, φ (g s ω) ∂G - ∫ s, φ (max (-a) (min (g s ω) a)) ∂G| ≤
+        ∫ s, |φ (g s ω) - φ (max (-a) (min (g s ω) a))| ∂G := by
+      rw [← integral_sub h1 h3]; exact abs_integral_le_integral_abs
+    refine (abs_sub_le _ _ _).trans (add_le_add (e1.trans ?_)
+      (e2.trans (mul_le_mul_of_nonneg_left e3 (Real.exp_pos _).le)))
+    exact mul_le_mul_of_nonneg_left (by linarith) (Real.exp_pos _).le
+  have hlogT : Integrable (fun ω => Real.log (max (min (∫ s, φ (max (-a) (min (g s ω) a)) ∂G)
+      (Real.exp a)) (Real.exp (-a)))) P :=
+    Integrable.of_bound (Real.measurable_log.comp_aemeasurable
+      ((hPXa.aemeasurable.min aemeasurable_const).max aemeasurable_const)).aestronglyMeasurable a
+      (ae_of_all _ fun ω => abs_log_clamp_le ha _)
   rw [← integral_sub hlogX hlogT, ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le hU (Filter.Eventually.of_forall hpt)).trans ?_
-  have hXX : Integrable (fun ω => X ω + (X ω)⁻¹) P := hXi.add hXii
-  have hI1 : Integrable (fun ω => Real.exp (-a) * (X ω + (X ω)⁻¹)) P := hXX.const_mul _
-  have hI2 : Integrable (fun ω => Real.exp a * D ω) P := hDi.const_mul _
-  rw [integral_add hI1 hI2, integral_const_mul, integral_const_mul,
-    show ∫ ω, (X ω + (X ω)⁻¹) ∂P = (∫ ω, X ω ∂P) + ∫ ω, (X ω)⁻¹ ∂P from integral_add hXi hXii]
-  have e1 : (v : ℝ) * 1 ^ 2 / 2 = v / 2 := by ring
-  have e3 : (v : ℝ) * 3 ^ 2 / 2 = 9 * v / 2 := by ring
-  rw [e1] at hXint hXiint
-  rw [e3] at hDint
+  refine (norm_integral_le_of_norm_le (((hPX.add hPY).const_mul _).add (hPD.const_mul _))
+    hpt).trans ?_
+  have hadd := integral_add ((hPX.add hPY).const_mul (Real.exp (-a))) (hPD.const_mul (Real.exp a))
+  simp only [Pi.add_apply] at hadd ⊢
+  rw [hadd, integral_const_mul, integral_const_mul, integral_add hPX hPY]
+  have h1 := mul_le_mul_of_nonneg_left (add_le_add hXb hYb) (Real.exp_pos (-a)).le
+  have h2 := mul_le_mul_of_nonneg_left hDb (Real.exp_pos a).le
   have hexp : Real.exp a * Real.exp (-(2 * a)) = Real.exp (-a) := by
     rw [← Real.exp_add]; congr 1; ring
-  have h1 := mul_le_mul_of_nonneg_left (add_le_add hXint hXiint) (Real.exp_pos (-a)).le
-  have h2 := mul_le_mul_of_nonneg_left hDint (Real.exp_pos a).le
-  calc _ ≤ Real.exp (-a) * (2 * A * Real.exp (v / 2) + 2 * B * Real.exp (v / 2)) +
-        Real.exp a * (2 * (2 * A * Real.exp (-(2 * a))) * Real.exp (9 * v / 2)) := add_le_add h1 h2
-    _ = _ := by rw [← hexp]; ring
+  refine (add_le_add h1 h2).trans (le_of_eq ?_)
+  rw [← hexp]; ring_nf
 
-universe u u'
-
-/-- **Polynomial approximation of the Gibbs free energy of a sub-Gaussian field**
-(Panchenko Eqs. (1.65)–(1.66)).  Given `ε > 0` there are a truncation level `a ≥ 0` and a
-polynomial `p`, depending only on `ε`, `v`, `φ`, `A`, `B`, such that for every finite family of
-sub-Gaussian variables `g i` (parameter `v`) and every probability vector `w`,
-`|𝔼 log ∑ wᵢ φ (gᵢ) - 𝔼 p (∑ wᵢ φ (clamp_a gᵢ))| ≤ ε`.  `φ` need only be measurable. -/
-theorem exists_polynomial_integral_log_approx (v : ℝ≥0) (hφm : Measurable φ)
+/-- **Polynomial approximation of the free energy of a sub-Gaussian field** (Panchenko Eqs.
+(1.65)–(1.66)). Given `ε > 0` there are a truncation level `a ≥ 0` and a polynomial `p`, which
+depend only on `ε`, `v`, `φ`, `A` and `B`, such that `|𝔼 log ∫ φ (g s) dG(s) - 𝔼 p (∫ φ (clamp_a (g
+s)) dG(s))| ≤ ε` for every probability measure `G` and every jointly measurable field `g` of
+sub-Gaussian variables with parameter `v`. -/
+theorem exists_polynomial_integral_log_integral_approx (v : ℝ≥0) (hφm : Measurable φ)
     (hφ : ∀ x, 0 < φ x) (hA : ∀ x, φ x ≤ A * Real.exp |x|)
     (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) {ε : ℝ} (hε : 0 < ε) :
     ∃ a : ℝ, 0 ≤ a ∧ ∃ p : Polynomial ℝ,
-      ∀ (ι : Type u) [Fintype ι] (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω)
-        [IsProbabilityMeasure P] (w : ι → ℝ) (g : ι → Ω → ℝ), (∀ i, 0 ≤ w i) → ∑ i, w i = 1 →
-        (∀ i, HasSubgaussianMGF (g i) v P) →
-        |∫ ω, Real.log (∑ i, w i * φ (g i ω)) ∂P -
-          ∫ ω, p.eval (∑ i, w i * φ (max (-a) (min (g i ω) a))) ∂P| ≤ ε := by
+      ∀ {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] (G : Measure S)
+        [IsProbabilityMeasure G] (P : Measure Ω) [IsProbabilityMeasure P] (g : S → Ω → ℝ),
+        AEMeasurable (uncurry g) (G.prod P) → (∀ s, HasSubgaussianMGF (g s) v P) →
+        |∫ ω, Real.log (∫ s, φ (g s ω) ∂G) ∂P -
+          ∫ ω, p.eval (∫ s, φ (max (-a) (min (g s ω) a)) ∂G) ∂P| ≤ ε := by
   have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
-  set C : ℝ := (2 * A + 2 * B) * Real.exp (v / 2) + 4 * A * Real.exp (9 * v / 2) with hC
-  have hC0 : 0 ≤ C := by
-    have hB0 : 0 ≤ B := by simpa using (inv_pos.2 (hφ 0)).le.trans (hB 0)
-    positivity
-  set a : ℝ := max 0 (Real.log (2 * (C + 1) / ε)) with ha
-  have ha0 : 0 ≤ a := le_max_left _ _
-  have hCa : C * Real.exp (-a) ≤ ε / 2 := by
-    have h1 : Real.exp (-a) ≤ ε / (2 * (C + 1)) := by
-      have : Real.exp (-a) ≤ Real.exp (-Real.log (2 * (C + 1) / ε)) :=
-        Real.exp_le_exp.2 (neg_le_neg (le_max_right _ _))
-      rwa [Real.exp_neg (Real.log _), Real.exp_log (by positivity), inv_div] at this
-    calc C * Real.exp (-a) ≤ (C + 1) * (ε / (2 * (C + 1))) :=
-          mul_le_mul (by linarith) h1 (Real.exp_pos _).le (by linarith)
-      _ = ε / 2 := by field_simp
+  obtain ⟨C, hC⟩ : ∃ C : ℝ, C = (2 * A + 2 * B) * Real.exp (v / 2) +
+    4 * A * Real.exp (9 * v / 2) := ⟨_, rfl⟩
+  have hlim : Tendsto (fun a : ℝ => C * Real.exp (-a)) atTop (nhds (C * 0)) :=
+    Real.tendsto_exp_neg_atTop_nhds_zero.const_mul C
+  rw [mul_zero] at hlim
+  obtain ⟨a, hCa, ha⟩ := ((hlim.eventually (gt_mem_nhds (half_pos hε))).and
+    (eventually_ge_atTop 0)).exists
   have hcont : ContinuousOn (fun x => Real.log (max (min x (Real.exp a)) (Real.exp (-a))))
       (Set.Icc 0 (A * Real.exp a)) :=
     ((continuous_id.min continuous_const).max continuous_const).continuousOn.log fun x _ =>
       (Real.exp_pos _).trans_le (le_max_right _ _) |>.ne'
   obtain ⟨p, hp⟩ := exists_polynomial_near_of_continuousOn 0 (A * Real.exp a) _ hcont
     (ε / 2) (half_pos hε)
-  refine ⟨a, ha0, p, fun ι _ Ω _ P _ w g hw0 hw1 hsub => ?_⟩
-  have hm : ∀ i, AEMeasurable (g i) P := fun i => (hsub i).aemeasurable
-  set Xa : Ω → ℝ := fun ω => ∑ i, w i * φ (max (-a) (min (g i ω) a)) with hXa
-  have hXam : AEMeasurable Xa P :=
-    Finset.aemeasurable_fun_sum _ fun i _ =>
-      (hφm.comp_aemeasurable ((aemeasurable_const.max ((hm i).min aemeasurable_const)))).const_mul _
-  have hmem : ∀ ω, Xa ω ∈ Set.Icc 0 (A * Real.exp a) := fun ω => by
-    refine ⟨Finset.sum_nonneg fun i _ => mul_nonneg (hw0 i) (hφ _).le, ?_⟩
-    calc Xa ω ≤ ∑ i, w i * (A * Real.exp a) := Finset.sum_le_sum fun i _ => by
-          refine mul_le_mul_of_nonneg_left ((hA _).trans (mul_le_mul_of_nonneg_left
-            (Real.exp_le_exp.2 ?_) hA0)) (hw0 i)
-          rw [abs_le]
-          exact ⟨le_max_left _ _, max_le (by linarith) (min_le_right _ _)⟩
-      _ = A * Real.exp a := by rw [← Finset.sum_mul, hw1, one_mul]
-  set ℓ : ℝ → ℝ := fun x => Real.log (max (min x (Real.exp a)) (Real.exp (-a))) with hℓ
-  have hℓm : AEMeasurable (fun ω => ℓ (Xa ω)) P :=
-    Real.measurable_log.comp_aemeasurable ((hXam.min aemeasurable_const).max aemeasurable_const)
-  have hℓi : Integrable (fun ω => ℓ (Xa ω)) P :=
-    Integrable.of_bound (C := a) hℓm.aestronglyMeasurable
-      (Filter.Eventually.of_forall fun ω => by
-        rw [Real.norm_eq_abs]; exact abs_log_clamp_le ha0 _)
-  have hpi : Integrable (fun ω => p.eval (Xa ω)) P :=
-    Integrable.of_bound (C := a + ε / 2)
-      (p.continuous.measurable.comp_aemeasurable hXam).aestronglyMeasurable
-      (Filter.Eventually.of_forall fun ω => by
-        have h1 := hp _ (hmem ω)
-        have h2 := abs_log_clamp_le ha0 (Xa ω)
-        rw [Real.norm_eq_abs]
-        calc |p.eval (Xa ω)| = |(p.eval (Xa ω) - ℓ (Xa ω)) + ℓ (Xa ω)| := by ring_nf
-          _ ≤ |p.eval (Xa ω) - ℓ (Xa ω)| + |ℓ (Xa ω)| := abs_add_le _ _
-          _ ≤ a + ε / 2 := by linarith)
-  have h2 : |∫ ω, ℓ (Xa ω) ∂P - ∫ ω, p.eval (Xa ω) ∂P| ≤ ε / 2 := by
-    rw [← integral_sub hℓi hpi, ← Real.norm_eq_abs]
-    refine (norm_integral_le_of_norm_le_const (C := ε / 2)
-      (Filter.Eventually.of_forall fun ω => ?_)).trans (by simp)
-    rw [Real.norm_eq_abs, abs_sub_comm]
-    exact (hp _ (hmem ω)).le
-  have h1 := abs_integral_log_sub_integral_log_clamp_le hw0 hw1 hsub hφm hφ hA hB ha0
-  exact (abs_sub_le _ (∫ ω, ℓ (Xa ω) ∂P) _).trans (by linarith)
+  refine ⟨a, ha, p, fun G _ P _ g hgm hsub => ?_⟩
+  have htr := abs_integral_log_integral_sub_clamp_le hgm hsub hφm hφ hA hB ha
+  rw [← hC] at htr
+  have hψm : Measurable fun x : ℝ => φ (max (-a) (min x a)) :=
+    hφm.comp (measurable_const.max (measurable_id.min measurable_const))
+  have hψ := abs_comp_clamp_le hφ hA ha
+  have hXm : AEMeasurable (fun ω => ∫ s, φ (max (-a) (min (g s ω) a)) ∂G) P :=
+    (Integrable.of_bound (hψm.comp_aemeasurable hgm).aestronglyMeasurable _
+      (ae_of_all _ fun p => hψ _)).integral_prod_right.aemeasurable
+  have hmem : ∀ ω, (∫ s, φ (max (-a) (min (g s ω) a)) ∂G) ∈ Set.Icc 0 (A * Real.exp a) := fun ω =>
+    ⟨integral_nonneg fun s => (hφ _).le, (le_abs_self _).trans (by
+      simpa using norm_integral_le_of_norm_le_const (μ := G)
+        (f := fun s => φ (max (-a) (min (g s ω) a))) (ae_of_all _ fun s => hψ (g s ω)))⟩
+  have hℓi : Integrable (fun ω => Real.log (max (min (∫ s, φ (max (-a) (min (g s ω) a)) ∂G)
+      (Real.exp a)) (Real.exp (-a)))) P :=
+    Integrable.of_bound (Real.measurable_log.comp_aemeasurable
+      ((hXm.min aemeasurable_const).max aemeasurable_const)).aestronglyMeasurable a
+      (ae_of_all _ fun ω => abs_log_clamp_le ha _)
+  have hclose : ∀ ω, ‖Real.log (max (min (∫ s, φ (max (-a) (min (g s ω) a)) ∂G)
+      (Real.exp a)) (Real.exp (-a))) - p.eval (∫ s, φ (max (-a) (min (g s ω) a)) ∂G)‖ ≤ ε / 2 :=
+    fun ω => by rw [Real.norm_eq_abs, abs_sub_comm]; exact (hp _ (hmem ω)).le
+  have hpi : Integrable (fun ω => p.eval (∫ s, φ (max (-a) (min (g s ω) a)) ∂G)) P := by
+    have hd := (hℓi.aestronglyMeasurable.sub (p.continuous.measurable.comp_aemeasurable
+      hXm).aestronglyMeasurable)
+    simpa [Function.comp_def] using hℓi.sub
+      (Integrable.of_bound hd (ε / 2) (ae_of_all _ hclose))
+  refine (abs_sub_le _ _ _).trans ((add_le_add (htr.trans hCa.le) ?_).trans_eq (add_halves ε))
+  rw [← integral_sub hℓi hpi, ← Real.norm_eq_abs]
+  exact (norm_integral_le_of_norm_le_const (ae_of_all _ hclose)).trans (by simp)
 
-end Truncation
+end Field
+
+section Jensen
+
+variable {S Ω : Type*} {mS : MeasurableSpace S} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+  [IsProbabilityMeasure P] {G : Measure S} [IsProbabilityMeasure G] {g : S → Ω → ℝ} {v : ℝ≥0}
+
+/-- **Jensen's inequality for the free energy of a field:** if `𝔼 φ (g s) ≤ K` for every `s`, then
+`𝔼 log ∫ φ (g s) dG(s) ≤ log K`. -/
+theorem integral_log_integral_comp_le {φ : ℝ → ℝ} {A B K : ℝ}
+    (hgm : AEMeasurable (uncurry g) (G.prod P)) (hsub : ∀ s, HasSubgaussianMGF (g s) v P)
+    (hφm : Measurable φ) (hφ : ∀ x, 0 < φ x) (hA : ∀ x, φ x ≤ A * Real.exp |x|)
+    (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) (hK : ∀ s, ∫ ω, φ (g s ω) ∂P ≤ K) :
+    ∫ ω, Real.log (∫ s, φ (g s ω) ∂G) ∂P ≤ Real.log K := by
+  have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
+  obtain ⟨hae, hX, -, hlog⟩ := integrable_log_integral_comp hgm hsub hφm hφ hA hB
+  have hi := (integrable_prod_of_le_exp_abs (F := fun p => φ (g p.1 p.2)) hgm hsub
+    (hφm.comp_aemeasurable hgm).aestronglyMeasurable hA0 1
+    fun p => by rw [abs_of_pos (hφ _), one_mul]; exact hA _).1
+  refine integral_log_le_log_of_integral_le (hae.mono fun ω h => h.2.1) hX hlog ?_
+  rw [← integral_integral_swap (f := fun s ω => φ (g s ω)) hi]
+  simpa using integral_mono hi.integral_prod_left (integrable_const K) hK
+
+/-- **`log 2 ≤ 𝔼 log ∫ 2 cosh (g s) dG(s)`.** -/
+theorem log_two_le_integral_log_integral_two_cosh (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) :
+    Real.log 2 ≤ ∫ ω, Real.log (∫ s, 2 * Real.cosh (g s ω) ∂G) ∂P := by
+  obtain ⟨hae, -, -, hlog⟩ := integrable_log_integral_comp (φ := fun x => 2 * Real.cosh x) hgm hsub
+    (by fun_prop) (fun x => by positivity) Real.two_cosh_le_exp_abs_mul
+    Real.inv_two_cosh_le_exp_abs_mul
+  simpa using integral_mono_ae (integrable_const (Real.log 2)) hlog <| hae.mono fun ω hω =>
+    Real.log_le_log two_pos <| by
+      simpa using integral_mono (integrable_const (2 : ℝ)) hω.1 fun s =>
+        (by linarith [Real.one_le_cosh (g s ω)] : 2 ≤ 2 * Real.cosh (g s ω))
+
+/-- **`𝔼 log ∫ 2 cosh (g s) dG(s) ≤ log 2 + v / 2`** for sub-Gaussian `g s` with parameter `v`. -/
+theorem integral_log_integral_two_cosh_le (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) :
+    ∫ ω, Real.log (∫ s, 2 * Real.cosh (g s ω) ∂G) ∂P ≤ Real.log 2 + v / 2 := by
+  refine (integral_log_integral_comp_le (φ := fun x => 2 * Real.cosh x) hgm hsub (by fun_prop)
+    (fun x => by positivity) Real.two_cosh_le_exp_abs_mul Real.inv_two_cosh_le_exp_abs_mul
+    fun s => (hsub s).integral_two_cosh_le).trans_eq ?_
+  rw [Real.log_mul two_ne_zero (Real.exp_pos _).ne', Real.log_exp]
+
+/-- **`0 ≤ 𝔼 log ∫ exp (g s) dG(s)`** for centered `g s`, since `log ∫ exp (g s) dG(s) ≥ ∫ g s
+dG(s)`. -/
+theorem integral_log_integral_exp_nonneg (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) (h0 : ∀ s, ∫ ω, g s ω ∂P = 0) :
+    0 ≤ ∫ ω, Real.log (∫ s, Real.exp (g s ω) ∂G) ∂P := by
+  obtain ⟨hae, -, -, hlog⟩ := integrable_log_integral_comp hgm hsub Real.measurable_exp
+    Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
+  have hi : Integrable (uncurry g) (G.prod P) :=
+    (integrable_prod_of_le_exp_abs hgm hsub hgm.aestronglyMeasurable zero_le_one 1 fun p => by
+      simpa [uncurry_def] using (le_add_of_nonneg_right zero_le_one).trans
+        (Real.add_one_le_exp |g p.1 p.2|)).1
+  have h := integral_mono_ae hi.integral_prod_right hlog <| by
+    filter_upwards [hi.prod_left_ae, hae] with ω h1 h2
+    simpa using integral_log_le_log_integral (fun s => Real.exp_pos (g s ω)) h2.1
+      (by simpa using h1)
+  simp only [uncurry_apply_pair] at h
+  rw [← integral_integral_swap hi] at h
+  simpa [h0] using h
+
+/-- **`𝔼 log ∫ exp (g s) dG(s) ≤ v / 2`** for sub-Gaussian `g s` with parameter `v`. -/
+theorem integral_log_integral_exp_le (hgm : AEMeasurable (uncurry g) (G.prod P))
+    (hsub : ∀ s, HasSubgaussianMGF (g s) v P) :
+    ∫ ω, Real.log (∫ s, Real.exp (g s ω) ∂G) ∂P ≤ v / 2 :=
+  (integral_log_integral_comp_le hgm hsub Real.measurable_exp Real.exp_pos exp_le_exp_abs_mul
+    inv_exp_le_exp_abs_mul fun s => (hsub s).integral_exp_le).trans_eq (Real.log_exp _)
+
+end Jensen
 
 end ProbabilityTheory

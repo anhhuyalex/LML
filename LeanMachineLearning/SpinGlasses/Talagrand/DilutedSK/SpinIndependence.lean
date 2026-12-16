@@ -341,7 +341,7 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_eval_le [Finite J] {p : �
   have hUm : ∀ j, Measurable (fun x : S → ℝ => ∏ s, f j s (x s)) := fun j =>
     Finset.measurable_prod _ fun s _ => (hfm j s).comp (measurable_pi_apply s)
   have hUb : ∀ j (x : S → ℝ), |∏ s, f j s (x s)| ≤ D ^ Fintype.card S := fun j x =>
-    abs_prod_le_pow_card_of_abs_le (f := f j) (fun s y => hb j s y) x
+    Finset.univ.abs_prod_le_pow_card fun s _ => hb j s _
   refine ⟨∑ d ∈ Q.support, |Q.coeff d| * K d, Finset.sum_nonneg fun d _ =>
     mul_nonneg (abs_nonneg _) (hK0 d), fun ι _ _ hN lam hlam => ?_⟩
   rw [coupledAverage_eval_mvPolynomial hθm hθ0 _ hUm hUb,

@@ -58,7 +58,7 @@ theorem abs_integral_overlap_tilted_le {p : ℕ} {θ : T → (Fin p → ℝ) →
             calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| :=
                 Finset.abs_sum_le_sum_abs _ _
               _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-                Finset.sum_le_sum fun i _ => abs_prod_le_pow_card_of_abs_le hb (σ i)
+                Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
               _ = _ := by simp
         _ = _ := by field_simp)
   simpa using h
@@ -230,7 +230,7 @@ theorem exists_integral_integral_sq_sub_integral_overlap_le_div_sqrt {p : ℕ} (
           calc |∑ i, ∏ l, f l (σ i l)| ≤ ∑ i, |∏ l, f l (σ i l)| :=
               Finset.abs_sum_le_sum_abs _ _
             _ ≤ ∑ _i : ι, D ^ Fintype.card κ :=
-              Finset.sum_le_sum fun i _ => abs_prod_le_pow_card_of_abs_le hb (σ i)
+              Finset.sum_le_sum fun i _ => Finset.univ.abs_prod_le_pow_card fun l _ => hb l _
             _ = _ := by simp
       _ = _ := by field_simp
   have ham : Measurable a :=

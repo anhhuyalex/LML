@@ -243,9 +243,10 @@ theorem map_fieldAt_clip_eq_map_pi_termsDensityField (hθm : Measurable (Functio
   have h1 : ((Measure.infinitePi fun _ : ℕ => ν).prod
       (Measure.infinitePi fun _ : ℕ × ℕ => μ)).map Φ₁ =
       (Measure.pi fun _ : Fin r => ν).prod (Measure.infinitePi fun _ : Fin r × Fin q => μ) := by
-    have e1 := Measure.map_infinitePi_comp_injective ν (f := fun j : Fin r => (j : ℕ))
+    have e1 := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => ν)
+      (f := fun j : Fin r => (j : ℕ))
       Fin.val_injective
-    have e2 := Measure.map_infinitePi_comp_injective μ
+    have e2 := Measure.map_infinitePi_infinitePi_of_inj (P := fun _ => μ)
       (f := fun i : Fin r × Fin q => ((i.1 : ℕ), (i.2 : ℕ)))
       (fun i i' h => by
         simp only [Prod.mk.injEq, Fin.val_inj] at h

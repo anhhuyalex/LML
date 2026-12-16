@@ -6,8 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
-public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianCovarianceInterpolation
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
@@ -37,6 +36,9 @@ SK model with the pure `p = 2` model (a nested versus flat disorder equivalence)
 * `SpinGlasses.add_mul_apply_le_of_convexOn`: the convexity inequality for weights `N, M`.
 * `SpinGlasses.add_mul_apply_overlap_append_le`: the resulting covariance comparison between
   `H_{N+M}` and `H_N + H_M`.
+* `SpinGlasses.integral_log_sum_exp_add_le_of_equiv` and
+  `SpinGlasses.tendsto_inv_mul_integral_log_sum_exp`: superadditivity and the limit for any
+  sequence of finite state spaces `A N` with `A N × A M ≃ A (N + M)`.
 * `SpinGlasses.integral_log_sum_exp_add_le`: superadditivity of `N ↦ 𝔼 log Z_N`.
 
 ## References
@@ -85,11 +87,6 @@ theorem dotProduct_cast_append (ρ ρ' : Fin N → ℤˣ) (τ τ' : Fin M → �
         (fun i => ((τ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((τ' i : ℤ) : ℝ)) := by
   simp [dotProduct, Fin.sum_univ_add]
 
-/-- A hypercube configuration has self-overlap `1`: `σ ⬝ σ = K`. -/
-theorem dotProduct_units_cast_self {K : ℕ} (σ : Fin K → ℤˣ) :
-    (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = K := by
-  simp [dotProduct, ← sq, units_cast_sq]
-
 /-- **Covariance comparison for the Guerra–Toninelli split.**  For `ξ` convex on `[-1, 1]` and
 configurations `ρ, ρ'` of `N > 0` spins and `τ, τ'` of `M > 0` spins, the overlap of the
 concatenations is the convex combination `(N R(ρ, ρ') + M R(τ, τ')) / (N + M)`, so
@@ -115,57 +112,70 @@ theorem add_mul_apply_overlap_append_le {ξ : ℝ → ℝ} (hξ : ConvexOn ℝ (
 
 end Overlap
 
+section FiniteStateSpaces
+
+/-- **Superadditivity for a splitting of a finite state space.** Let `X` be a centered Gaussian
+field on a finite set `C` that is in bijection with `A × B`, and let `Y₁`, `Y₂` be centered Gaussian
+fields on `A` and `B`. If the variance of `X` at `(a, b)` is the sum of the variances of `Y₁` at `a`
+and `Y₂` at `b`, and the covariances of `X` are at most the sums of those of `Y₁` and `Y₂`, then
+`𝔼 log ∑ exp Y₁ + 𝔼 log ∑ exp Y₂ ≤ 𝔼 log ∑ exp X`. The spaces `A`, `B`, `C` need not consist of spin
+configurations. -/
+theorem integral_log_sum_exp_add_le_of_equiv {A B C Ω Ω₁ Ω₂ : Type*} [Fintype A] [Fintype B]
+    [Fintype C] [Nonempty A] [Nonempty B] [MeasurableSpace Ω] [MeasurableSpace Ω₁]
+    [MeasurableSpace Ω₂] {P : Measure Ω} {P₁ : Measure Ω₁} {P₂ : Measure Ω₂}
+    {X : C → Ω → ℝ} {Y₁ : A → Ω₁ → ℝ} {Y₂ : B → Ω₂ → ℝ} (e : A × B ≃ C)
+    (hX : HasGaussianLaw (fun ω c => X c ω) P) (hY₁ : HasGaussianLaw (fun ω a => Y₁ a ω) P₁)
+    (hY₂ : HasGaussianLaw (fun ω b => Y₂ b ω) P₂) (hX0 : ∀ c, ∫ ω, X c ω ∂P = 0)
+    (hY₁0 : ∀ a, ∫ ω, Y₁ a ω ∂P₁ = 0) (hY₂0 : ∀ b, ∫ ω, Y₂ b ω ∂P₂ = 0)
+    (hdiag : ∀ p, ∫ ω, X (e p) ω * X (e p) ω ∂P =
+      ∫ ω, Y₁ p.1 ω * Y₁ p.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ p.2 ω ∂P₂)
+    (hle : ∀ p q, ∫ ω, X (e p) ω * X (e q) ω ∂P ≤
+      ∫ ω, Y₁ p.1 ω * Y₁ q.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ q.2 ω ∂P₂) :
+    ∫ ω, Real.log (∑ a, Real.exp (Y₁ a ω)) ∂P₁ + ∫ ω, Real.log (∑ b, Real.exp (Y₂ b ω)) ∂P₂ ≤
+      ∫ ω, Real.log (∑ c, Real.exp (X c ω)) ∂P := by
+  refine (integral_log_sum_exp_add_le_of_covariance_le (hX.reindex e) hY₁ hY₂ (fun p => hX0 _)
+    hY₁0 hY₂0 hdiag hle).trans_eq (integral_congr_ae (ae_of_all _ fun ω => ?_))
+  exact congrArg Real.log (Equiv.sum_comp e fun c => Real.exp (X c ω))
+
+/-- **The Guerra–Toninelli limit for any sequence of finite state spaces.** Let `A N` be finite
+nonempty sets with bijections `A N × A M ≃ A (N + M)`, and let `H N` be a centered Gaussian field on
+`A N`. Suppose that for `N, M > 0` the variances are additive and the covariances are subadditive
+along these bijections, and that `𝔼 log ∑ₐ exp (H_N a) ≤ N C`. Then `N⁻¹ 𝔼 log ∑ₐ exp (H_N a)`
+converges to its supremum over `N ≥ 1`. The hypothesis with `C` follows from
+`integral_log_sum_exp_le_of_integral_sq_le` if `log |A N|` and the variances grow linearly. For
+example, the spins can take values in any finite set. -/
+theorem tendsto_inv_mul_integral_log_sum_exp {A Ω : ℕ → Type*} [∀ N, Fintype (A N)]
+    [∀ N, Nonempty (A N)] [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measure (Ω N)}
+    {H : ∀ N, A N → Ω N → ℝ} (e : ∀ N M, A N × A M ≃ A (N + M)) {C : ℝ}
+    (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω a => H N a ω) (μ N))
+    (h0 : ∀ N, 0 < N → ∀ a, ∫ ω, H N a ω ∂μ N = 0)
+    (hdiag : ∀ N M, 0 < N → 0 < M → ∀ p, ∫ ω, H _ (e N M p) ω * H _ (e N M p) ω ∂μ (N + M) =
+      ∫ ω, H N p.1 ω * H N p.1 ω ∂μ N + ∫ ω, H M p.2 ω * H M p.2 ω ∂μ M)
+    (hle : ∀ N M, 0 < N → 0 < M → ∀ p q,
+      ∫ ω, H _ (e N M p) ω * H _ (e N M q) ω ∂μ (N + M) ≤
+        ∫ ω, H N p.1 ω * H N q.1 ω ∂μ N + ∫ ω, H M p.2 ω * H M q.2 ω ∂μ M)
+    (hC : ∀ N, 0 < N → ∫ ω, Real.log (∑ a, Real.exp (H N a ω)) ∂μ N ≤ N * C) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ ω, Real.log (∑ a, Real.exp (H N a ω)) ∂μ N) atTop
+      (𝓝 (sSup ((fun N : ℕ => (N : ℝ)⁻¹ *
+        ∫ ω, Real.log (∑ a, Real.exp (H N a ω)) ∂μ N) '' Set.Ici 1))) := by
+  simpa only [div_eq_inv_mul] using tendsto_div_atTop_sSup_of_superadditive
+    (fun N M hN hM => integral_log_sum_exp_add_le_of_equiv (e N M) (hG _ (add_pos hN hM)) (hG N hN)
+      (hG M hM) (h0 _ (add_pos hN hM)) (h0 N hN) (h0 M hM) (hdiag N M hN hM) (hle N M hN hM)) hC
+
+end FiniteStateSpaces
+
 section Superadditivity
 
 variable {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measure (Ω N)}
   {H : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ} {ξ : ℝ → ℝ}
 
-/-- **Integrability of the log-partition function of a Gaussian field on the hypercube.** -/
-theorem integrable_log_sum_exp_of_hasGaussianLaw {K : ℕ} [IsProbabilityMeasure (μ K)]
-    (hG : HasGaussianLaw (fun ω σ => H K ω σ) (μ K)) :
-    Integrable (fun ω => Real.log (∑ σ, Real.exp (H K ω σ))) (μ K) := by
-  simpa using integrable_log_sum_exp (μ := μ K) (H := H K) (β := 1)
-    fun σ => (hG.eval σ).integrable
-
-/-- **Superadditivity of the expected log-partition function** (Guerra–Toninelli,
-[Panchenko, 2013, Eq. (1.36)]).  Let `H N` be centered Gaussian Hamiltonians on the hypercubes
-`Fin N → ℤˣ`, each with covariance `𝔼 H_N(σ) H_N(τ) = N ξ(N⁻¹ σ ⬝ τ)` for the same function `ξ`
-convex on `[-1, 1]`.  Then for `N, M > 0`,
-`𝔼 log Z_N + 𝔼 log Z_M ≤ 𝔼 log Z_{N+M}` with `Z_N = ∑_σ exp (H_N(σ))`.
-(The disorders for different sizes live on different probability spaces `Ω N`.)  This is the
-abstract `integral_log_sum_exp_add_le_of_covariance_le` for `X(ρ, τ) = H_{N+M}(ρ ⌢ τ)`,
-`Y₁ = H_N` and `Y₂ = H_M`; the covariance comparison is `add_mul_apply_overlap_append_le`, and
-the variances agree because every self-overlap is `1`. -/
-theorem integral_log_sum_exp_add_le (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ)
-    (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
-    (h0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N ω σ ∂μ N = 0)
-    (hcov : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
+/-- The covariance identity `𝔼 H_N(σ) H_N(τ) = N ξ(N⁻¹ σ ⬝ τ)` on the diagonal: every self-overlap
+is `1`, so the variance is `N ξ(1)`. -/
+private theorem integral_mul_self_eq (hcov : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
       N * ξ ((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))))
-    {N M : ℕ} (hN : 0 < N) (hM : 0 < M) :
-    ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N +
-        ∫ ω, Real.log (∑ σ, Real.exp (H M ω σ)) ∂μ M ≤
-      ∫ ω, Real.log (∑ σ, Real.exp (H (N + M) ω σ)) ∂μ (N + M) := by
-  have hNM : 0 < N + M := add_pos hN hM
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  have : Nonempty (Fin M) := ⟨⟨0, hM⟩⟩
-  have h := integral_log_sum_exp_add_le_of_covariance_le
-    (X := fun p ω => H (N + M) ω (Fin.appendEquiv N M p)) (Y₁ := fun ρ ω => H N ω ρ)
-    (Y₂ := fun τ ω => H M ω τ)
-    (HasGaussianLaw.reindex (X := fun σ ω => H (N + M) ω σ) (hG _ hNM) (Fin.appendEquiv N M))
-    (hG N hN) (hG M hM) (fun p => h0 _ hNM _) (h0 N hN) (h0 M hM) (fun p => ?_) (fun p q => ?_)
-  · refine h.trans_eq (integral_congr_ae (ae_of_all _ fun ω => ?_))
-    exact congrArg Real.log (Equiv.sum_comp (Fin.appendEquiv N M) fun σ => Real.exp (H (N + M) ω σ))
-  · have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    have hMr : (0 : ℝ) < M := Nat.cast_pos.2 hM
-    rw [hcov _ hNM, hcov _ hN, hcov _ hM]
-    simp only [Fin.appendEquiv_apply, dotProduct_units_cast_self]
-    rw [inv_mul_cancel₀ hNr.ne', inv_mul_cancel₀ hMr.ne']
-    push_cast
-    rw [inv_mul_cancel₀ (add_pos hNr hMr).ne']
-    ring
-  · rw [hcov _ hNM, hcov _ hN, hcov _ hM]
-    simpa only [Fin.appendEquiv_apply] using
-      add_mul_apply_overlap_append_le hξ hN hM p.1 q.1 p.2 q.2
+    {N : ℕ} (hN : 0 < N) (σ : Fin N → ℤˣ) : ∫ ω, H N ω σ * H N ω σ ∂μ N = N * ξ 1 := by
+  rw [hcov N hN, dotProduct_units_cast_self, Fintype.card_fin,
+    inv_mul_cancel₀ (Nat.cast_pos.2 hN).ne']
 
 variable (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
   (h0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N ω σ ∂μ N = 0)
@@ -174,32 +184,42 @@ variable (hG : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
 
 include hG h0 hcov
 
-/-- **A priori bound on the free energy:** `𝔼 log Z_N ≤ N (log 2 + ξ(1) / 2)`.  By Jensen,
-`𝔼 log Z_N ≤ log 𝔼 Z_N = log ∑_σ exp (Var H_N(σ) / 2)`, and `Var H_N(σ) = N ξ(1)`. -/
+/-- **Superadditivity of the expected log-partition function** (Guerra–Toninelli,
+[Panchenko, 2013, Eq. (1.36)]).  Let `H N` be centered Gaussian Hamiltonians on the hypercubes
+`Fin N → ℤˣ`, each with covariance `𝔼 H_N(σ) H_N(τ) = N ξ(N⁻¹ σ ⬝ τ)` for the same function `ξ`
+convex on `[-1, 1]`.  Then for `N, M > 0`,
+`𝔼 log Z_N + 𝔼 log Z_M ≤ 𝔼 log Z_{N+M}` with `Z_N = ∑_σ exp (H_N(σ))`.
+(The disorders for different sizes live on different probability spaces `Ω N`.)  This is
+`integral_log_sum_exp_add_le_of_equiv` for the concatenation of configurations; the covariance
+comparison is `add_mul_apply_overlap_append_le`, and the variances agree because every
+self-overlap is `1`. -/
+theorem integral_log_sum_exp_add_le (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ) {N M : ℕ}
+    (hN : 0 < N) (hM : 0 < M) :
+    ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N +
+        ∫ ω, Real.log (∑ σ, Real.exp (H M ω σ)) ∂μ M ≤
+      ∫ ω, Real.log (∑ σ, Real.exp (H (N + M) ω σ)) ∂μ (N + M) := by
+  have hNM : 0 < N + M := add_pos hN hM
+  refine integral_log_sum_exp_add_le_of_equiv (X := fun σ ω => H (N + M) ω σ)
+    (Y₁ := fun ρ ω => H N ω ρ) (Y₂ := fun τ ω => H M ω τ) (Fin.appendEquiv N M) (hG _ hNM)
+    (hG N hN) (hG M hM) (h0 _ hNM) (h0 N hN) (h0 M hM) (fun p => ?_) fun p q => ?_
+  · rw [integral_mul_self_eq hcov hNM, integral_mul_self_eq hcov hN, integral_mul_self_eq hcov hM]
+    push_cast
+    ring
+  · rw [hcov _ hNM, hcov _ hN, hcov _ hM]
+    simpa only [Fin.appendEquiv_apply] using
+      add_mul_apply_overlap_append_le hξ hN hM p.1 q.1 p.2 q.2
+
+/-- **A priori bound on the free energy:** `𝔼 log Z_N ≤ N (log 2 + ξ(1) / 2)`.  This is the
+annealed bound `integral_log_sum_exp_le_of_integral_sq_le`, since `Var H_N(σ) = N ξ(1)`. -/
 theorem integral_log_sum_exp_le {N : ℕ} (hN : 0 < N) :
     ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N ≤ N * (Real.log 2 + ξ 1 / 2) := by
-  have : IsProbabilityMeasure (μ N) := (hG N hN).isProbabilityMeasure
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  have hZ : ∀ ω, 0 < ∑ σ : Fin N → ℤˣ, Real.exp (H N ω σ) := fun ω =>
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hexp : ∀ σ, Integrable (fun ω => Real.exp (H N ω σ)) (μ N) := fun σ => by
-    simpa using integrable_exp_mul_of_hasGaussianLaw ((hG N hN).eval σ) 1
-  have hint : Integrable (fun ω => ∑ σ, Real.exp (H N ω σ)) (μ N) :=
-    integrable_finsetSum _ fun σ _ => hexp σ
-  have hE : ∀ σ : Fin N → ℤˣ, ∫ ω, Real.exp (H N ω σ) ∂μ N = Real.exp (N * ξ 1 / 2) := fun σ => by
-    have h := integral_exp_mul_of_hasGaussianLaw ((hG N hN).eval σ) 1
-    have hvar : Var[fun ω => H N ω σ; μ N] = N * ξ 1 := by
-      rw [variance_of_integral_eq_zero ((hG N hN).eval σ).aemeasurable (h0 N hN σ)]
-      simp only [pow_two]
-      rw [hcov N hN σ σ, dotProduct_units_cast_self, inv_mul_cancel₀ (Nat.cast_pos.2 hN).ne']
-    simpa [h0 N hN σ, hvar] using h
-  refine (integral_log_le_log_integral hZ hint
-    (integrable_log_sum_exp_of_hasGaussianLaw (hG N hN))).trans ?_
-  rw [integral_finsetSum _ fun σ _ => hexp σ]
-  simp only [hE, Finset.sum_const, Finset.card_univ, card_spin_configurations, Fintype.card_fin,
-    nsmul_eq_mul, Nat.cast_pow, Nat.cast_ofNat]
-  rw [Real.log_mul (by positivity) (Real.exp_pos _).ne', Real.log_pow, Real.log_exp]
-  exact le_of_eq (by ring)
+  refine (integral_log_sum_exp_le_of_integral_sq_le (H := fun σ ω => H N ω σ) (v := N * ξ 1)
+    (fun σ => (hG N hN).eval σ) (h0 N hN) fun σ => ?_).trans_eq ?_
+  · simp only [pow_two]
+    exact (integral_mul_self_eq hcov hN σ).le
+  · simp only [card_spin_configurations, Fintype.card_fin, Nat.cast_pow, Nat.cast_ofNat,
+      Real.log_pow]
+    ring
 
 /-- **Existence of the thermodynamic limit** (Guerra–Toninelli, [Panchenko, 2013, Theorem 1.1]):
 for centered Gaussian Hamiltonians on the hypercubes with covariance `N ξ(R)` and `ξ` convex on
@@ -210,41 +230,9 @@ theorem tendsto_free_energy (hξ : ConvexOn ℝ (Set.Icc (-1) 1) ξ) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N) atTop
       (𝓝 (sSup ((fun N : ℕ => (N : ℝ)⁻¹ *
         ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N) '' Set.Ici 1))) := by
-  set I : ℕ → ℝ := fun N => ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N with hI
-  set u : ℕ → ℝ := fun N => N * ((N : ℝ)⁻¹ * I N) with hu
-  have hu0 : u 0 = 0 := by simp [hu]
-  have hu1 : ∀ N, 0 < N → u N = I N := fun N hN => by
-    have : (N : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
-    simp only [hu]
-    field_simp
-  have hq : ∀ N : ℕ, u N / N = (N : ℝ)⁻¹ * I N := fun N => by
-    rcases N.eq_zero_or_pos with rfl | hN
-    · simp [hu]
-    · have : (N : ℝ) ≠ 0 := (Nat.cast_pos.2 hN).ne'
-      simp only [hu]
-      field_simp
-  have hsup : ∀ m n, u m + u n ≤ u (m + n) := fun m n => by
-    rcases m.eq_zero_or_pos with rfl | hm'
-    · simp [hu0]
-    rcases n.eq_zero_or_pos with rfl | hn'
-    · simp [hu0]
-    rw [hu1 m hm', hu1 n hn', hu1 (m + n) (add_pos hm' hn')]
-    exact integral_log_sum_exp_add_le hξ hG h0 hcov hm' hn'
-  have hbdd : BddAbove (Set.range fun N : ℕ => u N / N) := by
-    refine ⟨max (Real.log 2 + ξ 1 / 2) 0, ?_⟩
-    rintro _ ⟨N, rfl⟩
-    change u N / (N : ℝ) ≤ _
-    rw [hq]
-    rcases N.eq_zero_or_pos with rfl | hN
-    · simp
-    · have h := integral_log_sum_exp_le hG h0 hcov hN
-      have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-      refine le_max_of_le_left ?_
-      rw [← div_eq_inv_mul, div_le_iff₀ hNr]
-      linarith [h]
-  have := tendsto_div_atTop_sSup_of_superadditive hsup hbdd
-  simp only [hq] at this
-  exact this
+  simpa only [div_eq_inv_mul] using tendsto_div_atTop_sSup_of_superadditive
+    (fun N M hN hM => integral_log_sum_exp_add_le hG h0 hcov hξ hN hM)
+    fun N hN => integral_log_sum_exp_le hG h0 hcov hN
 
 omit hG h0 hcov in
 /-- **The thermodynamic limit at inverse temperature `β`:** the Hamiltonian `β H_N` has
@@ -415,12 +403,15 @@ theorem mixedPSpin_tendsto_free_energy (t : ℝ) :
     (H := H) (ξ := fun x => ∑' p, β p ^ 2 * x ^ p) (fun N hN => ?_) (fun N hN σ => ?_)
     (fun N hN σ τ => ?_) (convexOn_sum_sq_mul_pow hβ hodd) t
   · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-    exact mixedPSpin_hasGaussianLaw (H N) (mixedPSpin_hH' H hH N) hβ0 hβ
+    exact mixedPSpin_hasGaussianLaw (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (H N)
+      (mixedPSpin_hH' H hH N) hβ0 hβ fun σ => (dotProduct_units_cast_self σ).le
   · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-    exact integral_mixedPSpin_eq_zero (H N) (mixedPSpin_hH' H hH N) hβ0 hβ σ
+    exact integral_mixedPSpin_eq_zero (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (H N)
+      (mixedPSpin_hH' H hH N) hβ0 hβ (dotProduct_units_cast_self σ).le
   · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-    simpa only [Fintype.card_fin] using integral_mixedPSpin_hypercube_mul_mixedPSpin_hypercube
-      (H N) (mixedPSpin_hH' H hH N) hβ0 hβ σ τ
+    simpa only [Fintype.card_fin] using integral_mixedPSpin_mul_mixedPSpin
+      (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (H N) (mixedPSpin_hH' H hH N) hβ0 hβ
+      (dotProduct_units_cast_self σ).le (dotProduct_units_cast_self τ).le
 
 /-- **The ground-state energy of the mixed `p`-spin model converges** ([Panchenko, 2013,
 Eq. (1.10)]) for `β₀ = 0`, `∑ₚ |β_p| < ∞` and `β_p = 0` for odd `p ≥ 3`: `N⁻¹ 𝔼 max_σ H_N(σ)`
@@ -439,7 +430,8 @@ theorem mixedPSpin_tendsto_ground_state_energy :
       · simp only [mixedPSpin_zero hβ0 H hH]
         exact integrable_const _
       · have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-        exact (mixedPSpin_hypercube_hyps (H N) (mixedPSpin_hH' H hH N) hβ0 hβ σ).2)
+        exact mixedPSpin_integrable (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (H N)
+          (mixedPSpin_hH' H hH N) hβ0 hβ (dotProduct_units_cast_self σ).le)
     (F := fun t => sSup ((fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (t * H N g σ))
         ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N => gaussianReal 0 1))
           '' Set.Ici 1))

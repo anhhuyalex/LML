@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import Mathlib.MeasureTheory.Constructions.Projective
 
@@ -113,13 +114,9 @@ theorem map_cholInf_comp_equiv {A : ℕ → ℕ → ℝ}
     funext c l
     exact sum_cholInf_mul_eq_dotProduct B (hσ l l.2) c
   have hF1 : Measurable fun (c : ℕ → ℝ) (l : ℕ) =>
-      ∑ k ∈ range (e l + 1), cholInf A (e l) k * c k :=
-    measurable_pi_iff.2 fun l => Finset.measurable_sum _ fun k _ =>
-      measurable_const.mul (measurable_pi_apply k)
+      ∑ k ∈ range (e l + 1), cholInf A (e l) k * c k := by fun_prop
   have hF2 : Measurable fun (c : ℕ → ℝ) (l : ℕ) =>
-      ∑ k ∈ range (l + 1), cholInf (fun a b => A (e a) (e b)) l k * c k :=
-    measurable_pi_iff.2 fun l => Finset.measurable_sum _ fun k _ =>
-      measurable_const.mul (measurable_pi_apply k)
+      ∑ k ∈ range (l + 1), cholInf (fun a b => A (e a) (e b)) l k * c k := by fun_prop
   have hrI : Measurable (I.restrict : (ℕ → ℝ) → (I → ℝ)) := by fun_prop
   have hG : ∀ a : I → Fin N → ℝ, Measurable fun (ζ : Fin N → ℝ) (l : I) => a l ⬝ᵥ ζ := fun a =>
     measurable_pi_iff.2 fun l => by simp only [dotProduct]; fun_prop
@@ -131,7 +128,7 @@ theorem map_cholInf_comp_equiv {A : ℕ → ℕ → ℝ}
   beta_reduce
   rw [Measure.map_map hrI hF2, Measure.map_map hrI hF1, h2,
     hfac A e (fun l hl => (hlt l hl).2),
-    ← Measure.map_map (hG _) hr.measurable, ← Measure.map_map (hG _) hr.measurable, hr.map_eq]
+    (hr.identDistrib_comp (hG _)).map_eq, (hr.identDistrib_comp (hG _)).map_eq]
   refine (map_dotProduct_eq_of_gram_eq _ _ fun p q => ?_).symm
   have h1 := sum_cholInf_mul_eq hA (e p) (e q) N ((min_le_left _ _).trans_lt (hlt p p.2).2)
   have h2 := sum_cholInf_mul_eq (A := fun a b => A (e a) (e b)) hA' p q N

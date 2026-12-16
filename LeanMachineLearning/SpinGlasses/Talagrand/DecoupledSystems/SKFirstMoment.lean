@@ -481,12 +481,11 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
     simp only [x, y]
     ring
   -- integrability of `log Z_N`
-  have hint : Integrable (fun g => Real.log (∑ σ : Fin N → ℤˣ, Real.exp (y σ g + H σ))) P := by
-    simpa only [one_mul] using integrable_log_sum_exp (μ := P) (β := 1)
-      (H := fun g σ => y σ g + H σ) fun σ => by
-        simp only [hyc]
-        exact ((hasGaussianLaw_dotProduct_family (A := Unit) fun _ => β • c σ).eval ()).integrable
-          |>.add (integrable_const _)
+  have hint : Integrable (fun g => Real.log (∑ σ : Fin N → ℤˣ, Real.exp (y σ g + H σ))) P :=
+    integrable_log_sum_exp fun σ => by
+      simp only [hyc]
+      exact ((hasGaussianLaw_dotProduct_family (A := Unit) fun _ => β • c σ).eval ()).integrable
+        |>.add (integrable_const _)
   have hd := hasDerivAt_sk_free_energy_beta hN h β hint
   refine hd.congr_deriv ?_
   -- Gaussian integration by parts for the Gibbs average of `u_σ`

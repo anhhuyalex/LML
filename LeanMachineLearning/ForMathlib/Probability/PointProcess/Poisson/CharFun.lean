@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 import Mathlib.Probability.Independence.Integration
@@ -40,52 +40,15 @@ open scoped NNReal ENNReal
 
 namespace ProbabilityTheory
 
-variable {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω] {P : Measure Ω}
-  {ν : ℕ → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ℕ → ℝ≥0}
-  {B : ℕ → Ω → ℕ × (ℕ → S)}
+variable {ι S Ω : Type*} [Countable ι] [MeasurableSpace S] [MeasurableSpace Ω] {P : Measure Ω}
+  {ν : ι → Measure S} [∀ n, IsProbabilityMeasure (ν n)] {r : ι → ℝ≥0}
+  {B : ι → Ω → ℕ × (ℕ → S)}
 
-omit [∀ n, IsProbabilityMeasure (ν n)] in
-/-- The counting measure of blocks with the prescribed laws is an almost everywhere measurable
-random measure. -/
-theorem aemeasurable_poissonCountingMeasure_of_hasLaw
-    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P) :
-    AEMeasurable (fun ω => poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l))
-      P :=
-  measurable_poissonCountingMeasure.comp_aemeasurable
-    (f := fun ω n => B n ω) (aemeasurable_pi_iff.2 fun n => (hlaw n).aemeasurable)
-
-/-- Almost surely, a property that holds `Λ`-almost everywhere, where `Λ = ∑ₙ rₙ νₙ` is the
-intensity, holds almost everywhere for the counting measure of the Poisson process. -/
-theorem ae_ae_poissonCountingMeasure
-    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    {p : S → Prop} (hp : ∀ᵐ s ∂Measure.sum fun n => (r n : ℝ≥0∞) • ν n, p s) :
-    ∀ᵐ ω ∂P, ∀ᵐ s ∂poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l), p s := by
-  obtain ⟨t, hpt, ht, ht0⟩ := exists_measurable_superset_of_null hp
-  have h := lintegral_poissonCountingMeasure ν r hlaw (measurable_one.indicator ht)
-  simp only [lintegral_indicator_one ht, ht0] at h
-  have hm : AEMeasurable (fun ω => poissonCountingMeasure (fun n => (B n ω).1)
-      (fun n l => (B n ω).2 l) t) P :=
-    (Measure.measurable_coe ht).comp_aemeasurable
-      (aemeasurable_poissonCountingMeasure_of_hasLaw hlaw)
-  filter_upwards [(lintegral_eq_zero_iff' hm).1 h] with ω hω
-  exact measure_mono_null hpt hω
-
-/-- A measurable set of infinite intensity contains infinitely many points of the Poisson process,
-counted with multiplicity, almost surely. -/
-theorem ae_poissonCountingMeasure_apply_eq_top (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
-    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
-    {A : Set S} (hA : MeasurableSet A) (htop : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) A = ∞) :
-    ∀ᵐ ω ∂P, poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l) A = ∞ := by
-  have := hB.isProbabilityMeasure
-  have h := (iIndepFun_hasLaw_poissonCountingMeasure_apply ν r hBm hB hlaw rfl (fun _ => rfl)
-    (κ := Unit) (fun _ => hA) (Subsingleton.pairwise)).1 ()
-  simp only [htop, ↓reduceIte] at h
-  exact h.ae_eq_of_dirac
-
+omit [Countable ι] in
 /-- The integral of `f` against the counting measure is the sum over the blocks of the values of `f`
 at their points. -/
 theorem hasSum_integral_poissonCountingMeasure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] {N : ℕ → ℕ} {X : ℕ → ℕ → S} {f : S → E} (hf : StronglyMeasurable f)
+    [CompleteSpace E] {N : ι → ℕ} {X : ι → ℕ → S} {f : S → E} (hf : StronglyMeasurable f)
     (hi : Integrable f (poissonCountingMeasure N X)) :
     HasSum (fun n => ∑ l ∈ Finset.range (N n), f (X n l))
       (∫ s, f s ∂poissonCountingMeasure N X) := by
@@ -94,10 +57,11 @@ theorem hasSum_integral_poissonCountingMeasure {E : Type*} [NormedAddCommGroup E
   rw [integral_finsetSum_measure fun l _ => integrable_dirac' hf (by finiteness)]
   exact Finset.sum_congr rfl fun l _ => (integral_dirac' _ _ hf).symm
 
+omit [Countable ι] in
 /-- Deterministic step of the next theorem: if `min(‖f‖, 1)` has a finite integral for the counting
 measure, then `f` is integrable. Indeed `‖f‖ < 1` at all but finitely many points. -/
 theorem integrable_poissonCountingMeasure_of_lintegral_min {E : Type*} [NormedAddCommGroup E]
-    {N : ℕ → ℕ} {X : ℕ → ℕ → S} {f : S → E} (hf : StronglyMeasurable f)
+    {N : ι → ℕ} {X : ι → ℕ → S} {f : S → E} (hf : StronglyMeasurable f)
     (h : ∫⁻ s, ENNReal.ofReal (min ‖f s‖ 1) ∂poissonCountingMeasure N X ≠ ∞) :
     Integrable f (poissonCountingMeasure N X) := by
   refine ⟨hf.aestronglyMeasurable, ?_⟩
@@ -108,7 +72,7 @@ theorem integrable_poissonCountingMeasure_of_lintegral_min {E : Type*} [NormedAd
   have hmin := ENNReal.summable_toReal h
   simp only [ENNReal.toReal_ofReal (le_min (norm_nonneg _) zero_le_one)] at hmin
   have hlt := hmin.tendsto_cofinite_zero.eventually (gt_mem_nhds one_pos)
-  have hs : Summable fun q : {q : ℕ × ℕ // q.2 < N q.1} => ‖f (X q.1.1 q.1.2)‖ :=
+  have hs : Summable fun q : {q : ι × ℕ // q.2 < N q.1} => ‖f (X q.1.1 q.1.2)‖ :=
     hmin.congr_cofinite (hlt.mono fun q hq => min_eq_left ((min_lt_iff.1 hq).resolve_right
       (lt_irrefl _)).le)
   exact hs.tsum_ofReal_lt_top
@@ -138,6 +102,21 @@ theorem ae_integrable_poissonCountingMeasure {E : Type*} [NormedAddCommGroup E]
   filter_upwards [ae_lt_top' hm hig, ae_ae_poissonCountingMeasure hlaw hf.ae_eq_mk] with ω h1 h2
   exact (integrable_poissonCountingMeasure_of_lintegral_min hg h1.ne).congr
     (h2.mono fun _ h => h.symm)
+
+/-- If `min(‖f‖, 1)` is integrable for the intensity, then almost surely the values of `f` at the
+points of the Poisson process are absolutely summable over the index set of the points. The blocks
+need not be independent. -/
+theorem ae_summable_norm_poissonBlocks {E : Type*} [NormedAddCommGroup E]
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    {f : S → E} (hf : StronglyMeasurable f)
+    (hi : Integrable (fun s => min ‖f s‖ 1) (Measure.sum fun n => (r n : ℝ≥0∞) • ν n)) :
+    ∀ᵐ ω ∂P, Summable
+      fun q : {q : ι × ℕ // q.2 < (B q.1 ω).1} => ‖f ((B q.1.1 ω).2 q.1.2)‖ := by
+  filter_upwards [ae_integrable_poissonCountingMeasure hlaw hf.aestronglyMeasurable hi] with ω hω
+  have h := hω.2
+  rw [hasFiniteIntegral_iff_norm,
+    lintegral_poissonCountingMeasure_eq_tsum _ _ hf.norm.measurable.ennreal_ofReal] at h
+  simpa [ENNReal.toReal_ofReal (norm_nonneg _)] using ENNReal.summable_toReal h.ne
 
 /-- `|e^{ix} - 1| ≤ 2 min(|x|, 1)`. -/
 private lemma norm_cexp_mul_I_sub_one_le (x : ℝ) :
@@ -192,31 +171,33 @@ private lemma integral_cexp_integral_of_measurable (hB : iIndepFun B P)
   have hexp : Integrable (fun s => Complex.exp (f s * Complex.I) - 1)
       (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) :=
     (hi.const_mul 2).mono' (by fun_prop) (ae_of_all _ fun s => norm_cexp_mul_I_sub_one_le _)
-  -- the partial sums over the first `K` blocks
-  have hpart : ∀ K : ℕ, ∫ ω, Complex.exp (((∑ n ∈ Finset.range K, T (B n ω) : ℝ) : ℂ) *
-      Complex.I) ∂P = Complex.exp (∑ n ∈ Finset.range K,
+  -- the partial sums over a finite set `K` of blocks
+  have hpart : ∀ K : Finset ι, ∫ ω, Complex.exp (((∑ n ∈ K, T (B n ω) : ℝ) : ℂ) *
+      Complex.I) ∂P = Complex.exp (∑ n ∈ K,
         ∫ s, (Complex.exp (f s * Complex.I) - 1) ∂((r n : ℝ≥0∞) • ν n)) := fun K => by
     have hind := (hB.comp (fun _ q => Complex.exp (T q * Complex.I))
-      fun _ => by fun_prop).precomp (Fin.val_injective (n := K))
+      fun _ => by fun_prop).precomp (Subtype.val_injective (p := (· ∈ K)))
     have h := hind.integral_fun_prod_eq_prod_integral fun n =>
       (by have := hTB n; fun_prop : AEMeasurable (fun ω => Complex.exp (T (B n ω) * Complex.I)) P
         ).aestronglyMeasurable
     simp only [Function.comp_apply, T, integral_cexp_sum_block (hlaw _) hf] at h
-    rw [Finset.sum_range, Complex.exp_sum, ← h]
+    rw [← Finset.sum_coe_sort K, Complex.exp_sum, ← h]
     refine integral_congr_ae (ae_of_all _ fun ω => ?_)
     simp only [T]
-    rw [← Complex.exp_sum, Finset.sum_range, Complex.ofReal_sum, Finset.sum_mul]
-  have hL := tendsto_integral_of_dominated_convergence (μ := P) (fun _ => (1 : ℝ))
-    (F := fun K ω => Complex.exp (((∑ n ∈ Finset.range K, T (B n ω) : ℝ) : ℂ) * Complex.I))
-    (fun K => (by fun_prop : AEMeasurable (fun ω => Complex.exp
-      (((∑ n ∈ Finset.range K, T (B n ω) : ℝ) : ℂ) * Complex.I)) P).aestronglyMeasurable)
-    (integrable_const _) (fun K => ae_of_all _ fun ω => (Complex.norm_exp_ofReal_mul_I _).le)
+    rw [← Complex.exp_sum, ← Finset.sum_coe_sort K, Complex.ofReal_sum, Finset.sum_mul]
+  have hL := tendsto_integral_filter_of_dominated_convergence (μ := P) (l := atTop)
+    (fun _ => (1 : ℝ))
+    (F := fun (K : Finset ι) ω => Complex.exp (((∑ n ∈ K, T (B n ω) : ℝ) : ℂ) * Complex.I))
+    (.of_forall fun K => (by fun_prop : AEMeasurable (fun ω => Complex.exp
+      (((∑ n ∈ K, T (B n ω) : ℝ) : ℂ) * Complex.I)) P).aestronglyMeasurable)
+    (.of_forall fun K => ae_of_all _ fun ω => (Complex.norm_exp_ofReal_mul_I _).le)
+    (integrable_const _)
     ((ae_integrable_poissonCountingMeasure hlaw hf.aestronglyMeasurable hi).mono fun ω hω =>
       ((by fun_prop : Continuous fun x : ℝ => Complex.exp (x * Complex.I)).tendsto _).comp
-        (hasSum_integral_poissonCountingMeasure hf.stronglyMeasurable hω).tendsto_sum_nat)
+        (hasSum_integral_poissonCountingMeasure hf.stronglyMeasurable hω))
   refine tendsto_nhds_unique hL ?_
   simp_rw [hpart]
-  exact (Complex.continuous_exp.tendsto _).comp (hasSum_integral_measure hexp).tendsto_sum_nat
+  exact (Complex.continuous_exp.tendsto _).comp (hasSum_integral_measure hexp)
 
 /-- **Characteristic function of a Poisson sum (Campbell's theorem).** Let `M` be the counting
 measure of a Poisson process with intensity `Λ = ∑ₙ rₙ νₙ`, and let `f` be a real function such

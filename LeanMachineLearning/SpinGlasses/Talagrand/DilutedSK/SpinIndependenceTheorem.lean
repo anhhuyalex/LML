@@ -180,7 +180,7 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (
       _ ≤ D := Finset.single_le_sum (f := fun a' => ∑ s', Dg a' s')
           (fun a' _ => Finset.sum_nonneg fun s' _ => hDg0 a' s') (Finset.mem_univ a)
   have hU'b : ∀ a x, |U' a x| ≤ D ^ Fintype.card S := fun a x =>
-    abs_prod_le_pow_card_of_abs_le (f := g a) (fun s y => (hDg1 a s y).trans (hDle a s)) x
+    Finset.univ.abs_prod_le_pow_card fun s _ => (hDg1 a s _).trans (hDle a s)
   obtain ⟨P', hP'⟩ := MvPolynomial.exists_eval_comp_linear PV c
   obtain ⟨K', hK'0, hK'⟩ := exists_abs_coupledAverage_sub_decoupledAverage_eval_le hp hθm hθc hA hθ0
     ν hM hw (f := g) (D := D) (fun a s => (hg a s).of_le (by norm_cast))

@@ -261,8 +261,8 @@ theorem sum_skVectorCavityFeature_new_mul (ξ : α → D → ℝ) (N : ℕ) (β 
         skVectorCavityFeature ξ N β (.inl (.inr i)) y =
       β ^ 2 * ∑ u, ∑ v, ξ (x (Fin.last N)) u * ξ (y (Fin.last N)) v *
         skVectorCavityOverlap ξ N x y u v := by
-  have hc : (Real.sqrt ((N : ℝ) + 1))⁻¹ * (Real.sqrt ((N : ℝ) + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ := by
-    rw [← mul_inv, Real.mul_self_sqrt (by positivity)]
+  have hc : (Real.sqrt ((N : ℝ) + 1))⁻¹ * (Real.sqrt ((N : ℝ) + 1))⁻¹ = ((N : ℝ) + 1)⁻¹ :=
+    Real.inv_sqrt_mul_self (by positivity)
   simp only [skVectorCavityFeature, skVectorCavityOverlap]
   have h1 : ∀ i : Fin N, (Real.sqrt ((N : ℝ) + 1))⁻¹ * β *
       (∑ u, ξ (x (Fin.last N)) u * ξ (x i.castSucc) u) *
