@@ -63,7 +63,7 @@ variable {ι Ω T : Type*} [Countable ι] [MeasurableSpace Ω] [MeasurableSpace 
   {τ : Measure T} [IsProbabilityMeasure τ] {B : ι → Ω → ℕ × (ℕ → ℝ)} {Y : ℕ → Ω → T}
 
 /-- The independence and the laws that are contained in the hypothesis `h` of this file. -/
-private theorem blocks_and_marks_of_hasLaw
+theorem blocks_and_marks_of_hasLaw
     (h : HasLaw (fun ω => ((fun k => B k ω), fun n => Y n ω))
       ((Measure.infinitePi fun k => Po(r k).prod (Measure.infinitePi fun _ : ℕ => ν k)).prod
         (Measure.infinitePi fun _ : ℕ => τ)) P) :

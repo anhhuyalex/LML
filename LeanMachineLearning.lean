@@ -747,9 +747,11 @@ public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDir
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.PowerMap
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedAtoms
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedMarks
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedMarksPermutation
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.ReplicaIntegrals
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Superposition
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.RankedSequenceLaw
 public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
@@ -772,6 +774,7 @@ public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OpenUnionBalls
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
+public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
 public import LeanMachineLearning.ForMathlib.Topology.Order.MonotoneTendstoOfRat
 public import LeanMachineLearning.ForMathlib.Topology.Order.Sandwich
 public import LeanMachineLearning.ForMathlib.Topology.SubseqTendsto
@@ -1015,8 +1018,8 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.Aizenm
 public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.AsymptoticGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.OverlapExchangeability
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeInvariance
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeLeafPermutation
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeRealInvariance
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeReplicaLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Coalescent.CascadeCoalescent
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeIdentities
@@ -1032,7 +1035,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGaus
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGeometry
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGibbsAverage
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGibbsReal
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeReplicaSum
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadePermutation
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeTree
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.GaussianIBPRandomWeights
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration

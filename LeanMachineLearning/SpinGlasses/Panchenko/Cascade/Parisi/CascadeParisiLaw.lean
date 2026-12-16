@@ -26,15 +26,6 @@ namespace SpinGlasses
 
 variable {Ξ : Type*} [MeasurableSpace Ξ]
 
-/-- Prepending is jointly measurable, for dependent tuples. -/
-theorem measurable_fin_cons_pair {l : ℕ} {α : Fin (l + 1) → Type*}
-    [∀ i, MeasurableSpace (α i)] :
-    Measurable fun p : α 0 × (∀ i : Fin l, α i.succ) => (Fin.cons p.1 p.2 : ∀ i, α i) := by
-  refine measurable_pi_iff.2 fun i => ?_
-  cases i using Fin.cases with
-  | zero => simp only [Fin.cons_zero]; exact measurable_fst
-  | succ j => simp only [Fin.cons_succ]; exact (measurable_pi_apply j).comp measurable_snd
-
 /-- The root step applied to the vertex data model. -/
 theorem identDistrib_cascadeMarkedSum_of_rootStep {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {r : ℕ} {ζ₀ : ℝ} (hζ0 : 0 < ζ₀) (hζ1 : ζ₀ < 1)

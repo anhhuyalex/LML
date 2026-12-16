@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGaussianField
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 
@@ -52,7 +53,7 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
 
 /-- **The tilted total mass is almost surely positive and finite.** The total mass
 `∑_α w_α exp (t g(α))` has, up to the constant `exp (-t²/2 ∑ σᵢ² ζᵢ)`, the law of the untilted
-total mass (Bolthausen--Sznitman invariance of the replica sums for one replica). -/
+total mass, by the random permutation of the leaves of Theorem 2.11. -/
 theorem ae_tiltedMass_pos_finite (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
     (hmono : StrictMono ζ)
     (hmu : ∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k)
@@ -67,57 +68,27 @@ theorem ae_tiltedMass_pos_finite (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 
         ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i))) ≠ 0 ∧
       (∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α *
         ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i))) ≠ ∞ := by
-  have h := identDistrib_cascadeReplicaSum_tilt (P := P) r ζ σ t hζ0 hζ1 nu rate hmu 𝔡 h𝔡 D hDm
-    hD hDlaw (X := Fin 1 → Fin 1 → Fin (r + 1)) (fun _ => Fin 1) (fun P l l' => (P l l').val)
-    (fun _ _ _ => fun _ => 1) fun _ _ _ => measurable_const
-  have hΨm : Measurable fun z : (Fin 1 → Fin 1 → Fin (r + 1)) → ℝ≥0∞ => ∑ P, z P :=
-    Finset.measurable_sum _ fun P _ => measurable_pi_apply P
-  have h2 := h.comp hΨm
-  have key : ∀ (ω : Ω) (t' : ℝ), ∑ P : Fin 1 → Fin 1 → Fin (r + 1), cascadeReplicaSum r
-      (fun l l' => (P l l').val) (fun l i => tiltTest (t' * σ i) (ζ i) (fun _ => 1))
-      (fun v => D v ω) = ENNReal.ofReal (Real.exp (-(t' ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i))) *
-      ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α *
-        ENNReal.ofReal (Real.exp (t' * ∑ i : Fin r, σ i * leafLabel (lab ω) α i)) := by
-    intro ω t'
-    have e := sum_replicaSum_tilt_pattern r 1 σ ζ t' (fun _ _ _ => 1) (u ω) (lab ω) (fun _ => 1)
-    simp only [one_mul, Finset.prod_const_one, mul_one, pow_one] at e
-    rw [ENNReal.tsum_pi_prod fun _ α => cascadeBranchWeight (u ω) α *
-      ENNReal.ofReal (Real.exp (t' * ∑ i : Fin r, σ i * leafLabel (lab ω) α i))] at e
-    simp only [Finset.univ_unique, Finset.prod_singleton] at e
-    subst hu hlab
-    exact e
-  have key0 : ∀ ω, ∑ P : Fin 1 → Fin 1 → Fin (r + 1), cascadeReplicaSum r
-      (fun l l' => (P l l').val) (fun l i => fun _ => (1 : ℝ≥0∞)) (fun v => D v ω) =
-      ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α := fun ω => by
-    have := key ω 0
-    simp only [zero_mul, tiltTest_zero, Real.exp_zero, ENNReal.ofReal_one, mul_one, one_mul,
-      ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, neg_zero, zero_div] at this
-    exact this
-  have hc0 : ENNReal.ofReal (Real.exp (-(t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i))) ≠ 0 := by
-    simp [Real.exp_pos]
-  have hct : ENNReal.ofReal (Real.exp (-(t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i))) ≠ ∞ :=
-    ENNReal.ofReal_ne_top
-  have hae := ae_cascadeMass_pos_finite r ζ nu rate 𝔡 D u hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu
-  have hident : IdentDistrib (fun ω => ENNReal.ofReal (Real.exp (-(t ^ 2 / 2 *
-      ∑ i : Fin r, σ i ^ 2 * ζ i))) * ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α *
-        ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i)))
-      (fun ω => ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α) P P := by
-    have h3 : IdentDistrib (fun ω => ∑ P : Fin 1 → Fin 1 → Fin (r + 1), cascadeReplicaSum r
-        (fun l l' => (P l l').val) (fun l i => tiltTest (t * σ i) (ζ i) (fun _ => 1))
-        (fun v => D v ω)) (fun ω => ∑ P : Fin 1 → Fin 1 → Fin (r + 1), cascadeReplicaSum r
-        (fun l l' => (P l l').val) (fun l i => fun _ => (1 : ℝ≥0∞)) (fun v => D v ω)) P P := h2
-    simp_rw [key, key0] at h3
-    exact h3
-  have hnull : ∀ x : ℝ≥0∞, (∀ᵐ ω ∂P, ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α ≠ x) →
-      ∀ᵐ ω ∂P, ENNReal.ofReal (Real.exp (-(t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i))) *
-        ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α *
-        ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i)) ≠ x :=
-    fun x hx => hident.symm.ae_snd (measurableSet_singleton x).compl hx
-  have hae' : (∀ᵐ ω ∂P, ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α ≠ 0) ∧
-      ∀ᵐ ω ∂P, ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α ≠ ∞ := by
-    exact ⟨hae.mono fun ω h => h.1, hae.mono fun ω h => h.2.ne⟩
-  filter_upwards [hnull 0 hae'.1, hnull ∞ hae'.2] with ω h0 h1
-  refine ⟨fun h => h0 (by rw [h, mul_zero]), fun h => h1 (by rw [h, ENNReal.mul_top hc0])⟩
+  obtain ⟨π, -, -, hπ⟩ := exists_perm_identDistrib_cascadeBranchWeight_tilt r h𝔡 hDm hD hDlaw
+    hu hlab hζ0 hζ1 hmu σ t
+  have hident := hπ.comp (u := fun x : (Fin r → ℕ) → ℝ≥0∞ × (Fin r → ℝ) => ∑' α, (x α).1)
+    (.tsum fun α => by fun_prop)
+  have hsum : ∀ ω, ∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) (π ω α) * ENNReal.ofReal (Real.exp
+      (t * ∑ i : Fin r, σ i * leafLabel (lab ω) (π ω α) i -
+        t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i)) =
+      (∑' α : Fin r → ℕ, cascadeBranchWeight (u ω) α *
+        ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) α i))) *
+        ENNReal.ofReal (Real.exp (-(t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i))) := fun ω => by
+    rw [← ENNReal.tsum_mul_right, ← (π ω).tsum_eq]
+    refine tsum_congr fun α => ?_
+    rw [mul_assoc, ← ENNReal.ofReal_mul (Real.exp_pos _).le, ← Real.exp_add, sub_eq_add_neg]
+  have hae := hident.symm.ae_snd (p := fun x => x ≠ 0 ∧ x ≠ ∞)
+    ((measurableSet_singleton 0).compl.inter (measurableSet_singleton ∞).compl)
+    ((ae_cascadeMass_pos_finite r ζ nu rate 𝔡 D u hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu).mono
+      fun ω h => ⟨h.1, h.2.ne⟩)
+  filter_upwards [hae] with ω hω
+  simp only [Function.comp_apply, hsum] at hω
+  exact ⟨fun h => hω.1 (by rw [h, zero_mul]), fun h => hω.2 (by
+    rw [h, ENNReal.top_mul (by simp [Real.exp_pos])])⟩
 
 /-- The weights `w_α exp (t g(α))` are almost surely nonnegative, summable, with a nonzero sum. -/
 theorem ae_cascadeWeights_good (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)

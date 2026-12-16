@@ -98,7 +98,6 @@ theorem GhirlandaGuerra.measure_mem_inter_le_exp_mul {κ : Kernel Ω (ℕ → X)
       ENNReal.ofReal (Real.exp (t * Λ.real {R | R 0 1 ∈ S})) * (P ⊗ₘ κ)
         {w | (fun p : {p : Fin n × Fin n // p.1 ≠ p.2} => K (w.2 p.1.1) (w.2 p.1.2)) ∈ D ∧
           (G w.1).real {y | K (w.2 k) y ∈ S} ≤ Real.exp (-t) * (p / (1 - p))} := by
-  classical
   let η : Kernel (Ω × (ℕ → X)) X := ⟨fun w => G w.1, hG.comp measurable_fst⟩
   have hη : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G w.1))⟩
   let f : Fin n → E → ℝ := fun j => if j = k then S.indicator fun _ => t else 0

@@ -104,6 +104,46 @@ theorem prefixOverlap_cons {r : ℕ} (n n' : ι) (β β' : Fin r → ι) :
     refine Nat.findGreatest_eq_zero_iff.2 fun p hp hpr hP => h ?_
     simpa using hP 0 hp
 
+/-- The first `k + 1` coordinates of `cons n β` are `n` followed by the first `k` of `β`, for
+tuples in any type. -/
+theorem take_succ_cons {α : Type*} {r : ℕ} (n : α) (β : Fin r → α) (k : ℕ) (hk' : k ≤ r) :
+    Fin.take (k + 1) (Nat.succ_le_succ hk') (Fin.cons n β : Fin (r + 1) → α) =
+      Fin.cons n (Fin.take k hk' β) := by
+  funext j
+  cases j using Fin.cases with
+  | zero => simp [Fin.take, Fin.cons]
+  | succ i => simp [Fin.take, Fin.cons, Fin.castLE]
+
+/-- The label of the child `α i` of the vertex `α|_i`. -/
+def leafLabel {V T : Type*} {r : ℕ} (lab : (p : ℕ) → (Fin p → V) → V → T) (α : Fin r → V)
+    (i : Fin r) : T :=
+  lab i (Fin.take i i.isLt.le α) (α i)
+
+/-- The defining formula of `leafLabel`, for rewriting. -/
+theorem leafLabel_def {V T : Type*} {r : ℕ} (lab : (p : ℕ) → (Fin p → V) → V → T) (α : Fin r → V)
+    (i : Fin r) : leafLabel lab α i = lab i (Fin.take i i.isLt.le α) (α i) := rfl
+
+/-- The label of the root child on a path through it. -/
+@[simp] theorem leafLabel_cons_zero {V T : Type*} {r : ℕ} (lab : (p : ℕ) → (Fin p → V) → V → T)
+    (n : V) (β : Fin r → V) :
+    leafLabel lab (Fin.cons n β : Fin (r + 1) → V) 0 = lab 0 (fun i => i.elim0) n :=
+  congrArg (fun γ : Fin 0 → V => lab 0 γ n) (Subsingleton.elim _ _)
+
+/-- The labels below the root child are the labels of the subtree. -/
+theorem leafLabel_cons_succ {V T : Type*} {r : ℕ} (lab : (p : ℕ) → (Fin p → V) → V → T) (n : V)
+    (β : Fin r → V) (i : Fin r) :
+    leafLabel lab (Fin.cons n β : Fin (r + 1) → V) i.succ =
+      leafLabel (fun p γ k => lab (p + 1) (Fin.cons n γ) k) β i :=
+  congrArg (fun γ : Fin (i + 1) → V => lab (i + 1) γ (β i)) (take_succ_cons n β i i.isLt.le)
+
+/-- The labels on a path through the child `n` of the root: the label of `n`, followed by the labels
+in the subtree below `n`. -/
+theorem leafLabel_cons {V T : Type*} {r : ℕ} (lab : (p : ℕ) → (Fin p → V) → V → T) (n : V)
+    (β : Fin r → V) :
+    leafLabel lab (Fin.cons n β : Fin (r + 1) → V) = Fin.cons (lab 0 (fun i => i.elim0) n)
+      (leafLabel (fun p γ k => lab (p + 1) (Fin.cons n γ) k) β) :=
+  funext <| Fin.cases (leafLabel_cons_zero lab n β) (leafLabel_cons_succ lab n β)
+
 /-- Branch products with one multiplier for each parent and child label. -/
 noncomputable def cascadeBranchWeight (u : (p : ℕ) → (Fin p → V) → V → ENNReal)
     {r : ℕ} (α : Fin r → V) : ENNReal :=
@@ -145,26 +185,9 @@ theorem cascadeBranchWeight_cons
     cascadeBranchWeight u (Fin.cons n β) =
       u 0 (fun i : Fin 0 => i.elim0) n *
         cascadeBranchWeight (fun p γ m => u (p + 1) (Fin.cons n γ) m) β := by
-  simp only [cascadeBranchWeight_def]
-  rw [Fin.prod_univ_succ]
-  simp only [Fin.val_zero, Fin.cons_zero]
-  refine congrArg₂ (· * ·) (by congr 1; funext i; exact i.elim0) ?_
-  refine Finset.prod_congr rfl fun i _ => ?_
-  congr 1
-  · funext j
-    cases j using Fin.cases with
-    | zero => simp [Fin.take, Fin.cons]
-    | succ k => simp [Fin.take, Fin.cons, Fin.castLE]
-
-/-- The first `k + 1` coordinates of `cons n β` are `n` followed by the first `k` of `β`, for
-tuples in any type. -/
-theorem take_succ_cons {α : Type*} {r : ℕ} (n : α) (β : Fin r → α) (k : ℕ) (hk' : k ≤ r) :
-    Fin.take (k + 1) (Nat.succ_le_succ hk') (Fin.cons n β : Fin (r + 1) → α) =
-      Fin.cons n (Fin.take k hk' β) := by
-  funext j
-  cases j using Fin.cases with
-  | zero => simp [Fin.take, Fin.cons]
-  | succ i => simp [Fin.take, Fin.cons, Fin.castLE]
+  simp only [cascadeBranchWeight_def, ← leafLabel_def, Fin.prod_univ_succ, leafLabel_cons_zero,
+    leafLabel_cons_succ]
+  rfl
 
 /-- The first-level total is the root-child-weighted sum of subtree totals. -/
 theorem tsum_cascadeBranchWeight_cons

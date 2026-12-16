@@ -6708,18 +6708,21 @@ either. Lean assumes $\zeta>0$ only; for
 $\zeta\ge1$ the sums of the points are infinite and the averages are $0$ by convention, so the theorem has
 content only for $\zeta<1$.
 
-\emph{Not formalized.} The equalities in law (2.24) and (2.26) of sequences of ranked points together with
-their marks. The equality of the laws of the two \emph{sets} of marked ranked points is
-Theorem~\ref{thm:sg:pd-ranked-marks}(2), and the equality in law of all replica sums is
-Theorem~\ref{thm:sg:bs-ranked-replica}.
+\emph{The sequences (2.24) and (2.26).} They are proved in Theorem~\ref{thm:sg:pd-marks-permutation}, for general marks.
+The book does not explain why the equality of the laws of the two \emph{sets} of points gives the equality of the laws of
+the two ranked \emph{sequences}. This is Theorem~\ref{thm:sg:ranked-sequence-law}. It holds for points of any measurable
+space. The book needs that the new points are distinct; in Lean this follows from the equality of the laws. The
+equality in law of all replica sums is Theorem~\ref{thm:sg:bs-ranked-replica}.
 \end{remark}
 
 \subsection{Marks attached to the ranks}\label{sec:sg:pd-ranked}
 
 The book numbers the points by their rank, $u_0>u_1>\dots$, and gives the mark $Y_n$ to $u_n$. The theorems above
 give the marks to the points of the blocks. This subsection shows that both constructions produce the same Poisson
-process. Formalized in \texttt{ForMathlib/Probability/PointProcess/PoissonDirichlet/RankedAtoms.lean} and
-\texttt{RankedMarks.lean}.
+process. It also proves that the sequence of the ranked points with their marks is invariant in law under a change of
+the points and a random permutation. Formalized in \texttt{ForMathlib/Probability/PointProcess/RankedSequenceLaw.lean}
+and, in the folder \texttt{PoissonDirichlet/} next to it, \texttt{RankedAtoms.lean}, \texttt{RankedMarks.lean} and
+\texttt{RankedMarksPermutation.lean}.
 
 \begin{lemma}[Ranking the points, and independence of the construction]\label{lem:sg:pd-rank-transport}
   \lean{MeasureTheory.ncard_superlevel_lt_of_lt,
@@ -6828,6 +6831,80 @@ configuration is not needed.
 (2) By (1) the right side is a Poisson process with mean measure $\mu_\zeta\otimes\tau$, and the left side is its image
 under $(u,y)\mapsto(uX(y),\Psi(y))$. Apply Theorem~\ref{thm:sg:pd-marking}(2), where $\widetilde\tau=\tau$ by
 hypothesis.
+\end{proof}
+
+\begin{theorem}[A point process determines its ranked points]\label{thm:sg:ranked-sequence-law}
+  \lean{exists_countable_forall_lt_exists_le_lt,
+        MeasureTheory.exists_equiv_strictAnti,
+        MeasureTheory.iSup_sum_dirac_inter_eq_sum_indicator,
+        MeasureTheory.exists_measurableSet_sum_dirac_mem_iff,
+        ProbabilityTheory.identDistrib_of_identDistrib_sum_dirac,
+        ProbabilityTheory.exists_equiv_identDistrib_of_identDistrib_sum_dirac}
+  \leanok
+  \uses{lem:sg:pd-rank-transport}
+\pansource{Section~2.2, the step from (2.23) to (2.24)}
+Let $S$ be a measurable space and let $h:S\to E$ be a measurable function with values in a linear order $E$ with a
+countable base. Let $z'_0,z'_1,\dots$ be random points of $S$ such that $h(z'_0)>h(z'_1)>\dots$ almost surely.
+\begin{enumerate}
+\item If $z_0,z_1,\dots$ are random points with the same property and
+$\sum_n\delta_{z_n}\overset d=\sum_n\delta_{z'_n}$, then $(z_n)_n\overset d=(z'_n)_n$.
+\item Let $(z_a)_{a\in A}$ be random points with a countable infinite index set $A$ such that almost surely
+$\{b:h(z_b)\ge h(z_a)\}$ is finite for every $a$. If $\sum_a\delta_{z_a}\overset d=\sum_n\delta_{z'_n}$, there is a
+random bijection $\pi:\mathbb N\to A$, with $\{\pi(n)=a\}$ measurable for all $n$ and $a$, such that
+$h(z_{\pi(0)})>h(z_{\pi(1)})>\dots$ almost surely and $(z_{\pi(n)})_n\overset d=(z'_n)_n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Choose a countable set $D\subseteq E$ such that for all $a<b$ in $E$ some $q\in D$ satisfies $a\le q<b$. Let
+$N=\sum_n\delta_{z_n}$ for points with decreasing heights. If $N(h>q)=n$, the points above $q$ are
+$z_0,\dots,z_{n-1}$, so for measurable $A\subseteq S$
+\[
+ N(\{h>q\}\cap A)=\#\{k<n:z_k\in A\}=:c_n(A).
+\]
+For $n\ge1$ some $q\in D$ is of this kind. So $c_n(A)$ is a measurable function of $N$, and $z_n\in A$ is equivalent to
+$c_{n+1}(A)>c_n(A)$. Hence every event for the sequence $(z_n)_n$ is an event for $N$, and the law of $N$ determines its
+probability.
+
+(2) Almost surely, for every $n\ge1$ some $q\in D$ satisfies $N(h>q)=n$: this is an event for the point process, and it
+holds for the points $z'_n$. If two points $z_a,z_b$, $a\ne b$, had the same height, consider the number $k\ge2$ of points
+that are at least as high. No threshold would have exactly $k-1$ points above it. So the heights are distinct. By
+Lemma~\ref{lem:sg:pd-rank-transport}(1) the points can be ranked: $\pi^{-1}(a)$ is the number of points higher than $z_a$,
+which is measurable. Now apply (1) to the points $z_{\pi(n)}$.
+\end{proof}
+
+\begin{theorem}[The ranked points and weights with their marks]\label{thm:sg:pd-marks-permutation}
+  \lean{ProbabilityTheory.exists_perm_identDistrib_ranked_marks_map,
+        ProbabilityTheory.exists_perm_identDistrib_poissonDirichletWeight_marks_map,
+        ProbabilityTheory.exists_perm_identDistrib_poissonDirichletWeight_gaussian}
+  \leanok
+  \uses{thm:sg:ranked-sequence-law, thm:sg:pd-ranked-marks, thm:sg:pd-weights}
+\pansource{(2.24)--(2.26)}
+In the setting of Theorem~\ref{thm:sg:pd-ranked-marks}(2) let $v_n=u_n/\sum_mu_m$.
+\begin{enumerate}
+\item There is a random permutation $\pi$ of $\mathbb N$ that puts the numbers $u_nX(Y_n)$ in decreasing order, and
+\[
+ \big(u_{\pi(n)}X(Y_{\pi(n)}),\ \Psi(Y_{\pi(n)})\big)_{n\ge0}\ \overset d=\ (u_n,Y_n)_{n\ge0}.
+\]
+\item With the same $\pi$
+\[
+ \Big(\frac{v_{\pi(n)}X(Y_{\pi(n)})}{\sum_mv_mX(Y_m)},\ \Psi(Y_{\pi(n)})\Big)_{n\ge0}\ \overset d=\ (v_n,Y_n)_{n\ge0}.
+\]
+\item In particular, for independent standard Gaussian marks $g_n$ and $t\in\mathbb R$
+\[
+ \Big(\frac{v_{\pi(n)}\,e^{tg_{\pi(n)}}}{\sum_mv_m\,e^{tg_m}},\ g_{\pi(n)}-t\zeta\Big)_{n\ge0}\ \overset d=\
+ (v_n,g_n)_{n\ge0}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Theorem~\ref{thm:sg:pd-ranked-marks}(2) the two point processes have the same law. The points $u_nX(Y_n)$ are positive,
+and almost surely finitely many are above any $s>0$, because this holds for the points $u_n$. So
+Theorem~\ref{thm:sg:ranked-sequence-law}(2) applies with the first coordinate as the height.
+(2) Divide the first coordinates by their sum. The sum does not depend on the order of the points, and
+$v_nX(Y_n)/\sum_mv_mX(Y_m)=u_nX(Y_n)/\sum_mu_mX(Y_m)$.
+(3) Take $X(g)=e^{t(g-t\zeta/2)}$ and $\Psi(g)=g-t\zeta$. The factor $e^{-t^2\zeta/2}$ cancels in the quotient.
 \end{proof}
 
 \subsection{The Ghirlanda--Guerra identities for Poisson--Dirichlet weights}\label{sec:sg:pd-gg}
@@ -9173,11 +9250,11 @@ $\Lambda$ for the law of $R$ and $\langle\cdot\rangle$ for the average over the 
 \begin{lemma}[Integrating out one point of the sample]\label{lem:sg:gg-resample}
   \lean{MeasureTheory.measurePreserving_update_infinitePi,
         MeasureTheory.integral_infinitePi_apply_coord,
-        ProbabilityTheory.measurePreserving_update_compProd_infinitePi,
-        ProbabilityTheory.integral_compProd_infinitePi_apply_coord,
-        ProbabilityTheory.lintegral_compProd_infinitePi_apply_coord,
-        ProbabilityTheory.measure_compProd_infinitePi_apply_coord,
-        ProbabilityTheory.measure_inter_le_of_measure_update_mem_le}
+        MeasureTheory.measurePreserving_update_compProd_infinitePi,
+        MeasureTheory.integral_compProd_infinitePi_apply_coord,
+        MeasureTheory.lintegral_compProd_infinitePi_apply_coord,
+        MeasureTheory.measure_compProd_infinitePi_apply_coord,
+        MeasureTheory.measure_inter_le_of_measure_update_mem_le}
   \leanok
   \uses{def:sg:update}
 \pansource{used implicitly in Section~2.5}
@@ -9765,7 +9842,7 @@ $x^p\le1+x^q$.
 \end{proof}
 
 \begin{lemma}[Prepending a coordinate is measurable]\label{lem:sg:cons-measurable}
-  \lean{SpinGlasses.measurable_fin_cons_pair}
+  \lean{measurable_fin_cons_pair}
   \leanok
 For measurable spaces $\Xi_0,\dots,\Xi_l$ the map $(\theta,\theta')\mapsto(\theta,\theta')$ from
 $\Xi_0\times\prod_{i=1}^l\Xi_i$ to $\prod_{i=0}^l\Xi_i$ is measurable.

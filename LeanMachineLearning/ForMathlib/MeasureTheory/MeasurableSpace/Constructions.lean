@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 
 /-!
-# Lemmas about the product σ-algebra on a function space
+# Lemmas about the product σ-algebra and about countable index types
 
 ## Main statements
 
@@ -16,6 +16,9 @@ public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
   the comaps of the σ-algebras of the coordinates by the coordinates of `g`.
 * `MeasurableSpace.iSup_comap_restrictFin`: the σ-algebras of the projections of `ℕ → E` on the
   first `n` coordinates generate the product σ-algebra.
+* `measurable_fin_cons_pair`: prepending a coordinate to a tuple is measurable.
+* `Measurable.apply_countable_index`: a countable family of measurable functions, evaluated at a
+  measurable index, is measurable.
 -/
 
 @[expose] public section
@@ -54,3 +57,21 @@ lemma comap_pi_range {κ : Type*} (u : κ → δ) (Y : (a : δ) → α → X a) 
   rw [MeasurableSpace.comap_pi, iSup_range]
 
 end MeasurableSpace
+
+/-- Prepending is jointly measurable, for dependent tuples. -/
+theorem measurable_fin_cons_pair {l : ℕ} {α : Fin (l + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] :
+    Measurable fun p : α 0 × (∀ i : Fin l, α i.succ) => (Fin.cons p.1 p.2 : ∀ i, α i) := by
+  refine measurable_pi_iff.2 fun i => ?_
+  cases i using Fin.cases with
+  | zero => simp only [Fin.cons_zero]; exact measurable_fst
+  | succ j => simp only [Fin.cons_succ]; exact (measurable_pi_apply j).comp measurable_snd
+
+/-- If `f i` is measurable for every `i` in a countable type, and the index `n x` depends on `x` in
+a measurable way, then `x ↦ f (n x) x` is measurable. -/
+theorem Measurable.apply_countable_index {α β ι : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [Countable ι] [MeasurableSpace ι] [MeasurableSingletonClass ι] {f : ι → α → β}
+    (hf : ∀ i, Measurable (f i)) {n : α → ι} (hn : Measurable n) :
+    Measurable fun x => f (n x) x :=
+  (measurable_from_prod_countable_right (f := fun p : ι × α => f p.1 p.2) hf).comp
+    (hn.prodMk measurable_id)

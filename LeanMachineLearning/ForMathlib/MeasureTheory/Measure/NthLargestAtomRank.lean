@@ -104,6 +104,46 @@ theorem surjective_ncard_superlevel_lt {α β : Type*} [Infinite α] [LinearOrde
     exact (Set.finite_Iio k).subset hsub
   exact (Set.infinite_range_of_injective hrank) hfinite
 
+/-- An injective family in a linear order with finitely many terms above each of its terms has a
+decreasing enumeration. The position of a term is the number of larger terms. -/
+theorem exists_equiv_strictAnti {α β : Type*} [Infinite α] [LinearOrder β] {u : α → β}
+    (hu : Function.Injective u) (hfin : ∀ a, {b | u a ≤ u b}.Finite) :
+    ∃ e : ℕ ≃ α, StrictAnti (u ∘ e) ∧ ∀ a, e.symm a = {b | u a < u b}.ncard := by
+  let e := (Equiv.ofBijective _ ⟨injective_ncard_superlevel_lt hu hfin,
+    surjective_ncard_superlevel_lt hu hfin⟩).symm
+  have he : ∀ a, e.symm a = {b | u a < u b}.ncard := fun a => rfl
+  refine ⟨e, fun m n hmn => ?_, he⟩
+  by_contra! hle
+  rcases hle.eq_or_lt with h | h
+  · exact hmn.ne (e.injective (hu h))
+  · have := ncard_superlevel_lt_of_lt hfin h
+    rw [← he, ← he, e.symm_apply_apply, e.symm_apply_apply] at this
+    exact this.not_gt hmn
+
+/-- A family with finitely many terms above each of its terms is injective if, for every `n ≥ 1`,
+exactly `n` terms are above some threshold. -/
+theorem injective_of_forall_exists_encard_eq {α β : Type*} [LinearOrder β] {u : α → β}
+    (hfin : ∀ a, {b | u a ≤ u b}.Finite)
+    (hu : ∀ n : ℕ, ∃ q, {a | q < u a}.encard = (n + 1 : ℕ)) : Function.Injective u := by
+  intro a b hab
+  by_contra hne
+  let K := {c | u a ≤ u c}
+  have hK : ({a, b} : Set α) ⊆ K := by rintro c (rfl | rfl) <;> simp [K, hab]
+  have h2 : 2 ≤ K.ncard := ncard_pair hne ▸ ncard_le_ncard hK (hfin a)
+  obtain ⟨q, hq⟩ := hu (K.ncard - 2)
+  have hqf : {c | q < u c}.Finite := finite_of_encard_eq_coe hq
+  have hqn : {c | q < u c}.ncard = K.ncard - 2 + 1 := by rw [ncard, hq, ENat.toNat_natCast]
+  rcases lt_or_ge q (u a) with h | h
+  · have := ncard_le_ncard (show K ⊆ {c | q < u c} from fun c hc => h.trans_le hc) hqf
+    omega
+  · have hsub : {c | q < u c} ⊆ K \ {a, b} := fun c hc => ⟨h.trans (le_of_lt hc), by
+      rintro (rfl | rfl)
+      · exact (h.trans_lt hc).false
+      · exact (h.trans_lt (hc.trans_eq hab.symm)).false⟩
+    have := ncard_le_ncard hsub ((hfin a).subset sdiff_subset)
+    rw [ncard_sdiff hK (toFinite _), ncard_pair hne] at this
+    omega
+
 /-- The mass of a set under a sum of Dirac masses at the values of `u` counts the
 indices whose value lies in the set. -/
 theorem sum_dirac_apply {α β : Type*} [MeasurableSpace β] (u : α → β) {s : Set β}
@@ -116,6 +156,12 @@ theorem sum_dirac_apply {α β : Type*} [MeasurableSpace β] (u : α → β) {s 
   apply tsum_congr
   intro a
   simp [Set.indicator]
+
+/-- A sum of Dirac masses gives the mass `n` to a set if and only if `n` of the points are in it. -/
+theorem sum_dirac_apply_eq_natCast_iff {α β : Type*} [MeasurableSpace β] (u : α → β) {s : Set β}
+    (hs : MeasurableSet s) (n : ℕ) :
+    (Measure.sum fun a => Measure.dirac (u a)) s = n ↔ {a | u a ∈ s}.encard = n := by
+  rw [sum_dirac_apply u hs, ← ENat.toENNReal_coe, ENat.toENNReal_inj]
 
 /-- In a positive, summable, injective family, the point of rank `n` is exactly
 the `n`-th largest atom of its counting measure. -/

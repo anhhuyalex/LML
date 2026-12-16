@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeReplicaLaw
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeLeafPermutation
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGibbsAverage
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IndepFstSndInfinitePi
 
@@ -15,9 +15,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.IndepFstSn
 The Gibbs average `⟨·⟩_t` of the Ruelle probability cascade with vertex data `D` for the Gaussian
 field `g(α) = ∑ᵢ σᵢ (label of α at level i)`, tilted by `exp (t g)`. Lemma 2.5 of Panchenko says
 that the tilt, compensated by the shift `g ↦ g - t b`, does not change the expected Gibbs average of
-a function of the overlaps and of the field. It is deduced here, for every nonnegative measurable
-function of the overlaps and of the single labels, from the equality in law of replica sums
-(`identDistrib_cascadeReplicaSum_tilt`). The real-valued form is in `CascadeRealInvariance.lean`.
+a function of the overlaps and of the field. As in the book, it is deduced here from the random
+permutation of the leaves of Theorem 2.11 (`exists_perm_identDistrib_cascadeBranchWeight_tilt`), for
+every nonnegative measurable function of the overlaps and of the single labels. The real-valued form
+is in `CascadeRealInvariance.lean`.
 -/
 
 @[expose] public section
@@ -112,56 +113,64 @@ variable (hζ0 : ∀ p, 0 < ζ p) (hζ1 : ∀ p, ζ p < 1)
 
 include hζ0 hζ1 hmu
 
-/-- **Invariance in law of the Gibbs averages under the tilt, for product tests.** For any family of
-functions of the overlap patterns times products of functions of single labels, the Gibbs averages
-at `t` with the labels shifted by `t σᵢ ζᵢ` have, jointly, the law of the Gibbs averages at `0`. -/
-theorem identDistrib_replicaGibbs_tilt {J : Type} (n : J → ℕ)
-    (F : ∀ j, (Fin (n j) → Fin (n j) → Fin (r + 1)) → ℝ≥0∞)
-    (a : ∀ j, Fin (n j) → ℕ → ℝ → ℝ≥0∞) (ha : ∀ j l i, Measurable (a j l i)) :
+omit [IsProbabilityMeasure P] in
+/-- **Invariance in law of the Gibbs averages under the tilt.**  For any family of measurable
+functions `H j` of the overlap pattern and of the labels of `n j` replicas, the Gibbs averages at
+`t` with the labels shifted by `t σᵢ ζᵢ` have, jointly, the law of the Gibbs averages at `0`.  The
+random permutation of the leaves (`exists_perm_identDistrib_cascadeBranchWeight_tilt`) changes only
+the order of summation in a Gibbs average. -/
+theorem identDistrib_replicaGibbs_tilt {J : Type*} (n : J → ℕ)
+    {H : ∀ j, (Fin (n j) → Fin (n j) → Fin (r + 1)) → (Fin (n j) → Fin r → ℝ) → ℝ≥0∞}
+    (hH : ∀ j Q, Measurable (H j Q)) :
     IdentDistrib
       (fun ω j => replicaGibbs r (n j) σ t
-        (fun P y => F j P * ∏ l, ∏ i : Fin r, a j l i (y l i - t * σ i * ζ i)) (u ω) (lab ω))
-      (fun ω j => replicaGibbs r (n j) σ 0
-        (fun P y => F j P * ∏ l, ∏ i : Fin r, a j l i (y l i)) (u ω) (lab ω)) P P := by
-  subst hu hlab
-  have h := identDistrib_cascadeReplicaSum_tilt (P := P) r ζ σ t hζ0 hζ1 nu rate hmu 𝔡 h𝔡 D hDm
-    hD hDlaw (X := (Σ j, Fin (n j) → Fin (n j) → Fin (r + 1)) × Bool) (fun x => Fin (n x.1.1))
-    (fun x l l' => (x.1.2 l l').val) (fun x => if x.2 then a x.1.1 else fun _ _ _ => 1)
-    fun x l i => by
-      by_cases hx : x.2
-      · simp only [hx, ite_true]; exact ha _ l i
-      · simp only [hx]; exact measurable_const
-  have hΨ : Measurable fun (z : (Σ j, Fin (n j) → Fin (n j) → Fin (r + 1)) × Bool → ℝ≥0∞) j =>
-      (∑ P : Fin (n j) → Fin (n j) → Fin (r + 1), F j P * z (⟨j, P⟩, true)) /
-        ∑ P : Fin (n j) → Fin (n j) → Fin (r + 1), z (⟨j, P⟩, false) := by fun_prop
-  convert h.comp hΨ using 1
+        (fun Q y => H j Q fun l i => y l i - t * σ i * ζ i) (u ω) (lab ω))
+      (fun ω j => replicaGibbs r (n j) σ 0 (H j) (u ω) (lab ω)) P P := by
+  obtain ⟨π, -, hπo, hπ⟩ := exists_perm_identDistrib_cascadeBranchWeight_tilt r h𝔡 hDm hD hDlaw
+    hu hlab hζ0 hζ1 hmu σ t
+  have hΨ : Measurable fun (x : (Fin r → ℕ) → ℝ≥0∞ × (Fin r → ℝ)) j =>
+      (∑' α : Fin (n j) → Fin r → ℕ, (∏ l, (x (α l)).1) *
+        H j (fun l l' => prefixOverlap (α l) (α l')) fun l => (x (α l)).2) /
+        (∑' α, (x α).1) ^ n j := by
+    refine measurable_pi_iff.2 fun j => (Measurable.tsum fun α => ?_).div
+      ((Measurable.tsum fun α => by fun_prop).pow_const _)
+    have := hH j fun l l' => prefixOverlap (α l) (α l')
+    fun_prop
+  convert hπ.comp hΨ using 1
   · funext ω j
-    rw [replicaGibbs_eq_div]
-    rfl
+    -- the constant of the tilt cancels, and `π` permutes the leaves
+    set c : ℝ≥0∞ := ENNReal.ofReal (Real.exp (-(t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i)))
+    have hc : c ^ n j ≠ 0 := pow_ne_zero _ (by simp [c, Real.exp_pos])
+    have hexp : ∀ x : ℝ, ENNReal.ofReal (Real.exp (x - t ^ 2 / 2 * ∑ i : Fin r, σ i ^ 2 * ζ i)) =
+        ENNReal.ofReal (Real.exp x) * c := fun x => by
+      rw [sub_eq_add_neg, Real.exp_add, ENNReal.ofReal_mul (Real.exp_pos _).le]
+    have hnum : ∀ α : Fin (n j) → Fin r → ℕ, (∏ l, cascadeBranchWeight (u ω) (π ω (α l)) *
+        (ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) (π ω (α l)) i)) * c)) =
+        (∏ l, cascadeBranchWeight (u ω) (π ω (α l)) * ENNReal.ofReal (Real.exp
+          (t * ∑ i : Fin r, σ i * leafLabel (lab ω) (π ω (α l)) i))) * c ^ n j := fun α => by
+      simp [← mul_assoc, Finset.prod_mul_distrib]
+    rw [replicaGibbs_def, ← ((Equiv.refl (Fin (n j))).arrowCongr (π ω)).tsum_eq,
+      ← (π ω).tsum_eq fun β => cascadeBranchWeight (u ω) β *
+        ENNReal.ofReal (Real.exp (t * ∑ i : Fin r, σ i * leafLabel (lab ω) β i)),
+      ← ENNReal.mul_div_mul_right _ _ hc (by finiteness), ← mul_pow, ← ENNReal.tsum_mul_right,
+      ← ENNReal.tsum_mul_right]
+    simp only [Function.comp_apply, hexp, hnum, hπo, Equiv.arrowCongr_apply, Equiv.refl_symm,
+      Equiv.coe_refl, Function.comp_id, mul_assoc, mul_comm (c ^ n j)]
   · funext ω j
-    have := replicaGibbs_eq_div r (n j) σ ζ 0 (F j) (a j) (fun p γ m => nthLargestAtom m
-      (poissonCountingMeasure (fun k => ((D ⟨p, γ⟩ ω).1 k).1) (fun k l => ((D ⟨p, γ⟩ ω).1 k).2 l)))
-      (fun p γ k => (D ⟨p, γ⟩ ω).2 k)
-    simp only [zero_mul, sub_zero, tiltTest_zero] at this
-    exact this
+    simp [replicaGibbs_def]
 
+omit [IsProbabilityMeasure P] in
 /-- **The invariance behind Lemma 2.5 of Panchenko.** For every `[0, ∞]`-valued function `H` of the
 overlap pattern and, measurably, of the labels `η` of `n` replicas,
 `E ⟨H(Rⁿ, (ηₗᵢ - t σᵢ ζᵢ)ₗᵢ)⟩_t = E ⟨H(Rⁿ, η)⟩_0`. In particular the expected Gibbs average of a
 function of the overlaps alone does not depend on `t`. -/
 theorem lintegral_replicaGibbs_tilt {n : ℕ}
     {H : (Fin n → Fin n → Fin (r + 1)) → (Fin n → Fin r → ℝ) → ℝ≥0∞}
-    (hH : ∀ P, Measurable (H P)) :
-    ∫⁻ ω, replicaGibbs r n σ t (fun P y => H P fun l i => y l i - t * σ i * ζ i) (u ω) (lab ω) ∂P =
-      ∫⁻ ω, replicaGibbs r n σ 0 H (u ω) (lab ω) ∂P := by
-  obtain ⟨hum, hlm⟩ := measurable_branchWeight_label r D u lab hDm hu hlab
-  refine lintegral_replicaGibbs_congr_of_prod hum hlm t 0 (fun i => t * σ i * ζ i)
-    (fun F a ha => ?_) hH
-  have h := ((identDistrib_replicaGibbs_tilt r ζ σ t nu rate 𝔡 D u lab h𝔡 hDm hD hDlaw hu hlab
-    hζ0 hζ1 hmu (J := Unit) (fun _ => n) (fun _ => F)
-    (fun _ l i => if h : i < r then a l ⟨i, h⟩ else 1) fun _ l i => by
-      split_ifs; exacts [ha _ _, measurable_one]).comp (measurable_pi_apply ())).lintegral_eq
-  simpa using h
+    (hH : ∀ Q, Measurable (H Q)) :
+    ∫⁻ ω, replicaGibbs r n σ t (fun Q y => H Q fun l i => y l i - t * σ i * ζ i) (u ω) (lab ω) ∂P =
+      ∫⁻ ω, replicaGibbs r n σ 0 H (u ω) (lab ω) ∂P :=
+  ((identDistrib_replicaGibbs_tilt r ζ σ t nu rate 𝔡 D u lab h𝔡 hDm hD hDlaw hu hlab hζ0 hζ1 hmu
+    (J := Unit) (fun _ => n) fun _ => hH).comp (measurable_pi_apply ())).lintegral_eq
 
 end Model
 

@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeReplicaSum
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeTree
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.GaussianIBPRandomWeights
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 
