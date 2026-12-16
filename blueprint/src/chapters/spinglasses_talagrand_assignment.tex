@@ -1136,7 +1136,9 @@ Section~7.6 and is not used by any statement above, which hold for all $N\le M$.
 The generic tools live in
 \texttt{TransportCostConcentration.lean} and \texttt{TransportCostEmpiricalAverage.lean}
 (folder \texttt{ForMathlib/MeasureTheory/Measure}) and in
-\texttt{ForMathlib/MeasureTheory/Integral/AverageLipschitz.lean}. The assignment problem instance is in \texttt{SpinGlasses/Talagrand/Assignment/EmpiricalConcentration.lean}.
+\texttt{ForMathlib/MeasureTheory/Integral/AverageLipschitz.lean}. The assignment problem instance is in the
+folder \texttt{SpinGlasses/Talagrand/Assignment}: the estimates for a fixed size are in
+\texttt{FiniteSizeConcentration.lean}, and the limits are in \texttt{EmpiricalConcentration.lean}.
 
 \begin{lemma}[Partition-of-unity bound on a compact interval]\label{lem:sg-tal:assign-tent-bound}
 \lean{MeasureTheory.tentFunction, MeasureTheory.tentFunction_nonneg,

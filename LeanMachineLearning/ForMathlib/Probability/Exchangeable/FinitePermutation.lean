@@ -34,6 +34,7 @@ bijections is equivalent.
   column permutations.
 * `ProbabilityTheory.identDistrib_diag_injective_of_finite_perm`: curried arrays with one
   permutation for both indices.
+* `ProbabilityTheory.map_diag_eq_self_of_finite_perm`: the same for a law on arrays.
 -/
 
 @[expose] public section
@@ -196,5 +197,18 @@ theorem identDistrib_diag_injective_of_finite_perm {R : Ω → T → T → E}
   exact ⟨fun p => (e p.1, e p.2), fun p hp => Prod.ext
     (h _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp)))
     (h _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp))), (hexch e he).comp hu⟩
+
+/-- If a finite measure on arrays is invariant under `A ↦ (A (e l) (e l'))` for every permutation
+`e` which moves finitely many indices, then it is invariant under `A ↦ (A (ι l) (ι l'))` for every
+injection `ι` of the index set. This is `identDistrib_diag_injective_of_finite_perm` for a law. -/
+theorem map_diag_eq_self_of_finite_perm {T E : Type*} [MeasurableSpace E]
+    {Λ : Measure (T → T → E)} [IsFiniteMeasure Λ]
+    (hexch : ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
+      Λ.map (fun A l l' => A (e l) (e l')) = Λ)
+    {ι : T → T} (hι : Function.Injective ι) : Λ.map (fun A l l' => A (ι l) (ι l')) = Λ := by
+  have h := identDistrib_diag_injective_of_finite_perm (P := Λ) (R := fun A => A)
+    (fun l l' => by fun_prop) (fun e he => ⟨Measurable.aemeasurable (by fun_prop),
+      aemeasurable_id, (hexch e he).trans Measure.map_id.symm⟩) hι
+  exact h.map_eq.trans Measure.map_id
 
 end ProbabilityTheory

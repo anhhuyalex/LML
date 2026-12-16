@@ -103,7 +103,7 @@ theorem integral_pow_four_cavityW_update_le {ρ : Measure ℝ} [IsProbabilityMea
     ∫ b, rowRatio[Function.update a i b](S, T, i) ^ 4 ∂(Measure.pi fun _ : κ => ρ) ≤
       2 * (exp 1 / (θ * s)) ^ 4 := by
   classical
-  have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
+  have hsp : 0 < s := pos_of_mul_pos_right (by linarith) hθ
   have hcard := (Nat.sub_pos_iff_lt.1 (Nat.cast_pos.1 (hsp.trans_le hs))).le
   have hZ : Z[a](S.erase i, T) ≠ 0 := (Finset.embeddingSum_pos ha hcard).ne'
   have hu := colRatios_mem_Icc fun x hx y hy => (ha x hx y hy).le
@@ -123,7 +123,7 @@ theorem integral_pow_four_cavityW_le {ρ : Measure ℝ} [IsProbabilityMeasure ρ
     {s : ℝ} (hs : s ≤ (T.card - (S.erase i).card : ℕ)) (hθs : 8 ≤ θ * s) :
     ∫ a, rowRatio[a](S, T, i) ^ 4 ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ) ≤
       2 * (exp 1 / (θ * s)) ^ 4 := by
-  have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
+  have hsp : 0 < s := pos_of_mul_pos_right (by linarith) hθ
   let P := Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ
   have hlower : ∀ᵐ t ∂ρ, c ≤ t := hbox.mono fun _ ht => ht.1
   have hint := integrable_rowRatio_pow (ι := ι) hc hlower hi

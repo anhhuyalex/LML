@@ -95,29 +95,6 @@ private theorem aldousHooverBlock_three {l l' : ℕ} (hll' : l ≠ l') :
     rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
     fin_cases x <;> fin_cases y <;> simp_all⟩
 
-/-- **Strong law along disjoint blocks, mixture form.**  Let `f i : F → J` be injective maps with
-pairwise disjoint ranges and let `Ψ a` be integrable against `ν^{⊗F}` for almost every `a ~ μ`.  For
-`(a, σ) ~ μ ⊗ ν^{⊗J}` the averages `n⁻¹ ∑_{i<n} Ψ a (σ ∘ f i)` converge almost surely to
-`∫ Ψ a d(ν^{⊗F})`. -/
-theorem ae_tendsto_mean_prod_infinitePi_blocks {A J F : Type*} [MeasurableSpace A] [Fintype F]
-    (μ : Measure A) {f : ℕ → F → J} (hf : ∀ i, Function.Injective (f i))
-    (hdisj : ∀ i j, i ≠ j → Disjoint (Set.range (f i)) (Set.range (f j))) {Ψ : A → (F → X) → ℝ}
-    (hΨ : Measurable (Function.uncurry Ψ))
-    (hint : ∀ᵐ a ∂μ, Integrable (Ψ a) (Measure.pi fun _ : F => ν)) :
-    ∀ᵐ z ∂(μ.prod (Measure.infinitePi fun _ : J => ν)),
-      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, Ψ z.1 (fun k => z.2 (f i k))) atTop
-        (𝓝 (∫ y, Ψ z.1 y ∂(Measure.pi fun _ : F => ν))) := by
-  have hterm : ∀ i : ℕ, Measurable fun z : A × (J → X) => Ψ z.1 fun k => z.2 (f i k) := fun i =>
-    hΨ.comp (show Measurable fun z : A × (J → X) => (z.1, fun k => z.2 (f i k)) by fun_prop)
-  have hmean : Measurable fun z : A × (J → X) => ∫ y, Ψ z.1 y ∂(Measure.pi fun _ : F => ν) :=
-    hΨ.stronglyMeasurable.integral_prod_right'.measurable.comp measurable_fst
-  have hset := measurableSet_tendsto_fun (l := atTop)
-    (f := fun (n : ℕ) (z : A × (J → X)) => (n : ℝ)⁻¹ * ∑ i ∈ range n, Ψ z.1 fun k => z.2 (f i k))
-    (fun n => measurable_const.mul (Finset.measurable_sum _ fun i _ => hterm i)) hmean
-  rw [Measure.ae_prod_iff_ae_ae hset]
-  filter_upwards [hint] with a ha
-  exact ae_tendsto_mean_infinitePi_blocks ν hf hdisj (hΨ.comp measurable_prodMk_left) ha
-
 /-- The map `(w, u) ↦ (w, u_l)` preserves the product measures. -/
 private theorem measurePreserving_prodMk_eval (l : ℕ) :
     MeasurePreserving (fun a : X × (ℕ → X) => (a.1, a.2 l))
@@ -165,7 +142,7 @@ theorem ae_tendsto_mean_aldousHoover_offDiag (hτ : Measurable τ)
       (hτ.comp (by fun_prop)) hl (hτ.comp (by fun_prop)) hl'
     exact ⟨hmp3.hasLaw.integrable_comp (f := G a) hGi, (hmp3.hasLaw.integral_comp (f := G a)
       (hGm.comp measurable_prodMk_left).aestronglyMeasurable).trans hGint⟩
-  have hlim := ae_tendsto_mean_prod_infinitePi_blocks ν (ν.prod (Measure.infinitePi fun _ => ν))
+  have hlim := ae_tendsto_mean_prod_infinitePi_blocks (ν.prod (Measure.infinitePi fun _ => ν)) ν
     hf hdisj (Ψ := fun a y => G a (y 0, y 1, y 2))
     (hGm.comp (show Measurable fun z : (X × (ℕ → X)) × (Fin 3 → X) =>
       (z.1, z.2 0, z.2 1, z.2 2) by fun_prop))
@@ -188,7 +165,7 @@ theorem ae_tendsto_mean_aldousHoover_diag (hτ : Measurable τ)
   let G : X × (ℕ → X) → X × X → ℝ := fun a p => τ (a.1, a.2 l, p.1, p.2) ^ 2
   have hGm : Measurable (Function.uncurry G) := (hτ.comp (by fun_prop)).pow_const 2
   have hmp2 := measurePreserving_finTwoArrow ν
-  have hlim := ae_tendsto_mean_prod_infinitePi_blocks ν (ν.prod (Measure.infinitePi fun _ => ν))
+  have hlim := ae_tendsto_mean_prod_infinitePi_blocks (ν.prod (Measure.infinitePi fun _ => ν)) ν
     hf hdisj (Ψ := fun a y => G a (y 0, y 1))
     (hGm.comp (show Measurable fun z : (X × (ℕ → X)) × (Fin 2 → X) =>
       (z.1, z.2 0, z.2 1) by fun_prop))

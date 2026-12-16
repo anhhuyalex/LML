@@ -86,7 +86,7 @@ theorem integral_sq_sub_cavityW_erase_update_le {ρ : Measure ℝ} [IsProbabilit
   let A := S.erase i
   let B := T.erase j₀
   have hB : B ⊆ T := erase_subset _ _
-  have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
+  have hsp : 0 < s := pos_of_mul_pos_right (by linarith) hθ
   have hcard : A.card ≤ B.card :=
     (Nat.sub_pos_iff_lt.1 (Nat.cast_pos.1 ((by linarith : (0 : ℝ) < s + 2).trans_le hs))).le
   have hZB : Z[a](A, B) ≠ 0 :=
@@ -145,7 +145,7 @@ theorem integral_sq_sub_cavityW_erase_row_update_le {ρ : Measure ℝ} [IsProbab
   have hA' : (S.erase l).erase i = A' := erase_right_comm
   have hAA : A' ⊆ A := erase_subset _ _
   have hi' : i ∈ S.erase l := mem_erase.2 ⟨(ne_of_mem_erase hl).symm, hi⟩
-  have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
+  have hsp : 0 < s := pos_of_mul_pos_right (by linarith) hθ
   have hcard : A.card ≤ T.card :=
     (Nat.sub_pos_iff_lt.1 (Nat.cast_pos.1 ((by linarith : (0 : ℝ) < s + 2).trans_le hs))).le
   have hZA : Z[a](A, T) ≠ 0 := (Finset.embeddingSum_pos ha hcard).ne'
@@ -289,7 +289,7 @@ omit [Fintype κ] [DecidableEq κ] in
 private theorem card_le_of_cavity_slack {S : Finset ι} {T : Finset κ} {i : ι}
     (hi : i ∈ S) {s θ : ℝ} (hθ : 0 ≤ θ) (hθs : 12 ≤ θ * s)
     (hs : s + 2 ≤ (T.card - (S.erase i).card : ℕ)) : S.card ≤ T.card := by
-  have hsp : 0 < s := by by_contra! h; nlinarith [mul_nonpos_of_nonneg_of_nonpos hθ h]
+  have hsp : 0 < s := pos_of_mul_pos_right (by linarith) hθ
   exact card_le_card_of_pos_sub_card_erase hi (by linarith)
 
 /-- The scale-free estimate (7.48). The positive lower bound on the weight law guarantees

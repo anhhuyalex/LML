@@ -27,3 +27,18 @@
  {\clist_map_inline:nn{#1}{\vphantom{\ref{##1}}}%
   \ignorespaces}
 \ExplSyntaxOff
+
+% File paths and Lean names in \texttt have no hyphenation points, so TeX lets them run into the
+% margin. Allow a line break after `/`, `.` and `_` inside \texttt (text mode only).
+\DeclareCommandCopy{\originaltexttt}{\texttt}
+\ExplSyntaxOn
+\tl_new:N \l__lml_tt_tl
+\cs_new_protected:Npn \lml_breakable_texttt:n #1
+ {
+  \tl_set:Nn \l__lml_tt_tl {#1}
+  \regex_replace_all:nnN { (/|\.|\c{_}) } { \1\c{allowbreak} } \l__lml_tt_tl
+  \exp_args:NV \originaltexttt \l__lml_tt_tl
+ }
+\ExplSyntaxOff
+\DeclareRobustCommand{\texttt}[1]{\ifmmode\text{\originaltexttt{#1}}\else\csname lml_breakable_texttt:n\endcsname{#1}\fi}
+\setlength{\emergencystretch}{2em}
