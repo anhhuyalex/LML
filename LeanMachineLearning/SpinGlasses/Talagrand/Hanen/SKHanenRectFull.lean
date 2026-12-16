@@ -66,14 +66,14 @@ theorem integral_spin_diff_sq {ι : Type*} [Fintype ι] (Y : ℝ) (x y : ι)
     simp_rw [hsq]
     rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,
       probReal_univ, smul_eq_mul, one_mul, integral_const_mul,
-      integral_count_tilted_spin_eq_tanh]
+      integral_count_tilted_units_int_eq_tanh]
   simp_rw [hin]
   rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const, probReal_univ,
     smul_eq_mul, one_mul]
   have hm : (∫ a : ℤˣ, 2 * (a : ℝ) * Real.tanh Y
       ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * Y)) = 2 * Real.tanh Y ^ 2 := by
     simp_rw [mul_assoc]
-    rw [integral_const_mul, integral_mul_const, integral_count_tilted_spin_eq_tanh]
+    rw [integral_const_mul, integral_mul_const, integral_count_tilted_units_int_eq_tanh]
     ring
   rw [hm]
   have := Real.one_sub_tanh_sq_eq_inv_cosh_sq Y

@@ -99,6 +99,20 @@ theorem im_inv_apply_self (hA : A.IsHermitian) (hz : z.im ≠ 0) (k : n) :
   rw [hdiag, hcol] at h
   exact h
 
+/-- `‖(A - z̄)⁻¹ v‖ = ‖(A - z)⁻¹ v‖`: the resolvent of a Hermitian matrix is normal. -/
+theorem sum_norm_sq_inv_conj_mulVec (hA : A.IsHermitian) (hz : z.im ≠ 0) (v : n → ℂ) :
+    ∑ i, ‖((A - (conj z) • 1)⁻¹ *ᵥ v) i‖ ^ 2 = ∑ i, ‖((A - z • 1)⁻¹ *ᵥ v) i‖ ^ 2 := by
+  have h1 := hA.im_star_dotProduct_inv_mulVec hz v
+  have h2 := hA.im_star_dotProduct_inv_mulVec (z := conj z) (by simpa using hz) v
+  have hH : ((A - z • (1 : Matrix n n ℂ))⁻¹)ᴴ = (A - (conj z) • 1)⁻¹ := by
+    rw [conjTranspose_nonsing_inv, conjTranspose_sub, hA.eq, conjTranspose_smul,
+      conjTranspose_one]
+    rfl
+  have h3 : star v ⬝ᵥ (A - (conj z) • 1)⁻¹ *ᵥ v = conj (star v ⬝ᵥ (A - z • 1)⁻¹ *ᵥ v) := by
+    rw [← hH, starRingEnd_apply, ← star_dotProduct, star_mulVec, ← dotProduct_mulVec]
+  rw [h3, Complex.conj_im, h1, Complex.conj_im] at h2
+  exact mul_left_cancel₀ (neg_ne_zero.2 hz) (h2.symm.trans (neg_mul _ _).symm)
+
 /-- **Operator bound** `‖R v‖² ≤ ‖v‖² / (Im z)²`, from
 `LinearMap.IsSymmetric.abs_im_mul_norm_le_norm_sub_smul`. -/
 theorem sum_norm_sq_inv_mulVec_le (hA : A.IsHermitian) (hz : z.im ≠ 0) (v : n → ℂ) :
@@ -147,14 +161,57 @@ theorem sum_norm_sq_inv_le (hA : A.IsHermitian) (hz : z.im ≠ 0) :
         Finset.sum_le_sum fun k _ => hA.sum_norm_sq_inv_apply_le hz k
     _ = _ := by simp
 
+/-- The diagonal entries of the resolvent do not vanish. -/
+theorem inv_apply_self_ne_zero (hA : A.IsHermitian) (hz : z.im ≠ 0) (k : n) :
+    (A - z • 1)⁻¹ k k ≠ 0 := by
+  intro h
+  have hdet : IsUnit (A - z • 1).det := (hA.det_sub_smul_one_ne_zero hz).isUnit
+  have hsum : ∑ i, ‖(A - z • 1)⁻¹ i k‖ ^ 2 = 0 := by
+    have h' := hA.im_inv_apply_self hz k
+    rw [h, Complex.zero_im] at h'
+    exact (mul_eq_zero.1 h'.symm).resolve_left hz
+  have hcol : ∀ i, (A - z • 1)⁻¹ i k = 0 := fun i => by
+    simpa using (Finset.sum_eq_zero_iff_of_nonneg fun i _ => sq_nonneg _).1 hsum i
+      (Finset.mem_univ i)
+  have h1 := congrFun₂ ((A - z • 1).mul_nonsing_inv hdet) k k
+  rw [Matrix.mul_apply, Matrix.one_apply_eq] at h1
+  simp [hcol] at h1
+
+/-- **The resolvent is normal**: its rows and its columns have the same norms. -/
+theorem sum_norm_sq_inv_apply_row (hA : A.IsHermitian) (hz : z.im ≠ 0) (k : n) :
+    ∑ i, ‖(A - z • 1)⁻¹ k i‖ ^ 2 = ∑ i, ‖(A - z • 1)⁻¹ i k‖ ^ 2 := by
+  have hH : ((A - z • (1 : Matrix n n ℂ))⁻¹)ᴴ = (A - (conj z) • 1)⁻¹ := by
+    rw [conjTranspose_nonsing_inv, conjTranspose_sub, hA.eq, conjTranspose_smul,
+      conjTranspose_one]
+    rfl
+  have h := hA.sum_norm_sq_inv_conj_mulVec hz (Pi.single k 1)
+  have hcol : ∀ B : Matrix n n ℂ, B *ᵥ (Pi.single k 1 : n → ℂ) = fun i => B i k := fun B => by
+    funext i
+    simp
+  simp only [hcol, ← hH, conjTranspose_apply, norm_star] at h
+  exact h
+
+/-- `Im ∑ᵢ wᵢ R_ii ≥ 0` for nonnegative weights and `Im z > 0`. -/
+theorem im_sum_mul_inv_apply_nonneg (hA : A.IsHermitian) (hz : 0 < z.im) {w : n → ℝ}
+    (hw : ∀ i, 0 ≤ w i) : 0 ≤ (∑ i, (w i : ℂ) * (A - z • 1)⁻¹ i i).im := by
+  rw [Complex.im_sum]
+  refine Finset.sum_nonneg fun k _ => ?_
+  rw [Complex.im_ofReal_mul, hA.im_inv_apply_self hz.ne' k]
+  exact mul_nonneg (hw k) (mul_nonneg hz.le (Finset.sum_nonneg fun i _ => sq_nonneg _))
+
+/-- `‖-z - ∑ᵢ wᵢ R_ii‖ ≥ Im z` for nonnegative weights and `Im z > 0`. -/
+theorem le_norm_neg_sub_sum_mul_inv_apply (hA : A.IsHermitian) (hz : 0 < z.im) {w : n → ℝ}
+    (hw : ∀ i, 0 ≤ w i) : z.im ≤ ‖-z - ∑ i, (w i : ℂ) * (A - z • 1)⁻¹ i i‖ := by
+  refine le_trans ?_ (Complex.abs_im_le_norm _)
+  have h := hA.im_sum_mul_inv_apply_nonneg hz hw
+  rw [Complex.sub_im, Complex.neg_im, abs_of_nonpos (by linarith)]
+  linarith
+
 /-- **`Im Tr R ≥ 0`** for `Im z > 0`. -/
 theorem im_trace_inv_nonneg (hA : A.IsHermitian) (hz : 0 < z.im) :
     0 ≤ ((A - z • 1)⁻¹).trace.im := by
-  rw [Matrix.trace, Complex.im_sum]
-  exact Finset.sum_nonneg fun k _ => by
-    simp only [Matrix.diag_apply]
-    rw [hA.im_inv_apply_self hz.ne' k]
-    exact mul_nonneg hz.le (Finset.sum_nonneg fun i _ => sq_nonneg _)
+  simpa [Matrix.trace] using
+    hA.im_sum_mul_inv_apply_nonneg hz (w := fun _ => 1) fun _ => zero_le_one
 
 /-- Adding a nonnegative multiple of the trace of the resolvent to `z` does not decrease the
 imaginary part: `Im z ≤ Im (z + c tr (A - z)⁻¹)`. -/
@@ -164,3 +221,42 @@ theorem le_im_add_ofReal_mul_trace_inv (hA : A.IsHermitian) (hz : 0 < z.im) {c :
   exact le_add_of_nonneg_right (mul_nonneg hc (hA.im_trace_inv_nonneg hz))
 
 end Matrix.IsHermitian
+
+namespace Matrix.PosSemidef
+
+variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ} {z : ℂ}
+
+open scoped ComplexOrder in
+/-- **`Im (z tr (A - z)⁻¹) ≥ 0`** for `A` positive semidefinite and `Im z > 0`: the resolvent
+of a measure on `[0, ∞)`. No spectral theorem is used. -/
+theorem im_mul_trace_inv_nonneg (hA : A.PosSemidef) (hz : 0 < z.im) :
+    0 ≤ (z * ((A - z • 1)⁻¹).trace).im := by
+  set G : Matrix n n ℂ := (A - z • 1)⁻¹ with hG
+  have hdet : IsUnit (A - z • 1).det := (hA.1.det_sub_smul_one_ne_zero hz.ne').isUnit
+  have h1 : (A - z • 1) * G = 1 := mul_nonsing_inv _ hdet
+  have h2 : Gᴴ * (A - (conj z) • 1) = 1 := by
+    have h := congrArg Matrix.conjTranspose h1
+    rwa [conjTranspose_mul, conjTranspose_sub, hA.1.eq, conjTranspose_smul, conjTranspose_one]
+      at h
+  have h3 : z • G = A * G - 1 := by
+    rw [← h1, Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, sub_sub_cancel]
+  have h4 : A * G = Gᴴ * (A * A) * G - (conj z) • (Gᴴ * A * G) := by
+    conv_lhs => rw [← Matrix.one_mul (A * G), ← h2]
+    rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+    simp only [Matrix.mul_assoc]
+  have h5 : 0 ≤ (Gᴴ * (A * A) * G).trace := by
+    have : (A * A).PosSemidef := by
+      have h := posSemidef_conjTranspose_mul_self A
+      rwa [hA.1.eq] at h
+    exact (this.conjTranspose_mul_mul_same G).trace_nonneg
+  have h6 : 0 ≤ (Gᴴ * A * G).trace := (hA.conjTranspose_mul_mul_same G).trace_nonneg
+  have h7 : z * G.trace = (Gᴴ * (A * A) * G).trace - conj z * (Gᴴ * A * G).trace -
+      Fintype.card n := by
+    rw [← smul_eq_mul, ← trace_smul, h3, trace_sub, h4, trace_sub, trace_smul, trace_one,
+      smul_eq_mul]
+  rw [h7, Complex.sub_im, Complex.sub_im, Complex.mul_im, ← (Complex.nonneg_iff.1 h5).2,
+    ← (Complex.nonneg_iff.1 h6).2, Complex.natCast_im, Complex.conj_re, Complex.conj_im]
+  have := (Complex.nonneg_iff.1 h6).1
+  nlinarith
+
+end Matrix.PosSemidef

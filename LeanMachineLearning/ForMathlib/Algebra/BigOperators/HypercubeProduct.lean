@@ -10,6 +10,7 @@ public import Mathlib.Basic.Real.Basic
 public import Mathlib.Tactic.NormNum
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
+public import Mathlib.Analysis.Complex.Trigonometric
 
 /-!
 # Factorization of Products over the Hypercube `ι → ℤˣ`
@@ -25,6 +26,7 @@ The identity holds for an arbitrary finite index type `ι` and an arbitrary comm
 ## Main declarations
 
 * `sum_units_int`: the sum of any function over `ℤˣ = {1, -1}` is `f 1 + f (-1)`.
+* `Real.sum_units_int_exp_mul`: the one-spin partition function `∑ₛ exp (s x) = 2 cosh x`.
 * `hypercube_sum_prod_eq_prod_add`: the hypercube sum-product factorization.
 * `hypercube_sum_prod_erase_eq_prod_add`: singles out a coordinate `j : ι`.
 * `prod_one_add_mul_eq`: `∏ᵢ (1 + xᵢ eᵢ) = 2^|ι|` if all signs agree and `0` otherwise, the
@@ -51,6 +53,13 @@ theorem sum_units_int {M : Type*} [AddCommMonoid M] (f : ℤˣ → M) :
   rw [h]
   have hne : (1 : ℤˣ) ≠ -1 := by decide
   rw [Finset.sum_insert (by simp [hne]), Finset.sum_singleton]
+
+/-- Summing an Ising sign against `exp (s x)` gives `2 cosh x`. -/
+theorem Real.sum_units_int_exp_mul (x : ℝ) :
+    (∑ s : ℤˣ, Real.exp ((s : ℝ) * x)) = 2 * Real.cosh x := by
+  rw [sum_units_int, Real.cosh_eq]
+  simp only [Units.val_one, Int.cast_one, one_mul, Units.val_neg, Int.cast_neg, neg_mul]
+  ring
 
 /-- **Hypercube Factorization Identity (Eq. 1.30):**
 The sum over all spin configurations of a product of coordinate functions factors into

@@ -63,7 +63,7 @@ theorem integral_exp_skVectorEnergy_ising (N : ℕ) (β h : ℝ) (g : FinPairs N
   rw [integral_exp_pi_count_tilted_eq_div]
   simp_rw [sum_field_add_skVectorEnergy_eq_skGibbsEnergy]
   rw [show (∑ ε : ℤˣ, Real.exp (h * ((ε : ℤ) : ℝ))) = 2 * Real.cosh h by
-    simpa only [mul_comm h] using sum_units_int_exp_mul h]
+    simpa only [mul_comm h] using Real.sum_units_int_exp_mul h]
   simp only [Fintype.card_fin]
 
 /-- Logarithmic normalization for the one-component Ising instance of the vector model. -/

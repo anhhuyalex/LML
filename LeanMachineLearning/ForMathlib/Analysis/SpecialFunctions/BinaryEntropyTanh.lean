@@ -75,8 +75,8 @@ private theorem oneSpin_gibbsFunctional (x : ℝ) (p : unitInterval) :
 /-- The log partition function of one spin with energy `x s`. -/
 private theorem log_sum_exp_oneSpin (x : ℝ) :
     Real.log (∑ s : ℤˣ, Real.exp (x * ((s : ℤ) : ℝ))) = Real.log 2 + Real.log (Real.cosh x) := by
-  rw [← Real.log_mul two_ne_zero (Real.cosh_pos x).ne', sum_units_int, Real.cosh_eq]
-  simp [mul_div_cancel₀]
+  simp_rw [mul_comm x]
+  rw [Real.sum_units_int_exp_mul, Real.log_two_mul_cosh]
 
 /-- **Fenchel--Young inequality for the entropy** (Talagrand, (A.26)): for `t ∈ [-1, 1]`,
 `x t - log cosh x ≤ log 2 - binEntropy ((1 + t) / 2)`. -/

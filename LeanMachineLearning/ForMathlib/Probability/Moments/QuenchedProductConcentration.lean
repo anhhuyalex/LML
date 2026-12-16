@@ -222,22 +222,6 @@ theorem abs_integral_apply_integral_sub_le
 
 end QuenchedStability
 
-section ContinuousComp
-
-variable {Ω J : Type*} [MeasurableSpace Ω] [Finite J] {μ : Measure Ω} [IsFiniteMeasure μ]
-
-/-- A continuous function of a bounded measurable vector-valued map is integrable. -/
-theorem integrable_comp_of_continuous_of_abs_le {V : (J → ℝ) → ℝ} (hV : Continuous V)
-    {x : Ω → J → ℝ} (hx : Measurable x) {C : ℝ} (hxb : ∀ ω j, |x ω j| ≤ C) :
-    Integrable (fun ω => V (x ω)) μ := by
-  have hK : IsCompact (Set.pi Set.univ fun _ : J => Set.Icc (-C) C) :=
-    isCompact_univ_pi fun _ => isCompact_Icc
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hV.continuousOn
-  exact Integrable.of_bound (hV.measurable.comp hx).aestronglyMeasurable B
-    (ae_of_all _ fun ω => hB _ fun j _ => abs_le.1 (hxb ω j))
-
-end ContinuousComp
-
 section QuenchedTail
 
 variable {Ω Z J : Type*} [MeasurableSpace Ω] [MeasurableSpace Z] [Fintype J] {P : Measure Ω}

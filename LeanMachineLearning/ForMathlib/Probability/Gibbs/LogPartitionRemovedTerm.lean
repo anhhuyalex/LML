@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import Mathlib.Probability.Moments.Variance
@@ -126,13 +127,6 @@ theorem abs_cgf_tilted_add_sub_cgf_tilted_le {g e X : α → ℝ} {C : ℝ}
   rw [this]
   exact (abs_sub _ _).trans (add_le_add A1 A2)
 
-
-/-- **Cauchy-Schwarz for a probability measure:** `(∫ |e|)² ≤ ∫ e²` when `e ∈ L²`. -/
-theorem sq_integral_abs_le_integral_sq {ρ : Measure α} [IsProbabilityMeasure ρ] {e : α → ℝ}
-    (he : MemLp e 2 ρ) : (∫ a, |e a| ∂ρ) ^ 2 ≤ ∫ a, e a ^ 2 ∂ρ := by
-  have h := variance_nonneg |e| ρ
-  rw [variance_eq_sub he.abs] at h
-  simpa [sq_abs] using sub_nonneg.1 h
 
 /-- **Squared version of the removal bound.** For `e ≤ 0` square integrable for the two Gibbs
 measures,

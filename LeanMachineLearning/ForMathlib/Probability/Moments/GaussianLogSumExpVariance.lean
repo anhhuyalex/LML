@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincare
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
@@ -56,22 +57,21 @@ theorem hasFDerivAt_log_sum_exp_inner [Nonempty α] (c : α → ℝ) (v : α →
     HasFDerivAt (fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫)))
       (∑ a, (Real.exp (c a + ⟪v a, y⟫) / ∑ b, Real.exp (c b + ⟪v b, y⟫)) •
         innerSL ℝ (v a)) y := by
-  have hpos : 0 < ∑ b, Real.exp (c b + ⟪v b, y⟫) :=
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hS : HasFDerivAt (fun y : F => ∑ a, Real.exp (c a + ⟪v a, y⟫))
-      (∑ a, Real.exp (c a + ⟪v a, y⟫) • innerSL ℝ (v a)) y :=
-    HasFDerivAt.fun_sum fun a _ => ((innerSL ℝ (v a)).hasFDerivAt.const_add (c a)).exp
-  convert hS.log hpos.ne' using 1
-  rw [Finset.smul_sum]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [smul_smul, div_eq_inv_mul]
+  have h := (hasFDerivAt_log_sum_exp c fun a => ⟪v a, y⟫).comp y
+    (ContinuousLinearMap.pi fun a => innerSL ℝ (v a)).hasFDerivAt
+  convert h using 1
+  · funext z
+    simp [add_comm]
+  · ext z
+    simp [add_comm]
 
 /-- The log-partition function of a Gaussian field is smooth. -/
 theorem contDiff_log_sum_exp_inner [Nonempty α] (c : α → ℝ) (v : α → F) :
-    ContDiff ℝ 1 (fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫))) :=
-  ContDiff.log (ContDiff.sum fun a _ =>
-    (contDiff_const.add ((innerSL ℝ (v a)).contDiff)).exp)
-    fun _ => (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty).ne'
+    ContDiff ℝ 1 (fun y : F => Real.log (∑ a, Real.exp (c a + ⟪v a, y⟫))) := by
+  convert (contDiff_log_sum_exp c).comp
+    (ContinuousLinearMap.pi fun a => innerSL ℝ (v a)).contDiff using 1
+  funext y
+  simp [add_comm]
 
 /-- **The gradient of a log-partition function is a Gibbs average:** if `‖v a‖ ≤ R` for all `a`,
 then `‖∇ log ∑ₐ exp (c a + ⟪v a, y⟫)‖ ≤ R`. -/

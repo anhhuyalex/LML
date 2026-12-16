@@ -74,18 +74,38 @@ variable {X : Type*} [MeasurableSpace X] [TopologicalSpace X] {μ : Measure X}
   {f : X → ℝ} {x₀ : X} {β₀ : ℝ}
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] {g : X → E}
 
+omit [CompleteSpace E] in
+/-- A point of continuity of `f` which is well separated from the rest (`f ≤ f x₀ - δ` a.e. off
+every neighbourhood of `x₀`) is an almost everywhere maximum. -/
+theorem ae_le_of_continuousAt_of_ae_separated (hf_cont : ContinuousAt f x₀)
+    (hsep : ∀ U ∈ 𝓝 x₀, ∃ δ > 0, ∀ᵐ x ∂μ, x ∉ U → f x ≤ f x₀ - δ) :
+    ∀ᵐ x ∂μ, f x ≤ f x₀ := by
+  have h : ∀ n : ℕ, ∀ᵐ x ∂μ, f x < f x₀ + 1 / (n + 1) := fun n => by
+    have hpos : (0 : ℝ) < 1 / (n + 1) := Nat.one_div_pos_of_nat
+    obtain ⟨δ, hδ, hae⟩ := hsep {x | f x < f x₀ + 1 / (n + 1)}
+      (hf_cont.eventually (gt_mem_nhds (lt_add_of_pos_right _ hpos)))
+    filter_upwards [hae] with x hx
+    by_contra hc
+    have := hx hc
+    linarith [not_lt.1 (show ¬ f x < f x₀ + 1 / (n + 1) from hc)]
+  filter_upwards [ae_all_iff.2 h] with x hx
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
+  linarith [hx n]
+
 /-- **Laplace concentration of a Boltzmann measure at a well-separated maximizer.** Let `f` be
-measurable with `f ≤ f x₀` a.e., continuous at `x₀ ∈ μ.support`, well-separated outside every
+measurable, continuous at `x₀ ∈ μ.support`, well-separated outside every
 neighbourhood of `x₀`, and `exp (β₀ f)` and `exp (β₀ f) • g` integrable for some `β₀`. If `g` is
 a.e. strongly measurable and continuous at `x₀`, then `∫ g d(μ.tilted (β f)) → g x₀` as `β → ∞`. -/
 theorem tendsto_integral_tilted_mul_atTop (hfm : Measurable f)
-    (hgm : AEStronglyMeasurable g μ) (hf_top : ∀ᵐ x ∂μ, f x ≤ f x₀)
+    (hgm : AEStronglyMeasurable g μ)
     (hf_cont : ContinuousAt f x₀) (hg_cont : ContinuousAt g x₀) (hx₀ : x₀ ∈ μ.support)
     (hsep : ∀ U ∈ 𝓝 x₀, ∃ δ > 0, ∀ᵐ x ∂μ, x ∉ U → f x ≤ f x₀ - δ)
     (hint_f : Integrable (fun x => Real.exp (β₀ * f x)) μ)
     (hint_g : Integrable (fun x => Real.exp (β₀ * f x) • g x) μ) :
     Tendsto (fun β : ℝ => ∫ x, g x ∂(μ.tilted fun x => β * f x)) atTop (𝓝 (g x₀)) := by
   have hNeZero : NeZero μ := ⟨fun h => by simp [h] at hx₀⟩
+  have hf_top := ae_le_of_continuousAt_of_ae_separated hf_cont hsep
   set d : X → ℝ := fun x => f x₀ - f x with hd_def
   have hdm : Measurable d := measurable_const.sub hfm
   have hd0 : ∀ᵐ x ∂μ, 0 ≤ d x := hf_top.mono fun x hx => sub_nonneg.2 hx
@@ -274,7 +294,7 @@ theorem tendsto_integral_tilted_mul_atTop (hfm : Measurable f)
 /-- **Ratio form of Laplace's method** on a general topological measure space, for a vector-valued
 observable `g : X → E`: `(∫ exp (β f) • g dμ) / (∫ exp (β f) dμ) → g x₀` as `β → ∞`. -/
 theorem tendsto_integral_exp_mul_smul_div_integral_exp_mul_atTop (hfm : Measurable f)
-    (hgm : AEStronglyMeasurable g μ) (hf_top : ∀ᵐ x ∂μ, f x ≤ f x₀)
+    (hgm : AEStronglyMeasurable g μ)
     (hf_cont : ContinuousAt f x₀) (hg_cont : ContinuousAt g x₀) (hx₀ : x₀ ∈ μ.support)
     (hsep : ∀ U ∈ 𝓝 x₀, ∃ δ > 0, ∀ᵐ x ∂μ, x ∉ U → f x ≤ f x₀ - δ)
     (hint_f : Integrable (fun x => Real.exp (β₀ * f x)) μ)
@@ -282,7 +302,7 @@ theorem tendsto_integral_exp_mul_smul_div_integral_exp_mul_atTop (hfm : Measurab
     Tendsto (fun β : ℝ =>
         (∫ x, Real.exp (β * f x) ∂μ)⁻¹ • ∫ x, Real.exp (β * f x) • g x ∂μ)
       atTop (𝓝 (g x₀)) := by
-  refine (tendsto_integral_tilted_mul_atTop hfm hgm hf_top hf_cont hg_cont hx₀ hsep hint_f
+  refine (tendsto_integral_tilted_mul_atTop hfm hgm hf_cont hg_cont hx₀ hsep hint_f
     hint_g).congr' ?_
   filter_upwards [eventually_ge_atTop β₀] with β _
   rw [integral_tilted]
@@ -291,7 +311,7 @@ theorem tendsto_integral_exp_mul_smul_div_integral_exp_mul_atTop (hfm : Measurab
 /-- **Ratio form of Laplace's method (1.13) for a real observable** as `β → ∞`:
 `(∫ g exp (β f) dμ) / (∫ exp (β f) dμ) → g x₀`. -/
 theorem tendsto_integral_mul_exp_div_integral_exp_atTop {g : X → ℝ} (hfm : Measurable f)
-    (hgm : AEStronglyMeasurable g μ) (hf_top : ∀ᵐ x ∂μ, f x ≤ f x₀)
+    (hgm : AEStronglyMeasurable g μ)
     (hf_cont : ContinuousAt f x₀) (hg_cont : ContinuousAt g x₀) (hx₀ : x₀ ∈ μ.support)
     (hsep : ∀ U ∈ 𝓝 x₀, ∃ δ > 0, ∀ᵐ x ∂μ, x ∉ U → f x ≤ f x₀ - δ)
     (hint_f : Integrable (fun x => Real.exp (β₀ * f x)) μ)
@@ -300,7 +320,7 @@ theorem tendsto_integral_mul_exp_div_integral_exp_atTop {g : X → ℝ} (hfm : M
       atTop (𝓝 (g x₀)) := by
   have hint_g' : Integrable (fun x => Real.exp (β₀ * f x) • g x) μ := by
     simpa [smul_eq_mul, mul_comm] using hint_g
-  refine (tendsto_integral_exp_mul_smul_div_integral_exp_mul_atTop hfm hgm hf_top hf_cont hg_cont
+  refine (tendsto_integral_exp_mul_smul_div_integral_exp_mul_atTop hfm hgm hf_cont hg_cont
     hx₀ hsep hint_f hint_g').congr fun β => ?_
   simp only [smul_eq_mul, div_eq_inv_mul]
   congr 1
@@ -308,7 +328,7 @@ theorem tendsto_integral_mul_exp_div_integral_exp_atTop {g : X → ℝ} (hfm : M
 
 /-- **Ratio form (1.13) along `n : ℕ`** on a general topological measure space. -/
 theorem tendsto_integral_mul_exp_natCast_div_integral_exp_atTop {g : X → ℝ} (hfm : Measurable f)
-    (hgm : AEStronglyMeasurable g μ) (hf_top : ∀ᵐ x ∂μ, f x ≤ f x₀)
+    (hgm : AEStronglyMeasurable g μ)
     (hf_cont : ContinuousAt f x₀) (hg_cont : ContinuousAt g x₀) (hx₀ : x₀ ∈ μ.support)
     (hsep : ∀ U ∈ 𝓝 x₀, ∃ δ > 0, ∀ᵐ x ∂μ, x ∉ U → f x ≤ f x₀ - δ)
     (hint_f : Integrable (fun x => Real.exp (β₀ * f x)) μ)
@@ -316,7 +336,7 @@ theorem tendsto_integral_mul_exp_natCast_div_integral_exp_atTop {g : X → ℝ} 
     Tendsto (fun n : ℕ =>
         (∫ x, g x * Real.exp (n * f x) ∂μ) / ∫ x, Real.exp (n * f x) ∂μ)
       atTop (𝓝 (g x₀)) :=
-  (tendsto_integral_mul_exp_div_integral_exp_atTop hfm hgm hf_top hf_cont hg_cont hx₀ hsep hint_f
+  (tendsto_integral_mul_exp_div_integral_exp_atTop hfm hgm hf_cont hg_cont hx₀ hsep hint_f
     hint_g).comp tendsto_natCast_atTop_atTop
 
 /-- **Compact-domain specialization of the Laplace ratio limit (1.13)** for a finite measure `μ`
@@ -331,7 +351,7 @@ theorem tendsto_integral_mul_exp_div_of_isCompact [IsFiniteMeasure μ] {g : X �
     Tendsto (fun β : ℝ => (∫ x, g x * Real.exp (β * f x) ∂μ) / ∫ x, Real.exp (β * f x) ∂μ)
       atTop (𝓝 (g x₀)) :=
   tendsto_integral_mul_exp_div_integral_exp_atTop (β₀ := 0) hfm hg_int.aestronglyMeasurable
-    (hμK.mono fun _ hx => hmax hx) (hf.continuousAt hKN) hg_cont hx₀
+    (hf.continuousAt hKN) hg_cont hx₀
     (fun _ hU => exists_pos_ae_le_sub_of_isCompact hμK hK hf hmax huniq hU)
     (by simp)
     (by simpa using hg_int)

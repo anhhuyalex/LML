@@ -9,6 +9,9 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+public import Mathlib.MeasureTheory.Integral.BoundedContinuousFunction
+public import Mathlib.MeasureTheory.Measure.GiryMonad
+public import Mathlib.Topology.ContinuousMap.Weierstrass
 
 /-!
 # The Stieltjes transform of a Hermitian matrix
@@ -32,6 +35,10 @@ determinant.  Krzakala--Zdeborová, Section 3.1.
   `S_A (z) = -N⁻¹ ∂_z log det (A - z)`.
 * `Matrix.IsHermitian.tendsto_integral_mul_im_resolventTransform_eigenvalues`: the inversion
   `ν_A = π⁻¹ lim Im S_A (· + i ε)` against bounded continuous test functions.
+* `Matrix.IsHermitian.trace_aeval`: `tr p (A) = ∑ᵢ p (λᵢ)`.
+* `Matrix.IsHermitian.measurable_sum_comp_eigenvalues`,
+  `Matrix.IsHermitian.measurable_empiricalMeasure_eigenvalues`: **the spectrum of a random
+  Hermitian matrix is measurable**, as a function of its entries.
 -/
 
 @[expose] public section
@@ -166,5 +173,106 @@ theorem tendsto_integral_mul_im_resolventTransform_eigenvalues [Nonempty n]
       (𝓝[≠] 0) (𝓝 ((Fintype.card n : ℝ)⁻¹ • ∑ i, f (hA.eigenvalues i))) := by
   simpa [integral_empiricalMeasure] using
     tendsto_integral_mul_im_resolventTransform (ν := empiricalMeasure hA.eigenvalues) hf hC
+
+/-- **The trace of a polynomial in a Hermitian matrix** is the sum of its values at the
+eigenvalues. -/
+theorem trace_aeval (hA : A.IsHermitian) (p : Polynomial ℝ) :
+    (Polynomial.aeval A p).trace = ∑ i, ((p.eval (hA.eigenvalues i) : ℝ) : ℂ) := by
+  have hU : star (hA.eigenvectorUnitary : Matrix n n ℂ) *
+      (hA.eigenvectorUnitary : Matrix n n ℂ) = 1 :=
+    Unitary.star_mul_self_of_mem hA.eigenvectorUnitary.2
+  have hpow : ∀ k : ℕ, (A ^ k).trace = ∑ i, ((hA.eigenvalues i : ℝ) : ℂ) ^ k := fun k => by
+    have h : A ^ k = Unitary.conjStarAlgAut ℂ _ hA.eigenvectorUnitary
+        (diagonal (RCLike.ofReal ∘ hA.eigenvalues) ^ k) := by
+      rw [map_pow, ← hA.spectral_theorem]
+    rw [h, Unitary.conjStarAlgAut_apply, trace_mul_cycle, hU, one_mul, diagonal_pow,
+      trace_diagonal]
+    rfl
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq =>
+    simp only [map_add, trace_add, hp, hq, Polynomial.eval_add, ofReal_add,
+      Finset.sum_add_distrib]
+  | monomial k a =>
+    rw [Polynomial.aeval_monomial, ← Algebra.smul_def, trace_smul, hpow]
+    simp only [Polynomial.eval_monomial, ofReal_mul, ofReal_pow, ← Finset.mul_sum,
+      Complex.real_smul]
+
+section Measurability
+
+variable {Ω : Type*} [MeasurableSpace Ω] {A : Ω → Matrix n n ℂ}
+
+/-- **Linear statistics of the eigenvalues are measurable**: for a measurable family of Hermitian
+matrices and a continuous `f`, `ω ↦ ∑ᵢ f (λᵢ (ω))` is measurable. It is a limit of traces of
+polynomials in the matrix. -/
+theorem measurable_sum_comp_eigenvalues (hA : ∀ ω, (A ω).IsHermitian)
+    (hm : ∀ i j, Measurable fun ω => A ω i j) {f : ℝ → ℝ} (hf : Continuous f) :
+    Measurable fun ω => ∑ i, f ((hA ω).eigenvalues i) := by
+  have hpoly : ∀ k : ℕ, ∃ p : Polynomial ℝ, ∀ x ∈ Set.Icc (-(k : ℝ)) k,
+      |p.eval x - f x| < 1 / (k + 1) := fun k =>
+    exists_polynomial_near_of_continuousOn _ _ f hf.continuousOn _ (by positivity)
+  choose p hp using hpoly
+  have hpow : ∀ (k : ℕ) (i j : n), Measurable fun ω => (A ω ^ k) i j := by
+    intro k
+    induction k with
+    | zero => exact fun i j => by simp only [pow_zero]; exact measurable_const
+    | succ k ih =>
+      intro i j
+      simp only [pow_succ]
+      exact Finset.measurable_sum _ fun l _ => (ih i l).mul (hm l j)
+  have htr : ∀ q : Polynomial ℝ, Measurable fun ω => (Polynomial.aeval (A ω) q).trace := by
+    intro q
+    induction q using Polynomial.induction_on' with
+    | add q r hq hr =>
+      simp only [map_add, trace_add]
+      exact hq.add hr
+    | monomial k a =>
+      simp only [Polynomial.aeval_monomial, ← Algebra.smul_def, trace_smul]
+      exact (Finset.measurable_sum _ fun i _ => hpow k i i).const_smul a
+  refine measurable_of_tendsto_metrizable (f := fun k ω =>
+    ((Polynomial.aeval (A ω) (p k)).trace).re) (fun k => Complex.measurable_re.comp (htr _))
+    (tendsto_pi_nhds.2 fun ω => ?_)
+  simp only [fun k => (hA ω).trace_aeval (p k), re_sum, ofReal_re]
+  refine tendsto_finsetSum _ fun i _ => ?_
+  set x := (hA ω).eigenvalues i with hx
+  rw [tendsto_iff_norm_sub_tendsto_zero]
+  refine squeeze_zero' (Eventually.of_forall fun k => norm_nonneg _) ?_
+    tendsto_one_div_add_atTop_nhds_zero_nat
+  filter_upwards [tendsto_natCast_atTop_atTop.eventually_ge_atTop |x|] with k hk
+  exact (hp k x (abs_le.1 hk)).le
+
+/-- **The spectral measure of a random Hermitian matrix is measurable.** -/
+theorem measurable_empiricalMeasure_eigenvalues [Nonempty n] (hA : ∀ ω, (A ω).IsHermitian)
+    (hm : ∀ i j, Measurable fun ω => A ω i j) :
+    Measurable fun ω => empiricalMeasure (hA ω).eigenvalues := by
+  refine Measurable.measure_of_isPiSystem_of_isProbabilityMeasure (S := {s | IsClosed s})
+    (by rw [BorelSpace.measurable_eq (α := ℝ), borel_eq_generateFrom_isClosed])
+    isPiSystem_isClosed fun s (hs : IsClosed s) => ?_
+  simp only [empiricalMeasure_apply _ hs.measurableSet]
+  refine Measurable.const_mul ?_ _
+  have hδ : ∀ k : ℕ, (0 : ℝ) < 1 / (k + 1) := fun k => by positivity
+  set g : ℕ → ℝ → ℝ≥0 := fun k => ⇑(thickenedIndicator (hδ k) s) with hg
+  have hlim : Tendsto g atTop (𝓝 (s.indicator fun _ => 1)) := by
+    have h := thickenedIndicator_tendsto_indicator_closure hδ
+      tendsto_one_div_add_atTop_nhds_zero_nat s
+    rwa [hs.closure_eq] at h
+  refine measurable_of_tendsto_metrizable
+    (f := fun k ω => ∑ i, ((g k ((hA ω).eigenvalues i) : ℝ≥0) : ℝ≥0∞))
+    (fun k => ?_) (tendsto_pi_nhds.2 fun ω => tendsto_finsetSum _ fun i _ => ?_)
+  · have h : Continuous fun x => (g k x : ℝ) :=
+      NNReal.continuous_coe.comp (thickenedIndicator (hδ k) s).continuous
+    have heq : (fun ω => ∑ i, ((g k ((hA ω).eigenvalues i) : ℝ≥0) : ℝ≥0∞)) =
+        fun ω => ENNReal.ofReal (∑ i, (g k ((hA ω).eigenvalues i) : ℝ)) := funext fun ω => by
+      rw [ENNReal.ofReal_sum_of_nonneg fun i _ => NNReal.coe_nonneg _]
+      simp only [ENNReal.ofReal_coe_nnreal]
+    rw [heq]
+    exact (measurable_sum_comp_eigenvalues hA hm h).ennreal_ofReal
+  · have h := (ENNReal.continuous_coe.tendsto _).comp
+      ((tendsto_pi_nhds.1 hlim) ((hA ω).eigenvalues i))
+    have heq : ((s.indicator (fun _ => (1 : ℝ≥0)) ((hA ω).eigenvalues i) : ℝ≥0) : ℝ≥0∞) =
+        s.indicator 1 ((hA ω).eigenvalues i) := by
+      by_cases hmem : (hA ω).eigenvalues i ∈ s <;> simp [hmem]
+    rwa [heq] at h
+
+end Measurability
 
 end Matrix.IsHermitian

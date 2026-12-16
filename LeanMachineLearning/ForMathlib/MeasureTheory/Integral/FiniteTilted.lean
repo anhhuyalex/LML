@@ -5,7 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import Mathlib.Probability.ConditionalProbability
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Moments.Tilted
 public import Mathlib.MeasureTheory.Measure.Count
@@ -129,6 +133,36 @@ theorem real_count_tilted_finset (f : α → ℝ) (A : Finset α) :
       (∑ a ∈ A, Real.exp (f a)) / ∑ b, Real.exp (f b) := by
   rw [← sum_measureReal_singleton A, Finset.sum_div]
   exact Finset.sum_congr rfl fun a _ => real_count_tilted_singleton f a
+
+omit [Fintype α] in
+/-- The mean of a single Ising spin with energy `s y` is `tanh y`. -/
+theorem integral_count_tilted_units_int_eq_tanh (y : ℝ) :
+    (∫ s : ℤˣ, (s : ℝ) ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * y)) = Real.tanh y := by
+  rw [integral_count_tilted, sum_units_int, sum_units_int]
+  simp only [Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul,
+    mul_one, mul_neg_one]
+  rw [Real.tanh_eq]
+  ring
+
+omit [Fintype α] in
+/-- **The two-point conditional law of a Gibbs measure:** given that the configuration is `a` or
+`b`, it is `a` with probability `(1 + tanh ((f a - f b) / 2)) / 2`. -/
+theorem real_cond_pair_count_tilted [Finite α] (f : α → ℝ) {a b : α} (hab : a ≠ b) :
+    ((Measure.count.tilted f)[|{a, b}]).real {a} = (1 + Real.tanh ((f a - f b) / 2)) / 2 := by
+  classical
+  have := Fintype.ofFinite α
+  have : Nonempty α := ⟨a⟩
+  have hZ : 0 < ∑ c, Real.exp (f c) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hinter : ({a, b} : Set α) ∩ {a} = {a} := by simp
+  have hpair : (Measure.count.tilted f).real {a, b} =
+      (Real.exp (f a) + Real.exp (f b)) / ∑ c, Real.exp (f c) := by
+    rw [← Finset.coe_pair, real_count_tilted_finset, Finset.sum_pair hab]
+  rw [measureReal_def, ProbabilityTheory.cond_apply (Set.toFinite _).measurableSet, hinter,
+    ENNReal.toReal_mul, ENNReal.toReal_inv, ← measureReal_def, ← measureReal_def, hpair,
+    real_count_tilted_singleton, inv_div, div_mul_div_cancel₀' hZ.ne',
+    ← Real.exp_add_div_exp_add_add_exp_sub ((f a + f b) / 2)]
+  ring_nf
 
 omit [Fintype α] in
 /-- **The Gibbs measure depends measurably on the disorder:** if the energies `f ω a` are

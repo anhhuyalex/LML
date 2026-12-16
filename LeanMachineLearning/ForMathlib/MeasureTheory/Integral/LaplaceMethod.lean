@@ -142,7 +142,7 @@ private theorem ae_le_of_isLittleO_sub_sq_of_forall_le_sub {μ : Measure ℝ} {f
   · exact (hx h).trans (by linarith)
 
 /-- **Sharp asymptotic formula for Laplace's method** on a measurable set `s ∈ 𝓝 x₀`:
-if `f` is measurable, bounded above by `f x₀` a.e. on `s`, well-separated below `f x₀` outside
+if `f` is measurable, well-separated below `f x₀` a.e. on `s` outside
 every ball around `x₀`, satisfies `f x - f x₀ - (f'' / 2) (x - x₀)² = o((x - x₀)²)` at `x₀`
 with `f'' < 0`, and `exp (β₀ f)` is integrable on `s`, then
 `(∫ x in s, exp (β f x)) / (exp (β f x₀) * √(2π / (β (-f'')))) → 1` as `β → ∞`. -/
@@ -400,12 +400,11 @@ theorem tendsto_setIntegral_exp_natCast_mul_div_exp_mul_sqrt_atTop {s : Set ℝ}
   (tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop hs hfm hs_nhds hf_quad hf'' hsep
     hint).comp tendsto_natCast_atTop_atTop
 
-/-- **Weighted sharp Laplace asymptotic** on a measurable set `s ∈ 𝓝 x₀`: multiplying the
-ratio limit `(∫ x in s, g x exp (β f x)) / ∫ x in s, exp (β f x) → g x₀` with the sharp
-unweighted asymptotic gives
-`(∫ x in s, g x exp (β f x)) / (exp (β f x₀) √(2π / (β (-f'')))) → g x₀`. -/
-theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : MeasurableSet s)
-    {f g : ℝ → ℝ} {x₀ f'' β₀ : ℝ} (hfm : Measurable f)
+/-- **Weighted sharp Laplace asymptotic with a vector-valued amplitude** on a measurable set
+`s ∈ 𝓝 x₀`: `(exp (β f x₀) √(2π / (β (-f''))))⁻¹ • ∫ x in s, exp (β f x) • g x → g x₀`. -/
+theorem tendsto_setIntegral_exp_mul_smul_div_sqrt_atTop {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {s : Set ℝ} (hs : MeasurableSet s)
+    {f : ℝ → ℝ} {g : ℝ → E} {x₀ f'' β₀ : ℝ} (hfm : Measurable f)
     (hgm : AEStronglyMeasurable g (volume.restrict s)) (hs_nhds : s ∈ 𝓝 x₀)
     (hg_cont : ContinuousAt g x₀)
     (hf_quad : (fun x : ℝ => f x - f x₀ - (f'' / 2) * (x - x₀) ^ 2) =o[𝓝 x₀]
@@ -413,10 +412,9 @@ theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
     (hf'' : f'' < 0)
     (hsep_U : ∀ U ∈ 𝓝 x₀, ∃ δ > 0, ∀ᵐ x ∂(volume.restrict s), x ∉ U → f x ≤ f x₀ - δ)
     (hint_f : IntegrableOn (fun x => Real.exp (β₀ * f x)) s)
-    (hint_g : IntegrableOn (fun x => g x * Real.exp (β₀ * f x)) s) :
-    Tendsto (fun β : ℝ => (∫ x in s, g x * Real.exp (β * f x)) /
-        (Real.exp (β * f x₀) * √(2 * Real.pi / (β * (-f'')))))
-      atTop (𝓝 (g x₀)) := by
+    (hint_g : IntegrableOn (fun x => Real.exp (β₀ * f x) • g x) s) :
+    Tendsto (fun β : ℝ => (Real.exp (β * f x₀) * √(2 * Real.pi / (β * (-f''))))⁻¹ •
+        ∫ x in s, Real.exp (β * f x) • g x) atTop (𝓝 (g x₀)) := by
   have hsep : ∀ δ > 0, ∃ η > 0, ∀ᵐ x ∂(volume.restrict s), δ ≤ |x - x₀| → f x ≤ f x₀ - η := by
     intro δ hδ
     obtain ⟨η, hη, hη_ae⟩ := hsep_U (Metric.ball x₀ δ) (Metric.ball_mem_nhds x₀ hδ)
@@ -435,15 +433,14 @@ theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
   have hx₀ : x₀ ∈ (volume.restrict s).support :=
     Measure.interior_inter_support
       ⟨mem_interior_iff_mem_nhds.2 hs_nhds, by simp [Measure.support_eq_univ]⟩
-  have hratio := tendsto_integral_mul_exp_div_integral_exp_atTop (μ := volume.restrict s)
-    hfm hgm hf_top hf_cont hg_cont hx₀ hsep_U hint_f hint_g
+  have hratio := tendsto_integral_exp_mul_smul_div_integral_exp_mul_atTop
+    (μ := volume.restrict s) hfm hgm hf_cont hg_cont hx₀ hsep_U hint_f hint_g
   have hsharp := tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop hs hfm hs_nhds hf_quad
     hf'' hsep hint_f
-  have hmul := hratio.mul hsharp
-  rw [mul_one] at hmul
+  have hmul := hsharp.smul hratio
+  rw [one_smul] at hmul
   refine hmul.congr' ?_
   filter_upwards [eventually_gt_atTop (0 : ℝ), eventually_ge_atTop β₀] with β hβ_pos hβ_ge
-  have hβ_d : ∀ᵐ x ∂(volume.restrict s), 0 ≤ f x₀ - f x := hf_top.mono fun _ hx => sub_nonneg.2 hx
   have hint_β : Integrable (fun x => Real.exp (β * f x)) (volume.restrict s) := by
     have h1 : Integrable (fun x => Real.exp (-(β * -f x))) (volume.restrict s) :=
       integrable_exp_neg_mul_of_le_of_ae_ge hfm.neg.aemeasurable
@@ -452,7 +449,30 @@ theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
   have hpos_int : 0 < ∫ x in s, Real.exp (β * f x) := by
     have : NeZero (volume.restrict s) := ⟨fun h => by simp [h] at hx₀⟩
     exact integral_exp_pos hint_β
-  rw [div_mul_div_cancel₀ hpos_int.ne']
+  rw [smul_smul, div_eq_inv_mul, mul_assoc, mul_inv_cancel₀ hpos_int.ne', mul_one]
+
+/-- **Weighted sharp Laplace asymptotic** on a measurable set `s ∈ 𝓝 x₀`: multiplying the
+ratio limit `(∫ x in s, g x exp (β f x)) / ∫ x in s, exp (β f x) → g x₀` with the sharp
+unweighted asymptotic gives
+`(∫ x in s, g x exp (β f x)) / (exp (β f x₀) √(2π / (β (-f'')))) → g x₀`. -/
+theorem tendsto_setIntegral_mul_exp_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : MeasurableSet s)
+    {f g : ℝ → ℝ} {x₀ f'' β₀ : ℝ} (hfm : Measurable f)
+    (hgm : AEStronglyMeasurable g (volume.restrict s)) (hs_nhds : s ∈ 𝓝 x₀)
+    (hg_cont : ContinuousAt g x₀)
+    (hf_quad : (fun x : ℝ => f x - f x₀ - (f'' / 2) * (x - x₀) ^ 2) =o[𝓝 x₀]
+      fun x : ℝ => (x - x₀) ^ 2)
+    (hf'' : f'' < 0)
+    (hsep_U : ∀ U ∈ 𝓝 x₀, ∃ δ > 0, ∀ᵐ x ∂(volume.restrict s), x ∉ U → f x ≤ f x₀ - δ)
+    (hint_f : IntegrableOn (fun x => Real.exp (β₀ * f x)) s)
+    (hint_g : IntegrableOn (fun x => g x * Real.exp (β₀ * f x)) s) :
+    Tendsto (fun β : ℝ => (∫ x in s, g x * Real.exp (β * f x)) /
+        (Real.exp (β * f x₀) * √(2 * Real.pi / (β * (-f'')))))
+      atTop (𝓝 (g x₀)) := by
+  have hint_g' : IntegrableOn (fun x => Real.exp (β₀ * f x) • g x) s := by
+    simpa only [smul_eq_mul, mul_comm] using hint_g
+  refine (tendsto_setIntegral_exp_mul_smul_div_sqrt_atTop hs hfm hgm hs_nhds hg_cont hf_quad
+    hf'' hsep_U hint_f hint_g').congr fun β => ?_
+  simp only [smul_eq_mul, div_eq_inv_mul, mul_comm (g _)]
 
 /-- Every point of `Icc a b` (when `a < b`) lies in the support of `volume.restrict (Icc a b)`. -/
 theorem mem_support_volume_restrict_Icc {a b x₀ : ℝ} (hab : a < b) (hx₀ : x₀ ∈ Icc a b) :

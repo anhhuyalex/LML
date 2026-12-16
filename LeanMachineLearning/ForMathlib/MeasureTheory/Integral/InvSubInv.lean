@@ -22,6 +22,14 @@ namespace MeasureTheory
 
 variable {Ω K : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [NormedDivisionRing K] {X Y : Ω → K}
 
+/-- `‖a⁻¹ - b⁻¹‖ ≤ η⁻² ‖a - b‖` when `‖a‖, ‖b‖ ≥ η > 0`. -/
+theorem _root_.norm_inv_sub_inv_le_of_le {η : ℝ} (hη : 0 < η) {a b : K} (ha : η ≤ ‖a‖)
+    (hb : η ≤ ‖b‖) : ‖a⁻¹ - b⁻¹‖ ≤ (η ^ 2)⁻¹ * ‖a - b‖ := by
+  have ha0 : a ≠ 0 := norm_pos_iff.1 (hη.trans_le ha)
+  have hb0 : b ≠ 0 := norm_pos_iff.1 (hη.trans_le hb)
+  rw [← dist_eq_norm, dist_inv_inv₀ ha0 hb0, dist_eq_norm, div_eq_inv_mul, sq]
+  gcongr
+
 /-- `∫ ‖X⁻¹ - Y⁻¹‖ ≤ η⁻² ∫ ‖X - Y‖` when `‖X‖, ‖Y‖ ≥ η > 0`. -/
 theorem integral_norm_inv_sub_inv_le {η : ℝ} (hη : 0 < η) (hX : ∀ᵐ ω ∂μ, η ≤ ‖X ω‖)
     (hY : ∀ᵐ ω ∂μ, η ≤ ‖Y ω‖) (h : Integrable (fun ω => ‖X ω - Y ω‖) μ) :
@@ -30,9 +38,6 @@ theorem integral_norm_inv_sub_inv_le {η : ℝ} (hη : 0 < η) (hX : ∀ᵐ ω �
   refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => norm_nonneg _)
     (h.const_mul _) ?_
   filter_upwards [hX, hY] with ω hx hy
-  have hx0 : X ω ≠ 0 := norm_pos_iff.1 (hη.trans_le hx)
-  have hy0 : Y ω ≠ 0 := norm_pos_iff.1 (hη.trans_le hy)
-  rw [← dist_eq_norm, dist_inv_inv₀ hx0 hy0, dist_eq_norm, div_eq_inv_mul, sq]
-  gcongr
+  exact norm_inv_sub_inv_le_of_le hη hx hy
 
 end MeasureTheory

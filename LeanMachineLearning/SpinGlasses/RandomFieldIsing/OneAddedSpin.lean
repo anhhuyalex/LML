@@ -121,8 +121,6 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
     simp only [hU]; exact mul_pos (Real.exp_pos _) (mul_pos two_pos (Real.cosh_pos _))
   have hlog : ∀ ρ, -c ≤ Real.log (U ρ) - Real.log (T ρ) ∧
       Real.log (U ρ) - Real.log (T ρ) ≤ 2 * c := fun ρ => by
-    have hcosh : ∀ x : ℝ, Real.log (2 * Real.cosh x) = Real.log 2 + Real.log (Real.cosh x) :=
-      fun x => by rw [Real.log_mul two_ne_zero (Real.cosh_pos x).ne']
     have eU : Real.log (U ρ) = β / (2 * ((N : ℝ) + 1)) * S ρ ^ 2 + β / (2 * ((N : ℝ) + 1)) +
         ∑ i, β * ((ρ i : ℤ) : ℝ) * h i +
           Real.log (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) := by
@@ -151,7 +149,7 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
       mul_nonneg (div_nonneg hβ (by positivity)) (by positivity)
     have d2 : |Real.log (2 * Real.cosh (β * (h' + S ρ / ((N : ℝ) + 1)))) -
         Real.log (2 * Real.cosh (β * (S ρ / N + h')))| ≤ c := by
-      rw [hcosh, hcosh, add_sub_add_left_eq_sub]
+      rw [Real.log_two_mul_cosh, Real.log_two_mul_cosh, add_sub_add_left_eq_sub]
       refine (Real.abs_log_cosh_sub_log_cosh_le _ _).trans ?_
       have : β * (h' + S ρ / ((N : ℝ) + 1)) - β * (S ρ / N + h') =
           -(β * (S ρ / N) / ((N : ℝ) + 1)) := by
