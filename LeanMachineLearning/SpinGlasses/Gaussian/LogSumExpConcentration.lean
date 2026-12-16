@@ -644,13 +644,13 @@ theorem measureReal_abs_sub_integral_ge_le_of_log_sum_exp
     ring
   simpa only [hc] using hsub.measureReal_abs_ge_le hx
 
-/-- **Variance of the free energy** ([Panchenko, 2013, Theorem 1.2]): under the assumptions of
-`hasSubgaussianMGF_log_sum_exp`, `𝔼 (F - 𝔼 F)² ≤ 2 v` (the book states `8 v`). The Gaussian
+/-- **Variance of the free energy** ([Panchenko, 2013, Theorem 1.2]): `𝔼 (F - 𝔼 F)² ≤ 2 v`
+(the book states `8 v`). The variables `g a` need not be centered. The Gaussian
 Poincaré inequality gives the sharper constant `v`
 (`ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`), from which this is derived. -/
 theorem integral_sq_sub_integral_le_of_log_sum_exp
     (hg : HasGaussianLaw (fun ω a => g a ω) P) (hm : ∀ a, Measurable (g a))
-    (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
     ∫ ω, (Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P) ^ 2 ∂P ≤ 2 * v := by
   have hP := hg.isProbabilityMeasure
