@@ -1,0 +1,123 @@
+/-
+Copyright (c) 2026 LML contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML contributors
+-/
+module
+
+public import Mathlib.Data.Fin.Tuple.Take
+public import Mathlib.Data.Nat.Find
+public import Mathlib.Data.Fintype.Pi
+
+/-!
+# The length of the common prefix of two tuples
+
+For `α β : Fin r → ι`, `Fin.prefixOverlap α β` is the number of common first coordinates of `α` and
+`β`, with values in `Fin (r + 1)`. If `α` and `β` are two leaves of the tree of depth `r` in which
+the children of every vertex are labelled by `ι`, then it is the number of common vertices below the
+root of the paths to `α` and `β`.
+
+## Main results
+
+* `Fin.take_eq_take_iff_le_prefixOverlap`: the first `p` coordinates agree if and only if `p` is at
+  most the length of the common prefix.
+* `Fin.prefixOverlap_min_le`: the ultrametric inequality.
+* `Fin.prefixOverlap_cons`: the common prefix of two tuples with given first coordinates.
+-/
+
+@[expose] public section
+
+namespace Fin
+
+/-- The longest common prefix, with values from `0` through `r`. -/
+def prefixOverlap {ι : Type*} [DecidableEq ι] {r : ℕ} (α β : Fin r → ι) : Fin (r + 1) :=
+  ⟨Nat.findGreatest (fun p => ∀ i : Fin r, i.val < p → α i = β i) r,
+    Nat.lt_succ_of_le (Nat.findGreatest_le r)⟩
+
+/-- The defining formula of `prefixOverlap`, for rewriting. -/
+theorem prefixOverlap_def {ι : Type*} [DecidableEq ι] {r : ℕ} (α β : Fin r → ι) :
+    prefixOverlap α β =
+      ⟨Nat.findGreatest (fun p => ∀ i : Fin r, i.val < p → α i = β i) r,
+      Nat.lt_succ_of_le (Nat.findGreatest_le r)⟩ := rfl
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- All coordinates before the overlap agree. -/
+theorem prefixOverlap_agree {r : ℕ} (α β : Fin r → ι) (i : Fin r)
+    (hi : i.val < (prefixOverlap α β).val) : α i = β i :=
+  Nat.findGreatest_spec (P := fun p => ∀ j : Fin r, j.val < p → α j = β j)
+    (Nat.zero_le r) (by simp) i hi
+
+/-- An agreeing prefix is no longer than the maximal agreeing prefix. -/
+theorem le_prefixOverlap {r : ℕ} (α β : Fin r → ι) (p : ℕ) (hp : p ≤ r)
+    (h : ∀ i : Fin r, i.val < p → α i = β i) : p ≤ (prefixOverlap α β).val :=
+  Nat.le_findGreatest hp h
+
+@[simp] theorem prefixOverlap_self {r : ℕ} (α : Fin r → ι) :
+    prefixOverlap α α = last r :=
+  Fin.ext <| Nat.le_antisymm (Nat.findGreatest_le r)
+    (le_prefixOverlap α α r le_rfl (by simp))
+
+theorem prefixOverlap_comm {r : ℕ} (α β : Fin r → ι) :
+    prefixOverlap α β = prefixOverlap β α := by
+  refine Fin.ext (Nat.le_antisymm ?_ ?_)
+  · exact le_prefixOverlap β α _ (Fin.le_last _) fun i hi =>
+      (prefixOverlap_agree α β i hi).symm
+  · exact le_prefixOverlap α β _ (Fin.le_last _) fun i hi =>
+      (prefixOverlap_agree β α i hi).symm
+
+/-- Common-prefix depth obeys the reverse ultrametric triangle inequality. -/
+theorem prefixOverlap_min_le {r : ℕ} (α β γ : Fin r → ι) :
+    min (prefixOverlap α γ) (prefixOverlap β γ) ≤ prefixOverlap α β := by
+  refine Fin.le_iff_val_le_val.mpr
+    (le_prefixOverlap α β _ (le_trans (Nat.min_le_left _ _) (Fin.le_last _)) fun i hi => ?_)
+  exact (prefixOverlap_agree α γ i (hi.trans_le (Nat.min_le_left _ _))).trans
+    (prefixOverlap_agree β γ i (hi.trans_le (Nat.min_le_right _ _))).symm
+
+/-- The first `p` coordinates of two leaves agree precisely when `p` does not exceed
+their overlap. -/
+theorem take_eq_take_iff_le_prefixOverlap {r p : ℕ} (hp : p ≤ r) (α β : Fin r → ι) :
+    Fin.take p hp α = Fin.take p hp β ↔ p ≤ (prefixOverlap α β).val := by
+  refine ⟨fun h => le_prefixOverlap α β p hp fun i hi => congrFun h ⟨i.val, hi⟩, fun h => ?_⟩
+  exact funext fun i => prefixOverlap_agree α β _ (i.isLt.trans_le h)
+
+/-- The overlap of two leaves below the children `n`, `n'` of the root. -/
+theorem prefixOverlap_cons {r : ℕ} (n n' : ι) (β β' : Fin r → ι) :
+    (prefixOverlap (Fin.cons n β : Fin (r + 1) → ι) (Fin.cons n' β')).val =
+      if n = n' then (prefixOverlap β β').val + 1 else 0 := by
+  simp only [prefixOverlap_def]
+  by_cases h : n = n'
+  · subst h
+    simp only [ite_true]
+    set k := Nat.findGreatest (fun p => ∀ i : Fin r, i.val < p → β i = β' i) r with hk
+    have hk_le : k ≤ r := Nat.findGreatest_le r
+    have hspec : ∀ i : Fin r, i.val < k → β i = β' i := fun i hi =>
+      Nat.findGreatest_spec (P := fun p => ∀ j : Fin r, j.val < p → β j = β' j)
+        (Nat.zero_le r) (by simp) i hi
+    change Nat.findGreatest (fun p => ∀ i : Fin (r + 1), i.val < p →
+      (Fin.cons n β : Fin (r + 1) → ι) i = (Fin.cons n β' : Fin (r + 1) → ι) i) (r + 1) = k + 1
+    refine Nat.findGreatest_eq_iff.2 ⟨Nat.succ_le_succ hk_le, fun _ i hi => ?_,
+      fun p hp hpr hP => ?_⟩
+    · cases i using Fin.cases with
+      | zero => rfl
+      | succ j =>
+        simp only [Fin.cons_succ]
+        exact hspec j (by simpa using hi)
+    · refine Nat.findGreatest_is_greatest (P := fun p => ∀ j : Fin r, j.val < p → β j = β' j)
+        (n := r) (k := p - 1) (by omega) (by omega) fun j hj => ?_
+      simpa using hP j.succ (by simp; omega)
+  · simp only [h, ite_false]
+    refine Nat.findGreatest_eq_zero_iff.2 fun p hp hpr hP => h ?_
+    simpa using hP 0 hp
+
+/-- The first `k + 1` coordinates of `cons n β` are `n` followed by the first `k` of `β`, for
+tuples in any type. -/
+theorem take_succ_cons {α : Type*} {r : ℕ} (n : α) (β : Fin r → α) (k : ℕ) (hk' : k ≤ r) :
+    Fin.take (k + 1) (Nat.succ_le_succ hk') (Fin.cons n β : Fin (r + 1) → α) =
+      Fin.cons n (Fin.take k hk' β) := by
+  funext j
+  cases j using Fin.cases with
+  | zero => simp [Fin.take, Fin.cons]
+  | succ i => simp [Fin.take, Fin.cons, Fin.castLE]
+
+end Fin

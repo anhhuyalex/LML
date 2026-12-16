@@ -1,0 +1,387 @@
+/-
+Copyright (c) 2026 LML contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
+
+/-!
+# The Parisi recursion for a Ruelle probability cascade
+
+Let `w α = ∏ i, leafLabel u α i` be the weights of a Ruelle cascade of depth `r` with the parameters
+`ζ 0, …, ζ (r - 1)`. Let the children of the vertices carry independent labels, with the law `τ p`
+for a vertex of level `p`, and let `Y r` be a function of the `r` labels on the path to a leaf. The
+recursion
+
+`Y l θ = (∫ Y (l + 1) (θ, ξ) ^ ζ l dτ l(ξ)) ^ (1 / ζ l)`
+
+gives a number `Y 0`. Theorem 2.9 of Panchenko's book is the identity
+`E log ∑ α, v α Y r(labels of α) = log Y 0` for the normalized weights `v`, with `Y l = exp (X l)`.
+
+It follows from a stronger statement: `∑ α, w α Y r(labels of α)` has the law of `Y 0 ∑ α, w α`.
+This equality in law holds for every measurable function `Y r` with values in `[0, ∞]`, without any
+assumption on moments or on the order of the parameters. The proof is a short induction on the
+depth: the sum over the children of the root is a sum over the points of one Poisson process with
+i.i.d. marks.
+
+## Main results
+
+* `SpinGlasses.identDistrib_tsum_cascade_mul`: the equality in law.
+* `SpinGlasses.identDistrib_tsum_cascade_succ`, `SpinGlasses.lintegral_tsum_cascade_rpow_lt_top`,
+  `SpinGlasses.ae_cascade_pos_and_tsum_lt_top`: the total mass of the weights is a constant times
+  the total mass of the points at the root; its moments of order `a < ζ 0` are finite, so it is
+  almost surely finite (Lemma 2.4).
+* `SpinGlasses.integral_log_tsum_cascade_mul`, `SpinGlasses.integral_log_tsum_cascade_exp`:
+  Theorem 2.9.
+
+## References
+
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 2.3.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory
+open scoped ENNReal
+
+namespace SpinGlasses
+
+variable {Ω T : Type*} [MeasurableSpace Ω] [MeasurableSpace T] {P : Measure Ω} {r : ℕ} {ζ : ℕ → ℝ}
+  {τ : ℕ → Measure T} [∀ p, IsProbabilityMeasure (τ p)]
+  {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} {η : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → T}
+
+/-- The functions defined by the Parisi recursion are almost everywhere measurable. -/
+theorem aemeasurable_parisi_recursion {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞} (hYr : Measurable (Y r))
+    (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹) {l : ℕ} (hl : l ≤ r) :
+    AEMeasurable (Y l) (Measure.pi fun i : Fin l => τ i) := by
+  induction hl using Nat.decreasingInduction with
+  | self => exact hYr.aemeasurable
+  | of_succ l hl ih =>
+    have h := ih.comp_quasiMeasurePreserving
+      (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i).quasiMeasurePreserving
+    exact ((h.pow_const (ζ l)).lintegral_prod_right'.pow_const _).congr
+      ((hY l hl).mono fun _ h => h.symm)
+
+/-- The equality in law on the product space. -/
+private theorem identDistrib_tsum_cascade_mul_prod (r : ℕ) (ζ : ℕ → ℝ) (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (τ : ℕ → Measure T) [∀ p, IsProbabilityMeasure (τ p)]
+    (Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞) (hYr : Measurable (Y r))
+    (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹) :
+    IdentDistrib (fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+        ∑' α : Fin r → ℕ, (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α))
+      (fun z => Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel z.1 α i)
+      (cascadeLaw(ζ).prod labelLaw(τ)) (cascadeLaw(ζ).prod labelLaw(τ)) := by
+  induction r generalizing ζ τ Y with
+  | zero =>
+    refine .of_ae_eq (by fun_prop) (.of_forall fun z => ?_)
+    simp [tsum_fintype, Subsingleton.elim (leafLabel z.2 _) (Fin.elim0 : Fin 0 → T)]
+  | succ r ih =>
+    let κ : Measure (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) :=
+      cascadeLaw(fun p => ζ (p + 1)).prod labelLaw(fun p => τ (p + 1))
+    have hroot := hasLaw_cascade_root_subtrees (ζ := ζ) (τ := τ) HasLaw.id
+    -- the sum over the leaves below a child of the root, with and without the function `Y`
+    let X : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
+      fun p => ∑' β : Fin r → ℕ, (∏ i, leafLabel p.2.1 β i) *
+        Y (r + 1) (Fin.cons p.1 (leafLabel p.2.2 β))
+    let V : T × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) → ℝ≥0∞ :=
+      fun p => ∑' β : Fin r → ℕ, ∏ i, leafLabel p.2.1 β i
+    have hcons := measurePreserving_finCons fun i : Fin (r + 1) => τ i
+    have hX : Measurable X := Measurable.tsum fun β => Measurable.mul (by fun_prop)
+      (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop))))
+    have hV : Measurable V := by fun_prop
+    have h0 := hζ0 0 r.succ_pos
+    have h1 := hζ1 0 r.succ_pos
+    have hidX := identDistrib_tsum_ranked_mul_marks h0 h1 hX hroot
+    have hidV := identDistrib_tsum_ranked_mul_marks h0 h1 hV hroot
+    -- the recursion for the trees below the children of the root
+    have hrec : ∀ᵐ ξ ∂τ 0, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ (i + 1),
+        Y (l + 1) (Fin.cons ξ θ) = (∫⁻ ξ', Y (l + 2) (Fin.cons ξ
+          (Fin.snoc θ ξ' : Fin (l + 1) → T)) ^ ζ (l + 1) ∂τ (l + 1)) ^ (ζ (l + 1))⁻¹ := by
+      refine ae_all_iff.2 fun l => ae_all_iff.2 fun hl => ?_
+      have h := (measurePreserving_finCons fun i : Fin (l + 1) => τ i).quasiMeasurePreserving.ae
+        (hY (l + 1) (by omega))
+      exact (Measure.ae_ae_of_ae_prod h).mono fun ξ hξ => hξ.mono fun θ hθ => by
+        simpa only [Fin.cons_snoc_eq_snoc_cons] using hθ
+    have hint : ∫⁻ p, X p ^ ζ 0 ∂(τ 0).prod κ =
+        (∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0) * ∫⁻ p, V p ^ ζ 0 ∂(τ 0).prod κ := by
+      have hY1 : AEMeasurable (fun ξ => Y 1 (Fin.cons ξ Fin.elim0)) (τ 0) := by
+        have h : AEMeasurable (Y 1) (Measure.pi fun i : Fin 1 => τ i) :=
+          aemeasurable_parisi_recursion hYr hY (by omega)
+        have h' := h.comp_quasiMeasurePreserving
+          (measurePreserving_finCons fun i : Fin 1 => τ i).quasiMeasurePreserving
+        rw [Measure.pi_of_empty _ Fin.elim0, Measure.prod_dirac] at h'
+        exact h'.comp_measurable measurable_prodMk_right
+      have hVint : ∫⁻ p, V p ^ ζ 0 ∂(τ 0).prod κ =
+          ∫⁻ s, (∑' β : Fin r → ℕ, ∏ i, leafLabel s.1 β i) ^ ζ 0 ∂κ := by
+        rw [lintegral_prod _ (hV.pow_const _).aemeasurable]
+        simp only [V, lintegral_const, measure_univ, mul_one]
+      rw [lintegral_prod _ (hX.pow_const _).aemeasurable, hVint,
+        ← lintegral_mul_const'' _ (hY1.pow_const _)]
+      refine lintegral_congr_ae (hrec.mono fun ξ hξ => ?_)
+      have hs : Measurable fun θ : Fin r → T => Y (r + 1) (Fin.cons ξ θ) :=
+        hYr.comp (hcons.measurable.comp measurable_prodMk_left)
+      have h := ih (fun p => ζ (p + 1)) (fun p hp => hζ0 _ (by omega))
+        (fun p hp => hζ1 _ (by omega)) (fun p => τ (p + 1))
+        (fun l θ => Y (l + 1) (Fin.cons ξ θ)) hs hξ
+      refine ((h.comp (u := fun x : ℝ≥0∞ => x ^ ζ 0) (by fun_prop)).lintegral_eq).trans ?_
+      simp only [Function.comp_def, ENNReal.mul_rpow_of_nonneg _ _ h0.le]
+      exact lintegral_const_mul _ (by fun_prop)
+    have hY0 : Y 0 Fin.elim0 = (∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0) ^ (ζ 0)⁻¹ := by
+      have h := hY 0 r.succ_pos
+      rw [Measure.pi_of_empty _ Fin.elim0, ae_dirac_eq] at h
+      refine (show Y 0 Fin.elim0 = _ from h).trans ?_
+      congr! 4 with ξ
+      exact congrArg _ (funext fun i => by rw [Fin.fin_one_eq_zero i]; rfl)
+    rw [hint, ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 h0.le), ← hY0] at hidX
+    have hsum (F : (Fin (r + 1) → T) → ℝ≥0∞)
+        (z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) :=
+      tsum_prod_leafLabel_mul_cons z.1 z.2 F
+    have h1 (z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T)) :=
+      hsum (fun _ => 1) z
+    simp only [mul_one] at h1
+    simp only [hsum, h1]
+    refine hidX.trans ?_
+    simp only [mul_assoc]
+    exact (hidV.comp (u := fun x => Y 0 Fin.elim0 * x) (by fun_prop)).symm
+
+/-- **The Parisi recursion for a Ruelle cascade, in law.** Let `w α` be the weights of the cascade
+and let `Y r` be a measurable function, with values in `[0, ∞]`, of the labels on the path to a
+leaf. If `Y l θ = (∫ Y (l + 1) (θ, ξ) ^ ζ l dτ l(ξ)) ^ (1 / ζ l)` for almost every `θ` and all `l <
+r`, then `∑ α, w α Y r(labels of α)` has the law of `Y 0 ∑ α, w α`. -/
+theorem identDistrib_tsum_cascade_mul (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞} (hYr : Measurable (Y r))
+    (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹)
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(τ)) P) :
+    IdentDistrib (fun ω => ∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) * Y r (leafLabel (η ω) α))
+      (fun ω => Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i) P P := by
+  have hid := h.identDistrib HasLaw.id
+  have h1 : Measurable
+      fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+        ∑' α : Fin r → ℕ, (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α) := by fun_prop
+  have h2 : Measurable
+      fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
+        Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel z.1 α i := by fun_prop
+  exact (hid.comp h1).trans ((identDistrib_tsum_cascade_mul_prod r ζ hζ0 hζ1 τ Y hYr hY).trans
+    (hid.comp h2).symm)
+
+/-! ### The total mass of the weights -/
+
+/-- A cascade with labels in a space with one point. -/
+theorem hasLaw_cascade_unit_labels (hu : HasLaw u cascadeLaw(ζ) P) :
+    HasLaw (fun ω => (u ω, fun (_ : Σ p : ℕ, Fin p → ℕ) (_ : ℕ) => ()))
+      (cascadeLaw(ζ).prod labelLaw(fun _ => Measure.dirac ())) P := by
+  refine HasLaw.comp (Y := fun x => (x, fun (_ : Σ p : ℕ, Fin p → ℕ) (_ : ℕ) => ()))
+    ⟨by fun_prop, ?_⟩ hu
+  rw [← Measure.prod_dirac]
+  congr 1
+  refine Measure.ext fun s _ => ?_
+  rcases s.eq_empty_or_nonempty with rfl | hs
+  · simp
+  · simp [Subsingleton.eq_univ_of_nonempty hs]
+
+/-- Almost surely the weights of all leaves of a Ruelle cascade are positive. -/
+theorem ae_forall_prod_leafLabel_pos (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hu : HasLaw u cascadeLaw(ζ) P) :
+    ∀ᵐ ω ∂P, ∀ α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i ≠ 0 := by
+  have h : ∀ᵐ ω ∂P, ∀ v : Σ p : ℕ, Fin p → ℕ, v.1 < r → ∀ n, 0 < u ω v n := by
+    refine ae_all_iff.2 fun v => ae_all_iff.2 fun hv => ?_
+    exact ((hasLaw_cascade_vertex hu v).ae_rankedZetaPoissonLaw (hζ0 _ hv) (hζ1 _ hv)).mono
+      fun ω hω => hω.2.1
+  exact h.mono fun ω hω α => Finset.prod_ne_zero_iff.2 fun i _ => (hω _ i.isLt _).ne'
+
+/-- The total mass of a cascade of depth `r + 1` has the law of a constant times the total mass of
+the points at the root. The constant is the norm in `L ^ ζ 0` of the total mass of the cascade of
+depth `r` with the parameters `ζ 1, …, ζ r`. -/
+theorem identDistrib_tsum_cascade_succ (hζ0 : 0 < ζ 0) (hζ1 : ζ 0 < 1)
+    (hu : HasLaw u cascadeLaw(ζ) P) :
+    IdentDistrib (fun ω => ∑' α : Fin (r + 1) → ℕ, ∏ i, leafLabel (u ω) α i)
+      (fun ω => (∫⁻ s, (∑' β : Fin r → ℕ, ∏ i, leafLabel s β i) ^ ζ 0
+        ∂cascadeLaw(fun p => ζ (p + 1))) ^ (ζ 0)⁻¹ * ∑' n, u ω ⟨0, Fin.elim0⟩ n) P P := by
+  have h := identDistrib_tsum_ranked_mul_marks hζ0 hζ1
+    (X := fun p : Unit × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → Unit)) =>
+      ∑' β : Fin r → ℕ, ∏ i, leafLabel p.2.1 β i) (by fun_prop)
+    (hasLaw_cascade_root_subtrees (τ := fun _ => Measure.dirac ()) (hasLaw_cascade_unit_labels hu))
+  have h1 (ω : Ω) := tsum_prod_leafLabel_mul_cons (r := r) (u ω)
+    (fun (_ : Σ p : ℕ, Fin p → ℕ) (_ : ℕ) => ()) fun _ => 1
+  simp only [mul_one] at h1
+  have hm : Measurable fun s : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
+    (∑' β : Fin r → ℕ, ∏ i, leafLabel s β i) ^ ζ 0 := by fun_prop
+  have hproj : HasLaw (fun p : Unit × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
+      ((Σ p : ℕ, Fin p → ℕ) → ℕ → Unit)) => p.2.1) cascadeLaw(fun p => ζ (p + 1))
+      ((Measure.dirac ()).prod (cascadeLaw(fun p => ζ (p + 1)).prod
+        labelLaw(fun _ => Measure.dirac ()))) :=
+    (hasLaw_fst_prod _ _).comp (hasLaw_snd_prod _ _)
+  rw [← hproj.lintegral_comp (X := fun p : Unit × (((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
+    ((Σ p : ℕ, Fin p → ℕ) → ℕ → Unit)) => p.2.1) hm.aemeasurable]
+  simpa only [h1] using h
+
+/-- **The moments of the total mass of a Ruelle cascade** of order `a < ζ 0` are finite (Panchenko,
+proof of Lemma 2.4). -/
+theorem lintegral_tsum_cascade_rpow_lt_top (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) (hu : HasLaw u cascadeLaw(ζ) P) {a : ℝ} (ha0 : 0 ≤ a)
+    (ha : 0 < r → a < ζ 0) :
+    ∫⁻ ω, (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i) ^ a ∂P < ∞ := by
+  have hm (r : ℕ) (a : ℝ) : Measurable fun s : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
+    (∑' α : Fin r → ℕ, ∏ i, leafLabel s α i) ^ a := by fun_prop
+  rw [hu.lintegral_comp (hm r a).aemeasurable]
+  clear hu
+  induction r generalizing ζ a with
+  | zero => simp
+  | succ r ih =>
+    have h0 := hζ0 0 r.succ_pos
+    have h1 := hζ1 0 r.succ_pos
+    have hid := identDistrib_tsum_cascade_succ (r := r) h0 h1 (HasLaw.id (μ := cascadeLaw(ζ)))
+    have hroot := (hasLaw_cascade_vertex (HasLaw.id (μ := cascadeLaw(ζ)))
+      ⟨0, Fin.elim0⟩).lintegral_tsum_rpow_lt_top ha0 (ha r.succ_pos) h1
+    refine ((hid.comp (u := fun x : ℝ≥0∞ => x ^ a) (by fun_prop)).lintegral_eq).trans_lt ?_
+    simp only [Function.comp_def, ENNReal.mul_rpow_of_nonneg _ _ ha0]
+    rw [lintegral_const_mul _ (by fun_prop)]
+    refine ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ha0
+      (ENNReal.rpow_lt_top_of_nonneg (inv_nonneg.2 h0.le) (ne_of_lt ?_)).ne) hroot
+    exact ih (fun p hp => hζ0 _ (by omega)) (fun p hp => hζ1 _ (by omega))
+      (fun p hp q hq hpq => hmono (by simpa using hp) (by simpa using hq) (by omega)) h0.le
+      fun hr => hmono (by simp) (by simpa using hr) Nat.zero_lt_one
+
+/-- **Lemma 2.4 (Panchenko).** Almost surely all the weights of a Ruelle cascade are positive, and
+their sum is finite. -/
+theorem ae_cascade_pos_and_tsum_lt_top (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) (hu : HasLaw u cascadeLaw(ζ) P) :
+    ∀ᵐ ω ∂P, (∀ α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i ≠ 0) ∧
+      ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i < ∞ := by
+  refine (ae_forall_prod_leafLabel_pos hζ0 hζ1 hu).and ?_
+  rcases r.eq_zero_or_pos with rfl | hr
+  · exact .of_forall fun ω => by simp
+  have h0 := hζ0 0 hr
+  have hum := hu.aemeasurable
+  have hm : AEMeasurable (fun ω => (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i) ^ (ζ 0 / 2)) P :=
+    (by fun_prop : Measurable fun s : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
+      (∑' α : Fin r → ℕ, ∏ i, leafLabel s α i) ^ (ζ 0 / 2)).comp_aemeasurable hum
+  refine (ae_lt_top' hm (lintegral_tsum_cascade_rpow_lt_top hζ0 hζ1 hmono hu (half_pos h0).le
+    fun _ => half_lt_self h0).ne).mono fun ω hω => ?_
+  exact (ENNReal.rpow_lt_top_iff_of_pos (half_pos h0)).1 hω
+
+/-- The logarithm of the total mass of a Ruelle cascade is integrable. -/
+theorem integrable_log_tsum_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) (hu : HasLaw u cascadeLaw(ζ) P) :
+    Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal) P := by
+  have := hu.isProbabilityMeasure
+  cases r with
+  | zero => simp
+  | succ r =>
+    have h0 := hζ0 0 r.succ_pos
+    have h1 := hζ1 0 r.succ_pos
+    have hid := identDistrib_tsum_cascade_succ (r := r) h0 h1 hu
+    have hroot := hasLaw_cascade_vertex hu ⟨0, Fin.elim0⟩
+    set c := (∫⁻ s, (∑' β : Fin r → ℕ, ∏ i, leafLabel s β i) ^ ζ 0
+      ∂cascadeLaw(fun p => ζ (p + 1))) ^ (ζ 0)⁻¹ with hc
+    -- the constant is positive and finite
+    have hpos := hid.ae_snd (p := fun x => x ≠ 0 ∧ x < ∞)
+      ((measurableSet_singleton 0).compl.inter measurableSet_Iio)
+      ((ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono hu).mono fun ω hω =>
+        ⟨fun h => hω.1 0 (tsum_eq_zero_iff.1 h 0), hω.2⟩)
+    have hint := hroot.integrable_log_tsum h0 h1
+    refine (hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)).integrable_iff.2
+      (((integrable_const (Real.log c.toReal)).add hint).congr ?_)
+    filter_upwards [hpos, hroot.ae_tsum_pos_lt_top h0 h1] with ω h2 h3
+    have hc0 : c.toReal ≠ 0 := ENNReal.toReal_ne_zero.2
+      ⟨left_ne_zero_of_mul h2.1, fun h => h2.2.ne (by rw [h, ENNReal.top_mul h3.1.ne'])⟩
+    simp only [Function.comp_apply, Pi.add_apply, ENNReal.toReal_mul]
+    exact (Real.log_mul hc0 (ENNReal.toReal_ne_zero.2 ⟨h3.1.ne', h3.2.ne⟩)).symm
+
+/-! ### The logarithm of the weighted sum -/
+
+/-- **Theorem 2.9 (Panchenko), in multiplicative form.** Let `v α` be the normalized weights of a
+Ruelle cascade, and let the functions `Y l` satisfy the recursion
+`Y l θ = (∫ Y (l + 1) (θ, ξ) ^ ζ l dτ l(ξ)) ^ (1 / ζ l)`, with `0 < Y 0 < ∞`. Then
+`E log ∑ α, v α Y r(labels of α) = log Y 0`. -/
+theorem integral_log_tsum_cascade_mul (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞}
+    (hYr : Measurable (Y r)) (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹)
+    (h0 : Y 0 Fin.elim0 ≠ 0) (htop : Y 0 Fin.elim0 ≠ ∞)
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(τ)) P) :
+    Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) * Y r (leafLabel (η ω) α)).toReal) P ∧
+    ∫ ω, Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) * Y r (leafLabel (η ω) α)).toReal ∂P =
+        Real.log (Y 0 Fin.elim0).toReal := by
+  have hu := h.fst_snd_indepFun_of_prod.1
+  have := hu.isProbabilityMeasure
+  have hid := identDistrib_tsum_cascade_mul hζ0 hζ1 hYr hY h
+  have hlog := integrable_log_tsum_cascade hζ0 hζ1 hmono hu
+  have hW : ∀ᵐ ω ∂P, ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i ≠ 0 ∧
+      ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i ≠ ∞ :=
+    (ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono hu).mono fun ω hω =>
+      ⟨fun h => hω.1 0 (tsum_eq_zero_iff.1 h 0), hω.2.ne⟩
+  -- the weighted sum is positive and finite, because it has the law of `Y 0 ∑ α, w α`
+  have hS := hid.symm.ae_snd (p := fun x => x ≠ 0 ∧ x ≠ ∞)
+    ((measurableSet_singleton 0).compl.inter (measurableSet_singleton ∞).compl)
+    (hW.mono fun ω hω => ⟨mul_ne_zero h0 hω.1, ENNReal.mul_ne_top htop hω.2⟩)
+  have hidlog := hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)
+  have hadd : (fun ω => Real.log (Y 0 Fin.elim0 *
+      ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal) =ᵐ[P] fun ω =>
+        Real.log (Y 0 Fin.elim0).toReal +
+          Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal :=
+    hW.mono fun ω hω => by
+      simp only [ENNReal.toReal_mul]
+      exact Real.log_mul (ENNReal.toReal_ne_zero.2 ⟨h0, htop⟩) (ENNReal.toReal_ne_zero.2 hω)
+  have hint := (integrable_const (Real.log (Y 0 Fin.elim0).toReal)).add hlog
+  have hintS : Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) *
+      Y r (leafLabel (η ω) α)).toReal) P := hidlog.integrable_iff.2 (hint.congr hadd.symm)
+  have hsub : (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) * Y r (leafLabel (η ω) α)).toReal) =ᵐ[P]
+      fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) *
+        Y r (leafLabel (η ω) α)).toReal -
+          Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal := by
+    filter_upwards [hW, hS] with ω h1 h2
+    simp only [ENNReal.div_eq_inv_mul, mul_assoc]
+    rw [ENNReal.tsum_mul_left, ← ENNReal.div_eq_inv_mul, ENNReal.toReal_div,
+      Real.log_div (ENNReal.toReal_ne_zero.2 h2) (ENNReal.toReal_ne_zero.2 h1)]
+  refine ⟨(hintS.sub hlog).congr hsub.symm, ?_⟩
+  rw [integral_congr_ae hsub, integral_sub hintS hlog,
+    show ∫ ω, Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) *
+      Y r (leafLabel (η ω) α)).toReal ∂P = _ from hidlog.integral_eq]
+  refine (congrArg (· - _) (integral_congr_ae hadd)).trans ?_
+  rw [integral_add (integrable_const _) hlog]
+  simp
+
+/-- **Theorem 2.9 (Panchenko).** Let `v α` be the normalized weights of a Ruelle cascade of depth
+`r` whose vertices have children with independent labels, with the law `τ p` at level `p`. Let `X r`
+be a measurable function of the labels on the path to a leaf, and let the functions `X l` satisfy
+the recursion `X l θ = (1 / ζ l) log ∫ exp (ζ l X (l + 1) (θ, ξ)) dτ l(ξ)`, with finite integrals,
+for almost every `θ` and all `l < r`. Then `E log ∑ α, v α exp X r(labels of α) = X 0`. -/
+theorem integral_log_tsum_cascade_exp (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) {X : (l : ℕ) → (Fin l → T) → ℝ} (hXr : Measurable (X r))
+    (hXint : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Integrable (fun ξ => Real.exp (ζ l * X (l + 1) (Fin.snoc θ ξ))) (τ l))
+    (hX : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      X l θ = (ζ l)⁻¹ * Real.log (∫ ξ, Real.exp (ζ l * X (l + 1) (Fin.snoc θ ξ)) ∂τ l))
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(τ)) P) :
+    Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) *
+        ENNReal.ofReal (Real.exp (X r (leafLabel (η ω) α)))).toReal) P ∧
+    ∫ ω, Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) *
+        ENNReal.ofReal (Real.exp (X r (leafLabel (η ω) α)))).toReal ∂P = X 0 Fin.elim0 := by
+  have hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i, ENNReal.ofReal (Real.exp (X l θ)) =
+      (∫⁻ ξ, ENNReal.ofReal (Real.exp (X (l + 1) (Fin.snoc θ ξ))) ^ ζ l ∂τ l) ^ (ζ l)⁻¹ := by
+    intro l hl
+    filter_upwards [hXint l hl, hX l hl] with θ h1 h2
+    have hp := integral_exp_pos h1
+    simp only [ENNReal.ofReal_rpow_of_pos (Real.exp_pos _), ← Real.exp_mul,
+      mul_comm (X (l + 1) _)]
+    rw [← ofReal_integral_eq_lintegral_ofReal h1 (.of_forall fun _ => (Real.exp_pos _).le),
+      ENNReal.ofReal_rpow_of_pos hp, h2, Real.rpow_def_of_pos hp, mul_comm]
+  have hmain := integral_log_tsum_cascade_mul hζ0 hζ1 hmono
+    (Y := fun l θ => ENNReal.ofReal (Real.exp (X l θ))) (by fun_prop) hY
+    (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top h
+  simpa only [ENNReal.toReal_ofReal (Real.exp_pos (X 0 Fin.elim0)).le, Real.log_exp] using hmain
+
+end SpinGlasses

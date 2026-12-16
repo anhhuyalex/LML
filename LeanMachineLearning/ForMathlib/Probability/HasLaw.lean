@@ -42,6 +42,16 @@ lemma hasLaw_snd_prod (μ : Measure 𝓧) [IsProbabilityMeasure μ] (ν : Measur
     HasLaw Prod.snd ν (μ.prod ν) :=
   measurePreserving_snd.hasLaw
 
+/-- The marginal laws and the independence of two random variables with a product law. -/
+lemma HasLaw.fst_snd_indepFun_of_prod {μ : Measure 𝓧} {ν : Measure 𝓨} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {X : Ω → 𝓧} {Y : Ω → 𝓨}
+    (h : HasLaw (fun ω => (X ω, Y ω)) (μ.prod ν) P) :
+    HasLaw X μ P ∧ HasLaw Y ν P ∧ IndepFun X Y P := by
+  have := h.isProbabilityMeasure
+  have h1 : HasLaw X μ P := (hasLaw_fst_prod μ ν).comp h
+  have h2 : HasLaw Y ν P := (hasLaw_snd_prod μ ν).comp h
+  exact ⟨h1, h2, (indepFun_iff_hasLaw_prodMk_prod h1 h2).2 h⟩
+
 end Prod
 
 lemma hasLaw_eval_infinitePi {ι : Type*} {𝓧 : ι → Type*} {m𝓧 : ∀ i, MeasurableSpace (𝓧 i)}

@@ -6,9 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
-import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Laplace
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
+import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 import Mathlib.MeasureTheory.Integral.ExpDecay
-import Mathlib.Order.SuccPred.IntervalSucc
 
 /-!
 # The Poisson operators of the assignment problem (Talagrand, (7.9)-(7.10))
@@ -25,6 +25,7 @@ infinite. It is therefore computed in `[0, ∞]`, where `1 / ∞ = 0`.
 
 ## Main results
 
+* `hasLaw_markedPoissonSumLaw`: the law of the sum over the points of a Poisson process.
 * `map_tsum_eq_markedPoissonSumLaw`: the law of the sum is the same for every realization of the
   marked process, on every probability space and for every decomposition into blocks.
 * `map_tsum_enumeration_eq_markedPoissonSumLaw`: the law of the book's sum over an enumeration
@@ -48,15 +49,12 @@ open scoped NNReal ENNReal
 namespace SpinGlasses
 
 /-- The law on `[0, ∞]` of `∑ Y_i exp(-γ ξ_i)`, where `ξ` is a Poisson process of rate one on
-`[0, ∞)` and the marks `Y_i` are i.i.d. of law `η`, independent of `ξ`. The process is built from
-independent blocks: block `n` has `Po(1)` points, which are uniform on `[n, n + 1)` and carry
-independent marks of law `η`. By `map_tsum_eq_markedPoissonSumLaw` the law does not depend on this
-construction. -/
+`[0, ∞)` and the marks `Y_i` are i.i.d. of law `η`, independent of `ξ`. The marked points
+`(ξ_i, Y_i)` are the Poisson process with intensity `dx ⊗ η`, so the sum is the integral of
+`y exp(-γ x)` for this process. -/
 noncomputable def markedPoissonSumLaw (γ : ℝ) (η : Measure ℝ) : Measure ℝ≥0∞ :=
-  (Measure.infinitePi fun n : ℕ => Po(1).prod (Measure.infinitePi fun _ : ℕ =>
-      (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η)).map
-    fun q => ∑' n, ∑ l ∈ Finset.range (q n).1,
-      ENNReal.ofReal (((q n).2 l).2 * Real.exp (-γ * ((q n).2 l).1))
+  (poissonProcessLaw ((volume.restrict (Set.Ici (0 : ℝ))).prod η)).map
+    fun M => ∫⁻ p, ENNReal.ofReal (p.2 * Real.exp (-γ * p.1)) ∂M
 
 /-- **The operator `A` of Talagrand (7.9):** the law of `1 / ∑ Y_i exp(-β ξ_i / (1 + α))`, with `ξ`
 a Poisson process of rate one on `[0, ∞)` and independent i.i.d. marks `Y_i` of law `η`. If `η` is
@@ -77,32 +75,16 @@ noncomputable def poissonColumnOperator (β : ℝ) (η : Measure ℝ) : Measure 
 private lemma measurable_mark_mul_exp (γ : ℝ) :
     Measurable fun p : ℝ × ℝ => p.2 * Real.exp (-γ * p.1) := by fun_prop
 
-/-- Uniform points on the intervals `[n, n + 1)` add up to Lebesgue measure on `[0, ∞)`. -/
-private lemma sum_one_smul_restrict_Ico :
-    (Measure.sum fun n : ℕ => ((1 : ℝ≥0) : ℝ≥0∞) •
-      (volume : Measure ℝ).restrict (Set.Ico (n : ℝ) (n + 1))) =
-      volume.restrict (Set.Ici (0 : ℝ)) := by
-  have hU := iUnion_Ico_map_succ_eq_Ici (f := ((↑) : ℕ → ℝ)) (fun n => by simp)
-    (Filter.not_bddAbove_of_tendsto_atTop tendsto_natCast_atTop_atTop)
-  have hd := (Nat.mono_cast (α := ℝ)).pairwise_disjoint_on_Ico_succ
-  simp only [Nat.succ_eq_succ, Nat.cast_succ, Nat.bot_eq_zero, Nat.cast_zero] at hU hd
-  rw [← hU, Measure.restrict_iUnion hd fun _ => measurableSet_Ico]
-  simp
-
-/-- With marks of law `η` the intensity is `dx ⊗ η` on `[0, ∞) × ℝ`. -/
-private lemma sum_one_smul_restrict_Ico_prod (η : Measure ℝ) [SFinite η] :
-    (Measure.sum fun n : ℕ => ((1 : ℝ≥0) : ℝ≥0∞) •
-      (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η) =
-      (volume.restrict (Set.Ici (0 : ℝ))).prod η := by
-  rw [← sum_one_smul_restrict_Ico, Measure.prod_sum_left]
-  simp
-
-/-- The points of block `n` are uniform on `[n, n + 1)`. -/
-private lemma isProbabilityMeasure_restrict_Ico (n : ℕ) :
-    IsProbabilityMeasure ((volume : Measure ℝ).restrict (Set.Ico (n : ℝ) (n + 1))) :=
-  ⟨by simp⟩
-
-attribute [local instance] isProbabilityMeasure_restrict_Ico
+/-- **The sum over the points of a marked Poisson process.** If `M` is a Poisson process with
+intensity `dx ⊗ η` on `[0, ∞) × ℝ`, then `∫ y exp(-γ x) dM(x, y)`, the sum of `y exp(-γ x)` over the
+points of `M`, has the law `markedPoissonSumLaw γ η`. -/
+theorem hasLaw_markedPoissonSumLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} (γ : ℝ)
+    {η : Measure ℝ} {M : Ω → Measure (ℝ × ℝ)}
+    (hM : HasLaw M (poissonProcessLaw ((volume.restrict (Set.Ici (0 : ℝ))).prod η)) P) :
+    HasLaw (fun ω => ∫⁻ p, ENNReal.ofReal (p.2 * Real.exp (-γ * p.1)) ∂M ω)
+      (markedPoissonSumLaw γ η) P :=
+  HasLaw.comp ⟨(Measure.measurable_lintegral
+    (measurable_mark_mul_exp γ).ennreal_ofReal).aemeasurable, rfl⟩ hM
 
 /-- **The law of the Poisson sum does not depend on the realization.** Let `B n` be independent
 Poisson blocks on any probability space, with any sample laws `ν n` and rates `r n` such that the
@@ -110,7 +92,7 @@ total intensity is `dx ⊗ η` on `[0, ∞) × ℝ`. The points are then those o
 one on `[0, ∞)` with independent marks of law `η`, and the law of the sum of `y exp(-γ x)` over the
 marked points `(x, y)` is `markedPoissonSumLaw γ η`. -/
 theorem map_tsum_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    (γ : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] (ν : ℕ → Measure (ℝ × ℝ))
+    (γ : ℝ) (η : Measure ℝ) [SFinite η] (ν : ℕ → Measure (ℝ × ℝ))
     [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → ℝ × ℝ)}
     (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
@@ -119,37 +101,9 @@ theorem map_tsum_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpace Ω] {P : M
     P.map (fun ω => ∑' n, ∑ l ∈ Finset.range (B n ω).1,
       ENNReal.ofReal (((B n ω).2 l).2 * Real.exp (-γ * ((B n ω).2 l).1))) =
       markedPoissonSumLaw γ η := by
-  have := hB.isProbabilityMeasure
-  have hid := identDistrib_poissonCountingMeasure_of_intensity_eq ν r
-    (fun n : ℕ => (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η) (fun _ => 1) hB hlaw
-    (iIndepFun_infinitePi (X := fun _ x => x) fun _ =>
-      measurable_id) (fun n => hasLaw_eval_infinitePi (fun n : ℕ => Po(1).prod (Measure.infinitePi
-        fun _ : ℕ => (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η)) n)
-    (hν.trans (sum_one_smul_restrict_Ico_prod η).symm)
-  simp_rw [markedPoissonSumLaw, ← lintegral_poissonCountingMeasure_eq_tsum_sum _ _
-    (measurable_mark_mul_exp γ).ennreal_ofReal]
-  exact (hid.comp (Measure.measurable_lintegral
-    (measurable_mark_mul_exp γ).ennreal_ofReal)).map_eq
-
-/-- A realization of the marked process: the law of the sum is the law of the integral of
-`y exp(-γ x)` for a Poisson counting measure with intensity `dx ⊗ η`. -/
-private lemma exists_blocks_markedPoissonSumLaw (γ : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] :
-    ∃ (P : Measure (ℕ → ℕ × (ℕ → ℝ × ℝ))), IsProbabilityMeasure P ∧
-      (∀ n, Measurable fun q : ℕ → ℕ × (ℕ → ℝ × ℝ) => q n) ∧
-      iIndepFun (fun n (q : ℕ → ℕ × (ℕ → ℝ × ℝ)) => q n) P ∧
-      (∀ n : ℕ, HasLaw (fun q : ℕ → ℕ × (ℕ → ℝ × ℝ) => q n) (Po(1).prod (Measure.infinitePi
-        fun _ : ℕ => (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η)) P) ∧
-      HasLaw (fun q => ∫⁻ p, ENNReal.ofReal (p.2 * Real.exp (-γ * p.1))
-        ∂poissonCountingMeasure (fun n => (q n).1) (fun n l => (q n).2 l))
-        (markedPoissonSumLaw γ η) P := by
-  obtain ⟨P, hP, hm, hi, hl⟩ := exists_poissonBlocks
-    (fun n : ℕ => (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η) (fun _ => 1)
-  refine ⟨P, hP, hm, hi, hl, ((Measure.measurable_lintegral
-    (measurable_mark_mul_exp γ).ennreal_ofReal).comp
-      (measurable_poissonCountingMeasure_comp hm)).aemeasurable, ?_⟩
-  rw [← map_tsum_eq_markedPoissonSumLaw γ η _ _ hi hl (sum_one_smul_restrict_Ico_prod η)]
   simp_rw [← lintegral_poissonCountingMeasure_eq_tsum_sum _ _
     (measurable_mark_mul_exp γ).ennreal_ofReal]
+  exact (hasLaw_markedPoissonSumLaw γ (hasLaw_poissonCountingMeasure hB hlaw hν.symm)).map_eq
 
 /-- **The book's form of the sum in (7.9)-(7.10).** Let `ξ_i`, `i ∈ ℕ`, be the points of a Poisson
 process of rate one on `[0, ∞)`, in any order, for example in increasing order: the number of `i`
@@ -170,46 +124,36 @@ theorem map_tsum_enumeration_eq_markedPoissonSumLaw {Ω : Type*} [MeasurableSpac
     (hξY : IndepFun (fun ω i => ξ i ω) (fun ω i => Y i ω) P) :
     P.map (fun ω => ∑' i, ENNReal.ofReal (Y i ω * Real.exp (-γ * ξ i ω))) =
       markedPoissonSumLaw γ η := by
-  have := hY.isProbabilityMeasure
-  obtain ⟨Q, -, -, hi, hl⟩ := exists_poissonBlocks
-    (fun n : ℕ => (volume : Measure ℝ).restrict (Set.Ico (n : ℝ) (n + 1))) (fun _ => 1)
-  obtain ⟨R, -, -, hC, hClaw, hlaw⟩ := exists_blocks_markedPoissonSumLaw γ η
-  have hM : Measurable fun ω => Measure.sum fun i => Measure.dirac (ξ i ω) :=
-    Measure.measurable_of_measurable_coe _ fun A hA => by
-      simp only [Measure.sum_apply _ hA]
-      exact Measurable.tsum fun i =>
-        ((Measure.measurable_coe hA).comp Measure.measurable_dirac).comp (hξ i)
-  have hid := identDistrib_poissonCountingMeasure_of_counts hi hl
-    sum_one_smul_restrict_Ico hM hcount hdisj
-  rw [map_tsum_marks_eq_map_lintegral hi hl hξ hid
-    (hY.hasLaw_infinitePi hYlaw (aemeasurable_pi_iff.2 fun i => (hYlaw i).aemeasurable)) hξY
-    hC hClaw (by rw [sum_one_smul_restrict_Ico_prod, sum_one_smul_restrict_Ico])
-    (measurable_mark_mul_exp γ).ennreal_ofReal]
-  exact hlaw.map_eq
+  have hm : Measurable fun ω i => ξ i ω := measurable_pi_iff.2 hξ
+  have hpts := hasLaw_poissonProcessLaw_of_counts
+    ((Measure.measurable_sum_dirac (S := ℝ) (α := ℕ)).comp hm) hcount hdisj
+  have h := hasLaw_markedPoissonSumLaw γ (hasLaw_sum_dirac_marks hm.aemeasurable hpts
+    (hY.hasLaw_infinitePi hYlaw (aemeasurable_pi_iff.2 fun i => (hYlaw i).aemeasurable)) hξY)
+  simp only [lintegral_sum_measure,
+    lintegral_dirac' _ (measurable_mark_mul_exp γ).ennreal_ofReal] at h
+  exact h.map_eq
 
-instance (γ : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] :
-    IsProbabilityMeasure (markedPoissonSumLaw γ η) := by
-  obtain ⟨P, hP, -, -, -, hlaw⟩ := exists_blocks_markedPoissonSumLaw γ η
-  exact hlaw.isProbabilityMeasure_iff.1 hP
+instance (γ : ℝ) (η : Measure ℝ) [SFinite η] : IsProbabilityMeasure (markedPoissonSumLaw γ η) :=
+  (hasLaw_markedPoissonSumLaw γ HasLaw.id).isProbabilityMeasure_iff.1 inferInstance
 
 /-! ### The laws `A(η)` and `B(η)` are carried by `[0, ∞)` and `[0, 1]` -/
 
-instance (α β : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] :
+instance (α β : ℝ) (η : Measure ℝ) [SFinite η] :
     IsProbabilityMeasure (poissonRowOperator α β η) :=
   (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
 
-instance (β : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] :
+instance (β : ℝ) (η : Measure ℝ) [SFinite η] :
     IsProbabilityMeasure (poissonColumnOperator β η) :=
   (Measure.isProbabilityMeasure_map_iff (by fun_prop)).2 inferInstance
 
 /-- The law `A(η)` is carried by `[0, ∞)`. -/
-theorem poissonRowOperator_Ici (α β : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] :
+theorem poissonRowOperator_Ici (α β : ℝ) (η : Measure ℝ) [SFinite η] :
     poissonRowOperator α β η (Set.Ici 0) = 1 := by
   rw [← mem_ae_iff_prob_eq_one measurableSet_Ici]
   exact (ae_map_iff (by fun_prop) measurableSet_Ici).2 (ae_of_all _ fun s => ENNReal.toReal_nonneg)
 
 /-- The law `B(η)` is carried by `[0, 1]`. -/
-theorem poissonColumnOperator_Icc (β : ℝ) (η : Measure ℝ) [IsProbabilityMeasure η] :
+theorem poissonColumnOperator_Icc (β : ℝ) (η : Measure ℝ) [SFinite η] :
     poissonColumnOperator β η (Set.Icc 0 1) = 1 := by
   rw [← mem_ae_iff_prob_eq_one measurableSet_Icc]
   refine (ae_map_iff (by fun_prop) measurableSet_Icc).2 (ae_of_all _ fun s => ⟨by positivity, ?_⟩)
@@ -228,34 +172,33 @@ private lemma integrable_mark_mul_exp {γ : ℝ} (hγ : 0 < γ) {η : Measure �
   exact (h.mul_prod hη).congr (ae_of_all _ fun p => mul_comm _ _)
 
 /-- **The Poisson sum is finite almost surely** if the law `η` of the marks has a first moment. -/
-theorem ae_ne_top_markedPoissonSumLaw {γ : ℝ} (hγ : 0 < γ) {η : Measure ℝ}
-    [IsProbabilityMeasure η] (hη : Integrable (fun y => y) η) :
-    ∀ᵐ s ∂markedPoissonSumLaw γ η, s ≠ ∞ := by
-  obtain ⟨P, -, -, -, hl, hlaw⟩ := exists_blocks_markedPoissonSumLaw γ η
+theorem ae_ne_top_markedPoissonSumLaw {γ : ℝ} (hγ : 0 < γ) {η : Measure ℝ} [SFinite η]
+    (hη : Integrable (fun y => y) η) : ∀ᵐ s ∂markedPoissonSumLaw γ η, s ≠ ∞ := by
+  have hlaw := hasLaw_markedPoissonSumLaw γ (η := η) HasLaw.id
   rw [← hlaw.map_eq]
   refine (ae_map_iff hlaw.aemeasurable (measurableSet_singleton ∞).compl).2 ?_
-  have hi := integrable_mark_mul_exp hγ hη
-  have hf := lintegral_poissonCountingMeasure _ _ hl (measurable_mark_mul_exp γ).ennreal_ofReal
-  rw [sum_one_smul_restrict_Ico_prod] at hf
-  exact (ae_lt_top' hlaw.aemeasurable (hf ▸ hi.lintegral_lt_top.ne)).mono fun _ h => h.ne
+  have hf := (HasLaw.id (μ := poissonProcessLaw
+    ((volume.restrict (Set.Ici (0 : ℝ))).prod η))).lintegral_lintegral_poissonProcessLaw
+    (measurable_mark_mul_exp γ).ennreal_ofReal
+  exact (ae_lt_top' hlaw.aemeasurable
+    (hf ▸ (integrable_mark_mul_exp hγ hη).lintegral_lt_top.ne)).mono fun _ h => h.ne
 
 /-- **The Poisson sum is positive almost surely** if `η` charges `(0, ∞)`: infinitely many points
 of the process have a positive mark. For a law `η` on `[0, ∞)` the hypothesis says that `η` is not
 the point mass at `0`. -/
-theorem ae_pos_markedPoissonSumLaw (γ : ℝ) {η : Measure ℝ} [IsProbabilityMeasure η]
+theorem ae_pos_markedPoissonSumLaw (γ : ℝ) {η : Measure ℝ} [SFinite η]
     (hη : η (Set.Ioi 0) ≠ 0) : ∀ᵐ s ∂markedPoissonSumLaw γ η, 0 < s := by
-  obtain ⟨P, -, -, hi, hl, hlaw⟩ := exists_blocks_markedPoissonSumLaw γ η
+  have hlaw := hasLaw_markedPoissonSumLaw γ (η := η) HasLaw.id
   rw [← hlaw.map_eq, ae_map_iff hlaw.aemeasurable measurableSet_Ioi]
   have hA : MeasurableSet (Set.univ ×ˢ Set.Ioi (0 : ℝ) : Set (ℝ × ℝ)) :=
     MeasurableSet.univ.prod measurableSet_Ioi
-  have htop : (Measure.sum fun n : ℕ => ((1 : ℝ≥0) : ℝ≥0∞) •
-      (volume.restrict (Set.Ico (n : ℝ) (n + 1))).prod η) (Set.univ ×ˢ Set.Ioi (0 : ℝ)) = ∞ := by
-    rw [sum_one_smul_restrict_Ico_prod, Measure.prod_prod]
+  have htop : ((volume.restrict (Set.Ici (0 : ℝ))).prod η) (Set.univ ×ˢ Set.Ioi (0 : ℝ)) = ∞ := by
+    rw [Measure.prod_prod]
     simp [hη]
-  filter_upwards [ae_poissonCountingMeasure_apply_eq_top hi hl hA htop] with q hq
+  filter_upwards [HasLaw.id.ae_poissonProcessLaw_apply_eq_top hA htop] with M hM
   refine pos_iff_ne_zero.2 fun h0 => ?_
   have h := (lintegral_eq_zero_iff (measurable_mark_mul_exp γ).ennreal_ofReal).1 h0
-  refine ENNReal.top_ne_zero (hq.symm.trans (measure_mono_null (fun p hp => ?_) h))
+  refine ENNReal.top_ne_zero (hM.symm.trans (measure_mono_null (fun p hp => ?_) h))
   simpa using mul_pos hp.2 (Real.exp_pos _)
 
 /-! ### The characteristic function of the sum -/
@@ -295,7 +238,9 @@ theorem charFun_map_toReal_markedPoissonSumLaw {β c : ℝ} (hβ : 0 < β) (hc :
     charFun ((markedPoissonSumLaw (β / c) η).map ENNReal.toReal) s =
       Complex.exp ((c : ℂ) * ∫ y, (∫ x in Set.Ioi (0 : ℝ),
         (Complex.exp (((s * (y * Real.exp (-β * x)) : ℝ) : ℂ) * Complex.I) - 1)) ∂η) := by
-  obtain ⟨P, -, -, hB, hl, hlaw⟩ := exists_blocks_markedPoissonSumLaw (β / c) η
+  obtain ⟨ν, r, P, _, _, hμ, hB, hl, hM⟩ :=
+    exists_poissonBlocks_hasLaw ((volume.restrict (Set.Ici (0 : ℝ))).prod η)
+  have hlaw := hasLaw_markedPoissonSumLaw (β / c) hM
   set f : ℝ × ℝ → ℝ := fun p => p.2 * Real.exp (-(β / c) * p.1) with hf
   have hfm : Measurable f := measurable_mark_mul_exp _
   have hi : Integrable f ((volume.restrict (Set.Ici (0 : ℝ))).prod η) :=
@@ -306,13 +251,12 @@ theorem charFun_map_toReal_markedPoissonSumLaw {β c : ℝ} (hβ : 0 < β) (hc :
     (hi.const_mul s).norm.mono' (by fun_prop) (ae_of_all _ fun p => by
       rw [Real.norm_of_nonneg (le_min (norm_nonneg _) zero_le_one)]
       exact min_le_left _ _)
-  rw [← sum_one_smul_restrict_Ico_prod] at hpos hmin
   have hcf := integral_cexp_integral_poissonCountingMeasure hB hl
-    (hfm.const_mul s).aestronglyMeasurable hmin
-  rw [sum_one_smul_restrict_Ico_prod, integral_cexp_sub_one_prod_eq hβ hc hη] at hcf
+    (hfm.const_mul s).aestronglyMeasurable (hμ ▸ hmin)
+  rw [← hμ, integral_cexp_sub_one_prod_eq hβ hc hη] at hcf
   rw [charFun_apply_real, integral_map (by fun_prop) (by fun_prop), ← hlaw.map_eq,
     integral_map hlaw.aemeasurable (by fun_prop), ← hcf]
-  refine integral_congr_ae ((ae_ae_poissonCountingMeasure hl hpos).mono fun q hq => ?_)
+  refine integral_congr_ae ((hM.ae_ae_poissonProcessLaw hpos).mono fun q hq => ?_)
   simp only [integral_const_mul, Complex.ofReal_mul]
   rw [integral_eq_lintegral_of_nonneg_ae hq hfm.aestronglyMeasurable]
 

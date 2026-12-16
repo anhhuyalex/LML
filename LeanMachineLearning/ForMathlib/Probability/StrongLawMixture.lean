@@ -146,7 +146,7 @@ theorem ae_tendsto_mean_infinitePi_blocks [CompleteSpace E] [SecondCountableTopo
     (hasLaw_map hΦ.aemeasurable).comp (hres i).hasLaw
   have hindep : ∀ i j, i ≠ j → IndepFun (fun σ : J → C => Φ fun a => σ (f i a))
       (fun σ : J → C => Φ fun a => σ (f j a)) (Measure.infinitePi fun _ : J => ν) :=
-    fun i j hij => (Measure.indepFun_restrict_infinitePi_of_disjoint ν (hdisj i j hij)).comp hΦ hΦ
+    fun i j hij => (Measure.indepFun_restrict_infinitePi_of_disjoint (fun _ => ν) (hdisj i j hij)).comp hΦ hΦ
   have h := strong_law_ae (μ := Measure.infinitePi fun _ : J => ν)
     (fun i (σ : J → C) => Φ fun a => σ (f i a)) ((hres 0).hasLaw.integrable_comp hint)
     (fun i j hij => hindep i j hij) fun i => (hlaw i).identDistrib (hlaw 0)

@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Constructions.Cylinders
+public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 public import Mathlib.Probability.ProductMeasure
@@ -157,6 +158,51 @@ theorem measurePreserving_comp_bind_infinitePi {κ : Type*} {P : Measure Ω} {ν
       (Measurable.aemeasurable (by fun_prop))]
     exact congrArg _ (funext fun ω => (measurePreserving_comp_infinitePi (ν ω) hf).map_eq)
 
+/-- The images under `f` of the terms of a sample from the random measure `ν` are a sample from the
+image of `ν` under `f`. -/
+theorem bind_infinitePi_map {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} {ν : Ω → Measure X}
+    [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) {f : X → Y} (hf : Measurable f) :
+    (P.bind fun ω => Measure.infinitePi fun _ : ι => (ν ω).map f) =
+      (P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω).map fun σ i => f (σ i) := by
+  rw [map_bind (measurable_infinitePi_const hν).aemeasurable
+    (Measurable.aemeasurable (by fun_prop))]
+  exact congrArg _ (funext fun ω => (infinitePi_map_pi _ fun _ => hf).symm)
+
+/-- The law of a sample from a random measure depends only on the law of the random measure. -/
+theorem bind_infinitePi_eq_of_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {P : Measure Ω}
+    {P' : Measure Ω'} {ν : Ω → Measure X} {ν' : Ω' → Measure X} [∀ ω, IsProbabilityMeasure (ν ω)]
+    [∀ ω, IsProbabilityMeasure (ν' ω)] (h : ProbabilityTheory.IdentDistrib ν ν' P P') :
+    (P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω) =
+      P'.bind fun ω => Measure.infinitePi fun _ : ι => ν' ω := by
+  classical
+  let s : Set (Measure X) := {μ | μ Set.univ = 1}
+  have hs (μ : s) : IsProbabilityMeasure μ.1 := ⟨μ.2⟩
+  let J : Measure X → Measure (ι → X) := fun μ =>
+    if hμ : μ ∈ s then have := hs ⟨μ, hμ⟩; infinitePi fun _ => μ else 0
+  have hJm : Measurable J := Measurable.dite (f := fun μ : s => infinitePi fun _ => μ.1)
+    (measurable_infinitePi_const measurable_subtype_coe) measurable_const
+    (measurable_coe .univ (measurableSet_singleton 1))
+  have hJ (μ : Measure X) [IsProbabilityMeasure μ] : J μ = infinitePi fun _ => μ :=
+    dite_eq_left (show μ ∈ s from measure_univ)
+  simp only [← hJ, Measure.bind]
+  exact congrArg join (h.comp hJm).map_eq
+
+/-- **The joint law of a random variable and a sample that depends on it.** Let the kernel `K` at
+`D ω` be `κ ω`, for almost all `ω`. Choose `ω` with law `P` and then a point with law `κ ω`. The pair
+of `D ω` and this point has the law `(P.map D) ⊗ₘ K`. -/
+theorem map_compProd_eq_bind {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} [SFinite P]
+    {D : Ω → X} (hD : AEMeasurable D P) {K : Kernel X Y} [IsSFiniteKernel K] {κ : Ω → Measure Y}
+    (hκ : ∀ᵐ ω ∂P, K (D ω) = κ ω) :
+    P.map D ⊗ₘ K = P.bind fun ω => (κ ω).map (Prod.mk (D ω)) := by
+  have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P := by
+    refine ((Kernel.id ×ₖ K).measurable.comp_aemeasurable hD).congr (hκ.mono fun ω hω => ?_)
+    rw [Function.comp_apply, Kernel.prod_apply, Kernel.id_apply, Measure.dirac_prod, hω]
+  ext A hA
+  rw [Measure.compProd_apply hA, Measure.bind_apply hA hm,
+    lintegral_map' (Kernel.measurable_kernel_prodMk_left hA).aemeasurable hD]
+  refine lintegral_congr_ae (hκ.mono fun ω hω => ?_)
+  simp only [hω, Measure.map_apply measurable_prodMk_left hA]
+
 /-- For a measurable kernel `K`, the array `(K (σ l) (σ l'))` is a measurable function of the family
 `σ`. -/
 theorem _root_.MeasureTheory.measurable_array_of_uncurry {E : Type*} [MeasurableSpace E]
@@ -247,42 +293,43 @@ theorem map_prod_infinitePi_eq_bind {α γ : Type*} [MeasurableSpace α] [Measur
   rw [Measure.map_map measurable_snd (by fun_prop)] at h2
   exact h2.trans ((Measure.snd_compProd μ K).trans (congrArg _ (funext hK)))
 
-/-- **Restrictions of an i.i.d. family to disjoint sets of indices are independent.**  For
-injections `f : α → ι` and `g : β → ι` with disjoint ranges the sub-families
-`(ω (f a))_a` and `(ω (g b))_b` of an i.i.d. family are independent. -/
-theorem indepFun_restrict_infinitePi_of_disjoint {α β : Type*} (ν : Measure X)
-    [IsProbabilityMeasure ν] {f : α → ι} {g : β → ι} (hfg : Disjoint (range f) (range g)) :
+/-- **Restrictions of an independent family to disjoint sets of indices are independent.**  For
+maps `f : α → ι` and `g : β → ι` with disjoint ranges the sub-families
+`(ω (f a))_a` and `(ω (g b))_b` of an independent family are independent. -/
+theorem indepFun_restrict_infinitePi_of_disjoint {α β : Type*} (ν : ι → Measure X)
+    [∀ i, IsProbabilityMeasure (ν i)] {f : α → ι} {g : β → ι}
+    (hfg : Disjoint (range f) (range g)) :
     IndepFun (fun (ω : ι → X) (a : α) => ω (f a)) (fun (ω : ι → X) (b : β) => ω (g b))
-      (infinitePi fun _ : ι => ν) := by
+      (infinitePi ν) := by
   have hind : iIndep (fun i : ι => MeasurableSpace.comap (fun ω : ι → X => ω i) inferInstance)
-      (infinitePi fun _ : ι => ν) :=
-    iIndepFun_infinitePi (P := fun _ : ι => ν) (X := fun _ x => x) fun _ => measurable_id
+      (infinitePi ν) :=
+    iIndepFun_infinitePi (P := ν) (X := fun _ x => x) fun _ => measurable_id
   have h := indep_iSup_of_disjoint (fun i => (measurable_pi_apply i).comap_le) hind hfg
   rwa [← MeasurableSpace.comap_pi_range f (fun i (ω : ι → X) => ω i),
     ← MeasurableSpace.comap_pi_range g (fun i (ω : ι → X) => ω i)] at h
 
-/-- The pair of sub-families of an i.i.d. family indexed by disjoint ranges of injections
+/-- The pair of sub-families of an independent family indexed by disjoint ranges of injections
 `f : α → ι` and `g : β → ι` has the product law. -/
-theorem map_infinitePi_pair_of_disjoint {α β : Type*} (ν : Measure X) [IsProbabilityMeasure ν]
-    {f : α → ι} {g : β → ι} (hf : Function.Injective f) (hg : Function.Injective g)
+theorem map_infinitePi_pair_of_disjoint {α β : Type*} (ν : ι → Measure X)
+    [∀ i, IsProbabilityMeasure (ν i)] {f : α → ι} {g : β → ι} (hf : Function.Injective f) (hg : Function.Injective g)
     (hfg : Disjoint (range f) (range g)) :
-    (infinitePi fun _ : ι => ν).map (fun ω => (fun a => ω (f a), fun b => ω (g b))) =
-      (infinitePi fun _ : α => ν).prod (infinitePi fun _ : β => ν) := by
+    (infinitePi ν).map (fun ω => (fun a => ω (f a), fun b => ω (g b))) =
+      (infinitePi fun a => ν (f a)).prod (infinitePi fun b => ν (g b)) := by
   have hA : Measurable fun (ω : ι → X) (a : α) => ω (f a) := by fun_prop
   have hB : Measurable fun (ω : ι → X) (b : β) => ω (g b) := by fun_prop
   rw [(indepFun_iff_map_prod_eq_prod_map_map hA.aemeasurable hB.aemeasurable).1
       (indepFun_restrict_infinitePi_of_disjoint ν hfg),
     map_infinitePi_infinitePi_of_inj hf, map_infinitePi_infinitePi_of_inj hg]
 
-/-- A parameter `a ~ μ` together with two sub-families, indexed by disjoint sets of an i.i.d.
+/-- A parameter `a ~ μ` together with two sub-families, indexed by disjoint sets of an independent
 family independent of `a`, are independent. -/
 theorem map_prod_infinitePi_pair_of_disjoint {α β A : Type*} [MeasurableSpace A] (μ : Measure A)
-    (ν : Measure X) [IsProbabilityMeasure ν] {f : α → ι} {g : β → ι}
+    (ν : ι → Measure X) [∀ i, IsProbabilityMeasure (ν i)] {f : α → ι} {g : β → ι}
     (hf : Function.Injective f) (hg : Function.Injective g) (hfg : Disjoint (range f) (range g)) :
-    (μ.prod (infinitePi fun _ : ι => ν)).map
+    (μ.prod (infinitePi ν)).map
         (fun p => (p.1, (fun a => p.2 (f a), fun b => p.2 (g b)))) =
-      μ.prod ((infinitePi fun _ : α => ν).prod (infinitePi fun _ : β => ν)) := by
-  have h := Measure.map_prod_map μ (infinitePi fun _ : ι => ν) (f := id) measurable_id
+      μ.prod ((infinitePi fun a => ν (f a)).prod (infinitePi fun b => ν (g b))) := by
+  have h := Measure.map_prod_map μ (infinitePi ν) (f := id) measurable_id
     (g := fun ω : ι → X => (fun a => ω (f a), fun b => ω (g b))) (by fun_prop)
   rw [Measure.map_id, map_infinitePi_pair_of_disjoint ν hf hg hfg] at h
   exact h.symm

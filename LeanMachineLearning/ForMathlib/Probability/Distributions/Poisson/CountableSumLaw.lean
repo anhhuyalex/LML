@@ -6,6 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
+public import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
 import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.CompoundLaplace
 
 /-!
@@ -54,20 +55,11 @@ theorem iIndepFun.hasLaw_tsum_natCast_poissonMeasure {Ω ι : Type*} [Measurable
     fun s => lintegral_pow_poissonMeasure_of_le_one s (EReal.exp_neg_coe_le_one _)
   have hL : ∫⁻ ω, EReal.exp (-((n * ∑' i, (X i ω : ℝ≥0∞) : ℝ≥0∞) : EReal)) ∂P =
       EReal.exp (-((R * (1 - b) : ℝ≥0∞) : EReal)) := by
-    have hfin : ∀ s : Finset ι, ∫⁻ ω, EReal.exp (-((∑ i ∈ s, n * (X i ω : ℝ≥0∞) : ℝ≥0∞) :
-        EReal)) ∂P = EReal.exp (-(((∑ i ∈ s, (r i : ℝ≥0∞)) * (1 - b) : ℝ≥0∞) : EReal)) :=
-      fun s => by
-        have h := (hX.hasLaw_sum_poissonMeasure hLaw s).lintegral_comp
-          (f := fun m => b ^ m) (measurable_of_countable _).aemeasurable
-        simp only [← Finset.mul_sum, ← Nat.cast_sum, hpow]
-        rw [h, hpo]
-        push_cast
-        rfl
-    simp only [← ENNReal.tsum_mul_left, ← hR]
-    refine tendsto_nhds_unique (tendsto_lintegral_exp_neg_sum fun i => (hXm i).const_mul _) ?_
-    simp only [hfin]
-    exact (EReal.continuous_exp_neg_coe.tendsto _).comp
-      (ENNReal.Tendsto.mul_const CompleteLattice.summable.hasSum (.inr (by finiteness)))
+    simp only [← ENNReal.tsum_mul_left, ← hR, ← ENNReal.tsum_mul_right]
+    refine (hX.comp (fun _ m => (n : ℝ≥0∞) * (m : ℝ≥0∞)) fun _ =>
+      measurable_of_countable _).lintegral_exp_neg_tsum (fun i => (hXm i).const_mul _) fun i => ?_
+    simpa only [Function.comp_apply, hpow, hpo] using (hLaw i).lintegral_comp
+      (f := fun m : ℕ => b ^ m) (measurable_of_countable _).aemeasurable
   rw [lintegral_map' hn.aemeasurable hSm, hL]
   split_ifs with h
   · rw [h, lintegral_dirac' _ hn]

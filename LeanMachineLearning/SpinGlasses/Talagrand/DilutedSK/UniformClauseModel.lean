@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PointCloudSignedIntegral
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
@@ -57,9 +57,9 @@ theorem identDistrib_pointCloud_uniformClauses {p : ℕ} [MeasurableSpace T] (ν
     (P := (Po(lam * Fintype.card {I : Finset ι // I.card = p})).prod
       (Measure.infinitePi fun _ => (uniformOn Set.univ).prod ν))
     (Q := dilutedDisorder ι p ν lam) (ι := Unit) (ι' := {I : Finset ι // I.card = p})
-    (fun _ => (uniformOn Set.univ).prod ν)
-    (fun _ => lam * Fintype.card {I : Finset ι // I.card = p})
-    (fun I => ν.map (Prod.mk I)) (fun _ => lam)
+    (ν := fun _ => (uniformOn Set.univ).prod ν)
+    (r := fun _ => lam * Fintype.card {I : Finset ι // I.card = p})
+    (ν' := fun I => ν.map (Prod.mk I)) (r' := fun _ => lam)
     (B := fun _ => id) iIndepFun.of_subsingleton (fun _ => HasLaw.id)
     (B' := fun I ω => ((ω I).1, fun l => (I, (ω I).2 l)))
     (iIndepFun_pi (X := fun I (x : ℕ × (ℕ → T)) => (x.1, fun l => (I, x.2 l)))

@@ -162,6 +162,7 @@ public import LeanMachineLearning.ForMathlib.Basic.Unique
 public import LeanMachineLearning.ForMathlib.Combinatorics.ClauseTupleComparison
 public import LeanMachineLearning.ForMathlib.Combinatorics.DescFactorial
 public import LeanMachineLearning.ForMathlib.Combinatorics.InjectiveTupleAverage
+public import LeanMachineLearning.ForMathlib.Data.Fin.CommonPrefix
 public import LeanMachineLearning.ForMathlib.Data.Fin.SigmaValInjective
 public import LeanMachineLearning.ForMathlib.Data.Fin.SuccAbovePerm
 public import LeanMachineLearning.ForMathlib.Data.Finset.MapSwap
@@ -213,6 +214,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCompInjective
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiPiecewise
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
@@ -394,6 +396,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RankedMark
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
@@ -621,6 +624,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralIndepFun
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Kernel.IndepFun
+public import LeanMachineLearning.ForMathlib.Probability.Independence.LaplaceTransform
 public import LeanMachineLearning.ForMathlib.Probability.Independence.Nonatomic
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiDisjointBlocks
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
@@ -734,11 +738,12 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.AlmostSurePoints
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Basic
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockIndexSeries
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.CharFun
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IndepMarks
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Laplace
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Partition
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
@@ -748,12 +753,15 @@ public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDir
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedAtoms
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedMarks
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedMarksPermutation
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsLaw
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.ReplicaIntegrals
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Superposition
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Transform
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.RankedSequenceLaw
 public import LeanMachineLearning.ForMathlib.Probability.Process.HittingTime
 public import LeanMachineLearning.ForMathlib.Probability.ProductMeasure
+public import LeanMachineLearning.ForMathlib.Probability.ReplicaSeries
 public import LeanMachineLearning.ForMathlib.Probability.SampleMeanL1
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianChiSqTails
 public import LeanMachineLearning.ForMathlib.Probability.StdGaussianDirection
@@ -991,6 +999,7 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianCovarianceInterpolation
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
+public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomWeights
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPSecondDerivative
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationBounded
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationConditional
@@ -1037,7 +1046,6 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGibb
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGibbsReal
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadePermutation
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeTree
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.GaussianIBPRandomWeights
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli

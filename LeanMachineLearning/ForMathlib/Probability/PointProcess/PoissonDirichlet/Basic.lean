@@ -553,8 +553,7 @@ theorem identDistrib_poissonDirichlet_weights_of_intensity_eq
       (fun ω k => poissonDirichletWeight k
         (poissonCountingMeasure (fun n => (B' n ω).1) (fun n l => (B' n ω).2 l)))
       P Q :=
-  (identDistrib_poissonCountingMeasure_of_intensity_eq
-    ν r ν' r' hB hlaw hB' hlaw' hμ).comp
+  (identDistrib_poissonCountingMeasure_of_intensity_eq hB hlaw hB' hlaw' hμ).comp
     (measurable_pi_iff.2 measurable_poissonDirichletWeight)
 
 /-- **Existence of `PD(ζ)`.** For `0 < ζ < 1` there is a probability space carrying independent

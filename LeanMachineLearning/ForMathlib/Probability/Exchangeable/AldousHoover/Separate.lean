@@ -316,7 +316,7 @@ theorem map_rowColData_eq_coded {F₁ F₂ A α γ : Type*} [MeasurableSpace F�
       (μ.prod ((Measure.infinitePi fun _ : A => ν).prod (Measure.infinitePi fun _ : A => ν))) :=
   (hinj.symm.trans (hid.comp (u := fun z => (fun a => (z (f a)).1, fun b => (z (g b)).2))
     (by fun_prop))).trans (MeasurePreserving.identDistrib_comp
-      ⟨by fun_prop, Measure.map_prod_infinitePi_pair_of_disjoint μ ν hf hg hfg⟩
+      ⟨by fun_prop, Measure.map_prod_infinitePi_pair_of_disjoint μ (fun _ => ν) hf hg hfg⟩
       (T := fun q : α × ((A → γ) × (A → γ)) =>
         (fun a => (G (q.1, q.2.1 a)).1, fun b => (G (q.1, q.2.2 b)).2)) (by fun_prop))
 

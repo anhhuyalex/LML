@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeInvariance
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
+public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomWeights
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignedToReal
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 
@@ -82,42 +82,6 @@ section GibbsSeries
 
 variable {α K : Type*} [Fintype K] {W : α → ℝ}
 
-/-- The Gibbs weights `∏_k W(σ_k) / ∑ W` of `K` replicas sum to one on `K → α`
-(`tsum_prod_pi` for the normalized weights).  No sign condition is needed: a nonzero sum forces
-summability, and real summable families are absolutely summable. -/
-theorem hasSum_prod_div (h0 : ∑' b, W b ≠ 0) :
-    HasSum (fun σ : K → α => ∏ k, W (σ k) / ∑' b, W b) 1 := by
-  have hs : Summable fun a => W a / ∑' b, W b :=
-    (by_contra fun h => h0 (tsum_eq_zero_of_not_summable h) : Summable W).div_const _
-  have ht := tsum_prod_pi (J := K) (f := fun _ a => W a / ∑' b, W b) fun _ => hs
-  rw [tsum_div_tsum_eq_one_of_ne_zero h0, Finset.prod_const_one] at ht
-  exact ht ▸ (summable_prod_pi (J := K) (f := fun _ a => W a / ∑' b, W b) fun _ => hs).hasSum
-
-/-- A bounded observable with values in a Banach space is summable against the Gibbs weights (of
-any sign, with nonzero total). -/
-theorem summable_prod_div_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (h0 : ∑' b, W b ≠ 0) {Φ : (K → α) → E} {M : ℝ} (hΦ : ∀ σ, ‖Φ σ‖ ≤ M) :
-    Summable fun σ : K → α => (∏ k, W (σ k) / ∑' b, W b) • Φ σ := by
-  refine Summable.of_norm_bounded ((hasSum_prod_div h0).summable.norm.mul_right M) fun σ => ?_
-  rw [norm_smul]
-  exact mul_le_mul_of_nonneg_left (hΦ σ) (norm_nonneg _)
-
-/-- The case `E = ℝ` of `summable_prod_div_smul`. -/
-theorem summable_prod_div_mul (h0 : ∑' b, W b ≠ 0) {Φ : (K → α) → ℝ} {M : ℝ}
-    (hΦ : ∀ σ, |Φ σ| ≤ M) : Summable fun σ : K → α => (∏ k, W (σ k) / ∑' b, W b) * Φ σ := by
-  simpa only [smul_eq_mul] using summable_prod_div_smul (E := ℝ) h0 hΦ
-
-/-- The Gibbs series of a bounded observable is bounded by the same constant
-(`abs_tsum_prod_pi_mul_le_bound` for the normalized weights). -/
-theorem abs_tsum_prod_div_mul_le (hW : ∀ a, 0 ≤ W a) (h0 : ∑' b, W b ≠ 0)
-    {Φ : (K → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
-    |∑' σ : K → α, (∏ k, W (σ k) / ∑' b, W b) * Φ σ| ≤ M := by
-  have h := abs_tsum_prod_pi_mul_le_bound (J := K) (w := fun a => W a / ∑' b, W b)
-    (fun a => div_nonneg (hW a) (tsum_nonneg hW))
-    ((by_contra fun h => h0 (tsum_eq_zero_of_not_summable h) : Summable W).div_const _)
-    (tsum_div_tsum_eq_one_of_ne_zero h0) hΦ
-  simpa only [Finset.prod_div_distrib] using h
-
 /-- **Marginalizing the last replica.** The Gibbs series of an observable of the first `n`
 replicas does not change when a further replica is added.  The weights may have any sign. -/
 theorem tsum_prod_div_mul_castSucc {n : ℕ}
@@ -139,16 +103,6 @@ theorem tsum_prod_div_mul_castSucc {n : ℕ}
     (by_contra fun h => h0 (tsum_eq_zero_of_not_summable h) : Summable W).div_const _
   rw [← tsum_mul_tsum_of_summable_norm (hf.norm) (hg.norm), tsum_div_const, div_self h0,
     one_mul]
-
-/-- A Gibbs series of measurable weights and measurable observables is a measurable function of
-the parameter. -/
-theorem measurable_tsum_prod_div_mul {X : Type*} [MeasurableSpace X] [Countable α]
-    (W : X → α → ℝ) (hW : ∀ a, Measurable fun x => W x a) (Ψ : (K → α) → X → ℝ)
-    (hΨ : ∀ τ, Measurable (Ψ τ)) :
-    Measurable fun x => ∑' τ : K → α, (∏ k, W x (τ k) / ∑' c, W x c) * Ψ τ x := by
-  have hZ : Measurable fun x => ∑' c, W x c := Measurable.tsum hW
-  exact Measurable.tsum fun τ => (Finset.measurable_prod _ fun k _ => (hW (τ k)).div hZ).mul
-    (hΨ τ)
 
 end GibbsSeries
 

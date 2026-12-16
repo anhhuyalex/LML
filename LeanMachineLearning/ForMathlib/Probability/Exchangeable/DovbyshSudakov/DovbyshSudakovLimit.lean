@@ -59,7 +59,7 @@ theorem measurePreserving_aldousHooverNoise {X : Type*} [MeasurableSpace X] (ν 
       (fun z : ℕ ⊕ ℕ × ℕ → X => (fun i => z (Sum.inl i), fun p : ℕ × ℕ => z (Sum.inr p)))
       (Measure.infinitePi fun _ : ℕ ⊕ ℕ × ℕ => ν)
       ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => ν)) :=
-    ⟨by fun_prop, Measure.map_infinitePi_pair_of_disjoint ν
+    ⟨by fun_prop, Measure.map_infinitePi_pair_of_disjoint (fun _ => ν)
       Sum.inl_injective Sum.inr_injective (by
         rw [Set.disjoint_left]; rintro _ ⟨a, rfl⟩ ⟨b, hb⟩; exact Sum.inr_ne_inl hb)⟩
   exact (measurePreserving_prod_regroup _ _ _ _).comp ((MeasurePreserving.id _).prod hsplit)

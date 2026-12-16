@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.PowerMap
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Transform
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RankedMark
@@ -127,7 +127,8 @@ theorem identDistrib_marked_superposition [Countable Γ]
   simp only [hprod] at hDlaw
   have hpair : ∀ γ : Γ, Measurable fun x : ℝ => (x * w γ, γ) := fun γ => by fun_prop
   have h := identDistrib_poissonCountingMeasure_of_intensity_eq
-    (fun p : Γ × ℕ => (nu p.2).map fun x : ℝ => (x * w p.1, p.1)) (fun p => rate p.2) _ rate
+    (ν := fun p : Γ × ℕ => (nu p.2).map fun x : ℝ => (x * w p.1, p.1)) (r := fun p => rate p.2)
+    (r' := rate)
     (hB.comp (fun p b => (b.1, fun l => (b.2 l * w p.1, p.1))) fun _ => by fun_prop)
     (fun p => hasLaw_map_prod_infinitePi (hlaw p.1 p.2) (hpair p.1)) hDi hDlaw
     (marked_intensity_eq he nu rate hmu w hw hc hce Λ hΛ)

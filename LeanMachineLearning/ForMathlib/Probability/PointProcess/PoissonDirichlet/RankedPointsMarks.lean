@@ -1,0 +1,391 @@
+/-
+Copyright (c) 2026 LML contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
+public import LeanMachineLearning.ForMathlib.Probability.HasLaw
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.LogSum
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.PowerMap
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsLaw
+
+/-!
+# Marks, sums and powers of the ranked points
+
+Let `u₀ > u₁ > …` be the points of the Poisson process with intensity `ζ x ^ (-1 - ζ) dx` on `(0,
+∞)`, with `0 < ζ < 1`, and let `Yₙ` be i.i.d. marks of law `τ`, independent of the points. The
+hypothesis `h` of this file says this for the pair `(u, Y)`.
+
+## Main results
+
+* `ProbabilityTheory.exists_perm_hasLaw_ranked_marks`: if `X ^ ζ • τ` is mapped to `c ^ ζ • τ'` by
+  `Φ`, then the points `uₙ X(Yₙ) / c` with the marks `Φ(Yₙ)`, in decreasing order, are ranked points
+  of the same process with i.i.d. marks of law `τ'`. This is Theorem 2.6 of Panchenko with Eq.
+  (2.24).
+* `ProbabilityTheory.exists_perm_hasLaw_poissonDirichlet_marks`: the same for the normalized points,
+  which have the Poisson-Dirichlet distribution, and for Gaussian marks Eq. (2.26).
+* `ProbabilityTheory.identDistrib_tsum_ranked_mul_marks`: `∑ uₙ X(Yₙ)` has the law of
+  `(E X(Y) ^ ζ) ^ (1 / ζ) ∑ uₙ`, with the consequences for the moments and the logarithm.
+* `ProbabilityTheory.HasLaw.rankedZetaPoissonLaw_rpow`: the powers `uₙ ^ e` are the ranked points of
+  the process with parameter `ζ / e`.
+-/
+
+@[expose] public section
+
+open MeasureTheory Set
+open scoped ENNReal NNReal
+
+namespace ProbabilityTheory
+
+variable {Ω T S : Type*} [MeasurableSpace Ω] [MeasurableSpace T] [MeasurableSpace S]
+  {P : Measure Ω} {ζ : ℝ} {τ : Measure T} [IsProbabilityMeasure τ] {u : Ω → ℕ → ℝ≥0∞}
+  {Y : Ω → ℕ → T} {X : T → ℝ≥0∞}
+
+/-- Multiplication by `y ∈ (0, ∞)` multiplies the intensity `ζ x ^ (-1 - ζ) dx` by `y ^ ζ`. -/
+theorem zetaPoissonMeasure_map_ofReal_map_mul (hζ : 0 < ζ) {y : ℝ≥0∞} (hy0 : 0 < y) (hy : y < ∞) :
+    ((zetaPoissonMeasure ζ).map ENNReal.ofReal).map (fun x => x * y) =
+      y ^ ζ • (zetaPoissonMeasure ζ).map ENNReal.ofReal := by
+  have hy' : 0 < y.toReal := ENNReal.toReal_pos hy0.ne' hy.ne
+  rw [Measure.map_map (by fun_prop) ENNReal.measurable_ofReal]
+  have : (fun x : ℝ≥0∞ => x * y) ∘ ENNReal.ofReal = ENNReal.ofReal ∘ fun x => x * y.toReal := by
+    funext x
+    simp [ENNReal.ofReal_mul' hy'.le, ENNReal.ofReal_toReal hy.ne]
+  rw [this, ← Measure.map_map ENNReal.measurable_ofReal (by fun_prop),
+    zetaPoissonMeasure_map_mul hζ hy', Measure.map_smul, ← ENNReal.ofReal_rpow_of_pos hy',
+    ENNReal.ofReal_toReal hy.ne]
+  exact ENNReal.measurable_ofReal.aemeasurable
+
+/-- **Invariance of the ranked points under a change of the points and of the marks** (Panchenko,
+Theorem 2.6 and Eq. (2.24)). Let `u₀ > u₁ > …` be the points of the Poisson process with intensity
+`ζ x ^ (-1 - ζ) dx`, with i.i.d. marks `Yₙ` of law `τ`. Let `X` have values in `(0, ∞)`, and let `Φ`
+map the measure with density `X ^ ζ` with respect to `τ` to `c ^ ζ • τ'`, for a probability measure
+`τ'`. There is a random permutation `π` that puts the points `uₙ X(Yₙ)` in decreasing order. In this
+order, the points divided by `c` are the ranked points of the same process, and the new marks
+`Φ(Yₙ)` are i.i.d. with law `τ'` and independent of them. -/
+theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
+    (hX0 : ∀ᵐ t ∂τ, 0 < X t) (hXt : ∀ᵐ t ∂τ, X t < ∞) {Φ : T → S} (hΦ : Measurable Φ)
+    {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) {τ' : Measure S} [IsProbabilityMeasure τ']
+    (hτ : (τ.withDensity fun t => X t ^ ζ).map Φ = c ^ ζ • τ')
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) :
+    ∃ π : Ω → Equiv.Perm ℕ, (∀ n m, MeasurableSet {ω | π ω n = m}) ∧
+      (∀ᵐ ω ∂P, StrictAnti fun n => u ω (π ω n) * X (Y ω (π ω n))) ∧
+      HasLaw (fun ω => (fun n => u ω (π ω n) * X (Y ω (π ω n)) / c, fun n => Φ (Y ω (π ω n))))
+        ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ')) P := by
+  obtain ⟨hu, hY, huY⟩ := h.fst_snd_indepFun_of_prod
+  have hum := hu.aemeasurable
+  have hYm := hY.aemeasurable
+  have hf : Measurable fun p : ℝ≥0∞ × T => (p.1 * (X p.2 / c), Φ p.2) := by fun_prop
+  have hmap : (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ).map
+      (fun p => (p.1 * (X p.2 / c), Φ p.2)) =
+      ((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ' := by
+    rw [Measure.prod_map_eq_prod_map_withDensity _ τ (a := fun p => p.1 * (X p.2 / c))
+      (w := fun t => (c ^ ζ)⁻¹ * X t ^ ζ) (by fun_prop) (by fun_prop) ?_ hΦ]
+    · have hs := withDensity_smul (μ := τ) (c ^ ζ)⁻¹ (hX.pow_const ζ)
+      rw [show (fun t => (c ^ ζ)⁻¹ * X t ^ ζ) = (c ^ ζ)⁻¹ • fun t => X t ^ ζ from rfl, hs,
+        Measure.map_smul, hτ, smul_smul, ENNReal.inv_mul_cancel
+          (by simp [ENNReal.rpow_eq_zero_iff, hc0, hc])
+          (by simp [ENNReal.rpow_eq_top_iff, hc0, hc]), one_smul]
+      exact hΦ.aemeasurable
+    · filter_upwards [hX0, hXt] with t h1 h2
+      rw [zetaPoissonMeasure_map_ofReal_map_mul hζ0 (ENNReal.div_pos h1.ne' hc)
+        (ENNReal.div_lt_top h2.ne hc0), ENNReal.div_rpow_of_nonneg _ _ hζ0.le, mul_comm,
+        div_eq_mul_inv]
+  have hpts : HasLaw (fun ω => Measure.sum fun n =>
+      Measure.dirac (u ω n * (X (Y ω n) / c), Φ (Y ω n)))
+      (poissonProcessLaw (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ')) P := by
+    have h1 := hasLaw_sum_dirac_marks hum (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1) hY huY
+    have h2 := HasLaw.comp ⟨(Measure.measurable_map _ hf).aemeasurable, poissonProcessLaw_map hf⟩ h1
+    simpa only [Function.comp_def, Measure.map_sum hf.aemeasurable, Measure.map_dirac' hf, hmap]
+      using h2
+  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_equiv_hasLaw_rankedZetaPoissonLaw hζ0 hζ1
+    (x := fun ω n => u ω n * (X (Y ω n) / c)) (y := fun ω n => Φ (Y ω n))
+    (by fun_prop) (by fun_prop) hpts
+  simp only [← mul_div_assoc] at hanti hlaw
+  exact ⟨π, hπ, hanti.mono fun ω hω m n hmn => (ENNReal.div_lt_div_iff_left hc0 hc).1 (hω hmn),
+    hlaw⟩
+
+/-- The integral of `1 - exp(-x y)` for the intensity `ζ x ^ (-1 - ζ) dx` is proportional to `y ^
+ζ`, for every `y ∈ [0, ∞]`. -/
+theorem lintegral_one_sub_exp_neg_mul_zetaPoissonMeasure (hζ : 0 < ζ) (y : ℝ≥0∞) :
+    ∫⁻ x, (1 - EReal.exp (-((x * y : ℝ≥0∞) : EReal))) ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal =
+      y ^ ζ * ∫⁻ x, (1 - EReal.exp (-(x : EReal))) ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal := by
+  have hm : Measurable fun x : ℝ≥0∞ => 1 - EReal.exp (-(x : EReal)) :=
+    measurable_const.sub EReal.continuous_exp_neg_coe.measurable
+  have hpos : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal, 0 < x :=
+    (ae_map_iff (by fun_prop) measurableSet_Ioi).2
+      ((ae_pos_zetaPoissonMeasure ζ).mono fun t ht => ENNReal.ofReal_pos.2 ht)
+  have htop : (zetaPoissonMeasure ζ).map ENNReal.ofReal univ = ∞ := by
+    rw [Measure.map_apply ENNReal.measurable_ofReal .univ]
+    exact top_le_iff.1 (zetaPoissonMeasure_Ioi_zero hζ ▸ measure_mono (subset_univ _))
+  rcases eq_or_ne y 0 with rfl | h0
+  · simp [ENNReal.zero_rpow_of_pos hζ]
+  rcases eq_or_ne y ∞ with rfl | hy
+  · have hK : ∫⁻ x, (1 - EReal.exp (-(x : EReal))) ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ≠ 0 :=
+      fun h => by
+        have h1 : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal, False := by
+          filter_upwards [(lintegral_eq_zero_iff hm).1 h, hpos] with x hx hx0
+          have h2 : EReal.exp (-(x : EReal)) < 1 := by
+            rw [← EReal.exp_zero]
+            exact EReal.exp_strictMono (by simpa using hx0)
+          exact (tsub_pos_of_lt h2).ne' hx
+        rw [ae_iff] at h1
+        simp [htop] at h1
+    rw [ENNReal.top_rpow_of_pos hζ, ENNReal.top_mul hK]
+    have h1 : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal,
+        1 - EReal.exp (-((x * ∞ : ℝ≥0∞) : EReal)) = 1 := hpos.mono fun x hx => by
+      simp [ENNReal.mul_top hx.ne']
+    rw [lintegral_congr_ae h1, lintegral_one, htop]
+  · rw [← lintegral_map (g := fun x : ℝ≥0∞ => x * y) hm (by fun_prop),
+      zetaPoissonMeasure_map_ofReal_map_mul hζ h0.bot_lt hy.lt_top, lintegral_smul_measure,
+      smul_eq_mul]
+
+/-- **The Laplace transform of the sum of the ranked points with marks.** For every measurable `X`
+with values in `[0, ∞]`, `E exp(-∑ uₙ X(Yₙ)) = exp(-K E X(Y) ^ ζ)` with
+`K = ∫ (1 - exp(-x)) ζ x ^ (-1 - ζ) dx`. -/
+theorem lintegral_exp_neg_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) :
+    ∫⁻ ω, EReal.exp (-((∑' n, u ω n * X (Y ω n) : ℝ≥0∞) : EReal)) ∂P =
+      EReal.exp (-(((∫⁻ t, X t ^ ζ ∂τ) * ∫⁻ x, (1 - EReal.exp (-(x : EReal)))
+        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal : ℝ≥0∞) : EReal)) := by
+  obtain ⟨hu, hY, huY⟩ := h.fst_snd_indepFun_of_prod
+  have := h.isProbabilityMeasure
+  have hpts := hasLaw_sum_dirac_marks hu.aemeasurable
+    (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1) hY huY
+  have hf : Measurable fun p : ℝ≥0∞ × T => p.1 * X p.2 := by fun_prop
+  have hL := (hasLaw_poissonProcessLaw_iff hpts.aemeasurable).1 hpts _ hf
+  simp only [lintegral_sum_measure, lintegral_dirac' _ hf] at hL
+  rw [hL, lintegral_prod_symm (fun p : ℝ≥0∞ × T => 1 - EReal.exp (-((p.1 * X p.2 : ℝ≥0∞) : EReal)))
+    (measurable_const.sub (EReal.measurable_exp_neg_coe_comp hf)).aemeasurable]
+  simp only [lintegral_one_sub_exp_neg_mul_zetaPoissonMeasure hζ0]
+  rw [lintegral_mul_const _ (hX.pow_const ζ)]
+
+/-- **The sum of the ranked points with marks.** For every measurable `X` with values in `[0, ∞]`,
+the sum `∑ uₙ X(Yₙ)` has the law of `c ∑ uₙ` with `c = (E X(Y) ^ ζ) ^ (1 / ζ)`. No moment of `X(Y)`
+has to be finite: if `c = ∞`, both sides are almost surely infinite. -/
+theorem identDistrib_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) :
+    IdentDistrib (fun ω => ∑' n, u ω n * X (Y ω n))
+      (fun ω => (∫⁻ t, X t ^ ζ ∂τ) ^ ζ⁻¹ * ∑' n, u ω n) P P := by
+  obtain ⟨hu, hY, -⟩ := h.fst_snd_indepFun_of_prod
+  have hum := hu.aemeasurable
+  have hYm := hY.aemeasurable
+  have := h.isProbabilityMeasure
+  have hm1 : AEMeasurable (fun ω => ∑' n, u ω n * X (Y ω n)) P := by fun_prop
+  have hm2 : AEMeasurable (fun ω => (∫⁻ t, X t ^ ζ ∂τ) ^ ζ⁻¹ * ∑' n, u ω n) P := by fun_prop
+  refine ⟨hm1, hm2, ?_⟩
+  have := (Measure.isProbabilityMeasure_map_iff hm1).2 ‹_›
+  have := (Measure.isProbabilityMeasure_map_iff hm2).2 ‹_›
+  refine Measure.ext_of_lintegral_exp_neg_nat_mul fun n => ?_
+  have hn : Measurable fun x : ℝ≥0∞ => EReal.exp (-((n * x : ℝ≥0∞) : EReal)) :=
+    EReal.measurable_exp_neg_coe_comp (measurable_const_mul _)
+  rw [lintegral_map' hn.aemeasurable hm1, lintegral_map' hn.aemeasurable hm2]
+  have h1 := lintegral_exp_neg_tsum_ranked_mul_marks hζ0 hζ1 (hX.const_mul (n : ℝ≥0∞)) h
+  have h2 := lintegral_exp_neg_tsum_ranked_mul_marks hζ0 hζ1
+    (X := fun _ => (n : ℝ≥0∞) * (∫⁻ t, X t ^ ζ ∂τ) ^ ζ⁻¹) measurable_const h
+  simp only [ENNReal.mul_rpow_of_nonneg _ _ hζ0.le, ENNReal.rpow_inv_rpow hζ0.ne', lintegral_const,
+    measure_univ, mul_one, lintegral_const_mul _ (hX.pow_const ζ)] at h1 h2
+  simp only [← ENNReal.tsum_mul_left, mul_left_comm (n : ℝ≥0∞)]
+  refine h1.trans (h2.symm.trans ?_)
+  simp only [mul_comm, mul_assoc]
+
+/-! ### The normalized points with marks -/
+
+/-- **Invariance of the Poisson-Dirichlet weights with their marks** (Panchenko, Eq. (2.26)). Let
+`vₙ = uₙ / ∑ uₘ` be the `PD(ζ)` weights, with marks `Yₙ`. Give `vₙ` the new weight
+`uₙ X(Yₙ) / ∑ uₘ X(Yₘ)` and the new mark `Φ(Yₙ)`. There is a random permutation that puts the new
+weights in decreasing order. In this order, they have the law `PD(ζ)`, and the new marks are i.i.d.
+with law `τ'` and independent of them. -/
+theorem exists_perm_hasLaw_poissonDirichlet_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
+    (hX0 : ∀ᵐ t ∂τ, 0 < X t) (hXt : ∀ᵐ t ∂τ, X t < ∞) {Φ : T → S} (hΦ : Measurable Φ)
+    {c : ℝ≥0∞} (hc0 : c ≠ 0) (hc : c ≠ ∞) {τ' : Measure S} [IsProbabilityMeasure τ']
+    (hτ : (τ.withDensity fun t => X t ^ ζ).map Φ = c ^ ζ • τ')
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) :
+    ∃ π : Ω → Equiv.Perm ℕ, (∀ n m, MeasurableSet {ω | π ω n = m}) ∧
+      (∀ᵐ ω ∂P, StrictAnti fun n => u ω (π ω n) * X (Y ω (π ω n))) ∧
+      HasLaw (fun ω => (fun n => (u ω (π ω n) * X (Y ω (π ω n)) /
+        ∑' m, u ω m * X (Y ω m)).toReal, fun n => Φ (Y ω (π ω n))))
+        ((poissonDirichletLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ')) P := by
+  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_perm_hasLaw_ranked_marks hζ0 hζ1 hX hX0 hXt hΦ hc0 hc hτ h
+  refine ⟨π, hπ, hanti, ?_⟩
+  have hn : Measurable fun (x : ℕ → ℝ≥0∞) n => (x n / ∑' m, x m).toReal := by fun_prop
+  have h2 := HasLaw.comp (Y := Prod.map (fun (x : ℕ → ℝ≥0∞) n => (x n / ∑' m, x m).toReal) id)
+    (μ := (rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ'))
+    ⟨(hn.prodMap measurable_id).aemeasurable, by
+      rw [← Measure.map_prod_map _ _ hn measurable_id, Measure.map_id]⟩ hlaw
+  refine h2.congr (.of_forall fun ω => Prod.ext (funext fun n => ?_) rfl)
+  have hs : ∑' m, u ω (π ω m) * X (Y ω (π ω m)) * c⁻¹ = (∑' m, u ω m * X (Y ω m)) * c⁻¹ := by
+    rw [ENNReal.tsum_mul_right, Equiv.tsum_eq (π ω) fun n => u ω n * X (Y ω n)]
+  simp only [Function.comp_apply, Prod.map_apply, div_eq_mul_inv _ c, hs]
+  rw [ENNReal.mul_div_mul_right _ _ (ENNReal.inv_ne_zero.2 hc) (ENNReal.inv_ne_top.2 hc0)]
+
+/-- **Eq. (2.26) of Panchenko for Gaussian marks.** Let `vₙ = uₙ / ∑ uₘ` be the `PD(ζ)` weights and
+let `gₙ` be independent standard Gaussian variables. A random permutation puts the weights
+`vₙ exp(t gₙ)` in decreasing order. After normalization, these weights have the law `PD(ζ)`, and the
+marks `gₙ - t ζ` are independent standard Gaussian variables, independent of the weights. -/
+theorem exists_perm_hasLaw_poissonDirichlet_gaussian (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (t : ℝ)
+    {g : Ω → ℕ → ℝ} (h : HasLaw (fun ω => (u ω, g ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) P) :
+    ∃ π : Ω → Equiv.Perm ℕ, (∀ n m, MeasurableSet {ω | π ω n = m}) ∧
+      (∀ᵐ ω ∂P, StrictAnti fun n => u ω (π ω n) * ENNReal.ofReal (Real.exp (t * g ω (π ω n)))) ∧
+      HasLaw (fun ω => (fun n => (u ω (π ω n) * ENNReal.ofReal (Real.exp (t * g ω (π ω n))) /
+        ∑' m, u ω m * ENNReal.ofReal (Real.exp (t * g ω m))).toReal,
+        fun n => g ω (π ω n) - t * ζ))
+        ((poissonDirichletLaw ζ).prod (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)) P := by
+  refine exists_perm_hasLaw_poissonDirichlet_marks (c := ENNReal.ofReal
+    (Real.exp (t * (t * ζ / 2)))) (X := fun x => ENNReal.ofReal (Real.exp (t * x)))
+    (Φ := fun x => x - t * ζ) hζ0 hζ1 (by fun_prop)
+    (.of_forall fun x => ENNReal.ofReal_pos.2 (Real.exp_pos _))
+    (.of_forall fun x => ENNReal.ofReal_lt_top) (by fun_prop)
+    (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' ENNReal.ofReal_ne_top ?_ h
+  conv_rhs => rw [← gaussianReal_withDensity_cameronMartin_map_sub ζ t]
+  rw [← Measure.map_smul]
+  swap
+  · fun_prop
+  have hs := withDensity_smul (μ := gaussianReal 0 1)
+    (ENNReal.ofReal (Real.exp (t * (t * ζ / 2))) ^ ζ)
+    (f := fun g => ENNReal.ofReal (Real.exp (t * (g - t * ζ / 2))) ^ ζ) (by fun_prop)
+  rw [← hs]
+  congr 2
+  funext x
+  simp only [Pi.smul_apply, smul_eq_mul]
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ hζ0.le, ← ENNReal.ofReal_mul (Real.exp_nonneg _),
+    ← Real.exp_add]
+  ring_nf
+
+/-! ### Moments and the logarithm of the sum of the points -/
+
+/-- The sum of the ranked points has the law of the total mass of any block construction. -/
+private theorem exists_blocks_identDistrib_tsum (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) :
+    ∃ (ν : ℕ → Measure ℝ) (r : ℕ → ℝ≥0) (Q : Measure (ℕ → ℕ × (ℕ → ℝ))),
+      (∀ n, IsProbabilityMeasure (ν n)) ∧ IsProbabilityMeasure Q ∧
+      (zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n) ∧
+      iIndepFun (fun n ω => ω n) Q ∧
+      (∀ n, HasLaw (fun ω => ω n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) Q) ∧
+      IdentDistrib (fun ω => ∑' n, u ω n) (fun ω => ∫⁻ x in Ioi 0, ENNReal.ofReal x
+        ∂poissonCountingMeasure (fun n => (ω n).1) fun n l => (ω n).2 l) P Q := by
+  obtain ⟨ν, r, Q, hν, hQ, hμ, hB, hlaw, h⟩ := exists_poissonBlocks_hasLaw (zetaPoissonMeasure ζ)
+  refine ⟨ν, r, Q, hν, hQ, hμ, hB, hlaw, ?_⟩
+  simp only [← tsum_nthLargestAtom_poissonCountingMeasure]
+  have hm : Measurable fun (M : Measure ℝ) (n : ℕ) => nthLargestAtom n M :=
+    measurable_pi_iff.2 measurable_nthLargestAtom
+  have h1 : HasLaw (fun ω n => nthLargestAtom n
+      (poissonCountingMeasure (fun n => (ω n).1) fun n l => (ω n).2 l))
+      (rankedZetaPoissonLaw ζ) Q := HasLaw.comp ⟨hm.aemeasurable, rfl⟩ h
+  exact (hu.identDistrib h1).comp (u := fun x : ℕ → ℝ≥0∞ => ∑' n, x n) (by fun_prop)
+
+/-- Almost surely the sum of the ranked points is positive and finite. -/
+theorem HasLaw.ae_tsum_pos_lt_top (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) (hζ0 : 0 < ζ)
+    (hζ1 : ζ < 1) : ∀ᵐ ω ∂P, 0 < ∑' n, u ω n ∧ ∑' n, u ω n < ∞ :=
+  (hu.ae_rankedZetaPoissonLaw hζ0 hζ1).mono fun _ hω =>
+    ⟨(hω.2.1 0).trans_le (le_tsum _ 0), hω.2.2⟩
+
+/-- **The moments of order `a < ζ` of the sum of the points are finite** (Panchenko, Lemma 2.1). -/
+theorem HasLaw.lintegral_tsum_rpow_lt_top (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) {a : ℝ}
+    (ha0 : 0 ≤ a) (haζ : a < ζ) (hζ1 : ζ < 1) : ∫⁻ ω, (∑' n, u ω n) ^ a ∂P < ∞ := by
+  have := hu.isProbabilityMeasure_iff.2 inferInstance
+  rcases ha0.eq_or_lt with rfl | ha0
+  · simp
+  obtain ⟨ν, r, Q, _, _, hμ, hB, hlaw, hid⟩ := exists_blocks_identDistrib_tsum hu
+  refine (hid.comp (u := fun x : ℝ≥0∞ => x ^ a) (by fun_prop)).lintegral_eq.trans_lt ?_
+  exact (lintegral_poisson_sum_rpow_le ha0 haζ hζ1
+    (aemeasurable_poissonCountingMeasure_of_hasLaw hlaw) (fun _ => ⟨_, _, rfl⟩)
+    fun f hf => lintegral_lintegral_zeta_of_blocks ν r hlaw hμ (fun _ => rfl) hf).trans_lt
+    (by simp [ENNReal.add_lt_top])
+
+/-- The logarithm of the sum of the points is integrable. -/
+theorem HasLaw.integrable_log_tsum (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) (hζ0 : 0 < ζ)
+    (hζ1 : ζ < 1) : Integrable (fun ω => Real.log (∑' n, u ω n).toReal) P := by
+  obtain ⟨ν, r, Q, _, _, hμ, hB, hlaw, hid⟩ := exists_blocks_identDistrib_tsum hu
+  exact (hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)).integrable_iff.2
+    (integrable_log_lintegral_of_blocks ν r hζ0 hζ1 hB hlaw hμ fun _ => rfl)
+
+/-- **Moments of a sum with marks**: `E (∑ uₙ X(Yₙ)) ^ a = (E X(Y) ^ ζ) ^ (a / ζ) E (∑ uₙ) ^ a`. -/
+theorem lintegral_tsum_ranked_mul_marks_rpow (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) {a : ℝ}
+    (ha : 0 ≤ a) :
+    ∫⁻ ω, (∑' n, u ω n * X (Y ω n)) ^ a ∂P =
+      (∫⁻ t, X t ^ ζ ∂τ) ^ (a / ζ) * ∫⁻ ω, (∑' n, u ω n) ^ a ∂P := by
+  have hid := identDistrib_tsum_ranked_mul_marks hζ0 hζ1 hX h
+  have hum := h.fst_snd_indepFun_of_prod.1.aemeasurable
+  refine (hid.comp (u := fun x : ℝ≥0∞ => x ^ a) (by fun_prop)).lintegral_eq.trans ?_
+  simp only [Function.comp_def, ENNReal.mul_rpow_of_nonneg _ _ ha, ← ENNReal.rpow_mul]
+  rw [lintegral_const_mul'' _ (by fun_prop), inv_mul_eq_div]
+
+/-- **Lemma 2.2 (Panchenko)**: if `0 < E X(Y) ^ ζ < ∞`, then
+`E log ∑ uₙ X(Yₙ) = E log ∑ uₙ + (1 / ζ) log E X(Y) ^ ζ`. The variable `X(Y)` can be zero with
+positive probability. -/
+theorem integral_log_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
+    (hm0 : ∫⁻ t, X t ^ ζ ∂τ ≠ 0) (hm : ∫⁻ t, X t ^ ζ ∂τ ≠ ∞)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) :
+    Integrable (fun ω => Real.log (∑' n, u ω n * X (Y ω n)).toReal) P ∧
+    ∫ ω, Real.log (∑' n, u ω n * X (Y ω n)).toReal ∂P =
+      ∫ ω, Real.log (∑' n, u ω n).toReal ∂P + ζ⁻¹ * Real.log (∫⁻ t, X t ^ ζ ∂τ).toReal := by
+  have hid := (identDistrib_tsum_ranked_mul_marks hζ0 hζ1 hX h).comp
+    (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)
+  have hu := h.fst_snd_indepFun_of_prod.1
+  have := h.isProbabilityMeasure
+  have hlog := hu.integrable_log_tsum hζ0 hζ1
+  have hae : (fun ω => Real.log ((∫⁻ t, X t ^ ζ ∂τ) ^ ζ⁻¹ * ∑' n, u ω n).toReal) =ᵐ[P]
+      fun ω => Real.log (∑' n, u ω n).toReal + ζ⁻¹ * Real.log (∫⁻ t, X t ^ ζ ∂τ).toReal := by
+    filter_upwards [hu.ae_tsum_pos_lt_top hζ0 hζ1] with ω hω
+    have h1 := ENNReal.toReal_pos hω.1.ne' hω.2.ne
+    have h2 : 0 < (∫⁻ t, X t ^ ζ ∂τ).toReal := ENNReal.toReal_pos hm0 hm
+    rw [ENNReal.toReal_mul, ← ENNReal.toReal_rpow, Real.log_mul (by positivity) h1.ne',
+      Real.log_rpow h2, add_comm]
+  refine ⟨hid.integrable_iff.2 ((hlog.add (integrable_const _)).congr hae.symm), ?_⟩
+  rw [show ∫ ω, Real.log (∑' n, u ω n * X (Y ω n)).toReal ∂P = _ from hid.integral_eq]
+  refine (integral_congr_ae hae).trans ?_
+  rw [integral_add hlog (integrable_const _)]
+  simp
+
+/-! ### Powers of the points -/
+
+/-- Powers of the points of the Poisson process with intensity `ζ x ^ (-1 - ζ) dx`. -/
+theorem zetaPoissonMeasure_map_ofReal_map_rpow {e : ℝ} (he : 0 < e) :
+    ((zetaPoissonMeasure ζ).map ENNReal.ofReal).map (fun x => x ^ e) =
+      (zetaPoissonMeasure (ζ / e)).map ENNReal.ofReal := by
+  rw [← zetaPoissonMeasure_map_rpow he, Measure.map_map (by fun_prop) ENNReal.measurable_ofReal,
+    Measure.map_map ENNReal.measurable_ofReal (by fun_prop)]
+  refine Measure.map_congr ((ae_pos_zetaPoissonMeasure ζ).mono fun x hx => ?_)
+  simp [ENNReal.ofReal_rpow_of_pos hx]
+
+/-- **Powers of the ranked points** (Panchenko, Lemma 2.6). If `u₀ > u₁ > …` are the points of the
+Poisson process with intensity `ζ x ^ (-1 - ζ) dx`, and `ζ < e`, then `u₀ ^ e > u₁ ^ e > …` are the
+points of the process with parameter `ζ / e`. -/
+theorem HasLaw.rankedZetaPoissonLaw_rpow (hu : HasLaw u (rankedZetaPoissonLaw ζ) P)
+    (hζ0 : 0 < ζ) (hζ1 : ζ < 1) {e : ℝ} (he : ζ < e) :
+    HasLaw (fun ω n => u ω n ^ e) (rankedZetaPoissonLaw (ζ / e)) P := by
+  have he0 := hζ0.trans he
+  have h01 : 0 < ζ / e := div_pos hζ0 he0
+  have h02 : ζ / e < 1 := (div_lt_one he0).2 he
+  have hum := hu.aemeasurable
+  have hf : Measurable fun x : ℝ≥0∞ => x ^ e := by fun_prop
+  have h2 := HasLaw.comp ⟨(Measure.measurable_map _ hf).aemeasurable, poissonProcessLaw_map hf⟩
+    (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1)
+  simp only [Function.comp_def, Measure.map_sum hf.aemeasurable, Measure.map_dirac' hf,
+    zetaPoissonMeasure_map_ofReal_map_rpow he0] at h2
+  -- the points of the process with parameter `ζ / e`
+  have hv : HasLaw (fun x : ℕ → ℝ≥0∞ => x) (rankedZetaPoissonLaw (ζ / e))
+    (rankedZetaPoissonLaw (ζ / e)) := HasLaw.id
+  have hid : IdentDistrib (fun ω => Measure.sum fun n => Measure.dirac (u ω n ^ e))
+      (fun x : ℕ → ℝ≥0∞ => Measure.sum fun n => Measure.dirac (x n)) P
+      (rankedZetaPoissonLaw (ζ / e)) :=
+    h2.identDistrib (hv.sum_dirac_rankedZetaPoissonLaw h01 h02)
+  have hanti : ∀ᵐ ω ∂P, StrictAnti fun n => id (u ω n ^ e) :=
+    (hu.ae_rankedZetaPoissonLaw hζ0 hζ1).mono fun ω hω m n hmn =>
+      ENNReal.rpow_lt_rpow (hω.1 hmn) he0
+  have hanti' : ∀ᵐ x ∂rankedZetaPoissonLaw (ζ / e), StrictAnti fun n => id (x n) :=
+    (hv.ae_rankedZetaPoissonLaw h01 h02).mono fun x hx => hx.1
+  exact (identDistrib_of_identDistrib_sum_dirac measurable_id (fun n => by fun_prop)
+    (fun n => (measurable_pi_apply n).aemeasurable) hanti hanti' hid).symm.hasLaw hv
+
+end ProbabilityTheory

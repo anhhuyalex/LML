@@ -41,18 +41,6 @@ The hypothesis `h` in the theorems says that the blocks and the marks together h
 open MeasureTheory Set
 open scoped ENNReal NNReal
 
-namespace MeasureTheory
-
-/-- The counting measure `∑ₐ δ_{zₐ}` is a measurable function of the countable family of points. -/
-theorem Measure.measurable_sum_dirac {α S : Type*} [Countable α] [MeasurableSpace S] :
-    Measurable fun z : α → S => Measure.sum fun a => Measure.dirac (z a) := by
-  refine Measure.measurable_of_measurable_coe _ fun s hs => ?_
-  simp only [Measure.sum_apply _ hs]
-  exact Measurable.tsum fun a => (Measure.measurable_coe hs).comp
-    (Measure.measurable_dirac.comp (measurable_pi_apply a))
-
-end MeasureTheory
-
 namespace ProbabilityTheory
 
 variable {ι Ω T : Type*} [Countable ι] [MeasurableSpace Ω] [MeasurableSpace T] {P : Measure Ω}
@@ -160,7 +148,7 @@ private theorem identDistrib_marks_by_point
   have hμ'' : (Measure.sum fun k => (r k : ℝ≥0∞) • (ν k).prod τ) =
       Measure.sum fun k => (r' k : ℝ≥0∞) • ν' k := by
     rw [← hμ', hμ]; simp only [Measure.prod_sum_left, Measure.prod_smul_left]
-  exact identDistrib_poissonCountingMeasure_of_intensity_eq (fun k => (ν k).prod τ) r ν' r'
+  exact identDistrib_poissonCountingMeasure_of_intensity_eq (ν := fun k => (ν k).prod τ) (r := r)
     hD hDlaw hB' hlaw' hμ''
 
 /-- **Marks by rank.** The points `(uₙ, Yₙ)`, where `uₙ` are the ranked atoms of a `ζ`-Poisson

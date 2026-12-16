@@ -60,8 +60,8 @@ theorem exists_identDistrib_restrict_poissonCountingMeasure {P : Measure Ω}
   obtain ⟨ν', hprob, hcond, hint⟩ :=
     exists_probabilityMeasure_family_sum_smul_eq μ hA hdisj hcover hfin (ν (Classical.arbitrary ι))
   obtain ⟨P', hP', hm', hi', hl'⟩ := exists_poissonBlocks ν' (fun m => (μ (A m)).toNNReal)
-  have hid := identDistrib_poissonCountingMeasure_of_intensity_eq ν r ν'
-    (fun m => (μ (A m)).toNNReal) hB hlaw hi' hl' (hμ.symm.trans hint.symm)
+  have hid := identDistrib_poissonCountingMeasure_of_intensity_eq hB hlaw hi' hl'
+    (hμ.symm.trans hint.symm)
   let Φ : Measure S → (ℕ → ℝ≥0∞) × (ℕ → Measure S) := fun m =>
     (fun k => m (A k), fun k => m.restrict (A k))
   have hΦ : Measurable Φ := Measurable.prodMk
@@ -83,22 +83,5 @@ theorem exists_identDistrib_restrict_poissonCountingMeasure {P : Measure Ω}
   refine Prod.ext (funext fun m => ?_) (funext fun m => ?_)
   · exact poissonCountingMeasure_partition_apply _ _ A hdisj (fun n l hl => hq n l hl) hA m
   · exact poissonCountingMeasure_restrict_partition _ _ A hdisj (fun n l hl => hq n l hl) hA m
-
-/-- **Poisson blocks with a prescribed s-finite intensity.** Every s-finite measure `μ` on a
-nonempty space is `∑ₙ rₙ νₙ` for probability measures `νₙ` and weights `rₙ ∈ ℝ≥0`; with
-`exists_poissonBlocks` this gives a Poisson process with intensity `μ`. The s-finite measures are
-the largest possible class, since every such sum is s-finite. -/
-theorem exists_probabilityMeasure_sum_smul_eq [Nonempty S] (μ : Measure S) [SFinite μ] :
-    ∃ (ν : ℕ → Measure S) (r : ℕ → ℝ≥0), (∀ n, IsProbabilityMeasure (ν n)) ∧
-      μ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n := by
-  have h (m : Measure S) [IsFiniteMeasure m] :
-      ∃ ν : Measure S, IsProbabilityMeasure ν ∧ m = ((m Set.univ).toNNReal : ℝ≥0∞) • ν := by
-    rcases eq_zero_or_neZero m with rfl | _
-    · exact ⟨Measure.dirac (Classical.arbitrary S), inferInstance, by simp⟩
-    · refine ⟨(m Set.univ)⁻¹ • m, inferInstance, ?_⟩
-      rw [ENNReal.coe_toNNReal (measure_ne_top m _), smul_smul,
-        ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top m _), one_smul]
-  choose ν hν hμ using fun n => h (sfiniteSeq μ n)
-  exact ⟨ν, _, hν, (sum_sfiniteSeq μ).symm.trans (congrArg Measure.sum (funext hμ))⟩
 
 end ProbabilityTheory

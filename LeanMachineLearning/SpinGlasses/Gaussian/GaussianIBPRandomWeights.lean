@@ -6,7 +6,6 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
-public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeGibbsReal
 
 /-!
 # Gaussian integration by parts with random weights
@@ -25,19 +24,16 @@ open scoped ENNReal NNReal
 
 namespace SpinGlasses
 
-/-- The Gibbs average of a bounded observable is bounded by the same constant, also when the total
-mass of the weights may vanish. -/
-theorem abs_tsum_prod_div_mul_le_of_nonneg {J α : Type*} [Fintype J] {W : α → ℝ} (hW : ∀ a, 0 ≤ W a)
-    {Φ : (J → α) → ℝ} {M : ℝ} (hM : 0 ≤ M) (hΦ : ∀ σ, |Φ σ| ≤ M) :
-    |∑' σ : J → α, (∏ k, W (σ k) / ∑' b, W b) * Φ σ| ≤ M := by
-  by_cases h0 : ∑' b, W b = 0
-  · rcases isEmpty_or_nonempty J with hJ | ⟨⟨j⟩⟩
-    · rw [tsum_eq_single (fun j => hJ.elim j) fun σ h => absurd (Subsingleton.elim _ _) h]
-      simpa using hΦ _
-    · have : ∀ σ : J → α, (∏ k, W (σ k) / ∑' b, W b) * Φ σ = 0 := fun σ => by
-        rw [Finset.prod_eq_zero (Finset.mem_univ j) (by rw [h0, div_zero]), zero_mul]
-      simp_rw [this, tsum_zero, abs_zero]; exact hM
-  · exact abs_tsum_prod_div_mul_le hW h0 hΦ
+/-- A Gibbs series of measurable weights and measurable observables is a measurable function of
+the parameter. -/
+theorem measurable_tsum_prod_div_mul {X α K : Type*} [MeasurableSpace X] [Fintype K]
+    [Countable α]
+    (W : X → α → ℝ) (hW : ∀ a, Measurable fun x => W x a) (Ψ : (K → α) → X → ℝ)
+    (hΨ : ∀ τ, Measurable (Ψ τ)) :
+    Measurable fun x => ∑' τ : K → α, (∏ k, W x (τ k) / ∑' c, W x c) * Ψ τ x := by
+  have hZ : Measurable fun x => ∑' c, W x c := Measurable.tsum hW
+  exact Measurable.tsum fun τ => (Finset.measurable_prod _ fun k _ => (hW (τ k)).div hZ).mul
+    (hΨ τ)
 
 /-- **A Cauchy--Schwarz inequality for exponential weights:**
 `(∑ G)² ≤ (∑ G e^y) (∑ G e^{-y})`. -/

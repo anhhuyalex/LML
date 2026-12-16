@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IntensityUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.ProcessLaw
 
 /-!
 # Almost sure properties of the points of a Poisson process
@@ -48,15 +48,9 @@ theorem ae_ae_poissonCountingMeasure
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {p : S → Prop} (hp : ∀ᵐ s ∂Measure.sum fun n => (r n : ℝ≥0∞) • ν n, p s) :
     ∀ᵐ ω ∂P, ∀ᵐ s ∂poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l), p s := by
-  obtain ⟨t, hpt, ht, ht0⟩ := exists_measurable_superset_of_null hp
-  have h := lintegral_poissonCountingMeasure ν r hlaw (measurable_one.indicator ht)
-  simp only [lintegral_indicator_one ht, ht0] at h
-  have hm : AEMeasurable (fun ω => poissonCountingMeasure (fun n => (B n ω).1)
-      (fun n l => (B n ω).2 l) t) P :=
-    (Measure.measurable_coe ht).comp_aemeasurable
-      (aemeasurable_poissonCountingMeasure_of_hasLaw hlaw)
-  filter_upwards [(lintegral_eq_zero_iff' hm).1 h] with ω hω
-  exact measure_mono_null hpt hω
+  exact ae_ae_of_lintegral_apply_eq (aemeasurable_poissonCountingMeasure_of_hasLaw hlaw)
+    (fun A hA => by simpa [lintegral_indicator_one hA] using
+      lintegral_poissonCountingMeasure ν r hlaw (measurable_one.indicator hA)) hp
 
 /-- Almost surely every point of the Poisson process has a property that holds almost everywhere for
 the intensity. The property need not be measurable. -/
@@ -77,12 +71,9 @@ theorem ae_poissonCountingMeasure_apply_lt_top
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
     {A : Set S} (hA : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) A ≠ ∞) :
     ∀ᵐ ω ∂P, poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l) A < ∞ := by
-  have hA' := measurableSet_toMeasurable (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) A
-  have h := lintegral_poissonCountingMeasure ν r hlaw (measurable_one.indicator hA')
-  simp only [lintegral_indicator_one hA', measure_toMeasurable] at h
-  filter_upwards [ae_lt_top' ((Measure.measurable_coe hA').comp_aemeasurable
-    (aemeasurable_poissonCountingMeasure_of_hasLaw hlaw)) (h ▸ hA)] with ω hω
-  exact (measure_mono (subset_toMeasurable _ _)).trans_lt hω
+  exact ae_apply_lt_top_of_lintegral_apply_eq (aemeasurable_poissonCountingMeasure_of_hasLaw hlaw)
+    (fun A hA => by simpa [lintegral_indicator_one hA] using
+      lintegral_poissonCountingMeasure ν r hlaw (measurable_one.indicator hA)) hA
 
 /-- A measurable set of infinite intensity contains infinitely many points of the Poisson process,
 counted with multiplicity, almost surely. -/
@@ -121,5 +112,51 @@ theorem ae_injective_poissonBlocks {T : Type*} [MeasurableSpace T] [MeasurableEq
     fun n hn => nullSingletonClass_map_block ν r hf hna hn] with ω hω a b hab
   by_contra hne
   exact hω a.1 b.1 (fun h => hne (Subtype.ext h)) a.2 b.2 hab
+
+/-! ### The same properties for a random measure with the law of the Poisson process -/
+
+section ProcessLaw
+
+variable {μ : Measure S} [SFinite μ] {M : Ω → Measure S}
+
+/-- **Campbell's formula** for the Poisson process: `E ∫ f dM = ∫ f dμ`. -/
+theorem HasLaw.lintegral_lintegral_poissonProcessLaw (hM : HasLaw M (poissonProcessLaw μ) P)
+    {f : S → ℝ≥0∞} (hf : Measurable f) : ∫⁻ ω, ∫⁻ s, f s ∂M ω ∂P = ∫⁻ s, f s ∂μ := by
+  rcases isEmpty_or_nonempty S with hS | hS
+  · simp [Subsingleton.elim μ 0, fun ω => Subsingleton.elim (M ω) 0]
+  · obtain ⟨ν, r, Q, _, _, hμ, hB, hlaw, h⟩ := exists_poissonBlocks_hasLaw μ
+    refine ((hM.identDistrib h).comp (Measure.measurable_lintegral hf)).lintegral_eq.trans ?_
+    exact (lintegral_poissonCountingMeasure ν r hlaw hf).trans (by rw [hμ])
+
+/-- Almost surely, a property that holds almost everywhere for the intensity holds almost
+everywhere for the Poisson process. -/
+theorem HasLaw.ae_ae_poissonProcessLaw (hM : HasLaw M (poissonProcessLaw μ) P) {p : S → Prop}
+    (hp : ∀ᵐ s ∂μ, p s) : ∀ᵐ ω ∂P, ∀ᵐ s ∂M ω, p s := by
+  exact ae_ae_of_lintegral_apply_eq hM.aemeasurable (fun A hA => by
+    simpa [lintegral_indicator_one hA] using
+      hM.lintegral_lintegral_poissonProcessLaw (measurable_one.indicator hA)) hp
+
+/-- A set of finite intensity contains finitely many points of the Poisson process, almost
+surely. -/
+theorem HasLaw.ae_poissonProcessLaw_apply_lt_top (hM : HasLaw M (poissonProcessLaw μ) P)
+    {A : Set S} (hA : μ A ≠ ∞) : ∀ᵐ ω ∂P, M ω A < ∞ := by
+  exact ae_apply_lt_top_of_lintegral_apply_eq hM.aemeasurable (fun A hA => by
+    simpa [lintegral_indicator_one hA] using
+      hM.lintegral_lintegral_poissonProcessLaw (measurable_one.indicator hA)) hA
+
+/-- A measurable set of infinite intensity contains infinitely many points of the Poisson process,
+almost surely. -/
+theorem HasLaw.ae_poissonProcessLaw_apply_eq_top (hM : HasLaw M (poissonProcessLaw μ) P)
+    {A : Set S} (hA : MeasurableSet A) (htop : μ A = ∞) : ∀ᵐ ω ∂P, M ω A = ∞ := by
+  have : Nonempty S := by
+    by_contra h
+    rw [not_nonempty_iff] at h
+    simp [Set.eq_empty_of_isEmpty A] at htop
+  obtain ⟨ν, r, Q, _, _, hμ, hB, hlaw, h⟩ := exists_poissonBlocks_hasLaw μ
+  exact (h.identDistrib hM).ae_snd (p := fun N => N A = ∞)
+    (measurableSet_eq_fun (Measure.measurable_coe hA) measurable_const)
+    (ae_poissonCountingMeasure_apply_eq_top hB hlaw hA (hμ ▸ htop))
+
+end ProcessLaw
 
 end ProbabilityTheory
