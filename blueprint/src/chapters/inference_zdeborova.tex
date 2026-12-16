@@ -2244,6 +2244,42 @@ over the other coordinates and using Fubini gives
 Summing over $i$ gives the claim.
 \end{proof}
 
+\begin{theorem}[The Lindeberg proof of Efron--Stein; Exercise~2.1, items 1--3]\label{thm:inference-zk:efron-stein-lindeberg}
+  \lean{MeasureTheory.lindebergHybrid, MeasureTheory.lindebergReplace, MeasureTheory.lindebergSwap,
+        MeasureTheory.lindebergLaw, MeasureTheory.measurePreserving_lindebergSwap,
+        MeasureTheory.measurePreserving_lindebergHybrid,
+        MeasureTheory.measurePreserving_lindebergReplace,
+        MeasureTheory.variance_eq_integral_mul_sub,
+        MeasureTheory.variance_eq_sum_integral_mul_sub,
+        MeasureTheory.integral_sq_hybrid_sub_eq, MeasureTheory.integral_mul_hybrid_sub_eq,
+        MeasureTheory.integral_mul_hybrid_sub_le,
+        MeasureTheory.variance_le_half_sum_integral_sq_sub}
+  \leanok
+  \uses{thm:inference-zk:efron-stein-copy}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1}
+Let $X$ and $X'$ be independent copies of a vector with independent coordinates, and let $X^{(k)}$ be $X$ with
+its $k$-th coordinate replaced by $X'_k$. For square integrable $\varphi$,
+\[
+\operatorname{Var}\varphi(X)\le\frac12\sum_{k=1}^n\mathbb E\big(\varphi(X)-\varphi(X^{(k)})\big)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (hybrids).} Let $H_k$ take the first $k$ coordinates from $X'$ and the rest from $X$, so $H_0=X$
+and $H_n=X'$. Then $\operatorname{Var}\varphi(X)=\mathbb E\,\varphi(X)(\varphi(X)-\varphi(X'))$, and telescoping gives
+\[
+\operatorname{Var}\varphi(X)=\sum_{k}\mathbb E\,\varphi(X)\big(\varphi(H_k)-\varphi(H_{k+1})\big).
+\]
+\emph{Step 2 (swapping the $k$-th pair).} Exchanging $X_k$ and $X'_k$ preserves the joint law, sends $X$ to
+$X^{(k)}$ and exchanges $H_k$ and $H_{k+1}$. Hence
+\[
+\mathbb E\,\varphi(X)\big(\varphi(H_k)-\varphi(H_{k+1})\big)=\frac12\,\mathbb E\big(\varphi(X)-\varphi(X^{(k)})\big)\big(\varphi(H_k)-\varphi(H_{k+1})\big).
+\]
+\emph{Step 3 (equal second moments).} Exchanging the first $k$ pairs sends $(X,X^{(k)})$ to $(H_k,H_{k+1})$, so
+$\mathbb E(\varphi(H_k)-\varphi(H_{k+1}))^2=\mathbb E(\varphi(X)-\varphi(X^{(k)}))^2$. Since $uv\le(u^2+v^2)/2$,
+each term of Step~2 is at most $\frac12\mathbb E(\varphi(X)-\varphi(X^{(k)}))^2$. Summing over $k$ gives the claim.
+\end{proof}
+
 \begin{proposition}[The Rademacher bound; Exercise~2.1, item 4]\label{prop:inference-zk:rademacher-variance}
   \lean{ProbabilityTheory.integral_sq_sub_bernoulli_eq,
         ProbabilityTheory.variance_comp_sum_pi_bernoulli_le}
@@ -2273,7 +2309,10 @@ equal, and the factor $\frac12$ cancels the $2$ of Step~2.
 
 \begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
   \lean{SpinGlasses.rfimPartition_snoc_eq_sum, SpinGlasses.rfimPartition_snoc_eq,
-        SpinGlasses.log_rfimPartition_snoc_eq, SpinGlasses.abs_log_rfimPartition_snoc_sub_le}
+        SpinGlasses.log_rfimPartition_snoc_eq, SpinGlasses.rfimCavityAverage,
+        SpinGlasses.abs_log_rfimPartition_snoc_sub_le,
+        SpinGlasses.measurable_rfimCavityAverage,
+        SpinGlasses.abs_integral_log_rfimPartition_succ_sub_le}
   \leanok
   \uses{lem:sg-tal:cavity-log-factorization}
 \zksource{Chapter 2, Section~2.4, Exercise~2.2 (1)}
@@ -2289,6 +2328,10 @@ Moreover, for $\beta\ge0$, $N\ge1$ and all fields,
 \Big|\log Z_{N+1}-\log Z_N-\log\Big\langle e^{-\beta\bar S^2/2}\,2\cosh\big(\beta(\bar S+h')\big)\Big\rangle_N\Big|\le\frac{2\beta}{N+1},
 \]
 where $\langle\cdot\rangle_N$ is the Gibbs average of the $N$ spin system. The $o(1)$ of the notes is this explicit error.
+In expectation, for $h_1,h_2,\dots$ and $h'$ i.i.d.\ with law $\mu$ and $\mathbb E|h_1|<\infty$,
+\[
+\Big|\mathbb E\log Z_{N+1}-\mathbb E\log Z_N-\mathbb E\log\big\langle e^{-\beta\bar S^2/2}\,2\cosh(\beta(\bar S+h'))\big\rangle_N\Big|\le\frac{2\beta}{N+1}.
+\]
 \end{proposition}
 \begin{proof}
   \leanok
@@ -2307,6 +2350,12 @@ $\beta S/(N+1)-\beta\bar S=-\beta S/(N(N+1))$, of modulus at most $c$ since $|S|
 $e^{-|\delta|}\le\cosh(x+\delta)/\cosh x\le e^{|\delta|}$. So the logarithm of the ratio of the two terms lies in $[-c,2c]$.
 \emph{Step 4 (the sums).} All terms are positive, so the logarithm of the ratio of the two sums, which is
 $\log Z_{N+1}-\log Z_N-\log\langle\cdots\rangle_N$, also lies in $[-c,2c]$ and its modulus is at most $2c$.
+\emph{Step 5 (expectation).} Appending an independent coordinate to an i.i.d.\ vector gives an i.i.d.\ vector, so
+$\mathbb E\log Z_{N+1}$ is the integral of $\log Z_{N+1}(h,h')$ against the product law of $(h,h')$, and
+$\mathbb E\log Z_N$ is the integral of $\log Z_N(h)$ against the same law. Both are integrable (the free entropy is
+integrable for fields with a finite first moment), the cavity average is a positive measurable function, and its logarithm is integrable
+because it differs from the difference of the first two by at most $2c$ (Step~4). Integrating the pointwise bound of Step~4
+against the probability measure gives the claim.
 \end{proof}
 
 \begin{theorem}[Integrated variance in the field; Exercise~2.2 (2)]\label{thm:inference-zk:integrated-variance}
@@ -2339,6 +2388,85 @@ and $|\langle b\rangle_B|\le K$ because $\mu_B$ is a probability measure.
 \emph{Step 3 (finite sums).} The counting measure on $\{\pm1\}^N$ gives the Gibbs form.
 \emph{Step 4 (the magnetization).} Take $b(\sigma)=\beta S$, so $K=\beta N$ and $\operatorname{Var}(b)=\beta^2N^2\operatorname{Var}(\bar S)$;
 dividing $2\beta N$ by $\beta^2N^2$ gives $2/(\beta N)$.
+\end{proof}
+
+\begin{proposition}[Plugging in the mean magnetization; Exercise~2.2, item 3]\label{prop:inference-zk:plug-in-magnetization}
+  \lean{Gibbs.exp_le_one_add_mul_exp, Gibbs.abs_sum_mul_le, Gibbs.sum_mul_sub_mean_sq_eq,
+        Gibbs.sum_mul_sq_sub_sq_nonneg, Gibbs.sum_mul_sq_sub_sq_le,
+        Gibbs.abs_log_sum_mul_exp_sub_le, Gibbs.abs_log_sum_mul_exp_sub_le_sqrt,
+        SpinGlasses.rfimGibbsWeight, SpinGlasses.rfimMagnetization,
+        SpinGlasses.rfimMagnetizationVariance, SpinGlasses.abs_cavity_exponent_sub_le,
+        SpinGlasses.rfimCavityAverage_eq_sum, SpinGlasses.abs_log_rfimCavityAverage_sub_le,
+        SpinGlasses.rfimPlugInAverage, SpinGlasses.abs_log_rfimCavityAverage_sub_plugIn_le}
+  \leanok
+  \uses{prop:inference-zk:one-added-spin}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (3)}
+Let $p$ be a probability vector on a finite set, $t$ a variable with $|t|\le K$, and $g$ a function with
+$|g(a)-g(b)|\le L|a-b|$ for $|a|,|b|\le K$, where $L\ge0$. Then
+\[
+\Big|\log\sum_x p_x e^{g(t_x)}-g\Big(\sum_x p_xt_x\Big)\Big|\le Le^{2LK}\sqrt{\sum_xp_xt_x^2-\Big(\sum_xp_xt_x\Big)^2}.
+\]
+For the random field Ising model with fields $h$ and $\beta\ge0$, let $\langle\cdot\rangle$ be the Gibbs average,
+$m=\langle\bar S\rangle$, $V=\langle\bar S^2\rangle-m^2$ and
+$g_{h'}(s)=-\frac\beta2s^2+\log2\cosh(\beta(s+h'))$. Then $g_{h'}$ is $2\beta$-Lipschitz on $[-1,1]$, the cavity average
+equals $\langle e^{g_{h'}(\bar S)}\rangle$, and
+\[
+\Big|\log\big\langle e^{-\frac\beta2\bar S^2}\,2\cosh(\beta(\bar S+h'))\big\rangle-g_{h'}(m)\Big|\le2\beta e^{4\beta}\sqrt V .
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (deviation form).} Put $m=\sum_xp_xt_x$, $D_x=|t_x-m|\le2K$ and $E=\sum_xp_xD_x$. Lipschitz continuity gives
+$g(t_x)\le g(m)+LD_x$, and $e^y\le1+ye^y$ gives $e^{LD_x}\le1+Le^{2LK}D_x$. Averaging and using $\log(1+u)\le u$,
+\[
+\log\sum_xp_xe^{g(t_x)}\le g(m)+Le^{2LK}E .
+\]
+\emph{Step 2 (Jensen).} With $c=\sum_xp_xg(t_x)$ and $e^y\ge1+y$ applied to $y=g(t_x)-c$,
+$\sum_xp_xe^{g(t_x)}\ge e^c$, so $\log\sum_xp_xe^{g(t_x)}\ge c\ge g(m)-LE$.
+\emph{Step 3 (variance).} Since $\sum_xp_x(D_x-E)^2\ge0$, $E^2\le\sum_xp_xD_x^2=\sum_xp_xt_x^2-m^2$. This gives the first display.
+\emph{Step 4 (the random field Ising model).} The weights are $p_\rho=e^{\frac\beta{2N}S^2+\beta\sum_i\rho_ih_i}/Z_N$, so
+$e^{-\frac\beta2\bar S^2}2\cosh(\beta(\bar S+h'))=e^{g_{h'}(\bar S)}$. Moreover $|\bar S|\le1$ and
+$|g_{h'}(a)-g_{h'}(b)|\le\frac\beta2|a-b||a+b|+\beta|a-b|\le2\beta|a-b|$, because $\log2\cosh$ is $1$-Lipschitz. Apply the first
+display with $K=1$ and $L=2\beta$.
+\end{proof}
+
+\begin{theorem}[The free entropy increment is a function of the mean magnetization; Exercise~2.2, item 3]\label{thm:inference-zk:plug-in-free-entropy}
+  \lean{SpinGlasses.integrable_log_rfimCavityAverage, SpinGlasses.rfimFreeEntropyIncrement,
+        SpinGlasses.rfimPlugInIncrement,
+        SpinGlasses.abs_freeEntropyIncrement_sub_plugInIncrement_le,
+        SpinGlasses.integral_rfimMagnetizationVariance_map_add,
+        SpinGlasses.integral_rfimMagnetizationVariance_add_le,
+        MeasureTheory.intervalIntegrable_integral_of_bounded,
+        MeasureTheory.intervalIntegral_integral_le_of_forall_le,
+        SpinGlasses.integral_abs_freeEntropyIncrement_sub_plugInIncrement_le,
+        SpinGlasses.tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement}
+  \leanok
+  \uses{prop:inference-zk:plug-in-magnetization, thm:inference-zk:integrated-variance}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (3)}
+Let the fields $h_1,\dots,h_N,h'$ be i.i.d. with a law $\mu$ of finite mean, let $\beta>0$ and $N\ne0$, and write
+$A_N(B)=\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ and
+$M_N(B)=\mathbb E\big[-\frac\beta2\langle\bar S\rangle^2+\log2\cosh(\beta(\langle\bar S\rangle+h'))\big]$ for the fields $h_i+B$ and $h'+B$.
+For every $\eta>0$ and $B_1\le B_2$,
+\[
+\int_{B_1}^{B_2}|A_N(B)-M_N(B)|\,dB\le(B_2-B_1)\frac{2\beta}{N+1}+2\beta e^{4\beta}\Big(\frac{\eta(B_2-B_1)}2+\frac1{\beta N\eta}\Big).
+\]
+Hence $\int_{B_1}^{B_2}|A_N(B)-M_N(B)|\,dB\to0$ as $N\to\infty$, so $A_N(B)-M_N(B)\to0$ in measure on $[B_1,B_2]$ and
+almost everywhere in $B$ along a subsequence.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one law).} For fixed $B$ let $\nu$ be the law of $h_i+B$. The cavity formula
+(Proposition~\ref{prop:inference-zk:one-added-spin}) replaces $A_N(B)$ by $\mathbb E\log\langle e^{-\frac\beta2\bar S^2}2\cosh(\beta(\bar S+h'))\rangle$
+up to $2\beta/(N+1)$. The plug-in bound of Proposition~\ref{prop:inference-zk:plug-in-magnetization} and $\sqrt V\le\frac\eta2+\frac V{2\eta}$ show that this
+differs from $M_N(B)$ by at most $2\beta e^{4\beta}(\frac\eta2+\frac{\mathbb E V}{2\eta})$; all the integrands are measurable and
+bounded by an integrable function.
+\emph{Step 2 (shift).} The law of the fields of $\nu$ is the image of $\mu$ under $h\mapsto h+B$, so
+$\mathbb E_\nu V=\mathbb E_\mu V(h+B)=:W(B)$ with $0\le W\le1$.
+\emph{Step 3 (integration over $B$).} Integrating Step~1 over $[B_1,B_2]$ gives
+$(B_2-B_1)\frac{2\beta}{N+1}+2\beta e^{4\beta}(\frac{\eta(B_2-B_1)}2+\frac1{2\eta}\int_{B_1}^{B_2}W)$. For every fixed $h$,
+Theorem~\ref{thm:inference-zk:integrated-variance} gives $\int_{B_1}^{B_2}V(h+B)\,dB\le\frac2{\beta N}$; averaging over $h$ with Fubini
+(the integrand is jointly measurable and bounded by $1$) gives $\int_{B_1}^{B_2}W\le\frac2{\beta N}$.
+\emph{Step 4 (the limit).} Take $\eta=(\beta N)^{-1/2}$: the right side is $(B_2-B_1)\frac{2\beta}{N+1}+2\beta e^{4\beta}\,\eta\,(\frac{B_2-B_1}2+1)\to0$.
 \end{proof}
 
 \begin{theorem}[The free entropy with an external field; Exercise~2.2, items 4--5]\label{thm:inference-zk:external-field-limit}
@@ -2388,7 +2516,7 @@ $F_N(m_N)\to F(x)$.
 $1\ge F(1)$ decrease, are bounded below, and converge to a point $L$ with $L=F(L)$.
 \end{proof}
 
-\begin{remark}[Talagrand's cavity method and the gaps of Section~2.4]\label{rem:inference-zk:chapter2-exercises-comparison}
+\begin{remark}[Cavity method and gaps of Section~2.4]\label{rem:inference-zk:chapter2-exercises-comparison}
 \zksource{Chapter 2, Exercises}
 Proposition~\ref{prop:inference-zk:one-added-spin} is the pointwise core of Talagrand's cavity method
 (Lemma~\ref{lem:sg-tal:cavity-log-factorization}, Eq.~(1.176)): both are the single lemma
@@ -2403,10 +2531,10 @@ field-integrated overlap bounds used for Talagrand's concentration of the overla
 weights $e^{d+Bb}$ it bounds $\int\operatorname{Var}_B(b)\,dB$ by $2\sup|b|$.
 \emph{Hypotheses.} In Theorem~\ref{thm:inference-zk:integrated-variance} the order $B_1\le B_2$ is not needed, and $d$ only has to be
 bounded above. Theorem~\ref{thm:inference-zk:efron-stein-copy} needs $\varphi$ measurable; the notes say nothing about this.
+\emph{Formalization of item 3.} The notes say that the concentration of the magnetization ``implies, almost everywhere in $B$'', the plug-in identity. Theorem~\ref{thm:inference-zk:plug-in-free-entropy} is the precise form: convergence in $L^1([B_1,B_2])$ of $A_N-M_N$ to $0$, with an explicit rate, which gives the almost-everywhere statement only along a subsequence; the $o(1)$ is not uniform in $B$.
 \emph{Not formalized.} Exercise~2.1, item 5 (the central limit theorem route to the Gaussian Poincar\'e inequality, Theorem~9;
 the inequality itself is proved directly, with the sharper form for Lipschitz functions, in Section~2.1);
-Exercise~2.2 items (1) in expectation (only the pointwise error $2\beta/(N+1)$ is proved) and (3) (the almost
-every $B$ identity with $\langle\bar S\rangle$ plugged in); Exercise~2.3 items (1) and (2) (an explanation and a code,
+Exercise~2.3 items (1) and (2) (an explanation and a code,
 which are not statements).
 \end{remark}
 
@@ -2510,17 +2638,19 @@ $D-z\mathbf 1$ is $\prod_i(\lambda_i-z)$.
 \end{proof}
 
 \begin{theorem}[The Stieltjes transform of a matrix; Section~3.1]\label{thm:inference-zk:matrix-stieltjes}
-  \lean{Matrix.IsHermitian.spectralMeasure, Matrix.IsHermitian.integral_spectralMeasure,
-        Matrix.IsHermitian.resolventTransform_spectralMeasure,
-        Matrix.IsHermitian.resolventTransform_spectralMeasure_eq_neg_logDeriv,
-        Matrix.IsHermitian.tendsto_integral_mul_im_resolventTransform_spectralMeasure}
+  \lean{MeasureTheory.empiricalMeasure, MeasureTheory.integral_empiricalMeasure,
+        Matrix.IsHermitian.resolventTransform_eigenvalues,
+        Matrix.IsHermitian.inv_sub_smul_one_eq,
+        Matrix.IsHermitian.resolventTransform_eigenvalues_eq_trace_inv,
+        Matrix.IsHermitian.resolventTransform_eigenvalues_eq_neg_logDeriv,
+        Matrix.IsHermitian.tendsto_integral_mul_im_resolventTransform_eigenvalues}
   \leanok
   \uses{prop:inference-zk:det-eigenvalues, thm:inference-zk:stieltjes-inversion}
 \zksource{Chapter 3, Section~3.1, the Stieltjes transform $S_A$}
 Let $A$ be an $N\times N$ Hermitian matrix, $N\ge1$, with eigenvalues $\lambda_1,\dots,\lambda_N$. For $z$ outside the
 spectrum,
 \[
-S_A(z)=-\frac1N\sum_i\frac1{z-\lambda_i}=-\frac1N\,\partial_z\log\det(A-z\mathbf 1),
+S_A(z)=-\frac1N\sum_i\frac1{z-\lambda_i}=\frac1N\operatorname{tr}(A-z\mathbf 1)^{-1}=-\frac1N\,\partial_z\log\det(A-z\mathbf 1),
 \]
 where $\partial_z\log\det$ is the logarithmic derivative $\det'/\det$. For $f$ bounded and continuous,
 \[
@@ -2533,17 +2663,19 @@ the normalized counting measure.
   \leanok
 \emph{Step 1 (the integral).} The integral against $\nu_A=\frac1N\sum_i\delta_{\lambda_i}$ is the average of the integrand
 over the eigenvalues; this gives the first form of $S_A(z)$ with the resolvent $(\lambda_i-z)^{-1}$.
-\emph{Step 2 (the logarithm).} By Proposition~\ref{prop:inference-zk:det-eigenvalues}, $\det(A-w\mathbf 1)=\prod_i(\lambda_i-w)$. The
+\emph{Step 2 (the trace).} Write $A=UDU^*$. For $z$ outside the spectrum, $(A-z\mathbf 1)^{-1}=U\operatorname{diag}((\lambda_i-z)^{-1})U^*$,
+because the product with $A-z\mathbf 1=U(D-z\mathbf 1)U^*$ is $\mathbf 1$; the trace is cyclic, so it is $\sum_i(\lambda_i-z)^{-1}$.
+\emph{Step 3 (the logarithm).} By Proposition~\ref{prop:inference-zk:det-eigenvalues}, $\det(A-w\mathbf 1)=\prod_i(\lambda_i-w)$. The
 logarithmic derivative of a finite product of nonvanishing differentiable functions is the sum of the logarithmic derivatives,
 and $\partial_w\log(\lambda_i-w)=-1/(\lambda_i-w)$. Hence $\partial_z\log\det(A-z\mathbf 1)=-\sum_i(\lambda_i-z)^{-1}=-N\,S_A(z)$.
-\emph{Step 3 (the density).} The spectral measure is a probability measure (hence finite) for $N\ge1$, so
+\emph{Step 4 (the density).} The spectral measure is a probability measure (hence finite) for $N\ge1$, so
 Theorem~\ref{thm:inference-zk:stieltjes-inversion} applies, and $\int f\,d\nu_A=\frac1N\sum_if(\lambda_i)$ by Step~1.
 \end{proof}
 
 \begin{remark}[Comparison with the source, Section~3.1]\label{rem:inference-zk:stieltjes-comparison}
 \zksource{Chapter 3, Section~3.1}
 \emph{Reuse.} The Stieltjes transform is Mathlib's resolvent transform for $\mathbb K=\mathbb R$, $A=\mathbb C$,
-and the smoothing kernel is Mathlib's Cauchy density. Mathlib's approximate identity theorems (file
+the smoothing kernel is Mathlib's Cauchy density, and the spectral measure is the empirical measure of the eigenvalues already defined for Chapter~1. Mathlib's approximate identity theorems (file
 \texttt{PeakFunction}) need an integrable test function, whereas the inversion
 theorem here takes bounded continuous test functions, which is the form needed for a probability measure.
 \emph{Generality.} The inversion theorem holds for every finite measure on the line, of which the spectral measure of a

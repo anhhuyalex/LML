@@ -355,7 +355,11 @@ Done (Lean, no `sorry`):
 
 - Exercise 2.1 items 1--3 (Theorem 8, Efron--Stein by the independent-copy form):
   `integral_sq_sub_integral_le_half_sum_integral_update` (`EfronStein.lean`). Item 4 (Rademacher
-  bound): `variance_comp_sum_pi_bernoulli_le` (`EfronSteinBernoulliSum.lean`).
+  bound): `variance_comp_sum_pi_bernoulli_le` (`EfronSteinBernoulliSum.lean`). The literal
+  Lindeberg replacement proof (hybrid samples, swap equivalences, `|uv| ≤ (u²+v²)/2`) is
+  `variance_le_half_sum_integral_sq_sub` (`EfronSteinLindeberg.lean`); the coordinatewise
+  `integral_sq_sub_integral_le_half_sum_integral_update` stays the one used downstream, because it
+  needs no product of two sample spaces.
 - Exercise 2.2 (1): `rfimPartition_snoc_eq_sum`, `rfimPartition_snoc_eq`,
   `log_rfimPartition_snoc_eq` (the log form is `log_sum_exp_fin_snoc_cavity`, the same core as
   Talagrand's Eq. (1.176) / `log_sum_exp_sk_cavity_snoc`) and the pointwise `2 β / (N + 1)` error
@@ -407,12 +411,71 @@ To do (generalizations and duplicates not yet unified):
    Removed: the order `B₁ ≤ B₂` in the field-variance bound; upper bound `d ≤ D` is the only
    condition on the base energy.
 
+Exercise 2.2 (3), done (`PlugInLogMeanExp.lean`, `PlugInMagnetization.lean`,
+`PlugInFreeEntropy.lean`, `IntervalIntegralBound.lean`): `Gibbs.abs_log_sum_mul_exp_sub_le_sqrt`
+(for any finite probability vector, `|log ⟨e^{g(t)}⟩ - g(⟨t⟩)| ≤ L e^{2 L K} √Var t`),
+`abs_log_rfimCavityAverage_sub_le`, `abs_freeEntropyIncrement_sub_plugInIncrement_le` (one law),
+`integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` and
+`tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement` (`L¹([B₁,B₂])` convergence). The
+notes' ``almost everywhere in `B`'' is only obtained along a subsequence (convergence in measure);
+recorded in the blueprint remark. The generic Fubini step is
+`intervalIntegral_integral_le_of_forall_le` (any probability space, bounded jointly measurable).
+Duplicates noticed: `|S̄| ≤ 1` is re-proved inline in `OneAddedSpin` and
+`MagnetizationConcentration` (`sum_spins_div_card_mem_Icc` in `Basic.lean` already covers it); the
+new `abs_sum_units_div_le_one` is its `Fin N` form and should replace those copies (they sit
+earlier in the import order, so the lemma would move to `SpinGlasses/Basic.lean`).
+
 Open exercise items:
 
 - 2.1 item 5 (CLT route to the Gaussian Poincaré inequality, Theorem 9): the inequality is already
   proved directly (`GaussianPoincare.lean`); Mathlib has the CLT
   (`tendstoInDistribution_inv_sqrt_mul_sum_sub`). Deriving it from the Rademacher bound would
   need lower semicontinuity of the variance under convergence in distribution for Lipschitz `f`.
-- 2.2 (1) in expectation (only the pointwise error is proved), (3) (almost every `B`, with `⟨S̄⟩`
-  plugged in; needs (2) and a Lipschitz estimate), and the proof that `A_N` converges.
 - 2.3 (1) explanation and (2) code are not formalizable; the blueprint says so.
+
+## Chapter 3, Section 3.1 (The Stieltjes transform): done, duplicates, and open items
+
+Done (Lean, no `sorry`; blueprint subsection 3.1 with `rem:inference-zk:stieltjes-comparison` and
+the errata remark `rem:inference-zk:stieltjes-errata`):
+
+- `StieltjesInversion.lean` (`ForMathlib/MeasureTheory/Measure`): `im_resolventTransform` (the
+  imaginary part of Mathlib's `resolventTransform` is the Cauchy smoothing `π ∫ cauchyPDFReal l ε x dν`),
+  `tendsto_integral_mul_integral_cauchyPDFReal` and `tendsto_integral_mul_im_resolventTransform`
+  (weak inversion `ν = π⁻¹ lim Im S ν (· + i ε)` for any finite measure and bounded continuous test
+  function), `tendsto_integral_mul_neg_im_inv` (Sokhotsky's formula).
+- `StieltjesTransform.lean` (`ForMathlib/LinearAlgebra/Matrix`): `det_sub_smul_one_eq_prod`
+  (`det (A - z) = ∏ (λᵢ - z)`), `resolventTransform_eigenvalues`
+  (`S_A (z) = N⁻¹ ∑ (λᵢ - z)⁻¹`), `resolventTransform_eigenvalues_eq_neg_logDeriv`
+  (`S_A (z) = -N⁻¹ ∂_z log det (A - z)`), and the matrix inversion formula.
+
+Duplicates found and what was done:
+
+- My first draft defined `spectralMeasure`, identical to `MeasureTheory.empiricalMeasure`
+  (`Measure/Empirical.lean`); removed, the matrix results are stated for
+  `empiricalMeasure hA.eigenvalues` and reuse `integral_empiricalMeasure` and the probability
+  instance.
+- The Stieltjes transform is Mathlib's `resolventTransform` (Mathlib has `hasDerivAt_resolventTransform`
+  and analyticity off the support), and the kernel is `cauchyPDFReal`; no new definition was added.
+- Mathlib's approximate identity theorems (`tendsto_integral_comp_smul_smul_of_integrable`,
+  `PeakFunction.lean`) need an integrable `g`, so `tendsto_integral_mul_cauchyPDFReal` (bounded
+  continuous `f`) was proved directly.
+
+To do (generalizations):
+
+1. Generalize `tendsto_integral_mul_cauchyPDFReal` to any nonnegative kernel `φ` of integral one with
+   `‖x‖ φ x → 0` and bounded continuous test functions, in the form of Mathlib's
+   `tendsto_integral_comp_smul_smul_of_integrable` with `g` bounded instead of integrable (upstream
+   candidate); the Cauchy case would then be an instance and `integral_mul_cauchyPDFReal` would
+   disappear.
+2. `det_sub_smul_one_eq_prod` for `RCLike 𝕜` and real symmetric matrices with complex `z` (the Wigner
+   matrix is real symmetric: `A.map (↑)` is Hermitian but its eigenvalues are not definitionally
+   those of `A`). (`S_A (z) = N⁻¹ tr (A - z)⁻¹` is done: `resolventTransform_eigenvalues_eq_trace_inv`.)
+3. Inversion for complex test functions, and pointwise inversion at continuity points of an
+   absolutely continuous `ν` (`π⁻¹ Im S ν (l + i ε) → density ν l` at Lebesgue points).
+4. A uniform version in `ε` of `integral_mul_cauchyPDFReal` for the semicircle computation of the
+   next sections (3.2, 3.3 are outside the current goal).
+5. Hypothesis audit. Kept: `Nonempty n` in the matrix inversion (the empirical measure of an empty
+   family is zero, so the limit is `0` and the statement is trivial, but the probability instance
+   needs it); `hz : z ∉ spectrum` in the `logDeriv` form (otherwise both sides are `0` by Lean's
+   convention and the equality fails); `ε ≠ 0` in the weak limit (for `ε = 0` the kernel is `0`).
+   Removed: `hε` in `cauchyPDFReal_eq_scale` (true for `ε = 0`).

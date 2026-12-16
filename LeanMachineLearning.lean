@@ -186,7 +186,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalDiag
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.OrthogonalProjection
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ReplicaMatrix3x3
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.SpectralMeasure
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Multilinear.Polarization
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
 public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.IdentDistrib
@@ -264,6 +264,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralSplitExceptional
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntervalIntegralBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedFiniteCombination
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
@@ -474,6 +475,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionConfined
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LowTemperature
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PlugInLogMeanExp
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudFreshTerm
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ProductSplit
@@ -580,6 +582,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DiscreteLyapunov
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EVarianceLowerSemicontinuity
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinBernoulliSum
+public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinLindeberg
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogMulSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverage
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ExpectedLogProductAverageAbel
@@ -988,6 +991,8 @@ public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimitF
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.MagnetizationConcentration
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.OneAddedSpin
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.PlugInFreeEntropy
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.PlugInMagnetization
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicatedPartition
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging

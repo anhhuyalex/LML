@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.SpinGlasses.Gibbs.CavityIdentity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 
 /-!
@@ -80,6 +82,15 @@ theorem log_rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
       ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)
     (fun ρ => β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))
 
+/-- **The cavity average** `⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N` of the random field Ising
+model with `N` spins, `S̄ = ∑ ρᵢ / N`: the Gibbs average, in the system with fields `h`, of the
+effect of one added spin in the field `h'` (Krzakala--Zdeborová, Exercise 2.2 (1)). -/
+noncomputable def rfimCavityAverage (β : ℝ) (h : Fin N → ℝ) (h' : ℝ) : ℝ :=
+  (∑ ρ : Fin N → ℤˣ,
+      Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) *
+        (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+          (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h'))))) / rfimPartition β h
+
 /-- **The cavity formula for the free entropy increment, with its error** (Krzakala--Zdeborová,
 Exercise 2.2 (1)). For `β ≥ 0`, `N ≥ 1` and all fields `h`, `h'`,
 `log Z_{N+1} - log Z_N` differs from `log ⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N` by at most
@@ -87,12 +98,9 @@ Exercise 2.2 (1)). For `β ≥ 0`, `N ≥ 1` and all fields `h`, `h'`,
 theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N ≠ 0) (h : Fin N → ℝ)
     (h' : ℝ) :
     |Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) -
-        Real.log (rfimPartition β h) -
-      Real.log ((∑ ρ : Fin N → ℤˣ,
-          Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) *
-            (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
-              (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h'))))) / rfimPartition β h)| ≤
+        Real.log (rfimPartition β h) - Real.log (rfimCavityAverage β h h')| ≤
       2 * (β / ((N : ℝ) + 1)) := by
+  unfold rfimCavityAverage
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   set c : ℝ := β / ((N : ℝ) + 1) with hc
@@ -187,9 +195,90 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
   have hZ1 : rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h') = ∑ ρ, U ρ :=
     rfimPartition_snoc_eq β h h'
-  show |Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) -
+  change |Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) -
     Real.log (rfimPartition β h) - Real.log ((∑ ρ, T ρ) / rfimPartition β h)| ≤ 2 * c
   rw [hZ1, Real.log_div hsumT.ne' hZ.ne', abs_le]
   constructor <;> linarith
+
+section Expectation
+
+open MeasureTheory
+
+variable {μ : Measure ℝ} [IsProbabilityMeasure μ]
+
+theorem measurable_rfimCavityAverage (β : ℝ) :
+    Measurable fun p : (Fin N → ℝ) × ℝ => rfimCavityAverage β p.1 p.2 := by
+  unfold rfimCavityAverage rfimPartition
+  fun_prop
+
+/-- The logarithm of the cavity average is integrable for i.i.d. fields with a finite first
+moment. -/
+theorem integrable_log_rfimCavityAverage (hμ : Integrable id μ) {β : ℝ} (hβ : 0 ≤ β)
+    (hN : N ≠ 0) :
+    Integrable (fun p : (Fin N → ℝ) × ℝ => Real.log (rfimCavityAverage β p.1 p.2))
+      ((Measure.pi fun _ : Fin N => μ).prod μ) := by
+  set P : Measure ((Fin N → ℝ) × ℝ) := (Measure.pi fun _ : Fin N => μ).prod μ with hP
+  have hmp := (measurePreserving_finSuccProd μ N).symm
+  set a : (Fin N → ℝ) × ℝ → ℝ := fun p =>
+    Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) p.1 p.2)) with ha
+  set b : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimPartition β p.1) with hb
+  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimCavityAverage β p.1 p.2) with hc
+  have ha_int : Integrable a P := by
+    have := (hmp.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)).2
+      (integrable_log_rfimPartition (β := β) hμ (N + 1))
+    simpa [Function.comp_def, ha] using this
+  have hb_int : Integrable b P :=
+    (measurePreserving_fst (μ := Measure.pi fun _ : Fin N => μ)
+      (ν := μ)).integrable_comp_of_integrable (integrable_log_rfimPartition (β := β) hμ N)
+  have hbound : ∀ p, |a p - b p - c p| ≤ 2 * (β / ((N : ℝ) + 1)) := fun p =>
+    abs_log_rfimPartition_snoc_sub_le hβ hN p.1 p.2
+  refine ((ha_int.abs.add hb_int.abs).add (integrable_const (2 * (β / ((N : ℝ) + 1))))).mono'
+    (measurable_rfimCavityAverage β).log.aestronglyMeasurable (ae_of_all _ fun p => ?_)
+  have h1 := abs_le.1 (hbound p)
+  simp only [Real.norm_eq_abs, Pi.add_apply]
+  rw [abs_le]
+  constructor <;> cases abs_cases (a p) <;> cases abs_cases (b p) <;> linarith [h1.1, h1.2]
+
+/-- **The cavity formula in expectation** (Krzakala--Zdeborová, Exercise 2.2 (1)): for i.i.d.
+fields with a finite first moment, `E log Z_{N+1} - E log Z_N` differs from
+`E log ⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N` by at most `2 β / (N + 1)`, where `h'` is an
+independent field with the same law. -/
+theorem abs_integral_log_rfimPartition_succ_sub_le (hμ : Integrable id μ) {β : ℝ} (hβ : 0 ≤ β)
+    (hN : N ≠ 0) :
+    |∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => μ) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ) -
+        ∫ p, Real.log (rfimCavityAverage β p.1 p.2)
+          ∂((Measure.pi fun _ : Fin N => μ).prod μ)| ≤ 2 * (β / ((N : ℝ) + 1)) := by
+  set P : Measure ((Fin N → ℝ) × ℝ) := (Measure.pi fun _ : Fin N => μ).prod μ with hP
+  have hmp := (measurePreserving_finSuccProd μ N).symm
+  set a : (Fin N → ℝ) × ℝ → ℝ := fun p =>
+    Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) p.1 p.2)) with ha
+  set b : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimPartition β p.1) with hb
+  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimCavityAverage β p.1 p.2) with hc
+  have ha_int : Integrable a P := by
+    have := (hmp.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)).2
+      (integrable_log_rfimPartition (β := β) hμ (N + 1))
+    simpa [Function.comp_def, ha] using this
+  have hA : ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => μ) =
+      ∫ p, a p ∂P := by
+    rw [← hmp.integral_comp' (fun h : Fin (N + 1) → ℝ => Real.log (rfimPartition β h))]
+    simp only [MeasurableEquiv.finSuccProd_symm_apply, ha]
+    rfl
+  have hb_int : Integrable b P :=
+    (measurePreserving_fst (μ := Measure.pi fun _ : Fin N => μ)
+      (ν := μ)).integrable_comp_of_integrable (integrable_log_rfimPartition (β := β) hμ N)
+  have hB : ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ) = ∫ p, b p ∂P := by
+    rw [hb, hP, integral_fun_fst (fun h => Real.log (rfimPartition β h))]
+    simp
+  have hbound : ∀ p, |a p - b p - c p| ≤ 2 * (β / ((N : ℝ) + 1)) := fun p =>
+    abs_log_rfimPartition_snoc_sub_le hβ hN p.1 p.2
+  have hc_int : Integrable c P := integrable_log_rfimCavityAverage hμ hβ hN
+  have hab : Integrable (fun p => a p - b p) P := ha_int.sub hb_int
+  rw [hA, hB, ← integral_sub ha_int hb_int, ← integral_sub hab hc_int]
+  have := norm_integral_le_of_norm_le_const (μ := P) (f := fun p => a p - b p - c p)
+    (C := 2 * (β / ((N : ℝ) + 1))) (ae_of_all _ fun p => by simpa using hbound p)
+  simpa using this
+
+end Expectation
 
 end SpinGlasses
