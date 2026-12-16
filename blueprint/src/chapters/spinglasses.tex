@@ -5990,8 +5990,8 @@ of the blocks is not used.
 \emph{Measurability of the enumeration.} The book says that it is easy to show that the $u_n$ are random
 variables. The formula in Definition~\ref{def:sg:pd-atoms} gives this at once, and it also covers points
 with multiplicity. If the points are positive, summable and distinct, then $(u_n)$ is the family of points
-reindexed by a bijection; this is \texttt{MeasureTheory.exists\_equiv\_nthLargestAtom\_sum\_dirac}, used in
-Theorem~\ref{thm:sg:pd-gg-ranked}. The index $n$ starts at $0$ in Lean and at $1$ in the book.
+reindexed by a bijection; this is \texttt{MeasureTheory.exists\_equiv\_nthLargestAtom\_sum\_dirac}, see
+Lemma~\ref{lem:sg:pd-rank-transport}. The index $n$ starts at $0$ in Lean and at $1$ in the book.
 \end{remark}
 
 \subsection{Multiplying the points by independent marks}\label{sec:sg:pd-marking}
@@ -6315,11 +6315,12 @@ of four integrals as in (1).
 \end{proof}
 
 \begin{theorem}[Integrals against product measures are sums over tuples of points]\label{thm:sg:pd-blockindex}
-  \lean{SpinGlasses.lintegral_pi_poissonCountingMeasure_restrict_eq_tsum,
-        SpinGlasses.lintegral_pi_poissonCountingMeasure_eq_tsum,
-        SpinGlasses.sigmaFinite_poissonCountingMeasure_restrict_pos_of_shells,
-        SpinGlasses.ae_lintegral_pi_poissonDirichlet_gaussian_eq_tsum,
-        SpinGlasses.ae_poissonBlocks_point_eq_iff_index_eq,
+  \lean{ProbabilityTheory.lintegral_poissonCountingMeasure_restrict_eq_tsum,
+        ProbabilityTheory.lintegral_pi_poissonCountingMeasure_restrict_eq_tsum,
+        ProbabilityTheory.lintegral_pi_poissonCountingMeasure_eq_tsum,
+        ProbabilityTheory.sigmaFinite_poissonCountingMeasure_restrict_pos_of_shells,
+        SpinGlasses.ae_sigmaFinite_poissonDirichlet_gaussian_restrict_pos,
+        ProbabilityTheory.ae_poissonBlocks_point_eq_iff_index_eq,
         MeasureTheory.sigmaFinite_restrict_iUnion,
         MeasureTheory.integrable_integral_of_bound}
   \leanok
@@ -6352,11 +6353,11 @@ Lemma~\ref{lem:sg:poisson-distinct}(2). (4) The function is bounded by $C$.
 \end{proof}
 
 \begin{theorem}[Replica averages as Gibbs averages over the points]\label{thm:sg:pd-gibbs-bridge}
-  \lean{SpinGlasses.poissonCountingMeasure_restrict_eq_sum_dirac,
-        SpinGlasses.pi_poissonCountingMeasure_restrict_eq_sum_dirac,
-        SpinGlasses.integral_poissonCountingMeasure_restrict_eq_tsum,
-        SpinGlasses.integral_pi_poissonCountingMeasure_restrict_eq_tsum,
-        SpinGlasses.integral_div_pi_poissonCountingMeasure_restrict_eq_tsum,
+  \lean{ProbabilityTheory.poissonCountingMeasure_restrict_eq_sum_dirac,
+        ProbabilityTheory.pi_poissonCountingMeasure_restrict_eq_sum_dirac,
+        ProbabilityTheory.integral_poissonCountingMeasure_restrict_eq_tsum,
+        ProbabilityTheory.integral_pi_poissonCountingMeasure_restrict_eq_tsum,
+        ProbabilityTheory.integral_div_pi_poissonCountingMeasure_restrict_eq_tsum,
         SpinGlasses.integral_div_pi_poissonCountingMeasure_restrict_pos_eq_tsum}
   \leanok
 \uses{thm:sg:pd-blockindex}
@@ -6396,26 +6397,27 @@ series of (1), for the function $\prod_lw(s_l)F(s)$, termwise by $W^n$.
 $\mathbf 1\{X_{\sigma_i}=X_{\sigma_j}\}=\mathbf 1\{\sigma_i=\sigma_j\}$ because the points are distinct.
 \end{proof}
 
-\begin{theorem}[Gaussian invariance of the expected Gibbs averages]\label{thm:sg:pd-gibbs}
+\begin{theorem}[Gaussian invariance of the Gibbs averages]\label{thm:sg:pd-gibbs}
   \lean{SpinGlasses.integral_gibbs_tilt_eq,
+        SpinGlasses.identDistrib_gibbs_tilt,
         SpinGlasses.intensity_tilt_eq_sum_map,
         ProbabilityTheory.ae_forall_measure_Ioi_inv_succ_transform_lt_top,
-        SpinGlasses.ae_poissonBlocks_forall_mem,
-        SpinGlasses.zetaPoissonMeasure_Iic_zero,
+        ProbabilityTheory.ae_poissonBlocks_forall_mem,
+        ProbabilityTheory.zetaPoissonMeasure_Iic_zero,
         SpinGlasses.ae_poissonDirichlet_gaussian_mass_pos}
   \leanok
 \uses{thm:sg:pd-lemma23, thm:sg:pd-gibbs-bridge}
 \pansource{Lemma~2.3, (2.33)}
 Let $\zeta>0$ and $t\in\mathbb R$. Let $B_j=(N_j,((u_{jl},g_{jl}))_l)$ be independent Poisson blocks with
 mean measure $\mu_\zeta\otimes N(0,1)$, and let $Q=\{(j,l):l<N_j\}$ be the random index set of the points.
-Let $k_1,\dots,k_n\in\mathbb N$ and let $f:\mathbb R^{n\times n}\to\mathbb R$ be measurable. With
+Let $k_1,\dots,k_n\in\mathbb N$ and let $f:\mathbb R^{n\times n}\to\mathbb R$ be any function. With
 $R_{ij}=\mathbf 1\{\sigma_i=\sigma_j\}$ for $\sigma\in Q^n$,
 \[\mathbb E\sum_{\sigma\in Q^n}\prod_{i\le n}\frac{u_{\sigma_i}e^{tg_{\sigma_i}}}{\sum_{p\in Q}u_pe^{tg_p}}
 \,f(R)\prod_{i\le n}(g_{\sigma_i}-t\zeta)^{k_i}
 =\mathbb E\sum_{\sigma\in Q^n}\prod_{i\le n}\frac{u_{\sigma_i}}{\sum_{p\in Q}u_p}
 \,f(R)\prod_{i\le n}g_{\sigma_i}^{k_i}.\]
 The conventions for series, quotients and integrals are those of Theorem~\ref{thm:sg:pd-gibbs-bridge}; in
-particular absolute convergence is not asserted. Moreover, almost surely $u_p>0$ for all $p\in Q$.
+particular absolute convergence is not asserted. The two sums have the same law. Moreover, almost surely $u_p>0$ for all $p\in Q$.
 \end{theorem}
 
 \begin{proof}
@@ -6437,8 +6439,11 @@ over $Q^n$. The weights of $M_t$ are
 \[\frac{u_\sigma e^{t(g_\sigma-t\zeta/2)}}{\sum_pu_pe^{t(g_p-t\zeta/2)}}
 =\frac{e^{-t^2\zeta/2}\,u_\sigma e^{tg_\sigma}}{e^{-t^2\zeta/2}\sum_pu_pe^{tg_p}}
 =\frac{u_\sigma e^{tg_\sigma}}{\sum_pu_pe^{tg_p}} .\]
-So the two sums in the statement have the same law (\texttt{SpinGlasses.identDistrib\_gibbs\_tilt}), and the
-same expectation.
+So the two sums in the statement have the same law and the same expectation.
+
+\emph{Step 4 (measurability of $f$).} Theorem~\ref{thm:sg:pd-lemma23} assumes that $f$ is measurable. Since
+$R$ has entries $0$ and $1$, replace $f$ by the measurable function
+$R\mapsto f\big((\mathbf 1\{R_{ij}=1\})_{i,j}\big)$, which agrees with $f$ on all matrices that occur.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Lemma~2.3 and (2.24)--(2.26)]\label{rem:sg:pd-lemma23}
@@ -6451,12 +6456,14 @@ is an index $\sigma_i\in Q$, and $e_n\cdot e_m=\delta_{nm}$ becomes $R_{ij}=\mat
 The averages have the same law, not only the same expectation.
 
 \emph{How the proof differs.} The book derives (2.33) from the equality in law (2.26) of the re-ranked
-sequences, term by term in the series. Lean writes the average as a function of the random counting measure
+sequences, term by term in the series, after an absolute bound that justifies the interchange of the
+expectation and the sum. Lean writes the average as a function of the random counting measure
 and uses the equality of the laws of the two counting measures, so no ranking, random permutation or
 interchange of sums is needed.
 
 \emph{Hypotheses of the book that are not needed.} The function $f$ is assumed bounded in the book. The
-matrix $R$ takes finitely many values, so $f(R)$ is bounded for every $f$. Lean assumes $\zeta>0$ only; for
+matrix $R$ takes finitely many values, so $f(R)$ is bounded for every $f$; no measurability is needed
+either. Lean assumes $\zeta>0$ only; for
 $\zeta\ge1$ the sums of the points are infinite and the averages are $0$ by convention, so the theorem has
 content only for $\zeta<1$.
 
@@ -6466,945 +6473,63 @@ Theorem~\ref{thm:sg:pd-gaussian-weights}. For marks attached to the ranked point
 all replica sums is Theorem~\ref{thm:sg:bs-ranked-replica}.
 \end{remark}
 
-\subsection{Replica averages over Poisson blocks, and the plan of the proofs}
-\label{sec:sg:pd-notation}
-
-Sections~\ref{sec:sg:pd-notation}--\ref{sec:sg:pd-gg} prove Theorem~2.7 of the book: the overlaps of
-replicas sampled from the Poisson--Dirichlet weights satisfy the Ghirlanda--Guerra identities, and
-$\mathbb E\langle R_{1,2}\rangle=1-\zeta$ (Theorems~\ref{thm:sg:pd-gg-blocks}
-and~\ref{thm:sg:pd-gg-ranked}). The average of $f(R)g_{r_0}$ under the tilt $t=1$ is computed in two
-ways: by the invariance of Lemma~2.3, and by Gaussian integration by parts given the weights.
-Section~\ref{sec:sg:pd-fixed-masses} integrates by parts for fixed masses,
-Section~\ref{sec:sg:pd-environment} treats the random counts and masses, Section~\ref{sec:sg:pd-gg-tilt}
-combines the two on the space of the blocks, and Section~\ref{sec:sg:pd-gg} proves the identities, first
-for weights indexed by the points of the blocks and then for the ranked weights.
-Section~\ref{sec:sg:pd-talagrand} proves that the identities determine the law. Formalized in
-\texttt{SpinGlasses/Panchenko/PoissonDirichlet/} (the files \texttt{PoissonDirichletGibbs.lean},
-\texttt{PoissonDirichletIdentities.lean}, \texttt{PoissonDirichletRanked.lean} and the folders
-\texttt{GhirlandaGuerra/} and \texttt{Uniqueness/}).
-
-\begin{remark}[Notation and conventions for replica averages over Poisson blocks]
-  \label{rem:sg:pd-conventions}
-\pansource{Section~2.2, notation of (2.27)--(2.32)}
-The following notation is used in the rest of Section~\ref{sec:sg:pd}.
-\begin{itemize}
-\item \emph{Gaussian-marked blocks.} Let $\nu_m$ be probability measures on $\mathbb R$ and $r_m\ge0$.
-\emph{Gaussian-marked $\zeta$-Poisson blocks} are independent measurable
-$B_m=(N_m,((u_{ml},g_{ml}))_{l\in\mathbb N})$, $m\in\mathbb N$, on a probability space
-$(\Omega,\mathbb P)$ with
-\[
- B_m\sim\operatorname{Po}(r_m)\otimes(\nu_m\otimes N(0,1))^{\otimes\mathbb N},\qquad
- \sum_mr_m\,(\nu_m\otimes N(0,1))=\mu_\zeta\otimes N(0,1),
-\]
-where $\mu_\zeta(dx)=\zeta x^{-1-\zeta}\mathbf 1\{x>0\}\,dx$ is the intensity of
-Definition~\ref{def:sg:pd-intensity}.
-\item \emph{Active indices and weights.} The random countable set $A=\{(m,l):l<N_m\}$ names the points of
-the process. For real $t$ and $a\in A$ put
-\[
- w^t_a=\frac{u_ae^{tg_a}}{\sum_{b\in A}u_be^{tg_b}},\qquad w_a=w^0_a=\frac{u_a}{\sum_{b\in A}u_b}.
-\]
-\item \emph{Replica averages.} For a finite set $J$ of replicas and a function $F$ of the tuple
-$\sigma\in A^J$ (and possibly of the marks), put
-\[
- \langle F\rangle_t=\sum_{\sigma\in A^J}\Big(\prod_{j\in J}w^t_{\sigma_j}\Big)F(\sigma),\qquad
- R_{ij}=\mathbf 1\{\sigma_i=\sigma_j\},\qquad g_i=g_{\sigma_i}.
-\]
-Since a tuple names points and not values, $R_{ij}$ is the scalar product $e_{\sigma_i}\cdot
-e_{\sigma_j}$ of (2.30). The tilted average $\langle\cdot\rangle_t$ is the average with respect to the
-measure $G_t$ of the book.
-\item \emph{The fresh replica.} In Lean the replicas $1,\dots,n$ are the elements of $\mathrm{Fin}\,n$,
-and the additional replica $n+1$ is the element $\mathrm{none}$ of $\mathrm{Option}(\mathrm{Fin}\,n)$.
-For a general finite set $J$ we write the additional replica as $*$, so that a tuple with an additional
-replica is a map $\tau:J\cup\{*\}\to A$.
-\item \emph{Observables of the overlaps.} An observable is $f(R)$ with a measurable
-$f:\mathbb R^{n\times n}\to\mathbb R$. No bound on $f$ is assumed: $R$ takes values in the finite set
-$\{0,1\}^{n\times n}$, so $f(R)$ is bounded.
-\item \emph{Series and integrals.} Real series and Bochner integrals are zero in Lean when they do not
-converge. The statements below either prove the convergence or say explicitly that it is not needed.
-\end{itemize}
-\end{remark}
-
-\subsection{Gaussian integration by parts for fixed masses}\label{sec:sg:pd-fixed-masses}
-
-In this subsection the counts and the masses are fixed, or have a law $\rho$ and are independent of the
-marks. An \emph{environment} is a point $z=(N_m,(u_{ml})_l)_m$ with $N_m\in\mathbb N$ and
-$u_{ml}\in\mathbb R$; its active set is $A(z)=\{(m,l):l<N_m\}$. The marks $g=(g_{ml})$ have the law
-$\gamma$ of an array of independent standard Gaussian variables, and $\langle\cdot\rangle_t$ is the
-tilted average of Remark~\ref{rem:sg:pd-conventions} as a function of $(z,g)$.
-
-\begin{lemma}[Integration by parts for a countable family of independent Gaussian variables]
-  \label{lem:sg:pd-gaussian-array}
-  \lean{ProbabilityTheory.isGaussianProcess_of_iIndepFun,
-        ProbabilityTheory.isGaussianProcess_of_iIndepFun_gaussianReal,
-        ProbabilityTheory.IsGaussianProcess.sum_elim_scaled,
-        ProbabilityTheory.integral_gaussianReal_coordinate,
-        ProbabilityTheory.integral_gaussianReal_coordinate_sq,
-        ProbabilityTheory.integral_gaussianReal_sub_const_sq,
-        ProbabilityTheory.integral_gaussianReal_coordinate_mul_scaled,
-        SpinGlasses.gaussian_inputs_infinitePi_active,
-        SpinGlasses.integral_gibbs_replica_average_gaussian_active,
-        ProbabilityTheory.hasLaw_eval_infinitePi_infinitePi}
-  \leanok
-  \uses{thm:sg:lemma12}
-\pansource{Section~2.2, Lemma~1.2 with the covariance (2.28)}
-\begin{enumerate}
-\item Independent random variables with Gaussian laws in a separable real Banach space form a Gaussian
-process. If $(X_a)$ is a real Gaussian process and $t$ is real, then $(X_a)$ and $(tX_a)$ together form
-a Gaussian process. For independent standard Gaussian $X_a$ and real $c$,
-\[
- \mathbb EX_a=0,\qquad\mathbb EX_a^2=1,\qquad\mathbb E(X_a-c)^2=1+c^2,\qquad
- \mathbb EX_a(tX_b)=t\,\mathbf 1\{a=b\}.
-\]
-\item Let $\mu_{ij}$ be probability measures. Under $\bigotimes_i\bigotimes_j\mu_{ij}$ the coordinate
-$(i,j)$ has law $\mu_{ij}$. For an injective $\iota:\alpha\to\mathbb N\times\mathbb N$, the fields
-$x_a=g_{\iota(a)}$ and $y_a=tg_{\iota(a)}$ are jointly Gaussian and centered under $\gamma$, with
-$\mathbb Ex_ay_b=t\mathbf 1\{a=b\}$.
-\item Let $\alpha$ be countable, $\iota:\alpha\to\mathbb N\times\mathbb N$ injective,
-$G:\alpha\to[0,\infty)$ summable, $J$ finite, $r_0\in J$, $t$ real and $\Phi:\alpha^J\to\mathbb R$ with
-$|\Phi|\le M$. Let $\langle\cdot\rangle$ be the average with the weights
-$G_ae^{tg_{\iota(a)}}/\sum_bG_be^{tg_{\iota(b)}}$. Then
-\[
- \mathbb E_\gamma\langle\Phi\,g_{\iota(\sigma_{r_0})}\rangle
- =\mathbb E_\gamma\Big\langle\Phi\,\Big(\sum_{j\in J}t\mathbf 1\{\tau_{r_0}=\tau_j\}
- -|J|\,t\mathbf 1\{\tau_{r_0}=\tau_*\}\Big)\Big\rangle ,
-\]
-where the right side is an average over $\tau:J\cup\{*\}\to\alpha$ and $\Phi$ depends on $\tau|_J$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) A finite linear combination of independent Gaussian variables is Gaussian, and a linear image of a
-Gaussian vector is Gaussian. The moments follow from $\mathbb EX_a=0$, $\mathbb EX_a^2=1$ and
-independence. (2) Evaluation of a coordinate preserves the product measure; the rest is (1) for the
-variables $g_{\iota(a)}$, which are independent because $\iota$ is injective. (3) Apply the countable
-Gaussian integration by parts of Theorem~\ref{thm:sg:lemma12} with the reference weights $G$ and the
-fields $x,y$ of (2); the covariances are $C(a,b)=t\mathbf 1\{a=b\}$.
-\end{proof}
-
-\begin{lemma}[The marks are independent of the counts and masses; bounded observables]
-  \label{lem:sg:pd-gibbs-inputs}
-  \lean{ProbabilityTheory.indepFun_poissonBlocks_snd_marks,
-        ProbabilityTheory.map_poissonBlock_split,
-        ProbabilityTheory.isGaussianProcess_pi_gaussianReal,
-        SpinGlasses.exists_bound_index_overlap_observable,
-        SpinGlasses.exists_bound_index_overlap_ibp_observable}
-  \leanok
-  \uses{lem:sg:pd-gaussian-array}
-\pansource{Section~2.2, implicit in the integration by parts after Lemma~2.3}
-\begin{enumerate}
-\item Let $S,T$ be measurable spaces, $\nu_n$ and $\gamma_n$ probability measures on $S$ and $T$, and
-$B_n=(N_n,((x_{nl},y_{nl}))_l)$ independent measurable blocks with laws
-$\operatorname{Po}(r_n)\otimes(\nu_n\otimes\gamma_n)^{\otimes\mathbb N}$. Then $(y_{nl})_{n,l}$ is
-independent of $(N_n,(x_{nl})_l)_n$, and
-\[
- (y_{nl})_{n,l}\sim\bigotimes_n\gamma_n^{\otimes\mathbb N},\qquad
- (N_n,(x_{nl})_l)_n\sim\bigotimes_n\big(\operatorname{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}\big).
-\]
-\item For every index set $\alpha$ the coordinates $(g_a)_{a\in\alpha}$ form a Gaussian process under
-$N(0,1)^{\otimes\alpha}$.
-\item Let $J$ be finite, $r_0\in J$, $\alpha$ a set and $f$ any real function of a $J\times J$ matrix.
-For $\tau:J\cup\{*\}\to\alpha$ put $R_{ij}=\mathbf 1\{\tau_i=\tau_j\}$. The functions
-\[
- \tau\mapsto f\big((R_{ij})_{i,j\in J}\big)\qquad\text{and}\qquad
- \tau\mapsto f\big((R_{ij})_{i,j\in J}\big)\Big(\sum_{j\in J}R_{r_0j}-|J|R_{r_0*}\Big)
-\]
-are bounded.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Separating the two marks maps $\operatorname{Po}(r)\otimes(\nu\otimes\gamma)^{\otimes\mathbb N}$ to
-$(\operatorname{Po}(r)\otimes\nu^{\otimes\mathbb N})\otimes\gamma^{\otimes\mathbb N}$. The joint law of
-the independent blocks is the infinite product of these laws, which is the product of the infinite
-product of the first factors and that of the second factors. (2) The coordinates are independent and
-Gaussian (Lemma~\ref{lem:sg:pd-gaussian-array}(1)). (3) The matrix takes finitely many values, and the
-last factor lies in $[-|J|,|J|]$.
-\end{proof}
-
-\begin{lemma}[Fubini's theorem for functions of two independent variables]\label{lem:sg:pd-fubini}
-  \lean{ProbabilityTheory.IndepFun.integral_comp_prod,
-        ProbabilityTheory.IndepFun.integrable_comp_prod_iff}
-  \leanok
-Let $P$ be a finite measure, let $Z,G$ be almost everywhere measurable and independent under $P$, with
-laws $P_Z,P_G$, and let $H$ be a function of two variables that is almost everywhere strongly measurable
-under $P_Z\otimes P_G$. Then $H(Z,G)$ is $P$-integrable if and only if $H$ is $P_Z\otimes
-P_G$-integrable, and in that case
-\[
- \int H(Z,G)\,dP=\int\!\!\int H(z,g)\,P_G(dg)\,P_Z(dz).
-\]
-For the formula $H$ may take values in a real Banach space.
-\end{lemma}
-\begin{proof}
-  \leanok
-By independence the law of $(Z,G)$ is $P_Z\otimes P_G$. Change variables and apply Fubini's theorem.
-\end{proof}
-
-\begin{lemma}[Gaussian integration by parts in a fixed environment]\label{lem:sg:pd-conditional-ibp}
-  \lean{SpinGlasses.integral_gaussian_gibbs_replica_guard_tilt_ibp,
-        SpinGlasses.gaussian_gibbs_tilt_guard_eq_active,
-        SpinGlasses.ae_summable_active_gaussian_tilt,
-        SpinGlasses.abs_gaussian_ibp_overlap_correction_le,
-        SpinGlasses.gaussian_gibbs_tilt_correction_integrable_and_bound,
-        abs_tsum_prod_pi_mul_le_bound}
-  \leanok
-  \uses{lem:sg:pd-gibbs-inputs, lem:sg:pd-gaussian-array}
-\pansource{Section~2.2, Lemma~1.2 given the weights}
-Let $J$ be finite, $r_0\in J$, $t$ real, and $\Phi:(\mathbb N\times\mathbb N)^J\to\mathbb R$ with
-$|\Phi|\le M$. For $\tau:J\cup\{*\}\to\mathbb N\times\mathbb N$ put
-\[
- D_t(\tau)=\sum_{j\in J}t\mathbf 1\{\tau_{r_0}=\tau_j\}-|J|\,t\mathbf 1\{\tau_{r_0}=\tau_*\}.
-\]
-\begin{enumerate}
-\item Let $z$ be an environment whose active masses are positive and summable. Then
-\[
- \mathbb E_\gamma\langle\Phi\,g_{r_0}\rangle_t=\mathbb E_\gamma\langle\Phi\,D_t\rangle_t ,
-\]
-where the right side is an average over tuples $\tau:J\cup\{*\}\to A(z)$ and $\Phi$ depends on $\tau|_J$.
-\item $|\Phi\,D_t|\le|J|\,M\,|t|$ pointwise. If moreover $A(z)\ne\emptyset$, then $\langle\Phi
-D_t\rangle_t$ is integrable under $\gamma$ and almost surely bounded by $|J|M|t|$.
-\item For all $z$, $g$, $t$ and all $F:(\mathbb N\times\mathbb N)^J\to\mathbb R$, the series over
-$(\mathbb N\times\mathbb N)^J$ restricted to the tuples with all entries in $A(z)$ equals the series
-over $A(z)^J$; no convergence is assumed.
-\item Let $u\ge0$ be summable on a countable set $\alpha$ and $\iota:\alpha\to\mathbb N\times\mathbb N$
-any map. Then $\sum_au_ae^{tg_{\iota(a)}}<\infty$ $\gamma$-almost surely.
-\item If $w\ge0$ with $\sum_aw_a=1$ and $|\Psi|\le M$ on $\alpha^J$, then
-$\big|\sum_{\sigma\in\alpha^J}\prod_jw_{\sigma_j}\Psi(\sigma)\big|\le M$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) By (3) both averages are series over tuples in $A(z)$. The inclusion $A(z)\subset\mathbb
-N\times\mathbb N$ is injective, so this is Lemma~\ref{lem:sg:pd-gaussian-array}(3) with $G=u$ restricted
-to $A(z)$. If $A(z)$ is empty, both sides are zero.
-
-(2) The number $\sum_j\mathbf 1\{\tau_{r_0}=\tau_j\}-|J|\mathbf 1\{\tau_{r_0}=\tau_*\}$ lies in
-$[-|J|,|J|]$. The average is bounded by (4) and (5).
-
-(3) Tuples with an entry outside $A(z)$ contribute zero, and the others are the elements of $A(z)^J$.
-
-(4) By Tonelli's theorem, $\mathbb E\sum_au_ae^{tg_{\iota(a)}}=e^{t^2/2}\sum_au_a<\infty$.
-
-(5) The product weights $\prod_jw_{\sigma_j}$ are nonnegative and sum to one.
-\end{proof}
-
-\begin{lemma}[Integration by parts for a random environment independent of the marks]
-  \label{lem:sg:pd-ibp-product}
-  \lean{SpinGlasses.measurableSet_gaussian_gibbs_tilt_summable,
-        SpinGlasses.ae_gaussian_gibbs_tilt_summable_prod,
-        SpinGlasses.integrable_gaussian_gibbs_tilt_bounded_prod,
-        SpinGlasses.integral_gaussian_gibbs_replica_guard_tilt_ibp_prod,
-        SpinGlasses.gaussian_ibp_option_overlap_marginal}
-  \leanok
-  \uses{lem:sg:pd-conditional-ibp}
-Let $\rho$ be a measure on environments and $t$ real.
-\begin{enumerate}
-\item The set of $(z,g)$ with $\sum_{a\in A(z)}(u_ae^{tg_a})^+<\infty$ is measurable. If $\rho$-almost
-every environment has nonnegative summable active masses, then $(u_ae^{tg_a})_{a\in A(z)}$ is summable
-for $\rho\otimes\gamma$-almost every $(z,g)$.
-\item Let $\rho$ be finite, and suppose that $\rho$-almost every environment has at least one active
-index and has positive summable active masses. Let $J$ be finite and $|F|\le M$ on $(\mathbb
-N\times\mathbb N)^J$. Then $\langle F\rangle_t$ is integrable under $\rho\otimes\gamma$.
-\item In the situation of (2) let $r_0\in J$ and $|\Phi|\le M$. If $\langle\Phi g_{r_0}\rangle_t$ is
-integrable under $\rho\otimes\gamma$, then, with $D_t$ as in Lemma~\ref{lem:sg:pd-conditional-ibp},
-\[
- \int\langle\Phi\,g_{r_0}\rangle_t\,d(\rho\otimes\gamma)=\int\langle\Phi D_t\rangle_t\,d(\rho\otimes\gamma).
-\]
-\item If $w\ge0$ with $\sum_aw_a=1$, then, with weights $\prod w$ on both sides, $\langle\Phi\sum_{j\in
-J}R_{r_0j}\rangle$ is the same for tuples on $J\cup\{*\}$ and for tuples on $J$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Finiteness of a countable series of nonnegative measurable functions is a measurable event. By
-Lemma~\ref{lem:sg:pd-conditional-ibp}(4) it has $\gamma$-probability one for almost every $z$; use
-Tonelli's theorem. (2) The average is measurable in $(z,g)$ and bounded by $M$ almost everywhere. (3)
-Integrate the identity of Lemma~\ref{lem:sg:pd-conditional-ibp}(1) over $z$. Fubini's theorem applies to
-the left side by hypothesis and to the right side because it is bounded by $|J|M|t|$. (4) Sum over
-$\tau_*$ first.
-\end{proof}
-
-\begin{lemma}[Bounds and marginals for averages with product weights]\label{lem:sg:pd-product-ibp-summary}
-  \lean{SpinGlasses.abs_gaussian_gibbs_tilt_guard_le,
-        SpinGlasses.integrable_gaussian_gibbs_tilt_correction_prod,
-        SpinGlasses.gaussian_ibp_overlap_correction_factor,
-        SpinGlasses.gaussian_ibp_overlap_correction_zero,
-        tsum_prod_option_some,
-        abs_tsum_prod_pi_mul_eval_le,
-        tsum_prod_pi_mul_eval,
-        prod_ite_mul_eval}
-  \leanok
-  \uses{lem:sg:pd-conditional-ibp, lem:sg:pd-ibp-product}
-Let $J$ be finite, $r_0,j_0\in J$, and let $w,\chi$ be real functions on a set $\alpha$. Let $D_t$ be as
-in Lemma~\ref{lem:sg:pd-conditional-ibp}.
-\begin{enumerate}
-\item Let $z$ have at least one active index and positive active masses, and let $(u_ae^{tg_a})_{a\in
-A(z)}$ be summable. If $|F|\le M$, then $|\langle F\rangle_t|\le M$. Under the hypotheses of
-Lemma~\ref{lem:sg:pd-ibp-product}(2), $\langle\Phi D_t\rangle_t$ is integrable under $\rho\otimes\gamma$
-for bounded $\Phi$.
-\item Let $w$ be summable with $\sum_aw_a=1$. If $(w_a\chi_a)_a$ is summable, then
-\[
- \sum_{\sigma\in\alpha^J}\Big(\prod_jw_{\sigma_j}\Big)\chi(\sigma_{j_0})=\sum_aw_a\chi_a .
-\]
-If $\Phi:\alpha^J\to\mathbb R$ and $\sum_\sigma\prod_jw_{\sigma_j}\Phi(\sigma)$ converges absolutely,
-then
-\[
- \sum_{\tau:J\cup\{*\}\to\alpha}\Big(\prod_ow_{\tau_o}\Big)\Phi(\tau|_J)
- =\sum_{\sigma\in\alpha^J}\Big(\prod_jw_{\sigma_j}\Big)\Phi(\sigma).
-\]
-\item If in addition $w\ge0$, $|\Phi|\le M$ and $(w_a|\chi_a|)_a$ is summable, then
-\[
- \Big|\sum_{\sigma\in\alpha^J}\Big(\prod_jw_{\sigma_j}\Big)\Phi(\sigma)\chi(\sigma_{j_0})\Big|
- \le M\sum_aw_a|\chi_a| .
-\]
-\item $D_t=t\,\big(\sum_{j\in J}R_{r_0j}-|J|R_{r_0*}\big)$, and $D_0=0$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) The weights are nonnegative with sum one (Lemma~\ref{lem:sg:pd-conditional-ibp}(5)); the correction
-is measurable and bounded by $|J|M|t|$. (2) The product $\prod_jw_{\sigma_j}\chi(\sigma_{j_0})$ is a
-product of functions of the single coordinates, with $w_a$ replaced by $w_a\chi_a$ at $j_0$. The sum of
-such a product is the product of the sums, and the other factors are $\sum_aw_a=1$. The second identity
-is the same argument for the coordinate $*$. (3) Bound $|\Phi|$ by $M$ and apply (2) to $|\chi|$. (4) is
-algebra.
-\end{proof}
-
-\begin{lemma}[The correction term as overlap averages; return to the space of the blocks]
-  \label{lem:sg:pd-extra-replica-transfer}
-  \lean{SpinGlasses.gaussian_ibp_overlap_correction_marginal,
-        SpinGlasses.gaussian_ibp_overlap_correction_active,
-        SpinGlasses.integral_split_poissonBlocks_gaussian}
-  \leanok
-  \uses{lem:sg:pd-gibbs-inputs, lem:sg:pd-fubini, lem:sg:pd-product-ibp-summary}
-Let $J$ be finite, $r_0\in J$, $t$ real, $\alpha$ a set and $\Phi:\alpha^J\to\mathbb R$ with $|\Phi|\le
-M$.
-\begin{enumerate}
-\item Let $w:\alpha\to[0,\infty)$ be summable with $\sum_aw_a=1$, and let $\langle\cdot\rangle$ be the
-average with weights $\prod w$. Then
-\[
- \Big\langle\Phi\,\Big(\sum_{j\in J}tR_{r_0j}-|J|\,tR_{r_0*}\Big)\Big\rangle
- =t\Big(\Big\langle\Phi\sum_{j\in J}R_{r_0j}\Big\rangle-|J|\,\langle\Phi R_{r_0*}\rangle\Big).
-\]
-\item The same holds for the weights $w_a=u_ae^{tg_a}/\sum_bu_be^{tg_b}$ when $\alpha\ne\emptyset$, all
-$u_a$ are positive, $g:\alpha\to\mathbb R$ is arbitrary and $(u_ae^{tg_a})_a$ is summable.
-\item Let $B_m$ be independent measurable blocks with laws $\operatorname{Po}(r_m)\otimes(\nu_m\otimes
-N(0,1))^{\otimes\mathbb N}$, where the $\nu_m$ are probability measures on $\mathbb R$. Let
-$Z=(N_m,(u_{ml})_l)_m$ have law $\rho$. If $H$ is integrable under $\rho\otimes\gamma$, then
-\[
- \mathbb E\,H\big(Z,(g_{ml})\big)=\int H\,d(\rho\otimes\gamma).
-\]
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Factor out $t$ and use linearity; all the series converge because the observables are bounded. In
-the term that does not contain the replica $*$, the sum over $\tau_*$ equals $\sum_aw_a=1$. (2) Under
-these hypotheses $w$ is positive with sum one. (3) The pair $(Z,(g_{ml}))$ has law $\rho\otimes\gamma$
-by Lemma~\ref{lem:sg:pd-gibbs-inputs}(1); use Lemma~\ref{lem:sg:pd-fubini}.
-\end{proof}
-
-\begin{lemma}[Moving a constant out of a replica average]\label{lem:sg:pd-centering}
-  \lean{SpinGlasses.gaussian_gibbs_mark_centering_identity,
-        SpinGlasses.gaussian_gibbs_mark_centering_identity_of_masses,
-        SpinGlasses.gaussian_ibp_option_replica_marginal}
-  \leanok
-  \uses{lem:sg:pd-product-ibp-summary}
-Let $J$ be finite, $\alpha$ a set, $w:\alpha\to[0,\infty)$ summable, $|\Phi|\le M$ on $\alpha^J$,
-$x:\alpha^J\to\mathbb R$ and $c\in\mathbb R$. Write $\langle\cdot\rangle$ for the series with weights
-$\prod_jw_{\sigma_j}$. If $\langle\Phi(x-c)\rangle$ converges absolutely, then so does $\langle\Phi
-x\rangle$, and
-\[
- \langle\Phi x\rangle=\langle\Phi(x-c)\rangle+c\,\langle\Phi\rangle .
-\]
-In particular this holds for $w_a=u_a/\sum_bu_b$ with $u\ge0$ summable. If $\sum_aw_a=1$, then
-$\langle\Phi(\tau|_J)\rangle$ over $\tau:J\cup\{*\}\to\alpha$ equals $\langle\Phi\rangle$ over
-$\alpha^J$.
-\end{lemma}
-\begin{proof}
-  \leanok
-$\langle\Phi\rangle$ converges absolutely because $\Phi$ is bounded and the product weights are
-summable. Add the two convergent series. The last statement is
-Lemma~\ref{lem:sg:pd-product-ibp-summary}(2).
-\end{proof}
-
-\begin{lemma}[Absolute convergence of averages that contain a mark]\label{lem:sg:pd-marked-summability}
-  \lean{SpinGlasses.ae_summable_gaussian_tilted_mark,
-        SpinGlasses.ae_summable_gaussian_gibbs_centered_replica,
-        SpinGlasses.measurableSet_gaussian_gibbs_tilt_mark_summable,
-        SpinGlasses.ae_gaussian_gibbs_tilt_mark_summable_prod}
-  \leanok
-  \uses{lem:sg:pd-centering, lem:sg:pd-conditional-ibp, lem:sg:pd-gaussian-array, lem:sg:gaussexp}
-\pansource{Section~2.2, the absolute summability used in the proof of Lemma~2.3}
-Let $t,c$ be real.
-\begin{enumerate}
-\item Let $u\ge0$ be summable on a countable set $\alpha$ and $\iota:\alpha\to\mathbb N\times\mathbb N$
-any map. Then $\sum_au_ae^{tg_{\iota(a)}}|g_{\iota(a)}-c|<\infty$ $\gamma$-almost surely.
-\item In the situation of (1) let $J$ be finite, $r_0\in J$ and $|\Phi|\le M$ on $\alpha^J$. Then
-$\gamma$-almost surely the following series converges absolutely:
-\[
- \sum_{\sigma\in\alpha^J}\prod_{j\in J}\frac{u_{\sigma_j}e^{tg_{\iota(\sigma_j)}}}{\sum_bu_be^{tg_{\iota(b)}}}
- \;\Phi(\sigma)\,(g_{\iota(\sigma_{r_0})}-c).
-\]
-\item The set of $(z,g)$ with $\sum_{a\in A(z)}(u_ae^{tg_a}|g_a-c|)^+<\infty$ is measurable. If
-$\rho$-almost every environment has nonnegative summable active masses, then $(u_ae^{tg_a}|g_a-c|)_{a\in
-A(z)}$ is summable for $\rho\otimes\gamma$-almost every $(z,g)$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) This is Lemma~\ref{lem:sg:gaussexp}; by the Cauchy--Schwarz inequality,
-\[
- \mathbb E\,e^{tg}|g-c|\le\big(\mathbb Ee^{2tg}\big)^{1/2}\big(\mathbb E(g-c)^2\big)^{1/2}
- =e^{t^2}(1+c^2)^{1/2}
-\]
-for a standard Gaussian $g$. The bound does not depend on $a$, so the expectation of the series is
-finite.
-
-(2) The product weights are summable in the coordinates $j\ne r_0$ by
-Lemma~\ref{lem:sg:pd-conditional-ibp}(4), and the coordinate $r_0$ carries the summable family of (1).
-
-(3) Finiteness of a countable series of nonnegative measurable functions is a measurable event; apply
-(1) for almost every $z$ and Tonelli's theorem.
-\end{proof}
-
-\begin{lemma}[The diagonal term in the integration-by-parts correction]\label{lem:sg:pd-ibp-diagonal}
-  \lean{SpinGlasses.gibbs_old_replica_self_overlap,
-        SpinGlasses.gaussian_ibp_overlap_correction_self_marginal,
-        SpinGlasses.gaussian_ibp_overlap_correction_self}
-  \leanok
-  \uses{lem:sg:pd-extra-replica-transfer}
-Let $J$ be finite, $r_0\in J$, $w:\alpha\to[0,\infty)$ summable on a set $\alpha$,
-$\Phi:\alpha^J\to\mathbb R$ with $|\Phi|\le M$, and $t$ real. Write $\langle\cdot\rangle$ for the series
-with weights $\prod_jw_{\sigma_j}$.
-\begin{enumerate}
-\item $\displaystyle\Big\langle\Phi\sum_{j\in J}R_{r_0j}\Big\rangle
- =\langle\Phi\rangle+\sum_{j\ne r_0}\langle\Phi R_{r_0j}\rangle$.
-\item If in addition $\sum_aw_a=1$, then
-\[
- \Big\langle\Phi\,\Big(\sum_{j\in J}tR_{r_0j}-|J|\,tR_{r_0*}\Big)\Big\rangle
- =t\Big(\langle\Phi\rangle+\sum_{j\ne r_0}\langle\Phi R_{r_0j}\rangle-|J|\,\langle\Phi R_{r_0*}\rangle\Big).
-\]
-\item For every $\tau:J\cup\{*\}\to\alpha$,
-$\sum_{j\in J}R_{r_0j}-|J|R_{r_0*}=1+\sum_{j\ne r_0}R_{r_0j}-|J|R_{r_0*}$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(3) is $R_{r_0r_0}=1$. (1) Multiply $\sum_jR_{r_0j}=1+\sum_{j\ne r_0}R_{r_0j}$ by $\Phi$ and sum; all
-the series converge because $\Phi$ is bounded and the product weights are summable. (2) Combine (1) with
-Lemma~\ref{lem:sg:pd-extra-replica-transfer}(1).
-\end{proof}
-
-\subsection{The random environment, measurability, and the law of the tilted averages}
-\label{sec:sg:pd-environment}
-
-\begin{lemma}[Existence of Gaussian-marked blocks, and the almost sure properties of the environment]
-  \label{lem:sg:pd-split-env}
-  \lean{SpinGlasses.exists_poissonDirichlet_gaussian_split_blocks,
-        SpinGlasses.ae_poissonBlocks_forall_mem,
-        SpinGlasses.ae_poissonDirichlet_gaussian_mass_pos,
-        SpinGlasses.ae_poissonDirichlet_gaussian_active_nonempty,
-        SpinGlasses.ae_poissonDirichlet_gaussian_summable_masses,
-        SpinGlasses.ae_poissonDirichlet_gaussian_ibp_environment,
-        SpinGlasses.ae_poissonDirichlet_environment_map,
-        SpinGlasses.measurableSet_gaussian_gibbs_environment,
-        SpinGlasses.summable_of_tsum_ofReal_lt_top,
-        SpinGlasses.lintegral_poissonCountingMeasure_restrict_eq_tsum,
-        SpinGlasses.ae_sigmaFinite_poissonDirichlet_gaussian_restrict_pos}
-  \leanok
-  \uses{thm:sg:pd-blockindex, lem:sg:pd-gibbs-inputs, thm:sg:pd-moment, thm:sg:poisson-blocks-exist}
-\begin{enumerate}
-\item For every real $\zeta$ there are Gaussian-marked $\zeta$-Poisson blocks: probability measures
-$\nu_n$ on $\mathbb R$ and $r_n\ge0$ with $\sum_nr_n(\nu_n\otimes N(0,1))=\mu_\zeta\otimes N(0,1)$, and
-independent measurable blocks with laws $\operatorname{Po}(r_n)\otimes(\nu_n\otimes
-N(0,1))^{\otimes\mathbb N}$.
-\item For independent blocks on $\mathbb R\times\mathbb R$ with total intensity $\mu_\zeta\otimes
-N(0,1)$, almost surely all active masses are positive. If $\zeta>0$, then almost surely there is an
-active index. If $0<\zeta<1$, then almost surely the active masses are summable.
-\item Let $0<\zeta<1$ and let $\rho$ be the law of the environment of Gaussian-marked $\zeta$-Poisson
-blocks. Then $\rho$-almost every $z$ has at least one active index and has positive summable active
-masses. The set of such environments is measurable.
-\item Let $M=\sum_q\delta_{X_q}$ be the counting measure of the points of a block configuration. For
-measurable $D$ and measurable $f\ge0$, $\int_Df\,dM=\sum_q\mathbf 1\{X_q\in D\}f(X_q)$. For the blocks
-of (2) with $\zeta>0$, almost surely the restriction of $M$ to $\{(x,g):x>0\}$ is $\sigma$-finite.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Write the $\sigma$-finite measure $\mu_\zeta$ as $\sum_nr_n\nu_n$ with probability measures $\nu_n$,
-take the product of each $\nu_n$ with $N(0,1)$, and use the existence of independent blocks
-(Theorem~\ref{thm:sg:poisson-blocks-exist}).
-
-(2) The intensity satisfies
-\[
- \mu_\zeta((-\infty,0])=0,\qquad\mu_\zeta((0,\infty))=\infty\ \text{ for }\zeta>0 .
-\]
-By the first identity a block with $r_n>0$ samples almost surely in $\{x>0\}$, and a block with $r_n=0$
-is empty. By the second the process has infinitely many points. The total mass is finite by Lemma~2.1
-(Theorem~\ref{thm:sg:pd-moment}).
-
-(3) Push (2) forward under the measurable map from blocks to environments. The set is defined by
-countably many measurable conditions and the finiteness of a nonnegative series.
-
-(4) The first statement is the definition of $M$. For the second, the sets $\{x>1/(k+1)\}$ have finite
-intensity, so almost surely all of them contain finitely many points.
-\end{proof}
-
-\begin{remark}[The marks must have the same law in every block]\label{rem:sg:pd-split-choice}
-The hypothesis $\sum_nr_n\nu'_n=\mu_\zeta\otimes N(0,1)$ with general laws $\nu'_n$ on $\mathbb R^2$
-does not make the Gaussian marks independent of the counts and masses: the mark laws may depend on the
-block. The definition of Gaussian-marked blocks therefore requires $\nu'_n=\nu_n\otimes N(0,1)$ for
-every $n$. Theorem~\ref{thm:sg:pd-gibbs} and Lemma~\ref{lem:sg:pd-tilt-law}(1) do not need this product
-form; the integration by parts does.
-\end{remark}
-
-\begin{lemma}[Series over random index sets, and their measurability]\label{lem:sg:pd-guarded}
-  \lean{SpinGlasses.tsum_poissonBlocks_active_eq_tsum_guard,
-        tsum_pi_subtype_eq_tsum_ite,
-        summable_subtype_guard_iff,
-        SpinGlasses.gaussian_gibbs_replica_guard_eq_active,
-        SpinGlasses.measurable_tsum_guarded_replica,
-        SpinGlasses.measurableSet_tsum_ofReal_guarded_lt_top,
-        SpinGlasses.measurable_gaussian_gibbs_replica_guard,
-        SpinGlasses.measurable_gaussian_gibbs_replica_guard_of_index,
-        ProbabilityTheory.measurable_poissonBlocks_counts_fst,
-        ProbabilityTheory.measurable_poissonBlocks_snd,
-        tsum_div_tsum_eq_one}
-  \leanok
-  \uses{lem:sg:pd-split-env}
-Let $J$ be finite and let $A=\{(n,l):l<N_n\}$ for given counts $N_n$.
-\begin{enumerate}
-\item For every function $F$ on $(\mathbb N\times\mathbb N)^J$, with no convergence assumption,
-\[
- \sum_{\sigma\in A^J}F(\sigma)
- =\sum_{\sigma\in(\mathbb N\times\mathbb N)^J}\mathbf 1\{\sigma_j\in A\text{ for all }j\}\,F(\sigma).
-\]
-A function on a subset is summable if and only if its extension by zero is summable.
-\item In particular, $\langle F\rangle_0$ is a series over the fixed set $(\mathbb N\times\mathbb N)^J$,
-whose denominator is a series over $\mathbb N\times\mathbb N$.
-\item If the counts, the weights and, for each fixed $\sigma$, the observable are measurable functions
-measurable functions of a parameter, then so is the replica average with the normalized weights. The
-event that the sum of the positive parts of the active weights is finite is measurable. For an
-observable $f(R)$ no measurability of $f$ is needed, because $R$ does not depend on the parameter when
-$\sigma$ is fixed.
-\item For measurable blocks $B_n=(N_n,((x_{nl},y_{nl}))_l)$ the random elements $(N_n,(x_{nl})_l)_n$ and
-$(y_{nl})_{n,l}$ are measurable.
-\item If $\sum_av_a>0$, then $\sum_av_a/\sum_bv_b=1$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) The tuples with all entries in $A$ are the elements of $A^J$, and the other terms are zero. (2)
-Apply (1) to the numerator, and to the denominator with $J$ a single point. (3) A countable series of
-measurable functions is measurable, and so is the indicator of a measurable set. (4) These are
-coordinate projections. (5) Divide the series by its value.
-\end{proof}
-
-\begin{lemma}[Summability of the tilted masses]\label{lem:sg:pd-tilt-summable-blocks}
-  \lean{SpinGlasses.ae_poissonDirichlet_gaussian_tilt_summable_blocks}
-  \leanok
-  \uses{lem:sg:pd-split-env, lem:sg:pd-ibp-product}
-\pansource{Section~2.2, implicit in the definition (2.25)}
-Let $0<\zeta<1$ and let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks. For every real $t$, almost
-surely $\sum_{a\in A}u_ae^{tg_a}<\infty$.
-\end{lemma}
-\begin{proof}
-  \leanok
-By Lemma~\ref{lem:sg:pd-split-env}(3) and Lemma~\ref{lem:sg:pd-ibp-product}(1) the series is finite for
-$\rho\otimes\gamma$-almost every $(z,g)$. The pair (environment, marks) has the law $\rho\otimes\gamma$
-by Lemma~\ref{lem:sg:pd-gibbs-inputs}(1), and the event is measurable.
-\end{proof}
-
-\begin{lemma}[Integrability and mean zero of the untilted average with one mark]\label{lem:sg:pd-untilted}
-  \lean{SpinGlasses.integrable_gaussian_mass_weighted_abs,
-        SpinGlasses.integral_gaussian_weighted_abs_eq,
-        SpinGlasses.integrable_gaussian_gibbs_replica_untilted,
-        SpinGlasses.integral_abs_gaussian_gibbs_replica_untilted_le,
-        SpinGlasses.gaussian_gibbs_replica_guard_integrable_and_bound,
-        SpinGlasses.ae_gaussian_gibbs_replica_untilted_bound,
-        SpinGlasses.integrable_gaussian_gibbs_replica_guard_prod,
-        SpinGlasses.integrable_gaussian_gibbs_replica_guard_blocks,
-        SpinGlasses.integral_gaussian_gibbs_replica_guard_untilted_eq_zero,
-        SpinGlasses.integral_gaussian_gibbs_replica_guard_blocks_eq_zero}
-  \leanok
-  \uses{lem:sg:pd-split-env, lem:sg:pd-guarded, lem:sg:pd-fubini, lem:sg:pd-conditional-ibp}
-\pansource{Section~2.2, the right side of (2.33) for $k_1=1$, $k_2=\dots=k_n=0$}
-Let $\kappa=\mathbb E|g|$ for a standard Gaussian $g$, let $J$ be finite, $r_0\in J$ and $|\Phi|\le M$.
-\begin{enumerate}
-\item Let $u\ge0$ be summable on a countable set $\alpha$ and $\iota:\alpha\to\mathbb N\times\mathbb N$
-any map. Then $\sum_au_a|g_{\iota(a)}|$ converges $\gamma$-almost surely, is integrable, and $\mathbb
-E_\gamma\sum_au_a|g_{\iota(a)}|=\kappa\sum_au_a$.
-\item If in addition $\alpha\ne\emptyset$ and all $u_a$ are positive, then
-\[
- \mathbb E_\gamma\Big|\sum_{\sigma\in\alpha^J}\prod_{j\in J}\frac{u_{\sigma_j}}{\sum_bu_b}\,
- \Phi(\sigma)\,g_{\iota(\sigma_{r_0})}\Big|\le M\kappa ,
-\]
-and the series is integrable. The same holds for $\langle\Phi g_{r_0}\rangle_0$ in an environment with
-at least one active index and positive summable active masses.
-\item For Gaussian-marked $\zeta$-Poisson blocks with $0<\zeta<1$, $\langle\Phi g_{r_0}\rangle_0$ is
-integrable under $\rho\otimes\gamma$ and on the space of the blocks.
-\item In an environment with positive summable active masses, $\mathbb E_\gamma\langle\Phi
-g_{r_0}\rangle_0=0$. For Gaussian-marked $\zeta$-Poisson blocks with $0<\zeta<1$, $\mathbb E\langle\Phi
-g_{r_0}\rangle_0=0$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Exchange the sum and the expectation; every $g_{\iota(a)}$ is standard Gaussian.
-
-(2) Summing over the coordinates other than $r_0$ gives
-\[
- \Big|\sum_{\sigma}\prod_j\frac{u_{\sigma_j}}{\sum_bu_b}\Phi(\sigma)g_{\iota(\sigma_{r_0})}\Big|
- \le M\sum_a\frac{u_a}{\sum_bu_b}\,|g_{\iota(a)}| ;
-\]
-take expectations and use (1).
-
-(3) The bound $M\kappa$ does not depend on the environment, so the average is integrable under
-$\rho\otimes\gamma$; transfer it by Lemma~\ref{lem:sg:pd-fubini}.
-
-(4) Lemma~\ref{lem:sg:pd-conditional-ibp}(1) at $t=0$ has the correction $D_0=0$. Integrate over the
-environment.
-\end{proof}
-
-\begin{lemma}[The tilt does not change the law of a replica average]\label{lem:sg:pd-tilt-law}
-  \lean{SpinGlasses.identDistrib_gibbs_tilt,
-        SpinGlasses.integrable_gibbs_tilt_centered_mark,
-        SpinGlasses.intensity_tilt_eq_sum_map,
-        ProbabilityTheory.ae_forall_measure_Ioi_inv_succ_transform_lt_top}
-  \leanok
-  \uses{thm:sg:pd-gibbs, thm:sg:pd-lemma23, lem:sg:pd-untilted}
-\pansource{Lemma~2.3 as an equality in law}
-Let $\zeta>0$, $t$ real, and let $B_m$ be independent measurable blocks with laws
-$\operatorname{Po}(r_m)\otimes\nu_m^{\otimes\mathbb N}$, where the $\nu_m$ are probability measures on
-$\mathbb R\times\mathbb R$ with $\sum_mr_m\nu_m=\mu_\zeta\otimes N(0,1)$.
-\begin{enumerate}
-\item For exponents $k_1,\dots,k_n\in\mathbb N$ and measurable $f$ on $\mathbb R^{n\times n}$, the
-random variables
-\[
- \Big\langle f(R)\prod_{l=1}^n(g_l-t\zeta)^{k_l}\Big\rangle_t\qquad\text{and}\qquad
- \Big\langle f(R)\prod_{l=1}^ng_l^{k_l}\Big\rangle_0
-\]
-have the same law.
-\item If $0<\zeta<1$ and the blocks are Gaussian-marked, then $\langle f\,(g_{r_0}-t\zeta)\rangle_t$ is
-integrable for every $r_0\in\{1,\dots,n\}$.
-\item Let $T(u,g)=(u,(e^{t(g-t\zeta/2)},g-t\zeta))$ and let $\nu'$ be the law of
-$(e^{t(g-t\zeta/2)},g-t\zeta)$ for a standard Gaussian $g$. Then
-$\mu_\zeta\otimes\nu'=\sum_mr_m\,\nu_m\circ T^{-1}$. For every block construction with the intensity
-$\mu_\zeta\otimes\nu'$, almost surely for every $k\in\mathbb N$ only finitely many of its points
-$(u,(x,y))$ satisfy $ux>1/(k+1)$.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Apply $T$ to every point of the blocks; this gives blocks with intensity $\mu_\zeta\otimes\nu'$ on
-the same space, with the masses
-\[
- u_ae^{t(g_a-t\zeta/2)}=e^{-t^2\zeta/2}\,u_ae^{tg_a},
-\]
-whose constant factor cancels in the normalized weights. Theorem~\ref{thm:sg:pd-lemma23} gives the
-equality in law of the two order-free averages, and almost surely these are the two replica averages, as
-in the proof of Theorem~\ref{thm:sg:pd-gibbs}.
-
-(2) Integrability depends only on the law; by (1) it follows from Lemma~\ref{lem:sg:pd-untilted}(3).
-
-(3) The first claim is the image of $\mu_\zeta\otimes N(0,1)=\sum_mr_m\nu_m$ under $T$. The point
-process of the pairs $(ux,y)$ has the same law as the process with intensity $\mu_\zeta\otimes N(0,1)$,
-and $\mu_\zeta((1/(k+1),\infty))<\infty$.
-\end{proof}
-
-\subsection{Tilted averages and integration by parts for the Poisson blocks}\label{sec:sg:pd-gg-tilt}
-
-The statements of this subsection are about expectations on the probability space of the blocks. They
-are the inputs of Theorem~\ref{thm:sg:pd-gg-blocks}.
-
-\begin{lemma}[Averages of bounded observables are integrable]\label{lem:sg:pd-bounded-blocks}
-  \lean{SpinGlasses.integrable_poissonDirichlet_gaussian_tilt_overlap}
-  \leanok
-  \uses{lem:sg:pd-split-env, lem:sg:pd-guarded, lem:sg:pd-ibp-product, lem:sg:pd-fubini,
-        lem:sg:pd-product-ibp-summary}
-Let $0<\zeta<1$ and let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks. For every finite set $J$,
-every real $t$ and every $F:(\mathbb N\times\mathbb N)^J\to\mathbb R$ with $|F|\le M$, the average
-$\langle F\rangle_t$ is integrable on the space of the blocks.
-\end{lemma}
-\begin{proof}
-  \leanok
-Written as a series over $(\mathbb N\times\mathbb N)^J$ (Lemma~\ref{lem:sg:pd-guarded}), $\langle
-F\rangle_t$ is a measurable function of the counts, masses and marks, bounded by $M$, and integrable
-under the product law (Lemma~\ref{lem:sg:pd-ibp-product}(2)). Transfer this to the space of the blocks
-by Lemma~\ref{lem:sg:pd-fubini}.
-\end{proof}
-
-\begin{lemma}[Integration by parts under the product law of environment and marks]
-  \label{lem:sg:pd-marked-transfer}
-  \lean{SpinGlasses.measurable_gaussian_gibbs_tilt_centered_guard,
-        SpinGlasses.integrable_gaussian_gibbs_tilt_centered_guard_prod,
-        SpinGlasses.ae_gaussian_gibbs_tilt_mark_centering_prod,
-        SpinGlasses.integrable_gaussian_gibbs_tilt_mark_guard_prod,
-        SpinGlasses.integral_poissonDirichlet_gaussian_tilt_ibp_prod}
-  \leanok
-  \uses{lem:sg:pd-ibp-product, lem:sg:pd-centering, lem:sg:pd-marked-summability,
-        lem:sg:pd-tilt-law, lem:sg:pd-split-env, lem:sg:pd-fubini}
-Let $0<\zeta<1$ and let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks. Let $\rho$ be the law of the
-environment $z=(N_m,(u_{ml})_l)_m$ and $\gamma$ the law of an array $(g_{ml})$ of independent standard
-Gaussian variables. Let $n\ge1$, $r_0\in\{1,\dots,n\}$, $t$ real, $f$ measurable on $\mathbb R^{n\times
-n}$, and read $\langle\cdot\rangle_t$ as a function of $(z,g)$. Then, under $\rho\otimes\gamma$:
-\begin{enumerate}
-\item $\langle f\,(g_{r_0}-t\zeta)\rangle_t$ and $\langle fg_{r_0}\rangle_t$ are measurable and
-integrable, and almost everywhere $\langle fg_{r_0}\rangle_t=\langle
-f\,(g_{r_0}-t\zeta)\rangle_t+t\zeta\langle f\rangle_t$;
-\item the integration-by-parts identity holds:
-\[
- \int\langle fg_{r_0}\rangle_t\,d(\rho\otimes\gamma)
- =\int\Big\langle f\,\Big(\sum_{j=1}^ntR_{r_0j}-n\,tR_{r_0,n+1}\Big)\Big\rangle_t\,d(\rho\otimes\gamma).
-\]
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) The centered series is integrable on the space of the blocks by Lemma~\ref{lem:sg:pd-tilt-law},
-hence under $\rho\otimes\gamma$ by Lemma~\ref{lem:sg:pd-fubini}. The identity is
-Lemma~\ref{lem:sg:pd-centering}, whose convergence hypothesis is
-Lemma~\ref{lem:sg:pd-marked-summability}. The average $\langle f\rangle_t$ is bounded, so the uncentered
-series is integrable too.
-
-(2) By Lemma~\ref{lem:sg:pd-split-env}(3), $\rho$-almost every environment has an active index and
-positive summable masses, and (1) supplies the integrability hypothesis of
-Lemma~\ref{lem:sg:pd-ibp-product}(3).
-\end{proof}
-
-\begin{lemma}[Integration by parts on the space of the blocks]\label{lem:sg:pd-ibp-blocks}
-  \lean{SpinGlasses.integral_poissonDirichlet_gaussian_tilt_ibp_blocks,
-        SpinGlasses.ae_poissonDirichlet_gaussian_overlap_correction}
-  \leanok
-  \uses{lem:sg:pd-marked-transfer, lem:sg:pd-extra-replica-transfer, lem:sg:pd-guarded,
-        lem:sg:pd-tilt-summable-blocks, lem:sg:pd-gibbs-inputs}
-Let $0<\zeta<1$, let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks, $n\ge1$, $r_0\in\{1,\dots,n\}$
-and $t$ real.
-\begin{enumerate}
-\item For measurable $f$ on $\mathbb R^{n\times n}$,
-\[
- \mathbb E\langle fg_{r_0}\rangle_t
- =\mathbb E\Big\langle f\,\Big(\sum_{j=1}^ntR_{r_0j}-n\,tR_{r_0,n+1}\Big)\Big\rangle_t ,
-\]
-where the right side is an average over $n+1$ replicas and $f$ depends on the first $n$.
-\item For every function $f$, almost surely
-\[
- \Big\langle f\,\Big(\sum_{j=1}^ntR_{r_0j}-n\,tR_{r_0,n+1}\Big)\Big\rangle_t
- =t\Big(\Big\langle f\sum_{j=1}^nR_{r_0j}\Big\rangle_t-n\langle fR_{r_0,n+1}\rangle_t\Big).
-\]
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Write both averages as series over the fixed index set $\mathbb N\times\mathbb N$
-(Lemma~\ref{lem:sg:pd-guarded}). They are then functions of the pair (counts and masses, Gaussian
-array), whose law is a product, and by Lemma~\ref{lem:sg:pd-extra-replica-transfer}(3) their
-expectations may be computed under that product law. There the two expectations agree by
-Lemma~\ref{lem:sg:pd-marked-transfer}.
-
-(2) Almost surely the masses are positive and the tilted masses are summable, so this is
-Lemma~\ref{lem:sg:pd-extra-replica-transfer}(2).
-\end{proof}
-
-\begin{lemma}[Integration by parts in expectation, and centering with random index sets]
-  \label{lem:sg:pd-ibp-expectation}
-  \lean{SpinGlasses.integral_poissonDirichlet_gaussian_overlap_correction,
-        SpinGlasses.integral_gibbs_centered_mark_add_constant_dep}
-  \leanok
-  \uses{lem:sg:pd-ibp-blocks, lem:sg:pd-centering}
-\pansource{Section~2.2, towards (2.34): the display after Lemma~2.3}
-\begin{enumerate}
-\item Let $0<\zeta<1$ and let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks. For $n\ge1$,
-$r_0\in\{1,\dots,n\}$, measurable $f$ on $\mathbb R^{n\times n}$ and real $t$,
-\[
- \mathbb E\langle fg_{r_0}\rangle_t
- =\mathbb E\Big[t\Big(\Big\langle f\sum_{j=1}^nR_{r_0j}\Big\rangle_t-n\langle fR_{r_0,n+1}\rangle_t\Big)\Big].
-\]
-\item Let $P$ be any measure and $J$ a finite set. For each $\omega$ let $A_\omega$ be a set, $w$ a real
-function on $A_\omega$, and $\Phi,x$ real functions on $A_\omega^J$. Let $c$ be real. Suppose that for
-almost every $\omega$ the series $\langle\Phi(x-c)\rangle$ and $\langle\Phi\rangle$ with the weights
-$\prod_jw_{\sigma_j}$ converge absolutely, and that both are integrable functions of $\omega$. Then
-\[
- \int\langle\Phi x\rangle\,dP=\int\langle\Phi(x-c)\rangle\,dP+c\int\langle\Phi\rangle\,dP .
-\]
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) Insert the almost sure identity of Lemma~\ref{lem:sg:pd-ibp-blocks}(2) into the expectation in
-Lemma~\ref{lem:sg:pd-ibp-blocks}(1). (2) For almost every $\omega$,
-$\langle\Phi x\rangle=\langle\Phi(x-c)\rangle+c\langle\Phi\rangle$ by adding the two convergent
-series; integrate.
-\end{proof}
-
-\begin{lemma}[The expectation of a mark under the unit tilt; the fresh replica as last coordinate]
-  \label{lem:sg:pd-unit-tilt-mark}
-  \lean{SpinGlasses.ae_poissonDirichlet_gaussian_tilt_centering_series,
-        SpinGlasses.integral_poissonDirichlet_gaussian_tilt_mark_centering,
-        SpinGlasses.integral_poissonDirichlet_gaussian_unit_tilt_mark,
-        tsum_option_fin_replica_eq}
-  \leanok
-  \uses{thm:sg:pd-gibbs, lem:sg:pd-tilt-law, lem:sg:pd-untilted, lem:sg:pd-centering,
-        lem:sg:pd-marked-summability, lem:sg:pd-bounded-blocks}
-\pansource{Section~2.2, (2.33) with $k_1=1$, $k_2=\dots=k_n=0$}
-Let $0<\zeta<1$, let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks, $n\ge1$ and
-$r_0\in\{1,\dots,n\}$.
-\begin{enumerate}
-\item For all real $t,c$ and every function $f$, the series $\langle f\,(g_{r_0}-c)\rangle_t$ and
-$\langle f\rangle_t$ converge absolutely almost surely. For measurable $f$,
-\[
- \mathbb E\langle fg_{r_0}\rangle_t
- =\mathbb E\langle f\,(g_{r_0}-t\zeta)\rangle_t+t\zeta\,\mathbb E\langle f\rangle_t .
-\]
-\item For measurable $f$, $\mathbb E\langle fg_{r_0}\rangle_1=\zeta\,\mathbb E\langle f\rangle_0$.
-\item Let $w:\alpha\to\mathbb R$ be any function on a set $\alpha$, let $\Phi$ be any real function of a
-tuple, and let $e:\{1,\dots,n\}\cup\{*\}\to\{1,\dots,n+1\}$ be the bijection that sends $*$ to $n+1$.
-Then
-\[
- \sum_{\tau:\{1,\dots,n\}\cup\{*\}\to\alpha}\Big(\prod_ow_{\tau_o}\Big)\Phi(\tau)
- =\sum_{\sigma\in\alpha^{n+1}}\Big(\prod_{j=1}^{n+1}w_{\sigma_j}\Big)\Phi(\sigma\circ e).
-\]
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) The marked series converges by Lemma~\ref{lem:sg:pd-marked-summability}, and $\langle f\rangle_t$
-converges because $f(R)$ is bounded. Both $\langle f(g_{r_0}-t\zeta)\rangle_t$ and $\langle f\rangle_t$
-are integrable (Lemmas~\ref{lem:sg:pd-tilt-law} and~\ref{lem:sg:pd-bounded-blocks}), so the constant
-$t\zeta$ can be moved out by Lemma~\ref{lem:sg:pd-centering}.
-
-(2) Theorem~\ref{thm:sg:pd-gibbs} with $k_{r_0}=1$ and the other exponents zero, and with all exponents
-zero, gives
-\[
- \mathbb E\langle f\,(g_{r_0}-\zeta)\rangle_1=\mathbb E\langle fg_{r_0}\rangle_0=0,\qquad
- \mathbb E\langle f\rangle_1=\mathbb E\langle f\rangle_0 ,
-\]
-where the value zero is Lemma~\ref{lem:sg:pd-untilted}(4). Insert both into (1) at $t=1$.
-
-(3) Reindex the series by the bijection $e$.
-\end{proof}
-
-\begin{lemma}[Averages of overlap observables do not depend on the tilt]\label{lem:sg:pd-overlap-tilt}
-  \lean{SpinGlasses.integral_poissonDirichlet_gaussian_overlap_tilt_eq,
-        SpinGlasses.integral_poissonDirichlet_gaussian_old_overlap_tilt_eq,
-        SpinGlasses.measurable_fresh_replica_overlap,
-        SpinGlasses.tsum_fresh_replica_overlap_reindex}
-  \leanok
-  \uses{lem:sg:pd-tilt-law, lem:sg:pd-unit-tilt-mark}
-\pansource{Section~2.2, (2.33) with all $k_l=0$}
-Let $\zeta>0$, let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks, and let $f$ be measurable on
-$\mathbb R^{n\times n}$.
-\begin{enumerate}
-\item For every real $t$, $\mathbb E\langle f\rangle_t=\mathbb E\langle f\rangle_0$.
-\item For $r_0,j\in\{1,\dots,n\}$, $\mathbb E\langle fR_{r_0j}\rangle_1=\mathbb E\langle
-fR_{r_0j}\rangle_0$.
-\item The function $h(R)=f((R_{ij})_{i,j\le n})\,R_{r_0,n+1}$ is measurable on $\mathbb
-R^{(n+1)\times(n+1)}$.
-\item For every $w:\alpha\to\mathbb R$ on any set $\alpha$, with $R_{ij}=\mathbf 1\{\tau_i=\tau_j\}$ and
-$R_{ij}=\mathbf 1\{\sigma_i=\sigma_j\}$ respectively,
-\[
- \sum_{\tau:\{1,\dots,n\}\cup\{*\}\to\alpha}\Big(\prod_ow_{\tau_o}\Big)
-   f\big((R_{ij})_{i,j\le n}\big)R_{r_0,*}
- =\sum_{\sigma\in\alpha^{n+1}}\Big(\prod_{j=1}^{n+1}w_{\sigma_j}\Big)h(R) .
-\]
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) By Lemma~\ref{lem:sg:pd-tilt-law} with all exponents zero, $\langle f\rangle_t$ and $\langle
-f\rangle_0$ have the same law. (2) Apply (1) to the measurable function $R\mapsto f(R)R_{r_0j}$. (3)
-Compositions with coordinate projections and products of measurable functions are measurable. (4) This
-is Lemma~\ref{lem:sg:pd-unit-tilt-mark}(3) for this observable.
-
-Applying (1) with $n+1$ replicas to $h$ and using (4) on both sides gives
-$\mathbb E\langle fR_{r_0,n+1}\rangle_1=\mathbb E\langle fR_{r_0,n+1}\rangle_0$, the form used in
-Theorem~\ref{thm:sg:pd-gg-blocks}.
-\end{proof}
-
-\begin{lemma}[Bounds, the diagonal term and integrability for overlap series]\label{lem:sg:pd-overlap-split}
-  \lean{SpinGlasses.bound_index_overlap_mul_entry,
-        SpinGlasses.bound_index_overlap_sum,
-        SpinGlasses.ae_poissonDirichlet_gaussian_old_overlap_split,
-        SpinGlasses.integrable_poissonDirichlet_gaussian_fresh_overlap}
-  \leanok
-  \uses{lem:sg:pd-ibp-diagonal, lem:sg:pd-split-env, lem:sg:pd-tilt-summable-blocks,
-        lem:sg:pd-bounded-blocks}
-Let $f$ be any real function on $\mathbb R^{n\times n}$.
-\begin{enumerate}
-\item Let $\alpha$ be a set and put $R_{ij}=\mathbf 1\{\sigma_i=\sigma_j\}$ for $\sigma\in\alpha^n$. For
-all $i,j$ the functions $\sigma\mapsto f(R)R_{ij}$ and $\sigma\mapsto f(R)\sum_{k=1}^nR_{ik}$ are
-bounded on $\alpha^n$.
-\item For Gaussian-marked $\zeta$-Poisson blocks with $0<\zeta<1$, almost surely
-\[
- \Big\langle f\sum_{j=1}^nR_{r_0j}\Big\rangle_1=\langle f\rangle_1+\sum_{j\ne r_0}\langle fR_{r_0j}\rangle_1 .
-\]
-\item In the setting of (2), $\langle fR_{r_0,n+1}\rangle_1$ is integrable.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) $R$ lies in the finite set $\{0,1\}^{n\times n}$; hence $f(R)$ is bounded, and $0\le\sum_kR_{ik}\le
-n$. (2) Almost surely the masses are positive and the tilted masses are summable, so the weights $w^1$
-are nonnegative and summable and Lemma~\ref{lem:sg:pd-ibp-diagonal}(1) applies. (3) Use
-Lemma~\ref{lem:sg:pd-bounded-blocks} with $J=\{1,\dots,n\}\cup\{*\}$ and the bound in (1).
-\end{proof}
-
 \subsection{The Ghirlanda--Guerra identities for Poisson--Dirichlet weights}\label{sec:sg:pd-gg}
 
-\begin{theorem}[Ghirlanda--Guerra identities for weights indexed by the Poisson points]
-  \label{thm:sg:pd-gg-blocks}
-  \lean{SpinGlasses.ghirlanda_guerra_poissonDirichlet_blocks_parameter,
-        SpinGlasses.poissonDirichlet_blocks_expected_overlap_eq_one_sub_zeta,
-        SpinGlasses.integral_poissonDirichlet_gaussian_old_overlap_split,
-        SpinGlasses.integral_poissonDirichlet_gaussian_fresh_overlap_tilt_eq,
-        SpinGlasses.ae_poissonDirichlet_gaussian_one_replica_average}
+This subsection proves Theorem~2.7 of the book: the overlaps of replicas sampled from the
+Poisson--Dirichlet weights satisfy the Ghirlanda--Guerra identities, and $\mathbb E\langle
+R_{1,2}\rangle=1-\zeta$. A Ruelle probability cascade of depth one has exactly these weights and
+overlaps, so the theorem is the case $r=1$ of the identities of the cascade,
+Theorem~\ref{thm:sg:gg-cascade}. The proof therefore uses Section~\ref{sec:sg:gg-cascade}, which does
+not depend on the present subsection. The direct argument of the book is given in
+Remark~\ref{rem:sg:pd-gg-book-proof}. Section~\ref{sec:sg:pd-talagrand} proves that the identities
+determine the law. Formalized in
+\texttt{SpinGlasses/Panchenko/PoissonDirichlet/PoissonDirichletGhirlandaGuerra.lean}.
+
+\begin{lemma}[Ranking the points, and independence of the construction]\label{lem:sg:pd-rank-transport}
+  \lean{MeasureTheory.ncard_superlevel_lt_of_lt,
+        MeasureTheory.injective_ncard_superlevel_lt,
+        MeasureTheory.surjective_ncard_superlevel_lt,
+        MeasureTheory.nthLargestAtom_sum_dirac_rank,
+        MeasureTheory.tsum_nthLargestAtom_sum_dirac,
+        MeasureTheory.finite_superlevel_of_summable,
+        MeasureTheory.sum_dirac_apply,
+        MeasureTheory.exists_equiv_nthLargestAtom_sum_dirac,
+        ProbabilityTheory.identDistrib_poissonDirichlet_weights_of_intensity_eq}
   \leanok
-\pansource{towards Theorem~2.7, the display before (2.34)}
-Let $0<\zeta<1$, and let $(B_m)$ be Gaussian-marked $\zeta$-Poisson blocks
-(Remark~\ref{rem:sg:pd-conventions}). Let $n\ge1$, $r_0\in\{1,\dots,n\}$, and let
-$f:\mathbb R^{n\times n}\to\mathbb R$ be measurable. With $\langle\cdot\rangle=\langle\cdot\rangle_0$,
+  \uses{lem:sg:pd-atoms, thm:sg:pd-weights}
+\pansource{Section~2.2, the decreasing enumeration and the weights $v_n$}
+For a measure $M$ let $u_k(M)$ be its atom of rank $k=0,1,\dots$ (Definition~\ref{def:sg:pd-atoms}) and
+$v_k(M)=u_k(M)/\sum_ju_j(M)$ the normalized ranked weight (Definition~\ref{def:sg:pd-weights}).
+\begin{enumerate}
+\item \emph{Ranks.} Let $(u_a)_{a\in A}$ be positive, pairwise distinct and summable, with $A$ infinite.
+Then
 \[
- n\,\mathbb E\langle fR_{r_0,n+1}\rangle
- =(1-\zeta)\,\mathbb E\langle f\rangle+\sum_{j\ne r_0}\mathbb E\langle fR_{r_0j}\rangle .
+ e(a)=\#\{b\in A:u_b>u_a\}
 \]
-In particular, for $n=1$ and $f=1$, $\mathbb E\langle R_{1,2}\rangle=1-\zeta$.
-\end{theorem}
+is a bijection $A\to\mathbb N$ that reverses the order of the masses. For $M=\sum_a\delta_{u_a}$,
+$u_{e(a)}(M)=u_a$ and $\sum_ku_k(M)=\sum_au_a$. The first identity needs only positive summable masses;
+the second needs only nonnegative summable masses.
+\item \emph{Independence of the construction.} Let $B$ be independent blocks with laws
+$\operatorname{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}$ and $B'$ independent blocks with laws
+$\operatorname{Po}(r'_n)\otimes\nu_n'^{\otimes\mathbb N}$, on possibly different probability spaces,
+where the $\nu_n,\nu'_n$ are probability measures on $\mathbb R$ and $\sum_nr_n\nu_n=\sum_nr'_n\nu'_n$.
+Then the sequences $(v_k)_{k\in\mathbb N}$ of the two constructions have the same law.
+\end{enumerate}
+\end{lemma}
 \begin{proof}
   \leanok
-  \uses{lem:sg:pd-unit-tilt-mark, lem:sg:pd-ibp-expectation, lem:sg:pd-overlap-split,
-        lem:sg:pd-ibp-diagonal, lem:sg:pd-overlap-tilt}
-The average of $fg_{r_0}$ under the tilt $t=1$ is computed in two ways.
-
-\emph{Step 1 (centering and Lemma~2.3).} By Lemma~\ref{lem:sg:pd-unit-tilt-mark}(2),
+(1) A summable family tends to zero, so $\{b:u_b\ge s\}$ is finite for $s>0$ and $e(a)$ is finite. If
+$u_a>u_{a'}$, then
 \[
- \mathbb E\langle fg_{r_0}\rangle_1=\zeta\,\mathbb E\langle f\rangle_0 .
+ \{b:u_b>u_a\}\subsetneq\{b:u_b>u_{a'}\},\qquad\text{so}\qquad e(a)<e(a'),
 \]
+and distinct masses make $e$ injective. It is onto because otherwise finitely many points would exhaust
+$A$. The level counts $M((s,\infty))=\#\{a:u_a>s\}$ identify the mass of rank $k$ with $u_k(M)$ by
+Lemma~\ref{lem:sg:pd-atoms}.
 
-\emph{Step 2 (Gaussian integration by parts).} By Lemma~\ref{lem:sg:pd-ibp-expectation} at $t=1$,
-\[
- \mathbb E\langle fg_{r_0}\rangle_1
- =\mathbb E\Big[\Big\langle f\sum_{j=1}^nR_{r_0j}\Big\rangle_1-n\langle fR_{r_0,n+1}\rangle_1\Big].
-\]
-
-\emph{Step 3 (the diagonal term).} Since $R_{r_0r_0}=1$, Lemma~\ref{lem:sg:pd-overlap-split}(2) splits
-the first series. All the series are integrable (Lemmas~\ref{lem:sg:pd-bounded-blocks}
-and~\ref{lem:sg:pd-overlap-split}(3)), so the expectation may be taken term by term:
-\[
- \mathbb E\langle fg_{r_0}\rangle_1
- =\mathbb E\langle f\rangle_1+\sum_{j\ne r_0}\mathbb E\langle fR_{r_0j}\rangle_1
-  -n\,\mathbb E\langle fR_{r_0,n+1}\rangle_1 .
-\]
-
-\emph{Step 4 (removing the tilt).} The three kinds of observables do not contain the marks, so by
-Lemma~\ref{lem:sg:pd-overlap-tilt} each $\langle\cdot\rangle_1$ on the right may be replaced by
-$\langle\cdot\rangle_0$ under the expectation. Comparison with Step~1 gives
-\[
- \zeta\,\mathbb E\langle f\rangle_0
- =\mathbb E\langle f\rangle_0+\sum_{j\ne r_0}\mathbb E\langle fR_{r_0j}\rangle_0
-  -n\,\mathbb E\langle fR_{r_0,n+1}\rangle_0 ,
-\]
-which is the claim. For $n=1$ and $f=1$ the sum over $j$ is empty, and $\langle1\rangle_0=1$ almost
-surely.
+(2) The two counting measures have the same law, because the law of a Poisson process is determined by
+its intensity, and the weight sequence is a measurable function of the counting measure
+(Theorem~\ref{thm:sg:pd-weights}).
 \end{proof}
 
 \begin{lemma}[Tuples with all entries equal give a power sum]\label{lem:sg:pd-power-sum-bridge}
@@ -7427,172 +6552,133 @@ $w_a^{|I|}$. A summable real family is absolutely summable and bounded, say $|w_
 $|w_a|^{k+1}\le M^k|w_a|$ gives the convergence of the power sums.
 \end{proof}
 
-\begin{corollary}[The expected sum of the squared weights, indexed by the Poisson points]
-  \label{cor:sg:pd-weight-sq}
-  \lean{SpinGlasses.ae_poissonDirichlet_gaussian_normalized_mass_one,
-        SpinGlasses.poissonDirichlet_blocks_expected_weight_sq_eq_one_sub_zeta}
-  \leanok
-  \uses{thm:sg:pd-gg-blocks, lem:sg:pd-power-sum-bridge}
-\pansource{towards (2.34)}
-In the setting of Theorem~\ref{thm:sg:pd-gg-blocks}, almost surely $\sum_{a\in A}w_a=1$, and
-\[
- \mathbb E\sum_{a\in A}w_a^2
- =\mathbb E\sum_{a\in A}\Big(\frac{u_a}{\sum_{b\in A}u_b}\Big)^2=1-\zeta .
-\]
-\end{corollary}
-\begin{proof}
-  \leanok
-  \uses{lem:sg:pd-split-env}
-Almost surely $A$ is nonempty and the masses $u_a$ are positive and summable
-(Lemma~\ref{lem:sg:pd-split-env}), so the total mass is positive and finite and the normalized weights
-sum to one. By Lemma~\ref{lem:sg:pd-power-sum-bridge}, $\langle R_{1,2}\rangle=\sum_aw_a^2$ almost
-surely, and $\mathbb E\langle R_{1,2}\rangle=1-\zeta$ by Theorem~\ref{thm:sg:pd-gg-blocks}.
-\end{proof}
-
-\begin{lemma}[Ranking the points, and independence of the construction]\label{lem:sg:pd-rank-transport}
-  \lean{MeasureTheory.ncard_superlevel_lt_of_lt,
-        MeasureTheory.injective_ncard_superlevel_lt,
-        MeasureTheory.surjective_ncard_superlevel_lt,
-        MeasureTheory.nthLargestAtom_sum_dirac_rank,
-        MeasureTheory.tsum_nthLargestAtom_sum_dirac,
-        SpinGlasses.ae_poissonDirichlet_gaussian_active_infinite,
-        SpinGlasses.tsum_normalized_masses_eq_ranked,
-        SpinGlasses.tsum_normalized_masses_fresh_eq_ranked,
-        SpinGlasses.ae_poissonDirichlet_gaussian_fresh_eq_ranked,
-        SpinGlasses.measurable_ranked_replica_series,
-        SpinGlasses.measurable_ranked_fresh_replica_series,
-        SpinGlasses.identDistrib_poissonDirichlet_weights_of_unmarked_blocks,
-        SpinGlasses.identDistrib_poissonDirichlet_weights_of_intensity_eq}
-  \leanok
-  \uses{lem:sg:pd-atoms, thm:sg:pd-weights, lem:sg:pd-split-env}
-For a measure $M$ let $u_k(M)$ be its atom of rank $k=0,1,\dots$ (Definition~\ref{def:sg:pd-atoms}) and
-$v_k(M)=u_k(M)/\sum_ju_j(M)$ the normalized ranked weight (Definition~\ref{def:sg:pd-weights}).
-\begin{enumerate}
-\item \emph{Ranks.} Let $(u_a)_{a\in A}$ be positive, pairwise distinct and summable, with $A$ infinite.
-Then
-\[
- e(a)=\#\{b\in A:u_b>u_a\}
-\]
-is a bijection $A\to\mathbb N$ that reverses the order of the masses. For $M=\sum_a\delta_{u_a}$,
-$u_{e(a)}(M)=u_a$ and $\sum_ku_k(M)=\sum_au_a$. The first identity needs only positive summable masses;
-the second needs only nonnegative summable masses.
-\item \emph{Replica series.} Under the assumptions of (1), for every finite set $J$ and every function
-$F$ of a $J\times J$ matrix,
-\[
- \sum_{\sigma\in A^J}\prod_{j\in J}\frac{u_{\sigma_j}}{\sum_bu_b}
-  \,F\big((\mathbf 1\{\sigma_i=\sigma_j\})_{ij}\big)
- =\sum_{\sigma\in\mathbb N^J}\prod_{j\in J}v_{\sigma_j}(M)\,F\big((\mathbf 1\{\sigma_i=\sigma_j\})_{ij}\big),
-\]
-and the same holds with an additional replica $*$ and the observable $F(R)R_{r_0,*}$. For
-Gaussian-marked $\zeta$-Poisson blocks with $0<\zeta<1$ both identities hold almost surely, with
-$M=\sum_{a\in A}\delta_{u_a}$; the set $A$ is almost surely infinite for every $\zeta>0$.
-\item \emph{Measurability.} For fixed $J$ and $F$ (not necessarily measurable) the map
-$w\mapsto\sum_{\sigma\in\mathbb N^J}\prod_jw_{\sigma_j}F((\mathbf 1\{\sigma_i=\sigma_j\})_{ij})$ is
-measurable on $\mathbb R^{\mathbb N}$, and so is the series with an additional replica.
-\item \emph{Independence of the construction.} Let $B$ be independent blocks with laws
-$\operatorname{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}$ and $B'$ independent blocks on a possibly
-different probability space, either unmarked with $\sum_nr_n\nu_n=\sum_nr'_n\nu'_n$, or Gaussian-marked
-with $\sum_nr_n\nu_n=\mu_\zeta$ and $\sum_nr'_n(\nu'_n\otimes N(0,1))=\mu_\zeta\otimes N(0,1)$. Then the
-sequences $(v_k)_{k\in\mathbb N}$ of the two constructions have the same law.
-\end{enumerate}
-\end{lemma}
-\begin{proof}
-  \leanok
-(1) A summable family tends to zero, so $\{b:u_b\ge s\}$ is finite for $s>0$ and $e(a)$ is finite. If
-$u_a>u_{a'}$, then
-\[
- \{b:u_b>u_a\}\subsetneq\{b:u_b>u_{a'}\},\qquad\text{so}\qquad e(a)<e(a'),
-\]
-and distinct masses make $e$ injective. It is onto because otherwise finitely many points would exhaust
-$A$. The level counts $M((s,\infty))=\#\{a:u_a>s\}$ identify the mass of rank $k$ with $u_k(M)$ by
-Lemma~\ref{lem:sg:pd-atoms}.
-
-(2) Reindex $A^J$ by $\sigma\mapsto e\circ\sigma$. Then $u_{\sigma_j}/\sum_bu_b=v_{e(\sigma_j)}(M)$, and
-$\sigma_i=\sigma_j$ if and only if $e(\sigma_i)=e(\sigma_j)$. The almost sure statement combines
-Lemma~\ref{lem:sg:pd-split-env} with the fact that the masses are almost surely distinct and infinitely
-many.
-
-(3) For each fixed $\sigma$ the value of $F$ is a constant; a countable series of measurable functions is
-measurable.
-
-(4) The counting measures of the masses of the two constructions have the same law, because the law of a
-Poisson process is determined by its intensity, and the weight sequence is a measurable function of the
-counting measure (Theorem~\ref{thm:sg:pd-weights}).
-\end{proof}
-
-\begin{theorem}[Ghirlanda--Guerra identities for the ranked weights of $\mathrm{PD}(\zeta)$]
+\begin{theorem}[Ghirlanda--Guerra identities for $\mathrm{PD}(\zeta)$]
   \label{thm:sg:pd-gg-ranked}
-  \lean{SpinGlasses.ghirlanda_guerra_poissonDirichlet_ranked_parameter,
-        SpinGlasses.ghirlanda_guerra_poissonDirichlet_ranked,
-        SpinGlasses.ghirlanda_guerra_poissonDirichlet_of_blocks,
+  \lean{SpinGlasses.ghirlanda_guerra_poissonDirichlet_of_blocks,
         SpinGlasses.ghirlanda_guerra_poissonDirichlet_of_blocks_parameter,
         SpinGlasses.poissonDirichlet_expected_weight_sq_eq_one_sub_zeta_of_blocks,
-        SpinGlasses.poissonDirichlet_ranked_expected_overlap_eq_one_sub_zeta,
-        SpinGlasses.poissonDirichlet_ranked_expected_weight_sq_eq_one_sub_zeta,
-        SpinGlasses.ae_poissonDirichlet_gaussian_masses_injective,
-        MeasureTheory.finite_superlevel_of_summable,
-        MeasureTheory.sum_dirac_apply,
-        MeasureTheory.exists_equiv_nthLargestAtom_sum_dirac,
-        SpinGlasses.exists_equiv_poissonDirichletWeight_sum_dirac,
-        SpinGlasses.ae_poissonDirichlet_gaussian_replica_eq_ranked}
+        SpinGlasses.prefixOverlap_one,
+        SpinGlasses.tsum_gibbs_depth_one_eq_poissonDirichlet}
   \leanok
-  \uses{thm:sg:pd-gg-blocks, cor:sg:pd-weight-sq, lem:sg:pd-split-env,
-        lem:sg:pd-rank-transport, lem:sg:poisson-distinct}
 \pansource{Theorem~2.7, (2.34) and (2.35)}
 Let $0<\zeta<1$. Let $B_m=(N_m,(u_{ml})_l)$ be independent measurable blocks with laws
 $\operatorname{Po}(r_m)\otimes\nu_m^{\otimes\mathbb N}$, where the $\nu_m$ are probability measures on
-$\mathbb R$ and $\sum_mr_m\nu_m=\mu_\zeta$. Let $M=\sum_{l<N_m}\delta_{u_{ml}}$ be their counting
-measure and $v_0\ge v_1\ge\cdots$ its normalized ranked weights. For a finite set $J$ put $\langle
-F\rangle=\sum_{\sigma\in\mathbb N^J}\prod_jv_{\sigma_j}F(\sigma)$ and $R_{ij}=\mathbf
-1\{\sigma_i=\sigma_j\}$. Then for all $n\ge1$, $r_0\in\{1,\dots,n\}$ and measurable $f:\mathbb
-R^{n\times n}\to\mathbb R$,
+$\mathbb R$ and $\sum_mr_m\nu_m=\mu_\zeta$. Let $M=\sum_m\sum_{l<N_m}\delta_{u_{ml}}$ be their counting
+measure and $v_0\ge v_1\ge\cdots$ its normalized ranked weights. For $n$ replicas and a function $F$ on
+$\mathbb N^n$ put
+\[
+ \langle F\rangle=\sum_{\sigma\in\mathbb N^n}\Big(\prod_{i\le n}v_{\sigma_i}\Big)F(\sigma),\qquad
+ R_{ij}=\mathbf 1\{\sigma_i=\sigma_j\}.
+\]
+Then for all $n\ge1$, all $r_0\in\{1,\dots,n\}$ and every function $f:\mathbb R^{n\times n}\to\mathbb R$
+of the overlaps $R=(R_{ij})_{i,j\le n}$ of the first $n$ replicas,
 \begin{align*}
- \mathbb E\langle R_{1,2}\rangle=\mathbb E\sum_kv_k^2&=1-\zeta,\\
+ \mathbb E\sum_kv_k^2&=1-\zeta,\\
  \mathbb E\langle fR_{r_0,n+1}\rangle&=\frac1n\,\mathbb E\langle f\rangle\,\mathbb E\sum_kv_k^2
  +\frac1n\sum_{j\ne r_0}\mathbb E\langle fR_{r_0j}\rangle ,\\
  n\,\mathbb E\langle fR_{r_0,n+1}\rangle&=(1-\zeta)\,\mathbb E\langle f\rangle
  +\sum_{j\ne r_0}\mathbb E\langle fR_{r_0j}\rangle .
 \end{align*}
-The same statements hold for the masses of Gaussian-marked $\zeta$-Poisson blocks.
+By Lemma~\ref{lem:sg:pd-power-sum-bridge} with $|I|=2$, $\sum_kv_k^2=\langle R_{1,2}\rangle$.
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (Gaussian-marked blocks).} Almost surely $A$ is infinite and the masses $u_a$ are positive
-and summable (Lemma~\ref{lem:sg:pd-split-env}); they are pairwise distinct because $\mu_\zeta$ has no
-atoms (Lemma~\ref{lem:sg:poisson-distinct}). Lemma~\ref{lem:sg:pd-rank-transport}(2) therefore gives,
-almost surely,
+  \uses{thm:sg:gg-cascade, thm:sg:gg-ind, lem:sg:pd-rank-transport, thm:sg:pd-weights,
+        thm:sg:cascade-finite}
+\emph{Step 1 (a cascade of depth one).} Take the cascade of depth $r=1$ with
 \[
- \sum_{\sigma\in A^n}\prod_iw_{\sigma_i}f(R)=\sum_{\sigma\in\mathbb N^n}\prod_iv_{\sigma_i}f(R),\qquad
- \sum_{\tau\in A^{n+1}}\prod_iw_{\tau_i}f(R)R_{r_0,n+1}
- =\sum_{\tau\in\mathbb N^{n+1}}\prod_iv_{\tau_i}f(R)R_{r_0,n+1}.
+ \zeta_p=1-\frac{1-\zeta}{p+1}\quad(p\ge0),\qquad \zeta_0=\zeta,\quad 0<\zeta_0<\zeta_1<\dots<1 .
 \]
-Theorem~\ref{thm:sg:pd-gg-blocks} and Corollary~\ref{cor:sg:pd-weight-sq} become the third and the first
-displayed identity. Substituting the first into the third gives the second.
+Only $\zeta_0$ matters for $r=1$; the model is stated for an infinite sequence. The leaves are the
+numbers $\alpha\in\mathbb N$. The mass of the leaf $\alpha$ is the point of rank $\alpha$ of the Poisson
+process at the root, which has intensity $\mu_\zeta$. Hence the normalized weights of the leaves are the
+ranked weights of this process. Two leaves have the overlap
+\[
+ \alpha\wedge\beta=\mathbf 1\{\alpha=\beta\}.
+\]
 
-\emph{Step 2 (arbitrary blocks).} Gaussian-marked $\zeta$-Poisson blocks exist
-(Lemma~\ref{lem:sg:pd-split-env}(1)). By Lemma~\ref{lem:sg:pd-rank-transport}(3) and~(4) the series in
-the identities are the same measurable functions of two weight sequences with the same law, so their
-expectations agree and the identities pass to the given blocks.
+\emph{Step 2 (change of the construction).} Write $v'$ for the weights in Step~1. For every $n$ and $F$
+the average $\langle F(R)\rangle$ is one measurable function of the sequence of weights, because for fixed
+$\sigma$ the number $F(R)$ is a constant. The sequences $v$ and $v'$ have the same law by
+Lemma~\ref{lem:sg:pd-rank-transport}(2). So every expectation in the theorem may be computed for the
+cascade.
+
+\emph{Step 3 (the third identity).} Theorem~\ref{thm:sg:gg-cascade} for $\psi(v)=v$ gives
+\[
+ n\,\mathbb E\langle fR_{r_0,n+1}\rangle=\mathbb E\langle f\rangle\,\mathbb E\langle R_{1,2}\rangle
+ +\sum_{j\ne r_0}\mathbb E\langle fR_{r_0j}\rangle ,
+\]
+and $\mathbb E\langle R_{1,2}\rangle=\mathbb E\langle\mathbf 1\{\sigma^1\wedge\sigma^2>0\}\rangle=1-\zeta_0
+=1-\zeta$ by Theorem~\ref{thm:sg:gg-ind} with $j=0$.
+
+\emph{Step 4 (the first and the second identity).} Take $n=1$ and $f=1$ in the third identity. The weights
+sum to one almost surely (Theorem~\ref{thm:sg:pd-weights}), so $\langle1\rangle=1$, and only the pairs
+$\sigma_1=\sigma_2=k$ contribute to the left side. This gives $\mathbb E\sum_kv_k^2=1-\zeta$. Insert this
+into the third identity and divide by $n$.
 \end{proof}
 
+\begin{remark}[The direct argument of the book for Theorem~2.7]\label{rem:sg:pd-gg-book-proof}
+\pansource{Section~2.2, from Lemma~2.3 to Theorem~2.7, (2.33)--(2.35)}
+The book proves Theorem~2.7 before it introduces the cascades. Let $g(\sigma)$, $\sigma\in\mathbb N$, be
+standard Gaussian variables, independent of each other and of the weights, so that $\mathbb
+E\,g(\sigma^l)g(\sigma^{l'})=R_{l,l'}$ for given replicas. Let $\langle\cdot\rangle_t$ be the average with
+the weights proportional to $v_\sigma e^{tg(\sigma)}$, and let $t\ne0$.
+
+\emph{Step 1 (invariance).} Lemma~2.3 (Theorem~\ref{thm:sg:pd-gibbs}) with $k_1=1$ and
+$k_2=\dots=k_n=0$ gives
+\[
+ \mathbb E\langle f(R)\,(g(\sigma^1)-t\zeta)\rangle_t=\mathbb E\langle f(R)\,g(\sigma^1)\rangle=0 .
+\]
+The last equality holds because the untilted weights do not depend on $g$: average over $g$ first.
+
+\emph{Step 2 (Gaussian integration by parts).} By Theorem~\ref{thm:sg:lemma12} for given weights, with the
+covariance $R_{l,l'}$,
+\[
+ \mathbb E\langle f(R)\,(g(\sigma^1)-t\zeta)\rangle_t
+ =t\,\mathbb E\Big\langle f(R)\Big(\sum_{l=1}^nR_{1,l}-\zeta-nR_{1,n+1}\Big)\Big\rangle_t .
+\]
+
+\emph{Step 3 (removing the tilt).} The function in the last average does not contain $g$. Lemma~2.3 with
+all $k_l=0$, for $n+1$ replicas, replaces $\langle\cdot\rangle_t$ by $\langle\cdot\rangle$.
+
+\emph{Step 4 (conclusion).} Divide by $t$ and use $R_{1,1}=1$:
+\[
+ n\,\mathbb E\langle fR_{1,n+1}\rangle=(1-\zeta)\,\mathbb E\langle f\rangle
+ +\sum_{l=2}^n\mathbb E\langle fR_{1,l}\rangle .
+\]
+For $n=1$ and $f=1$ this is (2.34), and substituting (2.34) gives (2.35).
+
+\emph{Integrability.} Step~1 averages over $g$ first, and Step~2 separates the constant $t\zeta$. Both need
+that $\langle f\,g(\sigma^1)\rangle_t$ is integrable. At $t=0$ this holds because the weights are independent
+of $g$ and sum to one:
+\[
+ \mathbb E\big|\langle f\,g(\sigma^1)\rangle\big|\le\max|f|\;\mathbb E\sum_\sigma v_\sigma|g(\sigma)|
+ =\max|f|\;\mathbb E|g(0)| .
+\]
+For $t\ne0$ it follows from the equality of laws in Theorem~\ref{thm:sg:pd-gibbs}. The book gives a bound of
+this kind, for all exponents, in the proof of Lemma~2.3.
+
+\emph{Relation to the Lean proof.} This argument is not formalized separately. The proof of
+Theorem~\ref{thm:sg:gg-cascade} consists of the same four steps for a cascade of any depth:
+Theorem~\ref{thm:sg:lemma25-real} is the invariance and the integrability,
+Theorem~\ref{thm:sg:cascade-ibp} the integration by parts, and Theorem~\ref{thm:sg:gg-Q} the removal of the
+tilt and the diagonal term. Before Theorem~2.10 the book itself says that the proof uses exactly the same
+argument.
+\end{remark}
+
 \begin{remark}[Comparison with the book, Theorem~2.7]\label{rem:sg:pd-gg-comparison}
-\pansource{Theorem~2.7, (2.33)--(2.35)}
-\emph{How the proof differs.} The argument is the one of the book: Lemma~2.3 with $k_1=1$ and with all
-$k_l=0$, and Gaussian integration by parts. Three details are different.
-\begin{itemize}
-\item The book integrates by parts for a general $t$ and cancels the factor $t$ at the end. The Lean
-proof combines the identities at $t=1$ only.
-\item The book sorts the points first and describes Lemma~2.3 by a random permutation $\pi$. In Lean the
-points keep the names $(m,l)$ in which they are sampled, so the marks are independent of the masses by
-construction and no measurable choice of $\pi$ is needed. The ranking enters only at the end, for each
-fixed configuration.
-\item The counts and masses are fixed before integrating by parts. This needs integrability of all the
-series under the joint law of environment and marks, which is proved in
-Sections~\ref{sec:sg:pd-environment} and~\ref{sec:sg:pd-gg-tilt}.
-\end{itemize}
-\emph{Hypotheses.} The book says ``any function $f$''; in Lean $f$ is measurable and need not be
-bounded. The distinguished replica is any $r_0\le n$, not only the first. The identities are proved for
+\pansource{Theorem~2.7, (2.34) and (2.35)}
+\emph{How the proof differs.} The book proves the theorem directly
+(Remark~\ref{rem:sg:pd-gg-book-proof}) and repeats the argument for the cascades. Lean proves the identities
+once, for cascades, and reads off the case of depth one.
+
+\emph{Hypotheses.} They are those of the book; $f$ is any function of the overlaps, without measurability or
+boundedness. The distinguished replica is any $r_0\le n$, not only the first. The identities are proved for
 every realization of the Poisson process by independent blocks.
+
+\emph{Form of the statement.} The replicas are ranks $\sigma_i\in\mathbb N$ instead of vectors
+$e_{\sigma_i}$ of an orthonormal sequence, and the scalar product $e_{\sigma_i}\cdot e_{\sigma_j}$ is
+$\mathbf 1\{\sigma_i=\sigma_j\}$.
 \end{remark}
 
 \subsection{The Ghirlanda--Guerra identities determine the Poisson--Dirichlet law}\label{sec:sg:pd-talagrand}
@@ -7959,11 +7045,11 @@ The individual results are compared with the book in Remarks~\ref{rem:sg:pd-lemm
 (Lemma~2.3), \ref{rem:sg:pd-gg-comparison} (Theorem~2.7) and~\ref{rem:sg:pd-talagrand-239}
 (Theorem~2.8). Two points concern the whole section.
 
-\emph{Points and ranks.} The book numbers the points by their rank from the start. In Lean all
-statements up to Corollary~\ref{cor:sg:pd-weight-sq} are about the points with the names under which
-they are sampled, and the ranking is used only in Theorem~\ref{thm:sg:pd-gg-ranked} and for the law of
-the weights. The points are almost surely distinct (proof of Theorem~\ref{thm:sg:pd-gg-ranked}), but the
-strict inequalities $u_0>u_1>\cdots$ are not stated separately.
+\emph{Points and ranks.} The book numbers the points by their rank from the start. In Lean the statements up to
+Theorem~\ref{thm:sg:pd-gibbs} are about the points with the names under which they are sampled, and the ranks
+are used for the law of the weights and in Theorem~\ref{thm:sg:pd-gg-ranked}. The points are almost surely
+distinct (Theorem~\ref{thm:sg:pd-blockindex}(3)), but the strict inequalities $u_0>u_1>\cdots$ are not stated
+separately.
 
 \emph{Realizations.} The book fixes one Poisson process. In Lean every result about $\mathrm{PD}(\zeta)$
 holds for each realization by independent blocks with intensity $\mu_\zeta$, and the law of the weights
@@ -9310,6 +8396,10 @@ $n\,\mathbb E\langle f\rangle=\mathbb E\langle f\rangle+(n-1)\,\mathbb E\langle 
 \emph{Step 3 (general $f$).} Both sides are linear in $f$; write $f=f^+-f^-$.
 \end{proof}
 
+For $r=1$ the weights $v_\alpha$ are the Poisson--Dirichlet weights with parameter $\zeta_0$ and
+$\sigma\wedge\sigma'=\mathbf 1\{\sigma=\sigma'\}$. This case is Theorem~2.7 of the book, see
+Theorem~\ref{thm:sg:pd-gg-ranked}.
+
 \begin{theorem}[The law of the overlap of two replicas]\label{thm:sg:fop}
   \lean{SpinGlasses.integral_gibbs0_overlap_apply,
         SpinGlasses.integral_gibbs0_overlap_eq,
@@ -9651,6 +8741,30 @@ $(0,\infty)$, summable by Theorem~\ref{thm:sg:pd-moment}, and distinct since $\m
 atoms (Lemma~\ref{lem:sg:poisson-distinct}).
 \end{proof}
 
+\begin{lemma}[The marks are independent of the counts and the masses]\label{lem:sg:marks-indep}
+  \lean{ProbabilityTheory.indepFun_poissonBlocks_snd_marks,
+        ProbabilityTheory.map_poissonBlock_split,
+        ProbabilityTheory.measurable_poissonBlocks_counts_fst,
+        ProbabilityTheory.measurable_poissonBlocks_snd}
+  \leanok
+\pansource{Section~2.2, the independence of $(g_n)$ and $(u_n)$}
+Let $S,T$ be measurable spaces, $\nu_n$ and $\gamma_n$ probability measures on $S$ and $T$, and
+$B_n=(N_n,((x_{nl},y_{nl}))_l)$ independent measurable blocks with laws
+$\operatorname{Po}(r_n)\otimes(\nu_n\otimes\gamma_n)^{\otimes\mathbb N}$. Then $(y_{nl})_{n,l}$ is
+independent of $(N_n,(x_{nl})_l)_n$, and
+\[
+ (y_{nl})_{n,l}\sim\bigotimes_n\gamma_n^{\otimes\mathbb N},\qquad
+ (N_n,(x_{nl})_l)_n\sim\bigotimes_n\big(\operatorname{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}\big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Separating the two coordinates maps $\operatorname{Po}(r)\otimes(\nu\otimes\gamma)^{\otimes\mathbb N}$ to
+$(\operatorname{Po}(r)\otimes\nu^{\otimes\mathbb N})\otimes\gamma^{\otimes\mathbb N}$. The joint law of the
+independent blocks is the infinite product of these laws, which is the product of the infinite product of
+the first factors and that of the second factors.
+\end{proof}
+
 \begin{lemma}[First moment of $\mu_\zeta$ on $(0,1)$]\label{lem:sg:small-mass}
   \lean{ProbabilityTheory.lintegral_zetaPoissonMeasure_Ioo_one}
   \leanok
@@ -9810,7 +8924,86 @@ factor $\sum_ap(a)=1$. (4) Taking real parts commutes with products and with sum
 $[0,\infty]$, with the stated conventions.
 \end{proof}
 
+\begin{lemma}[Sums over tuples with product weights]\label{lem:sg:prod-weight-series}
+  \lean{tsum_pi_subtype_eq_tsum_ite,
+        summable_subtype_guard_iff,
+        summable_of_tsum_ofReal_lt_top,
+        tsum_div_tsum_eq_one,
+        tsum_prod_option_some,
+        tsum_prod_pi_mul_eval,
+        prod_ite_mul_eval,
+        abs_tsum_prod_pi_mul_le_bound,
+        abs_tsum_prod_pi_mul_eval_le,
+        tsum_option_fin_replica_eq}
+  \leanok
+Let $J$ be a finite set, $A$ a set, and let $w,\chi$ be real functions on $A$ and $\Phi$ a real function on
+$A^J$.
+\begin{enumerate}
+\item Let $S\subseteq A$. A function on $S$ is summable if and only if its extension by zero to $A$ is
+summable, and a series over $S^J$ is the series over $A^J$ of the extension by zero. No convergence is
+assumed. If $G\ge0$ and $\sum_aG(a)<\infty$ in $[0,\infty]$, then $G$ is summable.
+\item If $\sum_aw_a>0$, then $\sum_aw_a/\sum_bw_b=1$.
+\item Let $w$ be summable with $\sum_aw_a=1$ and let $j_0\in J$. If $(w_a\chi_a)_a$ is summable, then
+\[
+ \sum_{\sigma\in A^J}\Big(\prod_jw_{\sigma_j}\Big)\chi(\sigma_{j_0})=\sum_aw_a\chi_a .
+\]
+If $\sum_\sigma\prod_jw_{\sigma_j}\Phi(\sigma)$ converges absolutely, then adding a replica $*$ on which
+$\Phi$ does not depend does not change this series.
+\item If in addition $w\ge0$ and $|\Phi|\le M$, then
+\[
+ \Big|\sum_\sigma\Big(\prod_jw_{\sigma_j}\Big)\Phi(\sigma)\Big|\le M,\qquad
+ \Big|\sum_\sigma\Big(\prod_jw_{\sigma_j}\Big)\Phi(\sigma)\chi(\sigma_{j_0})\Big|\le M\sum_aw_a|\chi_a| ,
+\]
+the second if $(w_a|\chi_a|)_a$ is summable.
+\item The series over $\{1,\dots,n\}\cup\{*\}$ and over $\{1,\dots,n+1\}$ agree when $*$ is renamed $n+1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1), (2) and (5) follow from the definitions. (3) $\prod_jw_{\sigma_j}\chi(\sigma_{j_0})$ is a product of
+functions of single coordinates, and the sum of such a product is the product of the sums; all factors but
+one are $\sum_aw_a=1$. The same holds for the coordinate $*$. (4) Bound $|\Phi|$ by $M$ and apply (3).
+\end{proof}
+
 \subsection{Tools from measure theory and probability}\label{sec:sg:support-tools}
+
+\begin{lemma}[Independent Gaussian variables, and Fubini's theorem for two independent variables]
+  \label{lem:sg:gauss-coordinates}
+  \lean{ProbabilityTheory.isGaussianProcess_of_iIndepFun,
+        ProbabilityTheory.isGaussianProcess_of_iIndepFun_gaussianReal,
+        ProbabilityTheory.isGaussianProcess_pi_gaussianReal,
+        ProbabilityTheory.IsGaussianProcess.sum_elim_scaled,
+        ProbabilityTheory.integral_gaussianReal_coordinate,
+        ProbabilityTheory.integral_gaussianReal_coordinate_sq,
+        ProbabilityTheory.integral_gaussianReal_sub_const_sq,
+        ProbabilityTheory.integral_gaussianReal_coordinate_mul_scaled,
+        ProbabilityTheory.hasLaw_eval_infinitePi_infinitePi,
+        ProbabilityTheory.IndepFun.integral_comp_prod,
+        ProbabilityTheory.IndepFun.integrable_comp_prod_iff}
+  \leanok
+(a) Independent random variables with Gaussian laws in a separable real Banach space form a Gaussian
+process. In particular the coordinates form a Gaussian process under a product of standard Gaussian laws. If
+$(X_a)$ is a real Gaussian process and $t$ is real, then $(X_a)$ and $(tX_a)$ together form a Gaussian
+process. (b) For independent standard Gaussian $X_a$ and real $c,t$,
+\[
+ \mathbb EX_a=0,\qquad\mathbb EX_a^2=1,\qquad\mathbb E(X_a-c)^2=1+c^2,\qquad
+ \mathbb EX_a(tX_b)=t\,\mathbf 1\{a=b\}.
+\]
+(c) Under $\bigotimes_i\bigotimes_j\mu_{ij}$ with probability measures $\mu_{ij}$ the coordinate $(i,j)$ has
+law $\mu_{ij}$. (d) Let $P$ be a finite measure, let $Z,G$ be almost everywhere measurable and independent
+under $P$, with laws $P_Z,P_G$, and let $H$ be almost everywhere strongly measurable under $P_Z\otimes P_G$.
+Then $H(Z,G)$ is $P$-integrable if and only if $H$ is $P_Z\otimes P_G$-integrable, and in that case
+\[
+ \int H(Z,G)\,dP=\int\!\!\int H(z,g)\,P_G(dg)\,P_Z(dz).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) A finite linear combination of independent Gaussian variables is Gaussian, and a linear image of a
+Gaussian vector is Gaussian. (b) follows from $\mathbb EX_a=0$, $\mathbb EX_a^2=1$ and independence. (c)
+Evaluation of a coordinate preserves the product measure. (d) By independence the law of $(Z,G)$ is
+$P_Z\otimes P_G$; use Fubini's theorem.
+\end{proof}
 
 \begin{lemma}[Product $\sigma$-algebras, independence and Fubini]\label{lem:sg:indep-tools}
   \lean{MeasurableSpace.comap_pi,

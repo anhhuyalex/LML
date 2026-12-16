@@ -53,7 +53,8 @@ theorem prefixOverlap_one (a b : Fin 1 → ℕ) :
 
 /-- In a tree of depth one the normalized cascade weights are the Poisson-Dirichlet weights of the
 process at the root, so the Gibbs averages of the cascade are series over ranks. -/
-theorem tsum_gibbs_depth_one_eq_poissonDirichlet (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (M : Measure ℝ)
+theorem tsum_gibbs_depth_one_eq_poissonDirichlet
+    (u : (p : ℕ) → (Fin p → ℕ) → ℕ → ℝ≥0∞) (M : Measure ℝ)
     (hu : u 0 (fun i => i.elim0) = fun m => nthLargestAtom m M)
     (hfin : ∀ m, nthLargestAtom m M ≠ ∞) (m : ℕ) (Ξ : (Fin m → Fin m → Fin (1 + 1)) → ℝ) :
     (∑' τ : Fin m → Fin 1 → ℕ, (∏ l, (cascadeBranchWeight u (τ l)).toReal /
@@ -87,7 +88,8 @@ theorem tsum_gibbs_depth_one_eq_poissonDirichlet (u : (p : ℕ) → (Fin p → �
 /-- The parameter form of Theorem 2.7, with `1 - ζ` in place of `𝔼⟨R₁₂⟩`, for every construction of
 the `ζ`-Poisson process from independent blocks. It is Theorem 2.10 (`ghirlandaGuerra`) for a tree
 of depth one. The book proves it directly, before it constructs the cascades. -/
-theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {ζ : ℝ} (hζ : 0 < ζ) (hζ1 : ζ < 1)
     (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
     {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
