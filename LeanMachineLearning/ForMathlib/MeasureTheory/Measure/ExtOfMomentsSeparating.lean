@@ -27,6 +27,8 @@ Theorem 6.7.13 (Section 6.7), without the countable family of (6.226).
 ## Main declarations
 
 * `MeasureTheory.ext_of_integral_prod_eq_of_isTight`.
+* `MeasureTheory.map_prodMk_eq_of_integral_indicator_mul_prod_eq`: the version for the joint law of
+  an arbitrary random element and finitely many bounded real variables.
 -/
 
 @[expose] public section
@@ -276,5 +278,71 @@ theorem ext_of_integral_prod_eq_of_isTight (g : 𝔉 → C(Y, ℝ)) (hg : ∀ f 
     _ ≤ δ := by linarith
 
 end Ext
+
+/-- **Joint laws with bounded real variables are determined by mixed moments.**  Let `X` have values
+in an arbitrary measurable space and let `Y a`, `a ∈ A`, be finitely many bounded real variables.
+The law of `(X, Y)` is determined by the averages of `1_s (X) * ∏ i, Y (a i)`, for measurable sets
+`s` and finite families of indices `a i`. -/
+theorem map_prodMk_eq_of_integral_indicator_mul_prod_eq {W W' B A : Type*} [MeasurableSpace W]
+    [MeasurableSpace W'] [MeasurableSpace B] [Finite A] {M : Measure W} {M' : Measure W'}
+    [IsFiniteMeasure M] [IsFiniteMeasure M'] {X : W → B} {X' : W' → B} (hX : Measurable X)
+    (hX' : Measurable X') {Y : W → A → ℝ} {Y' : W' → A → ℝ} (hY : Measurable Y)
+    (hY' : Measurable Y') {D : ℝ} (hYb : ∀ w a, |Y w a| ≤ D) (hYb' : ∀ w a, |Y' w a| ≤ D)
+    (h : ∀ s : Set B, MeasurableSet s → ∀ (k : ℕ) (a : Fin k → A),
+      ∫ w, s.indicator 1 (X w) * ∏ i, Y w (a i) ∂M =
+        ∫ w, s.indicator 1 (X' w) * ∏ i, Y' w (a i) ∂M') :
+    M.map (fun w => (X w, Y w)) = M'.map fun w => (X' w, Y' w) := by
+  cases nonempty_fintype A
+  -- the variables as points of a compact cube
+  let Z : W → A → Set.Icc (-D) D := fun w a => ⟨Y w a, abs_le.1 (hYb w a)⟩
+  let Z' : W' → A → Set.Icc (-D) D := fun w a => ⟨Y' w a, abs_le.1 (hYb' w a)⟩
+  have hZ : Measurable Z := measurable_pi_iff.2 fun a =>
+    ((measurable_pi_apply a).comp hY).subtype_mk
+  have hZ' : Measurable Z' := measurable_pi_iff.2 fun a =>
+    ((measurable_pi_apply a).comp hY').subtype_mk
+  have hc : Measurable fun p : B × (A → Set.Icc (-D) D) => (p.1, fun a => (p.2 a : ℝ)) := by
+    fun_prop
+  suffices hs : M.map (fun w => (X w, Z w)) = M'.map fun w => (X' w, Z' w) by
+    have := congrArg (Measure.map fun p : B × (A → Set.Icc (-D) D) =>
+      (p.1, fun a => (p.2 a : ℝ))) hs
+    rwa [Measure.map_map hc (hX.prodMk hZ), Measure.map_map hc (hX'.prodMk hZ')] at this
+  refine Measure.ext_prod fun {s t} hs ht => ?_
+  -- the laws of the bounded variables on the event `X ∈ s`
+  have key : (M.restrict (X ⁻¹' s)).map Z = (M'.restrict (X' ⁻¹' s)).map Z' := by
+    have hD' : (0 : ℝ) < |D| + 1 := by positivity
+    have hcpt : ∀ (ν : Measure (A → Set.Icc (-D) D)) (ε : ℝ), 0 < ε →
+        ∃ K, IsCompact K ∧ (ν Kᶜ).toReal ≤ ε := fun ν ε hε =>
+      ⟨Set.univ, isCompact_univ, by simpa using hε.le⟩
+    refine ext_of_integral_prod_eq_of_isTight
+      (fun a => ⟨fun y => (|D| + 1)⁻¹ * (y a : ℝ), by fun_prop⟩) (fun a y => ?_)
+      (fun y y' hyy => ?_) _ _ (hcpt _) (hcpt _) fun l => ?_
+    · rw [ContinuousMap.coe_mk, abs_mul, abs_inv, abs_of_pos hD', inv_mul_le_one₀ hD']
+      linarith [abs_le.2 (y a).2, le_abs_self D]
+    · obtain ⟨a, ha⟩ := Function.ne_iff.1 hyy
+      exact ⟨a, fun h => ha (Subtype.ext (mul_left_cancel₀ (inv_ne_zero hD'.ne') h))⟩
+    · have hl : ∀ y : A → Set.Icc (-D) D,
+          (l.map fun a => (|D| + 1)⁻¹ * (y a : ℝ)).prod =
+            (|D| + 1)⁻¹ ^ l.length * ∏ i : Fin l.length, (y (l.get i) : ℝ) := fun y => by
+        rw [List.prod_map_mul, List.map_const', List.prod_replicate]
+        congr 1
+        rw [← List.prod_ofFn]
+        congr 1
+        exact (List.ofFn_getElem_eq_map l fun a => (y a : ℝ)).symm
+      simp only [ContinuousMap.coe_mk, hl, integral_const_mul]
+      congr 1
+      have hm : Measurable fun y : A → Set.Icc (-D) D => ∏ i : Fin l.length, (y (l.get i) : ℝ) := by
+        fun_prop
+      rw [integral_map hZ.aemeasurable hm.aestronglyMeasurable,
+        integral_map hZ'.aemeasurable hm.aestronglyMeasurable, ← integral_indicator (hX hs),
+        ← integral_indicator (hX' hs)]
+      refine (integral_congr_ae (ae_of_all _ fun w => ?_)).trans ((h s hs l.length l.get).trans
+        (integral_congr_ae (ae_of_all _ fun w => ?_)))
+      · by_cases hw : X w ∈ s <;> simp [hw, Z]
+      · by_cases hw : X' w ∈ s <;> simp [hw, Z']
+  have := congrArg (· t) key
+  rw [Measure.map_apply hZ ht, Measure.map_apply hZ' ht, Measure.restrict_apply (hZ ht),
+    Measure.restrict_apply (hZ' ht)] at this
+  rw [Measure.map_apply (hX.prodMk hZ) (hs.prod ht), Measure.map_apply (hX'.prodMk hZ')
+    (hs.prod ht), Set.mk_preimage_prod, Set.mk_preimage_prod, Set.inter_comm, this, Set.inter_comm]
 
 end MeasureTheory

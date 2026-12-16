@@ -109,6 +109,43 @@ theorem integral_map_bind_infinitePi_eq_tsum [Countable X] [MeasurableSingletonC
       ∫ ω, ∑' τ : Fin m → X, (∏ l, (G ω).real {τ l}) • g (fun l l' => K (τ l) (τ l')) ∂P := by
   simp_rw [integral_map_bind_infinitePi hG hK hΛ hg hC, integral_pi_eq_tsum]
 
+/-- The law of the array of a sample from a random measure does not change if a part of the sample
+is selected. -/
+theorem map_comp_injective_of_eq_map_bind (hG : Measurable G) (hK : Measurable (uncurry K))
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) {b : ℕ → ℕ} (hb : Injective b) :
+    Λ.map (fun R l l' => R (b l) (b l')) = Λ := by
+  rw [hΛ]
+  exact (Measure.measurePreserving_array_comp
+    (Measure.measurePreserving_comp_bind_infinitePi hG hb) (measurable_array_of_uncurry hK)
+      (measurable_array_of_uncurry hK) fun σ l l' => rfl).map_eq
+
+/-- All entries off the diagonal of the array of a sample have the same law. -/
+theorem measure_apply_mem_eq_of_eq_map_bind (hG : Measurable G) (hK : Measurable (uncurry K))
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) {i j : ℕ} (hij : i ≠ j) {A : Set E} (hA : MeasurableSet A) :
+    Λ {R | R i j ∈ A} = Λ {R | R 0 1 ∈ A} := by
+  let b : ℕ → ℕ := fun m => if m = 0 then i else if m = 1 then j else m + i + j
+  have hb : Injective b := fun m m' h => by
+    simp only [b] at h
+    split_ifs at h <;> omega
+  conv_rhs => rw [← map_comp_injective_of_eq_map_bind hG hK hΛ hb]
+  exact (Measure.map_apply (f := fun (R : ℕ → ℕ → E) l l' => R (b l) (b l')) (by fun_prop)
+    ((show Measurable fun R : ℕ → ℕ → E => R 0 1 by fun_prop) hA)).symm
+
+omit [∀ ω, IsProbabilityMeasure (G ω)] in
+/-- The array of a sample is symmetric if the kernel is. -/
+theorem ae_symm_of_eq_map_bind [MeasurableEq E] (hK : Measurable (uncurry K))
+    (hsymm : ∀ x y, K x y = K y x)
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) : ∀ᵐ R ∂Λ, ∀ l l', R l l' = R l' l := by
+  rw [hΛ, ae_all_iff]
+  intro l
+  rw [ae_all_iff]
+  intro l'
+  refine (ae_map_iff (measurable_array_of_uncurry hK).aemeasurable
+    (measurableSet_eq_fun (by fun_prop) (by fun_prop))).2 (ae_of_all _ fun σ => hsymm _ _)
+
 /-- **Lemma 2.7 (b) (Panchenko).**  Let `R l l' = K (σ l) (σ l')` for a sample `σ` from the random
 measure `G`.  If `R 0 1 ∈ A` almost surely then, for almost every `ω`, `K x y ∈ A` for
 `G ω`-almost every `x` and `G ω`-almost every `y`.  The Ghirlanda–Guerra identities are not used. -/

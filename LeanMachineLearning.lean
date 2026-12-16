@@ -46,6 +46,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivZeroOfEventu
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DescendingSlope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ExpIteratedDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FactorialDerivBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FixedPointDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.Gradient.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
@@ -372,6 +373,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MapProdInfini
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtom
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRank
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.NthLargestAtomRpow
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiExtIci
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiKernelLIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiMeasureIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiRestrictSubtype
@@ -510,9 +512,15 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSud
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovReconstruction
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.DensityInvariance
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PartitionWeights
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PointDuplication
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Ultrametricity
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
@@ -546,6 +554,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedPa
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaConfinedSteinCoord
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDensityDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffStein
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance

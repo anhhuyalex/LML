@@ -9164,6 +9164,48 @@ identities depend on the entries off the diagonal only.
 (Theorems~2.18--2.20), which contains the proof of Theorem~2.14.
 \end{remark}
 
+\begin{remark}[The largest overlap may be repeated: (2.116)]\label{rem:sg:gg-repeated-maximum}
+\pansource{Proof of Theorem~2.13, (2.115)--(2.117)}
+The book computes the probability that the overlaps of $n+1$ replicas have prescribed values $q_{l,l'}$, where
+$q_{1,n+1}$ is one of the largest of them.
+
+\emph{What is printed.} If $R_{1,n+1}=q_{1,n+1}$ and $R_{1,l}=q_{1,l}$ for $2\le l\le n$, then automatically
+$R_{l,n+1}=q_{1,l}$. So the probability (2.115) is equal to (2.116), where the overlaps $R_{l,n+1}$ with $l\ge2$ do
+not occur.
+
+\emph{Why it fails.} Ultrametricity gives
+\[
+ R_{l,n+1}\ge\min(R_{1,l},R_{1,n+1})=q_{1,l}.
+\]
+The reverse inequality follows in the same way only if $q_{1,l}<q_{1,n+1}$. If $q_{1,l}=q_{1,n+1}$, the overlap
+$R_{l,n+1}$ can be larger than $q_{1,l}$.
+
+\emph{Example.} Consider Poisson--Dirichlet weights and $R_{l,l'}=\mathbf 1[\sigma^l=\sigma^{l'}]$, with
+$\mathbb P(R_{1,2}=0)=m\in(0,1)$. By the identities, (2.117) for $n=2$ and $q_{1,2}=q_{1,3}=q_{2,3}=0$ is
+\[
+ \mathbb P(R_{1,2}=0,\ R_{1,3}=0)=\tfrac12m^2+\tfrac12m=\tfrac12m(1+m).
+\]
+On this event $R_{2,3}$ is $0$ or $1$. Its probability is the sum of
+$\mathbb P(R_{1,2}=R_{1,3}=R_{2,3}=0)$ and
+\[
+ \mathbb P(R_{2,3}=1,\ R_{1,2}=0)=\mathbb P(R_{2,3}=1)-\mathbb P(R_{1,2}=R_{2,3}=1)
+ =(1-m)-\tfrac12(1-m)(2-m)=\tfrac12m(1-m).
+\]
+So the probability in (2.115) is $m^2$, and not $\frac12m(1+m)$.
+
+\emph{Repair.} Theorem~2.13 is true. Use the events $\{R_{l,l'}\ge t_{l,l'}\}$ in the place of
+$\{R_{l,l'}=q_{l,l'}\}$. Let $t_{1,n+1}$ be a largest threshold. On $\{R_{1,n+1}\ge t_{1,n+1}\}$ ultrametricity gives,
+for $2\le l\le n$,
+\[
+ R_{1,l}\ge t_{1,l}\ \text{and}\ R_{l,n+1}\ge t_{l,n+1}
+ \quad\Longleftrightarrow\quad R_{1,l}\ge\max(t_{1,l},t_{l,n+1}).
+\]
+So the event for $n+1$ replicas is an event of the same kind for $n$ replicas, intersected with
+$\{R_{1,n+1}\ge t_{1,n+1}\}$, and the identities give a recursion over $n$. These events determine the law of the
+array, for overlaps with any law. The approximation by finitely many values, (2.118)--(2.122), is not needed. This
+proof is not formalized yet.
+\end{remark}
+
 \section{Supporting lemmas for the sections on the cascade (Panchenko Section~2.3)}
   \label{sec:sg:cascade-support}
 
@@ -9700,4 +9742,7 @@ Theorem~\ref{thm:sg:lemma25}; see Remark~\ref{rem:sg:energy-integrable}.
 scalar product on the unit ball of a Hilbert space. Lemma~2.7 holds for entries in any measurable space, and
 the two theorems hold for continuous positive semidefinite kernels with $R_{1,2}$ bounded above. See
 Remark~\ref{rem:sg:gg-random-measures}.
+\item \emph{Proof of Theorem~2.13, (2.116) (lines 2346--2355; false step).} The probability (2.115) is not equal to (2.116)
+if the largest of the prescribed overlaps occurs twice in the row of the first replica. The theorem is true, and the
+proof can be repaired with events $\{R_{l,l'}\ge t_{l,l'}\}$. See Remark~\ref{rem:sg:gg-repeated-maximum}.
 \end{enumerate}

@@ -19,6 +19,8 @@ Closedness of the positive semidefinite cone is Mathlib's `isClosed_setOfPred_po
 * `Matrix.PosSemidef.sum_mul_mul_nonneg`: the quadratic form as a double sum `∑ᵢ ∑ⱼ vᵢ vⱼ Mᵢⱼ ≥ 0`.
 * `Matrix.PosSemidef.mul_apply_le`, `Matrix.PosSemidef.sq_apply_le`: the Cauchy--Schwarz inequality
   `M i j * M j i ≤ M i i * M j j` for the entries.
+* `Matrix.PosSemidef.add_mul_sub_add_sq_mul_nonneg_of_three_groups`: the quadratic form of a matrix
+  whose indices are divided into three groups.
 * `Matrix.posSemidef_symm`: an infinite array all of whose finite principal submatrices are
   positive semidefinite is symmetric.
 * `Matrix.posSemidef_comp`: if every finite principal submatrix of an infinite array is
@@ -61,6 +63,65 @@ theorem PosSemidef.sq_apply_le {M : Matrix n n ℝ} (hM : M.PosSemidef) (i j : n
   have h := hM.isHermitian.apply i j
   rw [star_trivial] at h
   simpa only [h, sq] using hM.mul_apply_le i j
+
+/-- **Three groups of indices in a positive semidefinite matrix.**  Let the indices be in three
+groups of size `m`.  Suppose that the entries between the groups `0` and `1` are at most `a`, those
+between `0` and `2` at least `b`, those between `1` and `2` at least `c`, all entries inside a group
+at most `C`, and those off the diagonal at most `d`.  The inequality is the positivity of the
+quadratic form at the vector with the values `1 / m`, `s / m`, `- s / m` on the three groups.  If
+`d = c` and `m` is large, it shows `b ≤ a`. -/
+theorem PosSemidef.add_mul_sub_add_sq_mul_nonneg_of_three_groups {m : ℕ} (hm : m ≠ 0)
+    {R : Matrix (Fin 3 × Fin m) (Fin 3 × Fin m) ℝ} (hR : R.PosSemidef) {a b c d C : ℝ}
+    (h01 : ∀ i j, R (0, i) (1, j) ≤ a) (h02 : ∀ i j, b ≤ R (0, i) (2, j))
+    (h12 : ∀ i j, c ≤ R (1, i) (2, j)) (hC : ∀ g i j, R (g, i) (g, j) ≤ C)
+    (hd : ∀ g i j, i ≠ j → R (g, i) (g, j) ≤ d) {s : ℝ} (hs : 0 ≤ s) :
+    0 ≤ C + 2 * s * (a - b) + s ^ 2 * (2 * (d - c) + 2 * (C - d) / m) := by
+  have hm' : (0 : ℝ) < m := by positivity
+  let T : Fin 3 → Fin 3 → ℝ := fun g g' => ∑ i, ∑ j, R (g, i) (g', j)
+  have hT : ∀ g g', T g g' = T g' g := fun g g' => by
+    simp only [T]
+    rw [Finset.sum_comm]
+    exact Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by
+      simpa using hR.isHermitian.apply (g', i) (g, j)
+  have hsum : ∀ e : ℝ, ∑ _i : Fin m, ∑ _j : Fin m, e = m ^ 2 * e := fun e => by
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]; ring
+  have hle : ∀ {g g' : Fin 3} {e : ℝ}, (∀ i j, R (g, i) (g', j) ≤ e) → T g g' ≤ m ^ 2 * e :=
+    fun h => (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h i j).trans_eq (hsum _)
+  have hge : ∀ {g g' : Fin 3} {e : ℝ}, (∀ i j, e ≤ R (g, i) (g', j)) → m ^ 2 * e ≤ T g g' :=
+    fun h => (hsum _).symm.trans_le
+      (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => h i j)
+  have hdiag : ∀ g, T g g ≤ m ^ 2 * d + m * (C - d) := fun g => by
+    refine (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => (show R (g, i) (g, j) ≤
+      d + if i = j then C - d else 0 from ?_)).trans_eq ?_
+    · split_ifs with hij
+      · linarith [hC g i j]
+      · linarith [hd g i j hij]
+    · simp only [Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.mem_univ, ite_true,
+        Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+      ring
+  have hq := hR.sum_mul_mul_nonneg fun p => (![1, s, -s] : Fin 3 → ℝ) p.1
+  have hq' : 0 ≤ T 0 0 + 2 * s * (T 0 1 - T 0 2) + s ^ 2 * (T 1 1 - 2 * T 1 2 + T 2 2) := by
+    refine hq.trans_eq ?_
+    have h1 : ∑ p : Fin 3 × Fin m, ∑ q : Fin 3 × Fin m, (![1, s, -s] : Fin 3 → ℝ) p.1 *
+        (![1, s, -s] : Fin 3 → ℝ) q.1 * R p q = ∑ g, ∑ g', (![1, s, -s] : Fin 3 → ℝ) g *
+          (![1, s, -s] : Fin 3 → ℝ) g' * T g g' := by
+      simp only [Fintype.sum_prod_type, T, Finset.mul_sum]
+      exact Finset.sum_congr rfl fun g _ => Finset.sum_comm
+    rw [h1]
+    simp only [Fin.sum_univ_three, hT 1 0, hT 2 0, hT 2 1]
+    simp
+    ring
+  have h2 : 0 ≤ (m : ℝ) ^ 2 * (C + 2 * s * (a - b) + s ^ 2 * (2 * (d - c) + 2 * (C - d) / m)) := by
+    have e1 : (m : ℝ) ^ 2 * (C + 2 * s * (a - b) + s ^ 2 * (2 * (d - c) + 2 * (C - d) / m)) =
+        m ^ 2 * C + 2 * s * (m ^ 2 * a - m ^ 2 * b) +
+          s ^ 2 * ((m ^ 2 * d + m * (C - d)) - 2 * (m ^ 2 * c) + (m ^ 2 * d + m * (C - d))) := by
+      field_simp
+      ring
+    rw [e1]
+    refine hq'.trans (add_le_add (add_le_add (hle fun i j => hC 0 i j) ?_) ?_)
+    · exact mul_le_mul_of_nonneg_left (sub_le_sub (hle h01) (hge h02)) (by positivity)
+    · exact mul_le_mul_of_nonneg_left (by linarith [hdiag 1, hdiag 2, hge h12]) (sq_nonneg s)
+  exact nonneg_of_mul_nonneg_right h2 (by positivity)
 
 /-- **Dot-product Gram matrices are positive semidefinite:** the matrix with entries
 `c * (v l ⬝ᵥ v l')` is positive semidefinite whenever `0 ≤ c` (over any star-ordered commutative
