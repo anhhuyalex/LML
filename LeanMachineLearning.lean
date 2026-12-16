@@ -639,6 +639,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Tr
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableSpace
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Sigma
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.SumSmulDirac
 public import LeanMachineLearning.ForMathlib.Probability.LaplaceLogLimit
 public import LeanMachineLearning.ForMathlib.Probability.LaplacePrinciple
 public import LeanMachineLearning.ForMathlib.Probability.Median
@@ -1020,6 +1021,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Coalescent.Casca
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeIdentities
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeOverlapArray
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.OverlapLawExistence
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiLog
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiMoment

@@ -57,6 +57,29 @@ theorem ae_cascadeData_atoms_pos_finite {Ω : Type*} [MeasurableSpace Ω] {P : M
   exact (ae_injective_nthLargestAtom_pos_finite (hζ0 v.1) (hζ1 v.1) hB hlaw (hmu v.1)).mono
     fun _ h => h.2
 
+/-- **Existence of the vertex data.**  For every sequence of parameters `ζ` and every law `ρ` of the
+marks there are independent Poisson blocks with the intensities `zetaPoissonMeasure (ζ p)`, together
+with i.i.d. marks, for all vertices of the tree. -/
+theorem exists_cascadeData_measure {Ξ : Type*} [MeasurableSpace Ξ] (ζ : ℕ → ℝ) (ρ : Measure Ξ)
+    [IsProbabilityMeasure ρ] :
+    ∃ (nu : ℕ → ℕ → Measure ℝ) (rate : ℕ → ℕ → ℝ≥0)
+      (P : Measure ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ))),
+      (∀ p k, IsProbabilityMeasure (nu p k)) ∧ IsProbabilityMeasure P ∧
+      (∀ p, zetaPoissonMeasure (ζ p) = Measure.sum fun k => (rate p k : ℝ≥0∞) • nu p k) ∧
+      iIndepFun (fun v (ω : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) => ω v) P ∧
+      ∀ v : Σ p : ℕ, Fin p → ℕ, HasLaw (fun ω => ω v) ((Measure.infinitePi fun k =>
+        Po(rate v.1 k).prod (Measure.infinitePi fun _ : ℕ => nu v.1 k)).prod
+          (Measure.infinitePi fun _ : ℕ => ρ)) P := by
+  choose nu rate hnu hmu using fun p =>
+    exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure (ζ p))
+  exact ⟨nu, rate, Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ => (Measure.infinitePi fun k =>
+    Po(rate v.1 k).prod (Measure.infinitePi fun _ : ℕ => nu v.1 k)).prod
+      (Measure.infinitePi fun _ : ℕ => ρ), hnu, inferInstance, hmu,
+    iIndepFun_infinitePi (X := fun _ x => x) fun _ => measurable_id,
+    fun v => hasLaw_eval_infinitePi (fun v : Σ p : ℕ, Fin p → ℕ => (Measure.infinitePi fun k =>
+      Po(rate v.1 k).prod (Measure.infinitePi fun _ : ℕ => nu v.1 k)).prod
+        (Measure.infinitePi fun _ : ℕ => ρ)) v⟩
+
 /-- The `m`-th largest atom at a vertex is a measurable function of the vertex data. -/
 theorem measurable_cascadeAtom (v : Σ p : ℕ, Fin p → ℕ) (m : ℕ) :
     Measurable fun d : (Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ) =>

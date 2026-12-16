@@ -55,13 +55,13 @@ variable {q : ℝ} {μ ν : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure
 theorem ae_apply_zero_one_mem_Icc (h : IsGhirlandaGuerraOverlapLaw q μ) :
     ∀ᵐ R ∂μ, R 0 1 ∈ Icc 0 q :=
   h.ghirlandaGuerra.ae_mem_Icc_of_exchangeable h.map_perm h.ae_posSemidef
-    (h.ae_diag_eq.mono fun R hR => (hR 0).le)
+    (h.ae_diag_eq.mono fun _ hR => (hR 0).le)
 
 /-- The overlaps are almost surely ultrametric (Theorem 2.14). -/
 theorem ae_min_le (h : IsGhirlandaGuerraOverlapLaw q μ) : ∀ᵐ R ∂μ, ∀ l₁ l₂ l₃,
     l₁ ≠ l₂ → l₁ ≠ l₃ → l₂ ≠ l₃ → min (R l₁ l₃) (R l₂ l₃) ≤ R l₁ l₂ :=
   h.ghirlandaGuerra.ae_min_le_of_exchangeable h.map_perm h.ae_posSemidef
-    (h.ae_diag_eq.mono fun R hR => (hR 0).le)
+    (h.ae_diag_eq.mono fun _ hR => (hR 0).le)
 
 /-- The law of one overlap determines the law of the array (Theorem 2.13). -/
 theorem eq_of_map_apply_zero_one_eq (hμ : IsGhirlandaGuerraOverlapLaw q μ)

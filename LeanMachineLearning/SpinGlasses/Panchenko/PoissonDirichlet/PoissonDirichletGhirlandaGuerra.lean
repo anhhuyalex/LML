@@ -129,19 +129,13 @@ theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
       div_lt_div_of_pos_left (by linarith) (by positivity) (by push_cast; linarith)
     linarith
   have hz00 : z 0 = ζ := by simp [z]
-  choose nu rate hnu hmu using fun p =>
-    exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure (z p))
+  obtain ⟨nu, rate, Q, hnu, hQ, hmu, hD, hDlaw⟩ := exists_cascadeData_measure z (gaussianReal 0 1)
   let 𝔡 : ℕ → Measure ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) := fun p => (Measure.infinitePi fun k =>
     Po(rate p k).prod (Measure.infinitePi fun _ : ℕ => nu p k)).prod
       (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)
-  have h𝔡 : ∀ p, IsProbabilityMeasure (𝔡 p) := fun p => by simp only [𝔡]; infer_instance
-  let Q := Measure.infinitePi fun v : (Σ p : ℕ, Fin p → ℕ) => 𝔡 v.1
   let D : (Σ p : ℕ, Fin p → ℕ) → ((Σ p : ℕ, Fin p → ℕ) → (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) →
     (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ) := fun v ω => ω v
   have hDm : ∀ v, Measurable (D v) := fun v => measurable_pi_apply v
-  have hD : iIndepFun D Q := iIndepFun_infinitePi (X := fun _ x => x) fun _ => measurable_id
-  have hDlaw : ∀ v, HasLaw (D v) (𝔡 v.1) Q := fun v =>
-    hasLaw_eval_infinitePi (fun v : (Σ p : ℕ, Fin p → ℕ) => 𝔡 v.1) v
   let root : Σ p : ℕ, Fin p → ℕ := ⟨0, fun i => i.elim0⟩
   obtain ⟨hBi, hBlaw'⟩ := iIndepFun_hasLaw_of_hasLaw_infinitePi_prod (hDlaw root)
   have hid := identDistrib_poissonDirichlet_weights_of_intensity_eq ν r (nu 0) (rate 0)

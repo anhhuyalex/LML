@@ -20,6 +20,7 @@ these results apply to the cascade.
 
 ## Main statements
 
+* `SpinGlasses.measureReal_cascade_prefixOverlap_eq`: the law of one overlap level.
 * `SpinGlasses.ghirlandaGuerra_cascade_prefixOverlap`: the identities for the overlap levels.
 * `SpinGlasses.ghirlandaGuerra_cascade_inner`: the identities for the scalar products of a sample
   from the random measure of Eq. (2.62), which has its atoms at the points `h_α` of a Hilbert space.
@@ -54,6 +55,37 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasur
   (hG : ∀ᵐ ω ∂P, ∀ α, (G ω).real {α} = (cascadeBranchWeight (u ω) α).toReal /
     ∑' b : Fin r → ℕ, (cascadeBranchWeight (u ω) b).toReal)
 
+include hGm hG in
+/-- Averages over the array of overlap levels are averages of Gibbs sums over the leaves, with the
+normalized weights of the cascade. -/
+theorem integral_cascade_prefixOverlap_eq (m : ℕ) (g : (Fin m → Fin m → Fin (r + 1)) → ℝ) :
+    ∫ R, g (fun l l' => R l l') ∂((P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => prefixOverlap (σ l) (σ l')) =
+    ∫ ω, ∑' τ : Fin m → Fin r → ℕ, (∏ l, (cascadeBranchWeight (u ω) (τ l)).toReal /
+      ∑' b : Fin r → ℕ, (cascadeBranchWeight (u ω) b).toReal) *
+      g (fun l l' => prefixOverlap (τ l) (τ l')) ∂P := by
+  obtain ⟨C, hC⟩ := Finite.exists_le fun x => ‖g x‖
+  rw [integral_map_bind_infinitePi_eq_tsum hGm (measurable_of_countable _) rfl
+    (measurable_of_countable g).stronglyMeasurable hC]
+  refine integral_congr_ae (hG.mono fun ω hω => ?_)
+  simp only [hω, smul_eq_mul]
+
+include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hGm hG in
+/-- **The law of one overlap level** (Panchenko, Eq. (2.82)): the level `p` has the probability
+`ζ p - ζ (p - 1)`, with `ζ (-1) = 0` and `ζ r = 1`. -/
+theorem measureReal_cascade_prefixOverlap_eq (p : Fin (r + 1)) :
+    ((P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => prefixOverlap (σ l) (σ l')).real {R | R 0 1 = p} =
+        (if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1)) := by
+  rw [← integral_gibbs0_overlap_eq r ζ nu rate 𝔡 D u _ _ hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu rfl
+    (fun _ _ _ => rfl) p]
+  refine Eq.trans ?_ (integral_cascade_prefixOverlap_eq r u hGm hG 2
+    fun P => if P 0 1 = p then 1 else 0)
+  have hm : Measurable fun R : ℕ → ℕ → Fin (r + 1) => R 0 1 := by fun_prop
+  refine (integral_indicator_one (hm (measurableSet_singleton p))).symm.trans ?_
+  refine integral_congr_ae (.of_forall fun R => ?_)
+  by_cases h : R 0 1 = p <;> simp [Set.indicator, h]
+
 include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hGm hG in
 /-- **The overlap levels of the Ruelle cascade satisfy the Ghirlanda--Guerra identities.**
 Theorem 2.10 of Panchenko, for the law of the array of overlap levels `σ^l ∧ σ^{l'}` of a sample
@@ -69,14 +101,10 @@ theorem ghirlandaGuerra_cascade_prefixOverlap :
           ∑' b : Fin r → ℕ, (cascadeBranchWeight (u ω) b).toReal) *
           Ξ (fun l l' => prefixOverlap (τ l) (τ l')) := ⟨_, fun _ _ _ => rfl⟩
   have hprob : IsProbabilityMeasure Λ := isProbabilityMeasure_of_eq_map_bind hGm hΛ
-  -- averages over the array are averages over the leaves, with the cascade weights
   have key : ∀ (m : ℕ) (g : (Fin m → Fin m → Fin (r + 1)) → ℝ),
       ∫ R, g (fun l l' => R l l') ∂Λ = ∫ ω, gibbs0 m g ω ∂P := fun m g => by
-    obtain ⟨C, hC⟩ := Finite.exists_le fun x => ‖g x‖
-    rw [integral_map_bind_infinitePi_eq_tsum hGm (measurable_of_countable _) hΛ
-      (measurable_of_countable g).stronglyMeasurable hC]
-    refine integral_congr_ae (hG.mono fun ω hω => ?_)
-    simp only [hω, hgibbs0, smul_eq_mul]
+    simp only [hΛ, hgibbs0]
+    exact integral_cascade_prefixOverlap_eq r u hGm hG m g
   rw [← hΛ, ghirlandaGuerra_iff_integral_mul]
   intro n j f ψ _ _ _ _
   have h := ghirlandaGuerra r ζ nu rate 𝔡 D u _ gibbs0 hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu rfl
