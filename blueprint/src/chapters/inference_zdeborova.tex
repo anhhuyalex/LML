@@ -3623,7 +3623,114 @@ $\lambda<0$. \emph{Not formalized:} the numerical simulations of items~3 and~4, 
 (rather than mean) convergence.
 \end{remark}
 
+\subsection*{4.1 The root of all cavity arguments}\label{sec:inference-zk:cavity-root}
+
+Chapter~4 of the notes puts the random field Ising model on a graph $\mathcal G$,
+\[\mathcal H(s)=-J\sum_{(i,j)\in\mathcal G}s_is_j-\sum_{i}h_is_i .\]
+Section~4.1 treats the smallest connected case: $N$ spins without couplings among themselves, all joined to one new spin
+$s_0$. Below, the factors $\beta$ are absorbed into the fields and couplings: $b=\beta h_0$, $J_i=\beta J$ (the coupling
+may depend on the edge) and $\beta h_i$ is written $h_i$.
+
+\begin{lemma}[The marginal at the centre of a star]\label{lem:inference-zk:star-marginal}
+  \lean{MeasureTheory.map_fst_tilted_prod_pi}
+  \leanok
+\zksource{Chapter 4, Section~4.1, the factorization in $X^s$}
+Let $\mu$ be an s-finite measure on a space $A$, let $\nu_k$, $k\in K$ finite, be nonzero $\sigma$-finite measures on
+spaces $B_k$, and suppose that $\exp\big(D(a)+\sum_kV_k(a,b_k)\big)$ is integrable for $\mu\otimes\bigotimes_k\nu_k$.
+Under the tilt of $\mu\otimes\bigotimes_k\nu_k$ by this energy, $a$ has the law $\mu$ tilted by
+\[D(a)+\sum_{k\in K}\log\int e^{V_k(a,b)}\,d\nu_k(b).\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:perceptron-auxiliary-marginal}
+\emph{Step 1 (marginal).} By Lemma~\ref{lem:sg-tal:perceptron-auxiliary-marginal} the law of $a$ is $\mu$ tilted by the
+logarithm of $Z(a)=\int\exp\big(D(a)+\sum_kV_k(a,b_k)\big)\,d\bigotimes_k\nu_k(b)$.
+\emph{Step 2 (factorization).} The integrand is a product over $k$, so
+$Z(a)=e^{D(a)}\prod_k\int e^{V_k(a,b)}\,d\nu_k(b)$.
+\emph{Step 3 (logarithm).} By Fubini the integrand of Step~2 is integrable for almost every $a$, hence $Z(a)>0$, no
+factor vanishes, and the logarithm of the product is the sum of the logarithms.
+\end{proof}
+
+\begin{lemma}[The message of one neighbour]\label{lem:inference-zk:spin-message}
+  \lean{MeasureTheory.integral_exp_mul_of_eq_one_or_neg_one, Real.artanh_neg_eq_neg_artanh,
+        Real.log_one_add_eq_log_one_sub_sq_div_two_add_artanh, SpinGlasses.log_integral_exp_mul_units}
+  \leanok
+\zksource{Chapter 4, Section~4.1, the computation of $\operatorname{atanh}(m_0)$}
+If a random variable $X$ takes the values $\pm1$, then $\mathbb E\,e^{aX}=\cosh a+(\mathbb EX)\sinh a$.
+Consequently, if a spin $y\in\{\pm1\}$ has any law $\nu$ with magnetization $m=\int y\,d\nu$ and $s\in\{\pm1\}$, then
+\[\log\int e^{Jsy}\,d\nu(y)=\log\cosh J+\tfrac12\log\big(1-(m\tanh J)^2\big)+s\,\operatorname{atanh}(m\tanh J).\]
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (two values).} For $X=\pm1$ one has $e^{aX}=\cosh a+X\sinh a$; take expectations.
+\emph{Step 2 (apply).} With $X=y$ and $a=Js$, since $\cosh$ is even and $\sinh$ odd,
+$\int e^{Jsy}d\nu=\cosh J\,\big(1+s\,m\tanh J\big)$.
+\emph{Step 3 (split the logarithm).} For $|x|<1$, $\log(1+x)=\frac12\log(1-x^2)+\operatorname{atanh}x$. Take
+$x=s\,m\tanh J$, which has modulus less than $1$ because $|m|\le1$ and $|\tanh J|<1$, and use that
+$\operatorname{atanh}$ is odd.
+\end{proof}
+
+\begin{theorem}[The cavity recursion]\label{thm:inference-zk:cavity-recursion}
+  \lean{SpinGlasses.map_fst_tilted_star_units, SpinGlasses.integral_fst_tilted_star_units,
+        MeasureTheory.integral_count_tilted_units_int_eq_tanh}
+  \leanok
+\zksource{Chapter 4, Section~4.1, (4.1)}
+Let the neighbours $s_1,\dots,s_N$ be independent with arbitrary laws $\nu_i$ on $\{\pm1\}$ and magnetizations $m_i$,
+and join them to $s_0$, with joint law proportional to
+$\exp\big(bs_0+\sum_iJ_is_0s_i\big)\,ds_0\,\nu_1(ds_1)\cdots\nu_N(ds_N)$. Then $s_0$ has the law of a single spin in the
+field $b+\sum_i\operatorname{atanh}(m_i\tanh J_i)$, and therefore
+\[m_0=\tanh\Big(b+\sum_{i=1}^N\operatorname{atanh}\big(m_i\tanh J_i\big)\Big).\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:star-marginal, lem:inference-zk:spin-message}
+\emph{Step 1 (marginal).} By Lemma~\ref{lem:inference-zk:star-marginal}, $s_0$ has weight proportional to
+$\exp\big(bs_0+\sum_i\log\int e^{J_is_0y}\,d\nu_i(y)\big)$.
+\emph{Step 2 (messages).} By Lemma~\ref{lem:inference-zk:spin-message} the exponent is
+$s_0\big(b+\sum_i\operatorname{atanh}(m_i\tanh J_i)\big)$ plus a constant in $s_0$, and a constant does not change a tilt.
+\emph{Step 3 (one spin).} A single spin in the field $H$ has mean $\tanh H$.
+\end{proof}
+
+\begin{theorem}[Equation (4.1)]\label{thm:inference-zk:cavity-recursion-rfim}
+  \lean{SpinGlasses.integral_fst_count_tilted_star, MeasureTheory.Measure.count_prod_count,
+        MeasureTheory.Measure.pi_count}
+  \leanok
+\zksource{Chapter 4, Section~4.1, (4.1)}
+For the Boltzmann measure on $\{\pm1\}^{N+1}$ with weight
+$\exp\big(bs_0+\sum_i(J_is_0s_i+h_is_i)\big)$,
+\[\langle s_0\rangle=\tanh\Big(b+\sum_{i=1}^N\operatorname{atanh}\big(m_i^{\rm c}\tanh J_i\big)\Big),\qquad
+m_i^{\rm c}=\tanh h_i,\]
+where $m_i^{\rm c}$ is the magnetization of the spin $i$ before $s_0$ is added.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:star-marginal, lem:inference-zk:spin-message, thm:inference-zk:cavity-recursion}
+\emph{Step 1 (marginal).} Apply Lemma~\ref{lem:inference-zk:star-marginal} with counting measures: the message of leaf
+$i$ is $\log\sum_{y}e^{J_is_0y+h_iy}$.
+\emph{Step 2 (cavity law).} With $\nu_i$ the law of one spin in the field $h_i$ and $Z_i=\sum_ye^{h_iy}$, this equals
+$\log Z_i+\log\int e^{J_is_0y}\,d\nu_i(y)$, and $\nu_i$ has magnetization $\tanh h_i$.
+\emph{Step 3 (conclude).} Lemma~\ref{lem:inference-zk:spin-message} and the argument of
+Theorem~\ref{thm:inference-zk:cavity-recursion}.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~4.1]\label{rem:inference-zk:cavity-root-comparison}
+\zksource{Chapter 4, Section~4.1}
+Equation (4.1) is Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}. The derivation in the notes only uses the
+magnetizations of the neighbours, not the fields that produce them: this is
+Theorem~\ref{thm:inference-zk:cavity-recursion}, which holds for arbitrary independent neighbours and is the form that
+survives when the neighbours are themselves obtained from a recursion. No assumption on the signs or sizes of $b$, $J_i$
+and $h_i$ is needed. Two misprints in the derivation are listed in the errata below.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
+
+\begin{remark}[Section 4.1: two misprints in the derivation of (4.1)]\label{rem:inference-zk:cavity-root-misprints}
+\zksource{Chapter 4, Section~4.1}
+\emph{Printed:} $(1+s_im_i^{\rm c})/2=e^{\beta h_is_i}/\cosh(\beta h_i)$. \emph{Correct:}
+$(1+s_im_i^{\rm c})/2=e^{\beta h_is_i}/\big(2\cosh(\beta h_i)\big)$; at $h_i=0$ the printed right side is $1$ and the
+left side $1/2$. \emph{Printed:} $m_0=(X^+-X^-)/(X^+X^-)$. \emph{Correct:} $m_0=(X^+-X^-)/(X^++X^-)$, which is what the
+next display of the notes uses. Neither affects (4.1): the constant cancels between numerator and denominator.
+\end{remark}
 
 \begin{remark}[Exercise 1.2: a maximum at an endpoint]\label{rem:inference-zk:laplace-endpoint}
 \zksource{Chapter 1, Exercise~1.2, (b)--(e)}

@@ -53,6 +53,14 @@ theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}
   intro x
   simp [Measure.pi_singleton]
 
+/-- The product of two counting measures is the counting measure on the product space. -/
+theorem Measure.count_prod_count {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSingletonClass α] [MeasurableSingletonClass β] [Countable α] [Countable β] :
+    (Measure.count : Measure α).prod (Measure.count : Measure β) = Measure.count :=
+  Measure.ext_of_singleton fun x => by
+    rw [show ({x} : Set (α × β)) = {x.1} ×ˢ {x.2} by simp, Measure.prod_prod]
+    simp
+
 /-- **Coordinate marginal of a product law:** if `z` has the product law `Measure.pi μ`, then its
 `i`-th coordinate has law `μ i`. -/
 theorem Measure.map_apply_eq_of_map_eq_pi {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]

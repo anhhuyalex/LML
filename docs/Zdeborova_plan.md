@@ -844,3 +844,22 @@ Kept, with the reason:
   side of the spectrum.
 - The general envelope lemmas assume a differentiable branch; the Wigner and Wishart theorems derive
   it from the explicit roots.
+
+## Chapter 4, Section 4.1 (the root of all cavity arguments): plan (2026-12-16)
+
+Source: notes lines 1908--1957. Content: the random field Ising model on a graph, and the
+magnetization of one new spin connected to `N` isolated spins, equation (4.1).
+
+To do:
+
+- [ ] C1. ForMathlib, general star: the marginal of the new variable under
+      `φ(x₀) + ∑ᵢ ψᵢ(x₀, xᵢ)` is `μ` tilted by `φ + ∑ᵢ log ∫ exp ψᵢ dνᵢ`
+      (`map_fst_tilted_prod` and Fubini). This is the belief propagation update; Sections 4.2
+      and 5.2 will use it.
+- [ ] C2. ForMathlib, spins: for any laws `νᵢ` of the neighbours with magnetizations `mᵢ`, the
+      new spin is one spin in the field `b + ∑ᵢ artanh(mᵢ tanh Jᵢ)`.
+- [ ] C3. The notes' (4.1), with `J` allowed to depend on the edge.
+- [ ] C4. Blueprint section, errata for the two misprints, checks.
+- [ ] C5. Duplicate found: `decoupled_gibbs_spin_eq` (`DecoupledSystems/SKDecoupled.lean`)
+      recomputes the single spin mean by hand; derive it from
+      `integral_count_tilted_units_int_eq_tanh`.

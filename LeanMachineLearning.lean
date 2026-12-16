@@ -341,6 +341,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePert
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaExpMomentTail
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaOverlaps
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignedToReal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
@@ -1033,6 +1034,7 @@ public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsOverlapCovariances
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaAffineDerivative
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsTBasisOrthogonality
+public import LeanMachineLearning.SpinGlasses.Gibbs.StarCavity
 public import LeanMachineLearning.SpinGlasses.MeanField
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarr
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarrApproximation

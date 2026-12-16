@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 
-/-! # Derivative and cubic lower bound of the inverse hyperbolic tangent -/
+/-! # Derivative, cubic lower bound and logarithm identity of the inverse hyperbolic tangent -/
 
 @[expose] public section
 
@@ -116,5 +116,20 @@ theorem strictMonoOn_artanh_div :
     (mul_lt_mul_of_pos_right hconv hy.1).trans_eq
       (by rw [mul_right_comm, div_mul_cancel₀ _ hy.1.ne', mul_comm])
   exact (div_lt_div_iff₀ hx.1 hy.1).2 hmul
+
+/-- The inverse hyperbolic tangent is odd (on all of `ℝ`, junk values included). -/
+theorem artanh_neg_eq_neg_artanh (x : ℝ) : artanh (-x) = -artanh x := by
+  have h : (1 + -x) / (1 - -x) = ((1 + x) / (1 - x))⁻¹ := by
+    rw [inv_div, ← sub_eq_add_neg, sub_neg_eq_add]
+  rw [artanh, artanh, h, sqrt_inv, log_inv]
+
+/-- `log (1 + x)` splits into an even part and the odd part `artanh x`. -/
+theorem log_one_add_eq_log_one_sub_sq_div_two_add_artanh {x : ℝ} (hx : x ∈ Ioo (-1 : ℝ) 1) :
+    log (1 + x) = log (1 - x ^ 2) / 2 + artanh x := by
+  have h₁ : (1 : ℝ) - x ≠ 0 := (sub_pos.2 hx.2).ne'
+  have h₂ : (1 : ℝ) + x ≠ 0 := (show 0 < 1 + x by linarith [hx.1]).ne'
+  rw [artanh_eq_half_log (Ioo_subset_Icc_self hx), log_div h₂ h₁,
+    show 1 - x ^ 2 = (1 - x) * (1 + x) by ring, log_mul h₁ h₂]
+  ring
 
 end Real

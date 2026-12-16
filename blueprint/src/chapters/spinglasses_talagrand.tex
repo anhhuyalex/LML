@@ -407,8 +407,8 @@ Formalized in \texttt{ForMathlib/Algebra/BigOperators/HypercubeProduct.lean}.
   \lean{Real.continuous_tanh,
         MeasureTheory.integrable_tanh_sq,
         SpinGlasses.decoupled_partition_function_eq,
-        SpinGlasses.decoupled_partition_function_eq_mul_erase,
-        SpinGlasses.decoupled_sum_spin_mul_exp_eq,
+        MeasureTheory.Measure.pi_tilted,
+        MeasureTheory.integral_count_tilted_units_int_eq_tanh,
         SpinGlasses.decoupled_gibbs_spin_eq,
         SpinGlasses.decoupled_gibbs_replica_two_eq,
         SpinGlasses.decoupled_free_energy_eq}
@@ -418,12 +418,7 @@ For the decoupled cavity-free Hamiltonian $-H_0(\sigma) = \sum_{i \le N} \sigma_
 \[
 Z_0 = 2^N \prod_{i=1}^N \cosh Y_i.
 \]
-Splitting off the coordinate $j$,
-\[
-Z_0 = 2\cosh Y_j \prod_{i\neq j} 2\cosh Y_i,
-\qquad
-\sum_{\sigma}\sigma_j \exp\Big(\sum_i \sigma_i Y_i\Big) = 2\sinh Y_j \prod_{i\neq j} 2\cosh Y_i .
-\]
+The Gibbs law is the product over $i$ of the single spin laws with weights $e^{\sigma_iY_i}$.
 The decoupled Gibbs expectation of a single spin satisfies $\langle \sigma_j \rangle_0 = \tanh Y_j$,
 the two-replica overlap satisfies $\langle \sigma_j^1 \sigma_j^2 \rangle_0 = \tanh^2 Y_j$,
 and, if the $Y_i$ are random variables with the same law and $\log\cosh Y_{i_0}$ is integrable, the decoupled free energy is
@@ -437,10 +432,9 @@ and, if the $Y_i$ are random variables with the same law and $\log\cosh Y_{i_0}$
 \[
 Z_0=\sum_\sigma\prod_ie^{\sigma_iY_i}=\prod_i\big(e^{Y_i}+e^{-Y_i}\big)=\prod_{i=1}^N2\cosh Y_i=2^N\prod_i\cosh Y_i .
 \]
-\emph{Step 2 (single spin).} For the single-spin sum take $a(j,s)=s\,e^{sY_j}$ and $a(i,s)=e^{sY_i}$ for $i\ne j$; with $e^{Y}-e^{-Y}=2\sinh Y$,
+\emph{Step 2 (single spin).} A product of exponential tilts is the tilt of the product measure by the sum of the energies, so the Gibbs law of $\sigma$ is the product of the laws $\mu_i(s)\propto e^{sY_i}$ on $\{\pm1\}$. Hence $\sigma_j$ has the law $\mu_j$, and
 \[
-\sum_\sigma\sigma_je^{\sum_i\sigma_iY_i}=2\sinh Y_j\prod_{i\ne j}2\cosh Y_i,\qquad
-\langle\sigma_j\rangle_0=\frac{2\sinh Y_j\prod_{i\ne j}2\cosh Y_i}{2\cosh Y_j\prod_{i\ne j}2\cosh Y_i}=\tanh Y_j .
+\langle\sigma_j\rangle_0=\frac{e^{Y_j}-e^{-Y_j}}{e^{Y_j}+e^{-Y_j}}=\tanh Y_j .
 \]
 \emph{Step 3 (two replicas, free energy).} The two replicas are independent, so $\langle\sigma^1_j\sigma^2_j\rangle_0=\langle\sigma_j\rangle_0^2=\tanh^2Y_j$. Finally, if the $Y_i$ have the same law,
 \[
