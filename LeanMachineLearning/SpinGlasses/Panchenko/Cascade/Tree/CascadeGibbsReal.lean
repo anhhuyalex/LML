@@ -7,7 +7,6 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeInvariance
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletIdentities
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignedToReal
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 

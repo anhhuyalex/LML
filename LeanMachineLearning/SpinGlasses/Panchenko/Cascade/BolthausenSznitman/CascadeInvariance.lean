@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeReplicaLaw
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IndepFstSndInfinitePi
+public import Mathlib.Probability.Distributions.Gaussian.Fernique
 
 /-!
 # Bolthausen--Sznitman invariance of the Gibbs measure of a Ruelle cascade

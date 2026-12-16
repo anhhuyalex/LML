@@ -431,4 +431,45 @@ theorem identDistrib_poissonCountingMeasure_canonical {Ω : Type*} [MeasurableSp
     hB.hasLaw_infinitePi hlaw (measurable_pi_iff.2 hBm).aemeasurable
   exact (hπ.identDistrib .id).comp measurable_poissonCountingMeasure
 
+/-- Almost surely every sampled point of the active indices lies in a measurable set `A` that
+carries all the mass of the blocks of positive intensity. -/
+theorem ae_poissonBlocks_forall_mem {Ω S : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
+    {P : Measure Ω} (ν : ℕ → Measure S)
+    [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → S)}
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    {A : Set S} (hA : MeasurableSet A) (hν : ∀ n, r n ≠ 0 → ∀ᵐ x ∂ν n, x ∈ A) :
+    ∀ᵐ ω ∂P, ∀ n, ∀ l < (B n ω).1, (B n ω).2 l ∈ A := by
+  refine ae_all_iff.2 fun n => ?_
+  by_cases hn : r n = 0
+  · have hN : HasLaw (fun ω => (B n ω).1) Po(0) P := by
+      have h := measurePreserving_fst.hasLaw.comp (hlaw n)
+      rwa [hn] at h
+    filter_upwards [hN.ae_eq_zero_of_poisson_zero] with ω hω l hl
+    omega
+  · have hsamp : HasLaw (fun ω => (B n ω).2) (Measure.infinitePi fun _ : ℕ => ν n) P :=
+      measurePreserving_snd.hasLaw.comp (hlaw n)
+    filter_upwards [ae_all_mem_of_hasLaw_infinitePi hsamp hA (hν n hn)] with ω hω l _
+    exact hω l
+
+/-- On the almost-sure distinctness event, equality of two sampled points is exactly
+index equality. This is the overlap `R = 1` versus replica-index coincidence bridge. -/
+theorem ae_poissonBlocks_point_eq_iff_index_eq
+    {S Ω : Type*} [MeasurableSpace S] [MeasurableEq S] [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P]
+    (ν : ℕ → Measure S) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → NNReal)
+    {B : ℕ → Ω → ℕ × (ℕ → S)}
+    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n)
+      (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    (hnull : ∀ n, r n ≠ 0 → NullSingletonClass (ν n)) :
+    ∀ᵐ ω ∂P, ∀ a b : {q : ℕ × ℕ // q.2 < (B q.1 ω).1},
+      (B a.1.1 ω).2 a.1.2 = (B b.1.1 ω).2 b.1.2 ↔ a = b := by
+  filter_upwards [ae_pairwise_ne_poissonBlocks ν r hBm hB hlaw hnull]
+    with ω hω a b
+  constructor
+  · intro heq
+    by_contra hne
+    exact hω a.1 b.1 (fun hab => hne (Subtype.ext hab)) a.2 b.2 heq
+  · exact fun hab => by rw [hab]
+
 end ProbabilityTheory

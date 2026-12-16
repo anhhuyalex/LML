@@ -51,6 +51,13 @@ instance sigmaFinite_zetaPoissonMeasure (ζ : ℝ) :
   exact SigmaFinite.withDensity_of_ne_top' (fun x => by
     split_ifs <;> simp)
 
+/-- The ζ-Poisson intensity does not charge the nonpositive half-line. -/
+theorem zetaPoissonMeasure_Iic_zero (ζ : ℝ) : zetaPoissonMeasure ζ (Iic 0) = 0 := by
+  rw [zetaPoissonMeasure, withDensity_apply _ measurableSet_Iic]
+  rw [setLIntegral_congr_fun measurableSet_Iic (g := fun _ => 0)
+    fun x hx => by simp [not_lt.2 (mem_Iic.1 hx)]]
+  simp
+
 /-- The `a`-th moment of the power-law density above one,
 `∫_{(1,∞)} ζ x ^ (a - 1 - ζ) dx = ζ / (ζ - a)` for `a < ζ`. -/
 theorem integral_Ioi_zeta_rpow_add {ζ a : ℝ} (haζ : a < ζ) :
@@ -485,6 +492,33 @@ theorem ae_poissonDirichletWeight (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hBm : ∀ n, 
         ENNReal.div_self_le_one)
 
 end BlockModel
+
+/-- Two block constructions of Poisson processes with the same intensity have the same joint law of
+the normalized ranked atoms. So the law of `PD(ζ)` does not depend on the blocks. -/
+theorem identDistrib_poissonDirichlet_weights_of_intensity_eq
+    {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
+    {P : Measure Ω} {Q : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
+    (ν : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
+    (ν' : ℕ → Measure ℝ) [∀ n, IsProbabilityMeasure (ν' n)] (r' : ℕ → ℝ≥0)
+    {B : ℕ → Ω → ℕ × (ℕ → ℝ)}
+    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n)
+      (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    {B' : ℕ → Ω' → ℕ × (ℕ → ℝ)}
+    (hBm' : ∀ n, Measurable (B' n)) (hB' : iIndepFun B' Q)
+    (hlaw' : ∀ n, HasLaw (B' n)
+      (Po(r' n).prod (Measure.infinitePi fun _ : ℕ => ν' n)) Q)
+    (hμ : (Measure.sum fun n => (r n : ℝ≥0∞) • ν n) =
+      Measure.sum fun n => (r' n : ℝ≥0∞) • ν' n) :
+    IdentDistrib
+      (fun ω k => poissonDirichletWeight k
+        (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)))
+      (fun ω k => poissonDirichletWeight k
+        (poissonCountingMeasure (fun n => (B' n ω).1) (fun n l => (B' n ω).2 l)))
+      P Q :=
+  (identDistrib_poissonCountingMeasure_of_intensity_eq
+    ν r ν' r' hBm hB hlaw hBm' hB' hlaw' hμ).comp
+    (measurable_pi_iff.2 measurable_poissonDirichletWeight)
 
 /-- **Existence of `PD(ζ)`.** For `0 < ζ < 1` there is a probability space carrying independent
 Poisson blocks whose counting measure is a Poisson process with intensity `ζ x ^ (-1 - ζ) dx`, and

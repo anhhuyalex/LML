@@ -48,3 +48,9 @@ theorem limsup_add_le' {α : Type*} {f : Filter α} (u v : α → ℝ≥0∞) :
     _ = c := by rw [ENNReal.add_halves, add_tsub_cancel_of_le hc.le]
 
 end ENNReal
+
+/-- A family of nonnegative real numbers is summable if its sum in `ℝ≥0∞` is finite. -/
+theorem summable_of_tsum_ofReal_lt_top {α : Type*} {G : α → ℝ}
+    (hG : ∀ a, 0 ≤ G a) (h : ∑' a, ENNReal.ofReal (G a) < ∞) : Summable G := by
+  have hs := ENNReal.summable_toReal h.ne
+  simpa only [ENNReal.toReal_ofReal (hG _)] using hs

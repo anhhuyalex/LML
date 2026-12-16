@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletTalagrand
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletRanked
+public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletGhirlandaGuerra
 
 /-!
 # Uniqueness of the Poisson-Dirichlet law from the Ghirlanda-Guerra identities
@@ -313,8 +313,8 @@ theorem identDistrib_poissonDirichlet_of_ghirlanda_guerra
     (v := fun ω k => poissonDirichletWeight k
       (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)))
     (hae.mono fun ω h => ⟨fun a => (h.2.2.2.1 a).le, h.2.2.1⟩) hv'
-    (fun n r₀ f hf => ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
-      hζ hζ1 ν r hBm hB hlaw hμ n r₀ f hf) hGG'
+    (fun n r₀ f _ => ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
+      hζ hζ1 ν r hBm hB hlaw hμ n r₀ f) hGG'
     ((measurable_pi_iff.2 measurable_poissonDirichletWeight).comp
       (measurable_poissonCountingMeasure_of_blocks hBm (fun ω => rfl))).aemeasurable
     hv'm.aemeasurable

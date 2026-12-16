@@ -6,7 +6,9 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.Uniqueness.PoissonDirichletUniqueness
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.Basic
 public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
+public import Mathlib.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Moment comparison on the Poisson--Dirichlet simplex

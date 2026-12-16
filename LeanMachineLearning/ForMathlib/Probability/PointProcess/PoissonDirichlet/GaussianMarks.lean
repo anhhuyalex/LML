@@ -417,4 +417,15 @@ theorem identDistrib_replica_average_poissonDirichlet_gaussian
     rfl
   convert hid.comp hA using 1 <;> exact funext fun ω => hpt _
 
+/-- Finite counts on every positive shell make the counting measure restricted to
+positive masses sigma-finite, regardless of what happens at nonpositive points. -/
+theorem sigmaFinite_poissonCountingMeasure_restrict_pos_of_shells
+    {S : Type*} [MeasurableSpace S] (N : ℕ → ℕ) (X : ℕ → ℕ → ℝ × S)
+    (hfin : ∀ k : ℕ, poissonCountingMeasure N X
+      (Set.Ioi (1 / ((k : ℝ) + 1)) ×ˢ Set.univ) < ∞) :
+    SigmaFinite ((poissonCountingMeasure N X).restrict
+      (Set.Ioi 0 ×ˢ (Set.univ : Set S))) := by
+  rw [← iUnion_Ioi_inv_succ_prod_univ]
+  exact sigmaFinite_restrict_iUnion (fun k => measurableSet_Ioi.prod MeasurableSet.univ) hfin
+
 end ProbabilityTheory

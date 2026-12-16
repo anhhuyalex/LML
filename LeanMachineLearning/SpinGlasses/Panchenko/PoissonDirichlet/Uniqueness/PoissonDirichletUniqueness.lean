@@ -5,7 +5,7 @@ Authors: LML contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletRanked
+public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import Mathlib.Topology.Order.Compact
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Analysis.SpecialFunctions.Pow.Continuity

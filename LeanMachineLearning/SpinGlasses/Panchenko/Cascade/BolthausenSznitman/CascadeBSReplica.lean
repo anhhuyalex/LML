@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeBS
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeRankMarks
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletIdentities
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockIndexSeries
 
 /-!
 # Replica sums under the Gaussian Bolthausen--Sznitman transformation, with an extra mark
