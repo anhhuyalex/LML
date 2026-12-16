@@ -20,7 +20,7 @@ coordinate is replaced by an independent copy and averaged.
 @[expose] public section
 
 open MeasureTheory Finset
-open scoped BigOperators
+open scoped BigOperators ENNReal
 
 namespace MeasureTheory
 
@@ -35,6 +35,19 @@ theorem integral_pi_integrate_out_coordinate {R E : Type*} [Fintype R] [Decidabl
     ∫ ρ, Φ ρ (ρ d) ∂(Measure.pi μ) = ∫ ρ, (∫ t, Φ ρ t ∂μ d) ∂(Measure.pi μ) := by
   rw [integral_pi_eq_integral_update μ d hf]
   simp only [Function.update_self, hΦ]
+
+/-- The version of `integral_pi_integrate_out_coordinate` for functions with values in `[0, ∞]`. The
+other factors of the product can be σ-finite. -/
+theorem lintegral_pi_integrate_out_coordinate {R : Type*} [Fintype R] [DecidableEq R]
+    {X : R → Type*} [∀ r, MeasurableSpace (X r)] (μ : (r : R) → Measure (X r))
+    [∀ r, SigmaFinite (μ r)] (d : R) [IsProbabilityMeasure (μ d)] {Φ : (∀ r, X r) → X d → ℝ≥0∞}
+    (hm : Measurable (Function.uncurry Φ)) (hΦ : ∀ ρ s t, Φ (Function.update ρ d s) t = Φ ρ t) :
+    ∫⁻ ρ, Φ ρ (ρ d) ∂(Measure.pi μ) = ∫⁻ ρ, (∫⁻ t, Φ ρ t ∂μ d) ∂(Measure.pi μ) := by
+  have h : Measurable fun ρ : ∀ r, X r => Φ ρ (ρ d) :=
+    hm.comp (show Measurable fun ρ : ∀ r, X r => (ρ, ρ d) by fun_prop)
+  rw [← (measurePreserving_update_pi μ d).lintegral_comp h]
+  simp only [Function.update_self, hΦ]
+  exact lintegral_prod (f := Function.uncurry Φ) hm.aemeasurable
 
 /-- Resampling integrates out a coordinate when the remaining observable, valued in any real
 normed space, is unchanged by updates there. The sample space need not be finite; integrability is

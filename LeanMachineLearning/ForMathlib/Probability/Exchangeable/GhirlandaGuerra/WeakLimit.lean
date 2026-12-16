@@ -33,14 +33,15 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 
 @[expose] public section
 
-open MeasureTheory Function Finset Filter Topology BoundedContinuousFunction
+open MeasureTheory Function Finset Filter Topology BoundedContinuousFunction TopologicalSpace
 open scoped ENNReal RealInnerProductSpace unitInterval
 
 namespace ProbabilityTheory
 
 section Limit
 
-variable {E ι : Type*} [TopologicalSpace E] [PolishSpace E] [MeasurableSpace E] [BorelSpace E]
+variable {E ι : Type*} [TopologicalSpace E] [MetrizableSpace E] [SecondCountableTopology E]
+  [MeasurableSpace E] [BorelSpace E]
 
 /-- **The Ghirlanda–Guerra identities hold for weak limits.** -/
 theorem GhirlandaGuerra.of_tendsto {l : Filter ι} [l.NeBot]

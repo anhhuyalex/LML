@@ -275,7 +275,8 @@ theorem exists_isGhirlandaGuerraOverlapLaw {q : ℝ} {ζ : ProbabilityMeasure �
       (Finset.mem_image.2 ⟨0, by simp, by simp [e]⟩) (Finset.mem_image.2 ⟨1, by simp, by simp [e]⟩)
       (by simp only [Finset.forall_mem_image]; exact fun _ _ => he _)
       ((h (n + 1)).1.mono fun x hx => by simpa using hx)
-      (by simp only [Finset.forall_mem_image]; exact fun k hk => (h (n + 1)).2 k (by simpa using hk))
+      (by simp only [Finset.forall_mem_image]
+          exact fun k hk => (h (n + 1)).2 k (by simpa using hk))
     exact ⟨⟨Γ, hΓ⟩, h1, ProbabilityMeasure.toMeasure_injective h2⟩
   choose Γ hΓ hΓρ using key
   obtain ⟨Γ', h1, -, h2⟩ := exists_tendsto_of_tendsto_map_apply_zero_one hΓ (l := atTop) (ζ := ζ)

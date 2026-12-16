@@ -338,18 +338,9 @@ theorem _root_.MeasureTheory.lintegral_pi_mul_of_update_eq [DecidableEq ι]
     (hupd : ∀ x y, g (Function.update x k y) = g x) :
     ∫⁻ x, f (x k) * g x ∂(Measure.pi fun _ : ι => ν) =
       (∫⁻ y, f y ∂ν) * ∫⁻ x, g x ∂(Measure.pi fun _ : ι => ν) := by
-  set P := Measure.pi fun _ : ι => ν
-  have hmp := measurePreserving_update_pi (fun _ : ι => ν) k
-  have hfg : Measurable (fun x : ι → Ω => f (x k) * g x) :=
-    (hf.comp (measurable_pi_apply k)).mul hg
-  rw [← hmp.lintegral_comp hfg,
-    lintegral_prod (f := fun p : (ι → Ω) × Ω => f (Function.update p.1 k p.2 k) *
-      g (Function.update p.1 k p.2)) (hfg.comp hmp.measurable).aemeasurable]
-  have hinner : ∀ x : ι → Ω, ∫⁻ y, f (Function.update x k y k) * g (Function.update x k y) ∂ν =
-      (∫⁻ y, f y ∂ν) * g x := fun x => by
-    simp_rw [Function.update_self, hupd]
-    exact lintegral_mul_const (g x) hf
-  simp_rw [hinner]
+  rw [lintegral_pi_integrate_out_coordinate (fun _ : ι => ν) k (Φ := fun x t => f t * g x)
+    ((hf.comp measurable_snd).mul (hg.comp measurable_fst)) fun x s t => by simp only [hupd]]
+  simp only [lintegral_mul_const _ hf]
   exact lintegral_const_mul _ hg
 
 /-- For `0 < a ≤ a'` and `0 < b ≤ b'`, the inverse of `a'² b'²` is at most the mean of `a⁻⁴` and

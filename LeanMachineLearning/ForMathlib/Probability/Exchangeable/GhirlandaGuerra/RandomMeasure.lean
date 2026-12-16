@@ -162,6 +162,18 @@ theorem ae_apply_zero_one_mem_iff (hG : Measurable G) (hK : Measurable (uncurry 
   rw [← Measure.ae_prod_iff_ae_ae (p := fun p : X × X => K p.1 p.2 ∈ A) (hK hA), ← hp.map_eq]
   exact (ae_map_iff (p := fun p : X × X => K p.1 p.2 ∈ A) hp.measurable.aemeasurable (hK hA)).symm
 
+/-- If `K x x ∈ A` for almost every `ω` and `G ω`-almost every `x`, then all diagonal entries of the
+array of a sample are almost surely in `A`. -/
+theorem ae_forall_apply_self_mem_of_ae_ae (hG : Measurable G) (hK : Measurable (uncurry K))
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) {A : Set E} (hA : MeasurableSet A)
+    (h : ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω, K x x ∈ A) : ∀ᵐ R ∂Λ, ∀ l, R l l ∈ A := by
+  rw [hΛ, ae_map_iff (measurable_array_of_uncurry hK).aemeasurable]
+  · exact Measure.ae_bind_infinitePi_forall_mem (ι := ℕ) hG (A := {x | K x x ∈ A})
+      ((hK.comp (measurable_id.prodMk measurable_id)) hA) h
+  · simp only [Set.ofPred_forall]
+    exact .iInter fun l => (show Measurable fun R : ℕ → ℕ → E => R l l by fun_prop) hA
+
 /-- **Lemma 2.7 (a) (Panchenko).**  Let `R l l' = K (σ l) (σ l')` for a sample `σ` from the random
 measure `G`, and suppose that the law of `R` satisfies the Ghirlanda–Guerra identities.  If
 `R 0 1 ∈ A` has positive probability then, for almost every `ω` and `G ω`-almost every `x`, the set

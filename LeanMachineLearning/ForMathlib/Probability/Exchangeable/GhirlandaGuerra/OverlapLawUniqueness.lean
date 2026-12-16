@@ -304,20 +304,6 @@ variable {Ω Ω' X X' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
   {P' : Measure Ω'} [IsProbabilityMeasure P'] {G' : Ω' → Measure X'}
   [∀ ω, IsProbabilityMeasure (G' ω)] {K : X → X → ℝ} {K' : X' → X' → ℝ} {Λ Λ' : Measure (ℕ → ℕ → ℝ)}
 
-omit [TopologicalSpace X] [SecondCountableTopology X] [OpensMeasurableSpace X]
-  [IsProbabilityMeasure P] in
-/-- If the kernel is constant on the diagonal, then so is the array of a sample. -/
-theorem ae_forall_apply_self_eq_of_ae_ae (hG : Measurable G) (hK : Measurable (uncurry K))
-    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
-      fun σ l l' => K (σ l) (σ l')) {q : ℝ} (hq : ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω, K x x = q) :
-    ∀ᵐ R ∂Λ, ∀ l, R l l = q := by
-  rw [hΛ, ae_map_iff (measurable_array_of_uncurry hK).aemeasurable]
-  · exact Measure.ae_bind_infinitePi_forall_mem (ι := ℕ) hG (A := {x | K x x = q})
-      ((hK.comp (measurable_id.prodMk measurable_id)) (measurableSet_singleton q)) hq
-  · simp only [Set.ofPred_forall]
-    exact .iInter fun l => (show Measurable fun R : ℕ → ℕ → ℝ => R l l by fun_prop)
-      (measurableSet_singleton q)
-
 /-- **Theorem 2.13 (Panchenko) for positive semidefinite kernels.**  Let `σ`, `σ'` be i.i.d. samples
 from random measures `G`, `G'`, not necessarily on the same space, and let `K`, `K'` be continuous
 positive semidefinite kernels.  Suppose that the laws `Λ`, `Λ'` of the arrays `K (σ l) (σ l')` and
@@ -355,9 +341,11 @@ theorem GhirlandaGuerra.eq_of_map_apply_zero_one_eq (hG : Measurable G) (hG' : M
     (h'.ae_min_le hG' hK'.measurable hpsd' hΛ' (hKq'.mono fun ω hω => hω.mono fun x hx => hx.le))
     h01
   rw [← map_offDiag_map_eq_of_ae_apply_self_eq
-      (ae_forall_apply_self_eq_of_ae_ae hG hK.measurable hΛ hKq), hoff,
+      (ae_forall_apply_self_mem_of_ae_ae hG hK.measurable hΛ
+        (measurableSet_singleton q') hKq), hoff,
     map_offDiag_map_eq_of_ae_apply_self_eq
-      (ae_forall_apply_self_eq_of_ae_ae hG' hK'.measurable hΛ' hKq')]
+      (ae_forall_apply_self_mem_of_ae_ae hG' hK'.measurable hΛ'
+        (measurableSet_singleton q') hKq')]
 
 end RandomMeasure
 
