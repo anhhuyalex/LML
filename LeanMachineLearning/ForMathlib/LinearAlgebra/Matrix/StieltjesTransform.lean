@@ -21,7 +21,9 @@ transform
 (`tendsto_integral_mul_im_resolventTransform`) this reduces the spectrum to the logarithm of a
 determinant.  Krzakala--Zdeborová, Section 3.1.
 
-* `Matrix.IsHermitian.det_sub_smul_one_eq_prod`: `det (A - z) = ∏ᵢ (λᵢ - z)`.
+* `Matrix.IsHermitian.det_sub_smul_one_eq_prod`: `det (A - z) = ∏ᵢ (λᵢ - z)`;
+  `Matrix.IsHermitian.det_map_ofReal_sub_smul_one_eq_prod` is the version for a real symmetric
+  matrix at a complex shift.
 * `Matrix.IsHermitian.resolventTransform_eigenvalues`:
   `S_A (z) = N⁻¹ ∑ᵢ (λᵢ - z)⁻¹`.
 * `Matrix.IsHermitian.inv_sub_smul_one_eq`: `(A - z)⁻¹ = U diag ((λᵢ - z)⁻¹) U*`.
@@ -61,6 +63,26 @@ theorem det_sub_smul_one_eq_prod (hA : A.IsHermitian) (z : ℂ) :
     rw [Unitary.conjStarAlgAut_apply] at hspec
     rw [hD, mul_sub, sub_mul, mul_smul_comm, smul_mul_assoc, mul_one, hU, ← hspec]
   rw [h, det_conj_of_mul_eq_one hU hU', det_diagonal]
+
+/-- **The determinant of a real symmetric matrix at a complex shift.** For a real symmetric (that
+is, Hermitian) matrix `B` and a complex `z`, `det (B - z) = ∏ᵢ (λᵢ - z)` with the real eigenvalues
+`λᵢ` of `B`. The eigenvalues of the complex matrix `B.map (↑)` are not definitionally those of `B`;
+the proof goes through the characteristic polynomial. -/
+theorem det_map_ofReal_sub_smul_one_eq_prod {B : Matrix n n ℝ} (hB : B.IsHermitian) (z : ℂ) :
+    ((B.map ((↑) : ℝ → ℂ)) - z • 1).det = ∏ i, (((hB.eigenvalues i : ℝ) : ℂ) - z) := by
+  have h1 : (B.map ((↑) : ℝ → ℂ)).charpoly = B.charpoly.map (algebraMap ℝ ℂ) :=
+    Matrix.charpoly_map B (algebraMap ℝ ℂ)
+  have h2 := Matrix.eval_charpoly (B.map ((↑) : ℝ → ℂ)) z
+  rw [h1, hB.charpoly_eq] at h2
+  simp only [Polynomial.map_prod, Polynomial.map_sub, Polynomial.map_X, Polynomial.map_C,
+    Polynomial.eval_prod, Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C] at h2
+  have h3 : ((B.map ((↑) : ℝ → ℂ)) - z • 1) = -(Matrix.scalar n z - B.map ((↑) : ℝ → ℂ)) := by
+    rw [neg_sub]; simp [Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
+  rw [h3, Matrix.det_neg, ← h2]
+  have : ∀ i, (((hB.eigenvalues i : ℝ) : ℂ) - z) = (-1) * (z - ((hB.eigenvalues i : ℝ) : ℂ)) :=
+    fun i => by ring
+  simp only [this, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ]
+  simp
 
 /-- **The Stieltjes transform of a Hermitian matrix**: `S_A (z) = N⁻¹ ∑ᵢ (λᵢ - z)⁻¹`. -/
 theorem resolventTransform_eigenvalues (hA : A.IsHermitian) (z : ℂ) :
@@ -133,13 +155,15 @@ theorem resolventTransform_eigenvalues_eq_neg_logDeriv (hA : A.IsHermitian) {z :
   simp only [this, Finset.sum_neg_distrib, mul_neg, neg_mul, neg_neg]
 
 /-- **Inversion of the Stieltjes transform for a matrix**, `ν_A = π⁻¹ lim_{ε → 0} Im S_A (· + i ε)`
-against bounded continuous test functions `f`: the limit is the average of `f` over the
-eigenvalues. -/
+against bounded continuous test functions `f` with values in a Banach space (for instance `ℝ` or
+`ℂ`): the limit is the average of `f` over the eigenvalues. -/
 theorem tendsto_integral_mul_im_resolventTransform_eigenvalues [Nonempty n]
-    (hA : A.IsHermitian) {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) :
-    Tendsto (fun ε : ℝ≥0 => ∫ l, f l * (Real.pi⁻¹ *
-        (resolventTransform (A := ℂ) (empiricalMeasure hA.eigenvalues) ((l : ℂ) + ε * I)).im))
-      (𝓝[≠] 0) (𝓝 ((Fintype.card n : ℝ)⁻¹ * ∑ i, f (hA.eigenvalues i))) := by
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (hA : A.IsHermitian) {f : ℝ → E} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
+    Tendsto (fun ε : ℝ≥0 => ∫ l : ℝ, (Real.pi⁻¹ *
+        (resolventTransform (A := ℂ) (empiricalMeasure hA.eigenvalues) ((l : ℂ) + ε * I)).im) •
+          f l)
+      (𝓝[≠] 0) (𝓝 ((Fintype.card n : ℝ)⁻¹ • ∑ i, f (hA.eigenvalues i))) := by
   simpa [integral_empiricalMeasure] using
     tendsto_integral_mul_im_resolventTransform (ν := empiricalMeasure hA.eigenvalues) hf hC
 

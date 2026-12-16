@@ -2314,12 +2314,17 @@ equal, and the factor $\frac12$ cancels the $2$ of Step~2.
         ProbabilityTheory.tendstoInDistribution_normalizedSignSum,
         ProbabilityTheory.tendsto_integral_comp_normalizedSignSum,
         ProbabilityTheory.variance_eq_integral_sq_sub_sq,
+        ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv_of_bounded,
+        ProbabilityTheory.abs_inv_one_add_sq_sub_le,
+        ProbabilityTheory.hasDerivAt_mul_arctan_div,
+        ProbabilityTheory.lipschitzWith_deriv_mul_arctan_div,
+        ProbabilityTheory.tendsto_mul_arctan_div,
         ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv}
   \leanok
   \uses{prop:inference-zk:rademacher-variance}
 \zksource{Chapter 2, Section~2.4, Exercise~2.1 (5), Theorem~9}
-Let $f:\mathbb R\to\mathbb R$ be bounded and differentiable with $f'$ bounded and Lipschitz, and let $X\sim\mathcal N(0,1)$.
-Then
+Let $f:\mathbb R\to\mathbb R$ be differentiable with $f'$ bounded and Lipschitz (so $f$ may grow linearly), and let
+$X\sim\mathcal N(0,1)$. Then
 \[
 \operatorname{Var}f(X)\le\mathbb E\,f'(X)^2 .
 \]
@@ -2341,7 +2346,12 @@ Since $(m+1)/4=1/(4h^2)$, Step~1 becomes $\operatorname{Var}f(Z_{m+1})\le\mathbb
 \emph{Step 3 (central limit theorem).} The signs have mean $0$ and variance $1$, so $Z_n\to\mathcal N(0,1)$ in distribution.
 Applying this to the bounded continuous functions $f$, $f^2$ and $(f')^2$ gives
 $\operatorname{Var}f(Z_{m+1})=\mathbb Ef(Z_{m+1})^2-(\mathbb Ef(Z_{m+1}))^2\to\operatorname{Var}f(X)$ and
-$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim.
+$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim when $f$ is bounded.
+\emph{Step 4 (truncation).} For general $f$ put $f_R=R\arctan(f/R)$. It is bounded by $R\pi/2$ and $|f_R|\le|f|$, and
+$f_R'=(1+(f/R)^2)^{-1}f'$ satisfies $|f_R'|\le M$ and is Lipschitz with constant $L+M^2/R$, because $u\mapsto(1+u^2)^{-1}$ is
+$1$-Lipschitz and $f/R$ is $M/R$-Lipschitz. Step~3 applies to $f_R$. As $R\to\infty$, $f_R\to f$ and $f_R'\to f'$ pointwise,
+and $|f|\le|f(0)|+M|x|$ is square integrable for the Gaussian, so dominated convergence gives
+$\operatorname{Var}f_R(X)\to\operatorname{Var}f(X)$ and $\mathbb E f_R'(X)^2\to\mathbb E f'(X)^2$.
 \end{proof}
 
 \begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
@@ -2428,8 +2438,9 @@ dividing $2\beta N$ by $\beta^2N^2$ gives $2/(\beta N)$.
 \end{proof}
 
 \begin{proposition}[Plugging in the mean magnetization; Exercise~2.2, item 3]\label{prop:inference-zk:plug-in-magnetization}
-  \lean{Gibbs.exp_le_one_add_mul_exp, Gibbs.abs_sum_mul_le, Gibbs.sum_mul_sub_mean_sq_eq,
+  \lean{Gibbs.exp_le_one_add_mul_exp, Weights.abs_sum_mul_le, Gibbs.sum_mul_sub_mean_sq_eq,
         Gibbs.sum_mul_sq_sub_sq_nonneg, Gibbs.sum_mul_sq_sub_sq_le,
+        Gibbs.abs_log_integral_exp_sub_le, Gibbs.abs_log_integral_exp_sub_le_sqrt_variance,
         Gibbs.abs_log_sum_mul_exp_sub_le, Gibbs.abs_log_sum_mul_exp_sub_le_sqrt,
         SpinGlasses.rfimGibbsWeight, SpinGlasses.rfimMagnetization,
         SpinGlasses.rfimMagnetizationVariance, SpinGlasses.abs_cavity_exponent_sub_le,
@@ -2438,8 +2449,12 @@ dividing $2\beta N$ by $\beta^2N^2$ gives $2/(\beta N)$.
   \leanok
   \uses{prop:inference-zk:one-added-spin}
 \zksource{Chapter 2, Section~2.4, Exercise~2.2 (3)}
-Let $p$ be a probability vector on a finite set, $t$ a variable with $|t|\le K$, and $g$ a function with
-$|g(a)-g(b)|\le L|a-b|$ for $|a|,|b|\le K$, where $L\ge0$. Then
+Let $\mu$ be a probability measure, $t$ a measurable variable with $|t|\le K$, and $g$ a function with
+$|g(a)-g(b)|\le L|a-b|$ for $|a|,|b|\le K$, where $L\ge0$ and $g(t)$ is measurable. Then
+\[
+\Big|\log\int e^{g(t)}\,d\mu-g\Big(\int t\,d\mu\Big)\Big|\le Le^{2LK}\sqrt{\operatorname{Var}_\mu t}.
+\]
+For a probability vector $p$ on a finite set (the weighted counting measure) this reads
 \[
 \Big|\log\sum_x p_x e^{g(t_x)}-g\Big(\sum_x p_xt_x\Big)\Big|\le Le^{2LK}\sqrt{\sum_xp_xt_x^2-\Big(\sum_xp_xt_x\Big)^2}.
 \]
@@ -2453,14 +2468,15 @@ equals $\langle e^{g_{h'}(\bar S)}\rangle$, and
 \end{proposition}
 \begin{proof}
   \leanok
-\emph{Step 1 (deviation form).} Put $m=\sum_xp_xt_x$, $D_x=|t_x-m|\le2K$ and $E=\sum_xp_xD_x$. Lipschitz continuity gives
-$g(t_x)\le g(m)+LD_x$, and $e^y\le1+ye^y$ gives $e^{LD_x}\le1+Le^{2LK}D_x$. Averaging and using $\log(1+u)\le u$,
+\emph{Step 1 (deviation form).} Put $m=\int t\,d\mu$, $D=|t-m|\le2K$ and $E=\int D\,d\mu$. Lipschitz continuity gives
+$g(t)\le g(m)+LD$, and $e^y\le1+ye^y$ gives $e^{LD}\le1+Le^{2LK}D$. Integrating and using $\log(1+u)\le u$,
 \[
-\log\sum_xp_xe^{g(t_x)}\le g(m)+Le^{2LK}E .
+\log\int e^{g(t)}\,d\mu\le g(m)+Le^{2LK}E .
 \]
-\emph{Step 2 (Jensen).} With $c=\sum_xp_xg(t_x)$ and $e^y\ge1+y$ applied to $y=g(t_x)-c$,
-$\sum_xp_xe^{g(t_x)}\ge e^c$, so $\log\sum_xp_xe^{g(t_x)}\ge c\ge g(m)-LE$.
-\emph{Step 3 (variance).} Since $\sum_xp_x(D_x-E)^2\ge0$, $E^2\le\sum_xp_xD_x^2=\sum_xp_xt_x^2-m^2$. This gives the first display.
+\emph{Step 2 (Jensen).} With $c=\int g(t)\,d\mu$ and $e^y\ge1+y$ applied to $y=g(t)-c$,
+$\int e^{g(t)}\,d\mu\ge e^c$, so $\log\int e^{g(t)}\,d\mu\ge c\ge g(m)-LE$.
+\emph{Step 3 (variance).} Since $\operatorname{Var}D\ge0$, $E^2\le\int D^2=\operatorname{Var}t$. This gives the first display, and the
+second is the case of the weighted counting measure $\sum_xp_x\delta_x$ (the measure with density $p$ for counting measure).
 \emph{Step 4 (the random field Ising model).} The weights are $p_\rho=e^{\frac\beta{2N}S^2+\beta\sum_i\rho_ih_i}/Z_N$, so
 $e^{-\frac\beta2\bar S^2}2\cosh(\beta(\bar S+h'))=e^{g_{h'}(\bar S)}$. Moreover $|\bar S|\le1$ and
 $|g_{h'}(a)-g_{h'}(b)|\le\frac\beta2|a-b||a+b|+\beta|a-b|\le2\beta|a-b|$, because $\log2\cosh$ is $1$-Lipschitz. Apply the first
@@ -2570,8 +2586,8 @@ weights $e^{d+Bb}$ it bounds $\int\operatorname{Var}_B(b)\,dB$ by $2\sup|b|$.
 bounded above. Theorem~\ref{thm:inference-zk:efron-stein-copy} needs $\varphi$ measurable; the notes say nothing about this.
 \emph{Formalization of item 3.} The notes say that the concentration of the magnetization ``implies, almost everywhere in $B$'', the plug-in identity. Theorem~\ref{thm:inference-zk:plug-in-free-entropy} is the precise form: convergence in $L^1([B_1,B_2])$ of $A_N-M_N$ to $0$, with an explicit rate, which gives the almost-everywhere statement only along a subsequence; the $o(1)$ is not uniform in $B$.
 \emph{Item 5 of Exercise~2.1.} Theorem~\ref{thm:inference-zk:gaussian-poincare-clt} follows the route of the notes, but under the
-hypotheses that make the limit simple: $f$ and $f'$ bounded and $f'$ Lipschitz (the notes say only ``smooth''); the inequality for every locally
-Lipschitz function is proved directly in Section~2.1.
+hypotheses that make the limit simple: $f'$ bounded and Lipschitz (the notes say only ``smooth''); unbounded $f$ is handled by truncation with
+$R\arctan(f/R)$. The inequality for every locally Lipschitz function is proved directly in Section~2.1.
 \emph{Not formalized.} Exercise~2.3 items (1) and (2) (an explanation and a code,
 which are not statements).
 \end{remark}
@@ -2620,9 +2636,10 @@ measure $\nu$, so the imaginary part commutes with the integral. The formula for
   \leanok
   \uses{prop:inference-zk:stieltjes-cauchy}
 \zksource{Chapter 3, Section~3.1, the density from the Stieltjes transform}
-Let $\nu$ be a finite measure on $\mathbb R$ and $f:\mathbb R\to\mathbb R$ bounded and continuous. Then
+Let $\nu$ be a finite measure on $\mathbb R$ and $f:\mathbb R\to E$ bounded and continuous, with $E$ a Banach space over
+$\mathbb R$ (for instance $\mathbb R$ or $\mathbb C$, so complex test functions are included). Then
 \[
-\lim_{\varepsilon\to0^+}\int f(l)\,\frac1\pi\operatorname{Im}S_\nu(l+i\varepsilon)\,dl=\int f\,d\nu .
+\lim_{\varepsilon\to0^+}\int \frac1\pi\operatorname{Im}S_\nu(l+i\varepsilon)\,f(l)\,dl=\int f\,d\nu .
 \]
 That is, $\nu=\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}S_\nu(\cdot+i\varepsilon)$ in the weak sense.
 \end{theorem}
@@ -2633,13 +2650,16 @@ substituting $t=x+\varepsilon u$ (this and Step~2 hold for any integrable kernel
 \[
 \int f(t)\,p_\varepsilon(t-x)\,dt=\int f(x+\varepsilon u)\,p_1(u)\,du .
 \]
-\emph{Step 2 (pointwise limit).} The integrand is dominated by $\sup|f|\,p_1(u)$, which is integrable, and converges to
-$f(x)\,p_1(u)$ as $\varepsilon\to0$ because $f$ is continuous; since $\int p_1=1$, the integral tends to $f(x)$.
+\emph{Step 2 (pointwise limit).} The integrand is dominated by $\sup\|f\|\,p_1(u)$, which is integrable, and converges to
+$f(x_0)\,p_1(u)$ as $\varepsilon\to0$ and $x\to x_0$ because $f$ is continuous; since $\int p_1=1$, the integral tends to
+$f(x_0)$. This holds along any countably generated filter, in particular for the filter $\mathcal N(x_0)\times\mathcal N(0)$, so
+the smoothing converges jointly in the centre $x$ and the width $\varepsilon$ (the form needed later for the Poisson extension
+of the semicircle law).
 \emph{Step 3 (Fubini).} By Proposition~\ref{prop:inference-zk:stieltjes-cauchy} and the symmetry
 $p_\varepsilon(x-l)=p_\varepsilon(l-x)$, the left side is $\int\!\bigl(\int f(l)p_\varepsilon(l-x)\,dl\bigr)d\nu(x)$. The function
 $(l,x)\mapsto f(l)p_\varepsilon(l-x)$ is integrable for the product of Lebesgue measure and $\nu$, being bounded by
-$\sup|f|\,p_\varepsilon(l-x)$, whose iterated integral is $\sup|f|\,\nu(\mathbb R)$.
-\emph{Step 4 (dominated convergence).} The inner integral of Step~3 is bounded by $\sup|f|$ and tends to $f(x)$ by Step~2, so
+$\sup\|f\|\,p_\varepsilon(l-x)$, whose iterated integral is $\sup\|f\|\,\nu(\mathbb R)$.
+\emph{Step 4 (dominated convergence).} The inner integral of Step~3 is bounded by $\sup\|f\|$ and tends to $f(x)$ by Step~2, so
 integrating in the finite measure $\nu$ gives $\int f\,d\nu$.
 \end{proof}
 
@@ -2648,9 +2668,9 @@ integrating in the finite measure $\nu$ gives $\int f\,d\nu$.
   \leanok
   \uses{thm:inference-zk:stieltjes-inversion}
 \zksource{Chapter 3, Section~3.1, Sokhotsky's formula}
-For $f$ bounded and continuous and $x_0\in\mathbb R$,
+For $f$ bounded and continuous (real, complex or Banach-space valued) and $x_0\in\mathbb R$,
 \[
-\lim_{\varepsilon\to0^+}\int f(l)\Bigl(-\frac1\pi\operatorname{Im}\frac1{l-x_0+i\varepsilon}\Bigr)dl=f(x_0),
+\lim_{\varepsilon\to0^+}\int \Bigl(-\frac1\pi\operatorname{Im}\frac1{l-x_0+i\varepsilon}\Bigr)f(l)\,dl=f(x_0),
 \]
 that is, $\delta(x-x_0)=-\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}\frac1{x-x_0+i\varepsilon}$ as distributions.
 \end{corollary}
@@ -2660,14 +2680,45 @@ Apply Theorem~\ref{thm:inference-zk:stieltjes-inversion} to $\nu=\delta_{x_0}$, 
 note $(x_0-l-i\varepsilon)^{-1}=-(l-x_0+i\varepsilon)^{-1}$.
 \end{proof}
 
+\begin{theorem}[Inversion of the Stieltjes transform at a continuity point]\label{thm:inference-zk:stieltjes-pointwise}
+  \lean{ProbabilityTheory.cauchyPDFReal_neg,
+        ProbabilityTheory.tendsto_integral_mul_cauchyPDFReal_of_integrable,
+        MeasureTheory.tendsto_im_resolventTransform_withDensity}
+  \leanok
+  \uses{thm:inference-zk:stieltjes-inversion}
+\zksource{Chapter 3, Section~3.1, the density from the Stieltjes transform}
+Let $\nu$ have an integrable nonnegative density $g$ with respect to Lebesgue measure, and let $g$ be continuous at
+$x_0$. Then
+\[
+\lim_{\varepsilon\to0^+}\frac1\pi\operatorname{Im}S_\nu(x_0+i\varepsilon)=g(x_0).
+\]
+More generally, for $g:\mathbb R\to E$ integrable with values in a Banach space and continuous at $x_0$,
+$\int p_\varepsilon(t-x_0)\,g(t)\,dt\to g(x_0)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the approximate identity).} The standard Cauchy kernel $p_1$ is even, integrable of integral one, and
+$|u|\,p_1(u)\le(\pi|u|)^{-1}\to0$ as $|u|\to\infty$. Mathlib's approximate identity theorem for an integrable function
+continuous at a point (file \texttt{PeakFunction}) applies with $c=\varepsilon^{-1}$ and gives
+$\int c\,p_1(c(x_0-t))\,g(t)\,dt\to g(x_0)$ as $c\to\infty$.
+\emph{Step 2 (the kernel).} $p_\varepsilon(t-x_0)=\varepsilon^{-1}p_1((t-x_0)/\varepsilon)=c\,p_1(c(x_0-t))$ by evenness, which
+is the first assertion.
+\emph{Step 3 (the density).} By Proposition~\ref{prop:inference-zk:stieltjes-cauchy},
+$\frac1\pi\operatorname{Im}S_\nu(x_0+i\varepsilon)=\int p_\varepsilon(x_0-x)\,d\nu(x)$, and integrating against
+$d\nu=g\,dx$ gives $\int p_\varepsilon(t-x_0)\,g(t)\,dt$.
+\end{proof}
+
 \begin{proposition}[The determinant and the eigenvalues]\label{prop:inference-zk:det-eigenvalues}
-  \lean{Matrix.IsHermitian.det_sub_smul_one_eq_prod}
+  \lean{Matrix.IsHermitian.det_sub_smul_one_eq_prod,
+        Matrix.IsHermitian.det_map_ofReal_sub_smul_one_eq_prod}
   \leanok
 \zksource{Chapter 3, Section~3.1}
 Let $A$ be Hermitian with eigenvalues $\lambda_1,\dots,\lambda_N$. For all complex $z$,
 \[
 \det(A-z\mathbf 1)=\prod_{i}(\lambda_i-z).
 \]
+The same holds for a real symmetric matrix $B$ (viewed as a complex matrix) with its real eigenvalues; the Wigner
+matrices of the next sections are of this kind.
 \end{proposition}
 \begin{proof}
   \leanok
@@ -2675,6 +2726,8 @@ Let $A$ be Hermitian with eigenvalues $\lambda_1,\dots,\lambda_N$. For all compl
 \emph{Step 2 (the shift).} Since $UU^*=U^*U=\mathbf 1$, $A-z\mathbf 1=U(D-z\mathbf 1)U^*$.
 \emph{Step 3 (the determinant).} Conjugation preserves the determinant, and the determinant of the diagonal matrix
 $D-z\mathbf 1$ is $\prod_i(\lambda_i-z)$.
+For a real symmetric $B$ the complex matrix has the same characteristic polynomial as $B$, namely
+$\prod_i(X-\lambda_i)$, and $\det(B-z\mathbf 1)=(-1)^N\chi_B(z)$.
 \end{proof}
 
 \begin{theorem}[The Stieltjes transform of a matrix; Section~3.1]\label{thm:inference-zk:matrix-stieltjes}
@@ -2719,11 +2772,15 @@ the smoothing kernel is Mathlib's Cauchy density, and the spectral measure is th
 \texttt{PeakFunction}) need an integrable test function, whereas the inversion
 theorem here takes bounded continuous test functions, which is the form needed for a probability measure.
 \emph{Generality.} The inversion theorem holds for every finite measure on the line, of which the spectral measure of a
-matrix is the special case, and the statements on matrices hold for every Hermitian matrix, not only the Wigner matrix.
+matrix is the special case, for test functions with values in any Banach space (so complex test functions are included), and
+jointly in the centre and the width of the kernel; the statements on matrices hold for every Hermitian matrix, not only the
+Wigner matrix. Theorem~\ref{thm:inference-zk:stieltjes-pointwise} gives the pointwise form at continuity points of a
+density. At almost every point (Lebesgue points) the pointwise form needs Lebesgue differentiation for a non-compactly
+supported kernel, which Mathlib does not provide, and it is not used before Section~3.2.
 \emph{Hypotheses.} The weak limit is stated along $\varepsilon\to0$ with $\varepsilon\ne0$ (for $\varepsilon=0$ the Cauchy kernel is zero by
-convention). \emph{Not formalized.} The identity is not claimed pointwise: for a matrix of finite size the limit
-$\varepsilon\to0$ of $\frac1\pi\operatorname{Im}S_A(\lambda+i\varepsilon)$ is infinite at the eigenvalues, so only the weak form
-is meaningful; the Wigner matrix itself (convergence to the semicircle law) belongs to the next sections of the notes.
+convention). \emph{Not formalized.} For a matrix of finite size the limit $\varepsilon\to0$ of
+$\frac1\pi\operatorname{Im}S_A(\lambda+i\varepsilon)$ is infinite at the eigenvalues, so only the weak form is meaningful
+there; the Wigner matrix itself (convergence to the semicircle law) belongs to the next sections of the notes.
 \emph{Differences} from the source are listed in the errata.
 \end{remark}
 

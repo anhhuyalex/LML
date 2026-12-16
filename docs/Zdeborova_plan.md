@@ -407,10 +407,13 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
    non-identically distributed fields and the joint limit are not in the notes. Kept.
 7. `|S̄| ≤ 1` inline copies: replaced by `SpinGlasses.abs_sum_units_div_le_one`
    (`SpinGlasses/Basic.lean`) in `OneAddedSpin`, `PlugInMagnetization` and
-   `abs_sum_units_cast_le` in `MagnetizationConcentration`.
-8. `Gibbs.abs_log_sum_mul_exp_sub_le` is stated for a finite probability vector. A version for a
-   general probability measure and bounded measurable `t` would be the same proof with Jensen's
-   inequality; no caller needs it (every use is a finite Gibbs sum). Kept.
+   `abs_sum_units_cast_le` in `MagnetizationConcentration`, and the two copies in
+   `Talagrand/Hopfield/CurieWeiss/MeanFieldEstimate.lean` (found in a later search).
+8. Done: `Gibbs.abs_log_integral_exp_sub_le` and `abs_log_integral_exp_sub_le_sqrt_variance` are
+   stated for any probability measure, with only `Measurable (g ∘ t)` (no measurability of `g`);
+   the finite-vector lemmas `abs_log_sum_mul_exp_sub_le(_sqrt)` are now corollaries through
+   `Measure.count.withDensity`. The duplicate `Gibbs.abs_sum_mul_le` was removed in favour of
+   `Weights.abs_sum_mul_le` (same statement over any ordered commutative ring).
 9. Hypothesis audit. Kept: `Measurable φ` in the independent-copy Efron--Stein (needed for the
    Fubini step); `0 < β` and `N ≠ 0` in the magnetization bound (`K = β N` degenerates otherwise);
    `NullSingletonClass μ` for the sign map (an atom at `0` breaks continuity of the population
@@ -420,11 +423,15 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
    energy; `Measurable f` in `variance_comp_signSum_le` (the domain is finite).
 
 Exercise 2.1 item 5, done (`GaussianPoincareRademacher.lean`):
-`variance_gaussianReal_le_integral_sq_deriv` (`f` bounded, `f'` bounded and Lipschitz) from
-`variance_comp_signSum_le` (Efron--Stein for the first `m + 1` signs of an i.i.d. sequence on
-`ℕ → ℤˣ`), a mean value estimate `abs_sq_slope_sub_sq_deriv_le`, and Mathlib's central limit
-theorem; the direct general proof (`GaussianPoincare.lean`) is kept as the main route. To do: the
-statement for unbounded `f` with polynomial growth (needs uniform integrability of `f(Z_n)²`).
+`variance_gaussianReal_le_integral_sq_deriv` (`f` differentiable, `f'` bounded and Lipschitz, so
+`f` may grow linearly) from `variance_comp_signSum_le` (Efron--Stein for the first `m + 1` signs of
+an i.i.d. sequence on `ℕ → ℤˣ`), a mean value estimate `abs_sq_slope_sub_sq_deriv_le`, and
+Mathlib's central limit theorem for bounded `f`
+(`variance_gaussianReal_le_integral_sq_deriv_of_bounded`); the general case truncates with
+`R arctan (f / R)` (`hasDerivAt_mul_arctan_div`, `lipschitzWith_deriv_mul_arctan_div`,
+`tendsto_mul_arctan_div`) and lets `R → ∞` by dominated convergence. The direct general proof
+(`GaussianPoincare.lean`, every locally Lipschitz `f`) is kept as the main route; the CLT route
+is the literal proof of the notes.
 
 Exercise 2.2 (3), done (`PlugInLogMeanExp.lean`, `PlugInMagnetization.lean`,
 `PlugInFreeEntropy.lean`, `IntervalIntegralBound.lean`): `Gibbs.abs_log_sum_mul_exp_sub_le_sqrt`
@@ -480,13 +487,28 @@ Sections 1--3.1, and they belong to Sections 3.2--3.3):
    `tendsto_integral_mul_cauchyPDFReal` are their instances. (Kept as separate names because the
    blueprint and the Stieltjes inversion theorem use them.) Upstream candidate to Mathlib's
    `PeakFunction.lean`.
-2. `det_sub_smul_one_eq_prod` for `RCLike 𝕜` and real symmetric matrices with complex `z` (the Wigner
-   matrix is real symmetric: `A.map (↑)` is Hermitian but its eigenvalues are not definitionally
-   those of `A`). (`S_A (z) = N⁻¹ tr (A - z)⁻¹` is done: `resolventTransform_eigenvalues_eq_trace_inv`.)
-3. Inversion for complex test functions, and pointwise inversion at continuity points of an
-   absolutely continuous `ν` (`π⁻¹ Im S ν (l + i ε) → density ν l` at Lebesgue points).
-4. A uniform version in `ε` of `integral_mul_cauchyPDFReal` for the semicircle computation of the
-   next sections (3.2, 3.3 are outside the current goal).
+2. Done for real symmetric matrices at a complex shift: `det_map_ofReal_sub_smul_one_eq_prod`
+   (through the characteristic polynomial). The `RCLike 𝕜` version needs no new idea (`charpoly_eq`
+   holds for any `RCLike 𝕜`) and has no caller. `S_A(z) = N⁻¹ tr (A - z)⁻¹` was done earlier.
+3. Done. Complex (and Banach-space valued) test functions: the whole chain from
+   `tendsto_integral_comp_add_mul_mul` to `tendsto_integral_mul_im_resolventTransform`, Sokhotsky and
+   the matrix corollary is now stated for `f : ℝ → E` with `E` a complete real normed space, the
+   kernel acting by scalar multiplication (names kept). Pointwise inversion at continuity points:
+   `tendsto_integral_mul_cauchyPDFReal_of_integrable` (from Mathlib's
+   `tendsto_integral_comp_smul_smul_of_integrable'`) and
+   `tendsto_im_resolventTransform_withDensity` (`π⁻¹ Im S ν (x₀ + i ε) → g x₀` for `ν = g dx`,
+   `g ≥ 0` integrable, continuous at `x₀`). Lebesgue points (almost every `x₀`) are outside the
+   source: Section 3.1 of the notes states Sokhotsky's formula "in the sense of distributions" and
+   the density as `ν_A(λ) = π⁻¹ lim Im S_A(λ + i ε)` for a finite matrix, which is the weak form
+   (done); Section 3.2.3 inverts the Stieltjes transform of the semicircle law, whose density is
+   continuous, so the continuity-point form is what is needed. The a.e. form needs a layer-cake
+   Fubini for the Poisson kernel plus Mathlib's Lebesgue differentiation theorem (about two hundred
+   lines, no caller); it is the one remaining optional strengthening.
+4. Done: `tendsto_integral_comp_add_mul_mul` and `tendsto_integral_mul_cauchyPDFReal` hold along any
+   countably generated filter for the centre `x` and the width `ε` together, so the smoothing
+   converges jointly in `(x, ε) → (x₀, 0)` (take `𝓝 x₀ ×ˢ 𝓝 0`); locally uniform convergence for
+   uniformly continuous `f` follows from this by the standard argument (no caller yet, so not
+   formalized).
 5. Hypothesis audit. Kept: `Nonempty n` in the matrix inversion (the empirical measure of an empty
    family is zero, so the limit is `0` and the statement is trivial, but the probability instance
    needs it); `hz : z ∉ spectrum` in the `logDeriv` form (otherwise both sides are `0` by Lean's

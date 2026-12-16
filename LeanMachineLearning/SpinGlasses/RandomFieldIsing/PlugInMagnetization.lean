@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Weights
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PlugInLogMeanExp
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.OneAddedSpin
 
@@ -58,7 +59,7 @@ theorem sum_rfimGibbsWeight (h : Fin N → ℝ) : ∑ ρ, rfimGibbsWeight β h �
   exact div_self (rfimPartition_pos h).ne'
 
 theorem abs_rfimMagnetization_le_one (h : Fin N → ℝ) : |rfimMagnetization β h| ≤ 1 :=
-  Gibbs.abs_sum_mul_le (rfimGibbsWeight_nonneg (β := β) h) (sum_rfimGibbsWeight h)
+  Weights.abs_sum_mul_le (rfimGibbsWeight_nonneg (β := β) h) (sum_rfimGibbsWeight h)
     abs_sum_units_div_le_one
 
 theorem rfimMagnetizationVariance_nonneg (h : Fin N → ℝ) : 0 ≤ rfimMagnetizationVariance β h :=
