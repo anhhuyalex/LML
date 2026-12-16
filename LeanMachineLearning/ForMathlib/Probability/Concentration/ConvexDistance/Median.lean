@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Median
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Separation
-public import Mathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import Mathlib.Probability.ConditionalProbability
 
 /-!
@@ -43,9 +43,7 @@ omit [DecidableEq J] [DecidableEq Ω] [Fintype Ω] in
 theorem measureReal_pi_eq_prodMass (S : Finset (J → Ω)) :
     (Measure.pi ν).real (S : Set (J → Ω)) = prodMass (fun j a => (ν j).real {a}) S := by
   rw [← sum_measureReal_singleton, prodMass_def]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
-  rfl
+  exact Finset.sum_congr rfl fun x _ => Measure.real_pi_singleton ν x
 
 section Pair
 

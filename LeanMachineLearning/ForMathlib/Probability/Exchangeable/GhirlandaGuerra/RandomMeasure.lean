@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import Mathlib.Algebra.Order.Star.Real
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
@@ -24,6 +25,8 @@ is a Hilbert space and `K` the scalar product, `R` is the Gram matrix of the sam
 
 ## Main declarations
 
+* `ProbabilityTheory.integral_map_bind_infinitePi`: averages over the array are averages over finite
+  samples from `G`.
 * `ProbabilityTheory.ae_ae_ae_mem_of_map_bind`: a property of `R 0 1` that holds almost surely holds
   for `G ω`-almost all pairs of points, for almost every `ω` (Lemma 2.7 (b)).
 * `ProbabilityTheory.GhirlandaGuerra.ae_ae_measure_ne_zero`: if `R 0 1 ∈ A` with positive
@@ -69,6 +72,32 @@ theorem isProbabilityMeasure_of_eq_map_bind [IsProbabilityMeasure P] (hG : Measu
     (ae_of_all P fun ω => inferInstance)
   rw [hΛ]
   infer_instance
+
+/-- The average of a function of finitely many entries of the array is the average, over `ω`, of its
+average over a finite sample from `G ω`. -/
+theorem integral_map_bind_infinitePi [IsFiniteMeasure P] (hG : Measurable G)
+    (hK : Measurable (uncurry K))
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℕ}
+    {g : (Fin m → Fin m → E) → F} (hg : StronglyMeasurable g) {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) :
+    ∫ R, g (fun l l' => R l l') ∂Λ =
+      ∫ ω, ∫ σ, g (fun l l' => K (σ l) (σ l')) ∂Measure.pi (fun _ : Fin m => G ω) ∂P := by
+  let κ : Kernel Ω (ℕ → X) :=
+    ⟨fun ω => Measure.infinitePi fun _ : ℕ => G ω, Measure.measurable_infinitePi_const hG⟩
+  have : IsMarkovKernel κ := ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
+  have hm : StronglyMeasurable fun σ : Fin m → X => g fun l l' => K (σ l) (σ l') :=
+    hg.comp_measurable (measurable_array_of_uncurry hK)
+  have hpre : Measurable fun (σ : ℕ → X) (i : Fin m) => σ i := by fun_prop
+  have hg' : StronglyMeasurable fun R : ℕ → ℕ → E => g fun l l' => R l l' :=
+    hg.comp_measurable (g := fun (R : ℕ → ℕ → E) (l l' : Fin m) => R l l') (by fun_prop)
+  rw [hΛ, integral_map (measurable_array_of_uncurry hK).aemeasurable hg'.aestronglyMeasurable]
+  refine (Measure.integral_comp (μ := P) (κ := κ)
+    (f := fun σ => g fun l l' : Fin m => K (σ l) (σ l')) ?_).trans ?_
+  · exact Integrable.of_bound (hm.comp_measurable hpre).aestronglyMeasurable C
+      (ae_of_all _ fun σ => hC _)
+  · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+    exact (measurePreserving_prefixMap (G ω) m).hasLaw.integral_comp
+      (f := fun σ : Fin m → X => g fun l l' => K (σ l) (σ l')) hm.aestronglyMeasurable
 
 /-- **Lemma 2.7 (b) (Panchenko).**  Let `R l l' = K (σ l) (σ l')` for a sample `σ` from the random
 measure `G`.  If `R 0 1 ∈ A` almost surely then, for almost every `ω`, `K x y ∈ A` for

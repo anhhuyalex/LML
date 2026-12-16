@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 
 /-!
 # Finite replica averages of a random tilted counting measure
@@ -42,7 +43,7 @@ theorem integral_pi_count_tilted_smul {E : Type*} [NormedAddCommGroup E] [Normed
       ∑ σ : R → α, (∏ r, Real.exp (f (σ r)) / ∑ b, Real.exp (f b)) • Ψ σ := by
   rw [integral_fintype Integrable.of_finite]
   refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [Measure.real, Measure.pi_singleton, ENNReal.toReal_prod]
+  rw [Measure.real_pi_singleton]
   congr 1
   exact Finset.prod_congr rfl fun r _ => real_count_tilted_singleton f (σ r)
 

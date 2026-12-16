@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
@@ -115,7 +116,7 @@ theorem integral_pi_spinLaw {ι : Type*} [Fintype ι] [DecidableEq ι] {x : ι �
   have := fun i => isProbabilityMeasure_spinLaw (hx i)
   rw [integral_fintype Integrable.of_finite]
   refine Finset.sum_congr rfl fun σ _ => ?_
-  rw [smul_eq_mul, Measure.real, Measure.pi_singleton, ENNReal.toReal_prod]
+  rw [smul_eq_mul, Measure.real_pi_singleton]
   congr 1
   refine Finset.prod_congr rfl fun i _ => ?_
   exact measureReal_spinLaw_singleton (hx i) (σ i)

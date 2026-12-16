@@ -8,8 +8,7 @@ module
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Analysis.Calculus.SmoothSeries
 public import Mathlib.Analysis.SpecialFunctions.Exponential
-public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
-public import Mathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 
 /-!
 # Differentiating a Poisson average in the means
@@ -168,7 +167,7 @@ variable {K : Type*} [Fintype K] {E : Type*} [NormedAddCommGroup E] [NormedSpace
 theorem real_pi_poissonMeasure_singleton (q : K → ℝ≥0) (n : K → ℕ) :
     (Measure.pi fun k => poissonMeasure (q k)).real {n} =
       ∏ k, exp (-q k) * q k ^ n k / (n k)! := by
-  rw [measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
+  rw [Measure.real_pi_singleton]
   exact prod_congr rfl fun k _ => poissonMeasure_real_singleton (q k) (n k)
 
 omit [NormedSpace ℝ E] in
@@ -176,20 +175,14 @@ omit [NormedSpace ℝ E] in
 theorem integrable_pi_poissonMeasure_iff (q : K → ℝ≥0) (F : (K → ℕ) → E) :
     Integrable F (Measure.pi fun k => poissonMeasure (q k)) ↔
       Summable fun n => (∏ k, exp (-q k) * q k ^ n k / (n k)!) * ‖F n‖ := by
-  rw [← Measure.sum_smul_dirac (Measure.pi fun k => poissonMeasure (q k)),
-    integrable_sum_dirac_iff (fun n => measure_ne_top _ _)]
-  refine summable_congr fun n => ?_
-  rw [← real_pi_poissonMeasure_singleton, measureReal_def]
+  simp_rw [integrable_pi_iff_summable, poissonMeasure_real_singleton]
 
 /-- The integral against independent Poisson laws is the series against the product weights. -/
 theorem integral_pi_poissonMeasure_eq_tsum [FiniteDimensional ℝ E] (q : K → ℝ≥0)
     (F : (K → ℕ) → E) :
     ∫ n, F n ∂Measure.pi (fun k => poissonMeasure (q k)) =
       ∑' n, (∏ k, exp (-q k) * q k ^ n k / (n k)!) • F n := by
-  rw [← Measure.sum_smul_dirac (Measure.pi fun k => poissonMeasure (q k)),
-    integral_sum_dirac (fun n => measure_ne_top _ _)]
-  refine tsum_congr fun n => ?_
-  rw [← real_pi_poissonMeasure_singleton, measureReal_def]
+  simp_rw [integral_pi_eq_tsum, poissonMeasure_real_singleton]
 
 
 variable [DecidableEq K] [CompleteSpace E]
