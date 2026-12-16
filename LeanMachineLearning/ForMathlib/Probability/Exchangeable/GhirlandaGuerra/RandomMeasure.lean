@@ -30,8 +30,8 @@ is a Hilbert space and `K` the scalar product, `R` is the Gram matrix of the sam
   samples from `G`.
 * `ProbabilityTheory.integral_map_bind_infinitePi_eq_tsum`: the same average as a series, for a
   countable space.
-* `ProbabilityTheory.ae_ae_ae_mem_of_map_bind`: a property of `R 0 1` that holds almost surely holds
-  for `G ω`-almost all pairs of points, for almost every `ω` (Lemma 2.7 (b)).
+* `ProbabilityTheory.ae_apply_zero_one_mem_iff`: a property of `R 0 1` holds almost surely if and
+  only if it holds for `G ω`-almost all pairs of points, for almost every `ω` (Lemma 2.7 (b)).
 * `ProbabilityTheory.GhirlandaGuerra.ae_ae_measure_ne_zero`: if `R 0 1 ∈ A` with positive
   probability then, for almost every `ω` and `G ω`-almost every `x`, `G ω {y | K x y ∈ A} > 0`
   (Lemma 2.7 (a)).
@@ -146,22 +146,21 @@ theorem ae_symm_of_eq_map_bind [MeasurableEq E] (hK : Measurable (uncurry K))
   refine (ae_map_iff (measurable_array_of_uncurry hK).aemeasurable
     (measurableSet_eq_fun (by fun_prop) (by fun_prop))).2 (ae_of_all _ fun σ => hsymm _ _)
 
-/-- **Lemma 2.7 (b) (Panchenko).**  Let `R l l' = K (σ l) (σ l')` for a sample `σ` from the random
-measure `G`.  If `R 0 1 ∈ A` almost surely then, for almost every `ω`, `K x y ∈ A` for
-`G ω`-almost every `x` and `G ω`-almost every `y`.  The Ghirlanda–Guerra identities are not used. -/
-theorem ae_ae_ae_mem_of_map_bind (hG : Measurable G) (hK : Measurable (uncurry K))
+/-- **Lemma 2.7 (b) (Panchenko), as an equivalence.**  The overlap `R 0 1` is almost surely in `A`
+if and only if, for almost every `ω`, `K x y ∈ A` for `G ω`-almost every `x` and `y`. -/
+theorem ae_apply_zero_one_mem_iff (hG : Measurable G) (hK : Measurable (uncurry K))
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
-      fun σ l l' => K (σ l) (σ l')) {A : Set E} (hAm : MeasurableSet A)
-    (hA : ∀ᵐ R ∂Λ, R 0 1 ∈ A) :
-    ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω, ∀ᵐ y ∂G ω, K x y ∈ A := by
-  rw [hΛ] at hA
-  have h := Measure.ae_ae_of_ae_bind (Measure.measurable_infinitePi_const hG).aemeasurable
-    (ae_of_ae_map (measurable_array_of_uncurry hK).aemeasurable hA)
-  filter_upwards [h] with ω hω
+      fun s l l' => K (s l) (s l')) {A : Set E} (hA : MeasurableSet A) :
+    (∀ᵐ R ∂Λ, R 0 1 ∈ A) ↔ ∀ᵐ ω ∂P, ∀ᵐ x ∂G ω, ∀ᵐ y ∂G ω, K x y ∈ A := by
+  have hm := Measure.measurable_infinitePi_const (ι := ℕ) hG
+  have hA' : MeasurableSet {R : ℕ → ℕ → E | R 0 1 ∈ A} :=
+    (show Measurable fun R : ℕ → ℕ → E => R 0 1 by fun_prop) hA
+  have hA'' := measurable_array_of_uncurry (ι := ℕ) hK hA'
+  rw [hΛ, ae_map_iff (measurable_array_of_uncurry hK).aemeasurable hA']
+  refine (Measure.ae_comp_iff (κ := ⟨_, hm⟩) hA'').trans (eventually_congr (.of_forall fun ω => ?_))
   have hp := measurePreserving_eval_pair_infinitePi (fun _ : ℕ => G ω) zero_ne_one
-  refine Measure.ae_ae_of_ae_prod (p := fun p : X × X => K p.1 p.2 ∈ A) ?_
-  rw [← hp.map_eq]
-  exact (ae_map_iff hp.measurable.aemeasurable (hK hAm)).2 hω
+  rw [← Measure.ae_prod_iff_ae_ae (p := fun p : X × X => K p.1 p.2 ∈ A) (hK hA), ← hp.map_eq]
+  exact (ae_map_iff (p := fun p : X × X => K p.1 p.2 ∈ A) hp.measurable.aemeasurable (hK hA)).symm
 
 /-- **Lemma 2.7 (a) (Panchenko).**  Let `R l l' = K (σ l) (σ l')` for a sample `σ` from the random
 measure `G`, and suppose that the law of `R` satisfies the Ghirlanda–Guerra identities.  If
@@ -230,7 +229,7 @@ theorem GhirlandaGuerra.ae_ae_apply_self_eq (hG : Measurable G) (hK : Continuous
       (Ioi_mem_nhds (sub_lt_self q (by positivity)))
     rw [Measure.map_apply hev measurableSet_Ioi] at this
     exact this.ne'
-  filter_upwards [ae_ae_ae_mem_of_map_bind hG hK.measurable hΛ measurableSet_Iic hle,
+  filter_upwards [(ae_apply_zero_one_mem_iff hG hK.measurable hΛ measurableSet_Iic).1 hle,
     ae_all_iff.2 hge] with ω hω hωge
   have hdiag : ∀ᵐ x ∂G ω, K x x ≤ q := ae_apply_self_mem_of_ae_ae_mem hK isClosed_Iic hω
   filter_upwards [hdiag, ae_all_iff.2 hωge] with x hx hxge
@@ -279,7 +278,7 @@ theorem GhirlandaGuerra.ae_ae_ae_apply_nonneg (hG : Measurable G) (hK : Continuo
   obtain ⟨q, -, hq⟩ :=
     h.exists_isGreatest_support_and_ae_ae_apply_self_eq hG hK hpsd hΛ hC
   have hdiag : Measurable fun x => K x x := hK.measurable.comp (measurable_id.prodMk measurable_id)
-  refine ae_ae_ae_mem_of_map_bind hG hK.measurable hΛ measurableSet_Ici
+  refine (ae_apply_zero_one_mem_iff hG hK.measurable hΛ measurableSet_Ici).1
     (h.ae_nonneg (C := q) ?_ ?_)
   · rw [hΛ, ae_map_iff hR]
     · exact ae_of_all _ fun σ k => hpsd k fun l => σ l

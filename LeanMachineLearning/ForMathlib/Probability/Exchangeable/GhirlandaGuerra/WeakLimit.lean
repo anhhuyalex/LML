@@ -19,16 +19,16 @@ public import Mathlib.MeasureTheory.Measure.FiniteMeasureProd
 * `ProbabilityTheory.GhirlandaGuerra.of_tendsto`: the identities hold for weak limits.
 * `ProbabilityTheory.GhirlandaGuerra.congr_offDiag`: they only depend on the entries off the
   diagonal.
+* `ProbabilityTheory.exists_kernel_map_inner_offDiag_eq`: off the diagonal, an exchangeable positive
+  semidefinite array is the array of scalar products of a sample from a random measure.
 * `ProbabilityTheory.GhirlandaGuerra.ae_min_le_of_exchangeable`,
-  `ProbabilityTheory.GhirlandaGuerra.eq_of_exchangeable`: Theorems 2.14 and 2.13 for exchangeable
-  positive semidefinite arrays, without a random measure in the statement.
-* `ProbabilityTheory.exists_tendsto_ghirlandaGuerra`: if the laws of `R 0 1` converge, then so do
-  the laws of the arrays (Remark 2.1).
+  `ProbabilityTheory.GhirlandaGuerra.ae_mem_Icc_of_exchangeable`,
+  `ProbabilityTheory.GhirlandaGuerra.eq_of_exchangeable`: Theorems 2.14, 2.16 and 2.13 for
+  exchangeable positive semidefinite arrays, without a random measure in the statement.
 
 ## References
 
-* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 2.4, Theorem 2.17 and
-  Remark 2.1.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 2.4.
 -/
 
 @[expose] public section
@@ -135,60 +135,123 @@ theorem GhirlandaGuerra.congr_offDiag (h : GhirlandaGuerra μ)
 
 end OffDiagonal
 
-section Exchangeable
+section Representation
 
-variable {μ ν : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [MeasurableSpace H]
+  [BorelSpace H] [SecondCountableTopology H]
 
-/-- **Theorem 2.14 (Panchenko) for exchangeable arrays.**  Let `μ` be the law of an exchangeable
-positive semidefinite array whose diagonal is bounded above.  If `μ` satisfies the Ghirlanda–Guerra
-identities, then the array is almost surely ultrametric.  By the Dovbysh–Sudakov theorem the entries
-off the diagonal are the scalar products of a sample from a random measure on a Hilbert space. -/
-theorem GhirlandaGuerra.ae_min_le_of_exchangeable (h : GhirlandaGuerra μ)
+/-- **The Dovbysh–Sudakov theorem off the diagonal.**  Let `μ` be the law of an exchangeable
+positive semidefinite array whose diagonal is at most `C`. Then the entries off the diagonal have
+the law of the scalar products of an i.i.d. sample from a random measure `G` on the ball of radius
+`√C` of a separable Hilbert space `H` that contains a copy of `L²(0, 1)`. -/
+theorem exists_kernel_map_inner_offDiag_eq {μ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure μ]
+    (L : Lp ℝ 2 (volume : Measure I) →ₗᵢ[ℝ] H)
     (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite → μ.map (fun R l l' => R (e l) (e l')) = μ)
     (hpsd : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef) {C : ℝ} (hC : ∀ᵐ R ∂μ, R 0 0 ≤ C) :
-    ∀ᵐ R ∂μ, ∀ l₁ l₂ l₃, l₁ ≠ l₂ → l₁ ≠ l₃ → l₂ ≠ l₃ → min (R l₁ l₃) (R l₂ l₃) ≤ R l₁ l₂ := by
-  borelize ↥(Lp ℝ 2 (volume : Measure I))
-  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
-  obtain ⟨η, hη, ha, hηB, hid⟩ := exists_dovbysh_sudakov_measure_of_diag (P := μ)
-    LinearIsometry.id (R := id) (fun l l' => by fun_prop)
+    ∃ G : Kernel I H, IsMarkovKernel G ∧ (∀ᵐ w, ∀ᵐ s ∂G w, ‖s‖ ^ 2 ≤ C) ∧
+      (((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => G w).map
+        fun s l l' => ⟪s l, s l'⟫).map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2) =
+      μ.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+  obtain ⟨η, hη, ha, hηC, hid⟩ := exists_dovbysh_sudakov_measure_of_diag (P := μ)
+    L (R := id) (fun l l' => by fun_prop)
     (fun J => hpsd.mono fun R hR => hR.submatrix Subtype.val)
     (fun e he => MeasurePreserving.identDistrib ⟨by fun_prop, hexch e he⟩)
     measurableSet_Iic hC
   have hmap := hid.map_eq
   rw [show id = fun R : ℕ → ℕ → ℝ => R from rfl, Measure.map_id'] at hmap
-  -- the random measure on the Hilbert space
-  let K : Lp ℝ 2 (volume : Measure I) × ℝ → Lp ℝ 2 (volume : Measure I) × ℝ → ℝ :=
-    fun x y => ⟪x.1, y.1⟫
-  have hK : Measurable (uncurry K) := by fun_prop
-  obtain ⟨Λ, hΛ⟩ : ∃ Λ, Λ = ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ =>
-    η w).map fun x l l' => K (x l) (x l') := ⟨_, rfl⟩
+  have hfst : Measurable (Prod.fst : H × ℝ → H) := measurable_fst
   have hoff : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
     fun_prop
-  have hoffΛ : μ.map (fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2) =
-      Λ.map fun R (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
-    rw [hmap, hΛ, Measure.map_map hoff measurable_gramArray,
-      Measure.map_map hoff (measurable_array_of_uncurry hK)]
+  have hfsts : Measurable fun (x : ℕ → H × ℝ) l => (x l).1 := by fun_prop
+  have harr : Measurable fun (s : ℕ → H) l l' => ⟪s l, s l'⟫ := by fun_prop
+  refine ⟨η.map Prod.fst, Kernel.IsMarkovKernel.map η hfst, ?_, ?_⟩
+  · filter_upwards [hηC] with w hw
+    rw [Kernel.map_apply _ hfst]
+    refine (ae_map_iff hfst.aemeasurable (measurableSet_le (by fun_prop) measurable_const)).2 ?_
+    filter_upwards [hw, ha w] with q hq hq'
+    have : ‖q.1‖ ^ 2 + q.2 ≤ C := hq
+    linarith
+  · have hG : (volume : Measure I).bind (fun w => Measure.infinitePi fun _ : ℕ =>
+        η.map Prod.fst w) = ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ =>
+          η w).map fun x l => (x l).1 := by
+      rw [Measure.map_bind (Measure.measurable_infinitePi_const η.measurable).aemeasurable
+        hfsts.aemeasurable]
+      refine congrArg _ (funext fun w => ?_)
+      rw [Kernel.map_apply _ hfst]
+      exact (Measure.infinitePi_map_pi (fun _ => η w) fun _ => hfst).symm
+    rw [hG, Measure.map_map harr hfsts, hmap, Measure.map_map hoff
+      (harr.comp hfsts), Measure.map_map hoff measurable_gramArray]
     congr 1
     funext x p
-    simp [K, p.2]
-  have hu := (h.congr_offDiag hoffΛ).ae_min_le η.measurable hK
-    (fun k x => Matrix.posSemidef_gram ℝ fun i => (x i).1) hΛ (C := C) (by
-      filter_upwards [hηB] with w hw
-      filter_upwards [hw, ha w] with q hq hq'
-      have : ‖q.1‖ ^ 2 + q.2 ≤ C := hq
-      simp only [K, real_inner_self_eq_norm_sq]
-      linarith)
-  -- transfer the inequality
-  let U : Set ({p : ℕ × ℕ // p.1 ≠ p.2} → ℝ) := {x | ∀ l₁ l₂ l₃, ∀ (h12 : l₁ ≠ l₂) (h13 : l₁ ≠ l₃)
-    (h23 : l₂ ≠ l₃), min (x ⟨(l₁, l₃), h13⟩) (x ⟨(l₂, l₃), h23⟩) ≤ x ⟨(l₁, l₂), h12⟩}
-  have hU : MeasurableSet U := by
-    simp only [U, Set.ofPred_forall]
+    simp [p.2]
+
+end Representation
+
+section Exchangeable
+
+variable {μ ν : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+
+/-- A property of the entries off the diagonal holds almost surely for an exchangeable positive
+semidefinite array with the Ghirlanda–Guerra identities and a bounded diagonal, if it holds for the
+samples from random measures on balls of a Hilbert space whose arrays satisfy the identities. -/
+private theorem GhirlandaGuerra.ae_offDiag_of_forall_kernel (h : GhirlandaGuerra μ)
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite → μ.map (fun R l l' => R (e l) (e l')) = μ)
+    (hpsd : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef) {C : ℝ} (hC : ∀ᵐ R ∂μ, R 0 0 ≤ C)
+    {p : ({p : ℕ × ℕ // p.1 ≠ p.2} → ℝ) → Prop} (hp : MeasurableSet {x | p x})
+    (hH : ∀ [MeasurableSpace (Lp ℝ 2 (volume : Measure I))]
+      [BorelSpace (Lp ℝ 2 (volume : Measure I))] [SecondCountableTopology
+        (Lp ℝ 2 (volume : Measure I))] (G : Kernel I (Lp ℝ 2 (volume : Measure I)))
+      [IsMarkovKernel G] (Λ : Measure (ℕ → ℕ → ℝ)),
+      Λ = ((volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ => G w).map
+        (fun x l l' => ⟪x l, x l'⟫) → GhirlandaGuerra Λ →
+      (∀ᵐ w, ∀ᵐ x ∂G w, ‖x‖ ^ 2 ≤ C) → ∀ᵐ R ∂Λ, p fun q => R q.1.1 q.1.2) :
+    ∀ᵐ R ∂μ, p fun q => R q.1.1 q.1.2 := by
+  borelize ↥(Lp ℝ 2 (volume : Measure I))
+  have : Fact ((2 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.ofNat_ne_top⟩
+  obtain ⟨G, hG, hGC, hoff⟩ := exists_kernel_map_inner_offDiag_eq
+    (LinearIsometry.id : Lp ℝ 2 (volume : Measure I) →ₗᵢ[ℝ] _) hexch hpsd hC
+  have hoffm : Measurable fun (R : ℕ → ℕ → ℝ) (p : {p : ℕ × ℕ // p.1 ≠ p.2}) => R p.1.1 p.1.2 := by
+    fun_prop
+  have h1 := (ae_map_iff hoffm.aemeasurable hp).2
+    (hH G _ rfl (h.congr_offDiag hoff.symm) hGC)
+  rw [hoff] at h1
+  exact (ae_map_iff hoffm.aemeasurable hp).1 h1
+
+/-- **Theorem 2.14 (Panchenko) for exchangeable arrays.**  Let `μ` be the law of an exchangeable
+positive semidefinite array whose diagonal is bounded above.  If `μ` satisfies the Ghirlanda–Guerra
+identities, then the array is almost surely ultrametric. -/
+theorem GhirlandaGuerra.ae_min_le_of_exchangeable (h : GhirlandaGuerra μ)
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite → μ.map (fun R l l' => R (e l) (e l')) = μ)
+    (hpsd : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef) {C : ℝ} (hC : ∀ᵐ R ∂μ, R 0 0 ≤ C) :
+    ∀ᵐ R ∂μ, ∀ l₁ l₂ l₃, l₁ ≠ l₂ → l₁ ≠ l₃ → l₂ ≠ l₃ → min (R l₁ l₃) (R l₂ l₃) ≤ R l₁ l₂ := by
+  refine h.ae_offDiag_of_forall_kernel hexch hpsd hC (p := fun x => ∀ l₁ l₂ l₃, ∀ (h12 : l₁ ≠ l₂)
+    (h13 : l₁ ≠ l₃) (h23 : l₂ ≠ l₃), min (x ⟨(l₁, l₃), h13⟩) (x ⟨(l₂, l₃), h23⟩) ≤
+      x ⟨(l₁, l₂), h12⟩) ?_ fun G _ Λ hΛ hGG hGC => ?_
+  · simp only [Set.ofPred_forall]
     exact .iInter fun _ => .iInter fun _ => .iInter fun _ => .iInter fun _ => .iInter fun _ =>
       .iInter fun _ => measurableSet_le (by fun_prop) (by fun_prop)
-  have h1 := (ae_map_iff hoff.aemeasurable (p := (· ∈ U)) hU).2 (show ∀ᵐ R ∂Λ,
-    (fun p : {p : ℕ × ℕ // p.1 ≠ p.2} => R p.1.1 p.1.2) ∈ U from hu)
-  rw [← hoffΛ] at h1
-  exact (ae_map_iff hoff.aemeasurable (p := (· ∈ U)) hU).1 h1
+  · exact hGG.ae_min_inner_le G.measurable hΛ
+      (hGC.mono fun w hw => hw.mono fun x hx => Real.le_sqrt_of_sq_le hx)
+
+/-- **Talagrand's positivity principle for exchangeable arrays** (Panchenko, Theorem 2.16).  In the
+situation of `GhirlandaGuerra.ae_min_le_of_exchangeable` the entries off the diagonal are almost
+surely in `[0, C]`. -/
+theorem GhirlandaGuerra.ae_mem_Icc_of_exchangeable (h : GhirlandaGuerra μ)
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite → μ.map (fun R l l' => R (e l) (e l')) = μ)
+    (hpsd : ∀ᵐ R ∂μ, (Matrix.of R).PosSemidef) {C : ℝ} (hC : ∀ᵐ R ∂μ, R 0 0 ≤ C) :
+    ∀ᵐ R ∂μ, R 0 1 ∈ Set.Icc 0 C := by
+  have hm : Measurable fun x : {p : ℕ × ℕ // p.1 ≠ p.2} → ℝ => x ⟨(0, 1), zero_ne_one⟩ := by
+    fun_prop
+  refine h.ae_offDiag_of_forall_kernel hexch hpsd hC
+    (p := fun x => x ⟨(0, 1), zero_ne_one⟩ ∈ Set.Icc 0 C) (hm measurableSet_Icc)
+      fun G _ Λ hΛ hGG hGC => ?_
+  refine (ae_apply_zero_one_mem_iff (K := fun x y => ⟪x, y⟫) G.measurable (by fun_prop) hΛ
+    measurableSet_Icc).2 ?_
+  filter_upwards [hGG.ae_ae_ae_inner_nonneg G.measurable hΛ
+    (hGC.mono fun w hw => hw.mono fun x hx => Real.le_sqrt_of_sq_le hx), hGC] with w h1 h2
+  filter_upwards [h1, h2] with x hx hx'
+  filter_upwards [hx, h2] with y hy hy'
+  exact ⟨hy, by linarith [real_inner_le_norm x y, two_mul_le_add_sq ‖x‖ ‖y‖]⟩
 
 /-- **Theorem 2.13 (Panchenko) for exchangeable arrays.**  The law of an exchangeable positive
 semidefinite array with constant diagonal `q` that satisfies the Ghirlanda–Guerra identities is
@@ -209,54 +272,5 @@ theorem GhirlandaGuerra.eq_of_exchangeable (hμ : GhirlandaGuerra μ) (hν : Ghi
     map_offDiag_map_eq_of_ae_apply_self_eq hqν]
 
 end Exchangeable
-
-section Compactness
-
-/-- **Convergence of the array from convergence of one overlap** (Panchenko, Remark 2.1).  Let `Γ n`
-be laws of exchangeable positive semidefinite arrays with constant diagonal `q` that satisfy the
-Ghirlanda–Guerra identities.  If the laws of `R 0 1` converge weakly to `ζ`, then the laws `Γ n`
-converge weakly, and the limit has the same properties and gives `R 0 1` the law `ζ`. -/
-theorem exists_tendsto_ghirlandaGuerra {Γ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)}
-    (hGG : ∀ n, GhirlandaGuerra (Γ n : Measure (ℕ → ℕ → ℝ)))
-    (hexch : ∀ (n : ℕ) (e : Equiv.Perm ℕ), {l | e l ≠ l}.Finite →
-      (Γ n : Measure (ℕ → ℕ → ℝ)).map (fun R l l' => R (e l) (e l')) = Γ n)
-    (hpsd : ∀ n, ∀ᵐ R ∂(Γ n : Measure (ℕ → ℕ → ℝ)), (Matrix.of R).PosSemidef) {q : ℝ}
-    (hdiag : ∀ n, ∀ᵐ R ∂(Γ n : Measure (ℕ → ℕ → ℝ)), ∀ l, R l l = q) {ζ : ProbabilityMeasure ℝ}
-    (hζ : Tendsto (fun n => (Γ n).map fun R => R 0 1) atTop (𝓝 ζ)) :
-    ∃ Γ' : ProbabilityMeasure (ℕ → ℕ → ℝ), Tendsto Γ atTop (𝓝 Γ') ∧
-      GhirlandaGuerra (Γ' : Measure (ℕ → ℕ → ℝ)) ∧
-      (∀ e : ℕ → ℕ, Injective e →
-        (Γ' : Measure (ℕ → ℕ → ℝ)).map (fun R l l' => R (e l) (e l')) = Γ') ∧
-      (∀ᵐ R ∂(Γ' : Measure (ℕ → ℕ → ℝ)), (Matrix.of R).PosSemidef) ∧
-      (∀ᵐ R ∂(Γ' : Measure (ℕ → ℕ → ℝ)), ∀ l, R l l = q) ∧
-      (Γ' : Measure (ℕ → ℕ → ℝ)).map (fun R => R 0 1) = ζ := by
-  -- every subsequence has a further subsequence with a limit that has the listed properties
-  have key : ∀ ψ : ℕ → ℕ, StrictMono ψ → ∃ (φ : ℕ → ℕ) (ν : ProbabilityMeasure (ℕ → ℕ → ℝ)),
-      StrictMono φ ∧ Tendsto (Γ ∘ ψ ∘ φ) atTop (𝓝 ν) ∧
-      GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ)) ∧ (∀ e : ℕ → ℕ, Injective e →
-        (ν : Measure (ℕ → ℕ → ℝ)).map (fun R l l' => R (e l) (e l')) = ν) ∧
-      (∀ᵐ R ∂(ν : Measure (ℕ → ℕ → ℝ)), (Matrix.of R).PosSemidef) ∧
-      (∀ᵐ R ∂(ν : Measure (ℕ → ℕ → ℝ)), ∀ l, R l l = q) ∧
-      (ν : Measure (ℕ → ℕ → ℝ)).map (fun R => R 0 1) = ζ := fun ψ hψ => by
-    obtain ⟨φ, ν, hφ, hlim, hK, he⟩ := exists_tendsto_exchangeable_arrays
-      (K := {A : ℕ → ℕ → ℝ | (Matrix.of A).PosSemidef ∧ ∀ l, A l l ∈ ({q} : Set ℝ)})
-      (Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {q}) fun _ =>
-        isCompact_singleton) (Γ ∘ ψ) (fun n => (hpsd (ψ n)).and (hdiag (ψ n)))
-      (fun n => hexch (ψ n))
-    refine ⟨φ, ν, hφ, hlim, .of_tendsto (fun n => hGG (ψ (φ n))) hlim, he,
-      hK.mono fun R hR => hR.1, hK.mono fun R hR => hR.2, ?_⟩
-    have h1 := ((ProbabilityMeasure.continuous_map (f := fun R : ℕ → ℕ → ℝ => R 0 1)
-      (by fun_prop)).tendsto ν).comp hlim
-    exact congrArg ProbabilityMeasure.toMeasure
-      (tendsto_nhds_unique h1 (hζ.comp (hψ.comp hφ).tendsto_atTop))
-  obtain ⟨φ, ν, -, -, h1, h2, h3, h4, h5⟩ := key id strictMono_id
-  refine ⟨ν, tendsto_of_subseq_tendsto fun ns hns => ?_, h1, h2, h3, h4, h5⟩
-  obtain ⟨ψ, hψ, hψ'⟩ := strictMono_subseq_of_tendsto_atTop hns
-  obtain ⟨φ', ν', -, hlim, h1', h2', h3', h4', h5'⟩ := key _ hψ'
-  have : ν' = ν := ProbabilityMeasure.toMeasure_injective (h1'.eq_of_exchangeable h1
-    (fun e _ => h2' e e.injective) (fun e _ => h2 e e.injective) h3' h3 h4' h4 (h5'.trans h5.symm))
-  exact ⟨ψ ∘ φ', this ▸ hlim⟩
-
-end Compactness
 
 end ProbabilityTheory
