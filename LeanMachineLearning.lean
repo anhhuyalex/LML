@@ -191,6 +191,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductCentering
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.FiniteProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.CholeskyInfinite
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
@@ -352,6 +353,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Count
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Instances
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.MatrixInverse
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
@@ -1677,6 +1679,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Model.SiteSy
 public import LeanMachineLearning.SpinGlasses.WignerMatrix.CavityMethod
 public import LeanMachineLearning.SpinGlasses.WignerMatrix.GOEReplicaAverage
 public import LeanMachineLearning.SpinGlasses.WignerMatrix.ReplicaSymmetricGOE
+public import LeanMachineLearning.SpinGlasses.WignerMatrix.SemicircleConvergence
 public import LeanMachineLearning.SpinGlasses.WignerMatrix.SemicircleLaw
 public import LeanMachineLearning.SpinGlasses.WignerMatrix.SemicircleResolvent
 public import LeanMachineLearning.Tactic.EqLift

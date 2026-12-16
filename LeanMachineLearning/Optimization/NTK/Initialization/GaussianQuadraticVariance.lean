@@ -138,14 +138,8 @@ theorem integral_quadForm_sq_stdGaussian (C : Matrix ι ι ℝ) :
     exact (memLp_eval_pi a (h4 a)).fun_mul (memLp_eval_pi b (h4 b))
   have hQ2 : MemLp Q 2 (Measure.pi ν) := memLp_finsetSum _ fun a _ =>
     memLp_finsetSum _ fun b _ => (hprod a b).const_mul _
-  have hmean : ∫ x, Q x ∂(Measure.pi ν) = C.trace := by
-    have hi : ∀ a b : ι, Integrable (fun x : ι → ℝ => C a b * (x a * x b)) (Measure.pi ν) :=
-      fun a b => ((hprod a b).integrable (by norm_num)).const_mul _
-    simp only [hQ]
-    rw [integral_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => hi a b, Matrix.trace]
-    refine Finset.sum_congr rfl fun a _ => ?_
-    rw [integral_finsetSum _ fun b _ => hi a b]
-    simp [integral_const_mul, integral_mul_eval_pi h1 h2, Matrix.diag]
+  have hmean : ∫ x, Q x ∂(Measure.pi ν) = C.trace :=
+    integral_quadForm_eq_trace_pi h1 h2 (fun i => (h4 i).mono_exponent (by norm_num)) C
   have hsub : ∀ x : ι → ℝ, ∑ p : ι × ι, C p.1 p.2 * (x p.1 * x p.2 - if p.1 = p.2 then 1 else 0) =
       Q x - C.trace := fun x => by
     simp only [mul_sub, Finset.sum_sub_distrib, hQ, Fintype.sum_prod_type, mul_ite, mul_one,
@@ -197,29 +191,17 @@ theorem integral_traceForm_gaussianInit (n p : ℕ) (B : Matrix (Fin n) (Fin n) 
     ∫ W : Fin n → Fin p → ℝ, ∑ i, ∑ j, B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j)
         ∂(Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1) =
       B.trace * A.trace := by
-  have hexp : ∀ (W : Fin n → Fin p → ℝ) (i j : Fin n),
-      B i j * ((Matrix.of W * A * (Matrix.of W)ᵀ) i j) =
-        ∑ k, ∑ l, (B i j * A k l) * (W i k * W j l) := by
-    intro W i j
-    simp only [Matrix.mul_apply, Matrix.of_apply, Matrix.transpose_apply, Finset.mul_sum,
-      Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => ?_
-    ring
-  simp_rw [hexp]
-  have hint : ∀ i j k l, Integrable (fun W : Fin n → Fin p → ℝ =>
-      (B i j * A k l) * (W i k * W j l))
-      (Measure.pi fun _ : Fin n => Measure.pi fun _ : Fin p => gaussianReal 0 1) :=
-    fun i j k l => (integrable_entry_mul_entry i j k l).const_mul _
-  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ =>
-    integrable_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ => hint i j k l]
-  simp_rw [integral_finsetSum _ fun j _ => integrable_finsetSum _ fun k _ =>
-    integrable_finsetSum _ fun l _ => hint _ j k l]
-  simp_rw [integral_finsetSum _ fun k _ => integrable_finsetSum _ fun l _ => hint _ _ k l]
-  simp_rw [integral_finsetSum _ fun l _ => hint _ _ _ l]
-  simp_rw [integral_const_mul, integral_gaussianInit_entry_mul_entry]
-  simp only [Matrix.trace, Matrix.diag, mul_ite, mul_one, mul_zero, ite_and]
-  simp [Finset.sum_ite_eq, Finset.sum_mul_sum]
+  set C : Matrix (Fin n × Fin p) (Fin n × Fin p) ℝ :=
+    Matrix.of fun x y => B x.1 y.1 * A x.2 y.2 with hC
+  simp_rw [traceForm_eq_sum_coord]
+  have h := integral_quadForm_eq_trace_pi (ν := fun _ : Fin n × Fin p => gaussianReal 0 1)
+    (fun _ => by simp) (fun _ => integral_sq_gaussianReal_zero_one)
+    (fun _ => memLp_id_gaussianReal' 2 (by simp)) C
+  rw [← map_gaussianInit_pairIndex,
+    integral_map measurable_uncurry.aemeasurable (by fun_prop)] at h
+  refine h.trans ?_
+  simp only [hC, Matrix.trace, Matrix.diag, Matrix.of_apply, Fintype.sum_prod_type,
+    Finset.sum_mul_sum]
 
 /-- **Second moment of the Gaussian trace form.**
 `E[(∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ)²] = (tr B tr A)² + (∑ Bᵢⱼ Bⱼᵢ)(∑ Aₖₗ Aₗₖ) + ‖B‖_F² ‖A‖_F²`. -/

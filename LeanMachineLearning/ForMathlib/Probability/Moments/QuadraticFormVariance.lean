@@ -54,6 +54,21 @@ theorem integral_mul_eval_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i, ∫
   · refine Finset.prod_eq_zero (Finset.mem_univ i) ?_
     simp [h, h1 i]
 
+omit [DecidableEq ι] in
+/-- **The mean of a quadratic form** in independent centred unit-variance coordinates is the trace
+of its matrix. -/
+theorem integral_quadForm_eq_trace_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0)
+    (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1) (hL2 : ∀ i, MemLp (fun y => y) 2 (ν i))
+    (C : Matrix ι ι ℝ) :
+    ∫ x : ι → ℝ, ∑ i, ∑ j, C i j * (x i * x j) ∂(Measure.pi ν) = C.trace := by
+  classical
+  have hi : ∀ i j, Integrable (fun x : ι → ℝ => C i j * (x i * x j)) (Measure.pi ν) := fun i j =>
+    ((memLp_eval_pi i (hL2 i)).integrable_mul (memLp_eval_pi j (hL2 j))).const_mul _
+  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hi i j, Matrix.trace]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [integral_finsetSum _ fun j _ => hi i j]
+  simp [integral_const_mul, integral_mul_eval_pi h1 h2, Matrix.diag]
+
 /-- **The four-point function of independent centred unit-variance coordinates.** -/
 theorem integral_mul_four_eval_pi (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1)
     (i j k l : ι) :

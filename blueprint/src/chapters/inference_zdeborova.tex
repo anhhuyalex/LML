@@ -3043,13 +3043,13 @@ Divide by $\|x\|$ when $x\ne0$; the case $x=0$ is clear.
         Matrix.IsHermitian.im_star_dotProduct_inv_mulVec, Matrix.IsHermitian.im_inv_apply_self,
         Matrix.IsHermitian.sum_norm_sq_inv_mulVec_le, Matrix.IsHermitian.sum_norm_sq_inv_apply_le,
         Matrix.IsHermitian.norm_inv_apply_self_le, Matrix.IsHermitian.sum_norm_sq_inv_le,
-        Matrix.IsHermitian.im_trace_inv_nonneg}
+        Matrix.IsHermitian.im_trace_inv_nonneg, Matrix.IsHermitian.le_im_add_ofReal_mul_trace_inv}
   \leanok
 \zksource{Chapter 3, Section~3.3}
 Let $A$ be an $N\times N$ Hermitian matrix, $\eta=\operatorname{Im}z\ne0$ and $R=(A-z)^{-1}$. Then $A-z$ is invertible,
 \[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2,\quad\|Rv\|\le\frac{\|v\|}{|\eta|},\quad|R_{kk}|\le\frac1{|\eta|},\quad
 \sum_{i}|R_{ik}|^2\le\frac1{\eta^2},\quad\sum_{i,k}|R_{ik}|^2\le\frac{N}{\eta^2},\]
-and $\operatorname{Im}\operatorname{Tr}R\ge0$ when $\eta>0$.
+and $\operatorname{Im}\operatorname{Tr}R\ge0$ when $\eta>0$, so that $\operatorname{Im}(z+c\operatorname{Tr}R)\ge\eta$ for every $c\ge0$.
 \end{proposition}
 \begin{proof}
   \leanok
@@ -3068,13 +3068,15 @@ shows $\operatorname{Im}R_{kk}=\eta\sum_i|R_{ik}|^2\ge0$, so that
 \end{proof}
 
 \begin{lemma}[The corner entry of a bordered inverse]\label{lem:inference-zk:bordered-inverse}
-  \lean{Matrix.det_fromBlocks_replicate, Matrix.inv_fromBlocks_replicate_apply_inr,
+  \lean{Matrix.det_fromBlocks_replicate, Matrix.inv_fromBlocks_replicate,
+        Matrix.inv_fromBlocks_replicate_apply_inr, Matrix.trace_inv_fromBlocks_replicate,
         Matrix.inv_fromBlocks_replicate_apply_inr_eq_div}
   \leanok
 \zksource{Chapter 3, Section~3.3, ``the formula for computing inverse of matrices via their matrix of cofactors''}
 Let $A$ be invertible over a field, $b,c$ vectors, $d$ a scalar with $s=d-c^{\top}A^{-1}b\ne0$, and
 $M=\begin{pmatrix}A&b\\c^{\top}&d\end{pmatrix}$. Then $\det M=s\det A$, and the last diagonal entry of $M^{-1}$ is
 \[(M^{-1})_{N+1,N+1}=s^{-1}=\frac{\det A}{\det M}.\]
+Moreover $\operatorname{Tr}M^{-1}=\operatorname{Tr}A^{-1}+(1+c^{\top}A^{-2}b)/s$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -3085,12 +3087,41 @@ the bottom right block of $M^{-1}$ as $s^{-1}$:
 \[(M^{-1})_{N+1,N+1}=s^{-1}.\]
 \emph{Step 3 (cofactor form).} Combine Steps~1 and~2:
 \[s^{-1}=\det A/\det M.\]
+\emph{Step 4 (trace).} The top left block of $M^{-1}$ is $A^{-1}+A^{-1}bs^{-1}c^{\top}A^{-1}$, so by cyclicity of the trace
+\[\operatorname{Tr}M^{-1}=\operatorname{Tr}A^{-1}+s^{-1}\,c^{\top}A^{-2}b+s^{-1}.\]
+\end{proof}
+
+\begin{lemma}[Removing a row and a column of a Hermitian matrix]\label{lem:inference-zk:bordered-resolvent}
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse}
+  \lean{Matrix.IsHermitian.sum_norm_sq_inv_conj_mulVec, Matrix.IsHermitian.im_bordered_schur,
+        Matrix.IsHermitian.le_norm_bordered_schur, Matrix.IsHermitian.fromBlocks_sub_smul_one,
+        Matrix.IsHermitian.inv_fromBlocks_sub_smul_one_apply_inr,
+        Matrix.IsHermitian.norm_trace_inv_fromBlocks_sub_le}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $A$ be Hermitian, $a$ a real vector, $d$ real, $A'=\begin{pmatrix}A&a\\a^{\top}&d\end{pmatrix}$, $\eta=\operatorname{Im}z>0$,
+$R=(A-z)^{-1}$ and $X=d-z-a^{\top}Ra$. Then $|X|\ge\eta\,(1+\|Ra\|^2)$, the last diagonal entry of $(A'-z)^{-1}$ is $X^{-1}$, and
+\[\big|\operatorname{Tr}(A'-z)^{-1}-\operatorname{Tr}R\big|\le\frac1\eta,\]
+whatever the size of $A$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse}
+\emph{Step 1 (imaginary part).} Since $a$ is real, the Ward identity gives
+\[-\operatorname{Im}X=\eta\,(1+\|Ra\|^2),\]
+so $X\ne0$ and Lemma~\ref{lem:inference-zk:bordered-inverse} gives the entry and
+\[\operatorname{Tr}(A'-z)^{-1}-\operatorname{Tr}R=(1+a^{\top}R^2a)/X.\]
+\emph{Step 2 (normality).} $R^{\ast}=(A-\bar z)^{-1}$, and the Ward identity at $z$ and at $\bar z$ shows $\|R^{\ast}a\|=\|Ra\|$, so
+\[|a^{\top}R^2a|=|\langle R^{\ast}a,Ra\rangle|\le\|Ra\|^2.\]
+\emph{Step 3 (conclude).} Combine Steps~1 and~2:
+\[\big|(1+a^{\top}R^2a)/X\big|\le\frac{1+\|Ra\|^2}{\eta\,(1+\|Ra\|^2)}=\frac1\eta.\]
 \end{proof}
 
 \begin{theorem}[Variance of a quadratic form in independent coordinates]\label{thm:inference-zk:quadratic-form-variance}
   \lean{ProbabilityTheory.memLp_eval_pi, ProbabilityTheory.integral_mul_eval_pi,
-        ProbabilityTheory.integral_mul_four_eval_pi, ProbabilityTheory.integrable_mul_four_eval_pi,
+        ProbabilityTheory.integral_mul_four_eval_pi, ProbabilityTheory.integrable_mul_four_eval_pi, ProbabilityTheory.integral_quadForm_eq_trace_pi,
         ProbabilityTheory.integral_sq_quadForm_sub_trace_eq_pi, ProbabilityTheory.integral_sq_quadForm_sub_trace_le_pi,
+        ProbabilityTheory.memLp_quadForm_pi, ProbabilityTheory.integral_norm_sq_quadForm_sub_trace_le_pi,
         NTK.integral_coord_four, NTK.integral_quadForm_sq_stdGaussian}
   \leanok
 \zksource{Chapter 3, Section~3.3}
@@ -3098,7 +3129,8 @@ Let $x_1,\dots,x_N$ be independent with $\mathbb Ex_i=0$, $\mathbb Ex_i^2=1$ and
 matrix. Then
 \[\mathbb E\Big(\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij})\Big)^2=\sum_{i,j}C_{ij}(C_{ij}+C_{ji})+\sum_i(\mu_i-3)C_{ii}^2,\]
 and if $\mu_i\le3+\kappa$ with $\kappa\ge0$ the right side is at most $(2+\kappa)\sum_{i,j}C_{ij}^2$. No Gaussianity is used;
-for standard Gaussian coordinates, $\mu_i=3$.
+for standard Gaussian coordinates, $\mu_i=3$. The same bound, with $|C_{ij}|^2$, holds for a complex matrix $C$ and the
+squared modulus of the form.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3110,6 +3142,9 @@ its mean, and a coordinate appearing once gives $0$. Hence
 and summing over $i,j,k,l$ gives the identity.
 \emph{Step 3 (bound).} By $2C_{ij}C_{ji}\le C_{ij}^2+C_{ji}^2$ and $C_{ii}^2\le\sum_jC_{ij}^2$,
 \[\sum_{i,j}C_{ij}(C_{ij}+C_{ji})+\sum_i(\mu_i-3)C_{ii}^2\le(2+\kappa)\sum_{i,j}C_{ij}^2.\]
+\emph{Step 4 (complex coefficients).} The squared modulus is the sum of the squares of the forms of $\operatorname{Re}C$ and
+$\operatorname{Im}C$, so Step~3 applied twice gives
+\[\mathbb E\,\Big|\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij})\Big|^2\le(2+\kappa)\sum_{i,j}|C_{ij}|^2.\]
 \end{proof}
 
 \begin{lemma}[Comparing reciprocals in mean]\label{lem:inference-zk:reciprocal-mean}
@@ -3127,9 +3162,9 @@ Let $X,Y$ take values in a normed division ring with $\|X\|,\|Y\|\ge\eta>0$ almo
 \end{proof}
 
 \begin{theorem}[The cavity estimate]\label{thm:inference-zk:cavity-estimate}
-  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse,
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-resolvent,
         thm:inference-zk:quadratic-form-variance, lem:inference-zk:reciprocal-mean}
-  \lean{SpinGlasses.inv_fromBlocks_sub_smul_one_apply_inr, SpinGlasses.integral_norm_cavity_resolvent_sub_le,
+  \lean{SpinGlasses.integral_norm_cavity_resolvent_sub_le,
         SpinGlasses.integral_norm_cavity_resolvent_sub_le_wigner}
   \leanok
 \zksource{Chapter 3, Section~3.3}
@@ -3142,17 +3177,16 @@ At the Wigner scaling $\sigma^2=1/N$ the right side is at most $\eta^{-2}\big(|d
 \end{theorem}
 \begin{proof}
   \leanok
-  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse,
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-resolvent,
         thm:inference-zk:quadratic-form-variance, lem:inference-zk:reciprocal-mean}
-\emph{Step 1 (the entry).} Put $X=d-z-a^{\top}Ra$. Since $a$ is real, Proposition~\ref{prop:inference-zk:resolvent-bounds}
-gives $\operatorname{Im}(a^{\top}Ra)\ge0$, so
-\[|X|\ge-\operatorname{Im}X\ge\eta.\]
-In particular $X\ne0$ and Lemma~\ref{lem:inference-zk:bordered-inverse} applies to $A'-z$: the entry is $X^{-1}$.
+\emph{Step 1 (the entry).} Put $X=d-z-a^{\top}Ra$. By Lemma~\ref{lem:inference-zk:bordered-resolvent} the entry is
+$X^{-1}$ and
+\[|X|\ge\eta.\]
 \emph{Step 2 (the approximation).} Put $m=-z-\sigma^2\operatorname{Tr}R$. Then $|m|\ge\eta$ because
 $\operatorname{Im}\operatorname{Tr}R\ge0$, and
 \[X-m=d-\sigma^2\sum_{i,j}R_{ij}(x_ix_j-\delta_{ij}).\]
-\emph{Step 3 (concentration of the quadratic form).} Apply Theorem~\ref{thm:inference-zk:quadratic-form-variance} to the real and
-imaginary parts of $R$ and use Cauchy--Schwarz:
+\emph{Step 3 (concentration of the quadratic form).} Apply Theorem~\ref{thm:inference-zk:quadratic-form-variance} with the
+complex matrix $R$ and use Cauchy--Schwarz:
 \[\mathbb E\,\Big|\sum_{i,j}R_{ij}(x_ix_j-\delta_{ij})\Big|\le\sqrt{(2+\kappa)\sum_{i,j}|R_{ij}|^2}.\]
 \emph{Step 4 (reciprocals).} By Lemma~\ref{lem:inference-zk:reciprocal-mean},
 \[\mathbb E\,|X^{-1}-m^{-1}|\le\eta^{-2}\,\mathbb E\,|X-m|,\]
@@ -3184,13 +3218,16 @@ $p^{-1}$ has negative imaginary part, so the hypotheses hold for every $\operato
 \begin{theorem}[The recursion is stable under vanishing errors]\label{thm:inference-zk:recursion-stability}
   \uses{prop:inference-zk:recursion}
   \lean{tendsto_dist_add_iterate_of_tendsto_dist_succ, tendsto_of_tendsto_dist_succ,
-        Complex.tendstoUniformlyOn_iterate_neg_inv_add, Complex.tendsto_of_tendsto_add_neg_inv_add}
+        Complex.tendstoUniformlyOn_iterate_neg_inv_add, Complex.tendsto_of_tendsto_add_neg_inv_add,
+        Complex.norm_sub_le_mul_norm_add_neg_inv_add}
   \leanok
 \zksource{Chapter 3, Section~3.3}
 Let $\operatorname{Im}z>0$, let $p$ be the root of $p^2+zp+1=0$ with $\operatorname{Im}p>0$, and let $(s_n)$ satisfy
 $\operatorname{Im}s_n\ge0$ and $s_{n+1}+(z+s_n)^{-1}\to0$. Then $s_n\to p$. More generally, if the iterates of $f$ converge to
 $p$ uniformly on an invariant set $K$ of a pseudometric space on which $f$ is uniformly continuous, then every sequence in $K$
-with $d(s_{n+1},f(s_n))\to0$ converges to $p$.
+with $d(s_{n+1},f(s_n))\to0$ converges to $p$. There is also a bound at a single point: for every $s$ with
+$\operatorname{Im}s\ge0$,
+\[|s-p|\le C_p\,\Big|s+\frac1{z+s}\Big|,\qquad C_p=1+\frac{|p|}{-\operatorname{Im}p^{-1}}.\]
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3207,6 +3244,55 @@ which is compact and invariant.
 \emph{Step 4 (uniform convergence).} In the coordinate $u=(s-p)/(s-p^{-1})$, bounded on $K$ because
 $\operatorname{Im}p^{-1}<0$, the orbit is $u_m=p^{2m}u_0$, so $f^m\to p$ uniformly on $K$:
 \[|f^m(s)-p|=\frac{|u_m|\,|p-p^{-1}|}{|1-u_m|}\to0.\]
+\emph{Step 5 (the bound at a point).} Since $z=-p-p^{-1}$,
+\[\big(s+(z+s)^{-1}\big)(z+s)=(s-p)(s-p^{-1}).\]
+Here $|s-p^{-1}|\ge-\operatorname{Im}p^{-1}>0$ and $z+s=(s-p^{-1})-p$, so $|z+s|\le C_p\,|s-p^{-1}|$. Cancel $|s-p^{-1}|$.
+\end{proof}
+
+\begin{theorem}[The Stieltjes transform of a Wigner matrix converges]\label{thm:inference-zk:wigner-resolvent-convergence}
+  \uses{lem:inference-zk:bordered-resolvent, thm:inference-zk:quadratic-form-variance,
+        lem:inference-zk:reciprocal-mean, thm:inference-zk:recursion-stability}
+  \lean{SpinGlasses.integral_norm_resolvent_apply_sub_le, SpinGlasses.integral_norm_trace_resolvent_add_inv_le,
+        SpinGlasses.integral_norm_trace_resolvent_sub_le, SpinGlasses.tendsto_integral_norm_trace_resolvent_sub,
+        MeasureTheory.measurePreserving_pi_comp_prod_compl, Matrix.measurable_nonsing_inv}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $(x_{ij})_{i\le j}$ be independent real variables, $x_{ji}=x_{ij}$, $1\le i,j\le N$. Off the diagonal
+$\mathbb Ex_{ij}=0$, $\mathbb Ex_{ij}^2=1$, $\mathbb Ex_{ij}^4\le3+\kappa$ with $\kappa\ge0$; on the diagonal
+$\mathbb Ex_{ii}^2\le\tau$. Let $W=(\sigma x_{ij})$, $\eta=\operatorname{Im}z>0$ and $R=(W-z)^{-1}$. Then for every $k$
+\[\mathbb E\,\Big|R_{kk}-\frac1{-z-\sigma^2\operatorname{Tr}R}\Big|
+\le\frac1{\eta^2}\Big(|\sigma|\sqrt\tau+\sigma^2\Big(\frac{\sqrt{(2+\kappa)N}}{\eta}+\frac1\eta\Big)\Big).\]
+If $\sigma^2=1/N$, $\sigma\ge0$, and $S_N=\operatorname{Tr}R/N$, then
+\[\mathbb E\,\Big|S_N+\frac1{z+S_N}\Big|\le\varepsilon_N
+=\frac1{\eta^2}\Big(\sqrt{\frac{\tau}{N}}+\frac{\sqrt{(2+\kappa)/N}+1/N}{\eta}\Big),\qquad
+\mathbb E\,|S_N-p|\le C_p\,\varepsilon_N,\]
+where $p^2+zp+1=0$, $\operatorname{Im}p>0$. Hence, along any sequence of such matrices with the same $\kappa,\tau$,
+$\mathbb E\,|S_N-p|\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:bordered-resolvent, thm:inference-zk:quadratic-form-variance,
+        lem:inference-zk:reciprocal-mean, thm:inference-zk:recursion-stability}
+\emph{Step 1 (any row can be the last one).} Permute the indices so that $k$ comes last. Then $W$ is a minor $B$ bordered by
+$a=(\sigma x_{kj})_{j\ne k}$ and $d=\sigma x_{kk}$, and by Lemma~\ref{lem:inference-zk:bordered-resolvent}, with
+$R_B=(B-z)^{-1}$,
+\[R_{kk}=X^{-1},\quad X=d-z-a^{\top}R_Ba,\qquad|\operatorname{Tr}R-\operatorname{Tr}R_B|\le\eta^{-1}.\]
+\emph{Step 2 (decomposition).} Put $m=-z-\sigma^2\operatorname{Tr}R$ and
+$Q=\sum_{i,j\ne k}(R_B)_{ij}(x_{ki}x_{kj}-\delta_{ij})$. Then $|X|,|m|\ge\eta$ and
+\[X-m=d-\sigma^2Q+\sigma^2(\operatorname{Tr}R-\operatorname{Tr}R_B).\]
+\emph{Step 3 (independence).} $B$ does not involve row $k$. Integrating first over row $k$ with
+Theorem~\ref{thm:inference-zk:quadratic-form-variance}, then over the other entries,
+\[\mathbb E\,|Q|^2\le(2+\kappa)\,\mathbb E\sum_{ij}|(R_B)_{ij}|^2\le(2+\kappa)N/\eta^2.\]
+\emph{Step 4 (one row).} $\mathbb E|d|\le|\sigma|\sqrt\tau$, and Lemma~\ref{lem:inference-zk:reciprocal-mean} gives
+\[\mathbb E\,|X^{-1}-m^{-1}|\le\eta^{-2}\,\mathbb E\,|X-m|,\]
+which is the first bound.
+\emph{Step 5 (average over the rows).} For $\sigma^2=1/N$ one has $m=-(z+S_N)$, so
+\[S_N+\frac1{z+S_N}=\frac1N\sum_k\big(R_{kk}-m^{-1}\big),\]
+and Step~4 bounds the mean modulus of each term by $\varepsilon_N$.
+\emph{Step 6 (stability).} $\operatorname{Im}S_N\ge0$, so Theorem~\ref{thm:inference-zk:recursion-stability} gives
+\[\mathbb E\,|S_N-p|\le C_p\,\mathbb E\,\Big|S_N+\frac1{z+S_N}\Big|\le C_p\,\varepsilon_N.\]
+\emph{Step 7 (limit).} With $z,\kappa,\tau$ fixed,
+\[\varepsilon_N=O(N^{-1/2})\to0.\]
 \end{proof}
 
 \begin{remark}[Comparison with the notes for Section~3.3]\label{rem:inference-zk:cavity-wigner-comparison}
@@ -3217,6 +3303,11 @@ cross terms of $a^{\top}Ra$ are controlled by the Frobenius norm, which is at mo
 needed, and the coordinates need not be identically distributed.
 \emph{Generalization.} The resolvent bound holds for symmetric operators on any inner product space, the variance identity for
 any independent coordinates, the reciprocal comparison in any normed division ring and the recursion in any normed field.
+Theorem~\ref{thm:inference-zk:wigner-resolvent-convergence} allows different laws for different entries, asks nothing of the
+diagonal beyond a bounded second moment, and holds for every $N$ with explicit constants. It is stated for real symmetric
+matrices; the complex Hermitian case would need the variance of a sesquilinear form in complex coordinates, which is not
+formalized. The bound $\mathbb E\,x_{ij}^4\le3+\kappa$ is what the variance identity uses; removing it would need a truncation
+argument, also not formalized.
 \emph{Differences} from the notes are in Remarks~\ref{rem:inference-zk:cavity-closure}
 and~\ref{rem:inference-zk:cavity-scope}.
 \end{remark}
@@ -3684,8 +3775,9 @@ Theorem~\ref{thm:inference-zk:spectrum-from-stieltjes} shows that the closed for
 $\frac1\pi\operatorname{Im}q(\lambda+i0)=\frac1{2\pi}\sqrt{4-\lambda^2}$, and Proposition~\ref{prop:inference-zk:semicircle-law}
 that this is a probability density. That the function $q$ \emph{is} the Stieltjes transform of this density, that is
 $\int\frac{\sqrt{4-x^2}}{2\pi(x-z)}\,dx=q(z)$ for $\operatorname{Im}z>0$, and that the empirical spectral measures of Wigner matrices
-converge to it, are not formalized: the first is a contour integral not used by the notes, the second is the convergence
-theorem the replica computation only motivates (the notes assume self-averaging). The notes' expansions
+converge weakly to it, are not formalized. The first is a contour integral not used by the notes. For the second,
+Theorem~\ref{thm:inference-zk:wigner-resolvent-convergence} gives the convergence of the Stieltjes transforms at every
+$\operatorname{Im}z>0$; the continuity theorem that turns this into weak convergence of measures is missing. The notes' expansions
 $\sqrt{(\lambda+i\epsilon)^2-4}\approx\ldots$ are replaced by continuity of the principal roots up to the real axis, which gives the
 limit at every real $\lambda$ including the edges $\pm2$ (where the notes' two cases do not apply).
 \end{remark}
@@ -3705,15 +3797,17 @@ Lemma~\ref{lem:inference-zk:reciprocal-mean}. The notes' dividing expression $\d
 \emph{Lean names:} \texttt{SpinGlasses.integral\_norm\_cavity\_resolvent\_sub\_le\_wigner}.
 \end{remark}
 
-\begin{remark}[Section~3.3: what the recursion still assumes]\label{rem:inference-zk:cavity-scope}
+\begin{remark}[Section~3.3: how the recursion is closed]\label{rem:inference-zk:cavity-scope}
 \zksource{Chapter 3, Section~3.3}
-The notes conclude $S_{A_{N+1}}(\lambda)=-1/(\lambda+S_{A_N}(\lambda))$. Theorem~\ref{thm:inference-zk:cavity-estimate} is exact
-for one row and column added to a fixed matrix, and Proposition~\ref{prop:inference-zk:recursion} is exact for the limiting
-recursion. Three links between them are used by the notes and are not formalized: (i)~self-averaging, that
+\emph{Printed.} $S_{A_{N+1}}(\lambda)=-1/(\lambda+S_{A_N}(\lambda))$, from which ``the Stieltjes transform will converge to the
+fixed point''.
+\emph{Correct.} The display is not an identity at finite $N$. Passing from one added row to it uses (i)~self-averaging, that
 $N^{-1}\operatorname{Tr}R_N$ is close to its mean; (ii)~exchangeability, that the mean of the last diagonal entry equals the mean
-of $(N+1)^{-1}\operatorname{Tr}R_{N+1}$; (iii)~the change of normalization, since the top left block of $A_{N+1}$ has entries
-of variance $1/(N+1)$, not $1/N$. Hence the displayed identity holds only up to errors. By
-Theorem~\ref{thm:inference-zk:recursion-stability} it suffices that these errors tend to $0$: since
-$\operatorname{Im}S_{A_N}(z)\ge0$, this would give convergence of $\mathbb E\,S_{A_N}(z)$ to the root of $p^2+zp+1=0$ with
-positive imaginary part. That the errors (i)--(iii) tend to $0$ is not proved here.
+of $(N+1)^{-1}\operatorname{Tr}R_{N+1}$; (iii)~a change of normalization, since the top left block of $A_{N+1}$ has entries of
+variance $1/(N+1)$, not $1/N$. \emph{Resolution.} Theorem~\ref{thm:inference-zk:wigner-resolvent-convergence} applies the
+Schur complement identity to every row of one matrix of size $N$. Then (ii) is not needed because the rows are averaged, (iii)
+does not arise because there is one size, and (i) is a consequence, since the limit $p$ is not random. The conclusion is that
+$\mathbb E\,|S_N(z)-p|\to0$ for each $\operatorname{Im}z>0$; in particular $S_{N+1}+1/(z+S_N)\to0$ in mean, which is the
+printed recursion in its asymptotic form. Proposition~\ref{prop:inference-zk:recursion} remains the statement about the limiting
+map.
 \end{remark}

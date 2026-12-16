@@ -632,7 +632,7 @@ resolvent), exchangeability `E R_{N+1,N+1} = E (N+1)⁻¹ Tr R_{N+1}`, and the `
 of the variance between `A_N` and the top-left block of `A_{N+1}` (ignored in the notes; it
 tends to `1`).
 
-### 3.3 duplicates and generalizations found (to do list)
+### 3.3 duplicates and generalizations found (to do list; status in the next two subsections)
 
 - `NTK.integral_quadForm_sq_stdGaussian` (`Optimization/NTK/Initialization/GaussianQuadraticVariance.lean`)
   is the model-independent second moment of a Gaussian quadratic form. The cavity step needs it
@@ -689,10 +689,51 @@ Lean, all without `sorry`:
 Blueprint: subsection "3.3 The cavity method" and two errata remarks.
 
 Stability under vanishing errors is also done (`ForMathlib/Topology/PseudoOrbit.lean` for a
-general pseudometric space, `Complex.tendsto_of_tendsto_add_neg_inv_add` for the recursion): if
-`Im s_N ≥ 0` and `s_{N+1} + (z + s_N)⁻¹ → 0` then `s_N` converges to the Stieltjes root.
+general pseudometric space, `Complex.tendsto_of_tendsto_add_neg_inv_add` for the recursion), with
+the pointwise form `Complex.norm_sub_le_mul_norm_add_neg_inv_add`.
 
-Open (not formalized, stated in `rem:inference-zk:cavity-scope`): that the errors do tend to `0`
-for `s_N = E S_{A_N}(z)`, which needs (i) self-averaging of `N⁻¹ Tr R_N` (Gaussian Poincaré on
-the entries), (ii) exchangeability of the diagonal entries, (iii) the `N/(N+1)` rescaling. This
-is the next step toward a full convergence theorem for the semicircle law.
+### Convergence of the Stieltjes transform (closes the three open items)
+
+`SpinGlasses/WignerMatrix/SemicircleConvergence.lean`, blueprint
+`thm:inference-zk:wigner-resolvent-convergence`: independent entries indexed by `Sym2 ι`, no
+common law, off the diagonal mean `0`, variance `1`, fourth moment `≤ 3 + κ`, diagonal second
+moment `≤ τ`. For every row `E|R_kk - (-z - σ² tr R)⁻¹|` is bounded explicitly; at `σ² = 1/N`,
+`E|S_N - p| ≤ C_p η⁻² (√(τ/N) + (√((2+κ)/N) + 1/N)/η)`, hence `→ 0`.
+
+The route differs from the notes' recursion: the Schur identity is applied to every row of one
+matrix. So the three links listed as open are not needed: (i) self-averaging is a consequence
+(`p` is not random), (ii) exchangeability is replaced by the average over the rows, (iii) there is
+only one size. New model-independent ingredients:
+- `ForMathlib/LinearAlgebra/Matrix/BorderedResolvent.lean` (`|tr (B-z)⁻¹ - tr (A-z)⁻¹| ≤ 1/η`;
+  the corner formula moved here from `CavityMethod.lean`);
+- `Matrix.inv_fromBlocks_replicate`, `Matrix.trace_inv_fromBlocks_replicate`;
+- `ProbabilityTheory.integral_norm_sq_quadForm_sub_trace_le_pi` (complex coefficients; two
+  callers, so the split into real and imaginary parts moved out of `CavityMethod.lean`);
+- `MeasureTheory.measurePreserving_pi_comp_prod_compl` (split a product measure along an
+  injection of the index);
+- `Matrix.measurable_nonsing_inv` (moved from `NTK.measurable_matrix_nonsing_inv`, real
+  matrices only, and generalized to second-countable topological fields; callers migrated);
+- `Matrix.IsHermitian.le_im_add_ofReal_mul_trace_inv`.
+
+Duplicates found on the way: `measurePreserving_pi_comp_injective` (`Constructions/Pi.lean`) was a
+second proof of `Measure.map_pi_comp_injective` and is now derived from it;
+`measurePreserving_pi_comp_injective_of_ne` (`PiCompInjective.lean`) is the heterogeneous version.
+
+Hypothesis audit. Kept: `E y⁴ ≤ 3 + κ` off the diagonal (the variance identity; a truncation
+argument would be needed to drop it); a bounded second moment on the diagonal (no mean
+assumption); `Nonempty ι` for the normalised trace (`N⁻¹` with `N = 0`); `σ ≥ 0` is not assumed
+in the row estimate (it appears as `|σ|`). The variance hypothesis `Var = 1` off the diagonal
+could be a variance profile, giving a vector self-consistent equation: not done, no caller.
+
+Open, not required by Section 3.3:
+- weak convergence of the empirical spectral measures needs a Stieltjes continuity theorem
+  (`rem:inference-zk:wigner-converse`);
+- complex Hermitian Wigner matrices need the variance of a sesquilinear form in complex
+  coordinates;
+- the two real-valued `E[1/X]` estimates were checked against `integral_norm_inv_sub_inv_le` and
+  left alone: `SmallDenominator` has denominators that are not bounded below, and
+  `RandomWeightedSum` bounds a mean *square* difference, a different estimate.
+
+Also done: `NTK.integral_traceForm_gaussianInit` is now an instance of
+`ProbabilityTheory.integral_quadForm_eq_trace_pi` (mean of a quadratic form in independent
+coordinates; it replaces an inline proof in `integral_quadForm_sq_stdGaussian` too).
