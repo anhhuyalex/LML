@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # Iterating `s ↦ -(z + s)⁻¹`
@@ -108,6 +109,31 @@ theorem norm_lt_one_of_sq_add_mul_add_one_eq_zero {z p : ℂ} (hp : p ^ 2 + z * 
   have h2 : normSq p < 1 := (one_lt_inv₀ hn).1 h1
   rw [normSq_eq_norm_sq] at h2
   exact (sq_lt_one_iff₀ (norm_nonneg p)).1 h2
+
+/-- Off the real axis one of the two roots of `p² + z p + 1 = 0` lies in the upper half plane. -/
+theorem exists_sq_add_mul_add_one_eq_zero_im_pos {z : ℂ} (hz : 0 < z.im) :
+    ∃ p : ℂ, p ^ 2 + z * p + 1 = 0 ∧ 0 < p.im := by
+  obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq (z ^ 2 - 4) (n := 2) two_pos
+  set p := (-z + w) / 2 with hpdef
+  have hp : p ^ 2 + z * p + 1 = 0 := by
+    rw [hpdef]
+    linear_combination (1 / 4 : ℂ) * hw
+  have hp0 : p ≠ 0 := fun h => by simp [h] at hp
+  have hzp : z = -p - p⁻¹ := by
+    field_simp
+    linear_combination hp
+  have hne : p.im ≠ 0 := fun h => by
+    have : z.im = 0 := by
+      rw [hzp, sub_im, neg_im, inv_im, h]
+      simp
+    exact hz.ne' this
+  rcases lt_or_gt_of_ne hne with h | h
+  · refine ⟨p⁻¹, ?_, ?_⟩
+    · field_simp
+      linear_combination hp
+    · rw [inv_im]
+      exact div_pos (neg_pos.2 h) (normSq_pos.2 hp0)
+  · exact ⟨p, hp, h⟩
 
 /-- **The cavity recursion converges:** for `0 < Im z`, every orbit of `s ↦ -(z + s)⁻¹` started
 in the closed upper half plane converges to the root of `p² + z p + 1 = 0` with `0 < Im p`. -/

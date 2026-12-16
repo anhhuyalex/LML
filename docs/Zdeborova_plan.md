@@ -673,3 +673,21 @@ Kept, with the reason:
 Also done: `NTK.integral_quadForm_sq_stdGaussian` and `NTK.integral_coord_four` are now derived
 from the independent-coordinates identity (`ProbabilityTheory.map_pi_eq_stdGaussian`), so NTK no
 longer imports `Renormalization/Quartic.lean` for the four-point function.
+
+## Chapter 3, Section 3.3: done (2026-12-16)
+
+Lean, all without `sorry`:
+- `ForMathlib/Analysis/InnerProductSpace/SymmetricResolvent.lean` (`|Im z| ‖x‖ ≤ ‖Tx - zx‖`).
+- `ForMathlib/LinearAlgebra/Matrix/ResolventBounds.lean` (Ward identity, `1/η` and `N/η²` bounds).
+- `ForMathlib/LinearAlgebra/Matrix/BorderedInverse.lean` (corner entry = Schur complement inverse,
+  cofactor formula).
+- `ForMathlib/Probability/Moments/QuadraticFormVariance.lean` (four-point function, variance).
+- `ForMathlib/MeasureTheory/Integral/InvSubInv.lean` (`E‖X⁻¹-Y⁻¹‖ ≤ η⁻² E‖X-Y‖`).
+- `ForMathlib/Analysis/Normed/ReciprocalIteration.lean` (recursion `s ↦ -(z+s)⁻¹`).
+- `SpinGlasses/WignerMatrix/CavityMethod.lean` (the cavity estimate and its `σ² = 1/N` form).
+
+Blueprint: subsection "3.3 The cavity method" and two errata remarks.
+
+Open (not formalized, stated in `rem:inference-zk:cavity-scope`): self-averaging of
+`N⁻¹ Tr R_N`, exchangeability of the diagonal entries, the `N/(N+1)` variance rescaling, and
+stability of the recursion under vanishing errors.

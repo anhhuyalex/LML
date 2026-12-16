@@ -3011,6 +3011,188 @@ the matrix case; the half disc area is stated for every radius.
 \ref{rem:inference-zk:wigner-root-choice} and \ref{rem:inference-zk:wigner-converse}.
 \end{remark}
 
+\subsection*{3.3 The cavity method}\label{sec:inference-zk:wigner-cavity}
+
+The notes add one row and one column to the matrix and follow the last diagonal entry of the resolvent. Two steps there are
+heuristic: the off-diagonal entries of the resolvent are assumed to be of order $N^{-1/2}$, and the mean of a reciprocal is
+replaced by the reciprocal of the mean. Both are replaced below by one explicit estimate, valid for $\operatorname{Im}z>0$,
+with no assumption on the resolvent. Throughout, $R=(A-z)^{-1}$, the sign used for $S_A$ in
+Section~\ref{sec:inference-zk:stieltjes}; the resolvent of the notes is $(z-A)^{-1}=-R$.
+
+\begin{lemma}[Lower bound for $T-z$ when $T$ is symmetric]\label{lem:inference-zk:symmetric-resolvent}
+  \lean{LinearMap.IsSymmetric.im_inner_self_sub_smul, LinearMap.IsSymmetric.abs_im_mul_norm_le_norm_sub_smul}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $T$ be a symmetric linear operator on a complex inner product space, $z\in\mathbb C$ and $x$ a vector. Then
+\[\operatorname{Im}\langle x,(T-z)x\rangle=-\operatorname{Im}z\,\|x\|^2,\qquad |\operatorname{Im}z|\,\|x\|\le\|(T-z)x\|.\]
+No completeness, boundedness or finite dimension is used.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (imaginary part).} Since $T$ is symmetric, $\langle x,Tx\rangle$ is real, and $\langle x,x\rangle=\|x\|^2$, so
+\[\operatorname{Im}\langle x,Tx-zx\rangle=0-\operatorname{Im}(z\|x\|^2)=-\operatorname{Im}z\,\|x\|^2.\]
+\emph{Step 2 (Cauchy--Schwarz).} The imaginary part is at most the modulus, so
+\[|\operatorname{Im}z|\,\|x\|^2\le|\langle x,Tx-zx\rangle|\le\|x\|\,\|Tx-zx\|.\]
+Divide by $\|x\|$ when $x\ne0$; the case $x=0$ is clear.
+\end{proof}
+
+\begin{proposition}[Elementary bounds on the resolvent]\label{prop:inference-zk:resolvent-bounds}
+  \uses{lem:inference-zk:symmetric-resolvent}
+  \lean{Matrix.IsHermitian.star_dotProduct_self_eq, Matrix.IsHermitian.im_star_dotProduct_mulVec_sub_smul_one,
+        Matrix.IsHermitian.sub_smul_one_mulVec_eq_zero, Matrix.IsHermitian.det_sub_smul_one_ne_zero,
+        Matrix.IsHermitian.im_star_dotProduct_inv_mulVec, Matrix.IsHermitian.im_inv_apply_self,
+        Matrix.IsHermitian.sum_norm_sq_inv_mulVec_le, Matrix.IsHermitian.sum_norm_sq_inv_apply_le,
+        Matrix.IsHermitian.norm_inv_apply_self_le, Matrix.IsHermitian.sum_norm_sq_inv_le,
+        Matrix.IsHermitian.im_trace_inv_nonneg}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $A$ be an $N\times N$ Hermitian matrix, $\eta=\operatorname{Im}z\ne0$ and $R=(A-z)^{-1}$. Then $A-z$ is invertible,
+\[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2,\quad\|Rv\|\le\frac{\|v\|}{|\eta|},\quad|R_{kk}|\le\frac1{|\eta|},\quad
+\sum_{i}|R_{ik}|^2\le\frac1{\eta^2},\quad\sum_{i,k}|R_{ik}|^2\le\frac{N}{\eta^2},\]
+and $\operatorname{Im}\operatorname{Tr}R\ge0$ when $\eta>0$.
+\end{proposition}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:symmetric-resolvent}
+\emph{Step 1 (invertibility).} If $(A-z)w=0$ then Lemma~\ref{lem:inference-zk:symmetric-resolvent} gives
+\[|\eta|\,\|w\|\le\|(A-z)w\|=0,\]
+so $w=0$ and $\det(A-z)\ne0$.
+\emph{Step 2 (Ward identity).} With $w=Rv$, so $v=(A-z)w$, one has $v^{\ast}w=\overline{w^{\ast}(A-z)w}$, hence
+\[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2.\]
+\emph{Step 3 (norm bounds).} Lemma~\ref{lem:inference-zk:symmetric-resolvent} applied to $w=Rv$ gives
+$|\eta|\,\|Rv\|\le\|v\|$. Taking $v=e_k$ bounds the $k$-th column of $R$ and hence its diagonal entry:
+\[|R_{kk}|^2\le\sum_i|R_{ik}|^2\le\eta^{-2}.\]
+\emph{Step 4 (sum over columns and trace).} Summing Step~3 over $k$ gives the Frobenius bound, and Step~2 with $v=e_k$
+shows $\operatorname{Im}R_{kk}=\eta\sum_i|R_{ik}|^2\ge0$, so that
+\[\operatorname{Im}\operatorname{Tr}R\ge0.\]
+\end{proof}
+
+\begin{lemma}[The corner entry of a bordered inverse]\label{lem:inference-zk:bordered-inverse}
+  \lean{Matrix.det_fromBlocks_replicate, Matrix.inv_fromBlocks_replicate_apply_inr,
+        Matrix.inv_fromBlocks_replicate_apply_inr_eq_div}
+  \leanok
+\zksource{Chapter 3, Section~3.3, ``the formula for computing inverse of matrices via their matrix of cofactors''}
+Let $A$ be invertible over a field, $b,c$ vectors, $d$ a scalar with $s=d-c^{\top}A^{-1}b\ne0$, and
+$M=\begin{pmatrix}A&b\\c^{\top}&d\end{pmatrix}$. Then $\det M=s\det A$, and the last diagonal entry of $M^{-1}$ is
+\[(M^{-1})_{N+1,N+1}=s^{-1}=\frac{\det A}{\det M}.\]
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (determinant).} The Schur complement of $A$ in $M$ is the scalar $s$, so
+\[\det M=\det A\cdot s.\]
+\emph{Step 2 (corner of the inverse).} The block inversion formula with invertible $A$ and invertible Schur complement gives
+the bottom right block of $M^{-1}$ as $s^{-1}$:
+\[(M^{-1})_{N+1,N+1}=s^{-1}.\]
+\emph{Step 3 (cofactor form).} Combine Steps~1 and~2:
+\[s^{-1}=\det A/\det M.\]
+\end{proof}
+
+\begin{theorem}[Variance of a quadratic form in independent coordinates]\label{thm:inference-zk:quadratic-form-variance}
+  \lean{ProbabilityTheory.memLp_eval_pi, ProbabilityTheory.integral_mul_eval_pi,
+        ProbabilityTheory.integral_mul_four_eval_pi, ProbabilityTheory.integrable_mul_four_eval_pi,
+        ProbabilityTheory.integral_sq_quadForm_sub_trace_eq_pi, ProbabilityTheory.integral_sq_quadForm_sub_trace_le_pi,
+        NTK.integral_coord_four, NTK.integral_quadForm_sq_stdGaussian}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $x_1,\dots,x_N$ be independent with $\mathbb Ex_i=0$, $\mathbb Ex_i^2=1$ and $\mathbb Ex_i^4=\mu_i<\infty$, and $C$ a real
+matrix. Then
+\[\mathbb E\Big(\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij})\Big)^2=\sum_{i,j}C_{ij}(C_{ij}+C_{ji})+\sum_i(\mu_i-3)C_{ii}^2,\]
+and if $\mu_i\le3+\kappa$ with $\kappa\ge0$ the right side is at most $(2+\kappa)\sum_{i,j}C_{ij}^2$. No Gaussianity is used;
+for standard Gaussian coordinates, $\mu_i=3$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (four-point function).} Writing a monomial as a product of powers of distinct coordinates, independence factorizes
+its mean, and a coordinate appearing once gives $0$. Hence
+\[\mathbb E\,x_ix_jx_kx_l=\delta_{ij}\delta_{kl}+\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}+(\mu_i-3)\delta_{ijkl}.\]
+\emph{Step 2 (expand the square).} Since $\mathbb Ex_ix_j=\delta_{ij}$, each term of the square has mean
+\[C_{ij}C_{kl}\big(\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}+(\mu_i-3)\delta_{ijkl}\big),\]
+and summing over $i,j,k,l$ gives the identity.
+\emph{Step 3 (bound).} By $2C_{ij}C_{ji}\le C_{ij}^2+C_{ji}^2$ and $C_{ii}^2\le\sum_jC_{ij}^2$,
+\[\sum_{i,j}C_{ij}(C_{ij}+C_{ji})+\sum_i(\mu_i-3)C_{ii}^2\le(2+\kappa)\sum_{i,j}C_{ij}^2.\]
+\end{proof}
+
+\begin{lemma}[Comparing reciprocals in mean]\label{lem:inference-zk:reciprocal-mean}
+  \lean{MeasureTheory.integral_norm_inv_sub_inv_le}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $X,Y$ take values in a normed division ring with $\|X\|,\|Y\|\ge\eta>0$ almost everywhere and $\|X-Y\|$ integrable. Then
+\[\int\|X^{-1}-Y^{-1}\|\,d\mu\le\eta^{-2}\int\|X-Y\|\,d\mu.\]
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (pointwise).} The reciprocal satisfies
+\[\|X^{-1}-Y^{-1}\|=\|X-Y\|\,/\,(\|X\|\,\|Y\|)\le\eta^{-2}\|X-Y\|.\]
+\emph{Step 2 (integrate).} Integrating Step~1 gives the claim.
+\end{proof}
+
+\begin{theorem}[The cavity estimate]\label{thm:inference-zk:cavity-estimate}
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse,
+        thm:inference-zk:quadratic-form-variance, lem:inference-zk:reciprocal-mean}
+  \lean{SpinGlasses.inv_fromBlocks_sub_smul_one_apply_inr, SpinGlasses.integral_norm_cavity_resolvent_sub_le,
+        SpinGlasses.integral_norm_cavity_resolvent_sub_le_wigner}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $A$ be an $N\times N$ Hermitian matrix, $\eta=\operatorname{Im}z>0$, $R=(A-z)^{-1}$, $d\in\mathbb R$ and $\sigma\in\mathbb R$.
+Let $x_i$ be as in Theorem~\ref{thm:inference-zk:quadratic-form-variance}, $a=\sigma x$, and
+$A'=\begin{pmatrix}A&a\\a^{\top}&d\end{pmatrix}$. Then $((A'-z)^{-1})_{N+1,N+1}=(d-z-a^{\top}Ra)^{-1}$ and
+\[\mathbb E\,\Big|\big((A'-z)^{-1}\big)_{N+1,N+1}-\frac{1}{-z-\sigma^2\operatorname{Tr}R}\Big|
+\le\frac{1}{\eta^2}\Big(|d|+\sigma^2\sqrt{(2+\kappa)\sum_{i,j}|R_{ij}|^2}\Big).\]
+At the Wigner scaling $\sigma^2=1/N$ the right side is at most $\eta^{-2}\big(|d|+\sqrt{(2+\kappa)/N}/\eta\big)$, uniformly in $A$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse,
+        thm:inference-zk:quadratic-form-variance, lem:inference-zk:reciprocal-mean}
+\emph{Step 1 (the entry).} Put $X=d-z-a^{\top}Ra$. Since $a$ is real, Proposition~\ref{prop:inference-zk:resolvent-bounds}
+gives $\operatorname{Im}(a^{\top}Ra)\ge0$, so
+\[|X|\ge-\operatorname{Im}X\ge\eta.\]
+In particular $X\ne0$ and Lemma~\ref{lem:inference-zk:bordered-inverse} applies to $A'-z$: the entry is $X^{-1}$.
+\emph{Step 2 (the approximation).} Put $m=-z-\sigma^2\operatorname{Tr}R$. Then $|m|\ge\eta$ because
+$\operatorname{Im}\operatorname{Tr}R\ge0$, and
+\[X-m=d-\sigma^2\sum_{i,j}R_{ij}(x_ix_j-\delta_{ij}).\]
+\emph{Step 3 (concentration of the quadratic form).} Apply Theorem~\ref{thm:inference-zk:quadratic-form-variance} to the real and
+imaginary parts of $R$ and use Cauchy--Schwarz:
+\[\mathbb E\,\Big|\sum_{i,j}R_{ij}(x_ix_j-\delta_{ij})\Big|\le\sqrt{(2+\kappa)\sum_{i,j}|R_{ij}|^2}.\]
+\emph{Step 4 (reciprocals).} By Lemma~\ref{lem:inference-zk:reciprocal-mean},
+\[\mathbb E\,|X^{-1}-m^{-1}|\le\eta^{-2}\,\mathbb E\,|X-m|,\]
+and Steps~2 and~3 give the bound. At $\sigma^2=1/N$, use $\sum_{i,j}|R_{ij}|^2\le N/\eta^2$.
+\end{proof}
+
+\begin{proposition}[The recursion $s\mapsto-(z+s)^{-1}$ converges]\label{prop:inference-zk:recursion}
+  \lean{tendsto_of_eq_neg_inv_add, Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero,
+        Complex.exists_sq_add_mul_add_one_eq_zero_im_pos, Complex.tendsto_of_eq_neg_inv_add_of_im_pos}
+  \leanok
+\zksource{Chapter 3, Section~3.3, ``the Stieltjes transform will converge to the fixed point''}
+Let $\operatorname{Im}z>0$. The equation $p^2+zp+1=0$ has a root with $\operatorname{Im}p>0$, that root has $|p|<1$, and every
+sequence with $s_{n+1}=-(z+s_n)^{-1}$ and $\operatorname{Im}s_0\ge0$ converges to it. The first and last claims in the form
+with $|p|<1$ hold over any normed field: if $z+s_n\ne0$ for all $n$ and $s_0\ne p^{-1}$, then $s_n\to p$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the roots).} If $p$ is a root then so is $p^{-1}$, and $z=-p-p^{-1}$, so
+\[\operatorname{Im}z=\operatorname{Im}p\,\big(|p|^{-2}-1\big).\]
+Hence $\operatorname{Im}p\ne0$, one of $p,p^{-1}$ has positive imaginary part, and for that root $|p|<1$.
+\emph{Step 2 (linearizing coordinate).} With $u_n=(s_n-p)/(s_n-p^{-1})$, a direct computation gives
+\[u_{n+1}=p^2u_n,\qquad\text{so}\qquad u_n=p^{2n}u_0\to0.\]
+\emph{Step 3 (back to $s$).} Solving for $s_n$ gives
+\[s_n=(p-u_np^{-1})/(1-u_n)\to p.\]
+\emph{Step 4 (upper half plane).} If $\operatorname{Im}s_n\ge0$ then $z+s_n\ne0$ and $\operatorname{Im}s_{n+1}\ge0$, and
+$p^{-1}$ has negative imaginary part, so the hypotheses hold for every $\operatorname{Im}s_0\ge0$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~3.3]\label{rem:inference-zk:cavity-wigner-comparison}
+\emph{Hypotheses.} The estimate assumes only independence, mean zero, unit variance and a bounded fourth moment of the new
+column, $\operatorname{Im}z>0$ and a Hermitian $A$; the notes assume i.i.d. entries of $A_N$ without stating moments.
+\emph{Needed or removable.} The assumption that the off-diagonal entries of the resolvent are $O(N^{-1/2})$ is not needed: the
+cross terms of $a^{\top}Ra$ are controlled by the Frobenius norm, which is at most $\sqrt N/\eta$. Gaussian entries are not
+needed, and the coordinates need not be identically distributed.
+\emph{Generalization.} The resolvent bound holds for symmetric operators on any inner product space, the variance identity for
+any independent coordinates, the reciprocal comparison in any normed division ring and the recursion in any normed field.
+\emph{Differences} from the notes are in Remarks~\ref{rem:inference-zk:cavity-closure}
+and~\ref{rem:inference-zk:cavity-scope}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
@@ -3478,4 +3660,30 @@ converge to it, are not formalized: the first is a contour integral not used by 
 theorem the replica computation only motivates (the notes assume self-averaging). The notes' expansions
 $\sqrt{(\lambda+i\epsilon)^2-4}\approx\ldots$ are replaced by continuity of the principal roots up to the real axis, which gives the
 limit at every real $\lambda$ including the edges $\pm2$ (where the notes' two cases do not apply).
+\end{remark}
+
+\begin{remark}[Section~3.3: the off-diagonal assumption and the mean of a reciprocal]\label{rem:inference-zk:cavity-closure}
+\zksource{Chapter 3, Section~3.3}
+\emph{Printed.} ``We make the additional assumption that the off-diagonal elements of the resolvent $R_N$ are of order
+$O(N^{-1/2})$'', checked by perturbation in powers of $\lambda$; then the last diagonal entry is
+$1/(\lambda-N^{-1}\sum_l(R_N)_{ll})$.
+\emph{Correct.} No such assumption is needed. For $\operatorname{Im}z>0$, Theorem~\ref{thm:inference-zk:cavity-estimate} bounds
+the mean error of this formula by an explicit $O(N^{-1/2})$. \emph{Reason.} The off-diagonal entries appear in
+$a^{\top}Ra$ only through centred products $a_ka_l$, whose sum has variance of order
+$N^{-2}\sum_{kl}|R_{kl}|^2\le1/(N\eta^2)$; smallness of the individual entries is not the mechanism. The step from the random
+denominator to its value $-z-N^{-1}\operatorname{Tr}R$ inside the reciprocal is the estimate of
+Lemma~\ref{lem:inference-zk:reciprocal-mean}. The notes' dividing expression $\det M_{N+1}/\det M_n$ should read $\det M_N$.
+
+\emph{Lean names:} \texttt{SpinGlasses.integral\_norm\_cavity\_resolvent\_sub\_le\_wigner}.
+\end{remark}
+
+\begin{remark}[Section~3.3: what the recursion still assumes]\label{rem:inference-zk:cavity-scope}
+\zksource{Chapter 3, Section~3.3}
+The notes conclude $S_{A_{N+1}}(\lambda)=-1/(\lambda+S_{A_N}(\lambda))$. Theorem~\ref{thm:inference-zk:cavity-estimate} is exact
+for one row and column added to a fixed matrix, and Proposition~\ref{prop:inference-zk:recursion} is exact for the limiting
+recursion. Three links between them are used by the notes and are not formalized: (i)~self-averaging, that
+$N^{-1}\operatorname{Tr}R_N$ is close to its mean; (ii)~exchangeability, that the mean of the last diagonal entry equals the mean
+of $(N+1)^{-1}\operatorname{Tr}R_{N+1}$; (iii)~the change of normalization, since the top left block of $A_{N+1}$ has entries
+of variance $1/(N+1)$, not $1/N$. Hence the displayed identity holds only in the limit, and convergence of
+$\mathbb E\,S_{A_N}(z)$ to the root of $p^2+zp+1=0$ is not proved here.
 \end{remark}
