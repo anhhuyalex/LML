@@ -205,6 +205,26 @@ theorem map_compProd_eq_bind {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} [S
   refine lintegral_congr_ae (hκ.mono fun ω hω => ?_)
   simp only [hω, Measure.map_apply measurable_prodMk_left hA]
 
+/-- Choose `ω` with law `P` and then a point with law `κ ω`. The law of this point is the second
+marginal of the joint law of the point and any random variable `D ω`. -/
+theorem snd_bind_map_prodMk {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} {D : Ω → X}
+    (hD : AEMeasurable D P) {κ : Ω → Measure Y} (hκ : Measurable κ)
+    [∀ ω, IsProbabilityMeasure (κ ω)] :
+    (P.bind fun ω => (κ ω).map (Prod.mk (D ω))).map Prod.snd = P.bind κ := by
+  let K : Kernel Ω Y := ⟨κ, hκ⟩
+  have : IsMarkovKernel K := ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (κ ω))⟩
+  have hm : AEMeasurable (fun ω => (κ ω).map (Prod.mk (D ω))) P := by
+    refine ⟨_, (Kernel.deterministic hD.mk hD.measurable_mk ×ₖ K).measurable,
+      hD.ae_eq_mk.mono fun ω hω => ?_⟩
+    simp only [Kernel.prod_apply, Kernel.deterministic_apply, Measure.dirac_prod, hω]
+    rfl
+  ext A hA
+  rw [Measure.map_apply measurable_snd hA, Measure.bind_apply (measurable_snd hA) hm,
+    Measure.bind_apply hA hκ.aemeasurable]
+  refine lintegral_congr fun ω => ?_
+  rw [Measure.map_apply measurable_prodMk_left (measurable_snd hA)]
+  rfl
+
 /-- For a measurable kernel `K`, the array `(K (σ l) (σ l'))` is a measurable function of the family
 `σ`. -/
 theorem _root_.MeasureTheory.measurable_array_of_uncurry {E : Type*} [MeasurableSpace E]

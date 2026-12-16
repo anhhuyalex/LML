@@ -19,6 +19,17 @@ of the cascade if only the sizes of the weights of the leaves are observed.
 
 * `SpinGlasses.exists_hasLaw_cascade_rpow`: the powers `(w α) ^ e` are the weights of a cascade with
   the parameters `ζ p / e`, if `ζ p < e` (Panchenko, Lemma 2.6).
+* `SpinGlasses.exists_equiv_hasLaw_cascade_parents`: in decreasing order, the normalized weights of
+  the leaves have the law `PD(ζ s)`, where `s` is the last level. The parents of the leaves in this
+  order are independent of the weights, and they are a sample from the random measure with the
+  weights `(w β) ^ ζ s` on the vertices `β` of level `s`.
+* `SpinGlasses.exists_equiv_hasLaw_cascade_gram`: the same for the Gram matrix of the points of the
+  leaves on the sphere (Panchenko, Theorem 2.12).
+
+## References
+
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 2.3, Lemma 2.6 and
+  Theorem 2.12.
 -/
 
 @[expose] public section
@@ -99,5 +110,166 @@ theorem hasLaw_cascade_level (hu : HasLaw u cascadeLaw(ζ) P) (s : ℕ) :
   rw [Set.disjoint_left]
   rintro _ ⟨v, rfl⟩ ⟨α, hα⟩
   exact v.2 (congrArg Sigma.fst hα).symm
+
+/-! ### The sizes of the weights do not determine the parents -/
+
+/-- **One step of the coalescent in a Ruelle cascade** (Panchenko, Theorem 2.12). Let `G` be the
+random measure on the leaves `Fin (s + 1) → ℕ` with the normalized weights of a cascade, and let
+`G'` be the random measure on the parents `Fin s → ℕ` of the leaves with the normalized weights
+`(w α) ^ ζ s`. There is a random enumeration `e 0, e 1, …` of the leaves that puts their weights in
+decreasing order. These weights have the law `PD(ζ s)`. They are independent of the points at all
+levels other than `s` and the parents of `e 0, e 1, …` together. Given the points at the other
+levels, the parents are a sample from `G'`. -/
+theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 < ζ p)
+    (hζ1 : ∀ p < s + 1, ζ p < 1) (hmono : StrictMonoOn ζ (Iio (s + 1)))
+    (hu : HasLaw u cascadeLaw(ζ) P) {G : Ω → Measure (Fin (s + 1) → ℕ)}
+    (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin (s + 1) → ℕ,
+      ∏ i, leafLabel (u ω) β i) {G' : Ω → Measure (Fin s → ℕ)} [∀ ω, IsProbabilityMeasure (G' ω)]
+    (hG' : ∀ᵐ ω ∂P, ∀ α, G' ω {α} = (∏ i, leafLabel (u ω) α i) ^ ζ s / ∑' β : Fin s → ℕ,
+      (∏ i, leafLabel (u ω) β i) ^ ζ s) :
+    ∃ e : Ω → ℕ ≃ (Fin (s + 1) → ℕ), (∀ l α, MeasurableSet {ω | e ω l = α}) ∧
+      (∀ᵐ ω ∂P, StrictAnti fun l => (G ω).real {e ω l}) ∧
+      HasLaw (fun ω => (fun l => (G ω).real {e ω l},
+          (fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} => u ω v, fun l => Fin.init (e ω l))))
+        ((poissonDirichletLaw (ζ s)).prod (P.bind fun ω =>
+          (Measure.infinitePi fun _ : ℕ => G' ω).map
+            (Prod.mk fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} => u ω v))) P := by
+  have := hu.isProbabilityMeasure
+  have hs0 := hζ0 s s.lt_succ_self
+  have hs1 := hζ1 s s.lt_succ_self
+  let D : Ω → {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} → ℕ → ℝ≥0∞ := fun ω v => u ω v
+  let w : ({v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} → ℕ → ℝ≥0∞) → (Fin s → ℕ) → ℝ≥0∞ := fun d α =>
+    ∏ i : Fin s, d ⟨⟨i, Fin.take i i.isLt.le α⟩, i.isLt.ne⟩ (α i)
+  have hwm : Measurable w := by fun_prop
+  have hDU := hasLaw_cascade_level hu s
+  set ν := Measure.infinitePi fun v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s} =>
+    rankedZetaPoissonLaw (ζ v.1.1) with hν
+  have hD : HasLaw D ν P := (hasLaw_fst_prod _ _).comp hDU
+  -- the weights of the parents are positive and their powers are summable
+  have hfin : ∀ᵐ d ∂ν, (∀ α, w d α ^ ζ s ≠ 0) ∧ ∑' α, w d α ^ ζ s < ∞ := by
+    rw [← hD.map_eq]
+    refine (ae_map_iff hD.aemeasurable ?_).2 (ae_cascade_rpow_pos_and_tsum_lt_top
+      (fun p hp => hζ0 p (hp.trans s.lt_succ_self)) (fun p hp => hζ1 p (hp.trans s.lt_succ_self))
+      (hmono.mono (Iio_subset_Iio s.le_succ))
+      (fun p hp => hmono (hp.trans s.lt_succ_self) s.lt_succ_self hp) hu)
+    have h1 : MeasurableSet {d | ∀ α, w d α ^ ζ s ≠ 0} := by
+      rw [ofPred_forall]
+      exact .iInter fun α => (by fun_prop : Measurable fun d => w d α ^ ζ s)
+        (measurableSet_singleton 0).compl
+    have h2 : MeasurableSet {d | ∑' α, w d α ^ ζ s < ∞} :=
+      measurableSet_lt (by fun_prop) measurable_const
+    exact h1.inter h2
+  -- the kernel that chooses the parents
+  obtain ⟨Λ, _, hΛ⟩ := exists_isMarkovKernel_sum_smul_dirac (P := ν)
+    (w := fun (α : Fin s → ℕ) d => w d α ^ ζ s / ∑' β, w d β ^ ζ s) (x := fun α _ => α)
+    (fun α => by fun_prop) (fun _ => measurable_const) (hfin.mono fun d hd => by
+      simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
+      exact ENNReal.mul_inv_cancel (fun h0 => hd.1 0 (tsum_eq_zero_iff.1 h0 0)) hd.2.ne)
+  replace hΛ : ∀ᵐ d ∂ν, ∀ α, Λ d {α} = w d α ^ ζ s / ∑' β, w d β ^ ζ s :=
+    hΛ.mono fun d h α => by rw [h, Measure.sum_smul_dirac_singleton]
+  obtain ⟨K, _, hK⟩ := exists_kernel_infinitePi fun _ : ℕ => Λ.measurable
+  have hbind : ν ⊗ₘ K = P.bind fun ω => (Measure.infinitePi fun _ : ℕ => G' ω).map
+      (Prod.mk (D ω)) := by
+    rw [← hD.map_eq]
+    refine Measure.map_compProd_eq_bind hD.aemeasurable ?_
+    filter_upwards [ae_of_ae_map hD.aemeasurable (hD.map_eq.symm ▸ hΛ), hG'] with ω h1 h2
+    have : Λ (D ω) = G' ω := Measure.ext_of_singleton fun α => (h1 α).trans (h2 α).symm
+    rw [hK, this]
+  obtain ⟨e, he, -, hlaw⟩ := exists_equiv_hasLaw_poissonDirichlet_family hs0 hs1 hDU hwm
+    (hfin.mono fun d hd α => pos_iff_ne_zero.2 fun h => hd.1 α (by
+      rw [h, ENNReal.zero_rpow_of_pos hs0])) (hfin.mono fun d hd => hd.2.ne) hΛ hK
+  have : IsProbabilityMeasure (P.bind fun ω => (Measure.infinitePi fun _ : ℕ => G' ω).map
+    (Prod.mk (D ω))) := hbind ▸ inferInstance
+  rw [hbind] at hlaw
+  let E : (Fin s → ℕ) × ℕ ≃ (Fin (s + 1) → ℕ) :=
+    (Equiv.prodComm _ _).trans (Fin.snocEquiv fun _ => ℕ)
+  have hE (i : (Fin s → ℕ) × ℕ) : E i = Fin.snoc i.1 i.2 := rfl
+  have hprod (ω : Ω) (i : (Fin s → ℕ) × ℕ) :
+      ∏ j, leafLabel (u ω) (E i) j = u ω ⟨s, i.1⟩ i.2 * w (D ω) i.1 := by
+    rw [hE, leafLabel_snoc, Fin.prod_snoc, mul_comm]
+    rfl
+  have hfinal := hlaw.congr (Y := fun ω => (fun l => (G ω).real {E (e ω l)},
+      (D ω, fun l => Fin.init (E (e ω l))))) (hG.mono fun ω hω => by
+    refine Prod.ext (funext fun l => ?_) (Prod.ext rfl (funext fun l => ?_))
+    · simp only [measureReal_def, hω, hprod, ← E.tsum_eq]
+      rfl
+    · simp only [hE, Fin.init_snoc])
+  refine ⟨fun ω => (e ω).trans E, fun l α => ?_, ?_, hfinal⟩
+  · have : {ω | (e ω).trans E l = α} = {ω | e ω l = E.symm α} :=
+      ext fun ω => E.eq_symm_apply.symm
+    rw [this]
+    exact he l _
+  · have hv := (hasLaw_fst_prod _ _).comp hfinal
+    exact (hv.ae_poissonDirichletLaw hs0 hs1).mono fun ω h => h.1
+
+/-- **Theorem 2.12 of Panchenko for the Gram matrix.** Let `h α` be the points (2.61) of the leaves
+on the sphere, and let `h' α` be the corresponding points of their parents, which use the numbers
+`q 0 ≤ … ≤ q s` only. There is a random enumeration `e 0, e 1, …` of the leaves that puts their
+weights in decreasing order. These weights have the law `PD(ζ s)` and are independent of the Gram
+matrix of the points `h (e l)`. This matrix has the law of `X l · X l' + δ (q (s + 1) - q s)`, where
+`X` is a sample from the random measure `∑ α, G' {α} δ_{h' α}`. -/
+theorem exists_equiv_hasLaw_cascade_gram {H : Type*} [NormedAddCommGroup H]
+    [InnerProductSpace ℝ H] [MeasurableSpace H] [BorelSpace H] [SecondCountableTopology H] {s : ℕ}
+    {e : (Σ p : Fin (s + 1), Fin (p.val + 1) → ℕ) → H} (he : Orthonormal ℝ e)
+    {q : Fin (s + 2) → ℝ} (hq : Monotone q) (hζ0 : ∀ p < s + 1, 0 < ζ p)
+    (hζ1 : ∀ p < s + 1, ζ p < 1) (hmono : StrictMonoOn ζ (Iio (s + 1)))
+    (hu : HasLaw u cascadeLaw(ζ) P) {G : Ω → Measure (Fin (s + 1) → ℕ)}
+    (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin (s + 1) → ℕ,
+      ∏ i, leafLabel (u ω) β i) {G' : Ω → Measure (Fin s → ℕ)} [∀ ω, IsProbabilityMeasure (G' ω)]
+    (hG'm : Measurable G')
+    (hG' : ∀ᵐ ω ∂P, ∀ α, G' ω {α} = (∏ i, leafLabel (u ω) α i) ^ ζ s / ∑' β : Fin s → ℕ,
+      (∏ i, leafLabel (u ω) β i) ^ ζ s) :
+    ∃ π : Ω → ℕ ≃ (Fin (s + 1) → ℕ), (∀ l α, MeasurableSet {ω | π ω l = α}) ∧
+      (∀ᵐ ω ∂P, StrictAnti fun l => (G ω).real {π ω l}) ∧
+      HasLaw (fun ω => (fun l => (G ω).real {π ω l},
+          fun l l' => ⟪cascadePoint e q (π ω l), cascadePoint e q (π ω l')⟫))
+        ((poissonDirichletLaw (ζ s)).prod ((P.bind fun ω => Measure.infinitePi fun _ : ℕ =>
+          (G' ω).map (cascadePoint (fun v : Σ p : Fin s, Fin (p.val + 1) → ℕ =>
+            e ⟨v.1.castSucc, v.2⟩) fun i => q i.castSucc)).map fun X l l' =>
+              ⟪X l, X l'⟫ + if l = l' then q (Fin.last (s + 1)) - q (Fin.last s).castSucc else 0))
+        P := by
+  have := hu.isProbabilityMeasure
+  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_equiv_hasLaw_cascade_parents hζ0 hζ1 hmono hu hG hG'
+  refine ⟨π, hπ, hanti, ?_⟩
+  set e' : (Σ p : Fin s, Fin (p.val + 1) → ℕ) → H := fun v => e ⟨v.1.castSucc, v.2⟩ with he'
+  set q' : Fin (s + 1) → ℝ := fun i => q i.castSucc
+  have he'o : Orthonormal ℝ e' := he.comp
+    (fun v : Σ p : Fin s, Fin (p.val + 1) → ℕ => ⟨v.1.castSucc, v.2⟩) <| by
+      rintro ⟨p, α⟩ ⟨p', β⟩ h
+      obtain rfl := Fin.castSucc_injective _ (congrArg Sigma.fst h)
+      simpa using h
+  have hq' : Monotone q' := hq.comp Fin.strictMono_castSucc.monotone
+  have hinner (α β : Fin (s + 1) → ℕ) : ⟪cascadePoint e q α, cascadePoint e q β⟫ =
+      ⟪cascadePoint e' q' (Fin.init α), cascadePoint e' q' (Fin.init β)⟫ +
+        if α = β then q (Fin.last (s + 1)) - q (Fin.last s).castSucc else 0 := by
+    rw [inner_cascadePoint he hq, inner_cascadePoint he'o hq']
+    by_cases h : α = β
+    · subst h
+      simp [q']
+    · rw [ite_eq_right h, add_zero, show Fin.prefixOverlap α β =
+        (Fin.prefixOverlap (Fin.init α : Fin s → ℕ) (Fin.init β)).castSucc from
+          Fin.ext (Fin.prefixOverlap_init_of_ne h).symm]
+      rfl
+  have hh : Measurable (cascadePoint e' q') := measurable_of_countable _
+  let F : (ℕ → Fin s → ℕ) → ℕ → ℕ → ℝ := fun σ l l' =>
+    ⟪cascadePoint e' q' (σ l), cascadePoint e' q' (σ l')⟫ +
+      if l = l' then q (Fin.last (s + 1)) - q (Fin.last s).castSucc else 0
+  have hF : Measurable F := by fun_prop
+  have hD : AEMeasurable (fun ω (v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s}) => u ω v) P :=
+    (by fun_prop : Measurable fun (t : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞)
+      (v : {v : Σ p : ℕ, Fin p → ℕ // v.1 ≠ s}) => t v).comp_aemeasurable hu.aemeasurable
+  have hG'i := Measure.measurable_infinitePi_const (ι := ℕ) hG'm
+  have hsnd := Measure.snd_bind_map_prodMk hD hG'i
+  have := isProbabilityMeasure_bind (m := P) hG'i.aemeasurable (.of_forall fun _ => inferInstance)
+  have := (Measure.isProbabilityMeasure_map_iff measurable_snd.aemeasurable).1 (hsnd ▸ this)
+  rw [Measure.bind_infinitePi_map hG'm hh, Measure.map_map (by fun_prop) (by fun_prop), ← hsnd,
+    Measure.map_map (by fun_prop) measurable_snd]
+  refine (HasLaw.comp (Y := Prod.map id (F ∘ Prod.snd)) ⟨by fun_prop, ?_⟩ hlaw).congr
+    (.of_forall fun ω => Prod.ext rfl ?_)
+  · rw [← Measure.map_prod_map _ _ measurable_id (by fun_prop), Measure.map_id]
+    rfl
+  · refine funext fun l => funext fun l' => ?_
+    simp only [hinner, (π ω).apply_eq_iff_eq]
+    rfl
 
 end SpinGlasses
