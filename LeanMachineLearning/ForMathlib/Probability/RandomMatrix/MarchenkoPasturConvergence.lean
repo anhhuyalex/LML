@@ -488,7 +488,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur {K : Type
   have := isProbabilityMeasure_marchenkoPastur hα
   have hμ : ∀ k, Measurable fun y : m k × n k → ℝ => empiricalMeasure
       (isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues :=
-    fun k => measurable_empiricalMeasure.comp (measurable_pi_lambda _ <|
+    fun k => measurable_empiricalMeasure.comp (Measurable.of_eval <|
       Matrix.IsHermitian.measurable_eigenvalues
         (A := fun y : m k × n k → ℝ => (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) •
           (Matrix.of (fun i j => (y (i, j) : ℂ)) * (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ))

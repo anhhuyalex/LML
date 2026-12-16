@@ -570,12 +570,9 @@ arbitrary differentiable branch `q` for the envelope theorem, iterated Gaussian 
 
 Open (to do), with reasons:
 
-1. Envelope theorem in a normed space: still no caller. The one-variable theorem is now stated for any
-   potential `V` (`Real.hasDerivAt_log_inv_sub_mul_add_of_stationary`, `SphericalEnvelope.lean`), used
-   for the Wigner and the Wishart matrix.
-2. The Gaussian integral with a linear term, `∫ e^{-½ xᵀAx + Bᵀx} = √((2π)^n/det A) e^{½ BᵀA⁻¹B}`
-   (footnote 2, general form): follows from the moved lemma by completing the square, no caller
-   in Section 3.2 (the replica computation only uses `B = 0`).
+1. Done (G7): `hasFDerivAt_sub_bilinear_of_stationary`; the one-variable spherical envelope is a
+   case of it.
+2. Done (G5): `integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef`.
 3. Done 2026-12-16: `resolventTransform_withDensity_semicircle` and the Stieltjes continuity theorem
    give `tendsto_integral_norm_integral_eigenvalues_sub_semicircle`.
 4. The `n → 0` limit and the saddle point evaluation (`rem:inference-zk:replica-formal`) are not
@@ -777,29 +774,25 @@ inverses, `Sym2` matrices and resolvent transforms. Found: Mathlib has the secon
 for one scalar field (`iteratedDeriv_vcomp_two`); LML has envelope theorems for unique maximizers
 and saddle points (`UniqueMaximizerEnvelope`, `SaddleEnvelope`) but none for stationary points.
 
-To do:
-- [ ] G1. One Schur step, not two: state the cavity estimate for a column profile `a_i = σ_i x_i` and
-  derive `integral_norm_resolvent_apply_sub_le` from it by Fubini.
-- [ ] G2. The tightness step of the continuity theorem does not involve `ℝ` or Stieltjes transforms:
-  state it for random probability measures on a locally compact space.
-- [ ] G3. Deterministic continuity theorem in Mathlib's `ProbabilityMeasure`: weak convergence iff
-  the Stieltjes transforms converge.
-- [ ] G4. Inversion in the presence of a singular part away from the point: `π⁻¹ Im S → 0` off the
-  support, then use it for the atom of Marchenko--Pastur.
-- [ ] G5. Gaussian determinant integral: `1 + B` positive definite instead of `B` positive
-  semidefinite, a linear term (also over Lebesgue measure, footnote 2 in general), any covariance.
-- [ ] G6. Second derivative along a path: the full chain rule (no critical point), values in a Banach
-  space over any normed field extension.
-- [ ] G7. Envelope theorem for a stationary point in normed spaces with a bilinear pairing; the
-  spherical envelope is a case. It also covers matrix order parameters.
-- [ ] G8. Semicircle and Marchenko--Pastur convergence: arbitrary finite index types along any
-  countably generated filter, instead of `Fin (n + 1)` and `ℕ`.
-- [ ] G9. The substitution `t = r cos θ` for every radius; the half disc area follows from it.
-- [ ] G10. `Im (z conj ⟪x, (T - z) x⟫) ≥ 0` for a positive symmetric operator, used for the matrix
-  trace bound.
-- [ ] G11. Delete the wrapper `isHermitian_const_mul_sym2`; state `isHermitian_of_sym2` for any
-  self-adjoint values.
-- [ ] G12. Linear eigenvalue statistics are measurable for every Borel `f`, not only continuous `f`.
+Done (all build):
+- [x] G1. `integral_norm_cavity_resolvent_sub_le` takes a column profile `a_i = σ_i x_i`;
+  `integral_norm_resolvent_apply_sub_le` integrates it over the other entries. Also
+  `im_sum_mul_inv_apply_nonneg`, `le_norm_neg_sub_sum_mul_inv_apply`, `norm_inv_sub_inv_le_of_le`.
+- [x] G2. `VagueConvergence.lean`: no loss of mass, on second countable locally compact spaces,
+  random and deterministic.
+- [x] G3. `ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform`.
+- [x] G4. `tendsto_im_resolventTransform_of_notMem_support`, `resolventTransform_add_measure`.
+- [x] G5. Gaussian integrals with a linear term: Lebesgue, standard Gaussian with `1 + B` positive
+  definite, and `multivariateGaussian 0 S`. The `B = 0`-linear-term wrapper was removed.
+- [x] G6. `hasDerivAt_deriv_comp_path` (`SecondDerivativeAlongPath.lean`); it replaces the
+  critical-point lemma.
+- [x] G7. `hasFDerivAt_sub_bilinear_of_stationary` (`StationaryEnvelope.lean`).
+- [x] G8. Any finite index types along any filter (countably generated for the weak limits).
+- [x] G9. `integral_sqrt_sq_sub_sq_smul`, for every real radius; the area formula lost `0 < r`.
+- [x] G10. `LinearMap.IsSymmetric.im_mul_inner_sub_smul_self`.
+- [x] G11. Wrapper removed; `isHermitian_of_sym2` takes any self-adjoint values.
+- [x] G12. Stronger than planned: `Matrix.IsHermitian.measurable_eigenvalues`, over any `RCLike`
+  field, from `measurable_apply_of_antitone_of_measurable_card` (`OrderStatistic.lean`).
 
 Kept, with the reason:
 - Removing a finite set of rows from a weighted resolvent trace (bound `c |s| / Im z`): no caller.

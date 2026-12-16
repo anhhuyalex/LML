@@ -264,7 +264,7 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l
     isHermitian_of_sym2 (fun e => (((√(Fintype.card (n k)))⁻¹ * x e : ℝ) : ℂ))
       fun _ => conj_ofReal _
   have hμ : ∀ k, Measurable fun x : Sym2 (n k) → ℝ => empiricalMeasure (hW k x).eigenvalues :=
-    fun k => measurable_empiricalMeasure.comp (measurable_pi_lambda _ <|
+    fun k => measurable_empiricalMeasure.comp (Measurable.of_eval <|
       Matrix.IsHermitian.measurable_eigenvalues (hW k) fun i j => by
         change Measurable fun x : Sym2 (n k) → ℝ =>
           (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)
