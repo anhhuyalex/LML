@@ -106,13 +106,7 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
   set c : ℝ := β / ((N : ℝ) + 1) with hc
   have hc0 : 0 ≤ c := div_nonneg hβ hN1.le
   set S : (Fin N → ℤˣ) → ℝ := fun ρ => ∑ i, ((ρ i : ℤ) : ℝ) with hS
-  have habs : ∀ ρ, |S ρ / N| ≤ 1 := fun ρ => by
-    rw [abs_div, abs_of_pos hN', div_le_one hN']
-    calc |S ρ| ≤ ∑ i, |((ρ i : ℤ) : ℝ)| := Finset.abs_sum_le_sum_abs _ _
-      _ = N := by
-        have : ∀ i, |((ρ i : ℤ) : ℝ)| = 1 := fun i => by
-          rcases Int.units_eq_one_or (ρ i) with h | h <;> simp [h]
-        simp [this]
+  have habs : ∀ ρ, |S ρ / N| ≤ 1 := fun ρ => abs_sum_units_div_le_one ρ
   set A : (Fin N → ℤˣ) → ℝ := fun ρ => β / (2 * N) * S ρ ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i
     with hA
   set T : (Fin N → ℤˣ) → ℝ := fun ρ => Real.exp (A ρ) *

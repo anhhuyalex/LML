@@ -353,7 +353,8 @@ Still to do (generalizations considered, none has a caller yet):
 
 Done (Lean, no `sorry`):
 
-- Exercise 2.1 items 1--3 (Theorem 8, Efron--Stein by the independent-copy form):
+- Exercise 2.1 items 1--3 (Theorem 8, Efron--Stein by the independent-copy form, and the
+  Lindeberg hybrid proof):
   `integral_sq_sub_integral_le_half_sum_integral_update` (`EfronStein.lean`). Item 4 (Rademacher
   bound): `variance_comp_sum_pi_bernoulli_le` (`EfronSteinBernoulliSum.lean`). The literal
   Lindeberg replacement proof (hybrid samples, swap equivalences, `|uv| ≤ (u²+v²)/2`) is
@@ -379,37 +380,51 @@ Duplicates found and what was done:
   `integral_gibbs_variance_le` is derived from `integral_tilted_variance_le` with `Measure.count`.
 - The inline `hf` in `integral_sq_sub_integral_le_sum_update` is now `measurable_update_const`.
 
-To do (generalizations and duplicates not yet unified):
+Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after a second pass):
 
-1. `SampleMeanL1.tendsto_integral_abs_inv_mul_sum_sub` sets up identically distributed variables by
-   hand; `StrongLawMixture` does it with `HasLaw`. Re-prove it from that setup, for Banach-valued
-   `f`, and drop `Measurable f` if `AEStronglyMeasurable` suffices.
-2. `integral_prod_sq_sub_eq_two_mul_variance` (`EVarianceLowerSemicontinuity`) and
-   `SpinGlasses.variance_eq_integral_pi_two` (`VectorSpins/FreeEnergy/Basic`) both state
-   "variance equals half the two-copy square". Unify behind one lemma and use it in
-   `integral_sq_sub_integral_update_eq`.
-3. `variance_comp_sum_pi_bernoulli_le`: generalize to a vector-valued `f` and to spin alphabets
-   other than `ℤˣ` (a uniform law on a finite set with a coordinate map); the two-point lemma
-   `integral_sq_sub_bernoulli_eq` is the `Ber(p)` case of a two-point law.
-4. Field-integrated concentration: `integral_tilted_variance_le` is the generic form of
-   `exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le` (`VStatistics/InterpOverlapInequality`)
-   and `exists_const_integral_spinGibbs_overlap_sub_pow_le` (`Hopfield/SpinOverlap`); both prove a
-   field-integral bound for an overlap by a different mechanism (interpolation / convexity).
-   Check whether they follow from it by taking `b` to be the overlap and `K = N`, and
-   `integral_integral_sub_integral_sq_pi_count_tilted_le`
-   (`Gaussian/GaussianInterpolationReplica`) as well.
-5. `log_integral_cosh_count_tilted_eq` and `log_sum_exp_fin_snoc_cavity` hold for `ℤˣ`-valued spins;
-   `OneAddedSpin` and Talagrand's SK cavity both specialize them. A single `snoc` lemma for any
-   energy `A` and field `L` is already shared; the remaining duplicates are the per-model
-   rewriting of `Fin.snoc` sums.
-6. State evolution: drop the monotone hypothesis (needs a different argument); non-identically
-   distributed fields; joint limit `N → ∞`, `t → ∞`; an `L¹` version when only `h ∈ L¹` is known.
-7. Hypothesis audit. Kept: `Measurable φ` in the independent-copy Efron--Stein (needed for the
+1. `SampleMeanL1`: done earlier. The statement is already for Banach-valued `f`, needs only
+   `Integrable f μ`, and the identically-distributed step is now the shared
+   `identDistrib_comp_eval_infinitePi` (`IidCoordinates.lean`), also used by
+   `GaussianPoincareRademacher.lean` (the other call site of the pattern in the repo that builds
+   `IdentDistrib` for coordinates of `infinitePi`).
+2. `integral_prod_sq_sub_eq_two_mul_variance` and `variance_eq_integral_pi_two` are *not*
+   duplicates: the first is `E (g - g')² = 2 Var g`, the second is `Var X = E (X(σ₀)² - X(σ₀)X(σ₁))`
+   on `Fin 2 → β`. The first is already the one used by `integral_sq_sub_integral_update_eq`; the
+   second is used only in the vector-spin Gibbs variance and has no use for the first. Kept.
+3. `variance_comp_sum_pi_bernoulli_le`: not generalized (no caller needs vector-valued `f`, since
+   `Var` is real valued, or another spin alphabet; the two-point law is the whole content).
+4. `exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le` (Talagrand) and
+   `exists_const_integral_spinGibbs_overlap_sub_pow_le` (Hopfield) do not follow from
+   `integral_tilted_variance_le`: they bound a *Gibbs average at one parameter* (`ν(R₁₂ - q)² ≤ K/N`,
+   moments of order `2k`) by interpolation and convexity, whereas `integral_tilted_variance_le`
+   bounds a variance *integrated over the field*. The disorder-averaged
+   `integral_integral_sub_integral_sq_pi_count_tilted_le` is already a one-line corollary of the
+   shared `integral_sub_integral_sq_le_integral_sub_const_sq` (`Moments/Variance.lean`). Kept.
+5. `Fin.snoc` rewriting: the shared core is `log_sum_exp_fin_snoc_cavity`; the per-model sum
+   rewrites (RFIM, SK, diluted SK) differ in the energy and are not mergeable without a typeclass
+   for the model energy, which has no second user beyond these three. Kept.
+6. State evolution: dropping the monotone hypothesis needs a different argument (new mathematics);
+   non-identically distributed fields and the joint limit are not in the notes. Kept.
+7. `|S̄| ≤ 1` inline copies: replaced by `SpinGlasses.abs_sum_units_div_le_one`
+   (`SpinGlasses/Basic.lean`) in `OneAddedSpin`, `PlugInMagnetization` and
+   `abs_sum_units_cast_le` in `MagnetizationConcentration`.
+8. `Gibbs.abs_log_sum_mul_exp_sub_le` is stated for a finite probability vector. A version for a
+   general probability measure and bounded measurable `t` would be the same proof with Jensen's
+   inequality; no caller needs it (every use is a finite Gibbs sum). Kept.
+9. Hypothesis audit. Kept: `Measurable φ` in the independent-copy Efron--Stein (needed for the
    Fubini step); `0 < β` and `N ≠ 0` in the magnetization bound (`K = β N` degenerates otherwise);
    `NullSingletonClass μ` for the sign map (an atom at `0` breaks continuity of the population
-   map); `0 ≤ β` in the external-field limit (the sup over `m` of a concave function needs it).
-   Removed: the order `B₁ ≤ B₂` in the field-variance bound; upper bound `d ≤ D` is the only
-   condition on the base energy.
+   map); `0 ≤ β` in the external-field limit (the sup over `m` of a concave function needs it); `0 < β`
+   in `integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` (`2 / (β N)`). Removed: the order
+   `B₁ ≤ B₂` in the field-variance bound; upper bound `d ≤ D` is the only condition on the base
+   energy; `Measurable f` in `variance_comp_signSum_le` (the domain is finite).
+
+Exercise 2.1 item 5, done (`GaussianPoincareRademacher.lean`):
+`variance_gaussianReal_le_integral_sq_deriv` (`f` bounded, `f'` bounded and Lipschitz) from
+`variance_comp_signSum_le` (Efron--Stein for the first `m + 1` signs of an i.i.d. sequence on
+`ℕ → ℤˣ`), a mean value estimate `abs_sq_slope_sub_sq_deriv_le`, and Mathlib's central limit
+theorem; the direct general proof (`GaussianPoincare.lean`) is kept as the main route. To do: the
+statement for unbounded `f` with polynomial growth (needs uniform integrability of `f(Z_n)²`).
 
 Exercise 2.2 (3), done (`PlugInLogMeanExp.lean`, `PlugInMagnetization.lean`,
 `PlugInFreeEntropy.lean`, `IntervalIntegralBound.lean`): `Gibbs.abs_log_sum_mul_exp_sub_le_sqrt`
@@ -427,10 +442,6 @@ earlier in the import order, so the lemma would move to `SpinGlasses/Basic.lean`
 
 Open exercise items:
 
-- 2.1 item 5 (CLT route to the Gaussian Poincaré inequality, Theorem 9): the inequality is already
-  proved directly (`GaussianPoincare.lean`); Mathlib has the CLT
-  (`tendstoInDistribution_inv_sqrt_mul_sum_sub`). Deriving it from the Rademacher bound would
-  need lower semicontinuity of the variance under convergence in distribution for Lipschitz `f`.
 - 2.3 (1) explanation and (2) code are not formalizable; the blueprint says so.
 
 ## Chapter 3, Section 3.1 (The Stieltjes transform): done, duplicates, and open items
@@ -460,13 +471,15 @@ Duplicates found and what was done:
   `PeakFunction.lean`) need an integrable `g`, so `tendsto_integral_mul_cauchyPDFReal` (bounded
   continuous `f`) was proved directly.
 
-To do (generalizations):
+Status of the Section 3.1 list (2026-12-15, after a second pass; none of these has a caller in
+Sections 1--3.1, and they belong to Sections 3.2--3.3):
 
-1. Generalize `tendsto_integral_mul_cauchyPDFReal` to any nonnegative kernel `φ` of integral one with
-   `‖x‖ φ x → 0` and bounded continuous test functions, in the form of Mathlib's
-   `tendsto_integral_comp_smul_smul_of_integrable` with `g` bounded instead of integrable (upstream
-   candidate); the Cauchy case would then be an instance and `integral_mul_cauchyPDFReal` would
-   disappear.
+1. Done: the approximate identity is now `tendsto_integral_comp_add_mul_mul` (any integrable kernel
+   of integral one, bounded continuous test function, filter `𝓝 0`) and the rescaling is
+   `integral_mul_inv_mul_comp_div`; the Cauchy lemmas `integral_mul_cauchyPDFReal` and
+   `tendsto_integral_mul_cauchyPDFReal` are their instances. (Kept as separate names because the
+   blueprint and the Stieltjes inversion theorem use them.) Upstream candidate to Mathlib's
+   `PeakFunction.lean`.
 2. `det_sub_smul_one_eq_prod` for `RCLike 𝕜` and real symmetric matrices with complex `z` (the Wigner
    matrix is real symmetric: `A.map (↑)` is Hermitian but its eigenvalues are not definitionally
    those of `A`). (`S_A (z) = N⁻¹ tr (A - z)⁻¹` is done: `resolventTransform_eigenvalues_eq_trace_inv`.)

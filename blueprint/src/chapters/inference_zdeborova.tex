@@ -2307,6 +2307,43 @@ the $i$-th coordinate to the last place preserves the product measure), so the $
 equal, and the factor $\frac12$ cancels the $2$ of Step~2.
 \end{proof}
 
+\begin{theorem}[The Gaussian Poincar\'e inequality from the Rademacher bound; Exercise~2.1, item 5]\label{thm:inference-zk:gaussian-poincare-clt}
+  \lean{ProbabilityTheory.abs_sq_slope_sub_sq_deriv_le, ProbabilityTheory.map_infinitePi_fin,
+        ProbabilityTheory.rademacher, ProbabilityTheory.signSum,
+        ProbabilityTheory.variance_comp_signSum_le, ProbabilityTheory.normalizedSignSum,
+        ProbabilityTheory.tendstoInDistribution_normalizedSignSum,
+        ProbabilityTheory.tendsto_integral_comp_normalizedSignSum,
+        ProbabilityTheory.variance_eq_integral_sq_sub_sq,
+        ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv}
+  \leanok
+  \uses{prop:inference-zk:rademacher-variance}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1 (5), Theorem~9}
+Let $f:\mathbb R\to\mathbb R$ be bounded and differentiable with $f'$ bounded and Lipschitz, and let $X\sim\mathcal N(0,1)$.
+Then
+\[
+\operatorname{Var}f(X)\le\mathbb E\,f'(X)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one sequence of signs).} Let $\omega_1,\omega_2,\dots$ be i.i.d. Rademacher signs on the product space, and
+$Z_n=n^{-1/2}\sum_{k<n}\omega_k$. The law of the first $n$ signs is the product law, so the Rademacher bound
+(Proposition~\ref{prop:inference-zk:rademacher-variance}) with $a=h=(m+1)^{-1/2}$ gives
+\[
+\operatorname{Var}f(Z_{m+1})\le\frac{m+1}4\,\mathbb E\big(f(u+h)-f(u-h)\big)^2,\qquad u=hS_m .
+\]
+\emph{Step 2 (mean value theorem).} With $v=Z_{m+1}=u+h\omega_m$ one has $|u-v|=h$. By the mean value theorem
+$(f(u+h)-f(u-h))/(2h)=f'(\xi)$ with $|\xi-v|\le2h$, so with $|f'|\le M$ and $f'$ $L$-Lipschitz,
+\[
+\Big|\frac{(f(u+h)-f(u-h))^2}{4h^2}-f'(v)^2\Big|=|f'(\xi)-f'(v)|\,|f'(\xi)+f'(v)|\le4MLh .
+\]
+Since $(m+1)/4=1/(4h^2)$, Step~1 becomes $\operatorname{Var}f(Z_{m+1})\le\mathbb E f'(Z_{m+1})^2+4MLh$.
+\emph{Step 3 (central limit theorem).} The signs have mean $0$ and variance $1$, so $Z_n\to\mathcal N(0,1)$ in distribution.
+Applying this to the bounded continuous functions $f$, $f^2$ and $(f')^2$ gives
+$\operatorname{Var}f(Z_{m+1})=\mathbb Ef(Z_{m+1})^2-(\mathbb Ef(Z_{m+1}))^2\to\operatorname{Var}f(X)$ and
+$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim.
+\end{proof}
+
 \begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
   \lean{SpinGlasses.rfimPartition_snoc_eq_sum, SpinGlasses.rfimPartition_snoc_eq,
         SpinGlasses.log_rfimPartition_snoc_eq, SpinGlasses.rfimCavityAverage,
@@ -2532,9 +2569,10 @@ weights $e^{d+Bb}$ it bounds $\int\operatorname{Var}_B(b)\,dB$ by $2\sup|b|$.
 \emph{Hypotheses.} In Theorem~\ref{thm:inference-zk:integrated-variance} the order $B_1\le B_2$ is not needed, and $d$ only has to be
 bounded above. Theorem~\ref{thm:inference-zk:efron-stein-copy} needs $\varphi$ measurable; the notes say nothing about this.
 \emph{Formalization of item 3.} The notes say that the concentration of the magnetization ``implies, almost everywhere in $B$'', the plug-in identity. Theorem~\ref{thm:inference-zk:plug-in-free-entropy} is the precise form: convergence in $L^1([B_1,B_2])$ of $A_N-M_N$ to $0$, with an explicit rate, which gives the almost-everywhere statement only along a subsequence; the $o(1)$ is not uniform in $B$.
-\emph{Not formalized.} Exercise~2.1, item 5 (the central limit theorem route to the Gaussian Poincar\'e inequality, Theorem~9;
-the inequality itself is proved directly, with the sharper form for Lipschitz functions, in Section~2.1);
-Exercise~2.3 items (1) and (2) (an explanation and a code,
+\emph{Item 5 of Exercise~2.1.} Theorem~\ref{thm:inference-zk:gaussian-poincare-clt} follows the route of the notes, but under the
+hypotheses that make the limit simple: $f$ and $f'$ bounded and $f'$ Lipschitz (the notes say only ``smooth''); the inequality for every locally
+Lipschitz function is proved directly in Section~2.1.
+\emph{Not formalized.} Exercise~2.3 items (1) and (2) (an explanation and a code,
 which are not statements).
 \end{remark}
 
@@ -2570,6 +2608,8 @@ measure $\nu$, so the imaginary part commutes with the integral. The formula for
 
 \begin{theorem}[Inversion of the Stieltjes transform; weak form]\label{thm:inference-zk:stieltjes-inversion}
   \lean{ProbabilityTheory.cauchyPDFReal_eq_scale, ProbabilityTheory.cauchyPDFReal_symm,
+        MeasureTheory.integral_mul_inv_mul_comp_div,
+        MeasureTheory.tendsto_integral_comp_add_mul_mul,
         ProbabilityTheory.integral_mul_cauchyPDFReal,
         ProbabilityTheory.tendsto_integral_mul_cauchyPDFReal,
         ProbabilityTheory.measurable_cauchyPDFReal_uncurry,
@@ -2589,7 +2629,7 @@ That is, $\nu=\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}S_\nu(\cdot+i\vare
 \begin{proof}
   \leanok
 \emph{Step 1 (rescaling).} The Cauchy kernel of scale $\varepsilon$ centred at $x$ is $\varepsilon^{-1}p_1((t-x)/\varepsilon)$, so
-substituting $t=x+\varepsilon u$,
+substituting $t=x+\varepsilon u$ (this and Step~2 hold for any integrable kernel $q$ of integral one in place of $p_1$),
 \[
 \int f(t)\,p_\varepsilon(t-x)\,dt=\int f(x+\varepsilon u)\,p_1(u)\,du .
 \]

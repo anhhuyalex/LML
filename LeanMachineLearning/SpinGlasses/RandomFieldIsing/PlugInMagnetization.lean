@@ -57,10 +57,6 @@ theorem sum_rfimGibbsWeight (h : Fin N → ℝ) : ∑ ρ, rfimGibbsWeight β h �
   rw [← Finset.sum_div]
   exact div_self (rfimPartition_pos h).ne'
 
-/-- The magnetization `S̄ = ∑ σᵢ / N` of a configuration has absolute value at most one. -/
-theorem abs_sum_units_div_le_one (ρ : Fin N → ℤˣ) : |(∑ i, ((ρ i : ℤ) : ℝ)) / N| ≤ 1 := by
-  simpa using abs_le.2 (by simpa using sum_spins_div_card_mem_Icc ρ)
-
 theorem abs_rfimMagnetization_le_one (h : Fin N → ℝ) : |rfimMagnetization β h| ≤ 1 :=
   Gibbs.abs_sum_mul_le (rfimGibbsWeight_nonneg (β := β) h) (sum_rfimGibbsWeight h)
     abs_sum_units_div_le_one

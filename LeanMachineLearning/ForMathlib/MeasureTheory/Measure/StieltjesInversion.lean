@@ -71,6 +71,46 @@ theorem im_resolventTransform {ν : Measure ℝ} [IsFiniteMeasure ν] (l : ℝ) 
   field_simp
 
 
+/-- **Rescaling a kernel.** Integrating `f` against the kernel `ε⁻¹ q ((t - x) / ε)` of width `ε`
+centred at `x` is averaging `f (x + ε u)` against `q`. -/
+lemma integral_mul_inv_mul_comp_div (f q : ℝ → ℝ) (x : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∫ t, f t * (ε⁻¹ * q ((t - x) / ε)) = ∫ u, f (x + ε * u) * q u := by
+  have h1 : ∫ t, f t * (ε⁻¹ * q ((t - x) / ε)) = ∫ s, f (x + s) * (ε⁻¹ * q (s / ε)) := by
+    rw [← integral_add_left_eq_self (fun t => f t * (ε⁻¹ * q ((t - x) / ε))) x]
+    refine integral_congr_ae (ae_of_all _ fun s => ?_)
+    simp only [add_sub_cancel_left]
+  rw [h1]
+  have h2 := Measure.integral_comp_mul_left (fun s => f (x + s) * (ε⁻¹ * q (s / ε))) ε
+  have h3 : (fun u : ℝ => f (x + ε * u) * (ε⁻¹ * q (ε * u / ε))) =
+      fun u => ε⁻¹ * (f (x + ε * u) * q u) := by
+    funext u
+    rw [mul_div_cancel_left₀ _ hε.ne']
+    ring
+  simp only [h3, integral_const_mul, smul_eq_mul, abs_inv, abs_of_pos hε] at h2
+  field_simp at h2 ⊢
+  linarith
+
+/-- **Approximate identity for bounded continuous test functions.** If `q` is integrable with
+integral one and `f` is bounded and continuous, then `∫ f (x + ε u) q u du → f x` as `ε → 0`. This
+is `tendsto_integral_comp_smul_smul_of_integrable` of Mathlib with a bounded test function instead
+of an integrable one. -/
+lemma tendsto_integral_comp_add_mul_mul {q : ℝ → ℝ} (hq : Integrable q) (hq1 : ∫ u, q u = 1)
+    {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, |f x| ≤ C) (x : ℝ) :
+    Tendsto (fun ε : ℝ≥0 => ∫ u, f (x + ε * u) * q u) (𝓝 0) (𝓝 (f x)) := by
+  have key : Tendsto (fun ε : ℝ≥0 => ∫ u, f (x + ε * u) * q u) (𝓝 0)
+      (𝓝 (∫ u, f x * q u)) := by
+    refine tendsto_integral_filter_of_dominated_convergence (fun u => C * ‖q u‖)
+      (Eventually.of_forall fun ε => ?_) (Eventually.of_forall fun ε => ae_of_all _ fun u => ?_)
+      (hq.norm.const_mul C) (ae_of_all _ fun u => ?_)
+    · exact ((hf.comp (by fun_prop)).aestronglyMeasurable).mul hq.aestronglyMeasurable
+    · rw [Real.norm_eq_abs, abs_mul, ← Real.norm_eq_abs (q u)]
+      exact mul_le_mul_of_nonneg_right (hC _) (norm_nonneg _)
+    · have : Continuous fun ε : ℝ≥0 => f (x + ε * u) * q u :=
+        (hf.comp (continuous_const.add (NNReal.continuous_coe.mul continuous_const))).mul
+          continuous_const
+      simpa using this.tendsto 0
+  rwa [integral_const_mul, hq1, mul_one] at key
+
 end MeasureTheory
 
 namespace ProbabilityTheory
@@ -91,45 +131,16 @@ lemma cauchyPDFReal_symm (x t : ℝ) (ε : ℝ≥0) : cauchyPDFReal x ε t = cau
 `x + ε u` against the standard kernel. -/
 lemma integral_mul_cauchyPDFReal (f : ℝ → ℝ) (x : ℝ) {ε : ℝ≥0} (hε : ε ≠ 0) :
     ∫ t, f t * cauchyPDFReal x ε t = ∫ u, f (x + ε * u) * cauchyPDFReal 0 1 u := by
-  have hε' : (ε : ℝ) ≠ 0 := by exact_mod_cast hε
-  have h1 : ∫ t, f t * cauchyPDFReal x ε t =
-      ∫ s, f (x + s) * ((ε : ℝ)⁻¹ * cauchyPDFReal 0 1 (s / ε)) := by
-    rw [← integral_add_left_eq_self (fun t => f t * cauchyPDFReal x ε t) x]
-    refine integral_congr_ae (ae_of_all _ fun s => ?_)
-    simp only [cauchyPDFReal_eq_scale x ε, add_sub_cancel_left]
-  rw [h1]
-  have h2 := Measure.integral_comp_mul_left
-    (fun s => f (x + s) * ((ε : ℝ)⁻¹ * cauchyPDFReal 0 1 (s / ε))) (ε : ℝ)
-  have h3 : (fun u : ℝ => f (x + ε * u) * ((ε : ℝ)⁻¹ * cauchyPDFReal 0 1 (ε * u / ε))) =
-      fun u => (ε : ℝ)⁻¹ * (f (x + ε * u) * cauchyPDFReal 0 1 u) := by
-    funext u
-    rw [mul_div_cancel_left₀ _ hε']
-    ring
-  simp only [h3, integral_const_mul, smul_eq_mul, abs_inv, NNReal.abs_eq] at h2
-  have : (0:ℝ) < ε := lt_of_le_of_ne ε.2 (Ne.symm hε')
-  field_simp at h2 ⊢
-  linarith
+  simp only [cauchyPDFReal_eq_scale x ε]
+  exact integral_mul_inv_mul_comp_div f _ x (lt_of_le_of_ne ε.2 (Ne.symm (by exact_mod_cast hε)))
 
 /-- Pointwise: smoothing a bounded continuous function by the Cauchy kernel recovers it. -/
 lemma tendsto_integral_mul_cauchyPDFReal {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ}
     (hC : ∀ x, |f x| ≤ C) (x : ℝ) :
     Tendsto (fun ε : ℝ≥0 => ∫ t, f t * cauchyPDFReal x ε t) (𝓝[≠] 0) (𝓝 (f x)) := by
-  have hq : Integrable (cauchyPDFReal 0 1) := integrable_cauchyPDFReal 0
-  have hq0 : ∀ u, 0 < cauchyPDFReal 0 1 u := fun u => cauchyPDF_pos 0 one_ne_zero u
-  have key : Tendsto (fun ε : ℝ≥0 => ∫ u, f (x + ε * u) * cauchyPDFReal 0 1 u) (𝓝[≠] 0)
-      (𝓝 (∫ u, f x * cauchyPDFReal 0 1 u)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun u => C * cauchyPDFReal 0 1 u)
-      (Eventually.of_forall fun ε => ?_) (Eventually.of_forall fun ε => ae_of_all _ fun u => ?_)
-      (hq.const_mul C) (ae_of_all _ fun u => ?_)
-    · exact ((hf.comp (by fun_prop)).aestronglyMeasurable).mul
-        (stronglyMeasurable_cauchyPDFReal 0 1).aestronglyMeasurable
-    · rw [Real.norm_eq_abs, abs_mul, abs_of_pos (hq0 u)]
-      exact mul_le_mul_of_nonneg_right (hC _) (hq0 u).le
-    · have : Continuous fun ε : ℝ≥0 => f (x + ε * u) * cauchyPDFReal 0 1 u :=
-        (hf.comp (continuous_const.add (NNReal.continuous_coe.mul continuous_const))).mul
-          continuous_const
-      simpa using (this.tendsto 0).mono_left nhdsWithin_le_nhds
-  rw [integral_const_mul, integral_cauchyPDFReal_eq_one 0 one_ne_zero, mul_one] at key
+  have key := (tendsto_integral_comp_add_mul_mul (integrable_cauchyPDFReal 0)
+    (integral_cauchyPDFReal_eq_one 0 one_ne_zero) hf hC x).mono_left
+    (nhdsWithin_le_nhds (s := {0}ᶜ))
   refine key.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
   exact (integral_mul_cauchyPDFReal f x hε).symm

@@ -8,12 +8,26 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinBernoulliSum
 public import Mathlib.Probability.CentralLimitTheorem
 public import Mathlib.Probability.Independence.InfinitePi
+public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 public import Mathlib.Analysis.Calculus.MeanValue
 
 /-!
 # The Gaussian Poincaré inequality from the Rademacher bound and the central limit theorem
 
-Krzakala--Zdeborová, Exercise 2.1, item 5.
+Krzakala--Zdeborová, Exercise 2.1, item 5.  For i.i.d. signs `ω_k` with `P (ω_k = ±1) = 1/2` on
+the sequence space `ℕ → ℤˣ`, the Efron--Stein bound for a function of the first `m + 1` signs
+(`variance_comp_signSum_le`) reads
+`Var f(Z_{m+1}) ≤ (m+1)/4 𝔼 (f(Z_{m+1} - ω_m h + h) - f(Z_{m+1} - ω_m h - h))²`
+with `Z_n = n^{-1/2} ∑_{k<n} ω_k` and `h = (m+1)^{-1/2}`.  If `f'` is bounded and Lipschitz, the
+mean value theorem replaces the right side by `𝔼 f'(Z_{m+1})² + O(h)`
+(`abs_sq_slope_sub_sq_deriv_le`), and the central limit theorem
+(`tendstoInDistribution_normalizedSignSum`, from Mathlib) passes to the limit.
+
+* `variance_gaussianReal_le_integral_sq_deriv`: `Var f(X) ≤ 𝔼 f'(X)²` for `X ∼ N(0, 1)` and `f`
+  bounded with bounded Lipschitz derivative.  The direct and more general statement (any locally
+  Lipschitz function on a finite-dimensional inner product space) is
+  `memLp_and_variance_le_integral_norm_fderiv_sq_stdGaussian` in `GaussianPoincare.lean`; this file
+  is the route of the notes, and it is kept separate because it needs the central limit theorem.
 -/
 
 @[expose] public section
@@ -155,14 +169,9 @@ theorem tendstoInDistribution_normalizedSignSum :
   have hindep : iIndepFun signCoord P :=
     iIndepFun_infinitePi (P := fun _ : ℕ => rademacher)
       (X := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) fun _ => measurable_of_finite _
-  have hmap : ∀ k, P.map (signCoord k) = rademacher.map (fun u : ℤˣ => ((u : ℤ) : ℝ)) :=
-    fun k =>
-      (Measure.map_map (measurable_of_finite fun u : ℤˣ => ((u : ℤ) : ℝ))
-        (measurable_pi_apply k)).symm.trans (by
-          rw [(measurePreserving_eval_infinitePi (fun _ : ℕ => rademacher) k).map_eq])
   have hident : ∀ i, IdentDistrib (signCoord i) (signCoord 0) P P := fun i =>
-    ⟨(measurable_signCoord i).aemeasurable, (measurable_signCoord 0).aemeasurable,
-      (hmap i).trans (hmap 0).symm⟩
+    identDistrib_comp_eval_infinitePi (f := fun u : ℤˣ => ((u : ℤ) : ℝ)) rademacher
+      (measurable_of_finite _) i
   have := tendstoInDistribution_inv_sqrt_mul_sum_sub hY hX hindep hident
   have hfun : normalizedSignSum = fun (n : ℕ) (ω : ℕ → ℤˣ) =>
       (√(n : ℝ))⁻¹ * (∑ k ∈ Finset.range n, signCoord k ω - n * ∫ x, signCoord 0 x ∂P) := by
@@ -182,6 +191,116 @@ theorem tendsto_integral_comp_normalizedSignSum {g : ℝ → ℝ} (hg : Continuo
     tendstoInDistribution_normalizedSignSum
     (BoundedContinuousFunction.ofNormedAddCommGroup g hg C fun x => by simpa using hC x)
   simpa using this
+
+/-- The variance of a bounded measurable function on a probability space. -/
+theorem variance_eq_integral_sq_sub_sq {Ω : Type*} [MeasurableSpace Ω] {Q : Measure Ω}
+    [IsProbabilityMeasure Q] {φ : Ω → ℝ} (hφ : Measurable φ) {B : ℝ} (hB : ∀ x, |φ x| ≤ B) :
+    Var[φ; Q] = ∫ x, φ x ^ 2 ∂Q - (∫ x, φ x ∂Q) ^ 2 := by
+  have := variance_eq_sub (MemLp.of_bound (μ := Q) hφ.aestronglyMeasurable B
+    (ae_of_all _ fun x => by simpa using hB x))
+  simpa using this
+
+/-- **The Gaussian Poincaré inequality from the Rademacher bound and the central limit theorem**
+(Krzakala--Zdeborová, Exercise 2.1, item 5). If `f` is bounded and differentiable with a bounded
+Lipschitz derivative, then `Var f(X) ≤ 𝔼 f'(X)²` for `X ∼ N(0, 1)`. -/
+theorem variance_gaussianReal_le_integral_sq_deriv {f : ℝ → ℝ} (hf : Differentiable ℝ f) {B : ℝ}
+    (hB : ∀ x, |f x| ≤ B) {M L : ℝ≥0} (hM : ∀ x, |deriv f x| ≤ M)
+    (hL : LipschitzWith L (deriv f)) :
+    Var[f; gaussianReal 0 1] ≤ ∫ x, deriv f x ^ 2 ∂gaussianReal 0 1 := by
+  set P : Measure (ℕ → ℤˣ) := Measure.infinitePi fun _ : ℕ => rademacher with hP
+  have hfc : Continuous f := hf.continuous
+  have hdc : Continuous (deriv f) := hL.continuous
+  set h : ℕ → ℝ := fun m => (√((m + 1 : ℕ) : ℝ))⁻¹ with hh
+  have hhpos : ∀ m, 0 < h m := fun m => by
+    simp only [hh]; positivity
+  have hhsq : ∀ m, h m ^ 2 = 1 / ((m : ℝ) + 1) := fun m => by
+    simp only [hh, inv_pow]
+    rw [Real.sq_sqrt (by positivity)]
+    push_cast
+    simp
+  have hZ : ∀ m ω, normalizedSignSum (m + 1) ω = h m * signSum (m + 1) ω := fun m ω => rfl
+  have hmS : ∀ k, Measurable (signSum k) := measurable_signSum
+  have hmZ : ∀ n, Measurable (normalizedSignSum n) := measurable_normalizedSignSum
+  -- the finite-`n` inequality
+  have key : ∀ m, Var[fun ω => f (normalizedSignSum (m + 1) ω); P] ≤
+      ∫ ω, deriv f (normalizedSignSum (m + 1) ω) ^ 2 ∂P + 4 * M * L * h m := by
+    intro m
+    have hv := variance_comp_signSum_le f (h m) m
+    have hpt : ∀ ω, ((m : ℝ) + 1) / 4 *
+        (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2 ≤
+        deriv f (normalizedSignSum (m + 1) ω) ^ 2 + 4 * M * L * h m := by
+      intro ω
+      have hS : signSum (m + 1) ω = signSum m ω + signCoord m ω := by
+        simp [signSum, signCoord, Finset.sum_range_succ]
+      have huv : |h m * signSum m ω - normalizedSignSum (m + 1) ω| ≤ h m := by
+        rw [hZ, hS]
+        calc |h m * signSum m ω - h m * (signSum m ω + signCoord m ω)|
+            = h m * |signCoord m ω| := by
+              rw [← mul_sub, abs_mul, abs_of_pos (hhpos m)]
+              simp [abs_neg]
+          _ = h m := by rw [abs_signCoord, mul_one]
+          _ ≤ h m := le_rfl
+      have h1 := abs_sq_slope_sub_sq_deriv_le hf hM hL (hhpos m) huv
+      have e : ((m : ℝ) + 1) / 4 = 1 / (4 * h m ^ 2) := by
+        rw [hhsq]; field_simp
+      have h2 := (abs_le.1 h1).2
+      calc ((m : ℝ) + 1) / 4 *
+            (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2
+          = (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2 / (4 * h m ^ 2) := by
+            rw [e]; ring
+        _ ≤ _ := by linarith
+    have hmeas : ∀ c : ℝ, Measurable fun ω => f (h m * signSum m ω + c) :=
+      fun c => hfc.measurable.comp (((hmS m).const_mul _).add_const _)
+    have hmZm : Measurable fun ω => deriv f (normalizedSignSum (m + 1) ω) :=
+      hdc.measurable.comp (hmZ _)
+    have i1 : Integrable (fun ω => ((m : ℝ) + 1) / 4 *
+        (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2) P := by
+      refine Integrable.of_bound (C := ((m : ℝ) + 1) / 4 * (2 * B) ^ 2)
+        (measurable_const.mul
+          (((hmeas _).sub (by simpa [sub_eq_add_neg] using hmeas (-h m))).pow_const 2)
+            ).aestronglyMeasurable
+        (ae_of_all _ fun ω => ?_)
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity), abs_pow]
+      refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ?_ 2) (by positivity)
+      calc _ ≤ |f (h m * signSum m ω + h m)| + |f (h m * signSum m ω - h m)| := abs_sub _ _
+        _ ≤ 2 * B := by linarith [hB (h m * signSum m ω + h m), hB (h m * signSum m ω - h m)]
+    have i3 : Integrable (fun ω => deriv f (normalizedSignSum (m + 1) ω) ^ 2) P :=
+      Integrable.of_bound (C := (M : ℝ) ^ 2) (hmZm.pow_const 2).aestronglyMeasurable
+        (ae_of_all _ fun ω => by
+          rw [Real.norm_eq_abs, abs_pow]
+          exact pow_le_pow_left₀ (abs_nonneg _) (hM _) 2)
+    calc Var[fun ω => f (normalizedSignSum (m + 1) ω); P]
+        ≤ ((m : ℝ) + 1) / 4 * ∫ ω, (f (h m * signSum m ω + h m) -
+            f (h m * signSum m ω - h m)) ^ 2 ∂P := hv
+      _ = ∫ ω, ((m : ℝ) + 1) / 4 * (f (h m * signSum m ω + h m) -
+            f (h m * signSum m ω - h m)) ^ 2 ∂P := (integral_const_mul _ _).symm
+      _ ≤ ∫ ω, (deriv f (normalizedSignSum (m + 1) ω) ^ 2 + 4 * M * L * h m) ∂P :=
+          integral_mono i1 (i3.add (integrable_const _)) hpt
+      _ = _ := by rw [integral_add i3 (integrable_const _)]; simp
+  -- the limit
+  have hshift : ∀ {g : ℝ → ℝ} (hg : Continuous g) {C : ℝ} (hC : ∀ x, |g x| ≤ C),
+      Tendsto (fun m : ℕ => ∫ ω, g (normalizedSignSum (m + 1) ω) ∂P) atTop
+        (𝓝 (∫ x, g x ∂gaussianReal 0 1)) := fun {_} hg {_} hC =>
+    (tendsto_add_atTop_iff_nat 1).2 (tendsto_integral_comp_normalizedSignSum hg hC)
+  have hA : Tendsto (fun m : ℕ => Var[fun ω => f (normalizedSignSum (m + 1) ω); P]) atTop
+      (𝓝 Var[f; gaussianReal 0 1]) := by
+    have e1 := hshift (g := fun x => f x ^ 2) (hfc.pow 2) (C := B ^ 2) fun x => by
+      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hB x) 2
+    have e2 := hshift (g := f) hfc hB
+    rw [variance_eq_integral_sq_sub_sq hfc.measurable hB]
+    refine (e1.sub (e2.pow 2)).congr fun m => ?_
+    rw [variance_eq_integral_sq_sub_sq (φ := fun ω => f (normalizedSignSum (m + 1) ω))
+      (hfc.measurable.comp (hmZ _)) (fun ω => hB _)]
+  have hh0 : Tendsto h atTop (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp
+      (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
+  have hC : Tendsto (fun m : ℕ => ∫ ω, deriv f (normalizedSignSum (m + 1) ω) ^ 2 ∂P +
+      4 * M * L * h m) atTop (𝓝 (∫ x, deriv f x ^ 2 ∂gaussianReal 0 1 + 0)) := by
+    have e := hshift (g := fun x => deriv f x ^ 2) (hdc.pow 2) (C := (M : ℝ) ^ 2) fun x => by
+      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hM x) 2
+    simpa using e.add (hh0.const_mul (4 * (M : ℝ) * L))
+  rw [add_zero] at hC
+  exact le_of_tendsto_of_tendsto' hA hC key
 
 end Rademacher
 
