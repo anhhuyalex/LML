@@ -28,12 +28,8 @@ measurable set `s` of full `μ`-measure. -/
 theorem ae_forall_mem_prod_prod_infinitePi (A : Measure C) [IsProbabilityMeasure A]
     (B : Measure D) [IsProbabilityMeasure B] (μ : Measure W) [IsProbabilityMeasure μ] {s : Set W}
     (hs : MeasurableSet s) (hμ : μ s = 1) :
-    ∀ᵐ p ∂A.prod (B.prod (infinitePi fun _ : ι => μ)), ∀ i, p.2.2 i ∈ s := by
-  have hlaw : HasLaw (fun p : C × D × (ι → W) => p.2.2) (infinitePi fun _ : ι => μ)
-      (A.prod (B.prod (infinitePi fun _ : ι => μ))) :=
-    ⟨(measurable_snd.comp measurable_snd).aemeasurable,
-      ((measurePreserving_snd (μ := B) (ν := infinitePi fun _ : ι => μ)).comp
-        (measurePreserving_snd (μ := A) (ν := B.prod (infinitePi fun _ : ι => μ)))).map_eq⟩
-  exact ae_all_mem_of_hasLaw_infinitePi hlaw hs ((prob_compl_eq_zero_iff hs).2 hμ)
+    ∀ᵐ p ∂A.prod (B.prod (infinitePi fun _ : ι => μ)), ∀ i, p.2.2 i ∈ s :=
+  quasiMeasurePreserving_snd.ae (quasiMeasurePreserving_snd.ae
+    (ae_forall_infinitePi fun _ => (mem_ae_iff_prob_eq_one hs).2 hμ))
 
 end MeasureTheory.Measure

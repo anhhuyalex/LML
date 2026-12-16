@@ -110,6 +110,17 @@ theorem prefixOverlap_cons {r : ℕ} (n n' : ι) (β β' : Fin r → ι) :
     refine Nat.findGreatest_eq_zero_iff.2 fun p hp hpr hP => h ?_
     simpa using hP 0 hp
 
+/-- The overlap of two different leaves is the overlap of their parents. -/
+theorem prefixOverlap_init_of_ne {r : ℕ} {α β : Fin (r + 1) → ι} (h : α ≠ β) :
+    (prefixOverlap (Fin.init α : Fin r → ι) (Fin.init β)).val = (prefixOverlap α β).val := by
+  have hle : (prefixOverlap α β).val ≤ r := by
+    by_contra! hlt
+    exact h (funext fun i => prefixOverlap_agree α β i (i.isLt.trans_le hlt))
+  refine le_antisymm (le_prefixOverlap α β _ (by lia) fun i hi => ?_)
+    (le_prefixOverlap _ _ _ hle fun i hi => prefixOverlap_agree α β i.castSucc hi)
+  exact prefixOverlap_agree (Fin.init α : Fin r → ι) (Fin.init β)
+    ⟨i, hi.trans_le (Nat.lt_succ_iff.1 (prefixOverlap _ _).isLt)⟩ hi
+
 /-- The first `k + 1` coordinates of `cons n β` are `n` followed by the first `k` of `β`, for
 tuples in any type. -/
 theorem take_succ_cons {α : Type*} {r : ℕ} (n : α) (β : Fin r → α) (k : ℕ) (hk' : k ≤ r) :

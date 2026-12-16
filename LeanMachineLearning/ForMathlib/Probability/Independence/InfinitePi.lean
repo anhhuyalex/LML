@@ -77,16 +77,12 @@ lemma measurePreserving_eval_pair_infinitePi {ι : Type*} {X : ι → Type*}
     (measurable_pi_apply j).aemeasurable).1 hind, (hasLaw_eval_infinitePi μ i).map_eq,
     (hasLaw_eval_infinitePi μ j).map_eq]
 
-/-- If a random sequence is i.i.d. `ν` and `ν(A) = 1`, then almost surely every term lies in `A`. -/
-lemma ae_all_mem_of_hasLaw_infinitePi {Ω ι S : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
-    [Countable ι] {P : Measure Ω} {ν : Measure S} [IsProbabilityMeasure ν] {X : Ω → ι → S}
-    (hX : HasLaw X (infinitePi fun _ : ι => ν) P) {A : Set S} (hA : MeasurableSet A)
-    (hνA : ∀ᵐ x ∂ν, x ∈ A) : ∀ᵐ ω ∂P, ∀ l, X ω l ∈ A := by
-  rw [ae_all_iff]
-  intro l
-  have hl : HasLaw (fun ω => X ω l) ν P := (hasLaw_eval_infinitePi (fun _ : ι => ν) l).comp hX
-  refine (ae_map_iff hl.aemeasurable hA).1 ?_
-  rwa [hl.map_eq]
+/-- If for each `i` the property `p i` holds `μ i`-almost everywhere, then almost every point of the
+countable product of the probability measures `μ i` has the property `p i` in every coordinate. -/
+lemma _root_.MeasureTheory.Measure.ae_forall_infinitePi {ι : Type*} [Countable ι] {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {p : ∀ i, X i → Prop} (h : ∀ i, ∀ᵐ x ∂μ i, p i x) : ∀ᵐ σ ∂infinitePi μ, ∀ i, p i (σ i) :=
+  ae_all_iff.2 fun i => (measurePreserving_eval_infinitePi μ i).quasiMeasurePreserving.ae (h i)
 
 section curry
 
@@ -135,6 +131,18 @@ lemma iIndepFun.indepFun_set_of_disjoint {Ω ι : Type*} [MeasurableSpace Ω] {P
   rw [IndepFun_iff_Indep, MeasurableSpace.comap_pi_subtype, MeasurableSpace.comap_pi_subtype]
   exact hind
 
+/-- Two subfamilies of an independent family are independent, if the maps `a` and `b` that choose
+the indices have disjoint ranges. The maps need not be injective. -/
+lemma iIndepFun.indepFun_precomp_of_disjoint_range {Ω ι α κ : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {f : (i : ι) → Ω → β i}
+    (hf : iIndepFun f P) (hfm : ∀ i, Measurable (f i)) {a : α → ι} {b : κ → ι}
+    (h : Disjoint (Set.range a) (Set.range b)) :
+    IndepFun (fun ω i => f (a i) ω) (fun ω j => f (b j) ω) P :=
+  (hf.indepFun_set_of_disjoint hfm _ _ h).comp (φ := fun y i => y ⟨a i, i, rfl⟩)
+    (ψ := fun y j => y ⟨b j, j, rfl⟩)
+    (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
+    (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
+
 /-- If the vector `ω ↦ (Xᵢ ω)ᵢ` has the infinite product law, its coordinates are independent with
 the factor laws. -/
 lemma iIndepFun_hasLaw_of_hasLaw_infinitePi {Ω ι : Type*} [MeasurableSpace Ω]
@@ -149,6 +157,19 @@ lemma iIndepFun_hasLaw_of_hasLaw_infinitePi {Ω ι : Type*} [MeasurableSpace Ω]
   rw [iIndepFun_iff_map_fun_eq_infinitePi_map₀ hX.aemeasurable]
   simp only [fun i => (hl i).map_eq]
   exact hX.map_eq
+
+/-- Apply a map `g i` to each coordinate of a random family with independent coordinates. If `g i`
+maps the law `μ i` of the coordinate `i` to `μ' i`, the new family has the product law of the `μ'
+i`. -/
+lemma HasLaw.infinitePi_comp {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {E F : ι → Type*}
+    [∀ i, MeasurableSpace (E i)] [∀ i, MeasurableSpace (F i)] {μ : (i : ι) → Measure (E i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {μ' : (i : ι) → Measure (F i)} {X : Ω → (i : ι) → E i}
+    (hX : HasLaw X (infinitePi μ) P) {g : (i : ι) → E i → F i} (hg : ∀ i, Measurable (g i))
+    (h : ∀ i, HasLaw (g i) (μ' i) (μ i)) :
+    HasLaw (fun ω i => g i (X ω i)) (infinitePi μ') P :=
+  HasLaw.comp (Y := fun (x : (i : ι) → E i) i => g i (x i)) ⟨(measurable_pi_iff.2 fun i =>
+    (hg i).comp (measurable_pi_apply i)).aemeasurable, by
+      rw [infinitePi_map_pi _ hg]; exact congrArg infinitePi (funext fun i => (h i).map_eq)⟩ hX
 
 /-- If the first component of `X` has an infinite product law and is independent of the second
 component, its coordinates are independent with the factor laws. -/

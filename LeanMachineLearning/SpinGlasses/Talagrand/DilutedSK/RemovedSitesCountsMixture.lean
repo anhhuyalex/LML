@@ -234,23 +234,11 @@ theorem ae_pi_prod_infinitePi_mem_Icc {L : Type*} [Fintype L] (ν : Measure T)
     [IsProbabilityMeasure ν] (μ : Measure ℝ) [IsProbabilityMeasure μ]
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     ∀ᵐ rr ∂(Measure.pi fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => μ)), ∀ ℓ i, (rr ℓ).2 i ∈ Set.Icc (-1 : ℝ) 1 := by
-  rw [ae_all_iff]
-  intro ℓ
-  have hR : ∀ᵐ p ∂((Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => μ)), ∀ i, p.2 i ∈ Set.Icc (-1 : ℝ) 1 := by
-    have hlaw : HasLaw (fun p : (ℕ → T) × (ℕ × ℕ → ℝ) => p.2)
-        (Measure.infinitePi fun _ : ℕ × ℕ => μ) ((Measure.infinitePi fun _ : ℕ => ν).prod
-          (Measure.infinitePi fun _ : ℕ × ℕ => μ)) :=
-      ⟨measurable_snd.aemeasurable, Measure.map_snd_prod.trans (by simp)⟩
-    exact ae_all_mem_of_hasLaw_infinitePi hlaw measurableSet_Icc
-      ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)
-  refine ae_of_ae_map (f := fun rr : L → (ℕ → T) × (ℕ × ℕ → ℝ) => rr ℓ)
-    (p := fun x : (ℕ → T) × (ℕ × ℕ → ℝ) => ∀ i, x.2 i ∈ Set.Icc (-1 : ℝ) 1)
-    (measurable_pi_apply ℓ).aemeasurable ?_
-  rw [(measurePreserving_eval (fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
-    (Measure.infinitePi fun _ : ℕ × ℕ => μ)) ℓ).map_eq]
-  exact hR
+      (Measure.infinitePi fun _ : ℕ × ℕ => μ)), ∀ ℓ i, (rr ℓ).2 i ∈ Set.Icc (-1 : ℝ) 1 :=
+  ae_all_iff.2 fun ℓ => (measurePreserving_eval (fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
+    (Measure.infinitePi fun _ : ℕ × ℕ => μ)) ℓ).quasiMeasurePreserving.ae
+      (Measure.quasiMeasurePreserving_snd.ae (Measure.ae_forall_infinitePi fun _ =>
+        (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ))
 
 /-- **Proposition 6.4.6, first estimate.** Let `w` be the magnetizations of the removed sites with
 independent means `X_i ~ μ` (`μ` concentrated on `[-1, 1]`) for the sites outside `A`, and suppose

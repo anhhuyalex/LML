@@ -5,8 +5,8 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.RankedPoints
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedAtoms
-public import LeanMachineLearning.ForMathlib.Probability.PointProcess.RankedSequenceLaw
 
 /-!
 # The ranked points of the Poisson process behind the Poisson-Dirichlet distribution
@@ -23,9 +23,11 @@ and the law of the normalized sequence `vₙ = uₙ / ∑ₘ uₘ` is the Poisso
   decreasing, positive and summable.
 * `ProbabilityTheory.HasLaw.sum_dirac_rankedZetaPoissonLaw`: their counting measure is the Poisson
   process.
-* `ProbabilityTheory.exists_equiv_hasLaw_rankedZetaPoissonLaw`: if random points with marks, indexed
-  by any countable type, form a Poisson process with intensity `ζ x ^ (-1 - ζ) dx ⊗ τ`, then in
-  decreasing order they are the ranked points with independent marks of law `τ`.
+
+These two facts are the hypotheses of `ProbabilityTheory.exists_equiv_hasLaw_ranked_poissonProcess`:
+if random points with marks, in any order, form a Poisson process with intensity
+`ζ x ^ (-1 - ζ) dx ⊗ τ`, then in decreasing order they are the ranked points with independent marks
+of law `τ`.
 -/
 
 @[expose] public section
@@ -169,159 +171,5 @@ theorem hasLaw_poissonDirichletWeight {M : Ω → Measure ℝ}
   (HasLaw.comp ⟨measurable_nthLargestAtom_pi.aemeasurable, rfl⟩ hM).normalize_rankedZetaPoissonLaw
 
 /-! ### Recognition of the ranked points -/
-
-/-- The intensity above a positive level is finite. -/
-theorem zetaPoissonMeasure_map_ofReal_Ici_lt_top (hζ : 0 < ζ) {s : ℝ≥0∞} (hs : 0 < s) :
-    (zetaPoissonMeasure ζ).map ENNReal.ofReal (Ici s) < ∞ := by
-  rw [Measure.map_apply ENNReal.measurable_ofReal measurableSet_Ici]
-  obtain ⟨q, hq0, hqs⟩ := ENNReal.lt_iff_exists_real_btwn.1 hs
-  have hq : 0 < q := by simpa using hqs.1
-  refine (measure_mono (t := Ioi q) fun x hx => ?_).trans_lt
-    (zetaPoissonMeasure_Ioi hζ hq ▸ ENNReal.ofReal_lt_top)
-  exact (ENNReal.ofReal_lt_ofReal_iff_of_nonneg hq0).1 (hqs.2.trans_le hx)
-
-/-- A random sequence of points with marks, which form a Poisson process with intensity
-`ζ x ^ (-1 - ζ) dx ⊗ τ`, is infinite, and finitely many points are as high as any given one. -/
-theorem infinite_and_ae_finite_of_hasLaw_sum_dirac [Countable α] (hζ : 0 < ζ) {τ : Measure T}
-    [IsProbabilityMeasure τ] {x : Ω → α → ℝ≥0∞} {y : Ω → α → T}
-    (h : HasLaw (fun ω => Measure.sum fun a => Measure.dirac (x ω a, y ω a))
-      (poissonProcessLaw (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ)) P) :
-    Infinite α ∧ ∀ᵐ ω ∂P, ∀ a, {b | x ω a ≤ x ω b}.Finite := by
-  have := h.isProbabilityMeasure
-  constructor
-  · have htop : ((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ univ = ∞ := by
-      rw [← univ_prod_univ, Measure.prod_prod, measure_univ (μ := τ), mul_one,
-        Measure.map_apply ENNReal.measurable_ofReal .univ]
-      exact top_le_iff.1 (zetaPoissonMeasure_Ioi_zero hζ ▸ measure_mono (subset_univ _))
-    obtain ⟨ω, hω⟩ := (h.ae_poissonProcessLaw_apply_eq_top .univ htop).exists
-    rw [sum_dirac_apply _ .univ] at hω
-    simpa [encard_eq_top_iff, infinite_univ_iff] using hω
-  · have hpos : ∀ᵐ z ∂((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ, 0 < z.1 :=
-      Measure.quasiMeasurePreserving_fst.ae ((ae_map_iff (by fun_prop) measurableSet_Ioi).2
-        ((ae_pos_zetaPoissonMeasure ζ).mono fun t ht => ENNReal.ofReal_pos.2 ht))
-    have hlevel : ∀ᵐ ω ∂P, ∀ k : ℕ, (Measure.sum fun a => Measure.dirac (x ω a, y ω a))
-        (Ici ((k : ℝ≥0∞) + 1)⁻¹ ×ˢ univ) < ∞ := ae_all_iff.2 fun k => by
-      refine h.ae_poissonProcessLaw_apply_lt_top ?_
-      rw [Measure.prod_prod, measure_univ (μ := τ), mul_one]
-      exact (zetaPoissonMeasure_map_ofReal_Ici_lt_top hζ
-        (ENNReal.inv_pos.2 (by finiteness))).ne
-    filter_upwards [hlevel, h.ae_ae_poissonProcessLaw hpos] with ω h1 h2 a
-    have ha : 0 < x ω a := by
-      rw [Measure.ae_sum_iff] at h2
-      exact (ae_dirac_iff (measurableSet_Ioi.preimage measurable_fst)).1 (h2 a)
-    obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt ha.ne'
-    have h3 := h1 k
-    rw [sum_dirac_apply _ (measurableSet_Ici.prod .univ)] at h3
-    have h4 : {b | (x ω b, y ω b) ∈ Ici ((k : ℝ≥0∞) + 1)⁻¹ ×ˢ univ}.Finite :=
-      encard_lt_top_iff.1 (by exact_mod_cast h3)
-    exact h4.subset fun b hb =>
-      ⟨((ENNReal.inv_le_inv.2 le_self_add).trans hk.le).trans hb, trivial⟩
-
-/-- **The points with marks of a Poisson process that depends on a parameter, in decreasing order.**
-Let `D` be a random parameter with law `ν`, and let `V` be independent of it. For almost every value
-`d` of the parameter, let the points `(x d V a, y d V a)`, `a ∈ α`, form a Poisson process with
-intensity `ζ x ^ (-1 - ζ) dx ⊗ τ d`. There is a random enumeration `e` of `α` that puts the numbers
-`x D V a` in decreasing order. In this order they are the ranked points of the `ζ`-process, and they
-are independent of the parameter and the marks together. Given the parameter `d`, the marks are
-i.i.d. with law `τ d`. -/
-theorem exists_equiv_hasLaw_rankedZetaPoissonLaw_compProd [Countable α] (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
-    {𝒟 𝒱 : Type*} [MeasurableSpace 𝒟] [MeasurableSpace 𝒱] {ν : Measure 𝒟} {ρ : Measure 𝒱}
-    [IsProbabilityMeasure ν] [IsProbabilityMeasure ρ] {D : Ω → 𝒟} {V : Ω → 𝒱}
-    (hDV : HasLaw (fun ω => (D ω, V ω)) (ν.prod ρ) P) {x : 𝒟 → 𝒱 → α → ℝ≥0∞} {y : 𝒟 → 𝒱 → α → T}
-    (hx : Measurable fun p : 𝒟 × 𝒱 => x p.1 p.2) (hy : Measurable fun p : 𝒟 × 𝒱 => y p.1 p.2)
-    {τ : 𝒟 → Measure T} [∀ d, IsProbabilityMeasure (τ d)] {K : Kernel 𝒟 (ℕ → T)} [IsMarkovKernel K]
-    (hK : ∀ d, K d = Measure.infinitePi fun _ : ℕ => τ d)
-    (h : ∀ᵐ d ∂ν, HasLaw (fun v => Measure.sum fun a => Measure.dirac (x d v a, y d v a))
-      (poissonProcessLaw (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod (τ d))) ρ) :
-    ∃ e : Ω → ℕ ≃ α, (∀ n a, MeasurableSet {ω | e ω n = a}) ∧
-      (∀ᵐ ω ∂P, StrictAnti fun n => x (D ω) (V ω) (e ω n)) ∧
-      HasLaw (fun ω => (fun n => x (D ω) (V ω) (e ω n), (D ω, fun n => y (D ω) (V ω) (e ω n))))
-        ((rankedZetaPoissonLaw ζ).prod (ν ⊗ₘ K)) P := by
-  have hxa (a : α) : Measurable fun p : 𝒟 × 𝒱 => x p.1 p.2 a := (measurable_pi_apply a).comp hx
-  have hya (a : α) : Measurable fun p : 𝒟 × 𝒱 => y p.1 p.2 a := (measurable_pi_apply a).comp hy
-  -- the points with the parameter as an additional mark, and the model for their ranked sequence
-  let F : 𝒟 × 𝒱 → Measure (ℝ≥0∞ × T × 𝒟) := fun p =>
-    Measure.sum fun a => Measure.dirac (x p.1 p.2 a, (y p.1 p.2 a, p.1))
-  let F' : (ℕ → ℝ≥0∞) × 𝒟 × (ℕ → T) → Measure (ℝ≥0∞ × T × 𝒟) := fun w =>
-    Measure.sum fun n => Measure.dirac (w.1 n, (w.2.2 n, w.2.1))
-  have hF : Measurable F := Measure.measurable_sum_dirac.comp
-    (measurable_pi_iff.2 fun a => (hxa a).prodMk ((hya a).prodMk measurable_fst))
-  have hF' : Measurable F' := Measure.measurable_sum_dirac.comp (by fun_prop)
-  have hlaw : (ν.prod ρ).map F = ((rankedZetaPoissonLaw ζ).prod (ν ⊗ₘ K)).map F' := by
-    ext A hA
-    rw [Measure.map_apply hF hA, Measure.map_apply hF' hA, Measure.prod_apply (hF hA),
-      Measure.prod_apply_symm (hF' hA),
-      Measure.lintegral_compProd (measurable_measure_prodMk_right (hF' hA))]
-    refine lintegral_congr_ae (h.mono fun d hd => ?_)
-    have hm : Measurable fun q : ℝ≥0∞ × T => (q.1, (q.2, d)) := by fun_prop
-    have hu := (hasLaw_fst_prod (rankedZetaPoissonLaw ζ) (K d))
-    have hY : HasLaw Prod.snd (Measure.infinitePi fun _ : ℕ => τ d)
-      ((rankedZetaPoissonLaw ζ).prod (K d)) := hK d ▸ hasLaw_snd_prod _ _
-    have hmodel := hasLaw_sum_dirac_marks hu.aemeasurable
-      (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1) hY
-      ((indepFun_iff_hasLaw_prodMk_prod hu hY).2 (hK d ▸ HasLaw.id))
-    have h1 := ((hd.identDistrib hmodel).comp (Measure.measurable_map _ hm)).measure_mem_eq hA
-    simp only [Function.comp_def, Measure.map_sum_dirac hm] at h1
-    refine h1.trans (Measure.prod_apply_symm ?_)
-    exact (hF'.comp (f := fun w : (ℕ → ℝ≥0∞) × (ℕ → T) => (w.1, (d, w.2))) (by fun_prop)) hA
-  -- finitely many points are as high as a given one
-  have hfin : ∀ᵐ ω ∂P, ∀ a, {b | x (D ω) (V ω) a ≤ x (D ω) (V ω) b}.Finite := by
-    have hcard (p : 𝒟 × 𝒱) (a : α) : {b | x p.1 p.2 a ≤ x p.1 p.2 b}.Finite ↔
-        ∑' b, {p : 𝒟 × 𝒱 | x p.1 p.2 a ≤ x p.1 p.2 b}.indicator (1 : 𝒟 × 𝒱 → ℝ≥0∞) p < ∞ := by
-      rw [← encard_lt_top_iff, ← ENat.toENNReal_lt_top, ← ENNReal.tsum_set_one,
-        tsum_subtype _ fun _ => (1 : ℝ≥0∞)]
-      rfl
-    have hmeas : MeasurableSet {p : 𝒟 × 𝒱 | ∀ a, {b | x p.1 p.2 a ≤ x p.1 p.2 b}.Finite} := by
-      simp only [hcard, ofPred_forall]
-      exact .iInter fun a => measurableSet_lt (.tsum fun b => measurable_one.indicator
-        (measurableSet_le (hxa a) (hxa b))) measurable_const
-    exact (hDV.ae_iff (measurableSet_setOfPred.1 hmeas)).2 ((Measure.ae_prod_iff_ae_ae hmeas).2
-      (h.mono fun d hd => (infinite_and_ae_finite_of_hasLaw_sum_dirac hζ0 hd).2))
-  have : Infinite α := by
-    obtain ⟨d, hd⟩ := h.exists
-    exact (infinite_and_ae_finite_of_hasLaw_sum_dirac hζ0 hd).1
-  have hanti : ∀ᵐ w ∂(rankedZetaPoissonLaw ζ).prod (ν ⊗ₘ K), StrictAnti w.1 :=
-    ((hasLaw_fst_prod _ (ν ⊗ₘ K)).ae_rankedZetaPoissonLaw hζ0 hζ1).mono fun w hw => hw.1
-  obtain ⟨e, he, hanti, hlaw⟩ := exists_equiv_identDistrib_of_identDistrib_sum_dirac
-    (h := Prod.fst) (z := fun a ω => (x (D ω) (V ω) a, (y (D ω) (V ω) a, D ω)))
-    (z' := fun n (w : (ℕ → ℝ≥0∞) × 𝒟 × (ℕ → T)) => (w.1 n, (w.2.2 n, w.2.1)))
-    measurable_fst (fun a => ((hxa a).prodMk ((hya a).prodMk measurable_fst)).comp_aemeasurable
-      hDV.aemeasurable) (fun n => by fun_prop) hfin hanti
-    (((hasLaw_map hF.aemeasurable).comp hDV).identDistrib (hlaw ▸ hasLaw_map hF'.aemeasurable))
-  have hunzip : Measurable fun w : ℕ → ℝ≥0∞ × T × 𝒟 =>
-      (fun n => (w n).1, ((w 0).2.2, fun n => (w n).2.1)) := by fun_prop
-  have hQ : HasLaw (fun w : (ℕ → ℝ≥0∞) × 𝒟 × (ℕ → T) => (fun n => w.1 n, (w.2.1, fun n => w.2.2 n)))
-      ((rankedZetaPoissonLaw ζ).prod (ν ⊗ₘ K)) ((rankedZetaPoissonLaw ζ).prod (ν ⊗ₘ K)) := HasLaw.id
-  exact ⟨e, he, hanti, (hlaw.comp hunzip).symm.hasLaw hQ⟩
-
-/-- **The points with marks of a Poisson process, in decreasing order.** Let `(x a, y a)`, `a ∈ α`,
-be random points of `[0, ∞] × T`, which form a Poisson process with intensity
-`ζ x ^ (-1 - ζ) dx ⊗ τ`. There is a random enumeration `e` of `α` that puts the numbers `x a` in
-decreasing order. In this order they are the ranked points of the `ζ`-process, and the marks are
-i.i.d. with law `τ` and independent of them. -/
-theorem exists_equiv_hasLaw_rankedZetaPoissonLaw [Countable α] (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
-    {τ : Measure T} [IsProbabilityMeasure τ] {x : Ω → α → ℝ≥0∞} {y : Ω → α → T}
-    (hx : AEMeasurable x P) (hy : AEMeasurable y P)
-    (h : HasLaw (fun ω => Measure.sum fun a => Measure.dirac (x ω a, y ω a))
-      (poissonProcessLaw (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ)) P) :
-    ∃ e : Ω → ℕ ≃ α, (∀ n a, MeasurableSet {ω | e ω n = a}) ∧
-      (∀ᵐ ω ∂P, StrictAnti fun n => x ω (e ω n)) ∧
-      HasLaw (fun ω => (fun n => x ω (e ω n), fun n => y ω (e ω n)))
-        ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P := by
-  have := h.isProbabilityMeasure
-  have hxy := hx.prodMk hy
-  have := (Measure.isProbabilityMeasure_map_iff hxy).2 ‹_›
-  obtain ⟨e, he, hanti, hlaw⟩ := exists_equiv_hasLaw_rankedZetaPoissonLaw_compProd hζ0 hζ1
-    (ν := Measure.dirac ()) (ρ := P.map fun ω => (x ω, y ω)) (D := fun _ => ())
-    (V := fun ω => (x ω, y ω)) ⟨by fun_prop, by
-      rw [Measure.dirac_prod, AEMeasurable.map_map_of_aemeasurable (by fun_prop) hxy]; rfl⟩
-    (x := fun _ v => v.1) (y := fun _ v => v.2) (by fun_prop) (by fun_prop)
-    (K := Kernel.const _ (Measure.infinitePi fun _ : ℕ => τ)) (fun _ => rfl)
-    (.of_forall fun _ => HasLaw.comp_of_hasLaw_comp (Y := id)
-      (f := fun v : (α → ℝ≥0∞) × (α → T) => Measure.sum fun a => Measure.dirac (v.1 a, v.2 a))
-      (Measure.measurable_sum_dirac.comp (by fun_prop)).aemeasurable (hasLaw_map hxy) HasLaw.id h)
-  refine ⟨e, he, hanti, HasLaw.comp (Y := Prod.map id Prod.snd) ⟨by fun_prop, ?_⟩ hlaw⟩
-  rw [Measure.compProd_const, ← Measure.map_prod_map _ _ measurable_id measurable_snd,
-    Measure.map_id, (hasLaw_snd_prod _ _).map_eq]
 
 end ProbabilityTheory

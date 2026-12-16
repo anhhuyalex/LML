@@ -35,8 +35,10 @@ annealed law `𝔼 G^{⊗∞}`.
   probability measures, as a Markov kernel.
 * `MeasureTheory.Measure.measurePreserving_comp_infinitePi`: relabelling an i.i.d. family along an
   injection gives an i.i.d. family.
-* `MeasureTheory.Measure.indepFun_restrict_infinitePi_of_disjoint`: restrictions of an i.i.d.
-  family to disjoint index sets are independent.
+* `MeasureTheory.Measure.map_infinitePi_pair_of_disjoint`: the joint law of two restrictions of an
+  independent family to disjoint index sets is the product law.
+* `MeasureTheory.Measure.map_compProd_eq_bind`: the joint law of a random variable and a point
+  sampled from a random measure.
 * `MeasureTheory.Measure.measurePreserving_prefixMap`: the case of the first `n` coordinates.
 * `MeasureTheory.Measure.measurePreserving_restrict_infinitePi`: restricting an i.i.d. family
   to the image of an injective map `f : ι → κ` (`ι` finite) gives the finite product measure; this
@@ -188,8 +190,8 @@ theorem bind_infinitePi_eq_of_identDistrib {Ω' : Type*} [MeasurableSpace Ω'] {
   exact congrArg join (h.comp hJm).map_eq
 
 /-- **The joint law of a random variable and a sample that depends on it.** Let the kernel `K` at
-`D ω` be `κ ω`, for almost all `ω`. Choose `ω` with law `P` and then a point with law `κ ω`. The pair
-of `D ω` and this point has the law `(P.map D) ⊗ₘ K`. -/
+`D ω` be `κ ω`, for almost all `ω`. Choose `ω` with law `P` and then a point with law `κ ω`. The
+pair of `D ω` and this point has the law `(P.map D) ⊗ₘ K`. -/
 theorem map_compProd_eq_bind {Y : Type*} [MeasurableSpace Y] {P : Measure Ω} [SFinite P]
     {D : Ω → X} (hD : AEMeasurable D P) {K : Kernel X Y} [IsSFiniteKernel K] {κ : Ω → Measure Y}
     (hκ : ∀ᵐ ω ∂P, K (D ω) = κ ω) :
@@ -239,8 +241,7 @@ theorem ae_bind_infinitePi_forall_mem [Countable ι] {P : Measure Ω} {ν : Ω �
     (h.mono fun ω hω => ?_)
   · simp_rw [Set.ofPred_forall]
     exact MeasurableSet.iInter fun i => measurable_pi_apply i hA
-  · exact ae_all_iff.2 fun i =>
-      (measurePreserving_eval_infinitePi (fun _ : ι => ν ω) i).quasiMeasurePreserving.ae hω
+  · exact ae_forall_infinitePi fun _ => hω
 
 /-- The sequence `(g (a, c i))_i` is a measurable function of the parameter `a` and the noise
 sequence `c`. -/
@@ -293,32 +294,18 @@ theorem map_prod_infinitePi_eq_bind {α γ : Type*} [MeasurableSpace α] [Measur
   rw [Measure.map_map measurable_snd (by fun_prop)] at h2
   exact h2.trans ((Measure.snd_compProd μ K).trans (congrArg _ (funext hK)))
 
-/-- **Restrictions of an independent family to disjoint sets of indices are independent.**  For
-maps `f : α → ι` and `g : β → ι` with disjoint ranges the sub-families
-`(ω (f a))_a` and `(ω (g b))_b` of an independent family are independent. -/
-theorem indepFun_restrict_infinitePi_of_disjoint {α β : Type*} (ν : ι → Measure X)
-    [∀ i, IsProbabilityMeasure (ν i)] {f : α → ι} {g : β → ι}
-    (hfg : Disjoint (range f) (range g)) :
-    IndepFun (fun (ω : ι → X) (a : α) => ω (f a)) (fun (ω : ι → X) (b : β) => ω (g b))
-      (infinitePi ν) := by
-  have hind : iIndep (fun i : ι => MeasurableSpace.comap (fun ω : ι → X => ω i) inferInstance)
-      (infinitePi ν) :=
-    iIndepFun_infinitePi (P := ν) (X := fun _ x => x) fun _ => measurable_id
-  have h := indep_iSup_of_disjoint (fun i => (measurable_pi_apply i).comap_le) hind hfg
-  rwa [← MeasurableSpace.comap_pi_range f (fun i (ω : ι → X) => ω i),
-    ← MeasurableSpace.comap_pi_range g (fun i (ω : ι → X) => ω i)] at h
-
 /-- The pair of sub-families of an independent family indexed by disjoint ranges of injections
 `f : α → ι` and `g : β → ι` has the product law. -/
 theorem map_infinitePi_pair_of_disjoint {α β : Type*} (ν : ι → Measure X)
-    [∀ i, IsProbabilityMeasure (ν i)] {f : α → ι} {g : β → ι} (hf : Function.Injective f) (hg : Function.Injective g)
-    (hfg : Disjoint (range f) (range g)) :
+    [∀ i, IsProbabilityMeasure (ν i)] {f : α → ι} {g : β → ι} (hf : Function.Injective f)
+    (hg : Function.Injective g) (hfg : Disjoint (range f) (range g)) :
     (infinitePi ν).map (fun ω => (fun a => ω (f a), fun b => ω (g b))) =
       (infinitePi fun a => ν (f a)).prod (infinitePi fun b => ν (g b)) := by
   have hA : Measurable fun (ω : ι → X) (a : α) => ω (f a) := by fun_prop
   have hB : Measurable fun (ω : ι → X) (b : β) => ω (g b) := by fun_prop
   rw [(indepFun_iff_map_prod_eq_prod_map_map hA.aemeasurable hB.aemeasurable).1
-      (indepFun_restrict_infinitePi_of_disjoint ν hfg),
+      ((iIndepFun_infinitePi (P := ν) (X := fun _ x => x) fun _ =>
+        measurable_id).indepFun_precomp_of_disjoint_range measurable_pi_apply hfg),
     map_infinitePi_infinitePi_of_inj hf, map_infinitePi_infinitePi_of_inj hg]
 
 /-- A parameter `a ~ μ` together with two sub-families, indexed by disjoint sets of an independent

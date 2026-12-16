@@ -99,9 +99,11 @@ theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Me
       (poissonProcessLaw (((zetaPoissonMeasure ζ).map ENNReal.ofReal).prod τ')) P := by
     have h1 := hasLaw_sum_dirac_marks hum (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1) hY huY
     have h2 := HasLaw.comp ⟨(Measure.measurable_map _ hf).aemeasurable, poissonProcessLaw_map hf⟩ h1
-    simpa only [Function.comp_def, Measure.map_sum hf.aemeasurable, Measure.map_dirac' hf, hmap]
+    simpa only [Function.comp_def, Measure.map_sum_dirac hf, hmap]
       using h2
-  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_equiv_hasLaw_rankedZetaPoissonLaw hζ0 hζ1
+  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_equiv_hasLaw_ranked_poissonProcess
+    ((HasLaw.id.ae_rankedZetaPoissonLaw hζ0 hζ1).mono fun _ h => h.1)
+    (HasLaw.id.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1)
     (x := fun ω n => u ω n * (X (Y ω n) / c)) (y := fun ω n => Φ (Y ω n))
     (by fun_prop) (by fun_prop) hpts
   simp only [← mul_div_assoc] at hanti hlaw
@@ -371,7 +373,7 @@ theorem HasLaw.rankedZetaPoissonLaw_rpow (hu : HasLaw u (rankedZetaPoissonLaw ζ
   have hf : Measurable fun x : ℝ≥0∞ => x ^ e := by fun_prop
   have h2 := HasLaw.comp ⟨(Measure.measurable_map _ hf).aemeasurable, poissonProcessLaw_map hf⟩
     (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1)
-  simp only [Function.comp_def, Measure.map_sum hf.aemeasurable, Measure.map_dirac' hf,
+  simp only [Function.comp_def, Measure.map_sum_dirac hf,
     zetaPoissonMeasure_map_ofReal_map_rpow he0] at h2
   -- the points of the process with parameter `ζ / e`
   have hv : HasLaw (fun x : ℕ → ℝ≥0∞ => x) (rankedZetaPoissonLaw (ζ / e))

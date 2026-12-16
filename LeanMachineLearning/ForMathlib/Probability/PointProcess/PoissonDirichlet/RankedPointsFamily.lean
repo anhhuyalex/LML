@@ -111,9 +111,10 @@ independent sequences of ranked points of the process with intensity `ζ x ^ (-1
 a random parameter that is independent of them, with law `ν`. Let `x d a > 0` with
 `S d = ∑ₐ (x d a) ^ ζ < ∞`, and let `Λ d` be the probability measure with the weights
 `(x d a) ^ ζ / S d`. There is a random enumeration `e` of the pairs `(a, n)` that puts the points
-`U a n * x D a` in decreasing order. In this order, the points divided by `(S D) ^ (1 / ζ)` are again
-ranked points of the `ζ`-process. They are independent of the parameter and the first coordinates of
-the pairs together. Given the parameter `d`, these first coordinates are i.i.d. with law `Λ d`. -/
+`U a n * x D a` in decreasing order. In this order, the points divided by `(S D) ^ (1 / ζ)` are
+again ranked points of the `ζ`-process. They are independent of the parameter and the first
+coordinates of the pairs together. Given the parameter `d`, these first coordinates are i.i.d. with
+law `Λ d`. -/
 theorem exists_equiv_hasLaw_ranked_family (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (hDU : HasLaw (fun ω => (D ω, U ω))
       (ν.prod (Measure.infinitePi fun _ : A => rankedZetaPoissonLaw ζ)) P) (hxm : Measurable x)
@@ -125,7 +126,9 @@ theorem exists_equiv_hasLaw_ranked_family (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
       HasLaw (fun ω => (fun n => U ω (e ω n).1 (e ω n).2 * x (D ω) (e ω n).1 /
           (∑' a, x (D ω) a ^ ζ) ^ ζ⁻¹, (D ω, fun n => (e ω n).1)))
         ((rankedZetaPoissonLaw ζ).prod (ν ⊗ₘ K)) P := by
-  obtain ⟨e, he, hanti, hlaw⟩ := exists_equiv_hasLaw_rankedZetaPoissonLaw_compProd hζ0 hζ1 hDU
+  obtain ⟨e, he, hanti, hlaw⟩ := exists_equiv_hasLaw_ranked_poissonProcess_compProd
+    ((HasLaw.id.ae_rankedZetaPoissonLaw hζ0 hζ1).mono fun _ h => h.1)
+    (HasLaw.id.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1) hDU
     (x := fun d v (i : A × ℕ) => v i.1 i.2 * x d i.1 / (∑' a, x d a ^ ζ) ^ ζ⁻¹)
     (y := fun _ _ i => i.1) (by fun_prop) (by fun_prop) hK (by
       filter_upwards [hx, hS, hΛ] with d h1 h2 h3
