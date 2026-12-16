@@ -6511,10 +6511,13 @@ Then
 is a bijection $A\to\mathbb N$ that reverses the order of the masses. For $M=\sum_a\delta_{u_a}$,
 $u_{e(a)}(M)=u_a$ and $\sum_ku_k(M)=\sum_au_a$. The first identity needs only positive summable masses;
 the second needs only nonnegative summable masses.
-\item \emph{Independence of the construction.} Let $B$ be independent blocks with laws
-$\operatorname{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}$ and $B'$ independent blocks with laws
-$\operatorname{Po}(r'_n)\otimes\nu_n'^{\otimes\mathbb N}$, on possibly different probability spaces,
-where the $\nu_n,\nu'_n$ are probability measures on $\mathbb R$ and $\sum_nr_n\nu_n=\sum_nr'_n\nu'_n$.
+\item \emph{Independence of the construction.} On possibly different probability
+spaces, let $B$ and $B'$ be two families of independent blocks with the laws
+\[
+ \operatorname{Po}(r_n)\otimes\nu_n^{\otimes\mathbb N}\quad\text{and}\quad
+ \operatorname{Po}(r'_n)\otimes\nu_n'^{\otimes\mathbb N},
+\]
+where $\nu_n,\nu'_n$ are probability measures on $\mathbb R$ and $\sum_nr_n\nu_n=\sum_nr'_n\nu'_n$.
 Then the sequences $(v_k)_{k\in\mathbb N}$ of the two constructions have the same law.
 \end{enumerate}
 \end{lemma}
@@ -9555,4 +9558,8 @@ each step of the induction is an equality in law. See Remark~\ref{rem:sg:parisi-
 \item \emph{Lemma~2.5, (2.73) (skipped step).} The integrands are unbounded, and the book does not discuss the
 existence of the averages before it integrates by parts. For $k=(1,0,\dots,0)$, the case used for
 Theorem~2.10, it is proved in Remark~\ref{rem:sg:energy-integrable} and the result cited there.
+\item \emph{Lemma~2.7 and Theorems~2.15, 2.16 (lines 2244--2330; sharper in Lean).} The book considers the
+scalar product on the unit ball of a Hilbert space. Lemma~2.7 holds for entries in any measurable space, and
+the two theorems hold for continuous positive semidefinite kernels with $R_{1,2}$ bounded above. See
+Remark~\ref{rem:sg:gg-random-measures}.
 \end{enumerate}
