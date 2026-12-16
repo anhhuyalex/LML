@@ -591,3 +591,85 @@ Traps found: `π` without `open scoped Real` is silently an auto-bound implicit 
 `module` file (the statement then elaborates and later goals show `π x : ℝ`); `lake exe checkdecls`
 and `check_blueprint_decls.py` read the built root library, so new modules must be built through
 `lake build LeanMachineLearning` before they can be checked.
+
+## Chapter 3, Section 3.3 (cavity method for the Wigner matrix): plan
+
+Source: notes lines 1839-1880. Two steps of the notes are heuristic: (i) the off-diagonal
+resolvent entries are assumed `O(N^{-1/2})`, so that
+`∑_{k,l} a_k a_l (R_N)_{kl} ≈ N⁻¹ Tr R_N`; (ii) the denominator `λ - A_{N+1,N+1} - ∑ a_k a_l R_kl`
+is replaced by its mean inside `1/(·)`, that is `E[1/X] ≈ 1/E[X]`.
+
+**Key observation: both heuristics are one quantitative statement, with no assumption on
+`R_N`.** Take `Im z = η > 0`, so everything is bounded by `1/η`:
+
+1. *Deterministic resolvent bounds* (ForMathlib, Hermitian `A` over `ℂ`, `R = (z - A)⁻¹`):
+   `z - A` is invertible; Ward identity `Im R = -η R R^*`; hence `|R_kk| ≤ 1/η`,
+   `∑_{kl} |R_kl|² = -Im Tr R / η ≤ N/η²`; `Im (v^* R v) = -η ‖R v‖² ≤ 0`; `Im Tr R ≤ 0`.
+   No spectral theorem is used.
+2. *Exact Schur identity* (ForMathlib, block `ι ⊕ Unit`): the last diagonal entry of `M⁻¹` is
+   `(d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹` (`Matrix.invOf_fromBlocks₂₂_eq` / `det_fromBlocks₁₁`) and
+   `det M_{N+1} / det M_N` equals the same Schur complement (the notes' cofactor formula).
+3. *Off-diagonal step, made rigorous.* For independent centred `a_k` with variance `σ²`
+   (Gaussian case: `NTK.integral_quadForm_sq_stdGaussian`, split into real and imaginary parts):
+   `E |a^* R a - σ² Tr R|² ≤ 2 σ⁴ ‖R‖_F²`, and `‖R‖_F² ≤ N/η²` from item 1. With `σ² = 1/N`
+   this is `O(1/(N η²))`. So the off-diagonal entries are not assumed small: they only enter
+   through `‖R‖_F`, and the bound shows the cross terms contribute `O(N^{-1/2})` to the
+   denominator. The notes' `O(N^{-1/2})` claim becomes a consequence, not a hypothesis.
+4. *`E[1/x] ≈ 1/E[x]`, quantitative* (ForMathlib, any normed field): if `‖X‖ ≥ η` and `‖m‖ ≥ η`
+   then `‖1/X - 1/m‖ ≤ ‖X - m‖/η²`, hence `E‖1/X - 1/m‖ ≤ (E‖X-m‖²)^{1/2}/η²`. Here
+   `Im X ≥ η` and `Im m ≥ η` come from item 1. Combined with item 3:
+   `E |(R_{N+1})_{N+1,N+1} - 1/(z - N⁻¹ Tr R_N)| ≤ C/(η² √N)`.
+5. *Fixed point iteration* `s ↦ -1/(z+s)` (deterministic): for real `λ<-2` monotone convergence
+   from `0` to the Stieltjes root; for `Im z>0` the Möbius map has fixed points `p, 1/p` with
+   multiplier `p²`, `|p|<1`, giving explicit geometric convergence `u_{N+1} = p² u_N` in the
+   coordinate `u = (s-p)/(s-1/p)`; stability under additive errors `ε_N → 0`.
+6. *Reuse of the replica result:* the fixed-point equation is `q² + z q + 1 = 0`, the same as
+   `sq_add_mul_add_one_eq_zero_iff` and `sq_add_mul_add_one_eq_zero_of_cpow`.
+
+Not formalized (recorded as errata/open): self-averaging of `N⁻¹ Tr R_N` around its mean
+(Gaussian Poincaré on the entries gives `O(1/N²)` variance; needs the entry derivative of the
+resolvent), exchangeability `E R_{N+1,N+1} = E (N+1)⁻¹ Tr R_{N+1}`, and the `N/(N+1)` rescaling
+of the variance between `A_N` and the top-left block of `A_{N+1}` (ignored in the notes; it
+tends to `1`).
+
+### 3.3 duplicates and generalizations found (to do list)
+
+- `NTK.integral_quadForm_sq_stdGaussian` (`Optimization/NTK/Initialization/GaussianQuadraticVariance.lean`)
+  is the model-independent second moment of a Gaussian quadratic form. The cavity step needs it
+  for `a ~ 𝒩(0, σ² I)` and complex `R`. TODO: move it (and `integral_coord_four`) to
+  `ForMathlib/Probability/Moments/`, generalize to variance `σ²`, and derive the complex case
+  from real and imaginary parts. Then NTK imports it from ForMathlib.
+- `NTK.integral_traceForm_gaussianInit` and `ProbabilityTheory.integral_inner_apply_self_eq_trace`
+  (`ForMathlib/Probability/Moments/Covariance.lean`) are both `E[xᵀBx] = tr(BΓ)`. TODO: derive
+  the NTK statement from the coordinate-free one.
+- `MeasureTheory.integral_abs_div_sub_div_add_le` (`SmallDenominator.lean`) and
+  `ProbabilityTheory.integral_sq_inv_one_add_sub_le` (`RandomWeightedSum.lean`) are real-valued
+  `E[1/X]` versus `1/E[X]` estimates. The pointwise inequality is Mathlib's `dist_inv_inv₀`
+  (`dist z⁻¹ w⁻¹ = dist z w / (‖z‖ ‖w‖)`), so the cavity step only needs its integrated form
+  for normed fields: `E‖X⁻¹ - m⁻¹‖ ≤ η⁻² E‖X - m‖` when `‖X‖, ‖m‖ ≥ η`. TODO: check whether the two
+  real-valued statements can reuse it.
+- Resolvent convention: `StieltjesTransform.lean` uses `(A - z)⁻¹` (so `S_A = N⁻¹ tr (A - z)⁻¹`)
+  while the notes use `(z - A)⁻¹`. `ResolventBounds.lean` follows the file convention; the
+  sign flip is recorded in the blueprint comparison remark, not as a second definition.
+
+### 3.3 generalizations done, and kept as they are
+
+Done:
+- Resolvent bounds are derived from `LinearMap.IsSymmetric.abs_im_mul_norm_le_norm_sub_smul`
+  (`ForMathlib/Analysis/InnerProductSpace/SymmetricResolvent.lean`): `|Im z| ‖x‖ ≤ ‖T x - z x‖`
+  on any complex inner product space, no completeness or boundedness.
+- The quadratic-form variance holds for independent, not necessarily identically distributed,
+  coordinates and any `κ ≥ 0` with `E y⁴ ≤ 3 + κ` (no Gaussianity). Searched Octo and `rg`:
+  only the Gaussian special case `NTK.integral_quadForm_sq_stdGaussian` existed.
+
+Kept, with the reason:
+- `SymmetricResolvent` is not stated for unbounded symmetric operators on a domain
+  (`LinearPMap`): no caller.
+- `BorderedInverse` uses a one-element index type and a field: the general block case is
+  Mathlib's `Matrix.invOf_fromBlocks₁₁_eq`; over a commutative ring there is no caller.
+- The variance identity is for real coefficients; complex coefficients are split into real and
+  imaginary parts at the call site (one caller).
+
+To do:
+- Derive `NTK.integral_quadForm_sq_stdGaussian` from the independent-coordinates identity
+  (via `ProbabilityTheory.map_pi_eq_stdGaussian`) and drop its separate four-point proof.
