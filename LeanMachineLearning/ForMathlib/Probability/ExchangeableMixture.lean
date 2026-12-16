@@ -146,6 +146,29 @@ theorem bind_infinitePi_map_comp_equiv {P : Measure Ω} {ν : Ω → Measure X}
     (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
     fun ω => infinitePi_map_comp_equiv (ν ω) e
 
+/-- For a measurable kernel `K`, the array `(K (σ l) (σ l'))` is a measurable function of the family
+`σ`. -/
+theorem _root_.MeasureTheory.measurable_array_of_uncurry {E : Type*} [MeasurableSpace E]
+    {K : X → X → E} (hK : Measurable (Function.uncurry K)) :
+    Measurable fun (σ : ι → X) l l' => K (σ l) (σ l') :=
+  measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' =>
+    hK.comp (f := fun σ : ι → X => (σ l, σ l'))
+      ((measurable_pi_apply l).prodMk (measurable_pi_apply l'))
+
+/-- **Arrays built from an exchangeable family are exchangeable.**  Let the law `m` of a family `σ`
+be invariant under the permutation `e` of the indices, and let `F` be a map from families to arrays
+that commutes with `e`.  Then the law of the array `F σ` is invariant under the simultaneous
+permutation of its rows and columns by `e`. -/
+theorem map_array_comp_equiv {E : Type*} [MeasurableSpace E] {m : Measure (ι → X)} {e : ι ≃ ι}
+    (hm : m.map (fun σ => σ ∘ e) = m) {F : (ι → X) → ι → ι → E} (hF : Measurable F)
+    (hFe : ∀ σ l l', F (σ ∘ e) l l' = F σ (e l) (e l')) :
+    (m.map F).map (fun A l l' => A (e l) (e l')) = m.map F := by
+  conv_rhs => rw [← hm, map_map hF (by fun_prop)]
+  rw [map_map (by fun_prop) hF]
+  congr 1
+  ext σ l l'
+  exact (hFe σ l l').symm
+
 /-- If `ν ω` is carried by the measurable set `A` for almost every `ω`, then almost surely all terms
 of the sample from the random measure `ν` lie in `A`. -/
 theorem ae_bind_infinitePi_forall_mem [Countable ι] {P : Measure Ω} {ν : Ω → Measure X}

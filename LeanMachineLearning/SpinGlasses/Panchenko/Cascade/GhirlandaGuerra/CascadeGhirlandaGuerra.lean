@@ -484,7 +484,7 @@ include hζ0 hζ1 hmono hmu h𝔡 hDm hD hDlaw hu hlab hgibbs0 in
 nonnegative function `f` of the overlap pattern of `n` replicas and any function `ψ` of the
 overlap level `0, …, r`:
 `n E⟨f ψ(σ^{l₀} ∧ σ^{n+1})⟩ = E⟨f⟩ E⟨ψ(σ¹ ∧ σ²)⟩ + ∑_{l ≠ l₀} E⟨f ψ(σ^{l₀} ∧ σ^l)⟩`. -/
-theorem ghirlandaGuerra_nonneg (ψ : Fin (r + 1) → ℝ) (n : ℕ)
+private theorem ghirlandaGuerra_nonneg (ψ : Fin (r + 1) → ℝ) (n : ℕ)
     (f : (Fin n → Fin n → Fin (r + 1)) → ℝ) (hf : ∀ P, 0 ≤ f P) (l₀ : Fin n) :
     (n : ℝ) * ∫ ω, gibbs0 (n + 1) (fun P => f (fun l l' => P l.castSucc l'.castSucc) *
         ψ (P l₀.castSucc (Fin.last n))) ω ∂P =

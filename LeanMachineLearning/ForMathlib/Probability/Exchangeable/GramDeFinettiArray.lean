@@ -74,14 +74,9 @@ invariant under simultaneous permutations of the rows and columns. -/
 theorem map_gramArray_bind_comp_equiv (hη : Measurable η) (e : ι ≃ ι) :
     ((P.bind fun ω => Measure.infinitePi fun _ : ι => η ω).map fun x => GramArray[x]).map
         (fun A l l' => A (e l) (e l')) =
-      (P.bind fun ω => Measure.infinitePi fun _ : ι => η ω).map fun x => GramArray[x] := by
-  have hσ : Measurable fun x : ι → H × ℝ => x ∘ e := by fun_prop
-  conv_rhs => rw [← Measure.bind_infinitePi_map_comp_equiv hη e,
-    Measure.map_map measurable_gramArray hσ]
-  rw [Measure.map_map (by fun_prop) measurable_gramArray]
-  congr 1
-  ext x l l'
-  simp
+      (P.bind fun ω => Measure.infinitePi fun _ : ι => η ω).map fun x => GramArray[x] :=
+  Measure.map_array_comp_equiv (Measure.bind_infinitePi_map_comp_equiv hη e) measurable_gramArray
+    fun x l l' => by simp
 
 /-- **Converse of the Dovbysh–Sudakov theorem, positivity.**  If `x` is an i.i.d. sample from a
 random probability measure `η` on `H × ℝ` with `a ≥ 0` almost surely, the array

@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ReplicaIntegrateOut
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import Mathlib.Probability.Moments.Variance
@@ -583,12 +584,6 @@ theorem integral_rpow_neg_sum_mul_pi_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : �
   rw [div_le_iff₀ (by linarith)]
   linarith
 
-/-- Under a law on `[0, 1]`, almost every point of `Measure.pi fun _ => ρ` has all coordinates in
-`[0, 1]`. -/
-theorem ae_forall_mem_Icc_pi (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : ℝ) 1) :
-    ∀ᵐ a ∂(Measure.pi fun _ : ι => ρ), ∀ k, a k ∈ Icc (0 : ℝ) 1 :=
-  ae_all_iff.2 fun _ => Measure.tendsto_eval_ae_ae.eventually h01
-
 /-- The mean of a law on `[0, 1]` lies in `[0, 1]`, and its centered second moment is at most its
 second moment. -/
 theorem integral_mem_Icc_and_integral_sq_sub_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : ℝ) 1) :
@@ -612,7 +607,7 @@ theorem integral_sq_inv_one_add_sub_pi_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : 
         ∂(Measure.pi fun _ : ι => ρ) ≤
       m₂ * ∑ k, (w k - w' k) ^ 2 + m₁ ^ 2 * (∑ k, (w k - w' k)) ^ 2 := by
   obtain ⟨⟨hμ0, -⟩, hvar⟩ := integral_mem_Icc_and_integral_sq_sub_le h01
-  have hbox := ae_forall_mem_Icc_pi (ι := ι) h01
+  have hbox := Measure.ae_forall_pi_of_ae (ι := ι) _ h01
   have hmean : ∀ k, ∫ a, a k ∂(Measure.pi fun _ : ι => ρ) = ∫ t, t ∂ρ := fun k =>
     integral_comp_eval (μ := fun _ : ι => ρ) (f := fun t => t) (by fun_prop)
   have hv : ∀ k, Var[fun a : ι → ℝ => a k; Measure.pi fun _ : ι => ρ] ≤ m₂ := fun k => by
@@ -662,7 +657,7 @@ theorem integral_sq_sub_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0
   obtain ⟨-, hYint, -⟩ :=
     integral_rpow_neg_sum_mul_pi_le h01 hθ hL hu0 hu1 (by linarith : s ≤ ∑ j, u j) (q := 4)
       (by norm_num) (by linarith)
-  have hbox := ae_forall_mem_Icc_pi (ι := ι) h01
+  have hbox := Measure.ae_forall_pi_of_ae (ι := ι) _ h01
   have hf1 : ∀ᵐ a ∂(Measure.pi fun _ : ι => ρ), ‖(a k - μ) ^ 2‖ ≤ 1 := hbox.mono fun a ha => by
     have := ha k
     rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
@@ -739,7 +734,7 @@ private theorem abs_integral_mul_sub_mul_add_rpow_neg_four_le [DecidableEq ι]
   obtain ⟨⟨hμ0, hμ1⟩, -⟩ := integral_mem_Icc_and_integral_sq_sub_le h01
   set μ := ∫ t, t ∂ρ
   set P := Measure.pi fun _ : ι => ρ
-  have hbox : ∀ᵐ a ∂P, ∀ k, a k ∈ Icc (0 : ℝ) 1 := ae_forall_mem_Icc_pi h01
+  have hbox : ∀ᵐ a ∂P, ∀ k, a k ∈ Icc (0 : ℝ) 1 := Measure.ae_forall_pi_of_ae _ h01
   let F (a : ι → ℝ) : ℝ := (a k - μ) * (a l - μ)
   have hF1 : ∀ᵐ a ∂P, |F a| ≤ 1 := hbox.mono fun a ha =>
     abs_sub_mul_sub_le_one (ha k) (ha l) ⟨hμ0, hμ1⟩
@@ -823,7 +818,7 @@ theorem abs_integral_mul_sub_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ I
   obtain ⟨-, hu4, -⟩ := integral_rpow_neg_sum_mul_pi_le h01 hθ hL hu0 hu1
     (by linarith : s ≤ ∑ j, u j) (q := 4) (by norm_num) (by linarith)
   obtain ⟨⟨hμ0, hμ1⟩, -⟩ := integral_mem_Icc_and_integral_sq_sub_le h01
-  refine ⟨hu4.bdd_mul (c := 1) (by fun_prop) ((ae_forall_mem_Icc_pi (ι := ι) h01).mono
+  refine ⟨hu4.bdd_mul (c := 1) (by fun_prop) ((Measure.ae_forall_pi_of_ae (ι := ι) _ h01).mono
     fun a ha => abs_sub_mul_sub_le_one (ha k) (ha l) ⟨hμ0, hμ1⟩), ?_⟩
   simp only [hY]
   exact (abs_integral_mul_sub_mul_add_rpow_neg_four_le h01 hkl (by fun_prop)
@@ -907,7 +902,8 @@ theorem integral_sq_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : �
   have hE6' : (exp 1 / (θ * s)) ^ (6 : ℝ) = E6 := by rw [hE6]; norm_cast
   have hm₁0 : 0 ≤ m₁ := hμ0.trans hm₁
   obtain ⟨hI, hIle⟩ := integral_sq_sum_mul_mul_le (X := fun k a => a k) (W := W) (μ := μ) y
-    (fun k => measurable_pi_apply k) ((ae_forall_mem_Icc_pi (ι := ι) h01).mono fun a ha k =>
+    (fun k => measurable_pi_apply k)
+    ((Measure.ae_forall_pi_of_ae (ι := ι) _ h01).mono fun a ha k =>
       abs_le.2 ⟨by linarith [(ha k).1], by linarith [(ha k).2]⟩) hW0 hint
   refine ⟨hI, hIle.trans ?_⟩
   -- the diagonal and the off-diagonal terms

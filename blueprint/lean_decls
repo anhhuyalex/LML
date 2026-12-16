@@ -2867,7 +2867,6 @@ SpinGlasses.ghirlandaGuerra_overlap_gt
 SpinGlasses.integral_gibbs0_overlap_gt
 SpinGlasses.eq_add_sum_indicator
 SpinGlasses.integral_gibbs0_apply
-SpinGlasses.ghirlandaGuerra_nonneg
 SpinGlasses.ghirlandaGuerra
 SpinGlasses.integral_gibbs0_overlap_apply
 SpinGlasses.integral_gibbs0_overlap_eq

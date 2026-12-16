@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureLimit
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
@@ -108,18 +109,10 @@ theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω �
       ∀ e : ℕ ≃ ℕ, Λ.map (fun A l l' => A (e l) (e l')) = Λ := by
   have hsymm : ∀ a b, c a b = c b a := fun a b => by
     simpa using (hpsd 2 ![a, b]).isHermitian.apply 1 0
-  have hbd : ∀ a b, |c a b| ≤ 1 := fun a b => by
-    have h1 := (hpsd 2 ![a, b]).sum_mul_mul_nonneg ![1, -1]
-    have h2 := (hpsd 2 ![a, b]).sum_mul_mul_nonneg ![1, 1]
-    simp only [Fin.sum_univ_two, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-      hdiag, hsymm b a] at h1 h2
-    rw [abs_le]
-    constructor <;> linarith
+  have hbd : ∀ a b, |c a b| ≤ 1 := fun a b =>
+    Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one (hpsd 2 ![a, b]) (fun _ => hdiag _) 0 1
   have hR : Measurable fun (σ : ℕ → α) (l l' : ℕ) => c (σ l) (σ l') :=
-    measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' => by
-      have h1 : Measurable fun σ : ℕ → α => σ l := measurable_pi_apply l
-      have h2 : Measurable fun σ : ℕ → α => σ l' := measurable_pi_apply l'
-      exact hc.comp (h1.prodMk h2)
+    measurable_array_of_uncurry hc
   have hbind : IsProbabilityMeasure (P.bind fun ω => Measure.infinitePi fun _ : ℕ => ν ω) :=
     isProbabilityMeasure_bind (Measure.measurable_infinitePi_const hν).aemeasurable
       (ae_of_all _ fun ω => inferInstance)
@@ -133,12 +126,9 @@ theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω �
       exact ⟨fun _ => trivial, fun _ => ⟨fun l l' => hsymm _ _, fun l => hdiag _,
         fun l l' => hbd _ _, fun k => hpsd k fun l => σ l⟩⟩
     · exact hbind
-  · have hperm : Measurable fun (A : ℕ → ℕ → ℝ) (l l' : ℕ) => A (e l) (e l') := by fun_prop
-    have hσ : Measurable fun (σ : ℕ → α) => σ ∘ e :=
-      measurable_pi_iff.2 fun _ => measurable_pi_apply _
-    rw [hΛ, Measure.map_map hperm hR]
-    exact (Measure.map_map hR hσ).symm.trans
-      (congrArg (Measure.map _) (Measure.bind_infinitePi_map_comp_equiv hν e))
+  · rw [hΛ]
+    exact Measure.map_array_comp_equiv (Measure.bind_infinitePi_map_comp_equiv hν e) hR
+      fun _ _ _ => rfl
 
 end Annealed
 

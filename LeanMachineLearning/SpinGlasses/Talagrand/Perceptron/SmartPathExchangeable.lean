@@ -138,13 +138,6 @@ theorem measurePreserving_smartPathDisorderPerm {Pold : Measure (Fin M → Fin N
     (measurePreserving_pi_comp_injective (gaussianReal 0 1) π.injective)).prod
     (MeasurePreserving.id (gaussianReal 0 v))
 
-/-- I.i.d. rows are exchangeable. -/
-theorem map_comp_perm_pi_eq (ρ : Measure (Fin N → ℝ)) [IsProbabilityMeasure ρ]
-    (π : Equiv.Perm (Fin M)) :
-    (Measure.pi fun _ : Fin M => ρ).map (fun g : Fin M → Fin N → ℝ => fun l => g (π l)) =
-      Measure.pi fun _ : Fin M => ρ :=
-  (measurePreserving_pi_comp_injective ρ π.injective).map_eq
-
 /-! ### Invariance of the expected replica averages -/
 
 section Invariance
@@ -296,6 +289,6 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_gaussian_rows {R :
           (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) lastSpinKernel
           ∂(smartPathDisorder Pold v)) t := by
   exact hasDerivAt_integral_integral_pi_perceptron_smart_path_exchangeable ht hu v j₀
-    (fun k => map_comp_perm_pi_eq _ (Equiv.swap k j₀)) f
+    (fun k => (measurePreserving_pi_comp_injective _ (Equiv.swap k j₀).injective).map_eq) f
 
 end SpinGlasses

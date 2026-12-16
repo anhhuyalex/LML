@@ -61,13 +61,6 @@ variable {Ω X E : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [MeasurableSp
   {P : Measure Ω} {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] {K : X → X → E}
   {Λ : Measure (ℕ → ℕ → E)}
 
-/-- The array `(K (σ l) (σ l'))` is a measurable function of the sequence `σ`. -/
-theorem measurable_array_of_uncurry {ι : Type*} (hK : Measurable (uncurry K)) :
-    Measurable fun (σ : ι → X) l l' => K (σ l) (σ l') :=
-  measurable_pi_iff.2 fun l => measurable_pi_iff.2 fun l' =>
-    hK.comp (f := fun σ : ι → X => (σ l, σ l'))
-      ((measurable_pi_apply l).prodMk (measurable_pi_apply l'))
-
 /-- The law of the array of a sample from a random probability measure is a probability measure. -/
 theorem isProbabilityMeasure_of_eq_map_bind [IsProbabilityMeasure P] (hG : Measurable G)
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map

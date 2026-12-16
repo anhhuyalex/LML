@@ -298,6 +298,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCoordinates
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiDisjointSupports
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiLogIntegralExpSum
@@ -376,6 +377,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RankedMark
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.SupportDiagonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedCond
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedLaplace
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedMeasurable
@@ -489,6 +491,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSud
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSudakov.DovbyshSudakovReconstruction
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFinettiArray
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
@@ -974,6 +979,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitm
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Coalescent.CascadeCoalescent
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeIdentities
+public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.GhirlandaGuerra.CascadeOverlapArray
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Parisi.CascadeParisiLog

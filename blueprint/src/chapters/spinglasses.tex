@@ -38,11 +38,13 @@ Section~2.2 & Section~\ref{sec:sg:pd} &
 \texttt{SpinGlasses/Panchenko/PoissonDirichlet/}\\
 Section~2.3 & Sections~\ref{sec:sg:cascade}--\ref{sec:sg:cascade-support} &
 \texttt{SpinGlasses/Panchenko/Cascade/}\\
+Section~2.4 & Section~\ref{sec:sg:gg-random-measures} &
+\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}\\
 \end{tabular}
 \end{center}
 \emph{Not formalized.} The random bijection of Theorem~2.11 and Lemma~2.5 for general exponents
 (Theorem~2.10 is proved without them); the full statement of Theorem~2.12, of which
-Section~\ref{sec:sg:coalescent} proves the ingredients; Section~2.4 (Theorems~2.13--2.17: the
+Section~\ref{sec:sg:coalescent} proves the ingredients; Theorems~2.13, 2.14 and~2.17 of Section~2.4 (the
 Ghirlanda--Guerra identities determine the law of the overlap array, and the overlap array is ultrametric);
 Section~2.5 (Theorems~2.18--2.20); and Chapters~3 and~4, in particular the Parisi formula. The differences
 from the book are collected in Section~\ref{sec:sg:errata}.
@@ -7453,9 +7455,10 @@ gives the inequality for the distances.
 \emph{Hypotheses of the book that are not needed.} The sequence $q$ may have equal consecutive
 values.
 
-\emph{Not formalized.} The random measure $G$ with $G(h_\alpha)=v_\alpha$ in (2.62) is not defined
-in Lean. All later statements are about the weights $v_\alpha$ and the numbers $\alpha\wedge\beta$,
-and $\langle h_\alpha,h_\beta\rangle=q_{\alpha\wedge\beta}$ translates them.
+\emph{The random measure.} The measure $G$ with $G(h_\alpha)=v_\alpha$ in (2.62) has no definition of its
+own in Lean. The statements of the next sections are about the weights $v_\alpha$ and the numbers
+$\alpha\wedge\beta$, and $\langle h_\alpha,h_\beta\rangle=q_{\alpha\wedge\beta}$ translates them.
+Theorem~\ref{thm:sg:gg-cascade-array} takes any random measure with the masses $v_\alpha$ as a hypothesis.
 \end{remark}
 
 
@@ -7780,9 +7783,7 @@ subtrees as extra marks.
 \emph{Hypotheses of the book that are not needed.} $\zeta_0<\dots<\zeta_{r-1}$ is not needed for the
 equality of laws, nor for the statements in $[0,\infty]$.
 
-\emph{Not formalized.} Theorem~2.11 and Lemma~2.5 for general exponents $k$. Nor are the results of
-the book's Section~2.4 (Theorems~2.13--2.17, Lemma~2.7) and Section~2.5 (Theorems~2.18--2.20), which
-derive the structure of a random measure from the Ghirlanda--Guerra identities.
+\emph{Not formalized.} Theorem~2.11 and Lemma~2.5 for general exponents $k$.
 \end{remark}
 
 \subsection{Invariance of one marked Poisson process}\label{sec:sg:bs-poisson}
@@ -8366,7 +8367,6 @@ For $n=1$ and $f=1$ the sum over $l\ne l_0$ is empty, which is the second claim.
 \begin{theorem}[Ghirlanda--Guerra identities of the Ruelle probability cascade]\label{thm:sg:gg-cascade}
   \lean{SpinGlasses.eq_add_sum_indicator,
         SpinGlasses.integral_gibbs0_apply,
-        SpinGlasses.ghirlandaGuerra_nonneg,
         SpinGlasses.ghirlandaGuerra}
   \leanok
   \uses{thm:sg:gg-ind, lem:sg:gibbs-linear}
@@ -8707,6 +8707,295 @@ marks $\alpha(l)$ of the ranked points (Theorem~\ref{thm:sg:ranked-mark-meas}).
 to the random weights $w_\alpha$, $\alpha\in\mathbb N^{r-1}$, the identification of the law
 $\mathrm{PD}(\zeta_{r-1})$ for the ranked leaf weights of the cascade, and the description of the
 Gram matrix. So Theorem~2.12 itself is not proved in Lean.
+\end{remark}
+
+\section{Random measures that satisfy the Ghirlanda--Guerra identities (Panchenko Section~2.4)}
+  \label{sec:sg:gg-random-measures}
+
+Section~2.4 of the book starts from a random measure on a Hilbert space that satisfies the
+Ghirlanda--Guerra identities and asks what they imply. This section states the identities for the law of
+an array, shows that the Ruelle probability cascade satisfies them, and proves Lemma~2.7 and
+Theorems~2.15 and~2.16: the points of the measure have a constant norm, and their scalar products are
+nonnegative. The main theorems of the book's Section~2.4, Theorems~2.13, 2.14 and~2.17, are not
+formalized, see Remark~\ref{rem:sg:gg-random-measures}. Formalized in
+\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/} and
+\texttt{SpinGlasses/Panchenko/Cascade/GhirlandaGuerra/CascadeOverlapArray.lean}.
+
+\subsection{The identities for the law of an array}\label{sec:sg:gg-array}
+
+\begin{definition}[Ghirlanda--Guerra identities of an array]\label{def:sg:gg-array}
+  \lean{ProbabilityTheory.GhirlandaGuerra}
+  \leanok
+\pansource{(2.106)}
+Let $E$ be a measurable space and $\mu$ a measure on the arrays $R=(R_{l,l'})_{l,l'\ge1}$ with entries
+in $E$. For $n\ge1$ write $R^{n,\ne}=(R_{l,l'})_{l\ne l'\le n}$. The measure $\mu$ satisfies the
+Ghirlanda--Guerra identities if for all $n\ge1$ and $1\le j\le n$
+\[
+ n\;\mathcal L\big(R^{n,\ne},R_{j,n+1}\big)=\mathcal L\big(R^{n,\ne}\big)\otimes\mathcal L\big(R_{1,2}\big)
+ +\sum_{l\le n,\ l\ne j}\mathcal L\big(R^{n,\ne},R_{j,l}\big),
+\]
+where $\mathcal L$ is the law under $\mu$.
+\end{definition}
+
+\begin{theorem}[Equivalence with the integral form]\label{thm:sg:gg-array-integral}
+  \lean{ProbabilityTheory.ghirlandaGuerra_iff_integral_mul,
+        ProbabilityTheory.GhirlandaGuerra.measure_eq,
+        ProbabilityTheory.GhirlandaGuerra.lintegral_eq,
+        ProbabilityTheory.GhirlandaGuerra.integral_eq}
+  \leanok
+  \uses{def:sg:gg-array}
+\pansource{(2.106)}
+Let $\mu$ be a finite measure. Then $\mu$ satisfies the identities if and only if, for all $n$ and
+$j\le n$ and all bounded measurable $f$ and $\psi$ with real values,
+\[
+ n\int f(R^{n,\ne})\,\psi(R_{j,n+1})\,d\mu=\int f(R^{n,\ne})\,d\mu\int\psi(R_{1,2})\,d\mu
+ +\sum_{l\le n,\ l\ne j}\int f(R^{n,\ne})\,\psi(R_{j,l})\,d\mu .
+\]
+In this case the same identity holds with a bounded measurable function $g(R^{n,\ne},R_{j,n+1})$ of the
+old entries and the new entry in the place of the product, with values in a normed space, and for
+$g\ge0$ without a bound.
+\end{theorem}
+\begin{proof}
+  \leanok
+Integrate $g$ against both sides of Definition~\ref{def:sg:gg-array}. Conversely, take for $f$ and
+$\psi$ the indicators of measurable sets $S$ and $T$. The two measures in the definition then agree on
+the rectangles $S\times T$, and finite measures that agree on the rectangles are equal.
+\end{proof}
+
+\begin{lemma}[Images of the array, and the choice of the replica]\label{lem:sg:gg-array-map}
+  \lean{ProbabilityTheory.GhirlandaGuerra.map,
+        ProbabilityTheory.ghirlandaGuerra_of_zero}
+  \leanok
+  \uses{def:sg:gg-array}
+\pansource{remark after (2.106); (2.120)}
+Let $\mu$ be a finite measure on arrays with entries in $E$.
+\begin{enumerate}
+\item If $\mu$ satisfies the identities and $\kappa:E\to E'$ is measurable, the law of the array
+$(\kappa(R_{l,l'}))_{l,l'}$ satisfies them.
+\item If $\mu$ is invariant under the simultaneous permutations of finitely many rows and columns, and
+if the identities hold for $j=1$, they hold for every $j$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Take the image of both sides of the identity under $(x,y)\mapsto(\kappa\circ x,\kappa(y))$.
+(2) Exchange the indices $1$ and $j$. This permutes the entries of $R^{n,\ne}$ and the terms of the sum,
+and fixes the index $n+1$.
+\end{proof}
+
+\begin{theorem}[The cascade satisfies the identities]\label{thm:sg:gg-cascade-array}
+  \lean{SpinGlasses.ghirlandaGuerra_cascade_prefixOverlap,
+        SpinGlasses.ghirlandaGuerra_cascade_inner}
+  \leanok
+  \uses{thm:sg:gg-cascade, thm:sg:gg-array-integral, lem:sg:gg-array-map, thm:sg:cascade-geometry,
+        lem:sg:gg-sample-average}
+\pansource{Theorem~2.10, (2.62), (2.80)}
+Let $0<\zeta_0<\zeta_1<\dots<1$ and let $v_\alpha$, $\alpha\in\mathbb N^r$, be the normalized weights of
+the cascade. Let $G$ be a random probability measure on $\mathbb N^r$ with $G(\{\alpha\})=v_\alpha$ for
+all $\alpha$ almost surely, and let $\sigma^1,\sigma^2,\dots$ be an i.i.d.\ sample from $G$.
+\begin{enumerate}
+\item The law of the array $(\sigma^l\wedge\sigma^{l'})_{l,l'}$ satisfies the Ghirlanda--Guerra
+identities.
+\item Let $0=q_0\le q_1\le\dots\le q_r$, let $(e_\gamma)$ be orthonormal in a real inner product space,
+and let $h_\alpha$ be the points of Definition~\ref{def:sg:cascade-point}. The law of the array
+$(\langle h_{\sigma^l},h_{\sigma^{l'}}\rangle)_{l,l'}$ satisfies the identities.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Lemma~\ref{lem:sg:gg-sample-average} the average of a function of $(\sigma^l\wedge\sigma^{l'})_{l,l'\le n}$
+is the expectation of its Gibbs average with the weights $v_\alpha$. So the integral form of the
+identities (Theorem~\ref{thm:sg:gg-array-integral}) is Theorem~\ref{thm:sg:gg-cascade}.
+(2) $\langle h_\alpha,h_\beta\rangle=q_{\alpha\wedge\beta}$ by Theorem~\ref{thm:sg:cascade-geometry}. Apply
+Lemma~\ref{lem:sg:gg-array-map}~(1) with $\kappa(p)=q_p$.
+\end{proof}
+
+\subsection{Samples from a random measure}\label{sec:sg:gg-samples}
+
+In this subsection $X$ and $E$ are measurable spaces, $K:X\times X\to E$ is measurable, $G$ is a random
+probability measure on $X$, $(\sigma^l)_{l\ge1}$ is an i.i.d.\ sample from $G$, and
+$R_{l,l'}=K(\sigma^l,\sigma^{l'})$. In the book $X$ is a Hilbert space and $K$ is the scalar product.
+
+\begin{lemma}[Averages over finite samples]\label{lem:sg:gg-sample-average}
+  \lean{ProbabilityTheory.integral_map_bind_infinitePi,
+        ProbabilityTheory.integral_map_bind_infinitePi_eq_tsum,
+        ProbabilityTheory.isProbabilityMeasure_of_eq_map_bind,
+        MeasureTheory.Measure.real_pi_singleton,
+        MeasureTheory.integrable_pi_iff_summable,
+        MeasureTheory.integral_pi_eq_tsum}
+  \leanok
+\pansource{Section~2.3, the notation (2.66)--(2.68)}
+For a bounded measurable function $g$ of the entries with indices at most $m$
+\[
+ \mathbb E\,g\big((R_{l,l'})_{l,l'\le m}\big)=\mathbb E\int g\big((K(x_l,x_{l'}))_{l,l'\le m}\big)\,
+   G^{\otimes m}(dx).
+\]
+If $X$ is countable and its points are measurable, the inner integral is the series
+\[
+ \sum_{\tau\in X^m}\Big(\prod_{l\le m}G(\{\tau_l\})\Big)\,g\big((K(\tau_l,\tau_{l'}))_{l,l'\le m}\big).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The law of the sample is the mixture of the measures $G^{\otimes\mathbb N}$, and the first $m$
+coordinates of $G^{\otimes\mathbb N}$ have the law $G^{\otimes m}$. On a countable space $G^{\otimes m}$
+is the sum of its point masses $\prod_lG(\{\tau_l\})$.
+\end{proof}
+
+\begin{lemma}[Lemma~2.7]\label{lem:sg:gg-lemma27}
+  \lean{ProbabilityTheory.GhirlandaGuerra.ae_exists_mem,
+        ProbabilityTheory.GhirlandaGuerra.ae_ae_measure_ne_zero,
+        ProbabilityTheory.ae_ae_ae_mem_of_map_bind}
+  \leanok
+  \uses{thm:sg:gg-array-integral}
+\pansource{Lemma~2.7}
+Let $A\subseteq E$ be measurable.
+\begin{enumerate}
+\item Suppose that the law of $R$ satisfies the Ghirlanda--Guerra identities and that
+$\mathbb P(R_{1,2}\in A)>0$. Then almost surely $R_{1,k}\in A$ for some $k\ge2$, and almost surely
+$G(y:K(x,y)\in A)>0$ for $G$-almost every $x$.
+\item If $R_{1,2}\in A$ almost surely, then almost surely $K(x,y)\in A$ for $G$-almost every $x$ and
+$G$-almost every $y$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $a=\mathbb P(R_{1,2}\notin A)<1$ and $b_n=\mathbb P(R_{1,2},\dots,R_{1,n+1}\notin A)$. The
+identities for the set $A^c$ give $(n+1)\,b_{n+1}=(a+n)\,b_n$, so
+\[
+ b_n=\prod_{k<n}\Big(1-\frac{1-a}{k+1}\Big)\le\exp\Big(-(1-a)\sum_{k\le n}\frac1k\Big)\longrightarrow0 .
+\]
+This is the first claim. Let $N=\{x:G(y:K(x,y)\in A)=0\}$. By Fubini's theorem almost surely there is no
+$k\ge2$ with $\sigma^1\in N$ and $K(\sigma^1,\sigma^k)\in A$. By the first claim $\sigma^1\notin N$
+almost surely, so $G(N)=0$ almost surely.
+(2) This is Fubini's theorem for the pair $(\sigma^1,\sigma^2)$.
+\end{proof}
+
+\begin{lemma}[Values on the diagonal]\label{lem:sg:support-diagonal}
+  \lean{MeasureTheory.ae_apply_self_mem_of_ae_ae_mem}
+  \leanok
+\pansource{proof of Theorem~2.15, the step after (2.111)}
+Let $X$ be a topological space every subspace of which is Lindel\"of, $\nu$ a measure on $X$,
+$K:X\times X\to Y$ continuous and $C\subseteq Y$ closed. If $K(x,y)\in C$ for $\nu$-almost every $x$ and
+$\nu$-almost every $y$, then $K(x,x)\in C$ for $\nu$-almost every $x$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Almost every $x$ lies in the support of $\nu$. If $K(x,x)\notin C$ for such an $x$, there is a
+neighbourhood $V$ of $x$ with $K(a,b)\notin C$ for all $a,b\in V$. Since $\nu(V)>0$, this contradicts the
+assumption.
+\end{proof}
+
+\begin{lemma}[Cauchy--Schwarz inequality for the entries]\label{lem:sg:psd-entries}
+  \lean{Matrix.PosSemidef.mul_apply_le,
+        Matrix.PosSemidef.sq_apply_le}
+  \leanok
+\pansource{used implicitly in the proof of Theorem~2.15}
+If $M$ is a real or complex positive semidefinite matrix, possibly infinite, then
+$M_{ij}M_{ji}\le M_{ii}M_{jj}$. If $M$ is real, $M_{ij}^2\le M_{ii}M_{jj}$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The determinant of the block with the rows and columns $i,j$ is nonnegative.
+\end{proof}
+
+\subsection{Constant self-overlaps and positivity}\label{sec:sg:gg-self-overlap}
+
+\begin{theorem}[The self-overlaps are constant]\label{thm:sg:gg-self-overlap}
+  \lean{ProbabilityTheory.GhirlandaGuerra.ae_ae_apply_self_eq,
+        ProbabilityTheory.GhirlandaGuerra.exists_isGreatest_support_and_ae_ae_apply_self_eq,
+        ProbabilityTheory.ae_forall_abs_le_sq_of_ae_ae_norm_le,
+        ProbabilityTheory.GhirlandaGuerra.exists_isGreatest_support_and_ae_ae_norm_sq_eq}
+  \leanok
+  \uses{lem:sg:gg-lemma27, lem:sg:support-diagonal, lem:sg:psd-entries}
+\pansource{Theorem~2.15}
+Let $X$ be a topological space with a countable base and let $K:X\times X\to\mathbb R$ be continuous,
+with positive semidefinite matrices $(K(x_i,x_j))_{i,j\le k}$ for all $x_1,\dots,x_k\in X$. Let $G$ be a
+random probability measure on $X$ such that the law of $R_{l,l'}=K(\sigma^l,\sigma^{l'})$ satisfies the
+Ghirlanda--Guerra identities.
+\begin{enumerate}
+\item If $q^*$ is the largest point in the support of the law $\zeta$ of $R_{1,2}$, then almost surely
+$K(x,x)=q^*$ for $G$-almost every $x$.
+\item If $R_{1,2}$ is almost surely bounded above by a constant, $\zeta$ has a largest point $q^*$ in its
+support.
+\item In particular, let $X$ be a separable Hilbert space, $K$ the scalar product, and $\|\sigma\|\le C$ for
+$G$-almost every $\sigma$ almost surely. Then $G(\|\sigma\|^2=q^*)=1$ almost surely.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By definition of $q^*$, $\zeta((q^*,\infty))=0$ and $\zeta((q^*-\frac1m,\infty))>0$ for all $m\ge1$. By
+Lemma~\ref{lem:sg:gg-lemma27}, almost surely for $G$-almost every $x$
+\[
+ G(y:K(x,y)\le q^*)=1,\qquad G\big(y:K(x,y)>q^*-\tfrac1m\big)>0\quad(m\ge1).
+\]
+The first property and Lemma~\ref{lem:sg:support-diagonal} give $K(x,x)\le q^*$ for $G$-almost every $x$.
+Suppose that $K(x,x)<q^*$ for an $x$ with both properties. For $G$-almost every $y$
+\[
+ K(x,y)\le\sqrt{K(x,x)K(y,y)}\le\sqrt{K(x,x)\,q^*}<q^*
+\]
+by Lemma~\ref{lem:sg:psd-entries}, which contradicts the second property for large $m$.
+
+(2) The support is closed, nonempty and bounded above. (3) $|\langle\sigma^1,\sigma^2\rangle|\le C^2$ almost
+surely, and Gram matrices are positive semidefinite.
+\end{proof}
+
+\begin{theorem}[Talagrand's positivity principle]\label{thm:sg:gg-positivity}
+  \lean{ProbabilityTheory.GhirlandaGuerra.pow_le_measure_forall_ne_mem,
+        ProbabilityTheory.GhirlandaGuerra.ae_nonneg,
+        ProbabilityTheory.GhirlandaGuerra.ae_ae_ae_apply_nonneg,
+        ProbabilityTheory.GhirlandaGuerra.ae_ae_ae_inner_nonneg}
+  \leanok
+  \uses{thm:sg:gg-array-integral, thm:sg:gg-self-overlap, lem:sg:gg-lemma27}
+\pansource{Theorem~2.16, (2.112)}
+Let the law of a random array $R$ satisfy the Ghirlanda--Guerra identities.
+\begin{enumerate}
+\item If $R$ is almost surely symmetric, with entries in a measurable space $E$, then for every
+measurable $A\subseteq E$ and every $n\ge0$
+\[
+ \mathbb P\big(R_{l,l'}\in A\text{ for all }l\ne l'\le n+1\big)\ge\mathbb P(R_{1,2}\in A)^n .
+\]
+\item If the entries are real, the blocks $(R_{l,l'})_{l,l'\le k}$ are almost surely positive
+semidefinite and $R_{l,l}\le C$ for all $l$, then $R_{1,2}\ge0$ almost surely.
+\item Let $X$, $K$ and $G$ be as in Theorem~\ref{thm:sg:gg-self-overlap}, with $R_{1,2}$ bounded above.
+Then almost surely $K(x,y)\ge0$ for $G$-almost every $x$ and $y$. In particular this holds for the
+scalar product and a random measure on a ball of a separable Hilbert space.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $B_n$ be the event for $n$ points, that is, $R_{l,l'}\in A$ for all $l\ne l'\le n$. On $B_n$ all old
+entries lie in $A$, so the identities give, for each $j\le n$,
+$\mathbb P(B_n,R_{j,n+1}\notin A)=\frac1n\,\mathbb P(B_n)\,\mathbb P(R_{1,2}\notin A)$. Summing over $j$,
+\[
+ \mathbb P(B_{n+1})\ge\mathbb P(B_n)-\mathbb P(B_n)\,\mathbb P(R_{1,2}\notin A)
+ =\mathbb P(B_n)\,\mathbb P(R_{1,2}\in A).
+\]
+(2) Suppose that $\mathbb P(R_{1,2}\le-\varepsilon)>0$ for some $\varepsilon>0$. By (1), for every $n$ with
+positive probability
+\[
+ 0\le\sum_{l,l'\le n}R_{l,l'}\le nC-n(n-1)\varepsilon,
+\]
+which is false for large $n$.
+(3) By Theorem~\ref{thm:sg:gg-self-overlap}, $R_{l,l}=q^*$ almost surely. Apply (2), then
+Lemma~\ref{lem:sg:gg-lemma27}~(2).
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~2.4]\label{rem:sg:gg-random-measures}
+\pansource{Section~2.4, (2.105)--(2.112)}
+\emph{What is more general in Lean.} Definition~\ref{def:sg:gg-array} and Lemma~\ref{lem:sg:gg-lemma27}
+hold for entries in any measurable space. Theorems~\ref{thm:sg:gg-self-overlap}
+and~\ref{thm:sg:gg-positivity} hold for continuous positive semidefinite kernels. The book assumes
+$\|\sigma\|\le1$; an upper bound on $R_{1,2}$ is enough.
+
+\emph{What is kept.} Some upper bound is needed in this proof of the positivity principle, because the
+event in Theorem~\ref{thm:sg:gg-positivity}~(1) is only known to have probability at least $p^n$, which
+does not exclude that the diagonal entries are large on it. As in the book, the functions $f$ in the
+identities depend on the entries off the diagonal only.
+
+\emph{Not formalized.} Theorem~2.13 (the law of $R_{1,2}$ determines the law of the array), Theorem~2.14
+(ultrametricity), Theorem~2.17 (existence and continuity), Remark~2.1, and Section~2.5
+(Theorems~2.18--2.20), which contains the proof of Theorem~2.14.
 \end{remark}
 
 \section{Supporting lemmas for the sections on the cascade (Panchenko Section~2.3)}

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
 /-!
@@ -71,8 +72,6 @@ theorem integral_le_div_card_of_sum_le {Ω ι : Type*} [MeasurableSpace Ω] {P :
 theorem ae_forall_forall_pi_pi {ι κ α : Type*} [Fintype ι] [Fintype κ] [MeasurableSpace α]
     {ρ : Measure α} [IsProbabilityMeasure ρ] {p : α → Prop} (h : ∀ᵐ t ∂ρ, p t) :
     ∀ᵐ g ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => ρ), ∀ k l, p (g k l) :=
-  ae_all_iff.2 fun k => (Measure.tendsto_eval_ae_ae (i := k)).eventually
-    (p := fun r : κ → α => ∀ l, p (r l))
-    (ae_all_iff.2 fun l => (Measure.tendsto_eval_ae_ae (i := l)).eventually h)
+  Measure.ae_forall_pi_of_ae _ (Measure.ae_forall_pi_of_ae _ h)
 
 end MeasureTheory

@@ -201,7 +201,7 @@ theorem lintegral_enorm_pow_four_map_inv_sum_le
   have hprob : IsProbabilityMeasure law := inferInstance
   have h01 : ∀ᵐ t ∂weightLaw[β * N], t ∈ Icc (0 : ℝ) 1 :=
     (ae_map_exp_neg_mul (by positivity)).mono fun _ ht => Ioc_subset_Icc_self ht
-  have hbox_Q := ae_forall_mem_Icc_pi (ι := Fin M) h01
+  have hbox_Q := Measure.ae_forall_pi_of_ae (ι := Fin M) _ h01
   have hsupp : law (Ici (0 : ℝ)) = 1 := by
     rw [Measure.map_apply hfm measurableSet_Ici, ← measure_univ (μ := Q)]
     refine measure_congr ?_
@@ -802,7 +802,7 @@ theorem exists_isColumnRatioLimitLaw {β : ℝ} (hβ0 : 0 < β) :
   have hθ_supp : ∀ k, (θ k) (Icc (0 : ℝ) 1) = 1 := fun k =>
     measure_map_inv_one_add_Icc (S := fun a => ∑ i, a i * w_s k i)
       (Measurable.aemeasurable (by fun_prop))
-      ((ae_forall_mem_Icc_pi (ι := Fin (N_s k)) ((ae_map_exp_neg_mul (by positivity)).mono
+      ((Measure.ae_forall_pi_of_ae (ι := Fin (N_s k)) _ ((ae_map_exp_neg_mul (by positivity)).mono
         fun _ ht => Ioc_subset_Icc_self ht)).mono fun a ha =>
           sum_nonneg fun i _ => mul_nonneg (ha i).1 (hw_nn k i))
   obtain ⟨φ, Bν, hφ, hBν_prob, -, hBν_closed, hBν_lim⟩ :=
