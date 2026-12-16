@@ -64,6 +64,19 @@ lemma hasLaw_eval_infinitePi_infinitePi {ι κ : Type*} {α : Type*} [Measurable
   (hasLaw_eval_infinitePi (μ i) j).comp
     (hasLaw_eval_infinitePi (fun i => infinitePi (μ i)) i)
 
+/-- Two distinct coordinates of an infinite product of probability measures have the product law.
+The measures and the state spaces can depend on the coordinate. -/
+lemma measurePreserving_eval_pair_infinitePi {ι : Type*} {X : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)]
+    {i j : ι} (hij : i ≠ j) :
+    MeasurePreserving (fun σ : ∀ k, X k => (σ i, σ j)) (infinitePi μ) ((μ i).prod (μ j)) := by
+  refine ⟨by fun_prop, ?_⟩
+  have hind : IndepFun (fun σ : ∀ k, X k => σ i) (fun σ => σ j) (infinitePi μ) :=
+    (iIndepFun_infinitePi (X := fun _ x => x) fun _ => measurable_id).indepFun hij
+  rw [(indepFun_iff_map_prod_eq_prod_map_map (measurable_pi_apply i).aemeasurable
+    (measurable_pi_apply j).aemeasurable).1 hind, (hasLaw_eval_infinitePi μ i).map_eq,
+    (hasLaw_eval_infinitePi μ j).map_eq]
+
 /-- If a random sequence is i.i.d. `ν` and `ν(A) = 1`, then almost surely every term lies in `A`. -/
 lemma ae_all_mem_of_hasLaw_infinitePi {Ω ι S : Type*} [MeasurableSpace Ω] [MeasurableSpace S]
     [Countable ι] {P : Measure Ω} {ν : Measure S} [IsProbabilityMeasure ν] {X : Ω → ι → S}

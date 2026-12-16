@@ -40,6 +40,8 @@ annealed law `𝔼 G^{⊗∞}`.
   is the passage from infinitely many replicas to `k` replicas.
 * `MeasureTheory.Measure.map_bind_eq_self`: a mixture of `T`-invariant measures is `T`-invariant.
 * `MeasureTheory.Measure.bind_infinitePi_map_comp_equiv`: exchangeability of the mixture.
+* `MeasureTheory.Measure.ae_bind_infinitePi_forall_mem`: almost sure properties of one term hold for
+  all terms of the sample.
 * `MeasureTheory.Measure.measurable_pi_curry`, `MeasureTheory.Measure.measurable_map_curry`:
   measurability of the coded sequence `(g (a, c i))_i` and of the law of `g (a, ·)` in `a`.
 * `MeasureTheory.Measure.map_prod_infinitePi_eq_bind`: a sequence `(g (a, c_i))_i` coded by a
@@ -143,6 +145,19 @@ theorem bind_infinitePi_map_comp_equiv {P : Measure Ω} {ν : Ω → Measure X}
   map_bind_eq_self (measurable_infinitePi_const hν)
     (measurable_pi_iff.2 fun _ => measurable_pi_apply _)
     fun ω => infinitePi_map_comp_equiv (ν ω) e
+
+/-- If `ν ω` is carried by the measurable set `A` for almost every `ω`, then almost surely all terms
+of the sample from the random measure `ν` lie in `A`. -/
+theorem ae_bind_infinitePi_forall_mem [Countable ι] {P : Measure Ω} {ν : Ω → Measure X}
+    [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) {A : Set X} (hA : MeasurableSet A)
+    (h : ∀ᵐ ω ∂P, ∀ᵐ x ∂ν ω, x ∈ A) :
+    ∀ᵐ σ ∂P.bind fun ω => Measure.infinitePi fun _ : ι => ν ω, ∀ i, σ i ∈ A := by
+  refine Measure.ae_comp_of_ae_ae (κ := ⟨_, measurable_infinitePi_const hν⟩) ?_
+    (h.mono fun ω hω => ?_)
+  · simp_rw [Set.ofPred_forall]
+    exact MeasurableSet.iInter fun i => measurable_pi_apply i hA
+  · exact ae_all_iff.2 fun i =>
+      (measurePreserving_eval_infinitePi (fun _ : ι => ν ω) i).quasiMeasurePreserving.ae hω
 
 /-- The sequence `(g (a, c i))_i` is a measurable function of the parameter `a` and the noise
 sequence `c`. -/

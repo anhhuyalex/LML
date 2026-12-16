@@ -90,13 +90,9 @@ theorem ae_posSemidef_map_gramArray_bind [Countable ι] (hη : Measurable η)
     (ha : ∀ᵐ ω ∂P, ∀ᵐ q ∂η ω, 0 ≤ q.2) :
     ∀ᵐ A ∂(P.bind fun ω => Measure.infinitePi fun _ : ι => η ω).map fun x => GramArray[x],
       ∀ J : Finset ι, (Matrix.of fun l l' : J => A l l').PosSemidef := by
-  have hm := Measure.measurable_infinitePi_const (ι := ι) hη
-  have hpos : ∀ᵐ x ∂P.bind fun ω => Measure.infinitePi fun _ : ι => η ω, ∀ l, 0 ≤ (x l).2 := by
-    refine Measure.ae_comp_of_ae_ae (κ := ⟨_, hm⟩) ?_ (ha.mono fun ω hω => ?_)
-    · simp_rw [Set.ofPred_forall]
-      exact MeasurableSet.iInter fun l => measurableSet_le measurable_const (by fun_prop)
-    · exact ae_all_iff.2 fun l =>
-        (measurePreserving_eval_infinitePi (fun _ : ι => η ω) l).quasiMeasurePreserving.ae hω
+  have hpos : ∀ᵐ x ∂P.bind fun ω => Measure.infinitePi fun _ : ι => η ω, ∀ l, 0 ≤ (x l).2 :=
+    Measure.ae_bind_infinitePi_forall_mem (A := {q | 0 ≤ q.2}) hη
+      (measurableSet_le measurable_const measurable_snd) ha
   refine (ae_map_iff measurable_gramArray.aemeasurable ?_).2
     (hpos.mono fun x hx J => posSemidef_gramArray hx Subtype.val_injective)
   simp_rw [Set.ofPred_forall]

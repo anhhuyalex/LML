@@ -25,8 +25,9 @@ Blueprint chapters: `blueprint/src/chapters/spinglasses.tex` (Panchenko) and
   Guerra-Toninelli theorem, concentration of the free energy.
 * `AizenmanSimsStarr/`: the Aizenman-Sims-Starr scheme and Gram-matrix approximation.
 * `AsymptoticGibbs/`: overlap exchangeability and the asymptotic Gibbs measure.
-* `PoissonDirichlet/`: the Poisson-Dirichlet process; `GhirlandaGuerra/` (the Ghirlanda-Guerra
-  identities) and `Uniqueness/` (characterization by those identities).
+* `PoissonDirichlet/`: the Poisson-Dirichlet process: Gibbs averages with Gaussian marks (Lemma 2.3),
+  the Ghirlanda-Guerra identities (Theorem 2.7, the case of depth one of the cascade) and
+  `Uniqueness/` (characterization by those identities, Theorem 2.8).
 * `Cascade/`: Ruelle probability cascades: `Tree/`, `Parisi/` (Parisi recursion),
   `BolthausenSznitman/` (invariance), `GhirlandaGuerra/`, `Coalescent/`.
 

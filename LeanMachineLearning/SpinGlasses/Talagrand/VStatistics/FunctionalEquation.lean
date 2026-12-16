@@ -227,7 +227,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
     have eB := fun y' => sq_empiricalField_deleted_le_add hu hk₀ hc hα' hp1 hγb hVm hB
       (ρ := ρ) (P := (smartPathDisorder Pold v).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q φ y'
-    have e3 := abs_le.1 (hCd hu hsymm hk₀ v hc hα' hp1 hγm hγfix (ρ := ρ) t φ x'
+    have e3 := abs_le.1 (hCd hu hsymm hk₀ (Pold := Pold) v hc hα' hp1 hγm hγfix (ρ := ρ) t φ x'
       (Sb := 2 * (S + 5 * D * c)) fun y' => by
         have := eA y'
         have := eB y'
