@@ -6,11 +6,11 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.WignerMatrix.SemicircleResolvent
-public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import LeanMachineLearning.ForMathlib.Algebra.ReciprocalQuadratic
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.GaussianPiIntegral
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.DiagonalSums
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
-public import Mathlib.MeasureTheory.Integral.Pi
-public import Mathlib.Algebra.QuadraticDiscriminant
 
 /-!
 # The replica symmetric ansatz for the Wigner matrix
@@ -49,31 +49,6 @@ section Potential
 
 variable {n : ℕ}
 
-/-- Under the ansatz `q̂ᵃᵇ = -½ δᵃᵇ q̂`, `qᵃᵇ = δᵃᵇ q`: `∑_{a≤b} q̂ᵃᵇ qᵃᵇ = -(n/2) q̂ q`. -/
-theorem sum_filter_le_diagonal_mul_diagonal (q qh : ℝ) :
-    ∑ p ∈ univ.filter fun p : Fin n × Fin n => p.1 ≤ p.2,
-      (Matrix.diagonal fun _ : Fin n => -qh / 2) p.1 p.2 *
-        (Matrix.diagonal fun _ : Fin n => q) p.1 p.2 = -(n / 2) * (q * qh) := by
-  have hite : ∀ x y : Fin n, (if x ≤ y then
-      (if x = y then (if x = y then -qh / 2 * q else 0) else 0) else 0) =
-      if x = y then -qh / 2 * q else 0 := fun x y => by
-    by_cases h : x = y <;> simp [h]
-  simp only [Finset.sum_filter, Fintype.sum_prod_type, Matrix.diagonal_apply]
-  simp
-  simp only [hite]
-  simp
-  ring
-
-/-- `∑ₐ qᵃᵃ = n q` for `qᵃᵇ = δᵃᵇ q`. -/
-theorem sum_diagonal_apply_self (q : ℝ) :
-    ∑ a : Fin n, (Matrix.diagonal fun _ : Fin n => q) a a = n * q := by
-  simp
-
-/-- `∑_{a,b} (qᵃᵇ)² = n q²` for `qᵃᵇ = δᵃᵇ q`. -/
-theorem sum_sq_diagonal_apply (q : ℝ) :
-    ∑ a : Fin n, ∑ b : Fin n, (Matrix.diagonal fun _ : Fin n => q) a b ^ 2 = n * q ^ 2 := by
-  simp [Matrix.diagonal_apply, apply_ite (fun t : ℝ => t ^ 2)]
-
 /-- **The replica symmetric ansatz** `qᵃᵇ = δᵃᵇ q`, `q̂ᵃᵇ = -½ δᵃᵇ q̂` with `Ψ = -(n/2) log q̂` turns
 the potential `-∑_{a≤b} q̂ᵃᵇ qᵃᵇ + (λ/2) ∑ₐ qᵃᵃ + ¼ ∑_{a,b} (qᵃᵇ)² + Ψ` into `-(n/2)` times
 `log q̂ - q q̂ - λ q - q²/2`. -/
@@ -89,36 +64,6 @@ theorem replicaSymmetric_potential (lam q qh : ℝ) :
   ring
 
 end Potential
-
-section GaussianIntegral
-
-/-- The one-dimensional Gaussian integral `∫ dx/√(2π) exp(-½ q̂ x²) = q̂^{-1/2}` of
-Section 3.2.2. -/
-theorem integral_exp_neg_half_mul_sq_div_sqrt_two_pi {qh : ℝ} (hqh : 0 < qh) :
-    ∫ x : ℝ, exp (-(qh / 2) * x ^ 2) / √(2 * π) = (√qh)⁻¹ := by
-  rw [integral_div, integral_gaussian]
-  have h2 : (0 : ℝ) < 2 * π := by positivity
-  rw [show π / (qh / 2) = 2 * π / qh by field_simp, Real.sqrt_div h2.le]
-  have : 0 < √qh := Real.sqrt_pos.2 hqh
-  have : 0 < √(2 * π) := Real.sqrt_pos.2 h2
-  field_simp
-
-/-- **The replica integral** `Ψ(q̂) = log ∫ ∏ₐ dxᵃ/√(2π) exp(-½ q̂ ∑ₐ (xᵃ)²) = -(n/2) log q̂`. -/
-theorem log_integral_pi_exp_neg_half_mul_sq (n : ℕ) {qh : ℝ} (hqh : 0 < qh) :
-    log (∫ x : Fin n → ℝ, exp (-(qh / 2) * ∑ a, x a ^ 2) / √(2 * π) ^ n) =
-      -(n / 2) * log qh := by
-  have hprod : ∀ x : Fin n → ℝ, exp (-(qh / 2) * ∑ a, x a ^ 2) / √(2 * π) ^ n =
-      ∏ a, (exp (-(qh / 2) * x a ^ 2) / √(2 * π)) := fun x => by
-    rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-      Finset.mul_sum, Real.exp_sum]
-  simp only [hprod]
-  rw [volume_pi, integral_fintype_prod_eq_prod (fun _ x => exp (-(qh / 2) * x ^ 2) / √(2 * π)),
-    Finset.prod_const, Finset.card_univ, Fintype.card_fin,
-    integral_exp_neg_half_mul_sq_div_sqrt_two_pi hqh, Real.log_pow, Real.log_inv,
-    Real.log_sqrt hqh.le]
-  ring
-
-end GaussianIntegral
 
 section Stationarity
 
@@ -152,21 +97,6 @@ theorem rsFunctional_stationary_iff (lam : ℝ) {q qh : ℝ} (hq : q ≠ 0) :
     rw [h1]
     field_simp
     nlinarith [h2]
-
-/-- The roots `q = (-λ ± √(λ² - 4)) / 2` of the self-consistency equation, real iff
-`|λ| ≥ 2` (Section 3.2.2). -/
-theorem sq_add_mul_add_one_eq_zero_iff {lam : ℝ} (hlam : 4 ≤ lam ^ 2) (q : ℝ) :
-    q ^ 2 + lam * q + 1 = 0 ↔
-      q = (-lam + √(lam ^ 2 - 4)) / 2 ∨ q = (-lam - √(lam ^ 2 - 4)) / 2 := by
-  have hs : √(lam ^ 2 - 4) * √(lam ^ 2 - 4) = lam ^ 2 - 4 :=
-    Real.mul_self_sqrt (by linarith)
-  have := quadratic_eq_zero_iff (one_ne_zero (α := ℝ)) (c := 1) (b := lam)
-    (by rw [discrim]; linarith [hs]) q
-  simpa [sq, mul_assoc] using this
-
-theorem not_sq_add_mul_add_one_eq_zero {lam : ℝ} (hlam : lam ^ 2 < 4) (q : ℝ) :
-    q ^ 2 + lam * q + 1 ≠ 0 := by
-  nlinarith [sq_nonneg (q + lam / 2)]
 
 end Stationarity
 
