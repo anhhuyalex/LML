@@ -279,6 +279,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
@@ -358,6 +359,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsS
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.FiniteMeasure
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Haar.EuclideanSpaceLast
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiCurryRestrict
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LaplaceTransformENNReal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LevyProkhorovMetric
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.LipschitzCompBilinProd

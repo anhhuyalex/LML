@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.PartitionWeights
 
 /-!
@@ -48,46 +49,13 @@ variable {Ω X E : Type*} [MeasurableSpace Ω] [MeasurableSpace X] [MeasurableSp
   {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)]
   {K : X → X → E} {Λ : Measure (ℕ → ℕ → E)}
 
-/-- Let `B` be an event for a sample `σ` from the random measure `G`, and suppose that on `B` the
-measure of the points `x` that can replace `σ k` in `B` is at most `W`.  Then the probability of
-`B ∩ {W ≤ δ}` is at most `δ`. -/
-theorem measure_inter_le_of_measure_update_mem_le {κ : Kernel Ω (ℕ → X)} [IsMarkovKernel κ]
-    (hκ : ∀ ω, κ ω = Measure.infinitePi fun _ : ℕ => G ω) (hG : Measurable G) (k : ℕ)
-    {B : Set (Ω × (ℕ → X))} (hB : MeasurableSet B) {W : Ω × (ℕ → X) → ℝ≥0∞}
-    (hBW : ∀ᵐ w ∂(P ⊗ₘ κ), w ∈ B → G w.1 {x | (w.1, update w.2 k x) ∈ B} ≤ W w) (δ : ℝ≥0∞) :
-    (P ⊗ₘ κ) (B ∩ {w | W w ≤ δ}) ≤ δ := by
-  let η : Kernel (Ω × (ℕ → X)) X := ⟨fun w => G w.1, hG.comp measurable_fst⟩
-  have hη : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G w.1))⟩
-  have hB' : MeasurableSet {q : (Ω × (ℕ → X)) × X | (q.1.1, update q.1.2 k q.2) ∈ B} :=
-    (show Measurable fun q : (Ω × (ℕ → X)) × X => (q.1.1, update q.1.2 k q.2) by fun_prop) hB
-  let m : Ω × (ℕ → X) → ℝ≥0∞ := fun w => G w.1 {x | (w.1, update w.2 k x) ∈ B}
-  have hm : Measurable m := Kernel.measurable_kernel_prodMk_left (κ := η) hB'
-  have hmk : ∀ ω σ y, m (ω, update σ k y) = m (ω, σ) := fun ω σ y => by simp only [m, update_idem]
-  have h1 := measure_compProd_infinitePi_apply_coord (P := P) hκ hG k
-    (C := {q | m q.1 ≤ δ ∧ (q.1.1, update q.1.2 k q.2) ∈ B})
-    ((measurableSet_le (hm.comp measurable_fst) measurable_const).inter hB') fun ω σ y x => by
-      simp only [Set.mem_ofPred_eq, hmk, update_idem]
-  calc (P ⊗ₘ κ) (B ∩ {w | W w ≤ δ}) ≤ (P ⊗ₘ κ) {w | m w ≤ δ ∧ (w.1, update w.2 k (w.2 k)) ∈ B} :=
-        measure_mono_ae (by
-          filter_upwards [hBW] with w hw h
-          exact ⟨(hw h.1).trans h.2, by rw [update_eq_self]; exact h.1⟩)
-    _ = ∫⁻ w, G w.1 {x | m w ≤ δ ∧ (w.1, update w.2 k x) ∈ B} ∂(P ⊗ₘ κ) := h1
-    _ ≤ ∫⁻ _, δ ∂(P ⊗ₘ κ) := lintegral_mono fun w => by
-        by_cases h : m w ≤ δ
-        · simp only [h, true_and]; exact h
-        · simp [h]
-    _ = δ := by simp
-
 /-- The exponential integral of a multiple of an indicator. -/
 theorem integral_exp_indicator_const {μ : Measure X} [IsProbabilityMeasure μ] {A : Set X}
     (hA : MeasurableSet A) (t : ℝ) :
     ∫ x, Real.exp (A.indicator (fun _ => t) x) ∂μ = 1 + (Real.exp t - 1) * μ.real A := by
-  have hexp : ∀ x, Real.exp (A.indicator (fun _ => t) x) =
-      1 + (Real.exp t - 1) * A.indicator 1 x := fun x => by by_cases hx : x ∈ A <;> simp [hx]
-  simp only [hexp]
-  rw [integral_add (integrable_const _) (((integrable_const 1).indicator hA).const_mul _),
-    integral_const_mul, integral_indicator_one hA]
-  simp
+  rw [integral_comp_indicator_const hA Real.exp, probReal_compl_eq_one_sub hA, Real.exp_zero,
+    smul_eq_mul, smul_eq_mul]
+  ring
 
 /-- For the tilt `t 1_A` of a probability measure `μ`, `t ≥ 0`: if the tilted measure of `A` is at
 most `p < 1`, then `μ A ≤ exp (-t) * p / (1 - p)`. -/
@@ -233,7 +201,8 @@ private theorem ae_measure_update_mem_le {κ : Kernel Ω (ℕ → X)} [IsMarkovK
   have hC : MeasurableSet {q : (Ω × (ℕ → X)) × X | q.1 ∈ B ∧ (q.1.1, update q.1.2 k q.2) ∈ B ∧
       K (q.1.2 k) q.2 ∉ S} := (measurable_fst hB).inter ((hm hB).inter ((hK.comp
     (show Measurable fun q : (Ω × (ℕ → X)) × X => (q.1.2 k, q.2) by fun_prop)) hS.compl))
-  have h1 := measure_compProd_infinitePi_apply_coord (P := P) hκ hG n hC
+  have h1 := measure_compProd_infinitePi_apply_coord (P := P) (X := fun _ : ℕ => X)
+    (G := fun _ => G) hκ n hG hC
     fun ω σ y x => by
       have hkn : (k : ℕ) ≠ n := k.2.ne
       simp only [Set.mem_ofPred_eq, hBn, update_comm hkn.symm, update_of_ne hkn]
@@ -316,8 +285,9 @@ theorem GhirlandaGuerra.measure_duplicate_ne_zero (hG : Measurable G)
       fun t ht => by
         refine (h.measure_mem_inter_le_exp_mul (P := P) (κ := κ) (fun ω => rfl) hG hK hmap k hS hD
           hDS ht hp).trans ?_
-        have h1 := measure_inter_le_of_measure_update_mem_le (P := P) (κ := κ) (fun ω => rfl) hG k
-          hB hBW (ENNReal.ofReal (Real.exp (-t) * (p / (1 - p))))
+        have h1 := measure_inter_le_of_measure_update_mem_le (P := P) (κ := κ)
+          (X := fun _ : ℕ => X) (G := fun _ => G) (fun ω => rfl) k hG hB hBW
+          (ENNReal.ofReal (Real.exp (-t) * (p / (1 - p))))
         refine (mul_le_mul' le_rfl (le_trans (measure_mono fun w hw => ?_) h1)).trans_eq ?_
         · exact ⟨hw.1, (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _)
             (measureReal_nonneg.trans hw.2)).2 hw.2⟩

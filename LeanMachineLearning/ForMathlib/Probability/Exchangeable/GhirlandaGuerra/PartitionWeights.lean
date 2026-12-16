@@ -171,7 +171,7 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
     (fun i => (hv i).mul (Real.measurable_exp.comp (hF.sub
       ((measurable_cgf_kernel hF 1).comp measurable_fst)))) (fun i w x => ?_)
     (fun i ω σ i' y hi => ?_)).trans (integral_congr_ae (ae_of_all _ fun w => ?_))
-  · rw [abs_mul, Real.abs_exp]
+  · rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
     exact mul_le_mul (hC _) (exp_sum_sub_mul_cgf_le hK hf hL he w.2) (Real.exp_nonneg _)
       ((abs_nonneg _).trans (hC (arr w.2)))
   · have hT : ∀ l ∈ range n, (∑ j : Fin n, if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else
@@ -179,7 +179,7 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
           if (j : ℕ) = l then ∫ R, f j (R 0 1) ∂Λ else f j (K (σ j) (σ l)) := fun l hl => by
       simp only [hup σ i y _ hi (mem_range.1 hl), fun j : Fin n => hup σ i y j hi j.2]
     simp only [harrn σ i y hi, hZn ω σ i y hi, sum_congr rfl hT]
-  · rw [abs_mul, Real.abs_exp]
+  · rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
     have h1 := exp_mul_sub_mul_cgf_le (hFm w) (hFb w) zero_le_one (s := F w x)
       (by rw [one_mul]; exact hFb w x) 1
     rw [one_mul, one_mul] at h1
@@ -344,8 +344,9 @@ theorem GhirlandaGuerra.integral_comp_prodMk_integral_eq (hG : Measurable G)
       (ae_of_all _ fun w => ENNReal.ofReal_lt_top)] at hlaw
   refine (integral_compProd_infinitePi_prefix (P := P) (κ := κ) (fun ω => rfl)
     (g := fun ω σ => g (fun p => K (σ p.1.1) (σ p.1.2), fun a => ∫ x, u a
-      (fun p => K (σ p.1.1) (σ p.1.2)) (fun j => K (σ j) x) ∂G ω)) (hg.comp hm1)
-      fun ω σ => hC _).symm.trans (hlaw.trans (Eq.trans
+      (fun p => K (σ p.1.1) (σ p.1.2)) (fun j => K (σ j) x) ∂G ω)) (hg.comp hm1).stronglyMeasurable
+      (.of_bound ((hg.comp hm1).comp hpre).aestronglyMeasurable C
+        (ae_of_all _ fun w => hC _))).symm.trans (hlaw.trans (Eq.trans
       (integral_congr_ae (ae_of_all _ fun w => ?_))
       (integral_compProd_mul_exp_sum_sub_mul_cgf_eq (κ := κ) (fun ω => rfl) hG hK (η := η)
         (fun w => rfl) hf hL he (g := fun ω σ => g (fun p => K (σ p.1.1) (σ p.1.2), fun a =>

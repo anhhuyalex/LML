@@ -5,153 +5,137 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Kernel.Composition.IntegralCompProd
 
 /-!
-# Resampling a coordinate of an infinite product measure
+# Resampling a coordinate of a mixture of product measures
 
-For the infinite product `P = ⊗_i ν_i` and a function `Φ τ x` that ignores the `k`th coordinate of
-`τ`, `E Φ(τ, τ_k) = E ∫ Φ(τ, x) dν_k(x)`. This is the step where, in Talagrand's proof of
-Lemma 6.5.4, the new term of the Hamiltonian is a fresh independent copy. The proof uses the
-independence of the coordinate `k` from the other coordinates
-(`iIndepFun.indepFun_set_of_disjoint`), so no finite-dimensional reduction is needed.
+Let `G i ω` be random probability measures. Given `ω`, let `x` be a sample from the product
+`⨂ i, G i ω`. If the coordinate `x j` is replaced by a new sample from `G j ω`, the joint law of
+`ω` and `x` does not change (`measurePreserving_update_compProd_infinitePi`). So a function that
+depends on `x j` in one argument only can be integrated in this argument first:
+`integral_compProd_infinitePi_apply_coord`, with versions for `[0, ∞]`-valued functions and for
+events.
 
-`integral_compProd_infinitePi_apply_coord` is the version for a sample from a random measure,
-`measure_compProd_infinitePi_apply_coord` is the same statement for events,
-`integral_compProd_infinitePi_mul_prod` resamples several points at once, and
-`integral_compProd_infinitePi_prefix` is the average of a function of the first `n` points.
+For an i.i.d. sequence from one random measure, `integral_compProd_infinitePi_mul_prod` integrates
+out several points at once, and `integral_compProd_infinitePi_prefix` is the average of a function
+of the first `n` points.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Function
+open scoped ENNReal
 
 namespace MeasureTheory
 
-variable {κ T : Type*} [DecidableEq κ] [MeasurableSpace T]
+section Mixture
 
-/-- **Resampling a coordinate of an infinite product.** If `Φ τ x` does not depend on the `k`th
-coordinate of `τ`, then `E Φ(τ, τ_k)` equals `E ∫ Φ(τ, x) dν_k(x)`: replacing the `k`th coordinate
-by an independent copy does not change the expectation. -/
-theorem integral_apply_coord_eq_integral_integral_infinitePi (ν : κ → Measure T)
-    [∀ i, IsProbabilityMeasure (ν i)] (k : κ) (Φ : (κ → T) → T → ℝ)
-    (hΦ : ∀ τ s x, Φ (update τ k s) x = Φ τ x) (hm : Measurable (uncurry Φ))
-    (hint : Integrable (fun τ => Φ τ (τ k)) (Measure.infinitePi ν)) :
-    ∫ τ, Φ τ (τ k) ∂Measure.infinitePi ν =
-      ∫ τ, ∫ x, Φ τ x ∂ν k ∂Measure.infinitePi ν := by
-  set P := Measure.infinitePi ν with hP
-  have hne : Nonempty T := nonempty_of_isProbabilityMeasure (ν k)
-  obtain ⟨d⟩ := hne
-  set X : (κ → T) → T := fun τ => τ k with hX
-  set Y : (κ → T) → (κ → T) := fun τ => update τ k d with hY
-  have hXm : Measurable X := measurable_pi_apply k
-  have hYm : Measurable Y := measurable_update_left
-  have hind : IndepFun X Y P := by
-    have h := iIndepFun_infinitePi (Ω := fun _ : κ => T) (P := ν) (X := fun _ => id)
-      (fun _ => measurable_id)
-    have h2 := h.indepFun_set_of_disjoint (fun i => measurable_pi_apply i) {k} {k}ᶜ
-      disjoint_compl_right
-    let g : (({k}ᶜ : Set κ) → T) → (κ → T) := fun b i => if hi : i = k then d else b ⟨i, hi⟩
-    have hg : Measurable g := measurable_pi_iff.2 fun i => by
-      by_cases hi : i = k
-      · simp [g, hi]
-      · simpa [g, hi] using measurable_pi_apply (⟨i, hi⟩ : ({k}ᶜ : Set κ))
-    have hA : Measurable (fun a : (({k} : Set κ) → T) => a ⟨k, rfl⟩) :=
-      measurable_pi_apply (⟨k, rfl⟩ : ({k} : Set κ))
-    have h3 := h2.comp hA hg
-    have hYeq : Y = fun τ => g (fun i : ({k}ᶜ : Set κ) => τ i) := by
-      funext τ i
-      by_cases hi : i = k
-      · simp [hY, g, hi]
-      · simp [hY, g, hi]
-    rw [hYeq]
-    exact h3
-  have hlaw : P.map (fun τ => (X τ, Y τ)) = (ν k).prod (P.map Y) := by
-    rw [(indepFun_iff_map_prod_eq_prod_map_map hXm.aemeasurable hYm.aemeasurable).1 hind,
-      hP, Measure.infinitePi_map_eval]
-  set F : T × (κ → T) → ℝ := fun z => Φ z.2 z.1 with hF
-  have hFm : Measurable F := hm.comp (measurable_snd.prodMk measurable_fst)
-  have hXY : Measurable fun τ : κ → T => (X τ, Y τ) := hXm.prodMk hYm
-  have hFXY : ∀ τ, F (X τ, Y τ) = Φ τ (τ k) := fun τ => hΦ τ d (τ k)
-  have hint' : Integrable F ((ν k).prod (P.map Y)) := by
-    rw [← hlaw, integrable_map_measure hFm.aestronglyMeasurable hXY.aemeasurable]
-    exact hint.congr (ae_of_all _ fun τ => (hFXY τ).symm)
-  calc ∫ τ, Φ τ (τ k) ∂P = ∫ τ, F (X τ, Y τ) ∂P := by simp only [hFXY]
-    _ = ∫ z, F z ∂P.map (fun τ => (X τ, Y τ)) :=
-        (integral_map hXY.aemeasurable hFm.aestronglyMeasurable).symm
-    _ = ∫ z, F z ∂(ν k).prod (P.map Y) := by rw [hlaw]
-    _ = ∫ y, ∫ x, Φ y x ∂ν k ∂P.map Y := integral_prod_symm _ hint'
-    _ = ∫ τ, ∫ x, Φ (Y τ) x ∂ν k ∂P :=
-        integral_map hYm.aemeasurable
-          ((MeasureTheory.StronglyMeasurable.integral_prod_right' (ν := ν k)
-            hm.stronglyMeasurable).aestronglyMeasurable)
-    _ = ∫ τ, ∫ x, Φ τ x ∂ν k ∂P := by simp only [hY, hΦ]
+variable {Ω ι : Type*} [MeasurableSpace Ω] [DecidableEq ι] {X : ι → Type*}
+  [∀ i, MeasurableSpace (X i)] {P : Measure Ω} [SFinite P] {G : ∀ i, Ω → Measure (X i)}
+  [∀ i ω, IsProbabilityMeasure (G i ω)] {κ : Kernel Ω (∀ i, X i)} [IsMarkovKernel κ]
+  (hκ : ∀ ω, κ ω = Measure.infinitePi fun i => G i ω) (j : ι)
+  {η : Kernel (Ω × ∀ i, X i) (X j)} [IsMarkovKernel η] (hη : ∀ w, η w = G j w.1)
 
-/-- **Resampling a point of a sample from a random measure.**  Let `σ` be a sample from the random
-measure `G ω`.  If `Φ (ω, σ) x` does not depend on the point `σ i`, then the averages of
-`Φ (ω, σ) (σ i)` and of `∫ Φ (ω, σ) x G ω (dx)` agree. -/
-theorem integral_compProd_infinitePi_apply_coord {Ω X : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P]
-    {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] {κ : Kernel Ω (ℕ → X)} [IsMarkovKernel κ]
-    (hκ : ∀ ω, κ ω = Measure.infinitePi fun _ : ℕ => G ω) (hG : Measurable G) (i : ℕ)
-    {Φ : Ω × (ℕ → X) → X → ℝ} (hΦ : Measurable (uncurry Φ)) {C : ℝ} (hC : ∀ w x, |Φ w x| ≤ C)
-    (hi : ∀ ω σ y x, Φ (ω, update σ i y) x = Φ (ω, σ) x) :
-    ∫ w, Φ w (w.2 i) ∂(P ⊗ₘ κ) = ∫ w, ∫ x, Φ w x ∂G w.1 ∂(P ⊗ₘ κ) := by
-  let η : Kernel (Ω × (ℕ → X)) X := ⟨fun w => G w.1, hG.comp measurable_fst⟩
-  have : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G w.1))⟩
-  have h1 : StronglyMeasurable fun w => ∫ x, Φ w x ∂G w.1 :=
-    StronglyMeasurable.integral_kernel_prod_right' (κ := η) hΦ.stronglyMeasurable
-  have h2 : Measurable fun w : Ω × (ℕ → X) => Φ w (w.2 i) :=
-    hΦ.comp (measurable_id.prodMk ((measurable_pi_apply i).comp measurable_snd))
-  rw [Measure.integral_compProd (.of_bound h2.aestronglyMeasurable C (ae_of_all _ fun w => hC _ _)),
-    Measure.integral_compProd (.of_bound h1.aestronglyMeasurable C (ae_of_all _ fun w => by
-      simpa using norm_integral_le_of_norm_le_const (μ := G w.1) (f := Φ w) (C := C)
-        (ae_of_all _ (hC w))))]
-  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  beta_reduce
-  rw [hκ]
-  exact integral_apply_coord_eq_integral_integral_infinitePi (fun _ => G ω) i
-    (fun σ x => Φ (ω, σ) x) (hi ω)
-    (hΦ.comp (show Measurable fun p : (ℕ → X) × X => ((ω, p.1), p.2) by fun_prop))
-    (.of_bound (h2.comp measurable_prodMk_left).aestronglyMeasurable C
-      (ae_of_all _ fun σ => hC _ _))
+include hκ hη in
+/-- **Resampling a coordinate of a mixture of product measures** does not change the law. Here `x`
+is a sample from the product of the random measures `G i ω`, and its coordinate `j` is replaced by a
+new sample from `G j ω`. -/
+theorem measurePreserving_update_compProd_infinitePi :
+    MeasurePreserving (fun q : (Ω × ∀ i, X i) × X j => (q.1.1, update q.1.2 j q.2))
+      ((P ⊗ₘ κ) ⊗ₘ η) (P ⊗ₘ κ) := by
+  have hm : Measurable fun q : (Ω × ∀ i, X i) × X j => (q.1.1, update q.1.2 j q.2) := by fun_prop
+  refine ⟨hm, Measure.ext fun s hs => ?_⟩
+  rw [Measure.map_apply hm hs, Measure.compProd_apply (hm hs),
+    Measure.lintegral_compProd (Kernel.measurable_kernel_prodMk_left (hm hs)),
+    Measure.compProd_apply hs]
+  refine lintegral_congr fun ω => ?_
+  have h := measurePreserving_update_infinitePi (fun i => G i ω) j
+  have hs' := (measurable_prodMk_left (x := ω)) hs
+  rw [hκ, ← h.measure_preimage hs'.nullMeasurableSet, Measure.prod_apply (h.measurable hs')]
+  exact lintegral_congr fun σ => by rw [hη]; rfl
 
-/-- **Resampling a point of a sample from a random measure, for events.**  Let `σ` be a sample from
-the random measure `G ω`, and let the condition `((ω, σ), x) ∈ C` not depend on the point `σ i`.
-The probability of `((ω, σ), σ i) ∈ C` is the average of the `G ω`-measure of the points `x` with
-`((ω, σ), x) ∈ C`. -/
-theorem measure_compProd_infinitePi_apply_coord {Ω X : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P]
-    {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] {κ : Kernel Ω (ℕ → X)} [IsMarkovKernel κ]
-    (hκ : ∀ ω, κ ω = Measure.infinitePi fun _ : ℕ => G ω) (hG : Measurable G) (i : ℕ)
-    {C : Set ((Ω × (ℕ → X)) × X)} (hC : MeasurableSet C)
-    (hi : ∀ ω σ y x, ((ω, update σ i y), x) ∈ C ↔ ((ω, σ), x) ∈ C) :
-    (P ⊗ₘ κ) {w | (w, w.2 i) ∈ C} = ∫⁻ w, G w.1 {x | (w, x) ∈ C} ∂(P ⊗ₘ κ) := by
-  let η : Kernel (Ω × (ℕ → X)) X := ⟨fun w => G w.1, hG.comp measurable_fst⟩
-  have hη : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G w.1))⟩
-  have hm : Measurable fun w : Ω × (ℕ → X) => G w.1 {x | (w, x) ∈ C} :=
-    Kernel.measurable_kernel_prodMk_left (κ := η) hC
-  have hm' : MeasurableSet {w : Ω × (ℕ → X) | (w, w.2 i) ∈ C} :=
-    (show Measurable fun w : Ω × (ℕ → X) => (w, w.2 i) by fun_prop) hC
-  have h := integral_compProd_infinitePi_apply_coord (P := P) hκ hG i
-    (Φ := fun w x => C.indicator 1 (w, x)) (measurable_one.indicator hC) (C := 1)
-    (fun w x => by by_cases hx : (w, x) ∈ C <;> simp [hx])
-    (fun ω σ y x => by
-      by_cases hx : ((ω, σ), x) ∈ C
-      · rw [Set.indicator_of_mem hx, Set.indicator_of_mem ((hi ω σ y x).2 hx)]; rfl
-      · rw [Set.indicator_of_notMem hx, Set.indicator_of_notMem fun h => hx ((hi ω σ y x).1 h)])
-  have h1 : ∀ w : Ω × (ℕ → X), ∫ x, C.indicator (1 : (Ω × (ℕ → X)) × X → ℝ) (w, x) ∂G w.1 =
-      (G w.1 {x | (w, x) ∈ C}).toReal := fun w =>
-    integral_indicator_one (measurable_prodMk_left hC)
-  have h2 : ∫ w, C.indicator (1 : (Ω × (ℕ → X)) × X → ℝ) (w, w.2 i) ∂(P ⊗ₘ κ) =
-      ((P ⊗ₘ κ) {w | (w, w.2 i) ∈ C}).toReal := integral_indicator_one hm'
-  rw [h2] at h
-  simp only [h1] at h
-  rw [integral_toReal hm.aemeasurable (ae_of_all _ fun w => measure_lt_top _ _)] at h
-  refine (ENNReal.toReal_eq_toReal_iff' (measure_ne_top _ _) (ne_of_lt ?_)).1 h
-  exact (lintegral_mono fun w => prob_le_one).trans_lt (by simp)
+include hκ in
+/-- **Integrating out a coordinate of a mixture of product measures.**  If `Φ (ω, x) t` does not
+depend on the coordinate `x j`, then the averages of `Φ (ω, x) (x j)` and of
+`∫ Φ (ω, x) t G j ω (dt)` agree. -/
+theorem integral_compProd_infinitePi_apply_coord {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (hG : Measurable (G j)) {Φ : (Ω × ∀ i, X i) → X j → E}
+    (hΦ : ∀ ω σ y x, Φ (ω, update σ j y) x = Φ (ω, σ) x)
+    (hf : Integrable (fun w => Φ w (w.2 j)) (P ⊗ₘ κ)) :
+    ∫ w, Φ w (w.2 j) ∂(P ⊗ₘ κ) = ∫ w, ∫ x, Φ w x ∂G j w.1 ∂(P ⊗ₘ κ) := by
+  let η : Kernel (Ω × ∀ i, X i) (X j) := ⟨fun w => G j w.1, hG.comp measurable_fst⟩
+  have : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G j w.1))⟩
+  have h := measurePreserving_update_compProd_infinitePi (P := P) hκ j (η := η) fun _ => rfl
+  have h1 := h.integrable_comp_of_integrable hf
+  simp only [comp_def, update_self, hΦ] at h1
+  refine Eq.trans ?_ (Measure.integral_compProd h1)
+  rw [← h.hasLaw.integral_comp hf.aestronglyMeasurable]
+  simp only [comp_def, update_self, hΦ]
+
+include hκ in
+/-- The version of `integral_compProd_infinitePi_apply_coord` for functions with values in
+`[0, ∞]`. -/
+theorem lintegral_compProd_infinitePi_apply_coord (hG : Measurable (G j))
+    {Φ : (Ω × ∀ i, X i) → X j → ℝ≥0∞} (hm : Measurable (uncurry Φ))
+    (hΦ : ∀ ω σ y x, Φ (ω, update σ j y) x = Φ (ω, σ) x) :
+    ∫⁻ w, Φ w (w.2 j) ∂(P ⊗ₘ κ) = ∫⁻ w, ∫⁻ x, Φ w x ∂G j w.1 ∂(P ⊗ₘ κ) := by
+  let η : Kernel (Ω × ∀ i, X i) (X j) := ⟨fun w => G j w.1, hG.comp measurable_fst⟩
+  have : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G j w.1))⟩
+  have h := measurePreserving_update_compProd_infinitePi (P := P) hκ j (η := η) fun _ => rfl
+  have hm' : Measurable fun w : Ω × (∀ i, X i) => Φ w (w.2 j) :=
+    hm.comp (show Measurable fun w : Ω × (∀ i, X i) => (w, w.2 j) by fun_prop)
+  refine Eq.trans ?_ (Measure.lintegral_compProd (κ := η) hm)
+  rw [← h.lintegral_comp hm']
+  simp only [update_self, hΦ, uncurry]
+
+include hκ in
+/-- The version of `integral_compProd_infinitePi_apply_coord` for events. -/
+theorem measure_compProd_infinitePi_apply_coord (hG : Measurable (G j))
+    {C : Set ((Ω × ∀ i, X i) × X j)} (hC : MeasurableSet C)
+    (hi : ∀ ω σ y x, ((ω, update σ j y), x) ∈ C ↔ ((ω, σ), x) ∈ C) :
+    (P ⊗ₘ κ) {w | (w, w.2 j) ∈ C} = ∫⁻ w, G j w.1 {x | (w, x) ∈ C} ∂(P ⊗ₘ κ) := by
+  have h := lintegral_compProd_infinitePi_apply_coord (P := P) hκ j hG
+    (Φ := fun w x => C.indicator 1 (w, x)) (measurable_one.indicator hC)
+    fun ω σ y x => Set.indicator_eq_indicator (hi ω σ y x) rfl
+  have hm : MeasurableSet {w : Ω × (∀ i, X i) | (w, w.2 j) ∈ C} :=
+    (show Measurable fun w : Ω × (∀ i, X i) => (w, w.2 j) by fun_prop) hC
+  refine (lintegral_indicator_one hm).symm.trans (h.trans (lintegral_congr fun w => ?_))
+  exact lintegral_indicator_one (measurable_prodMk_left hC)
+
+include hκ in
+/-- Let `B` be an event for a sample `x` from the mixture, and suppose that on `B` the measure of
+the points that can replace `x j` in `B` is at most `W`.  Then the probability of `B ∩ {W ≤ δ}` is
+at most `δ`. -/
+theorem measure_inter_le_of_measure_update_mem_le [IsProbabilityMeasure P] (hG : Measurable (G j))
+    {B : Set (Ω × ∀ i, X i)} (hB : MeasurableSet B) {W : (Ω × ∀ i, X i) → ℝ≥0∞}
+    (hBW : ∀ᵐ w ∂(P ⊗ₘ κ), w ∈ B → G j w.1 {x | (w.1, update w.2 j x) ∈ B} ≤ W w) (δ : ℝ≥0∞) :
+    (P ⊗ₘ κ) (B ∩ {w | W w ≤ δ}) ≤ δ := by
+  let η : Kernel (Ω × ∀ i, X i) (X j) := ⟨fun w => G j w.1, hG.comp measurable_fst⟩
+  have hη : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G j w.1))⟩
+  have hB' : MeasurableSet {q : (Ω × ∀ i, X i) × X j | (q.1.1, update q.1.2 j q.2) ∈ B} :=
+    (show Measurable fun q : (Ω × ∀ i, X i) × X j => (q.1.1, update q.1.2 j q.2) by fun_prop) hB
+  let m : (Ω × ∀ i, X i) → ℝ≥0∞ := fun w => G j w.1 {x | (w.1, update w.2 j x) ∈ B}
+  have hm : Measurable m := Kernel.measurable_kernel_prodMk_left (κ := η) hB'
+  have hmk : ∀ ω σ y, m (ω, update σ j y) = m (ω, σ) := fun ω σ y => by simp only [m, update_idem]
+  have h1 := measure_compProd_infinitePi_apply_coord (P := P) hκ j hG
+    (C := {q | m q.1 ≤ δ ∧ (q.1.1, update q.1.2 j q.2) ∈ B})
+    ((measurableSet_le (hm.comp measurable_fst) measurable_const).inter hB') fun ω σ y x => by
+      simp only [Set.mem_ofPred_eq, hmk, update_idem]
+  calc (P ⊗ₘ κ) (B ∩ {w | W w ≤ δ}) ≤ (P ⊗ₘ κ) {w | m w ≤ δ ∧ (w.1, update w.2 j (w.2 j)) ∈ B} :=
+        measure_mono_ae (by
+          filter_upwards [hBW] with w hw h
+          exact ⟨(hw h.1).trans h.2, by rw [update_eq_self]; exact h.1⟩)
+    _ = ∫⁻ w, G j w.1 {x | m w ≤ δ ∧ (w.1, update w.2 j x) ∈ B} ∂(P ⊗ₘ κ) := h1
+    _ ≤ ∫⁻ _, δ ∂(P ⊗ₘ κ) := lintegral_mono fun w => by
+        by_cases h : m w ≤ δ
+        · simp only [h, true_and]; exact h
+        · simp [h]
+    _ = δ := by simp
+
+end Mixture
 
 /-- **Integrating out further points of a sample.**  Let `H` and the functions `v i` depend on `ω`
 and on the first `n` points of a sample `σ` from the random measure `G ω`.  In the average of
@@ -160,10 +144,11 @@ theorem integral_compProd_infinitePi_mul_prod {Ω X : Type*} [MeasurableSpace Ω
     [MeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P]
     {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] {κ : Kernel Ω (ℕ → X)} [IsMarkovKernel κ]
     (hκ : ∀ ω, κ ω = Measure.infinitePi fun _ : ℕ => G ω) (hG : Measurable G) {n k : ℕ}
-    {H : Ω × (ℕ → X) → ℝ} (hH : Measurable H) {C : ℝ} (hC : ∀ w, |H w| ≤ C)
+    {𝕜 : Type*} [RCLike 𝕜] {H : Ω × (ℕ → X) → 𝕜} (hH : Measurable H) {C : ℝ}
+    (hC : ∀ w, ‖H w‖ ≤ C)
     (hHn : ∀ ω σ i y, n ≤ i → H (ω, update σ i y) = H (ω, σ))
-    {v : Fin k → Ω × (ℕ → X) → X → ℝ} (hv : ∀ i, Measurable (uncurry (v i))) {D : ℝ}
-    (hD : ∀ i w x, |v i w x| ≤ D)
+    {v : Fin k → Ω × (ℕ → X) → X → 𝕜} (hv : ∀ i, Measurable (uncurry (v i))) {D : ℝ}
+    (hD : ∀ i w x, ‖v i w x‖ ≤ D)
     (hvn : ∀ i ω σ i' y, n ≤ i' → v i (ω, update σ i' y) = v i (ω, σ)) :
     ∫ w, H w * ∏ i : Fin k, v i w (w.2 (n + i)) ∂(P ⊗ₘ κ) =
       ∫ w, H w * ∏ i : Fin k, ∫ x, v i w x ∂G w.1 ∂(P ⊗ₘ κ) := by
@@ -175,20 +160,31 @@ theorem integral_compProd_infinitePi_mul_prod {Ω X : Type*} [MeasurableSpace Ω
     have hVm : Measurable fun w => ∫ x, v (Fin.last k) w x ∂G w.1 :=
       (StronglyMeasurable.integral_kernel_prod_right' (κ := η)
         (hv (Fin.last k)).stronglyMeasurable).measurable
-    have hVb : ∀ w : Ω × (ℕ → X), |∫ x, v (Fin.last k) w x ∂G w.1| ≤ D := fun w => by
+    have hVb : ∀ w : Ω × (ℕ → X), ‖∫ x, v (Fin.last k) w x ∂G w.1‖ ≤ D := fun w => by
       simpa using norm_integral_le_of_norm_le_const (μ := G w.1) (f := v (Fin.last k) w) (C := D)
         (ae_of_all _ (hD _ w))
     have hp : Measurable fun w : Ω × (ℕ → X) => ∏ i : Fin k, v i.castSucc w (w.2 (n + i)) :=
       Finset.measurable_prod _ fun i _ => (hv _).comp
         (show Measurable fun w : Ω × (ℕ → X) => (w, w.2 (n + i)) by fun_prop)
-    have h1 := integral_compProd_infinitePi_apply_coord (P := P) hκ hG (n + k)
+    have hb : ∀ w : Ω × (ℕ → X), ‖H w * (∏ i : Fin k, v i.castSucc w (w.2 (n + i))) *
+        v (Fin.last k) w (w.2 (n + k))‖ ≤ C * D ^ k * D := fun w => by
+      have hC0 := (norm_nonneg _).trans (hC w)
+      have hD0 := (norm_nonneg _).trans (hD (Fin.last k) w (w.2 0))
+      rw [norm_mul, norm_mul, norm_prod]
+      refine mul_le_mul (mul_le_mul (hC w) ?_ (by positivity) hC0) (hD _ w _) (norm_nonneg _)
+        (by positivity)
+      exact (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun i _ => hD _ w _).trans (by simp)
+    have hl : Measurable fun w : Ω × (ℕ → X) => v (Fin.last k) w (w.2 (n + k)) :=
+      (hv _).comp (show Measurable fun w : Ω × (ℕ → X) => (w, w.2 (n + k)) by fun_prop)
+    have h1 := integral_compProd_infinitePi_apply_coord (P := P) (X := fun _ : ℕ => X)
+      (G := fun _ => G) hκ (n + k) hG
       (Φ := fun w x => H w * (∏ i : Fin k, v i.castSucc w (w.2 (n + i))) * v (Fin.last k) w x)
-      (C := C * D ^ k * D) (((hH.mul hp).comp measurable_fst).mul (hv _)) (fun w x => ?_)
-      fun ω σ y x => ?_
+      (fun ω σ y x => ?_)
+      (.of_bound ((hH.mul hp).mul hl).aestronglyMeasurable (C * D ^ k * D) (ae_of_all _ hb))
     · have h2 := ih (H := fun w => H w * ∫ x, v (Fin.last k) w x ∂G w.1) (hH.mul hVm) (C := C * D)
         (fun w => by
-          rw [abs_mul]
-          exact mul_le_mul (hC w) (hVb w) (abs_nonneg _) ((abs_nonneg _).trans (hC w)))
+          rw [norm_mul]
+          exact mul_le_mul (hC w) (hVb w) (norm_nonneg _) ((norm_nonneg _).trans (hC w)))
         (fun ω σ i y hi => by simp only [hHn ω σ i y hi, hvn _ ω σ i y hi])
         (v := fun i => v i.castSucc) (fun i => hv _) (fun i => hD _) fun i => hvn _
       simp only [Fin.prod_univ_castSucc, Fin.val_last, Fin.val_castSucc]
@@ -198,12 +194,6 @@ theorem integral_compProd_infinitePi_mul_prod {Ω X : Type*} [MeasurableSpace Ω
           beta_reduce; rw [integral_const_mul]; ring)
         _ = _ := h2
         _ = _ := integral_congr_ae (ae_of_all _ fun w => by ring)
-    · have hC0 := (abs_nonneg _).trans (hC w)
-      have hD0 := (abs_nonneg _).trans (hD (Fin.last k) w x)
-      rw [abs_mul, abs_mul, Finset.abs_prod]
-      refine mul_le_mul (mul_le_mul (hC w) ?_ (by positivity) hC0) (hD _ w x) (abs_nonneg _)
-        (by positivity)
-      exact (Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun i _ => hD _ w _).trans (by simp)
     · simp only [hHn ω σ _ y (Nat.le_add_right n k), hvn _ ω σ _ y (Nat.le_add_right n k)]
       congr 2
       refine Finset.prod_congr rfl fun i _ => ?_
@@ -213,19 +203,18 @@ theorem integral_compProd_infinitePi_mul_prod {Ω X : Type*} [MeasurableSpace Ω
 random measure `G`, the average of a function of `ω` and of `σ 0, …, σ (n - 1)` is an integral
 against the product of `n` copies of `G ω`. -/
 theorem integral_compProd_infinitePi_prefix {Ω X : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace X] {P : Measure Ω} [IsProbabilityMeasure P]
+    [MeasurableSpace X] {P : Measure Ω} [SFinite P]
     {G : Ω → Measure X} [∀ ω, IsProbabilityMeasure (G ω)] {κ : Kernel Ω (ℕ → X)} [IsMarkovKernel κ]
-    (hκ : ∀ ω, κ ω = Measure.infinitePi fun _ : ℕ => G ω) {n : ℕ} {g : Ω → (Fin n → X) → ℝ}
-    (hg : Measurable (uncurry g)) {C : ℝ} (hC : ∀ ω σ, |g ω σ| ≤ C) :
+    (hκ : ∀ ω, κ ω = Measure.infinitePi fun _ : ℕ => G ω) {n : ℕ} {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {g : Ω → (Fin n → X) → F}
+    (hg : StronglyMeasurable (uncurry g))
+    (hi : Integrable (fun w : Ω × (ℕ → X) => g w.1 fun i : Fin n => w.2 i) (P ⊗ₘ κ)) :
     ∫ w, g w.1 (fun i : Fin n => w.2 i) ∂(P ⊗ₘ κ) =
       ∫ ω, ∫ σ, g ω σ ∂Measure.pi (fun _ : Fin n => G ω) ∂P := by
-  rw [Measure.integral_compProd]
-  · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    simp only [hκ]
-    exact (Measure.measurePreserving_prefixMap (G ω) n).hasLaw.integral_comp (f := g ω)
-      (hg.comp measurable_prodMk_left).aestronglyMeasurable
-  · exact .of_bound (hg.comp (show Measurable fun w : Ω × (ℕ → X) =>
-      (w.1, fun i : Fin n => w.2 i) by fun_prop)).aestronglyMeasurable C
-      (ae_of_all _ fun w => hC _ _)
+  rw [Measure.integral_compProd hi]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  simp only [hκ]
+  exact (Measure.measurePreserving_prefixMap (G ω) n).hasLaw.integral_comp (f := g ω)
+    (hg.comp_measurable measurable_prodMk_left).aestronglyMeasurable
 
 end MeasureTheory

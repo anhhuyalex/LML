@@ -122,7 +122,7 @@ theorem hasDerivAt_integral_log_sum_exp_cloudEnergy_marks (t : ℝ) (ht : ∀ a,
     exact (integrable_log_sum_exp_cloudEnergy hmeas P hint' _).sub
       (integrable_log_sum_exp_cloudEnergy hmeas P hint' _)
   simp_rw [← hΦk]
-  exact integral_apply_coord_eq_integral_integral_infinitePi ν (a, n a) Φ hΦu hΦm hΦi
+  exact integral_infinitePi_apply_coord ν (a, n a) Φ hΦu hΦi
 
 omit [DecidableEq Λ] in
 include hg hint hM in

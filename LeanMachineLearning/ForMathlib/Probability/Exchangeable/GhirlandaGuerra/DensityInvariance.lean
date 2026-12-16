@@ -215,26 +215,30 @@ private theorem integral_integral_mul_exp_eq_integral_mul_exp {κ : Kernel Ω (�
     refine (abs_sub _ _).trans ?_
     rw [abs_mul, Nat.abs_cast]
     linarith [hSb w, mul_le_mul_of_nonneg_left (hFb w x) (Nat.cast_nonneg (α := ℝ) m)]
-  have key := integral_compProd_infinitePi_apply_coord (P := P) hκ hG m
+  have hm : Measurable fun q : (Ω × (ℕ → X)) × X => Ψ (arr q.1.2) * (S q.1 - m * F q.1 q.2) *
+      Real.exp (t * (S q.1 + F q.1 q.2) - ((m : ℝ) + 1) * cgf (F q.1) (η q.1) t) :=
+    (((hfact hΨ).1.comp measurable_fst).mul ((hSm.comp measurable_fst).sub
+      (hF.const_mul _))).mul (Real.measurable_exp.comp ((((hSm.comp measurable_fst).add
+        hF).const_mul t).sub (((measurable_cgf_kernel hF t).comp measurable_fst).const_mul _)))
+  have key := integral_compProd_infinitePi_apply_coord (P := P) (X := fun _ : ℕ => X)
+    (G := fun _ => G) hκ m hG
     (Φ := fun w x => Ψ (arr w.2) * (S w - m * F w x) *
       Real.exp (t * (S w + F w x) - ((m : ℝ) + 1) * cgf (F w) (η w) t))
-    (C := D * (2 * (m * B)) * Real.exp (2 * (((m : ℝ) + 1) * B) * |t|)) ?_ (fun w x => ?_)
-    fun ω σ y x => ?_
+    (fun ω σ y x => ?_) (.of_bound (hm.comp (show Measurable fun w : Ω × (ℕ → X) => (w, w.2 m) by
+      fun_prop)).aestronglyMeasurable (D * (2 * (m * B)) * Real.exp (2 * (((m : ℝ) + 1) * B) * |t|))
+        (ae_of_all _ fun w => ?_))
   · simp only [hη, sum_range_succ] at key ⊢
     simp only [hFT] at key
     exact key.symm
-  · exact ((((hfact hΨ).1.comp measurable_fst).mul ((hSm.comp measurable_fst).sub
-      (hF.const_mul _))).mul (Real.measurable_exp.comp ((((hSm.comp measurable_fst).add
-        hF).const_mul t).sub (((measurable_cgf_kernel hF t).comp measurable_fst).const_mul _))))
-  · rw [abs_mul, abs_mul, Real.abs_exp]
-    have hD := (abs_nonneg _).trans (hΨb (arr w.2))
-    exact mul_le_mul (mul_le_mul (hΨb _) (hdiff w x) (abs_nonneg _) hD)
-      (exp_mul_sub_mul_cgf_le (hF.comp measurable_prodMk_left).aemeasurable (hFb w)
-        (by positivity) (hsum w x) t)
-      (Real.exp_nonneg _) (mul_nonneg hD ((abs_nonneg _).trans (hdiff w x)))
   · have hS' : S (ω, update σ m y) = S (ω, σ) :=
       sum_congr rfl fun l hl => (hfact (hT l (mem_range.1 hl))).2 σ y
     simp only [hFm, (hfact hΨ).2, hS', hη]
+  · rw [Real.norm_eq_abs, abs_mul, abs_mul, Real.abs_exp]
+    have hD := (abs_nonneg _).trans (hΨb (arr w.2))
+    exact mul_le_mul (mul_le_mul (hΨb _) (hdiff w _) (abs_nonneg _) hD)
+      (exp_mul_sub_mul_cgf_le (hF.comp measurable_prodMk_left).aemeasurable (hFb w)
+        (by positivity) (hsum w _) t)
+      (Real.exp_nonneg _) (mul_nonneg hD ((abs_nonneg _).trans (hdiff w (w.2 m))))
 
 /-- **Theorem 2.18 for an infinite sample and more replicas than functions.**  The average is taken
 over `ω` and an infinite i.i.d. sample `σ` from `G ω`, `Φ` is a function of the first `m ≥ n`
@@ -404,22 +408,22 @@ theorem integral_compProd_mul_exp_sum_sub_mul_cgf_eq {κ : Kernel Ω (ℕ → X)
       ∫ ω, ∫ σ, g ω σ * Real.exp (∑ l, ∑ j, if j = l then e j else f j (K (σ j) (σ l))) /
         (∫ x, Real.exp (∑ j, f j (K (σ j) x)) ∂G ω) ^ n ∂Measure.pi (fun _ : Fin n => G ω) ∂P := by
   simp only [hη, exp_sum_sub_mul_cgf_eq_div hK hf hL, ← mul_div_assoc]
+  have hm : Measurable (uncurry fun ω (σ : Fin n → X) => g ω σ *
+      Real.exp (∑ l, ∑ j, if j = l then e j else f j (K (σ j) (σ l))) /
+        (∫ x, Real.exp (∑ j, f j (K (σ j) x)) ∂G ω) ^ n) := by
+    simp only [mul_div_assoc]
+    exact hg.mul (measurable_exp_sum_div_integral_exp_pow hG hK hf e)
   refine integral_compProd_infinitePi_prefix (P := P) hκ (n := n) (g := fun ω σ => g ω σ *
     Real.exp (∑ l, ∑ j, if j = l then e j else f j (K (σ j) (σ l))) /
-      (∫ x, Real.exp (∑ j, f j (K (σ j) x)) ∂G ω) ^ n) ?_
-    (C := C * Real.exp (2 * (n * (n * L)))) fun ω σ => ?_
-  · simp only [mul_div_assoc]
-    exact hg.mul (measurable_exp_sum_div_integral_exp_pow hG hK hf e)
-  · obtain ⟨x₀⟩ := nonempty_of_isProbabilityMeasure (G ω)
-    obtain ⟨σ', hσ'⟩ : ∃ σ' : ℕ → X, ∀ i : Fin n, σ' i = σ i :=
-      ⟨fun i => if h : i < n then σ ⟨i, h⟩ else x₀, fun i => by simp⟩
-    have h1 := exp_sum_sub_mul_cgf_le (μ := G ω) hK hf hL he σ'
-    rw [exp_sum_sub_mul_cgf_eq_div hK hf hL] at h1
-    simp only [hσ'] at h1
-    rw [mul_div_assoc, abs_mul]
-    refine mul_le_mul (hC ω σ) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hC ω σ))
-    rwa [abs_of_nonneg (div_nonneg (Real.exp_nonneg _)
-      (pow_nonneg (integral_nonneg fun x => Real.exp_nonneg _) _))]
+      (∫ x, Real.exp (∑ j, f j (K (σ j) x)) ∂G ω) ^ n) hm.stronglyMeasurable
+    (.of_bound (hm.comp (show Measurable fun w : Ω × (ℕ → X) => (w.1, fun i : Fin n => w.2 i) by
+      fun_prop)).aestronglyMeasurable (C * Real.exp (2 * (n * (n * L)))) (ae_of_all _ fun w => ?_))
+  have h1 := exp_sum_sub_mul_cgf_le (μ := G w.1) hK hf hL he w.2
+  rw [exp_sum_sub_mul_cgf_eq_div hK hf hL] at h1
+  rw [mul_div_assoc, norm_mul]
+  refine mul_le_mul (hC _ _) ?_ (norm_nonneg _) ((abs_nonneg _).trans (hC w.1 fun i => w.2 i))
+  rwa [Real.norm_of_nonneg (div_nonneg (Real.exp_nonneg _)
+    (pow_nonneg (integral_nonneg fun x => Real.exp_nonneg _) _))]
 
 omit [∀ ω, IsProbabilityMeasure (G ω)] in
 /-- The array of a sample from a random measure, as a function of `ω` and the sample. -/
