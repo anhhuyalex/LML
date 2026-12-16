@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.StrongLaw
 public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Integral.Pi
+public import LeanMachineLearning.ForMathlib.Probability.IidCoordinates
 
 /-!
 # The `L¹` law of large numbers on finite product spaces
@@ -54,10 +55,7 @@ private theorem tendsto_integral_norm_inv_smul_sum_sub_of_stronglyMeasurable [Co
   set P : Measure (ℕ → α) := Measure.infinitePi fun _ : ℕ => μ
   have hev (n : ℕ) : MeasurePreserving (fun ω : ℕ → α => ω n) P μ :=
     measurePreserving_eval_infinitePi (fun _ : ℕ => μ) n
-  have hident (n : ℕ) : IdentDistrib (fun ω : ℕ → α => f (ω n)) (fun ω => f (ω 0)) P P :=
-    IdentDistrib.comp (f := fun ω : ℕ → α => ω n) (g := fun ω : ℕ → α => ω 0)
-      ⟨(hev n).aemeasurable, (hev 0).aemeasurable, by rw [(hev n).map_eq, (hev 0).map_eq]⟩
-      hm.measurable
+  have hident (n : ℕ) := identDistrib_comp_eval_infinitePi μ hm.measurable n
   have hindep : Pairwise (fun i j => (fun ω : ℕ → α => f (ω i)) ⟂ᵢ[P] fun ω => f (ω j)) :=
     fun i j hij => (iIndepFun_infinitePi (P := fun _ : ℕ => μ) (X := fun _ => f)
       fun _ => hm.measurable).indepFun hij

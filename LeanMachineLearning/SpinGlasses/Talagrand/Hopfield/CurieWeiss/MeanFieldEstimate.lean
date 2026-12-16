@@ -38,8 +38,8 @@ theorem abs_integral_last_spin_curieWeiss_sub_tanh_le (β h : ℝ) (N : ℕ) :
         Measure.count.tilted fun ρ =>
           β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ)]) := by
   rw [integral_last_spin_curieWeiss]
-  have hb : ∀ ρ : Fin N → ℤˣ, |(∑ i, ((ρ i : ℤ) : ℝ)) / N| ≤ 1 := fun ρ => by
-    simpa using abs_le.2 (by simpa using sum_spins_div_card_mem_Icc ρ)
+  have hb : ∀ ρ : Fin N → ℤˣ, |(∑ i, ((ρ i : ℤ) : ℝ)) / N| ≤ 1 := fun ρ =>
+    abs_sum_units_div_le_one ρ
   simpa only [mul_one] using abs_integral_sinh_div_integral_cosh_sub_tanh_le β h
     (MemLp.of_discrete (p := 2)).aestronglyMeasurable (Filter.Eventually.of_forall hb)
 
@@ -57,8 +57,8 @@ theorem abs_integral_last_spin_curieWeiss_sub_tanh_le_mul_variance (β h : ℝ) 
         Measure.count.tilted fun ρ =>
           β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ)] := by
   rw [integral_last_spin_curieWeiss]
-  have hb : ∀ ρ : Fin N → ℤˣ, |(∑ i, ((ρ i : ℤ) : ℝ)) / N| ≤ 1 := fun ρ => by
-    simpa using abs_le.2 (by simpa using sum_spins_div_card_mem_Icc ρ)
+  have hb : ∀ ρ : Fin N → ℤˣ, |(∑ i, ((ρ i : ℤ) : ℝ)) / N| ≤ 1 := fun ρ =>
+    abs_sum_units_div_le_one ρ
   simpa only [one_mul] using abs_integral_sinh_div_integral_cosh_sub_tanh_le_mul_variance β h
     (MemLp.of_discrete (p := 2)).aestronglyMeasurable (Filter.Eventually.of_forall hb)
 

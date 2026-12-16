@@ -2204,6 +2204,813 @@ Guerra's interpolation for the random field Ising model is the same device as th
 See Remark~\ref{rem:sg-tal:rfim-comparison} for the same comparison from the side of the Sherrington--Kirkpatrick model.
 \end{remark}
 
+\subsection*{2.4 Exercises}\label{sec:inference-zk:chapter2-exercises}
+
+The exercises of Chapter~2 are formalized in the order of the notes. Exercise~2.1 is the Efron--Stein
+inequality and its Rademacher form, Exercise~2.2 is the cavity computation for the random field Ising
+model, and Exercise~2.3 is the state evolution of the mean field algorithm. Throughout,
+$S=\sum_i\sigma_i$ and $\bar S=S/N$.
+
+\begin{theorem}[Efron--Stein with an independent copy; Exercise~2.1, items 1--3, Theorem~8]\label{thm:inference-zk:efron-stein-copy}
+  \lean{MeasureTheory.measurable_update_const, MeasureTheory.measurable_integral_update,
+        MeasureTheory.integral_sq_sub_integral_update_eq,
+        MeasureTheory.integral_sq_sub_integral_le_half_sum_integral_update}
+  \leanok
+  \uses{thm:sg-tal:convex-efron-stein}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1}
+Let $X=(X_1,\dots,X_n)$ have independent coordinates with laws $\mu_i$ and let $\varphi$ be a measurable
+square integrable function of $X$. Write $\omega^{(i,c)}$ for $\omega$ with the $i$-th coordinate replaced by
+$c$. Then
+\[
+\operatorname{Var}\varphi(X)\le\frac12\sum_{i=1}^n\mathbb E\,\mathbb E_{c\sim\mu_i}\big(\varphi(X)-\varphi(X^{(i,c)})\big)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (conditional means).} Put $\psi_i(\omega)=\int\varphi(\omega^{(i,c)})\,d\mu_i(c)$, which does not
+depend on $\omega_i$. The Efron--Stein inequality for independent coordinates (Theorem~\ref{thm:sg-tal:convex-efron-stein})
+gives
+\[
+\operatorname{Var}\varphi\le\sum_i\mathbb E(\varphi-\psi_i)^2 .
+\]
+\emph{Step 2 (two copies).} For fixed $\omega$ the map $c\mapsto\varphi(\omega^{(i,c)})$ is measurable, and
+$\psi_i(\omega)$ is its mean, so $\int(\varphi(\omega)-\psi_i(\omega))^2\,d\mu_i(\omega_i)$ is the variance of
+$\varphi(\omega^{(i,\cdot)})$ and equals half the integral of $(\varphi(\omega^{(i,c')})-\varphi(\omega^{(i,c)}))^2$
+over two independent copies $c,c'\sim\mu_i$ (the identity $\operatorname{Var}Y=\frac12\mathbb E(Y-Y')^2$). Integrating
+over the other coordinates and using Fubini gives
+\[
+\mathbb E(\varphi-\psi_i)^2=\frac12\,\mathbb E\,\mathbb E_{c}\big(\varphi(X)-\varphi(X^{(i,c)})\big)^2 .
+\]
+Summing over $i$ gives the claim.
+\end{proof}
+
+\begin{theorem}[The Lindeberg proof of Efron--Stein; Exercise~2.1, items 1--3]\label{thm:inference-zk:efron-stein-lindeberg}
+  \lean{MeasureTheory.lindebergHybrid, MeasureTheory.lindebergReplace, MeasureTheory.lindebergSwap,
+        MeasureTheory.lindebergLaw, MeasureTheory.measurePreserving_lindebergSwap,
+        MeasureTheory.measurePreserving_lindebergHybrid,
+        MeasureTheory.measurePreserving_lindebergReplace,
+        MeasureTheory.variance_eq_integral_mul_sub,
+        MeasureTheory.variance_eq_sum_integral_mul_sub,
+        MeasureTheory.integral_sq_hybrid_sub_eq, MeasureTheory.integral_mul_hybrid_sub_eq,
+        MeasureTheory.integral_mul_hybrid_sub_le,
+        MeasureTheory.variance_le_half_sum_integral_sq_sub}
+  \leanok
+  \uses{thm:inference-zk:efron-stein-copy}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1}
+Let $X$ and $X'$ be independent copies of a vector with independent coordinates, and let $X^{(k)}$ be $X$ with
+its $k$-th coordinate replaced by $X'_k$. For square integrable $\varphi$,
+\[
+\operatorname{Var}\varphi(X)\le\frac12\sum_{k=1}^n\mathbb E\big(\varphi(X)-\varphi(X^{(k)})\big)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (hybrids).} Let $H_k$ take the first $k$ coordinates from $X'$ and the rest from $X$, so $H_0=X$
+and $H_n=X'$. Then $\operatorname{Var}\varphi(X)=\mathbb E\,\varphi(X)(\varphi(X)-\varphi(X'))$, and telescoping gives
+\[
+\operatorname{Var}\varphi(X)=\sum_{k}\mathbb E\,\varphi(X)\big(\varphi(H_k)-\varphi(H_{k+1})\big).
+\]
+\emph{Step 2 (swapping the $k$-th pair).} Exchanging $X_k$ and $X'_k$ preserves the joint law, sends $X$ to
+$X^{(k)}$ and exchanges $H_k$ and $H_{k+1}$. Hence
+\[
+\mathbb E\,\varphi(X)\big(\varphi(H_k)-\varphi(H_{k+1})\big)=\frac12\,\mathbb E\big(\varphi(X)-\varphi(X^{(k)})\big)\big(\varphi(H_k)-\varphi(H_{k+1})\big).
+\]
+\emph{Step 3 (equal second moments).} Exchanging the first $k$ pairs sends $(X,X^{(k)})$ to $(H_k,H_{k+1})$, so
+$\mathbb E(\varphi(H_k)-\varphi(H_{k+1}))^2=\mathbb E(\varphi(X)-\varphi(X^{(k)}))^2$. Since $uv\le(u^2+v^2)/2$,
+each term of Step~2 is at most $\frac12\mathbb E(\varphi(X)-\varphi(X^{(k)}))^2$. Summing over $k$ gives the claim.
+\end{proof}
+
+\begin{proposition}[The Rademacher bound; Exercise~2.1, item 4]\label{prop:inference-zk:rademacher-variance}
+  \lean{ProbabilityTheory.integral_sq_sub_bernoulli_eq,
+        ProbabilityTheory.variance_comp_sum_pi_bernoulli_le}
+  \leanok
+  \uses{thm:inference-zk:efron-stein-copy}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1}
+Let $\omega_1,\dots,\omega_{m+1}$ be independent with $\mathbb P(\omega_i=1)=p=1-\mathbb P(\omega_i=-1)$, let
+$a\in\mathbb R$, $f:\mathbb R\to\mathbb R$ and $T_m=\omega_1+\dots+\omega_m$. Then
+\[
+\operatorname{Var}f\big(a(T_m+\omega_{m+1})\big)\le(m+1)\,p(1-p)\,\mathbb E\big(f(aT_m+a)-f(aT_m-a)\big)^2 .
+\]
+For $p=1/2$, $a=1/\sqrt n$ and $m=n-1$ this is the bound $\frac n4\mathbb E(f(S_{n-1}/\sqrt n+1/\sqrt n)-f(S_{n-1}/\sqrt n-1/\sqrt n))^2$ of the exercise.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one flipped coordinate).} Apply Theorem~\ref{thm:inference-zk:efron-stein-copy} to
+$\varphi(\omega)=f(a\sum_j\omega_j)$. Replacing $\omega_i$ by an independent copy $c$ changes $\varphi$ only if
+$c\ne\omega_i$, and then $a\sum_j\omega_j$ moves between $aR+a$ and $aR-a$, where $R=\sum_{j\ne i}\omega_j$.
+\emph{Step 2 (the two point law).} Averaging over $(\omega_i,c)$ gives
+\[
+\mathbb E_{\omega_i,c}\big(\varphi(\omega)-\varphi(\omega^{(i,c)})\big)^2=2p(1-p)\big(f(aR+a)-f(aR-a)\big)^2 .
+\]
+\emph{Step 3 (exchangeability).} The law of $R$ is that of $T_m$ for every $i$ (the coordinate map that moves
+the $i$-th coordinate to the last place preserves the product measure), so the $m+1$ terms of Step~1 are
+equal, and the factor $\frac12$ cancels the $2$ of Step~2.
+\end{proof}
+
+\begin{theorem}[The Gaussian Poincar\'e inequality from the Rademacher bound; Exercise~2.1, item 5]\label{thm:inference-zk:gaussian-poincare-clt}
+  \lean{ProbabilityTheory.abs_sq_slope_sub_sq_deriv_le, ProbabilityTheory.map_infinitePi_fin,
+        ProbabilityTheory.rademacher, ProbabilityTheory.signSum,
+        ProbabilityTheory.variance_comp_signSum_le, ProbabilityTheory.normalizedSignSum,
+        ProbabilityTheory.tendstoInDistribution_normalizedSignSum,
+        ProbabilityTheory.tendsto_integral_comp_normalizedSignSum,
+        ProbabilityTheory.variance_eq_integral_sq_sub_sq,
+        ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv_of_bounded,
+        ProbabilityTheory.abs_inv_one_add_sq_sub_le,
+        ProbabilityTheory.hasDerivAt_mul_arctan_div,
+        ProbabilityTheory.lipschitzWith_deriv_mul_arctan_div,
+        ProbabilityTheory.tendsto_mul_arctan_div,
+        ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv}
+  \leanok
+  \uses{prop:inference-zk:rademacher-variance}
+\zksource{Chapter 2, Section~2.4, Exercise~2.1 (5), Theorem~9}
+Let $f:\mathbb R\to\mathbb R$ be differentiable with $f'$ bounded and Lipschitz (so $f$ may grow linearly), and let
+$X\sim\mathcal N(0,1)$. Then
+\[
+\operatorname{Var}f(X)\le\mathbb E\,f'(X)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one sequence of signs).} Let $\omega_1,\omega_2,\dots$ be i.i.d. Rademacher signs on the product space, and
+$Z_n=n^{-1/2}\sum_{k<n}\omega_k$. The law of the first $n$ signs is the product law, so the Rademacher bound
+(Proposition~\ref{prop:inference-zk:rademacher-variance}) with $a=h=(m+1)^{-1/2}$ gives
+\[
+\operatorname{Var}f(Z_{m+1})\le\frac{m+1}4\,\mathbb E\big(f(u+h)-f(u-h)\big)^2,\qquad u=hS_m .
+\]
+\emph{Step 2 (mean value theorem).} With $v=Z_{m+1}=u+h\omega_m$ one has $|u-v|=h$. By the mean value theorem
+$(f(u+h)-f(u-h))/(2h)=f'(\xi)$ with $|\xi-v|\le2h$, so with $|f'|\le M$ and $f'$ $L$-Lipschitz,
+\[
+\Big|\frac{(f(u+h)-f(u-h))^2}{4h^2}-f'(v)^2\Big|=|f'(\xi)-f'(v)|\,|f'(\xi)+f'(v)|\le4MLh .
+\]
+Since $(m+1)/4=1/(4h^2)$, Step~1 becomes $\operatorname{Var}f(Z_{m+1})\le\mathbb E f'(Z_{m+1})^2+4MLh$.
+\emph{Step 3 (central limit theorem).} The signs have mean $0$ and variance $1$, so $Z_n\to\mathcal N(0,1)$ in distribution.
+Applying this to the bounded continuous functions $f$, $f^2$ and $(f')^2$ gives
+$\operatorname{Var}f(Z_{m+1})=\mathbb Ef(Z_{m+1})^2-(\mathbb Ef(Z_{m+1}))^2\to\operatorname{Var}f(X)$ and
+$\mathbb E f'(Z_{m+1})^2\to\mathbb E f'(X)^2$, while $h\to0$. Passing to the limit in Step~2 proves the claim when $f$ is bounded.
+\emph{Step 4 (truncation).} For general $f$ put $f_R=R\arctan(f/R)$. It is bounded by $R\pi/2$ and $|f_R|\le|f|$, and
+$f_R'=(1+(f/R)^2)^{-1}f'$ satisfies $|f_R'|\le M$ and is Lipschitz with constant $L+M^2/R$, because $u\mapsto(1+u^2)^{-1}$ is
+$1$-Lipschitz and $f/R$ is $M/R$-Lipschitz. Step~3 applies to $f_R$. As $R\to\infty$, $f_R\to f$ and $f_R'\to f'$ pointwise,
+and $|f|\le|f(0)|+M|x|$ is square integrable for the Gaussian, so dominated convergence gives
+$\operatorname{Var}f_R(X)\to\operatorname{Var}f(X)$ and $\mathbb E f_R'(X)^2\to\mathbb E f'(X)^2$.
+\end{proof}
+
+\begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
+  \lean{SpinGlasses.rfimPartition_snoc_eq_sum, SpinGlasses.rfimPartition_snoc_eq,
+        SpinGlasses.log_rfimPartition_snoc_eq, SpinGlasses.rfimCavityAverage,
+        SpinGlasses.abs_log_rfimPartition_snoc_sub_le,
+        SpinGlasses.measurable_rfimCavityAverage,
+        SpinGlasses.abs_integral_log_rfimPartition_succ_sub_le}
+  \leanok
+  \uses{lem:sg-tal:cavity-log-factorization}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (1)}
+Let $Z_N(h)$ be the partition function of $N$ spins in the fields $h\in\mathbb R^N$ and write $(h,h')$ for the
+fields of $N+1$ spins. With $A(\rho)=\frac{\beta}{2(N+1)}S^2+\frac{\beta}{2(N+1)}+\beta\sum_i\rho_ih_i$ and
+$L(\rho)=\beta(h'+S/(N+1))$, where $S=\sum_i\rho_i$ and $\rho\in\{\pm1\}^N$,
+\[
+Z_{N+1}(h,h')=\sum_\rho e^{A(\rho)}\,2\cosh L(\rho),\qquad
+\log Z_{N+1}=\log2+\log\sum_\rho e^{A(\rho)}+\log\big\langle\cosh L\big\rangle_{A}.
+\]
+Moreover, for $\beta\ge0$, $N\ge1$ and all fields,
+\[
+\Big|\log Z_{N+1}-\log Z_N-\log\Big\langle e^{-\beta\bar S^2/2}\,2\cosh\big(\beta(\bar S+h')\big)\Big\rangle_N\Big|\le\frac{2\beta}{N+1},
+\]
+where $\langle\cdot\rangle_N$ is the Gibbs average of the $N$ spin system. The $o(1)$ of the notes is this explicit error.
+In expectation, for $h_1,h_2,\dots$ and $h'$ i.i.d.\ with law $\mu$ and $\mathbb E|h_1|<\infty$,
+\[
+\Big|\mathbb E\log Z_{N+1}-\mathbb E\log Z_N-\mathbb E\log\big\langle e^{-\beta\bar S^2/2}\,2\cosh(\beta(\bar S+h'))\big\rangle_N\Big|\le\frac{2\beta}{N+1}.
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the exponent).} For $\sigma=(\rho,\sigma_{N+1})$ the exponent of $Z_{N+1}$ is
+$\frac{\beta}{2(N+1)}(S+\sigma_{N+1})^2+\beta\sum_i\sigma_ih_i+\beta\sigma_{N+1}h'$. Since $\sigma_{N+1}^2=1$ it equals
+$A(\rho)+\sigma_{N+1}L(\rho)$.
+\emph{Step 2 (the last spin).} Summing over $\sigma_{N+1}=\pm1$ gives $2\cosh L(\rho)$, and the logarithm of this
+identity is Lemma~\ref{lem:sg-tal:cavity-log-factorization} with the energy $A$ and the field $L$.
+\emph{Step 3 (comparison, term by term).} Write $c=\beta/(N+1)$. The exponent of $e^{A(\rho)}$ exceeds
+$\frac{\beta}{2N}S^2-\frac{\beta}{2}\bar S^2+\beta\sum_i\rho_ih_i$ by
+\[
+\frac{\beta}{2(N+1)}\big(1+\bar S^2\big)\in[0,c],
+\]
+because $\frac1{2(N+1)}-\frac1{2N}+\frac1{2N^2}=\frac1{2N^2(N+1)}$. The arguments of $\cosh$ differ by
+$\beta S/(N+1)-\beta\bar S=-\beta S/(N(N+1))$, of modulus at most $c$ since $|S|\le N$, and
+$e^{-|\delta|}\le\cosh(x+\delta)/\cosh x\le e^{|\delta|}$. So the logarithm of the ratio of the two terms lies in $[-c,2c]$.
+\emph{Step 4 (the sums).} All terms are positive, so the logarithm of the ratio of the two sums, which is
+$\log Z_{N+1}-\log Z_N-\log\langle\cdots\rangle_N$, also lies in $[-c,2c]$ and its modulus is at most $2c$.
+\emph{Step 5 (expectation).} Appending an independent coordinate to an i.i.d.\ vector gives an i.i.d.\ vector, so
+$\mathbb E\log Z_{N+1}$ is the integral of $\log Z_{N+1}(h,h')$ against the product law of $(h,h')$, and
+$\mathbb E\log Z_N$ is the integral of $\log Z_N(h)$ against the same law. Both are integrable (the free entropy is
+integrable for fields with a finite first moment), the cavity average is a positive measurable function, and its logarithm is integrable
+because it differs from the difference of the first two by at most $2c$ (Step~4). Integrating the pointwise bound of Step~4
+against the probability measure gives the claim.
+\end{proof}
+
+\begin{theorem}[Integrated variance in the field; Exercise~2.2 (2)]\label{thm:inference-zk:integrated-variance}
+  \lean{hasDerivAt_integral_tilted_add_mul, integral_tilted_variance_le, integral_gibbs_variance_le,
+        SpinGlasses.integral_gibbs_variance_magnetization_le}
+  \leanok
+\zksource{Chapter 2, Exercise~2.2 (2)}
+Let $\mu$ be a finite nonzero measure, $b$ measurable with $|b|\le K$, $d$ bounded above, and
+$\mu_B\propto e^{d+Bb}\mu$. Then $B\mapsto\langle b\rangle_B$ is differentiable with derivative
+\[
+\langle b^2\rangle_B-\langle b\rangle_B^2,
+\]
+and for all $B_1,B_2$
+\[
+\int_{B_1}^{B_2}\big(\langle b^2\rangle_B-\langle b\rangle_B^2\big)\,dB\le2K .
+\]
+For the random field Ising model with $N\ne0$, $\beta>0$, weights $e^{\frac{\beta}{2N}S^2+\beta\sum_i\sigma_i(h_i+B)}$,
+\[
+\int_{B_1}^{B_2}\big(\langle\bar S^2\rangle_B-\langle\bar S\rangle_B^2\big)\,dB\le\frac{2}{\beta N}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (derivative).} The derivative of the mean of a bounded observable $F$ along the exponential family
+$\mu_B$ is the covariance $\langle Fb\rangle_B-\langle F\rangle_B\langle b\rangle_B$ (differentiation under the integral
+sign, with the envelope $|b|\le K$ and the upper bound on $d$). Take $F=b$.
+\emph{Step 2 (fundamental theorem).} The derivative is continuous, since $\langle b^2\rangle_B$ and $\langle b\rangle_B$
+are differentiable (Step~1 with $F=b^2$), so the integral equals $\langle b\rangle_{B_2}-\langle b\rangle_{B_1}$,
+and $|\langle b\rangle_B|\le K$ because $\mu_B$ is a probability measure.
+\emph{Step 3 (finite sums).} The counting measure on $\{\pm1\}^N$ gives the Gibbs form.
+\emph{Step 4 (the magnetization).} Take $b(\sigma)=\beta S$, so $K=\beta N$ and $\operatorname{Var}(b)=\beta^2N^2\operatorname{Var}(\bar S)$;
+dividing $2\beta N$ by $\beta^2N^2$ gives $2/(\beta N)$.
+\end{proof}
+
+\begin{proposition}[Plugging in the mean magnetization; Exercise~2.2, item 3]\label{prop:inference-zk:plug-in-magnetization}
+  \lean{Gibbs.exp_le_one_add_mul_exp, Weights.abs_sum_mul_le, Gibbs.sum_mul_sub_mean_sq_eq,
+        Gibbs.sum_mul_sq_sub_sq_nonneg, Gibbs.sum_mul_sq_sub_sq_le,
+        Gibbs.abs_log_integral_exp_sub_le, Gibbs.abs_log_integral_exp_sub_le_sqrt_variance,
+        Gibbs.abs_log_sum_mul_exp_sub_le, Gibbs.abs_log_sum_mul_exp_sub_le_sqrt,
+        SpinGlasses.rfimGibbsWeight, SpinGlasses.rfimMagnetization,
+        SpinGlasses.rfimMagnetizationVariance, SpinGlasses.abs_cavity_exponent_sub_le,
+        SpinGlasses.rfimCavityAverage_eq_sum, SpinGlasses.abs_log_rfimCavityAverage_sub_le,
+        SpinGlasses.rfimPlugInAverage, SpinGlasses.abs_log_rfimCavityAverage_sub_plugIn_le}
+  \leanok
+  \uses{prop:inference-zk:one-added-spin}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (3)}
+Let $\mu$ be a probability measure, $t$ a measurable variable with $|t|\le K$, and $g$ a function with
+$|g(a)-g(b)|\le L|a-b|$ for $|a|,|b|\le K$, where $L\ge0$ and $g(t)$ is measurable. Then
+\[
+\Big|\log\int e^{g(t)}\,d\mu-g\Big(\int t\,d\mu\Big)\Big|\le Le^{2LK}\sqrt{\operatorname{Var}_\mu t}.
+\]
+For a probability vector $p$ on a finite set (the weighted counting measure) this reads
+\[
+\Big|\log\sum_x p_x e^{g(t_x)}-g\Big(\sum_x p_xt_x\Big)\Big|\le Le^{2LK}\sqrt{\sum_xp_xt_x^2-\Big(\sum_xp_xt_x\Big)^2}.
+\]
+For the random field Ising model with fields $h$ and $\beta\ge0$, let $\langle\cdot\rangle$ be the Gibbs average,
+$m=\langle\bar S\rangle$, $V=\langle\bar S^2\rangle-m^2$ and
+$g_{h'}(s)=-\frac\beta2s^2+\log2\cosh(\beta(s+h'))$. Then $g_{h'}$ is $2\beta$-Lipschitz on $[-1,1]$, the cavity average
+equals $\langle e^{g_{h'}(\bar S)}\rangle$, and
+\[
+\Big|\log\big\langle e^{-\frac\beta2\bar S^2}\,2\cosh(\beta(\bar S+h'))\big\rangle-g_{h'}(m)\Big|\le2\beta e^{4\beta}\sqrt V .
+\]
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (deviation form).} Put $m=\int t\,d\mu$, $D=|t-m|\le2K$ and $E=\int D\,d\mu$. Lipschitz continuity gives
+$g(t)\le g(m)+LD$, and $e^y\le1+ye^y$ gives $e^{LD}\le1+Le^{2LK}D$. Integrating and using $\log(1+u)\le u$,
+\[
+\log\int e^{g(t)}\,d\mu\le g(m)+Le^{2LK}E .
+\]
+\emph{Step 2 (Jensen).} With $c=\int g(t)\,d\mu$ and $e^y\ge1+y$ applied to $y=g(t)-c$,
+$\int e^{g(t)}\,d\mu\ge e^c$, so $\log\int e^{g(t)}\,d\mu\ge c\ge g(m)-LE$.
+\emph{Step 3 (variance).} Since $\operatorname{Var}D\ge0$, $E^2\le\int D^2=\operatorname{Var}t$. This gives the first display, and the
+second is the case of the weighted counting measure $\sum_xp_x\delta_x$ (the measure with density $p$ for counting measure).
+\emph{Step 4 (the random field Ising model).} The weights are $p_\rho=e^{\frac\beta{2N}S^2+\beta\sum_i\rho_ih_i}/Z_N$, so
+$e^{-\frac\beta2\bar S^2}2\cosh(\beta(\bar S+h'))=e^{g_{h'}(\bar S)}$. Moreover $|\bar S|\le1$ and
+$|g_{h'}(a)-g_{h'}(b)|\le\frac\beta2|a-b||a+b|+\beta|a-b|\le2\beta|a-b|$, because $\log2\cosh$ is $1$-Lipschitz. Apply the first
+display with $K=1$ and $L=2\beta$.
+\end{proof}
+
+\begin{theorem}[The free entropy increment is a function of the mean magnetization; Exercise~2.2, item 3]\label{thm:inference-zk:plug-in-free-entropy}
+  \lean{SpinGlasses.integrable_log_rfimCavityAverage, SpinGlasses.rfimFreeEntropyIncrement,
+        SpinGlasses.rfimPlugInIncrement,
+        SpinGlasses.abs_freeEntropyIncrement_sub_plugInIncrement_le,
+        SpinGlasses.integral_rfimMagnetizationVariance_map_add,
+        SpinGlasses.integral_rfimMagnetizationVariance_add_le,
+        MeasureTheory.intervalIntegrable_integral_of_bounded,
+        MeasureTheory.intervalIntegral_integral_le_of_forall_le,
+        SpinGlasses.integral_abs_freeEntropyIncrement_sub_plugInIncrement_le,
+        SpinGlasses.tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement}
+  \leanok
+  \uses{prop:inference-zk:plug-in-magnetization, thm:inference-zk:integrated-variance}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (3)}
+Let the fields $h_1,\dots,h_N,h'$ be i.i.d. with a law $\mu$ of finite mean, let $\beta>0$ and $N\ne0$, and write
+$A_N(B)=\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ and
+$M_N(B)=\mathbb E\big[-\frac\beta2\langle\bar S\rangle^2+\log2\cosh(\beta(\langle\bar S\rangle+h'))\big]$ for the fields $h_i+B$ and $h'+B$.
+For every $\eta>0$ and $B_1\le B_2$,
+\[
+\int_{B_1}^{B_2}|A_N(B)-M_N(B)|\,dB\le(B_2-B_1)\frac{2\beta}{N+1}+2\beta e^{4\beta}\Big(\frac{\eta(B_2-B_1)}2+\frac1{\beta N\eta}\Big).
+\]
+Hence $\int_{B_1}^{B_2}|A_N(B)-M_N(B)|\,dB\to0$ as $N\to\infty$, so $A_N(B)-M_N(B)\to0$ in measure on $[B_1,B_2]$ and
+almost everywhere in $B$ along a subsequence.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one law).} For fixed $B$ let $\nu$ be the law of $h_i+B$. The cavity formula
+(Proposition~\ref{prop:inference-zk:one-added-spin}) replaces $A_N(B)$ by $\mathbb E\log\langle e^{-\frac\beta2\bar S^2}2\cosh(\beta(\bar S+h'))\rangle$
+up to $2\beta/(N+1)$. The plug-in bound of Proposition~\ref{prop:inference-zk:plug-in-magnetization} and $\sqrt V\le\frac\eta2+\frac V{2\eta}$ show that this
+differs from $M_N(B)$ by at most $2\beta e^{4\beta}(\frac\eta2+\frac{\mathbb E V}{2\eta})$; all the integrands are measurable and
+bounded by an integrable function.
+\emph{Step 2 (shift).} The law of the fields of $\nu$ is the image of $\mu$ under $h\mapsto h+B$, so
+$\mathbb E_\nu V=\mathbb E_\mu V(h+B)=:W(B)$ with $0\le W\le1$.
+\emph{Step 3 (integration over $B$).} Integrating Step~1 over $[B_1,B_2]$ gives
+$(B_2-B_1)\frac{2\beta}{N+1}+2\beta e^{4\beta}(\frac{\eta(B_2-B_1)}2+\frac1{2\eta}\int_{B_1}^{B_2}W)$. For every fixed $h$,
+Theorem~\ref{thm:inference-zk:integrated-variance} gives $\int_{B_1}^{B_2}V(h+B)\,dB\le\frac2{\beta N}$; averaging over $h$ with Fubini
+(the integrand is jointly measurable and bounded by $1$) gives $\int_{B_1}^{B_2}W\le\frac2{\beta N}$.
+\emph{Step 4 (the limit).} Take $\eta=(\beta N)^{-1/2}$: the right side is $(B_2-B_1)\frac{2\beta}{N+1}+2\beta e^{4\beta}\,\eta\,(\frac{B_2-B_1}2+1)\to0$.
+\end{proof}
+
+\begin{theorem}[The free entropy with an external field; Exercise~2.2, items 4--5]\label{thm:inference-zk:external-field-limit}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_log_rfimPartition_add}
+  \leanok
+  \uses{thm:inference-zk:free-entropy-limit}
+\zksource{Chapter 2, Section~2.4, Exercise~2.2 (4)--(5)}
+For $\beta\ge0$, $B\in\mathbb R$ and $h_i$ i.i.d.\ with $\mathbb E|h_1|<\infty$,
+\[
+\lim_{N\to\infty}\frac1N\,\mathbb E\log Z_N(\beta,h+B)=\sup_{m\in\mathbb R}\Big[-\frac{\beta m^2}2+\mathbb E\log2\cosh\big(\beta(m+h_1+B)\big)\Big].
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Shifting the fields by $B$ replaces the law $\mu$ of $h_1$ by its image under $h\mapsto h+B$ (a product of
+images is the image of the product), which is again integrable. Theorem~\ref{thm:inference-zk:free-entropy-limit} for the
+shifted law is the statement.
+\end{proof}
+
+\begin{theorem}[State evolution of the mean field algorithm; Exercise~2.3, item 3]\label{thm:inference-zk:state-evolution}
+  \lean{tendsto_apply_of_monotone_of_tendsto_rat, SpinGlasses.ae_continuousAt_add_of_monotone,
+        SpinGlasses.continuous_integral_comp_add, SpinGlasses.ae_tendsto_iterate_inv_mul_sum,
+        SpinGlasses.ae_tendsto_iterate_inv_mul_sum_sign, SpinGlasses.ae_tendsto_iterate_inv_mul_sum_tanh,
+        SpinGlasses.exists_tendsto_iterate_of_monotone,
+        SpinGlasses.exists_tendsto_iterate_integral_comp_add}
+  \leanok
+\zksource{Chapter 2, Section~2.4, Exercise~2.3 (3)}
+Let $\phi$ be monotone with $|\phi|\le C$, let $\mu$ be a probability law on $\mathbb R$ such that
+$F(m)=\int\phi(x+m)\,d\mu(x)$ is continuous, and let $h_1,h_2,\dots$ be i.i.d.\ with law $\mu$. For $m\in\mathbb R$ put
+$F_N(m)=N^{-1}\sum_{i\le N}\phi(h_i+m)$. Then almost surely, for every $t$ and $m_0$,
+\[
+F_N^{\circ t}(m_0)\longrightarrow F^{\circ t}(m_0)\qquad(N\to\infty).
+\]
+This applies to $\phi=\operatorname{sign}$ (with $\mu$ without atoms, giving $m^{t+1}=\mathbb E\,\operatorname{sign}(h+m^t)$) and to
+$\phi=\tanh(\beta\,\cdot)$, $\beta\ge0$. If $|\phi|\le1$, then $F^{\circ t}(1)$ decreases to a fixed point $L=F(L)$ of
+the replica symmetric equation, which is the limit of the iteration started at $m_0=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (almost sure convergence at rational points).} By the strong law (applied to $\phi(h_i+q)$,
+bounded) there is a probability one event on which $F_N(q)\to F(q)$ for every rational $q$.
+\emph{Step 2 (monotone squeeze).} Each $F_N$ is monotone. If $m_N\to x$ and $F$ is continuous at $x$,
+choosing rationals $q<x<q'$ close to $x$ and using $F_N(q)\le F_N(m_N)\le F_N(q')$ eventually gives
+$F_N(m_N)\to F(x)$.
+\emph{Step 3 (induction on $t$).} Apply Step~2 with $m_N=F_N^{\circ t}(m_0)\to F^{\circ t}(m_0)=x$.
+\emph{Step 4 (the fixed point).} $F$ is monotone and continuous with $|F|\le1$, so the iterates started at
+$1\ge F(1)$ decrease, are bounded below, and converge to a point $L$ with $L=F(L)$.
+\end{proof}
+
+\begin{remark}[Cavity method and gaps of Section~2.4]\label{rem:inference-zk:chapter2-exercises-comparison}
+\zksource{Chapter 2, Exercises}
+Proposition~\ref{prop:inference-zk:one-added-spin} is the pointwise core of Talagrand's cavity method
+(Lemma~\ref{lem:sg-tal:cavity-log-factorization}, Eq.~(1.176)): both are the single lemma
+\[
+\log\sum_\sigma e^{A(\rho)+\sigma_{N+1}L(\rho)}=\log2+\log\sum_\rho e^{A}+\log\langle\cosh L\rangle_A
+\]
+for an
+arbitrary base energy $A$ and last spin field $L$; only the choice of $A$ and $L$ differs (a Gaussian pair
+interaction for the Sherrington--Kirkpatrick model, a mean field term for the random field Ising model). The
+integrated variance bound (Theorem~\ref{thm:inference-zk:integrated-variance}) is the generic form of the
+field-integrated overlap bounds used for Talagrand's concentration of the overlap: for every finite family of
+weights $e^{d+Bb}$ it bounds $\int\operatorname{Var}_B(b)\,dB$ by $2\sup|b|$.
+\emph{Hypotheses.} In Theorem~\ref{thm:inference-zk:integrated-variance} the order $B_1\le B_2$ is not needed, and $d$ only has to be
+bounded above. Theorem~\ref{thm:inference-zk:efron-stein-copy} needs $\varphi$ measurable; the notes say nothing about this.
+\emph{Formalization of item 3.} The notes say that the concentration of the magnetization ``implies, almost everywhere in $B$'', the plug-in identity. Theorem~\ref{thm:inference-zk:plug-in-free-entropy} is the precise form: convergence in $L^1([B_1,B_2])$ of $A_N-M_N$ to $0$, with an explicit rate, which gives the almost-everywhere statement only along a subsequence; the $o(1)$ is not uniform in $B$.
+\emph{Item 5 of Exercise~2.1.} Theorem~\ref{thm:inference-zk:gaussian-poincare-clt} follows the route of the notes, but under the
+hypotheses that make the limit simple: $f'$ bounded and Lipschitz (the notes say only ``smooth''); unbounded $f$ is handled by truncation with
+$R\arctan(f/R)$. The inequality for every locally Lipschitz function is proved directly in Section~2.1.
+\emph{Not formalized.} Exercise~2.3 items (1) and (2) (an explanation and a code,
+which are not statements).
+\end{remark}
+
+\subsection*{3.1 The Stieltjes transform}\label{sec:inference-zk:stieltjes}
+
+Chapter~3 of the notes computes the spectrum of the Wigner matrix $A_N=(G+G^{\top})/\sqrt{2N}$. Its first
+section, formalized here, reduces the spectral density to the Stieltjes transform. Write
+$S_\nu(z)=\int(x-z)^{-1}\,d\nu(x)$ for a finite measure $\nu$ on $\mathbb R$ and $z\in\mathbb C\setminus\mathbb R$; this is
+Mathlib's resolvent transform of $\nu$ with $\mathbb K=\mathbb R$ and $A=\mathbb C$. For an $N\times N$ Hermitian matrix $A$
+with eigenvalues $\lambda_1,\dots,\lambda_N$ let $\nu_A=\frac1N\sum_i\delta_{\lambda_i}$ be its spectral measure, so that
+the transform of the notes is $S_A(z)=-\frac1N\sum_i\frac1{z-\lambda_i}=S_{\nu_A}(z)$.
+
+\begin{proposition}[The imaginary part is a Cauchy smoothing]\label{prop:inference-zk:stieltjes-cauchy}
+  \lean{MeasureTheory.resolvent_ofReal, MeasureTheory.im_resolvent_eq,
+        MeasureTheory.im_resolventTransform}
+  \leanok
+\zksource{Chapter 3, Section~3.1, Sokhotsky's formula}
+For a finite measure $\nu$ on $\mathbb R$, $l\in\mathbb R$ and $\varepsilon>0$,
+\[
+\frac1\pi\operatorname{Im}S_\nu(l+i\varepsilon)=\int\frac{1}{\pi}\frac{\varepsilon}{(x-l)^2+\varepsilon^2}\,d\nu(x)
+=\int p_\varepsilon(x-l)\,d\nu(x),
+\]
+where $p_\varepsilon$ is the density of the Cauchy law of scale $\varepsilon$ (\texttt{cauchyPDFReal}).
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the resolvent).} At a real point $x$ the resolvent of $z\in\mathbb C$ is $(x-z)^{-1}$.
+\emph{Step 2 (one point).} For $z=l+i\varepsilon$ the imaginary part of $(x-l-i\varepsilon)^{-1}$ is
+$\varepsilon/((x-l)^2+\varepsilon^2)$, since $\operatorname{Im}w^{-1}=-\operatorname{Im}w/|w|^2$.
+\emph{Step 3 (the integral).} The resolvent is bounded by $1/\varepsilon$ on the real line, hence integrable for the finite
+measure $\nu$, so the imaginary part commutes with the integral. The formula for $p_\varepsilon$ gives the claim.
+\end{proof}
+
+\begin{theorem}[Inversion of the Stieltjes transform; weak form]\label{thm:inference-zk:stieltjes-inversion}
+  \lean{ProbabilityTheory.cauchyPDFReal_eq_scale, ProbabilityTheory.cauchyPDFReal_symm,
+        MeasureTheory.integral_mul_inv_mul_comp_div,
+        MeasureTheory.tendsto_integral_comp_add_mul_mul,
+        ProbabilityTheory.integral_mul_cauchyPDFReal,
+        ProbabilityTheory.tendsto_integral_mul_cauchyPDFReal,
+        ProbabilityTheory.measurable_cauchyPDFReal_uncurry,
+        ProbabilityTheory.integrable_cauchyPDFReal_prod,
+        ProbabilityTheory.measurable_cauchyPDFReal_uncurry',
+        MeasureTheory.tendsto_integral_mul_integral_cauchyPDFReal,
+        MeasureTheory.tendsto_integral_mul_im_resolventTransform}
+  \leanok
+  \uses{prop:inference-zk:stieltjes-cauchy}
+\zksource{Chapter 3, Section~3.1, the density from the Stieltjes transform}
+Let $\nu$ be a finite measure on $\mathbb R$ and $f:\mathbb R\to E$ bounded and continuous, with $E$ a Banach space over
+$\mathbb R$ (for instance $\mathbb R$ or $\mathbb C$, so complex test functions are included). Then
+\[
+\lim_{\varepsilon\to0^+}\int \frac1\pi\operatorname{Im}S_\nu(l+i\varepsilon)\,f(l)\,dl=\int f\,d\nu .
+\]
+That is, $\nu=\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}S_\nu(\cdot+i\varepsilon)$ in the weak sense.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (rescaling).} The Cauchy kernel of scale $\varepsilon$ centred at $x$ is $\varepsilon^{-1}p_1((t-x)/\varepsilon)$, so
+substituting $t=x+\varepsilon u$ (this and Step~2 hold for any integrable kernel $q$ of integral one in place of $p_1$),
+\[
+\int f(t)\,p_\varepsilon(t-x)\,dt=\int f(x+\varepsilon u)\,p_1(u)\,du .
+\]
+\emph{Step 2 (pointwise limit).} The integrand is dominated by $\sup\|f\|\,p_1(u)$, which is integrable, and converges to
+$f(x_0)\,p_1(u)$ as $\varepsilon\to0$ and $x\to x_0$ because $f$ is continuous; since $\int p_1=1$, the integral tends to
+$f(x_0)$. This holds along any countably generated filter, in particular for the filter $\mathcal N(x_0)\times\mathcal N(0)$, so
+the smoothing converges jointly in the centre $x$ and the width $\varepsilon$ (the form needed later for the Poisson extension
+of the semicircle law).
+\emph{Step 3 (Fubini).} By Proposition~\ref{prop:inference-zk:stieltjes-cauchy} and the symmetry
+$p_\varepsilon(x-l)=p_\varepsilon(l-x)$, the left side is $\int\!\bigl(\int f(l)p_\varepsilon(l-x)\,dl\bigr)d\nu(x)$. The function
+$(l,x)\mapsto f(l)p_\varepsilon(l-x)$ is integrable for the product of Lebesgue measure and $\nu$, being bounded by
+$\sup\|f\|\,p_\varepsilon(l-x)$, whose iterated integral is $\sup\|f\|\,\nu(\mathbb R)$.
+\emph{Step 4 (dominated convergence).} The inner integral of Step~3 is bounded by $\sup\|f\|$ and tends to $f(x)$ by Step~2, so
+integrating in the finite measure $\nu$ gives $\int f\,d\nu$.
+\end{proof}
+
+\begin{corollary}[Sokhotsky's formula]\label{cor:inference-zk:sokhotsky}
+  \lean{MeasureTheory.tendsto_integral_mul_neg_im_inv}
+  \leanok
+  \uses{thm:inference-zk:stieltjes-inversion}
+\zksource{Chapter 3, Section~3.1, Sokhotsky's formula}
+For $f$ bounded and continuous (real, complex or Banach-space valued) and $x_0\in\mathbb R$,
+\[
+\lim_{\varepsilon\to0^+}\int \Bigl(-\frac1\pi\operatorname{Im}\frac1{l-x_0+i\varepsilon}\Bigr)f(l)\,dl=f(x_0),
+\]
+that is, $\delta(x-x_0)=-\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}\frac1{x-x_0+i\varepsilon}$ as distributions.
+\end{corollary}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:inference-zk:stieltjes-inversion} to $\nu=\delta_{x_0}$, for which $S_\nu(z)=(x_0-z)^{-1}$, and
+note $(x_0-l-i\varepsilon)^{-1}=-(l-x_0+i\varepsilon)^{-1}$.
+\end{proof}
+
+\begin{theorem}[Inversion of the Stieltjes transform at a continuity point]\label{thm:inference-zk:stieltjes-pointwise}
+  \lean{ProbabilityTheory.cauchyPDFReal_neg,
+        ProbabilityTheory.tendsto_integral_mul_cauchyPDFReal_of_integrable,
+        MeasureTheory.tendsto_im_resolventTransform_withDensity}
+  \leanok
+  \uses{thm:inference-zk:stieltjes-inversion}
+\zksource{Chapter 3, Section~3.1, the density from the Stieltjes transform}
+Let $\nu$ have an integrable nonnegative density $g$ with respect to Lebesgue measure, and let $g$ be continuous at
+$x_0$. Then
+\[
+\lim_{\varepsilon\to0^+}\frac1\pi\operatorname{Im}S_\nu(x_0+i\varepsilon)=g(x_0).
+\]
+More generally, for $g:\mathbb R\to E$ integrable with values in a Banach space and continuous at $x_0$,
+$\int p_\varepsilon(t-x_0)\,g(t)\,dt\to g(x_0)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the approximate identity).} The standard Cauchy kernel $p_1$ is even, integrable of integral one, and
+$|u|\,p_1(u)\le(\pi|u|)^{-1}\to0$ as $|u|\to\infty$. Mathlib's approximate identity theorem for an integrable function
+continuous at a point (file \texttt{PeakFunction}) applies with $c=\varepsilon^{-1}$ and gives
+$\int c\,p_1(c(x_0-t))\,g(t)\,dt\to g(x_0)$ as $c\to\infty$.
+\emph{Step 2 (the kernel).} $p_\varepsilon(t-x_0)=\varepsilon^{-1}p_1((t-x_0)/\varepsilon)=c\,p_1(c(x_0-t))$ by evenness, which
+is the first assertion.
+\emph{Step 3 (the density).} By Proposition~\ref{prop:inference-zk:stieltjes-cauchy},
+$\frac1\pi\operatorname{Im}S_\nu(x_0+i\varepsilon)=\int p_\varepsilon(x_0-x)\,d\nu(x)$, and integrating against
+$d\nu=g\,dx$ gives $\int p_\varepsilon(t-x_0)\,g(t)\,dt$.
+\end{proof}
+
+\begin{proposition}[The determinant and the eigenvalues]\label{prop:inference-zk:det-eigenvalues}
+  \lean{Matrix.IsHermitian.det_sub_smul_one_eq_prod,
+        Matrix.IsHermitian.det_map_ofReal_sub_smul_one_eq_prod}
+  \leanok
+\zksource{Chapter 3, Section~3.1}
+Let $A$ be Hermitian with eigenvalues $\lambda_1,\dots,\lambda_N$. For all complex $z$,
+\[
+\det(A-z\mathbf 1)=\prod_{i}(\lambda_i-z).
+\]
+The same holds for a real symmetric matrix $B$ (viewed as a complex matrix) with its real eigenvalues; the Wigner
+matrices of the next sections are of this kind.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (diagonalization).} By the spectral theorem $A=UDU^*$ with $U$ unitary and $D=\operatorname{diag}(\lambda_i)$.
+\emph{Step 2 (the shift).} Since $UU^*=U^*U=\mathbf 1$, $A-z\mathbf 1=U(D-z\mathbf 1)U^*$.
+\emph{Step 3 (the determinant).} Conjugation preserves the determinant, and the determinant of the diagonal matrix
+$D-z\mathbf 1$ is $\prod_i(\lambda_i-z)$.
+For a real symmetric $B$ the complex matrix has the same characteristic polynomial as $B$, namely
+$\prod_i(X-\lambda_i)$, and $\det(B-z\mathbf 1)=(-1)^N\chi_B(z)$.
+\end{proof}
+
+\begin{theorem}[The Stieltjes transform of a matrix; Section~3.1]\label{thm:inference-zk:matrix-stieltjes}
+  \lean{MeasureTheory.empiricalMeasure, MeasureTheory.integral_empiricalMeasure,
+        Matrix.IsHermitian.resolventTransform_eigenvalues,
+        Matrix.IsHermitian.inv_sub_smul_one_eq,
+        Matrix.IsHermitian.resolventTransform_eigenvalues_eq_trace_inv,
+        Matrix.IsHermitian.resolventTransform_eigenvalues_eq_neg_logDeriv,
+        Matrix.IsHermitian.tendsto_integral_mul_im_resolventTransform_eigenvalues}
+  \leanok
+  \uses{prop:inference-zk:det-eigenvalues, thm:inference-zk:stieltjes-inversion}
+\zksource{Chapter 3, Section~3.1, the Stieltjes transform $S_A$}
+Let $A$ be an $N\times N$ Hermitian matrix, $N\ge1$, with eigenvalues $\lambda_1,\dots,\lambda_N$. For $z$ outside the
+spectrum,
+\[
+S_A(z)=-\frac1N\sum_i\frac1{z-\lambda_i}=\frac1N\operatorname{tr}(A-z\mathbf 1)^{-1}=-\frac1N\,\partial_z\log\det(A-z\mathbf 1),
+\]
+where $\partial_z\log\det$ is the logarithmic derivative $\det'/\det$. For $f$ bounded and continuous,
+\[
+\lim_{\varepsilon\to0^+}\int f(l)\,\frac1\pi\operatorname{Im}S_A(l+i\varepsilon)\,dl=\frac1N\sum_if(\lambda_i),
+\]
+which is the statement $\nu_A(\lambda)=\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}S_A(\lambda+i\varepsilon)$ of the notes for
+the normalized counting measure.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the integral).} The integral against $\nu_A=\frac1N\sum_i\delta_{\lambda_i}$ is the average of the integrand
+over the eigenvalues; this gives the first form of $S_A(z)$ with the resolvent $(\lambda_i-z)^{-1}$.
+\emph{Step 2 (the trace).} Write $A=UDU^*$. For $z$ outside the spectrum, $(A-z\mathbf 1)^{-1}=U\operatorname{diag}((\lambda_i-z)^{-1})U^*$,
+because the product with $A-z\mathbf 1=U(D-z\mathbf 1)U^*$ is $\mathbf 1$; the trace is cyclic, so it is $\sum_i(\lambda_i-z)^{-1}$.
+\emph{Step 3 (the logarithm).} By Proposition~\ref{prop:inference-zk:det-eigenvalues}, $\det(A-w\mathbf 1)=\prod_i(\lambda_i-w)$. The
+logarithmic derivative of a finite product of nonvanishing differentiable functions is the sum of the logarithmic derivatives,
+and $\partial_w\log(\lambda_i-w)=-1/(\lambda_i-w)$. Hence $\partial_z\log\det(A-z\mathbf 1)=-\sum_i(\lambda_i-z)^{-1}=-N\,S_A(z)$.
+\emph{Step 4 (the density).} The spectral measure is a probability measure (hence finite) for $N\ge1$, so
+Theorem~\ref{thm:inference-zk:stieltjes-inversion} applies, and $\int f\,d\nu_A=\frac1N\sum_if(\lambda_i)$ by Step~1.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Section~3.1]\label{rem:inference-zk:stieltjes-comparison}
+\zksource{Chapter 3, Section~3.1}
+\emph{Reuse.} The Stieltjes transform is Mathlib's resolvent transform for $\mathbb K=\mathbb R$, $A=\mathbb C$,
+the smoothing kernel is Mathlib's Cauchy density, and the spectral measure is the empirical measure of the eigenvalues already defined for Chapter~1. Mathlib's approximate identity theorems (file
+\texttt{PeakFunction}) need an integrable test function, whereas the inversion
+theorem here takes bounded continuous test functions, which is the form needed for a probability measure.
+\emph{Generality.} The inversion theorem holds for every finite measure on the line, of which the spectral measure of a
+matrix is the special case, for test functions with values in any Banach space (so complex test functions are included), and
+jointly in the centre and the width of the kernel; the statements on matrices hold for every Hermitian matrix, not only the
+Wigner matrix. Theorem~\ref{thm:inference-zk:stieltjes-pointwise} gives the pointwise form at continuity points of a
+density. At almost every point (Lebesgue points) the pointwise form needs Lebesgue differentiation for a non-compactly
+supported kernel, which Mathlib does not provide, and it is not used before Section~3.2.
+\emph{Hypotheses.} The weak limit is stated along $\varepsilon\to0$ with $\varepsilon\ne0$ (for $\varepsilon=0$ the Cauchy kernel is zero by
+convention). \emph{Not formalized.} For a matrix of finite size the limit $\varepsilon\to0$ of
+$\frac1\pi\operatorname{Im}S_A(\lambda+i\varepsilon)$ is infinite at the eigenvalues, so only the weak form is meaningful
+there; the Wigner matrix itself (convergence to the semicircle law) belongs to the next sections of the notes.
+\emph{Differences} from the source are listed in the errata.
+\end{remark}
+
+\subsection*{3.2 The replica computation for the Wigner matrix}\label{sec:inference-zk:replica-wigner}
+
+Section~3.2 of the notes computes the Stieltjes transform of the Wigner matrix $A=(G+G^{\top})/\sqrt{2N}$ with the replica
+method. The formalized part is the exact algebra and the integrals that feed the formal steps (the $n\to0$ limit, the delta
+functions and the saddle point are not rigorous in the notes and are not formalized; see
+Remark~\ref{rem:inference-zk:replica-formal}). No separate name is introduced for the functional
+$\log\hat q-q\hat q-\lambda q-q^2/2$, for the potential $\Phi$, for the Wigner matrix or for the semicircle density: the
+statements use the explicit expressions.
+
+\begin{lemma}[The Gaussian integral with a positive-definite matrix; footnote~2]\label{lem:inference-zk:gaussian-posdef}
+  \lean{integral_exp_neg_half_dotProduct_mulVec_of_posDef,
+        integral_exp_neg_half_dotProduct_mulVec_div_sqrt_two_pi_pow,
+        integral_comp_toEuclideanCLM, map_toEuclideanCLM_volume,
+        half_dotProduct_mulVec_eq_half_normSq, normSq_toEuclideanCLM, normSq_sqrt_inv,
+        det_sqrt_sq, gaussianConstant}
+  \leanok
+\zksource{Chapter 3, Section~3.2.1, footnote~2}
+Let $M$ be a real symmetric positive-definite $n\times n$ matrix. Then
+\[
+\int_{\mathbb R^n}e^{-\frac12 z^{\top}Mz}\,dz=\sqrt{\frac{(2\pi)^n}{\det M}},\qquad
+\frac1{(2\pi)^{n/2}}\int_{\mathbb R^n}e^{-\frac12 z^{\top}Mz}\,dz=(\det M)^{-1/2}.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Write $L=\sqrt M$ for the positive square root, so $\det L^{2}=\det M$ and $\tfrac12 z^{\top}Mz=\tfrac12\|Lz\|^2$.
+\emph{Step 1 (substitution).} The linear map $z\mapsto Lz$ rescales Lebesgue measure by $|\det L|^{-1}$,
+\[
+\int e^{-\frac12\|Lz\|^2}\,dz=|\det L|^{-1}\int e^{-\frac12\|y\|^2}\,dy .
+\]
+\emph{Step 2 (isotropic Gaussian).} Mathlib's \texttt{GaussianFourier.integral\_rexp\_neg\_mul\_sq\_norm} gives
+$\int e^{-\frac12\|y\|^2}dy=(2\pi)^{n/2}$.
+\emph{Step 3 (constant).} Since $|\det L|=\sqrt{\det M}$, the product is $\sqrt{(2\pi)^n/\det M}$; dividing by
+$(2\pi)^{n/2}$ gives the second form.
+\end{proof}
+
+\begin{theorem}[Averaging the replicas over the GOE]\label{thm:inference-zk:goe-replica-average}
+  \lean{SpinGlasses.integral_exp_neg_half_sum_dotProduct_symmetrize,
+        SpinGlasses.integral_exp_neg_half_sum_dotProduct_wigner,
+        sum_dotProduct_mulVec_symmetrize, sum_sq_sum_mul_eq_sum_dotProduct_sq,
+        integral_exp_sum_mul_gaussianReal, MeasureTheory.measurePreserving_curry_symm}
+  \leanok
+\zksource{Chapter 3, Section~3.2.1, the average before (3.4)}
+Let $\iota$ and $\kappa$ be finite types, $G=(G_{ij})_{i,j\in\iota}$ with independent standard Gaussian entries,
+$\sigma\in\mathbb R$, $A_{ij}=\sigma(G_{ij}+G_{ji})$ and $x^a\in\mathbb R^{\iota}$ for $a\in\kappa$. Then
+\[
+\mathbb E\exp\Bigl(-\frac12\sum_{a}x^a\cdot Ax^a\Bigr)=\exp\Bigl(\frac{\sigma^2}{2}\sum_{a,b}(x^a\cdot x^b)^2\Bigr).
+\]
+For $\iota=\{1,\dots,N\}$ and the Wigner scaling $\sigma=1/\sqrt{2N}$ this is
+$\exp\bigl(\frac N4\sum_{a,b}(x^a\cdot x^b/N)^2\bigr)$, as printed in the notes.
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $s_{ij}=\sum_a x^a_ix^a_j$, which is symmetric in $(i,j)$.
+\emph{Step 1 (linear form).} Since $s$ is symmetric,
+\[
+-\frac12\sum_a x^a\cdot Ax^a=-\sigma\sum_{i,j}s_{ij}G_{ij}.
+\]
+\emph{Step 2 (independent entries).} The matrix $G$ with the iterated product measure is transported to the flat product
+measure on $\iota\times\iota$ by uncurrying (\texttt{measurePreserving\_curry\_symm}), and
+$\mathbb E\exp(\sum_e c_eg_e)=\exp(\sum_e c_e^2/2)$ for independent standard Gaussians, so the average is
+$\exp(\frac{\sigma^2}2\sum_{i,j}s_{ij}^2)$.
+\emph{Step 3 (Gram sum).} $\sum_{i,j}s_{ij}^2=\sum_{a,b}(x^a\cdot x^b)^2$ by expanding the square and exchanging the sums.
+\emph{Step 4 (Wigner scaling).} For $\sigma^2=1/(2N)$ the exponent is $\frac1{4N}\sum_{a,b}(x^a\cdot x^b)^2
+=\frac N4\sum_{a,b}(x^a\cdot x^b/N)^2$.
+\end{proof}
+
+\begin{proposition}[The replica symmetric ansatz]\label{prop:inference-zk:rs-ansatz}
+  \lean{SpinGlasses.replicaSymmetric_potential, sum_filter_le_diagonal_mul_diagonal,
+        sum_diagonal_apply_self, sum_sq_diagonal_apply,
+        integral_exp_neg_half_mul_sq_div_sqrt_two_pi,
+        integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow,
+        log_integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow}
+  \leanok
+\zksource{Chapter 3, Section~3.2.2, the ansatz and $\Psi_x(\hat q)$}
+For $q^{ab}=\delta^{ab}q$ and $\hat q^{ab}=-\frac12\delta^{ab}\hat q$ on $n$ replicas,
+\[
+\sum_{a\le b}\hat q^{ab}q^{ab}=-\frac n2\hat qq,\qquad\sum_aq^{aa}=nq,\qquad\sum_{a,b}(q^{ab})^2=nq^2 ,
+\]
+and for $\hat q>0$
+\[
+\Psi_x(\hat q)=\log\int\prod_{a=1}^{n}\frac{dx^a}{\sqrt{2\pi}}\,e^{-\frac{\hat q}2\sum_a(x^a)^2}=-\frac n2\log\hat q .
+\]
+Consequently
+$-\sum_{a\le b}\hat q^{ab}q^{ab}+\frac\lambda2\sum_aq^{aa}+\frac14\sum_{a,b}(q^{ab})^2+\Psi_x(\hat q)
+=-\frac n2\bigl(\log\hat q-q\hat q-\lambda q-\frac{q^2}2\bigr)$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (sums).} Only the diagonal terms of the diagonal matrices survive in each sum.
+\emph{Step 2 (Gaussian integral).} The one-dimensional integral is $\hat q^{-1/2}$ by
+$\int e^{-bx^2}=\sqrt{\pi/b}$ with $b=\hat q/2$. The integral over any finite product of coordinates is the product of the
+one-dimensional ones (Fubini for the product measure), so its logarithm is $-\frac n2\log\hat q$.
+\emph{Step 3 (assembling).} Substituting the three sums and $\Psi_x$ gives the displayed identity.
+\end{proof}
+
+\begin{proposition}[The saddle point equations]\label{prop:inference-zk:rs-saddle}
+  \lean{SpinGlasses.hasDerivAt_replicaSymmetric_functional_left,
+        SpinGlasses.hasDerivAt_replicaSymmetric_functional_right,
+        SpinGlasses.replicaSymmetric_functional_stationary_iff,
+        sq_add_mul_add_one_eq_zero_iff, sq_add_mul_add_one_ne_zero}
+  \leanok
+\zksource{Chapter 3, Section~3.2.2, the saddle point equations and $q^{\star}_{\pm}$}
+Let $f(q,\hat q)=\log\hat q-q\hat q-\lambda q-q^2/2$. Then $\partial_qf=-\hat q-\lambda-q$ and, for $\hat q\ne0$,
+$\partial_{\hat q}f=\hat q^{-1}-q$. For $q\ne0$ both vanish if and only if $\hat q=1/q$ and $q^2+\lambda q+1=0$,
+equivalently $1/q+q+\lambda=0$. The real solutions of $q^2+\lambda q+1=0$ are
+$q=\frac{-\lambda\pm\sqrt{\lambda^2-4}}2$ when $|\lambda|\ge2$, and there are none when $|\lambda|<2$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (derivatives).} Differentiate the three terms of $f$ in each variable.
+\emph{Step 2 (stationarity).} The second equation gives $\hat q=1/q$; substituting into the first and multiplying by $q$
+gives $q^2+\lambda q+1=0$; the converse is the same computation backwards.
+\emph{Step 3 (roots).} The quadratic formula with discriminant $\lambda^2-4$ gives the roots; for $|\lambda|<2$,
+$q^2+\lambda q+1=(q+\lambda/2)^2+1-\lambda^2/4>0$.
+\end{proof}
+
+\begin{theorem}[Envelope theorem: the Stieltjes transform is the saddle point]\label{thm:inference-zk:rs-envelope}
+  \lean{SpinGlasses.hasDerivAt_extremum_of_stationary,
+        SpinGlasses.hasDerivAt_extremum_stieltjes_root}
+  \leanok
+  \uses{prop:inference-zk:rs-saddle}
+\zksource{Chapter 3, Section~3.2.2, $\lim\mathbb E S_{A_N}(\lambda)=-\partial_\lambda(\cdot)=q^{\star}$}
+Let $q$ be differentiable at $\lambda$ with $q(\lambda)\ne0$ and $1/q(\lambda)+q(\lambda)+\lambda=0$. Then
+$g(l)=f_l(q(l),1/q(l))=\log q(l)^{-1}-1-l\,q(l)-q(l)^2/2$ has $g'(\lambda)=-q(\lambda)$. In particular, for
+$\lambda<-2$ and $q(l)=\frac{-l-\sqrt{l^2-4}}2>0$, the extremal value of the replica symmetric functional has derivative
+$-q(\lambda)$, so that $-\partial_\lambda g=q$ is the Stieltjes transform by (3.2).
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (chain rule).} Differentiating $g$ with the product, inverse, logarithm and power rules gives
+\[
+g'(\lambda)=-q(\lambda)-q'(\lambda)\Bigl(\frac1{q(\lambda)}+\lambda+q(\lambda)\Bigr).
+\]
+\emph{Step 2 (stationarity).} The bracket vanishes by assumption, so $q'$ drops out and $g'(\lambda)=-q(\lambda)$.
+\emph{Step 3 (the root).} For $\lambda<-2$ the function $l\mapsto\sqrt{l^2-4}$ is differentiable at $\lambda$, $q(\lambda)>0$
+because $\sqrt{\lambda^2-4}<-\lambda$, and $q(\lambda)$ solves $q^2+\lambda q+1=0$ by
+Proposition~\ref{prop:inference-zk:rs-saddle}.
+\end{proof}
+
+\begin{proposition}[Square roots on the real line]\label{prop:inference-zk:sqrt-boundary}
+  \lean{continuousWithinAt_cpow_inv_two, ofReal_cpow_inv_two_of_nonneg, ofReal_cpow_inv_two_of_neg,
+        SpinGlasses.cpow_mul_cpow_ofReal_of_two_le,
+        SpinGlasses.cpow_mul_cpow_ofReal_of_le_neg_two,
+        SpinGlasses.im_cpow_mul_cpow_ofReal,
+        SpinGlasses.sq_add_mul_add_one_eq_zero_of_cpow}
+  \leanok
+\zksource{Chapter 3, Section~3.2.3, the two cases}
+Write $w^{1/2}$ for the principal square root, $r(z)=(z-2)^{1/2}(z+2)^{1/2}$ and $q(z)=(-z+r(z))/2$. Then
+$q(z)^2+zq(z)+1=0$ for every $z\in\mathbb C$. For real $x$,
+\[
+r(x)=\sqrt{x^2-4}\ (x\ge2),\qquad r(x)=-\sqrt{x^2-4}\ (x\le-2),\qquad\operatorname{Im}r(x)=\sqrt{4-x^2}\ \text{for all }x,
+\]
+where $\sqrt{\cdot}$ of a negative number is $0$. The map $w\mapsto w^{1/2}$ is continuous on the closed upper half plane.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the equation).} $(w^{1/2})^2=w$, so $r(z)^2=(z-2)(z+2)=z^2-4$, and then
+$q^2+zq+1=\frac14\bigl(r^2-(z^2-4)\bigr)=0$.
+\emph{Step 2 (real arguments).} For $t\ge0$, $t^{1/2}=\sqrt t$; for $t<0$, $t^{1/2}=i\sqrt{-t}$ (the argument of $t$ is $\pi$).
+For $x\ge2$ both factors are real and nonnegative, so $r(x)=\sqrt{(x-2)(x+2)}$. For $x\le-2$ both are $i$ times a nonnegative
+real number, so $r(x)=i^2\sqrt{(2-x)(-2-x)}=-\sqrt{x^2-4}$. For $|x|<2$ exactly one factor is imaginary, and the product is
+$i\sqrt{(2-x)(2+x)}=i\sqrt{4-x^2}$.
+\emph{Step 3 (continuity).} Off the cut the power is continuous; at a point of the negative real axis approached from the upper
+half plane the logarithm tends to $\log|z|+i\pi$ (Mathlib's \texttt{continuousWithinAt\_log\_of\_re\_neg\_of\_im\_zero}), and
+$w^{1/2}=\exp(\frac12\log w)$ away from $0$.
+\end{proof}
+
+\begin{theorem}[From Stieltjes to the spectrum]\label{thm:inference-zk:spectrum-from-stieltjes}
+  \lean{SpinGlasses.continuousWithinAt_cpow_mul_cpow,
+        SpinGlasses.tendsto_inv_pi_mul_im_cpow_mul_cpow}
+  \leanok
+  \uses{prop:inference-zk:sqrt-boundary}
+\zksource{Chapter 3, Section~3.2.3, $\nu(\lambda)=\frac1\pi\lim_{\epsilon\to0}\Im S(\lambda+i\epsilon)$}
+For every real $\lambda$,
+\[
+\lim_{\varepsilon\to0^+}\frac1\pi\operatorname{Im}q(\lambda+i\varepsilon)=\frac{\sqrt{4-\lambda^2}}{2\pi},
+\]
+which is $0$ for $|\lambda|\ge2$ (including the edges $\lambda=\pm2$).
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (continuity up to the boundary).} Both factors $z\mapsto(z\mp2)^{1/2}$ are continuous on the closed upper half
+plane (Proposition~\ref{prop:inference-zk:sqrt-boundary}) because $z\mapsto z\mp2$ preserves it, so $q$ is continuous within
+$\{\operatorname{Im}z\ge0\}$ at every real point.
+\emph{Step 2 (the path).} $\varepsilon\mapsto\lambda+i\varepsilon$ tends to $\lambda$ within the closed upper half plane as
+$\varepsilon\to0^+$, so $\operatorname{Im}q(\lambda+i\varepsilon)\to\operatorname{Im}q(\lambda)=\frac12\operatorname{Im}r(\lambda)$.
+\emph{Step 3 (value).} By Proposition~\ref{prop:inference-zk:sqrt-boundary}, $\operatorname{Im}r(\lambda)=\sqrt{4-\lambda^2}$, which
+gives the limit; the notes' expansions of $\sqrt{(\lambda+i\epsilon)^2-4}$ for $|\lambda|>2$ and $|\lambda|<2$ are the two cases
+of Step~3 of Proposition~\ref{prop:inference-zk:sqrt-boundary}.
+\end{proof}
+
+\begin{proposition}[The semicircle law]\label{prop:inference-zk:semicircle-law}
+  \lean{integral_sqrt_sq_sub_sq, intervalIntegral_sqrt_sq_sub_sq, integrable_sqrt_sq_sub_sq,
+        sqrt_sq_sub_sq_eq_zero_of_notMem,
+        SpinGlasses.integral_sqrt_four_sub_sq, SpinGlasses.integral_sqrt_four_sub_sq_div_two_pi,
+        SpinGlasses.isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi}
+  \leanok
+\zksource{Chapter 3, Section~3.2.3}
+For $r>0$, $\int_{\mathbb R}\sqrt{r^2-x^2}\,dx=\pi r^2/2$ (the integrand is $0$ outside $[-r,r]$). In particular
+$\nu(x)=\frac{1}{2\pi}\sqrt{4-x^2}$ integrates to one, so $\nu(x)\,dx$ is a probability measure on $\mathbb R$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (rescaling).} Mathlib has $\int_{-1}^{1}\sqrt{1-x^2}\,dx=\pi/2$. Substituting $x=ru$,
+$\int_{-r}^{r}\sqrt{r^2-x^2}\,dx=r^2\int_{-1}^{1}\sqrt{1-u^2}\,du$.
+\emph{Step 2 (the tails).} Outside $[-r,r]$ the argument of the square root is negative, so the integrand is $0$ and the integral over
+$\mathbb R$ equals the integral over $[-r,r]$.
+\emph{Step 3 (normalization).} For $r=2$ the integral is $2\pi$; dividing by $2\pi$ gives mass one, and the density is nonnegative and
+integrable, so $\nu(x)\,dx$ is a probability measure.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~3.2]\label{rem:inference-zk:replica-wigner-comparison}
+\emph{Hypotheses.} Every statement above is exact; the matrices and integrals are over arbitrary finite index sets, and
+Theorem~\ref{thm:inference-zk:goe-replica-average} holds for any scale $\sigma$ and any number of replicas, the Wigner scaling
+$1/\sqrt{2N}$ being a corollary for $N\ne0$. Lemma~\ref{lem:inference-zk:gaussian-posdef} assumes positive definiteness, as the
+notes do, and omits the linear term $B^{\top}x$ of the displayed general formula, which is never used afterwards.
+\emph{Needed or removable.} Proposition~\ref{prop:inference-zk:rs-saddle} needs only $q\ne0$, not $\hat q\ne0$ (for $q\ne0$ the
+equation $\hat q^{-1}=q$ forces $\hat q\ne0$ in the real numbers). Theorem~\ref{thm:inference-zk:rs-envelope} holds for any
+differentiable branch of the root, not only the Stieltjes one, because the derivative of the branch drops out.
+\emph{Generalization.} The Gaussian integrals are stated for any finite index type; the positive-definite formula is in the
+repository's \texttt{ForMathlib} (moved there from the renormalization files) and is the single source for both the isotropic and
+the matrix case; the half disc area is stated for every radius.
+\emph{Differences} from the notes are in Remarks~\ref{rem:inference-zk:replica-formal},
+\ref{rem:inference-zk:wigner-root-choice} and \ref{rem:inference-zk:wigner-converse}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
@@ -2621,4 +3428,54 @@ for the Gaussian fields of the notes both hold.
 (4) The notes do not state the last step. The unconstrained interpolation gives the lower bound $\Phi\ge\Phi_{\mathrm{RS}}(m)$ for every $m$, hence $\Phi\ge\sup_m\Phi_{\mathrm{RS}}(m)$; the upper bound is the missing half and is obtained here by covering $[-1,1]$ with finitely many decoupled models (Theorem~\ref{thm:inference-zk:guerra-upper-bound}), not from the constraint. The result needs $\beta\ge0$: for $\beta<0$ and $h=0$ the free entropy per spin tends to $\log2$ (every weight is at most $1$ and typical configurations have $S^2\approx N$, so the interaction changes $\log Z_N$ by $O(1)$), while $\sup_m\Phi_{\mathrm{RS}}(m)=+\infty$ because $-\beta m^2/2\to+\infty$.
 (5) Not formalized: the Gartner--Ellis limit of the constrained free entropy $\Phi_0(\beta,m,\Delta)=\operatorname{extr}_{\hat m}\{\mathbb E\log2\cosh(\beta h+\hat m)-m\hat m+\beta m^2\}$; only the Chernoff inequality for the empirical version (the upper half) is proved.
 \emph{Lean hypotheses.} $\mu$ has a finite first moment and the fields are i.i.d.\ (the notes: Gaussian); $\beta\ge0$ (the notes state no sign condition, see (4)); $N\ne0$. The finite first moment is necessary (Remark~\ref{rem:inference-zk:replica-first-moment}); the Lean upper bound does not assume that the family of centers is nonempty (it follows from the covering property).
+\end{remark}
+
+\begin{remark}[Misprints in Section~3.1]\label{rem:inference-zk:stieltjes-errata}
+\zksource{Chapter 3, Section~3.1}
+The displayed sum $\nu(x)=-\lim\frac1{N\pi}\sum_i\operatorname{Im}\frac1{x-x_0+i\epsilon}$ should have $x_i$ in place of $x_0$ in each term.
+The identity $\nu_A(\lambda)=\frac1\pi\lim\operatorname{Im}S_A(\lambda+i\epsilon)$ is an identity of distributions (it is meaningless pointwise
+for a finite matrix); Theorem~\ref{thm:inference-zk:matrix-stieltjes} states it against bounded continuous test functions. The formula
+$\partial_\lambda\log\det(A-\lambda\mathbf 1)$ needs $\lambda$ outside the spectrum, and for complex $\lambda$ the logarithm of
+the determinant has no global branch; the Lean statement uses the logarithmic derivative $\det'/\det$ instead.
+\end{remark}
+
+\begin{remark}[Section~3.2: the replica identity is formal, and what is exact]\label{rem:inference-zk:replica-formal}
+\zksource{Chapter 3, Section~3.2.1, (3.3)--(3.5)}
+\emph{Printed.} $\mathbb E\det(A_N-\lambda)^{-n/2}$ is written as the replica integral (3.3), then as the saddle point integral
+(3.5) with delta functions, and finally as $\exp(N\operatorname{extr}\Phi)$.
+\emph{Correct.} Only the disorder average is exact (Theorem~\ref{thm:inference-zk:goe-replica-average}) and the Gaussian
+determinant formula of footnote~2 requires $A_N-\lambda$ to be positive definite (Lemma~\ref{lem:inference-zk:gaussian-posdef}),
+which holds for $\lambda$ below the smallest eigenvalue. \emph{Reason.} For $n=1$ the left side of (3.3) is $+\infty$ with
+positive probability, since $A_N-\lambda$ fails to be positive definite for a Gaussian matrix with positive probability, and
+the right side $\int\exp(\lambda|x|^2/2+|x|^4/(4N))\,dx$ is $+\infty$ because of the quartic term, for every $\lambda$.
+Thus (3.3) holds as an identity of formal expressions, the delta functions, the saddle point and the limit $n\to0$
+are the non-rigorous steps, and the exact content lies in the averaged Gaussian integrals formalized here. The same
+statement holds for the replica symmetric reduction: Proposition~\ref{prop:inference-zk:rs-ansatz} is exact algebra, the
+extremization over $(q,\hat q)$ is formal. \emph{Lean names:} see the nodes cited.
+\end{remark}
+
+\begin{remark}[Section~3.2: which root is the Stieltjes transform]\label{rem:inference-zk:wigner-root-choice}
+\zksource{Chapter 3, Section~3.2.2 and 3.2.3, ``only one of them will be the correct one''}
+\emph{Printed.} The saddle point has two roots $q^{\star}_{\pm}=(-\lambda\pm\sqrt{\lambda^2-4})/2$, and the choice is made at the
+end, ``finally choosing the correct replica solution to be the $+$ to have a positive distribution''.
+\emph{Correct.} The root that is the Stieltjes transform $-\frac1N\sum_i(\lambda-\lambda_i)^{-1}$ at a real $\lambda$ to the left of
+the spectrum is $(-\lambda-\sqrt{\lambda^2-4})/2$, which is positive and tends to $0$ as $\lambda\to-\infty$ (Theorem~\ref{thm:inference-zk:rs-envelope}); the
+sign printed as $+$ refers to the branch of the square root in the upper half plane, namely
+$q(z)=(-z+(z-2)^{1/2}(z+2)^{1/2})/2$, whose value at real $\lambda\le-2$ is $(-\lambda-\sqrt{\lambda^2-4})/2$ and at
+$\lambda\ge2$ is $(-\lambda+\sqrt{\lambda^2-4})/2$ (Proposition~\ref{prop:inference-zk:sqrt-boundary}). \emph{Reason.} The principal
+root of $z^2-4$ jumps across the imaginary axis, while the product of the two principal roots is analytic off $(-\infty,2]$;
+the notes' ``$\pm$'' with $\sqrt{\cdot}$ of a real number conflates the two. \emph{Lean names:}
+\texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_two\_le}, \texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_le\_neg\_two}.
+\end{remark}
+
+\begin{remark}[Section~3.2.3: the converse]\label{rem:inference-zk:wigner-converse}
+\zksource{Chapter 3, Section~3.2.3}
+Theorem~\ref{thm:inference-zk:spectrum-from-stieltjes} shows that the closed form $q(z)$ has boundary values
+$\frac1\pi\operatorname{Im}q(\lambda+i0)=\frac1{2\pi}\sqrt{4-\lambda^2}$, and Proposition~\ref{prop:inference-zk:semicircle-law}
+that this is a probability density. That the function $q$ \emph{is} the Stieltjes transform of this density, that is
+$\int\frac{\sqrt{4-x^2}}{2\pi(x-z)}\,dx=q(z)$ for $\operatorname{Im}z>0$, and that the empirical spectral measures of Wigner matrices
+converge to it, are not formalized: the first is a contour integral not used by the notes, the second is the convergence
+theorem the replica computation only motivates (the notes assume self-averaging). The notes' expansions
+$\sqrt{(\lambda+i\epsilon)^2-4}\approx\ldots$ are replaced by continuity of the principal roots up to the real axis, which gives the
+limit at every real $\lambda$ including the edges $\pm2$ (where the notes' two cases do not apply).
 \end{remark}

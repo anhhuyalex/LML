@@ -153,6 +153,11 @@ theorem sum_spins_div_card_mem_Icc (σ : ι → ℤˣ) :
   rw [abs_div, Nat.abs_cast]
   exact div_le_one_of_le₀ (abs_sum_units_cast_le σ) (Nat.cast_nonneg _)
 
+/-- The magnetization `N⁻¹ ∑ σ i` of `N` Ising spins has absolute value at most one. -/
+theorem abs_sum_units_div_le_one {N : ℕ} (σ : Fin N → ℤˣ) :
+    |(∑ i, ((σ i : ℤ) : ℝ)) / N| ≤ 1 := by
+  simpa using abs_le.2 (by simpa using sum_spins_div_card_mem_Icc σ)
+
 /-- The coordinates of a hypercube configuration are `1` or `-1`, in any ring. -/
 theorem units_cast_eq_one_or {R : Type*} [Ring R] (u : ℤˣ) :
     ((u : ℤ) : R) = 1 ∨ ((u : ℤ) : R) = -1 := by

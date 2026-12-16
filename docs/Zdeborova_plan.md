@@ -348,3 +348,246 @@ Still to do (generalizations considered, none has a caller yet):
   versions already cover finite nonzero measures.
 - The extended-real Gärtner--Ellis theorem assumes convexity and lower semicontinuity of the
   cumulant; it goes beyond the notes and the blueprint says so.
+
+## Chapter 2 exercises (2.1--2.3): done, duplicates, and open items
+
+Done (Lean, no `sorry`):
+
+- Exercise 2.1 items 1--3 (Theorem 8, Efron--Stein by the independent-copy form, and the
+  Lindeberg hybrid proof):
+  `integral_sq_sub_integral_le_half_sum_integral_update` (`EfronStein.lean`). Item 4 (Rademacher
+  bound): `variance_comp_sum_pi_bernoulli_le` (`EfronSteinBernoulliSum.lean`). The literal
+  Lindeberg replacement proof (hybrid samples, swap equivalences, `|uv| ≤ (u²+v²)/2`) is
+  `variance_le_half_sum_integral_sq_sub` (`EfronSteinLindeberg.lean`); the coordinatewise
+  `integral_sq_sub_integral_le_half_sum_integral_update` stays the one used downstream, because it
+  needs no product of two sample spaces.
+- Exercise 2.2 (1): `rfimPartition_snoc_eq_sum`, `rfimPartition_snoc_eq`,
+  `log_rfimPartition_snoc_eq` (the log form is `log_sum_exp_fin_snoc_cavity`, the same core as
+  Talagrand's Eq. (1.176) / `log_sum_exp_sk_cavity_snoc`) and the pointwise `2 β / (N + 1)` error
+  `abs_log_rfimPartition_snoc_sub_le`. (2): `integral_tilted_variance_le` (any finite measure and
+  exponential family), `integral_gibbs_variance_le` (counting measure) and
+  `integral_gibbs_variance_magnetization_le`. (4)+(5): `tendsto_inv_mul_integral_log_rfimPartition_add`.
+- Exercise 2.3 (3): `StateEvolution.lean` (`ae_tendsto_iterate_inv_mul_sum` and the sign and tanh
+  corollaries, `exists_tendsto_iterate_integral_comp_add`).
+
+Duplicates found and what was done:
+
+- `ae_tendsto_inv_mul_sum_infinitePi` (my first draft) duplicated `ae_tendsto_mean_infinitePi` in
+  `StrongLawMixture.lean`: removed, the repo lemma is used.
+- `hasDerivAt_sum_exp_mul_div_sum_exp_add_mul` (finite sums) was the counting-measure case of
+  `hasDerivAt_integral_tilted_of_bounded` (`BoundedTilted.lean`): removed;
+  `hasDerivAt_integral_tilted_add_mul` now states it for any finite measure, and
+  `integral_gibbs_variance_le` is derived from `integral_tilted_variance_le` with `Measure.count`.
+- The inline `hf` in `integral_sq_sub_integral_le_sum_update` is now `measurable_update_const`.
+
+Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after a second pass):
+
+1. `SampleMeanL1`: done earlier. The statement is already for Banach-valued `f`, needs only
+   `Integrable f μ`, and the identically-distributed step is now the shared
+   `identDistrib_comp_eval_infinitePi` (`IidCoordinates.lean`), also used by
+   `GaussianPoincareRademacher.lean` (the other call site of the pattern in the repo that builds
+   `IdentDistrib` for coordinates of `infinitePi`).
+2. `integral_prod_sq_sub_eq_two_mul_variance` and `variance_eq_integral_pi_two` are *not*
+   duplicates: the first is `E (g - g')² = 2 Var g`, the second is `Var X = E (X(σ₀)² - X(σ₀)X(σ₁))`
+   on `Fin 2 → β`. The first is already the one used by `integral_sq_sub_integral_update_eq`; the
+   second is used only in the vector-spin Gibbs variance and has no use for the first. Kept.
+3. `variance_comp_sum_pi_bernoulli_le`: not generalized (no caller needs vector-valued `f`, since
+   `Var` is real valued, or another spin alphabet; the two-point law is the whole content).
+4. `exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le` (Talagrand) and
+   `exists_const_integral_spinGibbs_overlap_sub_pow_le` (Hopfield) do not follow from
+   `integral_tilted_variance_le`: they bound a *Gibbs average at one parameter* (`ν(R₁₂ - q)² ≤ K/N`,
+   moments of order `2k`) by interpolation and convexity, whereas `integral_tilted_variance_le`
+   bounds a variance *integrated over the field*. The disorder-averaged
+   `integral_integral_sub_integral_sq_pi_count_tilted_le` is already a one-line corollary of the
+   shared `integral_sub_integral_sq_le_integral_sub_const_sq` (`Moments/Variance.lean`). Kept.
+5. `Fin.snoc` rewriting: the shared core is `log_sum_exp_fin_snoc_cavity`; the per-model sum
+   rewrites (RFIM, SK, diluted SK) differ in the energy and are not mergeable without a typeclass
+   for the model energy, which has no second user beyond these three. Kept.
+6. State evolution: dropping the monotone hypothesis needs a different argument (new mathematics);
+   non-identically distributed fields and the joint limit are not in the notes. Kept.
+7. `|S̄| ≤ 1` inline copies: replaced by `SpinGlasses.abs_sum_units_div_le_one`
+   (`SpinGlasses/Basic.lean`) in `OneAddedSpin`, `PlugInMagnetization` and
+   `abs_sum_units_cast_le` in `MagnetizationConcentration`, and the two copies in
+   `Talagrand/Hopfield/CurieWeiss/MeanFieldEstimate.lean` (found in a later search).
+8. Done: `Gibbs.abs_log_integral_exp_sub_le` and `abs_log_integral_exp_sub_le_sqrt_variance` are
+   stated for any probability measure, with only `Measurable (g ∘ t)` (no measurability of `g`);
+   the finite-vector lemmas `abs_log_sum_mul_exp_sub_le(_sqrt)` are now corollaries through
+   `Measure.count.withDensity`. The duplicate `Gibbs.abs_sum_mul_le` was removed in favour of
+   `Weights.abs_sum_mul_le` (same statement over any ordered commutative ring).
+8b. Duplicate search after merging the remote branch (2026-12-15): the remote files
+   `CountWithDensity.lean` (`MeasureTheory.integral_count_withDensity_ofReal`, countable,
+   Banach-valued) and my finite-type integral formula were the same statement; mine is now a
+   three-line private specialization of the remote lemma (`PlugInLogMeanExp.lean`). Checked and
+   not duplicates: `LogSumExpSlope.lean` (slope bounds of `log ∑ exp (a H)`) against
+   `LogSumExpDeriv.lean` (derivative in the tilt); `Weights.abs_sum_mul_le` was already the single
+   copy of the bounded-average lemma. Open generalization: the private
+   `isProbabilityMeasure_count_withDensity_ofReal` holds for any countable type with a summable
+   weight family, no caller needs it.
+9. Hypothesis audit. Kept: `Measurable φ` in the independent-copy Efron--Stein (needed for the
+   Fubini step); `0 < β` and `N ≠ 0` in the magnetization bound (`K = β N` degenerates otherwise);
+   `NullSingletonClass μ` for the sign map (an atom at `0` breaks continuity of the population
+   map); `0 ≤ β` in the external-field limit (the sup over `m` of a concave function needs it); `0 < β`
+   in `integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` (`2 / (β N)`). Removed: the order
+   `B₁ ≤ B₂` in the field-variance bound; upper bound `d ≤ D` is the only condition on the base
+   energy; `Measurable f` in `variance_comp_signSum_le` (the domain is finite).
+
+Exercise 2.1 item 5, done (`GaussianPoincareRademacher.lean`):
+`variance_gaussianReal_le_integral_sq_deriv` (`f` differentiable, `f'` bounded and Lipschitz, so
+`f` may grow linearly) from `variance_comp_signSum_le` (Efron--Stein for the first `m + 1` signs of
+an i.i.d. sequence on `ℕ → ℤˣ`), a mean value estimate `abs_sq_slope_sub_sq_deriv_le`, and
+Mathlib's central limit theorem for bounded `f`
+(`variance_gaussianReal_le_integral_sq_deriv_of_bounded`); the general case truncates with
+`R arctan (f / R)` (`hasDerivAt_mul_arctan_div`, `lipschitzWith_deriv_mul_arctan_div`,
+`tendsto_mul_arctan_div`) and lets `R → ∞` by dominated convergence. The direct general proof
+(`GaussianPoincare.lean`, every locally Lipschitz `f`) is kept as the main route; the CLT route
+is the literal proof of the notes.
+
+Exercise 2.2 (3), done (`PlugInLogMeanExp.lean`, `PlugInMagnetization.lean`,
+`PlugInFreeEntropy.lean`, `IntervalIntegralBound.lean`): `Gibbs.abs_log_sum_mul_exp_sub_le_sqrt`
+(for any finite probability vector, `|log ⟨e^{g(t)}⟩ - g(⟨t⟩)| ≤ L e^{2 L K} √Var t`),
+`abs_log_rfimCavityAverage_sub_le`, `abs_freeEntropyIncrement_sub_plugInIncrement_le` (one law),
+`integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` and
+`tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement` (`L¹([B₁,B₂])` convergence). The
+notes' ``almost everywhere in `B`'' is only obtained along a subsequence (convergence in measure);
+recorded in the blueprint remark. The generic Fubini step is
+`intervalIntegral_integral_le_of_forall_le` (any probability space, bounded jointly measurable).
+Duplicates noticed: `|S̄| ≤ 1` is re-proved inline in `OneAddedSpin` and
+`MagnetizationConcentration` (`sum_spins_div_card_mem_Icc` in `Basic.lean` already covers it); the
+new `abs_sum_units_div_le_one` is its `Fin N` form and should replace those copies (they sit
+earlier in the import order, so the lemma would move to `SpinGlasses/Basic.lean`).
+
+Open exercise items:
+
+- 2.3 (1) explanation and (2) code are not formalizable; the blueprint says so.
+
+## Chapter 3, Section 3.1 (The Stieltjes transform): done, duplicates, and open items
+
+Done (Lean, no `sorry`; blueprint subsection 3.1 with `rem:inference-zk:stieltjes-comparison` and
+the errata remark `rem:inference-zk:stieltjes-errata`):
+
+- `StieltjesInversion.lean` (`ForMathlib/MeasureTheory/Measure`): `im_resolventTransform` (the
+  imaginary part of Mathlib's `resolventTransform` is the Cauchy smoothing `π ∫ cauchyPDFReal l ε x dν`),
+  `tendsto_integral_mul_integral_cauchyPDFReal` and `tendsto_integral_mul_im_resolventTransform`
+  (weak inversion `ν = π⁻¹ lim Im S ν (· + i ε)` for any finite measure and bounded continuous test
+  function), `tendsto_integral_mul_neg_im_inv` (Sokhotsky's formula).
+- `StieltjesTransform.lean` (`ForMathlib/LinearAlgebra/Matrix`): `det_sub_smul_one_eq_prod`
+  (`det (A - z) = ∏ (λᵢ - z)`), `resolventTransform_eigenvalues`
+  (`S_A (z) = N⁻¹ ∑ (λᵢ - z)⁻¹`), `resolventTransform_eigenvalues_eq_neg_logDeriv`
+  (`S_A (z) = -N⁻¹ ∂_z log det (A - z)`), and the matrix inversion formula.
+
+Duplicates found and what was done:
+
+- My first draft defined `spectralMeasure`, identical to `MeasureTheory.empiricalMeasure`
+  (`Measure/Empirical.lean`); removed, the matrix results are stated for
+  `empiricalMeasure hA.eigenvalues` and reuse `integral_empiricalMeasure` and the probability
+  instance.
+- The Stieltjes transform is Mathlib's `resolventTransform` (Mathlib has `hasDerivAt_resolventTransform`
+  and analyticity off the support), and the kernel is `cauchyPDFReal`; no new definition was added.
+- Mathlib's approximate identity theorems (`tendsto_integral_comp_smul_smul_of_integrable`,
+  `PeakFunction.lean`) need an integrable `g`, so `tendsto_integral_mul_cauchyPDFReal` (bounded
+  continuous `f`) was proved directly.
+
+Status of the Section 3.1 list (2026-12-15, after a second pass; none of these has a caller in
+Sections 1--3.1, and they belong to Sections 3.2--3.3):
+
+1. Done: the approximate identity is now `tendsto_integral_comp_add_mul_mul` (any integrable kernel
+   of integral one, bounded continuous test function, filter `𝓝 0`) and the rescaling is
+   `integral_mul_inv_mul_comp_div`; the Cauchy lemmas `integral_mul_cauchyPDFReal` and
+   `tendsto_integral_mul_cauchyPDFReal` are their instances. (Kept as separate names because the
+   blueprint and the Stieltjes inversion theorem use them.) Upstream candidate to Mathlib's
+   `PeakFunction.lean`.
+2. Done for real symmetric matrices at a complex shift: `det_map_ofReal_sub_smul_one_eq_prod`
+   (through the characteristic polynomial). The `RCLike 𝕜` version needs no new idea (`charpoly_eq`
+   holds for any `RCLike 𝕜`) and has no caller. `S_A(z) = N⁻¹ tr (A - z)⁻¹` was done earlier.
+3. Done. Complex (and Banach-space valued) test functions: the whole chain from
+   `tendsto_integral_comp_add_mul_mul` to `tendsto_integral_mul_im_resolventTransform`, Sokhotsky and
+   the matrix corollary is now stated for `f : ℝ → E` with `E` a complete real normed space, the
+   kernel acting by scalar multiplication (names kept). Pointwise inversion at continuity points:
+   `tendsto_integral_mul_cauchyPDFReal_of_integrable` (from Mathlib's
+   `tendsto_integral_comp_smul_smul_of_integrable'`) and
+   `tendsto_im_resolventTransform_withDensity` (`π⁻¹ Im S ν (x₀ + i ε) → g x₀` for `ν = g dx`,
+   `g ≥ 0` integrable, continuous at `x₀`). Lebesgue points (almost every `x₀`) are outside the
+   source: Section 3.1 of the notes states Sokhotsky's formula "in the sense of distributions" and
+   the density as `ν_A(λ) = π⁻¹ lim Im S_A(λ + i ε)` for a finite matrix, which is the weak form
+   (done); Section 3.2.3 inverts the Stieltjes transform of the semicircle law, whose density is
+   continuous, so the continuity-point form is what is needed. The a.e. form needs a layer-cake
+   Fubini for the Poisson kernel plus Mathlib's Lebesgue differentiation theorem (about two hundred
+   lines, no caller); it is the one remaining optional strengthening.
+4. Done: `tendsto_integral_comp_add_mul_mul` and `tendsto_integral_mul_cauchyPDFReal` hold along any
+   countably generated filter for the centre `x` and the width `ε` together, so the smoothing
+   converges jointly in `(x, ε) → (x₀, 0)` (take `𝓝 x₀ ×ˢ 𝓝 0`); locally uniform convergence for
+   uniformly continuous `f` follows from this by the standard argument (no caller yet, so not
+   formalized).
+5. Hypothesis audit. Kept: `Nonempty n` in the matrix inversion (the empirical measure of an empty
+   family is zero, so the limit is `0` and the statement is trivial, but the probability instance
+   needs it); `hz : z ∉ spectrum` in the `logDeriv` form (otherwise both sides are `0` by Lean's
+   convention and the equality fails); `ε ≠ 0` in the weak limit (for `ε = 0` the kernel is `0`).
+   Removed: `hε` in `cauchyPDFReal_eq_scale` (true for `ε = 0`).
+
+## Chapter 3, Section 3.2 (Replica computation for the Wigner matrix): done, duplicates, open items
+
+Done (Lean, no `sorry`; blueprint subsection 3.2 with the comparison remark
+`rem:inference-zk:replica-wigner-comparison` and the errata remarks
+`rem:inference-zk:replica-formal`, `rem:inference-zk:wigner-root-choice`,
+`rem:inference-zk:wigner-converse`). No thin definitions were introduced (the density, the
+potential `Φ`, the functional `log q̂ - q q̂ - λ q - q²/2`, the root and the resolvent are written
+explicitly in the statements), and every model-independent lemma lives in `ForMathlib`.
+
+- `ForMathlib/Analysis/SpecialFunctions/GaussianIntegralPosDef.lean`: footnote 2,
+  `integral_exp_neg_half_dotProduct_mulVec_of_posDef` (`∫ e^{-½ zᵀAz} = √((2π)^n / det A)`) and the
+  normalized form `… / √(2π)^n = (√det A)⁻¹`. **Moved out of**
+  `Optimization/Renormalization/Action.lean` (where it was a private lemma with eight private
+  helpers: `map_toEuclideanCLM_volume`, `integral_comp_toEuclideanCLM`, `normSq_toEuclideanCLM`,
+  `normSq_sqrt_inv`, `det_sqrt_sq`, `gaussianConstant`, …); `Action.lean` now imports it, restated
+  without `quadraticAction`.
+- `GaussianPiIntegral.lean`: `∫ x : ι → ℝ, e^{-(q/2)∑ xₐ²} / √(2π)^{card ι} = q^{-card ι / 2}` and
+  its logarithm, for any finite `ι` (the first draft was for `Fin n`).
+- `IntegralSqrtSubSq.lean`: the half-disc area `∫ √(r² - x²) = π r²/2` for every `r > 0` (first draft:
+  `r = 2` only); `SemicircleLaw.lean` is the case `r = 2` plus `IsProbabilityMeasure`.
+- `ComplexSqrtBoundary.lean`: continuity of `z ↦ z ^ (1/2)` on the closed upper half plane;
+  `ofReal_cpow_inv_two_of_nonneg/neg`. `ReciprocalQuadratic.lean`: the roots of `q² + b q + 1`.
+- `DiagonalSums.lean` (over a commutative semiring, not only `ℝ`), `SymmetrizedQuadraticForm.lean`
+  (over a commutative ring): the replica bookkeeping.
+- `SpinGlasses/WignerMatrix/`: `GOEReplicaAverage` (the exact disorder average, in the repository's
+  iterated Gaussian-matrix convention `Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1`,
+  via `measurePreserving_curry_symm`), `ReplicaSymmetricGOE` (ansatz, saddle point equations,
+  envelope theorem for any differentiable branch), `SemicircleResolvent` (closed form,
+  boundary values at every real `λ` including `±2`), `SemicircleLaw`.
+
+Duplicate search (Octo, scope `repo:anhhuyalex/LML`, 2026-12-16): the positive-definite Gaussian
+integral already existed privately in `Action.lean` (moved, see above); `GaussianFourier.integral_rexp_neg_mul_sq_norm`
+(Mathlib) is the isotropic case on a Euclidean space; `hasDerivWithinAt_saddle_envelope`
+(`SaddleEnvelope.lean`) is a min-max envelope theorem with only continuity of the maximizers, which
+does not give the stationary-point chain rule used here; `map_gaussianMatrix_transpose`
+(`DoubleDescent/RandomMatrixFoundations.lean`) fixes the iterated convention followed here, and
+`Complex.sqrt` in Mathlib is the order-theoretic root of a nonnegative complex number, not the
+principal branch. No semicircle, Stieltjes-closed-form, GOE or replica-symmetric statement existed.
+
+Generalizations done: `Fin n → ι`, `ℝ → CommRing` for the Gram identities and the symmetrized
+quadratic form, `ℝ → CommSemiring` for the diagonal sums, arbitrary radius for the half disc,
+arbitrary differentiable branch `q` for the envelope theorem, iterated Gaussian matrices.
+
+Open (to do), with reasons:
+
+1. Envelope theorem in a normed space: for `F : ℝ × E → ℝ` differentiable at `(l, q l)` with
+   `∂_E F = 0` there, `d/dl F (l, q l) = ∂_l F`. It would give `hasDerivAt_extremum_of_stationary`
+   as the case `E = ℝ × ℝ`, `q̂ = 1/q` and also cover the matrix potential `Φ(q^{ab}, q̂^{ab})`;
+   not done because the only caller is the real, one-variable case above.
+2. The Gaussian integral with a linear term, `∫ e^{-½ xᵀAx + Bᵀx} = √((2π)^n/det A) e^{½ BᵀA⁻¹B}`
+   (footnote 2, general form): follows from the moved lemma by completing the square, no caller
+   in Section 3.2 (the replica computation only uses `B = 0`).
+3. The converse of Section 3.2.3: the closed form `q(z)` equals the Stieltjes transform of the
+   semicircle law, and convergence of the empirical spectral measures of Wigner matrices
+   (`rem:inference-zk:wigner-converse`). Not formalized; the notes assume self-averaging.
+4. The `n → 0` limit and the saddle point evaluation (`rem:inference-zk:replica-formal`) are not
+   rigorous in the notes and are not formalized.
+5. Hypothesis audit. Kept: `N ≠ 0` in the Wigner scaling (for `N = 0` the scale `1/√0` is `0`; the
+   statement is then still true but the corollary form divides by `N`); `0 < q` in the Gaussian
+   integrals (for `q ≤ 0` the integral diverges, and Lean returns `0`); `0 < r` for the half disc
+   (`r = 0` is trivial, `r < 0` is false). Removed: `q̂ ≠ 0` from the stationarity equivalence
+   (`q ≠ 0` forces it), `DecidableEq` from the diagonal sums.
+
+Traps found: `π` without `open scoped Real` is silently an auto-bound implicit variable in a
+`module` file (the statement then elaborates and later goals show `π x : ℝ`); `lake exe checkdecls`
+and `check_blueprint_decls.py` read the built root library, so new modules must be built through
+`lake build LeanMachineLearning` before they can be checked.
