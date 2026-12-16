@@ -116,12 +116,9 @@ theorem integral_integral_mul_le_Lp_mul_Lq {Ω Z : Type*} [MeasurableSpace Ω] [
       AEStronglyMeasurable (fun g => ∫ z, C z ^ q ∂κ g) μ →
       Integrable (fun g => ∫ z, C z ^ q ∂κ g) μ := fun C q hq hC hm => by
     obtain ⟨M, hM⟩ := (Set.finite_range fun z => C z ^ q).bddAbove
-    refine Integrable.of_bound hm M (ae_of_all _ fun g => ?_)
-    have h := norm_integral_le_of_norm_le_const (μ := κ g) (f := fun z => C z ^ q) (C := M)
-      (ae_of_all _ fun z => by
-        rw [Real.norm_of_nonneg (Real.rpow_nonneg (hC z) q)]
-        exact hM ⟨z, rfl⟩)
-    simpa using h
+    refine integrable_integral_of_bound hm M (ae_of_all _ fun g => ae_of_all _ fun z => ?_)
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg (hC z) q)]
+    exact hM ⟨z, rfl⟩
   exact integral_integral_mul_le_Lp_mul_Lq_of_memLp μ κ hpr (A := fun _ => A) (B := fun _ => B)
     (ae_of_all _ fun _ => ae_of_all _ hA) (ae_of_all _ fun _ => ae_of_all _ hB)
     (ae_of_all _ fun _ => MemLp.of_discrete) (ae_of_all _ fun _ => MemLp.of_discrete)

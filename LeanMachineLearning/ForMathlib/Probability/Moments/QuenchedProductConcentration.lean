@@ -87,8 +87,8 @@ theorem abs_integral_integral_prod_sub_prod_le
     simpa using this
   have hmeas_int : ∀ g : Z → ℝ, Measurable g → ∀ B : ℝ, (∀ z, |g z| ≤ B) →
       Integrable (fun ω => ∫ z, g z ∂G ω) P := fun g hg B hB =>
-    Integrable.of_bound (hG g hg).aestronglyMeasurable B (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs]; exact hbdd g B hB ω)
+    integrable_integral_of_bound (hG g hg).aestronglyMeasurable B
+      (ae_of_all _ fun _ => ae_of_all _ hB)
   have hcb : ∀ s, |c s| ≤ C := fun s => by
     have := norm_integral_le_of_norm_le_const (μ := P)
       (f := fun ω => ∫ z, X s z ∂G ω) (C := C) (ae_of_all _ fun ω => by
@@ -194,16 +194,11 @@ theorem abs_integral_apply_integral_sub_le
         have h4 := mul_le_mul_of_nonneg_left h2 hL
         linarith)
   have hei : ∀ j, Integrable (fun ω => ∫ z, |U j z - Ũ j z| ∂G ω) P := fun j =>
-    Integrable.of_bound
+    integrable_integral_of_bound
       (hG _ (continuous_abs.measurable.comp ((hU j).sub (hŨ j)))).aestronglyMeasurable (2 * C)
-      (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]
-        have := norm_integral_le_of_norm_le_const (μ := G ω) (f := fun z => |U j z - Ũ j z|)
-          (C := 2 * C) (ae_of_all _ fun z => by
-            rw [Real.norm_eq_abs, abs_abs]
-            calc |U j z - Ũ j z| ≤ |U j z| + |Ũ j z| := abs_sub _ _
-              _ ≤ 2 * C := by linarith [hUb j z, hŨb j z])
-        simpa using this)
+      (ae_of_all _ fun _ => ae_of_all _ fun z => by
+        rw [Real.norm_eq_abs, abs_abs]
+        linarith [abs_sub (U j z) (Ũ j z), hUb j z, hŨb j z])
   rw [← integral_sub (hVb U hU hUb) (hVb Ũ hŨ hŨb)]
   refine (abs_integral_le_integral_abs).trans ?_
   calc ∫ ω, |V (fun j => ∫ z, U j z ∂G ω) - V (fun j => ∫ z, Ũ j z ∂G ω)| ∂P
@@ -276,19 +271,8 @@ theorem abs_integral_apply_integral_sub_le_of_tail
         _ = δ + m * ∫ z, E z ∂G ω := by
             rw [integral_add (integrable_const δ) ((hEi ω).const_mul m), integral_const_mul]
             simp
-    have hlhs : Integrable (fun ω => ∫ z, |U j z - Ũ j z| ∂G ω) P := by
-      refine Integrable.of_bound
-        (hG _ (continuous_abs.measurable.comp ((hU j).sub (hŨ j)))).aestronglyMeasurable
-        (2 * C) (ae_of_all _ fun ω => ?_)
-      rw [Real.norm_eq_abs]
-      have := norm_integral_le_of_norm_le_const (μ := G ω) (f := fun z => |U j z - Ũ j z|)
-        (C := 2 * C) (ae_of_all _ fun z => by
-          rw [Real.norm_eq_abs, abs_abs]
-          calc |U j z - Ũ j z| ≤ |U j z| + |Ũ j z| := abs_sub _ _
-            _ ≤ 2 * C := by linarith [hUb j z, hŨb j z])
-      simpa using this
     calc ∫ ω, ∫ z, |U j z - Ũ j z| ∂G ω ∂P ≤ ∫ ω, (δ + m * ∫ z, E z ∂G ω) ∂P :=
-          integral_mono hlhs ((integrable_const δ).add (hEi2.const_mul m)) h1
+          integral_mono (hei j) ((integrable_const δ).add (hEi2.const_mul m)) h1
       _ = δ + m * ∫ ω, ∫ z, E z ∂G ω ∂P := by
           rw [integral_add (integrable_const δ) (hEi2.const_mul m), integral_const_mul]
           simp

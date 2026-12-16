@@ -224,14 +224,10 @@ theorem integrable_and_integral_integral_tilted_interp_zero_le (hu : PairPotenti
       ∂(((smartPathBase N M).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
         (cavityFieldEnergy (interpFieldEnergy c u γ J 0) J t q (Real.pi / 2) p.1 p.2)))
       ((smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
-    refine Integrable.of_bound (C := C) hmeas.aestronglyMeasurable (ae_of_all _ fun p => ?_)
-    have := hprobp p
-    simpa using norm_integral_le_of_norm_le_const (μ := ((smartPathBase N M).prod
-      (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergy (interpFieldEnergy c u γ J 0) J t q (Real.pi / 2) p.1 p.2))
-      (f := fun x => g p.1 x.1 (√q * p.2 j + √(1 - q) * x.2 j)) (C := C)
-      (ae_of_all _ fun x => by
-        rw [Real.norm_of_nonneg (hg0 _ _ _)]; exact hgC _ _ _)
+    refine integrable_integral_of_bound hmeas.aestronglyMeasurable C
+      (ae_of_all _ fun p => ae_of_all _ fun x => ?_)
+    rw [Real.norm_of_nonneg (hg0 _ _ _)]
+    exact hgC _ _ _
   refine ⟨hint, ?_⟩
   rw [integral_prod _ hint]
   have hE : ∀ (ω : SmartPathDisorder N M) (z : Fin M → ℝ),

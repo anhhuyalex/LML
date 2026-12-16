@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.BlockSampling
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.Laplace
+public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
 
 /-!
 # The law of a Poisson process
@@ -25,7 +26,9 @@ do not mention a construction of the process.
 * `ProbabilityTheory.hasLaw_poissonProcessLaw_of_counts`: independent Poisson counts on disjoint
   sets characterize the law.
 * `ProbabilityTheory.poissonProcessLaw_map`, `ProbabilityTheory.hasLaw_sum_poissonProcessLaw`,
-  `ProbabilityTheory.hasLaw_sum_dirac_marks`: the mapping, superposition and marking theorems.
+  `ProbabilityTheory.hasLaw_sum_dirac_compProd_marks`: the mapping, superposition and marking
+  theorems. The law of a mark can depend on its point; `ProbabilityTheory.hasLaw_sum_dirac_marks`
+  is the case of i.i.d. marks.
 
 ## References
 
@@ -235,11 +238,71 @@ theorem hasLaw_sum_poissonProcessLaw {κ : Type*} [Countable κ] {μ : κ → Me
     (fun k => (Measure.measurable_lintegral hf).comp_aemeasurable (hlaw k).aemeasurable)
     fun k => (hasLaw_poissonProcessLaw_iff (hlaw k).aemeasurable).1 (hlaw k) f hf
 
-/-- **Marking theorem for an enumerated process.** Let the counting measure of the random points
-`ξ a`, `a ∈ α`, be a Poisson process with intensity `μ`, and let `Y a` be i.i.d. marks with law `τ`,
+/-- **Marking theorem for an enumerated process, with marks that depend on the points.** Let the
+counting measure of the random points `ξ a`, `a ∈ α`, be a Poisson process with intensity `μ`. Given
+the points, let the marks `Y a` be independent, with the law `κ (ξ a)`. Then the points `(ξ a, Y a)`
+are a Poisson process with intensity `μ ⊗ₘ κ`. The enumeration is arbitrary and can depend on the
+points; for example, it can be the decreasing order on the line. -/
+theorem hasLaw_sum_dirac_compProd_marks {α : Type*} [Countable α] {ξ : Ω → α → S} {Y : Ω → α → T}
+    (hξm : AEMeasurable ξ P)
+    (hξ : HasLaw (fun ω => Measure.sum fun a => Measure.dirac (ξ ω a)) (poissonProcessLaw μ) P)
+    {κ : Kernel S T} [IsMarkovKernel κ] {K : Kernel (α → S) (α → T)} [IsMarkovKernel K]
+    (hK : ∀ x, K x = Measure.infinitePi fun a => κ (x a))
+    (hY : HasLaw (fun ω => (ξ ω, Y ω)) (P.map ξ ⊗ₘ K) P) :
+    HasLaw (fun ω => Measure.sum fun a => Measure.dirac (ξ ω a, Y ω a))
+      (poissonProcessLaw (μ ⊗ₘ κ)) P := by
+  have := hξ.isProbabilityMeasure
+  have hzip : Measurable fun z : (α → S) × (α → T) =>
+      Measure.sum fun a => Measure.dirac (z.1 a, z.2 a) :=
+    Measure.measurable_sum_dirac.comp (by fun_prop)
+  refine (hasLaw_poissonProcessLaw_iff (hzip.comp_aemeasurable hY.aemeasurable)).2 fun F hF => ?_
+  simp only [Function.comp_def, lintegral_sum_measure, lintegral_dirac' _ hF]
+  -- integrate over the marks first
+  let g : S → ℝ≥0∞ := fun x =>
+    (-ENNReal.log (∫⁻ y, EReal.exp (-(F (x, y) : EReal)) ∂κ x)).toENNReal
+  have hle : ∀ x, ∫⁻ y, EReal.exp (-(F (x, y) : EReal)) ∂κ x ≤ 1 := fun x =>
+    (lintegral_mono fun y => EReal.exp_neg_coe_le_one _).trans (by simp)
+  have hg : ∀ x, ∫⁻ y, EReal.exp (-(F (x, y) : EReal)) ∂κ x = EReal.exp (-(g x : EReal)) := by
+    intro x
+    rw [EReal.coe_toENNReal (EReal.neg_nonneg.2 (ENNReal.log_le_zero_iff.2 (hle x))), neg_neg,
+      ENNReal.exp_log]
+  have hgm : Measurable g := (EReal.measurable_exp_neg_coe_comp
+    hF).lintegral_kernel_prod_right'.ennreal_log.neg.ereal_toENNReal
+  have hinner (x : α → S) : ∫⁻ y, EReal.exp (-((∑' a, F (x a, y a) : ℝ≥0∞) : EReal)) ∂K x =
+      EReal.exp (-((∑' a, g (x a) : ℝ≥0∞) : EReal)) := by
+    have hFx : ∀ a, Measurable fun t => F (x a, t) := fun a => hF.comp measurable_prodMk_left
+    rw [hK]
+    refine (iIndepFun_infinitePi (P := fun a : α => κ (x a)) (X := fun a t => F (x a, t))
+      hFx).lintegral_exp_neg_tsum
+      (fun a => ((hFx a).comp (measurable_pi_apply a)).aemeasurable) fun a => ?_
+    rw [← hg]
+    exact (hasLaw_eval_infinitePi (fun a : α => κ (x a)) a).lintegral_comp
+      (EReal.measurable_exp_neg_coe_comp (hFx a)).aemeasurable
+  have hH : Measurable fun z : (α → S) × (α → T) =>
+      EReal.exp (-((∑' a, F (z.1 a, z.2 a) : ℝ≥0∞) : EReal)) :=
+    EReal.measurable_exp_neg_coe_comp (Measurable.tsum fun a => hF.comp (by fun_prop))
+  calc ∫⁻ ω, EReal.exp (-((∑' a, F (ξ ω a, Y ω a) : ℝ≥0∞) : EReal)) ∂P
+      = ∫⁻ ω, EReal.exp (-((∑' a, g (ξ ω a) : ℝ≥0∞) : EReal)) ∂P := by
+        rw [hY.lintegral_comp hH.aemeasurable, Measure.lintegral_compProd hH,
+          lintegral_map' hH.lintegral_kernel_prod_right'.aemeasurable hξm]
+        exact lintegral_congr fun ω => hinner _
+    _ = ∫⁻ ω, EReal.exp (-((∫⁻ s, g s ∂(Measure.sum fun a => Measure.dirac (ξ ω a)) : ℝ≥0∞) :
+          EReal)) ∂P := by
+        simp_rw [lintegral_sum_measure, lintegral_dirac' _ hgm]
+    _ = _ := by
+        rw [(hasLaw_poissonProcessLaw_iff hξ.aemeasurable).1 hξ g hgm,
+          Measure.lintegral_compProd (f := fun z => 1 - EReal.exp (-(F z : EReal)))
+            (measurable_const.sub (EReal.measurable_exp_neg_coe_comp hF))]
+        refine congrArg (fun x : ℝ≥0∞ => EReal.exp (-(x : EReal))) (lintegral_congr fun x => ?_)
+        have hx : Measurable fun y => F (x, y) := hF.comp measurable_prodMk_left
+        rw [lintegral_sub (EReal.measurable_exp_neg_coe_comp hx)
+          ((hle x).trans_lt ENNReal.one_lt_top).ne
+          (ae_of_all _ fun y => EReal.exp_neg_coe_le_one _), hg]
+        simp
+
+/-- **Marking theorem for an enumerated process.** The case of i.i.d. marks `Y a` with law `τ`,
 independent of the points. Then the points `(ξ a, Y a)` are a Poisson process with intensity
-`μ ⊗ τ`. The enumeration is arbitrary and can depend on the points; for example, it can be the
-decreasing order on the line. -/
+`μ ⊗ τ`. -/
 theorem hasLaw_sum_dirac_marks {α : Type*} [Countable α] {ξ : Ω → α → S} {Y : Ω → α → T}
     (hξm : AEMeasurable ξ P)
     (hξ : HasLaw (fun ω => Measure.sum fun a => Measure.dirac (ξ ω a)) (poissonProcessLaw μ) P)
@@ -248,56 +311,10 @@ theorem hasLaw_sum_dirac_marks {α : Type*} [Countable α] {ξ : Ω → α → S
     HasLaw (fun ω => Measure.sum fun a => Measure.dirac (ξ ω a, Y ω a))
       (poissonProcessLaw (μ.prod τ)) P := by
   have := hξ.isProbabilityMeasure
-  have hpair := (indepFun_iff_map_prod_eq_prod_map_map hξm hY.aemeasurable).1 hξY
-  have hzip : Measurable fun z : (α → S) × (α → T) =>
-      Measure.sum fun a => Measure.dirac (z.1 a, z.2 a) :=
-    Measure.measurable_sum.comp (measurable_pi_iff.2 fun a =>
-      Measure.measurable_dirac.comp (by fun_prop))
-  refine (hasLaw_poissonProcessLaw_iff
-    (hzip.comp_aemeasurable (hξm.prodMk hY.aemeasurable))).2 fun F hF => ?_
-  simp only [Function.comp_def, lintegral_sum_measure, lintegral_dirac' _ hF]
-  -- integrate over the marks first
-  let g : S → ℝ≥0∞ := fun x =>
-    (-ENNReal.log (∫⁻ y, EReal.exp (-(F (x, y) : EReal)) ∂τ)).toENNReal
-  have hle : ∀ x, ∫⁻ y, EReal.exp (-(F (x, y) : EReal)) ∂τ ≤ 1 := fun x =>
-    (lintegral_mono fun y => EReal.exp_neg_coe_le_one _).trans (by simp)
-  have hg : ∀ x, ∫⁻ y, EReal.exp (-(F (x, y) : EReal)) ∂τ = EReal.exp (-(g x : EReal)) := by
-    intro x
-    rw [EReal.coe_toENNReal (EReal.neg_nonneg.2 (ENNReal.log_le_zero_iff.2 (hle x))), neg_neg,
-      ENNReal.exp_log]
-  have hgm : Measurable g :=
-    (EReal.measurable_exp_neg_coe_comp hF).lintegral_prod_right'.ennreal_log.neg.ereal_toENNReal
-  have hinner : ∀ x : α → S, ∫⁻ y, EReal.exp (-((∑' a, F (x a, y a) : ℝ≥0∞) : EReal))
-      ∂(Measure.infinitePi fun _ : α => τ) = EReal.exp (-((∑' a, g (x a) : ℝ≥0∞) : EReal)) :=
-    fun x => by
-      have hFx : ∀ a, Measurable fun t => F (x a, t) := fun a => hF.comp measurable_prodMk_left
-      refine (iIndepFun_infinitePi (P := fun _ : α => τ) (X := fun a t => F (x a, t))
-        hFx).lintegral_exp_neg_tsum
-        (fun a => ((hFx a).comp (measurable_pi_apply a)).aemeasurable) fun a => ?_
-      rw [← hg]
-      exact (hasLaw_eval_infinitePi (fun _ : α => τ) a).lintegral_comp
-        (EReal.measurable_exp_neg_coe_comp (hFx a)).aemeasurable
-  have hH : Measurable fun z : (α → S) × (α → T) =>
-      EReal.exp (-((∑' a, F (z.1 a, z.2 a) : ℝ≥0∞) : EReal)) :=
-    EReal.measurable_exp_neg_coe_comp (Measurable.tsum fun a => hF.comp (by fun_prop))
-  calc ∫⁻ ω, EReal.exp (-((∑' a, F (ξ ω a, Y ω a) : ℝ≥0∞) : EReal)) ∂P
-      = ∫⁻ ω, EReal.exp (-((∑' a, g (ξ ω a) : ℝ≥0∞) : EReal)) ∂P := by
-        rw [← lintegral_map' hH.aemeasurable (hξm.prodMk hY.aemeasurable), hpair,
-          hY.map_eq, lintegral_prod _ hH.aemeasurable,
-          lintegral_map' hH.lintegral_prod_right'.aemeasurable hξm]
-        exact lintegral_congr fun ω => hinner _
-    _ = ∫⁻ ω, EReal.exp (-((∫⁻ s, g s ∂(Measure.sum fun a => Measure.dirac (ξ ω a)) : ℝ≥0∞) :
-          EReal)) ∂P := by
-        simp_rw [lintegral_sum_measure, lintegral_dirac' _ hgm]
-    _ = _ := by
-        rw [(hasLaw_poissonProcessLaw_iff hξ.aemeasurable).1 hξ g hgm,
-          lintegral_prod (fun z => 1 - EReal.exp (-(F z : EReal)))
-            (measurable_const.sub (EReal.measurable_exp_neg_coe_comp hF)).aemeasurable]
-        refine congrArg (fun x : ℝ≥0∞ => EReal.exp (-(x : EReal))) (lintegral_congr fun x => ?_)
-        have hx : Measurable fun y => F (x, y) := hF.comp measurable_prodMk_left
-        rw [lintegral_sub (EReal.measurable_exp_neg_coe_comp hx)
-          ((hle x).trans_lt ENNReal.one_lt_top).ne
-          (ae_of_all _ fun y => EReal.exp_neg_coe_le_one _), hg]
-        simp
+  rw [← Measure.compProd_const]
+  refine hasLaw_sum_dirac_compProd_marks hξm hξ
+    (K := Kernel.const _ (Measure.infinitePi fun _ : α => τ)) (fun _ => rfl) ?_
+  rw [Measure.compProd_const]
+  exact (indepFun_iff_hasLaw_prodMk_prod (hasLaw_map hξm) hY).1 hξY
 
 end ProbabilityTheory

@@ -101,8 +101,7 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
       (Θ := fun _ σ => Ψ s σ) fun σ => aemeasurable_const).aestronglyMeasurable
   have hF_int : Integrable (fun ω => ∫ σ, Ψ t σ
       ∂(Measure.pi fun _ : R => Measure.count.tilted (f t ω))) μ :=
-    Integrable.of_bound (hF_meas t) M (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs]; exact abs_integral_pi_count_tilted_le _ (hM t htS))
+    integrable_integral_of_bound (hF_meas t) M (ae_of_all _ fun _ => ae_of_all _ (hM t htS))
   have hinner : ∀ ω s, s ∈ S → |∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω))| ≤ B ω :=
     fun ω s hs => by
       have := norm_integral_le_of_norm_le_const (μ := Measure.count.tilted (f s ω))

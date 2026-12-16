@@ -373,12 +373,8 @@ theorem integrable_integral_prod_count_tilted_det {W : Type*} [MeasurableSpace W
   have hm := measurable_integral_prod_count_tilted
     (g := A) (Θ := fun _ a b => Θ a b) hA
     (fun _ _ => measurable_const)
-  refine Integrable.of_bound hm.aestronglyMeasurable C (ae_of_all _ fun w => ?_)
-  have h := norm_integral_le_of_norm_le_const
-    (μ := (Measure.count.tilted (A w)).prod (Measure.count.tilted (A w)))
-    (f := fun p : α × α => Θ p.1 p.2) (C := C)
-    (ae_of_all _ fun p => by simpa [Real.norm_eq_abs] using hC p)
-  simpa using h
+  exact integrable_integral_of_bound hm.aestronglyMeasurable C
+    (ae_of_all _ fun _ => ae_of_all _ hC)
 
 omit [Fintype α] in
 /-- Measurability of the signed two-replica average used in cavity `cosh` interpolations. -/

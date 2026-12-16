@@ -318,12 +318,11 @@ theorem integrable_integral_update_pi
     (ε : α) (ν' : Measure α) [IsProbabilityMeasure ν'] :
     Integrable (fun x : ι → α => ∫ t, W (update x i t) ε ∂ν') ρ[X] := by
   have := isProbabilityMeasure_pi_withDensity_ofReal hX0 hX1
-  refine Integrable.of_bound (measurable_integral_update_pi hWm i ε ν').aestronglyMeasurable M
-    (ae_of_all _ fun x => ?_)
-  have := norm_integral_le_of_norm_le_const (μ := ν') (f := fun t => W (update x i t) ε)
-    (C := M) (ae_of_all _ fun t => by
-      rw [Real.norm_eq_abs, abs_of_pos (hW0 _ _)]; exact hWM _ _)
-  simpa using this
+  refine integrable_integral_of_bound (κ := fun _ => ν')
+    (measurable_integral_update_pi hWm i ε ν').aestronglyMeasurable M
+    (ae_of_all _ fun x => ae_of_all _ fun t => ?_)
+  rw [Real.norm_eq_abs, abs_of_pos (hW0 _ _)]
+  exact hWM _ _
 
 /-- **Integrating out one spin of the product of densities.** Replacing the `i`-th density `X i`
 by `y`, the average of the weight against the new product is the average over the other spins of

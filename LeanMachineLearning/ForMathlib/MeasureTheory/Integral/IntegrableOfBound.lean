@@ -13,8 +13,8 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 /-!
 # Integrability of the integral of a bounded function against random probability measures
 
-If `κ ω` is a probability measure for every `ω` and `f` is bounded, the function
-`ω ↦ ∫ f d(κ ω)` is bounded by the same constant, so it is integrable against a finite measure
+If `κ ω` is a probability measure for every `ω` and `|f ω x| ≤ C`, the function
+`ω ↦ ∫ f ω x d(κ ω)(x)` is bounded by the same constant, so it is integrable against a finite measure
 as soon as it is a.e. strongly measurable. This is the bounded-observable step for Gibbs or replica
 averages, where `κ ω` is a random Gibbs measure or a power of one.
 -/
@@ -34,34 +34,36 @@ theorem integrable_of_measurable_bound {β : Type*} [MeasurableSpace β] {m : Me
   (integrable_const M).mono' hG.aestronglyMeasurable
     (Filter.Eventually.of_forall fun x => by simpa [Real.norm_eq_abs] using hM x)
 
-/-- A bounded function integrated against random measures of mass at most one (almost surely)
-gives an integrable function of the randomness, once that function is a.e. strongly measurable
-(for real values, a.e. measurable). The values may lie in any normed space. -/
+/-- An integrand bounded by a constant, integrated against random measures of mass at most one,
+gives an integrable function of the randomness, once that function is a.e. strongly measurable. The
+integrand can depend on the randomness, all bounds need only hold almost everywhere, and the values
+may lie in any normed space. -/
 theorem integrable_integral_of_bound_of_measure_univ_le_one {Ω α E : Type*} [MeasurableSpace Ω]
     [MeasurableSpace α] [NormedAddCommGroup E] [NormedSpace ℝ E]
     {P : Measure Ω} [IsFiniteMeasure P] {κ : Ω → Measure α} (hκ : ∀ᵐ ω ∂P, κ ω Set.univ ≤ 1)
-    {f : α → E} {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C)
-    (hm : AEStronglyMeasurable (fun ω => ∫ x, f x ∂κ ω) P) :
-    Integrable (fun ω => ∫ x, f x ∂κ ω) P := by
-  refine Integrable.of_bound hm |C| (hκ.mono fun ω hω => ?_)
+    {f : Ω → α → E} (hm : AEStronglyMeasurable (fun ω => ∫ x, f ω x ∂κ ω) P) (C : ℝ)
+    (hC : ∀ᵐ ω ∂P, ∀ᵐ x ∂κ ω, ‖f ω x‖ ≤ C) :
+    Integrable (fun ω => ∫ x, f ω x ∂κ ω) P := by
+  refine Integrable.of_bound hm |C| ?_
+  filter_upwards [hκ, hC] with ω hω hCω
   have : IsFiniteMeasure (κ ω) := ⟨hω.trans_lt ENNReal.one_lt_top⟩
   have h1 : (κ ω).real Set.univ ≤ 1 := by
     simpa [measureReal_def] using ENNReal.toReal_mono ENNReal.one_ne_top hω
-  refine (norm_integral_le_of_norm_le_const (μ := κ ω) (C := |C|)
-    (ae_of_all _ fun x => (hC x).trans (le_abs_self C))).trans ?_
-  exact mul_le_of_le_one_right (abs_nonneg C) h1
+  exact (norm_integral_le_of_norm_le_const (hCω.mono fun x hx => hx.trans (le_abs_self C))).trans
+    (mul_le_of_le_one_right (abs_nonneg C) h1)
 
-/-- A bounded function integrated against random probability measures gives an integrable
-function of the randomness, once that function is a.e. strongly measurable (for real values,
-a.e. measurable). The values may lie in any normed space. -/
+/-- An integrand bounded by a constant, integrated against random probability measures, gives an
+integrable function of the randomness, once that function is a.e. strongly measurable. The zero
+measure is allowed, so that the statement applies to tilted measures without an integrability
+assumption on the weight. -/
 theorem integrable_integral_of_bound {Ω α E : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
     [NormedAddCommGroup E] [NormedSpace ℝ E]
-    {P : Measure Ω} [IsFiniteMeasure P] {κ : Ω → Measure α} [∀ ω, IsProbabilityMeasure (κ ω)]
-    {f : α → E} {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C)
-    (hm : AEStronglyMeasurable (fun ω => ∫ x, f x ∂κ ω) P) :
-    Integrable (fun ω => ∫ x, f x ∂κ ω) P :=
-  integrable_integral_of_bound_of_measure_univ_le_one
-    (ae_of_all _ fun _ => measure_univ.le) hC hm
+    {P : Measure Ω} [IsFiniteMeasure P] {κ : Ω → Measure α}
+    [∀ ω, IsZeroOrProbabilityMeasure (κ ω)] {f : Ω → α → E}
+    (hm : AEStronglyMeasurable (fun ω => ∫ x, f ω x ∂κ ω) P) (C : ℝ)
+    (hC : ∀ᵐ ω ∂P, ∀ᵐ x ∂κ ω, ‖f ω x‖ ≤ C) :
+    Integrable (fun ω => ∫ x, f ω x ∂κ ω) P :=
+  integrable_integral_of_bound_of_measure_univ_le_one (ae_of_all _ fun _ => prob_le_one) hm C hC
 
 /-- An `L^p` envelope of random observables, integrated against random probability measures, also
 dominates their averages. The outer measure need not be finite. -/

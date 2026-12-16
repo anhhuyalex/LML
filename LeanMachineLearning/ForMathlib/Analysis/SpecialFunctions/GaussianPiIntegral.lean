@@ -9,17 +9,20 @@ public import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 public import Mathlib.MeasureTheory.Integral.Pi
 
 /-!
-# The isotropic Gaussian integral over a finite product
+# Gaussian integrals over a finite product
 
-For `q > 0` and a finite index type `ι`, with `d = card ι`,
-`∫ x : ι → ℝ, exp (-(q/2) ∑ₐ xₐ²) / √(2π)^d = q^{-d/2}`, so its logarithm is `-(d/2) log q`.
+For `qₐ > 0` and a finite index type `ι`, with `d = card ι`,
+`∫ x : ι → ℝ, exp (-∑ₐ (qₐ/2) xₐ²) / √(2π)^d = ∏ₐ qₐ^{-1/2}`. If all `qₐ` are equal to `q`, the
+value is `q^{-d/2}`, so its logarithm is `-(d/2) log q`.
 
 * `integral_exp_neg_half_mul_sq_div_sqrt_two_pi`: the one-dimensional case.
-* `integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow`: the product over `ι`.
+* `integral_exp_neg_sum_half_mul_sq_div_sqrt_two_pi_pow`: the product over `ι`.
+* `integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow`: the case of equal precisions.
 * `log_integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow`: the logarithm.
 
-The same value follows from Mathlib's `GaussianFourier.integral_rexp_neg_mul_sq_norm` on a Euclidean
-space; the product form is the one used when the coordinates carry independent factors.
+For equal precisions the value also follows from Mathlib's
+`GaussianFourier.integral_rexp_neg_mul_sq_norm` on a Euclidean space; the product form is the one
+used when the coordinates carry independent factors.
 -/
 
 @[expose] public section
@@ -37,18 +40,23 @@ theorem integral_exp_neg_half_mul_sq_div_sqrt_two_pi {q : ℝ} (hq : 0 < q) :
   have : 0 < √(2 * π) := Real.sqrt_pos.2 h2
   field_simp
 
-/-- The product form: `∫ ∏ₐ dxₐ/√(2π) exp(-½ q ∑ₐ xₐ²) = q^{-d/2}` over `ι → ℝ`. -/
+/-- The product form, with a precision `q a > 0` for each coordinate:
+`∫ ∏ₐ dxₐ/√(2π) exp(-½ ∑ₐ qₐ xₐ²) = ∏ₐ qₐ^{-1/2}` over `ι → ℝ`. -/
+theorem integral_exp_neg_sum_half_mul_sq_div_sqrt_two_pi_pow {ι : Type*} [Fintype ι] {q : ι → ℝ}
+    (hq : ∀ a, 0 < q a) :
+    ∫ x : ι → ℝ, exp (∑ a, -(q a / 2) * x a ^ 2) / √(2 * π) ^ Fintype.card ι =
+      ∏ a, (√(q a))⁻¹ := by
+  simp only [Real.exp_sum, ← Finset.card_univ, ← Finset.prod_const, ← Finset.prod_div_distrib]
+  rw [volume_pi, integral_fintype_prod_eq_prod fun a x => exp (-(q a / 2) * x ^ 2) / √(2 * π)]
+  exact Finset.prod_congr rfl fun a _ => integral_exp_neg_half_mul_sq_div_sqrt_two_pi (hq a)
+
+/-- The product form with equal precisions: `∫ ∏ₐ dxₐ/√(2π) exp(-½ q ∑ₐ xₐ²) = q^{-d/2}` over `ι → ℝ`. -/
 theorem integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow {ι : Type*} [Fintype ι] {q : ℝ}
     (hq : 0 < q) :
     ∫ x : ι → ℝ, exp (-(q / 2) * ∑ a, x a ^ 2) / √(2 * π) ^ Fintype.card ι =
       (√q)⁻¹ ^ Fintype.card ι := by
-  have hprod : ∀ x : ι → ℝ, exp (-(q / 2) * ∑ a, x a ^ 2) / √(2 * π) ^ Fintype.card ι =
-      ∏ a, (exp (-(q / 2) * x a ^ 2) / √(2 * π)) := fun x => by
-    rw [Finset.prod_div_distrib, Finset.prod_const, Finset.card_univ, Finset.mul_sum,
-      Real.exp_sum]
-  simp only [hprod]
-  rw [volume_pi, integral_fintype_prod_eq_prod (fun _ x => exp (-(q / 2) * x ^ 2) / √(2 * π)),
-    Finset.prod_const, Finset.card_univ, integral_exp_neg_half_mul_sq_div_sqrt_two_pi hq]
+  simpa [Finset.mul_sum] using
+    integral_exp_neg_sum_half_mul_sq_div_sqrt_two_pi_pow fun _ : ι => hq
 
 /-- **The replica integral** `Ψ(q) = log ∫ ∏ₐ dxₐ/√(2π) exp(-½ q ∑ₐ xₐ²) = -(d/2) log q`. -/
 theorem log_integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow {ι : Type*} [Fintype ι]

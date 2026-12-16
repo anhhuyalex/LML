@@ -585,12 +585,9 @@ theorem exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi
   have hOld₁ := measurable_integral_pi_tilted (μ := smartPathBase N M)
     (E := fun ω => smartPathEnergy u t ω) (G := fun ω a => |f ω a|)
     (measurable_smartPathEnergy hu.measurable t) hf_abs_m
-  have hfi₁ : Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ := by
-    refine Integrable.of_bound hOld₁.aestronglyMeasurable M_f ?_
-    filter_upwards [hOld] with ω hω
-    have hω' : ∀ᵐ a ∂(Measure.pi fun _ : R => μ₀ ω), ‖|f ω a|‖ ≤ M_f := by
-      simpa only [Real.norm_eq_abs, abs_abs] using hω
-    simpa using norm_integral_le_of_norm_le_const hω'
+  have hfi₁ : Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ :=
+    integrable_integral_of_bound hOld₁.aestronglyMeasurable M_f
+      (by simpa only [Real.norm_eq_abs, abs_abs] using hOld)
   obtain ⟨z, hz, hb⟩ := exists_hasDerivAt_cavity_rotation_abs_le_of_ae_abs_le ht hq variance hu ψ
     hψd hψ₂d hM₀ hM₁ hM₂ hf s₀ hOld
   have hv_deriv := hasDerivAt_cavity_v_of_angle hu.toSmartPathPotential t q hv variance ψ
