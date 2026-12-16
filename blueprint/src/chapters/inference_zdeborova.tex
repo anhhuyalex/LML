@@ -2980,8 +2980,8 @@ one-dimensional ones (Fubini for the product measure), so its logarithm is $-\fr
 \zksource{Chapter 3, Section~3.2.2, the saddle point equations and $q^{\star}_{\pm}$}
 Let $V$ be a potential with derivative $V'(q)$ at $q$ and $f(q,\hat q)=\log\hat q-q\hat q-\lambda q+V(q)$. Then
 $\partial_qf=-\hat q-\lambda+V'(q)$ and, for $\hat q\ne0$, $\partial_{\hat q}f=\hat q^{-1}-q$; both vanish if and only if
-$\hat q=1/q$ and $V'(q)=1/q+\lambda$. For the Wigner matrix $V(q)=-q^2/2$, and for $q\ne0$ the second condition is
-$q^2+\lambda q+1=0$. The real solutions are $q=\frac{-\lambda\pm\sqrt{\lambda^2-4}}2$ when $|\lambda|\ge2$, and there are
+$\hat q=1/q$ and $V'(q)=1/q+\lambda$. For the Wigner matrix $V(q)=-q^2/2$, and for $\hat q\ne0$ the two equations are
+equivalent to $\hat q=1/q$ and $q^2+\lambda q+1=0$; that $q\ne0$ is a consequence. The real solutions are $q=\frac{-\lambda\pm\sqrt{\lambda^2-4}}2$ when $|\lambda|\ge2$, and there are
 none when $|\lambda|<2$.
 \end{proposition}
 \begin{proof}
@@ -3014,8 +3014,8 @@ By the chain and product rules the derivative is $Dg(q)\,Dq-B(\lambda,Dq)-B(\cdo
 \zksource{Chapter 3, Section~3.2.2, $\lim\mathbb E S_{A_N}(\lambda)=-\partial_\lambda(\cdot)=q^{\star}$}
 Let $q$ be differentiable at $\lambda$ with $q(\lambda)\ne0$, and $V'(q(\lambda))=1/q(\lambda)+\lambda$. Then
 $g(l)=\log q(l)^{-1}-1-l\,q(l)+V(q(l))$, the value of the functional at $\hat q=1/q$, has $g'(\lambda)=-q(\lambda)$.
-In particular, for $\lambda<-2$, $V(q)=-q^2/2$ and $q(l)=\frac{-l-\sqrt{l^2-4}}2>0$, we get $-g'(\lambda)=q(\lambda)$, the
-Stieltjes transform by (3.2).
+In particular, for $V(q)=-q^2/2$, $|\lambda|>2$ and either root $q(l)=\frac{-l\pm\sqrt{l^2-4}}2$, we get
+$-g'(\lambda)=q(\lambda)$; to the left of the spectrum the root with the minus sign is the Stieltjes transform by (3.2).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3024,8 +3024,8 @@ Stieltjes transform by (3.2).
 g'(\lambda)=-q(\lambda)+q'(\lambda)\Bigl(V'(q(\lambda))-\frac1{q(\lambda)}-\lambda\Bigr).
 \]
 \emph{Step 2 (stationarity).} The bracket vanishes by assumption, so $q'$ drops out.
-\emph{Step 3 (the root).} For $\lambda<-2$ the function $l\mapsto\sqrt{l^2-4}$ is differentiable at $\lambda$, $q(\lambda)>0$
-because $\sqrt{\lambda^2-4}<-\lambda$, and $q(\lambda)$ solves $q^2+\lambda q+1=0$.
+\emph{Step 3 (the roots).} For $|\lambda|>2$ the function $l\mapsto\sqrt{l^2-4}$ is differentiable at $\lambda$, and either
+root solves $q^2+\lambda q+1=0$, so $q(\lambda)\ne0$.
 \end{proof}
 
 \begin{proposition}[Square roots on the real line]\label{prop:inference-zk:sqrt-boundary}
@@ -3129,9 +3129,9 @@ the circle and use $z=-p-p^{-1}$.
 Theorem~\ref{thm:inference-zk:goe-replica-average} holds for any scale $\sigma$ and any number of replicas, the Wigner scaling
 $1/\sqrt{2N}$ being a corollary for $N\ne0$. Lemma~\ref{lem:inference-zk:gaussian-posdef} assumes positive definiteness, as the
 notes do, and includes the linear term of the displayed general formula.
-\emph{Needed or removable.} Proposition~\ref{prop:inference-zk:rs-saddle} needs only $q\ne0$, not $\hat q\ne0$ (for $q\ne0$ the
-equation $\hat q^{-1}=q$ forces $\hat q\ne0$ in the real numbers). Theorem~\ref{thm:inference-zk:rs-envelope} holds for any
-differentiable branch of the root, not only the Stieltjes one, because the derivative of the branch drops out.
+\emph{Needed or removable.} Proposition~\ref{prop:inference-zk:rs-saddle} assumes $\hat q\ne0$, the domain of $\log\hat q$;
+that $q\ne0$ follows from the equations. Theorem~\ref{thm:inference-zk:rs-envelope} holds for both roots, not only the
+Stieltjes one, because the derivative of the branch drops out.
 \emph{Generalization.} The Gaussian integrals are stated for any finite index type; the positive-definite formula is in the
 repository's \texttt{ForMathlib} (moved there from the renormalization files) and is the single source for both the isotropic and
 the matrix case; the half disc area is stated for every radius.
@@ -3561,7 +3561,7 @@ $\operatorname{Im}\big(z\,((A-z)^{-1})_{ii}\big)=\operatorname{Im}z\;v^{\ast}Av\
 \zksource{Chapter 3, Exercise~3.1}
 Let the entries of $X$ be independent with mean $0$, variance $1$ and fourth moment at most $3+\kappa$; no common law is
 assumed. For $\operatorname{Im}z>0$, $\mathbb E\,|S(z)-S_{\nu_\alpha}(z)|=O(N^{-1/2})$ with $\alpha=M/N$ and explicit
-constants. If $N\to\infty$ and $M/N\to\alpha>0$, then $\mathbb E\,|\int f\,d\mu_{\hat\Sigma}-\int f\,d\nu_\alpha|\to0$ for every
+constants. Along any family with $N\to\infty$ and $M/N\to\alpha>0$, then $\mathbb E\,|\int f\,d\mu_{\hat\Sigma}-\int f\,d\nu_\alpha|\to0$ for every
 bounded continuous $f$.
 \end{theorem}
 \begin{proof}
@@ -3597,8 +3597,9 @@ This rests on a Gaussian identity for one column: for $g$ centred Gaussian of co
 (b) \emph{Ansatz.} With the overlaps $x^a\cdot x^b/M=q\,\delta^{ab}$, the action is
 $-\frac n2\big(\log\hat q-q\hat q-\lambda q+\alpha^{-1}\log(1+\alpha q)\big)$ per variable.
 (c) \emph{Saddle point.} The equations are $\hat q=1/q$ and $\alpha\lambda q^2+(\lambda+\alpha-1)q+1=0$.
-(d) For $\lambda<0$ the root $q(\lambda)$ of Theorem~\ref{thm:inference-zk:mp-stieltjes} equals minus the derivative in $\lambda$
-of the extremal value.
+(d) For $\alpha\ne0$, $\lambda\ne0$ and $(\lambda-\alpha-1)^2>4\alpha$, either root $q(\lambda)$ of the quadratic in (c) equals minus
+the derivative in $\lambda$ of the extremal value. For $\alpha>0$ and $\lambda<0$ the root with the minus sign is the Stieltjes
+transform of Theorem~\ref{thm:inference-zk:mp-stieltjes}.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3623,6 +3624,15 @@ $\lambda<0$. \emph{Not formalized:} the numerical simulations of items~3 and~4, 
 \end{remark}
 
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
+
+\begin{remark}[Exercise 1.2: a maximum at an endpoint]\label{rem:inference-zk:laplace-endpoint}
+\zksource{Chapter 1, Exercise~1.2, (b)--(e)}
+The exercise allows the maximizer $c\in[a,b]$ and asks for
+$\int_a^bh\,e^{\lambda f}\approx\sqrt{2\pi/(-\lambda f''(c))}\,e^{\lambda f(c)}h(c)$. This needs $c$ in the interior. At an
+endpoint with $f'(c)=0$ only one half of the Gaussian lies in $[a,b]$, so the right side is too large by a factor $2$; with
+$f'(c)\ne0$ the integral is of order $e^{\lambda f(c)}/\lambda$. The formal statements therefore assume an interior maximizer,
+as Theorem~2 of the notes does.
+\end{remark}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
 \zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}

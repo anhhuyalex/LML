@@ -579,9 +579,9 @@ Open (to do), with reasons:
    rigorous in the notes and are not formalized.
 5. Hypothesis audit. Kept: `N ≠ 0` in the Wigner scaling (for `N = 0` the scale `1/√0` is `0`; the
    statement is then still true but the corollary form divides by `N`); `0 < q` in the Gaussian
-   integrals (for `q ≤ 0` the integral diverges, and Lean returns `0`); `0 < r` for the half disc
-   (`r = 0` is trivial, `r < 0` is false). Removed: `q̂ ≠ 0` from the stationarity equivalence
-   (`q ≠ 0` forces it), `DecidableEq` from the diagonal sums.
+   integrals (for `q ≤ 0` the integral diverges, and Lean returns `0`). Removed: `0 < r` for the
+   half disc (G9), `DecidableEq` from the diagonal sums. The stationarity equivalence now assumes
+   `q̂ ≠ 0` (see the audit at the end of this file).
 
 Traps found: `π` without `open scoped Real` is silently an auto-bound implicit variable in a
 `module` file (the statement then elaborates and later goals show `π x : ℝ`); `lake exe checkdecls`
@@ -802,3 +802,45 @@ Kept, with the reason:
 - Steepest descent in several variables: there is no multivariate Laplace method with a sharp
   constant to build on.
 - Marchenko--Pastur for entries of variance `σ²` (a dilation of the law): no caller.
+
+## Hypothesis audit against the source text (2026-12-16)
+
+Scope: the statements added since commit `ad7ab984` (chapters 1--3 of the notes). Question: does a
+Lean statement assume something the notes do not, or derive?
+
+Changed:
+
+- [x] `replicaSymmetric_functional_stationary_iff`, `replicaSymmetric_wishart_stationary_iff`:
+      assumed `q ≠ 0`, which the notes derive (`q̂ = 1/q`, then the quadratic). They now assume
+      `q̂ ≠ 0`, the domain of `log q̂`.
+- [x] `hasDerivAt_extremum_stieltjes_root`: assumed `λ < -2` and one root. Now both roots and
+      `|λ| > 2`, as the notes write `q±`.
+- [x] `hasDerivAt_extremum_marchenkoPastur_root`: assumed `α > 0`, `λ < 0` and one root. Now both
+      roots, `α ≠ 0`, `λ ≠ 0`, `(λ - α - 1)² > 4α`.
+- [x] The four large-`N` theorems (Stieltjes transform and spectral measure, Wigner and Wishart)
+      assumed every matrix nonempty. This follows eventually from `N → ∞` (Wigner) and
+      `M/N → α > 0` (Wishart), so it is no longer assumed.
+
+Derived in Lean, not assumed (the notes assume or expect them): self-averaging of the Stieltjes
+transform; off-diagonal resolvent entries being small; identical distribution of the diagonal
+entries of the resolvent; convergence of the recursion `S_{N+1} = -1/(λ + S_N)`.
+
+Kept, with the reason:
+
+- Fourth moment `≤ 3 + κ`. The notes treat Gaussian entries (`κ = 0`); no common law is assumed.
+  Removing the fourth moment needs a truncation argument.
+- `κ ≥ 0`. The bound `(2 + κ) ∑ |Cᵢⱼ|²` is false for `κ < 0`; a larger `κ` can always be taken.
+- Diagonal entries: second moment `≤ τ` and no mean assumption (the notes' diagonal has variance 2).
+- Independent entries, as in the notes (i.i.d.).
+- `Nonempty` in the finite-`N` bounds (`N ≥ 1`).
+- Separation from the maximum (`hsep`) in the Laplace and steepest descent asymptotics on a general
+  set: on an unbounded set a unique maximiser is not enough. On a compact interval it is derived
+  (`tendsto_intervalIntegral_exp_mul_div_sqrt_atTop`).
+- Interior maximiser: Exercise 1.2 of the notes allows an endpoint, where its formula is false
+  (blueprint `rem:inference-zk:laplace-endpoint`).
+- Constant phase along the path in the steepest descent theorem: it is what "steepest descent path"
+  means in Exercise 1.3.
+- `λ < 0` in `resolventTransform_marchenkoPastur_of_neg`: the sign of the square root depends on the
+  side of the spectrum.
+- The general envelope lemmas assume a differentiable branch; the Wigner and Wishart theorems derive
+  it from the explicit roots.

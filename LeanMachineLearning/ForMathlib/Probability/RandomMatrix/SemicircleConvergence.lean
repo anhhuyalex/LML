@@ -212,7 +212,7 @@ theorem integral_norm_trace_resolvent_sub_le [Nonempty ι] (hz : 0 < z.im) {p : 
 Section 3.3): along matrices of growing size with uniform moment bounds, `E |S - p| → 0`. -/
 theorem tendsto_integral_norm_trace_resolvent_sub (hz : 0 < z.im) {p : ℂ}
     (hp : p ^ 2 + z * p + 1 = 0) (hpim : 0 < p.im) {K : Type*} {l : Filter K} {n : K → Type*}
-    [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)] [∀ k, Nonempty (n k)]
+    [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
     (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
     {ν : (k : K) → Sym2 (n k) → Measure ℝ} [∀ k e, IsProbabilityMeasure (ν k e)]
     (h1 : ∀ k e, ¬e.IsDiag → ∫ y, y ∂ν k e = 0)
@@ -233,16 +233,19 @@ theorem tendsto_integral_norm_trace_resolvent_sub (hz : 0 < z.im) {p : ℂ}
         (Fintype.card (n k) : ℝ)⁻¹) / z.im))) l (𝓝 0) := by
     simpa using (((hsqrt τ).add (((hsqrt (2 + κ)).add hinv).div_const z.im)).const_mul
       (z.im ^ 2)⁻¹).const_mul (1 + ‖p‖ / (-(p⁻¹).im))
-  exact squeeze_zero (fun k => integral_nonneg fun x => norm_nonneg _) (fun k =>
-    integral_norm_trace_resolvent_sub_le (ν := ν k) hz hp hpim (h1 k) (h2 k) (h4 k) hκ
-      (hmom k) (hdiag k) (hτ k)) hbound
+  refine squeeze_zero' (Eventually.of_forall fun k => integral_nonneg fun x => norm_nonneg _)
+    ?_ hbound
+  filter_upwards [hN.eventually_gt_atTop 0] with k hk
+  have := Fintype.card_pos_iff.1 hk
+  exact integral_norm_trace_resolvent_sub_le (ν := ν k) hz hp hpim (h1 k) (h2 k) (h4 k) hκ
+    (hmom k) (hdiag k) (hτ k)
 
 /-- **Wigner's semicircle law** (Zdeborová–Krzakala, Section 3.3): along real symmetric matrices
 of growing size with independent standardised entries and uniform moment bounds, **with no common
 distribution**, the spectral measures converge weakly in mean to the semicircle law. -/
 theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l : Filter K}
     [l.IsCountablyGenerated] {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
-    [∀ k, Nonempty (n k)] (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
     {ν : (k : K) → Sym2 (n k) → Measure ℝ} [∀ k e, IsProbabilityMeasure (ν k e)]
     (h1 : ∀ k e, ¬e.IsDiag → ∫ y, y ∂ν k e = 0)
     (h2 : ∀ k e, ¬e.IsDiag → ∫ y, y ^ 2 ∂ν k e = 1)
@@ -259,6 +262,11 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l
             ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖
       ∂(Measure.pi (ν k))) l (𝓝 0) := by
   have := isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi
+  -- only the nonempty matrices, which are eventually all of them, matter
+  refine (tendsto_comap'_iff (i := ((↑) : {k // Nonempty (n k)} → K)) ?_).1 ?_
+  · rw [Subtype.range_coe_subtype]
+    exact (hN.eventually_gt_atTop 0).mono fun k hk => Fintype.card_pos_iff.1 hk
+  have hne' : ∀ k : {k // Nonempty (n k)}, Nonempty (n k) := fun k => k.2
   have hW : ∀ (k : K) (x : Sym2 (n k) → ℝ), (Matrix.of fun i j =>
       (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)).IsHermitian := fun k x =>
     isHermitian_of_sym2 (fun e => (((√(Fintype.card (n k)))⁻¹ * x e : ℝ) : ℂ))
@@ -269,18 +277,22 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l
         change Measurable fun x : Sym2 (n k) → ℝ =>
           (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)
         fun_prop)
-  refine tendsto_integral_norm_integral_sub_of_resolventTransform (l := l)
-    (Ω := fun k => Sym2 (n k) → ℝ) (P := fun k => Measure.pi (ν k))
-    (μ := fun k x => empiricalMeasure (hW k x).eigenvalues) hμ (fun z hz => ?_) hf hC
+  refine tendsto_integral_norm_integral_sub_of_resolventTransform
+    (l := l.comap ((↑) : {k // Nonempty (n k)} → K))
+    (Ω := fun k => Sym2 (n k.1) → ℝ) (P := fun k => Measure.pi (ν k.1))
+    (μ := fun k x => empiricalMeasure (hW k.1 x).eigenvalues) (fun k => hμ k.1) (fun z hz => ?_)
+    hf hC
   obtain ⟨p, hp, hpim⟩ := Complex.exists_sq_add_mul_add_one_eq_zero_im_pos hz
   have hsc := resolventTransform_withDensity_semicircle hp
     (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim)
-  refine (tendsto_integral_norm_trace_resolvent_sub hz hp hpim hN h1 h2 h4 hκ hmom hdiag
-    hτ).congr fun k => integral_congr_ae (Eventually.of_forall fun x => ?_)
-  have hne : ∀ i, (((hW k x).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
+  refine (tendsto_integral_norm_trace_resolvent_sub hz hp hpim (hN.comp tendsto_comap)
+    (fun k : {k // Nonempty (n k)} => h1 k.1) (fun k => h2 k.1) (fun k => h4 k.1) hκ
+    (fun k => hmom k.1) (fun k => hdiag k.1) (fun k => hτ k.1)).congr fun k =>
+    integral_congr_ae (Eventually.of_forall fun x => ?_)
+  have hne : ∀ i, (((hW k.1 x).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
     hz.ne (by rw [← h, ofReal_im])
   dsimp only
-  rw [hsc, (hW k x).resolventTransform_eigenvalues_eq_trace_inv hne]
+  rw [hsc, (hW k.1 x).resolventTransform_eigenvalues_eq_trace_inv hne]
 
 end ProbabilityTheory
 
