@@ -33,9 +33,8 @@ theorem det_fromBlocks_replicate (hA : IsUnit A.det) :
   have hS : (of fun (_ _ : k) => d) - replicateRow k c * ⅟A * replicateCol k b =
       of fun _ _ => d - c ⬝ᵥ A⁻¹ *ᵥ b := by
     ext i j
-    simp [Matrix.mul_apply, dotProduct, Matrix.mulVec, invOf_eq_nonsing_inv, Finset.sum_mul,
-      Finset.mul_sum, mul_assoc]
-    exact Finset.sum_comm
+    simpa [Matrix.mul_apply, dotProduct, Matrix.mulVec, invOf_eq_nonsing_inv, Finset.sum_mul,
+      Finset.mul_sum, mul_assoc] using Finset.sum_comm
   rw [det_fromBlocks₁₁, hS, det_unique (of fun (_ _ : k) => d - c ⬝ᵥ A⁻¹ *ᵥ b), of_apply]
 
 /-- **Corner entry of a bordered inverse:** `(M⁻¹)₀₀ = (d - c A⁻¹ b)⁻¹`. -/
@@ -46,9 +45,8 @@ theorem inv_fromBlocks_replicate_apply_inr (hA : IsUnit A.det) (hS : d - c ⬝�
   have hS' : (of fun (_ _ : k) => d) - replicateRow k c * ⅟A * replicateCol k b =
       of fun _ _ => d - c ⬝ᵥ A⁻¹ *ᵥ b := by
     ext i j
-    simp [Matrix.mul_apply, dotProduct, Matrix.mulVec, invOf_eq_nonsing_inv, Finset.sum_mul,
-      Finset.mul_sum, mul_assoc]
-    exact Finset.sum_comm
+    simpa [Matrix.mul_apply, dotProduct, Matrix.mulVec, invOf_eq_nonsing_inv, Finset.sum_mul,
+      Finset.mul_sum, mul_assoc] using Finset.sum_comm
   have : Invertible ((of fun (_ _ : k) => d) - replicateRow k c * ⅟A * replicateCol k b) := by
     rw [hS']
     refine invertibleOfIsUnitDet _ ?_

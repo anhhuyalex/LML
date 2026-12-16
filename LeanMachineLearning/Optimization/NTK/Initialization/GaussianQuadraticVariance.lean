@@ -21,9 +21,9 @@ which is the fluctuation estimate behind the backward-concentration step of the 
 1. **Transport** (`map_gaussianInit_toLp_uncurry`): the entries of `W ~ 𝒩(0,1)^{n×p}`, viewed
    as a vector indexed by `Fin n × Fin p`, are a standard Gaussian vector (`stdGaussian`).
 2. **Isserlis for quadratic forms** (`integral_quadForm_sq_stdGaussian`): for `z ~ 𝒩(0, I)` and
-   any matrix `C`, `E[(zᵀ C z)²] = (tr C)² + tr(C²) + ‖C‖_F²`. It is proved from the already
-   formalized four-coordinate Isserlis formula `integral_coordinateProduct_four`
-   (`Renormalization/Quartic.lean`), not from a fresh Wick expansion.
+   any matrix `C`, `E[(zᵀ C z)²] = (tr C)² + tr(C²) + ‖C‖_F²`. It is the Gaussian case
+   (fourth moment `3`) of the variance identity for independent coordinates,
+   `ProbabilityTheory.integral_sq_quadForm_sub_trace_eq_pi`.
 3. **Trace form** (`integral_traceForm_sq_gaussianInit`): with `C = B ⊗ A`,
    `E[(∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ)²] = (tr B tr A)² + tr(B²) tr(A²) + ‖B‖_F² ‖A‖_F²`, hence the Chebyshev
    bound `P(|∑ᵢⱼ Bᵢⱼ (W A Wᵀ)ᵢⱼ - tr B tr A| ≥ ε) ≤ 2 ‖B‖_F² ‖A‖_F² / ε²`
@@ -112,8 +112,9 @@ lemma integral_coord_four (a b c d : ι) :
   have h := integral_mul_four_eval_pi (ν := fun _ : ι => gaussianReal 0 1)
     (fun _ => by simp) (fun _ => integral_sq_gaussianReal_zero_one) a b c d
   rw [integral_pow_four_gaussianReal_zero_one, sub_self, zero_mul, add_zero] at h
-  simp only [ite_and, ← ite_zero_mul_ite_zero, one_mul] at h ⊢
-  exact h
+  simp only [ite_and] at h
+  rw [h]
+  split_ifs <;> norm_num
 
 omit [DecidableEq ι] in
 /-- **Second moment of a Gaussian quadratic form.** For `z ~ 𝒩(0, I)` and any matrix `C`,

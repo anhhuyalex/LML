@@ -670,6 +670,6 @@ Kept, with the reason:
 - The variance identity is for real coefficients; complex coefficients are split into real and
   imaginary parts at the call site (one caller).
 
-To do:
-- Derive `NTK.integral_quadForm_sq_stdGaussian` from the independent-coordinates identity
-  (via `ProbabilityTheory.map_pi_eq_stdGaussian`) and drop its separate four-point proof.
+Also done: `NTK.integral_quadForm_sq_stdGaussian` and `NTK.integral_coord_four` are now derived
+from the independent-coordinates identity (`ProbabilityTheory.map_pi_eq_stdGaussian`), so NTK no
+longer imports `Renormalization/Quartic.lean` for the four-point function.
