@@ -533,7 +533,7 @@ theorem exists_poissonDirichletWeight {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
         Antitone fun n => poissonDirichletWeight n
           (poissonCountingMeasure (fun k => (ω k).1) (fun k l => (ω k).2 l)) := by
   obtain ⟨ν, r, hν, hμ⟩ :=
-    exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite (zetaPoissonMeasure ζ)
+    exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure ζ)
   obtain ⟨P, hP, hBm, hB, hlaw⟩ := exists_poissonBlocks ν r
   refine ⟨P, hP, ?_⟩
   filter_upwards [ae_poissonDirichletWeight (P := P) (B := fun n ω => ω n) ν r hζ0 hζ1 hBm hB

@@ -103,15 +103,7 @@ theorem identDistrib_cascadeMarkedSum_succ_root {Ω : Type*} [MeasurableSpace Ω
   have hmomX : ∫⁻ y, ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g y).toReal ^ ζ 0
       ∂σ = ∫⁻ y, cascadeMarkedSum r (fun _ => (0 : ℝ)) g y ^ ζ 0 ∂σ :=
     lintegral_congr_ae (by filter_upwards [hofX] with y hy; rw [hy])
-  have hposX : 0 < ∫⁻ y, ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g y).toReal ^
-      ζ 0 ∂σ := by
-    rw [hmomX]
-    by_contra hcon
-    have h0 : ∫⁻ y, cascadeMarkedSum r (fun _ => (0 : ℝ)) g y ^ ζ 0 ∂σ = 0 :=
-      le_antisymm (not_lt.1 hcon) bot_le
-    obtain ⟨y, h1, h2⟩ := (((lintegral_eq_zero_iff (hL0m.pow_const (ζ 0))).1 h0).and
-      hpos).exists
-    exact h2 ((ENNReal.rpow_eq_zero_iff_of_pos (hζ0 0)).1 h1)
+  have hposX := lintegral_ofReal_rpow_pos hXm.aemeasurable hXpos (ζ 0)
   have hY : iIndepFun (fun n ω (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) P :=
     iIndepFun_cascadeSubtreeData D hDm hD
   have hBY : IndepFun (fun ω k => (D ⟨0, fun i => i.elim0⟩ ω).1 k)
@@ -124,7 +116,7 @@ theorem identDistrib_cascadeMarkedSum_succ_root {Ω : Type*} [MeasurableSpace Ω
     (fun k ω => (D ⟨0, fun i => i.elim0⟩ ω).1 k)
     (fun k => (measurable_pi_apply k).comp (measurable_fst.comp (hDm _))) hB hBlaw (hmu 0) σ
     (fun n ω (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) hSm hY hlawS hBY hXm
-    hXpos hposX (hmomX ▸ hmom)
+    hXpos (hmomX ▸ hmom)
   refine ⟨(∫⁻ t, ENNReal.ofReal (cascadeMarkedSum r (fun _ => (0 : ℝ)) g t).toReal ^ ζ 0
     ∂σ).toReal ^ (ζ 0)⁻¹, Real.rpow_pos_of_pos (ENNReal.toReal_pos hposX.ne'
       (hmomX ▸ hmom).ne) _, ?_⟩

@@ -275,100 +275,32 @@ theorem Measure.map_eq_of_finset_eval_eq {α Ω Ω' : Type*}
       P.map (fun ω (s : t) => X ω s.1) =
         Q.map (fun ω (s : t) => Y ω s.1)) :
     P.map X = Q.map Y := by
-  let e : {s : Set α // MeasurableSet s} → Measure α → ℝ≥0∞ := fun s μ => μ s.1
-  have he : ∀ s, Measurable (e s) := fun s => Measure.measurable_coe s.2
-  have hm : P.map (fun ω s => e s (X ω)) =
-      Q.map (fun ω s => e s (Y ω)) := by
-    let R := P.map (fun ω s => e s (X ω))
-    let T := Q.map (fun ω s => e s (Y ω))
-    have hr : IsProjectiveLimit R (fun t =>
-        P.map (fun ω (s : t) => X ω s.1)) := by
-      intro t
-      dsimp only [R]
-      rw [show (P.map (fun ω s => e s (X ω))).map t.restrict =
-        P.map (fun ω => t.restrict (fun s => e s (X ω))) from by
-        simpa only [Function.comp_def] using
-          (Measure.map_map (Finset.measurable_restrict t)
-            (measurable_pi_iff.2 (fun s => (he s).comp hX)))]
+  let e : Measure α → {s : Set α // MeasurableSet s} → ℝ≥0∞ := fun μ s => μ s.1
+  have he : Measurable e := measurable_pi_iff.2 fun s => Measure.measurable_coe s.2
+  -- the laws of `e ∘ X` and `e ∘ Y` have the same finite-dimensional marginals
+  have hlim : IsProjectiveLimit ((P.map X).map e) fun t => P.map fun ω (s : t) => X ω s.1 :=
+    fun t => by
+      rw [Measure.map_map (Finset.measurable_restrict t) he,
+        Measure.map_map ((Finset.measurable_restrict t).comp he) hX]
       rfl
-    have ht : IsProjectiveLimit T (fun t =>
-        P.map (fun ω (s : t) => X ω s.1)) := by
-      intro t
-      dsimp only [T]
-      rw [show (Q.map (fun ω s => e s (Y ω))).map t.restrict =
-        Q.map (fun ω => t.restrict (fun s => e s (Y ω))) from by
-        simpa only [Function.comp_def] using
-          (Measure.map_map (Finset.measurable_restrict t)
-            (measurable_pi_iff.2 (fun s => (he s).comp hY)))]
+  have hlim' : IsProjectiveLimit ((Q.map Y).map e) fun t => P.map fun ω (s : t) => X ω s.1 :=
+    fun t => by
+      rw [Measure.map_map (Finset.measurable_restrict t) he,
+        Measure.map_map ((Finset.measurable_restrict t).comp he) hY]
       exact (h t).symm
-    have (t : Finset {s : Set α // MeasurableSet s}) :
-        IsFiniteMeasure (P.map (fun ω (s : t) => X ω s.1)) :=
-      Measure.isFiniteMeasure_map P _
-    exact hr.unique ht
-  have hspace : (inferInstance : MeasurableSpace (Measure α)) =
-      MeasurableSpace.comap (fun μ => fun s => e s μ) inferInstance := by
-    simp only [MeasurableSpace.pi, MeasurableSpace.comap_iSup]
-    change (⨆ (s : Set α) (_ : MeasurableSet s),
-      (borel ℝ≥0∞).comap (fun μ : Measure α => μ s)) = _
-    rw [iSup_subtype']
-    simp only [MeasurableSpace.comap_comp]
-    rfl
-  have : IsFiniteMeasure (P.map X) := Measure.isFiniteMeasure_map P X
-  apply ext_of_generate_finite
-    {t : Set (Measure α) | ∃ (I : Finset {s : Set α // MeasurableSet s})
-      (U : Set (I → ℝ≥0∞)), MeasurableSet U ∧
-        t = (fun μ (s : I) => e s μ) ⁻¹' U} ?_ ?_ ?_ ?_
-  · change (inferInstance : MeasurableSpace (Measure α)) = _
-    rw [hspace, ← generateFrom_measurableCylinders,
-      MeasurableSpace.comap_generateFrom]
-    congr 1
-    ext t
-    simp only [Set.mem_image, mem_measurableCylinders, Set.mem_ofPred_eq]
-    constructor
-    · rintro ⟨u, ⟨I, U, hU, rfl⟩, rfl⟩
-      exact ⟨I, U, hU, rfl⟩
-    · rintro ⟨I, U, hU, rfl⟩
-      exact ⟨cylinder I U, ⟨I, U, hU, rfl⟩, rfl⟩
-  · have hc : {t : Set (Measure α) | ∃ (I : Finset {s : Set α // MeasurableSet s})
-        (U : Set (I → ℝ≥0∞)), MeasurableSet U ∧
-          t = (fun μ (s : I) => e s μ) ⁻¹' U} =
-        {t | ∃ u ∈ measurableCylinders (fun _ : {s : Set α // MeasurableSet s} =>
-          ℝ≥0∞), (fun μ : Measure α => fun s => e s μ) ⁻¹' u = t} := by
-      ext t
-      simp only [Set.mem_ofPred_eq, mem_measurableCylinders]
-      constructor
-      · rintro ⟨I, U, hU, rfl⟩
-        exact ⟨cylinder I U, ⟨I, U, hU, rfl⟩, rfl⟩
-      · rintro ⟨u, ⟨I, U, hU, rfl⟩, rfl⟩
-        exact ⟨I, U, hU, rfl⟩
-    rw [hc]
-    exact (isPiSystem_measurableCylinders).comap _
-  · rintro t ⟨I, U, hU, rfl⟩
-    have hI : Measurable (fun μ : Measure α => fun s : I => e s μ) :=
-      measurable_pi_iff.2 (fun s => he s.1)
-    rw [Measure.map_apply hX (hI hU), Measure.map_apply hY (hI hU)]
-    have hc := h I
-    have hc' : P.map (fun ω (s : I) => e s (X ω)) =
-        Q.map (fun ω (s : I) => e s (Y ω)) := hc
-    have heval := congrArg (fun m : Measure (I → ℝ≥0∞) => m U) hc'
-    have hmI : Measurable (fun ω : Ω => fun s : I => e s.1 (X ω)) :=
-      measurable_pi_iff.2 (fun s => (he s.1).comp hX)
-    have hmJ : Measurable (fun ω : Ω' => fun s : I => e s.1 (Y ω)) :=
-      measurable_pi_iff.2 (fun s => (he s.1).comp hY)
-    rw [Measure.map_apply hmI hU, Measure.map_apply hmJ hU] at heval
-    exact heval
-  · rw [Measure.map_apply hX MeasurableSet.univ,
-      Measure.map_apply hY MeasurableSet.univ]
-    simp only [Set.preimage_univ]
-    have hh := congrArg (fun m : Measure ({s : Set α // MeasurableSet s} → ℝ≥0∞) =>
-      m Set.univ) hm
-    have hmX : Measurable (fun ω s => e s (X ω)) :=
-      measurable_pi_iff.2 (fun s => (he s).comp hX)
-    have hmY : Measurable (fun ω s => e s (Y ω)) :=
-      measurable_pi_iff.2 (fun s => (he s).comp hY)
-    rw [Measure.map_apply hmX MeasurableSet.univ,
-      Measure.map_apply hmY MeasurableSet.univ] at hh
-    simpa only [Set.preimage_univ] using hh
+  have hm := hlim.unique hlim'
+  -- the σ-algebra on measures is the one generated by the evaluations
+  ext t ht
+  obtain ⟨u, hu, rfl⟩ : ∃ u, MeasurableSet u ∧ e ⁻¹' u = t := by
+    have hs : Measure.instMeasurableSpace = MeasurableSpace.comap e inferInstance := by
+      simp only [MeasurableSpace.pi, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp]
+      change (⨆ (s : Set α) (_ : MeasurableSet s),
+        (borel ℝ≥0∞).comap (fun μ : Measure α => μ s)) = _
+      rw [iSup_subtype']
+      rfl
+    rw [hs] at ht
+    exact ht
+  rw [← Measure.map_apply he hu, hm, Measure.map_apply he hu]
 
 /-- Equality of joint evaluation laws on disjoint measurable families determines the Giry law.
 No countable generating class on the base space is required. -/

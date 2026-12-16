@@ -61,7 +61,7 @@ theorem identDistrib_cascadeMarkedSum_of_rootStep {Ω : Type*} [MeasurableSpace 
     (h : Ξ → ℝ) (hhm : Measurable h) (h₀ : ℝ)
     (hΦlaw : ∀ θ, σ.map (fun s => cascadeMarkedSum r (fun θ' => X (Fin.cons θ θ')) g s) =
       σ.map (fun s => ENNReal.ofReal (Real.exp (h θ) * V s)))
-    (hVpos : ∀ᵐ s ∂σ, 0 < V s) (hVp : 0 < ∫⁻ s, ENNReal.ofReal (V s) ^ ζ₀ ∂σ)
+    (hVpos : ∀ᵐ s ∂σ, 0 < V s)
     (hVf : ∫⁻ s, ENNReal.ofReal (V s) ^ ζ₀ ∂σ < ∞)
     (hint : Integrable (fun θ => Real.exp (ζ₀ * h θ)) ρ)
     (hh₀ : ∫ θ, Real.exp (ζ₀ * h θ) ∂ρ = Real.exp (ζ₀ * h₀))
@@ -76,7 +76,7 @@ theorem identDistrib_cascadeMarkedSum_of_rootStep {Ω : Type*} [MeasurableSpace 
       (hX.comp measurable_fin_cons_pair) hg
   have hRS := map_root_sum_parisi hζ0 hζ1 nu₀ rate₀ hmu₀ ρ σ
     (fun θ s => cascadeMarkedSum r (fun θ' => X (Fin.cons θ θ')) g s) hΦ hVm hhm h₀ hΦlaw hVpos
-    hVp hVf hint hh₀
+    hVf hint hh₀
   have hFL := measurable_rootMarkedSum _ hΦ
   have hΦ' : Measurable (Function.uncurry fun (_ : Ξ) (s : (Σ p : ℕ, Fin p → ℕ) →
       (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) => ENNReal.ofReal (V s)) :=
@@ -215,14 +215,6 @@ theorem identDistrib_cascadeMarkedSum_parisi_succ {Ω : Type*} [MeasurableSpace 
       ∫⁻ s, cascadeMarkedSum r (fun _ => (0 : ℝ)) g s ^ ζ 0 ∂σ :=
     lintegral_congr_ae (by filter_upwards [hofV] with s h; rw [h])
   have hVf : ∫⁻ s, ENNReal.ofReal (V s) ^ ζ 0 ∂σ < ∞ := hVmom ▸ hmom
-  have hVp : 0 < ∫⁻ s, ENNReal.ofReal (V s) ^ ζ 0 ∂σ := by
-    rw [hVmom]
-    by_contra hcon
-    have h0 : ∫⁻ s, cascadeMarkedSum r (fun _ => (0 : ℝ)) g s ^ ζ 0 ∂σ = 0 :=
-      le_antisymm (not_lt.1 hcon) bot_le
-    obtain ⟨s, h1, h2⟩ := (((lintegral_eq_zero_iff (hL0m.pow_const (ζ 0))).1 h0).and
-      hpos).exists
-    exact h2 ((ENNReal.rpow_eq_zero_iff_of_pos (hζ0 0)).1 h1)
   have hofVP : ∀ᵐ ω ∂P, ∀ n, ENNReal.ofReal (V fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω) =
       cascadeMarkedSum r (fun _ => (0 : ℝ)) g fun v => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω :=
     ae_all_iff.2 fun n => ae_of_ae_map (hSm n).aemeasurable
@@ -276,7 +268,7 @@ theorem identDistrib_cascadeMarkedSum_parisi_succ {Ω : Type*} [MeasurableSpace 
   have hjoint := hasLaw_cascadeRoot_subtreeData D hDm hD 𝔡 hDlaw
   rw [h𝔡 0, ← hσ] at hjoint
   exact identDistrib_cascadeMarkedSum_of_rootStep (hζ0 0) (hζ1 0) (nu 0) (rate 0) (hmu 0) ρ σ D
-    hDm hjoint g hg (Xf (r + 1)) (hXm _) V hVm h hhm (Xf 0 fun i => i.elim0) hΦlaw hVpos hVp hVf
+    hDm hjoint g hg (Xf (r + 1)) (hXm _) V hVm h hhm (Xf 0 fun i => i.elim0) hΦlaw hVpos hVf
     hint hrec hofVP
 
 /-- **Theorem 2.9 / equation (2.54), in distributional form.** In the vertex data model with

@@ -112,7 +112,7 @@ theorem identDistrib_map_replace {P : Measure Ω} [IsProbabilityMeasure P] (A : 
   have hpair : P.map (fun ω => (A ω, fun j => E j ω)) =
       (P.map A).prod (Measure.infinitePi fun _ : ι => ν) := by
     rw [(indepFun_iff_map_prod_eq_prod_map_map hA.aemeasurable hEvec.aemeasurable).1 hAE,
-      (HasLaw.infinitePi hEm hE hEl).map_eq]
+      (hE.hasLaw_infinitePi hEl hEvec.aemeasurable).map_eq]
   have hrep := Measure.map_prod_infinitePi_replace (P.map A) θ hθ ν ν Φ Ψ hΦ hΨ h
   have hpm : Measurable fun ω => (A ω, fun j => E j ω) := hA.prodMk hEvec
   have hm1 : Measurable fun p : 𝒜 × (ι → ℰ) => (p.1, fun j => Φ (θ p.1 j) (p.2 j)) :=

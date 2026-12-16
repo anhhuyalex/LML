@@ -142,7 +142,7 @@ theorem identDistrib_poissonDirichlet_gaussian_transform
   have htilt : poissonMarkTilt ζ τ = gaussianReal 0 1 :=
     poissonMarkTilt_gaussian ζ t
   have hid := identDistrib_poissonDirichlet_marked_transform hζ τ hτ
-    (hm ▸ zero_lt_one) (hm ▸ ENNReal.one_lt_top) ν r hBm hB hlaw hμ
+    (hm ▸ ENNReal.one_lt_top) ν r hBm hB hlaw hμ
     ν' r' hBm' hB' hlaw' (htilt ▸ hμ')
   have hscale : (1 : ℝ) ^ ζ⁻¹ = 1 := by simp
   simp only [hm, ENNReal.toReal_one, hscale, mul_one] at hid

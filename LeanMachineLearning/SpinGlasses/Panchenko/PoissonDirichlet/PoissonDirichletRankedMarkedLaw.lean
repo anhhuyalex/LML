@@ -218,13 +218,13 @@ theorem map_prod_tsum_active_eq_map_prod_tsum_ranked {ζ : ℝ} (hζ0 : 0 < ζ) 
 
 /-- **Theorem 2.6 for ranked atoms with i.i.d. marks, on the canonical space.** Under independent
 Poisson blocks (of the ζ-Poisson process) and an independent i.i.d. mark array with
-`0 < E X(Y)^ζ < ∞`, the law of `∑ uₙ X(Yₙ)` (ranked masses `uₙ`) is that of `c ∑ uₙ`,
+`X > 0` and `E X(Y)^ζ < ∞`, the law of `∑ uₙ X(Yₙ)` (ranked masses `uₙ`) is that of `c ∑ uₙ`,
 `c = (E X(Y)^ζ)^(1/ζ)`. -/
 theorem map_prod_tsum_ranked_marked_eq {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (nu : ℕ → Measure ℝ) [∀ k, IsProbabilityMeasure (nu k)] (rate : ℕ → ℝ≥0)
     (hmu : zetaPoissonMeasure ζ = Measure.sum fun k => (rate k : ℝ≥0∞) • nu k)
     (τ : Measure T) [IsProbabilityMeasure τ] {X : T → ℝ} (hX : Measurable X)
-    (hXpos : ∀ᵐ t ∂τ, 0 < X t) (hpos : 0 < ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ)
+    (hXpos : ∀ᵐ t ∂τ, 0 < X t)
     (hfin : ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ < ∞) :
     ((Measure.infinitePi fun k => Po(rate k).prod (Measure.infinitePi fun _ : ℕ => nu k)).prod
         (Measure.infinitePi fun _ : ℕ => τ)).map
@@ -242,7 +242,7 @@ theorem map_prod_tsum_ranked_marked_eq {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1
     simp only [Measure.prod_smul_left]
   have hmarked := identDistrib_marked_sum (P := Measure.infinitePi fun k =>
       Po(rate k).prod (Measure.infinitePi fun _ : ℕ => (nu k).prod τ)) hζ0 τ hX hXpos
-    hpos hfin (fun k => (nu k).prod τ) rate
+    hfin (fun k => (nu k).prod τ) rate
     (B := fun k (b : ℕ → ℕ × (ℕ → ℝ × T)) => b k) (fun k => measurable_pi_apply k)
     (iIndepFun_infinitePi (X := fun _ x => x) fun _ => measurable_id)
     (fun k => hasLaw_eval_infinitePi
@@ -304,7 +304,7 @@ theorem map_prod_tsum_ranked_marked_eq {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1
 
 /-- **Theorem 2.6 for ranked atoms with i.i.d. marks.** Let `uₙ` be the ranked atoms of
 independent ζ-Poisson blocks and `Yₙ` i.i.d. marks, independent of the blocks, with
-`0 < E X(Y)^ζ < ∞`. Then `∑ uₙ X(Yₙ)` has the law of `c ∑ uₙ`, `c = (E X(Y)^ζ)^(1/ζ)`. -/
+`X > 0` and `E X(Y)^ζ < ∞`. Then `∑ uₙ X(Yₙ)` has the law of `c ∑ uₙ`, `c = (E X(Y)^ζ)^(1/ζ)`. -/
 theorem identDistrib_ranked_marked_sum
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
@@ -316,7 +316,6 @@ theorem identDistrib_ranked_marked_sum
     (hY : iIndepFun Y P) (hYlaw : ∀ n, HasLaw (Y n) τ P)
     (hBY : IndepFun (fun ω k => B k ω) (fun ω n => Y n ω) P)
     {X : T → ℝ} (hX : Measurable X) (hXpos : ∀ᵐ t ∂τ, 0 < X t)
-    (hpos : 0 < ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ)
     (hfin : ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ < ∞) :
     IdentDistrib
       (fun ω => ∑' n, nthLargestAtom n (poissonCountingMeasure
@@ -326,14 +325,14 @@ theorem identDistrib_ranked_marked_sum
           (fun k => (B k ω).1) (fun k l => (B k ω).2 l))) P P := by
   have hBhm : Measurable fun ω k => B k ω := measurable_pi_iff.2 hBm
   have hYhm : Measurable fun ω n => Y n ω := measurable_pi_iff.2 hYm
-  have hBhat := HasLaw.infinitePi hBm hB hlaw
-  have hYhat := HasLaw.infinitePi hYm hY hYlaw
+  have hBhat := hB.hasLaw_infinitePi hlaw hBhm.aemeasurable
+  have hYhat := hY.hasLaw_infinitePi hYlaw hYhm.aemeasurable
   have hpair : P.map (fun ω => ((fun k => B k ω), (fun n => Y n ω))) =
       (Measure.infinitePi fun k => Po(rate k).prod (Measure.infinitePi fun _ : ℕ => nu k)).prod
         (Measure.infinitePi fun _ : ℕ => τ) := by
     rw [(indepFun_iff_map_prod_eq_prod_map_map hBhm.aemeasurable hYhm.aemeasurable).1 hBY,
       hBhat.map_eq, hYhat.map_eq]
-  have hcan := map_prod_tsum_ranked_marked_eq hζ0 hζ1 nu rate hmu τ hX hXpos hpos hfin
+  have hcan := map_prod_tsum_ranked_marked_eq hζ0 hζ1 nu rate hmu τ hX hXpos hfin
   have hS0m : Measurable fun ω => ENNReal.ofReal
       ((∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ).toReal ^ ζ⁻¹) *
         ∑' n, nthLargestAtom n (poissonCountingMeasure

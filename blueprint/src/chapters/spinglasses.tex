@@ -5318,8 +5318,8 @@ $A\cap\Pi$.
   \leanok
 \pansource{Theorem~2.5 (Existence Theorem)}
 Let $M$ be the counting measure of independent Poisson blocks with rates $r_n$ and sample laws $\nu_n$, and
-let $\mu=\sum_nr_n\nu_n$. Let $(A_i)_{i\in\kappa}$ be a finite family of pairwise disjoint measurable sets.
-Then the counts $M(A_i)$, $i\in\kappa$, are independent, and
+let $\mu=\sum_nr_n\nu_n$. Let $(A_i)_{i\in\kappa}$ be a finite or infinite family of pairwise disjoint
+measurable sets. Then the counts $M(A_i)$, $i\in\kappa$, are independent, and
 \[M(A_i)\sim\mathrm{Po}(\mu(A_i))\ \text{ if }\mu(A_i)<\infty,\qquad M(A_i)
 =\infty\ \text{ almost surely if }\mu(A_i)=\infty.\]
 \end{theorem}
@@ -5327,6 +5327,8 @@ Then the counts $M(A_i)$, $i\in\kappa$, are independent, and
 \begin{proof}
   \leanok
 \uses{lem:sg:poisson-thinning, lem:sg:poisson-sum}
+Independence of an infinite family means independence of its finite subfamilies, so let $\kappa$ be finite.
+
 \emph{Step 1 (one block).} Add the cell $A_0=S\setminus\bigcup_iA_i$ and let $c$ map a point to the index of
 its cell. By Lemma~\ref{lem:sg:poisson-thinning}, for every $n$ the counts
 \[Y_{n,i}=\#\{l<N_n:\ X_{nl}\in A_i\}\sim\mathrm{Po}(r_n\nu_n(A_i))\]
@@ -5821,14 +5823,14 @@ is not integrable at $0$.
         ProbabilityTheory.poissonCountingMeasure_apply_eq_encard_index,
         ProbabilityTheory.poissonCountingMeasure_apply_eq_top_or_natCast,
         ProbabilityTheory.exists_probabilityMeasure_family_sum_smul_eq,
-        ProbabilityTheory.exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite}
+        ProbabilityTheory.exists_probabilityMeasure_sum_smul_eq}
   \leanok
 \uses{thm:sg:poisson-blocks-exist}
 \begin{enumerate}
 \item Let $M$ be the counting measure with counts $N_n$ and points $X_{nl}$, and let $Q=\{q=(n,l):l<N_n\}$.
 Then $M=\sum_{q\in Q}\delta_{X_q}$. Hence $\int f\,dM=\sum_{q\in Q}f(X_q)$ for every measurable $f\ge0$, and
 $M(A)=\#\{q\in Q:X_q\in A\}\in\mathbb N\cup\{\infty\}$ for every measurable $A$.
-\item Let $\mu$ be a $\sigma$-finite measure on a nonempty space. Then $\mu=\sum_nr_n\nu_n$ with
+\item Let $\mu$ be an s-finite measure (a countable sum of finite measures) on a nonempty space. Then $\mu=\sum_nr_n\nu_n$ with
 $r_n\in[0,\infty)$ and probability measures $\nu_n$. So by Lemma~\ref{thm:sg:poisson-blocks-exist} there is
 a Poisson process with mean measure $\mu$.
 \end{enumerate}
@@ -6027,6 +6029,7 @@ If $0<\mathbb EX_+^\zeta<\infty$, then $\nu_\zeta$ is a probability measure.
 
 \begin{theorem}[Multiplication of the points by independent marks]\label{thm:sg:pd-marking}
   \lean{ProbabilityTheory.poissonMarkTilt_isProbability,
+        ProbabilityTheory.lintegral_ofReal_rpow_pos,
         ProbabilityTheory.zetaPoissonMeasure_prod_map_mul,
         ProbabilityTheory.zetaPoissonMeasure_prod_map_mul_normalized,
         ProbabilityTheory.poissonDirichlet_marked_transform,
@@ -6034,14 +6037,14 @@ If $0<\mathbb EX_+^\zeta<\infty$, then $\nu_\zeta$ is a probability measure.
   \leanok
 \pansource{Theorem~2.6, (2.18)--(2.19)}
 Let $\zeta>0$, let $\tau$ be the law of a pair $(X,Y)\in\mathbb R\times S$ with $X>0$ almost surely and
-$m=\mathbb EX^\zeta\in(0,\infty)$, let $\nu_\zeta$ be as in Definition~\ref{def:sg:pd-tilt}, and let
+$m=\mathbb EX^\zeta<\infty$ (then $m>0$, since $X>0$), let $\nu_\zeta$ be as in Definition~\ref{def:sg:pd-tilt}, and let
 $\Phi(u,(x,y))=(ux,y)$.
 \begin{enumerate}
 \item \emph{Mean measure.} The image of $\mu_\zeta\otimes\tau$ under $\Phi$ is
 $(m\mu_\zeta)\otimes\nu_\zeta$. Without any assumption on $\mathbb EX^\zeta$ it is
 $\mu_\zeta\otimes\widetilde\tau$ with $\widetilde\tau(D)=\mathbb E\,X^\zeta\mathbf 1\{Y\in D\}$.
-\item \emph{Counts.} Let $M$ be a Poisson process with mean measure $\mu_\zeta\otimes\tau$. For finitely
-many pairwise disjoint measurable sets $A_i$ of finite $(m\mu_\zeta)\otimes\nu_\zeta$ measure, the counts
+\item \emph{Counts.} Let $M$ be a Poisson process with mean measure $\mu_\zeta\otimes\tau$. For pairwise
+disjoint measurable sets $A_i$ of finite $(m\mu_\zeta)\otimes\nu_\zeta$ measure, the counts
 $\Phi_*M(A_i)$ are independent Poisson variables with these means.
 \item \emph{Law.} Let $M$ be as in (2), let $M'$ be a Poisson process with mean measure
 $\mu_\zeta\otimes\nu_\zeta$, possibly on a different probability space, and let $c=m^{1/\zeta}$. Then
@@ -6088,7 +6091,7 @@ the book, where $(X_n,Y_n)$ is the mark of the $n$-th largest point $u_n$. For t
 version with marks attached to ranks is Theorem~\ref{thm:sg:ranked-marking}.
 
 \emph{Hypotheses of the book that are not needed.} The theorem holds for every $\zeta>0$; $\zeta<1$ is used
-only where the points are summed. The condition $m>0$ in the Lean statement follows from $X>0$.
+only where the points are summed.
 \end{remark}
 
 \subsection{The logarithm of the total mass}\label{sec:sg:pd-logsum}
@@ -6107,7 +6110,7 @@ Let $\zeta>0$, let $M$ be a Poisson process with mean measure $\mu_\zeta$ and le
 $T=\int_{(0,\infty)}x\,dM(x)$.
 \begin{enumerate}
 \item $\mathbb P(T<s)\le s^\zeta$ for all $s>0$. Hence $T>0$ almost surely and
-$\mathbb E\big[T^{-\zeta/2}\mathbf 1\{T<\infty\}\big]<\infty$.
+$\mathbb E\big[T^{-a}\mathbf 1\{T<\infty\}\big]<\infty$ for every $0<a<\zeta$.
 \item If $\zeta<1$, then $\log T$ is integrable.
 \end{enumerate}
 \end{lemma}
@@ -6121,13 +6124,13 @@ $M((s,\infty))\sim\mathrm{Po}(s^{-\zeta})$. With $e^{-y}\le1/y$,
 \[\mathbb P(T<s)\le\mathbb P\big(M((s,\infty))=0\big)=\exp(-s^{-\zeta})\le s^\zeta .\]
 Letting $s\to0$ gives $T>0$ almost surely.
 
-\emph{Step 2 (a negative moment).} Let $a=\zeta/2$. By Step~1,
-$\mathbb P(T^{-a}>t)=\mathbb P(T<t^{-1/a})\le\min(1,t^{-2})$, so
-\[\mathbb E\,T^{-a}=\int_0^\infty\mathbb P(T^{-a}>t)\,dt\le1+\int_1^\infty t^{-2}\,dt<\infty .\]
+\emph{Step 2 (the negative moments).} Let $0<a<\zeta$. By Step~1,
+$\mathbb P(T^{-a}>t)=\mathbb P(T<t^{-1/a})\le\min(1,t^{-\zeta/a})$. Since $\zeta/a>1$,
+\[\mathbb E\,T^{-a}=\int_0^\infty\mathbb P(T^{-a}>t)\,dt\le1+\int_1^\infty t^{-\zeta/a}\,dt<\infty .\]
 
 \emph{Step 3 (the logarithm).} From $\log y\le y^a/a$ for $y=z$ and $y=1/z$ it follows that
 \[|\log z|\le\frac{z^a+z^{-a}}a,\qquad z>0.\]
-If $\zeta<1$, then $T<\infty$ almost surely and $T^a$ is integrable by Theorem~\ref{thm:sg:pd-moment}, and
+Take $a=\zeta/2$. If $\zeta<1$, then $T<\infty$ almost surely and $T^a$ is integrable by Theorem~\ref{thm:sg:pd-moment}, and
 $T^{-a}$ is integrable by Step~2.
 \end{proof}
 
@@ -6138,7 +6141,7 @@ $T^{-a}$ is integrable by Step~2.
   \leanok
 \pansource{Lemma~2.2, (2.21)}
 Let $0<\zeta<1$, let $\tau$ be a probability measure on a measurable space $S$ and let $X:S\to\mathbb R$ be
-measurable with $X>0$ $\tau$-almost surely and $\mathbb EX^\zeta=\int X^\zeta\,d\tau\in(0,\infty)$. Let $M$
+measurable with $X>0$ $\tau$-almost surely and $\mathbb EX^\zeta=\int X^\zeta\,d\tau<\infty$. Let $M$
 be a Poisson process with mean measure $\mu_\zeta\otimes\tau$ and let $M_0$ be a Poisson process with mean
 measure $\mu_\zeta$, possibly on a different probability space. Then
 \[\mathbb E\log\sum_{(u,s)\in M}u\,X(s)=\mathbb E\log\sum_{u\in M_0}u+\frac1\zeta\log\mathbb EX^\zeta,\]
@@ -6171,7 +6174,7 @@ $\zeta>0$.
   \leanok
 \pansource{(2.22)}
 Let $0<\zeta<1$, and let $X,Z$ be independent random variables with laws $\tau_X,\tau_Z$, with $X,Z>0$
-almost surely and $\mathbb EX^\zeta,\mathbb EZ^\zeta\in(0,\infty)$. Let $M$ be a Poisson process of points
+almost surely and $\mathbb EX^\zeta,\mathbb EZ^\zeta<\infty$. Let $M$ be a Poisson process of points
 $(u,(x,z))$ with mean measure $\mu_\zeta\otimes(\tau_X\otimes\tau_Z)$. Then
 \[\mathbb E\log\sum_{(u,(x,z))\in M}uxz=\mathbb E\log\sum_{(u,(x,z))\in M}uz+\frac1\zeta\log\mathbb EX^\zeta.\]
 \end{theorem}
@@ -7216,7 +7219,6 @@ independence statements used by the inductions on the depth.
         SpinGlasses.measurable_cascadeBlocksTotal,
         SpinGlasses.iIndepFun_cascadeVertexBlocks,
         SpinGlasses.cascadeSubtree_index_injective,
-        ProbabilityTheory.HasLaw.infinitePi,
         SpinGlasses.iIndepFun_cascadeSubtreeBlocks,
         SpinGlasses.iIndepFun_cascadeSubtreeArrays,
         SpinGlasses.iIndepFun_cascadeSubtreeTotals,

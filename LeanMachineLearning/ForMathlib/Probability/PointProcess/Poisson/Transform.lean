@@ -91,7 +91,7 @@ image intensity. No atomlessness assumption is needed when points are counted wi
 if one wants a *set* of points instead, atomlessness gives simplicity separately. -/
 theorem poissonProcess_map {Ω S T κ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace S] [MeasurableSpace T] {P : Measure Ω}
-    [IsProbabilityMeasure P] [Finite κ] (ν : ℕ → Measure S)
+    [IsProbabilityMeasure P] (ν : ℕ → Measure S)
     [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
     {B : ℕ → Ω → ℕ × (ℕ → S)} (hBm : ∀ n, Measurable (B n))
     (hB : iIndepFun B P)
@@ -137,7 +137,7 @@ The outer families of blocks are assumed independent, as are the blocks within e
 Then the sum of the counting measures has independent Poisson counts with the sum intensity. -/
 theorem poissonProcess_superposition {Ω S κ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace S] {P : Measure Ω} [IsProbabilityMeasure P]
-    [Finite κ] (ν : ℕ → ℕ → Measure S)
+    (ν : ℕ → ℕ → Measure S)
     [∀ m n, IsProbabilityMeasure (ν m n)] (r : ℕ → ℕ → ℝ≥0)
     {B : ℕ → ℕ → Ω → ℕ × (ℕ → S)}
     (hBm : ∀ m n, Measurable (B m n))
@@ -193,7 +193,7 @@ mark kernel, not merely an independent common mark distribution. The marked coun
 independent Poisson counts with intensity `(∑ₙ rₙ νₙ) ⊗ₘ K`. -/
 theorem poissonProcess_marking {Ω S T κ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace S] [MeasurableSpace T] {P : Measure Ω}
-    [IsProbabilityMeasure P] [Finite κ] (ν : ℕ → Measure S)
+    [IsProbabilityMeasure P] (ν : ℕ → Measure S)
     [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
     (K : Kernel S T) [IsMarkovKernel K]
     {B : ℕ → Ω → ℕ × (ℕ → S × T)}

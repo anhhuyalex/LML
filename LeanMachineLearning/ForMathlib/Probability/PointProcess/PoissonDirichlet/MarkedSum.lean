@@ -11,7 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDir
 # The law of a marked sum of a ζ-Poisson process
 
 Equality in law version of Lemma 2.2: if the points `uₙ` of a ζ-Poisson process are marked by
-i.i.d. positive `Xₙ` with `0 < E X^ζ < ∞`, then `∑ uₙ Xₙ` has the law of
+i.i.d. positive `Xₙ` with `E X^ζ < ∞`, then `∑ uₙ Xₙ` has the law of
 `c ∑ uₙ` with `c = (E X^ζ)^(1/ζ)`. This is the one-vertex law that Theorem 2.9 uses.
 -/
 
@@ -37,7 +37,7 @@ theorem identDistrib_marked_sum_tilt
     {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω']
     {P : Measure Ω} {Q : Measure Ω'} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {ζ : ℝ} (hζ0 : 0 < ζ) (τ : Measure (ℝ × S)) [IsProbabilityMeasure τ]
-    (hτ : ∀ᵐ p ∂τ, 0 < p.1) (hpos : 0 < ∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ)
+    (hτ : ∀ᵐ p ∂τ, 0 < p.1)
     (hfin : ∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ < ∞)
     (ν : ℕ → Measure (ℝ × (ℝ × S))) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
     {B : ℕ → Ω → ℕ × (ℕ → ℝ × (ℝ × S))} (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
@@ -55,8 +55,9 @@ theorem identDistrib_marked_sum_tilt
       (fun ω' => ENNReal.ofReal ((∫⁻ p, ENNReal.ofReal p.1 ^ ζ ∂τ).toReal ^ ζ⁻¹) *
         ∫⁻ x in Ioi 0, ENNReal.ofReal x ∂((poissonCountingMeasure
           (fun n => (B' n ω').1) (fun n l => (B' n ω').2 l)).map Prod.fst)) P Q := by
-  have hid := identDistrib_poissonDirichlet_marked_transform hζ0 τ hτ hpos hfin ν r hBm hB hlaw
+  have hid := identDistrib_poissonDirichlet_marked_transform hζ0 τ hτ hfin ν r hBm hB hlaw
     hμ ν' r' hBm' hB' hlaw' hμ'
+  have hpos := lintegral_ofReal_rpow_pos measurable_fst.aemeasurable hτ ζ
   set m : ℝ≥0∞ := ∫⁻ q, ENNReal.ofReal q.1 ^ ζ ∂τ with hm
   set c : ℝ := (m.toReal) ^ ζ⁻¹ with hc
   have hmpos : 0 < m.toReal := ENNReal.toReal_pos hpos.ne' hfin.ne
@@ -82,14 +83,13 @@ theorem identDistrib_marked_sum_tilt
 
 /-- **Theorem 2.6 for total masses.** Let `Π = {uₙ}` be a ζ-Poisson process marked by i.i.d.
 `t ~ τ` (blocks `B`, intensity `μ_ζ ⊗ τ`), and `X` a positive measurable function of the mark
-with `0 < E X^ζ < ∞`. Then `∑ uₙ X(tₙ)` has the law of `c ∑ uₙ'`, where `c = (E X^ζ)^(1/ζ)`
+with `E X^ζ < ∞`. Then `∑ uₙ X(tₙ)` has the law of `c ∑ uₙ'`, where `c = (E X^ζ)^(1/ζ)`
 and `uₙ'` is any construction of the ζ-Poisson process. -/
 theorem identDistrib_marked_sum
     {Ω Ω₀ T : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω₀] [MeasurableSpace T]
     {P : Measure Ω} {Q : Measure Ω₀} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {ζ : ℝ} (hζ0 : 0 < ζ) (τ : Measure T) [IsProbabilityMeasure τ]
     {X : T → ℝ} (hX : Measurable X) (hXpos : ∀ᵐ t ∂τ, 0 < X t)
-    (hpos : 0 < ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ)
     (hfin : ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ < ∞)
     (ν : ℕ → Measure (ℝ × T)) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
     {B : ℕ → Ω → ℕ × (ℕ → ℝ × T)} (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
@@ -106,6 +106,7 @@ theorem identDistrib_marked_sum
       (fun ω₀ => ENNReal.ofReal ((∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ).toReal ^ ζ⁻¹) *
         ∫⁻ y in Ioi 0, ENNReal.ofReal y ∂(poissonCountingMeasure
           (fun n => (B₀ n ω₀).1) (fun n l => (B₀ n ω₀).2 l))) P Q := by
+  have hpos := lintegral_ofReal_rpow_pos hX.aemeasurable hXpos ζ
   let g : T → ℝ × T := fun t => (X t, t)
   have hg : Measurable g := by fun_prop
   let f : ℝ × T → ℝ × (ℝ × T) := fun p => (p.1, g p.2)
@@ -124,13 +125,13 @@ theorem identDistrib_marked_sum
   have _ : IsProbabilityMeasure (poissonMarkTilt ζ (τ.map g)) :=
     poissonMarkTilt_isProbability (hmom ▸ hpos) (hmom ▸ hfin)
   have _ : Nonempty (ℝ × T) := ⟨(0, (nonempty_of_isProbabilityMeasure τ).some)⟩
-  obtain ⟨ν', r', hν', hμ'⟩ := exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite
+  obtain ⟨ν', r', hν', hμ'⟩ := exists_probabilityMeasure_sum_smul_eq
     ((zetaPoissonMeasure ζ).prod (poissonMarkTilt ζ (τ.map g)))
   obtain ⟨Q', hQ', hBm', hB', hlaw'⟩ := exists_poissonBlocks ν' r'
   have _ := hν'
   have key := identDistrib_marked_sum_tilt (P := P) (Q := Q') hζ0 (τ.map g)
     (ae_map_iff hg.aemeasurable (measurableSet_Ioi.preimage measurable_fst) |>.2 hXpos)
-    (hmom ▸ hpos) (hmom ▸ hfin) (fun n => (ν n).map f) r hCm hCi hClaw hμ1 ν' r' hBm' hB'
+    (hmom ▸ hfin) (fun n => (ν n).map f) r hCm hCi hClaw hμ1 ν' r' hBm' hB'
     hlaw' hμ'
   rw [hmom] at key
   have hL : ∀ ω, (poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)).map
@@ -158,7 +159,7 @@ theorem identDistrib_marked_sum
 
 /-- **Lemma 2.2 (Panchenko).** Let `Π = {uₙ}` be a ζ-Poisson process, marked by i.i.d. `t ~ τ`
 (blocks `B`, intensity `μ_ζ ⊗ τ`), and let `X` be a positive measurable function of the mark with
-`E X^ζ` positive and finite. Then
+`E X^ζ` finite. Then
 `E log ∑ uₙ Xₙ = E log ∑ uₙ + (1/ζ) log E X^ζ`,
 where the first sum is `∫ y dM` over the positive points of the pushforward under
 `(u, t) ↦ u X t`, and the second is the same functional of any construction `B₀` of the
@@ -169,7 +170,6 @@ theorem integral_log_marked_sum_eq
     {P : Measure Ω} {Q : Measure Ω₀} [IsProbabilityMeasure P] [IsProbabilityMeasure Q]
     {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (τ : Measure T) [IsProbabilityMeasure τ]
     {X : T → ℝ} (hX : Measurable X) (hXpos : ∀ᵐ t ∂τ, 0 < X t)
-    (hpos : 0 < ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ)
     (hfin : ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ < ∞)
     (ν : ℕ → Measure (ℝ × T)) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
     {B : ℕ → Ω → ℕ × (ℕ → ℝ × T)} (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
@@ -185,8 +185,9 @@ theorem integral_log_marked_sum_eq
       ∫ ω, Real.log (∫⁻ y in Ioi 0, ENNReal.ofReal y ∂(poissonCountingMeasure
         (fun n => (B₀ n ω).1) (fun n l => (B₀ n ω).2 l))).toReal ∂Q +
         ζ⁻¹ * Real.log (∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ).toReal := by
-  have hid := identDistrib_marked_sum hζ0 τ hX hXpos hpos hfin ν r hBm hB hlaw hμ ν₀ r₀ hBm₀ hB₀
+  have hid := identDistrib_marked_sum hζ0 τ hX hXpos hfin ν r hBm hB hlaw hμ ν₀ r₀ hBm₀ hB₀
     hlaw₀ hμ₀
+  have hpos := lintegral_ofReal_rpow_pos hX.aemeasurable hXpos ζ
   set m : ℝ≥0∞ := ∫⁻ t, ENNReal.ofReal (X t) ^ ζ ∂τ with hm
   set c : ℝ := (m.toReal) ^ ζ⁻¹ with hc
   have hmpos : 0 < m.toReal := ENNReal.toReal_pos hpos.ne' hfin.ne
@@ -231,7 +232,7 @@ theorem lintegral_prod_rpow_mul {X Y : Type*} [MeasurableSpace X] [MeasurableSpa
   rw [ENNReal.ofReal_mul hp, ENNReal.mul_rpow_of_nonneg _ _ hζ]
 
 /-- **Equation (2.22) (Panchenko).** Let `Π = {uₙ}` be a ζ-Poisson process marked by i.i.d. pairs
-`(Xₙ, Zₙ)` with independent positive coordinates (law `τX ⊗ τZ`, finite positive ζ-moments). Then
+`(Xₙ, Zₙ)` with independent positive coordinates (law `τX ⊗ τZ`, finite ζ-moments). Then
 `E log ∑ uₙ Xₙ Zₙ = E log ∑ uₙ Zₙ + (1/ζ) log E X^ζ`,
 where the sums are `∫ y dM` over the positive points of the pushforward of the marked
 counting measure under `(u, (x, z)) ↦ u x z`, respectively `(u, (x, z)) ↦ u z`. -/
@@ -240,8 +241,8 @@ theorem integral_log_marked_sum_mul_eq
     {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (τX τZ : Measure ℝ)
     [IsProbabilityMeasure τX] [IsProbabilityMeasure τZ]
     (hX : ∀ᵐ x ∂τX, 0 < x) (hZ : ∀ᵐ z ∂τZ, 0 < z)
-    (hXp : 0 < ∫⁻ x, ENNReal.ofReal x ^ ζ ∂τX) (hXf : ∫⁻ x, ENNReal.ofReal x ^ ζ ∂τX < ∞)
-    (hZp : 0 < ∫⁻ z, ENNReal.ofReal z ^ ζ ∂τZ) (hZf : ∫⁻ z, ENNReal.ofReal z ^ ζ ∂τZ < ∞)
+    (hXf : ∫⁻ x, ENNReal.ofReal x ^ ζ ∂τX < ∞)
+    (hZf : ∫⁻ z, ENNReal.ofReal z ^ ζ ∂τZ < ∞)
     (ν : ℕ → Measure (ℝ × (ℝ × ℝ))) [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0)
     {B : ℕ → Ω → ℕ × (ℕ → ℝ × (ℝ × ℝ))} (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
@@ -253,8 +254,9 @@ theorem integral_log_marked_sum_mul_eq
         (fun n => (B n ω).1) (fun n l => (B n ω).2 l)).map
           (fun p : ℝ × (ℝ × ℝ) => p.1 * p.2.2))).toReal ∂P +
         ζ⁻¹ * Real.log (∫⁻ x, ENNReal.ofReal x ^ ζ ∂τX).toReal := by
-  have _ : Nonempty ℝ := ⟨0⟩
-  obtain ⟨ν₀, r₀, hν₀, hμ₀⟩ := exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite
+  have hXp := lintegral_ofReal_rpow_pos (X := fun x => x) aemeasurable_id hX ζ
+  have hZp := lintegral_ofReal_rpow_pos (X := fun z => z) aemeasurable_id hZ ζ
+  obtain ⟨ν₀, r₀, hν₀, hμ₀⟩ := exists_probabilityMeasure_sum_smul_eq
     (zetaPoissonMeasure ζ)
   obtain ⟨Q, hQ, hBm₀, hB₀, hlaw₀⟩ := exists_poissonBlocks ν₀ r₀
   have _ := hν₀
@@ -271,12 +273,11 @@ theorem integral_log_marked_sum_mul_eq
   have h1 := integral_log_marked_sum_eq hζ0 hζ1 (τX.prod τZ)
     (X := fun q : ℝ × ℝ => q.1 * q.2) (by fun_prop) ((hfst.ae hX).and (hsnd.ae hZ)
       |>.mono fun q hq => mul_pos hq.1 hq.2)
-    (by rw [hmul]; exact ENNReal.mul_pos hXp.ne' hZp.ne')
     (by rw [hmul]; exact ENNReal.mul_lt_top hXf hZf)
     ν r hBm hB hlaw hμ ν₀ r₀ hBm₀ hB₀ hlaw₀ hμ₀
   have h2 := integral_log_marked_sum_eq hζ0 hζ1 (τX.prod τZ)
     (X := fun q : ℝ × ℝ => q.2) measurable_snd (hsnd.ae hZ)
-    (by rw [hmZ]; exact hZp) (by rw [hmZ]; exact hZf)
+    (by rw [hmZ]; exact hZf)
     ν r hBm hB hlaw hμ ν₀ r₀ hBm₀ hB₀ hlaw₀ hμ₀
   rw [hmul, ENNReal.toReal_mul, Real.log_mul (ENNReal.toReal_pos hXp.ne' hXf.ne).ne'
     (ENNReal.toReal_pos hZp.ne' hZf.ne).ne'] at h1

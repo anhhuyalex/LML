@@ -99,7 +99,8 @@ theorem hasLaw_cascadeChildBlockArray
   have hXm : ∀ vk, Measurable (X vk) := fun vk =>
     hBm ⟨vk.1.1 + 1, Fin.cons n vk.1.2⟩ vk.2
   have hXi : iIndepFun X P := iIndepFun_cascadeChildBlocks B hB n
-  exact HasLaw.infinitePi hXm hXi fun vk => hlaw ⟨vk.1.1 + 1, Fin.cons n vk.1.2⟩ vk.2
+  exact hXi.hasLaw_infinitePi (fun vk => hlaw ⟨vk.1.1 + 1, Fin.cons n vk.1.2⟩ vk.2)
+    (measurable_pi_iff.2 hXm).aemeasurable
 
 /-- The complete block arrays below distinct root children are independent.
 This is stronger than independence of the individual blocks: it permits applying

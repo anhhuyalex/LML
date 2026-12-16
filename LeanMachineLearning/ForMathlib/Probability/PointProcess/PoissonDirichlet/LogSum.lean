@@ -44,21 +44,20 @@ theorem measure_Ioi_lt_one_of_lintegral_lt {M : Measure ℝ} {s : ℝ}
 
 
 
-/-- **Negative moment from a polynomial lower tail.** If `ℙ(T < s) ≤ s ^ ζ` for all `s > 0`, then
-`T ^ (-ζ/2)` is integrable (with `T` read as `0` where it is infinite).  The measure need only be
-finite. -/
+/-- **Negative moments from a polynomial lower tail.** If `ℙ(T < s) ≤ s ^ ζ` for all `s > 0`, then
+`T ^ (-a)` is integrable for `0 < a < ζ` (with `T` read as `0` where it is infinite).  The measure
+need only be finite. -/
 theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ : ℝ} (hζ : 0 < ζ)
+    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ a : ℝ} (ha0 : 0 < a)
+    (haζ : a < ζ)
     (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ)) :
-    ∫⁻ ω, ENNReal.ofReal ((T ω).toReal ^ (-(ζ / 2))) ∂P < ∞ := by
-  set a : ℝ := ζ / 2 with ha
-  have ha0 : 0 < a := by positivity
+    ∫⁻ ω, ENNReal.ofReal ((T ω).toReal ^ (-a)) ∂P < ∞ := by
   have hf : Measurable fun ω => (T ω).toReal ^ (-a) := hT.ennreal_toReal.pow_const _
   rw [lintegral_eq_lintegral_meas_lt P (Filter.Eventually.of_forall fun ω =>
     Real.rpow_nonneg ENNReal.toReal_nonneg _) hf.aemeasurable]
-  -- the tail bound `ℙ(t < f) ≤ t ^ (-2)`
+  -- the tail bound `ℙ(t < f) ≤ t ^ (-ζ/a)`, whose exponent is below `-1`
   have hbound : ∀ t : ℝ, 0 < t →
-      P {ω | t < (T ω).toReal ^ (-a)} ≤ ENNReal.ofReal (t ^ (-2 : ℝ)) := by
+      P {ω | t < (T ω).toReal ^ (-a)} ≤ ENNReal.ofReal (t ^ (-(ζ / a))) := by
     intro t ht
     have hsub : {ω | t < (T ω).toReal ^ (-a)} ⊆
         {ω | T ω < ENNReal.ofReal (t ^ (-1 / a))} := by
@@ -77,12 +76,12 @@ theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω
     refine le_of_eq (congrArg ENNReal.ofReal ?_)
     rw [← Real.rpow_mul ht.le]
     congr 1
-    rw [ha]; field_simp
+    field_simp
   have hone : ∀ t : ℝ, P {ω | t < (T ω).toReal ^ (-a)} ≤ P univ := fun t =>
     measure_mono (subset_univ _)
   calc ∫⁻ t in Ioi (0 : ℝ), P {ω | t < (T ω).toReal ^ (-a)}
       ≤ (∫⁻ t in Ioc (0 : ℝ) 1, P univ) +
-          ∫⁻ t in Ioi (1 : ℝ), ENNReal.ofReal (t ^ (-2 : ℝ)) := by
+          ∫⁻ t in Ioi (1 : ℝ), ENNReal.ofReal (t ^ (-(ζ / a))) := by
         rw [← Ioc_union_Ioi_eq_Ioi zero_le_one, lintegral_union measurableSet_Ioi
           (Ioc_disjoint_Ioi le_rfl)]
         refine add_le_add (lintegral_mono fun t => hone t) ?_
@@ -91,27 +90,28 @@ theorem lintegral_ofReal_toReal_rpow_neg_lt_top {Ω : Type*} [MeasurableSpace Ω
     _ < ∞ := by
         refine ENNReal.add_lt_top.2 ⟨?_, ?_⟩
         · simp
-        · exact (integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1)
+        · exact (integrableOn_Ioi_rpow_of_lt (neg_lt_neg ((one_lt_div ha0).2 haζ))
             zero_lt_one).lintegral_lt_top
 
 /-- **Integrability of the logarithm of the total mass.** If `ℙ(T < s) ≤ s ^ ζ` for all `s > 0` and
-`T ^ (ζ/2)` is integrable, then `log T` is integrable.  The measure need only be finite. -/
+`T ^ a` is integrable for some `0 < a < ζ`, then `log T` is integrable.  The measure need only be
+finite. -/
 theorem integrable_log_toReal_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ : ℝ} (hζ : 0 < ζ)
+    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : Measurable T) {ζ a : ℝ} (ha0 : 0 < a)
+    (haζ : a < ζ)
     (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ))
-    (hpos : Integrable (fun ω => (T ω).toReal ^ (ζ / 2)) P) :
+    (hpos : Integrable (fun ω => (T ω).toReal ^ a) P) :
     Integrable (fun ω => Real.log (T ω).toReal) P := by
-  have ha : 0 < ζ / 2 := by positivity
-  have hneg : Integrable (fun ω => (T ω).toReal ^ (-(ζ / 2))) P := by
-    have hf : Measurable fun ω => (T ω).toReal ^ (-(ζ / 2)) := hT.ennreal_toReal.pow_const _
+  have hneg : Integrable (fun ω => (T ω).toReal ^ (-a)) P := by
+    have hf : Measurable fun ω => (T ω).toReal ^ (-a) := hT.ennreal_toReal.pow_const _
     exact (lintegral_ofReal_ne_top_iff_integrable hf.aestronglyMeasurable
       (Filter.Eventually.of_forall fun ω => Real.rpow_nonneg ENNReal.toReal_nonneg _)).1
-      (lintegral_ofReal_toReal_rpow_neg_lt_top hT hζ htail).ne
-  refine Integrable.mono' ((hpos.add hneg).div_const (ζ / 2))
+      (lintegral_ofReal_toReal_rpow_neg_lt_top hT ha0 haζ htail).ne
+  refine Integrable.mono' ((hpos.add hneg).div_const a)
     (Real.measurable_log.comp hT.ennreal_toReal).aestronglyMeasurable
     (Filter.Eventually.of_forall fun ω => ?_)
   rw [Real.norm_eq_abs]
-  exact Real.abs_log_le_rpow_add_rpow_neg ENNReal.toReal_nonneg ha
+  exact Real.abs_log_le_rpow_add_rpow_neg ENNReal.toReal_nonneg ha0
 
 section BlockModel
 
@@ -174,7 +174,8 @@ theorem integrable_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
   have hMm := measurable_poissonCountingMeasure_of_blocks hBm hM
   refine integrable_log_toReal_of_tail
     ((Measure.measurable_lintegral_restrict measurableSet_Ioi ENNReal.measurable_ofReal).comp
-      hMm) hζ0 (fun s hs => measure_lintegral_lt_le_of_blocks ν r hζ0 hBm hB hlaw hμ hM hs) ?_
+      hMm) (half_pos hζ0) (half_lt_self hζ0)
+    (fun s hs => measure_lintegral_lt_le_of_blocks ν r hζ0 hBm hB hlaw hμ hM hs) ?_
   exact (integral_poisson_sum_rpow_le_of_blocks ν r (half_pos hζ0) (by linarith) hζ1 hBm hlaw hμ
     hM).1
 

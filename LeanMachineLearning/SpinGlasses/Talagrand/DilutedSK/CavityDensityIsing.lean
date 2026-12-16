@@ -19,8 +19,8 @@ distance of two magnetization ratios is at most the `L¹` distance of the cavity
 (`SpinGlasses.abs_cavityRatio_sub_le_integral_abs_cavityDensity_sub`). Hence the Ising estimates of
 Lemma 6.4.3 are corollaries of the estimates of
 `DilutedSK/CavityDensityApproximation.lean` for general spins; the corollary for the full-disorder
-estimate `exists_integral_abs_tilted_sub_cavityRatio_le` is in `docs/review_snippets/` (it is not
-included here to avoid a duplicate of the proved statement).
+estimate, `exists_integral_abs_tilted_sub_cavityRatio_le`, is in
+`DilutedSK/RemovedSitesFullDisorderBound.lean`.
 -/
 
 @[expose] public section

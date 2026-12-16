@@ -82,8 +82,8 @@ theorem hasLaw_cascadeSubtreeData [IsProbabilityMeasure P]
     (𝔡 : ℕ → Measure 𝒟) (hDlaw : ∀ v, HasLaw (D v) (𝔡 v.1) P) (n : ℕ) :
     HasLaw (fun ω (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω)
       (Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1)) P :=
-  HasLaw.infinitePi (fun _ => hDm _) (hD.precomp (cascadeChildVertex_injective n))
-    fun _ => hDlaw _
+  (hD.precomp (cascadeChildVertex_injective n)).hasLaw_infinitePi (fun _ => hDlaw _)
+    (measurable_pi_iff.2 fun _ => hDm _).aemeasurable
 
 /-- Joint law of the root data and the vector of subtree data. -/
 theorem hasLaw_cascadeRoot_subtreeData [IsProbabilityMeasure P]
@@ -95,8 +95,8 @@ theorem hasLaw_cascadeRoot_subtreeData [IsProbabilityMeasure P]
         Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ => 𝔡 (v.1 + 1))) P := by
   have hSm : Measurable fun ω n (v : Σ p : ℕ, Fin p → ℕ) => D ⟨v.1 + 1, Fin.cons n v.2⟩ ω :=
     measurable_pi_iff.2 fun n => measurable_pi_iff.2 fun v => hDm _
-  have hS := HasLaw.infinitePi (fun n => measurable_pi_iff.2 fun v => hDm _)
-    (iIndepFun_cascadeSubtreeData D hDm hD) (fun n => hasLaw_cascadeSubtreeData D hDm hD 𝔡 hDlaw n)
+  have hS := (iIndepFun_cascadeSubtreeData D hDm hD).hasLaw_infinitePi
+    (fun n => hasLaw_cascadeSubtreeData D hDm hD 𝔡 hDlaw n) hSm.aemeasurable
   have hind := indepFun_cascadeRoot_subtreeData D hDm hD
   refine ⟨((hDm _).prodMk hSm).aemeasurable, ?_⟩
   rw [(indepFun_iff_map_prod_eq_prod_map_map (hDm _).aemeasurable hSm.aemeasurable).1 hind,

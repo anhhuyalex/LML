@@ -224,14 +224,9 @@ private lemma indicator_cell_count {κ : Type*} {A : κ → Set S}
   · simp [h, (cellOf_eq_some_iff hdisj _ i).2 h]
   · simp [h, mt (cellOf_eq_some_iff hdisj _ i).1 h]
 
-/-- **Existence theorem for Poisson processes (Panchenko, Theorem 2.5).** Let `B n = (Nₙ, (Xₙₗ)ₗ)`
-be independent random blocks with `Nₙ ~ Po(rₙ)` independent of the i.i.d. sequence
-`Xₙₗ ~ νₙ`, and let `M` be the counting measure of all the points `Xₙₗ`, `l < Nₙ`. Let
-`μ = ∑ₙ rₙ νₙ`. For pairwise disjoint measurable sets `A i`, the counts `M (A i)` are mutually
-independent, `M (A i) ~ Po(μ (A i))` if `μ (A i) < ∞`, and `M (A i) = ∞` almost surely if
-`μ (A i) = ∞`. -/
-theorem iIndepFun_hasLaw_poissonCountingMeasure_apply {Ω κ : Type*} [MeasurableSpace Ω]
-    {P : Measure Ω} [IsProbabilityMeasure P] [Finite κ] (ν : ℕ → Measure S)
+/-- The case of finitely many sets of `iIndepFun_hasLaw_poissonCountingMeasure_apply`. -/
+private theorem iIndepFun_hasLaw_poissonCountingMeasure_apply_of_finite {Ω κ : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] [Finite κ] (ν : ℕ → Measure S)
     [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → S)}
     (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
     (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
@@ -336,6 +331,30 @@ theorem iIndepFun_hasLaw_poissonCountingMeasure_apply {Ω κ : Type*} [Measurabl
       (Nat.cast : ℕ → ℝ≥0∞) (Po((μ (A i)).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞))
       Po((μ (A i)).toNNReal)).comp hKnat
   exact hcast.congr hae
+
+/-- **Existence theorem for Poisson processes (Panchenko, Theorem 2.5).** Let `B n = (Nₙ, (Xₙₗ)ₗ)`
+be independent random blocks with `Nₙ ~ Po(rₙ)` independent of the i.i.d. sequence
+`Xₙₗ ~ νₙ`, and let `M` be the counting measure of all the points `Xₙₗ`, `l < Nₙ`. Let
+`μ = ∑ₙ rₙ νₙ`. For pairwise disjoint measurable sets `A i`, the counts `M (A i)` are mutually
+independent, `M (A i) ~ Po(μ (A i))` if `μ (A i) < ∞`, and `M (A i) = ∞` almost surely if
+`μ (A i) = ∞`. The family of sets may be infinite. -/
+theorem iIndepFun_hasLaw_poissonCountingMeasure_apply {Ω κ : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} [IsProbabilityMeasure P] (ν : ℕ → Measure S)
+    [∀ n, IsProbabilityMeasure (ν n)] (r : ℕ → ℝ≥0) {B : ℕ → Ω → ℕ × (ℕ → S)}
+    (hBm : ∀ n, Measurable (B n)) (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    {μ : Measure S} (hμ : μ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
+    {M : Ω → Measure S}
+    (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l))
+    {A : κ → Set S} (hA : ∀ i, MeasurableSet (A i)) (hdisj : Pairwise (Function.onFun Disjoint A)) :
+    (∀ i, HasLaw (fun ω => M ω (A i)) (if μ (A i) = ∞ then Measure.dirac ∞ else
+      Po((μ (A i)).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)) P) ∧
+      iIndepFun (fun i ω => M ω (A i)) P :=
+  ⟨fun i => (iIndepFun_hasLaw_poissonCountingMeasure_apply_of_finite (κ := Unit) ν r hBm hB
+      hlaw hμ hM (fun _ => hA i) Subsingleton.pairwise).1 (),
+    iIndepFun_iff_finset.2 fun s => (iIndepFun_hasLaw_poissonCountingMeasure_apply_of_finite ν r
+      hBm hB hlaw hμ hM (A := fun i : s => A i) (fun i => hA i)
+      fun _ _ h => hdisj (Subtype.val_injective.ne h)).2⟩
 
 /-- Independent Poisson blocks exist: on the product space `ℕ → ℕ × (ℕ → S)` with the product of
 the laws `Po(rₙ) ⊗ νₙ^{⊗ℕ}`, the coordinate maps are measurable, independent, and have these

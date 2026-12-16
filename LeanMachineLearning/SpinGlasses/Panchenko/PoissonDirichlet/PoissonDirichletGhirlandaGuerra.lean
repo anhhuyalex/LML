@@ -131,7 +131,7 @@ theorem ghirlanda_guerra_poissonDirichlet_of_blocks_parameter
     linarith
   have hz00 : z 0 = ζ := by simp [z]
   choose nu rate hnu hmu using fun p =>
-    exists_probabilityMeasure_sum_smul_eq_of_sigmaFinite (zetaPoissonMeasure (z p))
+    exists_probabilityMeasure_sum_smul_eq (zetaPoissonMeasure (z p))
   let 𝔡 : ℕ → Measure ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → ℝ)) := fun p => (Measure.infinitePi fun k =>
     Po(rate p k).prod (Measure.infinitePi fun _ : ℕ => nu p k)).prod
       (Measure.infinitePi fun _ : ℕ => gaussianReal 0 1)

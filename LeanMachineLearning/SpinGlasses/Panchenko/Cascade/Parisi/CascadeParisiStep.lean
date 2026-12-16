@@ -99,7 +99,7 @@ theorem lintegral_prod_rpow_exp_mul {ζ : ℝ} (hζ : 0 ≤ ζ) (ρ : Measure Ξ
 /-- **The root step of Theorem 2.9.** Let the ranked masses `uₙ` of ζ-Poisson blocks be marked by
 i.i.d. labels `λₙ ~ ρ` and i.i.d. subtree data `sₙ ~ σ`. Suppose that for every label `θ` the
 subtree quantity `Φ(θ, s)` has the law of `exp (h θ) V(s)`, with `V` positive and
-`0 < E V^ζ < ∞`, and that `E exp (ζ h) = exp (ζ h₀)`. Then `∑ uₙ Φ(λₙ, sₙ)` has the law of
+`E V^ζ < ∞`, and that `E exp (ζ h) = exp (ζ h₀)`. Then `∑ uₙ Φ(λₙ, sₙ)` has the law of
 `exp h₀ ∑ uₙ V(sₙ)`. -/
 theorem map_root_sum_parisi {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (nu : ℕ → Measure ℝ) [∀ k, IsProbabilityMeasure (nu k)] (rate : ℕ → ℝ≥0)
@@ -108,7 +108,7 @@ theorem map_root_sum_parisi {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     (Φ : Ξ → S → ℝ≥0∞) (hΦ : Measurable (Function.uncurry Φ)) {V : S → ℝ} (hV : Measurable V)
     {h : Ξ → ℝ} (hh : Measurable h) (h₀ : ℝ)
     (hlaw : ∀ θ, σ.map (Φ θ) = σ.map (fun s => ENNReal.ofReal (Real.exp (h θ) * V s)))
-    (hVpos : ∀ᵐ s ∂σ, 0 < V s) (hVm : 0 < ∫⁻ s, ENNReal.ofReal (V s) ^ ζ ∂σ)
+    (hVpos : ∀ᵐ s ∂σ, 0 < V s)
     (hVf : ∫⁻ s, ENNReal.ofReal (V s) ^ ζ ∂σ < ∞)
     (hint : Integrable (fun θ => Real.exp (ζ * h θ)) ρ)
     (hh₀ : ∫ θ, Real.exp (ζ * h θ) ∂ρ = Real.exp (ζ * h₀)) :
@@ -143,11 +143,10 @@ theorem map_root_sum_parisi {ζ : ℝ} (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
   have hA := map_prod_tsum_ranked_marked_eq hζ0 hζ1 nu rate hmu (ρ.prod σ)
     (X := fun y : Ξ × S => Real.exp (h y.1) * V y.2)
     ((hh.comp measurable_fst).exp.mul (hV.comp measurable_snd)) hXpos
-    (by rw [hm1]; exact ENNReal.mul_pos (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne' hVm.ne')
     (by rw [hm1]; exact ENNReal.mul_lt_top ENNReal.ofReal_lt_top hVf)
   have hB := map_prod_tsum_ranked_marked_eq hζ0 hζ1 nu rate hmu (ρ.prod σ)
     (X := fun y : Ξ × S => V y.2) (hV.comp measurable_snd) hVpos'
-    (by rw [hmV]; exact hVm) (by rw [hmV]; exact hVf)
+    (by rw [hmV]; exact hVf)
   have hz3 : Measurable fun p : ((ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ)) × (ℕ → S) =>
       ((p.1.1, fun n => (p.1.2 n, p.2 n)) : (ℕ → ℕ × (ℕ → ℝ)) × (ℕ → Ξ × S)) :=
     (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun n =>

@@ -33,7 +33,7 @@ theorem hasLaw_indepFun_fst_snd_of_iIndepFun [IsProbabilityMeasure P] (D : V →
     HasLaw (fun ω v => (D v ω).1) (Measure.infinitePi μ) P ∧
     HasLaw (fun ω v => (D v ω).2) (Measure.infinitePi ν) P ∧
     IndepFun (fun ω v => (D v ω).1) (fun ω v => (D v ω).2) P := by
-  have hjoint := HasLaw.infinitePi hDm hD hlaw
+  have hjoint := hD.hasLaw_infinitePi hlaw (measurable_pi_iff.2 hDm).aemeasurable
   have hA : Measurable fun ω v => (D v ω).1 :=
     measurable_pi_iff.2 fun v => measurable_fst.comp (hDm v)
   have hB : Measurable fun ω v => (D v ω).2 :=
