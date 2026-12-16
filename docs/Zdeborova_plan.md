@@ -414,6 +414,15 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
    the finite-vector lemmas `abs_log_sum_mul_exp_sub_le(_sqrt)` are now corollaries through
    `Measure.count.withDensity`. The duplicate `Gibbs.abs_sum_mul_le` was removed in favour of
    `Weights.abs_sum_mul_le` (same statement over any ordered commutative ring).
+8b. Duplicate search after merging the remote branch (2026-12-15): the remote files
+   `CountWithDensity.lean` (`MeasureTheory.integral_count_withDensity_ofReal`, countable,
+   Banach-valued) and my finite-type integral formula were the same statement; mine is now a
+   three-line private specialization of the remote lemma (`PlugInLogMeanExp.lean`). Checked and
+   not duplicates: `LogSumExpSlope.lean` (slope bounds of `log ∑ exp (a H)`) against
+   `LogSumExpDeriv.lean` (derivative in the tilt); `Weights.abs_sum_mul_le` was already the single
+   copy of the bounded-average lemma. Open generalization: the private
+   `isProbabilityMeasure_count_withDensity_ofReal` holds for any countable type with a summable
+   weight family, no caller needs it.
 9. Hypothesis audit. Kept: `Measurable φ` in the independent-copy Efron--Stein (needed for the
    Fubini step); `0 < β` and `N ≠ 0` in the magnetization bound (`K = β N` degenerates otherwise);
    `NullSingletonClass μ` for the sign map (an atom at `0` breaks continuity of the population

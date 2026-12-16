@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Probability.Moments.Variance
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 
 /-!
 # Plugging the mean into a log-mean-exponential
@@ -200,20 +201,21 @@ end Measure
 
 section Finite
 
-/-- The weighted counting measure `∑ x, p x δ_x` on a finite type, as a measure with density. -/
-private lemma integral_count_withDensity_ofReal [MeasurableSpace α] [MeasurableSingletonClass α]
-    (hp0 : ∀ x, 0 ≤ p x) (f : α → ℝ) :
-    ∫ x, f x ∂(Measure.count.withDensity fun x => ENNReal.ofReal (p x)) = ∑ x, p x * f x := by
-  rw [integral_withDensity_eq_integral_toReal_smul (measurable_of_finite _)
-    (ae_of_all _ fun _ => ENNReal.ofReal_lt_top), integral_count]
-  simp [ENNReal.toReal_ofReal (hp0 _)]
-
 private lemma isProbabilityMeasure_count_withDensity_ofReal [MeasurableSpace α]
     [MeasurableSingletonClass α] (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 1) :
     IsProbabilityMeasure (Measure.count.withDensity fun x => ENNReal.ofReal (p x)) := by
   refine ⟨?_⟩
   rw [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, lintegral_count,
     tsum_fintype, ← ENNReal.ofReal_sum_of_nonneg fun x _ => hp0 x, hp1, ENNReal.ofReal_one]
+
+/-- Integration against the weighted counting measure `∑ x, p x δ_x` on a finite type is the
+weighted sum (`MeasureTheory.integral_count_withDensity_ofReal` for a finite type). -/
+private lemma integral_count_withDensity_ofReal' [MeasurableSpace α] [MeasurableSingletonClass α]
+    (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 1) (f : α → ℝ) :
+    ∫ x, f x ∂(Measure.count.withDensity fun x => ENNReal.ofReal (p x)) = ∑ x, p x * f x := by
+  have := isProbabilityMeasure_count_withDensity_ofReal hp0 hp1
+  rw [integral_count_withDensity_ofReal hp0 (Integrable.of_finite), tsum_fintype]
+  simp only [smul_eq_mul]
 
 /-- **Plugging the mean into a log-mean-exponential** (mean absolute deviation form). If `p` is a
 probability vector, `|t| ≤ K`, and `g` is `L`-Lipschitz on `[-K, K]`, then
@@ -228,7 +230,7 @@ theorem abs_log_sum_mul_exp_sub_le (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p x = 
   have := isProbabilityMeasure_count_withDensity_ofReal hp0 hp1
   have h := abs_log_integral_exp_sub_le (μ := Measure.count.withDensity fun x => ENNReal.ofReal
     (p x)) (t := t) (g := g) (measurable_of_finite _) (measurable_of_finite _) hL ht hg
-  simpa only [integral_count_withDensity_ofReal hp0] using h
+  simpa only [integral_count_withDensity_ofReal' hp0 hp1] using h
 
 /-- **Plugging the mean into a log-mean-exponential** (variance form). Under the assumptions of
 `abs_log_sum_mul_exp_sub_le`,
@@ -249,7 +251,7 @@ theorem abs_log_sum_mul_exp_sub_le_sqrt (hp0 : ∀ x, 0 ≤ p x) (hp1 : ∑ x, p
     MemLp.of_bound (measurable_of_finite _).aestronglyMeasurable K
       (ae_of_all _ fun ω => by simpa using ht ω)
   rw [variance_eq_sub hmem] at h
-  simpa only [Pi.pow_apply, integral_count_withDensity_ofReal hp0] using h
+  simpa only [Pi.pow_apply, integral_count_withDensity_ofReal' hp0 hp1] using h
 
 end Finite
 
