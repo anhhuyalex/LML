@@ -8,12 +8,15 @@ module
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Count
+public import Mathlib.Probability.Independence.InfinitePi
 
 /-! # Measure-preserving bijections; regrouping products and triples of coordinates
 
 * `measurePreserving_of_forall_measure_singleton_eq`: on countable discrete spaces, a bijection
   that matches point masses is measure preserving; `measurePreserving_count_equiv` is the case of
   counting measures.
+* `Measure.map_pi_comp_injective`, `measurePreserving_pi_comp_injective`: the marginal of a finite
+  product of probability measures along an injection of the index sets.
 -/
 
 @[expose] public section
@@ -141,43 +144,23 @@ theorem integral_pi_fin_two {α E : Type*} [MeasurableSpace α] [MeasurableSingl
     ∫ σ, g (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) = ∫ x, ∫ y, g x y ∂μ ∂μ :=
   integral_pi_fin_two_of_integrable μ Integrable.of_finite
 
-/-- **Marginal of an i.i.d. vector along an injection of the index set:** restricting a vector
-with the i.i.d. law `μ` indexed by `R'` to the coordinates `ρ r` (`ρ` injective) gives the i.i.d.
-law indexed by `R`. -/
+/-- **Marginal of a finite product of probability measures along an injection.** The laws of the
+coordinates may be different. -/
+theorem Measure.map_pi_comp_injective {ι α T : Type*} [Fintype ι] [Fintype α] [MeasurableSpace T]
+    (m : ι → Measure T) [∀ i, IsProbabilityMeasure (m i)] {f : α → ι}
+    (hf : Function.Injective f) :
+    (Measure.pi m).map (fun ω a => ω (f a)) = Measure.pi fun a : α => m (f a) := by
+  rw [← Measure.infinitePi_eq_pi, ← Measure.infinitePi_eq_pi]
+  exact Measure.map_infinitePi_infinitePi_of_inj (P := m) hf
+
+/-- The case of identical laws of `Measure.map_pi_comp_injective`: restricting an i.i.d. vector to
+some of its coordinates, or permuting the coordinates, preserves the product law. -/
 theorem measurePreserving_pi_comp_injective {R R' X : Type*} [Fintype R] [Fintype R']
     [MeasurableSpace X] (μ : Measure X) [IsProbabilityMeasure μ] {ρ : R → R'}
     (hρ : Function.Injective ρ) :
     MeasurePreserving (fun (τ : R' → X) (r : R) => τ (ρ r)) (Measure.pi fun _ : R' => μ)
-      (Measure.pi fun _ : R => μ) := by
-  classical
-  refine ⟨by fun_prop, ?_⟩
-  refine (Measure.pi_eq (μ := fun _ : R => μ)
-    (μ' := Measure.map _ (Measure.pi fun _ : R' => μ)) fun s hs => ?_).symm
-  rw [Measure.map_apply (by fun_prop) (MeasurableSet.univ_pi hs)]
-  have hpre : (fun (τ : R' → X) (r : R) => τ (ρ r)) ⁻¹' (Set.univ.pi s) =
-      Set.univ.pi (Function.extend ρ s (fun _ => Set.univ)) := by
-    ext τ
-    simp only [Set.mem_preimage, Set.mem_pi, Set.mem_univ, true_implies]
-    constructor
-    · intro h r'
-      by_cases hr : ∃ r, ρ r = r'
-      · obtain ⟨r, rfl⟩ := hr
-        rw [hρ.extend_apply]
-        exact h r
-      · rw [Function.extend_apply' _ _ _ hr]
-        trivial
-    · intro h r
-      have := h (ρ r)
-      rwa [hρ.extend_apply] at this
-  rw [hpre, Measure.pi_pi]
-  have hone : ∀ r' ∉ Finset.univ.image ρ,
-      μ (Function.extend ρ s (fun _ => Set.univ) r') = 1 := by
-    intro r' hr
-    rw [Function.extend_apply' _ _ _ (by simpa using hr)]
-    simp
-  rw [← Finset.prod_subset (Finset.subset_univ (Finset.univ.image ρ)) (fun x _ hx => hone x hx),
-    Finset.prod_image (fun a _ b _ h => hρ h)]
-  simp [hρ.extend_apply]
+      (Measure.pi fun _ : R => μ) :=
+  ⟨by fun_prop, Measure.map_pi_comp_injective (fun _ => μ) hρ⟩
 
 /-- **Permuting the inner index in every row of an iterated product measure preserves its law:**
 each row `k : ι` may carry its own coordinate measure `μ k`. -/

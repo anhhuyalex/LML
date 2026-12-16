@@ -67,6 +67,16 @@ theorem measurable_fin_cons_pair {l : ℕ} {α : Fin (l + 1) → Type*}
   | zero => simp only [Fin.cons_zero]; exact measurable_fst
   | succ j => simp only [Fin.cons_succ]; exact (measurable_pi_apply j).comp measurable_snd
 
+/-- Appending is jointly measurable, for dependent tuples. -/
+theorem measurable_fin_snoc_pair {l : ℕ} {α : Fin (l + 1) → Type*}
+    [∀ i, MeasurableSpace (α i)] :
+    Measurable fun p : (∀ i : Fin l, α i.castSucc) × α (Fin.last l) =>
+      (Fin.snoc p.1 p.2 : ∀ i, α i) := by
+  refine measurable_pi_iff.2 fun i => ?_
+  cases i using Fin.lastCases with
+  | last => simp only [Fin.snoc_last]; exact measurable_snd
+  | cast j => simp only [Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp measurable_fst
+
 /-- If `f i` is measurable for every `i` in a countable type, and the index `n x` depends on `x` in
 a measurable way, then `x ↦ f (n x) x` is measurable. -/
 theorem Measurable.apply_countable_index {α β ι : Type*} [MeasurableSpace α] [MeasurableSpace β]

@@ -159,7 +159,7 @@ theorem integral_mul_exp_cloud_pos_and_abs_le (hθm : Measurable (uncurry θ))
       |>.mul (measurable_exp.comp (Finset.measurable_sum _ fun k _ => ?_))).aestronglyMeasurable
     exact hθm.comp (f := fun ε : ℝ => (u k, (Fin.snoc (α := fun _ => ℝ)
       (fun l => y (some (k, l))) ε : Fin (q + 1) → ℝ))) (measurable_const.prodMk
-        (measurable_finSnoc_pair.comp (f := fun ε : ℝ =>
+        (measurable_fin_snoc_pair.comp (f := fun ε : ℝ =>
           ((fun l => y (some (k, l)), ε) : (Fin q → ℝ) × ℝ))
           (measurable_const.prodMk measurable_id)))
   · rw [hφ1, one_mul]; exact exp_pos _

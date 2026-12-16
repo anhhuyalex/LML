@@ -6,6 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.RankedPointsMarks
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw
 
@@ -36,7 +37,9 @@ i.i.d. marks.
   the total mass of the points at the root; its moments of order `a < ζ 0` are finite, so it is
   almost surely finite (Lemma 2.4).
 * `SpinGlasses.integral_log_tsum_cascade_mul`, `SpinGlasses.integral_log_tsum_cascade_exp`:
-  Theorem 2.9.
+  Theorem 2.9, for `Y l` and for `X l = log (Y l)`.
+* `SpinGlasses.ae_integrable_exp_parisi_recursion`: the functions `X l` are well defined if
+  `E exp (ζ (r - 1) X r) < ∞`.
 * `SpinGlasses.ae_prod_parisi_recursion`, `SpinGlasses.integral_log_tsum_cascade_prod`,
   `SpinGlasses.integral_log_tsum_cascade_exp_sum`: the recursion and Theorem 2.9 for finitely many
   independent families of labels, (2.59) and (2.60).
@@ -365,15 +368,67 @@ theorem ofReal_exp_eq_lintegral_rpow {μ : Measure T} [NeZero μ] {f : T → ℝ
   rw [← ofReal_integral_eq_lintegral_ofReal hf (.of_forall fun _ => (Real.exp_pos _).le),
     ENNReal.ofReal_rpow_of_pos hp, hx, Real.rpow_def_of_pos hp, mul_comm]
 
+/-- **The Parisi recursion is well defined** (Panchenko, after Eq. (2.51)). Let the functions `X l`
+satisfy the recursion `X l θ = (1 / ζ l) log ∫ exp (ζ l X (l + 1) (θ, ξ)) dτ l(ξ)`, and let `s` be
+at least as large as all the parameters. If `exp (s X r)` is integrable, then all integrals in the
+recursion are finite, for almost every `θ`, and `exp (s X l)` is integrable for every `l`. -/
+theorem ae_integrable_exp_parisi_recursion (hζ0 : ∀ p < r, 0 < ζ p) {s : ℝ}
+    (hs : ∀ p < r, ζ p ≤ s) {X : (l : ℕ) → (Fin l → T) → ℝ}
+    (hXr : AEMeasurable (X r) (Measure.pi fun i : Fin r => τ i))
+    (hXs : Integrable (fun θ => Real.exp (s * X r θ)) (Measure.pi fun i : Fin r => τ i))
+    (hX : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      X l θ = (ζ l)⁻¹ * Real.log (∫ ξ, Real.exp (ζ l * X (l + 1) (Fin.snoc θ ξ)) ∂τ l)) :
+    (∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Integrable (fun ξ => Real.exp (ζ l * X (l + 1) (Fin.snoc θ ξ))) (τ l)) ∧
+    ∀ l ≤ r, Integrable (fun θ => Real.exp (s * X l θ)) (Measure.pi fun i : Fin l => τ i) := by
+  -- the inner integrals for one step of the recursion
+  let μ (l : ℕ) : Measure (Fin l → T) := Measure.pi fun i : Fin l => τ i
+  have hstep (l : ℕ) (hl : l < r)
+      (h : Integrable (fun θ => Real.exp (s * X (l + 1) θ)) (μ (l + 1))) :
+      Integrable (fun p : (Fin l → T) × T => Real.exp (s * X (l + 1) (Fin.snoc p.1 p.2)))
+        ((Measure.pi fun i : Fin l => τ i).prod (τ l)) :=
+    (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i).integrable_comp_of_integrable h
+  have hint (l : ℕ) (hl : l < r)
+      (h : Integrable (fun θ => Real.exp (s * X (l + 1) θ)) (μ (l + 1))) :
+      ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+        Integrable (fun ξ => Real.exp (ζ l * X (l + 1) (Fin.snoc θ ξ))) (τ l) :=
+    (hstep l hl h).prod_right_ae.mono fun θ hθ =>
+      integrable_exp_mul_of_nonneg_of_le hθ (hζ0 l hl).le (hs l hl)
+  have hmain {l : ℕ} (hl : l ≤ r) : AEMeasurable (X l) (Measure.pi fun i : Fin l => τ i) ∧
+      Integrable (fun θ => Real.exp (s * X l θ)) (Measure.pi fun i : Fin l => τ i) := by
+    induction hl using Nat.decreasingInduction with
+    | self => exact ⟨hXr, hXs⟩
+    | of_succ l hl ih =>
+      have hm : AEMeasurable (X l) (Measure.pi fun i : Fin l => τ i) := by
+        have h := ih.1.comp_quasiMeasurePreserving
+          (measurePreserving_finSnoc fun i : Fin (l + 1) => τ i).quasiMeasurePreserving
+        have h' := (h.const_mul (ζ l)).exp.aestronglyMeasurable.integral_prod_right'
+        exact ((Real.measurable_log.comp_aemeasurable h'.aemeasurable).const_mul _).congr
+            ((hX l hl).mono fun _ h => h.symm)
+      refine ⟨hm, (hstep l hl ih.2).integral_prod_left.mono'
+        (hm.const_mul s).exp.aestronglyMeasurable ?_⟩
+      filter_upwards [hX l hl, hint l hl ih.2, (hstep l hl ih.2).prod_right_ae] with θ h1 h2 h3
+      have hs0 := (hζ0 l hl).trans_le (hs l hl)
+      -- Lyapunov monotonicity of `t ↦ t⁻¹ log ∫ exp (t f)`
+      have h4 := monotoneOn_inv_mul_cgf_sub_log_real (μ := τ l) (fun ξ => X (l + 1) (Fin.snoc θ ξ))
+        ⟨h2, (hζ0 l hl).ne'⟩ ⟨h3, hs0.ne'⟩ (hs l hl)
+      simp only [probReal_univ, Real.log_one, sub_zero] at h4
+      have h5 : X l θ ≤ s⁻¹ * Real.log (∫ ξ, Real.exp (s * X (l + 1) (Fin.snoc θ ξ)) ∂τ l) :=
+        h1.trans_le h4
+      rw [Real.norm_of_nonneg (Real.exp_pos _).le, ← Real.exp_log (integral_exp_pos h3)]
+      exact Real.exp_le_exp.2 ((le_inv_mul_iff₀ hs0).1 h5)
+  exact ⟨fun l hl => hint l hl (hmain hl).2, fun l hl => (hmain hl).2⟩
+
 /-- **Theorem 2.9 (Panchenko).** Let `v α` be the normalized weights of a Ruelle cascade of depth
 `r` whose vertices have children with independent labels, with the law `τ p` at level `p`. Let `X r`
-be a measurable function of the labels on the path to a leaf, and let the functions `X l` satisfy
-the recursion `X l θ = (1 / ζ l) log ∫ exp (ζ l X (l + 1) (θ, ξ)) dτ l(ξ)`, with finite integrals,
-for almost every `θ` and all `l < r`. Then `E log ∑ α, v α exp X r(labels of α) = X 0`. -/
+be a measurable function of the labels on the path to a leaf with `E exp (ζ (r - 1) X r) < ∞`, and
+let the functions `X l` satisfy the recursion
+`X l θ = (1 / ζ l) log ∫ exp (ζ l X (l + 1) (θ, ξ)) dτ l(ξ)` for almost every `θ` and all `l < r`.
+Then `E log ∑ α, v α exp X r(labels of α) = X 0`. The moment condition only ensures that the
+integrals in the recursion are finite; `integral_log_tsum_cascade_mul` does not need it. -/
 theorem integral_log_tsum_cascade_exp (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) {X : (l : ℕ) → (Fin l → T) → ℝ} (hXr : Measurable (X r))
-    (hXint : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
-      Integrable (fun ξ => Real.exp (ζ l * X (l + 1) (Fin.snoc θ ξ))) (τ l))
+    (hXs : Integrable (fun θ => Real.exp (ζ (r - 1) * X r θ)) (Measure.pi fun i : Fin r => τ i))
     (hX : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
       X l θ = (ζ l)⁻¹ * Real.log (∫ ξ, Real.exp (ζ l * X (l + 1) (Fin.snoc θ ξ)) ∂τ l))
     (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(τ)) P) :
@@ -386,7 +441,9 @@ theorem integral_log_tsum_cascade_exp (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p
   have hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i, ENNReal.ofReal (Real.exp (X l θ)) =
       (∫⁻ ξ, ENNReal.ofReal (Real.exp (X (l + 1) (Fin.snoc θ ξ))) ^ ζ l ∂τ l) ^ (ζ l)⁻¹ := by
     intro l hl
-    filter_upwards [hXint l hl, hX l hl] with θ h1 h2
+    filter_upwards [(ae_integrable_exp_parisi_recursion hζ0 (fun p hp => hmono.monotoneOn hp
+      (Nat.sub_lt (by lia) one_pos : r - 1 < r) (by lia)) hXr.aemeasurable hXs hX).1 l hl,
+      hX l hl] with θ h1 h2
     exact ofReal_exp_eq_lintegral_rpow h1 h2
   have hmain := integral_log_tsum_cascade_mul hζ0 hζ1 hmono
     (Y := fun l θ => ENNReal.ofReal (Real.exp (X l θ))) (by fun_prop) hY
@@ -467,8 +524,8 @@ and the same function, the right side is `N X 0`. -/
 theorem integral_log_tsum_cascade_exp_sum (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) {X : (k : K) → (l : ℕ) → (Fin l → T k) → ℝ}
     (hXr : ∀ k, Measurable (X k r))
-    (hXint : ∀ k, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
-      Integrable (fun ξ => Real.exp (ζ l * X k (l + 1) (Fin.snoc θ ξ))) (τ l k))
+    (hXs : ∀ k, Integrable (fun θ => Real.exp (ζ (r - 1) * X k r θ))
+      (Measure.pi fun i : Fin r => τ i k))
     (hX : ∀ k, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i k,
       X k l θ = (ζ l)⁻¹ * Real.log (∫ ξ, Real.exp (ζ l * X k (l + 1) (Fin.snoc θ ξ)) ∂τ l k))
     (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(fun p => Measure.pi (τ p))) P) :
@@ -482,7 +539,9 @@ theorem integral_log_tsum_cascade_exp_sum (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : �
   have hmain := integral_log_tsum_cascade_prod hζ0 hζ1 hmono
     (Y := fun k l θ => ENNReal.ofReal (Real.exp (X k l θ))) (fun k => by fun_prop)
     (fun k l hl => by
-      filter_upwards [hXint k l hl, hX k l hl] with θ h1 h2
+      filter_upwards [(ae_integrable_exp_parisi_recursion hζ0 (fun p hp => hmono.monotoneOn hp
+        (Nat.sub_lt (by lia) one_pos : r - 1 < r) (by lia)) (hXr k).aemeasurable (hXs k) (hX k)).1
+        l hl, hX k l hl] with θ h1 h2
       exact ofReal_exp_eq_lintegral_rpow h1 h2)
     (fun k => (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne') (fun k => ENNReal.ofReal_ne_top) h
   simpa only [ENNReal.toReal_ofReal (Real.exp_pos _).le, Real.log_exp, Real.exp_sum,

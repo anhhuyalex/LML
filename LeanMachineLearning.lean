@@ -212,7 +212,6 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectatio
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.BorelSpace.MeasurableOfDist
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCompInjective
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCoordinateMaps
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiDiagonal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiFinConsSnoc

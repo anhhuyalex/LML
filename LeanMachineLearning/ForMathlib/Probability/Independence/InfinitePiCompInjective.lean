@@ -5,22 +5,19 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Dynamics.Ergodic.MeasurePreserving
 public import Mathlib.Probability.Independence.InfinitePi
 
 /-!
-# Relabelling the coordinates of a product measure along an injection
+# Relabelling the coordinates of an i.i.d. family along a random injection
 
-Restricting `Measure.pi m` along an injective reindexing `f : α → ι` gives the product of the
-measures `m ∘ f`. Mathlib has the statement for infinite products,
-`MeasureTheory.Measure.map_infinitePi_infinitePi_of_inj`, from which this one is deduced. (The
-marginal of an infinite product on finitely many coordinates is
-`measurePreserving_restrict_infinitePi` in `ExchangeableMixture.lean`.)
-
-The injection may be random: `measurePreserving_prodMk_comp_infinitePi` says that an i.i.d. family,
-relabelled along a random injection that is independent of it, is again i.i.d. with the same law,
-and is again independent of the injection.
+An i.i.d. family, relabelled along a random injection that is independent of it, is again i.i.d.
+with the same law, and is again independent of the injection
+(`MeasureTheory.Measure.measurePreserving_prodMk_comp_infinitePi`). For a fixed injection this is
+Mathlib's `MeasureTheory.Measure.map_infinitePi_infinitePi_of_inj`, and for finite products
+`MeasureTheory.Measure.map_pi_comp_injective`.
 -/
 
 @[expose] public section
@@ -28,15 +25,6 @@ and is again independent of the injection.
 open MeasureTheory
 
 namespace MeasureTheory.Measure
-
-variable {ι α T : Type*} [MeasurableSpace T]
-
-/-- **Marginal of a finite product measure along an injection.** -/
-theorem map_pi_comp_injective [Fintype ι] [Fintype α] (m : ι → Measure T)
-    [∀ i, IsProbabilityMeasure (m i)] {f : α → ι} (hf : Function.Injective f) :
-    (Measure.pi m).map (fun ω a => ω (f a)) = Measure.pi fun a : α => m (f a) := by
-  rw [← infinitePi_eq_pi, ← infinitePi_eq_pi]
-  exact map_infinitePi_infinitePi_of_inj (P := m) hf
 
 /-- **An i.i.d. family relabelled by an independent random injection.**  Let `ω` have law `μ`, let
 `w` be an i.i.d. family with one-coordinate law `τ`, independent of `ω`, and let `f ω` be almost

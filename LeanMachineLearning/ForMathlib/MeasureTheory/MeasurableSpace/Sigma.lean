@@ -5,6 +5,7 @@ Authors: Rémy Degenne
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.MeasureTheory.MeasurableSpace.Embedding
 public import Mathlib.MeasureTheory.Measure.Map
 
@@ -62,8 +63,8 @@ measurable singletons and each `f i` is measurable. -/
 lemma Measurable.sigmaMk [Countable α] [MeasurableSpace α] [MeasurableSingletonClass α]
     {n : γ → α} (hn : Measurable n) {f : (a : α) → γ → β a} (hf : ∀ a, Measurable (f a)) :
     Measurable fun x ↦ (⟨n x, f (n x) x⟩ : Σ a, β a) :=
-  (measurable_from_prod_countable_left (f := fun p : γ × α ↦ (⟨p.2, f p.2 p.1⟩ : Σ a, β a))
-    fun a ↦ (measurable_sigmaMk a).comp (hf a)).comp (measurable_id.prodMk hn)
+  Measurable.apply_countable_index (f := fun a x ↦ (⟨a, f a x⟩ : Σ a, β a))
+    (fun a ↦ (measurable_sigmaMk a).comp (hf a)) hn
 
 /-- `Sigma.mk a` is a measurable embedding. -/
 lemma measurableEmbedding_sigmaMk (a : α) :

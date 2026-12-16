@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSq
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import Mathlib.MeasureTheory.Constructions.Pi
@@ -132,13 +133,7 @@ Gaussians. -/
 theorem map_dotProduct_pi_gaussianReal (a : K → ℝ) :
     Measure.map (fun ξ : K → ℝ => a ⬝ᵥ ξ) (Measure.pi fun _ : K => gaussianReal 0 1) =
       gaussianReal 0 (a ⬝ᵥ a).toNNReal := by
-  have hG : HasGaussianLaw (fun ξ : K → ℝ => a ⬝ᵥ ξ) (Measure.pi fun _ : K => gaussianReal 0 1) :=
-    HasGaussianLaw.eval (X := fun (_ : Unit) (ξ : K → ℝ) => a ⬝ᵥ ξ)
-      (hasGaussianLaw_dotProduct_family (A := Unit) fun _ => a) ()
-  have hv : Var[fun ξ : K → ℝ => a ⬝ᵥ ξ; Measure.pi fun _ : K => gaussianReal 0 1] = a ⬝ᵥ a := by
-    rw [variance_of_integral_eq_zero hG.aemeasurable (integral_dotProduct_pi_gaussianReal a)]
-    simpa [sq] using integral_dotProduct_mul_dotProduct_pi_gaussianReal a a
-  rw [hG.map_eq_gaussianReal, integral_dotProduct_pi_gaussianReal, hv]
+  simpa only [dotProduct, ← sq] using map_pi_gaussianReal_sum_mul a
 
 /-- A unit vector paired with i.i.d. standard Gaussians is a standard Gaussian. -/
 theorem map_dotProduct_pi_gaussianReal_of_dotProduct_self {a : K → ℝ} (ha : a ⬝ᵥ a = 1) :

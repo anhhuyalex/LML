@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCost
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ProductApproximation
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiCompInjective
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostLipschitzOn
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeAverageLipschitz
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogRatio
@@ -61,11 +61,11 @@ theorem integral_diag_clause_eq (θ : T → (Fin p → ℤˣ) → ℝ)
     map_tilted_dilutedEnergy_eq_spinLaw p ω k
   simp only [h2]
   have : ∀ k, IsProbabilityMeasure (spinLaw[Y k]) := fun k => isProbabilityMeasure_spinLaw (hY1 k)
-  have hmp := measurePreserving_pi_comp_injective_of_ne (fun k => spinLaw[Y k]) e.injective
+  have hmp := Measure.map_pi_comp_injective (fun k => spinLaw[Y k]) e.injective
   have h3 : ∫ s, g s ∂Measure.pi (fun ℓ => spinLaw[Y (e ℓ)]) =
       ∫ ρ : ι → ℤˣ, g (fun ℓ => ρ (e ℓ)) ∂Measure.pi (fun k => spinLaw[Y k]) := by
-    rw [← hmp.map_eq]
-    exact integral_map (μ := Measure.pi fun k => spinLaw[Y k]) hmp.measurable.aemeasurable
+    rw [← hmp]
+    exact integral_map (μ := Measure.pi fun k => spinLaw[Y k]) (by fun_prop)
       (measurable_of_finite g).aestronglyMeasurable
   rw [← h3, integral_pi_spinLaw (fun ℓ => hY1 (e ℓ))]
 

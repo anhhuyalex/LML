@@ -349,6 +349,29 @@ theorem integral_log_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX :
   rw [integral_add hlog (integrable_const _)]
   simp
 
+/-- **Removing one of two independent factors** (Panchenko, Eq. (2.22)). If `X(Y)` and `Z(Y)` are
+independent, with `0 < E X(Y) ^ ζ < ∞` and `0 < E Z(Y) ^ ζ < ∞`, then
+`E log ∑ uₙ X(Yₙ) Z(Yₙ) = E log ∑ uₙ Z(Yₙ) + (1 / ζ) log E X(Y) ^ ζ`. -/
+theorem integral_log_tsum_ranked_mul_marks_mul (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Measurable X)
+    {Z : T → ℝ≥0∞} (hZ : Measurable Z) (hXZ : IndepFun X Z τ) (hX0 : ∫⁻ t, X t ^ ζ ∂τ ≠ 0)
+    (hXt : ∫⁻ t, X t ^ ζ ∂τ ≠ ∞) (hZ0 : ∫⁻ t, Z t ^ ζ ∂τ ≠ 0) (hZt : ∫⁻ t, Z t ^ ζ ∂τ ≠ ∞)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P) :
+    ∫ ω, Real.log (∑' n, u ω n * (X (Y ω n) * Z (Y ω n))).toReal ∂P =
+      ∫ ω, Real.log (∑' n, u ω n * Z (Y ω n)).toReal ∂P +
+        ζ⁻¹ * Real.log (∫⁻ t, X t ^ ζ ∂τ).toReal := by
+  have hmul : ∫⁻ t, (X t * Z t) ^ ζ ∂τ = (∫⁻ t, X t ^ ζ ∂τ) * ∫⁻ t, Z t ^ ζ ∂τ := by
+    simp only [ENNReal.mul_rpow_of_nonneg _ _ hζ0.le]
+    exact lintegral_mul_eq_lintegral_mul_lintegral_of_indepFun (by fun_prop) (by fun_prop)
+      (hXZ.comp (φ := (· ^ ζ)) (ψ := (· ^ ζ)) (by fun_prop) (by fun_prop))
+  rw [(integral_log_tsum_ranked_mul_marks (X := fun t => X t * Z t) hζ0 hζ1 (by fun_prop)
+      (hmul ▸ mul_ne_zero hX0 hZ0)
+      (hmul ▸ ENNReal.mul_ne_top hXt hZt) h).2,
+    (integral_log_tsum_ranked_mul_marks hζ0 hζ1 hZ hZ0 hZt h).2]
+  rw [hmul, ENNReal.toReal_mul, Real.log_mul (ENNReal.toReal_ne_zero.2 ⟨hX0, hXt⟩)
+    (ENNReal.toReal_ne_zero.2 ⟨hZ0, hZt⟩)]
+  ring
+
 /-! ### Powers of the points -/
 
 /-- Powers of the points of the Poisson process with intensity `ζ x ^ (-1 - ζ) dx`. -/

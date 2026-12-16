@@ -8193,13 +8193,13 @@ Theorem~\ref{thm:sg-tal:gaussian-class-reference} gives the Gaussian reference.
 
 \begin{theorem}[Exact integration of replicas not shared with the other factors]
 \label{thm:sg-tal:replica-integrate-out}
-\lean{MeasureTheory.integral_pi_integrate_out_coordinate, MeasureTheory.integral_pi_integrate_out_replica_of_integrable, MeasureTheory.integral_pi_integrate_out_replica, MeasureTheory.integral_pi_overlap_pendant_inner, MeasureTheory.integral_pi_overlap_block_inner, MeasureTheory.integral_pi_prod_overlap_blocks_inner, MeasureTheory.integral_pi_prod_overlap_blocks, MeasureTheory.integral_pi_centered_replica_inner, MeasureTheory.integral_pi_blocks_untouched_inner, MeasureTheory.integral_pi_blocks_one_touched_inner, MeasureTheory.integral_pi_blocks_same_inner, MeasureTheory.integral_pi_blocks_two_touched_inner, MeasureTheory.integral_pi_two_replica_orthogonality_inner, MeasureTheory.integral_pi_two_replica_overlap_moments_inner}
+\lean{MeasureTheory.integral_pi_integrate_out_coordinate, MeasureTheory.lintegral_pi_integrate_out_coordinate, MeasureTheory.integral_pi_overlap_pendant_inner, MeasureTheory.integral_pi_overlap_block_inner, MeasureTheory.integral_pi_prod_overlap_blocks_inner, MeasureTheory.integral_pi_prod_overlap_blocks, MeasureTheory.integral_pi_centered_replica_inner, MeasureTheory.integral_pi_blocks_untouched_inner, MeasureTheory.integral_pi_blocks_one_touched_inner, MeasureTheory.integral_pi_blocks_same_inner, MeasureTheory.integral_pi_blocks_two_touched_inner, MeasureTheory.integral_pi_two_replica_orthogonality_inner, MeasureTheory.integral_pi_two_replica_overlap_moments_inner}
 \leanok
 \talsource{Section~1.10, the computation after Eq.~(1.328)}
 (Integrating out a coordinate.) Let $\rho=(\rho_r)_{r\in R}$ have independent coordinates, $\rho_r\sim\mu_r$
 (probability measures on arbitrary spaces, $R$ finite), and let $\Phi(\rho,t)$ take values in a real normed space
 and not depend on $\rho_d$. If $\rho\mapsto\Phi(\rho,\rho_d)$ is integrable then
-$\mathbb E\,\Phi(\rho,\rho_d)=\mathbb E\int\Phi(\rho,t)\,d\mu_d(t)$.
+$\mathbb E\,\Phi(\rho,\rho_d)=\mathbb E\int\Phi(\rho,t)\,d\mu_d(t)$. The same holds for measurable $\Phi$ with values in $[0,\infty]$, without integrability.
 
 (Overlaps.) Now let all $\mu_r=\mu$, let $H$ be a real Hilbert space, $v:\alpha\to H$ measurable and bounded
 $\mu$-a.e., $b=\int v\,d\mu$, $c,q\in\mathbb R$, $R_{xy}=c\,\langle v(\rho_x),v(\rho_y)\rangle$ and

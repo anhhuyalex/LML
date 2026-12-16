@@ -5075,7 +5075,7 @@ and the book omits; the constant is then uniform in $\gamma\le\gamma_0$ because 
 
 \begin{theorem}[Lemma 6.4.12 (6.112), clause form, given Theorem 6.4.1 for $p$ sites]\label{thm:sg-tal:pressure-lemma-6412}
   \lean{MeasureTheory.enorm_integral_sub_le_transportCost_of_lipschitzOn,
-    MeasureTheory.measurePreserving_pi_comp_injective_of_ne, sum_prod_mul_mem_Icc, abs_sum_prod_mul_sub_le,
+    MeasureTheory.Measure.map_pi_comp_injective, sum_prod_mul_mem_Icc, abs_sum_prod_mul_sub_le,
     MeasureTheory.integral_tilted_pi_uniformOn_eq_sum, MeasureTheory.integral_mem_Icc_exp_of_bounds,
     MeasureTheory.abs_log_integral_le_of_bounds, SpinGlasses.integral_diag_clause_eq,
     SpinGlasses.integral_abs_clause_gibbs_sub_diag_le,
@@ -6258,7 +6258,7 @@ By the cavity formula for the glued disorder (\texttt{integral\_dilutedGibbs\_gl
 \end{remark}
 
 \begin{lemma}[The cloud of the cavity spin and the rare event, (6.210)--(6.214)]\label{lem:sg-tal:convex-cavity-cloud}
-  \lean{SpinGlasses.measurable_finSnoc_pair, SpinGlasses.comp_orderEmbOfFin_eq_snoc_of_le,
+  \lean{MeasureTheory.measurable_fin_snoc_pair, SpinGlasses.comp_orderEmbOfFin_eq_snoc_of_le,
     SpinGlasses.dilutedEnergy_cloud_eq_sum_active, SpinGlasses.orderEmbOfFin_castSucc_ne_of_le,
     SpinGlasses.exists_cloud_sites, SpinGlasses.integral_mul_exp_cavityLaw_eq_of_cloud,
     SpinGlasses.abs_integral_mul_exp_cloud_le, SpinGlasses.measurable_integral_mul_exp_cloud,

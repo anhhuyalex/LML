@@ -1619,11 +1619,11 @@ i.i.d.\ uniform on $[0,1]$, $\gamma=\beta N$, and $\Delta$ is the quadratic tran
 
 \begin{definition}[The Poisson operators (7.9)--(7.10)]\label{def:sg-tal:assign-poisson-operators}
 \lean{SpinGlasses.markedPoissonSumLaw, SpinGlasses.poissonRowOperator,
-  SpinGlasses.poissonColumnOperator, SpinGlasses.map_tsum_eq_markedPoissonSumLaw,
+  SpinGlasses.poissonColumnOperator, SpinGlasses.hasLaw_markedPoissonSumLaw, SpinGlasses.map_tsum_eq_markedPoissonSumLaw,
   SpinGlasses.map_tsum_enumeration_eq_markedPoissonSumLaw,
   SpinGlasses.poissonRowOperator_Ici, SpinGlasses.poissonColumnOperator_Icc}
 \leanok
-\uses{thm:sg:poisson-enumerated-marks, thm:sg:poisson-equivalence, thm:sg:poisson-marking}
+\uses{thm:sg:poisson-enumerated-marks, def:sg:poisson-law, thm:sg:poisson-law-properties}
 \talsource{(7.9)--(7.10) (line 16017)}
 Let $\eta$ be a probability measure on $[0,\infty)$. Let $(\xi_i)_{i\ge1}$ be the points of a Poisson
 process of rate one on $[0,\infty)$, and let $(Y_i)_{i\ge1}$ be i.i.d.\ of law $\eta$, independent of
@@ -1640,12 +1640,11 @@ $[0,1]$.
 
 \begin{proof}
 \leanok
-Lean constructs the process from independent blocks. Block $n\ge0$ has a $\mathrm{Po}(1)$ number of
-points, which are uniform on $[n,n+1)$ and carry independent marks of law $\eta$. The marked points form a
-Poisson process on $[0,\infty)\times\mathbb R$ with intensity $\mathrm dx\otimes\eta$. Another block
-decomposition with this intensity gives the same law by Theorem~\ref{thm:sg:poisson-equivalence}. For a
-numbering $\xi_1,\xi_2,\dots$ of the points with i.i.d.\ marks $Y_i$, use
-Theorem~\ref{thm:sg:poisson-enumerated-marks} with $F(x,y)=ye^{-\gamma x}$. The statements on the supports
+The marked points $(\xi_i,Y_i)$ form a
+Poisson process on $[0,\infty)\times\mathbb R$ with mean measure $\mathrm dx\otimes\eta$, by
+Theorem~\ref{thm:sg:poisson-enumerated-marks}. In Lean the law of $S_\gamma$ is defined as the law of $\int ye^{-\gamma x}\,M(dx,dy)$ for a random measure
+$M$ with the law of this process (Definition~\ref{def:sg:poisson-law}). So it does not depend on the construction of the process;
+Theorem~\ref{thm:sg:poisson-law-properties} gives the version for independent blocks. The statements on the supports
 hold because $1/s\ge0$ and $0\le1/(1+s)\le1$ for $s\in[0,\infty]$.
 \end{proof}
 
