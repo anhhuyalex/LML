@@ -432,31 +432,72 @@
                      print(f"Build failed ({document.name}): {error}", file=sys.stderr)
 --- a/typst/lean.typ
 +++ b/typst/lean.typ
-@@ -19,6 +19,9 @@
+@@ -19,6 +19,21 @@
    (schemaVersion: 1, declarations: (:), commands: (), inlineCommands: ())
  } else { json("lean.json") }
  
 +// LML: tokens store `t`, an index into the shared `tooltips` table (see build.py).
 +#let lean-tooltip(part) = if "t" in part { lean-data.tooltips.at(part.t) } else { part.at("tooltip", default: "") }
 +
++// LML: the saved inline commands by source text. Searching the list for every signature costs
++// (number of signatures)^2 closure calls, which Typst also keeps in its cache: with 5000
++// signatures the whole-book PDF no longer fitted in the memory of a CI runner.
++#let lean-inline-index = {
++  let index = (:)
++  for command in lean-data.at("inlineCommands", default: ()) {
++    let key = command.source.trim()
++    if key in index { index.at(key).push(command) } else { index.insert(key, (command,)) }
++  }
++  index
++}
++
  #let lean-request(request) = metadata((kind: "lean-request", request: request))
  #let lean-build-fix = "If build.py is already running, wait about a minute for it to update the saved Lean results, then save this Typst file again. Check its terminal for errors.\n\nIf it is not running, open a terminal in the folder containing build.py and run:\n.venv/bin/python build.py --watch --all\n\nTo build once instead, run:\n.venv/bin/python build.py --all\n\nOn Windows, use .venv\\Scripts\\python.exe instead of .venv/bin/python."
  
-@@ -42,8 +45,12 @@
+@@ -42,8 +57,12 @@
    "They were created by an older version of the template or do not contain the information this document needs.",
    lean-build-fix + "\n\nIf rebuilding does not help, run:\n.venv/bin/python build.py --all --refresh")
  
+-#let lean-hover(body, tooltip, kind: "token") = context {
+-  if tooltip == "" { body } else {
 +// LML: with `--input lean-plain=true` (the PDF of the book) tokens are plain coloured text:
 +// hover regions are only useful in the HTML, and hundreds of thousands of boxes bloat the PDF.
 +#let lean-plain = sys.inputs.at("lean-plain", default: "false") == "true"
 +
- #let lean-hover(body, tooltip, kind: "token") = context {
--  if tooltip == "" { body } else {
-+  if tooltip == "" or lean-plain { body } else {
++#let lean-hover(body, tooltip, kind: "token") = if tooltip == "" or lean-plain { body } else {
++  context {
      let dimensions = measure(body)
      box[
        #metadata((
-@@ -124,11 +131,11 @@
+@@ -107,11 +126,27 @@
+   }
+ }
+ 
++// LML: without hover data, neighbouring tokens of one colour are one piece of text. Spaces have
++// no colour of their own, so they join the piece before them.
++#let lean-merge-tokens(line) = {
++  let merged = ()
++  for part in line {
++    if part.kind == "state" { merged.push(part); continue }
++    let last = merged.at(-1, default: none)
++    if last != none and last.kind != "state" and (part.text.trim() == "" or
++        lean-color(last.kind) == lean-color(part.kind)) {
++      merged.at(-1).text += part.text
++    } else { merged.push((kind: part.kind, text: part.text, tooltip: "")) }
++  }
++  merged
++}
++
+ #let lean-render(lines, size: 1em, states: true, indent: 100%, line-spacing: 0.5em) = {
+   set text(size: size)
+   show raw: set text(font: ("DejaVu Sans Mono", "Menlo"), size: 1em)
+   stack(dir: ttb, spacing: line-spacing, ..lines.map(line => {
+       let line = lean-indent-line(line, indent)
++      let line = if lean-plain { lean-merge-tokens(line) } else { line }
+       box({
+         if line.len() == 0 { raw(" ") }
+         for part in line {
+@@ -124,11 +159,11 @@
                    radius: 0.14em, fill: none,
                    stroke: 0.65pt + rgb("89949f"),
                  ),
@@ -470,7 +511,7 @@
            }
          }
        })
-@@ -158,7 +165,8 @@
+@@ -158,15 +193,16 @@
  }
  
  // Render a saved or inline Lean command with Lean's actual output.
@@ -480,7 +521,17 @@
    let request = (kind: "command", source: code.trim(), module: module, occurrence: occurrence)
    if lean-discover { return lean-request(request) }
    if "commands" not in lean-data { lean-refresh() }
-@@ -176,8 +184,10 @@
+   let matches = lean-data.commands.filter(command => command.source.trim() == code.trim() and
+     (module == none or command.module == module))
+   if matches.len() == 0 {
+-    matches = lean-data.at("inlineCommands", default: ()).filter(command =>
+-      command.source.trim() == code.trim() and command.module == module)
++    matches = lean-inline-index.at(code.trim(), default: ())
++      .filter(command => command.module == module)
+   }
+   if matches.len() == 0 { lean-missing(request) }
+   let modules = ()
+@@ -176,8 +212,10 @@
    assert(modules.len() == 1, message: "Command appears in several modules; specify module: with the Lean module name.")
    assert(occurrence >= 1 and occurrence <= matches.len(), message: "Lean command occurrence out of range: choose 1 to " + str(matches.len()) + ".")
    let command = matches.at(occurrence - 1)
@@ -493,7 +544,7 @@
    if output {
      for message in command.messages {
        let error = message.at("severity", default: "info") == "error"
-@@ -216,3 +226,18 @@
+@@ -216,3 +254,18 @@
      lean-render(lean-fragment-lines(info), size: size, states: false))
  }
  

@@ -34,7 +34,11 @@ and, for a removed column `j₀` (Talagrand's `M`), the quantities `L(i)` and `R
 * `sum_cavityR`: `∑_{j ≠ j₀} R(j) = -u(j₀) + u(j₀)²` (7.36).
 * `abs_cavityR_le_one`: `|R(j)| ≤ 1` for nonnegative weights (the book states `≤ 2`).
 * `embeddingSum_erase_div_le_one`, `embeddingSum_erase_div_pos`,
-  `embeddingSum_erase_row_div_pos`: `0 < u ≤ 1` and `0 < w` (7.8).
+  `embeddingSum_erase_row_div_pos`: `0 < u ≤ 1` and `0 < w` (7.8); `colRatio_mem_Icc` and
+  `rowRatio_nonneg`: the same for a matrix with positive entries.
+* `colRatio_comp_embedding`, `rowRatio_comp_embedding`: the ratios of a submatrix.
+* `rowRatio_update_column`, `colRatio_update_row`, `colRatio_update_column_self`: the ratios after
+  one column or one row is replaced.
 
 ## Implementation notes
 
@@ -234,6 +238,46 @@ theorem sum_cavityR (hj₀ : j₀ ∈ T) :
 
 end Field
 
+section Submatrix
+
+variable [Semifield R]
+
+omit [DecidableEq ι] in
+/-- A column ratio of a subsystem, given by embeddings of its rows and columns, is a column ratio of
+the large weight matrix. -/
+theorem colRatio_comp_embedding {ι' κ' : Type*} [DecidableEq κ'] (a : ι → κ → R) (e : ι' ↪ ι)
+    (f : κ' ↪ κ) (S : Finset ι') (T : Finset κ') (j : κ') :
+    colRatio[fun x y => a (e x) (f y)](S, T, j) = colRatio[a](S.map e, T.map f, f j) := by
+  rw [embeddingSum_comp, embeddingSum_comp, map_erase]
+
+omit [DecidableEq κ] in
+/-- A row ratio of a subsystem, given by embeddings of its rows and columns, is a row ratio of the
+large weight matrix. -/
+theorem rowRatio_comp_embedding {ι' κ' : Type*} [DecidableEq ι'] (a : ι → κ → R) (e : ι' ↪ ι)
+    (f : κ' ↪ κ) (S : Finset ι') (T : Finset κ') (i : ι') :
+    rowRatio[fun x y => a (e x) (f y)](S, T, i) = rowRatio[a](S.map e, T.map f, e i) := by
+  rw [embeddingSum_comp, embeddingSum_comp, map_erase]
+
+/-- The row ratio `w_{S,T}(i)` does not depend on a column outside `T`. -/
+theorem rowRatio_update_column {T : Finset κ} {j : κ} (hj : j ∉ T) (a : ι → κ → R) (c : ι → R)
+    (S : Finset ι) (i : ι) :
+    rowRatio[fun k => Function.update (a k) j (c k)](S, T, i) = rowRatio[a](S, T, i) := by
+  have hZ : ∀ A : Finset ι, Z[fun k => Function.update (a k) j (c k)](A, T) = Z[a](A, T) :=
+    fun A => Finset.embeddingSum_congr (a := fun k => Function.update (a k) j (c k)) (b := a)
+      fun _ _ _ h => Function.update_of_ne (ne_of_mem_of_not_mem h hj) _ _
+  rw [hZ, hZ]
+
+/-- The column ratio `u_{S,T}(j)` does not depend on a row outside `S`. -/
+theorem colRatio_update_row {S : Finset ι} {i : ι} (hi : i ∉ S) (a : ι → κ → R) (r : κ → R)
+    (T : Finset κ) (j : κ) :
+    colRatio[Function.update a i r](S, T, j) = colRatio[a](S, T, j) := by
+  have hZ : ∀ B : Finset κ, Z[Function.update a i r](S, B) = Z[a](S, B) :=
+    fun B => Finset.embeddingSum_congr (a := Function.update a i r) (b := a)
+      fun _ h j _ => congrFun (Function.update_of_ne (ne_of_mem_of_not_mem h hi) _ _) j
+  rw [hZ, hZ]
+
+end Submatrix
+
 section Order
 
 variable [Field R] [LinearOrder R] [IsStrictOrderedRing R] {a : ι → κ → R} {S : Finset ι}
@@ -292,6 +336,41 @@ theorem abs_cavityR_le_one (ha : ∀ x ∈ S, ∀ y ∈ T, 0 ≤ a x y) :
   constructor <;> nlinarith [mul_nonneg hz.le hx₀, mul_nonneg hy₀ hy₀',
     mul_le_mul hy hy' hy₀' hz.le,
     mul_le_mul_of_nonneg_left hx hz.le]
+
+omit [DecidableEq ι] in
+/-- The column ratios of a matrix with positive entries are in `[0, 1]`. -/
+theorem colRatio_mem_Icc (ha : ∀ i j, 0 < a i j) (S : Finset ι) (T : Finset κ) (j : κ) :
+    colRatio[a](S, T, j) ∈ Set.Icc (0 : R) 1 :=
+  ⟨embeddingSum_erase_div_nonneg fun x _ y _ => (ha x y).le,
+    embeddingSum_erase_div_le_one fun x _ y _ => (ha x y).le⟩
+
+omit [DecidableEq ι] in
+/-- For a matrix with positive entries and `#S ≤ #T`, the column ratios sum to `#T - #S` (7.26). -/
+theorem sum_colRatio (ha : ∀ i j, 0 < a i j) (hST : #S ≤ #T) :
+    ∑ j ∈ T, colRatio[a](S, T, j) = ((#T - #S : ℕ) : R) :=
+  sum_embeddingSum_erase_div a (Finset.embeddingSum_pos (fun x _ y _ => ha x y) hST).ne'
+
+omit [DecidableEq κ] in
+/-- The row ratios of a matrix with positive entries are nonnegative. -/
+theorem rowRatio_nonneg (ha : ∀ i j, 0 < a i j) (S : Finset ι) (T : Finset κ) (i : ι) :
+    0 ≤ rowRatio[a](S, T, i) :=
+  div_nonneg (Finset.embeddingSum_nonneg fun x _ y _ => (ha x y).le)
+    (Finset.embeddingSum_nonneg fun x _ y _ => (ha x y).le)
+
+/-- **The column ratio of a replaced column.** If the column `j` of a matrix with positive entries
+is replaced by `c`, its column ratio is `(1 + ∑ k ∈ S, c k * w(k))⁻¹`, where the row ratios `w`
+belong to the system without the column `j`. -/
+theorem colRatio_update_column_self (hj : j ∈ T) (hST : #S ≤ #(T.erase j))
+    (ha : ∀ x y, 0 < a x y) (c : ι → R) :
+    colRatio[fun i => Function.update (a i) j (c i)](S, T, j) =
+      (1 + ∑ k ∈ S, c k * rowRatio[a](S, T.erase j, k))⁻¹ := by
+  have hZ : Z[fun i => Function.update (a i) j (c i)](S, T.erase j) ≠ 0 := by
+    rw [Finset.embeddingSum_congr (a := fun i => Function.update (a i) j (c i)) (b := a)
+      fun _ _ _ h => Function.update_of_ne (ne_of_mem_erase h) _ _]
+    exact (Finset.embeddingSum_pos (fun x _ y _ => ha x y) hST).ne'
+  refine (embeddingSum_erase_div_eq_inv
+    (fun i => Function.update (a i) j (c i)) hj hZ).trans ?_
+  simp only [Function.update_self, rowRatio_update_column (notMem_erase j T)]
 
 end Order
 

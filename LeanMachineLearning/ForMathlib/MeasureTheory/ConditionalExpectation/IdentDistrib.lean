@@ -26,9 +26,9 @@ definition the disintegration of the joint law `P.map (B, A)`.  Hence everything
   (`condExp_comp_ae_eq_of_map_eq`);
 * their `L²` norms agree (`integral_sq_condExp_comp_eq_of_map_eq`), even on different probability
   spaces;
-* if a family of cells is exhausted by finite sub-families whose joint laws with the target agree
-  with those of another exhaustion, then the conditional expectations given the two (nested)
-  σ-algebras agree (`condExp_comp_ae_eq_of_exhaustion`).
+* if the law of a family is invariant under a re-indexing which fixes the target, then the target is
+  predicted as well from the re-indexed family as from the whole family
+  (`condExp_comp_ae_eq_compl_of_identDistrib`).
 
 The second statement is how exchangeability enters the proofs of Lemmas 1.5 and 1.6 of
 [Panchenko, 2013, §1.4]: exchangeability gives equality in law of pairs, and this file turns that
@@ -43,7 +43,9 @@ into equality of the `L²` norms of conditional expectations.
 * `ProbabilityTheory.integral_sq_condExp_comp_eq_of_map_eq`
 * `ProbabilityTheory.condDistrib_swap_ae_eq`: the conditional law given an exchangeable pair is
   symmetric in the pair.
-* `ProbabilityTheory.condExp_comp_ae_eq_of_exhaustion`: the common core of Lemmas 1.5 and 1.6.
+* `ProbabilityTheory.condExp_comp_ae_eq_of_range_subset`,
+  `ProbabilityTheory.condExp_comp_ae_eq_compl_of_identDistrib`: the common core of Lemmas 1.5 and
+  1.6.
 -/
 
 @[expose] public section
@@ -140,48 +142,52 @@ theorem condExp_comp_ae_eq_of_map_eq [IsFiniteMeasure P] {A' : Ω → E} (hB : M
   exact condExp_comp_ae_eq_of_map_eq_of_integrable hB hA hA' hF.stronglyMeasurable (hint hA)
     (hint hA') h
 
-/-- **Exhaustion principle (the core of Lemmas 1.5 and 1.6 of [Panchenko, 2013, §1.4]).**
-Let `s : T → Ω → E` be a family of random variables, `t : T` a target, and let two sets of cells be
-exhausted by increasing sequences `a n : κ n → T` and `a' n : κ n → T`, the first set inside the
-second.  If for every `n` the finite family `(s (a n k))_k` has, jointly with `s t`, the same law as
-`(s (a' n k))_k` has, then predicting `F (s t)` from the first set is as good as predicting it from
-the second: the conditional expectations coincide almost surely.
-
-The proof compares `L²` norms: by Lévy's upward theorem they are limits of the norms of the finite
-sub-families, which coincide because the laws do (`integral_sq_condExp_comp_eq_of_map_eq`), and
-`condExp_ae_eq_of_integral_sq_condExp_eq` turns equal norms into equal conditional expectations. -/
-theorem condExp_comp_ae_eq_of_exhaustion [IsFiniteMeasure P] {T : Type*} {s : T → Ω → E}
-    (hs : ∀ c, Measurable (s c)) {κ : ℕ → Type*} (a a' : ∀ n, κ n → T)
-    (ha : ∀ n, range (a n) ⊆ range (a (n + 1))) (ha' : ∀ n, range (a' n) ⊆ range (a' (n + 1)))
-    (hsub : (⋃ n, range (a n)) ⊆ ⋃ n, range (a' n)) {t : T} (hF : Measurable F)
-    (hFb : ∃ C, ∀ x, |F x| ≤ C)
-    (hid : ∀ n, IdentDistrib (fun ω => (fun k => s (a n k) ω, s t ω))
-      (fun ω => (fun k => s (a' n k) ω, s t ω)) P P) :
-    P[fun ω => F (s t ω) | ⨆ c ∈ ⋃ n, range (a n), mE.comap (s c)] =ᵐ[P]
-      P[fun ω => F (s t ω) | ⨆ c ∈ ⋃ n, range (a' n), mE.comap (s c)] := by
+/-- **Predicting from a smaller set of cells.** Let `s : T → Ω → E` be a family of random variables,
+`t : T` a target, and let the cells of `a : κ → T` be among those of `a' : κ → T`. If
+`((s (a k))_k, s t)` and `((s (a' k))_k, s t)` have the same law, then predicting `F (s t)` from the
+cells of `a` is as good as predicting it from the cells of `a'`: the conditional expectations
+coincide almost surely. Their `L²` norms agree because the laws do
+(`integral_sq_condExp_comp_eq_of_map_eq`), and for nested `σ`-algebras equal norms give equal
+conditional expectations. -/
+theorem condExp_comp_ae_eq_of_range_subset [IsFiniteMeasure P] {T κ : Type*} {s : T → Ω → E}
+    (hs : ∀ c, Measurable (s c)) {a a' : κ → T} (hsub : range a ⊆ range a') {t : T}
+    (hF : Measurable F) (hFb : ∃ C, ∀ x, |F x| ≤ C)
+    (hid : IdentDistrib (fun ω => (fun k => s (a k) ω, s t ω))
+      (fun ω => (fun k => s (a' k) ω, s t ω)) P P) :
+    P[fun ω => F (s t ω) | ⨆ c ∈ range a, mE.comap (s c)] =ᵐ[P]
+      P[fun ω => F (s t ω) | ⨆ c ∈ range a', mE.comap (s c)] := by
+  have hm (b : κ → T) : Measurable fun ω k => s (b k) ω := measurable_pi_iff.2 fun k => hs _
+  have h := integral_sq_condExp_comp_eq_of_map_eq (hm a) (hs t).aemeasurable (hm a')
+    (hs t).aemeasurable hF hFb hid.map_eq
+  rw [MeasurableSpace.comap_pi_range a s, MeasurableSpace.comap_pi_range a' s] at h
   obtain ⟨C, hC⟩ := hFb
-  have hle : ∀ A : Set T, (⨆ c ∈ A, mE.comap (s c)) ≤ mΩ := fun A =>
-    iSup₂_le fun c _ => (hs c).comap_le
-  have hsup : ∀ a : ∀ n, κ n → T, (⨆ n, ⨆ c ∈ range (a n), mE.comap (s c)) =
-      ⨆ c ∈ ⋃ n, range (a n), mE.comap (s c) := fun a => (iSup_iUnion _ _).symm
-  have hlim : ∀ (a : ∀ n, κ n → T), (∀ n, range (a n) ⊆ range (a (n + 1))) →
-      Tendsto (fun n => ∫ ω, P[fun ω => F (s t ω) | ⨆ c ∈ range (a n), mE.comap (s c)] ω ^ 2 ∂P)
-        atTop (𝓝 (∫ ω, P[fun ω => F (s t ω) | ⨆ c ∈ ⋃ n, range (a n), mE.comap (s c)] ω ^ 2 ∂P)) :=
-    fun a ha => by
-      have := tendsto_integral_sq_condExp (μ := P) (fun n => ⨆ c ∈ range (a n), mE.comap (s c))
-        (monotone_nat_of_le_succ fun n => biSup_mono (ha n)) (fun n => hle _)
-        (f := fun ω => F (s t ω)) (C := C) fun ω => hC _
-      rwa [hsup a] at this
-  have hnorm : ∀ n, ∫ ω, P[fun ω => F (s t ω) | ⨆ c ∈ range (a n), mE.comap (s c)] ω ^ 2 ∂P =
-      ∫ ω, P[fun ω => F (s t ω) | ⨆ c ∈ range (a' n), mE.comap (s c)] ω ^ 2 ∂P := fun n => by
-    rw [← MeasurableSpace.comap_pi_range (a n) s, ← MeasurableSpace.comap_pi_range (a' n) s]
-    exact integral_sq_condExp_comp_eq_of_map_eq (measurable_pi_iff.2 fun k => hs _)
-      (hs t).aemeasurable (measurable_pi_iff.2 fun k => hs _) (hs t).aemeasurable hF ⟨C, hC⟩
-      (hid n).map_eq
-  refine condExp_ae_eq_of_integral_sq_condExp_eq (biSup_mono hsub) (hle _)
+  exact condExp_ae_eq_of_integral_sq_condExp_eq (biSup_mono hsub)
+    (iSup₂_le fun c _ => (hs c).comap_le)
     (MemLp.of_bound (hF.comp (hs t)).aestronglyMeasurable C
-      (ae_of_all _ fun ω => by simpa using hC _)) ?_
-  exact tendsto_nhds_unique (hlim a ha) ((hlim a' ha').congr fun n => (hnorm n).symm)
+      (ae_of_all _ fun ω => by simpa using hC _)) h
+
+/-- **The common core of Lemmas 1.5 and 1.6 of [Panchenko, 2013, §1.4].** Let the law of the family
+`(s c)_c` be invariant under a re-indexing `a : T → T` which fixes the target `t`. Let `C` be a set
+of cells which contains the images under `a` of all cells other than `t`, but not `t` itself. Then
+knowing the cells in `C` is as good as knowing all cells other than `t` for predicting `F (s t)`. -/
+theorem condExp_comp_ae_eq_compl_of_identDistrib [IsFiniteMeasure P] {T : Type*} {s : T → Ω → E}
+    (hs : ∀ c, Measurable (s c)) {a : T → T}
+    (hid : IdentDistrib (fun ω c => s (a c) ω) (fun ω c => s c ω) P P) {t : T} (ht : a t = t)
+    {C : Set T} (hC : a '' {t}ᶜ ⊆ C) (hC' : t ∉ C) (hF : Measurable F)
+    (hFb : ∃ C, ∀ x, |F x| ≤ C) :
+    P[fun ω => F (s t ω) | ⨆ c ∈ C, mE.comap (s c)] =ᵐ[P]
+      P[fun ω => F (s t ω) | ⨆ c ∈ ({t}ᶜ : Set T), mE.comap (s c)] := by
+  have hCt : C ⊆ {t}ᶜ := fun c hc hct => hC' (hct ▸ hc)
+  have key := condExp_comp_ae_eq_of_range_subset hs (a := fun k : ({t}ᶜ : Set T) => a k)
+    (a' := Subtype.val) (t := t)
+    (by rw [Subtype.range_val]; rintro _ ⟨k, rfl⟩; exact hCt (hC ⟨k, k.2, rfl⟩)) hF hFb (by
+      have hu : Measurable fun ξ : T → E => ((fun k : ({t}ᶜ : Set T) => ξ k), ξ t) := by fun_prop
+      simpa only [Function.comp_def, ht] using hid.comp hu)
+  have hr : range (fun k : ({t}ᶜ : Set T) => a k) = a '' {t}ᶜ := by
+    ext x; simp
+  rw [Subtype.range_val, hr] at key
+  exact condExp_ae_eq_of_le_of_le (biSup_mono hC) (biSup_mono hCt)
+    (iSup₂_le fun c _ => (hs c).comap_le) key
 
 /-- **The conditional law given an exchangeable pair is symmetric.** If `((B, A), Y)` and
 `((A, B), Y)` have the same law, then `condDistrib Y (A, B)` takes the same value at `(x, x')`

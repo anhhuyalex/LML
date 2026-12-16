@@ -25,13 +25,19 @@ Blueprint chapters: `blueprint/src/chapters/spinglasses.tex` (Panchenko) and
   Guerra-Toninelli theorem, concentration of the free energy.
 * `AizenmanSimsStarr/`: the Aizenman-Sims-Starr scheme and Gram-matrix approximation.
 * `AsymptoticGibbs/`: overlap exchangeability and the asymptotic Gibbs measure.
-* `AldousHoover/`: Aldous-Hoover representation and de Finetti.
-* `DovbyshSudakov/`: the Dovbysh-Sudakov representation.
-* `Poisson/`: Poisson point processes.
 * `PoissonDirichlet/`: the Poisson-Dirichlet process; `GhirlandaGuerra/` (the Ghirlanda-Guerra
   identities) and `Uniqueness/` (characterization by those identities).
 * `Cascade/`: Ruelle probability cascades: `Tree/`, `Parisi/` (Parisi recursion),
   `BolthausenSznitman/` (invariance), `GhirlandaGuerra/`, `Coalescent/`.
+
+The results of the book that do not mention a spin-glass model are in `ForMathlib/Probability/`:
+
+* `Exchangeable/`: de Finetti's theorem, the Aldous-Hoover representations (`AldousHoover/`) and the
+  Dovbysh-Sudakov representation (`DovbyshSudakov/`).
+* `PointProcess/Poisson/` and `PointProcess/PoissonDirichlet/`: Poisson processes and the
+  Poisson-Dirichlet process.
+* `Distributions/Gaussian/GramApproximation/`: the approximation theorem for Gram matrices
+  (Theorem 1.3).
 
 ## `Talagrand/` (blueprint chapter `chap:sg-talagrand`, high-temperature SK model)
 

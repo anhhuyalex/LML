@@ -22,6 +22,18 @@
 // LML: tokens store `t`, an index into the shared `tooltips` table (see build.py).
 #let lean-tooltip(part) = if "t" in part { lean-data.tooltips.at(part.t) } else { part.at("tooltip", default: "") }
 
+// LML: the saved inline commands by source text. Searching the list for every signature costs
+// (number of signatures)^2 closure calls, which Typst also keeps in its cache: with 5000
+// signatures the whole-book PDF no longer fitted in the memory of a CI runner.
+#let lean-inline-index = {
+  let index = (:)
+  for command in lean-data.at("inlineCommands", default: ()) {
+    let key = command.source.trim()
+    if key in index { index.at(key).push(command) } else { index.insert(key, (command,)) }
+  }
+  index
+}
+
 #let lean-request(request) = metadata((kind: "lean-request", request: request))
 #let lean-build-fix = "If build.py is already running, wait about a minute for it to update the saved Lean results, then save this Typst file again. Check its terminal for errors.\n\nIf it is not running, open a terminal in the folder containing build.py and run:\n.venv/bin/python build.py --watch --all\n\nTo build once instead, run:\n.venv/bin/python build.py --all\n\nOn Windows, use .venv\\Scripts\\python.exe instead of .venv/bin/python."
 
@@ -49,8 +61,8 @@
 // hover regions are only useful in the HTML, and hundreds of thousands of boxes bloat the PDF.
 #let lean-plain = sys.inputs.at("lean-plain", default: "false") == "true"
 
-#let lean-hover(body, tooltip, kind: "token") = context {
-  if tooltip == "" or lean-plain { body } else {
+#let lean-hover(body, tooltip, kind: "token") = if tooltip == "" or lean-plain { body } else {
+  context {
     let dimensions = measure(body)
     box[
       #metadata((
@@ -114,11 +126,27 @@
   }
 }
 
+// LML: without hover data, neighbouring tokens of one colour are one piece of text. Spaces have
+// no colour of their own, so they join the piece before them.
+#let lean-merge-tokens(line) = {
+  let merged = ()
+  for part in line {
+    if part.kind == "state" { merged.push(part); continue }
+    let last = merged.at(-1, default: none)
+    if last != none and last.kind != "state" and (part.text.trim() == "" or
+        lean-color(last.kind) == lean-color(part.kind)) {
+      merged.at(-1).text += part.text
+    } else { merged.push((kind: part.kind, text: part.text, tooltip: "")) }
+  }
+  merged
+}
+
 #let lean-render(lines, size: 1em, states: true, indent: 100%, line-spacing: 0.5em) = {
   set text(size: size)
   show raw: set text(font: ("DejaVu Sans Mono", "Menlo"), size: 1em)
   stack(dir: ttb, spacing: line-spacing, ..lines.map(line => {
       let line = lean-indent-line(line, indent)
+      let line = if lean-plain { lean-merge-tokens(line) } else { line }
       box({
         if line.len() == 0 { raw(" ") }
         for part in line {
@@ -173,8 +201,8 @@
   let matches = lean-data.commands.filter(command => command.source.trim() == code.trim() and
     (module == none or command.module == module))
   if matches.len() == 0 {
-    matches = lean-data.at("inlineCommands", default: ()).filter(command =>
-      command.source.trim() == code.trim() and command.module == module)
+    matches = lean-inline-index.at(code.trim(), default: ())
+      .filter(command => command.module == module)
   }
   if matches.len() == 0 { lean-missing(request) }
   let modules = ()

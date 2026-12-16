@@ -27,6 +27,8 @@ spin-glass model.
 ## Main declarations
 
 * `SpinGlasses.integral_exp_mul_log_sum_exp_sub_le`: the exponential-moment bound.
+* `SpinGlasses.integral_prod_exp_mul_log_sum_exp_sub_le`: its form for two independent copies on
+  the product space.
 * `SpinGlasses.hasSubgaussianMGF_log_sum_exp`,
   `SpinGlasses.measureReal_abs_sub_integral_ge_le_of_log_sum_exp`,
   `SpinGlasses.integral_sq_sub_integral_le_of_log_sum_exp`: concentration and variance bounds.
@@ -568,6 +570,41 @@ section Concentration
 variable {α : Type*} [Fintype α] [Nonempty α] {Ω : Type*} {mΩ : MeasurableSpace Ω}
   {P : Measure Ω} {g : α → Ω → ℝ}
 
+omit [Nonempty α] in
+/-- All exponential moments of the log-partition function of a finite Gaussian family are finite. -/
+theorem integrable_exp_mul_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω) P) (h : α → ℝ)
+    (t : ℝ) : Integrable (fun ω => Real.exp (t * Real.log (∑ a, Real.exp (g a ω + h a)))) P := by
+  have := integrable_comp_of_exp_growth hg
+    (F := fun y : α → ℝ => Real.exp (t * Real.log (∑ a, Real.exp (y a + h a)))) (by fun_prop)
+    (C := Real.exp (|t| * |Real.log (∑ a, Real.exp (h a))|)) (c := |t|) fun y => by
+      rw [abs_of_pos (Real.exp_pos _), ← Real.exp_add, ← mul_add]
+      refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
+      rw [abs_mul]
+      exact mul_le_mul_of_nonneg_left (abs_log_sum_exp_le h y) (abs_nonneg t)
+  simpa using this
+
+/-- **Symmetrized exponential moment of the free energy:** for an independent copy `F'` of
+`F = log ∑ₐ exp (g a + h a)`, `𝔼 exp (t (F - F')) ≤ exp (v t²)`.  This is
+`integral_exp_mul_log_sum_exp_sub_le` for the two coordinate copies of `g` on the product space. -/
+theorem integral_prod_exp_mul_log_sum_exp_sub_le (hg : HasGaussianLaw (fun ω a => g a ω) P)
+    (hm : ∀ a, Measurable (g a)) (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ}
+    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) (t : ℝ) :
+    ∫ z, Real.exp (t * (Real.log (∑ a, Real.exp (g a z.1 + h a)) -
+      Real.log (∑ a, Real.exp (g a z.2 + h a)))) ∂(P.prod P) ≤ Real.exp (t ^ 2 * v) := by
+  have hP := hg.isProbabilityMeasure
+  have hgi : ∀ a, MemLp (g a) 2 P := fun a => (hg.eval a).memLp_two
+  exact integral_exp_mul_log_sum_exp_sub_le (P := P.prod P)
+    (g₁ := fun a z => g a z.1) (g₂ := fun a z => g a z.2)
+    (HasGaussianLaw.sumElim_prod hg) (fun a => (hm a).comp measurable_fst)
+    (fun a => (hm a).comp measurable_snd)
+    (fun a => by rw [integral_fun_fst (fun ω => g a ω)]; simp [h0 a])
+    (fun a => by rw [integral_fun_snd (fun ω => g a ω)]; simp [h0 a])
+    (fun a b => by rw [integral_prod_mul (fun ω => g a ω) (fun ω => g b ω)]; simp [h0 a])
+    (C := fun a b => ∫ ω, g a ω * g b ω ∂P)
+    (fun a b => by rw [integral_fun_fst (fun ω => g a ω * g b ω)]; simp)
+    (fun a b => by rw [integral_fun_snd (fun ω => g a ω * g b ω)]; simp) (a := v)
+    (fun x y => by linarith [integral_mul_le_half_add (hgi x) (hgi y), hv x, hv y]) h t
+
 /-- **The free energy is sub-Gaussian** (Panchenko, Theorem 1.2, in the form of the moment
 generating function).  Let `g` be a centered Gaussian field on a finite set with
 `𝔼 g(a)² ≤ v`, and `h` a deterministic bias.  Then
@@ -580,33 +617,12 @@ theorem hasSubgaussianMGF_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω) 
     HasSubgaussianMGF (fun ω => Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P) (2 * v.toNNReal) P := by
   have hP := hg.isProbabilityMeasure
-  obtain ⟨a₀⟩ := ‹Nonempty α›
-  have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv a₀)
-  have hgi : ∀ a, MemLp (g a) 2 P := fun a => (hg.eval a).memLp_two
-  refine hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le (fun t => ?_)
-    fun t => ?_
-  · have := integrable_comp_of_exp_growth hg
-      (F := fun y : α → ℝ => Real.exp (t * Real.log (∑ a, Real.exp (y a + h a)))) (by fun_prop)
-      (C := Real.exp (|t| * |Real.log (∑ a, Real.exp (h a))|)) (c := |t|) fun y => by
-        rw [abs_of_pos (Real.exp_pos _), ← Real.exp_add, ← mul_add]
-        refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
-        rw [abs_mul]
-        exact mul_le_mul_of_nonneg_left (abs_log_sum_exp_le h y) (abs_nonneg t)
-    simpa using this
-  · have hcore := integral_exp_mul_log_sum_exp_sub_le (P := P.prod P)
-      (g₁ := fun a z => g a z.1) (g₂ := fun a z => g a z.2)
-      (HasGaussianLaw.sumElim_prod hg) (fun a => (hm a).comp measurable_fst)
-      (fun a => (hm a).comp measurable_snd)
-      (fun a => by rw [integral_fun_fst (fun ω => g a ω)]; simp [h0 a])
-      (fun a => by rw [integral_fun_snd (fun ω => g a ω)]; simp [h0 a])
-      (fun a b => by rw [integral_prod_mul (fun ω => g a ω) (fun ω => g b ω)]; simp [h0 a])
-      (C := fun a b => ∫ ω, g a ω * g b ω ∂P)
-      (fun a b => by rw [integral_fun_fst (fun ω => g a ω * g b ω)]; simp)
-      (fun a b => by rw [integral_fun_snd (fun ω => g a ω * g b ω)]; simp) (a := v)
-      (fun x y => by linarith [integral_mul_le_half_add (hgi x) (hgi y), hv x, hv y]) h t
-    refine hcore.trans_eq ?_
-    rw [show ((2 * v.toNNReal : ℝ≥0) : ℝ) * t ^ 2 / 2 = t ^ 2 * v by
-      push_cast; rw [Real.coe_toNNReal _ hv0]; ring]
+  have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv (Classical.arbitrary α))
+  refine hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le
+    (integrable_exp_mul_log_sum_exp hg h) fun t => ?_
+  refine (integral_prod_exp_mul_log_sum_exp_sub_le hg hm h0 hv h t).trans_eq ?_
+  rw [show ((2 * v.toNNReal : ℝ≥0) : ℝ) * t ^ 2 / 2 = t ^ 2 * v by
+    push_cast; rw [Real.coe_toNNReal _ hv0]; ring]
 
 /-- **Gaussian concentration of the free energy** ([Panchenko, 2013, Theorem 1.2, Eq. (1.41)]):
 for a centered Gaussian field `g` on a finite set with `𝔼 g(a)² ≤ v`,
@@ -628,20 +644,20 @@ theorem measureReal_abs_sub_integral_ge_le_of_log_sum_exp
     ring
   simpa only [hc] using hsub.measureReal_abs_ge_le hx
 
-/-- **Variance of the free energy** ([Panchenko, 2013, Theorem 1.2]): under the assumptions of
-`hasSubgaussianMGF_log_sum_exp`, `𝔼 (F - 𝔼 F)² ≤ 2 v` (the book states `8 v`). The Gaussian
+/-- **Variance of the free energy** ([Panchenko, 2013, Theorem 1.2]): `𝔼 (F - 𝔼 F)² ≤ 2 v`
+(the book states `8 v`). The variables `g a` need not be centered. The Gaussian
 Poincaré inequality gives the sharper constant `v`
 (`ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`), from which this is derived. -/
 theorem integral_sq_sub_integral_le_of_log_sum_exp
     (hg : HasGaussianLaw (fun ω a => g a ω) P) (hm : ∀ a, Measurable (g a))
-    (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
     ∫ ω, (Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P) ^ 2 ∂P ≤ 2 * v := by
   have hP := hg.isProbabilityMeasure
   obtain ⟨a₀⟩ := ‹Nonempty α›
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv a₀)
   have hF : Measurable fun ω => Real.log (∑ a, Real.exp (g a ω + h a)) := by fun_prop
-  have h1 := variance_log_sum_exp_le_of_hasGaussianLaw hg hm h0 hv h
+  have h1 := variance_log_sum_exp_le_of_hasGaussianLaw hg hv h
   rw [variance_eq_integral hF.aemeasurable] at h1
   linarith
 

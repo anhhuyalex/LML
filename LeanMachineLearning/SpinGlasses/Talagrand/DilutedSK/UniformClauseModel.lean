@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessFiniteBlocks
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.FiniteBlocks
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.Disorder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PointCloudSignedIntegral
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac

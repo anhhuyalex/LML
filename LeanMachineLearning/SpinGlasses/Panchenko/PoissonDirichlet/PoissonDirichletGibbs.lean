@@ -6,7 +6,7 @@ Authors: LML contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletIdentities
-public import LeanMachineLearning.SpinGlasses.Panchenko.Poisson.PoissonProcessIndepMarks
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.Poisson.IndepMarks
 
 /-!
 # Lemma 2.3 as a statement about Gibbs measures on block indices
@@ -230,7 +230,6 @@ theorem integrable_gaussian_mass_weighted_abs
         rw [Measure.map_const, measure_univ]
         simp only [one_smul]
         infer_instance⟩)
-    (fun _ => by simp)
     (fun a => (hlaw a).hasGaussianLaw.memLp_two)
     (a := 1) (v := 0)
     (fun a => (integral_gaussianReal_coordinate_sq hlaw a).le)
@@ -713,7 +712,6 @@ theorem integral_gaussian_gibbs_replica_guard_untilted_eq_zero
     {J : Type*} [Fintype J] (r₀ : J) (Φ : (J → ℕ × ℕ) → ℝ)
     (M : ℝ) (hΦ : ∀ σ, |Φ σ| ≤ M)
     (z : ℕ → ℕ × (ℕ → ℝ))
-    (hn : ∃ p : ℕ × ℕ, p.2 < (z p.1).1)
     (hp : ∀ p : ℕ × ℕ, p.2 < (z p.1).1 → 0 < (z p.1).2 p.2)
     (hs : Summable (fun p : ℕ × ℕ =>
       if p.2 < (z p.1).1 then (z p.1).2 p.2 else 0)) :
@@ -727,7 +725,6 @@ theorem integral_gaussian_gibbs_replica_guard_untilted_eq_zero
             (Φ σ * g (σ r₀).1 (σ r₀).2)
         else 0 ∂μ = 0 := by
   let α := {p : ℕ × ℕ // p.2 < (z p.1).1}
-  let _ : Nonempty α := by obtain ⟨p, hp'⟩ := hn; exact ⟨⟨p, hp'⟩⟩
   let u : α → ℝ := fun p => (z p.1.1).2 p.1.2
   have hu (p : α) : 0 < u p := hp p.1 p.2
   have hsum : Summable u :=
@@ -747,7 +744,7 @@ theorem integral_gaussian_gibbs_replica_guard_untilted_eq_zero
           (Φ (fun j => (σ j).1) * g (σ r₀).1.1 (σ r₀).1.2)) from
     funext fun g => gaussian_gibbs_replica_guard_eq_active z g r₀ Φ]
   have h := integral_gibbs_replica_average_gaussian_active
-    Subtype.val Subtype.val_injective u hu hsum 0 r₀
+    Subtype.val Subtype.val_injective u (fun p => (hu p).le) hsum 0 r₀
     (fun σ : J → α => Φ (fun j => (σ j).1)) hΦα
   simpa only [zero_mul, Real.exp_zero, mul_one, mul_zero, Finset.sum_const_zero,
     sub_zero, tsum_zero, mul_zero, integral_zero] using h
@@ -960,8 +957,8 @@ theorem integral_gaussian_gibbs_replica_guard_blocks_eq_zero
   have henv := ae_poissonDirichlet_environment_map hζ hζ1 ν r hBm hB hlaw hμ
   have hcond : ∀ᵐ z ∂P.map Z, ∫ g, H (z, g) ∂(P.map G) = 0 := by
     rw [hG]
-    filter_upwards [henv] with z ⟨hn, hp, hs⟩
-    exact integral_gaussian_gibbs_replica_guard_untilted_eq_zero r₀ Φ M hΦ z hn hp hs
+    filter_upwards [henv] with z ⟨_, hp, hs⟩
+    exact integral_gaussian_gibbs_replica_guard_untilted_eq_zero r₀ Φ M hΦ z hp hs
   rw [integral_congr_ae hcond, integral_zero]
 
 /-- **Lemma 2.3's replica average as a Gibbs series over block indices.** For a counting measure

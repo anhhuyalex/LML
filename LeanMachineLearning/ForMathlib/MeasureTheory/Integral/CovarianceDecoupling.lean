@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.Pi
+import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiRowColumnPerm
 import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiTranspose
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 
@@ -25,8 +26,10 @@ different rows or columns of a random matrix, up to a small error, are almost un
 * `MeasureTheory.integral_sub_integral_mul_eq_zero_of_update`: the orthogonality for one coordinate.
 * `MeasureTheory.integral_sub_integral_mul_eq_zero_of_update_column`: the same for one column of a
   matrix with i.i.d. entries.
-* `MeasureTheory.abs_integral_mul_le_of_integral_mul_eq_zero`: if `E X₀ Y₀ = 0` and all variables are
-  bounded by `C`, then `|E X Y| ≤ C (E |X - X₀| + E |Y - Y₀|)`.
+* `MeasureTheory.integral_pi_pi_eq_integral_update_column`: the mean does not change when one column
+  is replaced by an independent copy.
+* `MeasureTheory.abs_integral_mul_le_of_integral_mul_eq_zero`: if `E X₀ Y₀ = 0` and all variables
+  are bounded by `C`, then `|E X Y| ≤ C (E |X - X₀| + E |Y - Y₀|)`.
 -/
 
 @[expose] public section
@@ -82,6 +85,20 @@ theorem integral_sub_integral_mul_eq_zero_of_update_column {ι κ X : Type*} [Fi
   rw [← hT.integral_comp T.measurableEmbedding]
   exact integral_sub_integral_mul_eq_zero_of_update (i := j) (φ := fun g => φ (T g))
     (ψ := fun g => ψ (T g)) (fun g c => by rw [hupd, hφ]) (fun g c => by rw [hupd, hψ])
+
+/-- **Resampling of one column.** The mean of `F a` for a matrix `a` with independent entries of
+law `μ` does not change when the column `j` is replaced by an independent copy. -/
+theorem integral_pi_pi_eq_integral_update_column {ι κ X : Type*} [Fintype ι] [Fintype κ]
+    [DecidableEq κ] [MeasurableSpace X] {μ : Measure X} [IsProbabilityMeasure μ] (j : κ)
+    {F : (ι → κ → X) → ℝ} (hF : Integrable F (Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ)) :
+    ∫ a, F a ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) =
+      ∫ a, ∫ c, F (fun i => Function.update (a i) j (c i)) ∂(Measure.pi fun _ : ι => μ)
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ => μ) := by
+  have h := measurePreserving_pi_pi_update_column (ι := ι) μ j
+  rw [← integral_prod (fun z : (ι → κ → X) × (ι → X) =>
+    F fun i => Function.update (z.1 i) j (z.2 i)) (h.integrable_comp_of_integrable hF)]
+  conv_lhs => rw [← h.map_eq]
+  exact integral_map h.measurable.aemeasurable (by rw [h.map_eq]; exact hF.aestronglyMeasurable)
 
 /-- **The mean of a product that is close to a product of mean zero.** If `E X₀ Y₀ = 0` and `Y` and
 `X₀` are bounded by `C`, then `|E X Y| ≤ C (E |X - X₀| + E |Y - Y₀|)`. -/

@@ -122,13 +122,12 @@ theorem integral_exp_neg_mul_map_exp_neg_mul_le {γ l : ℝ} (hγ : 1 ≤ γ) (h
 /-- For `γ ≥ 0`, almost every matrix of i.i.d. uniform-cost weights has positive entries. -/
 theorem ae_forall_forall_pos_weightMatrixLaw {ι κ : Type*} [Fintype ι] [Fintype κ] {γ : ℝ}
     (hγ : 0 ≤ γ) : ∀ᵐ a ∂weightMatrixLaw[ι, κ, γ], ∀ i j, 0 < a i j :=
-  ae_forall_forall_pi_pi
-    ((ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ht => (exp_pos _).trans_le ht.1)
+  ae_forall_forall_pi_pi ((ae_map_exp_neg_mul hγ).mono fun _ ht => ht.1)
 
 /-- For `γ ≥ 0`, almost every vector of i.i.d. uniform-cost weights has positive entries. -/
 theorem ae_forall_pos_pi_weightLaw {ι : Type*} [Fintype ι] {γ : ℝ} (hγ : 0 ≤ γ) :
     ∀ᵐ c ∂(Measure.pi fun _ : ι => weightLaw[γ]), ∀ i, 0 < c i :=
   ae_all_iff.2 fun i => (Measure.tendsto_eval_ae_ae (i := i)).eventually
-    ((ae_map_exp_neg_mul_mem_Icc hγ).mono fun _ ht => (exp_pos _).trans_le ht.1)
+    ((ae_map_exp_neg_mul hγ).mono fun _ ht => ht.1)
 
 end SpinGlasses

@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.BolthausenSznitman.CascadeBS
 public import LeanMachineLearning.SpinGlasses.Panchenko.Cascade.Tree.CascadeRankMarks
-public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletInvariance
+public import LeanMachineLearning.ForMathlib.Probability.PointProcess.PoissonDirichlet.GaussianMarks
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.PoissonDirichletIdentities
 
 /-!

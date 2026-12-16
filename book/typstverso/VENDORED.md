@@ -45,6 +45,11 @@ built LML environment. This needs no patch and does not touch LML's SubVerso, wh
 * `lean-plain` input (hover boxes off), `lean-command(source: false)`, and `lean-signature(name, opens:, width:)` (a `#check` with
   `format.width` and `open … in`).
 * `lean-tooltip(part)` resolves the shared tooltip table.
+* `lean-inline-index`: saved inline commands are looked up in a dictionary. Upstream searches the whole
+  list for each command, and Typst keeps every comparison in its cache; with 5400 signatures the
+  whole-book PDF ran out of memory on the CI runner.
+* `lean-merge-tokens`: with `lean-plain`, neighbouring tokens of one colour are one piece of text, and
+  no token is wrapped in `context`.
 
 `templates/html/`
 * `tooltips.js`/`tooltips.css`: `<a class="book-link">` overlays; `reader.js`: anchor targets.

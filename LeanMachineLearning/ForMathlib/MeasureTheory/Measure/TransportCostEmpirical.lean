@@ -71,6 +71,15 @@ theorem transportCost_comp_eq [MeasurableEq α'] [MeasurableEq β'] [StandardBor
 
 end Pushforward
 
+/-- Every function is integrable for an empirical measure. -/
+theorem integrable_empiricalMeasure {ι α E : Type*} [Fintype ι] [MeasurableSpace α]
+    [MeasurableSingletonClass α] [NormedAddCommGroup E] (x : ι → α) (f : α → E) :
+    Integrable f (empiricalMeasure x) := by
+  cases isEmpty_or_nonempty ι
+  · simp [empiricalMeasure]
+  · exact (integrable_finsetSum_measure.2 fun _ _ => integrable_dirac (by simp)).smul_measure
+      (by simp)
+
 section Assignment
 
 variable {ι : Type*} [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
@@ -198,6 +207,13 @@ theorem exists_perm_transportCost_empiricalMeasure_eq (hc : Measurable (Function
   obtain ⟨σ, hσ⟩ := exists_eq_ciInf_of_finite (f := fun σ : Equiv.Perm ι =>
     (Fintype.card ι : ℝ≥0∞)⁻¹ * ∑ i, c (x i) (y (σ i)))
   exact ⟨σ, by rw [transportCost_empiricalMeasure_eq_iInf_perm hc, hσ]⟩
+
+/-- An empirical measure is carried by every measurable set that contains all its points. -/
+theorem ae_empiricalMeasure_mem {ι α : Type*} [Fintype ι] [MeasurableSpace α] {x : ι → α}
+    {s : Set α} (hs : MeasurableSet s) (h : ∀ i, x i ∈ s) : ∀ᵐ y ∂empiricalMeasure x, y ∈ s := by
+  change empiricalMeasure x sᶜ = 0
+  rw [empiricalMeasure_apply _ hs.compl]
+  simp [h]
 
 /-- The transport cost between two empirical measures is a measurable function of the two
 families (a finite infimum of measurable functions). -/

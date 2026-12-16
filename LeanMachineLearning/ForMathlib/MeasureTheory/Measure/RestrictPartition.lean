@@ -93,7 +93,7 @@ theorem exists_probabilityMeasure_family_sum_smul_eq {ι : Type*} [Countable ι]
 end ProbabilityTheory
 
 /-- A σ-finite measure admits a countable measurable partition into sets of finite mass. (The
-cells may have mass zero; for a finite nonzero measure they cannot all have positive mass.) -/
+cells may have mass zero: for `μ = 0` they all do.) -/
 theorem MeasureTheory.exists_measurable_partition_of_sigmaFinite (μ : Measure α) [SigmaFinite μ] :
     ∃ A : ℕ → Set α, (∀ i, MeasurableSet (A i)) ∧ Pairwise (Function.onFun Disjoint A) ∧
       ⋃ i, A i = Set.univ ∧ ∀ i, μ (A i) < ∞ :=

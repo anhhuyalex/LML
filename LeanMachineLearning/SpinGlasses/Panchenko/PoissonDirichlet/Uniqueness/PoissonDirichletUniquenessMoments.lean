@@ -19,7 +19,7 @@ moment equalities in a subsequent step.
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory ProbabilityTheory
 
 namespace SpinGlasses
 

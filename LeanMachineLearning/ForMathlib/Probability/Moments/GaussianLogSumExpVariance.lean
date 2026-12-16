@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPoincare
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Centering
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.PiStdGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCholesky
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
@@ -33,7 +35,7 @@ For the random field Ising model, `y` is the vector of fields, `v σ = β σ` an
 * `hasFDerivAt_log_sum_exp_inner`: the gradient is the Gibbs average of `v`.
 * `norm_fderiv_log_sum_exp_inner_le`: its norm is at most `R`.
 * `ProbabilityTheory.variance_log_sum_exp_inner_le`: the variance bound.
-* `ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`: a centred Gaussian field `g` on a
+* `ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`: a Gaussian field `g` on a
   finite set with `𝔼 g a² ≤ v` has `Var log ∑ₐ exp (g a + h a) ≤ v` (Panchenko, Theorem 1.2).
 * `ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le`: the same for i.i.d.
   `N(0, v)` coordinates, `Var ≤ v R²` when `∑ᵢ (s a i)² ≤ R²`.
@@ -180,13 +182,8 @@ theorem variance_log_sum_exp_sum_mul_pi_gaussianReal_le {κ : Type*} [Fintype κ
         exact mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _) hT 2) (sq_nonneg _)
     _ = v * R ^ 2 := by rw [Real.sq_sqrt (NNReal.coe_nonneg v), sq_abs]
 
-/-- **Variance of the free energy of a Gaussian field** (Panchenko, *The Sherrington--Kirkpatrick
-model*, Theorem 1.2, variance form). Let `g` be a centred Gaussian field on a finite set with
-`𝔼 g a² ≤ v` and `h` a deterministic bias. Then `Var [log ∑ₐ exp (g a + h a)] ≤ v`.
-Panchenko's route gives the constant `2 v`; the Gaussian Poincaré inequality gives `v`. The
-covariance of `g` is a Gram matrix `⟪u a, u b⟫`, so `g` has the law of `a ↦ ⟪u a, x⟫` for a standard
-Gaussian `x`, and `‖u a‖² = 𝔼 g a² ≤ v`. -/
-theorem variance_log_sum_exp_le_of_hasGaussianLaw [Nonempty α] {Ω : Type*} [MeasurableSpace Ω]
+/-- The centered measurable case of `variance_log_sum_exp_le_of_hasGaussianLaw`. -/
+private theorem variance_log_sum_exp_le_of_centered [Nonempty α] {Ω : Type*} [MeasurableSpace Ω]
     {P : Measure Ω} {g : α → Ω → ℝ}
     (hg : HasGaussianLaw (fun ω a => g a ω) P) (hm : ∀ a, Measurable (g a))
     (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
@@ -231,5 +228,34 @@ theorem variance_log_sum_exp_le_of_hasGaussianLaw [Nonempty α] {Ω : Type*} [Me
           mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (norm_nonneg _)
             ContinuousLinearMap.norm_id_le 2) (sq_nonneg _)
       _ = v := by rw [Real.sq_sqrt hv0]; ring
+
+/-- The log-partition function of a finite Gaussian family is square-integrable. -/
+theorem HasGaussianLaw.memLp_log_sum_exp {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
+    {g : α → Ω → ℝ}
+    (hg : HasGaussianLaw (fun ω a => g a ω) P) (h : α → ℝ) :
+    MemLp (fun ω => Real.log (∑ a, Real.exp (g a ω + h a))) 2 P := by
+  have hP := hg.isProbabilityMeasure
+  have hgm : ∀ a, AEMeasurable (g a) P := fun a => hg.aemeasurable.eval a
+  refine ((memLp_const |Real.log (∑ a, Real.exp (h a))|).add
+    (memLp_finsetSum Finset.univ fun a _ => (hg.eval a).memLp_two.abs)).mono'
+    (Finset.aemeasurable_fun_sum _ fun a _ => ((hgm a).add_const _).exp).log.aestronglyMeasurable
+    (ae_of_all _ fun ω => ?_)
+  simpa using abs_log_sum_exp_le h fun a => g a ω
+
+/-- **Variance of the free energy of a Gaussian field** (Panchenko, *The Sherrington--Kirkpatrick
+model*, Theorem 1.2, variance form). Let `g` be a Gaussian field on a finite set with
+`𝔼 g a² ≤ v` and `h` a deterministic bias. Then `Var [log ∑ₐ exp (g a + h a)] ≤ v`.
+Panchenko's route gives the constant `2 v`; the Gaussian Poincaré inequality gives `v`. The
+covariance of `g` is a Gram matrix `⟪u a, u b⟫`, so `g` has the law of `a ↦ ⟪u a, x⟫` for a standard
+Gaussian `x`, and `‖u a‖² = 𝔼 g a² ≤ v`. The field need not be
+centered, because its mean can be moved into `h`. -/
+theorem variance_log_sum_exp_le_of_hasGaussianLaw [Nonempty α] {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P) {v : ℝ}
+    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    Var[fun ω => Real.log (∑ a, Real.exp (g a ω + h a)); P] ≤ v := by
+  obtain ⟨f, m, hf, hfm, hf0, hfv, hgf⟩ := hg.exists_measurable_centered
+  rw [variance_congr (Y := fun ω => Real.log (∑ a, Real.exp (f a ω + (m a + h a))))
+    (hgf.mono fun ω hω => by simp only [hω, add_assoc])]
+  exact variance_log_sum_exp_le_of_centered hf hfm hf0 (fun a => (hfv a).trans (hv a)) _
 
 end ProbabilityTheory

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.MeanInequalities
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
@@ -25,8 +26,11 @@ On a finite measure space the moments `∫⁻ f ^ p` are also compared through t
 * `ENNReal.rpow_le_one_add_rpow`: `x ^ p ≤ 1 + x ^ q` for `0 ≤ p ≤ q`.
 * `MeasureTheory.lintegral_rpow_lt_top_of_exponent_le`: a finite moment of order `q` gives finite
   moments of every order `0 ≤ p ≤ q` on a finite measure space.
+* `MeasureTheory.integrable_of_lintegral_enorm_rpow_ne_top`: a function with a finite moment of
+  order `q ≥ 1` is integrable on a finite measure space.
 * `MeasureTheory.lintegral_enorm_rpow_le_one_of_measure_Icc`: the moments of a law on `[0, 1]` are
   at most `1`.
+* `MeasureTheory.integrable_id_of_measure_Icc`: a law on a bounded interval has a first moment.
 -/
 
 @[expose] public section
@@ -83,6 +87,13 @@ theorem lintegral_rpow_lt_top_of_exponent_le {μ : Measure α} [IsFiniteMeasure 
   (lintegral_rpow_le_measure_univ_add μ f hp hpq).trans_lt
     (ENNReal.add_lt_top.2 ⟨measure_lt_top μ univ, hf⟩)
 
+/-- On a finite measure space, a function with a finite moment of order `q ≥ 1` is integrable. -/
+theorem integrable_of_lintegral_enorm_rpow_ne_top {E : Type*} [NormedAddCommGroup E]
+    {μ : Measure α} [IsFiniteMeasure μ] {f : α → E} (hf : AEStronglyMeasurable f μ) {q : ℝ}
+    (hq : 1 ≤ q) (h : ∫⁻ x, ‖f x‖ₑ ^ q ∂μ ≠ ⊤) : Integrable f μ :=
+  ⟨hf, by simpa only [HasFiniteIntegral, ENNReal.rpow_one] using
+    lintegral_rpow_lt_top_of_exponent_le zero_le_one hq h.lt_top⟩
+
 /-- All moments of nonnegative order of a probability law on `[0, 1]` are at most `1`. -/
 theorem lintegral_enorm_rpow_le_one_of_measure_Icc {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
     (hρ : ρ (Icc 0 1) = 1) {p : ℝ} (hp : 0 ≤ p) : ∫⁻ x, ‖x‖ₑ ^ p ∂ρ ≤ 1 := by
@@ -91,5 +102,11 @@ theorem lintegral_enorm_rpow_le_one_of_measure_Icc {ρ : Measure ℝ} [IsProbabi
     (lintegral_one.trans measure_univ)
   rw [Real.enorm_eq_ofReal hx.1]
   exact ENNReal.rpow_le_one (ENNReal.ofReal_le_one.2 hx.2) hp
+
+/-- A probability measure on a bounded interval has an integrable first moment. -/
+theorem integrable_id_of_measure_Icc {ρ : Measure ℝ} [IsProbabilityMeasure ρ] {a b : ℝ}
+    (hρ : ρ (Icc a b) = 1) : Integrable (fun x : ℝ => x) ρ :=
+  Integrable.of_mem_Icc a b measurable_id.aemeasurable
+    ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hρ)
 
 end MeasureTheory

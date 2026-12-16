@@ -20,13 +20,17 @@ mean `∫ Ψ a c dν` (`ProbabilityTheory.ae_tendsto_mean_prod_infinitePi`): Ete
 (`ProbabilityTheory.strong_law_ae`) for each fixed `a`, and Fubini.  This is the form used for
 exchangeable arrays whose rows are conditionally independent given a random environment.
 
+Consequently one deterministic sequence `c` approximates `∫ Ψ a dν` for almost every `a`
+(`ProbabilityTheory.exists_seq_ae_tendsto_mul_sum`).
+
 For an i.i.d. sequence and a fixed observable this is the classical law
 (`ProbabilityTheory.ae_tendsto_mean_infinitePi`;
 `ProbabilityTheory.ae_tendsto_inv_smul_sum_infinitePi` for observables valued in a Banach space).
 For an i.i.d. family indexed by a general set
 `J`, the analogous conclusion holds for the averages of a fixed function of *blocks* `σ ∘ f i` of
 the family along pairwise disjoint blocks `f i : F → J`
-(`ProbabilityTheory.ae_tendsto_mean_infinitePi_blocks`).
+(`ProbabilityTheory.ae_tendsto_mean_infinitePi_blocks`, and
+`ProbabilityTheory.ae_tendsto_mean_prod_infinitePi_blocks` with a random parameter).
 -/
 
 @[expose] public section
@@ -67,6 +71,22 @@ theorem ae_tendsto_mean_infinitePi (ν : Measure C) [IsProbabilityMeasure ν] {g
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, g (σ i)) atTop (𝓝 (∫ c, g c ∂ν)) := by
   simpa only [smul_eq_mul] using ae_tendsto_inv_smul_sum_infinitePi ν hg hint
 
+/-- **From almost every parameter to the product measure.**  Let `e i : B → Y` be measurable and let
+`Ψ` be jointly measurable.  If for almost every `a` the averages `n⁻¹ ∑_{i<n} Ψ a (e i b)` converge
+to `∫ Ψ a dρ` for almost every `b`, then they converge for almost every `(a, b)`. -/
+theorem ae_prod_tendsto_mean_of_ae_ae {A B Y : Type*} [MeasurableSpace A] [MeasurableSpace B]
+    [MeasurableSpace Y] (μ : Measure A) (Q : Measure B) [SFinite Q] (ρ : Measure Y) [SFinite ρ]
+    {Ψ : A → Y → ℝ} (hΨ : Measurable (Function.uncurry Ψ)) {e : ℕ → B → Y}
+    (he : ∀ i, Measurable (e i))
+    (h : ∀ᵐ a ∂μ, ∀ᵐ b ∂Q, Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, Ψ a (e i b)) atTop
+      (𝓝 (∫ y, Ψ a y ∂ρ))) :
+    ∀ᵐ z ∂(μ.prod Q), Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, Ψ z.1 (e i z.2)) atTop
+      (𝓝 (∫ y, Ψ z.1 y ∂ρ)) :=
+  (Measure.ae_prod_iff_ae_ae (measurableSet_tendsto_fun
+    (fun _ => measurable_const.mul (Finset.measurable_sum _ fun i _ =>
+      hΨ.comp (measurable_fst.prodMk ((he i).comp measurable_snd))))
+    (hΨ.stronglyMeasurable.integral_prod_right'.measurable.comp measurable_fst))).2 h
+
 /-- **Strong law of large numbers, mixture form.**  If `Ψ a` is `ν`-integrable for almost every
 `a ~ μ`, then for `(a, c) ~ μ ⊗ ν^{⊗ℕ}` the averages `n⁻¹ ∑_{i<n} Ψ a (c i)` converge to
 `∫ Ψ a dν` almost surely. -/
@@ -76,18 +96,31 @@ theorem ae_tendsto_mean_prod_infinitePi (μ : Measure A)
     ∀ᵐ z ∂(μ.prod (Measure.infinitePi fun _ : ℕ => ν)),
       Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, Ψ z.1 (z.2 i)) atTop
         (𝓝 (∫ c, Ψ z.1 c ∂ν)) := by
-  have hterm : ∀ i : ℕ, Measurable fun z : A × (ℕ → C) => Ψ z.1 (z.2 i) := fun i =>
-    hΨ.comp (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
-  have hmean : Measurable fun z : A × (ℕ → C) => ∫ c, Ψ z.1 c ∂ν :=
-    (StronglyMeasurable.integral_prod_right' (f := Function.uncurry Ψ) (ν := ν)
-      hΨ.stronglyMeasurable).measurable.comp measurable_fst
-  have hset := measurableSet_tendsto_fun (l := atTop)
-    (f := fun (n : ℕ) (z : A × (ℕ → C)) => (n : ℝ)⁻¹ * ∑ i ∈ range n, Ψ z.1 (z.2 i))
-    (fun n => measurable_const.mul (Finset.measurable_sum _ fun i _ => hterm i)) hmean
-  rw [Measure.ae_prod_iff_ae_ae hset]
+  refine ae_prod_tendsto_mean_of_ae_ae μ (Measure.infinitePi fun _ : ℕ => ν) ν hΨ
+    (e := fun i c => c i) (fun i => measurable_pi_apply i) ?_
   filter_upwards [hint] with a ha
-  have hΨa : Measurable (Ψ a) := hΨ.comp (measurable_const.prodMk measurable_id)
-  filter_upwards [ae_tendsto_mean_infinitePi ν hΨa ha] with c hc using hc
+  exact ae_tendsto_mean_infinitePi ν (hΨ.comp measurable_prodMk_left) ha
+
+/-- **Deterministic sample points for a parametric integral.**  Let `ν` be a finite nonzero measure
+and let `Ψ a` be `ν`-integrable for almost every `a`.  There is one sequence `c` such that the
+normalized sums `(ν(C) / n) ∑_{i<n} Ψ a (c i)` converge to `∫ Ψ a dν` for almost every `a`: almost
+every i.i.d. sequence with law `ν / ν(C)` has this property, by the strong law of large numbers. -/
+theorem exists_seq_ae_tendsto_mul_sum {A C : Type*} [MeasurableSpace A] [MeasurableSpace C]
+    (μ : Measure A) [SFinite μ] (ν : Measure C) [IsFiniteMeasure ν] [NeZero ν] {Ψ : A → C → ℝ}
+    (hΨ : Measurable (Function.uncurry Ψ)) (hint : ∀ᵐ a ∂μ, Integrable (Ψ a) ν) :
+    ∃ c : ℕ → C, ∀ᵐ a ∂μ, Tendsto (fun n : ℕ => ν.real Set.univ / n * ∑ i ∈ range n, Ψ a (c i))
+      atTop (𝓝 (∫ c, Ψ a c ∂ν)) := by
+  set ρ : Measure C := (ν Set.univ)⁻¹ • ν with hρ
+  have h := (Measure.measurePreserving_swap (μ := Measure.infinitePi fun _ : ℕ => ρ)
+    (ν := μ)).quasiMeasurePreserving.ae (ae_tendsto_mean_prod_infinitePi μ ρ hΨ
+      (hint.mono fun a ha => ha.smul_measure (by simp [NeZero.ne ν])))
+  obtain ⟨c, hc⟩ := (Measure.ae_ae_of_ae_prod h).exists
+  have hM : ν.real Set.univ ≠ 0 := measureReal_univ_pos.ne'
+  refine ⟨c, hc.mono fun a ha => ?_⟩
+  have h2 := ha.const_mul (ν.real Set.univ)
+  simp only [Prod.fst_swap, Prod.snd_swap, hρ, integral_smul_measure, ENNReal.toReal_inv,
+    ← measureReal_def, smul_eq_mul, mul_inv_cancel_left₀ hM, ← mul_assoc, ← div_eq_mul_inv] at h2
+  exact h2
 
 /-- **Strong law of large numbers along disjoint blocks of an i.i.d. family.**  Let `σ` be an
 i.i.d. family indexed by `J` and `f i : F → J` injective maps with pairwise disjoint ranges.  For
@@ -169,5 +202,24 @@ theorem ae_tendsto_atTop_mean_infinitePi_blocks {J C F : Type*} [Fintype F] [Mea
     mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => min_le_left _ _)
       (inv_nonneg.2 n.cast_nonneg)
   linarith
+
+/-- **Strong law along disjoint blocks, mixture form.**  Let `f i : F → J` be injective maps with
+pairwise disjoint ranges and let `Ψ a` be integrable against `ν^{⊗F}` for almost every `a ~ μ`.  For
+`(a, σ) ~ μ ⊗ ν^{⊗J}` the averages `n⁻¹ ∑_{i<n} Ψ a (σ ∘ f i)` converge almost surely to
+`∫ Ψ a d(ν^{⊗F})`. -/
+theorem ae_tendsto_mean_prod_infinitePi_blocks {A J X F : Type*} [MeasurableSpace A]
+    [MeasurableSpace X] [Fintype F] (μ : Measure A) (ν : Measure X) [IsProbabilityMeasure ν]
+    {f : ℕ → F → J} (hf : ∀ i, Function.Injective (f i))
+    (hdisj : ∀ i j, i ≠ j → Disjoint (Set.range (f i)) (Set.range (f j))) {Ψ : A → (F → X) → ℝ}
+    (hΨ : Measurable (Function.uncurry Ψ))
+    (hint : ∀ᵐ a ∂μ, Integrable (Ψ a) (Measure.pi fun _ : F => ν)) :
+    ∀ᵐ z ∂(μ.prod (Measure.infinitePi fun _ : J => ν)),
+      Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * ∑ i ∈ range n, Ψ z.1 (fun k => z.2 (f i k))) atTop
+        (𝓝 (∫ y, Ψ z.1 y ∂(Measure.pi fun _ : F => ν))) := by
+  refine ae_prod_tendsto_mean_of_ae_ae μ (Measure.infinitePi fun _ : J => ν)
+    (Measure.pi fun _ : F => ν) hΨ (e := fun i σ k => σ (f i k))
+    (fun i => measurable_pi_iff.2 fun k => measurable_pi_apply (f i k)) ?_
+  filter_upwards [hint] with a ha
+  exact ae_tendsto_mean_infinitePi_blocks ν hf hdisj (hΨ.comp measurable_prodMk_left) ha
 
 end ProbabilityTheory

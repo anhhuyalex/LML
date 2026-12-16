@@ -30,11 +30,12 @@ notes' Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$ and the result
 refutation of (7.13) for the pair of Theorem~7.1.2
 (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}), the exact telescoping identity with
 the weight-scale shift $D_R$, the two logarithmic limits (H1)
-(Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}), and the
-corrected model formula conditional on the energy limit (H2)
-(Section~\ref{sec:sg-tal:assign-free-energy}).
-Open: the identification of the operators with the Poisson formulas (7.9)--(7.10), and the energy
-limit (H2) of the corrected free-energy formula.
+(Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}), the energy limit (H2)
+(Theorem~\ref{thm:sg-tal:assign-energy-limit}) and the corrected Theorem~7.1.4
+(Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}). The operators characterized by (7.82) and (7.87) are
+identified with the Poisson formulas (7.9)--(7.10)
+(Proposition~\ref{prop:sg-tal:assign-poisson-identification}), and
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2-poisson} states Theorem~7.1.2 with these formulas.
 \end{remark}
 
 \section{The embedding sum (Talagrand, Section~7.3)}\label{sec:sg-tal:assign-embedding-sum}
@@ -510,6 +511,7 @@ weighted sums below assume (gate G2 of the plan: explicit hypotheses with the sa
 \begin{lemma}[Integrals of $\log y$ against $t/(1+ty)$]\label{lem:sg-tal:assign-log-kernel-integral}
 \lean{abs_div_one_add_mul_sub_le,
   Real.integral_mul_div_one_add_mul_mem_Icc, Real.abs_integral_mul_div_one_add_mul_sub_le,
+  Real.abs_integral_mul_div_one_add_mul_sub_le_integral_abs,
   Real.integral_mul_div_one_add_mul_sub_mem_Icc, Real.integral_neg_log_zero_left,
   Real.integral_div_one_add_mul, Real.integral_neg_log_mul_div_one_add_mul_mem_Icc,
   Real.abs_integral_neg_log_mul_div_one_add_mul_sub_le,
@@ -695,13 +697,14 @@ $N\operatorname{Var}a+N^2(\mathbb{E}a)^2\approx N(1/(\beta^2N)+1/(2\beta N))$ wh
 The proof bounds the sum over ordered pairs $k\ne\ell$ by $\frac12(\sum_k|x_k|)^2$; the factor
 $\frac12$ is wrong. The sharp constant is $1/(\beta^2N)+1/(2\beta N)$. Corollary 7.4.4 becomes
 $\mathbb{E}R^2\le(1/\beta^2+1/(2\beta))\mathbb{E}L^2$, and Lemma 7.5.3 keeps its constant
-$2/(\beta^2N)$ for $\beta\le2$. No conclusion of the chapter changes.
+$2/(\beta^2N)$ only for $\beta\le2$ (Remark~\ref{rem:sg-tal:assign-7-5-3-large-beta}). No conclusion of the chapter changes.
 \end{remark}
 
 \begin{lemma}[Lemma 7.5.3, (7.64)]
 \label{lem:sg-tal:assign-lemma-7-5-3}
 \talsource{Lemma~7.5.3, (7.64)}
-\lean{ProbabilityTheory.integral_sq_inv_one_add_sub_le}
+\lean{ProbabilityTheory.integral_sq_inv_one_add_sub_le,
+  ProbabilityTheory.integral_sq_inv_one_add_sub_pi_le}
 \leanok
 \uses{lem:sg-tal:assign-second-moment}
 Let $(\varepsilon_k)$ be pairwise independent, square integrable and nonnegative, with common mean
@@ -716,6 +719,24 @@ $m$ and variance at most $v$, and let $w,w'\ge0$. Then
 $|1/A-1/B|=|B-A|/(AB)\le|B-A|$ for $A,B\ge1$, and $B-A=\sum_k\varepsilon_k(w'_k-w_k)$; apply
 Lemma~\ref{lem:sg-tal:assign-second-moment}.
 \end{proof}
+
+\begin{remark}[The constant in (7.64)]\label{rem:sg-tal:assign-7-5-3-large-beta}
+\uses{lem:sg-tal:assign-lemma-7-5-3}
+The book states (7.64) with the constant $2/(\beta^2N)$ for every $\beta>0$. For the weights
+$a(k)=e^{-\beta Nc_k}$, with $c_k$ uniform on $[0,1]$, the lemma gives the bound
+\[
+  \Big(\frac1{2\beta}+\frac1{\beta^2}\Big)\frac1N\sum_{k\le N}(w(k)-w'(k))^2,
+\]
+which is the book's bound when $\beta\le2$. For $\beta>2$ the bound of the book is false. Take
+$w(k)=0$ and $w'(k)=\varepsilon$ for all $k$, and put $S_N=\sum_{k\le N}a(k)$. The left side of (7.64)
+divided by $\varepsilon^2$ is $\mathbb E\,S_N^2/(1+\varepsilon S_N)^2$. It increases to $\mathbb ES_N^2$
+as $\varepsilon\to0$, and $\mathbb ES_N^2\to1/(2\beta)+1/\beta^2$ as $N\to\infty$. The right side of
+(7.64) divided by $\varepsilon^2$ is $2/\beta^2$, and $1/(2\beta)+1/\beta^2>2/\beta^2$ for $\beta>2$. So the
+statements of Section~7.5 for the column ratios are proved here with the factor $1/(2\beta)+1/\beta^2$.
+This does not affect the results of the book, because they take $\beta$ small. In the proof of (7.64),
+the second sum of the displayed inequality runs over $k\le M$; it should run over $k\le N$.
+The counterexample is not formalized in Lean.
+\end{remark}
 
 \begin{lemma}[Second difference of an inverse power]
 \label{lem:sg-tal:assign-second-difference}
@@ -1113,8 +1134,11 @@ Section~7.6 and is not used by any statement above, which hold for all $N\le M$.
 \section{Concentration of empirical measures (Talagrand, Section~7.5)}\label{sec:sg-tal:assign-empirical}
 
 The generic tools live in
-\texttt{ForMathlib/MeasureTheory/Measure/TransportCostConcentration.lean}, and the assignment
-problem instance in \texttt{SpinGlasses/Talagrand/Assignment/EmpiricalConcentration.lean}.
+\texttt{TransportCostConcentration.lean} and \texttt{TransportCostEmpiricalAverage.lean}
+(folder \texttt{ForMathlib/MeasureTheory/Measure}) and in
+\texttt{ForMathlib/MeasureTheory/Integral/AverageLipschitz.lean}. The assignment problem instance is in the
+folder \texttt{SpinGlasses/Talagrand/Assignment}: the estimates for a fixed size are in
+\texttt{FiniteSizeConcentration.lean}, and the limits are in \texttt{EmpiricalConcentration.lean}.
 
 \begin{lemma}[Partition-of-unity bound on a compact interval]\label{lem:sg-tal:assign-tent-bound}
 \lean{MeasureTheory.tentFunction, MeasureTheory.tentFunction_nonneg,
@@ -1125,6 +1149,7 @@ problem instance in \texttt{SpinGlasses/Talagrand/Assignment/EmpiricalConcentrat
   MeasureTheory.transportCost_edist_sq_le_sum_tentFunction,
   MeasureTheory.exists_measurable_ge_transportCost_edist_sq_tendsto_zero,
   MeasureTheory.tendsto_lintegral_transportCost_edist_sq_of_tendsto_integral_sq,
+  MeasureTheory.exists_measurable_ge_empirical_map_of_tendsto_integral_sq,
   MeasureTheory.eq_zero_of_le_mul_self}
 \leanok
 \uses{lem:sg-tal:assign-transport-w1}
@@ -1217,8 +1242,10 @@ for the outer expectation.
 \end{proof}
 
 \begin{proposition}[Lemma~7.5.4, Corollary~7.5.5 and Corollary~7.5.6]\label{prop:sg-tal:assign-cor-7-5-6}
-\lean{SpinGlasses.lintegral_edist_sq_inv_one_add_le_uniformCost,
+\lean{SpinGlasses.lintegral_edist_sq_inv_one_add_uniformCost_le,
   SpinGlasses.lintegral_edist_sq_inv_sum_le_uniformCost,
+  MeasureTheory.integral_sq_average_sub_average_le,
+  MeasureTheory.abs_integral_mul_sub_average_le,
   SpinGlasses.abs_integral_mul_sub_bar_u_le_uniformCost,
   SpinGlasses.integral_sq_empirical_sub_bar_u_le_uniformCost,
   SpinGlasses.abs_integral_mul_sub_bar_w_le_uniformCost,
@@ -1232,12 +1259,14 @@ for the outer expectation.
   lem:sg-tal:assign-lemma-7-5-3, lem:sg-tal:assign-lemma-7-5-11}
 \talsource{Lemma~7.5.4, Corollaries~7.5.5 and~7.5.6, and their truncated row-ratio analogues}
 For $\alpha>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$, $\gamma(N)=\beta N$, and
-$0<\beta\le\min(\alpha/80,2)$:
+$0<\beta\le\alpha/80$, let $s$ be a lower bound of order $N$ for the number of free columns after the
+removals, and let $C_w$ be a numerical constant:
 \begin{enumerate}
 \item For every $K$-Lipschitz $f:\mathbb R\to[0,1]$ and every large $N$,
-  $\mathrm E(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\bar\mu_N)^2\le M^{-1}+4K\sqrt{8N^2C_w/(\gamma^2 s)}$.
+  $\mathrm E(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\bar\mu_N)^2\le M^{-1}+4K\sqrt{4c_NC_w/s}$,
+  where $c_N=N/(2\gamma)+(N/\gamma)^2=1/(2\beta)+1/\beta^2$.
   Consequently $\int^{-}\Delta(\mu_N,\bar\mu_N)\,\mathrm dP_N\to 0$.
-\item For every truncation level $b>0$ and $0<\beta\le\alpha/80$, writing $\nu_{N,b}$ and
+\item For every truncation level $b>0$, writing $\nu_{N,b}$ and
   $\bar\nu_{N,b}$ for the laws truncated by $x\mapsto\min(x,b)$,
   $\mathrm E(\int f\,\mathrm d\nu_{N,b}-\int f\,\mathrm d\bar\nu_{N,b})^2\le N^{-1}+4K\sqrt{4C_w/s}$,
   and consequently $\int^{-}\Delta(\nu_{N,b},\bar\nu_{N,b})\,\mathrm dP_N\to 0$.
@@ -1250,7 +1279,8 @@ $0<\beta\le\min(\alpha/80,2)$:
 $w_{S,T\setminus\{j_1\}}$ by $w_{S,T\setminus\{j_1,j_2\}}$ in both ratios and in the conditional
 expectation $B=\int f\,\mathrm d\bar\mu_N$. The resulting product has expectation $0$ because
 columns $j_1$ and $j_2$ are independent of each other and of the remaining matrix. The $L^2$
-approximation errors are bounded by Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} and (7.48)
+approximation errors are bounded by Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3}, which gives the factor
+$c_N$, and (7.48)
 (Theorem~\ref{thm:sg-tal:assign-row-ratio-remove-column}). For two distinct rows $i_1,i_2$,
 removing both rows turns the approximate ratios into $w_{S\setminus\{i_2\},T}(i_1)$ and
 $w_{S\setminus\{i_1\},T}(i_2)$, so (7.49) bounds their $L^2$ error directly by $C_w/s$, and
@@ -1266,6 +1296,7 @@ Lemma~\ref{lem:sg-tal:assign-tent-bound} on $[0,1]$ (resp.\ $[0,b]$ for the trun
 \begin{lemma}[Mean square of an average of exchangeable variables]\label{lem:sg-tal:assign-exchangeable-average}
 \lean{MeasureTheory.integral_sq_average_sub_eq,
   MeasureTheory.integral_sq_average_sub_eq_of_exchangeable,
+  MeasureTheory.integral_sq_average_comp_sub_eq,
   SpinGlasses.integral_sq_average_colRatio_sub_eq,
   SpinGlasses.integral_sq_average_rowRatio_sub_eq}
 \leanok
@@ -1341,14 +1372,16 @@ $\varepsilon\to0$.
 \lean{SpinGlasses.tendsto_integral_sq_integral_empirical_u_sub_bar_u,
   SpinGlasses.eventually_abs_integral_mul_sub_bar_u_le,
   SpinGlasses.tendsto_integral_sq_integral_empirical_w_sub_bar_w_trunc,
-  SpinGlasses.eventually_abs_integral_mul_sub_bar_w_trunc_le}
+  SpinGlasses.eventually_abs_integral_mul_sub_bar_w_trunc_le,
+  MeasureTheory.tendsto_integral_sq_integral_sub_of_continuousOn,
+  MeasureTheory.eventually_abs_integral_mul_sub_le_of_continuousOn}
 \leanok
 \uses{prop:sg-tal:assign-cor-7-5-6, lem:sg-tal:assign-exchangeable-average,
   lem:sg-tal:assign-uniformly-continuous-test}
 \talsource{Lemma~7.5.4, (7.66); Corollary~7.5.5, (7.68); and their truncated row-ratio analogues}
-Let $\alpha>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$ and the weight scale $\beta N$.
+Let $\alpha>0$, $0<\beta\le\alpha/80$, $M(N)=\lfloor N(1+\alpha)\rfloor$ and the weight scale $\beta N$.
 \begin{enumerate}
-\item Let $0<\beta\le\min(\alpha/80,2)$ and let $f$ be continuous on $[0,1]$. Then
+\item Let $f$ be continuous on $[0,1]$. Then
   \[
     \lim_{N\to\infty}\mathbb E\Big(\int f\,\mathrm d\mu_N-\int f\,\mathrm d\bar\mu_N\Big)^2=0,
   \]
@@ -1357,7 +1390,7 @@ Let $\alpha>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$ and the weight scale $\beta N$
     \lim_{N\to\infty}\max_{j_1\ne j_2}\Big|\mathbb E\Big(f(u(j_1))-\int f\,\mathrm d\bar\mu_N\Big)
     \Big(f(u(j_2))-\int f\,\mathrm d\bar\mu_N\Big)\Big|=0.
   \]
-\item Let $0<\beta\le\alpha/80$, $b>0$ and let $f$ be continuous on $[0,b]$. The same two limits hold
+\item Let $b>0$ and let $f$ be continuous on $[0,b]$. The same two limits hold
   for the truncated row ratios $\min(w(i),b)$ in place of $u(j)$, with $\nu_{N,b}$ and
   $\bar\nu_{N,b}$ in place of $\mu_N$ and $\bar\mu_N$.
 \end{enumerate}
@@ -1388,7 +1421,7 @@ The right side does not depend on the pair, and it tends to $0$ by Step~1.
 \uses{prop:sg-tal:assign-cor-7-5-5-continuous}
 (1) \emph{Hypotheses the book assumes.} $f$ continuous on $\mathbb R$ and $\beta\le\beta(\alpha)$.
 (2) \emph{Needed and weakenable?} Continuity on $[0,1]$ (or on $[0,b]$) is enough, because the ratios
-take their values there. The range $\beta\le\min(\alpha/80,2)$ is explicit.
+take their values there. The range $\beta\le\alpha/80$ is explicit.
 (3) \emph{Shorter, stronger, or supplied?} The book proves (7.66) first, for a continuous $f$ and the
 last two columns, and deduces (7.68) from it by expanding the square. Here (7.66) and (7.68) are first
 proved with a rate for Lipschitz $f$ (Proposition~\ref{prop:sg-tal:assign-cor-7-5-6}). This gives
@@ -1405,16 +1438,17 @@ sum over $k\le M$ is a sum over $k\le N$.
 
 \begin{proposition}[Propositions~7.5.9 and~7.5.10]\label{prop:sg-tal:assign-prop-7-5-9-10}
 \lean{SpinGlasses.limsup_lintegral_transportCost_empirical_u_le,
-  SpinGlasses.limsup_lintegral_transportCost_empirical_w_le}
+  SpinGlasses.limsup_lintegral_transportCost_empirical_w_le,
+  MeasureTheory.limsup_lintegral_transportCost_and_prod_le_of_envelope}
 \leanok
 \uses{prop:sg-tal:assign-cor-7-5-6, lem:sg-tal:assign-perm-coupling,
   lem:sg-tal:assign-w-fourth-moment, lem:sg-tal:assign-truncation, lem:sg-tal:assign-transport-basic}
 \talsource{Propositions~7.5.9 and~7.5.10, (7.73)--(7.76)}
 For $\alpha>0$, $M(N)=\lfloor N(1+\alpha)\rfloor$, $\gamma(N)=\beta N$, and
-$0<\beta\le\min(\alpha/80,2)$:
+$0<\beta\le\alpha/80$, put $c_\beta=1/(2\beta)+1/\beta^2$. Then
 \begin{align*}
-  \limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\mu'_N)&\le \frac{4}{\beta^2}\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N), &
-  \limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N)&\le \frac{16}{\beta^2}\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N), \\
+  \limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\mu'_N)&\le 2c_\beta\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N), &
+  \limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N)&\le 8c_\beta\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N), \\
   \limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\nu'_N)&\le 8C_\nu\limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N), &
   \limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N)&\le 32C_\nu\limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N),
 \end{align*}
@@ -1425,9 +1459,9 @@ where $C_\nu=2(2e)^4(1+\alpha)\beta^3/(\alpha/2)^4+80(2e)^6(1+\alpha)^2\beta^4/(
 \leanok
 For $\mu_N$, combine the quasi-triangle inequality $\Delta(\mu_N,\mu'_N)\le 2(\Delta(\mu_N,\bar\mu_N)+\Delta(\bar\mu_N,\mu'_N))$
 with Proposition~\ref{prop:sg-tal:assign-cor-7-5-6} and Lemma~\ref{lem:sg-tal:assign-perm-coupling}
-(using Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} with constant $2/\beta^2$). A second application
+(using Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} with constant $c_\beta$). A second application
 of the quasi-triangle inequality on the measurable upper envelope $2(g_N+h_N)$ gives the factor
-$16/\beta^2$ for $\Delta(\mu_N,\tilde\mu_N)$. For $\nu_N$, truncate at level $b>0$:
+$8c_\beta$ for $\Delta(\mu_N,\tilde\mu_N)$. For $\nu_N$, truncate at level $b>0$:
 Lemma~\ref{lem:sg-tal:assign-truncation} and Lemma~\ref{lem:sg-tal:assign-w-fourth-moment} bound
 the truncation cost of $\nu_N$ and $\nu'_N$ by $M_4/b^2$. Apply the same argument to
 $\nu_{N,b},\bar\nu_{N,b},\nu'_{N,b}$ using Lemma~\ref{lem:sg-tal:assign-lemma-7-5-11} (with
@@ -1453,8 +1487,8 @@ $M(N)=\lfloor N(1+\alpha)\rfloor$ and weight scale $\gamma(N)=\beta N$,
 Set $X=\limsup_{N\to\infty}\int^{-}\Delta(\mu_N,\tilde\mu_N)$ and
 $Y=\limsup_{N\to\infty}\int^{-}\Delta(\nu_N,\tilde\nu_N)$. Since $\mu_N$ is supported on $[0,1]$
 a.s., $X\le 1<\infty$. By Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10},
-$X\le (16/\beta^2)(32C_\nu)\,X$. Since $C_\nu=O_\alpha(\beta^3)$, choosing $\beta_0$ small enough
-makes $(16/\beta^2)(32C_\nu)\le 1/2<1$, so $X=0$ by \texttt{eq\_zero\_of\_le\_mul\_self}, hence
+$X\le 8c_\beta(32C_\nu)\,X$. Since $c_\beta\le3/(2\beta^2)$ for $\beta\le1$ and
+$C_\nu=O_\alpha(\beta^3)$, choosing $\beta_0$ small enough makes $8c_\beta(32C_\nu)<1$, so $X=0$ by \texttt{eq\_zero\_of\_le\_mul\_self}, hence
 $Y=0$, and the first inequalities of Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10} give both
 limits.
 \end{proof}
@@ -1464,10 +1498,11 @@ limits.
 (1) \emph{Hypotheses the book assumes.} $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$, and
 $\beta\le\beta(\alpha)$ (sufficiently small depending only on $\alpha$).
 (2) \emph{Needed and weakenable?} Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} uses the exact book
-hypotheses with an explicit $\beta_0(\alpha)=\min(\alpha/80,1,(2L_1)^{-1})$, and does not require
-$\alpha\le 1$. Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10} adds $\beta\le 2$ only because
-the simplified constant $2/\beta^2$ in Lemma~7.5.3 requires it (a harmless restriction since
-Theorem~7.5.1 takes $\beta$ small).
+hypotheses with the explicit $\beta_0(\alpha)=\min(\alpha/80,1,(384K+1)^{-1})$, where
+$C_\nu\le K\beta^3$ for $\beta\le1$, and does not require $\alpha\le 1$.
+Proposition~\ref{prop:sg-tal:assign-prop-7-5-9-10} needs no upper bound on $\beta$ other than
+$\beta\le\alpha/80$, because it has the factor $c_\beta$ in place of the book's $1/\beta^2$
+(Remark~\ref{rem:sg-tal:assign-7-5-3-large-beta}).
 (3) \emph{Shorter, stronger, or supplied?} Lean merges Lemmas~7.5.7 and~7.5.8 (and similarly
 Lemma~7.5.12) into a single explicit permutation coupling
 (Lemma~\ref{lem:sg-tal:assign-perm-coupling}), avoiding Kantorovich duality (A.74) and Jensen's
@@ -1521,7 +1556,8 @@ most $(r+s)/|T|$ by Step~2. The second part has total mass $s/|T|$ and cost at m
 \end{proof}
 
 \begin{proposition}[The empirical measure of a system without some rows]\label{prop:sg-tal:assign-empirical-row-removed}
-\lean{SpinGlasses.lintegral_weightMatrixLaw_le_lintegral_comp_embedding,
+\lean{SpinGlasses.measurePreserving_weightMatrixLaw_comp_embedding,
+  SpinGlasses.lintegral_weightMatrixLaw_le_lintegral_comp_embedding,
   SpinGlasses.lintegral_transportCost_empirical_colRatio_le_of_embedding,
   SpinGlasses.tendsto_lintegral_transportCost_empirical_colRatio_of_row_removed}
 \leanok
@@ -1575,8 +1611,106 @@ The book defines the operators $A$ and $B$ by the Poisson formulas (7.9)--(7.10)
 use only the ``defining properties'' (7.82) and (7.87) of Propositions~7.6.2 and~7.6.5, and it
 leaves the equivalence of the two descriptions to the reader (line 16949). The formalization
 follows the book's proofs: $A(\mu)$ and $B(\nu)$ are characterized by the sampling estimates
-(7.82) and (7.87) (gate G4 of the plan). Below, $a_N(\ell)=e^{-\beta NX_\ell}$ with $X_\ell$
+(7.82) and (7.87) (gate G4 of the plan).
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} then proves the equivalence with the Poisson
+formulas, and Theorem~\ref{thm:sg-tal:assign-thm-7-1-2-poisson} restates the main theorem with them.
+Below, $a_N(\ell)=e^{-\beta NX_\ell}$ with $X_\ell$
 i.i.d.\ uniform on $[0,1]$, $\gamma=\beta N$, and $\Delta$ is the quadratic transportation cost.
+
+\begin{definition}[The Poisson operators (7.9)--(7.10)]\label{def:sg-tal:assign-poisson-operators}
+\lean{SpinGlasses.markedPoissonSumLaw, SpinGlasses.poissonRowOperator,
+  SpinGlasses.poissonColumnOperator, SpinGlasses.map_tsum_eq_markedPoissonSumLaw,
+  SpinGlasses.map_tsum_enumeration_eq_markedPoissonSumLaw,
+  SpinGlasses.poissonRowOperator_Ici, SpinGlasses.poissonColumnOperator_Icc}
+\leanok
+\uses{thm:sg:poisson-enumerated-marks, thm:sg:poisson-equivalence, thm:sg:poisson-marking}
+\talsource{(7.9)--(7.10) (line 16017)}
+Let $\eta$ be a probability measure on $[0,\infty)$. Let $(\xi_i)_{i\ge1}$ be the points of a Poisson
+process of rate one on $[0,\infty)$, and let $(Y_i)_{i\ge1}$ be i.i.d.\ of law $\eta$, independent of
+$(\xi_i)$. For $\gamma\in\mathbb R$ put $S_\gamma=\sum_iY_ie^{-\gamma\xi_i}\in[0,\infty]$. The operators are
+\[
+A(\eta)=\mathcal L\Big(\frac1{S_{\beta/(1+\alpha)}}\Big),\qquad
+B(\eta)=\mathcal L\Big(\frac1{1+S_\beta}\Big),\qquad\text{with }\frac1\infty=0.
+\]
+The law of $S_\gamma$ depends only on $\gamma$ and $\eta$. It does not depend on the probability space, on
+the order in which the points are numbered, or on a decomposition of the process into independent
+blocks. $A(\eta)$ is a probability measure on $[0,\infty)$, and $B(\eta)$ is a probability measure on
+$[0,1]$.
+\end{definition}
+
+\begin{proof}
+\leanok
+Lean constructs the process from independent blocks. Block $n\ge0$ has a $\mathrm{Po}(1)$ number of
+points, which are uniform on $[n,n+1)$ and carry independent marks of law $\eta$. The marked points form a
+Poisson process on $[0,\infty)\times\mathbb R$ with intensity $\mathrm dx\otimes\eta$. Another block
+decomposition with this intensity gives the same law by Theorem~\ref{thm:sg:poisson-equivalence}. For a
+numbering $\xi_1,\xi_2,\dots$ of the points with i.i.d.\ marks $Y_i$, use
+Theorem~\ref{thm:sg:poisson-enumerated-marks} with $F(x,y)=ye^{-\gamma x}$. The statements on the supports
+hold because $1/s\ge0$ and $0\le1/(1+s)\le1$ for $s\in[0,\infty]$.
+\end{proof}
+
+\begin{lemma}[The Poisson sum in (7.9)--(7.10)]\label{lem:sg-tal:assign-poisson-sum}
+\lean{SpinGlasses.ae_ne_top_markedPoissonSumLaw, SpinGlasses.ae_pos_markedPoissonSumLaw,
+  SpinGlasses.charFun_map_toReal_markedPoissonSumLaw, SpinGlasses.poissonRowOperator_eq_map_inv,
+  SpinGlasses.poissonColumnOperator_eq_map_inv_one_add}
+\leanok
+\uses{def:sg-tal:assign-poisson-operators, thm:sg:poisson-sum-transforms,
+  lem:sg:poisson-campbell}
+Let $\eta$ be a probability measure on $[0,\infty)$ and let $S_\gamma=\sum_iY_ie^{-\gamma\xi_i}$ be the sum
+of Definition~\ref{def:sg-tal:assign-poisson-operators}.
+\begin{enumerate}
+\item If $\gamma>0$ and $\int y\,\mathrm d\eta<\infty$, then $S_\gamma<\infty$ almost surely.
+\item If $\eta\ne\delta_0$, then $S_\gamma>0$ almost surely, for every $\gamma\in\mathbb R$.
+\item If $\int y\,\mathrm d\eta<\infty$, $\beta>0$ and $c>0$, then for every $s\in\mathbb R$
+\[
+\mathrm E\,e^{isS_{\beta/c}}=\exp\Big(c\int\int_0^\infty\big(e^{isye^{-\beta x}}-1\big)\,\mathrm dx\,
+\mathrm d\eta(y)\Big).
+\]
+\item Let $\int y\,\mathrm d\eta<\infty$ and $\beta>0$, and let $X$ be a real random variable. If the
+  characteristic function of $X$ is the one in (3) with $c=1+\alpha>0$, then $A(\eta)$ is the law of $1/X$.
+  If it is the one with $c=1$, then $B(\eta)$ is the law of $1/(1+X)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\leanok
+Let $f(x,y)=ye^{-\gamma x}$ on $[0,\infty)\times[0,\infty)$, with the intensity $\mathrm dx\otimes\eta$.
+
+(1) By Campbell's formula, $\mathrm ES_\gamma=\int\int_0^\infty f\,\mathrm dx\,\mathrm d\eta
+=\gamma^{-1}\int y\,\mathrm d\eta<\infty$.
+
+(2) The set $\{(x,y):y>0\}$ has intensity $\infty\cdot\eta((0,\infty))=\infty$. By part (5) of
+Theorem~\ref{thm:sg:poisson-sum-transforms} infinitely many points have a positive mark, and each of them
+contributes a positive term.
+
+(3) Part (3) of Theorem~\ref{thm:sg:poisson-sum-transforms} with the integrable function $sf$ and
+$\gamma=\beta/c$ gives the exponent
+$\int\int_0^\infty(e^{isye^{-\beta x/c}}-1)\,\mathrm dx\,\mathrm d\eta(y)$. Fubini's theorem applies because
+$|e^{isf}-1|\le|s|f$. Substitute $x=cx'$ in the inner integral.
+
+(4) A law on $\mathbb R$ is determined by its characteristic function, so $X$ has the law of
+$S_{\beta/c}$, which is finite by (1). Apply the maps $x\mapsto1/x$ and $x\mapsto1/(1+x)$.
+\end{proof}
+
+\begin{remark}[Comparison with the book: the definitions (7.9)--(7.10)]
+\label{rem:sg-tal:assign-poisson-operators-comparison}
+\uses{def:sg-tal:assign-poisson-operators, lem:sg-tal:assign-poisson-sum}
+(1) \emph{Hypotheses of the book.} The book takes any probability measure $\eta$ on $[0,\infty)$ and the
+increasing enumeration of the points. The definition covers this case, and no order of the points is
+needed. The first moment in parts (1), (3) and (4) of Lemma~\ref{lem:sg-tal:assign-poisson-sum} is not a
+hypothesis of the book; the definitions do not use it.
+(2) \emph{Needed, or can it be weakened?} Some condition is needed. For a law $\eta$ with a very heavy
+tail the sum is infinite almost surely, and then it has no characteristic function. The proof of part (2)
+of Theorem~\ref{thm:sg:poisson-sum-transforms} shows that $\int\log(1+y)\,\mathrm d\eta<\infty$ is enough
+for a finite sum. This weaker condition is not formalized, because the laws in Theorem~7.1.2 have a finite
+first moment.
+(3) \emph{Shorter, stronger, or supplied?} The book gives the definitions without comment. The
+independence of the construction, the finiteness and the positivity of the sum are supplied here.
+(4) \emph{Differences recorded.} Two cases are left open by the printed formulas. If $S_\gamma=\infty$, we
+use $1/\infty=0$; this gives a meaning to both operators for every $\eta$. If $\eta=\delta_0$, then
+$S_\gamma=0$ and the quotient in (7.9) is undefined. In Lean $A(\delta_0)=\delta_0$ by convention, and no
+result uses this value, because the measure $\mu$ of Theorem~7.1.2 has the mean $\alpha/(1+\alpha)>0$.
+\end{remark}
 
 \begin{lemma}[Lemma~7.6.9, minimum coupling]\label{lem:sg-tal:assign-lemma-7-6-9}
 \lean{ProbabilityTheory.map_one_sub_pow_min_unif,
@@ -1770,19 +1904,20 @@ $\int x^2\,\mathrm d\nu\le2\Delta(\nu,\lambda)+2\int x^2\,\mathrm d\lambda$.
 \uses{lem:sg-tal:assign-lemma-7-6-9, lem:sg-tal:assign-lemma-7-5-3, lem:sg-tal:assign-lemma-7-6-3,
   thm:sg-tal:assign-lemma-7-5-2}
 \talsource{Proposition~7.6.5 (line 17040), (7.87)--(7.88)}
-Let $0<\beta\le2$. For every probability measure $\nu$ on $[0,\infty)$ with
+Let $\beta>0$ and $c_\beta=1/(2\beta)+1/\beta^2$. For every probability
+measure $\nu$ on $[0,\infty)$ with
 $\int x^2\,\mathrm d\nu<\infty$ there is a probability measure $B(\nu)$ on $[0,1]$ such that for
 all $N$ with $\beta N\ge1$ and all $w\in[0,\infty)^N$ (empirical measure $\eta$)
 \[
 \Delta\Big(B(\nu),\mathcal L\Big(\frac1{1+\sum_{k\le N}a_N(k)w(k)}\Big)\Big)
 \le\Big(\frac{18}{\beta^2N}+\frac{32}{\beta^4N^2}\Big)\frac1N\sum_{k\le N}w(k)^2
-+\frac{32}{\beta^2}\Delta(\nu,\eta).
++16\,c_\beta\,\Delta(\nu,\eta).
 \]
 Since $1/(1+\sum_ka(k)w(k))$ is the form (7.27) of a column ratio $u=Z(S,T\setminus\{j\})/Z(S,T)$,
 $B(\nu)$ is the limit law of the column ratios; in Lean this property is the predicate
 \texttt{IsColumnRatioLimitLaw}.
 Any two measures with this property for $\nu$ and $\nu'$ (with $\nu$ on $[0,\infty)$ having finite
-second moment) satisfy $\Delta(B(\nu),B(\nu'))\le(128/\beta^2)\Delta(\nu,\nu')$; in particular
+second moment) satisfy $\Delta(B(\nu),B(\nu'))\le64\,c_\beta\,\Delta(\nu,\nu')$; in particular
 $B(\nu)$ is unique.
 \end{proposition}
 
@@ -1792,6 +1927,131 @@ As for $A$, but simpler: after block repetition (Lemma~\ref{lem:sg-tal:assign-le
 systems have the same weight scale $\beta NN'$, so the equal-size comparison is
 Lemma~\ref{lem:sg-tal:assign-lemma-7-5-3} and there is no analogue of term I.
 \end{proof}
+
+\begin{remark}[Proposition~7.6.5 fails for large $\beta$]
+\label{rem:sg-tal:assign-7-6-5-large-beta}
+\uses{prop:sg-tal:assign-prop-7-6-5}
+\talsource{Proposition~7.6.5 (line 17040), (7.87)--(7.88)}
+The book states Proposition~7.6.5 without a condition on $\beta$, with the factor $L/\beta^2$ in
+(7.87) and (7.88), where $L$ is a universal constant. Some bound on $\beta$ is necessary:
+\emph{if $L<1+\beta/2$, then no probability measure $B(\delta_0)$ satisfies (7.87) with the constant
+$L$, for any $K$ that does not depend on $N$} ($K$ may depend on $\beta$, $\nu$ and $\max_kw(k)$).
+So no $L$ works for all $\beta$. The counterexample uses only point masses.
+
+\emph{Step 1 ($B(\delta_0)=\delta_1$).} Take $\nu=\delta_0$ and $w=0$. Then $\eta=\delta_0$ and
+$1/(1+\sum_ka_N(k)w(k))=1$, so (7.87) gives $\Delta(B(\delta_0),\delta_1)\le K/N$ for all large $N$.
+Hence $B(\delta_0)=\delta_1$.
+
+\emph{Step 2 (constant $w$).} Let $\varepsilon>0$ and $w(k)=\varepsilon$ for all $k$. Then
+$\eta=\delta_\varepsilon$ and $\Delta(\delta_0,\delta_\varepsilon)=\varepsilon^2$. Write
+$S_N=\sum_{k\le N}a_N(k)$. The only coupling with a point mass is the product, so (7.87) reads
+\[
+\mathrm E\Big(1-\frac1{1+\varepsilon S_N}\Big)^2
+=\varepsilon^2\,\mathrm E\frac{S_N^2}{(1+\varepsilon S_N)^2}
+\le\frac KN+\frac L{\beta^2}\varepsilon^2.
+\]
+
+\emph{Step 3 (moments of $S_N$).} Since $a_N(k)=e^{-\beta NX_k}$ with $X_k$ uniform on $[0,1]$,
+$N\,\mathrm Ea_N(k)^j=(1-e^{-j\beta N})/(j\beta)\to1/(j\beta)$ for $j=1,2,3$. Expanding the powers of
+the sum of independent variables gives
+\begin{align*}
+\mathrm ES_N^2&\to m_2=\frac1{2\beta}+\frac1{\beta^2}, &
+\mathrm ES_N^3&\to m_3=\frac1{3\beta}+\frac3{2\beta^2}+\frac1{\beta^3}.
+\end{align*}
+
+\emph{Step 4 (conclusion).} For $s\ge0$ we have $(1+s)^{-2}\ge1-2s$. So the left side in Step~2 is at
+least $\varepsilon^2(\mathrm ES_N^2-2\varepsilon\,\mathrm ES_N^3)$. Let $N\to\infty$ and divide by
+$\varepsilon^2$:
+\[
+\frac1{2\beta}+\frac1{\beta^2}-2\varepsilon m_3\le\frac L{\beta^2}.
+\]
+Let $\varepsilon\to0$ and multiply by $\beta^2$. This gives $L\ge1+\beta/2$.
+
+\emph{Numerical example for (7.87).} Take $\beta=100$, $\varepsilon=1/10$ and $L=32$. The left side of
+the last display is $0.00440\ldots$, and the right side is $0.0032$. With the factor
+$16(1/(2\beta)+1/\beta^2)$ of Proposition~\ref{prop:sg-tal:assign-prop-7-6-5}, the right side is
+$0.0816$.
+
+\emph{Numerical example for (7.88).} Define $B$ by the Poisson formula (7.10). Then
+$B(\delta_0)=\delta_1$, and $B(\delta_\varepsilon)$ is the law of $1/(1+\varepsilon S)$ with
+$S=\sum_ie^{-\beta\xi_i}$. By Campbell's formula, $S$ has the cumulants $1/\beta$, $1/(2\beta)$ and
+$1/(3\beta)$, so $\mathrm ES^2=m_2$ and $\mathrm ES^3=m_3$. For $\beta=1000$ and $\varepsilon=1/10$,
+Step~4 gives
+\[
+\Delta(B(\delta_0),B(\delta_{1/10}))\ge4.3\cdot10^{-6},\qquad
+\frac{128}{\beta^2}\Delta(\delta_0,\delta_{1/10})=1.28\cdot10^{-6}.
+\]
+So (7.88) fails with $L=128$. The factor $64(1/(2\beta)+1/\beta^2)$ of
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-5} gives the bound $3.2\cdot10^{-4}$ instead.
+
+\emph{Where the term $1/(2\beta)$ comes from, and the repair.} For numbers $d(k)$,
+\[
+\mathrm E\Big(\sum_{k\le N}a_N(k)d(k)\Big)^2
+\le\frac1{2\beta N}\sum_{k\le N}d(k)^2+\frac1{\beta^2N^2}\Big(\sum_{k\le N}d(k)\Big)^2
+\le\Big(\frac1{2\beta}+\frac1{\beta^2}\Big)\frac1N\sum_{k\le N}d(k)^2.
+\]
+The factor is at most $2/\beta^2$ exactly when $\beta\le2$
+(Remark~\ref{rem:sg-tal:assign-7-40-constant}). With the factor $1/(2\beta)+1/\beta^2$ no condition is
+needed, and Lean uses this factor, for $B$ defined by (7.87), up to the numbers $16$ and $64$ in
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-5}.
+Moreover, for $B$ defined by (7.10), with the convention $1/\infty=0$, and for all $\beta>0$ and
+all $\nu,\nu'$ on $[0,\infty)$,
+\[
+\Delta(B(\nu),B(\nu'))\le\Big(\frac1{2\beta}+\frac1{\beta^2}\Big)\Delta(\nu,\nu').
+\]
+To see this, assume $\Delta(\nu,\nu')<\infty$. Use the same points $\xi_i$ for both measures, and
+independent pairs $(Y_i,Y_i')$ with the laws $\nu$, $\nu'$ and $\mathrm E(Y_i-Y_i')^2$ arbitrarily
+close to $\Delta(\nu,\nu')$. The map $s\mapsto1/(1+s)$ is $1$-Lipschitz on $[0,\infty]$, and by
+Campbell's formula, with $D_i=Y_i-Y_i'$,
+\[
+\mathrm E\Big(\sum_iD_ie^{-\beta\xi_i}\Big)^2
+=\frac1{2\beta}\mathrm ED_1^2+\frac1{\beta^2}(\mathrm ED_1)^2.
+\]
+By Step~4, the constant $1/(2\beta)+1/\beta^2$ is the best possible.
+
+\emph{Consequences.} The main results of the chapter are not affected. They concern
+$\beta\le\beta(\alpha)$, where $\beta$ is bounded. The counterexample and the bound for the Poisson
+formula are not formalized in Lean.
+\end{remark}
+
+\begin{remark}[Proposition~7.6.5 needs a second moment when $B$ is defined by (7.87)]
+\label{rem:sg-tal:assign-7-6-5-second-moment}
+\uses{prop:sg-tal:assign-prop-7-6-5}
+\talsource{Proposition~7.6.5 (line 17040), (7.87)--(7.88)}
+The book allows every probability measure $\nu$ on $[0,\infty)$. When $B(\nu)$ is characterized by
+its ``defining property'' (7.87), as in the book's Section~7.6 and in Lean, the uniqueness of $B(\nu)$
+and (7.88) are false without $\int x^2\,\mathrm d\nu<\infty$.
+
+\emph{Counterexample.} Let $\nu$ have the density $2x^{-3}$ on $[1,\infty)$. Its mean is $2$, but
+$\int x^2\,\mathrm d\nu=\int_1^\infty2x^{-1}\,\mathrm dx=\infty$.
+
+\emph{Step 1 ($\Delta(\nu,\eta)=\infty$).} Let $w(1),\ldots,w(N)\ge0$ with empirical measure $\eta$, and
+let $b=\max(1,\max_kw(k))$. For every coupling $(X,Y)$ of $\nu$ and $\eta$ we have $Y\le b$, so
+\[
+\mathrm E(X-Y)^2\ge\int_b^\infty(x-b)^2\,\frac{2}{x^3}\,\mathrm dx
+\ge\int_{2b}^\infty\frac{x^2}4\cdot\frac2{x^3}\,\mathrm dx=\infty.
+\]
+
+\emph{Step 2 (no uniqueness).} By Step~1 the right side of (7.87) is infinite for every $N$ and every
+$w$. So (7.87) holds for \emph{every} probability measure on $[0,1]$ in the place of $B(\nu)$. For
+instance, $\delta_0$ and $\delta_1$ both satisfy it.
+
+\emph{Step 3 (failure of (7.88)).} Take $\nu'=\nu$, and choose $\delta_0$ for $B(\nu)$ and $\delta_1$
+for $B(\nu')$. The left side of (7.88) is $\Delta(\delta_0,\delta_1)=1$, and the right side is
+$(L/\beta^2)\Delta(\nu,\nu)=0$.
+
+\emph{What is not false.} The existence of a measure that satisfies (7.87) is trivial in this case.
+The Poisson formula (7.10) defines one measure $B(\nu)$ for every $\nu$, and for that definition
+Remark~\ref{rem:sg-tal:assign-7-6-5-large-beta} gives a bound of the form (7.88) without any moment
+condition. So the hypothesis belongs to the definition of $B$ by (7.87), not to the operator of the
+book's introduction. For $\int x^2\,\mathrm d\nu<\infty$ the two definitions agree
+(Proposition~\ref{prop:sg-tal:assign-poisson-identification}). This counterexample is not formalized.
+
+\emph{Consequences.} Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} needs no moment condition. There
+$\nu=A(\mu)$ with $\mu$ on $[0,1]$, so $\nu$ has a finite second moment by
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}. The operator $A$ does not have this problem, because
+it acts on measures on $[0,1]$.
+\end{remark}
 
 \begin{proposition}[Steps of Propositions~7.6.4 and~7.6.6 and of the end of the proof of Theorem~7.1.2]
 \label{prop:sg-tal:assign-prop-7-6-4-6}
@@ -1809,8 +2069,8 @@ Let $\alpha>0$, $M=\lfloor N(1+\alpha)\rfloor$ and $0<\beta\le\alpha/80$.
 \item If $\mathrm E\Delta(\mu_N,\mu'_N)\to0$ (Theorem~7.5.1), $\Delta(\mu'_{N_k},\mu)\to0$ along a
   subsequence, $\int x\,\mathrm d\mu=\alpha/(1+\alpha)$, and $A$ satisfies (7.82) for $\mu$, then
   $\Delta(\nu'_{N_k},A)\to0$. The same holds for $\nu'$, $\nu$ and an operator $B$ satisfying
-  (7.87) for $\nu$ with finite second moment, when $\beta\le2$ and $\mathrm E\Delta(\nu_N,\nu'_N)\to0$.
-\item For every choice of columns $j_N$ (and $\beta\le2$),
+  (7.87) for $\nu$ with finite second moment, when $\mathrm E\Delta(\nu_N,\nu'_N)\to0$.
+\item For every choice of columns $j_N$,
   $\Delta(\mathcal L(u_{N,M}(j_N)),\mu'_N)\to0$; for every choice of rows $i_N$,
   $\Delta(\mathcal L(w_{N,M}(i_N)),\nu'_N)\to0$.
 \end{enumerate}
@@ -1858,8 +2118,9 @@ $A(\mu_2)$ exists with the constants $K_1,L_1,L_2$ and equals $\nu_2$, so we may
 solutions satisfy (7.82) with these constants. Write $(\mu_1,\nu_1)=(\mu,\nu)$. Then (7.83) with
 equal means gives
 $\Delta(\nu_1,\nu_2)\le4L_2\beta^3\Delta(\mu_1,\mu_2)$ and (7.88) gives
-$\Delta(\mu_1,\mu_2)\le(128/\beta^2)\Delta(\nu_1,\nu_2)$; since $\Delta(\mu_1,\mu_2)\le1$ and
-$512L_2\beta<1$, both distances vanish. Here (7.88) needs a finite second moment for one of the
+$\Delta(\mu_1,\mu_2)\le64(1/(2\beta)+1/\beta^2)\Delta(\nu_1,\nu_2)$; since
+$\Delta(\mu_1,\mu_2)\le1$ and $128L_2\beta(\beta+2)<1$, both distances vanish.
+Here (7.88) needs a finite second moment for one of the
 two measures only, and $\nu_1$ has one. \emph{Existence and convergence:} $\nu'_N$ has fourth moment
 at most $2(4e\beta/\alpha)^4$ by Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, so every subsequence of
 $(\mu'_N,\nu'_N)$ has a further subsequence converging in $\Delta$
@@ -1870,10 +2131,187 @@ Proposition~\ref{prop:sg-tal:assign-prop-7-6-4-6}(2) transfers the limits to the
 $u_{N,M}(j_N)$ and $w_{N,M}(i_N)$.
 \end{proof}
 
+\begin{proposition}[The operators of (7.82) and (7.87) are the Poisson operators]
+\label{prop:sg-tal:assign-poisson-identification}
+\lean{Complex.tendsto_prod_one_add_exp,
+  ProbabilityTheory.norm_charFun_map_exp_neg_mul_sub_le,
+  ProbabilityTheory.lipschitzWith_integral_Ioi_cexp_exp_neg,
+  SpinGlasses.tendsto_charFun_map_sum_mul_weightLaw,
+  SpinGlasses.IsColumnRatioLimitLaw.eq_map_inv_one_add, SpinGlasses.IsRowRatioLimitLaw.eq_map_inv,
+  SpinGlasses.IsColumnRatioLimitLaw.eq_poissonColumnOperator,
+  SpinGlasses.isColumnRatioLimitLaw_poissonColumnOperator,
+  SpinGlasses.IsRowRatioLimitLaw.eq_poissonRowOperator,
+  SpinGlasses.exists_isRowRatioLimitLaw_poissonRowOperator}
+\leanok
+\uses{prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5, lem:sg-tal:assign-lemma-7-6-3,
+  def:sg-tal:assign-poisson-operators, lem:sg-tal:assign-poisson-sum}
+\talsource{(7.9)--(7.10) (line 16017); the equivalence left to the reader at line 16949}
+Let $\beta>0$. For a probability measure $\eta$ on $[0,\infty)$ with $\int y\,\mathrm d\eta<\infty$
+and for $c>0$ put
+\[
+\Phi_{c,\eta}(s)=\exp\Big(c\int\int_0^\infty\big(e^{isye^{-\beta x}}-1\big)\,\mathrm dx\,
+\mathrm d\eta(y)\Big),\qquad s\in\mathbb R.
+\]
+\begin{enumerate}
+\item \emph{The cavity sums.} Let $u_k$ be vectors with $m_k$ entries whose empirical measures
+  converge in $\Delta$ to a probability measure $\eta$ with a finite second moment. Let
+  $n_k\to\infty$ and $m_k/n_k\to c$. Let $S_k=\sum_{j\le m_k}a(j)u_k(j)$ with i.i.d.\ weights
+  $a(j)=e^{-\beta n_kX_j}$. Then $\mathrm E\,e^{isS_k}\to\Phi_{c,\eta}(s)$ for every $s$.
+\item \emph{The operator $B$.} Let $\nu$ be a probability measure on $[0,\infty)$ with
+  $\int x^2\,\mathrm d\nu<\infty$. A probability measure $\mu$ satisfies (7.87) for $\nu$ if and only
+  if it is the law of $1/(1+S)$, where $S\ge0$ has the characteristic function $\Phi_{1,\nu}$. This law
+  is the measure $B(\nu)$ of (7.10).
+\item \emph{The operator $A$.} Let $\alpha>0$ and $\kappa\ge1+\alpha$, and let $\mu$ be a probability
+  measure on $[0,1]$ with $\int x\,\mathrm d\mu>0$ and $\int x\,\mathrm d\mu\ge\alpha_0/4$. If a
+  probability measure $\nu$ satisfies (7.82) for $\mu$, with any constants, then $\nu$ is the law of
+  $1/S$, where $S$ has the characteristic function $\Phi_{1+\alpha,\mu}$. This law is the measure
+  $A(\mu)$ of (7.9). Conversely, if $\alpha_0>0$ and $\beta\le\alpha_0/160$, the measure $A(\mu)$ of
+  (7.9) satisfies (7.82) for $\mu$, with the constants of
+  Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+\leanok
+Write $\psi(v)=\int_0^\infty(e^{ive^{-\beta x}}-1)\,\mathrm dx$, so that
+$\Phi_{c,\eta}(s)=\exp(c\int\psi(sy)\,\mathrm d\eta(y))$. Since
+$|e^{ia}-e^{ib}|\le|a-b|$ for real $a,b$ and $\int_0^\infty e^{-\beta x}\,\mathrm dx=1/\beta$,
+\[
+|\psi(v)-\psi(v')|\le\frac{|v-v'|}\beta,\qquad
+\Big|\int_n^\infty\big(e^{ive^{-\beta x}}-1\big)\,\mathrm dx\Big|\le\frac{|v|e^{-\beta n}}\beta.
+\]
+
+\emph{Step 1 (one weight).} Let $X$ be uniform on $[0,1]$ and let $a=e^{-\beta nX}$. The substitution
+$x=nX$ gives
+\[
+z_n(v):=\mathrm E\,e^{iva}-1=\frac1n\int_0^n\big(e^{ive^{-\beta x}}-1\big)\,\mathrm dx,
+\]
+hence
+\[
+\Big|z_n(v)-\frac{\psi(v)}n\Big|\le\frac{|v|e^{-\beta n}}{\beta n},\qquad
+|z_n(v)|\le\frac{|v|}{\beta n}.
+\]
+
+\emph{Step 2 (proof of (1)).} By independence $\mathrm E\,e^{isS_k}=\prod_{j\le m_k}(1+z_{n_k}(su_k(j)))$.
+The second moments $m_k^{-1}\sum_ju_k(j)^2$ are bounded, because the empirical measures converge in
+$\Delta$ to $\eta$. With Step~1 and $m_k/n_k\to c$ this gives
+\begin{align*}
+\sum_{j\le m_k}z_{n_k}(su_k(j))
+&=\frac{m_k}{n_k}\cdot\frac1{m_k}\sum_{j\le m_k}\psi(su_k(j))+O(e^{-\beta n_k})
+\longrightarrow c\int\psi(sy)\,\mathrm d\eta(y),\\
+\sum_{j\le m_k}|z_{n_k}(su_k(j))|^2
+&\le\frac{s^2}{\beta^2n_k}\cdot\frac1{n_k}\sum_{j\le m_k}u_k(j)^2\longrightarrow0.
+\end{align*}
+The first limit uses that $y\mapsto\psi(sy)$ is Lipschitz. For complex numbers $z_j$ with
+$\max_j|z_j|\le1/2$ we have $|\log(1+z_j)-z_j|\le|z_j|^2$. So the product has the same limit as
+$\exp(\sum_jz_{n_k}(su_k(j)))$, which is $\Phi_{c,\eta}(s)$.
+
+\emph{Step 3 (the limit of $1/(1+S_k)$).} Let $\mu$ satisfy (7.87) for $\nu$. Take deterministic
+vectors $w_k\in[0,\infty)^{N_k}$ with $N_k\to\infty$ and empirical measures converging to $\nu$ in
+$\Delta$ (Lemma~\ref{lem:sg-tal:assign-lemma-7-6-3}), and let $S_k=\sum_{j\le N_k}a(j)w_k(j)$. By (7.87)
+the laws of $1/(1+S_k)$ converge to $\mu$. By Step~2 with $c=1$ and L\'evy's theorem, $S_k$ converges in
+law to a random variable $S$ with the characteristic function $\Phi_{1,\nu}$, and $S\ge0$ because
+$S_k\ge0$. The map $x\mapsto1/(1+|x|)$ is continuous, so $1/(1+S_k)$ converges in law to $1/(1+S)$.
+Limits in law are unique, so $\mu$ is the law of $1/(1+S)$.
+
+\emph{Step 4 (the limit of $1/S_k$).} Let $\nu$ satisfy (7.82) for $\mu$. Take vectors
+$u_k\in[0,1]^{M_k}$ with $M_k/N_k\to1+\alpha$ as in the proof of
+Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}, let $S_k=\sum_{l\le M_k}a(l)u_k(l)$ and
+$T_k=1/S_k$. Since $\int x\,\mathrm d\mu>0$, we have $S_k>0$ almost surely for large $k$. By
+(7.82) the laws of $T_k$ converge to $\nu$. Let $T$ have the law $\nu$. As in Step~3, $S_k$ converges in
+law to a variable $S\ge0$ with the characteristic function $\Phi_{1+\alpha,\mu}$, and $T\ge0$. The function
+$x\mapsto1/x$ is not continuous at $0$, so we do not apply it to $S_k$. Instead we use
+\[
+\frac1{1+S_k}=\frac{T_k}{1+T_k}.
+\]
+The maps $x\mapsto1/(1+|x|)$ and $x\mapsto|x|/(1+|x|)$ are continuous on $\mathbb R$. So $1/(1+S)$ and
+$T/(1+T)$ have the same law. The second variable is less than $1$, hence $S>0$ almost surely. Applying
+$r\mapsto r/(1-r)$ to both variables shows that $1/S$ and $T$ have the same law.
+
+\emph{Step 5 (the Poisson sums).} By Lemma~\ref{lem:sg-tal:assign-poisson-sum} the sum
+$\sum_iY_ie^{-\beta\xi_i/c}$, with marks $Y_i$ of law $\eta$, has the characteristic function
+$\Phi_{c,\eta}$. A law on $\mathbb R$ is determined by its characteristic function. So the laws in
+Steps~3 and~4 are the measures $B(\nu)$ and $A(\mu)$ of (7.10) and (7.9).
+
+\emph{Step 6 (the converse statements).} By Propositions~\ref{prop:sg-tal:assign-prop-7-6-2}
+and~\ref{prop:sg-tal:assign-prop-7-6-5} there is a measure that satisfies (7.82), respectively (7.87).
+By Steps~3--5 it is the measure given by the Poisson formula.
+\end{proof}
+
+\begin{theorem}[Theorem~7.1.2 with the Poisson formulas]\label{thm:sg-tal:assign-thm-7-1-2-poisson}
+\lean{SpinGlasses.existsUnique_poissonOperator_fixedPoint_and_tendsto}
+\leanok
+\uses{thm:sg-tal:assign-thm-7-1-2, prop:sg-tal:assign-poisson-identification,
+  prop:sg-tal:assign-prop-7-6-2, def:sg-tal:assign-poisson-operators}
+\talsource{Theorem~7.1.2 (line 16023), (7.9)--(7.12)}
+Let $A$ and $B$ be the operators defined by the Poisson formulas (7.9) and (7.10). For every
+$\alpha>0$ there is $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ the following holds, with
+$M=\lfloor N(1+\alpha)\rfloor$.
+\begin{enumerate}
+\item There are a probability measure $\mu$ on $[0,1]$ and a probability measure $\nu$ on $[0,\infty)$
+  with
+  \[
+  \int x\,\mathrm d\mu=\frac\alpha{1+\alpha},\qquad\mu=B(\nu),\qquad\nu=A(\mu).
+  \]
+\item This pair is unique. If $\mu_2$ is a measure with mean $\alpha/(1+\alpha)$ and $\nu_2$ is a
+  probability measure with $\mu_2=B(\nu_2)$ and $\nu_2=A(\mu_2)$, then $\mu_2=\mu$ and $\nu_2=\nu$.
+\item For every choice of columns $j_N$ and rows $i_N$,
+  $\Delta(\mathcal L(u_{N,M}(j_N)),\mu)\to0$ and $\Delta(\mathcal L(w_{N,M}(i_N)),\nu)\to0$. With
+  $j_N=M$ and $i_N=N$ this gives (7.12).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\leanok
+Let $\alpha_0=\min(\alpha,1)$, and let $\beta_0$ be the smaller of $\alpha_0/160$ and the threshold of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Note that $\alpha_0/4\le\alpha/(1+\alpha)$.
+
+\emph{Existence and convergence.} Let $(\mu,\nu)$ be the pair of
+Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. It satisfies (7.82) and (7.87), and $\nu$ has a finite second
+moment. By Proposition~\ref{prop:sg-tal:assign-poisson-identification} we have $\mu=B(\nu)$ and
+$\nu=A(\mu)$ for the Poisson operators. The limits are part of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}.
+
+\emph{Uniqueness.} Let $(\mu_2,\nu_2)$ be as in (2). From $\mu_2=B(\nu_2)$ we see that $\mu_2$ is a
+probability measure on $[0,1]$, because the formula (7.10) takes values in $[0,1]$. In the same way
+$\nu_2=A(\mu_2)$ is carried by $[0,\infty)$. Since $\mu_2$ has the mean $\alpha/(1+\alpha)$, part~(3) of
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} shows that $\nu_2=A(\mu_2)$ satisfies (7.82)
+for $\mu_2$. So $\int x^2\,\mathrm d\nu_2<\infty$ by Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}.
+Now part~(2) applies to $\nu_2$ and shows that $\mu_2=B(\nu_2)$ satisfies (7.87) for $\nu_2$. The pair
+$(\mu_2,\nu_2)$ is therefore a solution in the sense of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, and
+$(\mu_2,\nu_2)=(\mu,\nu)$ by its uniqueness statement.
+\end{proof}
+
+\begin{remark}[Comparison with the book: the Poisson form of Theorem~7.1.2]
+\label{rem:sg-tal:assign-thm-7-1-2-poisson-comparison}
+\uses{thm:sg-tal:assign-thm-7-1-2-poisson, prop:sg-tal:assign-poisson-identification}
+\talsource{Theorem~7.1.2 (line 16023), (7.9)--(7.12); line 16949}
+(1) \emph{Hypotheses the book assumes.} The book assumes $\alpha>0$ and $\beta\le\beta(\alpha)$, and
+$M=\lfloor N(1+\alpha)\rfloor$ for (7.12). Lean assumes $\alpha>0$ and $0<\beta\le\beta_0$. The range
+has to exclude $\beta\le0$, where the equations (7.11) have no solution. Let $\beta\le0$ and let
+$(\mu,\nu)$ be a solution. Then $\mu\ne\delta_0$, because its mean is positive. So infinitely many marks
+$Y_i$ exceed some fixed $\varepsilon>0$, the sum in (7.9) is infinite, and $\nu=A(\mu)=\delta_0$. But
+$B(\delta_0)=\delta_1$ has mean $1\ne\alpha/(1+\alpha)$.
+(2) \emph{Needed, or weaker?} The book asks that the solutions be probability measures on $[0,1]$ and
+on $[0,\infty)$. In the uniqueness statement Lean assumes only that $\nu_2$ is a probability measure;
+the rest follows from the equations. It assumes no moment of $\nu_2$ and no approximation property.
+(3) \emph{Supplied argument.} The book defines $A$ and $B$ by (7.9)--(7.10), proves Theorem~7.1.2 for the
+operators with the properties (7.82) and (7.87), and leaves the equivalence to the reader.
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} supplies it. For $B$ the equivalence needs
+$\int x^2\,\mathrm d\nu<\infty$, since (7.87) does not determine a measure otherwise
+(Remark~\ref{rem:sg-tal:assign-7-6-5-second-moment}). This costs nothing in Theorem~7.1.2, where
+$\nu=A(\mu)$ has a finite second moment.
+(4) \emph{Differences recorded.} The sums in (7.9) and (7.10) are computed in $[0,\infty]$ with
+$1/\infty=0$. The book admits every law $\eta$ on $[0,\infty)$, for which the sum in (7.10) may be
+infinite. It does not define $A(\delta_0)$, where the sum is $0$; Lean sets $A(\delta_0)=\delta_0$. At a
+solution of (7.11) the sums are finite, and the sum in (7.9) is positive, so these conventions play no
+role. The limits hold in $\Delta$, which is stronger than the convergence in law of (7.12), and for every
+choice of a column and of a row.
+\end{remark}
+
 \begin{lemma}[Continuity of the operators $A$ and $B$]\label{lem:sg-tal:assign-operators-continuous}
 \lean{SpinGlasses.tendsto_transportCost_of_isRowRatioLimitLaw,
   SpinGlasses.tendsto_transportCost_of_isColumnRatioLimitLaw,
-  SpinGlasses.tendsto_transportCost_edist_sq_of_tendsto_of_tendsto}
+  MeasureTheory.tendsto_transportCost_edist_sq_of_tendsto_of_tendsto}
 \leanok
 \uses{prop:sg-tal:assign-prop-7-6-2, prop:sg-tal:assign-prop-7-6-5, lem:sg-tal:assign-transport-basic,
   lem:sg-tal:assign-transport-w1}
@@ -1897,7 +2335,7 @@ $u_{N,M}(j_N)$ and $w_{N,M}(i_N)$.
 $(\int x\,\mathrm d\mu-\int x\,\mathrm d\mu_n)^2\le\Delta(\mu,\mu_n)$
 (Lemma~\ref{lem:sg-tal:assign-transport-w1}). So (7.83) gives
 $\Delta(\nu,\nu_n)\le(2L_1\beta^2+4L_2\beta^3)\,\Delta(\mu,\mu_n)\to0$.
-(2) This is (7.88): $\Delta(\mu,\mu_n)\le(128/\beta^2)\Delta(\nu,\nu_n)\to0$.
+(2) This is (7.88): $\Delta(\mu,\mu_n)\le64(1/(2\beta)+1/\beta^2)\Delta(\nu,\nu_n)\to0$.
 \end{proof}
 
 \begin{proposition}[Proposition~7.6.4, the limit (7.85)]\label{prop:sg-tal:assign-prop-7-6-4}
@@ -1951,7 +2389,7 @@ $\beta\in(0,\beta_0]$:
 
 \begin{proof}
 \leanok
-Take $\beta\le\min(\alpha/80,2)$. For large $N$ the measure $\nu'_N$ is carried by $[0,\infty)$ and
+Take $\beta\le\alpha/80$. For large $N$ the measure $\nu'_N$ is carried by $[0,\infty)$ and
 has fourth moment at most $2(4e\beta/\alpha)^4$ by Lemma~\ref{lem:sg-tal:assign-lemma-7-4-8}, so its
 second moment is finite and Proposition~\ref{prop:sg-tal:assign-prop-7-6-5} applies. This gives (1).
 For (2), let $(\mu,\nu)$ be the pair of Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. Then $\mu=B(\nu)$
@@ -2008,12 +2446,11 @@ $\gamma\ge2$.
 \item The constant $K$ of (7.87) is made explicit and depends on $N^{-1}\sum_kw(k)^2$; the book leaves
   its dependence unspecified. All applications use $w=w_{N,M}$, whose second moments are bounded by
   Lemma~\ref{lem:sg-tal:assign-w-fourth-moment}.
-\item Proposition~7.6.5 assumes $\beta\le2$ (so that Lemma~7.5.3 has the constant $2/(\beta^2N)$,
-  Remark~\ref{rem:sg-tal:assign-7-40-constant}) and a finite second moment of $\nu$. The second-moment
-  hypothesis is sharp in the sampling formulation: if $\int x^2\,\mathrm d\nu=\infty$ then
-  $\Delta(\nu,\eta)=\infty$ for every empirical measure $\eta$, so (7.87) holds for every measure and
-  does not determine $B(\nu)$. The book's $B$ is defined for every $\nu$ by (7.10), but its argument
-  for (7.87)--(7.88) (``similar, but simpler'') has the same limitation.
+\item Proposition~7.6.5 holds for every $\beta>0$ with the factor $1/(2\beta)+1/\beta^2$ in place of the
+  book's $1/\beta^2$. With the factor $L/\beta^2$, (7.87) and (7.88) fail for large $\beta$
+  (Remark~\ref{rem:sg-tal:assign-7-6-5-large-beta}). The proposition assumes a finite second moment of
+  $\nu$. Without the second moment, (7.87) does not
+  determine $B(\nu)$ (Remark~\ref{rem:sg-tal:assign-7-6-5-second-moment}).
 \item The constants $K_1,L_1,L_2$ depend on $\alpha$ and $\kappa$ without the explicit powers
   $\alpha^{-4}$, $\alpha^{-6}$ of (7.81)--(7.83); only their independence of $\beta$, $N$, $M$ and $u$
   is used.
@@ -2043,8 +2480,9 @@ product law).
 \begin{itemize}
 \item \emph{Operators.} $\nu=A(\mu)$ and $\mu=B(\nu)$ mean that $\nu$ satisfies (7.82) and $\mu$
   satisfies (7.87), as in Propositions~7.6.2 and~7.6.5, not the Poisson formulas (7.9)--(7.10). The
-  book also works only with (7.82) and (7.87) and leaves the equivalence to the reader (line 16949);
-  the identification with (7.9)--(7.10) is not formalized (optional milestone M9$'$ of the plan). The
+  book also works only with (7.82) and (7.87) and leaves the equivalence to the reader (line 16949).
+  Proposition~\ref{prop:sg-tal:assign-poisson-identification} proves it, and
+  Theorem~\ref{thm:sg-tal:assign-thm-7-1-2-poisson} is the statement with (7.9)--(7.10). The
   constants $K_1,L_1,L_2$ in (7.82) depend only on $\alpha$. The uniqueness does not depend on them:
   the second solution may satisfy (7.82) with other constants.
 \item \emph{Uniqueness.} The uniqueness is the book's: every solution of (7.11) is equal to
@@ -2073,9 +2511,10 @@ Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. This formula is false as printed
 the printed right side, the first-moment bound of the notes' Proposition~1 (c) for any row-ratio
 limit law $\nu=A(\mu)$ and the resulting refutation of (7.13) for the pair of
 Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, the exact one-step
-removal and telescoping identities with the weight-scale shift $D_R$, and the corrected
-formula, whose two logarithmic limits (H1) are proved in
-Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}. Throughout, $Z(S,T)$ is the embedding sum of
+removal and telescoping identities with the weight-scale shift $D_R$, and the two logarithmic limits
+(H1) (Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}). The energy limit (H2) and the
+corrected theorem (Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}) are in
+\texttt{SpinGlasses/Talagrand/Assignment/EnergyLimit.lean}. Throughout, $Z(S,T)$ is the embedding sum of
 Definition~\ref{def:sg-tal:assign-embedding-sum} and $(x)_n=x(x-1)\cdots(x-n+1)$.
 
 \begin{lemma}[Mean and Jensen bound of the embedding sum]\label{lem:sg-tal:assign-annealed-mean}
@@ -2103,7 +2542,7 @@ inequality $\mathbb E\log Z\le\log\mathbb EZ$ for the concave logarithm.
 \end{proof}
 
 \begin{proposition}[Annealed upper bound]\label{prop:sg-tal:assign-annealed-bound}
-\lean{SpinGlasses.eventually_freeEnergy_le_annealed_add, SpinGlasses.tendsto_natCast_floor_mul_div}
+\lean{SpinGlasses.eventually_freeEnergy_le_annealed_add, tendsto_natFloor_natCast_mul_div}
 \leanok
 \uses{lem:sg-tal:assign-annealed-mean, lem:sg-tal:assign-weight-moments}
 \talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.1}
@@ -2382,20 +2821,20 @@ to $-e$.
 
 \begin{proposition}[Small-ball bounds, log-integrability, regularity-free refutation, and (H1)]
 \label{prop:sg-tal:assign-small-ball-refutation}
-\lean{SpinGlasses.measure_Iic_le_of_tendsto_transportCost_edist_sq,
-  SpinGlasses.ae_pos_and_integrable_log_of_smallBall,
+\lean{MeasureTheory.measure_Iic_le_of_tendsto_transportCost_edist_sq,
+  MeasureTheory.ae_pos_and_integrable_log_of_smallBall,
   SpinGlasses.measure_colRatio_lt_le_of_slack,
   SpinGlasses.measure_colRatio_lt_le_uniformCost,
   SpinGlasses.measure_rowRatio_lt_le_uniformCost,
   SpinGlasses.not_tendsto_freeEnergy_of_fixedPoint,
-  SpinGlasses.tendsto_integral_log_of_tendsto_transportCost_edist_sq,
+  MeasureTheory.tendsto_integral_log_of_tendsto_transportCost_edist_sq,
   SpinGlasses.tendsto_neg_integral_log_rowRatio_of_tendsto_transportCost,
   SpinGlasses.tendsto_neg_integral_log_colRatio_steps_of_tendsto_transportCost}
 \leanok
 \uses{thm:sg-tal:assign-refutation-7-13-uncond, thm:sg-tal:assign-thm-7-1-2,
   thm:sg-tal:assign-decoupling}
 \talsource{Section~7.6, tightness remark (line 17342); paper notes, Proposition~1 and Proposition~3}
-Let $\alpha>0$ and $0<\beta\le\alpha/80$.
+Let $\alpha>0$ and $0<\beta\le\alpha/32$.
 \begin{enumerate}
 \item For all large $N$ and all $t>0$, $\mathbb P(u_{N,M}(j)<t)\le K_u t$ (and more generally at
   arbitrary slack $s\ge 16\gamma$ and scale $\gamma\ge 1$) and
@@ -2453,7 +2892,7 @@ $-(1+\alpha)\int\log x\,\mathrm d\mu-\int\log x\,\mathrm d\nu$.
 
 \begin{proof}
 \leanok
-Take $\beta_0$ at most $\alpha/80$ and at most the constant of
+Take $\beta_0$ at most $\alpha/32$ and at most the constant of
 Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. That theorem gives the pair $(\mu,\nu)$, the relation
 $\nu=A(\mu)$, the finite second moment of $\nu$, and the convergence of the laws of the column and
 row ratios to $\mu$ and $\nu$. These are the hypotheses of
@@ -2468,7 +2907,7 @@ only hypothesis left is $\alpha>0$.
 \uses{prop:sg-tal:assign-corrected-free-energy-energy, prop:sg-tal:assign-small-ball-refutation,
   prop:sg-tal:assign-corrected-free-energy-model}
 \talsource{Theorem~7.1.4 (line 16042); paper notes, Section~1.5, Proposition~3}
-Let $\alpha>0$, $0<\beta\le\alpha/80$, and let $\mu$ and $\nu$ be the limits in $\Delta$ of the laws of
+Let $\alpha>0$, $0<\beta\le\alpha/32$, and let $\mu$ and $\nu$ be the limits in $\Delta$ of the laws of
 the column ratios and of the row ratios (Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}). Assume that
 $\beta\,\mathcal E(n,\beta n)\to e$ and $\beta\,\mathcal E(n,\beta(n+1))\to e$, in the notation of
 Lemma~\ref{prop:sg-tal:assign-corrected-free-energy-energy}. Then
@@ -2485,6 +2924,236 @@ $I_\mu=\int\log x\,\mathrm d\mu$ and $I_\nu=\int\log x\,\mathrm d\nu$.
 Lemma~\ref{prop:sg-tal:assign-corrected-free-energy-energy} proves (H2). Apply
 Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}.
 \end{proof}
+
+\subsection{The energy limit and the corrected theorem}\label{subsec:sg-tal:assign-energy-limit}
+
+The declarations are in \texttt{SpinGlasses/Talagrand/Assignment/EnergyLimit.lean}. Fix $\alpha>0$,
+$0<\beta<\alpha/8$ and an integer $r\ge1$. For $n\ge1$ put
+\[
+  m=\lfloor(n+1)(1+\alpha)\rfloor,\qquad\gamma=\beta(n+r).
+\]
+Let $a'$ be a matrix of weights with $n$ rows, $m$ columns and scale $\gamma$, and let $u=u(a')$ be its
+column ratios. Let $x=(x_j)_{j\le m}$ be one more row of weights at scale $\gamma$, independent of $a'$. The
+rows of $a'$ and the row $x$ together are a system with $n+1$ rows and $m$ columns.
+
+\begin{lemma}[The Gibbs average of a sum over the rows]\label{lem:sg-tal:assign-extra-row}
+\lean{SpinGlasses.sum_embedding_prod_mul_apply_eq, SpinGlasses.sum_embedding_prod_mul_apply_div_eq,
+  SpinGlasses.integral_weightMatrixLaw_sum_embedding_div_eq,
+  SpinGlasses.weightMatrixLaw_eq_map_costs, SpinGlasses.integral_weightMatrixLaw_eq_integral_costs,
+  SpinGlasses.mul_meanCost_succ_eq}
+\leanok
+\uses{def:sg-tal:assign-embedding-sum}
+\talsource{Not in the book; (7.21) is used. Needed for the energy term missing in (7.13)}
+Let $n\le m$ and $\gamma\ge0$, and let $h$ be a measurable function that is bounded almost surely under the
+law of one weight. Let $a$ be a matrix of weights with $n+1$ rows, $m$ columns and scale $\gamma$. Then
+\[
+  \mathbb E\Big\langle\sum_{i\le n+1}h(a(i,\sigma(i)))\Big\rangle
+  =(n+1)\,\mathbb E\sum_{j\le m}h(x_j)\,\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+In particular, the mean total cost $\mathcal E(n+1,\gamma)$ with $m$ columns satisfies
+\[
+  \gamma\,\mathcal E(n+1,\gamma)
+  =(n+1)\,\mathbb E\sum_{j\le m}(-\log x_j)\,\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+\end{lemma}
+
+\begin{proof}
+\leanok
+\emph{Step 1 (one row).} Fix the row $i$ of $a$. Let $a'$ be the matrix of the other rows and $x$ the row
+$i$. The injections $\sigma$ with $\sigma(i)=j$ contribute $x_jZ(a';j\text{ removed})$ to $Z(a)$, by the
+expansion (7.21) along the row $i$. Divide the numerator and the denominator by $Z(a')>0$. Then
+\[
+  \langle\mathbf 1_{\sigma(i)=j}\rangle=\frac{x_ju_j}{\sum_\ell x_\ell u_\ell},\qquad
+  \langle h(a(i,\sigma(i)))\rangle=\sum_jh(x_j)\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+
+\emph{Step 2 (all rows).} For every $i$ the pair $(x,a')$ has the same law, the product of the law of one
+row and the law of a matrix with $n$ rows. The right side of Step~1 is bounded by $\sup|h|$, so Fubini's
+theorem applies. All $n+1$ rows give the same expectation.
+
+\emph{Step 3 (the cost).} Take $h=-\log$. If $x_j=e^{-\gamma c_j}$, then $h(x_j)=\gamma c_j\in[0,\gamma]$.
+\end{proof}
+
+\begin{proposition}[The limit for one extra row]\label{prop:sg-tal:assign-extra-row-limit}
+\lean{SpinGlasses.tendsto_mul_integral_sum_colProb}
+\leanok
+\uses{lem:sg-tal:assign-log-kernel-integral, prop:sg-tal:assign-prop-7-6-2, lem:sg-tal:assign-lemma-7-4-8,
+  prop:sg-tal:assign-empirical-row-removed, lem:sg-tal:assign-transport-basic}
+\talsource{Not in the book; needed for the energy term missing in (7.13). Paper notes, Section~9,
+  Steps~1--5}
+Let $k\ge0$ be a function on $[0,1]$, continuous on $(0,1]$, with $\int_0^1k(y)\,\mathrm dy\le1$. For
+$t\ge0$ put
+\[
+  G(t)=\int_0^1k(y)\,\frac{t}{1+ty}\,\mathrm dy .
+\]
+Let $\mu$ and $\nu$ be probability measures on $[0,\infty)$ with finite means, with
+$\int x\,\mathrm d\mu=\alpha/(1+\alpha)$ and $\nu=A(\mu)$ in the sense of (7.82). Suppose that the empirical
+measure $\eta_n$ of $u$ satisfies $\mathbb E\Delta(\mu,\eta_n)\to0$. Then, as $n\to\infty$,
+\[
+  \frac\gamma m\,\mathbb E\sum_{j\le m}k(x_j)\,\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}
+  \longrightarrow\iint G(xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v).
+\]
+\end{proposition}
+
+\begin{proof}
+\leanok
+Write $S=\sum_\ell x_\ell u_\ell$, $W_j=\sum_{\ell\ne j}x_\ell u_\ell$ and $R_j=u_j/W_j$. The function $G$ is
+$1$-Lipschitz on $[0,\infty)$, because $\int k\le1$. In Steps~1 and~2 the vector $u\in[0,1]^m$ is fixed, with
+$\sum_\ell u_\ell\ge8\gamma+1$ and $\gamma\ge1$.
+
+\emph{Step 1 (one column).} Since $S=W_j+x_ju_j$, we have $x_ju_j/S=x_jR_j/(1+x_jR_j)$, and $R_j$ does not
+depend on $x_j$. The substitution $y=e^{-\gamma c}$ gives, for a number $R\ge0$,
+\[
+  \gamma\,\mathbb E\Big[k(x_j)\frac{x_jR}{1+x_jR}\Big]=\int_{e^{-\gamma}}^1k(y)\frac{R}{1+Ry}\,\mathrm dy .
+\]
+This differs from $G(R)$ by at most $H(\gamma)R$, where $H(\gamma)=\int_0^{e^{-\gamma}}k\to0$. Moreover
+\[
+  0\le R_j-\frac{u_j}S=\frac{x_ju_j^2}{W_jS}\le\frac{x_j}{W_j^2}.
+\]
+The variables $x_j$ and $W_j$ are independent and $\mathbb Ex_j\le1/\gamma$. Hence
+\[
+  \Big|\gamma\,\mathbb E\Big[k(x_j)\frac{x_ju_j}S\Big]-\mathbb EG\Big(\frac{u_j}S\Big)\Big|
+  \le H(\gamma)\,\mathbb EW_j^{-1}+\gamma^{-1}\,\mathbb EW_j^{-2}\le2H(\gamma)+\frac1\gamma .
+\]
+The last step is Lemma~7.4.8 with $\theta=1/(2\gamma)$ and $s=8\gamma$. Then $\theta s=4$, so
+$\mathbb EW_j^{-1}\le2$ and $\mathbb EW_j^{-2}\le1$.
+
+\emph{Step 2 (average over the columns).} Let $\eta$ be the empirical measure of $u$ and let $\lambda$ be the
+law of $1/S$. The variable $1/S$ is the same for every $j$, so
+\[
+  \frac1m\sum_{j\le m}\mathbb EG\Big(\frac{u_j}S\Big)=\iint G(xw)\,\mathrm d\eta(x)\,\mathrm d\lambda(w).
+\]
+Let $C_\nu=\int v\,\mathrm d\nu$. The function $v\mapsto\int G(xv)\,\mathrm d\eta(x)$ is $1$-Lipschitz, and
+$x\mapsto\int G(xv)\,\mathrm d\nu(v)$ is $C_\nu$-Lipschitz. Two changes of measure give
+\[
+  \Big(\iint G(xw)\,\mathrm d\eta\,\mathrm d\lambda-\iint G(xv)\,\mathrm d\mu\,\mathrm d\nu\Big)^2
+  \le2\Delta(\nu,\lambda)+2C_\nu^2\,\Delta(\mu,\eta).
+\]
+Property (7.82) with $N=n+r$ and $M=m$ bounds $\Delta(\nu,\lambda)$. So the left side is at most
+$d_n+(2L_2\beta^3+2C_\nu^2)\Delta(\mu,\eta)$ with
+\[
+  d_n=2K_1\Big(\frac1{n+r}+\Big|\frac m{n+r}-(1+\alpha)\Big|\Big)
+  +2L_1\beta^2\Big(\int x\,\mathrm d\mu-\frac1m\sum_\ell u_\ell\Big)^2 .
+\]
+
+\emph{Step 3 (the vector of column ratios).} Take $u=u(a')$. Then $0\le u\le1$ and $\sum_ju_j=m-n$ by (7.26),
+so $d_n$ is not random. It tends to $0$, because $(m-n)/m\to\alpha/(1+\alpha)=\int x\,\mathrm d\mu$. For large
+$n$ the conditions of Steps~1 and~2 hold. The inequality $8\beta<\alpha$ gives
+$8\gamma+1\le m-n$ eventually, since $(m-n)/n\to\alpha$ and $\gamma/n\to\beta$.
+
+\emph{Step 4 (conclusion).} By Step~2 and the hypothesis on $\eta_n$, the difference of the two double
+integrals tends to $0$ in mean square, hence in mean. Step~1, divided by $m$ and summed over $j$, gives
+the claim.
+\end{proof}
+
+\begin{theorem}[An exact identity for the limit pair]\label{thm:sg-tal:assign-log-identity}
+\lean{SpinGlasses.integral_log_one_add_mul_eq}
+\leanok
+\uses{prop:sg-tal:assign-extra-row-limit, lem:sg-tal:assign-extra-row}
+\talsource{Not in the book; paper notes, Section~9, Step~6}
+Let $\mu$ and $\nu$ be as in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}. Then
+\[
+  \iint\log(1+xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)=\frac\beta{1+\alpha}.
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+Take $k=1$ in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}; then $G(t)=\log(1+t)$. The
+probabilities $x_ju_j/S$ of the columns add up to $1$, so the left side of the proposition is
+$\gamma/m$, which tends to $\beta/(1+\alpha)$.
+\end{proof}
+
+\begin{theorem}[The energy limit]\label{thm:sg-tal:assign-energy-limit}
+\lean{SpinGlasses.tendsto_mul_meanCost}
+\leanok
+\uses{prop:sg-tal:assign-extra-row-limit, lem:sg-tal:assign-extra-row}
+\talsource{Not in the book; paper notes, Section~9, Step~7}
+Let $\mu$ and $\nu$ be as in Proposition~\ref{prop:sg-tal:assign-extra-row-limit}, and let $s\ge0$ be a
+fixed integer. Suppose that the hypothesis on $\eta_n$ holds for $r=s+1$. Then
+\[
+  \beta\,\mathcal E(N,\beta(N+s))\longrightarrow
+  e(\beta)=\frac{1+\alpha}\beta\iint g(xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v),\qquad
+  g(t)=\int_0^1(-\log y)\,\frac{t}{1+ty}\,\mathrm dy .
+\]
+\end{theorem}
+
+\begin{proof}
+\leanok
+The weight $k=-\log$ is nonnegative and continuous on $(0,1]$, and its integral is $1$. By
+Lemma~\ref{lem:sg-tal:assign-extra-row} with $N=n+1$ and $r=s+1$, so that $\gamma=\beta(N+s)$,
+\[
+  \beta\,\mathcal E(n+1,\gamma)=\frac{n+1}{n+r}\cdot\frac m{\beta(n+r)}\cdot
+  \frac\gamma m\,\mathbb E\sum_{j\le m}(-\log x_j)\frac{x_ju_j}{\sum_\ell x_\ell u_\ell}.
+\]
+The three factors tend to $1$, to $(1+\alpha)/\beta$ and, by
+Proposition~\ref{prop:sg-tal:assign-extra-row-limit}, to $\iint g(xv)\,\mathrm d\mu\,\mathrm d\nu$.
+\end{proof}
+
+\begin{theorem}[Theorem~7.1.4, corrected]\label{thm:sg-tal:assign-thm-7-1-4}
+\lean{SpinGlasses.exists_fixedPoint_tendsto_assignment_freeEnergy}
+\leanok
+\uses{thm:sg-tal:assign-energy-limit, thm:sg-tal:assign-log-identity,
+  thm:sg-tal:assign-corrected-7-1-4, thm:sg-tal:assign-thm-7-1-2, thm:sg-tal:assign-thm-7-5-1,
+  prop:sg-tal:assign-empirical-row-removed}
+\talsource{Theorem~7.1.4, (7.13) (line 16042)}
+For every $\alpha>0$ there is $\beta_0>0$ such that for every $\beta\in(0,\beta_0]$ the solution
+$(\mu,\nu)$ of (7.11), which is unique by Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}, has the following
+properties. Both measures are carried by $(0,\infty)$, and $\log x$ is integrable under both. With
+$M=\lfloor N(1+\alpha)\rfloor$,
+\[
+  \lim_{N\to\infty}\frac1N\mathbb E\log Z_{N,M}
+  =-(1+\alpha)\int\log x\,\mathrm d\mu(x)-\int\log x\,\mathrm d\nu(x)-e(\beta),
+\]
+where
+\[
+  e(\beta)=\frac{1+\alpha}\beta\iint\int_0^1(-\log y)\,\frac{xv}{1+xvy}\,\mathrm dy\,
+  \mathrm d\mu(x)\,\mathrm d\nu(v)
+  =\lim_{N\to\infty}\beta\,\mathbb E\Big\langle\sum_{i\le N}c(i,\sigma(i))\Big\rangle_{\beta N}.
+\]
+Moreover $\iint\log(1+xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)=\beta/(1+\alpha)$.
+\end{theorem}
+
+\begin{proof}
+\leanok
+Let $\beta_0$ be the smallest of $\alpha/32$ and the constants of Theorems~\ref{thm:sg-tal:assign-thm-7-1-2}
+and~\ref{thm:sg-tal:assign-thm-7-5-1}. Theorem~\ref{thm:sg-tal:assign-thm-7-1-2} gives the pair, the relation
+$\nu=A(\mu)$, the finite second moment of $\nu$ and $\Delta(\mu'_N,\mu)\to0$.
+Theorem~\ref{thm:sg-tal:assign-thm-7-5-1} gives $\mathbb E\Delta(\mu_N,\mu'_N)\to0$. So
+Proposition~\ref{prop:sg-tal:assign-empirical-row-removed} gives $\mathbb E\Delta(\mu,\eta_n)\to0$ for every
+$r\ge1$. Theorem~\ref{thm:sg-tal:assign-energy-limit} with $s=0$ and $s=1$ gives
+\[
+  \beta\,\mathcal E(n,\beta n)\to e(\beta)\qquad\text{and}\qquad
+  \beta\,\mathcal E(n,\beta(n+1))\to e(\beta).
+\]
+These are the two hypotheses of Theorem~\ref{thm:sg-tal:assign-corrected-7-1-4}. The integrability of the
+logarithms is Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}(2), and the identity is
+Theorem~\ref{thm:sg-tal:assign-log-identity}.
+\end{proof}
+
+\begin{remark}[Comparison with the book: Theorem~7.1.4]\label{rem:sg-tal:assign-thm-7-1-4-comparison}
+\uses{thm:sg-tal:assign-thm-7-1-4}
+\talsource{Theorem~7.1.4 (line 16042); proof at line 17335}
+(1) \emph{Hypotheses the book assumes.} The book assumes $\beta\le\beta(\alpha)$ and
+$M=\lfloor N(1+\alpha)\rfloor$. The formal theorem has the same hypotheses. It holds for every $\alpha>0$; the
+book restricts itself to $\alpha\le1$ in its proofs.
+(2) \emph{Needed and weakenable?} The small-ball and cavity-log bounds use $\beta\le\alpha/32$.
+The energy comparison uses $\beta<\alpha/8$. The other restrictions on $\beta$ come from
+Theorems~7.1.2 and~7.5.1. The
+proof of Proposition~\ref{prop:sg-tal:assign-extra-row-limit} uses $\nu=A(\mu)$ and the convergence of the
+empirical measures, but not $\mu=B(\nu)$ and not the uniqueness of the pair.
+(3) \emph{Shortened, stronger, or supplied?} The book does not mention the energy term, so the energy limit
+and its proof are supplied here. The proof does not use the asymptotic independence of a column ratio
+$u_j$ and a row ratio $w$: the variable $w$ is the same for all columns, and the average over the columns
+produces the first variable. It also does not use that the rows or the columns are exchangeable beyond the
+fact that the $n+1$ rows have the same law.
+(4) \emph{Differences recorded.} The printed formula (7.13) lacks the term $-e(\beta)$ and is false
+(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point},
+Remark~\ref{rem:sg-tal:assign-errata-7-13}). The operators $A$ and $B$ are characterized by (7.82) and (7.87),
+as in Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}. By
+Proposition~\ref{prop:sg-tal:assign-poisson-identification} the pair $(\mu,\nu)$ also solves the equations with
+the Poisson formulas (7.9)--(7.10).
+\end{remark}
 
 \begin{remark}[Comparison with the book and with the paper notes: free energy]
 \label{rem:sg-tal:assign-free-energy-comparison}
@@ -2503,8 +3172,9 @@ integrability of $x$ and $\log x$ directly from Theorem~\ref{thm:sg-tal:assign-t
 book's tightness remark (line 17342).
 (2) \emph{Needed hypotheses.} Theorem~\ref{thm:sg-tal:assign-corrected-7-1-4} proves both
 cavity-log hypotheses (H1a) and (H1b) unconditionally from Theorem~\ref{thm:sg-tal:assign-thm-7-1-2}
-and identifies $I_\mu=\int\log x\,\mathrm d\mu$, $I_\nu=\int\log x\,\mathrm d\nu$; only the notes'
-energy-limit hypothesis (H2) remains as an assumption.
+and identifies $I_\mu=\int\log x\,\mathrm d\mu$, $I_\nu=\int\log x\,\mathrm d\nu$. Its remaining
+hypothesis, the energy limit (H2), is proved in Theorem~\ref{thm:sg-tal:assign-energy-limit}, and the
+result without this hypothesis is Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}.
 (3) \emph{Supplied arguments.} The book telescopes without changing the weight scale;
 Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping} makes explicit the weight-scale shift
 $D_R=G(R-1,M(R-1),\beta R)-G(R-1,M(R-1),\beta(R-1))$ that the book drops,
@@ -2513,6 +3183,84 @@ Proposition~\ref{prop:sg-tal:assign-small-ball-refutation} couples the off-latti
 back to the lattice via (7.46)--(7.47) at the same scale $\beta(n+1)$.
 (4) \emph{Differences recorded} in Remark~\ref{rem:sg-tal:assign-errata-7-13} and
 Section~\ref{sec:sg-tal:assign-errata}. None of these Lean statements is the printed (7.13).
+\end{remark}
+
+\begin{remark}[Possible generalizations]\label{rem:sg-tal:assign-generalizations}
+\uses{thm:sg-tal:assign-thm-7-1-2, thm:sg-tal:assign-thm-7-5-1, prop:sg-tal:assign-prop-7-6-2}
+This remark lists generalizations of the results of this chapter, and what each would require. None of
+them is formalized here. The sizes are estimates from reading the proofs; nothing has been tried.
+\emph{Small} means changes in one or two files, with the same proofs. \emph{Medium} means that
+many statements change, with no essentially new argument. \emph{Large} means new proofs as well. The
+medium and large items, (1) and (2), are postponed.
+
+\emph{(1) Any number of columns with $M_N/N\to1+\alpha$ (medium to large).} The limit theorems take
+$M=\lfloor N(1+\alpha)\rfloor$. The bounds for fixed $N$ and $M$, such as those of Section~7.4 and
+(7.82), do not use this choice. The following would change.
+\begin{itemize}
+\item The conditions on the sizes for large $N$, such as $M-N\ge\alpha N/2+2$, must be derived from
+  $M_N/N\to1+\alpha$.
+\item For $\lfloor N(1+\alpha)\rfloor$ we have $M\le(1+\alpha)N$, and Theorem~7.1.2 uses (7.82) for
+  $N\le M\le\kappa N$ with $\kappa=1+\alpha$. A general sequence can exceed this bound, so $\kappa$
+  must be larger, for example $\kappa=2+\alpha$. Proposition~\ref{prop:sg-tal:assign-prop-7-6-2}
+  allows this, with other constants.
+\item Theorem~7.5.1, (7.12), (7.85), (7.89) and the energy limit must be restated. Their proofs
+  should not change otherwise.
+\item The free energy needs one more step, because its proof adds rows and columns along the
+  sequence $\lfloor N(1+\alpha)\rfloor$. Compare $M_N$ with $\lfloor N(1+\alpha)\rfloor$ for fixed
+  $N$: the two differ by $o(N)$ columns. Adding one column changes $\mathrm E\log Z$ by
+  $-\mathrm E\log u$, which is bounded uniformly by the small-ball estimate for $u$. So
+  $N^{-1}\mathrm E\log Z$ changes by $o(1)$.
+\end{itemize}
+
+\emph{(2) Other laws of the costs (large in general).} One expects the same limits for independent
+costs whose density $f$ on $[0,\infty)$ is continuous near $0$ with $f(0)=1$, because only costs of
+order $1/N$ matter. The book says this about the minimal cost (line 15946). For one weight
+$a=e^{-\gamma c}$ with $\gamma\ge1$, the estimates of Section~7.4 use only
+\[
+0<a\le1,\qquad \mathrm Ea\le\frac1\gamma,\qquad \mathrm Ea^2\le\frac1{2\gamma},\qquad
+\mathrm Ee^{-\lambda a}\le\lambda^{-1/(2\gamma)}\quad(\lambda\ge1).
+\]
+\begin{itemize}
+\item \emph{Exponential costs} satisfy all four. Indeed $\mathrm Ea=1/(1+\gamma)$ and
+  $\mathrm Ea^2=1/(1+2\gamma)$. The density of $a$ on $(0,1)$ is $\gamma^{-1}a^{1/\gamma-1}$, so
+  \[
+  \mathrm Ee^{-\lambda a}\le\frac1\gamma\int_0^\infty e^{-\lambda t}t^{1/\gamma-1}\,\mathrm dt
+  =\Gamma\Big(1+\frac1\gamma\Big)\lambda^{-1/\gamma}\le\lambda^{-1/(2\gamma)},
+  \]
+  because $\Gamma\le1$ on $[1,2]$. So the general estimates of Section~7.4 apply as they are. The results of
+  Sections~7.5 and~7.6 are stated for uniform costs, and their proofs must be redone with these four
+  properties as hypotheses.
+\item \emph{Lemma~7.6.9}, which compares a weight at scale $\gamma$ with the sum of $R$ weights at
+  scale $\gamma R$, needs a new proof for each law. For exponential costs it should be simpler: the
+  minimum of $R$ independent exponential costs, multiplied by $R$, is again exponential.
+\item \emph{The energy limit} integrates one uniform cost exactly. For a density $f$, the same
+  substitution $y=e^{-\gamma c}$ gives the extra factor $f(-\gamma^{-1}\log y)$, which tends to
+  $f(0)=1$. The limit $e(\beta)$ is then the same, with one more passage to the limit.
+\item \emph{General densities} need the four estimates up to a constant factor, so all explicit
+  constants of the chapter change. The operators $A$ and $B$ should be the same for all these laws.
+\end{itemize}
+
+\emph{(3) Auxiliary results in normed spaces (small).} Here ``higher dimension'' makes sense.
+\begin{itemize}
+\item The bound for $\iint\varphi(xv)\,\mathrm d\mu(x)\,\mathrm d\nu(v)$, with $\varphi$ Lipschitz and
+  $x,v$ real, uses only $|xv|\le|x||v|$ and the linearity in each variable. It should hold for
+  $\varphi(b(x,v))$, where $b:E\times F\to G$ is a continuous bilinear map of normed spaces. The
+  factor $\|b\|$ appears in the constant. It also needs the Banach-valued form of
+  $\|\int g\,\mathrm d\mu-\int g\,\mathrm d\nu\|^2\le K^2\Delta(\mu,\nu)$ for $K$-Lipschitz $g$.
+\item The lemmas on zero covariance after resampling one coordinate extend to functions with values
+  in a Banach space, multiplied by real functions. The second moment of an average of exchangeable
+  variables extends to a Hilbert space, with inner products instead of products.
+\item The function $\int_0^1k(y)\,t/(1+ty)\,\mathrm dy$ extends to $\int t/(1+ty)\,\mathrm d\theta(y)$ for
+  a finite measure $\theta$ on $[0,\infty)$. It is Lipschitz in $t\ge0$ with constant
+  $\theta([0,\infty))$.
+\end{itemize}
+
+\emph{(4) The main theorems in higher dimension (no natural form).} The operators $A$ and $B$ take the
+inverse of a sum of nonnegative numbers, and the proofs use the order of the real line:
+$0\le u\le1$, the monotonicity of the ratios in the sets of rows and columns, and the small-ball
+estimates. Vectors have no counterpart of this. The assignment problem with three or more index sets is a
+different model. Its partition function is not a sum over injections between two sets, so the
+identities of Section~7.3, on which the chapter rests, would have to be found again.
 \end{remark}
 
 \section{Errata and differences from the book: Chapter 7}\label{sec:sg-tal:assign-errata}
@@ -2536,15 +3284,21 @@ at least $0.46$ (paper notes, Section~1, Proposition~1). The proof telescopes
 $A_{N,M}-A_{N-1,M}=-\mathbb E\log w_{N,M}(N)$, which holds only if $A_{N-1,M}$ is taken at
 $\beta'=\beta N/(N-1)$; the telescoping therefore changes the weight scale between steps and drops
 the energy term $e(\beta)=\lim_N\mathbb E\langle\beta Nc(N,\sigma(N))\rangle$. The corrected formula
-subtracts $e(\beta)$; it is proved in the notes conditionally on the book's ingredients and an
-energy limit. Formalized (Section~\ref{sec:sg-tal:assign-free-energy}): the annealed bound
+subtracts $e(\beta)$. Theorem~\ref{thm:sg-tal:assign-thm-7-1-4} proves it for every $\alpha>0$ and every
+small $\beta$, with
+\[
+  e(\beta)=\frac{1+\alpha}\beta\iint\int_0^1(-\log y)\,\frac{xv}{1+xvy}\,\mathrm dy\,
+  \mathrm d\mu(x)\,\mathrm d\nu(v)>0 .
+\]
+Formalized (Section~\ref{sec:sg-tal:assign-free-energy}): the annealed bound
 (Proposition~\ref{prop:sg-tal:assign-annealed-bound}); the moment bound of the notes'
 Proposition~1 (c) for any row-ratio limit law $\nu=A(\mu)$
 (Proposition~\ref{prop:sg-tal:assign-moment-bound-row-limit}) and the unconditional refutation
-(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-uncond}); the exact telescoping identity with the
-weight-scale shift $D_R$ (Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping}); and the
-corrected model formula conditional only on (H1) and (H2)
-(Proposition~\ref{prop:sg-tal:assign-corrected-free-energy-model}).
+(Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}); the exact telescoping identity with the
+weight-scale shift $D_R$ (Lemma~\ref{lem:sg-tal:assign-free-energy-telescoping}); the two logarithmic
+limits (H1) (Proposition~\ref{prop:sg-tal:assign-small-ball-refutation}); the energy limit (H2)
+(Theorem~\ref{thm:sg-tal:assign-energy-limit}); and the corrected theorem
+(Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}).
 \end{remark}
 
 \begin{remark}[Erratum: Proposition~7.6.7, term I]\label{rem:sg-tal:assign-errata-7-6-7}
@@ -2559,18 +3313,31 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
 \begin{itemize}
 \item \textbf{Section 7.1, Theorem 7.1.4, (7.13).} Printed:
   $\lim N^{-1}\mathbb E\log Z_{N,M}=-(1+\alpha)\int\log\mathrm d\mu-\int\log\mathrm d\nu$. True: the
-  right side must be decreased by the energy term $e(\beta)$ (conditionally proved); the printed
-  formula fails for $\beta\le\alpha/4$. Lean: the annealed bound, and the refutation conditional on
-  the moment bound of the notes' Proposition~1 (c) for $\nu$; the corrected formula only as a
-  Ces\`aro statement that assumes the telescoping identity. Severity: false as printed.
-  Remarks~\ref{rem:sg-tal:assign-errata-7-13} and~\ref{rem:sg-tal:assign-refutation-conditional}.
+  right side must be decreased by the energy term $e(\beta)>0$, the limit of $\beta$ times the mean total
+  cost. Lean: the printed formula fails for the pair of Theorem~7.1.2
+  (Theorem~\ref{thm:sg-tal:assign-refutation-7-13-fixed-point}), and the corrected formula holds
+  (Theorem~\ref{thm:sg-tal:assign-thm-7-1-4}). The only hypotheses of both are $\alpha>0$ and
+  $0<\beta\le\beta_0(\alpha)$. Severity: false as printed.
+  Remarks~\ref{rem:sg-tal:assign-errata-7-13} and~\ref{rem:sg-tal:assign-thm-7-1-4-comparison}.
 \item \textbf{Section 7.1, Theorem 7.1.2 (line 16023).} Printed: operators given by
-  (7.9)--(7.10), and limits of the laws of $u_{N,M}(M)$ and $w_{N,M}(N)$. Formalized: $A$ and $B$
-  characterized by (7.82) and (7.87), as in the book's proof; the book's uniqueness among all
+  (7.9)--(7.10), $\beta\le\beta(\alpha)$, and limits of the laws of $u_{N,M}(M)$ and $w_{N,M}(N)$.
+  Formalized in two forms: with $A$ and $B$ characterized by (7.82) and (7.87), as in the book's proof,
+  and with the Poisson formulas (7.9)--(7.10). Both have the book's uniqueness among all
   solutions of (7.11), with no condition on the moments of $\nu$; limits
-  in $\Delta$ for every column and row, and $\Delta(\mu'_N,\mu),\Delta(\nu'_N,\nu)\to0$; every
-  $\alpha>0$. Severity: design choice (operators) and sharper in
-  Lean (limits). Remark~\ref{rem:sg-tal:assign-thm-7-1-2-comparison}.
+  in $\Delta$ for every column and row; and every $\alpha>0$. The range of $\beta$ must exclude
+  $\beta\le0$, where (7.11) has no solution. Severity: missing hypothesis ($\beta>0$) and sharper in
+  Lean (limits). Remarks~\ref{rem:sg-tal:assign-thm-7-1-2-comparison}
+  and~\ref{rem:sg-tal:assign-thm-7-1-2-poisson-comparison}.
+\item \textbf{Section 7.1, (7.9)--(7.10) (line 16017).} The formulas are printed for every probability
+  measure $\eta$ on $[0,\infty)$. For $\eta=\delta_0$ the sum in (7.9) is $0$ and the quotient is undefined;
+  for $\eta$ with a very heavy tail the sums are infinite. Lean uses $1/\infty=0$ and excludes neither case
+  in the definition. Severity: imprecise at degenerate laws, with no effect on later results.
+  Remark~\ref{rem:sg-tal:assign-poisson-operators-comparison}.
+\item \textbf{Section 7.6, line 16949.} The book leaves it to the reader to check that the operators with
+  the properties (7.82) and (7.87) are those of (7.9) and (7.10). Lean proves it by characteristic
+  functions; for $B$ this needs $\int x^2\,\mathrm d\nu<\infty$. Severity: skipped step.
+  Proposition~\ref{prop:sg-tal:assign-poisson-identification} and
+  Remark~\ref{rem:sg-tal:assign-thm-7-1-2-poisson-comparison}.
 \item \textbf{Section 7.3, Lemma 7.3.2 and the convention $\beta'(N-1)=\beta N$.} With remaining
   index sets and fixed weights both identities hold by definition and no change of $\beta$ is
   needed. Severity: design choice. Remark~\ref{rem:sg-tal:assign-embedding-sum-def}.
@@ -2602,6 +3369,11 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
 \item \textbf{Section 7.5, Lemma 7.5.2.} The proof treats distinct points only; Lean proves the
   general case for any measurable cost. Severity: skipped step.
   Remark~\ref{rem:sg-tal:assign-errata-7-5-2}.
+\item \textbf{Section 7.5, Lemma 7.5.3, (7.64) and (7.65) (line 16649).} Printed constant
+  $2/(\beta^2N)$, for every $\beta>0$. True: $(1/(2\beta)+1/\beta^2)/N$; the printed bound holds only for
+  $\beta\le2$. In the proof (line 16667) one sum runs over $k\le M$ instead of $k\le N$. Severity:
+  missing hypothesis, and misprint; the main results are not affected.
+  Remark~\ref{rem:sg-tal:assign-7-5-3-large-beta}.
 \item \textbf{Section 7.5, Lemma 7.5.4 and Corollary 7.5.5 (lines 16673 and 16728).} The proof uses an
   $L^2$ bound for the arguments of a continuous $f$ without the uniform continuity of $f$; and in the
   definition of $u_2'$ (line 16712) the sum runs over $k\le M$ instead of $k\le N$. Lean proves both
@@ -2632,8 +3404,12 @@ formalized in Proposition~\ref{prop:sg-tal:assign-prop-7-6-7}.
   Remark~\ref{rem:sg-tal:assign-prop-7-6-4-6-comparison}.
 \item \textbf{Section 7.6, Proposition 7.6.5, (7.87) (line 17040).} The constant $K$ must depend on
   $N^{-1}\sum_kw(k)^2$ (Lean: $18/\beta^2+32/(\beta^4N)$ times it), and (7.87) does not determine $B(\nu)$
-  when $\int x^2\,\mathrm d\nu=\infty$; Lean assumes a finite second moment of $\nu$ and $\beta\le2$.
-  Severity: missing hypothesis. Remark~\ref{rem:sg-tal:assign-operators-comparison}.
+  when $\int x^2\,\mathrm d\nu=\infty$ (counterexample in
+  Remark~\ref{rem:sg-tal:assign-7-6-5-second-moment}). With the factor $L/\beta^2$ and $L$ universal,
+  (7.87) and (7.88) are false for large $\beta$: they force $L\ge1+\beta/2$ (counterexample in
+  Remark~\ref{rem:sg-tal:assign-7-6-5-large-beta}). True: the factor $1/(2\beta)+1/\beta^2$. Lean
+  uses this factor for every $\beta>0$ and assumes a finite second moment of $\nu$. Severity: missing hypotheses; the main
+  results are not affected.
 \item \textbf{Section 7.6, Proposition 7.6.7, term I.} A factor $M$ is lost; the repaired bound is
   $K\beta^3|M/N'-M/N|+K\beta^2|M/N'-M/N|^2$. Severity: wrong constant.
   Remark~\ref{rem:sg-tal:assign-errata-7-6-7}.
