@@ -6,9 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.VagueConvergence
 public import Mathlib.Analysis.Normed.Group.Bounded
-public import Mathlib.Probability.Kernel.MeasurableIntegral
-public import Mathlib.Topology.UrysohnsLemma
 
 /-!
 # The Stieltjes continuity theorem
@@ -17,7 +16,8 @@ If the Stieltjes transforms of random probability measures `μ i ω` on `ℝ` co
 of a probability measure `ρ` at every point of the upper half plane, then `μ i → ρ` weakly in mean:
 `E |∫ f dμ i - ∫ f dρ| → 0` for every bounded continuous `f`
 (`tendsto_integral_norm_integral_sub_of_resolventTransform`). This is how limit spectral densities
-are read off resolvents in random matrix theory.
+are read off resolvents in random matrix theory. For deterministic measures it is an equivalence
+(`ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform`).
 
 The proof smooths the test function by the Cauchy kernel:
 
@@ -25,7 +25,8 @@ The proof smooths the test function by the Cauchy kernel:
   function converges uniformly.
 * `norm_integral_sub_integral_le_of_resolventTransform`: two probability measures are compared
   through `∫ ‖f t‖ ‖S₁ (t + i ε) - S₂ (t + i ε)‖ dt`, a deterministic inequality.
-* Tightness is inherited from the limit, so compactly supported test functions suffice.
+* Tightness is inherited from the limit (`VagueConvergence.lean`), so compactly supported test
+  functions suffice.
 -/
 
 @[expose] public section
@@ -287,133 +288,39 @@ theorem tendsto_integral_norm_integral_sub_of_resolventTransform (hμ : ∀ i, M
     (h : ∀ z : ℂ, 0 < z.im → Tendsto (fun i => ∫ ω, ‖resolventTransform (A := ℂ) (μ i ω) z -
       resolventTransform (A := ℂ) ρ z‖ ∂P i) l (𝓝 0))
     {f : ℝ → E} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
-    Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ‖ ∂P i) l (𝓝 0) := by
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
-  have hint : ∀ (m : Measure ℝ) [IsProbabilityMeasure m] (g : ℝ → E), Continuous g →
-      (∀ x, ‖g x‖ ≤ C) → Integrable g m := fun m _ g hg hgC =>
-    Integrable.of_bound hg.aestronglyMeasurable C (ae_of_all _ hgC)
-  have hmeas : ∀ i (g : ℝ → E), Continuous g →
-      StronglyMeasurable fun ω => ∫ x, g x ∂μ i ω := fun i g hg => by
-    set κ : Kernel (Ω i) ℝ := ⟨μ i, hμ i⟩ with hκ
-    have : IsMarkovKernel κ := ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (μ i ω))⟩
-    exact hg.stronglyMeasurable.integral_kernel (κ := κ)
-  rw [Metric.tendsto_nhds]
-  intro δ hδ
-  set δ' : ℝ := δ / (8 * (C + 1)) with hδ'
-  have hδ'0 : 0 < δ' := by positivity
-  -- a cutoff carrying all but `δ'` of the mass of the limit
-  obtain ⟨n, hn⟩ : ∃ n : ℕ, 1 - δ' < ρ.real (Metric.closedBall 0 n) := by
-    have h1 := tendsto_measure_iUnion_atTop (μ := ρ)
-      (s := fun n : ℕ => Metric.closedBall (0 : ℝ) n)
-      fun a b hab => Metric.closedBall_subset_closedBall (by exact_mod_cast hab)
-    rw [Metric.iUnion_closedBall_nat, measure_univ] at h1
-    have h2 := (ENNReal.tendsto_toReal ENNReal.one_ne_top).comp h1
-    rw [ENNReal.toReal_one] at h2
-    exact (h2.eventually (eventually_gt_nhds (by linarith : 1 - δ' < 1))).exists
-  obtain ⟨χ, hχ1, -, hχc, hχ01⟩ := exists_continuous_one_zero_of_isCompact
-    (isCompact_closedBall (0 : ℝ) n) isClosed_empty (Set.disjoint_empty _)
-  have hχm : ∀ (m : Measure ℝ) [IsProbabilityMeasure m], Integrable χ m := fun m _ =>
-    Integrable.of_bound χ.continuous.aestronglyMeasurable 1 (ae_of_all _ fun x => by
-      rw [Real.norm_of_nonneg (hχ01 x).1]
-      exact (hχ01 x).2)
-  have hρχ : 1 - δ' < ∫ x, χ x ∂ρ := by
-    refine hn.trans_le ?_
-    rw [← integral_indicator_one Metric.isClosed_closedBall.measurableSet]
-    refine integral_mono ((integrable_const 1).indicator
-      Metric.isClosed_closedBall.measurableSet) (hχm ρ) fun x => ?_
-    by_cases hx : x ∈ Metric.closedBall (0 : ℝ) n
-    · rw [Set.indicator_of_mem hx]
-      exact (hχ1 hx).ge
-    · rw [Set.indicator_of_notMem hx]
-      exact (hχ01 x).1
-  -- the truncated test function
-  set g : ℝ → E := fun x => χ x • f x with hg
-  have hgc : Continuous g := χ.continuous.smul hf
-  have hgs : HasCompactSupport g := hχc.smul_right
-  have hgC : ∀ x, ‖g x‖ ≤ C := fun x => by
-    rw [hg]
-    simp only
-    rw [norm_smul, Real.norm_of_nonneg (hχ01 x).1]
-    exact (mul_le_of_le_one_left (norm_nonneg _) (hχ01 x).2).trans (hC x)
-  have htail : ∀ (m : Measure ℝ) [IsProbabilityMeasure m],
-      ‖∫ x, f x ∂m - ∫ x, g x ∂m‖ ≤ C * (1 - ∫ x, χ x ∂m) := fun m _ => by
-    have h1 : Integrable (fun x => C * (1 - χ x)) m :=
-      ((integrable_const 1).sub (hχm m)).const_mul C
-    rw [← integral_sub (hint m f hf hC) (hint m g hgc hgC)]
-    refine (norm_integral_le_of_norm_le h1 (ae_of_all _ fun x => ?_)).trans_eq ?_
-    · rw [hg]
-      simp only
-      rw [show f x - χ x • f x = (1 - χ x) • f x by rw [sub_smul, one_smul], norm_smul,
-        Real.norm_of_nonneg (sub_nonneg.2 (hχ01 x).2), mul_comm]
-      exact mul_le_mul_of_nonneg_right (hC x) (sub_nonneg.2 (hχ01 x).2)
-    · rw [integral_const_mul, integral_sub (integrable_const 1) (hχm m), integral_const,
-        probReal_univ, one_smul]
-  have hg0 := tendsto_integral_norm_integral_sub_of_hasCompactSupport hμ h hgc hgs
-  have hχ0 := tendsto_integral_norm_integral_sub_of_hasCompactSupport (E := ℝ) hμ h χ.continuous
-    hχc
-  filter_upwards [Metric.tendsto_nhds.1 hg0 (δ / 4) (by positivity),
-    Metric.tendsto_nhds.1 hχ0 δ' hδ'0] with i hi hiχ
-  rw [dist_zero_right, Real.norm_of_nonneg (integral_nonneg fun ω => norm_nonneg _)] at hi hiχ
-  rw [dist_zero_right, Real.norm_of_nonneg (integral_nonneg fun ω => norm_nonneg _)]
-  set G : Ω i → ℝ := fun ω => ‖∫ x, g x ∂μ i ω - ∫ x, g x ∂ρ‖ with hG
-  set X : Ω i → ℝ := fun ω => ‖∫ x, χ x ∂μ i ω - ∫ x, χ x ∂ρ‖ with hX
-  have hGi : Integrable G (P i) := by
-    refine Integrable.of_bound ((hmeas i g hgc).sub
-      stronglyMeasurable_const).norm.aestronglyMeasurable (C + C) (ae_of_all _ fun ω => ?_)
-    rw [norm_norm]
-    refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-    all_goals
-      refine (norm_integral_le_of_norm_le_const (ae_of_all _ hgC)).trans_eq ?_
-      rw [probReal_univ, mul_one]
-  have hXi : Integrable X (P i) := by
-    have hχn : ∀ x, ‖χ x‖ ≤ 1 := fun x => by
-      rw [Real.norm_of_nonneg (hχ01 x).1]
-      exact (hχ01 x).2
-    set κ : Kernel (Ω i) ℝ := ⟨μ i, hμ i⟩ with hκ
-    have : IsMarkovKernel κ := ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (μ i ω))⟩
-    refine Integrable.of_bound ((χ.continuous.stronglyMeasurable.integral_kernel (κ := κ)).sub
-      stronglyMeasurable_const).norm.aestronglyMeasurable (1 + 1) (ae_of_all _ fun ω => ?_)
-    rw [norm_norm]
-    refine (norm_sub_le _ _).trans (add_le_add ?_ ?_)
-    all_goals
-      refine (norm_integral_le_of_norm_le_const (ae_of_all _ hχn)).trans_eq ?_
-      rw [probReal_univ, mul_one]
-  have hpoint : ∀ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ‖ ≤
-      G ω + C * X ω + (C * δ' + C * δ') := by
-    intro ω
-    have h3 : ∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ = (∫ x, f x ∂μ i ω - ∫ x, g x ∂μ i ω) +
-        (∫ x, g x ∂μ i ω - ∫ x, g x ∂ρ) - (∫ x, f x ∂ρ - ∫ x, g x ∂ρ) := by abel
-    have h4 : 1 - ∫ x, χ x ∂μ i ω ≤ X ω + δ' := by
-      have := (le_abs_self _).trans_eq (Real.norm_eq_abs
-        (∫ x, χ x ∂ρ - ∫ x, χ x ∂μ i ω)).symm
-      rw [norm_sub_rev] at this
-      simp only [hX]
-      linarith
-    have h5 : 1 - ∫ x, χ x ∂ρ ≤ δ' := by linarith
-    have h6 := (htail (μ i ω)).trans (mul_le_mul_of_nonneg_left h4 hC0)
-    have h7 := (htail ρ).trans (mul_le_mul_of_nonneg_left h5 hC0)
-    rw [h3]
-    refine (norm_sub_le _ _).trans ((add_le_add (norm_add_le _ _) le_rfl).trans ?_)
-    simp only [hG] at h6 ⊢
-    linarith
-  have hr : Integrable (fun ω => G ω + C * X ω + (C * δ' + C * δ')) (P i) :=
-    (hGi.add (hXi.const_mul C)).add (integrable_const _)
-  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => norm_nonneg _) hr
-    (ae_of_all _ hpoint)).trans_lt ?_
-  have h8 : ∫ ω, (G ω + C * X ω + (C * δ' + C * δ')) ∂P i =
-      (∫ ω, G ω ∂P i) + C * (∫ ω, X ω ∂P i) + (C * δ' + C * δ') := by
-    have h9 : Integrable (fun ω => G ω + C * X ω) (P i) := hGi.add (hXi.const_mul C)
-    rw [integral_add h9 (integrable_const _), integral_add hGi (hXi.const_mul C),
-      integral_const_mul, integral_const, probReal_univ, one_smul]
-  have h10 : (C + 1) * δ' = δ / 8 := by
-    rw [hδ']
-    field_simp
-  have h11 : C * δ' ≤ δ / 8 := h10 ▸ mul_le_mul_of_nonneg_right (by linarith) hδ'0.le
-  have h12 : C * (∫ ω, X ω ∂P i) ≤ δ / 8 :=
-    (mul_le_mul_of_nonneg_left hiχ.le hC0).trans h11
-  rw [h8]
-  linarith
+    Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ‖ ∂P i) l (𝓝 0) :=
+  tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport hμ
+    (fun _ hχ hχc => tendsto_integral_norm_integral_sub_of_hasCompactSupport hμ h hχ hχc)
+    (fun _ hg hgc => tendsto_integral_norm_integral_sub_of_hasCompactSupport hμ h hg hgc) hf hC
 
 end Random
+
+/-- **The Stieltjes continuity theorem**: probability measures on `ℝ` converge weakly if and only if
+their Stieltjes transforms converge at every point of the upper half plane. -/
+theorem ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform {ι : Type*}
+    {l : Filter ι} [l.IsCountablyGenerated] {μs : ι → ProbabilityMeasure ℝ}
+    {μ : ProbabilityMeasure ℝ} :
+    Tendsto μs l (𝓝 μ) ↔ ∀ z : ℂ, 0 < z.im →
+      Tendsto (fun i => resolventTransform (A := ℂ) (μs i : Measure ℝ) z) l
+        (𝓝 (resolventTransform (A := ℂ) (μ : Measure ℝ) z)) := by
+  constructor
+  · intro h z hz
+    have hc : Continuous fun x : ℝ => resolvent z x := by
+      simp only [resolvent_ofReal]
+      refine Continuous.inv₀ (by fun_prop) fun x hx => hz.ne' ?_
+      simpa using congrArg Complex.im hx
+    simp only [resolventTransform_apply]
+    exact (ProbabilityMeasure.tendsto_iff_forall_integral_rclike_tendsto ℂ).1 h
+      (BoundedContinuousFunction.ofNormedAddCommGroup _ hc _
+        fun x => norm_resolvent_ofReal_le hz.ne' x)
+  · intro h
+    rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
+    intro f
+    have hf := tendsto_integral_norm_integral_sub_of_resolventTransform
+      (P := fun _ : ι => Measure.dirac ()) (μ := fun i _ => (μs i : Measure ℝ))
+      (ρ := (μ : Measure ℝ)) (fun _ => measurable_const) (fun z hz => by
+        simpa only [integral_dirac] using tendsto_iff_norm_sub_tendsto_zero.1 (h z hz))
+      f.continuous f.norm_coe_le_norm
+    exact tendsto_iff_norm_sub_tendsto_zero.2 (by simpa only [integral_dirac] using hf)
 
 end MeasureTheory

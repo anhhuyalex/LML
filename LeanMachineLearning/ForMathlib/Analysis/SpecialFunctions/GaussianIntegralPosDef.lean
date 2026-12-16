@@ -25,6 +25,8 @@ The proof substitutes `z ↦ √A z` (Jacobian `det √A = √(det A)`), reducin
 isotropic Gaussian computed by `GaussianFourier`.
 
 * `integral_exp_neg_half_dotProduct_mulVec_of_posDef`: the formula.
+* `integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef`: the same with a linear term
+  `bᵀ z`, which multiplies the value by `exp (½ bᵀ A⁻¹ b)`.
 * `integral_comp_toEuclideanCLM`: a matrix substitution rescales by the inverse absolute
   determinant; `map_toEuclideanCLM_volume` is the corresponding statement for the measure.
 * `half_dotProduct_mulVec_eq_half_normSq`: `½ zᵀ A z = ½ ‖√A z‖²` for `A` positive semidefinite.
@@ -240,6 +242,29 @@ theorem integral_exp_neg_half_dotProduct_mulVec_of_posDef {ι : Type*} [Fintype 
           rw [hiso]
           simp
     _ = Real.sqrt ((2 * Real.pi) ^ Fintype.card ι / A.det) := (gaussianConstant A hA).symm
+
+/-- **The Gaussian integral with a linear term**:
+`∫ exp (-½ zᵀ A z + bᵀ z) dz = √((2π)^n / det A) exp (½ bᵀ A⁻¹ b)`, by completing the square. -/
+theorem integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef {ι : Type*} [Fintype ι]
+    [DecidableEq ι] (A : Matrix ι ι ℝ) (hA : A.PosDef) (b : ι → ℝ) :
+    ∫ z : EuclideanSpace ℝ ι, Real.exp (-((1 / 2 : ℝ) * (z ⬝ᵥ A *ᵥ z)) + b ⬝ᵥ z) =
+      √((2 * Real.pi) ^ Fintype.card ι / A.det) * Real.exp (1 / 2 * (b ⬝ᵥ A⁻¹ *ᵥ b)) := by
+  set m : EuclideanSpace ℝ ι := WithLp.toLp 2 (A⁻¹ *ᵥ b) with hm
+  have hAm : A *ᵥ (A⁻¹ *ᵥ b) = b := by
+    rw [mulVec_mulVec, mul_nonsing_inv _ hA.det_pos.ne'.isUnit, one_mulVec]
+  have hsymm : ∀ v w : ι → ℝ, v ⬝ᵥ A *ᵥ w = w ⬝ᵥ A *ᵥ v := fun v w => by
+    have hT : Aᵀ = A := by
+      rw [← conjTranspose_eq_transpose_of_trivial]
+      exact hA.1
+    rw [dotProduct_mulVec, ← mulVec_transpose, hT, dotProduct_comm]
+  rw [← integral_add_right_eq_self _ m,
+    ← integral_exp_neg_half_dotProduct_mulVec_of_posDef A hA, ← integral_mul_const]
+  refine integral_congr_ae (Filter.Eventually.of_forall fun x => ?_)
+  simp only [← Real.exp_add, hm, WithLp.ofLp_add]
+  congr 1
+  rw [mulVec_add, dotProduct_add, add_dotProduct, add_dotProduct, dotProduct_add,
+    hsymm (A⁻¹ *ᵥ b) x.ofLp, hAm, dotProduct_comm x.ofLp b, dotProduct_comm (A⁻¹ *ᵥ b) b]
+  ring
 
 /-- The normalized form of the Gaussian integral (Krzakala--Zdeborová, Section 3.2.1, footnote 2):
 `(det A)^{-1/2} = ∫ dz/(2π)^{n/2} exp(-½ zᵀ A z)`, which expresses `det(A - λ)^{-1/2}` as an

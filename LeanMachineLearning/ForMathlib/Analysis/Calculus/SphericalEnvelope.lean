@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
@@ -24,7 +25,8 @@ sample covariance matrix of aspect ratio `α`.
 * `Real.hasDerivAt_log_sub_mul_add_left`, `Real.hasDerivAt_log_sub_mul_add_right`: the partial
   derivatives in `q` and `q̂`.
 * `Real.stationary_log_sub_mul_add_iff`: the saddle point equations.
-* `Real.hasDerivAt_log_inv_sub_mul_add_of_stationary`: the envelope theorem.
+* `Real.hasDerivAt_log_inv_sub_mul_add_of_stationary`: the envelope theorem, a case of
+  `hasFDerivAt_sub_bilinear_of_stationary`.
 -/
 
 @[expose] public section
@@ -63,11 +65,17 @@ theorem hasDerivAt_log_inv_sub_mul_add_of_stationary {V q : ℝ → ℝ} {q' lam
     (hq : HasDerivAt q q' lam) (hq0 : q lam ≠ 0)
     (hV : HasDerivAt V ((q lam)⁻¹ + lam) (q lam)) :
     HasDerivAt (fun l => log (q l)⁻¹ - q l * (q l)⁻¹ - l * q l + V (q l)) (-q lam) lam := by
-  have := ((((hq.inv hq0).log (inv_ne_zero hq0)).sub (hq.mul (hq.inv hq0))).sub
-    ((hasDerivAt_id' lam).mul hq)).add (hV.comp lam hq)
-  refine this.congr_deriv ?_
-  simp only [Pi.inv_apply]
-  field_simp
-  ring
+  have hg : HasDerivAt (fun x => log x⁻¹ - x * x⁻¹ + V x) lam (q lam) := by
+    have h := (((hasDerivAt_inv hq0).log (inv_ne_zero hq0)).sub
+      ((hasDerivAt_id' (q lam)).mul (hasDerivAt_inv hq0))).add hV
+    refine h.congr_deriv ?_
+    field_simp
+    ring
+  have h := (hasFDerivAt_sub_bilinear_of_stationary (B := ContinuousLinearMap.mul ℝ ℝ)
+    hq.hasFDerivAt (hg.hasFDerivAt.congr_fderiv (by ext; simp))).hasDerivAt
+  refine (h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun l => ?_)).congr_deriv ?_
+  · simp only [ContinuousLinearMap.mul_apply']
+    ring
+  · simp
 
 end Real

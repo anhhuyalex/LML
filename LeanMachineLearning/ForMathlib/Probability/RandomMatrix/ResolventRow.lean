@@ -38,10 +38,10 @@ open MeasureTheory Matrix Complex Filter
 
 namespace ProbabilityTheory
 
-/-- The real symmetric matrix of a family indexed by unordered pairs is Hermitian. -/
-theorem isHermitian_of_sym2 {m : Type*} (y : Sym2 m → ℝ) :
-    (Matrix.of fun i j => (y s(i, j) : ℂ)).IsHermitian :=
-  Matrix.IsHermitian.ext fun i j => by simp [Sym2.eq_swap]
+/-- The matrix of a family of self-adjoint values indexed by unordered pairs is Hermitian. -/
+theorem isHermitian_of_sym2 {m α : Type*} [Star α] (y : Sym2 m → α) (hy : ∀ e, star (y e) = y e) :
+    (Matrix.of fun i j => y s(i, j)).IsHermitian :=
+  Matrix.IsHermitian.ext fun i j => by simp [hy, Sym2.eq_swap]
 
 /-- The entries of the resolvent of a matrix read off from rescaled coordinates of `y` are
 measurable in `y`. -/
@@ -83,7 +83,8 @@ theorem integral_norm_resolvent_apply_sub_le (hz : 0 < z.im) (k : ι)
     fun x => Matrix.of fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ) with hW
   change ∫ x, ‖(W x - z • 1)⁻¹ k k -
       (-z - ∑ j, (s s(k, j) : ℂ) ^ 2 * (W x - z • 1)⁻¹ j j)⁻¹‖ ∂(Measure.pi ν) ≤ _
-  have hWh : ∀ x, (W x).IsHermitian := fun x => isHermitian_of_sym2 fun e => s e * x e
+  have hWh : ∀ x, (W x).IsHermitian := fun x =>
+    isHermitian_of_sym2 (fun e => ((s e * x e : ℝ) : ℂ)) fun _ => conj_ofReal _
   set α := {j : ι // j ≠ k}
   set e : α ⊕ Unit ≃ ι :=
     (Equiv.optionEquivSumPUnit α).symm.trans (Equiv.optionSubtypeNe k) with he

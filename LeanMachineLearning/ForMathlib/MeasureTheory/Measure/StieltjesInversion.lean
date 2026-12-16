@@ -33,6 +33,7 @@ formula `ν = π⁻¹ lim Im S ν (· + i ε)` of random matrix theory).  For `�
   identity, jointly in the centre and the width of the kernel.
 * `tendsto_im_resolventTransform_withDensity`: pointwise inversion `π⁻¹ Im S ν (x₀ + i ε) → g x₀`
   at a continuity point `x₀` of the density `g` of `ν`.
+* `tendsto_im_resolventTransform_of_notMem_support`: `Im S ν (x₀ + i ε) → 0` off the support.
 * `tendsto_integral_mul_neg_im_inv`: Sokhotsky's formula.
 -/
 
@@ -56,17 +57,29 @@ theorem im_resolvent_eq (l : ℝ) {ε : ℝ≥0} (x : ℝ) :
   simp [Complex.normSq_apply]
   ring
 
+/-- A nonreal number is not a real number. -/
+theorem notMem_algebraMap_image_of_im_ne_zero {z : ℂ} (hz : z.im ≠ 0) (s : Set ℝ) :
+    z ∉ algebraMap ℝ ℂ '' s := by
+  rintro ⟨x, -, rfl⟩
+  exact hz (ofReal_im x)
+
+/-- The Stieltjes transform is additive in the measure off the real axis. -/
+theorem resolventTransform_add_measure (μ ν : Measure ℝ) [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+    {z : ℂ} (hz : z.im ≠ 0) :
+    resolventTransform (A := ℂ) (μ + ν) z =
+      resolventTransform (A := ℂ) μ z + resolventTransform (A := ℂ) ν z := by
+  simp only [resolventTransform_apply]
+  exact integral_add_measure
+    (integrable_resolvent (notMem_algebraMap_image_of_im_ne_zero hz _))
+    (integrable_resolvent (notMem_algebraMap_image_of_im_ne_zero hz _))
+
 /-- **The imaginary part of the Stieltjes transform is a Cauchy smoothing.** For a finite measure
 `ν` on `ℝ` and `ε ≠ 0`, `Im S ν (l + i ε) = π ∫ cauchyPDFReal l ε x dν(x)`. -/
 theorem im_resolventTransform {ν : Measure ℝ} [IsFiniteMeasure ν] (l : ℝ) {ε : ℝ≥0} (hε : ε ≠ 0) :
     (resolventTransform (A := ℂ) ν ((l : ℂ) + ε * I)).im =
       Real.pi * ∫ x, cauchyPDFReal l ε x ∂ν := by
-  have hz : ((l : ℂ) + ε * I) ∉ algebraMap ℝ ℂ '' ν.support := by
-    rintro ⟨x, -, hx⟩
-    have := congrArg Complex.im hx
-    simp at this
-    exact hε (by exact_mod_cast this.symm)
-  have hint := integrable_resolvent (μ := ν) hz
+  have hz : ((l : ℂ) + ε * I).im ≠ 0 := by simpa using NNReal.coe_ne_zero.2 hε
+  have hint := integrable_resolvent (μ := ν) (notMem_algebraMap_image_of_im_ne_zero hz _)
   have h := integral_im hint
   simp only [RCLike.im_to_complex] at h
   rw [resolventTransform_apply, ← h, ← integral_const_mul]
@@ -334,6 +347,32 @@ theorem tendsto_im_resolventTransform_withDensity {g : ℝ → ℝ} (hg : Integr
       (ae_of_all _ fun x => ENNReal.ofReal_lt_top)]
   refine integral_congr_ae (ae_of_all _ fun t => ?_)
   simp only [ENNReal.toReal_ofReal (hg0 t), smul_eq_mul, cauchyPDFReal_symm x₀ t ε, mul_comm]
+
+/-- **The imaginary part of the Stieltjes transform vanishes off the support**: there the transform
+is continuous up to the real axis, and real on it. With
+`tendsto_im_resolventTransform_withDensity`, this inverts the transform of a density plus a
+singular part supported away from the point. -/
+theorem tendsto_im_resolventTransform_of_notMem_support {ν : Measure ℝ} [IsFiniteMeasure ν]
+    {x₀ : ℝ} (hx : x₀ ∉ ν.support) :
+    Tendsto (fun ε : ℝ≥0 => (resolventTransform (A := ℂ) ν ((x₀ : ℂ) + ε * I)).im) (𝓝 0)
+      (𝓝 0) := by
+  have hcl : IsClosed (algebraMap ℝ ℂ '' ν.support) :=
+    Complex.isometry_ofReal.isClosedEmbedding.isClosedMap _ Measure.isClosed_support
+  have hx₀ : (x₀ : ℂ) ∈ (algebraMap ℝ ℂ '' ν.support)ᶜ := by
+    rintro ⟨y, hy, h⟩
+    exact hx (Complex.ofReal_injective h ▸ hy)
+  have hc : ContinuousAt (resolventTransform (A := ℂ) ν) x₀ :=
+    analyticOn_resolventTransform.continuousOn.continuousAt (hcl.isOpen_compl.mem_nhds hx₀)
+  have hreal : (resolventTransform (A := ℂ) ν x₀).im = 0 := by
+    have h : resolventTransform (A := ℂ) ν x₀ = ((∫ t, (t - x₀)⁻¹ ∂ν : ℝ) : ℂ) := by
+      rw [resolventTransform_apply, ← integral_complex_ofReal]
+      simp only [resolvent_ofReal, ofReal_inv, ofReal_sub]
+    rw [h, ofReal_im]
+  have hε : Tendsto (fun ε : ℝ≥0 => (x₀ : ℂ) + ε * I) (𝓝 0) (𝓝 x₀) := by
+    have h : Continuous fun ε : ℝ≥0 => (x₀ : ℂ) + ε * I := by fun_prop
+    simpa using h.tendsto 0
+  rw [← hreal]
+  exact (Complex.continuous_im.tendsto _).comp (hc.tendsto.comp hε)
 
 /-- **Sokhotsky's formula**, `δ(x - x₀) = -π⁻¹ lim_{ε → 0} Im (x - x₀ + i ε)⁻¹`, in the sense of
 distributions against bounded continuous test functions with values in a Banach space. -/

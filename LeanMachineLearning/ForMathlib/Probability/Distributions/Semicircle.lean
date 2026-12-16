@@ -9,7 +9,6 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.IntegralS
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesInversion
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-public import Mathlib.MeasureTheory.Function.Jacobian
 public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -27,7 +26,6 @@ Krzakala--Zdeborová, Section 3.2.3 ("From Stieltjes to the spectrum").
 * `integral_sqrt_four_sub_sq_div_two_pi`: the density integrates to one.
 * `isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi`: the semicircle law is a
   probability measure.
-* `integral_sqrt_four_sub_sq_smul`: the substitution `t = 2 cos θ`, for any integrand.
 * `resolventTransform_withDensity_semicircle`: **the Stieltjes transform** of the semicircle law
   at `z = -(p + p⁻¹)` with `‖p‖ < 1` is `p`, that is, the root of `p² + z p + 1 = 0` inside the
   unit disc. This covers the whole upper half plane and the real points outside `[-2, 2]`.
@@ -43,7 +41,7 @@ namespace ProbabilityTheory
 
 /-- The half disc of radius two has area `2π`: the case `r = 2` of `integral_sqrt_sq_sub_sq`. -/
 theorem integral_sqrt_four_sub_sq : ∫ x : ℝ, √(4 - x ^ 2) = 2 * Real.pi := by
-  have h := integral_sqrt_sq_sub_sq (r := 2) two_pos
+  have h := integral_sqrt_sq_sub_sq 2
   norm_num at h
   linarith
 
@@ -65,42 +63,12 @@ theorem isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi :
       (Filter.Eventually.of_forall fun x => by positivity), integral_sqrt_four_sub_sq_div_two_pi]
   simp
 
-/-- **The substitution `t = 2 cos θ`** for integrals against `√(4 - t²)`. -/
-theorem integral_sqrt_four_sub_sq_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (f : ℝ → E) :
-    ∫ t : ℝ, √(4 - t ^ 2) • f t =
-      ∫ θ in (0 : ℝ)..π, (4 * Real.sin θ ^ 2) • f (2 * Real.cos θ) := by
-  have himg : (fun θ => 2 * Real.cos θ) '' Icc 0 π = Icc (-2) 2 := by
-    rw [show (fun θ => 2 * Real.cos θ) = (fun c => 2 * c) ∘ Real.cos from rfl, image_comp,
-      Real.bijOn_cos.image_eq, image_mul_left_Icc (by norm_num) (by norm_num)]
-    norm_num
-  have h := integral_image_eq_integral_abs_deriv_smul (s := Icc 0 π)
-    (f := fun θ => 2 * Real.cos θ) (f' := fun θ => 2 * -Real.sin θ) measurableSet_Icc
-    (fun θ _ => ((Real.hasDerivAt_cos θ).const_mul 2).hasDerivWithinAt)
-    (fun a ha b hb hab => Real.injOn_cos ha hb (by simpa using hab))
-    (fun t => √(4 - t ^ 2) • f t)
-  have hsupp : ∀ t, t ∉ Icc (-2 : ℝ) 2 → √(4 - t ^ 2) • f t = 0 := fun t ht => by
-    rw [Real.sqrt_eq_zero_of_nonpos, zero_smul]
-    by_contra h4
-    exact ht (abs_le.1 (abs_le_of_sq_le_sq (by linarith) zero_le_two))
-  rw [himg, setIntegral_eq_integral_of_forall_compl_eq_zero hsupp] at h
-  rw [h, intervalIntegral.integral_of_le Real.pi_pos.le, ← integral_Icc_eq_integral_Ioc]
-  refine setIntegral_congr_fun measurableSet_Icc fun θ hθ => ?_
-  have hsin : 0 ≤ Real.sin θ := Real.sin_nonneg_of_mem_Icc hθ
-  have hsqrt : √(4 - (2 * Real.cos θ) ^ 2) = 2 * Real.sin θ := by
-    rw [show 4 - (2 * Real.cos θ) ^ 2 = (2 * Real.sin θ) ^ 2 by
-      rw [mul_pow, mul_pow, Real.sin_sq]
-      ring, Real.sqrt_sq (by positivity)]
-  simp only [hsqrt, smul_smul, mul_neg, abs_neg, abs_mul, Nat.abs_ofNat, abs_of_nonneg hsin]
-  congr 1
-  ring
-
 /-- **The edge value** `∫ ρ (t) / (t + 2) dt = 1` of the semicircle density `ρ`. -/
 theorem integral_semicircle_div_add_two :
     ∫ t : ℝ, √(4 - t ^ 2) / (2 * π) / (t + 2) = 1 := by
   have h : ∫ t : ℝ, √(4 - t ^ 2) • (t + 2)⁻¹ =
       ∫ θ in (0 : ℝ)..π, 2 * (1 - Real.cos θ) := by
-    rw [integral_sqrt_four_sub_sq_smul]
+    rw [show (4 : ℝ) = 2 ^ 2 by norm_num, integral_sqrt_sq_sub_sq_smul]
     refine intervalIntegral.integral_congr_ae ?_
     have hπ : ∀ᵐ θ : ℝ, θ ≠ π := by simp [ae_iff, measure_singleton]
     filter_upwards [hπ] with θ hθπ hθ
@@ -108,7 +76,7 @@ theorem integral_semicircle_div_add_two :
     have hcos : Real.cos θ ≠ -1 := fun h =>
       hθπ (Real.injOn_cos ⟨hθ.1.le, hθ.2⟩ ⟨Real.pi_pos.le, le_rfl⟩ (by rw [h, Real.cos_pi]))
     have h1 : 2 * Real.cos θ + 2 ≠ 0 := fun h => hcos (by linarith)
-    rw [smul_eq_mul, Real.sin_sq, mul_inv_eq_iff_eq_mul₀ h1]
+    rw [smul_eq_mul, mul_pow, Real.sin_sq, mul_inv_eq_iff_eq_mul₀ h1]
     ring
   have h2 : ∫ t : ℝ, √(4 - t ^ 2) / (2 * π) / (t + 2) =
       (2 * π)⁻¹ * ∫ t : ℝ, √(4 - t ^ 2) • (t + 2)⁻¹ := by
@@ -259,7 +227,8 @@ theorem integral_semicircle_div_sub (hp : p ^ 2 + z * p + 1 = 0) (hp1 : ‖p‖ 
     push_cast
     field_simp
     ring
-  have hsub := integral_sqrt_four_sub_sq_smul fun t : ℝ => ((t : ℂ) - z)⁻¹
+  have hsub := integral_sqrt_sq_sub_sq_smul 2 fun t : ℝ => ((t : ℂ) - z)⁻¹
+  simp only [mul_pow, show (2 : ℝ) ^ 2 = 4 by norm_num] at hsub
   have hg' : ∫ θ in (0 : ℝ)..π, (4 * Real.sin θ ^ 2) • (((2 * Real.cos θ : ℝ) : ℂ) - z)⁻¹ =
       ∫ θ in (0 : ℝ)..π, g θ := by
     simp only [real_smul, hg]

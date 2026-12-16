@@ -348,43 +348,23 @@ theorem tendsto_inv_pi_mul_im_resolventTransform_marchenkoPastur (hα : 0 < α) 
     refine ContinuousAt.div (by fun_prop) (by fun_prop) ?_
     exact mul_ne_zero (by positivity) hx
   have h := tendsto_im_resolventTransform_withDensity hdi (density_nonneg hα.le) hcont
-  -- the atom does not contribute
-  set c : ℝ := (ENNReal.ofReal (1 - α⁻¹)).toReal with hc
-  have hatom : Tendsto (fun ε : ℝ≥0 => π⁻¹ * (c * (resolvent ((x : ℂ) + ε * I) (0 : ℝ)).im))
-      (𝓝[≠] 0) (𝓝 0) := by
-    have h0 : Tendsto (fun ε : ℝ≥0 => (ε : ℝ) * ((0 - x) ^ 2 + (ε : ℝ) ^ 2)⁻¹) (𝓝[≠] 0)
-        (𝓝 (0 * ((0 - x) ^ 2 + 0 ^ 2)⁻¹)) := by
-      have hε : Tendsto (fun ε : ℝ≥0 => (ε : ℝ)) (𝓝[≠] 0) (𝓝 0) := by
-        simpa using (NNReal.continuous_coe.tendsto 0).mono_left nhdsWithin_le_nhds
-      refine hε.mul ((tendsto_const_nhds.add (hε.pow 2)).inv₀ ?_)
-      simpa using hx
-    rw [zero_mul] at h0
-    have h1 := (h0.const_mul c).const_mul π⁻¹
-    rw [mul_zero, mul_zero] at h1
-    exact h1.congr fun ε => by rw [im_resolvent_eq]
+  -- the atom does not contribute, `x` being outside its support
+  set δ : Measure ℝ := ENNReal.ofReal (1 - α⁻¹) • Measure.dirac 0 with hδ
+  have : IsFiniteMeasure δ := Measure.smul_finite _ ENNReal.ofReal_ne_top
+  have hxδ : x ∉ δ.support := by
+    refine Measure.notMem_support_iff_exists.2 ⟨{(0 : ℝ)}ᶜ, isOpen_compl_singleton.mem_nhds hx, ?_⟩
+    simp [hδ]
+  have hatom := ((tendsto_im_resolventTransform_of_notMem_support hxδ).mono_left
+    (nhdsWithin_le_nhds (s := {0}ᶜ))).const_mul π⁻¹
   have hsum := hatom.add h
-  rw [zero_add] at hsum
+  rw [mul_zero, zero_add] at hsum
   refine hsum.congr' ?_
   filter_upwards [self_mem_nhdsWithin] with ε hε
   have hz : ((x : ℂ) + ε * I).im ≠ 0 := by
     simpa using NNReal.coe_ne_zero.2 hε
   have hfin : IsFiniteMeasure (volume.withDensity fun y => ENNReal.ofReal (d y)) :=
     isFiniteMeasure_withDensity_ofReal hdi.hasFiniteIntegral
-  have hres : ∀ (μ : Measure ℝ) [IsFiniteMeasure μ],
-      Integrable (resolvent ((x : ℂ) + ε * I) : ℝ → ℂ) μ := fun μ _ => by
-    refine integrable_resolvent ?_
-    rintro ⟨y, -, hy⟩
-    exact hz (by rw [← hy]; exact ofReal_im y)
-  have hsplit : resolventTransform (A := ℂ) (marchenkoPastur α) ((x : ℂ) + ε * I) =
-      (c : ℂ) * resolvent ((x : ℂ) + ε * I) (0 : ℝ) +
-        resolventTransform (A := ℂ) (volume.withDensity fun y => ENNReal.ofReal (d y))
-          ((x : ℂ) + ε * I) := by
-    rw [resolventTransform_def, resolventTransform_def]
-    dsimp only
-    rw [marchenkoPastur, integral_add_measure
-      ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top) (hres _),
-      integral_smul_measure, integral_dirac, real_smul]
-  rw [hsplit, add_im, im_ofReal_mul]
+  rw [marchenkoPastur, ← hδ, resolventTransform_add_measure _ _ hz, add_im]
   ring
 
 /-- **Stability of the Marchenko–Pastur equation**: an approximate solution `S` of

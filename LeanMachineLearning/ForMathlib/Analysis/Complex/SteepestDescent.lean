@@ -20,8 +20,9 @@ integral in the real exponent `Re f ∘ γ`, up to the constant phase.
   holomorphic function has no nontrivial local extremum, so its critical points are saddles.
 * `Complex.tendsto_setIntegral_mul_cexp_div_of_im_eq`: the sharp asymptotic along a path of
   constant phase.
-* `Complex.hasDerivAt_deriv_comp_of_deriv_eq_zero`: at a critical point `z₀ = γ t₀` of `f`,
-  `(f ∘ γ)'' = f''(z₀) γ'(t₀)²`.
+
+At a critical point `z₀ = γ t₀` of `f`, `(f ∘ γ)'' = f''(z₀) γ'(t₀)²`: this is
+`hasDerivAt_deriv_comp_path` with `f'(z₀) = 0`.
 -/
 
 @[expose] public section
@@ -97,20 +98,5 @@ theorem tendsto_setIntegral_mul_cexp_div_of_im_eq {s : Set ℝ} (hs : Measurable
   have h0 : phase ≠ 0 := exp_ne_zero _
   rw [hint_eq, hsplit t₀ (mem_of_mem_nhds hs_nhds), mul_assoc, mul_div_mul_left _ _ h0,
     ← ofReal_mul, real_smul, ofReal_inv, inv_mul_eq_div]
-
-/-- **The second derivative along a path through a critical point** (Exercise 1.3, Part III (b)):
-if `f'(γ t₀) = 0`, then `(f ∘ γ)'' (t₀) = f''(γ t₀) γ'(t₀)²`. -/
-theorem hasDerivAt_deriv_comp_of_deriv_eq_zero {f : ℂ → ℂ} {γ : ℝ → ℂ} {t₀ : ℝ} {γ'' : ℂ}
-    (hf : ∀ᶠ z in 𝓝 (γ t₀), DifferentiableAt ℂ f z)
-    (hf' : DifferentiableAt ℂ (deriv f) (γ t₀)) (hcrit : deriv f (γ t₀) = 0)
-    (hγ : ∀ᶠ t in 𝓝 t₀, DifferentiableAt ℝ γ t) (hγ' : HasDerivAt (deriv γ) γ'' t₀) :
-    HasDerivAt (deriv (f ∘ γ)) (deriv (deriv f) (γ t₀) * deriv γ t₀ ^ 2) t₀ := by
-  have hγ0 : HasDerivAt γ (deriv γ t₀) t₀ := hγ.self_of_nhds.hasDerivAt
-  have hev : deriv (f ∘ γ) =ᶠ[𝓝 t₀] fun t => deriv f (γ t) * deriv γ t := by
-    filter_upwards [hγ, hγ0.continuousAt.eventually hf] with t ht htf
-    exact (htf.hasDerivAt.comp t ht.hasDerivAt).deriv
-  have h := (hf'.hasDerivAt.comp t₀ hγ0).mul hγ'
-  rw [Function.comp_apply, hcrit, zero_mul, add_zero, mul_assoc, ← sq] at h
-  exact h.congr_of_eventuallyEq hev
 
 end Complex

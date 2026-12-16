@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
+public import Mathlib.Analysis.InnerProductSpace.Positive
 public import Mathlib.Analysis.Matrix.Hermitian
 public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.Analysis.Complex.Basic
@@ -228,35 +229,25 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ} {z : ℂ}
 
 open scoped ComplexOrder in
 /-- **`Im (z tr (A - z)⁻¹) ≥ 0`** for `A` positive semidefinite and `Im z > 0`: the resolvent
-of a measure on `[0, ∞)`. No spectral theorem is used. -/
+of a measure on `[0, ∞)`. Each diagonal entry is treated by
+`LinearMap.IsSymmetric.im_mul_inner_sub_smul_self`, without the spectral theorem. -/
 theorem im_mul_trace_inv_nonneg (hA : A.PosSemidef) (hz : 0 < z.im) :
     0 ≤ (z * ((A - z • 1)⁻¹).trace).im := by
   set G : Matrix n n ℂ := (A - z • 1)⁻¹ with hG
   have hdet : IsUnit (A - z • 1).det := (hA.1.det_sub_smul_one_ne_zero hz.ne').isUnit
-  have h1 : (A - z • 1) * G = 1 := mul_nonsing_inv _ hdet
-  have h2 : Gᴴ * (A - (conj z) • 1) = 1 := by
-    have h := congrArg Matrix.conjTranspose h1
-    rwa [conjTranspose_mul, conjTranspose_sub, hA.1.eq, conjTranspose_smul, conjTranspose_one]
-      at h
-  have h3 : z • G = A * G - 1 := by
-    rw [← h1, Matrix.sub_mul, Matrix.smul_mul, Matrix.one_mul, sub_sub_cancel]
-  have h4 : A * G = Gᴴ * (A * A) * G - (conj z) • (Gᴴ * A * G) := by
-    conv_lhs => rw [← Matrix.one_mul (A * G), ← h2]
-    rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
-    simp only [Matrix.mul_assoc]
-  have h5 : 0 ≤ (Gᴴ * (A * A) * G).trace := by
-    have : (A * A).PosSemidef := by
-      have h := posSemidef_conjTranspose_mul_self A
-      rwa [hA.1.eq] at h
-    exact (this.conjTranspose_mul_mul_same G).trace_nonneg
-  have h6 : 0 ≤ (Gᴴ * A * G).trace := (hA.conjTranspose_mul_mul_same G).trace_nonneg
-  have h7 : z * G.trace = (Gᴴ * (A * A) * G).trace - conj z * (Gᴴ * A * G).trace -
-      Fintype.card n := by
-    rw [← smul_eq_mul, ← trace_smul, h3, trace_sub, h4, trace_sub, trace_smul, trace_one,
-      smul_eq_mul]
-  rw [h7, Complex.sub_im, Complex.sub_im, Complex.mul_im, ← (Complex.nonneg_iff.1 h5).2,
-    ← (Complex.nonneg_iff.1 h6).2, Complex.natCast_im, Complex.conj_re, Complex.conj_im]
-  have := (Complex.nonneg_iff.1 h6).1
-  nlinarith
+  rw [Matrix.trace, Finset.mul_sum, Complex.im_sum]
+  refine Finset.sum_nonneg fun k _ => ?_
+  -- the `k`-th column of the resolvent solves `(A - z) x = e_k`
+  set x : EuclideanSpace ℂ n := WithLp.toLp 2 (G *ᵥ Pi.single k 1) with hx
+  have hsol : toEuclideanLin A x - z • x = EuclideanSpace.single k 1 := by
+    have h : (A - z • 1) *ᵥ (G *ᵥ Pi.single k 1) = Pi.single k 1 := by
+      rw [mulVec_mulVec, hG, mul_nonsing_inv _ hdet, one_mulVec]
+    rw [sub_mulVec, smul_mulVec, one_mulVec] at h
+    exact congrArg (WithLp.toLp 2) h
+  have h := (isSymmetric_toEuclideanLin_iff.2 hA.1).im_mul_inner_sub_smul_self z x
+  have hxk : x k = G k k := by simp [hx]
+  rw [hsol, EuclideanSpace.inner_single_left, map_one, one_mul, hxk] at h
+  rw [diag_apply, h]
+  exact mul_nonneg hz.le ((isPositive_toEuclideanLin_iff.2 hA).re_inner_nonneg_left x)
 
 end Matrix.PosSemidef

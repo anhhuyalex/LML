@@ -38,6 +38,19 @@ theorem im_inner_self_sub_smul (hT : T.IsSymmetric) (z : ℂ) (x : E) :
   rw [inner_sub_right, inner_smul_right, sub_im, h, hx, mul_im, ofReal_re, ofReal_im]
   ring
 
+/-- `Im (z ⟪(T - z) x, x⟫) = Im z ⟪T x, x⟫` for symmetric `T`. For `T` positive and `Im z > 0` this
+is nonnegative: the resolvent of `T` is the transform of a measure on `[0, ∞)`. -/
+theorem im_mul_inner_sub_smul_self (hT : T.IsSymmetric) (z : ℂ) (x : E) :
+    (z * ⟪T x - z • x, x⟫_ℂ).im = z.im * (⟪T x, x⟫_ℂ).re := by
+  have h : (⟪T x, x⟫_ℂ).im = 0 := hT.im_inner_apply_self x
+  have hx : ⟪x, x⟫_ℂ = ((‖x‖ ^ 2 : ℝ) : ℂ) := by
+    rw [inner_self_eq_norm_sq_to_K]
+    push_cast
+    rfl
+  simp only [inner_sub_left, inner_smul_left, hx, mul_im, sub_re, sub_im, mul_re, conj_re, conj_im,
+    ofReal_re, ofReal_im, h]
+  ring
+
 /-- `|Im z| ‖x‖ ≤ ‖(T - z) x‖` for symmetric `T`. -/
 theorem abs_im_mul_norm_le_norm_sub_smul (hT : T.IsSymmetric) (z : ℂ) (x : E) :
     |z.im| * ‖x‖ ≤ ‖T x - z • x‖ := by

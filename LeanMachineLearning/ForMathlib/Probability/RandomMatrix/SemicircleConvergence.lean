@@ -74,7 +74,8 @@ theorem integral_norm_trace_resolvent_add_inv_le [Nonempty ι] (hz : 0 < z.im)
     fun x => Matrix.of fun i j => ((σ * x s(i, j) : ℝ) : ℂ) with hW
   change ∫ x, ‖(N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace +
       (z + (N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace)⁻¹‖ ∂(Measure.pi ν) ≤ _
-  have hWh : ∀ x, (W x).IsHermitian := fun x => isHermitian_of_sym2 fun e => σ * x e
+  have hWh : ∀ x, (W x).IsHermitian := fun x =>
+    isHermitian_of_sym2 (fun e => ((σ * x e : ℝ) : ℂ)) fun _ => conj_ofReal _
   set S : (Sym2 ι → ℝ) → ℂ := fun x => (N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace with hS
   set D : ι → (Sym2 ι → ℝ) → ℂ := fun k x => (W x - z • 1)⁻¹ k k - (-z - S x)⁻¹ with hD
   -- each row satisfies the estimate
@@ -167,7 +168,7 @@ theorem integral_norm_trace_resolvent_sub_le [Nonempty ι] (hz : 0 < z.im) {p : 
     integral_norm_trace_resolvent_add_inv_le hz h1 h2 h4 hκ hmom hdiag hτ
   change ∫ x, ‖S x - p‖ ∂(Measure.pi ν) ≤ _
   have hWh : ∀ x, (W x).IsHermitian := fun x =>
-    isHermitian_of_sym2 fun e => (√(Fintype.card ι))⁻¹ * x e
+    isHermitian_of_sym2 (fun e => (((√(Fintype.card ι))⁻¹ * x e : ℝ) : ℂ)) fun _ => conj_ofReal _
   have hSim : ∀ x, 0 ≤ (S x).im := by
     intro x
     rw [hS]
@@ -208,81 +209,78 @@ theorem integral_norm_trace_resolvent_sub_le [Nonempty ι] (hz : 0 < z.im) {p : 
     (Eventually.of_forall fun x => norm_sub_le_mul_norm_add_neg_inv_add hp hz hpim (hSim x))
 
 /-- **Convergence of the Stieltjes transform of Wigner matrices** (Zdeborová–Krzakala,
-Section 3.3): along matrices of size `n + 1` with uniform moment bounds, `E |S_n - p| → 0`. -/
+Section 3.3): along matrices of growing size with uniform moment bounds, `E |S - p| → 0`. -/
 theorem tendsto_integral_norm_trace_resolvent_sub (hz : 0 < z.im) {p : ℂ}
-    (hp : p ^ 2 + z * p + 1 = 0) (hpim : 0 < p.im)
-    {ν : (n : ℕ) → Sym2 (Fin (n + 1)) → Measure ℝ} [∀ n e, IsProbabilityMeasure (ν n e)]
-    (h1 : ∀ n e, ¬e.IsDiag → ∫ y, y ∂ν n e = 0)
-    (h2 : ∀ n e, ¬e.IsDiag → ∫ y, y ^ 2 ∂ν n e = 1)
-    (h4 : ∀ n e, ¬e.IsDiag → MemLp (fun y => y) 4 (ν n e))
-    {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ n e, ¬e.IsDiag → ∫ y, y ^ 4 ∂ν n e ≤ 3 + κ)
-    (hdiag : ∀ n i, MemLp (fun y => y) 2 (ν n s(i, i)))
-    {τ : ℝ} (hτ : ∀ n i, ∫ y, y ^ 2 ∂ν n s(i, i) ≤ τ) :
-    Tendsto (fun n : ℕ => ∫ x : Sym2 (Fin (n + 1)) → ℝ, ‖((n + 1 : ℕ) : ℂ)⁻¹ *
-        ((Matrix.of (fun i j => (((√(n + 1 : ℕ))⁻¹ * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹).trace - p‖
-      ∂(Measure.pi (ν n))) atTop (𝓝 0) := by
-  have hN : Tendsto (fun n : ℕ => (((n + 1 : ℕ) : ℝ))⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1))
-  have hsqrt : ∀ c : ℝ, Tendsto (fun n : ℕ => √(c / (n + 1 : ℕ))) atTop (𝓝 0) := fun c => by
-    simpa [div_eq_mul_inv] using (hN.const_mul c).sqrt
-  have hbound : Tendsto (fun n : ℕ => (1 + ‖p‖ / (-(p⁻¹).im)) * ((z.im ^ 2)⁻¹ *
-      (√(τ / (n + 1 : ℕ)) + (√((2 + κ) / (n + 1 : ℕ)) + (((n + 1 : ℕ) : ℝ))⁻¹) / z.im)))
-      atTop (𝓝 0) := by
-    simpa using (((hsqrt τ).add (((hsqrt (2 + κ)).add hN).div_const z.im)).const_mul
+    (hp : p ^ 2 + z * p + 1 = 0) (hpim : 0 < p.im) {K : Type*} {l : Filter K} {n : K → Type*}
+    [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)] [∀ k, Nonempty (n k)]
+    (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    {ν : (k : K) → Sym2 (n k) → Measure ℝ} [∀ k e, IsProbabilityMeasure (ν k e)]
+    (h1 : ∀ k e, ¬e.IsDiag → ∫ y, y ∂ν k e = 0)
+    (h2 : ∀ k e, ¬e.IsDiag → ∫ y, y ^ 2 ∂ν k e = 1)
+    (h4 : ∀ k e, ¬e.IsDiag → MemLp (fun y => y) 4 (ν k e))
+    {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k e, ¬e.IsDiag → ∫ y, y ^ 4 ∂ν k e ≤ 3 + κ)
+    (hdiag : ∀ k i, MemLp (fun y => y) 2 (ν k s(i, i)))
+    {τ : ℝ} (hτ : ∀ k i, ∫ y, y ^ 2 ∂ν k s(i, i) ≤ τ) :
+    Tendsto (fun k => ∫ x : Sym2 (n k) → ℝ, ‖(Fintype.card (n k) : ℂ)⁻¹ *
+        ((Matrix.of (fun i j => (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)) -
+          z • 1)⁻¹).trace - p‖ ∂(Measure.pi (ν k))) l (𝓝 0) := by
+  have hinv : Tendsto (fun k => (Fintype.card (n k) : ℝ)⁻¹) l (𝓝 0) :=
+    tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hN)
+  have hsqrt : ∀ c : ℝ, Tendsto (fun k => √(c / Fintype.card (n k))) l (𝓝 0) := fun c => by
+    simpa [div_eq_mul_inv] using (hinv.const_mul c).sqrt
+  have hbound : Tendsto (fun k => (1 + ‖p‖ / (-(p⁻¹).im)) * ((z.im ^ 2)⁻¹ *
+      (√(τ / Fintype.card (n k)) + (√((2 + κ) / Fintype.card (n k)) +
+        (Fintype.card (n k) : ℝ)⁻¹) / z.im))) l (𝓝 0) := by
+    simpa using (((hsqrt τ).add (((hsqrt (2 + κ)).add hinv).div_const z.im)).const_mul
       (z.im ^ 2)⁻¹).const_mul (1 + ‖p‖ / (-(p⁻¹).im))
-  refine squeeze_zero (fun n => integral_nonneg fun x => norm_nonneg _) (fun n => ?_) hbound
-  have h := integral_norm_trace_resolvent_sub_le (ν := ν n) hz hp hpim (h1 n) (h2 n) (h4 n) hκ
-    (hmom n) (hdiag n) (hτ n)
-  simpa only [Fintype.card_fin] using h
-
-/-- The rescaled Wigner matrix `c (x_{ij})` is Hermitian. -/
-theorem isHermitian_const_mul_sym2 {m : Type*} (c : ℝ) (x : Sym2 m → ℝ) :
-    (Matrix.of fun i j => ((c * x s(i, j) : ℝ) : ℂ)).IsHermitian :=
-  isHermitian_of_sym2 fun e => c * x e
+  exact squeeze_zero (fun k => integral_nonneg fun x => norm_nonneg _) (fun k =>
+    integral_norm_trace_resolvent_sub_le (ν := ν k) hz hp hpim (h1 k) (h2 k) (h4 k) hκ
+      (hmom k) (hdiag k) (hτ k)) hbound
 
 /-- **Wigner's semicircle law** (Zdeborová–Krzakala, Section 3.3): along real symmetric matrices
-of size `n + 1` with independent standardised entries and uniform moment bounds, **with no common
+of growing size with independent standardised entries and uniform moment bounds, **with no common
 distribution**, the spectral measures converge weakly in mean to the semicircle law. -/
-theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle
-    {ν : (n : ℕ) → Sym2 (Fin (n + 1)) → Measure ℝ} [∀ n e, IsProbabilityMeasure (ν n e)]
-    (h1 : ∀ n e, ¬e.IsDiag → ∫ y, y ∂ν n e = 0)
-    (h2 : ∀ n e, ¬e.IsDiag → ∫ y, y ^ 2 ∂ν n e = 1)
-    (h4 : ∀ n e, ¬e.IsDiag → MemLp (fun y => y) 4 (ν n e))
-    {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ n e, ¬e.IsDiag → ∫ y, y ^ 4 ∂ν n e ≤ 3 + κ)
-    (hdiag : ∀ n i, MemLp (fun y => y) 2 (ν n s(i, i)))
-    {τ : ℝ} (hτ : ∀ n i, ∫ y, y ^ 2 ∂ν n s(i, i) ≤ τ)
+theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l : Filter K}
+    [l.IsCountablyGenerated] {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
+    [∀ k, Nonempty (n k)] (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    {ν : (k : K) → Sym2 (n k) → Measure ℝ} [∀ k e, IsProbabilityMeasure (ν k e)]
+    (h1 : ∀ k e, ¬e.IsDiag → ∫ y, y ∂ν k e = 0)
+    (h2 : ∀ k e, ¬e.IsDiag → ∫ y, y ^ 2 ∂ν k e = 1)
+    (h4 : ∀ k e, ¬e.IsDiag → MemLp (fun y => y) 4 (ν k e))
+    {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k e, ¬e.IsDiag → ∫ y, y ^ 4 ∂ν k e ≤ 3 + κ)
+    (hdiag : ∀ k i, MemLp (fun y => y) 2 (ν k s(i, i)))
+    {τ : ℝ} (hτ : ∀ k i, ∫ y, y ^ 2 ∂ν k s(i, i) ≤ τ)
     {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
-    Tendsto (fun n : ℕ => ∫ x : Sym2 (Fin (n + 1)) → ℝ,
+    Tendsto (fun k => ∫ x : Sym2 (n k) → ℝ,
         ‖∫ t, f t ∂empiricalMeasure
-            (isHermitian_const_mul_sym2 (√(n + 1 : ℕ))⁻¹ x).eigenvalues -
+            (isHermitian_of_sym2 (fun e => (((√(Fintype.card (n k)))⁻¹ * x e : ℝ) : ℂ))
+              fun _ => conj_ofReal _).eigenvalues -
           ∫ t, f t ∂volume.withDensity fun t =>
             ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖
-      ∂(Measure.pi (ν n))) atTop (𝓝 0) := by
+      ∂(Measure.pi (ν k))) l (𝓝 0) := by
   have := isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi
-  have hμ : ∀ n : ℕ, Measurable fun x : Sym2 (Fin (n + 1)) → ℝ => empiricalMeasure
-      (isHermitian_const_mul_sym2 (√(n + 1 : ℕ))⁻¹ x).eigenvalues := fun n =>
-    Matrix.IsHermitian.measurable_empiricalMeasure_eigenvalues
-      (A := fun x : Sym2 (Fin (n + 1)) → ℝ =>
-        Matrix.of fun i j => (((√(n + 1 : ℕ))⁻¹ * x s(i, j) : ℝ) : ℂ))
-      (fun x => isHermitian_const_mul_sym2 (√(n + 1 : ℕ))⁻¹ x) fun i j => by
-        change Measurable fun x : Sym2 (Fin (n + 1)) → ℝ =>
-          (((√(n + 1 : ℕ))⁻¹ * x s(i, j) : ℝ) : ℂ)
-        fun_prop
-  refine tendsto_integral_norm_integral_sub_of_resolventTransform (l := atTop)
-    (Ω := fun n => Sym2 (Fin (n + 1)) → ℝ) (P := fun n => Measure.pi (ν n))
-    (μ := fun n x => empiricalMeasure
-      (isHermitian_const_mul_sym2 (√(n + 1 : ℕ))⁻¹ x).eigenvalues)
-    hμ (fun z hz => ?_) hf hC
+  have hW : ∀ (k : K) (x : Sym2 (n k) → ℝ), (Matrix.of fun i j =>
+      (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)).IsHermitian := fun k x =>
+    isHermitian_of_sym2 (fun e => (((√(Fintype.card (n k)))⁻¹ * x e : ℝ) : ℂ))
+      fun _ => conj_ofReal _
+  have hμ : ∀ k, Measurable fun x : Sym2 (n k) → ℝ => empiricalMeasure (hW k x).eigenvalues :=
+    fun k => measurable_empiricalMeasure.comp (measurable_pi_lambda _ <|
+      Matrix.IsHermitian.measurable_eigenvalues (hW k) fun i j => by
+        change Measurable fun x : Sym2 (n k) → ℝ =>
+          (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)
+        fun_prop)
+  refine tendsto_integral_norm_integral_sub_of_resolventTransform (l := l)
+    (Ω := fun k => Sym2 (n k) → ℝ) (P := fun k => Measure.pi (ν k))
+    (μ := fun k x => empiricalMeasure (hW k x).eigenvalues) hμ (fun z hz => ?_) hf hC
   obtain ⟨p, hp, hpim⟩ := Complex.exists_sq_add_mul_add_one_eq_zero_im_pos hz
   have hsc := resolventTransform_withDensity_semicircle hp
     (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim)
-  refine (tendsto_integral_norm_trace_resolvent_sub hz hp hpim h1 h2 h4 hκ hmom hdiag
-    hτ).congr fun n => integral_congr_ae (Eventually.of_forall fun x => ?_)
-  have hne : ∀ i, (((isHermitian_const_mul_sym2 (√(n + 1 : ℕ))⁻¹ x).eigenvalues i : ℝ)
-      : ℂ) ≠ z := fun i h => hz.ne (by rw [← h, ofReal_im])
+  refine (tendsto_integral_norm_trace_resolvent_sub hz hp hpim hN h1 h2 h4 hκ hmom hdiag
+    hτ).congr fun k => integral_congr_ae (Eventually.of_forall fun x => ?_)
+  have hne : ∀ i, (((hW k x).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
+    hz.ne (by rw [← h, ofReal_im])
   dsimp only
-  rw [hsc, (isHermitian_const_mul_sym2 _ _).resolventTransform_eigenvalues_eq_trace_inv hne,
-    Fintype.card_fin]
+  rw [hsc, (hW k x).resolventTransform_eigenvalues_eq_trace_inv hne]
 
 end ProbabilityTheory
 

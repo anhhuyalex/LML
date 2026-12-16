@@ -153,7 +153,8 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
     exacts [(abs_of_nonneg hσ0).le, by simpa using hσ0]
   set W : (Sym2 (m ⊕ n) → ℝ) → Matrix (m ⊕ n) (m ⊕ n) ℂ :=
     fun x => Matrix.of fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ) with hW
-  have hWh : ∀ x, (W x).IsHermitian := fun x => isHermitian_of_sym2 fun e => s e * x e
+  have hWh : ∀ x, (W x).IsHermitian := fun x =>
+    isHermitian_of_sym2 (fun e => ((s e * x e : ℝ) : ℂ)) fun _ => conj_ofReal _
   set c : ℝ := (w.im ^ 2)⁻¹ * (√(1 / N) +
     (√((2 + κ) * (M + N)) / w.im + w.im⁻¹) / N) with hc
   set R : (Sym2 (m ⊕ n) → ℝ) → Matrix (m ⊕ n) (m ⊕ n) ℂ := fun x => (W x - w • 1)⁻¹ with hR
@@ -312,20 +313,20 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
 /-- **The Marchenko–Pastur theorem for the Stieltjes transform** (Krzakala–Zdeborová,
 Exercise 3.1): along `M × N` matrices with `N → ∞`, `M / N → α > 0` and uniform moment bounds,
 `E |S_k - S_MP| → 0`. -/
-theorem tendsto_integral_norm_trace_wishart_resolvent_sub
-    {m n : ℕ → Type*} [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
+theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filter K}
+    {m n : K → Type*} [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
     [∀ k, Nonempty (m k)] [∀ k, Nonempty (n k)]
-    {ν : (k : ℕ) → m k × n k → Measure ℝ} [∀ k q, IsProbabilityMeasure (ν k q)]
+    {ν : (k : K) → m k × n k → Measure ℝ} [∀ k q, IsProbabilityMeasure (ν k q)]
     (h1 : ∀ k q, ∫ y, y ∂ν k q = 0) (h2 : ∀ k q, ∫ y, y ^ 2 ∂ν k q = 1)
     (h4 : ∀ k q, MemLp (fun y => y) 4 (ν k q))
     {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k q, ∫ y, y ^ 4 ∂ν k q ≤ 3 + κ)
-    {α : ℝ} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) atTop atTop)
-    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) atTop (𝓝 α))
+    {α : ℝ} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 α))
     {z : ℂ} (hz : 0 < z.im) :
     Tendsto (fun k => ∫ y : m k × n k → ℝ, ‖(Fintype.card (m k) : ℂ)⁻¹ *
         (((Fintype.card (n k) : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
           (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ) - z • 1)⁻¹).trace -
-        resolventTransform (marchenkoPastur α) z‖ ∂(Measure.pi (ν k))) atTop (𝓝 0) := by
+        resolventTransform (marchenkoPastur α) z‖ ∂(Measure.pi (ν k))) l (𝓝 0) := by
   -- the square root of `z` in the upper half plane
   obtain ⟨w, hw, hwim⟩ : ∃ w : ℂ, w ^ 2 = z ∧ 0 < w.im := by
     obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq z two_pos
@@ -336,7 +337,7 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub
     rcases lt_or_gt_of_ne him with h | h
     exacts [⟨-w, by rw [neg_sq, hw], by simpa using h⟩, ⟨w, hw, h⟩]
   have hz0 : z ≠ 0 := fun h => by simp [h] at hz
-  set a : ℕ → ℝ := fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k) with ha
+  set a : K → ℝ := fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k) with ha
   have ha0 : ∀ k, 0 < a k := fun k =>
     div_pos (by exact_mod_cast Fintype.card_pos) (by exact_mod_cast Fintype.card_pos)
   set ζ : ℝ → ℂ := fun β => (z - 1 - β) / (√β : ℝ) with hζ
@@ -356,13 +357,13 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub
       (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hr
         (by rw [hζim]; exact div_pos hz (Real.sqrt_pos.2 hβ)) hrim)
   -- the roots converge
-  have hsqrt : Tendsto (fun k => √(a k)) atTop (𝓝 √α) := hratio.sqrt
-  have hsqrtC : Tendsto (fun k => ((√(a k) : ℝ) : ℂ)) atTop (𝓝 (√α : ℝ)) :=
+  have hsqrt : Tendsto (fun k => √(a k)) l (𝓝 √α) := hratio.sqrt
+  have hsqrtC : Tendsto (fun k => ((√(a k) : ℝ) : ℂ)) l (𝓝 (√α : ℝ)) :=
     (continuous_ofReal.tendsto _).comp hsqrt
   have hαC : ((√α : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hα).ne'
-  have hζt : Tendsto (fun k => ζ (a k)) atTop (𝓝 (ζ α)) :=
+  have hζt : Tendsto (fun k => ζ (a k)) l (𝓝 (ζ α)) :=
     ((tendsto_const_nhds.sub ((continuous_ofReal.tendsto _).comp hratio)).div hsqrtC hαC)
-  have hpt : Tendsto p atTop (𝓝 q) := by
+  have hpt : Tendsto p l (𝓝 q) := by
     set C : ℝ := 1 + ‖q‖ / (-(q⁻¹).im) with hC
     have hbound : ∀ k, ‖p k - q‖ ≤
         C * (‖ζ (a k) - ζ α‖ / ((ζ α).im * (z.im / √(a k)))) := by
@@ -402,25 +403,25 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub
         (mul_le_mul h1 h2 hkim.le (norm_nonneg _))
     rw [tendsto_iff_norm_sub_tendsto_zero]
     refine squeeze_zero (fun k => norm_nonneg _) hbound ?_
-    have h0 : Tendsto (fun k => ‖ζ (a k) - ζ α‖) atTop (𝓝 0) :=
+    have h0 : Tendsto (fun k => ‖ζ (a k) - ζ α‖) l (𝓝 0) :=
       tendsto_iff_norm_sub_tendsto_zero.1 hζt
-    have hden : Tendsto (fun k => (ζ α).im * (z.im / √(a k))) atTop
+    have hden : Tendsto (fun k => (ζ α).im * (z.im / √(a k))) l
         (𝓝 ((ζ α).im * (z.im / √α))) :=
       (tendsto_const_nhds.div hsqrt (Real.sqrt_pos.2 hα).ne').const_mul _
     simpa using (h0.div hden
       (mul_pos hqim' (div_pos hz (Real.sqrt_pos.2 hα))).ne').const_mul C
   -- the deterministic limit
-  set S : ℕ → ℂ := fun k => (p k / (√(a k) : ℝ) - 1) / z with hS
-  have hSt : Tendsto (fun k => ‖S k - (q / (√α : ℝ) - 1) / z‖) atTop (𝓝 0) :=
+  set S : K → ℂ := fun k => (p k / (√(a k) : ℝ) - 1) / z with hS
+  have hSt : Tendsto (fun k => ‖S k - (q / (√α : ℝ) - 1) / z‖) l (𝓝 0) :=
     tendsto_iff_norm_sub_tendsto_zero.1 (((hpt.div hsqrtC hαC).sub_const 1).div_const z)
   -- the fluctuations
-  have hinvN : Tendsto (fun k => ((Fintype.card (n k) : ℝ))⁻¹) atTop (𝓝 0) :=
+  have hinvN : Tendsto (fun k => ((Fintype.card (n k) : ℝ))⁻¹) l (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop.comp hN)
-  have hsq1 : Tendsto (fun k => √(1 / Fintype.card (n k))) atTop (𝓝 0) := by
+  have hsq1 : Tendsto (fun k => √(1 / Fintype.card (n k))) l (𝓝 0) := by
     simpa [one_div] using hinvN.sqrt
   have hsq2 : Tendsto (fun k => √((2 + κ) * (Fintype.card (m k) + Fintype.card (n k))) /
-      Fintype.card (n k)) atTop (𝓝 0) := by
-    have h : Tendsto (fun k => √((2 + κ) * (a k + 1) * (Fintype.card (n k) : ℝ)⁻¹)) atTop
+      Fintype.card (n k)) l (𝓝 0) := by
+    have h : Tendsto (fun k => √((2 + κ) * (a k + 1) * (Fintype.card (n k) : ℝ)⁻¹)) l
         (𝓝 0) := by
       simpa using (((hratio.add_const 1).const_mul (2 + κ)).mul hinvN).sqrt
     refine h.congr fun k => ?_
@@ -430,21 +431,21 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub
       simp only [ha]
       field_simp,
       Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq hn.le]
-  set B : ℕ → ℝ := fun k => (1 + ‖p k‖ / (-((p k)⁻¹).im)) * (1 + a k / z.im) * ‖w‖⁻¹ *
+  set B : K → ℝ := fun k => (1 + ‖p k‖ / (-((p k)⁻¹).im)) * (1 + a k / z.im) * ‖w‖⁻¹ *
     ((w.im ^ 2)⁻¹ * (√(1 / Fintype.card (n k)) +
       (√((2 + κ) * (Fintype.card (m k) + Fintype.card (n k))) / w.im + w.im⁻¹) /
         Fintype.card (n k))) with hB
-  have hBt : Tendsto B atTop (𝓝 0) := by
+  have hBt : Tendsto B l (𝓝 0) := by
     have hq0 : q ≠ 0 := fun h => by simp [h] at hq
     have hqinv : -(q⁻¹).im ≠ 0 := by
       rw [inv_im, neg_div, neg_neg]
       exact (div_pos hqim (normSq_pos.2 hq0)).ne'
-    have hC : Tendsto (fun k => 1 + ‖p k‖ / (-((p k)⁻¹).im)) atTop
+    have hC : Tendsto (fun k => 1 + ‖p k‖ / (-((p k)⁻¹).im)) l
         (𝓝 (1 + ‖q‖ / (-(q⁻¹).im))) :=
       (hpt.norm.div ((continuous_im.tendsto _).comp (hpt.inv₀ hq0)).neg hqinv).const_add 1
     have herr : Tendsto (fun k => √(1 / Fintype.card (n k)) +
         (√((2 + κ) * (Fintype.card (m k) + Fintype.card (n k))) / w.im + w.im⁻¹) /
-          Fintype.card (n k)) atTop (𝓝 0) := by
+          Fintype.card (n k)) l (𝓝 0) := by
       have h := hsq1.add ((hsq2.div_const w.im).add (hinvN.const_mul w.im⁻¹))
       simp only [zero_div, mul_zero, add_zero] at h
       refine h.congr fun k => ?_
@@ -470,33 +471,34 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub
 /-- **The Marchenko–Pastur law** (Krzakala–Zdeborová, Exercise 3.1): along `M × N` matrices `X`
 with independent standardised entries, `N → ∞` and `M / N → α > 0`, the spectral measures of
 `X Xᵀ / N` converge weakly in mean to the Marchenko–Pastur law of ratio `α`. -/
-theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur
-    {m n : ℕ → Type*} [∀ k, Fintype (m k)] [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)]
-    [∀ k, Nonempty (m k)] [∀ k, Nonempty (n k)]
-    {ν : (k : ℕ) → m k × n k → Measure ℝ} [∀ k q, IsProbabilityMeasure (ν k q)]
+theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur {K : Type*}
+    {l : Filter K} [l.IsCountablyGenerated] {m n : K → Type*} [∀ k, Fintype (m k)]
+    [∀ k, DecidableEq (m k)] [∀ k, Fintype (n k)] [∀ k, Nonempty (m k)] [∀ k, Nonempty (n k)]
+    {ν : (k : K) → m k × n k → Measure ℝ} [∀ k q, IsProbabilityMeasure (ν k q)]
     (h1 : ∀ k q, ∫ y, y ∂ν k q = 0) (h2 : ∀ k q, ∫ y, y ^ 2 ∂ν k q = 1)
     (h4 : ∀ k q, MemLp (fun y => y) 4 (ν k q))
     {κ : ℝ} (hκ : 0 ≤ κ) (hmom : ∀ k q, ∫ y, y ^ 4 ∂ν k q ≤ 3 + κ)
-    {α : ℝ} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) atTop atTop)
-    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) atTop (𝓝 α))
+    {α : ℝ} (hα : 0 < α) (hN : Tendsto (fun k => Fintype.card (n k)) l atTop)
+    (hratio : Tendsto (fun k => (Fintype.card (m k) : ℝ) / Fintype.card (n k)) l (𝓝 α))
     {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun k => ∫ y : m k × n k → ℝ,
         ‖∫ t, f t ∂empiricalMeasure (isHermitian_smul_mul_transpose_ofReal
             ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues - ∫ t, f t ∂marchenkoPastur α‖
-      ∂(Measure.pi (ν k))) atTop (𝓝 0) := by
+      ∂(Measure.pi (ν k))) l (𝓝 0) := by
   have := isProbabilityMeasure_marchenkoPastur hα
   have hμ : ∀ k, Measurable fun y : m k × n k → ℝ => empiricalMeasure
       (isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues :=
-    fun k => Matrix.IsHermitian.measurable_empiricalMeasure_eigenvalues
-      (A := fun y : m k × n k → ℝ => (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) •
-        (Matrix.of (fun i j => (y (i, j) : ℂ)) * (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ))
-      (fun y => isHermitian_smul_mul_transpose_ofReal _ y) fun i j => by
-        change Measurable fun y : m k × n k → ℝ =>
-          (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) * ∑ l, (y (i, l) : ℂ) * (y (j, l) : ℂ)
-        refine measurable_const.mul (Finset.measurable_sum Finset.univ fun l _ => ?_)
-        exact (measurable_ofReal.comp (measurable_pi_apply (i, l))).mul
-          (measurable_ofReal.comp (measurable_pi_apply (j, l)))
-  refine tendsto_integral_norm_integral_sub_of_resolventTransform (l := atTop)
+    fun k => measurable_empiricalMeasure.comp (measurable_pi_lambda _ <|
+      Matrix.IsHermitian.measurable_eigenvalues
+        (A := fun y : m k × n k → ℝ => (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) •
+          (Matrix.of (fun i j => (y (i, j) : ℂ)) * (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ))
+        (fun y => isHermitian_smul_mul_transpose_ofReal _ y) fun i j => by
+          change Measurable fun y : m k × n k → ℝ =>
+            (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) * ∑ l, (y (i, l) : ℂ) * (y (j, l) : ℂ)
+          refine measurable_const.mul (Finset.measurable_sum Finset.univ fun l _ => ?_)
+          exact (measurable_ofReal.comp (measurable_pi_apply (i, l))).mul
+            (measurable_ofReal.comp (measurable_pi_apply (j, l))))
+  refine tendsto_integral_norm_integral_sub_of_resolventTransform (l := l)
     (Ω := fun k => m k × n k → ℝ) (P := fun k => Measure.pi (ν k))
     (μ := fun k y => empiricalMeasure (isHermitian_smul_mul_transpose_ofReal
       ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues)
