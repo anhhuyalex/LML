@@ -17,7 +17,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 /-!
 # Gaussian concentration of log-partition functions
 
-For a centred Gaussian vector `g` indexed by a finite set `α` and a field `h`, the
+For a Gaussian vector `g` indexed by a finite set `α` and a field `h`, the
 log-partition function `log ∑ₐ exp (gₐ + hₐ)` concentrates around its mean with the sub-Gaussian
 variance proxy `max_a E gₐ²`. The proof interpolates between two independent copies of `g` along
 the path `g₁ cos t + g₂ sin t`, uses Gaussian integration by parts to bound the derivative of the
@@ -326,7 +326,6 @@ integration by parts (`integral_mul_exp_comp_eq_sum_integral_mul_of_sum`) applie
 `exp A_σ = Φ p_σ` only sees the dependence of `Φ p_σ` on `g₂`, `∂_{g₂(b)} A_σ = -t p_b(g₂)`. -/
 theorem integral_exp_mul_gibbs_average_trig
     (hg : HasGaussianLaw (fun ω s => Sum.elim g₁ g₂ s ω) P)
-    (hm₁ : ∀ a, Measurable (g₁ a)) (hm₂ : ∀ a, Measurable (g₂ a))
     (h₁ : ∀ a, ∫ ω, g₁ a ω ∂P = 0) (h₂ : ∀ a, ∫ ω, g₂ a ω ∂P = 0)
     (h12 : ∀ a b, ∫ ω, g₁ a ω * g₂ b ω ∂P = 0) {C : α → α → ℝ}
     (hC₁ : ∀ a b, ∫ ω, g₁ a ω * g₁ b ω ∂P = C a b)
@@ -342,6 +341,7 @@ theorem integral_exp_mul_gibbs_average_trig
           (∑ c, Real.exp (Real.cos s * g₁ c ω + Real.sin s * g₂ c ω + h c)) *
           (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c)) * C a b ∂P := by
   have hP := hg.isProbabilityMeasure
+  have hm₂ : ∀ a, AEMeasurable (g₂ a) P := fun a => (hg.eval (Sum.inr a)).aemeasurable
   obtain ⟨A, hA⟩ : ∃ A : α → (α ⊕ α → ℝ) → ℝ, ∀ σ y, A σ y = t *
       (Real.log (∑ a, Real.exp (y (Sum.inl a) + h a)) -
         Real.log (∑ a, Real.exp (y (Sum.inr a) + h a))) +
@@ -403,16 +403,8 @@ theorem integral_exp_mul_gibbs_average_trig
     simp_rw [e]
     rw [integral_const_mul]
     ring
-  have hXm : ∀ l, Measurable (X l) := by
-    rintro (a | a)
-    · have : X (Sum.inl a) = fun ω => Real.cos s * g₁ a ω + Real.sin s * g₂ a ω :=
-        funext (hXl a)
-      rw [this]
-      exact ((hm₁ a).const_mul _).add ((hm₂ a).const_mul _)
-    · have : X (Sum.inr a) = g₂ a := funext (hXr a)
-      rw [this]
-      exact hm₂ a
-  have hXv : Measurable fun ω l => X l ω := Measurable.of_eval hXm
+  have hXv : AEMeasurable (fun ω l => X l ω) P := .of_eval fun l =>
+    (hWX.eval (Sum.inr l)).aemeasurable
   have hAm : ∀ σ, Measurable (A σ) := fun σ =>
     (differentiable_gibbs_exponent hA σ).continuous.measurable
   have hint_e : ∀ σ, Integrable (fun ω => W σ ω * Real.exp (A σ fun l => X l ω)) P := fun σ =>
@@ -423,7 +415,8 @@ theorem integral_exp_mul_gibbs_average_trig
   have hint_xp : ∀ σ b, Integrable (fun ω => Real.exp (A σ fun l => X l ω) *
       (Real.exp (g₂ b ω + h b) / ∑ c, Real.exp (g₂ c ω + h c))) P := fun σ b => by
     refine Integrable.mono' (hint_x σ) ?_ (Eventually.of_forall fun ω => ?_)
-    · exact ((Real.measurable_exp.comp ((hAm σ).comp hXv)).mul (by fun_prop)).aestronglyMeasurable
+    · exact ((Real.measurable_exp.comp (hAm σ)).comp_aemeasurable hXv |>.mul
+        (by fun_prop)).aestronglyMeasurable
     · obtain ⟨hp0, hp1⟩ := gibbsWeight_mem_Icc (fun c => g₂ c ω) h b
       rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _), abs_of_nonneg hp0]
       exact mul_le_of_le_one_right (Real.exp_pos _).le hp1
@@ -483,7 +476,6 @@ has derivative `-t² cos s 𝔼[Φ_s ∑ₓ,ᵧ pₓ qᵧ C(x, y)] ≥ -a t² co
 `[0, π/2]`, where `φ(π/2) = 1`. -/
 theorem integral_exp_mul_log_sum_exp_sub_le
     (hg : HasGaussianLaw (fun ω s => Sum.elim g₁ g₂ s ω) P)
-    (hm₁ : ∀ a, Measurable (g₁ a)) (hm₂ : ∀ a, Measurable (g₂ a))
     (h₁ : ∀ a, ∫ ω, g₁ a ω ∂P = 0) (h₂ : ∀ a, ∫ ω, g₂ a ω ∂P = 0)
     (h12 : ∀ a b, ∫ ω, g₁ a ω * g₂ b ω ∂P = 0) {C : α → α → ℝ}
     (hC₁ : ∀ a b, ∫ ω, g₁ a ω * g₁ b ω ∂P = C a b)
@@ -492,6 +484,8 @@ theorem integral_exp_mul_log_sum_exp_sub_le
     ∫ ω, Real.exp (t * (Real.log (∑ x, Real.exp (g₁ x ω + h x)) -
       Real.log (∑ x, Real.exp (g₂ x ω + h x)))) ∂P ≤ Real.exp (t ^ 2 * a) := by
   have hP := hg.isProbabilityMeasure
+  have hm₁ : ∀ a, AEMeasurable (g₁ a) P := fun a => (hg.eval (Sum.inl a)).aemeasurable
+  have hm₂ : ∀ a, AEMeasurable (g₂ a) P := fun a => (hg.eval (Sum.inr a)).aemeasurable
   obtain ⟨φ, hφ⟩ : ∃ φ : ℝ → ℝ, ∀ s, φ s = ∫ ω, Real.exp (t * (Real.log (∑ x, Real.exp
       (Real.cos s * g₁ x ω + Real.sin s * g₂ x ω + h x)) -
         Real.log (∑ x, Real.exp (g₂ x ω + h x)))) ∂P := ⟨_, fun _ => rfl⟩
@@ -518,7 +512,7 @@ theorem integral_exp_mul_log_sum_exp_sub_le
     simpa using this
   have hd : ∀ s, HasDerivAt φ (-(t ^ 2 * Real.cos s) * R s) s := fun s => by
     have h1 := hasDerivAt_integral_exp_mul_log_sum_exp_trig hg h₁ h₂ h t s
-    rw [integral_exp_mul_gibbs_average_trig hg hm₁ hm₂ h₁ h₂ h12 hC₁ hC₂ h t s] at h1
+    rw [integral_exp_mul_gibbs_average_trig hg h₁ h₂ h12 hC₁ hC₂ h t s] at h1
     have e : φ = fun s => ∫ ω, Real.exp (t * (Real.log (∑ x, Real.exp
       (Real.cos s * g₁ x ω + Real.sin s * g₂ x ω + h x)) -
         Real.log (∑ x, Real.exp (g₂ x ω + h x)))) ∂P := funext hφ
@@ -584,61 +578,63 @@ theorem integrable_exp_mul_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω)
   simpa using this
 
 /-- **Symmetrized exponential moment of the free energy:** for an independent copy `F'` of
-`F = log ∑ₐ exp (g a + h a)`, `𝔼 exp (t (F - F')) ≤ exp (v t²)`.  This is
-`integral_exp_mul_log_sum_exp_sub_le` for the two coordinate copies of `g` on the product space. -/
+`F = log ∑ₐ exp (g a + h a)`, `𝔼 exp (t (F - F')) ≤ exp (v t²)` if `𝔼 g(a)² ≤ v`.  This is
+`integral_exp_mul_log_sum_exp_sub_le` for the two coordinate copies of the centered field on the
+product space; the mean of `g` is absorbed into the bias `h`. -/
 theorem integral_prod_exp_mul_log_sum_exp_sub_le (hg : HasGaussianLaw (fun ω a => g a ω) P)
-    (hm : ∀ a, Measurable (g a)) (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ}
-    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) (t : ℝ) :
+    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) (t : ℝ) :
     ∫ z, Real.exp (t * (Real.log (∑ a, Real.exp (g a z.1 + h a)) -
       Real.log (∑ a, Real.exp (g a z.2 + h a)))) ∂(P.prod P) ≤ Real.exp (t ^ 2 * v) := by
   have hP := hg.isProbabilityMeasure
-  have hgi : ∀ a, MemLp (g a) 2 P := fun a => (hg.eval a).memLp_two
-  exact integral_exp_mul_log_sum_exp_sub_le (P := P.prod P)
-    (g₁ := fun a z => g a z.1) (g₂ := fun a z => g a z.2)
-    ((hg.sumElim_prod_of_independent hg).congr (ae_of_all _ fun z => funext fun s => by
-      rcases s with a | a <;> rfl)) (fun a => (hm a).comp measurable_fst)
-    (fun a => (hm a).comp measurable_snd)
-    (fun a => by rw [integral_fun_fst (fun ω => g a ω)]; simp [h0 a])
-    (fun a => by rw [integral_fun_snd (fun ω => g a ω)]; simp [h0 a])
-    (fun a b => by rw [integral_prod_mul (fun ω => g a ω) (fun ω => g b ω)]; simp [h0 a])
-    (C := fun a b => ∫ ω, g a ω * g b ω ∂P)
-    (fun a b => by rw [integral_fun_fst (fun ω => g a ω * g b ω)]; simp)
-    (fun a b => by rw [integral_fun_snd (fun ω => g a ω * g b ω)]; simp) (a := v)
-    (fun x y => by linarith [integral_mul_le_half_add (hgi x) (hgi y), hv x, hv y]) h t
+  obtain ⟨f, m, hf, -, hf0, hfv, hgf⟩ := hg.exists_measurable_centered
+  have hfi : ∀ a, MemLp (f a) 2 P := fun a => (hf.eval a).memLp_two
+  refine (integral_congr_ae ?_).trans_le (integral_exp_mul_log_sum_exp_sub_le (P := P.prod P)
+    (g₁ := fun a z => f a z.1) (g₂ := fun a z => f a z.2)
+    ((hf.sumElim_prod_of_independent hf).congr (ae_of_all _ fun z => funext fun s => by
+      rcases s with a | a <;> rfl))
+    (fun a => by rw [integral_fun_fst (fun ω => f a ω)]; simp [hf0 a])
+    (fun a => by rw [integral_fun_snd (fun ω => f a ω)]; simp [hf0 a])
+    (fun a b => by rw [integral_prod_mul (fun ω => f a ω) (fun ω => f b ω)]; simp [hf0 a])
+    (C := fun a b => ∫ ω, f a ω * f b ω ∂P)
+    (fun a b => by rw [integral_fun_fst (fun ω => f a ω * f b ω)]; simp)
+    (fun a b => by rw [integral_fun_snd (fun ω => f a ω * f b ω)]; simp) (a := v)
+    (fun x y => by linarith [integral_mul_le_half_add (hfi x) (hfi y), (hfv x).trans (hv x),
+      (hfv y).trans (hv y)]) (fun a => m a + h a) t)
+  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hgf,
+    Measure.quasiMeasurePreserving_snd.ae hgf] with z h1 h2
+  simp only [h1, h2, add_assoc]
 
 /-- **The free energy is sub-Gaussian** (Panchenko, Theorem 1.2, in the form of the moment
-generating function).  Let `g` be a centered Gaussian field on a finite set with
+generating function).  Let `g` be a Gaussian field on a finite set with
 `𝔼 g(a)² ≤ v`, and `h` a deterministic bias.  Then
 `F = log ∑ₐ exp (g a + h a)` satisfies `𝔼 exp (t (F - 𝔼 F)) ≤ exp (v t²)`, i.e.
 `F - 𝔼 F` is sub-Gaussian with parameter `2 v`.  By symmetrization this follows from
 `integral_exp_mul_log_sum_exp_sub_le` for two independent copies of `g`. -/
 theorem hasSubgaussianMGF_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω) P)
-    (hm : ∀ a, Measurable (g a)) (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ}
-    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
     HasSubgaussianMGF (fun ω => Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P) (2 * v.toNNReal) P := by
   have hP := hg.isProbabilityMeasure
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv (Classical.arbitrary α))
   refine hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le
     (integrable_exp_mul_log_sum_exp hg h) fun t => ?_
-  refine (integral_prod_exp_mul_log_sum_exp_sub_le hg hm h0 hv h t).trans_eq ?_
+  refine (integral_prod_exp_mul_log_sum_exp_sub_le hg hv h t).trans_eq ?_
   rw [show ((2 * v.toNNReal : ℝ≥0) : ℝ) * t ^ 2 / 2 = t ^ 2 * v by
     push_cast; rw [Real.coe_toNNReal _ hv0]; ring]
 
 /-- **Gaussian concentration of the free energy** ([Panchenko, 2013, Theorem 1.2, Eq. (1.41)]):
-for a centered Gaussian field `g` on a finite set with `𝔼 g(a)² ≤ v`,
+for a Gaussian field `g` on a finite set with `𝔼 g(a)² ≤ v`,
 `ℙ(|F - 𝔼 F| ≥ x) ≤ 2 exp (-x² / (4 v))` for `F = log ∑ₐ exp (g a + h a)`.  It is Chernoff's bound
 for the sub-Gaussian variable `F - 𝔼 F` (`hasSubgaussianMGF_log_sum_exp`), on both tails. -/
 theorem measureReal_abs_sub_integral_ge_le_of_log_sum_exp
-    (hg : HasGaussianLaw (fun ω a => g a ω) P) (hm : ∀ a, Measurable (g a))
-    (h0 : ∀ a, ∫ ω, g a ω ∂P = 0) {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ)
-    {x : ℝ} (hx : 0 ≤ x) :
+    (hg : HasGaussianLaw (fun ω a => g a ω) P) {v : ℝ}
+    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) {x : ℝ} (hx : 0 ≤ x) :
     P.real {ω | x ≤ |Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P|} ≤ 2 * Real.exp (-x ^ 2 / (4 * v)) := by
   have hP := hg.isProbabilityMeasure
   obtain ⟨a₀⟩ := ‹Nonempty α›
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv a₀)
-  have hsub := hasSubgaussianMGF_log_sum_exp hg hm h0 hv h
+  have hsub := hasSubgaussianMGF_log_sum_exp hg hv h
   have hc : 2 * ((2 * v.toNNReal : ℝ≥0) : ℝ) = 4 * v := by
     push_cast
     rw [Real.coe_toNNReal _ hv0]
@@ -646,20 +642,21 @@ theorem measureReal_abs_sub_integral_ge_le_of_log_sum_exp
   simpa only [hc] using hsub.measureReal_abs_ge_le hx
 
 /-- **Variance of the free energy** ([Panchenko, 2013, Theorem 1.2]): `𝔼 (F - 𝔼 F)² ≤ 2 v`
-(the book states `8 v`). The variables `g a` need not be centered. The Gaussian
+(the book states `8 v`). The Gaussian
 Poincaré inequality gives the sharper constant `v`
 (`ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`), from which this is derived. -/
 theorem integral_sq_sub_integral_le_of_log_sum_exp
-    (hg : HasGaussianLaw (fun ω a => g a ω) P) (hm : ∀ a, Measurable (g a))
-    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    (hg : HasGaussianLaw (fun ω a => g a ω) P) {v : ℝ}
+    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
     ∫ ω, (Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P) ^ 2 ∂P ≤ 2 * v := by
   have hP := hg.isProbabilityMeasure
   obtain ⟨a₀⟩ := ‹Nonempty α›
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv a₀)
-  have hF : Measurable fun ω => Real.log (∑ a, Real.exp (g a ω + h a)) := by fun_prop
+  have hm : ∀ a, AEMeasurable (g a) P := fun a => (hg.eval a).aemeasurable
+  have hF : AEMeasurable (fun ω => Real.log (∑ a, Real.exp (g a ω + h a))) P := by fun_prop
   have h1 := variance_log_sum_exp_le_of_hasGaussianLaw hg hv h
-  rw [variance_eq_integral hF.aemeasurable] at h1
+  rw [variance_eq_integral hF] at h1
   linarith
 
 end Concentration

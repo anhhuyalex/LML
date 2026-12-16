@@ -16,7 +16,8 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
 * `ProbabilityTheory.abs_integral_inner_le_weighted_add`,
   `ProbabilityTheory.integral_inner_le_half_add`,
   `ProbabilityTheory.abs_integral_inner_le_of_integral_norm_sq_le`,
-  `ProbabilityTheory.sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq`: weighted AM-GM
+  `ProbabilityTheory.sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq`,
+  `ProbabilityTheory.abs_covariance_le_sqrt_variance_mul_sqrt_variance`: weighted AM-GM
   and Cauchy–Schwarz for vectors in a real inner product space; the real lemmas
   (`abs_integral_mul_le_weighted_add`, `integral_mul_le_half_add`,
   `abs_integral_mul_le_of_integral_sq_le`, `sq_integral_mul_le_integral_sq_mul_integral_sq`) are
@@ -137,6 +138,17 @@ theorem abs_integral_mul_le_of_integral_sq_le {X Y : Ω → ℝ} (hX : MemLp X 2
     abs_integral_inner_le_of_integral_norm_sq_le hX hY hα hγ
     (by simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using hXb)
     (by simpa only [real_inner_eq_mul', Real.norm_eq_abs, sq_abs] using hYb)
+
+/-- **Cauchy–Schwarz for the covariance:** `|cov(X, Y)| ≤ √Var X √Var Y`. -/
+theorem abs_covariance_le_sqrt_variance_mul_sqrt_variance [IsFiniteMeasure μ] {X Y : Ω → ℝ}
+    (hX : MemLp X 2 μ) (hY : MemLp Y 2 μ) :
+    |cov[X, Y; μ]| ≤ √(Var[X; μ]) * √(Var[Y; μ]) := by
+  have hsq : ∀ Z : Ω → ℝ, MemLp Z 2 μ →
+      ∫ ω, (Z ω - ∫ x, Z x ∂μ) ^ 2 ∂μ ≤ √(Var[Z; μ]) ^ 2 := fun Z hZ => by
+    rw [Real.sq_sqrt (variance_nonneg _ _),
+      variance_eq_integral hZ.aestronglyMeasurable.aemeasurable]
+  exact abs_integral_mul_le_of_integral_sq_le (hX.sub (memLp_const _)) (hY.sub (memLp_const _))
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _) (hsq X hX) (hsq Y hY)
 
 /-- **Cauchy–Schwarz, squared form.** Real case of
 `sq_integral_inner_le_integral_norm_sq_mul_integral_norm_sq`. -/

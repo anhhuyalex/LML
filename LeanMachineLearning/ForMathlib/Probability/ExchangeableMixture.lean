@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.Probability.IdentDistrib
@@ -28,9 +29,9 @@ annealed law `𝔼 G^{⊗∞}`.
 
 ## Main declarations
 
-* `MeasureTheory.Measure.measurable_pi_family`, `measurable_infinitePi`: measurability of the
-  product of a measurable family of probability measures in the parameter, and the special
-  case `measurable_pi_const`, `measurable_infinitePi_const` of a constant factor.
+* `MeasureTheory.Measure.measurable_infinitePi`: measurability of the infinite product of a
+  measurable family of probability measures in the parameter, and the case
+  `measurable_infinitePi_const` of equal factors. Finite products are in `Measure/PiSum.lean`.
 * `ProbabilityTheory.exists_kernel_infinitePi`: the product of a measurable family of
   probability measures, as a Markov kernel.
 * `MeasureTheory.Measure.measurePreserving_comp_infinitePi`: relabelling an i.i.d. family along an
@@ -66,17 +67,6 @@ open Set ProbabilityTheory
 namespace MeasureTheory.Measure
 
 variable {ι Ω X : Type*} [MeasurableSpace Ω] [MeasurableSpace X]
-
-/-- The finite product of a measurable family of probability measures is measurable in the
-parameter. -/
-theorem measurable_pi_family [Fintype ι] {ν : ι → Ω → Measure X}
-    [∀ i ω, IsProbabilityMeasure (ν i ω)] (hν : ∀ i, Measurable (ν i)) :
-    Measurable fun ω => Measure.pi fun i => ν i ω := by
-  refine Measurable.measure_of_isPiSystem_of_isProbabilityMeasure generateFrom_pi.symm
-    isPiSystem_pi ?_
-  rintro _ ⟨t, ht, rfl⟩
-  simp_rw [Measure.pi_pi]
-  exact Finset.measurable_prod _ fun i _ => (measurable_coe (ht i (mem_univ i))).comp (hν i)
 
 /-- The infinite product of a measurable family of probability measures is measurable in the
 parameter. -/

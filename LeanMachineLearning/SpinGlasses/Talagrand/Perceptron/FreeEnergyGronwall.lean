@@ -673,7 +673,7 @@ theorem integral_interpolating_centered_abs_pow_le_uniform_in_moment_order (D : 
       rw [abs_mul, abs_of_pos (inv_pos.2 (by positivity : (0 : ℝ) < (N : ℝ) + 1))]
       exact mul_le_mul_of_nonneg_left (hbd_log ω) (by positivity)
   have hsq_le : (∫ ω, |A ω - RS| ^ k ∂P) ^ 2 ≤ ∫ ω, (A ω - RS) ^ (2 * k) ∂P := by
-    refine (MeasureTheory.sq_integral_le_integral_sq hVm hV2k_int).trans_eq ?_
+    refine (MeasureTheory.sq_integral_le_integral_sq hV2k_int).trans_eq ?_
     refine integral_congr_ae (ae_of_all _ fun ω => ?_)
     dsimp only
     rw [← pow_mul, mul_comm k 2, Even.pow_abs ⟨k, by ring⟩]

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.SpinIndependenceProductForm
 
 /-!
@@ -381,8 +382,14 @@ theorem abs_coupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → �
         (f := fun τ : ι → ℝ => U j (fun s => τ (i s))) (C := C)
         (ae_of_all _ fun τ => by rw [Real.norm_eq_abs]; exact hUb j _)
       simpa using this
-    rw [← integral_sub (integrable_comp_of_continuous_of_abs_le hV hxm hxb)
-      (integrable_comp_of_continuous_of_abs_le hV' hxm hxb)]
+    have hint : ∀ W : (J → ℝ) → ℝ, Continuous W → Integrable
+        (fun ω => W fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω) P :=
+      fun W hW => by
+      have := Fintype.ofFinite J
+      exact integrable_comp_of_continuous_of_ae_norm_le hW hxm.aestronglyMeasurable
+        (R := max C 0) (ae_of_all _ fun ω => (pi_norm_le_iff_of_nonneg (le_max_right C 0)).2
+          fun j => (hxb ω j).trans (le_max_left C 0))
+    rw [← integral_sub (hint V hV) (hint V' hV')]
     have := norm_integral_le_of_norm_le_const (μ := P)
       (f := fun ω => V (fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω) -
         V' (fun j => ∫ τ : ι → ℝ, U j (fun s => τ (i s)) ∂dilutedGibbs p θ w ω)) (C := δ)
@@ -436,8 +443,16 @@ theorem abs_decoupledAverage_sub_le [Finite J] {p : ℕ} {θ : T → (Fin p → 
         (f := fun τ : S → ι → ℝ => U j (fun s => τ s (i s))) (C := C)
         (ae_of_all _ fun τ => by rw [Real.norm_eq_abs]; exact hUb j _)
       simpa using this
-    rw [← integral_sub (integrable_comp_of_continuous_of_abs_le hV hxm hxb)
-      (integrable_comp_of_continuous_of_abs_le hV' hxm hxb)]
+    have hint : ∀ W : (J → ℝ) → ℝ, Continuous W → Integrable
+        (fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
+          W fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))
+            ∂Measure.pi fun s => dilutedGibbs p θ w (ω s)) (Measure.pi fun _ : S => P) :=
+      fun W hW => by
+      have := Fintype.ofFinite J
+      exact integrable_comp_of_continuous_of_ae_norm_le hW hxm.aestronglyMeasurable
+        (R := max C 0) (ae_of_all _ fun ω => (pi_norm_le_iff_of_nonneg (le_max_right C 0)).2
+          fun j => (hxb ω j).trans (le_max_left C 0))
+    rw [← integral_sub (hint V hV) (hint V' hV')]
     have := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : S => P)
       (f := fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
         V (fun j => ∫ τ : S → ι → ℝ, U j (fun s => τ s (i s))

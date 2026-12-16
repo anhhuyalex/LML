@@ -95,8 +95,7 @@ theorem hasSubgaussianMGF_log_sum_exp_tilt {v : ℝ} (hv : ∀ x, a x ⬝ᵥ a x
       (Measure.pi fun _ : κ => gaussianReal 0 1) := by
   have := hasSubgaussianMGF_log_sum_exp (g := fun x (g : κ → ℝ) => a x ⬝ᵥ g)
     (P := Measure.pi fun _ : κ => gaussianReal 0 1) (hasGaussianLaw_dotProduct_family a)
-    (fun x => by fun_prop) (fun x => integral_dotProduct_pi_gaussianReal (a x)) (v := v)
-    (fun x => by
+    (v := v) (fun x => by
       rw [show (fun g : κ → ℝ => (a x ⬝ᵥ g) ^ 2) = fun g => (a x ⬝ᵥ g) * (a x ⬝ᵥ g) from
         funext fun g => sq _, integral_dotProduct_mul_dotProduct_pi_gaussianReal]
       exact hv x) (fun x => d x + s * b x)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Monotone
@@ -175,7 +176,7 @@ theorem integral_sk_partition_function_eq {N : ℕ} (hN : 0 < N) (β h : ℝ) :
   have hcosh_pos : 0 < 2 * Real.cosh h := mul_pos two_pos (Real.cosh_pos h)
   have hpow_pos : 0 < (2 * Real.cosh h) ^ N := pow_pos hcosh_pos N
   rw [Real.log_mul hpow_pos.ne' (Real.exp_ne_zero _)]
-  rw [Real.log_exp, Real.log_pow, Real.log_mul two_ne_zero (Real.cosh_pos _).ne']
+  rw [Real.log_exp, Real.log_pow, Real.log_two_mul_cosh]
   have hN_ne : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (ne_of_gt hN)
   field_simp
   ring

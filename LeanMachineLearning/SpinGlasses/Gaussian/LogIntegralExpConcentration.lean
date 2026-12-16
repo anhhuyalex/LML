@@ -44,22 +44,6 @@ namespace SpinGlasses
 variable {S Ω : Type*} [MeasurableSpace S] {mΩ : MeasurableSpace Ω} {P : Measure Ω}
   {G : Measure S} [IsFiniteMeasure G] {v : ℝ}
 
-/-- `integral_prod_exp_mul_log_sum_exp_sub_le` for a finite Gaussian family that need not be
-centered or measurable: the mean is absorbed into the bias `h`. -/
-theorem integral_prod_exp_mul_log_sum_exp_sub_le_of_hasGaussianLaw {α : Type*} [Fintype α]
-    [Nonempty α] {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P)
-    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) (t : ℝ) :
-    ∫ z, Real.exp (t * (Real.log (∑ a, Real.exp (g a z.1 + h a)) -
-      Real.log (∑ a, Real.exp (g a z.2 + h a)))) ∂(P.prod P) ≤ Real.exp (t ^ 2 * v) := by
-  have hP := hg.isProbabilityMeasure
-  obtain ⟨f, m, hf, hfm, hf0, hfv, hgf⟩ := hg.exists_measurable_centered
-  refine le_trans (le_of_eq (integral_congr_ae ?_))
-    (integral_prod_exp_mul_log_sum_exp_sub_le hf hfm hf0 (fun a => (hfv a).trans (hv a))
-      (fun a => m a + h a) t)
-  filter_upwards [Measure.quasiMeasurePreserving_fst.ae hgf,
-    Measure.quasiMeasurePreserving_snd.ae hgf] with z h1 h2
-  simp only [h1, h2, add_assoc]
-
 /-- **Concentration of the logarithm of a Gaussian partition function over a finite measure space**
 ([Panchenko, 2013, Theorem 1.2], with a finite measure space `(S, G)` instead of a countable set).
 Let `g` be a jointly measurable Gaussian process with `𝔼 g(s)² ≤ v`, `G` a finite nonzero measure
@@ -77,7 +61,7 @@ theorem hasSubgaussianMGF_log_integral_exp [NeZero G] {g : S → Ω → ℝ} (hg
   have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv (c 0))
   refine hasSubgaussianMGF_sub_integral_of_ae_tendsto
     (fun n t => integrable_exp_mul_log_sum_exp (hn n) (fun _ => h n) t) (fun n t => ?_) hlim
-  refine (integral_prod_exp_mul_log_sum_exp_sub_le_of_hasGaussianLaw (hn n)
+  refine (integral_prod_exp_mul_log_sum_exp_sub_le (hn n)
     (fun i => hv (c i)) _ t).trans_eq ?_
   rw [NNReal.coe_mul, Real.coe_toNNReal _ hv0]
   push_cast

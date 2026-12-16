@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
@@ -107,18 +108,11 @@ theorem integral_prod_count_tilted_equiv (e : β ≃ α) (f : α → ℝ) (Θ : 
 
 end TwoReplica
 
-/-- Summing an Ising sign against `exp (ε x)` gives `2 cosh x`. -/
-theorem sum_units_int_exp_mul (x : ℝ) : (∑ s : ℤˣ, Real.exp ((s : ℝ) * x)) = 2 * Real.cosh x := by
-  rw [sum_units_int]
-  simp only [Units.val_one, Int.cast_one, one_mul, Units.val_neg, Int.cast_neg, neg_mul]
-  rw [Real.cosh_eq]
-  ring
-
 /-- **Decoupled Ising spins**: `∑_σ exp (∑ᵢ σᵢ cᵢ) = ∏ᵢ 2 cosh cᵢ`. -/
 theorem sum_exp_sum_units_mul_eq_prod {ι : Type*} [Fintype ι] [DecidableEq ι] (c : ι → ℝ) :
     ∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * c i) = ∏ i, 2 * Real.cosh (c i) := by
   rw [Real.sum_exp_sum_eq_prod_sum (fun i (τ : ℤˣ) => ((τ : ℤ) : ℝ) * c i)]
-  exact Finset.prod_congr rfl fun i _ => sum_units_int_exp_mul (c i)
+  exact Finset.prod_congr rfl fun i _ => Real.sum_units_int_exp_mul (c i)
 
 section Units
 
@@ -158,7 +152,7 @@ theorem integral_prod_count_tilted_units [Finite α] [Nonempty α] (A L : α →
       refine Finset.sum_congr rfl fun t _ => ?_
       simp only [Real.exp_add]
       ring
-    rw [this, sum_units_int_exp_mul, sum_units_int_exp_mul]
+    rw [this, Real.sum_units_int_exp_mul, Real.sum_units_int_exp_mul]
     ring
   have h_num : (∑ x : α × ℤˣ, ∑ y : α × ℤˣ,
       Real.exp (At x) * Real.exp (At y) * g x.1 y.1) =

@@ -90,14 +90,9 @@ theorem hasDerivAt_integral_conditional_replica_trig
       measurable_integral_pi_count_tilted (hEm t) fun _ => measurable_const
     exact (stronglyMeasurable_const.mul
       hm.stronglyMeasurable.integral_prod_right').aestronglyMeasurable
-  have hFi : Integrable (F t) P₀ := by
-    refine Integrable.of_bound (hFm t) M (ae_of_all _ fun η => ?_)
-    rw [Real.norm_eq_abs]
-    simpa only [F, Real.norm_eq_abs, probReal_univ, mul_one] using
-      norm_integral_le_of_norm_le_const (μ := P) (f := fun ω =>
-        ∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (E t η ω)))
-      (C := M) (ae_of_all _ fun ω => by
-        simpa only [Real.norm_eq_abs] using abs_integral_pi_count_tilted_le _ hΦ)
+  have hFi : Integrable (F t) P₀ :=
+    integrable_integral_of_bound (κ := fun _ => P) (hFm t) M (ae_of_all _ fun _ =>
+      ae_of_all _ fun _ => abs_integral_pi_count_tilted_le _ hΦ)
   have hderiv : ∀ η s, HasDerivAt (fun u => F u η) (D s η) s := by
     intro η s
     exact hasDerivAt_integral_replica_trig hXY hX hY h0 U hU (B η) Φ s

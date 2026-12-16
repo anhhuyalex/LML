@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
 
 /-!
 # The naive mean field bound for spin systems
@@ -46,17 +47,11 @@ magnetizations. -/
 theorem integral_pi_bernoulliMeasure_prod_spin (A : Finset ι) :
     ∫ σ, ∏ i ∈ A, ((σ i : ℤ) : ℝ) ∂Measure.pi (fun i => Ber((1 : ℤˣ), -1, p i)) =
       ∏ i ∈ A, (2 * (p i : ℝ) - 1) := by
-  classical
-  have h (g : ι → ℝ) : ∏ i ∈ A, g i = ∏ i, if i ∈ A then g i else 1 := by
-    rw [Finset.prod_ite_mem, Finset.univ_inter]
-  simp_rw [h]
-  rw [integral_fintype_prod_eq_prod (f := fun i (s : ℤˣ) => if i ∈ A then ((s : ℤ) : ℝ) else 1)]
+  rw [integral_finset_prod_pi _ A fun _ (s : ℤˣ) => ((s : ℤ) : ℝ)]
   refine Finset.prod_congr rfl fun i _ => ?_
-  split_ifs
-  · rw [integral_bernoulliMeasure]
-    simp
-    ring
-  · simp
+  rw [integral_bernoulliMeasure]
+  simp
+  ring
 
 /-- The mean energy of a pairwise Hamiltonian under independent spins.  The diagonal terms keep
 `σ i ^ 2 = 1`, not the squared magnetization. -/

@@ -35,7 +35,7 @@ introduced for this function: the lemmas are stated for the explicit expression.
 open Complex Filter Topology
 open scoped NNReal Real
 
-namespace SpinGlasses
+namespace ProbabilityTheory
 
 /-- The Stieltjes transform `(-z + √(z - 2) √(z + 2)) / 2` of the semicircle law solves the
 self-consistency equation `q² + z q + 1 = 0`, equivalently `1 / q + q + z = 0`
@@ -139,4 +139,4 @@ theorem tendsto_inv_pi_mul_im_cpow_mul_cpow (x : ℝ) :
   rw [← hval]
   exact him.const_mul π⁻¹
 
-end SpinGlasses
+end ProbabilityTheory

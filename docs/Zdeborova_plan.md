@@ -19,13 +19,13 @@ for the items marked "A", is `docs/agent_reports/20261215_plan_conformance_revie
 - [x] **Mean-field estimate with the variance (A11).** *Done 2026-12-15 for `|X| ≤ R`, with error `R|β|³ cosh(Rβ)² Var X`; the older bound is kept, also for `|X| ≤ R`.* Theorem 5 holds with error `|β|³ cosh(β)² Var(X)` instead of
   `2|β| cosh(|β|+|h|) √Var(X)`: order `1/N` instead of `1/√N` when the variance is of order `1/N`. Restate the Curie--Weiss
   corollary and add a blueprint remark.
-- [ ] **Conditional law of one spin for any energy (A12)**, of which `curieWeiss_spin_conditional_prob` is a case. Add a lemma
+- [x] **Conditional law of one spin for any energy (A12)** *Done 2026-12-16: `real_cond_pair_count_tilted`, `SpinGlasses.real_cond_spin_count_tilted`.*, of which `curieWeiss_spin_conditional_prob` is a case. Add a lemma
   that links it to the tilted measure; the present statement is only an identity between exponentials.
-- [ ] **Finite cover for a general energy (A6)**: `log ∑ exp E ≤ ε + log ∑_j ∑ exp (T j)` if every configuration has a `j` with
+- [x] **Finite cover for a general energy (A6)** *Done 2026-12-16: `log_sum_exp_le_add_log_sum_sum_exp` (`LogSumExp.lean`); `log_rfimPartition_le` uses it.*: `log ∑ exp E ≤ ε + log ∑_j ∑ exp (T j)` if every configuration has a `j` with
   `E ≤ ε + T j`. It is the tool for the convex interaction and Potts items of Section 2.3.
-- [ ] **Lemma 5 in covariance form**: `√Var(O) · √Var(W) / 𝔼 W`, without `|O| ≤ C`. Not compiled.
-- [ ] **Energy density**: derive the hypothesis `hc` of `tendsto_inv_mul_integral_curieWeiss_exponent` for `β ≥ 0`. Not compiled.
-- [ ] **Small repairs.** *Done 2026-12-15 except the old runner prompt.* Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
+- [x] **Lemma 5 in covariance form** *Done 2026-12-16: `abs_integral_mul_div_integral_sub_integral_le_sqrt_variance` (`ReweightedMean.lean`).*: `√Var(O) · √Var(W) / 𝔼 W`, without `|O| ≤ C`. Not compiled.
+- [x] **Energy density** *Done 2026-12-16: `tendsto_inv_mul_integral_curieWeiss_exponent_of_nonneg`.*: derive the hypothesis `hc` of `tendsto_inv_mul_integral_curieWeiss_exponent` for `β ≥ 0`. Not compiled.
+- [ ] *Still open: only the old runner prompt, which is not part of this chapter.* **Small repairs.** *Done 2026-12-15 except the old runner prompt.* Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
   In `FreeEnergyDensity.lean`, correct the name of a missing theorem in the module text and the docstring of
   `hasDerivAt_log_partition`. Delete or replace by a pointer the old runner prompt `docs/portkey_autoformalization_prompt.md`.
 
@@ -48,21 +48,21 @@ Kept, with the reason:
 - The limits of the log-cosh integrals at `±∞` stay for probability measures; the other lemmas of these files hold for finite measures.
 
 To do (duplicates and possible generalizations; names, proposal, state):
-- [ ] `FreeEnergyDensity.*` is stated for a sum over a finite type. The statements follow from the `cgf` of `-H` for any measure, on the
+- [x] *Done 2026-12-16: restated for any measure.* `FreeEnergyDensity.*` is stated for a sum over a finite type. The statements follow from the `cgf` of `-H` for any measure, on the
   interior of `integrableExpSet`.
-- [ ] `log_rfimPartition_le` is a finite-cover bound for a general energy (item A6 above). Prove A6 in `ForMathlib` and derive it.
-- [ ] `inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition` also follows from `mean_field_energy_eq` without the interpolation.
+- [x] *Done 2026-12-16 (A6).* `log_rfimPartition_le` is a finite-cover bound for a general energy (item A6 above). Prove A6 in `ForMathlib` and derive it.
+- [ ] *Kept: the interpolation is the proof of the notes.* `inv_mul_sum_log_two_mul_cosh_sub_le_inv_mul_log_rfimPartition` also follows from `mean_field_energy_eq` without the interpolation.
   Keep the interpolation, because it is the proof of the notes.
-- [ ] The softmax identities in `GaussianLogSumExpVariance.lean` and `LogSumExpShift.lean` should share one definition-free lemma file.
-- [ ] `sq_integral_abs_le_integral_sq` belongs in `CauchySchwarz.lean`.
-- [ ] `integrable_comp_of_continuous_of_abs_le` (`QuenchedProductConcentration.lean`) is the case `E = J → ℝ` of the new
+- [x] *Done 2026-12-16: `LogSumExpDeriv.lean`.* The softmax identities in `GaussianLogSumExpVariance.lean` and `LogSumExpShift.lean` should share one definition-free lemma file.
+- [x] *Done 2026-12-16.* `sq_integral_abs_le_integral_sq` belongs in `CauchySchwarz.lean`.
+- [x] *Done 2026-12-16: duplicate deleted.* `integrable_comp_of_continuous_of_abs_le` (`QuenchedProductConcentration.lean`) is the case `E = J → ℝ` of the new
   `MeasureTheory.integrable_comp_of_continuous_of_ae_norm_le` (`IntegrableOfBound.lean`), which needs the bound only almost everywhere.
-- [ ] `tendsto_inv_mul_integral_log_rfimPartition` (limit of the mean) may follow from the almost sure limit and uniform integrability.
+- [ ] *Kept 2026-12-16: the uniform integrability argument is no shorter than the two-sided bound it would replace.* `tendsto_inv_mul_integral_log_rfimPartition` (limit of the mean) may follow from the almost sure limit and uniform integrability.
   Not tried. It would remove `inv_mul_integral_log_rfimPartition_le`.
 
 ### CI: the Talagrand book build overflows the Lean stack
 
-- [ ] `scripts/build_talagrand_book.sh home_page/talagrand` fails on push with
+- [ ] *Still open: needs a CI run.* `scripts/build_talagrand_book.sh home_page/talagrand` fails on push with
   `Stack overflow detected. Aborting.` while evaluating 5208 `#check` commands in
   `book/typstverso/ExportLean.lean`. Reproduce locally, find the cause, fix it. The same builder
   makes the Zdeborova book, so it is checked too.
@@ -76,50 +76,50 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
 
 - [x] **Curie–Weiss (4.14) proved twice.** *Done 2026-12-14 (agent 5): `gibbs_mass_le_of_le` in `Concentration.lean` now takes any `Fintype ι`; `gibbs_mass_le_of_le_card` deleted, its caller `curieWeiss_ldp_upper` and `tendsto_gibbs_mass_of_lt` use the one lemma. Still open: restating the `Fin N` `tendsto_gibbs_mass_*` theorems for families `ι n` along a filter and sharing the grid-point step with `curieWeiss_ldp_upper`.* `gibbs_mass_le_of_le` (`CurieWeiss/Concentration.lean:35`, `Fin N`) and `gibbs_mass_le_of_le_card` (`CurieWeiss/LargeDeviations.lean:42`, any `Fintype ι`) have the same statement and proof. Keep the `ι` version under the old name in `Concentration.lean`. Then restate the `Fin N`-only `tendsto_gibbs_mass_*` results for a family `ι n` along a filter. One core lemma can serve them and `curieWeiss_ldp_upper`: a uniform gap `φ ≤ Φ − c` on `S ∩ [−1, 1]` gives eventual mass `≤ exp (−N b)` for every `b < c`.
 - [x] **One spelling for the magnetization law.** *Done 2026-12-14 (agent 5): `cwBoltzmann` (a one-line wrapper with one user) is inlined into `cwMagLaw`; `curieWeiss_ldp_upper`/`_lower` are now stated with `cwMagLaw (ι n) β h₀`; the private bridge is public as `cwMagLaw_apply` (mass = the ratio of sums of `Concentration.lean`). The `⊤` σ-algebra stays inside `cwMagLaw`: the default product σ-algebra on `ι → ℤˣ` (from `Units.instMeasurableSpace`) is not discrete, so `[DiscreteMeasurableSpace (ι → ℤˣ)]` binders would not be satisfiable by instance search.* `cwBoltzmann` and `cwMagLaw` (`LargeDeviations.lean:109, 117`) install `⊤` through `letI`. Meanwhile `curieWeiss_ldp_upper`/`_lower` inline the same `map`, and `Concentration` uses a ratio of sums. Delete the two definitions and state everything with `[MeasurableSpace (ι → ℤˣ)] [DiscreteMeasurableSpace (ι → ℤˣ)]` binders and the inline Mathlib expression, or keep one and use it everywhere.
-- [ ] **(1.14) statement carries no large-deviation content.** `curieWeiss_freeEntropy_sub_eq_sSup_legendre` (`LargeDeviations.lean:377`) is an algebraic identity: `h'm − (Φ₀ − φ₀ m) = φ_{h'} m − Φ₀`. Prove it directly with `sSup_sub_add_const_image`, or restate it as the Varadhan limit of `N⁻¹ log ∫ exp (N h' m) d(law)`.
+- [x] **(1.14) statement carries no large-deviation content.** *Done 2026-12-16: `tendsto_inv_mul_log_integral_exp_mul_cwMagLaw` (Varadhan form).* `curieWeiss_freeEntropy_sub_eq_sSup_legendre` (`LargeDeviations.lean:377`) is an algebraic identity: `h'm − (Φ₀ − φ₀ m) = φ_{h'} m − Φ₀`. Prove it directly with `sSup_sub_add_const_image`, or restate it as the Varadhan limit of `N⁻¹ log ∫ exp (N h' m) d(law)`.
 - [x] **Gibbs variational inequality in three forms.** *Done 2026-12-14 (agent 5): `MeasureTheory.integral_le_log_integral_exp` now assumes only `Integrable A` and `Integrable (exp ∘ A)` and lives in `CGFConvex.lean` as the `t = 1` case of `mul_integral_le_cgf`; the tilted form in `SplitDifference.lean` is now its corollary; the `GibbsVariational` docstring names both special cases. The tilted form was not derived from the general trial-measure theorem because that needs `SigmaFinite μ` and integrability of `e` under the tilt.* The forms are `InformationTheory.integral_sub_integral_llr_le_log_integral_exp` (`GibbsVariational.lean:65`, general trial measure), `MeasureTheory.integral_tilted_le_log_integral_exp_add_sub_log_integral_exp` (`SplitDifference.lean:74`) and `MeasureTheory.integral_le_log_integral_exp` (`TiltedSecondOrder.lean:70`, bounded `A`). Make the general theorem the reference and cross-reference the docstrings. Restate the third with integrability instead of boundedness, as the `t = 1` case of `ProbabilityTheory.mul_integral_le_cgf`.
 - [x] **Small duplicates.** *Done 2026-12-14 (agent 5) (the `bddAbove` pair done the same day by agent 2: both now follow from the new `BddAbove.image_sub_of_bddBelow` in `ForMathlib/Algebra/Order/Group/BddAboveImageSub.lean`; the private `curieWeiss_zero_field_rate_bddAbove` in `CurieWeiss/Legendre.lean` is kept, since its proof is the two-line compact-image argument for a continuous function and does not go through either lemma): `eq_smul_id_real` deleted (its two uses in `sSup_sub_legendre_real_eq` use `map_smul` directly; the private GartnerEllis helper stays private); `cgf_tilted_eq_log_integral_exp_sub` deleted, callers and the diluted blueprint use `ProbabilityTheory.cgf_tilted`.* `eq_smul_id_real` (`Convex/Legendre.lean:348`) and the private `coe_continuousLinearMap_real_eq_mul` (`GartnerEllis.lean:742`) are both `ContinuousLinearMap.ext_ring`. `bddAbove_sub_of_isCompact_continuousOn_lowerSemicontinuousOn` (`VaradhanLDP.lean:39`) and `bddAbove_sub_image_of_isCompact` (`Legendre.lean:61`) should both follow from `BddAbove (g '' s) → BddBelow (f '' s) → BddAbove ((g − f) '' s)`. `cgf_tilted_eq_log_integral_exp_sub` (`LogPartitionRemovedTerm.lean:82`) is now an alias of `ProbabilityTheory.cgf_tilted`; move its two callers and its blueprint reference (`spinglasses_talagrand_diluted.tex`) to `cgf_tilted` and delete it.
-- [ ] **Removable hypothesis.** `hf_top : ∀ᵐ x ∂μ, f x ≤ f x₀` in `tendsto_integral_tilted_mul_atTop` (`TiltedLaplace.lean:82`) and its three ratio corollaries follows from `hf_cont` and `hsep`, as in `87be8373` for `LaplaceMethod`.
+- [x] **Removable hypothesis.** *Done 2026-12-16: `hf_top` removed (`ae_le_of_continuousAt_of_ae_separated`).* `hf_top : ∀ᵐ x ∂μ, f x ≤ f x₀` in `tendsto_integral_tilted_mul_atTop` (`TiltedLaplace.lean:82`) and its three ratio corollaries follows from `hf_cont` and `hsep`, as in `87be8373` for `LaplaceMethod`.
 - [x] **Taylor file.** *Done 2026-12-14 (agent 5), partly: `isLittleO_sub_taylor_two_of_contDiffOn` is now a 10-line corollary of Mathlib's `taylor_isLittleO`. The `HasDerivWithinAt`/`HasDerivAt` forms are kept: they need `f''` only at `x₀` (Mathlib's Taylor theorem needs `C²`), and `Convex.isLittleO_pow_succ_real` is the first-order step lemma, not the same statement.* `isLittleO_sub_taylor_two_of_contDiffOn` (`QuadraticTaylor.lean:142`) is Mathlib's `taylor_isLittleO` at `n = 2`. The one-variable `isLittleO_sub_taylor_two_of_hasDerivWithinAt` (`:95`) is Mathlib's `Convex.isLittleO_pow_succ_real`. Keep only the Fréchet versions, which need second-order differentiability at the point only.
-- [ ] **Docstrings and placement.** `tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop` (`LaplaceMethod.lean:144`) still mentions the bound removed in `87be8373`. `integral_pi_bernoulliMeasure_prod_spin` (`SpinGlasses/MeanField.lean:46`) is model-free and belongs in `ForMathlib` next to the Bernoulli lemmas of `LogLikelihoodRatio.lean`. Two files named `MeanField.lean` (`SpinGlasses/` and `CurieWeiss/`) are uninformative; consider `SpinGlasses/HypercubeMeanFieldBound.lean`.
+- [x] **Docstrings and placement.** *Done 2026-12-16, except the optional rename of `SpinGlasses/MeanField.lean` (kept: a rename changes no statement).* `tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop` (`LaplaceMethod.lean:144`) still mentions the bound removed in `87be8373`. `integral_pi_bernoulliMeasure_prod_spin` (`SpinGlasses/MeanField.lean:46`) is model-free and belongs in `ForMathlib` next to the Bernoulli lemmas of `LogLikelihoodRatio.lean`. Two files named `MeanField.lean` (`SpinGlasses/` and `CurieWeiss/`) are uninformative; consider `SpinGlasses/HypercubeMeanFieldBound.lean`.
 - [ ] **Optional.** *Declined 2026-12-14 (agent 5): no theorem needs it yet; the real `sSup` conjugate (needs bounded-above images, used for Fenchel--Moreau on `[-1, 1]`) and the `EReal` rate function (allows `+∞`, needed by Gärtner--Ellis) are different objects.* Add a bridge lemma between the real `sSup` conjugate of `Convex/Legendre.lean` and the `EReal` `⨆` rate function of `GartnerEllis.lean`, plus a conversion between the LDP-bound shapes of `VaradhanLDP` and the Gärtner–Ellis conclusions. Then the two developments can be chained without restating.
 
 
 ### Section 1.5 (the field-theoretic computation): open items
 
-- [ ] **Exercise 1.3 and the complex saddle point.** The contour deformation behind
+- [x] **Exercise 1.3 and the complex saddle point.** *Done 2026-12-16: `ForMathlib/Analysis/Complex/SteepestDescent.lean`, blueprint `thm:inference-zk:steepest-descent`. The contour argument for the Curie--Weiss integral itself is still not formalized (the limit is proved by counting).* The contour deformation behind
   `Φ = extr g` is not formalized; the exact limit is proved by counting and agrees with the extremum
   of `g` (Theorem `action-extremum`). To do: Part I of the exercise (mean value property of
   holomorphic functions, so no local extrema; Mathlib has the maximum modulus principle and Cauchy
   integral formula), then the steepest-descent asymptotics of `∫_γ h e^{λ f}`.
-- [ ] **Dual representation on a finite state space** (generalizes
+- [x] **Dual representation on a finite state space** *Done 2026-12-16: `sum_negMulLog_real_singleton_eq_iInf` (`GibbsVariational.lean`).* (generalizes
   `Real.binEntropy_eq_iInf_mul_add_log_two_mul_cosh`, which is the case `Ω = ℤˣ`):
   `∑ a, negMulLog (p a) = ⨅ y : Ω → ℝ, (∑ a, p a * y a + log ∑ a, exp (-y a))`. The inequality is
   `integral_add_sum_negMulLog_le_log_sum_exp`; equality at `y = -log p` when `p > 0`; the infimum
   is approached on the boundary otherwise. Gives Potts and `q`-ary models. No caller yet.
-- [ ] **Vector order parameter** (higher dimension). `∑ i, binEntropy ((1 + m i) / 2) =
+- [ ] *Kept 2026-12-16: no caller.* **Vector order parameter** (higher dimension). `∑ i, binEntropy ((1 + m i) / 2) =
   ⨅ y : ι → ℝ, ∑ i, (y i * m i + log (2 cosh (y i)))` (an infimum of a separable sum), and the
   stationarity equations of `½ mᵀJm + h·m + ŷ·m + ∑ i log (2 cosh (ŷ i))` for symmetric `J`:
   `ŷ = -(J m + h)` and `m = tanh (J m + h)` coordinatewise. The scalar Curie--Weiss action is
   `J = (β/N)·𝟙𝟙ᵀ` restricted to constant `m`. This is the naive mean field of
   `SpinGlasses/MeanField.lean` (whose bound is the weak-duality half) and the TAP/Hopfield
   setting. No caller yet.
-- [ ] **Cramér form.** `binEntropy ((1 + t) / 2) = log 2 - I(t)` with `I = (log cosh)^*` the
+- [ ] *Kept 2026-12-16: no caller.* **Cramér form.** `binEntropy ((1 + t) / 2) = log 2 - I(t)` with `I = (log cosh)^*` the
   Cramér rate function of a fair sign (`+∞` outside `[-1, 1]`). State it with the `EReal` rate
   function of `GartnerEllis.lean` (the bridge item under Review feedback), then for a general
   two-point law through `klDiv`, then for a probability measure on a finite-dimensional space
   (Legendre transform of the cumulant generating function equals the least relative entropy at
   fixed mean).
-- [ ] **Fourier coefficients on the circle.** State `choose_mul_two_pi_eq_integral_cos_pow` with
+- [ ] *Kept 2026-12-16: no caller.* **Fourier coefficients on the circle.** State `choose_mul_two_pi_eq_integral_cos_pow` with
   Mathlib's `fourierCoeff` on `AddCircle (2 * π)` instead of an interval integral, and for general
   site weights: `∑_σ 1[∑σ = k] ∏ w i (σ i)` is the `k`-th Fourier coefficient of
   `∏ i (w i 1 e^{iθ} + w i (-1) e^{-iθ})`. No caller yet.
-- [ ] **Finish the `log (2 cosh x)` clean-up.** `Real.log_two_mul_cosh` is now the one statement;
+- [x] **Finish the `log (2 cosh x)` clean-up.** *Done 2026-12-16.* `Real.log_two_mul_cosh` is now the one statement;
   inline copies remain in `Replica/Moments/RealMomentGuerra.lean`,
   `DecoupledSystems/SKFirstMoment.lean`, `Hopfield/CurieWeiss/PartitionBounds.lean`,
   `Hopfield/CurieWeiss/Cavity.lean` and the two `hl1`/`hl2` steps of
   `Real.log_two_sub_binEntropy_tanh`. Migrate them (each sits inside a larger `simp`/`rw`).
-- [ ] **Model-free one-spin sums.** `Real.log_two_sub_binEntropy_tanh`'s file has private
+- [x] **Model-free one-spin sums.** *Done 2026-12-16: `Real.sum_units_int_exp_mul` is in `HypercubeProduct.lean`.* `Real.log_two_sub_binEntropy_tanh`'s file has private
   `log_sum_exp_oneSpin` and `oneSpin_gibbsFunctional`, which restate `sum_units_int_exp_mul`
   (`SpinGlasses/Gibbs/GibbsMeasureNested.lean`) and `integral_count_tilted_spin_eq_tanh`
   (`Talagrand/Hanen`). `ForMathlib` cannot import `SpinGlasses`, so move the model-free fact to
@@ -142,7 +142,7 @@ argument; `a > 0` is the book's `cosh ≥ 1`); `0 < N` in Exercise 1.1 (equality
 The assumptions of `tendsto_integral_last_spin_curieWeiss` (`hmax`, `huniq`) are the notes' "if `S̄`
 concentrates"; the concentration itself is derived in `Concentration.lean`, not assumed.
 
-- [ ] **Self-averaging beyond Gaussian fields.** `variance_log_sum_exp_inner_le` holds for any Gaussian
+- [ ] *Kept 2026-12-16: no caller.* **Self-averaging beyond Gaussian fields.** `variance_log_sum_exp_inner_le` holds for any Gaussian
   law on any finite-dimensional inner product space. Next: (i) the Gaussian concentration form
   `P(|F - 𝔼F| > t) ≤ 2 exp (-t² / (2 ‖T‖² R²))` (the notes' "exponentially low", `GaussianConvexConcentration.lean`
   has the machinery); (ii) fields with a general covariance `Γ` (`T = Γ^{1/2}`) and a non-centred mean `m`,
@@ -150,9 +150,9 @@ concentrates"; the concentration itself is derived in `Concentration.lean`, not 
   (Efron--Stein: `Var ≤ ∑ᵢ 𝔼 Var_i`, Exercise 2.1), which needs the bounded-difference form
   `|F(h) - F(h')| ≤ β |h_i - h'_i|`; (iv) a spin system on any finite set (Potts, Hopfield patterns)
   is already covered by `α` arbitrary.
-- [ ] **Theorem 5 and Lemma 5 in higher dimension.** Vector `X` in a Hilbert space with the linear form
+- [ ] *Kept 2026-12-16: no caller.* **Theorem 5 and Lemma 5 in higher dimension.** Vector `X` in a Hilbert space with the linear form
   `⟪w, X⟫`; replace `tanh` by the softmax for `q`-state spins (Potts cavity, Exercise 1.6 (c)).
-- [ ] **Free energy density.** `FreeEnergyDensity.*` is stated for `exp (-β H x)` on a finite type. Extend to
+- [x] *Done 2026-12-16: any measure.* **Free energy density.** `FreeEnergyDensity.*` is stated for `exp (-β H x)` on a finite type. Extend to
   a measure (`TiltedZeroTemperature.lean` has the derivative `hasDerivAt_log_integral_exp_neg_mul`) so that
   continuous spins and Gaussian models are covered.
 - [x] **Duplicates seen while searching for Section 2.1 (resolved 2026-12-15).**
@@ -213,10 +213,10 @@ bibliography/imager warnings. Not rendered in the repo's own CI toolchain.
 Duplicate/generalization search after the vector shift file (2026-12-15, repo + Mathlib):
 - [x] `integrable_log_sum_exp_add` duplicated `MeasureTheory.integrable_log_sum_exp` (`LogSumExpMax.lean`);
   now derived from it (coordinates of an integrable vector are integrable via `ContinuousLinearMap.proj`).
-- [ ] `LogCoshShift.integrable_log_two_mul_cosh_add` is the `S = {±1}` case of the same statement; it could be
+- [ ] *Kept 2026-12-16: a three-line proof; deriving it costs a change of alphabet.* `LogCoshShift.integrable_log_two_mul_cosh_add` is the `S = {±1}` case of the same statement; it could be
   derived from `integrable_log_sum_exp` too (rewrite `log (2 cosh x) = log ∑_{σ=±1} exp (σ x)`); left as is since its
   proof is three lines from `abs_log_two_mul_cosh_le`, but worth unifying once the vector `iSup_iInf` theorem exists.
-- [ ] `tendsto_integral_tanh_add_atTop/atBot` and `exists_integral_tanh_add_eq` (scalar) have vector analogues
+- [ ] *Kept 2026-12-16: no caller.* `tendsto_integral_tanh_add_atTop/atBot` and `exists_integral_tanh_add_eq` (scalar) have vector analogues
   (softmax tends to a vertex; the gradient image is the open simplex) not yet formalized (same open item as below).
 - No other duplicates of `log_sum_exp_add_tangent_le` / softmax measurability / softmax integrability found
   (`log_sum_exp_add_sub_ge` in `LogSumExpTilt.lean` is a tilt-on-a-subset bound, a different statement).
@@ -277,10 +277,10 @@ Still to do (generalizations considered, none has a caller yet):
   `integral_inv_mul_sum_comp_eval` to `ForMathlib` for an arbitrary measurable space and normed `E`.
 - [x] *(Done 2026-12-15: both theorems now assume `0 ≤ β`.)* The `EReal` corollary for `β = 0` (`ν = δ_0`, `m' = 0`, value `log 2`); the hypothesis `0 < β` can be `0 ≤ β`.
 - [x] *(Done 2026-12-15.)* Almost sure convergence, and non-identical per-site laws: first item of the review list at the top of this file.
-- [ ] A convex mean-field interaction `N F(S̄)` (e.g. `p`-spin) instead of `S̄² / 2`, by tangent lines and convex duality
+- [ ] *Kept 2026-12-16: no caller.* A convex mean-field interaction `N F(S̄)` (e.g. `p`-spin) instead of `S̄² / 2`, by tangent lines and convex duality
   (the proof only uses `F` convex and the decoupled comparison per cover element).
-- [ ] Potts/vector spins with a vector order parameter (needs the vector `iSup_iInf` item above).
-- [ ] The Gärtner--Ellis lower bound for the constrained free entropy (tilted measure, Chebyshev on a window, bad-event
+- [ ] *Kept 2026-12-16: no caller.* Potts/vector spins with a vector order parameter (needs the vector `iSup_iInf` item above).
+- [ ] *Kept 2026-12-16: no caller.* The Gärtner--Ellis lower bound for the constrained free entropy (tilted measure, Chebyshev on a window, bad-event
   control by the `L¹` law of large numbers; windows need width at least `2/N`).
 - Checks run for this block: module builds of the four new files; full tree build, `checkdecls`, axioms: see the report.
   Blueprint: `print.tex` compiled twice with `xelatex` in a scratch copy (no overfull box or undefined reference from the
@@ -543,7 +543,7 @@ explicitly in the statements), and every model-independent lemma lives in `ForMa
 - `GaussianPiIntegral.lean`: `∫ x : ι → ℝ, e^{-(q/2)∑ xₐ²} / √(2π)^{card ι} = q^{-card ι / 2}` and
   its logarithm, for any finite `ι` (the first draft was for `Fin n`).
 - `IntegralSqrtSubSq.lean`: the half-disc area `∫ √(r² - x²) = π r²/2` for every `r > 0` (first draft:
-  `r = 2` only); `SemicircleLaw.lean` is the case `r = 2` plus `IsProbabilityMeasure`.
+  `r = 2` only); `Semicircle.lean` is the case `r = 2` plus `IsProbabilityMeasure`.
 - `ComplexSqrtBoundary.lean`: continuity of `z ↦ z ^ (1/2)` on the closed upper half plane;
   `ofReal_cpow_inv_two_of_nonneg/neg`. `ReciprocalQuadratic.lean`: the roots of `q² + b q + 1`.
 - `DiagonalSums.lean` (over a commutative semiring, not only `ℝ`), `SymmetrizedQuadraticForm.lean`
@@ -552,7 +552,8 @@ explicitly in the statements), and every model-independent lemma lives in `ForMa
   iterated Gaussian-matrix convention `Measure.pi fun _ => Measure.pi fun _ => gaussianReal 0 1`,
   via `measurePreserving_curry_symm`), `ReplicaSymmetricGOE` (ansatz, saddle point equations,
   envelope theorem for any differentiable branch), `SemicircleResolvent` (closed form,
-  boundary values at every real `λ` including `±2`), `SemicircleLaw`.
+  boundary values at every real `λ` including `±2`), `SemicircleLaw` (the last two are now in
+  `ForMathlib`).
 
 Duplicate search (Octo, scope `repo:anhhuyalex/LML`, 2026-12-16): the positive-definite Gaussian
 integral already existed privately in `Action.lean` (moved, see above); `GaussianFourier.integral_rexp_neg_mul_sq_norm`
@@ -569,25 +570,355 @@ arbitrary differentiable branch `q` for the envelope theorem, iterated Gaussian 
 
 Open (to do), with reasons:
 
-1. Envelope theorem in a normed space: for `F : ℝ × E → ℝ` differentiable at `(l, q l)` with
-   `∂_E F = 0` there, `d/dl F (l, q l) = ∂_l F`. It would give `hasDerivAt_extremum_of_stationary`
-   as the case `E = ℝ × ℝ`, `q̂ = 1/q` and also cover the matrix potential `Φ(q^{ab}, q̂^{ab})`;
-   not done because the only caller is the real, one-variable case above.
-2. The Gaussian integral with a linear term, `∫ e^{-½ xᵀAx + Bᵀx} = √((2π)^n/det A) e^{½ BᵀA⁻¹B}`
-   (footnote 2, general form): follows from the moved lemma by completing the square, no caller
-   in Section 3.2 (the replica computation only uses `B = 0`).
-3. The converse of Section 3.2.3: the closed form `q(z)` equals the Stieltjes transform of the
-   semicircle law, and convergence of the empirical spectral measures of Wigner matrices
-   (`rem:inference-zk:wigner-converse`). Not formalized; the notes assume self-averaging.
+1. Done (G7): `hasFDerivAt_sub_bilinear_of_stationary`; the one-variable spherical envelope is a
+   case of it.
+2. Done (G5): `integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef`.
+3. Done 2026-12-16: `resolventTransform_withDensity_semicircle` and the Stieltjes continuity theorem
+   give `tendsto_integral_norm_integral_eigenvalues_sub_semicircle`.
 4. The `n → 0` limit and the saddle point evaluation (`rem:inference-zk:replica-formal`) are not
    rigorous in the notes and are not formalized.
 5. Hypothesis audit. Kept: `N ≠ 0` in the Wigner scaling (for `N = 0` the scale `1/√0` is `0`; the
    statement is then still true but the corollary form divides by `N`); `0 < q` in the Gaussian
-   integrals (for `q ≤ 0` the integral diverges, and Lean returns `0`); `0 < r` for the half disc
-   (`r = 0` is trivial, `r < 0` is false). Removed: `q̂ ≠ 0` from the stationarity equivalence
-   (`q ≠ 0` forces it), `DecidableEq` from the diagonal sums.
+   integrals (for `q ≤ 0` the integral diverges, and Lean returns `0`). Removed: `0 < r` for the
+   half disc (G9), `DecidableEq` from the diagonal sums. The stationarity equivalence now assumes
+   `q̂ ≠ 0` (see the audit at the end of this file).
 
 Traps found: `π` without `open scoped Real` is silently an auto-bound implicit variable in a
 `module` file (the statement then elaborates and later goals show `π x : ℝ`); `lake exe checkdecls`
 and `check_blueprint_decls.py` read the built root library, so new modules must be built through
 `lake build LeanMachineLearning` before they can be checked.
+
+## Chapter 3, Section 3.3 (cavity method for the Wigner matrix): plan
+
+Source: notes lines 1839-1880. Two steps of the notes are heuristic: (i) the off-diagonal
+resolvent entries are assumed `O(N^{-1/2})`, so that
+`∑_{k,l} a_k a_l (R_N)_{kl} ≈ N⁻¹ Tr R_N`; (ii) the denominator `λ - A_{N+1,N+1} - ∑ a_k a_l R_kl`
+is replaced by its mean inside `1/(·)`, that is `E[1/X] ≈ 1/E[X]`.
+
+**Key observation: both heuristics are one quantitative statement, with no assumption on
+`R_N`.** Take `Im z = η > 0`, so everything is bounded by `1/η`:
+
+1. *Deterministic resolvent bounds* (ForMathlib, Hermitian `A` over `ℂ`, `R = (z - A)⁻¹`):
+   `z - A` is invertible; Ward identity `Im R = -η R R^*`; hence `|R_kk| ≤ 1/η`,
+   `∑_{kl} |R_kl|² = -Im Tr R / η ≤ N/η²`; `Im (v^* R v) = -η ‖R v‖² ≤ 0`; `Im Tr R ≤ 0`.
+   No spectral theorem is used.
+2. *Exact Schur identity* (ForMathlib, block `ι ⊕ Unit`): the last diagonal entry of `M⁻¹` is
+   `(d - c ⬝ᵥ A⁻¹ *ᵥ b)⁻¹` (`Matrix.invOf_fromBlocks₂₂_eq` / `det_fromBlocks₁₁`) and
+   `det M_{N+1} / det M_N` equals the same Schur complement (the notes' cofactor formula).
+3. *Off-diagonal step, made rigorous.* For independent centred `a_k` with variance `σ²`
+   (Gaussian case: `NTK.integral_quadForm_sq_stdGaussian`, split into real and imaginary parts):
+   `E |a^* R a - σ² Tr R|² ≤ 2 σ⁴ ‖R‖_F²`, and `‖R‖_F² ≤ N/η²` from item 1. With `σ² = 1/N`
+   this is `O(1/(N η²))`. So the off-diagonal entries are not assumed small: they only enter
+   through `‖R‖_F`, and the bound shows the cross terms contribute `O(N^{-1/2})` to the
+   denominator. The notes' `O(N^{-1/2})` claim becomes a consequence, not a hypothesis.
+4. *`E[1/x] ≈ 1/E[x]`, quantitative* (ForMathlib, any normed field): if `‖X‖ ≥ η` and `‖m‖ ≥ η`
+   then `‖1/X - 1/m‖ ≤ ‖X - m‖/η²`, hence `E‖1/X - 1/m‖ ≤ (E‖X-m‖²)^{1/2}/η²`. Here
+   `Im X ≥ η` and `Im m ≥ η` come from item 1. Combined with item 3:
+   `E |(R_{N+1})_{N+1,N+1} - 1/(z - N⁻¹ Tr R_N)| ≤ C/(η² √N)`.
+5. *Fixed point iteration* `s ↦ -1/(z+s)` (deterministic): for real `λ<-2` monotone convergence
+   from `0` to the Stieltjes root; for `Im z>0` the Möbius map has fixed points `p, 1/p` with
+   multiplier `p²`, `|p|<1`, giving explicit geometric convergence `u_{N+1} = p² u_N` in the
+   coordinate `u = (s-p)/(s-1/p)`; stability under additive errors `ε_N → 0`.
+6. *Reuse of the replica result:* the fixed-point equation is `q² + z q + 1 = 0`, the same as
+   `sq_add_mul_add_one_eq_zero_iff` and `sq_add_mul_add_one_eq_zero_of_cpow`.
+
+Not formalized (recorded as errata/open): self-averaging of `N⁻¹ Tr R_N` around its mean
+(Gaussian Poincaré on the entries gives `O(1/N²)` variance; needs the entry derivative of the
+resolvent), exchangeability `E R_{N+1,N+1} = E (N+1)⁻¹ Tr R_{N+1}`, and the `N/(N+1)` rescaling
+of the variance between `A_N` and the top-left block of `A_{N+1}` (ignored in the notes; it
+tends to `1`).
+
+### 3.3 duplicates and generalizations found (to do list; status in the next two subsections)
+
+- `NTK.integral_quadForm_sq_stdGaussian` (`Optimization/NTK/Initialization/GaussianQuadraticVariance.lean`)
+  is the model-independent second moment of a Gaussian quadratic form. The cavity step needs it
+  for `a ~ 𝒩(0, σ² I)` and complex `R`. TODO: move it (and `integral_coord_four`) to
+  `ForMathlib/Probability/Moments/`, generalize to variance `σ²`, and derive the complex case
+  from real and imaginary parts. Then NTK imports it from ForMathlib.
+- `NTK.integral_traceForm_gaussianInit` and `ProbabilityTheory.integral_inner_apply_self_eq_trace`
+  (`ForMathlib/Probability/Moments/Covariance.lean`) are both `E[xᵀBx] = tr(BΓ)`. TODO: derive
+  the NTK statement from the coordinate-free one.
+- `MeasureTheory.integral_abs_div_sub_div_add_le` (`SmallDenominator.lean`) and
+  `ProbabilityTheory.integral_sq_inv_one_add_sub_le` (`RandomWeightedSum.lean`) are real-valued
+  `E[1/X]` versus `1/E[X]` estimates. The pointwise inequality is Mathlib's `dist_inv_inv₀`
+  (`dist z⁻¹ w⁻¹ = dist z w / (‖z‖ ‖w‖)`), so the cavity step only needs its integrated form
+  for normed fields: `E‖X⁻¹ - m⁻¹‖ ≤ η⁻² E‖X - m‖` when `‖X‖, ‖m‖ ≥ η`. TODO: check whether the two
+  real-valued statements can reuse it.
+- Resolvent convention: `StieltjesTransform.lean` uses `(A - z)⁻¹` (so `S_A = N⁻¹ tr (A - z)⁻¹`)
+  while the notes use `(z - A)⁻¹`. `ResolventBounds.lean` follows the file convention; the
+  sign flip is recorded in the blueprint comparison remark, not as a second definition.
+
+### 3.3 generalizations done, and kept as they are
+
+Done:
+- Resolvent bounds are derived from `LinearMap.IsSymmetric.abs_im_mul_norm_le_norm_sub_smul`
+  (`ForMathlib/Analysis/InnerProductSpace/SymmetricResolvent.lean`): `|Im z| ‖x‖ ≤ ‖T x - z x‖`
+  on any complex inner product space, no completeness or boundedness.
+- The quadratic-form variance holds for independent, not necessarily identically distributed,
+  coordinates and any `κ ≥ 0` with `E y⁴ ≤ 3 + κ` (no Gaussianity). Searched Octo and `rg`:
+  only the Gaussian special case `NTK.integral_quadForm_sq_stdGaussian` existed.
+
+Kept, with the reason:
+- `SymmetricResolvent` is not stated for unbounded symmetric operators on a domain
+  (`LinearPMap`): no caller.
+- `BorderedInverse` uses a one-element index type and a field: the general block case is
+  Mathlib's `Matrix.invOf_fromBlocks₁₁_eq`; over a commutative ring there is no caller.
+- The variance identity is for real coefficients; complex coefficients are split into real and
+  imaginary parts at the call site (one caller).
+
+Also done: `NTK.integral_quadForm_sq_stdGaussian` and `NTK.integral_coord_four` are now derived
+from the independent-coordinates identity (`ProbabilityTheory.map_pi_eq_stdGaussian`), so NTK no
+longer imports `Renormalization/Quartic.lean` for the four-point function.
+
+## Chapter 3, Section 3.3: done (2026-12-16)
+
+Lean, all without `sorry`:
+- `ForMathlib/Analysis/InnerProductSpace/SymmetricResolvent.lean` (`|Im z| ‖x‖ ≤ ‖Tx - zx‖`).
+- `ForMathlib/LinearAlgebra/Matrix/ResolventBounds.lean` (Ward identity, `1/η` and `N/η²` bounds).
+- `ForMathlib/LinearAlgebra/Matrix/BorderedInverse.lean` (corner entry = Schur complement inverse,
+  cofactor formula).
+- `ForMathlib/Probability/Moments/QuadraticFormVariance.lean` (four-point function, variance).
+- `ForMathlib/MeasureTheory/Integral/InvSubInv.lean` (`E‖X⁻¹-Y⁻¹‖ ≤ η⁻² E‖X-Y‖`).
+- `ForMathlib/Analysis/Normed/ReciprocalIteration.lean` (recursion `s ↦ -(z+s)⁻¹`).
+- `ForMathlib/Probability/RandomMatrix/CavityResolvent.lean` (the cavity estimate and its `σ² = 1/N` form).
+
+Blueprint: subsection "3.3 The cavity method" and two errata remarks.
+
+Stability under vanishing errors is also done (`ForMathlib/Topology/PseudoOrbit.lean` for a
+general pseudometric space, `Complex.tendsto_of_tendsto_add_neg_inv_add` for the recursion), with
+the pointwise form `Complex.norm_sub_le_mul_norm_add_neg_inv_add`.
+
+### Convergence of the Stieltjes transform (closes the three open items)
+
+`ForMathlib/Probability/RandomMatrix/SemicircleConvergence.lean`, blueprint
+`thm:inference-zk:wigner-resolvent-convergence`: independent entries indexed by `Sym2 ι`, no
+common law, off the diagonal mean `0`, variance `1`, fourth moment `≤ 3 + κ`, diagonal second
+moment `≤ τ`. For every row `E|R_kk - (-z - σ² tr R)⁻¹|` is bounded explicitly; at `σ² = 1/N`,
+`E|S_N - p| ≤ C_p η⁻² (√(τ/N) + (√((2+κ)/N) + 1/N)/η)`, hence `→ 0`.
+
+The route differs from the notes' recursion: the Schur identity is applied to every row of one
+matrix. So the three links listed as open are not needed: (i) self-averaging is a consequence
+(`p` is not random), (ii) exchangeability is replaced by the average over the rows, (iii) there is
+only one size. New model-independent ingredients:
+- `ForMathlib/LinearAlgebra/Matrix/BorderedResolvent.lean` (`|tr (B-z)⁻¹ - tr (A-z)⁻¹| ≤ 1/η`;
+  the corner formula moved here from `CavityMethod.lean`);
+- `Matrix.inv_fromBlocks_replicate`, `Matrix.trace_inv_fromBlocks_replicate`;
+- `ProbabilityTheory.integral_norm_sq_quadForm_sub_trace_le_pi` (complex coefficients; two
+  callers, so the split into real and imaginary parts moved out of `CavityMethod.lean`);
+- `MeasureTheory.measurePreserving_pi_comp_prod_compl` (split a product measure along an
+  injection of the index);
+- `Matrix.measurable_nonsing_inv` (moved from `NTK.measurable_matrix_nonsing_inv`, real
+  matrices only, and generalized to second-countable topological fields; callers migrated);
+- `Matrix.IsHermitian.le_im_add_ofReal_mul_trace_inv`.
+
+Duplicates found on the way: `measurePreserving_pi_comp_injective` (`Constructions/Pi.lean`) was a
+second proof of `Measure.map_pi_comp_injective` and is now derived from it;
+`measurePreserving_pi_comp_injective_of_ne` (`PiCompInjective.lean`) is the heterogeneous version.
+
+Hypothesis audit. Kept: `E y⁴ ≤ 3 + κ` off the diagonal (the variance identity; a truncation
+argument would be needed to drop it); a bounded second moment on the diagonal (no mean
+assumption); `Nonempty ι` for the normalised trace (`N⁻¹` with `N = 0`); `σ ≥ 0` is not assumed
+in the row estimate (it appears as `|σ|`). The variance hypothesis `Var = 1` off the diagonal
+is now a variance profile (`ResolventRow.lean`, used for Wishart matrices).
+
+Open, not required by Section 3.3:
+- (done 2026-12-16, `StieltjesContinuity.lean`) weak convergence of the empirical spectral measures;
+- complex Hermitian Wigner matrices need the variance of a sesquilinear form in complex
+  coordinates;
+- the two real-valued `E[1/X]` estimates were checked against `integral_norm_inv_sub_inv_le` and
+  left alone: `SmallDenominator` has denominators that are not bounded below, and
+  `RandomWeightedSum` bounds a mean *square* difference, a different estimate.
+
+Also done: `NTK.integral_traceForm_gaussianInit` is now an instance of
+`ProbabilityTheory.integral_quadForm_eq_trace_pi` (mean of a quadratic form in independent
+coordinates; it replaces an inline proof in `integral_quadForm_sq_stdGaussian` too).
+
+## Chapter 3, Section 3.4 (Exercise 3.1, Wishart matrices): done (2026-12-16)
+
+Lean, without `sorry`; blueprint subsection 3.4 and `rem:inference-zk:wishart-comparison`.
+
+- `ForMathlib/Probability/Distributions/MarchenkoPastur.lean`: the law for every `α > 0` (atom
+  included), its Stieltjes transform, the value at `λ < 0` of item 1, inversion at every `x ≠ 0`,
+  and stability of the self-consistent equation.
+- `ForMathlib/Probability/RandomMatrix/ResolventRow.lean`: the row estimate for a variance profile.
+  Wigner is the constant profile, Wishart the block profile of the linearization.
+- `ForMathlib/Probability/RandomMatrix/MarchenkoPasturConvergence.lean`: universality (independent
+  entries, fourth moment `≤ 3 + κ`, no common law) and weak convergence in mean.
+- `ForMathlib/MeasureTheory/Measure/StieltjesContinuity.lean`: random probability measures on `ℝ`,
+  test functions with values in a Banach space.
+- `ForMathlib/Probability/Moments/GaussianQuadraticExp.lean`: `E exp (-½ gᵀBg) = (√det (1 + B))⁻¹`,
+  the disorder average of the replica computation.
+- `SpinGlasses/WignerMatrix/ReplicaSymmetricWishart.lean`: ansatz, saddle point, envelope.
+
+Unified with existing code: the Wigner and Wishart saddle point derivatives are the three lemmas of
+`SphericalEnvelope.lean`; the semicircle row estimate is the constant-profile case of
+`ResolventRow.lean`; `norm_trace_inv_fromBlocks_sub_le` is replaced by the weighted
+`norm_sum_mul_inv_apply_sub_le`. The files of Section 3.3 and the semicircle law moved to
+`ForMathlib` (they are model-independent).
+
+Not formalized: the simulations of items 3 and 4.
+
+Kept, with the reason:
+- Complex Hermitian Wigner or Wishart matrices, and a deterministic shift: no caller.
+- Almost sure convergence of the spectral measures: the notes assume self-averaging; the statements
+  are in mean, and a concentration step would be needed.
+- The fourth-moment bound: removing it needs truncation.
+- A general variance profile in the Marchenko--Pastur convergence theorem (vector self-consistent
+  equation): the row estimate already allows it; no caller for the limit.
+
+## Generalization round for Sections 1.3 and 3.1--3.4 (2026-12-16)
+
+Duplicate searches: Octo (`mathlib`, `repo:anhhuyalex/LML`) for the second-order chain rule, envelope
+theorems, Legendre derivatives, Gaussian determinant integrals, weak convergence criteria, block
+inverses, `Sym2` matrices and resolvent transforms. Found: Mathlib has the second-order chain rule
+for one scalar field (`iteratedDeriv_vcomp_two`); LML has envelope theorems for unique maximizers
+and saddle points (`UniqueMaximizerEnvelope`, `SaddleEnvelope`) but none for stationary points.
+
+Done (all build):
+- [x] G1. `integral_norm_cavity_resolvent_sub_le` takes a column profile `a_i = σ_i x_i`;
+  `integral_norm_resolvent_apply_sub_le` integrates it over the other entries. Also
+  `im_sum_mul_inv_apply_nonneg`, `le_norm_neg_sub_sum_mul_inv_apply`, `norm_inv_sub_inv_le_of_le`.
+- [x] G2. `VagueConvergence.lean`: no loss of mass, on second countable locally compact spaces,
+  random and deterministic.
+- [x] G3. `ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform`.
+- [x] G4. `tendsto_im_resolventTransform_of_notMem_support`, `resolventTransform_add_measure`.
+- [x] G5. Gaussian integrals with a linear term: Lebesgue, standard Gaussian with `1 + B` positive
+  definite, and `multivariateGaussian 0 S`. The `B = 0`-linear-term wrapper was removed.
+- [x] G6. `hasDerivAt_deriv_comp_path` (`SecondDerivativeAlongPath.lean`); it replaces the
+  critical-point lemma.
+- [x] G7. `hasFDerivAt_sub_bilinear_of_stationary` (`StationaryEnvelope.lean`).
+- [x] G8. Any finite index types along any filter (countably generated for the weak limits).
+- [x] G9. `integral_sqrt_sq_sub_sq_smul`, for every real radius; the area formula lost `0 < r`.
+- [x] G10. `LinearMap.IsSymmetric.im_mul_inner_sub_smul_self`.
+- [x] G11. Wrapper removed; `isHermitian_of_sym2` takes any self-adjoint values.
+- [x] G12. Stronger than planned: `Matrix.IsHermitian.measurable_eigenvalues`, over any `RCLike`
+  field, from `measurable_apply_of_antitone_of_measurable_card` (`OrderStatistic.lean`).
+
+Kept, with the reason:
+- Removing a finite set of rows from a weighted resolvent trace (bound `c |s| / Im z`): no caller.
+- Complex Hermitian entries: needs the variance of a sesquilinear form, a new identity; no caller.
+- Continuity theorem for sub-probability limits (vague convergence), or from a set of `z` with an
+  accumulation point: no caller, and the second needs Vitali's theorem, which Mathlib lacks.
+- Steepest descent in several variables: there is no multivariate Laplace method with a sharp
+  constant to build on.
+- Marchenko--Pastur for entries of variance `σ²` (a dilation of the law): no caller.
+
+## Hypothesis audit against the source text (2026-12-16)
+
+Scope: the statements added since commit `ad7ab984` (chapters 1--3 of the notes). Question: does a
+Lean statement assume something the notes do not, or derive?
+
+Changed:
+
+- [x] `replicaSymmetric_functional_stationary_iff`, `replicaSymmetric_wishart_stationary_iff`:
+      assumed `q ≠ 0`, which the notes derive (`q̂ = 1/q`, then the quadratic). They now assume
+      `q̂ ≠ 0`, the domain of `log q̂`.
+- [x] `hasDerivAt_extremum_stieltjes_root`: assumed `λ < -2` and one root. Now both roots and
+      `|λ| > 2`, as the notes write `q±`.
+- [x] `hasDerivAt_extremum_marchenkoPastur_root`: assumed `α > 0`, `λ < 0` and one root. Now both
+      roots, `α ≠ 0`, `λ ≠ 0`, `(λ - α - 1)² > 4α`.
+- [x] The four large-`N` theorems (Stieltjes transform and spectral measure, Wigner and Wishart)
+      assumed every matrix nonempty. This follows eventually from `N → ∞` (Wigner) and
+      `M/N → α > 0` (Wishart), so it is no longer assumed.
+
+Derived in Lean, not assumed (the notes assume or expect them): self-averaging of the Stieltjes
+transform; off-diagonal resolvent entries being small; identical distribution of the diagonal
+entries of the resolvent; convergence of the recursion `S_{N+1} = -1/(λ + S_N)`.
+
+Kept, with the reason:
+
+- Fourth moment `≤ 3 + κ`. The notes treat Gaussian entries (`κ = 0`); no common law is assumed.
+  Removing the fourth moment needs a truncation argument.
+- `κ ≥ 0`. The bound `(2 + κ) ∑ |Cᵢⱼ|²` is false for `κ < 0`; a larger `κ` can always be taken.
+- Diagonal entries: second moment `≤ τ` and no mean assumption (the notes' diagonal has variance 2).
+- Independent entries, as in the notes (i.i.d.).
+- `Nonempty` in the finite-`N` bounds (`N ≥ 1`).
+- Separation from the maximum (`hsep`) in the Laplace and steepest descent asymptotics on a general
+  set: on an unbounded set a unique maximiser is not enough. On a compact interval it is derived
+  (`tendsto_intervalIntegral_exp_mul_div_sqrt_atTop`).
+- Interior maximiser: Exercise 1.2 of the notes allows an endpoint, where its formula is false
+  (blueprint `rem:inference-zk:laplace-endpoint`).
+- Constant phase along the path in the steepest descent theorem: it is what "steepest descent path"
+  means in Exercise 1.3.
+- `λ < 0` in `resolventTransform_marchenkoPastur_of_neg`: the sign of the square root depends on the
+  side of the spectrum.
+- The general envelope lemmas assume a differentiable branch; the Wigner and Wishart theorems derive
+  it from the explicit roots.
+
+## Chapter 4, Section 4.1 (the root of all cavity arguments): plan (2026-12-16)
+
+Source: notes lines 1908--1957. Content: the random field Ising model on a graph, and the
+magnetization of one new spin connected to `N` isolated spins, equation (4.1).
+
+- [x] C1. General star: `MeasureTheory.map_fst_tilted_prod_pi` (dependent leaf spaces,
+      sigma-finite base measures, only exponential integrability). `integral_pi_tilted_prod_sum`
+      now uses it. This is the belief propagation update; Sections 4.2 and 5.2 will use it.
+- [x] C2. Spins: `SpinGlasses.map_fst_tilted_star_units`, `integral_fst_tilted_star_units`, for
+      arbitrary neighbour laws. Helpers: `integral_exp_mul_of_eq_one_or_neg_one` (any random
+      sign on a probability space), `Real.log_one_add_eq_log_one_sub_sq_div_two_add_artanh`,
+      `Real.artanh_neg_eq_neg_artanh`.
+- [x] C3. (4.1) with edge dependent couplings: `SpinGlasses.integral_fst_count_tilted_star`.
+- [x] C4. Blueprint section 4.1 and errata for two misprints: `(1+S m)/2` is missing a factor `2`
+      in the denominator, and `m0 = (X+ - X-)/(X+ X-)` should have `X+ + X-` below.
+- [x] C5. Duplicate: `decoupled_gibbs_spin_eq` now follows from `Measure.pi_tilted`; its two
+      private-purpose sum lemmas (`decoupled_partition_function_eq_mul_erase`,
+      `decoupled_sum_spin_mul_exp_eq`) had no other caller and were removed.
+- [x] C6. Duplicate: `neZero_measure_pi` (constant family) against the dependent version proved
+      inside C1. Replace both by one `NeZero (Measure.pi ..)` instance.
+
+Kept, with reasons:
+
+- The graph Hamiltonian of the chapter opening has no Lean definition: Section 4.1 only uses
+  the star, and a definition would be a wrapper. Revisit when 4.2 needs general graphs.
+- Spins are `ℤˣ` valued in C2 and C3 because the `artanh` form of the message is special to two
+  values; the general alphabet statement is C1.
+- `integral_pi_tilted_prod_sum` keeps one leaf space type and bounded potentials: its callers
+  need no more.
+
+## The large-N replica exponent for Wishart matrices: done (2026-12-16)
+
+Asked for on 2026-12-16. Lean, without `sorry`; blueprint `thm:inference-zk:wishart-exponent` and the
+table in `rem:inference-zk:wishart-comparison`.
+
+- [x] `ProbabilityTheory.tendsto_log_integral_det_rpow_wishart`: for `lambda < 0`, `M/N -> alpha` and
+      every real `t` (not only whole replica numbers),
+      `(1/M) log E det(A - lambda)^(-t/2) -> (t/2) (1 + log q + lambda q - log(1 + alpha q)/alpha)`.
+- [x] `ProbabilityTheory.tendsto_integral_log_det_wishart`: the quenched limit of
+      `(1/M) E log det(A - lambda)`, for any independent standardised entries with four moments.
+      This is what the `n -> 0` step computes.
+- [x] Reusable pieces: `ProbabilityTheory.integral_log_add_marchenkoPastur` (logarithmic potential
+      of the law), `Matrix.PosDef.log_det_sub_log_det_le`,
+      `Matrix.lipschitzWith_log_det_smul_one_add_gram`, `LipschitzWith.of_sub_le_mul_norm_add_mul_sq`,
+      `ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le`.
+
+Route: the spectral measures converge (already proved), the logarithm is truncated using
+`E tr A = M`, and `log det` concentrates because it is Lipschitz. No integral over overlap matrices
+is analysed, so the saddle point *method* and concentration of the overlaps at `q 1` remain
+unproved. There is no annealed analogue for the Wigner matrix: the expectation is infinite.
+
+Kept, with reasons: the concentration step needs Gaussian entries (the tool is Gaussian
+concentration); `lambda < 0` is needed for `A - lambda` to be positive definite.
+
+## Chapter 4, Sections 4.2 and 4.2.1 (trees, belief propagation): plan (2026-12-16)
+
+Source: notes lines 1959--2077. Section 4.3 is out of scope.
+
+- [ ] D1. Lemmas on iterated marginals: `DependsOn.lmarginal`, factorization over disjoint blocks
+      (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, written, not built).
+- [ ] D2. Branches of a tree and finite convergence of message passing
+      (`ForMathlib/Combinatorics/SimpleGraph/Branch.lean`, written, not built).
+- [ ] D3. Pairwise models on a tree: the messages are the partial partition functions (4.4), (4.5),
+      vertex and edge marginals, normalized belief propagation (4.6)--(4.9), `Z` through
+      `z_i` and `z_ij` (Bethe free energy), the factorization of the measure.
+- [ ] D4. Ising model: (4.2) and (4.3), reusing `StarCavity.lean`.
+- [ ] D5. Zero field: nonzero fixed point of `m = tanh((c - 1) artanh(m tanh beta J))` if and only if
+      `(c - 1) tanh beta J > 1`, and the values of `beta_BP` for `c = 2 d`.
+- [ ] D6. Blueprint section 4.2 and errata (`d = 2 c` should read `c = 2 d`).
+- [x] D7. Duplicates found on the way (both done, verified by a full build):
+      `neZero_measure_pi` replaced by the instance `Measure.pi.instNeZero` (C6); the two special
+      cases of the disjoint-block product theorem removed in favour of
+      `integral_pi_prod_of_disjoint_supports`.
+
+Not formalized, as the notes give no proof: the lattice values of `beta`, that `beta_BP` bounds the
+transition from above on every graph, the loopy belief propagation claims, the variational
+parametrization and the zero temperature ground state. Factor graphs belong to Section 5.2.

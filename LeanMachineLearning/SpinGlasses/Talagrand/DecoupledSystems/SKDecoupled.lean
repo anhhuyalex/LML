@@ -8,6 +8,8 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
@@ -32,8 +34,6 @@ in closed form to hyperbolic functions.
 
 * `SpinGlasses.decoupled_partition_function_eq`:
   $Z_0 = 2^N \prod_{i \in \iota} \cosh(Y_i)$ (Eq. 1.32).
-* `SpinGlasses.decoupled_sum_spin_mul_exp_eq`:
-  single-spin weighted sum factors into $2 \sinh(Y_j) \prod_{i \ne j} (2 \cosh(Y_i))$.
 * `SpinGlasses.decoupled_gibbs_spin_eq`:
   local marginal magnetization $\langle \sigma_j \rangle_0 = \tanh(Y_j)$ (Eq. 1.36).
 * `SpinGlasses.decoupled_gibbs_replica_two_eq`:
@@ -88,75 +88,24 @@ theorem decoupled_partition_function_eq [DecidableEq ι] (Y : ι → ℝ) :
   rw [SpinGlasses.sum_exp_sum_units_mul_eq_prod, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ]
 
-/-- Decoupled partition function expressed as a product over `univ.erase j` and coordinate `j`. -/
-theorem decoupled_partition_function_eq_mul_erase [DecidableEq ι] (Y : ι → ℝ) (j : ι) :
-    ∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * Y i) =
-      (2 * Real.cosh (Y j)) * ∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i)) := by
-  simp_rw [Real.exp_sum]
-  rw [hypercube_sum_prod_erase_eq_prod_add (fun i s => Real.exp (((s : ℤ) : ℝ) * Y i)) j]
-  simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
-    Real.cosh_eq]
-  congr 1 <;> [ring; exact Finset.prod_congr rfl fun i _ => by ring]
-
-/-- **Decoupled Single-Spin Weighted Sum:**
-`∑ σ, σ j * exp(∑ i, σ i * Y i) = 2 sinh(Y j) * ∏_{i ≠ j} (2 cosh(Y i))`. -/
-theorem decoupled_sum_spin_mul_exp_eq [DecidableEq ι] (Y : ι → ℝ) (j : ι) :
-    ∑ σ : ι → ℤˣ, ((σ j : ℤ) : ℝ) * Real.exp (∑ i, ((σ i : ℤ) : ℝ) * Y i) =
-      (2 * Real.sinh (Y j)) * ∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i)) := by
-  let a : ι → ℤˣ → ℝ := fun i s =>
-    if i = j then ((s : ℤ) : ℝ) * Real.exp (((s : ℤ) : ℝ) * Y i)
-    else Real.exp (((s : ℤ) : ℝ) * Y i)
-  have h_prod (σ : ι → ℤˣ) : ((σ j : ℤ) : ℝ) * Real.exp (∑ i, ((σ i : ℤ) : ℝ) * Y i) =
-      ∏ i, a i (σ i) := by
-    rw [Real.exp_sum, ← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j),
-      ← Finset.mul_prod_erase Finset.univ (fun i => a i (σ i)) (Finset.mem_univ j)]
-    rw [← mul_assoc]
-    congr 1
-    · simp [a]
-    · exact Finset.prod_congr rfl fun i hi => by simp [a, Finset.ne_of_mem_erase hi]
-  simp_rw [h_prod]
-  rw [hypercube_sum_prod_erase_eq_prod_add a j]
-  congr 1
-  · simp [a, Real.sinh_eq]
-    ring
-  · refine Finset.prod_congr rfl fun i hi => ?_
-    simp [a, Finset.ne_of_mem_erase hi, Real.cosh_eq]
-    ring
-
 /-- **Decoupled Local Marginal Magnetization (Eq. 1.36):**
-The Gibbs average of spin `σ j` in the decoupled model is `tanh(Y j)`. -/
+The Gibbs average of spin `σ j` in the decoupled model is `tanh(Y j)`: the Gibbs law is the
+product of the single spin laws (`Measure.pi_tilted`), so this is the mean of one spin. -/
 theorem decoupled_gibbs_spin_eq (Y : ι → ℝ) (j : ι) :
     ∫ σ : ι → ℤˣ, ((σ j : ℤ) : ℝ)
       ∂(Measure.count.tilted fun σ => ∑ i, ((σ i : ℤ) : ℝ) * Y i) =
         Real.tanh (Y j) := by
-  classical
-  rw [integral_count_tilted]
-  have h_num : (∑ a : ι → ℤˣ, Real.exp (∑ i, ((a i : ℤ) : ℝ) * Y i) * ((a j : ℤ) : ℝ)) =
-      (2 * Real.sinh (Y j)) * ∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i)) := by
-    have := decoupled_sum_spin_mul_exp_eq Y j
-    simpa [mul_comm] using this
-  have h_denom : (∑ b : ι → ℤˣ, Real.exp (∑ i, ((b i : ℤ) : ℝ) * Y i)) =
-      (2 * Real.cosh (Y j)) * ∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i)) :=
-    decoupled_partition_function_eq_mul_erase Y j
-  have h_pos : 0 < ∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i)) := by
-    apply Finset.prod_pos
-    intro i _hi
-    positivity
-  have h_prod_ne : (∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i))) ≠ 0 :=
-    ne_of_gt h_pos
-  have h_sum_div : (∑ a : ι → ℤˣ, Real.exp (∑ i, ((a i : ℤ) : ℝ) * Y i) /
-      (∑ b : ι → ℤˣ, Real.exp (∑ i, ((b i : ℤ) : ℝ) * Y i)) * ((a j : ℤ) : ℝ)) =
-      (∑ a : ι → ℤˣ, Real.exp (∑ i, ((a i : ℤ) : ℝ) * Y i) * ((a j : ℤ) : ℝ)) /
-        (∑ b : ι → ℤˣ, Real.exp (∑ i, ((b i : ℤ) : ℝ) * Y i)) := by
-    simp_rw [div_mul_eq_mul_div]
-    rw [Finset.sum_div]
-  rw [h_sum_div, h_num, h_denom]
-  have h_cancel : ((2 * Real.sinh (Y j)) * ∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i))) /
-      ((2 * Real.cosh (Y j)) * ∏ i ∈ Finset.univ.erase j, (2 * Real.cosh (Y i))) =
-      (2 * Real.sinh (Y j)) / (2 * Real.cosh (Y j)) := by
-    rw [mul_div_mul_right _ _ h_prod_ne]
-  rw [h_cancel, mul_div_mul_left (Real.sinh (Y j)) (Real.cosh (Y j)) (by norm_num)]
-  exact (Real.tanh_eq_sinh_div_cosh (Y j)).symm
+  have (i : ι) : IsProbabilityMeasure
+      (Measure.count.tilted fun s : ℤˣ => ((s : ℤ) : ℝ) * Y i) :=
+    isProbabilityMeasure_tilted Integrable.of_finite
+  have h := Measure.pi_tilted (fun _ : ι => (Measure.count : Measure ℤˣ))
+    (fun i s => ((s : ℤ) : ℝ) * Y i)
+  rw [Measure.pi_count] at h
+  rw [← h, ← integral_count_tilted_units_int_eq_tanh,
+    ← (measurePreserving_eval (fun i : ι =>
+      Measure.count.tilted fun s : ℤˣ => ((s : ℤ) : ℝ) * Y i) j).map_eq,
+    integral_map (measurable_pi_apply j).aemeasurable
+      (measurable_of_countable fun s : ℤˣ => ((s : ℤ) : ℝ)).aestronglyMeasurable]
 
 /-- **Decoupled Two-Replica Local Correlation:**
 For two independent replicas under the decoupled Gibbs measure,

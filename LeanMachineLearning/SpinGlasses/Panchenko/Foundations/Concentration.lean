@@ -80,7 +80,6 @@ theorem mixedPSpin_free_energy_hasSubgaussianMGF :
   have hξ : 0 ≤ ∑' p, β p ^ 2 := tsum_nonneg fun _ => sq_nonneg _
   have hc : 0 ≤ 2 * (∑' p, β p ^ 2) / Fintype.card ι := by positivity
   have key := (hasSubgaussianMGF_log_sum_exp (mixedPSpin_hasGaussianLaw v H hH hβ0 hβ hv)
-    (mixedPSpin_measurable v H hH) (fun s => integral_mixedPSpin_eq_zero v H hH hβ0 hβ (hv s))
     (v := Fintype.card ι * ∑' p, β p ^ 2)
     (fun s => integral_mixedPSpin_sq_le v H hH hβ0 hβ (hv s)) (fun _ => 0)).const_mul
     (Fintype.card ι : ℝ)⁻¹

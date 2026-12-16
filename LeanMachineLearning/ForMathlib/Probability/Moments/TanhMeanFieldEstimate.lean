@@ -64,7 +64,8 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
     {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (hX : MemLp X 2 ν) :
     ∫ ω, |X ω - ∫ x, X x ∂ν| ∂ν ≤ √(Var[X; ν]) := by
   rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
-  exact Real.le_sqrt_of_sq_le (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)))
+  exact Real.le_sqrt_of_sq_le
+    (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
 
 /-- **Mean-field estimate** (Krzakala--Zdeborová, Appendix 1.C, Theorem 5). For a measurable random
 variable `X` with `|X| ≤ R` almost surely (hence square integrable) and real `β`, `h`,

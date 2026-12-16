@@ -70,30 +70,20 @@ section Limit
 variable {X : Type*} [MeasurableSpace X] (ν : Measure X) [IsProbabilityMeasure ν]
   {τ : X × X × X × X → ℝ}
 
-/-- The two cell indices `(inl i, inr (l, i))` of the Aldous–Hoover noise family are distinct,
-and the pairs for distinct `i` are disjoint. -/
-private theorem aldousHooverBlock_two (l : ℕ) :
-    (∀ i : ℕ, Function.Injective (![Sum.inl i, Sum.inr (l, i)] : Fin 2 → ℕ ⊕ ℕ × ℕ)) ∧
-      ∀ i j : ℕ, i ≠ j → Disjoint
-        (Set.range (![Sum.inl i, Sum.inr (l, i)] : Fin 2 → ℕ ⊕ ℕ × ℕ))
-        (Set.range (![Sum.inl j, Sum.inr (l, j)] : Fin 2 → ℕ ⊕ ℕ × ℕ)) :=
-  ⟨fun i x y hxy => by fin_cases x <;> fin_cases y <;> simp_all, fun i j hij => by
-    rw [Set.disjoint_left]
-    rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
-    fin_cases x <;> fin_cases y <;> simp_all⟩
-
-/-- The three cell indices `(inl i, inr (l, i), inr (l', i))` for `l ≠ l'` are distinct, and the
-triples for distinct `i` are disjoint. -/
-private theorem aldousHooverBlock_three {l l' : ℕ} (hll' : l ≠ l') :
+/-- For distinct rows `r 0, …, r (k - 1)`, the noise variables that enter column `i` of the
+Aldous–Hoover array, the index `inl i` of the column and the cells `inr (r j, i)`, are distinct, and
+the blocks of different columns are disjoint. -/
+private theorem aldousHooverBlock {k : ℕ} {r : Fin k → ℕ} (hr : Function.Injective r) :
     (∀ i : ℕ, Function.Injective
-      (![Sum.inl i, Sum.inr (l, i), Sum.inr (l', i)] : Fin 3 → ℕ ⊕ ℕ × ℕ)) ∧
-      ∀ i j : ℕ, i ≠ j → Disjoint
-        (Set.range (![Sum.inl i, Sum.inr (l, i), Sum.inr (l', i)] : Fin 3 → ℕ ⊕ ℕ × ℕ))
-        (Set.range (![Sum.inl j, Sum.inr (l, j), Sum.inr (l', j)] : Fin 3 → ℕ ⊕ ℕ × ℕ)) :=
-  ⟨fun i x y hxy => by fin_cases x <;> fin_cases y <;> simp_all, fun i j hij => by
-    rw [Set.disjoint_left]
-    rintro _ ⟨x, rfl⟩ ⟨y, hy⟩
-    fin_cases x <;> fin_cases y <;> simp_all⟩
+      (Fin.cons (Sum.inl i) fun j => Sum.inr (r j, i) : Fin (k + 1) → ℕ ⊕ ℕ × ℕ)) ∧
+      ∀ i i' : ℕ, i ≠ i' → Disjoint
+        (Set.range (Fin.cons (Sum.inl i) fun j => Sum.inr (r j, i) : Fin (k + 1) → ℕ ⊕ ℕ × ℕ))
+        (Set.range
+          (Fin.cons (Sum.inl i') fun j => Sum.inr (r j, i') : Fin (k + 1) → ℕ ⊕ ℕ × ℕ)) := by
+  refine ⟨fun i => Fin.cons_injective_iff.2 ⟨by simp, fun j j' h => hr (by simpa using h)⟩,
+    fun i i' h => ?_⟩
+  rw [Fin.range_cons, Fin.range_cons, Set.disjoint_left]
+  rintro x (rfl | ⟨j, rfl⟩) (hx | ⟨j', hx⟩) <;> simp_all
 
 /-- The map `(w, u) ↦ (w, u_l)` preserves the product measures. -/
 private theorem measurePreserving_prodMk_eval (l : ℕ) :
@@ -125,7 +115,8 @@ theorem ae_tendsto_mean_aldousHoover_offDiag (hτ : Measurable τ)
           τ (m.1.1, m.1.2 l, m.2 (Sum.inl i), m.2 (Sum.inr (l, i))) *
             τ (m.1.1, m.1.2 l', m.2 (Sum.inl i), m.2 (Sum.inr (l', i)))) atTop
         (𝓝 (∫ v, (∫ x, τ (m.1.1, m.1.2 l, v, x) ∂ν) * ∫ x, τ (m.1.1, m.1.2 l', v, x) ∂ν ∂ν)) := by
-  obtain ⟨hf, hdisj⟩ := aldousHooverBlock_three hll'
+  obtain ⟨hf, hdisj⟩ := aldousHooverBlock (r := ![l, l']) (by
+    intro x y hxy; fin_cases x <;> fin_cases y <;> simp_all [eq_comm])
   -- the product of the two entries as a function of the three noise variables
   let G : X × (ℕ → X) → X × X × X → ℝ := fun a p =>
     τ (a.1, a.2 l, p.1, p.2.1) * τ (a.1, a.2 l', p.1, p.2.2)
@@ -148,7 +139,8 @@ theorem ae_tendsto_mean_aldousHoover_offDiag (hτ : Measurable τ)
       (z.1, z.2 0, z.2 1, z.2 2) by fun_prop))
     (hG.mono fun a ha => ha.1)
   filter_upwards [hlim, Measure.quasiMeasurePreserving_fst.ae hG] with m hm hm'
-  simpa [G, hm'.2] using hm
+  rw [hm'.2] at hm
+  exact hm
 
 /-- **Diagonal empirical covariance of an Aldous–Hoover array.**  Almost surely
 `n⁻¹ ∑_{i<n} τ (w, u_l, v_i, x_{l, i})²` converges to `∫∫ τ (w, u_l, v, x)² dx dv`. -/
@@ -161,7 +153,7 @@ theorem ae_tendsto_mean_aldousHoover_diag (hτ : Measurable τ)
           τ (m.1.1, m.1.2 l, m.2 (Sum.inl i), m.2 (Sum.inr (l, i))) *
             τ (m.1.1, m.1.2 l, m.2 (Sum.inl i), m.2 (Sum.inr (l, i)))) atTop
         (𝓝 (∫ z : X × X, τ (m.1.1, m.1.2 l, z.1, z.2) ^ 2 ∂(ν.prod ν))) := by
-  obtain ⟨hf, hdisj⟩ := aldousHooverBlock_two l
+  obtain ⟨hf, hdisj⟩ := aldousHooverBlock (Function.injective_of_subsingleton ![l])
   let G : X × (ℕ → X) → X × X → ℝ := fun a p => τ (a.1, a.2 l, p.1, p.2) ^ 2
   have hGm : Measurable (Function.uncurry G) := (hτ.comp (by fun_prop)).pow_const 2
   have hmp2 := measurePreserving_finTwoArrow ν
@@ -279,9 +271,9 @@ theorem ae_integrable_section_of_ae_exists_tendsto (hτ : Measurable τ)
     have hmp2 := measurePreserving_finTwoArrow ν
     have hΦnot : ¬ Integrable (fun y : Fin 2 → X => G (y 0, y 1)) (Measure.pi fun _ => ν) :=
       fun hi => hnot ((hmp2.integrable_comp (g := G) hGm.aestronglyMeasurable).1 hi)
-    obtain ⟨hf, hdisj⟩ := aldousHooverBlock_two 0
+    obtain ⟨hf, hdisj⟩ := aldousHooverBlock (Function.injective_of_subsingleton ![0])
     have hNN := ae_tendsto_atTop_mean_infinitePi_blocks ν (J := ℕ ⊕ ℕ × ℕ) (F := Fin 2)
-      (f := fun i => ![Sum.inl i, Sum.inr (0, i)]) hf hdisj (Φ := fun y => G (y 0, y 1))
+      hf hdisj (Φ := fun y => G (y 0, y 1))
       (hGm.comp (by fun_prop)) (fun y => sq_nonneg _) hΦnot
     obtain ⟨z, ⟨c, hc⟩, hz⟩ := (ha.and hNN).exists
     refine not_tendsto_nhds_of_tendsto_atTop ?_ c hc

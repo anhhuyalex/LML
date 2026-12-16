@@ -125,16 +125,9 @@ theorem hasDerivAt_integral_cavity_outer
       measurable_integral_pi_count_tilted (hEm t) fun _ => measurable_const
     refine (stronglyMeasurable_const.mul ?_).aestronglyMeasurable
     exact hm.stronglyMeasurable.integral_prod_right'
-  have hFi : Integrable (F t) P₀ := by
-    refine Integrable.of_bound (hFm t) M (ae_of_all _ fun η => ?_)
-    rw [Real.norm_eq_abs]
-    dsimp [F]
-    simpa only [Real.norm_eq_abs, P, probReal_univ, mul_one] using
-      norm_integral_le_of_norm_le_const (μ := P) (f := fun ω =>
-      ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E t η ω)))
-      (C := M) (ae_of_all _ fun ω => by
-        simpa only [Real.norm_eq_abs] using abs_integral_pi_count_tilted_le _ hf)
+  have hFi : Integrable (F t) P₀ :=
+    integrable_integral_of_bound (κ := fun _ => P) (hFm t) M (ae_of_all _ fun _ =>
+      ae_of_all _ fun _ => abs_integral_pi_count_tilted_le _ hf)
   have hderiv : ∀ η s, HasDerivAt (fun u => F u η) (D s η) s := by
     intro η s
     simpa only [F, D, E, U, P, Fintype.card_fin] using

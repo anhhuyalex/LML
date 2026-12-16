@@ -154,8 +154,7 @@ theorem fixedPoint_lower_bound {β h q : ℝ} (hβ : 4 * β ^ 2 ≤ 1)
     nlinarith [sq_nonneg β, hq.2]
   have hJ : (∫ z : ℝ, Real.tanh (s * z + h) ∂(gaussianReal 0 1)) ^ 2 ≤ q := by
     rw [← hfix]
-    exact sq_integral_le_integral_sq (by fun_prop)
-      (integrable_tanh_sq_affine s h)
+    exact sq_integral_le_integral_sq (integrable_tanh_sq_affine s h)
   rcases lt_or_gt_of_ne hh with hneg | hpos
   · -- `h < 0`: reflect `z ↦ -z` and `h ↦ -h`
     have h' : 0 < -h := by linarith

@@ -14,9 +14,9 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 # Integrability of the integral of a bounded function against random probability measures
 
 If `κ ω` is a probability measure for every `ω` and `|f ω x| ≤ C`, the function
-`ω ↦ ∫ f ω x d(κ ω)(x)` is bounded by the same constant, so it is integrable against a finite measure
-as soon as it is a.e. strongly measurable. This is the bounded-observable step for Gibbs or replica
-averages, where `κ ω` is a random Gibbs measure or a power of one.
+`ω ↦ ∫ f ω x d(κ ω)(x)` is bounded by the same constant, so it is integrable against a finite
+measure as soon as it is a.e. strongly measurable. This is the bounded-observable step for Gibbs or
+replica averages, where `κ ω` is a random Gibbs measure or a power of one.
 -/
 
 @[expose] public section

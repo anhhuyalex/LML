@@ -186,7 +186,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_dominated
   let J := fun (r : ℝ) (ω : Ω) (σ : R → α) => ∑ i, E r ω (σ i)
   let J' := fun (r : ℝ) (ω : Ω) (σ : R → α) => ∑ i, E' r ω (σ i)
   let b' := fun σ : R → α => ∑ i, b (σ i)
-  have : NeZero (Measure.pi fun _ : R => μ) := neZero_measure_pi μ
   have hmJ (r : ℝ) (hr : r ∈ s) : Measurable fun p : Ω × (R → α) => J r p.1 p.2 := by
     refine Finset.measurable_sum _ fun i _ => ?_
     simpa only [Function.comp_def] using (hE r hr).comp
@@ -366,7 +365,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_moving_of_dominated
         ((∫ σ, Ψ t ω σ * (∑ i, E' t ω (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t ω))) -
           (∫ σ, Ψ t ω σ ∂(Measure.pi fun _ : R => μ.tilted (E t ω))) *
             ∫ σ, (∑ i, E' t ω (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t ω)))) ∂P) t := by
-  have : NeZero (Measure.pi fun _ : R => μ) := neZero_measure_pi μ
   have hres := hasDerivAt_integral_integral_tilted_moving_of_dominated (P := P)
     (μ := Measure.pi fun _ : R => μ) (E := fun r ω σ => ∑ i, E r ω (σ i))
     (E' := fun r ω σ => ∑ i, E' r ω (σ i)) (A := fun ω => (Fintype.card R : ℝ) * A ω)

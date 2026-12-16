@@ -190,6 +190,44 @@ theorem integral_add_sum_negMulLog_le_log_sum_exp (Q : Measure α) [IsProbabilit
     (absolutelyContinuous_count Q) .of_finite .of_finite .of_finite
   rwa [integral_llr_count, sub_neg_eq_add, integral_count] at h
 
+/-- **Dual representation of the Shannon entropy** on a finite space: it is the infimum over
+energies `y` of `∫ y dQ + log ∑ₐ exp (-y a)`. The infimum is attained at `y = -log Q{·}` when `Q`
+charges every point, and only approached on the boundary of the simplex otherwise. -/
+theorem sum_negMulLog_real_singleton_eq_iInf (Q : Measure α) [IsProbabilityMeasure Q] :
+    ∑ a, negMulLog (Q.real {a}) = ⨅ y : α → ℝ, (∫ a, y a ∂Q + log (∑ a, exp (-y a))) := by
+  classical
+  have hle : ∀ y : α → ℝ,
+      ∑ a, negMulLog (Q.real {a}) ≤ ∫ a, y a ∂Q + log (∑ a, exp (-y a)) := fun y => by
+    have := integral_add_sum_negMulLog_le_log_sum_exp Q fun a => -y a
+    rw [integral_neg] at this
+    linarith
+  refine le_antisymm (le_ciInf hle) (le_of_forall_pos_le_add fun ε hε => ?_)
+  obtain ⟨M, hM⟩ : ∃ M : ℝ, Fintype.card α * exp (-M) ≤ ε := by
+    have h := tendsto_exp_neg_atTop_nhds_zero.const_mul (Fintype.card α : ℝ)
+    rw [mul_zero] at h
+    exact (h.eventually (ge_mem_nhds hε)).exists
+  -- the energy `-log Q{a}`, with a large value `M` off the support
+  set y : α → ℝ := fun a => if Q.real {a} = 0 then M else -log (Q.real {a}) with hy
+  refine (ciInf_le ⟨_, forall_mem_range.2 hle⟩ y).trans (add_le_add (le_of_eq ?_) ?_)
+  · rw [integral_fintype Integrable.of_finite]
+    refine Finset.sum_congr rfl fun a _ => ?_
+    rcases eq_or_ne (Q.real {a}) 0 with h | h
+    · simp [h]
+    · simp [hy, h, negMulLog]
+  have : Nonempty α := nonempty_of_isProbabilityMeasure Q
+  have hZ : ∑ a, exp (-y a) ≤ 1 + Fintype.card α * exp (-M) := by
+    have h1 : ∑ a, Q.real {a} = 1 := by
+      rw [sum_measureReal_singleton, Finset.coe_univ, probReal_univ]
+    rw [← h1, ← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const, ← Finset.sum_add_distrib]
+    refine Finset.sum_le_sum fun a _ => ?_
+    rcases eq_or_ne (Q.real {a}) 0 with h | h
+    · simp [hy, h]
+    · have hpos : 0 < Q.real {a} := measureReal_nonneg.lt_of_ne' h
+      simp only [hy, ite_eq_right h, neg_neg, exp_log hpos]
+      exact le_add_of_nonneg_right (exp_pos _).le
+  exact (log_le_sub_one_of_pos (Finset.sum_pos (fun _ _ => exp_pos _)
+    Finset.univ_nonempty)).trans (by linarith)
+
 /-- Equality in the finite Gibbs inequality holds exactly for the Gibbs measure. -/
 theorem integral_add_sum_negMulLog_eq_log_sum_exp_iff (Q : Measure α) [IsProbabilityMeasure Q]
     (f : α → ℝ) : ∫ a, f a ∂Q + ∑ a, negMulLog (Q.real {a}) = log (∑ a, exp (f a)) ↔

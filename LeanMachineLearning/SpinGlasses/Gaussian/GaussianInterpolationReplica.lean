@@ -256,7 +256,7 @@ theorem integral_sq_integral_pi_count_tilted_sub_le_of_bound {α R Ω : Type*} [
       simp only [integral_sub Integrable.of_finite (integrable_const q), integral_const,
         probReal_univ, one_smul]
     rw [hsub]
-    exact sq_integral_le_integral_sq (measurable_of_finite _) Integrable.of_finite
+    exact sq_integral_le_integral_sq Integrable.of_finite
   refine integral_mono_ae (hi.mono' ((hm.sub_const q).pow_const 2).aestronglyMeasurable
     (ae_of_all _ fun ω => ?_)) hi (ae_of_all _ hpt)
   simpa only [Real.norm_eq_abs, abs_sq] using hpt ω

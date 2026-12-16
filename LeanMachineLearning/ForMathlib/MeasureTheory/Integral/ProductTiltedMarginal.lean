@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.Real
 public import Mathlib.MeasureTheory.Integral.Pi
 public import Mathlib.MeasureTheory.Measure.WithDensity
@@ -108,6 +109,31 @@ theorem map_fst_tilted_prod {E : A × B → ℝ}
     by_cases hx : x.1 ∈ s <;> simp [hx]
   rw [heq, integral_indicator (hs.preimage measurable_fst), integral_indicator hs] at h
   simpa using h
+
+/-- **The marginal of the centre of a star.** If the energy is a potential `D` of the centre
+plus independent pair potentials `V a k` between the centre `a` and the leaf `k`, the centre has
+the law `μ` tilted by `D a + ∑ k, log ∫ exp (V a k) dν k`: each leaf contributes one message, the
+logarithm of its partition function at fixed centre. The leaf spaces and base measures may vary;
+only exponential integrability on the product is required. -/
+theorem map_fst_tilted_prod_pi {A K : Type*} [MeasurableSpace A] [Fintype K] {B : K → Type*}
+    [∀ k, MeasurableSpace (B k)] (μ : Measure A) [SFinite μ] (ν : ∀ k, Measure (B k))
+    [∀ k, SigmaFinite (ν k)] [∀ k, NeZero (ν k)] {D : A → ℝ} {V : A → ∀ k, B k → ℝ}
+    (hi : Integrable (fun p : A × (∀ k, B k) => Real.exp (D p.1 + ∑ k, V p.1 k (p.2 k)))
+      (μ.prod (Measure.pi ν))) :
+    ((μ.prod (Measure.pi ν)).tilted fun p => D p.1 + ∑ k, V p.1 k (p.2 k)).map Prod.fst =
+      μ.tilted fun a => D a + ∑ k, Real.log (∫ b, Real.exp (V a k b) ∂ν k) := by
+  rw [map_fst_tilted_prod hi]
+  refine tilted_congr (hi.prod_right_ae.mono fun a ha => ?_)
+  have hZ : ∫ b, Real.exp (D a + ∑ k, V a k (b k)) ∂Measure.pi ν =
+      Real.exp (D a) * ∏ k, ∫ b, Real.exp (V a k b) ∂ν k := by
+    simp_rw [Real.exp_add, Real.exp_sum]
+    rw [integral_const_mul,
+      integral_fintype_prod_eq_prod (μ := ν) fun k b => Real.exp (V a k b)]
+  have h0 : ∏ k, ∫ b, Real.exp (V a k b) ∂ν k ≠ 0 :=
+    right_ne_zero_of_mul (hZ ▸ (integral_exp_pos ha).ne')
+  dsimp only
+  rw [hZ, Real.log_mul (Real.exp_pos _).ne' h0, Real.log_exp,
+    Real.log_prod (Finset.prod_ne_zero_iff.mp h0)]
 
 /-- Marginalization commutes with forming replicas, for vector-valued observables of the first
 coordinates which are a.e. strongly measurable for the product of the marginal tilted
@@ -212,20 +238,16 @@ theorem integral_pi_tilted_prod_sum {K : Type*} [Fintype K] (μ₀ : Measure A)
         (fun p : A × (K → B) => D p.1 + ∑ k, V p.1 k (p.2 k)))) =
       ∫ a, f a ∂(Measure.pi fun _ : R => μ₀.tilted
         (fun a => D a + ∑ k, Real.log (∫ b, Real.exp (V a k b) ∂νs k))) := by
-  have hVa : ∀ a k, Measurable (V a k) := fun a k => (hV k).comp measurable_prodMk_left
-  have hprod (a : A) : Real.log (∫ b : K → B, Real.exp (∑ k, V a k (b k)) ∂Measure.pi νs) =
-      ∑ k, Real.log (∫ b, Real.exp (V a k b) ∂νs k) := by
-    simp_rw [Real.exp_sum]
-    rw [integral_fintype_prod_eq_prod (μ := νs) (fun k b => Real.exp (V a k b)),
-      Real.log_prod (fun k _ => (integral_exp_pos_of_ae_le (hVa a k).aemeasurable
-        (ae_of_all _ fun b => hC a k b)).ne')]
-  have h := integral_pi_tilted_prod_add μ₀ (Measure.pi νs) hD hDM
-    (W := fun a b => ∑ k, V a k (b k)) (C := ∑ k, C k)
-    (Finset.measurable_sum Finset.univ fun k _ =>
+  have hE : Measurable (fun p : A × (K → B) => D p.1 + ∑ k, V p.1 k (p.2 k)) :=
+    (hD.comp measurable_fst).add (Finset.measurable_sum Finset.univ fun k _ =>
       (hV k).comp (measurable_fst.prodMk ((measurable_pi_apply k).comp measurable_snd)))
-    (fun a b => Finset.sum_le_sum fun k _ => hC a k (b k)) (R := R) (f := f)
-    (by simpa only [hprod] using hf)
-  simpa only [hprod] using h
+  have hi := integrable_exp_of_ae_le (μ := μ₀.prod (Measure.pi νs)) hE.aemeasurable
+    (ae_of_all _ fun p => add_le_add (hDM p.1)
+      (Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) => hC p.1 k (p.2 k)))
+  have he := (map_fst_tilted_prod hi).symm.trans (map_fst_tilted_prod_pi μ₀ νs hi)
+  have h := integral_pi_tilted_prod_fst_of_aestronglyMeasurable (μ := μ₀) (ν := Measure.pi νs)
+    hi (R := R) (f := f) (by simpa only [he] using hf)
+  simpa only [he] using h
 
 /-- Integrating independent auxiliary coordinates in a finite-state Gibbs law replaces each
 coordinate potential by its log exponential integral. The auxiliary laws and potentials may

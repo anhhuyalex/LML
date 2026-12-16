@@ -50,17 +50,13 @@ theorem abs_integral_mul_sub_integral_mul_integral_le {β : Type*} [MeasurableSp
   have hΦsq : ∫ x, Φ x ^ 2 ∂ν ≤ ∫ x, φ x ^ 2 ∂ν :=
     integral_mono_ae hΦ2.integrable_sq hφ.integrable_sq (hΦφ.mono fun x hx => by
       simpa only [sq_abs] using pow_le_pow_left₀ (abs_nonneg (Φ x)) hx 2)
-  have hvar {X : β → ℝ} (hX : MemLp X 2 ν) :
-      ∫ x, (X x - ∫ y, X y ∂ν) ^ 2 ∂ν ≤ ∫ x, X x ^ 2 ∂ν := by
-    rw [← variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
-    exact variance_le_expectation_sq hX.aestronglyMeasurable
   have hcov := covariance_eq_sub hΦ2 hG
   simp only [Pi.mul_apply] at hcov
   rw [← hcov]
-  exact abs_integral_mul_le_of_integral_sq_le (hΦ2.sub (memLp_const _)) (hG.sub (memLp_const _))
-    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _)
-    (by rw [Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]; exact (hvar hΦ2).trans hΦsq)
-    (by rw [Real.sq_sqrt (integral_nonneg fun _ => sq_nonneg _)]; exact hvar hG)
+  exact (abs_covariance_le_sqrt_variance_mul_sqrt_variance hΦ2 hG).trans (mul_le_mul
+    (Real.sqrt_le_sqrt ((variance_le_expectation_sq hΦ).trans hΦsq))
+    (Real.sqrt_le_sqrt (variance_le_expectation_sq hG.aestronglyMeasurable))
+    (Real.sqrt_nonneg _) (Real.sqrt_nonneg _))
 
 /-- **Segment bound for environment-averaged replica Gibbs averages: (5.76) up to the model.**
 Let `E₀, E₁` be jointly measurable random energies on a finite nonzero base measure `μ`, with

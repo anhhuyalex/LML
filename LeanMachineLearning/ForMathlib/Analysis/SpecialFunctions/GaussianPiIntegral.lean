@@ -50,7 +50,8 @@ theorem integral_exp_neg_sum_half_mul_sq_div_sqrt_two_pi_pow {ι : Type*} [Finty
   rw [volume_pi, integral_fintype_prod_eq_prod fun a x => exp (-(q a / 2) * x ^ 2) / √(2 * π)]
   exact Finset.prod_congr rfl fun a _ => integral_exp_neg_half_mul_sq_div_sqrt_two_pi (hq a)
 
-/-- The product form with equal precisions: `∫ ∏ₐ dxₐ/√(2π) exp(-½ q ∑ₐ xₐ²) = q^{-d/2}` over `ι → ℝ`. -/
+/-- The product form with equal precisions: `∫ ∏ₐ dxₐ/√(2π) exp(-½ q ∑ₐ xₐ²) = q^{-d/2}` over
+`ι → ℝ`. -/
 theorem integral_exp_neg_half_mul_sum_sq_div_sqrt_two_pi_pow {ι : Type*} [Fintype ι] {q : ℝ}
     (hq : 0 < q) :
     ∫ x : ι → ℝ, exp (-(q / 2) * ∑ a, x a ^ 2) / √(2 * π) ^ Fintype.card ι =

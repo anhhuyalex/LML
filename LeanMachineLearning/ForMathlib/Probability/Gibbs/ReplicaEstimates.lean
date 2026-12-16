@@ -377,7 +377,6 @@ theorem continuousOn_integral_pi_tilted_of_le [NeZero μ] {T : Type*} [Topologic
   refine (hcont Y hY fun σ => (hYb σ).trans ((le_abs_self K).trans (le_add_of_nonneg_right
     zero_le_one))).div ((hcont (fun _ => 1) measurable_const fun _ => by
       simp only [abs_one]; linarith [abs_nonneg K]).congr fun t _ => by simp) fun t ht => ?_
-  have := neZero_measure_pi (J := ι) μ
   refine (integral_exp_pos_of_ae_le (C := Fintype.card ι * C) ?_ (ae_of_all _ fun σ => ?_)).ne'
   · exact (Finset.measurable_fun_sum _ fun i _ =>
       (hEm t ht).comp (measurable_pi_apply i)).aemeasurable

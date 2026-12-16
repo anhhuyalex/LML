@@ -56,12 +56,6 @@ theorem integrable_section_of_integrable_sq [IsFiniteMeasure μX] {g : X → ℝ
   integrable_of_integrable_sq_norm hg
     (by simpa only [Real.norm_eq_abs, sq_abs] using h)
 
-/-- **Jensen on a section:** `(∫ f)² ≤ ∫ f²` for a probability measure. -/
-theorem sq_integral_le_integral_sq [IsProbabilityMeasure μX] {g : X → ℝ} (hg : Measurable g)
-    (h : Integrable (fun x => g x ^ 2) μX) : (∫ x, g x ∂μX) ^ 2 ≤ ∫ x, g x ^ 2 ∂μX := by
-  simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm
-    ((memLp_two_iff_integrable_sq hg.aestronglyMeasurable).2 h)
-
 /-- **The partial integral of a square-integrable function is square-integrable**, vector-valued:
 `v ↦ ‖∫ x, f (v, x)‖²` is integrable, and its integral is at most `∫ ‖f‖²`. -/
 theorem integrable_sq_norm_integral_prod [NormedSpace ℝ E] [SFinite μV]

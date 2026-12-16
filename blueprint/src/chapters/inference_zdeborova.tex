@@ -722,13 +722,15 @@ lattice sequence $m_{j(N)}\to m$ inside $G$ and Theorem~\ref{thm:inference-zk:cw
 \end{proof}
 
 \begin{theorem}[Free entropy as Legendre transform of the zero-field rate; (1.14)]\label{thm:inference-zk:cw-legendre}
-  \lean{SpinGlasses.curieWeiss_freeEntropy_sub_eq_sSup_legendre,
+  \lean{SpinGlasses.tendsto_inv_mul_log_integral_exp_mul_cwMagLaw,
+        SpinGlasses.curieWeiss_freeEntropy_sub_eq_sSup_legendre,
         SpinGlasses.curieWeiss_legendre_biconjugate_field_eq}
   \leanok
   \uses{thm:inference-zk:varadhan-ldp, thm:inference-zk:cw-ldp}
 \zksource{Chapter 1, Section~1.2.2, (1.14)}
 For every real $\beta$ and $h'$, writing $I_0^*(m)=\Phi(\beta,0)-\varphi_{\beta,0}(m)$ for the
-zero-field rate function on $[-1,1]$,
+zero-field rate function on $[-1,1]$ and $\mu_N$ for the law of the magnetization at $(\beta,0)$,
+$N^{-1}\log\int e^{Nh'm}\,\mathrm{d}\mu_N(m)$ converges to $\sup_{m\in[-1,1]}(h'm-I_0^*(m))$, and
 \[
 \Phi(\beta,h')-\Phi(\beta,0)
 = \sup_{m\in[-1,1]}\bigl(h'm - I_0^*(m)\bigr).
@@ -1488,7 +1490,8 @@ $\operatorname{artanh}$ only for $|t|<1$, where the notes use it, and $t=\pm1$ i
 \emph{Stronger conclusions.} The extremum in $\hat m$ is identified as an infimum over real $\hat m$ and the
 extremum in $m$ as a supremum, which is a precise form of ``extr''
 (Remark~\ref{rem:inference-zk:extremum-meaning}). \emph{Different route.} The notes obtain $\Phi=\operatorname{extr}g$
-by deforming a contour in $\mathbb C$ (the saddle point method of Exercise~1.3). That argument is \emph{not}
+by deforming a contour in $\mathbb C$. The saddle point method of Exercise~1.3 is proved in general
+(Theorem~\ref{thm:inference-zk:steepest-descent}), but that contour argument for the Curie--Weiss integral is \emph{not}
 formalized. The exact limit is already proved by counting (Theorem~\ref{thm:inference-zk:cw-pressure}), and
 Theorem~\ref{thm:inference-zk:action-extremum} shows that it agrees with the extremum of $g$. Because
 $\sum_j S_j$ is an integer, the Dirac delta of the notes is replaced by orthogonality on $[-\pi,\pi]$
@@ -1674,13 +1677,40 @@ Uniqueness of the maximizer is not needed: at phase coexistence ($h=0$, $\beta>1
 and $G$ takes the same value at both.
 \end{proof}
 
+\begin{theorem}[Exercise~1.3: the saddle point method]\label{thm:inference-zk:steepest-descent}
+  \uses{thm:inference-zk:laplace-method}
+  \lean{Complex.eventually_eq_of_isLocalMax_re, Complex.eventually_eq_of_isLocalMin_re,
+        Complex.tendsto_setIntegral_mul_cexp_div_of_im_eq, hasDerivAt_deriv_comp_path}
+  \leanok
+\zksource{Chapter 1, Exercise~1.3}
+(a) If $f$ is holomorphic near $z_0$ and $\operatorname{Re}f$ has a local extremum at $z_0$, then $f$ is constant near $z_0$.
+(b) Let $F$ have constant imaginary part on $s\subset\mathbb R$, with
+$\operatorname{Re}F(t)=\operatorname{Re}F(t_0)+\frac{u''}2(t-t_0)^2+o((t-t_0)^2)$, $u''<0$, the maximum at $t_0$ well
+separated, $a$ continuous at $t_0$, and the integrability conditions of Laplace's method. Then
+\[\int_sa(t)\,e^{\beta F(t)}\,dt\sim a(t_0)\,e^{\beta F(t_0)}\sqrt{\frac{2\pi}{\beta\,(-u'')}}\qquad(\beta\to\infty).\]
+(c) Let $\mathbb K'$ be a normed field over $\mathbb K$, $f:\mathbb K'\to F$ with values in a normed space, differentiable near
+$\gamma(t_0)$ with $f'$ differentiable there, and $\gamma:\mathbb K\to\mathbb K'$ differentiable near $t_0$ with $\gamma'$
+differentiable at $t_0$. Then
+\[(f\circ\gamma)''(t_0)=\gamma'(t_0)^2\,f''(\gamma(t_0))+\gamma''(t_0)\,f'(\gamma(t_0)).\]
+In particular $(f\circ\gamma)''(t_0)=f''(\gamma(t_0))\,\gamma'(t_0)^2$ if $f'(\gamma(t_0))=0$, the case of the notes.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:laplace-method}
+\emph{Step 1 (no extremum).} $|e^{f}|=e^{\operatorname{Re}f}$, so (a) is the maximum modulus principle applied to $e^{\pm f}$.
+\emph{Step 2 (constant phase).} $e^{\beta F}=e^{i\beta\operatorname{Im}F(t_0)}e^{\beta\operatorname{Re}F}$, so (b) is Laplace's
+method for the real exponent with a complex amplitude.
+\emph{Step 3 (chain rule).} $(f\circ\gamma)'=\gamma'\,f'(\gamma)$ near $t_0$; differentiate this product.
+\end{proof}
+
 \begin{remark}[Comparison with the source, Section~1.6 and the appendices]\label{rem:inference-zk:exercises-comparison}
 \zksource{Chapter 1, Exercises~1.1, 1.5 and Appendices~1.B, 1.C}
 \emph{Hypotheses.} Lemma~5 and Theorem~5 are stated for a general probability measure and, for Theorem~5, any
 measurable bounded $|X|\le R$ (square integrability is derived, not assumed); the spinodal lemma holds for every $\beta>0$; the notes use the Curie--Weiss measure with $\beta,h\ge0$. Lemma~6 is stated for any bounded $X$.
-\emph{Stronger conclusions.} Theorem~5 has an explicit constant and a second form that is linear in the variance (Remark~\ref{rem:inference-zk:cavity-tanh-rate}). \emph{Not formalized.} Exercises~1.3, 1.4 and 1.6
-(the complex saddle point; Metropolis--Hastings, set aside by agreement; the Potts model), the
-mean-field dynamics of Exercise~1.5 (b), the complex saddle point of Exercise~1.3, Theorem~6 as printed (the
+\emph{Stronger conclusions.} Theorem~5 has an explicit constant and a second form that is linear in the variance (Remark~\ref{rem:inference-zk:cavity-tanh-rate}). Exercise~1.3 is
+Theorem~\ref{thm:inference-zk:steepest-descent}. \emph{Not formalized.} Exercises~1.4 and 1.6
+(Metropolis--Hastings, set aside by agreement; the Potts model), the
+mean-field dynamics of Exercise~1.5 (b), Theorem~6 as printed (the
 limit $\Phi=\max\tilde\phi$ is proved in Section~1.4 by the route of Section~1.2), and the Taylor expansion and
 critical slowing down of Appendix~1.B. Appendix~1.A, (1.27)--(1.28): Proposition~\ref{prop:inference-zk:free-energy-density}. Exercise~1.2 (Laplace's
 method) is Theorem~\ref{thm:inference-zk:laplace-method}, with $\int e^{-t^2}=\sqrt\pi$ from Mathlib's \texttt{integral\_gaussian}. \emph{Differences} are listed in the errata.
@@ -2631,7 +2661,10 @@ measure $\nu$, so the imaginary part commutes with the integral. The formula for
         ProbabilityTheory.integrable_cauchyPDFReal_prod,
         ProbabilityTheory.measurable_cauchyPDFReal_uncurry',
         MeasureTheory.tendsto_integral_mul_integral_cauchyPDFReal,
-        MeasureTheory.tendsto_integral_mul_im_resolventTransform}
+        MeasureTheory.tendsto_integral_mul_im_resolventTransform,
+        MeasureTheory.notMem_algebraMap_image_of_im_ne_zero,
+        MeasureTheory.resolventTransform_add_measure,
+        MeasureTheory.tendsto_im_resolventTransform_of_notMem_support}
   \leanok
   \uses{prop:inference-zk:stieltjes-cauchy}
 \zksource{Chapter 3, Section~3.1, the density from the Stieltjes transform}
@@ -2640,7 +2673,9 @@ $\mathbb R$ (for instance $\mathbb R$ or $\mathbb C$, so complex test functions 
 \[
 \lim_{\varepsilon\to0^+}\int \frac1\pi\operatorname{Im}S_\nu(l+i\varepsilon)\,f(l)\,dl=\int f\,d\nu .
 \]
-That is, $\nu=\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}S_\nu(\cdot+i\varepsilon)$ in the weak sense.
+That is, $\nu=\frac1\pi\lim_{\varepsilon\to0}\operatorname{Im}S_\nu(\cdot+i\varepsilon)$ in the weak sense. Moreover
+$S_{\mu+\nu}=S_\mu+S_\nu$ off the real axis, and $\operatorname{Im}S_\nu(x+i\varepsilon)\to0$ as $\varepsilon\to0$ for every $x$
+outside the support of $\nu$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2660,6 +2695,8 @@ $(l,x)\mapsto f(l)p_\varepsilon(l-x)$ is integrable for the product of Lebesgue 
 $\sup\|f\|\,p_\varepsilon(l-x)$, whose iterated integral is $\sup\|f\|\,\nu(\mathbb R)$.
 \emph{Step 4 (dominated convergence).} The inner integral of Step~3 is bounded by $\sup\|f\|$ and tends to $f(x)$ by Step~2, so
 integrating in the finite measure $\nu$ gives $\int f\,d\nu$.
+\emph{Step 5 (off the support).} $S_\nu$ is analytic off the support, in particular continuous at a real $x$ outside it, and
+$S_\nu(x)$ is real.
 \end{proof}
 
 \begin{corollary}[Sokhotsky's formula]\label{cor:inference-zk:sokhotsky}
@@ -2783,6 +2820,56 @@ there; the Wigner matrix itself (convergence to the semicircle law) belongs to t
 \emph{Differences} from the source are listed in the errata.
 \end{remark}
 
+\begin{lemma}[No loss of mass]\label{lem:inference-zk:vague-convergence}
+  \lean{MeasureTheory.tendsto_integral_norm_integral_sub_of_forall_hasCompactSupport,
+        MeasureTheory.ProbabilityMeasure.tendsto_of_forall_integral_tendsto_of_hasCompactSupport}
+  \leanok
+\zksource{Chapter 3, Section~3.1}
+Let $X$ be a second countable locally compact Hausdorff space and $\rho$ a probability measure on it. If
+$\mathbb E\,\|\int g\,d\mu_i-\int g\,d\rho\|\to0$ for all compactly supported continuous $g$, for random probability measures
+$\mu_i$, then the same holds for all bounded continuous $g$. In particular, vague convergence of probability measures to a
+probability measure is weak convergence.
+\end{lemma}
+\begin{proof}
+  \leanok
+A cutoff $\varphi$ with compact support and $\int(1-\varphi)\,d\rho$ small has $\int(1-\varphi)\,d\mu_i$ small in mean, since both
+measures have mass one; this reduces $g$ to $g\varphi$.
+\end{proof}
+
+\begin{theorem}[The Stieltjes continuity theorem]\label{thm:inference-zk:stieltjes-continuity}
+  \uses{thm:inference-zk:stieltjes-inversion, lem:inference-zk:vague-convergence}
+  \lean{MeasureTheory.norm_resolvent_ofReal_le, MeasureTheory.norm_resolventTransform_le,
+        MeasureTheory.integral_cauchyPDFReal_smul_swap, MeasureTheory.tendstoUniformly_integral_cauchyPDFReal,
+        MeasureTheory.norm_integral_sub_integral_le_of_resolventTransform,
+        MeasureTheory.tendsto_integral_norm_integral_sub_of_resolventTransform,
+        MeasureTheory.ProbabilityMeasure.tendsto_iff_forall_tendsto_resolventTransform,
+        Matrix.IsHermitian.trace_aeval, measurable_apply_of_antitone_of_measurable_card,
+        Matrix.IsHermitian.measurable_eigenvalues₀, Matrix.IsHermitian.measurable_eigenvalues}
+  \leanok
+\zksource{Chapter 3, Section~3.1, reading the spectrum off the Stieltjes transform}
+Let $\mu_i(\omega)$ be random probability measures on $\mathbb R$, measurable in $\omega\in(\Omega_i,\mathbb P_i)$, let $\rho$ be a
+probability measure, and write $S_\nu(z)=\int(x-z)^{-1}\nu(dx)$. If $\mathbb E\,|S_{\mu_i}(z)-S_\rho(z)|\to0$ for every
+$\operatorname{Im}z>0$, then $\mathbb E\,\big|\int f\,d\mu_i-\int f\,d\rho\big|\to0$ for every bounded continuous $f$ with values in
+a Banach space. For deterministic probability measures this is an equivalence: $\mu_i\to\rho$ weakly if and only if
+$S_{\mu_i}(z)\to S_\rho(z)$ for every $\operatorname{Im}z>0$. Each sorted eigenvalue of a measurable random Hermitian matrix is
+measurable, so its empirical spectral measure is such a measurable random measure.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:stieltjes-inversion, lem:inference-zk:vague-convergence}
+\emph{Step 1 (smoothing).} $\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)$ is the convolution of $\nu$ with the Cauchy kernel of
+width $\varepsilon$, and by Fubini $\int f(x)\,\frac1\pi\operatorname{Im}S_\nu(x+i\varepsilon)\,dx=\int (P_\varepsilon f)\,d\nu$.
+\emph{Step 2 (comparison).} If $f$ is integrable and $\|P_\varepsilon f-f\|_\infty\le\eta$, then
+\[\Big\|\int f\,d\nu-\int f\,d\rho\Big\|\le2\eta+\frac1\pi\int\|f(t)\|\,|S_\nu(t+i\varepsilon)-S_\rho(t+i\varepsilon)|\,dt .\]
+\emph{Step 3 (compactly supported tests).} Such $f$ are uniformly continuous, so $\eta\to0$ with $\varepsilon$; the last integral
+is small in mean by dominated convergence, since $|S_\nu(z)|\le1/\operatorname{Im}z$.
+\emph{Step 4 (tightness).} Lemma~\ref{lem:inference-zk:vague-convergence} removes the compact support. The converse
+of the equivalence is that $x\mapsto(x-z)^{-1}$ is bounded and continuous.
+\emph{Step 5 (measurability).} $\sum_ip(\lambda_i)=\operatorname{Tr}p(A)$ for polynomials $p$, so linear statistics of
+continuous functions are measurable by Weierstrass approximation, and hence so is the number of eigenvalues above $t$. The
+$k$-th largest eigenvalue exceeds $t$ exactly when more than $k$ eigenvalues do.
+\end{proof}
+
 \subsection*{3.2 The replica computation for the Wigner matrix}\label{sec:inference-zk:replica-wigner}
 
 Section~3.2 of the notes computes the Stieltjes transform of the Wigner matrix $A=(G+G^{\top})/\sqrt{2N}$ with the replica
@@ -2794,6 +2881,7 @@ statements use the explicit expressions.
 
 \begin{lemma}[The Gaussian integral with a positive-definite matrix; footnote~2]\label{lem:inference-zk:gaussian-posdef}
   \lean{integral_exp_neg_half_dotProduct_mulVec_of_posDef,
+        integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_of_posDef,
         integral_exp_neg_half_dotProduct_mulVec_div_sqrt_two_pi_pow,
         integral_comp_toEuclideanCLM, map_toEuclideanCLM_volume,
         half_dotProduct_mulVec_eq_half_normSq, normSq_toEuclideanCLM, normSq_sqrt_inv,
@@ -2805,6 +2893,8 @@ Let $M$ be a real symmetric positive-definite $n\times n$ matrix. Then
 \int_{\mathbb R^n}e^{-\frac12 z^{\top}Mz}\,dz=\sqrt{\frac{(2\pi)^n}{\det M}},\qquad
 \frac1{(2\pi)^{n/2}}\int_{\mathbb R^n}e^{-\frac12 z^{\top}Mz}\,dz=(\det M)^{-1/2}.
 \]
+With a linear term, for $b\in\mathbb R^n$,
+\[\int_{\mathbb R^n}e^{-\frac12 z^{\top}Mz+b^{\top}z}\,dz=\sqrt{\frac{(2\pi)^n}{\det M}}\;e^{\frac12 b^{\top}M^{-1}b}.\]
 \end{lemma}
 \begin{proof}
   \leanok
@@ -2817,6 +2907,7 @@ Write $L=\sqrt M$ for the positive square root, so $\det L^{2}=\det M$ and $\tfr
 $\int e^{-\frac12\|y\|^2}dy=(2\pi)^{n/2}$.
 \emph{Step 3 (constant).} Since $|\det L|=\sqrt{\det M}$, the product is $\sqrt{(2\pi)^n/\det M}$; dividing by
 $(2\pi)^{n/2}$ gives the second form.
+\emph{Step 4 (linear term).} Translate $z$ by $M^{-1}b$ to complete the square.
 \end{proof}
 
 \begin{theorem}[Averaging the replicas over the GOE]\label{thm:inference-zk:goe-replica-average}
@@ -2880,55 +2971,68 @@ one-dimensional ones (Fubini for the product measure), so its logarithm is $-\fr
 \end{proof}
 
 \begin{proposition}[The saddle point equations]\label{prop:inference-zk:rs-saddle}
-  \lean{SpinGlasses.hasDerivAt_replicaSymmetric_functional_left,
-        SpinGlasses.hasDerivAt_replicaSymmetric_functional_right,
+  \lean{Real.hasDerivAt_log_sub_mul_add_left, Real.hasDerivAt_log_sub_mul_add_right,
+        Real.stationary_log_sub_mul_add_iff,
         SpinGlasses.replicaSymmetric_functional_stationary_iff,
         sq_add_mul_add_one_eq_zero_iff, sq_add_mul_add_one_ne_zero}
   \leanok
 \zksource{Chapter 3, Section~3.2.2, the saddle point equations and $q^{\star}_{\pm}$}
-Let $f(q,\hat q)=\log\hat q-q\hat q-\lambda q-q^2/2$. Then $\partial_qf=-\hat q-\lambda-q$ and, for $\hat q\ne0$,
-$\partial_{\hat q}f=\hat q^{-1}-q$. For $q\ne0$ both vanish if and only if $\hat q=1/q$ and $q^2+\lambda q+1=0$,
-equivalently $1/q+q+\lambda=0$. The real solutions of $q^2+\lambda q+1=0$ are
-$q=\frac{-\lambda\pm\sqrt{\lambda^2-4}}2$ when $|\lambda|\ge2$, and there are none when $|\lambda|<2$.
+Let $V$ be a potential with derivative $V'(q)$ at $q$ and $f(q,\hat q)=\log\hat q-q\hat q-\lambda q+V(q)$. Then
+$\partial_qf=-\hat q-\lambda+V'(q)$ and, for $\hat q\ne0$, $\partial_{\hat q}f=\hat q^{-1}-q$; both vanish if and only if
+$\hat q=1/q$ and $V'(q)=1/q+\lambda$. For the Wigner matrix $V(q)=-q^2/2$, and for $\hat q\ne0$ the two equations are
+equivalent to $\hat q=1/q$ and $q^2+\lambda q+1=0$; that $q\ne0$ is a consequence. The real solutions are $q=\frac{-\lambda\pm\sqrt{\lambda^2-4}}2$ when $|\lambda|\ge2$, and there are
+none when $|\lambda|<2$.
 \end{proposition}
 \begin{proof}
   \leanok
-\emph{Step 1 (derivatives).} Differentiate the three terms of $f$ in each variable.
-\emph{Step 2 (stationarity).} The second equation gives $\hat q=1/q$; substituting into the first and multiplying by $q$
-gives $q^2+\lambda q+1=0$; the converse is the same computation backwards.
+\emph{Step 1 (derivatives).} Differentiate the three terms and $V$.
+\emph{Step 2 (stationarity).} The second equation gives $\hat q=1/q$; substituting into the first gives $V'(q)=1/q+\lambda$.
+With $V'(q)=-q$, multiplying by $q$ gives the quadratic.
 \emph{Step 3 (roots).} The quadratic formula with discriminant $\lambda^2-4$ gives the roots; for $|\lambda|<2$,
 $q^2+\lambda q+1=(q+\lambda/2)^2+1-\lambda^2/4>0$.
 \end{proof}
 
+\begin{lemma}[Envelope theorem at a stationary point]\label{lem:inference-zk:stationary-envelope}
+  \lean{hasFDerivAt_sub_bilinear_of_stationary}
+  \leanok
+\zksource{Chapter 3, Section~3.2.2}
+Let $\Lambda,E,F$ be normed spaces, $B:\Lambda\times E\to F$ continuous bilinear, $q:\Lambda\to E$ differentiable at
+$\lambda$, and $g:E\to F$ differentiable at $q(\lambda)$ with $Dg(q(\lambda))=B(\lambda,\cdot)$. Then
+$l\mapsto g(q(l))-B(l,q(l))$ has derivative $-B(\cdot,q(\lambda))$ at $\lambda$.
+\end{lemma}
+\begin{proof}
+  \leanok
+By the chain and product rules the derivative is $Dg(q)\,Dq-B(\lambda,Dq)-B(\cdot,q)$, and the first two terms cancel.
+\end{proof}
+
 \begin{theorem}[Envelope theorem: the Stieltjes transform is the saddle point]\label{thm:inference-zk:rs-envelope}
-  \lean{SpinGlasses.hasDerivAt_extremum_of_stationary,
+  \lean{Real.hasDerivAt_log_inv_sub_mul_add_of_stationary,
         SpinGlasses.hasDerivAt_extremum_stieltjes_root}
   \leanok
-  \uses{prop:inference-zk:rs-saddle}
+  \uses{prop:inference-zk:rs-saddle, lem:inference-zk:stationary-envelope}
 \zksource{Chapter 3, Section~3.2.2, $\lim\mathbb E S_{A_N}(\lambda)=-\partial_\lambda(\cdot)=q^{\star}$}
-Let $q$ be differentiable at $\lambda$ with $q(\lambda)\ne0$ and $1/q(\lambda)+q(\lambda)+\lambda=0$. Then
-$g(l)=f_l(q(l),1/q(l))=\log q(l)^{-1}-1-l\,q(l)-q(l)^2/2$ has $g'(\lambda)=-q(\lambda)$. In particular, for
-$\lambda<-2$ and $q(l)=\frac{-l-\sqrt{l^2-4}}2>0$, the extremal value of the replica symmetric functional has derivative
-$-q(\lambda)$, so that $-\partial_\lambda g=q$ is the Stieltjes transform by (3.2).
+Let $q$ be differentiable at $\lambda$ with $q(\lambda)\ne0$, and $V'(q(\lambda))=1/q(\lambda)+\lambda$. Then
+$g(l)=\log q(l)^{-1}-1-l\,q(l)+V(q(l))$, the value of the functional at $\hat q=1/q$, has $g'(\lambda)=-q(\lambda)$.
+In particular, for $V(q)=-q^2/2$, $|\lambda|>2$ and either root $q(l)=\frac{-l\pm\sqrt{l^2-4}}2$, we get
+$-g'(\lambda)=q(\lambda)$; to the left of the spectrum the root with the minus sign is the Stieltjes transform by (3.2).
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (chain rule).} Differentiating $g$ with the product, inverse, logarithm and power rules gives
+\emph{Step 1 (chain rule).} Differentiating $g$ gives
 \[
-g'(\lambda)=-q(\lambda)-q'(\lambda)\Bigl(\frac1{q(\lambda)}+\lambda+q(\lambda)\Bigr).
+g'(\lambda)=-q(\lambda)+q'(\lambda)\Bigl(V'(q(\lambda))-\frac1{q(\lambda)}-\lambda\Bigr).
 \]
-\emph{Step 2 (stationarity).} The bracket vanishes by assumption, so $q'$ drops out and $g'(\lambda)=-q(\lambda)$.
-\emph{Step 3 (the root).} For $\lambda<-2$ the function $l\mapsto\sqrt{l^2-4}$ is differentiable at $\lambda$, $q(\lambda)>0$
-because $\sqrt{\lambda^2-4}<-\lambda$, and $q(\lambda)$ solves $q^2+\lambda q+1=0$ by
-Proposition~\ref{prop:inference-zk:rs-saddle}.
+\emph{Step 2 (stationarity).} The bracket vanishes by assumption, so $q'$ drops out.
+\emph{Step 3 (the roots).} For $|\lambda|>2$ the function $l\mapsto\sqrt{l^2-4}$ is differentiable at $\lambda$, and either
+root solves $q^2+\lambda q+1=0$, so $q(\lambda)\ne0$.
 \end{proof}
 
 \begin{proposition}[Square roots on the real line]\label{prop:inference-zk:sqrt-boundary}
   \lean{continuousWithinAt_cpow_inv_two, ofReal_cpow_inv_two_of_nonneg, ofReal_cpow_inv_two_of_neg,
-        SpinGlasses.cpow_mul_cpow_ofReal_of_two_le,
-        SpinGlasses.cpow_mul_cpow_ofReal_of_le_neg_two,
-        SpinGlasses.im_cpow_mul_cpow_ofReal,
-        SpinGlasses.sq_add_mul_add_one_eq_zero_of_cpow}
+        ProbabilityTheory.cpow_mul_cpow_ofReal_of_two_le,
+        ProbabilityTheory.cpow_mul_cpow_ofReal_of_le_neg_two,
+        ProbabilityTheory.im_cpow_mul_cpow_ofReal,
+        ProbabilityTheory.sq_add_mul_add_one_eq_zero_of_cpow}
   \leanok
 \zksource{Chapter 3, Section~3.2.3, the two cases}
 Write $w^{1/2}$ for the principal square root, $r(z)=(z-2)^{1/2}(z+2)^{1/2}$ and $q(z)=(-z+r(z))/2$. Then
@@ -2952,8 +3056,8 @@ $w^{1/2}=\exp(\frac12\log w)$ away from $0$.
 \end{proof}
 
 \begin{theorem}[From Stieltjes to the spectrum]\label{thm:inference-zk:spectrum-from-stieltjes}
-  \lean{SpinGlasses.continuousWithinAt_cpow_mul_cpow,
-        SpinGlasses.tendsto_inv_pi_mul_im_cpow_mul_cpow}
+  \lean{ProbabilityTheory.continuousWithinAt_cpow_mul_cpow,
+        ProbabilityTheory.tendsto_inv_pi_mul_im_cpow_mul_cpow}
   \leanok
   \uses{prop:inference-zk:sqrt-boundary}
 \zksource{Chapter 3, Section~3.2.3, $\nu(\lambda)=\frac1\pi\lim_{\epsilon\to0}\Im S(\lambda+i\epsilon)$}
@@ -2976,33 +3080,57 @@ of Step~3 of Proposition~\ref{prop:inference-zk:sqrt-boundary}.
 \end{proof}
 
 \begin{proposition}[The semicircle law]\label{prop:inference-zk:semicircle-law}
-  \lean{integral_sqrt_sq_sub_sq, intervalIntegral_sqrt_sq_sub_sq, integrable_sqrt_sq_sub_sq,
+  \lean{integral_sqrt_sq_sub_sq_smul, integral_sqrt_sq_sub_sq, intervalIntegral_sqrt_sq_sub_sq, integrable_sqrt_sq_sub_sq,
         sqrt_sq_sub_sq_eq_zero_of_notMem,
-        SpinGlasses.integral_sqrt_four_sub_sq, SpinGlasses.integral_sqrt_four_sub_sq_div_two_pi,
-        SpinGlasses.isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi}
+        ProbabilityTheory.integral_sqrt_four_sub_sq, ProbabilityTheory.integral_sqrt_four_sub_sq_div_two_pi,
+        ProbabilityTheory.isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi}
   \leanok
 \zksource{Chapter 3, Section~3.2.3}
-For $r>0$, $\int_{\mathbb R}\sqrt{r^2-x^2}\,dx=\pi r^2/2$ (the integrand is $0$ outside $[-r,r]$). In particular
+For every real $r$ and every $f$ with values in a normed space,
+\[\int_{\mathbb R}\sqrt{r^2-t^2}\,f(t)\,dt=\int_0^\pi(r\sin\theta)^2\,f(r\cos\theta)\,d\theta,\]
+and hence $\int_{\mathbb R}\sqrt{r^2-x^2}\,dx=\pi r^2/2$ (the integrand is $0$ outside $[-r,r]$). In particular
 $\nu(x)=\frac{1}{2\pi}\sqrt{4-x^2}$ integrates to one, so $\nu(x)\,dx$ is a probability measure on $\mathbb R$.
 \end{proposition}
 \begin{proof}
   \leanok
-\emph{Step 1 (rescaling).} Mathlib has $\int_{-1}^{1}\sqrt{1-x^2}\,dx=\pi/2$. Substituting $x=ru$,
-$\int_{-r}^{r}\sqrt{r^2-x^2}\,dx=r^2\int_{-1}^{1}\sqrt{1-u^2}\,du$.
-\emph{Step 2 (the tails).} Outside $[-r,r]$ the argument of the square root is negative, so the integrand is $0$ and the integral over
-$\mathbb R$ equals the integral over $[-r,r]$.
+\emph{Step 1 (substitution).} Both sides are even in $r$. For $r>0$, outside $[-r,r]$ the argument of the square root is
+negative, and on $[-r,r]$ substitute $t=r\cos\theta$, so $\sqrt{r^2-t^2}=r\sin\theta$ and $|dt|=r\sin\theta\,d\theta$.
+\emph{Step 2 (area).} Take $f=1$ and use $\int_0^\pi\sin^2\theta\,d\theta=\pi/2$.
 \emph{Step 3 (normalization).} For $r=2$ the integral is $2\pi$; dividing by $2\pi$ gives mass one, and the density is nonnegative and
 integrable, so $\nu(x)\,dx$ is a probability measure.
+\end{proof}
+
+\begin{theorem}[The Stieltjes transform of the semicircle law]\label{thm:inference-zk:semicircle-stieltjes}
+  \lean{ProbabilityTheory.ofReal_sub_ne_zero_of_norm_lt_one,
+        ProbabilityTheory.integral_semicircle_div_sub, ProbabilityTheory.resolventTransform_withDensity_semicircle,
+        ProbabilityTheory.integral_semicircle_div_add_two}
+  \leanok
+  \uses{prop:inference-zk:semicircle-law}
+\zksource{Chapter 3, Section~3.2.3, the converse of the inversion}
+Let $p^2+zp+1=0$ with $|p|<1$. Then $\int_{-2}^2\frac{\sqrt{4-t^2}}{2\pi}\,\frac{dt}{t-z}=p$. This covers every
+$\operatorname{Im}z>0$ and every real $z$ outside $[-2,2]$. At the edge, $\int\frac{\sqrt{4-t^2}}{2\pi}\frac{dt}{t+2}=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (substitution).} By Proposition~\ref{prop:inference-zk:semicircle-law} with $r=2$,
+$\int\sqrt{4-t^2}\,f(t)\,dt=\int_0^\pi4\sin^2\theta\,f(2\cos\theta)\,d\theta$.
+\emph{Step 2 (factorization).} With $\zeta=e^{i\theta}$ and $z=-p-p^{-1}$,
+$2\cos\theta-z=(\zeta+p)(\zeta+p^{-1})/\zeta\ne0$.
+\emph{Step 3 (Cauchy).} Exactly one of $-p,-p^{-1}$ lies inside the unit circle, so
+$\int_0^{2\pi}\frac{d\theta}{2\cos\theta-z}=\frac{2\pi p}{1-p^2}$.
+\emph{Step 4 (division).} $\frac{4\sin^2\theta}{2\cos\theta-z}=-2\cos\theta-z+\frac{4-z^2}{2\cos\theta-z}$; integrate over
+the circle and use $z=-p-p^{-1}$.
+\emph{Step 5 (edge).} At $z=-2$, $4\sin^2\theta/(2\cos\theta+2)=2(1-\cos\theta)$.
 \end{proof}
 
 \begin{remark}[Comparison with the notes for Section~3.2]\label{rem:inference-zk:replica-wigner-comparison}
 \emph{Hypotheses.} Every statement above is exact; the matrices and integrals are over arbitrary finite index sets, and
 Theorem~\ref{thm:inference-zk:goe-replica-average} holds for any scale $\sigma$ and any number of replicas, the Wigner scaling
 $1/\sqrt{2N}$ being a corollary for $N\ne0$. Lemma~\ref{lem:inference-zk:gaussian-posdef} assumes positive definiteness, as the
-notes do, and omits the linear term $B^{\top}x$ of the displayed general formula, which is never used afterwards.
-\emph{Needed or removable.} Proposition~\ref{prop:inference-zk:rs-saddle} needs only $q\ne0$, not $\hat q\ne0$ (for $q\ne0$ the
-equation $\hat q^{-1}=q$ forces $\hat q\ne0$ in the real numbers). Theorem~\ref{thm:inference-zk:rs-envelope} holds for any
-differentiable branch of the root, not only the Stieltjes one, because the derivative of the branch drops out.
+notes do, and includes the linear term of the displayed general formula.
+\emph{Needed or removable.} Proposition~\ref{prop:inference-zk:rs-saddle} assumes $\hat q\ne0$, the domain of $\log\hat q$;
+that $q\ne0$ follows from the equations. Theorem~\ref{thm:inference-zk:rs-envelope} holds for both roots, not only the
+Stieltjes one, because the derivative of the branch drops out.
 \emph{Generalization.} The Gaussian integrals are stated for any finite index type; the positive-definite formula is in the
 repository's \texttt{ForMathlib} (moved there from the renormalization files) and is the single source for both the isotropic and
 the matrix case; the half disc area is stated for every radius.
@@ -3010,7 +3138,721 @@ the matrix case; the half disc area is stated for every radius.
 \ref{rem:inference-zk:wigner-root-choice} and \ref{rem:inference-zk:wigner-converse}.
 \end{remark}
 
+\subsection*{3.3 The cavity method}\label{sec:inference-zk:wigner-cavity}
+
+The notes add one row and one column to the matrix and follow the last diagonal entry of the resolvent. Two steps there are
+heuristic: the off-diagonal entries of the resolvent are assumed to be of order $N^{-1/2}$, and the mean of a reciprocal is
+replaced by the reciprocal of the mean. Both are replaced below by one explicit estimate, valid for $\operatorname{Im}z>0$,
+with no assumption on the resolvent. Throughout, $R=(A-z)^{-1}$, the sign used for $S_A$ in
+Section~\ref{sec:inference-zk:stieltjes}; the resolvent of the notes is $(z-A)^{-1}=-R$.
+
+\begin{lemma}[Lower bound for $T-z$ when $T$ is symmetric]\label{lem:inference-zk:symmetric-resolvent}
+  \lean{LinearMap.IsSymmetric.im_inner_self_sub_smul, LinearMap.IsSymmetric.abs_im_mul_norm_le_norm_sub_smul,
+        LinearMap.IsSymmetric.im_mul_inner_sub_smul_self}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $T$ be a symmetric linear operator on a complex inner product space, $z\in\mathbb C$ and $x$ a vector. Then
+\[\operatorname{Im}\langle x,(T-z)x\rangle=-\operatorname{Im}z\,\|x\|^2,\qquad |\operatorname{Im}z|\,\|x\|\le\|(T-z)x\|,\]
+\[\operatorname{Im}\big(z\,\langle(T-z)x,x\rangle\big)=\operatorname{Im}z\,\langle Tx,x\rangle.\]
+No completeness, boundedness or finite dimension is used.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (imaginary part).} Since $T$ is symmetric, $\langle x,Tx\rangle$ is real, and $\langle x,x\rangle=\|x\|^2$, so
+\[\operatorname{Im}\langle x,Tx-zx\rangle=0-\operatorname{Im}(z\|x\|^2)=-\operatorname{Im}z\,\|x\|^2.\]
+\emph{Step 2 (Cauchy--Schwarz).} The imaginary part is at most the modulus, so
+\[|\operatorname{Im}z|\,\|x\|^2\le|\langle x,Tx-zx\rangle|\le\|x\|\,\|Tx-zx\|.\]
+Divide by $\|x\|$ when $x\ne0$; the case $x=0$ is clear.
+\emph{Step 3.} $z\,\langle(T-z)x,x\rangle=z\,\langle Tx,x\rangle-|z|^2\|x\|^2$, and $\langle Tx,x\rangle$ is real.
+\end{proof}
+
+\begin{proposition}[Elementary bounds on the resolvent]\label{prop:inference-zk:resolvent-bounds}
+  \uses{lem:inference-zk:symmetric-resolvent}
+  \lean{Matrix.IsHermitian.star_dotProduct_self_eq, Matrix.IsHermitian.im_star_dotProduct_mulVec_sub_smul_one,
+        Matrix.IsHermitian.sub_smul_one_mulVec_eq_zero, Matrix.IsHermitian.det_sub_smul_one_ne_zero,
+        Matrix.IsHermitian.im_star_dotProduct_inv_mulVec, Matrix.IsHermitian.im_inv_apply_self,
+        Matrix.IsHermitian.sum_norm_sq_inv_mulVec_le, Matrix.IsHermitian.sum_norm_sq_inv_apply_le,
+        Matrix.IsHermitian.norm_inv_apply_self_le, Matrix.IsHermitian.sum_norm_sq_inv_le,
+        Matrix.IsHermitian.im_sum_mul_inv_apply_nonneg, Matrix.IsHermitian.le_norm_neg_sub_sum_mul_inv_apply,
+        Matrix.IsHermitian.im_trace_inv_nonneg, Matrix.IsHermitian.le_im_add_ofReal_mul_trace_inv}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $A$ be an $N\times N$ Hermitian matrix, $\eta=\operatorname{Im}z\ne0$ and $R=(A-z)^{-1}$. Then $A-z$ is invertible,
+\[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2,\quad\|Rv\|\le\frac{\|v\|}{|\eta|},\quad|R_{kk}|\le\frac1{|\eta|},\quad
+\sum_{i}|R_{ik}|^2\le\frac1{\eta^2},\quad\sum_{i,k}|R_{ik}|^2\le\frac{N}{\eta^2},\]
+and, when $\eta>0$, $\operatorname{Im}\sum_iw_iR_{ii}\ge0$ for all weights $w_i\ge0$, so that $|{-z}-\sum_iw_iR_{ii}|\ge\eta$;
+in particular $\operatorname{Im}(z+c\operatorname{Tr}R)\ge\eta$ for every $c\ge0$.
+\end{proposition}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:symmetric-resolvent}
+\emph{Step 1 (invertibility).} If $(A-z)w=0$ then Lemma~\ref{lem:inference-zk:symmetric-resolvent} gives
+\[|\eta|\,\|w\|\le\|(A-z)w\|=0,\]
+so $w=0$ and $\det(A-z)\ne0$.
+\emph{Step 2 (Ward identity).} With $w=Rv$, so $v=(A-z)w$, one has $v^{\ast}w=\overline{w^{\ast}(A-z)w}$, hence
+\[\operatorname{Im}(v^{\ast}Rv)=\eta\,\|Rv\|^2.\]
+\emph{Step 3 (norm bounds).} Lemma~\ref{lem:inference-zk:symmetric-resolvent} applied to $w=Rv$ gives
+$|\eta|\,\|Rv\|\le\|v\|$. Taking $v=e_k$ bounds the $k$-th column of $R$ and hence its diagonal entry:
+\[|R_{kk}|^2\le\sum_i|R_{ik}|^2\le\eta^{-2}.\]
+\emph{Step 4 (sum over columns and trace).} Summing Step~3 over $k$ gives the Frobenius bound, and Step~2 with $v=e_k$
+shows $\operatorname{Im}R_{kk}=\eta\sum_i|R_{ik}|^2\ge0$, so that
+\[\operatorname{Im}\sum_kw_kR_{kk}\ge0\qquad(w_k\ge0).\]
+\end{proof}
+
+\begin{lemma}[The corner entry of a bordered inverse]\label{lem:inference-zk:bordered-inverse}
+  \lean{Matrix.det_fromBlocks_replicate, Matrix.inv_fromBlocks_replicate,
+        Matrix.inv_fromBlocks_replicate_apply_inr, Matrix.trace_inv_fromBlocks_replicate,
+        Matrix.inv_fromBlocks_replicate_apply_inr_eq_div}
+  \leanok
+\zksource{Chapter 3, Section~3.3, ``the formula for computing inverse of matrices via their matrix of cofactors''}
+Let $A$ be invertible over a field, $b,c$ vectors, $d$ a scalar with $s=d-c^{\top}A^{-1}b\ne0$, and
+$M=\begin{pmatrix}A&b\\c^{\top}&d\end{pmatrix}$. Then $\det M=s\det A$, and the last diagonal entry of $M^{-1}$ is
+\[(M^{-1})_{N+1,N+1}=s^{-1}=\frac{\det A}{\det M}.\]
+Moreover $\operatorname{Tr}M^{-1}=\operatorname{Tr}A^{-1}+(1+c^{\top}A^{-2}b)/s$.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (determinant).} The Schur complement of $A$ in $M$ is the scalar $s$, so
+\[\det M=\det A\cdot s.\]
+\emph{Step 2 (corner of the inverse).} The block inversion formula with invertible $A$ and invertible Schur complement gives
+the bottom right block of $M^{-1}$ as $s^{-1}$:
+\[(M^{-1})_{N+1,N+1}=s^{-1}.\]
+\emph{Step 3 (cofactor form).} Combine Steps~1 and~2:
+\[s^{-1}=\det A/\det M.\]
+\emph{Step 4 (trace).} The top left block of $M^{-1}$ is $A^{-1}+A^{-1}bs^{-1}c^{\top}A^{-1}$, so by cyclicity of the trace
+\[\operatorname{Tr}M^{-1}=\operatorname{Tr}A^{-1}+s^{-1}\,c^{\top}A^{-2}b+s^{-1}.\]
+\end{proof}
+
+\begin{lemma}[Removing a row and a column of a Hermitian matrix]\label{lem:inference-zk:bordered-resolvent}
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse}
+  \lean{Matrix.IsHermitian.sum_norm_sq_inv_conj_mulVec, Matrix.IsHermitian.im_bordered_schur,
+        Matrix.IsHermitian.le_norm_bordered_schur, Matrix.IsHermitian.fromBlocks_sub_smul_one,
+        Matrix.IsHermitian.inv_fromBlocks_sub_smul_one_apply_inr,
+        Matrix.inv_toBlocks₁₁, Matrix.inv_submatrix_ne_apply,
+        Matrix.IsHermitian.inv_apply_self_ne_zero, Matrix.IsHermitian.sum_norm_sq_inv_apply_row,
+        Matrix.IsHermitian.norm_sum_mul_inv_apply_sub_le}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+(a) Let $A$ be Hermitian, $a$ a real vector, $d$ real, $A'=\begin{pmatrix}A&a\\a^{\top}&d\end{pmatrix}$,
+$\eta=\operatorname{Im}z>0$, $R=(A-z)^{-1}$ and $X=d-z-a^{\top}Ra$. Then $|X|\ge\eta\,(1+\|Ra\|^2)$ and the last diagonal
+entry of $(A'-z)^{-1}$ is $X^{-1}$.
+(b) Let $H$ be Hermitian, $R=(H-z)^{-1}$, $H^{(k)}$ the matrix without row and column $k$, $R^{(k)}$ its resolvent, and
+$|w_i|\le c$. Then, whatever the size of $H$,
+\[\Big|\sum_iw_iR_{ii}-\sum_{i\ne k}w_iR^{(k)}_{ii}\Big|\le\frac c\eta .\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-inverse}
+\emph{Step 1 (imaginary part).} Since $a$ is real, the Ward identity gives
+\[-\operatorname{Im}X=\eta\,(1+\|Ra\|^2),\]
+so $X\ne0$ and Lemma~\ref{lem:inference-zk:bordered-inverse} gives the entry.
+\emph{Step 2 (minors).} $R_{kk}\ne0$ and, for $i,j\ne k$,
+\[R^{(k)}_{ij}=R_{ij}-R_{ik}R_{kj}/R_{kk}.\]
+\emph{Step 3 (the difference).} Hence
+\[\sum_iw_iR_{ii}-\sum_{i\ne k}w_iR^{(k)}_{ii}=\frac{\sum_iw_iR_{ik}R_{ki}}{R_{kk}}.\]
+\emph{Step 4 (conclude).} The numerator is at most $c\sum_i|R_{ik}|^2$ up to the symmetry of the row and column norms, and the
+Ward identity gives $\sum_i|R_{ik}|^2=\operatorname{Im}R_{kk}/\eta\le|R_{kk}|/\eta$.
+\end{proof}
+
+\begin{theorem}[Variance of a quadratic form in independent coordinates]\label{thm:inference-zk:quadratic-form-variance}
+  \lean{ProbabilityTheory.memLp_eval_pi, ProbabilityTheory.integral_mul_eval_pi,
+        ProbabilityTheory.integral_mul_four_eval_pi, ProbabilityTheory.integrable_mul_four_eval_pi, ProbabilityTheory.integral_quadForm_eq_trace_pi,
+        ProbabilityTheory.integral_sq_quadForm_sub_trace_eq_pi, ProbabilityTheory.integral_sq_quadForm_sub_trace_le_pi,
+        ProbabilityTheory.memLp_quadForm_pi, ProbabilityTheory.integral_norm_sq_quadForm_sub_trace_le_pi,
+        NTK.integral_coord_four, NTK.integral_quadForm_sq_stdGaussian}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $x_1,\dots,x_N$ be independent with $\mathbb Ex_i=0$, $\mathbb Ex_i^2=1$ and $\mathbb Ex_i^4=\mu_i<\infty$, and $C$ a real
+matrix. Then
+\[\mathbb E\Big(\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij})\Big)^2=\sum_{i,j}C_{ij}(C_{ij}+C_{ji})+\sum_i(\mu_i-3)C_{ii}^2,\]
+and if $\mu_i\le3+\kappa$ with $\kappa\ge0$ the right side is at most $(2+\kappa)\sum_{i,j}C_{ij}^2$. No Gaussianity is used;
+for standard Gaussian coordinates, $\mu_i=3$. The same bound, with $|C_{ij}|^2$, holds for a complex matrix $C$ and the
+squared modulus of the form.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (four-point function).} Writing a monomial as a product of powers of distinct coordinates, independence factorizes
+its mean, and a coordinate appearing once gives $0$. Hence
+\[\mathbb E\,x_ix_jx_kx_l=\delta_{ij}\delta_{kl}+\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}+(\mu_i-3)\delta_{ijkl}.\]
+\emph{Step 2 (expand the square).} Since $\mathbb Ex_ix_j=\delta_{ij}$, each term of the square has mean
+\[C_{ij}C_{kl}\big(\delta_{ik}\delta_{jl}+\delta_{il}\delta_{jk}+(\mu_i-3)\delta_{ijkl}\big),\]
+and summing over $i,j,k,l$ gives the identity.
+\emph{Step 3 (bound).} By $2C_{ij}C_{ji}\le C_{ij}^2+C_{ji}^2$ and $C_{ii}^2\le\sum_jC_{ij}^2$,
+\[\sum_{i,j}C_{ij}(C_{ij}+C_{ji})+\sum_i(\mu_i-3)C_{ii}^2\le(2+\kappa)\sum_{i,j}C_{ij}^2.\]
+\emph{Step 4 (complex coefficients).} The squared modulus is the sum of the squares of the forms of $\operatorname{Re}C$ and
+$\operatorname{Im}C$, so Step~3 applied twice gives
+\[\mathbb E\,\Big|\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij})\Big|^2\le(2+\kappa)\sum_{i,j}|C_{ij}|^2.\]
+\end{proof}
+
+\begin{lemma}[Comparing reciprocals in mean]\label{lem:inference-zk:reciprocal-mean}
+  \lean{norm_inv_sub_inv_le_of_le, MeasureTheory.integral_norm_inv_sub_inv_le}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $X,Y$ take values in a normed division ring with $\|X\|,\|Y\|\ge\eta>0$ almost everywhere and $\|X-Y\|$ integrable. Then
+\[\int\|X^{-1}-Y^{-1}\|\,d\mu\le\eta^{-2}\int\|X-Y\|\,d\mu.\]
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (pointwise).} The reciprocal satisfies
+\[\|X^{-1}-Y^{-1}\|=\|X-Y\|\,/\,(\|X\|\,\|Y\|)\le\eta^{-2}\|X-Y\|.\]
+\emph{Step 2 (integrate).} Integrating Step~1 gives the claim.
+\end{proof}
+
+\begin{theorem}[The cavity estimate]\label{thm:inference-zk:cavity-estimate}
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-resolvent,
+        thm:inference-zk:quadratic-form-variance, lem:inference-zk:reciprocal-mean}
+  \lean{ProbabilityTheory.integral_norm_cavity_resolvent_sub_le,
+        ProbabilityTheory.integral_norm_cavity_resolvent_sub_le_wigner}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $A$ be an $N\times N$ Hermitian matrix, $\eta=\operatorname{Im}z>0$, $R=(A-z)^{-1}$, $d\in\mathbb R$ and $\sigma\in\mathbb R^N$
+a variance profile. Let $x_i$ be as in Theorem~\ref{thm:inference-zk:quadratic-form-variance}, $a_i=\sigma_ix_i$, and
+$A'=\begin{pmatrix}A&a\\a^{\top}&d\end{pmatrix}$. Then $((A'-z)^{-1})_{N+1,N+1}=(d-z-a^{\top}Ra)^{-1}$ and
+\[\mathbb E\,\Big|\big((A'-z)^{-1}\big)_{N+1,N+1}-\frac{1}{-z-\sum_i\sigma_i^2R_{ii}}\Big|
+\le\frac{1}{\eta^2}\Big(|d|+\sqrt{(2+\kappa)\sum_{i,j}\sigma_i^2\sigma_j^2|R_{ij}|^2}\Big).\]
+At the Wigner scaling $\sigma_i^2=1/N$ the subtracted term is $(-z-\operatorname{Tr}R/N)^{-1}$ and the right side is at most
+$\eta^{-2}\big(|d|+\sqrt{(2+\kappa)/N}/\eta\big)$, uniformly in $A$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-resolvent,
+        thm:inference-zk:quadratic-form-variance, lem:inference-zk:reciprocal-mean}
+\emph{Step 1 (the entry).} Put $X=d-z-a^{\top}Ra$. By Lemma~\ref{lem:inference-zk:bordered-resolvent} the entry is
+$X^{-1}$ and
+\[|X|\ge\eta.\]
+\emph{Step 2 (the approximation).} Put $m=-z-\sum_i\sigma_i^2R_{ii}$. Then $|m|\ge\eta$ by
+Proposition~\ref{prop:inference-zk:resolvent-bounds}, and with $C_{ij}=\sigma_iR_{ij}\sigma_j$,
+\[X-m=d-\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij}).\]
+\emph{Step 3 (concentration of the quadratic form).} Apply Theorem~\ref{thm:inference-zk:quadratic-form-variance} with the
+complex matrix $C$ and use Cauchy--Schwarz:
+\[\mathbb E\,\Big|\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij})\Big|\le\sqrt{(2+\kappa)\sum_{i,j}|C_{ij}|^2}.\]
+\emph{Step 4 (reciprocals).} By Lemma~\ref{lem:inference-zk:reciprocal-mean},
+\[\mathbb E\,|X^{-1}-m^{-1}|\le\eta^{-2}\,\mathbb E\,|X-m|,\]
+and Steps~2 and~3 give the bound. At $\sigma_i^2=1/N$, use $\sum_{i,j}|R_{ij}|^2\le N/\eta^2$.
+\end{proof}
+
+\begin{proposition}[The recursion $s\mapsto-(z+s)^{-1}$ converges]\label{prop:inference-zk:recursion}
+  \lean{tendsto_of_eq_neg_inv_add, Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero,
+        Complex.exists_sq_add_mul_add_one_eq_zero_im_pos, Complex.tendsto_of_eq_neg_inv_add_of_im_pos}
+  \leanok
+\zksource{Chapter 3, Section~3.3, ``the Stieltjes transform will converge to the fixed point''}
+Let $\operatorname{Im}z>0$. The equation $p^2+zp+1=0$ has a root with $\operatorname{Im}p>0$, that root has $|p|<1$, and every
+sequence with $s_{n+1}=-(z+s_n)^{-1}$ and $\operatorname{Im}s_0\ge0$ converges to it. The first and last claims in the form
+with $|p|<1$ hold over any normed field: if $z+s_n\ne0$ for all $n$ and $s_0\ne p^{-1}$, then $s_n\to p$.
+\end{proposition}
+\begin{proof}
+  \leanok
+\emph{Step 1 (the roots).} If $p$ is a root then so is $p^{-1}$, and $z=-p-p^{-1}$, so
+\[\operatorname{Im}z=\operatorname{Im}p\,\big(|p|^{-2}-1\big).\]
+Hence $\operatorname{Im}p\ne0$, one of $p,p^{-1}$ has positive imaginary part, and for that root $|p|<1$.
+\emph{Step 2 (linearizing coordinate).} With $u_n=(s_n-p)/(s_n-p^{-1})$, a direct computation gives
+\[u_{n+1}=p^2u_n,\qquad\text{so}\qquad u_n=p^{2n}u_0\to0.\]
+\emph{Step 3 (back to $s$).} Solving for $s_n$ gives
+\[s_n=(p-u_np^{-1})/(1-u_n)\to p.\]
+\emph{Step 4 (upper half plane).} If $\operatorname{Im}s_n\ge0$ then $z+s_n\ne0$ and $\operatorname{Im}s_{n+1}\ge0$, and
+$p^{-1}$ has negative imaginary part, so the hypotheses hold for every $\operatorname{Im}s_0\ge0$.
+\end{proof}
+
+\begin{theorem}[The recursion is stable under vanishing errors]\label{thm:inference-zk:recursion-stability}
+  \uses{prop:inference-zk:recursion}
+  \lean{tendsto_dist_add_iterate_of_tendsto_dist_succ, tendsto_of_tendsto_dist_succ,
+        Complex.tendstoUniformlyOn_iterate_neg_inv_add, Complex.tendsto_of_tendsto_add_neg_inv_add,
+        Complex.norm_sub_le_mul_norm_add_neg_inv_add}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $\operatorname{Im}z>0$, let $p$ be the root of $p^2+zp+1=0$ with $\operatorname{Im}p>0$, and let $(s_n)$ satisfy
+$\operatorname{Im}s_n\ge0$ and $s_{n+1}+(z+s_n)^{-1}\to0$. Then $s_n\to p$. More generally, if the iterates of $f$ converge to
+$p$ uniformly on an invariant set $K$ of a pseudometric space on which $f$ is uniformly continuous, then every sequence in $K$
+with $d(s_{n+1},f(s_n))\to0$ converges to $p$. There is also a bound at a single point: for every $s$ with
+$\operatorname{Im}s\ge0$,
+\[|s-p|\le C_p\,\Big|s+\frac1{z+s}\Big|,\qquad C_p=1+\frac{|p|}{-\operatorname{Im}p^{-1}}.\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{prop:inference-zk:recursion}
+\emph{Step 1 (finitely many steps).} By induction on $m$, using uniform continuity of $f$, a pseudo-orbit stays close to the true
+orbit over any fixed number of steps:
+\[d\big(s_{n+m},f^{m}(s_n)\big)\to0\quad(n\to\infty).\]
+\emph{Step 2 (uniform attraction).} Choose $m$ with $d(f^m(x),p)<\epsilon/2$ for all $x\in K$. For $n$ large, Step~1 gives
+\[d(s_{n+m},p)\le d\big(s_{n+m},f^m(s_n)\big)+d\big(f^m(s_n),p\big)<\epsilon.\]
+\emph{Step 3 (the set $K$).} For $f(s)=-(z+s)^{-1}$ one has $|f(s)|\le(\operatorname{Im}z)^{-1}$ on the closed upper half plane, so
+$s_n$ is bounded and lies in
+\[K=\{\operatorname{Im}s\ge0,\ |s|\le B\},\]
+which is compact and invariant.
+\emph{Step 4 (uniform convergence).} In the coordinate $u=(s-p)/(s-p^{-1})$, bounded on $K$ because
+$\operatorname{Im}p^{-1}<0$, the orbit is $u_m=p^{2m}u_0$, so $f^m\to p$ uniformly on $K$:
+\[|f^m(s)-p|=\frac{|u_m|\,|p-p^{-1}|}{|1-u_m|}\to0.\]
+\emph{Step 5 (the bound at a point).} Since $z=-p-p^{-1}$,
+\[\big(s+(z+s)^{-1}\big)(z+s)=(s-p)(s-p^{-1}).\]
+Here $|s-p^{-1}|\ge-\operatorname{Im}p^{-1}>0$ and $z+s=(s-p^{-1})-p$, so $|z+s|\le C_p\,|s-p^{-1}|$. Cancel $|s-p^{-1}|$.
+\end{proof}
+
+\begin{theorem}[One row of a random matrix with a variance profile]\label{thm:inference-zk:resolvent-row}
+  \uses{lem:inference-zk:bordered-resolvent, thm:inference-zk:cavity-estimate,
+        lem:inference-zk:reciprocal-mean}
+  \lean{ProbabilityTheory.isHermitian_of_sym2, ProbabilityTheory.measurable_resolvent_coord_apply,
+        ProbabilityTheory.integral_norm_resolvent_apply_sub_le,
+        MeasureTheory.measurePreserving_pi_comp_prod_compl, Matrix.measurable_nonsing_inv}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $(x_{ij})_{i\le j}$ be independent real variables, $x_{ji}=x_{ij}$, $i,j$ in a finite set of $N$ indices, and $s$ a
+symmetric real profile. Fix a row $k$ with $\mathbb Ex_{kj}=0$, $\mathbb Ex_{kj}^2=1$, $\mathbb Ex_{kj}^4\le3+\kappa$,
+$\kappa\ge0$, for $j\ne k$, with $\mathbb Ex_{kk}^2\le\tau$ and $|s_{kj}|\le\sigma$. Let $W=(s_{ij}x_{ij})$,
+$\eta=\operatorname{Im}z>0$ and $R=(W-z)^{-1}$. Then
+\[\mathbb E\,\Big|R_{kk}-\frac1{-z-\sum_js_{kj}^2R_{jj}}\Big|
+\le\frac1{\eta^2}\Big(\sigma\sqrt\tau+\sigma^2\Big(\frac{\sqrt{(2+\kappa)N}}{\eta}+\frac1\eta\Big)\Big).\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:bordered-resolvent, thm:inference-zk:cavity-estimate,
+        lem:inference-zk:reciprocal-mean}
+\emph{Step 1 (Schur complement).} Permute the indices so that $k$ comes last. Then $W$ is the minor $B=W^{(k)}$ bordered by
+$a=(s_{kj}x_{kj})_{j\ne k}$ and $d=s_{kk}x_{kk}$, and $B$ does not involve row $k$. Put $R_B=(B-z)^{-1}$,
+$m'=-z-\sum_{j\ne k}s_{kj}^2(R_B)_{jj}$ and $m=-z-\sum_js_{kj}^2R_{jj}$.
+\emph{Step 2 (the cavity estimate).} With all entries outside row $k$ fixed, Theorem~\ref{thm:inference-zk:cavity-estimate} with
+$A=B$ and the profile $(s_{kj})_{j\ne k}$ gives
+\[\mathbb E_{\text{row}}\,|R_{kk}-1/m'|\le\frac1{\eta^2}\Big(|d|+\sigma^2\frac{\sqrt{(2+\kappa)N}}\eta\Big).\]
+\emph{Step 3 (the other variables).} Integrate over them; $\mathbb E|d|\le\sigma\sqrt\tau$.
+\emph{Step 4 (putting row $k$ back).} $|m|,|m'|\ge\eta$ and $|m-m'|\le\sigma^2/\eta$ by
+Lemma~\ref{lem:inference-zk:bordered-resolvent}(b), so Lemma~\ref{lem:inference-zk:reciprocal-mean} gives
+$|1/m'-1/m|\le\sigma^2/\eta^3$.
+\end{proof}
+
+\begin{theorem}[The Stieltjes transform of a Wigner matrix converges]\label{thm:inference-zk:wigner-resolvent-convergence}
+  \uses{thm:inference-zk:resolvent-row, thm:inference-zk:recursion-stability}
+  \lean{ProbabilityTheory.integral_norm_trace_resolvent_add_inv_le,
+        ProbabilityTheory.integral_norm_trace_resolvent_sub_le, ProbabilityTheory.tendsto_integral_norm_trace_resolvent_sub}
+  \leanok
+\zksource{Chapter 3, Section~3.3}
+Let $(x_{ij})_{i\le j}$ be independent real variables, $x_{ji}=x_{ij}$, $1\le i,j\le N$. Off the diagonal
+$\mathbb Ex_{ij}=0$, $\mathbb Ex_{ij}^2=1$, $\mathbb Ex_{ij}^4\le3+\kappa$ with $\kappa\ge0$; on the diagonal
+$\mathbb Ex_{ii}^2\le\tau$. Let $W=(\sigma x_{ij})$, $\eta=\operatorname{Im}z>0$ and $R=(W-z)^{-1}$. Then for every $k$
+\[\mathbb E\,\Big|R_{kk}-\frac1{-z-\sigma^2\operatorname{Tr}R}\Big|
+\le\frac1{\eta^2}\Big(|\sigma|\sqrt\tau+\sigma^2\Big(\frac{\sqrt{(2+\kappa)N}}{\eta}+\frac1\eta\Big)\Big).\]
+If $\sigma^2=1/N$, $\sigma\ge0$, and $S_N=\operatorname{Tr}R/N$, then
+\[\mathbb E\,\Big|S_N+\frac1{z+S_N}\Big|\le\varepsilon_N
+=\frac1{\eta^2}\Big(\sqrt{\frac{\tau}{N}}+\frac{\sqrt{(2+\kappa)/N}+1/N}{\eta}\Big),\qquad
+\mathbb E\,|S_N-p|\le C_p\,\varepsilon_N,\]
+where $p^2+zp+1=0$, $\operatorname{Im}p>0$. Hence, along any family of such matrices with the same $\kappa,\tau$, indexed by
+a filter along which $N\to\infty$, $\mathbb E\,|S_N-p|\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:resolvent-row, thm:inference-zk:recursion-stability}
+\emph{Step 1 (one row).} The first bound is Theorem~\ref{thm:inference-zk:resolvent-row} with the constant profile
+$s_{ij}=\sigma$ (for $\sigma<0$ apply it to $-x$).
+\emph{Step 2 (average over the rows).} For $\sigma^2=1/N$ one has $m=-(z+S_N)$, so
+\[S_N+\frac1{z+S_N}=\frac1N\sum_k\big(R_{kk}-m^{-1}\big),\]
+and Step~1 bounds the mean modulus of each term by $\varepsilon_N$.
+\emph{Step 3 (stability).} $\operatorname{Im}S_N\ge0$, so Theorem~\ref{thm:inference-zk:recursion-stability} gives
+\[\mathbb E\,|S_N-p|\le C_p\,\mathbb E\,\Big|S_N+\frac1{z+S_N}\Big|\le C_p\,\varepsilon_N.\]
+\emph{Step 4 (limit).} With $z,\kappa,\tau$ fixed, $\varepsilon_N=O(N^{-1/2})\to0$.
+\end{proof}
+
+\begin{theorem}[Wigner's semicircle law]\label{thm:inference-zk:wigner-semicircle}
+  \uses{thm:inference-zk:wigner-resolvent-convergence, thm:inference-zk:stieltjes-continuity,
+        thm:inference-zk:semicircle-stieltjes}
+  \lean{ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_semicircle}
+  \leanok
+\zksource{Chapter 3, Sections~3.2.3 and~3.3}
+Under the assumptions of Theorem~\ref{thm:inference-zk:wigner-resolvent-convergence} with $\sigma=N^{-1/2}$, let $\mu_N$ be the
+empirical spectral measure of $W$ and $\rho(dx)=\frac1{2\pi}\sqrt{4-x^2}\,dx$. Then
+$\mathbb E\,\big|\int f\,d\mu_N-\int f\,d\rho\big|\to0$ for every bounded continuous $f$, along any countably generated filter with
+$N\to\infty$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:wigner-resolvent-convergence, thm:inference-zk:stieltjes-continuity,
+        thm:inference-zk:semicircle-stieltjes}
+$S_{\mu_N}(z)=\operatorname{Tr}(W-z)^{-1}/N$ converges in mean to the root $p$, which is $S_\rho(z)$ by
+Theorem~\ref{thm:inference-zk:semicircle-stieltjes}; apply Theorem~\ref{thm:inference-zk:stieltjes-continuity}.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~3.3]\label{rem:inference-zk:cavity-wigner-comparison}
+\emph{Hypotheses.} The estimate assumes only independence, mean zero, unit variance and a bounded fourth moment of the new
+column, $\operatorname{Im}z>0$ and a Hermitian $A$; the notes assume i.i.d. entries of $A_N$ without stating moments.
+\emph{Needed or removable.} The assumption that the off-diagonal entries of the resolvent are $O(N^{-1/2})$ is not needed: the
+cross terms of $a^{\top}Ra$ are controlled by the Frobenius norm, which is at most $\sqrt N/\eta$. Gaussian entries are not
+needed, and the coordinates need not be identically distributed.
+\emph{Generalization.} The resolvent bound holds for symmetric operators on any inner product space, the variance identity for
+any independent coordinates, the reciprocal comparison in any normed division ring and the recursion in any normed field.
+Theorem~\ref{thm:inference-zk:wigner-resolvent-convergence} allows different laws for different entries, asks nothing of the
+diagonal beyond a bounded second moment, and holds for every $N$ with explicit constants. It is stated for real symmetric
+matrices; the complex Hermitian case would need the variance of a sesquilinear form in complex coordinates, which is not
+formalized. The bound $\mathbb E\,x_{ij}^4\le3+\kappa$ is what the variance identity uses; removing it would need a truncation
+argument, also not formalized.
+\emph{Differences} from the notes are in Remarks~\ref{rem:inference-zk:cavity-closure}
+and~\ref{rem:inference-zk:cavity-scope}.
+\end{remark}
+
+\subsection*{3.4 Exercises}\label{sec:inference-zk:chapter3-exercises}
+
+Exercise~3.1 treats the Wishart matrix $\hat\Sigma=XX^{\top}/N$, where $X$ is $M\times N$ and $\alpha=M/N$. The normalized
+counting measure of its $M$ eigenvalues has Stieltjes transform $S(z)=\frac1M\operatorname{Tr}(\hat\Sigma-z)^{-1}$. No
+separate name is introduced for $\hat\Sigma$.
+
+\begin{definition}[The Marchenko--Pastur law]\label{def:inference-zk:marchenko-pastur}
+  \lean{ProbabilityTheory.marchenkoPastur, ProbabilityTheory.isProbabilityMeasure_marchenkoPastur}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1, items~2 and~4}
+For $\alpha>0$ and $\lambda_\pm=(1\pm\sqrt\alpha)^2$,
+\[\nu_\alpha(dx)=\max(1-\alpha^{-1},0)\,\delta_0(dx)+\frac{\sqrt{(\lambda_+-x)(x-\lambda_-)}}{2\pi\alpha x}\,
+\mathbf 1_{[\lambda_-,\lambda_+]}(x)\,dx .\]
+It is a probability measure.
+\end{definition}
+
+\begin{theorem}[The Stieltjes transform of the Marchenko--Pastur law]\label{thm:inference-zk:mp-stieltjes}
+  \uses{def:inference-zk:marchenko-pastur, thm:inference-zk:semicircle-stieltjes}
+  \lean{ProbabilityTheory.resolventTransform_marchenkoPastur,
+        ProbabilityTheory.sq_add_mul_add_one_eq_zero_marchenkoPastur,
+        ProbabilityTheory.resolventTransform_marchenkoPastur_of_neg,
+        ProbabilityTheory.tendsto_inv_pi_mul_im_resolventTransform_marchenkoPastur}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1, items~1, 2 and~4}
+Let $z\ne0$, $w=(z-1-\alpha)/\sqrt\alpha$ and $p^2+wp+1=0$ with $|p|<1$. Then
+$S(z)=\int(x-z)^{-1}\nu_\alpha(dx)=(p/\sqrt\alpha-1)/z$, and $\alpha zS^2+(z+\alpha-1)S+1=0$. For real $\lambda<0$,
+\[S(\lambda)=\frac{1-\alpha-\lambda-\sqrt{(\lambda-\alpha-1)^2-4\alpha}}{2\alpha\lambda}.\]
+For every real $x\ne0$, $\frac1\pi\operatorname{Im}S(x+i\varepsilon)\to\frac{\sqrt{(\lambda_+-x)(x-\lambda_-)}}{2\pi\alpha x}$ (and
+$0$ outside $[\lambda_-,\lambda_+]$) as $\varepsilon\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:semicircle-stieltjes, thm:inference-zk:stieltjes-pointwise}
+\emph{Step 1 (affine substitution).} With $x=1+\alpha+\sqrt\alpha\,t$ the continuous part is the semicircle density in $t$ divided
+by $x$.
+\emph{Step 2 (mass).} $\int\frac{\rho(t)\,dt}{1+\alpha+\sqrt\alpha t}=\min(1,\alpha^{-1})$ by
+Theorem~\ref{thm:inference-zk:semicircle-stieltjes} at $z=-(1+\alpha)/\sqrt\alpha$ (at the edge value when $\alpha=1$), so
+the total mass is one.
+\emph{Step 3 (transform).} Partial fractions,
+\[\frac1{x(x-z)}=\frac1z\Big(\frac1{x-z}-\frac1x\Big),\]
+reduce the continuous part to the semicircle transform at $w$; the atom contributes $-\max(1-\alpha^{-1},0)/z$.
+\emph{Step 4 (equation and real axis).} Substitute $p=\sqrt\alpha(zS+1)$ in the quadratic. For $\lambda<0$ the root with
+$|p|<1$ is $p=(-w-\sqrt{w^2-4})/2$.
+\emph{Step 5 (inversion).} The atom contributes $\varepsilon/(x^2+\varepsilon^2)\to0$, and the density is continuous at $x\ne0$.
+\end{proof}
+
+\begin{lemma}[The linearization]\label{lem:inference-zk:wishart-linearization}
+  \uses{lem:inference-zk:symmetric-resolvent}
+  \lean{Matrix.inv_toBlocks₁₁_fromBlocks_neg_smul_one, Matrix.trace_toBlocks₂₂_inv_fromBlocks_neg_smul_one,
+        Matrix.PosSemidef.im_mul_trace_inv_nonneg, ProbabilityTheory.isHermitian_smul_mul_transpose_ofReal}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1}
+Let $H=\begin{pmatrix}0&B\\C&0\end{pmatrix}$, $w\ne0$ and $BC-w^2$ invertible. The top left block of $(H-w)^{-1}$ is
+$w\,(BC-w^2)^{-1}$, and the traces of the two diagonal blocks satisfy
+$\operatorname{Tr}_{22}=\operatorname{Tr}_{11}+(\#\text{rows of }B-\#\text{columns of }B)/w$. For $A$ positive semidefinite and
+$\operatorname{Im}z>0$, $\operatorname{Im}\big(z\operatorname{Tr}(A-z)^{-1}\big)\ge0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first two are the Schur complement formulas for the two diagonal blocks. For the third, $v=(A-z)^{-1}e_i$ has
+$\langle(A-z)v,v\rangle=\big((A-z)^{-1}\big)_{ii}$, so Lemma~\ref{lem:inference-zk:symmetric-resolvent} gives
+$\operatorname{Im}\big(z\,((A-z)^{-1})_{ii}\big)=\operatorname{Im}z\;v^{\ast}Av\ge0$.
+\end{proof}
+
+\begin{theorem}[Universality of the Marchenko--Pastur law]\label{thm:inference-zk:mp-convergence}
+  \uses{lem:inference-zk:wishart-linearization, thm:inference-zk:resolvent-row, thm:inference-zk:mp-stieltjes,
+        thm:inference-zk:stieltjes-continuity}
+  \lean{ProbabilityTheory.norm_sub_le_mul_norm_add_inv_marchenkoPastur,
+        ProbabilityTheory.integral_norm_trace_wishart_resolvent_sub_le,
+        ProbabilityTheory.tendsto_integral_norm_trace_wishart_resolvent_sub,
+        ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1}
+Let the entries of $X$ be independent with mean $0$, variance $1$ and fourth moment at most $3+\kappa$; no common law is
+assumed. For $\operatorname{Im}z>0$, $\mathbb E\,|S(z)-S_{\nu_\alpha}(z)|=O(N^{-1/2})$ with $\alpha=M/N$ and explicit
+constants. Along any family with $N\to\infty$ and $M/N\to\alpha>0$, then $\mathbb E\,|\int f\,d\mu_{\hat\Sigma}-\int f\,d\nu_\alpha|\to0$ for every
+bounded continuous $f$.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:wishart-linearization, thm:inference-zk:resolvent-row, thm:inference-zk:mp-stieltjes,
+        thm:inference-zk:stieltjes-continuity}
+\emph{Step 1 (linearize).} Apply Theorem~\ref{thm:inference-zk:resolvent-row} to the $(M+N)\times(M+N)$ matrix with blocks
+$X/\sqrt N$, $X^{\top}/\sqrt N$ and zero diagonal blocks (a block variance profile), at $w$ with $w^2=z$,
+$\operatorname{Im}w>0$.
+\emph{Step 2 (self-consistency).} Average the rows of the first block and use
+Lemma~\ref{lem:inference-zk:wishart-linearization} to express the trace of the second block through the first. This gives
+$S+1/(\alpha zS+z+\alpha-1)\approx0$ in mean.
+\emph{Step 3 (stability).} For $\operatorname{Im}(zS)\ge0$,
+\[|S-S_{\nu_\alpha}|\le\Big(1+\frac{|p|}{-\operatorname{Im}p^{-1}}\Big)\Big(1+\frac{\alpha}{\operatorname{Im}z}\Big)
+\Big|S+\frac1{\alpha zS+z+\alpha-1}\Big|.\]
+\emph{Step 4 (limits).} Continuity of $\alpha\mapsto S_{\nu_\alpha}(z)$ handles $M/N\to\alpha$, and
+Theorem~\ref{thm:inference-zk:stieltjes-continuity} gives the spectral measures.
+\end{proof}
+
+\begin{theorem}[The replica computation for Wishart matrices]\label{thm:inference-zk:wishart-replica}
+  \uses{prop:inference-zk:rs-saddle, thm:inference-zk:mp-stieltjes}
+  \lean{ProbabilityTheory.integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_pi_gaussianReal,
+        ProbabilityTheory.integral_exp_neg_half_dotProduct_mulVec_add_dotProduct_multivariateGaussian,
+        ProbabilityTheory.integral_exp_neg_half_sum_sq_pi_gaussianReal,
+        SpinGlasses.replicaSymmetric_potential_wishart, SpinGlasses.replicaSymmetric_wishart_stationary_iff,
+        SpinGlasses.hasDerivAt_extremum_marchenkoPastur_root}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1, item~1}
+(a) \emph{Disorder average.} For $X$ standard Gaussian and replicas collected in $V$,
+\[\mathbb E\exp\Big(-\frac12\sum_{k,a}\Big(\sum_iV_{ia}X_{ik}\Big)^2\Big)=\det(1+V^{\top}V)^{-N/2}.\]
+This rests on a Gaussian identity for one column: for $g$ centred Gaussian of covariance $C$ and $Q$ positive semidefinite,
+\[\mathbb E\,e^{-\frac12g^{\top}Qg+b^{\top}g}=\det(1+CQ)^{-1/2}\,e^{\frac12b^{\top}(1+CQ)^{-1}Cb}.\]
+(b) \emph{Ansatz.} With the overlaps $x^a\cdot x^b/M=q\,\delta^{ab}$, the action is
+$-\frac n2\big(\log\hat q-q\hat q-\lambda q+\alpha^{-1}\log(1+\alpha q)\big)$ per variable.
+(c) \emph{Saddle point.} The equations are $\hat q=1/q$ and $\alpha\lambda q^2+(\lambda+\alpha-1)q+1=0$.
+(d) For $\alpha\ne0$, $\lambda\ne0$ and $(\lambda-\alpha-1)^2>4\alpha$, either root $q(\lambda)$ of the quadratic in (c) equals minus
+the derivative in $\lambda$ of the extremal value. For $\alpha>0$ and $\lambda<0$ the root with the minus sign is the Stieltjes
+transform of Theorem~\ref{thm:inference-zk:mp-stieltjes}.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{prop:inference-zk:rs-saddle, thm:inference-zk:mp-stieltjes}
+\emph{Step 1 (average).} The columns of $X$ are independent, each gives $\mathbb Ee^{-\frac12g^{\top}VV^{\top}g}
+=\det(1+VV^{\top})^{-1/2}$, and $\det(1+VV^{\top})=\det(1+V^{\top}V)$.
+\emph{Step 2 (ansatz).} The entropy sums are those of Proposition~\ref{prop:inference-zk:rs-ansatz}, and
+$\det(1+\alpha q\,1_n)=(1+\alpha q)^n$.
+\emph{Step 3 (saddle).} Proposition~\ref{prop:inference-zk:rs-saddle} with $V(q)=\alpha^{-1}\log(1+\alpha q)$.
+\emph{Step 4 (envelope).} Theorem~\ref{thm:inference-zk:rs-envelope}.
+\end{proof}
+
+\begin{lemma}[The log-determinant of a shifted Gram matrix]\label{lem:inference-zk:logdet-lipschitz}
+  \lean{Matrix.IsHermitian.det_add_smul_one, Matrix.PosDef.log_det_le_re_trace_sub_card,
+        Matrix.PosDef.log_det_sub_log_det_le, Matrix.posDef_smul_one_add_smul_mul_transpose,
+        Matrix.lipschitzWith_log_det_smul_one_add_gram, LipschitzWith.of_sub_le_mul_norm_add_mul_sq}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1}
+For positive definite $A,B$, $\log\det B-\log\det A\le\operatorname{Tr}\big(A^{-1}(B-A)\big)$. For real $M\times N$
+matrices $X$, $a\ge0$ and $c>0$, the function $X\mapsto\log\det(c+a\,XX^{\top})$ is $\sqrt{aM/c}$-Lipschitz for the
+Frobenius norm.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (tangent inequality).} Apply $\log x\le x-1$ to the eigenvalues of $A^{-1/2}BA^{-1/2}$.
+\emph{Step 2 (increment).} With $R=(c+aXX^{\top})^{-1}$ and an increment $D$, the increase is at most
+$2a\operatorname{Tr}(RXD^{\top})+a\operatorname{Tr}(RDD^{\top})$.
+\emph{Step 3 (two bounds).} $a\|RX\|^2=\operatorname{Tr}R-c\operatorname{Tr}R^2\le M/(4c)$, and
+$\operatorname{Tr}(D^{\top}RD)\le\|D\|^2/c$. Hence the increase is at most $\sqrt{aM/c}\,\|D\|+(a/c)\|D\|^2$.
+\emph{Step 4 (subdivision).} Cutting the segment into $n$ pieces and letting $n\to\infty$ removes the quadratic term.
+\end{proof}
+
+\begin{lemma}[Exponential moments of a Lipschitz function of a Gaussian]\label{lem:inference-zk:gaussian-mgf}
+  \lean{ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le}
+  \leanok
+  \uses{cor:sg-tal:st-gaussian-poincare}
+\zksource{Chapter 3, Exercise~3.1}
+Let $\gamma$ be the standard Gaussian law of a finite dimensional inner product space, tilted by $e^{U}$ with $U$
+concave, and $f$ $A$-Lipschitz with $A>0$. Then $\int e^{s(f-\int f\,d\gamma)}\,d\gamma\le4\,e^{4A^2s^2}$ for every real
+$s$.
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{cor:sg-tal:st-gaussian-poincare}
+$sx\le x^2/(16A^2)+4A^2s^2$, and $\int e^{(f-\int f)^2/(16A^2)}d\gamma\le4$.
+\end{proof}
+
+\begin{theorem}[The logarithmic potential of the Marchenko--Pastur law]\label{thm:inference-zk:mp-log-potential}
+  \uses{def:inference-zk:marchenko-pastur, thm:inference-zk:mp-stieltjes}
+  \lean{ProbabilityTheory.ae_mem_Icc_marchenkoPastur, ProbabilityTheory.integral_log_add_marchenkoPastur}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1}
+$\nu_\alpha$ is supported in $[0,(1+\sqrt\alpha)^2]$. For $c>0$ and $q>0$ the root of $\alpha cq^2+(c+1-\alpha)q=1$,
+\[\int\log(x+c)\,\nu_\alpha(dx)=\alpha^{-1}\log(1+\alpha q)+cq-\log q-1 .\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:mp-stieltjes}
+\emph{Step 1 (left side).} Its derivative in $c$ is $\int(x+c)^{-1}\nu_\alpha(dx)=S(-c)=q(c)$.
+\emph{Step 2 (right side).} The equation says $1/q=c+1/(1+\alpha q)$, so the terms containing $q'(c)$ cancel and the
+derivative is also $q(c)$.
+\emph{Step 3 (constant).} Both sides equal $\log c+o(1)$ as $c\to\infty$.
+\end{proof}
+
+\begin{theorem}[The replica exponent of a Wishart matrix in the large size limit]\label{thm:inference-zk:wishart-exponent}
+  \uses{thm:inference-zk:mp-convergence, thm:inference-zk:mp-log-potential, lem:inference-zk:logdet-lipschitz,
+        lem:inference-zk:gaussian-mgf}
+  \lean{ProbabilityTheory.tendsto_integral_log_det_wishart, ProbabilityTheory.tendsto_log_integral_det_rpow_wishart}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1, item~1}
+Let $N\to\infty$ with $M/N\to\alpha>0$, let $\lambda<0$ and let $q>0$ solve
+$\alpha\lambda q^2+(\lambda+\alpha-1)q+1=0$. Put
+\[\Psi=1+\log q+\lambda q-\alpha^{-1}\log(1+\alpha q).\]
+\emph{(a) Quenched.} If the entries of $X$ are independent with mean $0$, variance $1$ and fourth moment at most
+$3+\kappa$, then
+\[\frac1M\,\mathbb E\log\det(\hat\Sigma-\lambda)\longrightarrow-\Psi .\]
+\emph{(b) Annealed.} If the entries are standard Gaussian, then for every real $t$
+\[\frac1M\log\mathbb E\det(\hat\Sigma-\lambda)^{-t/2}\longrightarrow\frac t2\,\Psi .\]
+In particular (b) with $t=n$ is the replica symmetric value of the replica computation with $n$ replicas.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{thm:inference-zk:mp-convergence, thm:inference-zk:mp-log-potential, lem:inference-zk:logdet-lipschitz,
+        lem:inference-zk:gaussian-mgf}
+\emph{Step 1 (truncation).} $\log(x-\lambda)$ is unbounded. Truncate $x$ at a level $T\ge(1+\sqrt\alpha)^2$: the error is at
+most $\operatorname{Tr}\hat\Sigma/(M(T-\lambda))$, and $\mathbb E\operatorname{Tr}\hat\Sigma=M$. The truncated function is
+bounded, so Theorem~\ref{thm:inference-zk:mp-convergence} applies, and the truncation does not change the limit integral.
+\emph{Step 2 (evaluation).} Theorem~\ref{thm:inference-zk:mp-log-potential} with $c=-\lambda$ gives (a).
+\emph{Step 3 (concentration).} With $f=\log\det(\hat\Sigma-\lambda)$, Lemma~\ref{lem:inference-zk:logdet-lipschitz} gives the
+Lipschitz constant $\sqrt{M/(N|\lambda|)}$, so Lemma~\ref{lem:inference-zk:gaussian-mgf} and Jensen's inequality give
+$1\le\mathbb E\,e^{s(f-\mathbb Ef)}\le4e^{4s^2M/(N|\lambda|)}$. Hence
+$\log\mathbb E\,e^{sf}=s\,\mathbb Ef+O(1)$; take $s=-t/2$.
+\end{proof}
+
+\begin{remark}[Exercise 3.1: what is proved and how]\label{rem:inference-zk:wishart-comparison}
+\zksource{Chapter 3, Exercise~3.1}
+``The saddle point'' can mean two things: the \emph{method} (the integral is dominated by one stationary point) and the
+\emph{equations} (where the function is stationary). The notes and the Lean code stand differently on each step.
+\begin{center}
+\begin{tabular}{p{0.25\textwidth}p{0.25\textwidth}p{0.40\textwidth}}
+\toprule
+Step & The notes & The Lean code\\
+\midrule
+Average over the disorder, for a whole number $n$ of replicas & derived & proved
+(Theorem~\ref{thm:inference-zk:wishart-replica}(a))\\
+Replica symmetric ansatz & assumed & the algebra after substituting it is proved; the value it gives is proved
+correct for $\lambda<0$ (Theorem~\ref{thm:inference-zk:wishart-exponent}(b))\\
+Saddle point method: as $N\to\infty$ the integral over the matrices $q,\hat q$ is governed by one stationary point &
+asserted & the integral over $q,\hat q$ is not analysed; its conclusion for the exponent is proved by another route
+(Theorem~\ref{thm:inference-zk:wishart-exponent}(b))\\
+Saddle point equations & derived & proved, if and only if (Theorem~\ref{thm:inference-zk:wishart-replica}(c))\\
+Limit $n\to0$ & done formally, with $\approx$ & the quantity it computes,
+$\lim\frac1M\mathbb E\log\det(\hat\Sigma-\lambda)$, is proved for $\lambda<0$, without replicas
+(Theorem~\ref{thm:inference-zk:wishart-exponent}(a))\\
+The derivative of the extremal value is $-q$ & used & proved (Theorem~\ref{thm:inference-zk:wishart-replica}(d))\\
+\bottomrule
+\end{tabular}
+\end{center}
+\begin{itemize}
+\item \emph{The notes} have real gaps: they write $\approx$, apply the saddle point method, restrict to replica symmetry and
+send $n\to0$ without justification. This is normal for a replica computation.
+\item \emph{The Lean code} assumes nothing and leaves nothing unproved in these theorems. Theorem~\ref{thm:inference-zk:wishart-replica}
+consists of exact statements about the pieces around the gaps, and
+Theorem~\ref{thm:inference-zk:wishart-exponent} proves what the two unjustified limits are used to obtain.
+\item \emph{What is not proved:} that the overlap matrices concentrate at $q\,1_n$. Theorem~\ref{thm:inference-zk:wishart-exponent}
+shows that the replica symmetric \emph{value} is correct, not that the dominant configurations are replica symmetric.
+Nothing is claimed for $\lambda\ge0$. There is no analogue of (b) for the Wigner matrix, where the expectation is infinite
+(Remark~\ref{rem:inference-zk:replica-formal}).
+\item The Stieltjes transform of $\hat\Sigma$ converges in mean to that of $\nu_\alpha$, whose value at $\lambda<0$ is $q$
+(Theorem~\ref{thm:inference-zk:mp-convergence}); this gives the conclusions of items~1, 2 and~4 without replicas.
+\end{itemize}
+Item~2 asks for $\alpha<1$; the statements here hold for every $\alpha>0$, and item~4 is answered by the atom of mass
+$1-\alpha^{-1}$ at $0$ when $\alpha>1$: the $M\times M$ matrix has rank at most $N$. The $\pm$ in item~1 is resolved as for the
+Wigner matrix: the minus sign is correct at real $\lambda<0$. \emph{Not formalized:} the numerical simulations of
+items~3 and~4, the complex Hermitian case, and almost sure (rather than mean) convergence.
+\end{remark}
+
+\subsection*{4.1 The root of all cavity arguments}\label{sec:inference-zk:cavity-root}
+
+Chapter~4 of the notes puts the random field Ising model on a graph $\mathcal G$,
+\[\mathcal H(s)=-J\sum_{(i,j)\in\mathcal G}s_is_j-\sum_{i}h_is_i .\]
+Section~4.1 treats the smallest connected case: $N$ spins without couplings among themselves, all joined to one new spin
+$s_0$. Below, the factors $\beta$ are absorbed into the fields and couplings: $b=\beta h_0$, $J_i=\beta J$ (the coupling
+may depend on the edge) and $\beta h_i$ is written $h_i$.
+
+\begin{lemma}[The marginal at the centre of a star]\label{lem:inference-zk:star-marginal}
+  \lean{MeasureTheory.map_fst_tilted_prod_pi}
+  \leanok
+\zksource{Chapter 4, Section~4.1, the factorization in $X^s$}
+Let $\mu$ be an s-finite measure on a space $A$, let $\nu_k$, $k\in K$ finite, be nonzero $\sigma$-finite measures on
+spaces $B_k$, and suppose that $\exp\big(D(a)+\sum_kV_k(a,b_k)\big)$ is integrable for $\mu\otimes\bigotimes_k\nu_k$.
+Under the tilt of $\mu\otimes\bigotimes_k\nu_k$ by this energy, $a$ has the law $\mu$ tilted by
+\[D(a)+\sum_{k\in K}\log\int e^{V_k(a,b)}\,d\nu_k(b).\]
+\end{lemma}
+\begin{proof}
+  \leanok
+  \uses{lem:sg-tal:perceptron-auxiliary-marginal}
+\emph{Step 1 (marginal).} By Lemma~\ref{lem:sg-tal:perceptron-auxiliary-marginal} the law of $a$ is $\mu$ tilted by the
+logarithm of $Z(a)=\int\exp\big(D(a)+\sum_kV_k(a,b_k)\big)\,d\bigotimes_k\nu_k(b)$.
+\emph{Step 2 (factorization).} The integrand is a product over $k$, so
+$Z(a)=e^{D(a)}\prod_k\int e^{V_k(a,b)}\,d\nu_k(b)$.
+\emph{Step 3 (logarithm).} By Fubini the integrand of Step~2 is integrable for almost every $a$, hence $Z(a)>0$, no
+factor vanishes, and the logarithm of the product is the sum of the logarithms.
+\end{proof}
+
+\begin{lemma}[The message of one neighbour]\label{lem:inference-zk:spin-message}
+  \lean{MeasureTheory.integral_exp_mul_of_eq_one_or_neg_one, Real.artanh_neg_eq_neg_artanh,
+        Real.log_one_add_eq_log_one_sub_sq_div_two_add_artanh, SpinGlasses.log_integral_exp_mul_units}
+  \leanok
+\zksource{Chapter 4, Section~4.1, the computation of $\operatorname{atanh}(m_0)$}
+If a random variable $X$ takes the values $\pm1$, then $\mathbb E\,e^{aX}=\cosh a+(\mathbb EX)\sinh a$.
+Consequently, if a spin $y\in\{\pm1\}$ has any law $\nu$ with magnetization $m=\int y\,d\nu$ and $s\in\{\pm1\}$, then
+\[\log\int e^{Jsy}\,d\nu(y)=\log\cosh J+\tfrac12\log\big(1-(m\tanh J)^2\big)+s\,\operatorname{atanh}(m\tanh J).\]
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (two values).} For $X=\pm1$ one has $e^{aX}=\cosh a+X\sinh a$; take expectations.
+\emph{Step 2 (apply).} With $X=y$ and $a=Js$, since $\cosh$ is even and $\sinh$ odd,
+$\int e^{Jsy}d\nu=\cosh J\,\big(1+s\,m\tanh J\big)$.
+\emph{Step 3 (split the logarithm).} For $|x|<1$, $\log(1+x)=\frac12\log(1-x^2)+\operatorname{atanh}x$. Take
+$x=s\,m\tanh J$, which has modulus less than $1$ because $|m|\le1$ and $|\tanh J|<1$, and use that
+$\operatorname{atanh}$ is odd.
+\end{proof}
+
+\begin{theorem}[The cavity recursion]\label{thm:inference-zk:cavity-recursion}
+  \lean{SpinGlasses.map_fst_tilted_star_units, SpinGlasses.integral_fst_tilted_star_units,
+        MeasureTheory.integral_count_tilted_units_int_eq_tanh}
+  \leanok
+\zksource{Chapter 4, Section~4.1, (4.1)}
+Let the neighbours $s_1,\dots,s_N$ be independent with arbitrary laws $\nu_i$ on $\{\pm1\}$ and magnetizations $m_i$,
+and join them to $s_0$, with joint law proportional to
+$\exp\big(bs_0+\sum_iJ_is_0s_i\big)\,ds_0\,\nu_1(ds_1)\cdots\nu_N(ds_N)$. Then $s_0$ has the law of a single spin in the
+field $b+\sum_i\operatorname{atanh}(m_i\tanh J_i)$, and therefore
+\[m_0=\tanh\Big(b+\sum_{i=1}^N\operatorname{atanh}\big(m_i\tanh J_i\big)\Big).\]
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:star-marginal, lem:inference-zk:spin-message}
+\emph{Step 1 (marginal).} By Lemma~\ref{lem:inference-zk:star-marginal}, $s_0$ has weight proportional to
+$\exp\big(bs_0+\sum_i\log\int e^{J_is_0y}\,d\nu_i(y)\big)$.
+\emph{Step 2 (messages).} By Lemma~\ref{lem:inference-zk:spin-message} the exponent is
+$s_0\big(b+\sum_i\operatorname{atanh}(m_i\tanh J_i)\big)$ plus a constant in $s_0$, and a constant does not change a tilt.
+\emph{Step 3 (one spin).} A single spin in the field $H$ has mean $\tanh H$.
+\end{proof}
+
+\begin{theorem}[Equation (4.1)]\label{thm:inference-zk:cavity-recursion-rfim}
+  \lean{SpinGlasses.integral_fst_count_tilted_star, MeasureTheory.Measure.count_prod_count,
+        MeasureTheory.Measure.pi_count}
+  \leanok
+\zksource{Chapter 4, Section~4.1, (4.1)}
+For the Boltzmann measure on $\{\pm1\}^{N+1}$ with weight
+$\exp\big(bs_0+\sum_i(J_is_0s_i+h_is_i)\big)$,
+\[\langle s_0\rangle=\tanh\Big(b+\sum_{i=1}^N\operatorname{atanh}\big(m_i^{\rm c}\tanh J_i\big)\Big),\qquad
+m_i^{\rm c}=\tanh h_i,\]
+where $m_i^{\rm c}$ is the magnetization of the spin $i$ before $s_0$ is added.
+\end{theorem}
+\begin{proof}
+  \leanok
+  \uses{lem:inference-zk:star-marginal, lem:inference-zk:spin-message, thm:inference-zk:cavity-recursion}
+\emph{Step 1 (marginal).} Apply Lemma~\ref{lem:inference-zk:star-marginal} with counting measures: the message of leaf
+$i$ is $\log\sum_{y}e^{J_is_0y+h_iy}$.
+\emph{Step 2 (cavity law).} With $\nu_i$ the law of one spin in the field $h_i$ and $Z_i=\sum_ye^{h_iy}$, this equals
+$\log Z_i+\log\int e^{J_is_0y}\,d\nu_i(y)$, and $\nu_i$ has magnetization $\tanh h_i$.
+\emph{Step 3 (conclude).} Lemma~\ref{lem:inference-zk:spin-message} and the argument of
+Theorem~\ref{thm:inference-zk:cavity-recursion}.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~4.1]\label{rem:inference-zk:cavity-root-comparison}
+\zksource{Chapter 4, Section~4.1}
+Equation (4.1) is Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}. The derivation in the notes only uses the
+magnetizations of the neighbours, not the fields that produce them: this is
+Theorem~\ref{thm:inference-zk:cavity-recursion}, which holds for arbitrary independent neighbours and is the form that
+survives when the neighbours are themselves obtained from a recursion. No assumption on the signs or sizes of $b$, $J_i$
+and $h_i$ is needed. Two misprints in the derivation are listed in the errata below.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
+
+\begin{remark}[Section 4.1: two misprints in the derivation of (4.1)]\label{rem:inference-zk:cavity-root-misprints}
+\zksource{Chapter 4, Section~4.1}
+\emph{Printed:} $(1+s_im_i^{\rm c})/2=e^{\beta h_is_i}/\cosh(\beta h_i)$. \emph{Correct:}
+$(1+s_im_i^{\rm c})/2=e^{\beta h_is_i}/\big(2\cosh(\beta h_i)\big)$; at $h_i=0$ the printed right side is $1$ and the
+left side $1/2$. \emph{Printed:} $m_0=(X^+-X^-)/(X^+X^-)$. \emph{Correct:} $m_0=(X^+-X^-)/(X^++X^-)$, which is what the
+next display of the notes uses. Neither affects (4.1): the constant cancels between numerator and denominator.
+\end{remark}
+
+\begin{remark}[Exercise 1.2: a maximum at an endpoint]\label{rem:inference-zk:laplace-endpoint}
+\zksource{Chapter 1, Exercise~1.2, (b)--(e)}
+The exercise allows the maximizer $c\in[a,b]$ and asks for
+$\int_a^bh\,e^{\lambda f}\approx\sqrt{2\pi/(-\lambda f''(c))}\,e^{\lambda f(c)}h(c)$. This needs $c$ in the interior. At an
+endpoint with $f'(c)=0$ only one half of the Gaussian lies in $[a,b]$, so the right side is too large by a factor $2$; with
+$f'(c)\ne0$ the integral is of order $e^{\lambda f(c)}/\lambda$. The formal statements therefore assume an interior maximizer,
+as Theorem~2 of the notes does.
+\end{remark}
 
 \begin{remark}[The observable $g$ in (1.13)]\label{rem:inference-zk:laplace-observable}
 \zksource{Chapter 1, Section~1.2.2, Theorem~2, (1.13)}
@@ -3464,17 +4306,44 @@ $q(z)=(-z+(z-2)^{1/2}(z+2)^{1/2})/2$, whose value at real $\lambda\le-2$ is $(-\
 $\lambda\ge2$ is $(-\lambda+\sqrt{\lambda^2-4})/2$ (Proposition~\ref{prop:inference-zk:sqrt-boundary}). \emph{Reason.} The principal
 root of $z^2-4$ jumps across the imaginary axis, while the product of the two principal roots is analytic off $(-\infty,2]$;
 the notes' ``$\pm$'' with $\sqrt{\cdot}$ of a real number conflates the two. \emph{Lean names:}
-\texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_two\_le}, \texttt{SpinGlasses.cpow\_mul\_cpow\_ofReal\_of\_le\_neg\_two}.
+\texttt{ProbabilityTheory.cpow\_mul\_cpow\_ofReal\_of\_two\_le}, \texttt{ProbabilityTheory.cpow\_mul\_cpow\_ofReal\_of\_le\_neg\_two}.
 \end{remark}
 
 \begin{remark}[Section~3.2.3: the converse]\label{rem:inference-zk:wigner-converse}
 \zksource{Chapter 3, Section~3.2.3}
-Theorem~\ref{thm:inference-zk:spectrum-from-stieltjes} shows that the closed form $q(z)$ has boundary values
-$\frac1\pi\operatorname{Im}q(\lambda+i0)=\frac1{2\pi}\sqrt{4-\lambda^2}$, and Proposition~\ref{prop:inference-zk:semicircle-law}
-that this is a probability density. That the function $q$ \emph{is} the Stieltjes transform of this density, that is
-$\int\frac{\sqrt{4-x^2}}{2\pi(x-z)}\,dx=q(z)$ for $\operatorname{Im}z>0$, and that the empirical spectral measures of Wigner matrices
-converge to it, are not formalized: the first is a contour integral not used by the notes, the second is the convergence
-theorem the replica computation only motivates (the notes assume self-averaging). The notes' expansions
-$\sqrt{(\lambda+i\epsilon)^2-4}\approx\ldots$ are replaced by continuity of the principal roots up to the real axis, which gives the
-limit at every real $\lambda$ including the edges $\pm2$ (where the notes' two cases do not apply).
+The notes read the density off the closed form $q(z)$. Both converse statements are also proved: $q$ \emph{is} the
+Stieltjes transform of the semicircle law (Theorem~\ref{thm:inference-zk:semicircle-stieltjes}), and the empirical spectral
+measures of Wigner matrices converge to it weakly in mean (Theorem~\ref{thm:inference-zk:wigner-semicircle}). The notes'
+expansions $\sqrt{(\lambda+i\epsilon)^2-4}\approx\ldots$ are replaced by continuity of the principal roots up to the real
+axis, which gives the limit at every real $\lambda$ including the edges $\pm2$ (where the notes' two cases do not apply).
+\end{remark}
+
+\begin{remark}[Section~3.3: the off-diagonal assumption and the mean of a reciprocal]\label{rem:inference-zk:cavity-closure}
+\zksource{Chapter 3, Section~3.3}
+\emph{Printed.} ``We make the additional assumption that the off-diagonal elements of the resolvent $R_N$ are of order
+$O(N^{-1/2})$'', checked by perturbation in powers of $\lambda$; then the last diagonal entry is
+$1/(\lambda-N^{-1}\sum_l(R_N)_{ll})$.
+\emph{Correct.} No such assumption is needed. For $\operatorname{Im}z>0$, Theorem~\ref{thm:inference-zk:cavity-estimate} bounds
+the mean error of this formula by an explicit $O(N^{-1/2})$. \emph{Reason.} The off-diagonal entries appear in
+$a^{\top}Ra$ only through centred products $a_ka_l$, whose sum has variance of order
+$N^{-2}\sum_{kl}|R_{kl}|^2\le1/(N\eta^2)$; smallness of the individual entries is not the mechanism. The step from the random
+denominator to its value $-z-N^{-1}\operatorname{Tr}R$ inside the reciprocal is the estimate of
+Lemma~\ref{lem:inference-zk:reciprocal-mean}. The notes' dividing expression $\det M_{N+1}/\det M_n$ should read $\det M_N$.
+
+\emph{Lean names:} \texttt{ProbabilityTheory.integral\_norm\_cavity\_resolvent\_sub\_le\_wigner}.
+\end{remark}
+
+\begin{remark}[Section~3.3: how the recursion is closed]\label{rem:inference-zk:cavity-scope}
+\zksource{Chapter 3, Section~3.3}
+\emph{Printed.} $S_{A_{N+1}}(\lambda)=-1/(\lambda+S_{A_N}(\lambda))$, from which ``the Stieltjes transform will converge to the
+fixed point''.
+\emph{Correct.} The display is not an identity at finite $N$. Passing from one added row to it uses (i)~self-averaging, that
+$N^{-1}\operatorname{Tr}R_N$ is close to its mean; (ii)~exchangeability, that the mean of the last diagonal entry equals the mean
+of $(N+1)^{-1}\operatorname{Tr}R_{N+1}$; (iii)~a change of normalization, since the top left block of $A_{N+1}$ has entries of
+variance $1/(N+1)$, not $1/N$. \emph{Resolution.} Theorem~\ref{thm:inference-zk:wigner-resolvent-convergence} applies the
+Schur complement identity to every row of one matrix of size $N$. Then (ii) is not needed because the rows are averaged, (iii)
+does not arise because there is one size, and (i) is a consequence, since the limit $p$ is not random. The conclusion is that
+$\mathbb E\,|S_N(z)-p|\to0$ for each $\operatorname{Im}z>0$; in particular $S_{N+1}+1/(z+S_N)\to0$ in mean, which is the
+printed recursion in its asymptotic form. Proposition~\ref{prop:inference-zk:recursion} remains the statement about the limiting
+map.
 \end{remark}

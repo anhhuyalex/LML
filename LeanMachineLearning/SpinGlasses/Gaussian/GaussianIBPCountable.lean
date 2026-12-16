@@ -5,7 +5,6 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Data.Finset.MonotoneExhaustion
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AverageLipschitz
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
@@ -22,12 +21,11 @@ reference weights `G : α → ℝ` are nonnegative and summable, `(x, y)` is a G
 `G a exp (y a) / ∑ᵦ G b exp (y b)`.  Gibbs averages over `n` replicas are series over `R → α`.
 
 Points of zero weight do not contribute (`tsum_replica_average_eq_tsum_subtype_pos`), so one may
-assume `G > 0`.  The proof then truncates `α` to finite sets `A m` increasing to `α`, applies the
-finite formula
-`SpinGlasses.integral_gibbs_replica_average_gaussian_option` on the finite type `↥(A m)`
+assume `G > 0`.  The proof then truncates `α` to a finite set `A`, applies the finite formula
+`SpinGlasses.integral_gibbs_replica_average_gaussian_option` on the finite type `↥A`
 (`integral_truncated_gibbs_replica_average_gaussian`, which uses the bridge
-`integral_pi_count_tilted_subtype` between replica averages on `↥A` and series on `α`), and passes
-to the limit `m → ∞` by dominated convergence:
+`integral_pi_count_tilted_subtype` between replica averages on `↥A` and series on `α`), and lets
+`A` increase to `α` (the filter `atTop` on `Finset α`) by dominated convergence:
 
 * for each fixed disorder the truncated weights are dominated by `g a / g a₁` and converge
   (`truncated_gibbs_weights`), so Tannery's theorem for series over `R → α`
@@ -84,42 +82,39 @@ theorem integral_pi_count_tilted_subtype [Fintype J] [DecidableEq α]
     obtain ⟨j, hj⟩ := hσ
     rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj]), zero_mul]
 
-/-- **Truncated Gibbs weights:** for positive summable `g` and finite sets `A m` increasing to
-`α` and containing `a₀`, the truncated normalized weights `g a / ∑_{b ∈ A m} g b` (on `A m`) are
-dominated by `g a / g a₀` and converge to `g a / ∑ᵦ g b`. -/
+/-- **Truncated Gibbs weights:** for positive summable `g`, the normalized weights
+`g a / ∑_{b ∈ A} g b` of a finite set `A` (zero off `A`) are dominated by `g a / g a₀` if `a₀ ∈ A`,
+and converge to `g a / ∑ᵦ g b` as `A` increases to the whole space. -/
 theorem truncated_gibbs_weights [DecidableEq α] {g : α → ℝ} (hg : ∀ a, 0 < g a)
-    (hs : Summable g) {A : ℕ → Finset α} (hA : Monotone A) (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α}
-    (h0 : ∀ m, a₀ ∈ A m) :
-    (∀ m a, 0 ≤ (if a ∈ A m then g a / ∑ b ∈ A m, g b else 0) ∧
-      (if a ∈ A m then g a / ∑ b ∈ A m, g b else 0) ≤ g a / g a₀) ∧
-    ∀ a, Tendsto (fun m => if a ∈ A m then g a / ∑ b ∈ A m, g b else 0) atTop
+    (hs : Summable g) (a₀ : α) :
+    (∀ A : Finset α, a₀ ∈ A → ∀ a, 0 ≤ (if a ∈ A then g a / ∑ b ∈ A, g b else 0) ∧
+      (if a ∈ A then g a / ∑ b ∈ A, g b else 0) ≤ g a / g a₀) ∧
+    ∀ a, Tendsto (fun A : Finset α => if a ∈ A then g a / ∑ b ∈ A, g b else 0) atTop
       (𝓝 (g a / ∑' b, g b)) := by
-  have hSpos : ∀ m, 0 < ∑ b ∈ A m, g b := fun m =>
-    Finset.sum_pos (fun b _ => hg b) ⟨a₀, h0 m⟩
-  refine ⟨fun m a => ?_, fun a => ?_⟩
+  refine ⟨fun A h0 a => ?_, fun a => ?_⟩
   · split_ifs with ha
-    · refine ⟨div_nonneg (hg a).le (hSpos m).le, div_le_div_of_nonneg_left (hg a).le (hg a₀) ?_⟩
-      exact Finset.single_le_sum (f := g) (fun b _ => (hg b).le) (h0 m)
+    · refine ⟨div_nonneg (hg a).le (Finset.sum_nonneg fun b _ => (hg b).le),
+        div_le_div_of_nonneg_left (hg a).le (hg a₀) ?_⟩
+      exact Finset.single_le_sum (f := g) (fun b _ => (hg b).le) h0
     · exact ⟨le_rfl, div_nonneg (hg a).le (hg a₀).le⟩
-  · have hT : Tendsto (fun m => ∑ b ∈ A m, g b) atTop (𝓝 (∑' b, g b)) :=
-      hs.hasSum.comp (tendsto_atTop_finset_of_monotone hA hAu)
-    have hSne : ∑' b, g b ≠ 0 := (hs.tsum_pos (fun b => (hg b).le) a₀ (hg a₀)).ne'
-    obtain ⟨m₀, hm₀⟩ := hAu a
-    refine ((tendsto_const_nhds.div hT hSne)).congr' ?_
-    filter_upwards [eventually_ge_atTop m₀] with m hm
-    simp [hA hm hm₀]
+  · have hSne : ∑' b, g b ≠ 0 := (hs.tsum_pos (fun b => (hg b).le) a₀ (hg a₀)).ne'
+    refine (tendsto_const_nhds.div hs.hasSum hSne).congr' ?_
+    filter_upwards [eventually_ge_atTop {a}] with A hA
+    rw [ite_eq_left (Finset.singleton_subset_iff.1 hA), Pi.div_apply]
 
-/-- **Convergence of truncated replica averages.** -/
+/-- **Convergence of truncated replica averages** as the finite set `A` increases to the whole
+space. -/
 theorem tendsto_truncated_replica_average [Fintype J] [DecidableEq α] {g : α → ℝ}
-    (hg : ∀ a, 0 < g a) (hs : Summable g) {A : ℕ → Finset α} (hA : Monotone A)
-    (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α} (h0 : ∀ m, a₀ ∈ A m) {Ψ : (J → α) → ℝ}
+    (hg : ∀ a, 0 < g a) (hs : Summable g) {a₀ : α} {Ψ : (J → α) → ℝ}
     (hΨ : Summable fun σ : J → α => (∏ j, g (σ j) / g a₀) * |Ψ σ|) :
-    Tendsto (fun m => ∑' σ : J → α,
-        (∏ j, if σ j ∈ A m then g (σ j) / ∑ b ∈ A m, g b else 0) * Ψ σ) atTop
+    Tendsto (fun A : Finset α => ∑' σ : J → α,
+        (∏ j, if σ j ∈ A then g (σ j) / ∑ b ∈ A, g b else 0) * Ψ σ) atTop
       (𝓝 (∑' σ : J → α, (∏ j, g (σ j) / ∑' b, g b) * Ψ σ)) := by
-  obtain ⟨hb, ht⟩ := truncated_gibbs_weights hg hs hA hAu h0
-  exact tendsto_tsum_prod_pi (w := fun m a => if a ∈ A m then g a / ∑ b ∈ A m, g b else 0)
-    (w₀ := fun a => g a / ∑' b, g b) (B := fun a => g a / g a₀) (Eventually.of_forall hb) ht hΨ
+  obtain ⟨hb, ht⟩ := truncated_gibbs_weights hg hs a₀
+  refine tendsto_tsum_prod_pi (w := fun (A : Finset α) a => if a ∈ A then g a / ∑ b ∈ A, g b else 0)
+    (w₀ := fun a => g a / ∑' b, g b) (B := fun a => g a / g a₀) ?_ ht hΨ
+  filter_upwards [eventually_ge_atTop {a₀}] with A hA
+  exact hb A (Finset.singleton_subset_iff.1 hA)
 
 /-- **Domination bound for a truncated replica average.**  For `g > 0`, a finite `A ∋ a₁` and a
 bounded observable `Φ`,
@@ -255,64 +250,66 @@ theorem integral_truncated_gibbs_replica_average_gaussian [DecidableEq α] [Fint
   exact h
 
 /-- **Convergence of the expected truncated replica averages.**  For positive random weights `w`
-with an a.s. convergent sum and finite sets `A m` increasing to `α`, the expectation of the replica
-average of `Ψ` for the weights restricted to `A m` converges to the expectation for all of `α`,
-if the truncated averages are dominated by an integrable `B`. -/
-theorem tendsto_integral_truncated_replica_average [Fintype J] [DecidableEq α] {w : α → Ω → ℝ}
+with an a.s. convergent sum, the expectation of the replica average of `Ψ` for the weights
+restricted to a finite set `A` converges to the expectation for all of `α` as `A` increases, if the
+truncated averages are dominated by an integrable `B`. -/
+theorem tendsto_integral_truncated_replica_average [Countable α] [Fintype J]
+    [DecidableEq α] {w : α → Ω → ℝ}
     (hw0 : ∀ a ω, 0 < w a ω) (hwm : ∀ a, AEMeasurable (w a) P)
-    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {A : ℕ → Finset α} (hA : Monotone A)
-    (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α} (h0 : ∀ m, a₀ ∈ A m) {Ψ : (J → α) → Ω → ℝ}
+    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {a₀ : α} {Ψ : (J → α) → Ω → ℝ}
     (hΨm : ∀ σ, AEMeasurable (Ψ σ) P)
     (hΨ : ∀ᵐ ω ∂P, Summable fun σ : J → α => (∏ j, w (σ j) ω / w a₀ ω) * |Ψ σ ω|)
     {B : Ω → ℝ} (hB : Integrable B P)
-    (hb : ∀ m, ∀ᵐ ω ∂P, |∑' σ : J → α,
-      (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * Ψ σ ω| ≤ B ω) :
-    Tendsto (fun m => ∫ ω, ∑' σ : J → α,
-        (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * Ψ σ ω ∂P) atTop
+    (hb : ∀ A : Finset α, a₀ ∈ A → ∀ᵐ ω ∂P, |∑' σ : J → α,
+      (∏ j, if σ j ∈ A then w (σ j) ω / ∑ b ∈ A, w b ω else 0) * Ψ σ ω| ≤ B ω) :
+    Tendsto (fun A : Finset α => ∫ ω, ∑' σ : J → α,
+        (∏ j, if σ j ∈ A then w (σ j) ω / ∑ b ∈ A, w b ω else 0) * Ψ σ ω ∂P) atTop
       (𝓝 (∫ ω, ∑' σ : J → α, (∏ j, w (σ j) ω / ∑' b, w b ω) * Ψ σ ω ∂P)) := by
-  refine tendsto_integral_of_dominated_convergence B (fun m => ?_) hB hb ?_
-  · refine (aemeasurable_tsum_prod_pi_of_forall_notMem (A := A m)
-      (w := fun ω a => if a ∈ A m then w a ω / ∑ b ∈ A m, w b ω else 0) (fun a => ?_)
+  refine tendsto_integral_filter_of_dominated_convergence B
+    (Eventually.of_forall fun A => ?_) ?_ hB ?_
+  · refine (aemeasurable_tsum_prod_pi_of_forall_notMem (A := A)
+      (w := fun ω a => if a ∈ A then w a ω / ∑ b ∈ A, w b ω else 0) (fun a => ?_)
       (fun ω a ha => ite_eq_right ha) (Ψ := fun ω σ => Ψ σ ω) hΨm).aestronglyMeasurable
     split_ifs
     exacts [(hwm a).div (Finset.aemeasurable_fun_sum _ fun b _ => hwm b), aemeasurable_const]
+  · filter_upwards [eventually_ge_atTop {a₀}] with A hA
+    exact hb A (Finset.singleton_subset_iff.1 hA)
   · filter_upwards [hws, hΨ] with ω hs hΨω
-    exact tendsto_truncated_replica_average (g := fun a => w a ω) (fun a => hw0 a ω) hs hA hAu h0
-      hΨω
+    exact tendsto_truncated_replica_average (g := fun a => w a ω) (fun a => hw0 a ω) hs hΨω
 
 /-- `tendsto_integral_truncated_replica_average` for the observable `Φ(σ) x(σ j₀)` with `Φ`
 bounded, if `∑_b (w b / w a₀) |x b|` converges a.s. and is integrable. -/
-theorem tendsto_integral_truncated_replica_average_mul_eval [Fintype J] [DecidableEq α]
-    {w x : α → Ω → ℝ} (hw0 : ∀ a ω, 0 < w a ω) (hwm : ∀ a, AEMeasurable (w a) P)
-    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {A : ℕ → Finset α} (hA : Monotone A)
-    (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α} (h0 : ∀ m, a₀ ∈ A m) (hxm : ∀ a, AEMeasurable (x a) P)
+theorem tendsto_integral_truncated_replica_average_mul_eval [Countable α] [Fintype J]
+    [DecidableEq α] {w x : α → Ω → ℝ} (hw0 : ∀ a ω, 0 < w a ω) (hwm : ∀ a, AEMeasurable (w a) P)
+    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {a₀ : α} (hxm : ∀ a, AEMeasurable (x a) P)
     (hxs : ∀ᵐ ω ∂P, Summable fun b => w b ω / w a₀ ω * |x b ω|)
     (hxi : Integrable (fun ω => ∑' b, w b ω / w a₀ ω * |x b ω|) P) (j₀ : J)
     {Φ : (J → α) → ℝ} {M : ℝ} (hΦ : ∀ σ, |Φ σ| ≤ M) :
-    Tendsto (fun m => ∫ ω, ∑' σ : J → α,
-        (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * (Φ σ * x (σ j₀) ω) ∂P)
+    Tendsto (fun A : Finset α => ∫ ω, ∑' σ : J → α,
+        (∏ j, if σ j ∈ A then w (σ j) ω / ∑ b ∈ A, w b ω else 0) * (Φ σ * x (σ j₀) ω) ∂P)
       atTop (𝓝 (∫ ω, ∑' σ : J → α, (∏ j, w (σ j) ω / ∑' b, w b ω) * (Φ σ * x (σ j₀) ω) ∂P)) := by
-  refine tendsto_integral_truncated_replica_average hw0 hwm hws hA hAu h0
-    (fun σ => aemeasurable_const.mul (hxm _)) ?_ (hxi.const_mul M) fun m => ?_
+  refine tendsto_integral_truncated_replica_average (a₀ := a₀) hw0 hwm hws
+    (fun σ => aemeasurable_const.mul (hxm _)) ?_ (hxi.const_mul M) fun A h0 => ?_
   · filter_upwards [hws, hxs] with ω hs hx
     exact summable_prod_pi_mul_abs_eval (fun a => div_nonneg (hw0 a ω).le (hw0 a₀ ω).le)
       (hs.div_const _) hx j₀ hΦ
   · filter_upwards [hxs] with ω hx
-    exact abs_tsum_truncated_mul_eval_le (g := fun b => w b ω) (fun b => hw0 b ω) (h0 m)
+    exact abs_tsum_truncated_mul_eval_le (g := fun b => w b ω) (fun b => hw0 b ω) h0
       (fun b => x b ω) j₀ hΦ hx
 
 /-- `tendsto_integral_truncated_replica_average` for a bounded deterministic observable. -/
-theorem tendsto_integral_truncated_replica_average_of_abs_le [IsFiniteMeasure P] [Fintype J]
-    [DecidableEq α] {w : α → Ω → ℝ} (hw0 : ∀ a ω, 0 < w a ω) (hwm : ∀ a, AEMeasurable (w a) P)
-    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {A : ℕ → Finset α} (hA : Monotone A)
-    (hAu : ∀ a, ∃ m, a ∈ A m) {a₀ : α} (h0 : ∀ m, a₀ ∈ A m) {Ψ : (J → α) → ℝ} {K : ℝ}
+theorem tendsto_integral_truncated_replica_average_of_abs_le [Countable α] [Nonempty α]
+    [IsFiniteMeasure P] [Fintype J] [DecidableEq α] {w : α → Ω → ℝ} (hw0 : ∀ a ω, 0 < w a ω)
+    (hwm : ∀ a, AEMeasurable (w a) P)
+    (hws : ∀ᵐ ω ∂P, Summable fun a => w a ω) {Ψ : (J → α) → ℝ} {K : ℝ}
     (hΨ : ∀ σ, |Ψ σ| ≤ K) :
-    Tendsto (fun m => ∫ ω, ∑' σ : J → α,
-        (∏ j, if σ j ∈ A m then w (σ j) ω / ∑ b ∈ A m, w b ω else 0) * Ψ σ ∂P) atTop
+    Tendsto (fun A : Finset α => ∫ ω, ∑' σ : J → α,
+        (∏ j, if σ j ∈ A then w (σ j) ω / ∑ b ∈ A, w b ω else 0) * Ψ σ ∂P) atTop
       (𝓝 (∫ ω, ∑' σ : J → α, (∏ j, w (σ j) ω / ∑' b, w b ω) * Ψ σ ∂P)) := by
-  refine tendsto_integral_truncated_replica_average hw0 hwm hws hA hAu h0
+  obtain ⟨a₀⟩ := ‹Nonempty α›
+  refine tendsto_integral_truncated_replica_average (a₀ := a₀) hw0 hwm hws
     (Ψ := fun σ _ => Ψ σ) (fun σ => aemeasurable_const) ?_ (integrable_const K)
-    fun m => ae_of_all _ fun ω => abs_tsum_truncated_le (fun b => hw0 b ω) (h0 m) hΨ
+    fun A h0 => ae_of_all _ fun ω => abs_tsum_truncated_le (fun b => hw0 b ω) h0 hΨ
   filter_upwards [hws] with ω hs
   have hp : ∀ σ : J → α, 0 ≤ ∏ j, w (σ j) ω / w a₀ ω := fun σ =>
     Finset.prod_nonneg fun j _ => div_nonneg (hw0 _ ω).le (hw0 a₀ ω).le
@@ -363,8 +360,6 @@ private theorem integral_gibbs_replica_average_gaussian_countable_of_pos [Counta
   classical
   have hP := hxy.isProbabilityMeasure
   obtain ⟨a₀⟩ := ‹Nonempty α›
-  obtain ⟨A, hA, hAu, hA0⟩ := Finset.exists_monotone_seq_forall_exists_mem {a₀}
-  simp only [Finset.singleton_subset_iff] at hA0
   have hy : IsGaussianProcess y P := hxy.comp_right Sum.inr
   have hxm : ∀ b, MemLp (x b) 2 P := fun b =>
     (hxy.hasGaussianLaw_eval (t := Sum.inl b)).memLp_two
@@ -380,12 +375,13 @@ private theorem integral_gibbs_replica_average_gaussian_countable_of_pos [Counta
     have h := abs_integral_mul_le_weighted_add (hxm a) (hym b) one_pos
     rw [hC]
     linarith [hxv a, hyv b]
-  refine tendsto_nhds_unique ((tendsto_integral_truncated_replica_average_mul_eval hw0 hwm hws hA
-    hAu hA0 (fun a => (hxm a).aemeasurable) hxs hxi r₀ hΦ).congr fun m => ?_)
-    (tendsto_integral_truncated_replica_average_of_abs_le (J := Option R) hw0 hwm hws hA hAu hA0
-      (abs_mul_sum_sub_card_mul_le hCb hΦ r₀))
-  exact integral_truncated_gibbs_replica_average_gaussian x y hxy hx C hC G hG (A m)
-    ⟨a₀, hA0 m⟩ r₀ Φ
+  refine tendsto_nhds_unique_of_eventuallyEq (tendsto_integral_truncated_replica_average_mul_eval
+    hw0 hwm hws (fun a => (hxm a).aemeasurable) hxs hxi r₀ hΦ)
+    (tendsto_integral_truncated_replica_average_of_abs_le (J := Option R) hw0 hwm hws
+      (abs_mul_sum_sub_card_mul_le hCb hΦ r₀)) ?_
+  filter_upwards [eventually_ge_atTop {a₀}] with A hA
+  exact integral_truncated_gibbs_replica_average_gaussian x y hxy hx C hC G hG A
+    ⟨a₀, Finset.singleton_subset_iff.1 hA⟩ r₀ Φ
 
 /-- Points of zero weight do not contribute to a replica average. -/
 theorem tsum_replica_average_eq_tsum_subtype_pos [Fintype J] {G : α → ℝ} (hG : ∀ a, 0 ≤ G a)

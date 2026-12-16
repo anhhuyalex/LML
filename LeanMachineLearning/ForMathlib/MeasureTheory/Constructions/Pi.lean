@@ -17,6 +17,8 @@ public import Mathlib.Probability.Independence.InfinitePi
   counting measures.
 * `Measure.map_pi_comp_injective`, `measurePreserving_pi_comp_injective`: the marginal of a finite
   product of probability measures along an injection of the index sets.
+* `measurePreserving_pi_comp_prod_compl`: the coordinates along an injection and the remaining
+  coordinates are independent, with the product laws.
 -/
 
 @[expose] public section
@@ -54,6 +56,24 @@ theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}
   apply Measure.ext_of_singleton
   intro x
   simp [Measure.pi_singleton]
+
+/-- The product of two counting measures is the counting measure on the product space. -/
+theorem Measure.count_prod_count {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [MeasurableSingletonClass α] [MeasurableSingletonClass β] [Countable α] [Countable β] :
+    (Measure.count : Measure α).prod (Measure.count : Measure β) = Measure.count :=
+  Measure.ext_of_singleton fun x => by
+    rw [show ({x} : Set (α × β)) = {x.1} ×ˢ {x.2} by simp, Measure.prod_prod]
+    simp
+
+/-- A finite product of nonzero σ-finite measures is nonzero. -/
+instance Measure.pi.instNeZero {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    (μ : ∀ i, Measure (X i)) [∀ i, SigmaFinite (μ i)] [∀ i, NeZero (μ i)] :
+    NeZero (Measure.pi μ) :=
+  ⟨fun h => by
+    have h' : Measure.pi μ Set.univ = 0 := by simp [h]
+    rw [Measure.pi_univ, Finset.prod_eq_zero_iff] at h'
+    obtain ⟨i, -, hi⟩ := h'
+    exact NeZero.ne (μ i) (Measure.measure_univ_eq_zero.mp hi)⟩
 
 /-- **Coordinate marginal of a product law:** if `z` has the product law `Measure.pi μ`, then its
 `i`-th coordinate has law `μ i`. -/
@@ -161,6 +181,22 @@ theorem measurePreserving_pi_comp_injective {R R' X : Type*} [Fintype R] [Fintyp
     MeasurePreserving (fun (τ : R' → X) (r : R) => τ (ρ r)) (Measure.pi fun _ : R' => μ)
       (Measure.pi fun _ : R => μ) :=
   ⟨by fun_prop, Measure.map_pi_comp_injective (fun _ => μ) hρ⟩
+
+/-- **Splitting along an injection:** the coordinates `φ a` and the remaining coordinates of a
+vector with independent entries are independent, with the product laws. -/
+theorem measurePreserving_pi_comp_prod_compl {α β X : Type*} [Fintype α] [Fintype β]
+    [MeasurableSpace X] (μ : β → Measure X) [∀ b, IsProbabilityMeasure (μ b)] {φ : α → β}
+    (hφ : Function.Injective φ) [DecidablePred (· ∈ Set.range φ)] :
+    MeasurePreserving (fun x : β → X => (fun a => x (φ a), fun b : {b // b ∉ Set.range φ} => x b.1))
+      (Measure.pi μ)
+      ((Measure.pi fun a => μ (φ a)).prod
+        (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1)) := by
+  have h : MeasurePreserving (fun (x : {b // b ∈ Set.range φ} → X) a => x ⟨φ a, a, rfl⟩)
+      (Measure.pi fun b => μ b.1) (Measure.pi fun a => μ (φ a)) :=
+    ⟨by fun_prop, Measure.map_pi_comp_injective (fun b : {b // b ∈ Set.range φ} => μ b.1)
+      (f := fun a => ⟨φ a, a, rfl⟩) fun _ _ h => hφ (Subtype.ext_iff.1 h)⟩
+  exact (h.prod (MeasurePreserving.id _)).comp
+    (measurePreserving_piEquivPiSubtypeProd μ (· ∈ Set.range φ))
 
 /-- **Permuting the inner index in every row of an iterated product measure preserves its law:**
 each row `k : ι` may carry its own coordinate measure `μ k`. -/

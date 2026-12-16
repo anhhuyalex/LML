@@ -9,6 +9,7 @@ public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.LinearAlgebra.Matrix.Bilinear
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 
@@ -95,36 +96,11 @@ theorem integral_gaussianInit_entry_mul_entry [DecidableEq ι] [DecidableEq κ] 
     ∫ W : ι → κ → ℝ, W i k * W j l ∂(Measure.pi fun _ : ι => Measure.pi fun _ : κ =>
         gaussianReal 0 1) =
       if i = j ∧ k = l then 1 else 0 := by
-  split_ifs with h
-  · rcases h with ⟨rfl, rfl⟩
-    have h_sq : (fun W : ι → κ → ℝ => W i k * W i k) =
-        fun W => (W i k) ^ 2 := by ext W; ring
-    rw [h_sq, integral_gaussianInit_entry_sq]
-  · by_cases hij : i = j
-    · subst hij
-      have hkl : k ≠ l := fun h_eq => h ⟨rfl, h_eq⟩
-      rw [MeasureTheory.integral_comp_eval
-          (μ := fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1) (i := i)
-        (f := fun a : κ → ℝ => a k * a l) (by fun_prop)]
-      have h_indep := (iIndepFun_pi (μ := fun _ : κ => gaussianReal 0 1)
-        fun _ => aemeasurable_id).indepFun hkl
-      change (fun a => a k) ⟂ᵢ[(Measure.pi fun _ : κ => gaussianReal 0 1)] (fun a => a
-          l) at h_indep
-      rw [h_indep.integral_fun_mul_eq_mul_integral
-          (by fun_prop : Measurable fun a : κ → ℝ => a k).aestronglyMeasurable
-          (by fun_prop : Measurable fun a : κ → ℝ => a l).aestronglyMeasurable, integral_eval,
-        ProbabilityTheory.integral_id_gaussianReal, zero_mul]
-    · have h_indep_row := (iIndepFun_pi
-        (μ := fun _ : ι => Measure.pi fun _ : κ => gaussianReal 0 1)
-        fun _ => aemeasurable_id).indepFun hij
-      have h_indep_entry := h_indep_row.comp (measurable_pi_apply k) (measurable_pi_apply l)
-      change (fun W : ι → κ → ℝ => W i k) ⟂ᵢ[Measure.pi fun _ : ι =>
-        Measure.pi fun _ : κ => gaussianReal 0 1] (fun W : ι → κ → ℝ => W j l)
-        at h_indep_entry
-      rw [h_indep_entry.integral_fun_mul_eq_mul_integral
-          (by fun_prop : Measurable fun W : ι → κ → ℝ => W i k).aestronglyMeasurable
-          (by fun_prop : Measurable fun W : ι → κ → ℝ => W j l).aestronglyMeasurable,
-        integral_gaussianInit_entry i k, zero_mul]
+  have h := (measurePreserving_curry_symm fun (_ : ι) (_ : κ) => gaussianReal 0 1).integral_comp'
+    (g := fun x : ι × κ → ℝ => x (i, k) * x (j, l))
+  rw [integral_pi_gaussianReal_coord_mul] at h
+  simp only [Prod.mk.injEq] at h
+  exact h
 
 /-- The rank-one weight `u vᵀ` turns the trace form into the bilinear form `u ⬝ᵥ (M v)`:
 `u ⬝ᵥ (M v) = ∑ᵢⱼ (u vᵀ)ᵢⱼ Mᵢⱼ`, over any commutative semiring. -/

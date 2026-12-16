@@ -153,9 +153,8 @@ theorem integrable_and_integral_abs_le_sqrt {Ω : Type*} [MeasurableSpace Ω] {P
     [IsProbabilityMeasure P] {G : Ω → ℝ} (hG : AEStronglyMeasurable G P)
     (hG2 : Integrable (fun ω => G ω ^ 2) P) {ε : ℝ} (hle : ∫ ω, G ω ^ 2 ∂P ≤ ε) :
     Integrable G P ∧ ∫ ω, |G ω| ∂P ≤ Real.sqrt ε := by
-  have h2 := (memLp_two_iff_integrable_sq hG).2 hG2
-  exact ⟨h2.integrable one_le_two,
-    Real.le_sqrt_of_sq_le ((sq_integral_abs_le_integral_sq h2).trans hle)⟩
+  exact ⟨((memLp_two_iff_integrable_sq hG).2 hG2).integrable one_le_two,
+    Real.le_sqrt_of_sq_le ((sq_integral_abs_le_integral_sq hG2).trans hle)⟩
 
 /-- Let `f` be `K`-Lipschitz. If `E (U - V)² ≤ δ` and `E (B - B')² ≤ K² δ`, then `f U - B` and
 `f V - B'` differ by at most `2 K √δ` in `L¹`. -/

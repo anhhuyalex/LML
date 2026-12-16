@@ -50,7 +50,7 @@ theorem sum_exp_replicas_eq_prod {κ ι : Type*} [Fintype κ] [Fintype ι] [Deci
       ∏ i, ∏ a, 2 * Real.cosh (y a + h i) := by
   rw [Real.sum_exp_sum_sum_eq_prod_prod_sum (fun a i (τ : ℤˣ) => (y a + h i) * ((τ : ℤ) : ℝ))]
   refine Finset.prod_congr rfl fun i _ => Finset.prod_congr rfl fun a _ => ?_
-  rw [← sum_units_int_exp_mul]
+  rw [← Real.sum_units_int_exp_mul]
   simp [mul_comm]
 
 /-- **Averaging the replicated sum over independent fields** (Krzakala--Zdeborová,

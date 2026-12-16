@@ -23,6 +23,8 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 * `abs_log_sum_exp_le`: `|log ∑ exp (w + h)| ≤ |log ∑ exp h| + ∑ |w|`.
 * `abs_log_sum_exp_sub_log_card_le`: `|log ∑ exp u - log (card α)| ≤ sup |u|`.
 * `abs_log_sum_exp_le_of_forall`: bound on `|log ∑ exp u|` by `log (card α) + sup |u|`.
+* `log_sum_exp_le_add_log_sum_sum_exp`: the finite-cover bound, comparing one energy with a finite
+  family of energies.
 -/
 
 @[expose] public section
@@ -80,6 +82,25 @@ theorem abs_log_sum_exp_le_of_forall (u : α → ℝ) {M : ℝ} (hM : ∀ a, |u 
   constructor
   · linarith [h_tri.1, hlog_nonneg]
   · linarith [h_tri.2]
+
+/-- **Finite-cover bound.** If every configuration `a` has an index `j` with `E a ≤ ε + T j a`,
+then `log ∑ₐ exp (E a) ≤ ε + log ∑ⱼ ∑ₐ exp (T j a)`. -/
+theorem log_sum_exp_le_add_log_sum_sum_exp {ι : Type*} [Fintype ι] [Nonempty ι]
+    {E : α → ℝ} {T : ι → α → ℝ} {ε : ℝ} (h : ∀ a, ∃ j, E a ≤ ε + T j a) :
+    log (∑ a, exp (E a)) ≤ ε + log (∑ j, ∑ a, exp (T j a)) := by
+  have hpos : (0 : ℝ) < ∑ j, ∑ a, exp (T j a) :=
+    sum_pos (fun _ _ => sum_pos (fun _ _ => exp_pos _) univ_nonempty) univ_nonempty
+  have hle : ∑ a, exp (E a) ≤ exp ε * ∑ j, ∑ a, exp (T j a) := by
+    rw [sum_comm, mul_sum]
+    refine sum_le_sum fun a _ => ?_
+    obtain ⟨j, hj⟩ := h a
+    calc exp (E a) ≤ exp ε * exp (T j a) := by rw [← exp_add]; exact exp_le_exp.2 hj
+      _ ≤ exp ε * ∑ j, exp (T j a) := mul_le_mul_of_nonneg_left
+          (single_le_sum (f := fun j => exp (T j a)) (fun _ _ => (exp_pos _).le) (mem_univ j))
+          (exp_pos _).le
+  calc log (∑ a, exp (E a)) ≤ log (exp ε * ∑ j, ∑ a, exp (T j a)) :=
+        log_le_log (sum_pos (fun _ _ => exp_pos _) univ_nonempty) hle
+    _ = _ := by rw [log_mul (exp_pos _).ne' hpos.ne', log_exp]
 
 namespace MeasureTheory
 

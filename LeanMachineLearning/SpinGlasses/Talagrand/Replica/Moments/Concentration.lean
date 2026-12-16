@@ -119,14 +119,6 @@ theorem hasSubgaussianMGF_log_skPartition (hN : 0 < N) :
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
   have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
   have hg := skGibbsEnergy_gaussian_part_hasGaussianLaw (N := N) β
-  have hm (σ : Fin N → ℤˣ) :
-      Measurable (fun (g : FinPairs N → ℝ) =>
-        (Real.sqrt N)⁻¹ * β *
-          (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ))) := by
-    refine measurable_const.mul ?_
-    exact Finset.measurable_sum _ fun p _ =>
-      ((measurable_pi_apply p).mul_const _).mul_const _
-  have h0 (σ : Fin N → ℤˣ) := integral_skGibbsEnergy_gaussian_part_eq_zero (N := N) β σ
   have hv (σ : Fin N → ℤˣ) :
       ∫ g : FinPairs N → ℝ,
         ((Real.sqrt N)⁻¹ * β *
@@ -136,7 +128,7 @@ theorem hasSubgaussianMGF_log_skPartition (hN : 0 < N) :
     le_of_eq (integral_skGibbsEnergy_gaussian_part_sq (N := N) β hN σ)
   let h_bias : (Fin N → ℤˣ) → ℝ := fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
   have hcore := hasSubgaussianMGF_log_sum_exp
-    (hg := hg) (hm := hm) (h0 := h0) (v := β ^ 2 * ((N : ℝ) - 1) / 2) (hv := hv) (h := h_bias)
+    (hg := hg) (v := β ^ 2 * ((N : ℝ) - 1) / 2) (hv := hv) (h := h_bias)
   have heq (g : FinPairs N → ℝ) (σ : Fin N → ℤˣ) :
       (Real.sqrt N)⁻¹ * β *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) + h_bias σ =

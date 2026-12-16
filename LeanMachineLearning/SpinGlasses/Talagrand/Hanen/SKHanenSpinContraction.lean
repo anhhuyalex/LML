@@ -21,16 +21,6 @@ open MeasureTheory ProbabilityTheory Finset
 open scoped BigOperators Real
 namespace SpinGlasses
 
-/-- The mean of a single spin with energy `s*Y` is `tanh Y`. -/
-theorem integral_count_tilted_spin_eq_tanh (Y : ℝ) :
-    (∫ s : ℤˣ, (s : ℝ) ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * Y)) =
-      Real.tanh Y := by
-  rw [integral_count_tilted, sum_units_int, sum_units_int]
-  simp only [Units.val_one, Units.val_neg, Int.cast_neg, Int.cast_one, one_mul, neg_one_mul,
-    mul_one, mul_neg_one]
-  rw [Real.tanh_eq]
-  ring
-
 /-- A spin difference times its first endpoint contracts to the spin variance. -/
 theorem integral_spin_diff_mul_left_of_invariant {ι : Type*} [Fintype ι] [DecidableEq ι]
     (Y : ℝ) (x y : ι) (hxy : x ≠ y) (G : (ι → ℤˣ) → ℝ)
@@ -51,10 +41,10 @@ theorem integral_spin_diff_mul_left_of_invariant {ι : Type*} [Fintype ι] [Deci
     simp_rw [sub_mul, ← pow_two, units_cast_sq,
       integral_sub Integrable.of_finite Integrable.of_finite,
       integral_const, probReal_univ, one_smul, integral_mul_const,
-      integral_count_tilted_spin_eq_tanh]
+      integral_count_tilted_units_int_eq_tanh]
   simp_rw [hin]
   rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,
-    probReal_univ, one_smul, integral_const_mul, integral_count_tilted_spin_eq_tanh,
+    probReal_univ, one_smul, integral_const_mul, integral_count_tilted_units_int_eq_tanh,
     ← pow_two, Real.one_sub_tanh_sq_eq_inv_cosh_sq]
 
 /-- Selecting the second endpoint reverses the sign of the contraction. -/

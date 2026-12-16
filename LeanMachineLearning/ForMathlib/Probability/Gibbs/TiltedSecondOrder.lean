@@ -176,8 +176,7 @@ theorem abs_integral_tilted_sub_sub_covariance_le {f : α → ℝ} {B : ℝ}
   -- the integral of `|A|`
   set I := ∫ x, |A x| ∂μ with hI
   have hI0 : 0 ≤ I := integral_nonneg fun x => abs_nonneg _
-  have hI2 : I ^ 2 ≤ ∫ x, A x ^ 2 ∂μ :=
-    sq_integral_abs_le_integral_sq ((memLp_two_iff_integrable_sq hA.aestronglyMeasurable).2 hA2)
+  have hI2 : I ^ 2 ≤ ∫ x, A x ^ 2 ∂μ := sq_integral_abs_le_integral_sq hA2
   have hcovb : |cov| ≤ 2 * B * I := by
     have e : cov = ∫ x, (f x - mf) * A x ∂μ := by
       simp_rw [sub_mul]

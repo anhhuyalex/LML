@@ -16,7 +16,9 @@ Krzakala--Zdeborová, Appendix 1.B, (1.29)--(1.30): at the maximizer `m*` of
 the field `h` is the product `β h` of the notes, so the weight is `exp (E)` with
 `E = β / (2 N) (∑ σ i) ^ 2 + h ∑ σ i = -β H_N`, and `E / N` is `-β` times the energy density.
 
-* `SpinGlasses.tendsto_inv_mul_integral_curieWeiss_exponent`: `⟨E⟩_N / N → β m² / 2 + h m`.
+* `SpinGlasses.tendsto_inv_mul_integral_curieWeiss_exponent`: `⟨E⟩_N / N → β m² / 2 + h m`;
+  `tendsto_inv_mul_integral_curieWeiss_exponent_of_nonneg` needs no hypothesis on the maximizers
+  when `β ≥ 0`.
 * `SpinGlasses.tendsto_inv_mul_gibbs_entropy_curieWeiss`: `(log Z_N - ⟨E⟩_N) / N` (the Gibbs
   entropy per site, `FreeEnergyDensity.sq_mul_deriv_free_energy_density`) tends to
   `binEntropy ((1 + m) / 2)`.
@@ -51,6 +53,23 @@ theorem tendsto_inv_mul_integral_curieWeiss_exponent {β h c : ℝ}
   rw [← integral_const_mul]
   refine integral_congr_ae (Filter.Eventually.of_forall fun ρ => ?_)
   field_simp
+
+/-- **Energy density for `β ≥ 0`** (Krzakala--Zdeborová, (1.30)): the Gibbs mean of `E / N`
+tends to `β t² / 2 + h t` for *any* maximizer `t` of `φ` on `[-1, 1]`, including at phase
+coexistence. -/
+theorem tendsto_inv_mul_integral_curieWeiss_exponent_of_nonneg {β h t : ℝ} (hβ : 0 ≤ β)
+    (ht : t ∈ Icc (-1 : ℝ) 1)
+    (hmax : IsMaxOn (fun t : ℝ => β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2))
+      (Icc (-1 : ℝ) 1) t) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ ρ : Fin N → ℤˣ,
+      (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ))
+      ∂(Measure.count.tilted fun ρ =>
+        β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + h * ∑ i, ((ρ i : ℤ) : ℝ))) atTop
+      (𝓝 (β * t ^ 2 / 2 + h * t)) := by
+  refine tendsto_inv_mul_integral_curieWeiss_exponent fun s hs hms => ?_
+  rcases Real.eq_or_eq_neg_of_isMaxOn_sq_add_binEntropy hβ ht hs hmax hms with rfl | ⟨rfl, rfl⟩
+  · rfl
+  · ring
 
 /-- **Entropy density** (Krzakala--Zdeborová, Appendix 1.B, (1.30)): under the hypothesis of
 `tendsto_inv_mul_integral_curieWeiss_exponent`, the Gibbs entropy per site

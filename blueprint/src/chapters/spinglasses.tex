@@ -1393,8 +1393,8 @@ $\sum_\sigma\prod_jB(\sigma_j)|\Psi(\sigma)|<\infty$, then
 \[\sum_\sigma\prod_jw_m(\sigma_j)\Psi(\sigma)\longrightarrow\sum_\sigma\prod_jw(\sigma_j)\Psi(\sigma).\]
 \item The hypothesis of (3) holds for $\Psi(\sigma)=\Phi(\sigma)\chi(\sigma_{j_0})$ if $\Phi$ is bounded,
 $B\ge0$, and $B$ and $B|\chi|$ are summable.
-\item Let $g>0$ be summable and let $A_m\uparrow\alpha$ be finite sets that contain $a_0$. The truncated
-weights $\mathbf 1_{A_m}g/\sum_{A_m}g$ are at most $g/g(a_0)$ and converge pointwise to $g/\sum g$.
+\item Let $g>0$ be summable and $a_0\in\alpha$. For finite $A\ni a_0$ the truncated
+weights $\mathbf 1_Ag/\sum_Ag$ are at most $g/g(a_0)$. They converge pointwise to $g/\sum g$ along the finite sets $A$, directed by inclusion.
 \item Let $p\ge1$. A series $\sum_nf_n$ of functions on a probability space with
 $\sum_n\|f_n\|_{L^p}<\infty$ is integrable. For $p=1$ this holds on every measure space.
 \end{enumerate}
@@ -1407,8 +1407,8 @@ set of $j$-th coordinates of its elements. Then
 \[\sum_{\sigma\in T}\prod_j|f_j(\sigma_j)|\le\prod_j\sum_{a\in T_j}|f_j(a)|\le\prod_j\sum_{a}|f_j(a)|.\]
 The value of the sum follows by expanding the product. (2) is the triangle inequality. (3) is Tannery's
 theorem with the dominating function $\prod_jB(\sigma_j)|\Psi(\sigma)|$. (4) follows from (1), with the
-factor $B|\chi|$ at $j_0$ and the factor $B$ elsewhere. (5) $\sum_{A_m}g\ge g(a_0)>0$, and
-$\sum_{A_m}g\to\sum g$. (6) On a probability space the $L^1$ norm is at most the $L^p$ norm, and
+factor $B|\chi|$ at $j_0$ and the factor $B$ elsewhere. (5) $\sum_Ag\ge g(a_0)>0$, and
+$\sum_Ag\to\sum g$. (6) On a probability space the $L^1$ norm is at most the $L^p$ norm, and
 $\mathbb E\sum_n|f_n|=\sum_n\|f_n\|_{L^1}<\infty$.
 \end{proof}
 
@@ -1486,8 +1486,7 @@ Lemma~\ref{lem:sg:replicacalc}, applied on $A$.
 \end{proof}
 
 \begin{theorem}[Replica covariance formula for a countable configuration space]\label{thm:sg:lemma12}
-  \lean{Finset.exists_monotone_seq_forall_exists_mem,
-        SpinGlasses.abs_mul_sum_sub_card_mul_le,
+  \lean{SpinGlasses.abs_mul_sum_sub_card_mul_le,
         SpinGlasses.tendsto_integral_truncated_replica_average,
         SpinGlasses.tendsto_integral_truncated_replica_average_mul_eval,
         SpinGlasses.tendsto_integral_truncated_replica_average_of_abs_le,
@@ -1517,9 +1516,9 @@ contributes $0$ to each series, and the points of weight $0$ do not contribute t
 sides are unchanged when $\alpha$ is replaced by $\{a:G(a)>0\}$. If this set is empty, both series are
 empty, because $R\ne\emptyset$. Assume from here on that $G>0$ and $\alpha\ne\emptyset$.
 
-\emph{Step 2 (truncation).} Fix $a_0\in\alpha$ and finite sets $A_m\uparrow\alpha$ with $a_0\in A_m$.
-Theorem~\ref{thm:sg:truncation} is the claimed identity with $w_{A_m}$ in place of $w$. It remains to let
-$m\to\infty$ on both sides.
+\emph{Step 2 (truncation).} Fix $a_0\in\alpha$. For every finite set $A\ni a_0$,
+Theorem~\ref{thm:sg:truncation} is the claimed identity with $w_A$ in place of $w$. It remains to let $A$
+increase to $\alpha$ on both sides. Since $\alpha$ is countable, the limit along the finite sets may be taken along a sequence, so dominated convergence applies.
 
 \emph{Step 3 (the dominating series).} Put $g_b=G(b)e^{y(b)}$ and $Z_b=y(b)-y(a_0)$. Then
 \[\frac{g_b}{g_{a_0}}=\frac{G(b)}{G(a_0)}\,e^{Z_b},\qquad
@@ -2002,8 +2001,8 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
   \uses{lem:sg:expgrowth, thm:sg:comparison, lem:sg:pathderiv}
 \pansource{Section~1.2, the bound on $\varphi(1)$ in the proof of Theorem~1.2}
 Let $(g_1,g_2)$ be a jointly Gaussian pair of fields (Definition~\ref{def:sg:gaussianfield}) on a finite
-nonempty configuration space $\alpha$ (Definition~\ref{def:sg:configspace}), with each $g_j(x)$
-measurable, $\mathbb E[g_j(x)]=0$, $\mathbb E[g_1(x)g_2(y)]=0$, and the same covariance
+nonempty configuration space $\alpha$ (Definition~\ref{def:sg:configspace}), with
+$\mathbb E[g_j(x)]=0$, $\mathbb E[g_1(x)g_2(y)]=0$, and the same covariance
 $C(x,y)=\mathbb E[g_1(x)g_1(y)]=\mathbb E[g_2(x)g_2(y)]$. Let $C(x,y)\le a$ for all $x,y$. Then for every
 $h:\alpha\to\mathbb R$ and every $t\in\mathbb R$
 \[\mathbb E\Big[\exp\Big(t\Big(\log\sum_xe^{g_1(x)+h(x)}-\log\sum_xe^{g_2(x)+h(x)}\Big)\Big)\Big]\le e^{at^2}.\]
@@ -2117,27 +2116,29 @@ $Y$. The convergence $\mathbb E[F_n]\to\mathbb E[Y]$ is not needed.
 \end{proof}
 
 \begin{theorem}[Gaussian concentration of the free energy on a finite set]\label{thm:sg:fecentration}
-  \lean{SpinGlasses.hasSubgaussianMGF_log_sum_exp, ProbabilityTheory.integral_mul_le_half_add,
+  \lean{ProbabilityTheory.HasGaussianLaw.exists_measurable_centered,
+        SpinGlasses.integral_prod_exp_mul_log_sum_exp_sub_le,
+        SpinGlasses.hasSubgaussianMGF_log_sum_exp, ProbabilityTheory.integral_mul_le_half_add,
         ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le,
         SpinGlasses.measureReal_abs_sub_integral_ge_le_of_log_sum_exp,
         SpinGlasses.integral_sq_sub_integral_le_of_log_sum_exp}
   \leanok
   \uses{thm:sg:expmoment, lem:sg:symm, thm:inference-zk:gaussian-log-partition-variance}
 \pansource{Theorem~1.2, (1.41), for a finite set}
-Let $g$ be a centered Gaussian field (Definition~\ref{def:sg:gaussianfield}) on a finite nonempty
-configuration space $\alpha$ (Definition~\ref{def:sg:configspace}), with each $g(a)$ measurable and
+Let $g$ be a Gaussian field, not necessarily centered (Definition~\ref{def:sg:gaussianfield}) on a finite nonempty
+configuration space $\alpha$ (Definition~\ref{def:sg:configspace}), with
 $\mathbb E[g(a)^2]\le v$. Let $h:\alpha\to\mathbb R$ and $F=\log\sum_ae^{g(a)+h(a)}$. Then
 $F-\mathbb E[F]$ is sub-Gaussian with parameter $2v$, that is, $\mathbb E[e^{t(F-\mathbb E[F])}]\le
 e^{vt^2}$ for all $t\in\mathbb R$, and
 \[\mathbb P(|F-\mathbb E[F]|\ge
  x)\le2\exp\Big(-\frac{x^2}{4v}\Big)\quad(x\ge0),\qquad\mathbb E[(F-\mathbb E[F])^2]\le2v.\]
-The variance bound does not need $g$ to be centered.
 \end{theorem}
 
 \begin{proof}
   \leanok
   \uses{thm:sg:expmoment, lem:sg:symm, lem:sg:expgrowth, thm:inference-zk:gaussian-log-partition-variance}
-\emph{Step 1 (two independent copies).} On $\Omega\times\Omega$ the copies $g(z_1)$, $g(z_2)$ are jointly
+\emph{Step 1 (two independent copies).} Replace $g$ by $g-\mathbb E[g]$ and $h$ by $h+\mathbb E[g]$. This does not change $F$, and
+$\mathbb E[(g-\mathbb E[g])^2]\le\mathbb E[g^2]\le v$. So let $g$ be centered. On $\Omega\times\Omega$ the copies $g(z_1)$, $g(z_2)$ are jointly
 Gaussian (Lemma~\ref{lem:sg:expgrowth}~(iv)), centered and uncorrelated, with the common covariance
 \[C(x,y)=\mathbb E[g(x)g(y)]\le\tfrac12\big(\mathbb E[g(x)^2]+\mathbb E[g(y)^2]\big)\le v .\]
 Theorem~\ref{thm:sg:expmoment} with $a=v$ gives $\mathbb E\big[e^{t(F(z_1)-F(z_2))}\big]\le e^{vt^2}$.
@@ -2151,11 +2152,8 @@ variance bound follows from $\mathrm{Var}(F)\le v$, which is the Gaussian Poinca
 \end{proof}
 
 \begin{theorem}[Gaussian concentration over a finite measure space]\label{thm:sg:feconc-general}
-  \lean{ProbabilityTheory.HasGaussianLaw.exists_measurable_centered,
-        ProbabilityTheory.HasGaussianLaw.memLp_log_sum_exp,
+  \lean{ProbabilityTheory.HasGaussianLaw.memLp_log_sum_exp,
         SpinGlasses.integrable_exp_mul_log_sum_exp,
-        SpinGlasses.integral_prod_exp_mul_log_sum_exp_sub_le,
-        SpinGlasses.integral_prod_exp_mul_log_sum_exp_sub_le_of_hasGaussianLaw,
         ProbabilityTheory.IsGaussianProcess.memLp_and_variance_log_integral_exp_le,
         SpinGlasses.hasSubgaussianMGF_log_integral_exp}
   \leanok
@@ -2173,9 +2171,7 @@ Put $X=\log\int e^{g(s)}\,dG(s)$. Then $X\in L^2$,
   \uses{thm:sg:fecentration, lem:sg:sampling, lem:sg:subgauss-limit,
         thm:inference-zk:gaussian-log-partition-variance}
 \emph{Step 1 (finite approximation).} Let $X_n=\log\sum_{i\le n}e^{g(c_i)+h_n}$ be as in
-Lemma~\ref{lem:sg:sampling}, so $X_n\to X$ almost surely. Replace $g$ by $g-\mathbb E[g]$ and add
-$\mathbb E[g(c_i)]$ to the constant $h_n$ of the $i$-th term: this does not change $X_n$, and the centered
-variables have second moment at most $v$.
+Lemma~\ref{lem:sg:sampling}, so $X_n\to X$ almost surely.
 
 \emph{Step 2 (exponential moments).} Step 1 of the proof of Theorem~\ref{thm:sg:fecentration} gives
 $\mathbb E\big[e^{t(X_n-X_n')}\big]\le e^{vt^2}$ for an independent copy $X_n'$ of $X_n$.
@@ -5951,32 +5947,34 @@ Lemmas~\ref{lem:sg:poisson-campbell} and~\ref{lem:sg:poisson-as-points} apply.
 \end{proof}
 
 \begin{theorem}[Marks along an enumeration of the points]\label{thm:sg:poisson-enumerated-marks}
-  \lean{ProbabilityTheory.hasLaw_sum_dirac_marks}
+  \lean{ProbabilityTheory.hasLaw_sum_dirac_compProd_marks, ProbabilityTheory.hasLaw_sum_dirac_marks}
   \leanok
   \uses{def:sg:poisson-law}
-\pansource{Theorem~2.3, for independent marks and enumerated points}
-Let $\mu$ be an s-finite measure on $S$, let $I$ be a countable set, and let $\xi_i$, $i\in I$, be random points of $S$ such that $\sum_i\delta_{\xi_i}\sim\mathcal P_\mu$. Let $Y_i$, $i\in I$, be i.i.d.\ with
-law $\tau$ on $S'$, and let the family $(Y_i)$ be independent of the family $(\xi_i)$. Then
-\[\sum_{i\in I}\delta_{(\xi_i,Y_i)}\ \sim\ \mathcal P_{\mu\otimes\tau} .\]
+\pansource{Theorem~2.3, for enumerated points}
+Let $\mu$ be an s-finite measure on $S$, let $I$ be a countable set, and let $\xi_i$, $i\in I$, be random points of $S$ such that $\sum_i\delta_{\xi_i}\sim\mathcal P_\mu$.
+Let $\kappa$ be a Markov kernel from $S$ to $S'$. Suppose that, given $(\xi_i)$, the marks $Y_i$, $i\in I$, are independent and $Y_i$ has the law
+$\kappa(\xi_i,\cdot)$. Then
+\[\sum_{i\in I}\delta_{(\xi_i,Y_i)}\ \sim\ \mathcal P_{\mu\otimes\kappa},\qquad(\mu\otimes\kappa)(dx,dy)=\mu(dx)\,\kappa(x,dy).\]
+In particular, if the $Y_i$ are i.i.d.\ with law $\tau$ and independent of the family $(\xi_i)$, then the process of the pairs has the law
+$\mathcal P_{\mu\otimes\tau}$.
 The order of the points is arbitrary and may depend on the process. For example, the $\xi_i$ may be its
 points in decreasing order.
 \end{theorem}
 
 \begin{proof}
   \leanok
-\emph{Step 1 (average over the marks).} Let $F:S\times S'\to[0,\infty]$ be measurable. Define $G:S\to[0,\infty]$ by $e^{-G(x)}=\mathbb Ee^{-F(x,Y_1)}$.
-For fixed points $x_i$ the variables $F(x_i,Y_i)$ are independent, so
+\emph{Step 1 (average over the marks).} Let $F:S\times S'\to[0,\infty]$ be measurable. Define $G:S\to[0,\infty]$ by $e^{-G(x)}=\int e^{-F(x,y)}\,\kappa(x,dy)$.
+For fixed points $x_i$ and independent $Y_i\sim\kappa(x_i,\cdot)$ the variables $F(x_i,Y_i)$ are independent, so
 \[\mathbb E\exp\Big(-\sum_iF(x_i,Y_i)\Big)=\prod_ie^{-G(x_i)}=\exp\Big(-\sum_iG(x_i)\Big),\]
-first for finite sums and then in the limit. Since $(Y_i)$ is independent of $(\xi_i)$, the same identity
-holds with $\xi_i$ in place of $x_i$ and with an expectation on the right.
+first for finite sums and then in the limit. This is the conditional expectation given $(\xi_i)=(x_i)$.
 
 \emph{Step 2 (the Laplace functional).} The variable $\sum_iG(\xi_i)$ is the integral of $G$ against
 $\sum_i\delta_{\xi_i}$. So
 \[
 \mathbb E\exp\Big(-\sum_iF(\xi_i,Y_i)\Big)=\exp\Big(-\int\big(1-e^{-G}\big)\,d\mu\Big)
-=\exp\Big(-\int\!\!\int\big(1-e^{-F(x,y)}\big)\,\tau(dy)\,\mu(dx)\Big).
+=\exp\Big(-\int\!\!\int\big(1-e^{-F(x,y)}\big)\,\kappa(x,dy)\,\mu(dx)\Big).
 \]
-This is the Laplace functional of $\mathcal P_{\mu\otimes\tau}$ at $F$.
+This is the Laplace functional of $\mathcal P_{\mu\otimes\kappa}$ at $F$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Section~2.1]\label{rem:sg:poisson-deviation}
@@ -7143,27 +7141,34 @@ recovers the largest coordinate from high powers and then removes it (Lemma~\ref
 
 \subsection{Auxiliary identities}\label{sec:sg:pd-auxiliary}
 
-\begin{lemma}[Empty products, images of block intensities, and products of sums of point masses]\label{lem:sg:pd-tools}
-  \lean{MeasureTheory.lintegral_pi_fin_zero,
-        ProbabilityTheory.poissonIntensity_map,
+\begin{lemma}[Images of block intensities, and products of sums of measures]\label{lem:sg:pd-tools}
+  \lean{ProbabilityTheory.poissonIntensity_map,
+        MeasureTheory.Measure.pi_sum,
         MeasureTheory.Measure.pi_sum_smul_dirac,
-        MeasureTheory.Measurable.lintegral_pi_kernel,
+        Measurable.lintegral_pi_kernel,
+        MeasureTheory.Measure.measurable_pi_kernel,
         MeasureTheory.integrable_integral_of_bound}
   \leanok
 \begin{enumerate}
-\item The $0$-fold product of a measure is the point mass at the empty tuple.
 \item The image of $\sum_nr_n\nu_n$ under a measurable map $f$ is $\sum_nr_n\,f_*\nu_n$.
-\item For $\sigma$-finite measures $\lambda_j=\sum_ic_{ji}\delta_{x_{ji}}$, $j\in J$, with $J$ finite,
-\[\bigotimes_{j\in J}\lambda_j=\sum_{(i_j)_j}\Big(\prod_{j\in J}c_{j,i_j}\Big)\,\delta_{(x_{j,i_j})_j}.\]
-\item If $\kappa$ is an s-finite kernel with $\sigma$-finite values, then $\lambda\mapsto\int\Phi\,d\kappa(\lambda)^{\otimes J}$ is measurable for
-every measurable $\Phi\ge0$ and every finite $J$.
-\item Let $\lambda_\omega$ be probability measures indexed by the points $\omega$ of a probability space,
-and let $|F|\le C$. If $\omega\mapsto\int F\,d\lambda_\omega$ is almost everywhere measurable, then it is integrable.
+\item Let $J$ be finite and let $\lambda_j=\sum_{i\in I_j}\mu_{j,i}$, $j\in J$, be $\sigma$-finite measures. Then
+\[\bigotimes_{j\in J}\lambda_j=\sum_{(i_j)_j}\bigotimes_{j\in J}\mu_{j,i_j} .\]
+In particular, if $\lambda_j=\sum_ic_{ji}\delta_{x_{ji}}$, then
+$\bigotimes_j\lambda_j=\sum_{(i_j)_j}\big(\prod_jc_{j,i_j}\big)\,\delta_{(x_{j,i_j})_j}$.
+\item Let $\kappa_j$, $j\in J$, be s-finite kernels with $\sigma$-finite values, possibly into different spaces, and $J$ finite.
+Then $a\mapsto\bigotimes_j\kappa_j(a)$ is measurable, and so is $a\mapsto\int\Phi(a,x)\,\big(\bigotimes_j\kappa_j(a)\big)(dx)$
+for every measurable $\Phi\ge0$.
+\item Let $\lambda_\omega$ be probability measures indexed by the points $\omega$ of a finite measure space, and let
+$|F_\omega|\le C$ hold $\lambda_\omega$-almost everywhere for almost every $\omega$. If $\omega\mapsto\int F_\omega\,d\lambda_\omega$ is almost
+everywhere measurable, then it is integrable.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1), (2) and (5) follow from the definitions. (3) Both sides give $\prod_j\lambda_j(D_j)$ to a box $\prod_jD_j$. (4) Induction on the size of $J$.
+(1) and (4) follow from the definitions. (2) Both sides give
+$\prod_j\sum_i\mu_{j,i}(D_j)=\sum_{(i_j)_j}\prod_j\mu_{j,i_j}(D_j)$ to a box $\prod_jD_j$. (3) If the $\kappa_j$ are finite kernels, the mass of a
+box is a product of measurable functions, and the boxes generate the $\sigma$-algebra. In general $\kappa_j$ is a countable sum of finite
+kernels, and (2) reduces the statement to finite kernels.
 \end{proof}
 
 \begin{lemma}[Moments of one block, the mass of the small points, and independent arrays]

@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import Mathlib.Probability.Moments.Variance
@@ -127,13 +129,6 @@ theorem abs_cgf_tilted_add_sub_cgf_tilted_le {g e X : α → ℝ} {C : ℝ}
   exact (abs_sub _ _).trans (add_le_add A1 A2)
 
 
-/-- **Cauchy-Schwarz for a probability measure:** `(∫ |e|)² ≤ ∫ e²` when `e ∈ L²`. -/
-theorem sq_integral_abs_le_integral_sq {ρ : Measure α} [IsProbabilityMeasure ρ] {e : α → ℝ}
-    (he : MemLp e 2 ρ) : (∫ a, |e a| ∂ρ) ^ 2 ≤ ∫ a, e a ^ 2 ∂ρ := by
-  have h := variance_nonneg |e| ρ
-  rw [variance_eq_sub he.abs] at h
-  simpa [sq_abs] using sub_nonneg.1 h
-
 /-- **Squared version of the removal bound.** For `e ≤ 0` square integrable for the two Gibbs
 measures,
 `(cgf X (μ.tilted (g + e)) x - cgf X (μ.tilted g) x)² ≤
@@ -150,8 +145,8 @@ theorem sq_cgf_tilted_add_sub_cgf_tilted_le {g e X : α → ℝ} {C : ℝ}
     isProbabilityMeasure_tilted hgx
   have h := abs_cgf_tilted_add_sub_cgf_tilted_le hg hgm hXm hC he0 hem
     (hei.integrable (by norm_num)) (heix.integrable (by norm_num))
-  have ha := sq_integral_abs_le_integral_sq heix
-  have hb := sq_integral_abs_le_integral_sq hei
+  have ha := sq_integral_abs_le_integral_sq heix.integrable_sq
+  have hb := sq_integral_abs_le_integral_sq hei.integrable_sq
   have hsq : (cgf X (μ.tilted fun a => g a + e a) x - cgf X (μ.tilted g) x) ^ 2 ≤
       (∫ a, |e a| ∂(μ.tilted fun a => g a + x * X a) + ∫ a, |e a| ∂(μ.tilted g)) ^ 2 :=
     sq_le_sq.2 (by

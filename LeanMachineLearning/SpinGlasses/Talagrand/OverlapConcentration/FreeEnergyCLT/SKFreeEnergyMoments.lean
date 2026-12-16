@@ -47,15 +47,14 @@ open scoped BigOperators Matrix NNReal
 
 namespace SpinGlasses
 
-/-- **Moments of a Gaussian log-sum-exp free energy.**  For any centered Gaussian field `g` on a
-finite configuration space `α` with variance bounded by `v`, the free energy
+/-- **Moments of a Gaussian log-sum-exp free energy.**  For any Gaussian field `g` on a
+finite configuration space `α` with second moments bounded by `v`, the free energy
 `F = log ∑ₐ exp (g a + bias a)` has concentrated moments:
 `(√N)^k 𝔼 |N⁻¹ F - N⁻¹ 𝔼 F|^k ≤ 2 k! exp (v / N)`. -/
 theorem integral_pow_abs_sub_integral_log_sum_exp_le {α Ω : Type*} [Fintype α] [Nonempty α]
     [MeasurableSpace Ω] {P : Measure Ω}
-    {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P)
-    (hm : ∀ a, Measurable (g a)) (h0 : ∀ a, ∫ ω, g a ω ∂P = 0)
-    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (bias : α → ℝ)
+    {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P) {v : ℝ}
+    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (bias : α → ℝ)
     (k : ℕ) {N : ℕ} (hN : 0 < N) :
     let F : Ω → ℝ := fun ω => Real.log (∑ a, Real.exp (g a ω + bias a))
     Integrable (fun ω => |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k) P ∧
@@ -64,7 +63,7 @@ theorem integral_pow_abs_sub_integral_log_sum_exp_le {α Ω : Type*} [Fintype α
   intro F
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hsub : HasSubgaussianMGF (fun ω => F ω - ∫ ω', F ω' ∂P) (2 * v.toNNReal) P :=
-    hasSubgaussianMGF_log_sum_exp hg hm h0 hv bias
+    hasSubgaussianMGF_log_sum_exp hg hv bias
   obtain ⟨hint, hexp⟩ := hsub.integral_pow_abs_le k (Real.sqrt N)⁻¹
   have hN' : (N : ℝ)⁻¹ = (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ := by
     rw [Real.inv_sqrt_mul_self hN0.le]
@@ -115,16 +114,13 @@ theorem integral_pow_abs_free_energy_sub_le (β h : ℝ) (k : ℕ) {N : ℕ} (hN
   have hg : HasGaussianLaw (fun g σ => a σ ⬝ᵥ g)
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
     hasGaussianLaw_dotProduct_family a
-  have hm : ∀ σ, Measurable fun g : FinPairs N → ℝ => a σ ⬝ᵥ g := fun σ => by fun_prop
-  have h0 : ∀ σ, ∫ g, a σ ⬝ᵥ g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) = 0 :=
-    fun σ => integral_dotProduct_pi_gaussianReal (a σ)
   have hv' : ∀ σ, ∫ g, (a σ ⬝ᵥ g) ^ 2 ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
       β ^ 2 * N / 2 := by
     intro σ
     rw [show (fun g => (a σ ⬝ᵥ g) ^ 2) = fun g => (a σ ⬝ᵥ g) * (a σ ⬝ᵥ g) from funext fun g => sq _,
       integral_dotProduct_mul_dotProduct_pi_gaussianReal]
     exact hv σ
-  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hm h0 hv'
+  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hv'
     (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) k hN
   have heq : ∀ g, (∑ σ : Fin N → ℤˣ, Real.exp (a σ ⬝ᵥ g + h * ∑ i, ((σ i : ℤ) : ℝ))) =
       ∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ) := fun g =>
@@ -243,22 +239,10 @@ theorem integral_pow_abs_smart_path_free_energy_sub_le {N : ℕ} (hN : 0 < N) (�
   set g : (Fin N → ℤˣ) → ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ :=
     fun σ ω => Real.cos s * F ω.1 σ + Real.sin s * G ω.2 σ
   have hg : HasGaussianLaw (fun ω σ => g σ ω) P := hXG'.cos_sin_combination s
-  have hm : ∀ σ, Measurable (g σ) := fun σ => by
-    have e : g σ = fun ω => Real.cos s *
-        ((Real.sqrt N)⁻¹ * β *
-          ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-        Real.sin s * (β * Real.sqrt q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) := by
-      ext ω
-      simp only [g, hF, hG]
-    rw [e]
-    fun_prop
-  have hg0 : ∀ σ, ∫ ω, g σ ω ∂P = 0 := fun σ =>
-    integral_lincomb_eq_zero hX0 hY0 (fun a => (hXG'.eval (Sum.inl a)).integrable)
-      (fun a => (hXG'.eval (Sum.inr a)).integrable) (Real.cos s) (Real.sin s) σ
   have hv : ∀ σ, ∫ ω, g σ ω ^ 2 ∂P ≤ 3 / 2 * β ^ 2 * N := fun σ =>
     (integral_smart_path_field_sq_le hN β q hq hq1 s σ rfl F G hF hG hXG' h0).trans
       (by nlinarith [sq_nonneg β, Nat.cast_nonneg (α := ℝ) N])
-  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hm hg0 hv
+  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hv
     (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) k hN
   have heq : ∀ ω, (∑ σ : Fin N → ℤˣ, Real.exp (g σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) =
       ∑ σ : Fin N → ℤˣ, Real.exp (energy ω σ) := fun ω =>

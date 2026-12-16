@@ -57,7 +57,7 @@ lemma measurable_gramProjector {Φ : Z → Matrix (Fin n) (Fin m) ℝ} (hΦ : Me
   simp only [gramProjector_def]
   have hT : Measurable fun z => (Φ z)ᵀ := measurable_matrix_transpose hΦ
   exact measurable_matrix_mul (measurable_matrix_mul hΦ
-    (measurable_matrix_nonsing_inv.comp (measurable_matrix_mul hT hΦ))) hT
+    (Matrix.measurable_nonsing_inv.comp (measurable_matrix_mul hT hΦ))) hT
 
 /-- `u` evaluated at the projected weight `V P` and the past: the argument of the conditional
 Chebyshev bounds. -/

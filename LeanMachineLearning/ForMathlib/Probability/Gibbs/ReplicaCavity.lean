@@ -65,7 +65,7 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
               fun a => D a + ∑ k', s k' t * Z k' ω * X k' a + ∑ j', c j' t * Xs j' a) ∂P) t := by
   have := hZ.isProbabilityMeasure
   set μB : Measure (Option (Option R) → α) := Measure.pi fun _ => μ with hμB
-  have : NeZero μB := neZero_measure_pi μ
+  have : NeZero μB := by rw [hμB]; infer_instance
   set cJ : ℝ := (Fintype.card (Option (Option R)) : ℝ) with hcJ
   set DB : (Option (Option R) → α) → ℝ := fun σ => ∑ i, D (σ i) with hDB
   set XB : K → (Option (Option R) → α) → ℝ := fun k σ => ∑ i, X k (σ i) with hXB
@@ -203,7 +203,7 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
         fun a => D a + ∑ k, s k r * Z k ω * X k a + ∑ j, c j r * Xs j a) ∂P) := by
   set cR : ℝ := (Fintype.card R : ℝ) with hcR
   set μB : Measure (R → α) := Measure.pi fun _ => μ with hμB
-  have : NeZero μB := neZero_measure_pi μ
+  have : NeZero μB := by rw [hμB]; infer_instance
   set DB : (R → α) → ℝ := fun σ => ∑ i, D (σ i) with hDB
   set XB : K → (R → α) → ℝ := fun k σ => ∑ i, X k (σ i) with hXB
   set XsB : Ks → (R → α) → ℝ := fun j σ => ∑ i, Xs j (σ i) with hXsB

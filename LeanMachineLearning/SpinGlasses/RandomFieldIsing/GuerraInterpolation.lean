@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
@@ -191,35 +192,19 @@ theorem log_rfimPartition_le {ι : Type*} [Fintype ι] (hβ : 0 ≤ β) (hN : 0 
     congr 1
     rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => by ring
-  have hZ : rfimPartition β h ≤ Real.exp (β * N * δ ^ 2 / 2) * ∑ j,
-      Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) - β * N * m j ^ 2 / 2) := by
-    calc rfimPartition β h
-        ≤ ∑ σ : Fin N → ℤˣ, Real.exp (β * N * δ ^ 2 / 2) * ∑ j,
-            Real.exp (-(β * N * m j ^ 2 / 2)) * Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) *
-              (h i + m j)) := by
-          refine Finset.sum_le_sum fun σ _ => ?_
-          obtain ⟨j, hj⟩ := hδ _ (by
-            simpa [Fintype.card_fin] using sum_spins_div_card_mem_Icc σ)
-          refine (exp_rfim_weight_le hβ hN.ne' σ hj).trans (mul_le_mul_of_nonneg_left
-            (Finset.single_le_sum (f := fun j => Real.exp (-(β * N * m j ^ 2 / 2)) *
-              Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j)))
-              (fun _ _ => by positivity) (Finset.mem_univ j)) (Real.exp_pos _).le)
-      _ = _ := by
-          rw [← Finset.mul_sum, Finset.sum_comm]
-          congr 1
-          refine Finset.sum_congr rfl fun j _ => ?_
-          rw [← Finset.mul_sum, hterm, ← Real.exp_add]
-          congr 1
-          ring
-  have hZpos : 0 < rfimPartition β h := by
-    rw [← rfimInterpolatedPartition_one (m := 0)]
-    exact rfimInterpolatedPartition_pos 1
-  calc Real.log (rfimPartition β h)
-      ≤ Real.log (Real.exp (β * N * δ ^ 2 / 2) * ∑ j,
-          Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) - β * N * m j ^ 2 / 2)) :=
-        Real.log_le_log hZpos hZ
-    _ = _ := by
-        rw [Real.log_mul (Real.exp_pos _).ne' (Finset.sum_pos (fun _ _ => Real.exp_pos _)
-          Finset.univ_nonempty).ne', Real.log_exp]
+  have hcover : ∀ σ : Fin N → ℤˣ, ∃ j,
+      β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i ≤
+        β * N * δ ^ 2 / 2 +
+          (-(β * N * m j ^ 2 / 2) + β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j)) := fun σ => by
+    obtain ⟨j, hj⟩ := hδ _ (by simpa [Fintype.card_fin] using sum_spins_div_card_mem_Icc σ)
+    refine ⟨j, Real.exp_le_exp.1 ((exp_rfim_weight_le hβ hN.ne' σ hj).trans_eq ?_)⟩
+    rw [← Real.exp_add, ← Real.exp_add]
+  refine (log_sum_exp_le_add_log_sum_sum_exp hcover).trans_eq ?_
+  congr 2
+  refine Finset.sum_congr rfl fun j _ => ?_
+  simp_rw [Real.exp_add, ← Finset.mul_sum]
+  rw [hterm, ← Real.exp_add]
+  congr 1
+  ring
 
 end SpinGlasses

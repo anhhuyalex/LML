@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.FreeEnergyCLT.SKSmartPathProfileComp
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.Hyperbolic
 public import LeanMachineLearning.SpinGlasses.Talagrand.Replica.Moments.RealPowers
@@ -122,7 +123,7 @@ theorem sk_real_moment_guerra_bound {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq : 
     rw [Real.rpow_def_of_pos hpos, Real.log_prod fun i _ => (mul_pos two_pos
       (Real.cosh_pos _)).ne']
     congr 1
-    simp only [Real.log_mul two_ne_zero (Real.cosh_pos _).ne', Finset.sum_add_distrib,
+    simp only [Real.log_two_mul_cosh, Finset.sum_add_distrib,
       Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     field_simp
   rw [← hψ0, ← hψπ]

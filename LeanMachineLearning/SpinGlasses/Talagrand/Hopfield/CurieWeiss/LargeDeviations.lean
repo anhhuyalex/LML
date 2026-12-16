@@ -24,8 +24,9 @@ function `I*(m) = Φ(β, h₀) - φ_{β, h₀}(m)`:
 * `SpinGlasses.curieWeiss_ldp_upper`: upper bound on closed sets `F` (in fact any set with
   uniform gap on `[-1, 1]`).
 * `SpinGlasses.curieWeiss_ldp_lower`: lower bound on open sets `G`.
-* `SpinGlasses.curieWeiss_freeEntropy_sub_eq_sSup_legendre`: applying Varadhan's lemma
-  (`ProbabilityTheory.tendsto_inv_mul_log_integral_exp_of_ldp`) to the zero-field LDP derives
+* `SpinGlasses.tendsto_inv_mul_log_integral_exp_mul_cwMagLaw`: Varadhan's lemma
+  (`ProbabilityTheory.tendsto_inv_mul_log_integral_exp_of_ldp`) applied to the zero-field LDP.
+* `SpinGlasses.curieWeiss_freeEntropy_sub_eq_sSup_legendre`: the resulting identity
   `Φ(β, h') - Φ(β, 0) = sup_{m ∈ [-1, 1]} (h' m - I₀*(m))` (Krzakala--Zdeborová, (1.14)).
 -/
 
@@ -281,18 +282,16 @@ theorem curieWeiss_ldp_lower
   · exact (Real.exp_pos _).le
   · exact le_rfl
 
-/-- **Derivation of Equation (1.14) via Varadhan's lemma:** applying Varadhan's lemma to the
-Curie--Weiss zero-field LDP gives
-`N⁻¹ log (Z_N(β, h') / Z_N(β, 0)) → sup_{m ∈ [-1, 1]} (h' m - I₀*(m))`,
-and hence `Φ(β, h') - Φ(β, 0) = sup_{m ∈ [-1, 1]} (h' m - I₀*(m))`. -/
-theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
-    sSup ((fun t : ℝ => β * t ^ 2 / 2 + h' * t + Real.binEntropy ((1 + t) / 2)) ''
-        Icc (-1 : ℝ) 1) -
-      sSup ((fun t : ℝ => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) ''
-        Icc (-1 : ℝ) 1) =
-      sSup ((fun m : ℝ => h' * m - (sSup ((fun t : ℝ => β * t ^ 2 / 2 + 0 * t +
+/-- **Equation (1.14) with its large-deviation content** (Krzakala--Zdeborová): Varadhan's lemma
+applied to the zero-field Curie--Weiss large deviation principle gives, for `μ_N` the law of the
+magnetization at `(β, 0)`,
+`N⁻¹ log ∫ exp (N h' m) dμ_N(m) → sup_{m ∈ [-1, 1]} (h' m - I₀*(m))`. -/
+theorem tendsto_inv_mul_log_integral_exp_mul_cwMagLaw (β h' : ℝ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ *
+        Real.log (∫ m, Real.exp (N * (h' * m)) ∂cwMagLaw (Fin N) β 0)) atTop
+      (𝓝 (sSup ((fun m : ℝ => h' * m - (sSup ((fun t : ℝ => β * t ^ 2 / 2 + 0 * t +
           Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) -
-        (β * m ^ 2 / 2 + 0 * m + Real.binEntropy ((1 + m) / 2)))) '' Icc (-1 : ℝ) 1) := by
+        (β * m ^ 2 / 2 + 0 * m + Real.binEntropy ((1 + m) / 2)))) '' Icc (-1 : ℝ) 1))) := by
   set φ₀ : ℝ → ℝ := fun t => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)
   set Φ₀ : ℝ := sSup (φ₀ '' Icc (-1 : ℝ) 1)
   set I₀ : ℝ → ℝ := fun t => Φ₀ - φ₀ t
@@ -300,7 +299,7 @@ theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
   have hI₀ : LowerSemicontinuousOn I₀ (Icc (-1 : ℝ) 1) := by
     have hφ₀ := Real.continuous_sq_add_binEntropy β 0
     exact (continuous_const.sub hφ₀).continuousOn.lowerSemicontinuousOn
-  have hvar := tendsto_inv_mul_log_integral_exp_of_ldp (l := atTop) (X := ℝ)
+  exact tendsto_inv_mul_log_integral_exp_of_ldp (l := atTop) (X := ℝ)
     (μ := μ) (a := fun N : ℕ => (N : ℝ)) (K := Icc (-1 : ℝ) 1) (I := I₀) (ψ := fun m : ℝ => h' * m)
     tendsto_natCast_atTop_atTop isCompact_Icc ⟨0, by norm_num⟩
     (Eventually.of_forall fun N =>
@@ -330,11 +329,23 @@ theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
       refine hlo.mono fun N hN => le_trans (le_of_eq ?_) hN
       dsimp only [I₀, Φ₀, φ₀, Pi.sub_apply]
       rw [Fintype.card_fin])
+
+/-- **Equation (1.14):** `Φ(β, h') - Φ(β, 0) = sup_{m ∈ [-1, 1]} (h' m - I₀*(m))`, obtained by
+identifying the Varadhan limit `tendsto_inv_mul_log_integral_exp_mul_cwMagLaw` with the limit of
+`N⁻¹ log (Z_N(β, h') / Z_N(β, 0))`. -/
+theorem curieWeiss_freeEntropy_sub_eq_sSup_legendre (β h' : ℝ) :
+    sSup ((fun t : ℝ => β * t ^ 2 / 2 + h' * t + Real.binEntropy ((1 + t) / 2)) ''
+        Icc (-1 : ℝ) 1) -
+      sSup ((fun t : ℝ => β * t ^ 2 / 2 + 0 * t + Real.binEntropy ((1 + t) / 2)) ''
+        Icc (-1 : ℝ) 1) =
+      sSup ((fun m : ℝ => h' * m - (sSup ((fun t : ℝ => β * t ^ 2 / 2 + 0 * t +
+          Real.binEntropy ((1 + t) / 2)) '' Icc (-1 : ℝ) 1) -
+        (β * m ^ 2 / 2 + 0 * m + Real.binEntropy ((1 + m) / 2)))) '' Icc (-1 : ℝ) 1) := by
+  have hvar := tendsto_inv_mul_log_integral_exp_mul_cwMagLaw β h'
   have hlim_ratio := tendsto_inv_card_mul_cgf_cwMagLaw (ι := fun N : ℕ => Fin N)
     ((tendsto_congr Fintype.card_fin).2 tendsto_id) β 0 h'
-  simpa only [Fintype.card_fin, zero_add, cgf, mgf, id_eq, mul_assoc, μ, Φ₀, φ₀] using
-    tendsto_nhds_unique hlim_ratio (by
-      simpa only [Fintype.card_fin, cgf, mgf, id_eq, mul_assoc, μ] using hvar)
+  simpa only [Fintype.card_fin, zero_add] using tendsto_nhds_unique hlim_ratio (by
+    simpa only [Fintype.card_fin, cgf, mgf, id_eq, mul_assoc] using hvar)
 
 end LDP
 

@@ -445,7 +445,7 @@ theorem sk_random_projection_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     simp only [sq_abs]
   have hεint2 : (∫ g, ε g ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ^ 2 ≤
       ((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N) :=
-    (sq_integral_le_integral_sq hεm hεsq).trans ((integral_mono hεsq hAint hεA).trans (by
+    (sq_integral_le_integral_sq hεsq).trans ((integral_mono hεsq hAint hεA).trans (by
       simp only [hxv]; exact hov))
   have hεnn : ∀ g, 0 ≤ ε g := fun g => by
     rw [hε]

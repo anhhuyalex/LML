@@ -105,10 +105,8 @@ theorem abs_integral_integral_prod_sub_prod_le
   have hab : ∀ s ω, a s ω ≤ (2 * C) ^ 2 := fun s ω => (le_abs_self _).trans (hbdd _ _ (hsq s) ω)
   have hF : ∀ s ω, ∫ z, |X s z - c s| ∂G ω ≤ √(a s ω) := fun s ω => by
     refine Real.le_sqrt_of_sq_le ?_
-    refine le_trans (sq_integral_abs_le_integral_sq (ρ := G ω) (e := fun z => X s z - c s) ?_)
-      le_rfl
-    exact memLp_of_bounded (a := -(2 * C)) (b := 2 * C) (ae_of_all _ fun z => abs_le.1 (hXc s z))
-      ((hX s).sub_const _).aestronglyMeasurable 2
+    exact sq_integral_abs_le_integral_sq (Integrable.of_bound
+      (((hX s).sub_const _).pow_const 2).aestronglyMeasurable _ (ae_of_all _ (hsq s)))
   have hCp : 0 ≤ C ^ (Fintype.card S - 1) := by
     rcases isEmpty_or_nonempty S with h | ⟨⟨s⟩⟩
     · simp [Fintype.card_eq_zero]
@@ -137,7 +135,7 @@ theorem abs_integral_integral_prod_sub_prod_le
         calc √(a s ω) ≤ √((2 * C) ^ 2) := Real.sqrt_le_sqrt (hab s ω)
           _ = _ := Real.sqrt_sq_eq_abs _⟩)
         (Real.continuous_sqrt.measurable.comp (ham s)).aestronglyMeasurable 2
-    have h := sq_integral_abs_le_integral_sq (ρ := P) hm
+    have h := sq_integral_abs_le_integral_sq hm.integrable_sq
     simp only [abs_of_nonneg (Real.sqrt_nonneg _), Real.sq_sqrt (ha0 _ _)] at h
     exact h.trans (hv s)
   have e : ∫ ω, ∫ z, ∏ s, X s z ∂G ω ∂P - ∏ s, c s =
@@ -217,22 +215,6 @@ theorem abs_integral_apply_integral_sub_le
 
 end QuenchedStability
 
-section ContinuousComp
-
-variable {Ω J : Type*} [MeasurableSpace Ω] [Finite J] {μ : Measure Ω} [IsFiniteMeasure μ]
-
-/-- A continuous function of a bounded measurable vector-valued map is integrable. -/
-theorem integrable_comp_of_continuous_of_abs_le {V : (J → ℝ) → ℝ} (hV : Continuous V)
-    {x : Ω → J → ℝ} (hx : Measurable x) {C : ℝ} (hxb : ∀ ω j, |x ω j| ≤ C) :
-    Integrable (fun ω => V (x ω)) μ := by
-  have hK : IsCompact (Set.pi Set.univ fun _ : J => Set.Icc (-C) C) :=
-    isCompact_univ_pi fun _ => isCompact_Icc
-  obtain ⟨B, hB⟩ := hK.exists_bound_of_continuousOn hV.continuousOn
-  exact Integrable.of_bound (hV.measurable.comp hx).aestronglyMeasurable B
-    (ae_of_all _ fun ω => hB _ fun j _ => abs_le.1 (hxb ω j))
-
-end ContinuousComp
-
 section QuenchedTail
 
 variable {Ω Z J : Type*} [MeasurableSpace Ω] [MeasurableSpace Z] [Fintype J] {P : Measure Ω}
@@ -271,8 +253,14 @@ theorem abs_integral_apply_integral_sub_le_of_tail
         _ = δ + m * ∫ z, E z ∂G ω := by
             rw [integral_add (integrable_const δ) ((hEi ω).const_mul m), integral_const_mul]
             simp
+    have hlhs : Integrable (fun ω => ∫ z, |U j z - Ũ j z| ∂G ω) P :=
+      integrable_integral_of_bound
+        (hG _ (continuous_abs.measurable.comp ((hU j).sub (hŨ j)))).aestronglyMeasurable (2 * C)
+        (ae_of_all _ fun _ => ae_of_all _ fun z => by
+          rw [Real.norm_eq_abs, abs_abs]
+          linarith [abs_sub (U j z) (Ũ j z), hUb j z, hŨb j z])
     calc ∫ ω, ∫ z, |U j z - Ũ j z| ∂G ω ∂P ≤ ∫ ω, (δ + m * ∫ z, E z ∂G ω) ∂P :=
-          integral_mono (hei j) ((integrable_const δ).add (hEi2.const_mul m)) h1
+          integral_mono hlhs ((integrable_const δ).add (hEi2.const_mul m)) h1
       _ = δ + m * ∫ ω, ∫ z, E z ∂G ω ∂P := by
           rw [integral_add (integrable_const δ) (hEi2.const_mul m), integral_const_mul]
           simp

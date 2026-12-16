@@ -16,7 +16,8 @@ public import Mathlib.Analysis.Convex.SpecificFunctions.Pow
 * `norm_integral_rpow_le_integral_norm_rpow`: for a probability measure `μ` and `1 ≤ p < ∞`,
   `‖∫ x, f x ∂μ‖ ^ p ≤ ∫ x, ‖f x‖ ^ p ∂μ`.
 * `sq_norm_integral_le_integral_sq_norm`: the case `p = 2`.
-* `MeasureTheory.pow_integral_le_integral_pow_of_even`: `(∫ f)ⁿ ≤ ∫ fⁿ` for an even `n`.
+* `MeasureTheory.pow_integral_le_integral_pow_of_even`: `(∫ f)ⁿ ≤ ∫ fⁿ` for an even `n`;
+  `MeasureTheory.sq_integral_le_integral_sq` is the case `n = 2`. No measurability is needed.
 * `integral_rpow_le_integral_rpow_rpow`: Lyapunov, `∫ f ^ p ≤ (∫ f ^ q) ^ (p / q)` for
   `0 ≤ p ≤ q`.
 -/
@@ -105,6 +106,20 @@ theorem pow_integral_le_integral_pow_of_even {Ω : Type*} [MeasurableSpace Ω] {
   · simp
   rw [zero_pow hn0]
   exact integral_nonneg fun w => hn.pow_nonneg _
+
+/-- The square of a mean is at most the mean of the square: the case `n = 2` of
+`pow_integral_le_integral_pow_of_even`. -/
+theorem sq_integral_le_integral_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {f : Ω → ℝ} (hf : Integrable (fun w => f w ^ 2) P) :
+    (∫ w, f w ∂P) ^ 2 ≤ ∫ w, f w ^ 2 ∂P :=
+  pow_integral_le_integral_pow_of_even even_two hf
+
+/-- The square of a mean absolute value is at most the mean of the square. -/
+theorem sq_integral_abs_le_integral_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {f : Ω → ℝ} (hf : Integrable (fun w => f w ^ 2) P) :
+    (∫ w, |f w| ∂P) ^ 2 ≤ ∫ w, f w ^ 2 ∂P := by
+  simpa only [sq_abs] using sq_integral_le_integral_sq (f := fun w => |f w|)
+    (by simpa only [sq_abs] using hf)
 
 /-- Jensen's inequality for the reciprocal of an almost everywhere positive function. -/
 theorem inv_integral_le_integral_inv {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}

@@ -187,10 +187,10 @@ theorem sq_meanOverlap_sub_le_overlapMoment (f : α → ℝ) (q : ℝ) :
     exact integral_integral_overlap ξ f q
   rw [overlapMoment_eq ξ f q 1 K hK, ← hout]
   calc (∫ a, ∫ b, K a b ∂μ ∂μ) ^ 2 ≤ ∫ a, (∫ b, K a b ∂μ) ^ 2 ∂μ :=
-        sq_integral_le_integral_sq (measurable_of_finite _) Integrable.of_finite
+        sq_integral_le_integral_sq Integrable.of_finite
     _ ≤ ∫ a, ∫ b, K a b ^ (2 * 1) ∂μ ∂μ :=
         integral_mono Integrable.of_finite Integrable.of_finite fun a => by
-          simpa using sq_integral_le_integral_sq (measurable_of_finite (K a)) Integrable.of_finite
+          simpa using sq_integral_le_integral_sq (f := K a) Integrable.of_finite
 
 omit [Finite α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α] in
 theorem overlap_self (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N) (a : α) :

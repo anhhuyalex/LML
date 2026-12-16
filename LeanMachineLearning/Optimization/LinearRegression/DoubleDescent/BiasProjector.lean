@@ -91,7 +91,7 @@ lemma measurable_resid :
   have hP : Measurable fun z : (Fin n₀ → Fin n → ℝ) × (Fin n₀ → ℝ) =>
       gramProjector (Matrix.of z.1) :=
     measurable_matrix_mul (measurable_matrix_mul hS
-      (measurable_matrix_nonsing_inv.comp
+      (Matrix.measurable_nonsing_inv.comp
         (measurable_matrix_mul (measurable_matrix_transpose hS) hS)))
       (measurable_matrix_transpose hS)
   have h1 := measurable_mulVec (measurable_orthogonalComplement hP) measurable_snd
