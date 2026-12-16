@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesFieldLaw
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FieldOperatorPrefixLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
@@ -235,10 +236,8 @@ theorem ae_pi_prod_infinitePi_mem_Icc {L : Type*} [Fintype L] (ν : Measure T)
     (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
     ∀ᵐ rr ∂(Measure.pi fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
       (Measure.infinitePi fun _ : ℕ × ℕ => μ)), ∀ ℓ i, (rr ℓ).2 i ∈ Set.Icc (-1 : ℝ) 1 :=
-  ae_all_iff.2 fun ℓ => (measurePreserving_eval
-    (fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)) ℓ).quasiMeasurePreserving.ae
-      (Measure.quasiMeasurePreserving_snd.ae (Measure.ae_forall_infinitePi fun _ =>
-        (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ))
+  Measure.ae_forall_pi fun _ => Measure.quasiMeasurePreserving_snd.ae
+    (Measure.ae_forall_infinitePi fun _ => (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ)
 
 /-- **Proposition 6.4.6, first estimate.** Let `w` be the magnetizations of the removed sites with
 independent means `X_i ~ μ` (`μ` concentrated on `[-1, 1]`) for the sites outside `A`, and suppose

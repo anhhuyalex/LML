@@ -25,9 +25,8 @@ variable {ι W C D : Type*} [Countable ι] [MeasurableSpace W] [MeasurableSpace 
 
 /-- Almost surely, every i.i.d. coordinate in the last factor of `A ⊗ B ⊗ μ^{⊗ι}` lies in a
 measurable set `s` of full `μ`-measure. -/
-theorem ae_forall_mem_prod_prod_infinitePi (A : Measure C) [IsProbabilityMeasure A]
-    (B : Measure D) [IsProbabilityMeasure B] (μ : Measure W) [IsProbabilityMeasure μ] {s : Set W}
-    (hs : MeasurableSet s) (hμ : μ s = 1) :
+theorem ae_forall_mem_prod_prod_infinitePi (A : Measure C) (B : Measure D) (μ : Measure W)
+    [IsProbabilityMeasure μ] {s : Set W} (hs : MeasurableSet s) (hμ : μ s = 1) :
     ∀ᵐ p ∂A.prod (B.prod (infinitePi fun _ : ι => μ)), ∀ i, p.2.2 i ∈ s :=
   quasiMeasurePreserving_snd.ae (quasiMeasurePreserving_snd.ae
     (ae_forall_infinitePi fun _ => (mem_ae_iff_prob_eq_one hs).2 hμ))

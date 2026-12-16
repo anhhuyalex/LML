@@ -124,7 +124,7 @@ theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 <
     (hζ1 : ∀ p < s + 1, ζ p < 1) (hmono : StrictMonoOn ζ (Iio (s + 1)))
     (hu : HasLaw u cascadeLaw(ζ) P) {G : Ω → Measure (Fin (s + 1) → ℕ)}
     (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin (s + 1) → ℕ,
-      ∏ i, leafLabel (u ω) β i) {G' : Ω → Measure (Fin s → ℕ)} [∀ ω, IsProbabilityMeasure (G' ω)]
+      ∏ i, leafLabel (u ω) β i) {G' : Ω → Measure (Fin s → ℕ)}
     (hG' : ∀ᵐ ω ∂P, ∀ α, G' ω {α} = (∏ i, leafLabel (u ω) α i) ^ ζ s / ∑' β : Fin s → ℕ,
       (∏ i, leafLabel (u ω) β i) ^ ζ s) :
     ∃ e : Ω → ℕ ≃ (Fin (s + 1) → ℕ), (∀ l α, MeasurableSet {ω | e ω l = α}) ∧

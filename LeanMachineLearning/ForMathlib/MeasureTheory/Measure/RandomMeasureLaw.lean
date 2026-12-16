@@ -51,9 +51,9 @@ theorem Measure.measurable_sum_dirac {α S : Type*} [Countable α] [MeasurableSp
   Measure.measurable_sum.comp (measurable_pi_iff.2 fun a =>
     Measure.measurable_dirac.comp (measurable_pi_apply a))
 
-/-- The image of the counting measure of countably many points is the counting measure of the images
+/-- The image of the counting measure of a family of points is the counting measure of the images
 of the points. -/
-theorem Measure.map_sum_dirac {α S T : Type*} [Countable α] [MeasurableSpace S] [MeasurableSpace T]
+theorem Measure.map_sum_dirac {α S T : Type*} [MeasurableSpace S] [MeasurableSpace T]
     {f : S → T} (hf : Measurable f) (z : α → S) :
     (Measure.sum fun a => Measure.dirac (z a)).map f =
       Measure.sum fun a => Measure.dirac (f (z a)) := by

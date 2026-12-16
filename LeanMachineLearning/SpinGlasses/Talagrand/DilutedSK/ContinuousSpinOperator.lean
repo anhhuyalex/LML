@@ -279,7 +279,7 @@ on the densities, the field is almost everywhere measurable in the disorder `(r,
 Off the densities the field is not controlled, so one composes with a measurable retraction of
 `L¹(η)` onto the closed set of densities. -/
 theorem aemeasurable_continuousSpinField_of_le (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ s x, θ s x ≤ Sθ s) (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
+    (hθ : ∀ s x, θ s x ≤ Sθ s) (ν : Measure T) (γ : ℝ≥0)
     (ρ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure ρ]
     (hρ : ρ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
@@ -315,7 +315,7 @@ densities, the field is almost everywhere measurable in the disorder `(r, t, X)`
 Off the densities the field is not controlled, so one composes with a measurable retraction of
 `L¹(η)` onto the closed set of densities. -/
 theorem aemeasurable_continuousSpinField (hθm : Measurable (Function.uncurry θ))
-    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0)
+    (hθ : ∀ s x, |θ s x| ≤ Sθ s) (ν : Measure T) (γ : ℝ≥0)
     (ρ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure ρ]
     (hρ : ρ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     AEMeasurable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>

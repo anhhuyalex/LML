@@ -115,6 +115,8 @@ theorem prefixOverlap_const (a b : ℕ) :
   rw [h, h, Fin.prefixOverlap_cons]
   simp [Fin.prefixOverlap_self]
 
+section RandomMeasure
+
 variable {G : Ω → Measure ℕ} [∀ ω, IsProbabilityMeasure (G ω)] (hGm : Measurable G)
   (hG : HasLaw (fun ω n => (G ω).real {n}) (poissonDirichletLaw ζ) P) (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
   {Λ : Measure (ℕ → ℕ → ℝ)}
@@ -237,6 +239,8 @@ theorem hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra [IsProbabilityMeasure P]
     (h01.trans (measureReal_poissonDirichlet_overlap_eq_one G'.measurable hlaw hζ0 hζ1 rfl).symm)
     hanti hanti'
   exact ⟨hid.aemeasurable_fst, hid.map_eq.trans hlaw.map_eq⟩
+
+end RandomMeasure
 
 /-- **Theorem 2.8 of Panchenko, with Theorem 2.7 as the converse, for any numbering of the atoms.**
 Let `w ω 0 ≥ w ω 1 ≥ …` be the decreasing enumeration of the masses of the atoms `e 0, e 1, …` of a

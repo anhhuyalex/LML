@@ -106,8 +106,7 @@ theorem dilutedPressure_eq_integral_uniformClauses [MeasurableSpace S] {θ : T �
   let lam := (γ / ((Fintype.card ι - 1).choose (p - 1) : ℝ)).toNNReal
   have hm : Measurable (fun H : (ι → S) → ℝ => log (∑ σ, exp (H σ))) := by
     simpa only [one_mul] using measurable_log_sum_exp (fun σ : ι → S => measurable_pi_apply σ) 1
-  unfold dilutedPressure
-  congr 1
-  exact ((identDistrib_energy_uniformClauses hθ ν lam).comp hm).integral_eq.symm
+  exact congrArg ((Fintype.card ι : ℝ)⁻¹ * ·)
+    ((identDistrib_energy_uniformClauses hθ ν lam).comp hm).integral_eq.symm
 
 end SpinGlasses

@@ -16,8 +16,8 @@ For a measure `μ`, the integrals of `sinh (u + h)` and `cosh (u + h)` (with a v
 weight) are linear combinations of the integrals of `exp (±u)`; the integral of `cosh u` is at
 least the total mass, and `|∫ sinh u| ≤ ∫ cosh u`. If `‖φ‖ ≤ C`, then
 `‖∫ w • φ‖ ≤ C * ∫ w` for a weight `w ≥ 0` and an observable `φ` with values in any real normed
-space. The statements for a probability measure on a finite space are the special cases where every function
-is integrable.
+space. The statements for a probability measure on a finite space are the special cases where every
+function is integrable.
 -/
 
 @[expose] public section

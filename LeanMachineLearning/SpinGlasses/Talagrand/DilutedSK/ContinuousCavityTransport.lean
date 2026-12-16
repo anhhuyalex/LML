@@ -53,7 +53,7 @@ theorem fieldAt_clip_eq_termsDensityField (r : ℕ) (t : ℕ → T) (X : ℕ × 
 omit [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)] in
 /-- The operator `T_γ` is the law of the field with clipped cavity densities. -/
 theorem continuousSpinOperator_eq_map_clip
-    (ν : Measure T) [IsProbabilityMeasure ν] (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 η))
+    (ν : Measure T) (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 η))
     [IsProbabilityMeasure μ] (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
     continuousSpinOperator η θ ν γ μ =
       ((poissonMeasure γ).prod ((Measure.infinitePi fun _ : ℕ => ν).prod

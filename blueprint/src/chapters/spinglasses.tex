@@ -6995,21 +6995,21 @@ blocks in which the first and the $j$-th block are merged.
 \end{proof}
 
 \begin{lemma}[The compact set of nonincreasing weights and its power sums]\label{lem:sg:pd-compact-simplex}
-  \lean{SpinGlasses.isCompact_poissonDirichletSimplex,
-        SpinGlasses.continuousOn_poissonDirichletSimplex_powerSum,
-        SpinGlasses.poissonDirichletPowerSum,
-        SpinGlasses.poissonDirichletSimplex_eq_of_powerSums_eq,
-        SpinGlasses.zero_mem_poissonDirichletSimplex,
-        SpinGlasses.poissonDirichletSimplex_coordinate_mem,
-        SpinGlasses.isClosed_poissonDirichletSimplex,
-        SpinGlasses.poissonDirichletSimplex_summable_pow,
-        SpinGlasses.poissonDirichletSimplex_tsum_le_one,
-        SpinGlasses.poissonDirichletSimplex_coordinate_le_inv,
-        SpinGlasses.poissonDirichletSimplex_first_pow_le_powerSum,
-        SpinGlasses.poissonDirichletSimplex_powerSum_le_first_pow,
-        SpinGlasses.poissonDirichletSimplex_first_eq_of_powerSums_eq,
-        SpinGlasses.poissonDirichletSimplex_tail,
-        SpinGlasses.poissonDirichletSimplex_tail_powerSums_eq}
+  \lean{ProbabilityTheory.isCompact_poissonDirichletSimplex,
+        ProbabilityTheory.continuousOn_poissonDirichletSimplex_powerSum,
+        ProbabilityTheory.poissonDirichletPowerSum,
+        ProbabilityTheory.poissonDirichletSimplex_eq_of_powerSums_eq,
+        ProbabilityTheory.zero_mem_poissonDirichletSimplex,
+        ProbabilityTheory.poissonDirichletSimplex_coordinate_mem,
+        ProbabilityTheory.isClosed_poissonDirichletSimplex,
+        ProbabilityTheory.poissonDirichletSimplex_summable_pow,
+        ProbabilityTheory.poissonDirichletSimplex_tsum_le_one,
+        ProbabilityTheory.poissonDirichletSimplex_coordinate_le_inv,
+        ProbabilityTheory.poissonDirichletSimplex_first_pow_le_powerSum,
+        ProbabilityTheory.poissonDirichletSimplex_powerSum_le_first_pow,
+        ProbabilityTheory.poissonDirichletSimplex_first_eq_of_powerSums_eq,
+        ProbabilityTheory.poissonDirichletSimplex_tail,
+        ProbabilityTheory.poissonDirichletSimplex_tail_powerSums_eq}
   \leanok
 \pansource{Section~2.2, the proof of Theorem~2.8}
 Let
@@ -7045,7 +7045,7 @@ $(x_{j+1})_j,(y_{j+1})_j\in V$ again have the same power sums. Induction on the 
 
 \begin{lemma}[Mixed moments of the power sums determine a finite measure on $V$]\label{lem:sg:pd-moment-ext}
   \lean{MeasureTheory.ext_of_integral_prod_eq_of_isTight,
-        SpinGlasses.poissonDirichletSimplex_measure_ext_of_powerSum_products}
+        ProbabilityTheory.poissonDirichletSimplex_measure_ext_of_powerSum_products}
   \leanok
   \uses{lem:sg:pd-compact-simplex}
 \pansource{Section~2.2, the proof of Theorem~2.8}
@@ -7067,8 +7067,8 @@ tight finite measures (Theorem~\ref{thm:sg-tal:tail-ext-moments}).
 
 \begin{lemma}[Mixed moments of the power sums determine the law of the weights]
   \label{lem:sg:pd-random-moment-ext}
-  \lean{SpinGlasses.exists_measurable_poissonDirichletSimplex_version,
-        SpinGlasses.identDistrib_of_poissonDirichlet_powerSum_products}
+  \lean{ProbabilityTheory.exists_measurable_poissonDirichletSimplex_version,
+        ProbabilityTheory.identDistrib_of_poissonDirichlet_powerSum_products}
   \leanok
   \uses{lem:sg:pd-moment-ext}
 Let $v$ and $v'$ be almost everywhere measurable random sequences on two probability spaces that lie

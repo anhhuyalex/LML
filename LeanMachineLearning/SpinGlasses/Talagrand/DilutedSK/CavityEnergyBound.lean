@@ -97,10 +97,9 @@ theorem cavityEnergyBound_glueDisorder (p : ℕ) (θ : T → (Fin p → ℝ) →
         (fun I => (glueDisorder p A ω₀ ω₁ I).2) m =
       ∑ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A},
         ∑ k ∈ range (ω₁ I).1, (|θ ((ω₁ I).2 k) 0| + L * ∑ i ∈ I.1.1, m i) := by
-  unfold cavityEnergyBound
-  rw [sum_range_ite_disjoint A (fun I => (glueDisorder p A ω₀ ω₁ I).1)
-    (fun I k => |θ ((glueDisorder p A ω₀ ω₁ I).2 k) 0| + L * ∑ i ∈ I.1, m i)]
-  refine Finset.sum_congr rfl fun I _ => ?_
+  refine (sum_range_ite_disjoint A (fun I => (glueDisorder p A ω₀ ω₁ I).1)
+    (fun I k => |θ ((glueDisorder p A ω₀ ω₁ I).2 k) 0| + L * ∑ i ∈ I.1, m i)).trans
+      (Finset.sum_congr rfl fun I _ => ?_)
   simp only [glueDisorder_of_not_disjoint p A ω₀ ω₁ I.1 I.2]
 
 /-- **The average of the linear bound.** If every `|σ i|` is integrable for a probability measure
@@ -114,7 +113,7 @@ theorem integral_cavityEnergyBound (p : ℕ) (θ : T → (Fin p → ℝ) → ℝ
   have hterm : ∀ (I : {I : Finset ι // I.card = p}) (k : ℕ),
       Integrable (fun σ : ι → ℝ => |θ (t I k) 0| + L * ∑ i ∈ I.1, |σ i|) μ := fun I k =>
     (integrable_const _).add ((integrable_finsetSum _ fun i _ => hμ i).const_mul _)
-  unfold cavityEnergyBound
+  simp only [cavityEnergyBound]
   refine ⟨integrable_finsetSum _ fun I _ => integrable_finsetSum _ fun k _ => hterm I k, ?_⟩
   rw [integral_finsetSum _ fun I _ => integrable_finsetSum _ fun k _ => hterm I k]
   refine Finset.sum_congr rfl fun I _ => ?_
