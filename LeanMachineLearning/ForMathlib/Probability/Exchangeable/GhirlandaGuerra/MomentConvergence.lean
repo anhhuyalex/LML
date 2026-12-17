@@ -107,7 +107,8 @@ theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} 
       (hΛ.filter_mono hU).mono fun i hi k k' _ => hi.mono fun R hR => hbd hR k k'
     refine ⟨Γ, ⟨ghirlandaGuerra_of_dense_span_pow
       (fun k k' _ => hΓK.mono fun R hR => hbd hR k k') hT fun n j m p hp =>
-        integral_prod_pow_mul_pow_eq_of_tendsto hlim' hb j m p ((h n j m p hp).mono_left hU), fun e _ => congrArg ProbabilityMeasure.toMeasure
+        integral_prod_pow_mul_pow_eq_of_tendsto hlim' hb j m p ((h n j m p hp).mono_left hU),
+        fun e _ => congrArg ProbabilityMeasure.toMeasure
           (hΓe e e.injective), hΓK.mono fun _ hR => hR.1, hΓK.mono fun _ hR => hR.2⟩, hlim',
       fun p hp => tendsto_nhds_unique (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim'
         (g := fun R : ℕ → ℕ → ℝ => R 0 1 ^ p) (K := 1) (by fun_prop) ?_).2

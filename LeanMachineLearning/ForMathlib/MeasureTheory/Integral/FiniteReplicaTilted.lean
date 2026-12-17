@@ -207,6 +207,22 @@ theorem integrable_integral_pi_count_tilted_of_bound {Ω α R : Type*} [Measurab
   exact (memLp_integral_pi_count_tilted_of_bound 1 f (fun a => (hf a).aemeasurable)
     Φ (fun σ => (hΦ σ).aemeasurable) M (ae_of_all _ hM)).integrable le_rfl
 
+/-- The replica average of `a - Φ`, for a constant `a` and a function `Φ` of the replicas. -/
+theorem integral_integral_const_sub_pi_count_tilted {Ω α R : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [IsProbabilityMeasure μ] [Finite α] [Nonempty α] [Fintype R]
+    [MeasurableSpace α] [MeasurableSingletonClass α] {f : Ω → α → ℝ}
+    (hf : ∀ a, AEMeasurable (fun ω => f ω a) μ) (a : ℝ) (Φ : (R → α) → ℝ) :
+    ∫ ω, ∫ σ, (a - Φ σ) ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω)) ∂μ =
+      a - ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => Measure.count.tilted (f ω)) ∂μ := by
+  have : ∀ ω, IsProbabilityMeasure (Measure.count.tilted (f ω)) := fun ω =>
+    isProbabilityMeasure_tilted .of_finite
+  obtain ⟨M, hM⟩ := Finite.exists_le fun σ => |Φ σ|
+  simp only [integral_sub (integrable_const a) Integrable.of_finite, integral_const, probReal_univ,
+    one_smul]
+  rw [integral_sub (integrable_const _) ((memLp_integral_pi_count_tilted_of_bound 1 f hf
+    (fun _ => Φ) (fun _ => aemeasurable_const) M (ae_of_all _ fun _ => hM)).integrable le_rfl)]
+  simp
+
 /-- **A finite sum of dominated replica averages can be integrated termwise in the disorder.**
 The observables may take values in any real Banach space. Energies and observables need only be
 a.e. (strongly) measurable, each observable having an integrable envelope; the disorder measure is

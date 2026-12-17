@@ -12,8 +12,8 @@ public import Mathlib.Analysis.Calculus.Deriv.Slope
 
 The second difference `p (t + y) + p (t - y) - 2 p t` of a function that is differentiable at `t` is
 `o(y)`. If `y D i` is bounded by the second differences of functions `f i` that converge to `p`,
-then `D i → 0`. In statistical mechanics `f i` is the free energy, and `D i` is a mean deviation of an
-observable.
+then `D i → 0`. In statistical mechanics `f i` is the free energy, and `D i` is a mean deviation of
+an observable.
 
 ## Main declarations
 

@@ -117,8 +117,6 @@ theorem integral_fst_count_tilted_star (b : ℝ) (J h : ι → ℝ) :
         fun p : ℤˣ × (ι → ℤˣ) =>
           (p.1 : ℝ) * b + ∑ i, (J i * (p.1 : ℝ) * (p.2 i : ℝ) + (p.2 i : ℝ) * h i)) =
       tanh (b + ∑ i, artanh (tanh (h i) * tanh (J i))) := by
-  have hp : ∀ i, IsProbabilityMeasure (Measure.count.tilted fun y : ℤˣ => (y : ℝ) * h i) :=
-    fun i => isProbabilityMeasure_tilted .of_finite
   have key := integral_fst_tilted_star_units
     (fun i => Measure.count.tilted fun y : ℤˣ => (y : ℝ) * h i) b J
   simp only [integral_count_tilted_units_int_eq_tanh] at key

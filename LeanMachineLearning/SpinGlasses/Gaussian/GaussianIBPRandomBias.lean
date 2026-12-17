@@ -112,9 +112,6 @@ theorem integral_prod_gibbs_average_gaussian (hX : ∀ a, AEMeasurable (fun ω =
       t * ∫ ω, ∫ τ, (C (τ 0) (τ 0) - C (τ 0) (τ 1)) ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted fun a => X ω.1 a + t * g a ω.2) ∂(P₀.prod P) := by
   have h := integral_prod_gibbs_replica_average_gaussian (R := Unit) hX hg hg0 hC t () fun _ => 1
-  have hprob : ∀ ω : Ω₀ × Ω, IsProbabilityMeasure
-      (Measure.count.tilted fun a => X ω.1 a + t * g a ω.2) := fun ω =>
-    isProbabilityMeasure_tilted .of_finite
   have e1 : ∀ ω : Ω₀ × Ω, ∫ σ : Unit → α, 1 * g (σ ()) ω.2 ∂(Measure.pi fun _ : Unit =>
       Measure.count.tilted fun a => X ω.1 a + t * g a ω.2) =
       ∫ a, g a ω.2 ∂(Measure.count.tilted fun a => X ω.1 a + t * g a ω.2) := fun ω => by

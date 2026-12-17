@@ -78,8 +78,6 @@ theorem integral_gibbs_average_gaussian_perturbation (hX : ∀ a, AEMeasurable (
         Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) =
       1 - ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) := fun ω => by
-    have : IsProbabilityMeasure (Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) :=
-      isProbabilityMeasure_tilted .of_finite
     rw [integral_sub (integrable_const _) .of_finite]
     simp
   simp only [e]

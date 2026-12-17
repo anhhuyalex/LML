@@ -122,8 +122,6 @@ theorem mul_integral_integral_abs_sub_count_tilted_le
   have hpt : ∀ ω, y * ∫ a, |b ω a - m| ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ≤
       Real.log 2 + (F (t + y) + F (t - y) - 2 * F t) +
         (|φ (t - y) ω - F (t - y)| + |φ t ω - F t| + |φ (t + y) ω - F (t + y)|) := fun ω => by
-    have : IsProbabilityMeasure (Measure.count.tilted fun c => X ω c + t * b ω c) :=
-      isProbabilityMeasure_tilted .of_finite
     have h := mul_integral_abs_le_log_two_add_max_cgf (X := fun a => b ω a - m)
       (μ := Measure.count.tilted fun c => X ω c + t * b ω c) hy.le .of_finite .of_finite
     rw [hcgf, hcgf, ← sub_eq_add_neg t] at h
@@ -163,9 +161,7 @@ theorem continuous_integral_integral_count_tilted_add_mul {α : Type*} [Finite �
   · simp_rw [integral_count_tilted]
     exact (Finset.aemeasurable_fun_sum _ fun a _ => (aemeasurable_gibbsWeight (fun c =>
       (hX c).add ((hb c).const_mul t)) a).mul (hfm t a)).aestronglyMeasurable
-  · have : IsProbabilityMeasure (Measure.count.tilted fun c => X ω c + t * b ω c) :=
-      isProbabilityMeasure_tilted .of_finite
-    simpa using norm_integral_le_of_norm_le_const (f := f t ω) (C := B ω)
+  · simpa using norm_integral_le_of_norm_le_const (f := f t ω) (C := B ω)
       (μ := Measure.count.tilted fun c => X ω c + t * b ω c) (ae_of_all _ (ht ω))
   · simp_rw [integral_count_tilted]
     exact (continuous_finsetSum _ fun a _ => ((by fun_prop : Continuous fun t : ℝ =>

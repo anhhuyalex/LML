@@ -143,14 +143,16 @@ theorem concaveOn_integral_log_tsum_mul_sum_exp_siteField_sub {ι : Type*} [Fint
       (Matrix.of fun x y : F × (ι → ℤˣ) =>
         s x.2 ⬝ᵥ s y.2 * ψ (q (Fin.prefixOverlap x.1.1 y.1.1))).PosSemidef := fun {ψ} h h' F => by
     convert Matrix.posSemidef_covariance_of_memLp _ _ fun x : F × (ι → ℤˣ) =>
-      ((isGaussianProcess_siteField (r := r) (q := q) ψ s).hasGaussianLaw_eval (x.2, x.1.1)).memLp_two
+      ((isGaussianProcess_siteField (r := r) (q := q) ψ s).hasGaussianLaw_eval
+        (x.2, x.1.1)).memLp_two
       using 1
     ext x y
     refine (hc h h' (x.1, x.2) (y.1, y.2)).symm.trans ?_
     simp only [Matrix.of_apply, integral_siteField, mul_zero, sub_zero]
   refine concaveOn_integral_log_tsum_mul_sum_exp_sub_of_covariance (v := Fintype.card ι * ψ₀ 1)
     (C := fun x y => s x.2 ⬝ᵥ s y.2 * ψ₀ (q (Fin.prefixOverlap x.1 y.1)))
-    (K := fun x y => s x.2 ⬝ᵥ s y.2 * ψ₁ (q (Fin.prefixOverlap x.1 y.1))) (hpsd h0 hψ₀) (hpsd h1 hψ₁)
+    (K := fun x y => s x.2 ⬝ᵥ s y.2 * ψ₁ (q (Fin.prefixOverlap x.1 y.1))) (hpsd h0 hψ₀)
+    (hpsd h1 hψ₁)
     (fun t => (isGaussianProcess_siteField (r := r) (q := q) (ψ t) s).comp_right Prod.swap)
     (fun t x => integral_siteField (ψ t) (s x.2) x.1) (fun t x y => ?_) (hbd h1 hψ₁)
     (fun x => (le_abs_self _).trans (hbd h0 hψ₀ x x)) hw0 hw T
@@ -252,7 +254,8 @@ theorem posSemidef_natCast_mul_tsum_overlap {u : ℕ → ℝ} (h0 : ∀ p, 0 ≤
       (N : ℝ) * ∑' p, u p * overlap[N, σ, τ] ^ p).PosSemidef := by
   convert ((Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
     (c := (N : ℝ)⁻¹) (by positivity)).map_tsum_mul_pow h0 (fun p => p) fun σ τ =>
-      summable_mul_pow_of_mem_Icc h.abs (overlap_mem_Icc σ τ) _).smul (N.cast_nonneg (α := ℝ)) using 1
+      summable_mul_pow_of_mem_Icc h.abs (overlap_mem_Icc σ τ) _).smul
+        (N.cast_nonneg (α := ℝ)) using 1
   ext σ τ
   simp
 
@@ -270,6 +273,8 @@ theorem concaveOn_parisiInfimum_coeff_sub (T : ℝ) :
       (∑' p : ℕ, p * b p + 20 * (∑' p : ℕ, p * b p) ^ 2 * T ^ 2) * t ^ 2 := by
   have hI : ∀ {x : ℝ}, x ∈ Icc (0 : ℝ) 1 → x ∈ Icc (-1 : ℝ) 1 := fun hx =>
     ⟨by linarith [hx.1], hx.2⟩
+  have hsa := summable_of_summable_natCast_mul ha0 ha
+  have hsb := summable_of_summable_natCast_mul hb0 hb
   have hlin : ∀ {u v w : ℕ → ℝ} (m : ℕ → ℕ) {s : ℝ}, Summable u → Summable v →
       (∀ p, w p = u p + s * v p) → ∀ x ∈ Icc (0 : ℝ) 1,
       ∑' p, w p * x ^ m p = ∑' p, u p * x ^ m p + s * ∑' p, v p * x ^ m p :=
@@ -288,7 +293,7 @@ theorem concaveOn_parisiInfimum_coeff_sub (T : ℝ) :
   have hcs : ∀ t, Summable fun p : ℕ => p * c t p := fun t =>
     (ha.add (hb.mul_left (t ^ 2))).congr fun p => by rw [hc]; ring
   have hcs' : ∀ t, Summable (c t) := fun t =>
-    ((summable_of_summable_natCast_mul ha0 ha).add ((summable_of_summable_natCast_mul hb0 hb).mul_left (t ^ 2))).congr fun p => (hc t p).symm
+    (hsa.add (hsb.mul_left (t ^ 2))).congr fun p => (hc t p).symm
   have key := concaveOn_parisiInfimum_sub (ψ₀ := fun x => ∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1))
     (ψ₁ := fun x => ∑' p : ℕ, (p : ℝ) * b p * x ^ (p - 1))
     (θ₀ := fun x => x * (∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1)) - ∑' p : ℕ, a p * x ^ p)
@@ -305,7 +310,7 @@ theorem concaveOn_parisiInfimum_coeff_sub (T : ℝ) :
       (continuousOn_tsum_mul_pow (hcs' t).abs _)) T
   · simpa only [one_pow, mul_one] using key
   · rw [hlin (fun p => p - 1) (s := t ^ 2) ha hb (fun p => by rw [hc]; ring) x hx,
-      hlin (fun p => p) (summable_of_summable_natCast_mul ha0 ha) (summable_of_summable_natCast_mul hb0 hb) (hc t) x hx]
+      hlin (fun p => p) hsa hsb (hc t) x hx]
     ring
 
 omit ha00 hb00 in
@@ -321,14 +326,17 @@ theorem convexOn_and_hasDerivAt_free_energy_coeff {N : ℕ} (hN : 0 < N) {Ω : �
       ∀ t, HasDerivAt (fun t => (N : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ, Real.exp (H t ω σ)) ∂P t)
         (t * (∑' p, b p - ∫ ω, ∫ σ, ∑' p, b p * overlap[N, σ 0, σ 1] ^ p
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (H t ω)) ∂P t)) t := by
+  have hsa := summable_of_summable_natCast_mul ha0 ha
+  have hsb := summable_of_summable_natCast_mul hb0 hb
   have key := convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance
-    (Z := fun t σ ω => H t ω σ) (posSemidef_natCast_mul_tsum_overlap ha0 (summable_of_summable_natCast_mul ha0 ha) N)
-    (posSemidef_natCast_mul_tsum_overlap hb0 (summable_of_summable_natCast_mul hb0 hb) N) hH hH0 (fun t σ τ => by
+    (Z := fun t σ ω => H t ω σ) (posSemidef_natCast_mul_tsum_overlap ha0 hsa N)
+    (posSemidef_natCast_mul_tsum_overlap hb0 hsb N) hH hH0 (fun t σ τ => by
       simp only [hHc, Matrix.of_apply]
       rw [mul_left_comm, ← mul_add]
       refine congrArg _ ?_
-      rw [← tsum_mul_left, ← (summable_mul_pow_of_mem_Icc (summable_of_summable_natCast_mul ha0 ha).abs (overlap_mem_Icc σ τ) fun p =>
-        p).tsum_add ((summable_mul_pow_of_mem_Icc (summable_of_summable_natCast_mul hb0 hb).abs (overlap_mem_Icc σ τ) fun p => p).mul_left _)]
+      rw [← tsum_mul_left, ← (summable_mul_pow_of_mem_Icc hsa.abs (overlap_mem_Icc σ τ) fun p =>
+        p).tsum_add ((summable_mul_pow_of_mem_Icc hsb.abs (overlap_mem_Icc σ τ) fun p => p).mul_left
+          _)]
       exact tsum_congr fun p => by rw [hc]; ring) 0
   simp only [Pi.zero_apply, add_zero] at key
   refine ⟨key.1.smul (by positivity), fun t => ?_⟩
@@ -340,8 +348,8 @@ theorem convexOn_and_hasDerivAt_free_energy_coeff {N : ℕ} (hN : 0 < N) {Ω : �
   simp only [Matrix.of_apply, h1, one_pow, mul_one, ← mul_sub, integral_const_mul]
   rw [mul_left_comm, inv_mul_cancel_left₀ hN']
   refine congrArg (t * ·) ?_
-  exact integral_integral_const_sub_pi_count_tilted (fun σ => ((hH t).eval σ).aemeasurable) _
-    fun σ : Fin 2 → Fin N → ℤˣ => ∑' p, b p * overlap[N, σ 0, σ 1] ^ p
+  exact (integral_integral_const_sub_pi_count_tilted (fun σ => ((hH t).eval σ).aemeasurable) _
+    fun σ : Fin 2 → Fin N → ℤˣ => ∑' p, b p * overlap[N, σ 0, σ 1] ^ p).symm
 
 /-- Gaussian Hamiltonians with the coefficients `c t`, for all `t` and `N`: the coordinates of
 centered Gaussian vectors with the covariances `N ∑ₚ c t p R^p`. Their free energies converge to the
