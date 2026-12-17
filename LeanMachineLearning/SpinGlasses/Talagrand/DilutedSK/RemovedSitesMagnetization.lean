@@ -224,7 +224,6 @@ theorem removedSitesBad_blocks (p : ℕ) (A : Finset ι)
     have hsub : #(I.1.subtype (· ∉ A)) = #(I.1.filter (· ∉ A)) := Finset.card_subtype _ _
     have hsum := Finset.card_filter_add_card_filter_not (s := I.1) (fun x => x ∈ A)
     rw [Finset.filter_mem_eq_inter] at hsum
-    have hp := I.2
     simp only [hsub]
     omega
 

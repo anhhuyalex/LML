@@ -78,17 +78,13 @@ theorem measurable_abs_overlap_prod {f : J → S → ℝ → ℝ} (hfm : ∀ j s
 /-- The product over replicas and slots of the observables is bounded by `(D ^ |S|) ^ |κ|` and
 integrable for the replica Gibbs measure. -/
 theorem integrable_prod_replicas [Fintype S] {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0}
-    [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
-    {f : J → S → ℝ → ℝ} {D : ℝ} (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D)
-    (i : S → ι) (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
+    [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ)) {f : J → S → ℝ → ℝ} {D : ℝ}
+    (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D) (i : S → ι)
+    (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
     Integrable (fun σ : ι → (Σ j, Fin (m j)) → ℝ => ∏ l, ∏ s, f l.1 s (σ (i s) l))
       ((Measure.pi fun _ : ι => Measure.pi fun _ : (Σ j, Fin (m j)) => gaussianReal 0 w).tilted
         (replicaEnergy p θ ω)) := by
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
-  have hprob : IsProbabilityMeasure ((Measure.pi fun _ : ι => Measure.pi fun _ :
-      (Σ j, Fin (m j)) => gaussianReal 0 w).tilted (replicaEnergy p θ ω)) :=
-    isProbabilityMeasure_tilted_of_ae_le (measurable_replicaEnergy hθm' ω).aemeasurable
-      (ae_of_all _ (replicaEnergy_nonpos hθ0 ω))
   refine Integrable.of_bound (Finset.measurable_prod _ fun l _ => Finset.measurable_prod _
     fun s _ => (hfm _ _).comp ((measurable_pi_apply l).comp (measurable_pi_apply (i s)))
       ).aestronglyMeasurable ((D ^ Fintype.card S) ^ Fintype.card (Σ j, Fin (m j)))
@@ -108,7 +104,7 @@ theorem integrable_prod_replicas [Fintype S] {p : ℕ} {θ : T → (Fin p → �
 the independence of the replicas. -/
 theorem integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
     {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0}
-    [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
+    [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ))
     {f : J → S → ℝ → ℝ} {D : ℝ} (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D)
     (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
     ∫ σ : ι → (Σ j, Fin (m j)) → ℝ, ∏ s, ((Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l))
@@ -131,12 +127,12 @@ theorem integral_prod_overlaps_eq [Fintype S] [DecidableEq S] {p : ℕ}
   · congr 1
     refine Finset.sum_congr rfl fun i _ => ?_
     exact integral_prod_replicas_eq_prod_pow m f i ω
-  · exact fun i _ => integrable_prod_replicas m hθm hθ0 hfm hb i ω
+  · exact fun i _ => integrable_prod_replicas m hθm hfm hb i ω
 
 /-- **The Gibbs average of one overlap (end of the proof of Theorem 6.7.8).**
 `⟨R_s⟩ = N⁻¹ ∑_i ∏_j (∫ f j s (τ_i) d G¹)^{m j}`. -/
 theorem integral_overlap_eq {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {w : ℝ≥0}
-    [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
+    [MeasurableSpace T] (hθm : Measurable (Function.uncurry θ))
     {f : J → S → ℝ → ℝ} {D : ℝ} (hfm : ∀ j s, Measurable (f j s)) (hb : ∀ j s x, |f j s x| ≤ D)
     (s : S) (ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :
     ∫ σ : ι → (Σ j, Fin (m j)) → ℝ, (Fintype.card ι : ℝ)⁻¹ * ∑ i, ∏ l, f l.1 s (σ i l)
@@ -153,7 +149,7 @@ theorem integral_overlap_eq {p : ℕ} {θ : T → (Fin p → ℝ) → ℝ} {w : 
       (fun j _ => f j s) (fun _ => i) ω
     simpa using h
   · intro i _
-    have h := integrable_prod_replicas (S := Unit) (w := w) m hθm hθ0 (f := fun j _ => f j s)
+    have h := integrable_prod_replicas (S := Unit) (w := w) m hθm (f := fun j _ => f j s)
       (fun j _ => hfm j s) (fun j _ x => hb j s x) (fun _ => i) ω
     simpa using h
 
@@ -229,7 +225,6 @@ theorem exists_abs_avg_prod_sub_prod_le {p : ℕ} (hp : 1 ≤ p) [MeasurableSpac
     (fun l => hf _ _) (fun l x => hb _ _ x) (fun l x => hd _ _ x) (fun l x => hdd _ _ x) hγ₀
   choose K hK0 hK using hK
   set Cb : ℝ := |D| ^ Fintype.card (Σ j, Fin (m j)) with hCb
-  have hCb0 : 0 ≤ Cb := by positivity
   refine ⟨Cb ^ (Fintype.card S - 1) * ∑ s, √(K s), by positivity, fun ι _ _ hN lam hlam => ?_⟩
   have hθm' : ∀ t, Measurable (θ t) := fun t => hθm.comp measurable_prodMk_left
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
@@ -284,7 +279,7 @@ theorem exists_abs_avg_prod_sub_prod_le {p : ℕ} (hp : 1 ≤ p) [MeasurableSpac
         ∑ i : S → ι, ∏ j, (∫ τ : ι → ℝ, ∏ s, f j s (τ (i s))
           ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j := fun ω =>
-      integral_prod_overlaps_eq m hθm hθ0 hfm hb ω
+      integral_prod_overlaps_eq m hθm hfm hb ω
     simp_rw [e]
     rw [integral_const_mul, integral_finsetSum _ fun i _ => hfi i]
   have hsi : ∀ (s : S), ∀ i : ι, Integrable (fun ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>
@@ -301,7 +296,7 @@ theorem exists_abs_avg_prod_sub_prod_le {p : ℕ} (hp : 1 ≤ p) [MeasurableSpac
         ∏ j, (∫ τ : ι → ℝ, f j s (τ i)
           ∂(Measure.pi fun _ : ι => gaussianReal 0 w).tilted
             (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) ^ m j := fun ω =>
-      integral_overlap_eq m hθm hθ0 hfm hb s ω
+      integral_overlap_eq m hθm hfm hb s ω
     simp_rw [e]
     rw [integral_const_mul, integral_finsetSum _ fun i _ => hsi s i]
   rw [h1] at hmain

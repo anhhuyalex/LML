@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityEndpoint
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.GronwallBackward
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 

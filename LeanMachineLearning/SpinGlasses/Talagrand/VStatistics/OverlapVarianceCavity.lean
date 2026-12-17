@@ -53,7 +53,6 @@ theorem cavity_spin_deriv_bound_le {n : ℕ} {cJ a ε sc X₁ X₂ X₃ A₁ A�
     4 * sc * (n : ℝ) ^ 2 * (cJ * a ^ 2) * (√X₁ * √X₂ + ε * X₃) ≤
       sc * (12 * (n : ℝ) ^ 2 * Real.exp (6 * n + 12) * a ^ 2 * √A₁ * √A₂ +
         12 * (n : ℝ) ^ 2 * Real.exp (12 * n) * ε * √A₁) := by
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have e6 : √(Real.exp (12 * n)) = Real.exp (6 * n) := by
     rw [← Real.exp_half]; congr 1; ring
   have e12 : √(Real.exp 24) = Real.exp 12 := by
@@ -122,7 +121,6 @@ theorem add_div_two_le_exp_pow_mul_add_div (n : ℕ) {a m s₁ s₂ : ℝ} (hs�
         12 * (n : ℝ) ^ 2 * Real.exp (12 * n) * (1 / m) * s₁) / 2 ≤
       (24 * Real.exp 18) ^ n * a ^ 2 * s₁ * s₂ + 6 * (n : ℝ) ^ 2 * Real.exp (12 * n) / m * s₁ := by
   have hL := six_mul_sq_mul_exp_le_pow n
-  have h : 0 ≤ a ^ 2 * s₁ * s₂ := by positivity
   calc (12 * (n : ℝ) ^ 2 * Real.exp (6 * n + 12) * a ^ 2 * s₁ * s₂ +
         12 * (n : ℝ) ^ 2 * Real.exp (12 * n) * (1 / m) * s₁) / 2
       = (6 * (n : ℝ) ^ 2 * Real.exp (6 * n + 12)) * (a ^ 2 * s₁ * s₂) +
@@ -250,10 +248,6 @@ theorem exists_abs_sub_cavity_spin_le :
       ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted
         (smartPathFieldEnergy (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) t ω))
       ∂smartPathDisorder Pold v := ⟨_, rfl⟩
-  have hA₁0 : 0 ≤ A₁ := by
-    rw [hA₁]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have hA₂0 : 0 ≤ A₂ := by
-    rw [hA₂]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
   have hE1 : Real.exp (2 * (Fintype.card ι : ℝ) * (2 * |1 / ((N : ℝ) + 1)| * #J * M * D)) ≤
       Real.exp (12 * (Fintype.card ι : ℝ)) :=
     Real.exp_le_exp.2 (by linarith [hexpo (Fintype.card ι) (Nat.cast_nonneg _)])
@@ -424,7 +418,7 @@ theorem abs_sub_le_pi_mul_of_cavityBg_bounds {Φ X₁ X₂ X₃ : ℝ → ℝ} {
     (hb : ∀ ψ, |deriv Φ ψ| ≤ 2 * n * (2 * n + 1) * (F * |Real.sin ψ * Real.cos ψ|) *
       (√(X₁ ψ) * √(X₂ ψ) + c * X₃ ψ))
     (hX₁b : ∀ ψ, X₁ ψ ≤ Real.exp (12 * n) * A₁) (hX₂b : ∀ ψ, X₂ ψ ≤ Real.exp 24 * A₂)
-    (hX₃0 : ∀ ψ, 0 ≤ X₃ ψ) (hX₃b : ∀ ψ, X₃ ψ ≤ √(X₁ ψ)) (a : ℝ) :
+    (hX₃b : ∀ ψ, X₃ ψ ≤ √(X₁ ψ)) (a : ℝ) :
     |Φ (Real.pi / 2) - Φ a| ≤ Real.pi * (2 * n * (2 * n + 1) * F *
       (Real.exp (6 * n) * √A₁ * (Real.exp 12 * √A₂) + c * (Real.exp (6 * n) * √A₁))) := by
   have e1 : √(Real.exp (12 * n)) = Real.exp (6 * n) := by
@@ -441,9 +435,6 @@ theorem abs_sub_le_pi_mul_of_cavityBg_bounds {Φ X₁ X₂ X₃ : ℝ → ℝ} {
       Real.exp (6 * n) * √A₁ * (Real.exp 12 * √A₂) + c * (Real.exp (6 * n) * √A₁) := fun ψ =>
     add_le_add (mul_le_mul (hs1 ψ) (hs2 ψ) (Real.sqrt_nonneg _) (by positivity))
       (mul_le_mul_of_nonneg_left ((hX₃b ψ).trans (hs1 ψ)) hc)
-  have hbr0 : ∀ ψ, 0 ≤ √(X₁ ψ) * √(X₂ ψ) + c * X₃ ψ := fun ψ => by
-    have := hX₃0 ψ
-    positivity
   have hbd : ∀ ψ, |deriv Φ ψ| ≤ (2 * n * (2 * n + 1) * F *
       (Real.exp (6 * n) * √A₁ * (Real.exp 12 * √A₂) + c * (Real.exp (6 * n) * √A₁))) *
         |Real.sin ψ * Real.cos ψ| := fun ψ => by
@@ -565,7 +556,6 @@ theorem abs_sub_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
     rw [hA₁]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
   have hA₂0 : 0 ≤ A₂ := by
     rw [hA₂]; exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have hcJ0 : (0 : ℝ) ≤ #J := Nat.cast_nonneg _
   have hcJ : (#J : ℝ) ≤ 3 := by exact_mod_cast hJ
   have hn0 : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have hJa : (#J : ℝ) * (|1 / ((N : ℝ) + 1)| * M * D) ≤ 3 := by
@@ -610,8 +600,6 @@ theorem abs_sub_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
   have hn0' : 0 ≤ n := by rw [hn]; exact Nat.cast_nonneg _
   have hX₃0 : ∀ ψ, 0 ≤ X₃ ψ := fun ψ => by
     rw [hX₃]; exact integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
-  have hx1 : |1 / ((N : ℝ) + 1)| * M * D ≤ 1 := by rw [ha]; exact hMD
-  have hx0 : 0 ≤ |1 / ((N : ℝ) + 1)| * M * D := by positivity
   have hfac : (#J : ℝ) * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2) ≤ 12 * A := by
     have h4 : (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2 ≤ 4 := by nlinarith
     calc (#J : ℝ) * (A * (1 + |1 / ((N : ℝ) + 1)| * M * D) ^ 2) ≤ 3 * (A * 4) :=
@@ -630,7 +618,7 @@ theorem abs_sub_cavityBg_replicaFieldObservable_le {ι : Type*} [Fintype ι]
     exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hfac (abs_nonneg _))
       (by positivity)
   have hmain := abs_sub_le_pi_mul_of_cavityBg_bounds hn0' hc0.le (by positivity) hder
-    hper hb'' hX₁b hX₂b hX₃0 hX₃b φ
+    hper hb'' hX₁b hX₂b hX₃b φ
   simp only [hΨ] at hmain
   rw [hn] at hmain
   exact hmain

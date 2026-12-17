@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Basic
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.Cavity.Derivative
@@ -104,7 +104,7 @@ theorem skVectorCavityOverlap_ising_diag (N : ℕ) (σ : Fin (N + 1) → ℤˣ) 
       (N : ℝ) / ((N : ℝ) + 1) := by
   simp only [skVectorCavityOverlap]
   have h1 : ∀ i : Fin N, ((σ i.castSucc : ℤ) : ℝ) * ((σ i.castSucc : ℤ) : ℝ) = 1 := fun i => by
-    rw [← sq, units_cast_sq]
+    rw [← sq, Int.units_cast_sq]
   simp_rw [h1, Finset.sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   ring
 
@@ -120,7 +120,7 @@ theorem skVectorCavityOverlap_ising_sub_one (N : ℕ) (σ : Fin (N + 1) → ℤ�
 /-- The last-spin product on the diagonal is 1. -/
 theorem ising_last_spin_sq (N : ℕ) (σ : Fin (N + 1) → ℤˣ) :
     ((σ (Fin.last N) : ℤ) : ℝ) * ((σ (Fin.last N) : ℤ) : ℝ) = 1 := by
-  rw [← sq, units_cast_sq]
+  rw [← sq, Int.units_cast_sq]
 
 /-- Symmetry of the one-component cavity overlap. -/
 theorem skVectorCavityOverlap_ising_symm (N : ℕ) (σ τ : Fin (N + 1) → ℤˣ) :

@@ -88,7 +88,6 @@ theorem exists_transportCost_gibbsSiteDensities_le (p : ℕ) (hp : 2 ≤ p) (γ�
     Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
       (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
         ((measurable_pi_apply ℓ).comp measurable_snd))
-  have hlam' : (lam : ℝ) * ((Fintype.card ι : ℕ) - 1).choose (p - 1) ≤ γ₀ := hlam
   have hVmem : ∀ ω ℓ, 0 ≤ᵐ[η] V ω ℓ ∧ ∫ y, V ω ℓ y ∂η = 1 := fun ω ℓ => by
     simp only [hVdef]
     rw [marginalDensity_cavityDensity_marginals_eq η hθm' hθ A (0, fun _ => t₀) ω ℓ]

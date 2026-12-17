@@ -607,8 +607,6 @@ theorem DilutedPropertyC.integral_abs_gibbs_ratio_sub_diag_le_of_exp_sum {p : �
     Integrable.of_bound (hAx ρ).aestronglyMeasurable (exp (∑ j, S j))
       (ae_of_all _ fun x => by
         rw [Real.norm_eq_abs, abs_of_pos (exp_pos _)]; exact hAb ρ x)
-  have hsAi : ∀ ρ, Integrable (fun x => s x * exp (∑ j, W j ρ x)) η' := fun ρ =>
-    (hAi ρ).bdd_mul hs.aestronglyMeasurable (ae_of_all _ fun x => by simpa using hs1 x)
   have hfm : Measurable fun ρ : ι → X => ∫ x, exp (∑ j, W j ρ x) ∂η' :=
     (hAm.stronglyMeasurable.integral_prod_right' (ν := η')).measurable
   have hf'm : Measurable fun ρ : ι → X => ∫ x, s x * exp (∑ j, W j ρ x) ∂η' :=
@@ -668,7 +666,6 @@ theorem two_mul_card_mul_sum_exp_sub_one_le {R : Type*} [Fintype R] (m : ℕ) {S
   set r : ℝ := (Fintype.card R : ℝ)
   set m' : ℝ := (m : ℝ)
   have hm : 0 ≤ m' := Nat.cast_nonneg _
-  have hr : 0 ≤ r := Nat.cast_nonneg _
   have hT : ∀ j, 0 ≤ exp (2 * S j) - 1 := fun j => by
     linarith [one_le_exp (by linarith [hS0 j] : 0 ≤ 2 * S j)]
   rw [← mul_sum]
@@ -676,7 +673,6 @@ theorem two_mul_card_mul_sum_exp_sub_one_le {R : Type*} [Fintype R] (m : ℕ) {S
   set U := ∑ j, exp (2 * S j)
   have hT0 : 0 ≤ T' := sum_nonneg fun j _ => hT j
   have hTU : T' ≤ U := sum_le_sum fun j _ => by linarith
-  have hU0 : 0 ≤ U := hT0.trans hTU
   rw [div_mul_eq_mul_div, div_mul_eq_mul_div]
   refine div_le_div_of_nonneg_right ?_ hN.le
   rcases Nat.eq_zero_or_pos (Fintype.card R * m) with h0 | hpos

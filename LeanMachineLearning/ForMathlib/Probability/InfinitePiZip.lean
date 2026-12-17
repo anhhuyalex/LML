@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import Mathlib.Probability.Independence.InfinitePi
 public import Mathlib.Probability.ProductMeasure
 
 /-!
@@ -14,6 +15,9 @@ The product of two infinite product measures `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)`
 pairing `(x, y) ↦ (xᵢ, yᵢ)ᵢ` to the infinite product `⊗ᵢ (μᵢ ⊗ νᵢ)`. Mathlib has the finite
 version (`measurePreserving_arrowProdEquivProdArrow`) and the cylinder criterion
 `Measure.eq_infinitePi`, which we combine.
+
+A sequence of independent variables can also be cut into finite blocks, with one more independent
+variable for every block (`MeasureTheory.Measure.infinitePi_prod_map_blocks`).
 -/
 
 @[expose] public section
@@ -51,6 +55,29 @@ theorem infinitePi_prod_map_zip (μ : ι → Measure X) (ν : ι → Measure Y)
       (MeasurableEquiv.arrowProdEquivProdArrow X Y s)).measure_preimage hbox.nullMeasurableSet,
     Measure.pi_pi]
   exact Finset.prod_coe_sort s fun i => ((μ i).prod (ν i)) (t i)
+
+/-- **Blocks of a sequence of independent variables.** Let `e` be an injective map of `ι × R` to
+`κ`. The blocks `(x (e (i, r)))_r` of an independent family `x` with the law `μ`, each with one
+more independent variable of law `ν`, are independent with the law `μ^R ⊗ ν`. -/
+theorem infinitePi_prod_map_blocks {κ R : Type*} [Fintype R] (μ : Measure X)
+    [IsProbabilityMeasure μ] (ν : Measure Y) [IsProbabilityMeasure ν]
+    {e : ι × R → κ} (he : Function.Injective e) :
+    ((infinitePi fun _ : κ => μ).prod (infinitePi fun _ : ι => ν)).map
+        (fun p i => (fun r => p.1 (e (i, r)), p.2 i)) =
+      infinitePi fun _ : ι => (Measure.pi fun _ : R => μ).prod ν := by
+  have h1 : (infinitePi fun _ : κ => μ).map (fun x i r => x (e (i, r))) =
+      infinitePi fun _ : ι => Measure.pi fun _ : R => μ := by
+    have h := Measure.infinitePi_map_curry (ι := ι) (κ := R) fun _ _ => μ
+    rw [← map_infinitePi_infinitePi_of_inj (P := fun _ : κ => μ) he,
+      Measure.map_map (by fun_prop) (by fun_prop)] at h
+    simp only [Measure.infinitePi_eq_pi] at h
+    exact h
+  rw [← Measure.infinitePi_prod_map_zip, ← h1]
+  have h2 := Measure.map_prod_map (infinitePi fun _ : κ => μ) (infinitePi fun _ : ι => ν)
+    (f := fun x i r => x (e (i, r))) (g := id) (by fun_prop) measurable_id
+  rw [Measure.map_id] at h2
+  rw [h2, Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
 
 /-- Associating an outer factor with the coordinatewise pairing of two infinite products. -/
 theorem prod_infinitePi_map_assoc_zip {A : Type*} [MeasurableSpace A] (μ : Measure A)

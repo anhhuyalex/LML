@@ -154,10 +154,7 @@ theorem integral_sub_integral_sq_overlap_tilted_le {p : ℕ} {θ : T → (Fin p 
       2 * w * (D ^ (2 * Fintype.card κ) * Fintype.card κ / Fintype.card ι) := by
   set M : ℝ := D ^ Fintype.card κ * (Fintype.card κ + 1) with hM
   have hDn := pow_card_nonneg_of_abs_le hb
-  have hM0 : 0 ≤ M := mul_nonneg hDn (by positivity)
   have hw0 : (0 : ℝ) < w := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hw)
-  have hx : lam * M * w ≤ 1 / 2 := hlamw
-  have hx0 : 0 ≤ lam * M * w := by positivity
   have hden : 0 < 1 - lam * M * w := by linarith
   set wr : ℝ := w / (1 - lam * M * w) with hwr
   have hwr0 : 0 < wr := div_pos hw0 hden

@@ -98,7 +98,6 @@ theorem abs_sub_cavity_pairTripleWeight_le_card {ι : Type*} [Fintype ι]
             smartPathDisorder Pold v]) := by
   classical
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
-  have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc]
   have hc0 : 0 ≤ c := by rw [hc]; positivity

@@ -23,7 +23,6 @@ namespace Real
 /-- `(1 + tanh x) / 2 = e^x / (e^x + e^{-x})`. -/
 theorem one_add_tanh_div_two (x : ℝ) :
     (1 + Real.tanh x) / 2 = Real.exp x / (Real.exp x + Real.exp (-x)) := by
-  have h : 0 < Real.exp x + Real.exp (-x) := by positivity
   rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq]
   field_simp
   ring

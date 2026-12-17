@@ -128,7 +128,6 @@ theorem integral_integral_norm_pow_hopfieldSmoothedGibbs_le {Ω ι κ : Type*} [
   refine ⟨hbase.trans ?_, fun hk => hbase.trans ?_⟩
   · -- any `k`: `c ≤ 1 + 2 k / N`, so `c^k ≤ 4^k (1 + (k/N)^k)`
     set r : ℝ := ((k : ℝ) / N) ^ k with hr
-    have hr0 : 0 ≤ r := by positivity
     have hc1 : c ≤ 1 + 2 * ((k : ℝ) / N) := by
       have e : (1 + 2 * ((k : ℝ) / N)) * (β * N) = β * N + 2 * β * k := by
         field_simp
@@ -255,7 +254,6 @@ theorem integral_integral_sub_pow_le_of_integral_integral_norm_pow_le {Ω F : Ty
   have hc₀ : 0 ≤ c₀ := by simpa using (abs_nonneg _).trans (hg 0)
   set n := 4 * j with hn
   set C : ℝ := (2 * (c₀ + |a|)) ^ n with hC
-  have hC0 : 0 ≤ C := by positivity
   -- pointwise, `⟨(g - a)^n⟩ ≤ C (1 + ⟨‖z‖^(2n)⟩)`
   have hpt : ∀ ω, ∫ z, (g z - a) ^ n ∂ν ω ≤ C * (1 + ∫ z, ‖z‖ ^ (2 * n) ∂ν ω) := fun ω => by
     calc ∫ z, (g z - a) ^ n ∂ν ω
@@ -402,7 +400,6 @@ theorem integral_integral_sub_pow_prod_hopfieldSmoothedGibbs_le {Ω ι κ : Type
     _ ≤ 2 * (96 ^ (4 * j) * (1 + 4 ^ (4 * j))) := by
         rw [integral_const_mul]
         have := div_pow_le_four_pow hN hj
-        have h96 : (0 : ℝ) ≤ 96 ^ (4 * j) := by positivity
         have hz' : ∫ ω, ∫ z, ‖z‖ ^ (2 * (4 * j)) ∂G (fun p => ζ p ω) ∂P ≤
             96 ^ (4 * j) * (1 + 4 ^ (4 * j)) := hz.trans (by gcongr)
         linarith

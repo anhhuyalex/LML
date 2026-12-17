@@ -131,10 +131,6 @@ theorem exists_dovbysh_sudakov_measure (L : Lp ℝ 2 (volume : Measure I) →ₗ
         (u := fun (x : T → T → ℝ) (l l' : ℕ) => x (a l) (a l')) (by fun_prop)
       simpa only [Function.comp_def, he'] using h
   refine ⟨η, hη, ha0, ?_⟩
-  have hprob : IsProbabilityMeasure ((volume : Measure I).bind fun w =>
-      Measure.infinitePi fun _ : T => η w) := isProbabilityMeasure_bind
-    (Measure.measurable_infinitePi_const η.measurable).aemeasurable
-    (ae_of_all _ fun _ => inferInstance)
   have hG (p : T × T) : Measurable fun x : T → H × ℝ => (fun l l' => GramArray[x] l l') p.1 p.2 :=
     (show Measurable fun y : T → T → ℝ => y p.1 p.2 by fun_prop).comp measurable_gramArray
   refine (identDistrib_of_identDistrib_comp (X := fun (p : T × T) ω => R ω p.1 p.2)

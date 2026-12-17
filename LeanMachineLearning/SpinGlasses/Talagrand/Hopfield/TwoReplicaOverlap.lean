@@ -225,7 +225,6 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   by_contra hgood
   rw [Set.mem_ofPred_eq, not_not] at hgood
   refine hω fun t ht htκ f A hA hlip k => ?_
-  have hβ0 : 0 < β := zero_lt_one.trans hβ
   set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ)
   set rB : ℝ := m / (L * Real.sqrt β)
   have hrpos : 0 < rB := by positivity
@@ -256,8 +255,6 @@ theorem exists_const_measureReal_not_maurey_twoReplica_le :
   have hB₂cpt : IsCompact B₂ := (isCompact_closedBall _ _).of_isClosed_subset hB₂cl
     (setOf_forall_replicaProj_mem_subset_closedBall (by positivity) hRc)
   have hgc : Continuous g := by
-    have hU : Continuous fun z : EuclideanSpace ℝ (Fin 2 × κ) =>
-        ∑ j ∈ Finset.univ.filter (· ≠ k₀), z (0, j) * z (1, j) := by fun_prop
     fun_prop
   have key := hconc.integral_sub_integral_pow_le_of_lipschitz (μ₀ := volume)
     hB₂cl.measurableSet (volume_setOf_forall_replicaProj_mem_closedBall_ne_zero c hrpos)

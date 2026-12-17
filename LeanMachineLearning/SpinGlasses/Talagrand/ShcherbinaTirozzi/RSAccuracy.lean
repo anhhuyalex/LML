@@ -188,7 +188,6 @@ lemma abs_sub_rsEquations_le_of_bounds {κ₀ h₀ κ h q ρ r rBar Q R : ℝ} (
       (pow_le_pow_left₀ (by positivity) ha 2)
   have hX0 : 0 ≤ (r + h ^ 2) / a ^ 2 := div_nonneg (add_nonneg hr (sq_nonneg _)) (sq_nonneg _)
   have hinv0 : 0 ≤ a⁻¹ := inv_nonneg.2 ha0.le
-  have hQ : 0 ≤ Q := hq.trans (hqρ.trans hρ)
   constructor <;> rw [abs_sub_le_iff] <;> constructor <;> linarith
 
 /-- **Eq. (3.114) at rate `K / √(N + 1)`:** along the whole cavity path the self-overlap is, in
@@ -415,7 +414,6 @@ private theorem exists_abs_shcherbinaTirozziCavity_last_one_sub_zero_le (κ₀ h
     rw [hq, sub_self, abs_zero, mul_zero, add_zero] at h1
     rw [hρ, sub_self, abs_zero, mul_zero, add_zero] at h2
     have h3 : ((N : ℝ) + 1)⁻¹ ≤ 1 / Real.sqrt ((N : ℝ) + 1) := by
-      have h1N : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) N]
       rw [one_div]
       exact inv_anti₀ (Real.sqrt_pos.2 (by positivity))
         (Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩)
@@ -747,7 +745,6 @@ theorem exists_shcherbinaTirozzi_rsEquations_accuracy (κ₀ h₀ D : ℝ) (hκ�
   refine ⟨K, hK0, fun N M κ h u hκ hh hM huc hu0 hgrow hu1 hu2 hu3 hu4 hD1 hD2 hD3 hD4 => ?_⟩
   intro P G ρ q c r rBar a
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum : Measurable u := hu1.continuous.measurable
   -- Physical parameter bounds
   obtain ⟨hq0, hqρ, hρQ, hr0, hrR, hrr, hrr_diff0⟩ :=
     hphys N M κ h D u hκ hh hM huc hu0 hgrow hu1 hu2 hD1 hD2

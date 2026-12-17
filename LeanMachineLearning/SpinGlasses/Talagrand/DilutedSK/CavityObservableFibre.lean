@@ -123,7 +123,7 @@ theorem integral_integral_log_cavity_eq_integral_log_termsCavityAverage (q : ℕ
     have hcl : ∀ i, max (-1) (min 1 (y i)) = y i := fun i => by
       rw [min_eq_right (abs_le.1 (hy i)).2, max_eq_right (abs_le.1 (hy i)).1]
     simp only [hobs]
-    rw [hform _ y hy]
+    rw [hform _ y]
     simp only [hg, hDm, hcl, ht]
   have hbd : ∀ p, |g (Dm p)| ≤ ∑ j : (Σ I : {I : {I : Finset ι // I.card = q + 1} //
       ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (ωn I.1).1), Sθ (p.1 (j.1, (j.2 : ℕ))) := by

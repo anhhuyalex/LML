@@ -70,7 +70,6 @@ theorem abs_overlap_pairProduct_le_div_of_bounds {n M' x e S m r r' A D L Kc Kb 
   have hsmn : √m ≤ √Kb / √n := by
     rw [← Real.sqrt_div' Kb hn0.le]; exact Real.sqrt_le_sqrt hm
   have hsn : √n * √n = n := Real.mul_self_sqrt hn0.le
-  have hsn0 : 0 < √n := Real.sqrt_pos.2 hn0
   have hM'n : M' ≤ 2 * n := by
     have := (div_le_iff₀ hn0).1 hα2; linarith
   have hA0 : 0 ≤ A := by rw [hA]; positivity
@@ -370,7 +369,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
     rw [hr]
     exact hdiff.trans_eq (by rw [h3, abs_of_pos (by positivity)])
   -- (5.77) for `F = ε¹ε²(R₁₂ - q)`
-  have hε (u : ℤˣ) := units_cast_sq (R := ℝ) u
+  have hε (u : ℤˣ) := Int.units_cast_sq (R := ℝ) u
   have hε1 (u v : ℤˣ) (R W : ℝ) : ((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) * R *
       (((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) * W) = R * W := by
     linear_combination (R * W * ((v : ℤ) : ℝ) ^ 2) * hε u + (R * W) * hε v

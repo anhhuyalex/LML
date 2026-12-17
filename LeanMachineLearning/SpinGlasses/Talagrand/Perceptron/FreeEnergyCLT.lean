@@ -45,11 +45,13 @@ vanishes, including at `q = 0`, or when the Gaussian moment is zero in odd order
 
 ## Main declarations
 
-* `SpinGlasses.interpolating_free_energy_clt_uniform_in_moment_order`: moment CLT on `s ∈ [0, 1]`.
-* `SpinGlasses.perceptron_free_energy_clt_uniform_in_moment_order`: Theorem 2.5.3 with
-  the corrected variance.
-* `SpinGlasses.perceptron_free_energy_clt_of_zero_constraint_var`: specialization to the printed
-  `b = 𝔼(log cosh(z √r))² - (𝔼 log cosh(z √r))² - q r` when the constraint `z`-variance vanishes.
+* `SpinGlasses.interpolating_free_energy_clt`: moment CLT on `s ∈ [0, 1]`.
+* `SpinGlasses.perceptron_free_energy_clt`: Theorem 2.5.3 with the corrected variance.
+* `SpinGlasses.perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd`: the
+  printed `b = 𝔼(log cosh(z √r))² - (𝔼 log cosh(z √r))² - q r` when the contribution of the
+  constraint variance is zero, or when `k` is odd.
+
+The constant `K` depends only on `D`, so one load condition works for all orders `k`.
 -/
 
 @[expose] public section
@@ -146,7 +148,6 @@ private lemma exists_linear_clt_const (B_max : ℝ) (hBmax0 : 0 ≤ B_max)
   have hu0 (m : ℕ) : 0 ≤ u m := add_nonneg (hdec0 m) (hrem0 m)
   have hw0 (m : ℕ) (hm : 1 ≤ m) : 0 ≤ w m := by
     have hm1 : (1 : ℝ) ≤ m := Nat.one_le_cast.2 hm
-    have hsub : 0 ≤ (m : ℝ) - 1 := sub_nonneg.2 hm1
     dsimp only [w]; positivity
   have hC_nonneg : ∀ m, 0 ≤ C m := by
     intro m
@@ -212,7 +213,6 @@ private lemma abs_integral_interpolating_zero_pow_sub_le (D : ℝ) (m : ℕ) :
     exists_abs_integral_add_pow_avg_two_pi_sub_le_all_orders B₁ B₂ hB₁0 hB₂0 ha0 ha1 ha m
   refine ⟨C, hC0, ?_⟩
   intro N M u hu hB hMN q r hr_le γ' P_g P_z P_z' P μ_s E_0 A_0 α RS_0 ψ_u b₀
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z', γ']; infer_instance
   have hB_le : ∀ x, u x ≤ |D| := fun x => le_of_abs_le (hB x)
   have hsr_le : Real.sqrt r ≤ |D| :=
     (Real.sqrt_le_sqrt hr_le).trans_eq (Real.sqrt_sq (abs_nonneg D))
@@ -322,7 +322,7 @@ private lemma exists_hasDerivAt_interpolating_centered_moment_sub_le (D : ℝ) :
           |D_rem| ≤ C_rem * ε ^ (m + 1) := by
   obtain ⟨K_7, _, h_7_all⟩ := abs_interpolating_overlap_product_mul_pow_sub_one_le D
   obtain ⟨K_8, _, h_8_all⟩ := abs_interpolating_overlap_product_mul_pow_sub_two_le D
-  obtain ⟨K_ap, _, h_ap_all⟩ := integral_interpolating_centered_abs_pow_le_uniform_in_moment_order D
+  obtain ⟨K_ap, _, h_ap_all⟩ := integral_interpolating_centered_abs_pow_le D
   let K : ℝ := max (max K_7 K_8) (max K_ap 1)
   refine ⟨K, (le_max_right K_ap 1).trans (le_max_right _ _), ?_⟩
   intro m
@@ -445,11 +445,11 @@ private lemma exists_hasDerivAt_interpolating_centered_moment_sub_le (D : ℝ) :
 /-! ### Section 3: Main CLT theorems along the interpolation and at `s = 1` -/
 
 /-- **Quantitative free energy moment CLT along the `s`-interpolation (`s ∈ [0, 1]`):**
-Given `D` and `k`, there exist `K, C ≥ 0` (chosen before `N, M, s, u, q, r`) such that under (2.7),
-`α K ≤ 1`, `(q, r)` solving (2.68), and `s ∈ [0, 1]`,
+Given `D` there is a `K ≥ 1`, and for every order `k` a `C ≥ 0` (both chosen before
+`N, M, s, u, q, r`), such that under (2.7), `α K ≤ 1`, `(q, r)` solving (2.68), and `s ∈ [0, 1]`,
 `|𝔼[(A(s) - RS(s))^k] - (√(N + 1))⁻¹^k a(k) b(s)^{k/2}| ≤ C (√(N + 1))⁻¹^{k+1}`,
 where `b(s) = Var_z(log cosh(z √r)) + α Var_z(log 𝔼_ξ exp u(θ)) - r q s`. -/
-theorem interpolating_free_energy_clt_uniform_in_moment_order (D : ℝ) :
+theorem interpolating_free_energy_clt (D : ℝ) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ k : ℕ, ∃ C : ℝ, 0 ≤ C ∧
       ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
         ∀ {u : ℝ → ℝ},
@@ -584,50 +584,10 @@ theorem interpolating_free_energy_clt_uniform_in_moment_order (D : ℝ) :
   have hb_eq : b_s = b₀ + -(r * q) * s := by dsimp only [b_s, b₀]; ring
   rw [hb_eq]
 
-/-- The fixed-order form of `interpolating_free_energy_clt_uniform_in_moment_order`. -/
-theorem interpolating_free_energy_clt (D : ℝ) (k : ℕ) :
-    ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
-        ∀ {u : ℝ → ℝ},
-        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
-        ∀ {q r : ℝ},
-        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
-        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let γ := gaussianReal 0 1
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let P_z := Measure.pi fun _ : Fin M => γ
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => γ
-        let P := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => γ)
-        let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (Real.sqrt s *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-        let A (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s)
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let RS : ℝ := perceptronRSFunctional u α r q + ((1 - s) / 2) * r * (1 - q)
-        let ψ_u (z : ℝ) : ℝ :=
-          Real.log (∫ ξ : ℝ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ)
-        let b_s : ℝ :=
-          ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-              (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2) +
-            α * ((∫ z : ℝ, ψ_u z ^ 2 ∂γ) - (∫ z : ℝ, ψ_u z ∂γ) ^ 2) - r * q * s
-        |∫ ω, (A ω - RS) ^ k ∂P -
-            ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b_s ^ (k / 2)| ≤
-          C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
-  obtain ⟨K, hK, h⟩ := interpolating_free_energy_clt_uniform_in_moment_order D
-  obtain ⟨C, hC, hbound⟩ := h k
-  exact ⟨K, C, zero_le_one.trans hK, hC, hbound⟩
-
 /-- **Talagrand Theorem 2.5.3 (Central Limit Theorem for the Free Energy Moments):**
-Given `D` and `k`, there exist constants `K, C ≥ 0` (chosen before `N, M, u, q, r`) such that
-whenever `u` satisfies (2.7), `α = M / (N + 1)` satisfies `α * K ≤ 1`, and `(q, r)` solves (2.68),
+Given `D` there is a `K ≥ 1`, and for every order `k` a `C ≥ 0` (both chosen before
+`N, M, u, q, r`), such that whenever `u` satisfies (2.7), `α = M / (N + 1)` satisfies `α * K ≤ 1`,
+and `(q, r)` solves (2.68),
 the random finite-size free energy `p_{N+1, M}(g) = (N + 1)⁻¹ log ∑_τ exp(∑_j u(S_j(g, τ)))`
 satisfies
 $$\left|\mathbb{E}\bigl(p_{N+1, M}(g) - F(\alpha, r, q)\bigr)^k -
@@ -641,7 +601,7 @@ $$b = \mathbb{E}\bigl(\log \cosh(z\sqrt{r})\bigr)^2 -
 with `θ = √q z + √(1 - q) ξ` (including the constraint variance term
 `α Var_z(log 𝔼_ξ e^{u(θ)})` omitted in Talagrand's printed display). No sign assumption on `b` is
 needed. -/
-theorem perceptron_free_energy_clt_uniform_in_moment_order (D : ℝ) :
+theorem perceptron_free_energy_clt (D : ℝ) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ k : ℕ, ∃ C : ℝ, 0 ≤ C ∧
       ∀ (N M : ℕ) {u : ℝ → ℝ},
         (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
@@ -666,7 +626,7 @@ theorem perceptron_free_energy_clt_uniform_in_moment_order (D : ℝ) :
               perceptronRSFunctional u α r q) ^ k ∂P_g -
             ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b ^ (k / 2)| ≤
           C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
-  obtain ⟨K, hK1, h_all⟩ := interpolating_free_energy_clt_uniform_in_moment_order D
+  obtain ⟨K, hK1, h_all⟩ := interpolating_free_energy_clt D
   refine ⟨K, hK1, ?_⟩
   intro k
   obtain ⟨C, hC0, h_interp⟩ := h_all k
@@ -716,36 +676,6 @@ theorem perceptron_free_energy_clt_uniform_in_moment_order (D : ℝ) :
       dsimp only [b]; ring
     rw [hb_eq]
 
-/-- The fixed-order form of `perceptron_free_energy_clt_uniform_in_moment_order`. -/
-theorem perceptron_free_energy_clt (D : ℝ) (k : ℕ) :
-    ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ},
-        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
-        ∀ {q r : ℝ},
-        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
-        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let γ := gaussianReal 0 1
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let ψ_u (z : ℝ) : ℝ :=
-          Real.log (∫ ξ : ℝ, Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ)
-        let b : ℝ :=
-          ((∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-              (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2) +
-            α * ((∫ z : ℝ, ψ_u z ^ 2 ∂γ) - (∫ z : ℝ, ψ_u z ∂γ) ^ 2) - q * r
-        |∫ g : Fin M → Fin (N + 1) → ℝ,
-            (((N : ℝ) + 1)⁻¹ * Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-                Real.exp (∑ j : Fin M,
-                  u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))) -
-              perceptronRSFunctional u α r q) ^ k ∂P_g -
-            ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b ^ (k / 2)| ≤
-          C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
-  obtain ⟨K, hK, h⟩ := perceptron_free_energy_clt_uniform_in_moment_order D
-  obtain ⟨C, hC, hbound⟩ := h k
-  exact ⟨K, C, zero_le_one.trans hK, hC, hbound⟩
-
 /-- The moment bound with the printed variance when the constraint contribution is zero
 or the moment order is odd. In odd order the Gaussian reference vanishes. -/
 theorem perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd (D : ℝ) :
@@ -776,7 +706,7 @@ theorem perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd
               perceptronRSFunctional u α r q) ^ k ∂P_g -
             ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b ^ (k / 2)| ≤
           C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
-  obtain ⟨K, hK1, h_all⟩ := perceptron_free_energy_clt_uniform_in_moment_order D
+  obtain ⟨K, hK1, h_all⟩ := perceptron_free_energy_clt D
   refine ⟨K, hK1, ?_⟩
   intro k
   obtain ⟨C, hC0, h_clt⟩ := h_all k
@@ -792,41 +722,5 @@ theorem perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd
         (by simp [integral_id_gaussianReal])
         (fun n => integral_pow_add_two_gaussianReal n) hk
     simpa only [γ, hz, mul_zero, zero_mul, sub_zero] using h
-
-/-- The fixed-order bound with the printed variance when the constraint variance is zero. -/
-theorem perceptron_free_energy_clt_of_zero_constraint_var (D : ℝ) (k : ℕ) :
-    ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {u : ℝ → ℝ},
-        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
-        ∀ {q r : ℝ},
-        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
-        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        (∫ z : ℝ, Real.log (∫ ξ : ℝ,
-              Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1) ^ 2
-              ∂gaussianReal 0 1) -
-            (∫ z : ℝ, Real.log (∫ ξ : ℝ,
-              Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂gaussianReal 0 1)
-              ∂gaussianReal 0 1) ^ 2 = 0 →
-        let γ := gaussianReal 0 1
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ
-        let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
-        let b : ℝ :=
-          (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ^ 2 ∂γ) -
-            (∫ z : ℝ, Real.log (Real.cosh (z * Real.sqrt r)) ∂γ) ^ 2 - q * r
-        |∫ g : Fin M → Fin (N + 1) → ℝ,
-            (((N : ℝ) + 1)⁻¹ * Real.log (∑ τ : Fin (N + 1) → ℤˣ,
-                Real.exp (∑ j : Fin M,
-                  u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))) -
-              perceptronRSFunctional u α r q) ^ k ∂P_g -
-            ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k * (∫ x : ℝ, x ^ k ∂γ) * b ^ (k / 2)| ≤
-          C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (k + 1) := by
-  obtain ⟨K, hK, h⟩ :=
-    perceptron_free_energy_clt_of_constraint_var_contribution_eq_zero_or_odd D
-  obtain ⟨C, hC, hbound⟩ := h k
-  refine ⟨K, C, zero_le_one.trans hK, hC, ?_⟩
-  intro N M u hd hb hα q r hq hr hvar
-  exact hbound N M hd hb hα hq hr (Or.inl (by rw [hvar, mul_zero]))
 
 end SpinGlasses

@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenRectangular
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityDecoupledMonomials
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CoordinateDifference

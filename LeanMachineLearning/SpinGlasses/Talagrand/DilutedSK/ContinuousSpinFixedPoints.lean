@@ -153,7 +153,6 @@ theorem transportCost_pi_continuousSpinOperator_le
   have hsmall : 4 * (γ : ℝ) * (q + 1) * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1 := by
     refine le_trans ?_ h
     have : (γ : ℝ) ≤ ((γ + δ : ℝ≥0) : ℝ) := by rw [NNReal.coe_add]; linarith [NNReal.coe_nonneg δ]
-    have hq : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
     gcongr
   have h1 := transportCost_continuousSpinOperator_fixedPoints_le hθm hθ hSm ν γ δ hint hsmall
     hμ' hμ hfix' hfix
@@ -209,7 +208,6 @@ theorem transportCost_pi_continuousSpinOperator_le_div
   rw [this]
   refine ENNReal.ofReal_le_ofReal ?_
   rw [le_div_iff₀ hNpos]
-  have hk : (0 : ℝ) ≤ k := Nat.cast_nonneg _
   nlinarith [mul_le_mul_of_nonneg_left hδ (by positivity : (0 : ℝ) ≤ 2 * k)]
 
 end SpinGlasses

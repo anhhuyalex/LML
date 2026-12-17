@@ -68,13 +68,13 @@ theorem sk_cavity_fresh_single_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀
     rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
   have hside (b : Bool) (a c : ℤˣ) : |if b then (a : ℝ) - (c : ℝ) else (c : ℝ)| ≤ 2 := by
     cases b
-    · norm_num [abs_units_cast_eq_one]
-    · exact (abs_sub _ _).trans (by norm_num [abs_units_cast_eq_one])
+    · norm_num [Int.abs_units_cast_eq_one]
+    · exact (abs_sub _ _).trans (by norm_num [Int.abs_units_cast_eq_one])
   have hWl (ε : R ⊕ (J ⊕ J) → ℤˣ) : |e0 ε * eu ε| ≤ 16 := by
     have he0 : |e0 ε| ≤ 4 := by
       dsimp [e0]
       rw [abs_mul]
-      exact (mul_le_mul (hside true _ _) (by simp [abs_units_cast_eq_one])
+      exact (mul_le_mul (hside true _ _) (by simp [Int.abs_units_cast_eq_one])
         (abs_nonneg _) (by norm_num)).trans (by norm_num : (2 : ℝ) * 1 ≤ 4)
     have heu : |eu ε| ≤ 4 := by
       dsimp [eu]
@@ -235,60 +235,24 @@ theorem sk_cavity_single_term_I_multiplicity (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
     rw [← Finset.sum_coe_sort base, ← Finset.sum_coe_sort base]
     simpa only [G, ν, Esk, e, δ, d, base, hLp, hSp, ite_true, Bool.false_eq_true, ite_false,
       mul_assoc] using ht
-  let P : J → Prop := fun u => L u = true ∧ S u = false ∧ a u = a p
-  let t : Finset J := base.filter P
-  have hδ (u : J) : δ u = if P u then 1 else 0 := by
-    simp only [δ, P]
+  have hδ (u : J) : δ u = if L u = true ∧ S u = false ∧ a u = a p then 1 else 0 := by
+    simp only [δ]
     cases hl : L u <;> cases hs : S u
     · simp
     · exact absurd (hLS u hs) (by simp [hl])
     · simp [eq_comm]
     · simp [eq_comm]
-  have htp : t = cls.erase p := by
-    ext u
-    simp only [t, base, cls, P, Finset.mem_filter, Finset.mem_erase, Finset.mem_univ,
-      and_assoc, and_left_comm, and_comm]
-  have hpcls : p ∈ cls := by simp only [cls, Finset.mem_filter, Finset.mem_univ,
-    hLp, hSp, and_self, eq_self]
-  have htc : t.card = cls.card - 1 := by
-    rw [htp, Finset.card_erase_of_mem hpcls]
-  let Y : J → ℝ := fun u => ν (fun σ => G u (fun r v => σ r v.castSucc))
-  have hY (u : J) (hu : u ∈ t) : Y u = Y u₀ := by
-    have hup : u ∈ base ∧ P u := Finset.mem_filter.mp hu
-    have hwT : u₀ ∈ t := by
-      rw [htp]
-      exact href (htp ▸ (show t.Nonempty from ⟨u, hu⟩))
-    have hwp : u₀ ∈ base ∧ P u₀ := Finset.mem_filter.mp hwT
-    dsimp only [Y, ν, G]
-    apply integral_congr_ae (ae_of_all _ fun g => ?_)
-    exact MeasureTheory.integral_fresh_overlap_prod_erase_eq
-      (Measure.count.tilted (Esk g))
-      (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ))
-      (N + 1 : ℝ)⁻¹ q a b L S base hup.1 hwp.1
-      (hup.2.1.trans hwp.2.1.symm) (hup.2.2.1.trans hwp.2.2.1.symm)
-      (fun _ => hup.2.2.2.trans hwp.2.2.2.symm)
-      (fun hs => absurd (hs.symm.trans hup.2.2.1) (by simp))
-  have hsum : (∑ u ∈ base, δ u * Y u) = ((cls.card - 1 : ℕ) : ℝ) * Y u₀ := by
-    calc
-      _ = ∑ u ∈ t, Y u := by
-        dsimp only [t]
-        rw [Finset.sum_filter]
-        exact Finset.sum_congr rfl fun u _ => by rw [hδ]; split_ifs <;> simp
-      _ = ∑ _u ∈ t, Y u₀ := Finset.sum_congr rfl fun u hu => hY u hu
-      _ = _ := by rw [Finset.sum_const, nsmul_eq_mul, htc]
-  have hgroup : (d / (N + 1 : ℝ)) * ∑ u ∈ base, δ u * Y u =
-      (d / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) * Y u₀ := by
-    rw [hsum, mul_assoc]
-  change |(N + 1 : ℝ)⁻¹ * (∑ u ∈ base,
-    ν (fun σ => G u (fun r v => σ r v.castSucc) *
-      (e p (fun r => σ r (Fin.last N)) * e u (fun r => σ r (Fin.last N))))) -
-    (d / (N + 1 : ℝ)) * ((cls.card - 1 : ℕ) : ℝ) * Y u₀| ≤ _
-  rw [← hgroup]
-  refine ht'.trans ?_
-  apply div_le_div_of_nonneg_left hC0.le (by positivity)
-  apply Real.rpow_le_rpow_of_exponent_le
-    (by linarith only [Nat.cast_nonneg (α := ℝ) N])
-  apply div_le_div_of_nonneg_right _ (by norm_num : (0 : ℝ) ≤ 2)
-  exact_mod_cast (show Fintype.card J + 1 ≤ Fintype.card J - 2 + 3 by omega)
+  refine abs_sub_mul_class_card_mul_le (P := fun u => L u = true ∧ S u = false ∧ a u = a p)
+    ⟨hLp, hSp, rfl⟩ hC0.le
+    (by linarith only [Nat.cast_nonneg (α := ℝ) N]) hδ href (fun u hup hu hu₀p hu₀ => ?_) ht'
+  dsimp only [ν, G]
+  refine integral_congr_ae (ae_of_all _ fun g => ?_)
+  exact MeasureTheory.integral_fresh_overlap_prod_erase_eq
+    (Measure.count.tilted (Esk g))
+    (fun (s : Fin (N + 1) → ℤˣ) (v : Fin N) => (s v.castSucc : ℝ))
+    (N + 1 : ℝ)⁻¹ q a b L S base (Finset.mem_erase.2 ⟨hup, Finset.mem_univ u⟩)
+    (Finset.mem_erase.2 ⟨hu₀p, Finset.mem_univ u₀⟩)
+    (hu.1.trans hu₀.1.symm) (hu.2.1.trans hu₀.2.1.symm)
+    (fun _ => hu.2.2.trans hu₀.2.2.symm) (fun hs => absurd (hs.symm.trans hu.2.1) (by simp))
 
 end SpinGlasses

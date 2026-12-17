@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Matrix.Mul
@@ -117,20 +118,14 @@ theorem abs_inv_mul_dotProduct_sub_le_two {c q : ℝ} (hc : (Fintype.card ι : �
   (abs_sub _ _).trans ((add_le_add (abs_inv_mul_dotProduct_le_one hc σ τ hσ hτ) hq).trans_eq
     one_add_one_eq_two)
 
-/-- The coordinates of a hypercube configuration have absolute value `1`, hence lie in
-`[-1, 1]`, in any ordered ring. -/
-theorem abs_units_cast_le_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (u : ℤˣ) :
-    |((u : ℤ) : R)| ≤ 1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
-
 /-- **The overlap of two Ising configurations is at most one:** for any `c ≥ |ι|`,
 `|c⁻¹ (σ ⬝ τ)| ≤ 1`. Covers both full overlaps (`c = N + 1` on `Fin (N + 1)`) and truncated cavity
 overlaps (`c = N + 1` on `Fin N`). -/
 theorem abs_inv_mul_units_dotProduct_le_one {c : ℝ} (hc : (Fintype.card ι : ℝ) ≤ c)
     (σ τ : ι → ℤˣ) :
     |c⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))| ≤ 1 :=
-  abs_inv_mul_dotProduct_le_one hc _ _ (fun _ => abs_units_cast_le_one _)
-    (fun _ => abs_units_cast_le_one _)
+  abs_inv_mul_dotProduct_le_one hc _ _ (fun _ => Int.abs_units_cast_le_one _)
+    (fun _ => Int.abs_units_cast_le_one _)
 
 /-- The overlap of two configurations of `N` spins is in `[-1, 1]`. -/
 theorem overlap_mem_Icc {N : ℕ} (σ τ : Fin N → ℤˣ) :
@@ -141,54 +136,20 @@ theorem overlap_mem_Icc {N : ℕ} (σ τ : Fin N → ℤˣ) :
 theorem abs_inv_mul_units_dotProduct_sub_le_two {c q : ℝ} (hc : (Fintype.card ι : ℝ) ≤ c)
     (hq : |q| ≤ 1) (σ τ : ι → ℤˣ) :
     |c⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) - q| ≤ 2 :=
-  abs_inv_mul_dotProduct_sub_le_two hc hq _ _ (fun _ => abs_units_cast_le_one _)
-    (fun _ => abs_units_cast_le_one _)
-
-/-- The coordinates of a hypercube configuration have absolute value exactly `1`, in any ordered
-ring. -/
-theorem abs_units_cast_eq_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (u : ℤˣ) :
-    |((u : ℤ) : R)| = 1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
-
-/-- The absolute value of a sum of spin configurations is bounded by the cardinality of the
-index type. -/
-lemma abs_sum_units_cast_le (ε : ι → ℤˣ) :
-    |∑ i, ((ε i : ℤ) : ℝ)| ≤ Fintype.card ι := by
-  simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : ℝ))
-    (C := 1) (fun i => (abs_units_cast_eq_one _).le)
+  abs_inv_mul_dotProduct_sub_le_two hc hq _ _ (fun _ => Int.abs_units_cast_le_one _)
+    (fun _ => Int.abs_units_cast_le_one _)
 
 /-- The magnetization `|ι|⁻¹ ∑ σ i` lies in `[-1, 1]`; for an empty index type it is `0`. -/
 theorem sum_spins_div_card_mem_Icc (σ : ι → ℤˣ) :
     (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ Set.Icc (-1 : ℝ) 1 := by
   refine abs_le.1 ?_
   rw [abs_div, Nat.abs_cast]
-  exact div_le_one_of_le₀ (abs_sum_units_cast_le σ) (Nat.cast_nonneg _)
+  exact div_le_one_of_le₀ (Int.abs_sum_units_cast_le σ) (Nat.cast_nonneg _)
 
 /-- The magnetization `N⁻¹ ∑ σ i` of `N` Ising spins has absolute value at most one. -/
 theorem abs_sum_units_div_le_one {N : ℕ} (σ : Fin N → ℤˣ) :
     |(∑ i, ((σ i : ℤ) : ℝ)) / N| ≤ 1 := by
   simpa using abs_le.2 (by simpa using sum_spins_div_card_mem_Icc σ)
-
-/-- The coordinates of a hypercube configuration are `1` or `-1`, in any ring. -/
-theorem units_cast_eq_one_or {R : Type*} [Ring R] (u : ℤˣ) :
-    ((u : ℤ) : R) = 1 ∨ ((u : ℤ) : R) = -1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
-
-/-- The product of two hypercube coordinates is `1` or `-1`, in any ring. -/
-theorem units_cast_mul_eq_one_or {R : Type*} [Ring R] (u v : ℤˣ) :
-    ((u : ℤ) : R) * ((v : ℤ) : R) = 1 ∨ ((u : ℤ) : R) * ((v : ℤ) : R) = -1 := by
-  rcases units_cast_eq_one_or (R := R) u with h | h <;>
-    rcases units_cast_eq_one_or (R := R) v with h' | h' <;>
-    simp [h, h']
-
-/-- The product of two hypercube coordinates, shifted by `q ∈ [0, 1]`, has modulus at most `2`. -/
-theorem abs_units_cast_mul_sub_le_two (u v : ℤˣ) {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1) :
-    |((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) - q| ≤ 2 := by
-  have hx : |((u : ℤ) : ℝ) * ((v : ℤ) : ℝ)| = 1 := by
-    rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]
-  exact (abs_sub _ _).trans (by
-    rw [hx, abs_of_nonneg hq.1]
-    exact ((add_le_add_right hq.2 1).trans_eq one_add_one_eq_two))
 
 /-- The normalized overlap of two `(N + 1)`-spin configurations differs from any `q ∈ [0, 1]` by at
 most two. -/
@@ -197,14 +158,10 @@ theorem abs_spin_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Set.Icc (0 :
     |((N : ℝ) + 1)⁻¹ * ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q| ≤ 2 :=
   abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) x y
 
-/-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
-theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
-
 /-- A spin configuration has self-overlap `1`: `σ ⬝ σ` is the number of sites. -/
 theorem dotProduct_units_cast_self {ι : Type*} [Fintype ι] (σ : ι → ℤˣ) :
     (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = Fintype.card ι := by
-  simp [dotProduct, ← sq, units_cast_sq]
+  simp [dotProduct, ← sq, Int.units_cast_sq]
 
 /-- **The overlap of an Ising configuration with itself is `1`**, with the normalization
 `c = |ι|`. -/

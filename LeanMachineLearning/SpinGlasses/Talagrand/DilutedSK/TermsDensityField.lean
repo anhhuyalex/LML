@@ -81,7 +81,6 @@ theorem termsDensityField_comp_equiv (hθm : Measurable (Function.uncurry θ)) (
   have hβ : Injective fun i : F × Fin q => (e i.1, i.2) := fun i i' h => by
     simp only [Prod.mk.injEq] at h
     exact Prod.ext (e.injective h.1) h.2
-  have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   have hW := measurable_termsWeight hθm fun j => t (e j)
   have hfun : (fun (σ : F' × Fin q → α) ε => exp (∑ j : F', θ (t j)
       (Fin.snoc (fun k => σ (j, k)) ε))) = fun σ ε => exp (∑ j : F, θ (t (e j))
@@ -116,7 +115,6 @@ theorem measurable_termsDensityField (hθm : Measurable (Function.uncurry θ))
     (ht : Measurable t) {X : Ω → F × Fin q → Lp ℝ 1 η} (hX : Measurable X) :
     Measurable fun z => termsDensityField η θ (t z) (X z) := by
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
-  have hθm' : ∀ s, Measurable (θ s) := fun s => hθm.comp measurable_prodMk_left
   obtain ⟨W, hW⟩ : ∃ W : Ω → (F × Fin q → α) → α → ℝ, ∀ z σ ε,
       W z σ ε = exp (∑ j : F, θ (t z j) (Fin.snoc (fun k => σ (j, k)) ε)) :=
     ⟨fun z σ ε => _, fun _ _ _ => rfl⟩

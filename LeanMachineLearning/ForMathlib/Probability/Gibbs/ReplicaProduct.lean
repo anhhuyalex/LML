@@ -21,7 +21,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiWithDensity
 For a finite measure `μ` and a bounded energy `E`, the `ι`-fold product of the Gibbs measure
 `μ.tilted E` is the Gibbs measure of the product base law with the energy summed over replicas.
 This is the base-space-free analogue of the counting-measure replica API in
-`SpinGlasses/Gibbs/GibbsReplicaMarginal.lean`.
+`ForMathlib/Probability/Gibbs/ReplicaMarginal.lean`.
 -/
 
 @[expose] public section
@@ -223,7 +223,6 @@ theorem hasDerivAt_integral_pi_tilted_moving_of_integrable {α R : Type*} [Measu
             ∫ σ, (∑ i, E' t (σ i)) ∂(Measure.pi fun _ : R => μ.tilted (E t)))) t := by
   let J := fun (r : ℝ) (σ : R → α) => ∑ i, E r (σ i)
   let J' := fun (r : ℝ) (σ : R → α) => ∑ i, E' r (σ i)
-  have ht : t ∈ s := mem_of_mem_nhds hs
   have hJ (r : ℝ) (hr : r ∈ s) : Measurable (J r) := by
     dsimp only [J]
     fun_prop
@@ -339,6 +338,60 @@ theorem integral_pi_option_comp_some_mul_sum_eq {𝕜 R X : Type*} [RCLike 𝕜]
   simp only [Fintype.sum_option, mul_add]
   rw [integral_add Integrable.of_finite Integrable.of_finite, hfresh, hsome,
     integral_add Integrable.of_finite Integrable.of_finite, integral_mul_const, add_comm]
+
+/-- **A fresh replica that enters through a finite label.** If the integrand depends on the extra
+replica only through its label `π`, with finitely many values, the average over that replica is the
+sum over the labels, weighted by their probabilities. -/
+theorem integral_pi_option_comp_some_mul_label {R α L : Type*} [Fintype R] [MeasurableSpace α]
+    [Fintype L] [MeasurableSpace L] [MeasurableSingletonClass L]
+    (μ : Measure α) [IsProbabilityMeasure μ] {π : α → L} (hπ : Measurable π)
+    {f : (R → α) → ℝ} (hf : Integrable f (Measure.pi fun _ : R => μ))
+    (I : (R → L) → L → ℝ) :
+    ∫ a : Option R → α, f (fun r => a (some r)) * I (fun r => π (a (some r))) (π (a none))
+        ∂(Measure.pi fun _ : Option R => μ) =
+      ∫ a : R → α, f a * ∑ m, (μ.map π).real {m} * I (fun r => π (a r)) m
+        ∂(Measure.pi fun _ : R => μ) := by
+  classical
+  have hπR : Measurable fun a : R → α => fun r => π (a r) :=
+    measurable_pi_iff.2 fun r => hπ.comp (measurable_pi_apply r)
+  have hint : ∀ m, Integrable (fun a : R → α => f a * I (fun r => π (a r)) m)
+      (Measure.pi fun _ : R => μ) := fun m =>
+    (hf.bdd_mul_of_abs_le ((measurable_of_finite (I · m)).comp hπR).aestronglyMeasurable
+      (ae_of_all _ fun a => Finset.single_le_sum (f := fun s => |I s m|)
+        (fun _ _ => abs_nonneg _) (Finset.mem_univ _))).congr (ae_of_all _ fun a => mul_comm _ _)
+  let g : L → α → ℝ := fun m => (π ⁻¹' {m}).indicator 1
+  have hgm : ∀ m, AEStronglyMeasurable (g m) μ := fun m =>
+    (measurable_one.indicator (hπ (measurableSet_singleton m))).aestronglyMeasurable
+  have hg : ∀ m, ∫ x, g m x ∂μ = (μ.map π).real {m} := fun m => by
+    rw [integral_indicator_one (hπ (measurableSet_singleton m)),
+      map_measureReal_apply hπ (measurableSet_singleton m)]
+  have hsome := measurePreserving_pi_comp_injective μ (Option.some_injective R)
+  have hnone := measurePreserving_eval (fun _ : Option R => μ) none
+  have hopt : ∀ m, Integrable (fun a : Option R → α =>
+      (f (fun r => a (some r)) * I (fun r => π (a (some r))) m) * g m (a none))
+      (Measure.pi fun _ : Option R => μ) := fun m =>
+    ((hsome.integrable_comp_of_integrable (hint m)).bdd_mul (c := 1)
+      ((hgm m).comp_measurePreserving hnone) (ae_of_all _ fun a => by
+        by_cases h : π (a none) = m <;> simp [g, h])).congr
+      (ae_of_all _ fun a => mul_comm _ _)
+  calc _ = ∫ a : Option R → α, ∑ m, (f (fun r => a (some r)) *
+        I (fun r => π (a (some r))) m) * g m (a none) ∂(Measure.pi fun _ : Option R => μ) :=
+        integral_congr_ae (ae_of_all _ fun a => by
+          simp [g, Set.indicator_apply])
+    _ = ∑ m, (∫ a : R → α, f a * I (fun r => π (a r)) m ∂(Measure.pi fun _ : R => μ)) *
+          (μ.map π).real {m} := by
+        rw [integral_finsetSum _ fun m _ => hopt m]
+        refine Finset.sum_congr rfl fun m _ => ?_
+        rw [integral_pi_fresh_replica_mul μ (Option.some_injective R)
+          (fun r => Option.some_ne_none r) (fun a => f a * I (fun r => π (a r)) m) (g m)
+          (hint m).aestronglyMeasurable (hgm m), hg]
+    _ = _ := by
+        simp_rw [← integral_mul_const]
+        rw [← integral_finsetSum _ fun m _ => (hint m).mul_const _]
+        refine integral_congr_ae (ae_of_all _ fun a => ?_)
+        dsimp only
+        rw [Finset.mul_sum]
+        exact Finset.sum_congr rfl fun m _ => by ring
 
 /-- **One-replica marginal.** A function of a single replica of the product law, valued in any
 real normed space, has the average of the replica law. The replica law may be zero (both sides
@@ -569,7 +622,6 @@ theorem integral_replica_cov_identity {R : Type*} [Fintype R] (ν : Measure α)
   have hYb : ∀ σ, |Y σ| ≤ M := fun σ => hHb _
   have hhm : ∀ i : Option (Option R), Measurable fun σ : Option (Option R) → α => h (σ i) :=
     fun i => hh.comp (measurable_pi_apply i)
-  have hbd : ∀ i (σ : Option (Option R) → α), |h (σ i)| ≤ B := fun i σ => hhb _
   have hI1 : ∀ i, Integrable (fun σ : Option (Option R) → α => Y σ * h (σ i))
       (Measure.pi fun _ => ν) := fun i =>
     integrable_of_measurable_bound (hYm.mul (hhm i)) (M := M * B) fun σ => by
@@ -1219,9 +1271,6 @@ theorem integral_replica_pattern (hF : Measurable F) {M : ℝ} (hFb : ∀ ρ, |F
       mul_left_comm (f σ)]
     ring
   rw [integral_congr_ae (Filter.Eventually.of_forall hdec)]
-  have hsum2 : ∀ (a : R) (y : Option (Option R)), ∀ g : R → Option (Option R),
-      Integrable (fun σ : Option (Option R) → α => ∑ b, f σ * H (σ (g b)) (σ y))
-        (Measure.pi fun _ => ν) := fun a y g => integrable_finsetSum _ fun b _ => hI2 _ _
   rw [integral_nine_combination
     (integrable_finsetSum _ fun a _ => integrable_finsetSum _ fun b _ => hI2 _ _)
     (integrable_finsetSum _ fun a _ => hI2 _ _) (integrable_finsetSum _ fun a _ => hI2 _ _)
@@ -1336,7 +1385,6 @@ theorem abs_replicaPairCombination_le_of_ne {R α : Type*} [Fintype R] [LinearOr
     {U : α → α → ℝ} {c : ℝ} (τ : Option (Option R) → α)
     (hU : ∀ i j, i ≠ j → |U (τ i) (τ j)| ≤ c) :
     |replicaPairCombination U τ| ≤ 2 * (Fintype.card R : ℝ) ^ 2 * c := by
-  have hc : 0 ≤ c := (abs_nonneg _).trans (hU (some none) none (by simp))
   have hn : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _
   have hcard : ((((Finset.univ : Finset (R × R)).filter fun p => p.1 < p.2).card : ℕ) : ℝ) =
       ((Fintype.card R : ℝ) ^ 2 - Fintype.card R) / 2 := by

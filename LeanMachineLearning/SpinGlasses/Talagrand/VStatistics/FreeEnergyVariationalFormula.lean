@@ -121,7 +121,6 @@ theorem hasDerivAt_Wfun_q {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w
     (hsymm : ∀ t x, u t x = u x t) {K : ℝ≥0} (hw : ∀ t, LipschitzWith K (w t)) {α : ℝ}
     (hα : 0 ≤ α) (hαD : 4 * Real.exp 4 * α * D ≤ 1) {q : ℝ} (hq : q ∈ Ioo (0 : ℝ) 1) :
     HasDerivAt (fun q' => Wfun[u, α, q']) (-(rAQ[u, α, q] / 2)) q := by
-  have hD : 0 ≤ D := hu.D_nonneg
   have hθm (s : ℝ) : Measurable fun p : ℝ × ℝ => √s * p.1 + √(1 - s) * p.2 := by fun_prop
   have hum' := hu.measurable_fst
   have huc := hu.continuous_snd

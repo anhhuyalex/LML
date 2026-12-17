@@ -116,7 +116,7 @@ theorem exists_tendsto_exchangeable_arrays {T E : Type*} [Countable T] [Topologi
   refine ⟨φ, μ, hφ, hlim, (mem_ae_iff_prob_eq_one hKm).2 hμK, fun e he => ?_⟩
   exact congrArg ProbabilityMeasure.toMeasure (ProbabilityMeasure.map_eq_of_tendsto (μ := Λ ∘ φ)
     (by fun_prop : Continuous fun (A : T → T → E) (l l' : T) => A (e l) (e l'))
-    (fun n => ProbabilityMeasure.toMeasure_injective
+    (.of_forall fun n => ProbabilityMeasure.toMeasure_injective
       (map_diag_eq_self_of_finite_perm (hexch (φ n)) he)) hlim)
 
 /-- The laws of the arrays that are concentrated on a compact set `K` of arrays and invariant under
@@ -136,6 +136,25 @@ theorem isCompact_setOf_exchangeable_arrays {T E : Type*} [Countable T] [Topolog
   simp only [Set.ofPred_and, Set.ofPred_forall]
   exact h1.inter_right (isClosed_iInter fun e => isClosed_iInter fun _ => isClosed_eq
     (ProbabilityMeasure.continuous_map (by fun_prop)) continuous_id)
+
+/-- **Limits of exchangeable arrays.** If the laws of exchangeable arrays with values in a compact
+set `K` of arrays converge weakly, then the limit gives mass one to `K`, and it is invariant under
+all injective re-indexings. -/
+theorem exchangeable_array_of_tendsto {T E : Type*} [Countable T] [TopologicalSpace E]
+    [PolishSpace E] [MeasurableSpace E] [BorelSpace E] {K : Set (T → T → E)} (hKc : IsCompact K)
+    {Λ : ℕ → ProbabilityMeasure (T → T → E)} {Λ' : ProbabilityMeasure (T → T → E)}
+    (hlim : Tendsto Λ atTop (𝓝 Λ')) (h : ∀ᶠ n in atTop,
+      (∀ᵐ A ∂(Λ n : Measure (T → T → E)), A ∈ K) ∧
+      ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
+        (Λ n : Measure (T → T → E)).map (fun A l l' => A (e l) (e l')) = Λ n) :
+    (∀ᵐ A ∂(Λ' : Measure (T → T → E)), A ∈ K) ∧ ∀ e : T → T, Injective e →
+      (Λ' : Measure (T → T → E)).map (fun A l l' => A (e l) (e l')) = Λ' := by
+  obtain ⟨N, hN⟩ := h.exists_forall_of_atTop
+  obtain ⟨φ, μ, hφ, hμ, h1, h2⟩ := exists_tendsto_exchangeable_arrays hKc (fun n => Λ (n + N))
+    (fun n => (hN _ (by omega)).1) fun n => (hN _ (by omega)).2
+  obtain rfl := tendsto_nhds_unique hμ
+    (hlim.comp ((tendsto_add_atTop_nat N).comp hφ.tendsto_atTop))
+  exact ⟨h1, h2⟩
 
 end Limit
 

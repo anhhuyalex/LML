@@ -63,7 +63,6 @@ theorem measurable_pairFieldSum {u : ℝ → ℝ → ℝ} (hu : Measurable (uncu
 theorem abs_pairFieldSum_le {c D : ℝ} {u : ℝ → ℝ → ℝ} (hu : ∀ x y, |u x y| ≤ D)
     (K : Finset κ) (S : κ → ℝ) :
     |c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)| ≤ |c| / 2 * K.card ^ 2 * D := by
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
   rw [abs_mul, abs_div, abs_two]
   have hsum : |∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)| ≤ K.card ^ 2 * D := by
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_

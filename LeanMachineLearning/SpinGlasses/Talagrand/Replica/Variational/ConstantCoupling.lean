@@ -60,7 +60,7 @@ theorem exp_skReplicaMatLogPartition_const (β h V : ℝ) (hβV : 0 ≤ β * V) 
       Real.exp (-(n * β * V) / 2) * ∫ z : ℝ, Real.exp ((Real.sqrt (β * V) * z + h) *
         ∑ l, ((ε l : ℤ) : ℝ)) ∂(gaussianReal 0 1) := by
     have hsum : ∑ l, ((ε l : ℤ) : ℝ) ^ 2 = n := by
-      simp [units_cast_sq]
+      simp [Int.units_cast_sq]
     rw [sum_const_coupling V (fun l => ((ε l : ℤ) : ℝ)), hsum]
     simp_rw [hz ε]
     rw [integral_const_mul, integral_exp_mul_gaussianReal_zero_one, mul_pow, hsq,

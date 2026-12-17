@@ -306,13 +306,11 @@ theorem eventually_log_integral_exp_laplace_lt (A : (ι → ℝ) → ℝ) (hAm :
     tendsto_const_div_atTop_nhds_zero_nat L
   filter_upwards [hlim.eventually (gt_mem_nhds (show (0 : ℝ) < (a - B) / 4 by linarith)),
     eventually_gt_atTop 0] with N hNL hN
-  have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
   have hI := integral_exp_laplace_le A K hA B hB ht0 ht1 hN
   have hpos : 0 < ∫ x : ι → ℝ, Real.exp (N * A (fun i => x i / Real.sqrt N))
       ∂(Measure.pi fun _ : ι => gaussianReal 0 1) :=
     integral_exp_pos (integrable_exp_laplace A hAm K hA B hB hN)
   have h1t : 0 < 1 - t := by linarith
-  have hsq1 : 0 < Real.sqrt (1 - t) := Real.sqrt_pos.2 h1t
   have hlog : Real.log (∫ x : ι → ℝ, Real.exp (N * A (fun i => x i / Real.sqrt N))
       ∂(Measure.pi fun _ : ι => gaussianReal 0 1)) ≤
       N * (t * B + (1 - t) * K) + (L + N * (d * ((1 - t) * K ^ 2 / 2))) := by
@@ -398,15 +396,11 @@ theorem eventually_lt_log_integral_exp_laplace (A : (ι → ℝ) → ℝ) (hAm :
     tendsto_const_div_atTop_nhds_zero_nat _
   filter_upwards [hlim.eventually (lt_mem_nhds (show (-(η / 4) : ℝ) < 0 by linarith)),
     eventually_gt_atTop 0] with N hNL hN
-  have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
   have hsN : 1 ≤ Real.sqrt N := by
     rw [show (1 : ℝ) = Real.sqrt 1 by simp]
     exact Real.sqrt_le_sqrt (by exact_mod_cast hN)
   have hlow := integral_exp_laplace_ge A hAm K hA B hB gs hδpos
     (ε := η / 4) hcont hN
-  have hpos : 0 < ∫ x : ι → ℝ, Real.exp (N * A (fun i => x i / Real.sqrt N))
-      ∂(Measure.pi fun _ : ι => gaussianReal 0 1) :=
-    integral_exp_pos (integrable_exp_laplace A hAm K hA B hB hN)
   have hbase : 0 < 2 * Real.sqrt N * δ * (Real.sqrt (2 * Real.pi))⁻¹ := by positivity
   have hlog := Real.log_le_log (by positivity) hlow
   rw [Real.log_mul (Real.exp_pos _).ne' (pow_pos hbase _).ne', Real.log_exp, Real.log_pow] at hlog

@@ -148,7 +148,7 @@ theorem sk_cavity_decoupled_odd_part (N : ℕ) (β q h : ℝ)
       ((σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) - q) *
           φ ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) = ∑ j, cw j * G j σ := fun σ => by
-    have he := units_cast_mul_eq_one_or (R := ℝ) (σ 0 (Fin.last N)) (σ 1 (Fin.last N))
+    have he := Int.units_cast_mul_eq_one_or (R := ℝ) (σ 0 (Fin.last N)) (σ 1 (Fin.last N))
     rw [sk_overlap_succ_eq_cavity N (σ 0) (σ 1)]
     have hA : (N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ 0 i.castSucc : ℝ)) ⬝ᵥ
         fun i : Fin N => (σ 1 i.castSucc : ℝ)) +
@@ -269,7 +269,7 @@ theorem sk_overlap_pow_le_two_nu_zero (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.I
   dsimp only at h165
   have hpt1 : ∀ σ : Fin 2 → Fin (N + 1) → ℤˣ,
       |f σ| ^ p ≤ 2 ^ p * Ab σ ^ (2 * k + 2) := fun σ => by
-    have hxq := abs_units_cast_mul_sub_le_two (σ 0 (Fin.last N)) (σ 1 (Fin.last N)) hq
+    have hxq := Int.abs_units_cast_mul_sub_le_two (σ 0 (Fin.last N)) (σ 1 (Fin.last N)) hq
     have e1 : (|Ab σ| ^ (2 * k + 1)) ^ p = Ab σ ^ (2 * k + 2) := by
       rw [← Real.rpow_natCast, ← Real.rpow_mul (abs_nonneg _)]
       have : ((2 * k + 1 : ℕ) : ℝ) * p = r := by

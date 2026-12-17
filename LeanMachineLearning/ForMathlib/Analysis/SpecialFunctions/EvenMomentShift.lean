@@ -22,7 +22,6 @@ theorem positive_linear_even_moment_add_le {α : Type*} (E : (α → ℝ) →ₗ
     (hδ : |δ| ≤ L / s) :
     E (fun x => (f x + δ) ^ (2 * k)) ≤
       (2 : ℝ) ^ (2 * k - 1) * (C + L ^ (2 * k)) / s ^ k := by
-  have hs0 : 0 < s := by linarith
   have hδpow : δ ^ (2 * k) ≤ L ^ (2 * k) / s ^ k := by
     have h := pow_le_pow_left₀ (abs_nonneg δ) hδ (2 * k)
     rw [← abs_pow, abs_of_nonneg (Even.pow_nonneg (even_two_mul k) δ), div_pow] at h

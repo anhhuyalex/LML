@@ -73,8 +73,6 @@ theorem integral_norm_trace_resolvent_add_inv_le [Nonempty ι] (hz : 0 < z.im)
     fun x => Matrix.of fun i j => ((σ * x s(i, j) : ℝ) : ℂ) with hW
   change ∫ x, ‖(N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace +
       (z + (N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace)⁻¹‖ ∂(Measure.pi ν) ≤ _
-  have hWh : ∀ x, (W x).IsHermitian := fun x =>
-    isHermitian_of_sym2 (fun e => ((σ * x e : ℝ) : ℂ)) fun _ => conj_ofReal _
   set S : (Sym2 ι → ℝ) → ℂ := fun x => (N : ℂ)⁻¹ * ((W x - z • 1)⁻¹).trace with hS
   set D : ι → (Sym2 ι → ℝ) → ℂ := fun k x => (W x - z • 1)⁻¹ k k - (-z - S x)⁻¹ with hD
   -- each row satisfies the estimate

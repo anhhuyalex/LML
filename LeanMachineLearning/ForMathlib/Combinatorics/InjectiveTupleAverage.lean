@@ -70,11 +70,9 @@ theorem norm_inv_pow_smul_sum_sub_le {S ι E : Type*} [Fintype S] [DecidableEq S
     rw [hsum, hB, hA1, h0]
     simp
   · have hNpos : 0 < N := lt_of_lt_of_le hn0 hn
-    have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hNpos
     have hBle : (B.card : ℝ) ≤ n * (n - 1) * (N : ℝ) ^ (n - 1) := by
       have := Finset.pow_sub_descFactorial_le N n hn
       linarith
-    have hNpow : (0 : ℝ) < (N : ℝ) ^ n := by positivity
     have key : ((N : ℝ)⁻¹) ^ n • ∑ u, f u - c =
         ((N : ℝ)⁻¹) ^ n • ∑ u ∈ B, (f u - c) := by
       have h1 : ((N : ℝ)⁻¹) ^ n * (A.card : ℝ) = 1 - ((N : ℝ)⁻¹) ^ n * B.card := by

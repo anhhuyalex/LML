@@ -242,7 +242,6 @@ theorem hasDerivAt_replicaDiff_tilted_of_confining [LinearOrder R] {κ : ℝ} (h
   have : IsProbabilityMeasure ν :=
     isProbabilityMeasure_tilted (integrable_exp_of_confining (μ := μ) hκ
       (he t ht).aestronglyMeasurable (hconf t ht))
-  have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (hhb t ht 0)
   set G : (Option R → E) → ℝ := fun σ => F fun j => σ (some j) with hG
   have hGm : Measurable G := hF.comp (measurable_pi_iff.2 fun j => measurable_pi_apply (some j))
   -- each of the `|R| + 1` terms is a moving replica observable

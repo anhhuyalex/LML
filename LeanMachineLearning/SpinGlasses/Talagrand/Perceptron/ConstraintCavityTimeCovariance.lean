@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDifferentiation
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedSteinRatio
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavitySpecialization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
 
@@ -59,7 +59,6 @@ theorem cavityTimeCoef_dotProduct (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ τ : Perc
         (Fin N ⊕ Unit) ⊕ R → ℝ) =
       (((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ) - if ℓ = ℓ' then 1 else 0) / (2 * (N + 1)) := by
   have hN : (0 : ℝ) < N + 1 := by positivity
-  have hsN : 0 < Real.sqrt (N + 1 : ℕ) := Real.sqrt_pos.2 (by exact_mod_cast Nat.succ_pos N)
   have hst : 0 < Real.sqrt t := Real.sqrt_pos.2 ht.1
   have hs1 : 0 < Real.sqrt (1 - t) := Real.sqrt_pos.2 (sub_pos.2 ht.2)
   have e1 : Real.sqrt (t / (N + 1)) = Real.sqrt t / Real.sqrt (N + 1 : ℕ) := by
@@ -103,7 +102,6 @@ theorem hasDerivAt_cavityTimeCoef (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ : Percept
     HasDerivAt (fun t => Real.sqrt ((1 - t) / (N + 1)))
       (-1 / (2 * Real.sqrt (N + 1 : ℕ) * Real.sqrt (1 - t))) t := by
   have hL : (0 : ℝ) ≤ N + 1 := by positivity
-  have hsN : 0 < Real.sqrt (N + 1 : ℕ) := Real.sqrt_pos.2 (by exact_mod_cast Nat.succ_pos N)
   have hst : 0 < Real.sqrt t := Real.sqrt_pos.2 ht.1
   have hs1 : 0 < Real.sqrt (1 - t) := Real.sqrt_pos.2 (sub_pos.2 ht.2)
   refine ⟨fun i => by simpa [cavityCoef] using hasDerivAt_const t _, ?_, ?_⟩
@@ -127,7 +125,7 @@ theorem cavityTimeCoef_dotProduct_self (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ : Pe
     (Sum.elim (cavityCoef N t σ) (Pi.single ℓ (Real.sqrt ((1 - t) / (N + 1)))) :
         (Fin N ⊕ Unit) ⊕ R → ℝ) = 0 := by
   rw [cavityTimeCoef_dotProduct ht]
-  simp [← sq, units_cast_sq]
+  simp [← sq, Int.units_cast_sq]
 
 /-- **(2.60), distinct replicas:** `E S'^ℓ S^{ℓ'} = ε_σ ε_τ / (2 (N + 1))` for `ℓ ≠ ℓ'`. -/
 theorem cavityTimeCoef_dotProduct_of_ne (ht : t ∈ Set.Ioo (0 : ℝ) 1) (σ τ : PerceptronSpin N)
@@ -399,7 +397,6 @@ private lemma integrable_integral_pi_last_split_of_bound
         ∂(Measure.pi fun _ : J => ((μ₀ p.1).prod γ_aux).tilted (fun x => u (S p.2 x))))
       (P₀.prod γ_sh) := by
   intro P₀ γ_sh γ_aux μ₀ α_sh α_aux S
-  have hP₀ : IsProbabilityMeasure P₀ := by dsimp [P₀]; rw [smartPathDisorder_eq]; infer_instance
   have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure (μ₀ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy (μ := smartPathBase N M) hu hD ω t
   have hS : Measurable fun p : (Fin N ⊕ Unit → ℝ) × (SmartPathState N M × (Unit → ℝ)) =>
@@ -630,7 +627,6 @@ private lemma integrable_integral_pi_last_split_deriv
   let ν (p : Ω × W) := ((μ₀ p.1).prod γ_aux).tilted (fun x => u (S p.2 x))
   let G_lhs (p : Ω × W) (σ : J → T) : ℝ :=
     f p.1 (fun r => (σ r).1) * Wt p.2 (σ ℓ) * deriv u (S p.2 (σ ℓ))
-  have hP₀ : IsProbabilityMeasure P₀ := by dsimp [P₀]; rw [smartPathDisorder_eq]; infer_instance
   have hμ₀ (ω₀ : Ω) : IsProbabilityMeasure (μ₀ ω₀) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy (μ := smartPathBase N M)
       hu.measurable (fun x => hu.le x) ω₀ t
@@ -660,7 +656,6 @@ private lemma integrable_integral_pi_last_split_deriv
   have hm_ae : AEStronglyMeasurable J_lhs (P₀.prod γ_sh) := hm.aestronglyMeasurable
   let c1 : ℝ := 1 / (2 * Real.sqrt (N + 1 : ℕ) * Real.sqrt t)
   let c2 : ℝ := 1 / (2 * Real.sqrt (N + 1 : ℕ) * Real.sqrt (1 - t))
-  have hc1 : 0 ≤ c1 := by dsimp only [c1]; positivity
   have hc2 : 0 ≤ c2 := by dsimp only [c2]; positivity
   have hw_int : Integrable (fun w : W => |w (Sum.inr ())|) γ_sh :=
     (integrable_comp_eval (μ := fun _ : Fin N ⊕ Unit => gaussianReal 0 1)
@@ -692,7 +687,7 @@ private lemma integrable_integral_pi_last_split_deriv
       simp [Wt, W_sh, W_aux, dotProduct]
     rw [heq]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_mul, abs_div, abs_units_cast_eq_one]
+    · rw [abs_mul, abs_div, Int.abs_units_cast_eq_one]
       exact le_of_eq (by simp [c1, abs_of_pos (Real.sqrt_pos.2 ht.1)])
     · rw [abs_mul, abs_div, abs_neg, abs_one]
       exact le_of_eq (by simp [c2, abs_of_pos (Real.sqrt_pos.2 (sub_pos.2 ht.2))])
@@ -809,9 +804,6 @@ theorem integral_smartPathFieldDeriv_mul_deriv_last
   let S (w : W) (q : T) : ℝ := α_sh q.1.1 ⬝ᵥ w + α_aux ⬝ᵥ q.2
   let Wt (w : W) (q : T) : ℝ := W_sh q.1.1 ⬝ᵥ w + W_aux ⬝ᵥ q.2
   let ν (p : Ω × W) := ((μ₀ p.1).prod γ_aux).tilted (fun x => u (S p.2 x))
-  have hμ₀ (ω₀ : Ω) : IsProbabilityMeasure (μ₀ ω₀) :=
-    isProbabilityMeasure_tilted_perceptron_smart_path_energy (μ := smartPathBase N M)
-      hu.measurable (fun x => hu.le x) ω₀ t
   have hfi (ω₀ : Ω) : Integrable (f ω₀) (Measure.pi fun _ : J => μ₀ ω₀) :=
     Integrable.of_bound (hf.comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable
       C_f (ae_of_all _ fun a => by simpa using hfb ω₀ a)
@@ -890,8 +882,8 @@ theorem integral_smartPathFieldDeriv_mul_deriv_last
     integrable_integral_pi_last_split_of_bound t v hu.measurable (fun x => hu.le x) (hGm_off j)
       (K := |C_f| * |D| ^ 2) fun p σ => by
         dsimp only [G_off]
-        rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
-          mul_one, mul_one, sq, mul_assoc]
+        rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one,
+          Int.abs_units_cast_eq_one, mul_one, mul_one, sq, mul_assoc]
         exact mul_le_mul ((hfb _ _).trans (le_abs_self _))
           (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
             ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -902,8 +894,8 @@ theorem integral_smartPathFieldDeriv_mul_deriv_last
     integrable_integral_pi_last_split_of_bound t v hu.measurable (fun x => hu.le x) hGm_fresh
       (K := |C_f| * |D| ^ 2) fun p σ => by
         dsimp only [G_fresh]
-        rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
-          mul_one, mul_one, sq, mul_assoc]
+        rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one,
+          Int.abs_units_cast_eq_one, mul_one, mul_one, sq, mul_assoc]
         exact mul_le_mul ((hfb _ _).trans (le_abs_self _))
           (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
             ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -1176,7 +1168,6 @@ theorem smartPath_one_step_recovery_last
     simp only [U, smartPathPotentialKernel_eq]; ring
   have hμ_prob (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
-  have hP_prob : IsProbabilityMeasure P := by dsimp [P]; rw [smartPathDisorder_eq]; infer_instance
   let e₂ : R → Option (Option R) := fun r => some (some r)
   have he₂ : Function.Injective e₂ := (Option.some_injective _).comp (Option.some_injective _)
   let e₁ : Option R → Option (Option R) := some
@@ -1206,7 +1197,7 @@ theorem smartPath_one_step_recovery_last
       (τ : Option (Option R) → SmartPathState N (M + 1)) : |Φ i j ω τ| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [Φ, U]
     rw [smartPathPotentialKernel_eq, abs_mul, abs_mul, abs_mul, abs_mul,
-      abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul, one_mul, sq]
+      Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
         ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))

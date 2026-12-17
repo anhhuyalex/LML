@@ -163,7 +163,6 @@ theorem tanh_mul_add_eq_of_isMaxOn {β h t : ℝ} (hβ : 0 ≤ β) (ht : t ∈ I
   have hval : β * t ^ 2 / 2 + h * t + Real.binEntropy ((1 + t) / 2) =
       Real.log 2 + (Real.log (Real.cosh (β * t + h)) - β * t ^ 2 / 2) := by
     have := hle t
-    have h0 : β * (t - t) ^ 2 / 2 = 0 := by ring
     linarith
   refine ⟨(eq_tanh_of_isMaxOn_sq_add_binEntropy ht hmax).symm, hval, isMaxOn_iff.2 fun s _ => ?_⟩
   · have := (hle s).trans (hmax (hmem s))

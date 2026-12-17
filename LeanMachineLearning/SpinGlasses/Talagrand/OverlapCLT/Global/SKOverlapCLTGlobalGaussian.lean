@@ -46,7 +46,6 @@ theorem sk_global_variance_coefficient_bounds {β : ℝ} (hβ : 4 * β ^ 2 < 1) 
   have hpair := one_sub_mul_div_bounds (sq_nonneg β)
     (show β ^ 2 ≤ (1 / 4 : ℝ) by linarith) hα (by norm_num : (1 / 4 : ℝ) < 1)
   norm_num only at hpair
-  have hDα := hpair.1
   have hA := hpair.2
   have hqq : |qh - q ^ 2| ≤ 2 := by
     rw [abs_le]
@@ -230,11 +229,7 @@ theorem sk_T_global_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
             gaussianReal 0 1)) := by
       by_cases h1 : s.card = 1
       · simp [h1]
-      · have hne : ((s.erase p)).Nonempty := by
-          rw [← Finset.card_pos, Finset.card_erase_of_mem hps]
-          have := Finset.card_pos.mpr (⟨p, hps⟩ : s.Nonempty)
-          omega
-        have hup : u ∈ s.erase p := href (by
+      · have hup : u ∈ s.erase p := href (by
           rw [← Finset.card_pos, Finset.card_erase_of_mem hps]
           have := Finset.card_pos.mpr (⟨p, hps⟩ : s.Nonempty)
           omega)

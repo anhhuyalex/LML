@@ -784,7 +784,6 @@ theorem exists_integral_exp_sq_norm_shcherbinaTirozziAuxCavity_le_exp
     dsimp only [p_exp]
     rw [hK₁_eq, div_le_one (by positivity)]
     have h1 : (1 : ℝ) ≤ (K₀ + 1) * (R + 1) := by nlinarith
-    have h2 : κ₀ ≤ κ := hκ
     have h3 : (8 * (K₀ + 1) * (R + 1) / κ₀) * κ ≥ 8 * (K₀ + 1) * (R + 1) := by
       rw [div_mul_eq_mul_div, ge_iff_le, le_div_iff₀ hκ₀]
       nlinarith
@@ -1145,8 +1144,6 @@ theorem exists_shcherbinaTirozziAuxCavity_overlap_tails_and_moments
   have hQ : 0 ≤ Q := hq0.trans (hqρ.trans hρQ)
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
-  have hq_t : 0 ≤ (1 - t) * ((r : ℝ) - rBar) :=
-    mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have ha : K₁⁻¹ < κ :=
     inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK₁_ge₀
   have hstate := shcherbinaTirozziAuxCavity_state_properties (R_rep := R_rep) (N := N) (M := M)

@@ -343,10 +343,6 @@ theorem exists_integrable_and_abs_le_integral_pi_tilted_prod_gaussianReal
       (μ := μ.prod (volume : Measure ℝ)) he_joint hGm
   set P₀ : ℝ := 1 + C₀ + B₀ + c₀ + |u 0| + |D₁| * |c_A| + 1 / 2
   set P₁ : ℝ := C₁ + |D₁| * s_A
-  have hP₀ : 1 ≤ P₀ := by
-    dsimp only [P₀]
-    linarith [abs_nonneg (u 0), mul_nonneg (abs_nonneg D₁) (abs_nonneg c_A)]
-  have hP₁ : 0 ≤ P₁ := by positivity
   set deg : ℕ := m * Fintype.card ι + 1
   have hdom : Integrable (fun w : K → ℝ => A_m ^ Fintype.card ι *
       (P₀ + P₁ * ∑ k, |w k|) ^ deg) γ_sh :=

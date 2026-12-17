@@ -314,7 +314,6 @@ theorem exists_shcherbinaTirozzi_physical_parameter_bounds (κ₀ h₀ D : ℝ) 
       exact mul_le_mul_of_nonneg_left h1 (by positivity)
     refine (integral_mono hρ_int ((hrad.1.const_mul K).const_mul _) hpt).trans ?_
     rw [integral_const_mul, integral_const_mul]
-    have hpos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
     calc ((N : ℝ) + 1)⁻¹ * (K * ∫ d, (((N : ℝ) + 1) +
             Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2) ∂P)
         ≤ ((N : ℝ) + 1)⁻¹ * (K * (40 * ((N : ℝ) + 1))) :=

@@ -78,7 +78,6 @@ theorem exists_hasDerivAt_integral_abs_le_cavityRatio {Ω₀ : Type*} [Measurabl
             ∂(Measure.pi fun _ : R => Measure.count.tilted
               (fun a => Real.log (w ω a) + Real.log (ψ t (Y t ξ a))))
             ∂(Measure.pi fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1) ∂P₀)) := by
-  have hq0 : 0 ≤ q := hq.1
   obtain ⟨ψ₁s, hψ₁s⟩ : ∃ ψ₁s : ℝ → ℝ → ℝ, ∀ s x, ψ₁s s x = ∫ η, deriv (fun x => Real.exp (u x))
       (x + η.1 * (Real.cos s * a₀) + η.2 * (Real.sin s * Real.sqrt (1 - q)))
       ∂((gaussianReal 0 1).prod (gaussianReal 0 1)) := ⟨_, fun _ _ => rfl⟩

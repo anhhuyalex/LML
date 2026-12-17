@@ -298,7 +298,7 @@ theorem smartPathFieldKernel_pairFieldPartial {N M : ℕ} (c : ℝ) (w : ℝ →
 theorem abs_pairTripleKernel_le {N M : ℕ} {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x y, |w x y| ≤ D)
     (t : ℝ) (ω : SmartPathDisorder N M) (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) :
     |pairTripleKernel w t ω k₁ k₂ k₃ x y| ≤ D ^ 2 := by
-  rw [pairTripleKernel_def, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+  rw [pairTripleKernel_def, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
     one_mul, one_mul, abs_mul, sq]
   exact mul_le_mul (hw _ _) (hw _ _) (abs_nonneg _) ((abs_nonneg _).trans (hw 0 0))
 
@@ -451,9 +451,7 @@ theorem gronwall_exponent_pairFieldEnergy_le {N M : ℕ} {D : ℝ} (n : ℝ)
   rw [hK]
   have h1t : 1 - t ≤ 1 := by linarith [ht.1]
   have h0t : 0 ≤ 1 - t := by linarith [ht.2]
-  have hR : 0 ≤ n ^ 2 := by positivity
   have hsum : D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v ≤ 2 := by linarith
-  have hsum0 : 0 ≤ D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v := by positivity
   calc 2 * n ^ 2 * (D ^ 2 * ((M : ℝ) / ((N : ℝ) + 1)) ^ 3 + v) * (1 - t)
       ≤ 2 * n ^ 2 * 2 * 1 := by gcongr
     _ = 4 * n ^ 2 := by ring

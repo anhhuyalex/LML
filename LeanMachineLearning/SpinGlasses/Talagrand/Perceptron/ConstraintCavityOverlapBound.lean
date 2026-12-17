@@ -516,8 +516,6 @@ theorem exists_hasDerivAt_cavity_rotation_abs_le_holder
       hu.measurable (fun x => hu.le x) ω t
   have : ∀ p, IsProbabilityMeasure (ν p) := fun p =>
     isProbabilityMeasure_tilted_of_ae_le (hV p).aemeasurable (ae_of_all _ fun _ => hu.le _)
-  have hP₀ : IsProbabilityMeasure P₀ := by
-    dsimp [P₀]; rw [smartPathDisorder_eq]; infer_instance
   obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_rpow P₀
     (μ := smartPathBase N M) (measurable_smartPathEnergy hu.measurable t) hf hp.lt.le hfp hfp₁
   obtain ⟨hFI, hF₁⟩ :=

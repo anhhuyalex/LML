@@ -309,7 +309,6 @@ theorem exists_const_measureReal_not_maurey_closedBall_sqrt_le :
   set r : ℝ := m / (L * Real.sqrt β)
   set B : Set (EuclideanSpace ℝ κ) :=
     Metric.closedBall (m • EuclideanSpace.single k₀ (1 : ℝ)) r
-  have hβ0 : 0 < β := zero_lt_one.trans hβ
   have hrpos : 0 < r := by positivity
   have hBmeas : MeasurableSet B := Metric.isClosed_closedBall.measurableSet
   have hBvol : volume B ≠ 0 := (Metric.measure_closedBall_pos volume _ hrpos).ne'

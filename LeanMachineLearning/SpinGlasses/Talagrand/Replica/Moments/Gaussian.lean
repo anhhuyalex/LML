@@ -105,7 +105,7 @@ theorem integral_exp_sum_skGibbsEnergy_replicas {N : ℕ} (hN : 0 < N) (n : ℕ)
       _ = _ := by rw [this]; field_simp
   rw [hsq]
   have h397 := sum_finPairs_sq_replicas n N (fun l i => ((σ l i : ℤ) : ℝ))
-    (fun l i => units_cast_sq _)
+    (fun l i => Int.units_cast_sq _)
   rw [h397, ← Real.exp_add]
   congr 1
   field_simp
@@ -150,7 +150,6 @@ theorem integral_exp_replica_log_partition {N : ℕ} (hN : 0 < N) (n : ℕ) (β 
           ∑ q : FinPairs n, (∑ i, ((σ q.val.1 i : ℤ) : ℝ) * ((σ q.val.2 i : ℤ) : ℝ)) ^ 2 +
           h * ∑ l, ∑ i, ((σ l i : ℤ) : ℝ)) := by
   have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
-  have hsN : 0 < Real.sqrt N := Real.sqrt_pos.2 hNpos
   have hpow (x : FinPairs n → ℝ) : Real.exp (N * skReplicaLogPartition n β h
       (fun p => x p / Real.sqrt N)) = ∑ ρ : Fin N → Fin n → ℤˣ, Real.exp (h * ∑ i, ∑ l,
         ((ρ i l : ℤ) : ℝ)) * Real.exp (∑ q : FinPairs n, ((Real.sqrt N)⁻¹ * β *

@@ -21,7 +21,6 @@ overlap variance `ν((R₁₂ - q)²)` in Talagrand, *Spin Glasses* Vol. I, (5.8
 theorem quad_le_of_sqrt_error {x c₀ K a m : ℝ} (hx : 0 ≤ x) (hm : 0 < m) (ha : a ≤ 1 / 2)
     (h : x ≤ c₀ / m + K / √m * √x + a * x) :
     x ≤ 4 * (c₀ + K ^ 2) / m := by
-  have hsm : 0 < √m := Real.sqrt_pos.2 hm
   have hsq : √m ^ 2 = m := Real.sq_sqrt hm.le
   have hx2 : √x ^ 2 = x := Real.sq_sqrt hx
   have key : K / √m * √x ≤ x / 4 + K ^ 2 / m := by

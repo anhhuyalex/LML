@@ -130,7 +130,6 @@ theorem sk_coupled_derivative_separation (β h q qhat : ℝ) (hh : h ≠ 0)
     (Nat.le_succ N)
   have hN₃' : N₃ ≤ N + 1 := (le_trans (le_trans (le_max_right _ _) (le_max_right _ _)) hN).trans
     (Nat.le_succ N)
-  have hMpos : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := Nat.cast_pos.2 (Nat.succ_pos N)
   have h₁ : 16 * ((N + 1 : ℕ) : ℝ) * Real.exp (-(lam ^ 2 * δ' ^ 2 / (2048 * β ^ 2)) *
       ((N + 1 : ℕ) : ℝ)) < δ' := by
     have := hN₂ (N + 1) hN₂'

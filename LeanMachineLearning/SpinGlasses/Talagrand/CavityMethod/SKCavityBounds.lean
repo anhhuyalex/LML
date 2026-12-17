@@ -32,8 +32,8 @@ theorem abs_sk_cavity_covariance_le (N : ℕ) (β q : ℝ)
       (q - (N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (b i.castSucc : ℝ)))| ≤ 2 * β ^ 2 := by
-  have ha : |(a (Fin.last N) : ℝ)| = 1 := abs_units_cast_eq_one (a (Fin.last N))
-  have hb : |(b (Fin.last N) : ℝ)| = 1 := abs_units_cast_eq_one (b (Fin.last N))
+  have ha : |(a (Fin.last N) : ℝ)| = 1 := Int.abs_units_cast_eq_one (a (Fin.last N))
+  have hb : |(b (Fin.last N) : ℝ)| = 1 := Int.abs_units_cast_eq_one (b (Fin.last N))
   have hqabs : |q| ≤ 1 := by simpa [abs_of_nonneg hq.1] using hq.2
   have hdiff : |q - (N + 1 : ℝ)⁻¹ *
       ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
@@ -49,73 +49,6 @@ theorem abs_sk_cavity_covariance_le (N : ℕ) (β q : ℝ)
   rw [abs_mul, abs_mul, abs_mul, abs_pow, ha, hb, mul_one, mul_one]
   simpa only [abs_abs, sq_abs] using
     (mul_le_mul_of_nonneg_left hdiff (sq_nonneg β)).trans_eq (mul_comm _ _)
-
-/-- Uniform bound on the complete four-term replica covariance combination.
-This is the domination needed after conditioning on the old-pair disorder;
-it works for any finite replica type and any uniformly bounded kernel. -/
-theorem abs_replica_covariance_combination_le {R α : Type*} [Fintype R]
-    (U : α → α → ℝ) (C : ℝ)
-    (hU : ∀ a b, |U a b| ≤ C) (τ : Option (Option R) → α) :
-    |(∑ r : R, ∑ r' : R, U (τ (some (some r))) (τ (some (some r')))) -
-        2 * (Fintype.card R : ℝ) *
-          (∑ r : R, U (τ (some (some r))) (τ (some none))) -
-        (Fintype.card R : ℝ) * U (τ (some none)) (τ (some none)) +
-        (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) *
-          U (τ (some none)) (τ none)| ≤
-      2 * (Fintype.card R : ℝ) * (2 * (Fintype.card R : ℝ) + 1) * C := by
-  let n : ℝ := Fintype.card R
-  have hn : 0 ≤ n := Nat.cast_nonneg _
-  have hsum : ∀ r : R,
-      |∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| ≤ n * C := by
-    intro r
-    calc
-      _ ≤ ∑ r' : R, |U (τ (some (some r))) (τ (some (some r')))| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _r' : R, C := Finset.sum_le_sum fun r' _ => hU _ _
-      _ = n * C := by simp [n]
-  have hdouble :
-      |∑ r : R, ∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| ≤
-        n * (n * C) := by
-    calc
-      _ ≤ ∑ r : R, |∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _r : R, n * C := Finset.sum_le_sum fun r _ => hsum r
-      _ = n * (n * C) := by simp [n]
-  have hsingle : |∑ r : R, U (τ (some (some r))) (τ (some none))| ≤ n * C := by
-    calc
-      _ ≤ ∑ r : R, |U (τ (some (some r))) (τ (some none))| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _r : R, C := Finset.sum_le_sum fun r _ => hU _ _
-      _ = n * C := by simp [n]
-  calc
-    _ ≤ |∑ r : R, ∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| +
-        |2 * n * ∑ r : R, U (τ (some (some r))) (τ (some none))| +
-        |n * U (τ (some none)) (τ (some none))| +
-        |n * (n + 1) * U (τ (some none)) (τ none)| := by
-          have h1 := abs_add_le
-            ((∑ r : R, ∑ r' : R,
-                U (τ (some (some r))) (τ (some (some r')))) -
-              2 * n * ∑ r : R, U (τ (some (some r))) (τ (some none)) -
-              n * U (τ (some none)) (τ (some none)))
-            (n * (n + 1) * U (τ (some none)) (τ none))
-          have h2 := abs_sub
-            ((∑ r : R, ∑ r' : R,
-                U (τ (some (some r))) (τ (some (some r')))) -
-              2 * n * ∑ r : R, U (τ (some (some r))) (τ (some none)))
-            (n * U (τ (some none)) (τ (some none)))
-          have h3 := abs_sub
-            (∑ r : R, ∑ r' : R, U (τ (some (some r))) (τ (some (some r'))))
-            (2 * n * ∑ r : R, U (τ (some (some r))) (τ (some none)))
-          dsimp [n] at h1 h2 h3 ⊢
-          linarith
-    _ ≤ n * (n * C) + (2 * n) * (n * C) + n * C + (n * (n + 1)) * C := by
-          simp only [abs_mul, abs_of_nonneg hn,
-            abs_of_nonneg (by positivity : (0 : ℝ) ≤ 2 * n),
-            abs_of_nonneg (by positivity : (0 : ℝ) ≤ n + 1)]
-          gcongr
-          · exact hU _ _
-          · exact hU _ _
-    _ = _ := by dsimp [n]; ring
 
 /-- The number of strictly ordered pairs of replicas is `n.choose 2`. -/
 theorem card_filter_lt_fin_prod (n : ℕ) :
@@ -197,7 +130,7 @@ theorem sk_cavity_covariance_diagonal (N : ℕ) (β q : ℝ)
           fun i : Fin N => (a i.castSucc : ℝ))) =
     β ^ 2 * (q - (N : ℝ) / (N + 1 : ℝ)) := by
   rw [sk_cavity_self_overlap]
-  have hs : (a (Fin.last N) : ℝ) ^ 2 = 1 := units_cast_sq _
+  have hs : (a (Fin.last N) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
   calc
     _ = β ^ 2 * (a (Fin.last N) : ℝ) ^ 2 *
         (q - (N : ℝ) / (N + 1 : ℝ)) := by ring
@@ -250,8 +183,8 @@ theorem sk_cavity_kernel_full_eq (N : ℕ) (β q : ℝ) (a b : Fin (N + 1) → �
       ((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
         fun i : Fin N => (b i.castSucc : ℝ)) - q) + β ^ 2 / (N + 1 : ℝ) := by
   rw [sk_overlap_succ_eq_cavity]
-  have ha : (a (Fin.last N) : ℝ) ^ 2 = 1 := units_cast_sq _
-  have hb : (b (Fin.last N) : ℝ) ^ 2 = 1 := units_cast_sq _
+  have ha : (a (Fin.last N) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+  have hb : (b (Fin.last N) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
   have : β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       ((N + 1 : ℝ)⁻¹ * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ)) =
       β ^ 2 / (N + 1 : ℝ) := by
@@ -267,8 +200,8 @@ theorem abs_sk_cavity_kernel_full (N : ℕ) (β q : ℝ) (a b : Fin (N + 1) → 
         fun i : Fin (N + 1) => (b i : ℝ)) - q)| =
     β ^ 2 * |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (b i : ℝ)) - q| := by
-  rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), abs_units_cast_eq_one,
-    abs_units_cast_eq_one]
+  rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), Int.abs_units_cast_eq_one,
+    Int.abs_units_cast_eq_one]
   ring
 
 end SpinGlasses

@@ -26,6 +26,8 @@ continuous extension to all laws on `[0, 1]`.
 ## Main declarations
 
 * `SpinGlasses.exists_continuousMap_eq_parisiFunctional`: the functional `Φ`.
+* `SpinGlasses.exists_tendsto_cascade_overlapLaw`: every law of overlap arrays with the
+  Ghirlanda–Guerra identities is a limit of the laws of cascades.
 * `SpinGlasses.parisiInfimum`: the infimum of the Parisi functional.
 * `SpinGlasses.parisiInfimum_le`: the lower bound for `Φ`.
 * `SpinGlasses.apply_eq_of_map_apply_zero_one_eq`: the value of the continuous extension.
@@ -209,6 +211,42 @@ theorem exists_isGhirlandaGuerraOverlapLaw_map_eq_sum_dirac (hζ0 : ∀ p < r, 0
     isGhirlandaGuerraOverlapLaw_cascade hζ0 hζ1 hmono (q := fun p : Fin (r + 1) => q p)
       (fun a b h => hq (Fin.is_le a) (Fin.is_le b) h) hq0 HasLaw.id G.measurable hG rfl⟩
 
+/-- **Approximation by Ruelle cascades.** Every law of overlap arrays with the Ghirlanda–Guerra
+identities is a limit of the laws of the overlap arrays of Ruelle cascades. -/
+theorem exists_tendsto_cascade_overlapLaw {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) :
+    ∃ Γ' : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ), Tendsto Γ' atTop (𝓝 Γ) ∧
+      ∀ n, IsGhirlandaGuerraOverlapLaw 1 (Γ' n : Measure (ℕ → ℕ → ℝ)) ∧
+        ∃ (r : ℕ) (ζ q : ℕ → ℝ), (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧
+          StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧ q 0 = 0 ∧ q r = 1 ∧
+          ((Γ' n : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) =
+            Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
+              ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+                Measure.dirac (q p)) := by
+  obtain ⟨ν, hν, h⟩ := exists_tendsto_sum_dirac_parameters (q := 1) (μ := Γ.map fun R => R 0 1)
+    ((ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).2
+      hΓ.ae_apply_zero_one_mem_Icc)
+  choose r ζ p hζ0 hζ1 hmono hp hp0 hp1 hνp using h
+  let q : ∀ n, ℕ → ℝ := fun n i => if h : i < r n + 1 then p n ⟨i, h⟩ else 1
+  have hqp : ∀ n (i : Fin (r n + 1)), q n i = p n i := fun n i => dite_eq_left i.isLt
+  have hq : ∀ n, StrictMonoOn (q n) (Iic (r n)) := fun n a ha b hb hab => by
+    simp only [q, dite_eq_left (Nat.lt_succ_of_le (mem_Iic.1 ha)),
+      dite_eq_left (Nat.lt_succ_of_le (mem_Iic.1 hb))]
+    exact hp n hab
+  have hq0 : ∀ n, q n 0 = 0 := fun n => (hqp n 0).trans (hp0 n)
+  have hqr : ∀ n, q n (r n) = 1 := fun n => (hqp n (Fin.last _)).trans (hp1 n)
+  choose Γ' hΓ' h01 using fun n => exists_isGhirlandaGuerraOverlapLaw_map_eq_sum_dirac
+    (hζ0 n) (hζ1 n) (hmono n) (hq n).monotoneOn (hq0 n)
+  simp only [hqr] at hΓ'
+  have hΓν : ∀ n, (Γ' n).map (fun R => R 0 1) = ν n := fun n =>
+    ProbabilityMeasure.toMeasure_injective ((h01 n).trans (by simp only [hqp, hνp]))
+  obtain ⟨Γ₀, h1, h2, h3⟩ := exists_tendsto_of_tendsto_map_apply_zero_one hΓ'
+    (by simpa only [hΓν] using hν)
+  have h0 : Γ₀ = Γ := ProbabilityMeasure.toMeasure_injective
+    (h1.eq_of_map_apply_zero_one_eq hΓ (congrArg ProbabilityMeasure.toMeasure h3))
+  exact ⟨Γ', h0 ▸ h2, fun n => ⟨hΓ' n, r n, ζ n, q n, hζ0 n, hζ1 n, hmono n, hq n, hq0 n, hqr n,
+    h01 n⟩⟩
+
 /-- **The infimum of the Parisi functional** (Panchenko, Eq. (3.12)) over all discrete order
 parameters: the numbers `0 < ζ 0 < … < ζ (r - 1) < 1` and `0 = q 0 < … < q r = 1`, for all `r`. -/
 noncomputable def parisiInfimum (ξ' θ : ℝ → ℝ) : ℝ :=
@@ -243,52 +281,16 @@ theorem bddBelow_parisiFunctional : BddBelow {x | ∃ (r : ℕ) (ζ q : ℕ → 
   rw [hqr] at hΓ
   exact ⟨Γ, hΓ, hΦ hζ0 hζ1 hmono hq.monotoneOn hq0 hqr Γ hΓ h⟩
 
-/-- Every law of overlap arrays with the Ghirlanda–Guerra identities is a limit of the laws of
-overlap arrays of Ruelle cascades, and the values of `Φ` on these laws are values of the Parisi
-functional. -/
-theorem exists_tendsto_parisiFunctional {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
-    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) :
-    ∃ Γ' : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ), Tendsto Γ' atTop (𝓝 Γ) ∧
-      ∀ n, IsGhirlandaGuerraOverlapLaw 1 (Γ' n : Measure (ℕ → ℕ → ℝ)) ∧
-        ∃ (r : ℕ) (ζ q : ℕ → ℝ), (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧
-          StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧ q 0 = 0 ∧ q r = 1 ∧
-          ((Γ' n : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) =
-            Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
-              ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
-                Measure.dirac (q p)) ∧ Φ (Γ' n) = parisiFunctional Cz Cy r ζ q := by
-  obtain ⟨ν, hν, h⟩ := exists_tendsto_sum_dirac_parameters (q := 1) (μ := Γ.map fun R => R 0 1)
-    ((ae_map_iff (Measurable.aemeasurable (by fun_prop)) measurableSet_Icc).2
-      hΓ.ae_apply_zero_one_mem_Icc)
-  choose r ζ p hζ0 hζ1 hmono hp hp0 hp1 hνp using h
-  let q : ∀ n, ℕ → ℝ := fun n i => if h : i < r n + 1 then p n ⟨i, h⟩ else 1
-  have hqp : ∀ n (i : Fin (r n + 1)), q n i = p n i := fun n i => dite_eq_left i.isLt
-  have hq : ∀ n, StrictMonoOn (q n) (Iic (r n)) := fun n a ha b hb hab => by
-    simp only [q, dite_eq_left (Nat.lt_succ_of_le (mem_Iic.1 ha)),
-      dite_eq_left (Nat.lt_succ_of_le (mem_Iic.1 hb))]
-    exact hp n hab
-  have hq0 : ∀ n, q n 0 = 0 := fun n => (hqp n 0).trans (hp0 n)
-  have hqr : ∀ n, q n (r n) = 1 := fun n => (hqp n (Fin.last _)).trans (hp1 n)
-  choose Γ' hΓ' h01 using fun n => exists_isGhirlandaGuerraOverlapLaw_map_eq_sum_dirac
-    (hζ0 n) (hζ1 n) (hmono n) (hq n).monotoneOn (hq0 n)
-  simp only [hqr] at hΓ'
-  have hΓν : ∀ n, (Γ' n).map (fun R => R 0 1) = ν n := fun n =>
-    ProbabilityMeasure.toMeasure_injective ((h01 n).trans (by simp only [hqp, hνp]))
-  obtain ⟨Γ₀, h1, h2, h3⟩ := exists_tendsto_of_tendsto_map_apply_zero_one hΓ'
-    (by simpa only [hΓν] using hν)
-  have h0 : Γ₀ = Γ := ProbabilityMeasure.toMeasure_injective
-    (h1.eq_of_map_apply_zero_one_eq hΓ (congrArg ProbabilityMeasure.toMeasure h3))
-  exact ⟨Γ', h0 ▸ h2, fun n => ⟨hΓ' n, r n, ζ n, q n, hζ0 n, hζ1 n, hmono n, hq n, hq0 n, hqr n,
-    h01 n, hΦ (hζ0 n) (hζ1 n) (hmono n) (hq n).monotoneOn (hq0 n) (hqr n) _ (hΓ' n) (h01 n)⟩⟩
-
 /-- The infimum of the Parisi functional is a lower bound for `Φ` on all laws of overlap arrays with
 the Ghirlanda–Guerra identities. -/
 theorem parisiInfimum_le {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
     (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) :
     parisiInfimum Cz Cy ≤ Φ Γ := by
-  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_parisiFunctional hΦ hΓ
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
   refine ge_of_tendsto' ((Φ.continuous.tendsto Γ).comp hΓ') fun n => ?_
-  obtain ⟨-, r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, -, h⟩ := h n
-  exact csInf_le (bddBelow_parisiFunctional hΦ) ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h⟩
+  obtain ⟨hn, r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01⟩ := h n
+  exact csInf_le (bddBelow_parisiFunctional hΦ) ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr,
+    hΦ hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ hn h01⟩
 
 end Extension
 
@@ -323,14 +325,15 @@ theorem apply_eq_of_map_apply_zero_one_eq {Cz Cy : ℝ → ℝ}
   have hΨ' := fun μ => congrArg ProbabilityMeasure.toMeasure (hΨ μ)
   have hΨΓ : Ψ μ = ⟨Γ, hΓ⟩ := Subtype.ext (ProbabilityMeasure.toMeasure_injective
     ((Ψ μ).2.eq_of_map_apply_zero_one_eq hΓ ((hΨ' μ).trans hμ)))
-  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_parisiFunctional hΦ hΓ
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
   have hlim : Tendsto (fun n => Ψ.symm ⟨Γ' n, (h n).1⟩) atTop (𝓝 μ) := by
     rw [← Ψ.symm_apply_apply μ, hΨΓ]
     exact (Ψ.symm.continuous.tendsto _).comp (tendsto_subtype_rng.2 hΓ')
   refine tendsto_nhds_unique ((F.continuous.tendsto μ).comp hlim)
     (((Φ.continuous.tendsto _).comp hΓ').congr fun n => ?_)
-  obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01, hn⟩ := (h n).2
-  exact hn.trans (hF hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ (((hΨ' _).symm.trans (by
+  obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01⟩ := (h n).2
+  exact (hΦ hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ (h n).1 h01).trans
+    (hF hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ (((hΨ' _).symm.trans (by
     rw [Ψ.apply_symm_apply]; rfl)).trans h01)).symm
 
 /-- **Lemma 3.4 (Panchenko): the Parisi functional of a general order parameter.**  The Parisi

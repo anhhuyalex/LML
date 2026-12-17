@@ -113,10 +113,6 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (
     (θ := ε / 16) (by positivity) (by positivity)
   set m : ℝ := |C| * exp (-(R + 1)) with hm
   have hm0 : 0 ≤ m := by positivity
-  have hLm : L * (cJ * (m * (cS * Kt))) ≤ ε / 16 := by
-    calc L * (cJ * (m * (cS * Kt))) = L * (cJ * (|C| * (cS * Kt))) * exp (-(R + 1)) := by
-          rw [hm]; ring
-      _ ≤ ε / 16 := hR
   -- the truncated observables and their approximation by sums of products
   set Ucut : J → (S → ℝ) → ℝ := fun j x => U j x * ∏ s, ContinuousMap.cutoff R (x s) with hUcut
   have hcont : ∀ s, Continuous fun x : S → ℝ => ContinuousMap.cutoff R (x s) := fun s =>
@@ -188,11 +184,7 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (
     (fun a s x => (hDg3 a s x).trans (hDle a s)) hγ₀ P'
   refine ⟨⌈(4 * K' / ε) ^ 4⌉₊ + 1, fun ι _ _ hNι lam hlam => ?_⟩
   have hN : 0 < Fintype.card ι := by omega
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hT := fun i : ι => hKt ι hθm hA hθ0 ν lam hlam i
-  have hGp : ∀ ω : {I : Finset ι // I.card = p} → ℕ × (ℕ → T),
-      IsProbabilityMeasure (dilutedGibbs p θ w ω) := fun ω =>
-    isProbabilityMeasure_dilutedGibbs hθm hθ0 ω
   set P := dilutedDisorder ι p ν lam with hP
   set V₀ : (J → ℝ) → ℝ := fun a => MvPolynomial.eval a PV with hV₀
   have hV₀c : Continuous V₀ := MvPolynomial.continuous_eval PV
@@ -236,7 +228,6 @@ theorem exists_abs_coupledAverage_sub_decoupledAverage_le [Finite J] {p : ℕ} (
         exact_mod_cast (by omega : ⌈(4 * K' / ε) ^ 4⌉₊ ≤ Fintype.card ι)
       linarith
     have hsq : 4 * K' / ε ≤ √(√(Fintype.card ι : ℝ)) := by
-      have h0 : 0 ≤ 4 * K' / ε := by positivity
       have h1 : (4 * K' / ε) ^ 2 ≤ √(Fintype.card ι : ℝ) := by
         refine Real.le_sqrt_of_sq_le ?_
         calc ((4 * K' / ε) ^ 2) ^ 2 = (4 * K' / ε) ^ 4 := by ring

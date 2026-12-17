@@ -183,7 +183,6 @@ theorem exists_skVectorFixedPoint {d : ℕ} (μ : Measure α) [IsProbabilityMeas
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (β : ℝ) (hβ : 18 * β ^ 2 * (d : ℝ) ^ 2 < 1) :
     ∃ x ∈ skVectorFixedPointCone d, skVectorFixedPointMap μ ξ β x = x := by
-  have hd : 0 ≤ (d : ℝ) := Nat.cast_nonneg d
   set κ : ℝ := 18 * β ^ 2 * (d : ℝ) ^ 2 with hκ
   have hκ0 : 0 ≤ κ := by positivity
   set T := skVectorFixedPointMap μ ξ β with hT
@@ -317,7 +316,6 @@ theorem skVectorFixedPoint_unique {d : ℕ} (μ : Measure α) [IsProbabilityMeas
     (hyf : skVectorFixedPointMap μ ξ β y = y) : x = y := by
   have h := skVectorFrobeniusDist_fixedPointMap_le μ ξ hξ hbound β hx hy
   rw [hxf, hyf] at h
-  have hd : 0 ≤ skVectorFrobeniusDist x y := skVectorFrobeniusDist_nonneg x y
   have : skVectorFrobeniusDist x y ≤ 0 := by nlinarith
   exact dist_le_zero.1 ((dist_le_skVectorFrobeniusDist x y).trans this)
 

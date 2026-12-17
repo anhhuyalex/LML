@@ -605,7 +605,6 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_of_split_pair_bound
       |f p.1 p.2| := by simpa only [Real.norm_eq_abs] using hf.norm
   let I₁ : ℝ := ∫ ω, ∫ a : R → SmartPathState N (M + 1),
     |f_ext ω a| ∂(Measure.pi fun _ : R => μ₁ ω) ∂P₁
-  have hI₁_0 : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   have hm1_0 : ∫ p, ∫ a : R → SmartPathState N M × (Fin 2 → ℝ),
       |f p.1 (fun r => (a r).1)| ∂(Measure.pi fun _ : R => ν 0 p) ∂(P₀.prod γ_sh) = I₁ := by
     obtain ⟨_, hF₁⟩ :=
@@ -783,7 +782,6 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_first_moment
   have hD_abs : ∀ x, |u x| ≤ |D| := fun x => (hu.abs_le x).trans (le_abs_self D)
   have hf_abs_m : Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) =>
       |f p.1 p.2| := by simpa only [Real.norm_eq_abs] using hf.norm
-  have hI₁_0 : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   let m : ℝ := 2 * Real.exp (4 * n * |D|) * I₁
   have hm0 : 0 ≤ m := by positivity
   let d_spin (σ τ : PerceptronSpin N) : ℝ :=
@@ -916,7 +914,6 @@ theorem abs_integral_smartPath_deriv_mul_sub_rhat_le_holder
   intro N M r₁ r₂ hr t q ht hq variance u hd hb f hf p₁ p₂ hp P₀ μ₀ P₁ μ₁ f_ext d_spin
     average weighted unweighted I₁ A₀ B₀ hfp hfp₁
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hP₀ : IsProbabilityMeasure P₀ := by dsimp [P₀]; rw [smartPathDisorder_eq]; infer_instance
   have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure (μ₀ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
   obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_rpow P₀

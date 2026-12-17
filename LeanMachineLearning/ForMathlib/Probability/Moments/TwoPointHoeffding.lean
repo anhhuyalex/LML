@@ -36,11 +36,6 @@ theorem cosh_add_mul_sinh_mul_exp_neg_le (q : ℝ) (hq : |q| ≤ 1) (u : ℝ) :
   have hq1 : -1 ≤ q ∧ q ≤ 1 := abs_le.1 hq
   obtain ⟨ν, hν⟩ : ∃ ν : Measure ℝ, ν = ENNReal.ofReal ((1 + q) / 2) • Measure.dirac (1 : ℝ) +
     ENNReal.ofReal ((1 - q) / 2) • Measure.dirac (-1 : ℝ) := ⟨_, rfl⟩
-  have hint : ∀ g : ℝ → ℝ, Integrable g ν := fun g => by
-    rw [hν]
-    refine Integrable.add_measure ?_ ?_
-    · exact (integrable_dirac enorm_lt_top).smul_measure (by simp)
-    · exact (integrable_dirac enorm_lt_top).smul_measure (by simp)
   have hI : ∀ g : ℝ → ℝ, ∫ x, g x ∂ν = (1 + q) / 2 * g 1 + (1 - q) / 2 * g (-1) := fun g => by
     rw [hν, integral_add_measure ((integrable_dirac enorm_lt_top).smul_measure (by simp))
       ((integrable_dirac enorm_lt_top).smul_measure (by simp)), integral_smul_measure,

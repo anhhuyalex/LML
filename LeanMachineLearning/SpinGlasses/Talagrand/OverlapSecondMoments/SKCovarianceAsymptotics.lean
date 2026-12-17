@@ -195,7 +195,6 @@ theorem sk_overlap_covariances_nu (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
       32 * β₀ ^ 2 * (72 * β₀ ^ 2 * Real.exp (256 * β₀ ^ 2) *
           (Real.sqrt (8 * K₂ + 8) * Real.sqrt K₁) + (K₁ + 1) + 1) +
       32 * β₀ ^ 2 * Real.exp (144 * β₀ ^ 2) * (K₁ + 1) with hCE
-  have hCE0 : 0 ≤ CE := by positivity
   refine ⟨44 * CE + 1, by positivity, fun β q qhat hβ hfix hqhat N ν₂ hν₂ ν₃ hν₃ ν₄ hν₄ => ?_⟩
   intro c₂ d D₁ D₂ A2 B2 C2
   have hβ2 : β ^ 2 ≤ β₀ ^ 2 := by

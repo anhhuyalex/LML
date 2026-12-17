@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Single.SKOverlapCLTSingleII
 
@@ -131,7 +132,6 @@ theorem sk_cavity_fresh_single_recurrence_final_uniform (β₀ : ℝ) (hβ₀ : 
     (α / (1 - β ^ 2 * α) / (N + 1 : ℝ)) _ _ _ h1 h2 h3
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have hden := three_quarters_le_one_sub_sq_mul (β := β) hα.2 (by linarith only [hb, hβ₀])
-  have hDpos : 0 < 1 - β ^ 2 * α := by linarith only [hden]
   have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hα hden
   have ht : |β ^ 2 * (q - qh)| ≤ 1 := by
     have hd1 : |q - qh| ≤ 1 := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
@@ -254,27 +254,13 @@ theorem sk_T_single_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   let u' : s := ⟨u₀, hu₀⟩
   let P : J → Prop := fun u => L u = true ∧ S u = false ∧ a u = a p
   let cls' : Finset s := Finset.univ.filter fun u => P u.val
-  let incl : s ↪ J := Function.Embedding.subtype _
-  have hmap : cls'.map incl = s.filter P := by
-    calc
-      _ = (Finset.univ.map incl).filter P :=
-        (Finset.filter_map (f := incl) (s := Finset.univ) (p := P)).symm
-      _ = _ := by rw [Finset.univ_eq_attach, Finset.attach_map_val]
-  have hmaperase : (cls'.erase p').map incl = (s.filter P).erase p := by
-    rw [Finset.map_erase, hmap]
-    rfl
+  have hcard : cls'.card = (s.filter P).card := Finset.card_univ_filter_coe s P
   have href' : (cls'.erase p').Nonempty → u' ∈ cls'.erase p' := by
-    intro hne
-    have hne' : ((s.filter P).erase p).Nonempty := by
-      rw [← hmaperase]
-      exact Finset.map_nonempty.mpr hne
-    have hu := href hne'
-    rw [← hmaperase] at hu
-    obtain ⟨v, hv, he⟩ := Finset.mem_map.mp hu
-    have hvu : v = u' := Subtype.ext he
-    exact hvu ▸ hv
-  have hcard : cls'.card = (s.filter P).card := by
-    rw [← hmap, Finset.card_map]
+    rintro ⟨v, hv⟩
+    simp only [cls', Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
+      Subtype.ext_iff] at hv ⊢
+    have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.2, hv.2⟩⟩⟩
+    exact ⟨Finset.ne_of_mem_erase hu, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu)).2⟩
   obtain ⟨C, hC0, hC⟩ := sk_T_single_recurrence_uniform β₀ hβ₀
     (fun j : s => L j.val) (fun j : s => S j.val) (fun j => hnp j.val) p' hLp
     (fun j : s => a j.val) (fun j : s => b j.val) u' href'
@@ -285,14 +271,8 @@ theorem sk_T_single_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     Finset.prod_coe_sort s (fun j => T j g ρ)
   have hprod' (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
       (∏ j ∈ (Finset.univ.erase p').erase u', T j.val g ρ) =
-        ∏ j ∈ (s.erase p).erase u₀, T j g ρ := by
-    calc
-      _ = ∏ j ∈ ((Finset.univ.erase p').erase u').map incl, T j g ρ :=
-        (Finset.prod_map _ incl (fun j => T j g ρ)).symm
-      _ = _ := by
-        rw [Finset.map_erase, Finset.map_erase, Finset.univ_eq_attach,
-          Finset.attach_map_val]
-        rfl
+        ∏ j ∈ (s.erase p).erase u₀, T j g ρ :=
+    Finset.prod_univ_erase_erase_coe s p' u' fun j => T j g ρ
   have h' := hC β h q hfix hb N
   change |(1 - β ^ 2 * (1 - 4 * q + 3 * qh)) *
       (∫ g, ∫ ρ : R → Fin (N + 1) → ℤˣ, (∏ j : s, T j.val g ρ)
@@ -326,7 +306,6 @@ theorem sk_single_variance_coefficient_bounds {β : ℝ} (hβ4 : 4 * β ^ 2 < 1)
       (q - qh) * (1 + β ^ 2 * (α / (1 - β ^ 2 * α))) / (1 - β ^ 2 * (1 - 4 * q + 3 * qh)) ≤ 2 := by
   intro qh α
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
-  have hq : 0 ≤ q := (fixedPoint_mem_Icc hfix).1
   have hqh : qh ≤ q := by
     have := qhat_le_of_fixedPoint β q h _ hfix rfl
     exact (le_of_eq (integral_tanh_pow_mul_z_sqrt_eq β q h 4)).trans this
@@ -336,7 +315,6 @@ theorem sk_single_variance_coefficient_bounds {β : ℝ} (hβ4 : 4 * β ^ 2 < 1)
   have hpair := one_sub_mul_div_bounds (sq_nonneg β)
     (show β ^ 2 ≤ (1 / 4 : ℝ) by linarith) hα (by norm_num : (1 / 4 : ℝ) < 1)
   norm_num only at hpair
-  have hDα := hpair.1
   have hA := hpair.2
   have hdpos : 0 ≤ q - qh := by linarith
   have hd1 : q - qh ≤ 1 := (le_abs_self _).trans hd

@@ -550,7 +550,6 @@ theorem integral_log_sum_exp_cloudEnergy_one_le_zero_add (hp : 0 < p) (Qab : Mea
       · exfalso
         rw [Nat.cast_eq_zero, Nat.choose_eq_zero_iff] at h
         have := Finset.card_le_univ I.1
-        have h2 := I.2
         omega
     have hmean : ∀ a : {I : Finset ι // I.card = p} ⊕ ι,
         (Sum.elim (fun _ => (0 : ℝ)) (fun _ => (0 : ℝ)) a + 1 * Sum.elim (fun _ => l)

@@ -64,9 +64,6 @@ theorem poisson_moment_combination_le {m k γ : ℝ} (hm : 0 ≤ m) (hmk : m ≤
     rw [this]
     have := mul_le_mul hkk2 hgg (sq_nonneg γ) (by positivity)
     nlinarith
-  have e3 : (2 * k * γ) ^ 3 = 8 * k ^ 3 * γ ^ 3 := by ring
-  have hg3 : 0 ≤ k ^ 3 * γ := by positivity
-  have hg4 : 0 ≤ k ^ 3 * γ ^ 3 := by positivity
   nlinarith
 
 /-- The auxiliary sequence of (6.64) is bounded below by `A₀` and so nonnegative. -/
@@ -133,7 +130,6 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
     have hkN : 2 * k ≤ N := by nlinarith
     have hpk : p ≤ p * k := Nat.le_mul_of_pos_right p hk1
-    have hkp : k ≤ p * k := Nat.le_mul_of_pos_left k hp
     have hpk2 : p * k ≤ p * k ^ 2 := by
       rw [pow_two, ← mul_assoc]; exact Nat.le_mul_of_pos_right _ hk1
     have hpkN : p + k ≤ N := by nlinarith
@@ -154,15 +150,12 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
         2 * (1 / 2) ^ n * k' + (k' : ℝ) ^ 3 * A n / ((N - k : ℕ) : ℝ) := fun k' =>
       ciSup_le fun γ' => ih (N - k) k' γ' γ'.2 hNk
     have hpq : (((p - 1 : ℕ)) : ℝ) ≤ p := Nat.cast_le.2 (Nat.sub_le p 1)
-    have hpq0 : (0 : ℝ) ≤ ((p - 1 : ℕ) : ℝ) := Nat.cast_nonneg _
     have hpt : ∀ r : ℕ, (⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) (r * (p - 1))) ≤
         2 * (1 / 2) ^ n * p * r + 2 * p ^ 3 * A n / N * (r : ℝ) ^ 3 := by
       intro r
       refine (hDn _).trans ?_
       rw [Nat.cast_mul]
       have hr : (0 : ℝ) ≤ r := Nat.cast_nonneg _
-      have hx : 0 ≤ ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ^ 3 * A n := by
-        have := hAn0 n; positivity
       have h1 : 2 * (1 / 2) ^ n * ((r : ℝ) * ((p - 1 : ℕ) : ℝ)) ≤ 2 * (1 / 2) ^ n * p * r := by
         have : (0 : ℝ) ≤ 2 * (1 / 2) ^ n := by positivity
         nlinarith [mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hpq hr) this]
@@ -202,12 +195,9 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
     have hm0 : (0 : ℝ) ≤ m := m.2
     have hγ0 : (0 : ℝ) ≤ γ₀ := γ₀.2
     have hmom := poisson_moment_combination_le hm0 hm hk1' hγ0
-    have hh : (0 : ℝ) ≤ (1 / 2) ^ n := by positivity
     have hT1 : B * (2 * (1 / 2) ^ n * p * m) ≤ (1 / 2) ^ n * k := by
       have e : B * (2 * (1 / 2) ^ n * p * m) ≤ B * (2 * (1 / 2) ^ n * p * (2 * k * γ₀)) :=
         mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hm (by positivity)) hB
-      have e2 : B * (2 * (1 / 2) ^ n * p * (2 * k * γ₀)) =
-          ((1 / 2) ^ n * k) * (4 * p * γ₀ * B) := by ring
       have e3 : ((1 / 2) ^ n * k) * (4 * p * γ₀ * B) ≤ ((1 / 2) ^ n * k) * 1 :=
         mul_le_mul_of_nonneg_left hBγ (by positivity)
       linarith

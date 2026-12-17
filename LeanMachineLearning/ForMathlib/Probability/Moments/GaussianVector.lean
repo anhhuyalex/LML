@@ -163,7 +163,6 @@ private theorem integral_smul_comp_eq_integral_fderiv_apply_of_integral_eq_zero 
     (hFg' : ∀ x, ‖fderiv ℝ F x‖ ≤ D * Real.exp (d * ‖x‖)) :
     ∫ ω, W ω • F (X ω) ∂P = ∫ ω, fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P) ∂P := by
   classical
-  have hP := hWX.isProbabilityMeasure
   -- coordinates of `(W, X)` in a basis, and their representation by i.i.d. Gaussians
   set n := Module.finrank ℝ E
   set b := Module.finBasis ℝ E with hb
@@ -261,7 +260,6 @@ private theorem integral_smul_comp_eq_integral_fderiv_apply_of_integral_eq_zero 
     have h1L : ∀ j : Unit ⊕ Fin n, Integrable (fun ξ => ξ j • L ξ) π := fun j => by
       refine ((integrable_exp_sum_mul_abs_pi_stdGaussian fun _ => (2 : ℝ)).const_mul ‖L‖).mono'
         ((continuous_apply j).smul L.continuous).aestronglyMeasurable (ae_of_all _ fun ξ => ?_)
-      have h0 : (0 : ℝ) ≤ ∑ k, |ξ k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
       have hle : ∑ k, |ξ k| ≤ Real.exp (∑ k, |ξ k|) := by
         linarith [Real.add_one_le_exp (∑ k, |ξ k|)]
       have hj : |ξ j| ≤ Real.exp (∑ k, |ξ k|) :=
@@ -508,7 +506,6 @@ theorem integral_mul_comp_eq_sum_integral_mul_of_sum [Finite κ₁] {W : κ₁ �
     ∫ ω, W i ω * F (fun l => X l ω) ∂P =
       ∑ l, (∫ ω, W i ω * X l ω ∂P) * ∫ ω, fderiv ℝ F (fun k => X k ω) (Pi.single l 1) ∂P := by
   have := Fintype.ofFinite κ₁
-  have hP := hWX.isProbabilityMeasure
   set R : (κ₁ ⊕ κ₂ → ℝ) →L[ℝ] ℝ × (κ₂ → ℝ) :=
     (ContinuousLinearMap.proj (Sum.inl i)).prod
       (ContinuousLinearMap.pi fun l => ContinuousLinearMap.proj (Sum.inr l)) with hR
@@ -905,5 +902,21 @@ theorem integral_mul_eval_multivariateGaussian {κ : Type*} [Fintype κ] [Decida
   rw [covariance_eq_sub hx hy, integral_eval_multivariateGaussian,
     integral_eval_multivariateGaussian] at this
   simpa using this
+
+/-- **The values of a centered Gaussian field at given points.** The image of a centered Gaussian
+law under `z ↦ z ∘ f` is the centered Gaussian law with the covariance `S (f i) (f j)`. -/
+theorem map_comp_multivariateGaussian {κ κ' : Type*} [Fintype κ] [DecidableEq κ] [Fintype κ']
+    [DecidableEq κ'] {S : Matrix κ κ ℝ} (hS : S.PosSemidef) (f : κ' → κ) :
+    (multivariateGaussian 0 S).map (fun z => WithLp.toLp 2 fun i => z (f i)) =
+      multivariateGaussian 0 (S.submatrix f f) := by
+  have h := map_toLp_eq_multivariateGaussian (P := multivariateGaussian 0 S)
+    (X := fun i (z : EuclideanSpace ℝ κ) => z (f i))
+    ((hasGaussianLaw_ofLp_multivariateGaussian S).map_fun (ContinuousLinearMap.pi fun i =>
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) (f i)))
+    fun i => integral_eval_multivariateGaussian S (f i)
+  rw [h]
+  congr 1
+  ext i j
+  exact covariance_eval_multivariateGaussian hS _ _
 
 end ProbabilityTheory

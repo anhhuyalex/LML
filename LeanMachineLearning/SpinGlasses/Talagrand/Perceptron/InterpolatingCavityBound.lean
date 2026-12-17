@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
 
 /-!
@@ -31,9 +32,6 @@ Rotating the entire `s`-interpolating field `S_{M, t, s}` into an independent
 * `SpinGlasses.abs_integral_interp_deriv_mul_sub_rhat_le_holder`: general interior Hölder
   conjugate-exponent (`p₁.HolderConjugate p₂`) case of Proposition 2.3.5 for an arbitrary
   old-state base system with an `s`-interpolating new constraint (used in Theorems 2.5.1 and 2.5.2).
-* `SpinGlasses.abs_integral_interp_deriv_mul_sub_rhat_le_l2`: `L²` Cauchy-Schwarz (`p₁ = p₂ = 2`)
-  corollary of `abs_integral_interp_deriv_mul_sub_rhat_le_holder` (used in Eq. (2.80) and
-  Lemma 2.4.3).
 -/
 
 @[expose] public section
@@ -232,9 +230,6 @@ private lemma rotation_endpoint_zero_eq
         measurable_const.prodMk (measurable_fst.prodMk (measurable_pi_iff.2 fun k =>
           (measurable_pi_apply (Sum.inl k)).comp measurable_snd))
       exact hu.comp (hXm.comp hp)
-    have hprob_src : IsProbabilityMeasure
-        (((μ₀ ω).prod γ_aux).tilted (fun q => u (X_fn w₁ (q.1, q.2 ∘ Sum.inl)))) :=
-      isProbabilityMeasure_tilted_of_ae_le hV_src_m.aemeasurable (ae_of_all _ fun _ => hB_le _)
     have hmap_tilt : (((μ₀ ω).prod γ_aux).tilted
         (fun q => u (X_fn w₁ (q.1, q.2 ∘ Sum.inl)))).map e_aux =
         ((((μ₀ ω).prod γ₂).prod (Measure.pi fun _ : Unit => gaussianReal 0 1)).tilted
@@ -364,8 +359,6 @@ private lemma rotation_endpoint_pi_div_two_eq
             u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * ξ)) := by
     have hY_m : Measurable fun y : α × (K₂ ⊕ Unit → ℝ) => u (Y_fn w y) :=
       hu.comp (by dsimp only [Y_fn]; fun_prop)
-    have hprob_src : IsProbabilityMeasure (((μ₀ ω).prod γ_aux).tilted (fun y => u (Y_fn w y))) :=
-      isProbabilityMeasure_tilted_of_ae_le hY_m.aemeasurable (ae_of_all _ fun _ => hB_le _)
     have hprob_z : IsProbabilityMeasure
         ((gaussianReal 0 1).tilted fun ξ =>
           u (Real.sqrt q * w (Sum.inr ()) + Real.sqrt (1 - q) * ξ)) :=
@@ -478,30 +471,13 @@ private lemma measurable_interp_rotation_field {N : ℕ} {α : Type uα} [Measur
       Real.cos ϑ * (X_sh (π p.2.1) ⬝ᵥ p.1 + X_aux ⬝ᵥ p.2.2) +
         Real.sin ϑ * (Y_sh ⬝ᵥ p.1 + Y_aux ⬝ᵥ p.2.2) := by
   intro K₁ K₂ X_sh Y_sh X_aux Y_aux
-  have hX (j : K₁ ⊕ Unit) :
-      Measurable fun p : (K₁ ⊕ Unit → ℝ) × (α × (K₂ ⊕ Unit → ℝ)) => X_sh (π p.2.1) j :=
-    (measurable_of_finite fun σ => X_sh σ j).comp (hπ.comp (measurable_fst.comp measurable_snd))
-  have hdotX : Measurable fun p : (K₁ ⊕ Unit → ℝ) × (α × (K₂ ⊕ Unit → ℝ)) =>
-      X_sh (π p.2.1) ⬝ᵥ p.1 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ =>
-      (hX j).mul ((measurable_pi_apply j).comp measurable_fst)
-  have hdotY : Measurable fun p : (K₁ ⊕ Unit → ℝ) × (α × (K₂ ⊕ Unit → ℝ)) =>
-      Y_sh ⬝ᵥ p.1 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp measurable_fst)
-  have hdotXa : Measurable fun p : (K₁ ⊕ Unit → ℝ) × (α × (K₂ ⊕ Unit → ℝ)) =>
-      X_aux ⬝ᵥ p.2.2 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-  have hdotYa : Measurable fun p : (K₁ ⊕ Unit → ℝ) × (α × (K₂ ⊕ Unit → ℝ)) =>
-      Y_aux ⬝ᵥ p.2.2 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-  exact ((hdotX.add hdotXa).const_mul _).add ((hdotY.add hdotYa).const_mul _)
+  have hX : Measurable fun p : (K₁ ⊕ Unit → ℝ) × (α × (K₂ ⊕ Unit → ℝ)) => X_sh (π p.2.1) :=
+    (measurable_of_finite X_sh).comp (hπ.comp (measurable_fst.comp measurable_snd))
+  have haux (Z : K₂ ⊕ Unit → ℝ) :
+      Measurable fun p : (K₁ ⊕ Unit → ℝ) × (α × (K₂ ⊕ Unit → ℝ)) => Z ⬝ᵥ p.2.2 :=
+    measurable_const.dotProduct (measurable_snd.comp measurable_snd)
+  exact (((hX.dotProduct measurable_fst).add (haux X_aux)).const_mul _).add
+    (((measurable_const.dotProduct measurable_fst).add (haux Y_aux)).const_mul _)
 
 /-- **Angle derivative bound for the `s`-interpolating cavity rotation (`s, t, q ∈ [0, 1]`).** -/
 private lemma exists_hasDerivAt_interp_rotation_abs_le_of_pair_bound
@@ -881,27 +857,10 @@ private lemma measurable_interp_new_field
           (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.1 +
         ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
           Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ p.2.2 := by
-  have hX1 (j : (Fin N ⊕ Unit) ⊕ Unit) :
-      Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) × (α × (Fin 2 → ℝ)) =>
-        (Sum.elim (Real.sqrt s • cavityCoef N t (π p.2.1))
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) j :=
-    (measurable_of_finite fun σ =>
-      (Sum.elim (Real.sqrt s • cavityCoef N t σ)
-        (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) j).comp
-      (hπ.comp (measurable_fst.comp measurable_snd))
-  have hd1 : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) × (α × (Fin 2 → ℝ)) =>
-      Sum.elim (Real.sqrt s • cavityCoef N t (π p.2.1))
-        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.1 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ =>
-      (hX1 j).mul ((measurable_pi_apply j).comp measurable_fst)
-  have hd2 : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) × (α × (Fin 2 → ℝ)) =>
-      ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-        Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ p.2.2 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun j _ =>
-      measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-  exact hd1.add hd2
+  exact (((measurable_of_finite fun σ => Sum.elim (Real.sqrt s • cavityCoef N t σ)
+    (fun _ : Unit => Real.sqrt (1 - s) * Real.sqrt q)).comp
+      (hπ.comp (measurable_fst.comp measurable_snd))).dotProduct measurable_fst).add
+    (measurable_const.dotProduct (measurable_snd.comp measurable_snd))
 
 /-- Transport a bounded nonnegative old-state observable from `ϑ = 0` of the rotated law to
 `ν_new` in the `s`-interpolating cavity rotation. -/
@@ -1085,7 +1044,6 @@ private lemma abs_integral_interp_deriv_mul_sub_rhat_le_of_pair_bound
       Fintype.sum_sum_type]
   let I₁ : ℝ := ∫ p, ∫ a : R → α × (Fin 2 → ℝ),
     |f p.1 (fun r => (a r).1)| ∂(Measure.pi fun _ : R => ν_new p) ∂(P₀.prod γ₁)
-  have hI₁_0 : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   have hm1_0 : ∫ p, ∫ a : R → α × ((Fin 2 ⊕ Unit) → ℝ),
       |f p.1 (fun r => (a r).1)| ∂(Measure.pi fun _ : R => ν_rot 0 p) ∂(P₀.prod γ_sh) = I₁ :=
     interp_rotation_zero_nonneg_eq P₀ μ_base hE₀ hE₀i π hπ s t q hu.measurable hD_abs hf_abs_m
@@ -1290,10 +1248,6 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_first_moment
   let f_abs (ω : Ω₀) (a : R → α) : ℝ := |f ω a|
   have hf_abs_m : Measurable fun p : Ω₀ × (R → α) => f_abs p.1 p.2 := by
     simpa only [f_abs, Real.norm_eq_abs] using hf.norm
-  have hXm : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) × (α × (Fin 2 → ℝ)) =>
-      X_fn p.1 p.2 :=
-    measurable_interp_new_field π hπ s t q
-  have hI₁_0 : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   let m : ℝ := 2 * Real.exp (4 * n * |D|) * I₁
   have hm0 : 0 ≤ m := by positivity
   let γ_sh := Measure.pi fun _ : (((Fin N ⊕ Unit) ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
@@ -1701,10 +1655,6 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_holder
     p₁ p₂ hp γ₁ γ₂ μ₀ X_fn ν_new d_spin average oldObservable weighted unweighted I₁ A₀ B₀
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   have hD_abs : ∀ x, |u x| ≤ |D| := fun x => (hu.abs_le x).trans (le_abs_self D)
-  have hA₀_0 : 0 ≤ A₀ :=
-    integral_nonneg fun _ => integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
-  have hB₀_0 : 0 ≤ B₀ :=
-    integral_nonneg fun _ => integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
   let m : ℝ := E_dom * (A₀ ^ (1 / p₁) * B₀ ^ (1 / p₂))
   have hm0 : 0 ≤ m := by positivity
   have hmain := abs_integral_interp_deriv_mul_sub_rhat_le_of_pair_bound
@@ -1715,7 +1665,6 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_holder
   refine hmain.trans ?_
   have hle_E1 : Real.exp (4 * n * |D|) ≤ E_dom :=
     Real.exp_le_exp.2 (by linarith [abs_nonneg D])
-  have hI₁_0 : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   have herr_le : 1 / (N + 1 : ℝ) * Real.exp (4 * n * |D|) * I₁ ≤
       E_dom * (1 / (N + 1 : ℝ) * I₁) := by
     calc 1 / (N + 1 : ℝ) * Real.exp (4 * n * |D|) * I₁
@@ -1727,75 +1676,6 @@ theorem abs_integral_interp_deriv_mul_sub_rhat_le_holder
         mul_le_mul_of_nonneg_left (add_le_add le_rfl herr_le) (by positivity)
     _ = K * (A₀ ^ (1 / p₁) * B₀ ^ (1 / p₂) + 1 / (N + 1) * I₁) := by
         dsimp only [K]; ring
-
-/-- **Proposition 2.3.5 for the `s`-interpolating constraint field, `L²` Cauchy-Schwarz
-(`p₁ = p₂ = 2`).** Derived as the `(2, 2)` specialization of
-`abs_integral_interp_deriv_mul_sub_rhat_le_holder`. -/
-theorem abs_integral_interp_deriv_mul_sub_rhat_le_l2
-    (R : Type uR) [Fintype R] (D : ℝ) :
-    ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N : ℕ) {Ω₀ : Type uΩ} {α : Type uα}
-        [MeasurableSpace Ω₀] [MeasurableSpace α]
-        (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
-        (μ_base : Measure α) [IsFiniteMeasure μ_base] [NeZero μ_base]
-        {E₀ : Ω₀ → α → ℝ}, (Measurable fun p : Ω₀ × α => E₀ p.1 p.2) →
-        (∀ ω, Integrable (fun a => Real.exp (E₀ ω a)) μ_base) →
-        ∀ (π : α → PerceptronSpin N), Measurable π →
-        ∀ {r₁ r₂ : R}, r₁ ≠ r₂ →
-        ∀ {s t q : ℝ}, s ∈ Icc (0 : ℝ) 1 → t ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
-        ∀ {u : ℝ → ℝ},
-        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        ∀ {f : Ω₀ → (R → α) → ℝ}, (Measurable fun p : Ω₀ × (R → α) => f p.1 p.2) →
-        ∀ {M_f : ℝ}, (∀ ω a, |f ω a| ≤ M_f) →
-        let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
-        let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
-        let μ₀ (ω : Ω₀) := μ_base.tilted (E₀ ω)
-        let X_fn (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ) (x : α × (Fin 2 → ℝ)) : ℝ :=
-          Sum.elim (Real.sqrt s • cavityCoef N t (π x.1))
-            (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
-          ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-            Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ x.2
-        let ν_new (p : Ω₀ × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) :=
-          ((μ₀ p.1).prod γ₂).tilted fun x => u (X_fn p.2 x)
-        let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-          |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-            ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-        let average (g : Ω₀ × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) → (R → α × (Fin 2 → ℝ)) → ℝ) :=
-          ∫ p, ∫ a, g p a ∂(Measure.pi fun _ : R => ν_new p) ∂(P₀.prod γ₁)
-        let oldObservable (p : Ω₀ × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) (a : R → α × (Fin 2 → ℝ)) :=
-          f p.1 (fun r => (a r).1)
-        let weighted := average fun p a =>
-          oldObservable p a * (deriv u (X_fn p.2 (a r₁)) * deriv u (X_fn p.2 (a r₂)))
-        let unweighted := average oldObservable
-        let firstMoment := average fun p a => |oldObservable p a|
-        let observableSecondMoment := average fun p a => (oldObservable p a) ^ 2
-        let overlapSecondMoment : ℝ :=
-          ∫ p, ∫ a : Fin 2 → α × (Fin 2 → ℝ),
-            (d_spin (π (a 0).1) (π (a 1).1)) ^ 2
-            ∂(Measure.pi fun _ : Fin 2 => ν_new p) ∂(P₀.prod γ₁)
-        |weighted - perceptronRhat u q * unweighted| ≤
-          K * (observableSecondMoment ^ (1 / (2 : ℝ)) * overlapSecondMoment ^ (1 / (2 : ℝ)) +
-            1 / (N + 1) * firstMoment) := by
-  obtain ⟨K, hK0, hK⟩ := abs_integral_interp_deriv_mul_sub_rhat_le_holder R D
-  refine ⟨K, hK0, ?_⟩
-  intro N Ω₀ α _ _ P₀ _ μ_base _ _ E₀ hE₀ hE₀i π hπ r₁ r₂ hr s t q hs ht hq u hd hb f hf M_f hfb
-    γ₁ γ₂ μ₀ X_fn ν_new d_spin average oldObservable weighted unweighted I₁ A₀ B₀
-  have hp22 : (2 : ℝ).HolderConjugate 2 := by rw [Real.holderConjugate_iff]; norm_num
-  have h := hK N P₀ μ_base hE₀ hE₀i π hπ hr hs ht hq hd hb hf hfb hp22
-  have hA : (∫ p, ∫ a : R → α × (Fin 2 → ℝ),
-      |f p.1 (fun r => (a r).1)| ^ (2 : ℝ) ∂(Measure.pi fun _ : R => ν_new p) ∂(P₀.prod γ₁)) = A₀ :=
-    integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => by
-      dsimp only [oldObservable]; rw [Real.rpow_two, sq_abs]))
-  have hB : (∫ p, ∫ a : Fin 2 → α × (Fin 2 → ℝ),
-      d_spin (π (a 0).1) (π (a 1).1) ^ (2 : ℝ)
-      ∂(Measure.pi fun _ : Fin 2 => ν_new p) ∂(P₀.prod γ₁)) = B₀ :=
-    integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => by
-      dsimp only; exact Real.rpow_two (d_spin (π (a 0).1) (π (a 1).1))))
-  dsimp only [weighted, unweighted, I₁, average, oldObservable, ν_new, μ₀, X_fn, d_spin,
-    γ₁, γ₂] at hA hB ⊢
-  dsimp only at h
-  rwa [hA, hB] at h
 
 end MasterComparison
 

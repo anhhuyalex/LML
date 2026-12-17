@@ -166,7 +166,6 @@ private theorem integral_inv_two_cos_sub (hp : p ^ 2 + z * p + 1 = 0) (hp1 : ‖
       I * (p⁻¹ - p) * (((2 * Real.cos θ : ℝ) : ℂ) - z)⁻¹ := fun θ => by
     have h1 := circleMap_add_ne_zero hp1.ne θ
     have h2 := circleMap_add_ne_zero hinv.ne' θ
-    have h0 : circleMap 0 1 θ ≠ 0 := circleMap_ne_center one_ne_zero
     rw [two_cos_sub_eq hp, deriv_circleMap, smul_eq_mul, sub_neg_eq_add, sub_neg_eq_add,
       inv_sub_inv h1 h2, inv_div]
     ring
@@ -239,7 +238,6 @@ theorem integral_semicircle_div_sub (hp : p ^ 2 + z * p + 1 = 0) (hp1 : ‖p‖ 
     exact integral_congr_ae (Filter.Eventually.of_forall fun t => by
       simp only [real_smul, ofReal_div]
       ring)
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
   rw [h, hsub, inv_mul_eq_iff_eq_mul₀ (ofReal_ne_zero.2 (by positivity))]
   push_cast
   linear_combination (1 / 2 : ℂ) * (hmain - hfull)

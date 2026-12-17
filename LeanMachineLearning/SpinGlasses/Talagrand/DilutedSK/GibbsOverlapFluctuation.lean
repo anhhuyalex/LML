@@ -98,9 +98,7 @@ theorem exists_integral_sq_sub_integral_gibbs_overlap_le_div_sqrt {p : ℕ} (hp 
   have hDn : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
   set M : ℝ := D ^ Fintype.card κ * (Fintype.card κ + 1) with hMdef
   have hM0 : 0 ≤ M := mul_nonneg hDn (by positivity)
-  have hw0 : (0 : ℝ) < w := by positivity
   set lam₀ : ℝ := 1 / (2 * (w * M + 1)) with hlam₀
-  have hwM : 0 ≤ (w : ℝ) * M := by positivity
   have hlam₀0 : 0 < lam₀ := by positivity
   have hlam₀w : lam₀ * (D ^ Fintype.card κ * (Fintype.card κ + 1)) * w ≤ 1 / 2 := by
     rw [hlam₀, ← hMdef]
@@ -116,7 +114,6 @@ theorem exists_integral_sq_sub_integral_gibbs_overlap_le_div_sqrt {p : ℕ} (hp 
   obtain ⟨Kφ, hKφ0, hKφ⟩ := exists_integral_sq_sub_integral_replicaFreeEnergy_le hp hθm hA hθ0 ν
     hM hw hfm hb hL (lam₀ := lam₀) hγ₀
   set N₀ : ℝ := Kφ / (lam₀ ^ 4 * Kv ^ 2) with hN₀
-  have hN₀0 : 0 ≤ N₀ := by positivity
   have hD2 : 0 ≤ D ^ (2 * Fintype.card κ) := by rw [pow_mul]; positivity
   refine ⟨9 * Kv * √Kφ + D ^ (2 * Fintype.card κ) * √N₀, by positivity,
     fun ι _ _ hN lam hlam => ?_⟩

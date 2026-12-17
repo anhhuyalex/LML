@@ -76,7 +76,6 @@ theorem PosSemidef.add_mul_sub_add_sq_mul_nonneg_of_three_groups {m : ℕ} (hm :
     (h12 : ∀ i j, c ≤ R (1, i) (2, j)) (hC : ∀ g i j, R (g, i) (g, j) ≤ C)
     (hd : ∀ g i j, i ≠ j → R (g, i) (g, j) ≤ d) {s : ℝ} (hs : 0 ≤ s) :
     0 ≤ C + 2 * s * (a - b) + s ^ 2 * (2 * (d - c) + 2 * (C - d) / m) := by
-  have hm' : (0 : ℝ) < m := by positivity
   let T : Fin 3 → Fin 3 → ℝ := fun g g' => ∑ i, ∑ j, R (g, i) (g', j)
   have hT : ∀ g g', T g g' = T g' g := fun g g' => by
     simp only [T]

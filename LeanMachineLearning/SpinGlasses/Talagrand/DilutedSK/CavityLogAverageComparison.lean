@@ -102,9 +102,6 @@ theorem abs_integral_log_cavity_sub_le {a : ι} [Nonempty {j // j ∉ ({a} : Fin
   have h1 := abs_integral_log_gibbs_sub_le hC hθm hθ rfl lam hlam' K hloc (fun ρ => (hbd ρ).1)
     (fun ρ => (hbd ρ).2) hμm hcm
   -- from `μm` to `μ`
-  have hS0 : 0 ≤ s := by
-    have := (hbd fun _ => 1).1.trans (hbd fun _ => 1).2
-    linarith [Real.exp_le_exp.1 this]
   have hcμ := transportCost_fixedPoints_le_abs hθm hθ hSm ν γm γ hU2 h632m h632 hμm hμ hfixm hfix
   have hc₂ : transportCost (fun x y : ι' → ℝ => ∑ i ∈ K, edist (x i) (y i))
       (Measure.pi fun _ : ι' => μm) (Measure.pi fun _ : ι' => μ) ≤

@@ -4028,6 +4028,7 @@ of the triangle inequalities of the coordinates.
 
 \begin{lemma}[Removing $k$ sites: counting]\label{lem:sg-tal:replica-symmetric-choose}
   \lean{Nat.choose_le_choose_sub_add_mul_choose, SpinGlasses.mul_sub_le_mul_mul_of_choose,
+    SpinGlasses.cavity_rates_spec,
     SpinGlasses.mul_choose_sub_choose_le}
   \leanok
 \talsource{Section~6.4, (6.71), (6.74)--(6.76); Exercise~6.2.3}
@@ -4041,6 +4042,10 @@ $N-k$ sites left, (6.71)),
 \]
 the second quantity being the mean $\mathrm Er$ (6.74) of the number of terms that meet the $k$ removed
 sites.
+
+If moreover $\gamma\le\gamma_0$ and $16\gamma_0p\,\mathrm E\bigl(Se^{4S}\bigr)\le1$ for a function $S\ge0$ of
+the marks, then $\gamma_-\le\gamma$ and $4\gamma p\,\mathrm E\bigl(Se^{2S}\bigr)\le1$, which is the condition of
+Lemma~6.4.7 (\texttt{cavity\_rates\_spec}). The proofs for Ising spins and for continuous spins both use this form.
 \end{lemma}
 
 \begin{proof}
@@ -4055,6 +4060,9 @@ $(N-1)(\gamma-\gamma_-)\le k(p-1)\gamma$, and $N(\gamma-\gamma_-)\le k(p-1)\gamm
 for $k\ge1$. For $p=1$ both binomials equal $1$.
 
 \emph{Step 3 (the count).} With $M=N$, $q=p$ Step~1 gives the second inequality.
+
+\emph{Step 4 (the condition of Lemma~6.4.7).} The binomial coefficient is monotone, so $\gamma_-\le\gamma$. Since
+$S\ge0$, $\mathrm E(Se^{2S})\le\mathrm E(Se^{4S})$, and $4\gamma p\le16\gamma_0p$.
 \end{proof}
 
 \begin{lemma}[Lemma 6.4.7]\label{lem:sg-tal:replica-symmetric-lemma-647}
@@ -4441,7 +4449,7 @@ regrouping by label (each term has exactly one label) gives the second.
     MeasureTheory.transportCost_sum_le, MeasureTheory.sum_transportCost_eq_iInf,
     MeasureTheory.transportCost_comp_le, MeasureTheory.transportCost_graph_eq_zero,
     MeasureTheory.measurable_indicator_ne_graph,
-    MeasureTheory.transportCost_sum_edist_restrict_le}
+    MeasureTheory.transportCost_sum_edist_subtype_le}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-triangle}
 \talsource{Section~6.4, Proposition~6.4.4, the proof after (6.90) (the construction ``given $J$'' and the average over $J$)}
@@ -4454,7 +4462,7 @@ $\mathrm P_1\otimes\mathrm P_2\otimes\nu$ and $\mathrm P_1\otimes\mathrm P_2\oti
 \[
   W\int D(J(\vartheta_1))\,\mathrm dP_1+\int B\,\mathrm dP .
 \]
-The cost on the coordinates $s$ is also at most the $\ell^1$ transport cost between the $s$-marginals of $\nu$ and $\mu$ (\texttt{transportCost\_{}sum\_{}edist\_{}restrict\_{}le}), which is how the book's
+The cost on the coordinates $s$ is also at most the $\ell^1$ transport cost between the $s$-marginals of $\nu$ and $\mu$ (\texttt{transportCost\_{}sum\_{}edist\_{}subtype\_{}le}), which is how the book's
 $D(N,k,\gamma_0)$ of (6.69) enters. The statement is model-free and not restricted to $\ell^1$ costs: the general form is
 \texttt{transportCost\_{}map\_{}prod\_{}le\_{}lintegral\_{}add}, for costs $c(F_\vartheta x,F_\vartheta y)\le G(\vartheta,x,y)+B(\vartheta)$ with a fibrewise bound
 $\int_{\{J=s\}}G\,\mathrm dP\le\mathrm P\{J=s\}\,d_s(x,y)$ and arbitrary costs $d_s$.
@@ -4603,7 +4611,7 @@ average is a one-line definition). For $F=\{0,\dots,r-1\}$ and $\Theta_j=\theta(
 \end{lemma}
 
 \begin{proof}
-(i) Re-index the sum over $\sigma\in\{\pm1\}^{F'\times q}$ by $\sigma\circ(e\times\mathrm{id})$ (\texttt{Equiv.arrowCongr}), which maps the weights and the sums $\sum_j\Theta_j$ to the corresponding ones. (ii) A ratio of finite sums of products of measurable functions. (iii) This is the bound of the ratio of two averages with a sign weight (\texttt{abs\_div\_sum\_prod\_sum\_mul\_exp\_le\_one}).
+(i) Apply \texttt{sum\_prod\_one\_add\_mul\_div\_two\_comp\_injective} to the bijection $e\times\mathrm{id}$, in the numerator and in the denominator. This identity says that a function of the spins $\sigma\circ\beta$, $\beta$ injective, is averaged with the weights of the sites in the image of $\beta$ only. It holds for arbitrary real numbers $X_i$, because $(1+X_i)/2+(1-X_i)/2=1$. (ii) A ratio of finite sums of products of measurable functions. (iii) This is the bound of the ratio of two averages with a sign weight (\texttt{abs\_div\_sum\_prod\_sum\_mul\_exp\_le\_one}).
 \end{proof}
 
 \begin{lemma}[The magnetization of a removed site is the field of its terms]\label{lem:sg-tal:replica-symmetric-w-terms}
@@ -4622,7 +4630,7 @@ with $\bar Y$ the clamp of $Y$ to $[-1,1]$, and $|F_\ell|=\sum_{I\cap A=\{\ell\}
 \end{lemma}
 
 \begin{proof}
-1. Off $\Omega$ every term reads exactly one removed site and the blocks are pairwise disjoint (Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}); the removed site of the clause of $j$ sits at some slot $u_j$ of the sorted clause and $\mathrm{lab}(j)$ is that site. 2. The block coordinate $k<q$ of $j$ is the site at slot $u_j.\mathrm{succAbove}(k)$ of the clause; it is outside $A$ (only $\mathrm{lab}(j)$ is in $A$) and the map $(j,k)\mapsto$ site is injective because the blocks of distinct terms are disjoint and $\mathrm{orderEmbOfFin}$ and $\mathrm{succAbove}$ are injective. 3. The permutation $\sigma_j$ of slots sends $u_j$ to the last slot and $u_j.\mathrm{succAbove}(k)$ to $k$ (\texttt{Fin.exists\_perm\_succAbove\_eq\_castSucc}, from \texttt{finSuccEquiv'}); a tuple $c$ is then $\mathrm{snoc}((c\circ u_j.\mathrm{succAbove}),c(u_j))\circ\sigma_j$ (\texttt{Fin.eq\_snoc\_comp\_perm}), and the glued configuration has $c(u_j)=y$ and $c(u_j.\mathrm{succAbove}(k))=\rho(\beta(j,k))$. 4. By (6.85) (Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}) $w_\ell$ is the ratio of the sums over $\rho\in\{\pm1\}^{\text{sites outside }A}$ with only the terms at $\ell$; these depend on $\rho$ only through $\rho\circ\beta$, so the weights of the other sites sum to one (\texttt{sum\_prod\_one\_add\_mul\_div\_two\_comp\_injective}, from the marginal of a product measure along an injection) and the ratio is the field of the finite set of terms. 5. For $\ell\in A$ one has $\mathrm{lab}(j)=\ell$ iff $\ell$ lies in the clause of $j$, and off $\Omega$ the clauses carrying terms and containing $\ell$ meet $A$ exactly in $\{\ell\}$, which gives the number of terms at $\ell$.
+1. Off $\Omega$ every term reads exactly one removed site and the blocks are pairwise disjoint (Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}); the removed site of the clause of $j$ sits at some slot $u_j$ of the sorted clause and $\mathrm{lab}(j)$ is that site. 2. The block coordinate $k<q$ of $j$ is the site at slot $u_j.\mathrm{succAbove}(k)$ of the clause; it is outside $A$ (only $\mathrm{lab}(j)$ is in $A$) and the map $(j,k)\mapsto$ site is injective because the blocks of distinct terms are disjoint and $\mathrm{orderEmbOfFin}$ and $\mathrm{succAbove}$ are injective. 3. The permutation $\sigma_j$ of slots sends $u_j$ to the last slot and $u_j.\mathrm{succAbove}(k)$ to $k$ (\texttt{Fin.exists\_perm\_succAbove\_eq\_castSucc}, from \texttt{finSuccEquiv'}); a tuple $c$ is then $\mathrm{snoc}((c\circ u_j.\mathrm{succAbove}),c(u_j))\circ\sigma_j$ (\texttt{Fin.eq\_snoc\_comp\_perm}), and the glued configuration has $c(u_j)=y$ and $c(u_j.\mathrm{succAbove}(k))=\rho(\beta(j,k))$. 4. By (6.85) (Lemma~\ref{lem:sg-tal:replica-symmetric-grouped-blocks}) $w_\ell$ is the ratio of the sums over $\rho\in\{\pm1\}^{\text{sites outside }A}$ with only the terms at $\ell$; these depend on $\rho$ only through $\rho\circ\beta$, so the weights of the other sites sum to one (\texttt{sum\_prod\_one\_add\_mul\_div\_two\_comp\_injective}, the case $(1+x_is)/2$ of \texttt{Fintype.sum\_pi\_prod\_mul\_comp\_injective}) and the ratio is the field of the finite set of terms. 5. For $\ell\in A$ one has $\mathrm{lab}(j)=\ell$ iff $\ell$ lies in the clause of $j$, and off $\Omega$ the clauses carrying terms and containing $\ell$ meet $A$ exactly in $\{\ell\}$, which gives the number of terms at $\ell$.
 \end{proof}
 
 \begin{lemma}[Given the counts, the magnetizations are independent fields]\label{lem:sg-tal:replica-symmetric-fibre-law}
@@ -4661,9 +4669,13 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
 \begin{lemma}[Counts of the clauses meeting the removed sites in exactly one site]\label{lem:sg-tal:replica-symmetric-counts}
   \lean{ProbabilityTheory.hasLaw_sum_pi_poissonMeasure,
     ProbabilityTheory.map_pi_poissonMeasure_sum_groups,
+    MeasureTheory.Measure.pi_map_prod_eq_map_prod_pi,
+    ProbabilityTheory.pi_map_poissonMeasure_prod_eq_map_sum_groups,
+    MeasureTheory.Measure.map_pi_prod_infinitePi_prod_eq,
+    SpinGlasses.pi_map_poissonMeasure_prod_eq_map_removedSites,
     SpinGlasses.measurable_removedSitesField_counts,
     SpinGlasses.map_pi_clauses_prod_eq_map_counts, SpinGlasses.measure_removedSitesBad_eq_counts,
-    SpinGlasses.pi_dilutedFieldOperator_eq_map, SpinGlasses.pi_dilutedFieldOperator_eq_map_counts,
+    SpinGlasses.pi_dilutedFieldOperator_eq_map_counts,
     SpinGlasses.card_filter_inter_eq_singleton, SpinGlasses.mul_choose_pred_sub_choose_le}
   \leanok
   \uses{lem:sg-tal:replica-symmetric-choose, lem:sg-tal:replica-symmetric-rare-event}
@@ -4672,7 +4684,7 @@ The law of the image is the mixture $\sum_kP\{k\}\cdot\mathcal L(G(k,\cdot))$ (d
 \end{lemma}
 
 \begin{proof}
-(i) The map $I\mapsto I\setminus A$ is a bijection onto the $q$-subsets of the complement, with inverse $J\mapsto J\cup\{\ell\}$ (\texttt{card\_filter\_inter\_eq\_singleton}). (ii) The independent Poisson counts of pairwise disjoint groups of clauses have sums that are independent with the summed rates: group the coordinates of the product measure by the group of the clause (\texttt{map\_pi\_group\_map}) and use that the sum of independent Poisson variables is Poisson (\texttt{hasLaw\_sum\_pi\_poissonMeasure}); this gives \texttt{map\_pi\_poissonMeasure\_sum\_groups}. The product of the operators is the image of independent counts and arrays (coordinatewise images and \texttt{measurePreserving\_arrowProdEquivProdArrow}). (iii) The clause data are regrouped as the counts and an array of marks (\texttt{map\_pi\_prod\_infinitePi\_curry\_general}) and the first factor is a countable discrete space; $\Omega$ is defined by the counts (\texttt{measure\_removedSitesBad\_eq\_counts}). (iv) With $m=N-1$, $\binom mq\le\binom{m-(k-1)}q+(k-1)\binom{m-1}{q-1}$ (\texttt{Nat.choose\_le\_choose\_sub\_add\_mul\_choose}) and $(N-1)\binom{N-2}{q-1}=q\binom{N-1}q$; then $N\le2(N-1)$.
+(i) The map $I\mapsto I\setminus A$ is a bijection onto the $q$-subsets of the complement, with inverse $J\mapsto J\cup\{\ell\}$ (\texttt{card\_filter\_inter\_eq\_singleton}). (ii) The independent Poisson counts of pairwise disjoint groups of clauses have sums that are independent with the summed rates: group the coordinates of the product measure by the group of the clause (\texttt{map\_pi\_group\_map}) and use that the sum of independent Poisson variables is Poisson (\texttt{hasLaw\_sum\_pi\_poissonMeasure}); this gives \texttt{map\_pi\_poissonMeasure\_sum\_groups}. Let $Q$ be a probability measure and $H$ a measurable function. Independent variables $H(r_\ell,y_\ell)$ with $r_\ell\sim\mathrm{Po}(\gamma')$ and $y_\ell\sim Q$ therefore have the joint law of the variables $H(r^\circ_\ell(n),y_\ell)$ (\texttt{pi\_map\_poissonMeasure\_prod\_eq\_map\_sum\_groups}). The operator $T_{\gamma'}\mu$ is the law of one such variable, where $y_\ell$ is the pair of the two arrays; the operator for continuous spins has the same form. (iii) The clause data are regrouped as the counts and an array of marks. This is a general fact on i.i.d.\ pairs whose second entry is an i.i.d.\ family, and it does not use the form of $w$ (\texttt{map\_pi\_prod\_infinitePi\_prod\_eq}). The event $\Omega$ is defined by the counts (\texttt{measure\_removedSitesBad\_eq\_counts}). (iv) With $m=N-1$, $\binom mq\le\binom{m-(k-1)}q+(k-1)\binom{m-1}{q-1}$ (\texttt{Nat.choose\_le\_choose\_sub\_add\_mul\_choose}) and $(N-1)\binom{N-2}{q-1}=q\binom{N-1}q$; then $N\le2(N-1)$.
 \end{proof}
 
 \begin{lemma}[The law of $w$ against the product of the operators with the rate of the clauses meeting a removed site once]\label{lem:sg-tal:replica-symmetric-first-estimate}

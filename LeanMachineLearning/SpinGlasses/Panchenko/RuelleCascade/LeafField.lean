@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomWeights
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomWeights
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
 
 /-!
@@ -19,8 +19,8 @@ Let the children of every vertex of a tree have independent standard Gaussian la
 `E g α g β = ∑ i, 1{i < α ∧ β} δ i ^ 2`, where `α ∧ β` is the number of common vertices: the labels
 of two leaves at level `i` are the same variable if and only if the leaves agree up to and including
 level `i`. Gaussian integration by parts with random weights
-(`SpinGlasses.integral_prod_gibbs_ibp`) therefore applies to the Gibbs measure with the weights
-`W α * exp (g α)`, if the random weights `W` are independent of the labels
+(`ProbabilityTheory.integral_prod_gibbs_ibp`) therefore applies to the Gibbs measure with the
+weights `W α * exp (g α)`, if the random weights `W` are independent of the labels
 (`SpinGlasses.integral_gibbs_leafField_ibp`).
 -/
 

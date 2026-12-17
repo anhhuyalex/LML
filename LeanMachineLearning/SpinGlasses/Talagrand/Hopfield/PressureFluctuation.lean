@@ -183,7 +183,6 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
             rw [Fintype.sum_prod_type, hn, Finset.mul_sum]; simp
         _ ≤ n * (Real.sqrt N * ‖q - q'‖) :=
             mul_le_mul_of_nonneg_left (sum_norm_pivotRow_sub_le k₀ q q') hnpos.le
-    have hsN : 0 < Real.sqrt N := Real.sqrt_pos.2 hNpos
     calc G q - G q' ≤ N⁻¹ * (β * R * (n * (Real.sqrt N * ‖q - q'‖))) := by
           rw [hG, ← mul_sub]
           refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans (h1.trans ?_)) (by positivity)

@@ -40,7 +40,6 @@ theorem concaveOn_univ_sum_log_cosh_sub_add_sq_norm_of_sum_sq_inner_le
     (hκ : 2 * κ ≤ β * (1 - β * (1 + ρ))) :
     ConcaveOn ℝ univ fun z : E => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
       β * Fintype.card ι / 2 * ‖z‖ ^ 2 + κ * Fintype.card ι * ‖z‖ ^ 2 := by
-  have hN : (0 : ℝ) ≤ Fintype.card ι := Nat.cast_nonneg _
   have key := concaveOn_sum_log_cosh_sub_sq_norm η β (Fintype.card ι * (β - 2 * κ)) h
     convex_univ (fun z _ v => by
       calc ∑ i, β ^ 2 * ⟪η i, v⟫ ^ 2 * (1 - Real.tanh (β * ⟪η i, z⟫ + h i) ^ 2)

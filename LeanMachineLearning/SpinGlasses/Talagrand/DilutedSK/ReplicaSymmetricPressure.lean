@@ -218,9 +218,6 @@ theorem hasDerivAt_dilutedPressure (hp : 0 < p) (hpN : p ≤ Fintype.card ι) (�
       exact log_sum_exp_add_sub (fun σ => H ω σ) (fun σ => g I x σ)
     simp_rw [hterm]
     simp_rw [← mul_sum]
-    have hp0 : (p : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hp.ne'
-    have hcard0 : (Fintype.card {I : Finset ι // I.card = p} : ℝ) ≠ 0 :=
-      Nat.cast_ne_zero.2 (by rw [Fintype.card_finset_len]; exact (Nat.choose_pos hpN).ne')
     have : (Fintype.card ι : ℝ)⁻¹ * C⁻¹ =
         (p : ℝ)⁻¹ * (Fintype.card {I : Finset ι // I.card = p} : ℝ)⁻¹ := by
       rw [← mul_inv, ← mul_inv, hcard]

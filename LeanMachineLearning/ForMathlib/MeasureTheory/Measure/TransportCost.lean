@@ -293,10 +293,6 @@ theorem exists_pi_coupling (c : ∀ i, α i → β i → ℝ≥0∞)
       ∫⁻ p, ∑ i, c i (p.1 i) (p.2 i) ∂Γ = ∑ i, ∫⁻ p, c i p.1 p.2 ∂π i := by
   have hprob : ∀ i, IsProbabilityMeasure (π i) := fun i =>
     ⟨by rw [← Measure.fst_univ, h₁ i]; exact measure_univ⟩
-  have hfst : ∀ i, IsProbabilityMeasure ((π i).map Prod.fst) := fun i => by
-    change IsProbabilityMeasure (π i).fst; rw [h₁ i]; infer_instance
-  have hsnd : ∀ i, IsProbabilityMeasure ((π i).map Prod.snd) := fun i =>
-    ⟨by rw [Measure.map_apply measurable_snd MeasurableSet.univ]; exact measure_univ⟩
   set split : (∀ i, α i × β i) → (∀ i, α i) × (∀ i, β i) := fun p => (fun i => (p i).1,
     fun i => (p i).2)
   have hsplit : Measurable split := by fun_prop

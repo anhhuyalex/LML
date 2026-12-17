@@ -71,11 +71,6 @@ theorem abs_integral_log_termsCavityAverage_le (m : ℕ)
   have hdom : Integrable (fun z : Fin m → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) =>
       ∑ j, ∑ x, |(z j).1 x|) (Measure.pi fun _ : Fin m => κ) :=
     integrable_finsetSum Finset.univ fun j _ => (hev j).integrable_comp_of_integrable hS
-  have hmeas : Measurable fun z : Fin m → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) =>
-      Real.log (termsCavityAverage (F := Fin m) (fun j => (z j).1) fun i => (z i.1).2 i.2) := by
-    refine Real.measurable_log.comp (measurable_termsCavityAverage (fun j s => ?_) fun i => ?_)
-    · exact (measurable_pi_apply s).comp (measurable_fst.comp (measurable_pi_apply j))
-    · exact (measurable_pi_apply i.2).comp (measurable_snd.comp (measurable_pi_apply i.1))
   have hpt : ∀ᵐ z ∂(Measure.pi fun _ : Fin m => κ), ‖Real.log (termsCavityAverage (F := Fin m)
       (fun j => (z j).1) fun i => (z i.1).2 i.2)‖ ≤ ∑ j, ∑ x, |(z j).1 x| := by
     filter_upwards [hae] with z hz

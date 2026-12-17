@@ -162,7 +162,6 @@ theorem abs_tiltedFieldOperator_sub_le_half [IsProbabilityMeasure μ] [IsProbabi
         mul_le_mul_of_nonneg_right (Real.exp_le_exp.mpr (by linarith [min_le_right δ 2]))
           (mul_nonneg (by norm_num) h0)
       _ = 2 * Real.exp 4 * min δ 2 := by ring
-  have hαD0 : 0 ≤ α * D := mul_nonneg hα hD
   calc α * (D * (Real.exp (2 * min δ 2) - 1))
       ≤ α * (D * (2 * Real.exp 4 * min δ 2)) := by gcongr
     _ = (4 * Real.exp 4 * α * D) * (min δ 2 / 2) := by ring

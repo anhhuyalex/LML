@@ -19,7 +19,7 @@ For any finite nonempty type `α`, an energy `d : α → ℝ` and an observable 
 the Gibbs average of `b`. With the convexity of this function in `s`
 (`convexOn_log_sum_exp_add_mul`) it is the finite-volume input of every
 "derivative of the pressure converges" argument. The measure-theoretic form with the Boltzmann
-measure written as `Measure.count.tilted` is `SpinGlasses.hasDerivAt_log_sum_exp_path`.
+measure written as `Measure.count.tilted` is `MeasureTheory.hasDerivAt_log_sum_exp_path`.
 
 In the field variable `y : α → ℝ` (section `Gradient`): `hasFDerivAt_log_sum_exp` (the gradient
 is the Gibbs weight vector), `fderiv_log_sum_exp_single` and `fderiv_fderiv_log_sum_exp_single`

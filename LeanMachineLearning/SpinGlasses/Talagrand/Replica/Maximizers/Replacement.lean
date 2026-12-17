@@ -139,9 +139,6 @@ theorem sum_units_exp_four (A₁ A₂ γ : ℝ) :
   simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul, mul_one,
     mul_neg, neg_neg, Real.cosh_eq, Real.sinh_eq]
   simp only [Real.exp_add, Real.exp_neg]
-  have h1 := Real.exp_pos A₁
-  have h2 := Real.exp_pos A₂
-  have h3 := Real.exp_pos γ
   field_simp
   ring
 
@@ -440,8 +437,6 @@ theorem skReplicaCollapse_objective_eq_and_row_eq_of_maximal (β h : ℝ) (hβ :
   have hq := sum_sq_collapse a b hab G hs hd
   have hB' := hmax _ (skReplicaCollapse_symm G a b hs) (skReplicaCollapse_diag G a b hab hd)
   have hB'' := hmax _ (skReplicaCollapse_symm G b a hs) (skReplicaCollapse_diag G b a hab.symm hd)
-  have hq' : (∑ l, ∑ l', skReplicaCollapse G a b l l' ^ 2) +
-      (∑ l, ∑ l', skReplicaCollapse G b a l l' ^ 2) = 2 * ∑ l, ∑ l', G l l' ^ 2 := hq
   have e1 : A' - (∑ l, ∑ l', skReplicaCollapse G a b l l' ^ 2) / 4 =
       A - (∑ l, ∑ l', G l l' ^ 2) / 4 := by linarith
   have e2 : A'' - (∑ l, ∑ l', skReplicaCollapse G b a l l' ^ 2) / 4 =

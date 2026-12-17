@@ -199,10 +199,6 @@ theorem abs_skVectorCavityAverage_mul_le
     ρ q
     t (fun σ => G σ * G σ)
     fun σ => mul_self_nonneg _
-  have hH2 := skVectorCavityAverage_nonneg (R := R) (P := P) (g := g) (g' := g') (Y := Y) μ ξ N β
-    ρ q
-    t (fun σ => H σ * H σ)
-    fun σ => mul_self_nonneg _
   rw [← Real.sqrt_mul hG2]
   refine Real.abs_le_sqrt ?_
   rw [discrim_def] at hdis
@@ -408,8 +404,6 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
   set J := Option (Option R) with hJ
   have hfm : Measurable fun σ : J → Fin (N + 1) → α => F fun c => σ (some (some c)) :=
     hF.comp (measurable_pi_iff.2 fun c => measurable_pi_apply _)
-  have hbook := fun (x y : J) (Q : Fin d → Fin d → ℝ) (u v : Fin d) =>
-    skVectorCavity_replica_term_eq (R := R) hξ (Nat.cast_nonneg d) hbound hF hFb x y Q u v
   -- the key bound for one pair of replicas
   have hT : ∀ (x y : J) (Q : Fin d → Fin d → ℝ), ∑ u, ∑ v, Q u v ^ 2 ≤ (d : ℝ) ^ 2 →
       |∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
@@ -438,17 +432,6 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
     by_cases h : a = b
     · simpa only [h, ite_true] using hρ2
     · simpa only [h, ite_false] using hq2
-  have hn : (0 : ℝ) ≤ Fintype.card R := Nat.cast_nonneg _
-  have hK0 : 0 ≤ K := by
-    rw [hK]
-    refine mul_nonneg (by positivity) ?_
-    have := abs_skVectorCavityAverage_le (R := R) (P := P) μ ξ hξ (Nat.cast_nonneg d) hbound N β ρ q
-      hgm hg'm hYm t
-      (fun σ : J → Fin (N + 1) → α => |F fun c => σ (some (some c))|)
-      (fun σ : J → Fin (N + 1) → α => |F fun c => σ (some (some c))|)
-      (continuous_abs.measurable.comp hfm) ⟨M, fun σ => by simpa using hFb _⟩
-      fun σ => (abs_abs _).le
-    exact (abs_nonneg _).trans this
   have hflat : ∀ (a b : R), |∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
       (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
         ξ (σ (some (some b)) (Fin.last N)) v *

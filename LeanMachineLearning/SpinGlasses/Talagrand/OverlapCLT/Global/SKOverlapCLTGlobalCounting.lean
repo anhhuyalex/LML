@@ -166,13 +166,6 @@ theorem sk_count_plain {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → ℝ)
   simp only [mul_one, hext, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.sum_mul,
     Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, hS,
     indicator_mul_self] at hX ⊢
-  have hn : (2 : ℝ) ≤ n := by
-    have : 2 ≤ n := by
-      have := Fintype.card_le_of_injective (![x, y] : Fin 2 → Fin n) (by
-        intro i j hij
-        fin_cases i <;> fin_cases j <;> simp_all)
-      simpa using this
-    exact_mod_cast this
   nlinarith [hX]
 
 /-- **The coefficient weighted by the number of replicas outside `{x, y}`** (Eq. (1.328), the
@@ -225,13 +218,6 @@ theorem sk_count_touched {n : ℕ} {x y : Fin n} (hxy : x ≠ y) (b : ℕ → �
   simp only [htch1, htch0, add_zero, Finset.sum_sub_distrib, Finset.sum_add_distrib,
     ← Finset.mul_sum, ← Finset.sum_mul, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, hS] at hX ⊢
-  have hn : (2 : ℝ) ≤ n := by
-    have : 2 ≤ n := by
-      have := Fintype.card_le_of_injective (![x, y] : Fin 2 → Fin n) (by
-        intro i j hij
-        fin_cases i <;> fin_cases j <;> simp_all)
-      simpa using this
-    exact_mod_cast this
   nlinarith [hX]
 
 /-- **The coefficient of the pairs `{r, pt r}`** (Eq. (1.328), the coefficient of the squared pair

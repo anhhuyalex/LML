@@ -225,16 +225,36 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum {ξ ξ' : ℝ → ℝ
     simp only [Fintype.card_fin] at h
     linarith [h (hHc N hN0)]
 
+/-- A power series with nonnegative coefficients in the overlap is a positive semidefinite
+matrix. -/
+theorem posSemidef_tsum_mul_overlap_pow {u : ℕ → ℝ} (h0 : ∀ p, 0 ≤ u p) (h : Summable u)
+    (m : ℕ → ℕ) (N : ℕ) :
+    (Matrix.of fun σ τ : Fin N → ℤˣ => ∑' p, u p * overlap[N, σ, τ] ^ m p).PosSemidef :=
+  (Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
+    (c := (N : ℝ)⁻¹) (by positivity)).map_tsum_mul_pow h0 m fun σ τ =>
+      summable_mul_pow_of_mem_Icc h.abs (overlap_mem_Icc σ τ) _
+
 /-- The covariance of a mixed `p`-spin model is a positive semidefinite matrix. -/
 theorem posSemidef_natCast_mul_tsum_overlap {u : ℕ → ℝ} (h0 : ∀ p, 0 ≤ u p) (h : Summable u)
     (N : ℕ) : (Matrix.of fun σ τ : Fin N → ℤˣ =>
-      (N : ℝ) * ∑' p, u p * overlap[N, σ, τ] ^ p).PosSemidef := by
-  convert ((Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
-    (c := (N : ℝ)⁻¹) (by positivity)).map_tsum_mul_pow h0 (fun p => p) fun σ τ =>
-      summable_mul_pow_of_mem_Icc h.abs (overlap_mem_Icc σ τ) _).smul
-        (N.cast_nonneg (α := ℝ)) using 1
+      (N : ℝ) * ∑' p, u p * overlap[N, σ, τ] ^ p).PosSemidef :=
+  (posSemidef_tsum_mul_overlap_pow h0 h id N).smul (N.cast_nonneg (α := ℝ))
+
+/-- The covariance `(N + d) ξ(N R / (N + d))` of the energy of the first `N` spins in a system with
+`N + d` spins is a positive semidefinite matrix, where `ξ(x) = ∑ₚ a p x^p`. -/
+theorem posSemidef_add_mul_tsum_overlap_div {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p) (hs : Summable a)
+    (N : ℕ) {d : ℝ} (hd : 0 < d) : (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      ((N : ℝ) + d) * ∑' p, a p * (N * overlap[N, σ, τ] / (N + d)) ^ p).PosSemidef := by
+  have hN : (0 : ℝ) < N + d := by positivity
+  have h1 : ∀ p, ((N : ℝ) + d) * (N / (N + d)) ^ p * a p ≤ (N + d) * a p := fun p =>
+    mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hN.le (pow_le_one₀ (by positivity)
+      ((div_le_one hN).2 (by linarith)))) (ha p)
+  have h0 : ∀ p, 0 ≤ ((N : ℝ) + d) * (N / (N + d)) ^ p * a p := fun p =>
+    mul_nonneg (by positivity) (ha p)
+  convert posSemidef_tsum_mul_overlap_pow h0 (.of_nonneg_of_le h0 h1 (hs.mul_left _)) id N using 1
   ext σ τ
-  simp
+  simp only [Matrix.of_apply, id, ← tsum_mul_left]
+  exact tsum_congr fun p => by rw [mul_div_right_comm, mul_pow]; ring
 
 /-- The covariances of the cavity method are positive semidefinite matrices: the covariance
 `(N + 1) ξ(N R / (N + 1))` of the Hamiltonian `H'_N`, and the covariances `ξ'(R)` and
@@ -249,33 +269,17 @@ theorem posSemidef_cavity_covariances {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p) 
     (Matrix.of fun σ τ : Fin N → ℤˣ =>
       overlap[N, σ, τ] * (∑' p : ℕ, (p : ℝ) * a p * overlap[N, σ, τ] ^ (p - 1)) -
         ∑' p, a p * overlap[N, σ, τ] ^ p).PosSemidef := by
-  have hsa := (summable_of_summable_natCast_mul ha hs).abs
-  have hpsd := Matrix.posSemidef_of_const_mul_dotProduct
-    (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (c := (N : ℝ)⁻¹) (by positivity)
-  refine ⟨?_, ?_, ?_⟩
-  · have hN : (0 : ℝ) < N + 1 := by positivity
-    have h1 : ∀ p, |((N : ℝ) + 1) * (N / (N + 1)) ^ p * a p| ≤ (N + 1) * |a p| := fun p => by
-      rw [abs_mul, abs_mul, abs_of_pos hN, abs_of_nonneg (by positivity)]
-      exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hN.le (pow_le_one₀ (by positivity)
-        ((div_le_one hN).2 (by linarith)))) (abs_nonneg _)
-    convert hpsd.map_tsum_mul_pow (a := fun p => ((N : ℝ) + 1) * (N / (N + 1)) ^ p * a p)
-      (fun p => mul_nonneg (by positivity) (ha p)) id (fun σ τ => summable_mul_pow_of_mem_Icc
-        (.of_nonneg_of_le (fun _ => abs_nonneg _) h1 (hsa.mul_left _))
-          (overlap_mem_Icc σ τ) id) using 1
-    ext σ τ
-    simp only [Matrix.of_apply, Matrix.map_apply, id, ← tsum_mul_left]
-    exact tsum_congr fun p => by rw [mul_div_right_comm, mul_pow]; ring
-  · exact hpsd.map_tsum_mul_pow (fun p => mul_nonneg p.cast_nonneg (ha p)) (fun p => p - 1)
-      fun σ τ => summable_mul_pow_of_mem_Icc hs.abs (overlap_mem_Icc σ τ) _
-  · have h1 : Summable fun p : ℕ => p * a p - a p := hs.sub hsa.of_abs
-    convert hpsd.map_tsum_mul_pow (a := fun p : ℕ => p * a p - a p) (fun p => ?_) id
-      (fun σ τ => summable_mul_pow_of_mem_Icc h1.abs (overlap_mem_Icc σ τ) id) using 1
+  have hsa := summable_of_summable_natCast_mul ha hs
+  refine ⟨posSemidef_add_mul_tsum_overlap_div ha hsa N one_pos, posSemidef_tsum_mul_overlap_pow
+    (fun p => mul_nonneg p.cast_nonneg (ha p)) hs (fun p => p - 1) N, ?_⟩
+  · convert posSemidef_tsum_mul_overlap_pow (u := fun p : ℕ => p * a p - a p) (fun p => ?_)
+      (hs.sub hsa) id N using 1
     · ext σ τ
-      simp only [Matrix.of_apply, Matrix.map_apply, id, sub_mul]
+      simp only [Matrix.of_apply, id, sub_mul]
       rw [← tsum_mul_left]
       refine (congrArg₂ _ (tsum_congr fun p => ?_) rfl).trans ((summable_mul_pow_of_mem_Icc hs.abs
-        (overlap_mem_Icc σ τ) id).tsum_sub (summable_mul_pow_of_mem_Icc hsa (overlap_mem_Icc σ τ)
-          id)).symm
+        (overlap_mem_Icc σ τ) id).tsum_sub (summable_mul_pow_of_mem_Icc hsa.abs
+          (overlap_mem_Icc σ τ) id)).symm
       rcases p with _ | p
       · simp
       · simp only [Nat.add_sub_cancel, id, pow_succ]

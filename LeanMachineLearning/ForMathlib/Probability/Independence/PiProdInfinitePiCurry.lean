@@ -21,6 +21,10 @@ count vector `(n_i)` and the i.i.d. array `(τ_{(i, j)})_{(i, j) ∈ I × K}`.
 `map_pi_prod_infinitePi_curry_general` identifies the two, and `map_pi_prod_infinitePi_curry` is the
 case `K = ℕ` of the diluted model (with `integral_integral_infinitePi_curry`).
 
+`map_pi_prod_infinitePi_prod_eq` is the form with one more independent variable, for a measurable
+function of all the data. `pi_map_prod_eq_map_prod_pi` writes a product of images of product
+measures as one image.
+
 `map_prodMk_comp_injective_eq_pi` is the version for finitely many entries of two i.i.d. arrays,
 read through injections and transformed by maps which do not change the laws.
 -/
@@ -58,6 +62,47 @@ theorem map_pi_prod_infinitePi_curry_general (μ : Measure A) [IsProbabilityMeas
     funext z i; rfl
   rw [hfun, ← Measure.map_map (MeasurableEquiv.measurable _) (measurable_id.prodMap hcm), h1]
   exact h2.map_eq
+
+/-- **Counts and marks, as a measure preserving map.** This is
+`map_pi_prod_infinitePi_curry_general` together with the measurability of the regrouping. -/
+theorem measurePreserving_pi_prod_infinitePi_curry (μ : Measure A) [IsProbabilityMeasure μ]
+    (ν : Measure T) [IsProbabilityMeasure ν] :
+    MeasurePreserving (fun (z : (I → A) × (I × K → T)) (i : I) => (z.1 i, fun j : K => z.2 (i, j)))
+      ((Measure.pi fun _ : I => μ).prod (infinitePi fun _ : I × K => ν))
+      (Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν)) :=
+  ⟨by fun_prop, map_pi_prod_infinitePi_curry_general μ ν⟩
+
+/-- **A law as a mixture over the counts.** Let `F` be a function of i.i.d. pairs `(n_i, y_i)`,
+where `y_i` is an i.i.d. family indexed by `K`, and of an independent variable of law `ρ`. The law
+of `F` is the law of the same function of the counts `n`, of one i.i.d. array indexed by `I × K`,
+and of the variable of law `ρ`. The counts are the first coordinate, so one can condition on
+them. -/
+theorem map_pi_prod_infinitePi_prod_eq {Y Z : Type*} [MeasurableSpace Y] [MeasurableSpace Z]
+    (μ : Measure A) [IsProbabilityMeasure μ] (ν : Measure T) [IsProbabilityMeasure ν]
+    (ρ : Measure Y) [SFinite ρ] {F : (I → A × (K → T)) × Y → Z} (hF : Measurable F) :
+    ((Measure.pi fun _ : I => μ.prod (infinitePi fun _ : K => ν)).prod ρ).map F =
+      ((Measure.pi fun _ : I => μ).prod ((infinitePi fun _ : I × K => ν).prod ρ)).map
+        fun p => F (fun i => (p.1 i, fun j => p.2.1 (i, j)), p.2.2) := by
+  have h := ((measurePreserving_pi_prod_infinitePi_curry (I := I) (K := K) μ ν).prod
+    (MeasurePreserving.id ρ)).comp (measurePreserving_prodAssoc _ _ ρ).symm
+  rw [← h.map_eq, Measure.map_map hF h.measurable]
+  rfl
+
+/-- **A product of images of product measures is one image.** If `(x_ℓ, y_ℓ)` are independent pairs
+of laws `μ_ℓ ⊗ Q_ℓ`, the variables `H_ℓ (x_ℓ, y_ℓ)` are independent. Their joint law is the image of
+`(⊗ μ_ℓ) ⊗ (⊗ Q_ℓ)`. -/
+theorem pi_map_prod_eq_map_prod_pi {B Z : Type*} [MeasurableSpace B] [MeasurableSpace Z]
+    (μ : I → Measure A) [∀ i, IsProbabilityMeasure (μ i)] (Q : I → Measure B)
+    [∀ i, IsProbabilityMeasure (Q i)] {H : I → A × B → Z} (hH : ∀ i, Measurable (H i)) :
+    Measure.pi (fun i => ((μ i).prod (Q i)).map (H i)) =
+      ((Measure.pi μ).prod (Measure.pi Q)).map fun z i => H i (z.1 i, z.2 i) := by
+  have : ∀ i, IsProbabilityMeasure (((μ i).prod (Q i)).map (H i)) := fun i =>
+    (Measure.isProbabilityMeasure_map_iff (hH i).aemeasurable).2 inferInstance
+  have hHm : Measurable fun (x : I → A × B) i => H i (x i) := by fun_prop
+  have h := (measurePreserving_arrowProdEquivProdArrow A B I μ Q).symm
+  rw [← Measure.pi_map_pi fun i => (hH i).aemeasurable, ← h.map_eq,
+    Measure.map_map hHm (MeasurableEquiv.measurable _)]
+  rfl
 
 /-- **Iterated integral over counts and marks.** An integral against the family of pairs
 `(n_i, (τ_{(i,j)})_j)` of law `⊗_i (μ ⊗ ν^{⊗K})`, valued in any real normed space, is the iterated

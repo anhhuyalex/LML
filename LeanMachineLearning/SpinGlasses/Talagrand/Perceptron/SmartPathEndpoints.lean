@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.AuxiliaryMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.GaussianFieldSplit
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
 
 /-!

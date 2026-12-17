@@ -89,8 +89,6 @@ theorem replicaDiff_tilted_prod_dirac (b₀ : B) {E : A × B → ℝ}
     replicaDiff ((μ.prod (Measure.dirac b₀)).tilted E)
         (fun σ : R → A × B => f (fun r => (σ r).1)) h =
       replicaDiff (μ.tilted fun a => E (a, b₀)) f (fun a => h (a, b₀)) := by
-  have hprob : IsProbabilityMeasure ((μ.prod (Measure.dirac b₀)).tilted E) :=
-    isProbabilityMeasure_tilted hi
   have hi' : ∀ i : Option R, ∫ τ : Option R → A × B, f (fun j => (τ (some j)).1) * h (τ i)
       ∂(Measure.pi fun _ : Option R => (μ.prod (Measure.dirac b₀)).tilted E) =
       ∫ σ : Option R → A, f (fun j => σ (some j)) * h (σ i, b₀)
@@ -108,8 +106,6 @@ theorem replicaPairAverage_tilted_prod_dirac (b₀ : B) {E : A × B → ℝ}
     replicaPairAverage ((μ.prod (Measure.dirac b₀)).tilted E)
         (fun σ : R → A × B => f (fun r => (σ r).1)) U =
       replicaPairAverage (μ.tilted fun a => E (a, b₀)) f (fun a b => U (a, b₀) (b, b₀)) := by
-  have hprob : IsProbabilityMeasure ((μ.prod (Measure.dirac b₀)).tilted E) :=
-    isProbabilityMeasure_tilted hi
   rw [replicaPairAverage_eq, replicaPairAverage_eq]
   refine integral_pi_tilted_prod_dirac b₀ hi (measurable_of_finite _) (fun τ hτ => ?_)
   have hτ' : τ = (fun a => (a, b₀)) ∘ (fun i => (τ i).1) :=

@@ -136,7 +136,6 @@ theorem integral_sup'_abs_le_rpow {Ω ι : Type*} [MeasurableSpace Ω] {P : Meas
         obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
         simp only [Nat.add_sub_cancel, pow_succ]
         field_simp
-  have hpos : 0 < a ^ (2 * k - 1) := pow_pos ha0 _
   have hdiv : (K / M ^ (k - 1)) / a ^ (2 * k - 1) = K * a := by
     have h2k : a ^ (2 * k) = a * a ^ (2 * k - 1) := by
       rw [← pow_succ']; congr 1; omega
@@ -152,6 +151,5 @@ theorem rpow_neg_div_le_of_inv_le {M : ℝ} (hM : 1 ≤ M) {k : ℕ} (hk : 1 ≤
     (hε : 1 / (2 * (k : ℝ)) ≤ ε) :
     M ^ (-((k : ℝ) - 1) / (2 * k)) ≤ M ^ (-(1 / 2 - ε)) := by
   refine Real.rpow_le_rpow_of_exponent_le hM ?_
-  have hk0 : (0 : ℝ) < k := by exact_mod_cast hk
   have : -((k : ℝ) - 1) / (2 * k) = -(1 / 2) + 1 / (2 * k) := by field_simp; ring
   rw [this]; linarith

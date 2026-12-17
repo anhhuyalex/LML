@@ -103,9 +103,6 @@ theorem abs_integral_tilted_sub_sub_covariance_le {f : α → ℝ} {B : ℝ}
   have hB : 0 ≤ B := by
     obtain ⟨x, hx⟩ := hfb.exists
     exact (abs_nonneg _).trans hx
-  have ha : 0 ≤ a := by
-    obtain ⟨x, hx⟩ := hAb.exists
-    exact (abs_nonneg _).trans hx
   set mf := ∫ x, f x ∂μ with hmf
   set Z := ∫ x, Real.exp (A x) ∂μ with hZ
   set cov := (∫ x, f x * A x ∂μ) - mf * ∫ x, A x ∂μ with hcov
@@ -141,11 +138,6 @@ theorem abs_integral_tilted_sub_sub_covariance_le {f : α → ℝ} {B : ℝ}
       filter_upwards [hfb, hAb] with x h1 h2
       rw [Real.norm_eq_abs, abs_mul]
       exact mul_le_mul h1 h2 (abs_nonneg _) hB)
-  have hfE : Integrable (fun x => f x * Real.exp (A x)) μ :=
-    Integrable.of_bound (hf.mul hEi.aestronglyMeasurable) (B * Real.exp a) (by
-      filter_upwards [hfb, hAb] with x h1 h2
-      rw [Real.norm_eq_abs, abs_mul, Real.abs_exp]
-      exact mul_le_mul h1 (Real.exp_le_exp.2 ((le_abs_self _).trans h2)) (Real.exp_pos _).le hB)
   -- the key identity `∫ f e^A = mf Z + cov + ∫ (f - mf) R`
   have hkey : ∫ x, f x * Real.exp (A x) ∂μ = mf * Z + cov + ∫ x, (f x - mf) * R x ∂μ := by
     have hpt : ∀ x, f x * Real.exp (A x) = mf * Real.exp (A x) + (f x - mf) +
@@ -175,7 +167,6 @@ theorem abs_integral_tilted_sub_sub_covariance_le {f : α → ℝ} {B : ℝ}
     exact hZlow
   -- the integral of `|A|`
   set I := ∫ x, |A x| ∂μ with hI
-  have hI0 : 0 ≤ I := integral_nonneg fun x => abs_nonneg _
   have hI2 : I ^ 2 ≤ ∫ x, A x ^ 2 ∂μ := sq_integral_abs_le_integral_sq hA2
   have hcovb : |cov| ≤ 2 * B * I := by
     have e : cov = ∫ x, (f x - mf) * A x ∂μ := by

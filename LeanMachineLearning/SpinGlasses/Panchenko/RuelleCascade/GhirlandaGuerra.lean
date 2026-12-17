@@ -194,15 +194,10 @@ theorem exists_kernel_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ
     (hmono : StrictMonoOn ζ (Set.Iio r)) :
     ∃ G : Kernel ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) (Fin r → ℕ), IsMarkovKernel G ∧
       ∀ᵐ v ∂cascadeLaw(ζ), ∀ α, G v {α} = (∏ i, leafLabel v α i) / ∑' β : Fin r → ℕ,
-        ∏ i, leafLabel v β i := by
-  obtain ⟨G, hGp, hG⟩ := exists_isMarkovKernel_sum_smul_dirac (P := cascadeLaw(ζ))
-    (w := fun (α : Fin r → ℕ) v => (∏ i, leafLabel v α i) / ∑' β : Fin r → ℕ, ∏ i, leafLabel v β i)
-    (x := fun α _ => α) (fun α => by fun_prop) (fun _ => measurable_const)
-    ((ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono HasLaw.id).mono fun v h => by
-      simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
-      exact ENNReal.mul_inv_cancel
-        (fun h0 => h.1 (fun _ => 0) (tsum_eq_zero_iff.1 h0 _)) h.2.ne)
-  exact ⟨G, hGp, hG.mono fun v h α => by rw [h, Measure.sum_smul_dirac_singleton]⟩
+        ∏ i, leafLabel v β i :=
+  exists_isMarkovKernel_apply_singleton_eq_div_tsum (fun α => by fun_prop)
+    ((ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono HasLaw.id).mono fun _ h =>
+      ⟨⟨fun _ => 0, h.1 _⟩, h.2⟩)
 
 variable {G : Ω → Measure (Fin r → ℕ)} [∀ ω, IsProbabilityMeasure (G ω)] (hGm : Measurable G)
   (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin r → ℕ,

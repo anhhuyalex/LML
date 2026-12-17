@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.UnitVectorField
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
@@ -66,10 +67,8 @@ theorem exists_independent_gaussian_projection (hN : 0 < N)
           (c * Real.sqrt (m ω' ⬝ᵥ m ω') - t) ^ 2 := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   obtain ⟨u, hu, hu1, hmu⟩ := exists_measurable_unit_field hm
-  have hZ : Measurable fun w : Ω' × (Fin N → ℝ) => u w.1 ⬝ᵥ w.2 := by
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun i _ =>
-      ((hu i).comp measurable_fst).mul ((measurable_pi_apply i).comp measurable_snd)
+  have hZ : Measurable fun w : Ω' × (Fin N → ℝ) => u w.1 ⬝ᵥ w.2 :=
+    ((measurable_pi_iff.2 hu).comp measurable_fst).dotProduct measurable_snd
   have hfib : ∀ ω' : Ω', (Measure.pi fun _ : Fin N => gaussianReal 0 1).map
       (fun y => u ω' ⬝ᵥ y) = gaussianReal 0 1 := fun ω' =>
     map_dotProduct_pi_gaussianReal_of_dotProduct_self (hu1 ω')
@@ -166,8 +165,6 @@ theorem sk_old_overlap_dev_bound (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h 
   have hN1 : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have hβ2 : β ^ 2 ≤ β₀ ^ 2 := pow_le_pow_left₀ hβ0 hββ₀ 2
   have hβ4 : 4 * β ^ 2 < 1 := by linarith
-  have hs : Real.sqrt ((N : ℝ) / (N + 1)) ≤ 1 :=
-    Real.sqrt_le_one.mpr ((div_le_one (by positivity)).mpr (by linarith))
   have hbm2 : (β * Real.sqrt ((N : ℝ) / (N + 1))) ^ 2 ≤ β₀ ^ 2 := by
     rw [mul_pow, Real.sq_sqrt (by positivity)]
     calc β ^ 2 * ((N : ℝ) / (N + 1)) ≤ β ^ 2 * 1 :=
@@ -253,10 +250,8 @@ theorem sk_cavity_tanh_gaussian_sub_le (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 
     have h1 : 0 < Real.sinh (2 * |h|) :=
       Real.sinh_pos_iff.mpr (by have := abs_pos.mpr hh; linarith)
     have h2 := Real.cosh_pos (2 * h)
-    have h3 := Real.exp_pos (1 / 2)
     positivity
   refine ⟨β₀ ^ 2 / qmin * K₂ + 1, by positivity, fun β hβ0 hββ₀ q hq N hN Z m hm hZi hZ => ?_⟩
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   obtain ⟨B, hBint, hBle, hBpt⟩ := hK₂ β hβ0 hββ₀ q hq N hN
   have hβ2 : β ^ 2 ≤ β₀ ^ 2 := pow_le_pow_left₀ hβ0 hββ₀ 2
   have hβ4 : 4 * β ^ 2 ≤ 1 := by linarith

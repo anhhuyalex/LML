@@ -374,7 +374,6 @@ theorem uniformCost_reciprocal_bound {γ s : ℝ} (hγ : 1 ≤ γ) (hγs : 24 * 
     4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) +
         80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤
       ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s) * (γ / s) ^ 3 := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs1 : 1 ≤ s := by linarith
   have hs0 : 0 < s := zero_lt_one.trans_le hs1
   have h1 : (1 / γ) ^ 2 ≤ 1 / γ := by
@@ -421,7 +420,6 @@ theorem uniformCost_reciprocal_bound_le_div {γ s : ℝ}
     4 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 4 * ((1 / γ) ^ 2 + 1 / (2 * γ)) +
         80 * (1 / γ) ^ 2 * (exp 1 / ((2 * γ)⁻¹ * s)) ^ 6 ≤
       (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / s := by
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   have hratio : γ / s ≤ 1 := (div_le_one₀ hs0).2 (by linarith)
   refine (uniformCost_reciprocal_bound hγ hγs).trans (mul_le_of_le_one_right (by positivity) ?_)
@@ -507,7 +505,6 @@ theorem assignment_decoupling_uniformCost [Fintype ι] {α β : ℝ} (hα : 0 < 
     have h := mul_le_mul_of_nonneg_right hβ hn.le
     calc γ ≤ α / 80 * n := h
       _ = _ := by ring
-  have hαn : 80 ≤ α * n := by linarith
   have hγs : 24 * γ ≤ s := by dsimp [s]; linarith
   have hs0 : 0 < s := by positivity
   have hfloor : n * (1 + α) < (T.card : ℝ) + 1 := by

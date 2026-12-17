@@ -93,8 +93,8 @@ theorem abs_cavityBg_tripleTerm_le {ι : Type*} [Fintype ι] {u w w₁ : ℝ →
                 (cavityFieldVecBg ∅ t q φ φ p.1 p.2 (σ j) k₂))))
     (Φ := fun p σ => F fun r => (σ r).1.1)
     hΦ (C := C) (fun _ _ => hC _) (B := D ^ 2) (sq_nonneg D) fun p σ => ?_
-  rw [abs_mul, mul_comm, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one,
-    abs_units_cast_eq_one, one_mul, one_mul, sq]
+  rw [abs_mul, mul_comm, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one,
+    Int.abs_units_cast_eq_one, one_mul, one_mul, sq]
   exact mul_le_mul_of_nonneg_right (mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _)
     (abs_nonneg _) hD) (abs_nonneg _)
 
@@ -210,16 +210,11 @@ theorem exists_abs_interpPairTerm_le :
   have hs1 : s ≤ 1 := hs
   have hprob := isProbabilityMeasure_tilted_smartPathFieldEnergy_interpEff (ρ := ρ) hV hs1 q t
     (M := M) (N := N)
-  have hEm := measurable_smartPathFieldEnergy_interpEff_prod (N := N) (M := M) hV.measurable s q t
   have hPd : IsProbabilityMeasure ((smartPathDisorder (Measure.pi fun _ : Fin M =>
       Measure.pi fun _ : Fin N => gaussianReal 0 1) v).prod
       (Measure.pi fun _ : Fin M => gaussianReal 0 1)) := by
     rw [smartPathDisorder_eq]; infer_instance
   obtain ⟨C, hC⟩ := exists_abs_le_of_finite f
-  have hFι : Measurable fun σ : Option (Option (Fin 2)) → SmartPathState N M =>
-      f fun r => (σ (some (some r))).1 :=
-    measurable_spin_only (fun s : Option (Option (Fin 2)) → PerceptronSpin N =>
-      f fun r => s (some (some r)))
   have hFR : Measurable fun σ : Fin 2 → SmartPathState N M => f fun r => (σ r).1 :=
     measurable_spin_only f
   have hmarg : 𝔼ρ⟨(f fun r => (σ (some (some r))).1) ^ 2⟩[p, σ; ρ, Option (Option (Fin 2)),

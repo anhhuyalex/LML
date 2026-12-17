@@ -121,7 +121,7 @@ theorem integral_integral_overlap_sq_le_two_div_add {N : ℕ} {Ω : Type*} [Meas
           ((N : ℝ) + 1) - q) := ⟨fun σ => _, fun _ => rfl⟩
   have hbound (σ : Fin 2 → Fin (N + 1) → ℤˣ) : Θ (Fin.last N) σ ≤ G σ + 2 / ((N : ℝ) + 1) := by
     have ha : (((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) ^ 2 =
-        1 := by rw [mul_pow, units_cast_sq, units_cast_sq, one_mul]
+        1 := by rw [mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul]
     rw [hΘ, hG, hT, Fin.sum_univ_castSucc]
     generalize ((((σ 0 (Fin.last N) : ℤˣ) : ℤ) : ℝ) * (((σ 1 (Fin.last N) : ℤˣ) : ℤ) : ℝ)) = a
       at ha ⊢

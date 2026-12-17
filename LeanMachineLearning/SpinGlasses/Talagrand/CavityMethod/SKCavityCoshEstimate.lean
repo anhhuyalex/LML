@@ -44,8 +44,8 @@ theorem abs_integral_integral_sk_cavity_signed_overlap_le_two_sq (N : ℕ) (β h
         (β ^ 2 * ((N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q))| ≤ 2 * β ^ 2 := by
     intro p
     rw [abs_mul, abs_mul, abs_mul, abs_sq]
-    have h1 := abs_units_cast_le_one (R := ℝ) p.1.2
-    have h2 := abs_units_cast_le_one (R := ℝ) p.2.2
+    have h1 := Int.abs_units_cast_le_one (R := ℝ) p.1.2
+    have h2 := Int.abs_units_cast_le_one (R := ℝ) p.2.2
     have h3 : |(N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q| ≤ 2 :=
       abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) _ _
     have h4 : |((p.1.2 : ℤ) : ℝ)| * |((p.2.2 : ℤ) : ℝ)| ≤ 1 := by
@@ -196,8 +196,6 @@ theorem sk_cavity_cosh_estimate (N : ℕ) (β h q : ℝ) (hN : 0 < N)
       |(N : ℝ)⁻¹ * ∑ i : Fin N, (p.1 i : ℝ) * (p.2 i : ℝ) - q|
       ∂((Measure.count.tilted (A g')).prod (Measure.count.tilted (A g')))
     ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
-  have hν : 0 ≤ ν := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
-  have hK1 : 0 ≤ β ^ 2 * Real.cosh (2 * h) * Real.exp (2 * β ^ 2) := by positivity
   let φ : ℝ → ℝ := fun s => ∫ η, ∫ ω : (Fin N → ℝ) × ℝ,
     Real.log (∫ ρ : Fin N → ℤˣ, Real.cosh (Real.cos s *
       ((Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, ω.1 i * (ρ i : ℝ)) +

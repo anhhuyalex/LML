@@ -157,8 +157,6 @@ theorem measureReal_le_five_halves_mul_measureReal_conv_scaled_stdGaussian {a : 
     (h : ∀ x ∈ A, ∀ y ∈ Metric.closedBall (0 : E) (2 * Real.sqrt (finrank ℝ E / a)), x + y ∈ C) :
     μ.real A ≤ 5 / 2 *
       (μ ∗ (stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g).real C := by
-  have hprob : IsProbabilityMeasure ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g) :=
-    inferInstance
   have := Measure.measureReal_le_inv_mul_measureReal_conv μ
     ((stdGaussian E).map fun g => (Real.sqrt a)⁻¹ • g) h (by norm_num : (0 : ℝ) < 2 / 5)
     (two_fifths_le_measureReal_scaled_stdGaussian_closedBall ha)

@@ -208,10 +208,10 @@ theorem cavityRatio_pi_spinLaw_eq_termsCavityField (q : ℕ) (θ : T → (Fin (q
   simp only [hexp]
   simp only [termsCavityField]
   refine congrArg₂ (· / ·) ?_ ?_
-  · exact sum_prod_one_add_mul_div_two_comp_injective hx hβF (fun σ' => ∑ y : ℤˣ,
+  · exact sum_prod_one_add_mul_div_two_comp_injective x hβF (fun σ' => ∑ y : ℤˣ,
       ((y : ℤ) : ℝ) * Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.1.1.1 j.1.2)
         (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.1)))
-  · exact sum_prod_one_add_mul_div_two_comp_injective hx hβF (fun σ' => ∑ y : ℤˣ,
+  · exact sum_prod_one_add_mul_div_two_comp_injective x hβF (fun σ' => ∑ y : ℤˣ,
       Real.exp (∑ j : {j // lab j = ⟨ℓ, not_not.2 hℓ⟩}, θ (t j.1.1.1 j.1.2)
         (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y ∘ σ j.1)))
 

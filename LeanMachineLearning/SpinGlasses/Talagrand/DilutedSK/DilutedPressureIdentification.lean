@@ -257,7 +257,6 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
   obtain ⟨K₁, hK₁, hcost, m, -, hm⟩ := exists_replicaSymmetricCost_le_and_fixedPoints hθm hSm hθ
     hU hperm h610 h666 0 μ₀ hμ₀.1.2 hμ₀.2
   let K₁' := K₁ * ((q + 1 : ℕ) : ℝ) ^ 3
-  have hK₁' : 0 ≤ K₁' := by dsimp [K₁']; positivity
   have hcost' : ∀ (N : ℕ) (γ : ℝ≥0), (γ : ℝ) ≤ γ₀ → q + 2 ≤ N →
       replicaSymmetricCost θ ν γ N (q + 1) ≤ K₁' / N :=
     fun N γ hγ hN => hcost N (q + 1) γ hγ (by omega)
@@ -265,7 +264,6 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
     max 1 (4 * (q + 1 : ℕ) * (γ₀ : ℝ) * ((q + 1 : ℕ) * (1 + (γ₀ : ℝ)) + 1)) + 2 * K₁') *
     ∫ x, exp (2 * Sθ x) ∂ν)
   have hK₂ : 0 ≤ K₂ := by
-    have hE : 0 ≤ ∫ x, exp (2 * Sθ x) ∂ν := integral_nonneg fun _ => (exp_pos _).le
     dsimp [K₂]
     positivity
   refine ⟨γ₀ * K₂, by positivity, fun γ hγ => ?_⟩
@@ -306,7 +304,6 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
       have hN0 : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
       have h := hC N hN
       rw [← mul_sub, abs_mul, abs_of_pos hN0] at h
-      have hsq : 0 < √(N : ℝ) := Real.sqrt_pos.2 hN0
       have heq : B / N + 2 * C / √(N : ℝ) = (B + 2 * C * √N) / N := by
         field_simp
         linear_combination (-2 * C) * Real.mul_self_sqrt hN0.le

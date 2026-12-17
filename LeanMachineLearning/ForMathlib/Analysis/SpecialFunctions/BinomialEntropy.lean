@@ -30,9 +30,7 @@ theorem exp_mul_binEntropy_eq_inv {N j : ℕ} (hj0 : 0 < j) (hjN : j < N) :
       (((j : ℝ) / N) ^ j * (1 - (j : ℝ) / N) ^ (N - j))⁻¹ := by
   have hNr : (0 : ℝ) < N := Nat.cast_pos.2 (hj0.trans hjN)
   set p : ℝ := j / N with hp
-  have hp0 : 0 < p := by have : (0 : ℝ) < j := Nat.cast_pos.2 hj0; positivity
   have hp1 : p < 1 := by rw [hp, div_lt_one hNr]; exact_mod_cast hjN
-  have hq0 : 0 < 1 - p := by linarith
   have hX : 0 < p ^ j * (1 - p) ^ (N - j) := by positivity
   have hpj : (N : ℝ) * p = j := by rw [hp]; field_simp
   have hNj : ((N - j : ℕ) : ℝ) = N - j := by rw [Nat.cast_sub hjN.le]
@@ -56,9 +54,7 @@ theorem cast_choose_le_exp_mul_binEntropy {N j : ℕ} (hj : j ≤ N) :
   · simp
   rw [exp_mul_binEntropy_eq_inv hj0 hjN]
   set p : ℝ := j / N with hp
-  have hp0 : 0 < p := by have : (0 : ℝ) < j := Nat.cast_pos.2 hj0; positivity
   have hp1 : p < 1 := by rw [hp, div_lt_one hNr]; exact_mod_cast hjN
-  have hq0 : 0 < 1 - p := by linarith
   have hX : 0 < p ^ j * (1 - p) ^ (N - j) := by positivity
   have h1 : ∑ i ∈ Finset.range (N + 1), p ^ i * (1 - p) ^ (N - i) * (N.choose i : ℝ) = 1 := by
     rw [← add_pow, add_sub_cancel, one_pow]
@@ -74,7 +70,6 @@ theorem cast_choose_le_exp_mul_binEntropy {N j : ℕ} (hj : j ≤ N) :
 for `0 < n`. -/
 theorem factorial_eq_stirlingSeq_mul {n : ℕ} (hn : 0 < n) :
     (n ! : ℝ) = Stirling.stirlingSeq n * (√(2 * n : ℝ) * (n / Real.exp 1) ^ n) := by
-  have hn' : (0 : ℝ) < n := Nat.cast_pos.2 hn
   rw [Stirling.stirlingSeq]
   field_simp
 
@@ -86,7 +81,6 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
       (Real.exp 2 / (2 * √(2 * Real.pi))) * √N * (N.choose j : ℝ) := by
   have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hpi : 0 < Real.pi := Real.pi_pos
-  have hsq : 0 < √(2 * Real.pi) := Real.sqrt_pos.2 (by positivity)
   set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi)) with hL
   have hL1 : 1 ≤ L := by
     have h1 : √(2 * Real.pi) ≤ 3 := by
@@ -116,8 +110,6 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   set k : ℕ := N - j with hk
   have hkpos : 0 < k := by omega
   have hNjk : N = j + k := by omega
-  have hjr : (0 : ℝ) < j := Nat.cast_pos.2 hj0'
-  have hkr : (0 : ℝ) < k := Nat.cast_pos.2 hkpos
   have hNr' : (N : ℝ) = j + k := by exact_mod_cast hNjk
   -- Stirling data
   have hlow : √Real.pi ≤ Stirling.stirlingSeq N := Stirling.sqrt_pi_le_stirlingSeq hN.ne'
@@ -163,7 +155,6 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   set sN := Stirling.stirlingSeq N with hsN'
   set sj := Stirling.stirlingSeq j with hsj'
   set sk := Stirling.stirlingSeq k with hsk'
-  have hapos : 0 < √Real.pi := Real.sqrt_pos.2 hpi
   -- the two square-root facts
   have hu : √(2 * (j : ℝ)) * √(2 * (k : ℝ)) ≤ N := by
     rw [← Real.sqrt_mul (by positivity), Real.sqrt_le_left hNr.le]
@@ -171,7 +162,6 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
   have hv : √(N : ℝ) * √(2 * (N : ℝ)) = √2 * N := by
     rw [Real.sqrt_mul (by norm_num), ← mul_assoc, mul_comm (√(N : ℝ)) (√2), mul_assoc,
       Real.mul_self_sqrt hNr.le]
-  have hupos : 0 < √(2 * (j : ℝ)) * √(2 * (k : ℝ)) := by positivity
   -- rewrite the right-hand side as `A * Q`
   set A : ℝ := (N : ℝ) ^ N / ((j : ℝ) ^ j * (k : ℝ) ^ k) with hAdef
   have hApos : 0 < A := by positivity
@@ -184,9 +174,6 @@ theorem exp_mul_binEntropy_le_mul_sqrt_mul_choose {N j : ℕ} (hN : 0 < N) (hj :
     rw [hAdef, div_pow, div_pow, div_pow, hpow, hepow]
     have : ∀ x : ℝ, 0 < x → x ≠ 0 := fun x hx => hx.ne'
     have := he1pos
-    have hs2 : 0 < √(2 * (j : ℝ)) := Real.sqrt_pos.2 (by positivity)
-    have hs3 : 0 < √(2 * (k : ℝ)) := Real.sqrt_pos.2 (by positivity)
-    have hs4 : 0 < √(2 * (N : ℝ)) := Real.sqrt_pos.2 (by positivity)
     field_simp
   rw [hkey]
   refine le_mul_of_one_le_right hApos.le ?_
@@ -219,7 +206,6 @@ theorem exp_mul_binEntropy_lt_succ_mul_choose {N j : ℕ} (hN : 0 < N) (hj : j �
     rw [div_lt_iff₀ (by positivity)]
     linarith
   have hc : (0 : ℝ) < N.choose j := Nat.cast_pos.2 (Nat.choose_pos hj)
-  have hs : 0 < √(N : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 hN)
   have hsq : √(N : ℝ) ^ 2 = N := Real.sq_sqrt (Nat.cast_nonneg N)
   calc Real.exp (N * Real.binEntropy (j / N))
       ≤ (Real.exp 2 / (2 * √(2 * Real.pi))) * √N * (N.choose j : ℝ) :=

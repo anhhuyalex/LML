@@ -242,7 +242,6 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
   set B_tot : ℝ := 10 * (n * (|D| + |D| ^ 2) + 3 * (n + 1) ^ 2 * |D| ^ 2) +
     (max R 0 * (3 * (n + 1) ^ 2) + (max R 0 + max R_diff 0) * n)
   set K : ℝ := B_tot * S_eps + 1
-  have hBtot0 : 0 ≤ B_tot := by dsimp only [B_tot]; positivity
   have hK_pos : 0 < K := by dsimp only [K]; positivity
   refine ⟨K, hK_pos, fun N M κ h t rBar r u f C m c A hκ hh ht0 ht1 hrr hrR hrr_diff hM
     huc hu0 hu1 hu2 hD1 hD2 hf hfb hA => ?_⟩
@@ -251,8 +250,6 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
   have hR_diff : 0 ≤ R_diff := (sub_nonneg.2 hrr).trans hrr_diff
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
-  have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((abs_nonneg _).trans (hfb 0))
-    (Finset.prod_pos fun _ _ => by positivity)
   have hprob : ∀ s ∈ Icc (0 : ℝ) 1, ∀ d : Dis[N, M], IsProbabilityMeasure (G s d) := fun s hs d =>
     isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr hs.2 hum hu0 d.2.1 d.2.2
   have hfc_m : Measurable fun σ : R_rep → ℝ^(N + 1) => f σ - c := hf.sub_const c
@@ -767,8 +764,6 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_one_pow_le
   let B := max B₁ B₂
   let L := max L₁ L₂
   let K := 4 * (B + L ^ 2)
-  have hB : 0 ≤ B := hB₁.trans (le_max_left _ _)
-  have hL : 0 < L := hL₁.trans_le (le_max_left _ _)
   refine ⟨K, by dsimp only [K]; positivity, ?_⟩
   intro J _ a b N M k κ h t rBar r u hκ hh ht hrr hrR hdiff hM hNk
     hconc hu0 huD hu1 hu2 hD₁ hD₂ G f c

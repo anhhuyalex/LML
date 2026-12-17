@@ -51,7 +51,6 @@ theorem sum_sq_inner_filter_le_of_good {E ι : Type*} [NormedAddCommGroup E] [In
         exact pow_le_pow_left₀ (by positivity) this 2
     have h2 := hgood J hJc w
     rw [Finset.sum_const, hJc, nsmul_eq_mul] at h1
-    have h3 : (j : ℝ) * (b * ‖w‖) ^ 2 ≤ (j + t) * ‖w‖ ^ 2 := h1.trans h2
     nlinarith
   · rw [not_le] at hcard
     obtain ⟨J, hSJ, hJc⟩ := Finset.exists_superset_card_eq hcard.le hj
@@ -187,7 +186,6 @@ theorem measureReal_exists_sum_sq_inner_filter_gt_le {Ω ι κ : Type*} {mΩ : M
       hgood hjb hw v
     nlinarith [sq_nonneg ‖v‖]
   · rw [not_le] at hA
-    have hMb : (Fintype.card κ : ℝ) < b ^ 2 := by linarith
     refine le_trans (measureReal_mono (s₂ := ∅) ?_ (measure_ne_top _ _)) ?_
     · intro ω ⟨w, hw, v, hv⟩
       have hempty : Finset.univ.filter (fun i => b * ‖w‖ ≤ |⟪(WithLp.toLp 2 fun k =>
@@ -245,9 +243,6 @@ theorem measureReal_exists_card_le_sum_sq_inner_gt_le_of_load {Ω ι κ : Type*}
       set A : ℝ := N * a ^ 2 with hAdef
       set B : ℝ := Real.sqrt (N * N₀) * a with hBdef
       set s : ℝ := 160 * max A B with hsdef
-      have hA0 : 0 ≤ A := by positivity
-      have hB0 : 0 ≤ B := by positivity
-      have hN₀' : (0 : ℝ) < N₀ := Nat.cast_pos.2 hN₀pos
       have hchoose : ((Fintype.card ι).choose N₀ : ℝ) ≤ Real.exp A :=
         Nat.cast_choose_le_exp_of_exp_one_mul_div_le _
           (Real.exp_log (by positivity)).symm.le (hN₀ent hN₀pos)

@@ -47,7 +47,6 @@ theorem exists_integral_log_integral_sub_log_tail_le {Ω : Type*} [MeasurableSpa
   let p (z : Ω) : ℝ := ν.real (Ici (W z))
   have hW : AEMeasurable W μ :=
     ((continuous_abs.measurable.comp_aemeasurable hX).const_add |τ|).div_const c₀
-  have hp : AEMeasurable p μ := ht.comp_aemeasurable hW
   obtain ⟨η, hη, happ⟩ := exists_integral_log_sub_le_of_envelopes
     (ae_of_all μ fun z => hpos (W z)) (ae_of_all μ fun z => measureReal_le_one)
     hlog (by simp) hε

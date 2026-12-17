@@ -125,7 +125,6 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
               E₀ a + u (Real.cos t * X a + Real.sin t * Y a)))) t := by
   have hum : Measurable u := hu.continuous.measurable
   have hdu : Measurable (deriv u) := measurable_deriv u
-  have hddu : Measurable (deriv (deriv u)) := measurable_deriv (deriv u)
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have hD₂0 : 0 ≤ D₂ := (abs_nonneg _).trans (hD₂ 0)
   obtain ⟨a₀, -⟩ := nonempty_of_measure_ne_zero (NeZero.ne (ρ Set.univ))

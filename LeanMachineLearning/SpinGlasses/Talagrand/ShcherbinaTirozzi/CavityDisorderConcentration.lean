@@ -206,8 +206,6 @@ private theorem hasDerivAt_integral_shcherbinaTirozziCavityGibbs_line {N M : ℕ
       · exact Finset.sum_congr rfl fun i _ => by ring
       · ring
   set L : ℝ := D * (∑ k : Fin M, ‖v_Δ k‖) + ‖a_Δ‖
-  have hL0 : 0 ≤ L := add_nonneg (mul_nonneg hD0 (Finset.sum_nonneg fun _ _ => norm_nonneg _))
-    (norm_nonneg _)
   have hXb : ∀ s σ, |X_s s σ| ≤ L * ‖σ‖ := fun s σ => by
     have heq : X_s s σ = (∑ k : Fin M, deriv u cfield[N, t, (fun k i => g k i + s * Δg k i), k, σ] *
         ⟪v_Δ k, σ⟫) + ⟪a_Δ, σ⟫ := by
@@ -813,7 +811,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_overlap_line
       hD1 hD2 G hGs => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum := hu.measurable_of_univ
-  have hN0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hq : 0 ≤ (1 - t) * (r - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have hG : G 0 = volume.tilted fun σ =>
       -shcherbinaTirozziCavityHamiltonian κ h r rBar t y u g g₀ σ := by

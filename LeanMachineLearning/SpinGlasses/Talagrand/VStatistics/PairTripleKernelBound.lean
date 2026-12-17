@@ -100,7 +100,6 @@ theorem abs_mul_sub_mul_mul_le_of_approx_chain
     |α * C - α * rs * E| ≤
       (2 * L2 + 2 * e ^ 2 * L1) * α ^ 2 * D * (A * B) + (10 * K2 + 4 * K1 * e) * s * A := by
   have hrs1 : rs ≤ 1 := hrs.trans (pow_le_one₀ (by positivity) hαD)
-  have hAB : 0 ≤ A * B := mul_nonneg hA hB
   -- the bound `T1` on the `(5.69)`/`(5.70)` errors in terms of the full-system moments
   have hT1 : L1 * (α * D) * Ad * Bd + K1 * s * Ad ≤
       (e ^ 2 * L1) * (α * D) * (A * B) + (K1 * e) * s * A := by
@@ -118,8 +117,6 @@ theorem abs_mul_sub_mul_mul_le_of_approx_chain
   have h37' : |C - X0| ≤ α ^ 2 * (L2 * D ^ 2 * A * B + K2 * s2 * A) := by
     rwa [abs_sub_comm]
   have h69' : |Yd - Y0| ≤ T1 := by rw [abs_sub_comm]; exact h69.trans hT1
-  have hp1 := h37'
-  have hp2 : |X0 - rs * Yd| ≤ T1 := h70.trans hT1
   have hp3 : |rs * (Yd - Y0)| ≤ rs * T1 := by
     rw [abs_mul, abs_of_nonneg hrs0]
     exact mul_le_mul_of_nonneg_left h69' hrs0
@@ -137,7 +134,6 @@ theorem abs_mul_sub_mul_mul_le_of_approx_chain
     linarith
   refine hsum.trans ?_
   -- final polynomial bookkeeping
-  have hαD2 : α * D * (α * D) ≤ α * D := mul_le_of_le_one_left (by positivity) hαD
   have hs0 : 0 ≤ s := hs2.trans hs
   have hα2' : α ^ 2 ≤ 4 := by nlinarith
   have hAs : s2 * A ≤ s * A := mul_le_mul_of_nonneg_right hs hA
@@ -168,7 +164,6 @@ theorem abs_mul_sub_mul_mul_le_of_approx_chain
       _ = _ := by ring
   have hkey4 : α * (α ^ 2 * (K2 * s2 * A) + (1 + rs) * ((K1 * e) * s * A) +
       rs * (K2 * s2 * A)) ≤ (10 * K2 + 4 * K1 * e) * s * A := by
-    have hZ : 0 ≤ K2 * s * A := by positivity
     have hW : 0 ≤ (K1 * e) * s * A := by positivity
     have hx0 : 0 ≤ K2 * s2 * A := by positivity
     have hxZ : K2 * s2 * A ≤ K2 * s * A := by
@@ -408,7 +403,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
   have hsq : ∀ s, g s ^ 2 = F s ^ 2 := fun s => by
     rw [hg]
     calc _ = ((((s a).2 : ℤ) : ℝ)) ^ 2 * ((((s b).2 : ℤ) : ℝ)) ^ 2 * F s ^ 2 := by ring
-      _ = _ := by rw [units_cast_sq, units_cast_sq]; ring
+      _ = _ := by rw [Int.units_cast_sq, Int.units_cast_sq]; ring
   have haD' : (M : ℝ) / ((N : ℝ) + 1) * D ≤ 1 := by rw [← haMdef]; exact haD
   have hc' : c0 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by rw [← haMdef]; exact hc
   have hum : Measurable (uncurry u) := hP.measurable_uncurry
@@ -488,7 +483,6 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
       rw [haMdef]; push_cast; ring
     rw [e]
     have hr' : (r : ℝ) ≤ n := by exact_mod_cast hr
-    have hn0 : (0 : ℝ) ≤ r := Nat.cast_nonneg r
     calc (r : ℝ) * (3 * (aM * D)) ≤ r * (3 * 1) := by gcongr
       _ ≤ 6 * n := by linarith
   have hdA := sqrt_integral_bgEff_deleted_le (R := ι) hP (1 / ((N : ℝ) + 1)) (Jᶜ) t q φ (ρ := ρ)
@@ -507,7 +501,6 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
   have hsm : √((N : ℝ) + 1) ≤ (N : ℝ) + 1 := by
     refine Real.sqrt_le_iff.2 ⟨hm0.le, ?_⟩
     nlinarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
-  have hD0 : 0 < D := lt_of_lt_of_le one_pos hD1
   have haD1 : 1 / D * D = 1 := by field_simp
   have key := abs_mul_sub_mul_mul_le_of_approx_chain_div (α := α) (D := D) (a := 1 / D)
     (sr := √((N : ℝ) + 1)) (m := (N : ℝ) + 1) (e := Real.exp (6 * n)) (L1 := L0 ^ n)

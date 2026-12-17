@@ -232,7 +232,6 @@ theorem sk_T_gibbs_moment_variance_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   let M : ℝ := MP * MS
   have hMP : 0 ≤ MP := by positivity
   have hMS : 0 ≤ MS := by positivity
-  have hM : 0 ≤ M := mul_nonneg hMP hMS
   refine ⟨C₂ + 2 * M * C₁, by positivity, fun β h q hfix hb N => ?_⟩
   intro E bmean TP TS k V qh α A2 B2 G P
   have hboth : |(∫ g, V g ∂P) - G| ≤ C₁ / Real.sqrt ((N : ℝ) + 1) ∧

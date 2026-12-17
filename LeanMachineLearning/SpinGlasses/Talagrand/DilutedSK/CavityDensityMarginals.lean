@@ -145,34 +145,12 @@ theorem exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le (p : �
     have : (p : ℝ) < Fintype.card ι := by exact_mod_cast hpN
     have : (2 : ℝ) ≤ p := by exact_mod_cast hp
     linarith
-  have hbound := measure_removedSites_bad_le ν p A lam hp hpN
-  have hN1 : (0 : ℝ) < (Fintype.card ι : ℝ) - 1 := by
-    have : (p : ℝ) < Fintype.card ι := by exact_mod_cast hpN
-    have : (2 : ℝ) ≤ p := by exact_mod_cast hp
-    linarith
-  have hNk : (0 : ℝ) < (Fintype.card ι : ℝ) - A.card := by
-    have : (A.card : ℝ) < Fintype.card ι := by exact_mod_cast hkN
-    linarith
   set Pb := ((dilutedDisorder ι p ν lam) (removedSitesBad p A)).toReal
     with hPb
-  have hPb' : ((Fintype.card ι : ℝ) - 1) * Pb ≤ (A.card : ℝ) ^ 2 * (p - 1) * γ +
-      A.card * γ ^ 2 + (A.card : ℝ) ^ 2 * (p - 1) ^ 2 * γ ^ 2 := by
-    have h1 := ENNReal.toReal_mono (by finiteness) hbound
-    rw [ENNReal.toReal_mul] at h1
-    have hc : (Fintype.card ι : ℝ) - 1 = ((Fintype.card ι - 1 : ℕ) : ℝ) := by
-      rw [Nat.cast_sub (by omega)]; simp
-    have hp1 : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub (by omega)]; simp
-    rw [hc]
-    rw [ENNReal.toReal_add (by finiteness) (by finiteness),
-      ENNReal.toReal_add (by finiteness) (by finiteness)] at h1
-    simp only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast, ENNReal.coe_toReal,
-      ENNReal.toReal_natCast] at h1
-    simp only [Nat.cast_mul, Nat.cast_pow, hp1] at h1
-    convert h1 using 2
-    exact hPb
   have hPb2 : Pb ≤ ((A.card : ℝ) ^ 2 * (p - 1) * γ + A.card * γ ^ 2 +
       (A.card : ℝ) ^ 2 * (p - 1) ^ 2 * γ ^ 2) / ((Fintype.card ι : ℝ) - 1) := by
-    rw [le_div_iff₀ hN1]; linarith
+    rw [le_div_iff₀' hN1]
+    exact toReal_measure_removedSites_bad_le ν p A lam hp hpN
   have hk0 : (0 : ℝ) ≤ 1 + A.card := by positivity
   -- the pointwise bound `H ≤ (1 + k) F + 2 · 1_Ω`
   refine le_trans (integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun ε =>
@@ -211,8 +189,6 @@ theorem exists_integral_integral_abs_cavityDensity_sub_prod_marginals_le (p : �
     simp only [integral_const, MeasurableSet.univ, Measure.restrict_apply, Set.univ_inter,
       smul_eq_mul, mul_one, Measure.real]
     have h4 := mul_le_mul_of_nonneg_left h65 hk0
-    have h3 := mul_le_mul_of_nonneg_left hPb2 (by norm_num : (0 : ℝ) ≤ 2)
-    have h5 : Pb = (P (removedSitesBad p A)).toReal := rfl
     linarith
 
 /-- **Distance of the one-site marginals to those under the product of the marginals (6.160).**

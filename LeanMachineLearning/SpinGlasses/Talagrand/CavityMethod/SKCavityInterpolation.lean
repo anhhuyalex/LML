@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Embedding
-public import LeanMachineLearning.SpinGlasses.Gibbs.CavityIdentity
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKReplicaSymmetricBound
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
@@ -16,10 +16,10 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperb
 # The interacting last-spin cavity path
 
 This module begins Talagrand's cavity-method formalization (Section 1.6). The exact last-spin
-calculation is model-free and lives in `SpinGlasses/Gibbs/CavityIdentity.lean`, for instance
-`SpinGlasses.integral_count_tilted_cavity_units`. This module adds what is specific to the
-Sherrington–Kirkpatrick model. For the random cavity path, the Gaussian replica derivative is
-already supplied by `SpinGlasses.hasDerivAt_integral_replica_trig` in
+calculation is model-free and lives in `ForMathlib/Probability/Gibbs/IsingCavityIdentity.lean`, for
+instance `MeasureTheory.integral_count_tilted_cavity_units`. This module adds what is specific to
+the Sherrington–Kirkpatrick model. For the random cavity path, the Gaussian replica derivative is
+already supplied by `ProbabilityTheory.hasDerivAt_integral_replica_trig` in
 `GaussianInterpolationReplica.lean`; a path theorem should specialize that existing result rather
 than repeat Gaussian integration by parts.
 
@@ -110,7 +110,7 @@ theorem sk_cavity_self_overlap (N : ℕ) (σ : Fin (N + 1) → ℤˣ) :
       (N : ℝ) / (N + 1 : ℝ) := by
   simp only [dotProduct, ← sq]
   simp_rw [show ∀ i : Fin N, (σ i.castSucc : ℝ) ^ 2 = 1 from
-    fun i => by simpa using units_cast_sq (R := ℝ) (σ i.castSucc)]
+    fun i => by simpa using Int.units_cast_sq (R := ℝ) (σ i.castSucc)]
   simp only [Finset.sum_const, Finset.card_fin, nsmul_eq_mul, mul_one]
   ring
 

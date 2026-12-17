@@ -251,7 +251,6 @@ theorem GhirlandaGuerra.measure_duplicate_ne_zero (hG : Measurable G)
   have hκ : IsMarkovKernel κ :=
     ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
   let η : Kernel (Ω × (ℕ → X)) X := ⟨fun w => G w.1, hG.comp measurable_fst⟩
-  have hη : IsMarkovKernel η := ⟨fun w => inferInstanceAs (IsProbabilityMeasure (G w.1))⟩
   have hmap := map_compProd_array_eq (P := P) (κ := κ) (fun ω => rfl) hK hΛ
   have harr : Measurable fun (w : Ω × (ℕ → X)) l l' => K (w.2 l) (w.2 l') :=
     (measurable_array_of_uncurry hK).comp measurable_snd

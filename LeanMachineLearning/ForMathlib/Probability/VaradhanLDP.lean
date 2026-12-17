@@ -102,10 +102,6 @@ theorem tendsto_inv_mul_log_integral_exp_of_ldp
       have hdiff : μ n (G \ K) = 0 := measure_mono_null (fun _ hy => hy.2) hnK
       have hsum := measure_inter_add_sdiff (μ := μ n) G hK_meas
       rw [← hsum, hdiff, add_zero]
-    have hμG_pos : 0 < (μ n).real (G ∩ K) := by
-      rw [Measure.real, hG_eq]
-      exact ENNReal.toReal_pos (lt_of_lt_of_le (by simp [Real.exp_pos]) hn).ne'
-        (measure_ne_top _ _)
     have hint_n := h_int (a n)
     have hge : Real.exp (a n * (ψ x - ε)) * (μ n).real (G ∩ K) ≤
         ∫ y, Real.exp (a n * ψ y) ∂(μ n) := by

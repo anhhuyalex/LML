@@ -409,11 +409,6 @@ private theorem abs_integral_indexed_cavity_last_le {κ h r rBar t y D : ℝ} (h
       (1 - t) * (r - rBar) * σ (Fin.last N) ^ 2 / 2) = E (e σ) := fun σ => by
     rw [neg_indexed_cavity_split]
     simp only [hE, ha, hc, hV, hκt, hd, he1, he2]
-  have hEm : Measurable E := by
-    refine ((Finset.measurable_sum _ fun k _ => (hum k).comp
-      (((ham k).comp measurable_snd).add (measurable_fst.const_mul _))).add
-        (hVm.comp measurable_snd)).add ?_
-    exact (((measurable_fst.pow_const 2).const_mul _).neg).add (measurable_fst.const_mul _)
   have hEi : Integrable (fun p => Real.exp (E p)) (volume.prod volume) := by
     have h1 := integrable_exp_neg_indexed_cavity (h := h) (y := y) hκ hq hum hu0 g g₀
     refine (hmp.integrable_comp_emb e.measurableEmbedding).1
@@ -712,7 +707,6 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
         (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := ⟨_, rfl⟩
   have hlaw : law = (gaussianReal 0 r).prod P := by rw [hP]
   rw [hlaw]
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hq : 0 ≤ (1 - t) * ((r : ℝ) - rBar) := mul_nonneg (sub_nonneg.2 ht1) (sub_nonneg.2 hrr)
   have hum : ∀ k, Measurable (u_k k) := fun k => (huc k).measurable_of_univ
   have hD0 : 0 ≤ |D| := abs_nonneg D
@@ -851,7 +845,6 @@ theorem exists_integral_exp_sq_shcherbinaTirozziCavity_indexed_last_le (κ₀ h�
       linarith
     calc Real.exp (3 / (κ₀ * K)) ≤ Real.exp (Real.log 2) := Real.exp_le_exp.2 h2
       _ = 2 := Real.exp_log two_pos
-  have h2 : 16 ≤ K := by linarith
   rw [hC]
   linarith
 

@@ -32,6 +32,8 @@ annealed law `𝔼 G^{⊗∞}`.
 * `MeasureTheory.Measure.measurable_infinitePi`: measurability of the infinite product of a
   measurable family of probability measures in the parameter, and the case
   `measurable_infinitePi_const` of equal factors. Finite products are in `Measure/PiSum.lean`.
+* `MeasureTheory.Measure.measurable_prod_const`, `MeasureTheory.Measure.bind_prod`: the product of
+  a measurable family of probability measures, or of its mixture, with a fixed measure.
 * `ProbabilityTheory.exists_kernel_infinitePi`: the product of a measurable family of
   probability measures, as a Markov kernel.
 * `MeasureTheory.Measure.measurePreserving_comp_infinitePi`: relabelling an i.i.d. family along an
@@ -86,6 +88,29 @@ theorem measurable_infinitePi {ν : ι → Ω → Measure X} [∀ i ω, IsProbab
 theorem measurable_pi_const [Fintype ι] {ν : Ω → Measure X} [∀ ω, IsProbabilityMeasure (ν ω)]
     (hν : Measurable ν) : Measurable fun ω => Measure.pi fun _ : ι => ν ω :=
   measurable_pi_family fun _ => hν
+
+/-- The product of a measurable family of probability measures with a fixed measure is
+measurable. -/
+theorem measurable_prod_const {A S Y : Type*} [MeasurableSpace A]
+    [MeasurableSpace S] [MeasurableSpace Y] {G : A → Measure S} [∀ a, IsProbabilityMeasure (G a)]
+    (hG : Measurable G) (ρ : Measure Y) [SFinite ρ] : Measurable fun a => (G a).prod ρ := by
+  let κ : Kernel A S := ⟨G, hG⟩
+  have : IsMarkovKernel κ := ⟨fun a => inferInstanceAs (IsProbabilityMeasure (G a))⟩
+  have h : ⇑(κ ×ₖ Kernel.const A ρ) = fun a => (G a).prod ρ := funext fun a => by
+    rw [Kernel.prod_apply, Kernel.const_apply]
+    rfl
+  exact h ▸ (κ ×ₖ Kernel.const A ρ).measurable
+
+/-- Attaching an independent variable to a mixture of measures. -/
+theorem bind_prod {A S Y : Type*} [MeasurableSpace A]
+    [MeasurableSpace S] [MeasurableSpace Y] (μ : Measure A) {G : A → Measure S}
+    [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G) (ρ : Measure Y) [SFinite ρ] :
+    (μ.bind G).prod ρ = μ.bind fun a => (G a).prod ρ := by
+  have hp : Measurable fun a => (G a).prod ρ := measurable_prod_const hG ρ
+  ext s hs
+  rw [Measure.prod_apply hs, Measure.lintegral_bind hG.aemeasurable
+    (measurable_measure_prodMk_left hs).aemeasurable, Measure.bind_apply hs hp.aemeasurable]
+  exact lintegral_congr fun a => (Measure.prod_apply hs).symm
 
 /-- The infinite product of a constant factor is measurable in the parameter. -/
 theorem measurable_infinitePi_const {ν : Ω → Measure X} [∀ ω, IsProbabilityMeasure (ν ω)]

@@ -39,7 +39,7 @@ variable {ι T : Type*} [Fintype ι] [LinearOrder ι]
 /-- **The cavity observable of disjoint terms is `⟨Av ℰ⟩_X`.** If the blocks `I ∖ {a}` of the
 terms `(I, k)` of the clauses meeting `a` are pairwise disjoint, there are an injection `β` of the
 blocks into the sites outside `a` and slot permutations `σ j` such that for all parameters `t` and
-means `x ∈ [-1, 1]`, the average of the cavity observable under the product of the spin laws with
+numbers `x`, the average of the cavity observable under the product of the spin laws with
 means `x` is `termsCavityAverage` of the parameters `θ_{t_j} ∘ σ_j` and the means `x ∘ β`. -/
 theorem exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage (q : ℕ) (a : ι)
     (θ : T → (Fin (q + 1) → ℤˣ) → ℝ) (r : {I : Finset ι // I.card = q + 1} → ℕ)
@@ -51,7 +51,6 @@ theorem exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage (q : ℕ) (a 
       (σ : (Σ I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)},
         Fin (r I.1)) → Equiv.Perm (Fin (q + 1))), Function.Injective β ∧
       ∀ (t : {I : Finset ι // I.card = q + 1} → ℕ → T) (x : {j // j ∉ ({a} : Finset ι)} → ℝ),
-        (∀ i, |x i| ≤ 1) →
         ∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ, (∏ i, (1 + x i * ((ρ i : ℤ) : ℝ)) / 2) *
             cavityObservable (q + 1) θ a r t ρ =
           termsCavityAverage (F := Σ I : {I : {I : Finset ι // I.card = q + 1} //
@@ -63,11 +62,7 @@ theorem exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage (q : ℕ) (a 
       j.1.1.1.orderEmbOfFin j.1.1.2 u ∈ ({a} : Finset ι) →
         j.1.1.1.orderEmbOfFin j.1.1.2 u = (fun _ => a₀) j := fun j u h => Finset.mem_singleton.1 h
   obtain ⟨β, σ, hβ, hσ⟩ := exists_term_blocks q ({a} : Finset ι) r (fun _ => a₀) hlab hdisj
-  refine ⟨β, σ, hβ, fun t x hx => ?_⟩
-  have hsub : ∀ ε : {j // ¬ j ∉ ({a} : Finset ι)} → ℤˣ, ε = fun _ => ε a₀ := fun ε =>
-    funext fun i => congrArg ε (Subtype.ext (by
-      have h1 := Finset.mem_singleton.1 (not_not.1 i.2)
-      exact h1))
+  refine ⟨β, σ, hβ, fun t x => ?_⟩
   have hterm : ∀ (ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ) (y : ℤˣ),
       dilutedEnergy (q + 1) θ (fun I => if Disjoint I.1 {a} then 0 else r I) t
         ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ ({a} : Finset ι))).symm
@@ -98,7 +93,7 @@ theorem exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage (q : ℕ) (a 
   simp only [hobs]
   have h := sum_prod_mul_eq_termsCavityAverage (F := Σ I : {I : {I : Finset ι // I.card = q + 1} //
     ¬ Disjoint I.1 ({a} : Finset ι)}, Fin (r I.1)) (ι' := {j // j ∉ ({a} : Finset ι)})
-    (fun j s => θ (t j.1.1 j.2) (s ∘ σ j)) hx hβ
+    (fun j s => θ (t j.1.1 j.2) (s ∘ σ j)) x hβ
   exact h
 
 end SpinGlasses

@@ -221,7 +221,6 @@ theorem integrable_and_integral_exp_mul_abs_mul_le {Y : ℝ → ℝ} (hv : v ≠
               mul_le_mul_of_nonneg_left h1 (Real.exp_pos _).le
           _ = Y 0 * Real.exp (b * |x|) := by
               rw [mul_left_comm, ← Real.exp_add, hb]; ring_nf
-      have hb0 : 0 ≤ b := add_nonneg ha hL
       have h3 : Real.exp (b * |x|) ≤ Real.exp (b * x) + Real.exp ((-b) * x) := by
         rcases le_total 0 x with hx | hx
         · rw [abs_of_nonneg hx]
@@ -296,7 +295,6 @@ theorem exists_integral_exp_mul_abs_mul_le (hv : v ≠ 0) {a : ℝ} (ha : 0 ≤ 
   set K₂ : ℝ := 2 * Real.sqrt 2 *
     Real.exp ((2 * Real.exp (v / 2)) ^ 2 / (8 * v) + 2 * a ^ 2 * v) with hK₂
   have hK₂0 : 0 ≤ K₂ := by positivity
-  have hw : (0 : ℝ) ≤ v := v.coe_nonneg
   have h4 : 0 ≤ 4 * (v : ℝ) * a := by positivity
   refine ⟨Real.exp (4 * v * a) + K₂ + 4 * v * a, by positivity,
     fun {Y L} hL hY1 hlip => ?_⟩

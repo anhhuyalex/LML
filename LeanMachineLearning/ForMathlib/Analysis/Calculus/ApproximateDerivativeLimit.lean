@@ -178,7 +178,6 @@ theorem norm_sub_smul_le_log_of_norm_sub_succ_le {u : ℕ → E} {P : E} {K : �
 theorem inv_sqrt_le_two_mul_sqrt_sub_sqrt {n : ℝ} (hn : 1 ≤ n) :
     1 / √n ≤ 2 * (√n - √(n - 1)) := by
   have ha : 0 < √n := Real.sqrt_pos.2 (by linarith)
-  have hb : 0 ≤ √(n - 1) := Real.sqrt_nonneg _
   have ha2 : √n ^ 2 = n := Real.sq_sqrt (by linarith)
   have hb2 : √(n - 1) ^ 2 = n - 1 := Real.sq_sqrt (by linarith)
   rw [div_le_iff₀ ha]

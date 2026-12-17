@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 
 /-!

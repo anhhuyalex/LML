@@ -303,7 +303,6 @@ theorem parisiFunctional_eq_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p <
         (∑ i : Fin r, √(θ (q (i + 1)) - θ (q i)) * leafLabel v.2 α i))
           ∂(cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)) := by
   have hf := Real.lipschitzWith_log_two_mul_cosh
-  have hc := hf.continuous
   have h1 := integral_log_tsum_cascadeWeight_mul_exp_root (π := gaussianReal 0 1)
     (Λ := labelLaw(fun _ => gaussianReal 0 1)) hζ0 hζ1 hmono
     (F := fun α ℓ y => Real.log (2 * Real.cosh (√(ξ' (q 0)) * y +

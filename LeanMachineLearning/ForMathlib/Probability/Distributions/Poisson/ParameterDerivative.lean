@@ -142,7 +142,6 @@ theorem abs_exp_neg_mul_deriv_le {ρ r C y : ℝ} (hρr : ρ ≤ r) (hy : |y| �
     (hC : ∀ m : ℕ, m * ρ ^ (m - 1) ≤ C * r ^ m) (m : ℕ) :
     |exp (-y) * (m * y ^ (m - 1) / (m)! - y ^ m / (m)!)| ≤
       exp ρ * ((C + 1) * (r ^ m / (m)!)) := by
-  have hρ0 : 0 ≤ ρ := (abs_nonneg y).trans hy
   have hexp : |exp (-y)| ≤ exp ρ := by
     rw [Real.abs_exp]; exact Real.exp_le_exp.2 ((neg_le_abs y).trans hy)
   have h1 : |(m : ℝ) * y ^ (m - 1)| ≤ C * r ^ m := by
@@ -201,7 +200,6 @@ theorem hasDerivAt_tsum_prod_poissonWeight (F : (K → ℕ) → E) (a c r : K �
       (∑ k, c k • ∑' n : K → ℕ,
         (∏ j, exp (-(a j + t * c j)) * (a j + t * c j) ^ n j / (n j)!) •
           (F (n + (Pi.single k 1 : K → ℕ)) - F n)) t := by
-  have hrpos : ∀ k, 0 < r k := fun k => (abs_nonneg _).trans_lt (hr k)
   set x : K → ℝ → ℝ := fun k s => a k + s * c k with hx
   set ρ : K → ℝ := fun k => (|x k t| + r k) / 2 with hρ
   have hxρ : ∀ k, |x k t| < ρ k := fun k => by have := hr k; simp only [hρ, hx] at *; linarith

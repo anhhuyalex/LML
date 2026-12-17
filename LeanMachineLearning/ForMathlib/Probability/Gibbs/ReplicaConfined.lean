@@ -132,7 +132,6 @@ theorem exists_integral_one_add_norm_pow_tilted_le (μ : Measure E) [μ.IsAddHaa
   set I : ℝ := ∫ x : E, (1 + ‖x‖) ^ k * Real.exp (0 * ‖x‖ - κ / 4 * ‖x‖ ^ 2) ∂μ with hI
   have hI0 : 0 ≤ I := integral_nonneg fun x => by positivity
   set M : ℝ := 3 + 3 / κ with hM
-  have hM0 : 0 ≤ M := by positivity
   refine ⟨M ^ k + I / V, by positivity, fun e he B c hB hc hup hlow => ?_⟩
   have hconf : ∀ x, e x ≤ 0 + B * ‖x‖ - κ * ‖x‖ ^ 2 := by simpa using hup
   have hZi := integrable_exp_of_confining (μ := μ) hκ he.aestronglyMeasurable hconf
@@ -147,7 +146,6 @@ theorem exists_integral_one_add_norm_pow_tilted_le (μ : Measure E) [μ.IsAddHaa
       (fun x hx => ?_) hZi.integrableOn
     exact Real.exp_le_exp.2 (hlow x (by simpa using hx))
   set T : ℝ := 2 + 2 * B / κ + c / κ with hT
-  have hT0 : 0 ≤ T := by positivity
   -- outside the ball of radius `T` the weight is small compared with the normalizer
   have hpt : ∀ x : E, (1 + ‖x‖) ^ k * Real.exp (e x) ≤ (1 + T) ^ k * Real.exp (e x) +
       Real.exp (-c) * ((1 + ‖x‖) ^ k * Real.exp (0 * ‖x‖ - κ / 4 * ‖x‖ ^ 2)) := fun x => by
@@ -288,7 +286,6 @@ theorem hasDerivAt_integral_pi_tilted_of_confining {κ : ℝ} (hκ : 0 < κ) {e 
       fun r hr σ => (hΨ'b r hr σ).trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))⟩
   have hC0 : 0 ≤ C := zero_le_one.trans hC
-  have hL : 0 ≤ L := by simpa using (abs_nonneg _).trans (he'b t ht 0)
   have hem : ∀ r ∈ s, Measurable fun σ : R → E => Real.exp (∑ i, e r (σ i)) :=
     fun r hr => (Finset.measurable_sum _ fun i _ =>
       (he r hr).comp (measurable_pi_apply i)).exp

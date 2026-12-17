@@ -244,7 +244,6 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
   have ha : L1 * α ^ 2 * D ≤ 1 / 2 := by
     have h0 : 0 ≤ α * D := mul_nonneg hα0 hD
     have h1 : (4 * L1 + 4) * (α * D) ≤ 1 := (mul_le_mul_of_nonneg_right hcL h0).trans hc
-    have h2 : L1 * α ^ 2 * D = L1 * α * (α * D) := by ring
     have h3 : L1 * α * (α * D) ≤ L1 * 2 * (α * D) :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM2 hL1) h0
     nlinarith [mul_nonneg hL1 h0]

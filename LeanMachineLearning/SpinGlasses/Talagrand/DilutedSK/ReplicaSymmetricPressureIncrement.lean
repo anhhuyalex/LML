@@ -44,7 +44,6 @@ theorem abs_integral_integral_log_average_sub_le {θ : T → (Fin (q + 1) → �
             ∂Measure.pi (fun _ : Fin (q + 1) => μ₂) ∂ν| ≤
       2 * (q + 1) * c * ∫ x, exp (2 * Sθ x) ∂ν := by
   classical
-  have hS0 : ∀ x, 0 ≤ Sθ x := fun x => (abs_nonneg _).trans (hθ x fun _ => 1)
   have hbox : ∀ (μ : Measure ℝ) [IsProbabilityMeasure μ], μ (Set.Icc (-1 : ℝ) 1) = 1 →
       ∀ᵐ y ∂(Measure.pi fun _ : Fin (q + 1) => μ), ∀ ℓ, |y ℓ| ≤ 1 := fun μ _ hμ => by
     rw [ae_all_iff]
@@ -141,11 +140,9 @@ theorem abs_sub_dilutedPressure_increment_le {θ : T → (Fin (q + 1) → ℤˣ)
     have : (q : ℝ) + 2 ≤ M := by exact_mod_cast hM
     linarith
   have hM0 : (0 : ℝ) < M := by linarith
-  have hγpos : (0 : ℝ) < γ := by exact_mod_cast hγ0
   set a : ℝ := (γ : ℝ) * ((M : ℝ) - q) / M with ha
   have ha0 : 0 < a := by positivity
   have hba : (γ : ℝ) - a = γ * q / M := by rw [ha]; field_simp; ring
-  have hq0 : (0 : ℝ) < q := by exact_mod_cast hq
   have hab : a < γ := by rw [← sub_pos, hba]; positivity
   set f : ℝ → ℝ := dilutedPressure (Fin M) (q + 1) θ ν with hf
   have hcard : Fintype.card (Fin M) = M := Fintype.card_fin M

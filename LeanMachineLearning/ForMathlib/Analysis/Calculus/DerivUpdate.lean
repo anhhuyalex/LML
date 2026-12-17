@@ -19,6 +19,8 @@ For a function `W` of a vector `S : K → ℝ` with a partial derivative `W'` in
 move one field at a time along such paths. `hasDerivAt_comp_of_eq_update` is the form for a
 path `F τ = update S₀ k (A + b τ)` given by a pointwise identity; it is how the interpolated
 fields of Talagrand's Chapter 5 move along the Gaussian coordinates of the disorder.
+`hasDerivAt_comp_add_mul_ite` is the derivative of one entry `L (y a)` when one coordinate of `y`
+moves.
 -/
 
 @[expose] public section
@@ -44,6 +46,17 @@ theorem hasDerivAt_comp_of_eq_update {K : Type*} [DecidableEq K] {W W' : (K → 
     HasDerivAt (fun τ => W (F τ)) (b * W' (F r)) r := by
   simp only [hF]
   exact hasDerivAt_comp_update_const_add_mul hW S₀ A b r
+
+/-- If the coordinate `c` of a vector `y` moves with unit speed, then `L (y a)` has the derivative
+`L'` for `a = c`, and `0` for the other coordinates. -/
+theorem hasDerivAt_comp_add_mul_ite {α 𝕜 E : Type*} [DecidableEq α] [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {L : 𝕜 → E} {L' : E} {y : α → 𝕜} {c : α}
+    (hL : HasDerivAt L L' (y c)) (a : α) :
+    HasDerivAt (fun ε : 𝕜 => L (y a + ε * if a = c then 1 else 0)) (if a = c then L' else 0) 0 := by
+  by_cases hac : a = c
+  · subst hac
+    simpa using HasDerivAt.comp_const_add (y a) 0 (by simpa using hL)
+  · simpa [hac] using hasDerivAt_const (0 : 𝕜) (L (y a))
 
 /-- Chain rule along affine paths in one coordinate of several vectors, for a function `W` of a
 family `S : R → K → ℝ` of vectors whose derivative along every such path through every point is

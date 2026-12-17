@@ -14,8 +14,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKC
 With `b = ⟨σ⟩` the Gibbs mean, `T₁ = (σ¹ - b)·b/M` and `T = b·b/M - q`.  Averaged over the
 Gibbs measure, `⟨T₁²⟩ = M⁻² ∑_{ij} C_ij b_ib_j = V_G - W_G` and `T² = W_G`, where `V_G`, `W_G` are
 the Gibbs averages of `(R₁₂ - q)(R₁₃ - q)` and `(R₁₂ - q)(R₃₄ - q)`
-(`SpinGlasses/Gibbs/GibbsOverlapCovariances.lean`).  Averaging over the disorder,
-`ν(T₁²) = V - W` and `ν(T²) = W`, so Propositions 1.8.10 and 1.8.11 are corollaries of
+(`SpinGlasses/Talagrand/OverlapSecondMoments/GibbsOverlapCovariances.lean`).  Averaging over the
+disorder, `ν(T₁²) = V - W` and `ν(T²) = W`, so Propositions 1.8.10 and 1.8.11 are corollaries of
 Theorem 1.8.12 (`SKCovarianceAsymptotics.lean`).
 
 ## References
@@ -111,7 +111,6 @@ theorem sk_T_basis_second_moments (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
   intro c₂ d D₁ D₂ A2 B2 C2
   obtain ⟨-, hVb, hWb⟩ := H β q qhat hβ hfix hqhat N
   have hcast : ((N + 1 : ℕ) : ℝ) = (N : ℝ) + 1 := by push_cast; ring
-  have hM0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   let Esk : (FinPairs (N + 1) → ℝ) → (Fin (N + 1) → ℤˣ) → ℝ := (skEnergy% N β h)
   let m : (FinPairs (N + 1) → ℝ) → Fin (N + 1) → Fin (N + 1) → ℝ := fun g i j =>
     ∫ y : Fin (N + 1) → ℤˣ, ((y i : ℤˣ) : ℝ) * ((y j : ℤˣ) : ℝ) ∂(Measure.count.tilted (Esk g))

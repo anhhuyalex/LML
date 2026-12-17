@@ -195,7 +195,6 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
     exact h2.congr fun N => by ring
   filter_upwards [hN1.eventually_lt_const hd, hη.eventually_le_const (half_pos hε),
     eventually_gt_atTop 0] with N hNd hNη hN y hy
-  have hN' : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
   have hy2 : ∀ q, |y q| ≤ 2 := fun q => abs_le.2 ⟨by linarith [(hy q).1], (hy q).2⟩
   have hb : ∀ N, Summable fun q : ℕ => s N * (1 / 2 : ℝ) ^ (q + 1) := fun N =>
     ((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _
@@ -216,7 +215,7 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
   simp only [hg] at c₁ c₀ c'
   have key := abs_integral_log_sum_exp_increment_sub_le
     (MeasurableEquiv.finSuccProd ℤˣ N).symm.toEquiv (u := fun ε : ℤˣ => ((ε : ℤ) : ℝ)) (n := N)
-    (δ := ε / 4) (η := ε / 2) overlap_mem_Icc abs_units_cast_le_one (Nat.cast_nonneg N) hξ
+    (δ := ε / 4) (η := ε / 2) overlap_mem_Icc Int.abs_units_cast_le_one (Nat.cast_nonneg N) hξ
     (fun x hx x' hx' h => (hδ x hx x' hx' (h.trans_lt hNd)).le)
     (g₀ := fun x => s N ^ 2 * ∑' q : ℕ, ((1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1))
     (g₁ := fun x => s (N + 1) ^ 2 * ∑' q : ℕ, ((1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1))

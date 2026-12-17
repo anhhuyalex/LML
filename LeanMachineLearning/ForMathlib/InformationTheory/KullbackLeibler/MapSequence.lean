@@ -54,7 +54,6 @@ lemma klDiv_eq_iSup_map {β : ℕ → Type*} [mβ : ∀ n, MeasurableSpace (β n
     (hsup : ⨆ n, (mβ n).comap (g n) = m0) :
     klDiv μ ν = ⨆ n, klDiv (μ.map (g n)) (ν.map (g n)) := by
   let ℱ : Filtration ℕ m0 := ⟨fun n ↦ (mβ n).comap (g n), hmono, fun n ↦ (hg n).comap_le⟩
-  have hℱ : ∀ n, ℱ n = (mβ n).comap (g n) := fun _ ↦ rfl
   have hℱ_sup : (⨆ n, ℱ n) = m0 := hsup
   refine le_antisymm ?_ (iSup_le fun n ↦ klDiv_map_le μ ν (hg n))
   by_cases hμν : μ ≪ ν

@@ -541,7 +541,6 @@ theorem exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul
   choose! K₂ hK₂0 hK₂ using fun j => exists_abs_integral_pow_sum_pi_le B₂ hB₂ j
   -- the second block has `M + 1 ≤ T² L`
   set T : ℝ := Real.sqrt (max A 0 + 1) with hT
-  have hT0 : 0 ≤ T := Real.sqrt_nonneg _
   let c_term (j : ℕ) : ℝ :=
     (m.choose j : ℝ) *
       (C₁ j * Real.sqrt 2 ^ (j - 1) * K₂ (m - j) * T ^ (m - j) +
@@ -560,12 +559,10 @@ theorem exists_abs_integral_add_pow_avg_two_pi_sub_le_of_le_mul
   have hsL_pos : 0 < Real.sqrt L := Real.sqrt_pos.2 hL_pos
   have hsL_ge1 : 1 ≤ Real.sqrt L := by simpa using Real.sqrt_le_sqrt hL_ge1
   let ε : ℝ := (Real.sqrt L)⁻¹
-  have hε_pos : 0 < ε := inv_pos.2 hsL_pos
   have hε2 : ε ^ 2 = (L : ℝ)⁻¹ := by dsimp only [ε]; rw [inv_pow, Real.sq_sqrt hL_pos.le]
   let v₁ : ℝ := ∫ x, f₁ x ^ 2 ∂ν₁
   let v₂ : ℝ := ∫ x, f₂ x ^ 2 ∂ν₂
   have hv₁0 : 0 ≤ v₁ := integral_nonneg fun _ => sq_nonneg _
-  have hv₂0 : 0 ≤ v₂ := integral_nonneg fun _ => sq_nonneg _
   have hv₁_le : ∀ j ≤ m, v₁ ^ (j / 2) ≤ B₁ 2 ^ (j / 2) := fun j hj => by
     rcases Nat.eq_zero_or_pos (j / 2) with h | h
     · simp [h]

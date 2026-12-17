@@ -74,8 +74,6 @@ theorem sq_sqrt_sub_le {q a : ℝ} (hq : 0 < q) (ha : 0 ≤ a) :
     (Real.sqrt q - a) ^ 2 ≤ (q - a ^ 2) ^ 2 / q := by
   have key : ∀ s : ℝ, 0 < s → (s - a) ^ 2 ≤ (s ^ 2 - a ^ 2) ^ 2 / s ^ 2 := fun s hs => by
     rw [le_div_iff₀ (by positivity)]
-    have hid : (s ^ 2 - a ^ 2) ^ 2 - (s - a) ^ 2 * s ^ 2 = (s - a) ^ 2 * (a * (2 * s + a)) := by
-      ring
     have : 0 ≤ (s - a) ^ 2 * (a * (2 * s + a)) := by positivity
     linarith
   have := key (Real.sqrt q) (Real.sqrt_pos.mpr hq)

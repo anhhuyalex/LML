@@ -196,13 +196,12 @@ omit hGm hG hΛ in
 theorem exists_kernel_poissonDirichlet : ∃ G : Kernel (ℕ → ℝ) ℕ, IsMarkovKernel G ∧
     (fun v n => (G v).real {n}) =ᵐ[poissonDirichletLaw ζ] id := by
   have hae := HasLaw.id.ae_poissonDirichletLaw hζ0 hζ1
-  obtain ⟨G, hGp, hG⟩ := exists_isMarkovKernel_sum_smul_dirac (P := poissonDirichletLaw ζ)
-    (w := fun n v => ENNReal.ofReal (v n)) (x := fun n _ => n) (fun n => by fun_prop)
-    (fun _ => measurable_const) (hae.mono fun v hv => hv.2.2)
+  obtain ⟨G, hGp, hG⟩ := exists_isMarkovKernel_apply_singleton_eq (P := poissonDirichletLaw ζ)
+    (w := fun n v => ENNReal.ofReal (v n)) (fun n => by fun_prop) (hae.mono fun v hv => hv.2.2)
   refine ⟨G, hGp, ?_⟩
   filter_upwards [hG, hae] with v h1 h2
   funext n
-  rw [Measure.real, h1, Measure.sum_smul_dirac_singleton]
+  rw [Measure.real, h1]
   exact ENNReal.toReal_ofReal (h2.2.1 n).le
 
 omit hGm hG hΛ in
@@ -268,13 +267,12 @@ theorem hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra_of_enumeration [IsProbabi
       exact one_ne_zero (h1.symm.trans (tsum_eq_zero_of_not_summable hs))
     rw [← ENNReal.ofReal_tsum_of_nonneg h0 hs, h1,
       ENNReal.ofReal_one]
-  obtain ⟨G', hG'p, hG'⟩ := exists_isMarkovKernel_sum_smul_dirac (P := P)
-    (w := fun n ω => ENNReal.ofReal (w ω n)) (x := fun n _ => n) (fun n => by fun_prop)
-    (fun _ => measurable_const) (hsum.mono fun ω h => h.2)
+  obtain ⟨G', hG'p, hG'⟩ := exists_isMarkovKernel_apply_singleton_eq (P := P)
+    (w := fun n ω => ENNReal.ofReal (w ω n)) (fun n => by fun_prop) (hsum.mono fun ω h => h.2)
   have hG'w : (fun ω n => (G' ω).real {n}) =ᵐ[P] w := by
     filter_upwards [hG', hsum] with ω h1 h2
     funext n
-    rw [Measure.real, h1, Measure.sum_smul_dirac_singleton]
+    rw [Measure.real, h1]
     exact ENNReal.toReal_ofReal (h2.1 n)
   have hK : Measurable (Function.uncurry fun x y : X => if x = y then (1 : ℝ) else 0) :=
     Measurable.ite measurableSet_diagonal measurable_const measurable_const
@@ -285,7 +283,7 @@ theorem hasLaw_poissonDirichletLaw_iff_ghirlandaGuerra_of_enumeration [IsProbabi
       have hemb : MeasurableEmbedding e :=
         ⟨hinj, measurable_of_countable e, fun {s} _ => (s.to_countable.image e).measurableSet⟩
       have hc : G' ω = (G ω).comap e := Measure.ext_of_singleton fun n => by
-        rw [h1, Measure.sum_smul_dirac_singleton, hemb.comap_apply, Set.image_singleton, ← hew,
+        rw [h1, hemb.comap_apply, Set.image_singleton, ← hew,
           ofReal_measureReal]
       have hr : G ω (Set.range e) = 1 := by
         rw [← Set.image_univ, ← hemb.comap_apply, ← hc, measure_univ]

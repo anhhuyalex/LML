@@ -180,7 +180,6 @@ theorem integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
       2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (a c + a0 c) := fun c =>
     sq_replicaFreeEnergy_update_sub_le hθm' hθ0 w f hfm hb ω I c c₀ hc₀ x
       (memLp_clauseEnergy hA hG0 I c) (memLp_clauseEnergy hA hG I c)
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hΦm : Measurable fun c : ℕ × (ℕ → T) =>
       replicaFreeEnergy p θ w f (Function.update ω I c) x :=
     (measurable_replicaFreeEnergy hθm w hfm x).comp (measurable_update ω)
@@ -194,9 +193,6 @@ theorem integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
     have h2 := abs_replicaFreeEnergy_le hθ0 w hfm hb hN (Function.update ω I c₀) hx hθm'
     have h3 := abs_sub (replicaFreeEnergy p θ w f (Function.update ω I c) x)
       (replicaFreeEnergy p θ w f (Function.update ω I c₀) x)
-    have h4 : |replicaFreeEnergy p θ w f (Function.update ω I c) x -
-        replicaFreeEnergy p θ w f (Function.update ω I c₀) x| ≤ 2 * (x * D ^ Fintype.card κ) := by
-      linarith
     nlinarith [abs_nonneg (replicaFreeEnergy p θ w f (Function.update ω I c) x -
         replicaFreeEnergy p θ w f (Function.update ω I c₀) x), sq_abs
       (replicaFreeEnergy p θ w f (Function.update ω I c) x -
@@ -206,7 +202,6 @@ theorem integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
     integral_nonneg fun σ => sq_nonneg _) hSx
   have hS0n : 0 ≤ S0 := le_trans (Finset.sum_nonneg fun l _ => Finset.sum_nonneg fun j _ =>
     integral_nonneg fun σ => sq_nonneg _) hS0
-  have hM₂n : 0 ≤ M₂ := integral_nonneg fun t => sq_nonneg _
   have hlam : (0 : ℝ) ≤ (lam : ℝ) + (lam : ℝ) ^ 2 := by positivity
   have hBx := lintegral_ofReal_integral_sq_clauseEnergy_le hθm hA ν hM hG I lam
   have hB0 := lintegral_ofReal_integral_sq_clauseEnergy_le hθm hA ν hM hG0 I lam
@@ -360,8 +355,6 @@ theorem integral_integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
             exp (γ₀ * (exp (K₀ * A) - 1)))))) := by
   set P : Measure ({I : Finset ι // I.card = p} → ℕ × (ℕ → T)) :=
     dilutedDisorder ι p ν lam with hP
-  have hθm' : ∀ t, Measurable (θ t) := fun t =>
-    (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
   have hDn : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
   have hA0 : (0 : ℝ) ≤ A := A.coe_nonneg
   set n : ℝ := (Fintype.card κ : ℝ) with hn
@@ -396,8 +389,6 @@ theorem integral_integral_sq_replicaFreeEnergy_update_sub_le {p : ℕ}
         (fun ω' x' hx' s l => (hK ω' hx' s l).2) ω I c₀ hc₀ hx0 (hx.trans hxl)
       simpa [hG0eq, hS, hE₀, hu, hn] using this
   set Cl : ℝ := (lam : ℝ) + (lam : ℝ) ^ 2 with hCl
-  have hCl0 : 0 ≤ Cl := by positivity
-  have hNinv : 0 ≤ ((Fintype.card ι : ℝ)⁻¹) ^ 2 := by positivity
   set α : ℝ := 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (Cl * (2 * (2 * n ^ 2 * M₂))) with hα
   set β : ℝ := 2 * ((Fintype.card ι : ℝ)⁻¹) ^ 2 * (Cl * (2 * (K₁ * (n * K₀ * E₀)))) with hβ
   have hβ0 : 0 ≤ β := by
@@ -455,23 +446,14 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   have hθm' : ∀ t, Measurable (θ t) := fun t =>
     (continuous_of_abs_sub_le_mul_sum_dist (hA t)).measurable
-  have hA0 : (0 : ℝ) ≤ A := A.coe_nonneg
   set n : ℝ := (Fintype.card κ : ℝ) with hn
   set M₂ : ℝ := ∫ t, θ t 0 ^ 2 ∂ν with hM₂
   set K₁ : ℝ := 2 * (A : ℝ) ^ 2 * Fintype.card κ * p with hK₁
   set E₀ : ℝ := exp (K₀ * (lam₀ * D ^ Fintype.card κ)) with hE₀
   set Γ : ℝ := exp (γ₀ * (exp (K₀ * A) - 1)) with hΓ
   set Q : ℝ := 4 * (2 * n ^ 2 * M₂ + K₁ * (n * K₀ * E₀ * p * Γ)) with hQ
-  have hQ0 : 0 ≤ Q := by
-    have : 0 ≤ M₂ := integral_nonneg fun t => sq_nonneg _
-    have : 0 ≤ K₁ := by rw [hK₁]; positivity
-    have : 0 ≤ E₀ := (exp_pos _).le
-    have : 0 ≤ Γ := (exp_pos _).le
-    have : 0 ≤ n := by rw [hn]; positivity
-    rw [hQ]; positivity
   have hp0 : (0 : ℝ) < p := by exact_mod_cast hp
   refine ⟨γ₀ * (1 + γ₀) * Q / p, by positivity, fun ι _ _ hN lam hlam x hx => ?_⟩
-  have hD : 0 ≤ D ^ Fintype.card κ := pow_card_nonneg_of_abs_le hb
   have hxn : 0 ≤ x := hx.1
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set c₀ : ℕ × (ℕ → T) := (0, fun _ => t₀) with hc₀
@@ -512,7 +494,6 @@ theorem exists_integral_sq_sub_integral_replicaFreeEnergy_le {p : ℕ} (hp : 1 �
       rw [this]
       nlinarith [lam.coe_nonneg, hNr]
     have hcl2 : (N.choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2) ≤ N * γ₀ / p * (1 + γ₀) := by
-      have h0 : (0 : ℝ) ≤ N.choose p := Nat.cast_nonneg _
       have : (N.choose p : ℝ) * ((lam : ℝ) + (lam : ℝ) ^ 2) =
           (N.choose p : ℝ) * lam + (N.choose p : ℝ) * lam * lam := by ring
       rw [this]

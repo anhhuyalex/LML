@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.GaussianProjectionPath
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CenteredReplica
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 
 /-!
 # The general Gibbs fluctuation principle (Talagrand, Theorem 1.7.11): Gibbs-side algebra

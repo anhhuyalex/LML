@@ -19,8 +19,9 @@ Hölder pair moment plus the `1/(N + 1)` first-moment correction. Here we:
    `ν_{t,v}`;
 2. compose with `v ↦ arccos √v` on `(0, 1)` via `HasDerivAt.comp_arccos_sqrt_of_sin_cos`, cancelling
    the singular chain-rule factor against `sin s * cos s` to obtain `-z / 2`;
-3. specialize the moving replica factors `ψ_r` to `1` (`B_v ≡ 1`) and to two copies of `deriv u` on
-   distinct replicas (`B_v = u'(S_v^{r₁}) u'(S_v^{r₂})`), using Talagrand's hypothesis (2.7)
+3. take for the moving replica factors `ψ_r` the function `deriv u` on an arbitrary set `T` of
+   replicas and `1` on the others. This contains the two cases `B_v ≡ 1` (`T = ∅`) and
+   `B_v = u'(S_v¹) u'(S_v²)` (`T = {1, 2}`) of the book. We use Talagrand's hypothesis (2.7)
    (`∀ j < 3, Differentiable ℝ (iteratedDeriv j u)` and `∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D`),
    with an explicit constant `K(n, D)` chosen before `N, M, t, q, v, variance, f`.
 -/
@@ -34,19 +35,6 @@ namespace SpinGlasses
 
 universe uR
 
-private theorem smartPathPotential_two_of_iteratedDeriv_le_two {u : ℝ → ℝ} {D : ℝ}
-    (hd : ∀ j < 2, Differentiable ℝ (iteratedDeriv j u))
-    (hb : ∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D) :
-    SmartPathPotential₂ u D D D := by
-  have h0 : Differentiable ℝ u := by simpa using hd 0 (by omega)
-  have h1 : Differentiable ℝ (deriv u) := by simpa [iteratedDeriv_one] using hd 1 (by omega)
-  have hb0 : ∀ x, |u x| ≤ D := fun x => by simpa using hb 0 (by omega) x
-  have hb1 : ∀ x, |deriv u x| ≤ D := fun x => by
-    simpa [iteratedDeriv_one] using hb 1 (by omega) x
-  have hb2 : ∀ x, |deriv (deriv u) x| ≤ D := fun x => by
-    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 2 (by omega) x
-  exact ⟨⟨h0, hb0, hb1⟩, h1, hb2⟩
-
 /-- Unpack Talagrand's chapter assumption (2.7) into `SmartPathPotential₂ u D D D` together with
 differentiability of `u''` and the uniform bound `|u'''| ≤ D`. -/
 theorem smartPathPotential_two_of_iteratedDeriv {u : ℝ → ℝ} {D : ℝ}
@@ -55,12 +43,18 @@ theorem smartPathPotential_two_of_iteratedDeriv {u : ℝ → ℝ} {D : ℝ}
     SmartPathPotential₂ u D D D ∧
       Differentiable ℝ (deriv (deriv u)) ∧
       (∀ x, |deriv (deriv (deriv u)) x| ≤ D) := by
+  have h0 : Differentiable ℝ u := by simpa using hd 0 (by omega)
+  have h1 : Differentiable ℝ (deriv u) := by simpa [iteratedDeriv_one] using hd 1 (by omega)
   have h2 : Differentiable ℝ (deriv (deriv u)) := by
     simpa [iteratedDeriv_succ, iteratedDeriv_one] using hd 2 (by omega)
+  have hb0 : ∀ x, |u x| ≤ D := fun x => by simpa using hb 0 (by omega) x
+  have hb1 : ∀ x, |deriv u x| ≤ D := fun x => by
+    simpa [iteratedDeriv_one] using hb 1 (by omega) x
+  have hb2 : ∀ x, |deriv (deriv u) x| ≤ D := fun x => by
+    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 2 (by omega) x
   have hb3 : ∀ x, |deriv (deriv (deriv u)) x| ≤ D := fun x => by
-    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 3 (by omega) x
-  exact ⟨smartPathPotential_two_of_iteratedDeriv_le_two
-    (fun j hj => hd j (by omega)) (fun j hj => hb j (by omega)), h2, hb3⟩
+    simpa [iteratedDeriv_succ, iteratedDeriv_one] using hb 3 le_rfl x
+  exact ⟨⟨⟨h0, hb0, hb1⟩, h1, hb2⟩, h2, hb3⟩
 
 /-- **Fubini and split-to-full transport for the weighted cavity average.** When `f` has
 almost-everywhere integrable old-Gibbs sections and integrable old-disorder `L¹` moment, and each
@@ -412,12 +406,6 @@ theorem exists_hasDerivAt_cavity_v_abs_le_holder_psi
             ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
               |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
   intro P₀ μ₀ Pfull S_v νfull f_ext d_spin n L hfp hfp₁
-  have hP₀ : IsProbabilityMeasure P₀ := by
-    dsimp [P₀]
-    rw [smartPathDisorder_eq]
-    infer_instance
-  have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure (μ₀ ω) :=
-    isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
   obtain ⟨hfi, hfi₁⟩ := integrable_pi_tilted_and_integrable_integral_abs_of_rpow P₀
     (μ := smartPathBase N M) (measurable_smartPathEnergy hu.measurable t) hf hp.lt.le hfp hfp₁
   let s₀ := Real.arccos (Real.sqrt v)
@@ -570,11 +558,6 @@ theorem exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi
               |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
   intro P₀ μ₀ Pfull S_v νfull f_ext d_spin n L hOld
   let s₀ := Real.arccos (Real.sqrt v)
-  have hP₀ : IsProbabilityMeasure P₀ := by
-    dsimp [P₀]; rw [smartPathDisorder_eq]; infer_instance
-  have hμ : ∀ ω, IsProbabilityMeasure (μ₀ ω) := fun ω =>
-    isProbabilityMeasure_tilted_perceptron_smart_path_energy (μ := smartPathBase N M)
-      hu.measurable (fun x => hu.le x) ω t
   have hfωm (ω : SmartPathDisorder N M) : Measurable (f ω) :=
     hf.comp (measurable_const.prodMk measurable_id)
   have hfi : ∀ᵐ ω ∂P₀, Integrable (f ω) (Measure.pi fun _ : R => μ₀ ω) := by
@@ -611,204 +594,15 @@ theorem exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi
 
 /-! ### Source-facing Lemma 2.3.2, Eq. (2.40) -/
 
-/-- **Lemma 2.3.2, Eq. (2.40), unweighted (`B_v ≡ 1`), interior Hölder exponents.**
-Under (2.7), there exists a constant `K ≥ 0` depending only on `|R|` and `D` (chosen before
-`N, M, t, q, v, variance, u, f, p₁, p₂`) such that for every `t, q ∈ [0, 1]`, `v ∈ (0, 1)` and
-conjugate `p₁, p₂`, `|d/dv ν_{t,v}(f)|` is bounded by `K` times the Hölder pair moment plus the
-`1/(N + 1)` first-moment term. -/
-theorem exists_hasDerivAt_cavity_v_unweighted_holder
+/-- **Lemma 2.3.2, Eq. (2.40), interior Hölder exponents.** The weight is the product of the factors
+`u'(S_v^r)` over an arbitrary set `T` of replicas. The book has the two cases `T = ∅` (`B_v ≡ 1`)
+and `T = {1, 2}` (`B_v = u'(S_v¹) u'(S_v²)`). Under (2.7), the constant `K ≥ 0` depends on `|R|` and
+`D` only. For conjugate `p₁, p₂` the derivative of `ν_{t,v}(B_v f)` is at most `K` times the product
+of the two Hölder moments plus the first moment divided by `N + 1`. -/
+theorem exists_hasDerivAt_cavity_v_prod_deriv_holder
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
-        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
-        {u : ℝ → ℝ}, (∀ j < 2, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
-        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
-        ∀ {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
-        let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-          Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-        let μ₀ (ω : SmartPathDisorder N M) :=
-          (smartPathBase N M).tilted (smartPathEnergy u t ω)
-        let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-          Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-        let S_v (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ)
-            (x : SmartPathState N (M + 1) × ℝ) : ℝ :=
-          Real.sqrt v' * smartPathField t p.1 x.1 (Fin.last M) +
-            Real.sqrt (1 - v') * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)
-        let νfull (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ) :=
-          ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-            fun x : SmartPathState N (M + 1) × ℝ =>
-              smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-                (x.1.1, Fin.init x.1.2) + u (S_v v' p x)
-        let f_ext (p : SmartPathDisorder N (M + 1) × ℝ)
-            (a : R → SmartPathState N (M + 1) × ℝ) : ℝ :=
-          f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (fun r => ((a r).1.1, Fin.init (a r).1.2))
-        let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-          |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-            ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-        (∀ᵐ ω ∂P₀, Integrable (fun a => |f ω a| ^ p₁) (Measure.pi fun _ : R => μ₀ ω)) →
-        Integrable (fun ω => ∫ a, |f ω a| ^ p₁ ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ →
-        ∃ d',
-          HasDerivAt
-            (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ, f_ext p a
-              ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
-            d' v ∧
-          |d'| ≤ K *
-            ((∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-                |f_ext p a| ^ p₁ ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) ^ (1 / p₁) *
-              (∫ p, ∫ a : Fin 2 → SmartPathState N (M + 1) × ℝ,
-                d_spin (a 0).1.1 (a 1).1.1 ^ p₂
-                ∂(Measure.pi fun _ : Fin 2 => νfull v p) ∂Pfull) ^ (1 / p₂) +
-              1 / (N + 1) *
-                ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-                  |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  let n : ℝ := Fintype.card R
-  let L : ℝ := 2 + 2 * |D|
-  refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M t q v ht hq hv variance u hd hb f hf p₁ p₂ hp P₀ μ₀ Pfull S_v νfull f_ext d_spin
-    hfp hfp₁
-  have hu := smartPathPotential_two_of_iteratedDeriv_le_two hd hb
-  obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_holder_psi ht hq hv variance hu
-    (fun _ => fun _ => 1) (fun _ => differentiable_const 1)
-    (fun _ => by simp) (M₀ := 1) (M₁ := 0) (M₂ := 0)
-    (fun _ _ => by simp) (fun _ _ => by simp) (fun _ _ => by simp)
-    hf hp hfp hfp₁
-  have hL_eq : 1 + |D| + |(1 : ℝ)| + |(0 : ℝ)| + |(1 : ℝ)| * |D| = L := by
-    dsimp only [L]; simp only [abs_one, abs_zero]; ring
-  refine ⟨d', ?_, by dsimp only at *; rwa [hL_eq] at hbd⟩
-  simpa only [Finset.prod_const_one, mul_one] using hd'
-
-/-- **Lemma 2.3.2, Eq. (2.40), unweighted (`B_v ≡ 1`), `(1, ∞)` endpoint.** -/
-theorem exists_hasDerivAt_cavity_v_unweighted_first_moment
-    (R : Type uR) [Fintype R] (D : ℝ) :
-    ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
-        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
-        {u : ℝ → ℝ}, (∀ j < 2, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
-        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
-        let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-          Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-        let μ₀ (ω : SmartPathDisorder N M) :=
-          (smartPathBase N M).tilted (smartPathEnergy u t ω)
-        let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-          Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-        let S_v (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ)
-            (x : SmartPathState N (M + 1) × ℝ) : ℝ :=
-          Real.sqrt v' * smartPathField t p.1 x.1 (Fin.last M) +
-            Real.sqrt (1 - v') * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)
-        let νfull (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ) :=
-          ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-            fun x : SmartPathState N (M + 1) × ℝ =>
-              smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-                (x.1.1, Fin.init x.1.2) + u (S_v v' p x)
-        let f_ext (p : SmartPathDisorder N (M + 1) × ℝ)
-            (a : R → SmartPathState N (M + 1) × ℝ) : ℝ :=
-          f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (fun r => ((a r).1.1, Fin.init (a r).1.2))
-        (∀ᵐ ω ∂P₀, Integrable (f ω) (Measure.pi fun _ : R => μ₀ ω)) →
-        Integrable (fun ω => ∫ a, |f ω a| ∂(Measure.pi fun _ : R => μ₀ ω)) P₀ →
-        ∃ d',
-          HasDerivAt
-            (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ, f_ext p a
-              ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
-            d' v ∧
-          |d'| ≤ K * ((2 + 1 / (N + 1)) *
-            ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-              |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  let n : ℝ := Fintype.card R
-  let L : ℝ := 2 + 2 * |D|
-  refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M t q v ht hq hv variance u hd hb f hf P₀ μ₀ Pfull S_v νfull f_ext hfi hfi₁
-  have hu := smartPathPotential_two_of_iteratedDeriv_le_two hd hb
-  obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_first_moment_psi ht hq hv variance hu
-    (fun _ => fun _ => 1) (fun _ => differentiable_const 1)
-    (fun _ => by simp) (M₀ := 1) (M₁ := 0) (M₂ := 0)
-    (fun _ _ => by simp) (fun _ _ => by simp) (fun _ _ => by simp)
-    hf hfi hfi₁
-  have hL_eq : 1 + |D| + |(1 : ℝ)| + |(0 : ℝ)| + |(1 : ℝ)| * |D| = L := by
-    dsimp only [L]; simp only [abs_one, abs_zero]; ring
-  refine ⟨d', ?_, by dsimp only at *; rwa [hL_eq] at hbd⟩
-  simpa only [Finset.prod_const_one, mul_one] using hd'
-
-/-- **Lemma 2.3.2, Eq. (2.40), unweighted (`B_v ≡ 1`), `(∞, 1)` endpoint.** -/
-theorem exists_hasDerivAt_cavity_v_unweighted_of_ae_abs_le
-    (R : Type uR) [Fintype R] (D : ℝ) :
-    ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
-        v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
-        {u : ℝ → ℝ}, (∀ j < 2, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 2, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        ∀ {f : SmartPathDisorder N M → (R → SmartPathState N M) → ℝ},
-        (Measurable fun p : SmartPathDisorder N M × (R → SmartPathState N M) => f p.1 p.2) →
-        ∀ {M_f : ℝ},
-        let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
-          Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
-        let μ₀ (ω : SmartPathDisorder N M) :=
-          (smartPathBase N M).tilted (smartPathEnergy u t ω)
-        let Pfull := (smartPathDisorder (Measure.pi fun _ : Fin (M + 1) =>
-          Measure.pi fun _ : Fin N => gaussianReal 0 1) variance).prod (gaussianReal 0 1)
-        let S_v (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ)
-            (x : SmartPathState N (M + 1) × ℝ) : ℝ :=
-          Real.sqrt v' * smartPathField t p.1 x.1 (Fin.last M) +
-            Real.sqrt (1 - v') * (Real.sqrt q * p.2 + Real.sqrt (1 - q) * x.2)
-        let νfull (v' : ℝ) (p : SmartPathDisorder N (M + 1) × ℝ) :=
-          ((smartPathBase N (M + 1)).prod (gaussianReal 0 1)).tilted
-            fun x : SmartPathState N (M + 1) × ℝ =>
-              smartPathEnergy u t ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-                (x.1.1, Fin.init x.1.2) + u (S_v v' p x)
-        let f_ext (p : SmartPathDisorder N (M + 1) × ℝ)
-            (a : R → SmartPathState N (M + 1) × ℝ) : ℝ :=
-          f ((Fin.init p.1.1.1, Fin.init p.1.1.2), p.1.2)
-            (fun r => ((a r).1.1, Fin.init (a r).1.2))
-        let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-          |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-            ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-        (∀ᵐ ω ∂P₀, ∀ᵐ a ∂(Measure.pi fun _ : R => μ₀ ω), |f ω a| ≤ M_f) →
-        ∃ d',
-          HasDerivAt
-            (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ, f_ext p a
-              ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
-            d' v ∧
-          |d'| ≤ K *
-            (M_f * (∫ p, ∫ a : Fin 2 → SmartPathState N (M + 1) × ℝ,
-                d_spin (a 0).1.1 (a 1).1.1 ∂(Measure.pi fun _ : Fin 2 => νfull v p) ∂Pfull) +
-              1 / (N + 1) *
-                ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-                  |f_ext p a| ∂(Measure.pi fun _ : R => νfull v p) ∂Pfull) := by
-  let n : ℝ := Fintype.card R
-  let L : ℝ := 2 + 2 * |D|
-  refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M t q v ht hq hv variance u hd hb f hf M_f P₀ μ₀ Pfull S_v νfull f_ext d_spin hOld
-  have hu := smartPathPotential_two_of_iteratedDeriv_le_two hd hb
-  obtain ⟨d', hd', hbd⟩ := exists_hasDerivAt_cavity_v_abs_le_of_ae_abs_le_psi ht hq hv variance hu
-    (fun _ => fun _ => 1) (fun _ => differentiable_const 1)
-    (fun _ => by simp) (M₀ := 1) (M₁ := 0) (M₂ := 0)
-    (fun _ _ => by simp) (fun _ _ => by simp) (fun _ _ => by simp)
-    hf hOld
-  have hL_eq : 1 + |D| + |(1 : ℝ)| + |(0 : ℝ)| + |(1 : ℝ)| * |D| = L := by
-    dsimp only [L]; simp only [abs_one, abs_zero]; ring
-  refine ⟨d', ?_, by dsimp only at *; rwa [hL_eq] at hbd⟩
-  simpa only [Finset.prod_const_one, mul_one] using hd'
-
-private lemma prod_two_marked_eq
-    {R : Type uR} {α β : Type*} [CommMonoid β] [Fintype R] [DecidableEq R] {r₁ r₂ : R}
-    (hr : r₁ ≠ r₂) (g : α → β) (x : R → α) :
-    (∏ r : R, (if r = r₁ ∨ r = r₂ then g (x r) else 1)) = g (x r₁) * g (x r₂) := by
-  simpa only [Finset.mem_insert, Finset.mem_singleton, Finset.prod_pair hr] using
-    (Fintype.prod_ite_mem ({r₁, r₂} : Finset R) (fun r => g (x r)))
-
-/-- **Lemma 2.3.2, Eq. (2.40), weighted (`B_v = u'(S_v^{r₁}) u'(S_v^{r₂})`), interior Hölder
-exponents.** For two distinct replicas `r₁ ≠ r₂`, existence and boundedness of `u'''` from (2.7)
-supply the bounds on the moving factors `ψ_{r₁} = ψ_{r₂} = u'`, and `K` is chosen from `|R|` and
-`D` alone. -/
-theorem exists_hasDerivAt_cavity_v_deriv_mul_holder
-    (R : Type uR) [Fintype R] (D : ℝ) :
-    ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+      ∀ (N M : ℕ) (T : Finset R),
         ∀ {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
         v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
         {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
@@ -843,7 +637,7 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_holder
         ∃ d',
           HasDerivAt
             (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-                f_ext p a * (deriv u (S_v v' p (a r₁)) * deriv u (S_v v' p (a r₂)))
+                f_ext p a * ∏ r ∈ T, deriv u (S_v v' p (a r))
               ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
             d' v ∧
           |d'| ≤ K *
@@ -861,12 +655,12 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_holder
   let M₁ : ℝ := |D|
   let L : ℝ := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
   refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M r₁ r₂ hr t q v ht hq hv variance u hd hb f hf p₁ p₂ hp P₀ μ₀ Pfull S_v νfull
+  intro N M T t q v ht hq hv variance u hd hb f hf p₁ p₂ hp P₀ μ₀ Pfull S_v νfull
     f_ext d_spin hfp hfp₁
   obtain ⟨hu, h2d, hb3⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  let ψ (r : R) (x : ℝ) : ℝ := if r = r₁ ∨ r = r₂ then deriv u x else 1
+  let ψ (r : R) (x : ℝ) : ℝ := if r ∈ T then deriv u x else 1
   obtain ⟨hψd, hψ₂d, hM₀, hM₁, hM₂⟩ :=
-    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i = r₁ ∨ i = r₂)
+    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i ∈ T)
       (B₀ := M₀) (B₁ := M₁) (B₂ := |D|) hu.differentiable_deriv h2d
       (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
@@ -876,18 +670,15 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_holder
     ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hp hfp hfp₁
   refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
   refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => ?_))
-  change f_ext p a * (deriv u (S_v v' p (a r₁)) * deriv u (S_v v' p (a r₂))) =
-    f_ext p a * ∏ r : R, ψ r (S_v v' p (a r))
-  symm
-  congr 1
-  have := prod_two_marked_eq hr (deriv u) (fun r => S_v v' p (a r))
-  simpa only [ψ, apply_ite] using this
+  exact congrArg (f_ext p a * ·)
+    (Fintype.prod_ite_mem T fun r => deriv u (S_v v' p (a r))).symm
 
-/-- **Lemma 2.3.2, Eq. (2.40), weighted (`B_v = u'(S_v^{r₁}) u'(S_v^{r₂})`), `(1, ∞)` endpoint.** -/
-theorem exists_hasDerivAt_cavity_v_deriv_mul_first_moment
+/-- **Lemma 2.3.2, Eq. (2.40), `(1, ∞)` endpoint**, for the product of `u'(S_v^r)` over any set `T`
+of replicas. -/
+theorem exists_hasDerivAt_cavity_v_prod_deriv_first_moment
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+      ∀ (N M : ℕ) (T : Finset R),
         ∀ {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
         v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
         {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
@@ -918,7 +709,7 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_first_moment
         ∃ d',
           HasDerivAt
             (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-                f_ext p a * (deriv u (S_v v' p (a r₁)) * deriv u (S_v v' p (a r₂)))
+                f_ext p a * ∏ r ∈ T, deriv u (S_v v' p (a r))
               ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
             d' v ∧
           |d'| ≤ K * ((2 + 1 / (N + 1)) *
@@ -930,11 +721,11 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_first_moment
   let M₁ : ℝ := |D|
   let L : ℝ := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
   refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M r₁ r₂ hr t q v ht hq hv variance u hd hb f hf P₀ μ₀ Pfull S_v νfull f_ext hfi hfi₁
+  intro N M T t q v ht hq hv variance u hd hb f hf P₀ μ₀ Pfull S_v νfull f_ext hfi hfi₁
   obtain ⟨hu, h2d, hb3⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  let ψ (r : R) (x : ℝ) : ℝ := if r = r₁ ∨ r = r₂ then deriv u x else 1
+  let ψ (r : R) (x : ℝ) : ℝ := if r ∈ T then deriv u x else 1
   obtain ⟨hψd, hψ₂d, hM₀, hM₁, hM₂⟩ :=
-    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i = r₁ ∨ i = r₂)
+    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i ∈ T)
       (B₀ := M₀) (B₁ := M₁) (B₂ := |D|) hu.differentiable_deriv h2d
       (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
@@ -944,18 +735,15 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_first_moment
     ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hfi hfi₁
   refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
   refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => ?_))
-  change f_ext p a * (deriv u (S_v v' p (a r₁)) * deriv u (S_v v' p (a r₂))) =
-    f_ext p a * ∏ r : R, ψ r (S_v v' p (a r))
-  symm
-  congr 1
-  have := prod_two_marked_eq hr (deriv u) (fun r => S_v v' p (a r))
-  simpa only [ψ, apply_ite] using this
+  exact congrArg (f_ext p a * ·)
+    (Fintype.prod_ite_mem T fun r => deriv u (S_v v' p (a r))).symm
 
-/-- **Lemma 2.3.2, Eq. (2.40), weighted (`B_v = u'(S_v^{r₁}) u'(S_v^{r₂})`), `(∞, 1)` endpoint.** -/
-theorem exists_hasDerivAt_cavity_v_deriv_mul_of_ae_abs_le
+/-- **Lemma 2.3.2, Eq. (2.40), `(∞, 1)` endpoint**, for the product of `u'(S_v^r)` over any set `T`
+of replicas. -/
+theorem exists_hasDerivAt_cavity_v_prod_deriv_of_ae_abs_le
     (R : Type uR) [Fintype R] (D : ℝ) :
     ∃ K : ℝ, 0 ≤ K ∧
-      ∀ (N M : ℕ) {r₁ r₂ : R}, r₁ ≠ r₂ →
+      ∀ (N M : ℕ) (T : Finset R),
         ∀ {t q v : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
         v ∈ Set.Ioo (0 : ℝ) 1 → ∀ (variance : ℝ≥0)
         {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
@@ -989,7 +777,7 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_of_ae_abs_le
         ∃ d',
           HasDerivAt
             (fun v' => ∫ p, ∫ a : R → SmartPathState N (M + 1) × ℝ,
-                f_ext p a * (deriv u (S_v v' p (a r₁)) * deriv u (S_v v' p (a r₂)))
+                f_ext p a * ∏ r ∈ T, deriv u (S_v v' p (a r))
               ∂(Measure.pi fun _ : R => νfull v' p) ∂Pfull)
             d' v ∧
           |d'| ≤ K *
@@ -1004,12 +792,12 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_of_ae_abs_le
   let M₁ : ℝ := |D|
   let L : ℝ := 1 + |D| + |M₀| + |M₁| + |M₀| * |D|
   refine ⟨(1 / 2) * ((4 * n ^ 2 + n) * L ^ (Fintype.card R + 2)), by positivity, ?_⟩
-  intro N M r₁ r₂ hr t q v ht hq hv variance u hd hb f hf M_f P₀ μ₀ Pfull S_v νfull
+  intro N M T t q v ht hq hv variance u hd hb f hf M_f P₀ μ₀ Pfull S_v νfull
     f_ext d_spin hOld
   obtain ⟨hu, h2d, hb3⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  let ψ (r : R) (x : ℝ) : ℝ := if r = r₁ ∨ r = r₂ then deriv u x else 1
+  let ψ (r : R) (x : ℝ) : ℝ := if r ∈ T then deriv u x else 1
   obtain ⟨hψd, hψ₂d, hM₀, hM₁, hM₂⟩ :=
-    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i = r₁ ∨ i = r₂)
+    differentiable_and_abs_deriv_le_ite_one (p := fun i : R => i ∈ T)
       (B₀ := M₀) (B₁ := M₁) (B₂ := |D|) hu.differentiable_deriv h2d
       (fun x => by dsimp [M₀]; linarith [hu.abs_deriv_le x, le_abs_self D])
       (fun x => (hu.abs_deriv₂_le x).trans (le_abs_self D))
@@ -1019,11 +807,7 @@ theorem exists_hasDerivAt_cavity_v_deriv_mul_of_ae_abs_le
     ψ hψd hψ₂d hM₀ hM₁ hM₂ hf hOld
   refine ⟨d', hd'.congr_of_eventuallyEq (Eventually.of_forall fun v' => ?_), hbd⟩
   refine integral_congr_ae (ae_of_all _ fun p => integral_congr_ae (ae_of_all _ fun a => ?_))
-  change f_ext p a * (deriv u (S_v v' p (a r₁)) * deriv u (S_v v' p (a r₂))) =
-    f_ext p a * ∏ r : R, ψ r (S_v v' p (a r))
-  symm
-  congr 1
-  have := prod_two_marked_eq hr (deriv u) (fun r => S_v v' p (a r))
-  simpa only [ψ, apply_ite] using this
+  exact congrArg (f_ext p a * ·)
+    (Fintype.prod_ite_mem T fun r => deriv u (S_v v' p (a r))).symm
 
 end SpinGlasses

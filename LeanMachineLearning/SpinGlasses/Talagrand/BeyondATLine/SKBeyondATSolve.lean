@@ -38,7 +38,6 @@ theorem at_error_bound_of_abs {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E δ B G :
     (hb : b' = ((R₀ - 2 * R₁ + R₂) / D₁ - (R₀ - 4 * R₁ + 3 * R₂) / D₂) / 2)
     (hw : w = (b₀ * a + g * b' + R₂) / D₂) :
     |a| ≤ 4 * E / δ ∧ |b'| ≤ 6 * E / δ ∧ |w| ≤ (4 * B / δ + 6 * G / δ + 1) * E / δ := by
-  have hE : 0 ≤ E := (abs_nonneg _).trans hR₀
   have hB : 0 ≤ B := (abs_nonneg _).trans hb₀
   have hG : 0 ≤ G := (abs_nonneg _).trans hg
   have hρ1 := Matrix.abs_atEigenvectorOne_dot_le hR₀ hR₁ hR₂
@@ -93,7 +92,6 @@ theorem sk_at_scalar_solution_of_abs (β q qhat M U V W R₀ R₁ R₂ E δ : �
     |(U - 2 * V + W) - A2| ≤ 4 * E / δ ∧
       |U - (A2 + 2 * B2 + C2)| ≤ (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * E := by
   intro c₂ d D₁ D₂ A2 B2 C2
-  have hE : 0 ≤ E := (abs_nonneg _).trans hR₀
   have hb0 : 0 ≤ β ^ 2 := sq_nonneg β
   have hD₁' : δ ≤ |D₁| := hD₁
   have hD₂' : δ ≤ |D₂| := hD₂

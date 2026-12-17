@@ -78,7 +78,6 @@ theorem exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le (n : ℕ) (D : ℝ
       (fun j hj hj' x => hD j hj (by omega) x)
     have hu : Differentiable ℝ u := by simpa only [iteratedDeriv_zero] using hd 0 (by omega)
     have hD₀ : 0 ≤ D := (abs_nonneg _).trans (hD 1 le_rfl (by omega) 0)
-    have hC₀ : 0 ≤ C := zero_le_one.trans hC
     have hfirst : deriv W = fun x => deriv u x * W x := by
       funext x
       exact ((hu x).hasDerivAt.exp.deriv).trans (mul_comm _ _)

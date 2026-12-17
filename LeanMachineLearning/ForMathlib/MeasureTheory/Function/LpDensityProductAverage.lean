@@ -254,9 +254,6 @@ theorem abs_integral_withDensity_sub_le_of_mul_le {g : α → ℝ} {o : ℝ}
     obtain ⟨t⟩ := ‹Nonempty α›
     have := hosc t t
     nlinarith [hg0 t, Real.exp_pos o]
-  have hmpos : 0 < m := by
-    obtain ⟨t⟩ := ‹Nonempty α›
-    exact lt_of_lt_of_le (mul_pos (inv_pos.2 (Real.exp_pos o)) (hg0 t)) (hlow t)
   have hgc : ∀ t, |g t - (1 + Real.exp o) * m / 2| ≤ (Real.exp o - 1) * m / 2 := fun t => by
     rw [abs_le]
     constructor <;> nlinarith [hmle t, hge t]

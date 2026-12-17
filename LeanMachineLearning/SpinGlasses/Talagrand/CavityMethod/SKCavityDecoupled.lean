@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 
 /-!
@@ -37,7 +37,6 @@ theorem integral_pi_count_tilted_decoupled_prod {α : Type*} [Finite α]
   rw [integral_pi_count_tilted, integral_pi_count_tilted, integral_pi_count_tilted]
   set ZA : ℝ := ∑ a, Real.exp (A a) with hZA
   set c : ℝ := Real.exp Y + Real.exp (-Y) with hc
-  have hc0 : 0 < c := by positivity
   have hZ : (∑ x : α × ℤˣ, Real.exp (A x.1 + ((x.2 : ℤˣ) : ℝ) * Y)) = ZA * c := by
     rw [Fintype.sum_prod_type]
     simp_rw [sum_units_int, Real.exp_add, ← mul_add, ← Finset.sum_mul]

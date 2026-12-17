@@ -313,7 +313,6 @@ theorem exists_polynomial_integral_log_integral_approx (v : ℝ≥0) (hφm : Mea
         AEMeasurable (uncurry g) (G.prod P) → (∀ s, HasSubgaussianMGF (g s) v P) →
         |∫ ω, Real.log (∫ s, φ (g s ω) ∂G) ∂P -
           ∫ ω, p.eval (∫ s, φ (max (-a) (min (g s ω) a)) ∂G) ∂P| ≤ ε := by
-  have hA0 : 0 ≤ A := by simpa using (hφ 0).le.trans (hA 0)
   obtain ⟨C, hC⟩ : ∃ C : ℝ, C = (2 * A + 2 * B) * Real.exp (v / 2) +
     4 * A * Real.exp (9 * v / 2) := ⟨_, rfl⟩
   have hlim : Tendsto (fun a : ℝ => C * Real.exp (-a)) atTop (nhds (C * 0)) :=

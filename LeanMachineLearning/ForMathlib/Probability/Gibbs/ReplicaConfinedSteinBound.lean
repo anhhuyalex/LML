@@ -298,7 +298,6 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
     have hBt : B = 1 + t := by rw [hB, ht]; ring
     have hm0 : |M₀| ≤ t := by rw [ht]; linarith
     have hm1 : |M₁| ≤ t := by rw [ht]; linarith
-    have hm2 : |M₂| ≤ t := by rw [ht]; linarith
     have hd1 : |D₁| ≤ t := by rw [ht]; linarith
     have hd2 : |D₂| ≤ t := by rw [ht]; linarith
     have e1 : |M₁| * |D₁| ≤ t * t := mul_le_mul hm1 hd1 h0D1 ht0
@@ -673,7 +672,6 @@ theorem continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt
   obtain ⟨A_m, hAm0, hIm⟩ :=
     exists_integrable_and_abs_le_integral_pi_tilted_prod_gaussianReal (K := K) (ι := R) μ hκ m_f
   set s_Y : ℝ := ∑ k : K, |Y k|
-  have hsY0 : 0 ≤ s_Y := Finset.sum_nonneg fun _ _ => abs_nonneg _
   set s_A : ℝ := |L_X| * 2 ^ n_X + s_Y
   have hs_A : 0 ≤ s_A := by positivity
   set deg : ℕ := m_f * Fintype.card R
@@ -724,7 +722,6 @@ theorem continuousOn_integral_integral_pi_tilted_prod_gaussianReal_sqrt
           1 + B₀ ω + (c₀ ω + (|u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_v|)) + 1 / 2) ≤
           (1 + B₀ ω + c₀ ω) * W_fac w := by
         dsimp only [W_fac]
-        have hw_nn : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
         have hBc : 0 ≤ B₀ ω + c₀ ω := add_nonneg (hB₀ ω) (hc₀ ω)
         have hU_nn : 0 ≤ |u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_ξ|) + 1 / 2 := by positivity
         have hcv_d := mul_le_mul_of_nonneg_left hcv_le (abs_nonneg D₁)
@@ -796,7 +793,6 @@ theorem integrable_prod_pi_tilted_prod_gaussianReal_sqrt
   have hAvm : ∀ k, Measurable fun x => A_v x k := fun k =>
     ((hXm k).const_mul _).add measurable_const
   set s_Y : ℝ := ∑ k : K, |Y k|
-  have hsY0 : 0 ≤ s_Y := Finset.sum_nonneg fun _ _ => abs_nonneg _
   set s_A : ℝ := |L_X| * 2 ^ n_X + s_Y
   have hs_A : 0 ≤ s_A := by positivity
   have hAv_low : ∀ k x, ‖x‖ ≤ 1 → |A_v x k| ≤ s_A :=
@@ -858,7 +854,6 @@ theorem integrable_prod_pi_tilted_prod_gaussianReal_sqrt
       1 + B₀ p.1 + (c₀ p.1 + (|u 0| + |D₁| * (s_A * (∑ k, |p.2 k|) + |c_v|)) + 1 / 2) ≤
       (1 + B₀ p.1 + c₀ p.1) * W_fac p.2 := by
     dsimp only [W_fac]
-    have hw_nn : 0 ≤ ∑ k, |p.2 k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
     have hBc : 0 ≤ B₀ p.1 + c₀ p.1 := add_nonneg (hB₀ p.1) (hc₀ p.1)
     have hU_nn : 0 ≤ |u 0| + |D₁| * (s_A * (∑ k, |p.2 k|) + |c_v|) + 1 / 2 := by positivity
     nlinarith [mul_nonneg hBc hU_nn]

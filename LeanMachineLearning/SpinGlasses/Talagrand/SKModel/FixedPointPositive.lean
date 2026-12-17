@@ -104,7 +104,6 @@ theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 < h) (hs : s ^ 2 ≤ 1 / 
     refine (integrable_const (Real.sinh (2 * h) / Real.cosh (2 * h))).mono'
       (Continuous.aestronglyMeasurable (continuous_const.div (by fun_prop)
         fun z => (h2 z).ne')) (Filter.Eventually.of_forall fun z => ?_)
-    have h2z := h2 z
     have h3 := Real.cosh_pos (2 * (s * z))
     rw [Real.norm_eq_abs, abs_of_pos (by positivity)]
     exact div_le_div_of_nonneg_left hsinh.le h1 (by linarith)

@@ -104,24 +104,8 @@ theorem exists_transportCost_magnetizationLaw_le_chain (q : ℕ) (hq : 1 ≤ q) 
   rw [Nat.add_sub_cancel, hγ] at h1
   have h2 := transportCost_cavityRatio_le (q + 1) hθm hSm hθ ν hint2 lam A d μs (D := D) hD
   -- Lemma 6.4.7
-  have hγsγ : γs ≤ γ := by
-    rw [← NNReal.coe_le_coe, ← hγ, ← hγs, hcard]
-    exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (by omega)) lam.2
-  have hsmall : 4 * (γs + (γ - γs) : ℝ≥0) * ((q : ℝ) + 1) *
-      ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ 1 := by
-    rw [add_tsub_cancel_of_le hγsγ]
-    have hq1 : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
-    refine mul_integral_mul_exp_mul_le_of_le (c' := 16 * γ₀ * ((q : ℝ) + 1)) (ae_of_all _ hS0)
-      (by norm_num) hU (by positivity) ?_ (by simpa using h610)
-    nlinarith [mul_le_mul_of_nonneg_right hγ₀ hq1, mul_nonneg (hγ0.trans hγ₀) hq1]
-  have hδ : ((Fintype.card ι : ℕ) : ℝ) * ((γ - γs : ℝ≥0) : ℝ) ≤
-      A.card * ((q : ℝ) + 1) * (((γs + (γ - γs) : ℝ≥0)) : ℝ) := by
-    rw [add_tsub_cancel_of_le hγsγ, NNReal.coe_sub hγsγ, ← hγ, ← hγs, hcard]
-    have := mul_sub_le_mul_mul_of_choose (N := Fintype.card ι) (p := q + 1) (k := A.card)
-      lam.2 (by omega) (by omega)
-    simp only [Nat.add_sub_cancel] at this
-    push_cast at this
-    exact this
+  obtain ⟨hγsγ, hsmall, hδ⟩ := cavity_rates_spec (k := A.card) hS0 hU (by omega) hγ hγ₀
+    (hcard ▸ hγs) h610
   have h4 := transportCost_pi_dilutedFieldOperator_le_div hθm hθ hSm ν γs (γ - γs) hint2 hsmall
     hμ hμs (by rw [add_tsub_cancel_of_le hγsγ]; exact hfix) hfixs A.card (Fintype.card ι)
     {j // ¬ j ∉ A} (by simp) (by omega) hδ
@@ -137,23 +121,10 @@ theorem exists_transportCost_magnetizationLaw_le_chain (q : ℕ) (hq : 1 ≤ q) 
             (dilutedEnergy (q + 1) θ (fun I => (ω I).1) (fun I => (ω I).2)) := by
     rw [magnetizationLaw, Measure.map_map hrm hmagm]
     rfl
-  have hlawμ : (Measure.pi fun _ : ι => μ).map restr = Measure.pi fun _ : {j // ¬ j ∉ A} => μ :=
-    Measure.map_pi_restrict_subtype μ (fun j => ¬ j ∉ A)
-  have hfun : (fun x y : ι → ℝ => ∑ i ∈ A, edist (x i) (y i)) =
-      fun x y => ∑ ℓ : {j // ¬ j ∉ A}, edist (restr x ℓ) (restr y ℓ) := by
-    funext x y
-    exact Finset.sum_subtype A (p := fun j => ¬ j ∉ A) (fun j => by simp)
-      (fun i => edist (x i) (y i))
-  have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → ℝ =>
-      ∑ ℓ, edist (u ℓ) (u' ℓ)) :=
-    Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
-      (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
-        ((measurable_pi_apply ℓ).comp measurable_snd))
   have hlaw := isProbabilityMeasure_magnetizationLaw (ι := ι) hθm ν lam
-  have step0 := transportCost_comp_le hrm hrm hcm (magnetizationLaw q (ι := ι) θ ν lam)
-    (Measure.pi fun _ : ι => μ)
-  rw [hlawU, hlawμ] at step0
-  rw [hfun]
+  have step0 := transportCost_sum_edist_subtype_le (s := A) (p := fun j => ¬ j ∉ A)
+    (fun _ => not_not.symm) (magnetizationLaw q (ι := ι) θ ν lam) (Measure.pi fun _ : ι => μ)
+  rw [hlawU, Measure.map_pi_restrict_subtype μ fun j => ¬ j ∉ A] at step0
   refine step0.trans ?_
   set Pu := (dilutedDisorder ι (q + 1) ν lam).map
         fun ω (ℓ : {j // ¬ j ∉ A}) => ∫ σ, ((σ ℓ.1 : ℤ) : ℝ) ∂(Measure.pi fun _ : ι =>

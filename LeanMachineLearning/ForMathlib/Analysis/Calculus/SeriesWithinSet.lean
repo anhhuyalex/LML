@@ -192,7 +192,6 @@ theorem tsum_mul_le_tsum_mul_pow (ha0 : ∀ p, 0 ≤ a p) (ha : Summable a) (h0 
   rcases p with _ | p
   · simp [h0]
   · refine mul_le_mul_of_nonneg_left ?_ (ha0 _)
-    have hx1 : |x| ≤ 1 := abs_le.2 ⟨hx.1, hx.2.trans zero_le_one⟩
     have h := neg_abs_le (x ^ (p + 1))
     rw [abs_pow, pow_succ, abs_of_nonpos hx.2] at h
     have h1 : (-x) ^ p ≤ 1 := pow_le_one₀ (neg_nonneg.2 hx.2) (by linarith [hx.1])

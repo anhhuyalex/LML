@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail

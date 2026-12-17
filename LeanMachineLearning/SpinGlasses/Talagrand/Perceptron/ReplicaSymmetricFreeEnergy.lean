@@ -190,7 +190,6 @@ theorem abs_deriv_interpolating_pressure_add_le (D : ℝ) :
           ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((((σ 1).1 i : ℤ) : ℝ))) +
         Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * (σ 1).2 k))) - r) ^ 2
     ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s s ω)) ∂P
-  have hA0 : 0 ≤ A_ov := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
   have hB0 : 0 ≤ B_var := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
   have hrpow_A : A_ov ^ (1 / (2 : ℝ)) ≤ Real.sqrt L_ov / Real.sqrt ((N : ℝ) + 1) := by
     rw [← Real.sqrt_eq_rpow, ← Real.sqrt_div hLov0]

@@ -196,7 +196,6 @@ theorem pressure_sub_le (k₀ : κ) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty
         ‖pivotMagnetization k₀ σ Y‖ ^ 2)) ≤
       β * R * (Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖ := by
   have : Nonempty A := hA.to_subtype
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hι
   have key := abs_log_sum_exp_norm_sq_sub_le (α := A)
     (fun s => pivotMagnetization k₀ s.1 X) (fun s => pivotMagnetization k₀ s.1 Y)
     (γ := β * Fintype.card ι / 2) (R := R) (δ := (Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖)
@@ -253,7 +252,6 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le
   set ν : {p : ι × κ // p.2 ≠ k₀} → Measure ℤˣ := fun _ => uniformOn (Set.univ : Set ℤˣ) with hν
   set v : {p : ι × κ // p.2 ≠ k₀} → ℤˣ → ℝ := fun _ ε => ((ε : ℤ) : ℝ) with hv
   set R : ℝ := Real.sqrt 1281 with hR
-  have hRpos : 0 < R := Real.sqrt_pos.2 (by norm_num)
   set Ct : Set (EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀}) :=
     {X | ∀ σ ∈ A, ‖pivotMagnetization k₀ σ X‖ ≤ R} with hCt
   set G : EuclideanSpace ℝ {p : ι × κ // p.2 ≠ k₀} → ℝ := fun X =>

@@ -180,8 +180,7 @@ theorem tendsto_transportCost_edist_sq_map_div_max_smul {P : ℕ → Probability
   rw [mul_zero] at hW
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hW (fun _ => zero_le)
     fun k => ?_
-  rw [← hval, ← hval, transportCost_map_embedding he (fun _ _ => rfl)
-    (measurable_edist.pow_const 2)]
+  rw [← hval, ← hval, transportCost_map_embedding he (fun _ _ => rfl)]
   exact transportCost_edist_sq_le_mul hD ENNReal.ofReal_ne_top _ _
 
 /-- If the radial truncations of `θ` and `ν` at the level `b` move both measures by at most `δ`, and

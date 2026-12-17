@@ -131,7 +131,6 @@ theorem exists_contDiff_concaveOn_nonpos_eq_zero_of_ge
     · exact ⟨0, fun h => absurd h hj⟩
   choose C hC using hsingle
   set D₀ : ℝ := ∑ j ∈ Finset.range (n + 1), |C j|
-  have hD₀0 : 0 ≤ D₀ := Finset.sum_nonneg fun _ _ => abs_nonneg _
   -- rescale and shift the ramp to `[τ - ε, τ]`
   have hg0_neg : 0 < -g 0 := neg_pos.2 hgneg
   set A : ℝ := max 1 (-Real.log ε / (-g 0))

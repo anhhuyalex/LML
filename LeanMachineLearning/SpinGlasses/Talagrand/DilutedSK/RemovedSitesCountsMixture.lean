@@ -63,40 +63,13 @@ theorem map_pi_clauses_prod_eq_map_counts (q : ℕ) {θ : T → (Fin (q + 1) →
         poissonMeasure lam).prod ((Measure.infinitePi fun _ :
           {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ => ν).prod ρY)).map
         fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesField (q + 1) θ A d
-          (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ := by
-  set P₁ : Measure ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) :=
-    Measure.pi fun _ => poissonMeasure lam with hP₁
-  set P₂ : Measure ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) :=
-    Measure.infinitePi fun _ => ν with hP₂
-  set reg : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) ×
-      ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) →
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T) :=
-    fun z I => (z.1 I, fun j => z.2 (I, j)) with hreg
-  have hmap : (P₁.prod P₂).map reg = Measure.pi fun _ :
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) :=
-    Measure.map_pi_prod_infinitePi_curry_general (K := ℕ) (poissonMeasure lam) ν
-  have hregm : Measurable reg := by
-    refine measurable_pi_iff.2 fun I => ?_
-    exact ((measurable_pi_apply I).comp measurable_fst).prodMk
-      (measurable_pi_iff.2 fun j => (measurable_pi_apply (I, j)).comp measurable_snd)
-  have hG : Measurable fun z : (({I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) × ({j // j ∉ A} → ℝ)) =>
-        fun ℓ : {j // ¬ j ∉ A} => removedSitesField (q + 1) θ A d z.1 z.2 ℓ := by
-    refine measurable_pi_iff.2 fun ℓ => ?_
-    exact measurable_removedSitesField (q + 1) hθm A d (ω₁ := fun z : ({I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) × ({j // j ∉ A} → ℝ) => z.1)
+          (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ :=
+  Measure.map_pi_prod_infinitePi_prod_eq (poissonMeasure lam) ν ρY
+    (measurable_pi_iff.2 fun ℓ => measurable_removedSitesField (q + 1) hθm A d
+      (ω₁ := fun z : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
+        ({j // j ∉ A} → ℝ) => z.1)
       (fun I => (measurable_pi_apply I).comp measurable_fst)
-      (X := fun z => z.2) (fun i => (measurable_pi_apply i).comp measurable_snd) ℓ
-  have h1 : (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod ρY =
-      ((P₁.prod P₂).prod ρY).map (Prod.map reg id) := by
-    rw [← Measure.map_prod_map _ _ hregm measurable_id, Measure.map_id, hmap]
-  have h2 := (measurePreserving_prodAssoc P₁ P₂ ρY).map_eq
-  have hGm := measurable_removedSitesField_counts q hθm A d
-  rw [h1, Measure.map_map hG (hregm.prodMap measurable_id), ← h2,
-    Measure.map_map hGm (MeasurableEquiv.measurable _)]
-  rfl
+      (X := fun z => z.2) (fun i => (measurable_pi_apply i).comp measurable_snd) ℓ)
 
 /-- **The rare event `Ω` only depends on the counts.** Its probability under the i.i.d. clauses
 is the `Po(lam)^⊗`-probability that the counts of the clauses meeting `A`, glued with the counts
@@ -108,39 +81,41 @@ theorem measure_removedSitesBad_eq_counts (q : ℕ) (A : Finset ι) (d : ℕ × 
       (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
         poissonMeasure lam) {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
           removedSitesBad (q + 1) A} := by
-  set P₁ : Measure ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) :=
-    Measure.pi fun _ => poissonMeasure lam with hP₁
-  set P₂ : Measure ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) :=
-    Measure.infinitePi fun _ => ν with hP₂
-  set reg : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) ×
-      ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) →
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T) :=
-    fun z I => (z.1 I, fun j => z.2 (I, j)) with hreg
-  have hmap : (P₁.prod P₂).map reg = Measure.pi fun _ :
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) :=
-    Measure.map_pi_prod_infinitePi_curry_general (K := ℕ) (poissonMeasure lam) ν
-  have hregm : Measurable reg := by
-    refine measurable_pi_iff.2 fun I => ?_
-    exact ((measurable_pi_apply I).comp measurable_fst).prodMk
-      (measurable_pi_iff.2 fun j => (measurable_pi_apply (I, j)).comp measurable_snd)
-  have hbadm : MeasurableSet (glueDisorder (q + 1) A (fun _ => d) ⁻¹' removedSitesBad (q + 1) A) :=
-    measurable_glueDisorder_const (q + 1) A d (measurableSet_removedSitesBad (q + 1) A)
+  have hfst : MeasurePreserving (fun (ω : {I : {I : Finset ι // I.card = q + 1} //
+      ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) I => (ω I).1)
+      (Measure.pi fun _ => (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
+      (Measure.pi fun _ => poissonMeasure lam) :=
+    measurePreserving_pi _ _ fun _ => measurePreserving_fst
   rw [dilutedDisorder_def, ← measure_glueDisorder_const_mem_removedSitesBad (q + 1) A _ d,
-    ← hmap, Measure.map_apply hregm hbadm]
-  have hpre : reg ⁻¹' (glueDisorder (q + 1) A (fun _ => d) ⁻¹' removedSitesBad (q + 1) A) =
-      Prod.fst ⁻¹' {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
-          removedSitesBad (q + 1) A} := by
-    ext z
-    simp only [Set.mem_preimage, Set.mem_ofPred_eq]
-    exact mem_removedSitesBad_iff_of_fst_eq (q + 1) A
-      (fst_glueDisorder_congr (q + 1) A d (fun I => rfl))
-  rw [hpre]
-  set S : Set ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) :=
-    {n | glueDisorder (q + 1) A (fun _ => d) (fun I => (n I, d.2)) ∈
-      removedSitesBad (q + 1) A} with hS
-  have hSm : MeasurableSet S := Set.Countable.measurableSet (Set.to_countable S)
-  exact (measurePreserving_fst (μ := P₁) (ν := P₂)).measure_preimage hSm.nullMeasurableSet
+    ← hfst.measure_preimage (Set.to_countable _).measurableSet.nullMeasurableSet]
+  congr 1
+  ext ω
+  simp only [Set.mem_preimage, Set.mem_ofPred_eq]
+  exact mem_removedSitesBad_iff_of_fst_eq (q + 1) A
+    (fst_glueDisorder_congr (q + 1) A d fun I => rfl)
+
+/-- **The counts of the removed sites.** If every removed site `ℓ` is read by clauses of total rate
+`∑_{I ∩ A = {ℓ}} lam = γ'`, independent variables `H (N_ℓ, y_ℓ)` with `N_ℓ ~ Po(γ')` are the
+variables `H (∑_{I ∩ A = {ℓ}} n_I, y_ℓ)`, with independent counts `n_I ~ Po(lam)` of the clauses
+meeting `A`. The groups `I ∩ A = {ℓ}` are disjoint. -/
+theorem pi_map_poissonMeasure_prod_eq_map_removedSites {E Z : Type*} [MeasurableSpace E]
+    [MeasurableSpace Z] (q : ℕ) (A : Finset ι) (lam γ' : ℝ≥0)
+    (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
+      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ')
+    (Q : Measure E) [IsProbabilityMeasure Q] {H : ℕ × E → Z} (hH : Measurable H) :
+    Measure.pi (fun _ : {j // ¬ j ∉ A} => ((poissonMeasure γ').prod Q).map H) =
+      ((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
+        poissonMeasure lam).prod (Measure.pi fun _ : {j // ¬ j ∉ A} => Q)).map
+        fun p ℓ => H (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
+          ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I, p.2 ℓ) := by
+  have hGd : Pairwise (Function.onFun Disjoint fun ℓ : {j // ¬ j ∉ A} => univ.filter
+      fun I : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}) :=
+    fun ℓ ℓ' hne => Finset.disjoint_left.2 fun I hI hI' => hne (Subtype.ext
+      (Finset.singleton_injective
+        ((Finset.mem_filter.1 hI).2.symm.trans (Finset.mem_filter.1 hI').2)))
+  have h := pi_map_poissonMeasure_prod_eq_map_sum_groups (fun _ => lam) _ hGd (fun _ => Q)
+    (H := fun _ => H) fun _ => hH
+  simpa only [hγ'] using h
 
 /-- **The product of the operators as a mixture over the counts.** If every removed site `ℓ` is read
 by clauses of total rate `∑_{I ∩ A = {ℓ}} lam = γ'`, the product `T_{γ'}μ ⊗ ⋯ ⊗ T_{γ'}μ` is the
@@ -158,41 +133,9 @@ theorem pi_dilutedFieldOperator_eq_map_counts (q : ℕ) {θ : T → (Fin (q + 1)
           (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
         fun p (ℓ : {j // ¬ j ∉ A}) => dilutedCavityField θ
           (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
-            ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2 := by
-  set G : {j // ¬ j ∉ A} → Finset {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} :=
-    fun ℓ => univ.filter fun I => I.1.1 ∩ A = {ℓ.1} with hG
-  have hGd : Pairwise (Function.onFun Disjoint G) := by
-    intro ℓ ℓ' hne
-    refine Finset.disjoint_left.2 fun I hI hI' => hne ?_
-    have h1 : I.1.1 ∩ A = {ℓ.1} := (Finset.mem_filter.1 hI).2
-    have h2 : I.1.1 ∩ A = {ℓ'.1} := (Finset.mem_filter.1 hI').2
-    exact Subtype.ext (Finset.singleton_injective (h1.symm.trans h2))
-  have hcount := map_pi_poissonMeasure_sum_groups (fun _ => lam) G hGd
-  have hcount' : (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} => poissonMeasure lam).map (fun n ℓ => ∑ I ∈ G ℓ, n I) =
-      Measure.pi fun _ : {j // ¬ j ∉ A} => poissonMeasure γ' := by
-    rw [hcount]
-    exact congrArg Measure.pi (funext fun ℓ => congrArg poissonMeasure (hγ' ℓ))
-  have hm : Measurable fun (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
-      (ℓ : {j // ¬ j ∉ A}) => ∑ I ∈ G ℓ, n I :=
-    measurable_pi_iff.2 fun ℓ => Finset.measurable_sum _ fun I _ => measurable_pi_apply I
-  have hmp := Measure.map_prod_map (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} => poissonMeasure lam) (Measure.pi fun _ : {j // ¬ j ∉ A} =>
-        (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)) hm
-    (measurable_id (α := {j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ)))
-  rw [Measure.map_id] at hmp
-  have hθ' : ∀ x, Measurable fun t => θ t x := fun x => hθm.comp measurable_prodMk_right
-  have hmz : Measurable fun (z : ({j // ¬ j ∉ A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) ×
-      (ℕ × ℕ → ℝ))) (ℓ : {j // ¬ j ∉ A}) => dilutedCavityField θ (z.1 ℓ) (z.2 ℓ).1 (z.2 ℓ).2 :=
-    measurable_pi_iff.2 fun ℓ => measurable_dilutedCavityField hθm
-      ((measurable_pi_apply ℓ).comp measurable_fst)
-      (fun j => (measurable_pi_apply j).comp (measurable_fst.comp
-        ((measurable_pi_apply ℓ).comp measurable_snd)))
-      (fun i => (measurable_pi_apply i).comp (measurable_snd.comp
-        ((measurable_pi_apply ℓ).comp measurable_snd)))
-  rw [pi_dilutedFieldOperator_eq_map hθm ν γ' μ, ← hcount', hmp,
-    Measure.map_map hmz (hm.prodMap measurable_id)]
-  rfl
+            ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I) (p.2 ℓ).1 (p.2 ℓ).2 :=
+  pi_map_poissonMeasure_prod_eq_map_removedSites q A lam γ' hγ' _
+    (measurable_dilutedCavityField_comp hθm (g := id) measurable_id)
 
 /-- **The fibre law of `w` given good counts is the fibre law of the product of the operators.**
 For counts `n` with `glue n ∉ Ω`, the law of `w(n, τ, Y)` (marks `τ ~ ν^{⊗}`, means `Y ~ μ^{⊗}`) is
@@ -270,7 +213,6 @@ theorem transportCost_removedSitesField_le_pi_operator (q : ℕ)
   have hSm : MeasurableSet S := Set.Countable.measurableSet (Set.to_countable S)
   set cLL : ({j // ¬ j ∉ A} → ℝ) → ({j // ¬ j ∉ A} → ℝ) → ℝ≥0∞ :=
     fun u u' => ∑ ℓ, edist (u ℓ) (u' ℓ) with hcLL
-  have hθ' : ∀ x, Measurable fun t => θ t x := fun x => hθm.comp measurable_prodMk_right
   have hG := measurable_removedSitesField_counts q hθm A d
   have hG' : Measurable fun p : (({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} →
       ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → ℝ))) => fun ℓ : {j // ¬ j ∉ A} =>

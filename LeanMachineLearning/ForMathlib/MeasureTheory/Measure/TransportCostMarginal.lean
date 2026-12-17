@@ -22,7 +22,7 @@ with the cost that vanishes on the graph of the map and is infinite elsewhere.
 ## Main declarations
 
 * `MeasureTheory.transportCost_comp_le`: the lifting statement.
-* `MeasureTheory.transportCost_sum_edist_restrict_le`: for a set `s` of coordinates, the cost
+* `MeasureTheory.transportCost_sum_edist_subtype_le`: for a set `s` of coordinates, the cost
   `∑_{i ∈ s} edist (x i) (y i)` on a product `ι → α` is bounded by the `ℓ¹` transport cost between
   the `s`-marginals (Talagrand's (6.68), (6.69): `D (N, k, γ)` is a cost between marginals of `k`
   coordinates).
@@ -130,26 +130,26 @@ theorem transportCost_comp_le [MeasurableEq α'] [MeasurableEq β'] [StandardBor
   exact step1.trans step2
 
 /-- **The `ℓ¹` cost on a set of coordinates is a cost between marginals.** For a finite set `s` of
-coordinates and finite measures `ν`, `μ` on `ι → α` (`α` a second-countable standard Borel
-pseudo-emetric space), the transport cost for `∑_{i ∈ s} edist (x i) (y i)` is at most the `ℓ¹`
-transport cost between the images of `ν` and `μ` under the restriction to `s`. -/
-theorem transportCost_sum_edist_restrict_le {ι : Type*} {α : Type*} [MeasurableSpace α]
+coordinates, described by a predicate `p`, and finite measures `ν`, `μ` on `ι → α` (`α` a
+second-countable standard Borel pseudo-emetric space), the transport cost for
+`∑_{i ∈ s} edist (x i) (y i)` is at most the `ℓ¹` transport cost between the images of `ν` and `μ`
+under the restriction to the coordinates with `p`. -/
+theorem transportCost_sum_edist_subtype_le {ι : Type*} {α : Type*} [MeasurableSpace α]
     [PseudoEMetricSpace α] [BorelSpace α] [SecondCountableTopology α] [StandardBorelSpace α]
-    [Nonempty α] [Finite ι] (s : Finset ι) (ν μ : Measure (ι → α)) [IsFiniteMeasure ν]
-    [IsFiniteMeasure μ] :
+    [Nonempty α] [Finite ι] {s : Finset ι} {p : ι → Prop} [Fintype {i // p i}]
+    (hp : ∀ i, i ∈ s ↔ p i) (ν μ : Measure (ι → α)) [IsFiniteMeasure ν] [IsFiniteMeasure μ] :
     transportCost (fun x y : ι → α => ∑ i ∈ s, edist (x i) (y i)) ν μ ≤
-      transportCost (fun x y : s → α => ∑ i, edist (x i) (y i)) (ν.map s.restrict)
-        (μ.map s.restrict) := by
-  have hm : Measurable (Function.uncurry fun x y : s → α => ∑ i, edist (x i) (y i)) :=
+      transportCost (fun x y : {i // p i} → α => ∑ i, edist (x i) (y i))
+        (ν.map fun x i => x i.1) (μ.map fun x i => x i.1) := by
+  have hm : Measurable (Function.uncurry fun x y : {i // p i} → α => ∑ i, edist (x i) (y i)) :=
     Finset.measurable_sum _ fun i _ => measurable_edist.comp
       (((measurable_pi_apply i).comp measurable_fst).prodMk
         ((measurable_pi_apply i).comp measurable_snd))
-  have hr : Measurable (s.restrict : (ι → α) → s → α) := by fun_prop
-  have h := transportCost_comp_le hr hr hm ν μ
-  have hfun : (fun x y : ι → α => ∑ i : s, edist (s.restrict x i) (s.restrict y i)) =
-      fun x y => ∑ i ∈ s, edist (x i) (y i) :=
-    funext fun x => funext fun y => Finset.sum_coe_sort s fun i => edist (x i) (y i)
-  rw [hfun] at h
-  exact h
+  have hr : Measurable fun (x : ι → α) (i : {i // p i}) => x i.1 := by fun_prop
+  have hfun : (fun x y : ι → α => ∑ i ∈ s, edist (x i) (y i)) =
+      fun x y => ∑ i : {i // p i}, edist (x i.1) (y i.1) :=
+    funext fun x => funext fun y => Finset.sum_subtype s hp fun i => edist (x i) (y i)
+  rw [hfun]
+  exact transportCost_comp_le hr hr hm ν μ
 
 end MeasureTheory

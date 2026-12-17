@@ -72,7 +72,7 @@ theorem sk_general_gaussian_fluctuation (β h q : ℝ)
   refine ⟨C * K' + 1, by positivity, fun N hN => ?_⟩
   have hNk : (0 : ℝ) < (N : ℝ) ^ k := by positivity
   set ξ : Fin N → (Fin N → ℤˣ) → ℝ := fun i a => ((a i : ℤ) : ℝ) with hξ
-  have hξ_sq : ∀ i a, ξ i a ^ 2 = 1 := fun i a => units_cast_sq (a i)
+  have hξ_sq : ∀ i a, ξ i a ^ 2 = 1 := fun i a => Int.units_cast_sq (a i)
   set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP
   set J : (FinPairs N → ℝ) → ℝ := fun g => overlapMoment ξ (skGibbsEnergy N β h g) q k with hJ
   have hJint : Integrable J P := integrable_overlapMoment_skGibbsEnergy N β h q k

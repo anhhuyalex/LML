@@ -55,8 +55,6 @@ theorem sk_cavity_pair_lincomb_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β�
                 fun i : Fin N => (σ (skCavityReplicaPairMap j).2 i.castSucc : ℝ)) - q)))| ≤
       C / ((N : ℝ) + 1) ^ (((k + 2 : ℕ) : ℝ) / 2) := by
   obtain ⟨C, hC0, hC⟩ := sk_cavity_pair_prod_expansion_uniform β₀ hβ₀ n k hxy
-  have hc : 0 ≤ ∏ j, ∑ i, |c j i| :=
-    Finset.prod_nonneg fun j _ => Finset.sum_nonneg fun i _ => abs_nonneg _
   refine ⟨(∏ j, ∑ i, |c j i|) * C + 1, by positivity, ?_⟩
   intro β h q qhat hfix hqhat hb N a b hab F E ν ν₂
   have hE (σ : Fin (N + 1) → ℤˣ) : Measurable (fun g => E g σ) := by

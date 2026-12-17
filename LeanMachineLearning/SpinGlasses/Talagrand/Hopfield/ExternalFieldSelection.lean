@@ -235,7 +235,6 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
   obtain ⟨K₁, hK₁0, hK₁⟩ := hL₀ hm (by linarith) (by linarith : ρ₀ / 4 ≤ m)
   obtain ⟨K₂, hK₂0, hK₂⟩ := exists_const_measureReal_not_selection_le hβ0 hh hm hm1
   set u : ℝ := min 1 (h * m / 8) with hu
-  have hu0 : 0 < u := lt_min one_pos (by positivity)
   set c : ℝ := min (min (1 / K₁) (h * m / 4)) (u ^ 2 / K₂) with hc
   have hc0 : 0 < c := lt_min (lt_min (by positivity) (by positivity)) (by positivity)
   obtain ⟨K, hK0, hK⟩ := Real.exists_add_mul_mul_exp_neg_le hc0 hK₁0.le
@@ -287,7 +286,6 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
     rw [one_mul] at h
     exact h.trans (by gcongr; exact hfar)
   refine hcalc.trans ?_
-  have hn : (Fintype.card ι : ℝ) = ((Fintype.card ι : ℕ) : ℝ) := rfl
   have hbd := hK (Fintype.card ι) (Nat.cast_nonneg _)
   have e1 : K₁ * Real.exp (-(Fintype.card ι / K₁)) ≤ K₁ * Real.exp (-(c * Fintype.card ι)) := by
     gcongr

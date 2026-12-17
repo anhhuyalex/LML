@@ -39,7 +39,6 @@ theorem sum_exp_sq_add_eq_sqrt_mul_integral_exp {ι : Type u} [Fintype ι] [Deci
         ∫ z : ℝ, Real.exp (Fintype.card ι *
           (Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2))) := by
   set N : ℕ := Fintype.card ι with hNdef
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hc : 0 ≤ β / N := by positivity
   have e1 : ∀ σ : ι → ℤˣ, β / (2 * (N : ℝ)) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
       h * ∑ i, ((σ i : ℤ) : ℝ) = β / N / 2 * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +
@@ -101,7 +100,6 @@ theorem abs_log_sum_exp_sq_add_sub_le_of_quadratic_bound {β h m : ℝ} (hβ : 0
     ring
   rw [hZ, Real.log_mul (by positivity) (by positivity), Real.log_mul (by positivity)
     hApos.ne', Real.log_exp, Real.log_pow]
-  have hU1 : 1 ≤ U := hA1.trans hAU
   have h1 : 0 ≤ Real.log A := Real.log_nonneg hA1
   have h2 : Real.log A ≤ Real.log U := Real.log_le_log hApos hAU
   rw [show (N : ℝ) * Real.log 2 + (N * b + Real.log A) - N * (Real.log 2 + b) = Real.log A by ring,

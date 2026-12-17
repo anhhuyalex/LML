@@ -99,7 +99,6 @@ theorem Real.le_sqrt_pow_of_le_pow_add_sq_pow_mul_exp {E a b D N : ℝ} (ha : 0 
     (hN : 0 < N) {k : ℕ} (hk : 1 ≤ k)
     (h₁ : E ≤ (a * k / N) ^ k + (b ^ 2) ^ k * (D * Real.exp (-(N / D))))
     (h₂ : E ≤ (b ^ 2) ^ k) : E ≤ √((2 * (a * b ^ 2 + b ^ 4 * D ^ 3) + a * b ^ 2) * k / N) ^ k := by
-  have hD0 : 0 ≤ D := zero_le_one.trans hD
   have hkN : 0 ≤ (k : ℝ) / N := by positivity
   set K := 2 * (a * b ^ 2 + b ^ 4 * D ^ 3) + a * b ^ 2 with hK
   rcases le_or_gt (a * k / N) (b ^ 2) with hsmall | hlarge
@@ -311,7 +310,6 @@ theorem integrable_one_add_norm_pow_of_integrable_exp_sq {Ω E : Type*} [Measura
     (hK : 0 < K) (h : Integrable (fun x => Real.exp (‖X x‖ ^ 2 / K)) μ) (m : ℕ) :
     Integrable (fun x => (1 + ‖X x‖) ^ (2 * m)) μ := by
   let A : ℝ := K ^ m * (m.factorial : ℝ)
-  have hA : 0 ≤ A := by dsimp [A]; positivity
   refine (h.const_mul (2 ^ (2 * m - 1) * (1 + A))).mono'
     ((by fun_prop : Continuous fun x : ℝ => (1 + x) ^ (2 * m)).comp_aestronglyMeasurable hX.norm)
     (ae_of_all _ fun x => ?_)

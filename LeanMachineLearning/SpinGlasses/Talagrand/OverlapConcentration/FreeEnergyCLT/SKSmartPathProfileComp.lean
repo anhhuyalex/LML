@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPathProfile
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationNonlinear
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.FunctionOfLogPartition
 
 /-!
 # A smooth function of the free energy along the SK smart path (Talagrand, Eq. (1.125))
@@ -239,13 +239,13 @@ theorem exists_sk_smart_path_profile_comp {N : ℕ} (hN : 0 < N) (β h q : ℝ) 
       ring
     · have hint := fun σ τ => integrable_freeEnergyCompHessian (X := fun σ ω => F ω.1 σ)
         (Y := fun σ ω => G ω.2 σ) (P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) hXG' hX0 hY0 hW hW1 hW2 (N : ℝ)⁻¹
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) hXG' hW hW1 hW2 (N : ℝ)⁻¹
         (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) t σ τ
       exact (integrable_finsetSum _ fun σ _ => integrable_finsetSum _ fun τ _ =>
         (hint σ τ).const_mul _).congr (ae_of_all _ fun ω => (hpt ω).trans (by ring))
     · exact integrable_comp_log_sum_exp_trig (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ)
         (P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) hXG' hX0 hY0 hW.continuous hW0
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) hXG' hW.continuous hW0
         (N : ℝ)⁻¹ (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) t
 
 /-- `|x - a|^m ≤ m! exp |a| exp |x|`: powers have exponential growth. -/

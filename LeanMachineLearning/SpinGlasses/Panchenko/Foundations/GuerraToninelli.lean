@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Subadditive
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianFreeEnergyComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
 
@@ -21,9 +21,9 @@ configurations of `N` and `M` spins (`Fin.appendEquiv`), the overlap splits as t
 combination `R(σ, σ') = (N R(ρ, ρ') + M R(τ, τ')) / (N + M)`.  The Hamiltonian `H_{N+M}` is thus
 *more correlated* than the independent sum `H_N(ρ) + H_M(τ)` in the sense of
 `ξ(R) (N + M) ≤ N ξ(R(ρ, ρ')) + M ξ(R(τ, τ'))` (convexity), and the two have the same variances.
-The Gaussian comparison inequality of `SpinGlasses/Gaussian/GaussianComparison.lean`
-(Gaussian integration by parts along the Guerra–Toninelli path
-`√t H_{N+M} + √(1 - t)(H_N + H_M)`) gives
+The Gaussian comparison inequality of
+`ForMathlib/Probability/Distributions/Gaussian/Interpolation/LogPartition.lean` (Gaussian
+integration by parts along the Guerra–Toninelli path `√t H_{N+M} + √(1 - t)(H_N + H_M)`) gives
 `𝔼 log Z_N + 𝔼 log Z_M ≤ 𝔼 log Z_{N+M}` (Eq. (1.36)), i.e. `N F_N + M F_M ≤ (N + M) F_{N+M}`.
 
 The statement is *abstract in the model*: the Hamiltonian enters only through its Gaussian law and
@@ -33,7 +33,7 @@ SK model with the pure `p = 2` model (a nested versus flat disorder equivalence)
 
 ## Main declarations
 
-* `SpinGlasses.add_mul_apply_le_of_convexOn`: the convexity inequality for weights `N, M`.
+* `ConvexOn.add_mul_apply_le`: the convexity inequality for weights `N, M`.
 * `SpinGlasses.add_mul_apply_overlap_append_le`: the resulting covariance comparison between
   `H_{N+M}` and `H_N + H_M`.
 * `SpinGlasses.integral_log_sum_exp_add_le_of_equiv` and
@@ -54,26 +54,6 @@ open MeasureTheory ProbabilityTheory Filter Finset
 open scoped Matrix Topology
 
 namespace SpinGlasses
-
-section Convexity
-
-/-- **Weighted convexity:** for `ξ` convex on a set `s` of a real vector space, nonnegative
-weights `a, b` with `a + b > 0` and `x, y ∈ s`,
-`(a + b) ξ((a + b)⁻¹ • (a • x + b • y)) ≤ a ξ(x) + b ξ(y)`. -/
-theorem add_mul_apply_le_of_convexOn {E : Type*} [AddCommGroup E] [Module ℝ E] {s : Set E}
-    {ξ : E → ℝ} (hξ : ConvexOn ℝ s ξ) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : 0 < a + b)
-    {x y : E} (hx : x ∈ s) (hy : y ∈ s) :
-    (a + b) * ξ ((a + b)⁻¹ • (a • x + b • y)) ≤ a * ξ x + b * ξ y := by
-  have h := hξ.2 hx hy (div_nonneg ha hab.le) (div_nonneg hb hab.le) (by field_simp)
-  simp only [smul_eq_mul] at h
-  have e : (a + b)⁻¹ • (a • x + b • y) = (a / (a + b)) • x + (b / (a + b)) • y := by
-    rw [smul_add, smul_smul, smul_smul, div_eq_inv_mul, div_eq_inv_mul]
-  rw [e]
-  calc (a + b) * ξ ((a / (a + b)) • x + (b / (a + b)) • y)
-      ≤ (a + b) * (a / (a + b) * ξ x + b / (a + b) * ξ y) := mul_le_mul_of_nonneg_left h hab.le
-    _ = a * ξ x + b * ξ y := by field_simp
-
-end Convexity
 
 section Overlap
 
@@ -100,15 +80,11 @@ theorem add_mul_apply_overlap_append_le {ξ : ℝ → ℝ} (hξ : ConvexOn ℝ (
         M * ξ ((M : ℝ)⁻¹ * ((fun i => ((τ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((τ' i : ℤ) : ℝ)))) := by
   have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hMr : (0 : ℝ) < M := Nat.cast_pos.2 hM
-  have hx := abs_card_inv_mul_dotProduct_le_one (ι := Fin N) (fun i => ((ρ i : ℤ) : ℝ))
-    (fun i => ((ρ' i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
-  have hy := abs_card_inv_mul_dotProduct_le_one (ι := Fin M) (fun i => ((τ i : ℤ) : ℝ))
-    (fun i => ((τ' i : ℤ) : ℝ)) (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
-  rw [Fintype.card_fin] at hx hy
   simpa only [smul_eq_mul, ← div_eq_inv_mul, ← mul_div_assoc,
     mul_div_cancel_left₀ _ hNr.ne', mul_div_cancel_left₀ _ hMr.ne', dotProduct_cast_append,
     Nat.cast_add] using
-    add_mul_apply_le_of_convexOn hξ hNr.le hMr.le (add_pos hNr hMr) (abs_le.1 hx) (abs_le.1 hy)
+    hξ.add_mul_apply_le hNr.le hMr.le (add_pos hNr hMr) (overlap_mem_Icc ρ ρ')
+      (overlap_mem_Icc τ τ')
 
 end Overlap
 
@@ -318,44 +294,6 @@ theorem sk_monotoneOn_free_energy_limit :
     fun β _ => sk_tendsto_free_energy H hH β
 
 end SK
-
-section Mixed
-
-variable {β : ℕ → ℝ}
-
-/-- **Convexity of the covariance function** ([Panchenko, 2013, §1.3]): if `β_p = 0` for every odd
-`p ≥ 3` and `∑ₚ |β_p| < ∞`, then `ξ(x) = ∑ₚ β_p² x^p` is convex on `[-1, 1]`.  Each term is convex:
-`x^p` for even `p`, the linear function `x` for `p = 1`, and the term vanishes for odd `p ≥ 3`. -/
-theorem convexOn_sum_sq_mul_pow (hβ : Summable fun p => |β p|)
-    (hodd : ∀ p, Odd p → 3 ≤ p → β p = 0) :
-    ConvexOn ℝ (Set.Icc (-1) 1) (fun x => ∑' p, β p ^ 2 * x ^ p) := by
-  refine ⟨convex_Icc _ _, fun x hx y hy a b ha hb hab => ?_⟩
-  have hs : ∀ z ∈ Set.Icc (-1 : ℝ) 1, Summable fun p => β p ^ 2 * z ^ p := fun z hz =>
-    summable_sq_mul_pow_of_summable_abs hβ (abs_le.2 hz)
-  have hz : a • x + b • y ∈ Set.Icc (-1 : ℝ) 1 := (convex_Icc (-1 : ℝ) 1) hx hy ha hb hab
-  simp only [smul_eq_mul]
-  rw [← tsum_mul_left, ← tsum_mul_left,
-    ← Summable.tsum_add ((hs x hx).mul_left a) ((hs y hy).mul_left b)]
-  refine (hs _ hz).tsum_le_tsum (fun p => ?_) (((hs x hx).mul_left a).add ((hs y hy).mul_left b))
-  by_cases hp : β p = 0
-  · simp [hp]
-  rcases Nat.even_or_odd p with he | ho
-  · have h := (Even.convexOn_pow he).2 (Set.mem_univ x) (Set.mem_univ y) ha hb hab
-    simp only [smul_eq_mul] at h
-    calc β p ^ 2 * (a * x + b * y) ^ p ≤ β p ^ 2 * (a * x ^ p + b * y ^ p) :=
-          mul_le_mul_of_nonneg_left h (sq_nonneg _)
-      _ = a * (β p ^ 2 * x ^ p) + b * (β p ^ 2 * y ^ p) := by ring
-  · have hp1 : p = 1 := by
-      by_contra hne
-      exact hp (hodd p ho (by obtain ⟨k, rfl⟩ := ho; omega))
-    subst hp1
-    have : b = 1 - a := by linarith
-    subst this
-    simp only [pow_one]
-    ring_nf
-    exact le_rfl
-
-end Mixed
 
 section MixedModel
 

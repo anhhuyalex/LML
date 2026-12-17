@@ -10,9 +10,9 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Sym
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
-public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpConcentration
 
 /-!
 # Concentration of the free energy
@@ -103,8 +103,6 @@ theorem mixedPSpin_free_energy_concentration {x : ℝ} (hx : 0 ≤ x) :
         (Fintype.card ι : ℝ)⁻¹ * ∫ g', Real.log (∑ s, Real.exp (H g' s))
           ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → ι => gaussianReal 0 1)|} ≤
       2 * Real.exp (-(Fintype.card ι : ℝ) * x ^ 2 / (4 * ∑' p, β p ^ 2)) := by
-  have hN : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 Fintype.card_pos
-  have hξ : 0 ≤ ∑' p, β p ^ 2 := tsum_nonneg fun _ => sq_nonneg _
   have hc : 0 ≤ 2 * (∑' p, β p ^ 2) / Fintype.card ι := by positivity
   refine ((mixedPSpin_free_energy_hasSubgaussianMGF v H hH hβ0 hβ hv).measureReal_abs_ge_le
     hx).trans_eq ?_

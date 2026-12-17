@@ -179,7 +179,6 @@ theorem hasDerivAt_integral_comp_add_mul {μ : Measure ℝ} [IsFiniteMeasure μ]
       (∫ z, (m' t + σ' t * z) • f' (m t + σ t * z) ∂μ) t := by
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg _).trans (hC' 0)
   set B : ℝ := |m t| + |σ t| + |m' t| + |σ' t| + 1 with hB
-  have hB0 : 0 ≤ B := by positivity
   have hnear : ∀ᶠ s in 𝓝 t, HasDerivAt m (m' s) s ∧ HasDerivAt σ (σ' s) s ∧ |m s| ≤ B ∧
       |σ s| ≤ B ∧ |m' s| ≤ B ∧ |σ' s| ≤ B := by
     have key : ∀ g : ℝ → ℝ, ContinuousAt g t → |g t| + 1 ≤ B → ∀ᶠ s in 𝓝 t, |g s| ≤ B :=
@@ -391,7 +390,6 @@ private theorem hasDerivAt_integral_comp_sub_smul_of_decay
 
 private theorem gaussianPDFReal_zero_mul_integrable {v : ℝ≥0} (hv : v ≠ 0) :
     Integrable (fun x => (x / v) * gaussianPDFReal 0 v x) := by
-  have hv0 : 0 < (v : ℝ) := by exact_mod_cast pos_of_ne_zero hv
   have hi := (integrable_mul_exp_neg_mul_sq (b := (2 * (v : ℝ))⁻¹)
     (by positivity)).const_mul ((Real.sqrt (2 * Real.pi * v))⁻¹ / v)
   refine hi.congr (ae_of_all _ fun x => ?_)
@@ -415,7 +413,6 @@ theorem hasDerivAt_integral_gaussianPDFReal_sub_smul
     rw [abs_mul, abs_neg, abs_div, abs_of_nonneg hv0.le,
       abs_of_nonneg (gaussianPDFReal_nonneg _ _ _), pow_one]
     simp only [gaussianPDFReal_def, sub_zero]
-    have hA : 0 ≤ A := by dsimp only [A]; positivity
     calc
       _ ≤ ((1 + |x|) / v) * (A * Real.exp (-(x ^ 2) / (2 * v))) := by
         gcongr
@@ -434,7 +431,6 @@ theorem hasDerivAt_integral_mul_gaussianPDFReal_sub_smul
     {v : ℝ≥0} (hv : v ≠ 0) (s : ℝ) :
     HasDerivAt (fun y => ∫ x, ((x - y) / v * gaussianPDFReal 0 v (x - y)) • g x)
       (∫ x, ((((x - s) / v) ^ 2 - (v : ℝ)⁻¹) * gaussianPDFReal 0 v (x - s)) • g x) s := by
-  have hv0 : 0 < (v : ℝ) := by exact_mod_cast pos_of_ne_zero hv
   let A := (Real.sqrt (2 * Real.pi * v))⁻¹
   let p (x : ℝ) := (x / v) * gaussianPDFReal 0 v x
   let p' (x : ℝ) := ((v : ℝ)⁻¹ - (x / v) ^ 2) * gaussianPDFReal 0 v x
@@ -443,7 +439,6 @@ theorem hasDerivAt_integral_mul_gaussianPDFReal_sub_smul
     refine (h₁.mul (hasDerivAt_gaussianPDFReal_zero hv x)).congr_deriv ?_
     simp only [p', id_eq, one_div]
     ring
-  have hA : 0 ≤ A := by dsimp only [A]; positivity
   have hdecay (x : ℝ) :
       |p' x| ≤ (A * ((v : ℝ)⁻¹ + (v : ℝ)⁻¹ ^ 2)) *
         ((1 + |x|) ^ 2 * Real.exp (-(2 * (v : ℝ))⁻¹ * x ^ 2)) := by

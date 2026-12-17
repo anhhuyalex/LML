@@ -88,7 +88,6 @@ theorem exists_abs_pairTerm_le :
   refine ⟨Kc1 + 9, by positivity, ?_⟩
   intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hD1 t q ht hq γ hγm hγ hr f T hT i j hij
   have hD : 0 ≤ D := hP.D_nonneg
-  have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hJcard : J.card = 3 := by
     rw [hJ]; exact Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩
   have hKcard : K.card + 3 = M := by

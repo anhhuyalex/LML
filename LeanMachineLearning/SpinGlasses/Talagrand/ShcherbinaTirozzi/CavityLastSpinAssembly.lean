@@ -496,11 +496,6 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
   intro α P_full G_full U₀ V₀ hterm1₀ hterm2₀
   set n : ℕ := Fintype.card R_rep
   have hum : Measurable u := hu1.continuous.measurable
-  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  have hC0 : 0 ≤ C := by
-    have h0 := (abs_nonneg (f 0)).trans (hfb 0)
-    have hprod : (0 : ℝ) < ∏ _l : R_rep, (1 + ‖(0 : ℝ^(N + 1))‖) ^ m := by simp
-    exact nonneg_of_mul_nonneg_left h0 hprod
   have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
   have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rw [hr_coe]; exact hrr
   -- Step 1: Differentiate via Proposition 3.2.1
@@ -1190,12 +1185,7 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le
     hu3 hu4 hD1 hD2 hD3 hD4 huD hf hfb hA => ?_⟩
   intro α c Z V W r rBar hrR hrr_diff P_full E_old S_v G_aux G_full hA1 hA2
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hum : Measurable u := hu1.continuous.measurable
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  have hC0 : 0 ≤ C := by
-    have h0 := (abs_nonneg (f 0)).trans (hfb 0)
-    have hprod : (0 : ℝ) < ∏ _l : R_rep, (1 + ‖(0 : ℝ^(N + 1))‖) ^ m := by simp
-    exact nonneg_of_mul_nonneg_left h0 hprod
   obtain ⟨hr0, -, hrr, -⟩ :=
     shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
   have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0

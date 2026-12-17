@@ -119,9 +119,6 @@ theorem integral_skVectorFieldAverage_sum {d : ℕ} {R κ : Type*} [Fintype R] [
       ∑ i, c i * ∫ y, skVectorFieldAverage μ ξ β ρ q (G i) y ∂P := by
   have hinner : ∀ y, skVectorFieldAverage μ ξ β ρ q (fun σ => ∑ i, c i * G i σ) y =
       ∑ i, c i * skVectorFieldAverage μ ξ β ρ q (G i) y := fun y => by
-    have hprob : IsProbabilityMeasure (μ.tilted (skVectorFieldExponent ξ β ρ q y)) :=
-      isProbabilityMeasure_tilted
-        (integrable_exp_skVectorFieldExponent μ ξ hξ (Nat.cast_nonneg d) hbound β ρ q y)
     simp only [skVectorFieldAverage_def]
     rw [integral_finsetSum]
     · exact Finset.sum_congr rfl fun i _ => integral_const_mul _ _

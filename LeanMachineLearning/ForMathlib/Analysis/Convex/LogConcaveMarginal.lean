@@ -496,7 +496,6 @@ theorem volume_tilted_mul_sub_mul_sq_eq_gaussianReal {a : ℝ} (ha : 0 < a) (d :
     simp [Real.toNNReal_eq_zero, not_le, ha]
   have hva : (a⁻¹.toNNReal : ℝ) = a⁻¹ := Real.coe_toNNReal _ (inv_nonneg.2 ha.le)
   set c : ℝ := (Real.sqrt (2 * Real.pi * a⁻¹))⁻¹ * Real.exp (-(d ^ 2 / (2 * a))) with hc
-  have hc0 : 0 < c := mul_pos (inv_pos.2 (Real.sqrt_pos.2 (by positivity))) (Real.exp_pos _)
   have hpdf : ∀ x, gaussianPDFReal (d / a) a⁻¹.toNNReal x =
       c * Real.exp (d * x - a * x ^ 2 / 2) := fun x => by
     rw [gaussianPDFReal, hva, hc,

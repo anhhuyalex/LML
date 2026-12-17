@@ -252,7 +252,6 @@ theorem one_add_cavity_confinement_le (κ h : ℝ) {r rBar : ℝ} (hrr : rBar �
   have h1 : |h| * (∑ i, |p.2.2 i|) ≤ |h| * s := mul_le_mul_of_nonneg_left hsg0 (abs_nonneg _)
   have h2 : D * (∑ k, ∑ i, |p.2.1 k i|) ≤ D * s := mul_le_mul_of_nonneg_left hsg hD0
   have h3 : ∀ c : ℝ, 0 ≤ c → c ≤ c * s := fun c hc => le_mul_of_one_le_right hc hs1
-  have h4 := h3 1 zero_le_one
   have h5 := h3 |κ| (abs_nonneg _)
   have h6 := h3 ((r - rBar) / 2) (div_nonneg (sub_nonneg.2 hrr) zero_le_two)
   have h7 := h3 (M * |u 0|) (by positivity)
@@ -333,11 +332,9 @@ theorem exists_integral_one_add_norm_pow_cavity_le (hκ : 0 < κ) (hrr : rBar �
       ∫ x, (1 + ‖x‖) ^ k ∂(gibbs⟨t, p⟩) ≤ A * size p ^ k := by
   have hum : Measurable u := hu1.continuous.measurable
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
-  have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
   obtain ⟨K, hK0, hK⟩ := exists_integral_one_add_norm_pow_tilted_le
     (volume : Measure (ℝ^(N + 1))) hκ k
   set A0 : ℝ := 1 + |κ| + (2 * |h| + 2) + ((r : ℝ) - rBar) / 2 + (M * |u 0| + D) with hA0
-  have hA00 : 0 ≤ A0 := by positivity
   refine ⟨K * A0 ^ k, by positivity, fun t ht0 ht1 p => ?_⟩
   set B : ℝ := |h| * (∑ i, |p.2.2 i|) + |p.1| with hB
   have hB0 : 0 ≤ B := add_nonneg (mul_nonneg (abs_nonneg h)
@@ -1305,8 +1302,6 @@ theorem continuousOn_integral_integral_pi_shcherbinaTirozziCavity {κ h : ℝ} (
       (Set.Icc 0 1) t₀ := by
     intro p
     set B : ℝ := |h| * (∑ i, |p.2.2 i|) + |p.1|
-    have hB0 : 0 ≤ B := add_nonneg (mul_nonneg (abs_nonneg h)
-      (Finset.sum_nonneg fun _ _ => abs_nonneg _)) (abs_nonneg _)
     have hE_cont : ∀ σ : ℝ^(N + 1), Continuous (fun t =>
         -shcherbinaTirozziCavityHamiltonian κ h r rBar t p.1 u p.2.1 p.2.2 σ) := fun σ => by
       simp only [shcherbinaTirozziCavityHamiltonian_def]

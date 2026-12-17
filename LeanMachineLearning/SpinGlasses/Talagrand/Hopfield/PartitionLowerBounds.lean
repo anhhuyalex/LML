@@ -232,7 +232,6 @@ theorem rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average (η : ι → E)
         integral_add hi1 hiC, integral_add (integrable_const _) hiw, integral_const,
         e1, e2, e3, e4, e5]
       simp
-    have hA' : q * (1 - a) * d ≤ β ^ 2 * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 := hA
     have hAs : 0 ≤ β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 -
         q * (1 - a) / 2 * (d / s) := by
       have : β ^ 2 / (2 * s) * ∑ i, (1 - t i ^ 2) * ‖η i‖ ^ 2 - q * (1 - a) / 2 * (d / s) =
@@ -279,7 +278,6 @@ theorem rpow_mul_exp_sub_le_mul_integral_exp_of_gaussian_average (η : ι → E)
       a ^ (d / 2) * ((q / (2 * Real.pi)) ^ (d / 2) * ∫ z, Real.exp (ψ z)) := by
     calc _ ≤ Real.exp (∫ v, P v ∂ν) := Real.exp_le_exp.2 hmean
       _ ≤ _ := hJ.trans (hmono.trans (by rw [hI, hpow, mul_assoc]))
-  have hapos : 0 < a ^ (d / 2) := Real.rpow_pos_of_pos ha _
   calc a ^ (-(d / 2)) * Real.exp (ψ z₀ - β ^ 4 * ∑ i, ‖η i‖ ^ 4 / (4 * s ^ 2))
       ≤ a ^ (-(d / 2)) * (a ^ (d / 2) * ((q / (2 * Real.pi)) ^ (d / 2) *
         ∫ z, Real.exp (ψ z))) :=
@@ -355,7 +353,6 @@ theorem rpow_mul_exp_le_inv_two_pow_mul_sum_exp_of_root (η : ι → E) {β : �
       ((2 : ℝ) ^ Fintype.card ι)⁻¹ * ∑ σ : ι → ℤˣ, Real.exp (β * Fintype.card ι / 2 *
         ‖(Fintype.card ι : ℝ)⁻¹ • ∑ i, ((σ i : ℤ) : ℝ) • η i‖ ^ 2 +
         ∑ i, h * ((σ i : ℤ) : ℝ)) := by
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set d : ℝ := (finrank ℝ E : ℝ) with hd
   have hd0 : 0 ≤ d := Nat.cast_nonneg _

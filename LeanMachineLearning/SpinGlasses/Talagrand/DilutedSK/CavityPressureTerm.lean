@@ -96,8 +96,6 @@ theorem abs_cavityLogMean_le (hθ : ∀ t x, |θ t x| ≤ Sθ t) (μ : Measure �
   have hbox : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ ({a} : Finset ι)} => μ), ∀ i, |y i| ≤ 1 :=
     Measure.ae_forall_pi_of_ae (P := fun x : ℝ => |x| ≤ 1) μ
       (Filter.mem_of_superset ((mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ) fun _ => abs_le.2)
-  have hs0 : 0 ≤ cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2) :=
-    sum_nonneg fun j _ => (abs_nonneg _).trans (hθ _ fun _ => 1)
   have := norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ :
     {j // j ∉ ({a} : Finset ι)} => μ) (f := fun y : {j // j ∉ ({a} : Finset ι)} → ℝ =>
     log (∑ ρ : {j // j ∉ ({a} : Finset ι)} → ℤˣ, (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) *
@@ -125,7 +123,6 @@ theorem abs_cavityLogMean_le_exp (hθ : ∀ t x, |θ t x| ≤ Sθ t) (μ : Measu
     |cavityLogMean (q + 1) θ a μ ω| ≤ exp (1 * (cavityCount (q + 1) a (fun I => (ω I).1) : ℝ) +
       2 * cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2)) := by
   refine (abs_cavityLogMean_le hθ μ hμ ω).trans ?_
-  have hcnt : (0 : ℝ) ≤ (cavityCount (q + 1) a (fun I => (ω I).1) : ℝ) := Nat.cast_nonneg _
   have hs0 : 0 ≤ cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2) :=
     sum_nonneg fun j _ => (abs_nonneg _).trans (hθ _ fun _ => 1)
   have h2 := Real.add_one_le_exp (cavityBound (q + 1) Sθ a (fun I => (ω I).1) (fun I => (ω I).2))
@@ -307,25 +304,16 @@ theorem abs_integral_cavityLogMean_sub_pressureTerm_le (hq : 1 ≤ q)
   have hN' : (0 : ℝ) < ((Fintype.card ι - 1 : ℕ) : ℝ) := by
     have : 0 < Fintype.card ι - 1 := by omega
     exact_mod_cast this
-  have hbad := measure_removedSites_bad_le (ι := ι) ν (q + 1) ({a} : Finset ι) lam (by omega)
-    (by omega)
   have hPB : (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
       ¬ Disjoint I.1 ({a} : Finset ι)} => poissonMeasure lam).real B ≤
       (q * γ + γ ^ 2 + q ^ 2 * γ ^ 2) / ((Fintype.card ι - 1 : ℕ) : ℝ) := by
-    rw [le_div_iff₀ hN', mul_comm, Measure.real, hB, ← measure_removedSitesBad_eq_counts q
-      ({a} : Finset ι) d lam ν, ← ENNReal.toReal_natCast, ← ENNReal.toReal_mul]
-    have h1 := ENNReal.toReal_mono (by finiteness) hbad
-    refine h1.trans (le_of_eq ?_)
-    have hl : (lam : ℝ≥0∞) * (((Fintype.card ι - 1).choose q : ℕ) : ℝ≥0∞) = γ := by
-      have : lam * (((Fintype.card ι - 1).choose q : ℕ) : ℝ≥0) = γ := by exact_mod_cast hlam
-      exact_mod_cast congrArg (fun x : ℝ≥0 => (x : ℝ≥0∞)) this
-    simp only [Finset.card_singleton, Nat.add_sub_cancel, hl]
-    have h2 : ((↑(1 ^ 2 * q : ℕ) * (γ : ℝ≥0∞) + ((1 : ℕ) : ℝ≥0∞) * (γ : ℝ≥0∞) ^ 2 +
-        ↑(1 ^ 2 * q ^ 2 : ℕ) * (γ : ℝ≥0∞) ^ 2) : ℝ≥0∞) =
-        ((q * γ + γ ^ 2 + q ^ 2 * γ ^ 2 : ℝ≥0) : ℝ≥0∞) := by push_cast; simp
-    rw [h2, ENNReal.coe_toReal]
-    push_cast
-    ring
+    rw [le_div_iff₀' hN', Measure.real, hB, ← measure_removedSitesBad_eq_counts q
+      ({a} : Finset ι) d lam ν, Nat.cast_sub (by omega), Nat.cast_one]
+    have h := toReal_measure_removedSites_bad_le ν (q + 1) ({a} : Finset ι) lam (by omega)
+      (by omega)
+    simp only [card_singleton, Nat.add_sub_cancel, hlam, Nat.cast_succ, add_sub_cancel_right,
+      Nat.cast_zero, zero_add, one_pow, one_mul] at h
+    exact h
   have hc₀ : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
   let C := {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 ({a} : Finset ι)}
   let neighbors (I : C) : Finset C := {J | ¬ Disjoint (I.1.1 \ {a}) (J.1.1 \ {a})}

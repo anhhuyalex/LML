@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Semiconcave
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
-public import LeanMachineLearning.SpinGlasses.Gaussian.CovarianceDependence
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
 public import Mathlib.Analysis.Convex.FunctionTopology
 
@@ -127,8 +127,9 @@ theorem concaveOn_integral_log_tsum_mul_sum_exp_siteField_sub {ι : Type*} [Fint
   let s : (ι → ℤˣ) → ι → ℝ := fun σ i => ((σ i : ℤ) : ℝ)
   have hs : ∀ σ τ, |s σ ⬝ᵥ s τ| ≤ Fintype.card ι := fun σ τ =>
     (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_card_nsmul _ _ 1 fun i _ =>
-      (abs_mul _ _).trans_le ((mul_le_of_le_one_left (abs_nonneg _) (abs_units_cast_le_one _)).trans
-        (abs_units_cast_le_one _))).trans_eq (by simp))
+      (abs_mul _ _).trans_le ((mul_le_of_le_one_left (abs_nonneg _)
+        (Int.abs_units_cast_le_one _)).trans
+        (Int.abs_units_cast_le_one _))).trans_eq (by simp))
   -- the covariance of the fields is `(s ⬝ s') ψ(q(α ∧ β))`
   have hc : ∀ {ψ : ℝ → ℝ}, 0 ≤ ψ 0 → MonotoneOn ψ (Icc 0 1) → ∀ x y : (Fin r → ℕ) × (ι → ℤˣ), _ :=
     fun {ψ} h h' x y => integral_siteField_mul (q := q) (ψ := ψ) (by rwa [hq0]) (fun p hp =>

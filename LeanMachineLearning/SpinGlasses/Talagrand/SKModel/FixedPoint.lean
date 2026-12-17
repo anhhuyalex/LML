@@ -285,15 +285,11 @@ theorem sk_fixed_point_shift_le {N : ℕ} (hN : 0 < N) (β h q q_minus : ℝ)
       mul_le_mul_of_nonneg_right hqm_le (abs_nonneg _)
     linarith
   have h_comb : |q - q_minus| ≤ 2 * (β ^ 2 / (N : ℝ)) + 2 * β ^ 2 * |q - q_minus| := by
-    have h_mul : 2 * ((β ^ 2 / (N : ℝ)) * 1 + β ^ 2 * |q - q_minus|) =
-        2 * (β ^ 2 / (N : ℝ)) + 2 * β ^ 2 * |q - q_minus| := by ring
     linarith [h_bound, h_le1]
   have h_rearr : (1 - 2 * β ^ 2) * |q - q_minus| ≤ 2 * (β ^ 2 / (N : ℝ)) := by
     calc (1 - 2 * β ^ 2) * |q - q_minus| = |q - q_minus| - 2 * β ^ 2 * |q - q_minus| := by ring
       _ ≤ 2 * (β ^ 2 / (N : ℝ)) := by linarith [h_comb]
-  have h_denom : 1 / 2 < 1 - 2 * β ^ 2 := by linarith
   have h_denom_pos : 0 < 1 - 2 * β ^ 2 := by linarith
-  have h_num : 2 * β ^ 2 < 1 / 2 := by linarith
   have h_ratio : 2 * β ^ 2 / (1 - 2 * β ^ 2) ≤ 1 := by
     rw [div_le_one₀ h_denom_pos]
     linarith

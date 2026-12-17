@@ -67,7 +67,6 @@ theorem sum_prod_erase_second_le {g g1 g2 v : κ → ℝ} {D : ℝ} (hD : 0 ≤ 
   have hpair : ∀ l, ∀ m ∈ univ.erase l,
       |(∏ p ∈ (univ.erase l).erase m, g p) * g1 m * g1 l| ≤ D ^ n * (|v m| * |v l|) := by
     intro l m hm
-    have hml : m ≠ l := ne_of_mem_erase hm
     have hc : ((univ.erase l).erase m).card + 2 = n := by
       rw [card_erase_of_mem hm, card_erase_of_mem (mem_univ l), card_univ]
       have : 2 ≤ n := by

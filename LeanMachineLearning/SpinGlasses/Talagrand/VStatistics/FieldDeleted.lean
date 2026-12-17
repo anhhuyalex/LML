@@ -49,8 +49,6 @@ theorem sq_empiricalField_deleted_le_two_mul (hu : PairPotential u w w₁ D) {K 
       2 * 𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, y, cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
         VK[c, u, K], ∅, t, q, φ, φ, P] := by
   have hc0 : 0 ≤ c := by rw [hc]; positivity
-  have hα0 : 0 ≤ α := by rw [hα]; positivity
-  have hD := hu.D_nonneg
   have hV := hu.toFieldOn (M := M) c K
   have hV' := hu.toFieldOn (M := M) c (K.erase k₀)
   have hKe : c * (K.erase k₀).card ≤ α :=

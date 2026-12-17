@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.SiteSymmetry
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKOverlapConcentration
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 
@@ -93,7 +93,7 @@ theorem sk_correlation_decay_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
   simp only [← hE]
   obtain ⟨hw0, hw1, hwm, hsym⟩ := sk_gibbsWeight_siteSymmetric β h E hE
   have habs : ∀ (i : Fin N) (σ : Fin N → ℤˣ), |((σ i : ℤ) : ℝ)| ≤ 1 :=
-    fun _ _ => abs_units_cast_le_one _
+    fun _ _ => Int.abs_units_cast_le_one _
   have hint := integral_sq_prod_sub_prod_le_finset
     (P := Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
     (ξ := fun (i : Fin N) (σ : Fin N → ℤˣ) => ((σ i : ℤ) : ℝ))
@@ -239,7 +239,8 @@ theorem sk_var_gibbs_overlap_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     rw [hΦ]
     simpa only [Fintype.card_fin] using abs_card_inv_mul_dotProduct_le_one
       (fun i => ((σ 0 i : ℤ) : ℝ)) (fun i => ((σ 1 i : ℤ) : ℝ))
-      (fun i => (abs_units_cast_eq_one (σ 0 i)).le) (fun i => (abs_units_cast_eq_one (σ 1 i)).le)
+      (fun i => (Int.abs_units_cast_eq_one (σ 0 i)).le)
+      (fun i => (Int.abs_units_cast_eq_one (σ 1 i)).le)
   have hY_mem : MemLp (fun g : FinPairs N → ℝ =>
       ∫ σ : Fin 2 → (Fin N → ℤˣ), Φ σ ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted (E g))) 2 (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=

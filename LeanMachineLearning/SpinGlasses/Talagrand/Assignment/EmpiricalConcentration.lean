@@ -518,7 +518,6 @@ private theorem lintegral_avg_pow_four_cavityW_le_uniformCost {α β : ℝ} (hα
     ∫⁻ a, (N : ℝ≥0∞)⁻¹ * ∑ i : Fin N, ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4)
         ∂weightMatrixLaw[Fin N, Fin M, β * N] ≤
       ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) := by
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
   have h := lintegral_inv_card_mul_sum_le (P := weightMatrixLaw[Fin N, Fin M, β * N])
     (F := fun i a => ENNReal.ofReal (rowRatio[a](Finset.univ, Finset.univ, i) ^ 4))

@@ -281,7 +281,6 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le_add_exp
   have hQ : 0 ≤ Q := hq0.trans (hqρ.trans hρQ)
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum : Measurable u := hu1.continuous.measurable
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have hC0 : 0 ≤ C := by
     have h0 := (abs_nonneg (f 0)).trans (hfb 0)
     have hprod : (0 : ℝ) < ∏ _l : R_rep, (1 + ‖(0 : ℝ^(N + 1))‖) ^ m := by simp

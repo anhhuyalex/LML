@@ -24,7 +24,7 @@ moment bound `exists_abs_integral_pow_sum_pi_le` at the decoupled endpoint `s = 
 
 ## Main declarations
 
-* `SpinGlasses.integral_interpolating_centered_abs_pow_le_uniform_in_moment_order`: a priori bound
+* `SpinGlasses.integral_interpolating_centered_abs_pow_le`: a priori bound
   `𝔼[|A(s) - RS(s)|^k] ≤ C (√(N + 1))⁻¹ ^ k` uniformly in `s ∈ [0, 1]`, with `K` depending on `D`
   and `C` depending on `D, k`.
 -/
@@ -71,7 +71,6 @@ lemma continuousOn_interpolating_centered_moment_pow
       perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q + ((1 - s) / 2) * r * (1 - q)
     ContinuousOn (fun s => ∫ ω, (A s ω - RS s) ^ m ∂P) (Icc (0 : ℝ) 1) := by
   intro P_g P_z P_z' P μ_s E_s A RS
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hB_le : ∀ x, u x ≤ B := fun x => le_of_abs_le (hB x)
   let M_RS : ℝ := |perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q| +
     (1 / 2) * |r| * |1 - q|
@@ -317,7 +316,6 @@ private lemma integral_interpolating_zero_even_pow_le (D : ℝ) (p : ℕ) :
   obtain ⟨C_Y, hCY0, hCY⟩ := exists_abs_integral_pow_sum_pi_le B_Y hBY0 (2 * (p + 1))
   refine ⟨2 ^ (2 * (p + 1) - 1) * (C_X * 2 ^ (p + 1) + C_Y * 2 ^ (p + 1)), by positivity, ?_⟩
   intro N M u hu hB hMN q r hr_le P_g P_z P_z' P μ_s E_0 A_0 RS_0
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hB_le : ∀ x, u x ≤ |D| := fun x => le_of_abs_le (hB x)
   have hsr_le : Real.sqrt r ≤ |D| :=
     (Real.sqrt_le_sqrt hr_le).trans_eq (Real.sqrt_sq (abs_nonneg D))
@@ -495,7 +493,6 @@ private theorem integral_interpolating_centered_even_pow_le (D : ℝ) :
   refine ⟨C, by positivity, ?_⟩
   intro N M s hs u hd hb hα q r hq hr P_g P_z P_z' P μ_s E_s_s A_s RS_s
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   let α : ℝ := (M : ℝ) / ((N : ℝ) + 1)
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
   have hα1 : α ≤ 1 := by
@@ -555,7 +552,6 @@ private theorem integral_interpolating_centered_even_pow_le (D : ℝ) :
         -(r * q / (2 * ((N : ℝ) + 1))) * (k : ℝ) * ((k : ℝ) - 1) *
           ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂P ≤ 0 := by
       have hk_ge1 : (1 : ℝ) ≤ k := by dsimp only [k]; push_cast; linarith
-      have hk_sub : 0 ≤ (k : ℝ) - 1 := sub_nonneg.2 hk_ge1
       have hInt0 : 0 ≤ ∫ ω, (A_path t ω - RS_path t) ^ (k - 2) ∂P := by
         have hk2_eq : k - 2 = 2 * p := by dsimp only [k]; omega
         rw [hk2_eq]
@@ -600,10 +596,10 @@ private theorem integral_interpolating_centered_even_pow_le (D : ℝ) :
     _ = C * ε_N := by dsimp only [C]; ring
 
 /-- **Talagrand Section 2.5, a priori fluctuation bound via Grönwall:**
-Given `D` and `k`, there exist `K, C ≥ 0` (chosen before `N, M, s, u, q, r`) such that under (2.7),
-`α K ≤ 1`, `(q, r)` solving (2.68), and `s ∈ [0, 1]`,
+Given `D` there is a `K ≥ 1`, and for every order `k` a `C ≥ 0` (both chosen before
+`N, M, s, u, q, r`), such that under (2.7), `α K ≤ 1`, `(q, r)` solving (2.68), and `s ∈ [0, 1]`,
 `𝔼[|A(s) - RS(s)|^k] ≤ C * (√(N + 1))⁻¹ ^ k`. -/
-theorem integral_interpolating_centered_abs_pow_le_uniform_in_moment_order (D : ℝ) :
+theorem integral_interpolating_centered_abs_pow_le (D : ℝ) :
     ∃ K : ℝ, 1 ≤ K ∧ ∀ k : ℕ, ∃ C : ℝ, 0 ≤ C ∧
       ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
         ∀ {u : ℝ → ℝ},
@@ -684,42 +680,7 @@ theorem integral_interpolating_centered_abs_pow_le_uniform_in_moment_order (D : 
   have hsq_rhs : C_2k * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ (2 * k) = (Real.sqrt C_2k * ε) ^ 2 := by
     dsimp only [ε]
     rw [mul_pow, Real.sq_sqrt hC0, ← pow_mul, mul_comm k 2]
-  have hI0 : 0 ≤ ∫ ω, |A ω - RS| ^ k ∂P := integral_nonneg fun _ => by positivity
-  have hcomb : (∫ ω, |A ω - RS| ^ k ∂P) ^ 2 ≤ (Real.sqrt C_2k * ε) ^ 2 :=
-    hsq_le.trans (hb_even.trans_eq hsq_rhs)
   nlinarith [sq_nonneg (∫ ω, |A ω - RS| ^ k ∂P - Real.sqrt C_2k * ε),
     mul_nonneg (Real.sqrt_nonneg C_2k) hε0]
-
-/-- The fixed-order form of `integral_interpolating_centered_abs_pow_le_uniform_in_moment_order`. -/
-theorem integral_interpolating_centered_abs_pow_le (D : ℝ) (k : ℕ) :
-    ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
-        ∀ {u : ℝ → ℝ},
-        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
-        ∀ {q r : ℝ},
-        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
-        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (Real.sqrt s *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-        let A (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s)
-        let RS : ℝ :=
-          perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q + ((1 - s) / 2) * r * (1 - q)
-        ∫ ω, |A ω - RS| ^ k ∂P ≤ C * ((Real.sqrt ((N : ℝ) + 1))⁻¹) ^ k := by
-  obtain ⟨K, hK, h⟩ := integral_interpolating_centered_abs_pow_le_uniform_in_moment_order D
-  obtain ⟨C, hC, hbound⟩ := h k
-  exact ⟨K, C, zero_le_one.trans hK, hC, hbound⟩
 
 end SpinGlasses

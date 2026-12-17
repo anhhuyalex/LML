@@ -467,8 +467,6 @@ private theorem integrable_sq_colRatio_sub_inv_one_add {γ : ℝ} (hγ : 0 ≤ �
     (T T' : Finset κ) (j : κ) :
     Integrable (fun a : ι → κ → ℝ => (colRatio[a](S, T, j) -
       (1 + ∑ k ∈ S, a k j * rowRatio[a](S, T', k))⁻¹) ^ 2) weightMatrixLaw[ι, κ, γ] := by
-  have h₁ : Measurable fun a : ι → κ → ℝ => colRatio[a](S, T, j) := measurable_colRatio S T j
-  have h₂ : ∀ k, Measurable fun a : ι → κ → ℝ => rowRatio[a](S, T', k) := measurable_rowRatio S T'
   refine Integrable.of_bound (by fun_prop) 1
     ((ae_forall_forall_pos_weightMatrixLaw hγ).mono fun a ha => ?_)
   rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]

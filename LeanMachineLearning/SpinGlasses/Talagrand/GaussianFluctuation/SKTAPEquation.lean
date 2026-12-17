@@ -50,7 +50,6 @@ theorem abs_sub_tanh_tap_le {N : ℕ} (c bm β q qm s h : ℝ) (hs : |s| ≤ 1) 
         (|bm| * |(Real.sqrt N)⁻¹ * ∑ i, y i * f i - bm * (1 - qm) * s -
             (Real.sqrt N)⁻¹ * ∑ i, y i * m i| +
           |β ^ 2 * (1 - q) - bm ^ 2 * (1 - qm)|) := by
-  have hN0 : (0 : ℝ) < Real.sqrt N := Real.sqrt_pos.mpr (Nat.cast_pos.mpr hN)
   set X := (Real.sqrt N)⁻¹ * ∑ i, y i * f i - bm * (1 - qm) * s -
     (Real.sqrt N)⁻¹ * ∑ i, y i * m i with hX
   have hAB : c * ∑ i, y i * m i + h - (c * ∑ i, y i * f i + h - β ^ 2 * (1 - q) * s) =
@@ -164,8 +163,6 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
     simp only [Aw, skGibbsEnergy]; fun_prop
   have hL : ∀ a, Measurable fun w : (FinPairs N → ℝ) × (Fin N → ℝ) => Lw w a := fun a => by
     simp only [Lw, dotProduct]; fun_prop
-  have hD : ∀ w, 0 < ∫ a, Real.cosh (Lw w a) ∂(Measure.count.tilted (Aw w)) := fun w =>
-    lt_of_lt_of_le one_pos (one_le_integral_cosh _ _)
   let sW : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun w =>
     (∫ a, Real.sinh (Lw w a) ∂(Measure.count.tilted (Aw w))) /
       ∫ a, Real.cosh (Lw w a) ∂(Measure.count.tilted (Aw w))
@@ -189,7 +186,7 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
   have hs1' : ∀ w, |sW w| ≤ 1 := fun w => abs_integral_sinh_div_integral_cosh_le _ _
   have hF1 : ∀ w i, |FW w i| ≤ 1 := fun w i =>
     abs_integral_mul_div_integral_le (.of_forall fun _ => (Real.cosh_pos _).le) zero_le_one
-      (.of_forall fun a => abs_units_cast_le_one (a i))
+      (.of_forall fun a => Int.abs_units_cast_le_one (a i))
   have hm1 : ∀ w i, |mW w i| ≤ 1 := fun w i => abs_integral_spin_le_one _ i
   have hβ₀1 : β₀ ≤ 1 := by nlinarith
   have hb1 : |bm * (1 - qm)| ≤ 1 := by
@@ -222,7 +219,6 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
         (by linarith [hs1' w, (Real.abs_tanh_lt_one (c * ∑ i, w.2 i * mW w i + h)).le])
   have hc : c * Real.sqrt N = bm := by
     have := sk_beta_minus_coefficient N β hN
-    have hsN : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr hN0
     simp only [c]
     rw [← this]
     field_simp
@@ -268,7 +264,6 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
     rfl
   rw [hDle]
   have hT : (0 : ℝ) < ((N : ℝ) + 1) ^ k := by positivity
-  have hN1' : (1 : ℝ) ≤ N := by exact_mod_cast hN
   have hXN : K2 / (N : ℝ) ^ k ≤ 2 ^ k * K2 / ((N : ℝ) + 1) ^ k :=
     div_pow_le_two_pow_mul_div_succ_pow hN k hK20.le
   have hconst : ((1 : ℝ) / ((N : ℝ) + 1)) ^ (2 * k) ≤ 1 / ((N : ℝ) + 1) ^ k := by
@@ -283,7 +278,6 @@ theorem sk_tap_equation (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β�
     rw [this, integral_const_mul]
     exact mul_le_mul_of_nonneg_left (hX_le.trans hXN) (by positivity)
   rw [integral_const, probReal_univ, one_smul] at hmain
-  have hc1 : (0 : ℝ) ≤ 2 ^ (2 * k - 1) := by positivity
   refine hmain.trans ?_
   have : (2 ^ (2 * k - 1) * K1 + 2 ^ (2 * k - 1) * (2 ^ (2 * k - 1) *
       (β₀ ^ (2 * k) * (2 ^ k * K2)) + 2 ^ (2 * k - 1))) / ((N : ℝ) + 1) ^ k =

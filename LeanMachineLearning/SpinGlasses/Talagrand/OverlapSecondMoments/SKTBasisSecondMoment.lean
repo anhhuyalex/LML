@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeanTrick
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsMeanTrick
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
 
 /-!
@@ -20,8 +20,8 @@ corollary of Proposition 1.8.5 itself: the rectangle `(σ¹-σ²)·(σ³-σ⁴)/
 `T_{13} - T_{14} - T_{23} + T_{24}`, and the four squares have the same average while the cross
 terms vanish, so `ν(rect²) = 4 ν(T_{1,2}²)` exactly (`integral_rect_sq_eq_four_mul_dev_dot_sq`).
 Together with the six-replica form of the Gibbs-mean trick
-(`SpinGlasses/Gibbs/GibbsMeanTrick.lean`), which is the book's route, both give the same value
-`M⁻² ∑_{ij} C_ij²`.
+(`SpinGlasses/Talagrand/OverlapSecondMoments/GibbsMeanTrick.lean`), which is the book's route, both
+give the same value `M⁻² ∑_{ij} C_ij²`.
 
 ## Main declaration
 
@@ -92,7 +92,6 @@ theorem sk_dev_pair_second_moment (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h 
       ((N + 1 : ℝ)⁻¹)
     simpa [dotProduct, Nat.cast_add, Nat.cast_one] using this
   rw [hrect] at h5
-  have hs : 0 < Real.sqrt ((N : ℝ) + 1) ^ 3 := by positivity
   have hrew : Tsq - c₂ / (((N : ℝ) + 1) * (1 - β ^ 2 * c₂)) =
       (4 * Tsq - 4 * c₂ / (((N : ℝ) + 1) * (1 - β ^ 2 * c₂))) / 4 := by ring
   rw [hrew, abs_div, abs_of_pos (by norm_num : (0 : ℝ) < 4)]

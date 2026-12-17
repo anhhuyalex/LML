@@ -53,7 +53,6 @@ theorem abs_mul_sqrt_sub_reduced_le_one_div_sqrt (β q qm : ℝ) (N : ℕ) (hβ 
     |β * Real.sqrt q - β * Real.sqrt (((N : ℝ) + 1) / ((N : ℝ) + 2)) * Real.sqrt qm| ≤
       1 / Real.sqrt ((N : ℝ) + 2) := by
   set t : ℝ := (N : ℝ) + 2 with ht
-  have ht0 : 0 < t := by positivity
   set θ : ℝ := ((N : ℝ) + 1) / t with hθ
   have hθ0 : 0 ≤ θ := by positivity
   have hθ1 : 1 - θ = 1 / t := by rw [hθ, ht]; field_simp; ring
@@ -129,7 +128,6 @@ theorem abs_hanen_leading_term_sub_le_of_close (p : ℕ) (t θ b A Am Jm J ε : 
     |(4 * (t⁻¹ + b * (θ * Am / t))) ^ p * Jm - (4 * (t⁻¹ + b * (A / t))) ^ p * J| ≤
       (7 * p * 6 ^ p + 1) / t ^ (((2 * p + 1 : ℕ) : ℝ) / 2) := by
   have ht0 : 0 < t := by linarith
-  have hsqt : 0 < Real.sqrt t := Real.sqrt_pos.2 ht0
   have hε0 : 0 < ε := by rw [hε]; positivity
   set a : ℝ := 4 * (t⁻¹ + b * (A / t)) with ha
   set am : ℝ := 4 * (t⁻¹ + b * (θ * Am / t)) with ham
@@ -228,7 +226,6 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
   have hθle : θ ≤ 1 := by rw [← sub_nonneg, hθ1]; positivity
   have hβ4 : 4 * β ^ 2 < 1 := lt_of_le_of_lt (by nlinarith) hβ₀
   have hβ2 : β ^ 2 ≤ 1 / 4 := by linarith
-  have hq := fixedPoint_mem_Icc hfix
   have hqm := fixedPoint_mem_Icc hfixm
   have hβmsq : βm ^ 2 = β ^ 2 * θ := by
     rw [show βm = β * Real.sqrt θ from rfl, mul_pow, Real.sq_sqrt hθ0]
@@ -319,7 +316,6 @@ theorem sk_hanen_leading_term_shift (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (
           nlinarith
   -- reduce to the abstract algebra
   have hN : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hβm0 : 0 ≤ βm ^ 2 := sq_nonneg βm
   have hAbd : A ∈ Set.Icc (0 : ℝ) (4 / 3) := hAr
   have hAmbd : Am ∈ Set.Icc (0 : ℝ) (4 / 3) := hAmr
   have hlead := rescaled_reduced_bracket_eq_full_bracket (N : ℝ) hN (β ^ 2) Am

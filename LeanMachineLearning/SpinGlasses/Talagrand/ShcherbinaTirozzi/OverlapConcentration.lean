@@ -114,9 +114,6 @@ theorem exists_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ₀ h₀ D 
   have hinner : ∀ a : ℝ^N, ∫ τ, ⟪a, τ⟫ ∂G = ⟪a, b⟫ := fun a =>
     integral_inner hid a
   set C : ℝ := 8 * k * (K₉ * B) / ((N : ℝ) ^ 2 * κ) with hC
-  have hC0 : 0 ≤ C := by
-    have := mul_nonneg hK₉ hB0
-    positivity
   have hMau : ∀ a : ℝ^N,
       Integrable (fun τ => ((N : ℝ)⁻¹ * ⟪a, τ⟫ - (N : ℝ)⁻¹ * ⟪a, b⟫) ^ (2 * k)) G ∧
         ∫ τ, ((N : ℝ)⁻¹ * ⟪a, τ⟫ - (N : ℝ)⁻¹ * ⟪a, b⟫) ^ (2 * k) ∂G ≤
@@ -250,7 +247,6 @@ theorem exists_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (κ₀ h�
   have hsq : Integrable (fun σ : ℝ^N => (N : ℝ)⁻¹ * ‖σ‖ ^ 2) G :=
     (by simpa using (hmom 1 (by omega)).1 : Integrable
       (fun σ : ℝ^N => ‖σ‖ ^ 2) G).const_mul _
-  have hφi : Integrable φ G := hsq.sub hfi
   -- the tail of the truncation
   set S : Set (ℝ^N) := {σ | a ≤ ‖σ‖} with hS
   have hSm : MeasurableSet S := measurableSet_le measurable_const measurable_norm
@@ -420,10 +416,6 @@ theorem exists_integral_integral_shcherbinaTirozzi_overlap_sub_mean_pow_le (κ�
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
   have hN : 1 ≤ N := by omega
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
-  have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d => by
-    rw [hG d]
-    exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ0 hum hu0 d.1 d.2
   -- measurability in the disorder
   have hE : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
       ℝ^N => -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
@@ -513,7 +505,6 @@ theorem exists_integral_integral_shcherbinaTirozzi_selfOverlap_sub_mean_pow_le (
   rcases eq_or_ne k 0 with rfl | hk0
   · simp
   have hN : 1 ≤ N := by omega
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hE : Measurable fun p : ((Fin M → Fin N → ℝ) × (Fin N → ℝ)) ×
       ℝ^N => -shcherbinaTirozziHamiltonian κ h u p.1.1 p.1.2 p.2 :=
     (measurable_shcherbinaTirozziHamiltonian κ h hum).neg

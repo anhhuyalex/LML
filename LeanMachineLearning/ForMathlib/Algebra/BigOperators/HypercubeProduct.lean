@@ -11,6 +11,7 @@ public import Mathlib.Tactic.NormNum
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
 public import Mathlib.Analysis.Complex.Trigonometric
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Factorization of Products over the Hypercube `ι → ℤˣ`
@@ -28,6 +29,8 @@ The identity holds for an arbitrary finite index type `ι` and an arbitrary comm
 * `sum_units_int`: the sum of any function over `ℤˣ = {1, -1}` is `f 1 + f (-1)`.
 * `Real.sum_units_int_exp_mul`: the one-spin partition function `∑ₛ exp (s x) = 2 cosh x`.
 * `hypercube_sum_prod_eq_prod_add`: the hypercube sum-product factorization.
+* `Real.sum_exp_sum_units_mul_eq_prod`, `Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh`: the
+  partition function of independent signs in external fields.
 * `hypercube_sum_prod_erase_eq_prod_add`: singles out a coordinate `j : ι`.
 * `prod_one_add_mul_eq`: `∏ᵢ (1 + xᵢ eᵢ) = 2^|ι|` if all signs agree and `0` otherwise, the
   Walsh expansion of the indicator of a point of the hypercube (in any commutative ring).
@@ -70,6 +73,22 @@ theorem hypercube_sum_prod_eq_prod_add {R : Type*} [CommSemiring R] (a : ι → 
   congr 1
   ext i
   exact sum_units_int (a i)
+
+/-- **Decoupled Ising spins**: `∑_σ exp (∑ᵢ σᵢ cᵢ) = ∏ᵢ 2 cosh cᵢ`. -/
+theorem Real.sum_exp_sum_units_mul_eq_prod (c : ι → ℝ) :
+    ∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * c i) = ∏ i, 2 * Real.cosh (c i) := by
+  simp_rw [Real.exp_sum]
+  rw [hypercube_sum_prod_eq_prod_add fun i (τ : ℤˣ) => Real.exp (((τ : ℤ) : ℝ) * c i)]
+  simp_rw [← Real.sum_units_int_exp_mul, sum_units_int]
+
+/-- **A sum over independent signs gives the terms `log cosh`:**
+`∑_σ exp (∑ᵢ σᵢ cᵢ) = 2 ^ |ι| exp (∑ᵢ log cosh cᵢ)`. -/
+theorem Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh (c : ι → ℝ) :
+    ∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * c i) =
+      2 ^ Fintype.card ι * Real.exp (∑ i, Real.log (Real.cosh (c i))) := by
+  rw [Real.sum_exp_sum_units_mul_eq_prod, Real.exp_sum]
+  simp_rw [Real.exp_log (Real.cosh_pos _), Finset.prod_mul_distrib]
+  simp
 
 /-- Hypercube sum-product with a singled-out coordinate `j : ι`. -/
 theorem hypercube_sum_prod_erase_eq_prod_add {R : Type*} [CommSemiring R]

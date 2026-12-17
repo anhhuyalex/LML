@@ -121,7 +121,7 @@ Source inspection only; nothing was compiled. Full report: `docs/agent_reports/2
   `Real.log_two_sub_binEntropy_tanh`. Migrate them (each sits inside a larger `simp`/`rw`).
 - [x] **Model-free one-spin sums.** *Done 2026-12-16: `Real.sum_units_int_exp_mul` is in `HypercubeProduct.lean`.* `Real.log_two_sub_binEntropy_tanh`'s file has private
   `log_sum_exp_oneSpin` and `oneSpin_gibbsFunctional`, which restate `sum_units_int_exp_mul`
-  (`SpinGlasses/Gibbs/GibbsMeasureNested.lean`) and `integral_count_tilted_spin_eq_tanh`
+  (`ForMathlib/Probability/Gibbs/NestedReplicaPair.lean`) and `integral_count_tilted_spin_eq_tanh`
   (`Talagrand/Hanen`). `ForMathlib` cannot import `SpinGlasses`, so move the model-free fact to
   `ForMathlib/Algebra/BigOperators/HypercubeProduct.lean` first (keeping the old name as an alias
   would be a parallel name; migrate callers instead).

@@ -71,7 +71,6 @@ private theorem density_affine (hα : 0 < α) (t : ℝ) :
     √(((1 + √α) ^ 2 - (1 + α + √α * t)) * (1 + α + √α * t - (1 - √α) ^ 2)) /
         (2 * π * α * (1 + α + √α * t)) =
       (√α)⁻¹ * (√(4 - t ^ 2) / (2 * π) / (1 + α + √α * t)) := by
-  have ha : 0 < √α := Real.sqrt_pos.2 hα
   have hsq : √α ^ 2 = α := Real.sq_sqrt hα.le
   have hprod : ((1 + √α) ^ 2 - (1 + α + √α * t)) * (1 + α + √α * t - (1 - √α) ^ 2) =
       α * (4 - t ^ 2) := by

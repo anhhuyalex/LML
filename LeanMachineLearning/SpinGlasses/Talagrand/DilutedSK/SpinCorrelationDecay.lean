@@ -60,7 +60,6 @@ theorem DilutedPropertyC.integral_abs_covariance_le {p : ℕ} {θ : T → (Fin p
           (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))]|
       ∂dilutedDisorder ι p ν lam ≤
       2 * (2 * B + B') / N := by
-  have hs0 : Measurable fun x : Fin 2 → ι → X => x 0 := measurable_pi_apply 0
   have hm : ∀ i : ι, Measurable fun σ : ι → Fin 2 → X => s (σ i 0) := fun i =>
     hs.comp ((measurable_pi_apply 0).comp (measurable_pi_apply i))
   have hm' : ∀ i : ι, Measurable fun σ : ι → Fin 2 → X => s (σ i 1) := fun i =>

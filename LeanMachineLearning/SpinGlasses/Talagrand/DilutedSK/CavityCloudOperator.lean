@@ -260,19 +260,19 @@ theorem decoupledAt_cloud_eq_integral_fieldAt {κ : Type*} [Fintype κ] [LinearO
 omit [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))] [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))] in
 /-- The moments `∏_s ∫ f_s Y dη` of a density `Y` lie in `[-1, 1]` when `|f_s| ≤ 1`. -/
 theorem abs_prod_integral_mul_le_one {R : Type*} [Fintype R] {f : R → ℝ → ℝ}
-    (hf : ∀ s, Measurable (f s)) (hfb : ∀ s x, |f s x| ≤ 1) {Y : Lp ℝ 1 (gaussianReal 0 w)}
+    (hfb : ∀ s x, |f s x| ≤ 1) {Y : Lp ℝ 1 (gaussianReal 0 w)}
     (hY0 : 0 ≤ᵐ[gaussianReal 0 w] Y) (hY1 : ∫ x, Y x ∂gaussianReal 0 w = 1) :
     |∏ s, ∫ ε, f s ε * Y ε ∂gaussianReal 0 w| ≤ 1 := by
   rw [Finset.abs_prod]
   exact Finset.prod_le_one₀ (fun s _ => abs_nonneg _) fun s _ =>
-    abs_integral_mul_le_one (hf s).aestronglyMeasurable (hfb s) hY0 hY1
+    abs_integral_mul_le_one (hfb s) hY0 hY1
 
 omit [MeasurableSpace (Lp ℝ 1 (gaussianReal 0 w))] [BorelSpace (Lp ℝ 1 (gaussianReal 0 w))] in
 /-- The moments of the field of `r` terms with clipped cavity densities lie in `[-1, 1]`. -/
 theorem abs_prod_integral_mul_normalizedProductAverage_le_one {q r : ℕ}
     {θ : T → (Fin (q + 1) → ℝ) → ℝ} (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0)
-    {R : Type*} [Fintype R] {f : R → ℝ → ℝ} (hf : ∀ s, Measurable (f s))
-    (hfb : ∀ s x, |f s x| ≤ 1) (u : Fin r → T) (X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) :
+    {R : Type*} [Fintype R] {f : R → ℝ → ℝ} (hfb : ∀ s x, |f s x| ≤ 1) (u : Fin r → T)
+    (X : Fin r × Fin q → Lp ℝ 1 (gaussianReal 0 w)) :
     |∏ s, ∫ ε, f s ε * normalizedProductAverage (gaussianReal 0 w)
       (fun σ ε => exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
       (fun i => clipDensity (gaussianReal 0 w) (X i)) ε ∂gaussianReal 0 w| ≤ 1 := by
@@ -283,7 +283,7 @@ theorem abs_prod_integral_mul_normalizedProductAverage_le_one {q r : ℕ}
   have hW1 : ∀ (σ : Fin r × Fin q → ℝ) (ε : ℝ),
       exp (∑ k, θ (u k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)) ≤ 1 :=
     fun _ _ => exp_le_one_iff.2 (Finset.sum_nonpos fun k _ => hθ0 _ _)
-  exact abs_prod_integral_mul_le_one hf hfb
+  exact abs_prod_integral_mul_le_one hfb
     (normalizedProductAverage_nonneg hWm hW0 hW1 (fun i => (clipDensity_mem _ _).1)
       (fun i => (clipDensity_mem _ _).2))
     (integral_normalizedProductAverage hWm hW0 hW1 (fun i => (clipDensity_mem _ _).1)
@@ -333,7 +333,7 @@ theorem integral_continuousSpinOperator_prod_eq {q : ℕ} {θ : T → (Fin (q + 
     have hm := continuousSpinField_mem_of_le (η := gaussianReal 0 w) (Sθ := fun _ => 0) hθmeas
       hθ0 p.1 p.2.1 (X := fun i => clipDensity (gaussianReal 0 w) (p.2.2 i))
       (fun i => (clipDensity_mem _ _).1) (fun i => (clipDensity_mem _ _).2)
-    exact (Real.norm_eq_abs _).le.trans (abs_prod_integral_mul_le_one hf hfb hm.1 hm.2)
+    exact (Real.norm_eq_abs _).le.trans (abs_prod_integral_mul_le_one hfb hm.1 hm.2)
   rw [continuousSpinOperator_eq_map_clip (gaussianReal 0 w) ν γ μ hμ,
     integral_map hfield.aemeasurable hHc.aestronglyMeasurable]
   have hint : Integrable (fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 (gaussianReal 0 w))) =>
@@ -370,7 +370,7 @@ theorem integral_continuousSpinOperator_prod_eq {q : ℕ} {θ : T → (Fin (q + 
         (fun σ ε => exp (∑ k, θ (p.1 k) (Fin.snoc (α := fun _ => ℝ) (fun l => σ (k, l)) ε)))
         (fun i => clipDensity (gaussianReal 0 w) (p.2 i)) ε ∂gaussianReal 0 w‖ ≤ 1 := fun p =>
     (Real.norm_eq_abs _).le.trans (abs_prod_integral_mul_normalizedProductAverage_le_one hθm hθ0
-      hf hfb p.1 p.2)
+      hfb p.1 p.2)
   have h2 := integral_map (μ := (Measure.infinitePi fun _ : ℕ => ν).prod
     (Measure.infinitePi fun _ : ℕ × ℕ => μ)) hΦ₁m.aemeasurable hGm.aestronglyMeasurable
   rw [h1, integral_prod _ (Integrable.of_bound hGm.aestronglyMeasurable 1 (ae_of_all _ hGb))] at h2
@@ -464,7 +464,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
     refine (norm_integral_le_of_norm_le_const (C := 1) (ae_of_all _ fun X => ?_)).trans
       (by simp)
     exact (Real.norm_eq_abs _).le.trans
-      (abs_prod_integral_mul_normalizedProductAverage_le_one hθjoint hθ0 hfm hfb u X)
+      (abs_prod_integral_mul_normalizedProductAverage_le_one hθjoint hθ0 hfb u X)
   have hD : ∀ N, ∫ r, ∫ u : Fin r → T,
       decoupledAt (q + 1) θ w
         (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N))

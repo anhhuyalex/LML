@@ -63,7 +63,6 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_penalty :
   intro ι E _ _ _ _ _ _ _ η β hβ hN h m hh hm e he hηe hroot hrow2 hrow4 hα T A hA hint
     hT
   have hβ0 : 0 < β := by linarith
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set a : ℝ := 1 - β * (1 - m ^ 2) with ha
   set b : ℝ := Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2 with hb
@@ -136,7 +135,6 @@ theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : Meas
   classical
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set M : ℝ := (Fintype.card κ : ℝ) with hMdef
-  have hM0 : 0 ≤ M := Nat.cast_nonneg _
   have hN0 : 0 ≤ N := Nat.cast_nonneg _
   have hd0 : 0 ≤ ξ ^ 2 * m ^ 4 := by positivity
   have hd1 : ξ ^ 2 * m ^ 4 ≤ 1 := by
@@ -167,15 +165,10 @@ theorem measureReal_gram_and_exists_penalty_lt_le {Ω ι κ : Type*} {mΩ : Meas
   rw [hsqrt, hlog]
   have herr : 8 * (ξ * m ^ 2) * ε * (2 * m) * (2 * N) + 4 * (ξ * m ^ 2) * ε * (2 * m) * N =
       U / 82944 := by rw [hε, hU]; field_simp; ring
-  have e1 : N * (ξ ^ 2 * m ^ 4 / 10368) = U / 10368 := by rw [hU]; ring
-  have hU1 : U / 3317760 ≤ U / 41472 := div_le_div_of_nonneg_left hU0 (by norm_num) (by norm_num)
   have hmid := mul_le_mul_of_nonneg_left hR hN0
   have hsum : ∑ i, min (ξ ^ 2 * m ^ 4) ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) ≤
       ∑ i, min 1 ((⟪rows i, z⟫ ^ 2 - m ^ 2) ^ 2) :=
     Finset.sum_le_sum fun i _ => min_le_min_right _ hd1
-  have hmean : N * (∫ u : κ → ℤˣ, min (ξ ^ 2 * m ^ 4) ((⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) :
-      EuclideanSpace ℝ κ), z⟫ ^ 2 - m ^ 2) ^ 2) ∂(Measure.pi fun _ : κ =>
-        uniformOn (Set.univ : Set ℤˣ))) ≥ U / 10368 := by linarith
   linarith
 
 /-- **Proposition 4.3.13, (4.108).** There is a universal `L ≥ 1` such that the following holds. Let
@@ -231,8 +224,6 @@ theorem exists_const_measureReal_smoothedGibbs_gt_le :
     (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ0 hh hm hroot)
   have hm4 : m ^ 4 ≤ 1 := pow_le_one₀ hm.le hm1.le
   have hξ2 : ξ ^ 2 ≤ 1 := pow_le_one₀ hξ0.le hξ1
-  have hd0 : 0 ≤ ξ ^ 2 * m ^ 4 := by positivity
-  have hd1 : ξ ^ 2 * m ^ 4 ≤ 1 := by nlinarith [pow_nonneg hm.le 4]
   have hload' : M ≤ N * m ^ 4 := hload.trans (div_le_self (by positivity) (by linarith))
   have hload2 : M ≤ N * (1 / 1280 : ℝ) ^ 2 := by
     refine hload.trans ?_

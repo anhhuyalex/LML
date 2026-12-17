@@ -84,8 +84,6 @@ theorem abs_log_integral_exp_sub_le (htm : Measurable t) (hgt : Measurable fun �
   have : Nonempty Ω := μ.nonempty_of_neZero
   set m : ℝ := ∫ ω, t ω ∂μ with hm
   have hK : 0 ≤ K := (abs_nonneg _).trans (ht (Classical.arbitrary Ω))
-  have hti : Integrable t μ := Integrable.of_bound htm.aestronglyMeasurable K
-    (ae_of_all _ fun ω => by simpa using ht ω)
   have hmK : |m| ≤ K := by
     have := norm_integral_le_of_norm_le_const (μ := μ) (f := t) (C := K)
       (ae_of_all _ fun ω => by simpa using ht ω)
@@ -115,7 +113,6 @@ theorem abs_log_integral_exp_sub_le (htm : Measurable t) (hgt : Measurable fun �
         rw [Real.norm_of_nonneg (Real.exp_pos _).le]
         exact Real.exp_le_exp.2 ((le_abs_self _).trans (hgti ω)))
   set C : ℝ := L * Real.exp (2 * L * K) with hC
-  have hC0 : 0 ≤ C := by positivity
   -- upper bound
   have hup : ∀ ω, Real.exp (g (t ω)) ≤ Real.exp (g m) * (1 + C * D ω) := fun ω => by
     have h1 : Real.exp (g (t ω)) ≤ Real.exp (g m) * Real.exp (L * D ω) := by
@@ -163,7 +160,6 @@ theorem abs_log_integral_exp_sub_le (htm : Measurable t) (hgt : Measurable fun �
     have : 1 ≤ Real.exp (2 * L * K) := Real.one_le_exp (by positivity)
     nlinarith
   have hlog_up : Real.log (∫ ω, Real.exp (g (t ω)) ∂μ) ≤ g m + C * E := by
-    have hpos : 0 < Real.exp (g m) * (1 + C * E) := by positivity
     have h1 := Real.log_le_log hSpos hint_up
     rw [Real.log_mul (Real.exp_pos _).ne' (by positivity), Real.log_exp] at h1
     have h2 := Real.log_le_sub_one_of_pos (show 0 < 1 + C * E by positivity)

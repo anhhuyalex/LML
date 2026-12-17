@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCountable
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.PiProdMarginal
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 
@@ -96,8 +97,6 @@ theorem eq_spinLaw_integral (m : Measure ℤˣ) [IsProbabilityMeasure m] :
       mul_neg]
     ring
   have h0 : ∀ s, 0 ≤ m.real {s} := fun s => measureReal_nonneg
-  have hx : |m.real {1} - m.real {-1}| ≤ 1 := abs_le.2 ⟨by linarith [h0 1, h0 (-1)],
-    by linarith [h0 1, h0 (-1)]⟩
   rw [hmean, Measure.ext_iff_singleton]
   intro s
   rw [spinLaw_singleton, ← ENNReal.ofReal_toReal (measure_ne_top m {s})]
@@ -123,17 +122,14 @@ theorem integral_pi_spinLaw {ι : Type*} [Fintype ι] [DecidableEq ι] {x : ι �
 
 /-- **Marginalizing a spin average along an injection.** A function of the spins `σ ∘ β` on the
 sites `β c`, `c : C`, `β` injective, is averaged with the weights of these sites only: the
-weights of the other sites sum to one. -/
+weights of the other sites sum to one. The numbers `x i` are arbitrary. This is
+`Fintype.sum_pi_prod_mul_comp_injective` for the weights `(1 + x i s) / 2`. -/
 theorem sum_prod_one_add_mul_div_two_comp_injective {ι C : Type*} [Fintype ι] [DecidableEq ι]
-    [Fintype C] [DecidableEq C] {x : ι → ℝ} (hx : ∀ i, |x i| ≤ 1) {β : C → ι}
+    [Fintype C] [DecidableEq C] (x : ι → ℝ) {β : C → ι}
     (hβ : Function.Injective β) (H : (C → ℤˣ) → ℝ) :
     ∑ σ : ι → ℤˣ, (∏ i, (1 + x i * ((σ i : ℤ) : ℝ)) / 2) * H (fun c => σ (β c)) =
-      ∑ σ : C → ℤˣ, (∏ c, (1 + x (β c) * ((σ c : ℤ) : ℝ)) / 2) * H σ := by
-  have := fun i => isProbabilityMeasure_spinLaw (hx i)
-  rw [← integral_pi_spinLaw hx (fun σ => H fun c => σ (β c)),
-    ← integral_pi_spinLaw (fun c => hx (β c)) H]
-  have hm : Measurable fun (σ : ι → ℤˣ) (c : C) => σ (β c) := by fun_prop
-  rw [← integral_map hm.aemeasurable (measurable_of_finite H).aestronglyMeasurable,
-    Measure.map_pi_comp_injective (fun i => spinLaw[x i]) hβ]
+      ∑ σ : C → ℤˣ, (∏ c, (1 + x (β c) * ((σ c : ℤ) : ℝ)) / 2) * H σ :=
+  Fintype.sum_pi_prod_mul_comp_injective (fun i (s : ℤˣ) => (1 + x i * ((s : ℤ) : ℝ)) / 2)
+    (fun i => by rw [sum_units_int]; push_cast; ring) hβ H
 
 end MeasureTheory

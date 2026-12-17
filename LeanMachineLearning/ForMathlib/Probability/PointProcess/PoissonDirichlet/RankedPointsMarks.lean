@@ -25,6 +25,8 @@ hypothesis `h` of this file says this for the pair `(u, Y)`.
   `Φ`, then the points `uₙ X(Yₙ) / c` with the marks `Φ(Yₙ)`, in decreasing order, are ranked points
   of the same process with i.i.d. marks of law `τ'`. This is Theorem 2.6 of Panchenko with Eq.
   (2.24).
+* `ProbabilityTheory.exists_perm_identDistrib_ranked_marks_parameter`: the version in which `X`, `Φ`
+  and `τ'` depend on a parameter, with a permutation that is measurable in the parameter.
 * `ProbabilityTheory.exists_perm_hasLaw_poissonDirichlet_marks`: the same for the normalized points,
   which have the Poisson-Dirichlet distribution, and for Gaussian marks Eq. (2.26).
 * `ProbabilityTheory.identDistrib_tsum_ranked_mul_marks`: `∑ uₙ X(Yₙ)` has the law of
@@ -116,6 +118,50 @@ theorem exists_perm_hasLaw_ranked_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX : Me
   simp only [← mul_div_assoc] at hanti hlaw
   exact ⟨π, hπ, hanti.mono fun ω hω m n hmn => (ENNReal.div_lt_div_iff_left hc0 hc).1 (hω hmn),
     hlaw⟩
+
+/-- **The change of the points and of the marks with a parameter.** In
+`exists_perm_hasLaw_ranked_marks` let the density `W x`, the map `F x` and the law of the new marks,
+given as the image of a fixed law under `F' x`, depend on a parameter `x` in a measurable way. The
+random permutation can be chosen as a measurable function of the parameter, the points and the
+marks. -/
+theorem exists_perm_identDistrib_ranked_marks_parameter {A R : Type*} [MeasurableSpace A]
+    [MeasurableSpace R] (hζ0 : 0 < ζ) (hζ1 : ζ < 1) {W : A → T → ℝ≥0∞}
+    (hW : Measurable (Function.uncurry W))
+    (hW0 : ∀ x, ∀ᵐ t ∂τ, 0 < W x t) {F : A → T → S} (hF : Measurable (Function.uncurry F))
+    {τ' : Measure R}
+    [IsProbabilityMeasure τ'] {F' : A → R → S} (hF' : Measurable (Function.uncurry F'))
+    (hτ : ∀ x, (τ.withDensity fun t => W x t ^ ζ).map (F x) = τ'.map (F' x)) :
+    ∃ σ : A → (ℕ → ℝ≥0∞) × (ℕ → T) → Equiv.Perm ℕ,
+      (Measurable fun (q : A × (ℕ → ℝ≥0∞) × (ℕ → T)) n => σ q.1 q.2 n) ∧
+      ∀ x, IdentDistrib
+        (fun d n => (d.1 (σ x d n) * W x (d.2 (σ x d n)), F x (d.2 (σ x d n))))
+        (fun (d : (ℕ → ℝ≥0∞) × (ℕ → R)) n => (d.1 n, F' x (d.2 n)))
+        ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ))
+        ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ')) := by
+  obtain ⟨ρ, hρm, hρ⟩ := exists_measurableSet_strictAnti_equiv (α := ℕ) (E := ℝ≥0∞)
+  have hm : Measurable fun (q : A × (ℕ → ℝ≥0∞) × (ℕ → T)) k => q.2.1 k * W q.1 (q.2.2 k) :=
+    measurable_pi_iff.2 fun k => .mul (by fun_prop) (hW.comp
+      (f := fun q : A × (ℕ → ℝ≥0∞) × (ℕ → T) => (q.1, q.2.2 k)) (by fun_prop))
+  refine ⟨fun x d => ρ fun n => d.1 n * W x (d.2 n), measurable_pi_iff.2 fun n =>
+    measurable_to_countable' fun m => hm (hρm n m), fun x => ?_⟩
+  have hFx' : Measurable (F' x) := hF'.of_uncurry_left
+  have := (Measure.isProbabilityMeasure_map_iff (μ := τ') hFx'.aemeasurable).2 inferInstance
+  obtain ⟨π, -, hanti, hlaw⟩ := exists_perm_hasLaw_ranked_marks hζ0 hζ1 hW.of_uncurry_left (hW0 x)
+    hF.of_uncurry_left one_ne_zero ENNReal.one_ne_top (τ' := τ'.map (F' x))
+    (by rw [hτ x, ENNReal.one_rpow, one_smul])
+    (HasLaw.id (μ := (rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)))
+  have hl' : HasLaw (fun d : (ℕ → ℝ≥0∞) × (ℕ → R) => (d.1, fun n => F' x (d.2 n)))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ'.map (F' x)))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ')) := by
+    have hm : Measurable fun (w : ℕ → R) n => F' x (w n) := by fun_prop
+    refine ⟨(measurable_fst.prodMk (hm.comp measurable_snd)).aemeasurable, ?_⟩
+    rw [← Measure.infinitePi_map_pi (fun _ : ℕ => τ') fun _ => hFx']
+    exact (Measure.map_prod_map _ _ measurable_id hm).symm.trans (by rw [Measure.map_id])
+  have hid := (hlaw.identDistrib hl').comp
+    (u := fun (y : (ℕ → ℝ≥0∞) × (ℕ → S)) n => (y.1 n, y.2 n)) (by fun_prop)
+  refine (IdentDistrib.of_ae_eq hid.aemeasurable_fst ?_).symm.trans hid
+  filter_upwards [hanti] with d hd
+  simp only [hρ (fun n => d.1 n * W x (d.2 n)) (π d) hd, Function.comp_apply, div_one]
 
 /-- The integral of `1 - exp(-x y)` for the intensity `ζ x ^ (-1 - ζ) dx` is proportional to `y ^
 ζ`, for every `y ∈ [0, ∞]`. -/

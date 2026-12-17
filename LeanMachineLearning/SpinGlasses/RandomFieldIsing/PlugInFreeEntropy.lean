@@ -185,9 +185,7 @@ theorem integral_abs_freeEntropyIncrement_sub_plugInIncrement_le (hμ : Integrab
         rfimPlugInIncrement β N (μ.map (· + B))| ≤
       (B₂ - B₁) * (2 * (β / ((N : ℝ) + 1))) +
         2 * β * Real.exp (4 * β) * (η / 2 * (B₂ - B₁) + 1 / (β * N * η)) := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   set C : ℝ := 2 * β * Real.exp (4 * β) with hC
-  have hC0 : 0 ≤ C := by positivity
   set a : ℝ := 2 * (β / ((N : ℝ) + 1)) with ha
   set F : ℝ → (Fin N → ℝ) → ℝ := fun B h => rfimMagnetizationVariance β (fun i => h i + B)
     with hF

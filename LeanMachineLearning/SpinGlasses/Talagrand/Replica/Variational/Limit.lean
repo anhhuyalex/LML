@@ -58,7 +58,6 @@ theorem tendsto_replica_moment (β h : ℝ) (g : FinPairs n → ℝ)
     field_simp
   refine (hshift.add hlap).congr' ?_
   filter_upwards [eventually_gt_atTop 0] with N hN
-  have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
   have hI : 0 < ∫ x : FinPairs n → ℝ, Real.exp (N * skReplicaLogPartition n β h
       (fun p => x p / Real.sqrt N)) ∂(Measure.pi fun _ : FinPairs n => gaussianReal 0 1) :=
     integral_exp_pos (integrable_exp_laplace _ (continuous_skReplicaLogPartition β h).measurable

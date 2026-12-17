@@ -144,9 +144,9 @@ private lemma interpSPEnergy_le {N M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : �
   simp only [interpSPEnergy_def]
   refine add_le_add (add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp)) ?_) ?_
   · refine Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_
-    rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
   · refine (le_abs_self _).trans ?_
-    rw [abs_mul, abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
     exact (abs_add_le _ _).trans (add_le_add (by rw [abs_mul]) le_rfl)
 
 private lemma integrable_exp_interpSPEnergy {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u)
@@ -674,8 +674,8 @@ theorem integral_interpSP_zero_decoupled_and_last_spin_eq {N M : ℕ}
       (R_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) -
         q * R_old (fun l => (σ l).1)) +
       ((1 / (N + 1)) - (q / (N + 1)) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))) := by
-    have hε0 : (((σ 0).2 : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq _
-    have hε1 : (((σ 1).2 : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq _
+    have hε0 : (((σ 0).2 : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+    have hε1 : (((σ 1).2 : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
     dsimp only [R_spin, R_old]
     have hprod : ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ)) ^ 2 = 1 := by
       rw [mul_pow, hε0, hε1, mul_one]
@@ -692,8 +692,6 @@ theorem integral_interpSP_zero_decoupled_and_last_spin_eq {N M : ℕ}
         ∂(Measure.pi fun _ : Fin 2 => (interpSPBase N M).tilted (interpSPEnergy u s 0 q r ω))
         ∂(interpSPDisorder N M v)) := by
     rw [hν_zero (fun σ => c₁ * G₁ σ + c₂ * G₂ σ), hν_zero G₁, hν_zero G₂]
-    have hP₀ : IsProbabilityMeasure P₀ := by dsimp [P₀]; infer_instance
-    have hP₁ : IsProbabilityMeasure P₁ := by dsimp [P₁]; infer_instance
     have hpt1 (ω₀ : (((Fin M → Fin N → ℝ) × (Fin M → ℝ)) × (Fin M → ℝ)) × (Fin N → ℝ))
         (ω₁ : ℝ × ℝ) :
         (∫ σ : Fin 2 → PerceptronSpin N, (c₁ * G₁ σ + c₂ * G₂ σ)
@@ -813,7 +811,7 @@ theorem integral_interpSP_zero_old_spin_mul_sub_eq_zero {N M : ℕ}
     F_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))
   let G₂ (σ : Fin 2 → PerceptronSpin N) : ℝ := F_old (fun l => (σ l).1)
   have hC₁ (σ : Fin 2 → PerceptronSpin N) : |G₁ σ| ≤ C := by
-    dsimp only [G₁]; rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+    dsimp only [G₁]; rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
       mul_one, mul_one]
     exact hC _
   have hC₂ (σ : Fin 2 → PerceptronSpin N) : |G₂ σ| ≤ C := hC _
@@ -884,6 +882,48 @@ private lemma measurePreserving_interpSPDisorder_lastSplit (N M : ℕ) (v : ℝ�
     ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
       ((gaussianReal 0 v).prod (gaussianReal 0 1))) M
 
+/-- The field of the last constraint is the linear form of the disorder of this constraint and of
+its two auxiliary Gaussians. -/
+private lemma interpSPField_last_eq {N M : ℕ} (s t q : ℝ) (ω : InterpSPDisorder N (M + 1))
+    (x : InterpSPState N (M + 1)) :
+    interpSPField s t q ω x (Fin.last M) =
+      Sum.elim (Real.sqrt s • cavityCoef N t x.1) (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ
+          Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)))
+            (fun _ : Unit => ω.1.2 (Fin.last M)) +
+        ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
+          Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ x.2 (Fin.last M) := by
+  have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
+      cavityCoef N t x.1 ⬝ᵥ
+        Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
+    simp only [smartPathFieldNoAux_eq, cavityCoef, dotProduct, Fintype.sum_sum_type,
+      Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, Finset.mul_sum]
+    refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (by ring)
+    push_cast; ring
+  rw [interpSPField_def, hnoaux, sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
+  simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_two,
+    Matrix.cons_val_zero, Matrix.cons_val_one]
+  ring
+
+/-- The linear form of the last constraint is jointly measurable in the disorder and the state. -/
+private lemma measurable_lastConstraintForm {N M : ℕ} {ι κ : Type*} [Fintype ι] [Fintype κ]
+    (α : PerceptronSpin N → ι → ℝ) (β : κ → ℝ) :
+    Measurable fun p : (ι → ℝ) × (InterpSPState N M × (κ → ℝ)) =>
+      α p.2.1.1 ⬝ᵥ p.1 + β ⬝ᵥ p.2.2 := by
+  have hα := measurable_of_finite α
+  fun_prop
+
+/-- The last constraint field is jointly measurable in the disorder and the state. -/
+private lemma measurable_lastConstraintField {N M : ℕ} (s t q : ℝ) :
+    Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) × (InterpSPState N M × (Fin 2 → ℝ)) =>
+      Sum.elim (Real.sqrt s • cavityCoef N t p.2.1.1)
+          (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.1 +
+        ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
+          Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ p.2.2 := by
+  exact measurable_lastConstraintForm (M := M) (fun σ : PerceptronSpin N =>
+    (Sum.elim (Real.sqrt s • cavityCoef N t σ) (fun _ => Real.sqrt (1 - s) * Real.sqrt q) :
+      (Fin N ⊕ Unit) ⊕ Unit → ℝ)) ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
+    Real.sqrt (1 - s) * Real.sqrt (1 - q)]
+
 /-- Energy split of `interpSPEnergy` at `Fin.last M`, matching `X_fn` of
 `InterpolatingCavityBound`. -/
 private lemma interpSPEnergy_eq_init_add {N M : ℕ} (u : ℝ → ℝ) (s t q r : ℝ)
@@ -905,26 +945,7 @@ private lemma interpSPEnergy_eq_init_add {N M : ℕ} (u : ℝ → ℝ) (s t q r 
   simp only [interpSPEnergy_def]
   rw [Fin.sum_univ_castSucc]
   have hinit (k : Fin M) : interpSPField s t q ω x k.castSucc = interpSPField s t q ω₀ x₀ k := rfl
-  have hlast : interpSPField s t q ω x (Fin.last M) =
-      Sum.elim (Real.sqrt s • cavityCoef N t x.1)
-        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
-      ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-        Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ η := by
-    simp only [interpSPField_def]
-    have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
-        cavityCoef N t x.1 ⬝ᵥ
-          Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
-      simp only [smartPathFieldNoAux_eq, cavityCoef, dotProduct, Fintype.sum_sum_type,
-        Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, Finset.mul_sum]
-      refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (by ring)
-      push_cast; ring
-    rw [hnoaux]
-    dsimp only [w₁, η]
-    rw [sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
-    simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one]
-    ring
-  simp_rw [hinit, hlast]
+  simp_rw [hinit, interpSPField_last_eq]
   ring
 
 /-- **Transport of a jointly measurable split last-constraint replica average to the full
@@ -971,30 +992,12 @@ private lemma integral_pi_interpSP_last_split_eq.{uJ}
         (InterpSPState N M × (Fin 2 → ℝ)) => (p.1.1, p.2.1) :=
       (measurable_fst.comp measurable_fst).prodMk (measurable_fst.comp measurable_snd)
     have hE0 := (measurable_interpSPEnergy (N := N) (M := M) hu s t q r).comp hp1
-    have hX1 (j : (Fin N ⊕ Unit) ⊕ Unit) :
-        Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (InterpSPState N M × (Fin 2 → ℝ)) =>
-          (Sum.elim (Real.sqrt s • cavityCoef N t p.2.1.1)
-            (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) j :=
-      (measurable_of_finite fun σ =>
-        (Sum.elim (Real.sqrt s • cavityCoef N t σ)
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hd1 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (InterpSPState N M × (Fin 2 → ℝ)) =>
-        Sum.elim (Real.sqrt s • cavityCoef N t p.2.1.1)
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.1.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        (hX1 j).mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_fst))
-    have hd2 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (InterpSPState N M × (Fin 2 → ℝ)) =>
-        ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-          Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ p.2.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-    exact hE0.add (hu.comp (hd1.add hd2))
+    have hp2 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
+        (InterpSPState N M × (Fin 2 → ℝ)) => (p.1.2, p.2) := by fun_prop
+    have hXm : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
+        (InterpSPState N M × (Fin 2 → ℝ)) => X_fn p.1 p.2 := measurable_lastConstraintField s t q
+    have hX := hXm.comp hp2
+    exact hE0.add (hu.comp hX)
   have hν_eq (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) :
       ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)) =
       ((interpSPBase N M).prod γ₂).tilted (H_comb p) := by
@@ -1066,6 +1069,54 @@ private lemma integral_pi_interpSP_last_split_spinOnly_eq.{uJ}
     (integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun x => ?_)))
   dsimp only [G]
   exact congrArg b (funext fun j => by simp [interpSPStateSplit_apply])
+
+/-- Corollary of `integral_pi_interpSP_last_split_eq` for an observable of the spins times a
+function `φ` of the last constraint field of two replicas. -/
+private lemma integral_pi_interpSP_last_split_spin_mul_field_eq.{uJ}
+    {N M : ℕ} {J : Type uJ} [Fintype J]
+    {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
+    (s t q r : ℝ) (v : ℝ≥0)
+    (b : (J → PerceptronSpin N) → ℝ) {φ : ℝ → ℝ} (hφ : Measurable φ) (i j : J) :
+    let P₀ := interpSPDisorder N M v
+    let P₁ := interpSPDisorder N (M + 1) v
+    let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
+    let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
+    let μ₀ (ω₀ : InterpSPDisorder N M) :=
+      (interpSPBase N M).tilted (interpSPEnergy u s t q r ω₀)
+    let X_fn (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ) (y : InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
+      Sum.elim (Real.sqrt s • cavityCoef N t y.1.1)
+        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
+      ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
+        Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ y.2
+    ∫ p, ∫ a : J → InterpSPState N M × (Fin 2 → ℝ),
+        b (fun k => (a k).1.1) * (φ (X_fn p.2 (a i)) * φ (X_fn p.2 (a j)))
+        ∂(Measure.pi fun _ : J => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
+        ∂(P₀.prod γ₁) =
+      ∫ ω, ∫ x : J → InterpSPState N (M + 1),
+        b (fun k => (x k).1) * (φ (interpSPField s t q ω (x i) (Fin.last M)) *
+          φ (interpSPField s t q ω (x j) (Fin.last M)))
+        ∂(Measure.pi fun _ : J => (interpSPBase N (M + 1)).tilted (interpSPEnergy u s t q r ω))
+        ∂P₁ := by
+  intro P₀ P₁ γ₁ γ₂ μ₀ X_fn
+  let G : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) →
+      (J → InterpSPState N M × (Fin 2 → ℝ)) → ℝ :=
+    fun p a => b (fun k => (a k).1.1) * (φ (X_fn p.2 (a i)) * φ (X_fn p.2 (a j)))
+  have hGm : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
+      (J → InterpSPState N M × (Fin 2 → ℝ)) => G p.1 p.2 := by
+    have hb := measurable_of_finite b
+    have hXm : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
+        (InterpSPState N M × (Fin 2 → ℝ)) => X_fn p.1 p.2 := measurable_lastConstraintField s t q
+    have hX (k : J) : Measurable fun p : (InterpSPDisorder N M ×
+        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) × (J → InterpSPState N M × (Fin 2 → ℝ)) =>
+        φ (X_fn p.1.2 (p.2 k)) := by
+      have hp : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
+          (J → InterpSPState N M × (Fin 2 → ℝ)) => (p.1.2, p.2 k) := by fun_prop
+      have hX := hXm.comp hp
+      exact hφ.comp hX
+    exact (hb.comp (by fun_prop)).mul ((hX i).mul (hX j))
+  refine (integral_pi_interpSP_last_split_eq hu hB s t q r v (G := G) hGm).trans
+    (integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun x => ?_)))
+  simp only [G, X_fn, interpSPStateSplit_apply, interpSPField_last_eq]
 
 /-- Swap constraints `k₁ ↔ k₂` on `InterpSPState N M`. -/
 private def interpSPStateSwap {N M : ℕ} (k₁ k₂ : Fin M) :
@@ -1217,7 +1268,6 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
   obtain ⟨δ, hδ, hδt, hδ1⟩ := exists_pos_lt_of_mem_Ioo ht
   let V_set := Ioo δ (1 - δ)
   have htV : t ∈ V_set := ⟨hδt, by linarith⟩
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have hs_sqrt : Real.sqrt s ≤ 1 := Real.sqrt_le_one.2 hs.2
   have hs1_sqrt : Real.sqrt (1 - s) ≤ 1 := Real.sqrt_le_one.2 (by linarith [hs.1])
@@ -1233,7 +1283,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
         |Real.sqrt r| * ∑ i : Fin N, |ω.2.1 i| := by
       rw [Finset.mul_sum]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-      rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul,
+      rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
         abs_of_nonneg (Real.sqrt_nonneg _)]
       have : Real.sqrt (1 - s) * |ω.2.1 i| ≤ 1 * |ω.2.1 i| :=
         mul_le_mul_of_nonneg_right hs1_sqrt (abs_nonneg _)
@@ -1241,7 +1291,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
     have h3 : |((x.1.2 : ℤ) : ℝ) *
         (Real.sqrt (1 - t') * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r)| ≤
         |ω.2.2.1| + |Real.sqrt r| * |ω.2.2.2| := by
-      rw [abs_mul, abs_units_cast_eq_one, one_mul]
+      rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
       refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
       · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
         have ht'_le : Real.sqrt (1 - t') ≤ 1 :=
@@ -1282,7 +1332,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
     have hs1t' : Real.sqrt δ ≤ Real.sqrt (1 - t') := Real.sqrt_le_sqrt (by linarith [ht'.2])
     have hy_bd : |((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t'))| ≤
         |ω.2.2.1| / (2 * Real.sqrt δ) := by
-      rw [abs_div, abs_mul, abs_units_cast_eq_one, one_mul,
+      rw [abs_div, abs_mul, Int.abs_units_cast_eq_one, one_mul,
         abs_of_pos (mul_pos zero_lt_two
           (Real.sqrt_pos.2 (sub_pos.2 (ht'.2.trans_le (by linarith)))))]
       exact div_le_div_of_nonneg_left (abs_nonneg _) (mul_pos zero_lt_two hδ0)
@@ -1303,7 +1353,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
           abs_of_nonneg (by positivity : 0 ≤ 1 / (2 * Real.sqrt (N + 1 : ℕ)))]
         have ht1 : |ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t'| ≤
             |ω.1.1.2 k| / Real.sqrt δ := by
-          rw [abs_div, abs_mul, abs_units_cast_eq_one, mul_one,
+          rw [abs_div, abs_mul, Int.abs_units_cast_eq_one, mul_one,
             abs_of_pos (Real.sqrt_pos.2 (hδ.trans ht'.1))]
           exact div_le_div_of_nonneg_left (abs_nonneg _) hδ0 hst'
         have ht2 : |x.2 k 0 / Real.sqrt (1 - t')| ≤ |x.2 k 0| / Real.sqrt δ := by
@@ -1447,7 +1497,6 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
   set P := interpSPDisorder N M v with hPdef
   obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
   have hB_le : ∀ x, u x ≤ B := fun x => le_of_abs_le (hB x)
-  have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   let q_t := Real.sqrt (1 - t)
   have hqt0 : 0 < q_t := Real.sqrt_pos.2 (sub_pos.2 ht)
   let F_st (x : R → InterpSPState N M) : ℝ := f (fun l => (x l).1)
@@ -1484,7 +1533,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
           linarith
         gcongr
       have hE'_le (x : InterpSPState N M) : |q_t * ((x.1.2 : ℤ) : ℝ)| ≤ q_t := by
-        rw [abs_mul, abs_units_cast_eq_one, mul_one, abs_of_pos hqt0]
+        rw [abs_mul, Int.abs_units_cast_eq_one, mul_one, abs_of_pos hqt0]
       have hd_y (x : InterpSPState N M) (y' : ℝ) (_ : y' ∈ Metric.ball y 1) :
           HasDerivAt (fun y'' => interpSPEnergy u s t q r (mkΩ gaz z' zl y'') x)
             (q_t * ((x.1.2 : ℤ) : ℝ)) y' := by
@@ -1507,17 +1556,17 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
         (t := y) (s := Metric.ball y 1) (Metric.ball_mem_nhds y one_pos)
         (fun y' _ => measurable_interpSPEnergy_slice hu s t q r _)
         (hεm.const_mul q_t) hEb_loc (integrable_const q_t) (fun _ _ x => hE'_le x)
-        hd_y hFm (fun _ => hCf _) hεm (fun _ => (abs_units_cast_eq_one _).le)
+        hd_y hFm (fun _ => hCf _) hεm (fun _ => (Int.abs_units_cast_eq_one _).le)
         (integrable_of_measurable_bound (hεm.const_mul q_t) hE'_le)
       have hbr := replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage
         (μ (mkΩ gaz z' zl y)) F_st hFm (fun _ => hCf _)
         (fun x : InterpSPState N M => ((x.1.2 : ℤ) : ℝ)) hεm
-        (fun _ => (abs_units_cast_eq_one _).le) 1 q_t
-        (fun x => by rw [← sq]; exact units_cast_sq _)
+        (fun _ => (Int.abs_units_cast_eq_one _).le) 1 q_t
+        (fun x => by rw [← sq]; exact Int.units_cast_sq _)
       exact hbr ▸ hbd
     obtain ⟨K₀, hK₀⟩ := exists_abs_replicaPairCombination_le (R := R)
       (U := fun a b : InterpSPState N M => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ))
-      ⟨1, fun a b => by rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]⟩
+      ⟨1, fun a b => by rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]⟩
     have hPAb (y : ℝ) : |2 * q_t * PA y| ≤ 2 * q_t * (|C_f| * K₀) := by
       have := hν y
       rw [abs_mul, abs_of_pos (by positivity)]
@@ -1594,7 +1643,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
     rw [hfun, replicaDiff_const_mul, abs_mul, abs_neg, abs_div,
       abs_of_pos (mul_pos zero_lt_two hqt0)]
     have hb_rd := abs_replicaDiff_le (μ ω) F_st hFm
-      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (abs_units_cast_eq_one _).le)
+      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (Int.abs_units_cast_eq_one _).le)
     calc |ω.2.2.1| / (2 * q_t) * |replicaDiff (μ ω) F_st (fun x => ((x.1.2 : ℤ) : ℝ))|
         ≤ |ω.2.2.1| / (2 * q_t) *
             (|C_f| * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1)) :=
@@ -1609,7 +1658,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
       (measurable_interpSPEnergy hu s t q r)
       (U := fun _ a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ))
       (hU_m.comp measurable_snd)
-      (fun _ a b => by rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one])
+      (fun _ a b => by rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one])
       hFm (fun _ => hCf _)
   simp only [hPdef, interpSPDisorder_def] at hLi hRi ⊢
   rw [integral_prod _ hLi, integral_prod _ hRi, ← integral_const_mul]
@@ -1859,32 +1908,9 @@ private lemma integrable_integral_pi_interpSP_last_split_deriv
     f p.1 (fun j => (σ j).1) * Wt p.2 (σ ℓ) * deriv u (X_fn p.2 (σ ℓ))
   have hμ₀ (ω₀ : Ω) : IsProbabilityMeasure (μ₀ ω₀) :=
     isProbabilityMeasure_tilted_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r ω₀
-  have hXm : Measurable fun p : W × T => X_fn p.1 p.2 := by
-    have hX1 (j : (Fin N ⊕ Unit) ⊕ Unit) : Measurable fun p : W × T => α_sh p.2.1.1 j :=
-      (measurable_of_finite fun σ => α_sh σ j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hd1 : Measurable fun p : W × T => α_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        (hX1 j).mul ((measurable_pi_apply j).comp measurable_fst)
-    have hd2 : Measurable fun p : W × T => α_aux ⬝ᵥ p.2.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-    exact hd1.add hd2
-  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 := by
-    have hW1 (j : (Fin N ⊕ Unit) ⊕ Unit) : Measurable fun p : W × T => W_sh p.2.1.1 j :=
-      (measurable_of_finite fun σ => W_sh σ j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hd1 : Measurable fun p : W × T => W_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        (hW1 j).mul ((measurable_pi_apply j).comp measurable_fst)
-    have hd2 : Measurable fun p : W × T => W_aux ⬝ᵥ p.2.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-    exact hd1.add hd2
+  have hXm : Measurable fun p : W × T => X_fn p.1 p.2 :=
+    measurable_lastConstraintForm _ _
+  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 := measurable_lastConstraintForm _ _
   have hGm_lhs : Measurable fun p : (Ω × W) × (J → T) => G_lhs p.1 p.2 := by
     have hp1 : Measurable fun p : (Ω × W) × (J → T) =>
         ((p.1.1, fun j => (p.2 j).1) : Ω × (J → InterpSPState N M)) :=
@@ -1922,7 +1948,6 @@ private lemma integrable_integral_pi_interpSP_last_split_deriv
     exact measurable_integral_pi_tilted (μ := (interpSPBase N M).prod γ₂) hHm hGm_lhs
   let c1 : ℝ := |Real.sqrt s| / (2 * Real.sqrt (N + 1 : ℕ) * Real.sqrt t)
   let c2 : ℝ := |Real.sqrt s| / (2 * Real.sqrt (N + 1 : ℕ) * Real.sqrt (1 - t))
-  have hc1 : 0 ≤ c1 := by dsimp only [c1]; positivity
   have hc2 : 0 ≤ c2 := by dsimp only [c2]; positivity
   have hw_int : Integrable (fun w : W => |w (Sum.inl (Sum.inr ()))|) γ₁ :=
     (integrable_comp_eval (μ := fun _ : (Fin N ⊕ Unit) ⊕ Unit => gaussianReal 0 1)
@@ -1949,7 +1974,7 @@ private lemma integrable_integral_pi_interpSP_last_split_deriv
       zero_mul, Finset.sum_const_zero, add_zero, zero_add, Finset.univ_unique,
       Finset.sum_singleton, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_mul, abs_mul, abs_div, abs_units_cast_eq_one,
+    · rw [abs_mul, abs_mul, abs_div, Int.abs_units_cast_eq_one,
         abs_of_pos (mul_pos (mul_pos zero_lt_two (Real.sqrt_pos.2 (by positivity)))
           (Real.sqrt_pos.2 ht.1))]
       dsimp only [c1]; exact le_of_eq (by ring)
@@ -2080,32 +2105,9 @@ private lemma integral_interpSPFieldDeriv_mul_deriv_last
   let ν (p : Ω × W) := ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y))
   have hμ₀ (ω₀ : Ω) : IsProbabilityMeasure (μ₀ ω₀) :=
     isProbabilityMeasure_tilted_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r ω₀
-  have hXm : Measurable fun p : W × T => X_fn p.1 p.2 := by
-    have hX1 (j : (Fin N ⊕ Unit) ⊕ Unit) : Measurable fun p : W × T => α_sh p.2.1.1 j :=
-      (measurable_of_finite fun σ => α_sh σ j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hd1 : Measurable fun p : W × T => α_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        (hX1 j).mul ((measurable_pi_apply j).comp measurable_fst)
-    have hd2 : Measurable fun p : W × T => α_aux ⬝ᵥ p.2.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-    exact hd1.add hd2
-  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 := by
-    have hW1 (j : (Fin N ⊕ Unit) ⊕ Unit) : Measurable fun p : W × T => W_sh p.2.1.1 j :=
-      (measurable_of_finite fun σ => W_sh σ j).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hd1 : Measurable fun p : W × T => W_sh p.2.1.1 ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        (hW1 j).mul ((measurable_pi_apply j).comp measurable_fst)
-    have hd2 : Measurable fun p : W × T => W_aux ⬝ᵥ p.2.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun j _ =>
-        measurable_const.mul ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd))
-    exact hd1.add hd2
+  have hXm : Measurable fun p : W × T => X_fn p.1 p.2 :=
+    measurable_lastConstraintForm _ _
+  have hWtm : Measurable fun p : W × T => Wt p.1 p.2 := measurable_lastConstraintForm _ _
   let f_old (_ : Ω) (a : J → InterpSPState N M) : ℝ := f (fun j => (a j).1)
   have hf_old_m : Measurable fun p : Ω × (J → InterpSPState N M) => f_old p.1 p.2 :=
     (measurable_of_finite f).comp (measurable_pi_iff.2 fun j =>
@@ -2213,7 +2215,7 @@ private lemma integral_interpSPFieldDeriv_mul_deriv_last
       (fun p : Ω × W => ∫ σ : J → T, G_off j p σ ∂(Measure.pi fun _ : J => ν p)) (P₀.prod γ₁) :=
     hint_bdd (hGm_off j) (K_b := |C_f| * |D| ^ 2) fun p σ => by
       dsimp only [G_off]
-      rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+      rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
         mul_one, mul_one, sq, mul_assoc]
       exact mul_le_mul ((hCf _).trans (le_abs_self _))
         (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -2224,7 +2226,7 @@ private lemma integral_interpSPFieldDeriv_mul_deriv_last
       (P₀.prod γ₁) :=
     hint_bdd hGm_fresh (K_b := |C_f| * |D| ^ 2) fun p σ => by
       dsimp only [G_fresh]
-      rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+      rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
         mul_one, mul_one, sq, mul_assoc]
       exact mul_le_mul ((hCf _).trans (le_abs_self _))
         (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -2248,20 +2250,7 @@ private lemma integral_interpSPFieldDeriv_mul_deriv_last
       X_fn (Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)))
           (fun _ : Unit => ω.1.2 (Fin.last M)))
         (interpSPStateSplit N M x) = interpSPField s t q ω x (Fin.last M) := by
-    rw [interpSPStateSplit_apply]
-    dsimp only [X_fn, α_sh, α_aux]
-    simp only [interpSPField_def]
-    have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
-        cavityCoef N t x.1 ⬝ᵥ
-          Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
-      simp only [smartPathFieldNoAux_eq, cavityCoef, dotProduct, Fintype.sum_sum_type,
-        Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, Finset.mul_sum]
-      refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (by ring)
-      push_cast; ring
-    rw [hnoaux, sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
-    simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one]
-    ring
+    rw [interpSPStateSplit_apply, interpSPField_last_eq]
   have hWt_split_eq (ω : InterpSPDisorder N (M + 1)) (x : InterpSPState N (M + 1)) :
       Wt (Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)))
           (fun _ : Unit => ω.1.2 (Fin.last M)))
@@ -2397,7 +2386,7 @@ private lemma interpSP_one_step_recovery_last
   have hΦb (i j : Option (Option R)) (ω : InterpSPDisorder N (M + 1))
       (τ : Option (Option R) → InterpSPState N (M + 1)) : |Φ i j ω τ| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [Φ, U]
-    rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+    rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
       one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -2645,7 +2634,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
     have h1 : |ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t - x.2 k 0 / Real.sqrt (1 - t)| ≤
         |ω.1.1.2 k| / Real.sqrt t + |x.2 k 0| / Real.sqrt (1 - t) := by
       refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-      · rw [abs_div, abs_mul, abs_units_cast_eq_one, mul_one,
+      · rw [abs_div, abs_mul, Int.abs_units_cast_eq_one, mul_one,
           abs_of_pos (Real.sqrt_pos.2 ht.1)]
       · rw [abs_div, abs_of_pos (Real.sqrt_pos.2 (sub_pos.2 ht.2))]
     have hd1 := (hu.abs_deriv_le (interpSPField s t q ω x k)).trans (le_abs_self D)
@@ -2664,7 +2653,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
     exact Integrable.of_bound hm.aestronglyMeasurable
       (|ω.2.2.1| / (2 * Real.sqrt (1 - t))) (ae_of_all _ fun x => by
         dsimp only [Y']
-        rw [Real.norm_eq_abs, abs_div, abs_mul, abs_neg, abs_units_cast_eq_one, one_mul,
+        rw [Real.norm_eq_abs, abs_div, abs_mul, abs_neg, Int.abs_units_cast_eq_one, one_mul,
           abs_of_pos (mul_pos zero_lt_two (Real.sqrt_pos.2 (sub_pos.2 ht.2)))])
   have hopt_int {ι : Type uR} [Fintype ι] (r₀ : ι) (g_obs : (ι → InterpSPState N (M + 1)) → ℝ)
       (hgm : Measurable g_obs) (hgb : ∀ σ, |g_obs σ| ≤ |C_f|)
@@ -2844,20 +2833,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
             (fun _ => ω.1.2 (Fin.last M))) (a ℓ) := by
         obtain ⟨x, hx⟩ := e_st.surjective (a ℓ)
         rw [← hx, MeasurableEquiv.symm_apply_apply]
-        simp only [interpSPField_def]
-        have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
-            cavityCoef N t x.1 ⬝ᵥ
-              Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
-          simp only [smartPathFieldNoAux_eq, cavityCoef, dotProduct, Fintype.sum_sum_type,
-            Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, Finset.mul_sum]
-          refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (by ring)
-          push_cast; ring
-        rw [hnoaux, interpSPStateSplit_apply]
-        dsimp only [X_fn, α_sh, α_aux]
-        rw [sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
-        simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_two,
-          Matrix.cons_val_zero, Matrix.cons_val_one]
-        ring
+        rw [interpSPField_last_eq, interpSPStateSplit_apply]
       have hW_eq : S'_k (Fin.last M) ω (e_st.symm (a ℓ)) =
           Wt (Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ => ω.1.1.2 (Fin.last M)))
             (fun _ => ω.1.2 (Fin.last M))) (a ℓ) := by
@@ -2986,7 +2962,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
     rw [hCY_pt, Real.norm_eq_abs, abs_mul, abs_neg, abs_div,
       abs_of_pos (mul_pos zero_lt_two hqt0)]
     have hb_rd := abs_replicaDiff_le (μ ω) F_st hFm
-      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (abs_units_cast_eq_one _).le)
+      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (Int.abs_units_cast_eq_one _).le)
     calc |ω.2.2.1| / (2 * q_t) * |replicaDiff (μ ω) F_st (fun x => ((x.1.2 : ℤ) : ℝ))|
         ≤ |ω.2.2.1| / (2 * q_t) *
             (|C_f| * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1)) :=
@@ -3117,8 +3093,6 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
       deriv u (interpSPField s t q ω b (Fin.last M))
   let U_ls (a b : InterpSPState N (M + 1)) : ℝ :=
     ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ)
-  have hμ_prob (ω : InterpSPDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
-    isProbabilityMeasure_tilted_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r ω
   have h1_m (i j : Option (Option R)) :
       Measurable fun p : InterpSPDisorder N (M + 1) ×
         (Option (Option R) → InterpSPState N (M + 1)) =>
@@ -3145,7 +3119,7 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
       (τ : Option (Option R) → InterpSPState N (M + 1)) :
       |F (fun l => τ (some (some l))) * U_pot ω (τ i) (τ j)| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [F, U_pot]
-    rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+    rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
       one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -3169,7 +3143,7 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
       (τ : Option (Option R) → InterpSPState N (M + 1)) :
       |F (fun l => τ (some (some l))) * U_ls (τ i) (τ j)| ≤ |C_f| := by
     dsimp only [F, U_ls]
-    rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
+    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
     exact (hCf _).trans (le_abs_self _)
   have hE_m := measurable_interpSPEnergy (N := N) (M := M + 1) hu.measurable s t q r
   have h1_out (i j : Option (Option R)) :=
@@ -3285,6 +3259,42 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
         mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right hs_le1 hα0) (by positivity)
     _ = α * (2 * (Fintype.card R : ℝ) ^ 2 * K_pair) * B_err := by ring
 
+/-- The observable `f(σ¹, …) ε_i ε_j` of two extra replicas, before the last constraint is split
+off: a function `ψ` of its absolute value has the average of `ψ |f|`. -/
+private lemma integral_pi_interpSP_last_split_abs_mul_spin_eq
+    {N M : ℕ} {R : Type uR} [Fintype R] {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ}
+    (hB : ∀ x, u x ≤ B) (s t q r : ℝ) (v : ℝ≥0) (f : (R → PerceptronSpin N) → ℝ) (ψ : ℝ → ℝ)
+    (i j : Option (Option R)) :
+    let P₀ := interpSPDisorder N M v
+    let P₁ := interpSPDisorder N (M + 1) v
+    let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
+    let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
+    let μ₀ (ω₀ : InterpSPDisorder N M) :=
+      (interpSPBase N M).tilted (interpSPEnergy u s t q r ω₀)
+    let X_fn (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ) (y : InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
+      Sum.elim (Real.sqrt s • cavityCoef N t y.1.1)
+        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
+      ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
+        Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ y.2
+    ∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
+        ψ |f (fun l => (a (some (some l))).1.1) * (((a i).1.1.2 : ℤ) : ℝ) *
+          (((a j).1.1.2 : ℤ) : ℝ)|
+        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
+        ∂(P₀.prod γ₁) =
+      ∫ ω, ∫ x : R → InterpSPState N (M + 1), ψ |f (fun l => (x l).1)|
+        ∂(Measure.pi fun _ => (interpSPBase N (M + 1)).tilted (interpSPEnergy u s t q r ω))
+        ∂P₁ := by
+  intro P₀ P₁ γ₁ γ₂ μ₀ X_fn
+  simp only [abs_mul, Int.abs_units_cast_eq_one, mul_one]
+  refine (integral_pi_interpSP_last_split_spinOnly_eq hu hB s t q r v
+    fun σ : Option (Option R) → PerceptronSpin N => ψ |f fun l => σ (some (some l))|).trans
+    (integral_congr_ae (ae_of_all _ fun ω => ?_))
+  have := isProbabilityMeasure_tilted_interpSPEnergy hu hB s t q r ω
+  exact integral_pi_comp_injective _ ((Option.some_injective _).comp (Option.some_injective _))
+    (fun x : R → InterpSPState N (M + 1) => ψ |f fun l => (x l).1|)
+    ((measurable_of_finite fun σ : R → PerceptronSpin N => ψ |f σ|).comp
+      (by fun_prop)).aestronglyMeasurable
+
 /-- **`(1, ∞)` derivative bound for `t ↦ ν_{t, s}(f)` (`v = (s * α * r̂).toNNReal`).** -/
 private lemma exists_hasDerivAt_interpSP_abs_le_first_moment
     (R : Type uR) [Fintype R] [LinearOrder R] (D : ℝ) :
@@ -3315,45 +3325,11 @@ private lemma exists_hasDerivAt_interpSP_abs_le_first_moment
   refine ⟨2 * (Fintype.card R : ℝ) ^ 2 * K₂, by positivity, ?_⟩
   intro N M s t q hs ht hq r u hd hb f α rhat v P μ
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
-  have hμ (ω : InterpSPDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
-    isProbabilityMeasure_tilted_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r ω
-  let e₂ : R → Option (Option R) := fun l => some (some l)
-  have he₂ : Function.Injective e₂ := (Option.some_injective _).comp (Option.some_injective _)
   let I₁ : ℝ := ∫ ω, ∫ x : R → InterpSPState N (M + 1), |f (fun l => (x l).1)|
     ∂(Measure.pi fun _ : R => μ ω) ∂P
   have hI₁0 : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   let B_err : ℝ := (2 + 1 / (N + 1)) * I₁
   have hB0 : 0 ≤ B_err := mul_nonneg (by positivity) hI₁0
-  let P₀ := interpSPDisorder N M v
-  let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
-  let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
-  let μ₀ (ω₀ : InterpSPDisorder N M) :=
-    (interpSPBase N M).tilted (interpSPEnergy u s t q r ω₀)
-  let X_fn (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ) (y : InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-    Sum.elim (Real.sqrt s • cavityCoef N t y.1.1)
-      (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
-    ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-      Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ y.2
-  have hX_split (ω : InterpSPDisorder N (M + 1)) (x : InterpSPState N (M + 1)) :
-      X_fn (Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ => ω.1.1.2 (Fin.last M)))
-        (fun _ => ω.1.2 (Fin.last M))) (interpSPStateSplit N M x) =
-      interpSPField s t q ω x (Fin.last M) := by
-    rw [interpSPStateSplit_apply]
-    simp only [interpSPField_def]
-    have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
-        cavityCoef N t x.1 ⬝ᵥ
-          Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
-      simp only [smartPathFieldNoAux_eq, cavityCoef, dotProduct, Fintype.sum_sum_type,
-        Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, Finset.mul_sum]
-      refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (by ring)
-      push_cast; ring
-    rw [hnoaux]
-    dsimp only [X_fn]
-    rw [sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
-    simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one]
-    ring
   have hterm (i j : Option (Option R)) (hij : i ≠ j) :
       |(∫ ω, ∫ τ : Option (Option R) → InterpSPState N (M + 1),
           (f (fun l => (τ (some (some l))).1) *
@@ -3365,150 +3341,27 @@ private lemma exists_hasDerivAt_interpSP_abs_le_first_moment
           f (fun l => (τ (some (some l))).1) *
             (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)
         ∂(Measure.pi fun _ : Option (Option R) => μ ω) ∂P)| ≤ K₂ * B_err := by
-    let g_ij (_ : InterpSPDisorder N M) (a : Option (Option R) → InterpSPState N M) : ℝ :=
-      f (fun l => (a (some (some l))).1) * (((a i).1.2 : ℤ) : ℝ) * (((a j).1.2 : ℤ) : ℝ)
-    have hg_m : Measurable fun p : InterpSPDisorder N M ×
-        (Option (Option R) → InterpSPState N M) => g_ij p.1 p.2 := by
-      have hf2 : Measurable fun p : InterpSPDisorder N M ×
-          (Option (Option R) → InterpSPState N M) =>
-          f (fun l => (p.2 (some (some l))).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun l =>
-          measurable_fst.comp ((measurable_pi_apply (some (some l))).comp measurable_snd))
-      have hε (k : Option (Option R)) :
-          Measurable fun p : InterpSPDisorder N M × (Option (Option R) → InterpSPState N M) =>
-            (((p.2 k).1.2 : ℤ) : ℝ) :=
-        measurable_units_cast.comp
-          (measurable_snd.comp (measurable_fst.comp ((measurable_pi_apply k).comp measurable_snd)))
-      exact ((hf2.mul (hε i)).mul (hε j) : _)
-    have hg_b (ω₀ : InterpSPDisorder N M) (a : Option (Option R) → InterpSPState N M) :
-        |g_ij ω₀ a| ≤ |C_f| := by
-      dsimp only [g_ij]
-      rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      exact (hCf _).trans (le_abs_self _)
-    have hb235 := hK₂ N P₀ (interpSPBase N M)
+    let b (σ : Option (Option R) → PerceptronSpin N) : ℝ :=
+      f (fun l => σ (some (some l))) * (((σ i).2 : ℤ) : ℝ) * (((σ j).2 : ℤ) : ℝ)
+    obtain ⟨C, hC⟩ := exists_abs_le_of_finite b
+    have hbm : Measurable fun p : InterpSPDisorder N M ×
+        (Option (Option R) → InterpSPState N M) => b fun k => (p.2 k).1 :=
+      (measurable_of_finite b).comp (by fun_prop : Measurable fun (p : InterpSPDisorder N M ×
+        (Option (Option R) → InterpSPState N M)) (k : Option (Option R)) => (p.2 k).1)
+    have hb235 := hK₂ N (interpSPDisorder N M v) (interpSPBase N M)
       (measurable_interpSPEnergy hu.measurable s t q r)
       (integrable_exp_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r)
-      Prod.fst measurable_fst hij hs ⟨ht.1.le, ht.2.le⟩ hq hd hb hg_m hg_b
+      Prod.fst measurable_fst hij hs ⟨ht.1.le, ht.2.le⟩ hq hd hb
+      (f := fun _ a => b fun k => (a k).1) hbm (M_f := C) (fun _ a => hC fun k => (a k).1)
     dsimp only at hb235
-    -- Transport the three split integrals in `hb235` to `P` via
-    -- `integral_pi_interpSP_last_split_eq`!
-    have hXm : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-        (InterpSPState N M × (Fin 2 → ℝ)) => X_fn p.1 p.2 := by
-      have hX1 (idx : (Fin N ⊕ Unit) ⊕ Unit) :
-          Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-            (InterpSPState N M × (Fin 2 → ℝ)) =>
-            (Sum.elim (Real.sqrt s • cavityCoef N t p.2.1.1)
-              (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx :=
-        (measurable_of_finite fun σ =>
-          (Sum.elim (Real.sqrt s • cavityCoef N t σ)
-            (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx).comp
-          (measurable_fst.comp (measurable_fst.comp measurable_snd))
-      have hd1 : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-          (InterpSPState N M × (Fin 2 → ℝ)) =>
-          Sum.elim (Real.sqrt s • cavityCoef N t p.2.1.1)
-            (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.1 := by
-        simp only [dotProduct]
-        exact Finset.measurable_sum _ fun idx _ =>
-          (hX1 idx).mul ((measurable_pi_apply idx).comp measurable_fst)
-      have hd2 : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-          (InterpSPState N M × (Fin 2 → ℝ)) =>
-          ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-            Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ p.2.2 := by
-        simp only [dotProduct]
-        exact Finset.measurable_sum _ fun idx _ =>
-          measurable_const.mul ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_snd))
-      exact hd1.add hd2
-    have htr1 : (∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
-        g_ij p.1 (fun l => (a l).1) * (deriv u (X_fn p.2 (a i)) * deriv u (X_fn p.2 (a j)))
-        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-        ∂(P₀.prod γ₁)) =
-      ∫ ω, ∫ τ : Option (Option R) → InterpSPState N (M + 1),
-        (f (fun l => (τ (some (some l))).1) *
-          (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)) *
-        (deriv u (interpSPField s t q ω (τ i) (Fin.last M)) *
-          deriv u (interpSPField s t q ω (τ j) (Fin.last M)))
-        ∂(Measure.pi fun _ => μ ω) ∂P := by
-      let G₁ (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-          (a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-        g_ij p.1 (fun l => (a l).1) * (deriv u (X_fn p.2 (a i)) * deriv u (X_fn p.2 (a j)))
-      have hgm1 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => G₁ p.1 p.2 := by
-        have hg_p : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-            (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) =>
-            (p.1.1, fun l => (p.2 l).1) :=
-          (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun l =>
-            measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))
-        have hfl (k : Option (Option R)) :
-            Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-              (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) =>
-              deriv u (X_fn p.1.2 (p.2 k)) := by
-          have hpk : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-              (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => (p.1.2, p.2 k) :=
-            (measurable_snd.comp measurable_fst).prodMk
-              ((measurable_pi_apply k).comp measurable_snd)
-          have hxf := hXm.comp hpk
-          exact (measurable_deriv u).comp hxf
-        exact (hg_m.comp hg_p).mul ((hfl i).mul (hfl j))
-      have heq1 := integral_pi_interpSP_last_split_eq hu.measurable (fun x => hu.le x)
-        s t q r v (G := G₁) hgm1
-      refine heq1.trans
-        (integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun τ => ?_)))
-      dsimp only [G₁, g_ij]
-      rw [hX_split ω (τ i), hX_split ω (τ j)]
-      simp [interpSPStateSplit_apply]
-    let G₂ (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-        (a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-      g_ij p.1 (fun l => (a l).1)
-    have hgm2 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => G₂ p.1 p.2 := by
-      have hg_p : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) =>
-          (p.1.1, fun l => (p.2 l).1) :=
-        (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun l =>
-          measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))
-      exact hg_m.comp hg_p
-    have htr2 : (∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
-        g_ij p.1 (fun l => (a l).1)
-        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-        ∂(P₀.prod γ₁)) =
-      ∫ ω, ∫ τ : Option (Option R) → InterpSPState N (M + 1),
-        f (fun l => (τ (some (some l))).1) *
-          (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)
-        ∂(Measure.pi fun _ => μ ω) ∂P := by
-      have heq2 := integral_pi_interpSP_last_split_eq hu.measurable (fun x => hu.le x)
-        s t q r v (G := G₂) hgm2
-      refine heq2.trans
-        (integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun _ => ?_)))
-      simp [G₂, g_ij, interpSPStateSplit_apply]
-    have htr3 : (∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
-        |g_ij p.1 (fun l => (a l).1)|
-        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-        ∂(P₀.prod γ₁)) = I₁ := by
-      let G₃ (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-          (a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-        |g_ij p.1 (fun l => (a l).1)|
-      have hgm3 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => G₃ p.1 p.2 :=
-        continuous_abs.measurable.comp hgm2
-      have heq3 := integral_pi_interpSP_last_split_eq hu.measurable (fun x => hu.le x)
-        s t q r v (G := G₃) hgm3
-      refine heq3.trans (integral_congr_ae (ae_of_all _ fun ω => ?_))
-      have hpt (τ : Option (Option R) → InterpSPState N (M + 1)) :
-          G₃ ((((Fin.init ω.1.1.1, Fin.init ω.1.1.2), Fin.init ω.1.2), ω.2),
-            Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ => ω.1.1.2 (Fin.last M)))
-              (fun _ => ω.1.2 (Fin.last M)))
-            (fun l => interpSPStateSplit N M (τ l)) =
-          |f (fun l => (τ (e₂ l)).1)| := by
-        dsimp only [G₃, g_ij]
-        simp only [interpSPStateSplit_apply]
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      simp_rw [hpt]
-      have hfm : Measurable fun x : R → InterpSPState N (M + 1) => |f (fun l => (x l).1)| :=
-        ((measurable_of_finite f).comp (measurable_pi_iff.2 fun l =>
-          measurable_fst.comp (measurable_pi_apply l))).norm
-      exact integral_pi_comp_injective (μ ω) he₂
-        (fun x => |f (fun l => (x l).1)|) hfm.aestronglyMeasurable
-    rw [htr1, htr2, htr3] at hb235
+    have h1 := integral_pi_interpSP_last_split_spin_mul_field_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v b (measurable_deriv u) i j
+    have h2 := integral_pi_interpSP_last_split_spinOnly_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v b
+    have h3 := integral_pi_interpSP_last_split_abs_mul_spin_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v f id i j
+    simp only [id] at h3
+    rw [h1, h2, h3] at hb235
     exact hb235
   obtain ⟨d', hd', hbd⟩ :=
     exists_hasDerivAt_interpSP_abs_le_of_pair_bound hs ht q r hd hb f hB0 hK₂0 hterm
@@ -3555,85 +3408,14 @@ theorem exists_hasDerivAt_interpSP_abs_le_holder
   refine ⟨2 * (Fintype.card R : ℝ) ^ 2 * K₂, by positivity, ?_⟩
   intro N M s t q hs ht hq r u hd hb f p₁ p₂ hp α d_spin rhat v P μ
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
-  have hμ (ω : InterpSPDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
-    isProbabilityMeasure_tilted_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r ω
-  let e₂ : R → Option (Option R) := fun l => some (some l)
-  have he₂ : Function.Injective e₂ := (Option.some_injective _).comp (Option.some_injective _)
   let A₀ : ℝ := ∫ ω, ∫ x : R → InterpSPState N (M + 1),
     |f (fun l => (x l).1)| ^ p₁ ∂(Measure.pi fun _ : R => μ ω) ∂P
   let B₀ : ℝ := ∫ ω, ∫ a : Fin 2 → InterpSPState N (M + 1),
     d_spin (a 0).1 (a 1).1 ^ p₂ ∂(Measure.pi fun _ : Fin 2 => μ ω) ∂P
   let I₁ : ℝ := ∫ ω, ∫ x : R → InterpSPState N (M + 1),
     |f (fun l => (x l).1)| ∂(Measure.pi fun _ : R => μ ω) ∂P
-  have hA₀0 : 0 ≤ A₀ :=
-    integral_nonneg fun _ => integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
-  have hB₀0 : 0 ≤ B₀ :=
-    integral_nonneg fun _ => integral_nonneg fun _ => Real.rpow_nonneg (abs_nonneg _) _
-  have hI₁0 : 0 ≤ I₁ := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
   let B_err : ℝ := A₀ ^ (1 / p₁) * B₀ ^ (1 / p₂) + 1 / (N + 1) * I₁
   have hB0 : 0 ≤ B_err := by positivity
-  let P₀ := interpSPDisorder N M v
-  let γ₁ := Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => gaussianReal 0 1
-  let γ₂ := Measure.pi fun _ : Fin 2 => gaussianReal 0 1
-  let μ₀ (ω₀ : InterpSPDisorder N M) :=
-    (interpSPBase N M).tilted (interpSPEnergy u s t q r ω₀)
-  let X_fn (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ) (y : InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-    Sum.elim (Real.sqrt s • cavityCoef N t y.1.1)
-      (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
-    ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-      Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ y.2
-  have hX_split (ω : InterpSPDisorder N (M + 1)) (x : InterpSPState N (M + 1)) :
-      X_fn (Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ => ω.1.1.2 (Fin.last M)))
-        (fun _ => ω.1.2 (Fin.last M))) (interpSPStateSplit N M x) =
-      interpSPField s t q ω x (Fin.last M) := by
-    rw [interpSPStateSplit_apply]
-    simp only [interpSPField_def]
-    have hnoaux : smartPathFieldNoAux t (ω.1.1, ω.2.2.1) (x.1, 0) (Fin.last M) =
-        cavityCoef N t x.1 ⬝ᵥ
-          Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ : Unit => ω.1.1.2 (Fin.last M)) := by
-      simp only [smartPathFieldNoAux_eq, cavityCoef, dotProduct, Fintype.sum_sum_type,
-        Sum.elim_inl, Sum.elim_inr, Finset.univ_unique, Finset.sum_singleton, Finset.mul_sum]
-      refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun i _ => ?_) (by ring)
-      push_cast; ring
-    rw [hnoaux]
-    dsimp only [X_fn]
-    rw [sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul]
-    simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton, Fin.sum_univ_two,
-      Matrix.cons_val_zero, Matrix.cons_val_one]
-    ring
-  have hXm : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-      (InterpSPState N M × (Fin 2 → ℝ)) => X_fn p.1 p.2 := by
-    have hX1 (idx : (Fin N ⊕ Unit) ⊕ Unit) :
-        Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-          (InterpSPState N M × (Fin 2 → ℝ)) =>
-          (Sum.elim (Real.sqrt s • cavityCoef N t p.2.1.1)
-            (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx :=
-      (measurable_of_finite fun σ =>
-        (Sum.elim (Real.sqrt s • cavityCoef N t σ)
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx).comp
-        (measurable_fst.comp (measurable_fst.comp measurable_snd))
-    have hd1 : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-        (InterpSPState N M × (Fin 2 → ℝ)) =>
-        Sum.elim (Real.sqrt s • cavityCoef N t p.2.1.1)
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.1 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun idx _ =>
-        (hX1 idx).mul ((measurable_pi_apply idx).comp measurable_fst)
-    have hd2 : Measurable fun p : (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) ×
-        (InterpSPState N M × (Fin 2 → ℝ)) =>
-        ![Real.sqrt s * Real.sqrt ((1 - t) / (N + 1)),
-          Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ p.2.2 := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun idx _ =>
-        measurable_const.mul ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_snd))
-    exact hd1.add hd2
-  have htr_B₀ : (∫ p, ∫ a : Fin 2 → InterpSPState N M × (Fin 2 → ℝ),
-      d_spin (a 0).1.1 (a 1).1.1 ^ p₂
-      ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-      ∂(P₀.prod γ₁)) = B₀ :=
-    integral_pi_interpSP_last_split_spinOnly_eq hu.measurable (fun x => hu.le x)
-      s t q r v (fun s_pair : Fin 2 → PerceptronSpin N => d_spin (s_pair 0) (s_pair 1) ^ p₂)
   have hterm (i j : Option (Option R)) (hij : i ≠ j) :
       |(∫ ω, ∫ τ : Option (Option R) → InterpSPState N (M + 1),
           (f (fun l => (τ (some (some l))).1) *
@@ -3645,152 +3427,32 @@ theorem exists_hasDerivAt_interpSP_abs_le_holder
           f (fun l => (τ (some (some l))).1) *
             (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)
         ∂(Measure.pi fun _ : Option (Option R) => μ ω) ∂P)| ≤ K₂ * B_err := by
-    let g_ij (_ : InterpSPDisorder N M) (a : Option (Option R) → InterpSPState N M) : ℝ :=
-      f (fun l => (a (some (some l))).1) * (((a i).1.2 : ℤ) : ℝ) * (((a j).1.2 : ℤ) : ℝ)
-    have hg_m : Measurable fun p : InterpSPDisorder N M ×
-        (Option (Option R) → InterpSPState N M) => g_ij p.1 p.2 := by
-      have hf2 : Measurable fun p : InterpSPDisorder N M ×
-          (Option (Option R) → InterpSPState N M) =>
-          f (fun l => (p.2 (some (some l))).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun l =>
-          measurable_fst.comp ((measurable_pi_apply (some (some l))).comp measurable_snd))
-      have hε (k : Option (Option R)) :
-          Measurable fun p : InterpSPDisorder N M × (Option (Option R) → InterpSPState N M) =>
-            (((p.2 k).1.2 : ℤ) : ℝ) :=
-        measurable_units_cast.comp
-          (measurable_snd.comp (measurable_fst.comp ((measurable_pi_apply k).comp measurable_snd)))
-      exact ((hf2.mul (hε i)).mul (hε j) : _)
-    have hg_b (ω₀ : InterpSPDisorder N M) (a : Option (Option R) → InterpSPState N M) :
-        |g_ij ω₀ a| ≤ |C_f| := by
-      dsimp only [g_ij]
-      rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      exact (hCf _).trans (le_abs_self _)
-    have hb235 := hK₂ N P₀ (interpSPBase N M)
+    let b (σ : Option (Option R) → PerceptronSpin N) : ℝ :=
+      f (fun l => σ (some (some l))) * (((σ i).2 : ℤ) : ℝ) * (((σ j).2 : ℤ) : ℝ)
+    obtain ⟨C, hC⟩ := exists_abs_le_of_finite b
+    have hbm : Measurable fun p : InterpSPDisorder N M ×
+        (Option (Option R) → InterpSPState N M) => b fun k => (p.2 k).1 :=
+      (measurable_of_finite b).comp (by fun_prop : Measurable fun (p : InterpSPDisorder N M ×
+        (Option (Option R) → InterpSPState N M)) (k : Option (Option R)) => (p.2 k).1)
+    have hb235 := hK₂ N (interpSPDisorder N M v) (interpSPBase N M)
       (measurable_interpSPEnergy hu.measurable s t q r)
       (integrable_exp_interpSPEnergy hu.measurable (fun x => hu.le x) s t q r)
-      Prod.fst measurable_fst hij hs ⟨ht.1.le, ht.2.le⟩ hq hd hb hg_m hg_b hp
+      Prod.fst measurable_fst hij hs ⟨ht.1.le, ht.2.le⟩ hq hd hb
+      (f := fun _ a => b fun k => (a k).1) hbm (M_f := C) (fun _ a => hC fun k => (a k).1) hp
     dsimp only at hb235
-    have htr1 : (∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
-        g_ij p.1 (fun l => (a l).1) * (deriv u (X_fn p.2 (a i)) * deriv u (X_fn p.2 (a j)))
-        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-        ∂(P₀.prod γ₁)) =
-      ∫ ω, ∫ τ : Option (Option R) → InterpSPState N (M + 1),
-        (f (fun l => (τ (some (some l))).1) *
-          (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)) *
-        (deriv u (interpSPField s t q ω (τ i) (Fin.last M)) *
-          deriv u (interpSPField s t q ω (τ j) (Fin.last M)))
-        ∂(Measure.pi fun _ => μ ω) ∂P := by
-      let G₁ (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-          (a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-        g_ij p.1 (fun l => (a l).1) * (deriv u (X_fn p.2 (a i)) * deriv u (X_fn p.2 (a j)))
-      have hgm1 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => G₁ p.1 p.2 := by
-        have hg_p : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-            (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) =>
-            (p.1.1, fun l => (p.2 l).1) :=
-          (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun l =>
-            measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))
-        have hfl (k : Option (Option R)) :
-            Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-              (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) =>
-              deriv u (X_fn p.1.2 (p.2 k)) := by
-          have hpk : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-              (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => (p.1.2, p.2 k) :=
-            (measurable_snd.comp measurable_fst).prodMk
-              ((measurable_pi_apply k).comp measurable_snd)
-          have hxf := hXm.comp hpk
-          exact (measurable_deriv u).comp hxf
-        exact (hg_m.comp hg_p).mul ((hfl i).mul (hfl j))
-      have heq1 := integral_pi_interpSP_last_split_eq hu.measurable (fun x => hu.le x)
-        s t q r v (G := G₁) hgm1
-      refine heq1.trans
-        (integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae (ae_of_all _ fun τ => ?_)))
-      dsimp only [G₁, g_ij]
-      rw [hX_split ω (τ i), hX_split ω (τ j)]
-      simp [interpSPStateSplit_apply]
-    let G₂ (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-        (a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-      g_ij p.1 (fun l => (a l).1)
-    have hgm2 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => G₂ p.1 p.2 := by
-      have hg_p : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) =>
-          (p.1.1, fun l => (p.2 l).1) :=
-        (measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun l =>
-          measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))
-      exact hg_m.comp hg_p
-    have htr2 : (∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
-        g_ij p.1 (fun l => (a l).1)
-        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-        ∂(P₀.prod γ₁)) =
-      ∫ ω, ∫ τ : Option (Option R) → InterpSPState N (M + 1),
-        f (fun l => (τ (some (some l))).1) *
-          (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)
-        ∂(Measure.pi fun _ => μ ω) ∂P := by
-      have heq2 := integral_pi_interpSP_last_split_eq hu.measurable (fun x => hu.le x)
-        s t q r v (G := G₂) hgm2
-      refine heq2.trans
-        (integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae (ae_of_all _ fun _ => ?_)))
-      simp [G₂, g_ij, interpSPStateSplit_apply]
-    let G₃ (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-        (a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-      |g_ij p.1 (fun l => (a l).1)|
-    have hgm3 : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => G₃ p.1 p.2 := by
-      simpa only [G₃, Real.norm_eq_abs] using hgm2.norm
-    have htr3 : (∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
-        |g_ij p.1 (fun l => (a l).1)|
-        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-        ∂(P₀.prod γ₁)) = I₁ := by
-      have heq3 := integral_pi_interpSP_last_split_eq hu.measurable (fun x => hu.le x)
-        s t q r v (G := G₃) hgm3
-      refine heq3.trans (integral_congr_ae (ae_of_all _ fun ω => ?_))
-      have hpt (τ : Option (Option R) → InterpSPState N (M + 1)) :
-          G₃ ((((Fin.init ω.1.1.1, Fin.init ω.1.1.2), Fin.init ω.1.2), ω.2),
-            Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ => ω.1.1.2 (Fin.last M)))
-              (fun _ => ω.1.2 (Fin.last M)))
-            (fun l => interpSPStateSplit N M (τ l)) =
-          |f (fun l => (τ (e₂ l)).1)| := by
-        dsimp only [G₃, g_ij]; simp only [interpSPStateSplit_apply]
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      simp_rw [hpt]
-      have hfm : Measurable fun x : R → InterpSPState N (M + 1) => |f (fun l => (x l).1)| :=
-        ((measurable_of_finite f).comp (measurable_pi_iff.2 fun l =>
-          measurable_fst.comp (measurable_pi_apply l))).norm
-      exact integral_pi_comp_injective (μ ω) he₂
-        (fun x => |f (fun l => (x l).1)|) hfm.aestronglyMeasurable
-    have htr_A₀ : (∫ p, ∫ a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ),
-        |g_ij p.1 (fun l => (a l).1)| ^ p₁
-        ∂(Measure.pi fun _ => ((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y)))
-        ∂(P₀.prod γ₁)) = A₀ := by
-      let G₄ (p : InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-          (a : Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) : ℝ :=
-        |g_ij p.1 (fun l => (a l).1)| ^ p₁
-      have hgm_a : Measurable fun p : (InterpSPDisorder N M × (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Option (Option R) → InterpSPState N M × (Fin 2 → ℝ)) => G₄ p.1 p.2 :=
-        hgm3.pow_const p₁
-      have heq4 := integral_pi_interpSP_last_split_eq hu.measurable (fun x => hu.le x)
-        s t q r v (G := G₄) hgm_a
-      refine heq4.trans (integral_congr_ae (ae_of_all _ fun ω => ?_))
-      have hpt (τ : Option (Option R) → InterpSPState N (M + 1)) :
-          G₄ ((((Fin.init ω.1.1.1, Fin.init ω.1.1.2), Fin.init ω.1.2), ω.2),
-            Sum.elim (Sum.elim (ω.1.1.1 (Fin.last M)) (fun _ => ω.1.1.2 (Fin.last M)))
-              (fun _ => ω.1.2 (Fin.last M)))
-            (fun l => interpSPStateSplit N M (τ l)) =
-          |f (fun l => (τ (e₂ l)).1)| ^ p₁ := by
-        dsimp only [G₄, g_ij]; simp only [interpSPStateSplit_apply]
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      simp_rw [hpt]
-      have hfm : Measurable fun x : R → InterpSPState N (M + 1) =>
-          |f (fun l => (x l).1)| ^ p₁ := by
-        have habs : Measurable fun x : R → InterpSPState N (M + 1) => |f (fun l => (x l).1)| :=
-          continuous_abs.measurable.comp
-            ((measurable_of_finite f).comp (measurable_pi_iff.2 fun l =>
-              measurable_fst.comp (measurable_pi_apply l)))
-        exact habs.pow_const p₁
-      exact integral_pi_comp_injective (μ ω) he₂
-        (fun x => |f (fun l => (x l).1)| ^ p₁) hfm.aestronglyMeasurable
-    rw [htr1, htr2, htr3, htr_A₀, htr_B₀] at hb235
+    have h1 := integral_pi_interpSP_last_split_spin_mul_field_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v b (measurable_deriv u) i j
+    have h2 := integral_pi_interpSP_last_split_spinOnly_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v b
+    have h3 := integral_pi_interpSP_last_split_abs_mul_spin_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v f id i j
+    have h4 := integral_pi_interpSP_last_split_abs_mul_spin_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v f (· ^ p₁) i j
+    have h5 := integral_pi_interpSP_last_split_spinOnly_eq (M := M) hu.measurable
+      (fun x => hu.le x) s t q r v
+      fun σ : Fin 2 → PerceptronSpin N => d_spin (σ 0) (σ 1) ^ p₂
+    simp only [id] at h3
+    rw [h1, h2, h3, h4, h5] at hb235
     exact hb235
   obtain ⟨d', hd', hbd⟩ :=
     exists_hasDerivAt_interpSP_abs_le_of_pair_bound hs ht q r hd hb f hB0 hK₂0 hterm
@@ -4160,7 +3822,7 @@ theorem integral_interpolating_overlap_sub_sq_le (D : ℝ) :
   have h_eps_sub (a : Fin 2 → PerceptronSpin N) :
       |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| ≤ 2 := by
     have h1 : |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)| = 1 := by
-      rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]
+      rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
     have h2 := abs_sub ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) q
     rw [h1, abs_of_nonneg hq_mem.1] at h2
     linarith [hq_mem.2]
@@ -4216,7 +3878,6 @@ theorem integral_interpolating_overlap_sub_sq_le (D : ℝ) :
       (f_sp (fun l => (x l).1)) ^ 2
       ∂(Measure.pi fun _ : Fin 2 =>
         (interpSPBase N (M + 1)).tilted (interpSPEnergy u s t q r ω)) ∂P_sp
-    have hAt0 : 0 ≤ A_t := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
     have hAt_le_4Bt : A_t ≤ 4 * B_t := by
       have hm := integral_interpSP_mono (N := N) (M := M + 1) hu.measurable (fun x => hu.le x)
         s t q r v (G₁ := fun a => (f_sp a) ^ 2)

@@ -184,7 +184,6 @@ theorem exists_shcherbinaTirozzi_rsEquations_subseq_limit
   have ha_bounds : ∀ k, 2 * κ₀ ≤ a_k k ∧ a_k k ≤ U := fun k => by
     obtain ⟨-, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2
       (hα_nonneg k) (q k) (Real.sqrt (ρ k - q k))
-    have hrr' : rBar_k k ≤ r_k k := hrr
     have hdiff := (hbd k).2.2.2
     refine ⟨?_, ?_⟩
     · dsimp only [a_k]; linarith [(hκ_bd k).1]

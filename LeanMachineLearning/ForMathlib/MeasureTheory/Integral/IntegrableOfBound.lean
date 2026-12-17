@@ -226,7 +226,6 @@ theorem continuous_integral_comp_add_smul_of_norm_le_pow {Ω 𝕜 E F : Type*} [
   have hC0 : 0 ≤ C := by simpa using (norm_nonneg (f 0)).trans (hC 0)
   refine continuous_iff_continuousAt.2 fun p => ?_
   set A := ‖p‖ + 1
-  have hA0 : 0 ≤ A := by positivity
   have hdom : Integrable (fun z => C * (1 + A * (1 + ‖X z‖)) ^ k) μ := by
     have hW : MemLp (fun z => 1 + A * (1 + ‖X z‖)) k μ :=
       (memLp_const 1).add (((memLp_const 1).add hX.norm).const_mul A)

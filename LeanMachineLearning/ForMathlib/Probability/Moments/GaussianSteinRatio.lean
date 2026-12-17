@@ -54,7 +54,6 @@ theorem integral_smul_comp_smul_eq_integral_fderiv {Ω E E' V : Type*} {mΩ : Me
     ∫ ω, W ω • (H (Z (Y ω)) • F (X ω)) ∂P =
       (∫ ω, H (Z (Y ω)) • fderiv ℝ F (X ω) (∫ ω', W ω' • X ω' ∂P) ∂P) +
         ∫ ω, (H' (Z (Y ω)) * fderiv ℝ Z (Y ω) (∫ ω', W ω' • Y ω' ∂P)) • F (X ω) ∂P := by
-  have hP := hWXY.isProbabilityMeasure
   have hXY : HasGaussianLaw (fun ω => (X ω, Y ω)) P := hWXY.snd
   have hXG : HasGaussianLaw X P := hXY.fst
   have hYG : HasGaussianLaw Y P := hXY.snd
@@ -173,7 +172,6 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
         ∫ ω, F (fun l => X l ω) * fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1) *
           H' (Z fun k => Y k ω) ∂P := by
   have := Fintype.ofFinite κ₁
-  have hP := hWXY.isProbabilityMeasure
   set R : (κ₁ ⊕ κ₂ ⊕ κ₃ → ℝ) →L[ℝ] ℝ × (κ₂ → ℝ) × (κ₃ → ℝ) :=
     (ContinuousLinearMap.proj (Sum.inl i)).prod
       ((ContinuousLinearMap.pi fun l => ContinuousLinearMap.proj (Sum.inr (Sum.inl l))).prod
@@ -202,7 +200,6 @@ theorem integral_mul_mul_comp_eq_sum {W : κ₁ → Ω → ℝ} {X : κ₂ → �
     (integrable_comp_of_exp_growth hXG (measurable_fderiv_apply_const ℝ F _)
       (hFg' l)).mul_bdd (c := M) hHZm (ae_of_all _ fun ω => by
         rw [Real.norm_eq_abs]; exact hHb _ (hZs _))
-  have hM' : 0 ≤ M' := (abs_nonneg _).trans (hH'b _ (hZs 0))
   have hi2 : ∀ m, Integrable (fun ω => F (fun l => X l ω) *
       fderiv ℝ Z (fun k => Y k ω) (Pi.single m 1) * H' (Z fun k => Y k ω)) P := fun m => by
     set rX : ℝ := |c| * Fintype.card κ₂ with hrX
@@ -355,8 +352,6 @@ theorem integral_mul_div_pow_mul_comp_log_eq_sum
     rw [pow_succ, mul_inv]
     simp only [Function.comp_apply]
     ring
-  have hCF : 0 ≤ CF := (abs_nonneg _).trans (hFb 0)
-  have hCG : 0 ≤ CG := (abs_nonneg _).trans (hGb _ (hmem _ ⟨hZb 0, hZu 0⟩))
   have h := integral_mul_mul_comp_eq_sum hWXY hW hF (C := CF) (c := 0)
     (fun x => by simpa using hFb x) (D := DF) (d := fun _ => 0)
     (fun l x => by simpa using hFd l x) hZ (DZ := DZ) (dZ := fun _ => 0)

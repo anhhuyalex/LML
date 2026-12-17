@@ -211,7 +211,6 @@ theorem integral_interpolating_overlap_mul_eq_last_site {N M : ℕ}
             (((hz1.const_mul _).add (measurable_snd.const_mul _)).const_mul _)))
       exact (hj.stronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)).measurable
     exact hm1.add hm2
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hint (i : Fin (N + 1)) :
       Integrable (fun ω : Ω => ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, Θ i (τ 0) (τ 1)
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E_eff ω))) P := by
@@ -237,27 +236,11 @@ theorem integral_interpolating_overlap_mul_eq_last_site {N M : ℕ}
       (fun ω => Measure.pi fun _ : Fin 2 => Measure.count.tilted (E_eff ω))
       Finset.univ (fun i (τ : Fin 2 → Fin (N + 1) → ℤˣ) => Θ i (τ 0) (τ 1))
       (fun _ _ _ => Integrable.of_finite) (fun i _ => hint i)
-  have hpt (x y : Fin (N + 1) → ℤˣ) :
-      ∑ i, Θ i x y = ((N : ℝ) + 1) * ((Rf x y - q) * φ (Rf x y - q)) := by
-    have hL : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-    dsimp only [Θ, Rf]
-    rw [← Finset.sum_mul]
-    have hsum_i : (∑ i : Fin (N + 1), (((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q)) =
-        (∑ i : Fin (N + 1), ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ)) - ((N : ℝ) + 1) * q := by
-      rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul]
-      push_cast; ring
-    rw [hsum_i]
-    field_simp
-  have hν_lhs : ν (fun x y => ∑ i, Θ i x y) =
-      ((N : ℝ) + 1) * ν (fun x y => (Rf x y - q) * φ (Rf x y - q)) := by
-    dsimp only [ν]
-    simp_rw [hpt, integral_const_mul]
-  have hν_rhs : ∑ i : Fin (N + 1), ν (Θ i) = ((N : ℝ) + 1) * ν (Θ (Fin.last N)) := by
-    simp_rw [hsite, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-    push_cast
-    ring
-  rw [hν_lhs, hν_rhs] at hsum
-  exact mul_left_cancel₀ (by positivity : ((N : ℝ) + 1) ≠ 0) hsum
+  have h := functional_average_sub_mul_eq_coordinate (Fin.last N)
+    (fun Φ => ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), Φ σ
+      ∂(Measure.pi fun _ : Fin 2 => μ_base.tilted (E ω)) ∂P)
+    (fun i σ => (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) q
+    (fun σ => φ (Rf (σ 0).1 (σ 1).1 - q)) (fun c f => by simp_rw [integral_const_mul]) hsum hsite
+  simpa only [Fintype.card_fin, Nat.cast_succ] using h
 
 end SpinGlasses

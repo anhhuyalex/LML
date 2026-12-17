@@ -224,7 +224,6 @@ theorem sk_overlap_second_moments_approx_of_denominators (N : ℕ) (β q h qhat 
         ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 2 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 3 i : ℝ)) - q))) - A2) := by ring
   rw [e5, abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 4)]
-  have hE0 : 0 ≤ E := (abs_nonneg _).trans (hR 0)
   calc 4 * |_| ≤ 4 * (4 * E / δ) := by gcongr
     _ = 16 / δ * E := by ring
 

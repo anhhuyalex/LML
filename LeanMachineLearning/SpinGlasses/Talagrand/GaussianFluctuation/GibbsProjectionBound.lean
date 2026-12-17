@@ -106,8 +106,7 @@ theorem dotProduct_centered_le (ξ : Fin N → α → ℝ) (hξ : ∀ i a, |ξ i
   simp only [dotProduct, this]
   rcases Nat.eq_zero_or_pos N with hN | hN
   · subst hN; simp
-  · have hN' : (0 : ℝ) < N := by exact_mod_cast hN
-    rw [← Finset.mul_sum]
+  · rw [← Finset.mul_sum]
     calc (N : ℝ)⁻¹ * ∑ i, (ξ i a - ∫ b, ξ i b ∂(Measure.count.tilted f)) ^ 2
         ≤ (N : ℝ)⁻¹ * ∑ _i : Fin N, (4 : ℝ) :=
           mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun i _ => hcoord i) (by positivity)

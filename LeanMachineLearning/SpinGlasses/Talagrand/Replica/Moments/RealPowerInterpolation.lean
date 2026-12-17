@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationNonlinear
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.FunctionOfLogPartition
 
 /-!
 # Interpolation derivative of a real moment of a partition function
@@ -22,7 +22,7 @@ weights `w`, written below in the equivalent form `Z^t (t² wₗ wₖ + t wₗ (
 * `SpinGlasses.hasDerivAt_integral_exp_mul_log_sum_exp_trig_hessian`: the derivative of
   `s ↦ 𝔼 exp (n log Z_s)` for a real `n`, in covariance (Hessian) form; the first-derivative form
   for the normalized difference `log Z_s - log Z_{π/2}` is
-  `SpinGlasses.hasDerivAt_integral_exp_mul_log_sum_exp_trig`.
+  `ProbabilityTheory.hasDerivAt_integral_exp_mul_log_sum_exp_trig`.
 -/
 
 @[expose] public section

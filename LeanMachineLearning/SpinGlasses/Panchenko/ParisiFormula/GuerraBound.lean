@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogSumExpShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
@@ -146,7 +146,7 @@ theorem sum_exp_siteField {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (
       Real.exp (∑ k, Real.log (2 * Real.cosh (a * y k + ∑ i : Fin r, b i * ℓ i k))) := by
   rw [Real.exp_sum, Finset.prod_congr rfl fun k _ =>
     Real.exp_log (mul_pos two_pos (Real.cosh_pos (a * y k + ∑ i : Fin r, b i * ℓ i k))),
-    ← sum_exp_sum_units_mul_eq_prod]
+    ← Real.sum_exp_sum_units_mul_eq_prod]
   refine Finset.sum_congr rfl fun σ _ => congrArg Real.exp ?_
   simp only [dotProduct, Pi.smul_apply, smul_eq_mul, mul_add, Finset.mul_sum,
     Finset.sum_add_distrib]
@@ -172,7 +172,6 @@ theorem integral_log_tsum_cascadeWeight_mul_sum_exp_siteField {ζ : ℕ → ℝ}
         Fintype.card ι * ∫ x, parisiRecursion (fun y => Real.log (2 * Real.cosh y)) r ζ b (a * x)
           ∂gaussianReal 0 1 := by
   have hf := Real.lipschitzWith_log_two_mul_cosh
-  have hc := hf.continuous
   have hJ : Integrable (fun x => parisiRecursion (fun y => Real.log (2 * Real.cosh y)) r ζ b
       (a * x)) (gaussianReal 0 1) :=
     (lipschitzWith_parisiRecursion hf _ hζ0).integrable_comp

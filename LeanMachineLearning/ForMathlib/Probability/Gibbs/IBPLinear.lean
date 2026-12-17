@@ -58,7 +58,6 @@ theorem hasFDerivAt_integral_mul_exp_linear
       _ = Fintype.card K * B * ‖v‖ := by simp; ring
   -- the integrand and its derivative
   set S : ℝ := ∑ k, (|z₀ k| + 1) * B with hS
-  have hS0 : 0 ≤ S := by positivity
   have hexp : ∀ a, ∀ z ∈ Metric.ball z₀ 1, D a + ∑ k, z k * X k a ≤ Eb + S := by
     intro a z hz
     have hzk : ∀ k, |z k| ≤ |z₀ k| + 1 := fun k => by
@@ -296,7 +295,6 @@ theorem integral_mul_gibbs_ratio_mul_comp_log_eq_sum [NeZero μ] {Ω : Type*} [M
   classical
   have hμ_pos : 0 < μ.real Set.univ := measureReal_univ_pos
   obtain ⟨a₀⟩ := Measure.nonempty_of_neZero μ
-  have hEb : 0 ≤ Eb := (abs_nonneg _).trans (hDb a₀)
   have hM : 0 ≤ M := (abs_nonneg _).trans (hYb a₀)
   let B' : ℝ := max B 0
   have hB' : 0 ≤ B' := le_max_right B 0

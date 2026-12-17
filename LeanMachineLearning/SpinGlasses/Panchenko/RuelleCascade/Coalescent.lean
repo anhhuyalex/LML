@@ -160,13 +160,9 @@ theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 <
       measurableSet_lt (by fun_prop) measurable_const
     exact h1.inter h2
   -- the kernel that chooses the parents
-  obtain ⟨Λ, _, hΛ⟩ := exists_isMarkovKernel_sum_smul_dirac (P := ν)
-    (w := fun (α : Fin s → ℕ) d => w d α ^ ζ s / ∑' β, w d β ^ ζ s) (x := fun α _ => α)
-    (fun α => by fun_prop) (fun _ => measurable_const) (hfin.mono fun d hd => by
-      simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
-      exact ENNReal.mul_inv_cancel (fun h0 => hd.1 0 (tsum_eq_zero_iff.1 h0 0)) hd.2.ne)
-  replace hΛ : ∀ᵐ d ∂ν, ∀ α, Λ d {α} = w d α ^ ζ s / ∑' β, w d β ^ ζ s :=
-    hΛ.mono fun d h α => by rw [h, Measure.sum_smul_dirac_singleton]
+  obtain ⟨Λ, _, hΛ⟩ := exists_isMarkovKernel_apply_singleton_eq_div_tsum (P := ν)
+    (w := fun (α : Fin s → ℕ) d => w d α ^ ζ s) (fun α => by fun_prop)
+    (hfin.mono fun d hd => ⟨⟨0, hd.1 0⟩, hd.2⟩)
   obtain ⟨K, _, hK⟩ := exists_kernel_infinitePi fun _ : ℕ => Λ.measurable
   have hbind : ν ⊗ₘ K = P.bind fun ω => (Measure.infinitePi fun _ : ℕ => G' ω).map
       (Prod.mk (D ω)) := by
@@ -212,30 +208,20 @@ private theorem exists_measurable_ae_eq_cascade_parents {s : ℕ} (hζ0 : ∀ p 
     ∃ G'' : Ω → Measure (Fin s → ℕ), (∀ ω, IsProbabilityMeasure (G'' ω)) ∧ Measurable G'' ∧
       ∀ᵐ ω ∂P, G'' ω = G' ω := by
   have := hu.isProbabilityMeasure
-  let w : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → (Fin s → ℕ) → ℝ≥0∞ := fun d α =>
-    ∏ i, leafLabel d α i
-  have hwm : Measurable w := by fun_prop
-  have hfin : ∀ᵐ d ∂(P.map u), (∀ α, w d α ^ ζ s ≠ 0) ∧ ∑' α, w d α ^ ζ s < ∞ := by
-    refine (ae_map_iff hu.aemeasurable ?_).2 (ae_cascade_rpow_pos_and_tsum_lt_top
-      (fun p hp => hζ0 p (hp.trans s.lt_succ_self)) (fun p hp => hζ1 p (hp.trans s.lt_succ_self))
-      (hmono.mono (Iio_subset_Iio s.le_succ))
-      (fun p hp => hmono (hp.trans s.lt_succ_self) s.lt_succ_self hp) hu)
-    have h1 : MeasurableSet {d | ∀ α, w d α ^ ζ s ≠ 0} := by
-      rw [ofPred_forall]
-      exact .iInter fun α => (by fun_prop : Measurable fun d => w d α ^ ζ s)
-        (measurableSet_singleton 0).compl
-    exact h1.inter (measurableSet_lt
-      (by fun_prop : Measurable fun d => ∑' α, w d α ^ ζ s) measurable_const)
-  obtain ⟨Λ, _, hΛ⟩ := exists_isMarkovKernel_sum_smul_dirac (P := P.map u)
-    (w := fun (α : Fin s → ℕ) d => w d α ^ ζ s / ∑' β, w d β ^ ζ s) (x := fun α _ => α)
-    (fun α => by fun_prop) (fun _ => measurable_const) (hfin.mono fun d hd => by
-      simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
-      exact ENNReal.mul_inv_cancel (fun h0 => hd.1 0 (tsum_eq_zero_iff.1 h0 0)) hd.2.ne)
-  refine ⟨fun ω => Λ (hu.aemeasurable.mk u ω), fun _ => inferInstance,
-    Λ.measurable.comp hu.aemeasurable.measurable_mk, ?_⟩
-  filter_upwards [ae_of_ae_map hu.aemeasurable hΛ, hG', hu.aemeasurable.ae_eq_mk] with ω h1 h2 h3
-  rw [← h3]
-  exact Measure.ext_of_singleton fun α => by rw [h1, Measure.sum_smul_dirac_singleton, h2]
+  let v := hu.aemeasurable.mk u
+  have hv : Measurable v := hu.aemeasurable.measurable_mk
+  obtain ⟨Λ, hΛp, hΛ⟩ := exists_isMarkovKernel_apply_singleton_eq_div_tsum (P := P)
+    (w := fun (α : Fin s → ℕ) ω => (∏ i, leafLabel (v ω) α i) ^ ζ s) (fun α => by fun_prop) (by
+      filter_upwards [ae_cascade_rpow_pos_and_tsum_lt_top
+        (fun p hp => hζ0 p (hp.trans s.lt_succ_self)) (fun p hp => hζ1 p (hp.trans s.lt_succ_self))
+        (hmono.mono (Iio_subset_Iio s.le_succ))
+        (fun p hp => hmono (hp.trans s.lt_succ_self) s.lt_succ_self hp) hu,
+        hu.aemeasurable.ae_eq_mk] with ω h1 (h2 : u ω = v ω)
+      rw [← h2]
+      exact ⟨⟨0, h1.1 0⟩, h1.2⟩)
+  refine ⟨Λ, hΛp.isProbabilityMeasure, Λ.measurable, ?_⟩
+  filter_upwards [hΛ, hG', hu.aemeasurable.ae_eq_mk] with ω h1 h2 (h3 : u ω = v ω)
+  exact Measure.ext_of_singleton fun α => by rw [h1, h2, h3]
 
 /-- **Theorem 2.12 of Panchenko for the Gram matrix.** Let `h α` be the points (2.61) of the leaves
 on the sphere, and let `h' α` be the corresponding points of their parents, which use the numbers

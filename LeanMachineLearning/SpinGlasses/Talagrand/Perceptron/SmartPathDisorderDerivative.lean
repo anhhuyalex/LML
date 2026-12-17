@@ -70,8 +70,6 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
   have hdb (s : ℝ) (hs : s ∈ I) (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
       |smartPathFieldEnergyDerivA V' s ω x + smartPathFieldEnergyDerivXi V' s ω x +
         smartPathEnergyDerivY s ω x| ≤ Q ω * b x := by
-    have hδ0 : 0 < Real.sqrt δ := Real.sqrt_pos.2 hδ
-    have hcoef : 0 ≤ D * (1 / (2 * Real.sqrt (N + 1 : ℕ))) := by positivity
     have hlin := abs_deriv_smartPathFieldEnergy_le hδ ⟨hs.1.le, hs.2.le⟩ hD ω x
     have hY0 := abs_nonneg ω.2
     have hA0 : 0 ≤ ∑ k, |ω.1.2 k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
@@ -133,7 +131,7 @@ theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy {N M : ℕ}
 /-- Splitting of the replica difference operator for the perceptron smart path energy into
 three terms: the quenched disorder term, the auxiliary spin term, and the last-field term. -/
 theorem smartPathFieldEnergy_diff_eq_three_terms {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
+    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ]
     (hb : ∀ k : Fin M, Integrable (fun x : SmartPathState N M => |x.2 k|) μ) {t : ℝ}
     (ht : t ∈ Set.Ioo (0 : ℝ) 1) {V : (Fin M → ℝ) → ℝ} {V' : Fin M → (Fin M → ℝ) → ℝ}
     (hV : ∀ S, HasFDerivAt V
@@ -153,9 +151,6 @@ theorem smartPathFieldEnergy_diff_eq_three_terms {N M : ℕ}
           (smartPathEnergyDerivY t ω) := by
   have hVm : Measurable V :=
     (continuous_iff_continuousAt.2 fun S => (hV S).continuousAt).measurable
-  have hν : IsProbabilityMeasure (μ.tilted (smartPathFieldEnergy V t ω)) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hVm
-      (fun S => le_of_abs_le (hB S)) ω t
   have hIY : Integrable (smartPathEnergyDerivY t ω)
       (μ.tilted (smartPathFieldEnergy V t ω)) :=
     integrable_of_measurable_bound (measurable_smartPathEnergyDerivY_slice t ω)

@@ -216,7 +216,6 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
       ∫ ω, w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => y * X z) ∂P -
         ∫ ω, w * ∫ z, X z ∂(ν (A ω)).tilted (fun z => x * X z) ∂P ≤ C₁ * (y - x) := by
     intro x hx y hy hxy
-    have hyx : 0 ≤ y - x := sub_nonneg.2 hxy
     rw [← integral_sub (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => y * X z))
       (hfin fun a => w * ∫ z, X z ∂(ν a).tilted (fun z => x * X z))]
     -- good event `G` and bad event `Gᶜ`
@@ -312,7 +311,6 @@ theorem exists_const_integral_tiltedMean_sub_pow_le_of_maurey {ρ : Type*} [Fint
     simp only [X, integral_const_mul, hw, ← mul_assoc, inv_mul_cancel₀ hNpos.ne', one_mul]
     rfl
   have hK₁0 : 0 ≤ K₁ := by positivity
-  have hK₂0 : 0 ≤ K₂ := by positivity
   have part1 : ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P ≤ √(K₁ * k / N) ^ k := by
     calc ∫ ω, (U ω - ∫ ω', U ω' ∂P) ^ (2 * k) ∂P
       = ∫ ω, (derivWithin (fun t => w * cgf X (ν (A ω)) t) (Icc 0 lam₀) 0 -

@@ -144,7 +144,6 @@ theorem Real.abs_sinh_sub_self_le (x : ℝ) :
 /-- `cosh` is `sinh M`-Lipschitz on `[-M, M]`. -/
 theorem abs_cosh_sub_cosh_le_sinh_mul {M x y : ℝ} (hx : |x| ≤ M) (hy : |y| ≤ M) :
     |Real.cosh x - Real.cosh y| ≤ Real.sinh M * |x - y| := by
-  have hM0 : 0 ≤ M := (abs_nonneg x).trans hx
   have hM : ∀ t ∈ Set.Icc (-M) M, ‖Real.sinh t‖ ≤ Real.sinh M := fun t ht => by
     rw [Real.norm_eq_abs]
     rcases le_total 0 t with h | h

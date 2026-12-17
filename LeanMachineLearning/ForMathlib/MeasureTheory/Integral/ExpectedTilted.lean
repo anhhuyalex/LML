@@ -218,9 +218,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_of_dominated
     integrable_tilted_of_abs_le_envelope hmEω.aemeasurable
       (hE' t ht).of_uncurry_left.aestronglyMeasurable (hb.const_mul (B ω))
       (ae_of_all _ fun a => le_of_abs_le (hEb t ht ω a)) (ae_of_all _ (hdb t ht ω))
-  have hprob : IsProbabilityMeasure (μ.tilted (E t ω)) :=
-    isProbabilityMeasure_tilted_of_ae_le hmEω.aemeasurable
-      (ae_of_all _ fun a => le_of_abs_le (hEb t ht ω a))
   have := integral_pi_cov_sum_eq_sum_sub_fresh (μ.tilted (E t ω)) F hF.aestronglyMeasurable hFb
     (E' t ω) hiTilt
   simp only [J']

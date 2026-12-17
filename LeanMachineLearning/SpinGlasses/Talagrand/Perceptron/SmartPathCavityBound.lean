@@ -115,9 +115,6 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
   have hα_cast : ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) = α := by push_cast; rfl
   obtain ⟨C_f, hCf⟩ := exists_abs_le_of_finite f
   let F : (R → SmartPathState N (M + 1)) → ℝ := fun σ => f (fun r => (σ r).1)
-  have hP_prob : IsProbabilityMeasure P := by dsimp [P]; rw [smartPathDisorder_eq]; infer_instance
-  have hμ_prob (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
-    isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
   have h1_m (i j : Option (Option R)) :
       Measurable fun p : SmartPathDisorder N (M + 1) ×
         (Option (Option R) → SmartPathState N (M + 1)) =>
@@ -142,7 +139,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
         smartPathPotentialKernel u t ω (Fin.last M) (τ i) (τ j)| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [F]
     rw [smartPathPotentialKernel_eq, abs_mul, abs_mul, abs_mul, abs_mul,
-      abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul, one_mul, sq]
+      Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
         ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -165,7 +162,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
       (τ : Option (Option R) → SmartPathState N (M + 1)) :
       |F (fun r => τ (some (some r))) * lastSpinKernel (τ i) (τ j)| ≤ |C_f| := by
     dsimp only [F]
-    rw [abs_mul, lastSpinKernel_eq, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+    rw [abs_mul, lastSpinKernel_eq, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
       mul_one, mul_one]
     exact (hCf _).trans (le_abs_self _)
   have hexp1 := integral_replicaPairAverage_eq_combination P μ F
@@ -278,6 +275,43 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
   refine (mul_le_mul_of_nonneg_left hcomb hα0).trans_eq ?_
   ring
 
+/-- The observable `(ω, a) ↦ f(σ) ε_i ε_j` of old replicas `σ` and two last spins is measurable. -/
+private theorem measurable_spin_mul_last_spins {N M : ℕ} {R Ω : Type*} [Finite R]
+    [MeasurableSpace Ω] (f : (R → PerceptronSpin N) → ℝ) (i j : Option (Option R)) :
+    Measurable fun p : Ω × (Option (Option R) → SmartPathState N M) =>
+      f (fun r => (p.2 (some (some r))).1) *
+        (((p.2 i).1.2 : ℤ) : ℝ) * (((p.2 j).1.2 : ℤ) : ℝ) := by
+  have hε (k : Option (Option R)) :
+      Measurable fun p : Ω × (Option (Option R) → SmartPathState N M) =>
+        (((p.2 k).1.2 : ℤ) : ℝ) :=
+    measurable_units_cast.comp
+      (measurable_snd.comp (measurable_fst.comp ((measurable_pi_apply k).comp measurable_snd)))
+  exact (((measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
+    measurable_fst.comp ((measurable_pi_apply (some (some r))).comp measurable_snd))).mul
+      (hε i)).mul (hε j)
+
+/-- Multiplication by two spins does not change absolute values. -/
+private theorem abs_mul_units_mul_units (x : ℝ) (a b : ℤˣ) :
+    |x * ((a : ℤ) : ℝ) * ((b : ℤ) : ℝ)| = |x| := by
+  rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
+
+/-- For a function `φ` of the absolute value, `f(σ) ε_i ε_j` on the replicas `Option (Option R)`
+has the same average as `f` on the replicas `R`. -/
+private theorem integral_comp_abs_spin_mul_last_spins {N M : ℕ} {R Ω : Type*} [Fintype R]
+    [MeasurableSpace Ω] {P : Measure Ω} (μ : Ω → Measure (SmartPathState N M))
+    [∀ ω, IsProbabilityMeasure (μ ω)] (f : (R → PerceptronSpin N) → ℝ) {φ : ℝ → ℝ}
+    (hφ : Measurable φ) (i j : Option (Option R)) :
+    (∫ ω, ∫ τ : Option (Option R) → SmartPathState N M,
+        φ |f (fun r => (τ (some (some r))).1) *
+          (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)| ∂(Measure.pi fun _ => μ ω) ∂P) =
+      ∫ ω, ∫ σ : R → SmartPathState N M, φ |f (fun r => (σ r).1)|
+        ∂(Measure.pi fun _ => μ ω) ∂P := by
+  simp_rw [abs_mul_units_mul_units]
+  exact integral_congr_ae (ae_of_all _ fun ω =>
+    integral_pi_comp_injective (μ ω) ((Option.some_injective _).comp (Option.some_injective _))
+      (fun σ : R → SmartPathState N M => φ |f (fun r => (σ r).1)|)
+      (hφ.comp (measurable_spin_only f).norm).aestronglyMeasurable)
+
 /-- **Proposition 2.3.6, Eq. (2.66), `(1, ∞)` endpoint.**
 Under (2.7) and `r = α * r̂`, there exists `K ≥ 0` depending only on `|R|` and `D` such that for
 every `N, M`, `t ∈ (0, 1)`, `q ∈ [0, 1]` and spin-only observable `f` on `R` replicas,
@@ -314,13 +348,10 @@ theorem exists_hasDerivAt_smartPath_abs_le_first_moment
   let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
     Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
   let μ₀ (ω : SmartPathDisorder N M) := (smartPathBase N M).tilted (smartPathEnergy u t ω)
-  have hP₀ : IsProbabilityMeasure P₀ := by dsimp [P₀]; rw [smartPathDisorder_eq]; infer_instance
   have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure (μ₀ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
   have hμ (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
-  let e₂ : R → Option (Option R) := fun r => some (some r)
-  have he₂ : Function.Injective e₂ := (Option.some_injective _).comp (Option.some_injective _)
   let I₁ : ℝ := ∫ ω, ∫ σ : R → SmartPathState N (M + 1), |f (fun r => (σ r).1)|
     ∂(Measure.pi fun _ : R => μ ω) ∂P
   let B_err : ℝ := (2 + 1 / (N + 1)) * I₁
@@ -338,22 +369,12 @@ theorem exists_hasDerivAt_smartPath_abs_le_first_moment
     let g_ij (_ : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) : ℝ :=
       f (fun r => (a (some (some r))).1) * (((a i).1.2 : ℤ) : ℝ) * (((a j).1.2 : ℤ) : ℝ)
     have hg_m : Measurable fun p : SmartPathDisorder N M ×
-        (Option (Option R) → SmartPathState N M) => g_ij p.1 p.2 := by
-      have hf2 : Measurable fun p : SmartPathDisorder N M ×
-          (Option (Option R) → SmartPathState N M) =>
-          f (fun r => (p.2 (some (some r))).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp ((measurable_pi_apply (some (some r))).comp measurable_snd))
-      have hε (k : Option (Option R)) :
-          Measurable fun p : SmartPathDisorder N M × (Option (Option R) → SmartPathState N M) =>
-            (((p.2 k).1.2 : ℤ) : ℝ) :=
-        measurable_units_cast.comp
-          (measurable_snd.comp (measurable_fst.comp ((measurable_pi_apply k).comp measurable_snd)))
-      exact ((hf2.mul (hε i)).mul (hε j) : _)
+        (Option (Option R) → SmartPathState N M) => g_ij p.1 p.2 :=
+      measurable_spin_mul_last_spins f i j
     have hg_b (ω : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) :
         |g_ij ω a| ≤ |C_f| := by
       dsimp only [g_ij]
-      rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
+      rw [abs_mul_units_mul_units]
       exact (hCf _).trans (le_abs_self _)
     have hgi : ∀ᵐ ω ∂P₀, Integrable (g_ij ω) (Measure.pi fun _ => μ₀ ω) :=
       ae_of_all _ fun ω => Integrable.of_bound
@@ -372,17 +393,8 @@ theorem exists_hasDerivAt_smartPath_abs_le_first_moment
     dsimp only [g_ij] at hb262
     have hm1_eq : (∫ ω, ∫ τ : Option (Option R) → SmartPathState N (M + 1),
         |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)|
-        ∂(Measure.pi fun _ => μ ω) ∂P) = I₁ := by
-      refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-      have hpt (τ : Option (Option R) → SmartPathState N (M + 1)) :
-          |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)| =
-          |f (fun r => (τ (e₂ r)).1)| := by
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      simp_rw [hpt]
-      have hfm : Measurable fun σ : R → SmartPathState N (M + 1) => |f (fun r => (σ r).1)| :=
-        (measurable_spin_only f).norm
-      exact integral_pi_comp_injective (μ ω) he₂
-        (fun σ => |f (fun r => (σ r).1)|) hfm.aestronglyMeasurable
+        ∂(Measure.pi fun _ => μ ω) ∂P) = I₁ :=
+      integral_comp_abs_spin_mul_last_spins μ f measurable_id i j
     rw [hm1_eq] at hb262
     exact hb262
   obtain ⟨d', hd', hbd⟩ :=
@@ -435,13 +447,10 @@ theorem exists_hasDerivAt_smartPath_abs_le_holder
   let P₀ := smartPathDisorder (Measure.pi fun _ : Fin M =>
     Measure.pi fun _ : Fin N => gaussianReal 0 1) variance
   let μ₀ (ω : SmartPathDisorder N M) := (smartPathBase N M).tilted (smartPathEnergy u t ω)
-  have hP₀ : IsProbabilityMeasure P₀ := by dsimp [P₀]; rw [smartPathDisorder_eq]; infer_instance
   have hμ₀ (ω : SmartPathDisorder N M) : IsProbabilityMeasure (μ₀ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
   have hμ (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
-  let e₂ : R → Option (Option R) := fun r => some (some r)
-  have he₂ : Function.Injective e₂ := (Option.some_injective _).comp (Option.some_injective _)
   let A₀ : ℝ := ∫ ω, ∫ σ : R → SmartPathState N (M + 1),
     |f (fun r => (σ r).1)| ^ p₁ ∂(Measure.pi fun _ : R => μ ω) ∂P
   let B₀ : ℝ := ∫ ω, ∫ a : Fin 2 → SmartPathState N (M + 1),
@@ -463,22 +472,12 @@ theorem exists_hasDerivAt_smartPath_abs_le_holder
     let g_ij (_ : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) : ℝ :=
       f (fun r => (a (some (some r))).1) * (((a i).1.2 : ℤ) : ℝ) * (((a j).1.2 : ℤ) : ℝ)
     have hg_m : Measurable fun p : SmartPathDisorder N M ×
-        (Option (Option R) → SmartPathState N M) => g_ij p.1 p.2 := by
-      have hf2 : Measurable fun p : SmartPathDisorder N M ×
-          (Option (Option R) → SmartPathState N M) =>
-          f (fun r => (p.2 (some (some r))).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp ((measurable_pi_apply (some (some r))).comp measurable_snd))
-      have hε (k : Option (Option R)) :
-          Measurable fun p : SmartPathDisorder N M × (Option (Option R) → SmartPathState N M) =>
-            (((p.2 k).1.2 : ℤ) : ℝ) :=
-        measurable_units_cast.comp
-          (measurable_snd.comp (measurable_fst.comp ((measurable_pi_apply k).comp measurable_snd)))
-      exact ((hf2.mul (hε i)).mul (hε j) : _)
+        (Option (Option R) → SmartPathState N M) => g_ij p.1 p.2 :=
+      measurable_spin_mul_last_spins f i j
     have hg_b (ω : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) :
         |g_ij ω a| ≤ |C_f| := by
       dsimp only [g_ij]
-      rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
+      rw [abs_mul_units_mul_units]
       exact (hCf _).trans (le_abs_self _)
     have hg_pb (ω : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) :
         |(|g_ij ω a| ^ p₁)| ≤ |C_f| ^ p₁ := by
@@ -502,32 +501,12 @@ theorem exists_hasDerivAt_smartPath_abs_le_holder
     dsimp only [g_ij] at hb262
     have hm1_eq : (∫ ω, ∫ τ : Option (Option R) → SmartPathState N (M + 1),
         |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)|
-        ∂(Measure.pi fun _ => μ ω) ∂P) = I₁ := by
-      refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-      have hpt (τ : Option (Option R) → SmartPathState N (M + 1)) :
-          |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)| =
-          |f (fun r => (τ (e₂ r)).1)| := by
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      simp_rw [hpt]
-      have hfm : Measurable fun σ : R → SmartPathState N (M + 1) => |f (fun r => (σ r).1)| :=
-        (measurable_spin_only f).norm
-      exact integral_pi_comp_injective (μ ω) he₂
-        (fun σ => |f (fun r => (σ r).1)|) hfm.aestronglyMeasurable
+        ∂(Measure.pi fun _ => μ ω) ∂P) = I₁ :=
+      integral_comp_abs_spin_mul_last_spins μ f measurable_id i j
     have hmp_eq : (∫ ω, ∫ τ : Option (Option R) → SmartPathState N (M + 1),
         |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)| ^ p₁
-        ∂(Measure.pi fun _ => μ ω) ∂P) = A₀ := by
-      refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-      have hpt (τ : Option (Option R) → SmartPathState N (M + 1)) :
-          |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) *
-            (((τ j).1.2 : ℤ) : ℝ)| ^ p₁ =
-          |f (fun r => (τ (e₂ r)).1)| ^ p₁ := by
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      simp_rw [hpt]
-      have hfm : Measurable fun σ : R → SmartPathState N (M + 1) =>
-          |f (fun r => (σ r).1)| ^ p₁ :=
-        ((measurable_spin_only f).norm).pow_const p₁
-      exact integral_pi_comp_injective (μ ω) he₂
-        (fun σ => |f (fun r => (σ r).1)| ^ p₁) hfm.aestronglyMeasurable
+        ∂(Measure.pi fun _ => μ ω) ∂P) = A₀ :=
+      integral_comp_abs_spin_mul_last_spins μ f (measurable_id.pow_const p₁) i j
     rw [hm1_eq, hmp_eq] at hb262
     exact hb262
   obtain ⟨d', hd', hbd⟩ :=
@@ -578,8 +557,6 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le
   let μ₀ (ω : SmartPathDisorder N M) := (smartPathBase N M).tilted (smartPathEnergy u t ω)
   have hμ (ω : SmartPathDisorder N (M + 1)) : IsProbabilityMeasure (μ ω) :=
     isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable (fun x => hu.le x) ω t
-  let e₂ : R → Option (Option R) := fun r => some (some r)
-  have he₂ : Function.Injective e₂ := (Option.some_injective _).comp (Option.some_injective _)
   let J₀ : ℝ := ∫ ω, ∫ a : Fin 2 → SmartPathState N (M + 1),
     d_spin (a 0).1 (a 1).1 ∂(Measure.pi fun _ : Fin 2 => μ ω) ∂P
   let I₁ : ℝ := ∫ ω, ∫ σ : R → SmartPathState N (M + 1),
@@ -599,38 +576,19 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le
     let g_ij (_ : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) : ℝ :=
       f (fun r => (a (some (some r))).1) * (((a i).1.2 : ℤ) : ℝ) * (((a j).1.2 : ℤ) : ℝ)
     have hg_m : Measurable fun p : SmartPathDisorder N M ×
-        (Option (Option R) → SmartPathState N M) => g_ij p.1 p.2 := by
-      have hf2 : Measurable fun p : SmartPathDisorder N M ×
-          (Option (Option R) → SmartPathState N M) =>
-          f (fun r => (p.2 (some (some r))).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp ((measurable_pi_apply (some (some r))).comp measurable_snd))
-      have hε (k : Option (Option R)) :
-          Measurable fun p : SmartPathDisorder N M × (Option (Option R) → SmartPathState N M) =>
-            (((p.2 k).1.2 : ℤ) : ℝ) :=
-        measurable_units_cast.comp
-          (measurable_snd.comp (measurable_fst.comp ((measurable_pi_apply k).comp measurable_snd)))
-      exact ((hf2.mul (hε i)).mul (hε j) : _)
+        (Option (Option R) → SmartPathState N M) => g_ij p.1 p.2 :=
+      measurable_spin_mul_last_spins f i j
     have hOld : ∀ᵐ ω ∂P₀, ∀ᵐ a ∂(Measure.pi fun _ => μ₀ ω), |g_ij ω a| ≤ M_f :=
       ae_of_all _ fun _ => ae_of_all _ fun a => by
         dsimp only [g_ij]
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
+        rw [abs_mul_units_mul_units]
         exact hfb _
     have hb262 := hK₂ N M hij ⟨ht.1.le, ht.2.le⟩ hq variance hd hb hg_m hOld
     dsimp only [g_ij] at hb262
     have hm1_eq : (∫ ω, ∫ τ : Option (Option R) → SmartPathState N (M + 1),
         |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)|
-        ∂(Measure.pi fun _ => μ ω) ∂P) = I₁ := by
-      refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-      have hpt (τ : Option (Option R) → SmartPathState N (M + 1)) :
-          |f (fun r => (τ (some (some r))).1) * (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)| =
-          |f (fun r => (τ (e₂ r)).1)| := by
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one]
-      simp_rw [hpt]
-      have hfm : Measurable fun σ : R → SmartPathState N (M + 1) => |f (fun r => (σ r).1)| :=
-        (measurable_spin_only f).norm
-      exact integral_pi_comp_injective (μ ω) he₂
-        (fun σ => |f (fun r => (σ r).1)|) hfm.aestronglyMeasurable
+        ∂(Measure.pi fun _ => μ ω) ∂P) = I₁ :=
+      integral_comp_abs_spin_mul_last_spins μ f measurable_id i j
     rw [hm1_eq] at hb262
     exact hb262
   obtain ⟨d', hd', hbd⟩ :=

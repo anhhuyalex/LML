@@ -162,7 +162,6 @@ theorem tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
   have h2c : 2 * c = -f'' := by dsimp [c]; ring
   set β₁ : ℝ := max β₀ 0
   have hβ₁_ge : β₀ ≤ β₁ := le_max_left _ _
-  have hβ₁_nonneg : 0 ≤ β₁ := le_max_right _ _
   set d : ℝ → ℝ := fun x => f x₀ - f x
   have hdm : Measurable d := measurable_const.sub hfm
   have hd0 : ∀ᵐ x ∂(volume.restrict s), 0 ≤ d x := hf_top.mono fun _ hx => sub_nonneg.2 hx
@@ -173,7 +172,6 @@ theorem tendsto_setIntegral_exp_mul_div_exp_mul_sqrt_atTop {s : Set ℝ} (hs : M
   have hint_d1 : Integrable (fun x => Real.exp (-(β₁ * d x))) (volume.restrict s) :=
     integrable_exp_neg_mul_of_le hd0 hdm.aemeasurable hint_d0 hβ₁_ge
   set Ctail : ℝ := ∫ x in s, Real.exp (-(β₁ * d x))
-  have hCtail_nonneg : 0 ≤ Ctail := integral_nonneg fun _ => (Real.exp_pos _).le
   rw [Metric.tendsto_nhds]
   intro ε hε
   have hsqrt_cont : ContinuousAt (fun t : ℝ => √(c / t)) c :=

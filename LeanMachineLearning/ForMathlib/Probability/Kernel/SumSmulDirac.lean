@@ -13,7 +13,8 @@ public import Mathlib.Probability.Kernel.Basic
 
 Random weights `w i ω` with sum one and random points `x i ω` define a random probability measure
 `∑ i, w i ω δ_{x i ω}`. If the weights only have sum one almost surely, the measure has to be
-changed on a null set to get a Markov kernel.
+changed on a null set to get a Markov kernel. For points of a countable type, the weights are the
+masses of the points, and weights with a finite sum can be normalized.
 -/
 
 @[expose] public section
@@ -47,5 +48,32 @@ theorem exists_isMarkovKernel_sum_smul_dirac {Ω ι X : Type*} [MeasurableSpace 
   · filter_upwards [h1] with ω hω
     rw [Kernel.piecewise_apply, ite_eq_left (show ω ∈ {ω | ∑' i, w i ω = 1} from hω)]
     rfl
+
+section Countable
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] [Countable ι] [MeasurableSpace ι]
+  [MeasurableSingletonClass ι] [Nonempty ι] {P : Measure Ω} {w : ι → Ω → ℝ≥0∞}
+
+/-- Measurable random weights on a countable type that have sum one almost surely are almost surely
+the masses of the points under a Markov kernel. -/
+theorem exists_isMarkovKernel_apply_singleton_eq (hw : ∀ i, Measurable (w i))
+    (h1 : ∀ᵐ ω ∂P, ∑' i, w i ω = 1) :
+    ∃ κ : Kernel Ω ι, IsMarkovKernel κ ∧ ∀ᵐ ω ∂P, ∀ i, κ ω {i} = w i ω := by
+  obtain ⟨κ, hκ, h⟩ := exists_isMarkovKernel_sum_smul_dirac hw
+    (x := fun i _ => i) (fun _ => measurable_const) h1
+  exact ⟨κ, hκ, h.mono fun ω h i => by rw [h, Measure.sum_smul_dirac_singleton]⟩
+
+/-- **Normalized random weights.** Measurable random weights on a countable type whose sum is almost
+surely positive and finite can be normalized: the normalized weights are almost surely the masses of
+the points under a Markov kernel. -/
+theorem exists_isMarkovKernel_apply_singleton_eq_div_tsum (hw : ∀ i, Measurable (w i))
+    (h0 : ∀ᵐ ω ∂P, (∃ i, w i ω ≠ 0) ∧ ∑' i, w i ω < ∞) :
+    ∃ κ : Kernel Ω ι, IsMarkovKernel κ ∧ ∀ᵐ ω ∂P, ∀ i, κ ω {i} = w i ω / ∑' j, w j ω :=
+  exists_isMarkovKernel_apply_singleton_eq (fun i => (hw i).div (.tsum hw)) (h0.mono fun ω h => by
+    obtain ⟨⟨i, hi⟩, hlt⟩ := h
+    simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
+    exact ENNReal.mul_inv_cancel (fun h0 => hi (tsum_eq_zero_iff.1 h0 i)) hlt.ne)
+
+end Countable
 
 end ProbabilityTheory

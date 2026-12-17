@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.CavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
 
@@ -266,9 +267,11 @@ theorem abs_cavityCoef_le (t : ℝ) (σ : PerceptronSpin N) (j : Fin N ⊕ Unit)
   have h1 : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   have h2 : 0 ≤ Real.sqrt (t / (N + 1)) := Real.sqrt_nonneg _
   rcases j with i | u
-  · simp only [cavityCoef, Sum.elim_inl, abs_mul, abs_units_cast_eq_one, mul_one, abs_of_nonneg h1]
+  · simp only [cavityCoef, Sum.elim_inl, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+      abs_of_nonneg h1]
     linarith
-  · simp only [cavityCoef, Sum.elim_inr, abs_mul, abs_units_cast_eq_one, mul_one, abs_of_nonneg h2]
+  · simp only [cavityCoef, Sum.elim_inr, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+      abs_of_nonneg h2]
     linarith
 
 /-- The coefficient `cavityCoef_j(σ)` is measurable in the state. -/
@@ -299,11 +302,9 @@ theorem abs_cavityCoef_dotProduct_le (t : ℝ) (σ τ : PerceptronSpin N) :
 /-- The overlap `cavityCoef(x) · cavityCoef(y)` is jointly measurable in two states. -/
 theorem measurable_cavityCoef_dotProduct (t : ℝ) :
     Measurable (uncurry fun x y : SmartPathState N M × (Fin M → ℝ) =>
-      cavityCoef N t x.1.1 ⬝ᵥ cavityCoef N t y.1.1) := by
-  simp only [dotProduct]
-  exact Finset.measurable_sum _ fun j _ =>
-    ((measurable_cavityCoef t j).comp measurable_fst).mul
-      ((measurable_cavityCoef t j).comp measurable_snd)
+      cavityCoef N t x.1.1 ⬝ᵥ cavityCoef N t y.1.1) :=
+  ((measurable_pi_iff.2 (measurable_cavityCoef t)).comp measurable_fst).dotProduct
+    ((measurable_pi_iff.2 (measurable_cavityCoef t)).comp measurable_snd)
 
 /-- **The speed of one interpolated field, coordinate by coordinate.** For `k ∈ J`,
 `∂_kV(S̃) · dS̃_k/ds = ∑_j g_{k,j} (−sin s · cavityCoef_j ∂_kV) + z_k cos s √q ∂_kV

@@ -76,7 +76,6 @@ theorem exists_const_integral_smoothedGibbs_le_integral_restricted_add :
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload f hf0 η B hf2
   have hβ0 : 0 < β := zero_lt_one.trans_le hβ
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
-  have hNpos : 0 < N := Nat.cast_pos.2 hN
   set c : EuclideanSpace ℝ κ := m • EuclideanSpace.single k₀ (1 : ℝ)
   set r : ℝ := m / (L * Real.sqrt β)
   have hBm : MeasurableSet B := isClosed_closedBall.measurableSet

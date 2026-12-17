@@ -114,7 +114,6 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
     rw [hα, Finset.card_compl, Fintype.card_fin, Nat.cast_sub hJM, hJcard]
     push_cast
     ring
-  have hα0 : 0 ≤ α := by rw [hJK]; positivity
   -- the pointwise bound (5.77) at `t = 1` for every `z'`
   have hpt (z' : Fin (N + 1) → ℝ) := Hn hι (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (a := a) (b := b)
     (J := J) (K := Jᶜ) rfl rfl h01 h02 h12 hab 1 hJK hc hD1
@@ -140,7 +139,7 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
           (hw.comp (f := fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
           ((x b).2 k₀, (x b).2 k₂)) (by fun_prop)))
     (C := CF * (D * D)) fun x => by
-      simp only [abs_mul, abs_units_cast_eq_one, one_mul]
+      simp only [abs_mul, Int.abs_units_cast_eq_one, one_mul]
       exact mul_le_mul (hCF fun l => (x l).1) (mul_le_mul (hP.abs_partial_le _ _)
         (hP.abs_partial_le _ _) (abs_nonneg _) hD) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
         ((abs_nonneg _).trans (hCF fun l => (x l).1))

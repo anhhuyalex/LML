@@ -84,7 +84,6 @@ theorem integrable_mul_exp_comp_add_gaussianReal_of_abs_deriv_le (hu : Different
     {D : ℝ} (hD : ∀ x, |deriv u x| ≤ D) {g : ℝ → ℝ} (hg : Measurable g) {C : ℝ} {k : ℕ}
     (hgb : ∀ ξ, |g ξ| ≤ C * |ξ| ^ k) (y c : ℝ) :
     Integrable (fun ξ => g ξ * Real.exp (u (y + c * ξ))) (gaussianReal 0 1) := by
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD 0)
   have hC : 0 ≤ C * 1 := by
     simpa using (abs_nonneg _).trans (hgb 1)
   rw [mul_one] at hC

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.ConditionalProbability
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 
 /-!
@@ -17,6 +18,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedSmul
 
 * `MeasureTheory.Measure.tilted_prod_tilted`: `μ^f ⊗ ν^g = (μ ⊗ ν)^{f ∘ fst + g ∘ snd}`, for
   s-finite `μ, ν` and any `f, g` (no measurability needed).
+* `MeasureTheory.count_tilted_prod_uniformOn_tilted`: a Gibbs measure on a finite set with uniform
+  marks, tilted by a function of the point and the mark.
 * `MeasureTheory.Measure.cond_prod`: `(μ ⊗ ν)[|s × t] = μ[|s] ⊗ ν[|t]`.
 * `EuclideanSpace.finTwoProdMeasurableEquiv`: `ℝ^{2 × κ} ≃ ℝ^κ × ℝ^κ`, volume preserving
   (`EuclideanSpace.volume_preserving_finTwoProdMeasurableEquiv`).
@@ -75,6 +78,24 @@ theorem Measure.tilted_prod_tilted {μ : Measure α} {ν : Measure β} [SFinite 
     · simp
     exact (tilted_of_not_integrable fun h => hf
       (integrable_exp_fst_of_integrable_exp_add_prod h)).symm
+
+/-- The uniform law is the counting measure with a constant density. On an infinite set both
+sides are zero. -/
+theorem uniformOn_univ_eq_count_tilted {Ω : Type*} [MeasurableSpace Ω] (c : ℝ) :
+    uniformOn (Set.univ : Set Ω) = Measure.count.tilted fun _ => c := by
+  rw [tilted_const', uniformOn, ProbabilityTheory.cond, Measure.restrict_univ]
+
+/-- **Attaching uniform marks to a Gibbs measure** on a finite set and tilting by a function of the
+point and the mark gives the Gibbs measure on the product with the sum of the energies. -/
+theorem count_tilted_prod_uniformOn_tilted {α β : Type*} [Finite α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] [Finite β] [MeasurableSpace β] [MeasurableSingletonClass β]
+    (f : α → ℝ) (g : α × β → ℝ) :
+    ((Measure.count.tilted f).prod (uniformOn (Set.univ : Set β))).tilted g =
+      Measure.count.tilted fun x => f x.1 + g x := by
+  rw [uniformOn_univ_eq_count_tilted 0, Measure.tilted_prod_tilted, Measure.count_prod_count,
+    tilted_tilted .of_finite]
+  simp only [add_zero]
+  rfl
 
 /-- **Conditioning a product on a rectangle** conditions each factor. -/
 theorem Measure.cond_prod {μ : Measure α} {ν : Measure β} [IsFiniteMeasure μ] [IsFiniteMeasure ν]

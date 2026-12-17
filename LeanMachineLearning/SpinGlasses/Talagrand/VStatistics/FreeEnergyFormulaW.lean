@@ -76,7 +76,6 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
         (α - (M : ℝ) / ((N : ℝ) + 1)) / 2 := by
   have hP := hu.toPairPotential
   have hD : 0 ≤ D := hP.D_nonneg
-  have hℓ : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   obtain ⟨β, hβ⟩ : ∃ β : ℝ, β = (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hβ] at h91 hpair hβα ⊢
@@ -111,9 +110,6 @@ theorem PairPotentialTwo.abs_Wfun_sub_formula_le
   have hone : |pStar[N, M, u, 1] - α ^ 2 / 2 * E| ≤ (2 * (α - β) + c) * D := by
     rw [h1, ← sub_mul, abs_mul]
     refine mul_le_mul ?_ hEb (abs_nonneg _) (by positivity)
-    have hn : 0 ≤ (α - β) * (α + β) + β * c := by
-      nlinarith [mul_nonneg hβ0 hc0, mul_nonneg (sub_nonneg.2 hβα) hα0,
-        mul_nonneg (sub_nonneg.2 hβα) hβ0]
     have hd : β * (β - c) / 2 - α ^ 2 / 2 = -(((α - β) * (α + β) + β * c) / 2) := by ring
     rw [hd, abs_neg, abs_of_nonneg (by positivity)]
     have : β * c ≤ 2 * c := mul_le_mul_of_nonneg_right hβ2 hc0
@@ -168,7 +164,6 @@ theorem exists_Wfun_eq :
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨Kc, hKc, H'⟩ := H hP.measurable_uncurry hP.abs_le hP.continuous_snd hsymm hD1
   obtain ⟨K, hK, Hp'⟩ := Hp hu hsymm hD1
-  have he4 : (0 : ℝ) < 4 * Real.exp 4 := by positivity
   have hα2 : α ≤ 2 := le_two_of_mul_mul_le_one
     (two_le_four_mul_exp_four.trans (le_max_of_le_right (le_max_right _ _))) hα hD1 hc
   rcases hα.eq_or_lt with rfl | hαpos
@@ -217,13 +212,11 @@ theorem exists_Wfun_eq :
     rw [← hG, ← hs] at hmain
     obtain ⟨δ, hδdef⟩ : ∃ δ : ℝ, δ = α - (M : ℝ) / ((N : ℝ) + 1) := ⟨_, rfl⟩
     rw [← hδdef] at hmain hδ
-    have hδ0 : 0 ≤ δ := by rw [hδdef]; exact sub_nonneg.2 hβα
     have hcs : 1 / ((N : ℝ) + 1) ≤ 1 / s := by
       rw [← hsq]
       exact one_div_le_one_div_of_le (by linarith) (by nlinarith)
     have hδs : δ ≤ 1 / s := hδ.trans hcs
     have hu1 : 1 / s ≤ 1 := by rw [div_le_one (by linarith)]; exact hs1
-    have hδ1 : δ ≤ 1 := hδs.trans hu1
     have h1 : D * δ ^ 2 ≤ D * (1 / s) :=
       mul_le_mul_of_nonneg_left (by nlinarith) hD
     have h2 : D * δ ≤ D * (1 / s) := mul_le_mul_of_nonneg_left hδs hD

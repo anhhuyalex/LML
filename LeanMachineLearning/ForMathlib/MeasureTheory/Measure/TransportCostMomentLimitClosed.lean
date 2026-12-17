@@ -79,7 +79,7 @@ theorem tendsto_transportCost_of_moments_of_isClosed {C : Set Y} (hC : IsClosed 
     rw [Measure.map_apply measurable_subtype_coe hCm]; simp
   have hW : ∀ ρ ρ' : Measure C, transportCost (fun a b : Y => edist a b) (ρ.map ((↑) : C → Y))
       (ρ'.map ((↑) : C → Y)) = transportCost (fun a b : C => edist a b) ρ ρ' := fun ρ ρ' =>
-    transportCost_map_embedding he (fun _ _ => rfl) hcm ρ ρ'
+    transportCost_map_embedding he (fun _ _ => rfl) ρ ρ'
   let T' : Measure C → Measure C := fun ρ => (T (ρ.map ((↑) : C → Y))).comap ((↑) : C → Y)
   have hmapT' : ∀ ρ : Measure C, IsProbabilityMeasure ρ →
       (T' ρ).map ((↑) : C → Y) = T (ρ.map ((↑) : C → Y)) := fun ρ hρ => by

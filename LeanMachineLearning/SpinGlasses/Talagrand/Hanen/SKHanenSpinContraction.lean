@@ -38,7 +38,7 @@ theorem integral_spin_diff_mul_left_of_invariant {ι : Type*} [Fintype ι] [Deci
       (∫ b : ℤˣ, ((a : ℝ) - (b : ℝ)) * (a : ℝ)
         ∂Measure.count.tilted (fun s : ℤˣ => (s : ℝ) * Y)) =
       1 - Real.tanh Y * (a : ℝ) := by
-    simp_rw [sub_mul, ← pow_two, units_cast_sq,
+    simp_rw [sub_mul, ← pow_two, Int.units_cast_sq,
       integral_sub Integrable.of_finite Integrable.of_finite,
       integral_const, probReal_univ, one_smul, integral_mul_const,
       integral_count_tilted_units_int_eq_tanh]

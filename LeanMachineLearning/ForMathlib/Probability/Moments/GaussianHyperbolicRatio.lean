@@ -133,8 +133,6 @@ theorem integral_mul_sinh_div_integral_cosh_eq (β u v c : ℝ) :
     rw [integral_add (hs.const_mul _) (hξ.const_mul _), integral_const_mul, integral_const_mul,
       integral_sinh_mul_add_gaussianReal, hS, integral_cosh_mul_add_gaussianReal,
       Real.tanh_eq_sinh_div_cosh]
-    have hc := Real.cosh_pos y
-    have he := Real.exp_pos ((β * v) ^ 2 / 2)
     field_simp
     ring
   simp_rw [hpt]
@@ -169,8 +167,6 @@ theorem integral_sinh_mul_cosh_div_integral_cosh_sq_eq (β u v c : ℝ) :
     rw [integral_add (hc.const_mul _) (hξ.const_mul _), integral_const_mul, integral_const_mul,
       integral_sinh_mul_add_gaussianReal, hC, integral_cosh_mul_add_gaussianReal,
       Real.tanh_eq_sinh_div_cosh]
-    have hc := Real.cosh_pos y
-    have he := Real.exp_pos ((β * v) ^ 2 / 2)
     field_simp
     ring
   simp_rw [hpt]

@@ -5,8 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedSteinRatio
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapHighMoments
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVarianceHighMoments
@@ -44,7 +46,7 @@ $$\mathrm{RS}(s) = \mathrm{perceptronRSFunctional}(u, \alpha, r, q) +
   Theorems 2.5.1--2.5.2.
 
 The differential inequality Eq. (2.110) and the a priori Grönwall bound
-`integral_interpolating_centered_abs_pow_le_uniform_in_moment_order` are in
+`integral_interpolating_centered_abs_pow_le` are in
 `FreeEnergyGronwall.lean`.
 -/
 
@@ -126,27 +128,15 @@ theorem stein_tilted_unit_replica_deriv_mul_comp_log
     dsimp only
     congr 1
     let ν_w := (μ₀.prod γ_aux).tilted (fun y => u (S w y))
-    have hm_y : Measurable fun y : α × (K_aux → ℝ) => Wt w y * deriv u (S w y) := by
-      have hmS : Measurable (S w) := by
-        refine ((measurable_of_finite fun m => α_sh m ⬝ᵥ w).comp (hπ.comp measurable_fst)).add ?_
-        simp only [dotProduct]
-        exact Finset.measurable_sum _ fun k _ =>
-          ((measurable_of_finite fun m => α_aux m k).comp (hπ.comp measurable_fst)).mul
-            ((measurable_pi_apply k).comp measurable_snd)
-      have hmWt : Measurable (Wt w) := by
-        refine ((measurable_of_finite fun m => W_sh m ⬝ᵥ w).comp (hπ.comp measurable_fst)).add ?_
-        simp only [dotProduct]
-        exact Finset.measurable_sum _ fun k _ =>
-          ((measurable_of_finite fun m => W_aux m k).comp (hπ.comp measurable_fst)).mul
-            ((measurable_pi_apply k).comp measurable_snd)
-      exact hmWt.mul ((measurable_deriv u).comp hmS)
+    have hmS : Measurable (S w) :=
+      ((measurable_of_finite fun m => α_sh m ⬝ᵥ w).comp (hπ.comp measurable_fst)).add
+        (((measurable_of_finite α_aux).comp (hπ.comp measurable_fst)).dotProduct measurable_snd)
+    have hmWt : Measurable (Wt w) :=
+      ((measurable_of_finite fun m => W_sh m ⬝ᵥ w).comp (hπ.comp measurable_fst)).add
+        (((measurable_of_finite W_aux).comp (hπ.comp measurable_fst)).dotProduct measurable_snd)
+    have hm_y : Measurable fun y : α × (K_aux → ℝ) => Wt w y * deriv u (S w y) :=
+      hmWt.mul ((measurable_deriv u).comp hmS)
     have : SigmaFinite ν_w := by
-      have hmS : Measurable (S w) := by
-        refine ((measurable_of_finite fun m => α_sh m ⬝ᵥ w).comp (hπ.comp measurable_fst)).add ?_
-        simp only [dotProduct]
-        exact Finset.measurable_sum _ fun k _ =>
-          ((measurable_of_finite fun m => α_aux m k).comp (hπ.comp measurable_fst)).mul
-            ((measurable_pi_apply k).comp measurable_snd)
       have : IsProbabilityMeasure ν_w :=
         isProbabilityMeasure_tilted_of_ae_le (hu.measurable.comp hmS).aemeasurable
           (ae_of_all _ fun _ => hu.le_abs _)
@@ -303,7 +293,6 @@ private lemma memLp_interp_log_partition_and_deriv
     MemLp b_ω p P ∧ MemLp dom_A p P ∧
       MemLp (fun ω => ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s) - a) p P := by
   intro P μ_s E_s b_ω dom_A
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P]; infer_instance
   have hsum_z' : MemLp (fun ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) =>
       ∑ i : Fin (N + 1), |ω.2 i| * Real.sqrt r) p P :=
     memLp_finsetSum Finset.univ fun i _ =>
@@ -539,7 +528,8 @@ private lemma interp_external_field_ibp_pow_coord
       (by simp)
   have hXm (j : Fin (N + 1)) : Measurable (X_i j) := by dsimp only [X_i]; fun_prop
   have hXb (j : Fin (N + 1)) (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : |X_i j x| ≤ c := by
-    dsimp only [X_i, c]; rw [abs_mul, abs_of_nonneg (by positivity), abs_units_cast_eq_one, mul_one]
+    dsimp only [X_i, c]; rw [abs_mul, abs_of_nonneg (by positivity), Int.abs_units_cast_eq_one,
+      mul_one]
   have hE_eq (z' : Fin (N + 1) → ℝ) (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
       E_s z' x = D_gz x + ∑ j : Fin (N + 1), z' j * X_i j x := by
     dsimp only [E_s, D_gz, X_i, c]
@@ -567,7 +557,7 @@ private lemma interp_external_field_ibp_pow_coord
   have hstein := integral_mul_gibbs_ratio_mul_comp_log_eq_sum (μ := μ_s) (P := P_z')
     R_gz (fun _ _ => rfl) Z_part (fun _ => rfl) hZ_gauss hZ_mean i hDm hXm
     (Y := fun x => ((x.1 i : ℤ) : ℝ)) (by fun_prop)
-    hDb hXb (fun _ => (abs_units_cast_eq_one _).le)
+    hDb hXb (fun _ => (Int.abs_units_cast_eq_one _).le)
     hGd (cG := 1) (cG' := 1)
     (fun t => by simpa only [one_mul] using hGb t)
     (fun t => by simpa only [one_mul] using hGdb t)
@@ -583,7 +573,7 @@ private lemma interp_external_field_ibp_pow_coord
     have hpt_x (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
         ((x.1 i : ℤ) : ℝ) * X_i i x = c := by
       dsimp only [X_i]
-      have h1 : ((x.1 i : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq _
+      have h1 : ((x.1 i : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
       linear_combination c * h1
     simp_rw [hpt_x]; simp
   have hlin_x : (∫ x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
@@ -639,7 +629,6 @@ private theorem integral_interpolating_external_field_ibp_pow
               ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) *
             (A ω - a) ^ (m - 1)) ∂P := by
   intro P_g P_z P_z' P μ_s E_s A
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hB_le : ∀ x, u x ≤ B := fun x => le_of_abs_le (hB x)
   let c : ℝ := Real.sqrt (1 - s) * Real.sqrt r
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M) hu s q r
@@ -677,7 +666,7 @@ private theorem integral_interpolating_external_field_ibp_pow
     calc |ω.2 i| * (|∫ x, ((x.1 i : ℤ) : ℝ) ∂(μ_s.tilted (E_s ω))| * |A ω - a| ^ m)
         ≤ |ω.2 i| * (1 * |A ω - a| ^ m) := mul_le_mul_of_nonneg_left
           (mul_le_mul_of_nonneg_right
-            (abs_integral_le_of_forall_abs_le _ fun _ => (abs_units_cast_eq_one _).le)
+            (abs_integral_le_of_forall_abs_le _ fun _ => (Int.abs_units_cast_eq_one _).le)
             (by positivity)) (abs_nonneg _)
       _ = |ω.2 i| * |A ω - a| ^ m := by ring
   let Q_i (i : Fin (N + 1))
@@ -707,7 +696,7 @@ private theorem integral_interpolating_external_field_ibp_pow
       |Q_i i ω| ≤ 1 := by
     have := hprob_ω ω
     exact abs_integral_le_of_forall_abs_le _ fun _ => by
-      rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]
+      rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
   let R_i (i : Fin (N + 1))
       (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
     (1 - Q_i i ω) * (A ω - a) ^ m +
@@ -753,7 +742,7 @@ private theorem integral_interpolating_external_field_ibp_pow
           Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
             ((x.1 i : ℤ) : ℝ) * ω.2 i * Real.sqrt r) (μ_s.tilted (E_s ω)) :=
         Integrable.of_bound (by fun_prop) (|ω.2 i| * Real.sqrt r) (ae_of_all _ fun x => by
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul,
+          rw [Real.norm_eq_abs, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
             abs_of_nonneg (Real.sqrt_nonneg _)])
       rw [integral_finsetSum _ fun i _ => h_in i]
       have h_term (i : Fin (N + 1)) :
@@ -807,7 +796,8 @@ private theorem integral_interpolating_external_field_ibp_pow
           (measurable_units_cast.comp ((measurable_pi_apply i).comp
             (measurable_fst.comp (measurable_pi_apply 1))))
         exact Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun _ => by
-          rw [Real.norm_eq_abs, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one])
+          rw [Real.norm_eq_abs, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+            mul_one])
       rw [integral_const_mul, integral_finsetSum Finset.univ fun i _ => hin_i i]
     rw [hR_sum]
     have hL : ((N : ℝ) + 1) ≠ 0 := by positivity
@@ -836,6 +826,72 @@ private theorem integral_interpolating_external_field_ibp_pow
   field_simp
   linear_combination SR * hsr
 
+/-- The derivative in `s` of one field of the interpolating Hamiltonian, multiplied by a number
+`d` with `|d| ≤ D`, is at most an affine function of `|ξ|`, where `ξ` is the auxiliary variable of
+the field. -/
+private lemma abs_interp_field_deriv_mul_le {n : ℕ} (g : Fin n → ℝ) (σ : Fin n → ℤˣ)
+    (q s z ξ : ℝ) {d D : ℝ} (hd : |d| ≤ D) :
+    |((1 / (2 * Real.sqrt s)) * ((Real.sqrt n)⁻¹ * ∑ i, g i * ((σ i : ℤ) : ℝ)) -
+        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) * d| ≤
+      D * ((1 / (2 * Real.sqrt s)) * ((Real.sqrt n)⁻¹ * ∑ i, |g i|) +
+          (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |z|)) +
+        D * ((1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q)) * |ξ| := by
+  have hspin : |∑ i, g i * ((σ i : ℤ) : ℝ)| ≤ ∑ i, |g i| :=
+    (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun i _ => by
+      rw [abs_mul, Int.abs_units_cast_eq_one, mul_one])
+  have hfield : |Real.sqrt q * z + Real.sqrt (1 - q) * ξ| ≤
+      Real.sqrt q * |z| + Real.sqrt (1 - q) * |ξ| :=
+    (abs_add_le _ _).trans_eq (by
+      rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)])
+  rw [abs_mul, mul_comm]
+  calc |d| * _ ≤ D * ((1 / (2 * Real.sqrt s)) * ((Real.sqrt n)⁻¹ * ∑ i, |g i|) +
+        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |z| + Real.sqrt (1 - q) * |ξ|)) := by
+        refine mul_le_mul hd ((abs_sub _ _).trans (add_le_add ?_ ?_)) (abs_nonneg _)
+          ((abs_nonneg d).trans hd)
+        · rw [abs_mul, abs_mul, abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
+          gcongr
+        · rw [abs_mul, abs_of_nonneg (by positivity)]
+          gcongr
+    _ = _ := by ring
+
+/-- The derivative of one field, multiplied by `u'` at the field, is integrable under the
+interpolating Gibbs measure, for every value of the disorder. -/
+private lemma integrable_interp_field_deriv_gibbs
+    {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
+    (q r s : ℝ) (k : Fin M)
+    (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
+    let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
+      (Measure.pi fun _ : Fin M => gaussianReal 0 1)
+    let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
+        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
+      Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) +
+        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
+    let S'_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
+        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (k' : Fin M) : ℝ :=
+      (1 / (2 * Real.sqrt s)) *
+          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k' i * ((x.1 i : ℤ) : ℝ)) -
+        (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * ω.1.2 k' + Real.sqrt (1 - q) * x.2 k')
+    let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
+        (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
+      (∑ k' : Fin M, u (S_fn ω x k')) +
+        ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
+    Integrable (fun x => S'_fn ω x k * deriv u (S_fn ω x k)) (μ_s.tilted (E_s ω)) := by
+  intro μ_s S_fn S'_fn E_s
+  have hEm := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
+  have hm := (measurable_interpFieldDeriv_joint (L := N + 1) (M := M) s q k).mul
+    ((measurable_deriv u).comp (measurable_interpField_joint (L := N + 1) (M := M) s q k))
+  exact integrable_tilted_of_abs_le_envelope (Measurable.of_uncurry_left hEm).aemeasurable
+    (hm.comp (measurable_prodMk_left (x := ω))).aestronglyMeasurable
+    ((integrable_const _).add
+      (((integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _).const_mul _))
+    (ae_of_all _ (interpEnergy_le (fun x => hu.le x) s q r ω))
+    (ae_of_all _ fun x => abs_interp_field_deriv_mul_le (n := N + 1) (ω.1.1 k) x.1 q s
+      (ω.1.2 k) (x.2 k) (hu.abs_deriv_le_abs _))
+
+/-- The Gibbs average of the derivative of one field, multiplied by `u'` at the field, is square
+integrable in the disorder. The energy differs by at most `M |B|` from the energy of the spins
+alone, so the auxiliary variable `ξ_k` keeps a bounded first moment
+(`integral_tilted_prod_comp_snd_le`). -/
 private lemma memLp_two_interp_field_deriv_gibbs
     {N M : ℕ} {u : ℝ → ℝ} {B D₁ D₂ : ℝ} (hu : SmartPathPotential₂ u B D₁ D₂)
     (q r s : ℝ) (k : Fin M) :
@@ -860,16 +916,14 @@ private lemma memLp_two_interp_field_deriv_gibbs
         ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
     MemLp (fun ω => ∫ x, S'_fn ω x k * deriv u (S_fn ω x k) ∂(μ_s.tilted (E_s ω))) 2 P := by
   intro P_g P_z P_z' P μ_s S_fn S'_fn E_s
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
-  let c1 : ℝ := |D₁| * ((1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q))
-  let dom_ω (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
+  set c1 : ℝ := |D₁| * ((1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q)) with hc1
+  set c0 : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) → ℝ := fun ω =>
     |D₁| * ((1 / (2 * Real.sqrt s)) *
         ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-      (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |ω.1.2 k|)) +
-    Real.exp (2 * M * |B|) *
-      (c1 * ∫ ξ : Fin M → ℝ, |ξ k| ∂(Measure.pi fun _ => gaussianReal 0 1))
-  have hdom_L2 : MemLp dom_ω 2 P := by
+      (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |ω.1.2 k|)) with hc0
+  have hdom_L2 : MemLp (fun ω => c0 ω + c1 * (Real.exp (2 * (M * |B|)) *
+      ∫ ξ : Fin M → ℝ, |ξ k| ∂(Measure.pi fun _ => gaussianReal 0 1))) 2 P := by
     refine MemLp.add (MemLp.const_mul ?_ |D₁|) (memLp_const _)
     exact ((memLp_finsetSum Finset.univ fun i _ =>
       memLp_abs_fst_fst_interpDisorder N M k i 2).const_mul _
@@ -884,142 +938,32 @@ private lemma memLp_two_interp_field_deriv_gibbs
   refine hdom_L2.mono' hm_k.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
   have hprob_ω : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
     isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable (fun x => hu.le x) s q r ω
-  rw [Real.norm_eq_abs]
-  let c0_ω : ℝ := |D₁| * ((1 / (2 * Real.sqrt s)) *
-      ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-    (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |ω.1.2 k|))
-  have hpt_x (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
-      |S'_fn ω x k * deriv u (S_fn ω x k)| ≤ c0_ω + c1 * |x.2 k| := by
-    rw [abs_mul, mul_comm _ |deriv u _|]
-    have hd_b : |deriv u (S_fn ω x k)| ≤ |D₁| := hu.abs_deriv_le_abs _
-    have hS'_b : |S'_fn ω x k| ≤
-        (1 / (2 * Real.sqrt s)) *
-          ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-        (1 / (2 * Real.sqrt (1 - s))) *
-          (Real.sqrt q * |ω.1.2 k| + Real.sqrt (1 - q) * |x.2 k|) := by
-      dsimp only [S'_fn]
-      refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-      · rw [abs_mul (1 / (2 * Real.sqrt s)), abs_of_nonneg (by positivity),
-          abs_mul ((Real.sqrt (N + 1 : ℕ))⁻¹), abs_of_nonneg (by positivity)]
-        exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-          ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-            rw [abs_mul, abs_units_cast_eq_one, mul_one])) (by positivity)) (by positivity)
-      · rw [abs_mul (1 / (2 * Real.sqrt (1 - s))), abs_of_nonneg (by positivity)]
-        refine mul_le_mul_of_nonneg_left
-          ((abs_add_le _ _).trans (add_le_add ?_ ?_)) (by positivity)
-        · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-        · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-    calc |deriv u (S_fn ω x k)| * |S'_fn ω x k|
-        ≤ |D₁| * ((1 / (2 * Real.sqrt s)) *
-            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-          (1 / (2 * Real.sqrt (1 - s))) *
-            (Real.sqrt q * |ω.1.2 k| + Real.sqrt (1 - q) * |x.2 k|)) :=
-          mul_le_mul hd_b hS'_b (abs_nonneg _) (abs_nonneg D₁)
-      _ = c0_ω + c1 * |x.2 k| := by dsimp only [c0_ω, c1]; ring
-  have hξ_k : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|) μ_s :=
-    (integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _
-  have hξ_t : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|)
+  have hEm : Measurable (E_s ω) := Measurable.of_uncurry_left hEm_joint
+  have hξ : Integrable (fun ξ : Fin M → ℝ => |ξ k|) (Measure.pi fun _ => gaussianReal 0 1) :=
+    integrable_abs_eval_pi_gaussianReal 0 1 k
+  have hξ_t : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => c1 * |x.2 k|)
       (μ_s.tilted (E_s ω)) :=
-    integrable_tilted_of_ae_le
-      (Measurable.of_uncurry_left hEm_joint).aemeasurable
-      (ae_of_all _ (interpEnergy_le (fun x => hu.le x) s q r ω)) hξ_k
-  have hS'_in_pt : Integrable (fun x => S'_fn ω x k * deriv u (S_fn ω x k))
-      (μ_s.tilted (E_s ω)) := by
-    have hm : Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
-        S'_fn ω x k * deriv u (S_fn ω x k) := by
-      have h1 : Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => S'_fn ω x k := by
-        dsimp only [S'_fn]; fun_prop
-      have h2 : Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => S_fn ω x k := by
-        dsimp only [S_fn]; fun_prop
-      exact h1.mul ((measurable_deriv u).comp h2)
-    exact integrable_tilted_of_abs_le_envelope
-      (Measurable.of_uncurry_left hEm_joint).aemeasurable hm.aestronglyMeasurable
-      ((integrable_const c0_ω).add (hξ_k.const_mul c1))
-      (ae_of_all _ (interpEnergy_le (fun x => hu.le x) s q r ω))
-      (ae_of_all _ hpt_x)
-  have h1 := (abs_integral_le_integral_abs).trans
-    (integral_mono hS'_in_pt.abs
-      (f := fun x => |S'_fn ω x k * deriv u (S_fn ω x k)|)
-      (g := fun x => c0_ω + c1 * |x.2 k|)
-      ((integrable_const c0_ω).add (hξ_t.const_mul c1)) hpt_x)
-  rw [integral_add (integrable_const c0_ω) (hξ_t.const_mul c1), integral_const, probReal_univ,
-    one_smul, integral_const_mul] at h1
-  refine h1.trans (add_le_add le_rfl ?_)
-  let E0_sp (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-    ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-  have hE0_m : Measurable E0_sp := by dsimp only [E0_sp]; fun_prop
-  have hE0_b (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
-      E0_sp x ≤ ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| :=
-    Finset.sum_le_sum fun i _ => (le_abs_self _).trans (by
-      rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul])
-  have hi0 : Integrable (fun x => Real.exp (E0_sp x)) μ_s :=
-    integrable_exp_of_ae_le hE0_m.aemeasurable (ae_of_all _ hE0_b)
-  have : IsProbabilityMeasure (μ_s.tilted E0_sp) := isProbabilityMeasure_tilted hi0
-  have hd_e := integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := Unit) (μ := μ_s)
-    (E₀ := E0_sp) (E₁ := E_s ω) hi0
-    ((Measurable.of_uncurry_left hEm_joint).sub hE0_m) (C := M * |B|)
-    (fun x => by
-      have heq_s : E_s ω x - E0_sp x = ∑ k', u (S_fn ω x k') := by
-        dsimp only [E_s, E0_sp]; ring
-      rw [heq_s]
+    (integrable_tilted_of_ae_le hEm.aemeasurable
+      (ae_of_all _ (interpEnergy_le (fun x => hu.le x) s q r ω)) (hξ.comp_snd _)).const_mul c1
+  have hspin := integral_tilted_prod_comp_snd_le (μ := (Measure.count : Measure (Fin (N + 1) → ℤˣ)))
+    (E₀ := fun τ => ∑ i, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r)
+    (measurable_of_finite _) Integrable.of_finite hEm (C := M * |B|) (fun x => by
+      rw [add_sub_cancel_right]
       exact (Finset.abs_sum_le_card_mul_of_abs_le _ fun _ =>
-        (hu.abs_le _).trans (le_abs_self B)).trans_eq (by simp))
-    (Y := fun f_u : Unit → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |(f_u ()).2 k|)
-    (fun _ => abs_nonneg _)
-    (integrable_comp_eval (μ := fun _ : Unit => μ_s.tilted E0_sp) (i := ())
-      (integrable_tilted_of_ae_le hE0_m.aemeasurable (ae_of_all _ hE0_b) hξ_k))
-  simp only [Fintype.card_unique, Nat.cast_one, mul_one] at hd_e
-  have hu1 : (∫ σ : Unit → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), |(σ ()).2 k|
-      ∂(Measure.pi fun _ : Unit => μ_s.tilted (E_s ω))) =
-      ∫ y, |y.2 k| ∂(μ_s.tilted (E_s ω)) :=
-    (measurePreserving_funUnique (μ_s.tilted (E_s ω))
-      Unit).integral_comp_of_aestronglyMeasurable
-      (g := fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|)
-      ((measurable_pi_apply k).comp measurable_snd).norm.aestronglyMeasurable
-  have hu2 : (∫ σ : Unit → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), |(σ ()).2 k|
-      ∂(Measure.pi fun _ : Unit => μ_s.tilted E0_sp)) =
-      ∫ y, |y.2 k| ∂(μ_s.tilted E0_sp) :=
-    (measurePreserving_funUnique (μ_s.tilted E0_sp)
-      Unit).integral_comp_of_aestronglyMeasurable
-      (g := fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|)
-      ((measurable_pi_apply k).comp measurable_snd).norm.aestronglyMeasurable
-  rw [hu1, hu2] at hd_e
-  have hE0_ind : ∫ x, |x.2 k| ∂(μ_s.tilted E0_sp) =
-      ∫ ξ : Fin M → ℝ, |ξ k| ∂(Measure.pi fun _ => gaussianReal 0 1) := by
-    rw [integral_tilted_eq_div]
-    have hnum : (∫ x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-        |x.2 k| * Real.exp (E0_sp x) ∂μ_s) =
-        (∫ τ : Fin (N + 1) → ℤˣ,
-          Real.exp (∑ i, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r)
-          ∂Measure.count) *
-          ∫ ξ : Fin M → ℝ, |ξ k| ∂(Measure.pi fun _ => gaussianReal 0 1) := by
-      dsimp only [μ_s, E0_sp]
-      have hp := integral_prod_mul (μ := (Measure.count : Measure (Fin (N + 1) → ℤˣ)))
-        (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        (fun τ => Real.exp (∑ i, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r))
-        (fun ξ => |ξ k|)
-      exact (integral_congr_ae (ae_of_all _ fun _ => mul_comm _ _)).trans hp
-    have hden : (∫ x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), Real.exp (E0_sp x) ∂μ_s) =
-        ∫ τ : Fin (N + 1) → ℤˣ,
-          Real.exp (∑ i, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r)
-          ∂Measure.count := by
-      dsimp only [μ_s, E0_sp]
-      have hp := integral_prod_mul (μ := (Measure.count : Measure (Fin (N + 1) → ℤˣ)))
-        (ν := Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        (fun τ => Real.exp (∑ i, ((τ i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r))
-        (fun _ => (1 : ℝ))
-      simpa using hp
-    have hden_pos : 0 < ∫ x, Real.exp (E0_sp x) ∂μ_s := integral_exp_pos hi0
-    rw [hden] at hden_pos
-    rw [hnum, hden, mul_div_cancel_left₀ _ hden_pos.ne']
-  rw [hE0_ind, ← mul_assoc] at hd_e
-  have hc1_0 : 0 ≤ c1 := by dsimp only [c1]; positivity
-  calc c1 * ∫ x, |x.2 k| ∂(μ_s.tilted (E_s ω))
-      ≤ c1 * (Real.exp (2 * M * |B|) *
-          ∫ ξ : Fin M → ℝ, |ξ k| ∂(Measure.pi fun _ => gaussianReal 0 1)) :=
-        mul_le_mul_of_nonneg_left hd_e hc1_0
-    _ = Real.exp (2 * M * |B|) *
-          (c1 * ∫ ξ : Fin M → ℝ, |ξ k| ∂(Measure.pi fun _ => gaussianReal 0 1)) := by ring
+        (hu.abs_le _).trans (le_abs_self B)).trans_eq (by simp)) (fun _ => abs_nonneg _) hξ
+  rw [Real.norm_eq_abs]
+  calc |∫ x, S'_fn ω x k * deriv u (S_fn ω x k) ∂(μ_s.tilted (E_s ω))|
+      ≤ ∫ x, |S'_fn ω x k * deriv u (S_fn ω x k)| ∂(μ_s.tilted (E_s ω)) :=
+        abs_integral_le_integral_abs
+    _ ≤ ∫ x, (c0 ω + c1 * |x.2 k|) ∂(μ_s.tilted (E_s ω)) :=
+        integral_mono (integrable_interp_field_deriv_gibbs hu q r s k ω).abs
+          ((integrable_const _).add hξ_t) fun x =>
+          abs_interp_field_deriv_mul_le (n := N + 1) (ω.1.1 k) x.1 q s (ω.1.2 k) (x.2 k)
+            (hu.abs_deriv_le_abs _)
+    _ = c0 ω + c1 * ∫ x, |x.2 k| ∂(μ_s.tilted (E_s ω)) := by
+        rw [integral_add (integrable_const _) hξ_t, integral_const, probReal_univ, one_smul,
+          integral_const_mul]
+    _ ≤ _ := by gcongr
 
 private lemma log_interpPartition_last_split_eq
     {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u) {B : ℝ} (hB : ∀ x, u x ≤ B)
@@ -1230,8 +1174,6 @@ private theorem interp_field_deriv_pow_stein_fixed_disorder
         simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
         exact measurable_const.mul ((measurable_pi_apply ()).comp measurable_snd)
       exact hu.measurable.comp (ha1.add ha2)
-    have hprob_w : IsProbabilityMeasure ν_w :=
-      isProbabilityMeasure_tilted_of_ae_le hVp_m.aemeasurable (ae_of_all _ fun _ => hu.le _)
     have hm_y : Measurable fun y : ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Unit → ℝ) =>
         (W_sh y.1.1 ⬝ᵥ w + W_aux y.1.1 ⬝ᵥ y.2) *
           deriv u (α_sh y.1.1 ⬝ᵥ w + α_aux y.1.1 ⬝ᵥ y.2) := by
@@ -1400,8 +1342,6 @@ private lemma interp_stein_pow_split_identities
     rw [Fin.sum_univ_castSucc]
     simp only [Fin.init_def]
     ring
-  have hprob_ω : IsProbabilityMeasure (μ_s.tilted E_s) :=
-    isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable (fun x => hu.le x) s q r ω
   refine ⟨?_, ?_⟩
   · let g_L (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
       S'_fn x (Fin.last M) * deriv u (S_fn x (Fin.last M))
@@ -1502,7 +1442,6 @@ private theorem integral_interpolating_field_deriv_ibp_pow_last
           ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) *
         ((m : ℝ) * ((N : ℝ) + 1)⁻¹ * (A ω - a) ^ (m - 1) - (A ω - a) ^ m) ∂P := by
   intro P_g P_z P_z' P μ_s S_fn S'_fn E_s A
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   let P₀ :=
     (((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
     (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
@@ -1860,9 +1799,6 @@ private theorem integral_interpolating_field_deriv_ibp_pow
         ((hAm.sub_const a).pow_const m))
     have hpt_sw (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
         Ψ_r (Fin.last M) (interpConstraintDisorderSwap k (Fin.last M) ω) = Ψ_r k ω := by
-      have hprob : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
-        isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable
-          (fun x => hu.le x) s q r ω
       dsimp only [Ψ_r]
       rw [hA_sw ω, htilted_swap ω,
         integral_pi_map_equiv (μ_s.tilted (E_s ω)) (interpConstraintStateSwap k (Fin.last M))]
@@ -1910,7 +1846,6 @@ private theorem integral_interpolating_fixed_center_deriv_split
           (∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * ω.2 i * Real.sqrt r)
           ∂(μ_s.tilted (E_s ω))) * (A ω - a) ^ m ∂P := by
   intro P_g P_z P_z' P μ_s S_fn S'_fn E_s A
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
   have hprob_ω (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
       IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
@@ -1920,53 +1855,8 @@ private theorem integral_interpolating_fixed_center_deriv_split
       q r a 1 hs0 ((p : ℕ) : ℝ≥0)).2.2
   have hS'_in_pt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
       (k : Fin M) :
-      Integrable (fun x => S'_fn ω x k * deriv u (S_fn ω x k)) (μ_s.tilted (E_s ω)) := by
-    have hm : Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
-        S'_fn ω x k * deriv u (S_fn ω x k) := by
-      have h1 : Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => S'_fn ω x k := by
-        dsimp only [S'_fn]; fun_prop
-      have h2 : Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => S_fn ω x k := by
-        dsimp only [S_fn]; fun_prop
-      exact h1.mul ((measurable_deriv u).comp h2)
-    let c0_ω : ℝ := |D₁| * ((1 / (2 * Real.sqrt s)) *
-        ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-      (1 / (2 * Real.sqrt (1 - s))) * (Real.sqrt q * |ω.1.2 k|))
-    let c1 : ℝ := |D₁| * ((1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q))
-    have hpt_x (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
-        |S'_fn ω x k * deriv u (S_fn ω x k)| ≤ c0_ω + c1 * |x.2 k| := by
-      rw [abs_mul, mul_comm _ |deriv u _|]
-      have hd_b : |deriv u (S_fn ω x k)| ≤ |D₁| := hu.abs_deriv_le_abs _
-      have hS'_b : |S'_fn ω x k| ≤
-          (1 / (2 * Real.sqrt s)) *
-            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-          (1 / (2 * Real.sqrt (1 - s))) *
-            (Real.sqrt q * |ω.1.2 k| + Real.sqrt (1 - q) * |x.2 k|) := by
-        dsimp only [S'_fn]
-        refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-        · rw [abs_mul (1 / (2 * Real.sqrt s)), abs_of_nonneg (by positivity),
-            abs_mul ((Real.sqrt (N + 1 : ℕ))⁻¹), abs_of_nonneg (by positivity)]
-          exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
-            ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-              rw [abs_mul, abs_units_cast_eq_one, mul_one])) (by positivity)) (by positivity)
-        · rw [abs_mul (1 / (2 * Real.sqrt (1 - s))), abs_of_nonneg (by positivity)]
-          refine mul_le_mul_of_nonneg_left
-            ((abs_add_le _ _).trans (add_le_add ?_ ?_)) (by positivity)
-          · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-          · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
-      calc |deriv u (S_fn ω x k)| * |S'_fn ω x k|
-          ≤ |D₁| * ((1 / (2 * Real.sqrt s)) *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i : Fin (N + 1), |ω.1.1 k i|) +
-            (1 / (2 * Real.sqrt (1 - s))) *
-              (Real.sqrt q * |ω.1.2 k| + Real.sqrt (1 - q) * |x.2 k|)) :=
-            mul_le_mul hd_b hS'_b (abs_nonneg _) (abs_nonneg D₁)
-        _ = c0_ω + c1 * |x.2 k| := by dsimp only [c0_ω, c1]; ring
-    have hξ_k : Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) => |x.2 k|) μ_s :=
-      (integrable_abs_eval_pi_gaussianReal 0 1 k).comp_snd _
-    exact integrable_tilted_of_abs_le_envelope
-      (Measurable.of_uncurry_left hEm_joint).aemeasurable hm.aestronglyMeasurable
-      ((integrable_const c0_ω).add (hξ_k.const_mul c1))
-      (ae_of_all _ (interpEnergy_le (fun x => hu.le x) s q r ω))
-      (ae_of_all _ hpt_x)
+      Integrable (fun x => S'_fn ω x k * deriv u (S_fn ω x k)) (μ_s.tilted (E_s ω)) :=
+    integrable_interp_field_deriv_gibbs hu q r s k ω
   have hext_in_pt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
       Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
         (1 / (2 * Real.sqrt (1 - s))) *
@@ -1980,7 +1870,7 @@ private theorem integral_interpolating_fixed_center_deriv_split
           abs_of_nonneg (by positivity)]
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-          rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul,
+          rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
             abs_of_nonneg (Real.sqrt_nonneg _)]))
   have hS'_in_P (k : Fin M) :
       Integrable (fun ω =>
@@ -2019,7 +1909,7 @@ private theorem integral_interpolating_fixed_center_deriv_split
         rw [abs_mul (1 / (2 * Real.sqrt (1 - s))), abs_of_nonneg (by positivity)]
         exact mul_le_mul_of_nonneg_left
           ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-            rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul,
+            rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
               abs_of_nonneg (Real.sqrt_nonneg _)]))
           (by positivity)
     exact MemLp.integrable_mul_pow hext_L2 m (hA_mem (2 * m))
@@ -2094,7 +1984,6 @@ private lemma regroup_fixed_center_ibp_terms
       (r * q / (2 * ((N : ℝ) + 1)) * ((m + 1 : ℕ) : ℝ) * (m : ℝ)) *
         ∫ ω, (A ω - a) ^ (m - 1) ∂P := by
   intro P_g P_z P_z' P μ_s S_fn E_s A
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
   have hprob_ω (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
       IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
@@ -2118,7 +2007,8 @@ private lemma regroup_fixed_center_ibp_terms
     have hs_b : |∑ i : Fin (N + 1), (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)| ≤
         (N : ℝ) + 1 :=
       ((Finset.abs_sum_le_card_mul_of_abs_le _ (C := 1) fun i => by
-        rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]).trans_eq (by simp))
+        rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]).trans_eq
+          (by simp))
     exact (inv_mul_le_iff₀ (by positivity)).2 (by linarith)
   let Q_j (j : Fin M) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
     ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
@@ -2224,8 +2114,6 @@ private lemma regroup_fixed_center_ibp_terms
     MemLp.integrable_mul_pow (hQj_L2 j) p (hA_mem (2 * p))
   have hint_Qov (p : ℕ) : Integrable (fun ω => Q_ov ω * (A ω - a) ^ p) P :=
     MemLp.integrable_mul_pow hQov_L2 p (hA_mem (2 * p))
-  have hint_Qab (p : ℕ) : Integrable (fun ω => Q_ab ω * (A ω - a) ^ p) P :=
-    MemLp.integrable_mul_pow hQab_L2 p (hA_mem (2 * p))
   have hsum_j :
       (∑ j : Fin M, (1 / 2) * ∫ ω, Q_j j ω *
         ((m : ℝ) * ((N : ℝ) + 1)⁻¹ * (A ω - a) ^ (m - 1) - (A ω - a) ^ m) ∂P) =
@@ -2413,7 +2301,6 @@ theorem hasDerivAt_interpolating_centered_moment_pow
         (-(r * q / (2 * ((N : ℝ) + 1))) * (k : ℝ) * ((k : ℝ) - 1) *
           ∫ ω, V s ω ^ (k - 2) ∂P)) s := by
   intro P_g P_z P_z' P μ_s S_fn E_s A RS V
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   let a0 := RS s
   let φ (m : ℕ) (s' : ℝ) : ℝ := ∫ ω, (A s' ω - a0) ^ m ∂P
   let z (s' : ℝ) : ℝ := a0 - RS s'
@@ -2549,11 +2436,7 @@ private lemma measurable_and_integrable_interp_pair_pow_moments
     Integrable (fun ω =>
       ∫ σ, B_obs ω σ ^ (2 * k) ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) P := by
   intro P_g P_z P_z' P μ_s S_fn E_s A_obs B_obs
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
-  have hprob_ω (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-      IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
-    isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable (fun x => hu.le x) s q r ω
   have hAm : Measurable A_obs := by
     refine ((Finset.measurable_sum _ fun i _ => ?_).const_mul _).sub_const q
     exact (measurable_units_cast.comp ((measurable_pi_apply i).comp
@@ -2770,47 +2653,6 @@ theorem abs_interpolating_overlap_product_mul_pow_sub_one_le (D : ℝ) :
         mul_le_mul_of_nonneg_left hbnd (by positivity)
     _ = _ := by dsimp only [C']; ring
 
-/-- The fixed-order form of `abs_interpolating_overlap_product_mul_pow_sub_one_le`. -/
-theorem abs_interpolating_term_VII_le (D : ℝ) (k : ℕ) :
-    ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
-        ∀ {u : ℝ → ℝ},
-        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
-        ∀ {q r : ℝ},
-        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
-        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (j : Fin M) : ℝ :=
-          Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j)
-        let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (S_fn ω x j)) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-        let A (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s)
-        let RS : ℝ :=
-          perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q + ((1 - s) / 2) * r * (1 - q)
-        |-(k : ℝ) / 2 * ∫ ω,
-            (∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-              ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-                ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-                  deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r)
-              ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) *
-            (A ω - RS) ^ (k - 1) ∂P| ≤
-          C / ((N : ℝ) + 1) * (∫ ω, |A ω - RS| ^ k ∂P) ^ (((k - 1 : ℕ) : ℝ) / (k : ℝ)) := by
-  obtain ⟨K, hK, h⟩ := abs_interpolating_overlap_product_mul_pow_sub_one_le D
-  obtain ⟨C, hC, hbound⟩ := h k
-  exact ⟨K, C, zero_le_one.trans hK, hC, hbound⟩
-
 /-- **Talagrand Section 2.5, Eq. (2.109), second inequality (`|VIII|` bound):**
 Given `D`, choose `K ≥ 1` before the order `k` and the bound constant `C`. Under (2.7),
 `α K ≤ 1`, `(q, r)` solving (2.68), and `s ∈ [0, 1]`,
@@ -2875,46 +2717,5 @@ theorem abs_interpolating_overlap_product_mul_pow_sub_two_le (D : ℝ) :
         (C / ((N : ℝ) + 1) * (∫ ω, |A ω - RS| ^ k ∂P) ^ (((k - 2 : ℕ) : ℝ) / k)) :=
           mul_le_mul_of_nonneg_left hbnd (by positivity)
     _ = _ := by dsimp only [C']; field_simp
-
-/-- The fixed-order form of `abs_interpolating_overlap_product_mul_pow_sub_two_le`. -/
-theorem abs_interpolating_term_VIII_le (D : ℝ) (k : ℕ) :
-    ∃ K C : ℝ, 0 ≤ K ∧ 0 ≤ C ∧
-      ∀ (N M : ℕ) {s : ℝ}, s ∈ Icc (0 : ℝ) 1 →
-        ∀ {u : ℝ → ℝ},
-        (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
-        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
-        (M : ℝ) / ((N : ℝ) + 1) * K ≤ 1 →
-        ∀ {q r : ℝ},
-        q = ∫ z : ℝ, Real.tanh (z * Real.sqrt r) ^ 2 ∂gaussianReal 0 1 →
-        r = ((M : ℝ) / ((N : ℝ) + 1)) * perceptronRhat u q →
-        let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-        let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-        let P := (P_g.prod P_z).prod P_z'
-        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-          (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-        let S_fn (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) (j : Fin M) : ℝ :=
-          Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j)
-        let E_s (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-            (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-          (∑ j : Fin M, u (S_fn ω x j)) +
-            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
-        let A (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
-          ((N : ℝ) + 1)⁻¹ * Real.log (∫ x, Real.exp (E_s ω x) ∂μ_s)
-        let RS : ℝ :=
-          perceptronRSFunctional u ((M : ℝ) / ((N : ℝ) + 1)) r q + ((1 - s) / 2) * r * (1 - q)
-        |(k : ℝ) * ((k : ℝ) - 1) / (2 * ((N : ℝ) + 1)) * ∫ ω,
-            (∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
-              ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
-                ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
-                  deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r)
-              ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) *
-            (A ω - RS) ^ (k - 2) ∂P| ≤
-          C / ((N : ℝ) + 1) ^ 2 * (∫ ω, |A ω - RS| ^ k ∂P) ^ (((k - 2 : ℕ) : ℝ) / (k : ℝ)) := by
-  obtain ⟨K, hK, h⟩ := abs_interpolating_overlap_product_mul_pow_sub_two_le D
-  obtain ⟨C, hC, hbound⟩ := h k
-  exact ⟨K, C, zero_le_one.trans hK, hC, hbound⟩
 
 end SpinGlasses

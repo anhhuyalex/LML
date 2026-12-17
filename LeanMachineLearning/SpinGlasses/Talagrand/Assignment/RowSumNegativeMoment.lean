@@ -268,7 +268,6 @@ theorem mul_integral_inv_sum_mul_weightLaw_le (hγ : 1 ≤ γ) (hu0 : 0 ≤ u) (
       exact htail
   refine (mul_le_mul_of_nonneg_left hle hm0.le).trans_eq ?_
   have h34 : 3 - 4 * δ ≠ 0 := by linarith
-  have hm2' : m / 2 - 1 ≠ 0 := by linarith
   rw [neg_mul]
   field_simp
 

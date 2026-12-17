@@ -45,12 +45,10 @@ theorem skPair_gram (hN : 0 < N) (σ τ : Fin N → ℤˣ) :
         ((τ p.val.2 : ℤ) : ℝ)))) + 1 =
       (N : ℝ) * ((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) ^ 2 := by
   have hNpos : (0 : ℝ) < N := by exact_mod_cast hN
-  have hsN : Real.sqrt N ^ 2 = N := Real.sq_sqrt hNpos.le
-  have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hx := sum_finPairs_mul_eq_sub_sum_sq_div_two N
     (fun i => ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ))
   have hsq : ∑ i, (((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) ^ 2 = N := by
-    simp [mul_pow, units_cast_sq]
+    simp [mul_pow, Int.units_cast_sq]
   rw [hsq] at hx
   have e : ∀ p : FinPairs N, (Real.sqrt 2 * (Real.sqrt N)⁻¹ * (((σ p.val.1 : ℤ) : ℝ) *
         ((σ p.val.2 : ℤ) : ℝ))) * (Real.sqrt 2 * (Real.sqrt N)⁻¹ * (((τ p.val.1 : ℤ) : ℝ) *

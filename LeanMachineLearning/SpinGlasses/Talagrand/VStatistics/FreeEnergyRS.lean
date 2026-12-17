@@ -88,7 +88,7 @@ theorem abs_integral_interp_overlap_mul_le {N M : ℕ} {V : (Fin M → ℝ) → 
       |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
     simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
       (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
+      (fun i => Int.abs_units_cast_le_one _) (fun i => Int.abs_units_cast_le_one _)
   have hΦm : Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
       (∑ i, (((p.2 0).1 i : ℤ) : ℝ) * (((p.2 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q := by
     fun_prop

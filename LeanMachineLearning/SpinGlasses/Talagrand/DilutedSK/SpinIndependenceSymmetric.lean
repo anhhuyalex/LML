@@ -182,7 +182,7 @@ theorem MarkLawSymmetric.coupledAt_eq_of_injective [Finite S] {θ : T → (Fin p
 
 /-- A bound for `V` on the cube bounds the quenched quantity. -/
 theorem abs_coupledAt_le {θ : T → (Fin p → ℝ) → ℝ} {ν : Measure T} [IsProbabilityMeasure ν]
-    (hθm : Measurable (uncurry θ)) (hθ0 : ∀ t s, θ t s ≤ 0) (lam w : ℝ≥0) {U : J → (S → ℝ) → ℝ}
+    (lam w : ℝ≥0) {U : J → (S → ℝ) → ℝ}
     {C : ℝ} (hUb : ∀ j x, |U j x| ≤ C) {V : (J → ℝ) → ℝ} {M : ℝ}
     (hC : 0 ≤ C) (hM : 0 ≤ M) (hV : ∀ y : J → ℝ, (∀ j, |y j| ≤ C) → |V y| ≤ M) (i : S → ι) :
     |coupledAt p θ w (dilutedDisorder ι p ν lam) U V i| ≤ M := by
@@ -191,7 +191,6 @@ theorem abs_coupledAt_le {θ : T → (Fin p → ℝ) → ℝ} {ν : Measure T} [
     fun ω => by
     rw [Real.norm_eq_abs]
     refine hV _ fun j => ?_
-    have hG := isProbabilityMeasure_dilutedGibbs hθm hθ0 (p := p) (w := w) ω
     have := norm_integral_le_of_forall_norm_le (ρ := dilutedGibbs p θ w ω) hC
       (Y := fun τ : ι → ℝ => U j (fun s => τ (i s))) fun τ => by
       rw [Real.norm_eq_abs]; exact hUb j _
@@ -281,8 +280,8 @@ theorem MarkLawSymmetric.exists_abs_coupledAt_sub_decoupledAt_le [Finite J] {p :
   have h1 := Fintype.norm_inv_pow_smul_sum_sub_le (S := S) (ι := ι)
     (fun u => coupledAt p θ w (dilutedDisorder ι p ν lam) U V u) (M := M)
     (c := coupledAt p θ w (dilutedDisorder ι p ν lam) U V i)
-    (fun u => (Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθjoint hθ0 lam w hUb' hC0 hM0 hVb u))
-    ((Real.norm_eq_abs _).le.trans (abs_coupledAt_le hθjoint hθ0 lam w hUb' hC0 hM0 hVb i))
+    (fun u => (Real.norm_eq_abs _).le.trans (abs_coupledAt_le lam w hUb' hC0 hM0 hVb u))
+    ((Real.norm_eq_abs _).le.trans (abs_coupledAt_le lam w hUb' hC0 hM0 hVb i))
     (fun u hu => hsym.coupledAt_eq_of_injective hθjoint lam w hU hV.measurable hi hu) hn'
   simp only [Real.norm_eq_abs, smul_eq_mul] at h1
   have hd : decoupledAverage p θ w (dilutedDisorder ι p ν lam) U V =

@@ -210,7 +210,6 @@ theorem sum_sq_avg_centered_monomial_le (hN : 0 < N) (ξ : Fin N → α → ℝ)
         (∑ a, w a * ((ξ (u 0) a - ∑ b, w b * ξ (u 0) b) * ∏ l : Fin k, ξ (u l.succ) a)) ^ 2 ≤
       4 * k * N ^ (k + 1) * ∑ x, ∑ y, w x * w y *
         ((N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y - q) ^ 2 := by
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hww : ∀ x y, 0 ≤ w x * w y := fun x y => mul_nonneg (hw x) (hw y)
   have h16 := sum_sum_sq_centered_overlap_le ξ hw hw1 q
   obtain ⟨m, hm⟩ : ∃ m : Fin N → ℝ, ∀ j, m j = ∑ b, w b * ξ j b := ⟨_, fun _ => rfl⟩

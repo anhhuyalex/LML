@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianHyperbolicRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaAffineDerivative
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAffineDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 
@@ -164,7 +164,6 @@ theorem abs_add_mul_sqrt_add_sqrt_le {φ θ S a z Cφ Cθ B t : ℝ} (ht : t ∈
     |φ + θ * (√t * S + √(1 - t) * a * z)| ≤ Cφ + Cθ * (B + |a| * |z|) := by
   have h1 : √t ≤ 1 := by simpa using Real.sqrt_le_sqrt ht.2
   have h2 : √(1 - t) ≤ 1 := by simpa using Real.sqrt_le_sqrt (by linarith [ht.1] : 1 - t ≤ 1)
-  have hB : 0 ≤ B := (abs_nonneg S).trans hS
   have hθ0 : 0 ≤ Cθ := (abs_nonneg θ).trans hθ
   refine (abs_add_le _ _).trans (add_le_add hφ ?_)
   rw [abs_mul]
@@ -787,8 +786,6 @@ theorem abs_integral_pi_hopfieldCavity_directions_sub_le [Fintype κ] [Decidable
           ∂(gaussianReal 0 1) ∂L| ≤
       ∑ k ∈ s, (∫ e, ∫ z, C k e z ∂(gaussianReal 0 1) ∂L) / (6 * √t) := by
   intro P Ψ L
-  have hst : 0 < √t := Real.sqrt_pos.2 ht0
-  have hst1 : 0 < √(1 - t) := Real.sqrt_pos.2 (sub_pos.2 ht1)
   have hT : ∀ (v : α → ℝ) e, Integrable
       (fun z => hopfieldCavityBracket (P e z) β (Ψ e z) Θ j v) (gaussianReal 0 1) := fun v e =>
     (integrable_hopfieldCavityBracket A u w s β h μ a t (fun k' => ((e k' : ℤ) : ℝ)) Φ Θ j v).1
@@ -1050,7 +1047,6 @@ theorem hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath {R : Typ
   set δ : ℝ := min (t / 2) ((1 - t) / 2) with hδ_def
   have hδ : 0 < δ := lt_min (by linarith) (by linarith)
   set c : ℝ := 1 / (2 * √δ) with hc_def
-  have hc0 : 0 ≤ c := by positivity
   let I : Set ℝ := Set.Ioo (t / 2) ((1 + t) / 2)
   have hI : I ∈ nhds t := Ioo_mem_nhds (by linarith) (by linarith)
   have hIs : ∀ t' ∈ I, t' ∈ Set.Ioo (0 : ℝ) 1 ∧ δ ≤ t' ∧ δ ≤ 1 - t' := fun t' ht' =>
@@ -1072,7 +1068,7 @@ theorem hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath {R : Typ
         (fun y => abs_add_mul_sqrt_add_sqrt_le ⟨h0.le, h1.le⟩ (hΦ y) (hΘ y) (hB (y j).1))
         (E' t' z) (measurable_of_finite _) fun x => ?_
       simp only [E']
-      rw [abs_mul, abs_units_cast_eq_one, one_mul, abs_mul]
+      rw [abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
       refine (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans
         (add_le_add (hg' x) (hw x.1))) le_rfl)

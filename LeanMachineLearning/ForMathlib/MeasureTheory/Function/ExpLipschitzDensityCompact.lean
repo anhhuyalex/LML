@@ -51,7 +51,6 @@ theorem continuous_of_exp_lipschitz {B : ℝ} {f : ℝ → ℝ}
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le hlow hup (fun y => ?_) (fun y => h x y)
   have := h y x
   rw [abs_sub_comm] at this
-  have hpos := Real.exp_pos (B * |y - x|)
   calc f x * Real.exp (-(B * |y - x|)) ≤ f y * Real.exp (B * |y - x|) * Real.exp (-(B * |y - x|)) :=
         mul_le_mul_of_nonneg_right this (Real.exp_pos _).le
     _ = f y := by rw [mul_assoc, ← Real.exp_add]; simp

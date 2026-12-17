@@ -43,7 +43,6 @@ private theorem sq_sub_sq_add_sq_sub_lt {n s m ξ : ℝ} (hm : 0 < m) (hξ0 : 0 
     (le_abs_self _).trans (abs_le_of_sq_le_sq (b := ξ * m / 3) (by nlinarith [sq_nonneg (ξ * m)])
       (by positivity))
   have hA' := abs_le.1 hA
-  have hn0 : 0 ≤ n := hs0.trans hsn
   have hnm1 : n - m ≤ ξ * m / 4 := by
     by_contra hc
     push Not at hc
@@ -86,7 +85,6 @@ theorem EuclideanSpace.exists_norm_sub_smul_single_lt {z : EuclideanSpace ℝ κ
   have hzk : z k ^ 2 ≤ n ^ 2 := by
     rw [hN2]
     exact single_le_sum (f := fun l => z l ^ 2) (fun l _ => sq_nonneg _) (mem_univ k)
-  have hbk : n ^ 2 * (n ^ 2 - z k ^ 2) ≤ n ^ 4 - ∑ l, z l ^ 4 := by nlinarith
   have hbnn : 0 ≤ n ^ 2 * (n ^ 2 - z k ^ 2) := mul_nonneg (sq_nonneg _) (by linarith)
   have hA : (n ^ 2 - m ^ 2) ^ 2 ≤ (ξ * m ^ 2 / 4) ^ 2 := by nlinarith
   have hA' := abs_le_of_sq_le_sq hA (by positivity)

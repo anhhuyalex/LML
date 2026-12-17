@@ -65,7 +65,7 @@ theorem abs_prod_units_sub_le_two_pow {ι : Type*} [Fintype ι] (a b : ι → �
   calc
     _ ≤ ∏ _w : ι, (2 : ℝ) := by
       gcongr with w _
-      exact (abs_sub _ _).trans (by norm_num [abs_units_cast_eq_one])
+      exact (abs_sub _ _).trans (by norm_num [Int.abs_units_cast_eq_one])
     _ = _ := by simp
 
 end SpinGlasses

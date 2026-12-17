@@ -228,7 +228,6 @@ theorem exists_forall_one_le_and_le_sqrt_mul_integral_exp_mul {β h m : ℝ} (h�
             (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))) ≤ U := by
   obtain ⟨c, hc, hq⟩ := hq
   refine ⟨2 * √(β / (2 * c)), fun N hN => ?_⟩
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   set q : ℝ → ℝ := fun z => Real.exp (N *
     (Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2 -
       (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2))) with hqdef

@@ -16,9 +16,10 @@ the coordinates `z_j` have `μ`-mean zero and `H`, `c_j` do not depend on the re
 
 This is the mechanism behind the parity vanishing of Talagrand's Theorem 1.7.11
 (`Talagrand/GaussianFluctuation/GibbsProjectionFluctuation.lean`) and the orthogonality relations
-of Proposition 1.8.8 and Eq. (1.257) (`SpinGlasses/Gibbs/GibbsTBasisOrthogonality.lean`).  No
-model, no finiteness of the state space and no Gaussian disorder is involved; the only analytic
-input is the integrability of the terms of the sum.
+of Proposition 1.8.8 and Eq. (1.257)
+(`SpinGlasses/Talagrand/OverlapSecondMoments/GibbsTBasisOrthogonality.lean`).  No model, no
+finiteness of the state space and no Gaussian disorder is involved; the only analytic input is the
+integrability of the terms of the sum.
 
 ## Main declarations
 

@@ -301,7 +301,6 @@ theorem lintegral_ofReal_integral_sq_clauseEnergy_le {p : ℕ} {θ : T → (Fin 
     refine Finset.measurable_sum _ fun l _ => ?_
     exact hθm.comp (measurable_snd.prodMk (measurable_pi_iff.2 fun j =>
       (measurable_pi_apply l).comp ((measurable_pi_apply _).comp measurable_fst)))
-  have hA' := hA
   set K1 : ℝ := 2 * (A : ℝ) ^ 2 * Fintype.card κ * p with hK1
   set S : (ι → κ → ℝ) → ℝ := fun σ => ∑ l, ∑ j : Fin p, σ (I.1.orderEmbOfFin I.2 j) l ^ 2
     with hS
@@ -334,9 +333,6 @@ theorem lintegral_ofReal_integral_sq_clauseEnergy_le {p : ℕ} {θ : T → (Fin 
   have hint2 : Integrable (fun σ => 2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν +
       K1 * S σ) G := (integrable_const _).add (hSi.const_mul _)
   have hnn : ∀ σ, 0 ≤ 2 * (Fintype.card κ : ℝ) ^ 2 * ∫ t, θ t 0 ^ 2 ∂ν + K1 * S σ := fun σ => by
-    have h0 : 0 ≤ ∫ t, θ t 0 ^ 2 ∂ν := integral_nonneg fun t => sq_nonneg _
-    have h1 : 0 ≤ K1 * S σ := mul_nonneg (by positivity) (Finset.sum_nonneg fun l _ =>
-      Finset.sum_nonneg fun j _ => sq_nonneg _)
     positivity
   calc ENNReal.ofReal ((lam : ℝ) + (lam : ℝ) ^ 2) *
         ∫⁻ σ, ∫⁻ t, ENNReal.ofReal (b σ t ^ 2) ∂ν ∂G
@@ -397,7 +393,6 @@ theorem exists_integral_sq_replica_tilted_le {w : ℝ≥0} (hw : w ≠ 0) (A : �
       x * D ^ Fintype.card κ)) := hle
   have hL0 : 0 ≤ A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) + x * D ^ Fintype.card κ := by
     have := pow_card_nonneg_of_abs_le hb
-    have h2 : 0 ≤ ∑ I with s ∈ I.1, ((ω I).1 : ℝ) := Finset.sum_nonneg fun _ _ => Nat.cast_nonneg _
     positivity
   calc ∫ σ, σ s l ^ 2 ∂G ≤ 2 * (K * exp (K * (A * (∑ I with s ∈ I.1, ((ω I).1 : ℝ)) +
         x * D ^ Fintype.card κ))) := hbound.trans (by linarith)

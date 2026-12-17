@@ -15,9 +15,17 @@ Blueprint chapters: `blueprint/src/chapters/spinglasses.tex` (Panchenko) and
 ## Shared tools
 
 * `Basic.lean`: configurations, overlaps.
-* `Gaussian/`: Gaussian integration by parts, comparison and the Gaussian interpolation engines
-  (nonlinear, conditional, replica versions) used by both books.
-* `Gibbs/`: finite Gibbs measures, nested Gibbs averages, replica marginals.
+
+The other shared tools do not mention a spin-glass model, so they are in `ForMathlib/Probability/`:
+
+* `Distributions/Gaussian/Interpolation/`: Gaussian interpolation for the log-partition function and
+  for smooth functions of a Gaussian vector.
+* `Gibbs/Gaussian/`: Gaussian integration by parts for finite and countable Gibbs measures, and
+  derivatives of replica averages along a Gaussian interpolation.
+* `Gibbs/`: finite Gibbs measures (`FiniteGibbsMeasure.lean`), nested averages, replica marginals,
+  the cavity identities for one added spin.
+* `Moments/GaussianLogSumExpConcentration.lean` and `Moments/GaussianLogIntegralExpConcentration.lean`:
+  concentration of log-partition functions.
 
 ## `Panchenko/` (blueprint chapter `chap:sg`)
 

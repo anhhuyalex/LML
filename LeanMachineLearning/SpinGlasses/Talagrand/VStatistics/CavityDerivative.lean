@@ -143,8 +143,8 @@ theorem abs_smartPathField_le (t : ℝ) (ω : SmartPathDisorder N M) (x : SmartP
   · rw [abs_mul, abs_of_nonneg (by positivity)]
     refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum fun i _ => ?_)) (by positivity)
-    rw [abs_mul, abs_units_cast_eq_one, mul_one]
-  · rw [abs_mul, abs_mul, abs_units_cast_eq_one, mul_one, abs_of_nonneg (Real.sqrt_nonneg _)]
+    rw [abs_mul, Int.abs_units_cast_eq_one, mul_one]
+  · rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one, abs_of_nonneg (Real.sqrt_nonneg _)]
   · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- **Envelope of one field speed:** a disorder part plus an auxiliary part. -/
@@ -209,7 +209,7 @@ theorem abs_cavityFieldEnergyBg_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB :
     (x : SmartPathState N M × (Fin M → ℝ)) :
     |cavityFieldEnergyBg V J t q φ s ω z x| ≤ B + Real.sqrt (1 - t) * |ω.2| := by
   have hb : |((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| = Real.sqrt (1 - t) * |ω.2| := by
-    simp only [abs_mul, abs_units_cast_eq_one, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
+    simp only [abs_mul, Int.abs_units_cast_eq_one, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
   rw [cavityFieldEnergyBg_def, add_comm B]
   exact (abs_add_le _ _).trans (add_le_add hb.le (hB _))
 

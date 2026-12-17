@@ -217,11 +217,6 @@ theorem sk_cavity_nu_sub_nu_zero_sub_deriv_le (N n : ℕ) (β q h : ℝ)
       (∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1) ^ (2 * r)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) ^ (1 / r) with hX
-  have hX0 : 0 ≤ X := mul_nonneg
-    (Real.rpow_nonneg (integral_nonneg fun g => integral_nonneg fun σ =>
-      Real.rpow_nonneg (abs_nonneg _) _) _)
-    (Real.rpow_nonneg (integral_nonneg fun g => integral_nonneg fun σ =>
-      Real.rpow_nonneg (abs_nonneg _) _) _)
   set Kb : ℝ := 16 * (n : ℝ) ^ 2 * ((n : ℝ) + 2) ^ 2 * β ^ 4 *
     Real.exp (4 * ((n : ℝ) + 4) ^ 2 * β ^ 2) * X with hKb
   have hΨ : ∀ s, HasDerivAt Ψ (Real.sin s * Real.cos s * G s) s := fun s =>

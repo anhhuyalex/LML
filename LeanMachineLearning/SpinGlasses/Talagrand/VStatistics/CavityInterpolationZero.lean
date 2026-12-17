@@ -310,8 +310,6 @@ theorem integral_integral_pi_tilted_interp_zero_spinBg {R : Type*} [Fintype R] {
   have hVb : ∀ S : Fin M → ℝ, VK[c, u, Jᶜ] S ≤ |c| / 2 * (Jᶜ.card : ℝ) ^ 2 * D := fun S =>
     (le_abs_self _).trans (abs_pairFieldSum_le hub Jᶜ S)
   have hint : Measurable (interpFieldEnergy c u γ J 0) := measurable_interpFieldEnergy hum hγ 0
-  have hγs : Measurable fun b : Fin M → ℝ => ∑ j ∈ J, γ (b j) :=
-    Finset.measurable_sum _ fun j _ => hγ.comp (measurable_pi_apply j)
   have hE₂m : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
       ∑ j ∈ J, γ (√q * p.1 j + √(1 - q) * p.2 j) :=
     Finset.measurable_sum _ fun j _ => hγ.comp (by fun_prop)

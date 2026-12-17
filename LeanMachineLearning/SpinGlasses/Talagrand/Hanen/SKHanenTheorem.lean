@@ -78,27 +78,9 @@ theorem sk_spin_covariance_odd_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
     intro E
     let i0 : Fin (N + 2) := (Fin.last N).castSucc
     let j0 : Fin (N + 2) := Fin.last (N + 1)
-    let a : Fin 2 → Fin (N + 2) := ![i0, j0]
-    let b : Fin 2 → Fin (N + 2) := ![i₁, i₂]
-    have ha : Function.Injective a := by
-      intro x y hxy
-      fin_cases x <;> fin_cases y
-      · rfl
-      · have hv := congrArg Fin.val hxy
-        change N = N + 1 at hv
-        omega
-      · have hv := congrArg Fin.val hxy
-        change N + 1 = N at hv
-        omega
-      · rfl
-    have hb : Function.Injective b := by
-      intro x y hxy
-      fin_cases x <;> fin_cases y
-      · rfl
-      · exact False.elim (hij hxy)
-      · exact False.elim (hij hxy.symm)
-      · rfl
-    obtain ⟨perm, hperm⟩ := Equiv.Perm.exists_extending_pair _ _ ha hb
+    obtain ⟨perm, hperm⟩ := Equiv.Perm.exists_extending_pair ![i0, j0] ![i₁, i₂]
+      (Matrix.injective_pair_iff_ne.2 (Fin.castSucc_lt_last _).ne)
+      (Matrix.injective_pair_iff_ne.2 hij)
     have hpermi : perm i0 = i₁ := hperm 0
     have hpermj : perm j0 = i₂ := hperm 1
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * m + 1) β h perm i0 j0
@@ -162,27 +144,9 @@ theorem sk_spin_covariance_even_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ 
     intro α D_var a_2p E
     let i0 : Fin (N + 2) := (Fin.last N).castSucc
     let j0 : Fin (N + 2) := Fin.last (N + 1)
-    let a : Fin 2 → Fin (N + 2) := ![i0, j0]
-    let b : Fin 2 → Fin (N + 2) := ![i₁, i₂]
-    have ha : Function.Injective a := by
-      intro x y hxy
-      fin_cases x <;> fin_cases y
-      · rfl
-      · have hv := congrArg Fin.val hxy
-        change N = N + 1 at hv
-        omega
-      · have hv := congrArg Fin.val hxy
-        change N + 1 = N at hv
-        omega
-      · rfl
-    have hb : Function.Injective b := by
-      intro x y hxy
-      fin_cases x <;> fin_cases y
-      · rfl
-      · exact False.elim (hij hxy)
-      · exact False.elim (hij hxy.symm)
-      · rfl
-    obtain ⟨perm, hperm⟩ := Equiv.Perm.exists_extending_pair _ _ ha hb
+    obtain ⟨perm, hperm⟩ := Equiv.Perm.exists_extending_pair ![i0, j0] ![i₁, i₂]
+      (Matrix.injective_pair_iff_ne.2 (Fin.castSucc_lt_last _).ne)
+      (Matrix.injective_pair_iff_ne.2 hij)
     have hpermi : perm i0 = i₁ := hperm 0
     have hpermj : perm j0 = i₂ := hperm 1
     have hsym := sk_covariance_pow_site_perm (N + 1) (2 * p) β h perm i0 j0

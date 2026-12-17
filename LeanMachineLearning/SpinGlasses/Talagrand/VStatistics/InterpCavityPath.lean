@@ -165,7 +165,8 @@ theorem cavityFieldEnergyBg_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀
   calc ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
       ≤ |((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
     _ = Real.sqrt (1 - t) * |ω.2| := by
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+        rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+          abs_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- Changing the removed fields (and the field energy by at most `δ` under such changes) changes
 the interpolating cavity energy by at most `δ`: the fields off `J` do not depend on the angle

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Pair.SKOverlapCLTPairRecurrence
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTFreshMoments
@@ -115,27 +116,13 @@ theorem sk_T_pair_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
   let P : J → Prop := fun u =>
     L u = true ∧ S u = true ∧ a u = a p ∧ b u = b p
   let cls' : Finset s := Finset.univ.filter fun u => P u.val
-  let incl : s ↪ J := Function.Embedding.subtype _
-  have hmap : cls'.map incl = s.filter P := by
-    calc
-      _ = (Finset.univ.map incl).filter P :=
-        (Finset.filter_map (f := incl) (s := Finset.univ) (p := P)).symm
-      _ = _ := by rw [Finset.univ_eq_attach, Finset.attach_map_val]
-  have hmaperase : (cls'.erase p').map incl = (s.filter P).erase p := by
-    rw [Finset.map_erase, hmap]
-    rfl
+  have hcard : cls'.card = (s.filter P).card := Finset.card_univ_filter_coe s P
   have href' : (cls'.erase p').Nonempty → u' ∈ cls'.erase p' := by
-    intro hne
-    have hne' : ((s.filter P).erase p).Nonempty := by
-      rw [← hmaperase]
-      exact Finset.map_nonempty.mpr hne
-    have hu := href hne'
-    rw [← hmaperase] at hu
-    obtain ⟨v, hv, he⟩ := Finset.mem_map.mp hu
-    have hvu : v = u' := Subtype.ext he
-    exact hvu ▸ hv
-  have hcard : cls'.card = (s.filter P).card := by
-    rw [← hmap, Finset.card_map]
+    rintro ⟨v, hv⟩
+    simp only [cls', Finset.mem_erase, Finset.mem_filter, Finset.mem_univ, true_and, ne_eq,
+      Subtype.ext_iff] at hv ⊢
+    have hu := href ⟨v, Finset.mem_erase.2 ⟨hv.1, Finset.mem_filter.2 ⟨v.2, hv.2⟩⟩⟩
+    exact ⟨Finset.ne_of_mem_erase hu, (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu)).2⟩
   obtain ⟨C, hC0, hC⟩ := sk_T_pair_recurrence_uniform β₀ hβ₀
     (fun j : s => L j.val) (fun j : s => S j.val) p' hLp hSp
     (fun j : s => a j.val) (fun j : s => b j.val)
@@ -147,14 +134,8 @@ theorem sk_T_pair_recurrence_finset_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 
     Finset.prod_coe_sort s (fun j => T j g ρ)
   have hprod' (g : FinPairs (N + 1) → ℝ) (ρ : R → Fin (N + 1) → ℤˣ) :
       (∏ j ∈ (Finset.univ.erase p').erase u', T j.val g ρ) =
-        ∏ j ∈ (s.erase p).erase u₀, T j g ρ := by
-    calc
-      _ = ∏ j ∈ ((Finset.univ.erase p').erase u').map incl, T j g ρ :=
-        (Finset.prod_map _ incl (fun j => T j g ρ)).symm
-      _ = _ := by
-        rw [Finset.map_erase, Finset.map_erase, Finset.univ_eq_attach,
-          Finset.attach_map_val]
-        rfl
+        ∏ j ∈ (s.erase p).erase u₀, T j g ρ :=
+    Finset.prod_univ_erase_erase_coe s p' u' fun j => T j g ρ
   have h := hC β h q hfix hb N
   change |(1 - β ^ 2 * α) *
       (∫ g, ∫ ρ, (∏ j : s, T j.val g ρ)

@@ -67,15 +67,7 @@ field. No integrability is needed. -/
 theorem integral_prod_infinitePi_const {ι S 𝕜 : Type*} [MeasurableSpace S] [RCLike 𝕜]
     (ν : Measure S) [IsProbabilityMeasure ν] {g : S → 𝕜} (hg : Measurable g) (s : Finset ι) :
     ∫ x, ∏ i ∈ s, g (x i) ∂Measure.infinitePi (fun _ : ι => ν) = (∫ y, g y ∂ν) ^ s.card := by
-  have hind : iIndepFun (fun (i : s) (x : ι → S) => g (x i))
-      (Measure.infinitePi fun _ : ι => ν) :=
-    (iIndepFun_infinitePi (X := fun _ => g) fun _ => hg).precomp Subtype.val_injective
-  have hl : ∀ i : ι, ∫ x, g (x i) ∂Measure.infinitePi (fun _ : ι => ν) = ∫ y, g y ∂ν := fun i =>
-    (hasLaw_eval_infinitePi (fun _ : ι => ν) i).integral_comp hg.aestronglyMeasurable
-  simp_rw [← Finset.prod_coe_sort s]
-  rw [hind.integral_fun_prod_eq_prod_integral fun i =>
-    (hg.comp (measurable_pi_apply _)).aestronglyMeasurable]
-  simp [hl]
+  simp [integral_prod_infinitePi (fun _ : ι => ν) s fun _ => hg]
 
 /-- For i.i.d. coordinates, a finite product `∏_{i ∈ s} g(x_i)` is integrable if `g` is. -/
 theorem integrable_prod_infinitePi_const {ι S 𝕜 : Type*} [MeasurableSpace S] [RCLike 𝕜]

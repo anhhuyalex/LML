@@ -90,11 +90,11 @@ theorem sk_global_termI_term_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     rw [abs_mul]
     have h1 : |(ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)| ≤ 1 := by
       rw [abs_mul]
-      exact (mul_le_mul (abs_units_cast_le_one _) (abs_units_cast_le_one _) (abs_nonneg _)
+      exact (mul_le_mul (Int.abs_units_cast_le_one _) (Int.abs_units_cast_le_one _) (abs_nonneg _)
         zero_le_one).trans (by norm_num)
     have h2 : |(ε (e (.inl u.1)) : ℝ) * (ε (e (.inr u.1)) : ℝ)| ≤ 1 := by
       rw [abs_mul]
-      exact (mul_le_mul (abs_units_cast_le_one _) (abs_units_cast_le_one _) (abs_nonneg _)
+      exact (mul_le_mul (Int.abs_units_cast_le_one _) (Int.abs_units_cast_le_one _) (abs_nonneg _)
         zero_le_one).trans (by norm_num)
     have h3 : |(ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ) - q| ≤ 2 := by
       have h4 : |q| ≤ 1 := by rw [abs_of_nonneg hq.1]; exact hq.2

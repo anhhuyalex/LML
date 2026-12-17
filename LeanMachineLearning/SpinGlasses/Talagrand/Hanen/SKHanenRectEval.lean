@@ -130,167 +130,71 @@ theorem sk_hanen_full_pairings_gaussian_data (β₀ : ℝ) (hβ₀ : 4 * β₀ ^
     rw [this, Real.rpow_natCast]
   rw [hexp] at hdev
   have hpos : (0 : ℝ) < ((N : ℝ) + 1) ^ m := by positivity
-  have hmain : |(skCavityPathMean N n β q h 1 fun σ =>
-          P₀.blockProduct (Renormalization.pairWeight (Cf σ)) *
-            P.blockProduct (Renormalization.pairWeight (Cf σ))) -
-        ((N : ℝ) + 1)⁻¹ ^ m * (∫ (z : Fin n × Fin n ⊕ Fin n → ℝ),
-            P₀.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-            P.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1)))))
-            ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1))| =
-      ((N : ℝ) + 1)⁻¹ ^ m * |(∫ g, ((N : ℝ) + 1) ^ m * ∫ ρ : Fin n → Fin (N + 1) → ℤˣ,
-          P₀.blockProduct (Renormalization.pairWeight (Cf ρ)) *
-            P.blockProduct (Renormalization.pairWeight (Cf ρ))
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-              h * ∑ i : Fin (N + 1), (a i : ℝ))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        ∫ (z : Fin n × Fin n ⊕ Fin n → ℝ),
-            P₀.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-            P.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1)))))
-            ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1)| := by
-    rw [integral_const_mul, ← skCavityPathMean_one N n β q h]
-    set G' := ∫ (z : Fin n × Fin n ⊕ Fin n → ℝ),
-            P₀.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-            P.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1)))))
-            ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1) with hG'
-    set X := skCavityPathMean N n β q h 1 fun σ =>
-          P₀.blockProduct (Renormalization.pairWeight (Cf σ)) *
-            P.blockProduct (Renormalization.pairWeight (Cf σ)) with hX
-    have hk : (0 : ℝ) < ((N : ℝ) + 1)⁻¹ ^ m := by positivity
-    have : X - ((N : ℝ) + 1)⁻¹ ^ m * G' =
-        ((N : ℝ) + 1)⁻¹ ^ m * (((N : ℝ) + 1) ^ m * X - G') := by
-      have : ((N : ℝ) + 1)⁻¹ ^ m * ((N : ℝ) + 1) ^ m = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ (by positivity), one_pow]
-      linear_combination (-X) * this
-    rw [this, abs_mul, abs_of_pos hk]
-  have hdev' : |(∫ g, ((N : ℝ) + 1) ^ m * ∫ ρ : Fin n → Fin (N + 1) → ℤˣ,
-          P₀.blockProduct (Renormalization.pairWeight (Cf ρ)) *
-            P.blockProduct (Renormalization.pairWeight (Cf ρ))
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted fun a : Fin (N + 1) → ℤˣ =>
-            (Real.sqrt (N + 1))⁻¹ * β *
-              (∑ p : FinPairs (N + 1), g p * (a p.val.1 : ℝ) * (a p.val.2 : ℝ)) +
-              h * ∑ i : Fin (N + 1), (a i : ℝ))
-          ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)) -
-        ∫ (z : Fin n × Fin n ⊕ Fin n → ℝ),
-            P₀.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1))))) *
-            P.blockProduct (Renormalization.pairWeight fun a b => ∑ e : Bool × Bool,
-              ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-                (Real.sqrt A_sq * z (Sum.inl
-                  (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1),
-                   max (if e.1 then (pairMap a).2 else (pairMap a).1)
-                    (if e.2 then (pairMap b).2 else (pairMap b).1)))))
-            ∂(Measure.pi fun _ : (Fin n × Fin n) ⊕ Fin n => gaussianReal 0 1)| ≤
-        C / Real.sqrt ((N : ℝ) + 1) := by
-    have hCsymm (σ : Fin n → Fin (N + 1) → ℤˣ) (x y : Fin (2 * m)) : Cf σ x y = Cf σ y x := by
-      simp only [Cf]
-      have h1 (s t : Fin n) : ∑ i : Fin (N + 1), (σ s i : ℝ) * (σ t i : ℝ) =
-          ∑ i : Fin (N + 1), (σ t i : ℝ) * (σ s i : ℝ) :=
-        Finset.sum_congr rfl fun i _ => mul_comm _ _
-      rw [h1 (pairMap x).1 (pairMap y).1, h1 (pairMap x).2 (pairMap y).1,
-        h1 (pairMap x).1 (pairMap y).2, h1 (pairMap x).2 (pairMap y).2]
-      ring
-    obtain ⟨hVs, -, -, hVz⟩ := rect_pairWeight_coeff_properties pairMap hxy hdisj (Real.sqrt A_sq)
-    have hKsymm (z : (Fin n × Fin n) ⊕ Fin n → ℝ) (a b : Fin (2 * m)) :
-        (∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-          (Real.sqrt A_sq * z (Sum.inl
-            (min (if e.1 then (pairMap a).2 else (pairMap a).1)
-              (if e.2 then (pairMap b).2 else (pairMap b).1),
-             max (if e.1 then (pairMap a).2 else (pairMap a).1)
-              (if e.2 then (pairMap b).2 else (pairMap b).1))))) =
-        ∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
-          (Real.sqrt A_sq * z (Sum.inl
-            (min (if e.1 then (pairMap b).2 else (pairMap b).1)
-              (if e.2 then (pairMap a).2 else (pairMap a).1),
-             max (if e.1 then (pairMap b).2 else (pairMap b).1)
-              (if e.2 then (pairMap a).2 else (pairMap a).1)))) := by
-      have h1 := hVz a b z
-      have h2 := hVz b a z
-      have h3 := congrArg (fun V' => V' ⬝ᵥ z) (hVs a b)
-      exact h1.symm.trans (h3.trans h2)
-    convert hdev using 4
-    · funext g
+  have hscale (X G : ℝ) (hXG : |((N : ℝ) + 1) ^ m * X - G| ≤ C / Real.sqrt ((N : ℝ) + 1)) :
+      |X - ((N : ℝ) + 1)⁻¹ ^ m * G| ≤ C / ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) := by
+    have hsq : ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) =
+        Real.sqrt ((N : ℝ) + 1) * ((N : ℝ) + 1) ^ m := by
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_add (by positivity)]
       congr 1
-      apply integral_congr_ae
-      filter_upwards [] with ρ
-      rw [← hlab _ (hCsymm ρ)]
-      refine Finset.prod_congr rfl fun j _ => ?_
-      simp only [ite_true]
-      exact (sum_centered_pair_overlap_eq_rect N n ρ _ _ _ _ _).symm
-    · funext z
-      rw [← hlab _ (hKsymm z)]
-      refine Finset.prod_congr rfl fun j _ => ?_
-      simp only [ite_true]
-      rfl
-  rw [hmain]
-  have hsq : ((N : ℝ) + 1) ^ (((2 * m + 1 : ℕ) : ℝ) / 2) =
-      ((N : ℝ) + 1) ^ m * Real.sqrt ((N : ℝ) + 1) := by
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_add (by positivity)]
-    congr 1
-    push_cast
+      push_cast
+      ring
+    have hX : X - ((N : ℝ) + 1)⁻¹ ^ m * G =
+        (((N : ℝ) + 1) ^ m * X - G) / ((N : ℝ) + 1) ^ m := by
+      rw [inv_pow]
+      field_simp
+    rw [hX, abs_div, abs_of_pos hpos, hsq, ← div_div]
+    exact div_le_div_of_nonneg_right hXG hpos.le
+  refine hscale _ _ ?_
+  rw [skCavityPathMean_one, ← integral_const_mul]
+  have hCsymm (σ : Fin n → Fin (N + 1) → ℤˣ) (x y : Fin (2 * m)) : Cf σ x y = Cf σ y x := by
+    simp only [Cf]
+    have h1 (s t : Fin n) : ∑ i : Fin (N + 1), (σ s i : ℝ) * (σ t i : ℝ) =
+        ∑ i : Fin (N + 1), (σ t i : ℝ) * (σ s i : ℝ) :=
+      Finset.sum_congr rfl fun i _ => mul_comm _ _
+    rw [h1 (pairMap x).1 (pairMap y).1, h1 (pairMap x).2 (pairMap y).1,
+      h1 (pairMap x).1 (pairMap y).2, h1 (pairMap x).2 (pairMap y).2]
     ring
-  rw [hsq]
-  calc ((N : ℝ) + 1)⁻¹ ^ m * _ ≤ ((N : ℝ) + 1)⁻¹ ^ m * (C / Real.sqrt ((N : ℝ) + 1)) :=
-        mul_le_mul_of_nonneg_left hdev' (by positivity)
-    _ = C / (((N : ℝ) + 1) ^ m * Real.sqrt ((N : ℝ) + 1)) := by
-        rw [inv_pow]
-        field_simp
+  obtain ⟨hVs, -, -, hVz⟩ := rect_pairWeight_coeff_properties pairMap hxy hdisj (Real.sqrt A_sq)
+  have hKsymm (z : (Fin n × Fin n) ⊕ Fin n → ℝ) (a b : Fin (2 * m)) :
+      (∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
+        (Real.sqrt A_sq * z (Sum.inl
+          (min (if e.1 then (pairMap a).2 else (pairMap a).1)
+            (if e.2 then (pairMap b).2 else (pairMap b).1),
+           max (if e.1 then (pairMap a).2 else (pairMap a).1)
+            (if e.2 then (pairMap b).2 else (pairMap b).1))))) =
+      ∑ e : Bool × Bool, ((if e.1 then (-1 : ℝ) else 1) * (if e.2 then (-1 : ℝ) else 1)) *
+        (Real.sqrt A_sq * z (Sum.inl
+          (min (if e.1 then (pairMap b).2 else (pairMap b).1)
+            (if e.2 then (pairMap a).2 else (pairMap a).1),
+           max (if e.1 then (pairMap b).2 else (pairMap b).1)
+            (if e.2 then (pairMap a).2 else (pairMap a).1)))) := by
+    have h1 := hVz a b z
+    have h2 := hVz b a z
+    have h3 := congrArg (fun V' => V' ⬝ᵥ z) (hVs a b)
+    exact h1.symm.trans (h3.trans h2)
+  convert hdev using 4
+  · funext g
+    congr 1
+    apply integral_congr_ae
+    filter_upwards [] with ρ
+    rw [← hlab _ (hCsymm ρ)]
+    refine Finset.prod_congr rfl fun j _ => ?_
+    simp only [ite_true]
+    exact (sum_centered_pair_overlap_eq_rect N n ρ _ _ _ _ _).symm
+  · funext z
+    rw [← hlab _ (hKsymm z)]
+    refine Finset.prod_congr rfl fun j _ => ?_
+    simp only [ite_true]
+    rfl
 
 /-- A family of statements indexed by a finite type, each holding for some constant and monotone
-in the constant, holds for one common positive constant (`1 + ∑ |C x|`). -/
+in the constant, holds for one common positive constant. -/
 theorem exists_pos_forall_of_finite {X : Type*} [Finite X] (Q : X → ℝ → Prop)
     (hmono : ∀ x C C', C ≤ C' → Q x C → Q x C') (hex : ∀ x, ∃ C : ℝ, Q x C) :
     ∃ K : ℝ, 0 < K ∧ ∀ x, Q x K := by
-  have := Fintype.ofFinite X
-  choose C hQ using hex
-  have hs : 0 ≤ ∑ x, |C x| := Finset.sum_nonneg fun x _ => abs_nonneg _
-  refine ⟨1 + ∑ x, |C x|, by linarith, fun x => hmono x (C x) _ ?_ (hQ x)⟩
-  have := Finset.single_le_sum (f := fun y => |C y|) (fun y _ => abs_nonneg _)
-    (Finset.mem_univ x)
-  linarith [le_abs_self (C x)]
+  have h (x : X) : ∀ᶠ K in Filter.atTop, Q x K :=
+    (hex x).elim fun C hC => (Filter.eventually_ge_atTop C).mono fun K hK => hmono x C K hK hC
+  exact ((Filter.eventually_gt_atTop 0).and (Filter.eventually_all.2 h)).exists
 
 /-- The coupled cavity-path mean of a constant is the constant. -/
 theorem skCavityPathMean_one_const (N n : ℕ) (β q h c : ℝ) :

@@ -65,7 +65,6 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
           ∂(Measure.pi fun _ : Option (Option R) => P) := by
   intro S D
   set n : ℝ := (Fintype.card R : ℝ) with hn
-  have hn0 : 0 ≤ n := Nat.cast_nonneg _
   set W : (Option (Option R) → α × ℤˣ) → ℝ := fun τ =>
     (1 + |G (τ (some (some j))).1|) * D (fun o => (τ o).1) with hW
   set X := ∫ τ, W τ ∂(Measure.pi fun _ : Option (Option R) => P) with hX
@@ -90,9 +89,6 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
     fun ρ o => (Finset.single_le_sum (f := fun a => |w (ρ a) - μ|) (fun _ _ => abs_nonneg _)
       (Finset.mem_univ o)).trans (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ =>
         Finset.sum_nonneg fun _ _ => abs_nonneg _))
-  have hD0 : ∀ ρ, 0 ≤ D ρ := fun ρ => add_nonneg
-    (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => abs_nonneg _)
-    (Finset.sum_nonneg fun _ _ => abs_nonneg _)
   -- lifting averages over `|R| + 1` replicas to `|R| + 2` replicas
   have lift : ∀ f : (Option R → α × ℤˣ) → ℝ, ∫ τ, f τ ∂(Measure.pi fun _ : Option R => P) =
       ∫ τ, f (fun o => τ (some o)) ∂(Measure.pi fun _ : Option (Option R) => P) := fun f =>
@@ -126,7 +122,8 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
     refine hbound _ _ fun τ => ?_
     have hcomb := abs_replicaPairCombination_le_of_ne (U := fun x y : α × ℤˣ =>
       ((x.2 : ℤ) : ℝ) * ((y.2 : ℤ) : ℝ) * (S x.1 y.1 - q₀)) τ fun a b h => by
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul, one_mul]
+        rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul,
+          one_mul]
         exact hoff (fun o => (τ o).1) a b h
     have hc : 0 ≤ C * (1 + |G (τ (some (some j))).1|) :=
       (abs_nonneg _).trans (hΨ fun r => τ (some (some r)))
@@ -152,7 +149,7 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
     refine hdiff (fun τ => Ψ fun r => τ (some (some r)))
       (fun τ o => (((τ (some o)).2 : ℤ) : ℝ) * (w (τ (some o)).1 - μ)) C (fun τ => hΨ _)
       (fun τ o => ?_) τ
-    rw [abs_mul, abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
     exact hw (fun o => (τ o).1) (some o)
   -- the `Θ` term
   have hΘG : |∫ τ : Option R → α × ℤˣ, Θ (fun r => τ (some r)) *
@@ -168,7 +165,7 @@ theorem abs_sum_hopfieldCavityMainTerm_add_replicaDiff_sub_le {R : Type*} [Finty
       (fun τ => (hΘ (fun r => τ (some (some r)))).trans (le_mul_of_one_le_right
         ((abs_nonneg _).trans (hΘ (fun r => τ (some (some r))))) (hG1 τ)))
       (fun τ o => by
-        rw [abs_mul, abs_units_cast_eq_one, one_mul]
+        rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
         by_cases ho : o = some j
         · subst ho; simpa only [↓reduceIte] using hdiag (fun o => (τ o).1) (some (some j))
         · simpa only [ho, ↓reduceIte] using hoff (fun o => (τ o).1) (some (some j)) (some o)
@@ -285,7 +282,6 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
     intro t e c m d
     obtain ⟨Bc, hBc⟩ := exists_abs_le_of_finite c
     obtain ⟨Bm, hBm⟩ := exists_abs_le_of_finite m
-    have hBm0 : 0 ≤ Bm := (abs_nonneg _).trans (hBm (Classical.arbitrary _))
     have hBc0 : 0 ≤ Bc := (abs_nonneg _).trans (hBc (Classical.arbitrary _))
     refine integrable_integral_pi_hopfieldCavityPath A u w s β h μ a t _ _
       (fun τ => by fun_prop) (c₀ := (1 + Bc) * Bm) (c₁ := |d| * Bm) fun z τ => ?_
@@ -355,7 +351,7 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
       ∫ y, Θ y * (((y j).2 : ℤ) : ℝ) ∂(Measure.pi fun _ : R => P t e z)) (gaussianReal 0 1) :=
     fun e => integrable_integral_pi_hopfieldCavityPath A u w s β h μ a t _ _
       (fun _ => continuous_const) (c₀ := CΘ) (c₁ := 0) fun z y => by
-        rw [zero_mul, add_zero, abs_mul, abs_units_cast_eq_one, mul_one]
+        rw [zero_mul, add_zero, abs_mul, Int.abs_units_cast_eq_one, mul_one]
         exact hΘ y
   have hWi : ∀ e, Integrable (fun z => ∫ τ, (1 + |g e z (τ (some (some j))).1|) *
       D (fun o => (τ o).1) ∂(Measure.pi fun _ : Option (Option R) => P t e z))
@@ -405,7 +401,6 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
       (some (some j)) hD0
   -- the error terms, by Lemma 4.6.5
   have ht0 : 0 < √t := Real.sqrt_pos.2 (h₀.trans_lt ht.1)
-  have hK₁ : 0 ≤ K₁ := by positivity
   have hErr : ∑ k ∈ s, (∫ e, ∫ z, C t k e z ∂(gaussianReal 0 1) ∂L) / (6 * √t) ≤
       K₀ * (K₁ / 6 * ∑ k ∈ s, ν (fun ρ => ∑ o, u k (ρ o) ^ 4)) := by
     rw [Finset.mul_sum, Finset.mul_sum]
@@ -414,8 +409,6 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
         K₀ * ν (fun ρ => ∑ o, u k (ρ o) ^ 4) :=
       integral_integral_integral_pi_one_add_abs_mul_le_gibbs A u w s β h μ a ht01 hw hT
         (some (some j)) (D := fun ρ => ∑ o, u k (ρ o) ^ 4) fun ρ => by positivity
-    have hX0 : 0 ≤ ∫ e, ∫ z, W t k e z ∂(gaussianReal 0 1) ∂L :=
-      integral_nonneg fun e => integral_nonneg fun z => integral_nonneg fun τ => by positivity
     have hCe : ∫ e, ∫ z, C t k e z ∂(gaussianReal 0 1) ∂L =
         t * √t * K₁ * ∫ e, ∫ z, W t k e z ∂(gaussianReal 0 1) ∂L := by
       simp only [hC, integral_const_mul]
@@ -435,9 +428,7 @@ theorem exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le [Fintype κ]
     refine (abs_sub_le _ ((t₁ - t₀) * (M₁ + M₂)) _).trans ?_
     rw [← mul_sub, abs_mul, abs_of_pos hd]
     exact (add_le_add h1 (mul_le_mul_of_nonneg_left h2 hd.le)).trans_eq (mul_add _ _ _).symm
-  have hKA : 0 ≤ KA := by positivity
   refine (key _ _ _ _ _ _ hmv hE).trans ?_
-  have hd : 0 ≤ t₁ - t₀ := (sub_pos.2 h₀₁).le
   calc (t₁ - t₀) * (∑ k ∈ s, (∫ e, ∫ z, C t k e z ∂(gaussianReal 0 1) ∂L) / (6 * √t) +
         KA * ∫ e, ∫ z, ∫ τ, (1 + |g e z (τ (some (some j))).1|) * D (fun o => (τ o).1)
           ∂(Measure.pi fun _ : Option (Option R) => P t e z) ∂(gaussianReal 0 1) ∂L)
@@ -497,11 +488,11 @@ theorem abs_integral_pi_hopfieldCavityPath_one_sub_le [Fintype κ] (A : α → �
         ∂(gaussianReal 0 1)) := fun η => by
     linarith [(h0 η).2.2.1]
   have hsq : ∀ e : ℤˣ, ((e : ℤ) : ℝ) * ((e : ℤ) : ℝ) = 1 := fun e => by
-    rw [← sq, units_cast_sq]
+    rw [← sq, Int.units_cast_sq]
   have h1 : ∀ y : Fin 2 → α × ℤˣ, ∀ r, |(((y r).2 : ℤ) : ℝ)| ≤ 1 := fun y r =>
-    (abs_units_cast_eq_one _).le
+    (Int.abs_units_cast_eq_one _).le
   have h11 : ∀ y : Fin 2 → α × ℤˣ, |(((y 0).2 : ℤ) : ℝ) * (((y 1).2 : ℤ) : ℝ)| ≤ 1 := fun y => by
-    rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul]
   have h00 : ∀ y : Fin 2 → α × ℤˣ, |(0 : ℝ)| ≤ 1 := fun y => by simp
   obtain ⟨_, _, ha⟩ := exists_abs_integral_pi_hopfieldCavityPath_sub_sub_le A u w s β h μ a ρ₀
     (Φ := fun y : Fin 2 → α × ℤˣ => (((y 0).2 : ℤ) : ℝ)) (Θ := fun _ => 0) (CΦ := 1) (CΘ := 1)

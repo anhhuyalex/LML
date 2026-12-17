@@ -130,7 +130,6 @@ theorem integrable_cavity_confinement_pow (κ h : ℝ) (r : ℝ≥0) {rBar : ℝ
       ((gaussianReal 0 r).prod
         ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1))) := by
-  have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
   have hpos : ∀ d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
       0 ≤ 1 + (|h| * (∑ i, |d.2.2 i|) + |d.1|) +
         (|κ| + (|h| * (∑ i, |d.2.2 i|) + |d.1|) + ((r : ℝ) - rBar) / 2 +
@@ -192,7 +191,6 @@ theorem exists_hasDerivAt_shcherbinaTirozziAuxCavity_abs_le [DecidableEq R] {κ 
   intro P γ S G T
   have hum : Measurable u := hu.continuous.measurable
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
   -- the field as a linear form in the shared Gaussians
   obtain ⟨X, Y, hXdot, hYdot, horth, hYY, hXX, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
@@ -249,7 +247,6 @@ theorem continuousOn_shcherbinaTirozziAuxCavity {κ h : ℝ} (hκ : 0 < κ) (r :
   intro P γ S G
   have hum : Measurable u := hu.continuous.measurable
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
   obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
   have hB0 : ∀ d : ℝ × ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)),
@@ -300,7 +297,6 @@ theorem integrable_shcherbinaTirozziAuxCavity_shared {κ h : ℝ} (hκ : 0 < κ)
   intro P γ S
   have hum : Measurable u := hu.continuous.measurable
   have hD0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have hrr0 : 0 ≤ (r : ℝ) - rBar := sub_nonneg.2 hrr
   obtain ⟨X, Y, hXdot, hYdot, -, -, -, hXm, hXb, -, -⟩ :=
     exists_auxCavity_field_coefficients N ht0 ht1 q
   have hS : ∀ w p, S w p =

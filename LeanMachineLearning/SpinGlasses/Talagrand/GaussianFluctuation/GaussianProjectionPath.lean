@@ -5,12 +5,13 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianCovarianceInterpolation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumAverage
 
 /-!
 # Interpolation between a Gaussian projection and independent Gaussians
@@ -108,7 +109,6 @@ theorem ExpTame.hasFDerivAt_derivProd (hV : ExpTame V) (a : Fin m → ℕ) (x : 
     simp [this]
   · simp [Function.iterate_succ_apply']
 
-
 /-- Finitely many derivatives of an exponentially tame function have a common exponential rate. -/
 theorem ExpTame.exists_bound_upTo (hV : ExpTame V) (J : ℕ) :
     ∃ (Cb : ℕ → ℝ) (c : ℝ), (∀ j, 0 ≤ Cb j) ∧ 0 ≤ c ∧
@@ -149,7 +149,6 @@ theorem ExpTame.abs_derivProd_le (hV : ExpTame V) (a : Fin m → ℕ) :
     abs_derivProd_le_of_bound (fun j _ => hCb j) hc hbd a fun ℓ =>
       Finset.single_le_sum (f := a) (fun _ _ => Nat.zero_le _) (Finset.mem_univ ℓ)⟩
 
-
 variable {N : ℕ}
 
 /-- **Derivative of the Gaussian-projection path.**  For deterministic vectors `u l` and a scalar
@@ -184,8 +183,6 @@ theorem ExpTame.hasDerivAt_integral_derivProd_projPath (hV : ExpTame V)
     convert h using 1
     funext z s
     cases s <;> simp [X, Y, single_dotProduct]
-  have hXm : ∀ l, Measurable (X l) := fun l => by simp only [X]; fun_prop
-  have hYm : ∀ l, Measurable (Y l) := fun l => by simp only [Y]; fun_prop
   have hX : ∀ l, ∫ ω, X l ω ∂P = 0 := fun l => by
     have : ∫ ω, X l ω ∂P =
         ∫ ξ, (Pi.single l v ⬝ᵥ ξ) ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) := by
@@ -254,13 +251,9 @@ theorem ExpTame.hasDerivAt_integral_derivProd_projPath (hV : ExpTame V)
   refine h.congr_deriv ?_
   congr 1
   refine Finset.sum_congr rfl fun l _ => Finset.sum_congr rfl fun k _ => ?_
-  have e1 : (fun y => fderiv ℝ (fun x : Fin m → ℝ => ∏ ℓ, deriv^[a ℓ] V (x ℓ)) y (Pi.single l 1)) =
-      (fun x : Fin m → ℝ => ∏ ℓ, deriv^[(a + Pi.single l 1 : Fin m → ℕ) ℓ] V (x ℓ)) :=
-    funext fun y => hfd a l y
   rw [hYY, hXX]
   simp only [hfd]
   congr 1
-
 
 section Lists
 
@@ -391,23 +384,6 @@ theorem ExpTame.hasDerivAt_projSum (hV : ExpTame V) (u : Fin m → Fin N → ℝ
 
 end Lists
 
-
-
-theorem exp_sum_le_avg_exp (hm : 0 < m) (a : Fin m → ℝ) :
-    Real.exp (∑ l, a l) ≤ (1 / (m : ℝ)) * ∑ l, Real.exp (m * a l) := by
-  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  have hw : ∀ l ∈ (Finset.univ : Finset (Fin m)), (0 : ℝ) ≤ 1 / (m : ℝ) := fun _ _ => by positivity
-  have hsum : ∑ _l : Fin m, (1 / (m : ℝ)) = 1 := by
-    simp [Finset.sum_const, Finset.card_univ, Fintype.card_fin]; field_simp
-  have h := convexOn_exp.map_sum_le hw hsum (fun l _ => Set.mem_univ (m * a l))
-  simp only [smul_eq_mul] at h
-  have e : ∑ l, 1 / (m : ℝ) * (m * a l) = ∑ l, a l := by
-    refine Finset.sum_congr rfl fun l _ => ?_
-    field_simp
-  rw [e] at h
-  rwa [← Finset.mul_sum] at h
-
-
 theorem projPath_apply_exp (u : Fin m → Fin N → ℝ) (v s b : ℝ) (l : Fin m)
     (ω : (Fin m → ℝ) × (Fin N → ℝ)) :
     Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) =
@@ -421,7 +397,6 @@ theorem projPath_apply_exp (u : Fin m → Fin N → ℝ) (v s b : ℝ) (l : Fin 
   congr 1
   · ring
   · exact Finset.sum_congr rfl fun i _ => by ring
-
 
 theorem integrable_exp_mul_projPath (u : Fin m → Fin N → ℝ) (v s b : ℝ) (l : Fin m) :
     Integrable (fun ω => Real.exp
@@ -452,6 +427,56 @@ theorem integral_exp_mul_projPath (u : Fin m → Fin N → ℝ) (v s b : ℝ) (l
   rw [h2]
   ring
 
+/-- The average over the coordinates of the exponentials, with both signs, of `b` times a coordinate
+of the path is integrable. -/
+private theorem integrable_average_exp_projPath (u : Fin m → Fin N → ℝ) (v s b : ℝ) :
+    Integrable (fun ω => (1 / (Fintype.card (Fin m) : ℝ)) * ∑ l,
+      (Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
+        Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))))
+      ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+  (integrable_finsetSum _ fun l _ => (integrable_exp_mul_projPath u v s b l).add
+    (integrable_exp_mul_projPath u v s (-b) l)).const_mul _
+
+/-- If the squared norms of the data are at most `B`, the average of `exp (± b Z_s l)` over the
+coordinates `l` of the path and both signs has integral at most `2 exp (b² B / 2)`. -/
+private theorem integral_average_exp_projPath_le (hm : 0 < m) {B : ℝ} {u : Fin m → Fin N → ℝ}
+    {v : ℝ} (hu : ∀ l, u l ⬝ᵥ u l ≤ B) (hv : v ^ 2 ≤ B) (s b : ℝ) :
+    ∫ ω, (1 / (Fintype.card (Fin m) : ℝ)) * ∑ l,
+      (Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
+        Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))))
+      ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ 2 * Real.exp (b ^ 2 / 2 * B) := by
+  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
+  have hvar (l : Fin m) : (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l) ≤ B :=
+    calc (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l)
+        ≤ Real.cos s ^ 2 * B + Real.sin s ^ 2 * B := by
+          rw [mul_pow]
+          exact add_le_add (mul_le_mul_of_nonneg_left hv (sq_nonneg _))
+            (mul_le_mul_of_nonneg_left (hu l) (sq_nonneg _))
+      _ = B := by rw [← add_mul, Real.cos_sq_add_sin_sq, one_mul]
+  have hI (b' : ℝ) (l : Fin m) : ∫ ω,
+      Real.exp (b' * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
+        ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ Real.exp (b' ^ 2 / 2 * B) := by
+    rw [integral_exp_mul_projPath]
+    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hvar l) (by positivity))
+  have hadd (l : Fin m) : Integrable (fun ω =>
+      Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
+        Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))))
+      ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+    (integrable_exp_mul_projPath u v s b l).add (integrable_exp_mul_projPath u v s (-b) l)
+  rw [integral_const_mul, integral_finsetSum _ fun l _ => hadd l]
+  calc _ ≤ (1 / (Fintype.card (Fin m) : ℝ)) * ∑ _l : Fin m, 2 * Real.exp (b ^ 2 / 2 * B) := by
+        gcongr with l
+        rw [integral_add (integrable_exp_mul_projPath u v s b l)
+          (integrable_exp_mul_projPath u v s (-b) l), two_mul]
+        exact add_le_add (hI b l) ((hI (-b) l).trans_eq (by rw [neg_sq]))
+    _ = _ := by
+        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        field_simp
+
 theorem abs_integral_derivProd_projPath_le {C₀ c : ℝ} (hm : 0 < m) (a : Fin m → ℕ) (B : ℝ)
     (hC₀ : 0 ≤ C₀) (hc : 0 ≤ c)
     (hbd : ∀ y : Fin m → ℝ, |∏ ℓ, deriv^[a ℓ] V (y ℓ)| ≤ C₀ * Real.exp (c * ∑ l, |y l|)) :
@@ -462,97 +487,19 @@ theorem abs_integral_derivProd_projPath_le {C₀ c : ℝ} (hm : 0 < m) (a : Fin 
             ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
               (Measure.pi fun _ : Fin N => gaussianReal 0 1))| ≤
           2 * C₀ * Real.exp ((m * c) ^ 2 / 2 * max B 0) := by
-  have hm' : (0 : ℝ) < m := by exact_mod_cast hm
-  set B' : ℝ := max B 0 with hB'
   intro N u v s hu hv
-  set b : ℝ := m * c with hb
-  let G : (Fin m → ℝ) × (Fin N → ℝ) → ℝ := fun ω =>
-    C₀ * ((1 / (m : ℝ)) * ∑ l,
-      (Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
-      Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))))
-  have hGi : Integrable G ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-    refine Integrable.const_mul (Integrable.const_mul (integrable_finsetSum _ fun l _ => ?_) _) _
-    exact (integrable_exp_mul_projPath u v s b l).add (integrable_exp_mul_projPath u v s (-b) l)
-  have hpt : ∀ ω, |∏ ℓ, deriv^[a ℓ] V
-      (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2))| ≤ G ω := fun ω => by
-    refine (hbd _).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ hC₀
-    have h1 := exp_sum_le_avg_exp hm
-      (fun l => c * |Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)|)
-    rw [← Finset.mul_sum] at h1
-    refine (le_of_eq_of_le (by rw [Finset.mul_sum]) h1).trans ?_
-    refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun l _ => ?_) (by positivity)
-    have h2 := Real.exp_abs_le
-      (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ b)] at h2
-    rw [← mul_assoc, ← hb, neg_mul]
-    exact h2
-  have hnorm := norm_integral_le_of_norm_le hGi
+  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.1 hm
+  have h := norm_integral_le_of_norm_le
+    ((integrable_average_exp_projPath u v s (Fintype.card (Fin m) * c)).const_mul C₀)
     (f := fun ω => ∏ ℓ, deriv^[a ℓ] V
       (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2)))
-    (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hpt ω)
-  rw [Real.norm_eq_abs] at hnorm
-  refine hnorm.trans ?_
-  have hvar : ∀ l, (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l) ≤ B' := fun l => by
-    have h1 : v ^ 2 ≤ B' := hv.trans (le_max_left _ _)
-    have h2 : u l ⬝ᵥ u l ≤ B' := (hu l).trans (le_max_left _ _)
-    calc (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l)
-        ≤ Real.cos s ^ 2 * B' + Real.sin s ^ 2 * B' := by
-          rw [mul_pow]
-          exact add_le_add (mul_le_mul_of_nonneg_left h1 (sq_nonneg _))
-            (mul_le_mul_of_nonneg_left h2 (sq_nonneg _))
-      _ = B' := by rw [← add_mul, Real.cos_sq_add_sin_sq, one_mul]
-  have hI : ∀ (b' : ℝ) (l : Fin m), ∫ ω,
-      Real.exp (b' * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-        ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
-      Real.exp (b' ^ 2 / 2 * B') := fun b' l => by
-    rw [integral_exp_mul_projPath]
-    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hvar l) (by positivity))
-  have hGint : ∫ ω, G ω
-      ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) =
-      C₀ * ((1 / (m : ℝ)) * ∑ l,
-      ((∫ ω, Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-          ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1))) +
-        ∫ ω, Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-          ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1)))) := by
-    simp only [G]
-    rw [integral_const_mul, integral_const_mul]
-    congr 2
-    rw [integral_finsetSum (f := fun (l : Fin m) (ω : (Fin m → ℝ) × (Fin N → ℝ)) =>
-      Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
-        Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))) _ fun l _ =>
-      (integrable_exp_mul_projPath u v s b l).add (integrable_exp_mul_projPath u v s (-b) l)]
-    refine Finset.sum_congr rfl fun l _ => ?_
-    exact integral_add (integrable_exp_mul_projPath u v s b l)
-      (integrable_exp_mul_projPath u v s (-b) l)
-  rw [hGint]
-  have hsum : ∑ l : Fin m,
-      ((∫ ω, Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-          ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1))) +
-      ∫ ω, Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-          ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-            (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ≤
-      ∑ _l : Fin m, 2 * Real.exp (b ^ 2 / 2 * B') := by
-    refine Finset.sum_le_sum fun l _ => ?_
-    have := hI b l
-    have := hI (-b) l
-    rw [neg_sq] at this
-    linarith
-  calc C₀ * ((1 / (m : ℝ)) * ∑ l : Fin m, _) ≤ C₀ * ((1 / (m : ℝ)) *
-        ∑ _l : Fin m, 2 * Real.exp (b ^ 2 / 2 * B')) :=
-        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hsum (by positivity)) hC₀
-    _ = 2 * C₀ * Real.exp (b ^ 2 / 2 * B') := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        field_simp
-
-
-
+    (ae_of_all _ fun ω => (hbd _).trans
+      (mul_le_mul_of_nonneg_left (Real.exp_mul_sum_abs_le_average_exp hc _) hC₀))
+  rw [integral_const_mul, Real.norm_eq_abs] at h
+  refine h.trans ((mul_le_mul_of_nonneg_left (integral_average_exp_projPath_le hm
+    (fun l => (hu l).trans (le_max_left B 0)) (hv.trans (le_max_left B 0)) s _) hC₀).trans_eq ?_)
+  rw [Fintype.card_fin]
+  ring
 
 theorem continuous_projPath_uncurry (v s : ℝ) :
     Continuous fun x : (Fin m → Fin N → ℝ) × ((Fin m → ℝ) × (Fin N → ℝ)) =>
@@ -575,7 +522,6 @@ theorem ExpTame.measurable_projSum (hV : ExpTame V) (v s : ℝ) (r : ℕ) :
     exact (hc.stronglyMeasurable.integral_prod_right'
       (ν := (Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1))).measurable
-
 
 theorem abs_projGram_le {N : ℕ} {B : ℝ} (u : Fin m → Fin N → ℝ) (v : ℝ)
     (hu : ∀ l, u l ⬝ᵥ u l ≤ B) (hv : v ^ 2 ≤ B) (hB : 0 ≤ B) (l k : Fin m) :
@@ -646,35 +592,11 @@ theorem ExpTame.integrable_derivProd_projPath (hV : ExpTame V) (hm : 0 < m)
       ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
         (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
   obtain ⟨C₀, c, hC₀, hc, hbd⟩ := hV.abs_derivProd_le a
-  set b : ℝ := m * c with hb
-  let G : (Fin m → ℝ) × (Fin N → ℝ) → ℝ := fun ω =>
-    C₀ * ((1 / (m : ℝ)) * ∑ l,
-      (Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
-      Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))))
-  have hGi : Integrable G ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-    refine Integrable.const_mul (Integrable.const_mul (integrable_finsetSum _ fun l _ => ?_) _) _
-    exact (integrable_exp_mul_projPath u v s b l).add (integrable_exp_mul_projPath u v s (-b) l)
-  have hpt : ∀ ω, |∏ ℓ, deriv^[a ℓ] V
-      (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2))| ≤ G ω := fun ω => by
-    refine (hbd _).trans ?_
-    refine mul_le_mul_of_nonneg_left ?_ hC₀
-    have h1 := exp_sum_le_avg_exp hm
-      (fun l => c * |Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)|)
-    rw [← Finset.mul_sum] at h1
-    refine (le_of_eq_of_le (by rw [Finset.mul_sum]) h1).trans ?_
-    refine mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun l _ => ?_) (by positivity)
-    have h2 := Real.exp_abs_le
-      (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-    rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ b)] at h2
-    rw [← mul_assoc, ← hb, neg_mul]
-    exact h2
-  have hc_meas : AEStronglyMeasurable (fun ω => ∏ ℓ, deriv^[a ℓ] V
-      (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2)))
-      ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.1 hm
+  exact ((integrable_average_exp_projPath u v s (Fintype.card (Fin m) * c)).const_mul C₀).mono'
     ((hV.contDiff_derivProd a).continuous.comp (continuous_projPath u v s)).aestronglyMeasurable
-  exact hGi.mono' hc_meas (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hpt ω)
+    (ae_of_all _ fun ω => (hbd _).trans
+      (mul_le_mul_of_nonneg_left (Real.exp_mul_sum_abs_le_average_exp hc _) hC₀))
 
 theorem ExpTame.integrable_derivProd_scale_gaussian (hV : ExpTame V) (hm : 0 < m)
     (v : ℝ) (a : Fin m → ℕ) :
@@ -690,21 +612,9 @@ theorem ExpTame.integrable_derivProd_scale_gaussian (hV : ExpTame V) (hm : 0 < m
     funext l
     simp
   rw [heq] at hI
-  have hP : IsProbabilityMeasure (Measure.pi fun _ : Fin 1 => gaussianReal 0 1) := by infer_instance
-  have h_int_y : (fun ξ : Fin m → ℝ => ∫ y : Fin 1 → ℝ,
-      ‖∏ ℓ, deriv^[a ℓ] V (v * ξ ℓ)‖ ∂(Measure.pi fun _ : Fin 1 => gaussianReal 0 1)) =
-      fun ξ => ‖∏ ℓ, deriv^[a ℓ] V (v * ξ ℓ)‖ := by
-    funext ξ
-    rw [integral_const, probReal_univ, one_smul]
-  have h_prod := (integrable_prod_iff (f := fun ω : (Fin m → ℝ) × (Fin 1 → ℝ) =>
-    ∏ ℓ, deriv^[a ℓ] V (v * ω.1 ℓ)) (μ := Measure.pi fun _ : Fin m => gaussianReal 0 1)
-    (ν := Measure.pi fun _ : Fin 1 => gaussianReal 0 1) hI.aestronglyMeasurable).mp hI
-  have h_norm := h_prod.2
-  rw [h_int_y] at h_norm
-  have hc : Continuous (fun ξ : Fin m → ℝ => ∏ ℓ, deriv^[a ℓ] V (v * ξ ℓ)) :=
-    (hV.contDiff_derivProd a).continuous.comp
-      (continuous_pi fun l => continuous_const.mul (continuous_apply l))
-  exact Integrable.mono' h_norm hc.aestronglyMeasurable (ae_of_all _ fun _ => le_rfl)
+  exact (measurePreserving_fst.integrable_comp ((hV.contDiff_derivProd a).continuous.comp
+    (continuous_pi fun l => continuous_const.mul
+      (continuous_apply l))).aestronglyMeasurable).1 hI
 
 theorem integral_derivProd_projPath_zero (u : Fin m → Fin N → ℝ) (v : ℝ) (a : Fin m → ℕ) :
     ∫ ω, ∏ ℓ, deriv^[a ℓ] V

@@ -175,7 +175,6 @@ theorem tendsto_transportCost_law_u_muPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
     ((6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / (α / 2))
   refine tendsto_zero_of_eventually_le_ofReal_div (C := C) ?_
   filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, hN2, hMN, _, hgap, _⟩
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
   have : Nonempty (Fin N) := ⟨⟨0, by omega⟩⟩
   have hM : 0 < M N := (Nat.succ_pos _).trans_le hMN
   rw [dite_eq_left hM]
@@ -207,7 +206,6 @@ theorem tendsto_transportCost_law_w_nuPrime {α β : ℝ} (hα : 0 < α) (hβ0 :
   refine tendsto_zero_of_eventually_le_ofReal_div
     (C := (6 * (2 * exp 1) ^ 4 + 80 * (2 * exp 1) ^ 6) / (α / 2)) ?_
   filter_upwards [eventually_natFloor_mul_one_add_sizes hα hβ0] with N ⟨hγ, hN2, _, _, hgap, _⟩
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 (by omega)
   have hN : 0 < N := by omega
   rw [dite_eq_left hN]
   refine (transportCost_map_rowRatio_nuPrime_le (s := α * N / 2) hγ ?_ (by nlinarith)
@@ -488,7 +486,6 @@ private lemma exists_subseq_fixedPoint_of_strictMono
       isProbabilityMeasure_and_moment_nuPrime hα hβ0 hβ80 hγ (by linarith)
   obtain ⟨k₀, hk₀'⟩ := eventually_atTop.1 (hψ.tendsto_atTop.eventually hν'_props)
   let ψ' : ℕ → ℕ := fun k => ψ (k + k₀)
-  have hψ' : StrictMono ψ' := hψ.comp (strictMono_id.add_const k₀)
   have hk₀ : ∀ k, IsProbabilityMeasure (ν' (ψ' k)) ∧ (ν' (ψ' k)) (Ici (0 : ℝ)) = 1 ∧
       ∫⁻ x, ‖x‖ₑ ^ (4 : ℝ) ∂(ν' (ψ' k)) ≤ ENNReal.ofReal (2 * (4 * exp 1 * β / α) ^ 4) :=
     fun k => hk₀' (k + k₀) (Nat.le_add_left k₀ k)
@@ -537,7 +534,6 @@ private lemma exists_threshold_fixedPoint {α β₁ L₂ : ℝ} (hα : 0 < α) (
     (hL₂ : 0 ≤ L₂) :
     ∃ β₀ > 0, ∀ β ≤ β₀, 0 < β → β ≤ β₁ ∧ β ≤ min α 1 / 160 ∧ β ≤ α / 80 ∧
       128 * L₂ * β * (β + 2) < 1 := by
-  have hα₀ : 0 < min α 1 := lt_min hα one_pos
   refine ⟨min β₁ (min (min α 1 / 160) (1 / (512 * L₂ + 1))), by positivity, fun β hβ hβ0 => ?_⟩
   obtain ⟨h1, h2⟩ := le_min_iff.1 hβ
   obtain ⟨h2, h3⟩ := le_min_iff.1 h2
@@ -611,8 +607,6 @@ theorem existsUnique_assignment_fixedPoint_and_tendsto {α : ℝ} (hα : 0 < α)
   intro M P μ' ν'
   obtain ⟨hOpA_ex, -⟩ := hOpA hβ0 hβ_160
   obtain ⟨h751_u, h751_w⟩ := h751 β ⟨hβ0, hβ_751⟩
-  have hμ'p : ∀ N, IsProbabilityMeasure (μ' N) := fun N => inferInstance
-  have hν'p : ∀ N, IsProbabilityMeasure (ν' N) := fun N => inferInstance
   -- Every subsequence of `(μ', ν')` has a further subsequence that converges to a fixed point.
   have hsubseq := fun (ψ : ℕ → ℕ) (hψ : StrictMono ψ) =>
     exists_subseq_fixedPoint_of_strictMono hα hβ0 hβ_80 hOpA_ex

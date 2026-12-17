@@ -191,10 +191,6 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
     calc _ ≤ (0 : ℝ) := le_of_eq (by simp [hγ0])
       _ ≤ _ := add_nonneg (mul_nonneg (mul_nonneg (by positivity) (sq_nonneg _)) hr0)
         (mul_nonneg (by positivity) hc0.le)
-  have hprob : ∀ p : SmartPathDisorder N M × (Fin M → ℝ), IsProbabilityMeasure
-      (((smartBase[ρ, M]).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
-        (cavityFieldEnergyBg (VK[c, u, K]) ∅ t q φ φ p.1 p.2)) := fun p =>
-    isProbabilityMeasure_tilted_cavityFieldEnergyBg (ρ := ρ) hVm hB ∅ t q φ φ p
   obtain ⟨a, ha⟩ : ∃ a : ℝ → ℝ, ∀ y', a y' =
       𝔼Bg⟨Aemp[c, u, γ, K, y', cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ,
         VK[c, u, K], ∅, t, q, φ, φ,
@@ -266,8 +262,6 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
           2 * (S + 5 * D * c)) ≤
         Cd * (α * D) * (2 * (a x' + S + (12 * D + 2 * Cb) * c)) :=
       mul_le_mul_of_nonneg_left (by linarith [mul_nonneg hCb0 hc0.le]) hCdp
-    have e2' := e2.2
-    have e3' := e3.2
     linarith
   have hfin := ciSup_le_of_le_sqrt_add_mul_ciSup ha0 hab hκ hr0 hsmall hmain
   have hS2 : S ≤ 2 * ((12 * D + 2 * Cb) * c) + 3 * (Cb * (α * D)) ^ 2 * r := by

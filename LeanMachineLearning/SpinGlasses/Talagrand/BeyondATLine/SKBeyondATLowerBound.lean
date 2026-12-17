@@ -114,7 +114,6 @@ theorem exists_cubic_lower_bounds {β a K : ℝ} (ha : 0 < a) (hβa : 1 < β ^ 2
     (hS₃ : ∀ M, 1 ≤ M → 0 ≤ S₃ M ∧ S₃ M ≤ 2 * S₂ M) :
     ∃ δ > 0, ∃ M₀ : ℕ, ∀ M ≥ M₀, δ * S₂ M ≤ S₃ M ∧ δ / M ≤ S₂ M := by
   set c : ℝ := 4 * a / (β ^ 2 * a - 1) with hc
-  have hden : 0 < β ^ 2 * a - 1 := by linarith
   have hcpos : 0 < c := by positivity
   set K' : ℝ := 2 * K ^ 2 / c + 2 * K with hK'
   have hK'pos : 0 < K' := by positivity
@@ -168,12 +167,7 @@ theorem exists_cubic_lower_bounds {β a K : ℝ} (ha : 0 < a) (hβa : 1 < β ^ 2
       hS2 ▸ add_le_add hA1 ((le_abs_self _).trans hR2)
     have h3 : K / M = K * (1 / M) := by ring
     have h4 : K * (1 / M) ≤ K * (2 * K / c * S₃ M) := by gcongr
-    have h5 : K * (Real.sqrt M)⁻¹ ^ 3 ≤ K * S₃ M := by
-      refine hsmall.trans ?_
-      nlinarith
     have h6 : K * (2 * K / c * S₃ M) = 2 * K ^ 2 / c * S₃ M := by ring
-    have h7 : K' * S₃ M = 2 * K ^ 2 / c * S₃ M + 2 * K * S₃ M := by rw [hK']; ring
-    have h8 : K * ((Real.sqrt M)⁻¹ ^ 3 + S₃ M) = K * (Real.sqrt M)⁻¹ ^ 3 + K * S₃ M := by ring
     linarith
   have hmin1 : min (1 / K') (c / (4 * K)) ≤ 1 / K' := min_le_left _ _
   have hmin2 : min (1 / K') (c / (4 * K)) ≤ c / (4 * K) := min_le_right _ _

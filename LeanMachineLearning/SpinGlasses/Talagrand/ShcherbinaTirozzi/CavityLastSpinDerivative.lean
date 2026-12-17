@@ -571,7 +571,6 @@ theorem exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le
   set n : ℕ := Fintype.card R_rep
   set K_term : ℝ := max (Real.sqrt K_ov) (Real.sqrt K_ov + Real.sqrt (2 * K_last ^ 3))
   set K : ℝ := ((n : ℝ) + 1) ^ 2 * ((n + 2 : ℝ) ^ 2) * K_term + 1
-  have hK_term_pos : 0 < K_term := lt_of_lt_of_le (Real.sqrt_pos.2 hK_ov_pos) (le_max_left _ _)
   have hK_pos : 0 < K := by dsimp only [K]; positivity
   refine ⟨K, hK_pos, fun N M κ h t q ρ rBar r u ψ M₀ M₁ M₂ g C m A hκ hh ht0 ht1 hq0 hqρ hρQ
     hrr hrR hrr_diff hM huc hu0 hu1 hu2 hD hD₂ huD hψd hψ₂d hM₀ hM₁ hM₂ hg hgb hA => ?_⟩

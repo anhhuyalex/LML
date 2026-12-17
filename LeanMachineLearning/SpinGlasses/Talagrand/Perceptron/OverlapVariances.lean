@@ -11,7 +11,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.EmpiricalVari
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 
 /-!
 # Spin correlation decay, overlap variances, and empirical-variance concentration for the perceptron
@@ -152,7 +152,7 @@ theorem perceptron_correlation_decay_le (D : ℝ) :
   obtain ⟨hw0, hw1, hwm, hsym⟩ := perceptron_gibbsWeight_siteSymmetric hu.measurable
     (fun _ : Fin M => gaussianReal 0 1) E hE
   have habs : ∀ (i : Fin (N + 1)) (σ : Fin (N + 1) → ℤˣ), |((σ i : ℤ) : ℝ)| ≤ 1 :=
-    fun _ _ => abs_units_cast_le_one _
+    fun _ _ => Int.abs_units_cast_le_one _
   have hint := integral_sq_prod_sub_prod_le_finset
     (P := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
     (ξ := fun (i : Fin (N + 1)) (σ : Fin (N + 1) → ℤˣ) => ((σ i : ℤ) : ℝ))
@@ -303,10 +303,7 @@ theorem perceptron_var_gibbs_overlap_le (D : ℝ) :
     rw [hΦ]
     have hcast : (N : ℝ) + 1 = (Fintype.card (Fin (N + 1)) : ℝ) := by simp
     rw [hcast]
-    simpa only [dotProduct] using abs_card_inv_mul_dotProduct_le_one
-      (fun i => ((σ 0 i : ℤ) : ℝ)) (fun i => ((σ 1 i : ℤ) : ℝ))
-      (fun i => (abs_units_cast_eq_one (σ 0 i)).le)
-      (fun i => (abs_units_cast_eq_one (σ 1 i)).le)
+    exact abs_inv_mul_units_dotProduct_le_one le_rfl (σ 0) (σ 1)
   have hY_mem : MemLp (fun g : Fin M → Fin (N + 1) → ℝ =>
       ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, Φ σ ∂(Measure.pi fun _ : Fin 2 =>
         (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (E g))) 2

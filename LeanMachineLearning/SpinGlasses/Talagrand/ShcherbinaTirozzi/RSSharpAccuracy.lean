@@ -324,7 +324,6 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
     exists_integral_shcherbinaTirozziCavity_prod_last_sq_le (I ⊕ Fin 2) κ₀ h₀ D B_r hκ₀
   obtain ⟨C_U, hC_U, hexp⟩ := exists_abs_iteratedDeriv_exp_comp_le_of_forall_abs_le 4 D
   set B_t : ℝ := K_c + K_A + Real.sqrt K_P with hB_t
-  have hB_t0 : 0 ≤ B_t := by dsimp only [B_t]; positivity
   set ℓ : ℝ := (Fintype.card R : ℝ) with hℓ
   set C_prod : ℝ := C_U ^ Fintype.card (Option (Option R)) with hC_prod
   have hC_prod0 : 0 ≤ C_prod := pow_nonneg (zero_le_one.trans hC_U) _
@@ -417,8 +416,6 @@ theorem exists_abs_sub_shcherbinaTirozziAuxCavity_prod_last_le
         rw [abs_div, abs_of_pos hpos, div_le_iff₀ hpos]
         exact (hexp u hud huDk).2 _ (elim'_add_ite_add_ite_le hd2 b c i) x) F
     rw [Finset.prod_const, Finset.card_univ] at hmark
-    have hzeroF := (shcherbinaTirozziAuxCavityMarked_zero_identities (N := N) (M := M)
-      (κ := κ) (h := h) r.toNNReal rBar t q ρ 0 hu1 hu2 hu0 F).1
     -- the average without marks at zero is the old system average
     have hold : shcherbinaTirozziAuxCavityMarked N M κ h r.toNNReal rBar t q ρ u F
           (fun _ => 0) 0 =
@@ -838,7 +835,6 @@ private theorem exists_abs_shcherbinaTirozziCavity_pair_one_sub_zero_le_div_of_e
   have hfb (σ : R → ℝ^(N + 1)) : |f σ| ≤ 1 * ∏ k, (1 + ‖σ k‖) ^ Fintype.card (Fin 2) := by
     rw [hf]
     exact abs_prod_apply_le_prod_one_add_norm_pow σ b
-  have hn : 0 < (N : ℝ) + 1 := by positivity
   have hder (t : ℝ) (ht : t ∈ Ioo (0 : ℝ) 1) :
       ∃ d, HasDerivAt φ d t ∧ |d| ≤ K / ((N : ℝ) + 1) := by
     have hmain := exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates

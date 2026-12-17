@@ -46,7 +46,6 @@ theorem sqrt_extAvg_gObs_sq_le {N M : ℕ} {V : (Fin M → ℝ) → ℝ} (hV : M
     √(𝔼ₑ⟨gObs[N, (fun l => (τ l).1), q] ^ 2⟩[τ; N, M, Fin 2, V, q, r, s, v, t]) ≤
       2 * (√(𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M, Fin 2, V, q, r, s, v, t]) +
         1 / ((N : ℝ) + 1)) := by
-  have hc0 : 0 < 1 / ((N : ℝ) + 1) := by positivity
   have key : ∀ θ : ℝ, 0 < θ →
       𝔼ₑ⟨gObs[N, (fun l => (τ l).1), q] ^ 2⟩[τ; N, M, Fin 2, V, q, r, s, v, t] ≤
         (1 + θ) * (4 * 𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M, Fin 2, V, q, r, s, v, t]) +

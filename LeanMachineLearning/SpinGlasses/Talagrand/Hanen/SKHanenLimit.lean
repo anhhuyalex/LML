@@ -100,7 +100,6 @@ theorem sk_hanen_limit (β h q : ℝ) (hβ : 4 * β ^ 2 < 1)
       rw [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hM.le]
       congr 1
       ring
-    have hs : 0 < Real.sqrt M := Real.sqrt_pos.2 hM
     rw [h1, pow_succ]
     field_simp
   have hcast (n : ℕ) : (((n + 1 : ℕ) : ℝ) + 1) = (n : ℝ) + 2 := by push_cast; ring

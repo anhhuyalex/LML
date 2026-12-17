@@ -103,7 +103,6 @@ theorem exists_abs_shcherbinaTirozzi_logPartition_succ_sub_hard_le_of_large
       fun σ => -shcherbinaTirozziHamiltonian κ h u d.1 d.2 σ
   let q := ∫ d, ((N : ℝ) + 1)⁻¹ * ∑ i, (∫ σ, σ i ∂(G d)) ^ 2 ∂law[N, M + 1]
   let ρ := ∫ d, ∫ σ, ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2 ∂(G d) ∂law[N, M + 1]
-  have hq : 0 ≤ q := integral_nonneg fun _ => by positivity
   obtain ⟨hqclose, hρclose⟩ : |q - q₀| ≤ b ∧ |ρ - ρ₀| ≤ b :=
     hNp N (M + 1) κ h q₀ ρ₀ ((le_max_left _ _).trans hN) hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ
   obtain ⟨hgap', hqQ, hdist⟩ := hbox α κ h q₀ ρ₀ hα0 hα hk0 hk1 hh hq₀ hqρ₀ hcq hcρ (q, ρ)

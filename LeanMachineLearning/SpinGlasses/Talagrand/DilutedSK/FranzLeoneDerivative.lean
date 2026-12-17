@@ -210,10 +210,6 @@ theorem hasDerivAt_dilutedCloud_abs_sub_le (hp : 0 < p) (θ : T → (Fin p → S
     rcases Nat.eq_zero_or_pos ((Fintype.card ι - 1).choose (p - 1)) with h | h
     · rw [h] at hl; simp at hl; linarith
     · exact_mod_cast h
-  have hlpos : 0 < l := by
-    by_contra hneg
-    replace hneg := not_lt.1 hneg
-    nlinarith [mul_nonpos_of_nonpos_of_nonneg hneg hCpos.le]
   have ht : ∀ a : {I : Finset ι // I.card = p} ⊕ ι,
       0 < Sum.elim (fun _ => (0 : ℝ)) (fun _ => γ) a +
         t * Sum.elim (fun _ => l) (fun _ => -γ) a := by

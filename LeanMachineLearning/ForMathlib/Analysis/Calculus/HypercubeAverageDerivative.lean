@@ -94,9 +94,6 @@ theorem abs_div_sub_mul_div_sq_le {x : ι → ℝ} (hx : ∀ j, |x j| ≤ 1) (i 
   have h2 := hb _ hΔh
   have h3 := abs_sum_prod_mul_le hx hg
   rw [← hH] at h3
-  have hc : 0 ≤ c := by
-    have := (abs_nonneg _).trans (hΔh (fun _ => 1))
-    exact nonneg_of_mul_nonneg_left this (hh _)
   set A := ∑ η, (∏ j, (1 + x j * ((η j : ℤ) : ℝ)) / 2) *
     ((g (Function.update η i 1) - g (Function.update η i (-1))) / 2)
   set B := ∑ η, (∏ j, (1 + x j * ((η j : ℤ) : ℝ)) / 2) *

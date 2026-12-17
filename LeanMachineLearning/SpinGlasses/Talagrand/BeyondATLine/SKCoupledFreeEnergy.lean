@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gibbs.ObservableConcentration
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.GaussianFluctuation.SKGaussianFluctuation
 
@@ -69,8 +69,6 @@ theorem sum_filter_exp_pair_div {α : Type*} [Fintype α] [Nonempty α] [Measura
         ∑ y : α × α, Real.exp (f y.1 + f y.2) =
       ∫ σ : Fin 2 → α, (if C (σ 0) (σ 1) then (1 : ℝ) else 0)
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted f) := by
-  have hZ : 0 < ∑ b, Real.exp (f b) := Finset.sum_pos (fun b _ => Real.exp_pos _)
-    Finset.univ_nonempty
   rw [integral_pi_fin_two_count_tilted f (fun x y => if C x y then (1 : ℝ) else 0),
     Finset.sum_filter, Fintype.sum_prod_type, Finset.sum_div]
   have hZ2 : ∑ y : α × α, Real.exp (f y.1 + f y.2) = (∑ b, Real.exp (f b)) ^ 2 := by
@@ -150,7 +148,7 @@ theorem exists_sk_coupled_data (M : ℕ) (β h : ℝ) :
   · rw [ha, ha, add_dotProduct]
     ring
   · refine (Finset.abs_sum_le_sum_abs _ _).trans_eq ?_
-    simp only [abs_mul, abs_units_cast_eq_one, mul_one, Finset.sum_const, Finset.card_univ,
+    simp only [abs_mul, Int.abs_units_cast_eq_one, mul_one, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, mul_one]
   · have h1 := hv x.1
     have h2 := hv x.2
@@ -303,7 +301,6 @@ theorem skCoupledFreeEnergy_gt (M : ℕ) (hM : 0 < M) (β h lam x δ' : ℝ) (h�
     lam * x + 3 / 4 * |lam| * δ' < skCoupledFreeEnergy M β h lam := by
   obtain ⟨a, d, b, hE, hb, -, hv⟩ := exists_sk_coupled_data M β h
   have hM' : (0 : ℝ) < M := Nat.cast_pos.2 hM
-  have hlam' : 0 < |lam| := abs_pos.2 hlam
   set P : Measure (FinPairs M → ℝ) := Measure.pi fun _ : FinPairs M => gaussianReal 0 1 with hP
   set e : ℝ := δ' / (2 * M) with he
   have he0 : 0 < e := by positivity

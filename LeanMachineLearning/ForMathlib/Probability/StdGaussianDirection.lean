@@ -108,7 +108,6 @@ theorem map_normalize_stdGaussian_eq [Nontrivial E] :
   have hm1 : m * ν univ = 1 := by
     have := key univ MeasurableSet.univ
     simpa [eq_comm] using this
-  have hνne : ν univ ≠ 0 := Measure.measure_univ_ne_zero.2 (Measure.toSphere_ne_zero _)
   have hm2 : m = (ν univ)⁻¹ := ENNReal.eq_inv_of_mul_eq_one_left hm1
   ext s hs
   rw [Measure.map_apply (by fun_prop) hs, key s hs,

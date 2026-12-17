@@ -687,7 +687,6 @@ theorem integral_mulVec_mul_comp_mulVec_eq_sum_of_exp_sum_growth (A : Matrix κ 
   classical
   set π := Measure.pi fun _ : ι => gaussianReal 0 1 with hπ
   set L : (ι → ℝ) →L[ℝ] (κ → ℝ) := LinearMap.toContinuousLinearMap A.mulVecLin with hL
-  have hLa : ∀ x, L x = A *ᵥ x := fun x => rfl
   have hFm : AEStronglyMeasurable (fun ξ => F (A *ᵥ ξ)) π :=
     (hF.continuous.comp L.continuous).aestronglyMeasurable
   have hint' : ∀ l, Integrable (fun ξ => fderiv ℝ F (A *ᵥ ξ) (Pi.single l 1)) π := fun l =>

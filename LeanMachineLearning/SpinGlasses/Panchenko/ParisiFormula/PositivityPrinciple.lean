@@ -175,8 +175,6 @@ theorem exists_forall_integral_measureReal_overlap_le {ε δ : ℝ} (hε : 0 < �
   refine ⟨s₀, fun s hs α _ _ _ _ ρ _ c K hc hK Ω₀ _ P₀ _ H hH => ?_⟩
   let G : (ℕ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α := fun y ω => Measure.count.tilted fun a =>
     H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q
-  have hGp : ∀ y ω, IsProbabilityMeasure (G y ω) := fun y ω =>
-    isProbabilityMeasure_tilted .of_finite
   have hmarkov : ∀ y ω, ε * (Measure.pi fun _ : Fin 2 => G y ω).real {σ | K (σ 0) (σ 1) ≤ -ε} ≤
       ∫ σ, (K (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => G y ω) := fun y ω =>
     (mul_le_mul_of_nonneg_left (measureReal_mono (s₂ := {σ | ε ≤ (K (σ 0) (σ 1))⁻}) fun σ hσ =>

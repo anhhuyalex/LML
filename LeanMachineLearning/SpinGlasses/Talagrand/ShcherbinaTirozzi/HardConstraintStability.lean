@@ -571,7 +571,6 @@ theorem exists_bound_of_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α
     ((h₀ ^ 2 / (2 * κ₀) ^ 2 + α₁ * L_m / (2 * κ₀)) / (1 - a * α₁))
   set C₁ : ℝ := 2 * κ₁ / (1 - Real.sqrt (α₁ / 2))
   refine ⟨max (Q + (2 * κ₀)⁻¹) C₁, fun α κ h q₀ ρ₀ hα0 hα hκ hκ1 hh hq₀ hqρ₀ hcq hcρ => ?_⟩
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hαα₁ : α ≤ α₁ := hα.trans (le_max_left _ _)
   set s : ℝ := ρ₀ - q₀
   have hs0 : 0 < s := sub_pos.2 hqρ₀
@@ -667,9 +666,6 @@ theorem exists_bound_of_shcherbinaTirozziHardFunctional_critical (κ₀ κ₁ α
         have h1 : ∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1) -
             ∫ z, v_arg z * mills (v_arg z) ∂(gaussianReal 0 1) =
             -(c / Real.sqrt q₀) * ∫ z, z * mills (v_arg z) ∂(gaussianReal 0 1) := by
-          have hσ_ne : σ_val ≠ 0 := by
-            dsimp only [σ_val]
-            exact div_ne_zero (neg_ne_zero.2 (Real.sqrt_pos.2 hq_pos).ne') hc0.ne'
           have : ∫ z, z * mills (v_arg z) ∂(gaussianReal 0 1) =
               σ_val * ((∫ z, mills (v_arg z) ^ 2 ∂(gaussianReal 0 1)) -
                 ∫ z, v_arg z * mills (v_arg z) ∂(gaussianReal 0 1)) := hIBP
@@ -979,7 +975,6 @@ theorem exists_soft_rs_close_to_hard (κ₀ κ₁ α₀ h₀ τ ε : ℝ)
   -- Both `(q_lim, ρ_lim)` and `(q₀_lim, ρ₀_lim)` are hard critical points at
   -- `(α_lim, κ_lim, h_lim)`
   have hα_lim0 : 0 ≤ α_lim := hlim_mem.1.1.1
-  have hκ_lim0 : 0 < κ_lim := hκ₀.trans_le hlim_mem.1.2.1.1
   have hq_lim0 : 0 ≤ q_lim := hlim_mem.2.1.1.1
   have hq₀_lim0 : 0 ≤ q₀_lim := hlim_mem.2.2.1.1
   obtain ⟨hcq_lim, hcρ_lim⟩ := isCritical_shcherbinaTirozziHardFunctional_of_tendsto_soft

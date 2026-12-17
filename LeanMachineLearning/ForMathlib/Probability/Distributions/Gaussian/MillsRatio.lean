@@ -455,7 +455,6 @@ theorem exists_sq_integral_id_mul_exp_div_le :
           simpa only [id_eq] using h.symm
         linarith
       have h5 : ∫ x, |x| ∂γ ≤ 1 := by
-        have h6 : 0 ≤ ∫ x, |x| ∂γ := integral_nonneg fun _ => abs_nonneg _
         nlinarith
       exact h2.trans h5
     have hZge : p1 ≤ Z := by

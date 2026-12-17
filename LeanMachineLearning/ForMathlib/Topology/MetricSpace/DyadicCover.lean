@@ -105,11 +105,6 @@ theorem dyadic_cover {E P : Type*} [PseudoMetricSpace E] {c : P → E} {m ρ₀ 
       have h2 : dist (c q) (c p) ≤ dist z (c q) + dist z (c p) := by
         have := dist_triangle (c q) z (c p)
         rwa [dist_comm (c q) z] at this
-      have h3 : m / 2 ^ j ≤ m / 2 := div_le_div_of_nonneg_left hm.le (by positivity)
-        (by calc (2 : ℝ) = 2 ^ 1 := by norm_num
-          _ ≤ 2 ^ j := pow_le_pow_right₀ (by norm_num) hj1)
-      have h4 : m / 2 ^ (j + 1) ≤ m / 2 ^ j :=
-        div_le_div_of_nonneg_left hm.le (by positivity) (pow_le_pow_right₀ (by norm_num) (by omega))
       linarith
 
 /-- A closed ball intersected with the set of points at distance `≥ a` from every center is

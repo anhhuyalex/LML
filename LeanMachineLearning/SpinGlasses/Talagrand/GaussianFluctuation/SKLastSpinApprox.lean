@@ -39,8 +39,6 @@ theorem sk_beta_minus_coefficient (N : ℕ) (β : ℝ) (hN : 0 < N) :
       (Real.sqrt ((N : ℝ) + 1))⁻¹ * β := by
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   rw [Real.sqrt_div hN0.le]
-  have h1 : 0 < Real.sqrt (N : ℝ) := Real.sqrt_pos.mpr hN0
-  have h2 : 0 < Real.sqrt ((N : ℝ) + 1) := Real.sqrt_pos.mpr (by positivity)
   field_simp
 
 /-- The parameter `1 - 1/(N+1)` of Lemma 1.7.5 for `N+1` spins is the ratio `N/(N+1)` of
@@ -127,7 +125,6 @@ theorem sk_last_spin_tanh_approx_pow (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ�
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) ^ k := by
   obtain ⟨K, hK0, hK⟩ := sk_cavity_field_tanh_approx β₀ hβ₀ hβ₀' h hk
   refine ⟨2 ^ k * K, by positivity, fun β hβ N hN => ?_⟩
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hs : Real.sqrt ((N : ℝ) / (N + 1)) ≤ 1 :=
     Real.sqrt_le_one.mpr ((div_le_one (by positivity)).mpr (by linarith))
   have hβm : |β * Real.sqrt ((N : ℝ) / (N + 1))| ≤ β₀ := by

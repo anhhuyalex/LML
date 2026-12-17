@@ -104,7 +104,6 @@ theorem abs_interpFieldEnergy_le {D B : ℝ} (hu : ∀ x y, |u x y| ≤ D) (hγ 
     simpa [pairFieldEnergy_def] using this
   rw [interpFieldEnergy_def]
   have hG0 : 0 ≤ (J.card : ℝ) * B := by positivity
-  have hE0 : 0 ≤ |c| / 2 * (M : ℝ) ^ 2 * D := (abs_nonneg _).trans hP
   calc |(1 - s) * (c / 2 * ∑ k₁ ∈ Jᶜ, ∑ k₂ ∈ (Jᶜ).erase k₁, u (Y k₁) (Y k₂) +
           ∑ j ∈ J, γ (Y j)) + s * pairFieldEnergy c u Y|
       ≤ (1 - s) * (|c| / 2 * (M : ℝ) ^ 2 * D + J.card * B) +

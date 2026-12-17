@@ -169,7 +169,6 @@ theorem rpow_inv_integral_abs_integral_mul_pow_le {Z : Type*} [MeasurableSpace Z
     (∫ ω, |∫ z, A ω z * B ω z ∂ν ω| ^ k ∂P) ^ (1 / (k : ℝ)) ≤
       (∫ ω, ∫ z, A ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) *
         (∫ ω, ∫ z, B ω z ^ (2 * k) ∂ν ω ∂P) ^ (1 / (2 * (k : ℝ))) := by
-  have hk_pos : (0 : ℝ) < k := Nat.cast_pos.2 hk
   have h2k : ((2 * k : ℕ) : ℝ≥0∞) = 2 * (k : ℝ≥0∞) := by push_cast; ring
   -- `|f|^k ∈ L²` for `f ∈ L^{2k}`
   have hLp {ω : Ω} {f : Z → ℝ} (hf : MemLp f (2 * k : ℕ) (ν ω)) :

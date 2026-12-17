@@ -263,4 +263,27 @@ theorem exists_tendsto_atTop_and_tendsto_sq_sub_sq :
     have h5 : 0 ≤ (N : ℝ) ^ (-(1 / 3) : ℝ) := by positivity
     nlinarith
 
+/-- A sequence with increments that tend to `0` is `o(N)`, and its increments over `n` steps tend to
+`0`. -/
+theorem tendsto_add_sub_and_div_natCast_add {u : ℕ → ℝ}
+    (hu : Tendsto (fun N => u (N + 1) - u N) atTop (𝓝 0)) (n : ℕ) :
+    Tendsto (fun N => u (N + n) - u N) atTop (𝓝 0) ∧
+      Tendsto (fun N : ℕ => u N / (N + n)) atTop (𝓝 0) := by
+  refine ⟨?_, ?_⟩
+  · induction n with
+    | zero => simp
+    | succ n ih =>
+      have h := (hu.comp (tendsto_add_atTop_nat n)).add ih
+      rw [add_zero] at h
+      exact h.congr fun N => by simp only [Function.comp_apply, add_assoc]; ring
+  · have h1 := Tendsto.div_natCast_of_tendsto_sub hu
+    have h2 : Tendsto (fun N : ℕ => (N : ℝ) / (N + n)) atTop (𝓝 1) := by
+      exact tendsto_natCast_div_add_atTop (n : ℝ)
+    have h := h1.mul h2
+    rw [zero_mul] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with N hN
+    have : (N : ℝ) ≠ 0 := by positivity
+    field_simp
+
 end Filter

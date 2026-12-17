@@ -453,7 +453,6 @@ theorem abs_skVectorCavityFeature_le (N : ℕ) (β : ℝ) (ρ q : D → D → �
 omit [MeasurableSpace α] hξ in
 theorem abs_skVectorCavityOverlap_le (N : ℕ) (x y : Fin (N + 1) → α) (u v : D) :
     |skVectorCavityOverlap ξ N x y u v| ≤ r := by
-  have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
   have hξξ : ∀ a b u v, |ξ a u * ξ b v| ≤ r := abs_spin_mul_le ξ hr hbound
   simp only [skVectorCavityOverlap_def]
   rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ((N : ℝ) + 1)⁻¹)]
@@ -469,7 +468,6 @@ theorem abs_skVectorCavityOverlap_le (N : ℕ) (x y : Fin (N + 1) → α) (u v :
 omit [MeasurableSpace α] hξ in
 theorem abs_skVectorCavityKernel_le (N : ℕ) (β : ℝ) (q : D → D → ℝ) (x y : Fin (N + 1) → α) :
     |skVectorCavityKernel ξ N β q x y| ≤ β ^ 2 / 2 * ∑ u, ∑ v, r * (r + |q u v|) := by
-  have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
   have hξξ : ∀ a b u v, |ξ a u * ξ b v| ≤ r := abs_spin_mul_le ξ hr hbound
   simp only [skVectorCavityKernel_def]
   rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ β ^ 2 / 2)]
@@ -484,7 +482,6 @@ omit [MeasurableSpace α] hξ in
 theorem abs_skVectorCavityCompensation_le (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)
     (a : Fin (N + 1) → α) :
     |skVectorCavityCompensation ξ N β ρ q a| ≤ skVectorCavityBound D r β ρ q := by
-  have hξb : ∀ a u, |ξ a u| ≤ Real.sqrt r := abs_spin_le ξ hbound
   have hξξ : ∀ a b u v, |ξ a u * ξ b v| ≤ r := abs_spin_mul_le ξ hr hbound
   have hP1 : 0 ≤ |β| * Fintype.card D * r := by positivity
   simp only [skVectorCavityCompensation_def, skVectorCavityBound_def]
@@ -1134,11 +1131,6 @@ theorem hasDerivAt_skVectorCavityAverage {Ω R : Type*} [MeasurableSpace Ω] [Fi
   set sc' : (FinPairs N ⊕ Fin N) ⊕ D → ℝ → ℝ := fun k r =>
     Sum.elim (Sum.elim (fun _ => 0) fun _ => 1 / (2 * Real.sqrt r))
       (fun _ => -(1 / (2 * Real.sqrt (1 - r)))) k with hsc'
-  have hZmeas : ∀ k, Measurable (Z k) := by
-    rintro ((p | i) | u)
-    · exact hgm p
-    · exact hg'm i
-    · exact hYm u
   set m : ℝ := min t (1 - t) / 2 with hmdef
   have hm : 0 < m := by
     have := lt_min ht0 (sub_pos.2 ht1)

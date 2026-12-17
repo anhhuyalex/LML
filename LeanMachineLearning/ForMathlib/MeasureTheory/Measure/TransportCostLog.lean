@@ -229,7 +229,6 @@ private lemma abs_integral_log_sub_clamp_le {ρ : Measure ℝ} [IsProbabilityMea
     {δ R : ℝ} (hδ0 : 0 < δ) (hδ1 : δ ≤ 1) (hR : 1 ≤ R) :
     |∫ x, log x ∂ρ - ∫ x, log (max δ (min R x)) ∂ρ| ≤
       8 / c * (x₀ / 2) ^ (-(c / 2)) * δ ^ (c / 4) + M₂ / R := by
-  have hR0 : 0 < R := one_pos.trans_le hR
   have h0 : 0 ≤ᵐ[ρ] fun x : ℝ => x := (mem_ae_iff_prob_eq_one measurableSet_Ici).2 hρs
   have hsq := integrable_sq_of_lintegral_lt_top (hρm.trans_lt ENNReal.ofReal_lt_top)
   have hid : Integrable (fun x : ℝ => x) ρ :=

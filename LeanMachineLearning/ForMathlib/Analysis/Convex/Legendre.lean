@@ -231,7 +231,6 @@ theorem lowerSemicontinuousOn_sSup_sub_legendre {s : Set E} {f : E → ℝ}
     exact False.elim hx
   obtain ⟨l₀, c₀, hl₀⟩ := hminor
   let A := { l : E →L[ℝ] ℝ | BddAbove ((fun y => l y - f y) '' s) }
-  have hneA : Nonempty A := ⟨⟨l₀, (le_sub_sSup_sub_image_of_affine_le hne hl₀).1⟩⟩
   rw [sSup_sub_legendre_eq_iSup]
   refine lowerSemicontinuousOn_ciSup (fun x hx => ?_) fun l => ?_
   · refine ⟨f x, ?_⟩

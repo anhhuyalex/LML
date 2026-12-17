@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Global.SKOverlapCLTGlobalInterface
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTComparison
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 
 /-!
 # The feedback term of the global recurrence (Talagrand, Eqs. (1.327)-(1.328))
@@ -339,7 +339,6 @@ theorem sk_global_feedback_eval_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
               blkf (skCavityReplicaPairMap j).1 (skCavityReplicaPairMap j).2)) := fun j => by
       ring
     simp only [hsplit, Finset.sum_add_distrib, ← Finset.mul_sum, hA, hB, hC]
-    have h2 := sk_at_eigenvalue_two_eq β q qh
     have hn' : (n : ℝ) = 2 * (Fintype.card V : ℝ) := by rw [hn]; push_cast; ring
     have hcV : ((Fintype.card V - 1 : ℕ) : ℝ) = (Fintype.card V : ℝ) - 1 := by
       rw [Nat.cast_sub hV1]; simp

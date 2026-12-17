@@ -8,8 +8,8 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGaussian
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LogPartition
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
@@ -51,7 +51,6 @@ theorem sk_beta_plus_variance (N : ℕ) (β : ℝ) (hN : 0 < N) :
     ((Real.sqrt (N + 1 : ℝ))⁻¹ * β) ^ 2 +
       (β * (Real.sqrt ((N : ℝ) * (N + 1)))⁻¹) ^ 2 =
       ((Real.sqrt (N : ℝ))⁻¹ * β) ^ 2 := by
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   simp only [mul_pow, inv_pow]
   rw [Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity), Real.sq_sqrt (by positivity)]
   field_simp
@@ -463,11 +462,6 @@ theorem integral_log_partition_sk_cavity_split (N : ℕ) (β h : ℝ) :
       exact hF_old_prod.aestronglyMeasurable
     rw [← integral_map hπ.measurable.aemeasurable hG_meas, hπ.map_eq,
       integral_prod_fun_fst_of_isProbabilityMeasure μ_old μ_last F_old]
-  have hF_old_meas : Measurable F_old := by
-    dsimp [F_old]
-    refine (Finset.measurable_sum _ fun ρ _ => ?_).log
-    apply Measurable.exp
-    fun_prop
   have h_H_eq : (∫ g, H (π g) ∂μ_all) = ∫ w, H w ∂(μ_old.prod μ_last) := by
     have hH_aestrong : AEStronglyMeasurable H (μ_all.map π) := by
       rw [hπ.map_eq]
@@ -697,7 +691,6 @@ theorem sk_cavity_constants_le (β h : ℝ) :
   have hbig : β ^ 2 ≤ β ^ 2 * Real.exp (12 * β ^ 2) * Real.cosh (2 * h) := by
     calc β ^ 2 = β ^ 2 * 1 * 1 := by ring
       _ ≤ β ^ 2 * Real.exp (12 * β ^ 2) * Real.cosh (2 * h) := by gcongr
-  have hnonneg : 0 ≤ β ^ 2 * Real.exp (12 * β ^ 2) * Real.cosh (2 * h) := by positivity
   constructor
   · linarith
   · have hfirst : β ^ 2 * Real.cosh (2 * h) * Real.exp (2 * β ^ 2) ≤

@@ -71,7 +71,7 @@ theorem sk_live_T_family_meas_bound (N : ℕ) (β h q : ℝ)
       fun c z i => by
       cases c
       · exact (hb1 g i).trans (by norm_num)
-      · exact (abs_sub _ _).trans (add_le_add (abs_units_cast_le_one _) (hb1 g i)) |>.trans
+      · exact (abs_sub _ _).trans (add_le_add (Int.abs_units_cast_le_one _) (hb1 g i)) |>.trans
           (by norm_num)
     have hsum : |(N + 1 : ℝ)⁻¹ * ∑ i,
         (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
@@ -1352,7 +1352,6 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   have hα01 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have hα : 0 ≤ α ∧ α ≤ 1 := hα01
   have hden := three_quarters_le_one_sub_sq_mul (β := β) hα.2 (by linarith only [hb, hβ₀])
-  have hDpos : 0 < 1 - β ^ 2 * α := by linarith only [hden]
   have hc2 := div_one_sub_sq_mul_div_bounds (N := N) hα hden
   have hTmm : ∀ (a b : R) gg ρ, Tp true true (min a b) (max a b) gg ρ = Tp true true a b gg ρ :=
     fun a b gg ρ => by
@@ -1448,7 +1447,6 @@ theorem sk_live_inc_matched_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
     have hexp : ((Fintype.card B + 3 : ℕ) : ℝ) / 2 = 1 + ((Fintype.card B + 1 : ℕ) : ℝ) / 2 := by
       push_cast; ring
     rw [hexp, Real.rpow_add (by positivity), Real.rpow_one]
-  have hDp : 0 < ((N : ℝ) + 1) ^ (((Fintype.card B + 1 : ℕ) : ℝ) / 2) := by positivity
   have hDq : 0 < ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by positivity
   have hcross : |c₂ * (Inp - IR)| ≤ 4 / 3 * C₂ /
       ((N : ℝ) + 1) ^ (((Fintype.card B + 3 : ℕ) : ℝ) / 2) := by

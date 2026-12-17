@@ -120,7 +120,6 @@ theorem sk_local_magnetizations_step (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ�
   obtain ⟨N, rfl⟩ : ∃ N, N' = N + 1 := ⟨N' - 1, by omega⟩
   have hnN : n < N := by omega
   have hNpos : 0 < N := by omega
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hNpos
   have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hβ2 : β ^ 2 ≤ β₀ ^ 2 := pow_le_pow_left₀ hβ0 hββ₀ 2
   have hβ4 : 4 * β ^ 2 < 1 := by linarith
@@ -135,7 +134,6 @@ theorem sk_local_magnetizations_step (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ�
   set P : Measure (FinPairs (N + 1) → ℝ) := Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1
     with hP
   set P' : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP'
-  have hem : Measurable (skCavityDisorderEquiv N) := (skCavityDisorderEquiv N).measurable
   have hfst : MeasurePreserving (fun g : FinPairs (N + 1) → ℝ => (skCavityDisorderEquiv N g).1)
       P P' := (measurePreserving_fst).comp (measurePreserving_skCavityDisorderEquiv N)
   -- the Gaussian vector for the sites `0, …, n - 1, last`

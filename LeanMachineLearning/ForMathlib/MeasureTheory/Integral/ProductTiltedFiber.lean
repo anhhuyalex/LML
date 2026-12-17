@@ -182,10 +182,6 @@ theorem replicaPairAverage_tilted_prod_fiber_mul {R : Type*} [Fintype R] [Linear
     integrable_exp_of_ae_le hE.aemeasurable (ae_of_all _ hC)
   have hprod₁ : IsProbabilityMeasure ((μ.prod ν).tilted E) := isProbabilityMeasure_tilted hi
   have hmap := map_fst_tilted_prod hi
-  have hprod₂ : IsProbabilityMeasure
-      (μ.tilted fun a => Real.log (∫ b, Real.exp (E (a, b)) ∂ν)) := by
-    rw [← hmap]
-    infer_instance
   have hmeas₁ (i j : Option (Option R)) : Measurable fun τ : Option (Option R) → A × B =>
       f (fun r => (τ (some (some r))).1) * (H₁ (τ i) * H₂ (τ j)) :=
     (hf.comp (measurable_pi_iff.2 fun r =>

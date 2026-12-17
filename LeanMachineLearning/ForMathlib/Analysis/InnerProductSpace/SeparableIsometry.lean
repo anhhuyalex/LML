@@ -32,7 +32,7 @@ false: if the `x i` span `F` and the closed span of the `h i` is not `E`, no iso
 @[expose] public section
 
 open TopologicalSpace
-open scoped RealInnerProductSpace
+open scoped InnerProductSpace
 
 variable {𝕜 E F ι : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
@@ -64,18 +64,16 @@ target.**  Let `E` and `F` be separable Hilbert spaces and let `F` contain an in
 sequence.  There is a linear isometry `J` of `F` into itself such that, whenever families `h i` in
 `E` and `x i` in `F` have the same inner products, some linear isometry `U : E → F` satisfies
 `U (h i) = J (x i)` for all `i`. -/
-theorem Orthonormal.exists_linearIsometry_forall_inner_eq {E F : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [CompleteSpace E] [SeparableSpace E] [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [CompleteSpace F] [SeparableSpace F] {v : ℕ → F}
-    (hv : Orthonormal ℝ v) :
-    ∃ J : F →ₗᵢ[ℝ] F, ∀ (h : ι → E) (x : ι → F), (∀ i j, ⟪x i, x j⟫ = ⟪h i, h j⟫) →
-      ∃ U : E →ₗᵢ[ℝ] F, ∀ i, U (h i) = J (x i) := by
+theorem Orthonormal.exists_linearIsometry_forall_inner_eq [CompleteSpace E] [SeparableSpace E]
+    [CompleteSpace F] [SeparableSpace F] {v : ℕ → F} (hv : Orthonormal 𝕜 v) :
+    ∃ J : F →ₗᵢ[𝕜] F, ∀ (h : ι → E) (x : ι → F), (∀ i j, ⟪x i, x j⟫_𝕜 = ⟪h i, h j⟫_𝕜) →
+      ∃ U : E →ₗᵢ[𝕜] F, ∀ i, U (h i) = J (x i) := by
   have : SeparableSpace (WithLp 2 (E × F)) :=
     (WithLp.homeomorphProd 2 E F).symm.surjective.denseRange.separableSpace
       (WithLp.homeomorphProd 2 E F).symm.continuous
   obtain ⟨T⟩ := hv.exists_linearIsometry_of_separableSpace (E := WithLp 2 (E × F))
-  let j : F →ₗᵢ[ℝ] WithLp 2 (E × F) :=
-    ⟨(WithLp.linearEquiv 2 ℝ (E × F)).symm.toLinearMap ∘ₗ LinearMap.inr ℝ E F,
+  let j : F →ₗᵢ[𝕜] WithLp 2 (E × F) :=
+    ⟨(WithLp.linearEquiv 2 𝕜 (E × F)).symm.toLinearMap ∘ₗ LinearMap.inr 𝕜 E F,
       fun y => WithLp.norm_toLp_snd 2 E F y⟩
   refine ⟨T.comp j, fun h x hxh => ?_⟩
   obtain ⟨U, hU⟩ := exists_linearIsometry_of_inner_eq hxh

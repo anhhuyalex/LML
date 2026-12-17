@@ -219,8 +219,7 @@ theorem transportCost_map_prod_le_of_edist_weights {ι α : Type*} [Finite ι] [
   refine (transportCost_map_prod_le_lintegral_add P hJ hF hc hG hB hFG (d := fun s x y =>
     W * ∑ i ∈ s, edist (x i) (y i)) (D := fun s => W * D s) (fun s x y => ?_) ν μ hνC hμC
     (fun s => ?_)).trans_eq ?_
-  · have hmeas : ∀ i, Measurable fun ϑ => w ϑ i := hw
-    calc ∫⁻ ϑ in J ⁻¹' {s}, ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) ∂P
+  · calc ∫⁻ ϑ in J ⁻¹' {s}, ∑ i ∈ J ϑ, w ϑ i * edist (x i) (y i) ∂P
         = ∫⁻ ϑ in J ⁻¹' {s}, ∑ i ∈ s, w ϑ i * edist (x i) (y i) ∂P :=
           setLIntegral_congr_fun (hJ (measurableSet_singleton s)) (fun ϑ hϑ => by
             simp only [Set.mem_preimage, Set.mem_singleton_iff] at hϑ; rw [hϑ])

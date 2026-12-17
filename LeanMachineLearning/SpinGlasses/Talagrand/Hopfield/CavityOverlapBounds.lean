@@ -46,7 +46,7 @@ theorem abs_cavity_sub_hopfieldMagnetization_apply (η : Option ι → κ → �
   rw [hopfieldMagnetization_apply, Fintype.card_option, Fintype.sum_option]
   push_cast
   rw [show ∀ a b c : ℝ, a * b - a * (c + b) = -(a * c) from fun a b c => by ring, abs_neg,
-    abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one,
+    abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one,
     abs_of_pos (by positivity)]
 
 /-- **The cavity overlaps concentrate at rate `N^{-1/4}`** (Talagrand, Section 4.6, after
@@ -145,8 +145,6 @@ theorem exists_const_integral_cavityOverlap_sub_le :
           Finset.sum_le_univ_sum_of_nonneg fun _ => sq_nonneg _
       _ = ‖mag ω σ‖ ^ 2 := (EuclideanSpace.real_norm_sq_eq _).symm
       _ ≤ T ω := le_ciSup (f := fun σ => ‖mag ω σ‖ ^ 2) (Finite.bddAbove_range _) σ
-  have hT0 : ∀ ω, 0 ≤ T ω := fun ω =>
-    (Finset.sum_nonneg fun _ _ => sq_nonneg _).trans (hT ω fun _ => 1)
   have hTi : Integrable T P :=
     hI fun a => ⨆ σ, ‖hopfieldMagnetization (fun i l => a (i, l)) σ‖ ^ 2
   have hET : ∫ ω, T ω ∂P ≤ 32 := by

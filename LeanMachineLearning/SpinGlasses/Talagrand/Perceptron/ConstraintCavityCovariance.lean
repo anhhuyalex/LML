@@ -195,8 +195,8 @@ theorem cavityCoef_dotProduct_self_add (ht : t ∈ Set.Icc (0 : ℝ) 1) (σ : Pe
     cavityCoef N t σ ⬝ᵥ cavityCoef N t σ + Real.sqrt ((1 - t) / (N + 1)) ^ 2 = 1 := by
   rw [cavityCoef_dotProduct ht.1, Real.sq_sqrt (div_nonneg (sub_nonneg.2 ht.2) (by positivity))]
   have hs : ∀ i : Fin N, ((σ.1 i : ℤ) : ℝ) * ((σ.1 i : ℤ) : ℝ) = 1 := fun i => by
-    rw [← sq]; exact units_cast_sq _
-  have hε : ((σ.2 : ℤ) : ℝ) * ((σ.2 : ℤ) : ℝ) = 1 := by rw [← sq]; exact units_cast_sq _
+    rw [← sq]; exact Int.units_cast_sq _
+  have hε : ((σ.2 : ℤ) : ℝ) * ((σ.2 : ℤ) : ℝ) = 1 := by rw [← sq]; exact Int.units_cast_sq _
   simp only [hs, hε, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
   field_simp
   ring
@@ -240,7 +240,7 @@ theorem abs_cavityCoef_dotProduct_sub_overlap_le (ht : t ∈ Set.Icc (0 : ℝ) 1
           ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1)| ≤ 1 / (N + 1) := by
   rw [cavityCoef_dotProduct ht.1]
   have hεε : |((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)| = 1 := by
-    rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]
+    rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
   have hN : (0 : ℝ) < N + 1 := by positivity
   have : ((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
         t * (((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ))) / (N + 1) -
@@ -298,17 +298,8 @@ theorem abs_perceptron_overlap_sub_le_two {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ
     (σ τ : PerceptronSpin N) :
     |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
       ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q| ≤ 2 := by
-  let σ' : Fin (N + 1) → ℤˣ := Fin.snoc σ.1 σ.2
-  let τ' : Fin (N + 1) → ℤˣ := Fin.snoc τ.1 τ.2
-  have h := abs_card_inv_mul_dotProduct_le_one
-    (fun i => ((σ' i : ℤ) : ℝ)) (fun i => ((τ' i : ℤ) : ℝ))
-    (fun i => (abs_units_cast_eq_one (σ' i)).le)
-    (fun i => (abs_units_cast_eq_one (τ' i)).le)
-  have hR : |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-      ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1)| ≤ 1 := by
-    simpa [σ', τ', dotProduct, Fin.sum_univ_castSucc, div_eq_mul_inv, mul_comm] using h
-  have hq' : |q| ≤ 1 := by simpa [abs_of_nonneg hq.1] using hq.2
-  exact (abs_sub _ _).trans ((add_le_add hR hq').trans_eq (by norm_num))
+  simpa [Fin.sum_univ_castSucc, div_eq_mul_inv, mul_comm] using abs_spin_overlap_sub_le_two hq
+    (Fin.snoc σ.1 σ.2 : Fin (N + 1) → ℤˣ) (Fin.snoc τ.1 τ.2)
 
 end Perceptron
 

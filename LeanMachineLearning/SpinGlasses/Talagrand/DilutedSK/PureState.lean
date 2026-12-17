@@ -80,10 +80,7 @@ theorem piEquivPiSubtypeProd_symm_piecewise_swap_fst (A : Finset ι) (J : Finset
         rintro x hx rfl; exact hJ hx
       simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, hi,
         Finset.piecewise_eq_of_notMem _ _ _ hJ, Finset.piecewise_eq_of_notMem _ _ _ hJ']
-  · have hJ' : i ∉ J.map (Function.Embedding.subtype _) := by
-      simp only [mem_map, Function.Embedding.coe_subtype, not_exists, not_and]
-      rintro x - rfl; exact hi x.2
-    simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, not_not.1 hi]
+  · simp [MeasurableEquiv.piEquivPiSubtypeProd, Equiv.piEquivPiSubtypeProd, not_not.1 hi]
 
 omit [Fintype ι] [Fintype κ] in
 /-- Swapping replicas at all the sites of `A` before gluing them to the other spins. -/
@@ -259,7 +256,6 @@ theorem abs_integral_mul_exp_dilutedEnergy_piecewise_swap_sub_le (p : ℕ)
       (g := fun τ => |f (x τ)|) hf.abs hf.aestronglyMeasurable hx fun τ => by simp
   refine (norm_integral_le_integral_norm _).trans (integral_mono_of_nonneg (ae_of_all _ fun _ =>
     norm_nonneg _) (hfE.const_mul _) (ae_of_all _ fun τ => ?_))
-  have hQf : 0 ≤ Q * f (x τ) := (norm_nonneg _).trans (hf' _)
   simp only
   rw [← sub_smul, norm_smul, Real.norm_eq_abs, smul_eq_mul]
   have hΔ := abs_exp_sum_dilutedEnergy_piecewise_swap_sub_le p θ r t hθ hj' a b (x τ)

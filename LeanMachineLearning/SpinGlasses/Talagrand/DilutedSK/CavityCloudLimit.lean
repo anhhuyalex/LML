@@ -208,7 +208,7 @@ theorem MarkLawSymmetric.abs_integral_cavity_sub_integral_coupledAt_cloud_le {ι
     · simp only [hH, hn, ↓reduceIte]
       exact measurable_const
   have hcb : ∀ r u, |coupledAt (q + 1) θ w (D) (W r u) V (c r)| ≤
-      M := fun r u => abs_coupledAt_le hθm hθ0 lam w (hWb r u) hC0 hM hVb _
+      M := fun r u => abs_coupledAt_le lam w (hWb r u) hC0 hM hVb _
   have hHb : ∀ n u, |H n u| ≤ M := fun n u => by
     by_cases hn : n ∈ G
     · simp only [hH, hn, ↓reduceIte]; exact hcb _ _
@@ -373,7 +373,7 @@ theorem MarkLawSymmetric.tendsto_integral_coupledAt_cloud_sub_decoupledAt {q : �
       (measurable_decoupledAt_param hθjoint hθ0 w _ hU hV.measurable (c N r))).aestronglyMeasurable
   · refine (abs_sub _ _).trans ?_
     rw [two_mul]
-    exact add_le_add (abs_coupledAt_le hθjoint hθ0 _ w (hUb r u) (abs_nonneg C) hM0 hVb _)
+    exact add_le_add (abs_coupledAt_le _ w (hUb r u) (abs_nonneg C) hM0 hVb _)
       (abs_decoupledAt_le hθjoint hθ0 _ w (hUb r u) (abs_nonneg C) hM0 hVb _)
   · rw [Metric.tendsto_atTop]
     intro ε hε
@@ -528,7 +528,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_sub_integral_decoupledAt_cloud
     have hcb : ∀ r u, |coupledAt (q + 1) θ w
         (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
         (c N r)| ≤ M := fun r u =>
-      abs_coupledAt_le hθjoint hθ0 (lam N) w (hWb r u) (abs_nonneg C) hM0 hVb _
+      abs_coupledAt_le (lam N) w (hWb r u) (abs_nonneg C) hM0 hVb _
     have hdb : ∀ r u, |decoupledAt (q + 1) θ w
         (dilutedDisorder {j // j ∉ ({a N} : Finset (ι N))} (q + 1) ν (lam N)) (W r u) V
         (c N r)| ≤ M := fun r u =>

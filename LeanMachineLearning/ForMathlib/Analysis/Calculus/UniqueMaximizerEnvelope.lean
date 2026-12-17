@@ -61,7 +61,6 @@ theorem exists_forall_isMaxOn_abs_sub_lt (hK : IsCompact K) (hG : ContinuousOn G
       refine lt_of_le_of_ne (hmax hu.1) fun heq => hu_ne (huniq u hu.1 fun t ht => ?_)
       exact (hmax ht).trans_eq heq.symm
     set g : ℝ := (G t₀ + h₀ * ℓ t₀) - (G u + h₀ * ℓ u) with hg
-    have hg0 : 0 < g := by rw [hg]; linarith
     have hB0 : 0 ≤ B := le_trans (norm_nonneg _) (hB t₀ ht₀)
     refine ⟨g / (2 * B + 2), by positivity, fun h hh t htK htmax => ?_⟩
     by_contra hcon

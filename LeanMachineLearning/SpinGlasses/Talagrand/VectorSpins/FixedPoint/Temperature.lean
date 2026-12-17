@@ -136,7 +136,6 @@ theorem hasDerivAt_skVectorFieldAverage_temperature {d : ℕ} {Ω R : Type*} [Me
       (Filter.Eventually.of_forall fun σ => by simpa using hG σ)
     simpa using this
   set n : ℝ := (Fintype.card R : ℝ) with hn
-  have hn0 : 0 ≤ n := Nat.cast_nonneg _
   have hcardo : (Fintype.card (Option R) : ℝ) = n + 1 := by simp [hn]
   have hE1b : ∀ k l, |E1 k l| ≤ M * (2 * n * Real.sqrt d) * (2 * (n + 1) * Real.sqrt d) := by
     intro k l
@@ -277,7 +276,6 @@ theorem skVectorFixedPointMap_beta_dist_le {d : ℕ} (μ : Measure α) [IsProbab
       b₂ * ((d : ℝ) * d * Dq * (4 * 2 * (2 + 1) * d * d) +
         (d : ℝ) * d * DA * (2 * (2 + 1) * d * d)) * (b₂ - b₁) := by
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hxs : ∀ a b u v, |ξ a u * ξ b v| ≤ d := abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound
   set K : ℝ := b₂ * ((d : ℝ) * d * Dq * (4 * 2 * (2 + 1) * d * d) +
         (d : ℝ) * d * DA * (2 * (2 + 1) * d * d)) * (b₂ - b₁) with hK

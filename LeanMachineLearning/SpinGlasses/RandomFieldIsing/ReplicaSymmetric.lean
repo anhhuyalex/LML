@@ -294,7 +294,6 @@ theorem hasDerivAt_rfim_rs_potential_beta (hμ : Integrable id μ) (m β₀ : �
       (-(m ^ 2 / 2) + ∫ h, (h + m) * Real.tanh (β₀ * (h + m)) ∂μ) β₀ := by
   have hcm : ∀ β : ℝ, Continuous fun h : ℝ => Real.log (2 * Real.cosh (β * (h + m))) := fun β =>
     Real.continuous_log_two_mul_cosh.comp (by fun_prop)
-  have hmeas : Measurable fun h : ℝ => h + m := by fun_prop
   have hd := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := μ) (x₀ := β₀)
     (F := fun β h => Real.log (2 * Real.cosh (β * (h + m))))
     (F' := fun β h => (h + m) * Real.tanh (β * (h + m))) (s := univ) (bound := fun h => |h + m|)

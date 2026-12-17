@@ -130,8 +130,6 @@ theorem IsStdGaussianCoord.integral_tilted_mul_mul {μ : Measure α} [IsFiniteMe
       exact (hv₁d (σ ())).const_mul (β (σ ())))
   rcases eq_zero_or_neZero μ with rfl | _
   · simp
-  have hν : IsProbabilityMeasure (μ.tilted E) :=
-    isProbabilityMeasure_tilted_of_ae_le hE.aemeasurable (ae_of_all _ hEb) (C := B)
   have hL := integral_pi_unique (ι := Unit) (μ.tilted E) (fun a => d a * (β a * v₁ a))
   have hR := integral_pi_unique (ι := Unit) (μ.tilted E)
     (fun a => β a * (b a * v₂ a) + β a * v₁ a * (b a * v₁ a))
@@ -278,7 +276,7 @@ theorem integral_integral_coord_sum_tilted_eq {ι : Type*} [Fintype ι] {μ : Me
     rw [← Finset.sum_mul, ← add_mul]
     have := hcancel a
     rw [show (∑ j, β j a * b j a) + βd a * bd a = (∑ j, b j a * β j a) + bd a * βd a by
-      simp only [mul_comm]] 
+      simp only [mul_comm]]
     simp [this]
   -- two-replica form
   have hpair (ω : Ω) : ∫ τ : Fin 2 → α, (∑ j, β j (τ 0) * b j (τ 1)) * (v₁ ω (τ 0) * v₁ ω (τ 1))

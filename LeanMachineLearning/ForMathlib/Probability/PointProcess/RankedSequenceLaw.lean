@@ -21,6 +21,8 @@ This file proves the version for laws.
 
 * `MeasureTheory.exists_measurableSet_sum_dirac_mem_iff`: every event for a sequence with strictly
   decreasing heights is an event for its counting measure.
+* `MeasureTheory.exists_measurableSet_strictAnti_equiv`: the decreasing enumeration of a countable
+  family is a measurable function of the family.
 * `ProbabilityTheory.identDistrib_of_identDistrib_sum_dirac`: if the counting measures of two random
   sequences with strictly decreasing heights have the same law, so do the sequences.
 * `ProbabilityTheory.exists_equiv_identDistrib_of_identDistrib_sum_dirac`: if only the second
@@ -58,7 +60,6 @@ height above `q`, these are the first `n` points. -/
 theorem setOf_lt_eq_Iio_of_encard_eq {z : ℕ → X} (hz : StrictAnti fun n => h (z n)) {q : E} {n : ℕ}
     (hn : {k | q < h (z k)}.encard = n) : {k | q < h (z k)} = Iio n := by
   have hlow : IsLowerSet {k | q < h (z k)} := fun a b hba ha => lt_of_lt_of_le ha (hz.antitone hba)
-  have hfin : {k | q < h (z k)}.Finite := finite_of_encard_eq_coe hn
   have hsub : ∀ m, m ∈ {k | q < h (z k)} → m < n := fun m hm => by
     have h1 : (Iic m).encard ≤ {k | q < h (z k)}.encard :=
       encard_le_encard fun k hk => hlow hk hm
@@ -154,6 +155,76 @@ theorem exists_measurableSet_sum_dirac_mem_iff (hh : Measurable h) {B : Set (ℕ
 
 end Counts
 
+/-- **The decreasing enumeration is a measurable function of the family.** There is a map `σ` from
+the families `x : α → E` to the enumerations of `α`, measurable in the sense that every set
+`{x | σ x n = a}` is measurable, such that `σ x` is the decreasing enumeration of `x` whenever `x`
+has one. -/
+theorem exists_measurableSet_strictAnti_equiv {α E : Type*} [Countable α] [Infinite α]
+    [LinearOrder E] [TopologicalSpace E] [OrderClosedTopology E] [SecondCountableTopology E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] :
+    ∃ σ : (α → E) → ℕ ≃ α, (∀ n a, MeasurableSet {x | σ x n = a}) ∧
+      ∀ (x : α → E) (e : ℕ ≃ α), StrictAnti (x ∘ e) → σ x = e := by
+  obtain ⟨e₀⟩ : Nonempty (ℕ ≃ α) := nonempty_equiv_of_countable
+  -- the number of the larger terms
+  let c : α → (α → E) → ℝ≥0∞ := fun a x => ∑' b, {x : α → E | x a < x b}.indicator 1 x
+  have hc : ∀ a, Measurable (c a) := fun a => .tsum fun b => measurable_one.indicator
+    (measurableSet_lt (measurable_pi_apply a) (measurable_pi_apply b))
+  have hce : ∀ (x : α → E) (e : ℕ ≃ α), StrictAnti (x ∘ e) →
+      ∀ n, c (e n) x = n := fun x e he n => by
+    simp only [c]
+    rw [← e.tsum_eq, tsum_eq_sum (s := Finset.range n) fun m hm => ?_]
+    · rw [Finset.sum_congr rfl fun m hm => indicator_of_mem
+        (show x ∈ {x : α → E | x (e n) < x (e m)} from he (Finset.mem_range.1 hm)) _]
+      simp
+    · exact indicator_of_notMem (fun h => hm (Finset.mem_range.2 (he.lt_iff_gt.1 h))) _
+  -- a family with a decreasing enumeration is one in which every rank occurs once
+  let S : Set (α → E) := {x | (∀ n : ℕ, ∃ a, c a x = n) ∧ ∀ a, ∃ n : ℕ, c a x = n ∧
+    ∀ b, c b x = n → b = a}
+  have hcm : ∀ a (n : ℕ), MeasurableSet {x | c a x = n} := fun a n =>
+    hc a (measurableSet_singleton _)
+  have hS : MeasurableSet S := by
+    simp only [S, ofPred_and, ofPred_forall, ofPred_exists]
+    refine .inter (.iInter fun n => .iUnion fun a => hcm a n) (.iInter fun a => .iUnion fun n =>
+      .inter (hcm a n) (.iInter fun b => ?_))
+    by_cases h : b = a
+    · simp [h]
+    · simp only [h, imp_false]
+      exact (hcm b n).compl
+  have hSe : ∀ x ∈ S, ∃ e : ℕ ≃ α, ∀ n, c (e n) x = n := fun x hx => by
+    choose f hf using hx.1
+    refine ⟨Equiv.ofBijective f ⟨fun m n h => ?_, fun a => ?_⟩, hf⟩
+    · have := hf m
+      rw [h, hf n, Nat.cast_inj] at this
+      exact this.symm
+    · obtain ⟨n, -, hn⟩ := hx.2 a
+      exact ⟨n, hn _ (hf n)⟩
+  have hex : ∀ x, ∃ e : ℕ ≃ α, (x ∈ S → ∀ n, c (e n) x = n) ∧ (x ∉ S → e = e₀) := fun x => by
+    by_cases hx : x ∈ S
+    · obtain ⟨e, he⟩ := hSe x hx
+      exact ⟨e, fun _ => he, fun h => absurd hx h⟩
+    · exact ⟨e₀, fun h => absurd h hx, fun _ => rfl⟩
+  choose σ hσ hσ' using hex
+  have key : ∀ x ∈ S, ∀ n a, σ x n = a ↔ c a x = n := fun x hx n a => by
+    refine ⟨fun h => h ▸ hσ x hx n, fun h => ?_⟩
+    obtain ⟨m, hm, hm'⟩ := hx.2 a
+    rw [h, Nat.cast_inj] at hm
+    exact hm' _ (hm ▸ hσ x hx n)
+  refine ⟨σ, fun n a => ?_, fun x e he => ?_⟩
+  · have : {x | σ x n = a} = S ∩ {x | c a x = n} ∪ Sᶜ ∩ {_x | e₀ n = a} := by
+      ext x
+      by_cases hx : x ∈ S
+      · simp [hx, key x hx n a]
+      · simp [hx, hσ' x hx]
+    rw [this]
+    exact (hS.inter (hcm a n)).union (hS.compl.inter (.const _))
+  · have hxS : x ∈ S := by
+      refine ⟨fun n => ⟨e n, hce x e he n⟩, fun a => ⟨e.symm a, ?_, fun b hb => ?_⟩⟩
+      · simpa using hce x e he (e.symm a)
+      · have := hce x e he (e.symm b)
+        rw [e.apply_symm_apply, hb, Nat.cast_inj] at this
+        exact (e.symm.injective this).symm
+    exact Equiv.ext fun n => (key x hxS n (e n)).2 (hce x e he n)
+
 end MeasureTheory
 
 namespace ProbabilityTheory
@@ -218,46 +289,26 @@ theorem exists_equiv_identDistrib_of_identDistrib_sum_dirac {α : Type*} [Counta
     refine injective_of_forall_exists_encard_eq h1 fun n => ?_
     obtain ⟨q, _, hq⟩ := h2 n
     exact ⟨q, (sum_dirac_apply_eq_natCast_iff _ (hm q) _).1 hq⟩
-  -- the rank of a point is a measurable function
+  -- the decreasing enumeration is a measurable function of the heights
   let w : α → Ω → X := fun a => (hz a).mk
   have hw : ∀ a, Measurable (w a) := fun a => (hz a).measurable_mk
-  obtain ⟨S, hSP, hSm, hS⟩ := (hinj.and (hfin.and (ae_all_iff.2 fun a =>
-    (hz a).ae_eq_mk))).exists_measurable_mem
-  let c : α → Ω → ℝ≥0∞ := fun a ω => ∑' b, {ω | h (w a ω) < h (w b ω)}.indicator 1 ω
-  have hc : ∀ a, Measurable (c a) := fun a => .tsum fun b => measurable_one.indicator
-    (measurableSet_lt (hh.comp (hw a)) (hh.comp (hw b)))
-  obtain ⟨e₀⟩ : Nonempty (ℕ ≃ α) := nonempty_equiv_of_countable
-  have hex : ∀ ω, ∃ e : ℕ ≃ α, (ω ∈ S → StrictAnti (fun n => h (z (e n) ω)) ∧
-      ∀ n a, e n = a ↔ c a ω = n) ∧ (ω ∉ S → e = e₀) := fun ω => by
-    by_cases hω : ω ∈ S
-    · obtain ⟨h1, h2, h3⟩ := hS ω hω
-      obtain ⟨e, he, hr⟩ := exists_equiv_strictAnti h1 h2
-      refine ⟨e, fun _ => ⟨he, fun n a => ?_⟩, fun h => absurd hω h⟩
-      have hca : c a ω = {b | h (z a ω) < h (z b ω)}.ncard := by
-        have hf : {b | h (z a ω) < h (z b ω)}.Finite := (h2 a).subset fun b hb => le_of_lt hb
-        rw [← ENat.toENNReal_coe, hf.cast_ncard_eq, ← ENNReal.tsum_set_one,
-          tsum_subtype _ fun _ => (1 : ℝ≥0∞)]
-        refine tsum_congr fun b => ?_
-        simp only [w, indicator_apply, mem_ofPred_eq, ← h3, Pi.one_apply]
-      rw [hca, ← hr, Nat.cast_inj, Equiv.symm_apply_eq, eq_comm]
-    · exact ⟨e₀, fun h => absurd h hω, fun _ => rfl⟩
-  choose e he he' using hex
-  have hem : ∀ n a, MeasurableSet {ω | e ω n = a} := fun n a => by
-    have : {ω | e ω n = a} = S ∩ {ω | c a ω = n} ∪ Sᶜ ∩ {_ω | e₀ n = a} := by
-      ext ω
-      by_cases hω : ω ∈ S
-      · simp [hω, (he ω hω).2 n a]
-      · simp [hω, he' ω hω]
+  have hzw : ∀ᵐ ω ∂P, ∀ a, z a ω = w a ω := ae_all_iff.2 fun a => (hz a).ae_eq_mk
+  obtain ⟨σ, hσm, hσ⟩ := exists_measurableSet_strictAnti_equiv (α := α) (E := E)
+  let e : Ω → ℕ ≃ α := fun ω => σ fun a => h (w a ω)
+  have hem : ∀ n a, MeasurableSet {ω | e ω n = a} := fun n a =>
+    (measurable_pi_iff.2 fun a => hh.comp (hw a) : Measurable fun ω a => h (w a ω)) (hσm n a)
+  have he : ∀ᵐ ω ∂P, StrictAnti fun n => h (z (e ω n) ω) := by
+    filter_upwards [hinj, hfin, hzw] with ω h1 h2 h3
+    obtain ⟨e', he', -⟩ := exists_equiv_strictAnti h1 h2
+    have : e ω = e' := hσ _ _ (by simpa only [h3] using he')
     rw [this]
-    exact (hSm.inter (hc a (measurableSet_singleton _))).union (hSm.compl.inter (.const _))
-  refine ⟨e, hem, ?_, identDistrib_of_identDistrib_sum_dirac hh (fun n => ?_) hz' ?_ hs' ?_⟩
-  · filter_upwards [hSP] with ω hω using (he ω hω).1
+    exact he'
+  refine ⟨e, hem, he, identDistrib_of_identDistrib_sum_dirac hh (fun n => ?_) hz' he hs' ?_⟩
   · refine ⟨fun ω => w (e ω n) ω, fun B hB => ?_, ?_⟩
     · have : (fun ω => w (e ω n) ω) ⁻¹' B = ⋃ a, {ω | e ω n = a} ∩ w a ⁻¹' B := by ext; simp
       rw [this]
       exact .iUnion fun a => (hem n a).inter (hw a hB)
-    · filter_upwards [hSP] with ω hω using (hS ω hω).2.2 _
-  · filter_upwards [hSP] with ω hω using (he ω hω).1
+    · filter_upwards [hzw] with ω hω using hω _
   · have : (fun ω => Measure.sum fun n => Measure.dirac (z (e ω n) ω)) =
         fun ω => Measure.sum fun a => Measure.dirac (z a ω) :=
       funext fun ω => Measure.sum_comp_equiv (e ω) fun a => Measure.dirac (z a ω)

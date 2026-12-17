@@ -243,8 +243,8 @@ theorem skReplica_maximizer_const (β h : ℝ) (hβ : 0 < β) (G : Fin n → Fin
       by_cases hll : l = l'
       · subst hll; simp [hd]
       · simp only [hll, ite_false, hG l l' hll]
-        have h1 : ((u l : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq _
-        have h2 : ((u l' : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq _
+        have h1 : ((u l : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
+        have h2 : ((u l' : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
         calc (V * ((u l : ℤ) : ℝ) * ((u l' : ℤ) : ℝ)) ^ 2
             = V ^ 2 * (((u l : ℤ) : ℝ) ^ 2) * (((u l' : ℤ) : ℝ) ^ 2) := by ring
           _ = V ^ 2 := by rw [h1, h2]; ring

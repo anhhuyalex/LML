@@ -59,14 +59,13 @@ theorem hopfieldMagnetization_apply (η : ι → κ → ℤˣ) (σ : ι → ℤ�
 
 omit [Fintype κ] in
 /-- **Each coordinate of the magnetization lies in `[-1, 1]`**, as an overlap of two sign
-vectors (`abs_card_inv_mul_dotProduct_le_one`). -/
+vectors (`abs_inv_mul_units_dotProduct_le_one`). -/
 theorem abs_hopfieldMagnetization_apply_le_one (η : ι → κ → ℤˣ) (σ : ι → ℤˣ) (k : κ) :
     |hopfieldMagnetization η σ k| ≤ 1 := by
   rcases isEmpty_or_nonempty ι with hι | hι
   · simp [hopfieldMagnetization_apply]
   rw [hopfieldMagnetization_apply]
-  exact abs_card_inv_mul_dotProduct_le_one _ _ (fun i => (abs_units_cast_eq_one _).le)
-    fun i => (abs_units_cast_eq_one _).le
+  exact abs_inv_mul_units_dotProduct_le_one le_rfl _ _
 
 open Classical in
 /-- **The spin set `B_{k,τ}` of (4.119):** the magnetization is within `r` of `τ m eₖ`. -/

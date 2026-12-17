@@ -49,9 +49,8 @@ theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fi
   have h1 : |β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2| ≤ |β| * N / 2 := by
     rcases Nat.eq_zero_or_pos N with rfl | hN
     · simp
-    · have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
-      rw [abs_mul, abs_div, abs_pow, abs_of_pos (by positivity : (0 : ℝ) < 2 * N)]
-      have := abs_sum_units_cast_le σ
+    · rw [abs_mul, abs_div, abs_pow, abs_of_pos (by positivity : (0 : ℝ) < 2 * N)]
+      have := Int.abs_sum_units_cast_le σ
       rw [Fintype.card_fin] at this
       rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
       have h2 : |∑ i, ((σ i : ℤ) : ℝ)| ^ 2 ≤ (N : ℝ) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
@@ -60,7 +59,7 @@ theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fi
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ => ?_
-    rw [abs_mul, abs_mul, abs_units_cast_eq_one, mul_one]
+    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one]
   exact (abs_add_le _ _).trans (add_le_add h1 h2)
 
 /-- **Self-averaging of the free entropy** (Krzakala--Zdeborová, Theorem 7): for the random field
@@ -74,7 +73,7 @@ theorem variance_rfim_free_entropy_le (β : ℝ) (Δ : ℝ≥0) (N : ℕ) :
   have hs : ∀ σ : Fin N → ℤˣ, ∑ i, (β * ((σ i : ℤ) : ℝ)) ^ 2 ≤ (β * Real.sqrt N) ^ 2 := fun σ => by
     refine le_of_eq ?_
     rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
-    simp [mul_pow, units_cast_sq, mul_comm]
+    simp [mul_pow, Int.units_cast_sq, mul_comm]
   have h := variance_log_sum_exp_sum_mul_pi_gaussianReal_le
     (fun σ : Fin N → ℤˣ => β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2)
     (fun σ i => β * ((σ i : ℤ) : ℝ)) hs Δ

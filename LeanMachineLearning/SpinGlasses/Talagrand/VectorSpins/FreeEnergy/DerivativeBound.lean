@@ -59,7 +59,6 @@ theorem abs_overlap_deriv_sub_quadratic_le {ι : Type*} [Fintype ι] {M β d s :
       ∑ i, c i ^ 2 + 2 * ∑ i, e i * c i + ∑ i, e i ^ 2 := fun c e => by
     simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
     exact Finset.sum_congr rfl fun i _ => by ring
-  have hM2 : M ^ 2 ≠ 0 := by positivity
   have key : M⁻¹ * (β * ((2 * M)⁻¹ * ((M ^ 2 * ∑ i, (a i + r i) ^ 2 - D0) -
         (M ^ 2 * ∑ i, (b i + q i) ^ 2 - D1)))) - β / 2 * (∑ i, r i ^ 2 - ∑ i, q i ^ 2) =
       β / 2 * ((∑ i, a i ^ 2 + 2 * ∑ i, r i * a i) - (∑ i, b i ^ 2 + 2 * ∑ i, q i * b i)) -
@@ -195,11 +194,8 @@ theorem exists_abs_skVectorFreeEnergyDerivIntegrand_le {d : ℕ} (ξ : α → Fi
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (N : ℕ) : ∃ C : ℝ, ∀ σ, |skVectorFreeEnergyDerivIntegrand ξ
       N σ| ≤ C
         := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hxx : ∀ a b u v, |ξ a u * ξ b v| ≤ d := abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound
   set M : ℝ := (N : ℝ) + 1 with hM
-  have hM0 : 0 ≤ M := by positivity
   have hS : ∀ (a b : Fin 2) (σ : Fin 2 → Fin (N + 1) → α) (u v : Fin d),
       |∑ i, ξ (σ a i) u * ξ (σ b i) v| ≤ M * d := fun a b σ u v =>
     (Finset.abs_sum_le_sum_abs _ _).trans (by
@@ -249,8 +245,6 @@ theorem exists_hasDerivAt_skVectorFreeEnergy_abs_sub_le {d : ℕ} (μ : Measure 
         |β| / 2 * ((8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1) +
           d * ((8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1)) / s + 2 * d * s) +
           |β| * d ^ 2 / (2 * ((N : ℝ) + 1)) := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
-  have hM : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   obtain ⟨hq2, hρ2⟩ := skVectorFixedPoint_sum_sq_le μ ξ hξ hbound β hx hxf
   have hW01m := measurable_sum_sq_skVectorOverlapDeviation (N := N) ξ hξ 0 1 x.1
   have hW00m := measurable_sum_sq_skVectorOverlapDeviation (N := N) ξ hξ 0 0 x.2

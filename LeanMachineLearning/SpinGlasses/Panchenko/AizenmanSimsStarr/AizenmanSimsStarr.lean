@@ -178,7 +178,7 @@ private theorem cavity_eq_dotProduct (N : ℕ) (q : (Fin N × Fin N → ℝ) × 
           (((ρ 0 : ℤ) : ℝ) * ((ρ j : ℤ) : ℝ)))
         (fun i : Fin N => (Real.sqrt ((N : ℝ) + 1))⁻¹ *
           (((ρ i.succ : ℤ) : ℝ) * ((ρ 0 : ℤ) : ℝ))) ⬝ᵥ q.2 := by
-  have h0 : ((ρ 0 : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq (ρ 0)
+  have h0 : ((ρ 0 : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq (ρ 0)
   rw [mul_dotProduct_mulVec_eq_dotProduct, add_assoc]
   congr 1
   simp only [dotProduct, Fintype.sum_sum_type, Fin.sum_univ_succ, Sum.elim_inl, Sum.elim_inr]
@@ -324,7 +324,6 @@ theorem map_skHamiltonian_eq_add {N : ℕ} (hN : 0 < N) :
             (Matrix.of (fun i j => q.2 (i, j)) *ᵥ fun i => ((σ i : ℤ) : ℝ))))
       𝒢[N] ((γ[Fin N × Fin N]).prod (γ[Fin N × Fin N])) := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hH' : ∀ G σ, H N G σ = (Real.sqrt (Fintype.card (Fin N)))⁻¹ *
       ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) := fun G σ => by
     simpa only [Fintype.card_fin] using hH N G σ
@@ -364,7 +363,6 @@ theorem integral_log_partition_succ_eq {β : ℝ} (N : ℕ) :
               ∑ i, (q.2 (Sum.inl i.succ) + q.2 (Sum.inr i)) * ((σ i : ℤ) : ℝ)))))
           ∂((γ[Fin N × Fin N]).prod (γ[Fin (N + 1) ⊕ Fin N])) := by
   have hid := (map_skHamiltonian_succ H hH N).comp (measurable_log_sum_exp_pi (M := N + 1) β)
-  have hHm := measurable_skHamiltonian_pi H hH (N + 1)
   -- the log-partition function is integrable, hence so is its image under the cavity law
   have hint : Integrable (fun G => Real.log (∑ ρ, Real.exp (β * H (N + 1) G ρ))) 𝒢[N + 1] :=
     integrable_log_sum_exp fun ρ => .const_mul (by
@@ -437,7 +435,6 @@ theorem integrable_and_integral_log_partition_eq_cavity {β : ℝ} {N : ℕ} (hN
             (Matrix.of (fun i j => q.2 (i, j)) *ᵥ fun i => ((σ i : ℤ) : ℝ))))))
           ∂((γ[Fin N × Fin N]).prod (γ[Fin N × Fin N])) := by
   have hid := (map_skHamiltonian_eq_add H hH hN).comp (measurable_log_sum_exp_pi (M := N) β)
-  have hHm := measurable_skHamiltonian_pi H hH N
   have hint : Integrable (fun G => Real.log (∑ σ, Real.exp (β * H N G σ))) 𝒢[N] :=
     integrable_log_sum_exp fun σ => .const_mul (by
       simpa only [hH, Fintype.card_fin] using (sk_measurable_integrable σ).2) β
@@ -590,7 +587,6 @@ theorem integral_cavity_y_mul_y {N : ℕ} (hN : 0 < N) (σ τ : Fin N → ℝ) :
           ((Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ * (τ ⬝ᵥ (Matrix.of (fun i j => v (i, j)) *ᵥ τ)))
         ∂(Measure.pi fun _ : Fin N × Fin N => gaussianReal 0 1) =
       ((N : ℝ) / ((N : ℝ) + 1)) * ((N : ℝ)⁻¹ * (σ ⬝ᵥ τ)) ^ 2 := by
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   simp_rw [mul_dotProduct_mulVec_eq_dotProduct]
   rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
   have h := gram_eq_add N (Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹ 0 σ τ

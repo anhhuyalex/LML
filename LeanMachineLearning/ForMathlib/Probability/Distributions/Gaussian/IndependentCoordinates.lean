@@ -5,12 +5,14 @@ Authors: LML contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Chebyshev
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 public import Mathlib.Probability.Independence.Integration
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 public import Mathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 
 /-!
@@ -31,6 +33,8 @@ those models.
   `ProbabilityTheory.isGaussianProcess_pi_gaussianReal`;
 * `ProbabilityTheory.IsGaussianProcess.sum_clm_comp`: finite sums of linear images of the values of
   a Gaussian process form a Gaussian process;
+* `ProbabilityTheory.IsGaussianProcess.sum_comp_of_centered`: the mean, the covariance and a bound
+  for the variances of sums of the values of a centered Gaussian process;
 * `ProbabilityTheory.integral_sum_comp_mul_sum_comp_of_iIndepFun`: the covariance of two sums of
   functions of independent variables with any laws;
 * `ProbabilityTheory.IsGaussianProcess.sum_elim_scaled`: a Gaussian process stays jointly Gaussian
@@ -68,6 +72,37 @@ theorem IsGaussianProcess.sum_clm_comp {α Ω S I E F : Type*} [Fintype I] [Meas
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ => E)
       ⟨c s i, Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩), fun ω => ?_⟩
   simp [Finset.restrict_def]
+
+/-- **Sums of a centered Gaussian process over finite families of indices** form a centered Gaussian
+process. Its covariance is the double sum of the covariances, and its variances are at most
+`n² v` for families of `n` indices and variances at most `v`. -/
+theorem IsGaussianProcess.sum_comp_of_centered {T I R Ω : Type*} [Fintype R] [MeasurableSpace Ω]
+    {P : Measure Ω} {g : T → Ω → ℝ} (hg : IsGaussianProcess g P) (h0 : ∀ x, ∫ ω, g x ω ∂P = 0)
+    (c : I → R → T) :
+    IsGaussianProcess (fun x ω => ∑ r, g (c x r) ω) P ∧ (∀ x, ∫ ω, ∑ r, g (c x r) ω ∂P = 0) ∧
+      (∀ x y, ∫ ω, (∑ r, g (c x r) ω) * ∑ r, g (c y r) ω ∂P =
+        ∑ r, ∑ r', ∫ ω, g (c x r) ω * g (c y r') ω ∂P) ∧
+      ∀ {v : ℝ}, (∀ x, ∫ ω, g x ω ^ 2 ∂P ≤ v) →
+        ∀ x, ∫ ω, (∑ r, g (c x r) ω) ^ 2 ∂P ≤ (Fintype.card R : ℝ) ^ 2 * v := by
+  have hP := hg.isProbabilityMeasure
+  have hL2 : ∀ x, MemLp (g x) 2 P := fun x => (hg.hasGaussianLaw_eval x).memLp_two
+  refine ⟨by simpa using hg.sum_clm_comp (fun _ _ => ContinuousLinearMap.id ℝ ℝ) c, fun x => ?_,
+    fun x y => ?_, fun {v} hv x => ?_⟩
+  · rw [integral_finsetSum _ fun r _ => (hL2 _).integrable one_le_two]
+    simp [h0]
+  · have hi : ∀ a b, Integrable (fun ω => g a ω * g b ω) P := fun a b =>
+      (hL2 a).integrable_mul (hL2 b)
+    simp only [Finset.sum_mul_sum]
+    rw [integral_finsetSum _ fun r _ => integrable_finsetSum _ fun r' _ => hi _ _]
+    exact Finset.sum_congr rfl fun r _ => integral_finsetSum _ fun r' _ => hi _ _
+  · refine (integral_mono_of_nonneg (ae_of_all _ fun ω => sq_nonneg _)
+      ((integrable_finsetSum _ fun r _ => (hL2 _).integrable_sq).const_mul _)
+      (ae_of_all _ fun ω => sq_sum_le_card_mul_sum_sq)).trans ?_
+    rw [integral_const_mul, integral_finsetSum _ fun r _ => (hL2 _).integrable_sq]
+    refine (mul_le_mul_of_nonneg_left (Finset.sum_le_card_nsmul _ _ v fun r _ => hv _)
+      (Nat.cast_nonneg _)).trans_eq ?_
+    simp only [Finset.card_univ, nsmul_eq_mul]
+    ring
 
 /-- **The covariance of two sums of functions of independent variables.**  If the variables `X c`
 are independent and the functions `f i`, `g j` are centered and square integrable, then only the
@@ -148,17 +183,10 @@ theorem integral_gaussianReal_sub_const_sq
     {X : Ω → ℝ} (hX : HasLaw X (gaussianReal 0 1) P) (c : ℝ) :
     ∫ ω, (X ω - c) ^ 2 ∂P = 1 + c ^ 2 := by
   have := hX.hasGaussianLaw.isProbabilityMeasure
-  have h1 : Integrable X P := hX.hasGaussianLaw.memLp_two.integrable (by norm_num)
-  have h2 : Integrable (fun ω => X ω ^ 2) P := hX.hasGaussianLaw.memLp_two.integrable_sq
-  have heq : (fun ω => (X ω - c) ^ 2) = fun ω => X ω ^ 2 - 2 * c * X ω + c ^ 2 := by
-    funext ω
-    ring
-  have hsq := integral_gaussianReal_coordinate_sq (X := fun _ : Unit => X) (fun _ => hX) ()
   have hm := integral_gaussianReal_coordinate (X := fun _ : Unit => X) (fun _ => hX) ()
-  have h3 : Integrable (fun ω => 2 * c * X ω) P := h1.const_mul _
-  have h4 : Integrable (fun ω => X ω ^ 2 - 2 * c * X ω) P := h2.sub h3
-  rw [heq, integral_add h4 (integrable_const _), integral_sub h2 h3, integral_const_mul]
-  simp [hsq, hm]
+  have hsq := integral_gaussianReal_coordinate_sq (X := fun _ : Unit => X) (fun _ => hX) ()
+  rw [integral_sq_sub_const_eq hX.hasGaussianLaw.memLp_two, hm]
+  simp [hsq]
 
 /-- The covariance of scaled independent standard Gaussians is diagonal. -/
 theorem integral_gaussianReal_coordinate_scaled_mul_scaled

@@ -11,6 +11,7 @@ import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmbedding
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostEmpirical
 import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
+import LeanMachineLearning.ForMathlib.Order.Filter.DiagonalChoice
 
 /-!
 # Deterministic empirical approximations in the quadratic transport cost
@@ -70,7 +71,7 @@ theorem tendsto_lintegral_transportCost_edist_sq_empiricalMeasure_Icc (μ : Meas
       (empiricalMeasure fun i => (x i : ℝ)) μ =
         transportCost (fun a b : K => edist a b ^ 2) (empiricalMeasure x) μK := fun n x => by
     have h := transportCost_map_embedding (c := fun a b : K => edist a b ^ 2)
-      (cB := fun a b : ℝ => edist a b ^ 2) he (fun _ _ => rfl) (measurable_edist.pow_const 2)
+      (cB := fun a b : ℝ => edist a b ^ 2) he (fun _ _ => rfl)
       (empiricalMeasure x) μK
     rwa [hμK, map_empiricalMeasure x he.measurable] at h
   have hD : ∀ x y : K, edist x y ≤ 1 := fun x y => by
@@ -199,21 +200,15 @@ private lemma exists_forall_and_tendsto_zero {X : ℕ → Type*} {p : ∀ n, X n
     {f : ∀ n, X n → ℝ≥0∞} (hp : ∀ n, ∃ x, p n x)
     (h : ∀ ε : ℝ≥0∞, 0 < ε → ∀ᶠ n in atTop, ∃ x, p n x ∧ f n x ≤ ε) :
     ∃ x : ∀ n, X n, (∀ n, p n (x n)) ∧ Tendsto (fun n => f n (x n)) atTop (𝓝 0) := by
-  have hpick : ∀ n : ℕ, ∃ x, p n x ∧ f n x ≤ (⨅ y, ⨅ _ : p n y, f n y) + ((n : ℝ≥0∞))⁻¹ :=
-    fun n => by
-      rcases eq_or_ne (⨅ y, ⨅ _ : p n y, f n y) ⊤ with htop | hfin
-      · obtain ⟨x, hx⟩ := hp n
-        exact ⟨x, hx, by simp [htop]⟩
-      · obtain ⟨x, hx⟩ := iInf_lt_iff.1
-          (ENNReal.lt_add_right hfin (ENNReal.inv_ne_zero.2 (ENNReal.natCast_ne_top n)))
-        obtain ⟨hpx, hlt⟩ := iInf_lt_iff.1 hx
-        exact ⟨x, hpx, hlt.le⟩
-  choose x hx hle using hpick
-  have hinf : Tendsto (fun n => ⨅ y, ⨅ _ : p n y, f n y) atTop (𝓝 0) :=
-    ENNReal.tendsto_nhds_zero.2 fun ε hε => (h ε hε).mono fun n ⟨y, hy, hyε⟩ =>
-      (iInf₂_le y hy).trans hyε
-  exact ⟨x, hx, tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using hinf.add ENNReal.tendsto_inv_nat_nhds_zero) (fun _ => zero_le) hle⟩
+  have (n : ℕ) : Nonempty {x // p n x} := nonempty_subtype.2 (hp n)
+  obtain ⟨x, hx⟩ := exists_forall_eventually_atTop (A := fun n => {x // p n x})
+    (P := fun k n x => f n x ≤ (k : ℝ≥0∞)⁻¹) fun K => by
+      filter_upwards [h (K : ℝ≥0∞)⁻¹ (ENNReal.inv_pos.2 (ENNReal.natCast_ne_top K))] with n hn
+      obtain ⟨x, hpx, hx⟩ := hn
+      exact ⟨⟨x, hpx⟩, fun k hk => hx.trans (ENNReal.inv_le_inv.2 (mod_cast hk.le))⟩
+  refine ⟨fun n => x n, fun n => (x n).2, ENNReal.tendsto_nhds_zero.2 fun ε hε => ?_⟩
+  obtain ⟨k, hk⟩ := ENNReal.exists_inv_nat_lt hε.ne'
+  exact (hx k).mono fun n hn => hn.trans hk.le
 
 /-- **Empirical approximation for a probability measure `ν` on `[0, ∞)` with finite 2nd moment.**
 Using truncation at level `b`, dominated convergence, the empirical LLN on `[0, b]`, and a diagonal

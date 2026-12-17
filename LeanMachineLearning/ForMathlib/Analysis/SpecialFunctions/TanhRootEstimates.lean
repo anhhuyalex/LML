@@ -84,7 +84,6 @@ theorem mul_one_sub_sq_le_of_root {β h m m₂ : ℝ} (hβ : 2 ≤ β) (hh : 0 �
     β * (1 - m ^ 2) ≤ 4 / (Real.exp 1 * m₂) * Real.exp (-(β * m₂)) := by
   refine (mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root hβ hh hm₂ hroot₂ hm hroot).trans ?_
   set x := β * m₂ with hx
-  have hx0 : 0 ≤ x := by positivity
   have hxe : x * Real.exp (-x) ≤ Real.exp (-1) := by
     have := Real.add_one_le_exp (x - 1)
     have h2 : x * Real.exp (-x) = x / Real.exp x := by rw [Real.exp_neg]; ring
@@ -140,8 +139,6 @@ theorem two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq {β y : ℝ} (hy : 0 < 
   simp only [Real.tanh_zero] at hk
   have hT : 0 < Real.tanh y := by simpa using strictMono_tanh hy
   have hq : 0 ≤ 1 - Real.tanh y ^ 2 := by linarith [Real.tanh_sq_lt_one y]
-  have key : y * (1 - Real.tanh y ^ 2) ≤ Real.tanh y - 2 / 3 * Real.tanh y ^ 3 := by
-    linarith
   have : Real.tanh y * (β * (1 - Real.tanh y ^ 2)) ≤
       Real.tanh y * (1 - 2 / 3 * Real.tanh y ^ 2) := by
     nlinarith [mul_le_mul_of_nonneg_right hβ hq]

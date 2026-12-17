@@ -208,8 +208,6 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE : Integrable (fun t => exp (2 * Sθ t)) ν :=
     integrable_exp_mul_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) 2 hU2
-  have hSint : Integrable Sθ ν :=
-    integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2
   have h632 : ∀ t : ℝ≥0, (t : ℝ) ≤ γ₀ → 4 * (t : ℝ) * ((q : ℝ) + 1) *
       ∫ x, Sθ x * exp (2 * Sθ x) ∂ν ≤ 1 := fun t ht =>
     four_mul_integral_mul_exp_two_le_one hS0 hU ht t.2 h610
@@ -221,17 +219,12 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
       replicaSymmetricCost θ ν γ N (q + 1) ≤ K₁' / N := fun N γ hγ hN => by
     have := hcost N (q + 1) γ hγ (by omega)
     simpa [hK₁', Nat.cast_add] using this
-  have hE20 : 0 ≤ E2 := integral_nonneg fun x => (exp_pos _).le
-  have hK₁'0 : 0 ≤ K₁' := mul_nonneg hK₁ (by positivity)
   set g : ℝ := max γ₀ 0
-  have hg0 : 0 ≤ g := le_max_right _ _
   set A1 : ℝ := 6 * (q : ℝ) ^ 3 * (4 * K₀ + 2 * K₁ + 8 * g) * exp (g * (exp 1 * E2 - 1)) with hA1
   set A2 : ℝ := (1 + 2 ^ (q + 1)) * (∫ t, Sθ t ∂ν) *
     (g * (q * g + g ^ 2 + q ^ 2 * g ^ 2 + q ^ 2 * g)) with hA2
   set A3 : ℝ := g * q * (((q + 1 : ℕ) : ℝ)⁻¹ * ((2 * (q + 1) * (q + 2) * K₀ + 2 * K₁') * E2) +
     8 * E2 * (g * q)) with hA3
-  have hA10 : 0 ≤ A1 := by positivity
-  have hA30 : 0 ≤ A3 := by positivity
   have hA20 : 0 ≤ A2 := by
     have : 0 ≤ ∫ t, Sθ t ∂ν := integral_nonneg hS0
     positivity
@@ -286,7 +279,6 @@ theorem exists_uniform_dilutedPressure_cavity_and_increment_le {θ : T → (Fin 
   have hQl := abs_le.1 hQ'
   have hBl := abs_le.1 hB'
   have hsum : (A1 + A2 + A3) / (M : ℝ) = A1 / M + A2 / M + A3 / M := by ring
-  have h3 : 0 ≤ A3 / (M : ℝ) := by positivity
   rw [hsum]
   constructor
   · rw [← hγm]

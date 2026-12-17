@@ -136,9 +136,7 @@ theorem abs_sum_integral_pair_le {Ω R : Type*} [MeasurableSpace Ω] [Fintype R]
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P| ≤
       M * (4 * (Fintype.card R : ℝ) * ((Fintype.card R : ℝ) + 1) * d * ε) := by
   set n : ℝ := (Fintype.card R : ℝ) with hn
-  have hn0 : 0 ≤ n := Nat.cast_nonneg _
   have hcardo : (Fintype.card (Option R) : ℝ) = n + 1 := by simp [hn]
-  have hd : 0 ≤ (d : ℝ) := Nat.cast_nonneg d
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   set G : Fin d × Fin d → (Option (Option R) → α) → ℝ := fun j σ =>
     (F fun a => σ (some (some a))) *
@@ -211,7 +209,6 @@ theorem abs_sum_integral_single_le {Ω R : Type*} [MeasurableSpace Ω] [Fintype 
         ∂(Measure.pi fun _ : Option (Option R) => μ.tilted (en ω)) ∂P| ≤
       M * (2 * ((Fintype.card R : ℝ) + 1) * (d * ε)) := by
   set n : ℝ := (Fintype.card R : ℝ) with hn
-  have hn0 : 0 ≤ n := Nat.cast_nonneg _
   have hcardo : (Fintype.card (Option R) : ℝ) = n + 1 := by simp [hn]
   have hd : 0 ≤ (d : ℝ) := Nat.cast_nonneg d
   have hxs : ∀ a u v, |ξ a u * ξ a v| ≤ d := fun a u v =>

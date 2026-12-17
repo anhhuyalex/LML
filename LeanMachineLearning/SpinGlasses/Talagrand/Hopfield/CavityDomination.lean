@@ -90,7 +90,7 @@ theorem integral_integral_prod_exp_abs_hopfieldCavityField_le [Fintype κ] [Deci
   set B : ℝ := c ^ 2 * β ^ 2 * n ^ 2 * T with hB
   set E : ℝ := c * n * (|β| * (Cw + |μ|) + |h|) + J.card / 2 + (J.card + 1) * B / 2 +
     c ^ 2 * β ^ 2 * a ^ 2 * n ^ 2 / 2 with hE
-  have hsq : ∀ σ : R → ℤˣ, ∀ r, ((σ r : ℤ) : ℝ) ^ 2 = 1 := fun σ r => units_cast_sq _
+  have hsq : ∀ σ : R → ℤˣ, ∀ r, ((σ r : ℤ) : ℝ) ^ 2 = 1 := fun σ r => Int.units_cast_sq _
   -- the exponent splits into a sign part, a Gaussian part and a constant
   have hdec : ∀ σ e z, ∑ r, ((σ r : ℤ) : ℝ) * (c * Y e z r) =
       (∑ k, η e k * b σ k) + l σ * z + D σ := by
@@ -147,7 +147,7 @@ theorem integral_integral_prod_exp_abs_hopfieldCavityField_le [Fintype κ] [Deci
     have hterm : ∀ r, ((σ r : ℤ) : ℝ) * (β * (t * w (ρ r) + (1 - t) * μ) + h) ≤
         |β| * (Cw + |μ|) + |h| := fun r => by
       refine (le_abs_self _).trans ?_
-      rw [abs_mul, abs_units_cast_eq_one, one_mul]
+      rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
       refine (abs_add_le _ _).trans (add_le_add ?_ le_rfl)
       rw [abs_mul]
       refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans ?_) (abs_nonneg _)
@@ -604,7 +604,6 @@ theorem integral_le_of_le_exp_mul_iSup_norm_sq_hopfieldMagnetization {κ : Type*
   have hΦi : Integrable Φ P := hFXi.mono' hΦm (ae_of_all _ fun ω => by
     rw [Real.norm_eq_abs, abs_of_nonneg (hΦ0 ω)]; exact hFX ω)
   refine ⟨hΦi, (integral_mono hΦi hFXi hFX).trans (htr.trans ?_)⟩
-  have hΓ₂0 : 0 ≤ √(∫ ω, Γ₂ ω ∂P) := Real.sqrt_nonneg _
   have hfirst : Real.exp (28 * C₁) * ∫ ω, F ω ∂P = Real.exp (C₀ + 28 * C₁) * ∫ ω, Γ ω ∂P := by
     simp only [hF]
     rw [integral_const_mul, Real.exp_add]

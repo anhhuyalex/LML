@@ -110,4 +110,27 @@ theorem integral_integral_pi_count_tilted_comp_equiv {Ω X R V : Type*} [Measura
   exact integral_integral_pi_tilted_comp_equiv ψ.symm ψ' hψ.symm (measurePreserving_count_equiv e)
     (fun ω x => by simpa [ψ'] using hE (ψ.symm ω) x) fun ω σ => by simp [ψ']
 
+/-- **Replacing an average over coordinates by one coordinate.** Let `ν` be a functional that is
+homogeneous and additive over the centred coordinates `(a i - q) ψ`. If all these coordinates have
+the same value under `ν`, then so has their average: for `A = (card ι)⁻¹ ∑ i, a i`,
+`ν((A - q) ψ) = ν((a i₀ - q) ψ)`. For `a i` the product of the spins of two replicas at the site
+`i`, `A` is the overlap. -/
+theorem functional_average_sub_mul_eq_coordinate {ι X : Type*} [Fintype ι] (i₀ : ι)
+    (ν : (X → ℝ) → ℝ) (a : ι → X → ℝ) (q : ℝ) (ψ : X → ℝ)
+    (hmul : ∀ (c : ℝ) (f : X → ℝ), ν (fun x => c * f x) = c * ν f)
+    (hsum : ν (fun x => ∑ i, (a i x - q) * ψ x) = ∑ i, ν fun x => (a i x - q) * ψ x)
+    (hsite : ∀ i, ν (fun x => (a i x - q) * ψ x) = ν fun x => (a i₀ x - q) * ψ x) :
+    ν (fun x => ((Fintype.card ι : ℝ)⁻¹ * ∑ i, a i x - q) * ψ x) =
+      ν fun x => (a i₀ x - q) * ψ x := by
+  have : Nonempty ι := ⟨i₀⟩
+  have hc : (Fintype.card ι : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  have hpt (x : X) : ((Fintype.card ι : ℝ)⁻¹ * ∑ i, a i x - q) * ψ x =
+      (Fintype.card ι : ℝ)⁻¹ * ∑ i, (a i x - q) * ψ x := by
+    rw [← Finset.sum_mul, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
+      nsmul_eq_mul]
+    field_simp
+  simp_rw [hpt]
+  rw [hmul, hsum, Finset.sum_congr rfl fun i _ => hsite i, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul, inv_mul_cancel_left₀ hc]
+
 end MeasureTheory

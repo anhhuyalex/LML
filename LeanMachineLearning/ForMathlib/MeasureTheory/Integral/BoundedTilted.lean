@@ -865,7 +865,6 @@ theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [Measur
     |∫ a, g a ∂ν.tilted W₁ - ∫ a, g a ∂ν.tilted W₀| ≤
       Real.exp (2 * w) * ((l * ∫ a, g a ^ 2 ∂ν + l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν) / 2) := by
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure ν
-  have hw : 0 ≤ w := (abs_nonneg _).trans (hW₀b a₀)
   have hhm : Measurable fun a => W₁ a - W₀ a := hW₁.sub hW₀
   have hhb (a : α) : |W₁ a - W₀ a| ≤ 2 * w :=
     (abs_sub _ _).trans ((add_le_add (hW₁b a) (hW₀b a)).trans_eq (by ring))
@@ -977,7 +976,6 @@ theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [Measur
     have h2 := hcmp hh2ν fun a => sq_nonneg _
     rw [hcoveq]
     refine hws.trans ?_
-    have hl' : 0 ≤ l⁻¹ := inv_nonneg.2 hl.le
     calc (l * ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) +
           l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν.tilted (E r)) / 2
         ≤ (l * (Real.exp (2 * w) * ∫ a, g a ^ 2 ∂ν) +

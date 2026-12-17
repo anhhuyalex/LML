@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 
 /-!
 # The field (6.51) for an arbitrary finite set of terms
@@ -59,26 +60,13 @@ theorem dilutedCavityField_eq_termsCavityField {T : Type*}
 theorem termsCavityField_comp_equiv (e : F ≃ F') (Θ : F' → (Fin (q + 1) → ℤˣ) → ℝ)
     (X : F' × Fin q → ℝ) :
     termsCavityField Θ X = termsCavityField (fun j => Θ (e j)) fun i => X (e i.1, i.2) := by
-  let E : (F × Fin q → ℤˣ) ≃ (F' × Fin q → ℤˣ) :=
-    Equiv.arrowCongr (e.prodCongr (Equiv.refl (Fin q))) (Equiv.refl ℤˣ)
-  have hE : ∀ (σ : F × Fin q → ℤˣ) (j : F) (k : Fin q), E σ (e j, k) = σ (j, k) := by
-    intro σ j k
-    simp [E, Equiv.arrowCongr]
-  have hprod : ∀ (σ : F × Fin q → ℤˣ),
-      ∏ i : F' × Fin q, (1 + X i * (((E σ) i : ℤ) : ℝ)) / 2 =
-        ∏ i : F × Fin q, (1 + X (e i.1, i.2) * ((σ i : ℤ) : ℝ)) / 2 := by
-    intro σ
-    refine (Fintype.prod_equiv (e.prodCongr (Equiv.refl (Fin q))) _ _ fun i => ?_).symm
-    simp only [Equiv.prodCongr_apply, Prod.map, Equiv.coe_refl, id_eq, hE σ i.1 i.2]
-  have hsum : ∀ (σ : F × Fin q → ℤˣ) (ε : ℤˣ),
-      ∑ j : F', Θ j (Fin.snoc (fun k => E σ (j, k)) ε) =
-        ∑ j : F, Θ (e j) (Fin.snoc (fun k => σ (j, k)) ε) := by
-    intro σ ε
-    refine (Fintype.sum_equiv e _ _ fun j => ?_).symm
-    simp only [hE σ j]
-  simp only [termsCavityField]
-  rw [← Equiv.sum_comp E, ← Equiv.sum_comp E]
-  simp only [hprod, hsum]
+  have he := (e.prodCongr (Equiv.refl (Fin q))).injective
+  simp only [termsCavityField, ← e.sum_comp]
+  exact congrArg₂ (· / ·)
+    (sum_prod_one_add_mul_div_two_comp_injective X he fun σ => ∑ ε : ℤˣ, ((ε : ℤ) : ℝ) *
+      Real.exp (∑ j : F, Θ (e j) (Fin.snoc (fun k => σ (j, k)) ε)))
+    (sum_prod_one_add_mul_div_two_comp_injective X he fun σ => ∑ ε : ℤˣ,
+      Real.exp (∑ j : F, Θ (e j) (Fin.snoc (fun k => σ (j, k)) ε)))
 
 /-- The field is measurable in the clause parameters and the cavity means, when these are
 measurable functions of a disorder `ω`. -/

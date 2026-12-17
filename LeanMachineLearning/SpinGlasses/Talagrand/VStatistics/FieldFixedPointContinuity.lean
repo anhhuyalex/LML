@@ -274,10 +274,6 @@ theorem tendstoUniformly_tiltedFieldOperator_of_tendsto [IsProbabilityMeasure μ
     (hψ : Tendsto ψ l (𝓝 ψ₀)) :
     TendstoUniformly (fun q y => tiltedFieldOperator μ ν (θ q) α u (ψ q) y)
       (fun y => tiltedFieldOperator μ ν (θ q₀) α u ψ₀ y) l := by
-  have hD : 0 ≤ D := by
-    obtain ⟨z₀⟩ := nonempty_of_isProbabilityMeasure μ
-    obtain ⟨ξ₀⟩ := nonempty_of_isProbabilityMeasure ν
-    exact (abs_nonneg _).trans (hu (θ q₀ (z₀, ξ₀)) (θ q₀ (z₀, ξ₀)))
   have hA := tendstoUniformly_tiltedFieldOperator (μ := μ) (ν := ν) hu hL hα hθ hθ₀ hθt ψ₀
   have hδ : Tendsto (fun q => α * (D * (Real.exp (2 * dist (ψ q) ψ₀) - 1))) l (𝓝 0) := by
     have h0 : Tendsto (fun q => dist (ψ q) ψ₀) l (𝓝 0) := tendsto_iff_dist_tendsto_zero.1 hψ

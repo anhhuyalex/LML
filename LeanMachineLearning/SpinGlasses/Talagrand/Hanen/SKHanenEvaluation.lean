@@ -246,9 +246,6 @@ theorem sk_hanen_truncated_rect_eval (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
     calc β ^ (2 * m) * |Z| ≤ 1 * M :=
           mul_le_mul (by rw [pow_mul]; exact hβm) hZb (abs_nonneg _) zero_le_one
       _ = M := one_mul M
-  have hnp : (0 : ℝ) ≤ (Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * m)))) : ℝ) *
-      ((K2 + K3 + (K4 + K5)) / D) :=
-    mul_nonneg (Nat.cast_nonneg _) (div_nonneg (by linarith) hD.le)
   calc _ ≤ K1 * M / D + |β ^ (2 * m) * Z| * |(∑ P' : Finpartition.Pairing
           (univ : Finset (Fin (2 * m))), t P') - T| := hcomb
     _ ≤ K1 * M / D + M * ((Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * m)))) : ℝ) *
@@ -302,8 +299,8 @@ theorem sk_hanen_full_subset_term (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (p 
   have hM : ∀ ε, |fhat' ε| ≤ 16 ^ (p - S.card) := by
     intro ε
     have hf (v : Fin (2 * p)) : ((ε (x v) : ℝ) - (ε (y v) : ℝ)) ^ 2 ≤ 4 := by
-      have h1 := units_cast_sq (R := ℝ) (ε (x v))
-      have h2 := units_cast_sq (R := ℝ) (ε (y v))
+      have h1 := Int.units_cast_sq (R := ℝ) (ε (x v))
+      have h2 := Int.units_cast_sq (R := ℝ) (ε (y v))
       nlinarith [sq_nonneg ((ε (x v) : ℝ) + (ε (y v) : ℝ))]
     have h0 : 0 ≤ fhat' ε := Finset.prod_nonneg fun v _ => sq_nonneg _
     rw [abs_of_nonneg h0]

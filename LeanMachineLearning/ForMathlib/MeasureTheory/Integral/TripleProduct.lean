@@ -16,7 +16,9 @@ arbitrary integrand `Φ` and a pointwise equation `Φ ω = F ω.1 * (G ω.2.1 * 
 used to compute covariances of three independent blocks of coordinates.
 
 `MeasureTheory.Integrable.integral_prod_prod_swap` is Fubini's theorem for `(μ.prod ν).prod π` when
-the first variable is integrated last.
+the first variable is integrated last, and
+`MeasureTheory.Integrable.integral_prod_prod_right_comm` is the case where the middle variable is
+integrated first.
 -/
 
 @[expose] public section
@@ -45,6 +47,15 @@ theorem integral_prod_prod_eq_mul {𝕜 : Type*} [RCLike 𝕜] (Φ : α₁ × α
       (∫ x, F x ∂μ₁) * ((∫ x, G x ∂μ₂) * ∫ x, H x ∂μ₃) :=
   integral_prod_prod_eq_smul F G H (ae_of_all _ h)
 
+/-- The exchange of the last two factors in a product of three measures. -/
+theorem measurePreserving_prod_right_comm (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃)
+    [SFinite μ₁] [SFinite μ₂] [SFinite μ₃] :
+    MeasurePreserving (fun p : (α₁ × α₂) × α₃ => ((p.1.1, p.2), p.1.2)) ((μ₁.prod μ₂).prod μ₃)
+      ((μ₁.prod μ₃).prod μ₂) :=
+  (measurePreserving_prodAssoc μ₁ μ₃ μ₂).symm.comp
+    (((MeasurePreserving.id μ₁).prod Measure.measurePreserving_swap).comp
+      (measurePreserving_prodAssoc μ₁ μ₂ μ₃))
+
 /-- **Fubini's theorem for three variables, with the first one integrated last.**  If `f` is
 integrable on `(α₁ × α₂) × α₃`, then the partial integral over the last two variables, taken in the
 order `(α₃, α₂)`, is integrable, and its integral is the integral of `f`. -/
@@ -58,5 +69,15 @@ theorem Integrable.integral_prod_prod_swap {E : Type*} [NormedAddCommGroup E] [N
       ((MeasurePreserving.id μ₁).prod Measure.measurePreserving_swap)
   have hi := h.integrable_comp_of_integrable hf
   exact ⟨hi.integral_prod_left, (h.integral_comp' f).symm.trans (integral_prod _ hi)⟩
+
+/-- **Fubini's theorem for three variables, with the middle one integrated first.** -/
+theorem Integrable.integral_prod_prod_right_comm {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : (α₁ × α₂) × α₃ → E} (hf : Integrable f ((μ₁.prod μ₂).prod μ₃)) :
+    ∫ x, f x ∂((μ₁.prod μ₂).prod μ₃) =
+      ∫ y, ∫ x, f ((y.1, x), y.2) ∂μ₂ ∂(μ₁.prod μ₃) := by
+  have h := measurePreserving_prod_right_comm μ₁ μ₃ μ₂
+  rw [← h.map_eq] at hf ⊢
+  rw [integral_map h.aemeasurable hf.aestronglyMeasurable]
+  exact integral_prod _ (hf.comp_measurable h.measurable)
 
 end MeasureTheory

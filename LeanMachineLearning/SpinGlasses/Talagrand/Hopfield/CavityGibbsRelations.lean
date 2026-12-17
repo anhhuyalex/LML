@@ -37,14 +37,6 @@ namespace SpinGlasses
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-/-- A normalized sum of signs: `|c⁻¹ ∑_i η_i ρ_i| ≤ 1` for any `c ≥ card ι`. For `c = N` and the
-old sites this bounds the cavity overlaps `n_k` (4.172). -/
-theorem abs_inv_mul_sum_units_mul_le_one (η ρ : ι → ℤˣ) {c : ℝ}
-    (hc : (Fintype.card ι : ℝ) ≤ c) :
-    |c⁻¹ * ∑ i, (((η i : ℤˣ) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)| ≤ 1 :=
-  abs_inv_mul_dotProduct_le_one hc (fun i => ((η i : ℤ) : ℝ)) (fun i => ((ρ i : ℤ) : ℝ))
-    (fun i => (abs_units_cast_eq_one (η i)).le) (fun i => (abs_units_cast_eq_one (ρ i)).le)
-
 /-- The squared cavity overlaps are dominated by the largest squared magnetization: for
 `c ≥ card ι` and any set `s` of patterns, `∑_{k ∈ s} (c⁻¹ ∑_i η_{i,k} ρ_i)² ≤ max_σ ‖m(σ)‖²`. For
 `c = N` this is the bound `∑_{k ≠ k₀} n_k² ≤ T⁻` of (4.203). -/
@@ -203,8 +195,8 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le (k₀ : κ)
       (fun ρ : ι → ℤˣ => N⁻¹ * ∑ i, ((Z (some i, k₀) : ℤ) : ℝ) * ((ρ i : ℤ) : ℝ)) s β (h none)
       μ a ρ₀
       (Cw := 1) (T := ⨆ ρ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => Z (some i, k)) ρ‖ ^ 2)
-      (fun k _ ρ => abs_inv_mul_sum_units_mul_le_one (fun i => Z (some i, k)) ρ hN)
-      (fun ρ => abs_inv_mul_sum_units_mul_le_one (fun i => Z (some i, k₀)) ρ hN)
+      (fun k _ ρ => abs_inv_mul_units_dotProduct_le_one hN (fun i => Z (some i, k)) ρ)
+      (fun ρ => abs_inv_mul_units_dotProduct_le_one hN (fun i => Z (some i, k₀)) ρ)
       (fun ρ => sum_sq_inv_mul_sum_le_iSup_norm_sq_hopfieldMagnetization
         (fun i k => Z (some i, k)) hN s ρ)
   dsimp only at rel
@@ -336,8 +328,6 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
         ∑ o, |m (σ o) k₀ - μ|) + K₁ / 6 * ∑ k ∈ s, ∑ o, m (σ o) k ^ 4)
       ∂(Measure.pi fun _ : Option (Option (Fin 2)) => Measure.count.tilted fun σ =>
         -hopfieldHamiltonian β h (fun i k => Z (i, k)) σ)
-  have hK₁ : 0 ≤ K₁ := by simp only [K₁, n₁]; positivity
-  have hc₁ : 0 ≤ c₁ := by simp only [c₁]; positivity
   have hΓ0 : ∀ ω, 0 ≤ Γ ω := fun ω => integral_nonneg fun σ => by
     simp only [D]
     positivity
@@ -443,7 +433,7 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
   have hΓle : ∀ ω, Γ ω ≤ B := by
     intro ω
     have hn1 : ∀ τ k, |n ω τ k| ≤ 1 := fun τ k =>
-      abs_inv_mul_sum_units_mul_le_one (fun i => ζ (some i, k) ω) (fun i => τ (some i)) hN
+      abs_inv_mul_units_dotProduct_le_one hN (fun i => ζ (some i, k) ω) (fun i => τ (some i))
     have hS : ∀ τ τ', |∑ k ∈ s, n ω τ k * n ω τ' k| ≤ Fintype.card κ := fun τ τ' => by
       refine (Finset.abs_sum_le_sum_abs _ _).trans (le_trans ?_ hs)
       refine (Finset.sum_le_sum fun k _ =>

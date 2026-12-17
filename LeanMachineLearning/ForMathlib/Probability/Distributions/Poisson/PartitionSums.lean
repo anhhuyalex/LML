@@ -7,12 +7,14 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Compound
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiGroupCoordinates
+public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
 
 /-!
 # Sums of independent Poisson counts over disjoint groups
 
 The sums of independent Poisson counts `n_I ~ Po(r_I)` over pairwise disjoint groups `G ℓ` of
-indices are independent Poisson variables with the summed rates.
+indices are independent Poisson variables with the summed rates. Hence a product of mixtures over
+Poisson counts is one mixture over the finer counts `n_I`.
 -/
 
 @[expose] public section
@@ -63,5 +65,25 @@ theorem map_pi_poissonMeasure_sum_groups (r : M → ℝ≥0) (G : L → Finset M
   rw [hcomp, ← Measure.map_map (by fun_prop) (by fun_prop), h1, h3]
   refine congrArg Measure.pi (funext fun ℓ => ?_)
   exact congrArg poissonMeasure (Finset.sum_subtype (G ℓ) (fun I => (hgG I ℓ).symm) r).symm
+
+/-- **A product of Poisson mixtures as one mixture over finer counts.** Let `G ℓ` be pairwise
+disjoint groups of indices. Independent variables `H_ℓ (N_ℓ, y_ℓ)`, with `N_ℓ ~ Po(∑_{I ∈ G ℓ} r_I)`
+and `y_ℓ ~ Q_ℓ`, have the joint law of `H_ℓ (∑_{I ∈ G ℓ} n_I, y_ℓ)`, where the counts
+`n_I ~ Po(r_I)` are independent. -/
+theorem pi_map_poissonMeasure_prod_eq_map_sum_groups {E Z : Type*} [MeasurableSpace E]
+    [MeasurableSpace Z] (r : M → ℝ≥0) (G : L → Finset M)
+    (hG : Pairwise (Function.onFun Disjoint G)) (Q : L → Measure E)
+    [∀ ℓ, IsProbabilityMeasure (Q ℓ)] {H : L → ℕ × E → Z} (hH : ∀ ℓ, Measurable (H ℓ)) :
+    Measure.pi (fun ℓ => ((poissonMeasure (∑ I ∈ G ℓ, r I)).prod (Q ℓ)).map (H ℓ)) =
+      ((Measure.pi fun I => poissonMeasure (r I)).prod (Measure.pi Q)).map
+        fun p ℓ => H ℓ (∑ I ∈ G ℓ, p.1 I, p.2 ℓ) := by
+  have hsum : MeasurePreserving (fun (n : M → ℕ) ℓ => ∑ I ∈ G ℓ, n I)
+      (Measure.pi fun I => poissonMeasure (r I))
+      (Measure.pi fun ℓ => poissonMeasure (∑ I ∈ G ℓ, r I)) :=
+    ⟨by fun_prop, map_pi_poissonMeasure_sum_groups r G hG⟩
+  have h := hsum.prod (MeasurePreserving.id (Measure.pi Q))
+  have hHm : Measurable fun (z : (L → ℕ) × (L → E)) ℓ => H ℓ (z.1 ℓ, z.2 ℓ) := by fun_prop
+  rw [Measure.pi_map_prod_eq_map_prod_pi _ Q hH, ← h.map_eq, Measure.map_map hHm h.measurable]
+  rfl
 
 end ProbabilityTheory

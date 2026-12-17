@@ -99,10 +99,6 @@ theorem abs_cube_mul_sum_sum_erase_sum_erase_sub_le {ι : Type*} [DecidableEq ι
     linarith
   have hnR := abs_pairProduct_numeric_le hc hM3 hr0 hr1
   have hc3 : 0 ≤ c ^ 3 := by positivity
-  have hn0 : 0 ≤ M * (M - 1) * (M - 2) := by
-    have : 0 ≤ M - 1 := by linarith
-    have : 0 ≤ M - 2 := by linarith
-    positivity
   -- decomposition
   have e : c ^ 3 * S3 - c * M * r =
       c ^ 3 * (S3 - Sr - M * (M - 1) * (M - 2) * (r / (c * M) ^ 2)) + c ^ 3 * Sr +
@@ -127,7 +123,6 @@ theorem abs_cube_mul_sum_sum_erase_sum_erase_sub_le {ι : Type*} [DecidableEq ι
           nlinarith
       _ = c := mul_one c
   have t4 : c ^ 3 * (M * (M - 1) * (M - 2)) * B ≤ 8 * B := by
-    have h0 : 0 ≤ c * M := by positivity
     have : c ^ 3 * (M * (M - 1) * (M - 2)) ≤ (c * M) ^ 3 := by
       have : M * (M - 1) * (M - 2) ≤ M ^ 3 := by nlinarith
       calc c ^ 3 * (M * (M - 1) * (M - 2)) ≤ c ^ 3 * M ^ 3 := by gcongr
@@ -252,10 +247,6 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
       c * (M : ℝ) * rStar[q, fieldFixedPoint u (c * (M : ℝ)) q]| ≤ 4 * c := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_le 0 0)
   have hc0 : 0 < c := by rw [hc]; positivity
-  have hc1 : c ≤ 1 := by
-    rw [hc, div_le_one (by positivity)]
-    have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-    linarith
   have huc : ∀ x, Continuous (u x) := hu.continuous_snd
   have hM0 : (0 : ℝ) ≤ M := Nat.cast_nonneg M
   have hM2 : (M : ℝ) ≤ 2 := by exact_mod_cast Nat.lt_succ_iff.1 hM
@@ -323,7 +314,6 @@ theorem exists_abs_pairProduct_sub_rAQ_le :
             pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q] - rAQ[u, α, q]| ≤
         Kc / √((N : ℝ) + 1) := by
   refine ⟨4 * Real.exp 4, by positivity, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm hD1 => ?_⟩
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu.toPairPotential.abs_le 0 0)
   refine ⟨8 * (Real.exp 44 * (D ^ 4 + 4800 * D)) + 4, by positivity,
     fun {N M α} hα hc {q} _ => ?_⟩
   obtain ⟨c, hcdef⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩

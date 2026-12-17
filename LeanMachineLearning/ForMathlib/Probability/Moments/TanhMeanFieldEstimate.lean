@@ -116,7 +116,6 @@ theorem abs_integral_sinh_div_integral_cosh_sub_tanh_le {Ω : Type*} [Measurable
   rw [Real.tanh_eq_sinh_div_cosh]
   refine (abs_div_sub_div_le_of_one_le hB (Real.cosh_pos _) (Real.abs_sinh_le_cosh _)).trans ?_
   have hsc : Real.sinh M ≤ Real.cosh M := (Real.sinh_lt_cosh M).le
-  have hV := Real.sqrt_nonneg (Var[X; ν])
   calc _ ≤ Real.cosh M * |β| * √(Var[X; ν]) + Real.sinh M * |β| * √(Var[X; ν]) :=
         add_le_add hs hc
     _ ≤ Real.cosh M * |β| * √(Var[X; ν]) + Real.cosh M * |β| * √(Var[X; ν]) := by

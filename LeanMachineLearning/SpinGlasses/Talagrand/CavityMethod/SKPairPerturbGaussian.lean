@@ -155,7 +155,6 @@ theorem sk_pair_perturb_covariance_difference (N : ℕ) (hN : 0 < N) (β q : ℝ
         ∂((Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1).prod
           (gaussianReal 0 1)) := by
   rw [integral_sk_pair_perturb_scalar_field_mul, integral_sk_pair_perturb_edge_field_mul N hN]
-  have hn : (N : ℝ) * (N + 1) ≠ 0 := by positivity
   field_simp
 
 /-- Real-variable identity behind the overlap bound of Eq. (1.182): with the overlap `R` of the
@@ -218,10 +217,9 @@ theorem sk_pair_perturb_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (a b : Fi
   rw [← h1, ← h2]
   have hdiag : (∑ i, (a i : ℝ) * (a i : ℝ)) = (N + 1 : ℝ) := by
     have : ∀ i, (a i : ℝ) * (a i : ℝ) = 1 := fun i => by
-      rw [← sq]; exact units_cast_sq (a i)
+      rw [← sq]; exact Int.units_cast_sq (a i)
     simp [this]
   rw [hdiag]
-  have hn : (N : ℝ) * (N + 1) ≠ 0 := by positivity
   field_simp
   ring
 
@@ -240,18 +238,19 @@ theorem abs_sk_pair_perturb_Z_sub_le (N : ℕ) (hN : 0 < N) (q : ℝ)
     rw [Fin.sum_univ_castSucc, mul_inv_cancel_left₀ hNe]
   rw [hS]
   refine abs_sk_pair_perturb_overlap_sub_le N hN _ _ q ?_ ?_ hq
-  · rw [mul_pow, units_cast_sq, units_cast_sq, one_mul]
+  · rw [mul_pow, Int.units_cast_sq, Int.units_cast_sq, one_mul]
   · simpa only [Fintype.card_fin, dotProduct] using
       abs_card_inv_mul_dotProduct_le_one (fun i : Fin N => (a i.castSucc : ℝ))
-        (fun i : Fin N => (b i.castSucc : ℝ)) (fun i => abs_units_cast_le_one _)
-        (fun i => abs_units_cast_le_one _)
+        (fun i : Fin N => (b i.castSucc : ℝ)) (fun i => Int.abs_units_cast_le_one _)
+        (fun i => Int.abs_units_cast_le_one _)
 
 /-- `|Z(a, b)| ≤ 1` for Ising configurations of `N + 1` spins, `N > 0`. -/
 theorem abs_sk_pair_perturb_Z_le_one (N : ℕ) (hN : 0 < N) (a b : Fin (N + 1) → ℤˣ) :
     |((∑ i, (a i : ℝ) * (b i : ℝ)) ^ 2 - (N + 1 : ℝ)) / ((N : ℝ) * (N + 1))| ≤ 1 := by
   have hS : |∑ i, (a i : ℝ) * (b i : ℝ)| ≤ (N + 1 : ℝ) := by
     have h := abs_card_inv_mul_dotProduct_le_one (fun i : Fin (N + 1) => (a i : ℝ))
-      (fun i => (b i : ℝ)) (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
+      (fun i => (b i : ℝ)) (fun i => Int.abs_units_cast_le_one _)
+      (fun i => Int.abs_units_cast_le_one _)
     simp only [Fintype.card_fin, dotProduct, Nat.cast_add, Nat.cast_one] at h
     rw [abs_mul, abs_inv, abs_of_pos (by positivity : (0 : ℝ) < N + 1), inv_mul_le_iff₀
       (by positivity)] at h

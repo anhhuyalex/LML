@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.UnitBallNet
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianMatrix
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 
 /-!
 # Tail of the operator norm of a Gaussian matrix
@@ -50,28 +51,6 @@ variable {Ω E F : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteM
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
-/-- A sub-Gaussian variable with parameter `c` exceeds `t` in absolute value with measure at most
-`2 exp (-t² / (2 c))`. -/
-theorem measureReal_abs_ge_le_of_hasSubgaussianMGF {Z : Ω → ℝ} {c : ℝ≥0}
-    (hZ : HasSubgaussianMGF Z c P) {t : ℝ} (ht : 0 ≤ t) :
-    P.real {ω | t ≤ |Z ω|} ≤ 2 * Real.exp (-t ^ 2 / (2 * c)) := by
-  have hup := hZ.measure_ge_le ht
-  have hlo := hZ.neg.measure_ge_le ht
-  simp only [Pi.neg_apply] at hup hlo
-  have hsplit : {ω | t ≤ |Z ω|} ⊆ {ω | t ≤ Z ω} ∪ {ω | t ≤ -Z ω} :=
-    fun ω (hω : t ≤ |Z ω|) => le_abs.1 hω
-  calc P.real {ω | t ≤ |Z ω|} ≤ P.real ({ω | t ≤ Z ω} ∪ {ω | t ≤ -Z ω}) :=
-        measureReal_mono hsplit (measure_ne_top P _)
-    _ ≤ P.real {ω | t ≤ Z ω} + P.real {ω | t ≤ -Z ω} := measureReal_union_le _ _
-    _ ≤ 2 * Real.exp (-t ^ 2 / (2 * c)) := by linarith
-
-/-- A sub-Gaussian variable with parameter `1` exceeds `t` in absolute value with measure at most
-`2 exp (-t² / 2)`. The case `c = 1` of `measureReal_abs_ge_le_of_hasSubgaussianMGF`. -/
-theorem measureReal_abs_ge_le_of_hasSubgaussianMGF_one {Z : Ω → ℝ}
-    (hZ : HasSubgaussianMGF Z 1 P) {t : ℝ} (ht : 0 ≤ t) :
-    P.real {ω | t ≤ |Z ω|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
-  simpa only [NNReal.coe_one, mul_one] using measureReal_abs_ge_le_of_hasSubgaussianMGF hZ ht
-
 /-- **Operator norm of a random operator with sub-Gaussian bilinear forms** (union bound over two
 nets): if `ω ↦ ⟪y, G ω x⟫` is sub-Gaussian with parameter `1` for all `x, y` in the unit balls,
 then `‖G‖` exceeds `t` with measure at most `2 · 5 ^ (dim E + dim F) · exp (-t² / 32)`. -/
@@ -92,9 +71,8 @@ theorem measureReal_opNorm_gt_le_of_hasSubgaussianMGF (G : Ω → E →L[ℝ] F)
   have hterm : ∀ p ∈ A ×ˢ B,
       P.real {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|} ≤ 2 * Real.exp (-t ^ 2 / 32) := fun p hp => by
     obtain ⟨ha, hb⟩ := Finset.mem_product.1 hp
-    have h := measureReal_abs_ge_le_of_hasSubgaussianMGF_one
-      (hG p.1 p.2 (hA1 _ ha) (hB1 _ hb)) ht4
-    rwa [show -(t / 4) ^ 2 / 2 = -t ^ 2 / 32 by ring] at h
+    have h := (hG p.1 p.2 (hA1 _ ha) (hB1 _ hb)).measureReal_abs_ge_le ht4
+    rwa [NNReal.coe_one, mul_one, show -(t / 4) ^ 2 / 2 = -t ^ 2 / 32 by ring] at h
   calc P.real {ω | t < ‖G ω‖}
       ≤ P.real (⋃ p ∈ A ×ˢ B, {ω | t / 4 ≤ |⟪p.2, G ω p.1⟫|}) :=
         measureReal_mono hsub (measure_ne_top P _)
@@ -136,8 +114,8 @@ theorem hasSubgaussianMGF_bilinear_gaussian {y : κ → ℝ} {x : ι → ℝ} (h
 theorem measureReal_abs_bilinear_gaussian_ge_le {y : κ → ℝ} {x : ι → ℝ} (hy : y ⬝ᵥ y ≤ 1)
     (hx : x ⬝ᵥ x ≤ 1) {t : ℝ} (ht : 0 ≤ t) :
     (Measure.pi fun _ : κ => Measure.pi fun _ : ι => gaussianReal 0 1).real
-        {g | t ≤ |y ⬝ᵥ (Matrix.of g *ᵥ x)|} ≤ 2 * Real.exp (-t ^ 2 / 2) :=
-  measureReal_abs_ge_le_of_hasSubgaussianMGF_one (hasSubgaussianMGF_bilinear_gaussian hy hx) ht
+        {g | t ≤ |y ⬝ᵥ (Matrix.of g *ᵥ x)|} ≤ 2 * Real.exp (-t ^ 2 / 2) := by
+  simpa using (hasSubgaussianMGF_bilinear_gaussian hy hx).measureReal_abs_ge_le ht
 
 variable [DecidableEq ι]
 

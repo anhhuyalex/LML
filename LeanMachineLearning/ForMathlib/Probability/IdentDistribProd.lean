@@ -44,7 +44,6 @@ theorem identDistrib_prod_comp_of_ae_map_eq {P : Measure Ω}
   have hρF : Measurable fun z : Ω × Ξ => ρ (F (R z.1, z.2)) := hρ.comp hFR
   refine ⟨hρF.aemeasurable, hFR.aemeasurable, ?_⟩
   ext S hS
-  have hS' : MeasurableSet (ρ ⁻¹' S) := hρ hS
   rw [Measure.map_apply hρF hS, Measure.map_apply hFR hS]
   have e1 : (P.prod γ) ((fun z : Ω × Ξ => ρ (F (R z.1, z.2))) ⁻¹' S) =
       ∫⁻ ω, γ {ξ | ρ (F (R ω, ξ)) ∈ S} ∂P := by

@@ -117,10 +117,7 @@ theorem integral_odd_comp_affine_nonneg {g : ℝ → ℝ} (hgm : Measurable g) {
     ring
   rw [key, ← integral_const_mul]
   refine integral_nonneg fun u => ?_
-  have hw2 : 0 < w ^ 2 := by positivity
-  have hc : h = h / w ^ 2 * w ^ 2 := by field_simp
   have hau : a * u = h / w ^ 2 * (w * u) := by simp only [ha]; field_simp
-  have hE := (Real.exp_pos (-(a ^ 2 / 2))).le
   have hmain : 0 ≤ G u * (h / w ^ 2 * Real.sinh (h / w ^ 2 * (w * u))) := by
     rcases le_total 0 (w * u) with hx | hx
     · exact mul_nonneg (hpos _ hx) (mul_sinh_mul_nonneg hx)
@@ -301,7 +298,6 @@ theorem integral_mul_deriv_mul_id_lt (hc1 : ContDiff ℝ 1 φ) (hodd : ∀ y, φ
   have hB0 : 0 ≤ B := (abs_nonneg _).trans (hB 0)
   have hD0 : 0 ≤ D := (deriv_mem_Icc hc1 hodd hm hconc 0).1
   have hφc : Continuous φ := hc1.continuous
-  have hφ'c : Continuous (deriv φ) := hc1.continuous_deriv le_rfl
   have hYc : Continuous fun z : ℝ => w * z + h := by fun_prop
   have hf₁c : Continuous f₁ := by simp only [hf₁]; fun_prop
   have hgc : Continuous g := by simp only [hg]; fun_prop

@@ -95,7 +95,6 @@ theorem abs_integral_ite_sub_integral_poissonMeasure_le (lam : ℝ≥0) (G : Set
   set P := Measure.pi fun _ : M => poissonMeasure lam with hP
   have hsum := map_pi_poissonMeasure_sum_groups (M := M) (L := Unit) (fun _ => lam)
     (fun _ => Finset.univ) (fun a b hab => (hab (Subsingleton.elim a b)).elim)
-  have hsm : Measurable fun n : M → ℕ => ∑ m, n m := measurable_of_countable _
   have hpu : (Measure.pi fun _ : Unit => poissonMeasure (∑ _m : M, lam)).map
       (fun x => x ()) = poissonMeasure (Fintype.card M * lam) := by
     rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]

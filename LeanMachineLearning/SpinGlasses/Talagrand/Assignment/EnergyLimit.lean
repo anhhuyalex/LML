@@ -269,8 +269,7 @@ and let `φ` be 1-Lipschitz. The mean over the columns of `E φ(u_j / ∑ x_l u_
 `w` is the same for every column. Its squared distance from `∫ φ(x v) dμ dν` is at most a
 deterministic error plus a constant times `Δ(μ, μ_u)`. -/
 private theorem ofReal_sq_integral_avg_comp_mul_inv_sub_le {α α₀ κ β K₁ L₁ L₂ : ℝ}
-    (hK₁ : 0 ≤ K₁) (hL₁ : 0 ≤ L₁) (hL₂ : 0 ≤ L₂) (hβ0 : 0 < β)
-    {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hL₂ : 0 ≤ L₂) (hβ0 : 0 < β) {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hμ : Integrable (fun x => x) μ) (hν : Integrable (fun x => x) ν)
     (hA : IsRowRatioLimitLaw α α₀ κ β K₁ L₁ L₂ μ ν) {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ)
     {N m : ℕ} (hN : 1 ≤ β * N) (hNm : N ≤ m) (hmN : (m : ℝ) ≤ κ * N) {u : Fin m → ℝ}
@@ -302,7 +301,6 @@ private theorem ofReal_sq_integral_avg_comp_mul_inv_sub_le {α α₀ κ β K₁ 
   have hAu := hA hN hNm hmN hu0 hu1 hmean
   set d := K₁ * (1 / (N : ℝ) + |(m : ℝ) / N - (1 + α)|) +
     L₁ * β ^ 2 * (∫ x, x ∂μ - (m : ℝ)⁻¹ * ∑ l, u l) ^ 2
-  have hd : 0 ≤ d := by positivity
   clear_value d
   have hν0 : 0 ≤ ∫ v, ‖v‖ ∂ν := integral_nonneg fun _ => norm_nonneg _
   rw [integral_avg_comp_mul_eq_integral_prod hφ hSm hint u]
@@ -420,7 +418,6 @@ private theorem eventually_cavity_sizes {α β : ℝ} (hβ0 : 0 < β) (hβ : β 
       hmean] with n h1 h2 h3 h4
   set m := ⌊((n + 1 : ℕ) : ℝ) * (1 + α)⌋₊
   have hr' : (1 : ℝ) ≤ r := by exact_mod_cast hr
-  have hn0 : (0 : ℝ) ≤ n := n.cast_nonneg
   have hle : (m : ℝ) ≤ ((n + 1 : ℕ) : ℝ) * (1 + α) := Nat.floor_le (by positivity)
   have hlt : ((n + 1 : ℕ) : ℝ) * (1 + α) < m + 1 := Nat.lt_floor_add_one _
   push_cast at hle hlt
@@ -453,9 +450,6 @@ private theorem integrable_sum_mul_colProb {n m : ℕ} (hnm : n ≤ m) {γ : ℝ
         ∑ j, h (p.1 j) * (p.1 j * colRatio[p.2](Finset.univ, Finset.univ, j) /
           ∑ l, p.1 l * colRatio[p.2](Finset.univ, Finset.univ, l)))
       ((Measure.pi fun _ : Fin m => weightLaw[γ]).prod weightMatrixLaw[Fin n, Fin m, γ]) := by
-  have hum (j : Fin m) : Measurable fun p : (Fin m → ℝ) × (Fin n → Fin m → ℝ) =>
-      colRatio[p.2](Finset.univ, Finset.univ, j) :=
-    (measurable_colRatio Finset.univ Finset.univ j).comp measurable_snd
   have hlaw := ae_map_exp_neg_mul hγ
   have hB0 : 0 ≤ B := hB.exists.elim fun t ht => (abs_nonneg _).trans ht
   have h1 : ∀ᵐ x ∂(Measure.pi fun _ : Fin m => weightLaw[γ]), ∀ j, |h (x j)| ≤ B ∧ 0 ≤ x j :=
@@ -475,9 +469,6 @@ private theorem integrable_sum_mul_colProb {n m : ℕ} (hnm : n ≤ m) {γ : ℝ
 /-- The mean over the columns is a measurable function of the matrix. -/
 private theorem measurable_extraRowAvg {n m : ℕ} {γ : ℝ} {φ : ℝ → ℝ} (hφ : Measurable φ) :
     Measurable fun a : Fin n → Fin m → ℝ => extraRowAvg[φ, m, a, γ] := by
-  have hum (j : Fin m) : Measurable fun p : (Fin n → Fin m → ℝ) × (Fin m → ℝ) =>
-      colRatio[p.1](Finset.univ, Finset.univ, j) :=
-    (measurable_colRatio Finset.univ Finset.univ j).comp measurable_fst
   exact (Measurable.stronglyMeasurable (f := fun p : (Fin n → Fin m → ℝ) × (Fin m → ℝ) =>
     (m : ℝ)⁻¹ * ∑ j, φ (colRatio[p.1](Finset.univ, Finset.univ, j) *
       (∑ l, p.2 l * colRatio[p.1](Finset.univ, Finset.univ, l))⁻¹))
@@ -627,8 +618,8 @@ private theorem tendsto_integral_extraRowAvg_sub (hβ0 : 0 < β) (hβ : β < α 
   obtain ⟨hu0, hu1, hus⟩ := colRatio_univ_mem_Icc_and_sum (by omega) ha
   have hint := (ae_pos_and_integrable_inv_sum_mul_weightLaw h1 hu0 hu1
     (show (2 : ℝ) < 8 by norm_num) (by rw [hus]; linarith)).2
-  have := ofReal_sq_integral_avg_comp_mul_inv_sub_le (le_max_right _ _) (le_max_right _ _)
-    (le_max_right _ _) hβ0 (integrable_id_of_measure_Icc hμs) hν hA' hφ h1 h2 h3 hu0 hu1
+  have := ofReal_sq_integral_avg_comp_mul_inv_sub_le (le_max_right _ _) hβ0
+    (integrable_id_of_measure_Icc hμs) hν hA' hφ h1 h2 h3 hu0 hu1
     (by rw [hus]; exact h5) hint
   rwa [hus, hμm] at this
 

@@ -71,7 +71,6 @@ theorem abs_le_of_segment_speed_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (
     X ≤ (Real.exp 12 * (4 * max 1 (3 * Real.exp 1 * √(2 * L₁)))) ^ n * a * √F * √Q +
       (2 * Real.exp (12 * n) * n * √(18 * Real.exp 1 ^ 2 * K₁ + 41 * D ^ 2)) / √m * √F := by
   have hm0 : 0 < m := by linarith
-  have hs : 1 ≤ √m := by simpa using Real.sqrt_le_sqrt hm
   have hs2 : √m ^ 2 = m := Real.sq_sqrt hm0.le
   obtain ⟨A1, hA1⟩ : ∃ A1, A1 = 3 * Real.exp 1 * √(2 * L₁) := ⟨_, rfl⟩
   obtain ⟨A2, hA2⟩ : ∃ A2, A2 = √(18 * Real.exp 1 ^ 2 * K₁ + 41 * D ^ 2) := ⟨_, rfl⟩
@@ -83,7 +82,6 @@ theorem abs_le_of_segment_speed_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (
     rw [hA2, Real.sq_sqrt (by positivity)]
   have hea : Real.exp (2 * a) ≤ Real.exp 1 ^ 2 := by
     rw [← Real.exp_nat_mul]; exact Real.exp_le_exp.2 (by push_cast; linarith)
-  have he0 : 0 < Real.exp (2 * a) := Real.exp_pos _
   have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
   have hj2 : j ^ 2 ≤ 9 := by nlinarith only [hj0, hj]
   have hj4 : j ^ 2 * j ^ 2 ≤ 81 := by nlinarith only [hj0, hj, hj2, sq_nonneg j]
@@ -108,7 +106,6 @@ theorem abs_le_of_segment_speed_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (
         18 * Real.exp 1 ^ 2 * L₁ * n ^ 2 * a ^ 2 * Q := by
       have : 2 * (n * j) ^ 2 * Real.exp (2 * a) ≤ 2 * (n ^ 2 * 9) * Real.exp 1 ^ 2 := by
         rw [mul_pow]; gcongr
-      have h' : 0 ≤ L₁ * a ^ 2 * Q := by positivity
       calc 2 * (n * j) ^ 2 * Real.exp (2 * a) * (L₁ * a ^ 2 * Q)
           ≤ 2 * (n ^ 2 * 9) * Real.exp 1 ^ 2 * (L₁ * a ^ 2 * Q) := by gcongr
         _ = _ := by ring
@@ -161,7 +158,6 @@ theorem abs_le_of_segment_speed_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (
       _ = _ := by
         rw [mul_pow (Real.exp 12), mul_comm (12 : ℝ) (n : ℝ), Real.exp_nat_mul]
   rw [← hA1, ← hA2]
-  have hF : 0 ≤ √F := Real.sqrt_nonneg _
   calc X ≤ 2 * Real.exp (2 * n * δ) * √F * √S := hX
     _ ≤ 2 * Real.exp (12 * n) * √F * (A1 * n * a * √Q + A2 * n / √m) := by gcongr
     _ = (2 * Real.exp (12 * n) * n * A1) * a * √F * √Q +

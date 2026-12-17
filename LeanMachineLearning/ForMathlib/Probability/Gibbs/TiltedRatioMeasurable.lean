@@ -72,12 +72,6 @@ theorem measurable_pi_tilted_diag_exp_div {ι X : Type*} [Fintype ι] [Measurabl
           ∂Measure.pi fun _ : ι => μ₀.tilted (E q.1) := by
   have hd : Measurable fun τ : ι → ι → X => fun k => τ k k :=
     measurable_pi_iff.2 fun k => (measurable_pi_apply k).comp (measurable_pi_apply k)
-  have hY : Measurable fun p : Ω × (ι → X) => ∫ ε', Real.exp (W p.1 p.2 ε') ∂η' := by
-    have h1 : Measurable fun z : (Ω × (ι → X)) × β => Real.exp (W z.1.1 z.1.2 z.2) :=
-      Real.measurable_exp.comp (hW.comp (show Measurable fun z : (Ω × (ι → X)) × β =>
-        (z.1.1, z.1.2, z.2) from (measurable_fst.comp measurable_fst).prodMk
-          ((measurable_snd.comp measurable_fst).prodMk measurable_snd)))
-    exact (h1.stronglyMeasurable.integral_prod_right' (ν := η')).measurable
   have hN : Measurable fun q : Ω × β => ∫ τ : ι → ι → X, Real.exp (W q.1 (fun k => τ k k) q.2)
       ∂Measure.pi fun _ : ι => μ₀.tilted (E q.1) := by
     have h1 : Measurable fun z : (Ω × β) × (ι → X) => E z.1.1 z.2 :=

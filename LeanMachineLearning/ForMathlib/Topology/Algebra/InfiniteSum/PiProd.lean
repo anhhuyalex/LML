@@ -25,8 +25,8 @@ function (`tendsto_tsum_prod_pi`).  This is how a Gibbs average over `J` replica
 configuration space is approximated by finite truncations.
 
 The product formula `tsum_prod_pi_of_summable` holds in any Hausdorff topological commutative
-semiring once the product family is summable; `norm_tsum_prod_pi_smul_le_bound` is the bound for
-observables valued in a real normed space.
+semiring once the product family is summable; `norm_tsum_prod_pi_smul_le` is the bound for
+observables valued in a normed space and weights `w` of any sign with `∑ ‖w a‖ ≤ 1`.
 -/
 
 @[expose] public section
@@ -343,6 +343,27 @@ theorem abs_tsum_prod_pi_mul_le {w : α → ℝ} (hw0 : ∀ a, 0 ≤ w a) {Ψ : 
     _ ≤ ∑' σ : J → α, ‖(∏ j, w (σ j)) * Ψ σ‖ := norm_tsum_le_tsum_norm hs
     _ = _ := tsum_congr habs
 
+/-- **Replica averages of a bounded function are bounded.** If the weights `w a` have
+`∑ ‖w a‖ ≤ 1`, the average of a function `Ψ` of finitely many replicas with `‖Ψ‖ ≤ M` has norm at
+most `M`. The weights can have any sign. -/
+theorem norm_tsum_prod_pi_smul_le {𝕜 E : Type*} [NormedField 𝕜] [SeminormedAddCommGroup E]
+    [NormedSpace 𝕜 E] {w : α → 𝕜} (hws : Summable fun a => ‖w a‖) (hw : ∑' a, ‖w a‖ ≤ 1)
+    {Ψ : (J → α) → E} {M : ℝ} (hM : 0 ≤ M) (hΨ : ∀ σ, ‖Ψ σ‖ ≤ M) :
+    ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖ ≤ M := by
+  have hbase := (summable_prod_pi (J := J) (f := fun _ a => ‖w a‖) fun _ => hws).mul_left M
+  have hn (σ : J → α) : ‖(∏ j, w (σ j)) • Ψ σ‖ ≤ M * ∏ j, ‖w (σ j)‖ := by
+    rw [norm_smul, norm_prod, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hΨ σ) (Finset.prod_nonneg fun _ _ => norm_nonneg _)
+  have hs := hbase.of_nonneg_of_le (fun _ => norm_nonneg _) hn
+  calc ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖
+      ≤ ∑' σ : J → α, ‖(∏ j, w (σ j)) • Ψ σ‖ := norm_tsum_le_tsum_norm hs
+    _ ≤ ∑' σ : J → α, M * ∏ j, ‖w (σ j)‖ := hs.tsum_le_tsum hn hbase
+    _ = M * (∑' a, ‖w a‖) ^ Fintype.card J := by
+      rw [tsum_mul_left, tsum_prod_pi (J := J) (f := fun _ a => ‖w a‖) fun _ => hws,
+        Finset.prod_const, Finset.card_univ]
+    _ ≤ M := mul_le_of_le_one_right hM
+      (pow_le_one₀ (tsum_nonneg fun _ => norm_nonneg _) hw)
+
 /-- A bounded function of finitely many independent samples, valued in a real normed space, has
 its original norm bound when averaged against normalized nonnegative, summable weights. -/
 theorem norm_tsum_prod_pi_smul_le_bound {E : Type*} [SeminormedAddCommGroup E]
@@ -350,18 +371,12 @@ theorem norm_tsum_prod_pi_smul_le_bound {E : Type*} [SeminormedAddCommGroup E]
     (hw : ∑' a, w a = 1) {Ψ : (J → α) → E} {M : ℝ}
     (hΨ : ∀ σ, ‖Ψ σ‖ ≤ M) :
     ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖ ≤ M := by
-  have hbase := summable_prod_pi (J := J) (f := fun _ => w) (fun _ => hws)
-  have hn : ∀ σ : J → α, ‖(∏ j, w (σ j)) • Ψ σ‖ ≤ M * ∏ j, w (σ j) := fun σ => by
-    rw [norm_smul, Real.norm_of_nonneg (Finset.prod_nonneg fun j _ => hw0 _), mul_comm]
-    exact mul_le_mul_of_nonneg_right (hΨ σ) (Finset.prod_nonneg fun j _ => hw0 _)
-  have hs : Summable fun σ : J → α => ‖(∏ j, w (σ j)) • Ψ σ‖ :=
-    (hbase.mul_left M).of_nonneg_of_le (fun _ => norm_nonneg _) hn
-  calc ‖∑' σ : J → α, (∏ j, w (σ j)) • Ψ σ‖
-      ≤ ∑' σ : J → α, ‖(∏ j, w (σ j)) • Ψ σ‖ := norm_tsum_le_tsum_norm hs
-    _ ≤ ∑' σ : J → α, M * ∏ j, w (σ j) := hs.tsum_le_tsum hn (hbase.mul_left M)
-    _ = M := by
-      rw [tsum_mul_left, tsum_prod_pi (J := J) (f := fun _ => w) (fun _ => hws)]
-      simp [hw]
+  have hn : (fun a => ‖w a‖) = w := funext fun a => Real.norm_of_nonneg (hw0 a)
+  have : Nonempty α := by
+    by_contra h
+    simp [not_nonempty_iff.1 h] at hw
+  exact norm_tsum_prod_pi_smul_le (by rwa [hn]) (by rw [hn, hw])
+    ((norm_nonneg _).trans (hΨ fun _ => Classical.arbitrary α)) hΨ
 
 /-- A bounded function of finitely many independent samples has its original bound
 when averaged against normalized nonnegative, summable weights. -/

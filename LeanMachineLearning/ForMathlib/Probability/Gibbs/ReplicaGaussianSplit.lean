@@ -60,7 +60,6 @@ theorem integral_pi_tilted_prod_gaussianReal_eq_integral_fst_of_sq_eq_add
     apply NNReal.eq
     exact hvar.symm
   let T (d : ℝ) (p : A × ℝ) := (p.1, d * p.2)
-  have hT (d : ℝ) : Measurable (T d) := measurable_fst.prodMk (measurable_snd.const_mul d)
   have hprob (d : ℝ) : IsProbabilityMeasure (ν d) := by
     dsimp only [ν]
     infer_instance

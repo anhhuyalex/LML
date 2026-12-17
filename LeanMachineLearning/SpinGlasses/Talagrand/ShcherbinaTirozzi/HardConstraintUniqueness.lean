@@ -107,7 +107,6 @@ theorem hasDerivAt_shcherbinaTirozziHardFunctional_self (α κ h τ : ℝ) {x ρ
       ((α * τ * Real.sqrt (1 + x) / (ρ * Real.sqrt ρ) *
           (∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z)
             ∂(gaussianReal 0 1)) + ρ⁻¹ - 2 * κ + h ^ 2 / (1 + x)) / 2) ρ := by
-  have h1x : 0 < 1 + x := by linarith
   set a : ℝ := τ * Real.sqrt (1 + x) with ha
   set m : ℝ → ℝ := fun r => a / Real.sqrt r with hm
   set m' : ℝ → ℝ := fun r => -(a / (2 * r * Real.sqrt r)) with hm'
@@ -245,7 +244,6 @@ theorem hasDerivAt_shcherbinaTirozziHardFunctional_ratio (α κ h τ : ℝ) {x �
   set d := Real.sqrt ρ with hd
   rw [← hs12]
   have hxb : x = b ^ 2 := hsx2.symm
-  have hx1 : x = a ^ 2 - 1 := by rw [hs12]; ring
   field_simp
   rw [hs12, hxb]
   ring
@@ -279,9 +277,6 @@ private theorem exists_pos_hasDerivAt_shcherbinaTirozziHardFunctional_ratio_deri
       (∫ z, mills (τ * Real.sqrt (1 + x) / Real.sqrt ρ + -Real.sqrt x * z) ^ 2
         ∂(gaussianReal 0 1)) / x - h ^ 2 * ρ / (x * (1 + x))) D x := by
   have hd := fun v => (hasDerivAt_gaussianPDFReal_div_measureReal_Ici v _ fun _ => rfl)
-  have hAm : Measurable fun v : ℝ => mills v :=
-    monotone_gaussianPDFReal_div_measureReal_Ici.measurable
-  have hA0 : ∀ v, 0 ≤ mills v := gaussianPDFReal_div_measureReal_Ici_nonneg
   set A' : ℝ → ℝ := fun v => mills v ^ 2 - v * mills v with hA'
   have h1x : 0 < 1 + x := by linarith
   have hsx := (Real.sqrt_pos.2 hx).ne'
@@ -482,7 +477,6 @@ private theorem hasDerivAt_snd (α κ h τ : ℝ) {x ρ : ℝ} (hx : 0 ≤ x) (h
               ∂(gaussianReal 0 1)) + (1 - x) * (1 + x)) / (2 * ρ) - κ + h ^ 2 / 2) ρ := by
   have h1x : 0 < 1 + x := by linarith
   set q : ℝ := x * ρ / (1 + x) with hq
-  have hq0 : 0 ≤ q := div_nonneg (mul_nonneg hx hρ.le) h1x.le
   have hs : ρ - q = ρ / (1 + x) := by
     rw [hq]
     field_simp

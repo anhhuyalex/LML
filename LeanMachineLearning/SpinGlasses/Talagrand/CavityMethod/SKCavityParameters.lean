@@ -61,7 +61,6 @@ theorem sq_cavity_param_le {β q qm : ℝ} {N : ℕ} (hβ4 : 4 * β ^ 2 < 1) (hq
   have hsq0 : 0 ≤ Real.sqrt q := Real.sqrt_nonneg _
   have hdec : β * s * Real.sqrt qm - β * Real.sqrt q =
       β * s * (Real.sqrt qm - Real.sqrt q) + β * ((s - 1) * Real.sqrt q) := by ring
-  have hb2 : β ^ 2 ≤ 1 / 4 := by linarith
   have he2 : ((s - 1) * Real.sqrt q) ^ 2 ≤ ε := by
     rw [mul_pow]
     have : (s - 1) ^ 2 ≤ ε := by nlinarith

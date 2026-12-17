@@ -154,9 +154,6 @@ theorem integral_indicator_total_count_le (r : M → ℝ≥0) (B : Set (M → �
       positivity
   have hint : Integrable (fun n : M → ℕ => (B.indicator (fun _ => t) n +
       ((∑ C, n C : ℕ) : ℝ) ^ 2 / t) / 2) P := ((hind.add (hsq.div_const t)).div_const 2)
-  have hmeas : AEStronglyMeasurable (B.indicator fun n : M → ℕ =>
-      ((∑ C, n C : ℕ) : ℝ)) P :=
-    (measurable_of_countable _).aestronglyMeasurable
   calc _ ≤ ∫ n, (B.indicator (fun _ => t) n + ((∑ C, n C : ℕ) : ℝ) ^ 2 / t) / 2 ∂P :=
         integral_mono_of_nonneg (ae_of_all _ fun n => Set.indicator_nonneg
           (fun _ _ => Nat.cast_nonneg _) n) hint (ae_of_all _ hpt)

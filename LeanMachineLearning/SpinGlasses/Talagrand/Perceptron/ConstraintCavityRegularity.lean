@@ -6,8 +6,8 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ExpSmoothing
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaRatioHessian
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationLinear
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaRatioHessian
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.LinearForm
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityCovariance
 
 /-!

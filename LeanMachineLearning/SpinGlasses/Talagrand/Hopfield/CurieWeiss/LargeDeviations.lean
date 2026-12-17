@@ -296,9 +296,6 @@ theorem tendsto_inv_mul_log_integral_exp_mul_cwMagLaw (β h' : ℝ) :
   set Φ₀ : ℝ := sSup (φ₀ '' Icc (-1 : ℝ) 1)
   set I₀ : ℝ → ℝ := fun t => Φ₀ - φ₀ t
   set μ : ℕ → Measure ℝ := fun N => cwMagLaw (Fin N) β 0
-  have hI₀ : LowerSemicontinuousOn I₀ (Icc (-1 : ℝ) 1) := by
-    have hφ₀ := Real.continuous_sq_add_binEntropy β 0
-    exact (continuous_const.sub hφ₀).continuousOn.lowerSemicontinuousOn
   exact tendsto_inv_mul_log_integral_exp_of_ldp (l := atTop) (X := ℝ)
     (μ := μ) (a := fun N : ℕ => (N : ℝ)) (K := Icc (-1 : ℝ) 1) (I := I₀) (ψ := fun m : ℝ => h' * m)
     tendsto_natCast_atTop_atTop isCompact_Icc ⟨0, by norm_num⟩

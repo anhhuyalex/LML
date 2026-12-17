@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapConcentration.SKLatalaCompensated
@@ -128,7 +128,6 @@ theorem sum_sum_exp_overlap_site (y u q : ℝ) :
       Real.exp (u * (((s : ℤ) : ℝ) * ((t : ℤ) : ℝ) - q)))) =
     4 * Real.cosh y ^ 2 *
       (Real.exp (-(u * q)) * (Real.cosh u + Real.tanh y ^ 2 * Real.sinh u)) := by
-  have hc : Real.cosh y ≠ 0 := (Real.cosh_pos y).ne'
   simp only [sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul,
     neg_mul, mul_one, mul_neg, neg_neg]
   rw [Real.tanh_eq_sinh_div_cosh]
@@ -186,8 +185,6 @@ theorem integral_decoupled_pair_exp (Y : ι → ℝ) (u q : ℝ) :
   rw [integral_pi_fin_two_count_tilted _ (fun a b : ι → ℤˣ =>
     Real.exp (u * ∑ i, (((a i : ℤ) : ℝ) * ((b i : ℤ) : ℝ) - q)))]
   have hZ := decoupled_partition_function_eq Y
-  have hZ0 : 0 < ∑ b : ι → ℤˣ, Real.exp (∑ i, ((b i : ℤ) : ℝ) * Y i) := by
-    rw [hZ]; positivity
   have key : ∀ G : (ι → ℤˣ) → (ι → ℤˣ) → ℝ,
       ∑ a : ι → ℤˣ, ∑ b : ι → ℤˣ, Real.exp (∑ i, ((a i : ℤ) : ℝ) * Y i) /
           (∑ b : ι → ℤˣ, Real.exp (∑ i, ((b i : ℤ) : ℝ) * Y i)) *
@@ -209,7 +206,6 @@ theorem integral_decoupled_pair_exp (Y : ι → ℝ) (u q : ℝ) :
       mul_comm (Fintype.card ι) 2, pow_mul]
     simp
     norm_num
-  have hpos : 0 < (2 : ℝ) ^ Fintype.card ι * ∏ i, Real.cosh (Y i) := by positivity
   rw [h4]
   field_simp
   simp_rw [mul_comm (Real.sinh u)]

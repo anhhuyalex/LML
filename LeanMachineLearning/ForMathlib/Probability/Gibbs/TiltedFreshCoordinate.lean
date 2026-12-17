@@ -135,15 +135,6 @@ theorem integral_integral_prod_pi_tilted_comp_le
     integral_pi_tilted_comp_eval_le_exp_mul hj (e := fun i ξ => γ (θ (z i, ξ)))
       (fun i => hγ.comp (hθ.comp (measurable_const.prodMk measurable_id)))
       (fun i _ ξ => hγb _) (G := fun y => g a (θ (z j, y))) (fun _ => hg0 _ _) (hbd (z j) a)
-  have hgm : ∀ a, Measurable (g a) := fun a => hg.comp (measurable_const.prodMk measurable_id)
-  have hprob : ∀ z : κ → Z, IsProbabilityMeasure ((Measure.pi fun _ : κ => ν).tilted
-      fun ξ => ∑ i ∈ J, γ (θ (z i, ξ i))) := fun z => by
-    refine isProbabilityMeasure_tilted_of_ae_le (C := J.card * B)
-      (Finset.measurable_sum _ fun i _ => hγ.comp (hθ.comp (measurable_const.prodMk
-        (measurable_pi_apply i)))).aemeasurable (ae_of_all _ fun ξ => ?_)
-    calc ∑ i ∈ J, γ (θ (z i, ξ i)) ≤ ∑ i ∈ J, B :=
-          Finset.sum_le_sum fun i _ => (le_abs_self _).trans (hγb _)
-      _ = J.card * B := by simp
   -- the integrand over `α × (κ → Ξ)` for fixed `z`
   have hxm : ∀ z : κ → Z, Measurable fun x : α × (κ → Ξ) => g x.1 (θ (z j, x.2 j)) := fun z =>
     hg.comp (measurable_fst.prodMk (hθ.comp (measurable_const.prodMk
@@ -263,7 +254,6 @@ theorem integral_integral_integral_prod_pi_tilted_comp_le
       simpa only [Measure.tilted_prod_tilted] using h
   -- the right-hand side is a bounded measurable function of the environment
   set ρ : Measure T := Measure.map θ (μ.prod ν) with hρdef
-  have hgy : Measurable fun p : (Ω × α) × T => g p.1.1 p.1.2 p.2 := hg
   have hh : Measurable fun q : Ω × α => ∫ y, g q.1 q.2 y ∂ρ :=
     (hg.stronglyMeasurable.integral_prod_right' (ν := ρ)).measurable
   have hW : Measurable fun ω => ∫ a, ∫ y, g ω a y ∂ρ ∂(μα.tilted (E ω)) :=

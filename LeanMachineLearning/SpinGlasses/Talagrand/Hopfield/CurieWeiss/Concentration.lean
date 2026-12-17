@@ -103,15 +103,13 @@ theorem tendsto_gibbs_mass_of_lt {β h t₀ b : ℝ} {S : Set ℝ} [DecidablePre
   have hev : ∀ᶠ N : ℕ in atTop, b + δ ≤ φ ((2 * ((j N : ℕ) : ℝ) - N) / N) :=
     hφs.eventually_const_le (by rw [hδ]; linarith)
   set L : ℝ := Real.exp 2 / (2 * √(2 * Real.pi)) with hL
-  have hL0 : 0 < L := by positivity
   refine squeeze_zero' (Eventually.of_forall fun N => ?_)
     ((hev.and (eventually_gt_atTop 0)).mono fun N ⟨hN1, hN⟩ => ?_)
     (by simpa using (Real.tendsto_natCast_add_one_pow_mul_exp_neg 2 hδ0).const_mul L)
   · refine div_nonneg (Finset.sum_nonneg fun σ _ => ?_) (Finset.sum_nonneg fun σ _ => ?_)
     · split_ifs <;> positivity
     · positivity
-  · have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    have hmass := gibbs_mass_le_of_le (ι := Fin N) (by simpa using hN) (by simpa using hj N) hS
+  · have hmass := gibbs_mass_le_of_le (ι := Fin N) (by simpa using hN) (by simpa using hj N) hS
     simp only [Fintype.card_fin] at hmass
     refine hmass.trans ?_
     have : Real.exp (N * b - N * φ ((2 * ((j N : ℕ) : ℝ) - N) / N)) ≤ Real.exp (-(δ * N)) :=

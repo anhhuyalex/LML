@@ -166,12 +166,10 @@ theorem replicaDiffWith_replicaDiff_eq_of_memLp
   have hXL (k : Option (Option R)) (p : ℝ≥0) :
       MemLp (fun σ : Option (Option R) → α => X (σ k)) p P2 :=
     (hXp p).comp_measurePreserving (measurePreserving_eval (fun _ : Option (Option R) => ν) k)
-  have hfm : Measurable f := hF.comp (by fun_prop)
   have hfL (p : ℝ≥0) : MemLp f p P2 :=
     (hFp p).comp_measurePreserving (measurePreserving_pi_comp_injective ν
       (ρ := fun j : R => (some (some j) : Option (Option R)))
       ((Option.some_injective _).comp (Option.some_injective _)))
-  have hSm : Measurable S := Finset.measurable_sum _ fun r _ => hXm _
   have hSL (p : ℝ≥0) : MemLp S p P2 := memLp_finsetSum _ fun r _ => hXL _ p
   have hcXL (k : Option (Option R)) (p : ℝ≥0) :
       MemLp (fun σ : Option (Option R) → α => c * X (σ k)) p P2 := (hXL k p).const_mul c

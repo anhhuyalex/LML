@@ -135,7 +135,6 @@ theorem hasDerivWithinAt_shcherbinaTirozziHardFunctional_overlap_zero (α κ h �
     have hIlim : Tendsto I (𝓝[>] 0) (𝓝 (mills (τ / Real.sqrt ρ) ^ 2)) := by
       obtain ⟨C, hC0, hC⟩ := exists_gaussianPDFReal_div_measureReal_Ici_le
       set B : ℝ := C + |τ| / Real.sqrt (ρ / 2) with hB
-      have hB0 : 0 ≤ B := add_nonneg hC0 (div_nonneg (abs_nonneg _) (Real.sqrt_nonneg _))
       have hbound : Integrable (fun z : ℝ => (B + |z|) ^ 2) (gaussianReal 0 1) :=
         ((memLp_const B).add (memLp_id_gaussianReal 2).abs).integrable_sq
       have hconst : ∫ _ : ℝ, mills (τ / Real.sqrt ρ) ^ 2 ∂(gaussianReal 0 1) =

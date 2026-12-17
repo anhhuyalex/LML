@@ -115,7 +115,6 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
     Q * (p - 1 : ℕ) / D * (k * γ + 2 * (k * (4 * p * γ₀) + B' + (p - 1 : ℕ) * (4 * p * γ₀) *
       (1 + γ * V)) * γ * U * exp (γ * (V - 1))) ≤ (k * (4 * p * γ₀) + B') * Q / N := by
   set q : ℝ := ((p - 1 : ℕ) : ℝ)
-  have hq0 : 0 ≤ q := Nat.cast_nonneg _
   have hqp : q ≤ p := Nat.cast_le.2 (Nat.sub_le p 1)
   have hp0 : (0 : ℝ) ≤ p := Nat.cast_nonneg _
   have hγ₀ : 0 ≤ γ₀ := hγ.trans hγγ₀
@@ -123,7 +122,6 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
   have hB : 0 ≤ B := by positivity
   have hB'0 : 0 ≤ B' := le_trans (by positivity) hB'
   set E := γ * U * exp (γ * (V - 1))
-  have hE0 : 0 ≤ E := by positivity
   -- `q E ≤ 1 / 8`
   have hqγU : q * γ * U ≤ 1 / 16 := by
     have h1 : q * γ * U ≤ p * γ₀ * U :=
@@ -146,7 +144,6 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
         _ = 1 / 8 := by norm_num
   -- `2 q X ≤ k B + B*`
   set X := k * γ + 2 * (k * B + B' + q * B * (1 + γ * V)) * E
-  have hX0 : 0 ≤ X := by positivity
   have hA0 : 0 ≤ k * B + B' + q * B * (1 + γ * V) := by positivity
   have hqBV : q * B * (1 + γ * V) ≤ B' :=
     le_trans (mul_le_mul (mul_le_mul_of_nonneg_right hqp hB)
@@ -160,7 +157,6 @@ theorem propertyC_step_bound {p : ℕ} {N D k Q γ γ₀ U V B' : ℝ} (hN0 : 0 
       mul_le_mul_of_nonneg_right (by linarith) hA0
     have hX : 2 * q * X = 2 * (q * k * γ) + 4 * (q * E) * (k * B + B' + q * B * (1 + γ * V)) := by
       simp only [X]; ring
-    have hBdef : B = 4 * p * γ₀ := rfl
     rw [hX]
     nlinarith
   have hXeq : k * γ + 2 * (k * B + B' + q * B * (1 + γ * V)) * γ * U * exp (γ * (V - 1)) = X := by

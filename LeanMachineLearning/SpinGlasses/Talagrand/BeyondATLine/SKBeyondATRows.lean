@@ -173,7 +173,7 @@ theorem sk_row_Vf_three (n : ℕ)
       rw [hX, hδ, sk_overlap_succ_eq_cavity]; ring
     have hs : |((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q| ^ 3 ≤ 8 := by
       calc _ ≤ (2 : ℝ) ^ 3 :=
-            pow_le_pow_left₀ (abs_nonneg _) (abs_units_cast_mul_sub_le_two _ _ hq) 3
+            pow_le_pow_left₀ (abs_nonneg _) (Int.abs_units_cast_mul_sub_le_two _ _ hq) 3
         _ = 8 := by norm_num
     have h3 := abs_sub_pow_three_le (x := X) (δ := δ) (c := (N + 1 : ℝ)⁻¹)
       (abs_inv_mul_sign_le _ hM0 _ _)
@@ -364,10 +364,8 @@ theorem sk_cov_row_bound_three (N : ℕ) (β q h : ℝ)
         h * ∑ i : Fin (N + 1), (a i : ℝ))
       ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) := hν₂ _
   have hP : Δ ≤ Δ + m ^ 3 := le_add_of_nonneg_right (pow_nonneg hm0 3)
-  have hP0 : 0 ≤ Δ + m ^ 3 := add_nonneg hΔ0 (pow_nonneg hm0 3)
   set Dabs : ℝ := ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|) with hDabsdef
-  have hDabs0 : 0 ≤ Dabs := sk_avg_nonneg N β h 2 ν₂ hν₂ _ fun σ => abs_nonneg _
   have hDab3 : (N + 1 : ℝ)⁻¹ * Dabs ≤ Δ / 3 + 2 * m ^ 3 / 3 := by
     have := sk_inv_mul_abs_le_cube N β h q ν₂ hν₂
     rwa [← hm] at this

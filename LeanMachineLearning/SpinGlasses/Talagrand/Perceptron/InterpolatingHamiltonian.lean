@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiLogIntegralExpSum
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingExternalFieldStein
@@ -12,7 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.Inter
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureOfField
 public import LeanMachineLearning.SpinGlasses.Talagrand.FieldInterpolation.InterpolatingPressureZero
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingOverlap
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 
@@ -89,7 +90,7 @@ lemma integral_sum_exp_interpolating_eq
     dsimp only [E_s]
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
   have hi : Integrable (fun x => Real.exp (E_s x)) μ_s :=
     integrable_exp_of_ae_le hEm.aemeasurable (ae_of_all _ hEb)
   dsimp only [μ_s]
@@ -533,9 +534,9 @@ lemma measurable_interpField_slice {L M : ℕ} (s q : ℝ) (ω : ((Fin M → Fin
 
 /-- The `k`-th interpolating field of replica `l` is jointly measurable in the disorder and the
 replica tuple. -/
-lemma measurable_interpField_replica_joint {L M : ℕ} (s q : ℝ) (k : Fin M) (l : Fin 2) :
+lemma measurable_interpField_replica_joint {L M : ℕ} {R : Type*} (s q : ℝ) (k : Fin M) (l : R) :
     Measurable fun p : (((Fin M → Fin L → ℝ) × (Fin M → ℝ)) × (Fin L → ℝ)) ×
-        (Fin 2 → (Fin L → ℤˣ) × (Fin M → ℝ)) =>
+        (R → (Fin L → ℤˣ) × (Fin M → ℝ)) =>
       Real.sqrt s * ((Real.sqrt (L : ℕ))⁻¹ * ∑ i, p.1.1.1 k i * (((p.2 l).1 i : ℤ) : ℝ)) +
         Real.sqrt (1 - s) * (Real.sqrt q * p.1.1.2 k + Real.sqrt (1 - q) * (p.2 l).2 k) :=
   (measurable_interpField_joint s q k).comp
@@ -586,7 +587,7 @@ lemma interpEnergy_le {L M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : ∀ x, u x �
     M * B + ∑ i : Fin L, |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
   refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
     (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-  rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+  rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
 
 /-- The Gibbs measure of the `s`-interpolating energy is a probability measure when `u` is
 measurable and bounded above. -/
@@ -746,7 +747,6 @@ theorem interp_stein_cov_shared {N : ℕ} {s q : ℝ} (hs : s ∈ Ioo (0 : ℝ) 
     rw [sumElim_dotProduct_sumElim]
     have hs_ne : Real.sqrt s ≠ 0 := (Real.sqrt_pos.2 hs.1).ne'
     have h1s_ne : Real.sqrt (1 - s) ≠ 0 := (Real.sqrt_pos.2 (sub_pos.2 hs.2)).ne'
-    have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
     have hsq_L : (Real.sqrt (N + 1 : ℕ))⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ = ((N : ℝ) + 1)⁻¹ := by
       rw [Real.inv_sqrt_mul_self (Nat.cast_nonneg _)]; push_cast; rfl
     have hsq_q : Real.sqrt q * Real.sqrt q = q := Real.mul_self_sqrt hq
@@ -945,16 +945,10 @@ lemma measurable_interp_stein_split
         ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
           ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
         (((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Unit → ℝ)) =>
-        α_sh q_p.2.1.1 ⬝ᵥ q_p.1.2 := by
-      simp only [dotProduct]
-      refine Finset.measurable_sum _ fun idx _ => ?_
-      have ha : Measurable fun q_p :
-          ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
-          (((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Unit → ℝ)) => α_sh q_p.2.1.1 idx :=
-        (measurable_of_finite fun τ => α_sh τ idx).comp
-          (measurable_fst.comp (measurable_fst.comp measurable_snd))
-      exact ha.mul ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_fst))
+        α_sh q_p.2.1.1 ⬝ᵥ q_p.1.2 :=
+      ((measurable_of_finite α_sh).comp
+        (measurable_fst.comp (measurable_fst.comp measurable_snd))).dotProduct
+          (measurable_snd.comp measurable_fst)
     have hd2 : Measurable fun q_p :
         ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
           ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
@@ -985,12 +979,10 @@ lemma measurable_interp_stein_split
           ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
             ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
           (Unit → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Unit → ℝ)) =>
-          W_sh (q_p.2 ()).1.1 ⬝ᵥ q_p.1.2 := by
-        simp only [dotProduct]
-        refine Finset.measurable_sum _ fun idx _ => ?_
-        have hw_idx := (measurable_of_finite fun τ => W_sh τ idx).comp
-          (measurable_fst.comp (measurable_fst.comp h_ev))
-        exact hw_idx.mul ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_fst))
+          W_sh (q_p.2 ()).1.1 ⬝ᵥ q_p.1.2 :=
+        ((measurable_of_finite W_sh).comp
+          (measurable_fst.comp (measurable_fst.comp h_ev))).dotProduct
+            (measurable_snd.comp measurable_fst)
       have hw2 : Measurable fun q_p :
           ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
             ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
@@ -1002,12 +994,10 @@ lemma measurable_interp_stein_split
           ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
             ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
           (Unit → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Unit → ℝ)) =>
-          α_sh (q_p.2 ()).1.1 ⬝ᵥ q_p.1.2 := by
-        simp only [dotProduct]
-        refine Finset.measurable_sum _ fun idx _ => ?_
-        have ha_idx := (measurable_of_finite fun τ => α_sh τ idx).comp
-          (measurable_fst.comp (measurable_fst.comp h_ev))
-        exact ha_idx.mul ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_fst))
+          α_sh (q_p.2 ()).1.1 ⬝ᵥ q_p.1.2 :=
+        ((measurable_of_finite α_sh).comp
+          (measurable_fst.comp (measurable_fst.comp h_ev))).dotProduct
+            (measurable_snd.comp measurable_fst)
       have ha2 : Measurable fun q_p :
           ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
             ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
@@ -1031,12 +1021,10 @@ lemma measurable_interp_stein_split
           ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
             ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
           (Option Unit → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Unit → ℝ)) =>
-          α_sh (q_p.2 o).1.1 ⬝ᵥ q_p.1.2 := by
-        simp only [dotProduct]
-        refine Finset.measurable_sum _ fun idx _ => ?_
-        have ha_idx := (measurable_of_finite fun τ => α_sh τ idx).comp
-          (measurable_fst.comp (measurable_fst.comp h_ev))
-        exact ha_idx.mul ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_fst))
+          α_sh (q_p.2 o).1.1 ⬝ᵥ q_p.1.2 :=
+        ((measurable_of_finite α_sh).comp
+          (measurable_fst.comp (measurable_fst.comp h_ev))).dotProduct
+            (measurable_snd.comp measurable_fst)
       have ha2 : Measurable fun q_p :
           ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
             ((Fin (N + 1) ⊕ Unit) → ℝ)) ×

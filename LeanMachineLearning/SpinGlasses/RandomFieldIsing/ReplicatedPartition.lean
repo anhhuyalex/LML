@@ -11,7 +11,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.ReplicaTrick
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 
 /-!
 # The replicated partition sum of the random field Ising model

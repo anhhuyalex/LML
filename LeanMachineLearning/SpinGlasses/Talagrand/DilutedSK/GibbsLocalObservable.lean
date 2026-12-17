@@ -56,7 +56,6 @@ theorem integral_diag_gibbs_eq_average (θ : T → (Fin p → ℤˣ) → ℝ)
   classical
   set G := (Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
     (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) with hG
-  have hGp : IsProbabilityMeasure G := isProbabilityMeasure_tilted Integrable.of_finite
   have hY1 : ∀ k, |∫ σ, ((σ k : ℤ) : ℝ) ∂G| ≤ 1 := fun k =>
     abs_integral_tilted_dilutedEnergy_le_one p ω k
   rw [integral_diag_pi G (Φ := F) (measurable_of_finite _).stronglyMeasurable]
@@ -160,9 +159,6 @@ theorem abs_integral_log_average_sub_le_of_transportCost (K : Finset ι) {F : (�
   classical
   set Φ : (ι → ℝ) → ℝ := fun y => ∑ ρ : ι → ℤˣ,
     (∏ i, (1 + y i * ((ρ i : ℤ) : ℝ)) / 2) * F ρ with hΦ
-  have hS0 : 0 ≤ s := by
-    have h1 := (hF0 fun _ => 1).trans (hFs fun _ => 1)
-    linarith [Real.exp_le_exp.1 h1]
   have hM : 0 < exp s := exp_pos s
   have hFabs : ∀ ρ, |F ρ| ≤ exp s := fun ρ => by
     rw [abs_of_pos ((exp_pos _).trans_le (hF0 ρ))]; exact hFs ρ
@@ -286,9 +282,6 @@ theorem abs_integral_log_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure ν] {N
     have h2 := Real.mul_abs_log_sub_log_le (har ω).1 (hbr ω).1
     rw [Real.exp_neg, inv_mul_le_iff₀ hM] at h2
     exact h2
-  have hS0 : 0 ≤ s := by
-    have h1 := (hF0 fun _ => 1).trans (hFs fun _ => 1)
-    linarith [Real.exp_le_exp.1 h1]
   have ham : Measurable a :=
     measurable_integral_tilted_dilutedEnergy (q + 1) hθm (f := F) (measurable_of_finite _)
       (Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ))

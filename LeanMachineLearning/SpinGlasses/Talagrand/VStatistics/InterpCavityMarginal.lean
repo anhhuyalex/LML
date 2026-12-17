@@ -111,7 +111,7 @@ theorem integral_pi_tilted_cavityFieldEnergyBg_marginal {R F : Type*} [Fintype R
     calc ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
         ≤ |((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
       _ = Real.sqrt (1 - t) * |ω.2| := by
-        rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul,
+        rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
           abs_of_nonneg (Real.sqrt_nonneg _)]⟩
   obtain ⟨M₀, hM₀⟩ := hDle
   rw [e]

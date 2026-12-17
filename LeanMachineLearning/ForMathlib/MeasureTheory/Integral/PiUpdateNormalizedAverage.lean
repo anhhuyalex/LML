@@ -42,8 +42,6 @@ theorem integral_update_div_integral_integral_eq (μ : Measure Ρ) [IsProbabilit
   set Q : Measure (L → α) := Measure.pi fun _ : L => η with hQ
   have hEb : ∀ ρ ε, ‖E ρ ε‖ ≤ M := fun ρ ε => by
     rw [Real.norm_eq_abs, abs_of_pos (hm.trans_le (hb ρ ε).1)]; exact (hb ρ ε).2
-  have hEi : Integrable (Function.uncurry E) (μ.prod Q) :=
-    Integrable.of_bound hE.aestronglyMeasurable M (ae_of_all _ fun z => hEb z.1 z.2)
   -- the partially evaluated weight
   have hupd : ∀ y' : α, Measurable fun p : Ρ × (L → α) => E p.1 (update p.2 ℓ y') := fun y' =>
     hE.comp (measurable_fst.prodMk

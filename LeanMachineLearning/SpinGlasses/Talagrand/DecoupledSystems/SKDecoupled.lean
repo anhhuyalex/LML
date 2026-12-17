@@ -11,8 +11,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Probability.IdentDistrib
 
@@ -69,7 +69,6 @@ theorem probability_tanh_fourth_sub_two_add_one_mem_Icc {Ω : Type*} [Measurable
   rw [key]
   have hb : ∀ ω, 0 ≤ (1 - Real.tanh (Y ω) ^ 2) ^ 2 ∧
       (1 - Real.tanh (Y ω) ^ 2) ^ 2 ≤ 1 := fun ω => by
-    have h0 : 0 ≤ Real.tanh (Y ω) ^ 2 := sq_nonneg _
     exact ⟨sq_nonneg _, by nlinarith [(Real.tanh_sq_lt_one (Y ω)).le]⟩
   refine ⟨integral_nonneg fun ω => (hb ω).1, ?_⟩
   calc _ ≤ ∫ ω, (1 : ℝ) ∂P :=
@@ -85,7 +84,7 @@ into `2^N ∏ cosh(Y i)`. -/
 theorem decoupled_partition_function_eq [DecidableEq ι] (Y : ι → ℝ) :
     ∑ σ : ι → ℤˣ, Real.exp (∑ i, ((σ i : ℤ) : ℝ) * Y i) =
       (2 : ℝ) ^ Fintype.card ι * ∏ i, Real.cosh (Y i) := by
-  rw [SpinGlasses.sum_exp_sum_units_mul_eq_prod, Finset.prod_mul_distrib, Finset.prod_const,
+  rw [Real.sum_exp_sum_units_mul_eq_prod, Finset.prod_mul_distrib, Finset.prod_const,
     Finset.card_univ]
 
 /-- **Decoupled Local Marginal Magnetization (Eq. 1.36):**

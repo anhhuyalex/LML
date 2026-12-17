@@ -59,7 +59,6 @@ theorem abs_replicaSymmetric_sub_le {α β q ρ r ε : R} (hβ : 0 ≤ β) (hq :
     calc |D| ≤ |(1 : R)| + |β * (1 - q)| := abs_sub _ _
       _ = 1 + β * |1 - q| := by rw [abs_one, abs_mul, abs_of_nonneg hβ]
       _ ≤ 1 + 2 * β := by nlinarith
-  have hε : 0 ≤ ε := (abs_nonneg _).trans he₂le
   rw [hid]
   calc |β * q * e₁ + D * e₂| ≤ |β * q * e₁| + |D * e₂| := abs_add_le _ _
     _ = β * |q| * |e₁| + |D| * |e₂| := by rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg hβ]

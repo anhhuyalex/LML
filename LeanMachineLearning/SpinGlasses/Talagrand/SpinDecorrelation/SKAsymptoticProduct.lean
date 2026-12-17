@@ -52,8 +52,7 @@ theorem sum_mul_indicator_sub_prod_eq {ξ : Fin N → α → ℝ} (hξ : ∀ j a
       (1 / 2 : ℝ) ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset,
         (∏ i ∈ I, ((η i : ℤ) : ℝ)) *
           (∑ a, w a * ∏ i ∈ I, ξ (ι i) a - ∏ i ∈ I, ∑ a, w a * ξ (ι i) a) := by
-  have he : ∀ i, ((η i : ℤ) : ℝ) = 1 ∨ ((η i : ℤ) : ℝ) = -1 := fun i => units_cast_eq_one_or _
-  have h2n : (2 : ℝ) ^ n ≠ 0 := by positivity
+  have he : ∀ i, ((η i : ℤ) : ℝ) = 1 ∨ ((η i : ℤ) : ℝ) = -1 := fun i => Int.units_cast_eq_one_or _
   have hind : ∀ a, (if ∀ i, ξ (ι i) a = ((η i : ℤ) : ℝ) then (1 : ℝ) else 0) =
       (1 / 2 : ℝ) ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset,
         (∏ i ∈ I, ((η i : ℤ) : ℝ)) * ∏ i ∈ I, ξ (ι i) a := fun a => by
@@ -105,7 +104,7 @@ theorem sq_sum_abs_le_sum_sq {ξ : Fin N → α → ℝ} (hξ : ∀ j a, ξ j a 
   have he2 : ∀ (η : Fin n → ℤˣ) (I : Finset (Fin n)), (∏ i ∈ I, ((η i : ℤ) : ℝ)) ^ 2 = 1 :=
     fun η I => by
       rw [← Finset.prod_pow]
-      exact Finset.prod_eq_one fun i _ => units_cast_sq _
+      exact Finset.prod_eq_one fun i _ => Int.units_cast_sq _
   simp only [sum_mul_indicator_sub_prod_eq hξ w ι, ← hc]
   have hD : ∀ η : Fin n → ℤˣ, ((1 / 2 : ℝ) ^ n * ∑ I ∈ (Finset.univ : Finset (Fin n)).powerset,
       (∏ i ∈ I, ((η i : ℤ) : ℝ)) * c I) ^ 2 ≤ (1 / 2 : ℝ) ^ n * ∑ I ∈ (Finset.univ : Finset
@@ -254,7 +253,7 @@ theorem sk_gibbs_marginal_totalVariation_le {N : ℕ} (hN : 0 < N) (β h q : ℝ
   simp only [← hE]
   obtain ⟨hw0, hw1, hwm, hsym⟩ := sk_gibbsWeight_siteSymmetric β h E hE
   have hξ : ∀ (j : Fin N) (σ : Fin N → ℤˣ), ((σ j : ℤ) : ℝ) = 1 ∨ ((σ j : ℤ) : ℝ) = -1 :=
-    fun _ _ => units_cast_eq_one_or _
+    fun _ _ => Int.units_cast_eq_one_or _
   have hint := integral_sq_sum_abs_le
     (P := Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
     (ξ := fun (i : Fin N) (σ : Fin N → ℤˣ) => ((σ i : ℤ) : ℝ))

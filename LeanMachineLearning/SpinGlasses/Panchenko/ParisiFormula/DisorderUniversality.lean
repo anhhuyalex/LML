@@ -125,7 +125,7 @@ private theorem abs_mixedPSpin_coeff_le (k : Σ p : s, Fin p → Fin N) (σ : Fi
       |β k.1| * (√N)⁻¹ ^ ((k.1 : ℕ) - 1) := by
   have h : 0 ≤ (√(N : ℝ))⁻¹ ^ ((k.1 : ℕ) - 1) := by positivity
   rw [abs_mul, abs_mul, Finset.abs_prod, abs_of_nonneg h]
-  simp only [abs_units_cast_eq_one, Finset.prod_const_one, mul_one, le_refl]
+  simp only [Int.abs_units_cast_eq_one, Finset.prod_const_one, mul_one, le_refl]
 
 /-- The sum of the cubes of the coefficients, divided by `N`. -/
 private theorem inv_mul_sum_mixedPSpin_coeff_pow_three (hs : ∀ p ∈ s, 1 ≤ p) (hN : 0 < N) :
@@ -228,7 +228,7 @@ private theorem mul_sk_eq_sum_prod (β : ℝ) {H : (Fin N × Fin N → ℝ) → 
 
 private theorem abs_sk_coeff_le (β : ℝ) (k : Fin N × Fin N) (σ : Fin N → ℤˣ) :
     |β * (√N)⁻¹ * (((σ k.1 : ℤ) : ℝ) * ((σ k.2 : ℤ) : ℝ))| ≤ |β| * (√N)⁻¹ := by
-  rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one,
+  rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
     abs_of_nonneg (inv_nonneg.2 (Real.sqrt_nonneg _)), mul_one, mul_one]
 
 /-- The sum of the cubes of the coefficients, divided by `N`. -/

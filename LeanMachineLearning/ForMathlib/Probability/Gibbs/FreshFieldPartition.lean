@@ -45,10 +45,6 @@ theorem abs_integral_integral_log_sub_le {μ : Measure α} {E : Ω → α → �
     (hS : ∀ z ξ, ∫ ω, ∫ a, |F ω a z ξ - G z ξ| ∂(μ.tilted (E ω)) ∂P ≤ S) :
     |(∫ ω, ∫ z, Real.log (∫ ξ, ∫ a, Real.exp (F ω a z ξ) ∂(μ.tilted (E ω)) ∂ν) ∂ρ ∂P) -
       ∫ z, Real.log (∫ ξ, Real.exp (G z ξ) ∂ν) ∂ρ| ≤ Real.exp (2 * B) * S := by
-  have hB : 0 ≤ B := by
-    obtain ⟨z⟩ : Nonempty Z := ρ.nonempty_of_neZero
-    obtain ⟨ξ⟩ : Nonempty Ξ := ν.nonempty_of_neZero
-    exact (abs_nonneg _).trans (hGb z ξ)
   have hrearr : Measurable fun p : (Ω × α) × (Z × Ξ) => (((p.1.1, p.1.2), p.2.1), p.2.2) := by
     fun_prop
   have hF' : Measurable fun p : (Ω × α) × (Z × Ξ) => F p.1.1 p.1.2 p.2.1 p.2.2 := hF.comp hrearr

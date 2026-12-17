@@ -37,7 +37,6 @@ theorem MeasureTheory.norm_integral_smul_comp_add_smul_div_exp_le_of_lipschitzWi
   let U (z : Ω) := u (s + c • X z)
   let B (z : Ω) := (L : ℝ) * S * ‖X z‖
   let g (z : Ω) := Real.exp (-U z) • (p z • f (s + c • X z))
-  have hC : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hfB s)) (Real.exp_pos _)
   have haff : AEMeasurable (fun z => s + c • X z) μ := (hX.const_smul c).const_add s
   have hU : AEMeasurable U μ := hu.continuous.measurable.comp_aemeasurable haff
   have hcomp : AEStronglyMeasurable (fun z => f (s + c • X z)) μ :=

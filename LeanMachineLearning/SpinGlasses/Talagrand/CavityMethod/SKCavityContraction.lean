@@ -70,10 +70,6 @@ theorem sk_cavity_nu_sub_nu_zero_le (N n : ℕ) (β q h : ℝ) (hq : q ∈ Set.I
   let Φ : ℝ → ℝ := fun s =>
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s g' ω)) ∂P ∂P₀
-  have hEm (s : ℝ) (a : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : (FinPairs N → ℝ) × ((Fin N → ℝ) × ℝ) => E s x.1 x.2 a) := by
-    dsimp [E, B]
-    fun_prop
   have hd : ∀ s, ∃ D : ℝ, HasDerivAt Φ (Real.sin s * Real.cos s * D) s ∧
       (s ∈ Set.Icc (0 : ℝ) (π / 2) →
         |D| ≤ 4 * (n : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) * X) := by
@@ -123,14 +119,12 @@ theorem sk_cavity_nu_sub_nu_zero_le_of_abs_le (N n : ℕ) (β q h : ℝ)
   let dev : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun x y =>
     |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (x i : ℝ)) ⬝ᵥ
       fun i : Fin (N + 1) => (y i : ℝ)) - q|
-  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM fun _ _ => 1)
   have hEg (c : Fin (N + 1) → ℤˣ) : Measurable (fun g : FinPairs (N + 1) → ℝ => Esk g c) := by
     dsimp [Esk]
     fun_prop
   let A : ℝ := ∫ g, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, dev (σ 0) (σ 1)
     ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (Esk g))
     ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1)
-  have hA0 : 0 ≤ A := integral_nonneg fun g => integral_nonneg fun σ => abs_nonneg _
   let Φ : ℝ → ℝ := fun s =>
     ∫ g', ∫ ω : (Fin N → ℝ) × ℝ, ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
       ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s g' ω)) ∂P ∂P₀

@@ -220,7 +220,6 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
   -- Bound each piece by `K₁ * B_cav`
   set S : ℝ := ∑ k : Fin M, ∑ i : Fin (N + 1), g k i ^ 2
   set T : ℝ := ∑ i : Fin (N + 1), g₀ i ^ 2
-  have hS0 : 0 ≤ S := Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ => sq_nonneg _
   have hT0 : 0 ≤ T := Finset.sum_nonneg fun _ _ => sq_nonneg _
   have h2pow : (2 : ℝ) ^ (((N + 1 : ℕ) : ℝ) / 2) ≤ Real.exp ((N : ℝ) + 1) := by
     have h2e : (2 : ℝ) ≤ Real.exp 1 := by linarith [Real.add_one_le_exp (1 : ℝ)]
@@ -492,7 +491,6 @@ theorem exists_integral_shcherbinaTirozziCavity_overlap_sub_mean_pow_le
   set b : ℝ^(N + 1) := ∫ σ, σ ∂G with hb
   have hinner : ∀ a : ℝ^(N + 1), ∫ τ, ⟪a, τ⟫ ∂G = ⟪a, b⟫ := fun a => integral_inner hid a
   set C : ℝ := 8 * k * (K₉ * B) / (((N : ℝ) + 1) ^ 2 * κ) with hC
-  have hC0 : 0 ≤ C := by have := mul_nonneg hK₉ hB0; positivity
   have hMau : ∀ a : ℝ^(N + 1),
       Integrable (fun τ => (((N : ℝ) + 1)⁻¹ * ⟪a, τ⟫ - ((N : ℝ) + 1)⁻¹ * ⟪a, b⟫) ^ (2 * k)) G ∧
         ∫ τ, (((N : ℝ) + 1)⁻¹ * ⟪a, τ⟫ - ((N : ℝ) + 1)⁻¹ * ⟪a, b⟫) ^ (2 * k) ∂G ≤
@@ -605,7 +603,6 @@ theorem exists_integral_shcherbinaTirozziCavity_selfOverlap_sub_mean_pow_le
   have hsq : Integrable (fun σ : ℝ^(N + 1) => ((N : ℝ) + 1)⁻¹ * ‖σ‖ ^ 2) G :=
     (by simpa using (hmom 1 (by omega)).1 : Integrable
       (fun σ : ℝ^(N + 1) => ‖σ‖ ^ 2) G).const_mul _
-  have hφi : Integrable φ G := hsq.sub hfi
   set S : Set (ℝ^(N + 1)) := {σ | a ≤ ‖σ‖} with hS
   have hSm : MeasurableSet S := measurableSet_le measurable_const measurable_norm
   have hGS : G.real S ≤ Real.exp (-(2 * B)) := by

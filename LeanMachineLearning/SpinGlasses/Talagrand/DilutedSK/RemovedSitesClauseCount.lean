@@ -137,7 +137,6 @@ theorem mul_choose_pred_sub_choose_le {N q k : ℕ} (hk : 1 ≤ k) (hkN : k ≤ 
   have hN1' : (0 : ℝ) ≤ N - 1 := by rw [← hN1]; exact Nat.cast_nonneg _
   have hNr : (2 : ℝ) ≤ N := by exact_mod_cast hN
   have hC0 : (0 : ℝ) ≤ ((N - 1).choose (q + 1) : ℝ) := Nat.cast_nonneg _
-  have hkr : (1 : ℝ) ≤ k := by exact_mod_cast hk
   have key : ((N : ℝ) - 1) * (((N - 1).choose (q + 1) : ℝ) - ((N - k).choose (q + 1) : ℝ)) ≤
       (k - 1) * (q + 1) * ((N - 1).choose (q + 1) : ℝ) := by
     have := mul_le_mul_of_nonneg_left (sub_le_iff_le_add'.2 h1') hN1'

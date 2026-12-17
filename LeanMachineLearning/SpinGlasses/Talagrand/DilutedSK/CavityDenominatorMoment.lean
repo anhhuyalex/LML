@@ -221,7 +221,6 @@ theorem integral_cavityEnergyBound_glueDisorder_le {p : ℕ} {T : Type v} [Measu
     rw [Fintype.card_subtype]
     have := card_filter_not_disjoint_le p A
     exact_mod_cast this.trans (Nat.mul_le_mul_right _ hA)
-  have hγ : 0 ≤ γ := le_trans (mul_nonneg lam.2 (Nat.cast_nonneg _)) hlam
   calc _ ≤ ∑ _I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, (lam : ℝ) * X :=
         Finset.sum_le_sum fun I _ => hterm I
     _ = (Fintype.card {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} : ℝ) *

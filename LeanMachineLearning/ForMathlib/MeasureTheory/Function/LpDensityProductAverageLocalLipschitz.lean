@@ -70,8 +70,6 @@ theorem abs_integral_pi_withDensity_ofReal_sub_update_le
     hWm.comp ((measurable_update x).prodMk measurable_const)
   have : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (y x)) :=
     isProbabilityMeasure_withDensity_ofReal_lp hy0 hy1
-  have hP : IsProbabilityMeasure (η.withDensity fun x => ENNReal.ofReal (X i x)) :=
-    isProbabilityMeasure_withDensity_ofReal_lp (hX0 i) (hX1 i)
   have := isProbabilityMeasure_pi_withDensity_ofReal hX0 hX1
   refine (abs_integral_pi_withDensity_sub_update_le_of_forall hWm hW0 hWM hX0 hX1 i hy0 hy1 ε
     (C := fun _ => M / 2 * ‖X i - y‖) (integrable_const _) fun x =>

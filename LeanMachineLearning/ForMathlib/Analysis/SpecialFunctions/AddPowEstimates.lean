@@ -197,7 +197,6 @@ theorem abs_add_pow_two_mul_le {k : ℕ} (a : 𝕜) {b : 𝕜} (hb : 0 ≤ b) :
     (|a| + b) ^ (2 * k) ≤ 2 * a ^ (2 * k) + (1 + 4 * (k : 𝕜)) ^ (2 * k - 1) * b ^ (2 * k) := by
   rcases Nat.eq_zero_or_pos k with rfl | hk
   · norm_num
-  have hk0 : (0 : 𝕜) < k := by exact_mod_cast hk
   have h := add_pow_le_mul_pow_add_mul_pow (abs_nonneg a) hb
     (θ := 1 / (4 * (k : 𝕜))) (by positivity) (2 * k)
   have hinv : (1 / (4 * (k : 𝕜)))⁻¹ = 4 * k := by field_simp

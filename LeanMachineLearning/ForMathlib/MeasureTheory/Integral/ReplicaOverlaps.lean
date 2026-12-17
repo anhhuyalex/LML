@@ -429,7 +429,6 @@ theorem integral_pi_blocks_two_touched_inner (μ : Measure α) [IsProbabilityMea
   obtain ⟨hxx', hfx⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hx0
   obtain ⟨hyy', hfy⟩ := ne_and_forall_ne_of_injective_sum_elim hinj hy0
   have hx1 := hfx u1 hu01.symm
-  have hy1 := hfy u0 hu01
   -- the replicas of the two blocks are pairwise distinct
   have hxy' : x ≠ y' := by
     rcases hy0 with ⟨h1, h2⟩ | ⟨h1, h2⟩

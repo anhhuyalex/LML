@@ -125,7 +125,7 @@ theorem sk_overlap_moment_step (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 :
       rw [sk_overlap_succ_eq_cavity N (σ 0) (σ 1)]
       ring
     have he : |(σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) * x| = x := by
-      rw [abs_mul, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul, one_mul,
+      rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul, one_mul,
         abs_of_pos hx]
     have : |Dt σ| ≤ |Ab σ| + x := by
       calc |Dt σ| = |Ab σ - (σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) * x| := by
@@ -187,7 +187,6 @@ theorem sk_overlap_moment_step (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 :
       _ ≤ 2 * ν Gf := mul_le_mul_of_nonneg_right hexp hGnu
   have hVk' : ν (fun σ => Ab σ ^ (2 * k)) ≤ (64 * (k : ℝ) * x) ^ k := hVk
   have harith := overlap_moment_step_le_pow hk hx hxk
-  have hnx : 0 ≤ n * x := by positivity
   change ν (fun σ => Ab σ ^ (2 * k + 2)) ≤ _
   calc _ ≤ 2 * ((1 - q ^ 2) * ν₀ Tf) := h1'
     _ ≤ 2 * (2 * ν Gf) := by linarith
@@ -231,8 +230,7 @@ theorem sk_overlap_moment_le (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : �
     · have := sk_overlap_moment_step N β q h hq hfix hsmall hk hxk ih
       push_cast
       exact this
-    · have hxk := not_le.1 hxk
-      have hpt : ∀ σ : Fin 2 → Fin (N + 1) → ℤˣ,
+    · have hpt : ∀ σ : Fin 2 → Fin (N + 1) → ℤˣ,
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * (k + 1)) ≤
             0 * (fun _ : Fin 2 → Fin (N + 1) → ℤˣ => (1 : ℝ)) σ + 4 ^ (k + 1) := fun σ => by

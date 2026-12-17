@@ -88,7 +88,6 @@ theorem mem_doublyStochastic_of_coupling [DecidableEq ι] [Nonempty ι] {π : Me
     (h₁ : π.fst = empiricalMeasure (fun k : ι => k))
     (h₂ : π.snd = empiricalMeasure (fun k : ι => k)) :
     (fun i j => (Fintype.card ι : ℝ) * (π {(i, j)}).toReal) ∈ doublyStochastic ℝ ι := by
-  have hn : (Fintype.card ι : ℝ≥0∞) ≠ 0 := by simp
   have : IsFiniteMeasure π := ⟨by rw [← Measure.fst_univ, h₁]; exact measure_lt_top _ _⟩
   have hfin : ∀ p, π {p} ≠ ∞ := fun p => measure_ne_top π _
   have hrow : ∀ i, ∑ j, π {(i, j)} = (Fintype.card ι : ℝ≥0∞)⁻¹ := fun i => by

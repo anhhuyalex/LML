@@ -48,7 +48,6 @@ theorem gaussianPDFReal_zero_one_mul_exp_sq_add_mul {l : ℝ} (hl : l ≠ 1 / 2)
         Real.exp (-(1 / 2 - l) * (x - c / (2 * (1 / 2 - l))) ^ 2) := by
   have hu : 1 / 2 - l ≠ 0 := sub_ne_zero.2 hl.symm
   have h1 : 1 - 2 * l ≠ 0 := fun h => hu (by linarith)
-  have h2 : 1 - l * 2 ≠ 0 := fun h => hu (by linarith)
   rw [gaussianPDFReal_def]
   simp only [NNReal.coe_one, mul_one, sub_zero]
   rw [mul_assoc, ← Real.exp_add, mul_assoc, ← Real.exp_add]
@@ -61,15 +60,12 @@ theorem gaussianPDFReal_zero_one_mul_exp_sq_add_mul {l : ℝ} (hl : l ≠ 1 / 2)
 theorem integral_exp_mul_sq_add_mul_gaussianReal {l : ℝ} (hl : l < 1 / 2) (c : ℝ) :
     ∫ x, Real.exp (l * x ^ 2 + c * x) ∂(gaussianReal 0 1) =
       (Real.sqrt (1 - 2 * l))⁻¹ * Real.exp (c ^ 2 / (2 * (1 - 2 * l))) := by
-  have hu : 0 < 1 / 2 - l := by linarith
   have h1 : 0 < 1 - 2 * l := by linarith
   rw [integral_gaussianReal_eq_integral_smul one_ne_zero]
   simp_rw [smul_eq_mul, gaussianPDFReal_zero_one_mul_exp_sq_add_mul hl.ne]
   rw [integral_const_mul, integral_sub_right_eq_self
     (fun x : ℝ => Real.exp (-(1 / 2 - l) * x ^ 2)) (c / (2 * (1 / 2 - l))), integral_gaussian]
   have e : Real.pi / (1 / 2 - l) = (2 * Real.pi) * (1 - 2 * l)⁻¹ := by field_simp
-  have hs : 0 < Real.sqrt (1 - 2 * l) := Real.sqrt_pos.2 h1
-  have hs2 : 0 < Real.sqrt 2 * Real.sqrt Real.pi := by positivity
   rw [e, show (2 * Real.pi) * (1 - 2 * l)⁻¹ = (2 * Real.pi) / (1 - 2 * l) from
     (div_eq_mul_inv _ _).symm, Real.sqrt_div (by positivity), Real.sqrt_mul (by positivity)]
   have e2 : c ^ 2 / (4 * (1 / 2 - l)) = c ^ 2 / (2 * (1 - 2 * l)) := by
@@ -210,7 +206,6 @@ theorem integrable_exp_mul_sum_sq_pi_gaussianReal_and_le {ι : Type*} [Fintype �
   rw [integral_fintype_prod_eq_prod (fun _ : ι => fun y : ℝ => Real.exp (t * y ^ 2)),
     integral_exp_mul_sq_gaussianReal ht2, Finset.prod_const, Finset.card_univ]
   have h1 : (Real.sqrt (1 - 2 * t))⁻¹ ≤ Real.exp (2 * t) := by
-    have hpos : 0 < 1 - 2 * t := by linarith
     have hlow : Real.exp (-(4 * t)) ≤ 1 - 2 * t := by
       have h2 : Real.exp (-(4 * t)) ≤ (1 + 4 * t)⁻¹ := by
         rw [Real.exp_neg]

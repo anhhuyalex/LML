@@ -260,6 +260,25 @@ theorem measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
         gcongr
     _ = _ := by push_cast; ring
 
+/-- **The rare event (6.78)-(6.79) for `k` removed sites, as a real inequality.** This is
+`measure_removedSites_bad_le` for real numbers, with `γ = lam binom(N - 1, p - 1)`. -/
+theorem toReal_measure_removedSites_bad_le (hp : 2 ≤ p) (hpN : p < Fintype.card ι) :
+    ((Fintype.card ι : ℝ) - 1) *
+      (dilutedDisorder ι p ν lam
+        {ω | (∃ I, (ω I).1 ≠ 0 ∧ 2 ≤ #(I.1 ∩ A)) ∨ (∃ I, 2 ≤ (ω I).1 ∧ ¬ Disjoint I.1 A) ∨
+          ∃ I I', I ≠ I' ∧ (ω I).1 ≠ 0 ∧ (ω I').1 ≠ 0 ∧ ¬ Disjoint I.1 A ∧
+            ¬ Disjoint I'.1 A ∧ ¬ Disjoint (I.1 \ A) (I'.1 \ A)}).toReal ≤
+      (A.card : ℝ) ^ 2 * (p - 1) * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) +
+        A.card * ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) ^ 2 +
+        (A.card : ℝ) ^ 2 * (p - 1) ^ 2 *
+          ((lam : ℝ) * (Fintype.card ι - 1).choose (p - 1)) ^ 2 := by
+  have h := ENNReal.toReal_mono (by finiteness) (measure_removedSites_bad_le ν p A lam hp hpN)
+  rw [ENNReal.toReal_mul, ENNReal.toReal_add (by finiteness) (by finiteness),
+    ENNReal.toReal_add (by finiteness) (by finiteness)] at h
+  simpa only [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_natCast, ENNReal.coe_toReal,
+    Nat.cast_mul, Nat.cast_pow, Nat.cast_sub (show 1 ≤ p by omega),
+    Nat.cast_sub (show 1 ≤ Fintype.card ι by omega), Nat.cast_one] using h
+
 end Probability
 
 end SpinGlasses

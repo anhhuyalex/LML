@@ -46,7 +46,7 @@ private lemma abs_partial_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Icc
     (S : Finset (Fin (N + 1))) (x y : Fin (N + 1) → ℤˣ) :
     |((N : ℝ) + 1)⁻¹ * ∑ i ∈ S, (((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q)| ≤ 2 := by
   simpa using Finset.abs_inv_natCast_mul_sum_le (card_finset_fin_le S) zero_le_two
-    fun i _ => abs_units_cast_mul_sub_le_two (x i) (y i) hq
+    fun i _ => Int.abs_units_cast_mul_sub_le_two (x i) (y i) hq
 
 /-- **Site-symmetry identity on `Finset.Ici n` for the `s`-interpolating Gibbs measure:**
 for any `n : Fin (N + 1)` and `k : ℕ`, with `A_n = (N + 1)⁻¹ ∑_{i ≥ n} (σ₀_i σ₁_i - q)`,
@@ -154,7 +154,6 @@ private lemma integral_interpolating_partial_overlap_succ_eq_last {N M : ℕ}
             (((hz1.const_mul _).add (measurable_snd.const_mul _)).const_mul _)))
       exact (hj.stronglyMeasurable.integral_prod_right' (ν := gaussianReal 0 1)).measurable
     exact hm1.add hm2
-  have hP_prob : IsProbabilityMeasure P_s := by dsimp only [P_s, P_g, P_z, P_z']; infer_instance
   have hint (i : Fin (N + 1)) :
       Integrable (fun ω : Ω => ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, Θ i (τ 0) (τ 1)
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E_eff ω))) P_s := by
@@ -273,8 +272,6 @@ private lemma integral_interpolating_partial_erase_last_eq_succ {N M : ℕ}
 private lemma mul_div_mul_pow_le_succ_pow (k : ℕ) {L : ℝ} (hL : 0 < L) :
     16 * (2 * (k : ℝ) + 1) / L * (64 * (k : ℝ) / L) ^ k ≤
       (2 * (k : ℝ) + 1) / (4 * ((k : ℝ) + 1)) * (64 * ((k : ℝ) + 1) / L) ^ (k + 1) := by
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
   have hpow : (64 * (k : ℝ) / L) ^ k ≤ (64 * ((k : ℝ) + 1) / L) ^ k :=
     pow_le_pow_left₀ (by positivity) (div_le_div_of_nonneg_right (by linarith) hL.le) k
   calc 16 * (2 * (k : ℝ) + 1) / L * (64 * (k : ℝ) / L) ^ k
@@ -290,8 +287,6 @@ private lemma mul_div_mul_pow_le_succ_pow (k : ℕ) {L : ℝ} (hL : 0 < L) :
 private lemma one_div_mul_pow_le_succ_pow (k : ℕ) {L : ℝ} (hL : 0 < L) :
     (1 / (4 * L)) * (64 * (k : ℝ) / L) ^ k ≤
       (1 / (256 * ((k : ℝ) + 1))) * (64 * ((k : ℝ) + 1) / L) ^ (k + 1) := by
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
   have hpow : (64 * (k : ℝ) / L) ^ k ≤ (64 * ((k : ℝ) + 1) / L) ^ k :=
     pow_le_pow_left₀ (by positivity) (div_le_div_of_nonneg_right (by linarith) hL.le) k
   calc (1 / (4 * L)) * (64 * (k : ℝ) / L) ^ k
@@ -598,7 +593,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
       dsimp only [f_diff, H_dom]
       rw [abs_mul]
       have heps : |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| ≤ 2 :=
-        abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq_mem
+        Int.abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq_mem
       have hsub_le : |A_sp a - A'_old (fun l => (a l).1)| ≤ 2 / L := by
         rw [hA_diff a, abs_mul, abs_of_pos (inv_pos.2 hL)]
         calc L⁻¹ * |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q|
@@ -657,8 +652,6 @@ private lemma integral_interpolating_partial_overlap_step_lt
         H_dom (fun l => (σ l).1) ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P_s ≤
       (8 * (2 * (k : ℝ) + 1) / L) * (64 * (k : ℝ) / L) ^ k := by
       let Ω := ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)
-      have hP_prob : IsProbabilityMeasure P_s := by
-        dsimp only [P_s, P_g, P_z, P_z']; infer_instance
       have hE_m : Measurable fun p : Ω × ((Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) => E_s p.1 p.2 :=
         measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r
       have hEb (ω : Ω) (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
@@ -666,10 +659,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
             ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
         refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
           (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-        rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
-      have hν_prob (ω : Ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
-        isProbabilityMeasure_tilted_of_ae_le
-          (Measurable.of_uncurry_left hE_m).aemeasurable (ae_of_all _ (hEb ω))
+        rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
       have hint_spin (Φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) :
           Integrable (fun ω : Ω => ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
             Φ (fun l => (σ l).1) ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) P_s := by
@@ -760,7 +750,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
       dsimp only [f_sp]
       rw [abs_mul, abs_pow]
       have heps : |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| ≤ 2 :=
-        abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq_mem
+        Int.abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq_mem
       have h1 : (|(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| * |A_sp a| ^ (2 * k + 1)) ^ τ₁ ≤
           (2 * |A_sp a| ^ (2 * k + 1)) ^ τ₁ :=
         Real.rpow_le_rpow (by positivity)
@@ -859,7 +849,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
       dsimp only [f_sp]
       rw [abs_mul, abs_pow, pow_succ, Even.pow_abs ⟨k, by ring⟩]
       have heps : |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| ≤ 2 :=
-        abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq_mem
+        Int.abs_units_cast_mul_sub_le_two (a 0).2 (a 1).2 hq_mem
       have hA_le2 : |A_sp a| ≤ 2 :=
         abs_partial_overlap_sub_le_two hq_mem (Finset.Ici n) (snoc_pair a 0) (snoc_pair a 1)
       have hAn_nn : 0 ≤ A_sp a ^ (2 * k) := Even.pow_nonneg ⟨k, by ring⟩ _
@@ -892,7 +882,6 @@ private lemma integral_interpolating_partial_overlap_step_lt
             mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (ih n) zero_le_two) (by norm_num)
         _ = 8 * (64 * (k : ℝ) / L) ^ k := by ring
     have hαK_le : α * K_der ≤ 1 / 32 := by linarith [hα_der]
-    have hIt0 : 0 ≤ I_t := integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _
     have hrem_le : α * K_der * (1 / L * I_t) ≤
         (1 / (256 * ((k : ℝ) + 1))) * (64 * ((k : ℝ) + 1) / L) ^ (k + 1) := by
       have hstep1 : α * K_der * (1 / L * I_t) ≤
@@ -933,8 +922,6 @@ private lemma integral_interpolating_partial_overlap_step_lt
     linarith
   have hcoef :
       (2 * (k : ℝ) + 1) / (4 * ((k : ℝ) + 1)) + 1 / (256 * ((k : ℝ) + 1)) ≤ 1 / 2 := by
-    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    have hk1 : (0 : ℝ) < (k : ℝ) + 1 := by positivity
     rw [div_add_div _ _ (by positivity) (by positivity), div_le_iff₀ (by positivity)]
     nlinarith
   have hpow_nn : 0 ≤ (64 * ((k : ℝ) + 1) / L) ^ (k + 1) := by positivity
@@ -1048,7 +1035,7 @@ private lemma integral_interpolating_partial_overlap_pow_le_succ_constraints
         ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
   have hμ_prob (ω : Ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
     isProbabilityMeasure_tilted_of_ae_le
       (Measurable.of_uncurry_left hE_m).aemeasurable (ae_of_all _ (hEb ω))
@@ -1086,7 +1073,7 @@ private lemma integral_interpolating_partial_overlap_pow_le_succ_constraints
             calc ((N : ℝ) + 1)⁻¹ * |((x (Fin.last N) : ℤ) : ℝ) * ((y (Fin.last N) : ℤ) : ℝ) - q|
                 ≤ ((N : ℝ) + 1)⁻¹ * 2 :=
                   mul_le_mul_of_nonneg_left
-                    (abs_units_cast_mul_sub_le_two _ _ hq_mem) (by positivity)
+                    (Int.abs_units_cast_mul_sub_le_two _ _ hq_mem) (by positivity)
               _ = 2 / ((N : ℝ) + 1) := by ring
           have hsq : A_fn (Fin.last N) x y ^ 2 ≤ 64 * ((k' + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) := by
             rw [← sq_abs]
@@ -1393,17 +1380,13 @@ theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
   let Ω := ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)
   let L : ℝ := (N : ℝ) + 1
   have hL : 0 < L := by dsimp only [L]; positivity
-  have hP_prob : IsProbabilityMeasure P_s := by dsimp only [P_s, P_g, P_z, P_z']; infer_instance
   have hE_m : Measurable fun p : Ω × ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => E_s p.1 p.2 :=
     measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
   have hEb (ω : Ω) (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
       E_s ω x ≤ M * D + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
-  have hν_prob (ω : Ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
-    isProbabilityMeasure_tilted_of_ae_le
-      (Measurable.of_uncurry_left hE_m).aemeasurable (ae_of_all _ (hEb ω))
+    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by
     rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   let d_pair (τ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=

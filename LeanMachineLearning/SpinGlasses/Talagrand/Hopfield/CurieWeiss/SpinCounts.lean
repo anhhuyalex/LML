@@ -62,8 +62,6 @@ theorem sum_spins_eq (σ : ι → ℤˣ) :
   simp only [sum_const, nsmul_eq_mul, mul_one, mul_neg]
   have h2 := card_filter_add_card_filter_not (s := (univ : Finset ι)) (fun i => σ i = 1)
   rw [card_univ] at h2
-  have h3 : (((univ.filter fun i => σ i = 1).card : ℕ) : ℤ) +
-      ((univ.filter fun i => ¬σ i = 1).card : ℕ) = Fintype.card ι := by exact_mod_cast h2
   linarith
 
 /-- **Sum over configurations by the magnetization**: for any `g : ℤ → M`,

@@ -46,11 +46,8 @@ theorem abs_integral_mul_sub_le {f : α → ℝ} (hf : AEStronglyMeasurable f η
   exact mul_le_of_le_one_left (abs_nonneg _) (hb x)
 
 /-- The test functionals are bounded by `1` on the probability densities. -/
-theorem abs_integral_mul_le_one {f : α → ℝ} (hf : AEStronglyMeasurable f η) (hb : ∀ x, |f x| ≤ 1)
-    {X : Lp ℝ 1 η} (hX : 0 ≤ᵐ[η] X) (hX1 : ∫ x, X x ∂η = 1) : |∫ x, f x * X x ∂η| ≤ 1 := by
-  have hfb : ∀ x, ‖f x‖ ≤ 1 := fun x => by simpa using hb x
-  have hXi : Integrable (fun x => f x * X x) η :=
-    (L1.integrable_coeFn X).bdd_mul hf (Filter.Eventually.of_forall hfb)
+theorem abs_integral_mul_le_one {f : α → ℝ} (hb : ∀ x, |f x| ≤ 1) {X : Lp ℝ 1 η}
+    (hX : 0 ≤ᵐ[η] X) (hX1 : ∫ x, X x ∂η = 1) : |∫ x, f x * X x ∂η| ≤ 1 := by
   refine (abs_integral_le_integral_abs).trans ?_
   rw [← hX1]
   refine integral_mono_of_nonneg (Filter.Eventually.of_forall fun _ => abs_nonneg _)

@@ -162,11 +162,8 @@ theorem sk_T_mixed_gaussian_moment_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   let cS : R → ℕ := fun k => (s.filter fun j => (L j = true ∧ S j = false) ∧ a j = k).card
   let MP : ℝ := (∏ κ, ((cP κ)! : ℝ)) * Real.sqrt 12 ^ (∑ κ, cP κ)
   let MS : ℝ := (∏ k, ((cS k)! : ℝ)) * Real.sqrt 12 ^ (∑ k, cS k)
-  have hMP : 0 ≤ MP := by positivity
-  have hMS : 0 ≤ MS := by positivity
   refine ⟨C₁ + MP * C₂ + MP * MS * C₃ + 1, by positivity, fun β h q hfix hb N => ?_⟩
   intro E bmean T νT qh α D B2 E0
-  have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   obtain ⟨hdq, hD, hB0, hB2⟩ := sk_single_variance_coefficient_bounds (by linarith) h q hfix
   have hα : 0 ≤ α ∧ α ≤ 1 := tanh_fourth_sub_two_mul_add_one_mem_Icc_of_fixedPoint hfix
   have hβ4 : β ^ 2 ≤ 1 / 4 := by linarith

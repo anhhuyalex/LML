@@ -211,7 +211,6 @@ Lemma~\ref{lem:sg-tal:st-centering}(4). Now $X^k\le(Y+C)^k\le2^{k-1}(Y^k+C^k)$.
         exists_finset_closedBall_net,
         exists_finset_unitBall_net,
         ContinuousLinearMap.opNorm_le_four_mul_of_net,
-        ProbabilityTheory.measureReal_abs_ge_le_of_hasSubgaussianMGF_one,
         ProbabilityTheory.measureReal_opNorm_gt_le_of_hasSubgaussianMGF,
         ProbabilityTheory.hasSubgaussianMGF_bilinear_gaussian,
         ProbabilityTheory.measureReal_abs_bilinear_gaussian_ge_le,
@@ -1864,6 +1863,7 @@ from the transfer bound in Corollary~\ref{cor:sg-tal:st-aux-overlap-fourth}.
         SpinGlasses.exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le,
         SpinGlasses.exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le,
         SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le,
+        SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices,
         SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le,
         SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le}
   \leanok
@@ -1881,6 +1881,7 @@ has a derivative $D_t$ at $t$ satisfying
 |D_t|\le K\Bigl(\nu_t\bigl((R_{1,2}-q)^2\bigr)^{1/2}
   +\nu_t\bigl((R_{1,1}-\rho)^2\bigr)^{1/2}+\frac{1}{N+1}\Bigr).
 \]
+More generally the same bound holds for $f=\varepsilon_i\varepsilon_j$ with any two indices $i,j$ (equal or not) of any finite set of replicas.
 \end{proposition}
 \begin{proof}
   \leanok

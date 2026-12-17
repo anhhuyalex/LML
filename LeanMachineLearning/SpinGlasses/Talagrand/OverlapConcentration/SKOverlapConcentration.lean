@@ -78,7 +78,6 @@ theorem sk_expected_sq_overlap_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
       ((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N) := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  have hNpos : (0 : ℝ) < N := by positivity
   have hs0 : 0 < 1 / 4 - β ^ 2 := by linarith
   have hconc := sk_overlap_concentration_exp hN β h q (1 / 4 - β ^ 2) hfix hs0.le (by nlinarith)
   have hC : 1 - 2 * (1 / 4 - β ^ 2) - 4 * β ^ 2 = 1 / 2 - 2 * β ^ 2 := by ring
@@ -137,7 +136,6 @@ theorem sk_path_expected_sq_overlap_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
   have hNpos : (0 : ℝ) < N := by positivity
   obtain ⟨lam, hlam⟩ : ∃ lam : ℝ, lam = 1 / 4 + β ^ 2 := ⟨_, rfl⟩
   obtain ⟨a, ha⟩ : ∃ a : ℝ, a = lam - 2 * β ^ 2 * Real.cos t ^ 2 := ⟨_, rfl⟩
-  have hs0 : 0 < 1 / 4 - β ^ 2 := by linarith
   have ha0 : 1 / 4 - β ^ 2 ≤ a := by
     have := Real.cos_sq_le_one t
     rw [ha, hlam]
@@ -185,8 +183,6 @@ theorem sk_path_expected_sq_overlap_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     (fun _ => Integrable.of_finite) hJx hJe
   have hnn : 0 ≤ ∫ ω, ∫ σ, X σ ∂μt ω ∂(Pg.prod Pz) :=
     integral_nonneg fun ω => integral_nonneg fun σ => by rw [hX]; exact sq_nonneg _
-  have hle : 1 + (N * a) * ∫ ω, ∫ σ, X σ ∂μt ω ∂(Pg.prod Pz) ≤ (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ :=
-    hint.trans (hcomp.trans hbase)
   rw [le_div_iff₀ (by positivity)]
   nlinarith [mul_le_mul_of_nonneg_right ha0 (mul_nonneg hNpos.le hnn)]
 
@@ -211,13 +207,10 @@ theorem sk_overlap_moment_le_of_exp_unif (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 <
   have hs0 : 0 < s := by linarith
   have h12s₀ : 0 < 1 - 2 * s - 4 * β₀ ^ 2 := by linarith
   set C : ℝ := (Real.sqrt (1 - 2 * s - 4 * β₀ ^ 2))⁻¹ with hCdef
-  have hC0 : 0 < C := by positivity
   set K : ℝ := (Nat.factorial r : ℝ) * s⁻¹ ^ r * C with hKdef
   have hK0 : 0 < K := by positivity
   refine ⟨K, hK0, fun β h q hfix hββ N hN => ?_⟩
   have h2s : 2 * s + 4 * β ^ 2 < 1 := by linarith
-  have h12s : 0 < 1 - 2 * s - 4 * β ^ 2 := by linarith
-  have hN0 : (0 : ℝ) < N := by positivity
   have hconc := sk_overlap_concentration_exp hN β h q s hfix hs0.le h2s
   have hCle : (Real.sqrt (1 - 2 * s - 4 * β ^ 2))⁻¹ ≤ C :=
     inv_anti₀ (Real.sqrt_pos.2 h12s₀) (Real.sqrt_le_sqrt (by linarith))

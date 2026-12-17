@@ -134,7 +134,6 @@ private theorem tendsto_ratio_of_nonneg (hd0 : ∀ᵐ x ∂μ, 0 ≤ d x) (hdm :
     filter_upwards [hKt.eventually (gt_mem_nhds hε0), eventually_ge_atTop (β₀ + 1)] with β hβK hβ
     have hβ0 : β₀ ≤ β := by linarith
     have hZb := hZ β hβ0
-    have hZ0 := hZ β₀ le_rfl
     have hε' : 0 < ε := hε0
     -- numerator
     have hNle : ∫ x, d x * Real.exp (-(β * d x)) ∂μ ≤

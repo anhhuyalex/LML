@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumE
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.SpinGlasses.Basic
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -151,6 +152,22 @@ theorem sk_smooth_approximation_error_bound (H : (ι → ι → ℝ) → (ι →
     ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) :=
     funext fun G => funext (hH G)
   exact smooth_approximation_error_bound hβ fun σ => (sk_measurable_integrable σ).2
+
+/-- **Temperature derivative of the SK free energy:** for the Hamiltonian
+`H G σ = (√N)⁻¹ * (σ ⬝ᵥ (G *ᵥ σ))` with standard Gaussian disorder and any `β`,
+`(d/dβ) F_N(β) = N⁻¹ 𝔼 ⟨H_N⟩_β` with `F_N(β) = N⁻¹ 𝔼 log Z_N(β)`. -/
+theorem sk_hasDerivAt_free_energy (H : (ι → ι → ℝ) → (ι → ℤˣ) → ℝ)
+    (hH : ∀ G σ, H G σ = (Real.sqrt (Fintype.card ι))⁻¹ *
+      ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ)))) :
+    HasDerivAt (fun b => (Fintype.card ι : ℝ)⁻¹ * ∫ G, Real.log (∑ σ, Real.exp (b * H G σ))
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : ι => gaussianReal 0 1))
+      ((Fintype.card ι : ℝ)⁻¹ * ∫ G, ∫ σ, H G σ ∂(Measure.count.tilted fun σ => β * H G σ)
+        ∂(Measure.pi fun _ : ι => Measure.pi fun _ : ι => gaussianReal 0 1)) β := by
+  obtain rfl : H = fun G σ => (Real.sqrt (Fintype.card ι))⁻¹ *
+    ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (Matrix.of G *ᵥ fun i => ((σ i : ℤ) : ℝ))) :=
+    funext fun G => funext (hH G)
+  exact (hasDerivAt_integral_log_sum_exp (β := β)
+    (fun σ => (sk_measurable_integrable σ).2)).const_mul _
 
 end SK
 

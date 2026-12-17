@@ -63,7 +63,6 @@ theorem hasDerivAt_of_fixed_point_contraction
     (hden : 1 - a * G' * R' ≠ 0) :
     HasDerivAt x ((G' * R (x a)) / (1 - a * G' * R')) a := by
   let L' : ℝ := max L 0 + 1
-  have hL' : 0 < L' := by dsimp only [L']; positivity
   have hx_bigO : Asymptotics.IsBigO (𝓝 a) (fun b => x b - x a) (fun b => b - a) := by
     refine Asymptotics.IsBigO.of_bound L' ?_
     filter_upwards [Ioo_mem_nhds (by linarith : a - δ < a) (by linarith : a < a + δ)] with b hb

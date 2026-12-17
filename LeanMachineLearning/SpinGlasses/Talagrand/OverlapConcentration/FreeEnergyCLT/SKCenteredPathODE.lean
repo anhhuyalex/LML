@@ -97,9 +97,6 @@ theorem abs_remainder_combination_le {ε b T₁ T₂ T₃ c₁ c₂ c₃ : ℝ} 
       |b| * ((m : ℝ) * c₁ + (m : ℝ) * ((m : ℝ) - 1) * c₂ + (m : ℝ) * ((m : ℝ) - 1) * c₃) *
         ε ^ (m + 1) := by
   have hm0 : (0 : ℝ) < m := Nat.cast_pos.2 hm
-  have hc₁ : 0 ≤ c₁ := by
-    have := (abs_nonneg T₁).trans h₁
-    exact nonneg_of_mul_nonneg_left this (by positivity)
   rcases Nat.lt_or_ge m 2 with hlt | hge
   · obtain rfl : m = 1 := by omega
     simp only [Nat.cast_one, sub_self, mul_zero, zero_mul, sub_zero, add_zero, one_mul] at h₁ ⊢
@@ -165,11 +162,8 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
         (s ∈ Set.Icc 0 (Real.pi / 2) → |D| ≤ K m * ((Real.sqrt N)⁻¹) ^ (m + 1)) := by
   have hq1 := fixedPoint_mem_Icc hfix
   have hq : 0 ≤ q := hq1.1
-  have hb : 0 < 1 / 4 - β ^ 2 := by linarith
   have hs2 : 0 < 1 / 2 - 2 * β ^ 2 := by linarith
-  have hsq : 0 < Real.sqrt (1 / 2 - 2 * β ^ 2) := Real.sqrt_pos.2 hs2
   set K1 : ℝ := (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2) with hK1_def
-  have hK1 : 0 < K1 := by positivity
   set Kv : ℕ → ℝ := fun j => 2 ^ (j - 1) * (2 * (Nat.factorial j : ℝ) * Real.exp (3 / 2 * β ^ 2) +
     (β ^ 2 / 4 * K1) ^ j) with hKv_def
   have hKv : ∀ j, 0 < Kv j := fun j => mul_pos (by positivity)

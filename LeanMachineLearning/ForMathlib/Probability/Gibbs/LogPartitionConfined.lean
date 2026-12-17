@@ -295,7 +295,6 @@ private lemma abs_deriv_log_integral_exp_sqrt_path_le
   have hc₀ : 0 ≤ c₀ := nonneg_of_confining_of_neg_le hE₀_conf hE₀_low
   have hum : Measurable u := hu.continuous.measurable
   have hD₁0 : 0 ≤ D₁ := (abs_nonneg _).trans (hD₁ 0)
-  have hsY0 : 0 ≤ s_Y := Finset.sum_nonneg fun _ _ => abs_nonneg _
   have hsA0 : 0 ≤ s_A := by positivity
   set A_v : E → K → ℝ := fun x k => Real.sqrt v * X x k + Real.sqrt (1 - v) * Y k
   set c_v : ℝ := Real.sqrt (1 - v) * c_ξ
@@ -336,7 +335,6 @@ private lemma abs_deriv_log_integral_exp_sqrt_path_le
       exact mul_le_of_le_one_left (abs_nonneg _) (Real.sqrt_le_one.2 (by linarith [hv₀.1]))
     have harg : 1 + B₀ + (c₀ + (|u 0| + |D₁| * (s_A * ∑ k, |w k| + |c_v|)) + 1 / 2) ≤
         W_const * (1 + ∑ k, |w k|) * (1 + B₀ + c₀ + 1 / 2) := by
-      have h1w : 1 ≤ 1 + ∑ k, |w k| := by linarith
       have h2b : 1 ≤ 1 + B₀ + c₀ + 1 / 2 := by linarith
       rw [abs_of_nonneg hD₁0]
       set X_w : ℝ := |u 0| + D₁ * |c_ξ| + D₁ * s_A * ∑ k, |w k| with hX_w
@@ -752,7 +750,6 @@ private lemma exists_integrable_bound_log_integral_exp_sqrt_path
     integrable_exp_of_confining (μ := μ) hκ (hEω_m ω).aestronglyMeasurable (A := 0) (B := B₀ ω)
       fun x => by
       simpa only [zero_add] using hE₀_conf ω x
-  have hG₀_prob : ∀ ω, IsProbabilityMeasure (G₀ ω) := fun ω => isProbabilityMeasure_tilted (hEi ω)
   have hPhi_m : ∀ v : ℝ, Measurable fun q : Ω × (K → ℝ) =>
       Real.log (∫ p : E × ℝ, Real.exp (u (S v q.2 p)) ∂((G₀ q.1).prod (gaussianReal 0 1))) :=
     fun v => by

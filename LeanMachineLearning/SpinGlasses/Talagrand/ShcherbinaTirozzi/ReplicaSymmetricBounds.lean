@@ -73,7 +73,6 @@ theorem sub_le_sqrt_div_two_mul_inv {V W : ℝ → ℝ} {D B α q s r rBar : ℝ
     exact ((hVd (Real.sqrt q * z)).comp z h1).congr_deriv (mul_comm _ _)
   have hUb : ∀ z, ‖U z‖ ≤ D := fun z => (Real.norm_eq_abs _).trans_le (hVD _)
   have hUL : MemLp U 2 γ := MemLp.of_bound hUm.aestronglyMeasurable D (ae_of_all _ hUb)
-  have hUi : Integrable U γ := hUL.integrable one_le_two
   have hL2 : MemLp (id : ℝ → ℝ) 2 γ := memLp_id_gaussianReal' 2 (by simp)
   have hzU : Integrable (fun z => z * U z) γ := hL2.integrable_mul hUL
   have hWi : Integrable (fun z => W (Real.sqrt q * z)) γ :=
@@ -265,7 +264,6 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
     Real.exp (u (y + Real.sqrt (ρ - q) * ξ)) ∂(gaussianReal 0 1)) / Z y
   replace hr : r = α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1) := hr
   replace hrBar : rBar = α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1) := hrBar
-  have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hαα₁ : α ≤ α₁ := hα.trans (le_max_left _ _)
   -- `r̄ ≤ r`, so the denominator is at least `2 κ`; the equations then give `0 ≤ q < ρ`
   have hrr : rBar ≤ r := by
@@ -323,7 +321,6 @@ theorem exists_bound_of_shcherbinaTirozzi_replicaSymmetric_equations (κ₀ κ�
     have hdiff := sub_le_sqrt_div_two_mul_inv hV0 hVD hWm hWB hVd hα0 hq hs0 hrV hrW hrq
     have h1 : Real.sqrt (α / 2) * s⁻¹ ≤ Real.sqrt (α₁ / 2) * s⁻¹ :=
       mul_le_mul_of_nonneg_right (Real.sqrt_le_sqrt (by linarith)) (inv_nonneg.2 hs0.le)
-    have h2 : s⁻¹ = 2 * κ + (r - rBar) := by rw [hs_inv, hd]; ring
     rw [hC₁, le_div_iff₀ (sub_pos.2 hsq2), mul_sub, mul_one, mul_comm s⁻¹]
     linarith
   -- second bound: `q`

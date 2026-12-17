@@ -144,7 +144,7 @@ theorem sum_spin_sq_sub_n_exp_eq (n : ℕ) (Y : ℝ) :
   have h1 (ε : Fin n → ℤˣ) : (∑ l, ((ε l : ℤ) : ℝ)) ^ 2 - (n : ℝ) =
       ∑ l, ∑ l', if l = l' then (0 : ℝ) else ((ε l : ℤ) : ℝ) * ((ε l' : ℤ) : ℝ) := by
     have hsum : ∑ l, ((ε l : ℤ) : ℝ) ^ 2 = (n : ℝ) := by
-      simp [units_cast_sq]
+      simp [Int.units_cast_sq]
     have := sum_const_coupling (n := n) 1 (fun l => ((ε l : ℤ) : ℝ))
     simp only [one_mul] at this
     rw [← hsum, ← this]

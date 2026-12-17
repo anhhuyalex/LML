@@ -87,7 +87,7 @@ theorem sk_eta_full_overlap_shift_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 
         (∏ j ∈ I, B j σ) = ∏ j ∈ J, (σ j (Fin.last N) : ℝ) := by
       apply hprod (fun j => (σ j (Fin.last N) : ℝ))
       intro j
-      simpa only [pow_two] using units_cast_sq (σ j (Fin.last N))
+      simpa only [pow_two] using Int.units_cast_sq (σ j (Fin.last N))
     have hc : ((Finset.univ : Finset (Fin s)).biUnion
         (fun v => {(pairMap v).1, (pairMap v).2}) ∩ J).card ≤ 2 * I.card :=
       (Finset.card_le_card Finset.inter_subset_right).trans hJ

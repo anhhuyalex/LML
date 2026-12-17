@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingSmartPath
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaSecondMoment
@@ -30,6 +31,9 @@ $$f^-(\sigma^1, \sigma^2) =
 * `SpinGlasses.integral_empirical_variance_split_le`: Eq. (2.86), using constraint exchangeability
   and splitting off the last constraint to bound `ν_s(f²)` by
   `ν_s((α u'(S_M^1) u'(S_M^2) - r) f^-) + α D⁴ / (N + 1)`.
+* `SpinGlasses.exists_abs_integral_last_constraint_mul_le`: in the average with an observable of the
+  first `M` constraints, `u'(S_M^{r₁}) u'(S_M^{r₂})` can be replaced by `r̂(q)`. This is used here
+  and for the higher moments (Theorem 2.5.2).
 * `SpinGlasses.integral_interpolating_deriv_empirical_variance_le`: Lemma 2.4.3 (Eq. (2.85)),
   uniform `O(1 / (N + 1))` bound on `ν_s(f²)` for `s ∈ [0, 1]` when `(q, r)` solves (2.68) and
   `α * K(D) ≤ 1`.
@@ -119,10 +123,6 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
       (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
         ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => E_s s p.1 p.2 :=
     measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
-  have hν_prob (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-      IsProbabilityMeasure (ν_s ω) :=
-    isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable hu.le s q r ω
-  have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   let d_pair (a b : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
     |(((N : ℝ) + 1)⁻¹ * ∑ i, ((a.1 i : ℤ) : ℝ) * ((b.1 i : ℤ) : ℝ)) - q|
   have hd_pair_b (a b : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : d_pair a b ≤ 2 :=
@@ -299,9 +299,6 @@ private lemma integral_empirical_variance_sq_eq_last_row
       (k : Fin (M + 1)) :
       Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ) => S_fn ω x k :=
     measurable_interpField_slice (L := N + 1) (M := M + 1) s q ω k
-  have hEm_slice (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-      Measurable (E_s ω) :=
-    measurable_interpEnergy_slice (L := N + 1) (M := M + 1) hu s q r ω
   have hν_prob (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
       IsProbabilityMeasure (ν_s ω) :=
     isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu hB s q r ω
@@ -497,15 +494,11 @@ theorem integral_empirical_variance_split_le
   intro α P_g P_z P_z' P μ_s S_fn E_s ν_s f fMinus
   have hP_prob : IsProbabilityMeasure P := by dsimp only [P, P_g, P_z, P_z']; infer_instance
   have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  have hS_joint (k : Fin (M + 1)) := measurable_interpField_joint (L := N + 1) (M := M + 1) s q k
   have hEm_joint := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu s q r
   have hS_slice (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
       (k : Fin (M + 1)) :
       Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ) => S_fn ω x k :=
     measurable_interpField_slice (L := N + 1) (M := M + 1) s q ω k
-  have hEm_slice (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-      Measurable (E_s ω) :=
-    measurable_interpEnergy_slice (L := N + 1) (M := M + 1) hu s q r ω
   have hν_prob (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
       IsProbabilityMeasure (ν_s ω) :=
     isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu hB s q r ω
@@ -738,6 +731,36 @@ private lemma measurePreserving_interpVarDisorder_lastSplit (N M : ℕ) :
   rcases idx with (i | _) | _ <;>
     simp [Equiv.sumPiEquivProdPi_symm_apply, MeasurableEquiv.sumPiEquivProdPi, Fin.init_def]
 
+/-- The field of the last constraint in the coordinates of the last-constraint split: the new row
+and the new Gaussian coordinate form one vector, and the spins enter through `cavityCoef N 1`. -/
+private lemma last_constraint_field_split_eq {N M : ℕ} (s q : ℝ)
+    (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
+    (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
+    Sum.elim (Real.sqrt s • cavityCoef N 1 (Fin.init x.1, x.1 (Fin.last N)))
+        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ
+        Sum.elim (Sum.elim (Fin.init (ω.1.1 (Fin.last M)))
+          (fun _ : Unit => ω.1.1 (Fin.last M) (Fin.last N)))
+          (fun _ : Unit => ω.1.2 (Fin.last M)) +
+      Real.sqrt (1 - s) * Real.sqrt (1 - q) * x.2 (Fin.last M) =
+      Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 (Fin.last M) i * ((x.1 i : ℤ) : ℝ)) +
+        Real.sqrt (1 - s) *
+          (Real.sqrt q * ω.1.2 (Fin.last M) + Real.sqrt (1 - q) * x.2 (Fin.last M)) := by
+  dsimp only [cavityCoef]
+  rw [sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul, sumElim_dotProduct_sumElim]
+  simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
+  have h_sqrt1 : Real.sqrt (1 / ((N : ℝ) + 1)) = (Real.sqrt (N + 1 : ℕ))⁻¹ := by
+    rw [one_div, Real.sqrt_inv]
+    push_cast; rfl
+  have hsum : (∑ i : Fin N, (Real.sqrt (N + 1 : ℕ))⁻¹ * ((x.1 i.castSucc : ℤ) : ℝ) *
+      ω.1.1 (Fin.last M) i.castSucc) = (Real.sqrt (N + 1 : ℕ))⁻¹ *
+        ∑ i : Fin N, ω.1.1 (Fin.last M) i.castSucc * ((x.1 i.castSucc : ℤ) : ℝ) := by
+    rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun _ _ => by ring
+  rw [h_sqrt1, Fin.sum_univ_castSucc]
+  simp only [Fin.init_def]
+  rw [hsum]
+  ring
+
 /-- Transport a replica average on `((μ₀ p.1).prod γ₂).tilted (fun y => u (X_fn p.2 y))` at
 smart-path `t = 1` (where coordinate `0` of `y.2 : Fin 2 → ℝ` has coefficient `0`) to the full
 `(M + 1)`-constraint `s`-interpolating Gibbs measure `ν_s ω`. -/
@@ -845,47 +868,7 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
     have h3 := (measurePreserving_prodAssoc (μ₀ ω₀) γ γ).symm
     convert h3.comp (h2.comp h1) using 1
     ext y : 1; rfl
-  have hE₀_m : Measurable fun p :
-      (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-        ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => E₀ p.1 p.2 := by
-    refine (Finset.measurable_sum _ fun k _ => hu.comp ?_).add ?_
-    · have hg_sum : Measurable fun p :
-          (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) =>
-          ∑ i : Fin (N + 1), p.1.1.1 k i * ((p.2.1 i : ℤ) : ℝ) := by
-        refine Finset.measurable_sum _ fun i _ => ?_
-        have hgi : Measurable fun p :
-            (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-              ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => p.1.1.1 k i :=
-          (measurable_pi_apply i).comp ((measurable_pi_apply k).comp
-            (measurable_fst.comp (measurable_fst.comp measurable_fst)))
-        have hσi : Measurable fun p :
-            (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-              ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => ((p.2.1 i : ℤ) : ℝ) :=
-          measurable_units_cast.comp ((measurable_pi_apply i).comp
-            (measurable_fst.comp measurable_snd))
-        exact hgi.mul hσi
-      have hzk : Measurable fun p :
-          (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => p.1.1.2 k :=
-        (measurable_pi_apply k).comp (measurable_snd.comp (measurable_fst.comp measurable_fst))
-      have hξk : Measurable fun p :
-          (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => p.2.2 k :=
-        (measurable_pi_apply k).comp (measurable_snd.comp measurable_snd)
-      exact ((hg_sum.const_mul _).const_mul _).add
-        (((hzk.const_mul _).add (hξk.const_mul _)).const_mul _)
-    · refine Finset.measurable_sum _ fun i _ => ?_
-      have hσi : Measurable fun p :
-          (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => ((p.2.1 i : ℤ) : ℝ) :=
-        measurable_units_cast.comp ((measurable_pi_apply i).comp
-          (measurable_fst.comp measurable_snd))
-      have hz'i : Measurable fun p :
-          (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) => p.1.2 i :=
-        (measurable_pi_apply i).comp (measurable_snd.comp measurable_fst)
-      exact ((hσi.mul_const _).mul hz'i).mul_const _
+  have hE₀_m := measurable_interpEnergy_joint (L := N + 1) (M := M) hu s q r
   have hE₀_i (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
       Integrable (fun x₀ => Real.exp (E₀ ω₀ x₀)) μ_base := by
     have hm : Measurable (E₀ ω₀) := by
@@ -902,21 +885,13 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
         E₀ ω₀ x₀ ≤ M * B + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω₀.2 i * Real.sqrt r| := by
       refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
         (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-      rw [abs_mul, abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+      rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
     exact integrable_exp_of_ae_le hm.aemeasurable (ae_of_all _ hbd_0)
   have hcoef_m (idx : (Fin N ⊕ Unit) ⊕ Unit) :
       Measurable fun τ : Fin (N + 1) → ℤˣ =>
         (Sum.elim (Real.sqrt s • cavityCoef N 1 (Fin.init τ, τ (Fin.last N)))
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx := by
-    rcases idx with (i | _) | _
-    · dsimp only [cavityCoef, Sum.elim_inl, Pi.smul_apply, smul_eq_mul, Fin.init_def]
-      exact measurable_const.mul
-        (measurable_const.mul (measurable_units_cast.comp (measurable_pi_apply i.castSucc)))
-    · dsimp only [cavityCoef, Sum.elim_inl, Sum.elim_inr, Pi.smul_apply, smul_eq_mul]
-      exact measurable_const.mul
-        (measurable_const.mul (measurable_units_cast.comp (measurable_pi_apply (Fin.last N))))
-    · dsimp only [Sum.elim_inr]
-      exact measurable_const
+          (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx :=
+    measurable_of_finite _
   have hinner_p (p : (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
       (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) :
       ∫ a : R → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ),
@@ -971,17 +946,10 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
           (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
         (((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
         Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp q_p.2.1))
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ q_p.1.2 := by
-      simp only [dotProduct]
-      refine Finset.measurable_sum _ fun idx _ => ?_
-      have ha : Measurable fun q_p :
-          ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-          (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp q_p.2.1))
-            (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx :=
-        (hcoef_m idx).comp (measurable_fst.comp (measurable_fst.comp measurable_snd))
-      exact ha.mul ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_fst))
+          (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ q_p.1.2 :=
+      ((measurable_pi_iff.2 hcoef_m).comp
+        (measurable_fst.comp (measurable_fst.comp measurable_snd))).dotProduct
+          (measurable_snd.comp measurable_fst)
     have hd2 : Measurable fun q_p :
         ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
           (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
@@ -1009,23 +977,7 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
         Real.sqrt (1 - s) *
           (Real.sqrt q * ω.1.2 (Fin.last M) + Real.sqrt (1 - q) * x.2 (Fin.last M)) := by
     rw [interpStateLastSplit_apply]
-    dsimp only [X₁, splitΩ, π_sp, cavityCoef]
-    rw [sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul, sumElim_dotProduct_sumElim]
-    simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
-    have h_sqrt1 : Real.sqrt (1 / ((N : ℝ) + 1)) = (Real.sqrt (N + 1 : ℕ))⁻¹ := by
-      rw [one_div, Real.sqrt_inv]
-      push_cast; rfl
-    rw [h_sqrt1, Fin.sum_univ_castSucc]
-    simp only [Fin.init_def]
-    have hsum_i :
-        (∑ i : Fin N, (Real.sqrt (N + 1 : ℕ))⁻¹ * ((x.1 i.castSucc : ℤ) : ℝ) *
-          ω.1.1 (Fin.last M) i.castSucc) =
-        (Real.sqrt (N + 1 : ℕ))⁻¹ *
-          ∑ i : Fin N, ω.1.1 (Fin.last M) i.castSucc * ((x.1 i.castSucc : ℤ) : ℝ) := by
-      rw [Finset.mul_sum]
-      exact Finset.sum_congr rfl fun _ _ => by ring
-    rw [hsum_i]
-    ring
+    exact last_constraint_field_split_eq s q ω x
   have htilted_st :
       (μ_s.tilted (E_s ω)).map (interpStateLastSplit (N + 1) M) =
       ((μ₀ (splitΩ ω).1).prod γ).tilted (V₁ (splitΩ ω)) := by
@@ -1048,165 +1000,205 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
   exact integral_pi_map_equiv (μ_s.tilted (E_s ω)) (interpStateLastSplit (N + 1) M)
     (H (splitΩ ω))
 
-/-- Measurability of the lifted old-row observables (`f₀ * u'(X₁ 0) * u'(X₁ 1)`, `f₀`, and
-`d_spin²`) in the `(M + 1)`-to-`M` last-constraint split of Lemma 2.4.3. -/
-private lemma measurable_empirical_variance_last_split_observables
-    {N M : ℕ} {u : ℝ → ℝ} (s q r : ℝ) :
-    let π_sp (x₀ : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : PerceptronSpin N :=
-      (Fin.init x₀.1, x₀.1 (Fin.last N))
-    let f₀ (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-        (a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-      (((N : ℝ) + 1)⁻¹ *
-        ∑ k : Fin M,
-          deriv u (Real.sqrt s *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω₀.1.1 k i * (((a 0).1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω₀.1.2 k + Real.sqrt (1 - q) * (a 0).2 k)) *
-          deriv u (Real.sqrt s *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω₀.1.1 k i * (((a 1).1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - s) * (Real.sqrt q * ω₀.1.2 k + Real.sqrt (1 - q) * (a 1).2 k))) - r
-    let X₁ (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ)
-        (z : ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
-      Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp z.1))
-        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
-        Real.sqrt (1 - s) * Real.sqrt (1 - q) * z.2
-    let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-      |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-        ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-    (Measurable fun q_p :
-        ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-          (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-      f₀ q_p.1.1 (fun l => (q_p.2 l).1)) ∧
-    (Measurable fun q_p :
-        ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-          (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-      f₀ q_p.1.1 (fun l => (q_p.2 l).1) *
-        (deriv u (X₁ q_p.1.2 (q_p.2 0)) * deriv u (X₁ q_p.1.2 (q_p.2 1)))) ∧
-    (Measurable fun q_p :
-        ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-          (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-      (d_spin (π_sp (q_p.2 0).1) (π_sp (q_p.2 1).1)) ^ 2) := by
-  intro π_sp f₀ X₁ d_spin
-  have hcoef_idx (idx : (Fin N ⊕ Unit) ⊕ Unit) :
-      Measurable fun τ : Fin (N + 1) → ℤˣ =>
-        (Sum.elim (Real.sqrt s • cavityCoef N 1 (Fin.init τ, τ (Fin.last N)))
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q)) idx := by
-    rcases idx with (i | _) | _
-    · dsimp only [cavityCoef, Sum.elim_inl, Pi.smul_apply, smul_eq_mul, Fin.init_def]
-      exact measurable_const.mul
-        (measurable_const.mul (measurable_units_cast.comp (measurable_pi_apply i.castSucc)))
-    · dsimp only [cavityCoef, Sum.elim_inl, Sum.elim_inr, Pi.smul_apply, smul_eq_mul]
-      exact measurable_const.mul
-        (measurable_const.mul (measurable_units_cast.comp (measurable_pi_apply (Fin.last N))))
-    · exact measurable_const
-  have hf₀_lift_m : Measurable fun q_p :
-      ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-      (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-      f₀ q_p.1.1 (fun l => (q_p.2 l).1) := by
-    have hl (l : Fin 2) (k : Fin M) : Measurable fun q_p :
-        ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-          (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-        Real.sqrt s *
-            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, q_p.1.1.1.1 k i * ((((q_p.2 l).1.1 i : ℤ) : ℝ))) +
-          Real.sqrt (1 - s) *
-            (Real.sqrt q * q_p.1.1.1.2 k + Real.sqrt (1 - q) * (q_p.2 l).1.2 k) := by
-      have hg_sum : Measurable fun q_p :
-          ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-          ∑ i : Fin (N + 1), q_p.1.1.1.1 k i * ((((q_p.2 l).1.1 i : ℤ) : ℝ)) := by
-        refine Finset.measurable_sum _ fun i _ => ?_
-        have hgi : Measurable fun q_p :
-            ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-              (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-            (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) => q_p.1.1.1.1 k i :=
-          (measurable_pi_apply i).comp ((measurable_pi_apply k).comp
-            (measurable_fst.comp (measurable_fst.comp (measurable_fst.comp measurable_fst))))
-        have hσi : Measurable fun q_p :
-            ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-              (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-            (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) => (((q_p.2 l).1.1 i : ℤ) : ℝ) :=
-          measurable_units_cast.comp ((measurable_pi_apply i).comp
-            (measurable_fst.comp
-              (measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd))))
-        exact hgi.mul hσi
-      have hzk : Measurable fun q_p :
-          ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) => q_p.1.1.1.2 k :=
-        (measurable_pi_apply k).comp
-          (measurable_snd.comp (measurable_fst.comp (measurable_fst.comp measurable_fst)))
-      have hξk : Measurable fun q_p :
-          ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-            (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-          (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) => (q_p.2 l).1.2 k :=
-        (measurable_pi_apply k).comp
-          (measurable_snd.comp (measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd)))
-      exact ((hg_sum.const_mul _).const_mul _).add
-        (((hzk.const_mul _).add (hξk.const_mul _)).const_mul _)
-    refine ((Finset.measurable_sum _ fun k _ => ?_).const_mul _).sub_const r
-    exact ((measurable_deriv u).comp (hl 0 k)).mul ((measurable_deriv u).comp (hl 1 k))
-  have hzl (l : Fin 2) : Measurable fun q_p :
-      ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-      (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) => deriv u (X₁ q_p.1.2 (q_p.2 l)) := by
-    have hd1 : Measurable fun q_p :
-        ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-          (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-        Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp (q_p.2 l).1))
-          (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ q_p.1.2 := by
-      simp only [dotProduct]
-      refine Finset.measurable_sum _ fun idx _ => ?_
-      exact ((hcoef_idx idx).comp (measurable_fst.comp
-          (measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd)))).mul
-        ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_fst))
-    have hd2 : Measurable fun q_p :
-        ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-          (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-        (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-        Real.sqrt (1 - s) * Real.sqrt (1 - q) * (q_p.2 l).2 :=
-      measurable_const.mul (measurable_snd.comp ((measurable_pi_apply l).comp measurable_snd))
-    exact (measurable_deriv u).comp (hd1.add hd2)
-  have hHov_m : Measurable fun q_p :
-      ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-      (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
-      (d_spin (π_sp (q_p.2 0).1) (π_sp (q_p.2 1).1)) ^ 2 := by
-    have hsum_sp : Measurable fun z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ =>
-        ((∑ i : Fin N,
-            ((((z 0).1.1 i.castSucc : ℤ) : ℝ) * (((z 1).1.1 i.castSucc : ℤ) : ℝ))) +
-          ((((z 0).1.1 (Fin.last N) : ℤ) : ℝ) * (((z 1).1.1 (Fin.last N) : ℤ) : ℝ))) /
-          (N + 1) - q := by
-      have hs1 : Measurable fun z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ =>
-          ∑ i : Fin N, ((((z 0).1.1 i.castSucc : ℤ) : ℝ) * (((z 1).1.1 i.castSucc : ℤ) : ℝ)) :=
-        Finset.measurable_sum _ fun i _ =>
-          (measurable_units_cast.comp ((measurable_pi_apply i.castSucc).comp
-            (measurable_fst.comp (measurable_fst.comp (measurable_pi_apply 0))))).mul
-          (measurable_units_cast.comp ((measurable_pi_apply i.castSucc).comp
-            (measurable_fst.comp (measurable_fst.comp (measurable_pi_apply 1)))))
-      have hs2 : Measurable fun z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ =>
-          ((((z 0).1.1 (Fin.last N) : ℤ) : ℝ) * (((z 1).1.1 (Fin.last N) : ℤ) : ℝ)) :=
-        (measurable_units_cast.comp ((measurable_pi_apply (Fin.last N)).comp
-          (measurable_fst.comp (measurable_fst.comp (measurable_pi_apply 0))))).mul
-        (measurable_units_cast.comp ((measurable_pi_apply (Fin.last N)).comp
-          (measurable_fst.comp (measurable_fst.comp (measurable_pi_apply 1)))))
-      exact ((hs1.add hs2).div_const _).sub_const q
-    have hsq_z : Measurable fun z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ =>
-        (d_spin (π_sp (z 0).1) (π_sp (z 1).1)) ^ 2 := by
-      simpa only [d_spin, π_sp, Fin.init_def, Real.norm_eq_abs] using hsum_sp.norm.pow_const 2
-    exact hsq_z.comp measurable_snd
-  exact ⟨hf₀_lift_m, hf₀_lift_m.mul ((hzl 0).mul (hzl 1)), hHov_m⟩
+/-- **The last constraint is almost independent of the others.** Let `f` be a bounded measurable
+observable of any finite number of replicas that depends only on the first `M` constraints (their
+disorder and the auxiliary coordinates) and on the spins. Under the interpolating Gibbs measure
+with `M + 1` constraints, the product `u'(S_M^{r₁}) u'(S_M^{r₂})` of the last constraint can be
+replaced by `r̂(q)`. For Hölder conjugate exponents `p₁, p₂` the error is at most
+`K (ν_s(|f|^{p₁})^{1/p₁} ν_s(|R_{1,2} - q|^{p₂})^{1/p₂} + ν_s(|f|) / (N + 1))`.
 
-/-- **Old-row cavity-in-`M` cross-term estimate in Lemma 2.4.3.** Transporting the `L²`
-cavity-in-`M` bound `abs_integral_interp_deriv_mul_sub_rhat_le_l2` at `t = 1` from the
-`M`-constraint split coordinates to the `(M + 1)` interpolating Gibbs state `ν_s` and absorbing
-`α * K_cav ≤ 1` via AM-GM bounds `ν_s((α U_M - r) f⁻)` by
-`(1 / 2) Q_ov + (1 / 2) V_minus + 2 α |D|² / (N + 1)`. -/
+This is `abs_integral_interp_deriv_mul_sub_rhat_le_holder` at `t = 1`, where the cavity measure is
+the interpolating measure itself (`integral_pi_interpVar_last_split_eq`). -/
+theorem exists_abs_integral_last_constraint_mul_le.{uR} (R : Type uR) [Fintype R] (D : ℝ) :
+    ∃ K : ℝ, 0 ≤ K ∧
+      ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
+        ∀ {u : ℝ → ℝ}, (∀ j < 3, Differentiable ℝ (iteratedDeriv j u)) →
+        (∀ j ≤ 3, ∀ x, |iteratedDeriv j u x| ≤ D) →
+        ∀ {r₁ r₂ : R}, r₁ ≠ r₂ →
+        ∀ {f₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ) →
+          (R → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) → ℝ}, Measurable (Function.uncurry f₀) →
+        ∀ {C : ℝ}, (∀ ω a, |f₀ ω a| ≤ C) → ∀ {p₁ p₂ : ℝ}, p₁.HolderConjugate p₂ →
+        let γ : Measure ℝ := gaussianReal 0 1
+        let P₁ := ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => γ).prod
+          (Measure.pi fun _ : Fin (M + 1) => γ)).prod (Measure.pi fun _ : Fin (N + 1) => γ)
+        let μ_s := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
+          (Measure.pi fun _ : Fin (M + 1) => γ)
+        let S_fn (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
+            (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) (k : Fin (M + 1)) : ℝ :=
+          Real.sqrt s * ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
+            Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k)
+        let E_s (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
+            (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
+          (∑ k : Fin (M + 1), u (S_fn ω x k)) +
+            ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω.2 i * Real.sqrt r
+        let f (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
+            (σ : R → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
+          f₀ ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2) fun l => ((σ l).1, Fin.init (σ l).2)
+        |∫ ω, ∫ σ, (deriv u (S_fn ω (σ r₁) (Fin.last M)) * deriv u (S_fn ω (σ r₂) (Fin.last M)) -
+              perceptronRhat u q) * f ω σ
+            ∂(Measure.pi fun _ : R => μ_s.tilted (E_s ω)) ∂P₁| ≤
+          K * ((∫ ω, ∫ σ, |f ω σ| ^ p₁
+                ∂(Measure.pi fun _ : R => μ_s.tilted (E_s ω)) ∂P₁) ^ (1 / p₁) *
+              (∫ ω, ∫ σ, |((N : ℝ) + 1)⁻¹ *
+                  ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ) - q| ^ p₂
+                ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω)) ∂P₁) ^ (1 / p₂) +
+            1 / ((N : ℝ) + 1) *
+              ∫ ω, ∫ σ, |f ω σ| ∂(Measure.pi fun _ : R => μ_s.tilted (E_s ω)) ∂P₁) := by
+  obtain ⟨K, hK0, hK⟩ := abs_integral_interp_deriv_mul_sub_rhat_le_holder R D
+  refine ⟨K, hK0, ?_⟩
+  intro N M s q r hs hq u hd hb r₁ r₂ hr f₀ hf₀ C hf₀C p₁ p₂ hp γ P₁ μ_s S_fn E_s f
+  obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
+  have hu' : Measurable (deriv u) := measurable_deriv u
+  let P₀ := ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ).prod
+    (Measure.pi fun _ : Fin M => γ)).prod (Measure.pi fun _ : Fin (N + 1) => γ)
+  let μ_base := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod (Measure.pi fun _ : Fin M => γ)
+  let E₀ (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
+      (x₀ : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
+    (∑ k : Fin M, u (Real.sqrt s *
+        ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω₀.1.1 k i * ((x₀.1 i : ℤ) : ℝ)) +
+      Real.sqrt (1 - s) * (Real.sqrt q * ω₀.1.2 k + Real.sqrt (1 - q) * x₀.2 k))) +
+    ∑ i : Fin (N + 1), ((x₀.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω₀.2 i * Real.sqrt r
+  let π_sp (x₀ : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : PerceptronSpin N :=
+    (Fin.init x₀.1, x₀.1 (Fin.last N))
+  have hπ_m : Measurable π_sp := (measurable_of_finite fun τ : Fin (N + 1) → ℤˣ =>
+    ((Fin.init τ, τ (Fin.last N)) : PerceptronSpin N)).comp measurable_fst
+  have hcav := hK N P₀ μ_base (measurable_interpEnergy_joint (L := N + 1) (M := M)
+      hu.measurable s q r) (fun ω₀ => integrable_exp_of_ae_le
+        (measurable_interpEnergy_slice (L := N + 1) (M := M) hu.measurable s q r ω₀).aemeasurable
+        (ae_of_all _ (interpEnergy_le hu.le s q r ω₀)))
+    π_sp hπ_m hr hs ⟨zero_le_one, le_rfl⟩ hq hd hb hf₀ hf₀C hp
+  -- The field of the last constraint in split coordinates, and the transport of averages.
+  let X₁ (w : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ) (z : ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
+    Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp z.1))
+      (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w + Real.sqrt (1 - s) * Real.sqrt (1 - q) * z.2
+  have hX (w : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ)
+      (y : ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ)) :
+      Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp y.1))
+        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w +
+      ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
+        Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ y.2 = X₁ w (y.1, y.2 1) := by
+    simp [X₁, dotProduct, Fin.sum_univ_two]
+  have hf_m : Measurable fun p :
+      ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
+        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) × (R → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
+      f₀ p.1.1 fun l => (p.2 l).1 :=
+    hf₀.comp ((measurable_fst.comp measurable_fst).prodMk (measurable_pi_iff.2 fun l =>
+      measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd)))
+  have hX_m (l : R) : Measurable fun p :
+      ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
+        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) × (R → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
+      deriv u (X₁ p.1.2 (p.2 l)) := by
+    have hl : Measurable fun p :
+        ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
+          (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) × (R → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) =>
+        p.2 l := (measurable_pi_apply l).comp measurable_snd
+    exact hu'.comp ((((measurable_of_finite fun τ : Fin (N + 1) → ℤˣ =>
+      (Sum.elim (Real.sqrt s • cavityCoef N 1 (Fin.init τ, τ (Fin.last N)))
+        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) : (Fin N ⊕ Unit) ⊕ Unit → ℝ)).comp
+        (measurable_fst.comp (measurable_fst.comp hl))).dotProduct
+          (measurable_snd.comp measurable_fst)).add ((measurable_snd.comp hl).const_mul _))
+  have hf_abs := hf_m.norm
+  simp only [Real.norm_eq_abs] at hf_abs
+  have hfield (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
+      (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
+      X₁ (Sum.elim (Sum.elim (Fin.init (ω.1.1 (Fin.last M)))
+          (fun _ : Unit => ω.1.1 (Fin.last M) (Fin.last N))) (fun _ : Unit => ω.1.2 (Fin.last M)))
+        ((x.1, Fin.init x.2), x.2 (Fin.last M)) = S_fn ω x (Fin.last M) :=
+    last_constraint_field_split_eq s q ω x
+  have hw := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := R) hu.measurable hu.le
+    s q r (H := fun p z => f₀ p.1 (fun l => (z l).1) *
+      (deriv u (X₁ p.2 (z r₁)) * deriv u (X₁ p.2 (z r₂)))) (hf_m.mul ((hX_m r₁).mul (hX_m r₂)))
+  have hf1 := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := R) hu.measurable hu.le
+    s q r (H := fun p z => f₀ p.1 fun l => (z l).1) hf_m
+  have hfa := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := R) hu.measurable hu.le
+    s q r (H := fun p z => |f₀ p.1 fun l => (z l).1|) hf_abs
+  have hfp := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := R) hu.measurable hu.le
+    s q r (H := fun p z => |f₀ p.1 fun l => (z l).1| ^ p₁) (hf_abs.pow_const p₁)
+  have hov := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := Fin 2) hu.measurable
+    hu.le s q r (H := fun _ z => |((∑ i : Fin N, (((π_sp (z 0).1).1 i : ℤ) : ℝ) *
+      (((π_sp (z 1).1).1 i : ℤ) : ℝ)) + (((π_sp (z 0).1).2 : ℤ) : ℝ) *
+        (((π_sp (z 1).1).2 : ℤ) : ℝ)) / (N + 1) - q| ^ p₂)
+    (((measurable_of_finite fun τ : Fin 2 → Fin (N + 1) → ℤˣ =>
+      |((∑ i : Fin N, (((Fin.init (τ 0) : Fin N → ℤˣ) i : ℤ) : ℝ) *
+        (((Fin.init (τ 1) : Fin N → ℤˣ) i : ℤ) : ℝ)) + ((τ 0 (Fin.last N) : ℤ) : ℝ) *
+          ((τ 1 (Fin.last N) : ℤ) : ℝ)) / (N + 1) - q| ^ p₂).comp
+      (measurable_pi_iff.2 fun l => measurable_fst.comp (measurable_fst.comp
+        (measurable_pi_apply l)))).comp measurable_snd)
+  simp only [interpStateLastSplit_apply, hfield, ← hX] at hw
+  simp only [interpStateLastSplit_apply] at hf1 hfa hfp hov
+  have hov' := hov.trans (integral_congr_ae (ae_of_all _ fun ω => integral_congr_ae
+    (ae_of_all _ fun σ => show _ = |((N : ℝ) + 1)⁻¹ *
+        ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ) - q| ^ p₂ by
+      rw [Fin.sum_univ_castSucc, ← div_eq_inv_mul]; rfl)))
+  have key {A A' B B' V V' F F' I I' c : ℝ} (h1 : A = A') (h2 : B = B') (h3 : I = I')
+      (h4 : F = F') (h5 : V = V')
+      (h : |A - c * B| ≤ K * (F ^ (1 / p₁) * V ^ (1 / p₂) + 1 / ((N : ℝ) + 1) * I)) :
+      |A' - c * B'| ≤ K * (F' ^ (1 / p₁) * V' ^ (1 / p₂) + 1 / ((N : ℝ) + 1) * I') := by
+    rwa [← h1, ← h2, ← h3, ← h4, ← h5]
+  refine (congrArg abs ?_).trans_le (key hw hf1 hfa hfp hov' hcav)
+  -- Both sides are the same average, split into two terms.
+  have hE := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r
+  have hinit : Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ) =>
+      (x.1, (Fin.init x.2 : Fin M → ℝ)) :=
+    measurable_fst.prodMk (measurable_pi_iff.2 fun k =>
+      (measurable_pi_apply k.castSucc).comp measurable_snd)
+  have hfm : Measurable (Function.uncurry f) := by
+    refine hf₀.comp (Measurable.prodMk (Measurable.prodMk (Measurable.prodMk ?_ ?_) ?_)
+      (measurable_pi_iff.2 fun l => hinit.comp ((measurable_pi_apply l).comp measurable_snd)))
+    · exact measurable_pi_iff.2 fun k => (measurable_pi_apply k.castSucc).comp
+        (measurable_fst.comp (measurable_fst.comp measurable_fst))
+    · exact measurable_pi_iff.2 fun k => (measurable_pi_apply k.castSucc).comp
+        (measurable_snd.comp (measurable_fst.comp measurable_fst))
+    · exact measurable_snd.comp measurable_fst
+  have hSm (l : R) := hu'.comp
+    (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q (Fin.last M) l)
+  have hUm : Measurable fun p : (((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) ×
+      (Fin (N + 1) → ℝ)) × (R → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
+      f p.1 p.2 * (deriv u (S_fn p.1 (p.2 r₁) (Fin.last M)) *
+        deriv u (S_fn p.1 (p.2 r₂) (Fin.last M))) := hfm.mul ((hSm r₁).mul (hSm r₂))
+  have hUb (ω) (σ : R → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
+      |f ω σ * (deriv u (S_fn ω (σ r₁) (Fin.last M)) *
+        deriv u (S_fn ω (σ r₂) (Fin.last M)))| ≤ C * (|D| * |D|) := by
+    rw [abs_mul, abs_mul]
+    exact mul_le_mul (hf₀C _ _) (mul_le_mul (hu.abs_deriv_le_abs _) (hu.abs_deriv_le_abs _)
+      (abs_nonneg _) (abs_nonneg _)) (by positivity) ((abs_nonneg (f ω σ)).trans (hf₀C _ _))
+  have hprob (ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
+    isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable hu.le s q r ω
+  rw [← integral_const_mul, ← integral_sub
+    (integrable_integral_pi_tilted (μ := μ_s) hE hUm hUb)
+    ((integrable_integral_pi_tilted (μ := μ_s) hE hfm fun _ _ => hf₀C _ _).const_mul _)]
+  refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+  have hsub := integral_sub
+    (integrable_of_measurable_bound (m := Measure.pi fun _ : R => μ_s.tilted (E_s ω))
+      (hUm.comp (measurable_prodMk_left (x := ω))) (hUb ω))
+    ((integrable_of_measurable_bound (m := Measure.pi fun _ : R => μ_s.tilted (E_s ω))
+      (hfm.comp (measurable_prodMk_left (x := ω))) fun _ => hf₀C _ _).const_mul
+        (perceptronRhat u q))
+  rw [integral_const_mul] at hsub
+  refine (integral_congr_ae (ae_of_all _ fun σ => ?_)).trans hsub
+  dsimp only [Function.uncurry, Function.comp_apply]
+  ring
+
+/-- Absorbing the cavity error: if `|X| ≤ K (√V √Q + I / n)` and `α K ≤ 1`, then `α X` is at most
+`(Q + V) / 2 + B / n`, for every bound `B` of `I`. -/
+private lemma mul_le_half_add_half_add_of_abs_le {α K V Q I B X n : ℝ} (hα : 0 ≤ α)
+    (hαK : α * K ≤ 1) (hV : 0 ≤ V) (hQ : 0 ≤ Q) (hI : 0 ≤ I) (hIB : I ≤ B) (hn : 0 < n)
+    (hX : |X| ≤ K * (V ^ (1 / (2 : ℝ)) * Q ^ (1 / (2 : ℝ)) + 1 / n * I)) :
+    α * X ≤ 1 / 2 * Q + 1 / 2 * V + B / n := by
+  have hamgm := Real.geom_mean_le_arith_mean2_weighted (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) hV hQ (by norm_num)
+  calc α * X ≤ α * (K * (V ^ (1 / (2 : ℝ)) * Q ^ (1 / (2 : ℝ)) + 1 / n * I)) :=
+        mul_le_mul_of_nonneg_left ((le_abs_self _).trans hX) hα
+    _ = α * K * (V ^ (1 / (2 : ℝ)) * Q ^ (1 / (2 : ℝ)) + 1 / n * I) := by ring
+    _ ≤ V ^ (1 / (2 : ℝ)) * Q ^ (1 / (2 : ℝ)) + 1 / n * I :=
+        mul_le_of_le_one_left (by positivity) hαK
+    _ ≤ (1 / 2 * V + 1 / 2 * Q) + 1 / n * B := by gcongr
+    _ = 1 / 2 * Q + 1 / 2 * V + B / n := by ring
+
+/-- **Old-row cavity-in-`M` cross-term estimate in Lemma 2.4.3.** The bound
+`exists_abs_integral_last_constraint_mul_le` with `p₁ = p₂ = 2` and `f = f⁻`, the condition
+`α * K_cav ≤ 1` and the inequality between the geometric and the arithmetic mean give
+`ν_s((α U_M - r) f⁻) ≤ (1 / 2) Q_ov + (1 / 2) V_minus + 2 α |D|² / (N + 1)`. -/
 private theorem exists_empirical_variance_cross_term_le (D : ℝ) :
     ∃ K_cav : ℝ, 0 ≤ K_cav ∧
       ∀ (N M : ℕ) {s q r : ℝ}, s ∈ Icc (0 : ℝ) 1 → q ∈ Icc (0 : ℝ) 1 →
@@ -1244,37 +1236,11 @@ private theorem exists_empirical_variance_cross_term_le (D : ℝ) :
           (1 / 2) * (∫ ω, ∫ σ, (R_obs σ - q) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) +
           (1 / 2) * (∫ ω, ∫ σ, (fMinus ω σ) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) +
           2 * α * |D| ^ 2 / ((N : ℝ) + 1) := by
-  obtain ⟨K_cav, hKcav0, h_cav⟩ := abs_integral_interp_deriv_mul_sub_rhat_le_l2 (Fin 2) D
+  obtain ⟨K_cav, hKcav0, h_cav⟩ := exists_abs_integral_last_constraint_mul_le (Fin 2) D
   refine ⟨K_cav, hKcav0, ?_⟩
   intro N M s q r hs hq_mem u hd hb hr hr_abs hα_cav α γ P₁ μ_s S_fn E_s ν_s fMinus R_obs
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
-  have hD_le : ∀ x, u x ≤ |D| := hu.le_abs
   have hD₁ : ∀ x, |deriv u x| ≤ |D| := hu.abs_deriv_le_abs
-  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  let P₀ := ((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => γ).prod
-    (Measure.pi fun _ : Fin M => γ)).prod (Measure.pi fun _ : Fin (N + 1) => γ)
-  let μ_base := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod (Measure.pi fun _ : Fin M => γ)
-  let V_minus : ℝ := ∫ ω, ∫ σ, (fMinus ω σ) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁
-  let Q_ov : ℝ := ∫ ω, ∫ σ, (R_obs σ - q) ^ 2 ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁
-  have hVminus0 : 0 ≤ V_minus := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  have hQov0 : 0 ≤ Q_ov := integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-  let E₀ (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
-      (x₀ : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
-    (∑ k : Fin M, u (Real.sqrt s *
-        ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω₀.1.1 k i * ((x₀.1 i : ℤ) : ℝ)) +
-      Real.sqrt (1 - s) * (Real.sqrt q * ω₀.1.2 k + Real.sqrt (1 - q) * x₀.2 k))) +
-    ∑ i : Fin (N + 1), ((x₀.1 i : ℤ) : ℝ) * Real.sqrt (1 - s) * ω₀.2 i * Real.sqrt r
-  let π_sp (x₀ : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : PerceptronSpin N :=
-    (Fin.init x₀.1, x₀.1 (Fin.last N))
-  have hπ_m : Measurable π_sp :=
-    (measurable_pi_iff.2 fun i => (measurable_pi_apply i.castSucc).comp measurable_fst).prodMk
-      ((measurable_pi_apply (Fin.last N)).comp measurable_fst)
-  have hE₀_m := measurable_interpEnergy_joint (L := N + 1) (M := M) hu.measurable s q r
-  have hE₀_i (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-      Integrable (fun x₀ => Real.exp (E₀ ω₀ x₀)) μ_base :=
-    integrable_exp_of_ae_le
-      (measurable_interpEnergy_slice (L := N + 1) (M := M) hu.measurable s q r ω₀).aemeasurable
-      (ae_of_all _ (interpEnergy_le hD_le s q r ω₀))
   let f₀ (ω₀ : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ))
       (a : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : ℝ :=
     (((N : ℝ) + 1)⁻¹ *
@@ -1309,331 +1275,31 @@ private theorem exists_empirical_variance_cross_term_le (D : ℝ) :
     have h2 : ((M : ℝ) / ((N : ℝ) + 1)) * |D| ^ 2 ≤ α * |D| ^ 2 :=
       mul_le_mul_of_nonneg_right hM_le (sq_nonneg _)
     linarith [h1, hr_abs]
-  have hP₀_prob : IsProbabilityMeasure P₀ := by dsimp only [P₀, γ]; infer_instance
-  have hμb_fin : IsFiniteMeasure μ_base := inferInstance
-  have hμb_ne : NeZero μ_base := inferInstance
-  have hcav_raw := h_cav N P₀ μ_base hE₀_m hE₀_i π_sp hπ_m (by decide : (0 : Fin 2) ≠ 1)
-    hs ⟨zero_le_one, le_rfl⟩ hq_mem hd hb hf₀_m hf₀_b
-  dsimp only at hcav_raw
-  let X₁ (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ)
-      (z : ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
-    Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp z.1))
-      (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
-      Real.sqrt (1 - s) * Real.sqrt (1 - q) * z.2
-  obtain ⟨hf₀_lift_m, hHw_m, hHov_m⟩ :=
-    measurable_empirical_variance_last_split_observables (N := N) (M := M) (u := u) s q r
-  let splitΩ (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-      (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ) :=
-    (((Fin.init ω.1.1, Fin.init ω.1.2), ω.2),
-      Sum.elim (Sum.elim (Fin.init (ω.1.1 (Fin.last M)))
-          (fun _ : Unit => ω.1.1 (Fin.last M) (Fin.last N)))
-        (fun _ : Unit => ω.1.2 (Fin.last M)))
-  have hX₁_split (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
-      (x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-      X₁ (splitΩ ω).2 (interpStateLastSplit (N + 1) M x) = S_fn ω x (Fin.last M) := by
-    rw [interpStateLastSplit_apply]
-    dsimp only [X₁, splitΩ, π_sp, cavityCoef, S_fn]
-    rw [sumElim_dotProduct_sumElim, smul_dotProduct, smul_eq_mul, sumElim_dotProduct_sumElim]
-    simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]
-    have h_sqrt1 : Real.sqrt (1 / ((N : ℝ) + 1)) = (Real.sqrt (N + 1 : ℕ))⁻¹ := by
-      rw [one_div, Real.sqrt_inv]; push_cast; rfl
-    rw [h_sqrt1, Fin.sum_univ_castSucc]
-    simp only [Fin.init_def]
-    have hsum_i :
-        (∑ i : Fin N, (Real.sqrt (N + 1 : ℕ))⁻¹ * ((x.1 i.castSucc : ℤ) : ℝ) *
-          ω.1.1 (Fin.last M) i.castSucc) =
-        (Real.sqrt (N + 1 : ℕ))⁻¹ *
-          ∑ i : Fin N, ω.1.1 (Fin.last M) i.castSucc * ((x.1 i.castSucc : ℤ) : ℝ) := by
-      rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun _ _ => by ring
-    rw [hsum_i]; ring
-  have hf₀_split (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
-      (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-      f₀ (splitΩ ω).1 (fun l => (interpStateLastSplit (N + 1) M (σ l)).1) = fMinus ω σ := by
-    simp only [interpStateLastSplit_apply, f₀, fMinus, splitΩ, S_fn, Fin.init_def]
-  have hX_fn_eq (w₁ : ((Fin N ⊕ Unit) ⊕ Unit) → ℝ)
-      (y : ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ)) :
-      Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp y.1))
-        (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ w₁ +
-      ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-        Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ y.2 = X₁ w₁ (y.1, y.2 1) := by
-    dsimp only [X₁]; simp [dotProduct, Fin.sum_univ_two]
-  let H_w (p : (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-      (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-      (z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
-    f₀ p.1 (fun l => (z l).1) * (deriv u (X₁ p.2 (z 0)) * deriv u (X₁ p.2 (z 1)))
-  have htr_w := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := Fin 2)
-    hu.measurable hD_le s q r (H := H_w) hHw_m
-  let H_u (p : (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-      (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-      (z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
-    f₀ p.1 (fun l => (z l).1)
-  have htr_u := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := Fin 2)
-    hu.measurable hD_le s q r (H := H_u) hf₀_lift_m
-  let H_1 (p : (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-      (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-      (z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
-    |f₀ p.1 (fun l => (z l).1)|
-  have hH1_m : Measurable fun q_p :
-      ((((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-        (((Fin N ⊕ Unit) ⊕ Unit) → ℝ)) ×
-      (Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) => H_1 q_p.1 q_p.2 := by
-    simpa only [H_1, Real.norm_eq_abs] using hf₀_lift_m.norm
-  have htr_1 := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := Fin 2)
-    hu.measurable hD_le s q r (H := H_1) hH1_m
-  let H_2 (p : (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-      (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-      (z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
-    (f₀ p.1 (fun l => (z l).1)) ^ 2
-  have htr_2 := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := Fin 2)
-    hu.measurable hD_le s q r (H := H_2) (hf₀_lift_m.pow_const 2)
-  let d_spin (σ τ : PerceptronSpin N) : ℝ :=
-    |((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
-      ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1) - q|
-  let H_ov (_p : (((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) ×
-      (((Fin N ⊕ Unit) ⊕ Unit) → ℝ))
-      (z : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × ℝ) : ℝ :=
-    (d_spin (π_sp (z 0).1) (π_sp (z 1).1)) ^ 2
-  have htr_ov := integral_pi_interpVar_last_split_eq (N := N) (M := M) (R := Fin 2)
-    hu.measurable hD_le s q r (H := H_ov) hHov_m
-  dsimp only at htr_w htr_u htr_1 htr_2 htr_ov
-  have hw_eq :
-      (∫ p, ∫ a : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ),
-        f₀ p.1 (fun l => (a l).1) *
-          (deriv u (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp (a 0).1))
-              (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.2 +
-            ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-              Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ (a 0).2) *
-          deriv u (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp (a 1).1))
-              (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.2 +
-            ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-              Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ (a 1).2))
-        ∂(Measure.pi fun _ : Fin 2 =>
-          ((μ_base.tilted (E₀ p.1)).prod (Measure.pi fun _ : Fin 2 => γ)).tilted
-            (fun x => u (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp x.1))
-                (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.2 +
-              ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-                Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ x.2)))
-        ∂(P₀.prod (Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => γ))) =
-      ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
-        fMinus ω σ * (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)))
-        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ := by
-    refine (integral_congr_ae (ae_of_all _ fun p =>
-        integral_congr_ae (ae_of_all _ fun a => ?_))).trans
-      (htr_w.trans (integral_congr_ae (ae_of_all _ fun ω =>
-        integral_congr_ae (ae_of_all _ fun σ => ?_))))
-    · dsimp only [H_w]; rw [hX_fn_eq p.2 (a 0), hX_fn_eq p.2 (a 1)]
-    · dsimp only [H_w]; rw [hf₀_split ω σ, hX₁_split ω (σ 0), hX₁_split ω (σ 1)]
-  have hu_eq :
-      (∫ p, ∫ a : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ),
-        f₀ p.1 (fun l => (a l).1)
-        ∂(Measure.pi fun _ : Fin 2 =>
-          ((μ_base.tilted (E₀ p.1)).prod (Measure.pi fun _ : Fin 2 => γ)).tilted
-            (fun x => u (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp x.1))
-                (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.2 +
-              ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-                Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ x.2)))
-        ∂(P₀.prod (Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => γ))) =
-      ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
-        fMinus ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ :=
-    htr_u.trans (integral_congr_ae (ae_of_all _ fun ω =>
-      integral_congr_ae (ae_of_all _ fun σ => hf₀_split ω σ)))
-  have h1_eq :
-      (∫ p, ∫ a : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ),
-        |f₀ p.1 (fun l => (a l).1)|
-        ∂(Measure.pi fun _ : Fin 2 =>
-          ((μ_base.tilted (E₀ p.1)).prod (Measure.pi fun _ : Fin 2 => γ)).tilted
-            (fun x => u (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp x.1))
-                (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.2 +
-              ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-                Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ x.2)))
-        ∂(P₀.prod (Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => γ))) =
-      ∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
-        |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ :=
-    htr_1.trans (integral_congr_ae (ae_of_all _ fun ω =>
-      integral_congr_ae (ae_of_all _ fun σ => by dsimp only [H_1]; rw [hf₀_split ω σ])))
-  have h2_eq :
-      (∫ p, ∫ a : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ),
-        (f₀ p.1 (fun l => (a l).1)) ^ 2
-        ∂(Measure.pi fun _ : Fin 2 =>
-          ((μ_base.tilted (E₀ p.1)).prod (Measure.pi fun _ : Fin 2 => γ)).tilted
-            (fun x => u (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp x.1))
-                (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.2 +
-              ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-                Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ x.2)))
-        ∂(P₀.prod (Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => γ))) = V_minus :=
-    htr_2.trans (integral_congr_ae (ae_of_all _ fun ω =>
-      integral_congr_ae (ae_of_all _ fun σ => by dsimp only [H_2]; rw [hf₀_split ω σ])))
-  have hov_eq :
-      (∫ p, ∫ a : Fin 2 → ((Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) × (Fin 2 → ℝ),
-        (d_spin (π_sp (a 0).1) (π_sp (a 1).1)) ^ 2
-        ∂(Measure.pi fun _ : Fin 2 =>
-          ((μ_base.tilted (E₀ p.1)).prod (Measure.pi fun _ : Fin 2 => γ)).tilted
-            (fun x => u (Sum.elim (Real.sqrt s • cavityCoef N 1 (π_sp x.1))
-                (fun _ => Real.sqrt (1 - s) * Real.sqrt q) ⬝ᵥ p.2 +
-              ![Real.sqrt s * Real.sqrt ((1 - (1 : ℝ)) / (N + 1)),
-                Real.sqrt (1 - s) * Real.sqrt (1 - q)] ⬝ᵥ x.2)))
-        ∂(P₀.prod (Measure.pi fun _ : ((Fin N ⊕ Unit) ⊕ Unit) => γ))) = Q_ov := by
-    refine htr_ov.trans (integral_congr_ae (ae_of_all _ fun ω =>
-      integral_congr_ae (ae_of_all _ fun σ => ?_)))
-    dsimp only [H_ov, d_spin, π_sp, R_obs]
-    rw [sq_abs, interpStateLastSplit_apply, interpStateLastSplit_apply]
-    simp only [Fin.init_def]; congr 1; rw [Fin.sum_univ_castSucc]; ring
-  rw [hw_eq, hu_eq, h1_eq, h2_eq, hov_eq] at hcav_raw
-  have hP₁_prob : IsProbabilityMeasure P₁ := by dsimp only [P₁, γ]; infer_instance
-  have hEs_joint := measurable_interpEnergy_joint (L := N + 1) (M := M + 1) hu.measurable s q r
+  have hcav := h_cav N M hs hq_mem (r := r) hd hb (by decide : (0 : Fin 2) ≠ 1) (f₀ := f₀) hf₀_m
+    hf₀_b (Real.holderConjugate_iff.2 ⟨one_lt_two, by norm_num⟩ : (2 : ℝ).HolderConjugate 2)
+  have hsq (x : ℝ) : |x| ^ (2 : ℝ) = x ^ 2 := by rw [Real.rpow_two, sq_abs]
+  simp only [hsq] at hcav
   have hν_prob (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
       IsProbabilityMeasure (ν_s ω) :=
-    isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable hD_le s q r ω
-  have hfMinus_b (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
-      (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-      |fMinus ω σ| ≤ 2 * α * |D| ^ 2 := by
-    have h0 := hf₀_b (splitΩ ω).1 (fun l => (interpStateLastSplit (N + 1) M (σ l)).1)
-    rwa [hf₀_split ω σ] at h0
-  have hI1_minus_le :
-      (∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
-        |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) ≤ 2 * α * |D| ^ 2 :=
-    (le_abs_self _).trans (abs_integral_le_of_forall_abs_le P₁
-      (f := fun ω => ∫ σ, |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) fun ω =>
-      abs_integral_le_of_forall_abs_le (Measure.pi fun _ : Fin 2 => ν_s ω)
-        (f := fun σ => |fMinus ω σ|) fun σ => by rw [abs_abs]; exact hfMinus_b ω σ)
-  have hUk_joint (k : Fin (M + 1)) :
-      Measurable fun p : (((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) ×
-          (Fin (N + 1) → ℝ)) × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
-        deriv u (S_fn p.1 (p.2 0) k) * deriv u (S_fn p.1 (p.2 1) k) :=
-    ((measurable_deriv u).comp
-      (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q k 0)).mul
-      ((measurable_deriv u).comp
-        (measurable_interpField_replica_joint (L := N + 1) (M := M + 1) s q k 1))
-  have hfMinus_joint :
-      Measurable fun p : (((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) ×
-          (Fin (N + 1) → ℝ)) × (Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) =>
-        fMinus p.1 p.2 :=
-    ((Finset.measurable_sum _ fun k _ => hUk_joint k.castSucc).const_mul _).sub_const r
-  let Gw (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
-      (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : ℝ :=
-    fMinus ω σ * (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)))
-  have hGw_bound (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
-      (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) : |Gw ω σ| ≤ 2 * α * |D| ^ 4 := by
-    dsimp only [Gw]; rw [abs_mul, abs_mul]
-    calc |fMinus ω σ| * (|deriv u (S_fn ω (σ 0) (Fin.last M))| *
-          |deriv u (S_fn ω (σ 1) (Fin.last M))|)
-        ≤ (2 * α * |D| ^ 2) * (|D| * |D|) :=
-          mul_le_mul (hfMinus_b ω σ)
-            (mul_le_mul (hD₁ _) (hD₁ _) (abs_nonneg _) (abs_nonneg D))
-            (by positivity) (by positivity)
-      _ = 2 * α * |D| ^ 4 := by ring
-  have hS_slice (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ))
-      (k : Fin (M + 1)) :
-      Measurable fun x : (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ) => S_fn ω x k :=
-    measurable_interpField_slice (L := N + 1) (M := M + 1) s q ω k
-  have hUk_slice (k : Fin (M + 1))
-      (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-      Measurable fun σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ) =>
-        deriv u (S_fn ω (σ 0) k) * deriv u (S_fn ω (σ 1) k) :=
-    ((measurable_deriv u).comp ((hS_slice ω k).comp (measurable_pi_apply 0))).mul
-      ((measurable_deriv u).comp ((hS_slice ω k).comp (measurable_pi_apply 1)))
-  have hfMinus_slice
-      (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-      Measurable (fMinus ω) :=
-    ((Finset.measurable_sum _ fun k _ => hUk_slice k.castSucc ω).const_mul _).sub_const r
-  have hw_pt_int (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-      Integrable (Gw ω) (Measure.pi fun _ : Fin 2 => ν_s ω) :=
-    Integrable.of_bound ((hfMinus_slice ω).mul (hUk_slice (Fin.last M) ω)).aestronglyMeasurable
-      (2 * α * |D| ^ 4) (ae_of_all _ fun σ => by simpa only [Real.norm_eq_abs] using hGw_bound ω σ)
-  have hu_pt_int (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-      Integrable (fMinus ω) (Measure.pi fun _ : Fin 2 => ν_s ω) :=
-    Integrable.of_bound (hfMinus_slice ω).aestronglyMeasurable (2 * α * |D| ^ 2)
-      (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hfMinus_b ω σ)
-  have hw_out_int : Integrable (fun ω => ∫ σ, Gw ω σ
-      ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
-    integrable_integral_pi_tilted (μ := μ_s) hEs_joint
-      (G := Gw) (hfMinus_joint.mul (hUk_joint (Fin.last M))) (M := 2 * α * |D| ^ 4) hGw_bound
-  have hu_out_int : Integrable (fun ω => ∫ σ, fMinus ω σ
-      ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P₁ :=
-    integrable_integral_pi_tilted (μ := μ_s) hEs_joint
-      (G := fMinus) hfMinus_joint (M := 2 * α * |D| ^ 2) hfMinus_b
-  have hgminus_eq :
-      (∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
-        (α * (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M))) - r) *
-          fMinus ω σ
-        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) =
-      α * ((∫ ω, ∫ σ, fMinus ω σ *
-          (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)))
-          ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) -
-        perceptronRhat u q * ∫ ω, ∫ σ, fMinus ω σ
-          ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) := by
-    have hpt (ω : ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (M + 1) → ℝ)) × (Fin (N + 1) → ℝ)) :
-        (∫ σ, (α * (deriv u (S_fn ω (σ 0) (Fin.last M)) *
-            deriv u (S_fn ω (σ 1) (Fin.last M))) - r) * fMinus ω σ
-          ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) =
-        α * (∫ σ, fMinus ω σ *
-            (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)))
-            ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) -
-          r * ∫ σ, fMinus ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) := by
-      have halg (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ)) :
-          (α * (deriv u (S_fn ω (σ 0) (Fin.last M)) *
-              deriv u (S_fn ω (σ 1) (Fin.last M))) - r) * fMinus ω σ =
-          α * (fMinus ω σ * (deriv u (S_fn ω (σ 0) (Fin.last M)) *
-              deriv u (S_fn ω (σ 1) (Fin.last M)))) - r * fMinus ω σ := by ring
-      simp_rw [halg]
-      rw [integral_sub ((hw_pt_int ω).const_mul α) ((hu_pt_int ω).const_mul r),
-        integral_const_mul, integral_const_mul]
-    simp_rw [hpt]
-    rw [integral_sub (hw_out_int.const_mul α) (hu_out_int.const_mul r),
-      integral_const_mul, integral_const_mul, hr]
-    dsimp only [α]; ring
-  rw [hgminus_eq]
-  have h1 : α * ((∫ ω, ∫ σ, fMinus ω σ *
-        (deriv u (S_fn ω (σ 0) (Fin.last M)) * deriv u (S_fn ω (σ 1) (Fin.last M)))
-        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) -
-      perceptronRhat u q * ∫ ω, ∫ σ, fMinus ω σ
-        ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) ≤
-      α * (K_cav * (V_minus ^ (1 / (2 : ℝ)) * Q_ov ^ (1 / (2 : ℝ)) +
-        1 / ((N : ℝ) + 1) *
-          ∫ ω, ∫ σ, |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁)) := by
-    refine (le_abs_self _).trans ?_
-    rw [abs_mul, abs_of_nonneg hα0]
-    exact mul_le_mul_of_nonneg_left hcav_raw hα0
-  have hprod_amgm : V_minus ^ (1 / (2 : ℝ)) * Q_ov ^ (1 / (2 : ℝ)) ≤
-      (1 / 2) * Q_ov + (1 / 2) * V_minus := by
-    have hs1 : V_minus ^ (1 / (2 : ℝ)) = Real.sqrt V_minus := (Real.sqrt_eq_rpow V_minus).symm
-    have hs2 : Q_ov ^ (1 / (2 : ℝ)) = Real.sqrt Q_ov := (Real.sqrt_eq_rpow Q_ov).symm
-    rw [hs1, hs2]
-    have h_alg : (1 / 2) * (Real.sqrt Q_ov ^ 2 + Real.sqrt V_minus ^ 2) -
-        Real.sqrt V_minus * Real.sqrt Q_ov =
-        (1 / 2) * (Real.sqrt Q_ov - Real.sqrt V_minus) ^ 2 := by ring
-    have h_nn : 0 ≤ (1 / 2) * (Real.sqrt Q_ov - Real.sqrt V_minus) ^ 2 :=
-      mul_nonneg (by norm_num) (sq_nonneg _)
-    rw [← h_alg, Real.sq_sqrt hQov0, Real.sq_sqrt hVminus0] at h_nn
-    have h_distr : (1 / 2) * (Q_ov + V_minus) = (1 / 2) * Q_ov + (1 / 2) * V_minus := by ring
-    rw [h_distr] at h_nn
-    exact sub_nonneg.1 h_nn
-  have hI1_div : 1 / ((N : ℝ) + 1) *
-      (∫ ω, ∫ σ, |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) ≤
-      2 * α * |D| ^ 2 / ((N : ℝ) + 1) := by
-    calc 1 / ((N : ℝ) + 1) * _ ≤ 1 / ((N : ℝ) + 1) * (2 * α * |D| ^ 2) :=
-          mul_le_mul_of_nonneg_left hI1_minus_le (by positivity)
-      _ = 2 * α * |D| ^ 2 / ((N : ℝ) + 1) := by ring
-  have hinner_nonneg : 0 ≤ V_minus ^ (1 / (2 : ℝ)) * Q_ov ^ (1 / (2 : ℝ)) +
-      1 / ((N : ℝ) + 1) *
-        ∫ ω, ∫ σ, |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ :=
-    add_nonneg (by positivity) (mul_nonneg (by positivity)
-      (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _))
-  calc α * (_ - _)
-      ≤ α * (K_cav * (V_minus ^ (1 / (2 : ℝ)) * Q_ov ^ (1 / (2 : ℝ)) +
-          1 / ((N : ℝ) + 1) *
-            ∫ ω, ∫ σ, |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁)) := h1
-    _ = (α * K_cav) * (V_minus ^ (1 / (2 : ℝ)) * Q_ov ^ (1 / (2 : ℝ)) +
-          1 / ((N : ℝ) + 1) *
-            ∫ ω, ∫ σ, |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) := by ring
-    _ ≤ 1 * (V_minus ^ (1 / (2 : ℝ)) * Q_ov ^ (1 / (2 : ℝ)) +
-          1 / ((N : ℝ) + 1) *
-            ∫ ω, ∫ σ, |fMinus ω σ| ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) :=
-        mul_le_mul_of_nonneg_right hα_cav hinner_nonneg
-    _ ≤ ((1 / 2) * Q_ov + (1 / 2) * V_minus) + 2 * α * |D| ^ 2 / ((N : ℝ) + 1) := by
-        rw [one_mul]; exact add_le_add hprod_amgm hI1_div
-    _ = (1 / 2) * Q_ov + (1 / 2) * V_minus + 2 * α * |D| ^ 2 / ((N : ℝ) + 1) := by ring
+    isProbabilityMeasure_tilted_interpEnergy (L := N + 1) hu.measurable hu.le s q r ω
+  have hP₁_prob : IsProbabilityMeasure P₁ := by dsimp only [P₁, γ]; infer_instance
+  have hfactor : (∫ ω, ∫ σ, (α * (deriv u (S_fn ω (σ 0) (Fin.last M)) *
+        deriv u (S_fn ω (σ 1) (Fin.last M))) - r) * fMinus ω σ
+          ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁) =
+      α * ∫ ω, ∫ σ, (deriv u (S_fn ω (σ 0) (Fin.last M)) *
+        deriv u (S_fn ω (σ 1) (Fin.last M)) - perceptronRhat u q) * fMinus ω σ
+          ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P₁ :=
+    (integral_congr_ae (ae_of_all _ fun ω => (integral_congr_ae (ae_of_all _ fun σ => by
+      rw [hr]; ring)).trans (integral_const_mul α _))).trans (integral_const_mul α _)
+  rw [hfactor]
+  exact mul_le_half_add_half_add_of_abs_le (by dsimp only [α]; positivity) hα_cav
+    (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)
+    (integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _)
+    (integral_nonneg fun _ => integral_nonneg fun _ => abs_nonneg _)
+    ((le_abs_self _).trans (abs_integral_le_of_forall_abs_le P₁ fun ω =>
+      abs_integral_le_of_forall_abs_le (Measure.pi fun _ : Fin 2 => ν_s ω) fun σ =>
+        (abs_abs _).trans_le (hf₀_b ((Fin.init ω.1.1, Fin.init ω.1.2), ω.2)
+          fun l => ((σ l).1, Fin.init (σ l).2)))) (by positivity) hcav
 
 /-- **Comparing `ν_s((f⁻)²)` with `ν_s(f²)` in Lemma 2.4.3:** dropping the last row changes `f` by
 at most `|D|² / (N + 1)`, so for `α ≤ 1` and `|r| ≤ α |D|²`,
@@ -1883,14 +1549,10 @@ theorem integral_interpolating_deriv_empirical_variance_le (D : ℝ) :
   have hVf_step2 : V_f ≤
       (1 / 2) * Q_ov + (1 / 2) * (V_f + 5 * |D| ^ 4 / ((N : ℝ) + 1)) +
       2 * |D| ^ 2 / ((N : ℝ) + 1) + 2 * |D| ^ 4 / ((N : ℝ) + 1) := by
-    have hvm : (1 / 2) * V_minus ≤ (1 / 2) * (V_f + 5 * |D| ^ 4 / ((N : ℝ) + 1)) :=
-      mul_le_mul_of_nonneg_left hVminus_le (by positivity)
     linarith [hVf_step1]
   have hhalf_Vf : (1 / 2) * V_f ≤
       (1 / 2) * (L_ov / ((N : ℝ) + 1)) + (9 / 2) * (|D| ^ 4 / ((N : ℝ) + 1)) +
       2 * (|D| ^ 2 / ((N : ℝ) + 1)) := by
-    have hq_half : (1 / 2) * Q_ov ≤ (1 / 2) * (L_ov / ((N : ℝ) + 1)) :=
-      mul_le_mul_of_nonneg_left hQov_le (by positivity)
     have hd4_rew : ∀ c : ℝ, c * |D| ^ 4 / ((N : ℝ) + 1) = c * (|D| ^ 4 / ((N : ℝ) + 1)) :=
       fun _ => by ring
     have hd2_rew : 2 * |D| ^ 2 / ((N : ℝ) + 1) = 2 * (|D| ^ 2 / ((N : ℝ) + 1)) := by ring

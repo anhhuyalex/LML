@@ -428,7 +428,6 @@ private theorem sq_integral_mul_disorderDerivative_le {κ₀ κ h h₀ D c K₉ 
   refine h1.trans (mul_le_mul_of_nonneg_right ?_ hδ20)
   have h2 : 32 / κ * ∫ σ, f σ ^ 2 ∂G ≤ 32 / κ₀ * (c * B / (N : ℝ) ^ 2) :=
     mul_le_mul (div_le_div_of_nonneg_left (by norm_num) hκ₀ hκ) hf2 hf20 (by positivity)
-  have hh0 : 0 ≤ h₀ := (abs_nonneg _).trans hh
   have h3 : (4 * D + |h| + D * n * β / N) ^ 2 ≤
       2 * (4 * D + h₀) ^ 2 + 2 * (D ^ 2 * n ^ 2 * (K₉ * B) / (N : ℝ) ^ 2) := by
     refine (add_sq_le).trans ?_
@@ -579,7 +578,6 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozzi_overlap_line (κ₀ h₀ D 
     fun N M κ h u g Δ g₀ Δ₀ hκ hh hM hN hu hu0 hD hud hD1 hD2 G hGt => ?_⟩
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
   have hum := hu.measurable_of_univ
-  have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   have hG : G 0 = volume.tilted fun σ => -shcherbinaTirozziHamiltonian κ h u g g₀ σ := by
     rw [hGt 0]
     simp

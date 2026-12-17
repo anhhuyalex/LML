@@ -5,9 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.UniformLimit
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.BoundedContinuous
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
-public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.MeasureTheory.Measure.LevyProkhorovMetric
 
 /-!
@@ -76,14 +76,6 @@ theorem exists_continuousMap_integral_log_integral_comp {X : Type*}
     (fun n => ⟨_, ProbabilityMeasure.continuous_integral_boundedContinuousFunction (F' n)⟩)
     tendsto_one_div_add_atTop_nhds_zero_nat
   refine ⟨Φ, fun S _ q hq A _ μ _ G _ hG Ω _ P g hgm hg h0 hv hc => ?_⟩
-  have hP := hg.isProbabilityMeasure
-  let κ : Kernel A S := ⟨G, hG⟩
-  have : IsMarkovKernel κ := ⟨fun a => inferInstanceAs (IsProbabilityMeasure (G a))⟩
-  have hD : StronglyMeasurable fun a => ∫ ω, Real.log (∫ s, φ (g s ω) ∂G a) ∂P :=
-    StronglyMeasurable.integral_comp_integral_kernel (κ := κ) (f := fun _ ω s => φ (g s ω))
-      Real.measurable_log.stronglyMeasurable
-      (hφc.measurable.comp (hgm.comp (f := fun p : (A × Ω) × S => (p.2, p.1.2))
-        (by fun_prop))).stronglyMeasurable
   have hle := fun n a => hF n S (G a) q Ω P g hgm.aemeasurable hg h0 hv hc
   have hJi : ∀ n, Integrable (fun a => ∫ σ : Fin (m n) → S, F n (fun l l' => q (σ l) (σ l'))
       ∂Measure.pi fun _ => G a) μ := fun n => by
@@ -95,14 +87,12 @@ theorem exists_continuousMap_integral_log_integral_comp {X : Type*}
         (measurable_array_of_uncurry hq))).aestronglyMeasurable ‖F n‖ (ae_of_all _ fun a => ?_)
     simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin (m n) => G a)
       (ae_of_all _ fun σ => (F n).norm_coe_le_norm fun l l' => q (σ l) (σ l'))
-  have hDi : Integrable (fun a => ∫ ω, Real.log (∫ s, φ (g s ω) ∂G a) ∂P) μ :=
-    ((hJi 0).add (.of_bound (hD.aestronglyMeasurable.sub (hJi 0).aestronglyMeasurable) _
-      (ae_of_all μ (hle 0)))).congr (ae_of_all _ fun a => add_sub_cancel _ _)
-  refine ⟨hDi, fun Λ hΛ => hΦ _ _ fun n => ?_⟩
+  have hε := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  refine ⟨integrable_of_forall_norm_sub_le hε hJi fun n => ae_of_all μ (hle n),
+    fun Λ hΛ => hΦ _ _ fun n => ?_⟩
   change |_ - ∫ R, F n (fun l l' => R l l') ∂(Λ : Measure (ℕ → ℕ → X))| ≤ _
   rw [integral_map_bind_infinitePi hG hq hΛ (g := F n) (F n).continuous.stronglyMeasurable
-    (C := ‖F n‖) fun σ => (F n).norm_coe_le_norm _, ← integral_sub hDi (hJi n)]
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all μ fun a =>
-    (Real.norm_eq_abs _).trans_le (hle n a))
+    (C := ‖F n‖) fun σ => (F n).norm_coe_le_norm _]
+  exact norm_integral_sub_le_of_forall_norm_sub_le hε hJi (fun n => ae_of_all μ (hle n)) n
 
 end ProbabilityTheory

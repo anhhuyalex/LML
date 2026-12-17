@@ -288,8 +288,6 @@ theorem mul_natCast_mul_lintegral_ofReal_eq {Sθ : T → ℝ} (hS0 : ∀ t, 0 �
     (γ : ℝ≥0) (hint : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν) :
     (γ : ℝ≥0∞) * q * ∫⁻ t, ENNReal.ofReal (2 * Sθ t * Real.exp (2 * Sθ t)) ∂ν =
       ENNReal.ofReal (2 * γ * q * ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν) := by
-  have hE0 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
-    integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
   rw [lintegral_ofReal_two_mul_exp_eq hS0 ν hint, ← ENNReal.ofReal_coe_nnreal,
     ← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ γ),
     ← ENNReal.ofReal_mul (by positivity : (0 : ℝ) ≤ γ * q)]

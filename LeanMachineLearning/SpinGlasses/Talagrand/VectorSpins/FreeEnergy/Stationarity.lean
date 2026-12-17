@@ -265,7 +265,6 @@ theorem hasDerivAt_skVectorSegment (μ : Measure α) [IsProbabilityMeasure μ]
     intro r hr
     rw [Metric.mem_ball, Real.dist_eq, abs_lt] at hr
     constructor <;> linarith [hr.1, hr.2]
-  have hsm : 0 < Real.sqrt m := Real.sqrt_pos.2 hm
   have hb : ∀ x, m ≤ x → |1 / (2 * Real.sqrt x)| ≤ 1 / (2 * Real.sqrt m) :=
     fun _ => Real.abs_one_div_two_mul_sqrt_le hm
   have hmain := hasDerivAt_integral_log_partition_cavity_path (μ := μ) (P := P)

@@ -72,7 +72,7 @@ theorem tendsto_transportCost_continuousSpinOperator_of_moments (η : Measure α
     (fun (f : {f : α →ᵇ ℝ // ‖f‖ ≤ 1}) (Y : Lp ℝ 1 η) => ∫ x, f.1 x * Y x ∂η) ?_ ?_ ?_ μ hμC
     htight h679
   · intro f Y hY
-    exact abs_integral_mul_le_one f.1.continuous.aestronglyMeasurable (hbd f) hY.1 hY.2
+    exact abs_integral_mul_le_one (hbd f) hY.1 hY.2
   · intro f
     refine LipschitzOnWith.of_dist_le_mul fun Y _ Y' _ => ?_
     rw [NNReal.coe_one, one_mul, Real.dist_eq, dist_eq_norm]

@@ -45,7 +45,7 @@ theorem sk_overlap_mean_sub_fixedPointMap_le (N : ℕ) (β h x : ℝ) (hx : x �
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
   have hbd : ∀ σ : Fin 2 → Fin (N + 1) → ℤˣ,
       |((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ)| ≤ 1 := fun σ => by
-    rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one]; norm_num
+    rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one]; norm_num
   have T := sk_cavity_nu_sub_nu_zero_le_of_abs_le N 2 β x h hx
     (fun σ : Fin 2 → Fin (N + 1) → ℤˣ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ) *
       ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) (M := 1) hbd
@@ -108,7 +108,6 @@ theorem sk_overlap_center_bound (β h q qhat : ℝ) (hh : h ≠ 0)
       |x - q| ≤ K * ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
   obtain ⟨K₀, hK₀, hres⟩ := exists_abs_sub_le_mul_abs_sub_fixedPointMap hh hfix hqhat
-  have hC : 0 ≤ 8 * β ^ 2 * Real.exp (64 * β ^ 2) := by positivity
   set K₁ : ℝ := K₀ * (8 * β ^ 2 * Real.exp (64 * β ^ 2) + 1) with hK₁
   have hK₁0 : 0 < K₁ := by positivity
   refine ⟨1 + K₁, by positivity, fun N ν₂ hν₂ x hx => ?_⟩
@@ -138,7 +137,6 @@ theorem sk_overlap_center_bound (β h q qhat : ℝ) (hh : h ≠ 0)
   · exact (h01 x ⟨hx, hx1⟩).trans (mul_le_mul_of_nonneg_right (by linarith)
       (hD x))
   · -- centers beyond `1`
-    have hq1 : q ∈ Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
     have hone := h01 1 ⟨zero_le_one, le_rfl⟩
     have hmon : ν₂ (fun σ => |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - 1|) ≤
@@ -161,7 +159,6 @@ theorem sk_overlap_center_bound (β h q qhat : ℝ) (hh : h ≠ 0)
       refine le_trans ?_ hjen
       rw [abs_sub_comm]
       exact le_trans (by linarith) (le_abs_self _)
-    have h1q : |(1 : ℝ) - q| = |1 - q| := rfl
     calc |x - q| ≤ (x - 1) + |1 - q| := by
           rw [abs_le]; constructor <;> cases abs_cases (1 - q) <;> linarith
       _ ≤ _ + K₁ * _ := add_le_add hxm (hone.trans' le_rfl)
@@ -193,7 +190,6 @@ theorem sk_overlap_center_indicator (β h q qhat : ℝ) (hh : h ≠ 0)
       hAT
   obtain ⟨K, hK, hcen⟩ := sk_overlap_center_bound β h q qhat hh hfix hqhat
   set c₀ : ℝ := δ / (4 * K) with hc₀
-  have hc₀0 : 0 < c₀ := by positivity
   set δ' : ℝ := min (δ / 4) (min (c₀ / 2) (min 1 (min (δ ^ 2 / 16) (c₀ / 6)))) with hδ'
   have hδ'0 : 0 < δ' := lt_min (by positivity) (lt_min (by positivity)
     (lt_min one_pos (lt_min (by positivity) (by positivity))))

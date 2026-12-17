@@ -109,7 +109,6 @@ private theorem goodDisorderSet_props (hM : M ≤ 10 * N) (hN : 1 ≤ N)
       (measurableSet_le hnc.measurable measurable_const)
   have hCconv : Convex ℝ C := by
     intro x hx y hy a b ha hb hab
-    have hTlin : T (a • x + b • y) = a • T x + b • T y := rfl
     refine ⟨?_, ?_⟩
     · have hflat : ∀ ω : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N),
           Real.sqrt (∑ k, ∑ i, (T ω).1 k i ^ 2) =
@@ -141,7 +140,6 @@ private theorem goodDisorderSet_props (hM : M ≤ 10 * N) (hN : 1 ≤ N)
       have h4 := mul_le_mul_of_nonneg_left hy1 hb
       have h5 : a * (L * N) + b * (L * N) = L * N := by
         rw [← add_mul, hab, one_mul]
-      have h6 : a * (N : ℝ) + b * N = N := by rw [← add_mul, hab, one_mul]
       linarith
     · have e : (Matrix.of (T (a • x + b • y)).1 : Matrix (Fin M) (Fin N) ℝ) =
           a • Matrix.of (T x).1 + b • Matrix.of (T y).1 := rfl
@@ -288,7 +286,6 @@ theorem exists_integral_sub_integral_pow_le_of_disorder_gradient (K₉ K₁₆ :
   have hN0 : (0 : ℝ) < N := by exact_mod_cast hN
   set B : (Fin M → Fin N → ℝ) × (Fin N → ℝ) → ℝ := fun d =>
     N + Real.sqrt (∑ k, ∑ i, d.1 k i ^ 2) + ∑ i, d.2 i ^ 2 with hB
-  have hBm : Measurable B := by fun_prop
   have hB0 : ∀ d, 0 ≤ B d := fun d =>
     add_nonneg (by positivity) (Finset.sum_nonneg fun i _ => sq_nonneg _)
   set T : EuclideanSpace ℝ ((Fin M × Fin N) ⊕ Fin N) →

@@ -195,7 +195,6 @@ theorem abs_inv_mul_sum_integral_replicaPairAverage_pairFieldPartial_sub_le {t :
   set B := 2 * (Fintype.card R : ℝ) ^ 2 * D ^ 2 *
     ∫ ω, ∫ σ, |F σ| ∂(Measure.pi fun _ : R => ν ω) ∂P
   have hc0 : 0 ≤ c := by positivity
-  have hM0 : (0 : ℝ) ≤ M := Nat.cast_nonneg M
   have hM : (3 : ℝ) ≤ M := by
     have h := Finset.card_le_univ ({j₀, j₁, j₂} : Finset (Fin M))
     rw [Finset.card_insert_of_notMem (by simp [h₀₁, h₀₂]), Finset.card_pair h₁₂,

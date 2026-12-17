@@ -19,8 +19,9 @@ Hölder's inequality this gives the Cauchy--Schwarz bound
 (`eLpNorm_one_mul_exp_le`; more generally for a sub-Gaussian `Z`,
 `eLpNorm_one_mul_exp_le_of_hasSubgaussianMGF`; for vector-valued `X`,
 `eLpNorm_one_exp_smul_le` and `eLpNorm_one_exp_smul_le_of_hasSubgaussianMGF`), which controls
-the Gibbs weights of a Gaussian energy in `SpinGlasses/Gaussian/GaussianIBPCountable.lean`.  A
-centered Gaussian with second moment at most `v` is sub-Gaussian with parameter `v`
+the Gibbs weights of a Gaussian energy in
+`ForMathlib/Probability/Gibbs/Gaussian/IntegrationByPartsCountable.lean`.  A centered Gaussian with
+second moment at most `v` is sub-Gaussian with parameter `v`
 (`HasGaussianLaw.hasSubgaussianMGF_of_integral_sq_le`).
 -/
 
@@ -51,7 +52,6 @@ theorem integral_exp_mul_of_hasGaussianLaw {Z : Ω → ℝ} (hZ : HasGaussianLaw
 /-- `exp (t Z)` is integrable for a Gaussian variable `Z`. -/
 theorem integrable_exp_mul_of_hasGaussianLaw {Z : Ω → ℝ} (hZ : HasGaussianLaw Z P) (t : ℝ) :
     Integrable (fun ω => Real.exp (t * Z ω)) P := by
-  have hP := hZ.isProbabilityMeasure
   have := integrable_exp_mul_gaussianReal (μ := P[Z]) (v := Var[Z; P].toNNReal) t
   rw [← hZ.map_eq_gaussianReal] at this
   exact (integrable_map_measure (by fun_prop) hZ.aemeasurable).1 this

@@ -198,7 +198,6 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le_density :
     exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left this hL) hr0
   have hB : (2 * (α * D) + 2 * (α' * D)) * (6 * D * c) ≤ 24 * D * c := by
     have h1 : 0 ≤ D * c := mul_nonneg hD hc0.le
-    have h2 : 2 * (α * D) + 2 * (α' * D) ≤ 4 := by linarith
     nlinarith
   linarith
 

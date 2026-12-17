@@ -132,7 +132,6 @@ theorem sum_sq_cavityOverlap_deviation_le (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤
     rw [h, sq]
     exact mul_le_mul (hbound _) (hbound _) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
       (Nat.cast_nonneg d)
-  have hM : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   calc ∑ u, ∑ v, (skVectorCavityOverlap ξ N (σ a) (σ b) u v - T u v) ^ 2 ≤
         ∑ u, ∑ v, (2 * skVectorOverlapDeviation ξ N a b T u v σ ^ 2 +
           2 * (((N : ℝ) + 1)⁻¹ * (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v)) ^ 2) :=

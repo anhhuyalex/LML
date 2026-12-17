@@ -61,7 +61,6 @@ theorem dist_signedBasis_ge {κ : Type*} [Fintype κ] [DecidableEq κ] {m : ℝ}
 private theorem rate_le {N θ ρ₀ ρ m L Lr : ℝ} (hN : 0 ≤ N) (hLr : 0 < Lr) (hLrL : Lr ≤ L)
     (hρ₀ : 0 ≤ ρ₀) (hρ : ρ₀ ≤ ρ) (hθ : θ ≤ ρ₀ ^ 2 * m ^ 2 / L) :
     N * θ ≤ N * ρ ^ 2 * m ^ 2 / Lr := by
-  have hL : 0 < L := lt_of_lt_of_le hLr hLrL
   have h1 : ρ₀ ^ 2 * m ^ 2 / L ≤ ρ ^ 2 * m ^ 2 / Lr := by
     gcongr
   calc N * θ ≤ N * (ρ ^ 2 * m ^ 2 / Lr) := by gcongr; exact hθ.trans h1
@@ -71,7 +70,6 @@ private theorem rate_le {N θ ρ₀ ρ m L Lr : ℝ} (hN : 0 ≤ N) (hLr : 0 < L
 private theorem load_le {N M ρ₀ ρ m L Lr : ℝ} (hN : 0 ≤ N) (hLr : 0 < Lr) (hLrL : Lr ≤ L)
     (hρ₀ : 0 ≤ ρ₀) (hρ : ρ₀ ≤ ρ) (hM : M ≤ N * ρ₀ ^ 2 * m ^ 2 / L) :
     M ≤ N * ρ ^ 2 * m ^ 2 / Lr := by
-  have hL : 0 < L := lt_of_lt_of_le hLr hLrL
   refine hM.trans ?_
   gcongr
 
@@ -119,22 +117,17 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
   refine ⟨max Lr Lf, le_trans hLr1 hLrL, ?_⟩
   intro m ρ₀ hm hρ₀ hρm
   set L := max Lr Lf with hLdef
-  have hL1 : 1 ≤ L := le_trans hLr1 hLrL
   have hL0 : 0 < L := by linarith
   obtain ⟨l, hl1, hl2⟩ := exists_nat_dyadic_scale hρ₀ hρm
   set θ₁ : ℝ := 6 * (m ^ 2 / 15360) ^ 2 with hθ₁
   set θ₂ : ℝ := ρ₀ ^ 2 * m ^ 2 / L with hθ₂
   set θ : ℝ := min θ₁ θ₂ with hθ
   have hθ0 : 0 < θ := lt_min (by positivity) (by positivity)
-  have hθ₁m : θ₁ ≤ m ^ 4 / 24 := by
-    have : (m ^ 2 / 15360) ^ 2 = m ^ 4 / 15360 ^ 2 := by ring
-    rw [hθ₁, this]; nlinarith [pow_pos hm 4]
   obtain ⟨K, hK0, hK⟩ := Real.exists_add_mul_mul_exp_neg_le hθ0 (A := 11) (B := 12 * l)
     (by norm_num) (by positivity)
   refine ⟨K, hK0, ?_⟩
   intro Ω ι κ mΩ P _ _ _ _ k₀ ζ hpiv hind hlaw β h hβ hh hroot hN hload
   classical
-  have hβ0 : 0 < β := by linarith
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
@@ -232,7 +225,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       (div_le_div_of_nonneg_left hm.le hpow (pow_le_pow_right₀ (by norm_num) hj.2))
     have hmj : m / 2 ^ j ≤ m := div_le_self hm.le (one_le_pow₀ (by norm_num))
     have habs : |((p.2 : ℤ) : ℝ) * m| = m := by
-      rw [abs_mul, abs_of_pos hm, abs_units_cast_eq_one, one_mul]
+      rw [abs_mul, abs_of_pos hm, Int.abs_units_cast_eq_one, one_mul]
     have hξ : (1 : ℝ) / 2 ^ (j + 1) * m = m / 2 ^ (j + 1) := by ring
     have hmeas : MeasurableSet (Ann p j) :=
       (Metric.isClosed_closedBall_inter_far cc (cc p) (m / 2 ^ j) (m / 2 ^ (j + 1))).measurableSet
@@ -290,7 +283,6 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
 private theorem two_mul_sqrt_le {M N β ρ₀ m L : ℝ} (hN : 0 < N) (hβ : 1 ≤ β) (hL : 1 ≤ L)
     (hρ₀ : 0 < ρ₀) (hm0 : 0 < m) (hm : m ≤ 1) (hM : M ≤ N * ρ₀ ^ 2 * m ^ 2 / (16 * L)) :
     2 * Real.sqrt (M / (β * N)) ≤ ρ₀ / 2 := by
-  have hL0 : 0 < L := by linarith
   have h1 : N * ρ₀ ^ 2 * m ^ 2 / (16 * L) ≤ N * ρ₀ ^ 2 / 16 := by
     rw [div_le_div_iff₀ (by positivity) (by norm_num)]
     have : m ^ 2 ≤ L := by nlinarith

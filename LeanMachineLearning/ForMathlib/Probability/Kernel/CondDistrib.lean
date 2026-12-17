@@ -214,8 +214,6 @@ lemma condDistrib_prod_of_forall_condDistrib_cond [Countable Ω'] [IsFiniteMeasu
   rw [Measure.ext_iff] at h_cond
   have hs' : MeasurableSet {p : β × Ω | ((p.1, b), p.2) ∈ s} := hs.preimage (by fun_prop)
   have h1 := h_cond {p | ((p.1, b), p.2) ∈ s} hs'
-  have h_indicator : Measurable ({ω' | Z ω' = b}.indicator (fun x ↦ 1)) :=
-    Measurable.indicator (by fun_prop) ((measurableSet_singleton _).preimage (by fun_prop))
   rw [Measure.map_apply] at h1 ⊢
   rotate_left
   · fun_prop

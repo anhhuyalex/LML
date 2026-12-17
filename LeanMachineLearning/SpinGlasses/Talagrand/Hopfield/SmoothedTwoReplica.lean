@@ -292,8 +292,6 @@ theorem exists_const_integral_smoothedGibbs_prod_overlap_sub_pow_le :
   let ψ : Ω → EuclideanSpace ℝ κ → ℝ := fun ω z => ∑ i, Real.log (Real.cosh (β *
     ⟪(WithLp.toLp 2 fun l => ((ζ (i, l) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ), z⟫ + h)) -
     β * Fintype.card ι / 2 * ‖z‖ ^ 2
-  have hψ : ∀ ω, Measurable (ψ ω) := fun ω => by
-    exact (show Continuous (ψ ω) by fun_prop).measurable
   -- the two-replica law of Proposition 4.5.6 is `G* ⊗ G*`
   have hbr : ∀ ω (Φ : EuclideanSpace ℝ κ × EuclideanSpace ℝ κ → ℝ),
       ∫ z, Φ (replicaProj 0 z, replicaProj 1 z) ∂(volume.restrict

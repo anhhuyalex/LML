@@ -284,7 +284,6 @@ theorem integral_pow_sub_le [IsProbabilityMeasure μ]
       3 ^ (2 * k) * (C₁ * √C₂) ^ k + (2 * C₀) ^ (2 * k) * δ := by
   have heven : Even (2 * k) := ⟨k, two_mul k⟩
   have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
-  have hC₀ : 0 ≤ C₀ := (abs_nonneg _).trans (h.abs_mean_deriv_le h0)
   have hint' : ∀ x ∈ Icc 0 lam₀,
       Integrable (fun ω => |φ ω x - φb x| ^ (2 * k)) μ := fun x hx => by
     simpa [heven.pow_abs] using hint x hx
@@ -367,13 +366,8 @@ theorem integral_pow_sub_le_sqrt_pow [IsProbabilityMeasure μ]
       √((2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) + 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)) *
         k / N) ^ k := by
   have h0 : (0 : ℝ) ∈ Icc 0 lam₀ := ⟨le_rfl, hlam.le⟩
-  have hC₀ : 0 ≤ C₀ := (abs_nonneg _).trans (h.abs_mean_deriv_le h0)
-  have hkpos : (0 : ℝ) < k := by exact_mod_cast hk
-  have hkN : 0 ≤ (k : ℝ) / N := by positivity
   set K := 2 * (81 * C₁ ^ 2 * c + 16 * C₀ ^ 4 * D ^ 3) + 16 * C₀ ^ 4 * c / (lam₀ ^ 4 * C₁ ^ 2)
     with hK
-  have hsq : ∀ a, 0 ≤ a → √(a ^ 2 * (k / N)) = a * √(k / N) := fun a ha => by
-    rw [Real.sqrt_mul (sq_nonneg a), Real.sqrt_sq ha]
   rcases le_or_gt (c * k / N) (lam₀ ^ 4 * C₁ ^ 2) with hC₂ | hC₂
   · have hb := h.integral_pow_sub_le hlam hC₁.le (C₂ := c * k / N) (by positivity) hk hδ hint hmom
       hC₂

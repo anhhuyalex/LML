@@ -45,7 +45,7 @@ lemma skReplicaSum_le (n : ℕ) (β h q : ℝ) (hq : 0 ≤ q) :
       ≤ ∑ _ε : Fin n → ℤˣ, Real.exp (n * |h| + β ^ 2 * q * (n : ℝ) ^ 2 / 2) := by
         refine Finset.sum_le_sum fun ε _ => Real.exp_le_exp.2 ?_
         have hm : |∑ l, ((ε l : ℤ) : ℝ)| ≤ (n : ℝ) := by
-          simpa using abs_sum_units_cast_le ε
+          simpa using Int.abs_sum_units_cast_le ε
         have h1 : h * ∑ l, ((ε l : ℤ) : ℝ) ≤ n * |h| :=
           (le_abs_self _).trans (by
             rw [abs_mul, mul_comm]

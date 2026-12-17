@@ -66,7 +66,6 @@ theorem exists_const_measureReal_smoothedGibbs_le_exp_of_region :
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set d₀ : ℝ := (finrank ℝ E : ℝ) with hd₀
   set a : ℝ := 1 - β * (1 - m ^ 2) with ha
-  have hL1 : (1 : ℝ) ≤ L := le_trans (by norm_num) hL34
   have hL0 : 0 < L := by linarith
   have hL2048 : (2048 : ℝ) ≤ L := le_trans (by norm_num) hL34
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
@@ -168,9 +167,6 @@ private theorem penalty_threshold_ge {N M ρ m ξ LD : ℝ} (hLD : (2 : ℝ) ^ 3
       N * (ξ ^ 2 * m ^ 4) / 3317760 - M * Real.log (1 + 3317760 * ρ / (ξ * m)) := by
   have hLD1 : (1 : ℝ) ≤ LD := le_trans (by norm_num) hLD
   have hLP4 : LD ^ 4 ≥ LD := le_self_pow₀ hLD1 (by norm_num)
-  have hLPbig : (2 : ℝ) ^ 34 ≤ 1280 ^ 2 * LD ^ 4 := by
-    have : LD ^ 4 ≤ 1280 ^ 2 * LD ^ 4 := le_mul_of_one_le_left (by positivity) (by norm_num)
-    linarith
   have hlog17 : Real.log (1 + 3317760 * ρ / (ξ * m)) ≤ 17 := by
     have hq : ρ / (ξ * m) ≤ 4 := by
       rw [div_le_iff₀ (by positivity)]; linarith
@@ -185,8 +181,6 @@ private theorem penalty_threshold_ge {N M ρ m ξ LD : ℝ} (hLD : (2 : ℝ) ^ 3
     have h1 : N * ρ ^ 2 * m ^ 2 / (1280 ^ 2 * LD ^ 4) ≤
         N * ρ ^ 2 * m ^ 2 / (17 * (32 * 3317760)) :=
       div_le_div_of_nonneg_left hu0.le (by norm_num) (by linarith)
-    have h2 : N * ρ ^ 2 * m ^ 2 / (17 * (32 * 3317760)) * 17 =
-        N * ρ ^ 2 * m ^ 2 / (32 * 3317760) := by field_simp
     nlinarith
   have f1 := sq_mul_div_le_penalty_rate hN.le hρ hρξ
   have f3 : N * ρ ^ 2 * m ^ 2 / LD ≤ N * ρ ^ 2 * m ^ 2 / (32 * 3317760) :=
@@ -199,7 +193,7 @@ private theorem inner_sq_sign_row_smul_single {κ : Type*} [Fintype κ] [Decidab
     (u : κ → ℤˣ) (t : ℝ) (k : κ) :
     ⟪(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) : EuclideanSpace ℝ κ),
       t • EuclideanSpace.single k (1 : ℝ)⟫ ^ 2 = t ^ 2 := by
-  have : ((u k : ℤ) : ℝ) ^ 2 = 1 := units_cast_sq _
+  have : ((u k : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq _
   simp only [inner_smul_right, EuclideanSpace.inner_single_right, conj_trivial, one_mul]
   rw [mul_pow, this, mul_one]
 
@@ -238,7 +232,6 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
   have hβ0 : 0 < β := by linarith
   have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   have hLD1 : (1 : ℝ) ≤ LD := le_trans (by norm_num) hLD34
-  have hLD0 : 0 < LD := by linarith
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   set N : ℝ := (Fintype.card ι : ℝ) with hNdef
   set M : ℝ := (Fintype.card κ : ℝ) with hMdef
@@ -254,9 +247,6 @@ theorem exists_const_integral_measureReal_smoothedGibbs_region_le :
     linarith
   -- numerical facts about the universal constant
   have hLP4 : LD ^ 4 ≥ LD := le_self_pow₀ hLD1 (by norm_num)
-  have hLPbig : (2 : ℝ) ^ 34 ≤ 1280 ^ 2 * LD ^ 4 := by
-    have : LD ^ 4 ≤ 1280 ^ 2 * LD ^ 4 := le_mul_of_one_le_left (by positivity) (by norm_num)
-    linarith
   have hLP0 : 0 < 1280 ^ 2 * LD ^ 4 := by positivity
   have hLD2 : LD ^ 2 ≤ 1280 ^ 2 * LD ^ 4 := by
     have h1 : LD ^ 2 ≤ LD ^ 4 := pow_le_pow_right₀ hLD1 (by norm_num)

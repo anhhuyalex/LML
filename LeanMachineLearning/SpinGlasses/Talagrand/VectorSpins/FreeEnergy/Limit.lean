@@ -160,7 +160,6 @@ theorem div_sq_add_div_le_div {c d r : ℝ} (hc : 0 ≤ c) (hr : 1 ≤ r) :
   have e : ((c + d * c + 2 * d) / 2 + d ^ 2 / 2) / r =
       (c / r + d * c / r + 2 * d / r) / 2 + d ^ 2 / (2 * r) := by field_simp
   rw [e]
-  have h5 : c / (r * r) + d * c / r + 2 * d / r ≤ c / r + d * c / r + 2 * d / r := by linarith
   linarith
 
 /-- **Theorem 1.12.3 with its explicit error constant.** The factor multiplying
@@ -374,8 +373,6 @@ theorem existsUnique_skVectorFixedPoint_overlap_free_energy (d : ℕ) :
       by_cases hd0 : d = 0
       · simp [p, c, hd0]
       have hd1 : (1 : ℝ) ≤ d := by exact_mod_cast Nat.one_le_iff_ne_zero.mpr hd0
-      have hβ1 : β ≤ 1 := by
-        nlinarith [mul_le_mul_of_nonneg_left hd1 hβ]
       have hβsq : β ^ 2 ≤ 1 := by nlinarith
       calc β ^ 2 * p ≤ p := by nlinarith [mul_nonneg (sub_nonneg.mpr hβsq) hp]
            _ ≤ c + p := le_add_of_nonneg_left hc

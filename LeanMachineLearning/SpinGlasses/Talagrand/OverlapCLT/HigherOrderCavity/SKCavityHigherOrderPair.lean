@@ -57,7 +57,6 @@ theorem sk_cavity_pair_prod_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   obtain ⟨C₁, hC₁0, hC₁⟩ :=
     sk_cavity_prod_old_spin_compare_uniform β₀ hβ₀ (n + 2) (k + 1)
   let D : ℝ := β₀ ^ 2 * ∑ j : SKCavityReplicaPair n, |skCavityReplicaPairWeight n j|
-  have hD : 0 ≤ D := by positivity
   refine ⟨C₀ + D * C₁, by positivity, ?_⟩
   intro β h q qhat hfix hqhat hb N a b hab F E ν ν₂
   let c : SKCavityReplicaPair n → ℝ := fun j => skCavityReplicaPairWeight n j *
@@ -94,7 +93,7 @@ theorem sk_cavity_pair_prod_expansion_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ 
   let W : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
     (σ x (Fin.last N) : ℝ) * (σ y (Fin.last N) : ℝ) - q
   have ht := (hC₀ β h q hfix hb N a b hab W (fun σ =>
-    abs_units_cast_mul_sub_le_two _ _ (fixedPoint_mem_Icc hfix))).2
+    Int.abs_units_cast_mul_sub_le_two _ _ (fixedPoint_mem_Icc hfix))).2
   have hobs (σ : Fin n → Fin (N + 1) → ℤˣ) :
       W σ * (∏ j : Fin k, ((N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (σ (a j) i.castSucc : ℝ)) ⬝ᵥ

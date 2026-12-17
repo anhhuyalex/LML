@@ -112,8 +112,6 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
     simp only [hRr, hexp]
     rfl
   have hfBm : Measurable fB := hF.comp (by fun_prop)
-  have hXcomp : ∀ (k : K) (i : Option (Option R)), Measurable fun σ : Option (Option R) → α =>
-      X k (σ i) := fun k i => (hX k).comp (measurable_pi_apply i)
   have hHm : ∀ k, Measurable fun τ : Option R → α => (F fun a => τ (some a)) *
       (∑ a, X k (τ (some a)) - Fintype.card R * X k (τ none)) := fun k =>
     (hF.comp (by fun_prop)).mul ((Finset.measurable_sum _ fun a _ =>

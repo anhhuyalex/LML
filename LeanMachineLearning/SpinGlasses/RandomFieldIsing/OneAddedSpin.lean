@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
-public import LeanMachineLearning.SpinGlasses.Gibbs.CavityIdentity
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiSnoc
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
@@ -15,9 +15,9 @@ public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 # Adding one spin to the random field Ising model
 
 Krzakala--Zdeborová, Exercise 2.2 (1).  Summing out the last spin of the system of `N + 1` spins
-with fields `(h, h')` (`SpinGlasses.sum_exp_fin_snoc_cavity`;
+with fields `(h, h')` (`MeasureTheory.sum_exp_fin_snoc_cavity`;
 its logarithm is `log_rfimPartition_snoc_eq`, from
-`SpinGlasses.log_sum_exp_fin_snoc_cavity`) gives exactly
+`MeasureTheory.log_sum_exp_fin_snoc_cavity`) gives exactly
 `Z_{N+1} = ∑_ρ exp (A ρ) 2 cosh (L ρ)` with `A ρ = β S² / (2 (N + 1)) + β / (2 (N + 1)) + β ∑ ρᵢ hᵢ`
 and `L ρ = β (h' + S / (N + 1))`, where `S = ∑ ρᵢ`.  Comparing with the Gibbs average of the book,
 `log Z_{N+1} - log Z_N = log ⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N + o (1)`, the error is at most
@@ -34,7 +34,7 @@ variable {N : ℕ} (β : ℝ)
 
 /-- The partition function of `N + 1` spins with fields `Fin.snoc h h'` is the full sum over
 `Fin (N + 1) → ℤˣ` of `exp (A ρ + σ_last L ρ)`, with `ρ` the first `N` spins: the shape to which
-the general cavity identities of `SpinGlasses.Gibbs.CavityIdentity` apply. -/
+the general cavity identities of `ForMathlib.Probability.Gibbs.IsingCavityIdentity` apply. -/
 theorem rfimPartition_snoc_eq_sum (h : Fin N → ℝ) (h' : ℝ) :
     rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h') = ∑ σ : Fin (N + 1) → ℤˣ,
       Real.exp ((β / (2 * ((N : ℝ) + 1)) * (∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) ^ 2 +
@@ -57,14 +57,14 @@ theorem rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
       Real.exp (β / (2 * ((N : ℝ) + 1)) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
         ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) *
       (2 * Real.cosh (β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))) := by
-  rw [rfimPartition_snoc_eq_sum, sum_exp_fin_snoc_cavity N
+  rw [rfimPartition_snoc_eq_sum, MeasureTheory.sum_exp_fin_snoc_cavity N
     (fun ρ => β / (2 * ((N : ℝ) + 1)) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
       ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)
     (fun ρ => β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1))), Finset.mul_sum]
   exact Finset.sum_congr rfl fun ρ _ => by ring
 
 /-- **One added spin: the logarithmic cavity identity** (the random field Ising analogue of
-Talagrand's Eq. (1.176), `SpinGlasses.log_sum_exp_fin_snoc_cavity`):
+Talagrand's Eq. (1.176), `MeasureTheory.log_sum_exp_fin_snoc_cavity`):
 `log Z_{N+1} = log 2 + log Z' + log ⟨cosh L⟩'`, where `Z' = ∑_ρ exp (A ρ)` and `⟨·⟩'` is the Gibbs
 average with energy `A`. -/
 theorem log_rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
@@ -77,7 +77,7 @@ theorem log_rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
           (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
           ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)) := by
   rw [rfimPartition_snoc_eq_sum]
-  exact log_sum_exp_fin_snoc_cavity N
+  exact MeasureTheory.log_sum_exp_fin_snoc_cavity N
     (fun ρ => β / (2 * ((N : ℝ) + 1)) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + β / (2 * ((N : ℝ) + 1)) +
       ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)
     (fun ρ => β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))
@@ -101,7 +101,6 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
         Real.log (rfimPartition β h) - Real.log (rfimCavityAverage β h h')| ≤
       2 * (β / ((N : ℝ) + 1)) := by
   unfold rfimCavityAverage
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   set c : ℝ := β / ((N : ℝ) + 1) with hc
   have hc0 : 0 ≤ c := div_nonneg hβ hN1.le
@@ -136,7 +135,6 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
     have hsq : (S ρ / N) ^ 2 ≤ 1 := by
       have := abs_le.1 (habs ρ)
       nlinarith
-    have hsq0 : 0 ≤ (S ρ / N) ^ 2 := sq_nonneg _
     have d1 : β / (2 * ((N : ℝ) + 1)) * S ρ ^ 2 + β / (2 * ((N : ℝ) + 1)) -
         (β / (2 * N) * S ρ ^ 2 - β / 2 * (S ρ / N) ^ 2) =
         β / (2 * ((N : ℝ) + 1)) * ((S ρ / N) ^ 2 + 1) := by
@@ -157,7 +155,6 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
         ring
       rw [this, abs_neg, abs_div, abs_of_pos hN1, abs_mul, abs_of_nonneg hβ, hc]
       exact div_le_div_of_nonneg_right (mul_le_of_le_one_right hβ (habs ρ)) hN1.le
-    have hdA : A ρ = β / (2 * N) * S ρ ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i := rfl
     rw [eU, eT]
     have hd2 := abs_le.1 d2
     constructor <;> nlinarith [hd2.1, hd2.2, d1, d1', d1'']

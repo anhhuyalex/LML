@@ -868,7 +868,6 @@ theorem exists_branch_taylor_perceptronRSFunctional_le (D : ℝ) :
   obtain ⟨hu, -, -⟩ := smartPathPotential_two_of_iteratedDeriv hd hb
   obtain ⟨q, r, hspec₁, hder_pos, hder_zero⟩ := h_branch hd hb
   have hmax_pos : 0 < max K₁ K₂ := lt_of_lt_of_le hK₁ (le_max_left K₁ K₂)
-  have hK_le₁ : K₁ ≤ K := (le_max_left K₁ K₂).trans (by dsimp only [K]; linarith)
   have hK_lt₁ : ∀ a, 0 ≤ a → a * K ≤ 1 → a * K₁ < 1 := by
     intro a ha0 haK
     have h2 : a * (2 * K₁) ≤ 1 :=
@@ -970,9 +969,6 @@ theorem exists_branch_taylor_perceptronRSFunctional_le (D : ℝ) :
             change 0 ≤ 0 + t * (b - 0)
             exact add_nonneg le_rfl (mul_nonneg ht (sub_nonneg.2 hb_pos.le))
           · exfalso
-            have hconv : (1 - s) * a + s * b = 0 := by
-              calc (1 - s) * a + s * b = a + s * Δ := by dsimp only [Δ]; ring
-                _ = 0 := hx_eq0.symm
             have h1s_pos : 0 < 1 - s := sub_pos.2 hs.2
             have ha_z : a = 0 := by nlinarith
             have hb_z : b = 0 := by nlinarith

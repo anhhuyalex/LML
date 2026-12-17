@@ -489,7 +489,6 @@ theorem lintegral_sq_sum_div_sq_mul_sq_le_of_indep [DecidableEq ι]
     _ ≤ _ := (sum_le_sum fun k _ => sum_le_sum fun l _ => hGle k l).trans (sum_sum_ite_le _ _)
     _ = _ := by
         have hDnn : 0 ≤ ∫ y, D y ∂ν := integral_nonneg_of_ae hD0
-        have hD2nn : 0 ≤ ∫ y, D y ^ 2 ∂ν := integral_nonneg fun _ => sq_nonneg _
         rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_pow (Nat.cast_nonneg _),
           ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_mul (by positivity),
           ← ENNReal.ofReal_add (by positivity) (by positivity)]
@@ -696,7 +695,6 @@ private lemma abs_mul_second_difference_rpow_neg_four_le {f s p q x y : ℝ} (hf
   have hd := abs_rpow_neg_second_difference_le (p := 4) (by norm_num) hs (mul_nonneg hp.1 hx)
     (mul_nonneg hq.1 hy)
   rw [show (4 : ℝ) * (4 + 1) = 20 by norm_num, show -(4 : ℝ) - 2 = -6 by norm_num] at hd
-  have h6 : 0 ≤ s ^ (-6 : ℝ) := rpow_nonneg hs.le _
   rw [← add_assoc, ← mul_sub, ← mul_sub, ← mul_add, abs_mul]
   calc _ ≤ 1 * (20 * s ^ (-6 : ℝ) * (p * x) * (q * y)) :=
         mul_le_mul hf hd (abs_nonneg _) zero_le_one
@@ -887,7 +885,6 @@ theorem integral_sq_mul_rpow_neg_four_le (h01 : ∀ᵐ t ∂ρ, t ∈ Icc (0 : �
   set E6 : ℝ := (exp 1 / (θ * s)) ^ 6 with hE6
   have hE4' : (exp 1 / (θ * s)) ^ (4 : ℝ) = E4 := by rw [hE4]; norm_cast
   have hE6' : (exp 1 / (θ * s)) ^ (6 : ℝ) = E6 := by rw [hE6]; norm_cast
-  have hm₁0 : 0 ≤ m₁ := hμ0.trans hm₁
   obtain ⟨hI, hIle⟩ := integral_sq_sum_mul_mul_le (X := fun k a => a k) (W := W) (μ := μ) y
     (fun k => measurable_pi_apply k)
     ((Measure.ae_forall_pi_of_ae (ι := ι) _ h01).mono fun a ha k =>

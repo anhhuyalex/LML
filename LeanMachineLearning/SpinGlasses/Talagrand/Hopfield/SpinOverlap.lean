@@ -120,7 +120,6 @@ theorem exists_const_integral_spinGibbs_overlap_sub_pow_le :
   obtain ⟨K₂, hK₂, h2'⟩ := h2 hβ hh hm hroot
   refine ⟨max K₁ K₂, lt_max_of_lt_left hK₁, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hN hload k hk hkN G mag
-  have hβ0 : 0 < β := zero_lt_one.trans hβ
   have hLβ : ∀ L', 1 ≤ L' → L' ≤ max L₁ L₂ →
       (Fintype.card κ : ℝ) ≤ m ^ 4 / (L' * β) * Fintype.card ι := fun L' h1L h2L => by
     refine hload.trans ?_
@@ -204,8 +203,7 @@ theorem hopfieldGibbs_overlap_parameters_le (k₀ : κ) {ζ : ι × κ → Ω �
     fun ω => (hb ω).2, ?_⟩
   have hpt : ∀ x : (ι → ℤˣ) × (ι → ℤˣ),
       |(Fintype.card ι : ℝ)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.2 i : ℤ) : ℝ)| ≤ 1 := fun x =>
-    abs_card_inv_mul_dotProduct_le_one (fun i => ((x.1 i : ℤ) : ℝ)) (fun i => ((x.2 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
+    abs_inv_mul_units_dotProduct_le_one le_rfl x.1 x.2
   refine (abs_integral_le_integral_abs).trans ?_
   refine (integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const 1)
     (ae_of_all _ fun ω => (abs_integral_le_integral_abs).trans ?_)).trans (by simp)

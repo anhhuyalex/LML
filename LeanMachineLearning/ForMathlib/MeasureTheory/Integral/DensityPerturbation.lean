@@ -46,9 +46,6 @@ theorem abs_integral_mul_sub_integral_mul_le_of_integral_eq {g X Y : α → ℝ}
   have hgX : Integrable (fun x => g x * X x) μ := hX.bdd_mul hg (ae_of_all _ hb)
   have hgY : Integrable (fun x => g x * Y x) μ := hY.bdd_mul hg (ae_of_all _ hb)
   have hgc' : AEStronglyMeasurable (fun x => g x - c) μ := hg.sub aestronglyMeasurable_const
-  have hd : Integrable (fun x => (g x - c) * (Y x - X x)) μ :=
-    (hY.sub hX).bdd_mul hgc' (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs]; exact hgc x)
   have h0 : ∫ x, (Y x - X x) ∂μ = 0 := by
     rw [integral_sub hY hX, hXY, sub_self]
   have hsub : Integrable (fun x => g x * Y x - g x * X x) μ := hgY.sub hgX

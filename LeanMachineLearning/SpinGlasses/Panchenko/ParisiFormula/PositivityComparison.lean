@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianFreeEnergyComparison
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityPrinciple
 
@@ -48,9 +48,9 @@ on different probability spaces, such that
 `𝔼 log ∑ₐ exp (Y(a) + h(a)) ≤ 𝔼 log ∑ₐ exp (X(a) + h(a)) + M δ + C` for every bias `h`, where `C`
 depends only on `δ > 0`: not on the finite set, the kernel, the fields, `M` or `h`.
 
-The proof applies `SpinGlasses.integral_log_sum_exp_sub_le_of_forall_integral_le` to the bias `h`
-plus the random perturbation of `exists_forall_integral_negPart_overlap_le`. This is how the book
-uses the positivity principle in the proof of Guerra's bound. -/
+The proof applies `ProbabilityTheory.integral_log_sum_exp_sub_le_of_forall_integral_le` to the bias
+`h` plus the random perturbation of `exists_forall_integral_negPart_overlap_le`. This is how the
+book uses the positivity principle in the proof of Guerra's bound. -/
 theorem exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart {δ : ℝ} (hδ : 0 < δ) :
     ∃ C : ℝ, ∀ {α : Type u} [Fintype α] [Nonempty α] {ρ : ℕ → Type w} [∀ p, Fintype (ρ p)]
       {c : α → ∀ p, ρ p → ℝ} {K : α → α → ℝ},
@@ -85,7 +85,8 @@ theorem exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart {δ : ℝ
     (integrable_const _).add (hT a)
   have hXi : ∀ a, Integrable (X a) P₁ := fun a => (hX.eval a).integrable
   have hYi : ∀ a, Integrable (Y a) P₂ := fun a => (hY.eval a).integrable
-  have key := SpinGlasses.integral_log_sum_exp_sub_le_of_forall_integral_le hX hY hX0 hY0 hB hMK
+  have key := ProbabilityTheory.integral_log_sum_exp_sub_le_of_forall_integral_le hX hY hX0 hY0 hB
+    hMK
     (δ := M * δ) fun t _ => by
       let H : Ω₁ × Ω₂ → α → ℝ := fun ω a => Real.cos t * X a ω.1 + Real.sin t * Y a ω.2 + h a
       have hH : ∀ a, AEMeasurable (fun ω => H ω a) (P₁.prod P₂) := fun a =>

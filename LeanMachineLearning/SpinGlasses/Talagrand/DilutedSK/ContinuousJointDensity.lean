@@ -144,7 +144,6 @@ theorem exists_coupling_siteDensities_le_div_of_slot_invariant (q : ℕ) (γ₀ 
   let A (n : ℕ) : ℝ := Nat.rec A₀ (fun _ a => A₀ + c * a) n
   have hA : ∀ n, A (n + 1) = A₀ + c * A n := fun _ => rfl
   have hA₀ : 4 * p ≤ A₀ := by
-    have hcoef' : 0 ≤ 2 * C * (g + g ^ 2) := by positivity
     have h := mul_le_mul_of_nonneg_left hE₂ hK₀
     dsimp [A₀, K₀] at h ⊢
     nlinarith
@@ -279,11 +278,6 @@ theorem map_tilted_dilutedEnergy_eq_withDensity_dilutedJointDensity
         (fun I => (ω I).2))).map (fun σ (i : {i : ι // ¬ i ∉ s}) => σ i.1) =
       (Measure.pi fun _ : {i : ι // ¬ i ∉ s} => η).withDensity
         fun ε => ENNReal.ofReal (dilutedJointDensity η s θ ω ε) := by
-  have hG : IsProbabilityMeasure ((Measure.pi fun _ : ι => η).tilted (dilutedEnergy (q + 1) θ
-      (fun I => (ω I).1) (fun I => (ω I).2))) :=
-    isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy (q + 1) hθm _ _).aemeasurable
-      (C := ∑ I, ∑ k ∈ range (ω I).1, Sθ ((ω I).2 k))
-      (ae_of_all _ fun σ => le_of_abs_le (abs_dilutedEnergy_le (q + 1) θ _ _ hθ univ σ))
   have hr : Measurable fun (σ : ι → α) (i : {i : ι // ¬ i ∉ s}) => σ i.1 :=
     measurable_pi_iff.2 fun i => measurable_pi_apply i.1
   have hF := integrable_dilutedJointDensity η s hθm hθ ω
@@ -548,7 +542,6 @@ private theorem exists_coupling_dilutedJointDensity_of_siteDensities
   intro p g Q Kb
   have hg : 0 ≤ g := γ₀.2
   have hQ : 0 ≤ Q := by dsimp [Q]; positivity
-  have hKb : 0 ≤ Kb := by dsimp [Kb, p]; positivity
   obtain ⟨ρ, hρ1, hρ2, hρ⟩ :=
     exists_coupling_dilutedJointDensity_le_add η s hθm hθ ν lam hμ hκ1 hκ2
   refine ⟨ρ, hρ1, hρ2, hρ.trans ?_⟩

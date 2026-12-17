@@ -188,7 +188,7 @@ theorem sum_interpFieldSlope_mul_interpSpeedCoef (N : ℕ) {M : ℕ} {q s : ℝ}
   have hq' : √(1 - q) * √(1 - q) = 1 - q := Real.mul_self_sqrt (sub_nonneg.2 hq.2)
   have h := sum_interpSpeedCoef_mul_interpFieldSlope N hs hq.1 x x
   have hself : ((N : ℝ) + 1)⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ((x.1 i : ℤ) : ℝ) = 1 := by
-    simp only [← sq, units_cast_sq, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+    simp only [← sq, Int.units_cast_sq, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
       nsmul_eq_mul, mul_one]
     push_cast
     field_simp
@@ -210,7 +210,7 @@ theorem abs_interpFieldSlope_le (N : ℕ) {M : ℕ} (q s : ℝ) (j : Fin (N + 1)
   have h1 : 0 ≤ √s * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   rcases j with i | u
   · simp only [interpFieldSlope, Sum.elim_inl]
-    rw [abs_mul, abs_mul, abs_units_cast_eq_one, mul_one,
+    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one,
       abs_of_nonneg (by positivity : 0 ≤ √s),
       abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
     linarith
@@ -227,7 +227,7 @@ theorem abs_interpSpeedCoef_le (N : ℕ) {M : ℕ} (q s : ℝ) (j : Fin (N + 1) 
   have h1 : 0 ≤ (2 * √s)⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   rcases j with i | u
   · simp only [interpSpeedCoef, Sum.elim_inl]
-    rw [abs_mul, abs_mul, abs_units_cast_eq_one, mul_one,
+    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one,
       abs_of_nonneg (by positivity : 0 ≤ (2 * √s)⁻¹),
       abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
     linarith
@@ -475,7 +475,7 @@ theorem integrable_interpFieldDeriv_mul_tilted (hV : SmartPathFieldPotential V V
         refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (by positivity))
           (by positivity)
         refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-        rw [abs_mul, abs_units_cast_eq_one, mul_one]
+        rw [abs_mul, Int.abs_units_cast_eq_one, mul_one]
       have h2 : |(2 * √(1 - s))⁻¹ * (√q * ω.1.2 k + √(1 - q) * x.2 k)| ≤
           (2 * √(1 - s))⁻¹ * (√q * |ω.1.2 k|) + c₂ * |x.2 k| := by
         rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - s))⁻¹), hc₂]
@@ -539,7 +539,7 @@ theorem abs_overlapPair_le (hV : SmartPathFieldPotential V V' V'' B D D₂) (q s
   have hR : |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
     simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
       (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
+      (fun i => Int.abs_units_cast_le_one _) (fun i => Int.abs_units_cast_le_one _)
   exact hmul (hmul ((abs_sub _ _).trans (add_le_add hR le_rfl))
     (hV.abs_partial_le k _)) (hV.abs_partial_le k _)
 

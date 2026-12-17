@@ -109,7 +109,6 @@ theorem norm_integral_sub_integral_le_of_resolventTransform {ν ρ : Measure ℝ
     ‖∫ x, f x ∂ν - ∫ x, f x ∂ρ‖ ≤ 2 * η + Real.pi⁻¹ * ∫ t : ℝ, ‖f t‖ *
       ‖resolventTransform (A := ℂ) ν (t + ε * I) - resolventTransform (A := ℂ) ρ (t + ε * I)‖ := by
   have hε' : (0 : ℝ) < ε := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hε)
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
   set S : Measure ℝ → ℝ → ℂ := fun m t => resolventTransform (A := ℂ) m (t + ε * I) with hS
   set g : ℝ → E := fun x => ∫ t, cauchyPDFReal x ε t • f t with hg
   have him : ∀ t : ℝ, ((t : ℂ) + ε * I).im = ε := fun t => by simp
@@ -196,7 +195,6 @@ private theorem tendsto_integral_norm_integral_sub_of_hasCompactSupport
     {f : ℝ → E} (hf : Continuous f) (hfc : HasCompactSupport f) :
     Tendsto (fun i => ∫ ω, ‖∫ x, f x ∂μ i ω - ∫ x, f x ∂ρ‖ ∂P i) l (𝓝 0) := by
   obtain ⟨C, hC⟩ := hf.bounded_above_of_compact_support hfc
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0)
   have hfi : Integrable f := hf.integrable_of_hasCompactSupport hfc
   have huc : UniformContinuous f := hfc.uniformContinuous_of_continuous hf
   rw [Metric.tendsto_nhds]
@@ -262,7 +260,6 @@ private theorem tendsto_integral_norm_integral_sub_of_hasCompactSupport
     · simp only [hD, integral_const_mul]
       simpa using (h (t + ε * I) (by rw [him]; exact hε')).const_mul ‖f t‖
   rw [integral_zero] at hlim
-  have hπ : (0 : ℝ) < Real.pi⁻¹ := inv_pos.2 Real.pi_pos
   filter_upwards [(Metric.tendsto_nhds.1 (hlim.const_mul Real.pi⁻¹)) (δ / 4)
     (by positivity)] with i hi
   rw [mul_zero, dist_zero_right] at hi

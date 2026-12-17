@@ -123,9 +123,6 @@ theorem abs_integral_integral_cavityRatio_sub_le {Ω₀ : Type*} [MeasurableSpac
     rw [hIB]
     exact integral_nonneg fun ω => integral_nonneg fun ξ => integral_nonneg fun σ =>
       Real.rpow_nonneg (abs_nonneg _) _
-  have hIC0 : ∀ s, 0 ≤ IC s := fun s => by
-    rw [hIC]
-    exact integral_nonneg fun ω => integral_nonneg fun ξ => integral_nonneg fun σ => abs_nonneg _
   have hIAle : ∀ s, IA s ≤ Real.exp (2 * Fintype.card R * (B + D)) * IA s₀ := fun s => by
     rw [hIA, hIA]
     exact integral_integral_integral_count_tilted_le_exp_mul P₀
@@ -210,7 +207,6 @@ theorem abs_integral_integral_cavityRatio_sub_le {Ω₀ : Type*} [MeasurableSpac
     have h1 := hAle s
     have h2 := hBle s
     have h3 := hIClex s
-    have h4 : 0 ≤ IA s ^ (1 / pp) := Real.rpow_nonneg (hIA0 s) _
     have h5 : 0 ≤ IB s ^ (1 / rr) := Real.rpow_nonneg (hIB0 s) _
     have h6 : 0 ≤ Real.exp (2 * Fintype.card R * (B + D) / pp) * IA s₀ ^ (1 / pp) := by
       have := Real.rpow_nonneg (hIA0 s₀) (1 / pp)

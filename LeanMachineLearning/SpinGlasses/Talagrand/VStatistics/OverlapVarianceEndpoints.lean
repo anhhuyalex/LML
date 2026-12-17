@@ -119,7 +119,7 @@ theorem sq_sub_le_two_mul_add_gibbsOverlapVar {u : ℝ → ℝ → ℝ} (hu : Me
     subst hov
     have := abs_inv_mul_dotProduct_le_one (c := (N : ℝ) + 1) (ι := Fin (N + 1)) (by simp)
       (fun i => (((σ 0 i : ℤˣ) : ℤ) : ℝ)) (fun i => (((σ 1 i : ℤˣ) : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
+      (fun i => Int.abs_units_cast_le_one _) (fun i => Int.abs_units_cast_le_one _)
     simpa [dotProduct, div_eq_inv_mul] using this
   have hbound : ∀ r : ℝ, ∀ σ, (ov σ - r) ^ 2 ≤ (1 + |r|) ^ 2 := by
     intro r σ
@@ -262,7 +262,7 @@ theorem gObs_sq_le {N : ℕ} {q : ℝ} (hq : |q| ≤ 1) {θ : ℝ} (hθ : 0 < θ
   obtain ⟨T, hT⟩ : ∃ T : ℝ, T = ∑ i : Fin N,
       ((((t 0).1 i : ℤˣ) : ℤ) : ℝ) * ((((t 1).1 i : ℤˣ) : ℤ) : ℝ) := ⟨_, rfl⟩
   have he1 : |e| = 1 := by
-    rw [he, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, one_mul]
+    rw [he, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul]
   rw [← he, ← hT]
   obtain ⟨X, hX⟩ : ∃ X : ℝ, X = (T + e) / ((N : ℝ) + 1) - q := ⟨_, rfl⟩
   have hg : (e - q) * (T / ((N : ℝ) + 1) - q) = (e - q) * (X - e * (1 / ((N : ℝ) + 1))) := by
@@ -297,7 +297,6 @@ theorem sqrt_integral_gObs_sq_le {u : ℝ → ℝ → ℝ} (hu : Measurable (unc
       2 * (√(𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, s,
           smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
             gaussianReal 0 1) v]) + 1 / ((N : ℝ) + 1)) := by
-  have hc0 : 0 < 1 / ((N : ℝ) + 1) := by positivity
   have hVm : Measurable (pairFieldEnergy (M := M) (1 / ((N : ℝ) + 1)) u) := by
     rw [show pairFieldEnergy (M := M) (1 / ((N : ℝ) + 1)) u = fun S : Fin M → ℝ =>
       1 / ((N : ℝ) + 1) / 2 * ∑ k₁, ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂) from

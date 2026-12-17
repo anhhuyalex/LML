@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Subtype
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.HigherOrderCavity.SKCavityHigherOrderFinite
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapCLT.Contractions.SKOverlapCLTFreshContractions
@@ -114,6 +115,35 @@ theorem sk_cavity_prod_contraction_compare (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
       add_le_add ht₀ (mul_le_mul hcoef ht₁' (abs_nonneg _) (by norm_num))
     _ = _ := by ring
 
+/-- **From a sum over matching factors to their multiplicity.** Suppose that `A` is, up to an error,
+`c` times the sum over the factors `u ≠ p` of `Y u`, restricted to the class `P` of the selected
+factor `p`, and that `Y` is constant on this class. Then `A` is `c` times the number of other
+factors in the class times the value of `Y` at any of them, `u₀`. -/
+theorem abs_sub_mul_class_card_mul_le {J : Type*} [Fintype J] [DecidableEq J] {p u₀ : J}
+    {P : J → Prop} [DecidablePred P] (hp : P p) {A c C x : ℝ} (hC : 0 ≤ C) (hx : 1 ≤ x)
+    {δ Y : J → ℝ} (hδ : ∀ u, δ u = if P u then 1 else 0)
+    (href : ((Finset.univ.filter P).erase p).Nonempty → u₀ ∈ (Finset.univ.filter P).erase p)
+    (hY : ∀ u, u ≠ p → P u → u₀ ≠ p → P u₀ → Y u = Y u₀)
+    (h : |A - c * ∑ u ∈ Finset.univ.erase p, δ u * Y u| ≤
+      C / x ^ (((Fintype.card J - 2 + 3 : ℕ) : ℝ) / 2)) :
+    |A - c * (((Finset.univ.filter P).card - 1 : ℕ) : ℝ) * Y u₀| ≤
+      C / x ^ (((Fintype.card J + 1 : ℕ) : ℝ) / 2) := by
+  have hcls : (Finset.univ.erase p).filter P = (Finset.univ.filter P).erase p :=
+    Finset.filter_erase P p Finset.univ
+  have hsum : ∑ u ∈ Finset.univ.erase p, δ u * Y u =
+      (((Finset.univ.filter P).card - 1 : ℕ) : ℝ) * Y u₀ := by
+    simp_rw [hδ]
+    rw [Finset.sum_ite_mul_eq_card_mul _ P fun u hu hPu => ?_, hcls,
+      Finset.card_erase_of_mem (Finset.mem_filter.2 ⟨Finset.mem_univ p, hp⟩)]
+    have hup := Finset.ne_of_mem_erase hu
+    have hu₀ := href ⟨u, Finset.mem_erase.2 ⟨hup, Finset.mem_filter.2 ⟨Finset.mem_univ u, hPu⟩⟩⟩
+    exact hY u hup hPu (Finset.ne_of_mem_erase hu₀)
+      (Finset.mem_filter.1 (Finset.mem_of_mem_erase hu₀)).2
+  rw [hsum, ← mul_assoc] at h
+  refine h.trans (div_le_div_of_nonneg_left hC (Real.rpow_pos_of_pos (by linarith) _)
+    (Real.rpow_le_rpow_of_exponent_le hx (div_le_div_of_nonneg_right ?_ zero_le_two)))
+  exact_mod_cast (show Fintype.card J + 1 ≤ Fintype.card J - 2 + 3 by omega)
+
 /-- **The individual contractions in term I of Eq. (1.312).** A product over `s`
 truncated overlap factors contracts with two fresh last-site factors up to
 `C/(N+1)^((card s+1)/2)`. The coefficient vanishes for the single and global classes,
@@ -160,8 +190,8 @@ theorem sk_cavity_fresh_factor_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀
     rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
   have hside (b : Bool) (a c : ℤˣ) : |if b then (a : ℝ) - (c : ℝ) else (c : ℝ)| ≤ 2 := by
     cases b
-    · norm_num [abs_units_cast_eq_one]
-    · exact (abs_sub _ _).trans (by norm_num [abs_units_cast_eq_one])
+    · norm_num [Int.abs_units_cast_eq_one]
+    · exact (abs_sub _ _).trans (by norm_num [Int.abs_units_cast_eq_one])
   have hWl (ε : R ⊕ (J ⊕ J) → ℤˣ) : |e0 ε * eu ε| ≤ 16 := by
     have he0 : |e0 ε| ≤ 4 := by
       dsimp [e0]

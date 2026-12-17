@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationReplica
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.SKSmartPath
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ChebyshevAssociation
@@ -216,8 +216,6 @@ theorem monotoneOn_compensated_functional
       nlinarith [mul_le_mul_of_nonneg_right h1 h2, mul_le_mul_of_nonneg_left h3 hC0]
   have hK0 : 0 ≤ K := (hA0 (Classical.arbitrary α) (Classical.arbitrary α)).trans
     (hK _ _)
-  have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
-  have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   have hg : ∀ (t : ℝ) a, AEMeasurable (fun ω => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
       P := fun t a => ((((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _).aemeasurable
   have hderiv : ∀ t, HasDerivAt (fun s => ∫ ω, ∫ σ : Fin 2 → α,

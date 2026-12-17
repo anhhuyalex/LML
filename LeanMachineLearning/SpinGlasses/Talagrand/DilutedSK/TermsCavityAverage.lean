@@ -6,7 +6,6 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.TermsCavityField
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 
 /-!
 # The average `⟨Av ℰ⟩_X` for an arbitrary finite set of terms
@@ -49,26 +48,10 @@ noncomputable def termsCavityAverage (Θ : F → (Fin (q + 1) → ℤˣ) → ℝ
 theorem termsCavityAverage_comp_equiv (e : F ≃ F') (Θ : F' → (Fin (q + 1) → ℤˣ) → ℝ)
     (X : F' × Fin q → ℝ) :
     termsCavityAverage Θ X = termsCavityAverage (fun j => Θ (e j)) fun i => X (e i.1, i.2) := by
-  let E : (F × Fin q → ℤˣ) ≃ (F' × Fin q → ℤˣ) :=
-    Equiv.arrowCongr (e.prodCongr (Equiv.refl (Fin q))) (Equiv.refl ℤˣ)
-  have hE : ∀ (σ : F × Fin q → ℤˣ) (j : F) (k : Fin q), E σ (e j, k) = σ (j, k) := by
-    intro σ j k
-    simp [E, Equiv.arrowCongr]
-  have hprod : ∀ (σ : F × Fin q → ℤˣ),
-      ∏ i : F' × Fin q, (1 + X i * (((E σ) i : ℤ) : ℝ)) / 2 =
-        ∏ i : F × Fin q, (1 + X (e i.1, i.2) * ((σ i : ℤ) : ℝ)) / 2 := by
-    intro σ
-    refine (Fintype.prod_equiv (e.prodCongr (Equiv.refl (Fin q))) _ _ fun i => ?_).symm
-    simp only [Equiv.prodCongr_apply, Prod.map, Equiv.coe_refl, id_eq, hE σ i.1 i.2]
-  have hsum : ∀ (σ : F × Fin q → ℤˣ) (ε : ℤˣ),
-      ∑ j : F', Θ j (Fin.snoc (fun k => E σ (j, k)) ε) =
-        ∑ j : F, Θ (e j) (Fin.snoc (fun k => σ (j, k)) ε) := by
-    intro σ ε
-    refine (Fintype.sum_equiv e _ _ fun j => ?_).symm
-    simp only [hE σ j]
-  simp only [termsCavityAverage]
-  rw [← Equiv.sum_comp E]
-  simp only [hprod, hsum]
+  simp only [termsCavityAverage, ← e.sum_comp]
+  exact congrArg _ (sum_prod_one_add_mul_div_two_comp_injective X
+    (e.prodCongr (Equiv.refl (Fin q))).injective fun σ => ∑ ε : ℤˣ,
+      Real.exp (∑ j : F, Θ (e j) (Fin.snoc (fun k => σ (j, k)) ε)))
 
 /-- The average is measurable in the clause parameters and the cavity means, when these are
 measurable functions of a disorder `ω`. -/
@@ -105,7 +88,6 @@ theorem exp_neg_le_termsCavityAverage_and_le (Θ : F → (Fin (q + 1) → ℤˣ)
       have h1 : |∑ j : F, Θ j (Fin.snoc (fun k => σ (j, k)) ε)| ≤ ∑ j, S j :=
         (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun j _ => hΘ _ _)
       exact ⟨Real.exp_le_exp.2 (abs_le.1 h1).1, Real.exp_le_exp.2 (abs_le.1 h1).2⟩
-    have hs : ∑ _ε : ℤˣ, (1 : ℝ) = 2 := by simp
     constructor
     · calc Real.exp (-∑ j, S j) = (2 : ℝ)⁻¹ * ∑ _ε : ℤˣ, Real.exp (-∑ j, S j) := by simp
         _ ≤ _ := mul_le_mul_of_nonneg_left (sum_le_sum fun ε _ => (hb ε).1) (by norm_num)
@@ -135,12 +117,12 @@ the terms are arbitrary, the average over all the sites `ι'` of a function of t
 the blocks, `β : F × Fin q → ι'` injective, is the average over the blocks with the means `x ∘ β`:
 the weights of the other sites sum to one. -/
 theorem sum_prod_mul_eq_termsCavityAverage {ι' : Type*} [Fintype ι'] [DecidableEq ι']
-    (Θ : F → (Fin (q + 1) → ℤˣ) → ℝ) {x : ι' → ℝ} (hx : ∀ i, |x i| ≤ 1) {β : F × Fin q → ι'}
+    (Θ : F → (Fin (q + 1) → ℤˣ) → ℝ) (x : ι' → ℝ) {β : F × Fin q → ι'}
     (hβ : Function.Injective β) :
     ∑ ρ : ι' → ℤˣ, (∏ i, (1 + x i * ((ρ i : ℤ) : ℝ)) / 2) * ((2 : ℝ)⁻¹ * ∑ y : ℤˣ,
         Real.exp (∑ j : F, Θ j (Fin.snoc (α := fun _ => ℤˣ) (fun k => ρ (β (j, k))) y))) =
       termsCavityAverage Θ fun i => x (β i) := by
-  have key := sum_prod_one_add_mul_div_two_comp_injective hx hβ
+  have key := sum_prod_one_add_mul_div_two_comp_injective x hβ
     (fun σ' : F × Fin q → ℤˣ => (2 : ℝ)⁻¹ * ∑ y : ℤˣ,
       Real.exp (∑ j : F, Θ j (Fin.snoc (α := fun _ => ℤˣ) (fun k => σ' (j, k)) y)))
   beta_reduce at key

@@ -129,10 +129,8 @@ theorem exists_abs_pStar_sub_Wfun_le_mul :
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ}, c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → ∀ q : ℝ,
         |pStar[N, M, u, q] - Wfun[u, (M : ℝ) / ((N : ℝ) + 1), q]| ≤ Kc / ((N : ℝ) + 1) := by
   refine ⟨4 * Real.exp 4, by positivity, fun {u D} hum hu huc hsymm hD1 => ?_⟩
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu 0 0)
   refine ⟨2 * (18 * Real.exp 2 * D + 2 * D), by positivity, fun {N M} hcM q => ?_⟩
   let c := 1 / ((N : ℝ) + 1)
-  have hc0 : 0 ≤ c := by dsimp only [c]; positivity
   have hAD : 4 * Real.exp 4 * ((M : ℝ) / ((N : ℝ) + 1)) * D ≤ 1 := by
     rw [mul_assoc]
     exact hcM

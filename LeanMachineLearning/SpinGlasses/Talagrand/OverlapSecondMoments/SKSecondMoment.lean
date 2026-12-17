@@ -287,10 +287,10 @@ theorem sk_cavity_decoupled_rect_sq (N : ℕ) (β q h : ℝ)
       ((((σ 0 (Fin.last N) : ℤˣ) : ℝ) - ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) *
           (((σ 2 (Fin.last N) : ℤˣ) : ℝ) - ((σ 3 (Fin.last N) : ℤˣ) : ℝ))) ^ 2 =
       ∑ k, c k * Gj k σ := fun σ => by
-    have h0 := units_cast_sq (R := ℝ) (σ 0 (Fin.last N))
-    have h1 := units_cast_sq (R := ℝ) (σ 1 (Fin.last N))
-    have h2 := units_cast_sq (R := ℝ) (σ 2 (Fin.last N))
-    have h3 := units_cast_sq (R := ℝ) (σ 3 (Fin.last N))
+    have h0 := Int.units_cast_sq (R := ℝ) (σ 0 (Fin.last N))
+    have h1 := Int.units_cast_sq (R := ℝ) (σ 1 (Fin.last N))
+    have h2 := Int.units_cast_sq (R := ℝ) (σ 2 (Fin.last N))
+    have h3 := Int.units_cast_sq (R := ℝ) (σ 3 (Fin.last N))
     simp only [Fin.isValue, Fin.sum_univ_four, Matrix.cons_val_zero, Finset.prod_empty, mul_one,
       Matrix.cons_val_one, Finset.mem_singleton, zero_ne_one, not_false_eq_true,
       Finset.prod_insert, Finset.prod_singleton, neg_mul, Matrix.cons_val, Fin.reduceEq,
@@ -414,8 +414,8 @@ theorem sq_rect_le_of_abs_le_one {x₀ x₁ x₂ x₃ : ℝ}
 /-- `((ε₁ - ε₂)(ε₃ - ε₄))² ≤ 16` for four signs. -/
 theorem sq_sign_rect_le (u₀ u₁ u₂ u₃ : ℤˣ) :
     ((((u₀ : ℤ) : ℝ) - ((u₁ : ℤ) : ℝ)) * (((u₂ : ℤ) : ℝ) - ((u₃ : ℤ) : ℝ))) ^ 2 ≤ 16 :=
-  sq_rect_le_of_abs_le_one (abs_units_cast_le_one u₀) (abs_units_cast_le_one u₁)
-    (abs_units_cast_le_one u₂) (abs_units_cast_le_one u₃)
+  sq_rect_le_of_abs_le_one (Int.abs_units_cast_le_one u₀) (Int.abs_units_cast_le_one u₁)
+    (Int.abs_units_cast_le_one u₂) (Int.abs_units_cast_le_one u₃)
 
 /-- **The linear relations between the second moments** used in Proposition 1.8.5:
 with `a = (ε₁ - ε₂)(ε₃ - ε₄)` the last-site factor, `rect = rect⁻ + a/M`, `f* = rect⁻ · a`,
@@ -870,7 +870,6 @@ theorem sk_rect_second_moment_of_overlap_moment_bounds (N : ℕ) (β q h K₁ K�
   obtain ⟨hX2, hZ1, hfs, hZ4⟩ := sk_rect_nu_bounds N β h q K₁ K₂ hK₁ ν hν hD2 hD4
   obtain ⟨ν₀, hC1, hC2, hC3⟩ := sk_rect_nu_decoupled N β h q hfix ν hν
   have hD1 := sk_abs_dev_le N β h q K₁ hD2
-  have hs0 : 0 < Real.sqrt ((N : ℝ) + 1) := Real.sqrt_pos.2 hM0
   have hβ2 : 0 ≤ 32 * β ^ 2 * Real.exp (144 * β ^ 2) := by positivity
   have hβ4 : 0 ≤ 2304 * β ^ 4 * Real.exp (256 * β ^ 2) := by positivity
   have key := second_moment_assembly (X := ν (fun σ => rect σ ^ 2)) (Pa := ν (fun σ => aL σ ^ 2))
@@ -963,7 +962,6 @@ theorem rect_error_le_div_pow_three {β β₀ K₁ K₂ s : ℝ} (hs : 1 ≤ s) 
     have : Real.sqrt (2048 * K₂ + 2048) / s ^ 2 * (Real.sqrt K₁ / s) =
         Real.sqrt (2048 * K₂ + 2048) * Real.sqrt K₁ / s ^ 3 := by field_simp
     rw [this]
-    have h0 : 0 ≤ Real.sqrt (2048 * K₂ + 2048) * Real.sqrt K₁ := by positivity
     have h1 : 32 * β ^ 2 * Real.exp (144 * β ^ 2) ≤ 32 * β₀ ^ 2 * Real.exp (144 * β₀ ^ 2) :=
       mul_le_mul (mul_le_mul_of_nonneg_left hβ (by norm_num)) e2 (by positivity) (by positivity)
     calc _ = 32 * β ^ 2 * Real.exp (144 * β ^ 2) *
@@ -1025,7 +1023,6 @@ theorem sk_rect_second_moment (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h : �
   set C : ℝ := 4 / 3 * (2304 * β₀ ^ 4 * Real.exp (256 * β₀ ^ 2) * Real.sqrt (512 * K₁ + 512) *
         Real.sqrt K₂ + 8 * β₀ ^ 2 * Real.exp (144 * β₀ ^ 2) * Real.sqrt (2048 * K₂ + 2048) *
         Real.sqrt K₁ + 8 * K₁ + 4 + 256 * β₀ ^ 2 * Real.exp (144 * β₀ ^ 2) * (K₁ + 1)) with hC
-  have hC0 : 0 ≤ C := by positivity
   refine ⟨C + 1, by positivity, fun β q hβ hfix N => ?_⟩
   have hβ2 : β ^ 2 ≤ β₀ ^ 2 := by
     rw [← sq_abs β]

@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.NestedReplicaPair
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 
 /-!
@@ -51,7 +51,7 @@ theorem rfimInterpolatedPartition_zero :
     rfimInterpolatedPartition β m 0 h = ∏ i, 2 * Real.cosh (β * (h i + m)) := by
   simp only [rfimInterpolatedPartition, mul_zero, zero_div, zero_mul, add_zero, sub_zero, mul_one,
     Finset.mul_sum]
-  rw [← sum_exp_sum_units_mul_eq_prod (fun i => β * (h i + m))]
+  rw [← Real.sum_exp_sum_units_mul_eq_prod (fun i => β * (h i + m))]
   exact Finset.sum_congr rfl fun σ _ => by congr 1; exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- At `t = 1` the interpolation is the random field Ising model, for every `m`. -/
@@ -87,8 +87,6 @@ theorem hasDerivAt_inv_mul_log_rfimInterpolatedPartition (hN : N ≠ 0) (t : ℝ
   have h1 := (hasDerivAt_log_sum_exp_add_mul d b t).const_mul (N : ℝ)⁻¹
   convert h1 using 1
   simp only [rfimInterpolatedPartition, hexp]
-  have hZ : 0 < ∑ x, Real.exp (d x + t * b x) :=
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
   have key : ∀ x : Fin N → ℤˣ, Real.exp (d x + t * b x) * b x =
       N * β * (Real.exp (d x + t * b x) * (m - (∑ i, ((x i : ℤ) : ℝ)) / N) ^ 2 / 2 -
         m ^ 2 / 2 * Real.exp (d x + t * b x)) := fun x => by
@@ -153,7 +151,6 @@ theorem exp_rfim_weight_le (hβ : 0 ≤ β) (hN : N ≠ 0) (σ : Fin N → ℤˣ
       Real.exp (β * N * δ ^ 2 / 2) * (Real.exp (-(β * N * m ^ 2 / 2)) *
         Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m))) := by
   set S : ℝ := ∑ i, ((σ i : ℤ) : ℝ) with hS
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   have hq : (S / N - m) ^ 2 ≤ δ ^ 2 := by
     have := sq_le_sq' (abs_le.1 hσ).1 (abs_le.1 hσ).2
     simpa [sq_abs] using this
@@ -177,7 +174,6 @@ theorem log_rfimPartition_le {ι : Type*} [Fintype ι] (hβ : 0 ≤ β) (hN : 0 
     (m : ι → ℝ) {δ : ℝ} (hδ : ∀ s ∈ Set.Icc (-1 : ℝ) 1, ∃ j, |s - m j| ≤ δ) :
     Real.log (rfimPartition β h) ≤ β * N * δ ^ 2 / 2 + Real.log (∑ j,
       Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j))) - β * N * m j ^ 2 / 2)) := by
-  have hN' : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have : Nonempty ι := by
     obtain ⟨j, -⟩ := hδ (-1) (by simp)
     exact ⟨j⟩
@@ -187,7 +183,7 @@ theorem log_rfimPartition_le {ι : Type*} [Fintype ι] (hβ : 0 ≤ β) (hN : 0 
     exact Finset.prod_congr rfl fun i _ => (Real.exp_log (mul_pos two_pos (Real.cosh_pos _))).symm
   have hterm : ∀ j, ∑ σ : Fin N → ℤˣ, Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m j)) =
       Real.exp (∑ i, Real.log (2 * Real.cosh (β * (h i + m j)))) := fun j => by
-    rw [← hprod, ← sum_exp_sum_units_mul_eq_prod (fun i => β * (h i + m j))]
+    rw [← hprod, ← Real.sum_exp_sum_units_mul_eq_prod (fun i => β * (h i + m j))]
     refine Finset.sum_congr rfl fun σ _ => ?_
     congr 1
     rw [Finset.mul_sum]

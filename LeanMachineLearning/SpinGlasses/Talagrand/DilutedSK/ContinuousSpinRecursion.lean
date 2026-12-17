@@ -85,37 +85,16 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
   obtain ⟨t₀⟩ : Nonempty T := nonempty_of_isProbabilityMeasure ν
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => a₀)
-  set E : ℝ := ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν with hE
-  have hE0 : 0 ≤ E := integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
-  have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
-  have hk2 : 1 ≤ k ^ 2 := Nat.one_le_pow _ _ hk1
-  have hkk : k < N := by
-    have h1 : k ≤ k ^ 2 := Nat.le_self_pow (by norm_num) k
-    have h2 : 4 * k ^ 2 ≤ 2 * (q + 1) * k ^ 2 := Nat.mul_le_mul_right _ (by omega)
-    omega
-  have hpN : q + 1 < N := by
-    have h2 : 2 * (q + 1) * 1 ≤ 2 * (q + 1) * k ^ 2 := Nat.mul_le_mul_left _ hk2
-    omega
-  have hkN : k ≤ N := hkk.le
+  obtain ⟨hkk, hpN, γs, hγsγ, hrate, h652⟩ :=
+    exists_rate_removed_sites hNk hq hk1 hlam hγ hS0 hU h610
   have hAcard : A.card < Fintype.card ι := by rw [hAk, hN]; exact hkk
   have hpcard : q + 1 < Fintype.card ι := by rw [hN]; exact hpN
   have hcard : Fintype.card {j // j ∉ A} = N - k := by
     rw [Fintype.card_subtype_compl, Fintype.card_coe, hAk, hN]
-  -- the smaller system
-  set γs : ℝ≥0 := lam * (((N - k - 1).choose q : ℕ) : ℝ≥0) with hγs
   have hγs' : (lam : ℝ) * ((Fintype.card {j // j ∉ A} : ℕ) - 1).choose q = γs := by
-    rw [hcard, hγs]; push_cast; rfl
-  have hγsγ : γs ≤ γ := by
-    rw [← NNReal.coe_le_coe, ← hγs', ← hlam, hcard]
-    exact mul_le_mul_of_nonneg_left (by exact_mod_cast Nat.choose_le_choose _ (by omega)) lam.2
+    rw [hcard]; exact hrate
   have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
     integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
-  have h652 : 4 * γs * (q + 1) * E ≤ 1 := by
-    have h1 : (γs : ℝ) ≤ γ₀ := (NNReal.coe_le_coe.2 hγsγ).trans hγ
-    have hq1 : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
-    refine mul_integral_mul_exp_mul_le_of_le (c' := 16 * (γ₀ : ℝ) * ((q : ℝ) + 1))
-      (ae_of_all _ hS0) (by norm_num) hU (by positivity) ?_ (by simpa using h610)
-    nlinarith [mul_le_mul_of_nonneg_right h1 hq1, mul_nonneg γ₀.coe_nonneg hq1]
   obtain ⟨μs, ⟨⟨hμsp, hμs⟩, hfixs⟩, -⟩ :=
     existsUnique_continuousSpinOperator_fixedPoint (η := η) hθm hθ hSm ν γs hint2 h652
   have hD : ∀ s : Finset {j // j ∉ A},
@@ -123,8 +102,6 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
         (siteDensityLaw η θ ν lam {j // j ∉ A}) (Measure.pi fun _ => μs) ≤
         ENNReal.ofReal (Dm s.card) := by
     intro s
-    have hrate : (lam : ℝ) * ((N - k : ℕ) - 1).choose q = γs := by
-      rw [hγs]; push_cast; rfl
     have h1 := toReal_transportCost_le_continuousSpinCost (η := η) (ι := {j // j ∉ A}) hθm hθ
       hcard hrate
       (le_refl s.card) hμs hfixs
@@ -136,61 +113,12 @@ theorem exists_toReal_transportCost_le_continuous (q : ℕ) (hq : 1 ≤ q) (γ�
     exact ENNReal.ofReal_le_ofReal (h1.trans h2)
   let _ : MeasurableSpace (Finset {j // j ∉ A}) := ⊤
   have : MeasurableSingletonClass (Finset {j // j ∉ A}) := ⟨fun _ => trivial⟩
-  have hchain := hK hθm hSm hθ ν hU η h610 A hAcard hpcard lam γ γs (hN ▸ hlam) hγ hγs'
-    (0, fun _ => t₀) hμ hμs hfix hfixs hD (X := ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ /
-      Fintype.card ι) + 2 * A.card * dilutedDisorder ι (q + 1) ν lam
-          (removedSitesBad (q + 1) A))
-    (h646 A lam γ (hN ▸ hlam) hγ hAcard hpcard (0, fun _ => t₀) hμs)
-  -- the Poisson integral
-  have hmeanle := sum_rate_meeting_clauses_le q A lam γ hN hAk hlam
-  have hIntBound := lintegral_ofReal_blocks_le q A lam ((k : ℝ≥0) * γ) ν hDm0 hDm2 hDmmono hmeanle
-  -- the rare event
-  set Pf := dilutedDisorder ι (q + 1) ν lam (removedSitesBad (q + 1) A)
-    with hPf
-  have hPfin : Pf ≠ ⊤ := measure_ne_top _ _
-  set P : ℝ := Pf.toReal with hP
-  have hP0 : 0 ≤ P := ENNReal.toReal_nonneg
-  have hPeq : Pf = ENNReal.ofReal P := (ENNReal.ofReal_toReal hPfin).symm
-  have hPb := rareEvent_toReal_le q hq A lam γ ν hN hAk hlam hpN
-  -- assembling the bound
-  have hcardL : Fintype.card {j // ¬ j ∉ A} = k := by
-    rw [← hAk]; simp [Fintype.card_subtype]
-  set Ee2 : ℝ := ∫ t, Real.exp (2 * Sθ t) ∂ν with hEe2
-  have hEe20 : 0 ≤ Ee2 := integral_nonneg fun t => (Real.exp_pos _).le
-  have hq1 : (1 : ℝ) ≤ q := by exact_mod_cast hq
-  have hNreal : 2 * ((q : ℝ) + 1) * (k : ℝ) ^ 2 ≤ N := by exact_mod_cast hNk
-  have hγ0 : (0 : ℝ) ≤ γ := γ.2
-  have hArith := cavity_step_arithmetic (k : ℝ) (N : ℝ) (q : ℝ) γ γ₀ K Ee2 P hk1' hq1 hNreal
-    hγ0 hγ hK0 hEe20 hPb
-  have hI0 : 0 ≤ ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ) :=
-    integral_nonneg fun r => hDm0 _
-  set Iint := ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ) with hIint
-  rw [hPeq, hN, hAk, hcardL] at hchain
-  have hqq : (((q + 1 : ℕ) : ℝ) - 1) = q := by push_cast; ring
-  simp only [hqq] at hchain
-  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-  have hNpos : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
-  have hNk0 : (0 : ℝ) ≤ (N : ℝ) - k := by
-    have : (k : ℝ) ≤ N := by exact_mod_cast hkN
-    linarith
-  have hN10 : (0 : ℝ) ≤ (N : ℝ) - 1 := by
-    have : (1 : ℝ) ≤ N := by exact_mod_cast (by omega : 1 ≤ N)
-    linarith
-  have hfinal : transportCost (fun x y : ι → Lp ℝ 1 η => ∑ i ∈ A, edist (x i) (y i))
-      (siteDensityLaw η θ ν lam ι) (Measure.pi fun _ : ι => μ) ≤
-      ENNReal.ofReal ((k : ℝ) ^ 3 * A₀ / N + 4 * E * Iint) := by
-    refine cost_le_ofReal_of_chain (E' := E) (Iint := Iint) (P := P) hchain hIntBound rfl
-      (by positivity) (by positivity) (by positivity) hE0 hI0 hP0 ?_
-    have h4 : 2 * E * Iint ≤ 4 * E * Iint := by nlinarith [mul_nonneg hE0 hI0]
-    have hA0 : (k : ℝ) ^ 3 * (2 * K * Ee2 * ((γ₀ : ℝ) + (γ₀ : ℝ) ^ 2) +
-        12 * (q * (γ₀ : ℝ) + (γ₀ : ℝ) ^ 2 + q ^ 2 * (γ₀ : ℝ) ^ 2) + 4 * q * (γ₀ : ℝ) +
-        2 * (q + 1) * (γ₀ : ℝ)) / N ≤ (k : ℝ) ^ 3 * A₀ / N := by
-      gcongr
-    nlinarith [hArith, h4, hA0]
-  have hRHS0 : 0 ≤ (k : ℝ) ^ 3 * A₀ / N + 4 * E * Iint := by
-    have : (0 : ℝ) ≤ A₀ := by linarith [(Nat.cast_nonneg q : (0 : ℝ) ≤ q)]
-    positivity
-  exact ENNReal.toReal_le_of_le_ofReal hRHS0 hfinal
+  exact toReal_cost_le_of_cavity_chain hq hk1 hNk hN hAk hlam hγ hpN ν hK0
+    (integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le)
+    (integral_nonneg fun t => (Real.exp_pos _).le) hA₀ hA₀' hDm0 hDm2 hDmmono
+    (hK hθm hSm hθ ν hU η h610 A hAcard hpcard lam γ γs (hN ▸ hlam) hγ hγs'
+      (0, fun _ => t₀) hμ hμs hfix hfixs hD (h646 A lam γ (hN ▸ hlam) hγ hAcard hpcard
+        (0, fun _ => t₀) hμs))
 
 /-- **The recursion hypothesis (6.97) of `cost_le_of_poisson_recursion`**, for the cost
 `continuousSpinCost`, conditional on the estimate `h646` (the analogue of Proposition 6.4.6). -/
@@ -236,26 +164,9 @@ theorem exists_continuousSpinCost_recursion (q : ℕ) (hq : 1 ≤ q) (γ₀ : �
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => a₀)
   set E : ℝ := ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν with hE
   have hE0 : 0 ≤ E := integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
-  set c : ℝ≥0 → ℕ → ℕ → ℝ := continuousSpinCost η θ ν with hc
-  have hc0 : ∀ γ N k, 0 ≤ c γ N k := fun γ N k => continuousSpinCost_nonneg γ N k
-  have hc2 : ∀ γ N k, c γ N k ≤ 2 * k := fun γ N k => continuousSpinCost_le hθm hθ γ N k
-  have : Nonempty {γ' : ℝ≥0 // γ' ≤ γ₀} := ⟨⟨0, zero_le⟩⟩
-  set Dm : ℕ → ℝ := fun n => ⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀}, c γ' (N - k) n with hDm
-  have hbdd : ∀ n, BddAbove (Set.range fun γ' : {γ' : ℝ≥0 // γ' ≤ γ₀} => c γ' (N - k) n) :=
-    fun n => ⟨2 * n, by rintro _ ⟨γ', rfl⟩; exact hc2 _ _ _⟩
-  have hDm0 : ∀ n, 0 ≤ Dm n := fun n => Real.iSup_nonneg fun γ' => hc0 _ _ _
-  have hDm2 : ∀ n, Dm n ≤ 2 * n := fun n => ciSup_le fun γ' => hc2 _ _ _
-  have hDmmono : Monotone Dm := fun n n' h => ciSup_mono (hbdd n') fun γ' =>
-    continuousSpinCost_mono hθm hθ γ' (N - k) h
-  have hDmc : ∀ γ' : ℝ≥0, γ' ≤ γ₀ → ∀ n, continuousSpinCost η θ ν γ' (N - k) n ≤ Dm n :=
-    fun γ' h n => le_ciSup (hbdd n) (⟨γ', h⟩ : {γ' : ℝ≥0 // γ' ≤ γ₀})
-  refine ⟨(k : ℝ≥0) * γ, ?_, ?_⟩
-  · push_cast
-    have h1 : (γ : ℝ) ≤ γ₀ := hγ
-    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    have := mul_le_mul_of_nonneg_left h1 hk0
-    have h2 : (0 : ℝ) ≤ γ₀ := γ₀.2
-    nlinarith [mul_nonneg hk0 h2]
+  refine exists_poisson_recursion_of_step (c := continuousSpinCost η θ ν)
+    (fun γ N k => continuousSpinCost_nonneg γ N k) (fun γ N k => continuousSpinCost_le hθm hθ γ N k)
+    (fun γ N _ _ h => continuousSpinCost_mono hθm hθ γ N h) hγ fun Dm hDm0 hDm2 hDmmono hDmc => ?_
   have hInt0 : 0 ≤ ∫ r : ℕ, Dm (r * (q + 1 - 1)) ∂poissonMeasure ((k : ℝ≥0) * γ) :=
     integral_nonneg fun r => hDm0 _
   have hRHS0 : 0 ≤ (k : ℝ) ^ 3 * A₀ / N + 4 * E * ∫ r : ℕ, Dm (r * (q + 1 - 1))

@@ -68,7 +68,6 @@ theorem stdGaussian_eq_withDensity :
       (fun x => ENNReal.ofReal ((2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) *
         Real.exp (-‖x‖ ^ 2 / 2))) := by
   set c : ℝ := (2 * π) ^ (-(Module.finrank ℝ E : ℝ) / 2) with hc
-  have hc0 : 0 < c := by positivity
   have hnn : ∀ x : E, 0 ≤ c * Real.exp (-‖x‖ ^ 2 / 2) := fun x => by positivity
   have hmeas : Measurable (fun x : E => ENNReal.ofReal (c * Real.exp (-‖x‖ ^ 2 / 2))) := by
     fun_prop
@@ -251,7 +250,6 @@ moments). -/
 theorem integrable_norm_sq_pow_stdGaussian [Nontrivial E] (j : ℕ) :
     Integrable (fun x : E => (‖x‖ ^ 2) ^ j) (stdGaussian E) := by
   have hk : (0 : ℝ) < Module.finrank ℝ E := by exact_mod_cast Module.finrank_pos
-  have hj : (0 : ℝ) ≤ 2 * (j : ℝ) := by positivity
   have := integrable_norm_rpow_stdGaussian (E := E) (a := 2 * (j : ℝ)) (by linarith)
   simpa only [rpow_two_mul_natCast (norm_nonneg _)] using this
 

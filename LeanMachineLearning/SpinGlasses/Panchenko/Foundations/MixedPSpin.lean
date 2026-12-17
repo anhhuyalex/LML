@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.SquareWeightedPowerSeries
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
@@ -12,7 +14,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeriesLaw
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.FreeEnergy
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
@@ -41,7 +43,7 @@ the coordinates `G ↦ H_N(G, σ)` are known: they are proved here
 
 * `SpinGlasses.integral_purePSpin_mul_purePSpin`: `𝔼[H_{N,p}(σ¹) H_{N,p}(σ²)] = N R(σ¹, σ²)^p`.
 * `SpinGlasses.summable_abs_of_summable_two_pow_mul_sq`,
-  `SpinGlasses.summable_sq_mul_pow_of_summable_abs`: Panchenko's condition `∑ 2^p β_p² < ∞`
+  `summable_sq_mul_pow_of_summable_abs`: Panchenko's condition `∑ 2^p β_p² < ∞`
   implies `∑ |β_p| < ∞`, which gives the convergence of `ξ` on `[-1, 1]`.
 * `SpinGlasses.integral_mixedPSpin_mul_mixedPSpin`: `𝔼[H_N(σ¹) H_N(σ²)] = N ξ(R(σ¹, σ²))`.
 * `SpinGlasses.mixedPSpin_hasGaussianLaw`: `H_N` is a Gaussian process.
@@ -115,24 +117,9 @@ variable {β : ℕ → ℝ}
 /-- Panchenko's decay condition `∑ₚ 2^p β_p² < ∞` implies `∑ₚ |β_p| < ∞`, since
 `|β_p| ≤ (2^p β_p² + 2^{-p}) / 2`. -/
 theorem summable_abs_of_summable_two_pow_mul_sq (hβ : Summable fun p => (2 : ℝ) ^ p * β p ^ 2) :
-    Summable fun p => |β p| := by
-  have hgeo : Summable fun p : ℕ => ((2 : ℝ) ^ p)⁻¹ := by
-    simpa [inv_pow] using summable_geometric_two
-  refine Summable.of_nonneg_of_le (fun p => abs_nonneg _) (fun p => ?_)
-    ((hβ.add hgeo).mul_left (1 / 2))
-  have hu : (0 : ℝ) < 2 ^ p := by positivity
-  have key : 2 * 2 ^ p * |β p| ≤ (2 ^ p) ^ 2 * |β p| ^ 2 + 1 := by
-    nlinarith [sq_nonneg (2 ^ p * |β p| - 1)]
-  calc |β p| = (2 * 2 ^ p * |β p|) / (2 * 2 ^ p) := by field_simp
-    _ ≤ ((2 ^ p) ^ 2 * |β p| ^ 2 + 1) / (2 * 2 ^ p) := by gcongr
-    _ = 1 / 2 * (2 ^ p * β p ^ 2 + ((2 : ℝ) ^ p)⁻¹) := by rw [sq_abs]; field_simp
-
-/-- **The covariance function `ξ(x) = ∑ₚ β_p² x^p` converges on `[-1, 1]`.** -/
-theorem summable_sq_mul_pow_of_summable_abs (hβ : Summable fun p => |β p|) {x : ℝ}
-    (hx : |x| ≤ 1) : Summable fun p => β p ^ 2 * x ^ p :=
-  Summable.of_norm_bounded (hβ.of_abs.pow two_pos) fun p => by
-    rw [Real.norm_eq_abs, abs_mul, abs_pow, abs_pow, sq_abs]
-    exact mul_le_of_le_one_right (sq_nonneg _) (pow_le_one₀ (abs_nonneg _) hx)
+    Summable fun p => |β p| :=
+  .abs_of_mul_sq (u := fun p => 2 ^ p) (fun _ => by positivity)
+    (by simpa [inv_pow] using summable_geometric_two) hβ
 
 end Summability
 

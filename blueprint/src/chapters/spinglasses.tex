@@ -1,4 +1,4 @@
-\chapter{The Sherrington--Kirkpatrick model (Panchenko, Chapters~1 to~3)}\label{chap:sg}
+\chapter{The Sherrington--Kirkpatrick model (Panchenko)}\label{chap:sg}
 
 This chapter follows Dmitry Panchenko's \emph{The Sherrington--Kirkpatrick Model} (Springer, 2013). The
 energy of a configuration $\sigma\in\{-1,+1\}^N$ is the random number
@@ -8,10 +8,12 @@ H_N(\sigma)}$. Its Chapter~1 proves that the limit exists, writes it through the
 $\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$, and describes the possible limits of the Gibbs measure by
 exchangeable random arrays. Its Chapter~2 constructs the Ruelle probability cascades, the random measures
 that describe these limits, and proves their Ghirlanda--Guerra identities. Its Chapter~3 proves the Parisi
-formula for the limit of the free energy of all mixed $p$-spin models.
+formula for the limit of the free energy of all mixed $p$-spin models. Its Chapter~4 describes the possible
+limits of the joint law of the spins of several replicas, not only of their overlaps, and its Appendix proves the
+compactness theorem of Lov\'asz and Szegedy for functions of two variables.
 
 \begin{remark}[Status of this chapter]\label{rem:sg:status}
-\pansource{Chapters~1 to~3}
+\pansource{Chapters~1 to~4 and the Appendix}
 The table gives the sections of the book and the place of the Lean files, relative to
 \texttt{LeanMachineLearning/}. Statements that do not mention a spin-glass model are in
 \texttt{ForMathlib/}.
@@ -20,9 +22,11 @@ The table gives the sections of the book and the place of the Lean files, relati
 \textbf{Book} & \textbf{Here} & \textbf{Lean files}\\ \hline
 Section~1.1 & Sections~\ref{sec:sg:basic}--\ref{sec:sg:pspin} &
 \texttt{SpinGlasses/Basic.lean}, \texttt{SpinGlasses/Panchenko/Foundations/},
-\texttt{SpinGlasses/Gibbs/GibbsMeasure.lean}\\
+\texttt{ForMathlib/Probability/Gibbs/FiniteGibbsMeasure.lean}\\
 Section~1.2 & Sections~\ref{sec:sg:stein}--\ref{sec:sg:fe-conc} &
-\texttt{SpinGlasses/Gaussian/}, \texttt{SpinGlasses/Panchenko/Foundations/},
+\texttt{ForMathlib/Probability/Gibbs/Gaussian/},
+\texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/},
+\texttt{SpinGlasses/Panchenko/Foundations/},
 \texttt{ForMathlib/Probability/Moments/}\\
 Section~1.3 & Sections~\ref{sec:sg:ass}--\ref{sec:sg:asymptotic-gibbs} &
 \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/}, \texttt{SpinGlasses/Panchenko/AsymptoticGibbs/},
@@ -39,7 +43,7 @@ Section~2.2 & Section~\ref{sec:sg:pd} &
 \texttt{SpinGlasses/Panchenko/PoissonDirichlet/}\\
 Section~2.3 & Sections~\ref{sec:sg:cascade}--\ref{sec:sg:cascade-support} &
 \texttt{SpinGlasses/Panchenko/RuelleCascade/},
-\texttt{SpinGlasses/Gaussian/}\\
+\texttt{ForMathlib/Probability/Gibbs/Gaussian/}\\
 Sections~2.4, 2.5 & Section~\ref{sec:sg:gg-random-measures} &
 \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/},
 \texttt{SpinGlasses/Panchenko/RuelleCascade/}\\
@@ -50,16 +54,34 @@ Section~3.2 & Section~\ref{sec:sg:gg-perturbation} &
 \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}\\
 Sections~3.3--3.6 & Sections~\ref{sec:sg:positivity-finite}--\ref{sec:sg:parisi-formula} &
 \texttt{SpinGlasses/Panchenko/ParisiFormula/},
-\texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/}, \texttt{SpinGlasses/Gaussian/}\\
+\texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/},
+\texttt{ForMathlib/Probability/Gibbs/Gaussian/}\\
 Section~3.7 & Section~\ref{sec:sg:generic-models} &
-\texttt{SpinGlasses/Panchenko/ParisiFormula/}, \texttt{SpinGlasses/Gaussian/}\\
+\texttt{SpinGlasses/Panchenko/ParisiFormula/},
+\texttt{ForMathlib/Probability/Gibbs/Gaussian/}\\
 Section~3.8 & Section~\ref{sec:sg:disorder-universality} &
 \texttt{ForMathlib/Probability/Moments/},
 \texttt{SpinGlasses/Panchenko/ParisiFormula/}\\
+Section~4.1 & Section~\ref{sec:sg:spin-array} &
+\texttt{SpinGlasses/Panchenko/SpinDistributions/},
+\texttt{ForMathlib/Probability/Exchangeable/}\\
+Section~4.2 & Section~\ref{sec:sg:regularizing} &
+\texttt{SpinGlasses/Panchenko/SpinDistributions/},
+\texttt{ForMathlib/Probability/Distributions/Poisson/}\\
+Section~4.3 & Section~\ref{sec:sg:spins-overlap-functional} &
+\texttt{SpinGlasses/Panchenko/SpinDistributions/},
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GramApproximation/}\\
+Section~4.4 & Sections~\ref{sec:sg:path-marks}--\ref{sec:sg:spin-structure} &
+\texttt{SpinGlasses/Panchenko/RuelleCascade/},
+\texttt{SpinGlasses/Panchenko/SpinDistributions/}\\
+Appendix~A.1 & Section~\ref{sec:sg:cut-norm} &
+\texttt{ForMathlib/MeasureTheory/CutNorm/}\\
 \end{tabular}
 \end{center}
-\emph{Not formalized.} Chapter~4. The differences
-from the book are collected in Section~\ref{sec:sg:errata}.
+\emph{One exception.} Theorem~A.2 of the Appendix is false as printed, for functions $\sigma_N(w,u,v)$ with a
+random parameter $w$ (Theorem~\ref{thm:sg:random-parameter-counterexample}). It is proved here for functions of
+two variables, and the Aldous--Hoover representation is proved only by the method of Section~1.4. All the
+differences from the book are collected in Section~\ref{sec:sg:errata}.
 \end{remark}
 
 \begin{remark}[Notation and conventions]\label{rem:sg:notation}
@@ -332,8 +354,8 @@ ground-state energy. Formalized in \texttt{SpinGlasses/Panchenko/Foundations/The
 \begin{lemma}[Monotonicity of the normalized log-partition function]\label{lem:sg:lyapunov}
   \lean{ProbabilityTheory.monotoneOn_inv_mul_cgf_sub_log_real,
         monotoneOn_inv_mul_log_sum_mul_exp_sub_log_sum,
-        SpinGlasses.monotoneOn_inv_mul_log_sum_exp_sub_log_card,
-        SpinGlasses.monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card,
+        MeasureTheory.monotoneOn_inv_mul_log_sum_exp_sub_log_card,
+        MeasureTheory.monotoneOn_inv_mul_integral_log_sum_exp_sub_log_card,
         SpinGlasses.monotoneOn_inv_mul_free_energy_sub_log_two}
   \leanok
 \pansource{Section~1.1, the display before (1.10)}
@@ -377,7 +399,7 @@ the function in (3) is $-\beta^{-1}\log2$, which is non-decreasing.
 
 \begin{theorem}[Zero-temperature limit of the free energy]\label{thm:sg:zerotemp}
   \lean{exists_tendsto_of_tendstoUniformlyOnFilter, exists_tendsto_of_dist_le_of_tendsto,
-        SpinGlasses.exists_tendsto_mul_integral_max, SpinGlasses.monotoneOn_inv_mul_limit_sub_log_two,
+        MeasureTheory.exists_tendsto_mul_integral_max, SpinGlasses.monotoneOn_inv_mul_limit_sub_log_two,
         SpinGlasses.exists_tendsto_ground_state_energy, SpinGlasses.sk_monotoneOn_inv_mul_limit_sub_log_two,
         SpinGlasses.sk_exists_tendsto_ground_state_energy}
   \leanok
@@ -461,7 +483,7 @@ Let $\alpha$ be a finite configuration space (Definition~\ref{def:sg:configspace
 $\beta\in\mathbb R$. The \emph{Gibbs measure} $G_\beta(\{a\})=e^{\beta H(a)}/Z(\beta)$,
 $Z(\beta)=\sum_be^{\beta H(b)}$, is the counting measure with density proportional to $e^{\beta H}$
 (\texttt{Measure.count.tilted}). It is a probability measure if $\alpha\ne\emptyset$. We write $\langle
-g\rangle_\beta=\int g\,dG_\beta$. Formalized in \texttt{SpinGlasses/Gibbs/GibbsMeasure.lean} and
+g\rangle_\beta=\int g\,dG_\beta$. Formalized in \texttt{ForMathlib/Probability/Gibbs/FiniteGibbsMeasure.lean} and
 \texttt{ForMathlib/MeasureTheory/Integral/FiniteTilted.lean}.
 
 \begin{lemma}[Gibbs averages as finite sums]\label{lem:sg:gibbsavg}
@@ -540,7 +562,7 @@ The form (1)--(2) with an arbitrary function $\psi$ is used for perturbations of
 \end{remark}
 
 \begin{theorem}[Temperature derivative of the free energy]\label{thm:sg:deriv}
-  \lean{SpinGlasses.hasDerivAt_log_sum_exp, SpinGlasses.hasDerivAt_integral_log_sum_exp,
+  \lean{MeasureTheory.hasDerivAt_log_sum_exp, MeasureTheory.hasDerivAt_integral_log_sum_exp,
         SpinGlasses.sk_hasDerivAt_free_energy}
   \leanok
 \pansource{Section~1.2, the remark before Theorem~1.1 that derivatives of the free energy are Gibbs averages}
@@ -580,7 +602,7 @@ by $N^{-1}$.
 \begin{theorem}[Concentration of the Gibbs measure at zero temperature]\label{thm:sg:concentration}
   \lean{ProbabilityTheory.tendsto_count_tilted_neg_mul_real_singleton,
         MeasureTheory.tendsto_measureReal_tilted_neg_mul_setOf_add_le,
-        SpinGlasses.tendsto_integral_count_tilted_max}
+        MeasureTheory.tendsto_integral_count_tilted_max}
   \leanok
 \pansource{Section~1.1, the paragraph after (1.11)}
 Let $\alpha$ be a finite nonempty configuration space and $H:\alpha\to\mathbb R$. As $\beta\to\infty$:
@@ -747,8 +769,8 @@ The first equality is an algebraic identity, valid in every commutative semiring
 \end{proof}
 
 \begin{lemma}[Summability of the coefficients]\label{lem:sg:summable}
-  \lean{SpinGlasses.summable_abs_of_summable_two_pow_mul_sq,
-        SpinGlasses.summable_sq_mul_pow_of_summable_abs}
+  \lean{Summable.abs_of_mul_sq, SpinGlasses.summable_abs_of_summable_two_pow_mul_sq,
+        summable_sq_mul_pow_of_summable_abs}
   \leanok
 \pansource{Section~1.1, the condition on $(\beta_p)$ after (1.13), and (1.15)}
 Let $(\beta_p)_{p\ge0}$ be real numbers.
@@ -1138,7 +1160,7 @@ and \texttt{hx} in \texttt{integral\_gibbs\_replica\_average\_gaussian}.
 
 This section proves Lemma~1.1 of the book and its extension to several replicas, Exercise~1.1. They turn an
 expected Gibbs average of a Gaussian field into an expected Gibbs average of covariances. All later
-interpolation arguments use them. Formalized in \texttt{SpinGlasses/Gaussian/GaussianIBP.lean}.
+interpolation arguments use them. Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/IntegrationByParts.lean}.
 
 \begin{definition}[Configuration space]\label{def:sg:configspace}
 A \emph{configuration space} is a nonempty set $\alpha$ with the $\sigma$-algebra of all its subsets; its
@@ -1214,12 +1236,12 @@ E[x(a)y(b)]$, $h:\alpha\to\mathbb R$ is deterministic, and $w$ and $\langle\cdot
 weights and the replica averages of the energy $y+h$.
 
 \begin{lemma}[Calculus of replica averages]\label{lem:sg:replicacalc}
-  \lean{MeasureTheory.integral_pi_count_tilted, SpinGlasses.differentiable_gibbsWeight,
-        SpinGlasses.differentiable_replicaAverage, MeasureTheory.hasDerivAt_prod_exp_div_sum_exp,
+  \lean{MeasureTheory.integral_pi_count_tilted, ProbabilityTheory.differentiable_gibbsWeight,
+        ProbabilityTheory.differentiable_replicaAverage, MeasureTheory.hasDerivAt_prod_exp_div_sum_exp,
         MeasureTheory.hasDerivAt_integral_pi_count_tilted_smul,
-        MeasureTheory.abs_integral_pi_count_tilted_le, SpinGlasses.abs_integral_pi_count_tilted_mul_eval_le,
-        SpinGlasses.differentiable_integral_pi_count_tilted_add,
-        SpinGlasses.fderiv_integral_pi_count_tilted_add_apply}
+        MeasureTheory.abs_integral_pi_count_tilted_le, ProbabilityTheory.abs_integral_pi_count_tilted_mul_eval_le,
+        ProbabilityTheory.differentiable_integral_pi_count_tilted_add,
+        ProbabilityTheory.fderiv_integral_pi_count_tilted_add_apply}
   \leanok
   \uses{def:sg:replica-average}
 \pansource{Section~1.2, the derivatives in the proof of Lemma~1.1}
@@ -1276,10 +1298,10 @@ a probability measure. For the second, use that $\sigma_{r_0}$ has the law $w_f$
 \end{proof}
 
 \begin{theorem}[Integration by parts for a replica average]\label{thm:sg:replica}
-  \lean{SpinGlasses.integral_mul_replica_average_gaussian, MeasureTheory.integral_pi_option,
-        SpinGlasses.integral_pi_option_mul_sub,
-        SpinGlasses.integral_gibbs_replica_average_gaussian,
-        SpinGlasses.integral_gibbs_replica_average_gaussian_option}
+  \lean{ProbabilityTheory.integral_mul_replica_average_gaussian, MeasureTheory.integral_pi_option,
+        ProbabilityTheory.integral_pi_option_mul_sub,
+        ProbabilityTheory.integral_gibbs_replica_average_gaussian,
+        ProbabilityTheory.integral_gibbs_replica_average_gaussian_option}
   \leanok
 \pansource{Exercise~1.1, (1.29)}
 Let $\alpha$ be a finite configuration space, $R$ a finite set, $n=|R|$, and let $\Phi:\alpha^R\to\mathbb R$ be any
@@ -1330,7 +1352,7 @@ and $\Phi(\sigma)$ does not depend on $\sigma^{n+1}$. This is the second formula
 \end{proof}
 
 \begin{theorem}[Integration by parts for a Gibbs average]\label{thm:sg:lemma11}
-  \lean{SpinGlasses.integral_gibbs_average_gaussian}
+  \lean{ProbabilityTheory.integral_gibbs_average_gaussian}
   \leanok
 \pansource{Lemma~1.1, (1.28)}
 Let $\alpha$ be a finite configuration space, $x$ and $y$ jointly Gaussian fields on $\alpha$ with $\mathbb
@@ -1383,13 +1405,13 @@ N\,R(\sigma,\tau)^2$. With Theorem~\ref{thm:sg:deriv}, (1.28) becomes
 
 The replica covariance formula (Theorem~\ref{thm:sg:replica}) is extended from a finite to a countable
 configuration space. The countable case is needed for the Ruelle probability cascades, whose weights are
-indexed by a countable tree. Formalized in \texttt{SpinGlasses/Gaussian/GaussianIBPCountable.lean} and
+indexed by a countable tree. Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/IntegrationByPartsCountable.lean} and
 \texttt{ForMathlib/Topology/Algebra/InfiniteSum/PiProd.lean}.
 
 \begin{lemma}[Analytic tools for series over replicas]\label{lem:sg:tannery}
   \lean{summable_prod_pi, tsum_prod_pi, abs_tsum_prod_pi_mul_le, tendsto_tsum_prod_pi,
         summable_prod_pi_mul_abs_eval,
-        SpinGlasses.truncated_gibbs_weights, SpinGlasses.tendsto_truncated_replica_average,
+        ProbabilityTheory.truncated_gibbs_weights, ProbabilityTheory.tendsto_truncated_replica_average,
         ProbabilityTheory.integrable_tsum_of_tsum_eLpNorm_ne_top,
         ProbabilityTheory.integrable_tsum_of_tsum_eLpNorm_one_ne_top}
   \leanok
@@ -1470,9 +1492,9 @@ and Lemma~\ref{lem:sg:tannery}~(6) applies.
 \end{proof}
 
 \begin{theorem}[Finite truncations of the replica formula]\label{thm:sg:truncation}
-  \lean{SpinGlasses.integral_pi_count_tilted_subtype, SpinGlasses.abs_tsum_truncated_mul_eval_le,
-        SpinGlasses.abs_tsum_truncated_le, SpinGlasses.aemeasurable_tsum_prod_pi_of_forall_notMem,
-        SpinGlasses.integral_truncated_gibbs_replica_average_gaussian}
+  \lean{ProbabilityTheory.integral_pi_count_tilted_subtype, ProbabilityTheory.abs_tsum_truncated_mul_eval_le,
+        ProbabilityTheory.abs_tsum_truncated_le, ProbabilityTheory.aemeasurable_tsum_prod_pi_of_forall_notMem,
+        ProbabilityTheory.integral_truncated_gibbs_replica_average_gaussian}
   \leanok
   \uses{thm:sg:replica}
 \pansource{(1.31), in the proof of Lemma~1.2}
@@ -1498,13 +1520,13 @@ Lemma~\ref{lem:sg:replicacalc}, applied on $A$.
 \end{proof}
 
 \begin{theorem}[Replica covariance formula for a countable configuration space]\label{thm:sg:lemma12}
-  \lean{SpinGlasses.abs_mul_sum_sub_card_mul_le,
-        SpinGlasses.tendsto_integral_truncated_replica_average,
-        SpinGlasses.tendsto_integral_truncated_replica_average_mul_eval,
-        SpinGlasses.tendsto_integral_truncated_replica_average_of_abs_le,
-        SpinGlasses.ae_summable_and_integrable_tsum_gibbs_ratio_mul_abs,
-        tsum_pi_eq_tsum_pi_subtype, SpinGlasses.tsum_replica_average_eq_tsum_subtype_pos,
-        SpinGlasses.integral_gibbs_replica_average_gaussian_countable}
+  \lean{ProbabilityTheory.abs_mul_sum_sub_card_mul_le,
+        ProbabilityTheory.tendsto_integral_truncated_replica_average,
+        ProbabilityTheory.tendsto_integral_truncated_replica_average_mul_eval,
+        ProbabilityTheory.tendsto_integral_truncated_replica_average_of_abs_le,
+        ProbabilityTheory.ae_summable_and_integrable_tsum_gibbs_ratio_mul_abs,
+        tsum_pi_eq_tsum_pi_subtype, ProbabilityTheory.tsum_replica_average_eq_tsum_subtype_pos,
+        ProbabilityTheory.integral_gibbs_replica_average_gaussian_countable}
   \leanok
   \uses{thm:sg:truncation, lem:sg:gaussexp, lem:sg:tannery}
 \pansource{Lemma~1.2, (1.29)}
@@ -1613,7 +1635,7 @@ By Step 3 every linear combination of the $H_{a^s}$ is a real Gaussian variable,
 
 \begin{theorem}[The mixed $p$-spin Hamiltonian is a Gaussian field]\label{thm:sg:mixedgauss}
   \lean{SpinGlasses.mixedPSpin_hasGaussianLaw, SpinGlasses.integral_mixedPSpin_eq_zero,
-        SpinGlasses.abs_units_cast_le_one, SpinGlasses.units_cast_sq}
+        Int.abs_units_cast_le_one, Int.units_cast_sq}
   \leanok
   \uses{lem:sg:serieslaw, thm:sg:mixedcov}
 \pansource{(1.12), (1.14), (1.15)}
@@ -1637,11 +1659,11 @@ law and the mean zero, and Theorem~\ref{thm:sg:mixedcov} gives the covariance.
 For two independent centered Gaussian fields with the same variances, the field with the larger
 covariances has the smaller expected log-partition function. This inequality gives the superadditivity of
 $N\mapsto\mathbb E[\log Z_N]$ in Section~\ref{sec:sg:gt}. Formalized in
-\texttt{SpinGlasses/Gaussian/GaussianComparison.lean} and
-\texttt{SpinGlasses/Gaussian/GaussianCovarianceInterpolation.lean}.
+\texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/LogPartition.lean} and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/Covariance.lean}.
 
 \begin{lemma}[Derivative of the expected log-partition function along a path]\label{lem:sg:pathderiv}
-  \lean{SpinGlasses.hasDerivAt_log_sum_exp_path, SpinGlasses.hasDerivAt_integral_log_sum_exp_path}
+  \lean{MeasureTheory.hasDerivAt_log_sum_exp_path, MeasureTheory.hasDerivAt_integral_log_sum_exp_path}
   \leanok
   \uses{lem:sg:gibbsavg, thm:sg:deriv}
 \pansource{Section~1.2, the formula for $\varphi'$ in the proof of Theorem~1.1}
@@ -1668,9 +1690,9 @@ f'\rangle|\le B$. Differentiate under the expectation by dominated convergence.
 \end{proof}
 
 \begin{theorem}[Gaussian comparison for the log-partition function]\label{thm:sg:comparison}
-  \lean{ProbabilityTheory.hasGaussianLaw_sumElim_lincomb, SpinGlasses.integral_lincomb_mul_lincomb,
-        SpinGlasses.integral_lincomb_eq_zero,
-        SpinGlasses.hasDerivAt_integral_log_sum_exp_trig, SpinGlasses.integral_log_sum_exp_le_of_covariance_le}
+  \lean{ProbabilityTheory.hasGaussianLaw_sumElim_lincomb, ProbabilityTheory.integral_lincomb_mul_lincomb,
+        ProbabilityTheory.integral_lincomb_eq_zero,
+        ProbabilityTheory.hasDerivAt_integral_log_sum_exp_trig, ProbabilityTheory.integral_log_sum_exp_le_of_covariance_le}
   \leanok
   \uses{lem:sg:pathderiv, thm:sg:lemma11, thm:sg-tal:slepian-lse}
 \pansource{Section~1.2, implicit in the proof of Theorem~1.1}
@@ -1759,7 +1781,7 @@ explicitly.
 \end{remark}
 
 \begin{theorem}[Superadditivity from Gaussian comparison]\label{thm:sg:superadd-abstract}
-  \lean{SpinGlasses.integral_log_sum_exp_add_le_of_covariance_le, ProbabilityTheory.HasGaussianLaw.prodMk_prod}
+  \lean{ProbabilityTheory.integral_log_sum_exp_add_le_of_covariance_le, ProbabilityTheory.HasGaussianLaw.prodMk_prod}
   \leanok
   \uses{thm:sg:comparison}
 \pansource{Section~1.2, the interpolation in the proof of Theorem~1.1}
@@ -1790,7 +1812,7 @@ is the sum of the two log-partition functions, and each expectation is an integr
 \end{proof}
 
 \begin{lemma}[Covariance comparison for the split into two blocks]\label{lem:sg:gt-covariance}
-  \lean{SpinGlasses.add_mul_apply_le_of_convexOn, SpinGlasses.dotProduct_cast_append,
+  \lean{ConvexOn.add_mul_apply_le, SpinGlasses.dotProduct_cast_append,
         SpinGlasses.dotProduct_units_cast_self, SpinGlasses.add_mul_apply_overlap_append_le}
   \leanok
 \pansource{Section~1.2, in the proof of Theorem~1.1}
@@ -1830,7 +1852,7 @@ $\{-1,+1\}^N\times\{-1,+1\}^M\to\{-1,+1\}^{N+M}$, so $\sum_{(\rho,\tau)}e^{X(\rh
 \end{proof}
 
 \begin{lemma}[Convexity of $\xi$]\label{lem:sg:convexxi}
-  \lean{SpinGlasses.convexOn_sum_sq_mul_pow}
+  \lean{convexOn_sum_sq_mul_pow}
   \leanok
 \pansource{Section~1.2, in the proof of Theorem~1.1}
 If $\sum_p|\beta_p|<\infty$ and $\beta_p=0$ for all odd $p\ge3$, then $\xi(x)=\sum_p\beta_p^2x^p$ is
@@ -1932,8 +1954,8 @@ increments $\mathbb E[\log Z_{N+1}]-\mathbb E[\log Z_N]$.
 The logarithm of a Gaussian partition function is sub-Gaussian around its mean, with a constant that
 depends only on the largest variance of the energies and not on their number. For the mixed $p$-spin model
 this gives fluctuations of $N^{-1}\log Z_N$ of order $N^{-1/2}$. Formalized in
-\texttt{SpinGlasses/Gaussian/LogSumExpConcentration.lean},
-\texttt{SpinGlasses/Gaussian/LogIntegralExpConcentration.lean} and
+\texttt{ForMathlib/Probability/Moments/GaussianLogSumExpConcentration.lean},
+\texttt{ForMathlib/Probability/Moments/GaussianLogIntegralExpConcentration.lean} and
 \texttt{ForMathlib/Probability/Moments/GaussianVector.lean}.
 
 \begin{lemma}[Gaussian vectors: integrability, differentiation and exponentials]\label{lem:sg:expgrowth}
@@ -1996,17 +2018,17 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
 
 \begin{theorem}[Exponential moments of the free-energy difference of two copies]\label{thm:sg:expmoment}
   \lean{abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
-        SpinGlasses.hasDerivAt_cos_mul_add_sin_mul, SpinGlasses.abs_neg_sin_mul_add_cos_mul_le,
+        MeasureTheory.hasDerivAt_cos_mul_add_sin_mul, MeasureTheory.abs_neg_sin_mul_add_cos_mul_le,
         hasFDerivAt_log_sum_exp,
-        SpinGlasses.hasDerivAt_exp_mul_log_sum_exp_trig, SpinGlasses.exp_mul_log_sum_exp_trig_le,
-        SpinGlasses.abs_exp_mul_gibbs_average_le, SpinGlasses.hasDerivAt_integral_exp_mul_log_sum_exp_trig,
-        SpinGlasses.gibbsWeight_mem_Icc, abs_log_sum_exp_le, SpinGlasses.hasFDerivAt_gibbs_exponent,
-        SpinGlasses.differentiable_gibbs_exponent, SpinGlasses.fderiv_gibbs_exponent_apply_single,
-        SpinGlasses.abs_gibbs_exponent_le, SpinGlasses.abs_fderiv_gibbs_exponent_le,
-        SpinGlasses.exp_gibbs_exponent,
-        SpinGlasses.integral_exp_mul_gibbs_average_trig, SpinGlasses.sum_gibbsWeight,
-        SpinGlasses.sum_sum_gibbsWeight_mul_le, SpinGlasses.abs_sum_sum_gibbsWeight_mul_le,
-        SpinGlasses.integral_exp_mul_log_sum_exp_sub_le}
+        ProbabilityTheory.hasDerivAt_exp_mul_log_sum_exp_trig, ProbabilityTheory.exp_mul_log_sum_exp_trig_le,
+        ProbabilityTheory.abs_exp_mul_gibbs_average_le, ProbabilityTheory.hasDerivAt_integral_exp_mul_log_sum_exp_trig,
+        MeasureTheory.gibbsWeight_mem_Icc, abs_log_sum_exp_le, ProbabilityTheory.hasFDerivAt_gibbs_exponent,
+        ProbabilityTheory.differentiable_gibbs_exponent, ProbabilityTheory.fderiv_gibbs_exponent_apply_single,
+        ProbabilityTheory.abs_gibbs_exponent_le, ProbabilityTheory.abs_fderiv_gibbs_exponent_le,
+        ProbabilityTheory.exp_gibbs_exponent,
+        ProbabilityTheory.integral_exp_mul_gibbs_average_trig, MeasureTheory.sum_gibbsWeight,
+        MeasureTheory.sum_sum_gibbsWeight_mul_le, MeasureTheory.abs_sum_sum_gibbsWeight_mul_le,
+        ProbabilityTheory.integral_exp_mul_log_sum_exp_sub_le}
   \leanok
   \uses{lem:sg:expgrowth, thm:sg:comparison, lem:sg:pathderiv}
 \pansource{Section~1.2, the bound on $\varphi(1)$ in the proof of Theorem~1.2}
@@ -2127,11 +2149,11 @@ $Y$. The convergence $\mathbb E[F_n]\to\mathbb E[Y]$ is not needed.
 
 \begin{theorem}[Gaussian concentration of the free energy on a finite set]\label{thm:sg:fecentration}
   \lean{ProbabilityTheory.HasGaussianLaw.exists_measurable_centered,
-        SpinGlasses.integral_prod_exp_mul_log_sum_exp_sub_le,
-        SpinGlasses.hasSubgaussianMGF_log_sum_exp, ProbabilityTheory.integral_mul_le_half_add,
+        ProbabilityTheory.integral_prod_exp_mul_log_sum_exp_sub_le,
+        ProbabilityTheory.hasSubgaussianMGF_log_sum_exp, ProbabilityTheory.integral_mul_le_half_add,
         ProbabilityTheory.HasSubgaussianMGF.measureReal_abs_ge_le,
-        SpinGlasses.measureReal_abs_sub_integral_ge_le_of_log_sum_exp,
-        SpinGlasses.integral_sq_sub_integral_le_of_log_sum_exp}
+        ProbabilityTheory.measureReal_abs_sub_integral_ge_le_of_log_sum_exp,
+        ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw}
   \leanok
   \uses{thm:sg:expmoment, lem:sg:symm, thm:inference-zk:gaussian-log-partition-variance}
 \pansource{Theorem~1.2, (1.41), for a finite set}
@@ -2141,7 +2163,7 @@ $\mathbb E[g(a)^2]\le v$. Let $h:\alpha\to\mathbb R$ and $F=\log\sum_ae^{g(a)+h(
 $F-\mathbb E[F]$ is sub-Gaussian with parameter $2v$, that is, $\mathbb E[e^{t(F-\mathbb E[F])}]\le
 e^{vt^2}$ for all $t\in\mathbb R$, and
 \[\mathbb P(|F-\mathbb E[F]|\ge
- x)\le2\exp\Big(-\frac{x^2}{4v}\Big)\quad(x\ge0),\qquad\mathbb E[(F-\mathbb E[F])^2]\le2v.\]
+ x)\le2\exp\Big(-\frac{x^2}{4v}\Big)\quad(x\ge0),\qquad\mathbb E[(F-\mathbb E[F])^2]\le v.\]
 \end{theorem}
 
 \begin{proof}
@@ -2157,15 +2179,15 @@ Theorem~\ref{thm:sg:expmoment} with $a=v$ gives $\mathbb E\big[e^{t(F(z_1)-F(z_2
 sub-Gaussian with parameter $2v$.
 
 \emph{Step 3 (tail and variance).} The tail bound is Chernoff's inequality for $\pm(F-\mathbb E[F])$. The
-variance bound follows from $\mathrm{Var}(F)\le v$, which is the Gaussian Poincar\'e inequality
+variance bound is the Gaussian Poincar\'e inequality. It is better than the bound $8v$ of the book
 (Theorem~\ref{thm:inference-zk:gaussian-log-partition-variance}).
 \end{proof}
 
 \begin{theorem}[Gaussian concentration over a finite measure space]\label{thm:sg:feconc-general}
   \lean{ProbabilityTheory.HasGaussianLaw.memLp_log_sum_exp,
-        SpinGlasses.integrable_exp_mul_log_sum_exp,
+        ProbabilityTheory.integrable_exp_mul_log_sum_exp,
         ProbabilityTheory.IsGaussianProcess.memLp_and_variance_log_integral_exp_le,
-        SpinGlasses.hasSubgaussianMGF_log_integral_exp}
+        ProbabilityTheory.hasSubgaussianMGF_log_integral_exp}
   \leanok
   \uses{thm:sg:fecentration, lem:sg:sampling, lem:sg:subgauss-limit,
         thm:inference-zk:gaussian-log-partition-variance}
@@ -2199,8 +2221,8 @@ Here $\mathrm{Var}(X)$ is an element of $[0,\infty]$; its finiteness shows $X\in
   \lean{MeasureTheory.integral_count_withDensity_ofReal,
         ProbabilityTheory.IsGaussianProcess.exists_measurable_ae_integral_exp_eq_tsum,
         ProbabilityTheory.IsGaussianProcess.memLp_and_variance_log_tsum_mul_exp_le,
-        SpinGlasses.hasSubgaussianMGF_log_tsum_mul_exp,
-        SpinGlasses.measureReal_abs_log_tsum_mul_exp_sub_integral_ge_le}
+        ProbabilityTheory.hasSubgaussianMGF_log_tsum_mul_exp,
+        ProbabilityTheory.measureReal_abs_log_tsum_mul_exp_sub_integral_ge_le}
   \leanok
   \uses{thm:sg:feconc-general, lem:sg:gaussexp}
 \pansource{Theorem~1.2, (1.38)--(1.41)}
@@ -2351,7 +2373,7 @@ matrix $G$ are linear forms of its entries, so they are jointly Gaussian as well
 \end{proof}
 
 \begin{lemma}[Gibbs averages and the cavity spin]\label{lem:sg:cavity-algebra}
-  \lean{SpinGlasses.log_integral_count_tilted, SpinGlasses.sum_exp_cons_split, SpinGlasses.gram_succ,
+  \lean{MeasureTheory.log_integral_count_tilted, SpinGlasses.sum_exp_cons_split, SpinGlasses.gram_succ,
         SpinGlasses.gram_eq_add,
         SpinGlasses.mul_dotProduct_mulVec_eq_dotProduct}
   \leanok
@@ -7734,8 +7756,9 @@ $\Pi_\alpha$.
 \begin{theorem}[Permutations of the children give a permutation of the leaves]\label{thm:sg:glue-permutations}
   \lean{MeasureTheory.Measure.measurePreserving_prodMk_comp_infinitePi,
         Measurable.apply_countable_index,
-        SpinGlasses.measurable_leafLabel_comp,
-        SpinGlasses.exists_perm_identDistrib_leafLabel}
+        Measurable.prodMk_uncurry_apply,
+        MeasureTheory.Measure.map_prod_infinitePi_eq_of_forall_map_eq,
+        SpinGlasses.exists_perm_identDistrib_pathLabel}
   \leanok
 \pansource{(2.90)--(2.93), for any tree with independent data at the vertices}
 \begin{enumerate}
@@ -7748,16 +7771,18 @@ that depends on $\omega$ in a measurable way and is almost surely injective. The
 where the $W'_i$ are i.i.d.\ with the law of $W_k$ and independent of $\omega$.
 \item Let $V$ be countable, and let $D_v$ be independent random elements of a measurable space, indexed by the vertices $v$ of the
 tree with children in $V$, such that the law $d_p$ of $D_v$ depends only on the depth $p$ of $v$. Let $D'_v$ be a second family of this kind, with
-laws $d'_p$ on another space. Let $f_p(d,n)$ and $g_p(d',n)$ be measurable functions of $d$ and $d'$ for every child $n\in V$, with values in one measurable space. Let
-$\sigma_p(d)$ be a permutation of $V$ that depends on $d$ in a measurable way. Suppose that for every $p<r$
+laws $d'_p$ on another space. Let $X$ be a measurable space, and let $f_p(x,d,n)$ and $g_p(x,d',n)$ be functions with values in $X$, measurable in $(x,d)$ and $(x,d')$ for $x\in X^p$ and every child $n\in V$. Generate labels from the root: the child $n$ of a vertex $v$ of depth $p$ has the label
 \[
- \big(f_p(D,\sigma_p(D)(n))\big)_{n\in V}\ \overset d=\ \big(g_p(D',n)\big)_{n\in V}\qquad\text{if }D\sim d_p\text{ and }D'\sim d'_p .
+ F_{vn}=f_p\big((F_{v|_1},\dots,F_{v|_p}),D_v,n\big),
+\]
+and let $G_{vn}$ be the labels for $g_p$ and $D'$. Let $\sigma_p(x,d)$ be a permutation of $V$ that depends on $(x,d)$ in a measurable way. Suppose that for every $p<r$ and every $x\in X^p$
+\[
+ \big(f_p(x,D,\sigma_p(x,D)(n))\big)_{n\in V}\ \overset d=\ \big(g_p(x,D',n)\big)_{n\in V}\qquad\text{if }D\sim d_p\text{ and }D'\sim d'_p .
 \]
 Then there is a random permutation $\pi$ of $V^r$, measurable in the data, with
 $\pi(\alpha)\wedge\pi(\beta)=\alpha\wedge\beta$ for all $\alpha,\beta\in V^r$, such that
 \[
- \big(f_i(D_{\pi(\alpha)|_i},\pi(\alpha)_i)\big)_{\alpha\in V^r,\,i<r}\ \overset d=\
- \big(g_i(D'_{\alpha|_i},\alpha_i)\big)_{\alpha\in V^r,\,i<r}.
+ \big(F_{\pi(\alpha)|_i}\big)_{\alpha\in V^r,\,1\le i\le r}\ \overset d=\ \big(G_{\alpha|_i}\big)_{\alpha\in V^r,\,1\le i\le r}.
 \]
 \end{enumerate}
 \end{theorem}
@@ -7768,21 +7793,17 @@ $\pi(\alpha)\wedge\pi(\beta)=\alpha\wedge\beta$ for all $\alpha,\beta\in V^r$, s
 depend on $\sigma$. So the conditional law of $(W_{\sigma_\omega(i)})_i$ given $\omega$ is the same for almost all $\omega$.
 
 (2) Induction on $r$, for all laws and functions at once. For $r=0$ there is nothing to prove. Suppose that the claim holds for
-$r$, and let the hypothesis hold for $p<r+1$. Let $\pi'$ be the permutation of $V^r$ that the claim gives for the laws $d_{p+1},d'_{p+1}$ and the functions
-$f_{p+1},g_{p+1},\sigma_{p+1}$. Let $D^{(n)}$ be the data below the child $n$ of the root, and put
+$r$, and let the hypothesis hold for $p<r+1$. For $x\in X$ let $\pi^x$ be the permutation of $V^r$ that the claim gives for the laws $d_{p+1},d'_{p+1}$ and the functions
+$f_{p+1},g_{p+1},\sigma_{p+1}$ with the first label fixed to $x$. Let $D^{(n)}$ be the data below the child $n$ of the root, and put
 $\sigma=\sigma_0(D_\emptyset)$ and
 \[
- \pi(n\beta)=\sigma(n)\,\pi'_{D^{(\sigma(n))}}(\beta),\qquad n\in V,\ \beta\in V^r .
+ \pi(n\beta)=\sigma(n)\,\pi^{F_{\sigma(n)}}_{D^{(\sigma(n))}}(\beta),\qquad n\in V,\ \beta\in V^r .
 \]
 This is a permutation of $V^{r+1}$. It preserves the common prefixes by the last formula of Lemma~\ref{lem:sg:cascade-prefix},
-because $\sigma$ is injective and $\pi'$ preserves them.
+because $\sigma$ is injective and the $\pi^x$ preserve them.
 
-Let $F_n$ be the family of the values of $f$ below the child $n$, permuted by $\pi'_{D^{(n)}}$, and let $G_n$ be the
-family of the values of $g$ below $n$, for the data $D'$. By Lemma~\ref{lem:sg:cascade-conditional} the $F_n$ are i.i.d.\ and independent of
-$D_\emptyset$. The $G_n$ are i.i.d.\ and independent of $D'_\emptyset$, and $F_n\overset d=G_n$ by the induction hypothesis. The left side of the claim is
-the family of the pairs $\big(f_0(D_\emptyset,\sigma(n)),F_{\sigma(n)}\big)_{n\in V}$. By (1) its law is the law of
-$\big(f_0(D_\emptyset,\sigma(n)),F_n\big)_{n\in V}$, and by the hypothesis for $p=0$ this is the law of
-$\big(g_0(D'_\emptyset,n),G_n\big)_{n\in V}$, the right side.
+By Lemma~\ref{lem:sg:cascade-conditional} the families $D^{(n)}$ are i.i.d.\ and independent of $D_\emptyset$. By (1) the family of the pairs $(F_{\sigma(n)},D^{(\sigma(n))})_n$ has the law of $(F_{\sigma(n)},D^{(n)})_n$. By the hypothesis for $p=0$ the labels $(F_{\sigma(n)})_n$ have the law of $(G_n)_n$. Given the label $x$ of a child, the labels below it, permuted
+by $\pi^x$, have the law of the labels for $g$ below a child with the label $x$, by the induction hypothesis. Two families with the same law, to which independent elements with the same conditional laws are attached, have the same joint law. This is the claim.
 \end{proof}
 
 \begin{theorem}[Theorem 2.11: the random permutation of the leaves]\label{thm:sg:leaf-permutation}
@@ -7927,7 +7948,7 @@ here on $0<\zeta_0<\zeta_1<\dots<\zeta_{r-1}<1$, so that the total mass is finit
  Q(m)=\sum_{i<m}s_i^2\quad(0\le m\le r),\qquad b=\sum_{i<r}s_i^2\zeta_i .
 \]
 Formalized in \texttt{SpinGlasses/Panchenko/RuelleCascade/} (files \texttt{LeafField.lean} and \texttt{GhirlandaGuerra.lean}) and, for Gibbs measures on a countable set, in
-\texttt{SpinGlasses/Gaussian/GaussianIBPRandomWeights.lean}.
+\texttt{ForMathlib/Probability/Gibbs/Gaussian/IntegrationByPartsRandomWeights.lean}.
 
 \subsection{The Gaussian field on the leaves}\label{sec:sg:leaf-field}
 
@@ -7958,13 +7979,13 @@ and $i<\alpha\wedge\beta$. Therefore
 \end{proof}
 
 \begin{theorem}[Gaussian integration by parts for random weights independent of the field]\label{thm:sg:leaf-ibp}
-  \lean{SpinGlasses.measurable_tsum_prod_div_mul,
-        SpinGlasses.sq_tsum_le_tsum_mul_exp_mul_tsum,
-        SpinGlasses.lintegral_gibbs_mul_abs_le,
+  \lean{ProbabilityTheory.measurable_tsum_prod_div_mul,
+        ProbabilityTheory.sq_tsum_le_tsum_mul_exp_mul_tsum,
+        ProbabilityTheory.lintegral_gibbs_mul_abs_le,
         abs_tsum_prod_div_mul_le_of_nonneg,
-        SpinGlasses.integrable_prod_gibbs_mul_eval,
-        SpinGlasses.integrable_prod_gibbs_of_bound,
-        SpinGlasses.integral_prod_gibbs_ibp,
+        ProbabilityTheory.integrable_prod_gibbs_mul_eval,
+        ProbabilityTheory.integrable_prod_gibbs_of_bound,
+        ProbabilityTheory.integral_prod_gibbs_ibp,
         SpinGlasses.integral_gibbs_leafField_ibp}
   \leanok
 \pansource{Section~2.3, first display after (2.73)}
@@ -9633,7 +9654,7 @@ the identities on average over the coefficients of this term, chooses coefficien
 lower bound for functionals of the overlap law. The positivity principle and the lower bound in the Parisi formula are applications of that bound.
 Formalized in:
 \begin{itemize}
-\item \texttt{SpinGlasses/Gibbs/ObservableConcentration.lean};
+\item \texttt{ForMathlib/Probability/Gibbs/ObservableConcentration.lean};
 \item the files \texttt{GaussianPerturbation}, \texttt{PerturbationFamily} and \texttt{Perturbed*} of
 \texttt{SpinGlasses/Panchenko/ParisiFormula/};
 \item \texttt{ForMathlib/MeasureTheory/Integral/ParameterSelection.lean};
@@ -10061,13 +10082,13 @@ In both proofs only $s\to\infty$ is needed, because the free energy of a determi
 \section{Guerra's bound (Panchenko Section~3.4)}\label{sec:sg:guerra-bound}
 
 This section proves that the Parisi functional is an upper bound for the limit of the free energy, for every choice of its parameters. The main
-step is an interpolation between the spin system and a weighted countable set. Formalized in \texttt{SpinGlasses/Gaussian/GaussianFreeEnergyComparison.lean} and
+step is an interpolation between the spin system and a weighted countable set. Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/FreeEnergyComparison.lean} and
 \texttt{SpinGlasses/Panchenko/ParisiFormula/} (files \texttt{PositivityComparison}, \texttt{WeightedSetInterpolation}, \texttt{GuerraBound}).
 
 \begin{theorem}[Comparison of free energies with an error term]\label{thm:sg:free-energy-covariance}
-  \lean{SpinGlasses.integral_log_sum_exp_sub_le_of_forall_integral_le,
-        SpinGlasses.integral_log_sum_exp_sub_le_half_of_covariance,
-        SpinGlasses.abs_integral_log_sum_exp_sub_le_of_covariance}
+  \lean{ProbabilityTheory.integral_log_sum_exp_sub_le_of_forall_integral_le,
+        ProbabilityTheory.integral_log_sum_exp_sub_le_half_of_covariance,
+        ProbabilityTheory.abs_integral_log_sum_exp_sub_le_of_covariance}
   \leanok
   \uses{thm:sg:comparison}
 \pansource{Section~3.4, (3.49); used also in Section~3.5}
@@ -10297,14 +10318,14 @@ The sequence $s_N$ with $N^{-1}s_N^2\to0$ is replaced by a fixed number $s$ that
 Section~\ref{sec:sg:ass} writes the increment $\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ of the SK model as a difference of two averages with respect to a Gibbs measure. This section does the same for every Gaussian model with a
 covariance $N\xi(R)$, with the perturbation of Section~\ref{sec:sg:perturbation}. Formalized in:
 \begin{itemize}
-\item \texttt{SpinGlasses/Gaussian/GibbsSplitting.lean};
+\item \texttt{ForMathlib/Probability/Gibbs/Gaussian/FreeEnergySplitting.lean};
 \item \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/OneCoordinateIncrement.lean};
 \item \texttt{SpinGlasses/Panchenko/ParisiFormula/PerturbedIncrement.lean}.
 \end{itemize}
 
 \begin{lemma}[Adding an independent field with new coordinates]\label{lem:sg:gibbs-splitting}
-  \lean{SpinGlasses.integral_log_sum_exp_add_prod_eq,
-        SpinGlasses.abs_integral_log_sum_exp_sub_gibbs_le_of_covariance}
+  \lean{ProbabilityTheory.integral_log_sum_exp_add_prod_eq,
+        ProbabilityTheory.abs_integral_log_sum_exp_sub_gibbs_le_of_covariance}
   \leanok
   \uses{thm:sg:free-energy-covariance}
 \pansource{Section~3.5, (3.66)--(3.71)}
@@ -10326,19 +10347,20 @@ Let $S$ and $E$ be finite nonempty sets, let $X'$ be a random energy on $S$ with
 \end{proof}
 
 \begin{theorem}[One step of the Aizenman--Sims--Starr scheme]\label{thm:sg:one-coordinate-increment}
-  \lean{SpinGlasses.mul_add_div_add_one_mem_Icc_and_abs_sub_le,
+  \lean{SpinGlasses.mul_add_div_add_mem_Icc_and_abs_sub_le,
         SpinGlasses.abs_mul_overlap_increment_sub_le,
         SpinGlasses.abs_integral_log_sum_exp_increment_sub_le}
   \leanok
   \uses{lem:sg:gibbs-splitting}
 \pansource{proof of Theorem~3.6, (3.67)--(3.71)}
-Let $\xi$ be differentiable on $[-1,1]$ with the derivative $\xi'$, and let $n\ge0$. Let $|\xi'(x)-\xi'(y)|\le\delta$ for all $x,y\in[-1,1]$ with $|x-y|\le2/(n+1)$.
+Let $\xi$ be differentiable on $[-1,1]$ with the derivative $\xi'$, and let $n\ge0$.
 \begin{enumerate}
-\item For $x,w\in[-1,1]$ the number $x_w=(nx+w)/(n+1)$ is in $[-1,1]$, $|x_w-x|\le2/(n+1)$, and
+\item Let $m>0$ be real, and let $|\xi'(x)-\xi'(y)|\le\delta$ for all $x,y\in[-1,1]$ with $|x-y|\le2m/(n+m)$. For $x\in[-1,1]$ and $w\in[-m,m]$ the number $x_w=(nx+w)/(n+m)$ is in $[-1,1]$, $|x_w-x|\le2m/(n+m)$, and
 \[
- \Big|(n+1)\,\xi(x_w)-(n+1)\,\xi\Big(\frac{nx}{n+1}\Big)-w\,\xi'(x)\Big|\le\delta .
+ \Big|(n+m)\,\xi(x_w)-(n+m)\,\xi\Big(\frac{nx}{n+m}\Big)-w\,\xi'(x)\Big|\le m\,\delta .
 \]
-\item Let $S$ be a finite set with an overlap $R:S\times S\to[-1,1]$, and $E$ a finite set with numbers $|u_e|\le1$. Give $(s,e)$ and $(s',e')$ in $S\times E$ the overlap $R_1=(nR(s,s')+u_eu_{e'})/(n+1)$. Let $g_0,g_1$ be functions with $|g_1(x)-g_0(y)|\le\eta$ for $x,y\in[-1,1]$, $|x-y|\le2/(n+1)$. Let
+The number $w$ is the scalar product of $m$ new coordinates. The other item uses $m=1$, and Theorem~\ref{thm:sg:shift-of-size} uses every $m$.
+\item Let $|\xi'(x)-\xi'(y)|\le\delta$ for all $x,y\in[-1,1]$ with $|x-y|\le2/(n+1)$. Let $S$ be a finite set with an overlap $R:S\times S\to[-1,1]$, and $E$ a finite set with numbers $|u_e|\le1$. Give $(s,e)$ and $(s',e')$ in $S\times E$ the overlap $R_1=(nR(s,s')+u_eu_{e'})/(n+1)$. Let $g_0,g_1$ be functions with $|g_1(x)-g_0(y)|\le\eta$ for $x,y\in[-1,1]$, $|x-y|\le2/(n+1)$. Let
 $X_1$, $X_0$, $X'$, $z$, $y$ be centered Gaussian fields with the covariances
 \begin{align*}
  X_1&:\ (n+1)\xi(R_1)+g_1(R_1),& X_0&:\ n\xi(R)+g_0(R),& X'&:\ (n+1)\xi\Big(\frac{nR}{n+1}\Big)+g_0(R),\\
@@ -10509,7 +10531,7 @@ For $\psi,\theta:\mathbb R\to\mathbb R$ put
   \lean{SpinGlasses.bddBelow_parisiFunctional,
         SpinGlasses.nonempty_parisiFunctional,
         SpinGlasses.isGLB_parisiInfimum,
-        SpinGlasses.exists_tendsto_parisiFunctional,
+        SpinGlasses.exists_tendsto_cascade_overlapLaw,
         SpinGlasses.parisiInfimum_le}
   \leanok
   \uses{def:sg:parisi-infimum, thm:sg:parisi-law-functional, thm:sg:gg-existence, thm:sg:gg-law-space}
@@ -10672,7 +10694,7 @@ $G$ on a Hilbert space, (3.81), is not used in this step. Lemma~3.4 is stated as
 This section proves that the Parisi formula is differentiable in the parameters of the model. The derivative determines the moments of the overlap. For a model with enough $p$-spin terms the law of the overlap array converges, without a perturbation, and its limit
 gives the Parisi formula. Formalized in:
 \begin{itemize}
-\item \texttt{SpinGlasses/Gaussian/CovarianceDependence.lean};
+\item \texttt{ForMathlib/Probability/Gibbs/Gaussian/CovarianceDependence.lean};
 \item \texttt{ForMathlib/Analysis/Convex/Semiconcave.lean};
 \item \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}, file \texttt{MomentConvergence};
 \item the following files of \texttt{SpinGlasses/Panchenko/ParisiFormula/}: \texttt{GenericModels},
@@ -10685,10 +10707,10 @@ by $u$ is written $c^{p\to u}$.
 \subsection{The free energy as a function of the covariance}
 
 \begin{theorem}[A path of covariances]\label{thm:sg:covariance-path}
-  \lean{SpinGlasses.abs_integral_pi_count_tilted_sub_le_of_covariance,
-        SpinGlasses.integral_pi_count_tilted_eq_of_covariance,
-        SpinGlasses.convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance,
-        SpinGlasses.concaveOn_integral_log_sum_exp_sub_of_covariance}
+  \lean{ProbabilityTheory.abs_integral_pi_count_tilted_sub_le_of_covariance,
+        ProbabilityTheory.integral_pi_count_tilted_eq_of_covariance,
+        ProbabilityTheory.convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance,
+        ProbabilityTheory.concaveOn_integral_log_sum_exp_sub_of_covariance}
   \leanok
   \uses{thm:sg:comparison, thm:sg-tal:coupled-calculus, thm:sg:replica}
 \pansource{(3.90), (3.97), (3.98) and the proof of Lemma~3.5}
@@ -10721,7 +10743,7 @@ So the derivative $f'(t)-2ct$ is nonincreasing.
 \end{proof}
 
 \begin{theorem}[The derivative at a point of differentiability of the limit]\label{thm:sg:covariance-derivative-limit}
-  \lean{SpinGlasses.tendsto_mul_integral_covariance_sub_deriv}
+  \lean{ProbabilityTheory.tendsto_mul_integral_covariance_sub_deriv}
   \leanok
   \uses{thm:sg:covariance-path, thm:sg-tal:replica-convexity}
 \pansource{(3.96), (3.98), (3.99)}
@@ -11223,9 +11245,901 @@ Let $\mu$ be a measure and $X$ a random variable. For $t$ in the interior of the
 the constant $2B^3$. Taylor's formula gives the remainder $\frac{2B^3}6|t|^3$.
 \end{proof}
 
-\section{Errata and differences from the book: Chapters 1 to 3}\label{sec:sg:errata}
+\section{Limits of the array of all spins (Panchenko Section~4.1)}\label{sec:sg:spin-array}
+
+Let $\sigma^1,\sigma^2,\dots$ be replicas of a system of $N$ spins whose law is symmetric in the sites $i\le N$. This section describes the limits of the law of the array $(\sigma^l_i)$ of all spins of all replicas. A limit is
+separately exchangeable, so the Aldous--Hoover theorem describes it by one function. The spins may have values in any compact metrizable space $E$; for Ising spins $E=\{-1,1\}$. Formalized in
+\texttt{SpinGlasses/Panchenko/SpinDistributions/SpinArrayLimit.lean} and in two files of \texttt{ForMathlib/Probability/Exchangeable/}.
+
+\begin{lemma}[Moments of a coded array]\label{lem:sg:coded-array-moments}
+  \lean{ProbabilityTheory.integral_prod_aldousHoover_entries,
+        ProbabilityTheory.integral_prod_columns,
+        ProbabilityTheory.integral_prod_aldousHoover_columns}
+  \leanok
+\pansource{(4.24), and the formula before (4.9)}
+Let $w$, $(u_l)$, $(v_i)$, $(x_{l,i})$ be independent families, where $(u_l)$, $(v_i)$ and $(x_{l,i})$ are i.i.d.\ with any laws on any measurable spaces. Let $\tau(w,u,v,x)$ be measurable and $f$ bounded, measurable, real or complex. Put
+\[
+ s(w,u,v)=\mathbb E_xf(\tau(w,u,v,x)).
+\]
+\begin{enumerate}
+\item For every finite set $F$ of pairs $(l,i)$
+\[
+ \mathbb E\prod_{(l,i)\in F}f\big(\tau(w,u_l,v_i,x_{l,i})\big)=\mathbb E\prod_{(l,i)\in F}s(w,u_l,v_i).
+\]
+Here $f$ may be a different function for every pair.
+\item For distinct columns $i_1,\dots,i_k$ and finite sets $L_1,\dots,L_k$ of rows
+\[
+ \mathbb E\prod_{j\le k}\prod_{l\in L_j}f\big(\tau(w,u_l,v_{i_j},x_{l,i_j})\big)=\mathbb E\prod_{j\le k}\int\prod_{l\in L_j}s(w,u_l,v)\,d\nu(v),
+\]
+where $\nu$ is the law of $v_1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Integrate first over the variables $x_{l,i}$. The factors depend on different variables. (2) Apply (1) to the pairs $(l,i_j)$ with $l\in L_j$, and then integrate over $v_{i_1},\dots,v_{i_k}$, which are independent of $w$ and $(u_l)$ and of each other.
+\end{proof}
+
+\begin{lemma}[Products of averages of an exchangeable family]\label{lem:sg:product-of-averages}
+  \lean{ProbabilityTheory.norm_integral_prod_average_sub_le}
+  \leanok
+\pansource{Section~4.1, the example of $R_{1,2}R_{1,3,4}^2$ after (4.8)}
+Let the law of $(X_1,\dots,X_N)$ be invariant under permutations, let $h_1,\dots,h_k$ be measurable functions with $|h_j|\le C$, real or complex, and let $e_1,\dots,e_k\le N$ be distinct. Then
+\[
+ \Big|\mathbb E\prod_{j\le k}\frac1N\sum_{i\le N}h_j(X_i)-\mathbb E\prod_{j\le k}h_j(X_{e_j})\Big|\le\frac{2C^kk(k-1)}N .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The product of the averages is the average of $\prod_jh_j(X_{i_j})$ over all $(i_1,\dots,i_k)$. If the $i_j$ are distinct, then the mean of the product is $\mathbb E\prod_jh_j(X_{e_j})$ by the invariance. The proportion of the other tuples is at most $k(k-1)/N$, and for them the difference is at most $2C^k$.
+\end{proof}
+
+\begin{theorem}[Limits of the laws of all spins]\label{thm:sg:spin-array-limit}
+  \lean{SpinGlasses.measurable_spinArray,
+        SpinGlasses.eventually_exists_perm_spinArray_comp,
+        SpinGlasses.exists_tendsto_spinArray}
+  \leanok
+  \uses{thm:sg:aldous-hoover-sep}
+\pansource{(4.2)--(4.5)}
+Let $E$ be a compact metrizable space and $e\in E$. For every $N$ let $(\sigma^l)_{l\ge1}$ be a random sequence in $E^N$ whose law is invariant under finite permutations of the replicas $l$ and under permutations of the sites. Put $S^N_{l,i}=\sigma^l_i$ for $i\le N$ and $S^N_{l,i}=e$ for $i>N$.
+There are a subsequence $N_k$ and a measurable function $\tau:[0,1]^4\to E$ such that the laws of the arrays $S^{N_k}$ converge weakly to the law of
+\[
+ \big(\tau(w,u_l,v_i,x_{l,i})\big)_{l,i\ge1},
+\]
+where all the variables are independent and uniform on $[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The space of the arrays is compact and metrizable, so a subsequence of the laws converges. A permutation of finitely many columns is a permutation of the sites for all large $N$, so the limit is invariant under finite permutations of the rows and of the columns. It is separately exchangeable, and Theorem~\ref{thm:sg:aldous-hoover-sep} applies.
+\end{proof}
+
+\begin{theorem}[Moments of the spins and of the multi-overlaps]\label{thm:sg:multi-overlaps}
+  \lean{SpinGlasses.tendsto_integral_prod_average,
+        SpinGlasses.tendsto_integral_prod_multiOverlap}
+  \leanok
+  \uses{thm:sg:spin-array-limit, lem:sg:coded-array-moments, lem:sg:product-of-averages}
+\pansource{(4.6), (4.8), (4.9), (4.24)}
+Let the laws of the arrays $S^{N_k}$ converge to the law of $(\tau(w,u_l,v_i,x_{l,i}))$ for some $N_k\to\infty$. Let $f$ be a continuous function on $E$, real or complex, and $s(w,u,v)=\mathbb E_xf(\tau(w,u,v,x))$.
+\begin{enumerate}
+\item For every finite set $F$ of pairs $(l,i)$
+\[
+ \lim_k\mathbb E\prod_{(l,i)\in F}f(S^{N_k}_{l,i})=\mathbb E\prod_{(l,i)\in F}s(w,u_l,v_i).
+\]
+\item For finite sets $L_1,\dots,L_m$ of replicas
+\[
+ \lim_k\mathbb E\prod_{j\le m}\Big(\frac1{N_k}\sum_{i\le N_k}\prod_{l\in L_j}f(\sigma^l_i)\Big)=\mathbb E\prod_{j\le m}\int_0^1\prod_{l\in L_j}s(w,u_l,v)\,dv .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The product on the left is a continuous bounded function of the array. Use Lemma~\ref{lem:sg:coded-array-moments}(1). (2) By Lemma~\ref{lem:sg:product-of-averages} for the columns $X_i=(\sigma^l_i)_l$, the left side has the limit of $\mathbb E\prod_j\prod_{l\in L_j}f(\sigma^l_{j})$ with one column for every factor. By weak
+convergence and Lemma~\ref{lem:sg:coded-array-moments}(2) this limit is the right side.
+\end{proof}
+
+\begin{theorem}[The random measure of the limit]\label{thm:sg:spin-array-random-measure}
+  \lean{SpinGlasses.exists_random_measure_L2}
+  \leanok
+\pansource{(4.7)}
+Let $s:[0,1]^3\to\mathbb R$ be bounded and measurable. Then there is a measurable map $\Phi$ from $[0,1]^2$ to $L^2([0,1],dv)$ such that $\Phi(w,u)$ is the class of $s(w,u,\cdot)$ for all $w,u$, and
+\[
+ \big\langle\Phi(w,u),\Phi(w',u')\big\rangle=\int_0^1s(w,u,v)\,s(w',u',v)\,dv .
+\]
+Let $G_w$ be the law of $\Phi(w,u)$ for uniform $u$. It depends on $w$ in a measurable way. For independent uniform $w,u_1,u_2,\dots$ the sequence $(\Phi(w,u_l))_l$ has the law of a sample from the random measure $G_w$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The space $L^2$ is separable, so a map to $L^2$ is measurable if its scalar products with all $h\in L^2$ are measurable. These scalar products are $\int s(w,u,v)h(v)\,dv$. The other statements follow from Fubini's theorem.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~4.1]\label{rem:sg:spin-array-comparison}
+\pansource{Section~4.1}
+\emph{More general in Lean.} The book considers Gibbs measures on $\{-1,1\}^N$. Only the two invariances of the law of the replicas are used, so the spins can have values in any compact metrizable space. The value $e$ outside the system is irrelevant, because every finite set of sites is in the system for large $N$.
+
+\emph{The error for multi-overlaps.} The book shows the reduction to distinct sites in one example. Lemma~\ref{lem:sg:product-of-averages} gives the general bound $2C^kk(k-1)/N$.
+
+\emph{The overlap of a replica with itself.} The set $L_j$ in Theorem~\ref{thm:sg:multi-overlaps} consists of distinct replicas. Formula (4.9) is not correct for repeated indices: for Ising spins $R_{1,1}=1$, but $\int\bar\sigma(w,u_1,v)^2\,dv$ can be less than $1$. So the random measure (4.7) describes the overlaps $R_{l,l'}$ with
+$l\ne l'$ only, as the Dovbysh--Sudakov representation does.
+\end{remark}
+
+\section{A regularizing perturbation, and systems with more coordinates (Panchenko Section~4.2)}\label{sec:sg:regularizing}
+
+A second small perturbation of the Hamiltonian makes the law of the spins stable when finitely many spins are added. The proofs do not use decompositions of the Hamiltonian or interpolations. They compare covariances: a term $\log\cosh z$ comes from one more sign, so the perturbed system is a Gaussian system on a larger set of configurations. Formalized
+in \texttt{SpinGlasses/Panchenko/SpinDistributions/}, files \texttt{RegularizingPerturbation}, \texttt{CavityCoordinates} and \texttt{SpinStability}.
+
+\emph{Notation.} Let $S$ be a finite set. Let $H$ be a centered Gaussian field on $S$, and let $A,B$ be positive semidefinite matrices on $S$. Let $z_1,z_2,\dots$ be centered Gaussian fields on $S$ with the covariance $A$, and $y_1,y_2,\dots$ with the covariance $B$, all independent of each other and of $H$. For $i,j\ge0$ consider the Gibbs measure on $S$ of the energy
+\[
+ H(a)+\sum_{k\le i}\log\cosh z_k(a)+\sum_{k\le j}y_k(a),
+\]
+and let $\langle\cdot\rangle_{i,j}$ be its average, also for functions of finitely many replicas. Let $\pi,\pi'$ be independent Poisson variables with the mean $c$, independent of the fields. Put
+\[
+ \mathbb M_c(\Phi)=\mathbb E\langle\Phi\rangle_{\pi,\pi'} .
+\]
+\emph{Cavity coordinates.} Attach $n$ signs $\varepsilon_1,\dots,\varepsilon_n$ to every configuration, with the additional energy $\sum_{k\le n}\varepsilon_kz'_k(a)$, where the $z'_k$ are further independent copies of $z_1$. Let $\mathbb M^n_c(\Phi)$ be the corresponding mean average of a function $\Phi$ of replicas of $(a,\varepsilon)$. Subscripts such as $\mathbb M_{c,H}$ show the energy if there are several.
+
+\begin{lemma}[Shifts of a Poisson variable]\label{lem:sg:poisson-shift}
+  \lean{ProbabilityTheory.integral_abs_sub_poissonMeasure_le,
+        ProbabilityTheory.integral_abs_sub_integral_prod_poissonMeasure_le,
+        ProbabilityTheory.norm_integral_poissonMeasure_succ_sub_le,
+        ProbabilityTheory.norm_integral_poissonMeasure_add_sub_le,
+        ProbabilityTheory.norm_integral_prod_poissonMeasure_add_sub_le,
+        ProbabilityTheory.abs_integral_prod_poissonMeasure_sub_le,
+        ProbabilityTheory.abs_integral_prod_poissonMeasure_sub_le_of_affine_bound}
+  \leanok
+\pansource{Lemma~4.1 and Remark~4.1}
+Let $\pi,\pi'$ be independent Poisson variables with the mean $c>0$.
+\begin{enumerate}
+\item $\mathbb E|\pi-c|\le\sqrt c$. If $|g(i,j)-g(i',j')|\le a|i-i'|+b|j-j'|$, then $\mathbb E|g(\pi,\pi')-\mathbb Eg(\pi,\pi')|\le2(a+b)\sqrt c$.
+\item Let $g$ be a function on $\mathbb N^2$ with values in a Banach space and $\|g\|\le C$. Then for $k,l\ge0$
+\[
+ \big\|\mathbb Eg(\pi+k,\pi'+l)-\mathbb Eg(\pi,\pi')\big\|\le\frac{(k+l)C}{\sqrt c}.
+\]
+\item Let $|g|\le C$ be real, and let $\rho,\rho'$ be independent Poisson variables with the mean $c'$. Then
+\[
+ \big|\mathbb Eg(\pi,\pi')-\mathbb Eg(\rho,\rho')\big|\le4C|c-c'| .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The variance of $\pi$ is $c$. For $g$ use the triangle inequality in each variable. (2) For one variable and $k=1$ the identity $c\,\mathbb Eg(\pi+1)=\mathbb E\,\pi g(\pi)$ gives
+\[
+ \mathbb Eg(\pi+1)-\mathbb Eg(\pi)=\frac1c\,\mathbb E(\pi-c)g(\pi),
+\]
+and (1) bounds the right side by $C/\sqrt c$. Apply this $k+l$ times. (3) If $c\ge c'$, then $\pi$ has the law of $\rho+\kappa$ with an independent Poisson variable $\kappa$ of the mean $c-c'$, and $\mathbb P(\kappa\ne0)\le c-c'$.
+\end{proof}
+
+\begin{theorem}[The perturbation in terms of signs]\label{thm:sg:perturbation-signs}
+  \lean{ProbabilityTheory.iIndepFun.hasGaussianLaw_sum_mul_of_centered,
+        ProbabilityTheory.hasGaussianLaw_sum_mul_infinitePi_of_centered,
+        SpinGlasses.hasGaussianLaw_add_sum_units_mul_add,
+        SpinGlasses.exists_hasGaussianLaw_integral_pi_regularizing_eq,
+        SpinGlasses.abs_integral_pi_regularizing_sub_le,
+        SpinGlasses.abs_integral_poisson_regularizing_sub_le}
+  \leanok
+  \uses{thm:sg:covariance-path}
+\pansource{replaces the interpolations in the proofs of Theorems~4.1 and~4.2}
+\begin{enumerate}
+\item Consider the energy $X(a,\delta)=H(a)+\sum_{k\le i}\delta_kz_k(a)+\sum_{k\le j}y_k(a)$ for $a\in S$ and $\delta\in\{-1,1\}^i$. It is a centered Gaussian field with the covariance
+\[
+ \mathbb EX(a,\delta)X(a',\delta')=\mathbb EH(a)H(a')+\Big(\sum_{k\le i}\delta_k\delta'_k\Big)A(a,a')+jB(a,a').
+\]
+For every function $\Phi$ of replicas of $a$, the average $\langle\Phi\rangle_{i,j}$ is the average of $\Phi$ for the Gibbs measure of $X$.
+\item Let $\mathbb M_c$ and $\tilde{\mathbb M}_c$ belong to two systems $(S,H,A,B)$ and $(\tilde S,\tilde H,\tilde A,\tilde B)$, and let $S$ and $\tilde S$ be identified by a bijection such that the covariances of $H$ and $\tilde H$, the matrices $A$ and $\tilde A$, and $B$ and $\tilde B$ differ by at most $\delta$, $\delta_A$ and $\delta_B$ in every entry. Then for
+$|\Phi|\le M$ and $m$ replicas
+\[
+ \big|\mathbb M_c(\Phi)-\tilde{\mathbb M}_c(\Phi)\big|\le m(2m+1)M\big(\delta+c(\delta_A+\delta_B)\big).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The formula for the covariance follows from the independence. Summing $e^{X(a,\delta)}$ over $\delta$ gives $2^i\exp\big(H(a)+\sum_k\log\cosh z_k(a)+\sum_ky_k(a)\big)$. (2) Fix $\pi=i$ and $\pi'=j$. By (1) both sides are averages for Gaussian energies, whose covariances differ by at most $\delta+i\delta_A+j\delta_B$. Theorem~\ref{thm:sg:covariance-path} gives the bound $m(2m+1)M(\delta+i\delta_A+j\delta_B)$. Take the mean over $\pi$ and $\pi'$.
+\end{proof}
+
+\begin{theorem}[Cavity coordinates]\label{thm:sg:cavity-coordinates}
+  \lean{Int.abs_sum_units_mul_units_le,
+        SpinGlasses.hasGaussianLaw_add_sum_units_mul,
+        SpinGlasses.integral_pi_regularizing_add_sum_units_mul_eq,
+        SpinGlasses.abs_integral_poisson_cavity_fst_sub_le,
+        SpinGlasses.abs_integral_poisson_sub_le_of_covariance_sub_mul,
+        SpinGlasses.abs_cavityMean_sub_le_of_covariance_sub_mul,
+        SpinGlasses.abs_integral_poisson_cavity_sub_le}
+  \leanok
+  \uses{thm:sg:perturbation-signs, lem:sg:poisson-shift, thm:sg:one-coordinate-increment}
+\pansource{(4.15)--(4.23), for finite systems with explicit errors}
+Let $c>0$, let $\Phi$ be a function of $m$ replicas with $|\Phi|\le M$, and $n\ge0$.
+\begin{enumerate}
+\item If $\Phi$ does not depend on the cavity coordinates, then $\big|\mathbb M^n_c(\Phi)-\mathbb M_c(\Phi)\big|\le nM/\sqrt c$.
+\item Let $\tilde H$ be a second centered Gaussian field on $S$, such that the covariances of $\tilde H$ and $H$ differ by $jB$ up to $\delta$. Then
+\[
+ \big|\mathbb M^n_{c,\tilde H}(\Phi)-\mathbb M^n_{c,H}(\Phi)\big|\le m(2m+1)M\delta+\frac{jM}{\sqrt c}.
+\]
+\item Let $R$ be an overlap on $S$ with values in $[-1,1]$, $N\ge0$ and $n\ge1$. Give the configurations $\rho=(a,\varepsilon)$ and $\rho'=(a',\varepsilon')$ the overlap
+\[
+ R_1(\rho,\rho')=\frac{N\,R(a,a')+\sum_{k\le n}\varepsilon_k\varepsilon'_k}{N+n}.
+\]
+Let $\xi$ be differentiable on $[-1,1]$. Suppose that $\xi'$ and $\theta$ change by at most $\delta$ over distances at most $2n/(N+n)$, and that $|g_1(x)-g_0(y)|\le\eta$ for such $x,y$. Consider the system on $S\times\{-1,1\}^n$ whose energy has the covariance $(N+n)\xi(R_1)+g_1(R_1)$, with $A_1=\xi'(R_1)$ and $B_1=\theta(R_1)$, and the system on $S$
+with
+\[
+ \mathbb EH(a)H(a')=(N+n)\,\xi\Big(\frac{NR}{N+n}\Big)+g_0(R),\qquad A=\xi'(R),\qquad B=\theta(R).
+\]
+Then the mean averages of $\Phi$ for the first system and for the second system with $n$ cavity coordinates differ by at most $m(2m+1)M(n\delta+\eta+2c\delta)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By the formula for the sum over $\delta$, the marginal on $a$ of the system with $n$ cavity coordinates is the system with $\pi+n$ terms $\log\cosh z_k$. Use Lemma~\ref{lem:sg:poisson-shift}(2). (2) Compare $\tilde H$ with $H+y'_1+\dots+y'_j$, where the $y'_k$ are more copies of $y_1$: the covariances differ by at most $\delta$. This replaces
+$\pi'$ by $\pi'+j$. Use Theorem~\ref{thm:sg:perturbation-signs}(2) and Lemma~\ref{lem:sg:poisson-shift}(2). (3) The energy $H(a)+\sum_k\varepsilon_kz'_k(a)$ has the covariance $(N+n)\xi(NR/(N+n))+g_0(R)+\big(\sum_k\varepsilon_k\varepsilon'_k\big)\xi'(R)$. By Theorem~\ref{thm:sg:one-coordinate-increment}(1) with $m=n$ this is
+$(N+n)\xi(R_1)+g_1(R_1)$ up to $n\delta+\eta$. The matrices $A$, $A_1$ and $B$, $B_1$ differ by at most $\delta$. Use Theorem~\ref{thm:sg:perturbation-signs}(2).
+\end{proof}
+
+\begin{theorem}[Theorem 4.1: stability of the law of the spins]\label{thm:sg:shift-of-size}
+  \lean{SpinGlasses.abs_covariance_sub_covariance_sub_mul_le,
+        SpinGlasses.tendsto_comparison_error,
+        SpinGlasses.eventually_abs_perturbedMean_sub_cavityMean_le,
+        SpinGlasses.eventually_abs_perturbedMean_sub_perturbedMean_le,
+        SpinGlasses.eventually_abs_perturbedMean_add_sub_le}
+  \leanok
+  \uses{thm:sg:cavity-coordinates, lem:sg:poisson-shift}
+\pansource{Theorem~4.1}
+Let $\xi$ be differentiable on $[-1,1]$ with a Lipschitz derivative $\xi'$, and $\theta(x)=x\xi'(x)-\xi(x)$. Let $\chi_N$ be functions on $[-1,1]$ that are bounded and Lipschitz with one constant, and let $t_N,c_N\ge0$ with
+\[
+ t_{N+1}-t_N\to0,\qquad c_N\to\infty,\qquad c_{N+1}-c_N\to0 .
+\]
+Suppose that for all $N$ and $n$ the functions $\xi'(R)$, $\theta(R)$, $(N+n)\xi(NR/(N+n))$ and $\chi_{N'}(R)$, $N'\ge1$, of the overlap are positive semidefinite matrices on $\{-1,1\}^N$. Fix $n\ge1$, and consider the systems with $A=\xi'(R)$, $B=\theta(R)$ and the following energies and means of the Poisson variables:
+\begin{align*}
+ &\text{on }\{-1,1\}^N:& N\xi(R)&+t_N\chi_N(R),& c&=c_N;\\
+ &\text{on }\{-1,1\}^{N+n}:& (N+n)\xi(R)&+t_{N+n}\chi_N(R),& c&=c_{N+n}.
+\end{align*}
+Let $\mathbb M_N$ and $\mathbb M_N^+$ be their mean averages. Then for every number $m$ of replicas
+\[
+ \lim_{N\to\infty}\ \sup_{|\Phi|\le1}\big|\mathbb M_N^+(\Phi)-\mathbb M_N(\Phi)\big|=0,
+\]
+where the supremum is over the functions $\Phi$ of the first $N$ spins of $m$ replicas. If $\chi_N=\chi$ for all $N$, then $\mathbb M^+_N=\mathbb M_{N+n}$. So if the laws of the arrays of all spins converge along a sequence $N_k\to\infty$, they converge to the same limit along $N_k+n$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $H'_N$ be a centered Gaussian field on $\{-1,1\}^N$ with the covariance $(N+n)\xi(NR/(N+n))+t_N\chi_N(R)$.
+
+\emph{Step 1 (the larger system).} By Lemma~\ref{lem:sg:poisson-shift}(3) the mean of the Poisson variables may be changed from $c_{N+n}$ to $c_N$. By Theorem~\ref{thm:sg:cavity-coordinates}(3) with $g_1=t_{N+n}\chi_N$ and $g_0=t_N\chi_N$, the system with $N+n$ spins has then the same averages as the system with the energy $H'_N$ and $n$ cavity coordinates, up to a
+constant times
+\[
+ \frac1{N+n}+|t_{N+n}-t_N|+\frac{t_N}{N+n}+\frac{c_N}{N+n}\ \longrightarrow\ 0 .
+\]
+
+\emph{Step 2 (without the cavity coordinates).} The function $\Phi$ does not depend on them, so by Theorem~\ref{thm:sg:cavity-coordinates}(1) they can be omitted.
+
+\emph{Step 3 (the smaller system).} The covariances of $H_N$ and $H'_N$ differ by $n\theta(R)$ up to a constant times $1/(N+n)$, by Theorem~\ref{thm:sg:one-coordinate-increment}(1) with $m=n$ and $w=nR$. So Theorem~\ref{thm:sg:cavity-coordinates}(2) without cavity coordinates shows that the averages for $H_N$ and $H'_N$ have the same limits.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~4.2]\label{rem:sg:spin-stability-comparison}
+\pansource{Section~4.2}
+\emph{The perturbation with the Ghirlanda--Guerra identities.} The book omits the Gaussian perturbation (3.17) in this chapter ``for simplicity of notation'' and says that the two perturbations do not affect each other. Its covariance is $s_N^2\chi_N(R)$, where $\chi_N$ contains the parameters of the perturbation. These parameters are chosen for every $N$, so $\chi_N$ depends on
+$N$. Two things have to be checked. First, the terms $t_N\chi_N$ with $t_N=s_N^2$ in Theorem~\ref{thm:sg:shift-of-size} need $s_{N+1}^2-s_N^2\to0$, and the two systems must have the same function $\chi_N$. Second, the free energy with the terms $\log\cosh z_k$ and $y_k$ must still be concentrated; see Theorem~\ref{thm:sg:regularized-concentration}.
+
+\emph{Stronger in Lean.} The bound is uniform over all functions of the first $N$ spins, not only for products of finitely many spins. This is convergence in total variation. The hypothesis that $c_N$ is increasing is not used.
+
+\emph{How the proof differs.} The book decomposes $H_{N+n}$ by the number of cavity coordinates in each term, (4.15)--(4.18), and replaces the pieces by interpolation. Here the covariances of two Gaussian fields on the same finite set are compared, and the decomposition is not needed. Lemma~4.1 is proved with the rate $c_N^{-1/2}$ by the identity
+$c\,\mathbb Eg(\pi+1)=\mathbb E\,\pi g(\pi)$, and the concentration argument (4.13) is not needed.
+\end{remark}
+
+\section{The law of the spins as a function of the law of the overlaps (Panchenko Section~4.3)}\label{sec:sg:spins-overlap-functional}
+
+The Gaussian fields of the cavity coordinates are independent of the Gibbs measure, and their covariance is a function of the overlap. So the law of the cavity coordinates depends on the Gibbs measure only through the law of the overlaps, in a continuous way. Formalized in \texttt{ForMathlib/Probability/Gibbs/ReplicaAverageLogDerivative.lean},
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GramApproximation/TiltedReplicaAverage.lean} and
+\texttt{SpinGlasses/Panchenko/SpinDistributions/CavityOverlapFunctional.lean}.
+
+\begin{lemma}[A replica average as a derivative of a logarithm]\label{lem:sg:replica-log-derivative}
+  \lean{MeasureTheory.log_integral_exp_tilted_comm,
+        MeasureTheory.abs_integral_pi_tilted_prod_sub_le}
+  \leanok
+\pansource{replaces (4.28)--(4.32)}
+Let $G$ and $\nu$ be probability measures on $S$ and $E$, and let $h$ be a function on $S\times E$ with $\int e^h\,d(G\otimes\nu)<\infty$. Let $\langle\cdot\rangle$ be the average for replicas $(\sigma^r,e^r)$ from the probability measure proportional to $e^h\,d(G\otimes\nu)$. Let $F=F(e^1,\dots,e^m)$ be measurable with $|F|\le B$. For $0\le t\le1$ let $\nu_t$ be the
+probability measure proportional to $e^{tF}d\nu^{\otimes m}$, and
+\[
+ L(t)=\log\int\exp\Big(\sum_{r\le m}h(\sigma^r,e^r)\Big)\,d(G^{\otimes m}\otimes\nu_t).
+\]
+Then for $0<t\le1$
+\[
+ \Big|\langle F\rangle-\frac1t\Big(L(t)-L(0)+\log\int e^{tF}\,d\nu^{\otimes m}\Big)\Big|\le\frac{e^BB^2}2\,t .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+The expression in the brackets is $\log\langle e^{tF}\rangle$, because the densities $e^{\sum h}$ and $e^{tF}$ can be applied in any order. Its derivative at $t=0$ is $\langle F\rangle$. The error in Taylor's formula is bounded by the second derivative.
+\end{proof}
+
+\begin{theorem}[Replica averages are continuous functionals of the law of the overlaps]\label{thm:sg:tilted-replica-functional}
+  \lean{MeasureTheory.integrable_of_forall_norm_sub_le,
+        MeasureTheory.norm_integral_sub_le_of_forall_norm_sub_le,
+        ProbabilityTheory.exists_continuousMap_map_bind_infinitePi_pi_prod,
+        ProbabilityTheory.exists_continuousMap_integral_pi_tilted}
+  \leanok
+  \uses{lem:sg:replica-log-derivative, thm:sg:free-energy-law-functional}
+\pansource{Section~4.3, last step of the proof of Theorem~4.2}
+Let $\mathcal X$ and $E$ be metrizable spaces with countable bases, $\nu$ a probability measure on $E$, and $C(x,e,e')$ a continuous real function on $\mathcal X\times E^2$. Let $v\ge0$ and let $F$ be a bounded measurable function of $m$ points of $E$. There is a continuous function $\Phi$ on the laws of arrays with entries in $\mathcal X$ with the following property.
+Let $G$ be a random probability measure on a measurable space $S$ with an overlap $q:S\times S\to\mathcal X$. Let $g$ be a jointly measurable centered Gaussian process on $S\times E$, independent of $G$, with
+\[
+ \mathbb Eg(s,e)g(s',e')=C(q(s,s'),e,e'),\qquad\mathbb Eg(s,e)^2\le v .
+\]
+Let $\Lambda$ be the law of the overlap array of a sample from $G$. Then
+\[
+ \mathbb E\big\langle F(e^1,\dots,e^m)\big\rangle=\Phi(\Lambda),
+\]
+where $\langle\cdot\rangle$ is the average for replicas $(\sigma^r,e^r)$ from the measure proportional to $e^{g}\,d(G\otimes\nu)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:sg:replica-log-derivative} the left side is a limit, uniform in $G$ and $g$, of differences of the mean logarithms of two partition functions. Each of them is a mean of $\log\int e^{\hat g}d\hat G$ for the random measure $\hat G=G^{\otimes m}\otimes\nu_t$ and the process $\hat g(\sigma,e)=\sum_{r\le m}g(\sigma^r,e^r)$. The covariance of $\hat g$ is a continuous function
+of the overlaps of all pairs and of the points of $E$, so by Theorem~\ref{thm:sg:free-energy-law-functional} the mean is a continuous function of the law of the array of these data for a sample from $\hat G$. This law is a continuous function of $\Lambda$: group the replicas into blocks of $m$, and attach independent points with the law $\nu_t$. A uniform limit of
+continuous functions is continuous.
+\end{proof}
+
+\begin{theorem}[The spins as a function of the law of the overlaps]\label{thm:sg:spins-overlap-functional}
+  \lean{Function.Embedding.exists_sum_equiv_inr_eq,
+        SpinGlasses.eventually_abs_perturbedMean_comp_sub_cavityMean_le,
+        SpinGlasses.measurable_add_regularizing,
+        SpinGlasses.cavityMean_eq_integral_tilted,
+        SpinGlasses.isProbabilityMeasure_overlapLaw,
+        SpinGlasses.exists_continuousMap_cavityMean_eq}
+  \leanok
+  \uses{thm:sg:shift-of-size, thm:sg:cavity-coordinates, thm:sg:tilted-replica-functional}
+\pansource{Theorem~4.2, the part on the system}
+\begin{enumerate}
+\item Let the hypotheses of Theorem~\ref{thm:sg:shift-of-size} hold, and let $\xi(R)$ be positive semidefinite too. Let $\mathbb M_N$ be the mean average of the system with $N$ spins, and $\mathbb M^n_N$ the one with $n$ cavity coordinates. Then
+\[
+ \lim_{N\to\infty}\ \sup_{i,\Psi}\Big|\mathbb M_N\big(\Psi((\sigma^l_{i_k})_{l\le m,k\le n})\big)-\mathbb M^n_N\big(\Psi((\varepsilon^l_k)_{l\le m,k\le n})\big)\Big|=0,
+\]
+where the supremum is over all distinct sites $i_1,\dots,i_n\le N$ and all functions $|\Psi|\le1$.
+\item Let $f$ be continuous on $[-1,1]$, and let $\Psi$ be a function of $n$ signs of $m$ replicas. There is a continuous function $\Phi$ on the laws of real arrays that depends only on $f$ and $\Psi$, such that $\mathbb M^n_c(\Psi)=\Phi(\Lambda)$ for every system $(S,H,A,B)$ as in Section~\ref{sec:sg:regularizing} with an overlap $q:S\times S\to[-1,1]$ and
+$A=f(q)$. Here $\Lambda$ is the law of the array of the overlaps under $\mathbb E\langle\cdot\rangle_{\pi,\pi'}$. The same function $\Phi$ gives the mean averages of $\Psi$ for every random measure $G$ with an overlap $q$ in $[-1,1]$ and the energy
+$\sum_k\varepsilon_kz'_k(s)$, where the $z'_k$ are centered Gaussian fields, independent of each other and of $G$, with the covariance $f(q)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Step 1 in the proof of Theorem~\ref{thm:sg:shift-of-size}, any $n$ of the spins of the system with $N+n$ spins are asymptotically $n$ cavity coordinates of the system with the energy $H'_N$. Choose the $n$ sites among the first $N$ sites. By Theorem~\ref{thm:sg:shift-of-size} their law is also the law of these spins in the system with $N$ spins. By
+Theorem~\ref{thm:sg:cavity-coordinates}(2) the energy $H'_N$ can be replaced by $H_N$.
+
+(2) The Gibbs measure $G$ of the system on $S$ is independent of the fields $z'_k$. The system with the cavity coordinates is the measure proportional to $e^{\sum_k\varepsilon_kz'_k(a)}$ with respect to $G\otimes\nu$, where $\nu$ is the uniform law of the signs. Apply Theorem~\ref{thm:sg:tilted-replica-functional} with the covariance $\big(\sum_k\varepsilon_k\varepsilon'_k\big)f(q)$.
+\end{proof}
+
+\section{Marks that are generated from the root, and changes of density (Panchenko Section~4.4)}\label{sec:sg:path-marks}
+
+In Theorem~\ref{thm:sg:leaf-permutation} the labels of the vertices are independent. Now the mark of a child may depend on the marks on the path to its parent. A change of density that depends on the marks changes, up to a random permutation of the leaves, only the way in which the marks are generated. Formalized in
+\texttt{SpinGlasses/Panchenko/RuelleCascade/}, files \texttt{PathLabel}, \texttt{LeafPermutation} and \texttt{DensityWeight}.
+
+\begin{definition}[Marks along a path]\label{def:sg:path-label}
+  \lean{SpinGlasses.pathLabel,
+        SpinGlasses.pathLabel_zero,
+        SpinGlasses.pathLabel_snoc,
+        SpinGlasses.pathLabel_cons,
+        SpinGlasses.pathLabel_eq_leafLabel,
+        SpinGlasses.pathLabel_apply,
+        SpinGlasses.pathLabel_comp,
+        SpinGlasses.measurable_pathLabel,
+        SpinGlasses.measurable_pathMark,
+        SpinGlasses.exists_measurable_pathMark_eq}
+  \leanok
+  \uses{def:sg:leaf-label}
+\pansource{(4.38), (4.39)}
+Let every vertex $v$ of the tree carry data $D_v$, and let $F_p(x,d,n)$ be functions with values in a set $X$, where $x\in X^p$. The \emph{marks on the path} to a vertex $\alpha$ are defined by recursion from the root: if $Z_\gamma\in X^p$ is the family of the marks on the path to the vertex $\gamma$ of depth $p$, then the mark of its child $n$ is
+\[
+ z_{\gamma n}=F_p(Z_\gamma,D_\gamma,n).
+\]
+In particular, if the labels $\eta_{\gamma,n}$ are independent with the laws $\tau_p$ for $\gamma$ of depth $p$, and $z_{\gamma n}=F_p(Z_\gamma,\eta_{\gamma,n})$, then the marks are generated from the root with the transition functions $\nu_p(x,\cdot)$, where $\nu_p(x,\cdot)$ is the law of $F_p(x,\eta)$ for $\eta\sim\tau_p$. In a standard Borel space every transition
+function has this form, with the uniform law on $[0,1]$ for $\tau_p$.
+\end{definition}
+
+\begin{theorem}[Theorem 4.3: new points and new marks]\label{thm:sg:path-mark-permutation}
+  \lean{SpinGlasses.exists_perm_identDistrib_cascade_pathMark}
+  \leanok
+  \uses{def:sg:path-label, thm:sg:glue-permutations, thm:sg:pd-marks-permutation}
+\pansource{Theorem~4.3, (4.41)--(4.53)}
+Let $0<\zeta_p<1$ for $p<r$. Let $(u,\eta)$ be a model as in Section~\ref{sec:sg:cascade-vertex-model} with the label laws $\tau_p$, and let $z_\alpha$ be the marks for measurable functions $F_p$. Let $W_p(x,t)>0$ be measurable functions, and let $\tau'_p$ be probability measures and $F'_p$ measurable functions such that for all $p<r$ and $x\in X^p$
+\[
+ \int W_p(x,t)^{\zeta_p}\,\mathbf 1\{F_p(x,t)\in D\}\,d\tau_p(t)=\tau'_p\big(F'_p(x,\cdot)\in D\big)\qquad\text{for all measurable }D\subseteq X .
+\]
+There is a random permutation $\pi$ of $\mathbb N^r$ with $\pi(\alpha)\wedge\pi(\beta)=\alpha\wedge\beta$ such that, jointly for all leaves $\alpha$ and levels $i<r$,
+\[
+ \big(u_{\pi(\alpha)|_i,\pi(\alpha)_i}\,W_i(Z_{\pi(\alpha)|_i},\eta_{\pi(\alpha),i}),\ z_{\pi(\alpha)|_{i+1}}\big)_{\alpha,i}\ \overset d=\ \big(u_{\alpha|_i,\alpha_i},\ z'_{\alpha|_{i+1}}\big)_{\alpha,i},
+\]
+where the $z'$ are the marks for the functions $F'_p$ and independent labels with the laws $\tau'_p$, independent of $u$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix $p$ and $x$. The points $(u_n)$ and the labels $(\eta_n)$ at one vertex satisfy the hypothesis of Theorem~\ref{thm:sg:pd-marks-permutation} with the density $W_p(x,\cdot)$. The theorem gives a permutation of the children, which depends on $x$ in a measurable way, such that the new points and the new marks have the law of $(u_n,F'_p(x,\eta'_n))_n$. Apply
+Theorem~\ref{thm:sg:glue-permutations}(2) to the pairs of points and marks.
+\end{proof}
+
+\begin{theorem}[Theorem 4.4: a change of density on the leaves]\label{thm:sg:leaf-density}
+  \lean{SpinGlasses.prod_div_take_eq,
+        SpinGlasses.densityWeight_eq_div,
+        SpinGlasses.tsum_prod_cascadeWeight_mul_div_pow_eq,
+        ProbabilityTheory.exists_measurable_map_withDensity_eq,
+        SpinGlasses.exists_measurable_transition_density,
+        SpinGlasses.exists_perm_identDistrib_cascade_densityWeight}
+  \leanok
+  \uses{thm:sg:path-mark-permutation}
+\pansource{(4.40)--(4.43), (4.54), Theorem~4.4}
+Let $0<\zeta_p<1$ for $p<r$ and $\zeta_0<\dots<\zeta_{r-1}$. Let $(u,\eta)$ and the marks $z$ be as in Theorem~\ref{thm:sg:path-mark-permutation}. Let $Y_p:X^p\to(0,\infty)$ for $p\le r$ be measurable with
+\[
+ Y_p(x)^{\zeta_p}=\int Y_{p+1}(x,F_p(x,t))^{\zeta_p}\,d\tau_p(t),\qquad p<r,\ x\in X^p .
+\]
+\begin{enumerate}
+\item If $X$ is a standard Borel space, there are measurable functions $F'_p$ such that for a uniform variable $\eta'$ on $[0,1]$ the law of $F'_p(x,\eta')$ is the new transition function
+\[
+ \nu'_p(x,D)=\int\Big(\frac{Y_{p+1}(x,F_p(x,t))}{Y_p(x)}\Big)^{\zeta_p}\mathbf 1\{F_p(x,t)\in D\}\,d\tau_p(t).
+\]
+If $F_p$ and $Y_p$ depend on a parameter in a measurable way, then so do the $F'_p$.
+\item Let the functions $F'_p$ and the laws $\tau'_p$ generate the transition functions $\nu'_p$ in any measurable space $X$. Let $v_\alpha$ be the normalized weights of the cascade, and
+\[
+ v'_\alpha=\frac{v_\alpha Y_r(Z_\alpha)}{\sum_\beta v_\beta Y_r(Z_\beta)} .
+\]
+There is a random permutation $\pi$ of $\mathbb N^r$ with $\pi(\alpha)\wedge\pi(\beta)=\alpha\wedge\beta$ such that
+\[
+ \big(v'_{\pi(\alpha)},Z_{\pi(\alpha)}\big)_{\alpha\in\mathbb N^r}\ \overset d=\ \big(v_\alpha,Z'_\alpha\big)_{\alpha\in\mathbb N^r},
+\]
+where the marks $Z'$ are generated with the $\nu'_p$ and are independent of $v$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The measure $\nu'_p(x,\cdot)$ is a probability measure by the recursion, and it depends on $x$ in a measurable way. In a standard Borel space it is the image of the uniform law under a function that is measurable in both variables. (2) Put $W_p(x,t)=Y_{p+1}(x,F_p(x,t))/Y_p(x)$. Then Theorem~\ref{thm:sg:path-mark-permutation} applies. The product of the factors
+$W_i$ along a path telescopes to $Y_r(Z_\alpha)/Y_0$. The constant $Y_0$ cancels after the normalization, and the sum over all leaves does not depend on their order.
+\end{proof}
+
+\begin{theorem}[Averages over replicas after a change of density]\label{thm:sg:density-replica-averages}
+  \lean{SpinGlasses.integral_cascade_densityWeight,
+        SpinGlasses.integral_cascade_densityWeight_pi}
+  \leanok
+  \uses{thm:sg:leaf-density}
+\pansource{the display after Theorem~4.4, and (4.36)}
+\begin{enumerate}
+\item Let $\langle\cdot\rangle'$ and $\langle\cdot\rangle$ be the averages for replicas $\alpha^1,\dots,\alpha^m$ from the weights $v'$ and $v$ in Theorem~\ref{thm:sg:leaf-density}(2). Let $h$ be a measurable function of the numbers $\alpha^k\wedge\alpha^l$ and of $m$ families of marks, such that the first absolute moments of $h$ for the marks $Z'_{\alpha^1},\dots,Z'_{\alpha^m}$ are
+bounded, uniformly in the leaves. Then both averages are integrable and
+\[
+ \mathbb E\big\langle h\big((\alpha^k\wedge\alpha^l)_{k,l},(Z_{\alpha^k})_k\big)\big\rangle'=\mathbb E\big\langle h\big((\alpha^k\wedge\alpha^l)_{k,l},(Z'_{\alpha^k})_k\big)\big\rangle .
+\]
+\item Let every vertex carry finitely many independent marks $z^i$, $i\in I$, generated with functions $F^i_p$, and let the density be $\prod_iY^i_r(Z^i_\alpha)$, where for every $i$ the functions $Y^i_p$ satisfy the recursion. Then (1) holds, and in the marks $Z'$ the families $Z'^i$ are independent and generated with the new transition functions for
+$Y^i$ and $F^i$, which do not depend on the other families.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Substitute $\alpha^k\to\pi(\alpha^k)$ in the sum over the replicas. This does not change the numbers $\alpha^k\wedge\alpha^l$. (2) The products of the $Y^i_p$ satisfy the recursion for the family of all marks, by Fubini's theorem, and the new transition function is the product of the new transition functions.
+\end{proof}
+
+\section{The structure of the spin distributions (Panchenko Section~4.4)}\label{sec:sg:spin-structure}
+
+The limits of the laws of the spins are described by Ruelle cascades: the replicas are leaves, and given the leaves the spins are independent with the means $\tanh g'_i(\alpha)$, where the $g'_i$ are independent copies of one process on the leaves. Formalized in \texttt{SpinGlasses/Panchenko/SpinDistributions/}.
+
+\begin{lemma}[Signs in random fields]\label{lem:sg:signs-in-fields}
+  \lean{ProbabilityTheory.prod_one_add_units_mul_tanh_div_two,
+        ProbabilityTheory.integral_uniformOn_exp_sum_units_mul,
+        ProbabilityTheory.abs_prod_one_add_units_mul_tanh_le_one,
+        ProbabilityTheory.integral_pi_prod_uniformOn_tilted_sum_units_mul,
+        ProbabilityTheory.integral_pi_tilted_eq_tsum_div}
+  \leanok
+\pansource{(4.28), (4.33)--(4.35)}
+For $m=(m_{l,i})\in[-1,1]^{M\times n}$ let $\mathrm{Av}_m\Psi$ be the mean of a function $\Psi$ of $M\times n$ independent signs with the means $m_{l,i}$. Let $G$ be a probability measure on $S$ with measurable functions $y_1,\dots,y_n$ on $S$. Attach $n$ independent uniform signs $\varepsilon_i$ to the points of $S$, and consider the law of $(s,\varepsilon)$ proportional to
+$e^{\sum_i\varepsilon_iy_i(s)}$, which is assumed to be integrable. Then for $M$ replicas
+\[
+ \big\langle\Psi(\varepsilon^1,\dots,\varepsilon^M)\big\rangle=\big\langle\mathrm{Av}_{(\tanh y_i(s^l))_{l,i}}\Psi\big\rangle_{G'},\qquad dG'\propto\prod_{i\le n}\cosh y_i(s)\,dG(s).
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For signs $e_1,\dots,e_n$ and numbers $y_1,\dots,y_n$ one has
+\[
+ 2^{-n}e^{\sum_ie_iy_i}=\prod_{i\le n}\cosh(y_i)\,\prod_{i\le n}\frac{1+e_i\tanh y_i}2 .
+\]
+The second product is the probability of the signs $e$ for independent signs with the means $\tanh y_i$.
+\end{proof}
+
+\begin{theorem}[Gaussian fields on a cascade after a change of density]\label{thm:sg:gaussian-density}
+  \lean{SpinGlasses.exists_measurable_integral_densityWeight_gaussian,
+        SpinGlasses.exists_measurable_integral_cascade_tilt_gaussian}
+  \leanok
+  \uses{thm:sg:density-replica-averages}
+\pansource{(4.36), (4.56)--(4.60)}
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, let $\delta_0,\dots,\delta_{r-1}$ be real, and let $f$ be a Lipschitz function on $\mathbb R$. There is a measurable function $g'$ on $\mathbb R\times[0,1]^r$ with the following property. Let $y_1,\dots,y_n$ be random variables, and
+\[
+ g_i(\alpha)=y_i+\sum_{p<r}\delta_p\,\eta^i_{\alpha,p},\qquad i\le n,
+\]
+with standard Gaussian labels $\eta^i$. Let $\eta'^i$ be labels that are uniform on $[0,1]$. Let all the labels be independent of each other, of the cascade and of $(y_i)$. Let $\langle\cdot\rangle$ be the average for replicas $\alpha^1,\dots,\alpha^m$ from the weights $v$ of the cascade. For every bounded measurable function $h$ of the numbers $\alpha^k\wedge\alpha^l$ and
+of the fields at the $m$ leaves
+\[
+ \mathbb E\,\frac{\Big\langle h\big((\alpha^k\wedge\alpha^l),(g_i(\alpha^k))\big)\prod_{k\le m}e^{\sum_{i\le n}f(g_i(\alpha^k))}\Big\rangle}{\Big\langle e^{\sum_{i\le n}f(g_i(\alpha))}\Big\rangle^m}=\mathbb E\Big\langle h\big((\alpha^k\wedge\alpha^l),(g'(y_i,\eta'^i_{\alpha^k}))\big)\Big\rangle .
+\]
+The function $g'$ does not depend on $n$, $m$ and $h$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For fixed $y_i=x$ the marks are the labels, $Y_r(\eta)=\exp f(x+\sum_p\delta_p\eta_p)$, and the functions $Y_p$ are defined by the recursion. They are finite and positive because $f$ is Lipschitz. The density is a product over $i$. Theorem~\ref{thm:sg:density-replica-averages}(2) gives new marks for every $i$, generated with functions that depend on the parameter $x$ in a measurable
+way. The field is a function of the marks on the path, so after the change it is a function $g'(x,\eta'^i_\alpha)$ of uniform labels. Integrate over $(y_i)$.
+\end{proof}
+
+\begin{theorem}[The cavity coordinates of a cascade]\label{thm:sg:cascade-cavity}
+  \lean{SpinGlasses.signEnergy_eq_sum,
+        SpinGlasses.ae_integrable_exp_signEnergy,
+        SpinGlasses.exists_measurable_integral_cascade_signs,
+        SpinGlasses.exists_continuousMap_cavityMean_eq_cascadeSpinMean}
+  \leanok
+  \uses{lem:sg:signs-in-fields, thm:sg:gaussian-density, thm:sg:spins-overlap-functional, thm:sg:gg-existence}
+\pansource{(4.25), (4.31), (4.36), (4.37)}
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$. For a measurable function $g$ on $\mathbb R\times[0,1]^r$ and a function $\Psi$ of $n$ signs of $m$ replicas let
+\[
+ \mathbb S_{\zeta,g}(\Psi)=\mathbb E\big\langle\mathrm{Av}_{(\tanh g(y_i,\eta^i_{\alpha^l}))_{l\le m,i\le n}}\Psi\big\rangle,
+\]
+where $\langle\cdot\rangle$ is the average for replicas from the cascade, and the standard Gaussian variables $y_i$ and the uniform labels $\eta^i$ are independent of each other and of the cascade.
+\begin{enumerate}
+\item Let $0\le\psi(q_0)\le\dots\le\psi(q_r)$. Attach $n$ independent signs to the leaves and consider the energy $\sum_i\varepsilon_ig_{\psi,i}(\alpha)$, where the $g_{\psi,i}$ are independent centered Gaussian fields with the covariance $\psi(q_{\alpha\wedge\beta})$. There is a measurable $g$, which does not depend on $n$, $m$ and $\Psi$, such that the mean average of $\Psi$ is
+$\mathbb S_{\zeta,g}(\Psi)$.
+\item Let $f$ be continuous on $[-1,1]$, and nonnegative and nondecreasing on $[0,1]$. For every $\Psi$ there is a continuous function $\Phi_\Psi$ on the laws of real arrays such that
+ \begin{itemize}
+ \item $\mathbb M^n_c(\Psi)=\Phi_\Psi(\Lambda)$ for all systems as in Theorem~\ref{thm:sg:spins-overlap-functional}(2);
+ \item for all $\zeta$ and $0=q_0\le\dots\le q_r=1$ there is a measurable $g$ with $\mathbb S_{\zeta,g}(\Psi)=\Phi_\Psi(\Gamma)$ for all $m$, $n$ and $\Psi$, where $\Gamma\in\mathcal G_1$ is the law of the overlaps $q_{\alpha^l\wedge\alpha^{l'}}$ of the cascade.
+ \end{itemize}
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Lemma~\ref{lem:sg:signs-in-fields} the mean average of $\Psi$ is the quotient in Theorem~\ref{thm:sg:gaussian-density} for $f=\log\cosh$, $y_i$ with the variance $\psi(q_0)$, $\delta_p=(\psi(q_{p+1})-\psi(q_p))^{1/2}$ and the function $h=\mathrm{Av}_{(\tanh g_i(\alpha^k))}\Psi$. (2) Take the function of Theorem~\ref{thm:sg:spins-overlap-functional}(2) and apply it also
+to the cascade, as a random measure on the leaves. The value is given by (1) with $\psi=f$.
+\end{proof}
+
+\begin{theorem}[Concentration of the free energy with the regularizing perturbation]\label{thm:sg:regularized-concentration}
+  \lean{Fin.sum_univ_ite_val_lt,
+        Fin.sum_univ_abs_ite_sq_sub_ite_sq,
+        MeasureTheory.integral_abs_sub_integral_prod_le,
+        SpinGlasses.sum_exp_add_signs_eq,
+        SpinGlasses.integral_abs_log_sum_exp_add_regularizing_sub_le,
+        SpinGlasses.abs_integral_log_sum_exp_add_regularizing_sub_le,
+        SpinGlasses.integral_abs_log_sum_exp_perturbedDisorder_sub_le}
+  \leanok
+  \uses{thm:sg:perturbation-signs, lem:sg:poisson-shift, thm:sg:free-energy-covariance}
+\pansource{not in the book; needed for the first perturbation}
+In the notation of Section~\ref{sec:sg:regularizing} let $\mathbb EH(a)^2\le V$, $|A|\le a_0$ and $|B|\le b_0$, and let
+\[
+ \mathcal F=\log\sum_{a\in S}\exp\Big(H(a)+\sum_{k\le\pi}\log\cosh z_k(a)+\sum_{k\le\pi'}y_k(a)\Big).
+\]
+Then
+\[
+ \mathbb E|\mathcal F-\mathbb E\mathcal F|\le\sqrt{V+c(a_0+b_0)}+2(a_0+b_0)\sqrt c .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $F(i,j)$ be the mean of $\mathcal F$ for $\pi=i$, $\pi'=j$. For fixed $i,j$ the free energy is, up to a constant, the one of a Gaussian field on $S\times\{-1,1\}^i$ with the variances at most $V+ia_0+jb_0$, so its mean deviation from $F(i,j)$ is at most $\sqrt{V+ia_0+jb_0}$. On a product with sufficiently many signs the covariances for $(i,j)$ and $(i',j')$
+differ by at most $a_0|i-i'|+b_0|j-j'|$, so $|F(i,j)-F(i',j')|\le a_0|i-i'|+b_0|j-j'|$. Use Lemma~\ref{lem:sg:poisson-shift}(1) for $F(\pi,\pi')$, and Jensen's inequality for the square root.
+\end{proof}
+
+\begin{theorem}[The identities with both perturbations]\label{thm:sg:regularized-gg}
+  \lean{SpinGlasses.exists_parameters_forall_ghirlandaGuerra_overlapLaw,
+        SpinGlasses.exists_parameters_forall_ghirlandaGuerra_overlapLaw_ising}
+  \leanok
+  \uses{thm:sg:regularized-concentration, thm:sg:gg-parameters}
+\pansource{Section~4.2, statement before (4.10)}
+For every $N$ let $X_N$ be a centered Gaussian field on $\{-1,1\}^N$ with $\mathbb EX_N^2\le V_N$, and let $A_N,B_N$ be positive semidefinite matrices with entries bounded by a constant. Let $c_N\ge0$ and
+\[
+ s_N\to\infty,\qquad\frac{V_N}{s_N^4}\to0,\qquad\frac{c_N}{s_N^4}\to0 .
+\]
+There are parameters $x_N\in[1,2]^{\mathbb N}$ such that for the energies $H_N=X_N+s_N\sum_p2^{-p}x_{N,p}g_p$, with the independent Gaussian fields $g_p$ of the covariances $R^p$, and with the regularizing perturbation, every weak limit of the laws of the overlap arrays along a subsequence satisfies the Ghirlanda--Guerra identities. The parameters do not depend on the subsequence. The
+same holds for general finite sets with a kernel whose powers are scalar products.
+\end{theorem}
+\begin{proof}
+  \leanok
+This is the general statement of Theorem~\ref{thm:sg:gg-parameters}. By Theorem~\ref{thm:sg:regularized-concentration} the free energies deviate from their means by at most a constant times $(V_N+s_N^2+c_N+1)^{1/2}$, uniformly in the parameters, and this is $o(s_N^2)$.
+\end{proof}
+
+\begin{theorem}[The limits of the spin distributions]\label{thm:sg:spin-distribution-limits}
+  \lean{SpinGlasses.gram_array_overlapLaw,
+        SpinGlasses.exists_perturbation_weights,
+        SpinGlasses.exists_strictMono_tendsto_overlapLaw,
+        SpinGlasses.eventually_abs_perturbedMean_mixed_sub_cavityMean_le,
+        SpinGlasses.exists_parameters_forall_tendsto_cascadeSpinMean,
+        SpinGlasses.exists_tendsto_cascade_overlapLaw,
+        SpinGlasses.posSemidef_tsum_mul_overlap_pow,
+        SpinGlasses.posSemidef_add_mul_tsum_overlap_div}
+  \leanok
+  \uses{thm:sg:regularized-gg, thm:sg:spins-overlap-functional, thm:sg:cascade-cavity, thm:sg:parisi-infimum-bound}
+\pansource{Theorem~4.2, (4.25), (4.36), (4.37)}
+Let $\xi(x)=\sum_{p\ge1}a_px^p$ with $a_p\ge0$ and $\sum_pp^2a_p<\infty$. For $N\ge1$ let $X_N$ be a centered Gaussian field on $\{-1,1\}^N$ with the covariance $N\xi(R)$. Let $s_N,c_N\ge0$ with
+\[
+ s_N\to\infty,\quad\frac{N+1}{s_N^4}\to0,\quad s_{N+1}^2-s_N^2\to0,\quad c_N\to\infty,\quad c_{N+1}-c_N\to0,
+\]
+for example $s_N=N^{1/3}$ and $c_N=s_N^2$. There are parameters $x_N\in[1,2]^{\mathbb N}$ with the following property. Consider the energies $H_N=X_N+s_N\sum_p2^{-p}x_{N,p}g_p$ with the regularizing perturbation for $A=\xi'(R)$, $B=\theta(R)$ and $c=c_N$. Let the laws of the overlap arrays converge to $\Lambda$ along a sequence $N_k\to\infty$. This holds along a
+subsequence of any sequence. Then
+\begin{enumerate}
+\item $\Lambda\in\mathcal G_1$, so $\Lambda$ is the limit of the laws of the overlaps of Ruelle cascades with parameters $\zeta^k$, $q^k$, where $0<\zeta^k_0<\dots<\zeta^k_{r_k-1}<1$ and $0=q^k_0<\dots<q^k_{r_k}=1$;
+\item there are measurable functions $g_k$ on $\mathbb R\times[0,1]^{r_k}$ such that for all $m$, all $n\ge1$ and all functions $\Psi$ of $n$ signs of $m$ replicas
+\[
+ \lim_{k\to\infty}\mathbb M_{N_k}\big(\Psi((\sigma^l_{i_j})_{l\le m,j\le n})\big)=\lim_{k\to\infty}\mathbb S_{\zeta^k,g_k}(\Psi),
+\]
+uniformly over the distinct sites $i_1,\dots,i_n\le N_k$. Both limits exist. The functions $g_k$ do not depend on $m$, $n$ and $\Psi$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The parameters $x_N$ are those of Theorem~\ref{thm:sg:regularized-gg} with $V_N=N\xi(1)$. The increments of $c_N$ tend to $0$, so $c_N/N\to0$ and $c_N/s_N^4\to0$. The laws of arrays with entries in $[-1,1]$ form a compact set, and the diagonal entries are $1$. The approximation by cascades is Theorem~\ref{thm:sg:parisi-infimum-bound}(2).
+
+(2) The covariance of $H_N$ is $N\xi(R)+s_N^2\chi_N(R)$ with $\chi_N(x)=\sum_p4^{-p}x_{N,p}^2x^p$, and these functions are bounded and Lipschitz with one constant. The series with nonnegative coefficients in the overlap are positive semidefinite, so Theorem~\ref{thm:sg:spins-overlap-functional}(1) applies: the spins $i_1,\dots,i_n$ are asymptotically cavity coordinates,
+and the bound is uniform in the sites. By Theorem~\ref{thm:sg:cascade-cavity}(2) with $f=\xi'$ the mean averages are $\Phi_\Psi(\Lambda_k)$, where $\Lambda_k\to\Lambda$ are the laws of the overlaps, and for the cascades they are $\Phi_\Psi(\Gamma_k)=\mathbb S_{\zeta^k,g_k}(\Psi)$ with $\Gamma_k\to\Lambda$. Both converge to $\Phi_\Psi(\Lambda)$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Sections~4.3 and~4.4]\label{rem:sg:spin-structure-comparison}
+\pansource{Sections~4.3 and~4.4}
+\emph{The statement.} Theorem~4.2 of the book assumes a limit of the spins for which the overlaps satisfy the Ghirlanda--Guerra identities. Theorem~\ref{thm:sg:spin-distribution-limits} starts from the model: there are parameters of the perturbation, for every $N$, such that the statement holds along every convergent subsequence. Formula (4.25) is
+the case of a product $\Psi=\prod_l\prod_{i\in C_l}\varepsilon^l_i$, with $\mathbb S_{\zeta,g}(\Psi)$ in the place of the quotient; the two are equal by Theorem~\ref{thm:sg:cascade-cavity}(1). All functions $\Psi$ of finitely many spins are allowed, and the convergence is uniform in the choice of the sites.
+
+\emph{How the proof of Theorem~4.2 differs.} The book truncates the Gaussian fields, (4.28)--(4.31), and approximates the normalization by polynomials. Here a replica average is the derivative of the logarithm of a partition function (Lemma~\ref{lem:sg:replica-log-derivative}), so the result for mean free energies, Theorem~\ref{thm:sg:free-energy-law-functional}, can be used again.
+No tail estimates are necessary.
+
+\emph{Theorems~4.3 and~4.4.} The book describes the marks by transition functions. Here they are functions of independent labels, which is the same in a standard Borel space. In this form Theorem~4.3 and Theorem~2.11 have one common proof, Theorem~\ref{thm:sg:glue-permutations}, and no conditioning on the first levels is necessary. Theorem~4.4 holds for marks in any measurable space.
+
+\emph{Misprints.} In (4.32) the average $\langle\exp_aX(\sigma)\rangle'_N$ must have a power $s\ge1$, as in the formula with $m+s$ replicas that follows. In the denominator of (4.54) the marks must be $Z_\beta$ and not $Z_\alpha$.
+\end{remark}
+
+\section{Compactness for the cut norm (Panchenko Appendix~A.1)}\label{sec:sg:cut-norm}
+
+The Appendix gives a second approach to the Aldous--Hoover representation, by a compactness theorem of Lov\'asz and Szegedy for functions of two variables. The representation itself is Theorem~\ref{thm:sg:aldous-hoover-sep}. This section contains the lemmas of the Appendix, the compactness theorem for functions of two variables and its consequence for the moments of sampled
+arrays. With a random parameter $w$ the theorem of the book is false (Theorem~\ref{thm:sg:random-parameter-counterexample}). Everything is in \texttt{ForMathlib}: the directory \texttt{MeasureTheory/CutNorm/} and the files \texttt{GreedyApproximation},
+\texttt{MeasurePreservingMatching} and \texttt{DiagonalChoice}.
+
+\begin{definition}[The cut norm]\label{def:sg:cut-norm}
+  \lean{MeasureTheory.cutNorm,
+        MeasureTheory.cutNorm_nonneg,
+        MeasureTheory.cutNorm_le,
+        MeasureTheory.norm_setIntegral_prod_le_cutNorm,
+        MeasureTheory.cutNorm_le_integral_norm,
+        MeasureTheory.cutNorm_congr_ae,
+        MeasureTheory.cutNorm_add_le,
+        MeasureTheory.cutNorm_sub_comm,
+        MeasureTheory.cutNorm_const_smul,
+        MeasureTheory.cutNorm_sub_le}
+  \leanok
+\pansource{(A.13)}
+Let $\mu$ and $\nu$ be measures on $\alpha$ and $\beta$, and let $f$ be a function on $\alpha\times\beta$ with values in a real normed space. Put
+\[
+ \|f\|_\square=\sup_{A,B}\Big\|\int_{A\times B}f\,d(\mu\otimes\nu)\Big\|,
+\]
+where $A\subseteq\alpha$ and $B\subseteq\beta$ are measurable. For integrable functions this is a seminorm with $\|f\|_\square\le\int\|f\|\,d(\mu\otimes\nu)$.
+\end{definition}
+
+\begin{theorem}[Test functions, and changes of variables]\label{thm:sg:cut-norm-test-functions}
+  \lean{unitInterval.abs_sub_le_one,
+        MeasureTheory.integrable_coe_unitInterval,
+        MeasureTheory.Integrable.mul_smul_unitInterval,
+        MeasureTheory.norm_integral_smul_le_cutNorm,
+        MeasureTheory.exists_measurable_withDensity_eq_of_le,
+        MeasureTheory.norm_integral_prod_le_cutNorm,
+        MeasureTheory.norm_integral_smul_le_four_mul_cutNorm,
+        MeasureTheory.two_mul_norm_setIntegral_le,
+        MeasureTheory.cutNorm_mul_eq_one_fourth,
+        MeasureTheory.cutNorm_comp_prodMap}
+  \leanok
+  \uses{def:sg:cut-norm}
+\pansource{(A.10), (A.13) and Lemma~A.5}
+Let $\mu,\nu$ be $\sigma$-finite and $f$ integrable.
+\begin{enumerate}
+\item For all measurable $\phi:\alpha\to[0,1]$ and $\psi:\beta\to[0,1]$ one has $\big\|\int\phi(x)\psi(y)f(x,y)\,d\mu d\nu\big\|\le\|f\|_\square$. Equivalently, $\big\|\int f\,d(\mu_0\otimes\nu_0)\big\|\le\|f\|_\square$ for all measures $\mu_0\le\mu$ and $\nu_0\le\nu$.
+\item For measurable $\phi,\psi$ with values in $[-1,1]$ the bound is $4\|f\|_\square$. The factor $4$ is optimal: let $\mu,\nu$ be probability measures and $s:\alpha\to\{-1,1\}$, $t:\beta\to\{-1,1\}$ with the mean zero. Then
+\[
+ \int s(x)t(y)\cdot s(x)t(y)\,d\mu d\nu=1,\qquad\|s(x)t(y)\|_\square=\frac14 .
+\]
+\item If $S:\alpha'\to\alpha$ and $T:\beta'\to\beta$ are measure preserving, then $\|f(Sx',Ty')\|_\square=\|f\|_\square$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) One has $\phi(x)=\int_0^1\mathbf 1\{\phi(x)>a\}\,da$ and the same for $\psi$. So the integral is an average over $(a,b)$ of integrals of $f$ over rectangles. A measure $\mu_0\le\mu$ has a density with values in $[0,1]$. (2) Write $\phi=\phi^+-\phi^-$ and $\psi=\psi^+-\psi^-$ and use (1) four times. For the example
+$\big|\int_As\,d\mu\big|\le\frac12$, because the integrals over $A$ and over the complement have the sum zero and their absolute values have a sum at most $1$. Equality holds for $A=\{s=1\}$. (3) The bound $\ge$ is clear, with the sets $S^{-1}(A)$ and $T^{-1}(B)$. For the bound $\le$ let $A'\subseteq\alpha'$. The image under $S$ of the measure $\mu'$ restricted to
+$A'$ is at most $\mu$. So (1) in the second form applies.
+\end{proof}
+
+\begin{theorem}[Lemma A.1: greedy approximation]\label{thm:sg:greedy-approximation}
+  \lean{exists_norm_sub_smul_sq_le,
+        exists_sum_smul_forall_norm_inner_sub_le}
+  \leanok
+\pansource{Lemma~A.1, (A.14)}
+Let $E$ be a real or complex inner product space, $H_0,H_1,\dots\subseteq E$ any subsets, $h\in E$ and $\varepsilon>0$. There are $n\le\varepsilon^{-2}$, vectors $h_i\in H_i$ and scalars $\lambda_i$ for $i<n$ such that
+\[
+ \Big|\Big\langle h',h-\sum_{i<n}\lambda_ih_i\Big\rangle\Big|\le\varepsilon\|h'\|\|h\|\qquad\text{for all }h'\in H_n .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+If an error $g$ and a vector $h'\in H_n$ satisfy $|\langle h',g\rangle|>\varepsilon\|h'\|\|h\|$, then for the projection of $g$ on the line of $h'$ one has $\|g-\lambda h'\|^2\le\|g\|^2-\varepsilon^2\|h\|^2$. Start with $g=h$ and subtract such a term as long as it exists. After $n$ steps $0\le\|g\|^2\le(1-n\varepsilon^2)\|h\|^2$, so the number of
+steps is at most $\varepsilon^{-2}$.
+\end{proof}
+
+\begin{theorem}[Lemmas A.2 and A.3: the weak regularity lemma]\label{thm:sg:weak-regularity}
+  \lean{MeasureTheory.cutNorm_condExp_le,
+        MeasureTheory.cutNorm_sub_condExp_le,
+        MeasureTheory.cutNorm_sub_condExp_le_of_factor,
+        MeasureTheory.exists_cutNorm_sub_condExp_le,
+        MeasureTheory.exists_cutNorm_sub_comp_le}
+  \leanok
+  \uses{thm:sg:greedy-approximation, thm:sg:cut-norm-test-functions}
+\pansource{Lemmas~A.2 and~A.3, (A.16), (A.17)}
+Let $\mu,\nu$ be probability measures. For measurable maps $a:\alpha\to I$ and $b:\beta\to J$ to measurable spaces let $h_{a,b}$ be the conditional expectation of $h$ given $(a(x),b(y))$. For finite $I$ and $J$ it is the average of $h$ over the cells $\{a=i\}\times\{b=j\}$.
+\begin{enumerate}
+\item $\|h_{a,b}\|_\square\le\|h\|_\square$ for every integrable $h$ with values in a Banach space.
+\item If $g$ is integrable and measurable with respect to $(a,b)$, then $\|h-h_{a,b}\|_\square\le2\|h-g\|_\square$. In particular, if $a$ and $b$ are refined, then the distance is at most twice the distance for the coarser pair.
+\item For every real $h\in L^2(\mu\otimes\nu)$ and every $n\ge1$ there are measurable $a:\alpha\to\{0,1\}^n$ and $b:\beta\to\{0,1\}^n$ with
+\[
+ \|h-h_{a,b}\|_\square\le\frac{2\|h\|_2}{\sqrt n}.
+\]
+If $h$ has values in $[0,1]$, then $\|h-H(a(x),b(y))\|_\square\le2/\sqrt n$ for a function $H$ with values in $[0,1]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The integral of $h_{a,b}$ over $A\times B$ is the integral of $h(x,y)\phi(x)\psi(y)$, where $\phi$ and $\psi$ are the conditional probabilities of $A$ given $a$ and of $B$ given $b$. Use Theorem~\ref{thm:sg:cut-norm-test-functions}(1). (2) One has $g=g_{a,b}$, so $h-h_{a,b}=(h-g)-(h-g)_{a,b}$. (3) Apply
+Theorem~\ref{thm:sg:greedy-approximation} in $L^2$ with $\varepsilon=n^{-1/2}$, where all the sets $H_i$ are the set of the indicators of measurable rectangles. There is a linear combination $g$ of at most $n$ such indicators of $A_i\times B_i$ with $\|h-g\|_\square\le\|h\|_2/\sqrt n$. Let $a$ and $b$ be the vectors of the indicators of the sets
+$A_i$ and $B_i$, and use (2).
+\end{proof}
+
+\begin{theorem}[The counting lemma]\label{thm:sg:counting-lemma}
+  \lean{MeasureTheory.abs_integral_mul_prod_le_cutNorm,
+        MeasureTheory.abs_integral_prod_sub_prod_le_sum_cutNorm,
+        MeasureTheory.tendsto_integral_prod_of_tendsto_cutNorm}
+  \leanok
+  \uses{thm:sg:cut-norm-test-functions}
+\pansource{(A.7)--(A.11)}
+Let $\mu,\nu$ be probability measures, $R$ and $C$ finite sets, and let $F_{rc}$, $G_{rc}$ be measurable functions on $\alpha\times\beta$ with values in $[0,1]$ for $r\in R$, $c\in C$. Let $u_r\sim\mu$ and $v_c\sim\nu$ be independent. Then
+\[
+ \Big|\mathbb E\prod_{r,c}F_{rc}(u_r,v_c)-\mathbb E\prod_{r,c}G_{rc}(u_r,v_c)\Big|\le\sum_{r,c}\|F_{rc}-G_{rc}\|_\square .
+\]
+So if functions $F^{(N)}_{rc}$ on spaces that depend on $N$ converge to $G_{rc}$ in the cut norm after measure preserving changes of the two variables, then the means of the products converge.
+\end{theorem}
+\begin{proof}
+  \leanok
+Replace the factors one after the other. In each step the difference is $\mathbb E(F_{rc}-G_{rc})(u_r,v_c)\,K$, where $K$ is a product of factors at other entries. Fix all variables except $u_r$ and $v_c$. Then each factor of $K$ depends on at most one of $u_r$ and $v_c$, so $K=\phi(u_r)\psi(v_c)$ with values in $[0,1]$. Use
+Theorem~\ref{thm:sg:cut-norm-test-functions}(1). The second statement follows from the first one, because the products of the maps preserve the product measures.
+\end{proof}
+
+\begin{theorem}[Lemma A.4: maps that match two partitions]\label{thm:sg:measure-preserving-matching}
+  \lean{MeasureTheory.exists_measurePreserving_map_eq_coupling,
+        MeasureTheory.exists_measurePreserving_ae_eq,
+        MeasureTheory.exists_coupling_measure_ne_lt,
+        MeasureTheory.exists_measurePreserving_measure_ne_lt}
+  \leanok
+\pansource{Lemma~A.4}
+Let $(S,P)$ be a probability space and $(\alpha,\mu)$ a standard Borel probability space. Let $p:S\to F$ and $a:\alpha\to F$ be measurable maps to a measurable space with a measurable diagonal. Let $\lambda$ be the uniform law on $[0,1]$.
+\begin{enumerate}
+\item For every coupling $\gamma$ of the laws of $p$ and $a$ there is a measure preserving map $T$ from $(S\times[0,1],P\otimes\lambda)$ to $(\alpha,\mu)$ such that $\big(p(s),a(T(s,t))\big)$ has the law $\gamma$.
+\item If $p$ and $a$ have the same law, then there is a $T$ with $a(T(s,t))=p(s)$ almost everywhere.
+\item Let $F$ be finite, and let $\varepsilon$ be larger than $\sum_f\big(P(p=f)-\min(P(p=f),\mu(a=f))\big)$. Then there is a $T$ with $a(T(s,t))\ne p(s)$ only on a set of measure less than $\varepsilon$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $\kappa_f$ be the conditional law of a point $x\sim\mu$ given $a(x)=f$. Given $s$, choose $f'$ with the conditional law of the second coordinate of $\gamma$ given that the first one is $p(s)$, and then $x\sim\kappa_{f'}$. This is a kernel from $S$ to $\alpha$, and it is the law of $T(s,\cdot)$ for a measurable function $T$. (2) Take for $\gamma$ the law
+of $(f,f)$. (3) Take the coupling of the two laws under which the coordinates are equal with the largest probability.
+\end{proof}
+
+\begin{lemma}[Weak limits of coded functions]\label{lem:sg:coded-weak-limit}
+  \lean{MeasureTheory.exists_continuousMap_integral_abs_sub_le,
+        MeasureTheory.cutNorm_le_of_forall_continuousMap,
+        MeasureTheory.eventually_exists_measurePreserving_measure_ne_lt,
+        MeasureTheory.integrable_integral_kernel_coe_unitInterval,
+        MeasureTheory.cutNorm_sub_integral_le_of_tendsto,
+        MeasureTheory.cutNorm_comp_sub_comp_fst_le,
+        Filter.exists_forall_eventually_atTop}
+  \leanok
+  \uses{thm:sg:measure-preserving-matching, thm:sg:cut-norm-test-functions}
+\pansource{replaces (A.20)--(A.28)}
+\begin{enumerate}
+\item Let $\mu,\nu$ be finite, weakly regular measures on normal spaces and $f$ bounded. If $\big\|\int\phi(x)\psi(y)f\,d\mu d\nu\big\|\le c$ for all continuous $\phi,\psi$ with values in $[0,1]$, then $\|f\|_\square\le c$.
+\item Let $W_i$ be functions on $\alpha_i\times\beta_i$, with probability measures $\mu_i$ and $\nu_i$, and let $A_i:\alpha_i\to S$ and $B_i:\beta_i\to S'$ be measurable maps to separable metrizable spaces. Suppose that the laws of $(A_ix,B_iy,W_i(x,y))$ converge weakly to a law $(p\otimes q)(ds,ds')\,\kappa_{s,s'}(dw)$. Let $h$ and $G$ be continuous with values in
+$[0,1]$. If $\limsup_i\|h(W_i(x,y))-G(A_ix,B_iy)\|_\square\le c$, then
+\[
+ \Big\|G(s,s')-\int h\,d\kappa_{s,s'}\Big\|_\square\le c .
+\]
+\item Let the laws of the points $A_ix$ converge weakly to $p$, and let $\rho$ be a continuous map from $S$ to a finite set. If the $\alpha_i$ are standard Borel spaces, then for every $\varepsilon>0$ and all large $i$ there is a measure preserving map $T$ from $S\times[0,1]$ to $\alpha_i$ with $\rho(A_i(T(s,t)))=\rho(s)$ outside a set of measure less than
+$\varepsilon$.
+\item Let $P_0,P_1,\dots$ be properties of points in sets $X_n$. If for every $K$ and all large $n$ some point of $X_n$ has the properties $P_0,\dots,P_{K-1}$, then there are points $x_n\in X_n$ such that for every $k$ the point $x_n$ has the property $P_k$ for all large $n$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Approximate the indicators of $A$ and $B$ in $L^1$ by continuous functions. (2) For continuous $\phi,\psi$ with values in $[0,1]$ the integral of $\phi(s)\psi(s')(h(w)-G(s,s'))$ is a continuous function of the law of the triple. By Theorem~\ref{thm:sg:cut-norm-test-functions}(1) it is at most $c$ in the limit. Use (1). (3) The laws of $\rho(A_ix)$ converge,
+so Theorem~\ref{thm:sg:measure-preserving-matching}(3) applies. (4) For $n$ let $K(n)\le n$ be the largest number such that some $x_n$ has the first $K(n)$ properties. Then $K(n)\to\infty$.
+\end{proof}
+
+\begin{theorem}[Theorem A.2 for functions of two variables]\label{thm:sg:lovasz-szegedy}
+  \lean{MeasureTheory.exists_codes_tendsto,
+        MeasureTheory.exists_forall_eventually_exists_cutNorm_le,
+        MeasureTheory.tendsto_cutNorm_of_denseRange,
+        MeasureTheory.exists_strictMono_tendsto_cutNorm,
+        MeasureTheory.exists_strictMono_tendsto_cutNorm_pow}
+  \leanok
+  \uses{thm:sg:weak-regularity, lem:sg:coded-weak-limit}
+\pansource{Theorem~A.2, without the parameter $w$}
+For every $N$ let $(\alpha_N,\mu_N)$ and $(\beta_N,\nu_N)$ be standard Borel probability spaces, and let $W_N$ be a measurable function on $\alpha_N\times\beta_N$ with values in a compact metrizable space $\mathcal X$. There are a subsequence $N_i$, a measurable function $U:[0,1]^3\to\mathcal X$ and measure preserving maps $T_i:[0,1]\to\alpha_{N_i}$ and
+$T'_i:[0,1]\to\beta_{N_i}$ such that for every continuous real function $g$ on $\mathcal X$
+\[
+ \lim_{i\to\infty}\Big\|g\big(W_{N_i}(T_iu,T'_iv)\big)-\int_0^1g(U(u,v,x))\,dx\Big\|_\square=0 .
+\]
+For $\mathcal X=[0,1]$ and $g(x)=x^k$ this is the statement of the book for functions of two variables:
+\[
+ \lim_{i\to\infty}\big\|W_{N_i}(T_iu,T'_iv)^k-U^{(k)}(u,v)\big\|_\square=0,\qquad U^{(k)}(u,v)=\int_0^1U(u,v,x)^k\,dx .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (codes).} Let $h_0,h_1,\dots$ be dense in the continuous functions on $\mathcal X$ with values in $[0,1]$. By Theorem~\ref{thm:sg:weak-regularity}(3), for every $k,m$ and $N$ there are maps $a_N^{k,m}$ and $b_N^{k,m}$ to $\{0,1\}^{m+1}$ and a function $G_N^{k,m}$ on pairs of words with
+\[
+ \big\|h_k(W_N(x,y))-G_N^{k,m}(a_N^{k,m}(x),b_N^{k,m}(y))\big\|_\square\le\frac2{\sqrt{m+1}}.
+\]
+Let $a_N(x)=(a_N^{k,m}(x))_{k,m}$ and $b_N(y)$ be the sequences of all words. They are points of a compact space that does not depend on $N$. So along a subsequence the functions $G_N^{k,m}$ converge to functions $G^{k,m}$, and the laws of $(a_N(x),b_N(y),W_N(x,y))$ converge weakly. The first two components are independent, so the limit has the form
+$(p\otimes q)(ds,dt)\,\kappa_{s,t}(dw)$.
+
+\emph{Step 2 (the limit of the functions).} By Lemma~\ref{lem:sg:coded-weak-limit}(2), $\|G^{k,m}(s,t)-\int h_kd\kappa_{s,t}\|_\square\le2/\sqrt{m+1}$.
+
+\emph{Step 3 (change of variables).} Fix $K$ and $m$. The functions $G^{k,m}$ with $k<K$ depend on finitely many words of the codes. By Lemma~\ref{lem:sg:coded-weak-limit}(3), for large $N$ in the subsequence there are measure preserving maps $T$ and $T'$ from the space of the codes times $[0,1]$ to $\alpha_N$ and $\beta_N$ that respect these words outside a small
+set. By Theorem~\ref{thm:sg:cut-norm-test-functions}(3) and the estimates in Steps 1 and 2, the distance between $h_k(W_N(T\cdot,T'\cdot))$ and $\int h_kd\kappa$ is at most $4/\sqrt{m+1}$ plus a small number, for all $k<K$.
+
+\emph{Step 4 (all functions).} By Lemma~\ref{lem:sg:coded-weak-limit}(4) one sequence of maps works for all $k$. The functions $h_k$ are dense, so the convergence holds for all continuous $g$. Finally, the laws $p\otimes\lambda$ and $q\otimes\lambda$ are images of the uniform law on $[0,1]$, and $\kappa_{s,t}$ is the law of a measurable function of $(s,t)$ and of
+a uniform variable.
+\end{proof}
+
+\begin{theorem}[The moments of sampled arrays]\label{thm:sg:sampled-array-limit}
+  \lean{MeasureTheory.exists_strictMono_tendsto_integral_prod}
+  \leanok
+  \uses{thm:sg:lovasz-szegedy, thm:sg:counting-lemma}
+\pansource{(A.3), without the parameter $w$}
+In the setting of Theorem~\ref{thm:sg:lovasz-szegedy} there are a subsequence $N_i$ and a measurable function $U:[0,1]^3\to\mathcal X$ such that, for all finite sets $R$, $C$ and all continuous functions $g_{rc}$ on $\mathcal X$ with values in $[0,1]$,
+\[
+ \lim_{i\to\infty}\mathbb E\prod_{r\in R,\,c\in C}g_{rc}\big(W_{N_i}(u^{(i)}_r,v^{(i)}_c)\big)=\mathbb E\prod_{r\in R,\,c\in C}g_{rc}\big(U(u_r,v_c,x_{rc})\big).
+\]
+Here $u^{(i)}_r\sim\mu_{N_i}$ and $v^{(i)}_c\sim\nu_{N_i}$ are independent, and $u_r,v_c,x_{rc}$ are independent and uniform on $[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Integrate on the right side over the variables $x_{rc}$, and use Theorems~\ref{thm:sg:lovasz-szegedy} and~\ref{thm:sg:counting-lemma}.
+\end{proof}
+
+\begin{theorem}[Theorem A.2 is false with a random parameter]\label{thm:sg:random-parameter-counterexample}
+  \lean{MeasureTheory.exists_seq_forall_half_le_lintegral_abs_sub_add,
+        MeasureTheory.exists_seq_forall_eventually_le_lintegral_cutNorm}
+  \leanok
+  \uses{def:sg:cut-norm}
+\pansource{Theorem~A.2, (A.12), (A.27)}
+There are measurable functions $\sigma_N:[0,1]^3\to[0,1]$, $N\ge0$, such that for every measurable function $g:[0,1]^3\to[0,1]$ and all large $N$
+\[
+ \int_0^1\big\|\sigma_N(w,T_w(u),T'_w(v))-g(w,u,v)\big\|_\square\,dw\ge\frac14\qquad\text{for all maps }T_w,T'_w:[0,1]\to[0,1].
+\]
+In Lean the integral over $w$ is a lower integral, so that no measurability in $w$ is needed.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $r_0,r_1,\dots$ be independent functions on $[0,1]$ with the values $0$ and $1$, each with probability $\frac12$, and put $\sigma_N(w,u,v)=r_N(w)$. The maps $T_w$ and $T'_w$ have no effect. With $m(w)=\iint g(w,u,v)\,du\,dv$ the cut norm is at least $|r_N(w)-m(w)|$, by the choice $A=B=[0,1]$. For $N\ne M$
+\[
+ \int|r_N-m|\,dw+\int|r_M-m|\,dw\ge\int|r_N-r_M|\,dw=\frac12 .
+\]
+So $\int|r_N-m|\,dw<\frac14$ for at most one $N$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Appendix~A.1]\label{rem:sg:cut-norm-comparison}
+\pansource{Appendix~A.1}
+\emph{The random parameter in Theorem~A.2.} The theorem of the book is stated for functions $\sigma_N(w,u,v)$, with the mean over $w$ of the distances, and with changes of the variables $u$ and $v$ that may depend on $w$. Theorem~\ref{thm:sg:random-parameter-counterexample} shows that this is false: the term $k=1$ in (A.12) is at least $\frac12\cdot\frac14$ for all large $N$ and every choice of $\sigma$. The
+gap is the choice of a subsequence along which the step functions converge for almost every $w$, before (A.27). A bounded sequence in $L^2$ has in general no subsequence that converges almost everywhere. If a measure
+preserving change of $w$ is allowed too, then the counterexample disappears, because all the $\sigma_N$ become equal. Such a change does not affect the moments of the arrays, so a theorem of this kind would be sufficient for the deduction of the Aldous--Hoover representation. It is not formalized, since Theorem~\ref{thm:sg:aldous-hoover-sep} is proved in another way.
+
+\emph{Two norms.} The book says that the norm (A.10), with test functions in $[-1,1]$, and the norm (A.13) are equal. They differ by a factor that can be as large as $4$, see Theorem~\ref{thm:sg:cut-norm-test-functions}(2). With test functions in $[0,1]$ they are equal. Nothing that follows depends on this constant. The counting lemma holds with the constant $1$ for (A.13).
+
+\emph{More general in Lean.} Lemma~A.1 holds with $n\le\varepsilon^{-2}$ in the place of $1+\varepsilon^{-2}$, in any inner product space. The regularity lemma holds on any two probability spaces, also with atoms. Lemma~A.4 holds for any labels with equal laws; the partition into intervals is not needed. Lemma~A.5 holds for all measure preserving maps, without the
+hypothesis that they are one-to-one. Theorem~A.2 holds for values in any compact metrizable space.
+
+\emph{How the proof differs.} The book makes the partitions nested, moves them to partitions into intervals, and uses the convergence of martingales. Here the codes of the points for all partitions form one compact space, and weak convergence of laws gives the limit in one step.
+\end{remark}
+
+\section{Errata and differences from the book}\label{sec:sg:errata}
 % This section lists, in the order of the book, every misprint, skipped step, missing or wrong
-% hypothesis, counterexample, and difference in a constant found while formalizing Chapters 1 to 3.
+% hypothesis, counterexample, and difference in a constant found while formalizing the book.
 % Each item points to the labelled remark that gives the full explanation. New findings: add an item
 % here and a labelled remark next to the affected node. Keep this section last in the file.
 Each item gives the place in the book (line numbers refer to
@@ -11336,4 +12250,26 @@ not use the support of the measure. See Remark~\ref{rem:sg:gg-section-25}.
 \item \emph{Proof of Lemma~3.3 (line 3445; misprint).} The bound $|A_N(x)|\le c$ needs $c=\log2+\xi'(1)+\theta(1)$, because $A_N$ contains $\log\langle2\cosh z_N\rangle$ and not $\log\langle\cosh z_N\rangle$. See Remark~\ref{rem:sg:gg-perturbation-comparison}.
 \item \emph{Lemma~3.5 and Theorem~3.7 (lines 3579--3600; different argument).} The bound for the second derivative is replaced by semiconcavity, which passes to the infimum. See Remark~\ref{rem:sg:generic-models-comparison}.
 \item \emph{Theorem~3.9, (3.121) (line 3927; misprint, and sharper in Lean).} The right side must contain $|\beta|^3$. The constant $3$ can be replaced by $1$, and the disorder variables need not have the same law. See Remark~\ref{rem:sg:disorder-universality-comparison}.
+\end{enumerate}
+
+\subsection{Chapter 4}\label{sec:sg:errata-chapter-4}
+
+\begin{enumerate}
+\item \emph{Formula (4.9) for repeated replicas (line 4065; missing hypothesis, minor).} The indices $l_1,\dots,l_n$ have to be distinct. For example $R_{1,1}=1$ for Ising spins, but the right side of (4.9) can be less than $1$. See Remark~\ref{rem:sg:spin-array-comparison}.
+\item \emph{Section~4.2, the two perturbations (line 4072; skipped step).} The book says that the perturbation with the Ghirlanda--Guerra identities and the regularizing perturbation do not affect each other. This needs the concentration of the free energy with the terms $\log\cosh z_k$ and $y_k$, and Theorem~4.1 for energies with the additional covariance
+$s_N^2\chi_N(R)$, where $\chi_N$ depends on $N$. See Remark~\ref{rem:sg:spin-stability-comparison} and Theorem~\ref{thm:sg:regularized-concentration}.
+\item \emph{Lemma~4.1 and Theorem~4.1 (lines 4087--4135; sharper in Lean).} The error in Lemma~4.1 is at most $(n+m)c_N^{-1/2}$, and the convergence in Theorem~4.1 holds in total variation for all functions of the first $N$ spins. The sequence $c_N$ need not be increasing. See Remark~\ref{rem:sg:spin-stability-comparison}.
+\item \emph{(4.32) (line 4347; misprint).} The average $\langle\exp_aX(\sigma)\rangle'_N$ must have a power $s\ge1$. See Remark~\ref{rem:sg:spin-structure-comparison}.
+\item \emph{Theorem~4.2 (line 4239; sharper in Lean).} The statement holds for all functions of finitely many spins and uniformly in the choice of the sites. See Remark~\ref{rem:sg:spin-structure-comparison}.
+\item \emph{(4.54) (line 4513; misprint).} In the denominator $X_r(Z_\alpha)$ must be $X_r(Z_\beta)$. See Remark~\ref{rem:sg:spin-structure-comparison}.
+\end{enumerate}
+
+\subsection{Appendix A.1}\label{sec:sg:errata-appendix}
+
+\begin{enumerate}
+\item \emph{Theorem~A.2 (line 4660; wrong).} With the parameter $w$ the theorem is false. Theorem~\ref{thm:sg:random-parameter-counterexample} is a counterexample. The gap is the convergence for almost all $w$ along a subsequence, before (A.27). The theorem is true for functions of two variables (Theorem~\ref{thm:sg:lovasz-szegedy}). Theorem~A.1 is true, and it is proved in
+Section~\ref{sec:sg:separately-exchangeable}. See Remark~\ref{rem:sg:cut-norm-comparison}.
+\item \emph{(A.10) and (A.13) (line 4673; wrong constant).} The two norms are not equal. The first is at most four times the second, and $4$ is optimal. See Theorem~\ref{thm:sg:cut-norm-test-functions}.
+\item \emph{Lemma~A.1 (line 4675; sharper in Lean).} The number of terms is at most $\varepsilon^{-2}$. See Theorem~\ref{thm:sg:greedy-approximation}.
+\item \emph{Lemma~A.5 (line 4772; unnecessary hypothesis).} The maps need not be one-to-one. See Theorem~\ref{thm:sg:cut-norm-test-functions}.
 \end{enumerate}

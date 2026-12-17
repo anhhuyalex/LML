@@ -5,7 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
@@ -24,6 +27,8 @@ finite-volume part of Talagrand's Lemma 4.6.5.
 * `MeasureTheory.integral_pi_count_tilted_units_le`: upper transfer with weight `∏ e^{|Y|} / 2`.
 * `MeasureTheory.integral_pi_count_tilted_le_units`: lower transfer for observables of the
   configurations only, with constant `⟨cosh Y⟩_A ^ |R|`.
+* `MeasureTheory.integral_pi_count_tilted_add_sum_units_mul`: several signs that interact only with
+  the configuration give the terms `log cosh` (Panchenko, proof of Theorem 4.1).
 -/
 
 @[expose] public section
@@ -132,5 +137,34 @@ theorem integral_pi_count_tilted_le_units [Finite α] [Nonempty α] [Fintype R]
     ring
   simp only [hsum]
   exact le_mul_of_one_le_right (hf ρ) (Finset.one_le_prod₀ fun r _ => Real.one_le_cosh _)
+
+/-- **A sum over independent signs gives the terms `log cosh`.** Let a state `a` interact with
+signs `δ k` through the energy `D a + ∑ k, δ k * z k a`. Then the law of `a` is the Gibbs measure
+of the energy `D a + ∑ k, log cosh (z k a)`, for any number of replicas. -/
+theorem integral_pi_count_tilted_add_sum_units_mul {α κ R F : Type*} [Finite α]
+    [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype κ] [Fintype R]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (D : α → ℝ) (z : κ → α → ℝ) (Φ : (R → α) → F) :
+    ∫ τ : R → α × (κ → ℤˣ), Φ (fun r => (τ r).1) ∂(Measure.pi fun _ : R =>
+        Measure.count.tilted fun x : α × (κ → ℤˣ) => D x.1 + ∑ k, ((x.2 k : ℤ) : ℝ) * z k x.1) =
+      ∫ σ, Φ σ ∂(Measure.pi fun _ : R =>
+        Measure.count.tilted fun a => D a + ∑ k, Real.log (Real.cosh (z k a))) := by
+  have h := integral_pi_tilted_prod_fst_of_aestronglyMeasurable (μ := (Measure.count : Measure α))
+    (ν := Measure.pi fun _ : κ => (Measure.count : Measure ℤˣ)) (R := R) (f := Φ)
+    (E := fun x : α × (κ → ℤˣ) => D x.1 + ∑ k, ((x.2 k : ℤ) : ℝ) * z k x.1) .of_finite
+    .of_discrete
+  rw [Measure.pi_count, Measure.count_prod_count] at h
+  rw [h]
+  have e : ∀ a, Real.log (∫ b : κ → ℤˣ, Real.exp (D a + ∑ k, ((b k : ℤ) : ℝ) * z k a)
+      ∂Measure.count) = D a + ∑ k, Real.log (Real.cosh (z k a)) + Fintype.card κ * Real.log 2 :=
+    fun a => by
+    classical
+    rw [integral_count]
+    simp_rw [Real.exp_add]
+    rw [← Finset.mul_sum, Real.sum_exp_sum_units_mul_eq_exp_sum_log_cosh, Real.log_mul
+      (Real.exp_pos _).ne' (by positivity), Real.log_exp, Real.log_mul (by positivity)
+      (Real.exp_pos _).ne', Real.log_exp, Real.log_pow]
+    ring
+  simp only [e]
+  exact integral_pi_count_tilted_add_const _ _ _
 
 end MeasureTheory

@@ -19,8 +19,6 @@ cavity means matter, and the finite i.i.d. family of the rows is the marginal of
 ## Main declarations
 
 * `SpinGlasses.map_dilutedCavityField_eq_map_pi_termsCavityField`.
-* `SpinGlasses.pi_dilutedFieldOperator_eq_map`: `T_γ μ ⊗ ⋯ ⊗ T_γ μ` as the image of independent
-  counts and arrays.
 -/
 
 @[expose] public section
@@ -86,37 +84,5 @@ theorem map_dilutedCavityField_eq_map_pi_termsCavityField
         termsCavityField (fun j => (d j).1) fun i => (d i.1).2 i.2) ∘ Φ₃ ∘ Φ₂ ∘ Φ₁ := rfl
   rw [hfun, ← Measure.map_map measurable_termsCavityField_data (hΦ₃m.comp (hΦ₂m.comp hΦ₁m)),
     ← Measure.map_map hΦ₃m (hΦ₂m.comp hΦ₁m), ← Measure.map_map hΦ₂m hΦ₁m, h1, h2, h3]
-
-/-- **The product of the operators `T_γ` over a finite set of sites as one image.** The fields
-`T_γ μ ⊗ ⋯ ⊗ T_γ μ` are the law of the independent fields `F_ℓ = dilutedCavityField θ r_ℓ t_ℓ X_ℓ`
-with independent counts `r_ℓ ~ Po(γ)` and independent arrays. -/
-theorem pi_dilutedFieldOperator_eq_map {θ : T → (Fin (q + 1) → ℤˣ) → ℝ}
-    (hθ : Measurable (Function.uncurry θ)) (ν : Measure T) [IsProbabilityMeasure ν]
-    (γ : ℝ≥0) (μ : Measure ℝ) [IsProbabilityMeasure μ] {L : Type*} [Fintype L] :
-    Measure.pi (fun _ : L => dilutedFieldOperator θ ν γ μ) =
-      ((Measure.pi fun _ : L => poissonMeasure γ).prod
-        (Measure.pi fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
-          (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
-        (fun z (ℓ : L) => dilutedCavityField θ (z.1 ℓ) (z.2 ℓ).1 (z.2 ℓ).2) := by
-  have hm : Measurable fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-      dilutedCavityField θ p.1 p.2.1 p.2.2 :=
-    measurable_dilutedCavityField_comp hθ (g := id) measurable_id
-  have h1 := Measure.pi_map_pi (μ := fun _ : L => (poissonMeasure γ).prod
-    ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
-    (f := fun _ => fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → ℝ)) =>
-      dilutedCavityField θ p.1 p.2.1 p.2.2) (fun _ => hm.aemeasurable)
-  have h2 := (measurePreserving_arrowProdEquivProdArrow ℕ ((ℕ → T) × (ℕ × ℕ → ℝ)) L
-    (fun _ => poissonMeasure γ) (fun _ => (Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => μ))).symm
-  have hz : (fun (z : (L → ℕ) × (L → (ℕ → T) × (ℕ × ℕ → ℝ))) (ℓ : L) =>
-      dilutedCavityField θ (z.1 ℓ) (z.2 ℓ).1 (z.2 ℓ).2) =
-      (fun (x : L → ℕ × ((ℕ → T) × (ℕ × ℕ → ℝ))) (ℓ : L) =>
-        dilutedCavityField θ (x ℓ).1 (x ℓ).2.1 (x ℓ).2.2) ∘
-        ⇑(MeasurableEquiv.arrowProdEquivProdArrow ℕ ((ℕ → T) × (ℕ × ℕ → ℝ)) L).symm := rfl
-  have hmz : Measurable fun (x : L → ℕ × ((ℕ → T) × (ℕ × ℕ → ℝ))) (ℓ : L) =>
-      dilutedCavityField θ (x ℓ).1 (x ℓ).2.1 (x ℓ).2.2 :=
-    measurable_pi_iff.2 fun ℓ => hm.comp (measurable_pi_apply ℓ)
-  rw [hz, ← Measure.map_map hmz (MeasurableEquiv.measurable _), h2.map_eq]
-  exact h1.symm
 
 end SpinGlasses

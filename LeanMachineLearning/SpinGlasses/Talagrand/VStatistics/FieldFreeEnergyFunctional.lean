@@ -148,7 +148,6 @@ theorem abs_fieldFreeEnergyFunctional_sub_le [IsProbabilityMeasure μ] [IsProbab
   obtain ⟨z₀⟩ := nonempty_of_isProbabilityMeasure μ
   obtain ⟨ξ₀⟩ := nonempty_of_isProbabilityMeasure ν
   have hδ0 : 0 ≤ δ := (abs_nonneg _).trans (hδ (θ (z₀, ξ₀)))
-  have hD0 : 0 ≤ D := (abs_nonneg _).trans (hu (θ (z₀, ξ₀)) (θ (z₀, ξ₀)))
   set B := α * D + δ
   have hUB (ψ : T → ℝ) (t : T) : |U ψ t| ≤ B :=
     (abs_tiltedFieldOperator_le hα hu ψ t).trans (le_add_of_nonneg_right hδ0)

@@ -55,7 +55,6 @@ theorem le_exp_mul_add_of_exists_hasDerivAt_Ioo {ψ : ℝ → ℝ} {K ε : ℝ} 
     ψ s ≤ Real.exp (K + 1) * (ψ 0 + ε) := by
   let K' : ℝ := K + 1
   have hK' : 1 ≤ K' := by dsimp only [K']; linarith
-  have hK'_pos : 0 < K' := zero_lt_one.trans_le hK'
   let g (t : ℝ) : ℝ := (ψ t + ε / K') * Real.exp (-K' * t)
   have hg_cont : ContinuousOn g (Icc 0 1) := (hc.add continuousOn_const).mul (by fun_prop)
   choose! ψ' hψ'_d hψ'_le using hd

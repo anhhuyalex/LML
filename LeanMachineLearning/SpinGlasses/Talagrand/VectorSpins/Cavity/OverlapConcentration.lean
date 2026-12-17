@@ -143,9 +143,6 @@ theorem skVectorCavityAverage_one_overlap_variance_eq_last_spin [IsProbabilityMe
   set Q : Ω → Measure (Fin 2 → Fin (N + 1) → α) := fun ω => Measure.pi fun _ : Fin 2 =>
     (Measure.pi fun _ : Fin (N + 1) => μ).tilted
       (fun x => skVectorEnergy (N + 1) β (fun p => gt p ω) (fun i => ξ (x i))) with hQ
-  have hprob : ∀ ω, IsProbabilityMeasure (Q ω) := fun ω => by
-    have := isProbabilityMeasure_tilted_skVectorEnergy μ ξ hξ hr hbound N β (fun p => gt p ω)
-    exact inferInstance
   have hI : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
       Integrable (fun ω => ∫ x, G x ∂(Q ω)) P := fun G hG hGb =>
     integrable_integral_skVectorEnergy μ ξ hξ β hgt' G hG hGb
@@ -205,10 +202,6 @@ theorem abs_skVectorCavityAverage_zero_sum_le
   set Q : Ω → Measure (Fin 2 → Fin (N + 1) → α) := fun ω => Measure.pi fun _ : Fin 2 =>
     (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
       (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) 0) with hQ
-  have hprob : ∀ ω, IsProbabilityMeasure (Q ω) := fun ω => by
-    have := isProbabilityMeasure_tilted_skVectorCavityEnergy μ ξ hξ hr hbound N β ρ q
-      (fun p => g p ω) (fun i => g' i ω) (fun u => Y u ω) 0
-    exact inferInstance
   have hI : ∀ G : (Fin 2 → Fin (N + 1) → α) → ℝ, Measurable G → (∃ M, ∀ x, |G x| ≤ M) →
       Integrable (fun ω => ∫ x, G x ∂(Q ω)) P := fun G hG hGb =>
     integrable_integral_skVectorCavity μ ξ hξ β ρ q hgm hg'm hYm 0 G hG hGb
@@ -319,7 +312,6 @@ theorem skVector_overlap_variance_le_sqrt (hq : ∀ u v, q u v = q v u)
   have hg'm := hn.measurable_new_coupling
   have hYm := hn.measurable_field
   have hTb : ∀ u v, |T u v| ≤ d := abs_entry_le_of_sum_sq_le T hT2
-  have hqb : ∀ u v, |q u v| ≤ d := abs_entry_le_of_sum_sq_le q hq2
   have hmf : Measurable fun τ : Fin 2 → Fin (N + 1) → α => ∑ u, ∑ v,
       skVectorLastSpinDeviation ξ N a b T u v τ * skVectorOverlapDeviation ξ N a b T u v τ :=
     Finset.measurable_sum _ fun u _ => Finset.measurable_sum _ fun v _ =>
@@ -416,7 +408,6 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
         Fin (N + 1) → α => ∑ u, ∑ v,
           skVectorOverlapDeviation ξ N 0 0 ρ u v (fun c => σ (some (some c))) ^ 2) ≤
       (8 * (d : ℝ) ^ 4 + 2 * (d : ℝ) ^ 2) / ((N : ℝ) + 1) := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hgm := hn.measurable_old_coupling
   have hg'm := hn.measurable_new_coupling
   have hYm := hn.measurable_field
@@ -465,9 +456,7 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
       hind hρ Ψ hΨ u v)
     _ _ ε hXA hXB
   -- the smallness of the contraction constant
-  have hs0 : 0 ≤ β ^ 2 * (d : ℝ) ^ 2 := by positivity
   have hκ : 16 * β ^ 2 * (d : ℝ) ^ 2 * Real.exp (20 * β ^ 2 * (d : ℝ) ^ 2) ≤ 1 / 6 := by
-    have h20 : 20 * β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 10 := by nlinarith
     have hexp : Real.exp (20 * β ^ 2 * (d : ℝ) ^ 2) ≤ 10 / 9 := by
       refine (Real.exp_bound_div_one_sub_of_interval (by positivity) (by linarith)).trans ?_
       rw [div_le_div_iff₀ (by linarith) (by norm_num)]
@@ -478,9 +467,6 @@ theorem sum_overlap_variances_le (hβ : β ^ 2 * (d : ℝ) ^ 2 ≤ 1 / 200)
       _ ≤ 1 / 6 := by nlinarith
   have hclose := add_le_of_coupled_sqrt_bounds hA0 hB0 hε0 (by positivity) hκ hsideA hsideB
   refine hclose.trans ?_
-  have hM : (1 : ℝ) ≤ (N : ℝ) + 1 := by
-    have : (0 : ℝ) ≤ N := Nat.cast_nonneg N
-    linarith
   have hM0 : (0 : ℝ) < (N : ℝ) + 1 := by linarith
   have h1 : 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) ^ 2 ≤ 2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) := by
     refine div_le_div_of_nonneg_left (by positivity) hM0 ?_

@@ -132,7 +132,6 @@ theorem integral_tanh_pow_four_le_sq {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
     [IsFiniteMeasure μ] (Y : Ω → ℝ) (hY : AEMeasurable Y μ) :
     ∫ ω, Real.tanh (Y ω) ^ 4 ∂μ ≤ ∫ ω, Real.tanh (Y ω) ^ 2 ∂μ := by
   refine integral_mono (integrable_tanh_pow Y hY 4) (integrable_tanh_pow Y hY 2) fun ω => ?_
-  have h0 : 0 ≤ Real.tanh (Y ω) ^ 2 := sq_nonneg _
   nlinarith [(Real.tanh_sq_lt_one (Y ω)).le]
 
 /-- **Quartic expansion:** if `X⁴` is integrable for a finite measure `μ`, then

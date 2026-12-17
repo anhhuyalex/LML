@@ -50,7 +50,6 @@ theorem integral_diag_clause_eq (θ : T → (Fin p → ℤˣ) → ℝ)
   classical
   set G := (Measure.pi fun _ : ι => uniformOn (Set.univ : Set ℤˣ)).tilted
     (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2)) with hG
-  have hGp : IsProbabilityMeasure G := isProbabilityMeasure_tilted Integrable.of_finite
   set Y : ι → ℝ := fun k => ∫ σ, ((σ k : ℤ) : ℝ) ∂G with hY
   have hY1 : ∀ k, |Y k| ≤ 1 := fun k => abs_integral_tilted_dilutedEnergy_le_one p ω k
   have h1 := integral_diag_pi G (Φ := fun ρ : ι → ℤˣ => g (ρ ∘ e))
@@ -169,9 +168,6 @@ theorem abs_integral_log_hypercube_sub_le_of_transportCost {p : ℕ} {ι : Type*
       2 * exp (2 * S) * c₀ := by
   set Φ : (Fin p → ℝ) → ℝ := fun y => ∑ s : Fin p → ℤˣ,
     (∏ ℓ, (1 + y ℓ * ((s ℓ : ℤ) : ℝ)) / 2) * g s with hΦ
-  have hS0 : 0 ≤ S := by
-    have h1 := (hg0 fun _ => 1).trans (hgS fun _ => 1)
-    linarith [Real.exp_le_exp.1 h1]
   have hM : 0 < exp S := exp_pos S
   have hgabs : ∀ s, |g s| ≤ exp S := fun s => by
     rw [abs_of_pos ((exp_pos _).trans_le (hg0 s))]; exact hgS s
@@ -273,7 +269,6 @@ theorem abs_integral_log_clause_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure
     ∫ ρ, g (fun ℓ => ρ (e ℓ)) ∂G ω with ha
   set b : ({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) → ℝ := fun ω =>
     ∑ s : Fin (q + 1) → ℤˣ, (∏ ℓ, (1 + Y ω (e ℓ) * ((s ℓ : ℤ) : ℝ)) / 2) * g s with hb
-  have hgpos : ∀ s, 0 < g s := fun s => (exp_pos _).trans_le (hg0 s)
   have har : ∀ ω, exp (-S) ≤ a ω ∧ a ω ≤ exp S := fun ω => by
     have := hGp ω
     constructor
@@ -288,9 +283,6 @@ theorem abs_integral_log_clause_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure
     have h2 := Real.mul_abs_log_sub_log_le (har ω).1 (hbr ω).1
     rw [Real.exp_neg, inv_mul_le_iff₀ hM] at h2
     exact h2
-  have hS0 : 0 ≤ S := by
-    have h1 := (hg0 fun _ => 1).trans (hgS fun _ => 1)
-    linarith [Real.exp_le_exp.1 h1]
   have ham : Measurable a :=
     measurable_integral_tilted_dilutedEnergy (q + 1) hθm
       (f := fun ρ : ι → ℤˣ => g fun ℓ => ρ (e ℓ)) (measurable_of_finite _)
@@ -312,7 +304,6 @@ theorem abs_integral_log_clause_gibbs_sub_le [Nonempty ι] [IsProbabilityMeasure
   set P : Measure ({I : Finset ι // I.card = q + 1} → ℕ × (ℕ → T)) :=
     Measure.pi (fun _ : {I : Finset ι // I.card = q + 1} =>
       (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) with hPdef
-  have hPprob : IsProbabilityMeasure P := by rw [hPdef]; infer_instance
   have hlogam : Integrable (fun ω => log (a ω)) P :=
     Integrable.mono' (integrable_const S)
       (Real.measurable_log.comp ham).aestronglyMeasurable

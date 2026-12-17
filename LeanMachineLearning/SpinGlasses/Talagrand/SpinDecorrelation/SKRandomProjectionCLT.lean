@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianCovarianceInterpolation
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.Interpolation.Covariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.SpinDecorrelation.SKCorrelationDecay
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiFinMul
@@ -26,7 +26,7 @@ configurations `x_a ∈ ℝ^N` (`SpinGlasses.expected_sq_sub_le`),
 `𝔼_g (U - V)² ≤ 2 (2 M₁² + M₀ M₂) (ν |R₁,₂ - q| + ⟨|‖x‖² / N - ρ|⟩)`,
 where `M₀, M₁, M₂` bound `|f|, |f'|, |f''|`.  The proof expands the square and compares each of the
 three terms with the same reference Gaussian integral through the covariance comparison
-`SpinGlasses.abs_integral_mul_sub_le`.
+`ProbabilityTheory.abs_integral_comp_mul_comp_sub_le`.
 
 ## References
 
@@ -68,7 +68,7 @@ theorem abs_integral_block_sub_le {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) 
   have hbridge := integral_integral_dotProduct_add (κ := Fin 2) ![u₁, v₁] ![u₂, v₂]
     (F := fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) hFm (B := M0 * M0) (fun y => by
       rw [abs_mul]; exact mul_le_mul (h0 _) (h0 _) (abs_nonneg _) hM0)
-  have hcomp := abs_integral_mul_sub_le (u := Sum.elim u₁ u₂) (v := Sum.elim v₁ v₂)
+  have hcomp := abs_integral_comp_mul_comp_sub_le (u := Sum.elim u₁ u₂) (v := Sum.elim v₁ v₂)
     (u' := ![Real.sqrt q, Real.sqrt (ρ - q), 0]) (v' := ![Real.sqrt q, 0, Real.sqrt (ρ - q)])
     hf h0 h1 h2
   have e1 : ![Real.sqrt q, Real.sqrt (ρ - q), 0] ⬝ᵥ ![Real.sqrt q, 0, Real.sqrt (ρ - q)] = q := by
@@ -209,8 +209,6 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
     rw [integral_finsetSum _ fun a' _ => hterm a a']
     refine Finset.sum_congr rfl fun a' _ => ?_
     rw [integral_const_mul, hz]
-  have hmeasφ : ∀ c : ℝ, Measurable fun x : ℝ => f (c + s * x) := fun c =>
-    (hfc.comp (by fun_prop : Continuous fun x : ℝ => c + s * x)).measurable
   have hE2 : ∫ g, U g * V g ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
       ∑ a, w a * blk (u a) bb 0 ![s, 0] := by
     have hz : ∀ a, blk (u a) bb 0 ![s, 0] =
@@ -291,7 +289,6 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
               M0 * M2 / 2 * (w a * w a' * |u a' ⬝ᵥ u a' - ρ|) := fun a a' => by ring
           simp_rw [hexp, Finset.sum_add_distrib, ← Finset.mul_sum, hB_a, hB_a', ← hε1]
           ring
-  have hM1 : 0 ≤ M1 := (abs_nonneg _).trans (h1 0)
   have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
   have hB2pt : ∀ a, |blk (u a) bb 0 ![s, 0] - T| ≤ M1 ^ 2 * (∑ a', w a' * |u a ⬝ᵥ u a' - q|) +
       M0 * M2 / 2 * (|u a ⬝ᵥ u a - ρ| + ε1) := fun a => by
@@ -377,7 +374,7 @@ theorem sk_random_projection_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
   have hxx : ∀ σ, (N : ℝ)⁻¹ * (xv σ ⬝ᵥ xv σ) = 1 := fun σ => by
     have : xv σ ⬝ᵥ xv σ = N := by
       simp only [hxv, dotProduct]
-      rw [Finset.sum_congr rfl fun i _ => (by rw [← sq]; exact units_cast_sq _ :
+      rw [Finset.sum_congr rfl fun i _ => (by rw [← sq]; exact Int.units_cast_sq _ :
         ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1)]
       simp
     rw [this, inv_mul_cancel₀ (Nat.cast_ne_zero.2 hN.ne')]
@@ -414,13 +411,6 @@ theorem sk_random_projection_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     rw [this]
     exact integrable_comp_weights hw0 hw1 hwm (Ψ := fun v : (Fin N → ℤˣ) → ℝ =>
       ∑ a, ∑ a', v a * v a' * |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|) (by fun_prop)
-  have hεm : Measurable ε := by
-    have : ε = fun g => (fun v : (Fin N → ℤˣ) → ℝ => ∑ a, ∑ a', v a * v a' *
-        |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|)
-        (fun σ => Real.exp (E g σ) / ∑ b, Real.exp (E g b)) := funext hε
-    rw [this]
-    exact (by fun_prop : Continuous fun v : (Fin N → ℤˣ) → ℝ => ∑ a, ∑ a', v a * v a' *
-      |(N : ℝ)⁻¹ * (xv a ⬝ᵥ xv a') - q|).measurable.comp (measurable_pi_iff.2 hwm)
   have hεsq : Integrable (fun g => ε g ^ 2)
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) := by
     have : (fun g => ε g ^ 2) = fun g => (fun v : (Fin N → ℤˣ) → ℝ => (∑ a, ∑ a', v a * v a' *
@@ -447,11 +437,6 @@ theorem sk_random_projection_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
       ((Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ - 1) / ((1 / 4 - β ^ 2) * N) :=
     (sq_integral_le_integral_sq hεsq).trans ((integral_mono hεsq hAint hεA).trans (by
       simp only [hxv]; exact hov))
-  have hεnn : ∀ g, 0 ≤ ε g := fun g => by
-    rw [hε]
-    exact Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun a' _ =>
-      mul_nonneg (mul_nonneg (div_nonneg (Real.exp_pos _).le (hZ g).le)
-        (div_nonneg (Real.exp_pos _).le (hZ g).le)) (abs_nonneg _)
   have hmain : ∫ g, ∫ z : Fin N → ℝ,
       (∫ σ : Fin N → ℤˣ, f ((Real.sqrt N)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z))
           ∂(Measure.count.tilted (E g)) -

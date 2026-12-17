@@ -178,7 +178,6 @@ theorem abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ
       (ρ, fun _ => y) ∘ j.1.1.1.orderEmbOfFin j.1.1.2) with hE
   set o : {j // j ∉ A} → ℝ := fun i => ∑ j ∈ F, if i ∈ B j then 2 * Sθ (t j.1.1 j.2) else 0
     with ho
-  have hS0 : ∀ j ∈ F, 0 ≤ Sθ (t j.1.1 j.2) := fun j _ => (abs_nonneg _).trans (hθ _ fun _ => 1)
   have hosc : ∀ i η a b ε, |E (Function.update η i a) ε - E (Function.update η i b) ε| ≤ o i := by
     intro i η a b ε
     simp only [hE, ← Finset.sum_sub_distrib]

@@ -14,7 +14,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.GuerraReplicaSymmetric.S
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityEndpoint
 public import
   LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityInterpolationBound
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedRotationBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
 
 /-!
 # Fixed-point analysis of the replica-symmetric system (Talagrand Section 2.4, Theorem 2.4.1)

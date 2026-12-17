@@ -535,7 +535,6 @@ theorem integral_abs_cavity_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
   set P := Measure.pi (fun _ : {J : Finset {j // j ∉ A} // J.card = p} =>
     (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν))
   set s := ∑ I, ∑ k ∈ range (rc I), Sθ (tc I k)
-  have hs0 : 0 ≤ s := sum_nonneg fun I _ => sum_nonneg fun k _ => hS0 _
   set Ec : (ι → κ → X) → ℝ := fun σ => exp (∑ l, dilutedEnergy p θ rc tc fun j => σ j l)
   have hEc0 : ∀ σ, 0 < Ec σ := fun σ => exp_pos _
   have hEcb : ∀ σ, Ec σ ≤ exp (Fintype.card κ * s) := fun σ =>
@@ -789,9 +788,6 @@ theorem integral_abs_cavity_ratio_le_indicator_add (p : ℕ) {θ : T → (Fin p 
         ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k)) := by
     have h1 : 0 ≤ ∑ C, ∑ k ∈ range (ω₁ C).1, Sθ ((ω₁ C).2 k) :=
       sum_nonneg fun C _ => sum_nonneg fun k _ => hS0 _
-    have h2 : 0 ≤ ∏ C, ∏ k ∈ range (ω₁ C).1, exp (4 * Sθ ((ω₁ C).2 k)) :=
-      prod_nonneg fun C _ => prod_nonneg fun k _ => (exp_pos _).le
-    have h3 : (0 : ℝ) ≤ ∑ C, ((ω₁ C).1 : ℝ) := sum_nonneg fun C _ => Nat.cast_nonneg _
     positivity
   by_cases hΩ : ∃ C, (ω₁ C).1 ≠ 0 ∧ ¬ Disjoint (C.1.1.erase i) K
   · -- the crude bound (6.23)
@@ -914,8 +910,6 @@ theorem integral_abs_gibbs_ratio_le_of_propertyC (p : ℕ) {θ : T → (Fin p �
     rw [hXf]
     have h1 : 0 ≤ ∑ C, ∑ k ∈ range (ω C).1, Sθ ((ω C).2 k) :=
       sum_nonneg fun C _ => sum_nonneg fun k _ => hS0 _
-    have h2 : 0 ≤ ∏ C, ∏ k ∈ range (ω C).1, exp (4 * Sθ ((ω C).2 k)) :=
-      prod_nonneg fun C _ => prod_nonneg fun k _ => (exp_pos _).le
     positivity
   simp only [← hXf] at hpt
   set c₀ := 2 * Q * q / D

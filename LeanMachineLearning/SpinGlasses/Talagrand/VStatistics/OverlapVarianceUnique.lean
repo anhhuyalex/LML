@@ -141,8 +141,6 @@ theorem exists_overlap_variance_le_smartPath_of_three_le :
   rw [hcast] at hαK
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 (rStar_nonneg _ _)
   have hqI : q ∈ Set.Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
-  have haMc : (M' : ℝ) / ((N : ℝ) + 1) ≤ ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) := by
-    gcongr; linarith
   obtain ⟨c0, hc0def⟩ : ∃ c0 : ℝ, c0 = max (max (max c1 c2) 4) (4 * L1 + 4) := ⟨_, rfl⟩
   rw [← hc0def] at hc
   have hc1c : c1 ≤ c0 := by
@@ -212,7 +210,6 @@ theorem exists_overlap_variance_le_smartPath_of_three_le :
     have h0 : 0 ≤ aM * D := mul_nonneg haM0 hD
     have h1 : (4 * L1 + 4) * (aM * D) ≤ 1 :=
       (mul_le_mul_of_nonneg_right hcL h0).trans hc'
-    have h2 : L1 * aM ^ 2 * D = L1 * aM * (aM * D) := by ring
     have h3 : L1 * aM * (aM * D) ≤ L1 * 2 * (aM * D) :=
       mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hM' hL1) h0
     nlinarith [mul_nonneg hL1 h0]
@@ -337,7 +334,6 @@ theorem unique_solution :
     have hMα : (M' : ℝ) / ((N : ℝ) + 1) ≤ α := by rw [div_le_iff₀ hm0]; exact hf1
     have haMα : ((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) ≤ α + 3 / ((N : ℝ) + 1) := by
       push_cast; rw [add_div]; linarith
-    have h3 : 3 / ((N : ℝ) + 1) ≤ 1 := by rw [div_le_one hm0]; linarith
     have hcM : c83 * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by
       have h4 : 3 * c83 * D / ((N : ℝ) + 1) ≤ 1 / 2 := by
         rw [div_le_iff₀ hm0]; linarith
@@ -355,8 +351,6 @@ theorem unique_solution :
       rw [div_lt_iff₀ hm0]
       have := (div_lt_iff₀ hδ).1 hN1
       nlinarith
-    have hfin := hsq.trans (add_le_add (mul_le_mul_of_nonneg_left hA (by norm_num : (0 : ℝ) ≤ 2))
-      (mul_le_mul_of_nonneg_left hB (by norm_num : (0 : ℝ) ≤ 2)))
     have e4 : 2 * (Kc / ((N : ℝ) + 1)) + 2 * (Kc / ((N : ℝ) + 1)) = 4 * Kc / ((N : ℝ) + 1) := by
       ring
     linarith

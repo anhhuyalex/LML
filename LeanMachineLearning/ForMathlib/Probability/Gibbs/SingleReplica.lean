@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiUniqu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
@@ -25,6 +26,10 @@ the statements of `ReplicaComparison`, `ReplicaEquivariance` and `ReplicaProduct
   an integrable Gibbs average;
 * `MeasureTheory.integral_integral_sq_le_of_abs_le`: the second moment of a bounded observable is
   between `0` and the square of its bound;
+* `MeasureTheory.integral_tilted_le_exp_mul_of_abs_sub_le`,
+  `MeasureTheory.integral_tilted_prod_comp_snd_le`: the same comparison for a fixed energy and an
+  observable that need not be bounded, and the case of an energy on a product space that almost
+  does not depend on the second coordinate;
 * `MeasureTheory.integral_integral_tilted_le_exp_mul_of_abs_sub_le`: comparison of the Gibbs
   averages of a nonnegative observable for two energies at distance at most `C` (factor
   `exp (2 C)`);
@@ -78,6 +83,36 @@ theorem integral_integral_sq_le_of_abs_le {ν : Ω → Measure α}
 section Comparison
 
 variable {μ : Measure α} [IsFiniteMeasure μ]
+
+omit [IsFiniteMeasure μ] in
+/-- **Comparison of one-replica averages, without randomness.** If `|E₁ - E₀| ≤ C`, the average
+of a nonnegative function under `μ.tilted E₁` is at most `exp (2 C)` times its average under
+`μ.tilted E₀`. The function need not be bounded. -/
+theorem integral_tilted_le_exp_mul_of_abs_sub_le [NeZero μ] {E₀ E₁ : α → ℝ}
+    (h0 : Integrable (fun a => Real.exp (E₀ a)) μ) (hm : Measurable fun a => E₁ a - E₀ a)
+    {C : ℝ} (hC : ∀ a, |E₁ a - E₀ a| ≤ C) {f : α → ℝ} (hf0 : ∀ a, 0 ≤ f a)
+    (hf : Integrable f (μ.tilted E₀)) :
+    ∫ a, f a ∂(μ.tilted E₁) ≤ Real.exp (2 * C) * ∫ a, f a ∂(μ.tilted E₀) := by
+  have : IsProbabilityMeasure (μ.tilted E₀) := isProbabilityMeasure_tilted h0
+  have h := integral_pi_tilted_le_exp_mul_of_abs_sub_le (ι := Unit) h0 hm hC
+    (Y := fun σ => f (σ ())) (fun σ => hf0 _) (integrable_comp_eval (i := ()) hf)
+  simpa only [integral_pi_unique (ι := Unit), Fintype.card_unit, Nat.cast_one, mul_one] using h
+
+/-- **The second coordinate under an almost decoupled energy.** Let `E` be an energy on a product
+space that differs by at most `C` from an energy `E₀` of the first coordinate alone. Then the
+Gibbs average of a nonnegative function of the second coordinate is at most `exp (2 C)` times its
+average under the reference measure `ν`. The function need not be bounded. -/
+theorem integral_tilted_prod_comp_snd_le {β : Type*} [MeasurableSpace β] [NeZero μ]
+    {ν : Measure β} [IsProbabilityMeasure ν] {E₀ : α → ℝ} {E : α × β → ℝ}
+    (hE₀ : Measurable E₀) (h0 : Integrable (fun a => Real.exp (E₀ a)) μ) (hE : Measurable E)
+    {C : ℝ} (hC : ∀ p, |E p - E₀ p.1| ≤ C) {f : β → ℝ} (hf0 : ∀ b, 0 ≤ f b)
+    (hf : Integrable f ν) :
+    ∫ p, f p.2 ∂((μ.prod ν).tilted E) ≤ Real.exp (2 * C) * ∫ b, f b ∂ν := by
+  have : IsProbabilityMeasure (μ.tilted E₀) := isProbabilityMeasure_tilted h0
+  have h := integral_tilted_le_exp_mul_of_abs_sub_le (μ := μ.prod ν) (E₀ := fun p => E₀ p.1)
+    (h0.comp_fst ν) (hE.sub (hE₀.comp measurable_fst)) hC (f := fun p => f p.2) (fun _ => hf0 _)
+    (by rw [tilted_prod_comp_fst]; exact hf.comp_snd _)
+  rwa [tilted_prod_comp_fst, integral_prod_fun_snd_of_isProbabilityMeasure] at h
 
 /-- **Comparison of one-replica Gibbs averages.** For jointly measurable random energies
 `E₀, E₁` bounded above with `|E₁ - E₀| ≤ C` and a jointly measurable observable `0 ≤ G ≤ M`

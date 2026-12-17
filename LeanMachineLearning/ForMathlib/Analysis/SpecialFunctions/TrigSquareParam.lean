@@ -43,6 +43,4 @@ theorem HasDerivAt.comp_arccos_sqrt_of_sin_cos {φ : ℝ → ℝ} {D t : ℝ}
   refine hφ.comp t hinner |>.congr_deriv ?_
   rw [Real.cos_arccos (by linarith [Real.sqrt_nonneg t]) hsqrt_lt_one.le, Real.sin_arccos, hsqrt_sq]
   have hpos : 0 < 1 - t := sub_pos.mpr ht1
-  have hsqrtprod : Real.sqrt (1 - t) * Real.sqrt t ≠ 0 := mul_ne_zero
-    (Real.sqrt_ne_zero'.mpr hpos) (Real.sqrt_ne_zero'.mpr ht0)
   field_simp

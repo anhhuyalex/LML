@@ -58,7 +58,6 @@ theorem volume_add_volume_le_volume_add {A B : Set ℝ} (hA : IsCompact A) (hB :
     rintro z ⟨⟨x, hx, rfl⟩, y, hy, hxy⟩
     have h1 : x ≤ a := ha hx
     have h2 : b ≤ y := hb hy
-    have hxy' : a + y = x + b := hxy
     exact mem_singleton_iff.2 (by linarith)
   have hmeas : MeasurableSet ((fun y => a + y) '' B) :=
     (hB.image (continuous_const_add a)).measurableSet

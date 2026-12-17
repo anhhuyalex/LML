@@ -122,7 +122,6 @@ theorem hopfield_gibbs_conv_gaussian_eq_withDensity (η : ι → E) {β : ℝ} (
   congr 1
   funext z
   set C : ℝ := (β * Fintype.card ι / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) with hC
-  have hC0 : 0 ≤ C := by positivity
   simp only [← ENNReal.ofReal_mul (Real.exp_pos _).le]
   rw [← ENNReal.ofReal_sum_of_nonneg (fun σ _ => by positivity)]
   congr 1
@@ -159,7 +158,6 @@ theorem integrable_exp_and_sum_exp_eq_integral (η : ι → E) {β : ℝ} (hβ :
       (β * Fintype.card ι / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) * 2 ^ Fintype.card ι *
         ∫ z, Real.exp (∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
           β * Fintype.card ι * ‖z‖ ^ 2 / 2) := by
-  have ha : 0 < β * Fintype.card ι := by positivity
   set ψ : E → ℝ := fun z => ∑ i, Real.log (Real.cosh (β * ⟪η i, z⟫ + h i)) -
     β * Fintype.card ι * ‖z‖ ^ 2 / 2 with hψ
   set K : ℝ := (β * Fintype.card ι / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
@@ -280,7 +278,6 @@ theorem hopfield_gibbs_map_conv_gaussian_eq_withDensity (η : ι → E) {β : �
     β * Fintype.card ι * ‖z‖ ^ 2 / 2) with hI
   set K : ℝ := (β * Fintype.card ι / (2 * Real.pi)) ^ ((finrank ℝ E : ℝ) / 2) *
     2 ^ Fintype.card ι with hK
-  have hK0 : 0 < K := by positivity
   have hI0 : 0 < I := by
     refine (integral_pos_iff_support_of_nonneg (fun z => (Real.exp_pos _).le)
       (integrable_exp_and_sum_exp_eq_integral η hβ hN h).1).2 ?_

@@ -91,7 +91,6 @@ theorem boundedC2_integral_gaussian_smoothing (hg : ContDiff ℝ 2 g) {B₀ B₁
   have hB₁ : 0 ≤ B₁ := (abs_nonneg _).trans (h1 0)
   have hB₂ : 0 ≤ B₂ := (abs_nonneg _).trans (h2 0)
   set K : ℝ := ‖ℓ‖ + ‖A‖ + ‖B‖ with hK
-  have hK0 : 0 ≤ K := by positivity
   have hγ1 : Integrable (fun x : ℝ => |x|) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal 1).integrable le_rfl).abs
   have hγ2 : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=

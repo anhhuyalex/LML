@@ -73,14 +73,14 @@ theorem abs_gObs_le {N : ℕ} {q : ℝ} (hq : |q| ≤ 1) (t : Fin 2 → Perceptr
     |gObs[N, t, q]| ≤ 4 := by
   have h1 : |(((t 0).2 : ℤ) : ℝ) * (((t 1).2 : ℤ) : ℝ) - q| ≤ 2 := by
     refine (abs_sub _ _).trans ?_
-    rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one]
+    rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one]
     linarith
   have h2 : |(∑ i : Fin N, (((t 0).1 i : ℤ) : ℝ) * (((t 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q| ≤
       2 := by
     refine (abs_sub _ _).trans ?_
     have := abs_inv_mul_dotProduct_le_one (c := (N : ℝ) + 1) (ι := Fin N) (by simp)
       (fun i => (((t 0).1 i : ℤ) : ℝ)) (fun i => (((t 1).1 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
+      (fun i => Int.abs_units_cast_le_one _) (fun i => Int.abs_units_cast_le_one _)
     simp only [dotProduct, ← div_eq_inv_mul] at this
     linarith
   rw [abs_mul]
@@ -123,7 +123,6 @@ theorem exists_overlap_variance_le_smartPath_of_le_two
       𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, 1,
           smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
             gaussianReal 0 1) r.toNNReal] ≤ Kc / ((N : ℝ) + 1) := by
-  have hD : 0 ≤ D := hu.D_nonneg
   refine ⟨2 + 512 * D ^ 2, by positivity, ?_⟩
   intro N M α q r hM hα0 hαM γ hγm hγ hr hq
   have hm : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
@@ -176,7 +175,6 @@ theorem exists_integral_interpAvg_overlap_sq_le_of_le_two
       𝔼ᵢ⟨((∑ i, ((((τ 0).1 i : ℤˣ) : ℤ) : ℝ) * ((((τ 1).1 i : ℤˣ) : ℤ) : ℝ)) / ((N : ℝ) + 1) -
           q) ^ 2⟩[N, M, ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s] ≤
         Kc / ((N : ℝ) + 1) := by
-  have hD : 0 ≤ D := hu.D_nonneg
   refine ⟨2 + 512 * D ^ 2, by positivity, ?_⟩
   intro N M α q r hM hαM γ hγm hγ hr hq s hs
   have hm : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]

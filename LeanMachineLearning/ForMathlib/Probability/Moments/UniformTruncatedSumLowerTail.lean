@@ -75,7 +75,6 @@ theorem measureReal_exists_ball_sum_min_sq_lt_le_exp [IsProbabilityMeasure P] {�
     rwa [show z - (a + z₀) = z - z₀ - a by abel]
   have hzr := hr z hz
   have hvr := hr _ hvB
-  have hr0 : 0 ≤ r := (norm_nonneg _).trans hzr
   refine ⟨a + z₀, hvA, ?_⟩
   set v := a + z₀ with hv
   -- the net has at most `(1 + ρ / ε) ^ dim E` points
@@ -106,17 +105,12 @@ theorem measureReal_exists_ball_sum_min_sq_lt_le_exp [IsProbabilityMeasure P] {�
         ≤ ∑ _i : ι, 2 * Real.sqrt d * q * (2 * ε) * (2 * r) := sum_le_sum fun i _ => by
           refine (abs_integral_min_sq_sub_sq_sub_le (hY i) (hq2 i) c z v).trans ?_
           have h2 : ‖z‖ + ‖v‖ ≤ 2 * r := by linarith
-          have hs0 : 0 ≤ 2 * Real.sqrt d * q := by positivity
           gcongr
       _ = _ := by rw [sum_const, card_univ, nsmul_eq_mul]; ring
   have hsum : ∑ i, X v i ω = ∑ i, min d ((⟪η i ω, v⟫ ^ 2 - c) ^ 2) := rfl
   rw [hsum]
   have hl := (abs_le.1 hVs').1
   have he := (abs_le.1 hVe).2
-  have hlt' : ∑ i, min d ((⟪η i ω, z⟫ ^ 2 - c) ^ 2) <
-      (∑ i, ∫ ω', min d ((⟪η i ω', z⟫ ^ 2 - c) ^ 2) ∂P) / 2 -
-        finrank ℝ E * Real.log (1 + ρ / ε) - t -
-        (8 * Real.sqrt d * ε * r * Λ + 4 * Real.sqrt d * ε * r * Fintype.card ι * q) := hlt
   have hEq : ∑ i, ∫ ω', X v i ω' ∂P = ∑ i, ∫ ω', min d ((⟪η i ω', v⟫ ^ 2 - c) ^ 2) ∂P := rfl
   simp only [hEq]
   linarith

@@ -335,8 +335,6 @@ theorem continuous_skVectorSegment_logPartition {d : ℕ} {Ω : Type*} [Measurab
         Real.sqrt (1 - max 0 (min 1 s)) * Z (.inr u) ω)) a) ∂μ) ∂P) := by
   have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
-  have hxs : ∀ a u v, |ξ a u * ξ a v| ≤ d := fun a u v =>
-    abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound a a u v
   set c : ℝ → ℝ := fun s => max 0 (min 1 s) with hc
   have hc0 : ∀ s, 0 ≤ c s := fun s => le_max_left _ _
   have hc1 : ∀ s, c s ≤ 1 := fun s => max_le zero_le_one (min_le_left _ _)
@@ -348,8 +346,6 @@ theorem continuous_skVectorSegment_logPartition {d : ℕ} {Ω : Type*} [Measurab
   set Eb : ℝ := b ^ 2 / 2 * ∑ w, ∑ w', d * |ρ w w' - q₀ w w'| with hEb
   set B : ℝ := Real.sqrt d + b ^ 2 / 2 * ∑ w, ∑ w', d * |q₁ w w' - q₀ w w'| with hB
   have hB0 : 0 ≤ B := by positivity
-  have hξm2 : ∀ u v, Measurable fun a => ξ a u * ξ a v := fun u v =>
-    (hξ u).mul (hξ v)
   have hD0m : Measurable D0 :=
     measurable_const.mul (measurable_double_sum_spin_mul ξ hξ (fun w w' => ρ w w' - q₀ w w'))
   have hD0b : ∀ a, |D0 a| ≤ Eb := fun a => by
@@ -812,11 +808,6 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
   rw [hasDerivAt_iff_isLittleO] at hG1 ⊢
   -- the second-order term
   set C0 : ℝ := β₁ ^ 2 * ((d : ℝ) * d * ((1 + κ₃) * L * L)) with hC0
-  have hC00 : 0 ≤ C0 := by
-    have : 0 ≤ 1 + κ₃ := by
-      have : 0 ≤ κ₃ := by simp only [hκ₃def]; positivity
-      linarith
-    positivity
   have hA : (fun b => (skVectorPressure μ ξ b (z b) - skVectorPressure μ ξ b (z β))) =O[nhds β]
       fun b => (b - β) ^ 2 := by
     refine Asymptotics.IsBigO.of_bound C0 ?_
@@ -835,8 +826,6 @@ theorem hasDerivAt_skVectorPressure_fixedPoint {d : ℕ} (μ : Measure α) [IsPr
       have h4 : 0 ≤ (d : ℝ) ^ 3 := by positivity
       nlinarith [mul_le_mul_of_nonneg_right hb2 h4]
     have h5 : (1 + 18 * b ^ 2 * (d : ℝ) ^ 3) ≤ 1 + κ₃ := by linarith
-    have hδsq : L * |b - β| * (L * |b - β|) = L * L * (b - β) ^ 2 := by
-      rw [← sq_abs (b - β)]; ring
     calc b ^ 2 * ((d : ℝ) * d * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * (L * |b - β|) * (L * |b - β|)))
         ≤ β₁ ^ 2 * ((d : ℝ) * d * ((1 + κ₃) * (L * |b - β|) * (L * |b - β|))) := by
           refine mul_le_mul hb2 (mul_le_mul_of_nonneg_left ?_ (by positivity)) (by positivity)

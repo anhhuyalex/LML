@@ -81,8 +81,6 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
   intro α _ T _ θ hθm Sθ hSm hθ ν _ hU η _ _ _ _ h610 h646 A₀ hA₀ hA₀' A hA0 hA n N k γ hγ hN
   obtain ⟨a₀⟩ : Nonempty α := nonempty_of_isProbabilityMeasure η
   have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => a₀)
-  have hint2 : Integrable (fun t => Sθ t * Real.exp (2 * Sθ t)) ν :=
-    integrable_mul_exp_mul_of_le hSm.aemeasurable (ae_of_all _ hS0) (by norm_num) hU
   have hE0 : 0 ≤ ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν :=
     integral_nonneg fun t => mul_nonneg (hS0 t) (Real.exp_pos _).le
   have hE2 : ∫ t, Sθ t * Real.exp (2 * Sθ t) ∂ν ≤ ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν :=
@@ -95,8 +93,6 @@ theorem exists_continuousSpinCost_le (q : ℕ) (hq : 1 ≤ q) (γ₀ : ℝ≥0) 
   · have h610' : 16 * (γ₀ : ℝ) * ((q : ℝ) + 1) * ∫ t, Sθ t * Real.exp (4 * Sθ t) ∂ν ≤ 1 := by
       simpa using h610
     push_cast
-    have hγ₀ : (0 : ℝ) ≤ γ₀ := γ₀.2
-    have hq1 : (0 : ℝ) ≤ (q : ℝ) + 1 := by positivity
     nlinarith [mul_le_mul_of_nonneg_left hE2 (by positivity : (0 : ℝ) ≤ 16 * γ₀ * ((q : ℝ) + 1))]
   · intro γ hγ N k hNk
     exact hK hθm hSm hθ ν hU η h610 h646 A₀ hA₀ hA₀' γ hγ N k hNk

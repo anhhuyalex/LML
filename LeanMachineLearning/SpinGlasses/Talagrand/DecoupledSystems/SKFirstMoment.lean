@@ -22,10 +22,10 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.SpinGlasses.Basic
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKDecoupled
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByParts
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FinPairs
 
 /-!
@@ -72,7 +72,7 @@ theorem sk_first_moment_term_sq (N : ℕ) (β : ℝ) (σ : Fin N → ℤˣ) (p :
   calc ((Real.sqrt N)⁻¹ * β * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) ^ 2 / 2
     _ = (((Real.sqrt N)⁻¹) ^ 2 * β ^ 2 * (((σ p.val.1 : ℤ) : ℝ) ^ 2) *
           (((σ p.val.2 : ℤ) : ℝ) ^ 2)) / 2 := by ring
-    _ = ((N : ℝ)⁻¹ * β ^ 2 * 1 * 1) / 2 := by rw [hsqrt, units_cast_sq, units_cast_sq]
+    _ = ((N : ℝ)⁻¹ * β ^ 2 * 1 * 1) / 2 := by rw [hsqrt, Int.units_cast_sq, Int.units_cast_sq]
     _ = β ^ 2 / (2 * (N : ℝ)) := by ring
 
 theorem sum_sk_first_moment_term_sq {N : ℕ} (hN : 0 < N) (β : ℝ) (σ : Fin N → ℤˣ) :
@@ -89,7 +89,7 @@ theorem sum_sk_first_moment_term_sq {N : ℕ} (hN : 0 < N) (β : ℝ) (σ : Fin 
 theorem sum_exp_h_mul_spin {N : ℕ} (h : ℝ) :
     ∑ σ : Fin N → ℤˣ, Real.exp (h * ∑ i, ((σ i : ℤ) : ℝ)) = (2 * Real.cosh h) ^ N := by
   simp_rw [mul_comm h, Finset.sum_mul]
-  rw [sum_exp_sum_units_mul_eq_prod fun _ => h, Finset.prod_const, Finset.card_fin]
+  rw [Real.sum_exp_sum_units_mul_eq_prod fun _ => h, Finset.prod_const, Finset.card_fin]
 
 /-- **Splitting the exponential of the SK energy:** `exp (t H(σ))` is the product of the
 deterministic field factor `exp (t h ∑ σᵢ)` and the exponential of a linear form in the Gaussian
@@ -361,7 +361,7 @@ theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : �
             _ = ∑ p : FinPairs N, |g p| := by
               refine Finset.sum_congr rfl fun p _ => ?_
               rw [abs_mul, abs_mul]
-              rw [abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one, mul_one])
+              rw [Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one])
   have heq_f (b : ℝ) (g : FinPairs N → ℝ) (σ : Fin N → ℤˣ) :
       b * u σ g + C σ = (Real.sqrt N)⁻¹ * b *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
@@ -412,7 +412,7 @@ theorem sum_sk_pair_coefficient_eq_overlap (N : ℕ) (σ τ : Fin N → ℤˣ) :
     rfl
   have hx_sq (i : Fin N) : x i ^ 2 = 1 := by
     dsimp [x]
-    rw [mul_pow, units_cast_sq, units_cast_sq]
+    rw [mul_pow, Int.units_cast_sq, Int.units_cast_sq]
     norm_num
   have hsquares : ∑ i, x i ^ 2 = N := by
     simp_rw [hx_sq]
@@ -469,7 +469,6 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
   set H : (Fin N → ℤˣ) → ℝ := fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)
   set R : (Fin N → ℤˣ) × (Fin N → ℤˣ) → ℝ := fun s =>
     (N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((s.2 i : ℤ) : ℝ))
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hxc : ∀ σ g, x σ g = c σ ⬝ᵥ g := fun σ g => sk_disorder_eq_dotProduct N σ g
   have hyc : ∀ σ g, y σ g = (β • c σ) ⬝ᵥ g := fun σ g => by
     rw [smul_dotProduct, smul_eq_mul, ← hxc]
@@ -505,7 +504,7 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
   -- evaluate the covariance difference
   have hself : ∀ σ : Fin N → ℤˣ, ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = N := by
     intro σ
-    simp [dotProduct, ← sq, units_cast_sq]
+    simp [dotProduct, ← sq, Int.units_cast_sq]
   have hdiff : ∀ s : (Fin N → ℤˣ) × (Fin N → ℤˣ),
       (N : ℝ)⁻¹ * (β * ((N : ℝ) / 2 * (((N : ℝ)⁻¹ * ((fun i => ((s.1 i : ℤ) : ℝ)) ⬝ᵥ
         fun i => ((s.1 i : ℤ) : ℝ))) ^ 2 - (N : ℝ)⁻¹)) - β * ((N : ℝ) / 2 *
@@ -530,7 +529,7 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
       have hR : |R s| ≤ 1 := by
         simpa [R, Fintype.card_fin] using abs_card_inv_mul_dotProduct_le_one (ι := Fin N)
           (fun i => ((s.1 i : ℤ) : ℝ)) (fun i => ((s.2 i : ℤ) : ℝ))
-          (fun i => abs_units_cast_le_one _) fun i => abs_units_cast_le_one _
+          (fun i => Int.abs_units_cast_le_one _) fun i => Int.abs_units_cast_le_one _
       rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _)]
       nlinarith [abs_nonneg (R s), sq_abs (R s)]
   rw [hibp, ← integral_const_mul]

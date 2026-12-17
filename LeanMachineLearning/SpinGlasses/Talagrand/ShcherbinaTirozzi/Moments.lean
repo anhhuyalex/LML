@@ -82,7 +82,6 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziGibbs_le_exp (κ₀ h�
     rcases Nat.eq_zero_or_pos N with hN | hN
     · rw [hN, Nat.cast_zero, mul_zero, div_zero]
       positivity
-    have hN' : (0 : ℝ) < N := by exact_mod_cast hN
     rw [div_le_div_iff₀ (by positivity) hκ₀]
     calc (M : ℝ) * κ₀ ≤ 10 * N * κ := mul_le_mul hMN hκ hκ₀.le (by positivity)
       _ = 10 * (κ * N) := by ring

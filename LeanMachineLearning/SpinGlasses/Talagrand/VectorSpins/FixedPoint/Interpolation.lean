@@ -235,7 +235,6 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
     exact isProbabilityMeasure_tilted (integrable_exp_skVectorFieldExponent μ ξ hξ hr hbound β _ _
       _)
   set n : ℝ := (Fintype.card R : ℝ) with hn
-  have hn0 : 0 ≤ n := Nat.cast_nonneg _
   have hE : Measurable fun p : Ω × α => en p.1 p.2 := by
     have : (fun p : Ω × α => en p.1 p.2) = fun p => 0 + ∑ k' : Fin d ⊕ Fin d,
         Sum.elim (fun _ => Real.sqrt t) (fun _ => Real.sqrt (1 - t)) k' * Z k' p.1 *
@@ -332,7 +331,6 @@ theorem abs_skVectorFieldAverage_interpolation_sub_le {d : ℕ} {Ω R : Type*} [
     |(∫ ω, skVectorFieldAverage μ ξ β ρ q F (fun x => Z (Sum.inl x) ω) ∂P) -
       ∫ ω, skVectorFieldAverage μ ξ β ρ' q' F (fun x => Z (Sum.inr x) ω) ∂P| ≤
       2 * ((Fintype.card R : ℝ) + 1) ^ 2 * β ^ 2 * M * (d : ℝ) * ε := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hxs : ∀ a u v, |ξ a u * ξ a v| ≤ d := fun a u v =>
     abs_spin_mul_le ξ (Nat.cast_nonneg d) hbound a a u v

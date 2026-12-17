@@ -32,7 +32,6 @@ theorem sum_exp_sq_add_exponent_eq (β h : ℝ) {N j : ℕ} (hN : 0 < N) :
         N * Real.binEntropy (j / N) =
       N * (β * ((2 * (j : ℝ) - N) / N) ^ 2 / 2 + h * ((2 * (j : ℝ) - N) / N) +
         Real.binEntropy ((1 + (2 * (j : ℝ) - N) / N) / 2)) := by
-  have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have h1 : (1 + (2 * (j : ℝ) - N) / N) / 2 = j / N := by field_simp; ring
   rw [h1]
   field_simp
@@ -42,7 +41,6 @@ theorem two_mul_sub_div_mem_Icc {N j : ℕ} (hN : 0 < N) (hj : j ≤ N) :
     (2 * (j : ℝ) - N) / N ∈ Icc (-1 : ℝ) 1 := by
   have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hjr : (j : ℝ) ≤ N := by exact_mod_cast hj
-  have hj0 : (0 : ℝ) ≤ j := Nat.cast_nonneg j
   exact ⟨by rw [le_div_iff₀ hNr]; linarith, by rw [div_le_one hNr]; linarith⟩
 
 /-- Every point of `[-1, 1]` is a limit of the grid points `(2 j - N) / N`, `j ≤ N`. -/

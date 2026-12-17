@@ -212,7 +212,6 @@ theorem abs_mul_sum_integral_replicaPairAverage_sub_le_of_perm {μ : Measure α}
     rw [Finset.card_insert_of_notMem (by simp [h₀₁, h₀₂]), Finset.card_pair h₁₂,
       Fintype.card_fin] at h3
     exact_mod_cast h3
-  have hM0 : (0 : ℝ) ≤ M := Nat.cast_nonneg M
   have hsplit : c * X - (M * c) ^ 3 * T0 =
       c * (X - c ^ 2 * ((M : ℝ) * (M - 1) * (M - 2)) * T0) -
         c ^ 3 * (3 * (M : ℝ) ^ 2 - 2 * M) * T0 := by ring

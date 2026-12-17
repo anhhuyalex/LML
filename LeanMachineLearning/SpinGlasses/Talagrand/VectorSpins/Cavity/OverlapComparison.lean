@@ -187,7 +187,6 @@ theorem skVectorCavityAverage_one_le_zero_add_deriv {d N : ℕ} {Ω : Type*} [Me
   obtain ⟨c, hc, hcd⟩ := exists_deriv_eq_slope φ zero_lt_one hcont.continuousOn hdiffOn
   rw [hold F hF 1, hold F hF 0]
   have h1 : φ 1 ≤ φ 0 + |deriv φ c| := by
-    have e : φ 1 - φ 0 = deriv φ c := by rw [hcd]; ring
     linarith [le_abs_self (deriv φ c)]
   refine h1.trans ?_
   have h378 := abs_deriv_skVectorCavityAverage_le_sqrt μ ξ hξ hbound β ρ q hq hq2 hρ2 F hF hMF hFb

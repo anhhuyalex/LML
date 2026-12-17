@@ -198,7 +198,6 @@ theorem continuous_continuousSpinField_coords (hθm : ∀ s, Measurable (θ s))
       fieldAt[η, θ, q, r, t, fun i => (X i : Lp ℝ 1 η)] := by
   have : Nonempty α := nonempty_of_isProbabilityMeasure η
   obtain ⟨x₀⟩ := this
-  have hS0 : ∀ s, 0 ≤ Sθ s := fun s => (abs_nonneg _).trans (hθ s fun _ => x₀)
   refine continuous_iff_continuousAt.2 fun X₀ => ?_
   have hbound : Continuous fun X : ℕ × ℕ →
       𝒟[η] =>

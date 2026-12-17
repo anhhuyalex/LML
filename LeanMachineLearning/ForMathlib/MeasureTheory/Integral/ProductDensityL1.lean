@@ -42,11 +42,6 @@ theorem integral_abs_prod_sub_prod_le {a b : ∀ i, E i → ℝ} (ha0 : ∀ i x,
         (∏ m ∈ univ.filter (j < ·), ∫ y, a m y ∂μ m) * ∫ y, |a j y - b j y| ∂μ j := by
   let g : ι → (∀ m, E m → ℝ) := fun j m => if m < j then b m else if m = j then
     fun y => |a m y - b m y| else a m
-  have hg0 : ∀ j m y, 0 ≤ g j m y := fun j m y => by
-    simp only [g]; split_ifs
-    · exact hb0 _ _
-    · exact abs_nonneg _
-    · exact ha0 _ _
   have hgi : ∀ j m, Integrable (g j m) (μ m) := fun j m => by
     simp only [g]; split_ifs with h1 h2
     · exact hb m

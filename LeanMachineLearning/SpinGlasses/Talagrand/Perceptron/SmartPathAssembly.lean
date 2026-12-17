@@ -71,17 +71,15 @@ end Joint
 
 /-- Linearity of the quenched-coupling term over the constraints. -/
 theorem replicaDiff_smartPathFieldEnergyDerivA {N M : ℕ}
-    {μ : Measure (SmartPathState N M)} [IsFiniteMeasure μ] [NeZero μ]
-    {R : Type*} [Fintype R] {t : ℝ} {V : (Fin M → ℝ) → ℝ} (hV : Measurable V) {B : ℝ}
-    (hB : ∀ S, V S ≤ B) {V' : Fin M → (Fin M → ℝ) → ℝ} (hV'm : ∀ k, Measurable (V' k))
+    {μ : Measure (SmartPathState N M)}
+    {R : Type*} [Fintype R] {t : ℝ} {V : (Fin M → ℝ) → ℝ}
+    {V' : Fin M → (Fin M → ℝ) → ℝ} (hV'm : ∀ k, Measurable (V' k))
     {D : ℝ} (hD : ∀ k S, |V' k S| ≤ D) (ω : SmartPathDisorder N M)
     (F : (R → SmartPathState N M) → ℝ) (hF : Measurable F) {C : ℝ} (hFb : ∀ σ, |F σ| ≤ C) :
     replicaDiff (μ.tilted (smartPathFieldEnergy V t ω)) F (smartPathFieldEnergyDerivA V' t ω) =
       ∑ k : Fin M, ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k / Real.sqrt t)) *
         replicaDiff (μ.tilted (smartPathFieldEnergy V t ω)) F
           (fun x => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x)) := by
-  have hν : IsProbabilityMeasure (μ.tilted (smartPathFieldEnergy V t ω)) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hV hB ω t
   have hε : Measurable fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) := by fun_prop
   have hint (k : Fin M) : Integrable (fun x : SmartPathState N M =>
       ((1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k / Real.sqrt t)) *
@@ -92,7 +90,7 @@ theorem replicaDiff_smartPathFieldEnergyDerivA {N M : ℕ}
       (M := |(1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k / Real.sqrt t)| * D) fun x => ?_
     rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-    rw [abs_mul, abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
     exact hD _ _
   rw [smartPathFieldEnergyDerivA_eq_sum V' t ω, replicaDiff_finset_sum _ _
     hF.aestronglyMeasurable hFb Finset.univ _ (fun k _ => hint k)]
@@ -171,7 +169,7 @@ theorem integrable_coupling_mul_replicaDiff {N M : ℕ}
   have hg := measurable_lastSpin_mul_partial (N := N) (hV'm k) t
   have hhb (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
       |((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x)| ≤ D := by
-    rw [abs_mul, abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
     exact hD _ _
   have hGm : Measurable fun ω => replicaDiff
       (μ.tilted (smartPathFieldEnergy V t ω)) F
@@ -292,7 +290,7 @@ theorem integrable_replicaDiff_smartPathFieldEnergy_derivY {N M : ℕ}
   have hεj : Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
       ((p.2.1.2 : ℤ) : ℝ) := by fun_prop
   have hεb (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-      |((x.1.2 : ℤ) : ℝ)| ≤ 1 := (abs_units_cast_eq_one _).le
+      |((x.1.2 : ℤ) : ℝ)| ≤ 1 := (Int.abs_units_cast_eq_one _).le
   have hGm : Measurable fun ω => replicaDiff
       (μ.tilted (smartPathFieldEnergy V t ω)) F (fun x => ((x.1.2 : ℤ) : ℝ)) :=
     measurable_replicaDiff_tilted (E := fun ω x => smartPathFieldEnergy V t ω x) hE
@@ -322,7 +320,7 @@ theorem integrable_replicaDiff_smartPathFieldEnergyDerivA {N M : ℕ}
       ∑ k : Fin M, ((1 / (2 * Real.sqrt (N + 1 : ℕ))) / Real.sqrt t) *
         (ω.1.2 k * replicaDiff (μ.tilted (smartPathFieldEnergy V t ω)) F
           (fun x => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x))) := by
-    rw [replicaDiff_smartPathFieldEnergyDerivA hV hB hV'm hD ω F hF hFb]
+    rw [replicaDiff_smartPathFieldEnergyDerivA hV'm hD ω F hF hFb]
     exact Finset.sum_congr rfl fun k _ => by ring
   simp_rw [hpt]
   exact integrable_finsetSum _ fun k _ =>
@@ -349,7 +347,7 @@ theorem integral_replicaDiff_smartPathFieldEnergyDerivA_disorder {N M : ℕ}
       ∑ k : Fin M, ((1 / (2 * Real.sqrt (N + 1 : ℕ))) / Real.sqrt t) *
         (ω.1.2 k * replicaDiff (μ.tilted (smartPathFieldEnergy V t ω)) F
           (fun x => ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x))) := by
-    rw [replicaDiff_smartPathFieldEnergyDerivA hu.measurable hu.le hu.measurable_partial
+    rw [replicaDiff_smartPathFieldEnergyDerivA hu.measurable_partial
       hu.abs_partial_le ω F hF hFb]
     exact Finset.sum_congr rfl fun k _ => by ring
   simp_rw [hpt]

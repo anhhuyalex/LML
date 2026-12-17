@@ -70,7 +70,6 @@ theorem sign_error_integrand_le {β t CΦ CΘ n Φv Θv W aj V c₂ c₃ g D : �
     rw [mul_pow, show √t ^ 3 = √t ^ 2 * √t by ring, Real.sq_sqrt ht]
   have hl2' : (|β| * √t) ^ 2 = |β| ^ 2 * t := by rw [mul_pow, Real.sq_sqrt ht]
   set lam := |β| * √t with hlam'
-  have hl0 : 0 ≤ lam := by positivity
   have hG : 0 ≤ |g| := abs_nonneg g
   -- the observable factor
   have h1 : |(β * Φv * W + Θv * aj) + β * Θv * W * g| ≤
@@ -108,7 +107,6 @@ theorem sign_error_integrand_le {β t CΦ CΘ n Φv Θv W aj V c₂ c₃ g D : �
       rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_of_nonneg hst]; gcongr
     have := mul_le_mul ha hb (by positivity) (by positivity)
     nlinarith
-  have hK : 0 ≤ (|β| * CΦ * n + CΘ + |β| * CΘ * n) := by positivity
   calc _ ≤ (|β| * CΦ * n + CΘ + |β| * CΘ * n) * D * (1 + |g|) *
         (lam ^ 3 * D ^ 3 * (n ^ 3 + 3 * n ^ 2 + 8 * n)) +
         3 * |β| * CΘ * (n * D) * (√t * D) * (lam ^ 2 * D ^ 2 * (n ^ 2 + n)) :=
@@ -155,7 +153,7 @@ theorem hopfieldCavitySignError_le [DecidableEq κ] {R : Type*} [Fintype R] (A :
   have hI0 : 0 ≤ ∫ y, |u k y.1| ^ 4 ∂P := integral_nonneg fun _ => by positivity
   set ℓ : ℝ := (∫ y, |u k y.1| ^ 4 ∂P) ^ (4⁻¹ : ℝ) with hℓ
   have hℓ0 : 0 ≤ ℓ := Real.rpow_nonneg hI0 _
-  have hunit : ∀ y : α × ℤˣ, |((y.2 : ℤ) : ℝ)| = 1 := fun y => abs_units_cast_eq_one _
+  have hunit : ∀ y : α × ℤˣ, |((y.2 : ℤ) : ℝ)| = 1 := fun y => Int.abs_units_cast_eq_one _
   have hU : ∀ y, |U y| = L * |u k y.1| := fun y => by
     simp only [U, abs_mul, hunit, one_mul, hL, abs_of_nonneg (Real.sqrt_nonneg t)]
   have hUi : ∀ p : ℕ, ∫ y, |U y| ^ p ∂P = L ^ p * ∫ y, |u k y.1| ^ p ∂P := fun p => by
@@ -181,7 +179,6 @@ theorem hopfieldCavitySignError_le [DecidableEq κ] {R : Type*} [Fintype R] (A :
     3 * |β| ^ 3 * CΘ * (n ^ 3 + n ^ 2) with hK₀
   have hCΦ : 0 ≤ CΦ := (abs_nonneg _).trans (hΦ (Classical.arbitrary _))
   have hCΘ : 0 ≤ CΘ := (abs_nonneg _).trans (hΘ (Classical.arbitrary _))
-  have hK₀0 : 0 ≤ K₀ := by positivity
   have hpt : ∀ τ : Option R → α × ℤˣ,
       |(β * Φ (fun r => τ (some r)) * W τ + Θ (fun r => τ (some r)) * u k (τ (some j)).1) +
         β * Θ (fun r => τ (some r)) * W τ * g (τ (some j))| * (|V τ| ^ 3 +
@@ -298,7 +295,6 @@ theorem hopfieldCavitySignError_le_integral_pi_option [DecidableEq κ] {R : Type
   set η : κ → ℝ := fun k' => ((e k' : ℤ) : ℝ) with hη
   have hCΦ : 0 ≤ CΦ := (abs_nonneg _).trans (hΦ (Classical.arbitrary _))
   have hCΘ : 0 ≤ CΘ := (abs_nonneg _).trans (hΘ (Classical.arbitrary _))
-  have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg _
   have ht0 : 0 ≤ t := ht.1
   refine (hopfieldCavitySignError_le A u w s β h μ a ht.1 η z hΦ hΘ j k x).trans ?_
   set Px := hopfieldCavityPath A u w s β h μ a t (Function.update η k x) z with hPx
@@ -310,7 +306,7 @@ theorem hopfieldCavitySignError_le_integral_pi_option [DecidableEq κ] {R : Type
   rw [← hconv, mul_assoc _ (3 * Real.exp _)]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hηk : |x - η k| ≤ 2 := by
-    have : |η k| = 1 := abs_units_cast_eq_one _
+    have : |η k| = 1 := Int.abs_units_cast_eq_one _
     calc |x - η k| ≤ |x| + |η k| := abs_sub _ _
       _ ≤ 1 + 1 := add_le_add (abs_le.2 ⟨hx.1, hx.2⟩) this.le
       _ = 2 := by norm_num
@@ -345,7 +341,7 @@ theorem hopfieldCavitySignError_le_integral_pi_option [DecidableEq κ] {R : Type
       (β * (√t * ∑ k' ∈ s, Function.update η k x k' * u k' y.1 + √(1 - t) * a * z +
         t * w y.1 + (1 - t) * μ) + h))
     Integrable.of_finite (measurable_of_finite _) (C := 2 * |β|) (fun y => by
-      have hunit : |((y.2 : ℤ) : ℝ)| = 1 := abs_units_cast_eq_one _
+      have hunit : |((y.2 : ℤ) : ℝ)| = 1 := Int.abs_units_cast_eq_one _
       have e1 : (A y.1 + ((y.2 : ℤ) : ℝ) * (β * (√t * ∑ k' ∈ s, Function.update η k x k' *
           u k' y.1 + √(1 - t) * a * z + t * w y.1 + (1 - t) * μ) + h)) -
           (A y.1 + ((y.2 : ℤ) : ℝ) * (β * (√t * ∑ k' ∈ s, η k' * u k' y.1 + √(1 - t) * a * z +
@@ -454,7 +450,6 @@ theorem integral_integral_integral_pi_one_add_abs_mul_le_gibbs [Fintype κ]
     rw [mul_pow, Real.sq_sqrt (by linarith [ht.2])]
     have h1 : t * ∑ k ∈ s, u k y ^ 2 ≤ T := by
       have := hT y
-      have h0 : 0 ≤ ∑ k ∈ s, u k y ^ 2 := Finset.sum_nonneg fun _ _ => sq_nonneg _
       nlinarith [ht.1, ht.2]
     have h2 : (1 - t) * a ^ 2 ≤ a ^ 2 := by nlinarith [ht.1, sq_nonneg a]
     linarith

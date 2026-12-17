@@ -54,11 +54,10 @@ theorem integral_gibbs_variance_magnetization_le {N : ℕ} (hN : N ≠ 0) {β : 
   have hK : ∀ σ, |b σ| ≤ β * N := fun σ => by
     simp only [b, hS, abs_mul, abs_of_pos hβ]
     refine mul_le_mul_of_nonneg_left ?_ hβ.le
-    simpa using abs_sum_units_cast_le σ
+    simpa using Int.abs_sum_units_cast_le σ
   have key := integral_gibbs_variance_le d b hK B₁ B₂
   have hZ : ∀ B : ℝ, 0 < ∑ σ : Fin N → ℤˣ, Real.exp (d σ + B * b σ) := fun B =>
     Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-  have hbN : β * N ≠ 0 := (mul_pos hβ hN').ne'
   have hpt : ∀ B : ℝ, ((∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * S σ ^ 2 +
           ∑ i, β * ((σ i : ℤ) : ℝ) * (h i + B)) * (S σ / N) ^ 2) /
         ∑ σ : Fin N → ℤˣ, Real.exp (β / (2 * N) * S σ ^ 2 +

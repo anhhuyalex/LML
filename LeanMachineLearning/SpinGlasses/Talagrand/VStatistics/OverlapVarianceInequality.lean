@@ -98,7 +98,6 @@ private theorem abs_integral_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabili
   rw [abs_mul, abs_mul, abs_of_nonneg hβ]
   have t1 : |α - β| * |A| ≤ ε * D := mul_le_mul_of_nonneg_left h1 hε0
   have t2 : β * |A - A'| ≤ β * (D * (8 * (ε * D))) := mul_le_mul_of_nonneg_left hAA hβ
-  have t3 : β * (D * (8 * (ε * D))) = 8 * (ε * D) * (β * D) := by ring
   nlinarith [mul_nonneg hε0 hD, mul_nonneg (mul_nonneg hε0 hD) (sub_nonneg.2 hβD)]
 
 /-- **Stability of `α r*` in `α` (from (5.47) and (5.68)), for general laws.**  Let `γ` be a
@@ -274,7 +273,6 @@ theorem overlap_sq_le_linear_sqrt_of_cavity_bounds {x S g₁ m a D L Kc Cρ : �
   have hKr : Kc / √m = Kc * ι := by rw [← hr, hι]; ring
   have hb0 : 0 ≤ a ^ 2 * D := by positivity
   have hb2 : a ^ 2 * D ≤ 2 := by
-    have h0 : 0 ≤ a * D := mul_nonneg ha hD
     nlinarith
   obtain ⟨b, hb⟩ : ∃ b, b = a ^ 2 * D := ⟨_, rfl⟩
   rw [← hb] at hb0 hb2
@@ -296,14 +294,8 @@ theorem overlap_sq_le_linear_sqrt_of_cavity_bounds {x S g₁ m a D L Kc Cρ : �
         (L * b * s + Kc * ι + L * (Cρ * ι ^ 2)) * S := by ring
     rw [this]
     exact mul_le_mul_of_nonneg_left h₁₀ hP
-  have key : (2 + 2 * Kc + 2 * L * Cρ) * ι ^ 2 + (4 * L + 2 * Kc + 2 * L * Cρ) * ι * s +
-      2 * L * b * s ^ 2 - (2 * ι ^ 2 + (L * b * s + Kc * ι + L * (Cρ * ι ^ 2)) *
-        (2 * (s + ι ^ 2))) =
-      2 * Kc * ι ^ 2 * (1 - ι) + 2 * L * Cρ * ι ^ 2 * (1 - ι ^ 2) +
-        2 * L * ι * s * (2 - b * ι) + 2 * L * Cρ * ι * s * (1 - ι) := by ring
   have hnn : 0 ≤ 2 * Kc * ι ^ 2 * (1 - ι) + 2 * L * Cρ * ι ^ 2 * (1 - ι ^ 2) +
         2 * L * ι * s * (2 - b * ι) + 2 * L * Cρ * ι * s * (1 - ι) := by
-    have h1' : 0 ≤ 1 - ι := sub_nonneg.2 hι1
     have h2' : 0 ≤ 1 - ι ^ 2 := sub_nonneg.2 (pow_le_one₀ hι0.le hι1)
     have h3' : 0 ≤ 2 - b * ι := by nlinarith
     positivity

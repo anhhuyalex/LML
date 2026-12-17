@@ -5,10 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.InterpolatingHamiltonian
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricVariational
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.OverlapConcentration
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedRotationBound
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
@@ -101,9 +102,6 @@ theorem perceptron_pressure_succ_sub_eq
       Measurable fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
         pEnergy p τ + u (H p.2 τ) :=
     (hE_m τ).add ((hu.comp (hH_m τ)).comp measurable_snd)
-  have hZM_m : Measurable fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
-      Real.log (Z_M p.1) := by
-    simpa only [one_mul] using measurable_log_sum_exp hE_m 1
   have hFM1_m : Measurable fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ) =>
       Real.log (∑ τ, Real.exp (pEnergy p τ + u (H p.2 τ))) := by
     simpa only [one_mul] using measurable_log_sum_exp hE1_m 1
@@ -254,7 +252,7 @@ private theorem hasDerivAt_secondProof_logPartition
         rw [abs_mul, abs_of_pos (by positivity : 0 < (Real.sqrt (N + 1 : ℕ))⁻¹)]
         exact mul_le_mul_of_nonneg_left
           ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-            rw [abs_mul, abs_units_cast_eq_one, mul_one])) (by positivity)
+            rw [abs_mul, Int.abs_units_cast_eq_one, mul_one])) (by positivity)
       have hs2 : |Real.sqrt q * ω.2 + Real.sqrt (1 - q) * x.2| ≤
           Real.sqrt q * |ω.2| + Real.sqrt (1 - q) * |x.2| := by
         refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
@@ -288,7 +286,7 @@ private theorem hasDerivAt_secondProof_logPartition
           rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity)]
           exact mul_le_mul_of_nonneg_left
             ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-              rw [abs_mul, abs_units_cast_eq_one, mul_one])) (by positivity))
+              rw [abs_mul, Int.abs_units_cast_eq_one, mul_one])) (by positivity))
     have hC_i : Integrable (fun x : (Fin (N + 1) → ℤˣ) × ℝ =>
         Real.sqrt q * ω.2 + Real.sqrt (1 - q) * x.2) ((μ_M ω.1.1).prod γ) :=
       (integrable_const _).add (IsGaussian.integrable_id.comp_snd _ |>.const_mul _)
@@ -446,10 +444,6 @@ private theorem hasDerivAt_secondProof_logPartition
       funext ω
       have hV_ω : V_a (e_ass ω) = fun x => u (S_v v ω x) := by
         funext x; dsimp only [V_a]; rw [MeasurableEquiv.symm_apply_apply]
-      have hprob_ω : IsProbabilityMeasure
-          (((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v ω x))) :=
-        isProbabilityMeasure_tilted_of_ae_le (hu.measurable.comp (hSv_m v ω)).aemeasurable
-          (ae_of_all _ fun _ => hu.le _)
       have he_fst : (e_ass ω).1 = ω.1.1 := rfl
       rw [he_fst, hV_ω]
       symm
@@ -581,12 +575,9 @@ private lemma measurable_and_integrable_secondProof_stein_split
         ((Fin (N + 1) → ℤˣ) × (Unit → ℝ)) => V_sp q_p.1 q_p.2 := by
     have hd1 : Measurable fun q_p :
         ((Fin M → Fin (N + 1) → ℝ) × ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
-          ((Fin (N + 1) → ℤˣ) × (Unit → ℝ)) => α_sh q_p.2.1 ⬝ᵥ q_p.1.2 := by
-      simp only [dotProduct]
-      refine Finset.measurable_sum _ fun idx _ => ?_
-      exact ((measurable_of_finite fun τ => α_sh τ idx).comp
-        (measurable_fst.comp measurable_snd)).mul
-        ((measurable_pi_apply idx).comp (measurable_snd.comp measurable_fst))
+          ((Fin (N + 1) → ℤˣ) × (Unit → ℝ)) => α_sh q_p.2.1 ⬝ᵥ q_p.1.2 :=
+      ((measurable_of_finite α_sh).comp (measurable_fst.comp measurable_snd)).dotProduct
+        (measurable_snd.comp measurable_fst)
     have hd2 : Measurable fun q_p :
         ((Fin M → Fin (N + 1) → ℝ) × ((Fin (N + 1) ⊕ Unit) → ℝ)) ×
           ((Fin (N + 1) → ℤˣ) × (Unit → ℝ)) => α_aux q_p.2.1 ⬝ᵥ q_p.2.2 := by
@@ -798,8 +789,6 @@ private theorem integral_secondProof_stein
       (((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v ω x))).map e_st =
       ((μ_M (split_ext ω).1).prod γ_aux).tilted
         (fun y => u (α_sh y.1 ⬝ᵥ (split_ext ω).2 + α_aux y.1 ⬝ᵥ y.2)) := by
-    have hVm : Measurable fun x : (Fin (N + 1) → ℤˣ) × ℝ => u (S_v v ω x) :=
-      hu.measurable.comp (hSv_m v ω)
     rw [map_tilted_measurableEquiv e_st (hmp_st ω.1.1)]
     congr 1; funext y
     obtain ⟨x, rfl⟩ := e_st.surjective y
@@ -858,9 +847,6 @@ private theorem integral_secondProof_stein
             deriv u (S_v v ω (σ 0)) * deriv u (S_v v ω (σ 1))
           ∂(Measure.pi fun _ : Fin 2 => ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v ω x))) := by
     let ν_ω := ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v ω x))
-    have hprob_ω : IsProbabilityMeasure ν_ω :=
-      isProbabilityMeasure_tilted_of_ae_le (hu.measurable.comp (hSv_m v ω)).aemeasurable
-        (ae_of_all _ fun _ => hu.le _)
     let G₂ (σ : Fin 2 → (Fin (N + 1) → ℤˣ) × ℝ) : ℝ :=
       ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
         deriv u (S_v v ω (σ 0)) * deriv u (S_v v ω (σ 1))
@@ -994,7 +980,7 @@ private lemma secondProof_rotation_dotProducts {N : ℕ} {q : ℝ} (hq : q ∈ I
           (Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ) *
             ((Real.sqrt (N + 1 : ℕ))⁻¹ * ((τ i : ℤ) : ℝ)) =
           ((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2 := by
-        have hsq : (((τ i : ℤ) : ℝ)) ^ 2 = 1 := units_cast_sq _
+        have hsq : (((τ i : ℤ) : ℝ)) ^ 2 = 1 := Int.units_cast_sq _
         linear_combination (((Real.sqrt (N + 1 : ℕ))⁻¹) ^ 2) * hsq
       simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       push_cast; ring
@@ -1210,9 +1196,6 @@ private lemma integral_secondProof_deriv_eq_angle
           ∂(Measure.pi fun _ : Fin 2 => ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_cs ω x))) := by
     rw [hI_ang]
     let ν_ω := ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_cs ω x))
-    have hprob_ω : IsProbabilityMeasure ν_ω :=
-      isProbabilityMeasure_tilted_of_ae_le (hu.comp (hScs_m ω)).aemeasurable
-        (ae_of_all _ fun _ => hB_le _)
     let F_ang (σ : Fin 2 → T) : ℝ :=
       ((((N : ℝ) + 1)⁻¹ * ∑ i, (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)) - q) *
         ∏ r : Fin 2, deriv u (S_ang (split_ext ω).2 (σ r))
@@ -1313,9 +1296,6 @@ private lemma exists_hasDerivAt_secondProof_angle_abs_le
   have hV_slice (s : ℝ) (w : W) : Measurable fun y : T => u (S_ang s w y) :=
     hu.measurable.comp (measurable_secondProof_angle_field_slice (N := N) q s w)
   let ν (p : Ω₀ × W) : Measure T := ((μ_M p.1).prod γ_aux).tilted fun y => u (S_ang s₀ p.2 y)
-  have hν_prob (p : Ω₀ × W) : IsProbabilityMeasure (ν p) :=
-    isProbabilityMeasure_tilted_of_ae_le (hV_slice s₀ p.2).aemeasurable
-      (ae_of_all _ fun _ => hB_le _)
   have hmν {ι : Type} [Fintype ι] {G : Ω₀ × W → (ι → T) → ℝ}
       (hG : Measurable fun p : (Ω₀ × W) × (ι → T) => G p.1 p.2) :
       Measurable fun p => ∫ a, G p a ∂(Measure.pi fun _ : ι => ν p) := by
@@ -1812,8 +1792,6 @@ lemma secondProof_continuity_and_endpoints
   have hB_le : ∀ x, u x ≤ B := fun x => le_of_abs_le (hB x)
   have hγ_prob : IsProbabilityMeasure γ := by dsimp only [γ]; infer_instance
   have hPM_prob : IsProbabilityMeasure P_M := by dsimp only [P_M, γ]; infer_instance
-  have hPext_prob : IsProbabilityMeasure P_ext := by
-    dsimp only [P_ext, P_M, γ_row, γ]; infer_instance
   have hμM_prob (g₀ : Fin M → Fin (N + 1) → ℝ) : IsProbabilityMeasure (μ_M g₀) :=
     isProbabilityMeasure_tilted Integrable.of_finite
   have hSv_m (v : ℝ) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ) :
@@ -1823,8 +1801,6 @@ lemma secondProof_continuity_and_endpoints
       ).const_mul _).add ((measurable_const.add (measurable_snd.const_mul _)).const_mul _)
   let E_M (g₀ : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
     ∑ k : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g₀ k i * ((τ i : ℤ) : ℝ))
-  have hEM_m : Measurable fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℤˣ) =>
-      E_M p.1 p.2 := measurable_perceptronEnergy_joint hu.measurable
   -- Helper: continuity in `v` of `∫ ξ, h (S_v v ω (τ, ξ)) ∂γ` for bounded continuous `h`.
   have hint_ξ_cont {h : ℝ → ℝ} (hh : Continuous h) {M_h : ℝ} (hh_bd : ∀ x, |h x| ≤ M_h)
       (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ)) × ℝ) (τ : Fin (N + 1) → ℤˣ) :
@@ -1933,9 +1909,6 @@ lemma secondProof_continuity_and_endpoints
         (∑ τ : Fin (N + 1) → ℤˣ,
           Real.exp (E_M ω.1.1 τ) * ∫ ξ, Real.exp (u (S_v v ω (τ, ξ))) ∂γ) ^ 2) := by
     let ν₁ := ((μ_M ω.1.1).prod γ).tilted (fun x => u (S_v v ω x))
-    have hν₁_prob : IsProbabilityMeasure ν₁ :=
-      isProbabilityMeasure_tilted_of_ae_le (hu.measurable.comp (hSv_m v ω)).aemeasurable
-        (ae_of_all _ fun _ => hB_le _)
     -- Let's rewrite `Measure.pi (fun _ : Fin 2 => ν₁)` via `measurePreserving_piFinTwo`!
     let G₂ (p : ((Fin (N + 1) → ℤˣ) × ℝ) × ((Fin (N + 1) → ℤˣ) × ℝ)) : ℝ :=
       ((((N : ℝ) + 1)⁻¹ * ∑ i, ((p.1.1 i : ℤ) : ℝ) * ((p.2.1 i : ℤ) : ℝ)) - q) *
@@ -2045,8 +2018,6 @@ lemma secondProof_continuity_and_endpoints
       integral_congr_ae (ae_of_all _ fun _ => mul_comm _ _)
     rw [houter, h1_tilted C_y]
     dsimp only [C_y]
-    have hB_pos : 0 < ∑ τ, Real.exp (E_M ω.1.1 τ) * ∫ ξ, Real.exp (u (S_v v ω (τ, ξ))) ∂γ :=
-      Finset.sum_pos (fun τ _ => mul_pos (Real.exp_pos _) (hexp_pos v ω τ)) Finset.univ_nonempty
     simp_rw [div_mul_eq_mul_div, ← Finset.sum_div, div_div, ← sq]
     congr 1
     refine Finset.sum_congr rfl fun τ₀ _ => ?_
@@ -2461,10 +2432,6 @@ theorem abs_perceptron_pressure_succ_sub_le_of_centered_overlap (D : ℝ) :
   let Δ : ℝ := p_M1 - p_M -
     ((N : ℝ) + 1)⁻¹ * (∫ z : ℝ, Real.log (∫ ξ : ℝ,
       Real.exp (u (Real.sqrt q * z + Real.sqrt (1 - q) * ξ)) ∂γ) ∂γ)
-  have hL_pos : (0 : ℝ) < (N : ℝ) + 1 := by positivity
-  have hKbias0 : 0 ≤ K_bias := by
-    have h0 : 0 ≤ K_bias / ((N : ℝ) + 1) := (abs_nonneg B_ov).trans hbias
-    exact ((div_nonneg_iff.1 h0).resolve_right (fun h => by linarith [h.2])).1
   have h_tri : |Δ| ≤ |Δ + (perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov| +
       |(perceptronRhat u q / (2 * ((N : ℝ) + 1))) * B_ov| := by
     simpa only [add_sub_cancel_right] using

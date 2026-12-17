@@ -34,10 +34,9 @@ variable {A B : Type*} [MeasurableSpace A] [MeasurableSpace B]
 /-- **Invariance of the transport cost under a cost-preserving measurable embedding.** -/
 theorem transportCost_map_embedding {c : A → A → ℝ≥0∞} {cB : B → B → ℝ≥0∞} {e : A → B}
     (he : MeasurableEmbedding e) (hc : ∀ x y, cB (e x) (e y) = c x y)
-    (hcm : Measurable (Function.uncurry cB)) (μ ν : Measure A) :
+    (μ ν : Measure A) :
     transportCost cB (μ.map e) (ν.map e) = transportCost c μ ν := by
   have hee : MeasurableEmbedding (Prod.map e e) := he.prodMap he
-  have hcB : Measurable fun p : B × B => cB p.1 p.2 := hcm
   refine le_antisymm ?_ ?_
   · refine le_iInf₂ fun π hπ => ?_
     refine (transportCost_le (π := π.map (Prod.map e e)) ?_ ?_).trans_eq ?_

@@ -47,8 +47,6 @@ theorem integrable_abs_apply_cavityLaw (hθm : ∀ t, Measurable (θ t)) (hθ0 :
     (t₀ : {J : Finset {j // j ∉ A} // J.card = p} → ℕ → T) (i : ι) :
     Integrable (fun σ : ι → ℝ => |σ i|) (cavityLaw p θ η A r₀ t₀) := by
   have := isProbabilityMeasure_tilted_dilutedEnergy hθm hθ0 η (ι := {j // j ∉ A}) r₀ t₀
-  have hm : Measurable fun σ : ι → ℝ => |σ i| :=
-    continuous_abs.measurable.comp (measurable_pi_apply i)
   refine (integrable_map_measure (μ := cavityLaw p θ η A r₀ t₀) (f := fun σ : ι → ℝ => σ i)
     (g := fun x : ℝ => |x|) continuous_abs.aestronglyMeasurable
     (measurable_pi_apply i).aemeasurable).1 ?_

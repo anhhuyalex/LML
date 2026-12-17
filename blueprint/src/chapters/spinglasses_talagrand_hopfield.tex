@@ -2773,10 +2773,10 @@ Let $\varphi(x)=v(x)-v(-x)-x(v'(x)+v'(-x))$ for $x\in[0,a]$. Then $\varphi(0)=0$
 \end{remark}
 
 \begin{lemma}[Three derivatives along an affine tilt]\label{lem:sg-tal:hop-affine-third-derivative}
-  \lean{SpinGlasses.hasDerivAt_integral_count_tilted_path_moving,
-        SpinGlasses.hasDerivAt_integral_pi_count_tilted_affine,
-        SpinGlasses.abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le,
-        SpinGlasses.integral_gaussianReal_mul_integral_pi_count_tilted_affine}
+  \lean{MeasureTheory.hasDerivAt_integral_count_tilted_path_moving,
+        MeasureTheory.hasDerivAt_integral_pi_count_tilted_affine,
+        MeasureTheory.abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le,
+        MeasureTheory.integral_gaussianReal_mul_integral_pi_count_tilted_affine}
   \leanok
   \uses{lem:sg-tal:hop-approx-ibp}
 \talsource{Section~4.6, the step before (4.210)}
@@ -2882,7 +2882,7 @@ At fixed disorder the two replicas are independent, so the two-replica average i
 \end{remark}
 
 \begin{lemma}[The cavity decomposition (4.178)]\label{lem:sg-tal:hop-cavity-decomposition}
-  \lean{SpinGlasses.integral_count_tilted_option_cavity_units,
+  \lean{MeasureTheory.integral_count_tilted_option_cavity_units,
         SpinGlasses.neg_hopfieldHamiltonian_option_eq,
         SpinGlasses.hopfieldGibbs_option_eq,
         SpinGlasses.integral_hopfieldGibbs_option_eq,
@@ -3035,10 +3035,10 @@ $M(v)=\beta\bigl(\beta(2\langle\Psi;X\otimes X\rangle_{\mathrm{pair}}+D[\Psi;X^2
         SpinGlasses.integral_pi_option_hopfieldCavityBracket_eq,
         SpinGlasses.integral_gaussianReal_mul_hopfieldCavityBracket_one,
         SpinGlasses.abs_integral_units_mul_hopfieldCavityBracket_sub_le,
-        SpinGlasses.replicaDiff_eq_integral_sub_card_mul,
-        SpinGlasses.integral_pi_option_comp_some_mul_eq_replicaDiff,
-        SpinGlasses.integral_pi_option_mul_replicaDiff_eq,
-        SpinGlasses.integral_pi_option_replicaDiff_affine_eq,
+        MeasureTheory.replicaDiff_eq_integral_sub_card_mul,
+        MeasureTheory.integral_pi_option_comp_some_mul_eq_replicaDiff,
+        MeasureTheory.integral_pi_option_mul_replicaDiff_eq,
+        MeasureTheory.integral_pi_option_replicaDiff_affine_eq,
         MeasureTheory.abs_integral_pi_sub_le_of_update}
   \leanok
   \uses{def:sg-tal:hop-cavity-bracket, lem:sg-tal:hop-cavity-path-deriv, lem:sg-tal:hop-cavity-path-stein, lem:sg-tal:hop-cavity-path-sign-ibp}
@@ -3060,9 +3060,9 @@ The split is linearity of the replica difference in the one-spin function. The b
         SpinGlasses.integrable_replicaDiff_hopfieldCavityPath,
         SpinGlasses.integrable_hopfieldCavityMainTerm,
         SpinGlasses.integrable_integral_pi_hopfieldCavityPath,
-        SpinGlasses.continuous_integral_pi_count_tilted_of_affine,
-        SpinGlasses.integrable_integral_pi_count_tilted_of_affine,
-        SpinGlasses.integrable_mul_integral_pi_count_tilted_of_affine}
+        MeasureTheory.continuous_integral_pi_count_tilted_of_affine,
+        MeasureTheory.integrable_integral_pi_count_tilted_of_affine,
+        MeasureTheory.integrable_mul_integral_pi_count_tilted_of_affine}
   \leanok
   \uses{lem:sg-tal:hop-cavity-brackets}
 \talsource{Section~4.6, (4.199)--(4.203)}
@@ -3558,7 +3558,7 @@ Consider the sites $\{0\}\cup I$, $N=|I|+1$, and let $n_k(\rho)=N^{-1}\sum_{i\in
 
 \begin{lemma}[The four cavity relations under the disorder average]\label{lem:sg-tal:hop-rs-disorder}
   \lean{SpinGlasses.abs_integral_integral_pi_hopfieldGibbs_option_sub_le,
-        SpinGlasses.abs_inv_mul_sum_units_mul_le_one,
+        SpinGlasses.abs_inv_mul_units_dotProduct_le_one,
         SpinGlasses.sum_sq_inv_mul_sum_le_iSup_norm_sq_hopfieldMagnetization,
         MeasureTheory.integrable_comp_of_finite,
         MeasureTheory.norm_integral_comp_sub_smul_le_integral_comp,

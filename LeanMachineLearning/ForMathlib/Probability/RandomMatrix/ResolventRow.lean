@@ -126,10 +126,6 @@ theorem integral_norm_resolvent_apply_sub_minor_le (hz : 0 < z.im) (k : ι)
     ‖((d q.2 : ℂ) - z - v q.1 ⬝ᵥ (B q.2 - z • 1)⁻¹ *ᵥ v q.1)⁻¹ - (m q.2)⁻¹‖
   have hHi : Integrable H ((Measure.pi fun a => ν (φ a)).prod
       (Measure.pi fun b : {b // b ∉ Set.range φ} => ν b.1)) := by
-    have hBm : ∀ i j, Measurable fun q : ({j // j ≠ k} → ℝ) × ({b // b ∉ Set.range φ} → ℝ) =>
-        (B q.2 - z • 1)⁻¹ i j := fun i j => (measurable_resolvent_coord_apply
-      (fun a b : {j // j ≠ k} => (⟨s((a : ι), (b : ι)), hrest a b⟩ : {e // e ∉ Set.range φ}))
-      (fun a b : {j // j ≠ k} => s s((a : ι), (b : ι))) z i j).comp measurable_snd
     have hHm : Measurable H := by
       simp only [H, d, m, v, dotProduct, mulVec]
       fun_prop

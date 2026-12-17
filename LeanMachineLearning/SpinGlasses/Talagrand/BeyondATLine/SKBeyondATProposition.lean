@@ -71,7 +71,6 @@ theorem sk_beyond_at_remainders (β h q qhat : ℝ) (hq : 0 < q)
           ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q| ^ 3)) ∧
       |A| ≤ K / ((N : ℝ) + 1) := by
   have hd := sk_beta_sq_mul_one_sub_four_add_three_lt_one hq hfix hqhat
-  have hβ0 : 0 ≤ β ^ 2 := sq_nonneg β
   have hD₁pos : 0 < β ^ 2 * (1 - 2 * q + qhat) - 1 := by linarith
   have hD₂pos : 0 < 1 - β ^ 2 * (1 - 4 * q + 3 * qhat) := by linarith
   set δ : ℝ := min (β ^ 2 * (1 - 2 * q + qhat) - 1) (1 - β ^ 2 * (1 - 4 * q + 3 * qhat)) with hδdef
@@ -85,7 +84,6 @@ theorem sk_beyond_at_remainders (β h q qhat : ℝ) (hq : 0 < q)
   set Kr : ℝ := 2304 * β ^ 4 * Real.exp (256 * β ^ 2) * 32 +
         32 * β ^ 2 * (72 * β ^ 2 * Real.exp (256 * β ^ 2) * 4 + 3) +
         64 * β ^ 2 * Real.exp (144 * β ^ 2) with hKr
-  have hKr0 : 0 ≤ Kr := by positivity
   set K : ℝ := 1 + 16 / δ * Kr + (16 / δ + (4 * β ^ 2 / δ + 36 * β ^ 2 / δ + 1) / δ) * Kr +
     (1 / δ + 2 / δ ^ 2 + (1 + β ^ 2 / δ + 6 * β ^ 2 / δ ^ 2) / δ) with hKdef
   have hc1 : 0 ≤ 16 / δ * Kr := by positivity

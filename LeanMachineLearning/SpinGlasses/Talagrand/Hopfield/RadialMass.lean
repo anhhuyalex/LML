@@ -54,7 +54,6 @@ theorem integral_exp_far_le_of_gram (η : ι → E) {β h m : ℝ} (hβ : 0 < β
           β * (1 - β * (1 - m ^ 2)) * m ^ 2 / 8)) *
         (32 * Real.pi / (Fintype.card ι * β * (1 - β * (1 - m ^ 2)))) ^
           ((finrank ℝ E : ℝ) / 2) := by
-  have hNr : (0 : ℝ) < Fintype.card ι := by exact_mod_cast hN
   set a : ℝ := 1 - β * (1 - m ^ 2) with ha
   have ha0 : 0 < a := lt_of_lt_of_le (by positivity)
     (Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot)
@@ -138,7 +137,6 @@ theorem exists_const_integral_exp_far_le :
   set b : ℝ := Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2 with hb
   set p : ℝ := d / 2 with hp
   set q' : ℝ := β * N / (2 * Real.pi) with hq'
-  have hq'0 : 0 < q' := by positivity
   have hX : (16 * L₀) ^ p * (L₀ * a) ^ (-p) / q' ^ p = (32 * Real.pi / (N * β * a)) ^ p := by
     rw [Real.rpow_neg (by positivity), ← div_eq_mul_inv,
       ← Real.div_rpow (by positivity) (by positivity),

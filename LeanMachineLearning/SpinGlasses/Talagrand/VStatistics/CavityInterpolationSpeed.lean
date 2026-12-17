@@ -146,7 +146,6 @@ theorem exists_sq_aemp_observable (hu : PairPotential u w w₁ D) (hc : 0 ≤ c)
       (∀ ω a y, g ω a y = (c * ∑ k ∈ K, u (smartPathField t ω a k) y - γ y) ^ 2) ∧
       Measurable (fun p : (SmartPathDisorder N M × SmartPathState N M) × ℝ => g p.1.1 p.1.2 p.2) ∧
       (∀ ω a y, 0 ≤ g ω a y) ∧ ∀ ω a y, g ω a y ≤ (2 * (α * D)) ^ 2 := by
-  have hD : 0 ≤ D := hu.D_nonneg
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
   refine ⟨fun ω a y => (c * ∑ k ∈ K, u (smartPathField t ω a k) y - γ y) ^ 2,
     fun _ _ _ => rfl, ?_, fun ω a y => sq_nonneg _, fun ω a y => ?_⟩
@@ -205,8 +204,6 @@ theorem integrable_and_integral_integral_tilted_interp_zero_le (hu : PairPotenti
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
   have hV := hu.toFieldOn (M := M) c Jᶜ
   have hV0m : Measurable (interpFieldEnergy c u γ J 0) := measurable_interpFieldEnergy hum hγm 0
-  have hprobp := isProbabilityMeasure_tilted_cavityFieldEnergy_interp_zero (N := N) (c := c)
-    (J := J) hu hγm hγb t q
   have hYm : Measurable fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
       (SmartPathState N M × (Fin M → ℝ)) => g r.1.1 r.2.1 (√q * r.1.2 j + √(1 - q) * r.2.2 j) :=
     hgm.comp (f := fun r : (SmartPathDisorder N M × (Fin M → ℝ)) ×
@@ -278,7 +275,6 @@ theorem integral_integral_pi_tilted_interp_zero_speed_sq_le {u w w₁ : ℝ → 
       2 * ((Fintype.card R : ℝ) * J.card) ^ 2 * Real.exp (2 * (α * D)) * Sb +
         2 * ((Fintype.card R : ℝ) * (c / 2 * J.card ^ 2 * D)) ^ 2 := by
   subst hK
-  have hD : 0 ≤ D := hu.D_nonneg
   obtain ⟨g, hg, hgm, hg0, hgC⟩ := exists_sq_aemp_observable (N := N) hu hc hα hγm hγb t
   have hS : ∀ y, ∫ ω, ∫ a, g ω a y ∂((smartPathBase N M).tilted
       (smartPathFieldEnergy (VK[c, u, Jᶜ]) t ω)) ∂(smartPathDisorder Pold v) ≤ Sb :=
@@ -372,7 +368,6 @@ theorem exists_sq_aempBg_observable (hu : PairPotential u w w₁ D) (hc : 0 ≤ 
       Measurable (fun r : ((SmartPathDisorder N M × (Fin M → ℝ)) ×
         (SmartPathState N M × (Fin M → ℝ))) × ℝ => g r.1.1 r.1.2 r.2) ∧
       (∀ p x y, 0 ≤ g p x y) ∧ ∀ p x y, g p x y ≤ (2 * (α * D)) ^ 2 := by
-  have hD : 0 ≤ D := hu.D_nonneg
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
   refine ⟨fun p x y => (c * ∑ k ∈ K, u (cavityFieldVecBg ∅ t q φ φ p.1 p.2 x k) y - γ y) ^ 2,
     fun _ _ _ => rfl, ?_, fun p x y => sq_nonneg _, fun p x y => ?_⟩
@@ -543,7 +538,6 @@ theorem integral_integral_pi_tilted_interp_zero_speed_sq_leBg
       2 * ((Fintype.card R : ℝ) * J.card) ^ 2 * Real.exp (2 * (α * D)) * Sb +
         2 * ((Fintype.card R : ℝ) * (c / 2 * J.card ^ 2 * D)) ^ 2 := by
   subst hK
-  have hD : 0 ≤ D := hu.D_nonneg
   obtain ⟨g, hg, hgm, hg0, hgC⟩ := exists_sq_aempBg_observable (N := N) hu hc hα hγm hγb t q φ
   have hS : ∀ y, ∫ p, ∫ x, g p x y ∂(((smartBase[ρ, M]).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted
@@ -569,9 +563,6 @@ theorem integral_integral_pi_tilted_interp_zero_speed_sq_leBg
     refine (Finset.measurable_sum _ fun r' _ => ?_).pow_const 2
     exact ((measurable_interpFieldEnergy hum hγm 1).comp (hYm r')).sub
       (hint0.comp (hYm r'))
-  have hmeasE₂ : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      ∑ j ∈ J, γ (√q * p.1 j + √(1 - q) * p.2 j) :=
-    Finset.measurable_sum _ fun j _ => hγm.comp (by fun_prop)
   refine (integral_integral_pi_tilted_comp_glue J (E₁ := fun p x =>
     cavityFieldEnergyBg (VK[c, u, Jᶜ]) ∅ t q φ φ p.1 p.2 x)
     (E₂ := fun z'' ξ'' => ∑ j ∈ J, γ (√q * z'' j + √(1 - q) * ξ'' j))

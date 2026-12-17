@@ -46,11 +46,10 @@ open scoped Classical in
 /-- **The constrained interpolation is explicit** (Krzakala--Zdeborová, Section 2.3.2): on the
 constraint set `∑ᵢ σᵢ = N m` the Gibbs weight is
 `exp (β N m² (1 - t / 2)) · exp (β ∑ᵢ σᵢ hᵢ)`. -/
-theorem rfimConstrainedPartition_eq (hN : N ≠ 0) (t : ℝ) :
+theorem rfimConstrainedPartition_eq (t : ℝ) :
     rfimConstrainedPartition β m t h = Real.exp (β * N * m ^ 2 * (1 - t / 2)) *
       ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
         Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i) := by
-  have hN' : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hN
   rw [rfimConstrainedPartition, Finset.mul_sum]
   refine Finset.sum_congr rfl fun σ hσ => ?_
   have hS : ∑ i, ((σ i : ℤ) : ℝ) = N * m := (Finset.mem_filter.1 hσ).2
@@ -60,10 +59,10 @@ theorem rfimConstrainedPartition_eq (hN : N ≠ 0) (t : ℝ) :
   ring
 
 open scoped Classical in
-theorem rfimConstrainedPartition_pos (hN : N ≠ 0) (hne : ∃ σ : Fin N → ℤˣ,
+theorem rfimConstrainedPartition_pos (hne : ∃ σ : Fin N → ℤˣ,
     ∑ i, ((σ i : ℤ) : ℝ) = N * m) (t : ℝ) : 0 < rfimConstrainedPartition β m t h := by
   obtain ⟨σ, hσ⟩ := hne
-  rw [rfimConstrainedPartition_eq hN]
+  rw [rfimConstrainedPartition_eq]
   exact mul_pos (Real.exp_pos _) (Finset.sum_pos (fun _ _ => Real.exp_pos _)
     ⟨σ, Finset.mem_filter.2 ⟨Finset.mem_univ _, hσ⟩⟩)
 
@@ -83,7 +82,7 @@ theorem hasDerivAt_inv_mul_log_rfimConstrainedPartition (hN : N ≠ 0)
   have hfun : (fun t => (N : ℝ)⁻¹ * Real.log (rfimConstrainedPartition β m t h)) =
       fun t => β * m ^ 2 * (1 - t / 2) + (N : ℝ)⁻¹ * Real.log W := by
     funext t
-    rw [rfimConstrainedPartition_eq hN, Real.log_mul (Real.exp_pos _).ne' hWpos.ne',
+    rw [rfimConstrainedPartition_eq, Real.log_mul (Real.exp_pos _).ne' hWpos.ne',
       Real.log_exp]
     field_simp
   rw [hfun]
@@ -104,7 +103,7 @@ theorem inv_mul_log_rfimConstrainedPartition_le (hN : N ≠ 0)
     (N : ℝ)⁻¹ * Real.log (rfimConstrainedPartition β m 1 h) ≤
       (N : ℝ)⁻¹ * ∑ i, Real.log (2 * Real.cosh (β * h i + y)) - y * m + β * m ^ 2 / 2 := by
   have hN' : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  have hpos := rfimConstrainedPartition_pos hN hne (β := β) (h := h) 1
+  have hpos := rfimConstrainedPartition_pos hne (β := β) (h := h) 1
   -- the Chernoff bound `1_{S = N m} ≤ exp (y (S - N m))` on the decoupled sum
   have hW : ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
       Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i) ≤
@@ -125,10 +124,10 @@ theorem inv_mul_log_rfimConstrainedPartition_le (hN : N ≠ 0)
           Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _)
             fun _ _ _ => by positivity
       _ = _ := by
-          rw [← Finset.mul_sum, sum_exp_sum_units_mul_eq_prod (fun i => β * h i + y)]
+          rw [← Finset.mul_sum, Real.sum_exp_sum_units_mul_eq_prod (fun i => β * h i + y)]
   have h1 : rfimConstrainedPartition β m 1 h ≤ Real.exp (β * N * m ^ 2 / 2 - y * N * m) *
       ∏ i, 2 * Real.cosh (β * h i + y) := by
-    rw [rfimConstrainedPartition_eq hN, show β * N * m ^ 2 * (1 - 1 / 2) =
+    rw [rfimConstrainedPartition_eq, show β * N * m ^ 2 * (1 - 1 / 2) =
       β * N * m ^ 2 / 2 by ring, sub_eq_add_neg, Real.exp_add]
     calc _ ≤ Real.exp (β * N * m ^ 2 / 2) * (Real.exp (-(y * N * m)) *
             ∏ i, 2 * Real.cosh (β * h i + y)) :=

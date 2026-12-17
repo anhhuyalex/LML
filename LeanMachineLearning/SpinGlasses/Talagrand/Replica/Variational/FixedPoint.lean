@@ -174,7 +174,6 @@ lemma exists_skReplica_maximizer_fixedPoint_pos (n : ℕ) (hn : 2 ≤ n) (β h :
     rw [skReplicaSmoothObjective_eq_phi n β h q hq,
       skReplicaSmoothObjective_eq_phi n β h q0 hq0_nonneg]
     exact hq0_max q hq
-  have hn_pos : 0 < (n : ℝ) := by positivity
   have hn_sub_pos : 0 < (n : ℝ) - 1 := by
     have : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
     linarith

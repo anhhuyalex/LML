@@ -121,8 +121,6 @@ theorem abs_variance_sub_div_le_of_rect_approx {X Pa V M lam c2 E e : ℝ} (hM :
   have t1 : |lam * c2 / ((1 - lam) * M * (M - 1))| ≤ 2 / 3 / M ^ 2 := by
     rw [abs_of_nonneg (by positivity)]
     have h1 : lam * c2 ≤ 1 / 4 := by nlinarith
-    have h2 : (3 : ℝ) / 4 ≤ 1 - lam := by linarith
-    have h3 : M / 2 ≤ M - 1 := by linarith
     rw [div_le_div_iff₀ (by positivity) (by positivity)]
     nlinarith [mul_pos hM0 hM0, mul_pos hD hM0, mul_pos (mul_pos hD hM0) hM1, sq_nonneg M]
   have t2 : |(M * E₁ - e₁) / (4 * (M - 1))| ≤ E / 2 + e / (2 * M) := by
@@ -207,7 +205,6 @@ theorem sk_truncated_pair_variance (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) (h
   obtain ⟨KX, hKX, hX⟩ := sk_rect_second_moment β₀ hβ₀ h
   obtain ⟨K₁, hK₁, hM1⟩ := sk_dev_moment_le β₀ hβ₀ 1
   set Ce : ℝ := 256 * β₀ ^ 2 * Real.exp (144 * β₀ ^ 2) * (K₁ + 1) with hCe
-  have hCe0 : 0 ≤ Ce := by positivity
   refine ⟨2 / 3 + KX / 2 + Ce / 2 + 1, by positivity, fun β q hβ hfix N i j hij => ?_⟩
   have hβ2 : β ^ 2 ≤ β₀ ^ 2 := by
     rw [← sq_abs β]

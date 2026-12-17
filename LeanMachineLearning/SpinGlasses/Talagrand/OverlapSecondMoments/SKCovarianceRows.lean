@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKSecondMoment
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityCovariance
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsOverlapCovariances
+public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.GibbsOverlapCovariances
 
 /-!
 # One row of the cavity covariance system (Talagrand, Eqs. (1.231)-(1.233))
@@ -253,10 +253,10 @@ theorem sk_row_last_site (N n : ℕ) (β q h : ℝ)
   have hbd : ∀ σ : Fin n → Fin (N + 1) → ℤˣ,
       |(((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) *
         (((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ))| ≤ 2 := fun σ => by
-    have hx := abs_units_cast_le_one (R := ℝ) (σ x (Fin.last N))
-    have hy := abs_units_cast_le_one (R := ℝ) (σ y (Fin.last N))
-    have ha := abs_units_cast_le_one (R := ℝ) (σ a (Fin.last N))
-    have hb := abs_units_cast_le_one (R := ℝ) (σ b (Fin.last N))
+    have hx := Int.abs_units_cast_le_one (R := ℝ) (σ x (Fin.last N))
+    have hy := Int.abs_units_cast_le_one (R := ℝ) (σ y (Fin.last N))
+    have ha := Int.abs_units_cast_le_one (R := ℝ) (σ a (Fin.last N))
+    have hb := Int.abs_units_cast_le_one (R := ℝ) (σ b (Fin.last N))
     have hq0 := hq.1
     have hq1 := hq.2
     rw [abs_mul]
@@ -303,7 +303,7 @@ theorem abs_mul_sub_sub_le (X Y d₁ d₂ c : ℝ) (h₁ : |d₁| ≤ c) (h₂ :
 /-- `|M⁻¹ (u v)| ≤ M⁻¹` for two signs (in fact an equality). -/
 theorem abs_inv_mul_sign_le (M : ℝ) (hM : 0 < M) (u v : ℤˣ) :
     |M⁻¹ * (((u : ℤ) : ℝ) * ((v : ℤ) : ℝ))| ≤ M⁻¹ := by
-  simp only [abs_mul, abs_units_cast_eq_one, mul_one, abs_of_pos (inv_pos.2 hM), le_refl]
+  simp only [abs_mul, Int.abs_units_cast_eq_one, mul_one, abs_of_pos (inv_pos.2 hM), le_refl]
 
 /-- **From `R⁻` to `R` in a product of two overlaps** (Eq. (1.219)-(1.223)): since
 `R_{pq} = R⁻_{pq} + ε_pε_q/M`, replacing `R⁻` by `R` in `ν((R_{pq} - q)(R_{rs} - q))` costs at most
@@ -671,7 +671,6 @@ theorem sk_row_equation (N n : ℕ) (β q h : ℝ)
           (2 * Dabs / ((N : ℝ) + 1) + 1 / ((N : ℝ) + 1) ^ 2)) +
       (N + 1 : ℝ)⁻¹ * (4 * (n : ℝ) ^ 2 * β ^ 2 * Real.exp (4 * ((n : ℝ) + 2) ^ 2 * β ^ 2) * Dabs)
         := by
-  have hq : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
   let Fab : (Fin n → Fin N → ℤˣ) → ℝ := fun ρ => (N + 1 : ℝ)⁻¹ *
     ((fun i : Fin N => (ρ a i : ℝ)) ⬝ᵥ fun i : Fin N => (ρ b i : ℝ)) - q
   have T := sk_pair_taylor N n β q h hfix qhat hqhat hxy Fab ν hν Dfour hDfour
@@ -911,7 +910,6 @@ theorem sk_row_Vf_bound (n : ℕ)
       8 * ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2) + 8 / (N + 1) ^ 2 := by
   obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N n β h ν hν
-  have hM0 : (0 : ℝ) < N + 1 := by positivity
   have hmarg : ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ a i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ b i : ℝ)) - q) ^ 2) =
       ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
@@ -933,10 +931,10 @@ theorem sk_row_Vf_bound (n : ℕ)
           fun i : Fin N => (σ b i.castSucc : ℝ)) - q = X - δ := by
       rw [hX, hδ, sk_overlap_succ_eq_cavity]; ring
     have hδ1 : δ ^ 2 = 1 / (N + 1) ^ 2 := by
-      simp only [hδ, mul_pow, units_cast_sq, mul_one, inv_pow, one_div]
+      simp only [hδ, mul_pow, Int.units_cast_sq, mul_one, inv_pow, one_div]
     have hs : (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q) ^ 2 ≤ 4 := by
       simpa only [sq_abs, show (2 : ℝ) ^ 2 = 4 by norm_num] using
-        pow_le_pow_left₀ (abs_nonneg _) (abs_units_cast_mul_sub_le_two _ _ hq) 2
+        pow_le_pow_left₀ (abs_nonneg _) (Int.abs_units_cast_mul_sub_le_two _ _ hq) 2
     rw [e1, mul_pow]
     have := sub_pow_two_mul_le (k := 1) X δ
     norm_num at this
@@ -962,7 +960,6 @@ theorem sk_row_Gb_bound (m : ℕ)
       8 * ν₂ (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 4) + 8 / (N + 1) ^ 4 := by
   obtain ⟨hadd, hsmul, hmono, hconst⟩ := sk_replica_avg_calculus N m β h ν hν
-  have hM0 : (0 : ℝ) < N + 1 := by positivity
   have hmarg : ∀ {u v : Fin m}, u ≠ v →
       ν (fun σ => ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ u i : ℝ)) ⬝ᵥ
           fun i : Fin (N + 1) => (σ v i : ℝ)) - q) ^ 4) =
@@ -975,7 +972,7 @@ theorem sk_row_Gb_bound (m : ℕ)
       ((N + 1 : ℝ)⁻¹ * (((σ u (Fin.last N) : ℤˣ) : ℝ) * ((σ v (Fin.last N) : ℤˣ) : ℝ))) ^ 4 =
         1 / (N + 1) ^ 4 := fun σ u v => by
     have h4 : ∀ w : ℤˣ, ((w : ℤ) : ℝ) ^ 4 = 1 := fun w => by
-      rw [show 4 = 2 * 2 from rfl, pow_mul, units_cast_sq, one_pow]
+      rw [show 4 = 2 * 2 from rfl, pow_mul, Int.units_cast_sq, one_pow]
     simp only [mul_pow, h4, mul_one, inv_pow, one_div]
   have hpt : ∀ σ : Fin m → Fin (N + 1) → ℤˣ,
       (((N + 1 : ℝ)⁻¹ * ((fun i : Fin N => (σ p₁ i.castSucc : ℝ)) ⬝ᵥ
@@ -1297,7 +1294,6 @@ theorem sk_cov_row_bound (N : ℕ) (β q h : ℝ)
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q|)) hVf' hGb (hν₂ _) (hν₂ _) rfl
   refine key.trans ?_
   rw [hE]
-  have hs : 0 < Real.sqrt ((N : ℝ) + 1) := Real.sqrt_pos.2 hM0
   have hsum32 : ∑ j : SKCavityReplicaPair 4, |skCavityReplicaPairWeight 4 j| = 32 := by
     have hc : Fintype.card (FinPairs 4) = 6 := by
       rw [card_finPairs]; decide
@@ -1435,14 +1431,6 @@ theorem sk_cov_system_of_row (N : ℕ) (β q h qhat : ℝ)
   have r1 := hrow (a := 0) (c := 2) (by decide)
   have r2 := hrow (a := 2) (c := 3) (by decide)
   rw [hLHS (by decide), hSum (by decide)] at r0 r1 r2
-  have c0 : ((0 : Fin 4) = 0 ∧ (1 : Fin 4) = 1) ∨ ((0 : Fin 4) = 1 ∧ (1 : Fin 4) = 0) := by decide
-  have c1 : ¬(((0 : Fin 4) = 0 ∧ (1 : Fin 4) = 2) ∨ ((0 : Fin 4) = 2 ∧ (1 : Fin 4) = 0)) := by
-    decide
-  have c1' : (0 : Fin 4) = 0 ∨ (0 : Fin 4) = 2 ∨ (1 : Fin 4) = 0 ∨ (1 : Fin 4) = 2 := by decide
-  have c2 : ¬(((0 : Fin 4) = 2 ∧ (1 : Fin 4) = 3) ∨ ((0 : Fin 4) = 3 ∧ (1 : Fin 4) = 2)) := by
-    decide
-  have c2' : ¬((0 : Fin 4) = 2 ∨ (0 : Fin 4) = 3 ∨ (1 : Fin 4) = 2 ∨ (1 : Fin 4) = 3) := by
-    decide
   rw [sk_row_sum_zero_j] at r0
   rw [sk_row_sum_one_j] at r1
   rw [sk_row_sum_two_j] at r2

@@ -250,7 +250,6 @@ theorem GhirlandaGuerra.min_le_of_forall_measure_ne_zero (hG : Measurable G)
     refine ge_of_tendsto h3 (Eventually.of_forall fun m => (hbound s hs m).trans_eq ?_)
     push_cast
     ring
-  have hμ : 0 < 2 * (μ - a) := by linarith
   have h1 := hlim ((|C'| + 1) / (2 * (μ - a))) (by positivity)
   have h2 : 2 * ((|C'| + 1) / (2 * (μ - a))) * (a - μ) = -(|C'| + 1) := by
     field_simp

@@ -100,10 +100,6 @@ theorem hasDerivAt_integral_integral_pi_perceptron_smart_path_noAux_base {R : Ty
     (integrable_abs_snd_smartPathBaseNoAux (N := N) (M := M)) ht hu.differentiable
     hu.abs_le hu.abs_deriv_le v (Pold := Pold)
     (fun σ => f (fun r => (σ r).1)) hFm hFb).congr_deriv ?_
-  have hprob (ω : SmartPathDisorder N M) : IsProbabilityMeasure
-      ((smartPathBaseNoAux N M).tilted (smartPathEnergy u t ω)) :=
-    isProbabilityMeasure_tilted_perceptron_smart_path_energy hu.measurable
-      (fun x => hu.le x) ω t
   have hξ0 (ω : SmartPathDisorder N M) : replicaDiff
       ((smartPathBaseNoAux N M).tilted (smartPathEnergy u t ω))
       (fun σ : R → SmartPathState N M => f (fun r => (σ r).1)) (smartPathEnergyDerivXi u t ω) =

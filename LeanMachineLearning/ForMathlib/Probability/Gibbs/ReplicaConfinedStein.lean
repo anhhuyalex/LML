@@ -330,7 +330,6 @@ private theorem hasDerivAt_integral_w_pi_tilted_prod_gaussianReal_sqrt [Fintype 
   have hAvm : ∀ v k, Measurable fun x => A_v v x k := fun v k =>
     ((hXm k).const_mul _).add measurable_const
   set s_Y : ℝ := ∑ k : K, |Y k|
-  have hsY0 : 0 ≤ s_Y := Finset.sum_nonneg fun _ _ => abs_nonneg _
   set s_A : ℝ := |L_X| * 2 ^ n_X + s_Y
   have hs_A : 0 ≤ s_A := by positivity
   have hAv_low : ∀ v ∈ U_v, ∀ k x, ‖x‖ ≤ 1 → |A_v v x k| ≤ s_A := fun v hv k x hx => by
@@ -598,11 +597,6 @@ private theorem hasDerivAt_integral_w_pi_tilted_prod_gaussianReal_sqrt [Fintype 
       Integrable (fun w : K → ℝ => (a₀ + a₁ * ∑ k, |w k|) * c_m * B_base w ^ deg) γ_sh := by
     intro a₀ a₁ c_m deg ha₀ ha₁ hcm
     set M_lin : ℝ := 1 + a₀ + a₁
-    have hbase1 : ∀ w, 1 ≤ B_base w := fun w => by
-      dsimp only [B_base]
-      have : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-      linarith [abs_nonneg (u 0), mul_nonneg (abs_nonneg D₁) (add_nonneg (mul_nonneg hs_A this)
-        (abs_nonneg c_ξ))]
     have h_w_mem : MemLp (fun w : K → ℝ => a₀ + a₁ * ∑ k, |w k|) 2 γ_sh :=
       memLp_const_add_mul_sum_abs_pi_gaussianReal a₀ a₁ 2
     have h_B_mem : MemLp (fun w : K → ℝ => c_m * B_base w ^ deg) 2 γ_sh := by
@@ -1217,14 +1211,6 @@ theorem hasDerivAt_integral_pi_tilted_prod_gaussianReal_sqrt [Fintype K] [Fintyp
         rw [heq_Sw]
         exact (Finset.measurable_sum _ fun k _ => ((hA0m k).comp measurable_fst).mul_const
           (w k)).add (measurable_snd.const_mul c_A0)
-      have hprob_w : IsProbabilityMeasure
-          ((μ.prod (gaussianReal 0 1)).tilted (fun p => E₀ p.1 + u (S v₀ w p))) := by
-        rw [tilted_prod_gaussianReal_zero_one μ]
-        exact isProbabilityMeasure_tilted
-          (integrable_exp_of_confining (μ := μ.prod volume) (lt_min hκ (by positivity))
-            (((hE₀m.comp measurable_fst).add (hu.continuous.measurable.comp hSm_w)).sub
-              ((measurable_snd.pow_const 2).div_const 2)).aestronglyMeasurable
-            (prod_gaussian_exponent_confining hκ hB₀ hE₀_conf hu0 _))
       -- Swap `none` and `some none` via `Equiv.swap`:
       let sw : Equiv.Perm (Option (Option R)) := Equiv.swap none (some none)
       have hmp_sw := measurePreserving_piCongrLeft
@@ -1309,7 +1295,6 @@ theorem measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal
         Integrable J P₀ := by
   have hum : Measurable u := hu.continuous.measurable
   set s_Y : ℝ := ∑ k : K, |Y k|
-  have hsY0 : 0 ≤ s_Y := Finset.sum_nonneg fun _ _ => abs_nonneg _
   set s_A : ℝ := |L_X| * 2 ^ n_X + s_Y
   have hs_A : 0 ≤ s_A := by positivity
   obtain ⟨A_m, hAm0, hIm⟩ :=
@@ -1323,10 +1308,6 @@ theorem measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal
       (1 + |u 0| + |D₁| * |c_ξ| + 1 / 2) (|D₁| * s_A) deg).congr
       (ae_of_all _ fun w => by dsimp only [W_fac]; ring)
   set I_W : ℝ := ∫ w, W_fac w ^ deg ∂γ_sh
-  have hIW0 : 0 ≤ I_W := integral_nonneg fun w => by
-    dsimp only [W_fac]
-    have : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
-    positivity
   refine ⟨A_m ^ Fintype.card ι * I_W, by positivity,
     fun {v} hv0 hv1 {G} hGm {C_G} hCG0 hGb => ?_⟩
   intro γ_sh' S ν J
@@ -1411,7 +1392,6 @@ theorem measurable_and_abs_le_integral_w_pi_tilted_prod_gaussianReal
           1 + B₀ ω + (c₀ ω + (|u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_v|)) + 1 / 2) ≤
           (1 + B₀ ω + c₀ ω) * W_fac w := by
         dsimp only [W_fac]
-        have hw_nn : 0 ≤ ∑ k, |w k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
         have hBc : 0 ≤ B₀ ω + c₀ ω := add_nonneg (hB₀ ω) (hc₀ ω)
         have hU_nn : 0 ≤ |u 0| + |D₁| * (s_A * (∑ k, |w k|) + |c_ξ|) + 1 / 2 := by positivity
         have hcv_d := mul_le_mul_of_nonneg_left hcv_le (abs_nonneg D₁)
@@ -1606,7 +1586,6 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
   have : IsFiniteMeasure P₀ :=
     (integrable_const_iff.1 (by simpa using hmom 0 : Integrable (fun _ => (1 : ℝ)) P₀)).resolve_left
       one_ne_zero
-  have hum : Measurable u := hu.continuous.measurable
   have hdu : Measurable (deriv u) := measurable_deriv u
   have hd2u : Measurable (deriv (deriv u)) := measurable_deriv (deriv u)
   set C_Y : ℝ := ∑ k : K, Y k ^ 2

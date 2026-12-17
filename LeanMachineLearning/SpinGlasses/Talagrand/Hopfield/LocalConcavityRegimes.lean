@@ -145,7 +145,6 @@ theorem sq_mul_add_le_of_moderate_beta {β β₀ h m a : ℝ} (hβ : 0 < β) (h�
     β ^ 2 * ((1 - m ^ 2 + 2 * β * (1 / (24 * β₀ ^ 2)) * m ^ 2) * (1 + m ^ 2 / (12 * β₀)) +
       m ^ 2 * (801 * a ^ 2)) ≤ β - 5 * β * m ^ 2 / 12 := by
   have hβ₀0 : 0 < β₀ := by linarith
-  have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have h23 := Real.two_thirds_mul_sq_le_one_sub_mul_one_sub_sq_of_root hβ hh hm hroot
   -- `u = β / β₀ ≤ 1`
   obtain ⟨u, hu0, hu1, hu⟩ : ∃ u : ℝ, 0 ≤ u ∧ u ≤ 1 ∧ β = u * β₀ :=
@@ -209,7 +208,6 @@ theorem measureReal_not_concaveOn_closedBall_le_of_moderate_beta {Ω ι κ : Typ
       204800 / (m ^ 2 / (12 * β₀)) ^ 2 *
           Real.exp (-((Fintype.card ι : ℝ) * (m ^ 2 / (12 * β₀)) ^ 2 / 204800)) +
         4 * Real.exp (-(Fintype.card ι * a ^ 2)) := by
-  have hβ₀0 : 0 < β₀ := by linarith
   have hm1 : m < 1 := hroot ▸ Real.tanh_lt_one _
   have hmm₀ : m₀ ≤ m := Real.le_of_tanh_root_of_le le_rfl le_rfl hh hm₀ hm hroot₀ hroot
   have hρ0 : 0 < m ^ 2 / (12 * β₀) := by positivity
@@ -290,7 +288,6 @@ theorem exists_const_not_concaveOn_closedBall_le : ∃ L : ℝ, 0 < L ∧ ∀ β
   have hroot₂' : Real.tanh (2 * m₂ + 0) = m₂ := hroot₂
   set β₀ : ℝ := max 2 (64 / m₂ ^ 2) with hβ₀def
   have hβ₀2 : 2 ≤ β₀ := le_max_left _ _
-  have hβ₀0 : 0 < β₀ := by linarith
   obtain ⟨a, ha0, ha2⟩ : ∃ a : ℝ, 0 < a ∧ a ^ 2 = 1 / (9612 * β₀) :=
     ⟨Real.sqrt (1 / (9612 * β₀)), Real.sqrt_pos.2 (by positivity), Real.sq_sqrt (by positivity)⟩
   set b : ℝ := 100 * Real.sqrt (Real.log (2 / a)) with hbdef

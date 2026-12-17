@@ -303,7 +303,6 @@ theorem exists_abs_cavity_endpoint_le :
         ρ, VK[c, u, K.erase k₀], ∅, t, q, φ, φ,
         (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
       integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-    have hSb0 := hSb y
     simp
   · have hpp : 0 < α * D := lt_of_le_of_ne hp0 (Ne.symm hp)
     have key := abs_integral_integral_tilted_prod_mul_le
@@ -342,7 +341,6 @@ theorem exists_abs_cavity_endpoint_le :
       calc _ ≤ Real.exp 2 * (2 * (α * D) * (A + Sb)) :=
             mul_le_mul hexp hq (by
               have h1 := mul_nonneg hp0 hA0
-              have h2 := mul_nonneg hp0 (hA0.trans hASb)
               linarith) (Real.exp_pos _).le
         _ = _ := by ring
     exact key.trans hbound

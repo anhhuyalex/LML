@@ -100,9 +100,9 @@ theorem hasDerivAt_replicaDiff_lastSpin_lastField {N M : ℕ}
       (μ.tilted (smartPathFieldEnergy V t (ω₀, r))) :=
     isProbabilityMeasure_tilted_smartPathFieldEnergy hV hB (ω₀, r) t
   have hε : Measurable fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ) := by fun_prop
-  have hεb (x : SmartPathState N M) : |((x.1.2 : ℤ) : ℝ)| ≤ 1 := (abs_units_cast_eq_one _).le
+  have hεb (x : SmartPathState N M) : |((x.1.2 : ℤ) : ℝ)| ≤ 1 := (Int.abs_units_cast_eq_one _).le
   have hE' : ∀ x : SmartPathState N M, |q * ((x.1.2 : ℤ) : ℝ)| ≤ q := fun x => by
-    rw [abs_mul, abs_units_cast_eq_one, mul_one, abs_of_nonneg (Real.sqrt_nonneg _)]
+    rw [abs_mul, Int.abs_units_cast_eq_one, mul_one, abs_of_nonneg (Real.sqrt_nonneg _)]
   have hbd := hasDerivAt_replicaDiff_tilted_replicaDiff
     (μ := μ) (E := fun r => smartPathFieldEnergy V t (ω₀, r))
     (E' := fun _ x => q * ((x.1.2 : ℤ) : ℝ)) (t := y) (s := Metric.ball y 1)
@@ -124,7 +124,7 @@ theorem hasDerivAt_replicaDiff_lastSpin_lastField {N M : ℕ}
   have hbr := replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage
     (μ.tilted (smartPathFieldEnergy V t (ω₀, y))) F hF hFb
     (fun x : SmartPathState N M => ((x.1.2 : ℤ) : ℝ)) hε hεb 1 q
-    (fun x => by rw [← sq]; exact units_cast_sq _)
+    (fun x => by rw [← sq]; exact Int.units_cast_sq _)
   exact hbr ▸ hbd
 
 /-- **The `E'_Y` term of Proposition 2.2.3 (Stein in the last field).** For the last field
@@ -223,7 +223,7 @@ theorem hasDerivAt_replicaDiff_update {N M : ℕ}
     hε.mul (hdu.comp (hfm r))
   have hXb (r : ℝ) (x : SmartPathState N M) :
       |((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k r) x)| ≤ D := by
-    rw [abs_mul, abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
     exact hV.abs_partial_le _ _
   have hX'b (r : ℝ) (x : SmartPathState N M) :
       |Real.sqrt (t / (N + 1)) *
@@ -267,7 +267,7 @@ theorem hasDerivAt_replicaDiff_update {N M : ℕ}
       V' k (smartPathField t (smartPathDisorderUpdate ω k z) x)) (hXm z) (hXb z)
     (Real.sqrt (t / (N + 1)))
   have h2 : ∀ x : SmartPathState N M, ((x.1.2 : ℤ) : ℝ) * ((x.1.2 : ℤ) : ℝ) = 1 := fun x => by
-    rw [← sq]; exact units_cast_sq _
+    rw [← sq]; exact Int.units_cast_sq _
   have hsq : (fun x : SmartPathState N M => (((x.1.2 : ℤ) : ℝ) *
       V' k (smartPathField t (smartPathDisorderUpdate ω k z) x)) *
       (((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k z) x))) =
@@ -320,7 +320,7 @@ theorem abs_smartPathFieldKernel_le {N M : ℕ} {V' : Fin M → (Fin M → ℝ) 
   rw [smartPathFieldKernel_eq_mul, abs_mul]
   have h (x : SmartPathState N M) :
       |((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x)| ≤ D := by
-    rw [abs_mul, abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
     exact hD _ _
   exact mul_le_mul (h a) (h b) (abs_nonneg _) ((abs_nonneg _).trans (h a))
 
@@ -360,13 +360,6 @@ theorem integral_mul_replicaDiff_update {N M : ℕ}
   have hfm (r : ℝ) : Measurable fun x : SmartPathState N M =>
       smartPathField t (smartPathDisorderUpdate ω k r) x :=
     measurable_smartPathField_vec_slice t _
-  have hXm (r : ℝ) : Measurable fun x : SmartPathState N M =>
-      ((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k r) x) :=
-    hε.mul (hdu.comp (hfm r))
-  have hXb (r : ℝ) (x : SmartPathState N M) :
-      |((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t (smartPathDisorderUpdate ω k r) x)| ≤ D := by
-    rw [abs_mul, abs_units_cast_eq_one, one_mul]
-    exact hV.abs_partial_le _ _
   have hLm (r : ℝ) : Measurable fun x : SmartPathState N M =>
       V'' k (smartPathField t (smartPathDisorderUpdate ω k r) x) +
         V' k (smartPathField t (smartPathDisorderUpdate ω k r) x) ^ 2 :=
@@ -491,8 +484,6 @@ theorem integral_pi_xi_mul_deriv {N M : ℕ}
             smartPathFieldEnergy_le hV.le t ω (σ j)
       _ = _ := by simp; ring
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hfb fun _ => (fun _ => 1, 1))
-  have hD₂0 : 0 ≤ D₂ := (abs_nonneg _).trans (hV.abs_partial₂_le k 0)
-  have hD0 : 0 ≤ D := hV.D_nonneg k
   have hΦm : Measurable Φ := (hfS.mul (hdu.comp hfldσ)).mul hEm.exp
   have hΦ'm : Measurable Φ' :=
     (hfS.mul (((hddu.comp hfldσ).add ((hdu.comp hfldσ).pow_const 2)).const_mul _)).mul hEm.exp
@@ -558,9 +549,6 @@ theorem replicaDiff_smartPathFieldEnergyDerivXi {N M : ℕ}
   obtain ⟨C, hfb⟩ := exists_abs_le_of_finite f
   have hf := measurable_of_finite f
   have hum : Measurable V := hV.measurable
-  have hν : IsProbabilityMeasure ((smartBase[ρ, M]).tilted (smartPathFieldEnergy V t ω)) :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy hum
-      hV.le ω t
   have hFm : Measurable fun σ : R → SmartPathState N M => f (fun r => (σ r).1) :=
     hf.comp (measurable_pi_iff.2 fun r => measurable_fst.comp (measurable_pi_apply r))
   have hFb : ∀ σ : R → SmartPathState N M, |f (fun r => (σ r).1)| ≤ C := fun σ => hfb _

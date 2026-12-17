@@ -106,12 +106,6 @@ theorem hasDerivAt_integral_log_sum_exp_cloudEnergy_marks (t : ℝ) (ht : ∀ a,
     with hΦ
   have hEm : ∀ σ, Measurable fun τ : Λ × ℕ → T => cloudEnergy ε n τ σ := fun σ =>
     Finset.measurable_sum _ fun b _ => Finset.measurable_sum _ fun j _ => hmeas b j σ
-  have hΦm : Measurable (Function.uncurry Φ) := by
-    refine Measurable.sub ?_ ?_
-    · refine Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ =>
-        Real.measurable_exp.comp ?_)
-      exact ((hEm σ).comp measurable_fst).add ((hg a σ).comp measurable_snd)
-    · exact (measurable_log_sum_exp_cloudEnergy hmeas n).comp measurable_fst
   have hΦu : ∀ τ s x, Φ (Function.update τ (a, n a) s) x = Φ τ x := fun τ s x => by
     simp only [hΦ, hε, cloudEnergy_update_next]
   have hΦk : ∀ τ, Φ τ (τ (a, n a)) = log (∑ σ, exp (cloudEnergy ε (n + Pi.single a 1) τ σ)) -

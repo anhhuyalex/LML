@@ -209,7 +209,6 @@ theorem abs_integral_log_integral_integral_exp_sub_le {S : ℝ}
     |∫ ω, Real.log (∫ ξ, ∫ a, Real.exp (F ω a ξ) ∂κ ω ∂ν) ∂P -
       Real.log (∫ ξ, Real.exp (G ξ) ∂ν)| ≤ Real.exp (2 * B) / 2 * S := by
   obtain ⟨hGm, hGb⟩ := measurable_and_abs_le_of_integral_integral_eq hF hFb hG
-  have hB : 0 ≤ B := (abs_nonneg _).trans (hGb (ν.nonempty_of_neZero.some))
   have hGi : Integrable (fun ξ => Real.exp (G ξ)) ν :=
     integrable_exp_of_ae_le hGm.aemeasurable (ae_of_all _ fun ξ => (le_abs_self _).trans (hGb ξ))
   set ν' := ν.tilted G
@@ -293,7 +292,6 @@ theorem abs_integral_integral_tilted_prod_sub_le {S : ℝ}
     |∫ ω, ∫ x, f x.2 ∂(((κ ω).prod ν).tilted fun x => F ω x.1 x.2) ∂P -
       ∫ ξ, f ξ ∂(ν.tilted G)| ≤ 3 * Real.exp (4 * B) * Bf * S := by
   obtain ⟨hGm, hGb⟩ := measurable_and_abs_le_of_integral_integral_eq hF hFb hG
-  have hB : 0 ≤ B := (abs_nonneg _).trans (hGb (ν.nonempty_of_neZero.some))
   have hBf : 0 ≤ Bf := (abs_nonneg _).trans (hfb (ν.nonempty_of_neZero.some))
   have hGi : Integrable (fun ξ => Real.exp (G ξ)) ν :=
     integrable_exp_of_ae_le hGm.aemeasurable (ae_of_all _ fun ξ => (le_abs_self _).trans (hGb ξ))

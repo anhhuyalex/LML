@@ -355,7 +355,6 @@ private theorem lintegral_sq_sum_exp_sub_div_sq_mul_sq_le
   have : IsProbabilityMeasure unifLaw := ⟨by simp⟩
   have hγ'0 : 0 < γ' := zero_lt_one.trans_le hγ'
   have hγ : 1 ≤ γ := hγ'.trans hγ'γ
-  have hγ0 : 0 < γ := zero_lt_one.trans_le hγ
   have hs0 : 0 < s := by linarith
   have hM4_nn : 0 ≤ M4 := by positivity
   have hDm : Measurable D :=
@@ -569,7 +568,6 @@ theorem transportCost_edist_sq_inv_sum_sameCard_le
     · rw [abs_of_nonneg (sum_nonneg fun l _ => mul_nonneg (sub_nonneg.2 (hexp l)) (hu0' l))]
       exact sum_le_sum fun l _ => mul_le_of_le_one_right (sub_nonneg.2 (hexp l)) (hu1' l)
   refine (lintegral_mono_ae hpt_split).trans ?_
-  have hsq_nn : 0 ≤ ∑ l : ι, (u l - u' l) ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
   rw [lintegral_add_left (by fun_prop), lintegral_const_mul 2 (by fun_prop),
     lintegral_const_mul 2 (by fun_prop), ENNReal.ofReal_add (by positivity) (by positivity),
     ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
@@ -614,7 +612,6 @@ private theorem sameCard_termI_le {C β b κ K d δ : ℝ} (hC : 0 ≤ C) (hβ0 
     (hδ0 : 0 ≤ δ) (hδ : δ ≤ 2 * κ) (hd : K * d = β⁻¹ * δ) :
     2 * (K * d * (2 * (C * β ^ 4)) + K ^ 2 * d ^ 2 * (2 * (C * β ^ 4))) ≤
       2 * (b ^ 3 + 2 * κ * b ^ 2) * (2 * C) * δ := by
-  have hb : 0 ≤ b := hβ0.le.trans hβ
   have hκ : 0 ≤ κ := by linarith
   calc 2 * (K * d * (2 * (C * β ^ 4)) + K ^ 2 * d ^ 2 * (2 * (C * β ^ 4)))
       = 2 * (β ^ 3 + δ * β ^ 2) * (2 * C) * δ := by rw [← mul_pow, hd]; field_simp
@@ -630,8 +627,6 @@ private theorem sameCard_termII_le {K : ℕ} (z : Fin K → ℝ) {C₄ C₆ β b
       8 * C₄ * κ ^ 2 * β ^ 2 * ((K : ℝ)⁻¹ * ∑ k, z k) ^ 2 +
         (16 * C₄ * κ + 160 * C₆ * b * κ ^ 2) * β ^ 3 * ((K : ℝ)⁻¹ * ∑ k, z k ^ 2) := by
   have hb : 0 ≤ b := hβ0.le.trans hβ
-  have hκ0 : 0 ≤ κ := le_trans (by positivity) hκ
-  have hz : 0 ≤ ∑ k, z k ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
   have hCS : (∑ k, |z k|) ^ 2 ≤ (K : ℝ) * ∑ k, z k ^ 2 := by
     simpa only [card_univ, Fintype.card_fin, sq_abs] using
       sq_sum_le_card_mul_sum_sq (s := (univ : Finset (Fin K))) (f := fun k => |z k|)
@@ -699,7 +694,6 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_of_scale_le
     exact (pow_le_pow_left₀ hx (hγhi ▸ hratio) 4).trans_eq (mul_pow _ _ _)
   have hpow6 : (2 * exp 1 * γ_hi / s) ^ 6 ≤ C6 * β ^ 6 := by
     exact (pow_le_pow_left₀ hx (hγhi ▸ hratio) 6).trans_eq (mul_pow _ _ _)
-  have hsq : 0 ≤ ∑ k, (v_hi k - v_lo k) ^ 2 := sum_nonneg fun _ _ => sq_nonneg _
   calc _ ≤ 2 * ((K : ℝ) * (1 / γ_lo - 1 / γ_hi) * (2 * (C4 * β ^ 4)) +
             (K : ℝ) ^ 2 * (1 / γ_lo - 1 / γ_hi) ^ 2 * (2 * (C4 * β ^ 4))) +
           2 * (4 * (C4 * β ^ 4) * ((1 / γ_hi) ^ 2 * (∑ k, (v_hi k - v_lo k)) ^ 2 +
@@ -783,8 +777,6 @@ private theorem transportCost_edist_sq_inv_sum_sameCard_le_transportCost
   have hsum : ∀ {S : ℝ}, α / 4 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * S → α / 4 * (M * M' : ℝ) ≤ S := fun h => by
     have := (le_inv_mul_iff₀ hMM').1 h
     rwa [Nat.cast_mul, mul_comm] at this
-  have hsq : 0 ≤ ((M * M' : ℕ) : ℝ)⁻¹ * ∑ k, (v k - v' (σ k)) ^ 2 :=
-    mul_nonneg (by positivity) (sum_nonneg fun _ _ => sq_nonneg _)
   rw [hσ_eq, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add (by positivity)
     (by positivity), ← map_sum_mul_piCongrLeft σ weightLaw[β * N' * M] measurable_inv v',
     ← hσ_sum]

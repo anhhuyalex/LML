@@ -30,9 +30,6 @@ theorem tendsto_of_eq_neg_inv_add (hp : p ^ 2 + z * p + 1 = 0) (hp1 : ‖p‖ < 
     (hs : ∀ n, s (n + 1) = -(z + s n)⁻¹) (hz : ∀ n, z + s n ≠ 0) (h0 : s 0 ≠ p⁻¹) :
     Tendsto s atTop (𝓝 p) := by
   have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-  have hsum : p + p⁻¹ = -z := by
-    field_simp
-    linear_combination hp
   have hne : p ≠ p⁻¹ := fun h => by
     have h1 : ‖p‖ * ‖p‖ = 1 := by
       rw [← norm_mul]

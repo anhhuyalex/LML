@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ConstraintCavityRegularity
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaTheta
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaKernelSum
 
 /-!
 # The bound (2.40) at a fixed angle and fixed old system

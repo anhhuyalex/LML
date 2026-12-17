@@ -105,7 +105,7 @@ theorem sk_global_integrable_monomials (N : ℕ) (β h q : ℝ)
     measurable_integral_count_tilted (fun g σ => E g σ) hmeasE (fun σ => (σ i : ℝ))
   have hb1 : ∀ g i, |bmean g i| ≤ 1 := fun g i => abs_integral_spin_le_one (E g) i
   have hside : ∀ (ρ : R → Fin (N + 1) → ℤˣ) g z i, |(ρ z i : ℝ) - bmean g i| ≤ 2 :=
-    fun ρ g z i => (abs_sub _ _).trans (add_le_add (abs_units_cast_le_one _) (hb1 g i)) |>.trans
+    fun ρ g z i => (abs_sub _ _).trans (add_le_add (Int.abs_units_cast_le_one _) (hb1 g i)) |>.trans
       (by norm_num)
   have hsum : ∀ (w : Fin (N + 1) → ℝ) (c : ℝ), (∀ i, |w i| ≤ c) →
       |(N + 1 : ℝ)⁻¹ * ∑ i, w i| ≤ c := fun w c hw => by
@@ -151,7 +151,6 @@ theorem sk_global_integrable_monomials (N : ℕ) (β h q : ℝ)
         have := hPb x y g ρ
         have := hAb x g ρ
         have := hAb y g ρ
-        have h0 := abs_nonneg (P x y g ρ)
         have h0' := abs_nonneg (A x g ρ)
         have h0'' := abs_nonneg (A y g ρ)
         nlinarith [mul_le_mul ‹|P x y g ρ| ≤ 4› ‹|A x g ρ| ≤ 2› h0' (by norm_num : (0:ℝ) ≤ 4)]) j

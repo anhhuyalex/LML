@@ -64,7 +64,6 @@ private theorem cavity_relation_error_le {c₁ K₁ K₅ A₁ A₂ A₃ A₄ M I
   set Nq := N ^ (-(1 / 4 : ℝ))
   have hN1 : 1 ≤ N := by linarith
   have hN0 : 0 < N := by linarith
-  have hNq0 : 0 ≤ Nq := by positivity
   have hρ0 : 0 ≤ ρ := ha.trans haρ
   have hK₅ : 0 ≤ K₅ := hρ0.trans hρK
   have hK₁6 : 0 ≤ K₁ / 6 := by positivity
@@ -103,7 +102,6 @@ private theorem cavity_relation_error_le {c₁ K₁ K₅ A₁ A₂ A₃ A₄ M I
   set c₃ := c₁ * (16 * (2 * K₅) + 4 * K₅) + K₁ / 6 * (4 * K₅)
   set c₄ := c₁ * (16 * (1 + 2 * K₅) + 8) + K₁ / 6 * 4
   have hc₄ : 0 ≤ c₄ := by positivity
-  have hc₃ : 0 ≤ c₃ := by positivity
   rw [htail, mul_assoc (Real.exp _) (Real.exp (-N))]
   have e1 : Real.exp (C₀' + 28 * C₁) ≤ Real.exp (C₀ + 28 * C₁) :=
     Real.exp_le_exp.2 (by linarith)
@@ -136,7 +134,6 @@ private theorem replicaSymmetric_errors_le {β K₅ Kε ε d Nq : ℝ} (hβ : 1 
       2 * (d + (1 + 3 * β * K₅) * ε) ≤ (1 + 4 * β) * (1 + (1 + 3 * β * K₅) * Kε) * Nq ∧
       (1 + 4 * β) * (d + (1 + 3 * β * K₅) * ε) ≤
         (1 + 4 * β) * (1 + (1 + 3 * β * K₅) * Kε) * Nq := by
-  have hβ0 : 0 ≤ β := zero_le_one.trans hβ
   have h3 : 0 ≤ 3 * β * K₅ := by positivity
   have hE : d + (1 + 3 * β * K₅) * ε ≤ (1 + (1 + 3 * β * K₅) * Kε) * Nq := by
     have := mul_le_mul_of_nonneg_left hε (by positivity : (0 : ℝ) ≤ 1 + 3 * β * K₅)
@@ -211,12 +208,8 @@ theorem exists_const_replicaSymmetric_equations :
   set c₄ : ℝ := c₁ * (16 * (1 + 2 * K₅) + 8) + K₁ / 6 * 4 with hc₄
   set Kε : ℝ := Real.exp (C₀ + 28 * C₁) * c₃ +
     Real.exp (C₀ + 4 * C₁ * (3 + 4 * C₁) + 1) * (2 * c₄) with hKε
-  have hn₁0 : 0 ≤ n₁ := by positivity
-  have hn₂0 : 0 ≤ n₂ := by positivity
   have hK₁0 : 0 ≤ K₁ := by positivity
   have hc₁0 : 0 ≤ c₁ := by positivity
-  have hc₃0 : 0 ≤ c₃ := by positivity
-  have hc₄0 : 0 ≤ c₄ := by positivity
   have hKε0 : 0 ≤ Kε := by positivity
   refine ⟨(1 + 4 * β) * (1 + (1 + 3 * β * K₅) * Kε), by positivity, ?_⟩
   intro Ω ι κ _ P _ _ _ _ k₀ ζ hpiv hind hlaw hload N G mag s μ ρ r q α Y

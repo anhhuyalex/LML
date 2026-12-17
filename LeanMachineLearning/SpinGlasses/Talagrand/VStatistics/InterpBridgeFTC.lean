@@ -66,6 +66,64 @@ theorem abs_deriv_integral_integral_pi_smartPathFieldEnergy_le {N M : ℕ}
     (integrable_const Cf) (ae_of_all _ hG)
   simpa using h
 
+/-- **The quenched interpolating average as an average over the external fields.** The average
+`𝔼ₑ⟨f⟩` at time `t` is the integral over `p = (z, z')` of smart-path averages `Φ p t` at fixed `p`.
+These are integrable in `p`, continuous in `t ∈ [0, 1]` and differentiable on `(0, 1)`, with a
+derivative bounded by `2 |R|² (M D²/(N+1) + v) Cf` uniformly in `p`. This is what is needed to
+differentiate under the integral over `p`. -/
+theorem exists_extAvg_eq_integral {N M : ℕ} {R : Type*} [Fintype R] [LinearOrder R]
+    {V : (Fin M → ℝ) → ℝ} {V' V'' : Fin M → (Fin M → ℝ) → ℝ} {B D D₂ : ℝ}
+    (hV : SmartPathFieldPotential V V' V'' B D D₂) {s : ℝ} (hs : s ≤ 1) (q r : ℝ) (v : ℝ≥0)
+    (f : (R → PerceptronSpin N) → ℝ) {Cf : ℝ} (hCf : ∀ σ, |f σ| ≤ Cf) :
+    let P := (Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)
+    ∃ Φ : ((Fin M → ℝ) × (Fin (N + 1) → ℝ)) → ℝ → ℝ,
+      (∀ p t, Φ p t = ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
+        ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
+          fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r], M]).tilted
+          (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t ω))
+        ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+          gaussianReal 0 1) v) ∧
+      (∀ t, 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t] = ∫ p, Φ p t ∂P) ∧
+      (∀ t, Integrable (fun p => Φ p t) P) ∧
+      (∀ p, ContinuousOn (Φ p) (Icc (0 : ℝ) 1)) ∧
+      (∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, DifferentiableAt ℝ (Φ p) t) ∧
+      ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, |deriv (Φ p) t| ≤
+        2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := by
+  intro P
+  have hz : Measurable (Prod.fst : (Fin M → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ) := measurable_fst
+  have hb : Measurable fun (p : (Fin M → ℝ) × (Fin (N + 1) → ℝ)) (i : Fin (N + 1)) =>
+      Real.sqrt (1 - s) * p.2 i * Real.sqrt r :=
+    measurable_pi_iff.2 fun i =>
+      (((measurable_pi_apply i).comp measurable_snd).const_mul _).mul_const _
+  let Φ (p : (Fin M → ℝ) × (Fin (N + 1) → ℝ)) (t : ℝ) : ℝ :=
+    ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
+      ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
+        fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r], M]).tilted
+        (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t ω))
+      ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
+        gaussianReal 0 1) v
+  have hint : ∀ t, Integrable (fun p => Φ p t)
+      ((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := fun t => by
+    exact integrable_integral_integral_pi_interpEffective hz hb hV.measurable s q t v f
+  have hu := fun p : (Fin M → ℝ) × (Fin (N + 1) → ℝ) => hV.interpEffectiveExplicit hs q p.1
+  have hcont : ∀ p, ContinuousOn (Φ p) (Icc (0 : ℝ) 1) := fun p =>
+    continuousOn_integral_integral_pi_smartPathFieldEnergy
+      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r]) (R := R)
+      (hu p).continuous (hu p).abs_le
+      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v f
+  have hdiff : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, DifferentiableAt ℝ (Φ p) t := fun p t ht =>
+    (hasDerivAt_integral_integral_pi_interpEffective ht hV hs q p.1
+      (fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r) v
+      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+      f).differentiableAt
+  have hK : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, |deriv (Φ p) t| ≤
+      2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := fun p t ht =>
+    abs_deriv_integral_integral_pi_smartPathFieldEnergy_le
+      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r]) (hu p) v f hCf ht
+  exact ⟨Φ, fun _ _ => rfl, fun _ => rfl, hint, hcont, hdiff, hK⟩
+
 /-- **The fundamental theorem of calculus for the interpolating system (`h_ftc`).** If the
 derivative `t ↦ ν_{t,s}(f)'` of the quenched interpolating average is bounded by `C` on `(0, 1)`,
 then `|ν_{1,s}(f) - ν_{0,s}(f)| ≤ C`. -/
@@ -77,62 +135,12 @@ theorem abs_extAvg_sub_le_of_abs_deriv_le {N M : ℕ} {R : Type*} [Fintype R] [L
       |deriv (fun t' => 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t']) t| ≤ C) :
     |𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, 1] -
       𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, 0]| ≤ C := by
-  have hz : Measurable (Prod.fst : (Fin M → ℝ) × (Fin (N + 1) → ℝ) → Fin M → ℝ) := measurable_fst
-  have hb : Measurable fun (p : (Fin M → ℝ) × (Fin (N + 1) → ℝ)) (i : Fin (N + 1)) =>
-      Real.sqrt (1 - s) * p.2 i * Real.sqrt r :=
-    measurable_pi_iff.2 fun i =>
-      (((measurable_pi_apply i).comp measurable_snd).const_mul _).mul_const _
   obtain ⟨Cf, hCf⟩ := exists_abs_le_of_finite f
-  obtain ⟨Φ, hΦ⟩ : ∃ Φ : ((Fin M → ℝ) × (Fin (N + 1) → ℝ)) → ℝ → ℝ, ∀ p t, Φ p t =
-      ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
-        ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
-          fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r], M]).tilted
-          (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t ω))
-        ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-          gaussianReal 0 1) v := ⟨_, fun _ _ => rfl⟩
-  have hint : ∀ t, Integrable (fun p => Φ p t)
-      ((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := fun t => by
-    simp only [hΦ]
-    exact integrable_integral_integral_pi_interpEffective hz hb hV.measurable s q t v f
-  have hu := fun p : (Fin M → ℝ) × (Fin (N + 1) → ℝ) => hV.interpEffectiveExplicit hs q p.1
-  have hfun : ∀ p, Φ p = fun t' => ∫ ω, ∫ x : R → SmartPathState N M, f (fun i => (x i).1)
-        ∂(Measure.pi fun _ : R => (smartBase[extSpin[N,
-          fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r], M]).tilted
-          (smartPathFieldEnergy interpEff[M, V, q, s, p.1] t' ω))
-        ∂smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
-          gaussianReal 0 1) v := fun p => funext (hΦ p)
-  have hcont : ∀ p, ContinuousOn (Φ p) (Icc (0 : ℝ) 1) := fun p => by
-    have := continuousOn_integral_integral_pi_smartPathFieldEnergy
-      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r]) (R := R)
-      (hu p).continuous (hu p).abs_le
-      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1) v f
-    rw [hfun p]
-    exact this
-  have hdiff : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, DifferentiableAt ℝ (Φ p) t := fun p t ht => by
-    rw [hfun p]
-    exact (hasDerivAt_integral_integral_pi_interpEffective ht hV hs q p.1
-      (fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r) v
-      (Pold := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
-      f).differentiableAt
-  have hK : ∀ p, ∀ t ∈ Ioo (0 : ℝ) 1, |deriv (Φ p) t| ≤
-      2 * (Fintype.card R : ℝ) ^ 2 * (M * D ^ 2 / ((N : ℝ) + 1) + v) * Cf := fun p t ht => by
-    rw [hfun p]
-    exact abs_deriv_integral_integral_pi_smartPathFieldEnergy_le
-      (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * p.2 i * Real.sqrt r]) (hu p) v f hCf ht
-  have hA : (fun t' => 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t']) =
-      fun t' => ∫ p, Φ p t' ∂((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := by
-    funext t'; simp only [hΦ]
-  have h := abs_integral_sub_le_of_abs_integral_deriv_le hint hcont hdiff hK (fun t ht => by
-    have := hC t ht
-    rw [hA, (hasDerivAt_integral_of_uniform_deriv_bound hint hdiff hK ht).deriv] at this
-    exact this)
-  have e : ∀ t', 𝔼ₑ⟨f (fun i => (τ i).1)⟩[τ; N, M, R, V, q, r, s, v, t'] =
-      ∫ p, Φ p t' ∂((Measure.pi fun _ : Fin M => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) := fun t' => by
-    simp only [hΦ]
-  rw [e 1, e 0]
-  exact h
+  obtain ⟨Φ, -, hA, hint, hcont, hdiff, hK⟩ := exists_extAvg_eq_integral hV hs q r v f hCf
+  rw [hA, hA]
+  refine abs_integral_sub_le_of_abs_integral_deriv_le hint hcont hdiff hK fun t ht => ?_
+  have h := hC t ht
+  simp_rw [hA] at h
+  rwa [(hasDerivAt_integral_of_uniform_deriv_bound hint hdiff hK ht).deriv] at h
 
 end SpinGlasses

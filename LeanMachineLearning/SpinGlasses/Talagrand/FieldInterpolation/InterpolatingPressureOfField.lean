@@ -88,7 +88,7 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - s))⁻¹)]
     refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum fun i _ => le_of_eq ?_)) (by positivity)
-    rw [abs_mul, abs_mul, abs_units_cast_eq_one, one_mul, abs_of_nonneg (Real.sqrt_nonneg r)]
+    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_of_nonneg (Real.sqrt_nonneg r)]
   have hBi (ω : InterpDisorder N M) : Integrable (fun x : InterpState N M =>
       (2 * √(1 - s))⁻¹ * ∑ i, ((x.1 i : ℤ) : ℝ) * ω.2 i * √r)
       ((interpBase N M).tilted (interpEnergy N M V q r s ω)) := by
@@ -125,7 +125,7 @@ theorem hasDerivAt_interpPressure_of_field {V : (Fin M → ℝ) → ℝ}
       |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
     simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
       (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _)
+      (fun i => Int.abs_units_cast_le_one _) (fun i => Int.abs_units_cast_le_one _)
   have hSi (ω : InterpDisorder N M) : Integrable (fun τ : Fin 2 → InterpState N M =>
       ((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
         ∑ k, V' k (interpField N M q s ω (τ 0)) * V' k (interpField N M q s ω (τ 1)))

@@ -94,7 +94,6 @@ theorem GhirlandaGuerra.ae_exists_mem (h : GhirlandaGuerra μ) {A : Set E} (hA :
         refine le_trans (le_of_eq ?_) (Real.add_one_le_exp _)
         field_simp
         ring
-      have ha0 : 0 ≤ a := measureReal_nonneg
       exact mul_le_mul ih h1 (by positivity) (Real.exp_nonneg _)
   have hlim : Tendsto b atTop (𝓝 0) := by
     refine squeeze_zero hb0 hb (Real.tendsto_exp_neg_atTop_nhds_zero.comp ?_)

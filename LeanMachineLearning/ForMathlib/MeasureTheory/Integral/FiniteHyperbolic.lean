@@ -16,8 +16,9 @@ For a measure `μ`, the integrals of `sinh (u + h)` and `cosh (u + h)` (with a v
 weight) are linear combinations of the integrals of `exp (±u)`; the integral of `cosh u` is at
 least the total mass, and `|∫ sinh u| ≤ ∫ cosh u`. If `‖φ‖ ≤ C`, then
 `‖∫ w • φ‖ ≤ C * ∫ w` for a weight `w ≥ 0` and an observable `φ` with values in any real normed
-space. The statements for a probability measure on a finite space are the special cases where every
-function is integrable.
+space. If `∫ exp (±u)` is close to `E exp (±w)`, then `∫ sinh (u + h) / ∫ cosh (u + h)` is close
+to `tanh (w + h)`. The statements for a probability measure on a finite space
+are the special cases where every function is integrable.
 -/
 
 @[expose] public section
@@ -109,6 +110,84 @@ theorem abs_integral_sinh_div_integral_cosh_le_of_integrable [IsFiniteMeasure μ
   have hD := integral_cosh_pos μ hu
   rw [abs_div, abs_of_pos hD, div_le_one hD]
   exact abs_integral_sinh_le_integral_cosh_of_integrable μ hu
+
+/-- If `exp u` and `exp (-u)` are integrable, so is `cosh (u + h)`. -/
+theorem integrable_cosh_add {u : α → ℝ} (hp : Integrable (fun a => Real.exp (u a)) μ)
+    (hm : Integrable (fun a => Real.exp (-u a)) μ) (h : ℝ) :
+    Integrable (fun a => Real.cosh (u a + h)) μ := by
+  have h1 : Integrable (fun a => Real.exp h * Real.exp (u a) + Real.exp (-h) * Real.exp (-u a)) μ :=
+    (hp.const_mul _).add (hm.const_mul _)
+  simpa only [Real.cosh_add_eq_exp] using h1.div_const 2
+
+/-- **A hyperbolic ratio under an approximation of `exp (±u)`.** If `∫ exp (±u)` is close to
+`E * exp (±w)` for one number `E`, then `∫ sinh (u + h) / ∫ cosh (u + h)` is close to
+`tanh (w + h)`. -/
+theorem abs_integral_sinh_div_integral_cosh_sub_tanh_le [IsProbabilityMeasure μ] {u : α → ℝ}
+    (hp : Integrable (fun a => Real.exp (u a)) μ) (hm : Integrable (fun a => Real.exp (-u a)) μ)
+    (E w h : ℝ) :
+    |(∫ a, Real.sinh (u a + h) ∂μ) / (∫ a, Real.cosh (u a + h) ∂μ) - Real.tanh (w + h)| ≤
+      2 * Real.cosh h * (|(∫ a, Real.exp (u a) ∂μ) - E * Real.exp w| +
+        |(∫ a, Real.exp (-u a) ∂μ) - E * Real.exp (-w)|) := by
+  have hS := integral_sinh_add_smul μ (fun _ => (1 : ℝ)) u h (by simpa using hp) (by simpa using hm)
+  have hC := integral_cosh_add_smul μ (fun _ => (1 : ℝ)) u h (by simpa using hp) (by simpa using hm)
+  simp only [smul_eq_mul, mul_one] at hS hC
+  have hB : 1 ≤ ∫ a, Real.cosh (u a + h) ∂μ := by
+    simpa using measureReal_univ_le_integral_cosh μ (integrable_cosh_add μ hp hm h)
+  have ht := (Real.abs_tanh_lt_one (w + h)).le
+  set D₁ := (∫ a, Real.exp (u a) ∂μ) - E * Real.exp w
+  set D₂ := (∫ a, Real.exp (-u a) ∂μ) - E * Real.exp (-w)
+  have hdiff : (∫ a, Real.sinh (u a + h) ∂μ) - Real.tanh (w + h) * ∫ a, Real.cosh (u a + h) ∂μ =
+      (Real.exp h * D₁ - Real.exp (-h) * D₂) / 2 -
+        Real.tanh (w + h) * ((Real.exp h * D₁ + Real.exp (-h) * D₂) / 2) := by
+    have h0 : Real.sinh (w + h) = Real.tanh (w + h) * Real.cosh (w + h) := by
+      rw [Real.tanh_eq_sinh_div_cosh, div_mul_cancel₀ _ (Real.cosh_pos _).ne']
+    rw [Real.sinh_add_eq_exp, Real.cosh_add_eq_exp] at h0
+    rw [hS, hC]
+    linear_combination E * h0
+  have hpos := one_pos.trans_le hB
+  rw [div_sub' hpos.ne', mul_comm (∫ a, Real.cosh (u a + h) ∂μ), hdiff, abs_div, abs_of_pos hpos]
+  refine (div_le_self (abs_nonneg _) hB).trans ((abs_sub _ _).trans ?_)
+  rw [abs_mul]
+  have h1 := Real.abs_exp_mul_sub_exp_neg_mul_div_two_le h D₁ D₂
+  have h2 := Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁ D₂
+  have h3 := mul_le_mul ht h2 (abs_nonneg _) zero_le_one
+  linarith
+
+/-- **A hyperbolic ratio with a linear factor.** If `∫ S exp (±u)` is close to
+`± c E exp (±w)` and `∫ exp (±u)` is close to `E exp (±w)`, with `|c| ≤ 1`, then
+`∫ S cosh (u + h) / ∫ cosh (u + h)` is close to `c` times `∫ sinh (u + h) / ∫ cosh (u + h)`. -/
+theorem abs_integral_mul_cosh_div_integral_cosh_sub_le [IsProbabilityMeasure μ] {S u : α → ℝ}
+    (hp : Integrable (fun a => Real.exp (u a)) μ) (hm : Integrable (fun a => Real.exp (-u a)) μ)
+    (hSp : Integrable (fun a => S a * Real.exp (u a)) μ)
+    (hSm : Integrable (fun a => S a * Real.exp (-u a)) μ) {c : ℝ} (hc : |c| ≤ 1) (E w h : ℝ) :
+    |(∫ a, S a * Real.cosh (u a + h) ∂μ) / (∫ a, Real.cosh (u a + h) ∂μ) -
+        c * ((∫ a, Real.sinh (u a + h) ∂μ) / ∫ a, Real.cosh (u a + h) ∂μ)| ≤
+      Real.cosh h * ((|(∫ a, Real.exp (u a) ∂μ) - E * Real.exp w| +
+          |(∫ a, Real.exp (-u a) ∂μ) - E * Real.exp (-w)|) +
+        (|(∫ a, S a * Real.exp (u a) ∂μ) - c * E * Real.exp w| +
+          |(∫ a, S a * Real.exp (-u a) ∂μ) + c * E * Real.exp (-w)|)) := by
+  have hS := integral_sinh_add_smul μ (fun _ => (1 : ℝ)) u h (by simpa using hp) (by simpa using hm)
+  have hC := integral_cosh_add_smul μ S u h (by simpa only [smul_eq_mul, mul_comm] using hSp)
+    (by simpa only [smul_eq_mul, mul_comm] using hSm)
+  simp only [smul_eq_mul, mul_one, mul_comm _ (S _)] at hS hC
+  have hB : 1 ≤ ∫ a, Real.cosh (u a + h) ∂μ := by
+    simpa using measureReal_univ_le_integral_cosh μ (integrable_cosh_add μ hp hm h)
+  set D₁ := (∫ a, Real.exp (u a) ∂μ) - E * Real.exp w
+  set D₂ := (∫ a, Real.exp (-u a) ∂μ) - E * Real.exp (-w)
+  set D₃ := (∫ a, S a * Real.exp (u a) ∂μ) - c * E * Real.exp w
+  set D₄ := (∫ a, S a * Real.exp (-u a) ∂μ) + c * E * Real.exp (-w)
+  have hdiff : (∫ a, S a * Real.cosh (u a + h) ∂μ) - c * ∫ a, Real.sinh (u a + h) ∂μ =
+      (Real.exp h * (D₃ - c * D₁) + Real.exp (-h) * (D₄ + c * D₂)) / 2 := by
+    rw [hS, hC]; ring
+  have hpos := one_pos.trans_le hB
+  rw [← mul_div_assoc, ← sub_div, hdiff, abs_div, abs_of_pos hpos]
+  refine (div_le_self (abs_nonneg _) hB).trans
+    ((Real.abs_exp_mul_add_exp_neg_mul_div_two_le h _ _).trans ?_)
+  refine mul_le_mul_of_nonneg_left ?_ (Real.cosh_pos h).le
+  have hb (a b : ℝ) : |a| + |c * b| ≤ |a| + |b| := by
+    rw [abs_mul]
+    linarith [mul_le_mul_of_nonneg_right hc (abs_nonneg b)]
+  linarith [(abs_sub D₃ (c * D₁)).trans (hb D₃ D₁), (abs_add_le D₄ (c * D₂)).trans (hb D₄ D₂)]
 
 end General
 

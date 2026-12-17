@@ -256,9 +256,6 @@ theorem integral_integral_pi_shcherbinaTirozziGibbs_comp_perm
   intro P G
   obtain ⟨T, hT, hG⟩ :=
     exists_measurePreserving_shcherbinaTirozziGibbs_comp_perm κ h π (P := P) rfl
-  have hsf (d : (Fin M → Fin N → ℝ) × (Fin N → ℝ)) (_ : R) : SigmaFinite (G d) := by
-    dsimp only [G]
-    infer_instance
   exact integral_integral_pi_comp_eq_of_measurePreserving (fun d (_ : R) => G d) hT
     (fun _ => (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ π).symm.toHomeomorph.toMeasurableEquiv)
     (ae_of_all _ fun d _ => hG d) F
@@ -317,8 +314,6 @@ theorem integral_shcherbinaTirozzi_overlaps_eq_last_spin {κ h : ℝ} (hκ : 0 <
   intro G hG P hP hint
   have hprob : ∀ d, IsProbabilityMeasure (G d) := fun d => by
     rw [hG]; exact isProbabilityMeasure_shcherbinaTirozziGibbs hκ hu hu0 _ _
-  have hcoord : ∀ i : Fin (N + 1), Measurable fun σ : ℝ^(N + 1) => σ i := fun i =>
-    (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) i).measurable
   -- every moment needed is finite, since `‖σ‖²` has a finite exponential moment
   have hsq : ∀ d, Integrable (fun σ => ‖σ‖ ^ 2) (G d) := fun d => by
     rw [hG]

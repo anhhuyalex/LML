@@ -174,6 +174,166 @@ theorem integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
   simpa only [Fin.prod_univ_four, Fintype.card_fin, Matrix.cons_val, Nat.reduceAdd,
     show (4 : ℕ).factorial = 24 by rfl, Nat.cast_ofNat] using h
 
+/-- **Talagrand, Proposition 3.2.10 (Eq. (3.107)) for a product of two last spins**, with the
+replica indices `i` and `j`, which can coincide: along the cavity path `ν_t` on `ℝ^(N+1)` with
+`M + 1` constraints (`M ≤ 10 (N + 1)`) at the RS parameters `(r, r̄)` of Eq. (3.69) with
+`α = (M + 1) / (N + 1)`,
+`|d/dt ν_t(ε_i ε_j)| ≤ K * (√(ν_t((R_{1,2} - q)²)) + √(ν_t((R_{1,1} - ρ)²)) + (N + 1)⁻¹)`,
+where `K > 0` depends only on `κ₀, h₀, D, Q` and the number of replicas. -/
+theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices
+    {R_rep : Type} [Fintype R_rep] [LinearOrder R_rep] (i j : R_rep) (κ₀ h₀ D Q : ℝ)
+    (hκ₀ : 0 < κ₀) :
+    ∃ K : ℝ, 0 < K ∧ ∀ (N M : ℕ) (κ h t q ρ : ℝ) (u : ℝ → ℝ),
+      κ₀ ≤ κ → |h| ≤ h₀ → 0 < t → t < 1 → 0 ≤ q → q ≤ ρ → ρ ≤ Q →
+      M ≤ 10 * (N + 1) → ConcaveOn ℝ Set.univ u → (∀ x, u x ≤ 0) →
+      Differentiable ℝ u → Differentiable ℝ (deriv u) →
+      Differentiable ℝ (deriv (deriv u)) → Differentiable ℝ (deriv (deriv (deriv u))) →
+      (∀ x, |deriv u x| ≤ D) → (∀ x, |deriv (deriv u) x| ≤ D) →
+      (∀ x, |deriv (deriv (deriv u)) x| ≤ D) →
+      (∀ x, |deriv (deriv (deriv (deriv u))) x| ≤ D) → -D ≤ u 0 →
+      let α : ℝ := ((M : ℝ) + 1) / ((N : ℝ) + 1)
+      let c : ℝ := Real.sqrt (ρ - q)
+      let Z : ℝ → ℝ := fun y => ∫ ξ, Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)
+      let V : ℝ → ℝ := fun y =>
+        (∫ ξ, deriv u (y + c * ξ) * Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
+      let W : ℝ → ℝ := fun y => (∫ ξ, (deriv (deriv u) (y + c * ξ) + deriv u (y + c * ξ) ^ 2) *
+        Real.exp (u (y + c * ξ)) ∂(gaussianReal 0 1)) / Z y
+      let r : ℝ := α * ∫ z, V (Real.sqrt q * z) ^ 2 ∂(gaussianReal 0 1)
+      let rBar : ℝ := α * ∫ z, W (Real.sqrt q * z) ∂(gaussianReal 0 1)
+      let P_full := ((gaussianReal 0 r.toNNReal).prod
+        ((Measure.pi fun _ : Fin (M + 1) => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)))
+      let G_full (s : ℝ) (d : ℝ × ((Fin (M + 1) → Fin (N + 1) → ℝ) × (Fin (N + 1) → ℝ))) :
+          Measure (ℝ^(N + 1)) :=
+        (volume : Measure (ℝ^(N + 1))).tilted fun σ =>
+          -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar s d.1 u d.2.1 d.2.2 σ
+      ∃ D_val : ℝ, HasDerivAt
+          (fun s => ∫ d, ∫ σ : R_rep → ℝ^(N + 1),
+            (σ i) (Fin.last N) * (σ j) (Fin.last N)
+            ∂(Measure.pi fun _ : R_rep => G_full s d) ∂P_full) D_val t ∧
+        |D_val| ≤ K *
+          (Real.sqrt (∫ d, ∫ p : Fin 2 → ℝ^(N + 1),
+              (((N : ℝ) + 1)⁻¹ * ⟪p 0, p 1⟫ - q) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => G_full t d) ∂P_full) +
+            Real.sqrt (∫ d, ∫ x : ℝ^(N + 1),
+              (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2 ∂(G_full t d) ∂P_full) +
+            ((N : ℝ) + 1)⁻¹) := by
+  let R : ℝ := 11 * D ^ 2
+  let R_diff : ℝ := 11 * (2 * D ^ 2 + |D|)
+  obtain ⟨K₀, hK₀_pos, hmain⟩ :=
+    exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le (R_rep := R_rep)
+      κ₀ h₀ D Q R R_diff hκ₀
+  obtain ⟨K_last, hK_last_pos, hK_last_ge, h3100⟩ :=
+    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
+  set A : ℝ := Real.sqrt (24 * K_last ^ 5)
+  have hA0 : 0 ≤ A := Real.sqrt_nonneg _
+  set K : ℝ := K₀ * A + 1
+  have hK_pos : 0 < K := by dsimp only [K]; positivity
+  refine ⟨K, hK_pos, fun N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1 hu2 hu3 hu4
+    hD1 hD2 hD3 hD4 huD => ?_⟩
+  intro α c Z V W r rBar P_full G_full
+  have hK_last_lt : K_last⁻¹ < κ :=
+    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
+  have hum : Measurable u := hu1.continuous.measurable
+  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
+  obtain ⟨hr0, hrD, hrr, hrBar⟩ :=
+    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
+  have hα_le : α ≤ 11 := by
+    dsimp only [α]
+    rw [div_le_iff₀ (by positivity)]
+    have hM_le : (M : ℝ) ≤ 10 * ((N : ℝ) + 1) := by exact_mod_cast hM
+    linarith [Nat.cast_nonneg (α := ℝ) N]
+  have hrR : r ≤ R := hrD.trans (mul_le_mul_of_nonneg_right hα_le (sq_nonneg D))
+  have hrr_diff : r - rBar ≤ R_diff := by
+    calc
+      _ ≤ α * (2 * D ^ 2 + D) := by linarith [hrD, hrBar]
+      _ ≤ α * (2 * D ^ 2 + |D|) :=
+        mul_le_mul_of_nonneg_left (add_le_add le_rfl (le_abs_self D)) hα0
+      _ ≤ R_diff := mul_le_mul_of_nonneg_right hα_le (by positivity)
+  have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
+  have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rw [hr_coe]; exact hrr
+  have hrR' : (r.toNNReal : ℝ) ≤ R := by rw [hr_coe]; exact hrR
+  set f : (R_rep → ℝ^(N + 1)) → ℝ := fun σ => (σ i) (Fin.last N) * (σ j) (Fin.last N)
+  have hfm : Measurable f := by dsimp only [f]; fun_prop
+  have hfb (σ : R_rep → ℝ^(N + 1)) : |f σ| ≤ 1 * ∏ l, (1 + ‖σ l‖) ^ 2 := by
+    simpa [f, Fin.prod_univ_two] using
+      abs_prod_apply_le_prod_one_add_norm_pow σ (j := Fin.last N) ![i, j]
+  have hA_sq : A ^ 2 = 24 * K_last ^ 5 := Real.sq_sqrt (by positivity)
+  have hA1 : ∀ (o : Option R_rep) (s : ℝ), s ∈ Ioo (0 : ℝ) 1 →
+      Integrable (fun w : AuxDis[N, M] => ∫ σ : Option R_rep → ℝ^(N + 1) × ℝ,
+          (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
+          ∂(Measure.pi fun _ : Option R_rep =>
+            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+                  (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
+                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
+          auxLaw[N, M, r.toNNReal] ∧
+        ∫ w : AuxDis[N, M], ∫ σ : Option R_rep → ℝ^(N + 1) × ℝ,
+          (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
+          ∂(Measure.pi fun _ : Option R_rep =>
+            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+                  (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
+                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
+          ∂auxLaw[N, M, r.toNNReal] ≤ A ^ 2 := by
+    intro o s hs
+    obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
+      hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
+    have h4 :=
+      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := Option R_rep)
+        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt (some i) (some j) o o hl_i hl_le
+    rw [hA_sq]
+    have heq : ∀ σ : Option R_rep → ℝ^(N + 1) × ℝ,
+        (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2 =
+        ((σ (some i)).1 (Fin.last N) * (σ (some j)).1 (Fin.last N) *
+          (σ o).1 (Fin.last N) * (σ o).1 (Fin.last N)) ^ 2 := fun σ => by
+      dsimp only [f]; ring
+    simp_rw [heq]
+    exact h4
+  have hA2 : ∀ (a b : Option (Option R_rep)) (s : ℝ), s ∈ Ioo (0 : ℝ) 1 →
+      Integrable (fun w : AuxDis[N, M] => ∫ σ : Option (Option R_rep) → ℝ^(N + 1) × ℝ,
+          (f (fun l => (σ (some (some l))).1) *
+            ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
+          ∂(Measure.pi fun _ : Option (Option R_rep) =>
+            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+                  (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
+                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
+          auxLaw[N, M, r.toNNReal] ∧
+        ∫ w : AuxDis[N, M], ∫ σ : Option (Option R_rep) → ℝ^(N + 1) × ℝ,
+          (f (fun l => (σ (some (some l))).1) *
+            ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
+          ∂(Measure.pi fun _ : Option (Option R_rep) =>
+            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
+              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
+                  (fun k => w.1.2.1 k.castSucc) w.1.2.2 p.1 +
+                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
+                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
+          ∂auxLaw[N, M, r.toNNReal] ≤ A ^ 2 := by
+    intro a b s hs
+    obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
+      hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
+    have h4 :=
+      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
+        (R_big := Option (Option R_rep))
+        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt
+        (some (some i)) (some (some j)) a b hl_i hl_le
+    rw [hA_sq]
+    have heq : ∀ σ : Option (Option R_rep) → ℝ^(N + 1) × ℝ,
+        (f (fun l => (σ (some (some l))).1) * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2 =
+        ((σ (some (some i))).1 (Fin.last N) * (σ (some (some j))).1 (Fin.last N) *
+          (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)) ^ 2 := fun σ => by
+      dsimp only [f]; ring
+    simp_rw [heq]
+    exact h4
+  obtain ⟨D_val, hderiv, hbd⟩ := hmain N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1
+    hu2 hu3 hu4 hD1 hD2 hD3 hD4 huD hfm hfb hA0 hrR hrr_diff hA1 hA2
+  refine ⟨D_val, hderiv, hbd.trans ?_⟩
+  refine mul_le_mul_of_nonneg_right (by dsimp only [K]; linarith) (by positivity)
+
 /-- **Talagrand, Proposition 3.2.10 (Eq. (3.107)) for `f = ε₁²`:**
 along the cavity path `ν_t` on `ℝ^(N+1)` with `M + 1` constraints (`M ≤ 10 (N + 1)`) at the RS
 parameters `(r, r̄)` of Eq. (3.69) with `α = (M + 1) / (N + 1)`,
@@ -214,141 +374,33 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_sq_last_abs_le
             Real.sqrt (∫ d, ∫ x : ℝ^(N + 1),
               (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2 ∂(G_full t d) ∂P_full) +
             ((N : ℝ) + 1)⁻¹) := by
-  let R : ℝ := 11 * D ^ 2
-  let R_diff : ℝ := 11 * (2 * D ^ 2 + |D|)
-  obtain ⟨K₀, hK₀_pos, hmain⟩ :=
-    exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le (R_rep := Fin 1)
-      κ₀ h₀ D Q R R_diff hκ₀
-  obtain ⟨K_last, hK_last_pos, hK_last_ge, h3100⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
-  set A : ℝ := Real.sqrt (24 * K_last ^ 5)
-  have hA0 : 0 ≤ A := Real.sqrt_nonneg _
-  set K : ℝ := K₀ * A + 1
-  have hK_pos : 0 < K := by dsimp only [K]; positivity
-  refine ⟨K, hK_pos, fun N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1 hu2 hu3 hu4
+  obtain ⟨K, hK, hmain⟩ :=
+    exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices (0 : Fin 1) 0 κ₀ h₀ D Q hκ₀
+  refine ⟨K, hK, fun N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1 hu2 hu3 hu4
     hD1 hD2 hD3 hD4 huD => ?_⟩
   intro α c Z V W r rBar P_full G_full
   have hκ0 : 0 < κ := hκ₀.trans_le hκ
-  have hK_last_lt : K_last⁻¹ < κ :=
-    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
   have hum : Measurable u := hu1.continuous.measurable
-  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  obtain ⟨hr0, hrD, hrr, hrBar⟩ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
-  have hα_le : α ≤ 11 := by
-    dsimp only [α]
-    rw [div_le_iff₀ (by positivity)]
-    have hM_le : (M : ℝ) ≤ 10 * ((N : ℝ) + 1) := by exact_mod_cast hM
-    linarith [Nat.cast_nonneg (α := ℝ) N]
-  have hrR : r ≤ R := hrD.trans (mul_le_mul_of_nonneg_right hα_le (sq_nonneg D))
-  have hrr_diff : r - rBar ≤ R_diff := by
-    calc
-      _ ≤ α * (2 * D ^ 2 + D) := by linarith [hrD, hrBar]
-      _ ≤ α * (2 * D ^ 2 + |D|) :=
-        mul_le_mul_of_nonneg_left (add_le_add le_rfl (le_abs_self D)) hα0
-      _ ≤ R_diff := mul_le_mul_of_nonneg_right hα_le (by positivity)
-  have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
-  have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rw [hr_coe]; exact hrr
-  have hrR' : (r.toNNReal : ℝ) ≤ R := by rw [hr_coe]; exact hrR
-  set f : (Fin 1 → ℝ^(N + 1)) → ℝ := fun σ => (σ 0) (Fin.last N) ^ 2
-  have hfm : Measurable f :=
-    (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
-      (measurable_pi_apply (0 : Fin 1))).pow_const 2
-  have hfb : ∀ σ, |f σ| ≤ 1 * ∏ l : Fin 1, (1 + ‖σ l‖) ^ 2 := fun σ => by
-    rw [one_mul, Fin.prod_univ_one]
-    dsimp only [f]
-    rw [abs_pow]
-    exact pow_le_pow_left₀ (abs_nonneg _)
-      ((show |(σ 0) (Fin.last N)| ≤ ‖σ 0‖ by
-        simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le (σ 0) (Fin.last N)).trans
-        (by linarith)) 2
-  have hA_sq : A ^ 2 = 24 * K_last ^ 5 := Real.sq_sqrt (by positivity)
-  have hA1 : ∀ (o : Option (Fin 1)) (s : ℝ), s ∈ Ioo (0 : ℝ) 1 →
-      Integrable (fun w : AuxDis[N, M] => ∫ σ : Option (Fin 1) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
-          ∂(Measure.pi fun _ : Option (Fin 1) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
-          auxLaw[N, M, r.toNNReal] ∧
-        ∫ w : AuxDis[N, M], ∫ σ : Option (Fin 1) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
-          ∂(Measure.pi fun _ : Option (Fin 1) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
-          ∂auxLaw[N, M, r.toNNReal] ≤ A ^ 2 := by
-    intro o s hs
-    obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
-      hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 :=
-      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := Option (Fin 1))
-        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt (some 0) (some 0) o o hl_i hl_le
-    rw [hA_sq]
-    have heq : ∀ σ : Option (Fin 1) → ℝ^(N + 1) × ℝ,
-        (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2 =
-        ((σ (some 0)).1 (Fin.last N) * (σ (some 0)).1 (Fin.last N) *
-          (σ o).1 (Fin.last N) * (σ o).1 (Fin.last N)) ^ 2 := fun σ => by
-      dsimp only [f]; ring
-    simp_rw [heq]
-    exact h4
-  have hA2 : ∀ (a b : Option (Option (Fin 1))) (s : ℝ), s ∈ Ioo (0 : ℝ) 1 →
-      Integrable (fun w : AuxDis[N, M] => ∫ σ : Option (Option (Fin 1)) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some (some l))).1) *
-            ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
-          ∂(Measure.pi fun _ : Option (Option (Fin 1)) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
-          auxLaw[N, M, r.toNNReal] ∧
-        ∫ w : AuxDis[N, M], ∫ σ : Option (Option (Fin 1)) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some (some l))).1) *
-            ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
-          ∂(Measure.pi fun _ : Option (Option (Fin 1)) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
-          ∂auxLaw[N, M, r.toNNReal] ≤ A ^ 2 := by
-    intro a b s hs
-    obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
-      hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 :=
-      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
-        (R_big := Option (Option (Fin 1)))
-        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt
-        (some (some 0)) (some (some 0)) a b hl_i hl_le
-    rw [hA_sq]
-    have heq : ∀ σ : Option (Option (Fin 1)) → ℝ^(N + 1) × ℝ,
-        (f (fun l => (σ (some (some l))).1) * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2 =
-        ((σ (some (some 0))).1 (Fin.last N) * (σ (some (some 0))).1 (Fin.last N) *
-          (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)) ^ 2 := fun σ => by
-      dsimp only [f]; ring
-    simp_rw [heq]
-    exact h4
+  obtain ⟨hr0, -, hrr, -⟩ := shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2
+    (show 0 ≤ α by dsimp only [α]; positivity) q c
+  have hrr' : rBar ≤ (r.toNNReal : ℝ) := hrr.trans (Real.le_coe_toNNReal r)
   obtain ⟨D_val, hderiv, hbd⟩ := hmain N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1
-    hu2 hu3 hu4 hD1 hD2 hD3 hD4 huD hfm hfb hA0 hrR hrr_diff hA1 hA2
+    hu2 hu3 hu4 hD1 hD2 hD3 hD4 huD
   -- Identify `Fin 1` integral with single-replica integral for all `s ∈ [0, 1]`
-  have hfun_eq : (fun s => ∫ d, ∫ σ : Fin 1 → ℝ^(N + 1), f σ
+  have hfun_eq : (fun s => ∫ d, ∫ σ : Fin 1 → ℝ^(N + 1),
+          (σ 0) (Fin.last N) * (σ 0) (Fin.last N)
         ∂(Measure.pi fun _ : Fin 1 => G_full s d) ∂P_full) =ᶠ[𝓝 t]
       (fun s => ∫ d, ∫ x : ℝ^(N + 1), x (Fin.last N) ^ 2 ∂(G_full s d) ∂P_full) := by
     filter_upwards [Ioo_mem_nhds ht0 ht1] with s hs
     refine integral_congr_ae (ae_of_all _ fun d => ?_)
     have : IsProbabilityMeasure (G_full s d) :=
         isProbabilityMeasure_shcherbinaTirozziCavityGibbs hκ0 hrr' hs.2.le hum hu0 d.2.1 d.2.2
-    exact integral_pi_eval (G_full s d) (0 : Fin 1)
+    refine .trans ?_ (integral_pi_eval (G_full s d) (0 : Fin 1)
       (fun x : ℝ^(N + 1) => x (Fin.last N) ^ 2)
       (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).pow_const
-        2).aestronglyMeasurable
-  refine ⟨D_val, hderiv.congr_of_eventuallyEq hfun_eq.symm, hbd.trans ?_⟩
-  refine mul_le_mul_of_nonneg_right (by dsimp only [K]; linarith) (by positivity)
+        2).aestronglyMeasurable)
+    simp only [sq]
+  exact ⟨D_val, hderiv.congr_of_eventuallyEq hfun_eq.symm, hbd⟩
 
 /-- **Talagrand, Proposition 3.2.10 (Eq. (3.107)) for `f = ε₁ ε₂`:**
 along the cavity path `ν_t` on `ℝ^(N+1)` with `M + 1` constraints (`M ≤ 10 (N + 1)`) at the RS
@@ -391,136 +443,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le
               ∂(Measure.pi fun _ : Fin 2 => G_full t d) ∂P_full) +
             Real.sqrt (∫ d, ∫ x : ℝ^(N + 1),
               (((N : ℝ) + 1)⁻¹ * ‖x‖ ^ 2 - ρ) ^ 2 ∂(G_full t d) ∂P_full) +
-            ((N : ℝ) + 1)⁻¹) := by
-  let R : ℝ := 11 * D ^ 2
-  let R_diff : ℝ := 11 * (2 * D ^ 2 + |D|)
-  obtain ⟨K₀, hK₀_pos, hmain⟩ :=
-    exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_mul_last_sq_le (R_rep := Fin 2)
-      κ₀ h₀ D Q R R_diff hκ₀
-  obtain ⟨K_last, hK_last_pos, hK_last_ge, h3100⟩ :=
-    exists_integral_exp_sq_shcherbinaTirozziAuxCavity_last_le κ₀ h₀ D R hκ₀
-  set A : ℝ := Real.sqrt (24 * K_last ^ 5)
-  have hA0 : 0 ≤ A := Real.sqrt_nonneg _
-  set K : ℝ := K₀ * A + 1
-  have hK_pos : 0 < K := by dsimp only [K]; positivity
-  refine ⟨K, hK_pos, fun N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1 hu2 hu3 hu4
-    hD1 hD2 hD3 hD4 huD => ?_⟩
-  intro α c Z V W r rBar P_full G_full
-  have hK_last_lt : K_last⁻¹ < κ :=
-    inv_lt_of_div_le_of_one_lt hκ₀ hκ (by norm_num) hK_last_ge
-  have hum : Measurable u := hu1.continuous.measurable
-  have hα0 : 0 ≤ α := by dsimp only [α]; positivity
-  obtain ⟨hr0, hrD, hrr, hrBar⟩ :=
-    shcherbinaTirozzi_rsParameters_bounds huc hu1 hu2 hD1 hD2 hα0 q c
-  have hα_le : α ≤ 11 := by
-    dsimp only [α]
-    rw [div_le_iff₀ (by positivity)]
-    have hM_le : (M : ℝ) ≤ 10 * ((N : ℝ) + 1) := by exact_mod_cast hM
-    linarith [Nat.cast_nonneg (α := ℝ) N]
-  have hrR : r ≤ R := hrD.trans (mul_le_mul_of_nonneg_right hα_le (sq_nonneg D))
-  have hrr_diff : r - rBar ≤ R_diff := by
-    calc
-      _ ≤ α * (2 * D ^ 2 + D) := by linarith [hrD, hrBar]
-      _ ≤ α * (2 * D ^ 2 + |D|) :=
-        mul_le_mul_of_nonneg_left (add_le_add le_rfl (le_abs_self D)) hα0
-      _ ≤ R_diff := mul_le_mul_of_nonneg_right hα_le (by positivity)
-  have hr_coe : (r.toNNReal : ℝ) = r := Real.coe_toNNReal r hr0
-  have hrr' : rBar ≤ (r.toNNReal : ℝ) := by rw [hr_coe]; exact hrr
-  have hrR' : (r.toNNReal : ℝ) ≤ R := by rw [hr_coe]; exact hrR
-  set f : (Fin 2 → ℝ^(N + 1)) → ℝ := fun σ => (σ 0) (Fin.last N) * (σ 1) (Fin.last N)
-  have hfm : Measurable f :=
-    (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
-      (measurable_pi_apply (0 : Fin 2))).mul
-      (((PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable).comp
-        (measurable_pi_apply (1 : Fin 2)))
-  have hfb : ∀ σ, |f σ| ≤ 1 * ∏ l : Fin 2, (1 + ‖σ l‖) ^ 1 := fun σ => by
-    rw [one_mul, Fin.prod_univ_two, pow_one, pow_one]
-    dsimp only [f]
-    rw [abs_mul]
-    have h0 : |(σ 0) (Fin.last N)| ≤ 1 + ‖σ 0‖ :=
-      (show |(σ 0) (Fin.last N)| ≤ ‖σ 0‖ by
-        simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le (σ 0) (Fin.last N)).trans
-        (by linarith)
-    have h1 : |(σ 1) (Fin.last N)| ≤ 1 + ‖σ 1‖ :=
-      (show |(σ 1) (Fin.last N)| ≤ ‖σ 1‖ by
-        simpa only [Real.norm_eq_abs] using PiLp.norm_apply_le (σ 1) (Fin.last N)).trans
-        (by linarith)
-    exact mul_le_mul h0 h1 (abs_nonneg _) (by positivity)
-  have hA_sq : A ^ 2 = 24 * K_last ^ 5 := Real.sq_sqrt (by positivity)
-  have hA1 : ∀ (o : Option (Fin 2)) (s : ℝ), s ∈ Ioo (0 : ℝ) 1 →
-      Integrable (fun w : AuxDis[N, M] => ∫ σ : Option (Fin 2) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
-          ∂(Measure.pi fun _ : Option (Fin 2) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
-          auxLaw[N, M, r.toNNReal] ∧
-        ∫ w : AuxDis[N, M], ∫ σ : Option (Fin 2) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2
-          ∂(Measure.pi fun _ : Option (Fin 2) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
-          ∂auxLaw[N, M, r.toNNReal] ≤ A ^ 2 := by
-    intro o s hs
-    obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
-      hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 :=
-      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq (R_big := Option (Fin 2))
-        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt (some 0) (some 1) o o hl_i hl_le
-    rw [hA_sq]
-    have heq : ∀ σ : Option (Fin 2) → ℝ^(N + 1) × ℝ,
-        (f (fun l => (σ (some l)).1) * (σ o).1 (Fin.last N) ^ 2) ^ 2 =
-        ((σ (some 0)).1 (Fin.last N) * (σ (some 1)).1 (Fin.last N) *
-          (σ o).1 (Fin.last N) * (σ o).1 (Fin.last N)) ^ 2 := fun σ => by
-      dsimp only [f]; ring
-    simp_rw [heq]
-    exact h4
-  have hA2 : ∀ (a b : Option (Option (Fin 2))) (s : ℝ), s ∈ Ioo (0 : ℝ) 1 →
-      Integrable (fun w : AuxDis[N, M] => ∫ σ : Option (Option (Fin 2)) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some (some l))).1) *
-            ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
-          ∂(Measure.pi fun _ : Option (Option (Fin 2)) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2))))
-          auxLaw[N, M, r.toNNReal] ∧
-        ∫ w : AuxDis[N, M], ∫ σ : Option (Option (Fin 2)) → ℝ^(N + 1) × ℝ,
-          (f (fun l => (σ (some (some l))).1) *
-            ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2
-          ∂(Measure.pi fun _ : Option (Option (Fin 2)) =>
-            ((volume : Measure (ℝ^(N + 1))).prod (gaussianReal 0 1)).tilted fun p =>
-              -shcherbinaTirozziCavityHamiltonian κ h r.toNNReal rBar t w.1.1 u
-                  (fun j => w.1.2.1 j.castSucc) w.1.2.2 p.1 +
-                u (Real.sqrt s * cfield[N, t, w.1.2.1, Fin.last M, p.1] +
-                  Real.sqrt (1 - s) * (Real.sqrt q * w.2 + Real.sqrt (ρ - q) * p.2)))
-          ∂auxLaw[N, M, r.toNNReal] ≤ A ^ 2 := by
-    intro a b s hs
-    obtain ⟨hl_i, hl_le⟩ := h3100 N M κ h t s q ρ rBar r.toNNReal u D hκ hh ht0.le ht1.le
-      hs.1.le hs.2.le hrr' hrR' hM huc hu0 hu1 hu2 hD1 hD2
-    have h4 :=
-      integral_shcherbinaTirozziAuxCavity_mul_four_last_sq_le_of_exp_sq
-        (R_big := Option (Option (Fin 2)))
-        ht0.le ht1.le hrr' hum hu0 hK_last_pos hK_last_lt
-        (some (some 0)) (some (some 1)) a b hl_i hl_le
-    rw [hA_sq]
-    have heq : ∀ σ : Option (Option (Fin 2)) → ℝ^(N + 1) × ℝ,
-        (f (fun l => (σ (some (some l))).1) * ((σ a).1 (Fin.last N) * (σ b).1 (Fin.last N))) ^ 2 =
-        ((σ (some (some 0))).1 (Fin.last N) * (σ (some (some 1))).1 (Fin.last N) *
-          (σ a).1 (Fin.last N) * (σ b).1 (Fin.last N)) ^ 2 := fun σ => by
-      dsimp only [f]; ring
-    simp_rw [heq]
-    exact h4
-  obtain ⟨D_val, hderiv, hbd⟩ := hmain N M κ h t q ρ u hκ hh ht0 ht1 hq0 hqρ hρQ hM huc hu0 hu1
-    hu2 hu3 hu4 hD1 hD2 hD3 hD4 huD hfm hfb hA0 hrR hrr_diff hA1 hA2
-  refine ⟨D_val, hderiv, hbd.trans ?_⟩
-  refine mul_le_mul_of_nonneg_right (by dsimp only [K]; linarith) (by positivity)
+            ((N : ℝ) + 1)⁻¹) :=
+  exists_hasDerivAt_shcherbinaTirozziCavity_mul_last_abs_le_of_indices (0 : Fin 2) 1 κ₀ h₀ D Q hκ₀
 
 /-- The square of a spin observable times two last spins is bounded by the square root of
 the observable's fourth moment along the auxiliary path. The replica labels can coincide. -/

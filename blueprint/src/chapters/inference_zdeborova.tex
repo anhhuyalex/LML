@@ -483,7 +483,7 @@ spin types, \texttt{tendsto\_inv\_card\_mul\_log\_sum\_exp\_sq\_add}). Subtract 
 \end{proof}
 
 \begin{proposition}[Derivative of the free entropy in the field; (1.10)]\label{prop:inference-zk:cw-field-derivative}
-  \lean{SpinGlasses.hasDerivAt_log_sum_exp_path,
+  \lean{MeasureTheory.hasDerivAt_log_sum_exp_path,
         convexOn_log_sum_exp_add_mul,
         hasDerivAt_log_sum_exp_add_mul}
   \leanok
@@ -1259,9 +1259,9 @@ $\phi(t)=\beta t^2/2+h't+H\big(\tfrac{1+t}{2}\big)$ on $[-1,1]$, where $H$ is th
 spin is written $S_0$.
 
 \begin{lemma}[Adding one Ising spin]\label{lem:inference-zk:cavity-spin}
-  \lean{SpinGlasses.integral_count_tilted_cavity_units,
-        SpinGlasses.integral_last_spin_count_tilted_snoc,
-        SpinGlasses.sum_exp_fin_snoc_cavity}
+  \lean{MeasureTheory.integral_count_tilted_cavity_units,
+        MeasureTheory.integral_last_spin_count_tilted_snoc,
+        MeasureTheory.sum_exp_fin_snoc_cavity}
   \leanok
 \zksource{Chapter 1, Section~1.4}
 Let the energy of $N+1$ spins be $A(\rho)+\varepsilon L(\rho)$, where $\rho$ are the first $N$ spins and
@@ -2027,7 +2027,7 @@ $Z_t(\beta,h;m)=\sum_{\sigma\in\{\pm1\}^N}\exp\big(\beta\sum_i\sigma_i(h_i+m(1-t
   \lean{SpinGlasses.rfimInterpolatedPartition_pos,
         SpinGlasses.rfimInterpolatedPartition_zero,
         SpinGlasses.rfimInterpolatedPartition_one,
-        SpinGlasses.sum_exp_sum_units_mul_eq_prod,
+        Real.sum_exp_sum_units_mul_eq_prod,
         Real.sum_exp_sum_eq_prod_sum}
   \leanok
   \uses{def:inference-zk:interpolated-partition}
@@ -3885,7 +3885,7 @@ factor vanishes, and the logarithm of the product is the sum of the logarithms.
 
 \begin{lemma}[The message of one neighbour]\label{lem:inference-zk:spin-message}
   \lean{MeasureTheory.integral_exp_mul_of_eq_one_or_neg_one, Real.artanh_neg_eq_neg_artanh,
-        Real.log_one_add_eq_log_one_sub_sq_div_two_add_artanh, SpinGlasses.log_integral_exp_mul_units}
+        Real.log_one_add_eq_log_one_sub_sq_div_two_add_artanh, MeasureTheory.log_integral_exp_mul_units}
   \leanok
 \zksource{Chapter 4, Section~4.1, the computation of $\operatorname{atanh}(m_0)$}
 If a random variable $X$ takes the values $\pm1$, then $\mathbb E\,e^{aX}=\cosh a+(\mathbb EX)\sinh a$.
@@ -3903,7 +3903,7 @@ $\operatorname{atanh}$ is odd.
 \end{proof}
 
 \begin{theorem}[The cavity recursion]\label{thm:inference-zk:cavity-recursion}
-  \lean{SpinGlasses.map_fst_tilted_star_units, SpinGlasses.integral_fst_tilted_star_units,
+  \lean{MeasureTheory.map_fst_tilted_star_units, MeasureTheory.integral_fst_tilted_star_units,
         MeasureTheory.integral_count_tilted_units_int_eq_tanh}
   \leanok
 \zksource{Chapter 4, Section~4.1, (4.1)}
@@ -3924,7 +3924,7 @@ $s_0\big(b+\sum_i\operatorname{atanh}(m_i\tanh J_i)\big)$ plus a constant in $s_
 \end{proof}
 
 \begin{theorem}[Equation (4.1)]\label{thm:inference-zk:cavity-recursion-rfim}
-  \lean{SpinGlasses.integral_fst_count_tilted_star, MeasureTheory.Measure.count_prod_count,
+  \lean{MeasureTheory.integral_fst_count_tilted_star, MeasureTheory.Measure.count_prod_count,
         MeasureTheory.Measure.pi_count}
   \leanok
 \zksource{Chapter 4, Section~4.1, (4.1)}

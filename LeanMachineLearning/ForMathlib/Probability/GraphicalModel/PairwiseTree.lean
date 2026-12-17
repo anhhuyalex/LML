@@ -372,8 +372,6 @@ theorem IsTree.lmarginal_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measurable
   set g := G.pairWeight ψ Ψ hΨ (G.branch j i) with hg
   have hfm : Measurable f := measurable_pairWeight hψ hΨm _
   have hgm : Measurable g := measurable_pairWeight hψ hΨm _
-  have hΨx : Measurable fun x : ∀ i, X i => Ψ i j (x i) (x j) :=
-    (hΨm i j).comp ((measurable_pi_apply i).prodMk (measurable_pi_apply j))
   have hW : G.pairWeight ψ Ψ hΨ univ = fun x => (f x * Ψ i j (x i) (x j)) * g x :=
     funext fun x => hG.pairWeight_univ_eq_mul h x
   have h1 : DependsOn (fun x => f x * Ψ i j (x i) (x j)) (↑B)ᶜ := fun a b hab => by

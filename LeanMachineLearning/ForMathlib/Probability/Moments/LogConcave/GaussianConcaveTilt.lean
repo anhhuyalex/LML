@@ -63,7 +63,6 @@ theorem integral_sub_integral_sq_tilted_pi_gaussianReal_le_mul {w : ℝ≥0} (hw
         ((Measure.pi fun _ : J => gaussianReal 0 w).tilted U) ∧
       ∫ x, (F x - ∫ y, F y ∂(Measure.pi fun _ : J => gaussianReal 0 w).tilted U) ^ 2
           ∂(Measure.pi fun _ : J => gaussianReal 0 w).tilted U ≤ w * A ^ 2 := by
-  have hw' : (0 : ℝ) < w := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hw)
   set P : Measure (J → ℝ) := Measure.pi fun _ : J => gaussianReal 0 w with hPdef
   set q : (J → ℝ) → ℝ := fun x => -(∑ j, x j ^ 2) / (2 * w) with hq
   have hP : P = (volume : Measure (J → ℝ)).tilted q := pi_gaussianReal_zero_eq_volume_tilted hw

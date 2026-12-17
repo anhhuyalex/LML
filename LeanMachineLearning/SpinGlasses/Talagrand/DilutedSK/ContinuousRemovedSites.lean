@@ -493,8 +493,6 @@ theorem sum_norm_removedSitesDensity_sub_le [Nonempty α] (hθm : ∀ t, Measura
   have hdisj : ∀ j j', lab j ≠ lab j' →
       Disjoint (j.1.1.1.subtype (· ∉ A)) (j'.1.1.1.subtype (· ∉ A)) := fun j j' h =>
     hdisjP fun hjj' => h (by rw [hjj'])
-  have hS0 : ∀ I a, 0 ≤ Sθ ((ωx I).2 a) := fun I a =>
-    (abs_nonneg _).trans (hθ _ fun _ => Classical.arbitrary α)
   have hWm := measurable_labelledSiteWeight A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθm
   have hWb := labelledSiteWeight_bounds A (fun I => (ωx I).1) (fun I => (ωx I).2) lab hθ
   set B : (Σ I : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}, Fin (ωx I.1).1) →

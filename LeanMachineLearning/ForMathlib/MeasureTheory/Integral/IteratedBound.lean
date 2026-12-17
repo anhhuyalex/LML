@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.RCLike.Basic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-!
 # Pointwise domination of a triple iterated integral
@@ -215,6 +216,44 @@ theorem double_integral_le_of_dominated {α β : Type*} [MeasurableSpace α] [Me
     ∫ x, ∫ y, F x y ∂ν ∂μ ≤ C :=
   double_integral_le_of_ae_dominated μ ν (ae_of_all _ fun x => ae_of_all _ (hF x))
     (ae_of_all _ fun x => ae_of_all _ (hF0 x)) (ae_of_all _ hU) (ae_of_all _ hUB) hB hBC
+
+/-- **Even moments of an iterated integral under a finite domination.** If `|F| ≤ c ∑ i, |X i|`
+and every power `(X i) ^ (2 k)` satisfies the hypotheses of `double_integral_le_of_dominated` with
+the bound `C i`, then the iterated integral of `F ^ (2 k)` is at most
+`c ^ (2 k) * n ^ (2 k - 1) * ∑ i, C i`, where `n` is the number of terms. -/
+theorem double_integral_pow_two_mul_le_of_abs_le_sum {α β ι : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [Fintype ι] (μ : Measure α) (ν : Measure β) {F : α → β → ℝ}
+    {X Upper : ι → α → β → ℝ} {Bnd : ι → α → ℝ} {C : ι → ℝ} {c : ℝ} (hc : 0 ≤ c) {k : ℕ}
+    (hk : k ≠ 0) (hF : ∀ x y, |F x y| ≤ c * ∑ i, |X i x y|)
+    (hX : ∀ i x y, X i x y ^ (2 * k) ≤ Upper i x y)
+    (hU : ∀ i x, Integrable (Upper i x) ν) (hUB : ∀ i x, ∫ y, Upper i x y ∂ν ≤ Bnd i x)
+    (hB : ∀ i, Integrable (Bnd i) μ) (hBC : ∀ i, ∫ x, Bnd i x ∂μ ≤ C i) :
+    ∫ x, ∫ y, F x y ^ (2 * k) ∂ν ∂μ ≤
+      c ^ (2 * k) * (Fintype.card ι : ℝ) ^ (2 * k - 1) * ∑ i, C i := by
+  have heven : Even (2 * k) := ⟨k, by ring⟩
+  set a : ℝ := c ^ (2 * k) * (Fintype.card ι : ℝ) ^ (2 * k - 1)
+  have hsum (x : α) (y : β) :
+      (∑ i, |X i x y|) ^ (2 * k) ≤ (Fintype.card ι : ℝ) ^ (2 * k - 1) * ∑ i, Upper i x y := by
+    refine (Finset.sum_pow_le_card_pow_mul_sum_pow Finset.univ (fun i _ => abs_nonneg (X i x y))
+      (by omega)).trans ?_
+    rw [Finset.card_univ]
+    gcongr with i
+    exact (heven.pow_abs _).trans_le (hX i x y)
+  refine double_integral_le_of_dominated μ ν (Upper := fun x y => a * ∑ i, Upper i x y)
+    (Bnd := fun x => a * ∑ i, Bnd i x) (fun x y => ?_) (fun x y => heven.pow_nonneg _)
+    (fun x => (integrable_finsetSum _ fun i _ => hU i x).const_mul a) (fun x => ?_)
+    ((integrable_finsetSum _ fun i _ => hB i).const_mul a) ?_
+  · calc F x y ^ (2 * k) = |F x y| ^ (2 * k) := (heven.pow_abs _).symm
+      _ ≤ (c * ∑ i, |X i x y|) ^ (2 * k) := pow_le_pow_left₀ (abs_nonneg _) (hF x y) _
+      _ ≤ a * ∑ i, Upper i x y := by
+        rw [mul_pow, mul_assoc]
+        exact mul_le_mul_of_nonneg_left (hsum x y) (by positivity)
+  · rw [integral_const_mul, integral_finsetSum _ fun i _ => hU i x]
+    gcongr with i
+    exact hUB i x
+  · rw [integral_const_mul, integral_finsetSum _ fun i _ => hB i]
+    gcongr with i
+    exact hBC i
 
 /-- The integral of an a.e. nonnegative function over a product of s-finite measures is at most
 its iterated integral.  No integrability is needed: if the function is not integrable on the

@@ -136,7 +136,6 @@ private lemma tendsto_annealed_entropy_bound {α : ℝ} (hα : 0 < α) (β : ℝ
     have h := h1.sub (tendsto_const_nhds (x := (1 : ℝ)))
     rw [add_sub_cancel_left] at h
     refine h.congr' ((eventually_ge_atTop 1).mono fun N hN => ?_)
-    have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
     field_simp; ring
   exact (((h1.mul (h1.log (by positivity))).sub (h2.mul (h2.log hα.ne'))).sub
     tendsto_const_nhds).sub tendsto_const_nhds

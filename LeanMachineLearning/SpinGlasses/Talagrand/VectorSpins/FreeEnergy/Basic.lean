@@ -83,7 +83,6 @@ theorem hasDerivAt_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabili
             ∫ σ : Fin N → α, Real.exp (skVectorEnergy N β g (fun i => ξ (σ i)))
               ∂(Measure.pi fun _ : Fin N => μ)) ^ 2)
           ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) β := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hxb : ∀ a u, |ξ a u| ≤ Real.sqrt d := abs_spin_le ξ hbound
   have hXm : ∀ p : FinPairs N, Measurable (skVectorPairFeature ξ N p) := fun p => by
     simp only [funext (skVectorPairFeature_def ξ _ p)]
@@ -255,7 +254,6 @@ theorem hasDerivAt_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbability
         ∂(Measure.pi fun _ : Fin 2 => (Measure.pi fun _ : Fin (N + 1) => μ).tilted
           (fun σ => skVectorEnergy (N + 1) β g (fun i => ξ (σ i))))
         ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1))) β := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   have hd := (hasDerivAt_skVectorLogPartition μ ξ hξ hbound (N + 1) β).const_mul
     (((N + 1 : ℕ) : ℝ)⁻¹)
   simp_rw [← integral_tilted_eq_div] at hd
@@ -284,7 +282,6 @@ theorem hasDerivAt_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbability
             rw [abs_mul]
             exact mul_le_mul (hxb _ _) (hxb _ _) (abs_nonneg _) (Real.sqrt_nonneg _)
       _ = d * (Real.sqrt d * Real.sqrt d) := by simp
-  have hB0 : 0 ≤ B := by positivity
   have hEm : Measurable fun q : (FinPairs (N + 1) → ℝ) × (Fin (N + 1) → α) =>
       skVectorEnergy (N + 1) β q.1 (fun i => ξ (q.2 i)) := measurable_skVectorEnergy_joint ξ hξ β
   have hexp : ∀ g : FinPairs (N + 1) → ℝ, Integrable (fun σ : Fin (N + 1) → α =>

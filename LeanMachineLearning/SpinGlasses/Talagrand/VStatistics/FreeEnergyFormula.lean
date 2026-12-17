@@ -127,7 +127,6 @@ theorem PairPotentialTwo.abs_pStar_sub_integral_rAQ_le {u w w₁ w₂ w₁₁ w�
     intro x hx
     obtain ⟨d, hd, hd'⟩ := exists_hasDerivAt_pStar_q_add_le_of_pairProduct hu.toPairPotential hx
       (hpair x hx)
-    have hx' : x ∈ Icc (0 : ℝ) 1 := Ioo_subset_Icc_self hx
     have hcq : ContinuousAt (fun t : ℝ => rAQ[u, α, t]) x :=
       hcr.continuousAt (Icc_mem_nhds hx.1 hx.2)
     have hint' : IntervalIntegrable (fun t : ℝ => rAQ[u, α, t]) volume x 1 := by

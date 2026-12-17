@@ -575,7 +575,6 @@ private theorem transportCost_edist_sq_inv_one_add_blockRepeat_le_mean {β : ℝ
           fun a => (1 + ∑ k, a k * w (e.symm k).1)⁻¹) ≤
       ENNReal.ofReal ((9 / (4 * β ^ 2 * n) + 4 / (β ^ 4 * n ^ 2)) *
         ((n : ℝ)⁻¹ * ∑ k, w k ^ 2)) := by
-  have hn0 : (0 : ℝ) < n := Nat.cast_pos.2 hn
   have hCS : (∑ k, w k) ^ 2 ≤ n * ∑ k, w k ^ 2 := by
     simpa only [card_univ, Fintype.card_fin] using sq_sum_le_card_mul_sum_sq (s := univ) (f := w)
   have hreidx := map_sum_mul_piCongrLeft e weightLaw[β * n * R]

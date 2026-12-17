@@ -88,6 +88,44 @@ theorem integral_id_mul_exp_dotProduct_ising_eq (N : ℕ) (β ε : ℝ) (y m : F
       Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) := by
   simp_rw [← id_mul_exp_dotProduct_ising_split N β ε y _ m, integral_mul_const]
 
+/-- A factor `ε` in a linear form of the last-spin field can be taken out. -/
+theorem dotProduct_ising_mul_left (N : ℕ) (β ε : ℝ) (y v : Fin N → ℝ) :
+    ((fun i => (Real.sqrt N)⁻¹ * (ε * β * v i)) ⬝ᵥ y) =
+      ε * ((fun i => (Real.sqrt N)⁻¹ * (β * v i)) ⬝ᵥ y) := by
+  simp only [dotProduct, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ => by ring
+
+/-- For a sign `ε`, the fluctuation of `exp (ε β Ṡ)` times the thermal-mean factor is the error in
+replacing `⟨exp (ε X)⟩` by `exp (β² (1 - q) / 2) exp (ε ⟨X⟩)`, where `X = β N^{-1/2} ∑ yᵢσᵢ`. -/
+theorem fluctuation_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 2 = 1) (hq : q ≤ 1)
+    (y m : Fin N → ℝ) (μ : Measure (Fin N → ℤˣ)) :
+    ((∫ a, Real.exp (ε * β * ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y)) ∂μ) -
+        ∫ s, Real.exp (ε * β * (Real.sqrt (1 - q) * s)) ∂(gaussianReal 0 1)) *
+        Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) =
+      (∫ a, Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)) ∂μ) -
+        Real.exp (β ^ 2 * (1 - q) / 2) *
+          Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
+  rw [sub_mul, ← integral_exp_dotProduct_ising_eq, integral_exp_scaled_gaussianReal_zero_one,
+    Real.sq_sqrt (by linarith), mul_pow, hε, one_mul]
+  simp only [dotProduct_ising_mul_left]
+
+/-- The analogue of `fluctuation_exp_mul_exp_eq` with the extra centered factor `Ṡ`. -/
+theorem fluctuation_id_mul_exp_mul_exp_eq (N : ℕ) {β ε q : ℝ} (hε : ε ^ 2 = 1) (hq : q ≤ 1)
+    (y m : Fin N → ℝ) (μ : Measure (Fin N → ℤˣ)) :
+    ((∫ a, ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) *
+          Real.exp (ε * β * ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y)) ∂μ) -
+        ∫ s, (Real.sqrt (1 - q) * s) * Real.exp (ε * β * (Real.sqrt (1 - q) * s))
+          ∂(gaussianReal 0 1)) *
+        Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y) =
+      (∫ a, ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y) *
+          Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)) ∂μ) -
+        ε * β * (1 - q) * Real.exp (β ^ 2 * (1 - q) / 2) *
+          Real.exp (ε * ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)) := by
+  rw [sub_mul, ← integral_id_mul_exp_dotProduct_ising_eq,
+    integral_id_mul_exp_scaled_gaussianReal_zero_one, Real.sq_sqrt (by linarith), mul_pow, hε,
+    one_mul]
+  simp only [dotProduct_ising_mul_left]
+
 theorem integrable_prod_derivProd_zero {m N : ℕ} (hm : 0 < m)
     {V : ℝ → ℝ} (hV : ExpTame V) (u : Fin m → Fin N → ℝ) :
     Integrable (fun y : Fin N → ℝ => ∏ l, V (u l ⬝ᵥ y))
@@ -174,7 +212,6 @@ lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
             ((C₂ * K' + M) / 2) / (N : ℝ) ^ k) := by
   set K₀ : ℝ := 2 * Cb 0 * Real.exp (cU ^ 2 / 2) with hK₀def
   have hCb0 : 0 ≤ Cb 0 := hCnn 0 (Nat.zero_le _)
-  have hK₀ : 0 ≤ K₀ := by positivity
   obtain ⟨C, hC0, hC⟩ := exists_gibbs_fluctuation_pow_le (k := 2 * k) (by omega)
     (Cb := fun j => Cb j + K₀) (c := cU) (fun j hj => by have := hCnn j hj; positivity) hcU
   obtain ⟨K', hK'0, hK'u⟩ := sk_overlap_moment_le_of_exp_unif β₀ hβ₀ (2 * k)
@@ -200,7 +237,7 @@ lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
   have hK' := hK'u β h q hfix hββ
   have hNk : (0 : ℝ) < (N : ℝ) ^ k := by positivity
   set ξ : Fin N → (Fin N → ℤˣ) → ℝ := fun i a => ((a i : ℤ) : ℝ) with hξ
-  have hξ_sq : ∀ i a, ξ i a ^ 2 = 1 := fun i a => units_cast_sq (a i)
+  have hξ_sq : ∀ i a, ξ i a ^ 2 = 1 := fun i a => Int.units_cast_sq (a i)
   set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP
   set Q : Measure (Fin N → ℝ) := Measure.pi fun _ : Fin N => gaussianReal 0 1 with hQ
   set J : (FinPairs N → ℝ) → ℝ := fun g =>
@@ -424,39 +461,8 @@ theorem sk_gaussian_fluctuation_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
       |deriv^[j] (fun x => Real.exp (ε * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
     fun j _ x => abs_iterate_deriv_exp_le (by rw [abs_mul, hε1, one_mul]; exact hβabs) j x
   have h_bound := hK β h q ε _ hfix hββ hε hU hbd N hN
-  have hq := fixedPoint_mem_Icc hfix
-  set v : ℝ := Real.sqrt (1 - q)
-  have hv : v ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
-  have h_gauss : ∫ t, Real.exp (ε * β * (v * t)) ∂(gaussianReal 0 1) =
-      Real.exp (β ^ 2 * (1 - q) / 2) := by
-    rw [integral_exp_scaled_gaussianReal_zero_one]
-    congr 1
-    calc (ε * β) ^ 2 * v ^ 2 / 2
-      _ = (ε ^ 2 * β ^ 2) * (1 - q) / 2 := by rw [hv]; ring
-      _ = β ^ 2 * (1 - q) / 2 := by rw [hε, one_mul]
-  have heq : ∀ (g : FinPairs N → ℝ) (y : Fin N → ℝ),
-      ((∫ a, Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)
-          ∂(Measure.count.tilted (skGibbsEnergy N β h g))) -
-        Real.exp (β ^ 2 * (1 - q) / 2) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ *
-            (ε * β * ∫ b, ((b i : ℤ) : ℝ)
-              ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y)) =
-      ((∫ a, Real.exp (ε * β * ((fun i => (Real.sqrt N)⁻¹ *
-            (((a i : ℤ) : ℝ) -
-              ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y))
-          ∂(Measure.count.tilted (skGibbsEnergy N β h g))) -
-        ∫ s, Real.exp (ε * β * (Real.sqrt (1 - q) * s)) ∂(gaussianReal 0 1)) *
-        Real.exp ((fun i => (Real.sqrt N)⁻¹ *
-          (ε * β * ∫ b, ((b i : ℤ) : ℝ)
-            ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) := fun g y => by
-    set f := skGibbsEnergy N β h g
-    set μ := Measure.count.tilted f
-    set m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    set B : ℝ := Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y)
-    rw [h_gauss]
-    rw [integral_exp_dotProduct_ising_eq N β ε y m μ, sub_mul]
-  simp_rw [heq]
-  exact h_bound
+  simp only [fluctuation_exp_mul_exp_eq N hε (fixedPoint_mem_Icc hfix).2] at h_bound
+  simpa only [dotProduct_ising_mul_left] using h_bound
 
 /-- **Talagrand Corollary 1.7.13, Eq. (1.207): Derivative/id-mul-exp observable.** -/
 theorem sk_gaussian_fluctuation_id_mul_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1)
@@ -489,55 +495,8 @@ theorem sk_gaussian_fluctuation_id_mul_exp (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) 
         2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j) * Real.exp ((β₀ + 1) * |x|) :=
     fun j _ x => abs_iterate_deriv_id_mul_exp_le (by rw [abs_mul, hε1, one_mul]; exact hβabs) j x
   have h_bound := hK β h q ε _ hfix hββ hε hU hbd N hN
-  have hq := fixedPoint_mem_Icc hfix
-  set v : ℝ := Real.sqrt (1 - q)
-  have hv : v ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
-  have h_gauss : ∫ t, (v * t) * Real.exp (ε * β * (v * t)) ∂(gaussianReal 0 1) =
-      ε * β * (1 - q) * Real.exp (β ^ 2 * (1 - q) / 2) := by
-    rw [integral_id_mul_exp_scaled_gaussianReal_zero_one, hv]
-    congr 1
-    congr 1
-    calc (ε * β) ^ 2 * (1 - q) / 2
-      _ = (ε ^ 2 * β ^ 2) * (1 - q) / 2 := by ring
-      _ = β ^ 2 * (1 - q) / 2 := by rw [hε, one_mul]
-  have heq : ∀ (g : FinPairs N → ℝ) (y : Fin N → ℝ),
-      ((∫ a, ((fun i => (Real.sqrt N)⁻¹ *
-            (((a i : ℤ) : ℝ) -
-              ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)
-          ∂(Measure.count.tilted (skGibbsEnergy N β h g))) -
-        ε * β * (1 - q) * Real.exp (β ^ 2 * (1 - q) / 2) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ *
-            (ε * β * ∫ b, ((b i : ℤ) : ℝ)
-              ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y)) =
-      ((∫ a, ((fun i => (Real.sqrt N)⁻¹ *
-            (((a i : ℤ) : ℝ) -
-              ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) *
-          Real.exp (ε * β * ((fun i => (Real.sqrt N)⁻¹ *
-            (((a i : ℤ) : ℝ) -
-              ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y))
-          ∂(Measure.count.tilted (skGibbsEnergy N β h g))) -
-        ∫ s, (Real.sqrt (1 - q) * s) *
-          Real.exp (ε * β * (Real.sqrt (1 - q) * s)) ∂(gaussianReal 0 1)) *
-        Real.exp ((fun i => (Real.sqrt N)⁻¹ *
-          (ε * β * ∫ b, ((b i : ℤ) : ℝ)
-            ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) := fun g y => by
-    set f := skGibbsEnergy N β h g
-    set μ := Measure.count.tilted f
-    set m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    set B : ℝ := Real.exp ((fun i => (Real.sqrt N)⁻¹ * (ε * β * m i)) ⬝ᵥ y)
-    rw [h_gauss]
-    rw [integral_id_mul_exp_dotProduct_ising_eq N β ε y m μ, sub_mul]
-  simp_rw [heq]
-  exact h_bound
-
-lemma dotProduct_ising_neg (N : ℕ) (β : ℝ) (y : Fin N → ℝ) (v : Fin N → ℝ) :
-    ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * v i)) ⬝ᵥ y) =
-    - (((fun i => (Real.sqrt N)⁻¹ * (β * v i)) ⬝ᵥ y)) := by
-  simp only [dotProduct]
-  rw [← Finset.sum_neg_distrib]
-  refine Finset.sum_congr rfl fun i _ => by ring
-
+  simp only [fluctuation_id_mul_exp_mul_exp_eq N hε (fixedPoint_mem_Icc hfix).2] at h_bound
+  simpa only [dotProduct_ising_mul_left] using h_bound
 
 lemma abs_beta_one_sub_q_le {β q : ℝ} (hβ : 4 * β ^ 2 < 1) (hq : q ∈ Set.Icc (0 : ℝ) 1) :
     |β * (1 - q)| ≤ 1 := by
@@ -551,14 +510,6 @@ lemma abs_beta_one_sub_q_le {β q : ℝ} (hβ : 4 * β ^ 2 < 1) (hq : q ∈ Set.
   calc |β * (1 - q)| = |β| * (1 - q) := by rw [abs_mul, abs_of_nonneg h1]
     _ ≤ 1 * 1 := mul_le_mul h4 h2 h1 zero_le_one
     _ = 1 := by norm_num
-
-lemma abs_sinh_cosh_diff_le (A' Atgt B' B D₁ D₂ h : ℝ)
-    (hA : A' - Atgt = (Real.exp h * D₁ - Real.exp (-h) * D₂) / 2)
-    (hB : B' - B = (Real.exp h * D₁ + Real.exp (-h) * D₂) / 2) :
-    |A' - Atgt| + |B' - B| ≤ 2 * Real.cosh h * (|D₁| + |D₂|) := by
-  rw [hA, hB]
-  linarith [Real.abs_exp_mul_sub_exp_neg_mul_div_two_le h D₁ D₂,
-    Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁ D₂]
 
 /-- **Talagrand Corollary 1.7.15, Eq. (1.209): Cavity field tanh approximation.** -/
 theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1) (h : ℝ)
@@ -577,193 +528,28 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
                 ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) + h)) ^ (2 * k)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
-  have hε1 : (1 : ℝ) ^ 2 = 1 := by norm_num
-  have hε2 : (-1 : ℝ) ^ 2 = 1 := by norm_num
-  obtain ⟨C₂_1, M_1, K'_1, hC₂_1, hM_1, hK'_1, h_bound1⟩ :=
+  obtain ⟨C₂, M, K', hC₂, hM, hK', h_bound⟩ :=
     sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk (fun j => β₀ ^ j) β₀
       (fun j _ => pow_nonneg hβ₀ j) hβ₀
-  obtain ⟨C₂_2, M_2, K'_2, hC₂_2, hM_2, hK'_2, h_bound2⟩ :=
-    sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk (fun j => β₀ ^ j) β₀
-      (fun j _ => pow_nonneg hβ₀ j) hβ₀
-  set C_k : ℝ := (2 * Real.cosh h) ^ (2 * k) * 2 ^ (2 * k - 1) with hC_k_def
-  have hC_k_pos : 0 < C_k := by
-    dsimp [C_k]
-    have : 0 < Real.cosh h := Real.cosh_pos h
-    positivity
-  set Bnd_const : ℝ := C_k * (((C₂_1 * K'_1 + M_1) / 2) + ((C₂_2 * K'_2 + M_2) / 2)) + 1
-  have hBnd_const_pos : 0 < Bnd_const := by positivity
-  refine ⟨Bnd_const, hBnd_const_pos, fun β q hfix hβabs N hN => ?_⟩
-  have hββ : β ^ 2 ≤ β₀ ^ 2 := by
-    rw [← sq_abs β]; exact pow_le_pow_left₀ (abs_nonneg _) hβabs 2
-  have hβ : 4 * β ^ 2 < 1 := by linarith
-  have hU1 : ExpTame (fun x => Real.exp (1 * β * x)) := by
-    simp_rw [one_mul]; exact expTame_exp β
-  have hU2 : ExpTame (fun x => Real.exp ((-1) * β * x)) := by
-    simp_rw [neg_one_mul]; exact expTame_exp (-β)
-  have hbd1 : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
-      |deriv^[j] (fun x => Real.exp (1 * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
-    fun j _ x => abs_iterate_deriv_exp_le (by simpa using hβabs) j x
-  have hbd2 : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
-      |deriv^[j] (fun x => Real.exp ((-1) * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
-    fun j _ x => abs_iterate_deriv_exp_le (by simpa [abs_mul] using hβabs) j x
-  obtain ⟨Upper₁, Bnd₁, h_le1, h_int_inner1, h_upper_bnd1, h_bnd_int1, h_bnd_le1⟩ :=
-    h_bound1 β h q 1 _ hfix hββ hε1 hU1 hbd1 N hN
-  obtain ⟨Upper₂, Bnd₂, h_le2, h_int_inner2, h_upper_bnd2, h_bnd_int2, h_bnd_le2⟩ :=
-    h_bound2 β h q (-1) _ hfix hββ hε2 hU2 hbd2 N hN
-  set P := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
-  set Q := Measure.pi fun _ : Fin N => gaussianReal 0 1
-  set Upper := fun g y => C_k * (Upper₁ g y + Upper₂ g y)
-  set Bnd := fun g => C_k * (Bnd₁ g + Bnd₂ g)
-  have hq := fixedPoint_mem_Icc hfix
-  set v : ℝ := Real.sqrt (1 - q)
-  have hv : v ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
-  set E : ℝ := Real.exp (β ^ 2 * (1 - q) / 2) with hE_def
-  have hE_ge1 : 1 ≤ E := by
-    have : 0 ≤ β ^ 2 * (1 - q) / 2 := by
-      have : 0 ≤ 1 - q := by linarith [hq.2]
-      positivity
-    exact Real.one_le_exp this
-  have h_gauss1 : ∫ t, Real.exp (1 * β * (v * t)) ∂(gaussianReal 0 1) = E := by
-    rw [integral_exp_scaled_gaussianReal_zero_one]
-    congr 1
-    calc (1 * β) ^ 2 * v ^ 2 / 2
-      _ = (1 ^ 2 * β ^ 2) * (1 - q) / 2 := by rw [hv]; ring
-      _ = β ^ 2 * (1 - q) / 2 := by ring
-  have h_gauss2 : ∫ t, Real.exp ((-1) * β * (v * t)) ∂(gaussianReal 0 1) = E := by
-    rw [integral_exp_scaled_gaussianReal_zero_one]
-    congr 1
-    calc ((-1) * β) ^ 2 * v ^ 2 / 2
-      _ = ((-1) ^ 2 * β ^ 2) * (1 - q) / 2 := by rw [hv]; ring
-      _ = β ^ 2 * (1 - q) / 2 := by ring
-  have h_pointwise : ∀ g y,
-      (((∫ a, Real.sinh (((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) + h)
-            ∂(Measure.count.tilted (skGibbsEnergy N β h g))) /
-          (∫ a, Real.cosh (((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) + h)
-            ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) -
-        Real.tanh (((fun i => (Real.sqrt N)⁻¹ *
-          (β *
-            ∫ b, ((b i : ℤ) : ℝ)
-                ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) + h)) ^ (2 * k) ≤
-        Upper g y := by
-    intro g y
-    set f := skGibbsEnergy N β h g
-    set μ := Measure.count.tilted f
-    set m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    set u : (Fin N → ℤˣ) → ℝ := fun a => ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)
-    set Sdot : (Fin N → ℤˣ) → ℝ :=
-      fun a => ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y)
-    set wm : ℝ := ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)
-    set A' : ℝ := ∫ a, Real.sinh (u a + h) ∂μ
-    set B' : ℝ := ∫ a, Real.cosh (u a + h) ∂μ
-    set A : ℝ := Real.sinh (wm + h) * E
-    set B : ℝ := Real.cosh (wm + h) * E
-    set D₁ : ℝ := (∫ a, Real.exp (u a) ∂μ) - E * Real.exp wm
-    set D₂ : ℝ := (∫ a, Real.exp (-u a) ∂μ) - E * Real.exp (-wm)
-    have hu_neg : ∀ a, -u a = ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) := by
-      intro a; rw [dotProduct_ising_neg]
-    have hwm_neg : -wm = ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-      rw [dotProduct_ising_neg]
-    have hu1 : ∀ a, ((fun i => (Real.sqrt N)⁻¹ * (1 * β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) = u a := by
-      intro a; dsimp [u]; simp only [one_mul]
-    have hwm1 : Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) = Real.exp wm := by
-      congr 1; dsimp [wm]; simp only [one_mul]
-    have hwm2 : Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) = Real.exp (-wm) := by
-      rw [hwm_neg]
-    have hD1_eq : D₁ =
-        ((∫ a, Real.exp (1 * β * Sdot a) ∂μ) -
-          ∫ s, Real.exp (1 * β * (v * s)) ∂(gaussianReal 0 1)) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) := by
-      have h2 : ∫ a, Real.exp (u a) ∂μ =
-          (∫ a, Real.exp (1 * β * Sdot a) ∂μ) *
-            Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) := by
-        simpa only [hu1] using integral_exp_dotProduct_ising_eq N β 1 y m μ
-      dsimp [D₁]
-      rw [h2, h_gauss1, hwm1]
-      ring
-    have hD2_eq : D₂ =
-        ((∫ a, Real.exp ((-1) * β * Sdot a) ∂μ) -
-          ∫ s, Real.exp ((-1) * β * (v * s)) ∂(gaussianReal 0 1)) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-      have h2 : ∫ a, Real.exp (-u a) ∂μ =
-          (∫ a, Real.exp ((-1) * β * Sdot a) ∂μ) *
-            Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-        simp only [hu_neg]
-        exact integral_exp_dotProduct_ising_eq N β (-1) y m μ
-      dsimp [D₂]
-      rw [h2, h_gauss2, hwm2]
-      ring
-    have hD1_pow : D₁ ^ (2 * k) ≤ Upper₁ g y := by
-      rw [hD1_eq]
-      exact h_le1 g y
-    have hD2_pow : D₂ ^ (2 * k) ≤ Upper₂ g y := by
-      rw [hD2_eq]
-      exact h_le2 g y
-    have hB : 1 ≤ B := by
-      dsimp [B]
-      calc 1 = 1 * 1 := (mul_one 1).symm
-        _ ≤ Real.cosh (wm + h) * E :=
-          mul_le_mul (Real.one_le_cosh _) hE_ge1 zero_le_one (by positivity)
-    have hA' : |A'| ≤ B' := abs_integral_sinh_le_integral_cosh μ (fun a => u a + h)
-    have h_diff_A : A' - A = (Real.exp h * D₁ - Real.exp (-h) * D₂) / 2 := by
-      dsimp [A', A, D₁, D₂]
-      rw [integral_sinh_add μ u h, Real.sinh_add_eq_exp wm h]
-      ring
-    have h_diff_B : B' - B = (Real.exp h * D₁ + Real.exp (-h) * D₂) / 2 := by
-      dsimp [B', B, D₁, D₂]
-      rw [integral_cosh_add μ u h, Real.cosh_add_eq_exp wm h]
-      ring
-    have h_ratio_bound := abs_div_sub_div_le (A := A) hA' hB
-    have hAB_eq : A / B = Real.tanh (wm + h) := by
-      dsimp [A, B]
-      rw [mul_div_mul_right _ _ (Real.exp_pos _).ne']
-      exact (Real.tanh_eq_sinh_div_cosh (wm + h)).symm
-    rw [hAB_eq] at h_ratio_bound
-    have h_sum_diff := abs_sinh_cosh_diff_le A' A B' B D₁ D₂ h h_diff_A h_diff_B
-    rw [abs_sub_comm A A', abs_sub_comm B B'] at h_ratio_bound
-    have h_abs_le : |A' / B' - Real.tanh (wm + h)| ≤ 2 * Real.cosh h * (|D₁| + |D₂|) :=
-      h_ratio_bound.trans h_sum_diff
-    have h_pow_le : (|A' / B' - Real.tanh (wm + h)|) ^ (2 * k) ≤
-        (2 * Real.cosh h) ^ (2 * k) * 2 ^ (2 * k - 1) * (D₁ ^ (2 * k) + D₂ ^ (2 * k)) := by
-      calc (|A' / B' - Real.tanh (wm + h)|) ^ (2 * k)
-        _ ≤ (2 * Real.cosh h * (|D₁| + |D₂|)) ^ (2 * k) :=
-          pow_le_pow_left₀ (abs_nonneg _) h_abs_le (2 * k)
-        _ = (2 * Real.cosh h) ^ (2 * k) * (|D₁| + |D₂|) ^ (2 * k) := mul_pow _ _ _
-        _ ≤ (2 * Real.cosh h) ^ (2 * k) * (2 ^ (2 * k - 1) * (|D₁| ^ (2 * k) + |D₂| ^ (2 * k))) :=
-          mul_le_mul_of_nonneg_left (add_pow_two_mul_le (k := k) |D₁| |D₂|) (by positivity)
-        _ = (2 * Real.cosh h) ^ (2 * k) * 2 ^ (2 * k - 1) * (D₁ ^ (2 * k) + D₂ ^ (2 * k)) := by
-          rw [Even.pow_abs ⟨k, by ring⟩ D₁, Even.pow_abs ⟨k, by ring⟩ D₂]
-          ring
-    have h_pow_eq : (A' / B' - Real.tanh (wm + h)) ^ (2 * k) =
-        (|A' / B' - Real.tanh (wm + h)|) ^ (2 * k) := (Even.pow_abs ⟨k, by ring⟩ _).symm
-    rw [h_pow_eq]
-    refine h_pow_le.trans ?_
-    dsimp [Upper, C_k]
-    have h_add_le : D₁ ^ (2 * k) + D₂ ^ (2 * k) ≤ Upper₁ g y + Upper₂ g y :=
-      add_le_add hD1_pow hD2_pow
-    exact mul_le_mul_of_nonneg_left h_add_le (by positivity)
-  have h_int_inner : ∀ g, Integrable (Upper g) Q := fun g =>
-    ((h_int_inner1 g).add (h_int_inner2 g)).const_mul C_k
-  have h_upper_bnd : ∀ g, ∫ y, Upper g y ∂Q ≤ Bnd g := fun g => by
-    dsimp [Upper, Bnd]
-    rw [integral_const_mul, integral_add (h_int_inner1 g) (h_int_inner2 g)]
-    exact mul_le_mul_of_nonneg_left (add_le_add (h_upper_bnd1 g) (h_upper_bnd2 g)) hC_k_pos.le
-  have h_bnd_int : Integrable Bnd P :=
-    (h_bnd_int1.add h_bnd_int2).const_mul C_k
-  have h_bnd_outer : ∫ g, Bnd g ∂P ≤
-      (C_k * (((C₂_1 * K'_1 + M_1) / 2) + ((C₂_2 * K'_2 + M_2) / 2))) / (N : ℝ) ^ k := by
-    dsimp [Bnd]
-    rw [integral_const_mul, integral_add h_bnd_int1 h_bnd_int2]
-    calc C_k * ((∫ g, Bnd₁ g ∂P) + ∫ g, Bnd₂ g ∂P)
-      _ ≤ C_k * ((((C₂_1 * K'_1 + M_1) / 2) / (N : ℝ) ^ k) +
-          (((C₂_2 * K'_2 + M_2) / 2) / (N : ℝ) ^ k)) :=
-        mul_le_mul_of_nonneg_left (add_le_add h_bnd_le1 h_bnd_le2) hC_k_pos.le
-      _ = (C_k * (((C₂_1 * K'_1 + M_1) / 2) + ((C₂_2 * K'_2 + M_2) / 2))) / (N : ℝ) ^ k := by ring
-  refine (double_integral_le_of_dominated _ _ h_pointwise
-    (fun g y => Even.pow_nonneg ⟨k, by ring⟩ _) h_int_inner h_upper_bnd h_bnd_int
-    h_bnd_outer).trans ?_
-  dsimp [Bnd_const]
-  gcongr
-  linarith
+  have hcosh := Real.cosh_pos h
+  refine ⟨(2 * Real.cosh h) ^ (2 * k) * (Fintype.card ℤˣ : ℝ) ^ (2 * k - 1) *
+    ∑ _s : ℤˣ, (C₂ * K' + M) / 2, by positivity, fun β q hfix hβabs N hN => ?_⟩
+  have hbd (s : ℤˣ) : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
+      |deriv^[j] (fun x => Real.exp ((s : ℝ) * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
+    fun j _ x => abs_iterate_deriv_exp_le
+      (by rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]; exact hβabs) j x
+  choose Upper Bnd h_le h_int h_upper h_bnd h_bnd_le using fun s : ℤˣ =>
+    h_bound β h q s _ hfix (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs))
+      (Int.units_cast_sq s) (expTame_exp ((s : ℝ) * β)) (hbd s) N hN
+  refine (double_integral_pow_two_mul_le_of_abs_le_sum _ _
+    (mul_pos two_pos hcosh).le (by omega) (fun g y => ?_) h_le h_int h_upper h_bnd
+    h_bnd_le).trans_eq ?_
+  · simp only [fluctuation_exp_mul_exp_eq N (Int.units_cast_sq _) (fixedPoint_mem_Icc hfix).2,
+      sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul]
+    exact abs_integral_sinh_div_integral_cosh_sub_tanh_le
+      (Measure.count.tilted (skGibbsEnergy N β h g)) .of_finite .of_finite _ _ h
+  · simp only [Finset.sum_const, nsmul_eq_mul]
+    ring
 
 /-- **Talagrand Corollary 1.7.15, Eq. (1.210): Cavity field reaction term approximation.** -/
 theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀' : 4 * β₀ ^ 2 < 1)
@@ -786,357 +572,49 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (h�
                 ∂(Measure.count.tilted (skGibbsEnergy N β h g))))) ^ (2 * k)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
-  have hε1 : (1 : ℝ) ^ 2 = 1 := by norm_num
-  have hε2 : (-1 : ℝ) ^ 2 = 1 := by norm_num
-  obtain ⟨C₂_1', M_1', K'_1', hC₂_1', hM_1', hK'_1', h_bound1'⟩ :=
+  obtain ⟨C₂, M, K', hC₂, hM, hK', h_bound⟩ :=
     sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk
-      (fun j => 2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j)) (β₀ + 1) (fun j _ => by positivity)
-      (by positivity)
-  obtain ⟨C₂_2', M_2', K'_2', hC₂_2', hM_2', hK'_2', h_bound2'⟩ :=
-    sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk
-      (fun j => 2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j)) (β₀ + 1) (fun j _ => by positivity)
-      (by positivity)
-  obtain ⟨C₂_1, M_1, K'_1, hC₂_1, hM_1, hK'_1, h_bound1⟩ :=
-    sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk (fun j => β₀ ^ j) β₀
-      (fun j _ => pow_nonneg hβ₀ j) hβ₀
-  obtain ⟨C₂_2, M_2, K'_2, hC₂_2, hM_2, hK'_2, h_bound2⟩ :=
-    sk_gaussian_fluctuation_upper_bound β₀ hβ₀' hk (fun j => β₀ ^ j) β₀
-      (fun j _ => pow_nonneg hβ₀ j) hβ₀
-  set C_k : ℝ := (3 * Real.cosh h) ^ (2 * k) * 4 ^ (2 * k - 1) with hC_k_def
-  have hC_k_pos : 0 < C_k := by
-    dsimp [C_k]
-    have : 0 < Real.cosh h := Real.cosh_pos h
-    positivity
-  set Bnd_const : ℝ := C_k * (((C₂_1' * K'_1' + M_1') / 2) + ((C₂_2' * K'_2' + M_2') / 2) +
-    ((C₂_1 * K'_1 + M_1) / 2) + ((C₂_2 * K'_2 + M_2) / 2)) + 1
-  have hBnd_const_pos : 0 < Bnd_const := by positivity
-  refine ⟨Bnd_const, hBnd_const_pos, fun β q hfix hβabs N hN => ?_⟩
-  have hββ : β ^ 2 ≤ β₀ ^ 2 := by
-    rw [← sq_abs β]; exact pow_le_pow_left₀ (abs_nonneg _) hβabs 2
-  have hβ : 4 * β ^ 2 < 1 := by linarith
-  have hU1' : ExpTame (fun x => x * Real.exp (1 * β * x)) := by
-    simp_rw [one_mul]; exact expTame_id_mul_exp β
-  have hU2' : ExpTame (fun x => x * Real.exp ((-1) * β * x)) := by
-    simp_rw [neg_one_mul]; exact expTame_id_mul_exp (-β)
-  have hU1 : ExpTame (fun x => Real.exp (1 * β * x)) := by
-    simp_rw [one_mul]; exact expTame_exp β
-  have hU2 : ExpTame (fun x => Real.exp ((-1) * β * x)) := by
-    simp_rw [neg_one_mul]; exact expTame_exp (-β)
-  have hbd1' : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
-      |deriv^[j] (fun x => x * Real.exp (1 * β * x)) x| ≤
-        2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j) * Real.exp ((β₀ + 1) * |x|) :=
-    fun j _ x => abs_iterate_deriv_id_mul_exp_le (by simpa using hβabs) j x
-  have hbd2' : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
-      |deriv^[j] (fun x => x * Real.exp ((-1) * β * x)) x| ≤
-        2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j) * Real.exp ((β₀ + 1) * |x|) :=
-    fun j _ x => abs_iterate_deriv_id_mul_exp_le (by simpa [abs_mul] using hβabs) j x
-  have hbd1 : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
-      |deriv^[j] (fun x => Real.exp (1 * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
-    fun j _ x => abs_iterate_deriv_exp_le (by simpa using hβabs) j x
-  have hbd2 : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
-      |deriv^[j] (fun x => Real.exp ((-1) * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
-    fun j _ x => abs_iterate_deriv_exp_le (by simpa [abs_mul] using hβabs) j x
-  obtain ⟨Upper₁', Bnd₁', h_le1', h_int_inner1', h_upper_bnd1', h_bnd_int1', h_bnd_le1'⟩ :=
-    h_bound1' β h q 1 _ hfix hββ hε1 hU1' hbd1' N hN
-  obtain ⟨Upper₂', Bnd₂', h_le2', h_int_inner2', h_upper_bnd2', h_bnd_int2', h_bnd_le2'⟩ :=
-    h_bound2' β h q (-1) _ hfix hββ hε2 hU2' hbd2' N hN
-  obtain ⟨Upper₁, Bnd₁, h_le1, h_int_inner1, h_upper_bnd1, h_bnd_int1, h_bnd_le1⟩ :=
-    h_bound1 β h q 1 _ hfix hββ hε1 hU1 hbd1 N hN
-  obtain ⟨Upper₂, Bnd₂, h_le2, h_int_inner2, h_upper_bnd2, h_bnd_int2, h_bnd_le2⟩ :=
-    h_bound2 β h q (-1) _ hfix hββ hε2 hU2 hbd2 N hN
-  set P := Measure.pi fun _ : FinPairs N => gaussianReal 0 1
-  set Q := Measure.pi fun _ : Fin N => gaussianReal 0 1
-  set Upper := fun g y => C_k * ((Upper₁' g y + Upper₂' g y) + (Upper₁ g y + Upper₂ g y))
-  set Bnd := fun g => C_k * ((Bnd₁' g + Bnd₂' g) + (Bnd₁ g + Bnd₂ g))
+      (fun j => β₀ ^ j + 2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j)) (β₀ + 1)
+      (fun j _ => by positivity) (by positivity)
+  have hcosh := Real.cosh_pos h
+  refine ⟨Real.cosh h ^ (2 * k) * (Fintype.card (ℤˣ ⊕ ℤˣ) : ℝ) ^ (2 * k - 1) *
+    ∑ _s : ℤˣ ⊕ ℤˣ, (C₂ * K' + M) / 2, by positivity, fun β q hfix hβabs N hN => ?_⟩
+  have hsβ (s : ℤˣ) : |(s : ℝ) * β| ≤ β₀ := by
+    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]; exact hβabs
+  set U : ℤˣ ⊕ ℤˣ → ℝ → ℝ := Sum.elim (fun s x => Real.exp ((s : ℝ) * β * x))
+    fun s x => x * Real.exp ((s : ℝ) * β * x) with hUdef
+  have hU (i : ℤˣ ⊕ ℤˣ) : ExpTame (U i) := by
+    rcases i with s | s
+    exacts [expTame_exp _, expTame_id_mul_exp _]
+  have hbd (i : ℤˣ ⊕ ℤˣ) : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x, |deriv^[j] (U i) x| ≤
+      (β₀ ^ j + 2 * ((j : ℝ) * β₀ ^ (j - 1) + β₀ ^ j)) * Real.exp ((β₀ + 1) * |x|) := by
+    intro j _ x
+    rcases i with s | s
+    · refine (abs_iterate_deriv_exp_le (hsβ s) j x).trans (mul_le_mul
+        (le_add_of_nonneg_right (by positivity)) (Real.exp_le_exp.2 ?_) (by positivity)
+        (by positivity))
+      exact mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg x)
+    · exact (abs_iterate_deriv_id_mul_exp_le (hsβ s) j x).trans (mul_le_mul_of_nonneg_right
+        (le_add_of_nonneg_left (by positivity)) (by positivity))
+  choose Upper Bnd h_le h_int h_upper h_bnd h_bnd_le using fun i : ℤˣ ⊕ ℤˣ =>
+    h_bound β h q ((Sum.elim id id i : ℤˣ) : ℝ) (U i) hfix
+      (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs)) (Int.units_cast_sq _) (hU i)
+      (hbd i) N hN
   have hq := fixedPoint_mem_Icc hfix
-  set v : ℝ := Real.sqrt (1 - q)
-  have hv : v ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
-  set E : ℝ := Real.exp (β ^ 2 * (1 - q) / 2) with hE_def
-  have hE_ge1 : 1 ≤ E := by
-    have : 0 ≤ β ^ 2 * (1 - q) / 2 := by
-      have : 0 ≤ 1 - q := by linarith [hq.2]
-      positivity
-    exact Real.one_le_exp this
-  have h_gauss1' : ∫ t, (v * t) * Real.exp (1 * β * (v * t)) ∂(gaussianReal 0 1) =
-      β * (1 - q) * E := by
-    rw [integral_id_mul_exp_scaled_gaussianReal_zero_one, hv]
-    have he : Real.exp ((1 * β) ^ 2 * (1 - q) / 2) = E := by
-      congr 1; ring
-    rw [he]
+  have hβ : 4 * β ^ 2 < 1 := by
+    linarith [sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs)]
+  refine (double_integral_pow_two_mul_le_of_abs_le_sum _ _ hcosh.le (by omega)
+    (fun g y => ?_) h_le h_int h_upper h_bnd h_bnd_le).trans_eq ?_
+  · simp only [Fintype.sum_sum_type, hUdef, Sum.elim_inl, Sum.elim_inr, id,
+      fluctuation_exp_mul_exp_eq N (Int.units_cast_sq _) hq.2,
+      fluctuation_id_mul_exp_mul_exp_eq N (Int.units_cast_sq _) hq.2,
+      sum_units_int, Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul,
+      sub_neg_eq_add]
+    exact abs_integral_mul_cosh_div_integral_cosh_sub_le
+      (Measure.count.tilted (skGibbsEnergy N β h g)) .of_finite .of_finite .of_finite .of_finite
+      (abs_beta_one_sub_q_le hβ hq) _ _ h
+  · simp only [Finset.sum_const, nsmul_eq_mul]
     ring
-  have h_gauss2' : ∫ t, (v * t) * Real.exp ((-1) * β * (v * t)) ∂(gaussianReal 0 1) =
-      - (β * (1 - q) * E) := by
-    rw [integral_id_mul_exp_scaled_gaussianReal_zero_one, hv]
-    have he : Real.exp (((-1) * β) ^ 2 * (1 - q) / 2) = E := by
-      congr 1; ring
-    rw [he]
-    ring
-  have h_gauss1 : ∫ t, Real.exp (1 * β * (v * t)) ∂(gaussianReal 0 1) = E := by
-    rw [integral_exp_scaled_gaussianReal_zero_one]
-    congr 1
-    calc (1 * β) ^ 2 * v ^ 2 / 2
-      _ = (1 ^ 2 * β ^ 2) * (1 - q) / 2 := by rw [hv]; ring
-      _ = β ^ 2 * (1 - q) / 2 := by ring
-  have h_gauss2 : ∫ t, Real.exp ((-1) * β * (v * t)) ∂(gaussianReal 0 1) = E := by
-    rw [integral_exp_scaled_gaussianReal_zero_one]
-    congr 1
-    calc ((-1) * β) ^ 2 * v ^ 2 / 2
-      _ = ((-1) ^ 2 * β ^ 2) * (1 - q) / 2 := by rw [hv]; ring
-      _ = β ^ 2 * (1 - q) / 2 := by ring
-  have h_pointwise : ∀ g y,
-      (((∫ a, ((fun i => (Real.sqrt N)⁻¹ *
-              (((a i : ℤ) : ℝ) -
-              ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y) *
-            Real.cosh (((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) + h)
-            ∂(Measure.count.tilted (skGibbsEnergy N β h g))) /
-          (∫ a, Real.cosh (((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) + h)
-            ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) -
-        β * (1 - q) *
-          ((∫ a, Real.sinh (((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) + h)
-              ∂(Measure.count.tilted (skGibbsEnergy N β h g))) /
-            (∫ a, Real.cosh (((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) + h)
-              ∂(Measure.count.tilted (skGibbsEnergy N β h g))))) ^ (2 * k) ≤ Upper g y := by
-    intro g y
-    set f := skGibbsEnergy N β h g
-    set μ := Measure.count.tilted f
-    set m : Fin N → ℝ := fun i => ∫ b, ((b i : ℤ) : ℝ) ∂μ
-    set u : (Fin N → ℤˣ) → ℝ := fun a => ((fun i => (Real.sqrt N)⁻¹ * (β * ((a i : ℤ) : ℝ))) ⬝ᵥ y)
-    set Sdot : (Fin N → ℤˣ) → ℝ :=
-      fun a => ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) - m i)) ⬝ᵥ y)
-    set wm : ℝ := ((fun i => (Real.sqrt N)⁻¹ * (β * m i)) ⬝ᵥ y)
-    set A'' : ℝ := ∫ a, Sdot a * Real.cosh (u a + h) ∂μ
-    set B' : ℝ := ∫ a, Real.cosh (u a + h) ∂μ
-    set A' : ℝ := ∫ a, Real.sinh (u a + h) ∂μ
-    set Atgt : ℝ := β * (1 - q) * E * Real.sinh (wm + h)
-    set B : ℝ := Real.cosh (wm + h) * E
-    set D₁' : ℝ := (∫ a, Sdot a * Real.exp (u a) ∂μ) - β * (1 - q) * E * Real.exp wm
-    set D₂' : ℝ := (∫ a, Sdot a * Real.exp (-u a) ∂μ) - (- (β * (1 - q) * E * Real.exp (-wm)))
-    set D₁ : ℝ := (∫ a, Real.exp (u a) ∂μ) - E * Real.exp wm
-    set D₂ : ℝ := (∫ a, Real.exp (-u a) ∂μ) - E * Real.exp (-wm)
-    have hu_neg : ∀ a, -u a = ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) := by
-      intro a; rw [dotProduct_ising_neg]
-    have hwm_neg : -wm = ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-      rw [dotProduct_ising_neg]
-    have hu1 : ∀ a, ((fun i => (Real.sqrt N)⁻¹ * (1 * β * ((a i : ℤ) : ℝ))) ⬝ᵥ y) = u a := by
-      intro a; dsimp [u]; simp only [one_mul]
-    have hwm1 : Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) = Real.exp wm := by
-      congr 1; dsimp [wm]; simp only [one_mul]
-    have hwm2 : Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) = Real.exp (-wm) := by
-      rw [hwm_neg]
-    have hD1'_eq : D₁' =
-        ((∫ a, Sdot a * Real.exp (1 * β * Sdot a) ∂μ) -
-          ∫ s, (v * s) * Real.exp (1 * β * (v * s)) ∂(gaussianReal 0 1)) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) := by
-      have h2 : ∫ a, Sdot a * Real.exp (u a) ∂μ =
-          (∫ a, Sdot a * Real.exp (1 * β * Sdot a) ∂μ) *
-            Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) := by
-        simpa only [hu1] using integral_id_mul_exp_dotProduct_ising_eq N β 1 y m μ
-      dsimp [D₁']
-      rw [h2, h_gauss1', hwm1]
-      ring
-    have hD2'_eq : D₂' =
-        ((∫ a, Sdot a * Real.exp ((-1) * β * Sdot a) ∂μ) -
-          ∫ s, (v * s) * Real.exp ((-1) * β * (v * s)) ∂(gaussianReal 0 1)) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-      have h2 : ∫ a, Sdot a * Real.exp (-u a) ∂μ =
-          (∫ a, Sdot a * Real.exp ((-1) * β * Sdot a) ∂μ) *
-            Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-        simp only [hu_neg]
-        exact integral_id_mul_exp_dotProduct_ising_eq N β (-1) y m μ
-      dsimp [D₂']
-      rw [h2, h_gauss2', hwm2]
-      ring
-    have hD1_eq : D₁ =
-        ((∫ a, Real.exp (1 * β * Sdot a) ∂μ) -
-          ∫ s, Real.exp (1 * β * (v * s)) ∂(gaussianReal 0 1)) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) := by
-      have h2 : ∫ a, Real.exp (u a) ∂μ =
-          (∫ a, Real.exp (1 * β * Sdot a) ∂μ) *
-            Real.exp ((fun i => (Real.sqrt N)⁻¹ * (1 * β * m i)) ⬝ᵥ y) := by
-        simpa only [hu1] using integral_exp_dotProduct_ising_eq N β 1 y m μ
-      dsimp [D₁]
-      rw [h2, h_gauss1, hwm1]
-      ring
-    have hD2_eq : D₂ =
-        ((∫ a, Real.exp ((-1) * β * Sdot a) ∂μ) -
-          ∫ s, Real.exp ((-1) * β * (v * s)) ∂(gaussianReal 0 1)) *
-          Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-      have h2 : ∫ a, Real.exp (-u a) ∂μ =
-          (∫ a, Real.exp ((-1) * β * Sdot a) ∂μ) *
-            Real.exp ((fun i => (Real.sqrt N)⁻¹ * ((-1) * β * m i)) ⬝ᵥ y) := by
-        simp only [hu_neg]
-        exact integral_exp_dotProduct_ising_eq N β (-1) y m μ
-      dsimp [D₂]
-      rw [h2, h_gauss2, hwm2]
-      ring
-    have hD1'_pow : D₁' ^ (2 * k) ≤ Upper₁' g y := by
-      rw [hD1'_eq]
-      exact h_le1' g y
-    have hD2'_pow : D₂' ^ (2 * k) ≤ Upper₂' g y := by
-      rw [hD2'_eq]
-      exact h_le2' g y
-    have hD1_pow : D₁ ^ (2 * k) ≤ Upper₁ g y := by
-      rw [hD1_eq]
-      exact h_le1 g y
-    have hD2_pow : D₂ ^ (2 * k) ≤ Upper₂ g y := by
-      rw [hD2_eq]
-      exact h_le2 g y
-    have hB'1 : 1 ≤ B' := one_le_integral_cosh μ (fun a => u a + h)
-    have hB' : 0 < B' := by linarith
-    have hB : 1 ≤ B := by
-      dsimp [B]
-      calc 1 = 1 * 1 := (mul_one 1).symm
-        _ ≤ Real.cosh (wm + h) * E :=
-          mul_le_mul (Real.one_le_cosh _) hE_ge1 zero_le_one (by positivity)
-    have hB_pos : 0 < B := by linarith
-    have hAtgt_div_B : Atgt / B = β * (1 - q) * Real.tanh (wm + h) := by
-      dsimp [Atgt, B]
-      calc β * (1 - q) * E * Real.sinh (wm + h) / (Real.cosh (wm + h) * E)
-        _ = (β * (1 - q) * Real.sinh (wm + h) * E) / (Real.cosh (wm + h) * E) := by ring
-        _ = (β * (1 - q) * Real.sinh (wm + h)) / Real.cosh (wm + h) :=
-          mul_div_mul_right _ _ (Real.exp_pos _).ne'
-        _ = β * (1 - q) * (Real.sinh (wm + h) / Real.cosh (wm + h)) := by ring
-        _ = β * (1 - q) * Real.tanh (wm + h) := by rw [Real.tanh_eq_sinh_div_cosh]
-    have h_beta_le : |β * (1 - q)| ≤ 1 := abs_beta_one_sub_q_le hβ hq
-    have h_ratio_le : |Atgt / B| ≤ 1 := by
-      rw [hAtgt_div_B, abs_mul]
-      calc |β * (1 - q)| * |Real.tanh (wm + h)|
-        _ ≤ 1 * 1 := mul_le_mul h_beta_le (Real.abs_tanh_lt_one _).le (abs_nonneg _) zero_le_one
-        _ = 1 := by norm_num
-    have h_diff_Atgt : A'' - Atgt = (Real.exp h * D₁' + Real.exp (-h) * D₂') / 2 := by
-      dsimp [A'', Atgt, D₁', D₂']
-      rw [integral_mul_cosh_add μ Sdot u h, Real.sinh_add_eq_exp wm h]
-      ring
-    have h_diff_B : B' - B = (Real.exp h * D₁ + Real.exp (-h) * D₂) / 2 := by
-      dsimp [B', B, D₁, D₂]
-      rw [integral_cosh_add μ u h, Real.cosh_add_eq_exp wm h]
-      ring
-    have h_sub_Atgt : |A'' - Atgt| ≤ Real.cosh h * (|D₁'| + |D₂'|) := by
-      rw [h_diff_Atgt]; exact Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁' D₂'
-    have h_sub_B : |B' - B| ≤ Real.cosh h * (|D₁| + |D₂|) := by
-      rw [h_diff_B]; exact Real.abs_exp_mul_add_exp_neg_mul_div_two_le h D₁ D₂
-    have h_denom_bound := abs_div_sub_div_le_of_denom_ge (A' := A'') hB' hB_pos h_ratio_le
-    have h_inv_le1 : (B')⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hB'1
-    have h_first_term : |A'' / B' - β * (1 - q) * Real.tanh (wm + h)| ≤
-        Real.cosh h * (|D₁'| + |D₂'| + |D₁| + |D₂|) := by
-      rw [← hAtgt_div_B]
-      calc |A'' / B' - Atgt / B|
-        _ ≤ (B')⁻¹ * (|A'' - Atgt| + 1 * |B' - B|) := h_denom_bound
-        _ ≤ 1 * (|A'' - Atgt| + 1 * |B' - B|) :=
-          mul_le_mul_of_nonneg_right h_inv_le1 (by positivity)
-        _ = |A'' - Atgt| + |B' - B| := by ring
-        _ ≤ Real.cosh h * (|D₁'| + |D₂'|) + Real.cosh h * (|D₁| + |D₂|) :=
-          add_le_add h_sub_Atgt h_sub_B
-        _ = Real.cosh h * (|D₁'| + |D₂'| + |D₁| + |D₂|) := by ring
-    have hA' : |A'| ≤ B' := abs_integral_sinh_le_integral_cosh μ (fun a => u a + h)
-    have h_diff_A : A' - (Real.sinh (wm + h) * E) = (Real.exp h * D₁ - Real.exp (-h) * D₂) / 2 := by
-      dsimp [A', D₁, D₂]
-      rw [integral_sinh_add μ u h, Real.sinh_add_eq_exp wm h]
-      ring
-    have h_ratio_bound := abs_div_sub_div_le (A := Real.sinh (wm + h) * E) hA' hB
-    have hAB_eq : (Real.sinh (wm + h) * E) / B = Real.tanh (wm + h) := by
-      dsimp [B]
-      rw [mul_div_mul_right _ _ (Real.exp_pos _).ne']
-      exact (Real.tanh_eq_sinh_div_cosh (wm + h)).symm
-    rw [hAB_eq] at h_ratio_bound
-    have h_sum_diff := abs_sinh_cosh_diff_le A' (Real.sinh (wm + h) * E)
-      B' B D₁ D₂ h h_diff_A h_diff_B
-    rw [abs_sub_comm (Real.sinh (wm + h) * E) A', abs_sub_comm B B'] at h_ratio_bound
-    have h_second_term : |A' / B' - Real.tanh (wm + h)| ≤ 2 * Real.cosh h * (|D₁| + |D₂|) :=
-      h_ratio_bound.trans h_sum_diff
-    have h_decomp : A'' / B' - β * (1 - q) * (A' / B') =
-        (A'' / B' - β * (1 - q) * Real.tanh (wm + h)) -
-          β * (1 - q) * (A' / B' - Real.tanh (wm + h)) := by ring
-    have h_total_abs : |A'' / B' - β * (1 - q) * (A' / B')| ≤
-        3 * Real.cosh h * (|D₁'| + |D₂'| + |D₁| + |D₂|) := by
-      rw [h_decomp]
-      refine (abs_sub _ _).trans ?_
-      rw [abs_mul]
-      have h_sec : |β * (1 - q)| * |A' / B' - Real.tanh (wm + h)| ≤
-          2 * Real.cosh h * (|D₁| + |D₂|) := by
-        calc |β * (1 - q)| * |A' / B' - Real.tanh (wm + h)|
-          _ ≤ 1 * (2 * Real.cosh h * (|D₁| + |D₂|)) :=
-            mul_le_mul h_beta_le h_second_term (abs_nonneg _) zero_le_one
-          _ = 2 * Real.cosh h * (|D₁| + |D₂|) := by ring
-      have h_bound_step : Real.cosh h * (|D₁'| + |D₂'| + |D₁| + |D₂|) +
-          2 * Real.cosh h * (|D₁| + |D₂|) ≤
-          3 * Real.cosh h * (|D₁'| + |D₂'| + |D₁| + |D₂|) := by
-        have h_step : Real.cosh h * (|D₁'| + |D₂'|) ≤ 3 * Real.cosh h * (|D₁'| + |D₂'|) := by
-          calc Real.cosh h * (|D₁'| + |D₂'|) = 1 * (Real.cosh h * (|D₁'| + |D₂'|)) := by ring
-            _ ≤ 3 * (Real.cosh h * (|D₁'| + |D₂'|)) := by gcongr; norm_num
-            _ = 3 * Real.cosh h * (|D₁'| + |D₂'|) := by ring
-        linarith
-      exact (add_le_add h_first_term h_sec).trans h_bound_step
-    have h_pow_le : (|A'' / B' - β * (1 - q) * (A' / B')|) ^ (2 * k) ≤
-        (3 * Real.cosh h) ^ (2 * k) * 4 ^ (2 * k - 1) *
-          (D₁' ^ (2 * k) + D₂' ^ (2 * k) + D₁ ^ (2 * k) + D₂ ^ (2 * k)) := by
-      calc (|A'' / B' - β * (1 - q) * (A' / B')|) ^ (2 * k)
-        _ ≤ (3 * Real.cosh h * (|D₁'| + |D₂'| + |D₁| + |D₂|)) ^ (2 * k) :=
-          pow_le_pow_left₀ (abs_nonneg _) h_total_abs (2 * k)
-        _ = (3 * Real.cosh h) ^ (2 * k) * (|D₁'| + |D₂'| + |D₁| + |D₂|) ^ (2 * k) := mul_pow _ _ _
-        _ ≤ (3 * Real.cosh h) ^ (2 * k) *
-            (4 ^ (2 * k - 1) *
-              (|D₁'| ^ (2 * k) + |D₂'| ^ (2 * k) + |D₁| ^ (2 * k) + |D₂| ^ (2 * k))) :=
-          mul_le_mul_of_nonneg_left
-            (add_pow_four_two_mul_le (k := k) |D₁'| |D₂'| |D₁| |D₂|) (by positivity)
-        _ = (3 * Real.cosh h) ^ (2 * k) * 4 ^ (2 * k - 1) *
-            (D₁' ^ (2 * k) + D₂' ^ (2 * k) + D₁ ^ (2 * k) + D₂ ^ (2 * k)) := by
-          rw [Even.pow_abs ⟨k, by ring⟩ D₁', Even.pow_abs ⟨k, by ring⟩ D₂',
-              Even.pow_abs ⟨k, by ring⟩ D₁, Even.pow_abs ⟨k, by ring⟩ D₂]
-          ring
-    have h_pow_eq : (A'' / B' - β * (1 - q) * (A' / B')) ^ (2 * k) =
-        (|A'' / B' - β * (1 - q) * (A' / B')|) ^ (2 * k) := (Even.pow_abs ⟨k, by ring⟩ _).symm
-    rw [h_pow_eq]
-    refine h_pow_le.trans ?_
-    dsimp [Upper, C_k]
-    have h_add_le : D₁' ^ (2 * k) + D₂' ^ (2 * k) + D₁ ^ (2 * k) + D₂ ^ (2 * k) ≤
-        (Upper₁' g y + Upper₂' g y) + (Upper₁ g y + Upper₂ g y) := by
-      rw [show D₁' ^ (2 * k) + D₂' ^ (2 * k) + D₁ ^ (2 * k) + D₂ ^ (2 * k) =
-          (D₁' ^ (2 * k) + D₂' ^ (2 * k)) + (D₁ ^ (2 * k) + D₂ ^ (2 * k)) by ring]
-      exact add_le_add (add_le_add hD1'_pow hD2'_pow) (add_le_add hD1_pow hD2_pow)
-    exact mul_le_mul_of_nonneg_left h_add_le (by positivity)
-  have h_int_inner : ∀ g, Integrable (Upper g) Q := fun g =>
-    (((h_int_inner1' g).add (h_int_inner2' g)).add
-      ((h_int_inner1 g).add (h_int_inner2 g))).const_mul C_k
-  have h_upper_bnd : ∀ g, ∫ y, Upper g y ∂Q ≤ Bnd g := fun g => by
-    dsimp [Upper, Bnd]
-    rw [integral_const_mul]
-    have h1 : ∫ y, (Upper₁' g y + Upper₂' g y) + (Upper₁ g y + Upper₂ g y) ∂Q =
-        (∫ y, Upper₁' g y + Upper₂' g y ∂Q) + (∫ y, Upper₁ g y + Upper₂ g y ∂Q) :=
-      integral_add ((h_int_inner1' g).add (h_int_inner2' g)) ((h_int_inner1 g).add (h_int_inner2 g))
-    have h2 : ∫ y, Upper₁' g y + Upper₂' g y ∂Q = (∫ y, Upper₁' g y ∂Q) + ∫ y, Upper₂' g y ∂Q :=
-      integral_add (h_int_inner1' g) (h_int_inner2' g)
-    have h3 : ∫ y, Upper₁ g y + Upper₂ g y ∂Q = (∫ y, Upper₁ g y ∂Q) + ∫ y, Upper₂ g y ∂Q :=
-      integral_add (h_int_inner1 g) (h_int_inner2 g)
-    rw [h1, h2, h3]
-    exact mul_le_mul_of_nonneg_left
-      (add_le_add (add_le_add (h_upper_bnd1' g) (h_upper_bnd2' g))
-        (add_le_add (h_upper_bnd1 g) (h_upper_bnd2 g))) hC_k_pos.le
-  have h_bnd_int : Integrable Bnd P :=
-    ((h_bnd_int1'.add h_bnd_int2').add (h_bnd_int1.add h_bnd_int2)).const_mul C_k
-  have h_bnd_outer : ∫ g, Bnd g ∂P ≤
-      (C_k * (((C₂_1' * K'_1' + M_1') / 2) + ((C₂_2' * K'_2' + M_2') / 2) +
-        ((C₂_1 * K'_1 + M_1) / 2) + ((C₂_2 * K'_2 + M_2) / 2))) / (N : ℝ) ^ k := by
-    dsimp [Bnd]
-    rw [integral_const_mul]
-    have h1 : ∫ g, (Bnd₁' g + Bnd₂' g) + (Bnd₁ g + Bnd₂ g) ∂P =
-        (∫ g, Bnd₁' g + Bnd₂' g ∂P) + (∫ g, Bnd₁ g + Bnd₂ g ∂P) :=
-      integral_add (h_bnd_int1'.add h_bnd_int2') (h_bnd_int1.add h_bnd_int2)
-    have h2 : ∫ g, Bnd₁' g + Bnd₂' g ∂P = (∫ g, Bnd₁' g ∂P) + ∫ g, Bnd₂' g ∂P :=
-      integral_add h_bnd_int1' h_bnd_int2'
-    have h3 : ∫ g, Bnd₁ g + Bnd₂ g ∂P = (∫ g, Bnd₁ g ∂P) + ∫ g, Bnd₂ g ∂P :=
-      integral_add h_bnd_int1 h_bnd_int2
-    rw [h1, h2, h3]
-    have h_sum_le := add_le_add (add_le_add h_bnd_le1' h_bnd_le2') (add_le_add h_bnd_le1 h_bnd_le2)
-    have h_mul_le := mul_le_mul_of_nonneg_left h_sum_le hC_k_pos.le
-    refine h_mul_le.trans_eq ?_
-    ring
-  refine (double_integral_le_of_dominated _ _ h_pointwise
-    (fun g y => Even.pow_nonneg ⟨k, by ring⟩ _) h_int_inner h_upper_bnd h_bnd_int
-    h_bnd_outer).trans ?_
-  dsimp [Bnd_const]
-  gcongr
-  linarith
 
 /-- Algebra behind the book form of (1.210): subtracting `c ∑ y_i m_i` turns `S_i / D` into
 `(S_i - m_i D) / D`. -/
@@ -1208,7 +686,6 @@ theorem sk_cavity_field_reaction_approx_cosh_ratios (β₀ : ℝ) (hβ₀ : 0 �
       ∂(Measure.count.tilted (skGibbsEnergy N β h g)))
     (fun i => ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g))) y
     (ne_of_gt (lt_of_lt_of_le one_pos hD))
-
 
 end
 end SpinGlasses

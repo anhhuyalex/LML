@@ -142,7 +142,7 @@ theorem sk_cavity_sq_eq_sum (i : Fin N) (go : FinPairs N → ℝ) :
       ((((a i : ℤ) : ℝ) - ∑ x, w go x * ((x i : ℤ) : ℝ)) *
         (((a' i : ℤ) : ℝ) - ∑ x, w go x * ((x i : ℤ) : ℝ))) * K a a' := by
   rw [hS, integral_gibbs_cosh_sq_centered (fun (i : Fin N) (a : Fin N → ℤˣ) => ((a i : ℤ) : ℝ))
-    (fun i a => units_cast_sq (a i)) (skGibbsEnergy N b h go) c h i]
+    (fun i a => Int.units_cast_sq (a i)) (skGibbsEnergy N b h go) c h i]
   refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun a' _ => ?_
   simp only [hw, hK]
 
@@ -200,19 +200,14 @@ theorem integral_sk_cavity_sq_le (hN : 0 < N) {β₀ : ℝ} (hB : (N : ℝ) * c 
   have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP
   set Λ₀ : ℝ := β₀ ^ 2 * Real.exp (2 * β₀ ^ 2) * (Real.cosh (2 * h) + 1) / 2 with hΛ₀
-  have hc2 : 0 ≤ (N : ℝ) * c ^ 2 := by positivity
-  have hΛ₀0 : 0 ≤ Λ₀ := by
-    have := Real.cosh_pos (2 * h)
-    positivity
   have hΛle : (N : ℝ) * c ^ 2 * Real.exp (2 * ((N : ℝ) * c ^ 2)) * (Real.cosh (2 * h) + 1) / 2 ≤
       Λ₀ := by
-    have hc := Real.cosh_pos (2 * h)
     have h1 : Real.exp (2 * ((N : ℝ) * c ^ 2)) ≤ Real.exp (2 * β₀ ^ 2) :=
       Real.exp_le_exp.2 (by linarith)
     rw [hΛ₀]
     gcongr
   set ξ : Fin N → (Fin N → ℤˣ) → ℝ := fun i a => ((a i : ℤ) : ℝ) with hξ
-  have hξ2 : ∀ i a, ξ i a ^ 2 = 1 := fun i a => units_cast_sq (a i)
+  have hξ2 : ∀ i a, ξ i a ^ 2 = 1 := fun i a => Int.units_cast_sq (a i)
   have hOMnn : ∀ go, 0 ≤ overlapMoment ξ (skGibbsEnergy N b h go) q 1 := fun go =>
     integral_nonneg fun τ => Even.pow_nonneg ⟨1, by ring⟩ _
   have hOMint : Integrable (fun go => overlapMoment ξ (skGibbsEnergy N b h go) q 1) P :=
@@ -267,11 +262,7 @@ theorem sk_old_spin_cavity_approx (β₀ : ℝ) (hβ₀' : 4 * β₀ ^ 2 < 1) (h
           ∂(Measure.pi fun _ : FinPairs (N + 1) => gaussianReal 0 1) ≤ K / ((N : ℝ) + 1) := by
   obtain ⟨K', hK'0, hK'⟩ := sk_overlap_moment_le_of_exp_unif β₀ hβ₀' 1
   set Λ₀ : ℝ := β₀ ^ 2 * Real.exp (2 * β₀ ^ 2) * (Real.cosh (2 * h) + 1) / 2 with hΛ₀
-  have hΛ₀0 : 0 ≤ Λ₀ := by
-    have := Real.cosh_pos (2 * h)
-    positivity
   refine ⟨17 * Λ₀ * K' + 1, by positivity, fun β hβ N hN i => ?_⟩
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.mpr hN
   have hs : Real.sqrt ((N : ℝ) / (N + 1)) ≤ 1 :=
     Real.sqrt_le_one.mpr ((div_le_one (by positivity)).mpr (by linarith))
   have hβm : |β * Real.sqrt ((N : ℝ) / (N + 1))| ≤ β₀ := by

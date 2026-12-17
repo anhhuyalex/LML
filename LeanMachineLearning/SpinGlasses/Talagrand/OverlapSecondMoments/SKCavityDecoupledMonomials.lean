@@ -8,7 +8,7 @@ module
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.QuarticSignProd
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.FixedPoint
 
@@ -116,7 +116,7 @@ theorem sk_cavity_decoupled_endpoint_quartic (N : ℕ) (β q h : ℝ) {R : Type*
           ((σ a (Fin.last N) : ℤˣ) : ℝ) * ((σ b (Fin.last N) : ℤˣ) : ℝ)) =
       F (fun r i => σ r i.castSucc) * ∏ r ∈ I, ((σ r (Fin.last N) : ℤˣ) : ℝ) := fun σ => by
     rw [hprod (fun r => ((σ r (Fin.last N) : ℤˣ) : ℝ)) fun r => ?_]
-    exact units_cast_sq _
+    exact Int.units_cast_sq _
   simp_rw [hpt]
   have hI : I.card = 4 - 2 * ((if x = a then 1 else 0) + (if x = b then 1 else 0) +
       (if y = a then 1 else 0) + (if y = b then 1 else 0)) := by omega

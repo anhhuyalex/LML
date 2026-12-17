@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomBias
-public import LeanMachineLearning.SpinGlasses.Gibbs.ObservableConcentration
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CauchySchwarz
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.IntegrationByPartsRandomBias
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
 
 /-!
 # A Gaussian perturbation of the Hamiltonian forces the Ghirlanda–Guerra identities
@@ -186,7 +187,7 @@ theorem abs_gibbs_replica_defect_le [DecidableEq R] (hX : ∀ a, AEMeasurable (f
         (∑ r ∈ univ.erase r₀, C (τ (some r₀)) (τ (some r)) -
           Fintype.card R * C (τ (some r₀)) (τ none)) ∂(Measure.pi fun _ : Option R => G ω) :=
     fun ω => by
-      have h1 := SpinGlasses.integral_pi_option_mul_sub (fun a => X ω.1 a + x * (s * g a ω.2))
+      have h1 := ProbabilityTheory.integral_pi_option_mul_sub (fun a => X ω.1 a + x * (s * g a ω.2))
         Φ (fun _ => 1) (fun _ _ => 0) 0
       simp only [zero_mul, sub_zero, mul_one] at h1
       rw [← h1, ← integral_add .of_finite .of_finite]

@@ -126,7 +126,6 @@ theorem abs_deriv_sub_pairCombination_le {u w w₁ : ℝ → ℝ → ℝ} {D : �
     simp only [hcomb, hTT, Finset.sum_sub_distrib, ← Finset.mul_sum]
     ring
   rw [hderiv.deriv]
-  have hD : 0 ≤ D := (abs_nonneg _).trans (hu.abs_partial_le 0 0)
   have hcs := integral_integral_pi_tilted_abs_le_sqrt (μ := smartPathBase N M)
     (P := smartPathDisorder Pold v) hE
     (G := fun _ σ => f fun r => (σ r).1) (hG := hFm.comp measurable_snd)

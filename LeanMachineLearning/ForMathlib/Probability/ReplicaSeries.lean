@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 public import LeanMachineLearning.ForMathlib.Probability.Independence.IntegralTsumMul
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.IdentDistrib
 
@@ -16,8 +17,10 @@ public import Mathlib.Probability.IdentDistrib
 
 Let `V a`, `a ∈ A`, be the random masses of the points of a countable set `A`. The average of a
 function of finitely many points `τ k`, `k ∈ K`, which are chosen independently with these masses
-(the *replicas*), is the series `∑ τ : K → A, (∏ k, V (τ k)) * Φ τ`. This file has two facts on such
-series.
+(the *replicas*), is the series `∑ τ : K → A, (∏ k, V (τ k)) * Φ τ`. If the total mass is at most
+one, the average of a bounded function is bounded by the same constant
+(`ProbabilityTheory.abs_tsum_prod_mul_le_of_tsum_enorm_le_one`). This file has two more facts on
+such series.
 
 * The order of the points does not matter. If a random permutation `π` of `A` preserves a function
   `κ a b` of two points, and the masses and marks `(V (π a), y (π a))` have the law of
@@ -49,6 +52,28 @@ theorem tsum_enorm_toReal_div_tsum_le_one {A : Type*} (w : A → ℝ≥0∞) :
         exact ENNReal.ofReal_toReal_le
     _ = (∑' a, w a) / ∑' b, w b := by simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
     _ ≤ 1 := ENNReal.div_self_le_one
+
+/-- **Replica averages of a bounded function are bounded,** if the total mass of the weights is at
+most one (`norm_tsum_prod_pi_smul_le`, with the total mass in `[0, ∞]`). -/
+theorem abs_tsum_prod_mul_le_of_tsum_enorm_le_one {A K : Type*} [Fintype K] {w : A → ℝ}
+    (hw : ∑' a, ‖w a‖ₑ ≤ 1) {Φ : (K → A) → ℝ} {C : ℝ} (hC : 0 ≤ C) (hΦ : ∀ τ, |Φ τ| ≤ C) :
+    |∑' τ : K → A, (∏ k, w (τ k)) * Φ τ| ≤ C := by
+  have hs : Summable fun a => ‖w a‖ :=
+    tsum_enorm_ne_top_iff_summable_norm.1 (hw.trans_lt ENNReal.one_lt_top).ne
+  refine norm_tsum_prod_pi_smul_le hs ?_ hC fun τ => (Real.norm_eq_abs _).trans_le (hΦ τ)
+  rw [← ENNReal.ofReal_le_one, ENNReal.ofReal_tsum_of_nonneg (fun _ => norm_nonneg _) hs]
+  simpa only [ofReal_norm] using hw
+
+/-- Replica averages of bounded measurable functions, with normalized random weights, are
+integrable. -/
+theorem integrable_tsum_prod_div_tsum_mul {Z A K : Type*} [MeasurableSpace Z] [Countable A]
+    [Fintype K] {Q : Measure Z} [IsFiniteMeasure Q] {w : A → Z → ℝ≥0∞} (hw : ∀ a, Measurable (w a))
+    {Φ : (K → A) → Z → ℝ} (hΦm : ∀ τ, Measurable (Φ τ)) {C : ℝ} (hC : 0 ≤ C)
+    (hΦ : ∀ τ z, |Φ τ z| ≤ C) :
+    Integrable (fun z => ∑' τ : K → A, (∏ k, (w (τ k) z / ∑' b, w b z).toReal) * Φ τ z) Q :=
+  .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) C (.of_forall fun z =>
+    abs_tsum_prod_mul_le_of_tsum_enorm_le_one (tsum_enorm_toReal_div_tsum_le_one fun a => w a z) hC
+      fun τ => hΦ τ z)
 
 /-- **Mixed moments of variables with the same law.** If the variables `X a` have the same law, with
 a finite moment of the order `∑ k, e k`, then the mixed moments `E ∏ k, |X (τ k)| ^ e k` are

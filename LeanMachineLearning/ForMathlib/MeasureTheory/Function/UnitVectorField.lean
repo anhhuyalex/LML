@@ -5,6 +5,7 @@ Authors: LML contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 
@@ -31,10 +32,9 @@ theorem exists_measurable_unit_field {Ω ι : Type*} [MeasurableSpace Ω] [Finty
       ∀ ω, m ω = Real.sqrt (m ω ⬝ᵥ m ω) • u ω := by
   classical
   set A : Ω → ℝ := fun ω => Real.sqrt (m ω ⬝ᵥ m ω) with hA
-  have hAm : Measurable A := by
-    refine Real.continuous_sqrt.measurable.comp ?_
-    simp only [dotProduct]
-    exact Finset.measurable_sum _ fun i _ => (hm i).mul (hm i)
+  have hAm : Measurable A :=
+    Real.continuous_sqrt.measurable.comp
+      ((measurable_pi_iff.2 hm).dotProduct (measurable_pi_iff.2 hm))
   have hAsq : ∀ ω, A ω ^ 2 = m ω ⬝ᵥ m ω := fun ω =>
     Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg _)
   let e0 : ι → ℝ := Pi.single (Classical.arbitrary ι) 1

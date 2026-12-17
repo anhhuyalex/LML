@@ -651,7 +651,6 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
           |(∫ d, ∫ x, n⁻¹ * ‖x‖ ^ 2 ∂Gc 0 d ∂law) - ρ| ≤ K_r / n ∧
             |(∫ d, ∫ p : Fin 2 → ℝ^(N + 1), n⁻¹ * ⟪p 0, p 1⟫
               ∂(Measure.pi fun _ : Fin 2 => Gc 0 d) ∂law) - q| ≤ K_r / n := h
-      have hXint := hint X hXm hXb
       have hOm : Measurable fun σ : R → ℝ^(N + 1) => n⁻¹ * ⟪σ i, σ j⟫ :=
         ((measurable_pi_apply i).inner (measurable_pi_apply j)).const_mul _
       have hOb (σ : R → ℝ^(N + 1)) : |n⁻¹ * ⟪σ i, σ j⟫| ≤
@@ -710,7 +709,6 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
         hκpos r.toNNReal hrr' hum hu0 (I := R)
         (F := fun x => ∏ z, x (a z))
         (Finset.measurable_prod _ fun z _ => measurable_pi_apply (a z)) hZm
-    have hZint := hint Zσ hZσm hZσb
     have hYint := hint Y hYm hYb
     have hZbound : |∫ d, ∫ σ, Zσ σ ∂(Measure.pi fun _ : R => Gc 0 d) ∂law| ≤
         (K_r + Real.sqrt K_ee) / n := by

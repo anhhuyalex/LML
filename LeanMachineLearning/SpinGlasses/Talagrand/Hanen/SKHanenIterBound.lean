@@ -113,7 +113,6 @@ theorem abs_skCavityPathMean_iterKernel_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   have hs0 : 0 ≤ s := integral_nonneg fun g => integral_nonneg fun σ => sq_nonneg _
   have hM : 0 < (N : ℝ) + 1 := by positivity
   set D : ℝ := ((N : ℝ) + 1) ^ ((m : ℝ) / 2) with hDdef
-  have hD0 : 0 < D := Real.rpow_pos_of_pos hM _
   have hD2 : D ^ 2 = ((N : ℝ) + 1) ^ m := by
     rw [hDdef, ← sqrt_pow_eq_rpow_half _ hM.le, Real.sq_sqrt (by positivity)]
   have hprod : ∀ t τ, ∏ r, skCavityTruncDev N q (τ (a t r)) (τ (b t r)) = |P t τ| := by
@@ -125,10 +124,6 @@ theorem abs_skCavityPathMean_iterKernel_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
     intro t
     have hcs := skCavityPathMean_mul_sq_le N R β q h u (fun τ => |fι τ|) (fun τ => |P t τ|)
     simp only [sq_abs] at hcs
-    have hx0 : 0 ≤ skCavityPathMean N R β q h u (fun τ => |fι τ| * |P t τ|) := by
-      have := skCavityPathMean_mono N R β q h u (f := fun _ => 0)
-        (g := fun τ => |fι τ| * |P t τ|) fun τ => by positivity
-      simpa [skCavityPathMean_eq] using this
     have hA0 := skCavityPathMean_le_exp_mul N R β q h hq (fun τ => fι τ ^ 2)
       (fun _ => sq_nonneg _) u hu
     have hm := integral_sk_avg_comp_injective N β h hι (fun σ => f σ ^ 2)

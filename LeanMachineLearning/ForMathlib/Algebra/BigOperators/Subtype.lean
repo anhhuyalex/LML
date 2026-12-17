@@ -6,14 +6,18 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Fintype.BigOperators
 
 /-!
-# Products and sums of a `dite` supported on a subtype
+# Products and sums over subtypes and classes
 
 * `Fintype.prod_dite_eq_prod_subtype`, `Fintype.sum_dite_eq_sum_subtype`: a product (sum) over a
   finite type of `if h : P a then g ⟨a, h⟩ else 1` (`else 0`) is the product (sum) of `g` over the
   subtype `{a // P a}`. This is how a function on a subtype is extended by zero.
+* `Finset.card_univ_filter_coe`, `Finset.prod_univ_erase_erase_coe`: counting and multiplying over a
+  finset viewed as a type.
+* `Finset.sum_ite_mul_eq_card_mul`: the sum over a class on which the summand is constant.
 -/
 
 @[expose] public section
@@ -34,3 +38,36 @@ theorem prod_dite_eq_prod_subtype {α M : Type*} [Fintype α] [CommMonoid M] (P 
   exact Finset.prod_congr rfl fun x _ => by simp [x.2]
 
 end Fintype
+
+namespace Finset
+
+/-- Counting the elements of `s` that satisfy `P`, with `s` viewed as a type or as a finset. -/
+theorem card_univ_filter_coe {α : Type*} (s : Finset α) (P : α → Prop) [DecidablePred P] :
+    (univ.filter fun a : s => P a).card = (s.filter P).card := by
+  simp only [card_filter]
+  exact sum_coe_sort s fun a => if P a then 1 else 0
+
+/-- A product over `s` without two of its elements, with `s` viewed as a type or as a finset. -/
+@[to_additive /-- A sum over `s` without two of its elements, with `s` viewed as a type or as a
+finset. -/]
+theorem prod_univ_erase_erase_coe {α M : Type*} [DecidableEq α] [CommMonoid M] (s : Finset α)
+    (a b : s) (f : α → M) :
+    ∏ x ∈ (univ.erase a).erase b, f x = ∏ x ∈ (s.erase (a : α)).erase b, f x := by
+  refine prod_nbij Subtype.val (fun x hx => ?_) Subtype.val_injective.injOn (fun x hx => ?_)
+    fun _ _ => rfl
+  · simp only [mem_erase, mem_univ, and_true, ne_eq, Subtype.ext_iff] at hx ⊢
+    exact ⟨hx.1, hx.2, x.2⟩
+  · simp only [coe_erase, Set.mem_sdiff, mem_coe, Set.mem_singleton_iff] at hx
+    exact ⟨⟨x, hx.1.1⟩, by
+      simpa only [mem_coe, mem_erase, mem_univ, and_true, ne_eq, Subtype.ext_iff]
+        using ⟨hx.2, hx.1.2⟩, rfl⟩
+
+/-- A sum of `Y` against the indicator of a class on which `Y` is constant is the size of the class
+times the common value. -/
+theorem sum_ite_mul_eq_card_mul {α R : Type*} [NonAssocSemiring R] (s : Finset α) (P : α → Prop)
+    [DecidablePred P] {Y : α → R} {y : R} (hY : ∀ a ∈ s, P a → Y a = y) :
+    ∑ a ∈ s, (if P a then 1 else 0) * Y a = ((s.filter P).card : R) * y := by
+  rw [← nsmul_eq_mul, ← sum_const, sum_filter]
+  exact sum_congr rfl fun a ha => by split_ifs with h <;> simp [*]
+
+end Finset

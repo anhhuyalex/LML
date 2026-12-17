@@ -170,7 +170,6 @@ theorem HasSubgaussianMGF.integrable_exp_sq_div_and_integral_le {X : Ω → ℝ}
     (h : HasSubgaussianMGF X c μ) (hc : c ≠ 0) :
     Integrable (fun ω => Real.exp (X ω ^ 2 / (4 * c))) μ ∧
       ∫ ω, Real.exp (X ω ^ 2 / (4 * c)) ∂μ ≤ √2 := by
-  have hc' : (0 : ℝ) < c := by positivity
   have hhalf : 2 * (c : ℝ) * (1 / (4 * c)) = 1 / 2 := by
     field_simp
     ring

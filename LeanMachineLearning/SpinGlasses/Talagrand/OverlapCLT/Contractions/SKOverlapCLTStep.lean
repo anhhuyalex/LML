@@ -169,8 +169,8 @@ theorem sk_overlap_correction_sum_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       rw [he]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun x _ => ?_)
       rw [abs_mul, abs_mul]
-      exact mul_le_of_le_one_right (abs_nonneg _) ((mul_le_mul (abs_units_cast_le_one _)
-        (abs_units_cast_le_one _) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1))
+      exact mul_le_of_le_one_right (abs_nonneg _) ((mul_le_mul (Int.abs_units_cast_le_one _)
+        (Int.abs_units_cast_le_one _) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1))
     set f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ := fun σ =>
       V σ * ∏ j ∈ Finset.univ \ t, Um j σ with hf
     have hfeq : (fun σ => |W σ *

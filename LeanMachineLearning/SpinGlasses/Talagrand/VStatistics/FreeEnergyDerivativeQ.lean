@@ -290,9 +290,6 @@ theorem integral_mul_partial_tilted_field_ξ (hV : SmartPathFieldPotential V V' 
       simpa only [hupd] using this)
   have hmp := measurePreserving_funUnique (P.tilted fun ξ =>
     V (fun j => √q * z j + √(1 - q) * ξ j)) Unit
-  have hprob : IsProbabilityMeasure (P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-    isProbabilityMeasure_tilted_of_ae_le (hV.measurable.comp hθm).aemeasurable
-      (ae_of_all _ fun _ => hV.le _)
   have e1 := hmp.integral_comp_of_aestronglyMeasurable
     (g := fun ξ : Fin M → ℝ => ξ k * V' k (fun j => √q * z j + √(1 - q) * ξ j))
     (((measurable_pi_apply k).mul ((hV.measurable_partial k).comp hθm)).aestronglyMeasurable)
@@ -539,18 +536,12 @@ theorem hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half
           rw [abs_mul]
           exact mul_le_mul (hV.abs_partial_le k _) (hV.abs_partial_le k _) (abs_nonneg _)
             (hV.D_nonneg k))
-  have hθm : Measurable fun p : (Fin M → ℝ) × (Fin M → ℝ) =>
-      fun j : Fin M => √q * p.1 j + √(1 - q) * p.2 j := by fun_prop
   have hinner (z : Fin M → ℝ) : ∫ ξ, ∑ k, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
         (z k / (2 * √q) - ξ k / (2 * √(1 - q)))
         ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) =
       ∑ k, (z k / (2 * √q) * Φ k z - 1 / 2 * (A k z + Bq k z)) := by
     have hθz : Measurable fun ξ : Fin M → ℝ => fun j : Fin M => √q * z j + √(1 - q) * ξ j := by
       fun_prop
-    have hprob : IsProbabilityMeasure ((Measure.pi fun _ : Fin M => γ).tilted
-        fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) :=
-      isProbabilityMeasure_tilted_of_ae_le (hVm.comp hθz).aemeasurable
-        (ae_of_all _ fun _ => hV.le _)
     have hξi (k : Fin M) : Integrable (fun ξ : Fin M → ℝ => |ξ k|)
         (Measure.pi fun _ : Fin M => γ) :=
       (integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id).abs
@@ -581,11 +572,8 @@ theorem hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half
       field_simp
     · simp_rw [e k]
       exact ((hi1 k).const_mul _).sub ((hi2 k).const_mul _)
-  have hPprob : IsProbabilityMeasure (Measure.pi fun _ : Fin M => γ) := inferInstance
   have hzi (k : Fin M) : Integrable (fun z : Fin M → ℝ => z k) (Measure.pi fun _ : Fin M => γ) :=
     integrable_comp_eval (μ := fun _ : Fin M => γ) (i := k) IsGaussian.integrable_id
-  have iΦ (k) : Integrable (Φ k) (Measure.pi fun _ : Fin M => γ) :=
-    integrable_of_measurable_bound (hΦm k) (fun z => hΦb k z)
   have iA (k) : Integrable (A k) (Measure.pi fun _ : Fin M => γ) :=
     integrable_of_measurable_bound (hAm k) (fun z => hAb k z)
   have iB (k) : Integrable (Bq k) (Measure.pi fun _ : Fin M => γ) :=

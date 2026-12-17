@@ -45,7 +45,6 @@ theorem antitoneOn_exp_sub_sq_add_exp_neg :
     (fun s _ => (hd s).continuousAt.continuousWithinAt)
     (fun s _ => (hd s).differentiableAt.differentiableWithinAt) fun s hs => ?_
   rw [(hd s).deriv]
-  have hs' := interior_Icc (a := (0 : ℝ)) (b := 1 / 2) ▸ hs
   have h1 : 1 - 2 * s ≤ Real.exp (-2 * s + s ^ 2) := by
     have := Real.add_one_le_exp (-2 * s)
     have h2 : Real.exp (-2 * s) ≤ Real.exp (-2 * s + s ^ 2) :=
@@ -79,7 +78,6 @@ theorem exists_lambda_rpow_mul_exp_le_two_sub {r : ℝ} (hr0 : 0 < r) (hr1 : r �
         have := Real.add_one_le_exp (1 / 2 : ℝ); linarith
       have h5 : Real.exp (-(1 / 2)) * Real.exp (1 / 2) = 1 := by
         rw [← Real.exp_add]; simp
-      have h6 := Real.exp_pos (-(1 / 2 : ℝ))
       rw [hr]
       nlinarith
     simp only [neg_zero, Real.rpow_zero, one_mul, sub_zero, one_pow]

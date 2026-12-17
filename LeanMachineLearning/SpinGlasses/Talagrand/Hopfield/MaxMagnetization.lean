@@ -64,14 +64,14 @@ theorem integral_exp_sq_sum_sign_mul_div_le [Fintype ι] [IsProbabilityMeasure P
   have hm : ∀ i, AEMeasurable (fun ω => ((ε i ω : ℤ) : ℝ)) P := fun i =>
     (measurable_of_countable fun u : ℤˣ => ((u : ℤ) : ℝ)).comp_aemeasurable (hlaw i).aemeasurable
   have hb : ∀ i, ∀ᵐ ω ∂P, ((ε i ω : ℤ) : ℝ) ∈ Set.Icc (-1 : ℝ) 1 := fun i =>
-    Filter.Eventually.of_forall fun ω => abs_le.1 (abs_units_cast_eq_one _).le
+    Filter.Eventually.of_forall fun ω => abs_le.1 (Int.abs_units_cast_eq_one _).le
   have h0 : ∀ i, ∫ ω, ((ε i ω : ℤ) : ℝ) ∂P = 0 := fun i => by
     rw [show (fun ω => ((ε i ω : ℤ) : ℝ)) = (fun u : ℤˣ => ((u : ℤ) : ℝ)) ∘ ε i from rfl,
       (hlaw i).integral_comp (measurable_of_countable _).aestronglyMeasurable]
     exact integral_cast_units_uniform
   refine integrable_exp_sq_sum_mul_div_and_integral_le hindR hm hb h0 (fun i => ((σ i : ℤ) : ℝ))
     (le_of_eq ?_)
-  simp only [units_cast_sq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
+  simp only [Int.units_cast_sq, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, mul_one]
 
 /-- **Talagrand (4.150).** For the pattern array with pivot column `k₀` equal to `1` and
 independent uniform signs elsewhere, `N = |ι| > 0` and `M = |κ|`, the largest squared magnetization
@@ -220,7 +220,6 @@ theorem integral_iSup_norm_sq_hopfieldMagnetization_pow_le {κ : Type*} [Fintype
     rw [← mul_pow]
     congr 1
     field_simp
-  have hC0 : 0 ≤ C := by positivity
   have hCle : C ≤ 2 * N + Fintype.card κ := by
     have := Real.log_two_lt_d9
     have h0 : (0 : ℝ) ≤ N + Fintype.card κ := by positivity
@@ -291,7 +290,7 @@ theorem norm_sq_hopfieldMagnetization_le {κ : Type*} [Fintype ι] [Fintype κ]
   have hrow : ∀ i, ‖((σ i : ℤ) : ℝ) • (WithLp.toLp 2 fun k => (((η i k : ℤˣ) : ℤ) : ℝ) :
       EuclideanSpace ℝ κ)‖ = √(Fintype.card κ) := fun i => by
     rw [norm_smul, ← Real.sqrt_sq (norm_nonneg (WithLp.toLp 2 _ : EuclideanSpace ℝ κ)),
-      norm_sq_sign_row, Real.norm_eq_abs, abs_units_cast_eq_one, one_mul]
+      norm_sq_sign_row, Real.norm_eq_abs, Int.abs_units_cast_eq_one, one_mul]
   have hle : ‖hopfieldMagnetization η σ‖ ≤ √(Fintype.card κ) := by
     rw [hopfieldMagnetization_def, norm_smul, Real.norm_eq_abs,
       abs_of_nonneg (by positivity)]
@@ -327,9 +326,6 @@ theorem integral_exp_mul_iSup_norm_sq_hopfieldMagnetization_le_of_card_le {κ : 
   have hMN : (Fintype.card κ : ℝ) ≤ N := by rw [hNdef]; exact_mod_cast hM
   set T : Ω → ℝ := fun ω =>
     ⨆ σ : ι → ℤˣ, ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2 with hTdef
-  have hT0 : ∀ ω, 0 ≤ T ω := fun ω =>
-    (sq_nonneg _).trans (le_ciSup (f := fun σ : ι → ℤˣ =>
-      ‖hopfieldMagnetization (fun i k => ζ (i, k) ω) σ‖ ^ 2) (Finite.bddAbove_range _) fun _ => 1)
   have hTN : ∀ ω, T ω ≤ N := fun ω =>
     (ciSup_le fun σ => norm_sq_hopfieldMagnetization_le _ σ).trans hMN
   let A : Ω → (ι × κ → ℤˣ) := fun ω p => ζ p ω

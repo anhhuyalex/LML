@@ -75,8 +75,6 @@ theorem hasDerivAt_integral_pi_smartPathFieldEnergy {N M : ℕ}
       smartPathFieldEnergyDerivXi V' r ω x + smartPathEnergyDerivY r ω x) hs (fun r _ => hmE r)
     (measurable_smartPathFieldEnergyDeriv_slice hV'm t ω) hEb hib hdb hcalc hF hFb
   have hts : t ∈ s := mem_of_mem_nhds hs
-  have hν :=
-    isProbabilityMeasure_tilted_smartPathFieldEnergy (μ := smartBase[ρ, M]) hVm hB ω t
   have hiTilted := integrable_tilted_of_abs_le_envelope (hmE t).aemeasurable
     (measurable_smartPathFieldEnergyDeriv_slice hV'm t ω).aestronglyMeasurable hib
     (ae_of_all _ (hEb t hts)) (ae_of_all _ (hdb t hts))

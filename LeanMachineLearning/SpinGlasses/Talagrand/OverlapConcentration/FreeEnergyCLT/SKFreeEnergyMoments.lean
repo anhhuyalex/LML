@@ -110,7 +110,6 @@ theorem integral_pow_abs_free_energy_sub_le (β h : ℝ) (k : ℕ) {N : ℕ} (hN
       2 * Nat.factorial k * Real.exp (β ^ 2 / 2) := by
   have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
   obtain ⟨a, ha, hv⟩ := exists_sk_linear_data N β h
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hg : HasGaussianLaw (fun g σ => a σ ⬝ᵥ g)
       (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
     hasGaussianLaw_dotProduct_family a
@@ -170,7 +169,6 @@ theorem integral_smart_path_field_sq_le {N : ℕ} (hN : 0 < N) (β q : ℝ)
       rw [inv_mul_units_dotProduct_self (by simp) (by positivity), one_pow]
     rw [h1]
     have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
-    have hinv : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hN1
     have hinv_nonneg : 0 ≤ (N : ℝ)⁻¹ := by positivity
     have hle1 : 1 - (N : ℝ)⁻¹ ≤ 1 := by linarith
     have hpos : 0 ≤ (N : ℝ) * β ^ 2 / 2 := by positivity
@@ -296,11 +294,6 @@ theorem sk_smart_path_free_energy_sub_rs_le {N : ℕ} (hN : 0 < N) (β h q : ℝ
     let K1 : ℝ := (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2)
     |φ s - skPathRS β h q s| ≤ β ^ 2 / 4 * K1 / N := by
   intro K1
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hK1pos : 0 ≤ K1 := by
-    have h1 : 0 ≤ (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ := by positivity
-    have h2 : 0 < 1 / 4 - β ^ 2 := by linarith
-    exact div_nonneg h1 h2.le
   have hA_le : ∀ t ∈ Set.Icc 0 (Real.pi / 2), |A t| ≤ K1 / N := fun t ht => by
     have hpow := sk_path_expected_pow_overlap_le hN β h q hfix hβ 1 ht
     have hr : 2 * 1 = 2 := rfl
@@ -417,14 +410,9 @@ theorem integral_pow_abs_smart_path_V_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     rw [integral_const_mul, integral_add hint_cent hint_c, integral_const,
       probReal_univ, one_smul] at h1
     exact h1
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hsqrt_nonneg : 0 ≤ Real.sqrt N := Real.sqrt_nonneg _
   have hpow_nonneg : 0 ≤ Real.sqrt N ^ k := by positivity
   have hmul := mul_le_mul_of_nonneg_left h_int_le hpow_nonneg
-  have hK1pos : 0 ≤ K1 := by
-    have h1 : 0 ≤ (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ := by positivity
-    have h2 : 0 < 1 / 4 - β ^ 2 := by linarith
-    exact div_nonneg h1 h2.le
   have hc_le : Real.sqrt N * |c| ≤ β ^ 2 / 4 * K1 := by
     calc Real.sqrt N * |c| ≤ Real.sqrt N * (β ^ 2 / 4 * K1 / N) :=
           mul_le_mul_of_nonneg_left hmean_sub hsqrt_nonneg

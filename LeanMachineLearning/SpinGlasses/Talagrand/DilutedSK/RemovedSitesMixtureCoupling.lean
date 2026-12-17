@@ -28,6 +28,8 @@ coordinates in `s`. The independence of the marks from the counts (`E_θ`) is th
 ## Main declarations
 
 * `SpinGlasses.removedSitesBlocks`: the set `J = ⋃_j I_j` of the sites in the blocks of the terms.
+* `SpinGlasses.transportCost_map_removedSites_le`: the mixture-coupling bound for a general spin
+  space and a general function of the clause data and the means.
 * `SpinGlasses.transportCost_removedSitesField_le`: the mixture-coupling bound for `w(ω₁, ·)`.
 * `SpinGlasses.transportCost_cavityRatio_le`: Proposition 6.4.4 for the law of `v` over the
   disorder of all clauses.
@@ -185,70 +187,64 @@ section Coupling
 
 variable [MeasurableSpace T]
 
-/-- **Proposition 6.4.4, mixture coupling for `w(ω₁, ·)`.** Let `ν` be the law of the marks, with
-`|θ_t| ≤ S(t)` and `S e^{2S}` integrable, `ω₁ ~ ⊗_{I meeting A} (Po(lam) ⊗ ν^ℕ)` the clause data
-of the clauses meeting `A`, `νY` a probability measure on the means of the sites outside `A` (the
-law of `Y = (⟨σ_i⟩_-)`) and `μ'` the law `μ_-`. If `D s` bounds the `ℓ¹` transport cost between
-`νY` and `μ'^{⊗}` on the coordinates in `s`, the laws of `w(ω₁, Y)` and `w(ω₁, X)`,
-`X ~ μ'^{⊗}`, are at `ℓ¹` transport cost at most `2 E[S e^{2S}] E D(J) + 2 k P(Ω)`, `J` the union
-of the blocks. -/
-theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
-    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
-    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+/-- **The mixture coupling for the removed sites, for a general spin space.** Let `F ω₁ x` be a
+function of the clause data `ω₁ ~ ⊗_{I meeting A} (Po(lam) ⊗ ν^ℕ)` of the clauses meeting `A` and
+of the variables `x` of the sites outside `A`, with values in a metric space `X`. Two values of `F`
+are at `ℓ¹` distance at most `2 k`, and off the rare event `F ω₁` is Lipschitz with the weights
+`2 S e^{2S}` on the blocks of the terms, for variables in a set `C`. If `D s` bounds the `ℓ¹`
+transport cost between two laws `νY` and `μ'^{⊗}` of the variables on the coordinates in `s`, then
+the two laws of `F` are at transport cost at most `2 E[S e^{2S}] E D(J) + 2 k P(Ω)`, with `J` the
+union of the blocks. -/
+theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Measurable Sθ)
+    (hS0 : ∀ t, 0 ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
     (hint : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν) (lam : ℝ≥0) (A : Finset ι)
     (d : ℕ × (ℕ → T)) [MeasurableSpace (Finset {j // j ∉ A})]
-    [MeasurableSingletonClass (Finset {j // j ∉ A})] (νY : Measure ({j // j ∉ A} → ℝ))
-    [IsProbabilityMeasure νY] (μ' : Measure ℝ) [IsProbabilityMeasure μ']
+    [MeasurableSingletonClass (Finset {j // j ∉ A})] {X : Type*} [MeasurableSpace X]
+    [PseudoEMetricSpace X] [BorelSpace X] [SecondCountableTopology X]
+    {F : ({I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) →
+      ({j // j ∉ A} → X) → {j // ¬ j ∉ A} → X} (hFm : Measurable (Function.uncurry F))
+    (htwo : ∀ ω₁ x y, ∑ ℓ, edist (F ω₁ x ℓ) (F ω₁ y ℓ) ≤
+      2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞)) {C : Set X}
+    (hlip : ∀ ω₁, glueDisorder p A (fun _ => d) ω₁ ∉ removedSitesBad p A →
+      ∀ x y, (∀ i, x i ∈ C) → (∀ i, y i ∈ C) → ∑ ℓ, edist (F ω₁ x ℓ) (F ω₁ y ℓ) ≤
+        ∑ i ∈ removedSitesBlocks p A ω₁, ENNReal.ofReal (∑ I, ∑ a ∈ range (ω₁ I).1,
+          if i ∈ I.1.1.subtype (· ∉ A) then 2 * Sθ ((ω₁ I).2 a) * exp (2 * Sθ ((ω₁ I).2 a))
+          else 0) * edist (x i) (y i))
+    (νY : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure νY] (hνY : ∀ᵐ x ∂νY, ∀ i, x i ∈ C)
+    (μ' : Measure X) [IsProbabilityMeasure μ'] (hμ' : ∀ᵐ x ∂μ', x ∈ C)
     {D : Finset {j // j ∉ A} → ℝ≥0∞}
     (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
       (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
-    transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+    transportCost (fun u u' : {j // ¬ j ∉ A} → X => ∑ ℓ, edist (u ℓ) (u' ℓ))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
-        fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ)
+        (Function.uncurry F))
       (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
           (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-          (Measure.pi fun _ : {j // j ∉ A} => μ')).map
-        fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ) ≤
+          (Measure.pi fun _ : {j // j ∉ A} => μ')).map (Function.uncurry F)) ≤
       ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) *
         ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
           {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
             (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
       2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
-  set Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} with hMm
+  let Mm := {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A}
   set P₁ : Measure (Mm → ℕ) := Measure.pi fun _ : Mm => poissonMeasure lam with hP₁
   set P₂ : Measure (Mm × ℕ → T) := Measure.infinitePi fun _ : Mm × ℕ => ν with hP₂
   set Pp : Measure (Mm → ℕ × (ℕ → T)) := Measure.pi fun _ : Mm =>
     (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) with hPp
   set reg : (Mm → ℕ) × (Mm × ℕ → T) → Mm → ℕ × (ℕ → T) := fun z I => (z.1 I, fun j => z.2 (I, j))
     with hreg
-  have hmap : (P₁.prod P₂).map reg = Pp :=
-    Measure.map_pi_prod_infinitePi_curry_general (K := ℕ) (poissonMeasure lam) ν
-  have hregm : Measurable reg := by
-    refine measurable_pi_iff.2 fun I => ?_
-    exact ((measurable_pi_apply I).comp measurable_fst).prodMk
-      (measurable_pi_iff.2 fun j => (measurable_pi_apply (I, j)).comp measurable_snd)
-  set F : (Mm → ℕ) × (Mm × ℕ → T) → ({j // j ∉ A} → ℝ) → {j // ¬ j ∉ A} → ℝ :=
-    fun z x ℓ => removedSitesField p θ A d (reg z) x ℓ with hF
-  have hFm : Measurable (Function.uncurry F) := by
-    refine measurable_pi_iff.2 fun ℓ => ?_
-    exact measurable_removedSitesField p hθm A d (ω₁ := fun z : ((Mm → ℕ) × (Mm × ℕ → T)) ×
-      ({j // j ∉ A} → ℝ) => reg z.1) (fun I => (measurable_pi_apply I).comp
-        (hregm.comp measurable_fst)) (X := fun z => z.2) (fun i => (measurable_pi_apply i).comp
-          measurable_snd) ℓ
-  have hrelaw : ∀ (R : Measure ({j // j ∉ A} → ℝ)) [IsProbabilityMeasure R],
-      ((P₁.prod P₂).prod R).map (Function.uncurry F) =
-        (Pp.prod R).map fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ := by
-    intro R _
-    have hG : Measurable fun z : (Mm → ℕ × (ℕ → T)) × ({j // j ∉ A} → ℝ) =>
-        fun ℓ => removedSitesField p θ A d z.1 z.2 ℓ := by
-      refine measurable_pi_iff.2 fun ℓ => ?_
-      exact measurable_removedSitesField p hθm A d (ω₁ := fun z : (Mm → ℕ × (ℕ → T)) ×
-        ({j // j ∉ A} → ℝ) => z.1) (fun I => (measurable_pi_apply I).comp measurable_fst)
-        (X := fun z => z.2) (fun i => (measurable_pi_apply i).comp measurable_snd) ℓ
-    have h1 : Pp.prod R = ((P₁.prod P₂).prod R).map (Prod.map reg id) := by
-      rw [← Measure.map_prod_map _ _ hregm measurable_id, Measure.map_id, hmap]
-    rw [h1, Measure.map_map hG (hregm.prodMap measurable_id)]
+  have hmap : MeasurePreserving reg (P₁.prod P₂) Pp :=
+    Measure.measurePreserving_pi_prod_infinitePi_curry (K := ℕ) (poissonMeasure lam) ν
+  have hregm : Measurable reg := hmap.measurable
+  have hFm' : Measurable (Function.uncurry fun (z : (Mm → ℕ) × (Mm × ℕ → T))
+      (x : {j // j ∉ A} → X) => F (reg z) x) :=
+    hFm.comp ((hregm.comp measurable_fst).prodMk measurable_snd)
+  have hrelaw (R : Measure ({j // j ∉ A} → X)) [IsProbabilityMeasure R] :
+      ((P₁.prod P₂).prod R).map (Function.uncurry fun z x => F (reg z) x) =
+        (Pp.prod R).map (Function.uncurry F) := by
+    have h1 := hmap.prod (MeasurePreserving.id R)
+    rw [← h1.map_eq, Measure.map_map hFm h1.measurable]
     rfl
   rw [← hrelaw νY, ← hrelaw (Measure.pi fun _ : {j // j ∉ A} => μ')]
   set badSet : Set (Mm → ℕ × (ℕ → T)) := glueDisorder p A (fun _ => d) ⁻¹' removedSitesBad p A
@@ -256,7 +252,6 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
   have hbadm : MeasurableSet badSet :=
     measurable_glueDisorder_const p A d (measurableSet_removedSitesBad p A)
   set cc : T → ℝ := fun t => 2 * Sθ t * exp (2 * Sθ t) with hcc
-  have hS0 : ∀ t, 0 ≤ Sθ t := fun t => (abs_nonneg _).trans (hθ t fun _ => 1)
   have hcc0 : ∀ t, 0 ≤ cc t := fun t =>
     mul_nonneg (mul_nonneg zero_le_two (hS0 t)) (exp_pos _).le
   have hccm : Measurable cc := (measurable_const.mul hSm).mul
@@ -275,7 +270,7 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
     refine this.ne_top |> fun h => ?_
     simpa [hW, hcc, mul_assoc] using h
   have hJm : Measurable J := measurable_of_countable J
-  have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → ℝ =>
+  have hcm : Measurable (Function.uncurry fun u u' : {j // ¬ j ∉ A} → X =>
       ∑ ℓ, edist (u ℓ) (u' ℓ)) :=
     Finset.measurable_sum _ fun ℓ _ => measurable_edist.comp
       (((measurable_pi_apply ℓ).comp measurable_fst).prodMk
@@ -293,9 +288,10 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
   have hwm : ∀ i, Measurable fun z : (Mm → ℕ) × (Mm × ℕ → T) => w z.1 z.2 i := fun i =>
     (ENNReal.measurable_ofReal.comp (hwRm i)).indicator (hregm hbadm.compl)
   have hBm : Measurable B := measurable_const.indicator (hregm hbadm)
-  have hFG : ∀ (z : (Mm → ℕ) × (Mm × ℕ → T)) x y, ∑ ℓ, edist (F z x ℓ) (F z y ℓ) ≤
-      ∑ i ∈ J z.1, w z.1 z.2 i * edist (x i) (y i) + B z := by
-    intro z x y
+  have hFG : ∀ (z : (Mm → ℕ) × (Mm × ℕ → T)), ∀ x ∈ {x | ∀ i, x i ∈ C}, ∀ y ∈ {x | ∀ i, x i ∈ C},
+      ∑ ℓ, edist (F (reg z) x ℓ) (F (reg z) y ℓ) ≤
+        ∑ i ∈ J z.1, w z.1 z.2 i * edist (x i) (y i) + B z := by
+    intro z x hx y hy
     by_cases hz : reg z ∈ badSet
     · have hB' : B z = 2 * (Fintype.card {j // ¬ j ∉ A} : ℝ≥0∞) := by
         simp only [hB]
@@ -304,7 +300,7 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
         simp only [hw]
         exact Set.indicator_of_notMem (by simpa using hz) _
       simp only [hw0, zero_mul, Finset.sum_const_zero, zero_add, hB']
-      exact edist_removedSitesField_le_two p θ A d (reg z) x y
+      exact htwo (reg z) x y
     · have hB' : B z = 0 := by
         simp only [hB]
         exact Set.indicator_of_notMem (by exact hz) _
@@ -312,7 +308,7 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
         simp only [hw]
         exact Set.indicator_of_mem (by exact hz) _
       simp only [hw', hB', add_zero]
-      exact sum_edist_removedSitesField_le p θ hθ A d (reg z) hz x y
+      exact hlip (reg z) hz x y hx hy
   have hwJ : ∀ n, ∀ i ∈ J n, ∫⁻ τ, w n τ i ∂P₂ ≤ W := by
     intro n i _
     set ω₀ : Mm → ℕ × (ℕ → T) := fun I => (n I, d.2) with hω₀
@@ -348,8 +344,11 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
             gcongr
             exact_mod_cast hcount
         _ = W := one_mul _
-  have key := transportCost_map_prod_le_of_prod_weights P₁ P₂ hJm hFm hcm hwm hBm hWtop hFG hwJ
-    νY (Measure.pi fun _ : {j // j ∉ A} => μ') hD
+  have hμC : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ A} => μ'), ∀ i, y i ∈ C :=
+    ae_all_iff.2 fun i =>
+      (measurePreserving_eval (fun _ : {j // j ∉ A} => μ') i).quasiMeasurePreserving.ae hμ'
+  have key := transportCost_map_prod_le_of_prod_weights_of_ae_mem P₁ P₂ hJm hFm' hcm hwm hBm hWtop
+    hFG hwJ νY (Measure.pi fun _ : {j // j ∉ A} => μ') hνY hμC hD
   refine key.trans ?_
   have hWeq : W = ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) := by
     simp only [hW, hcc]
@@ -362,7 +361,7 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
   have hDI : ∫⁻ n, D (J n) ∂P₁ = ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂Pp := by
     have hf : Measurable fun ω₁ : Mm → ℕ × (ℕ → T) => D (removedSitesBlocks p A ω₁) :=
       hDm.comp hcnt
-    rw [← hmap, lintegral_map hf hregm]
+    rw [← hmap.map_eq, lintegral_map hf hregm]
     exact ((measurePreserving_fst (μ := P₁) (ν := P₂)).lintegral_comp hDm).symm
   have hBI : ∫⁻ z, B z ∂P₁.prod P₂ = 2 * Fintype.card {j // ¬ j ∉ A} *
       dilutedDisorder ι p ν lam (removedSitesBad p A) := by
@@ -370,8 +369,50 @@ theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤ�
     simp only [hB]
     rw [lintegral_indicator_const (hregm hbadm)]
     congr 1
-    rw [← Measure.map_apply hregm hbadm, hmap]
+    rw [← Measure.map_apply hregm hbadm, hmap.map_eq]
   rw [hBI, hDI, hWeq]
+
+/-- **Proposition 6.4.4, mixture coupling for `w(ω₁, ·)`.** Let `ν` be the law of the marks, with
+`|θ_t| ≤ S(t)` and `S e^{2S}` integrable, `ω₁ ~ ⊗_{I meeting A} (Po(lam) ⊗ ν^ℕ)` the clause data
+of the clauses meeting `A`, `νY` a probability measure on the means of the sites outside `A` (the
+law of `Y = (⟨σ_i⟩_-)`) and `μ'` the law `μ_-`. If `D s` bounds the `ℓ¹` transport cost between
+`νY` and `μ'^{⊗}` on the coordinates in `s`, the laws of `w(ω₁, Y)` and `w(ω₁, X)`,
+`X ~ μ'^{⊗}`, are at `ℓ¹` transport cost at most `2 E[S e^{2S}] E D(J) + 2 k P(Ω)`, `J` the union
+of the blocks. -/
+theorem transportCost_removedSitesField_le (p : ℕ) {θ : T → (Fin p → ℤˣ) → ℝ}
+    (hθm : Measurable (Function.uncurry θ)) {Sθ : T → ℝ} (hSm : Measurable Sθ)
+    (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T) [IsProbabilityMeasure ν]
+    (hint : Integrable (fun t => Sθ t * exp (2 * Sθ t)) ν) (lam : ℝ≥0) (A : Finset ι)
+    (d : ℕ × (ℕ → T)) [MeasurableSpace (Finset {j // j ∉ A})]
+    [MeasurableSingletonClass (Finset {j // j ∉ A})] (νY : Measure ({j // j ∉ A} → ℝ))
+    [IsProbabilityMeasure νY] (μ' : Measure ℝ) [IsProbabilityMeasure μ']
+    {D : Finset {j // j ∉ A} → ℝ≥0∞}
+    (hD : ∀ s, transportCost (fun x y => ∑ i ∈ s, edist (x i) (y i)) νY
+      (Measure.pi fun _ : {j // j ∉ A} => μ') ≤ D s) :
+    transportCost (fun u u' : {j // ¬ j ∉ A} → ℝ => ∑ ℓ, edist (u ℓ) (u' ℓ))
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod νY).map
+        fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ)
+      (((Measure.pi fun _ : {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+          (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
+          (Measure.pi fun _ : {j // j ∉ A} => μ')).map
+        fun z ℓ => removedSitesField p θ A d z.1 z.2 ℓ) ≤
+      ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) *
+        ∫⁻ ω₁, D (removedSitesBlocks p A ω₁) ∂(Measure.pi fun _ :
+          {I : {I : Finset ι // I.card = p} // ¬ Disjoint I.1 A} =>
+            (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)) +
+      2 * Fintype.card {j // ¬ j ∉ A} * dilutedDisorder ι p ν lam (removedSitesBad p A) := by
+  have hFm : Measurable (Function.uncurry fun (ω₁ : {I : {I : Finset ι // I.card = p} //
+      ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) (x : {j // j ∉ A} → ℝ) (ℓ : {j // ¬ j ∉ A}) =>
+        removedSitesField p θ A d ω₁ x ℓ) :=
+    measurable_pi_iff.2 fun ℓ => measurable_removedSitesField p hθm A d (ω₁ := Prod.fst)
+      (fun I => (measurable_pi_apply I).comp measurable_fst) (X := Prod.snd)
+      (fun i => (measurable_pi_apply i).comp measurable_snd) ℓ
+  exact transportCost_map_removedSites_le p hSm
+    (fun t => (abs_nonneg _).trans (hθ t fun _ => 1)) ν hint lam A d hFm
+    (edist_removedSitesField_le_two p θ A d) (C := Set.univ)
+    (fun ω₁ hω₁ x y _ _ => sum_edist_removedSitesField_le p θ hθ A d ω₁ hω₁ x y)
+    νY (ae_of_all _ fun _ _ => trivial) μ' (ae_of_all _ fun _ => trivial) hD
 
 end Coupling
 

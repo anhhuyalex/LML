@@ -132,7 +132,6 @@ theorem abs_tanh_sq_second_deriv_le (x : ℝ) :
   set u := Real.tanh x ^ 2
   have hu0 : 0 ≤ u := sq_nonneg _
   have hu1 : u < 1 := Real.tanh_sq_lt_one x
-  have hu1_le : u ≤ 1 := hu1.le
   rw [abs_le]
   constructor
   · nlinarith
@@ -141,7 +140,6 @@ theorem abs_tanh_sq_second_deriv_le (x : ℝ) :
 /-- The first derivative of `tanh²` is bounded by 2 in absolute value. -/
 theorem abs_deriv_tanh_sq_le (x : ℝ) : |2 * Real.tanh x * (1 - Real.tanh x ^ 2)| ≤ 2 := by
   have ht : |Real.tanh x| ≤ 1 := (Real.abs_tanh_lt_one x).le
-  have hu0 : 0 ≤ Real.tanh x ^ 2 := sq_nonneg _
   have hu1 : Real.tanh x ^ 2 ≤ 1 := (Real.tanh_sq_lt_one x).le
   have hpos : 0 ≤ 1 - Real.tanh x ^ 2 := by linarith
   rw [abs_mul, abs_mul, abs_of_pos (by norm_num : (0:ℝ) < 2), abs_of_nonneg hpos]
@@ -174,8 +172,6 @@ theorem tanh_add_tanh_sub (h x : ℝ) :
   have hprod : Real.cosh (h + x) * Real.cosh (h - x) =
       (Real.cosh (2 * h) + Real.cosh (2 * x)) / 2 := by
     rw [Real.cosh_mul_cosh]; ring_nf
-  have hc : 0 < Real.cosh (2 * h) + Real.cosh (2 * x) := by
-    have := Real.cosh_pos (2 * h); have := Real.cosh_pos (2 * x); linarith
   rw [Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh, div_add_div _ _ h1.ne' h2.ne',
     show Real.sinh (h + x) * Real.cosh (h - x) + Real.cosh (h + x) * Real.sinh (h - x) =
       Real.sinh (2 * h) from hsum, hprod]

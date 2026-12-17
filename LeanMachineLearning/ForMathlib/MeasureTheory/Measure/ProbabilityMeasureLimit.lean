@@ -46,13 +46,11 @@ theorem exists_tendsto_subseq_of_measure_eq_one {K : Set E} (hK : IsCompact K)
   exact ⟨φ, ν, hφ, (hc ν).1 (hν 0), h⟩
 
 omit [SeparableSpace E] [T2Space E] in
-/-- **Symmetries pass to weak limits:** if a continuous map `T` fixes every `μ n` and `μ n → ν`
+/-- **Symmetries pass to weak limits:** if a continuous map `T` fixes `μ n` eventually and `μ n → ν`
 weakly, then `T` fixes `ν`. -/
-theorem map_eq_of_tendsto {μ : ℕ → ProbabilityMeasure E} {ν : ProbabilityMeasure E} {T : E → E}
-    (hT : Continuous T) (hinv : ∀ n, (μ n).map T = μ n) (hlim : Tendsto μ atTop (𝓝 ν)) :
-    ν.map T = ν := by
-  have h := tendsto_map_of_tendsto_of_continuous μ ν hlim hT
-  simp only [hinv] at h
-  exact tendsto_nhds_unique h hlim
+theorem map_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {μ : ι → ProbabilityMeasure E}
+    {ν : ProbabilityMeasure E} {T : E → E} (hT : Continuous T) (hinv : ∀ᶠ n in l, (μ n).map T = μ n)
+    (hlim : Tendsto μ l (𝓝 ν)) : ν.map T = ν :=
+  tendsto_nhds_unique ((tendsto_map_of_tendsto_of_continuous μ ν hlim hT).congr' hinv) hlim
 
 end MeasureTheory.ProbabilityMeasure

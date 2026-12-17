@@ -520,9 +520,6 @@ theorem hasDerivAt_integral_tilted_sum_comp_inner_line {κ : ℝ} (hκ : 0 < κ)
     (∑ k, deriv u ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫) + ⟪c, σ⟫ with hX
   set L : ℝ := D * (∑ k, ‖w k‖) + ‖c‖ with hL
   set R : ℝ := ‖a‖ + (|t| + 1) * ‖c‖ with hR
-  have hL0 : 0 ≤ L := by
-    have : 0 ≤ ∑ k, ‖w k‖ := Finset.sum_nonneg fun _ _ => norm_nonneg _
-    positivity
   have hXb : ∀ r σ, |X r σ| ≤ L * ‖σ‖ := fun r σ => by
     have h1 : |∑ k, deriv u ⟪v k + r • w k, σ⟫ * ⟪w k, σ⟫| ≤ D * (∑ k, ‖w k‖) * ‖σ‖ := by
       rw [Finset.mul_sum, Finset.sum_mul]

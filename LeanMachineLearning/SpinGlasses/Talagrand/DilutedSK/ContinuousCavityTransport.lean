@@ -9,7 +9,7 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesTe
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousSpinFixedPoints
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ContinuousRemovedSitesCoupling
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesCountsMixture
-public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesClauseCount
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.ReplicaSymmetricCavityTransport
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostFibres
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.PartitionSums
 
@@ -80,40 +80,6 @@ theorem measurable_fieldAt_clip (hθm : Measurable (Function.uncurry θ))
     (by fun_prop) (by fun_prop)
   exact h
 
-/-- **The product of the operators `T_γ` over a finite set of sites as one image.** -/
-theorem pi_continuousSpinOperator_eq_map [MeasurableSpace.CountablyGenerated α]
-    (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
-    [IsProbabilityMeasure ν] (γ : ℝ≥0) (μ : Measure (Lp ℝ 1 η)) [IsProbabilityMeasure μ]
-    (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) {L : Type*} [Fintype L] :
-    Measure.pi (fun _ : L => continuousSpinOperator η θ ν γ μ) =
-      ((Measure.pi fun _ : L => poissonMeasure γ).prod
-        (Measure.pi fun _ : L => (Measure.infinitePi fun _ : ℕ => ν).prod
-          (Measure.infinitePi fun _ : ℕ × ℕ => μ))).map
-        (fun z (ℓ : L) => fieldAt[η, θ, q, z.1 ℓ, (z.2 ℓ).1,
-          fun i => clipDensity η ((z.2 ℓ).2 i)]) := by
-  have hm := measurable_fieldAt_clip η hθm hθ (T := T)
-  have hop := continuousSpinOperator_eq_map_clip η (θ := θ) ν γ μ hμ
-  simp only [hop]
-  have h1 := Measure.pi_map_pi (μ := fun _ : L => (poissonMeasure γ).prod
-    ((Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)))
-    (f := fun _ => fun p : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) =>
-      fieldAt[η, θ, q, p.1, p.2.1, fun i => clipDensity η (p.2.2 i)])
-    (fun _ => hm.aemeasurable)
-  have h2 := (measurePreserving_arrowProdEquivProdArrow ℕ ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) L
-    (fun _ => poissonMeasure γ) (fun _ => (Measure.infinitePi fun _ : ℕ => ν).prod
-      (Measure.infinitePi fun _ : ℕ × ℕ => μ))).symm
-  have hz : (fun (z : (L → ℕ) × (L → (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) (ℓ : L) =>
-      fieldAt[η, θ, q, z.1 ℓ, (z.2 ℓ).1, fun i => clipDensity η ((z.2 ℓ).2 i)]) =
-      (fun (x : L → ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) (ℓ : L) =>
-        fieldAt[η, θ, q, (x ℓ).1, (x ℓ).2.1, fun i => clipDensity η ((x ℓ).2.2 i)]) ∘
-        ⇑(MeasurableEquiv.arrowProdEquivProdArrow ℕ ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)) L).symm :=
-    rfl
-  have hmz : Measurable fun (x : L → ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) (ℓ : L) =>
-      fieldAt[η, θ, q, (x ℓ).1, (x ℓ).2.1, fun i => clipDensity η ((x ℓ).2.2 i)] :=
-    measurable_pi_iff.2 fun ℓ => hm.comp (measurable_pi_apply ℓ)
-  rw [hz, ← Measure.map_map hmz (MeasurableEquiv.measurable _), h2.map_eq]
-  exact h1.symm
-
 /-- `w` is a measurable function of the counts, the marks and the means. -/
 theorem measurable_removedSitesDensity_counts (hθm : Measurable (Function.uncurry θ))
     (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι) (d : ℕ × (ℕ → T)) :
@@ -146,47 +112,19 @@ theorem map_pi_clauses_prod_eq_map_counts_density (hθm : Measurable (Function.u
         poissonMeasure lam).prod ((Measure.infinitePi fun _ :
           {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ => ν).prod ρY)).map
         fun p (ℓ : {j // ¬ j ∉ A}) => removedSitesDensity (q + 1) θ η A d
-          (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ := by
-  set P₁ : Measure ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) :=
-    Measure.pi fun _ => poissonMeasure lam with hP₁
-  set P₂ : Measure ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) :=
-    Measure.infinitePi fun _ => ν with hP₂
-  set reg : ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ) ×
-      ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} × ℕ → T) →
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T) :=
-    fun z I => (z.1 I, fun j => z.2 (I, j)) with hreg
-  have hmap : (P₁.prod P₂).map reg = Measure.pi fun _ :
-      {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν) :=
-    Measure.map_pi_prod_infinitePi_curry_general (K := ℕ) (poissonMeasure lam) ν
-  have hregm : Measurable reg := by
-    refine measurable_pi_iff.2 fun I => ?_
-    exact ((measurable_pi_apply I).comp measurable_fst).prodMk
-      (measurable_pi_iff.2 fun j => (measurable_pi_apply (I, j)).comp measurable_snd)
-  have hG : Measurable fun z : (({I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) × ({j // j ∉ A} → Lp ℝ 1 η)) =>
-        fun ℓ : {j // ¬ j ∉ A} => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ := by
-    refine measurable_pi_iff.2 fun ℓ => ?_
-    exact measurable_removedSitesDensity η A d hθm hθ (Ω := ({I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) × ({j // j ∉ A} → Lp ℝ 1 η))
-      (ω₁ := fun z => z.1) measurable_fst (X := fun z => z.2) measurable_snd ℓ
-  have h1 : (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod ρY =
-      ((P₁.prod P₂).prod ρY).map (Prod.map reg id) := by
-    rw [← Measure.map_prod_map _ _ hregm measurable_id, Measure.map_id, hmap]
-  have h2 := (measurePreserving_prodAssoc P₁ P₂ ρY).map_eq
-  have hGm := measurable_removedSitesDensity_counts η hθm hθ A d
-  rw [h1, Measure.map_map hG (hregm.prodMap measurable_id), ← h2,
-    Measure.map_map hGm (MeasurableEquiv.measurable _)]
-  rfl
-
+          (fun I => (p.1 I, fun a => p.2.1 (I, a))) p.2.2 ℓ :=
+  Measure.map_pi_prod_infinitePi_prod_eq (poissonMeasure lam) ν ρY
+    (measurable_pi_iff.2 fun ℓ => measurable_removedSitesDensity η A d hθm hθ
+      (Ω := ({I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ × (ℕ → T)) ×
+        ({j // j ∉ A} → Lp ℝ 1 η)) (ω₁ := fun z => z.1) measurable_fst (X := fun z => z.2)
+      measurable_snd ℓ)
 
 /-- **The product of the operators as a mixture over the counts.** If every removed site `ℓ` is read
 by clauses of total rate `∑_{I ∩ A = {ℓ}} lam = γ'`, the product `T_{γ'}μ ⊗ ⋯ ⊗ T_{γ'}μ` is the
 image, under the independent counts `n_I ~ Po(lam)` of the clauses meeting `A`, of the fields with
 `∑_{I ∩ A = {ℓ}} n_I` terms and independent arrays (the counts of the groups are independent and
 Poisson, and the groups `I ∩ A = {ℓ}` are disjoint). -/
-theorem pi_continuousSpinOperator_eq_map_counts [MeasurableSpace.CountablyGenerated α]
+theorem pi_continuousSpinOperator_eq_map_counts
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (A : Finset ι)
     (lam γ' : ℝ≥0)
     (hγ' : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
@@ -201,41 +139,9 @@ theorem pi_continuousSpinOperator_eq_map_counts [MeasurableSpace.CountablyGenera
           (∑ I ∈ univ.filter fun I : {I : {I : Finset ι // I.card = q + 1} //
             ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, p.1 I), (p.2 ℓ).1,
           fun i => clipDensity η ((p.2 ℓ).2 i)] := by
-  set G : {j // ¬ j ∉ A} → Finset {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} :=
-    fun ℓ => univ.filter fun I => I.1.1 ∩ A = {ℓ.1} with hG
-  have hGd : Pairwise (Function.onFun Disjoint G) := by
-    intro ℓ ℓ' hne
-    refine Finset.disjoint_left.2 fun I hI hI' => hne ?_
-    have h1 : I.1.1 ∩ A = {ℓ.1} := (Finset.mem_filter.1 hI).2
-    have h2 : I.1.1 ∩ A = {ℓ'.1} := (Finset.mem_filter.1 hI').2
-    exact Subtype.ext (Finset.singleton_injective (h1.symm.trans h2))
-  have hcount := map_pi_poissonMeasure_sum_groups (fun _ => lam) G hGd
-  have hcount' : (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} => poissonMeasure lam).map (fun n ℓ => ∑ I ∈ G ℓ, n I) =
-      Measure.pi fun _ : {j // ¬ j ∉ A} => poissonMeasure γ' := by
-    rw [hcount]
-    exact congrArg Measure.pi (funext fun ℓ => congrArg poissonMeasure (hγ' ℓ))
-  have hm : Measurable fun (n : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} → ℕ)
-      (ℓ : {j // ¬ j ∉ A}) => ∑ I ∈ G ℓ, n I :=
-    measurable_pi_iff.2 fun ℓ => Finset.measurable_sum _ fun I _ => measurable_pi_apply I
-  have hmp := Measure.map_prod_map (Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} //
-      ¬ Disjoint I.1 A} => poissonMeasure lam) (Measure.pi fun _ : {j // ¬ j ∉ A} =>
-        (Measure.infinitePi fun _ : ℕ => ν).prod (Measure.infinitePi fun _ : ℕ × ℕ => μ)) hm
-    (measurable_id (α := {j // ¬ j ∉ A} → (ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η)))
-  rw [Measure.map_id] at hmp
-  have hfa := measurable_fieldAt_clip η hθm hθ (T := T)
-  have hmz : Measurable fun (z : ({j // ¬ j ∉ A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) ×
-      (ℕ × ℕ → Lp ℝ 1 η))) (ℓ : {j // ¬ j ∉ A}) =>
-      fieldAt[η, θ, q, z.1 ℓ, (z.2 ℓ).1, fun i => clipDensity η ((z.2 ℓ).2 i)] :=
-    measurable_pi_iff.2 fun ℓ => by
-      have hp : Measurable fun z : ({j // ¬ j ∉ A} → ℕ) × ({j // ¬ j ∉ A} → (ℕ → T) ×
-          (ℕ × ℕ → Lp ℝ 1 η)) => ((z.1 ℓ, z.2 ℓ) : ℕ × ((ℕ → T) × (ℕ × ℕ → Lp ℝ 1 η))) :=
-        ((measurable_pi_apply ℓ).comp measurable_fst).prodMk
-          ((measurable_pi_apply ℓ).comp measurable_snd)
-      exact hfa.comp hp
-  rw [pi_continuousSpinOperator_eq_map η hθm hθ ν γ' μ hμ, ← hcount', hmp,
-    Measure.map_map hmz (hm.prodMap measurable_id)]
-  rfl
+  simp only [continuousSpinOperator_eq_map_clip η (θ := θ) ν γ' μ hμ]
+  exact pi_map_poissonMeasure_prod_eq_map_removedSites q A lam γ' hγ' _
+    (measurable_fieldAt_clip η hθm hθ)
 
 variable [SecondCountableTopology (Lp ℝ 1 η)]
 
@@ -412,7 +318,7 @@ theorem exists_coupling_fibre_removedSitesDensity_good
   exact ⟨Γ, hΓ₁, hΓ₂.trans (heq.trans hfib.symm), hΓ₃.le⟩
 
 /-- **Proposition 6.4.6, first estimate, for continuous spins.** -/
-theorem transportCost_removedSitesDensity_le_pi_operator [MeasurableSpace.CountablyGenerated α]
+theorem transportCost_removedSitesDensity_le_pi_operator
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν]
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ∃ e : T → T, Measurable e ∧ ν.map e = ν ∧
@@ -458,7 +364,6 @@ theorem transportCost_removedSitesDensity_le_pi_operator [MeasurableSpace.Counta
 
 /-- **Proposition 6.4.6 for continuous spins.** -/
 theorem transportCost_removedSitesDensity_le_cavityOperator
-    [MeasurableSpace.CountablyGenerated α]
     (hθm : Measurable (Function.uncurry θ)) (hθ : ∀ t x, |θ t x| ≤ Sθ t) (ν : Measure T)
     [IsProbabilityMeasure ν]
     (hperm : ∀ ψ : Equiv.Perm (Fin (q + 1)), ∃ e : T → T, Measurable e ∧ ν.map e = ν ∧
@@ -478,90 +383,11 @@ theorem transportCost_removedSitesDensity_le_cavityOperator
           (removedSitesBad (q + 1) A) := by
   have hcardL : Fintype.card {j // ¬ j ∉ A} = A.card := by
     simp [Fintype.card_subtype]
-  have hcardI : Fintype.card {j // j ∉ A} = Fintype.card ι - A.card := by
-    rw [Fintype.card_subtype_compl (fun x => x ∈ A), Fintype.card_subtype]
-    simp
-  rcases Nat.eq_zero_or_pos A.card with hk0 | hk
-  · have hA0 : ∀ x, x ∉ A := fun x hx => by
-      have := Finset.card_pos.2 ⟨x, hx⟩
-      omega
-    have hL : IsEmpty {j // ¬ j ∉ A} := ⟨fun ℓ => ℓ.2 (hA0 ℓ.1)⟩
-    refine (transportCost_removedSitesDensity_le_pi_operator η hθm hθ ν hperm lam γ A d
-      (fun ℓ => (hL.false ℓ).elim) μ hμ).trans ?_
-    rw [hcardL, hk0]
-    simp
-  set N := Fintype.card ι with hN
-  set k := A.card with hk'
-  have hγn : γ = lam * (((N - 1).choose q : ℕ) : ℝ≥0) := by
-    apply NNReal.coe_injective
-    push_cast
-    exact hγ.symm
-  set γ' : ℝ≥0 := lam * (((N - k).choose q : ℕ) : ℝ≥0) with hγ'def
-  have hγ'sum : ∀ ℓ : {j // ¬ j ∉ A}, ∑ _I ∈ univ.filter fun I : {I : {I : Finset ι //
-      I.card = q + 1} // ¬ Disjoint I.1 A} => I.1.1 ∩ A = {ℓ.1}, lam = γ' := by
-    intro ℓ
-    rw [Finset.sum_const, card_filter_inter_eq_singleton q A (not_not.1 ℓ.2), hcardI,
-      nsmul_eq_mul, hγ'def, mul_comm]
-  have hle : γ' ≤ γ := by
-    rw [hγn, hγ'def]
-    exact mul_le_mul_right (Nat.cast_le.2 (Nat.choose_le_choose q (by omega))) lam
-  set δ : ℝ≥0 := γ - γ' with hδdef
-  have hδ : γ = γ' + δ := (add_tsub_cancel_of_le hle).symm
-  have h1 := transportCost_removedSitesDensity_le_pi_operator η hθm hθ ν hperm lam γ' A d
-    hγ'sum μ hμ
-  have h2 : transportCost (fun u u' : {j // ¬ j ∉ A} → Lp ℝ 1 η => ∑ ℓ, edist (u ℓ) (u' ℓ))
-      (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ' μ)
-      (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μ) ≤
-      A.card * (2 * (δ : ℝ≥0∞)) := by
-    have := transportCost_pi_le (fun _ : {j // ¬ j ∉ A} => fun x y : Lp ℝ 1 η => edist x y)
-      (fun _ => measurable_edist) (fun _ => continuousSpinOperator η θ ν γ' μ)
-      (fun _ => continuousSpinOperator η θ ν (γ' + δ) μ)
-    rw [← hδ] at this
-    refine this.trans ?_
-    calc ∑ _ℓ : {j // ¬ j ∉ A}, transportCost (fun x y : Lp ℝ 1 η => edist x y)
-          (continuousSpinOperator η θ ν γ' μ) (continuousSpinOperator η θ ν γ μ)
-        ≤ ∑ _ℓ : {j // ¬ j ∉ A}, 2 * (δ : ℝ≥0∞) := Finset.sum_le_sum fun ℓ _ => by
-          rw [hδ]
-          exact transportCost_continuousSpinOperator_poisson_le hθm hθ ν γ' δ μ hμ
-      _ = A.card * (2 * (δ : ℝ≥0∞)) := by
-          rw [Finset.sum_const, Finset.card_univ, hcardL, nsmul_eq_mul]
-  have htri := transportCost_sum_edist_triangle
-    (((Measure.pi fun _ : {I : {I : Finset ι // I.card = q + 1} // ¬ Disjoint I.1 A} =>
-        (poissonMeasure lam).prod (Measure.infinitePi fun _ : ℕ => ν)).prod
-          (Measure.pi fun _ : {j // j ∉ A} => μ)).map
-        fun z ℓ => removedSitesDensity (q + 1) θ η A d z.1 z.2 ℓ)
-    (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ' μ)
-    (Measure.pi fun _ : {j // ¬ j ∉ A} => continuousSpinOperator η θ ν γ μ)
-  refine htri.trans ?_
-  rw [hcardL] at h1
-  have hNpos : (0 : ℝ) < N := by
-    have : (0 : ℝ) ≤ q := Nat.cast_nonneg q
-    exact_mod_cast (by omega : 0 < N)
-  have hrate : (N : ℝ) * δ ≤ 2 * k * q * γ := by
-    have hδr : (δ : ℝ) = lam * ((N - 1).choose q : ℝ) - lam * ((N - k).choose q : ℝ) := by
-      rw [hδdef, NNReal.coe_sub hle, hγn, hγ'def]
-      push_cast
-      ring
-    have hγr : (γ : ℝ) = lam * ((N - 1).choose q : ℝ) := by rw [hγn]; push_cast; ring
-    have := mul_choose_pred_sub_choose_le (N := N) (q := q) (k := k) hk (by omega) (by omega)
-    have h0 : (0 : ℝ) ≤ lam := lam.2
-    rw [hδr, hγr]
-    nlinarith [mul_le_mul_of_nonneg_left this h0]
-  have hreal : (A.card : ℝ≥0∞) * (2 * (δ : ℝ≥0∞)) ≤
-      ENNReal.ofReal (4 * (A.card : ℝ) ^ 2 * q * γ / Fintype.card ι) := by
-    have e : (A.card : ℝ≥0∞) * (2 * (δ : ℝ≥0∞)) = ENNReal.ofReal (k * (2 * δ)) := by
-      rw [ENNReal.ofReal_mul (Nat.cast_nonneg k), ENNReal.ofReal_mul zero_le_two,
-        ENNReal.ofReal_natCast, ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_ofNat]
-    rw [e]
-    refine ENNReal.ofReal_le_ofReal ?_
-    rw [le_div_iff₀ hNpos]
-    have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
-    nlinarith [mul_le_mul_of_nonneg_left hrate hk0]
-  calc _ ≤ 2 * (A.card : ℝ≥0∞) * dilutedDisorder ι (q + 1) ν lam
-          (removedSitesBad (q + 1) A) + A.card * (2 * (δ : ℝ≥0∞)) := add_le_add h1 h2
-    _ = A.card * (2 * (δ : ℝ≥0∞)) + 2 * (A.card : ℝ≥0∞) * dilutedDisorder ι (q + 1) ν lam
-          (removedSitesBad (q + 1) A) := add_comm _ _
-    _ ≤ _ := add_le_add_left hreal _
-
+  exact transportCost_le_pi_of_rate_removed_sites q A lam γ hγ hA hq
+    (Op := fun γ => continuousSpinOperator η θ ν γ μ)
+    (fun γ' hγ' => by
+      simpa only [hcardL] using transportCost_removedSitesDensity_le_pi_operator η hθm hθ ν hperm
+        lam γ' A d hγ' μ hμ)
+    fun γ' δ => transportCost_continuousSpinOperator_poisson_le hθm hθ ν γ' δ μ hμ
 
 end SpinGlasses

@@ -641,7 +641,7 @@ theorem smartPathPotentialKernel_eq_field {N M : ℕ} (u : ℝ → ℝ) :
 theorem lastSpinKernel_self {N M : ℕ} (x : SmartPathState N M) : lastSpinKernel x x = 1 := by
   rw [lastSpinKernel_eq]
   rw [← sq]
-  exact units_cast_sq _
+  exact Int.units_cast_sq _
 
 theorem lastSpinKernel_comm {N M : ℕ} (x y : SmartPathState N M) :
     lastSpinKernel x y = lastSpinKernel y x := by
@@ -731,7 +731,7 @@ theorem measurable_lastSpinKernel :
   fun_prop
 
 theorem abs_lastSpinKernel_le (x y : SmartPathState N M) : |lastSpinKernel x y| ≤ 1 := by
-  rw [lastSpinKernel_eq, abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]
+  rw [lastSpinKernel_eq, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
 
 end API
 

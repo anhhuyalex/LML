@@ -96,7 +96,6 @@ theorem exp_add_mul_binEntropy_le_mul_sqrt_mul_sum_exp_sq_add {c h : ℝ} {j : �
       Real.exp (c * (2 * (i : ℝ) - Fintype.card ι) ^ 2 + h * (2 * (i : ℝ) - Fintype.card ι)))
       (fun i _ => by positivity) (mem_range.2 (Nat.lt_succ_of_le hj))
   have hentropy := Nat.exp_mul_binEntropy_le_mul_sqrt_mul_choose hN hj
-  have hL : 0 ≤ Real.exp 2 / (2 * √(2 * Real.pi)) * √(Fintype.card ι : ℝ) := by positivity
   calc _ = Real.exp (Fintype.card ι * Real.binEntropy (j / Fintype.card ι)) *
         Real.exp (c * (2 * (j : ℝ) - Fintype.card ι) ^ 2 + h * (2 * (j : ℝ) - Fintype.card ι)) := by
         rw [← Real.exp_add]; ring_nf

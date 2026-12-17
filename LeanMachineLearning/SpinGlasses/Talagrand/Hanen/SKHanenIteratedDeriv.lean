@@ -7,7 +7,7 @@ module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
 public import LeanMachineLearning.SpinGlasses.Talagrand.Hanen.SKHanenVanishing
-public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.OverlapSecondMoments.SKCavityReplicaPairs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalDerivative
@@ -112,9 +112,9 @@ theorem abs_skCavityPathKernel_le (N : ℕ) (β q : ℝ) (a b : Fin (N + 1) → 
   dsimp only [skCavityPathKernel, skCavityTruncDev]
   rw [abs_mul, abs_mul, abs_mul]
   have ha : |(a (Fin.last N) : ℝ)| = 1 := by
-    rcases units_cast_eq_one_or (R := ℝ) (a (Fin.last N)) with h | h <;> simp [h]
+    rcases Int.units_cast_eq_one_or (R := ℝ) (a (Fin.last N)) with h | h <;> simp [h]
   have hb : |(b (Fin.last N) : ℝ)| = 1 := by
-    rcases units_cast_eq_one_or (R := ℝ) (b (Fin.last N)) with h | h <;> simp [h]
+    rcases Int.units_cast_eq_one_or (R := ℝ) (b (Fin.last N)) with h | h <;> simp [h]
   rw [ha, hb, mul_one, mul_one, abs_sq]
 
 /-- **Talagrand's Eq. (1.151).** Derivative of the cavity path expectation with respect to

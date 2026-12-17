@@ -357,7 +357,6 @@ theorem map_exp_neg_min_coupling_and_integral_abs_sub_le {R : ℕ} (hR : 0 < R) 
       _ = 2 / (γ * (γ + 1)) := by field_simp; ring
   -- Second moment of `Y'`: `E Y'^2 ≤ 1/(2γ) + 1/γ²` via `integral_sq_sum_mul_le`
   have hEY'2 : ∫ x, Y' x ^ 2 ∂P ≤ 1 / (2 * γ) + 1 / γ ^ 2 := by
-    have hR0 : (0 : ℝ) < R := Nat.cast_pos.2 hR
     set ε : Fin R → (Fin R → ℝ) → ℝ := fun l x => exp (-(γ * R * x l))
     have hεm : ∀ l, Measurable (ε l) := fun l =>
       (measurable_const.mul (measurable_pi_apply l)).neg.exp

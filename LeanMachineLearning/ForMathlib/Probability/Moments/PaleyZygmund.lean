@@ -72,7 +72,6 @@ theorem min_div_le_integral_min_of_integral_sq_le {X : Ω → ℝ}
     min d ((∫ ω, X ω ∂P) / 2) / (4 * C) ≤ ∫ ω, min d (X ω) ∂P := by
   set m : ℝ := ∫ ω, X ω ∂P with hm
   have hm0 : 0 ≤ m := integral_nonneg_of_ae h0
-  have hint : Integrable X P := hL2.integrable one_le_two
   have hminint : Integrable (fun ω => min d (X ω)) P :=
     (integrable_const d).mono' (aestronglyMeasurable_const.inf hL2.aestronglyMeasurable)
       (h0.mono fun ω hω => by
