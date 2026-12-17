@@ -33,6 +33,8 @@ in Guerra's interpolation.
 * `hasDerivWithinAt_tsum_of_norm_sub_le`: the derivative within `s` of a series of functions that
   are Lipschitz on `s` with summable constants.
 * `hasDerivWithinAt_tsum_mul_pow`, `continuousOn_tsum_mul_pow`: power series on `[-1, 1]`.
+* `abs_tsum_mul_pow_le`, `abs_tsum_mul_pow_sub_tsum_mul_pow_le`: bounds and Lipschitz constants on
+  `[-1, 1]` that are uniform in the coefficients.
 * `tsum_mul_pow_add_mul_sub_le`: the tangent line inequality on `[0, ∞)` where the series converge.
 -/
 
@@ -105,6 +107,30 @@ theorem continuousOn_tsum_mul_pow (ha : Summable fun p => |a p|) (m : ℕ → �
     fun p x hx => by
       rw [Real.norm_eq_abs, abs_mul, abs_pow]
       exact mul_le_of_le_one_right (abs_nonneg _) (pow_le_one₀ (abs_nonneg _) (abs_le.2 hx))
+
+/-- A power series is Lipschitz on `[-1, 1]` with the constant `∑ p, u p`, if `u p` bounds the
+product of the exponent and the coefficient. -/
+theorem abs_tsum_mul_pow_sub_tsum_mul_pow_le {u : ℕ → ℝ} {m : ℕ → ℕ} (hu : Summable u)
+    (ha : ∀ p, (m p : ℝ) * |a p| ≤ u p) (hs : Summable fun p => |a p|) {x y : ℝ}
+    (hx : x ∈ Icc (-1 : ℝ) 1) (hy : y ∈ Icc (-1 : ℝ) 1) :
+    |∑' p, a p * x ^ m p - ∑' p, a p * y ^ m p| ≤ (∑' p, u p) * |x - y| := by
+  rw [← (summable_mul_pow_of_mem_Icc hs hx m).tsum_sub (summable_mul_pow_of_mem_Icc hs hy m),
+    ← tsum_mul_right, ← Real.norm_eq_abs]
+  refine tsum_of_norm_bounded (hu.mul_right _).hasSum fun p => ?_
+  rw [← mul_sub, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
+  calc |a p| * |x ^ m p - y ^ m p| ≤ |a p| * (m p * |x - y|) := mul_le_mul_of_nonneg_left
+        (abs_pow_sub_pow_le_of_abs_le_one _ (abs_le.2 hx) (abs_le.2 hy)) (abs_nonneg _)
+    _ = m p * |a p| * |x - y| := by ring
+    _ ≤ u p * |x - y| := mul_le_mul_of_nonneg_right (ha p) (abs_nonneg _)
+
+/-- A power series is bounded on `[-1, 1]` by the sum of the absolute values of its coefficients. -/
+theorem abs_tsum_mul_pow_le {u : ℕ → ℝ} (m : ℕ → ℕ) (hu : Summable u) (ha : ∀ p, |a p| ≤ u p)
+    {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) : |∑' p, a p * x ^ m p| ≤ ∑' p, u p := by
+  rw [← Real.norm_eq_abs]
+  refine tsum_of_norm_bounded hu.hasSum fun p => ?_
+  rw [Real.norm_eq_abs, abs_mul, abs_pow]
+  exact (mul_le_of_le_one_right (abs_nonneg _)
+    (pow_le_one₀ (abs_nonneg _) (abs_le.2 hx))).trans (ha p)
 
 /-- The tangent line inequality for `x ↦ x ^ p` on `[0, ∞)`. -/
 theorem pow_add_mul_pow_mul_sub_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (p : ℕ) :
