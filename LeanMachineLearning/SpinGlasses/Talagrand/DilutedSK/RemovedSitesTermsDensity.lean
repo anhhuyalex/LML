@@ -139,29 +139,6 @@ theorem exists_removedSitesDensity_eq_termsDensityField (hθm : Measurable (Func
 
 variable [MeasurableSpace (Lp ℝ 1 η)] [OpensMeasurableSpace (Lp ℝ 1 η)]
 
-/-- A probability measure on `L¹(η)` concentrated on the densities is unchanged by clipping, and so
-is a product of such measures. -/
-theorem map_pi_clipDensity_eq {K : Type*} [Fintype K] (μ : Measure (Lp ℝ 1 η))
-    [IsProbabilityMeasure μ] (hμ : μ {f | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} = 1) :
-    (Measure.pi fun _ : K => μ).map (fun ξ k => clipDensity η (ξ k)) =
-      Measure.pi fun _ : K => μ := by
-  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    measurableSet_setOf_ae_nonneg_integral_eq_one η
-  have h1 : ∀ᵐ x ∂μ, x ∈ {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    ae_iff.2 ((prob_compl_eq_zero_iff hCm).2 hμ)
-  have h2 : ∀ᵐ ξ ∂(Measure.pi fun _ : K => μ), ∀ k, ξ k ∈ {f : Lp ℝ 1 η |
-      0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} := by
-    rw [ae_all_iff]
-    intro k
-    refine ae_of_ae_map (measurable_pi_apply k).aemeasurable ?_
-    rw [(measurePreserving_eval (fun _ : K => μ) k).map_eq]
-    exact h1
-  have h3 : (fun ξ k => clipDensity η (ξ k)) =ᵐ[Measure.pi fun _ : K => μ] id := by
-    filter_upwards [h2] with ξ hξ
-    funext k
-    exact clipDensity_of_mem (hξ k)
-  rw [Measure.map_congr h3, Measure.map_id]
-
 /-- **The data of the terms are i.i.d.** The marks `e (σ j) (τ (ϕ j))` of the terms `j : 𝒯`
 (selected from an i.i.d. array along an injection `ϕ` and moved by measure-preserving maps `e ψ`)
 and the clipped cavity densities `Y ∘ β` of their blocks (`β` injective) are i.i.d. with the law
@@ -175,44 +152,10 @@ theorem map_marks_densities_eq_pi (ν : Measure T) [IsProbabilityMeasure ν]
     ((Measure.infinitePi fun _ : M' => ν).prod (Measure.pi fun _ : κ => μ)).map
         (fun p (j : 𝒯) => (e (σ j) (p.1 (ϕ j)), fun k => clipDensity η (p.2 (β (j, k))))) =
       Measure.pi fun _ : 𝒯 => ν.prod (Measure.pi fun _ : Fin q => μ) := by
-  have hCm : MeasurableSet {f : Lp ℝ 1 η | 0 ≤ᵐ[η] f ∧ ∫ x, f x ∂η = 1} :=
-    measurableSet_setOf_ae_nonneg_integral_eq_one η
-  set sel₁ : (M' → T) → 𝒯 → T := fun τ j => τ (ϕ j) with hsel₁
-  set sel₂ : (κ → Lp ℝ 1 η) → 𝒯 × Fin q → Lp ℝ 1 η := fun Y c => Y (β c) with hsel₂
-  have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν :=
-    (Measure.measurePreserving_restrict_infinitePi ν hϕ).map_eq
-  have e2 : (Measure.pi fun _ : κ => μ).map sel₂ = Measure.pi fun _ : 𝒯 × Fin q => μ :=
-    Measure.map_pi_comp_injective (fun _ : κ => μ) hβ
-  set zip : (𝒯 → T) × (𝒯 × Fin q → Lp ℝ 1 η) → 𝒯 → T × (Fin q → Lp ℝ 1 η) :=
-    fun z j => (z.1 j, fun k => z.2 (j, k)) with hzip
-  set G : 𝒯 → T × (Fin q → Lp ℝ 1 η) → T × (Fin q → Lp ℝ 1 η) :=
-    fun j x => (e (σ j) x.1, fun k => clipDensity η (x.2 k)) with hG
-  have hGm : ∀ j, Measurable (G j) := by
-    intro j
-    exact ((he _).comp measurable_fst).prodMk (measurable_pi_iff.2 fun k =>
-      measurable_clipDensity.comp ((measurable_pi_apply k).comp measurable_snd))
-  have hfun : (fun (p : (M' → T) × (κ → Lp ℝ 1 η)) (j : 𝒯) =>
-      (e (σ j) (p.1 (ϕ j)), fun k => clipDensity η (p.2 (β (j, k))))) =
-      (fun (z : 𝒯 → T × (Fin q → Lp ℝ 1 η)) j => G j (z j)) ∘ zip ∘ Prod.map sel₁ sel₂ := rfl
-  have h2 := Measure.map_pi_prod_infinitePi_curry_general (I := 𝒯) (K := Fin q) ν μ
-  rw [Measure.infinitePi_eq_pi (fun _ : 𝒯 × Fin q => μ)] at h2
-  have hs₁ : Measurable sel₁ := by fun_prop
-  have hs₂ : Measurable sel₂ := by fun_prop
-  have hzipm : Measurable zip := by fun_prop
-  have hGpi : Measurable fun (z : 𝒯 → T × (Fin q → Lp ℝ 1 η)) j => G j (z j) :=
-    measurable_pi_iff.2 fun j => (hGm j).comp (measurable_pi_apply j)
-  rw [hfun, ← Measure.map_map hGpi (hzipm.comp (hs₁.prodMap hs₂)),
-    ← Measure.map_map hzipm (hs₁.prodMap hs₂), ← Measure.map_prod_map _ _ hs₁ hs₂, e1, e2, h2,
-    Measure.pi_map_pi (fun j => (hGm j).aemeasurable)]
-  refine congrArg Measure.pi (funext fun j => ?_)
-  have hclm : Measurable fun (ξ : Fin q → Lp ℝ 1 η) (k : Fin q) => clipDensity η (ξ k) :=
-    measurable_pi_iff.2 fun k => measurable_clipDensity.comp (measurable_pi_apply k)
-  have hmp := Measure.map_prod_map ν (Measure.pi fun _ : Fin q => μ)
-    (f := e (σ j)) (g := fun ξ k => clipDensity η (ξ k)) (he _)
-    hclm
-  rw [hν (σ j), map_pi_clipDensity_eq η μ hμ] at hmp
-  rw [Measure.infinitePi_eq_pi (fun _ : Fin q => μ)]
-  exact hmp.symm
+  exact Measure.map_prodMk_comp_injective_eq_pi (fun j => he (σ j)) (fun _ => hν _)
+    measurable_clipDensity (Filter.Eventually.mono ((mem_ae_iff_prob_eq_one
+      (measurableSet_setOf_ae_nonneg_integral_eq_one η)).2 hμ) fun _ hx => clipDensity_of_mem hx)
+    hϕ hβ
 
 variable [BorelSpace (Lp ℝ 1 η)] [TopologicalSpace.SeparableSpace (Lp ℝ 1 η)]
 

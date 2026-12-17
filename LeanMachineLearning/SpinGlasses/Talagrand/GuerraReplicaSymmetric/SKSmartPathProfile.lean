@@ -98,8 +98,7 @@ theorem exists_sk_smart_path_profile {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq :
     ⟨_, fun _ _ => rfl⟩
   have hdiag : ∀ σ, r σ σ = 1 := fun σ => by
     rw [hr]
-    simpa using card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ))
-      (fun i => units_cast_sq (σ i))
+    exact inv_mul_units_dotProduct_self (by simp) (by positivity) σ
   have hderiv : ∀ t, HasDerivAt φ (β ^ 2 / 2 * Real.sin t * Real.cos t *
       ∫ ω, ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ), ((r p.1 p.2 - q) ^ 2 - (1 - q) ^ 2)
         ∂((Measure.count.tilted fun a => Real.cos t * F ω.1 a + Real.sin t * G ω.2 a +

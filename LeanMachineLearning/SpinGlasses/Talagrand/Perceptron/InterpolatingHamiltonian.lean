@@ -789,10 +789,8 @@ theorem interp_stein_cov_diag {N : ℕ} {s q : ℝ} (hs : s ∈ Ioo (0 : ℝ) 1)
     (fun _ : Unit => -(1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q)) ⬝ᵥ
       (fun _ : Unit => Real.sqrt (1 - s) * Real.sqrt (1 - q)) = 0 := by
     rw [interp_stein_cov_shared hs hq.1 τ τ]
-    have hself : (((N : ℝ) + 1)⁻¹ * ∑ i : Fin (N + 1), ((τ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) = 1 := by
-      simpa only [dotProduct, Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
-        card_inv_mul_dotProduct_self_eq_one (fun i : Fin (N + 1) => ((τ i : ℤ) : ℝ))
-          (fun i => units_cast_sq (τ i))
+    have hself : (((N : ℝ) + 1)⁻¹ * ∑ i : Fin (N + 1), ((τ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)) = 1 :=
+      inv_mul_units_dotProduct_self (by simp) (by positivity) τ
     have haux_dot : (fun _ : Unit => -(1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q)) ⬝ᵥ
         (fun _ : Unit => Real.sqrt (1 - s) * Real.sqrt (1 - q)) = -(1 / 2) * (1 - q) := by
       simp only [dotProduct, Finset.univ_unique, Finset.sum_singleton]

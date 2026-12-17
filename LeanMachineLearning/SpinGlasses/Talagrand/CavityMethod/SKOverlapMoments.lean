@@ -236,7 +236,7 @@ theorem sk_overlap_moment_le (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 : �
           ((N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
             fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ (2 * (k + 1)) ≤
             0 * (fun _ : Fin 2 → Fin (N + 1) → ℤˣ => (1 : ℝ)) σ + 4 ^ (k + 1) := fun σ => by
-        have h2 := abs_le.1 (abs_sk_overlap_sub_le_two N q
+        have h2 := abs_le.1 (abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp)
           (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) (σ 0) (σ 1))
         rw [pow_mul, zero_mul, zero_add]
         exact pow_le_pow_left₀ (sq_nonneg _) (by nlinarith [h2.1, h2.2]) _

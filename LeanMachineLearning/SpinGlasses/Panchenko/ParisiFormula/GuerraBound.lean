@@ -286,26 +286,19 @@ theorem exists_forall_integral_log_sum_exp_le_parisiFunctional {δ : ℝ} (hδ :
     (hq hp.le hp p.le_succ)).2
   have hA := (ae_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono HasLaw.id).mono fun u hu =>
     hC hq hq0 hqr hξ h0 h0' hL hξL hH hH0 hHc hu.1 hu.2.summable
-  have h2 := integral_log_tsum_cascadeWeight_mul_exp hζ0 hζ1 hmono LipschitzWith.id
-    (fun p => √(Fintype.card ι *
-      ((q (p + 1) * ξ' (q (p + 1)) - ξ (q (p + 1))) - (q p * ξ' (q p) - ξ (q p)))))
-    (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1))) 0
-  simp only [id, zero_add, parisiRecursion_id _ hζ0] at h2
+  have h2 := integral_log_tsum_cascadeWeight_mul_exp_linear hζ0 hζ1 hmono
+    (c := fun p => Fintype.card ι *
+      ((q (p + 1) * ξ' (q (p + 1)) - ξ (q (p + 1))) - (q p * ξ' (q p) - ξ (q p))))
+    (fun p hp => mul_nonneg hn (sub_nonneg.2 (hstep p hp)))
+    (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)))
+  simp only [mul_left_comm (ζ _), ← Finset.mul_sum] at h2
   have h3 := integral_log_tsum_cascadeWeight_mul_sum_exp_siteField hζ0 hζ1 hmono (ι := ι)
     (√(ξ' (q 0))) fun p => √(ξ' (q (p + 1)) - ξ' (q p))
   have h := integral_mono_ae ((integrable_const _).add h2.1.integral_prod_left)
     ((h3.1.add (integrable_const _)).add (integrable_const _)) hA
-  have e : ∑ p ∈ Finset.range r, ζ p * √(Fintype.card ι * ((q (p + 1) * ξ' (q (p + 1)) -
-      ξ (q (p + 1))) - (q p * ξ' (q p) - ξ (q p)))) ^ 2 = Fintype.card ι *
-        ∑ p ∈ Finset.range r, ζ p * ((q (p + 1) * ξ' (q (p + 1)) - ξ (q (p + 1))) -
-          (q p * ξ' (q p) - ξ (q p))) := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p hp => ?_
-    rw [Real.sq_sqrt (mul_nonneg hn (sub_nonneg.2 (hstep p (Finset.mem_range.1 hp))))]
-    ring
   rw [integral_add' (integrable_const _) h2.1.integral_prod_left,
     integral_add' (h3.1.add (integrable_const _)) (integrable_const _),
-    integral_add' h3.1 (integrable_const _), ← integral_prod _ h2.1, h2.2, h3.2, e] at h
+    integral_add' h3.1 (integrable_const _), ← integral_prod _ h2.1, h2.2, h3.2] at h
   simp only [integral_const, probReal_univ, one_smul] at h
   rw [parisiFunctional]
   linarith

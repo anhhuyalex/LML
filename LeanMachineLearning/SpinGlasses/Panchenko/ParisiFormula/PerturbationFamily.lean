@@ -50,8 +50,8 @@ variable {α τ Ω₀ : Type*} [Countable τ] {ρ : τ → Type*} [∀ p, Fintyp
   [MeasurableSpace Ω₀] {P₀ : Measure Ω₀} [IsProbabilityMeasure P₀] {H : Ω₀ → α → ℝ}
   {c : α → ∀ p, ρ p → ℝ} {b : τ → ℝ}
 
-/-- The law `uniformParameters[τ]` of the parameters of the perturbation: independent, with the uniform
-distribution on `[1, 2]`. -/
+/-- The law `uniformParameters[τ]` of the parameters of the perturbation: independent, with the
+uniform distribution on `[1, 2]`. -/
 scoped notation "uniformParameters[" τ "]" =>
   Measure.infinitePi fun _ : τ => Measure.restrict volume (Set.Icc (1 : ℝ) 2)
 
@@ -261,9 +261,12 @@ theorem measurable_integral_gibbs_perturbation {α : Type*} [Finite α] [Measura
     refine ((hH a).measurable_mk.comp (by fun_prop)).add (Measurable.tsum fun r => ?_)
     simp only [dotProduct, Pi.smul_apply, smul_eq_mul]
     fun_prop
-  have key := ((stronglyMeasurable_integral_pi_count_tilted (R := S) hE (Θ := fun _ => Ψ)
-    fun σ => stronglyMeasurable_const).integral_prod_right
-      (ν := P₀.prod gaussianField[ρ])).measurable
+  have key : Measurable fun y : τ → ℝ => ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S =>
+      Measure.count.tilted fun a => (hH a).mk _ ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
+        ∂(P₀.prod gaussianField[ρ]) :=
+    ((stronglyMeasurable_integral_pi_count_tilted (R := S) hE (Θ := fun _ => Ψ)
+      fun σ => stronglyMeasurable_const).integral_prod_right
+        (ν := P₀.prod gaussianField[ρ])).measurable
   convert key using 2 with y
   refine integral_congr_ae ((Measure.quasiMeasurePreserving_fst.ae hH').mono fun ω hω => ?_)
   simp only [hG, hω]

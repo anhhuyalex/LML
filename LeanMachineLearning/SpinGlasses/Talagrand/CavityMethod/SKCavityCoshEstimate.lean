@@ -24,16 +24,6 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- The overlap deviation `R - q` of two `N`-spin configurations has modulus at most `2`. -/
-theorem abs_sk_overlap_N_sub_le_two (N : ℕ) (q : ℝ)
-    (hq : q ∈ Set.Icc (0 : ℝ) 1) (a b : Fin N → ℤˣ) :
-    |(N : ℝ)⁻¹ * ∑ i, (a i : ℝ) * (b i : ℝ) - q| ≤ 2 := by
-  simpa only [Fintype.card_fin, dotProduct] using
-    abs_card_inv_mul_dotProduct_sub_le_two
-    (fun i : Fin N => (a i : ℝ)) (fun i : Fin N => (b i : ℝ))
-    (fun i => abs_units_cast_le_one (a i)) (fun i => abs_units_cast_le_one (b i)) q
-    (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)
-
 /-- The signed overlap term of the cavity bracket is bounded by `2 β²` for every base energy:
 both the Ising signs and the normalized overlap are bounded, and all measures involved are
 probability measures. -/
@@ -56,7 +46,8 @@ theorem abs_integral_integral_sk_cavity_signed_overlap_le_two_sq (N : ℕ) (β h
     rw [abs_mul, abs_mul, abs_mul, abs_sq]
     have h1 := abs_units_cast_le_one (R := ℝ) p.1.2
     have h2 := abs_units_cast_le_one (R := ℝ) p.2.2
-    have h3 := abs_sk_overlap_N_sub_le_two N q hq p.1.1 p.2.1
+    have h3 : |(N : ℝ)⁻¹ * ∑ i, (p.1.1 i : ℝ) * (p.2.1 i : ℝ) - q| ≤ 2 :=
+      abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) _ _
     have h4 : |((p.1.2 : ℤ) : ℝ)| * |((p.2.2 : ℤ) : ℝ)| ≤ 1 := by
       calc _ ≤ 1 * 1 := mul_le_mul h1 h2 (abs_nonneg _) zero_le_one
         _ = 1 := one_mul 1

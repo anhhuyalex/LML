@@ -747,11 +747,8 @@ theorem sk_cavity_covariance_bracket_eq (N : ℕ) (hN : 0 < N) (β q : ℝ) (hq 
   have hdiff2 := sk_cavity_N_covariance_difference N β q hq p.1.1 p.2.1
   dsimp [P, X, Y] at hdiff1 hdiff2 ⊢
   rw [← hdiff1, ← hdiff2]
-  have hdiag : (N : ℝ)⁻¹ * ∑ i : Fin N, (p.1.1 i : ℝ) * (p.1.1 i : ℝ) = 1 := by
-    let _ : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-    simpa only [Fintype.card_fin, dotProduct, ← sq] using
-      card_inv_mul_dotProduct_self_eq_one (fun i : Fin N => (p.1.1 i : ℝ))
-        (fun i => units_cast_sq (p.1.1 i))
+  have hdiag : (N : ℝ)⁻¹ * ∑ i : Fin N, (p.1.1 i : ℝ) * (p.1.1 i : ℝ) = 1 :=
+    inv_mul_units_dotProduct_self (by simp) (by positivity) p.1.1
   rw [hdiag]
   ring
 

@@ -80,11 +80,8 @@ theorem sk_cavity_z (β : ℝ) (hN : 0 < N) :
     ring
   refine ⟨(hasGaussianLaw_cavity_z N β fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)).isGaussianProcess,
     fun σ => integral_cavity_z_eq_zero N β _, fun σ => ?_, hcov⟩
-  have := Fin.pos_iff_nonempty.1 hN
-  have h1 := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ)) fun i =>
-    units_cast_sq (σ i)
-  rw [Fintype.card_fin] at h1
-  simp_rw [sq (β * _), hcov, h1]
+  simp_rw [sq (β * _), hcov, inv_mul_units_dotProduct_self (ι := Fin N) (by simp)
+    (Nat.cast_pos.2 hN).ne']
   have : (N : ℝ) / ((N : ℝ) + 1) ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
   nlinarith [sq_nonneg β]
 
@@ -107,11 +104,8 @@ theorem sk_cavity_y (β : ℝ) (hN : 0 < N) :
       (β * (Real.sqrt ((N : ℝ) * ((N : ℝ) + 1)))⁻¹) fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)
   · simp only [← mul_assoc]
     exact integral_cavity_y_eq_zero N _ _
-  have := Fin.pos_iff_nonempty.1 hN
-  have h1 := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ)) fun i =>
-    units_cast_sq (σ i)
-  rw [Fintype.card_fin] at h1
-  simp_rw [sq (β * _), hcov, h1]
+  simp_rw [sq (β * _), hcov, inv_mul_units_dotProduct_self (ι := Fin N) (by simp)
+    (Nat.cast_pos.2 hN).ne']
   have : (N : ℝ) / ((N : ℝ) + 1) ≤ 1 := (div_le_one (by positivity)).2 (by linarith)
   nlinarith [sq_nonneg β]
 

@@ -31,7 +31,7 @@ averages with one Gibbs measure. This is the limit of the estimate for one step 
 In the namespace `SpinGlasses.IsingPerturbation`:
 * `overlap[N, σ, τ]` is the overlap `N⁻¹ σ ⬝ τ`;
 * `tensor[N, σ, q]` is the tensor power of order `q + 1` of the unit vector `N^{-1/2} σ`;
-* `gaussianField[N]` is the law of the disorder of the perturbation;
+* `tensorField[N]` is the law of the disorder of the perturbation;
 * `perturbation[N, s, y, σ, ω]` is the perturbation with the weight `s` and the parameters `y`.
 
 ## References
@@ -57,7 +57,7 @@ scoped notation "tensor[" N ", " σ ", " q "]" =>
   fun i : Fin (q + 1) → Fin N => ∏ k, (√((N : ℕ) : ℝ))⁻¹ * ((σ (i k) : ℤ) : ℝ)
 
 /-- The disorder of the perturbation: one Gaussian tensor of every order. -/
-scoped notation "gaussianField[" N "]" =>
+scoped notation "tensorField[" N "]" =>
   Measure.infinitePi fun q : ℕ => Measure.pi fun _ : Fin (q + 1) → Fin N => gaussianReal 0 1
 
 /-- The perturbation `∑' q, s 2^{-(q + 1)} y q (tensor σ q ⬝ ω q)`. -/
@@ -121,22 +121,17 @@ theorem integrable_and_integral_perturbed_free_energy_le {N : ℕ} (hN : 0 < N) 
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
     {H : Ω → (Fin N → ℤˣ) → ℝ} (hH : ∀ σ, Integrable (fun ω => H ω σ) P) :
     Integrable (fun y => ∫ ω, Real.log (∑ σ, Real.exp (H ω.1 σ + perturbation[N, s, y, σ, ω.2]))
-      ∂(P.prod gaussianField[N])) (Measure.infinitePi fun _ : ℕ => volume.restrict (Icc 1 2)) ∧
+      ∂(P.prod tensorField[N])) uniformParameters[ℕ] ∧
     ∫ y, ∫ ω, Real.log (∑ σ, Real.exp (H ω.1 σ + perturbation[N, s, y, σ, ω.2]))
-      ∂(P.prod gaussianField[N]) ∂(Measure.infinitePi fun _ : ℕ => volume.restrict (Icc 1 2)) ≤
+      ∂(P.prod tensorField[N]) ∂uniformParameters[ℕ] ≤
         ∫ ω, Real.log (∑ σ, Real.exp (H ω σ)) ∂P + s ^ 2 := by
-  have := Fin.pos_iff_nonempty.1 hN
-  have hνp : IsProbabilityMeasure (volume.restrict (Icc (1 : ℝ) 2)) := ⟨by norm_num⟩
-  have hy : ∀ᵐ y ∂(Measure.infinitePi fun _ : ℕ => volume.restrict (Icc (1 : ℝ) 2)),
-      ∀ q, |y q| ≤ 2 := ae_all_iff.2 fun q => (measurePreserving_eval_infinitePi
-    (fun _ : ℕ => volume.restrict (Icc (1 : ℝ) 2)) q).quasiMeasurePreserving.ae
-      ((ae_restrict_mem measurableSet_Icc).mono fun x hx => abs_le.2 ⟨by linarith [hx.1], hx.2⟩)
+  have hy : ∀ᵐ y ∂uniformParameters[ℕ], ∀ q, |y q| ≤ 2 :=
+    Measure.ae_forall_infinitePi fun _ => (ae_restrict_mem measurableSet_Icc).mono fun x hx =>
+      abs_le.2 ⟨by linarith [hx.1], hx.2⟩
   obtain ⟨h1, h2, -⟩ := integral_integral_log_sum_exp_perturbation_mem_Icc (P₀ := P)
     (c := fun σ q => tensor[N, σ, q]) (fun σ q => by
-      have := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ)) fun i =>
-        units_cast_sq (σ i)
-      rw [Fintype.card_fin] at this
-      rw [tensor_dotProduct_tensor, this, one_pow])
+      rw [tensor_dotProduct_tensor, inv_mul_units_dotProduct_self (by simp) (by positivity),
+        one_pow])
     (((summable_nat_add_iff 1).2 summable_geometric_two).mul_left s)
     (fun q => mul_nonneg hs (by positivity)) hy (W := fun σ ω => H ω σ) hH
   rw [(hasSum_sq_mul_half_pow_succ s).tsum_eq] at h2
@@ -173,14 +168,14 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
       overlap[N, σ, τ] * ξ' overlap[N, σ, τ] - ξ overlap[N, σ, τ]) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ N in atTop, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Icc (1 : ℝ) 2) →
       |∫ ω, Real.log (∑ σ, Real.exp (H (N + 1) σ ω.1 +
-            perturbation[N + 1, s (N + 1), y, σ, ω.2])) ∂((P (N + 1)).prod gaussianField[N + 1]) -
+            perturbation[N + 1, s (N + 1), y, σ, ω.2])) ∂((P (N + 1)).prod tensorField[N + 1]) -
         ∫ ω, Real.log (∑ σ, Real.exp (H N σ ω.1 + perturbation[N, s N, y, σ, ω.2]))
-          ∂((P N).prod gaussianField[N]) -
+          ∂((P N).prod tensorField[N]) -
         ∫ ω', ((∫ ω, Real.log (∫ σ, 2 * Real.cosh (z N σ ω) ∂(Measure.count.tilted fun σ =>
             H' N σ ω'.1 + perturbation[N, s N, y, σ, ω'.2])) ∂Pz N) -
           ∫ ω, Real.log (∫ σ, Real.exp (w N σ ω) ∂(Measure.count.tilted fun σ =>
             H' N σ ω'.1 + perturbation[N, s N, y, σ, ω'.2])) ∂Pw N)
-              ∂((P' N).prod gaussianField[N])| ≤ ε := by
+              ∂((P' N).prod tensorField[N])| ≤ ε := by
   obtain ⟨L, hL0, hL⟩ := exists_forall_abs_tsum_perturbation_le
   have hN1 : Tendsto (fun N : ℕ => 2 / ((N : ℝ) + 1)) atTop (𝓝 0) :=
     tendsto_const_nhds.div_atTop (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
@@ -205,10 +200,8 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
     ((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _
   have hb0 : ∀ N q, 0 ≤ s N * (1 / 2 : ℝ) ^ (q + 1) := fun N q =>
     mul_nonneg (hs0 N) (by positivity)
-  have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun {N} hN σ => by
-    have := Fin.pos_iff_nonempty.1 hN
-    simpa using card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ)) fun i =>
-      units_cast_sq (σ i)
+  have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN =>
+    inv_mul_units_dotProduct_self (by simp) (by positivity)
   have hR : ∀ σ τ : Fin N → ℤˣ, overlap[N, σ, τ] ∈ Icc (-1 : ℝ) 1 := fun σ τ =>
     abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   have hg : ∀ (t : ℝ) (x : ℝ), ∑' q : ℕ, (t * (1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1) =

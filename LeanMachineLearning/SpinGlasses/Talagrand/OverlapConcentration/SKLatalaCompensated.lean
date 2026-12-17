@@ -329,11 +329,7 @@ theorem sk_compensated_path_le_decoupled {N : ℕ} (hN : 0 < N) (β h q lam : �
     (q ^ 2 + (N : ℝ)⁻¹) ((1 - q) ^ 2) ((N : ℝ) * lam)
     (fun σ τ => by simpa only [hr] using hcov σ τ) (fun σ τ => sq_nonneg _)
     (fun σ τ => by simp only [hr, dotProduct_comm (fun i => ((σ i : ℤ) : ℝ))])
-    (fun σ => by
-      have := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ))
-        (fun i => units_cast_sq (σ i))
-      rw [Fintype.card_fin] at this
-      simp only [hr, this])
+    (fun σ => by rw [hr, inv_mul_units_dotProduct_self (by simp) (by positivity)])
     (by positivity)
     (by nlinarith [mul_le_mul_of_nonneg_left hlam (Nat.cast_nonneg N : (0 : ℝ) ≤ N)])
   have hle := hmono ht (Set.right_mem_Icc.2 (by positivity)) ht.2

@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 public import Mathlib.Order.LiminfLimsup
 public import Mathlib.Algebra.BigOperators.Intervals
 
@@ -34,6 +36,8 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
   uniformly small have vanishing averages when `∑_{R ≤ N} d R = O(N)`.
 * `Filter.Tendsto.div_natCast_of_tendsto_sub`: if `u (n+1) - u n → l`, then `u n / n → l`
   (Krzakala–Zdeborová, Chapter 1, (1.19), where `u n = log Z_n`).
+* `Filter.exists_tendsto_atTop_and_tendsto_sq_sub_sq`: a sequence that grows faster than `n^{1/4}`
+  and whose squares have increments that tend to `0`.
 -/
 
 @[expose] public section
@@ -210,5 +214,53 @@ theorem Tendsto.div_natCast_of_tendsto_sub {u : ℕ → ℝ} {l : ℝ}
   refine this.congr fun n => ?_
   rw [sum_range_sub]
   ring
+
+/-- **A sequence that grows faster than `N^{1/4}` and whose squares have vanishing increments**:
+`s N = N^{1/3}`. This is the weight of the perturbation in the proof of the Parisi formula
+(Panchenko, Section 3.6). The first property gives the Ghirlanda–Guerra identities, and the second
+one makes the perturbation negligible in the increments of the free energy. -/
+theorem exists_tendsto_atTop_and_tendsto_sq_sub_sq :
+    ∃ s : ℕ → ℝ, (∀ N, 0 ≤ s N) ∧ Tendsto s atTop atTop ∧
+      Tendsto (fun N : ℕ => ((N : ℝ) + 1) / s N ^ 4) atTop (𝓝 0) ∧
+      Tendsto (fun N => s (N + 1) ^ 2 - s N ^ 2) atTop (𝓝 0) := by
+  have hc : Tendsto (fun N : ℕ => (N : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
+  have hp : ∀ N k : ℕ, ((N : ℝ) ^ (1 / 3 : ℝ)) ^ k = (N : ℝ) ^ ((k : ℝ) / 3) := fun N k => by
+    rw [← Real.rpow_natCast, ← Real.rpow_mul N.cast_nonneg]
+    ring_nf
+  refine ⟨fun N => (N : ℝ) ^ (1 / 3 : ℝ), fun N => by positivity,
+    (tendsto_rpow_atTop (by norm_num)).comp hc, ?_, ?_⟩
+  · have h := ((tendsto_rpow_neg_atTop (y := 1 / 3) (by norm_num)).comp hc).const_mul 2
+    rw [mul_zero] at h
+    refine squeeze_zero' (.of_forall fun N => by positivity) ?_ h
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
+    have hN0 : (0 : ℝ) < N := by linarith
+    rw [hp, div_le_iff₀ (by positivity), Function.comp_apply, mul_assoc, ← Real.rpow_add hN0]
+    norm_num
+    linarith
+  · have h := ((tendsto_rpow_neg_atTop (y := 1 / 3) (by norm_num)).comp hc)
+    refine squeeze_zero' (.of_forall fun N => sub_nonneg.2 ?_) ?_ h
+    · push_cast
+      gcongr
+      linarith
+    filter_upwards [eventually_ge_atTop 1] with N hN
+    have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
+    have h1 := rpow_one_add_le_one_add_mul_self (s := (N : ℝ)⁻¹) (p := 2 / 3)
+      (by linarith [inv_pos.2 hN0]) (by norm_num) (by norm_num)
+    have h2 : ((N + 1 : ℕ) : ℝ) ^ (2 / 3 : ℝ) =
+        (N : ℝ) ^ (2 / 3 : ℝ) * (1 + (N : ℝ)⁻¹) ^ (2 / 3 : ℝ) := by
+      rw [← Real.mul_rpow hN0.le (by positivity)]
+      push_cast
+      congr 1
+      field_simp
+    have h3 : (N : ℝ) ^ (2 / 3 : ℝ) * (N : ℝ)⁻¹ = (N : ℝ) ^ (-(1 / 3) : ℝ) := by
+      rw [← Real.rpow_neg_one, ← Real.rpow_add hN0]
+      norm_num
+    simp only [hp, Function.comp_apply]
+    push_cast at h2 ⊢
+    rw [h2]
+    have h4 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ (N : ℝ) ^ (2 / 3 : ℝ) by positivity)
+    have h5 : 0 ≤ (N : ℝ) ^ (-(1 / 3) : ℝ) := by positivity
+    nlinarith
 
 end Filter

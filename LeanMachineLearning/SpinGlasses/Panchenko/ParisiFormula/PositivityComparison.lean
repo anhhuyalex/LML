@@ -81,7 +81,8 @@ theorem exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart {δ : ℝ
   have hT : ∀ a, Integrable (fun η => T η a) (Measure.prod uniformParameters[ℕ] gaussianField[ρ]) :=
     fun a => integrable_perturbation_prod (hc1 a) hb hb0 hy
   have hB : ∀ a, Integrable (fun η => h a + T η a)
-      (Measure.prod uniformParameters[ℕ] gaussianField[ρ]) := fun a => (integrable_const _).add (hT a)
+      (Measure.prod uniformParameters[ℕ] gaussianField[ρ]) := fun a =>
+    (integrable_const _).add (hT a)
   have hXi : ∀ a, Integrable (X a) P₁ := fun a => (hX.eval a).integrable
   have hYi : ∀ a, Integrable (Y a) P₂ := fun a => (hY.eval a).integrable
   have key := SpinGlasses.integral_log_sum_exp_sub_le_of_forall_integral_le hX hY hX0 hY0 hB hMK

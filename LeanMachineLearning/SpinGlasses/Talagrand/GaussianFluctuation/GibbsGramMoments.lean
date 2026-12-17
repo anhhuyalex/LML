@@ -193,12 +193,11 @@ theorem sq_meanOverlap_sub_le_overlapMoment (f : α → ℝ) (q : ℝ) :
           simpa using sq_integral_le_integral_sq (f := K a) Integrable.of_finite
 
 omit [Finite α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α] in
+/-- The overlap of a configuration with itself is `1` if the observables have the values `±1`. -/
 theorem overlap_self (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 < N) (a : α) :
     (N : ℝ)⁻¹ * ∑ i, ξ i a * ξ i a = 1 := by
-  have : ∀ i, ξ i a * ξ i a = 1 := fun i => by rw [← sq]; exact hξ2 i a
-  simp only [this, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-  have : (N : ℝ) ≠ 0 := by positivity
-  field_simp
+  have := Fin.pos_iff_nonempty.1 hN
+  simpa [dotProduct] using card_inv_mul_dotProduct_self_eq_one (ξ · a) (hξ2 · a)
 
 /-- **The Gram entry is a doubly centered overlap.**  Let `u a i = N^{-1/2} (ξ_i(a) - ⟨ξ_i⟩)`,
 `K(a, b) = R(a, b) - q` and `v² = 1 - q`.  Then

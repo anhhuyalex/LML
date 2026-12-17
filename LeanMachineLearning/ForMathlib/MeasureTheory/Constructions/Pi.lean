@@ -164,6 +164,16 @@ theorem integral_pi_fin_two {α E : Type*} [MeasurableSpace α] [MeasurableSingl
     ∫ σ, g (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) = ∫ x, ∫ y, g x y ∂μ ∂μ :=
   integral_pi_fin_two_of_integrable μ Integrable.of_finite
 
+/-- **A map that fixes almost every point leaves a power of the measure unchanged**, if it is
+applied to every coordinate. -/
+theorem Measure.map_pi_eq_self_of_ae_eq_self {ι X : Type*} [Fintype ι] [MeasurableSpace X]
+    {μ : Measure X} [IsProbabilityMeasure μ] {c : X → X} (hc : Measurable c)
+    (h : ∀ᵐ x ∂μ, c x = x) :
+    (Measure.pi fun _ : ι => μ).map (fun ξ k => c (ξ k)) = Measure.pi fun _ : ι => μ := by
+  have hμ : μ.map c = μ := (Measure.map_congr h).trans Measure.map_id
+  have : IsProbabilityMeasure (μ.map c) := hμ.symm ▸ inferInstance
+  rw [Measure.pi_map_pi fun _ => hc.aemeasurable, hμ]
+
 /-- **Marginal of a finite product of probability measures along an injection.** The laws of the
 coordinates may be different. -/
 theorem Measure.map_pi_comp_injective {ι α T : Type*} [Fintype ι] [Fintype α] [MeasurableSpace T]

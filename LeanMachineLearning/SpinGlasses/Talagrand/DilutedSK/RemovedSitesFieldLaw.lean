@@ -99,27 +99,6 @@ section Law
 
 variable {q : ℕ} [MeasurableSpace T]
 
-/-- A probability measure on `ℝ` concentrated on `[-1, 1]` is unchanged by clamping, and so is a
-product of such measures. -/
-theorem map_pi_clamp_eq {K : Type*} [Fintype K] (μ : Measure ℝ) [IsProbabilityMeasure μ]
-    (hμ : μ (Set.Icc (-1 : ℝ) 1) = 1) :
-    (Measure.pi fun _ : K => μ).map (fun ξ k => max (-1) (min 1 (ξ k))) =
-      Measure.pi fun _ : K => μ := by
-  have h1 : ∀ᵐ x ∂μ, x ∈ Set.Icc (-1 : ℝ) 1 :=
-    ae_iff.2 ((prob_compl_eq_zero_iff measurableSet_Icc).2 hμ)
-  have h2 : ∀ᵐ ξ ∂(Measure.pi fun _ : K => μ), ∀ k, ξ k ∈ Set.Icc (-1 : ℝ) 1 := by
-    rw [ae_all_iff]
-    intro k
-    refine ae_of_ae_map (measurable_pi_apply k).aemeasurable ?_
-    rw [(measurePreserving_eval (fun _ : K => μ) k).map_eq]
-    exact h1
-  have h3 : (fun ξ k => max (-1) (min 1 (ξ k))) =ᵐ[Measure.pi fun _ : K => μ] id := by
-    filter_upwards [h2] with ξ hξ
-    funext k
-    simp only [id]
-    rw [min_eq_right (hξ k).2, max_eq_right (hξ k).1]
-  rw [Measure.map_congr h3, Measure.map_id]
-
 /-- **The data of the terms are i.i.d.** The marks `τ ∘ ϕ` of the terms `j : 𝒯` (selected from an
 i.i.d. array along an injection `ϕ`) and the clamped cavity means `Y ∘ β` of their blocks (`β`
 injective), with the parameters read through the slot permutations `σ j`, are i.i.d. with the law
@@ -135,47 +114,12 @@ theorem map_marks_means_eq_pi {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (hθ 
         (fun p (j : 𝒯) => (fun s => θ (p.1 (ϕ j)) (s ∘ σ j),
           fun k => max (-1) (min 1 (p.2 (β (j, k)))))) =
       Measure.pi fun _ : 𝒯 => (ν.map θ).prod (Measure.pi fun _ : Fin q => μ) := by
-  set sel₁ : (M' → T) → 𝒯 → T := fun τ j => τ (ϕ j) with hsel₁
-  set sel₂ : (κ → ℝ) → 𝒯 × Fin q → ℝ := fun Y c => Y (β c) with hsel₂
-  have e1 : (Measure.infinitePi fun _ : M' => ν).map sel₁ = Measure.pi fun _ : 𝒯 => ν :=
-    (Measure.measurePreserving_restrict_infinitePi ν hϕ).map_eq
-  have e2 : (Measure.pi fun _ : κ => μ).map sel₂ = Measure.pi fun _ : 𝒯 × Fin q => μ :=
-    Measure.map_pi_comp_injective (fun _ : κ => μ) hβ
-  set zip : (𝒯 → T) × (𝒯 × Fin q → ℝ) → 𝒯 → T × (Fin q → ℝ) :=
-    fun z j => (z.1 j, fun k => z.2 (j, k)) with hzip
-  set G : 𝒯 → T × (Fin q → ℝ) → ((Fin (q + 1) → ℤˣ) → ℝ) × (Fin q → ℝ) :=
-    fun j x => (fun s => θ x.1 (s ∘ σ j), fun k => max (-1) (min 1 (x.2 k))) with hG
-  have hGm : ∀ j, Measurable (G j) := by
-    intro j
-    refine Measurable.prodMk ?_ ?_
-    · refine measurable_pi_iff.2 fun s => ?_
-      exact (measurable_pi_apply (s ∘ σ j)).comp (hθ.comp measurable_fst)
-    · refine measurable_pi_iff.2 fun k => ?_
-      exact (measurable_const.max (measurable_const.min
-        ((measurable_pi_apply k).comp measurable_snd)))
-  have hfun : (fun (p : (M' → T) × (κ → ℝ)) (j : 𝒯) => (fun s => θ (p.1 (ϕ j)) (s ∘ σ j),
-      fun k => max (-1) (min 1 (p.2 (β (j, k)))))) =
-      (fun (z : 𝒯 → T × (Fin q → ℝ)) j => G j (z j)) ∘ zip ∘ Prod.map sel₁ sel₂ := rfl
-  have h2 := Measure.map_pi_prod_infinitePi_curry_general (I := 𝒯) (K := Fin q) ν μ
-  rw [Measure.infinitePi_eq_pi (fun _ : 𝒯 × Fin q => μ)] at h2
-  have hs₁ : Measurable sel₁ := by fun_prop
-  have hs₂ : Measurable sel₂ := by fun_prop
-  have hzipm : Measurable zip := by fun_prop
-  have hGpi : Measurable fun (z : 𝒯 → T × (Fin q → ℝ)) j => G j (z j) :=
-    measurable_pi_iff.2 fun j => (hGm j).comp (measurable_pi_apply j)
-  rw [hfun, ← Measure.map_map hGpi (hzipm.comp (hs₁.prodMap hs₂)),
-    ← Measure.map_map hzipm (hs₁.prodMap hs₂), ← Measure.map_prod_map _ _ hs₁ hs₂, e1, e2, h2,
-    Measure.pi_map_pi (fun j => (hGm j).aemeasurable)]
-  refine congrArg Measure.pi (funext fun j => ?_)
-  have hmp := Measure.map_prod_map ν (Measure.pi fun _ : Fin q => μ)
-    (f := fun t s => θ t (s ∘ σ j)) (g := fun ξ k => max (-1) (min 1 (ξ k)))
-    (by
-      refine measurable_pi_iff.2 fun s => ?_
-      exact (measurable_pi_apply (s ∘ σ j)).comp hθ)
-    (by fun_prop)
-  rw [hperm (σ j), map_pi_clamp_eq μ hμ] at hmp
-  rw [Measure.infinitePi_eq_pi (fun _ : Fin q => μ)]
-  exact hmp.symm
+  have := (Measure.isProbabilityMeasure_map_iff (μ := ν) hθ.aemeasurable).2 inferInstance
+  refine Measure.map_prodMk_comp_injective_eq_pi (e := fun j t s => θ t (s ∘ σ j))
+    (c := fun x => max (-1) (min 1 x)) (fun _ => by fun_prop) (fun _ => hperm _) (by fun_prop) ?_
+    hϕ hβ
+  filter_upwards [(mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ] with x hx
+  rw [min_eq_right hx.2, max_eq_right hx.1]
 
 /-- **The data of the terms are measurable in the array of marks and the means.** The parameters
 `s ↦ θ (τ (ϕ j)) (s ∘ σ j)` and the clamped means `Y ∘ β` of the blocks of the terms `j : 𝒯`

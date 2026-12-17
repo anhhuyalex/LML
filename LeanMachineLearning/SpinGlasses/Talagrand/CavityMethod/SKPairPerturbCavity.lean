@@ -168,7 +168,8 @@ theorem integral_sk_pair_perturb_cavity_le (N : ℕ) (hN : 0 < N) (β h q : ℝ)
       (Θ := fun _ a b => fN (fun i => a i.castSucc) (fun i => b i.castSucc))
       (fun _ _ => measurable_const)
   have hfN0 : ∀ a b, 0 ≤ fN a b := fun a b => abs_nonneg _
-  have hfN2 : ∀ a b, fN a b ≤ 2 := fun a b => abs_sk_overlap_N_sub_le_two N q hq a b
+  have hfN2 : ∀ a b, fN a b ≤ 2 := fun a b =>
+    abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) a b
   have hFb : ∀ x, |Ff x| ≤ 2 := fun x => by
     have h := norm_integral_le_of_norm_le_const
       (μ := (Measure.count.tilted (Gm x)).prod (Measure.count.tilted (Gm x)))
@@ -309,7 +310,8 @@ theorem integral_sk_pair_perturb_endpoint_transport (N : ℕ) (hN : 0 < N) (β h
       (f := fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) => fR p.1 p.2) (C := 2)
       (ae_of_all _ fun p => by
         rw [Real.norm_eq_abs, abs_of_nonneg (abs_nonneg _)]
-        exact abs_sk_overlap_N_sub_le_two N q hq _ _)
+        exact abs_inv_mul_units_dotProduct_sub_le_two (by simp)
+          (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) _ _)
     simpa using h
   have hvar := (sk_beta_plus_variance N β hN).symm
   have hRHS : (∫ g : FinPairs (N + 1) → ℝ, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),

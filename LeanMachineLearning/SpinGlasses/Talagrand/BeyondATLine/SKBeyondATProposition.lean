@@ -211,7 +211,7 @@ theorem sk_overlap_moment_lower_bounds_of_beyond_at (β h q qhat : ℝ) (hq : 0 
         fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q) ^ 2)
     rw [← h2]
     refine sk_replica_avg_mono N 2 β h (ν₂ N) (fun _ => rfl) _ _ fun σ => ?_
-    have hx := abs_sk_overlap_sub_le_two N q hq01 (σ 0) (σ 1)
+    have hx := abs_inv_mul_units_dotProduct_sub_le_two (c := (N : ℝ) + 1) (by simp) hq01 (σ 0) (σ 1)
     set x : ℝ := (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
       fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q
     have : |x| ^ 3 = |x| * x ^ 2 := by rw [← sq_abs x]; ring

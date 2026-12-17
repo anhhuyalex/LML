@@ -41,6 +41,10 @@ and proves the elementary properties of the central order parameter, the *overla
 * `SpinGlasses.abs_inv_mul_dotProduct_le_one`, `SpinGlasses.abs_card_inv_mul_dotProduct_le_one`:
   the overlap (normalized by any `c ≥ N`, or by `N`) is at most `1` in absolute value when the
   coordinates lie in `[-1, 1]`.
+* `SpinGlasses.abs_inv_mul_units_dotProduct_le_one`,
+  `SpinGlasses.abs_inv_mul_units_dotProduct_sub_le_two`,
+  `SpinGlasses.inv_mul_units_dotProduct_self`: the bounds `|R| ≤ 1` and `|R - q| ≤ 2` and the
+  identity `R(σ, σ) = 1` for Ising configurations.
 * `SpinGlasses.card_spin_configurations`: the hypercube has `2 ^ N` points.
 * `SpinGlasses.log_card_spin_configurations`: its entropy is `N * log 2`, and
   `SpinGlasses.card_inv_mul_log_card_spin_configurations` gives `log 2` per spin.
@@ -106,17 +110,12 @@ theorem abs_inv_mul_dotProduct_le_one_of_dotProduct_self_le {c : ℝ} (σ τ : �
   rw [abs_mul, abs_inv, abs_of_nonneg hc, inv_mul_eq_div]
   exact div_le_one_of_le₀ h2 hc
 
-/-- A normalized overlap of vectors in the unit cube differs from any `q ∈ [-1,1]` by at most
-two.  This dimension-free form is reusable beyond Ising configurations. -/
-theorem abs_card_inv_mul_dotProduct_sub_le_two
-    (σ τ : ι → ℝ) (hσ : ∀ i, |σ i| ≤ 1) (hτ : ∀ i, |τ i| ≤ 1)
-    (q : ℝ) (hq : |q| ≤ 1) :
-    |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ) - q| ≤ 2 := by
-  calc
-    |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ) - q|
-        ≤ |(Fintype.card ι : ℝ)⁻¹ * (σ ⬝ᵥ τ)| + |q| := abs_sub _ _
-    _ ≤ 1 + 1 := add_le_add (abs_card_inv_mul_dotProduct_le_one σ τ hσ hτ) hq
-    _ = 2 := one_add_one_eq_two
+/-- A normalized dot product of vectors in the unit cube differs from any `q ∈ [-1, 1]` by at most
+two. -/
+theorem abs_inv_mul_dotProduct_sub_le_two {c q : ℝ} (hc : (Fintype.card ι : ℝ) ≤ c) (hq : |q| ≤ 1)
+    (σ τ : ι → ℝ) (hσ : ∀ i, |σ i| ≤ 1) (hτ : ∀ i, |τ i| ≤ 1) : |c⁻¹ * (σ ⬝ᵥ τ) - q| ≤ 2 :=
+  (abs_sub _ _).trans ((add_le_add (abs_inv_mul_dotProduct_le_one hc σ τ hσ hτ) hq).trans_eq
+    one_add_one_eq_two)
 
 /-- The coordinates of a hypercube configuration have absolute value `1`, hence lie in
 `[-1, 1]`, in any ordered ring. -/
@@ -131,6 +130,13 @@ theorem abs_inv_mul_units_dotProduct_le_one {c : ℝ} (hc : (Fintype.card ι : �
     (σ τ : ι → ℤˣ) :
     |c⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))| ≤ 1 :=
   abs_inv_mul_dotProduct_le_one hc _ _ (fun _ => abs_units_cast_le_one _)
+    (fun _ => abs_units_cast_le_one _)
+
+/-- **The overlap of two Ising configurations differs from any `q ∈ [-1, 1]` by at most two.** -/
+theorem abs_inv_mul_units_dotProduct_sub_le_two {c q : ℝ} (hc : (Fintype.card ι : ℝ) ≤ c)
+    (hq : |q| ≤ 1) (σ τ : ι → ℤˣ) :
+    |c⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) - q| ≤ 2 :=
+  abs_inv_mul_dotProduct_sub_le_two hc hq _ _ (fun _ => abs_units_cast_le_one _)
     (fun _ => abs_units_cast_le_one _)
 
 /-- The coordinates of a hypercube configuration have absolute value exactly `1`, in any ordered
@@ -179,22 +185,12 @@ theorem abs_units_cast_mul_sub_le_two (u v : ℤˣ) {q : ℝ} (hq : q ∈ Set.Ic
     rw [hx, abs_of_nonneg hq.1]
     exact ((add_le_add_right hq.2 1).trans_eq one_add_one_eq_two))
 
-/-- The overlap deviation `R - q` of two `(N+1)`-spin configurations has modulus at most `2`. -/
-theorem abs_sk_overlap_sub_le_two (N : ℕ) (q : ℝ) (hq : |q| ≤ 1)
-    (a b : Fin (N + 1) → ℤˣ) :
-    |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
-      fun i : Fin (N + 1) => (b i : ℝ)) - q| ≤ 2 := by
-  simpa only [Fintype.card_fin, Nat.cast_add, Nat.cast_one] using
-    abs_card_inv_mul_dotProduct_sub_le_two
-    (fun i : Fin (N + 1) => (a i : ℝ)) (fun i : Fin (N + 1) => (b i : ℝ))
-    (fun i => abs_units_cast_le_one (a i)) (fun i => abs_units_cast_le_one (b i)) q hq
-
 /-- The normalized overlap of two `(N + 1)`-spin configurations differs from any `q ∈ [0, 1]` by at
 most two. -/
 theorem abs_spin_overlap_sub_le_two {N : ℕ} {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1)
     (x y : Fin (N + 1) → ℤˣ) :
     |((N : ℝ) + 1)⁻¹ * ∑ i, ((x i : ℤ) : ℝ) * ((y i : ℤ) : ℝ) - q| ≤ 2 :=
-  abs_sk_overlap_sub_le_two N q (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) x y
+  abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) x y
 
 /-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
 theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by
@@ -204,6 +200,13 @@ theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1
 theorem dotProduct_units_cast_self {ι : Type*} [Fintype ι] (σ : ι → ℤˣ) :
     (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((σ i : ℤ) : ℝ)) = Fintype.card ι := by
   simp [dotProduct, ← sq, units_cast_sq]
+
+/-- **The overlap of an Ising configuration with itself is `1`**, with the normalization
+`c = |ι|`. -/
+theorem inv_mul_units_dotProduct_self {c : ℝ} (hc : (Fintype.card ι : ℝ) = c) (hc0 : c ≠ 0)
+    (σ : ι → ℤˣ) :
+    c⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = 1 := by
+  rw [dotProduct_units_cast_self, hc, inv_mul_cancel₀ hc0]
 
 /-- The hypercube `ι → ℤˣ` of spin configurations has `2 ^ N` points. -/
 theorem card_spin_configurations [DecidableEq ι] :

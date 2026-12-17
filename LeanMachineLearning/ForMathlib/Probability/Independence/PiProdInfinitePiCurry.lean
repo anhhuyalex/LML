@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -18,6 +20,9 @@ presented as an `I`-indexed product of the laws `μ ⊗ ν^{⊗K}`, or as the in
 count vector `(n_i)` and the i.i.d. array `(τ_{(i, j)})_{(i, j) ∈ I × K}`.
 `map_pi_prod_infinitePi_curry_general` identifies the two, and `map_pi_prod_infinitePi_curry` is the
 case `K = ℕ` of the diluted model (with `integral_integral_infinitePi_curry`).
+
+`map_prodMk_comp_injective_eq_pi` is the version for finitely many entries of two i.i.d. arrays,
+read through injections and transformed by maps which do not change the laws.
 -/
 
 @[expose] public section
@@ -95,5 +100,41 @@ theorem integral_integral_infinitePi_curry {E : Type*} [NormedAddCommGroup E] [N
         ∂Measure.pi (fun _ : I => μ) =
       ∫ ω, F ω ∂Measure.pi fun _ : I => μ.prod (infinitePi fun _ : ℕ => ν) :=
   integral_integral_infinitePi_curry_general μ ν F hF
+
+/-- **Finitely many entries of two independent i.i.d. arrays, regrouped.** Let `τ` be an i.i.d.
+array with the law `ν` and `Y` one with the law `μ`. For injections `ϕ` and `β`, the pairs of
+`e j (τ (ϕ j))` and `(c (Y (β (j, k))))ₖ`, for `j` in a finite set, are i.i.d. with the law
+`ν' ⊗ μ^{⊗ Q}`, if every `e j` maps `ν` to `ν'` and `c` fixes `μ`-almost every point. -/
+theorem map_prodMk_comp_injective_eq_pi {T' S M J κ Q : Type*} [MeasurableSpace T']
+    [MeasurableSpace S] [Fintype J] [Fintype κ] [Fintype Q] {ν : Measure T} [IsProbabilityMeasure ν]
+    {ν' : Measure T'} [IsProbabilityMeasure ν'] {μ : Measure S} [IsProbabilityMeasure μ]
+    {e : J → T → T'} (he : ∀ j, Measurable (e j)) (hν : ∀ j, ν.map (e j) = ν') {c : S → S}
+    (hc : Measurable c) (hcμ : ∀ᵐ x ∂μ, c x = x) {ϕ : J → M} (hϕ : Function.Injective ϕ)
+    {β : J × Q → κ} (hβ : Function.Injective β) :
+    ((infinitePi fun _ : M => ν).prod (Measure.pi fun _ : κ => μ)).map
+        (fun p (j : J) => (e j (p.1 (ϕ j)), fun k => c (p.2 (β (j, k))))) =
+      Measure.pi fun _ : J => ν'.prod (Measure.pi fun _ : Q => μ) := by
+  have h2 := map_pi_prod_infinitePi_curry_general (I := J) (K := Q) ν μ
+  simp only [infinitePi_eq_pi] at h2
+  have hs₁ : Measurable fun (τ : M → T) (j : J) => τ (ϕ j) := by fun_prop
+  have hs₂ : Measurable fun (Y : κ → S) (p : J × Q) => Y (β p) := by fun_prop
+  have hcl : Measurable fun (ξ : Q → S) k => c (ξ k) := by fun_prop
+  have hG : ∀ j, Measurable (Prod.map (e j) fun (ξ : Q → S) k => c (ξ k)) := fun j =>
+    (he j).prodMap hcl
+  have hGpi : Measurable fun (z : J → T × (Q → S)) j =>
+      Prod.map (e j) (fun (ξ : Q → S) k => c (ξ k)) (z j) :=
+    measurable_pi_iff.2 fun j => (hG j).comp (measurable_pi_apply j)
+  have hzip : Measurable fun (z : (J → T) × (J × Q → S)) j => (z.1 j, fun k => z.2 (j, k)) := by
+    fun_prop
+  change Measure.map ((fun (z : J → T × (Q → S)) j =>
+      Prod.map (e j) (fun (ξ : Q → S) k => c (ξ k)) (z j)) ∘
+    (fun (z : (J → T) × (J × Q → S)) j => (z.1 j, fun k => z.2 (j, k))) ∘
+      Prod.map (fun (τ : M → T) (j : J) => τ (ϕ j)) fun (Y : κ → S) (p : J × Q) => Y (β p)) _ = _
+  rw [← Measure.map_map hGpi (hzip.comp (hs₁.prodMap hs₂)),
+    ← Measure.map_map hzip (hs₁.prodMap hs₂), ← Measure.map_prod_map _ _ hs₁ hs₂,
+    (measurePreserving_restrict_infinitePi ν hϕ).map_eq, map_pi_comp_injective (fun _ : κ => μ) hβ,
+    h2, Measure.pi_map_pi fun j => (hG j).aemeasurable]
+  refine congrArg Measure.pi (funext fun j => ?_)
+  rw [← Measure.map_prod_map _ _ (he j) hcl, hν, map_pi_eq_self_of_ae_eq_self hc hcμ]
 
 end MeasureTheory.Measure

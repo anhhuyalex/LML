@@ -95,11 +95,7 @@ theorem sum_freeEnergyCompHessian_eq {N : ℕ} (hN : 0 < N) (β q : ℝ) (W : �
     rw [← Finset.sum_div, div_self hZ.ne']
   have hdiag : ∀ σ : Fin N → ℤˣ, ((((N : ℝ)⁻¹ *
       ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ))) - q) ^ 2) = (1 - q) ^ 2 :=
-    fun σ => by
-      have h1 := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ))
-        (fun i => units_cast_sq (σ i))
-      simp only [Fintype.card_fin] at h1
-      rw [h1]
+    fun σ => by rw [inv_mul_units_dotProduct_self (by simp) hN0]
   have hQ := integral_pi_fin_two_count_tilted (fun a => y a + hh a) (fun x y => (((N : ℝ)⁻¹ *
     ((fun i => ((x i : ℤ) : ℝ)) ⬝ᵥ fun i => ((y i : ℤ) : ℝ))) - q) ^ 2)
   have key := sum_hessian_comp_eq (fun a => Real.exp (y a + hh a) / ∑ b, Real.exp (y b + hh b))

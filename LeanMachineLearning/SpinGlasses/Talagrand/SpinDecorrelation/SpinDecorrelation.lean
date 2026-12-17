@@ -199,15 +199,6 @@ theorem sum_sum_sq_centered_overlap_le (ξ : Fin N → α → ℝ) {w : α → �
   simp_rw [centered_overlap_eq ξ hw1 q]
   exact sum_sum_sq_decoupled_le hw hw1 fun z t => (N : ℝ)⁻¹ * ∑ i, ξ i z * ξ i t - q
 
-omit [Fintype α] in
-/-- The overlap of two configurations lies in `[-1, 1]` when the observables do. -/
-theorem abs_inv_mul_sum_mul_le_one (hN : 0 < N) (ξ : Fin N → α → ℝ) (hξ : ∀ i a, |ξ i a| ≤ 1)
-    (x y : α) : |(N : ℝ)⁻¹ * ∑ i, ξ i x * ξ i y| ≤ 1 := by
-  have _ : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  simpa only [Fintype.card_fin, dotProduct] using
-    abs_card_inv_mul_dotProduct_le_one (fun i => ξ i x) (fun i => ξ i y) (fun i => hξ i x)
-      (fun i => hξ i y)
-
 /-- **The deterministic half of Proposition 1.4.14.**  For a probability vector `w` on a finite
 configuration space with `N` observables of modulus at most one, every `|q| ≤ 1` and `k : ℕ`,
 the sum over `(k + 1)`-tuples `u` of sites of the squared centred correlation
@@ -258,7 +249,9 @@ theorem sum_sq_avg_centered_monomial_le (hN : 0 < N) (ξ : Fin N → α → ℝ)
     ring
   have hbd : ∀ x y, C x y * (R x y ^ k - q ^ k) ≤
       k * (2 * (R x y - q) ^ 2 + C x y ^ 2 / 8) := fun x y => by
-    have hR1 : |R x y| ≤ 1 := by rw [hR]; exact abs_inv_mul_sum_mul_le_one hN ξ hξ x y
+    have hR1 : |R x y| ≤ 1 := by
+      rw [hR]
+      exact abs_inv_mul_dotProduct_le_one (by simp) (ξ · x) (ξ · y) (hξ · x) (hξ · y)
     have hpow := abs_pow_sub_pow_le (R x y) q k
     have hmax : max |R x y| |q| ^ (k - 1) ≤ 1 := pow_le_one₀ (le_max_of_le_left (abs_nonneg _))
       (max_le hR1 hq)

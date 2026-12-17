@@ -64,9 +64,8 @@ private lemma normalized_field_eq_dotProduct (σ : Fin N → ℤˣ) (x : Fin N �
 private lemma normalized_spin_dotProduct_self (hN : 0 < N) (σ : Fin N → ℤˣ) :
     (fun i => (Real.sqrt N)⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ (fun i => (Real.sqrt N)⁻¹ * ((σ i : ℤ) : ℝ))
       = 1 := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   rw [normalized_spin_dotProduct]
-  exact card_inv_mul_dotProduct_self_eq_one _ fun i => units_cast_sq _
+  exact inv_mul_units_dotProduct_self rfl (by simpa using hN.ne') σ
 
 /-- **The field of a fixed spin is standard normal.**  For a deterministic spin `σ` and a vector
 `x` of i.i.d. standard Gaussians, `(√N)⁻¹ ∑ i, x i * σ i ∼ 𝒩(0, 1)`.  This requires `N ≥ 1`: for

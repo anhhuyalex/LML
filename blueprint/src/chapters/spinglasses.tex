@@ -1691,10 +1691,8 @@ jointly Gaussian, and both fields are centered. Since $\mathbb E[X(a)Y(b)]=0$,
 \emph{Step 3 (Gaussian integration by parts).} Theorem~\ref{thm:sg:lemma11} gives $\mathbb E[\langle
 x_s\rangle_s]=\mathbb E[\langle C_s(\sigma^1,\sigma^1)-C_s(\sigma^1,\sigma^2)\rangle_s]$, which is (1).
 
-\emph{Step 4 (the inequality).} In Lean, (2) is the case $F(x)=-\log\sum_ae^{x_a+h_a}$ of Slepian's
-inequality for a general test function (Theorem~\ref{thm:sg-tal:slepian-lse}), whose mixed second
-derivatives are $\partial_a\partial_bF=w_aw_b\ge0$ for $a\ne b$, with the Gibbs weights $w$. It also
-follows from (1): the diagonal term vanishes, so for $s\in[0,\pi/2]$
+\emph{Step 4 (the inequality).} This follows from (1): the diagonal term vanishes, so for
+$s\in[0,\pi/2]$
 \[\varphi'(s)=-\sin s\cos s\;\mathbb E\big[\big\langle(B-A)(\sigma^1,\sigma^2)\big\rangle_s\big]\le0,\qquad
  \varphi(\pi/2)\le\varphi(0).\]
 \end{proof}

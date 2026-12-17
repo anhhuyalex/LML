@@ -14,8 +14,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
 # Variance and centered moments
 
 * `MeasureTheory.integral_abs_sub_integral_le_sqrt_variance`: `𝔼 |X - 𝔼 X| ≤ √Var X`;
-* `MeasureTheory.integral_add_prod`: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X`, `Y` of the two factors
-  of a product space;
+* `MeasureTheory.integral_add_prod`: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X`, `Y` of the two
+  factors of a product space;
 * `MeasureTheory.integral_add_mul_add_prod`: `𝔼 (X + Y) (X' + Y') = 𝔼 X X' + 𝔼 Y Y'` for
   independent `(X, X')` and `(Y, Y')` with `Y`, `Y'` centered.
 * `MeasureTheory.integral_sq_add_prod`: `𝔼 (X + Y)² = 𝔼 X² + 𝔼 Y²` for independent `X`, `Y` with
@@ -47,8 +47,8 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
   exact Real.le_sqrt_of_sq_le
     (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
 
-/-- **The mean of a sum on a product space**: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X` and `Y` of the
-two factors. -/
+/-- **The mean of a sum on a product space**: `𝔼 (X + Y) = 𝔼 X + 𝔼 Y` for functions `X` and `Y` of
+the two factors. -/
 theorem integral_add_prod {Ω₁ Ω₂ E : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
     [NormedAddCommGroup E] [NormedSpace ℝ E]
     {μ : Measure Ω₁} {ν : Measure Ω₂} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]

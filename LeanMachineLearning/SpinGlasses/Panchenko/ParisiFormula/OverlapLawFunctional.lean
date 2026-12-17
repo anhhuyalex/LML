@@ -64,10 +64,10 @@ theorem integral_cascade_log_two_cosh_sub_log_exp_eq_parisiFunctional
         ∫ ℓ, Real.log (∫ α, Real.exp (∑ i : Fin r, √(1 * (Cy (q (i + 1)) - Cy (q i))) *
           leafLabel ℓ α i) ∂G u) ∂labelLaw(fun _ => gaussianReal 0 1)) ∂cascadeLaw(ζ) =
       parisiFunctional Cz Cy r ζ q := by
-  have h2 := integral_log_tsum_cascadeWeight_mul_exp hζ0 hζ1 hmono LipschitzWith.id
-    (fun p => √(1 * (Cy (q (p + 1)) - Cy (q p))))
-    (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1))) 0
-  simp only [id, zero_add, parisiRecursion_id _ hζ0] at h2
+  have h2 := integral_log_tsum_cascadeWeight_mul_exp_linear hζ0 hζ1 hmono
+    (c := fun p => 1 * (Cy (q (p + 1)) - Cy (q p)))
+    (fun p hp => by rw [one_mul]; exact sub_nonneg.2 (hCy p hp))
+    (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)))
   have h3 := integral_log_tsum_cascadeWeight_mul_sum_exp_siteField hζ0 hζ1 hmono (ι := Unit)
     (√(Cz (q 0))) fun p => √(Cz (q (p + 1)) - Cz (q p))
   have e1 : ∀ (z : (Unit → ℝ) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → Unit → ℝ)) (α : Fin r → ℕ),
@@ -83,12 +83,10 @@ theorem integral_cascade_log_two_cosh_sub_log_exp_eq_parisiFunctional
     rw [← Measure.sum_smul_dirac (G u), integral_sum_dirac fun _ => measure_ne_top _ _]
     simp only [hu, smul_eq_mul]
   simp only [e1, Fintype.card_unit, Nat.cast_one, one_mul] at h3
-  have e2 : ∀ p ∈ Finset.range r, ζ p * √(1 * (Cy (q (p + 1)) - Cy (q p))) ^ 2 =
-      ζ p * (Cy (q (p + 1)) - Cy (q p)) := fun p hp => by
-    rw [one_mul, Real.sq_sqrt (sub_nonneg.2 (hCy p (Finset.mem_range.1 hp)))]
   rw [integral_congr_ae (hsum.mono fun u hu => by simp only [hu]; rfl),
     integral_sub h3.1 h2.1.integral_prod_left, h3.2, ← integral_prod _ h2.1, h2.2,
-    Finset.sum_congr rfl e2, parisiFunctional]
+    parisiFunctional]
+  simp only [one_mul]
 
 /-- **The pair of free energies in the Aizenman–Sims–Starr representation and the Parisi functional
 are the same functional of the overlap array.** Let `Cz` and `Cy` be continuous on `[-1, 1]` and

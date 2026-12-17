@@ -241,8 +241,8 @@ theorem sum_integral_gibbs_cosh_sq_le (hξ2 : ∀ i a, ξ i a ^ 2 = 1) (hN : 0 <
     (Real.cosh (2 * h) * Real.exp (B * (1 + x)) + Real.exp (B * (1 - x))) / 2 with hFk
   have hRle : ∀ a b, |R a b| ≤ 1 := fun a b => by
     rw [hR]
-    refine abs_inv_mul_sum_mul_le_one hN ξ (fun i a => ?_) a b
-    exact abs_le_one_iff_mul_self_le_one.2 (by nlinarith [hξ2 i a])
+    have hξ1 : ∀ i a, |ξ i a| ≤ 1 := fun i a => (sq_le_one_iff_abs_le_one _).1 (hξ2 i a).le
+    exact abs_inv_mul_dotProduct_le_one (by simp) (ξ · a) (ξ · b) (hξ1 · a) (hξ1 · b)
   have hq1 : |q| ≤ 1 := abs_le.2 ⟨by linarith [hq.1], hq.2⟩
   -- the Gaussian average
   have hS : ∀ a b, (Real.cosh (2 * h) * Real.exp (c ^ 2 * (N + ∑ i, ξ i a * ξ i b)) +

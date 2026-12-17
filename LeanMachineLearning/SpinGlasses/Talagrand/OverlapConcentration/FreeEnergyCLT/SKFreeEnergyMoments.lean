@@ -167,10 +167,7 @@ theorem integral_smart_path_field_sq_le {N : ℕ} (hN : 0 < N) (β q : ℝ)
     rw [integral_sk_pair_field_mul_eq_overlap hN β σ σ]
     have h1 : (((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ))) ^ 2 -
         (N : ℝ)⁻¹) = 1 - (N : ℝ)⁻¹ := by
-      have hcard := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ))
-        (fun i => units_cast_sq (σ i))
-      simp only [Fintype.card_fin] at hcard
-      rw [hcard, one_pow]
+      rw [inv_mul_units_dotProduct_self (by simp) (by positivity), one_pow]
     rw [h1]
     have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
     have hinv : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hN1
@@ -186,15 +183,7 @@ theorem integral_smart_path_field_sq_le {N : ℕ} (hN : 0 < N) (β q : ℝ)
     rw [integral_decoupled_gaussian_field_mul β q hq
       (fun i => ((σ i : ℤ) : ℝ)) (fun i => ((σ i : ℤ) : ℝ))]
     have hdot : ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ)) = N := by
-      have hcard := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ))
-        (fun i => units_cast_sq (σ i))
-      simp only [Fintype.card_fin] at hcard
-      have hN0 : (N : ℝ) ≠ 0 := by positivity
-      calc ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ))
-          = (N : ℝ) * ((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ i : ℤ) : ℝ))) := by
-            rw [← mul_assoc, mul_inv_cancel₀ hN0, one_mul]
-        _ = (N : ℝ) * 1 := by rw [hcard]
-        _ = N := mul_one _
+      rw [dotProduct_units_cast_self, Fintype.card_fin]
     rw [hdot]
     have hN_nonneg : 0 ≤ (N : ℝ) := Nat.cast_nonneg N
     have hqN : q * N ≤ 1 * N := mul_le_mul_of_nonneg_right hq1 hN_nonneg

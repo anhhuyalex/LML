@@ -174,6 +174,23 @@ theorem integral_log_tsum_cascadeWeight_mul_exp (hζ0 : ∀ p < r, 0 < ζ p) (h�
     (Real.exp_pos _).le, Nat.sub_zero, zero_add, Finset.univ_eq_empty, Finset.sum_empty,
     add_zero] using key
 
+/-- **The free energy of a cascade with linear Gaussian energies.** With the increments of variance
+`c p` at the depth `p`, `𝔼 log ∑ α, v α exp (∑ i, √(c i) * (label i of α))` is `∑ p, ζ p c p / 2`.
+This is the second term of the Parisi functional. -/
+theorem integral_log_tsum_cascadeWeight_mul_exp_linear (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r)) {c : ℕ → ℝ}
+    (hc : ∀ p < r, 0 ≤ c p) {η : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ}
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)) P) :
+    Integrable (fun ω => Real.log (∑' α, cascadeWeight(r, u ω; α) *
+      Real.exp (∑ i : Fin r, √(c i) * leafLabel (η ω) α i))) P ∧
+    ∫ ω, Real.log (∑' α, cascadeWeight(r, u ω; α) *
+      Real.exp (∑ i : Fin r, √(c i) * leafLabel (η ω) α i)) ∂P =
+        (∑ p ∈ Finset.range r, ζ p * c p) / 2 := by
+  have h2 := integral_log_tsum_cascadeWeight_mul_exp hζ0 hζ1 hmono LipschitzWith.id
+    (fun p => √(c p)) h 0
+  simp only [id, zero_add, parisiRecursion_id _ hζ0] at h2
+  rwa [Finset.sum_congr rfl fun p hp => by rw [Real.sq_sqrt (hc p (Finset.mem_range.1 hp))]] at h2
+
 /-- **The Parisi recursion for independent copies** (Panchenko, Eq. (2.60)).  Let every label be a
 family of independent standard Gaussian variables indexed by a finite set. Then
 `𝔼 log ∑ α, v α exp (∑ k, f(x k + ∑ i, δ i * (label i of α) k))` is the sum over `k` of the values
@@ -297,14 +314,11 @@ theorem parisiFunctional_eq_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p <
       (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _))
     fun y => integral_log_tsum_cascadeWeight_mul_exp hζ0 hζ1 hmono hf
       (fun p => √(ξ' (q (p + 1)) - ξ' (q p))) HasLaw.id (√(ξ' (q 0)) * y)
-  have h2 := integral_log_tsum_cascadeWeight_mul_exp hζ0 hζ1 hmono LipschitzWith.id
-    (fun p => √(θ (q (p + 1)) - θ (q p)))
-    (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1))) 0
-  simp only [id, zero_add, parisiRecursion_id _ hζ0] at h2
+  have h2 := integral_log_tsum_cascadeWeight_mul_exp_linear hζ0 hζ1 hmono
+    (c := fun p => θ (q (p + 1)) - θ (q p)) (fun p hp => sub_nonneg.2 (hθ p hp))
+    (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)))
   simp only [Real.exp_log (mul_pos two_pos (Real.cosh_pos _))] at h1
-  rw [h1.2, h2.2, parisiFunctional]
-  refine congrArg₂ _ rfl (congrArg (· / 2) (Finset.sum_congr rfl fun p hp => ?_))
-  rw [Real.sq_sqrt (sub_nonneg.2 (hθ p (Finset.mem_range.1 hp)))]
+  exact (congrArg₂ (· - ·) h1.2 h2.2).symm
 
 end Root
 

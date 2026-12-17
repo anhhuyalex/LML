@@ -119,7 +119,8 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
   have hHi : ∀ s, MemLp (H s) 2 P₁ := fun s => (hH.eval s).memLp_two
   have hWi : ∀ a, MemLp (W a) 2 P₂ := fun a => (hW.hasGaussianLaw_eval a).memLp_two
   have hR1 : ∀ s s', R s s' ∈ Set.Icc (-1) 1 := fun s s' =>
-    abs_le.1 (Matrix.abs_le_one_of_dotProduct_eq (c := fun s => c s 0) (fun _ _ => by simp [hc]) hR s s')
+    abs_le.1 (Matrix.abs_le_one_of_dotProduct_eq (c := fun s => c s 0) (fun _ _ => by simp [hc]) hR
+      s s')
   -- the inequality for a finite set of indices
   have hfin : ∀ F : Finset A, F.Nonempty → ∫ ω, Real.log (∑ s, Real.exp (H s ω)) ∂P₁ +
       ∫ ω, Real.log (∑ a ∈ F, w a * Real.exp (W a ω)) ∂P₂ ≤

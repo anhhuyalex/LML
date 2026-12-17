@@ -58,7 +58,6 @@ theorem posSemidef_overlap_and_self_eq_one {N : ℕ} (hN : 0 < N)
     (hR : ∀ σ τ, R σ τ = (N : ℝ)⁻¹ *
       ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) :
     (Matrix.of R).PosSemidef ∧ ∀ σ, R σ σ = 1 := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   refine ⟨?_, fun a => ?_⟩
   · have h := Matrix.posSemidef_of_const_mul_dotProduct
       (fun (σ : Fin N → ℤˣ) (i : Fin N) => ((σ i : ℤ) : ℝ))
@@ -66,8 +65,7 @@ theorem posSemidef_overlap_and_self_eq_one {N : ℕ} (hN : 0 < N)
     simp_rw [← hR] at h
     exact h
   · rw [hR]
-    simpa using card_inv_mul_dotProduct_self_eq_one (ι := Fin N) (fun i => ((a i : ℤ) : ℝ))
-      fun i => units_cast_sq _
+    exact inv_mul_units_dotProduct_self (by simp) (by positivity) a
 
 /-- **The annealed overlap array of the SK model.**  For `N > 0`, random energies `f ω σ`
 (measurable in the disorder `ω`, e.g. `f ω σ = β H_N(ω, σ)` or the auxiliary `β H'_N`), the Gibbs

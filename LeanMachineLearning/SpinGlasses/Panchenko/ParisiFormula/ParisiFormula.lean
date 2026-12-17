@@ -7,12 +7,11 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowerSeries
-public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedOverlapLaw
-public import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
 /-!
 # The Parisi formula
@@ -55,54 +54,6 @@ namespace SpinGlasses
 
 open scoped IsingPerturbation
 
-/-- **A weight for the perturbation** (Panchenko, Section 3.6). The sequence `s N = N^{1/3}` tends
-to infinity faster than `N^{1/4}`, and the increments of its squares tend to `0`. The first property
-gives the Ghirlanda–Guerra identities, and the second one makes the perturbation negligible in the
-increments of the free energy. -/
-theorem exists_tendsto_atTop_and_tendsto_sq_sub_sq :
-    ∃ s : ℕ → ℝ, (∀ N, 0 ≤ s N) ∧ Tendsto s atTop atTop ∧
-      Tendsto (fun N : ℕ => ((N : ℝ) + 1) / s N ^ 4) atTop (𝓝 0) ∧
-      Tendsto (fun N => s (N + 1) ^ 2 - s N ^ 2) atTop (𝓝 0) := by
-  have hc : Tendsto (fun N : ℕ => (N : ℝ)) atTop atTop := tendsto_natCast_atTop_atTop
-  have hp : ∀ N k : ℕ, ((N : ℝ) ^ (1 / 3 : ℝ)) ^ k = (N : ℝ) ^ ((k : ℝ) / 3) := fun N k => by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul N.cast_nonneg]
-    ring_nf
-  refine ⟨fun N => (N : ℝ) ^ (1 / 3 : ℝ), fun N => by positivity,
-    (tendsto_rpow_atTop (by norm_num)).comp hc, ?_, ?_⟩
-  · have h := ((tendsto_rpow_neg_atTop (y := 1 / 3) (by norm_num)).comp hc).const_mul 2
-    rw [mul_zero] at h
-    refine squeeze_zero' (.of_forall fun N => by positivity) ?_ h
-    filter_upwards [eventually_ge_atTop 1] with N hN
-    have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
-    have hN0 : (0 : ℝ) < N := by linarith
-    rw [hp, div_le_iff₀ (by positivity), comp_apply, mul_assoc, ← Real.rpow_add hN0]
-    norm_num
-    linarith
-  · have h := ((tendsto_rpow_neg_atTop (y := 1 / 3) (by norm_num)).comp hc)
-    refine squeeze_zero' (.of_forall fun N => sub_nonneg.2 ?_) ?_ h
-    · push_cast
-      gcongr
-      linarith
-    filter_upwards [eventually_ge_atTop 1] with N hN
-    have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
-    have h1 := rpow_one_add_le_one_add_mul_self (s := (N : ℝ)⁻¹) (p := 2 / 3)
-      (by linarith [inv_pos.2 hN0]) (by norm_num) (by norm_num)
-    have h2 : ((N + 1 : ℕ) : ℝ) ^ (2 / 3 : ℝ) =
-        (N : ℝ) ^ (2 / 3 : ℝ) * (1 + (N : ℝ)⁻¹) ^ (2 / 3 : ℝ) := by
-      rw [← Real.mul_rpow hN0.le (by positivity)]
-      push_cast
-      congr 1
-      field_simp
-    have h3 : (N : ℝ) ^ (2 / 3 : ℝ) * (N : ℝ)⁻¹ = (N : ℝ) ^ (-(1 / 3) : ℝ) := by
-      rw [← Real.rpow_neg_one, ← Real.rpow_add hN0]
-      norm_num
-    simp only [hp, comp_apply]
-    push_cast at h2 ⊢
-    rw [h2]
-    have h4 := mul_le_mul_of_nonneg_left h1 (show 0 ≤ (N : ℝ) ^ (2 / 3 : ℝ) by positivity)
-    have h5 : 0 ≤ (N : ℝ) ^ (-(1 / 3) : ℝ) := by positivity
-    nlinarith
-
 /-- **The lower bound in the Parisi formula** (Panchenko, Section 3.6). Let `ξ` be a function on
 `[-1, 1]` with a continuous derivative `ξ'`, convex on `[0, 1]`, with `ξ(0) = 0` and `ξ'(0) ≥ 0`.
 Suppose that for every `N` there are Gaussian fields on `{-1, 1}^N` with the covariances
@@ -133,15 +84,13 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
     (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).1)
     (fun a ha b hb hab => (mul_sub_le_of_subgradient hconv ha hb hab).2) h0' (by simp [h0])
   obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
-  have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun {N} hN σ => by
-    have := Fin.pos_iff_nonempty.1 hN
-    simpa using card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ)) fun i =>
-      units_cast_sq (σ i)
+  have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN =>
+    inv_mul_units_dotProduct_self (by simp) (by positivity)
   have hR : ∀ {N : ℕ} (σ τ : Fin N → ℤˣ), overlap[N, σ, τ] ∈ Icc (-1 : ℝ) 1 := fun σ τ =>
     abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   -- the mean free energy of the perturbed system, as a function of the parameters
   let u : ℕ → (ℕ → ℝ) → ℝ := fun N y => ∫ ω, Real.log (∑ σ, Real.exp (H N ω.1 σ +
-    perturbation[N, s N, y, σ, ω.2])) ∂((μ N).prod gaussianField[N])
+    perturbation[N, s N, y, σ, ω.2])) ∂((μ N).prod tensorField[N])
   let F : ℕ → ℝ := fun N => ∫ ω, Real.log (∑ σ, Real.exp (H N ω σ)) ∂μ N
   have hu : ∀ {N : ℕ}, 0 < N → Integrable (u N) _ ∧ _ := fun {N} hN =>
     have := (hH N hN).isProbabilityMeasure
@@ -163,11 +112,11 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
         (div_le_iff₀ hN).2 (by nlinarith [this.2])⟩)
     (fun _ _ => 0) hst (by simpa [mul_div_right_comm] using hs4.mul_const L)
     (fun N => tensor_dotProduct_tensor) ((eventually_gt_atTop 0).mono fun N hN => hR1 hN)
-    (fun _ _ _ => rfl) rfl (Φ := Φ) (fun Γ hΓ => parisiInfimum_le hΦ' hΓ)
+    (fun _ _ _ => rfl) (Φ := Φ) (fun Γ hΓ => parisiInfimum_le hΦ' hΓ)
     (A := fun N y => u (N + 1) y - u N y) ((eventually_gt_atTop 0).mono fun N hN =>
       (hu N.succ_pos).1.sub (hu hN).1) (fun δ hδ => ?_) (half_pos (half_pos hε))
   · have h1 := Eventually.sub_le_inv_mul_of_le_sub
-      (u := fun N => ∫ y, u N y ∂(Measure.infinitePi fun _ : ℕ => volume.restrict (Icc (1 : ℝ) 2)))
+      (u := fun N => ∫ y, u N y ∂uniformParameters[ℕ])
       ((key.and (eventually_gt_atTop 0)).mono fun N hN => hN.1.trans_eq
         (integral_sub (hu N.succ_pos).1 (hu hN.2).1)) (half_pos (half_pos hε))
     have h2 := (Tendsto.div_natCast_of_tendsto_sub (u := fun N => s N ^ 2)

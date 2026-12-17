@@ -3786,7 +3786,7 @@ Reindexing is the substitution in the sum over $F$ and the invariance of the nor
 
 \begin{lemma}[The removed-site density $w_\ell$ is a field of terms]\label{lem:sg-tal:continuous-removed-sites-terms-density}
   \lean{SpinGlasses.exists_term_blocks_glue, SpinGlasses.removedSitesDensity_clip,
-    SpinGlasses.exists_removedSitesDensity_eq_termsDensityField, SpinGlasses.map_pi_clipDensity_eq,
+    SpinGlasses.exists_removedSitesDensity_eq_termsDensityField, MeasureTheory.Measure.map_pi_eq_self_of_ae_eq_self,
     SpinGlasses.map_marks_densities_eq_pi, SpinGlasses.map_removedSitesDensity_fibre_eq}
   \leanok
   \uses{lem:sg-tal:continuous-terms-density-field, def:sg-tal:continuous-site-density}
@@ -4630,7 +4630,7 @@ with $\bar Y$ the clamp of $Y$ to $[-1,1]$, and $|F_\ell|=\sum_{I\cap A=\{\ell\}
     MeasureTheory.Measure.map_pi_group_map, SpinGlasses.map_pi_termsCavityField_equiv,
     SpinGlasses.map_pi_termsCavityField_group, SpinGlasses.measurable_termsCavityField_group_data,
     SpinGlasses.map_dilutedCavityField_eq_map_pi_termsCavityField,
-    SpinGlasses.map_pi_clamp_eq, SpinGlasses.map_marks_means_eq_pi,
+    MeasureTheory.Measure.map_prodMk_comp_injective_eq_pi, SpinGlasses.map_marks_means_eq_pi,
     SpinGlasses.map_removedSitesField_eq_pi_map_termsCavityField,
     SpinGlasses.sum_ite_mem_clause_eq_sum_filter, SpinGlasses.map_removedSitesField_fibre_eq,
     SpinGlasses.ae_pi_prod_infinitePi_mem_Icc}

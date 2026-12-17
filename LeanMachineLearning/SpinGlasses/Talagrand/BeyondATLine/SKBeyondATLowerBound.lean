@@ -89,7 +89,7 @@ theorem sk_indicator_lower_bound_of_cubic (N : ℕ) (β h q δ : ℝ) (hq : |q| 
     (sk_replica_avg_smul N 2 β h ν hν) (fun f g hfg => sk_replica_avg_mono N 2 β h ν hν f g hfg)
     (fun σ => (N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (σ 0 i : ℝ)) ⬝ᵥ
       fun i : Fin (N + 1) => (σ 1 i : ℝ)) - q)
-    (fun σ => abs_sk_overlap_sub_le_two N q hq (σ 0) (σ 1)) hδ hcubic
+    (fun σ => abs_inv_mul_units_dotProduct_sub_le_two (by simp) hq (σ 0) (σ 1)) hδ hcubic
 
 /-- **Proposition 1.9.2 from Lemma 1.9.4.**  Let `S₂ M = ν((R-q)²)`, `S₃ M = ν(|R-q|³)` and `T M`
 be the rectangular second moment on the `M`-spin system.  Suppose

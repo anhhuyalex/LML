@@ -44,11 +44,8 @@ theorem abs_integral_overlap_sq_le_four {N : ℕ} (q : ℝ)
       (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
       ∂ν| ≤ 4 := by
   have hf0 : ∀ σ : Fin 2 → (Fin N → ℤˣ), |(((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ
-      fun i => ((σ 1 i : ℤ) : ℝ))) - q)| ≤ 2 := fun σ => by
-    simpa only [Fintype.card_fin] using abs_card_inv_mul_dotProduct_sub_le_two
-      (fun i : Fin N => ((σ 0 i : ℤ) : ℝ)) (fun i : Fin N => ((σ 1 i : ℤ) : ℝ))
-      (fun i => abs_units_cast_le_one _) (fun i => abs_units_cast_le_one _) q
-      (abs_le.2 ⟨by linarith [hq.1], hq.2⟩)
+      fun i => ((σ 1 i : ℤ) : ℝ))) - q)| ≤ 2 := fun σ =>
+    abs_inv_mul_units_dotProduct_sub_le_two (by simp) (abs_le.2 ⟨by linarith [hq.1], hq.2⟩) _ _
   have key : ∀ R : (Fin 2 → (Fin N → ℤˣ)) → ℝ, (∀ σ, |R σ| ≤ 2) → |∫ σ, R σ ^ 2 ∂ν| ≤ 4 :=
     fun R hR => by
       simpa [probReal_univ] using norm_integral_le_of_norm_le_const (μ := ν) (C := 4)
