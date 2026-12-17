@@ -262,7 +262,9 @@ theorem memLp_top_integral_gibbs_perturbation {α : Type*} [Finite α] [Nonempty
   refine memLp_top_of_bound (measurable_integral_gibbs_perturbation hH hG Ψ).aestronglyMeasurable C
     (ae_of_all _ fun y => ?_)
   simpa using norm_integral_le_of_norm_le_const (μ := P₀.prod gaussianField) (C := C)
-    (ae_of_all _ fun ω => by simpa only [hG] using abs_integral_pi_count_tilted_le _ hC)
+    (f := fun ω => ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G y ω)) (ae_of_all _ fun ω => by
+      rw [hG]
+      exact abs_integral_pi_count_tilted_le _ hC)
 
 /-- The defect in the Ghirlanda–Guerra identities, as a function of the parameters of the
 perturbation, is integrable for every finite measure on the space of parameters. No bound on the
@@ -284,8 +286,11 @@ theorem integrable_perturbation_defect {α : Type*} [Finite α] [Nonempty α] [M
   have h := memLp_top_integral_gibbs_perturbation (P₀ := P₀) hH hG μ
     fun σ : Fin 2 → α => c (σ 0) p ⬝ᵥ c (σ 1) p
   have h' := memLp_top_integral_gibbs_perturbation (P₀ := P₀) hH hG μ Φ
-  exact ((memLp_top_integral_gibbs_perturbation hH hG μ fun σ : Option R → α => _).add
-    (h.mul (r := ⊤) h')).integrable le_top
+  have h'' := memLp_top_integral_gibbs_perturbation (P₀ := P₀) hH hG μ
+    fun σ : Option R → α => Φ (fun r => σ (some r)) *
+      (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
+        Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
+  exact (h''.add (h'.mul (r := ⊤) h)).integrable le_top
 
 /-- **The Ghirlanda–Guerra identities on average over the parameters** (Panchenko, Theorem 3.2, in
 the form of Eq. (3.38)).  Let `φ y` be the free energy for the parameters `y`, and suppose that

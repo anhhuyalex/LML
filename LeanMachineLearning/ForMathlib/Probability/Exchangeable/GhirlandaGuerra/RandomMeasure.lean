@@ -29,7 +29,8 @@ is a Hilbert space and `K` the scalar product, `R` is the Gram matrix of the sam
 * `ProbabilityTheory.integral_map_bind_infinitePi_comp`,
   `ProbabilityTheory.integral_map_bind_infinitePi`: averages over the array are averages over finite
   samples from `G`.
-* `ProbabilityTheory.integral_pi_option_mul_sum_sub_eq`: the defect in the Ghirlanda–Guerra
+* `ProbabilityTheory.integral_pi_option_mul_sum_sub_eq`,
+  `ProbabilityTheory.integral_pi_ghirlandaGuerra_defect_eq`: the defect in the Ghirlanda–Guerra
   identities as a replica average.
 * `ProbabilityTheory.integral_map_bind_infinitePi_eq_tsum`: the same average as a series, for a
   countable space.
@@ -171,6 +172,32 @@ theorem integral_pi_option_mul_sum_sub_eq [IsFiniteMeasure P] (hG : Measurable G
     _ = _ := by
         rw [integral_sub hsum ((hint n).const_mul n), integral_const_mul]
         exact congrArg (· - _) (integral_finsetSum _ fun l _ => hint l)
+
+/-- **The complete defect in the Ghirlanda–Guerra identities as a replica average.**  The left-hand
+side is the expression which Gaussian integration by parts produces; the right-hand side is the
+difference, up to the sign, of the two sides of the identity for `f` and `ψ`. -/
+theorem integral_pi_ghirlandaGuerra_defect_eq [IsFiniteMeasure P] (hG : Measurable G)
+    (hK : Measurable (uncurry K))
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) {n : ℕ} (j : Fin n)
+    {f : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} {ψ : E → ℝ} (hf : Measurable f)
+    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ σ : Fin n → X, |f fun q => K (σ q.1.1) (σ q.1.2)| ≤ C)
+    (hD : ∀ x y, |ψ (K x y)| ≤ D) :
+    (∫ ω, ∫ σ, f (fun q => K (σ (some q.1.1)) (σ (some q.1.2))) *
+        (∑ l ∈ Finset.univ.erase j, ψ (K (σ (some j)) (σ (some l))) -
+          n * ψ (K (σ (some j)) (σ none))) ∂Measure.pi (fun _ : Option (Fin n) => G ω) ∂P) +
+      (∫ ω, ∫ σ, f (fun q => K (σ q.1.1) (σ q.1.2)) ∂Measure.pi (fun _ : Fin n => G ω) ∂P) *
+        ∫ ω, ∫ σ, ψ (K (σ 0) (σ 1)) ∂Measure.pi (fun _ : Fin 2 => G ω) ∂P =
+      -(n * ∫ R, f offDiag[n, R] * ψ (R j n) ∂Λ -
+        ((∫ R, f offDiag[n, R] ∂Λ) * (∫ R, ψ (R 0 1) ∂Λ) +
+          ∑ l ∈ Finset.univ.erase j, ∫ R, f offDiag[n, R] * ψ (R j l) ∂Λ)) := by
+  have h1 := integral_map_bind_infinitePi hG hK hΛ (m := n)
+    (g := fun R => f fun q => R q.1.1 q.1.2) (Measurable.stronglyMeasurable (by fun_prop)) hC
+  have h2 := integral_map_bind_infinitePi hG hK hΛ (m := 2) (g := fun R => ψ (R 0 1))
+    (Measurable.stronglyMeasurable (by fun_prop)) (C := D) fun σ => hD _ _
+  rw [integral_pi_option_mul_sum_sub_eq hG hK hΛ j hf hψ hC hD, ← h1, ← h2]
+  simp only [Fin.val_zero, Fin.val_one]
+  ring
 
 /-- For a random measure on a countable space the average of a function of finitely many entries of
 the array is a series, with the products of the masses of the points as weights. -/

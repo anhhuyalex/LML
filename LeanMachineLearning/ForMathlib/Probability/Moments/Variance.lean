@@ -8,12 +8,14 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqSub
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
-import Mathlib.MeasureTheory.Integral.Prod
+public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
 # Variance and centered moments
 
 * `MeasureTheory.integral_abs_sub_integral_le_sqrt_variance`: `𝔼 |X - 𝔼 X| ≤ √Var X`;
+* `MeasureTheory.integral_sq_add_prod`: `𝔼 (X + Y)² = 𝔼 X² + 𝔼 Y²` for independent `X`, `Y` with
+  `𝔼 Y = 0`;
 * `MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance` and the two-replica
   identities `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral(_of_integrable)` and the
   bounds `MeasureTheory.integral_prod_sum_mul_nonneg_and_le(_of_memLp)` (general measure; finite
@@ -40,6 +42,27 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
   rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
   exact Real.le_sqrt_of_sq_le
     (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
+
+/-- **The second moment of a sum on a product space**: `𝔼 (X + Y)² = 𝔼 X² + 𝔼 Y²` for independent
+`X` and `Y`, given as functions on the two factors, if `Y` is centered. -/
+theorem integral_sq_add_prod {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    {μ : Measure Ω₁} {ν : Measure Ω₂} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {X : Ω₁ → ℝ} {Y : Ω₂ → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 ν) (h0 : ∫ ω, Y ω ∂ν = 0) :
+    ∫ z, (X z.1 + Y z.2) ^ 2 ∂(μ.prod ν) = ∫ ω, X ω ^ 2 ∂μ + ∫ ω, Y ω ^ 2 ∂ν := by
+  have hi₁ := hX.integrable_sq.comp_fst ν
+  have hi₂ := hY.integrable_sq.comp_snd μ
+  have hi₃ := (hX.integrable one_le_two).mul_prod (hY.integrable one_le_two)
+  calc ∫ z, (X z.1 + Y z.2) ^ 2 ∂(μ.prod ν)
+      = ∫ z, (X z.1 ^ 2 + Y z.2 ^ 2 + 2 * (X z.1 * Y z.2)) ∂(μ.prod ν) := by
+        congr with z; ring
+    _ = ∫ z, X z.1 ^ 2 ∂(μ.prod ν) + ∫ z, Y z.2 ^ 2 ∂(μ.prod ν) +
+          2 * ∫ z, X z.1 * Y z.2 ∂(μ.prod ν) := by
+        rw [integral_add (by exact hi₁.add hi₂) (hi₃.const_mul 2), integral_add hi₁ hi₂,
+          integral_const_mul]
+    _ = _ := by
+        rw [integral_prod_mul, h0, integral_fun_fst (μ := μ) (ν := ν) fun ω => X ω ^ 2,
+          integral_fun_snd (μ := μ) (ν := ν) fun ω => Y ω ^ 2]
+        simp
 
 /-- The average conditional variance is the mean second moment minus the mean squared
 conditional mean. Only almost everywhere square integrability of the sections is needed. -/
