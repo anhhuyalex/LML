@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Topology.TietzeExtension
+public import Mathlib.Analysis.Complex.Tietze
 
 /-!
 # Tietze extension of a function that is bounded and continuous on a closed set
@@ -16,7 +16,7 @@ version here is for a function on the whole space that is continuous only on the
 ## Main declarations
 
 * `ContinuousOn.exists_boundedContinuousFunction_eqOn`.
-* `exists_continuousMap_forall_eq_of_abs_sub_le`: a function that is uniformly approximated by
+* `exists_continuousMap_forall_eq_of_dist_le`: a function that is uniformly approximated by
   continuous functions has a continuous extension.
 -/
 
@@ -25,46 +25,48 @@ version here is for a function on the whole space that is continuous only on the
 open Set Filter Topology
 open scoped BoundedContinuousFunction
 
-/-- A real function that is bounded and continuous on a closed set agrees on this set with a
-bounded continuous function (Tietze). -/
-theorem ContinuousOn.exists_boundedContinuousFunction_eqOn {X : Type*} [TopologicalSpace X]
-    [NormalSpace X] {s : Set X} (hs : IsClosed s) {f : X → ℝ} (hf : ContinuousOn f s) {M : ℝ}
-    (hM : ∀ x ∈ s, |f x| ≤ M) : ∃ g : X →ᵇ ℝ, EqOn g f s := by
-  obtain ⟨g, -, hg⟩ := BoundedContinuousFunction.exists_norm_eq_domRestrict_eq_of_closed
+universe u v
+
+/-- A function with values in a finite-dimensional space that is bounded and continuous on a closed
+set agrees on this set with a bounded continuous function (Tietze). -/
+theorem ContinuousOn.exists_boundedContinuousFunction_eqOn {X E : Type*} [TopologicalSpace X]
+    [NormalSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {s : Set X}
+    (hs : IsClosed s) {f : X → E} (hf : ContinuousOn f s) {M : ℝ} (hM : ∀ x ∈ s, ‖f x‖ ≤ M) :
+    ∃ g : X →ᵇ E, EqOn g f s := by
+  obtain ⟨g, -, hg⟩ := BoundedContinuousFunction.exists_norm_eq_domRestrict_eq hs ℝ
     (BoundedContinuousFunction.ofNormedAddCommGroup (s.domRestrict f) hf.domRestrict M
-      fun x => hM x x.2) hs
+      fun x => hM x x.2)
   exact ⟨g, fun x hx => congrFun (congrArg DFunLike.coe hg) ⟨x, hx⟩⟩
 
 /-- **A function that is uniformly approximated by continuous functions has a continuous
-extension.** Let `F n` be continuous functions on a normal space and `ε n → 0`. There is one
-continuous function `g` with the following property: if `|v - F n x| ≤ ε n` for all `n`, then
-`g x = v`. So `g` extends every function, defined on any subset, that is within `ε n` of `F n` for
-all `n`. The function `g` is the limit of `F n` on the closed set of the points where the sequence
+extension.** Let `F i` be continuous functions on a normal space `X`, with values in a complete
+metric space `Y` for which the theorem of Tietze holds, and let `ε i → 0` along a filter. There is
+one continuous function `g` with the following property: if `dist y (F i x) ≤ ε i` for all `i`, then
+`g x = y`. So `g` extends every function, defined on any subset, that is within `ε i` of `F i` for
+all `i`. The function `g` is the limit of `F i` on the closed set of the points where the family
 satisfies the Cauchy condition with these errors, extended by the theorem of Tietze. -/
-theorem exists_continuousMap_forall_eq_of_abs_sub_le {X : Type*} [TopologicalSpace X]
-    [NormalSpace X] (F : ℕ → C(X, ℝ)) {ε : ℕ → ℝ} (hε : Tendsto ε atTop (𝓝 0)) :
-    ∃ g : C(X, ℝ), ∀ x v, (∀ n, |v - F n x| ≤ ε n) → g x = v := by
-  let s : Set X := {x | ∀ n m, |F n x - F m x| ≤ ε n + ε m}
+theorem exists_continuousMap_forall_eq_of_dist_le {X : Type u} {Y : Type v} {ι : Type*}
+    [TopologicalSpace X] [NormalSpace X] [MetricSpace Y] [CompleteSpace Y]
+    [TietzeExtension.{u, v} Y] {l : Filter ι} [l.NeBot]
+    (F : ι → C(X, Y)) {ε : ι → ℝ} (hε : Tendsto ε l (𝓝 0)) :
+    ∃ g : C(X, Y), ∀ x y, (∀ i, dist y (F i x) ≤ ε i) → g x = y := by
+  let s : Set X := {x | ∀ i j, dist (F i x) (F j x) ≤ ε i + ε j}
   have hs : IsClosed s := by
     simp only [s, Set.ofPred_forall]
-    exact isClosed_iInter fun n => isClosed_iInter fun m => isClosed_le (by fun_prop) (by fun_prop)
-  have hC : UniformCauchySeqOn (fun n x => F n x) atTop s := by
-    refine Metric.uniformCauchySeqOn_iff.2 fun δ hδ => ?_
-    obtain ⟨N, hN⟩ := eventually_atTop.1 (hε.eventually_lt_const (half_pos hδ))
-    exact ⟨N, fun m hm n hn x hx => (hx m n).trans_lt (by linarith [hN m hm, hN n hn])⟩
-  have hlim : ∀ x ∈ s, Tendsto (fun n => F n x) atTop (𝓝 (limUnder atTop fun n => F n x)) :=
-    fun x hx => (hC.cauchySeq hx).tendsto_limUnder
-  have hcont := (hC.tendstoUniformlyOn_of_tendsto hlim).continuousOn
-    (.of_forall fun n => (F n).continuous.continuousOn)
-  obtain ⟨g, hg⟩ := ContinuousMap.exists_restrict_eq hs ⟨_, hcont.domRestrict⟩
-  refine ⟨g, fun x v hv => ?_⟩
-  have hx : x ∈ s := fun n m => by
-    have := abs_sub_abs_le_abs_sub (F n x - v) (F m x - v)
-    have h1 := hv n
-    have h2 := hv m
-    rw [abs_le] at h1 h2 ⊢
-    constructor <;> linarith
-  have h : Tendsto (fun n => F n x) atTop (𝓝 v) :=
+    exact isClosed_iInter fun i => isClosed_iInter fun j => isClosed_le (by fun_prop) (by fun_prop)
+  have hC : UniformCauchySeqOn (fun i (x : s) => F i x) l univ := fun u hu => by
+    obtain ⟨δ, hδ, hu⟩ := Metric.mem_uniformity_dist.1 hu
+    have h := hε.eventually_lt_const (half_pos hδ)
+    filter_upwards [h.prod_mk h] with i hi x _
+    exact hu ((x.2 i.1 i.2).trans_lt (by linarith [hi.1, hi.2]))
+  choose f hf using fun x : s => cauchy_map_iff_exists_tendsto.1 (hC.cauchy_map (mem_univ x))
+  have hcont : Continuous f := continuousOn_univ.1 <|
+    (hC.tendstoUniformlyOn_of_tendsto fun x _ => hf x).continuousOn
+      (.of_forall fun i => by fun_prop)
+  obtain ⟨g, hg⟩ := ContinuousMap.exists_restrict_eq hs ⟨f, hcont⟩
+  refine ⟨g, fun x y hy => ?_⟩
+  have hx : x ∈ s := fun i j => (dist_triangle_left _ _ y).trans (add_le_add (hy i) (hy j))
+  have h : Tendsto (fun i => F i x) l (𝓝 y) :=
     tendsto_iff_dist_tendsto_zero.2 (squeeze_zero (fun _ => dist_nonneg)
-      (fun n => by rw [dist_comm]; exact hv n) hε)
-  exact (DFunLike.congr_fun hg ⟨x, hx⟩).trans (tendsto_nhds_unique (hlim x hx) h)
+      (fun i => (dist_comm _ _).trans_le (hy i)) hε)
+  exact (DFunLike.congr_fun hg ⟨x, hx⟩).trans (tendsto_nhds_unique (hf ⟨x, hx⟩) h)

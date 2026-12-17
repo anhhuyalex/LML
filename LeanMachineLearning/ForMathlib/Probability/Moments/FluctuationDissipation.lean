@@ -57,23 +57,34 @@ theorem abs_deriv_cgf_le_of_abs_le [IsFiniteMeasure μ] [NeZero μ] {B : ℝ}
     |deriv (cgf X μ) t| ≤ B :=
   abs_le.2 (deriv_cgf_mem_Icc_of_ae_mem_Icc hX (hb.mono fun _ hω => abs_le.1 hω) t)
 
+/-- **Fluctuation--dissipation identity for a bounded variable:** the tilted variance integrated
+over an interval is the increment of the tilted mean,
+`∫ t in a..b, Var[X; μ.tilted (t X)] = 𝔼_b X - 𝔼_a X`. -/
+theorem intervalIntegral_variance_tilted_mul_eq_sub [IsFiniteMeasure μ] {B : ℝ}
+    (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, |X ω| ≤ B) (a b : ℝ) :
+    ∫ t in a..b, Var[X; μ.tilted (t * X ·)] =
+      (∫ ω, X ω ∂μ.tilted (b * X ·)) - ∫ ω, X ω ∂μ.tilted (a * X ·) := by
+  have hint : ∀ t : ℝ, t ∈ interior (integrableExpSet X μ) := fun t => by
+    simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
+  have hd1 : ∀ t, AnalyticAt ℝ (deriv (cgf X μ)) t := fun t => (analyticAt_cgf (hint t)).deriv
+  have hd2 : ∀ t, AnalyticAt ℝ (deriv (deriv (cgf X μ))) t := fun t => (hd1 t).deriv
+  have hvar : ∀ t, Var[X; μ.tilted (t * X ·)] = deriv (deriv (cgf X μ)) t := fun t => by
+    rw [variance_tilted_mul (hint t), iteratedDeriv_succ, iteratedDeriv_one]
+  simp_rw [hvar, integral_tilted_mul_self (hint _)]
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt
+    (fun t _ => (hd1 t).differentiableAt.hasDerivAt)
+    ((continuous_iff_continuousAt.2 fun t => (hd2 t).continuousAt).intervalIntegrable _ _)
+
 /-- **Fluctuation--dissipation bound for a variable with values in `[A, B]`:** the tilted variance
 integrated over any interval is at most the length of the range,
 `∫ t in a..b, Var[X; μ.tilted (t X)] ≤ B - A`. -/
 theorem intervalIntegral_variance_tilted_mul_le_sub [IsFiniteMeasure μ] [NeZero μ] {A B : ℝ}
     (hX : AEMeasurable X μ) (hb : ∀ᵐ ω ∂μ, X ω ∈ Set.Icc A B) {a b : ℝ} :
     ∫ t in a..b, Var[X; μ.tilted (t * X ·)] ≤ B - A := by
-  have hset := integrableExpSet_eq_univ_of_ae_abs_le hX
-    (hb.mono fun ω hω => abs_le_max_abs_abs hω.1 hω.2)
-  have hint : ∀ t : ℝ, t ∈ interior (integrableExpSet X μ) := fun t => by simp [hset]
-  have hd1 : ∀ t, AnalyticAt ℝ (deriv (cgf X μ)) t := fun t => (analyticAt_cgf (hint t)).deriv
-  have hd2 : ∀ t, AnalyticAt ℝ (deriv (deriv (cgf X μ))) t := fun t => (hd1 t).deriv
-  have hvar : ∀ t, Var[X; μ.tilted (t * X ·)] = deriv (deriv (cgf X μ)) t := fun t => by
-    rw [variance_tilted_mul (hint t), iteratedDeriv_succ, iteratedDeriv_one]
-  simp_rw [hvar]
-  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt (f := deriv (cgf X μ))
-    (fun t _ => (hd1 t).differentiableAt.hasDerivAt)
-    ((continuous_iff_continuousAt.2 fun t => (hd2 t).continuousAt).intervalIntegrable _ _)]
+  have hb' := hb.mono fun ω hω => abs_le_max_abs_abs hω.1 hω.2
+  have hset := integrableExpSet_eq_univ_of_ae_abs_le hX hb'
+  rw [intervalIntegral_variance_tilted_mul_eq_sub hX hb',
+    integral_tilted_mul_self (by simp [hset]), integral_tilted_mul_self (by simp [hset])]
   exact sub_le_sub (deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb b).2
     (deriv_cgf_mem_Icc_of_ae_mem_Icc hX hb a).1
 

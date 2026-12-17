@@ -88,19 +88,14 @@ theorem sum_exp_cons_split {N : ℕ} (β s : ℝ) (h z : (Fin N → ℤˣ) → �
         ((ρ 0 : ℤ) : ℝ) * z (fun i => ρ i.succ) + s)) =
       Real.exp (β * s) * ∑ σ : Fin N → ℤˣ,
         Real.exp (β * h σ) * (2 * Real.cosh (β * z σ)) := by
-  rw [← (Fin.consEquiv fun _ : Fin (N + 1) => ℤˣ).sum_comp, Fintype.sum_prod_type_right,
+  rw [← ((Equiv.prodComm _ _).trans (Fin.consEquiv fun _ : Fin (N + 1) => ℤˣ)).sum_comp,
     Finset.mul_sum]
-  refine Finset.sum_congr rfl fun σ _ => ?_
-  have e : ∀ x : ℤˣ, (Fin.consEquiv fun _ : Fin (N + 1) => ℤˣ) (x, σ) 0 = x ∧
-      (fun i : Fin N => (Fin.consEquiv fun _ : Fin (N + 1) => ℤˣ) (x, σ) i.succ) = σ :=
-    fun x => ⟨rfl, rfl⟩
-  simp only [e]
-  rw [UnitsInt.univ, Finset.sum_pair (by decide)]
-  simp only [Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, one_mul, neg_mul]
-  rw [Real.cosh_eq, show β * (h σ + z σ + s) = β * s + β * h σ + β * z σ by ring,
-    show β * (h σ + -z σ + s) = β * s + β * h σ + -(β * z σ) by ring]
-  simp only [Real.exp_add]
-  ring
+  refine (Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_).trans
+    ((sum_exp_prod_units (fun σ => β * s + β * h σ) fun σ => β * z σ).trans ?_)
+  · change β * (h x.1 + ((x.2 : ℤ) : ℝ) * z x.1 + s) = _
+    ring
+  · rw [Finset.mul_sum]
+    exact Finset.sum_congr rfl fun σ _ => by rw [Real.exp_add]; ring
 
 /-- **Gram identity of the cavity split:** the coefficient vectors of the `N × N` block and of
 the L-shaped cavity block have inner products adding up to `(ρ ⬝ τ)²`, since

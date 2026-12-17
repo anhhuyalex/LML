@@ -132,9 +132,13 @@ theorem exists_continuousMap_eq_parisiFunctional {Cz Cy : ℝ → ℝ}
               ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
                 Measure.dirac (q p)) → Φ Γ = parisiFunctional Cz Cy r ζ q := by
   have hI : (-1 : ℝ) ≤ 1 := by norm_num
-  obtain ⟨Φ, hΦ'⟩ := exists_continuousMap_integral_log_two_cosh_sub_integral_log_exp.{0, 0, 0}
-    (hCz.domRestrict.comp (continuous_projIcc (h := hI)))
-    (hCy.domRestrict.comp (continuous_projIcc (h := hI))) (Cz 1).toNNReal (Cy 1).toNNReal
+  obtain ⟨Φ₁, h₁⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
+    (hCz.domRestrict.comp (continuous_projIcc (h := hI))) (Cz 1).toNNReal
+    (φ := fun x => 2 * Real.cosh x) (by fun_prop) (fun x => by positivity)
+    Real.two_cosh_le_exp_abs_mul Real.inv_two_cosh_le_exp_abs_mul
+  obtain ⟨Φ₂, h₂⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
+    (hCy.domRestrict.comp (continuous_projIcc (h := hI))) (Cy 1).toNNReal
+    Real.continuous_exp Real.exp_pos exp_le_exp_abs_mul inv_exp_le_exp_abs_mul
   have hΦ := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ) (hqm : Measurable (uncurry q))
       (hq : ∀ s t, q s t ∈ Icc (-1 : ℝ) 1) (hq1 : ∀ s, q s s = 1)
       (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
@@ -144,13 +148,17 @@ theorem exists_continuousMap_eq_parisiFunctional {Cz Cy : ℝ → ℝ}
       (hzm : Measurable (uncurry z)) (hz : IsGaussianProcess z P) (hz0 : ∀ s, ∫ ω, z s ω ∂P = 0)
       (hzc : ∀ s t, ∫ ω, z s ω * z t ω ∂P = Cz (q s t))
       (hym : Measurable (uncurry y)) (hy : IsGaussianProcess y P') (hy0 : ∀ s, ∫ ω, y s ω ∂P' = 0)
-      (hyc : ∀ s t, ∫ ω, y s ω * y t ω ∂P' = Cy (q s t)) =>
-    hΦ' S q hqm A μ G hG Ω P z Ω' P' y hzm hz hz0
+      (hyc : ∀ s t, ∫ ω, y s ω * y t ω ∂P' = Cy (q s t)) (Λ : ProbabilityMeasure (ℕ → ℕ → ℝ))
+      (hΛ : (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+        (fun σ l l' => q (σ l) (σ l'))) => by
+    obtain ⟨hi₁, he₁⟩ := h₁ S q hqm A μ G hG Ω P z hzm hz hz0
       (fun s => by simp_rw [sq, hzc, hq1]; exact Real.le_coe_toNNReal _)
-      (fun s t => by simp [hzc, projIcc_of_mem hI (hq s t)]) hym hy hy0
+      fun s t => by simp [hzc, projIcc_of_mem hI (hq s t)]
+    obtain ⟨hi₂, he₂⟩ := h₂ S q hqm A μ G hG Ω' P' y hym hy hy0
       (fun s => by simp_rw [sq, hyc, hq1]; exact Real.le_coe_toNNReal _)
       fun s t => by simp [hyc, projIcc_of_mem hI (hq s t)]
-  refine ⟨Φ, hΦ, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr Γ hΓ h01 => ?_⟩
+    exact (congrArg₂ (· - ·) (he₁ Λ hΛ) (he₂ Λ hΛ)).trans (integral_sub hi₁ hi₂).symm
+  refine ⟨Φ₁ - Φ₂, hΦ, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr Γ hΓ h01 => ?_⟩
   obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade r hζ0 hζ1 hmono
   have hqm : ∀ m ≤ r, q m ∈ Icc (0 : ℝ) 1 := fun m hm =>
     ⟨hq0.symm.trans_le (hq (Nat.zero_le r) hm (Nat.zero_le m)),

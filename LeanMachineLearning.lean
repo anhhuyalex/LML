@@ -661,6 +661,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.Meas
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.WithDensity
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.CondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.IonescuTulcea.Traj
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableSpace
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.RadonNikodym
 public import LeanMachineLearning.ForMathlib.Probability.Kernel.Sigma
@@ -1038,6 +1039,7 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaRatioHessi
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianReplicaTheta
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedRotationBound
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianTiltedSteinRatio
+public import LeanMachineLearning.SpinGlasses.Gaussian.GibbsSplitting
 public import LeanMachineLearning.SpinGlasses.Gaussian.LogIntegralExpConcentration
 public import LeanMachineLearning.SpinGlasses.Gaussian.LogSumExpConcentration
 public import LeanMachineLearning.SpinGlasses.Gibbs.CavityIdentity
@@ -1053,6 +1055,7 @@ public import LeanMachineLearning.SpinGlasses.Gibbs.StarCavity
 public import LeanMachineLearning.SpinGlasses.MeanField
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarr
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarrApproximation
+public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.OneCoordinateIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.AsymptoticGibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.AsymptoticGibbs.OverlapExchangeability
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.Concentration

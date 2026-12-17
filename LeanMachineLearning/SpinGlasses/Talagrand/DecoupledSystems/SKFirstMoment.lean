@@ -85,17 +85,11 @@ theorem sum_sk_first_moment_term_sq {N : ℕ} (hN : 0 < N) (β : ℝ) (σ : Fin 
   field_simp
   ring
 
+/-- The partition function of `N` independent spins in a constant field `h`. -/
 theorem sum_exp_h_mul_spin {N : ℕ} (h : ℝ) :
-    ∑ σ : Fin N → ℤˣ, Real.exp (h * ∑ i, ((σ i : ℤ) : ℝ)) =
-    (2 * Real.cosh h) ^ N := by
-  have heq : (fun σ : Fin N → ℤˣ => Real.exp (h * ∑ i, ((σ i : ℤ) : ℝ))) =
-      fun σ => Real.exp (∑ i, ((σ i : ℤ) : ℝ) * h) := by
-    ext σ
-    congr 1
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => mul_comm _ _
-  rw [heq, decoupled_partition_function_eq (fun _ => h)]
-  rw [Fintype.card_fin, Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← mul_pow]
+    ∑ σ : Fin N → ℤˣ, Real.exp (h * ∑ i, ((σ i : ℤ) : ℝ)) = (2 * Real.cosh h) ^ N := by
+  simp_rw [mul_comm h, Finset.sum_mul]
+  rw [sum_exp_sum_units_mul_eq_prod fun _ => h, Finset.prod_const, Finset.card_fin]
 
 /-- **Splitting the exponential of the SK energy:** `exp (t H(σ))` is the product of the
 deterministic field factor `exp (t h ∑ σᵢ)` and the exponential of a linear form in the Gaussian

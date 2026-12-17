@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SplitDifference
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedFreshCoordinate
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedSecondOrder
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
@@ -41,16 +42,6 @@ open MeasureTheory ProbabilityTheory
 namespace MeasureTheory
 
 variable {Ω α Ξ : Type*} [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace Ξ]
-
-/-- A kernel average of a jointly measurable observable with an extra parameter is jointly
-measurable in the environment and the parameter. -/
-theorem measurable_integral_kernel_param {β : Type*} [MeasurableSpace β] {κ : Kernel Ω α}
-    [IsSFiniteKernel κ] {f : Ω → β → α → ℝ}
-    (hf : Measurable fun p : (Ω × β) × α => f p.1.1 p.1.2 p.2) :
-    Measurable fun p : Ω × β => ∫ a, f p.1 p.2 a ∂κ p.1 := by
-  have := (hf.stronglyMeasurable.integral_kernel_prod_right'
-    (κ := Kernel.prodMkRight β κ)).measurable
-  simpa only [Kernel.prodMkRight_apply] using this
 
 variable {P : Measure Ω} [IsProbabilityMeasure P] {κ : Kernel Ω α} [IsMarkovKernel κ]
 
@@ -149,8 +140,9 @@ include hF hFb hG in
 /-- The mean `G` of a bounded measurable field is measurable and bounded by the same constant. -/
 theorem measurable_and_abs_le_of_integral_integral_eq : Measurable G ∧ ∀ ξ, |G ξ| ≤ B := by
   have hm : Measurable fun p : Ω × Ξ => ∫ a, F p.1 a p.2 ∂κ p.1 :=
-    measurable_integral_kernel_param (f := fun ω ξ a => F ω a ξ)
-      (hF.comp (by fun_prop : Measurable fun p : (Ω × Ξ) × α => ((p.1.1, p.2), p.1.2)))
+    (StronglyMeasurable.integral_kernel_param (f := fun ω ξ a => F ω a ξ)
+      (hF.comp (by fun_prop : Measurable fun p : (Ω × Ξ) × α =>
+        ((p.1.1, p.2), p.1.2))).stronglyMeasurable).measurable
   refine ⟨?_, fun ξ => ?_⟩
   · rw [show G = fun ξ => ∫ ω, ∫ a, F ω a ξ ∂κ ω ∂P from funext fun ξ => (hG ξ).symm]
     exact hm.stronglyMeasurable.integral_prod_left'.measurable
@@ -178,8 +170,9 @@ theorem integral_integral_kernel_prod_mul_sub_eq_zero {ν' : Measure Ξ} [IsProb
     Integrable.of_bound (hF.comp (measurable_const.prodMk measurable_id |>.prodMk
       measurable_const)).aestronglyMeasurable B (ae_of_all _ fun a => hFb _ _ _)
   have hout : Integrable (fun ω => ∫ a, F ω a ξ ∂κ ω) P :=
-    Integrable.of_bound ((measurable_integral_kernel_param (f := fun ω ξ a => F ω a ξ)
-      (hF.comp (by fun_prop : Measurable fun p : (Ω × Ξ) × α => ((p.1.1, p.2), p.1.2)))).comp
+    Integrable.of_bound ((StronglyMeasurable.integral_kernel_param (f := fun ω ξ a => F ω a ξ)
+      (hF.comp (by fun_prop : Measurable fun p : (Ω × Ξ) × α =>
+        ((p.1.1, p.2), p.1.2))).stronglyMeasurable).comp_measurable
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable B
       (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le (κ ω) fun a => hFb ω a ξ)
   have hinner (ω : Ω) : ∫ a, (F ω a ξ - G ξ) ∂κ ω = ∫ a, F ω a ξ ∂κ ω - G ξ := by
@@ -429,9 +422,10 @@ theorem abs_integral_integral_log_integral_integral_exp_sub_le :
       ∫ z, Real.log (∫ ξ, Real.exp (G z ξ) ∂ν) ∂ρ| ≤ Real.exp (2 * B) / 2 * S := by
   obtain ⟨hGm, -⟩ := measurable_and_abs_le_of_integral_integral_eq_param hF hFb hG
   have hin : Measurable fun p : Ω × (Z × Ξ) => ∫ a, Real.exp (F p.1 a p.2.1 p.2.2) ∂κ p.1 :=
-    measurable_integral_kernel_param (f := fun ω (q : Z × Ξ) a => Real.exp (F ω a q.1 q.2))
+    (StronglyMeasurable.integral_kernel_param
+      (f := fun ω (q : Z × Ξ) a => Real.exp (F ω a q.1 q.2))
       (hF.comp (by fun_prop : Measurable fun p : (Ω × (Z × Ξ)) × α =>
-        (((p.1.1, p.2), p.1.2.1), p.1.2.2))).exp
+        (((p.1.1, p.2), p.1.2.1), p.1.2.2))).exp.stronglyMeasurable).measurable
   refine abs_integral_integral_sub_integral_le (C := B) ?_ (fun ω z => ?_) ?_ fun z =>
     abs_integral_log_integral_integral_exp_sub_le (ν := ν)
       (hF.comp (by fun_prop : Measurable fun p : (Ω × α) × Ξ => (((p.1.1, p.1.2), z), p.2)))

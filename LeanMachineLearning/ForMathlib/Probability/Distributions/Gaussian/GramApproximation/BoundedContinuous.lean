@@ -23,6 +23,8 @@ is not needed if the two processes are jointly measurable.
 
 ## Main declarations
 
+* `ProbabilityTheory.exists_boundedContinuousFunction_gram_approx_comp_measure`: the approximation
+  of `𝔼 log ∫ φ (g s) dG(s)` for one process and any `φ` with exponential bounds.
 * `ProbabilityTheory.exists_boundedContinuousFunction_gram_approx_measure`: Theorem 1.3 for every
   probability measure on the unit sphere.
 * `ProbabilityTheory.exists_boundedContinuousFunction_gram_approx`: Theorem 1.3 for atomic measures.
@@ -60,6 +62,30 @@ theorem posSemidef_of_integral_mul_eq {ι Ω X : Type*} [MeasurableSpace Ω] {P 
     (fun ω => Matrix.posSemidef_vecMulVec_self_star fun l => z (j l) ω)
     fun l l' => (hL l).integrable_mul (hL l')
   simpa only [hD] using h
+
+/-- **The free energy of one Gaussian process, with a bounded continuous function.** The function
+`F` of `exists_continuousOn_gram_approx_measure` can be taken bounded and continuous on the space of
+all arrays in `X^{m × m}` if this space is normal, for example if `X` is metrizable. -/
+theorem exists_boundedContinuousFunction_gram_approx_comp_measure {X : Type*}
+    [TopologicalSpace X] [∀ m : ℕ, NormalSpace (Fin m → Fin m → X)] {C : X → ℝ}
+    (hC : Continuous C) (v : ℝ≥0) {φ : ℝ → ℝ} {A B : ℝ} (hφc : Continuous φ) (hφ : ∀ x, 0 < φ x)
+    (hA : ∀ x, φ x ≤ A * Real.exp |x|) (hB : ∀ x, (φ x)⁻¹ ≤ B * Real.exp |x|) {ε : ℝ}
+    (hε : 0 < ε) :
+    ∃ (m : ℕ) (F : (Fin m → Fin m → X) →ᵇ ℝ),
+      ∀ (S : Type u) [MeasurableSpace S] (G : Measure S) [IsProbabilityMeasure G]
+        (q : S → S → X) (Ω : Type u') [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ),
+        AEMeasurable (uncurry g) (G.prod P) → IsGaussianProcess g P →
+        (∀ s, ∫ ω, g s ω ∂P = 0) → (∀ s, ∫ ω, g s ω ^ 2 ∂P ≤ v) →
+        (∀ s t, ∫ ω, g s ω * g t ω ∂P = C (q s t)) →
+        |∫ ω, Real.log (∫ s, φ (g s ω) ∂G) ∂P -
+          ∫ s : Fin m → S, F (fun l l' => q (s l) (s l')) ∂(Measure.pi fun _ => G)| ≤ ε := by
+  obtain ⟨m, F, hF, ⟨M, hM⟩, happ⟩ :=
+    exists_continuousOn_gram_approx_measure.{u, u'} hC v hφc hφ hA hB hε
+  obtain ⟨F', hF'⟩ := hF.exists_boundedContinuousFunction_eqOn (isClosed_setOf_posSemidef_map hC)
+    fun Q _ => hM Q
+  refine ⟨m, F', fun S _ G _ q Ω _ P g hgm hg h0 hv hc => ?_⟩
+  simpa only [fun s : Fin m → S => hF' (posSemidef_of_integral_mul_eq hg hc s)] using
+    (happ S G q Ω P g hgm hg h0 hv hc).2
 
 /-- **Theorem 1.3 with a bounded continuous function, for a general overlap space.** The function
 `F` of `exists_continuousOn_gram_approx_two_cosh_exp_measure` can be taken bounded and continuous on
