@@ -16,13 +16,13 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
 A statement that holds on average over a random parameter `x` holds for some value of `x`. If one
 function `A` has to stay near its mean and another function `Δ ≥ 0` has to be small, the first
-moment method for `A + r Δ` gives one value of `x` for both. The sequence version treats countably
-many functions at once.
+moment method for `A + r Δ`, with the weight `r = (𝔼 Δ)^{-1/2}`, gives one value of `x` for both.
+The asymptotic version treats countably many functions at once, along any filter.
 
 ## Main declarations
 
-* `MeasureTheory.exists_le_integral_add_mul_and_le`: one function `Δ`.
-* `MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs`: a sequence of probability spaces
+* `MeasureTheory.exists_le_integral_add_sqrt_and_le`: one function `Δ`.
+* `MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs`: a family of probability spaces
   and countably many functions whose absolute means tend to zero.
 
 ## References
@@ -37,100 +37,93 @@ open Filter Topology
 namespace MeasureTheory
 
 /-- **A choice of parameters, one function.**  Let `A` be bounded below by `m`, let `Δ ≥ 0`, and let
-`p` hold almost surely.  For every weight `r > 0` there is a point `x` with `p x` at which `A` is at
-most `𝔼 A + r 𝔼 Δ` and `Δ` is at most `𝔼 Δ + (𝔼 A - m) / r`. -/
-theorem exists_le_integral_add_mul_and_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
+`p` hold almost surely.  Then there is a point `x` with `p x` at which `A` is at most
+`𝔼 A + √(𝔼 Δ)` and `Δ` is at most `𝔼 Δ + (𝔼 A - m) √(𝔼 Δ)`. -/
+theorem exists_le_integral_add_sqrt_and_le {X : Type*} [MeasurableSpace X] {μ : Measure X}
     [IsProbabilityMeasure μ] {A Δ : X → ℝ} (hA : Integrable A μ) (hΔ : Integrable Δ μ)
-    (hΔ0 : ∀ x, 0 ≤ Δ x) {m : ℝ} (hm : ∀ x, m ≤ A x) {r : ℝ} (hr : 0 < r) {p : X → Prop}
-    (hp : ∀ᵐ x ∂μ, p x) :
-    ∃ x, p x ∧ A x ≤ (∫ y, A y ∂μ) + r * ∫ y, Δ y ∂μ ∧
-      Δ x ≤ (∫ y, Δ y ∂μ) + ((∫ y, A y ∂μ) - m) / r := by
-  have hint : Integrable (fun x => A x + r * Δ x) μ := hA.add (hΔ.const_mul r)
-  have hpos := measure_le_integral_pos (μ := μ) hint
-  obtain ⟨x, hx, hpx⟩ := ((frequently_ae_iff.2 hpos.ne').and_eventually hp).exists
-  rw [integral_add hA (hΔ.const_mul r), integral_const_mul] at hx
-  refine ⟨x, hpx, by linarith [mul_nonneg hr.le (hΔ0 x)], ?_⟩
-  rw [← sub_le_iff_le_add', le_div_iff₀ hr]
-  linarith [hm x]
+    (hΔ0 : 0 ≤ᵐ[μ] Δ) {m : ℝ} (hm : ∀ᵐ x ∂μ, m ≤ A x) {p : X → Prop} (hp : ∀ᵐ x ∂μ, p x) :
+    ∃ x, p x ∧ A x ≤ (∫ y, A y ∂μ) + √(∫ y, Δ y ∂μ) ∧
+      Δ x ≤ (∫ y, Δ y ∂μ) + ((∫ y, A y ∂μ) - m) * √(∫ y, Δ y ∂μ) := by
+  rcases (integral_nonneg_of_ae hΔ0).eq_or_lt with h0 | h0
+  · obtain ⟨x, hx, hpx, hx0⟩ := ((frequently_ae_iff.2 (measure_le_integral_pos hA).ne').and_eventually
+      (hp.and ((integral_eq_zero_iff_of_nonneg_ae hΔ0 hΔ).1 h0.symm))).exists
+    exact ⟨x, hpx, by simpa [← h0] using hx, by simpa [← h0] using hx0.le⟩
+  set r := √(∫ y, Δ y ∂μ)
+  have hr : 0 < r := Real.sqrt_pos.2 h0
+  have hrr : r⁻¹ * ∫ y, Δ y ∂μ = r := by
+    rw [inv_mul_eq_iff_eq_mul₀ hr.ne', Real.mul_self_sqrt h0.le]
+  obtain ⟨x, hx, hpx, hx0, hmx⟩ := ((frequently_ae_iff.2 (measure_le_integral_pos
+    (hA.add (hΔ.const_mul r⁻¹))).ne').and_eventually (hp.and (hΔ0.and hm))).exists
+  simp only [Pi.add_apply] at hx
+  rw [integral_add hA (hΔ.const_mul r⁻¹), integral_const_mul, hrr] at hx
+  refine ⟨x, hpx, by linarith [mul_nonneg (inv_pos.2 hr).le hx0], ?_⟩
+  have h1 : r⁻¹ * Δ x ≤ (∫ y, A y ∂μ) - m + r := by linarith
+  rw [inv_mul_le_iff₀ hr, mul_add, Real.mul_self_sqrt h0.le] at h1
+  linarith
 
-/-- **A choice of parameters, countably many functions** (Panchenko, Lemma 3.3).  For every `k` let
-`A k` be a function on a probability space `X k`, bounded below by `m` and with mean at most `M`, and
-let the means of `|D j k|` tend to `0` as `k → ∞`, for every `j`.  Then there are points `x k` at
-which `A k` exceeds its mean by at most `δ k → 0` and at which `D j k (x k) → 0` for every `j`.  The
-points can be chosen in sets `{x | p k x}` of full measure. -/
-theorem exists_forall_tendsto_of_tendsto_integral_abs {X : ℕ → Type*} [∀ k, MeasurableSpace (X k)]
-    {μ : ∀ k, Measure (X k)} [∀ k, IsProbabilityMeasure (μ k)] {A : ∀ k, X k → ℝ}
-    (hA : ∀ k, Integrable (A k) (μ k)) {m M : ℝ} (hm : ∀ k x, m ≤ A k x)
-    (hM : ∀ k, ∫ x, A k x ∂μ k ≤ M) {D : ℕ → ∀ k, X k → ℝ}
-    (hD : ∀ j k, Integrable (D j k) (μ k))
-    (hlim : ∀ j, Tendsto (fun k => ∫ x, |D j k x| ∂μ k) atTop (𝓝 0)) {p : ∀ k, X k → Prop}
-    (hp : ∀ k, ∀ᵐ x ∂μ k, p k x) :
-    ∃ (x : ∀ k, X k) (δ : ℕ → ℝ), Tendsto δ atTop (𝓝 0) ∧
-      (∀ k, p k (x k) ∧ A k (x k) ≤ (∫ y, A k y ∂μ k) + δ k) ∧
-      ∀ j, Tendsto (fun k => D j k (x k)) atTop (𝓝 0) := by
-  -- one function `S k` controls all the functions `D j k`
-  let F : ℕ → ∀ k, X k → ℝ := fun j k x => (1 / 2) ^ j * min 1 |D j k x|
-  have hF0 : ∀ j k x, 0 ≤ F j k x := fun j k x => by positivity
-  have hF1 : ∀ j k x, F j k x ≤ (1 / 2) ^ j := fun j k x =>
-    mul_le_of_le_one_right (by positivity) (min_le_left _ _)
-  have hgeo : Summable fun j : ℕ => (1 / 2 : ℝ) ^ j := summable_geometric_two
-  have hFs : ∀ k x, Summable fun j => F j k x := fun k x =>
-    .of_nonneg_of_le (fun j => hF0 j k x) (fun j => hF1 j k x) hgeo
-  have hFi : ∀ j k, Integrable (F j k) (μ k) := fun j k =>
-    (((integrable_const (1 : ℝ)).inf (hD j k).abs)).const_mul _
-  have hFl : ∀ j k, ∫ x, F j k x ∂μ k ≤ (1 / 2) ^ j := fun j k =>
-    (integral_mono (hFi j k) (integrable_const _) (hF1 j k)).trans_eq (by simp)
-  have hsum : ∀ k, Summable fun j => ∫ x, ‖F j k x‖ ∂μ k := fun k => by
+/-- **A choice of parameters, countably many functions** (Panchenko, Lemma 3.3).  For every `i` let
+`A i` be a function on a probability space `X i`, bounded below by `m` and with mean at most `M`,
+and let the means of `|D j i|` tend to `0` along a filter `l`, for every `j` in a countable set.
+Then there are points `x i` at which `A i` exceeds its mean by at most `δ i → 0` and at which
+`D j i (x i) → 0` for every `j`.  The points can be chosen in sets `{x | p i x}` of full measure. -/
+theorem exists_forall_tendsto_of_tendsto_integral_abs {ι J : Type*} [Countable J] {l : Filter ι}
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {A : ∀ i, X i → ℝ} (hA : ∀ i, Integrable (A i) (μ i))
+    {m M : ℝ} (hm : ∀ i, ∀ᵐ x ∂μ i, m ≤ A i x) (hM : ∀ i, ∫ x, A i x ∂μ i ≤ M)
+    {D : J → ∀ i, X i → ℝ} (hD : ∀ j i, Integrable (D j i) (μ i))
+    (hlim : ∀ j, Tendsto (fun i => ∫ x, |D j i x| ∂μ i) l (𝓝 0)) {p : ∀ i, X i → Prop}
+    (hp : ∀ i, ∀ᵐ x ∂μ i, p i x) :
+    ∃ (x : ∀ i, X i) (δ : ι → ℝ), Tendsto δ l (𝓝 0) ∧
+      (∀ i, p i (x i) ∧ A i (x i) ≤ (∫ y, A i y ∂μ i) + δ i) ∧
+      ∀ j, Tendsto (fun i => D j i (x i)) l (𝓝 0) := by
+  have := Encodable.ofCountable J
+  obtain ⟨w, hw0, c, hw, -⟩ := posSumOfEncodable one_pos J
+  -- one function `∑ j, F j i` controls all the functions `D j i`
+  let F : J → ∀ i, X i → ℝ := fun j i x => w j * min 1 |D j i x|
+  have hF0 : ∀ j i x, 0 ≤ F j i x := fun j i x =>
+    mul_nonneg (hw0 j).le (le_min zero_le_one (abs_nonneg _))
+  have hF1 : ∀ j i x, F j i x ≤ w j := fun j i x =>
+    mul_le_of_le_one_right (hw0 j).le (min_le_left _ _)
+  have hFs : ∀ i x, Summable fun j => F j i x := fun i x =>
+    .of_nonneg_of_le (fun j => hF0 j i x) (fun j => hF1 j i x) hw.summable
+  have hFi : ∀ j i, Integrable (F j i) (μ i) := fun j i =>
+    ((integrable_const (1 : ℝ)).inf (hD j i).abs).const_mul _
+  have hFl : ∀ j i, ∫ x, F j i x ∂μ i ≤ w j := fun j i =>
+    (integral_mono (hFi j i) (integrable_const _) (hF1 j i)).trans_eq (by simp)
+  have hsum : ∀ i, Summable fun j => ∫ x, ‖F j i x‖ ∂μ i := fun i => by
     simp only [Real.norm_eq_abs, abs_of_nonneg (hF0 _ _ _)]
-    exact .of_nonneg_of_le (fun j => integral_nonneg (hF0 j k)) (fun j => hFl j k) hgeo
-  have hS : ∀ k, Integrable (fun x => ∑' j, F j k x) (μ k) := fun k =>
-    (ae_summable_and_integrable_tsum_of_summable_integral_norm (fun j => hFi j k) (hsum k)).2
-  have hSint : ∀ k, ∫ x, ∑' j, F j k x ∂μ k = ∑' j, ∫ x, F j k x ∂μ k := fun k =>
-    (integral_tsum_of_summable_integral_norm (fun j => hFi j k) (hsum k)).symm
-  have hSlim : Tendsto (fun k => ∫ x, ∑' j, F j k x ∂μ k) atTop (𝓝 0) := by
-    simp only [hSint]
-    rw [← tsum_zero (α := ℝ) (β := ℕ)]
-    refine tendsto_tsum_of_dominated_convergence hgeo (fun j => ?_) (.of_forall fun k j => ?_)
-    · refine squeeze_zero (fun k => integral_nonneg (hF0 j k)) (fun k => integral_mono (hFi j k)
-        (hD j k).abs fun x => ?_) (hlim j)
-      exact (mul_le_of_le_one_left (by positivity) (pow_le_one₀ (by norm_num) (by norm_num))).trans
-        (min_le_right _ _)
-    · rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg (hF0 j k))]
-      exact hFl j k
-  set ε : ℕ → ℝ := fun k => ∫ x, ∑' j, F j k x ∂μ k
-  have hε0 : ∀ k, 0 ≤ ε k := fun k => integral_nonneg fun x => tsum_nonneg fun j => hF0 j k x
-  let δ : ℕ → ℝ := fun k => √(ε k + 1 / ((k : ℝ) + 1))
-  have hpos : ∀ k, 0 < ε k + 1 / ((k : ℝ) + 1) := fun k =>
-    add_pos_of_nonneg_of_pos (hε0 k) (by positivity)
-  have hδ0 : ∀ k, 0 < δ k := fun k => Real.sqrt_pos.2 (hpos k)
-  have hδ : Tendsto δ atTop (𝓝 0) := by
-    have := (hSlim.add tendsto_one_div_add_atTop_nhds_zero_nat).sqrt
-    rwa [add_zero, Real.sqrt_zero] at this
-  choose x hpx hx1 hx2 using fun k => exists_le_integral_add_mul_and_le (hA k) (hS k)
-    (fun x => tsum_nonneg fun j => hF0 j k x) (hm k) (inv_pos.2 (hδ0 k)) (hp k)
-  refine ⟨x, δ, hδ, fun k => ⟨hpx k, (hx1 k).trans ?_⟩, fun j => ?_⟩
-  · gcongr
-    rw [inv_mul_le_iff₀ (hδ0 k), ← sq, Real.sq_sqrt (hpos k).le]
-    have : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-    linarith
-  · have hSx : Tendsto (fun k => ∑' j, F j k (x k)) atTop (𝓝 0) := by
-      have hlim' := hSlim.add (hδ.const_mul (M - m))
-      rw [mul_zero, add_zero] at hlim'
-      refine squeeze_zero (fun k => tsum_nonneg fun j => hF0 j k _) (fun k => ?_) hlim'
-      have h := hx2 k
-      rw [div_inv_eq_mul] at h
-      have := mul_le_mul_of_nonneg_right (sub_le_sub_right (hM k) m) (hδ0 k).le
-      exact h.trans (by gcongr)
-    have h1 : Tendsto (fun k => min 1 |D j k (x k)|) atTop (𝓝 0) := by
-      refine squeeze_zero (fun k => by positivity) (fun k => ?_)
-        (by simpa using hSx.const_mul ((2 : ℝ) ^ j))
-      have := (hFs k (x k)).le_tsum j fun i _ => hF0 i k _
-      calc min 1 |D j k (x k)| = 2 ^ j * F j k (x k) := by
-            simp only [F, ← mul_assoc, ← mul_pow]
-            norm_num
-        _ ≤ _ := by gcongr
-    refine (tendsto_zero_iff_abs_tendsto_zero _).2 (h1.congr' ?_)
-    filter_upwards [h1.eventually (gt_mem_nhds one_pos)] with k hk
-    exact min_eq_right ((min_lt_iff.1 hk).resolve_left (lt_irrefl _)).le
+    exact .of_nonneg_of_le (fun j => integral_nonneg (hF0 j i)) (fun j => hFl j i) hw.summable
+  have hS : ∀ i, Integrable (fun x => ∑' j, F j i x) (μ i) := fun i =>
+    (ae_summable_and_integrable_tsum_of_summable_integral_norm (fun j => hFi j i) (hsum i)).2
+  have hε : Tendsto (fun i => ∫ x, ∑' j, F j i x ∂μ i) l (𝓝 0) := by
+    simp only [fun i => (integral_tsum_of_summable_integral_norm (fun j => hFi j i) (hsum i)).symm]
+    rw [← tsum_zero (α := ℝ) (β := J)]
+    refine tendsto_tsum_of_dominated_convergence hw.summable (fun j => ?_) (.of_forall fun i j => ?_)
+    · refine squeeze_zero (fun i => integral_nonneg (hF0 j i)) (fun i => ?_)
+        (by simpa using (hlim j).const_mul (w j))
+      rw [← integral_const_mul]
+      exact integral_mono (hFi j i) ((hD j i).abs.const_mul _) fun x =>
+        mul_le_mul_of_nonneg_left (min_le_right _ _) (hw0 j).le
+    · rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg (hF0 j i))]
+      exact hFl j i
+  have hδ : Tendsto (fun i => √(∫ x, ∑' j, F j i x ∂μ i)) l (𝓝 0) := by simpa using hε.sqrt
+  choose x hpx hx1 hx2 using fun i => exists_le_integral_add_sqrt_and_le (hA i) (hS i)
+    (ae_of_all _ fun x => tsum_nonneg fun j => hF0 j i x) (hm i) (hp i)
+  refine ⟨x, _, hδ, fun i => ⟨hpx i, hx1 i⟩, fun j => ?_⟩
+  have hSx : Tendsto (fun i => ∑' j, F j i (x i)) l (𝓝 0) := by
+    have hlim' := hε.add (hδ.const_mul (M - m))
+    rw [mul_zero, add_zero] at hlim'
+    refine squeeze_zero (fun i => tsum_nonneg fun j => hF0 j i _) (fun i => (hx2 i).trans ?_) hlim'
+    gcongr
+    exact hM i
+  have h1 : Tendsto (fun i => min 1 |D j i (x i)|) l (𝓝 0) := by
+    refine squeeze_zero (fun i => le_min zero_le_one (abs_nonneg _)) (fun i => ?_)
+      (by simpa using hSx.const_mul (w j)⁻¹)
+    rw [← inv_mul_cancel_left₀ (hw0 j).ne' (min 1 _)]
+    exact mul_le_mul_of_nonneg_left ((hFs i (x i)).le_tsum j fun k _ => hF0 k i _)
+      (inv_pos.2 (hw0 j)).le
+  refine (tendsto_zero_iff_abs_tendsto_zero _).2 (h1.congr' ?_)
+  filter_upwards [h1.eventually (gt_mem_nhds one_pos)] with i hi
+  exact min_eq_right ((min_lt_iff.1 hi).resolve_left (lt_irrefl _)).le
 
 end MeasureTheory

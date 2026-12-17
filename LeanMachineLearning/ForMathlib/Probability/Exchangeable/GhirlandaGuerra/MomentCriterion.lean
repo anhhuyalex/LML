@@ -89,7 +89,8 @@ theorem ghirlandaGuerra_of_integral_prod_pow_mul_pow {μ : Measure (ℕ → ℕ 
   have hint : ∀ (m : Option {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ)
       (ρ : Measure (({p : Fin n × Fin n // p.1 ≠ p.2} → ℝ) × ℝ)) [IsFiniteMeasure ρ],
       (∀ᵐ x ∂ρ, ∀ a, |e x a| ≤ K) → Integrable (fun x => ∏ a, e x a ^ m a) ρ := fun m ρ _ hρ =>
-    .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (∏ a, K ^ m a) <| hρ.mono fun x hx => by
+    .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (∏ a, K ^ m a) <|
+      hρ.mono fun x hx => by
       rw [Real.norm_eq_abs, abs_prod]
       exact Finset.prod_le_prod₀ (fun a _ => abs_nonneg _) fun a _ => by
         rw [abs_pow]
@@ -134,18 +135,19 @@ theorem ghirlandaGuerra_of_integral_prod_pow_mul_pow {μ : Measure (ℕ → ℕ 
 
 /-- **Asymptotic Ghirlanda–Guerra identities are exact in the limit.**  Let `μ i → ν` weakly, with
 entries off the diagonal bounded by `K`.  If for every monomial `f` in the entries `R l l'`,
-`l ≠ l' < n`, and every `p ≥ 1` the two sides of the identity for `f` and `x ^ p` differ by a quantity
-that tends to `0`, then `ν` satisfies the Ghirlanda–Guerra identities. -/
+`l ≠ l' < n`, and every `p ≥ 1` the two sides of the identity for `f` and `x ^ p` differ by a
+quantity that tends to `0`, then `ν` satisfies the Ghirlanda–Guerra identities. -/
 theorem ghirlandaGuerra_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     {μ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {ν : ProbabilityMeasure (ℕ → ℕ → ℝ)}
     (hl : Tendsto μ l (𝓝 ν)) {K : ℝ}
-    (hK : ∀ i k k', k ≠ k' → ∀ᵐ R ∂(μ i : Measure (ℕ → ℕ → ℝ)), |R k k'| ≤ K)
+    (hK : ∀ i k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k'| ≤ K)
     (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) (p : ℕ), 0 < p →
-      Tendsto (fun i => (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂(μ i : Measure (ℕ → ℕ → ℝ)) -
-        ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(μ i : Measure (ℕ → ℕ → ℝ))) * (∫ R, R 0 1 ^ p ∂(μ i : Measure (ℕ → ℕ → ℝ))) +
-          ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j k ^ p ∂(μ i : Measure (ℕ → ℕ → ℝ)))) l (𝓝 0)) :
+      Tendsto (fun i => (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂(μ i).toMeasure -
+        ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(μ i).toMeasure) * (∫ R, R 0 1 ^ p ∂(μ i).toMeasure) +
+          ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j k ^ p ∂(μ i).toMeasure))
+              l (𝓝 0)) :
     GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ)) := by
-  have hν : ∀ k k', k ≠ k' → ∀ᵐ R ∂(ν : Measure (ℕ → ℕ → ℝ)), |R k k'| ≤ K := fun k k' hk =>
+  have hν : ∀ k k', k ≠ k' → ∀ᵐ R ∂ν.toMeasure, |R k k'| ≤ K := fun k k' hk =>
     (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (g := fun R : ℕ → ℕ → ℝ => R k k')
       (by fun_prop) (hK · k k' hk)).1
   refine ghirlandaGuerra_of_integral_prod_pow_mul_pow hν fun n j m p => ?_
@@ -154,7 +156,7 @@ theorem ghirlandaGuerra_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
       card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
       Nat.cast_sub (Nat.one_le_of_lt j.2), Nat.cast_one]
     ring
-  have hoff : ∀ i, ∀ᵐ R ∂(μ i : Measure (ℕ → ℕ → ℝ)), |∏ q, offDiag[n, R] q ^ m q| ≤ ∏ q, K ^ m q :=
+  have hoff : ∀ i, ∀ᵐ R ∂(μ i).toMeasure, |∏ q, offDiag[n, R] q ^ m q| ≤ ∏ q, K ^ m q :=
     fun i => by
       filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
         hK i q.1.1 q.1.2 fun hq => q.2 (Fin.ext hq)] with R hR
@@ -162,13 +164,13 @@ theorem ghirlandaGuerra_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
       exact Finset.prod_le_prod₀ (fun q _ => abs_nonneg _) fun q _ => by
         rw [abs_pow]
         exact pow_le_pow_left₀ (abs_nonneg _) (hR q) _
-  have hpow : ∀ i k k', k ≠ k' → ∀ᵐ R ∂(μ i : Measure (ℕ → ℕ → ℝ)), |R k k' ^ p| ≤ K ^ p :=
+  have hpow : ∀ i k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k' ^ p| ≤ K ^ p :=
     fun i k k' hk => (hK i k k' hk).mono fun R hR => by
       rw [abs_pow]
       exact pow_le_pow_left₀ (abs_nonneg _) hR _
   have hmul : ∀ k k' : ℕ, k ≠ k' →
-      Tendsto (fun i => ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂(μ i : Measure (ℕ → ℕ → ℝ))) l
-        (𝓝 (∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂(ν : Measure (ℕ → ℕ → ℝ)))) := fun k k' hk =>
+      Tendsto (fun i => ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂(μ i).toMeasure) l
+        (𝓝 (∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂ν.toMeasure)) := fun k k' hk =>
     (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (K := (∏ q, K ^ m q) * K ^ p)
       (by fun_prop) fun i => by
         filter_upwards [hoff i, hpow i k k' hk] with R h1 h2

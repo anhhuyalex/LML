@@ -9,18 +9,34 @@ formalizes.
 
 \begin{remark}[Status of this chapter]\label{rem:inference-zk:status}
 \zksource{Introduction}
-The notes explain heuristically why minimization and sampling problems are the same object seen at two
-temperatures. This chapter proves the parts of that discussion that are statements about a Boltzmann
-measure on an arbitrary measure space: the formula for the mean energy, its limit at zero temperature, and
-the counting of minimizers. A node has a Lean declaration list and a \texttt{leanok} mark only after the
-declaration compiles. The identity $-\partial_\beta\log Z=\langle E\rangle$ is proved elsewhere in this
-blueprint (Lemma~\ref{lem:sg-tal:bounded-tilt} for a bounded energy, and Theorem~\ref{thm:sg:deriv} for a finite
-space), and Theorem~\ref{thm:inference-zk:zero-temperature-free-energy} restates the zero-temperature limit with
-$-\partial_\beta\log Z$ and with the free entropy $\beta^{-1}\log Z$ on an arbitrary measure space. Also not formalized yet: the rewriting of a Bayesian posterior as a Boltzmann
-measure with $\beta=1$ and $E=-\log\bigl(\mathbb P_{Y\mid X}\,\mathbb P_X\bigr)$. Section~\ref{sec:inference-zk:curie-weiss}
-treats Chapter~1 of the notes, the Curie--Weiss model; almost all of it was proved earlier in the chapter on
-Talagrand's Section~4.1 (Chapter~\ref{chap:sg-talagrand-hopfield}) and the section links to those results instead of
-repeating them.
+This chapter follows the notes from the introduction to Section~4.1. A node has a Lean declaration list and a
+\texttt{leanok} mark only after the declaration compiles. Each part ends with a comparison remark that lists what
+is not formalized, and the misprints and gaps of the notes are collected in Section~\ref{sec:inference-zk:errata}.
+\begin{itemize}
+\item \emph{Introduction} (Section~\ref{sec:inference-zk:boltzmann}). The mean energy of a Boltzmann measure on an
+arbitrary measure space, its limit at zero temperature, and the counting of minimizers. The identity
+$-\partial_\beta\log Z=\langle E\rangle$ is Lemma~\ref{lem:sg-tal:bounded-tilt} for a bounded energy and
+Theorem~\ref{thm:sg:deriv} for a finite space.
+\item \emph{Chapter~1, the Curie--Weiss model} (Section~\ref{sec:inference-zk:curie-weiss}). The free entropy, the
+phase transition and the large deviations (partly by links to
+Chapter~\ref{chap:sg-talagrand-hopfield}), Laplace's method, the G\"artner--Ellis theorem, the variational
+approach, the cavity method, the field-theoretic computation, and most of the exercises and appendices.
+\item \emph{Chapter~2, the random field Ising model.} Self-averaging, the exact steps around the replica
+computation, and the proof by interpolation that the replica symmetric formula is the limit of the free entropy
+(Theorem~\ref{thm:inference-zk:free-entropy-limit}), with the exercises.
+\item \emph{Chapter~3, random matrices.} The Stieltjes transform and its inversion, the exact steps around the
+replica computation, Wigner's semicircle law by the cavity method
+(Theorem~\ref{thm:inference-zk:wigner-semicircle}), and the Marchenko--Pastur law for Wishart matrices
+(Theorem~\ref{thm:inference-zk:mp-convergence}).
+\item \emph{Section~4.1.} The cavity recursion (4.1) for one spin joined to independent spins
+(Theorem~\ref{thm:inference-zk:cavity-recursion-rfim}).
+\end{itemize}
+\emph{Not formalized.} From the introduction: the rewriting of a Bayesian posterior as a Boltzmann measure with
+$\beta=1$ and $E=-\log\bigl(\mathbb P_{Y\mid X}\,\mathbb P_X\bigr)$. From Chapter~1: Exercises~1.4 and~1.6, the
+mean-field dynamics of Exercise~1.5~(b), and the critical slowing down of Appendix~1.B. From Chapters~2 and~3: the
+exchange of the limits $N\to\infty$ and $n\to0$ in the replica computations, whose conclusions are proved by other
+routes, and the limit of the free entropy at fixed magnetization. The notes from Section~4.2 on (trees and belief
+propagation) have no nodes here yet.
 \end{remark}
 
 \section{The Boltzmann measure at zero temperature}\label{sec:inference-zk:boltzmann}

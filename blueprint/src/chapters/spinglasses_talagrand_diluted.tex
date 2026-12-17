@@ -12,19 +12,39 @@ Chapters~1--5.
 
 \begin{remark}[Status of this chapter]\label{rem:sg-tal:diluted-status}
 \talsource{Chapter~6}
-The formalization plan is \texttt{docs/SpinGlasses\_Talagrand\_DilutedSK\_formalization\_plan.md}.
-A node carries a ``leanok'' mark only after its Lean declaration compiles. Done so far: the
-model-free tools of the chapter. These are the transportation-cost distance with the properties
-Chapter~6 uses, including tensorization (Section~\ref{sec:sg-tal:diluted-transport}), the Poisson
-moments (A.64) (Section~\ref{sec:sg-tal:diluted-poisson}), and Lemmas~6.3.2, 6.3.3 and
-Exercise~6.3.5 on averages with prescribed means and bounded tilts
-(Section~\ref{sec:sg-tal:diluted-averages}). The model in per-clause form and the cavity identity
-(Section~\ref{sec:sg-tal:diluted-model}), and the deterministic Lemmas~6.2.4 and~6.2.5 with the
-decomposition (6.31)--(6.33) (Section~\ref{sec:sg-tal:diluted-pure-state}). The rare event (6.25),
-Property~$C$, Proposition~6.2.6 and Theorem~6.2.2 (Section~\ref{sec:sg-tal:diluted-property-c}).
-Next: the corollary (6.7) and Proposition~6.2.7. The functional order parameter: the operator $T$, Theorem~6.3.1 and Lemma~6.3.4
-(Section~\ref{sec:sg-tal:diluted-order-parameter}). Not formalized, by design: Research
-Problems~6.4.2, 6.6.9, 6.7.1 and~6.7.2.
+The main results of Sections~6.1--6.7 are formalized. A node carries a ``leanok'' mark only after its
+Lean declaration compiles, and the differences from the book are in the comparison remarks and in
+Section~\ref{sec:sg-tal:diluted-errata}. In the order of the book:
+\begin{itemize}
+\item \emph{Sections~6.1--6.2, the model and the pure state.} The model with one Poisson number per clause and its
+equivalence with the book's uniform clauses (Exercise~6.2.3), Lemmas~6.2.4 and~6.2.5, Proposition~6.2.6,
+Theorem~6.2.2, the decay of correlations (6.7) and Proposition~6.2.7
+(Sections~\ref{sec:sg-tal:diluted-model}, \ref{sec:sg-tal:diluted-pure-state}
+and~\ref{sec:sg-tal:diluted-property-c}).
+\item \emph{Section~6.3, the functional order parameter.} The operator $T$, Theorem~6.3.1, Lemmas~6.3.2--6.3.4 and
+Exercises~6.3.5 and~6.3.6 (Sections~\ref{sec:sg-tal:diluted-averages}
+and~\ref{sec:sg-tal:diluted-order-parameter}).
+\item \emph{Section~6.4, the replica-symmetric solution.} Theorem~6.4.1
+(Theorem~\ref{thm:sg-tal:replica-symmetric-theorem-641}) and the limit of the free energy, Theorems~6.4.8
+and~6.4.13, with the rate $K/N$ for $N\ge p+1$ (Theorem~\ref{thm:sg-tal:pressure-limit-identified}).
+\item \emph{Section~6.5, the Franz--Leone bound.} Theorem~6.5.1 for the model of this chapter
+(Theorem~\ref{thm:sg-tal:diluted-franz-leone-model}) and with the pressure (6.105) on the right-hand side
+(Theorem~\ref{thm:sg-tal:diluted-franz-leone-printed}).
+\item \emph{Section~6.6, continuous spins.} Theorems~6.6.1, 6.6.3, 6.6.4 and~6.6.8
+(Section~\ref{sec:sg-tal:continuous-spins}).
+\item \emph{Section~6.7, the power of convexity.} Proposition~6.7.5 and Theorems~6.7.8, 6.7.9 and~6.7.13 for
+a centered Gaussian spin law (Section~\ref{sec:sg-tal:convex-hamiltonian},
+Theorems~\ref{thm:sg-tal:convex-spin-independence-law} and~\ref{thm:sg-tal:convex-theorem-679}).
+\end{itemize}
+The model-free tools are the transportation-cost distance (Section~\ref{sec:sg-tal:diluted-transport}) and the
+Poisson moments (A.64) (Section~\ref{sec:sg-tal:diluted-poisson}).
+
+\emph{Still open.} (a) The distributional statement of Exercise~6.5.2; the identity of expectations that the proof
+of Theorem~6.5.1 takes from it is proved. (b) The rate of Theorem~6.4.13 for the sizes $N\le p$, where the system
+has at most one clause. (c) The moment form (6.204) of Theorem~6.7.9 for $p=1$; Theorem~6.7.13 does hold for $p=1$
+(Theorem~\ref{thm:sg-tal:convex-theorem-6713-unary}). Not formalized, by design: Research Problems~6.4.2, 6.6.9,
+6.7.1, 6.7.2 and~6.7.14. The working plan is
+\texttt{docs/SpinGlasses\_Talagrand\_DilutedSK\_formalization\_plan.md}.
 \end{remark}
 
 \section{The transportation-cost distance (Talagrand (A.66))}\label{sec:sg-tal:diluted-transport}
@@ -2338,7 +2358,7 @@ The distributional statement of the exercise (the average of $\varepsilon$ for t
 not formalized and not needed for the theorem.
 \end{remark}
 
-\begin{theorem}[Franz--Leone bound; not formalized]\label{thm:sg-tal:diluted-franz-leone}
+\begin{theorem}[Franz--Leone bound: the statement and the argument of the book]\label{thm:sg-tal:diluted-franz-leone}
   \uses{lem:sg-tal:diluted-poisson-derivative, lem:sg-tal:diluted-cloud-derivative,
     lem:sg-tal:diluted-pow-tangent, lem:sg-tal:diluted-lemma-655}
 \talsource{Section~6.5, Theorem~6.5.1, (6.117)--(6.121)}
@@ -2350,7 +2370,9 @@ $[-1,1]$, $p_N(\gamma)\le p(\gamma,\mu)+K\gamma/N$ with $K$ independent of $N$ a
 \end{theorem}
 
 \begin{proof}
-Not formalized. Plan, following the book. Let $\varphi(t)=N^{-1}\mathrm E\log\sum_\sigma
+The formalized versions are Theorems~\ref{thm:sg-tal:diluted-franz-leone-model}
+and~\ref{thm:sg-tal:diluted-franz-leone-printed}, which state the integrability that the book leaves implicit. This
+node keeps the outline of the book and has no Lean declaration of its own. Let $\varphi(t)=N^{-1}\mathrm E\log\sum_\sigma
 \exp(-H_{N,t}(\sigma))$ for the Hamiltonian (6.122), with per-clause counts of mean $t\lambda$,
 $\lambda=\gamma/\binom{N-1}{p-1}$ (G1), and site counts $r_{i,t}\sim\mathrm{Po}(\gamma(1-t))$.
 
@@ -3966,11 +3988,13 @@ statement of Theorems~6.6.4 and~6.6.8 is not affected. Lean: the chain is Lemma~
 
 \section{The replica-symmetric solution: asymptotically independent magnetizations (Talagrand Section~6.4, Theorem~6.4.1)}\label{sec:sg-tal:replica-symmetric}
 
-This section records the part of Theorem~6.4.1 that is formalized so far: the induction on the
-number of removed sites that turns the cavity estimate (6.97) into the bound (6.65), the comparison
+This section proves Theorem~6.4.1. Its parts are the induction on the number of removed sites that turns the cavity estimate (6.97) into the bound (6.65), the comparison
 of the fixed points $\mu_\gamma$ (Lemma~6.4.7), and the counting facts for the rates $\gamma_-$ and
-$\mathrm Er$. The three model-dependent estimates (Lemma~6.4.3, Propositions~6.4.4 and~6.4.6), which
-together prove (6.97), are stated here as plan nodes and are not formalized yet.
+$\mathrm Er$. Three model-dependent estimates together prove (6.97). Lemma~6.4.3 is formalized for general spins
+(Theorem~\ref{thm:sg-tal:continuous-prop-6-6-5}), Proposition~6.4.4 in the form of
+Theorem~\ref{thm:sg-tal:replica-symmetric-prop-644-model}, and Proposition~6.4.6 is
+Proposition~\ref{prop:sg-tal:replica-symmetric-prop-646}. The printed forms of Lemma~6.4.3 and
+Proposition~6.4.4 are kept below as nodes without a Lean declaration.
 
 \begin{lemma}[Triangle inequality for a general transport cost]\label{lem:sg-tal:replica-symmetric-triangle}
   \lean{MeasureTheory.transportCost_le_add, MeasureTheory.transportCost_sum_edist_triangle}
@@ -6054,7 +6078,7 @@ then $W(\mu_N,T(\mu_N))\to0$ for the transport cost of the $L^1(\eta)$ distance.
 \begin{remark}[Comparison with the book: Lemma 6.7.16 and the instantiation of Theorem 6.7.13]\label{rem:sg-tal:tail-6716}
 \talsource{Section~6.7, Lemma~6.7.16 and Theorem~6.7.13, source lines 15788--15897}
 \uses{thm:sg-tal:tail-6713-model, lem:sg-tal:tail-6716}
-\emph{(1) Hypotheses of the book and what Lean assumes.} The book assumes the setting of Section 6.7: $\theta\le0$ and $A$-Lipschitz, a Gaussian-type $\eta$ on $\mathbb R$, the operator $T$ of Section 6.6, and Theorem 6.7.9. Lean assumes the same, with $\eta$ any probability measure on $\mathbb R$ with all exponential moments (a Gaussian law has them: the corollary \texttt{\dots\_gaussianReal} drops this hypothesis), joint measurability of the marks, and a bound $\gamma_0$ on the mean number of terms through the site. Theorem 6.7.9 enters as the named hypothesis \texttt{h679}; it is not yet proved in Lean (it is the work of another formalization thread), so the model theorem is conditional on it. Lemma 6.7.16 itself needs only the hypotheses of Lemma 6.7.4 and measurability of $\theta$.
+\emph{(1) Hypotheses of the book and what Lean assumes.} The book assumes the setting of Section 6.7: $\theta\le0$ and $A$-Lipschitz, a Gaussian-type $\eta$ on $\mathbb R$, the operator $T$ of Section 6.6, and Theorem 6.7.9. Lean assumes the same, with $\eta$ any probability measure on $\mathbb R$ with all exponential moments (a Gaussian law has them: the corollary \texttt{\dots\_gaussianReal} drops this hypothesis), joint measurability of the marks, and a bound $\gamma_0$ on the mean number of terms through the site. Theorem 6.7.9 enters as the named hypothesis \texttt{h679}, so this general form is conditional on it. For a centered Gaussian $\eta$, the case of the book, Theorem 6.7.9 is proved and the hypothesis is gone (Theorem~\ref{thm:sg-tal:convex-theorem-679}). Lemma 6.7.16 itself needs only the hypotheses of Lemma 6.7.4 and measurability of $\theta$.
 
 \emph{(2) Which hypotheses are needed.} Lemma 6.7.16 is stated and proved for an arbitrary second countable metric space of spins; the bound $\gamma_0$ is needed only to get the tightness uniform in $N$.
 
@@ -6550,7 +6574,7 @@ does not cover the case yet).
  Lean keeps the term $2\mathrm P(\Omega)$ explicit (inside the constant of Proposition 6.6.5), proves (6.160) without any event (the contraction needs none) and (6.159) with the factor $1+k$; the passage
  from the last $k$ spins to the first $k$ by exchangeability (``$V_1,\dots,V_k$ is distributed as $Y_1,\dots,Y_k$'') again needs the invariance of the mark law. Severity: skipped step, sharper in Lean.
  Remark~\ref{rem:sg-tal:continuous-prop-6-6-7}.
-\item \textbf{Section 6.6, Theorems 6.6.4 and 6.6.8 (lines 14884 and 15090--15130).} Lean supplies the continuous-spin version of the cavity recursion and proves the analogue of Proposition 6.4.6 under slot invariance of the mark law. The resulting bound compares the vector of one-site densities to independent densities. The coupling bound retains a finite recursion index and an arbitrary positive slack. The book's forms are Theorems~\ref{thm:sg-tal:continuous-thm-6-6-8-rate} ((6.165) with $K_1(p)=320p^3$, every $p\ge1$) and~\ref{thm:sg-tal:continuous-thm-6-6-4-joint} ((6.152), for $p\ge2$; the case $p=1$, where $Y_{N,k}$ is a product, is not formalized). Remarks~\ref{rem:sg-tal:continuous-thm-6-6-4}, \ref{rem:sg-tal:continuous-prop-646} and~\ref{rem:sg-tal:continuous-thm-6-6-4-joint}.
+\item \textbf{Section 6.6, Theorems 6.6.4 and 6.6.8 (lines 14884 and 15090--15130).} Lean supplies the continuous-spin version of the cavity recursion and proves the analogue of Proposition 6.4.6 under slot invariance of the mark law. The resulting bound compares the vector of one-site densities to independent densities. The coupling bound retains a finite recursion index and an arbitrary positive slack. The book's forms are Theorems~\ref{thm:sg-tal:continuous-thm-6-6-8-rate} ((6.165) with $K_1(p)=320p^3$, every $p\ge1$) and~\ref{thm:sg-tal:continuous-thm-6-6-4-joint} ((6.152), every $p\ge1$; for $p=1$ the density $Y_{N,k}$ is a product). Remarks~\ref{rem:sg-tal:continuous-thm-6-6-4}, \ref{rem:sg-tal:continuous-prop-646} and~\ref{rem:sg-tal:continuous-thm-6-6-4-joint}.
 \item \textbf{Section 6.6, Theorems 6.6.4 and 6.6.8 in the book's form: continuity of the marks (lines 14661, 14887, 15129).} The book takes $\theta$ a bounded Borel function of the spins; (6.151) is only a condition on $\gamma_0$ and $\mathrm ESe^{4S}$.
  The Lean forms at the rate $k^3/N$ (\texttt{exists\_coupling\_siteDensities\_le\_div}, \texttt{exists\_coupling\_dilutedJointDensity\_le\_div}) also assume that every $\theta_t$ is continuous in the spins (on a second countable metrizable spin space),
  because the slot symmetry is stated as an equality of laws of function-valued marks and the canonical model needs a jointly measurable evaluation. The coupling form of the symmetry needs no continuity but is stated only with the recursion index

@@ -128,10 +128,11 @@ variable [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonCla
   {R : Type*} [Fintype R] [DecidableEq R]
   {G : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α} {v : ℝ}
 
-omit [Nonempty α] in
+omit [Fintype α] [Nonempty α] in
 /-- The replica averages for the parameters `update x p t`, after the term with the index `p` has
 been written as an independent Gaussian field. -/
-theorem integral_gibbs_perturbation_update [DecidableEq τ] (hH : ∀ a, Measurable fun ω => H ω a)
+theorem integral_gibbs_perturbation_update [Finite α] [DecidableEq τ]
+    (hH : ∀ a, Measurable fun ω => H ω a)
     (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
     (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)

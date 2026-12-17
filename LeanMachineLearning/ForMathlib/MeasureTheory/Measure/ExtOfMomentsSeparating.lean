@@ -29,8 +29,8 @@ Theorem 6.7.13 (Section 6.7), without the countable family of (6.226).
 * `MeasureTheory.ext_of_integral_prod_eq_of_isTight`.
 * `MeasureTheory.map_prodMk_eq_of_integral_indicator_mul_prod_eq`: the version for the joint law of
   an arbitrary random element and finitely many bounded real variables.
-* `MeasureTheory.Measure.ext_of_integral_prod_pow_eq`: a finite measure on `ℝ^A` carried by a bounded
-  set is determined by its mixed moments.
+* `MeasureTheory.Measure.ext_of_integral_prod_pow_eq`: a finite measure on `ℝ^A` carried by a
+  bounded set is determined by its mixed moments.
 -/
 
 @[expose] public section
@@ -368,7 +368,8 @@ theorem Measure.ext_of_integral_prod_pow_eq {A : Type*} [Fintype A] {M M' : Meas
     integral_congr_ae <| (hcid hm).mono fun x hx => by
       simp only [hx]
       exact (prod_comp x a).trans (prod_subset (subset_univ _) fun b _ hb => by
-        rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun i _ hi => hb (mem_image.2 ⟨i, mem_univ i, hi⟩)),
+        rw [card_eq_zero.2 (filter_eq_empty_iff.2 fun i _ hi =>
+          hb (mem_image.2 ⟨i, mem_univ i, hi⟩)),
           pow_zero])
   have key := map_prodMk_eq_of_integral_indicator_mul_prod_eq (M := M) (M' := M')
     (X := fun _ => ()) (X' := fun _ => ()) measurable_const measurable_const hc hc hcK hcK

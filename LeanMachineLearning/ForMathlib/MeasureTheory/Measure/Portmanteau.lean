@@ -241,8 +241,8 @@ end Support
 section Integral
 
 /-- **Weak convergence and unbounded test functions on a bounded range.**  Let `μ i → ν` weakly and
-let `g` be a continuous function with `|g| ≤ K` almost surely for every `μ i`.  Then `|g| ≤ K` almost
-surely for `ν`, and the integrals of `g` converge, although `g` need not be bounded. -/
+let `g` be a continuous function with `|g| ≤ K` almost surely for every `μ i`.  Then `|g| ≤ K`
+almost surely for `ν`, and the integrals of `g` converge, although `g` need not be bounded. -/
 theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι} [l.NeBot]
     {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν)) {g : X → ℝ}
@@ -256,7 +256,8 @@ theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
     exact (mem_ae_iff_prob_eq_one hcl.measurableSet).2 (le_antisymm prob_le_one h1)
   refine ⟨hν, ?_⟩
   -- the function `g`, cut off at `-K` and `K`
-  let f : BoundedContinuousFunction X ℝ := .ofNormedAddCommGroup (fun x => max (-K) (min K (g x))) (by fun_prop) |K|
+  let f : BoundedContinuousFunction X ℝ :=
+    .ofNormedAddCommGroup (fun x => max (-K) (min K (g x))) (by fun_prop) |K|
     fun x => by
       rw [Real.norm_eq_abs, abs_le]
       exact ⟨le_max_of_le_left (neg_le_neg (le_abs_self K)), max_le (neg_le_abs K)
