@@ -778,8 +778,10 @@ $|by-az|\le bz-ay$. So $F_{x'}-F_x$ is nondecreasing in $|y|$, and so is $A(sy)$
 \end{proof}
 
 \begin{lemma}[Even convex functions]\label{lem:pp:even-convex}
-  \lean{deriv_neg_of_even,
+  \lean{Function.Even.deriv,
+        Function.Even.apply_abs,
         ConvexOn.le_of_abs_le_of_even,
+        ConvexOn.deriv_nonneg_of_even,
         ConvexOn.sq_deriv_le_of_abs_le_of_even,
         ConvexOn.sq_deriv_le_sq_deriv_of_sub_le}
   \leanok
