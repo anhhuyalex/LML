@@ -43,10 +43,10 @@ open Set (Icc projIcc projIcc_of_mem image)
 
 /-- **The Ghirlanda–Guerra identities for monomials suffice.**  If the entries off the diagonal are
 almost surely bounded by `K`, it is enough to know the identities for monomials `f` in the entries
-`R l l'`, `l ≠ l' < n`, and for `ψ(x) = x ^ p`. -/
-theorem ghirlandaGuerra_of_integral_prod_pow_mul_pow {μ : Measure (ℕ → ℕ → ℝ)} [IsFiniteMeasure μ]
-    {K : ℝ} (hK : ∀ l l', l ≠ l' → ∀ᵐ R ∂μ, |R l l'| ≤ K)
-    (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) (p : ℕ),
+`R l l'`, `l ≠ l' < n`, and for `ψ(x) = x ^ p`, `p ≠ 0`. -/
+theorem ghirlandaGuerra_of_integral_prod_pow_mul_pow {μ : Measure (ℕ → ℕ → ℝ)}
+    [IsProbabilityMeasure μ] {K : ℝ} (hK : ∀ l l', l ≠ l' → ∀ᵐ R ∂μ, |R l l'| ≤ K)
+    (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ), ∀ p ≠ 0,
       (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂μ =
         (∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) * (∫ R, R 0 1 ^ p ∂μ) +
           ∑ l ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j l ^ p ∂μ) :
@@ -132,7 +132,13 @@ theorem ghirlandaGuerra_of_integral_prod_pow_mul_pow {μ : Measure (ℕ → ℕ 
           (Measurable.aestronglyMeasurable (by fun_prop)),
         integral_map (Measurable.aemeasurable (by fun_prop))
           (Measurable.aestronglyMeasurable (by fun_prop))]
-      exact h n j (fun q => m (some q)) (m none)
+      rcases eq_or_ne (m none) 0 with h0 | h0
+      · -- the identity for `ψ = 1`
+        simp only [h0, pow_zero, mul_one, integral_const, probReal_univ, smul_eq_mul, sum_const,
+          card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
+          Nat.cast_sub (Nat.one_le_of_lt j.2), Nat.cast_one]
+        ring
+      · exact h n j (fun q => m (some q)) (m none) h0
   have := congrArg (Measure.map fun y : Option {p : Fin n × Fin n // p.1 ≠ p.2} → ℝ =>
     ((fun q => y (some q)), y none)) key
   rw [Measure.map_map hd he, Measure.map_map hd he] at this
@@ -146,17 +152,17 @@ scoped notation "monomials[" T "]" =>
 /-- **The Ghirlanda–Guerra identities for monomials with a dense span suffice** (the condition (G)
 of Panchenko, Section 3.7). If the entries off the diagonal are almost surely in `[-1, 1]`, it is
 enough to know the identities for monomials `f` in the entries `R l l'`, `l ≠ l' < n`, and for the
-functions `x ^ p` with `p` in a set `T`, if the span of these functions is dense in
-`C([-1, 1], ℝ)`. -/
-theorem ghirlandaGuerra_of_dense_span_pow {μ : Measure (ℕ → ℕ → ℝ)} [IsFiniteMeasure μ]
+functions `x ^ p` with `p ≠ 0` in a set `T`, if the span of the functions `x ^ p`, `p ∈ T`, is dense
+in `C([-1, 1], ℝ)`. -/
+theorem ghirlandaGuerra_of_dense_span_pow {μ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure μ]
     (hK : ∀ l l', l ≠ l' → ∀ᵐ R ∂μ, |R l l'| ≤ 1) {T : Set ℕ}
     (hT : Dense (Submodule.span ℝ monomials[T] : Set C(Icc (-1 : ℝ) 1, ℝ)))
-    (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ), ∀ p ∈ T,
+    (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ), ∀ p ∈ T, p ≠ 0 →
       (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂μ =
         (∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) * (∫ R, R 0 1 ^ p ∂μ) +
           ∑ l ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j l ^ p ∂μ) :
     GhirlandaGuerra μ := by
-  refine ghirlandaGuerra_of_integral_prod_pow_mul_pow hK fun n j m p => ?_
+  refine ghirlandaGuerra_of_integral_prod_pow_mul_pow hK fun n j m p _ => ?_
   -- for a fixed `f`, both sides of the identity are continuous linear functions of `ψ`
   have hw : Integrable (fun R => ∏ q, offDiag[n, R] q ^ m q) μ := by
     refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1 ?_
@@ -192,7 +198,12 @@ theorem ghirlandaGuerra_of_dense_span_pow {μ : Measure (ℕ → ℕ → ℝ)} [
     rintro _ ⟨p, hp, rfl⟩
     simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul]
     rw [e _ _ j.2.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p]
-    exact h n j m p hp
+    rcases eq_or_ne p 0 with rfl | hp0
+    · simp only [pow_zero, mul_one, integral_const, probReal_univ, smul_eq_mul, sum_const,
+        card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
+        Nat.cast_sub (Nat.one_le_of_lt j.2), Nat.cast_one]
+      ring
+    · exact h n j m p hp hp0
   have := congrArg (· (Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1))) key
   simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul] at this
   rwa [e _ _ j.2.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p] at this
@@ -260,12 +271,7 @@ theorem ghirlandaGuerra_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
   have hν : ∀ k k', k ≠ k' → ∀ᵐ R ∂ν.toMeasure, |R k k'| ≤ K := fun k k' hk =>
     (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (g := fun R : ℕ → ℕ → ℝ => R k k')
       (by fun_prop) (hK.mono fun i h => h k k' hk)).1
-  refine ghirlandaGuerra_of_integral_prod_pow_mul_pow hν fun n j m p => ?_
-  rcases p.eq_zero_or_pos with rfl | hp
-  · simp only [pow_zero, mul_one, integral_const, probReal_univ, smul_eq_mul, sum_const,
-      card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
-      Nat.cast_sub (Nat.one_le_of_lt j.2), Nat.cast_one]
-    ring
-  · exact integral_prod_pow_mul_pow_eq_of_tendsto hl hK j m p (h n j m p hp)
+  exact ghirlandaGuerra_of_integral_prod_pow_mul_pow hν fun n j m p hp =>
+    integral_prod_pow_mul_pow_eq_of_tendsto hl hK j m p (h n j m p (Nat.pos_of_ne_zero hp))
 
 end ProbabilityTheory

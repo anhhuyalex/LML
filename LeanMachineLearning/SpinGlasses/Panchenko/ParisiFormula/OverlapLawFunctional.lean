@@ -28,6 +28,7 @@ continuous extension to all laws on `[0, 1]`.
 * `SpinGlasses.exists_continuousMap_eq_parisiFunctional`: the functional `Φ`.
 * `SpinGlasses.parisiInfimum`: the infimum of the Parisi functional.
 * `SpinGlasses.parisiInfimum_le`: the lower bound for `Φ`.
+* `SpinGlasses.apply_eq_of_map_apply_zero_one_eq`: the value of the continuous extension.
 * `SpinGlasses.existsUnique_continuousMap_parisiFunctional`: Lemma 3.4.
 
 ## References
@@ -291,6 +292,47 @@ theorem parisiInfimum_le {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
 
 end Extension
 
+/-- **The value of a continuous extension of the Parisi functional** (Panchenko, Lemma 3.4). Let `Φ`
+be a continuous function on the laws of infinite arrays, and let `F` be a continuous function on the
+laws on `[0, 1]`. Suppose that both are equal to the Parisi functional for the discrete order
+parameters. If the law `Γ` satisfies the Ghirlanda–Guerra identities and has the marginal `μ`, then
+`F μ = Φ Γ`. -/
+theorem apply_eq_of_map_apply_zero_one_eq {Cz Cy : ℝ → ℝ}
+    {Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ)}
+    (hΦ : ∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
+      StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 → q r = 1 →
+      ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+        IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
+        ((Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) =
+          Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
+            ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+              Measure.dirac (q p)) → Φ Γ = parisiFunctional Cz Cy r ζ q)
+    {F : C(ProbabilityMeasure (Icc (0 : ℝ) 1), ℝ)}
+    (hF : ∀ {r : ℕ} {ζ q : ℕ → ℝ}, (∀ p < r, 0 < ζ p) → (∀ p < r, ζ p < 1) →
+      StrictMonoOn ζ (Iio r) → MonotoneOn q (Iic r) → q 0 = 0 → q r = 1 →
+      ∀ μ : ProbabilityMeasure (Icc (0 : ℝ) 1), ((μ : Measure (Icc (0 : ℝ) 1)).map (↑)) =
+        Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
+          ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+            Measure.dirac (q p)) → F μ = parisiFunctional Cz Cy r ζ q)
+    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
+    {μ : ProbabilityMeasure (Icc (0 : ℝ) 1)}
+    (hμ : (μ : Measure (Icc (0 : ℝ) 1)).map (↑) =
+      (Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) : F μ = Φ Γ := by
+  obtain ⟨Ψ, hΨ⟩ := exists_homeomorph_isGhirlandaGuerraOverlapLaw 1
+  have hΨ' := fun μ => congrArg ProbabilityMeasure.toMeasure (hΨ μ)
+  have hΨΓ : Ψ μ = ⟨Γ, hΓ⟩ := Subtype.ext (ProbabilityMeasure.toMeasure_injective
+    ((Ψ μ).2.eq_of_map_apply_zero_one_eq hΓ ((hΨ' μ).trans hμ)))
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_parisiFunctional hΦ hΓ
+  have hlim : Tendsto (fun n => Ψ.symm ⟨Γ' n, (h n).1⟩) atTop (𝓝 μ) := by
+    rw [← Ψ.symm_apply_apply μ, hΨΓ]
+    exact (Ψ.symm.continuous.tendsto _).comp (tendsto_subtype_rng.2 hΓ')
+  refine tendsto_nhds_unique ((F.continuous.tendsto μ).comp hlim)
+    (((Φ.continuous.tendsto _).comp hΓ').congr fun n => ?_)
+  obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01, hn⟩ := (h n).2
+  exact hn.trans (hF hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ (((hΨ' _).symm.trans (by
+    rw [Ψ.apply_symm_apply]; rfl)).trans h01)).symm
+
 /-- **Lemma 3.4 (Panchenko): the Parisi functional of a general order parameter.**  The Parisi
 functional, which is defined for laws on `[0, 1]` with finite support that contains `0` and `1`, has
 exactly one continuous extension to the space of all laws on `[0, 1]` with the weak topology. So the
@@ -312,14 +354,6 @@ theorem existsUnique_continuousMap_parisiFunctional {Cz Cy : ℝ → ℝ}
   refine ⟨⟨fun μ => Φ (Ψ μ), by fun_prop⟩, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr μ hμ =>
     hΦ hζ0 hζ1 hmono hq hq0 hqr _ (Ψ μ).2 ((hΨ' μ).trans hμ), fun F' hF' => ?_⟩
   ext μ
-  obtain ⟨Γ, hΓ, h⟩ := exists_tendsto_parisiFunctional hΦ (Ψ μ).2
-  have hlim : Tendsto (fun n => Ψ.symm ⟨Γ n, (h n).1⟩) atTop (𝓝 μ) := by
-    rw [← Ψ.symm_apply_apply μ]
-    exact (Ψ.symm.continuous.tendsto _).comp (tendsto_subtype_rng.2 hΓ)
-  refine tendsto_nhds_unique ((F'.continuous.tendsto μ).comp hlim)
-    (((Φ.continuous.tendsto _).comp hΓ).congr fun n => ?_)
-  obtain ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, h01, hn⟩ := (h n).2
-  exact hn.trans (hF' hζ0 hζ1 hmono hq.monotoneOn hq0 hqr _ (((hΨ' _).symm.trans (by
-    rw [Ψ.apply_symm_apply]; rfl)).trans h01)).symm
+  exact apply_eq_of_map_apply_zero_one_eq hΦ hF' (Ψ μ).2 (hΨ' μ).symm
 
 end SpinGlasses

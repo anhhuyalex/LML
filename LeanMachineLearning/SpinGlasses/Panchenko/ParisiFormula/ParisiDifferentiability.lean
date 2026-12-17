@@ -42,7 +42,8 @@ average, and this average is Lipschitz in the covariance.
   Theorem 3.7 for a general direction `b`.
 * `SpinGlasses.tendsto_mul_sub_integral_overlap_deriv_parisiInfimum`: the derivatives of the free
   energies converge.
-* `SpinGlasses.hasDerivAt_parisiInfimum_update`: Theorem 3.7 for one parameter `β_p`.
+* `SpinGlasses.differentiable_parisiInfimum_update_sq`,
+  `SpinGlasses.hasDerivAt_parisiInfimum_update`: Theorem 3.7 for one parameter `β_p`.
 
 ## References
 
@@ -247,17 +248,6 @@ theorem concaveOn_parisiInfimum_sub {ψ₀ ψ₁ θ₀ θ₁ : ℝ → ℝ} (h0 
     hψ₁ hθ₁ hψ hθ T).2 hx hy ha hb hab)
   simp only [smul_eq_mul]
   gcongr <;> exact (hglb _).1 ⟨r, ζ, q, hζ0, hζ1, hmono, hq, hq0, hqr, rfl⟩
-
-/-- The covariance of a mixed `p`-spin model is a positive semidefinite matrix. -/
-theorem posSemidef_natCast_mul_tsum_overlap {u : ℕ → ℝ} (h0 : ∀ p, 0 ≤ u p) (h : Summable u)
-    (N : ℕ) : (Matrix.of fun σ τ : Fin N → ℤˣ =>
-      (N : ℝ) * ∑' p, u p * overlap[N, σ, τ] ^ p).PosSemidef := by
-  convert ((Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
-    (c := (N : ℝ)⁻¹) (by positivity)).map_tsum_mul_pow h0 (fun p => p) fun σ τ =>
-      summable_mul_pow_of_mem_Icc h.abs (overlap_mem_Icc σ τ) _).smul
-        (N.cast_nonneg (α := ℝ)) using 1
-  ext σ τ
-  simp
 
 section Coefficients
 
@@ -476,6 +466,37 @@ theorem deriv_parisiInfimum_coeff_eq {t : ℝ} {Ω : ℕ → Type*}
 
 end Coefficients
 
+section OneCoefficient
+
+/-- One coefficient of the model as a parameter `t²`: the path `a p + t² b p` of the coefficients
+has `a = update c p 0` and `b = single p 1`. -/
+private theorem update_sq_coefficients {c : ℕ → ℝ} (hc0 : ∀ p, 0 ≤ c p) (hc00 : c 0 = 0)
+    (hc : Summable fun p : ℕ => p * c p) {p : ℕ} (hp : p ≠ 0) :
+    (∀ q, 0 ≤ Function.update c p 0 q) ∧ (∀ q, 0 ≤ (Pi.single p 1 : ℕ → ℝ) q) ∧
+    Function.update c p 0 0 = 0 ∧ (Pi.single p 1 : ℕ → ℝ) 0 = 0 ∧
+    (Summable fun q : ℕ => q * Function.update c p 0 q) ∧
+    (Summable fun q : ℕ => q * (Pi.single p 1 : ℕ → ℝ) q) ∧
+    ∀ (t : ℝ) q, Function.update c p (t ^ 2) q =
+      Function.update c p 0 q + t ^ 2 * (Pi.single p 1 : ℕ → ℝ) q := by
+  refine ⟨fun q => ?_, Pi.single_nonneg.2 zero_le_one, by rw [Function.update_of_ne hp.symm, hc00],
+    Pi.single_eq_of_ne hp.symm _, ?_, summable_of_ne_finset_zero (s := {p}) fun q hq => by
+      rw [Pi.single_eq_of_ne (Finset.notMem_singleton.1 hq), mul_zero], fun t q => ?_⟩
+  · rcases eq_or_ne q p with rfl | hq
+    · simp
+    · simpa [hq] using hc0 q
+  · simp only [Function.apply_update (fun (q : ℕ) y => (q : ℝ) * y) c p]
+    exact hc.update p _
+  · rcases eq_or_ne q p with rfl | hq
+    · simp
+    · simp [hq]
+
+/-- The Parisi formula is differentiable in the square root of one coefficient. -/
+theorem differentiable_parisiInfimum_update_sq {c : ℕ → ℝ} (hc0 : ∀ p, 0 ≤ c p) (hc00 : c 0 = 0)
+    (hc : Summable fun p : ℕ => p * c p) {p : ℕ} (hp : p ≠ 0) :
+    Differentiable ℝ fun t : ℝ => parisiInfimum[Function.update c p (t ^ 2)] := by
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := update_sq_coefficients hc0 hc00 hc hp
+  exact differentiable_parisiInfimum_coeff h1 h2 h3 h4 h5 h6 h7
+
 /-- **Theorem 3.7 of Panchenko.**  Let the Hamiltonians `H N` be centered and Gaussian with the
 covariance `N ∑ₚ β_p² R^p`, and let `m` be a limit of the laws of the overlap `R₁₂` along some
 filter. Then, for every `p ≥ 1`, the Parisi formula is differentiable in the parameter `β_p`, and
@@ -494,33 +515,17 @@ theorem hasDerivAt_parisiInfimum_update {β : ℕ → ℝ} (hβ0 : β 0 = 0)
         x ^ (q - 1)) fun x => x * (∑' q : ℕ, q * Function.update β p t q ^ 2 * x ^ (q - 1)) -
           ∑' q, Function.update β p t q ^ 2 * x ^ q)
       (β p * (1 - ∫ x, x ^ p ∂m)) (β p) := by
-  have ha0 : ∀ q, 0 ≤ Function.update β p 0 q ^ 2 := fun q => sq_nonneg _
-  have hb0 : ∀ q, 0 ≤ (Pi.single p 1 : ℕ → ℝ) q := fun q => by
-    rw [Pi.single_apply]
-    positivity
-  have ha : Summable fun q : ℕ => (q : ℝ) * Function.update β p 0 q ^ 2 :=
-    .of_nonneg_of_le (fun q => mul_nonneg q.cast_nonneg (ha0 q)) (fun q => by
-      rcases eq_or_ne q p with rfl | hq
-      · rw [Function.update_self, sq, mul_zero, mul_zero]
-        positivity
-      · rw [Function.update_of_ne hq]) hβ
-  have hb : Summable fun q : ℕ => (q : ℝ) * (Pi.single p 1 : ℕ → ℝ) q :=
-    summable_of_ne_finset_zero (s := {p}) fun q hq => by
-      rw [Pi.single_eq_of_ne (Finset.notMem_singleton.1 hq), mul_zero]
-  have hc : ∀ (t : ℝ) q, Function.update β p t q ^ 2 =
-      Function.update β p 0 q ^ 2 + t ^ 2 * (Pi.single p 1 : ℕ → ℝ) q := fun t q => by
-    rcases eq_or_ne q p with rfl | hq
-    · simp
-    · simp [hq]
   have hsum : ∀ x : ℝ, ∑' q, (Pi.single p 1 : ℕ → ℝ) q * x ^ q = x ^ p := fun x => by
     rw [tsum_eq_single p fun q hq => by rw [Pi.single_eq_of_ne hq, zero_mul], Pi.single_eq_same,
       one_mul]
-  have h00 : Function.update β p 0 0 ^ 2 = 0 := by
-    rw [Function.update_of_ne hp.symm, hβ0, sq, mul_zero]
-  have h00' : (Pi.single p 1 : ℕ → ℝ) 0 = 0 := Pi.single_eq_of_ne hp.symm _
-  have h1 := (differentiable_parisiInfimum_coeff ha0 hb0 h00 h00' ha hb hc (β p)).hasDerivAt
-  rwa [deriv_parisiInfimum_coeff_eq ha0 hb0 h00 h00' ha hb hc hH hH0
+  obtain ⟨h1, h2, h3, h4, h5, h6, h7⟩ := update_sq_coefficients (c := fun q => β q ^ 2)
+    (fun q => sq_nonneg _) (by simp [hβ0]) hβ hp
+  have h := (differentiable_parisiInfimum_coeff h1 h2 h3 h4 h5 h6 h7 (β p)).hasDerivAt
+  rw [deriv_parisiInfimum_coeff_eq h1 h2 h3 h4 h5 h6 h7 hH hH0
     (by simpa only [Function.update_eq_self] using hHc) hl hm, tsum_pi_single,
-    integral_congr_ae (ae_of_all _ hsum)] at h1
+    integral_congr_ae (ae_of_all _ hsum)] at h
+  simpa only [← Function.apply_update (fun (_ : ℕ) y => y ^ 2) β p] using h
+
+end OneCoefficient
 
 end SpinGlasses

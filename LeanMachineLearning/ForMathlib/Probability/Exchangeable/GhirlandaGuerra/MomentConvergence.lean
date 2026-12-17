@@ -43,7 +43,7 @@ theorem IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq {μ ν : Measure (ℕ 
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : IsGhirlandaGuerraOverlapLaw 1 μ)
     (hν : IsGhirlandaGuerraOverlapLaw 1 ν) {T : Set ℕ}
     (hT : Dense (Submodule.span ℝ monomials[T] : Set C(Icc (-1 : ℝ) 1, ℝ)))
-    (h : ∀ p ∈ T, ∫ R, R 0 1 ^ p ∂μ = ∫ R, R 0 1 ^ p ∂ν) : μ = ν := by
+    (h : ∀ p ∈ T, p ≠ 0 → ∫ R, R 0 1 ^ p ∂μ = ∫ R, R 0 1 ^ p ∂ν) : μ = ν := by
   have hY : Measurable fun R : ℕ → ℕ → ℝ => projIcc (-1 : ℝ) 1 (by norm_num) (R 0 1) :=
     continuous_projIcc.measurable.comp (by fun_prop)
   have hYe : ∀ {ρ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure ρ],
@@ -67,13 +67,16 @@ theorem IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq {μ ν : Measure (ℕ 
   rw [e hμ, e hν]
   refine congrArg _ (Measure.ext_of_integral_eq_of_dense_span hT ?_)
   rintro _ ⟨p, hp, rfl⟩
-  rw [hint hμ, hint hν, h p hp]
+  rw [hint hμ, hint hν]
+  rcases eq_or_ne p 0 with rfl | hp0
+  · simp
+  · exact h p hp hp0
 
 /-- **Convergence of overlap arrays from asymptotic identities** (Panchenko, Corollary 3.3). Let
 `Λ i` be laws of exchangeable positive semidefinite arrays with the diagonal `1`. Let `T` be a set
 of exponents such that the functions `x ^ p`, `p ∈ T`, have a dense span in `C([-1, 1], ℝ)`.
-Suppose that for every `p ∈ T` the moments of order `p` of the entries converge, and that the
-Ghirlanda–Guerra identities for monomials and `x ^ p` hold asymptotically. Then `Λ i` converges
+Suppose that for every `p ∈ T`, `p ≠ 0`, the moments of order `p` of the entries converge, and that
+the Ghirlanda–Guerra identities for monomials and `x ^ p` hold asymptotically. Then `Λ i` converges
 weakly, and the limit satisfies the identities. -/
 theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} [l.NeBot]
     {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
@@ -81,14 +84,14 @@ theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} 
     (he : ∀ᶠ i in l, ∀ e : ℕ → ℕ, Function.Injective e →
       (Λ i).toMeasure.map (fun R k k' => R (e k) (e k')) = (Λ i).toMeasure) {T : Set ℕ}
     (hT : Dense (Submodule.span ℝ monomials[T] : Set C(Icc (-1 : ℝ) 1, ℝ))) {M : ℕ → ℝ}
-    (hM : ∀ p ∈ T, Tendsto (fun i => ∫ R, R 0 1 ^ p ∂(Λ i).toMeasure) l (𝓝 (M p)))
-    (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ), ∀ p ∈ T,
+    (hM : ∀ p ∈ T, p ≠ 0 → Tendsto (fun i => ∫ R, R 0 1 ^ p ∂(Λ i).toMeasure) l (𝓝 (M p)))
+    (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ), ∀ p ∈ T, p ≠ 0 →
       Tendsto (fun i => (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂(Λ i).toMeasure -
         ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(Λ i).toMeasure) * (∫ R, R 0 1 ^ p ∂(Λ i).toMeasure) +
           ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j k ^ p ∂(Λ i).toMeasure))
               l (𝓝 0)) :
     ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw 1 Γ ∧ Tendsto Λ l (𝓝 Γ) ∧
-      ∀ p ∈ T, ∫ R, R 0 1 ^ p ∂Γ.toMeasure = M p := by
+      ∀ p ∈ T, p ≠ 0 → ∫ R, R 0 1 ^ p ∂Γ.toMeasure = M p := by
   have hK := Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1})
     fun _ => isCompact_singleton
   have hbd : ∀ {R : ℕ → ℕ → ℝ}, ((Matrix.of R).PosSemidef ∧ ∀ k, R k k = 1) →
@@ -97,7 +100,7 @@ theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} 
   -- every limit along an ultrafilter is a law with the identities and the given moments
   have key : ∀ U : Ultrafilter ι, ↑U ≤ l → ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
       IsGhirlandaGuerraOverlapLaw 1 Γ ∧ Tendsto Λ U (𝓝 Γ) ∧
-        ∀ p ∈ T, ∫ R, R 0 1 ^ p ∂Γ.toMeasure = M p := fun U hU => by
+        ∀ p ∈ T, p ≠ 0 → ∫ R, R 0 1 ^ p ∂Γ.toMeasure = M p := fun U hU => by
     obtain ⟨Γ, ⟨hΓK, hΓe⟩, hlim⟩ := (isCompact_setOf_exchangeable_arrays hK).ultrafilter_le_nhds'
       (U.map Λ) (hU (by
         filter_upwards [hΛ, he] with i h1 h2
@@ -106,20 +109,20 @@ theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} 
     have hb : ∀ᶠ i in (U : Filter ι), ∀ k k', k ≠ k' → ∀ᵐ R ∂(Λ i).toMeasure, |R k k'| ≤ 1 :=
       (hΛ.filter_mono hU).mono fun i hi k k' _ => hi.mono fun R hR => hbd hR k k'
     refine ⟨Γ, ⟨ghirlandaGuerra_of_dense_span_pow
-      (fun k k' _ => hΓK.mono fun R hR => hbd hR k k') hT fun n j m p hp =>
-        integral_prod_pow_mul_pow_eq_of_tendsto hlim' hb j m p ((h n j m p hp).mono_left hU),
+      (fun k k' _ => hΓK.mono fun R hR => hbd hR k k') hT fun n j m p hp hp0 =>
+        integral_prod_pow_mul_pow_eq_of_tendsto hlim' hb j m p ((h n j m p hp hp0).mono_left hU),
         fun e _ => congrArg ProbabilityMeasure.toMeasure
           (hΓe e e.injective), hΓK.mono fun _ hR => hR.1, hΓK.mono fun _ hR => hR.2⟩, hlim',
-      fun p hp => tendsto_nhds_unique (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim'
+      fun p hp hp0 => tendsto_nhds_unique (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim'
         (g := fun R : ℕ → ℕ → ℝ => R 0 1 ^ p) (K := 1) (by fun_prop) ?_).2
-          ((hM p hp).mono_left hU)⟩
+          ((hM p hp hp0).mono_left hU)⟩
     exact hb.mono fun i hi => (hi 0 1 zero_ne_one).mono fun R hR => by
       rw [abs_pow]
       exact pow_le_one₀ (abs_nonneg _) hR
   obtain ⟨Γ, hΓ, -, hΓM⟩ := key (Ultrafilter.of l) (Ultrafilter.of_le l)
   refine ⟨Γ, hΓ, (tendsto_iff_ultrafilter _ _ _).2 fun U hU => ?_, hΓM⟩
   obtain ⟨Γ', hΓ', hlim, hΓM'⟩ := key U hU
-  rwa [ProbabilityMeasure.toMeasure_injective (hΓ.eq_of_integral_pow_eq hΓ' hT fun p hp =>
-    (hΓM p hp).trans (hΓM' p hp).symm)]
+  rwa [ProbabilityMeasure.toMeasure_injective (hΓ.eq_of_integral_pow_eq hΓ' hT fun p hp hp0 =>
+    (hΓM p hp hp0).trans (hΓM' p hp hp0).symm)]
 
 end ProbabilityTheory

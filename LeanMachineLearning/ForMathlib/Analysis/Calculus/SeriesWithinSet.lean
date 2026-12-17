@@ -90,6 +90,12 @@ theorem summable_mul_pow_of_mem_Icc (ha : Summable fun p => |a p|) {x : ℝ}
     rw [Real.norm_eq_abs, abs_mul, abs_pow]
     exact mul_le_of_le_one_right (abs_nonneg _) (pow_le_one₀ (abs_nonneg _) (abs_le.2 hx))
 
+/-- The sum of a power series after a change of one coefficient. -/
+theorem tsum_update_mul_pow {x : ℝ} (h : Summable fun q => a q * x ^ q) (p : ℕ)
+    (s : ℝ) : ∑' q, Function.update a p s q * x ^ q = (s - a p) * x ^ p + ∑' q, a q * x ^ q := by
+  rw [funext (Function.apply_update (fun q y => y * x ^ q) a p s), (h.hasSum.update p _).tsum_eq,
+    sub_mul]
+
 /-- **The derivative of a power series on the closed interval `[-1, 1]`,** including the end points,
 if `∑ p, p |a p|` is finite. -/
 theorem hasDerivWithinAt_tsum_mul_pow (ha : Summable fun p : ℕ => (p : ℝ) * |a p|) {x : ℝ}

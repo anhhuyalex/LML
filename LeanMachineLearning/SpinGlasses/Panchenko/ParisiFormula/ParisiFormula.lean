@@ -149,8 +149,9 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
         ω σ) :=
       measurable_from_prod_countable_right fun σ => by simp only [uncurry]; fun_prop
     have h := hΦ (Fin N → ℤˣ) (fun σ τ => overlap[N, σ, τ]) (measurable_of_finite _)
-      overlap_mem_Icc (hR1 hN0) _ _ G (measurable_count_tilted _ fun σ => Measurable.add (by fun_prop)
-        ((measurable_tsum_dotProduct _).comp measurable_snd)) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
+      overlap_mem_Icc (hR1 hN0) _ _ G (measurable_count_tilted _ fun σ =>
+        Measurable.add (by fun_prop) ((measurable_tsum_dotProduct _).comp measurable_snd))
+      (EuclideanSpace ℝ (Fin N → ℤˣ)) _
       (fun σ ω => ω σ) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
       (fun σ ω => ω σ) hm (hasGaussianLaw_ofLp_multivariateGaussian _).isGaussianProcess
       (integral_eval_multivariateGaussian _) (integral_mul_eval_multivariateGaussian (hpsd' N)) hm
@@ -224,6 +225,66 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum {ξ ξ' : ℝ → ℝ
     simp only [Fintype.card_fin] at h
     linarith [h (hHc N hN0)]
 
+/-- The covariance of a mixed `p`-spin model is a positive semidefinite matrix. -/
+theorem posSemidef_natCast_mul_tsum_overlap {u : ℕ → ℝ} (h0 : ∀ p, 0 ≤ u p) (h : Summable u)
+    (N : ℕ) : (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      (N : ℝ) * ∑' p, u p * overlap[N, σ, τ] ^ p).PosSemidef := by
+  convert ((Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
+    (c := (N : ℝ)⁻¹) (by positivity)).map_tsum_mul_pow h0 (fun p => p) fun σ τ =>
+      summable_mul_pow_of_mem_Icc h.abs (overlap_mem_Icc σ τ) _).smul
+        (N.cast_nonneg (α := ℝ)) using 1
+  ext σ τ
+  simp
+
+/-- The covariances of the cavity method are positive semidefinite matrices: the covariance
+`(N + 1) ξ(N R / (N + 1))` of the Hamiltonian `H'_N`, and the covariances `ξ'(R)` and
+`R ξ'(R) - ξ(R)` of the processes in the Aizenman–Sims–Starr representation, where
+`ξ(x) = ∑ₚ a p x^p`. -/
+theorem posSemidef_cavity_covariances {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p) (ha0 : a 0 = 0)
+    (hs : Summable fun p : ℕ => p * a p) (N : ℕ) :
+    (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      ((N : ℝ) + 1) * ∑' p, a p * (N * overlap[N, σ, τ] / (N + 1)) ^ p).PosSemidef ∧
+    (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      ∑' p : ℕ, (p : ℝ) * a p * overlap[N, σ, τ] ^ (p - 1)).PosSemidef ∧
+    (Matrix.of fun σ τ : Fin N → ℤˣ =>
+      overlap[N, σ, τ] * (∑' p : ℕ, (p : ℝ) * a p * overlap[N, σ, τ] ^ (p - 1)) -
+        ∑' p, a p * overlap[N, σ, τ] ^ p).PosSemidef := by
+  have hsa := (summable_of_summable_natCast_mul ha hs).abs
+  have hpsd := Matrix.posSemidef_of_const_mul_dotProduct
+    (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (c := (N : ℝ)⁻¹) (by positivity)
+  refine ⟨?_, ?_, ?_⟩
+  · have hN : (0 : ℝ) < N + 1 := by positivity
+    have h1 : ∀ p, |((N : ℝ) + 1) * (N / (N + 1)) ^ p * a p| ≤ (N + 1) * |a p| := fun p => by
+      rw [abs_mul, abs_mul, abs_of_pos hN, abs_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hN.le (pow_le_one₀ (by positivity)
+        ((div_le_one hN).2 (by linarith)))) (abs_nonneg _)
+    convert hpsd.map_tsum_mul_pow (a := fun p => ((N : ℝ) + 1) * (N / (N + 1)) ^ p * a p)
+      (fun p => mul_nonneg (by positivity) (ha p)) id (fun σ τ => summable_mul_pow_of_mem_Icc
+        (.of_nonneg_of_le (fun _ => abs_nonneg _) h1 (hsa.mul_left _))
+          (overlap_mem_Icc σ τ) id) using 1
+    ext σ τ
+    simp only [Matrix.of_apply, Matrix.map_apply, id, ← tsum_mul_left]
+    exact tsum_congr fun p => by rw [mul_div_right_comm, mul_pow]; ring
+  · exact hpsd.map_tsum_mul_pow (fun p => mul_nonneg p.cast_nonneg (ha p)) (fun p => p - 1)
+      fun σ τ => summable_mul_pow_of_mem_Icc hs.abs (overlap_mem_Icc σ τ) _
+  · have h1 : Summable fun p : ℕ => p * a p - a p := hs.sub hsa.of_abs
+    convert hpsd.map_tsum_mul_pow (a := fun p : ℕ => p * a p - a p) (fun p => ?_) id
+      (fun σ τ => summable_mul_pow_of_mem_Icc h1.abs (overlap_mem_Icc σ τ) id) using 1
+    · ext σ τ
+      simp only [Matrix.of_apply, Matrix.map_apply, id, sub_mul]
+      rw [← tsum_mul_left]
+      refine (congrArg₂ _ (tsum_congr fun p => ?_) rfl).trans ((summable_mul_pow_of_mem_Icc hs.abs
+        (overlap_mem_Icc σ τ) id).tsum_sub (summable_mul_pow_of_mem_Icc hsa (overlap_mem_Icc σ τ)
+          id)).symm
+      rcases p with _ | p
+      · simp
+      · simp only [Nat.add_sub_cancel, id, pow_succ]
+        ring
+    · rcases p with _ | p
+      · simp [ha0]
+      · push_cast
+        nlinarith [ha (p + 1), mul_nonneg p.cast_nonneg (ha (p + 1))]
+
 /-- **The Parisi formula** (Panchenko, Theorem 3.1).  Let `ξ(x) = ∑ₚ a p x^p` with `a p ≥ 0`,
 `a 0 = 0` and `∑ₚ p a p < ∞`. For any centered Gaussian Hamiltonians `H N` on `{-1, 1}^N` with the
 covariance `N ξ(R)`,
@@ -243,47 +304,14 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum {a : ℕ → 
       (𝓝 (parisiInfimum (fun x => ∑' p : ℕ, p * a p * x ^ (p - 1))
         fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p)) := by
   have hs' : Summable fun p : ℕ => (p : ℝ) * |a p| := by simpa only [abs_of_nonneg (ha _)] using hs
-  have hsa := (summable_of_summable_natCast_mul_abs hs').abs
-  have hpsd := fun N : ℕ => Matrix.posSemidef_of_const_mul_dotProduct
-    (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (c := (N : ℝ)⁻¹) (by positivity)
+  have hpsd := posSemidef_cavity_covariances ha ha0 hs
   refine tendsto_inv_mul_integral_log_sum_exp_parisiInfimum (ξ := fun x => ∑' p, a p * x ^ p)
     (fun x hx => hasDerivWithinAt_tsum_mul_pow hs' hx) (continuousOn_tsum_mul_pow hs.abs _)
     (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hs hx hy) ?_
     (tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity))
-    (fun N => ?_) (fun N => ?_) (fun N => ?_) hH hH0 hHc
-  · refine (tsum_congr fun p => ?_).trans tsum_zero
-    rcases p with _ | p <;> simp [ha0]
-  · have hN : (0 : ℝ) < N + 1 := by positivity
-    have h1 : ∀ p, |((N : ℝ) + 1) * (N / (N + 1)) ^ p * a p| ≤ (N + 1) * |a p| := fun p => by
-      rw [abs_mul, abs_mul, abs_of_pos hN, abs_of_nonneg (by positivity)]
-      exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_right hN.le (pow_le_one₀ (by positivity)
-        ((div_le_one hN).2 (by linarith)))) (abs_nonneg _)
-    convert (hpsd N).map_tsum_mul_pow (a := fun p => ((N : ℝ) + 1) * (N / (N + 1)) ^ p * a p)
-      (fun p => mul_nonneg (by positivity) (ha p)) id (fun σ τ => summable_mul_pow_of_mem_Icc
-        (.of_nonneg_of_le (fun _ => abs_nonneg _) h1 (hsa.mul_left _))
-          (overlap_mem_Icc σ τ) id) using 1
-    ext σ τ
-    simp only [Matrix.of_apply, Matrix.map_apply, id, ← tsum_mul_left]
-    exact tsum_congr fun p => by rw [mul_div_right_comm, mul_pow]; ring
-  · exact (hpsd N).map_tsum_mul_pow (fun p => mul_nonneg p.cast_nonneg (ha p)) (fun p => p - 1)
-      fun σ τ => summable_mul_pow_of_mem_Icc hs.abs (overlap_mem_Icc σ τ) _
-  · have h1 : Summable fun p : ℕ => p * a p - a p := hs.sub hsa.of_abs
-    convert (hpsd N).map_tsum_mul_pow (a := fun p : ℕ => p * a p - a p) (fun p => ?_) id
-      (fun σ τ => summable_mul_pow_of_mem_Icc h1.abs (overlap_mem_Icc σ τ) id) using 1
-    · ext σ τ
-      simp only [Matrix.of_apply, Matrix.map_apply, id, sub_mul]
-      rw [← tsum_mul_left]
-      refine (congrArg₂ _ (tsum_congr fun p => ?_) rfl).trans ((summable_mul_pow_of_mem_Icc hs.abs
-        (overlap_mem_Icc σ τ) id).tsum_sub (summable_mul_pow_of_mem_Icc hsa (overlap_mem_Icc σ τ)
-          id)).symm
-      rcases p with _ | p
-      · simp
-      · simp only [Nat.add_sub_cancel, id, pow_succ]
-        ring
-    · rcases p with _ | p
-      · simp [ha0]
-      · push_cast
-        nlinarith [ha (p + 1), mul_nonneg p.cast_nonneg (ha (p + 1))]
+    (fun N => (hpsd N).1) (fun N => (hpsd N).2.1) (fun N => (hpsd N).2.2) hH hH0 hHc
+  refine (tsum_congr fun p => ?_).trans tsum_zero
+  rcases p with _ | p <;> simp [ha0]
 
 /-- **The Parisi formula for the mixed `p`-spin model** (Panchenko, Theorem 3.1). The Hamiltonian is
 `H_N(σ) = ∑ₚ β_p N^{-(p - 1)/2} ∑ g_{i₁…i_p} σ_{i₁} ⋯ σ_{i_p}` with independent standard Gaussian

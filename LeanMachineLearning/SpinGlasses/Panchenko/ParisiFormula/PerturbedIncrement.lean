@@ -25,6 +25,7 @@ averages with one Gibbs measure. This is the limit of the estimate for one step 
 
 * `SpinGlasses.eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le`: Theorem 3.6 of the
   book.
+* `SpinGlasses.tendsto_integral_log_sum_exp_increment_sub`: the same without a perturbation.
 
 ## Notation
 
@@ -36,7 +37,7 @@ In the namespace `SpinGlasses.IsingPerturbation`:
 
 ## References
 
-* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 3.5.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Sections 3.5 and 3.7.
 -/
 
 @[expose] public section
@@ -236,5 +237,53 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
     rw [c₁, hHc _ N.succ_pos, overlap_snoc]
     push_cast
     rfl
+
+/-- **The Aizenman–Sims–Starr representation of a mixed model without a perturbation** (Panchenko,
+Eq. (3.109)). This is `eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le` with the
+weight `0` of the perturbation. -/
+theorem tendsto_integral_log_sum_exp_increment_sub {ξ ξ' : ℝ → ℝ}
+    (hξ : ∀ x ∈ Icc (-1 : ℝ) 1, HasDerivWithinAt ξ (ξ' x) (Icc (-1) 1) x)
+    (hξ' : ContinuousOn ξ' (Icc (-1) 1)) {Ω Ω' Ωz Ωw : ℕ → Type*}
+    [∀ N, MeasurableSpace (Ω N)] [∀ N, MeasurableSpace (Ω' N)] [∀ N, MeasurableSpace (Ωz N)]
+    [∀ N, MeasurableSpace (Ωw N)] {P : ∀ N, Measure (Ω N)} {P' : ∀ N, Measure (Ω' N)}
+    {Pz : ∀ N, Measure (Ωz N)} {Pw : ∀ N, Measure (Ωw N)} {H : ∀ N, (Fin N → ℤˣ) → Ω N → ℝ}
+    {H' : ∀ N, (Fin N → ℤˣ) → Ω' N → ℝ} {z : ∀ N, (Fin N → ℤˣ) → Ωz N → ℝ}
+    {w : ∀ N, (Fin N → ℤˣ) → Ωw N → ℝ} (hH : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N σ ω) (P N))
+    (hH' : ∀ N, HasGaussianLaw (fun ω σ => H' N σ ω) (P' N))
+    (hz : ∀ N, HasGaussianLaw (fun ω σ => z N σ ω) (Pz N))
+    (hw : ∀ N, HasGaussianLaw (fun ω σ => w N σ ω) (Pw N))
+    (hH0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N σ ω ∂P N = 0)
+    (hH'0 : ∀ N σ, ∫ ω, H' N σ ω ∂P' N = 0) (hz0 : ∀ N σ, ∫ ω, z N σ ω ∂Pz N = 0)
+    (hw0 : ∀ N σ, ∫ ω, w N σ ω ∂Pw N = 0)
+    (hHc : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N σ ω * H N τ ω ∂P N = N * ξ overlap[N, σ, τ])
+    (hH'c : ∀ N σ τ, ∫ ω, H' N σ ω * H' N τ ω ∂P' N =
+      (N + 1) * ξ (N * overlap[N, σ, τ] / (N + 1)))
+    (hzc : ∀ N σ τ, ∫ ω, z N σ ω * z N τ ω ∂Pz N = ξ' overlap[N, σ, τ])
+    (hwc : ∀ N σ τ, ∫ ω, w N σ ω * w N τ ω ∂Pw N =
+      overlap[N, σ, τ] * ξ' overlap[N, σ, τ] - ξ overlap[N, σ, τ]) :
+    Tendsto (fun N => ∫ ω, Real.log (∑ σ, Real.exp (H (N + 1) σ ω)) ∂P (N + 1) -
+        ∫ ω, Real.log (∑ σ, Real.exp (H N σ ω)) ∂P N -
+        ∫ ω', ((∫ ω, Real.log (∫ σ, 2 * Real.cosh (z N σ ω)
+            ∂(Measure.count.tilted fun σ => H' N σ ω')) ∂Pz N) -
+          ∫ ω, Real.log (∫ σ, Real.exp (w N σ ω)
+            ∂(Measure.count.tilted fun σ => H' N σ ω')) ∂Pw N) ∂P' N) atTop (𝓝 0) := by
+  refine Metric.tendsto_nhds.2 fun ε hε => ?_
+  filter_upwards [eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le hξ hξ'
+    (s := fun _ => 0) (fun _ => le_rfl) (by simp) hH hH' hz hw hH0 hH'0 hz0 hw0 hHc hH'c hzc hwc
+    (half_pos hε), eventually_gt_atTop 0] with N hN hN0
+  have := (hH N hN0).isProbabilityMeasure
+  have := (hH _ N.succ_pos).isProbabilityMeasure
+  have := (hH' N).isProbabilityMeasure
+  have h := hN (fun _ => 1) fun _ => by norm_num
+  simp only [zero_mul, zero_smul, zero_dotProduct, tsum_zero, add_zero] at h
+  rw [integral_fun_fst fun ω => Real.log (∑ σ, Real.exp (H (N + 1) σ ω)),
+    integral_fun_fst fun ω => Real.log (∑ σ, Real.exp (H N σ ω)),
+    integral_fun_fst fun ω' => (∫ ω, Real.log (∫ σ, 2 * Real.cosh (z N σ ω)
+        ∂(Measure.count.tilted fun σ => H' N σ ω')) ∂Pz N) -
+      ∫ ω, Real.log (∫ σ, Real.exp (w N σ ω) ∂(Measure.count.tilted fun σ => H' N σ ω')) ∂Pw N]
+    at h
+  simp only [probReal_univ, one_smul] at h
+  rw [Real.dist_eq, sub_zero]
+  exact h.trans_lt (half_lt_self hε)
 
 end SpinGlasses
