@@ -35,6 +35,28 @@ theorem integral_pow_four_gaussianReal_zero_one : ∫ y : ℝ, y ^ 4 ∂gaussian
   norm_num at this
   exact this
 
+/-- A standard Gaussian variable has a third absolute moment, which is at most `2`. -/
+theorem integrable_abs_pow_three_gaussianReal_and_le :
+    Integrable (fun x => |x| ^ 3) (gaussianReal 0 1) ∧ ∫ x, |x| ^ 3 ∂gaussianReal 0 1 ≤ 2 := by
+  have i2 : Integrable (fun x : ℝ => x ^ 2) (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal' 2 (by simp)).integrable_sq
+  have i4 : Integrable (fun x : ℝ => x ^ 4) (gaussianReal 0 1) := by
+    refine ((memLp_id_gaussianReal' (μ := 0) (v := 1) 4 (by simp)).integrable_norm_pow
+      (by norm_num)).congr (ae_of_all _ fun x => ?_)
+    simp [← abs_pow, abs_of_nonneg (by positivity : 0 ≤ x ^ 4)]
+  have hle : ∀ x : ℝ, |x| ^ 3 ≤ (x ^ 2 + x ^ 4) / 2 := fun x => by
+    have e2 := sq_abs x
+    have e4 : |x| ^ 4 = x ^ 4 := by rw [← abs_pow, abs_of_nonneg (by positivity)]
+    nlinarith [mul_nonneg (sq_nonneg |x|) (sq_nonneg (|x| - 1))]
+  have i3 : Integrable (fun x : ℝ => |x| ^ 3) (gaussianReal 0 1) :=
+    ((i2.add i4).div_const 2).mono' (by fun_prop) (ae_of_all _ fun x => by
+      simpa using hle x)
+  refine ⟨i3, (integral_mono i3 ((i2.add i4).div_const 2) hle).trans_eq ?_⟩
+  simp only [Pi.add_apply]
+  rw [integral_div, integral_add i2 i4, integral_pow_four_gaussianReal_zero_one,
+    integral_sq_gaussianReal_zero_one]
+  norm_num
+
 /-- The second moment of an affine function of a Gaussian: for `z ∼ N(m, v)`,
 `E (b + c z)² = (b + c m)² + c² v`. -/
 theorem integral_add_mul_sq_gaussianReal (b c m : ℝ) (v : ℝ≥0) :

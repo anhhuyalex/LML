@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.Taylor
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 
@@ -24,6 +25,9 @@ Unlike `ContDiffOn` Taylor theorems such as Mathlib's `taylor_isLittleO`, this r
 second-order differentiability only at the single point `x₀` and works in arbitrary normed spaces
 on any convex set `s`. The one-dimensional forms below keep that weaker hypothesis; only the `C²`
 form `isLittleO_sub_taylor_two_of_contDiffOn` is derived from `taylor_isLittleO`.
+
+The last section has global bounds for functions on `ℝ`, with the sharp constants `1 / 2` and
+`1 / 6`, if the last derivative is Lipschitz at the base point.
 -/
 
 @[expose] public section
@@ -159,3 +163,66 @@ theorem isLittleO_sub_taylor_two_of_contDiffOn {f : ℝ → ℝ} {s : Set ℝ} {
   ring
 
 end RealDomain
+
+section LipschitzDerivative
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- If the derivative of `f` is at most `C |t - x₀| ^ n` in norm, then the increment of `f` is at
+most `C |x - x₀| ^ (n + 1) / (n + 1)`. -/
+theorem norm_sub_le_of_norm_deriv_le_mul_abs_pow {f f' : ℝ → E} {x₀ C : ℝ} {n : ℕ}
+    (hf : ∀ t, HasDerivAt f (f' t) t) (hC : ∀ t, ‖f' t‖ ≤ C * |t - x₀| ^ n) (x : ℝ) :
+    ‖f x - f x₀‖ ≤ C / (n + 1) * |x - x₀| ^ (n + 1) := by
+  have key : ∀ (g g' : ℝ → E), (∀ t, HasDerivAt g (g' t) t) → (∀ t, ‖g' t‖ ≤ C * |t| ^ n) →
+      ∀ y, 0 ≤ y → ‖g y - g 0‖ ≤ C / (n + 1) * y ^ (n + 1) := fun g g' hg hg' y hy => by
+    refine image_norm_le_of_norm_deriv_right_le_deriv_boundary (a := 0) (b := y)
+      (f := fun t => g t - g 0) (f' := g') (B := fun t => C / (n + 1) * t ^ (n + 1))
+      (B' := fun t => C * t ^ n) (fun t _ => ((hg t).sub_const _).continuousAt.continuousWithinAt)
+      (fun t _ => ((hg t).sub_const _).hasDerivWithinAt) (by simp) (fun t => ?_)
+      (fun t ht => by simpa only [abs_of_nonneg ht.1] using hg' t) ⟨hy, le_rfl⟩
+    refine ((hasDerivAt_pow (n + 1) t).const_mul (C / (n + 1))).congr_deriv ?_
+    push_cast
+    field_simp
+  rcases le_total x₀ x with h | h
+  · have := key (fun t => f (x₀ + t)) (fun t => f' (x₀ + t))
+      (fun t => (hf (x₀ + t)).comp_const_add x₀ t) (fun t => by simpa using hC (x₀ + t))
+      (x - x₀) (sub_nonneg.2 h)
+    simpa [abs_of_nonneg (sub_nonneg.2 h)] using this
+  · have := key (fun t => f (x₀ - t)) (fun t => -f' (x₀ - t))
+      (fun t => (hf (x₀ - t)).comp_const_sub x₀ t) (fun t => by simpa using hC (x₀ - t))
+      (x₀ - x) (sub_nonneg.2 h)
+    simpa [abs_sub_comm x x₀, abs_of_nonneg (sub_nonneg.2 h)] using this
+
+/-- **First-order Taylor bound** if `f'` is Lipschitz at the base point. -/
+theorem norm_sub_sub_smul_le_of_norm_deriv_sub_le {f f' : ℝ → E} {x₀ L : ℝ}
+    (hf : ∀ t, HasDerivAt f (f' t) t) (hL : ∀ t, ‖f' t - f' x₀‖ ≤ L * |t - x₀|) (x : ℝ) :
+    ‖f x - f x₀ - (x - x₀) • f' x₀‖ ≤ L / 2 * |x - x₀| ^ 2 := by
+  have := norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 1)
+    (f := fun t => f t - (t - x₀) • f' x₀) (f' := fun t => f' t - f' x₀) (x₀ := x₀) (C := L)
+    (fun t => ((hf t).sub (((hasDerivAt_id t).sub_const x₀).smul_const (f' x₀))).congr_deriv
+      (by simp)) (fun t => by simpa using hL t) x
+  convert this using 2
+  · simp only [sub_self, zero_smul, sub_zero]; abel
+  · norm_num
+
+/-- **Second-order Taylor bound** if `f''` is Lipschitz at the base point. -/
+theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le {f f' f'' : ℝ → E} {x₀ L : ℝ}
+    (hf : ∀ t, HasDerivAt f (f' t) t) (hf' : ∀ t, HasDerivAt f' (f'' t) t)
+    (hL : ∀ t, ‖f'' t - f'' x₀‖ ≤ L * |t - x₀|) (x : ℝ) :
+    ‖f x - f x₀ - (x - x₀) • f' x₀ - ((x - x₀) ^ 2 / 2) • f'' x₀‖ ≤ L / 6 * |x - x₀| ^ 3 := by
+  have := norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 2)
+    (f := fun t => f t - (t - x₀) • f' x₀ - ((t - x₀) ^ 2 / 2) • f'' x₀)
+    (f' := fun t => f' t - f' x₀ - (t - x₀) • f'' x₀) (x₀ := x₀) (C := L / 2)
+    (fun t => by
+      refine ((hf t).sub (((hasDerivAt_id t).sub_const x₀).smul_const (f' x₀))).sub
+        ((((hasDerivAt_id t).sub_const x₀).pow 2 |>.div_const 2).smul_const (f'' x₀))
+          |>.congr_deriv ?_
+      simp)
+    (fun t => norm_sub_sub_smul_le_of_norm_deriv_sub_le hf' hL t) x
+  convert this using 2
+  · simp only [sub_self, zero_smul, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
+      zero_pow, zero_div]
+    abel
+  · push_cast; ring
+
+end LipschitzDerivative
