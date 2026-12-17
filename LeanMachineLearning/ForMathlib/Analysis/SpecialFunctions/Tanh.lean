@@ -251,6 +251,61 @@ theorem convexOn_log_cosh : ConvexOn ℝ univ fun x => Real.log (Real.cosh x) :=
     funext fun x => (hasDerivAt_log_cosh x).deriv]
   exact monotone_tanh
 
+/-- `|x| ≤ log (2 cosh x)`. -/
+theorem abs_le_log_two_mul_cosh (x : ℝ) : |x| ≤ Real.log (2 * Real.cosh x) := by
+  have h2 : 0 < 2 * Real.cosh x := mul_pos two_pos (Real.cosh_pos x)
+  rw [Real.le_log_iff_exp_le h2, Real.cosh_eq]
+  have h3 := Real.exp_pos x
+  have h4 := Real.exp_pos (-x)
+  rcases abs_cases x with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> linarith
+
+/-- The partition function of a link, `cosh J + p sinh J` with `|p| ≤ 1`, has a logarithm
+bounded by `|J|`. -/
+theorem abs_log_cosh_add_mul_sinh_le {p : ℝ} (hp : |p| ≤ 1) (J : ℝ) :
+    |log (cosh J + p * sinh J)| ≤ |J| := by
+  have hp' := abs_le.1 hp
+  have h : cosh J + p * sinh J = (1 + p) / 2 * Real.exp J + (1 - p) / 2 * Real.exp (-J) := by
+    rw [cosh_eq, sinh_eq]
+    ring
+  have h1 : Real.exp (-|J|) ≤ Real.exp J := exp_le_exp.2 (neg_abs_le J)
+  have h2 : Real.exp (-|J|) ≤ Real.exp (-J) := exp_le_exp.2 (neg_le_neg (le_abs_self J))
+  have h3 : Real.exp J ≤ Real.exp |J| := exp_le_exp.2 (le_abs_self J)
+  have h4 : Real.exp (-J) ≤ Real.exp |J| := exp_le_exp.2 (neg_le_abs J)
+  have ha : 0 ≤ (1 + p) / 2 := by linarith
+  have hb : 0 ≤ (1 - p) / 2 := by linarith
+  have hlow : Real.exp (-|J|) ≤ cosh J + p * sinh J := by
+    rw [h]
+    nlinarith [mul_le_mul_of_nonneg_left h1 ha, mul_le_mul_of_nonneg_left h2 hb]
+  have hup : cosh J + p * sinh J ≤ Real.exp |J| := by
+    rw [h]
+    nlinarith [mul_le_mul_of_nonneg_left h3 ha, mul_le_mul_of_nonneg_left h4 hb]
+  have hpos := (exp_pos _).trans_le hlow
+  exact abs_le.2 ⟨(le_log_iff_exp_le hpos).2 hlow, (log_le_iff_le_exp hpos).2 hup⟩
+
+/-- `cosh J + p sinh J = cosh J (1 + p tanh J)`. -/
+theorem cosh_add_mul_sinh (J p : ℝ) : cosh J + p * sinh J = cosh J * (1 + p * tanh J) := by
+  have := (cosh_pos J).ne'
+  rw [tanh_eq_sinh_div_cosh]
+  field_simp
+
+/-- **The zero-temperature limit of `log cosh`**: `log (cosh (β x(β))) / β → |a|` as `β → ∞`
+when `x(β) → a`. -/
+theorem tendsto_log_cosh_mul_div_atTop {x : ℝ → ℝ} {a : ℝ}
+    (hx : Filter.Tendsto x Filter.atTop (nhds a)) :
+    Filter.Tendsto (fun β => Real.log (Real.cosh (β * x β)) / β) Filter.atTop (nhds |a|) := by
+  have hlow : Filter.Tendsto (fun β => |x β| - Real.log 2 / β) Filter.atTop (nhds |a|) := by
+    simpa using hx.abs.sub (Filter.Tendsto.const_div_atTop Filter.tendsto_id (Real.log 2))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hx.abs ?_ ?_
+  all_goals
+    filter_upwards [Filter.eventually_gt_atTop (0 : ℝ)] with β hβ
+    have habs : |β * x β| = β * |x β| := by rw [abs_mul, abs_of_pos hβ]
+  · have h := abs_le_log_two_mul_cosh (β * x β)
+    rw [log_two_mul_cosh, habs] at h
+    rw [le_div_iff₀ hβ, sub_mul, div_mul_cancel₀ _ hβ.ne']
+    linarith
+  · rw [div_le_iff₀ hβ, mul_comm |x β|, ← habs]
+    exact log_cosh_le_abs _
+
 /-- **`log cosh` is `1`-Lipschitz:** `|log cosh x - log cosh y| ≤ |x - y|`, from the tangent lines
 and `|tanh| ≤ 1`. -/
 theorem abs_log_cosh_sub_log_cosh_le (x y : ℝ) :

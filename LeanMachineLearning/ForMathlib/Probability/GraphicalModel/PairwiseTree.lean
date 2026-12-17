@@ -199,13 +199,12 @@ theorem IsAcyclic.iterate_normalized_bpProduct_eq (hG : G.IsAcyclic)
 
 /-- On a finite alphabet with positive finite weights and the counting measure, the messages of
 a forest are positive and finite. -/
-theorem IsAcyclic.lintegral_message_ne_zero_ne_top [∀ i, Finite (X i)]
+theorem IsAcyclic.message_ne_zero_ne_top [∀ i, Finite (X i)]
     [∀ i, MeasurableSingletonClass (X i)] [∀ i, Nonempty (X i)] (hG : G.IsAcyclic)
     (hψ : ∀ i s, ψ i s ≠ 0 ∧ ψ i s ≠ ∞) (hΨ' : ∀ i j s t, Ψ i j s t ≠ 0 ∧ Ψ i j s t ≠ ∞)
     {m : ∀ i _ : V, X i → ℝ≥0∞}
     (hm : ∀ i j, m i j = bpProduct ψ Ψ (fun _ => Measure.count) m i ((G.neighborFinset i).erase j))
-    (i j : V) :
-    ∫⁻ s, m i j s ∂Measure.count ≠ 0 ∧ ∫⁻ s, m i j s ∂Measure.count ≠ ∞ := by
+    (i j : V) (s : X i) : m i j s ≠ 0 ∧ m i j s ≠ ∞ := by
   have hsum : ∀ (i : V) (f : X i → ℝ≥0∞), (∀ s, f s ≠ 0 ∧ f s ≠ ∞) →
       ∫⁻ s, f s ∂Measure.count ≠ 0 ∧ ∫⁻ s, f s ∂Measure.count ≠ ∞ := fun i f hf => by
     have := Fintype.ofFinite (X i)
@@ -229,7 +228,6 @@ theorem IsAcyclic.lintegral_message_ne_zero_ne_top [∀ i, Finite (X i)]
           ENNReal.mul_ne_top (hΨ' i k s t).2 (ih k i t).2⟩
       exact ⟨mul_ne_zero (hψ i s).1 (prod_ne_zero_iff.2 fun k _ => (hk k).1),
         ENNReal.mul_ne_top (hψ i s).2 (ENNReal.prod_ne_top fun k _ => (hk k).2)⟩
-  refine hsum i _ fun s => ?_
   rw [← hG.iterate_messagePassing_eq_of_isFixedPt (F := F)
     (fun _ _ _ _ h => bpProduct_congr h) (funext₂ fun i j => (hm i j).symm)
     (le_refl (G.branch i j).card) fun _ _ _ => 1]

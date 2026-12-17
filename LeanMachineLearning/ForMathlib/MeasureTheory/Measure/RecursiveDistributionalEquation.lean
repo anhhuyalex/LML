@@ -1,0 +1,183 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostContraction
+public import Mathlib.Probability.ProductMeasure
+
+/-!
+# Recursive distributional equations which contract on average
+
+A recursive distributional equation asks for a law `μ` which is preserved when a random map `F ω`
+is applied to independent copies of a variable of law `μ`:
+`μ = law (F ω (u₀, u₁, ...))` with `ω ∼ ρ` and `u i ∼ μ` i.i.d. If `F ω` is Lipschitz with a
+random weight `L ω i` in its `i`-th argument and `∫ ∑' i, L ω i ∂ρ < 1`, the map on laws contracts
+the transport cost, hence has exactly one fixed point, reached by iteration ("population
+dynamics").
+
+No definition is introduced for the map on laws: it is
+`(ρ.prod (Measure.infinitePi fun _ => μ)).map fun p => F p.1 p.2`.
+
+## Main results
+
+* `MeasureTheory.transportCost_map_prod_infinitePi_le`: the contraction estimate;
+* `MeasureTheory.existsUnique_isFixedPt_map_prod_infinitePi`: existence and uniqueness of the
+  solution among the laws concentrated on a compact invariant set;
+* `MeasureTheory.transportCost_iterate_map_prod_infinitePi_le`: geometric convergence.
+-/
+
+@[expose] public section
+
+open ProbabilityTheory Function
+open scoped ENNReal NNReal
+
+namespace MeasureTheory
+
+variable {Ω ι E : Type*} [MeasurableSpace Ω] [Countable ι] [MeasurableSpace E]
+  {ρ : Measure Ω} [IsProbabilityMeasure ρ] {F : Ω → (ι → E) → E} {K : Set E}
+
+/-- A set which is preserved by `F` carries the law of `F` applied to i.i.d. copies. -/
+theorem map_prod_infinitePi_apply_eq_one (hF : Measurable fun p : Ω × (ι → E) => F p.1 p.2)
+    (hK : MeasurableSet K) (hFK : ∀ ω u, (∀ i, u i ∈ K) → F ω u ∈ K) (μ : Measure E)
+    [IsProbabilityMeasure μ] (hμ : μ K = 1) :
+    (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map (fun p => F p.1 p.2) K = 1 := by
+  have hae : ∀ᵐ u ∂Measure.infinitePi fun _ : ι => μ, ∀ i, u i ∈ K :=
+    ae_all_iff.2 fun i =>
+      (measurePreserving_eval_infinitePi (fun _ : ι => μ) i).quasiMeasurePreserving.ae
+        ((mem_ae_iff_prob_eq_one hK).2 hμ)
+  rw [Measure.map_apply hF hK, ← mem_ae_iff_prob_eq_one (hF hK)]
+  filter_upwards [Measure.quasiMeasurePreserving_snd.ae hae] with p hp using hFK _ _ hp
+
+variable [MetricSpace E] [BorelSpace E] [SecondCountableTopology E] {L : Ω → ι → ℝ≥0∞}
+
+omit [IsProbabilityMeasure ρ] in
+/-- **Contraction on average.** The law of `F` applied to i.i.d. copies depends on the law of the
+copies in a Lipschitz way for the transport cost of the distance, with constant
+`∫⁻ ω, ∑' i, L ω i ∂ρ`. -/
+theorem transportCost_map_prod_infinitePi_le
+    (hF : Measurable fun p : Ω × (ι → E) => F p.1 p.2) (hK : MeasurableSet K)
+    (hL : ∀ i, Measurable fun ω => L ω i)
+    (hFL : ∀ ω u v, (∀ i, u i ∈ K) → (∀ i, v i ∈ K) →
+      edist (F ω u) (F ω v) ≤ ∑' i, L ω i * edist (u i) (v i))
+    (hq : ∫⁻ ω, ∑' i, L ω i ∂ρ ≠ ∞) (μ ν : Measure E) [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : μ K = 1) (hν : ν K = 1) :
+    transportCost (fun x y => edist x y)
+        ((ρ.prod (Measure.infinitePi fun _ : ι => μ)).map fun p => F p.1 p.2)
+        ((ρ.prod (Measure.infinitePi fun _ : ι => ν)).map fun p => F p.1 p.2) ≤
+      (∫⁻ ω, ∑' i, L ω i ∂ρ) * transportCost (fun x y => edist x y) μ ν := by
+  refine le_mul_transportCost_of_forall_coupling hq fun π h1 h2 => ?_
+  have : IsProbabilityMeasure π :=
+    ⟨by rw [← Measure.fst_univ, h1, measure_univ]⟩
+  set P := ρ.prod (Measure.infinitePi fun _ : ι => π) with hP
+  -- each of the two images is a function of the coupled copies
+  have hlaw : ∀ (f : E × E → E) (hf : Measurable f) (κ : Measure E) [IsProbabilityMeasure κ],
+      π.map f = κ → HasLaw (fun p : Ω × (ι → E × E) => F p.1 fun i => f (p.2 i))
+        ((ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2) P := by
+    intro f hf κ _ hκ
+    have hg : Measurable fun w : ι → E × E => fun i => f (w i) :=
+      .of_eval fun i => hf.comp (measurable_pi_apply i)
+    have hmap : (Measure.infinitePi fun _ : ι => π).map (fun w i => f (w i)) =
+        Measure.infinitePi fun _ : ι => κ := by
+      rw [Measure.infinitePi_map_pi _ (f := fun _ => f) fun _ => hf, hκ]
+    have hm : Measurable fun p : Ω × (ι → E × E) => F p.1 fun i => f (p.2 i) :=
+      hF.comp (measurable_fst.prodMk (hg.comp measurable_snd))
+    refine ⟨hm.aemeasurable, ?_⟩
+    have : (ρ.prod (Measure.infinitePi fun _ : ι => κ)) =
+        P.map (Prod.map id fun w i => f (w i)) := by
+      rw [hP, ← Measure.map_prod_map _ _ measurable_id hg, Measure.map_id, hmap]
+    rw [this, Measure.map_map hF (measurable_id.prodMap hg)]
+    rfl
+  refine (transportCost_le_lintegral (hlaw _ measurable_fst μ h1) (hlaw _ measurable_snd ν h2)
+    continuous_edist.measurable).trans ?_
+  have hmemK : ∀ᵐ z ∂π, z.1 ∈ K ∧ z.2 ∈ K := by
+    have h3 : ∀ᵐ x ∂π.map Prod.fst, x ∈ K := by
+      rw [show π.map Prod.fst = μ from h1]
+      exact (mem_ae_iff_prob_eq_one hK).2 hμ
+    have h4 : ∀ᵐ x ∂π.map Prod.snd, x ∈ K := by
+      rw [show π.map Prod.snd = ν from h2]
+      exact (mem_ae_iff_prob_eq_one hK).2 hν
+    exact (ae_of_ae_map measurable_fst.aemeasurable h3).and
+      (ae_of_ae_map measurable_snd.aemeasurable h4)
+  have hae : ∀ᵐ p ∂P, ∀ i, (p.2 i).1 ∈ K ∧ (p.2 i).2 ∈ K :=
+    Measure.quasiMeasurePreserving_snd.ae <| ae_all_iff.2 fun i =>
+      (measurePreserving_eval_infinitePi (fun _ : ι => π) i).quasiMeasurePreserving.ae hmemK
+  have hdist : Measurable fun z : E × E => edist z.1 z.2 := continuous_edist.measurable
+  have hterm : ∀ i, Measurable fun p : Ω × (ι → E × E) =>
+      L p.1 i * edist (p.2 i).1 (p.2 i).2 := fun i =>
+    ((hL i).comp measurable_fst).mul
+      (hdist.comp ((measurable_pi_apply i).comp measurable_snd))
+  calc ∫⁻ p, edist (F p.1 fun i => (p.2 i).1) (F p.1 fun i => (p.2 i).2) ∂P
+      ≤ ∫⁻ p, ∑' i, L p.1 i * edist (p.2 i).1 (p.2 i).2 ∂P :=
+        lintegral_mono_ae <| hae.mono fun p hp =>
+          hFL _ _ _ (fun i => (hp i).1) fun i => (hp i).2
+    _ = ∑' i, (∫⁻ ω, L ω i ∂ρ) * ∫⁻ z, edist z.1 z.2 ∂π := by
+        rw [lintegral_tsum fun i => (hterm i).aemeasurable]
+        refine tsum_congr fun i => ?_
+        rw [hP, lintegral_prod_mul (f := fun ω => L ω i)
+            (g := fun w : ι → E × E => edist (w i).1 (w i).2) (hL i).aemeasurable
+            (hdist.comp (measurable_pi_apply i)).aemeasurable,
+          (measurePreserving_eval_infinitePi (fun _ : ι => π) i).lintegral_comp hdist]
+    _ = (∫⁻ ω, ∑' i, L ω i ∂ρ) * ∫⁻ z, edist z.1 z.2 ∂π := by
+        rw [ENNReal.tsum_mul_right, lintegral_tsum fun i => (hL i).aemeasurable]
+
+variable [StandardBorelSpace E]
+
+/-- **A recursive distributional equation which contracts on average has a unique solution**
+among the probability measures concentrated on a compact set preserved by the recursion. -/
+theorem existsUnique_isFixedPt_map_prod_infinitePi
+    (hF : Measurable fun p : Ω × (ι → E) => F p.1 p.2) (hK : IsCompact K) (hKm : MeasurableSet K)
+    (hKne : K.Nonempty) (hFK : ∀ ω u, (∀ i, u i ∈ K) → F ω u ∈ K)
+    (hL : ∀ i, Measurable fun ω => L ω i)
+    (hFL : ∀ ω u v, (∀ i, u i ∈ K) → (∀ i, v i ∈ K) →
+      edist (F ω u) (F ω v) ≤ ∑' i, L ω i * edist (u i) (v i))
+    (hq : ∫⁻ ω, ∑' i, L ω i ∂ρ < 1) :
+    ∃! μ : Measure E, (IsProbabilityMeasure μ ∧ μ K = 1) ∧
+      (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map (fun p => F p.1 p.2) = μ := by
+  have hqtop : ∫⁻ ω, ∑' i, L ω i ∂ρ ≠ ∞ := ne_top_of_lt hq
+  refine existsUnique_isFixedPt_of_transportCost_contraction hK hKne
+    (q := (∫⁻ ω, ∑' i, L ω i ∂ρ).toNNReal)
+    (by rwa [← ENNReal.coe_lt_coe, ENNReal.coe_toNNReal hqtop, ENNReal.coe_one])
+    (fun μ _ hμ => ⟨inferInstance,
+      map_prod_infinitePi_apply_eq_one hF hKm hFK μ hμ⟩) fun μ ν _ _ hμ hν => ?_
+  rw [ENNReal.coe_toNNReal hqtop]
+  exact transportCost_map_prod_infinitePi_le hF hKm hL hFL hqtop μ ν hμ hν
+
+omit [StandardBorelSpace E] in
+/-- **Population dynamics converges geometrically**: the `n`-th iterate of the recursion, started
+from any law on the invariant set, is within `q ^ n` times the initial transport cost of the
+solution. -/
+theorem transportCost_iterate_map_prod_infinitePi_le
+    (hF : Measurable fun p : Ω × (ι → E) => F p.1 p.2) (hK : MeasurableSet K)
+    (hFK : ∀ ω u, (∀ i, u i ∈ K) → F ω u ∈ K) (hL : ∀ i, Measurable fun ω => L ω i)
+    (hFL : ∀ ω u v, (∀ i, u i ∈ K) → (∀ i, v i ∈ K) →
+      edist (F ω u) (F ω v) ≤ ∑' i, L ω i * edist (u i) (v i))
+    (hq : ∫⁻ ω, ∑' i, L ω i ∂ρ ≠ ∞) {μs : Measure E} [IsProbabilityMeasure μs] (hμs : μs K = 1)
+    (hfix : (ρ.prod (Measure.infinitePi fun _ : ι => μs)).map (fun p => F p.1 p.2) = μs)
+    (μ : Measure E) [IsProbabilityMeasure μ] (hμ : μ K = 1) (n : ℕ) :
+    transportCost (fun x y => edist x y)
+        ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] μ)
+        μs ≤
+      (∫⁻ ω, ∑' i, L ω i ∂ρ) ^ n * transportCost (fun x y => edist x y) μ μs := by
+  set T := fun κ : Measure E =>
+    (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2 with hT
+  have hinv : ∀ n, IsProbabilityMeasure (T^[n] μ) ∧ T^[n] μ K = 1 := fun n => by
+    induction n with
+    | zero => exact ⟨‹_›, hμ⟩
+    | succ n ih =>
+      have := ih.1
+      rw [iterate_succ_apply']
+      exact ⟨inferInstance,
+        map_prod_infinitePi_apply_eq_one hF hK hFK _ ih.2⟩
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have := (hinv n).1
+    have h := transportCost_map_prod_infinitePi_le hF hK hL hFL hq (T^[n] μ) μs (hinv n).2 hμs
+    rw [hfix] at h
+    rw [iterate_succ_apply', pow_succ', mul_assoc]
+    exact h.trans (by gcongr)
+
+end MeasureTheory

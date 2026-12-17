@@ -907,13 +907,14 @@ Source: notes lines 1959--2077.
       (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, in the library).
 - [x] D2. Branches of a tree and finite convergence of message passing
       (`ForMathlib/Combinatorics/SimpleGraph/Branch.lean`, in the library).
-- [ ] D3. Pairwise models on a tree: the messages are the partial partition functions (4.4), (4.5),
-      vertex and edge marginals, normalized belief propagation (4.6)--(4.9), `Z` through
-      `z_i` and `z_ij` (Bethe free energy), the factorization of the measure.
-- [ ] D4. Ising model: (4.2) and (4.3), reusing `StarCavity.lean`.
-- [ ] D5. Zero field: nonzero fixed point of `m = tanh((c - 1) artanh(m tanh beta J))` if and only if
-      `(c - 1) tanh beta J > 1`, and the values of `beta_BP` for `c = 2 d`.
-- [ ] D6. Blueprint section 4.2 and errata (`d = 2 c` should read `c = 2 d`).
+- [x] D3. Pairwise models on a tree (`ForMathlib/Probability/GraphicalModel/PairwiseTree.lean`,
+      `ForMathlib/Combinatorics/SimpleGraph/ProdEdges.lean`): (4.4)--(4.9), vertex and edge
+      marginals, normalized belief propagation and its convergence, the Bethe formula.
+- [x] D4. Ising model: (4.2) on any graph and (4.3) on a tree
+      (`ForMathlib/Probability/Gibbs/TreeCavity.lean`), reusing `StarCavity.lean`.
+- [x] D5. Zero field: `Real.exists_ne_zero_tanh_mul_artanh_iff` (real degree parameter `n >= 0`,
+      any `|a| < 1`) and `Real.one_lt_mul_tanh_iff` (`TanhFixedPoint.lean`).
+- [x] D6. Blueprint section 4.2 and errata (`d = 2 c` should read `c = 2 d`).
 - [x] D7. Duplicates found on the way (both done, verified by a full build):
       `neZero_measure_pi` replaced by the instance `Measure.pi.instNeZero` (C6); the two special
       cases of the disjoint-block product theorem removed in favour of
@@ -937,27 +938,61 @@ Removed definitions, with statements now written in the underlying terms: `bpSte
 
 ## Chapter 4, Section 4.3 (cavity on random graphs): plan (2026-12-17)
 
-Source: notes lines 2078--2200. Exercises (Section 4.4) are out of scope.
+Source: notes lines 2078--2200.
 
-- [ ] E1. Binomial random graph (`Mathlib` `SimpleGraph.binomialRandom`): probability of containing
-      a given edge set, degree law and its Poisson limit, expected number of edges, and the local
-      tree structure (the probability that the ball of radius `l` at a vertex is not a tree tends
-      to `0` in the sparse regime).
-- [ ] E2. Excess degree `P_e = P` for Poisson degrees: already
+- [x] E1. Binomial random graph (`ForMathlib/Probability/Combinatorics/BinomialRandomGraph.lean`,
+      `Combinatorics/SimpleGraph/BallTree.lean`): probability of containing a given edge set, expected
+      number of edges, degree law and its Poisson limit, local tree structure.
+- [x] E2. Excess degree `P_e = P` for Poisson degrees:
       `ProbabilityTheory.lintegral_mul_poissonMeasure` (`Poisson/Moments.lean`); blueprint only.
-- [ ] E3. The site and link terms for a factorized cavity law, from `StarCavity.lean`.
-- [ ] E4. The cavity recursion on laws (population dynamics): existence, uniqueness and geometric
-      convergence when `E[d] tanh|beta J| < 1`. General form: a recursive distributional equation
-      which contracts on average, through
-      `MeasureTheory.existsUnique_isFixedPt_of_transportCost_contraction` (reuse, no new fixed point
-      argument).
-- [ ] E5. "Extremization gives the cavity recursion": the derivative of the population free entropy
-      along `(1 - e) Q + e Q'`, and stationarity if and only if `Q` solves the recursion, for every
-      degree law with finite mean.
-- [ ] E6. The fully connected limit `d = N`, `J = 1/N`, `Q = delta_m`.
-- [ ] E7. Blueprint section 4.3, errata, Octo duplicate searches.
+- [x] E3. Site and link partition functions for independent neighbours (`Gibbs/StarCavity.lean`).
+- [x] E4. Population dynamics. General form in
+      `MeasureTheory/Measure/RecursiveDistributionalEquation.lean` (recursive distributional equations
+      contracting on average, any countable number of copies, compact invariant set); Ising in
+      `Gibbs/CavityPopulation.lean` (random couplings for the bias, fixed coupling for magnetizations).
+- [x] E5. Stationarity. General pairwise form in `Gibbs/PopulationFreeEntropy.lean` (any message
+      space, any link kernel, only the peeling property); Ising converse in
+      `Gibbs/CavityStationarity.lean`. Model-independent pieces: `Measure/PiMixture.lean`,
+      `Measure.ext_of_integral_pow_eq`, `Analysis/Analytic/PowerSeriesZero.lean`.
+- [x] E6. The fully connected limit (`MeasureTheory.tendsto_isingPopulationFreeEntropy_dirac`).
+- [x] E7. Blueprint section 4.3, erratum (the site term averages over `P`, not `P_e`), Octo searches.
+
+Kept and why: `populationFreeEntropy` is a definition (the functional which the section is about);
+the mixture derivative assumes a bounded link kernel and a linear growth of the site term (both hold
+for the Ising model; an unbounded kernel would need moment hypotheses, no caller); the fixed coupling
+in `existsUnique_isFixedPt_cavityMagnetization` is needed because with random couplings the law of
+the magnetization does not determine that of the bias.
 
 Not formalized, as the notes give no proof: the convergence of the cavity construction to the free
 entropy of the random graph, the factorization of the cavity marginals, the upper bound
 `Phi <= max_Q`, the lower bound of belief propagation for ferromagnets, Section 4.3.5.
 
+## Chapter 4, Section 4.4 (exercises): done (2026-12-17)
+
+Source: notes lines 2198--2282. Blueprint section 4.4.
+
+- [x] F1. Exercise 4.1 (1): `G(n, M)` as `uniformOn {G | G.edgeSet.ncard = M}` — edge probability,
+      hypergeometric degree law, Poisson limit
+      (`ForMathlib/Probability/Combinatorics/UniformRandomGraph.lean`). General limit theorem:
+      `ProbabilityTheory.tendsto_choose_mul_choose_div_choose`
+      (`Poisson/HypergeometricLimit.lean`), with `Real.tendsto_one_add_pow_exp_of_tendsto_mul`
+      (`Analysis/SpecialFunctions/OneAddPow.lean`).
+- [x] F2. Exercise 4.1 (2)--(3): first end of a random dart; size-biasing a Poisson law is the shift
+      (`ProbabilityTheory.withDensity_natCast_poissonMeasure`).
+- [x] F3. Exercise 4.2 (1): `δ₀` is the only invariant law at zero field iff `d tanh J ≤ 1`
+      (`Gibbs/CavityPopulation.lean`), criticality included.
+- [x] F4. Exercise 4.2 (3): `Real.artanh_tanh_mul_tanh`, zero-temperature limit of the message.
+- [x] F5. Errata: (4.11) normalization, the measurement loop of population dynamics.
+
+Unification done with F: `abs_le_log_two_mul_cosh` moved from `Integral/LogCoshShift.lean` and
+`cosh_add_mul_sinh`, `abs_log_cosh_add_mul_sinh_le` from `Gibbs/CavityStationarity.lean` to
+`Analysis/SpecialFunctions/Tanh.lean`; `abs_artanh_tanh_mul_tanh_le` now follows from
+`artanh_tanh_mul_tanh`.
+
+Not formalized: Exercise 4.2 (2) and (4) are numerical experiments.
+
+Kept and why: `tendsto_map_degree_binomialRandom` stays on `Fin (n + 1)` because Mathlib's Poisson
+limit theorem is indexed by `ℕ` (the `G(n, M)` limit is over arbitrary finite vertex sets).
+`ProbabilityTheory.cosh_add_mul_sinh_nonneg` (`Moments/TwoPointHoeffding.lean`) overlaps with the
+positivity step inside `Real.abs_log_cosh_add_mul_sinh_le`; it stays since the Talagrand blueprint
+cites it and its proof is three lines.

@@ -64,14 +64,6 @@ theorem abs_log_two_mul_cosh_le (x : ℝ) : |Real.log (2 * Real.cosh x)| ≤ Rea
   rw [abs_of_nonneg h0, Real.log_two_mul_cosh]
   exact by linarith [Real.log_cosh_le_abs x]
 
-/-- `|x| ≤ log (2 cosh x)`. -/
-theorem abs_le_log_two_mul_cosh (x : ℝ) : |x| ≤ Real.log (2 * Real.cosh x) := by
-  have h2 : 0 < 2 * Real.cosh x := mul_pos two_pos (Real.cosh_pos x)
-  rw [Real.le_log_iff_exp_le h2, Real.cosh_eq]
-  have h3 := Real.exp_pos x
-  have h4 := Real.exp_pos (-x)
-  rcases abs_cases x with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> linarith
-
 end Real
 
 namespace MeasureTheory

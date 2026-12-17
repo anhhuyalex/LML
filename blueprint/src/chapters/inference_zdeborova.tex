@@ -3952,6 +3952,486 @@ survives when the neighbours are themselves obtained from a recursion. No assump
 and $h_i$ is needed. Two misprints in the derivation are listed in the errata below.
 \end{remark}
 
+\subsection*{4.2 Exact recursion on a tree}\label{sec:inference-zk:tree-recursion}
+
+Section~4.2 iterates the computation of Section~4.1 along a tree, and Section~4.2.1 does the same for an arbitrary
+pairwise model. We prove the general case and read off the Ising formulas (4.2) and (4.3). Throughout, $G$ is a finite
+graph with vertex set $V$ and $\partial i$ is the set of neighbours of $i$. The \emph{branch} $B_{i\to j}$ is the set of
+vertices which can be reached from $i$ once the edge $ij$ is deleted.
+
+\begin{lemma}[Message passing on a forest]\label{lem:inference-zk:message-passing}
+  \lean{SimpleGraph.branch, SimpleGraph.mem_branch, SimpleGraph.IsAcyclic.pairwiseDisjoint_branch,
+        SimpleGraph.IsAcyclic.card_branch_lt, SimpleGraph.IsAcyclic.insert_biUnion_branch,
+        SimpleGraph.IsTree.insert_biUnion_branch,
+        SimpleGraph.IsAcyclic.filter_edgeFinset_insert_biUnion_branch,
+        SimpleGraph.IsAcyclic.iterate_messagePassing_eq,
+        SimpleGraph.IsAcyclic.iterate_messagePassing_eq_of_isFixedPt,
+        SimpleGraph.IsAcyclic.existsUnique_isFixedPt_messagePassing}
+  \leanok
+\zksource{Chapter 4, Section~4.2.1}
+Let $G$ be a forest and let $F$ update a family of messages $(m_{i\to j})$ so that the new message $i\to j$ only uses the
+old messages $k\to i$, $k\in\partial i\setminus\{j\}$. After at least $|B_{i\to j}|$ parallel sweeps the message $i\to j$
+does not depend on the initialization nor on the number of sweeps. Hence $F$ has exactly one fixed point, and it is
+reached after $|V|$ sweeps.
+\end{lemma}
+\begin{proof}
+  \leanok
+On a forest, $B_{i\to j}=\{i\}\cup\bigsqcup_{k\in\partial i\setminus\{j\}}B_{k\to i}$, so every branch $B_{k\to i}$ on the
+right is strictly smaller than $B_{i\to j}$. Induction on the size of the branch gives the claim.
+\end{proof}
+
+\begin{lemma}[Marginalization over disjoint blocks]\label{lem:inference-zk:marginal-blocks}
+  \lean{DependsOn.lmarginal, MeasureTheory.lmarginal_mul_of_dependsOn, MeasureTheory.lmarginal_biUnion_prod}
+  \leanok
+\zksource{Chapter 4, Section~4.2.1}
+Integrating a product of functions of the variables in pairwise disjoint blocks over the union of the blocks gives the
+product of the integrals over the blocks, and a factor which does not depend on the integrated variables can be taken
+out.
+\end{lemma}
+\begin{proof}
+  \leanok
+This is Fubini's theorem, by induction on the number of blocks.
+\end{proof}
+
+\begin{theorem}[Partial partition functions on a tree; (4.4), (4.5)]\label{thm:inference-zk:bp-tree}
+  \lean{SimpleGraph.pairWeight, SimpleGraph.bpProduct,
+        SimpleGraph.IsAcyclic.lmarginal_pairWeight_insert,
+        SimpleGraph.IsAcyclic.lmarginal_pairWeight_branch,
+        SimpleGraph.IsAcyclic.lmarginal_pairWeight_eq_message,
+        SimpleGraph.IsTree.lmarginal_pairWeight_univ,
+        SimpleGraph.IsTree.map_eval_withDensity_pairWeight,
+        SimpleGraph.IsTree.map_prod_withDensity_pairWeight}
+  \leanok
+  \uses{lem:inference-zk:message-passing, lem:inference-zk:marginal-blocks}
+\zksource{Chapter 4, Section~4.2.1, (4.4) and (4.5)}
+Let the state $x_i$ of vertex $i$ live in a $\sigma$-finite measure space $(X_i,\mu_i)$, and let the weight be
+$\prod_i\psi_i(x_i)\prod_{ij\in E}\Psi_{ij}(x_i,x_j)$ with $\psi,\Psi\ge0$ measurable and $\Psi$ symmetric. Let $G$ be a
+forest and let $m$ solve
+\[
+m_{i\to j}(s)=\psi_i(s)\prod_{k\in\partial i\setminus\{j\}}\int\Psi_{ik}(s,t)\,m_{k\to i}(t)\,\mu_k(dt).
+\]
+Then $m_{i\to j}(s)$ is the integral of the weight of the branch $B_{i\to j}$ over all of its variables except
+$x_i=s$, and iterating the equation from any initialization reaches it. If $G$ is a tree, the marginal of $x_i$ under the
+weight has density $\psi_i(s)\prod_{k\in\partial i}\int\Psi_{ik}(s,t)\,m_{k\to i}(t)\,\mu_k(dt)$ with respect to $\mu_i$,
+and the marginal of an edge $(x_i,x_j)$ has density $m_{i\to j}(s)\,\Psi_{ij}(s,t)\,m_{j\to i}(t)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1.} The weight of $\{i\}\cup\bigsqcup_kB_{k\to i}$ is $\psi_i(x_i)\prod_k\Psi_{ik}(x_i,x_k)\,w_{B_{k\to i}}$,
+where $w_B$ is the weight of the graph induced on $B$.
+\emph{Step 2.} Integrate the blocks separately (Lemma~\ref{lem:inference-zk:marginal-blocks}), the root $x_k$ of each
+branch last, and induct on the size of the branch (Lemma~\ref{lem:inference-zk:message-passing}).
+\emph{Step 3.} For the marginal at $i$ take all neighbours. For an edge, cut it: the weight is
+$w_{B_{i\to j}}\,\Psi_{ij}(x_i,x_j)\,w_{B_{j\to i}}$.
+\end{proof}
+
+\begin{theorem}[Normalized belief propagation; (4.6)--(4.9)]\label{thm:inference-zk:bp-normalized}
+  \lean{SimpleGraph.normalized_bpProduct_eq, SimpleGraph.IsAcyclic.iterate_normalized_bpProduct_eq,
+        SimpleGraph.IsAcyclic.message_ne_zero_ne_top}
+  \leanok
+  \uses{lem:inference-zk:message-passing}
+\zksource{Chapter 4, Section~4.2.1, (4.6)--(4.9)}
+If $m$ solves the equations of Theorem~\ref{thm:inference-zk:bp-tree} and every message has positive finite mass, then
+$\eta_{i\to j}=m_{i\to j}/\int m_{i\to j}\,d\mu_i$ solves the normalized equations. On a forest, the normalized
+iteration reaches this solution from every initialization after at most $|V|$ sweeps. On a finite alphabet with
+positive finite weights, the messages of a forest are positive and finite.
+\end{theorem}
+\begin{proof}
+  \leanok
+Rescaling the incoming messages rescales the right side of the equation by a constant, which the normalization removes.
+The convergence is Lemma~\ref{lem:inference-zk:message-passing}.
+\end{proof}
+
+\begin{theorem}[The Bethe formula on a tree]\label{thm:inference-zk:bethe-tree}
+  \lean{SimpleGraph.IsTree.lintegral_bpProduct_normalized, SimpleGraph.IsTree.lintegral_edge_normalized,
+        SimpleGraph.IsTree.edge_mul_bpProduct_normalized,
+        SimpleGraph.prod_prod_neighborFinset_eq_prod_edgeFinset,
+        SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex}
+  \leanok
+  \uses{thm:inference-zk:bp-tree, thm:inference-zk:bp-normalized}
+\zksource{Chapter 4, Section~4.2.1, the Bethe free energy on a tree}
+Let $G$ be a tree, $Z$ the integral of the weight, and
+\[
+z_i=\int\psi_i(s)\prod_{k\in\partial i}\Big(\int\Psi_{ik}(s,t)\,\eta_{k\to i}(t)\,\mu_k(dt)\Big)\mu_i(ds),\qquad
+z_{ij}=\iint\eta_{i\to j}(s)\,\Psi_{ij}(s,t)\,\eta_{j\to i}(t)\,\mu_j(dt)\,\mu_i(ds).
+\]
+Then $z_{ij}\,z_{i\to j}=z_i$ and $Z\prod_{ij\in E}z_{ij}=\prod_{i\in V}z_i$, that is,
+$-T\log Z=\sum_if_i-\sum_{ij}f_{ij}$ with $f=-T\log z$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Write $a_{i\to j}=(\int m_{i\to j}\,d\mu_i)^{-1}$. By Theorem~\ref{thm:inference-zk:bp-tree},
+$z_i=Z\prod_{k\in\partial i}a_{k\to i}$ and $z_{ij}=Z\,a_{i\to j}a_{j\to i}$. A product over all $i$ and all
+$k\in\partial i$ is a product over the edges of the two orientations, and a tree has $|V|-1$ edges, so both sides are
+$Z^{|V|}\prod_{ij}a_{i\to j}a_{j\to i}$.
+\end{proof}
+
+\begin{theorem}[The Ising model; (4.2), (4.3)]\label{thm:inference-zk:ising-tree}
+  \lean{SimpleGraph.cavityMagnetization_eq_tanh, SimpleGraph.IsTree.integral_tilted_ising_eq_tanh,
+        SimpleGraph.exists_bpProduct_ising_eq, MeasureTheory.Measure.pi_count}
+  \leanok
+  \uses{thm:inference-zk:bp-tree, lem:inference-zk:spin-message}
+\zksource{Chapter 4, Section~4.2, (4.2) and (4.3)}
+For the Ising model with fields $h_i$ and couplings $J_{ij}$ (the factors $\beta$ absorbed), let
+$a_{i\to j}=\big(m_{i\to j}(1)-m_{i\to j}(-1)\big)/\big(m_{i\to j}(1)+m_{i\to j}(-1)\big)$. On any graph, if each
+message is positive and proportional to the belief propagation update of the incoming ones, then
+\[
+a_{i\to j}=\tanh\Big(h_i+\sum_{k\in\partial i\setminus\{j\}}\operatorname{atanh}\big(a_{k\to i}\tanh J_{ik}\big)\Big).
+\]
+On a tree, the true magnetization is
+\[
+\langle s_i\rangle=\tanh\Big(h_i+\sum_{k\in\partial i}\operatorname{atanh}\big(a_{k\to i}\tanh J_{ik}\big)\Big).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:inference-zk:spin-message} each incoming factor is, up to a constant,
+$\exp\big(s\operatorname{atanh}(a_{k\to i}\tanh J_{ik})\big)$. So the update is proportional to $e^{sH}$ for the effective
+field $H$, and a function proportional to $e^{sH}$ has magnetization $\tanh H$. For the true magnetization use the vertex
+marginal of Theorem~\ref{thm:inference-zk:bp-tree}.
+\end{proof}
+
+\begin{theorem}[Zero field on a regular tree]\label{thm:inference-zk:tree-critical}
+  \lean{Real.exists_ne_zero_tanh_mul_artanh_iff, Real.one_lt_mul_tanh_iff}
+  \leanok
+\zksource{Chapter 4, Section~4.2, the recursion for $m^{\ell}$}
+Let $n\ge0$ and $|a|<1$. The equation $m=\tanh\big(n\operatorname{atanh}(ma)\big)$ has a solution $m\ne0$ if and only if
+$na>1$. For $n>1$ and $a=\tanh\beta$ this reads $\beta>\frac12\log\frac{n+1}{n-1}$. With $n=c-1$ and $c=2d$ the threshold
+is $\beta^{\rm BP}=\frac12\log\frac{d}{d-1}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (necessity).} A nonzero solution forces $a>0$, and by oddness we may take $m>0$. Then
+\[
+\frac{\operatorname{atanh}m}{m}=na\,\frac{\operatorname{atanh}(ma)}{ma}.
+\]
+Since $x\mapsto\operatorname{atanh}(x)/x$ is positive and strictly increasing on $(0,1)$ and $ma<m$, this forces $na>1$.
+\emph{Step 2 (sufficiency).} The function $f(m)=\tanh(n\operatorname{atanh}(ma))-m$ has $f(0)=0$, $f'(0)=na-1>0$ and
+$f(1)<0$, so it vanishes somewhere in $(0,1)$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~4.2]\label{rem:inference-zk:tree-comparison}
+\zksource{Chapter 4, Section~4.2}
+The threshold $\frac12\log\frac{d}{d-1}$ is $\infty$ for $d=1$ (the equation then has no nonzero solution at any $\beta$) and
+$0.347,\,0.203,\,0.144,\,0.112$ for $d=2,\dots,5$, the values of the notes. The notes' remarks on graphs with loops
+(the variational parametrization, the lower bound for attractive potentials, the zero temperature limit) and the
+comparison with the critical temperatures of the hypercubic lattice are quoted there without proof and are not
+formalized.
+\end{remark}
+
+\subsection*{4.3 The cavity method on random graphs}\label{sec:inference-zk:random-graphs}
+
+Throughout, $G(n,p)$ is the binomial (Erd\H{o}s--R\'enyi) random graph on $n$ vertices. The factors $\beta$ are kept in the
+field $h$ and the coupling $J$.
+
+\begin{theorem}[Degrees of the sparse random graph]\label{thm:inference-zk:random-graph-degrees}
+  \lean{ProbabilityTheory.map_inter_setBernoulli, ProbabilityTheory.setBernoulli_superset,
+        SimpleGraph.binomialRandom_edgeSet_superset, SimpleGraph.integral_ncard_edgeSet_binomialRandom,
+        SimpleGraph.map_degree_binomialRandom_singleton, SimpleGraph.tendsto_map_degree_binomialRandom,
+        SimpleGraph.instMeasurableSingletonClass}
+  \leanok
+\zksource{Chapter 4, Section~4.3.1}
+In $G(n,p)$ a given set of $k$ edges is present with probability $p^k$, the expected number of edges is
+$\binom n2p$, and the degree of a vertex has the binomial law of parameters $n-1$ and $p$. If $np_n\to c$ then in
+$G(n+1,p_n)$ the probability of degree $k$ tends to $e^{-c}c^k/k!$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The trace of a Bernoulli random subset of $u$ on a set $s$ is a Bernoulli random subset of $u\cap s$. The degree of $v$
+is the number of present edges among the $n-1$ pairs containing $v$, whence the binomial law; the limit is the Poisson
+limit theorem.
+\end{proof}
+
+\begin{theorem}[Sparse random graphs are locally tree-like]\label{thm:inference-zk:locally-tree-like}
+  \lean{SimpleGraph.Reachable.exists_adj_dist_add_one_eq, SimpleGraph.exists_finset_of_not_isTree_induce_edist,
+        SimpleGraph.binomialRandom_real_not_isTree_ball_le, SimpleGraph.tendsto_binomialRandom_not_isTree_ball}
+  \leanok
+  \uses{thm:inference-zk:random-graph-degrees}
+\zksource{Chapter 4, Section~4.3.1}
+Let $np_n$ be bounded. For every radius $\ell$, the probability that the ball of radius $\ell$ around a given vertex of
+$G(n+1,p_n)$ is not a tree tends to $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1.} If the ball is not a tree, choose for every vertex of the ball other than the centre $v$ a neighbour one
+step closer to $v$. Some edge $ab$ of the ball is not of this form, for otherwise the ball has one edge less than it has
+vertices and is a tree. The two chains from $a$ and from $b$ down to $v$ form a set $S\ni v$ of at most $2\ell+1$
+vertices spanning at least $|S|$ edges.
+
+\emph{Step 2.} By the union bound, with $j=|S|-1\le 2\ell$, the probability that such a set exists is at most
+\[
+\sum_{j\le2\ell}\binom nj\binom{\binom{j+1}2}{j+1}p_n^{\,j+1},
+\]
+and each term is $O(p_n)$ since $\binom nj p_n^j$ is bounded.
+\end{proof}
+
+\begin{remark}[The excess degree of a Poisson graph]\label{rem:inference-zk:excess-degree}
+  \lean{ProbabilityTheory.lintegral_mul_poissonMeasure, ProbabilityTheory.integral_smul_poissonMeasure,
+        ProbabilityTheory.withDensity_natCast_poissonMeasure}
+  \leanok
+\zksource{Chapter 4, Section~4.3.2; Exercise~4.1}
+For a degree law $P$ of mean $c$, the excess degree law $P_{\rm e}(k)=(k+1)P(k+1)/c$ is characterized by
+$\mathbb E_{d\sim P}[d\,G(d-1)]=c\,\mathbb E_{k\sim P_{\rm e}}[G(k)]$ for bounded $G$. For the Poisson law the
+Chen--Stein identity $\mathbb E[d\,G(d-1)]=c\,\mathbb E[G(d)]$ says that $P_{\rm e}=P$.
+\end{remark}
+
+\begin{lemma}[Partition functions of a site and of a link]\label{lem:inference-zk:site-link}
+  \lean{MeasureTheory.integral_exp_mul_units, MeasureTheory.integral_sum_units_exp_star,
+        MeasureTheory.integral_exp_mul_units_mul_units}
+  \leanok
+\zksource{Chapter 4, Section~4.3.2}
+For independent spins of magnetizations $m_i$,
+\[
+\Big\langle\sum_{s=\pm1}e^{sh+s\sum_iJ_iS_i}\Big\rangle=\sum_{s=\pm1}e^{sh}\prod_i\big(\cosh J_i+s\,m_i\sinh J_i\big),
+\qquad \big\langle e^{JS_1S_2}\big\rangle=\cosh J+m_1m_2\sinh J.
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+For $S=\pm1$ one has $e^{aS}=\cosh a+S\sinh a$; then use independence.
+\end{proof}
+
+\begin{lemma}[Product integrals along a mixture]\label{lem:inference-zk:mixture}
+  \lean{MeasureTheory.isProbabilityMeasure_mixture, MeasureTheory.integral_mixture,
+        MeasureTheory.integral_pi_update_eq_integral_insertNth,
+        MeasureTheory.abs_integral_pi_piecewise_sub_le, MeasureTheory.integral_pi_mixture_sub}
+  \leanok
+Let $Q_\varepsilon=(1-\varepsilon)Q+\varepsilon Q'$. For bounded measurable $G$ on $X^{n+1}$,
+\[
+\int G\,dQ_\varepsilon^{\otimes(n+1)}-\int G\,dQ^{\otimes(n+1)}
+=\varepsilon\sum_{k}\int\Big(\int G(x,y)\,(Q'-Q)(dx)\Big)\pi_k^\varepsilon(dy),
+\]
+where $x$ sits in coordinate $k$ and $\pi_k^\varepsilon$ is the product in which the coordinates before $k$ have law
+$Q_\varepsilon$ and the others law $Q$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Change the law of one coordinate at a time, from $Q$ to $Q_\varepsilon$, and integrate that coordinate first.
+\end{proof}
+
+\begin{theorem}[Derivative of the free entropy of a population]\label{thm:inference-zk:population-derivative}
+  \lean{MeasureTheory.populationFreeEntropy, MeasureTheory.populationFreeEntropy_def,
+        MeasureTheory.hasDerivWithinAt_populationFreeEntropy,
+        MeasureTheory.hasDerivWithinAt_populationFreeEntropy_excess}
+  \leanok
+  \uses{lem:inference-zk:mixture, rem:inference-zk:excess-degree}
+\zksource{Chapter 4, Sections~4.3.2 and~4.3.4}
+Let $X$ be the space of messages, $K$ a bounded symmetric function on $X^2$ (the logarithm of the partition function
+of a link) and $F_n(\omega,y)$, $y\in X^n$, the logarithm of the partition function of a site with $n$ neighbours and
+randomness $\omega$, with $|F_n(\omega,y)|\le A(\omega)+Cn$ and $A$ integrable. Assume that neighbours can be peeled off:
+\[
+F_{n+1}(\omega,(x,y))=g_n(\omega,y)+K\big(x,f_n(\omega,y)\big)
+\]
+for every position of $x$, where $f_n(\omega,y)\in X$ is the message of a site with $n$ other neighbours. For a degree law
+$P$ of finite mean $c$ define
+\[
+\Phi(Q)=\mathbb E_{n\sim P,\,\omega}\int F_n(\omega,y)\,Q^{\otimes n}(dy)-\frac c2\iint K\,dQ\,dQ.
+\]
+Then, with $\kappa(x')=\int K(x,x')\,(Q'-Q)(dx)$ and $TQ$ the law of $f_n(\omega,y)$ for $n\sim P_{\rm e}$ and
+$y\sim Q^{\otimes n}$,
+\[
+\frac{d}{d\varepsilon}\Big|_{0^+}\Phi(Q_\varepsilon)=c\int\kappa\,d(TQ-Q)=c\iint K\,d(Q'-Q)\,d(TQ-Q).
+\]
+In particular every solution of the cavity recursion $TQ=Q$ is a stationary point of $\Phi$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the peeling property the change of $F_{n+1}$ in one coordinate is $\kappa(f_n)$, so
+Lemma~\ref{lem:inference-zk:mixture} gives $\Phi_{n+1}(Q_\varepsilon)-\Phi_{n+1}(Q)=\varepsilon\sum_k\int\kappa(f_n)\,d\pi_k^\varepsilon$
+with $|\cdots|\le 2\varepsilon(n+1)\sup|K|$, and $\pi^\varepsilon_k\to Q^{\otimes n}$. Dominated convergence over $\omega$ and $n$ gives the
+derivative of the site term, $\mathbb E[n\int\kappa(f_{n-1})]=c\int\kappa\,d(TQ)$. The link term is a polynomial of degree two
+in $\varepsilon$ with derivative $2\int\kappa\,dQ$ at $0$.
+\end{proof}
+
+\begin{theorem}[For the Ising model, stationary points are the solutions of the cavity recursion]
+\label{thm:inference-zk:stationary-iff}
+  \lean{Real.abs_log_cosh_add_mul_sinh_le, Real.cosh_add_mul_sinh, eq_zero_of_hasSum_mul_pow_zero,
+        MeasureTheory.Measure.ext_of_integral_pow_eq, MeasureTheory.ext_of_integral_log_cosh_add_mul_sinh,
+        MeasureTheory.stationary_isingPopulationFreeEntropy_iff}
+  \leanok
+  \uses{thm:inference-zk:population-derivative, lem:inference-zk:site-link}
+\zksource{Chapter 4, Section~4.3.4}
+Take $X=[-1,1]$, $K(x,x')=\log(\cosh J+xx'\sinh J)$ with $J\ne0$,
+$F_n=\log\sum_{s=\pm1}e^{sh}\prod_{i\le n}(\cosh J+sy_i\sinh J)$ with $\mathbb E|h|<\infty$, and $c\ne0$. Then $Q$ is a
+stationary point of $\Phi$ in all directions $Q'$ if and only if $Q$ is the law of
+$\tanh\big(h+\sum_{i\le n}\operatorname{atanh}(y_i\tanh J)\big)$ with $n\sim P_{\rm e}$, $y\sim Q^{\otimes n}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The peeling property holds with $g_n=F_n$: adding a neighbour multiplies the partition function of the site by
+$\cosh J+x\,m\sinh J$, where $m$ is the magnetization of the site without that neighbour. So
+Theorem~\ref{thm:inference-zk:population-derivative} applies. Conversely, stationarity towards $Q'=\delta_x$ shows that
+$x\mapsto\int K(x,\cdot)\,d(TQ-Q)$ is constant; it vanishes at $x=0$, hence everywhere. Expanding the logarithm, the power
+series $\sum_{k\ge1}\frac{(-x\tanh J)^k}{k}\big(\int y^k\,d(TQ)-\int y^k\,dQ\big)$ vanishes on $(-1,1)$, so all moments of
+$TQ$ and $Q$ agree.
+\end{proof}
+
+\begin{theorem}[Recursive distributional equations which contract on average]\label{thm:inference-zk:rde}
+  \lean{MeasureTheory.map_prod_infinitePi_apply_eq_one, MeasureTheory.transportCost_map_prod_infinitePi_le,
+        MeasureTheory.existsUnique_isFixedPt_map_prod_infinitePi,
+        MeasureTheory.transportCost_iterate_map_prod_infinitePi_le}
+  \leanok
+Let $F_\omega:E^{\mathbb N}\to E$ preserve a nonempty compact set $K\subseteq E$ and satisfy
+$d(F_\omega u,F_\omega v)\le\sum_iL_i(\omega)\,d(u_i,v_i)$ on $K$ with $q=\mathbb E\sum_iL_i<1$. Let $T\mu$ be the law of
+$F_\omega(u_0,u_1,\dots)$ with $u_i\sim\mu$ i.i.d. Then $T$ has exactly one fixed point $\mu_\star$ among the probability
+measures on $K$, and the optimal transport cost satisfies
+$\mathcal T_d(T^n\mu,\mu_\star)\le q^n\,\mathcal T_d(\mu,\mu_\star)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+An i.i.d. family of couplings of $\mu$ and $\nu$ couples $T\mu$ and $T\nu$, with cost at most $q$ times the cost of the
+coupling. Apply the Banach fixed point theorem for the transport distance.
+\end{proof}
+
+\begin{theorem}[Population dynamics for the Ising model]\label{thm:inference-zk:population-dynamics}
+  \lean{Real.mul_tanh_mem_Ioo, Real.lipschitzWith_artanh_mul_tanh, Real.abs_artanh_tanh_mul_tanh_le,
+        Real.measurable_artanh, MeasureTheory.existsUnique_isFixedPt_cavityBias,
+        MeasureTheory.existsUnique_isFixedPt_cavityMagnetization}
+  \leanok
+  \uses{thm:inference-zk:rde}
+\zksource{Chapter 4, Section~4.3.2, the recursion for $Q^{\rm c}(m)$}
+Let $(h,d)$ be the random field and number of other neighbours of a node. If $\mathbb E[d]\,|\tanh J|<1$, the recursion
+$m=\tanh\big(h+\sum_{i\le d}\operatorname{atanh}(m_i\tanh J)\big)$ has exactly one solution in law. With random couplings
+bounded by $J_0$, the same holds for the bias $u=\operatorname{atanh}(\tanh J\,\tanh(h+\sum_{i\le d}u_i))$ when
+$\mathbb E[d\,|\tanh J|]<1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The map $x\mapsto\operatorname{atanh}(t\tanh x)$ is $|t|$-Lipschitz and $|\operatorname{atanh}(\tanh J\tanh x)|\le|J|$, so
+Theorem~\ref{thm:inference-zk:rde} applies with $L_i=|\tanh J|\,\mathbf 1_{i<d}$. The magnetization recursion is conjugate to
+the bias recursion by $u=\operatorname{atanh}(m\tanh J)$.
+\end{proof}
+
+\begin{theorem}[The fully connected limit]\label{thm:inference-zk:dense-limit}
+  \lean{Real.tendsto_nat_mul_log_cosh_add_mul_sinh, MeasureTheory.tendsto_isingPopulationFreeEntropy_dirac}
+  \leanok
+  \uses{thm:inference-zk:population-derivative}
+\zksource{Chapter 4, Section~4.3.4}
+With $N$ neighbours, coupling $\beta/N$ and $Q=\delta_m$,
+$\Phi_N(\delta_m)\to\mathbb E_h\log\big(2\cosh(\beta h+\beta m)\big)-\beta m^2/2$, the variational free entropy of the
+random field Ising model.
+\end{theorem}
+\begin{proof}
+  \leanok
+$N\log(\cosh(\beta/N)+a\sinh(\beta/N))\to\beta a$, and dominated convergence in $h$.
+\end{proof}
+
+\begin{remark}[Comparison with the notes for Section~4.3]\label{rem:inference-zk:random-graph-comparison}
+\zksource{Chapter 4, Sections~4.3.2--4.3.5}
+The following statements of the notes are physics assumptions or are quoted there without proof, and are not
+formalized: the convergence of the Ces\`aro (cavity) construction to the free entropy of the random graph, the
+self-averaging and the factorization of the joint law of the cavity magnetizations, the upper bound
+$\lim\mathbb E\Phi_N\le\max_{Q}\Phi(Q)$, the lower bound of belief propagation for ferromagnets, and Section~4.3.5.
+What is proved here is the part about the functional $\Phi$ and the recursion: the recursion has a unique solution at low
+connectivity or high temperature, its solutions are exactly the stationary points of $\Phi$, and $\Phi$ reduces to the
+fully connected formula in the dense limit.
+\end{remark}
+
+\subsection*{4.4 Exercises}\label{sec:inference-zk:chapter4-exercises}
+
+The two exercises of the chapter. The graph $G(n,M)$ is uniformly distributed among the graphs on $n$ vertices with
+$M$ edges, and $c=2M/n$.
+
+\begin{theorem}[Exercise 4.1 (1): degrees of $G(n,M)$]\label{thm:inference-zk:ex41-degrees}
+  \lean{Finset.card_filter_powersetCard_card_inter, SimpleGraph.real_uniformOn_ncard_edgeSet,
+        SimpleGraph.real_uniformOn_adj, SimpleGraph.real_uniformOn_degree,
+        SimpleGraph.tendsto_real_uniformOn_degree}
+  \leanok
+  \uses{thm:inference-zk:hypergeometric-poisson}
+\zksource{Chapter 4, Exercise~4.1}
+In $G(n,M)$ two given vertices are adjacent with probability $M/\binom n2=c/(n-1)$. The degree $d$ of a vertex has the
+hypergeometric law
+\[
+\mathbb P(d=k)=\binom{n-1}{k}\binom{\binom n2-(n-1)}{M-k}\Big/\binom{\binom n2}{M},
+\]
+and if $n\to\infty$ with $2M/n\to c>0$ then the probability of degree $k$ tends to $e^{-c}c^k/k!$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every probability is the proportion of the $M$-subsets of the $\binom n2$ possible edges with the property in question:
+containing a given edge, or meeting the $n-1$ edges at a vertex in exactly $k$ points. The limit is
+Theorem~\ref{thm:inference-zk:hypergeometric-poisson}.
+\end{proof}
+
+\begin{theorem}[Poisson limit of the hypergeometric law]\label{thm:inference-zk:hypergeometric-poisson}
+  \lean{Real.tendsto_one_add_pow_exp_of_tendsto_mul, Nat.cast_choose_eq_choose_add_mul_prod,
+        ProbabilityTheory.tendsto_choose_mul_choose_div_choose}
+  \leanok
+\zksource{Chapter 4, Exercise~4.1}
+If $K,M\to\infty$ with $K,M\le L$ and $KM/L\to r$, then
+$\binom Kk\binom{L-K}{M-k}\big/\binom LM\to e^{-r}r^k/k!$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The ratios $K/L$ and $M/L$ tend to $0$. Write the ratio as
+\[
+\frac1{k!}\prod_{i<k}\frac{(K-i)(M-i)}{L-i}\cdot\prod_{j<K-k}\Big(1-\frac{M-k}{L-K+j+1}\Big).
+\]
+The first product tends to $r^k$. The second lies between $\big(1-\frac{M-k}{L-K+1}\big)^{K-k}$ and
+$\big(1-\frac{M-k}{L-k}\big)^{K-k}$, and both tend to $e^{-r}$ because $(1+g)^s\to e^t$ when $g\to0$ and $sg\to t$.
+\end{proof}
+
+\begin{theorem}[Exercise 4.1 (2)--(3): the end of a random link]\label{thm:inference-zk:ex41-excess}
+  \lean{SimpleGraph.real_uniformOn_dart_fst_mem, SimpleGraph.real_uniformOn_dart_degree_fst,
+        ProbabilityTheory.withDensity_natCast_poissonMeasure}
+  \leanok
+\zksource{Chapter 4, Exercise~4.1, (4.11)--(4.13)}
+Choose an oriented edge of a finite graph uniformly and look at its first end. It lies in the set $S$ of vertices with
+probability $\sum_{v\in S}d_v/2|E|$, and it has degree $k$ with probability $k\,\#\{v:d_v=k\}/2|E|$. For the Poisson law
+size-biasing is a shift, $d\,\mathrm{Po}(c)(\mathrm dd)=c\,(\mathrm{Po}(c)$ translated by $1)$, so the excess degree
+$d-1$ of the end of a link has again the law $\mathrm{Po}(c)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+There are $d_v$ oriented edges starting at $v$ and $2|E|$ in all. The identity of measures is the Chen--Stein identity
+$\mathbb E[d\,f(d)]=c\,\mathbb E[f(d+1)]$.
+\end{proof}
+
+\begin{theorem}[Exercise 4.2 (1): the critical temperature at zero field]\label{thm:inference-zk:ex42-critical}
+  \lean{MeasureTheory.forall_isFixedPt_cavityMagnetization_eq_dirac_iff, Real.one_lt_mul_tanh_iff}
+  \leanok
+  \uses{thm:inference-zk:population-dynamics}
+\zksource{Chapter 4, Exercise~4.2}
+On a regular graph of connectivity $d+1$ at $\Delta=0$, with $J\ge0$, the paramagnet $\delta_0$ is the only law of
+cavity magnetizations invariant under population dynamics exactly when $d\tanh(\beta J)\le1$. For $d\ge2$ this is
+$\beta J\le\frac12\log\frac{d+1}{d-1}$; for connectivity $4$ and $J=1$, $\beta_c=\frac12\log2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+If $d\tanh(\beta J)>1$, the scalar equation $m=\tanh\big(d\,\mathrm{artanh}(m\tanh\beta J)\big)$ has a solution
+$m\ne0$, and $\delta_m$ is invariant. Conversely let $Q$ be invariant and
+$g(M)=\tanh\big(d\,\mathrm{artanh}(M\tanh\beta J)\big)$. If $Q$ is supported on $[-M,M]$ then it is supported on
+$[-g(M),g(M)]$. The sequence $g^{n}(1)$ decreases to a fixed point of $g$, which is $0$ when $d\tanh(\beta J)\le1$.
+Hence $Q=\delta_0$. No contraction is used, so the critical point is included.
+\end{proof}
+
+\begin{theorem}[Exercise 4.2 (3): the zero-temperature limit]\label{thm:inference-zk:ex42-zero-temperature}
+  \lean{Real.abs_le_log_two_mul_cosh, Real.tendsto_log_cosh_mul_div_atTop, Real.artanh_tanh_mul_tanh,
+        Real.tendsto_artanh_tanh_mul_tanh_div_atTop, Real.abs_add_sub_abs_sub_div_two}
+  \leanok
+\zksource{Chapter 4, Exercise~4.2, (4.16)--(4.17)}
+If $h(\beta)\to h$ as $\beta\to\infty$ and $J\ge0$, then
+\[
+\frac1\beta\,\mathrm{artanh}\big(\tanh(\beta J)\tanh(\beta h(\beta))\big)\longrightarrow
+\frac{|J+h|-|J-h|}2=\max(-J,\min(h,J)).
+\]
+For $J=1$ the right side is the function $\phi(h)$ of (4.17). Consequently, with $m_i=\tanh(\beta\tilde h_i)$,
+$\beta^{-1}\mathrm{artanh}\,f_{\rm BP}\to h_0+\sum_i\phi(\tilde h_i)$, which is (4.16).
+\end{theorem}
+\begin{proof}
+  \leanok
+$\mathrm{artanh}(\tanh a\tanh b)=\frac12\big(\log\cosh(a+b)-\log\cosh(a-b)\big)$, and
+$\beta^{-1}\log\cosh(\beta x_\beta)\to|x|$ when $x_\beta\to x$, since $|y|-\log2\le\log\cosh y\le|y|$. The sum over the
+neighbours is finite.
+\end{proof}
+
+\begin{remark}[What is not formalized in Exercise 4.2]\label{rem:inference-zk:ex42-numerics}
+\zksource{Chapter 4, Exercise~4.2}
+Items (2) and (4) ask for numerical phase diagrams obtained with population dynamics. The statement behind the
+algorithm, that the recursion has a unique invariant law at low connectivity or high temperature, is
+Theorem~\ref{thm:inference-zk:population-dynamics}.
+\end{remark}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[Section 4.1: two misprints in the derivation of (4.1)]\label{rem:inference-zk:cavity-root-misprints}
@@ -3960,6 +4440,38 @@ and $h_i$ is needed. Two misprints in the derivation are listed in the errata be
 $(1+s_im_i^{\rm c})/2=e^{\beta h_is_i}/\big(2\cosh(\beta h_i)\big)$; at $h_i=0$ the printed right side is $1$ and the
 left side $1/2$. \emph{Printed:} $m_0=(X^+-X^-)/(X^+X^-)$. \emph{Correct:} $m_0=(X^+-X^-)/(X^++X^-)$, which is what the
 next display of the notes uses. Neither affects (4.1): the constant cancels between numerator and denominator.
+\end{remark}
+
+\begin{remark}[Section 4.2: the degree of the hypercubic lattice]\label{rem:inference-zk:tree-degree}
+\zksource{Chapter 4, Section~4.2}
+\emph{Printed.} ``By ploting this equation, one realizes that, assuming $d=2c$, this happens at \dots''
+\emph{Correct.} $c=2d$: a node of the hypercubic lattice of dimension $d$ has $2d$ neighbours, as the text says a few
+lines earlier, and the listed values $\beta^{\rm BP}$ are $\frac12\log\frac{d}{d-1}$, the thresholds for $c=2d$
+(Theorem~\ref{thm:inference-zk:tree-critical}). For $d=2$ the value is $0.34657\ldots$, printed as $0.346$.
+\end{remark}
+
+\begin{remark}[Section 4.3: the degree law in the site term]\label{rem:inference-zk:site-degree}
+\zksource{Chapter 4, Section~4.3.2}
+\emph{Printed.} $\Phi^{(\rm site)}=\int dP_{\rm e}(d)\cdots$, an average over the excess degree.
+\emph{Correct.} The site term averages over the degree law $P$ itself: the spin which is added has $d\sim P$
+neighbours. The excess degree law $P_{\rm e}$ enters the recursion for the cavity magnetizations.
+\emph{Reason.} On a regular graph of connectivity $c$ one has $P_{\rm e}=\delta_{c-1}$, so the printed formula would give
+the new spin $c-1$ neighbours, while the construction connects it to $c$ spins; the two agree for Erd\H{o}s--R\'enyi
+graphs, where $P_{\rm e}=P$. With $P$ in the site term the derivative of $\Phi$ is
+$c\iint K\,d(Q'-Q)\,d(TQ-Q)$ (Theorem~\ref{thm:inference-zk:population-derivative}), which is what makes the solutions of
+the recursion stationary.
+\end{remark}
+
+\begin{remark}[Exercise 4.1: the normalization of (4.11)]\label{rem:inference-zk:ex41-normalization}
+\zksource{Chapter 4, Exercise~4.1}
+\emph{Printed.} $\mathbb P_i=d_i/c$. \emph{Correct.} $\mathbb P_i=d_i/(cN)=d_i/2M$; the printed weights sum to $N$.
+\end{remark}
+
+\begin{remark}[Exercise 4.2: the measurement step of population dynamics]\label{rem:inference-zk:ex42-algorithm}
+\zksource{Chapter 4, Exercise~4.2}
+\emph{Printed.} In the loop which computes $\bar m$ over $\mathcal N$ steps, only $c$ magnetizations are drawn and the
+sum is divided by $\mathcal N_{\rm pop}$. \emph{Correct.} A field $h_0\sim\mathcal N(0,\Delta)$ is drawn at every step
+as well, and the sum is divided by $\mathcal N$.
 \end{remark}
 
 \begin{remark}[Exercise 1.2: a maximum at an endpoint]\label{rem:inference-zk:laplace-endpoint}
