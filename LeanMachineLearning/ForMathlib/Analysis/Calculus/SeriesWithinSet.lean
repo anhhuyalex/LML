@@ -25,13 +25,13 @@ the sum is the sum of the limits.
 
 For a power series with nonnegative coefficients the file also gives the tangent line inequality on
 `[0, 1]`, and a lower bound on `[-1, 0]`, where the function need not be convex. These are the
-properties of the function `ξ(x) = ∑ p, β p ^ 2 * x ^ p` of the mixed `p`-spin model that are used in
-Guerra's interpolation.
+properties of the function `ξ(x) = ∑ p, β p ^ 2 * x ^ p` of the mixed `p`-spin model that are used
+in Guerra's interpolation.
 
 ## Main declarations
 
-* `hasDerivWithinAt_tsum_of_norm_sub_le`: the derivative within `s` of a series of functions that are
-  Lipschitz on `s` with summable constants.
+* `hasDerivWithinAt_tsum_of_norm_sub_le`: the derivative within `s` of a series of functions that
+  are Lipschitz on `s` with summable constants.
 * `hasDerivWithinAt_tsum_mul_pow`, `continuousOn_tsum_mul_pow`: power series on `[-1, 1]`.
 * `tsum_mul_pow_add_mul_sub_le`: the tangent line inequality on `[0, ∞)` where the series converge.
 -/
@@ -40,7 +40,7 @@ Guerra's interpolation.
 
 open Filter Set Topology
 
-/-- **The derivative of a series within a set.** If the functions `f n` are Lipschitz on `s` with
+/-- **The derivative of a series within a set.**  If the functions `f n` are Lipschitz on `s` with
 constants `u n` that have a finite sum, and `f n` has the derivative `f' n` within `s` at `x`, then
 `∑ n, f n` has the derivative `∑ n, f' n` within `s` at `x`. The set does not have to be open, so
 `x` can be on the boundary of the domain of convergence. -/
@@ -55,8 +55,8 @@ theorem hasDerivWithinAt_tsum_of_norm_sub_le {α 𝕜 F : Type*} [NontriviallyNo
   have hlim : Tendsto (fun y => ∑' n, slope (f n) x y) (𝓝[s \ {x}] x) (𝓝 (∑' n, f' n)) := by
     refine tendsto_tsum_of_dominated_convergence hu
       (fun n => hasDerivWithinAt_iff_tendsto_slope.1 (hf n)) (hs.mono fun y hy n => ?_)
-    rw [slope_def_module, norm_smul, norm_inv, inv_mul_le_iff₀ (norm_pos_iff.2 (sub_ne_zero.2 hy.2)),
-      mul_comm]
+    rw [slope_def_module, norm_smul, norm_inv,
+      inv_mul_le_iff₀ (norm_pos_iff.2 (sub_ne_zero.2 hy.2)), mul_comm]
     exact hlip n y hy.1
   refine hlim.congr' (hs.mono fun y hy => ?_)
   have hd : Summable fun n => f n y - f n x :=
@@ -87,7 +87,8 @@ theorem summable_mul_pow_of_mem_Icc (ha : Summable fun p => |a p|) {x : ℝ}
 if `∑ p, p |a p|` is finite. -/
 theorem hasDerivWithinAt_tsum_mul_pow (ha : Summable fun p : ℕ => (p : ℝ) * |a p|) {x : ℝ}
     (hx : x ∈ Icc (-1 : ℝ) 1) :
-    HasDerivWithinAt (fun y => ∑' p, a p * y ^ p) (∑' p : ℕ, p * a p * x ^ (p - 1)) (Icc (-1) 1) x := by
+    HasDerivWithinAt (fun y => ∑' p, a p * y ^ p) (∑' p : ℕ, p * a p * x ^ (p - 1))
+      (Icc (-1) 1) x := by
   refine hasDerivWithinAt_tsum_of_norm_sub_le ha (fun p => ?_) (fun p y hy => ?_)
     (summable_mul_pow_of_mem_Icc (summable_of_summable_natCast_mul_abs ha).abs hx id)
   · exact ((hasDerivAt_pow p x).const_mul (a p)).hasDerivWithinAt.congr_deriv (by ring)

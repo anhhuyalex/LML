@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinTelescope
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogSumExpShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
@@ -12,6 +13,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasureNested
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
 
 /-!
 # Guerra's replica symmetry breaking bound
@@ -19,23 +21,23 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSe
 The free energy of a mixed `p`-spin model is at most the Parisi functional, for every choice of the
 parameters of the functional (Panchenko, Theorem 3.5).
 
-The interpolation of `WeightedSetInterpolation.lean` is applied to the spin configurations and to the
-leaves of a tree whose weights are a Ruelle cascade. The overlap of two leaves is `q(α ∧ β)`, where
-`α ∧ β` is the number of common vertices of the two paths. The two end points of the interpolation are
-computed with Theorem 2.9 of the book. At one of them the spins are independent given the external
-fields, so the sum over the spins is a product over the sites.
+The interpolation of `WeightedSetInterpolation.lean` is applied to the spin configurations and to
+the leaves of a tree whose weights are a Ruelle cascade. The overlap of two leaves is `q(α ∧ β)`,
+where `α ∧ β` is the number of common vertices of the two paths. The two end points of the
+interpolation are computed with Theorem 2.9 of the book. At one of them the spins are independent
+given the external fields, so the sum over the spins is a product over the sites.
 
 The Hamiltonian enters only through its Gaussian law and its covariance `N ξ(R)`.
 
 ## Main declarations
 
 * `SpinGlasses.integral_siteField_mul`: the covariance of the external fields.
-* `SpinGlasses.integral_log_tsum_cascadeWeight_mul_sum_exp_siteField`: the end point with independent
-  spins.
-* `SpinGlasses.exists_forall_integral_log_sum_exp_le_parisiFunctional`: the bound for a finite system,
-  with explicit error terms.
-* `SpinGlasses.exists_forall_inv_card_mul_integral_log_sum_exp_le_parisiFunctional_add`: the bound for
-  large systems, uniform in the parameters.
+* `SpinGlasses.integral_log_tsum_cascadeWeight_mul_sum_exp_siteField`: the end point with
+  independent spins.
+* `SpinGlasses.exists_forall_integral_log_sum_exp_le_parisiFunctional`: the bound for a finite
+  system, with explicit error terms.
+* `SpinGlasses.exists_forall_inv_card_mul_integral_log_sum_exp_le_parisiFunctional_add`: the bound
+  for large systems, uniform in the parameters.
 * `SpinGlasses.limsup_inv_mul_integral_log_sum_exp_le_parisiFunctional`: Theorem 3.5.
 
 ## References
@@ -66,10 +68,11 @@ local notation "γ[" ι "]" => Measure.pi fun _ : ι => gaussianReal 0 1
 theorem sum_ite_lt_prefixOverlap_sub (ψ : ℝ → ℝ) (α β : Fin r → ℕ) :
     ∑ i : Fin r, (if i.val < (Fin.prefixOverlap α β).val then ψ (q (i + 1)) - ψ (q i) else 0) =
       ψ (q (Fin.prefixOverlap α β)) - ψ (q 0) := by
-  have h := Fin.sum_ite_lt_succ_sub_castSucc (fun i : Fin (r + 1) => ψ (q i)) (Fin.prefixOverlap α β)
+  have h := Fin.sum_ite_lt_succ_sub_castSucc (fun i : Fin (r + 1) => ψ (q i))
+    (Fin.prefixOverlap α β)
   simpa using h
 
-/-- **The covariance of the external fields.** Let `y` be a standard Gaussian vector and let the
+/-- **The covariance of the external fields.**  Let `y` be a standard Gaussian vector and let the
 labels of the vertices be independent standard Gaussian vectors, all indexed by the sites. The
 linear form in `s` with the coefficients `√ψ(q 0) y + ∑ i, √(ψ(q(i + 1)) - ψ(q i)) (label i of α)`
 has the covariance `(s ⬝ s') ψ(q(α ∧ β))`. This is (3.14) for independent copies of the field `g_ψ`.
@@ -102,7 +105,8 @@ theorem integral_siteField_mul {ι : Type*} [Fintype ι] {ψ : ℝ → ℝ} (h0 
 /-- The linear forms in `integral_siteField_mul` are a Gaussian process. -/
 theorem isGaussianProcess_siteField {ι S : Type*} [Fintype ι] [Finite S] (ψ : ℝ → ℝ)
     (s : S → ι → ℝ) :
-    IsGaussianProcess (fun (x : S × (Fin r → ℕ)) (z : (ι → ℝ) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → ℝ)) =>
+    IsGaussianProcess (fun (x : S × (Fin r → ℕ))
+        (z : (ι → ℝ) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → ι → ℝ)) =>
       (√(ψ (q 0)) • s x.1) ⬝ᵥ z.1 +
         ∑ i : Fin r, (√(ψ (q (i + 1)) - ψ (q i)) • s x.1) ⬝ᵥ leafLabel z.2 x.2 i)
       (γ[ι].prod labelLaw(fun _ => γ[ι])) :=
@@ -154,10 +158,10 @@ theorem sum_exp_siteField {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (
   exact congrArg₂ _ (Finset.sum_congr rfl fun _ _ => by ring)
     (Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => by ring)
 
-/-- **The end point with independent spins** (Panchenko, Eq. (2.60)). If the energy is linear in the
-spins and the external field at every site is an independent copy of the same Gaussian field on the
-leaves of a Ruelle cascade, then the free energy is the number of sites times the first term of the
-Parisi functional. -/
+/-- **The end point with independent spins** (Panchenko, Eq. (2.60)).  If the energy is linear in
+the spins and the external field at every site is an independent copy of the same Gaussian field on
+the leaves of a Ruelle cascade, then the free energy is the number of sites times the first term of
+the Parisi functional. -/
 theorem integral_log_tsum_cascadeWeight_mul_sum_exp_siteField {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {ι : Type*} [Fintype ι] [DecidableEq ι] (a : ℝ) (b : ℕ → ℝ) :
@@ -230,9 +234,9 @@ theorem exists_forall_integral_log_sum_exp_add_le_leafField {δ : ℝ} (hδ : 0 
     fun p hp => (hstep p hp).2
   have hX := integral_siteField_mul (ι := ι) (ψ := ξ') (hq0.symm ▸ h0') fun p hp => (hstep p hp).1
   simp only [hq0, zero_mul, h0, sub_zero] at hW
-  exact hC (fun σ τ p => by
-      rw [dotProduct_prod_mul_prod_mul (κ := Fin (p + 1)), Fintype.card_fin,
-        Real.inv_sqrt_mul_self hn.le])
+  exact hC (fun σ τ p => (dotProduct_prod_mul_prod_mul (κ := Fin (p + 1)) _ _
+      (fun i => ((σ i : ℤ) : ℝ)) fun i => ((τ i : ℤ) : ℝ)).trans (by
+        rw [Fintype.card_fin, Real.inv_sqrt_mul_self hn.le]))
     (c := fun σ p (k : Fin (p + 1) → ι) =>
       ∏ i, (√(Fintype.card ι))⁻¹ * ((σ (k i) : ℤ) : ℝ))
     (R := fun σ τ : ι → ℤˣ => (Fintype.card ι : ℝ)⁻¹ *
@@ -250,10 +254,10 @@ theorem exists_forall_integral_log_sum_exp_add_le_leafField {δ : ℝ} (hδ : 0 
     (fun x => integral_siteField ξ' (fun i => ((x.1 i : ℤ) : ℝ)) x.2) hHc hW
     (fun x y => (hX _ _ x.2 y.2).trans (by field_simp)) hw0 hw
 
-/-- **Guerra's bound** (Panchenko, Theorem 3.5), for a finite system. Let `H` be a centered Gaussian
-field on the configurations of finitely many spins `σ i = ±1`, with the covariance `|ι| ξ(R(σ, τ))`,
-where `R` is the overlap. Then for all parameters `0 < ζ 0 < … < ζ (r - 1) < 1` and `0 = q 0 ≤ … ≤ q
-r = 1`,
+/-- **Guerra's bound** (Panchenko, Theorem 3.5), for a finite system.  Let `H` be a centered
+Gaussian field on the configurations of finitely many spins `σ i = ±1`, with the covariance `|ι|
+ξ(R(σ, τ))`, where `R` is the overlap. Then for all parameters `0 < ζ 0 < … < ζ (r - 1) < 1` and `0
+= q 0 ≤ … ≤ q r = 1`,
 
 `𝔼 log ∑_σ exp H(σ) ≤ |ι| (𝓟(ζ, q) + L δ) + C`,
 
@@ -332,7 +336,8 @@ theorem exists_forall_inv_card_mul_integral_log_sum_exp_le_parisiFunctional_add 
   obtain ⟨C, hC⟩ := exists_forall_integral_log_sum_exp_le_parisiFunctional.{u, z}
     (δ := ε / (2 * (L + 1))) (by positivity)
   obtain ⟨N₀, hN₀⟩ := exists_nat_gt (2 * C / ε)
-  refine ⟨N₀ + 1, fun hζ0 hζ1 hmono hq hq0 hqr hξ h0 h0' hξL {ι} _ _ hι {Ω} _ {P H} hH hH0 hHc => ?_⟩
+  refine ⟨N₀ + 1, fun {r ζ q} hζ0 hζ1 hmono hq hq0 hqr {ξ ξ'} hξ h0 h0' hξL {ι} _ _ hι {Ω} _
+    {P H} hH hH0 hHc => ?_⟩
   have hn0 : 0 < Fintype.card ι := N₀.succ_pos.trans_le hι
   have : Nonempty ι := Fintype.card_pos_iff.1 hn0
   have hn : (0 : ℝ) < Fintype.card ι := Nat.cast_pos.2 hn0

@@ -14,23 +14,24 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.Positivity
 # Guerra's interpolation for a weighted set
 
 Guerra's upper bound for the free energy compares two Gaussian fields on pairs `(s, a)`: a spin
-configuration `s`, and a leaf `a` of a Ruelle cascade. At one end of the interpolation the energies of
-`s` and of `a` are added, so the partition function is a product. At the other end the energy is linear
-in the spins, with an external field that depends on `a`.
+configuration `s`, and a leaf `a` of a Ruelle cascade. At one end of the interpolation the energies
+of `s` and of `a` are added, so the partition function is a product. At the other end the energy is
+linear in the spins, with an external field that depends on `a`.
 
 The comparison does not use the structure of the two sets. It holds for every finite set `S` with an
-overlap that is a kernel of scalar products, and for every countable set `A` with positive weights and
-an overlap with values in `[0, 1]`. It is proved for finite subsets of `A` by the Gaussian comparison
-up to negative overlaps (`PositivityComparison.lean`), and then for `A` by a limit.
+overlap that is a kernel of scalar products, and for every countable set `A` with positive weights
+and an overlap with values in `[0, 1]`. It is proved for finite subsets of `A` by the Gaussian
+comparison up to negative overlaps (`PositivityComparison.lean`), and then for `A` by a limit.
 
-The function `ξ` enters through one inequality, which follows from the existence of supporting lines on
-`[0, 1]`. Neither derivatives nor power series are needed.
+The function `ξ` enters through one inequality, which follows from the existence of supporting lines
+on `[0, 1]`. Neither derivatives nor power series are needed.
 
 ## Main declarations
 
 * `SpinGlasses.integrable_log_tsum_mul_sum_exp`: free energies of countable weighted families are
   limits of the free energies of finite ones.
-* `SpinGlasses.exists_forall_integral_log_sum_exp_add_integral_log_tsum_le`: the interpolation bound.
+* `SpinGlasses.exists_forall_integral_log_sum_exp_add_integral_log_tsum_le`: the interpolation
+  bound.
 * `SpinGlasses.mul_sub_sub_le_mul_negPart`: the inequality for `ξ`.
 
 ## References
@@ -77,12 +78,12 @@ theorem integrable_log_tsum_mul_sum_exp {A S Ω : Type*} [Countable A] [Fintype 
 
 universe u v w z₁ z₂ z₃
 
-/-- **Guerra's interpolation for any weighted set.** Let `S` be a finite set with an overlap `R` (`R
-s s = 1`, and the powers of `R` are kernels of scalar products), and let `A` be a countable set with
-positive weights `w` of finite sum and with an overlap `Q` in `[0, 1]`, `Q a a = 1`. Let `H`, `W`
-and `X` be centered Gaussian fields on `S`, `A` and `S × A` with the covariances `N ξ(R)`, `N θ(Q)`
-and `N R ξ'(Q)`. If `x ξ'(q) - ξ(x) - θ(q) ≤ L x⁻` for `x ∈ [-1, 1]` and `q ∈ [0, 1]`, with `ξ(1) +
-θ(1) = ξ'(1)`, then
+/-- **Guerra's interpolation for any weighted set.**  Let `S` be a finite set with an overlap `R`
+(`R s s = 1`, and the powers of `R` are kernels of scalar products), and let `A` be a countable set
+with positive weights `w` of finite sum and with an overlap `Q` in `[0, 1]`, `Q a a = 1`. Let `H`,
+`W` and `X` be centered Gaussian fields on `S`, `A` and `S × A` with the covariances `N ξ(R)`, `N
+θ(Q)` and `N R ξ'(Q)`. If `x ξ'(q) - ξ(x) - θ(q) ≤ L x⁻` for `x ∈ [-1, 1]` and `q ∈ [0, 1]`, with
+`ξ(1) + θ(1) = ξ'(1)`, then
 
 `𝔼 log ∑ₛ exp H(s) + 𝔼 log ∑ₐ w(a) exp W(a) ≤ 𝔼 log ∑ₐ w(a) ∑ₛ exp X(s, a) + N L δ + C`,
 
@@ -110,8 +111,8 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
           ∫ ω, Real.log (∑' a, w a * ∑ s, Real.exp (X (s, a) ω)) ∂P₃ + N * L * δ + C := by
   obtain ⟨C, hC⟩ :=
     exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart.{max u v, w, z₃, max z₁ z₂} hδ
-  refine ⟨C, fun {S} _ _ ρ _ c R hc hR A _ _ Q hQ hQ1 ξ ξ' θ L h1 hL hξ Ω₁ Ω₂ Ω₃ _ _ _ P₁ P₂ P₃ H W X N
-    hN hH hW hX hH0 hW0 hX0 hHc hWc hXc w hw0 hw => ?_⟩
+  refine ⟨C, fun {S} _ _ ρ _ c R hc hR A _ _ Q hQ hQ1 ξ ξ' θ L h1 hL hξ Ω₁ Ω₂ Ω₃ _ _ _ P₁ P₂ P₃ H W
+    X N hN hH hW hX hH0 hW0 hX0 hHc hWc hXc w hw0 hw => ?_⟩
   have := hH.isProbabilityMeasure
   have := hW.isProbabilityMeasure
   have := hX.isProbabilityMeasure
@@ -185,7 +186,7 @@ theorem mul_sub_le_of_subgradient (h : ∀ a ∈ Set.Icc (0 : ℝ) 1, ∀ b ∈ 
       linarith
   exact ⟨hm, by nlinarith [mul_le_mul_of_nonneg_left hm ha.1]⟩
 
-/-- **The sign of the derivative in Guerra's interpolation.** If `ξ` has supporting lines with the
+/-- **The sign of the derivative in Guerra's interpolation.**  If `ξ` has supporting lines with the
 slopes `ξ'` on `[0, 1]`, `ξ(0) = 0` and `ξ'(0) ≥ 0`, then `x ξ'(q) - ξ(x) - θ(q) ≤ 0` for `x ∈ [0,
 1]`. On `[-1, 0]`, where `ξ` need not be convex, the bound is `L |x|`. -/
 theorem mul_sub_sub_le_mul_negPart (h : ∀ a ∈ Set.Icc (0 : ℝ) 1, ∀ b ∈ Set.Icc (0 : ℝ) 1,
