@@ -166,7 +166,7 @@ theorem sk_liminf_increment_le_liminf_free_energy {β : ℝ} :
         ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N]) atTop ≤
       liminf (fun N : ℕ => (N : ℝ)⁻¹ * ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N])
         atTop :=
-  liminf_increment_le_liminf_free_energy H hH β
+  liminf_sub_le_liminf_inv_mul (u := fun N => ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N])
     (isBoundedUnder_of_eventually_le (a := Real.log 2 + β ^ 2)
       ((eventually_ge_atTop 1).mono fun _ hN => (sk_increment_bounds H hH hN).2))
     (isBoundedUnder_of_eventually_ge (a := Real.log 2 - β ^ 2 / 2)

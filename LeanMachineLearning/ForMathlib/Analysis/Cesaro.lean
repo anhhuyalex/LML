@@ -26,6 +26,8 @@ No definition of the Cesàro average is introduced: it is `(n : ℝ)⁻¹ * ∑ 
   upper-bound twin.
 * `Filter.liminf_le_liminf_inv_mul_sum_range`: `liminf u ≤ liminf (n⁻¹ ∑_{j<n} u j)` for
   bounded `u`.
+* `Filter.Eventually.sub_le_inv_mul_of_le_sub`, `Filter.liminf_sub_le_liminf_inv_mul`: the same
+  for the increments `u (n + 1) - u n` and the average growth `n⁻¹ u n`.
 * `Finset.eq_sum_Icc_sub_of_eq_zero`: telescoping `A N = ∑_{R=1}^{N} (A R - A (R - 1))` when
   `A 0 = 0`; `Filter.Tendsto.inv_mul_sum_Icc_one` is the Cesàro limit over `1, …, N`.
 * `Filter.tendsto_inv_mul_sum_Icc_sum_range_of_abs_le`: blocks of `d R` terms that become
@@ -102,6 +104,39 @@ theorem liminf_le_liminf_inv_mul_sum_range {u : ℕ → ℝ} (hu : IsBoundedUnde
   have h2 := le_liminf_of_le hb.isCoboundedUnder_ge
     (Eventually.sub_le_inv_mul_sum_range (c := liminf u atTop - ε / 2)
       ((eventually_lt_of_lt_liminf h1 hu').mono fun n hn => hn.le) (half_pos hε))
+  linarith
+
+/-- **A lower bound for the increments is a lower bound for the average growth,** up to `ε`: if
+`c ≤ u (n + 1) - u n` eventually, then for every `ε > 0` eventually `c - ε ≤ n⁻¹ u n`. -/
+theorem Eventually.sub_le_inv_mul_of_le_sub {u : ℕ → ℝ} {c : ℝ}
+    (h : ∀ᶠ n in atTop, c ≤ u (n + 1) - u n) {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, c - ε ≤ (n : ℝ)⁻¹ * u n := by
+  have h0 : Tendsto (fun n : ℕ => (n : ℝ)⁻¹ * u 0) atTop (𝓝 0) := by
+    simpa using tendsto_inv_atTop_nhds_zero_nat.mul_const (u 0)
+  filter_upwards [Eventually.sub_le_inv_mul_sum_range h (half_pos hε),
+    h0.eventually (lt_mem_nhds (show -(ε / 2) < 0 by linarith))] with n hn hn0
+  rw [sum_range_sub, mul_sub] at hn
+  linarith
+
+/-- **The `liminf` of the increments is at most the `liminf` of the average growth**
+([Panchenko, 2013, §1.3]): if the increments of `u` are bounded, then
+`liminf (u (n + 1) - u n) ≤ liminf (n⁻¹ u n)`. -/
+theorem liminf_sub_le_liminf_inv_mul {u : ℕ → ℝ}
+    (hu : IsBoundedUnder (· ≤ ·) atTop fun n => u (n + 1) - u n)
+    (hu' : IsBoundedUnder (· ≥ ·) atTop fun n => u (n + 1) - u n) :
+    liminf (fun n => u (n + 1) - u n) atTop ≤ liminf (fun n : ℕ => (n : ℝ)⁻¹ * u n) atTop := by
+  obtain ⟨C, hC⟩ := hu
+  have hC' : ∀ᶠ n in atTop, u (n + 1) - u n ≤ C := hC
+  have hb : IsBoundedUnder (· ≤ ·) atTop (fun n : ℕ => (n : ℝ)⁻¹ * u n) :=
+    ⟨C + 1, (Eventually.sub_le_inv_mul_of_le_sub (u := fun n => -u n) (c := -C)
+      (hC'.mono fun n hn => by linarith) one_pos).mono fun n hn => by
+        rw [mul_neg] at hn
+        exact neg_le_neg_iff.1 (by linarith)⟩
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  have h1 : liminf (fun n => u (n + 1) - u n) atTop - ε / 2 <
+    liminf (fun n => u (n + 1) - u n) atTop := by linarith
+  have h2 := le_liminf_of_le hb.isCoboundedUnder_ge (Eventually.sub_le_inv_mul_of_le_sub
+    ((eventually_lt_of_lt_liminf h1 hu').mono fun n hn => hn.le) (half_pos hε))
   linarith
 
 /-- **Cesàro averages over `1, …, N`** (`Filter.Tendsto.cesaro` shifted by one). -/

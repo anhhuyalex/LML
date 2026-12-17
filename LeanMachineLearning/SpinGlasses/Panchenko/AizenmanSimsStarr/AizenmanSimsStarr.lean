@@ -60,9 +60,8 @@ and avoids a measure-preserving change of variables on the *nested* disorder
   covariances of the cavity fields depend on the overlap only;
   `SpinGlasses.hasGaussianLaw_cavity_z`, `SpinGlasses.hasGaussianLaw_cavity_y` and the centering
   lemmas show that the fields are centered Gaussian families.
-* `SpinGlasses.inv_mul_integral_log_partition_eq` (Eq. (1.49)) and
-  `SpinGlasses.liminf_increment_le_liminf_free_energy` (Cesàro,
-  `ForMathlib/Analysis/Cesaro.lean`).
+* `SpinGlasses.inv_mul_integral_log_partition_eq` (Eq. (1.49)): the free energy as an average of
+  its increments. The resulting lower bound is `Filter.liminf_sub_le_liminf_inv_mul`.
 
 ## References
 
@@ -635,24 +634,6 @@ theorem inv_mul_integral_log_partition_eq (β : ℝ) (N : ℕ) :
           ∫ G, Real.log (∑ σ, Real.exp (β * H j G σ)) ∂𝒢[j]) := by
   rw [Finset.sum_range_sub (fun j => ∫ G, Real.log (∑ σ, Real.exp (β * H j G σ)) ∂𝒢[j]),
     integral_log_partition_zero H hH β, sub_zero]
-
-/-- **Cesàro bound on the free energy** ([Panchenko, 2013, §1.3]): if the increments `A_N` are
-bounded, `liminf_N A_N ≤ liminf_N F_N`.  Together with the limit `F_N → F`
-(`sk_tendsto_free_energy`), the Aizenman–Sims–Starr scheme bounds `F` below by `liminf A_N`. -/
-theorem liminf_increment_le_liminf_free_energy (β : ℝ)
-    (hu : IsBoundedUnder (· ≤ ·) atTop fun N : ℕ =>
-      (∫ G, Real.log (∑ σ, Real.exp (β * H (N + 1) G σ)) ∂𝒢[N + 1]) -
-        ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N])
-    (hu' : IsBoundedUnder (· ≥ ·) atTop fun N : ℕ =>
-      (∫ G, Real.log (∑ σ, Real.exp (β * H (N + 1) G σ)) ∂𝒢[N + 1]) -
-        ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N]) :
-    liminf (fun N : ℕ => (∫ G, Real.log (∑ σ, Real.exp (β * H (N + 1) G σ)) ∂𝒢[N + 1]) -
-        ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N]) atTop ≤
-      liminf (fun N : ℕ => (N : ℝ)⁻¹ * ∫ G, Real.log (∑ σ, Real.exp (β * H N G σ)) ∂𝒢[N])
-        atTop := by
-  have h := liminf_le_liminf_inv_mul_sum_range hu hu'
-  simp only [← inv_mul_integral_log_partition_eq H hH β] at h
-  exact h
 
 end Cesaro
 

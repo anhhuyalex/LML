@@ -48,6 +48,11 @@ theorem abs_log_two_mul_cosh_sub_le (x y : ℝ) :
     linarith [log_two_mul_cosh_add_tanh_mul_sub_le x y, le_abs_self (Real.tanh x * (x - y))]
   exact abs_sub_le_iff.2 ⟨key x y, abs_sub_comm x y ▸ key y x⟩
 
+/-- `log (2 cosh)` is `1`-Lipschitz, as a statement about the function. -/
+theorem lipschitzWith_log_two_mul_cosh :
+    LipschitzWith 1 fun x : ℝ => Real.log (2 * Real.cosh x) :=
+  .of_dist_le_mul fun x y => by simpa [Real.dist_eq] using abs_log_two_mul_cosh_sub_le x y
+
 theorem continuous_log_two_mul_cosh : Continuous fun x : ℝ => Real.log (2 * Real.cosh x) :=
   (continuous_const.mul Real.continuous_cosh).log fun x => (mul_pos two_pos (Real.cosh_pos x)).ne'
 

@@ -212,12 +212,6 @@ noncomputable def parisiFunctional (ξ' θ : ℝ → ℝ) (r : ℕ) (ζ q : ℕ 
       (fun p => √(ξ' (q (p + 1)) - ξ' (q p))) (√(ξ' (q 0)) * x) ∂gaussianReal 0 1 -
     (∑ p ∈ Finset.range r, ζ p * (θ (q (p + 1)) - θ (q p))) / 2
 
-/-- `log 2 cosh` is `1`-Lipschitz. -/
-theorem lipschitzWith_log_two_mul_cosh :
-    LipschitzWith 1 fun y : ℝ => Real.log (2 * Real.cosh y) :=
-  .of_dist_le_mul fun x y => by
-    simpa [Real.dist_eq] using Real.abs_log_two_mul_cosh_sub_le x y
-
 /-- **The normalized weights of a cascade are a positive probability vector,** almost surely. -/
 theorem ae_cascadeWeight_pos_and_hasSum (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) (hu : HasLaw u cascadeLaw(ζ) P) :
@@ -291,7 +285,7 @@ theorem parisiFunctional_eq_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p <
       ∫ v, Real.log (∑' α, cascadeWeight(r, v.1; α) * Real.exp
         (∑ i : Fin r, √(θ (q (i + 1)) - θ (q i)) * leafLabel v.2 α i))
           ∂(cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1)) := by
-  have hf := lipschitzWith_log_two_mul_cosh
+  have hf := Real.lipschitzWith_log_two_mul_cosh
   have hc := hf.continuous
   have h1 := integral_log_tsum_cascadeWeight_mul_exp_root (π := gaussianReal 0 1)
     (Λ := labelLaw(fun _ => gaussianReal 0 1)) hζ0 hζ1 hmono

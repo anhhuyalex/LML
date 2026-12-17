@@ -20,6 +20,7 @@ the overlap are covariances of linear forms.
 
 * `dotProduct_prod_prod`: `(⨂ₖ σ k) ⬝ᵥ (⨂ₖ τ k) = ∏ₖ σ k ⬝ᵥ τ k`.
 * `dotProduct_prod_prod_eq_pow`: `σ^{⊗κ} ⬝ᵥ τ^{⊗κ} = (σ ⬝ᵥ τ) ^ |κ|`.
+* `dotProduct_prod_mul_prod_mul`: the same for `(c σ)^{⊗κ}` and `(d τ)^{⊗κ}`.
 -/
 
 @[expose] public section
@@ -37,3 +38,10 @@ theorem dotProduct_prod_prod {ι : κ → Type*} [∀ k, Fintype (ι k)] (σ τ 
 theorem dotProduct_prod_prod_eq_pow {ι : Type*} [Fintype ι] (σ τ : ι → R) :
     (fun i : κ → ι => ∏ k, σ (i k)) ⬝ᵥ (fun i => ∏ k, τ (i k)) = (σ ⬝ᵥ τ) ^ Fintype.card κ := by
   rw [dotProduct_prod_prod fun _ => σ, Finset.prod_const, Finset.card_univ]
+
+/-- The dot product of the tensor powers of two multiples of vectors. -/
+theorem dotProduct_prod_mul_prod_mul {ι : Type*} [Fintype ι] (c d : R) (σ τ : ι → R) :
+    (fun i : κ → ι => ∏ k, c * σ (i k)) ⬝ᵥ (fun i => ∏ k, d * τ (i k)) =
+      (c * d * (σ ⬝ᵥ τ)) ^ Fintype.card κ := by
+  refine (dotProduct_prod_prod_eq_pow (c • σ) (d • τ)).trans ?_
+  rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, mul_assoc]
