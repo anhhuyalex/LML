@@ -97,6 +97,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.ProductSemiconcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticConcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Semiconcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv

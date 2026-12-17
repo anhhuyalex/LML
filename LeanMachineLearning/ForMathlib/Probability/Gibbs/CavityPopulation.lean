@@ -70,7 +70,6 @@ theorem existsUnique_isFixedPt_cavityBias {J : Ω → ℝ} (hJ : Measurable J) (
     isCompact_Icc measurableSet_Icc ⟨0, by simpa using hJ₀0⟩ (fun ω u _ => ?_) (fun i => ?_)
     (fun ω u v _ _ => ?_) (by simpa only [hsum] using hq)
   · have := measurable_sum_range_comp hd
-    have htanh : Measurable tanh := continuous_tanh.measurable
     fun_prop
   · exact abs_le.1 ((abs_artanh_tanh_mul_tanh_le _ _).trans (hJ₀ ω))
   · exact Measurable.ite (measurableSet_lt measurable_const hd)
@@ -96,7 +95,6 @@ theorem existsUnique_isFixedPt_cavityMagnetization (J : ℝ) (hh : Measurable h)
   have hgm : Measurable g := by fun_prop
   have hMm : Measurable M := by
     have := measurable_sum_range_comp hd
-    have htanh : Measurable tanh := continuous_tanh.measurable
     fun_prop
   set S : Measure ℝ → Measure ℝ := fun μ =>
     (ρ.prod (Measure.infinitePi fun _ : ℕ => μ)).map M with hS
@@ -147,7 +145,6 @@ theorem forall_isFixedPt_cavityMagnetization_eq_dirac_iff (d : ℕ) {J : ℝ} (h
   set a := tanh J with ha
   have ha0 : 0 ≤ a := by simpa [ha] using monotone_tanh hJ
   have ha1 : |a| < 1 := abs_tanh_lt_one J
-  have htanh : Measurable tanh := continuous_tanh.measurable
   have hF : Measurable fun w : ℕ → ℝ => tanh (∑ i ∈ range d, artanh (a * w i)) := by fun_prop
   have hroot := exists_ne_zero_tanh_mul_artanh_iff (Nat.cast_nonneg d) ha1
   constructor

@@ -54,8 +54,8 @@ theorem rfimInterpolatedPartition_pos (t : ℝ) : 0 < rfimInterpolatedPartition 
 /-- At `t = 0` the spins decouple (Section 2.3.1): `Z₀ = ∏ᵢ 2 cosh (β (hᵢ + m))`. -/
 theorem rfimInterpolatedPartition_zero :
     rfimInterpolatedPartition β m 0 h = ∏ i, 2 * Real.cosh (β * (h i + m)) := by
-  simp only [rfimInterpolatedPartition_def, mul_zero, zero_div, zero_mul, add_zero, sub_zero, mul_one,
-    Finset.mul_sum]
+  simp only [rfimInterpolatedPartition_def, mul_zero, zero_div, zero_mul, add_zero, sub_zero,
+    mul_one, Finset.mul_sum]
   rw [← Real.sum_exp_sum_units_mul_eq_prod (fun i => β * (h i + m))]
   exact Finset.sum_congr rfl fun σ _ => by congr 1; exact Finset.sum_congr rfl fun i _ => by ring
 

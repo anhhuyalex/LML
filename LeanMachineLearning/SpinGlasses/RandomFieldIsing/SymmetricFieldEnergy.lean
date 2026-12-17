@@ -271,7 +271,7 @@ theorem tendsto_inv_mul_integral_rfim_energy_of_strictConcaveOn [μ.IsNegInvaria
 `[0, ∞)`. -/
 theorem strictConcaveOn_integral_tanh_gaussianReal (v : ℝ≥0) {β : ℝ} (hβ : 0 < β) :
     StrictConcaveOn ℝ (Ici 0) fun m => ∫ h, Real.tanh (β * (h + m)) ∂gaussianReal 0 v :=
-  strictConcaveOn_integral_tanh (memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1))
+  strictConcaveOn_integral_tanh (IsGaussian.integrable_id)
     (zero_mem_support_gaussianReal v) (fun _ hm => neg_map_add_gaussianReal_restrict_le v hm.le) hβ
 
 /-- **The energy of the random field Ising model with Gaussian fields** (Krzakala--Zdeborová,
@@ -288,7 +288,7 @@ theorem tendsto_inv_mul_integral_rfim_energy_gaussianReal (Δ : ℝ≥0) {β m :
           ∑ i, ((σ i : ℤ) : ℝ) * h i)) ∂(Measure.pi fun _ : Fin N => gaussianReal 0 Δ)) atTop
       (𝓝 (-(m ^ 2 / 2) + ∫ h, (h + m) * Real.tanh (β * (h + m)) ∂gaussianReal 0 Δ)) :=
   tendsto_inv_mul_integral_rfim_energy_of_strictConcaveOn
-    (memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)) hβ
+    (IsGaussian.integrable_id) hβ
     (strictConcaveOn_integral_tanh_gaussianReal Δ hβ) hm
 
 end SpinGlasses

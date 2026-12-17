@@ -224,7 +224,6 @@ theorem stationary_isingPopulationFreeEntropy_iff {P Pe : Measure ℕ} [IsProbab
     fun_prop
   have hf : ∀ n, Measurable (uncurry (f n)) := fun n => by
     refine Measurable.subtype_mk ?_
-    have htanh : Measurable tanh := continuous_tanh.measurable
     fun_prop
   have hK : Measurable (uncurry K) := by
     simp only [hKdef, uncurry_def]

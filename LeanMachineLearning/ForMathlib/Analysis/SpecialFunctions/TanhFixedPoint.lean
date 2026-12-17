@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
@@ -81,17 +82,10 @@ theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hh : 0 ≤ h) (hm : 0 < m)
     0 < Real.tanh (β * z + h) - z := by
   rcases le_or_gt β 0 with hβ | hβ
   · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hzm
-  have hc := strictConcaveOn_tanh_mul_add_sub_self hβ hh
-  have hg0 : 0 ≤ Real.tanh h - 0 := by
-    simpa using strictMono_tanh.monotone hh
-  have key := hc.2 (mem_Ici.2 le_rfl) (mem_Ici.2 hm.le) hm.ne
-    (show 0 < 1 - z / m by rw [sub_pos, div_lt_one hm]; exact hzm)
-    (div_pos hz hm) (show 1 - z / m + z / m = 1 by ring)
-  simp only [smul_eq_mul, mul_zero, zero_add, hroot, sub_self, mul_zero, add_zero] at key
-  rw [show z / m * m = z by field_simp] at key
-  have : 0 ≤ (1 - z / m) * (Real.tanh h - 0) :=
-    mul_nonneg (by rw [sub_nonneg, div_le_one hm]; exact hzm.le) hg0
-  linarith
+  have hg0 : 0 ≤ Real.tanh (β * 0 + h) - 0 := by simpa using strictMono_tanh.monotone hh
+  exact (le_min hg0 (by rw [hroot, sub_self])).trans_lt
+    ((strictConcaveOn_tanh_mul_add_sub_self hβ hh).lt_on_openSegment self_mem_Ici
+      (mem_Ici.2 hm.le) hm.ne (by rw [openSegment_eq_Ioo hm]; exact ⟨hz, hzm⟩))
 
 /-- The residual is negative to the right of a positive root (`h ≥ 0`, any `β`). -/
 theorem tanh_mul_add_sub_self_neg_of_root_lt (hh : 0 ≤ h) (hm : 0 < m)
@@ -99,21 +93,10 @@ theorem tanh_mul_add_sub_self_neg_of_root_lt (hh : 0 ≤ h) (hm : 0 < m)
     Real.tanh (β * z + h) - z < 0 := by
   rcases le_or_gt β 0 with hβ | hβ
   · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hmz
-  by_contra hcon
-  rw [not_lt] at hcon
-  have hz : 0 < z := hm.trans hmz
-  have hc := strictConcaveOn_tanh_mul_add_sub_self hβ hh
-  have hg0 : 0 ≤ Real.tanh h - 0 := by
-    simpa using strictMono_tanh.monotone hh
-  have key := hc.2 (mem_Ici.2 le_rfl) (mem_Ici.2 hz.le) hz.ne
-    (show 0 < 1 - m / z by rw [sub_pos, div_lt_one hz]; exact hmz)
-    (div_pos hm hz) (show 1 - m / z + m / z = 1 by ring)
-  simp only [smul_eq_mul, mul_zero, zero_add] at key
-  rw [show m / z * z = m by field_simp, hroot, sub_self] at key
-  have h1 : 0 ≤ (1 - m / z) * (Real.tanh h - 0) :=
-    mul_nonneg (by rw [sub_nonneg, div_le_one hz]; exact hmz.le) hg0
-  have h2 : 0 ≤ m / z * (Real.tanh (β * z + h) - z) := mul_nonneg (div_pos hm hz).le hcon
-  linarith
+  have hz := hm.trans hmz
+  exact (strictConcaveOn_tanh_mul_add_sub_self hβ hh).neg_of_mem_openSegment self_mem_Ici
+    (mem_Ici.2 hz.le) hz.ne (by rw [openSegment_eq_Ioo hz]; exact ⟨hm, hmz⟩)
+    (by simpa using strictMono_tanh.monotone hh) (by rw [hroot, sub_self])
 
 /-- The derivative of the residual is negative at a positive root, i.e. `β (1 - m²) < 1`
 (`h ≥ 0`, any `β`: for `β ≤ 0` the left side is at most `-1`). -/

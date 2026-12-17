@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Convex.Function
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
@@ -43,7 +44,6 @@ theorem eq_of_isMaxOn_Ici_of_strictConcaveOn {F G c : ℝ → ℝ} {a : ℝ}
   obtain ⟨m, hm, hm0⟩ := exists_hasDerivAt_eq_zero hxy (hF.mono fun t ht => hx.trans ht.1)
     (le_antisymm (hyF hx) (hxF hy)) fun m hm => hd m (hx.trans_lt hm.1)
   have hm' := hx.trans_lt hm.1
-  have h := hG.lt_on_openSegment self_mem_Ici hy hy'.ne
-    (by rw [openSegment_eq_Ioo hy']; exact ⟨hm', hm.2⟩)
-  rw [hGy, (mul_eq_zero.1 hm0).resolve_left (hc m hm'), min_eq_right ha] at h
-  exact h.false
+  refine (hG.neg_of_mem_openSegment self_mem_Ici hy hy'.ne
+    (by rw [openSegment_eq_Ioo hy']; exact ⟨hm', hm.2⟩) ha
+    ((mul_eq_zero.1 hm0).resolve_left (hc m hm')).le).ne hGy

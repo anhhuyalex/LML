@@ -7,29 +7,23 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
-### Duplicates found in the merge of `origin/main` at `0f11454f` (2026-12-17)
+### Duplicates found in the merge of `origin/main` at `0f11454f` (2026-12-17): done
 
-No declaration was added twice under one name. These overlaps in substance are still open.
+No declaration was added twice under one name. The overlaps in substance:
 
-- [ ] **One-root argument for strictly concave functions.** `tanh_mul_add_sub_self_pos_of_lt_of_root`
-      and `..._neg_of_root_lt` (`SpecialFunctions/TanhFixedPoint.lean`) and the core of
-      `eq_of_isMaxOn_Ici_of_strictConcaveOn` (`Calculus/StrictConcaveUniqueMaximizer.lean`) all use:
-      if `G` is strictly concave on `[a, ∞)`, `0 ≤ G a` and `G y = 0` with `a < y`, then `0 < G` on
-      `(a, y)` and `G < 0` after `y`. State it once and use it in both files.
-- [ ] **The two-sided bound `|x| ≤ log (2 cosh x) ≤ |x| + log 2`.** The lower half is
-      `Real.abs_le_log_two_mul_cosh` (`SpecialFunctions/Tanh.lean`); the upper half sits in
-      `abs_log_two_mul_cosh_le` (`Integral/LogCoshShift.lean`). Move it next to the lower half, and
-      use the pair in `rfim_rs_potential_sub_mul_mem_Icc` (`RandomFieldIsing/EnergyLimit.lean`),
-      which proves the sandwich inline.
-- [ ] **`Real.measurable_tanh` with `@[fun_prop]`.** `continuous_tanh.measurable` is restated as a
-      local `have` four times in `Gibbs/CavityPopulation.lean` and `Gibbs/CavityStationarity.lean`,
-      and appears elsewhere in the repository.
-- [ ] **Integrability of `tanh ∘ g`.** `integrable_tanh_pow` (`Integral/SqSub.lean`) exists, yet
-      several files prove the same thing inline from `Real.abs_tanh_lt_one`. Check each use.
-- [ ] **A finite counting measure tilted by any function is a probability measure.**
-      `Gibbs/AnnealedReplicaSymmetry.lean` repeats the same `have hp` four times; state one lemma.
-- [ ] `memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)` (three uses) is Mathlib's
-      `ProbabilityTheory.IsGaussian.integrable_id`.
+- [x] One-root argument for strictly concave functions: `StrictConcaveOn.neg_of_mem_openSegment`
+      (`ForMathlib/Analysis/Convex/StrictConcaveSign.lean`, ordered modules), used in
+      `TanhFixedPoint.lean` and `StrictConcaveUniqueMaximizer.lean`.
+- [x] The `Real` facts about `log (2 cosh)` moved from `Integral/LogCoshShift.lean` to
+      `SpecialFunctions/Tanh.lean`. (The sandwich in `rfim_rs_potential_sub_mul_mem_Icc` already
+      used these lemmas; the first note about it was wrong.)
+- [x] The local `have htanh : Measurable tanh` lines are gone (`continuous_tanh` is `fun_prop`).
+- [x] The four `have hp` in `AnnealedReplicaSymmetry.lean` are gone: the instance for a tilted
+      counting measure is in `Integral/FiniteTilted.lean`.
+- [x] `IsGaussian.integrable_id` replaces `memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)`.
+- Kept: `integrable_tanh_add` is the case `k = 1` of `integrable_tanh_pow`; deriving it would import
+  `Integral/SqSub.lean` to save three lines. The first note, that several files prove it inline, was
+  overstated.
 
 ### Review of the new results (2026-12-15, up to merge `168b4dd8`)
 
@@ -49,7 +43,7 @@ for the items marked "A", is `docs/agent_reports/20261215_plan_conformance_revie
   `E ≤ ε + T j`. It is the tool for the convex interaction and Potts items of Section 2.3.
 - [x] **Lemma 5 in covariance form** *Done 2026-12-16: `abs_integral_mul_div_integral_sub_integral_le_sqrt_variance` (`ReweightedMean.lean`).*: `√Var(O) · √Var(W) / 𝔼 W`, without `|O| ≤ C`. Not compiled.
 - [x] **Energy density** *Done 2026-12-16: `tendsto_inv_mul_integral_curieWeiss_exponent_of_nonneg`.*: derive the hypothesis `hc` of `tendsto_inv_mul_integral_curieWeiss_exponent` for `β ≥ 0`. Not compiled.
-- [ ] *Still open: only the old runner prompt, which is not part of this chapter.* **Small repairs.** *Done 2026-12-15 except the old runner prompt.* Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
+- [x] *Closed 2026-12-17: the runner prompt is maintained again (changed 2026-12-16), so it stays.* **Small repairs.** *Done 2026-12-15 except the old runner prompt.* Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
   In `FreeEnergyDensity.lean`, correct the name of a missing theorem in the module text and the docstring of
   `hasDerivAt_log_partition`. Delete or replace by a pointer the old runner prompt `docs/portkey_autoformalization_prompt.md`.
 
