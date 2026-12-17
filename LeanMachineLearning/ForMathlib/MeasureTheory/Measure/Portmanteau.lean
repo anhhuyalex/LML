@@ -241,8 +241,9 @@ end Support
 section Integral
 
 /-- **Weak convergence and unbounded test functions on a bounded range.**  Let `μ i → ν` weakly and
-let `g` be a continuous function with `|g| ≤ K` almost surely for `μ i`, eventually in `i`.  Then `|g| ≤ K`
-almost surely for `ν`, and the integrals of `g` converge, although `g` need not be bounded. -/
+let `g` be a continuous function with `|g| ≤ K` almost surely for `μ i`, eventually in `i`.  Then
+`|g| ≤ K` almost surely for `ν`, and the integrals of `g` converge, although `g` need not be
+bounded. -/
 theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι} [l.NeBot]
     {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν)) {g : X → ℝ}

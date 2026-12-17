@@ -128,7 +128,8 @@ theorem exists_parameters_forall_ghirlandaGuerra
     simp only [funext (hG i y)]
     exact measurable_count_tilted _ fun a => ((hH i a).comp measurable_fst).add
       ((measurable_tsum_dotProduct _).comp measurable_snd)
-  refine ghirlandaGuerra_of_tendsto hΛ' (K := 1) (.of_forall fun i k k' _ => ?_) fun n j m p hp => ?_
+  refine ghirlandaGuerra_of_tendsto hΛ' (K := 1) (.of_forall fun i k k' _ => ?_)
+    fun n j m p hp => ?_
   · rw [hΛ]
     exact (ae_map_iff (measurable_array_of_uncurry (measurable_of_finite _)).aemeasurable
       (measurableSet_le (by fun_prop) measurable_const)).2 (ae_of_all _ fun σ => hKle i _ _)

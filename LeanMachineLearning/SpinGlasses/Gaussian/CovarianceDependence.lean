@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianFreeEnergyComparison
 public import LeanMachineLearning.SpinGlasses.Gibbs.ObservableConcentration
 
@@ -30,15 +31,17 @@ nonincreasing.
   `C + t² K` the mean free energy is convex in `t`, and its derivative is
   `t 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩`.
 * `SpinGlasses.concaveOn_integral_log_sum_exp_sub_of_covariance`: it is semiconcave in `t`.
+* `SpinGlasses.tendsto_mul_integral_covariance_sub_deriv`: if the free energies converge to a
+  differentiable function, then `t 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩` converges to its derivative.
 
 ## References
 
-* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Lemma 3.5.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 3.7.
 -/
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Set
+open Filter Topology MeasureTheory ProbabilityTheory Set
 open scoped Real
 
 namespace SpinGlasses
@@ -276,5 +279,54 @@ theorem concaveOn_integral_log_sum_exp_sub_of_covariance (hC : C.PosSemidef)
   linarith
 
 end Path
+
+/-- **The Gibbs averages of the covariance are determined by the limiting free energy** (Panchenko,
+Eqs. (3.96) and (3.98)). Consider centered Gaussian fields on finite sets with the covariances
+`D i + x² n i C i`, where `n i > 0`. Let their mean free energies, divided by `n i`, converge to
+`p x` for every `x`. If `p` is differentiable at `t`, then `t 𝔼⟨C i (σ¹, σ¹) - C i (σ¹, σ²)⟩`
+converges to `p' t`, for the Gibbs measures of every Gaussian field `H i` with the covariance
+`D i + t² n i C i`. -/
+theorem tendsto_mul_integral_covariance_sub_deriv {ι : Type*} {l : Filter ι} {α : ι → Type*}
+    [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    [∀ i, MeasurableSpace (α i)] [∀ i, MeasurableSingletonClass (α i)]
+    {D C : ∀ i, Matrix (α i) (α i) ℝ} (hD : ∀ i, (D i).PosSemidef) (hC : ∀ i, (C i).PosSemidef)
+    {n : ι → ℝ} (hn : ∀ᶠ i in l, 0 < n i) {p : ℝ → ℝ}
+    (hp : ∀ x, Tendsto (fun i => (∫ ω, Real.log (∑ a, Real.exp (ω a))
+      ∂multivariateGaussian 0 (D i + (x ^ 2 * n i) • C i)) / n i) l (𝓝 (p x))) {t : ℝ}
+    (hd : DifferentiableAt ℝ p t) {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
+    {μ : ∀ i, Measure (Ω i)} {H : ∀ i, Ω i → α i → ℝ}
+    (hH : ∀ᶠ i in l, HasGaussianLaw (fun ω a => H i ω a) (μ i))
+    (hH0 : ∀ᶠ i in l, ∀ a, ∫ ω, H i ω a ∂μ i = 0)
+    (hHc : ∀ᶠ i in l, ∀ a b, ∫ ω, H i ω a * H i ω b ∂μ i = D i a b + t ^ 2 * n i * C i a b) :
+    Tendsto (fun i => t * ∫ ω, ∫ σ, (C i (σ 0) (σ 0) - C i (σ 0) (σ 1))
+      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (H i ω)) ∂μ i) l (𝓝 (deriv p t)) := by
+  have key : ∀ i, 0 < n i → _ := fun i hi =>
+    convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance (hD i) ((hC i).smul hi.le)
+      (P := fun x => multivariateGaussian 0 (D i + (x ^ 2 * n i) • C i))
+      (Z := fun _ a (ω : EuclideanSpace ℝ (α i)) => ω a)
+      (fun x => hasGaussianLaw_ofLp_multivariateGaussian _)
+      (fun x => integral_eval_multivariateGaussian _)
+      (fun x a b => (integral_mul_eval_multivariateGaussian ((hD i).add ((hC i).smul
+        (by positivity))) a b).trans (by
+          simp only [Matrix.add_apply, Matrix.smul_apply, smul_eq_mul, mul_assoc])) fun _ => 0
+  simp only [add_zero] at key
+  refine tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo (a := t - 1) (b := t + 1)
+    (f := fun i x => (∫ ω, Real.log (∑ a, Real.exp (ω a))
+      ∂multivariateGaussian 0 (D i + (x ^ 2 * n i) • C i)) / n i)
+    ⟨by linarith, by linarith⟩ ?_ ?_ (fun s _ => hp s) hd
+  · filter_upwards [hn] with i hi
+    simp only [div_eq_inv_mul]
+    exact ((key i hi).1.smul (inv_nonneg.2 hi.le)).subset (Set.subset_univ _) (convex_Ioo _ _)
+  · filter_upwards [hn, hH, hH0, hHc] with i hi hH hH0 hHc
+    convert ((key i hi).2 t).div_const (n i) using 1
+    have h := integral_pi_count_tilted_eq_of_covariance (X := fun a ω => H i ω a) hH
+      (hasGaussianLaw_ofLp_multivariateGaussian (D i + (t ^ 2 * n i) • C i)) hH0
+      (integral_eval_multivariateGaussian _) (fun a b => by
+        rw [integral_mul_eval_multivariateGaussian ((hD i).add ((hC i).smul (by positivity))),
+          hHc, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul]) (fun _ => 0)
+      fun σ : Fin 2 → α i => C i (σ 0) (σ 0) - C i (σ 0) (σ 1)
+    simp only [add_zero] at h
+    simp only [Matrix.smul_apply, smul_eq_mul, ← mul_sub, integral_const_mul, h]
+    field_simp
 
 end SpinGlasses

@@ -1,0 +1,58 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Analysis.Calculus.Deriv.Slope
+
+/-!
+# Second differences at a point of differentiability
+
+The second difference `p (t + y) + p (t - y) - 2 p t` of a function that is differentiable at `t` is
+`o(y)`. If `y D i` is bounded by the second differences of functions `f i` that converge to `p`,
+then `D i → 0`. In statistical mechanics `f i` is the free energy, and `D i` is a mean deviation of an
+observable.
+
+## Main declarations
+
+* `HasDerivAt.tendsto_second_difference_div`
+* `tendsto_zero_of_mul_le_second_difference`
+-/
+
+@[expose] public section
+
+open Filter Topology
+
+/-- The second difference of a function that is differentiable at `t` is `o(y)`. -/
+theorem HasDerivAt.tendsto_second_difference_div {p : ℝ → ℝ} {p' t : ℝ} (hp : HasDerivAt p p' t) :
+    Tendsto (fun y => (p (t + y) + p (t - y) - 2 * p t) / y) (𝓝[≠] 0) (𝓝 0) := by
+  have h1 := hasDerivAt_iff_tendsto_slope_zero.1 hp
+  have h2 := h1.comp (f := fun y : ℝ => -y) (x := 𝓝[≠] 0)
+    ((continuous_neg.tendsto' 0 0 neg_zero).mono_left nhdsWithin_le_nhds |> fun h =>
+      tendsto_nhdsWithin_iff.2 ⟨h, eventually_mem_nhdsWithin.mono fun y hy => neg_ne_zero.2 hy⟩)
+  have h := h1.sub h2
+  rw [sub_self] at h
+  refine h.congr fun y => ?_
+  simp only [Function.comp_apply, smul_eq_mul, inv_neg, ← sub_eq_add_neg]
+  ring
+
+/-- **A quantity dominated by second differences tends to zero at a point of differentiability.**
+Let `D i ≥ 0` and, for every `y > 0`, let `y D i` be at most the second difference
+`f i (t + y) + f i (t - y) - 2 f i t`, up to an error that tends to `0` for fixed `y`. If `f i`
+converges pointwise to a function that is differentiable at `t`, then `D i → 0`. -/
+theorem tendsto_zero_of_mul_le_second_difference {ι : Type*} {l : Filter ι} {f e : ι → ℝ → ℝ}
+    {p : ℝ → ℝ} {D : ι → ℝ} {t : ℝ} (hD : ∀ᶠ i in l, 0 ≤ D i)
+    (h : ∀ y, 0 < y → ∀ᶠ i in l, y * D i ≤ f i (t + y) + f i (t - y) - 2 * f i t + e i y)
+    (hf : ∀ s, Tendsto (fun i => f i s) l (𝓝 (p s)))
+    (he : ∀ y, 0 < y → Tendsto (fun i => e i y) l (𝓝 0)) (hp : DifferentiableAt ℝ p t) :
+    Tendsto D l (𝓝 0) := by
+  refine tendsto_order.2 ⟨fun a ha => hD.mono fun i hi => ha.trans_le hi, fun ε hε => ?_⟩
+  obtain ⟨y, hy, hy0⟩ := (((hp.hasDerivAt.tendsto_second_difference_div.mono_left
+    (nhdsGT_le_nhdsNE 0)).eventually_lt_const hε).and
+      self_mem_nhdsWithin).exists
+  have hlim := (((hf (t + y)).add (hf (t - y))).sub ((hf t).const_mul 2)).add (he y hy0)
+  rw [add_zero] at hlim
+  filter_upwards [h y hy0, hlim.eventually_lt_const ((div_lt_iff₀' hy0).1 hy)] with i h1 h2
+  exact lt_of_mul_lt_mul_left (h1.trans_lt h2) (le_of_lt hy0)

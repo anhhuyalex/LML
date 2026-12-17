@@ -492,8 +492,8 @@ end Coefficients
 
 /-- **Theorem 3.7 of Panchenko.**  Let the Hamiltonians `H N` be centered and Gaussian with the
 covariance `N ∑ₚ β_p² R^p`, and let `m` be a limit of the laws of the overlap `R₁₂` along some
-filter. Then, for every `p ≥ 1`, the Parisi formula is differentiable in the parameter `β_p`, and its
-derivative is `β_p (1 - ∫ x^p dm)`. -/
+filter. Then, for every `p ≥ 1`, the Parisi formula is differentiable in the parameter `β_p`, and
+its derivative is `β_p (1 - ∫ x^p dm)`. -/
 theorem hasDerivAt_parisiInfimum_update {β : ℕ → ℝ} (hβ0 : β 0 = 0)
     (hβ : Summable fun p : ℕ => p * β p ^ 2) {p : ℕ} (hp : p ≠ 0) {Ω : ℕ → Type*}
     [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measure (Ω N)} {H : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ}

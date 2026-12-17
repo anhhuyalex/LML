@@ -206,7 +206,8 @@ theorem integral_prod_pow_mul_pow_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.
     (hl : Tendsto μ l (𝓝 ν)) {K : ℝ}
     (hK : ∀ᶠ i in l, ∀ k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k'| ≤ K) {n : ℕ} (j : Fin n)
     (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) (p : ℕ)
-    (h : Tendsto (fun i => (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂(μ i).toMeasure -
+    (h : Tendsto (fun i =>
+      (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂(μ i).toMeasure -
         ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(μ i).toMeasure) * (∫ R, R 0 1 ^ p ∂(μ i).toMeasure) +
           ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j k ^ p ∂(μ i).toMeasure))
               l (𝓝 0)) :

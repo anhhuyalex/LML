@@ -91,8 +91,9 @@ theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} 
       ∀ p ∈ T, ∫ R, R 0 1 ^ p ∂Γ.toMeasure = M p := by
   have hK := Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1})
     fun _ => isCompact_singleton
-  have hbd : ∀ {R : ℕ → ℕ → ℝ}, ((Matrix.of R).PosSemidef ∧ ∀ k, R k k = 1) → ∀ k k', |R k k'| ≤ 1 :=
-    fun hR k k' => Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one hR.1 hR.2 k k'
+  have hbd : ∀ {R : ℕ → ℕ → ℝ}, ((Matrix.of R).PosSemidef ∧ ∀ k, R k k = 1) →
+      ∀ k k', |R k k'| ≤ 1 := fun hR k k' =>
+    Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one hR.1 hR.2 k k'
   -- every limit along an ultrafilter is a law with the identities and the given moments
   have key : ∀ U : Ultrafilter ι, ↑U ≤ l → ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
       IsGhirlandaGuerraOverlapLaw 1 Γ ∧ Tendsto Λ U (𝓝 Γ) ∧
@@ -104,9 +105,9 @@ theorem exists_tendsto_isGhirlandaGuerraOverlapLaw {ι : Type*} {l : Filter ι} 
     have hlim' : Tendsto Λ U (𝓝 Γ) := hlim
     have hb : ∀ᶠ i in (U : Filter ι), ∀ k k', k ≠ k' → ∀ᵐ R ∂(Λ i).toMeasure, |R k k'| ≤ 1 :=
       (hΛ.filter_mono hU).mono fun i hi k k' _ => hi.mono fun R hR => hbd hR k k'
-    refine ⟨Γ, ⟨ghirlandaGuerra_of_dense_span_pow (fun k k' _ => hΓK.mono fun R hR => hbd hR k k') hT
-      fun n j m p hp => integral_prod_pow_mul_pow_eq_of_tendsto hlim' hb j m p
-        ((h n j m p hp).mono_left hU), fun e _ => congrArg ProbabilityMeasure.toMeasure
+    refine ⟨Γ, ⟨ghirlandaGuerra_of_dense_span_pow
+      (fun k k' _ => hΓK.mono fun R hR => hbd hR k k') hT fun n j m p hp =>
+        integral_prod_pow_mul_pow_eq_of_tendsto hlim' hb j m p ((h n j m p hp).mono_left hU), fun e _ => congrArg ProbabilityMeasure.toMeasure
           (hΓe e e.injective), hΓK.mono fun _ hR => hR.1, hΓK.mono fun _ hR => hR.2⟩, hlim',
       fun p hp => tendsto_nhds_unique (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim'
         (g := fun R : ℕ → ℕ → ℝ => R 0 1 ^ p) (K := 1) (by fun_prop) ?_).2
