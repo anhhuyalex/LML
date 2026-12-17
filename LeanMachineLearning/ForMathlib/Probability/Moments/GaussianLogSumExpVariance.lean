@@ -38,6 +38,8 @@ For the random field Ising model, `y` is the vector of fields, `v σ = β σ` an
 * `ProbabilityTheory.variance_log_sum_exp_inner_le`: the variance bound.
 * `ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`: a Gaussian field `g` on a
   finite set with `𝔼 g a² ≤ v` has `Var log ∑ₐ exp (g a + h a) ≤ v` (Panchenko, Theorem 1.2).
+* `ProbabilityTheory.integral_abs_log_sum_exp_sub_le_sqrt_of_hasGaussianLaw`: the mean absolute
+  deviation is at most `√v`.
 * `ProbabilityTheory.variance_log_sum_exp_sum_mul_pi_gaussianReal_le`: the same for i.i.d.
   `N(0, v)` coordinates, `Var ≤ v R²` when `∑ᵢ (s a i)² ≤ R²`.
 -/
@@ -257,6 +259,17 @@ theorem variance_log_sum_exp_le_of_hasGaussianLaw [Nonempty α] {Ω : Type*} [Me
   rw [variance_congr (Y := fun ω => Real.log (∑ a, Real.exp (f a ω + (m a + h a))))
     (hgf.mono fun ω hω => by simp only [hω, add_assoc])]
   exact variance_log_sum_exp_le_of_centered hf hfm hf0 (fun a => (hfv a).trans (hv a)) _
+
+/-- **The mean absolute deviation of the free energy of a Gaussian field** with `𝔼 g a² ≤ v` is at
+most `√v`, for every deterministic bias `h`. -/
+theorem integral_abs_log_sum_exp_sub_le_sqrt_of_hasGaussianLaw [Nonempty α] {Ω : Type*}
+    [MeasurableSpace Ω] {P : Measure Ω} {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P)
+    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    ∫ ω, |Real.log (∑ a, Real.exp (g a ω + h a)) -
+      ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P| ∂P ≤ √v :=
+  have := hg.isProbabilityMeasure
+  (integral_abs_sub_integral_le_sqrt_variance (hg.memLp_log_sum_exp h)).trans
+    (Real.sqrt_le_sqrt (variance_log_sum_exp_le_of_hasGaussianLaw hg hv h))
 
 /-- The mean square deviation of the rescaled free energy `c log ∑ₐ exp (g a)` of a Gaussian field
 with `𝔼 g a² ≤ v` is at most `c² v`. With `c = N⁻¹` this is the variance of the free energy per

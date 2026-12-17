@@ -232,18 +232,13 @@ theorem integral_log_sum_exp_add_le_of_covariance_le {α β Ω Ω₁ Ω₂ : Typ
       ∫ ω, Real.log (∑ p, Real.exp (X p ω)) ∂P := by
   have := hY₁.isProbabilityMeasure
   have := hY₂.isProbabilityMeasure
-  have h₁ : ∀ a, MemLp (Y₁ a) 2 P₁ := fun a => (hY₁.eval a).memLp_two
-  have h₂ : ∀ b, MemLp (Y₂ b) 2 P₂ := fun b => (hY₂.eval b).memLp_two
-  have hi₁ : ∀ a, Integrable (Y₁ a) P₁ := fun a => (h₁ a).integrable one_le_two
-  have hi₂ : ∀ b, Integrable (Y₂ b) P₂ := fun b => (h₂ b).integrable one_le_two
-  have hcov : ∀ p q : α × β, ∫ ω, (Y₁ p.1 ω.1 + Y₂ p.2 ω.2) * (Y₁ q.1 ω.1 + Y₂ q.2 ω.2)
-      ∂(P₁.prod P₂) = _ := fun p q =>
-    integral_add_mul_add_prod (h₁ p.1) (h₁ q.1) (h₂ p.2) (h₂ q.2) (hY₂0 _) (hY₂0 _)
-  have key := integral_log_sum_exp_le_of_covariance_le hX (hY₁.add_prod hY₂ Prod.fst Prod.snd) hX0
-    (fun p => by rw [integral_add_prod (hi₁ p.1) (hi₂ p.2), hY₁0, hY₂0, add_zero])
+  obtain ⟨hY, hY0, hcov⟩ :=
+    hY₁.add_prod_of_centered hY₂ hY₁0 hY₂0 (κ := α × β) Prod.fst Prod.snd
+  have key := integral_log_sum_exp_le_of_covariance_le hX hY hX0 hY0
     (fun p => by rw [hcov, hdiag]) (fun p q => by rw [hcov]; exact hle p q) fun _ => 0
   simp only [add_zero] at key
-  exact (integral_log_sum_exp_add_prod hi₁ hi₂).symm.trans_le key
+  exact (integral_log_sum_exp_add_prod (fun a => (hY₁.eval a).integrable)
+    fun b => (hY₂.eval b).integrable).symm.trans_le key
 
 end Superadditivity
 

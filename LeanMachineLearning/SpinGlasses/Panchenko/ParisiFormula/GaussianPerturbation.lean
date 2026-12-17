@@ -20,7 +20,8 @@ scale `v` that is much smaller than `s²`, then, for most `x`,
 * the overlap `C` satisfies the Ghirlanda–Guerra identities approximately (Panchenko, Eq. (3.37)).
 
 In the book the finite set is `{-1, 1}^N`, `C` is the power `R^p` of the overlap, and `s` stands for
-`2^{-p} s`. None of this is needed. The constant `48` of the book is replaced by `27`.
+`2^{-p} s`. None of this is needed. The bound
+`2 + 48 √v` of the book is replaced by `15 (1 + √v)`, and the assumption `v ≤ s²` by `1 + √v ≤ s`.
 
 ## Main declarations
 
@@ -87,68 +88,66 @@ theorem integral_gibbs_average_gaussian_perturbation (hX : ∀ a, AEMeasurable (
 
 /-- **A Gaussian perturbation is concentrated under the Gibbs measure** (Panchenko, Theorem 3.3).
 Let `φ x` be the free energy of `X + x s g`. If `𝔼|φ x - 𝔼 φ x| ≤ v` for `x ∈ [0, 3]`, and
-`v ≤ s²`, then `∫₁² 𝔼⟨|g - 𝔼⟨g⟩|⟩ dx ≤ 2 + 27 √v`. The integrand is an integrable function of
+`1 + √v ≤ s`, then `∫₁² 𝔼⟨|g - 𝔼⟨g⟩|⟩ dx ≤ 15 (1 + √v)`. The integrand is a continuous function of
 `x`. -/
 theorem intervalIntegral_integral_abs_sub_gaussian_le [Fintype α]
     (hX : ∀ a, AEMeasurable (fun ω => X ω a) P₀)
     (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P₀)
     (hg : HasGaussianLaw (fun ω a => g a ω) P) (hg0 : ∀ a, ∫ ω, g a ω ∂P = 0)
-    (hC : ∀ a b, C a b = ∫ ω, g a ω * g b ω ∂P) (hC1 : ∀ a, C a a = 1) (hs : 0 < s)
-    (hv0 : 0 < v) (hvs : v ≤ s ^ 2) {φ : ℝ → Ω₀ × Ω → ℝ}
+    (hC : ∀ a b, C a b = ∫ ω, g a ω * g b ω ∂P) (hC1 : ∀ a, C a a = 1)
+    (hvs : 1 + √v ≤ s) {φ : ℝ → Ω₀ × Ω → ℝ}
     (hφ : ∀ x ω, φ x ω = Real.log (∑ a, Real.exp (X ω.1 a + x * (s * g a ω.2))))
     (hv : ∀ x ∈ Set.Icc 0 3, ∫ ω, |φ x ω - ∫ ω', φ x ω' ∂(P₀.prod P)| ∂(P₀.prod P) ≤ v)
     {m : ℝ → ℝ} (hm : ∀ x, m x = ∫ ω, ∫ a, g a ω.2
       ∂(Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) ∂(P₀.prod P)) :
-    IntervalIntegrable (fun x => ∫ ω, ∫ a, |g a ω.2 - m x|
-      ∂(Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) ∂(P₀.prod P)) volume 1 2 ∧
+    (Continuous fun x => ∫ ω, ∫ a, |g a ω.2 - m x|
+      ∂(Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) ∂(P₀.prod P)) ∧
     ∫ x in (1 : ℝ)..2, ∫ ω, ∫ a, |g a ω.2 - m x|
       ∂(Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) ∂(P₀.prod P) ≤
-        2 + 27 * √v := by
+        15 * (1 + √v) := by
   have hP := hg.isProbabilityMeasure
   have hCle := abs_covariance_le_one_of_hasGaussianLaw hg hC hC1
+  have hr : 0 < 1 + √v := by positivity
+  have hs : 0 < s := hr.trans_le hvs
+  have hv0 : 0 ≤ v := (integral_nonneg fun _ => abs_nonneg _).trans (hv 0 (by simp))
   set q : ℝ → ℝ := fun x => ∫ ω, ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 =>
     Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)) ∂(P₀.prod P) with hqdef
-  have hq : ∀ x, -1 ≤ q x ∧ q x ≤ 1 := fun x => by
+  have hq : ∀ x, |q x| ≤ 1 := fun x => by
     have := norm_integral_le_of_norm_le_const (μ := P₀.prod P) (C := 1)
       (f := fun ω => ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted fun a => X ω.1 a + x * (s * g a ω.2)))
       (ae_of_all _ fun ω => abs_integral_pi_count_tilted_le _ fun τ => hCle _ _)
-    exact abs_le.1 (by simpa using this)
-  have hmq : ∀ x, s * m x = x * s ^ 2 * (1 - q x) := fun x => by
-    rw [hm, integral_gibbs_average_gaussian_perturbation hX hg hg0 hC hC1]
-    ring
-  have hv' := Real.sqrt_pos.2 hv0
-  have hy1 : √v / s ≤ 1 := (div_le_one hs).2 ((Real.sqrt_le_left hs.le).2 hvs)
+    simpa using this
   -- the general theorem for the observable `s g`
   obtain ⟨hKi, hK⟩ := intervalIntegral_integral_abs_sub_count_tilted_le (P := P₀.prod P)
     (X := fun ω => X ω.1) (b := fun ω a => s * g a ω.2) (fun a => (hX a).comp_fst)
     (fun a => ((hg.eval a).integrable.comp_snd P₀).const_mul s) (hZ.comp_fst P) hφ
     (m := fun x => s * m x) (fun x => by simp only [hm, integral_const_mul])
-    (t₁ := 1) (t₂ := 2) (y := √v / s) (v := v) (M := 6 * s ^ 2) one_le_two (by positivity)
-    (fun t ht => hv t ⟨by linarith [ht.1], by linarith [ht.2]⟩) fun t ht => by
+    (t₁ := 1) (t₂ := 2) (y := (1 + √v) / s) (v := v) (M := 6 * s ^ 2) one_le_two (by positivity)
+    (fun t ht => by
+      have := (div_le_one hs).2 hvs
+      exact hv t ⟨by linarith [ht.1], by linarith [ht.2]⟩) fun t ht => by
+      have := (div_le_one hs).2 hvs
       have h0 : 0 ≤ t := by linarith [ht.1]
-      have h3 : t ≤ 3 := by linarith [ht.2]
-      rw [hmq, abs_of_nonneg (mul_nonneg (by positivity) (by linarith [(hq t).2]))]
-      calc t * s ^ 2 * (1 - q t) ≤ 3 * s ^ 2 * 2 := by
+      rw [hm, integral_gibbs_average_gaussian_perturbation hX hg hg0 hC hC1, abs_mul, abs_mul,
+        abs_mul, abs_of_pos hs, abs_of_nonneg h0]
+      calc s * (t * s * |1 - q t|) ≤ s * (3 * s * (1 + 1)) := by
             gcongr
-            · linarith [(hq t).2]
-            · linarith [(hq t).1]
+            · linarith [ht.2]
+            · exact (abs_sub _ _).trans (by simpa using hq t)
         _ = _ := by ring
   have hscale : ∀ x ω a, |s * g a ω - s * m x| = s * |g a ω - m x| := fun x ω a => by
     rw [← mul_sub, abs_mul, abs_of_pos hs]
   simp only [hscale, integral_const_mul, intervalIntegral.integral_const_mul] at hKi hK
   refine ⟨by simpa [hs.ne'] using hKi.const_mul s⁻¹, le_of_mul_le_mul_left (hK.trans ?_) hs⟩
-  have h1 : √((2 - 1) * (s * m 2 - s * m 1)) ≤ 2 * s := by
-    refine (Real.sqrt_le_left (by positivity)).2 ?_
-    rw [hmq, hmq]
-    nlinarith [mul_le_mul_of_nonneg_left (hq 2).1 (sq_nonneg s),
-      mul_le_mul_of_nonneg_left (hq 1).2 (sq_nonneg s)]
-  have h2 : 4 * (√v / s) * (6 * s ^ 2) + (2 - 1) * (3 * v / (√v / s)) = 27 * √v * s := by
-    field_simp
-    rw [Real.sq_sqrt hv0.le]
-    ring
-  rw [h2]
-  linarith
+  have h1 : Real.log 2 + 3 * v ≤ 3 * (1 + √v) * (1 + √v) := by
+    nlinarith [Real.log_two_lt_d9, Real.sqrt_nonneg v, Real.sq_sqrt hv0]
+  calc (2 - 1) * ((Real.log 2 + 3 * v) / ((1 + √v) / s)) + 2 * ((1 + √v) / s) * (6 * s ^ 2)
+      ≤ (2 - 1) * (3 * (1 + √v) * (1 + √v) / ((1 + √v) / s)) +
+          2 * ((1 + √v) / s) * (6 * s ^ 2) := by gcongr
+    _ = _ := by
+        field_simp
+        ring
 
 /-- **The defect in the Ghirlanda–Guerra identities is bounded by the fluctuations of the field**
 (Panchenko, Eq. (3.36)).  Let `⟨·⟩` be the Gibbs average for the energy `X + x s g`, and let
@@ -237,13 +236,13 @@ theorem abs_gibbs_replica_defect_le [DecidableEq R] (hX : ∀ a, AEMeasurable (f
 (Panchenko, Eq. (3.37)).  In the situation of `intervalIntegral_integral_abs_sub_gaussian_le`, let
 `|Φ| ≤ 1` be a function of `n = |R|` replicas. The defect
 `𝔼⟨Φ (∑_{r ≠ r₀} C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩ + 𝔼⟨Φ⟩ 𝔼⟨C(σ¹, σ²)⟩`, integrated in
-absolute value over `x ∈ [1, 2]`, is at most `(2 + 27 √v) / s`. -/
+absolute value over `x ∈ [1, 2]`, is at most `15 (1 + √v) / s`. -/
 theorem intervalIntegral_abs_gibbs_replica_defect_le [Fintype α] [DecidableEq R]
     (hX : ∀ a, AEMeasurable (fun ω => X ω a) P₀)
     (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P₀)
     (hg : HasGaussianLaw (fun ω a => g a ω) P) (hg0 : ∀ a, ∫ ω, g a ω ∂P = 0)
-    (hC : ∀ a b, C a b = ∫ ω, g a ω * g b ω ∂P) (hC1 : ∀ a, C a a = 1) (hs : 0 < s)
-    (hv0 : 0 < v) (hvs : v ≤ s ^ 2) {φ : ℝ → Ω₀ × Ω → ℝ}
+    (hC : ∀ a b, C a b = ∫ ω, g a ω * g b ω ∂P) (hC1 : ∀ a, C a a = 1)
+    (hvs : 1 + √v ≤ s) {φ : ℝ → Ω₀ × Ω → ℝ}
     (hφ : ∀ x ω, φ x ω = Real.log (∑ a, Real.exp (X ω.1 a + x * (s * g a ω.2))))
     (hv : ∀ x ∈ Set.Icc 0 3, ∫ ω, |φ x ω - ∫ ω', φ x ω' ∂(P₀.prod P)| ∂(P₀.prod P) ≤ v)
     {G : ℝ → Ω₀ × Ω → Measure α}
@@ -255,14 +254,15 @@ theorem intervalIntegral_abs_gibbs_replica_defect_le [Fintype α] [DecidableEq R
               ∂(P₀.prod P)) +
         (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G x ω) ∂(P₀.prod P)) *
         ∫ ω, ∫ τ, C (τ 0) (τ 1) ∂(Measure.pi fun _ : Fin 2 => G x ω) ∂(P₀.prod P)| ≤
-      (2 + 27 * √v) / s := by
-  obtain ⟨hKi, hK⟩ := intervalIntegral_integral_abs_sub_gaussian_le hX hZ hg hg0 hC hC1 hs hv0 hvs
+      15 * (1 + √v) / s := by
+  have hs : 0 < s := (by positivity : 0 < 1 + √v).trans_le hvs
+  obtain ⟨hKi, hK⟩ := intervalIntegral_integral_abs_sub_gaussian_le hX hZ hg hg0 hC hC1 hvs
     hφ hv fun _ => rfl
   rw [le_div_iff₀' hs, ← intervalIntegral.integral_const_mul]
   refine le_trans ?_ hK
   simp only [intervalIntegral.integral_of_le one_le_two]
   refine integral_mono_of_nonneg (ae_of_all _ fun x => by positivity)
-    (by rwa [intervalIntegrable_iff_integrableOn_Ioc_of_le one_le_two] at hKi) ?_
+    (hKi.integrableOn_Ioc) ?_
   filter_upwards [ae_restrict_mem measurableSet_Ioc] with x hx
   have h := abs_gibbs_replica_defect_le hX hg hg0 hC hC1 (x := x) (s := s)
     (by have := hx.1; positivity) (hG x) rfl r₀ hΦ

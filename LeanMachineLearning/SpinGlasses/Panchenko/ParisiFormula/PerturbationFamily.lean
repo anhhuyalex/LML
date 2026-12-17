@@ -20,9 +20,9 @@ covariance `C q a a' = c a q ⬝ᵥ c a' q`. In the book (Panchenko, Eq. (3.18))
 coefficient is `b q = 2^{-q} s`, and `c a q` is the `q`-th tensor power of `N^{-1/2} a`, so that
 `C q` is the `q`-th power of the overlap.
 
-If the free energy is concentrated on a scale `v ≤ (b p)²`, uniformly over the parameters in
-`[0, 3]`, then the defect in the Ghirlanda–Guerra identities for `C p`, averaged over independent
-parameters with the uniform distribution on `[1, 2]`, is at most `(2 + 27 √v) / b p`. All the
+If the free energy is concentrated on a scale `v` with `1 + √v ≤ b p`, uniformly over the parameters
+in `[0, 3]`, then the defect in the Ghirlanda–Guerra identities for `C p`, averaged over independent
+parameters with the uniform distribution on `[1, 2]`, is at most `15 (1 + √v) / b p`. All the
 perturbations are present at the same time, so the identities hold together for all `p`.
 
 ## Main declarations
@@ -175,9 +175,9 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
     {φ : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → ℝ} (hφ : ∀ y ω, φ y ω =
       Real.log (∑ a, Real.exp (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)))
-    (hv0 : 0 < v) (hv : ∀ y : τ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
+    (hv : ∀ y : τ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
       ∫ ω, |φ y ω - ∫ ω', φ y ω' ∂(P₀.prod gaussianField[ρ])| ∂(P₀.prod gaussianField[ρ]) ≤ v)
-    {p : τ} (hvp : v ≤ b p ^ 2) {x : τ → ℝ} (hx : ∀ q, x q ∈ Set.Icc 0 3)
+    {p : τ} (hvp : 1 + √v ≤ b p) {x : τ → ℝ} (hx : ∀ q, x q ∈ Set.Icc 0 3)
     (r₀ : R) {Φ : (R → α) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1) :
     ∫ t in (1 : ℝ)..2, |(∫ ω, ∫ σ, Φ (fun r => σ (some r)) *
           (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
@@ -186,7 +186,7 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
         (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G (update x p t) ω) ∂(P₀.prod gaussianField[ρ])) *
         ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G (update x p t) ω)
           ∂(P₀.prod gaussianField[ρ])| ≤
-      (2 + 27 * √v) / b p := by
+      15 * (1 + √v) / b p := by
   have hx3 : ∀ q, |x q| ≤ 3 := fun q => abs_le.2 ⟨by linarith [(hx q).1], (hx q).2⟩
   have hid := fun t => identDistrib_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc
     hx3 p t
@@ -242,7 +242,7 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
     (G := fun t ω => Measure.count.tilted fun a =>
       (H ω.1.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.1.2 q) +
         t * (b p * (c a p ⬝ᵥ ω.2)))
-    hXm hXZ hg hg0 hgC (fun a => hc a p) (hb0 p) hv0 hvp (fun _ _ => rfl) hconc
+    hXm hXZ hg hg0 hgC (fun a => hc a p) hvp (fun _ _ => rfl) hconc
     (fun _ _ => rfl) r₀ hΦ
 
 omit [IsProbabilityMeasure P₀] in
@@ -320,8 +320,8 @@ the form of Eq. (3.38)).  Let `φ y` be the free energy for the parameters `y`, 
 `𝔼|φ y - 𝔼 φ y| ≤ v` if all `y q` are in `[0, 3]`. Let `|Φ| ≤ 1` be a function of `n = |R|`
 replicas, and let `D y` be the defect
 `𝔼⟨Φ (∑_{r ≠ r₀} C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩ + 𝔼⟨Φ⟩ 𝔼⟨C(σ¹, σ²)⟩` for the covariance
-`C a a' = c a p ⬝ᵥ c a' p`. If `v ≤ (b p)²`, then the average of `|D|` over independent parameters
-with the uniform distribution on `[1, 2]` is at most `(2 + 27 √v) / b p`. -/
+`C a a' = c a p ⬝ᵥ c a' p`. If `1 + √v ≤ b p`, then the average of `|D|` over independent parameters
+with the uniform distribution on `[1, 2]` is at most `15 (1 + √v) / b p`. -/
 theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H ω a)
     (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (H ω a))) P₀)
     (hb : Summable b) (hb0 : ∀ p, 0 < b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
@@ -329,9 +329,9 @@ theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H 
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
     {φ : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → ℝ} (hφ : ∀ y ω, φ y ω =
       Real.log (∑ a, Real.exp (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)))
-    (hv0 : 0 < v) (hv : ∀ y : τ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
+    (hv : ∀ y : τ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
       ∫ ω, |φ y ω - ∫ ω', φ y ω' ∂(P₀.prod gaussianField[ρ])| ∂(P₀.prod gaussianField[ρ]) ≤ v)
-    {p : τ} (hvp : v ≤ b p ^ 2) (r₀ : R) {Φ : (R → α) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1)
+    {p : τ} (hvp : 1 + √v ≤ b p) (r₀ : R) {Φ : (R → α) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1)
     {D : (τ → ℝ) → ℝ} (hD : ∀ y, D y = (∫ ω, ∫ σ, Φ (fun r => σ (some r)) *
           (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
             Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
@@ -339,7 +339,7 @@ theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H 
         (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G y ω) ∂(P₀.prod gaussianField[ρ])) *
         ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G y ω)
           ∂(P₀.prod gaussianField[ρ])) :
-    ∫ x, |D x| ∂uniformParameters[τ] ≤ (2 + 27 * √v) / b p := by
+    ∫ x, |D x| ∂uniformParameters[τ] ≤ 15 * (1 + √v) / b p := by
   classical
   have hDi : Integrable D uniformParameters[τ] := by
     simpa only [← hD] using integrable_perturbation_defect (P₀ := P₀)
@@ -351,13 +351,13 @@ theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H 
     Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
   have hDi' := hmp.integrable_comp_of_integrable hDi.abs
   rw [← hmp.hasLaw.integral_comp hDi.abs.aestronglyMeasurable, integral_prod _ hDi']
-  have hconst : (2 + 27 * √v) / b p =
-      ∫ _, (2 + 27 * √v) / b p ∂uniformParameters[τ] := by
+  have hconst : 15 * (1 + √v) / b p =
+      ∫ _, 15 * (1 + √v) / b p ∂uniformParameters[τ] := by
     simp
   rw [hconst]
   refine integral_mono_ae hDi'.integral_prod_left (integrable_const _) ?_
   filter_upwards [hIcc] with x hx
-  have h := intervalIntegral_abs_perturbation_defect_update_le hH hZ hb hb0 hc hG hφ hv0 hv hvp
+  have h := intervalIntegral_abs_perturbation_defect_update_le hH hZ hb hb0 hc hG hφ hv hvp
     (x := x) (fun q => ⟨by linarith [(hx q).1], by linarith [(hx q).2]⟩) r₀ hΦ
   simp only [← hD] at h
   rwa [intervalIntegral.integral_of_le one_le_two, ← integral_Icc_eq_integral_Ioc] at h

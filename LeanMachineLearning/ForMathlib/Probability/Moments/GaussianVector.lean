@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Probability.Distributions.Gaussian.Fernique
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 public import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
@@ -782,6 +783,28 @@ theorem HasGaussianLaw.add_prod {Ω₁ Ω₂ κ₁ κ₂ κ : Type*} {m₁ : Mea
     (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ₁ => ℝ) (u k)).comp (.fst ℝ _ _) +
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ₂ => ℝ) (v k)).comp (.snd ℝ _ _)
   exact (hf.prodMk_prod hg).map_fun L
+
+/-- **The sum of two independent centered Gaussian fields** is a centered Gaussian field, and its
+covariance is the sum of the covariances. The fields are functions on the two factors of a product
+space, and the two maps of indices are arbitrary. -/
+theorem HasGaussianLaw.add_prod_of_centered {Ω₁ Ω₂ κ₁ κ₂ κ : Type*} {m₁ : MeasurableSpace Ω₁}
+    {m₂ : MeasurableSpace Ω₂} {μ : Measure Ω₁} {ν : Measure Ω₂} [Finite κ₁] [Finite κ₂] [Finite κ]
+    {X : κ₁ → Ω₁ → ℝ} {Y : κ₂ → Ω₂ → ℝ} (hX : HasGaussianLaw (fun ω a => X a ω) μ)
+    (hY : HasGaussianLaw (fun ω b => Y b ω) ν) (hX0 : ∀ a, ∫ ω, X a ω ∂μ = 0)
+    (hY0 : ∀ b, ∫ ω, Y b ω ∂ν = 0) (u : κ → κ₁) (v : κ → κ₂) :
+    HasGaussianLaw (fun (z : Ω₁ × Ω₂) k => X (u k) z.1 + Y (v k) z.2) (μ.prod ν) ∧
+    (∀ k, ∫ z : Ω₁ × Ω₂, (X (u k) z.1 + Y (v k) z.2) ∂(μ.prod ν) = 0) ∧
+    ∀ k k', ∫ z : Ω₁ × Ω₂, (X (u k) z.1 + Y (v k) z.2) * (X (u k') z.1 + Y (v k') z.2)
+        ∂(μ.prod ν) =
+      ∫ ω, X (u k) ω * X (u k') ω ∂μ + ∫ ω, Y (v k) ω * Y (v k') ω ∂ν := by
+  have := hX.isProbabilityMeasure
+  have := hY.isProbabilityMeasure
+  have h1 : ∀ a, MemLp (X a) 2 μ := fun a => (hX.eval a).memLp_two
+  have h2 : ∀ b, MemLp (Y b) 2 ν := fun b => (hY.eval b).memLp_two
+  refine ⟨hX.add_prod hY u v, fun k => ?_, fun k k' =>
+    integral_add_mul_add_prod (h1 _) (h1 _) (h2 _) (h2 _) (hY0 _) (hY0 _)⟩
+  rw [integral_add_prod ((h1 _).integrable one_le_two) ((h2 _).integrable one_le_two), hX0, hY0,
+    add_zero]
 
 /-- **Sums of the values of two independent Gaussian processes form a Gaussian process.**  The
 processes are functions on the two factors of a product space, and the two maps of indices are

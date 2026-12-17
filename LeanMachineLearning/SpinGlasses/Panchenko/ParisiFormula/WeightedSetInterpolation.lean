@@ -131,14 +131,12 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
       (hW.comp_right ((↑) : F → A)).hasGaussianLaw_pi
     have hXF : HasGaussianLaw (fun ω (x : S × F) => X (x.1, x.2) ω) P₃ :=
       (hX.comp_right fun x : S × F => (x.1, (x.2 : A))).hasGaussianLaw_pi
-    have hcov : ∀ x y : S × F, ∫ ω, (H x.1 ω.1 + W x.2 ω.2) * (H y.1 ω.1 + W y.2 ω.2)
-        ∂(P₁.prod P₂) = N * ξ (R x.1 y.1) + N * θ (Q x.2 y.2) := fun x y => by
-      rw [integral_add_mul_add_prod (hHi _) (hHi _) (hWi _) (hWi _) (hW0 _) (hW0 _), hHc, hWc]
+    obtain ⟨hY, hY0, hcov⟩ :=
+      hH.add_prod_of_centered hWF hH0 (fun a => hW0 a) (κ := S × F) Prod.fst Prod.snd
+    simp only [hHc, hWc] at hcov
     have key := hC (α := S × F) (c := fun x => c x.1) (K := fun x y => R x.1 y.1)
-      (fun x y p => hc _ _ p) (fun x => hR _) hXF (hH.add_prod hWF Prod.fst Prod.snd)
-      (fun x => hX0 _) (fun x => by
-        rw [integral_add_prod ((hHi _).integrable one_le_two) ((hWi _).integrable one_le_two), hH0,
-          hW0, add_zero]) (M := N * L) (by positivity)
+      (fun x y p => hc _ _ p) (fun x => hR _) hXF hY
+      (fun x => hX0 _) hY0 (M := N * L) (by positivity)
       (fun x y => by
         rw [hcov, hcov, hXc, hXc, hR, hQ1, one_mul, ← h1]
         nlinarith [mul_le_mul_of_nonneg_left (hξ _ (hR1 x.1 y.1) _ (hQ x.2 y.2)) hN])

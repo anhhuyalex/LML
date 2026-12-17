@@ -36,6 +36,8 @@ moments are finite.  This is Hölder's inequality `𝔼 exp ((a s + b t) X) ≤ 
   positive random variable `Z`.
 * `ProbabilityTheory.mul_integral_le_cgf`: Jensen lower bound `t * 𝔼 X ≤ cgf X μ t`, and its case
   `t = 1`, `MeasureTheory.integral_le_log_integral_exp`: `∫ A dμ ≤ log ∫ exp A dμ`.
+* `ProbabilityTheory.mul_integral_abs_le_log_two_add_max_cgf`: the bound
+  `t 𝔼|X| ≤ log 2 + max (cgf X μ t) (cgf X μ (-t))` for `t ≥ 0`.
 * `ProbabilityTheory.cgf_add_const`: translation `cgf (X + c) μ t = cgf X μ t + t * c`.
 * `ProbabilityTheory.cgf_sandwich_of_hasSubgaussianMGF`: quadratic sandwich
   `t * 𝔼 X ≤ cgf X μ t ≤ t * 𝔼 X + c * t² / 2` for centered sub-Gaussian variables.
@@ -106,6 +108,36 @@ theorem mul_integral_le_cgf [IsProbabilityMeasure μ] (hX : Integrable X μ) {t 
     (hX.const_mul t) hint
   have hl := Real.log_le_log (Real.exp_pos _) hj
   simpa only [integral_const_mul, Real.log_exp, cgf, mgf] using hl
+
+/-- **The mean absolute value is bounded by the cumulant-generating function**, for every random
+variable with the two exponential moments: `t 𝔼|X| ≤ log 2 + max (cgf X μ t) (cgf X μ (-t))` for
+`t ≥ 0`. This is Jensen's inequality for `exp (t |X|) ≤ exp (t X) + exp (-t X)`. -/
+theorem mul_integral_abs_le_log_two_add_max_cgf [IsProbabilityMeasure μ] {t : ℝ} (ht : 0 ≤ t)
+    (h1 : Integrable (fun ω => Real.exp (t * X ω)) μ)
+    (h2 : Integrable (fun ω => Real.exp (-t * X ω)) μ) :
+    t * ∫ ω, |X ω| ∂μ ≤ Real.log 2 + max (cgf X μ t) (cgf X μ (-t)) := by
+  rcases ht.eq_or_lt with rfl | ht
+  · simpa using Real.log_nonneg one_le_two
+  have hexp : Integrable (fun ω => Real.exp (t * |X ω|)) μ := integrable_exp_mul_abs h1 h2
+  have hp1 := mgf_pos h1
+  have hp2 := mgf_pos h2
+  have hle : mgf (fun ω => |X ω|) μ t ≤ mgf X μ t + mgf X μ (-t) := by
+    rw [mgf, mgf, mgf, ← integral_add h1 h2]
+    refine integral_mono hexp (h1.add h2) fun ω => ?_
+    rcases abs_cases (X ω) with ⟨h, -⟩ | ⟨h, -⟩ <;> simp only [h]
+    · exact le_add_of_nonneg_right (Real.exp_pos _).le
+    · rw [mul_neg, ← neg_mul]
+      exact le_add_of_nonneg_left (Real.exp_pos _).le
+  refine (mul_integral_le_cgf (integrable_of_mem_interior_integrableExpSet ?_).abs hexp).trans
+    ((Real.log_le_log (mgf_pos hexp) hle).trans ?_)
+  · exact interior_mono ((convex_integrableExpSet (X := X) (μ := μ)).ordConnected.out h2 h1)
+      (by rw [interior_Icc]; exact ⟨neg_lt_zero.2 ht, ht⟩)
+  rw [← Real.log_exp (max _ _), ← Real.log_mul two_ne_zero (Real.exp_pos _).ne', two_mul]
+  refine Real.log_le_log (add_pos hp1 hp2) (add_le_add ?_ ?_)
+  · rw [← Real.log_le_iff_le_exp hp1]
+    exact le_max_left _ _
+  · rw [← Real.log_le_iff_le_exp hp2]
+    exact le_max_right _ _
 
 /-- Shift property of the cumulant-generating function: `cgf (X + c) μ t = cgf X μ t + t * c`.
 It holds for every nonzero measure (not only probability measures) once `exp (t X)` is

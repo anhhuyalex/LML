@@ -68,7 +68,7 @@ theorem exists_parameters_forall_ghirlandaGuerra
       H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)
     {φ : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → ℝ} (hφ : ∀ i y ω, φ i y ω =
       Real.log (∑ a, Real.exp (H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)))
-    (hv0 : ∀ i, 0 < v i) (hv : ∀ i, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
+    (hv : ∀ i, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
       ∫ ω, |φ i y ω - ∫ ω', φ i y ω' ∂((P₀ i).prod gaussianField[ρ i])|
         ∂((P₀ i).prod gaussianField[ρ i]) ≤ v i)
     (hbt : ∀ p, Tendsto (fun i => b i p) l atTop)
@@ -110,14 +110,15 @@ theorem exists_parameters_forall_ghirlandaGuerra
         ∂((P₀ i).prod gaussianField[ρ i])
   have hlim : ∀ j, Tendsto (fun i => ∫ y, |D j i y| ∂uniformParameters[ℕ]) l
       (𝓝 0) := fun j => by
-    have hlim' : Tendsto (fun i => (2 + 27 * √(v i)) / b i j.2.2.2) l (𝓝 0) := by
-      simpa [add_div, mul_div_assoc] using ((tendsto_const_nhds (x := (2 : ℝ))).div_atTop
-        (hbt j.2.2.2)).add ((hvb j.2.2.2).const_mul 27)
-    refine squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => abs_nonneg _) ?_ hlim'
-    filter_upwards [(hvb j.2.2.2).eventually_le_const one_pos] with i hi
-    exact integral_abs_perturbation_defect_le (hH i) (hZ i) (hb i) (hb0 i) (hc1 i) (hG i) (hφ i)
-      (hv0 i) (hv i) ((Real.sqrt_le_left (hb0 i _).le).1 ((div_le_one (hb0 i _)).1 hi))
-      j.2.1 (hΦ j i) fun _ => rfl
+    have hlim' : Tendsto (fun i => (1 + √(v i)) / b i j.2.2.2) l (𝓝 0) := by
+      simpa only [add_div, add_zero] using ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop
+        (hbt j.2.2.2)).add (hvb j.2.2.2)
+    refine squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => abs_nonneg _) ?_
+      (by simpa only [mul_div_assoc, mul_zero] using hlim'.const_mul 15)
+    filter_upwards [hlim'.eventually_le_const one_pos] with i hi
+    exact (integral_abs_perturbation_defect_le (hH i) (hZ i) (hb i) (hb0 i) (hc1 i) (hG i) (hφ i)
+      (hv i) ((div_le_one (hb0 i _)).1 hi) j.2.1 (hΦ j i) fun _ => rfl).trans_eq
+        (mul_div_assoc _ _ _)
   obtain ⟨x, δ, hδ, hx, hDx⟩ := exists_forall_tendsto_of_tendsto_integral_abs hA hm hM (D := D)
     (fun j i => integrable_perturbation_defect (fun a => (hH i a).aemeasurable) (hG i) _ _ _ _) hlim
     (p := fun _ y => ∀ p, y p ∈ Set.Icc 1 2) fun i =>
@@ -198,8 +199,8 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → 
   refine exists_parameters_forall_ghirlandaGuerra (H := fun i ω a => X i ω a + h i a)
     (b := fun i p => s i * (1 / 2) ^ (p + 1)) (v := fun i => √(V i + 3 ^ 2 * (s i ^ 2 / 3)))
     (fun i a => (hXm i a).add_const _) hXi hb (fun i p => mul_pos (hs0 i) (by positivity)) hc hK hG
-    (fun _ _ _ => rfl) (fun i => Real.sqrt_pos.2 (hvpos i)) (fun i y hy => ?_)
-    (fun p => hst.atTop_mul_const (by positivity)) (fun p => ?_) hA hm hM
+    (fun _ _ _ => rfl) (fun i y hy => ?_) (fun p => hst.atTop_mul_const (by positivity))
+    (fun p => ?_) hA hm hM
   · have := integral_abs_log_sum_exp_perturbation_sub_le (hX i) (hV i) (h i) (hb i)
       (fun p => mul_nonneg (hs0 i).le (by positivity)) (hc1 i) (y := y) (K := 3)
       (fun p => abs_le.2 ⟨by linarith [(hy p).1], (hy p).2⟩) fun _ => rfl

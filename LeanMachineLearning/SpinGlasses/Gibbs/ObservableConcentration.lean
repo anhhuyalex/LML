@@ -5,127 +5,53 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntervalIntegralBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqrtCauchySchwarz
-public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 
 /-!
-# Concentration of an observable under a random Gibbs measure, on average over its coefficient
+# Concentration of an observable under a random Gibbs measure
 
 Let `X` and `b` be random functions on a finite set. Let `⟨·⟩ₜ` be the average with respect to the
-Gibbs measure with the weights `exp (X a + t b a)`, let `φ t = log ∑ₐ exp (X a + t b a)`, and let
-`m t = 𝔼⟨b⟩ₜ`. If the free energy `φ t` is concentrated, then `b` is close to `m t` under the Gibbs
-measure, for most values of `t`. There are two sources of fluctuations.
+Gibbs measure with the weights `exp (X a + t b a)`, let `φ t = log ∑ₐ exp (X a + t b a)`, let
+`F t = 𝔼 φ t`, and let `m = 𝔼⟨b⟩ₜ`, which is the derivative of `F` at `t`. If the free energy `φ` is
+concentrated at the three points `t - y`, `t`, `t + y`, on the scale `v`, then
+`y 𝔼⟨|b - m|⟩ₜ ≤ log 2 + (F (t + y) + F (t - y) - 2 F t) + 3 v`.
 
-* The fluctuations of `b` under the Gibbs measure: the variance `⟨b²⟩ₜ - ⟨b⟩ₜ²` is the derivative
-  of `⟨b⟩ₜ`, so its integral over `t` is an increment of `⟨b⟩ₜ`.
-* The fluctuations of `⟨b⟩ₜ` in the randomness: `⟨b⟩ₜ` is the derivative of the convex function `φ`,
-  and two close convex functions have close derivatives (`ConvexOn.abs_deriv_sub_deriv_le`).
+The proof is one application of Jensen's inequality, for a fixed sample. The logarithms of the
+exponential moments `⟨exp (± y (b - m))⟩ₜ` are the increments `φ (t ± y) - φ t ∓ y m`. They are
+close to the increments of `F`, and `F t ± y m ≤ F (t ± y)` because `F` is convex.
 
-This is the argument of Panchenko, Theorem 3.3. There `b` is one term of a Gaussian perturbation of
-the Hamiltonian. Nothing about the law of `X` and `b` is needed.
+There are two ways to use the bound. The second difference of `F` is small compared with `y` on
+average over `t` (Panchenko, Theorem 3.3). It is also small compared with `y` at a fixed point `t`,
+if `F` is close to a function that is differentiable at `t` (Panchenko, Theorem 3.8). The book
+treats the fluctuations of `b` under the Gibbs measure and the fluctuations of `⟨b⟩ₜ` in the
+randomness separately. Nothing about the law of `X` and `b` is needed.
 
 ## Main declarations
 
 * `ProbabilityTheory.hasDerivAt_integral_log_sum_exp_add_mul_random`,
-  `ProbabilityTheory.convexOn_integral_log_sum_exp_add_mul`: `𝔼 φ` is convex, with derivative `m`.
-* `ProbabilityTheory.intervalIntegral_integral_abs_sub_integral_count_tilted_le`: the fluctuations
-  under the Gibbs measure.
-* `ProbabilityTheory.integral_abs_integral_count_tilted_sub_le`: the fluctuations of `⟨b⟩ₜ`.
-* `ProbabilityTheory.intervalIntegral_integral_abs_sub_count_tilted_le`: the two bounds together.
+  `ProbabilityTheory.convexOn_integral_log_sum_exp_add_mul`: `F` is convex, with derivative `m`.
+* `ProbabilityTheory.mul_integral_integral_abs_sub_count_tilted_le`: the bound above.
+* `ProbabilityTheory.intervalIntegral_integral_abs_sub_count_tilted_le`: the bound on average over
+  `t` in an interval.
 
 ## References
 
-* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 3.2.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Sections 3.2 and 3.7.
 -/
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Finset Set intervalIntegral
+open MeasureTheory Finset Set Filter Topology
 
 namespace ProbabilityTheory
 
-section Deterministic
-
-variable {α : Type*} [Finite α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
-
-/-- **Fluctuations under the Gibbs measure**, for fixed `X` and `b`: the mean absolute deviation of
-`b` from its Gibbs average, integrated over `t ∈ [t₁, t₂]`, is at most
-`√((t₂ - t₁) (⟨b⟩_{t₂} - ⟨b⟩_{t₁}))`. -/
-theorem intervalIntegral_integral_abs_sub_integral_count_tilted_le (X b : α → ℝ) {t₁ t₂ : ℝ}
-    (ht : t₁ ≤ t₂) :
-    ∫ t in t₁..t₂, ∫ a, |b a - ∫ c, b c ∂Measure.count.tilted fun c => X c + t * b c|
-        ∂(Measure.count.tilted fun c => X c + t * b c) ≤
-      √((t₂ - t₁) * ((∫ a, b a ∂Measure.count.tilted fun c => X c + t₂ * b c) -
-        ∫ a, b a ∂Measure.count.tilted fun c => X c + t₁ * b c)) := by
-  have := Fintype.ofFinite α
-  have : NeZero (Measure.count : Measure α) := ⟨fun h => by
-    simpa using congrArg (fun μ : Measure α => μ {Classical.arbitrary α}) h⟩
-  obtain ⟨D, hD⟩ := Finite.bddAbove_range X
-  obtain ⟨K, hK⟩ := Finite.bddAbove_range fun a => |b a|
-  have hK' : ∀ a, |b a| ≤ K := fun a => hK ⟨a, rfl⟩
-  have hc : ∀ {F : ℝ → α → ℝ}, (∀ a, Continuous fun t => F t a) →
-      Continuous fun t => ∫ a, F t a ∂(Measure.count.tilted fun c => X c + t * b c) :=
-    fun {F} hF => by
-      simp_rw [integral_count_tilted]
-      exact continuous_finsetSum _ fun a _ => ((by fun_prop : Continuous fun t : ℝ =>
-        Real.exp (X a + t * b a)).div (by fun_prop) fun t => (sum_pos (fun c _ => Real.exp_pos _)
-          univ_nonempty).ne').mul (hF a)
-  have hm : Continuous fun t => ∫ c, b c ∂(Measure.count.tilted fun c => X c + t * b c) :=
-    hc fun _ => continuous_const
-  have hV : ∀ t, Var[b; Measure.count.tilted fun c => X c + t * b c] =
-      (∫ a, b a ^ 2 ∂(Measure.count.tilted fun c => X c + t * b c)) -
-        (∫ a, b a ∂(Measure.count.tilted fun c => X c + t * b c)) ^ 2 := fun t => by
-    have : IsProbabilityMeasure (Measure.count.tilted fun c => X c + t * b c) :=
-      isProbabilityMeasure_tilted .of_finite
-    exact variance_eq_sub (MemLp.of_discrete)
-  have hVc : Continuous fun t => Var[b; Measure.count.tilted fun c => X c + t * b c] := by
-    simp_rw [hV]
-    exact (hc (F := fun _ a => b a ^ 2) fun _ => continuous_const).sub (hm.pow 2)
-  calc _ ≤ ∫ t in t₁..t₂, √(Var[b; Measure.count.tilted fun c => X c + t * b c]) * √1 := by
-        refine integral_mono_on ht ((hc fun a => (continuous_const.sub hm).abs).intervalIntegrable
-          _ _) ((hVc.sqrt.mul continuous_const).intervalIntegrable _ _) fun t _ => ?_
-        have : IsProbabilityMeasure (Measure.count.tilted fun c => X c + t * b c) :=
-          isProbabilityMeasure_tilted .of_finite
-        simpa using integral_abs_sub_integral_le_sqrt_variance (X := b)
-          (ν := Measure.count.tilted fun c => X c + t * b c) MemLp.of_discrete
-    _ ≤ √(∫ t in t₁..t₂, Var[b; Measure.count.tilted fun c => X c + t * b c]) *
-        √(∫ _ in t₁..t₂, 1) := by
-        simp only [integral_of_le ht]
-        exact integral_sqrt_mul_sqrt_le_of_integrable
-          ((hVc.intervalIntegrable t₁ t₂).1) (by simp)
-          (ae_of_all _ fun t => variance_nonneg _ _) (ae_of_all _ fun _ => zero_le_one)
-    _ = _ := by
-        simp_rw [hV]
-        rw [integral_tilted_variance_eq_sub (measurable_of_finite X) (measurable_of_finite b)
-          (fun a => hD ⟨a, rfl⟩) hK' t₁ t₂, ← Real.sqrt_mul' _ (by simpa using ht)]
-        simp [mul_comm]
-
-end Deterministic
-
 variable {α Ω : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
   [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X b : Ω → α → ℝ}
-
-omit [IsProbabilityMeasure P] in
-/-- A Gibbs average is measurable in the coefficient `t` and the randomness together. -/
-theorem aemeasurable_integral_count_tilted_add_mul {α : Type*} [Finite α] [MeasurableSpace α]
-    [MeasurableSingletonClass α] {X b : Ω → α → ℝ}
-    (hX : ∀ a, AEMeasurable (fun ω => X ω a) P) (hb : ∀ a, AEMeasurable (fun ω => b ω a) P)
-    [SFinite P] {μ : Measure ℝ} [SFinite μ] {F : ℝ × Ω → α → ℝ}
-    (hF : ∀ a, AEMeasurable (fun p => F p a) (μ.prod P)) :
-    AEMeasurable (fun p : ℝ × Ω =>
-      ∫ a, F p a ∂(Measure.count.tilted fun c => X p.2 c + p.1 * b p.2 c)) (μ.prod P) := by
-  have := Fintype.ofFinite α
-  have h : ∀ a, AEMeasurable (fun p : ℝ × Ω => Real.exp (X p.2 a + p.1 * b p.2 a)) (μ.prod P) :=
-    fun a => ((hX a).comp_snd.add (measurable_fst.aemeasurable.mul (hb a).comp_snd)).exp
-  simp_rw [integral_count_tilted]
-  exact Finset.aemeasurable_fun_sum _ fun a _ =>
-    ((h a).div (Finset.aemeasurable_fun_sum _ fun c _ => h c)).mul (hF a)
 
 omit [IsProbabilityMeasure P] in
 /-- The mean free energy `𝔼 log ∑ₐ exp (X a + t b a)` is finite and has the derivative `𝔼⟨b⟩ₜ`. -/
@@ -157,65 +83,100 @@ theorem convexOn_integral_log_sum_exp_add_mul
     (ae_of_all _ fun ω => convexOn_log_sum_exp_add_mul (X ω) (b ω)) fun s _ =>
       (hasDerivAt_integral_log_sum_exp_add_mul_random hX hb hZ s).1
 
-/-- **Fluctuations of the Gibbs average.**  If `𝔼|φ s - 𝔼 φ s| ≤ v` at the three points
-`s = t - y, t, t + y`, then `𝔼|⟨b⟩ₜ - m t| ≤ m (t + y) - m (t - y) + 3 v / y`. -/
-theorem integral_abs_integral_count_tilted_sub_le
+/-- **An observable is concentrated under a random Gibbs measure** (the argument of Panchenko,
+Theorems 3.3 and 3.8).  Let `φ t = log ∑ₐ exp (X a + t b a)`, and let `𝔼 φ` have the derivative `m`
+at `t`. If `𝔼|φ s - 𝔼 φ s| ≤ v` at the three points `s = t - y, t, t + y`, then
+`y 𝔼⟨|b - m|⟩ₜ ≤ log 2 + (𝔼 φ (t + y) + 𝔼 φ (t - y) - 2 𝔼 φ t) + 3 v`. -/
+theorem mul_integral_integral_abs_sub_count_tilted_le
     (hX : ∀ a, AEMeasurable (fun ω => X ω a) P) (hb : ∀ a, Integrable (fun ω => b ω a) P)
     (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P) {φ : ℝ → Ω → ℝ}
-    (hφ : ∀ t ω, φ t ω = Real.log (∑ a, Real.exp (X ω a + t * b ω a))) {m : ℝ → ℝ}
-    (hm : ∀ t, m t = ∫ ω, ∫ a, b ω a ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P)
-    {t y v : ℝ} (hy : 0 < y)
+    (hφ : ∀ t ω, φ t ω = Real.log (∑ a, Real.exp (X ω a + t * b ω a))) {m t y v : ℝ}
+    (hm : m = ∫ ω, ∫ a, b ω a ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P) (hy : 0 < y)
     (hv : ∀ s ∈ ({t - y, t, t + y} : Set ℝ), ∫ ω, |φ s ω - ∫ ω', φ s ω' ∂P| ∂P ≤ v) :
-    ∫ ω, |∫ a, b ω a ∂(Measure.count.tilted fun c => X ω c + t * b ω c) - m t| ∂P ≤
-      m (t + y) - m (t - y) + 3 * v / y := by
+    y * ∫ ω, ∫ a, |b ω a - m| ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P ≤
+      Real.log 2 + (∫ ω, φ (t + y) ω ∂P + ∫ ω, φ (t - y) ω ∂P - 2 * ∫ ω, φ t ω ∂P) + 3 * v := by
+  -- the cumulant generating functions are increments of the free energy
+  have hcgf : ∀ ω z, cgf (fun a => b ω a - m) (Measure.count.tilted fun c => X ω c + t * b ω c) z =
+      φ (t + z) ω - φ t ω - z * m := fun ω z => by
+    have h := cgf_add_const (μ := Measure.count.tilted fun c => X ω c + t * b ω c) (X := b ω)
+      (t := z) .of_finite (-m)
+    simp only [← sub_eq_add_neg, mul_neg] at h
+    rw [h, cgf_tilted .of_finite _ _ .of_finite, hφ, hφ]
+    simp only [integral_count, add_assoc, add_mul]
+  obtain ⟨F, hF⟩ : ∃ F : ℝ → ℝ, ∀ s, F s = ∫ ω, φ s ω ∂P := ⟨_, fun _ => rfl⟩
   have hd := hasDerivAt_integral_log_sum_exp_add_mul_random hX hb hZ
-  have hθ := convexOn_integral_log_sum_exp_add_mul hX hb hZ
-  simp only [← hm, ← hφ] at hd hθ
-  have hi : ∀ s, Integrable (fun ω => |φ s ω - ∫ ω', φ s ω' ∂P|) P := fun s =>
+  have hconv := convexOn_integral_log_sum_exp_add_mul hX hb hZ
+  simp only [← hφ, ← hF] at hd hconv
+  have hFt : HasDerivAt F m t := hm ▸ (hd t).2
+  have hp : 0 ≤ F (t + y) - F t - y * m := by
+    have := hconv.le_slope_of_hasDerivAt (mem_univ t) (mem_univ (t + y)) (by linarith) hFt
+    rw [slope_def_field, add_sub_cancel_left, le_div_iff₀ hy] at this
+    linarith
+  have hn : 0 ≤ F (t - y) - F t + y * m := by
+    have := hconv.slope_le_of_hasDerivAt (mem_univ (t - y)) (mem_univ t) (by linarith) hFt
+    rw [slope_def_field, sub_sub_cancel, div_le_iff₀ hy] at this
+    linarith
+  simp only [← hF] at hv ⊢
+  have hi : ∀ s, Integrable (fun ω => |φ s ω - F s|) P := fun s =>
     ((hd s).1.sub (integrable_const _)).abs
-  have hsum : Integrable (fun ω => |φ (t + y) ω - ∫ ω', φ (t + y) ω' ∂P| +
-      |φ (t - y) ω - ∫ ω', φ (t - y) ω' ∂P| + |φ t ω - ∫ ω', φ t ω' ∂P|) P :=
-    ((hi (t + y)).add (hi (t - y))).add (hi t)
-  calc _ ≤ ∫ ω, (m (t + y) - m (t - y) + (|φ (t + y) ω - ∫ ω', φ (t + y) ω' ∂P| +
-          |φ (t - y) ω - ∫ ω', φ (t - y) ω' ∂P| + |φ t ω - ∫ ω', φ t ω' ∂P|) / y) ∂P := by
-        refine integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _)
-          ((integrable_const _).add (hsum.div_const y)) (ae_of_all _ fun ω => ?_)
-        have h1 := convexOn_log_sum_exp_add_mul (X ω) (b ω)
-        have h2 := SpinGlasses.hasDerivAt_log_sum_exp_path (t := t)
-          (f := fun s a => X ω a + s * b ω a) (f' := b ω) fun a => by
-            simpa using ((hasDerivAt_id t).mul_const (b ω a)).const_add (X ω a)
-        simp only [← hφ] at h1 h2
-        exact h1.abs_deriv_sub_deriv_le hθ hy (mem_univ _) (mem_univ _) h2
-          (hd t).2 (hd _).2 (hd _).2
-    _ = m (t + y) - m (t - y) + (∫ ω, |φ (t + y) ω - ∫ ω', φ (t + y) ω' ∂P| ∂P +
-          ∫ ω, |φ (t - y) ω - ∫ ω', φ (t - y) ω' ∂P| ∂P +
-            ∫ ω, |φ t ω - ∫ ω', φ t ω' ∂P| ∂P) / y := by
-        rw [MeasureTheory.integral_add (integrable_const _) (hsum.div_const y),
-          MeasureTheory.integral_div,
-          MeasureTheory.integral_add (f := fun ω => |φ (t + y) ω - ∫ ω', φ (t + y) ω' ∂P| +
-            |φ (t - y) ω - ∫ ω', φ (t - y) ω' ∂P|) ((hi _).add (hi _)) (hi _),
-          MeasureTheory.integral_add (hi _) (hi _)]
-        simp
-    _ ≤ m (t + y) - m (t - y) + (v + v + v) / y := by
-        gcongr <;> exact hv _ (by simp)
-    _ = _ := by ring
+  have hpt : ∀ ω, y * ∫ a, |b ω a - m| ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ≤
+      Real.log 2 + (F (t + y) + F (t - y) - 2 * F t) +
+        (|φ (t - y) ω - F (t - y)| + |φ t ω - F t| + |φ (t + y) ω - F (t + y)|) := fun ω => by
+    have : IsProbabilityMeasure (Measure.count.tilted fun c => X ω c + t * b ω c) :=
+      isProbabilityMeasure_tilted .of_finite
+    have h := mul_integral_abs_le_log_two_add_max_cgf (X := fun a => b ω a - m)
+      (μ := Measure.count.tilted fun c => X ω c + t * b ω c) hy.le .of_finite .of_finite
+    rw [hcgf, hcgf, ← sub_eq_add_neg t] at h
+    refine h.trans ?_
+    rw [add_assoc]
+    refine add_le_add_right (max_le ?_ ?_) _
+    · linarith [le_abs_self (φ (t + y) ω - F (t + y)), neg_abs_le (φ t ω - F t),
+        abs_nonneg (φ (t - y) ω - F (t - y))]
+    · linarith [le_abs_self (φ (t - y) ω - F (t - y)), neg_abs_le (φ t ω - F t),
+        abs_nonneg (φ (t + y) ω - F (t + y))]
+  have hsum := ((hi (t - y)).add (hi t)).add (hi (t + y))
+  rw [← integral_const_mul]
+  refine (integral_mono_of_nonneg (ae_of_all _ fun ω => mul_nonneg hy.le (integral_nonneg fun _ =>
+    abs_nonneg _)) ((integrable_const _).add hsum) (ae_of_all _ hpt)).trans ?_
+  rw [integral_add' (integrable_const _) hsum, integral_add' ((hi (t - y)).add (hi t)) (hi (t + y)),
+    integral_add' (hi (t - y)) (hi t)]
+  simp only [integral_const, probReal_univ, one_smul]
+  linarith [hv (t - y) (by simp), hv t (by simp), hv (t + y) (by simp)]
 
 omit [IsProbabilityMeasure P] in
-/-- The average `𝔼⟨b⟩ₜ` is nondecreasing in the coefficient `t` of `b`. -/
-theorem monotone_integral_integral_count_tilted_add_mul
-    (hX : ∀ a, AEMeasurable (fun ω => X ω a) P) (hb : ∀ a, Integrable (fun ω => b ω a) P)
-    (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P) :
-    Monotone fun t => ∫ ω, ∫ a, b ω a ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P := by
-  have hd := hasDerivAt_integral_log_sum_exp_add_mul_random hX hb hZ
-  have := (convexOn_integral_log_sum_exp_add_mul hX hb hZ).monotoneOn_deriv
-    fun x _ => (hd x).2.differentiableAt
-  intro s t hst
-  simpa only [(hd _).2.deriv] using this (mem_univ s) (mem_univ t) hst
+/-- The annealed Gibbs average `𝔼⟨f t⟩ₜ` is continuous in the coefficient `t`, if `f t` is
+continuous in `t` and is locally dominated by an integrable function of the randomness. -/
+theorem continuous_integral_integral_count_tilted_add_mul {α : Type*} [Finite α] [Nonempty α]
+    [MeasurableSpace α] [MeasurableSingletonClass α] {X b : Ω → α → ℝ}
+    (hX : ∀ a, AEMeasurable (fun ω => X ω a) P) (hb : ∀ a, AEMeasurable (fun ω => b ω a) P)
+    {f : ℝ → Ω → α → ℝ} (hf : ∀ ω a, Continuous fun t => f t ω a)
+    (hfm : ∀ t a, AEMeasurable (fun ω => f t ω a) P)
+    (hB : ∀ t₀, ∃ B : Ω → ℝ, Integrable B P ∧ ∀ᶠ t in 𝓝 t₀, ∀ ω a, |f t ω a| ≤ B ω) :
+    Continuous fun t =>
+      ∫ ω, ∫ a, f t ω a ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P := by
+  have := Fintype.ofFinite α
+  refine continuous_iff_continuousAt.2 fun t₀ => ?_
+  obtain ⟨B, hBi, hB⟩ := hB t₀
+  have hsum : ∀ t ω, 0 < ∑ c, Real.exp (X ω c + t * b ω c) := fun t ω => by positivity
+  refine continuousAt_of_dominated (bound := B) (.of_forall fun t => ?_)
+    (hB.mono fun t ht => ae_of_all _ fun ω => ?_) hBi (ae_of_all _ fun ω => ?_)
+  · simp_rw [integral_count_tilted]
+    exact (Finset.aemeasurable_fun_sum _ fun a _ => (aemeasurable_gibbsWeight (fun c =>
+      (hX c).add ((hb c).const_mul t)) a).mul (hfm t a)).aestronglyMeasurable
+  · have : IsProbabilityMeasure (Measure.count.tilted fun c => X ω c + t * b ω c) :=
+      isProbabilityMeasure_tilted .of_finite
+    simpa using norm_integral_le_of_norm_le_const (f := f t ω) (C := B ω)
+      (μ := Measure.count.tilted fun c => X ω c + t * b ω c) (ae_of_all _ (ht ω))
+  · simp_rw [integral_count_tilted]
+    exact (continuous_finsetSum _ fun a _ => ((by fun_prop : Continuous fun t : ℝ =>
+      Real.exp (X ω a + t * b ω a)).div (by fun_prop) fun t => (hsum t ω).ne').mul
+        (hf ω a)).continuousAt
 
 /-- **An observable is concentrated under a random Gibbs measure, on average over its coefficient**
 (the argument of Panchenko, Theorem 3.3).  Let `φ t = log ∑ₐ exp (X a + t b a)` and `m t = 𝔼⟨b⟩ₜ`.
 If `𝔼|φ t - 𝔼 φ t| ≤ v` and `|m t| ≤ M` for `t ∈ [t₁ - y, t₂ + y]`, then
-`∫ 𝔼⟨|b - m t|⟩ₜ dt ≤ √((t₂ - t₁) (m t₂ - m t₁)) + 4 y M + 3 (t₂ - t₁) v / y` over `[t₁, t₂]`. -/
+`∫ 𝔼⟨|b - m t|⟩ₜ dt ≤ (t₂ - t₁) (log 2 + 3 v) / y + 2 y M` over `[t₁, t₂]`. The integrand is a
+continuous function of `t`. -/
 theorem intervalIntegral_integral_abs_sub_count_tilted_le
     (hX : ∀ a, AEMeasurable (fun ω => X ω a) P) (hb : ∀ a, Integrable (fun ω => b ω a) P)
     (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P) {φ : ℝ → Ω → ℝ}
@@ -224,121 +185,69 @@ theorem intervalIntegral_integral_abs_sub_count_tilted_le
     {t₁ t₂ y v M : ℝ} (ht : t₁ ≤ t₂) (hy : 0 < y)
     (hv : ∀ t ∈ Icc (t₁ - y) (t₂ + y), ∫ ω, |φ t ω - ∫ ω', φ t ω' ∂P| ∂P ≤ v)
     (hM : ∀ t ∈ Icc (t₁ - y) (t₂ + y), |m t| ≤ M) :
-    IntervalIntegrable (fun t => ∫ ω, ∫ a, |b ω a - m t|
-      ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P) volume t₁ t₂ ∧
+    (Continuous fun t => ∫ ω, ∫ a, |b ω a - m t|
+      ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P) ∧
     ∫ t in t₁..t₂, ∫ ω, ∫ a, |b ω a - m t|
         ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P ≤
-      √((t₂ - t₁) * (m t₂ - m t₁)) + (4 * y * M + (t₂ - t₁) * (3 * v / y)) := by
-  have hmono : Monotone m := by
-    simpa only [← hm] using monotone_integral_integral_count_tilted_add_mul hX hb hZ
-  have hmM := intervalIntegral_comp_add_sub_comp_sub_le ht hy.le hmono.intervalIntegrable hM
+      (t₂ - t₁) * ((Real.log 2 + 3 * v) / y) + 2 * y * M := by
   have hbm := fun a => (hb a).aemeasurable
-  set L : ℝ × Ω → ℝ := fun p =>
-    ∫ a, b p.2 a ∂(Measure.count.tilted fun c => X p.2 c + p.1 * b p.2 c) with hL
-  set B : Ω → ℝ := fun ω => ∑ a, |b ω a| with hBdef
-  have hB : Integrable B P := integrable_finsetSum _ fun a _ => (hb a).abs
-  have hle : ∀ ω a, |b ω a| ≤ B ω := fun ω a =>
+  have hB : Integrable (fun ω => ∑ a, |b ω a|) P := integrable_finsetSum _ fun a _ => (hb a).abs
+  have hle : ∀ ω a, |b ω a| ≤ ∑ a, |b ω a| := fun ω a =>
     single_le_sum (f := fun a => |b ω a|) (fun _ _ => abs_nonneg _) (mem_univ a)
-  have hprob : ∀ t ω, IsProbabilityMeasure
-      (Measure.count.tilted fun c => X ω c + t * b ω c) := fun t ω =>
-    isProbabilityMeasure_tilted .of_finite
-  have hLB : ∀ t ω, |L (t, ω)| ≤ B ω := fun t ω => by
-    simpa using norm_integral_le_of_norm_le_const (f := b ω) (C := B ω)
-      (μ := Measure.count.tilted fun c => X ω c + t * b ω c) (ae_of_all _ fun a => hle ω a)
-  set ν : Measure ℝ := volume.restrict (Ioc t₁ t₂)
-  have hLm : AEMeasurable L (ν.prod P) :=
-    aemeasurable_integral_count_tilted_add_mul hX hbm fun a => (hbm a).comp_snd
-  have hmm : AEMeasurable (fun p : ℝ × Ω => m p.1) (ν.prod P) :=
-    (hmono.measurable.comp measurable_fst).aemeasurable
-  have hmB : ∀ t ∈ Ioc t₁ t₂, |m t| ≤ M := fun t ht =>
-    hM t ⟨by linarith [ht.1], by linarith [ht.2]⟩
-  have hIoc : ∀ᵐ p ∂ν.prod P, p.1 ∈ Ioc t₁ t₂ :=
-    Measure.quasiMeasurePreserving_fst.ae (ae_restrict_mem measurableSet_Ioc)
-  have hdom : Integrable (fun p : ℝ × Ω => 2 * B p.2 + |M|) (ν.prod P) :=
-    ((hB.comp_snd ν).const_mul 2).add (integrable_const _)
-  -- the three functions of the parameter and the disorder are integrable
-  have hG : ∀ {u : ℝ × Ω → ℝ}, AEMeasurable u (ν.prod P) →
-      (∀ᵐ p ∂ν.prod P, |u p| ≤ B p.2 + |M|) → Integrable (fun p : ℝ × Ω => ∫ a, |b p.2 a - u p|
-        ∂(Measure.count.tilted fun c => X p.2 c + p.1 * b p.2 c)) (ν.prod P) :=
-    fun {u} hu hub => by
-      refine hdom.mono' (aemeasurable_integral_count_tilted_add_mul hX hbm fun a =>
-        ((hbm a).comp_snd.sub hu).norm).aestronglyMeasurable (hub.mono fun p hp => ?_)
-      have := norm_integral_le_of_norm_le_const
-        (μ := Measure.count.tilted fun c => X p.2 c + p.1 * b p.2 c)
-        (f := fun a => |b p.2 a - u p|) (C := 2 * B p.2 + |M|) (ae_of_all _ fun a => by
-          rw [Real.norm_eq_abs, abs_abs]
-          linarith [abs_sub (b p.2 a) (u p), hle p.2 a])
-      simpa using this
-  have h0 := hG hmm (hIoc.mono fun p hp => (hmB _ hp).trans ((le_abs_self M).trans
-    (le_add_of_nonneg_left (Finset.sum_nonneg fun _ _ => abs_nonneg _))))
-  have h1 := hG hLm (ae_of_all _ fun p => (hLB p.1 p.2).trans
-    (le_add_of_nonneg_right (abs_nonneg _)))
-  have h2 : Integrable (fun p : ℝ × Ω => |L p - m p.1|) (ν.prod P) :=
-    hdom.mono' (hLm.sub hmm).norm.aestronglyMeasurable (hIoc.mono fun p hp => by
-      rw [Real.norm_eq_abs, abs_abs]
-      have := hLB p.1 p.2
-      linarith [abs_sub (L p) (m p.1), hmB _ hp, le_abs_self M, abs_nonneg (L p)])
-  -- first term: the fluctuations in the Gibbs measure
-  have hfirst : ∫ t in t₁..t₂, ∫ ω, ∫ a, |b ω a - L (t, ω)|
-      ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P ≤ √((t₂ - t₁) * (m t₂ - m t₁)) := by
-    have hLi : ∀ t, Integrable (fun ω => L (t, ω)) P := fun t => by
-      refine hB.mono' ?_ (ae_of_all _ fun ω => hLB t ω)
-      simp_rw [hL, integral_count_tilted]
-      exact (Finset.aemeasurable_fun_sum _ fun a _ => (aemeasurable_gibbsWeight (fun c =>
-        (hX c).add ((hbm c).const_mul t)) a).mul (hbm a)).aestronglyMeasurable
-    have hsq := (((hLi t₂).sub (hLi t₁)).const_mul (t₂ - t₁))
-    have hpos : ∀ ω, 0 ≤ (t₂ - t₁) * (L (t₂, ω) - L (t₁, ω)) := fun ω => by
-      refine mul_nonneg (sub_nonneg.2 ht) (sub_nonneg.2 ?_)
-      have := monotone_integral_integral_count_tilted_add_mul (P := Measure.dirac ())
-        (X := fun _ => X ω) (b := fun _ => b ω) (fun _ => aemeasurable_const)
-        (fun _ => integrable_const _) (integrable_const _) ht
-      simpa only [integral_dirac] using this
-    simp only [integral_of_le ht]
-    rw [integral_integral_swap h1]
-    calc _ ≤ ∫ ω, √((t₂ - t₁) * (L (t₂, ω) - L (t₁, ω))) ∂P := by
-          refine integral_mono h1.integral_prod_right
-            ((memLp_two_sqrt_of_integrable hsq (ae_of_all _ hpos)).integrable one_le_two)
-            fun ω => ?_
-          have := intervalIntegral_integral_abs_sub_integral_count_tilted_le (X ω) (b ω) ht
-          simpa only [integral_of_le ht] using this
-      _ ≤ √(∫ ω, (t₂ - t₁) * (L (t₂, ω) - L (t₁, ω)) ∂P) :=
-          integral_sqrt_le_sqrt_integral_of_integrable hsq (ae_of_all _ hpos)
-      _ = _ := by
-          rw [MeasureTheory.integral_const_mul, MeasureTheory.integral_sub (hLi _) (hLi _),
-            hm, hm]
-  -- second term: the fluctuations of the Gibbs average
-  have hsecond : ∫ t in t₁..t₂, ∫ ω, |L (t, ω) - m t| ∂P ≤
-      4 * y * M + (t₂ - t₁) * (3 * v / y) := by
-    have m1 : Monotone fun t => m (t + y) := fun a b h => hmono (by linarith)
-    have m2 : Monotone fun t => m (t - y) := fun a b h => hmono (by linarith)
-    have hmi := m1.intervalIntegrable (μ := volume) (a := t₁) (b := t₂) |>.sub
-      (m2.intervalIntegrable (μ := volume) (a := t₁) (b := t₂))
-    calc _ ≤ ∫ t in t₁..t₂, (m (t + y) - m (t - y) + 3 * v / y) := by
-          refine integral_mono_on ht ?_ (hmi.add intervalIntegrable_const) fun t ht' => ?_
-          · rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ht]
-            exact h2.integral_prod_left
-          · refine integral_abs_integral_count_tilted_sub_le hX hb hZ hφ hm hy fun s hs => hv s ?_
+  have hmc : Continuous m := by
+    rw [funext hm]
+    exact continuous_integral_integral_count_tilted_add_mul hX hbm (fun _ _ => continuous_const)
+      (fun _ => hbm) fun _ => ⟨_, hB, .of_forall fun _ => hle⟩
+  have hcont : Continuous fun t => ∫ ω, ∫ a, |b ω a - m t|
+      ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P :=
+    continuous_integral_integral_count_tilted_add_mul hX hbm
+      (fun _ _ => (continuous_const.sub hmc).abs) (fun t a => ((hbm a).sub_const _).norm) fun t₀ =>
+        ⟨_, hB.add (integrable_const (|m t₀| + 1)), by
+          filter_upwards [(hmc.abs.tendsto t₀).eventually_le_const (lt_add_one _)] with t ht ω a
+          rw [abs_abs]
+          exact (abs_sub _ _).trans (add_le_add (hle ω a) ht)⟩
+  refine ⟨hcont, ?_⟩
+  obtain ⟨F, hF⟩ : ∃ F : ℝ → ℝ, ∀ s, F s = ∫ ω, φ s ω ∂P := ⟨_, fun _ => rfl⟩
+  have hd : ∀ t, HasDerivAt F (m t) t := fun t => by
+    have := (hasDerivAt_integral_log_sum_exp_add_mul_random hX hb hZ t).2
+    simpa only [← hφ, ← hF, ← hm] using this
+  have hFc : Continuous F := continuous_iff_continuousAt.2 fun t => (hd t).continuousAt
+  -- the integral of the second difference of `F` is an integral over two short intervals
+  have hsecond : ∫ t in t₁..t₂, (F (t + y) + F (t - y) - 2 * F t) ≤ 2 * y * (y * M) := by
+    have h := intervalIntegral_comp_add_sub_comp_sub_le
+      (m := fun t => F (t + y / 2) - F (t - y / 2)) (M := y * M) (y := y / 2) ht (by positivity)
+      ((by fun_prop : Continuous fun t => F (t + y / 2) - F (t - y / 2)).intervalIntegrable _ _)
+      fun t ht => by
+        have := (convex_Icc (t₁ - y) (t₂ + y)).norm_image_sub_le_of_norm_hasDerivWithin_le
+          (fun s _ => (hd s).hasDerivWithinAt) hM (x := t - y / 2) (y := t + y / 2)
+          ⟨by linarith [ht.1], by linarith [ht.2]⟩ ⟨by linarith [ht.1], by linarith [ht.2]⟩
+        rwa [add_sub_sub_cancel, add_halves, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_pos hy,
+          mul_comm] at this
+    calc _ = ∫ t in t₁..t₂, (F (t + y / 2 + y / 2) - F (t + y / 2 - y / 2) -
+          (F (t - y / 2 + y / 2) - F (t - y / 2 - y / 2))) := by
+          congr 1 with t
+          ring_nf
+      _ ≤ _ := h
+      _ = _ := by ring
+  refine le_of_mul_le_mul_left ?_ hy
+  calc y * ∫ t in t₁..t₂, ∫ ω, ∫ a, |b ω a - m t|
+        ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P
+      ≤ ∫ t in t₁..t₂, (Real.log 2 + 3 * v + (F (t + y) + F (t - y) - 2 * F t)) := by
+        rw [← intervalIntegral.integral_const_mul]
+        refine intervalIntegral.integral_mono_on ht ((hcont.const_mul y).intervalIntegrable _ _)
+          ((by fun_prop : Continuous fun t => Real.log 2 + 3 * v +
+            (F (t + y) + F (t - y) - 2 * F t)).intervalIntegrable _ _) fun t ht' => ?_
+        have := mul_integral_integral_abs_sub_count_tilted_le hX hb hZ hφ (hm t) hy (v := v)
+          fun s hs => hv s (by
             simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hs
-            obtain rfl | rfl | rfl := hs <;> constructor <;> linarith [ht'.1, ht'.2]
-      _ = (∫ t in t₁..t₂, (m (t + y) - m (t - y))) + (t₂ - t₁) * (3 * v / y) := by
-          rw [intervalIntegral.integral_add hmi intervalIntegrable_const,
-            intervalIntegral.integral_const, smul_eq_mul]
-      _ ≤ _ := by gcongr
-  refine ⟨?_, ?_⟩
-  · rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ht]
-    exact h0.integral_prod_left
-  refine le_trans ?_ (add_le_add hfirst hsecond)
-  simp only [integral_of_le ht]
-  rw [← MeasureTheory.integral_add h1.integral_prod_left h2.integral_prod_left]
-  refine integral_mono_ae h0.integral_prod_left (h1.integral_prod_left.add h2.integral_prod_left) ?_
-  filter_upwards [h0.prod_right_ae, h1.prod_right_ae, h2.prod_right_ae] with t ht0 ht1 ht2
-  rw [← MeasureTheory.integral_add ht1 ht2]
-  refine integral_mono ht0 (ht1.add ht2) fun ω => ?_
-  calc _ ≤ ∫ a, (|b ω a - L (t, ω)| + |L (t, ω) - m t|)
-        ∂(Measure.count.tilted fun c => X ω c + t * b ω c) :=
-        integral_mono .of_finite .of_finite fun a => abs_sub_le _ _ _
-    _ = _ := by
-        rw [MeasureTheory.integral_add .of_finite .of_finite]
-        simp
+            obtain rfl | rfl | rfl := hs <;> constructor <;> linarith [ht'.1, ht'.2])
+        rw [← hF, ← hF, ← hF] at this
+        linarith
+    _ = (t₂ - t₁) * (Real.log 2 + 3 * v) + ∫ t in t₁..t₂, (F (t + y) + F (t - y) - 2 * F t) := by
+        rw [intervalIntegral.integral_add intervalIntegrable_const
+          ((by fun_prop : Continuous fun t => F (t + y) + F (t - y) - 2 * F t).intervalIntegrable
+            _ _), intervalIntegral.integral_const, smul_eq_mul]
+    _ ≤ (t₂ - t₁) * (Real.log 2 + 3 * v) + 2 * y * (y * M) := by gcongr
+    _ = _ := by field_simp
 
 end ProbabilityTheory

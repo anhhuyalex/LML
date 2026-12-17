@@ -84,18 +84,15 @@ theorem abs_integral_log_sum_exp_sub_gibbs_le_of_covariance {S E C Ω₁ Ω Ω' 
         ∂(Measure.count.tilted fun s => X' s ω')) ∂P ∂P'| ≤ δ := by
   have := hX'.isProbabilityMeasure
   have := hV.isProbabilityMeasure
-  have hY : HasGaussianLaw (fun (p : Ω' × Ω) (x : S × E) => X' x.1 p.1 + V x p.2) (P'.prod P) :=
-    hX'.add_prod hV Prod.fst id
+  obtain ⟨hY, hY0, hYc⟩ := hX'.add_prod_of_centered hV hX'0 hV0 (κ := S × E) Prod.fst id
   have hXφ : HasGaussianLaw (fun ω x => X (φ x) ω) P₁ :=
     hX.map (ContinuousLinearMap.pi fun x => .proj (R := ℝ) (φ := fun _ : C => ℝ) (φ x))
   have hL' : ∀ s, MemLp (X' s) 2 P' := fun s => (hX'.eval s).memLp_two
   have hLV : ∀ x, MemLp (V x) 2 P := fun x => (hV.eval x).memLp_two
   have key := abs_integral_log_sum_exp_sub_le_of_covariance
     (X := fun (x : S × E) (p : Ω' × Ω) => X' x.1 p.1 + V x p.2)
-    (Y := fun x => X (φ x)) hY hXφ (fun x => by
-      rw [integral_add_prod ((hL' _).integrable one_le_two) ((hLV x).integrable one_le_two), hX'0,
-        hV0, add_zero]) (fun x => hX0 _) (fun x y => by
-      rw [integral_add_mul_add_prod (hL' _) (hL' _) (hLV x) (hLV y) (hV0 x) (hV0 y)]
+    (Y := fun x => X (φ x)) hY hXφ hY0 (fun x => hX0 _) (fun x y => by
+      rw [hYc]
       exact hδ x y) 0
   simp only [Pi.zero_apply, add_zero] at key
   rw [(integral_log_sum_exp_add_prod_eq (fun s => (hL' s).integrable one_le_two)

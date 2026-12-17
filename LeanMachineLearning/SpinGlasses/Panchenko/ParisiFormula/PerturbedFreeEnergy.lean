@@ -111,20 +111,14 @@ theorem hasGaussianLaw_add_perturbation [Finite α] {X : α → Ω₀ → ℝ}
     ∀ a a', ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, (X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) *
         (X a' ω.1 + ∑' q, ((b q * y q) • c a' q) ⬝ᵥ ω.2 q) ∂(P₀.prod gaussianField[ρ]) =
       ∫ ω, X a ω * X a' ω ∂P₀ + ∑' q, (b q * y q) ^ 2 * K a a' ^ m q := by
-  have := hX.isProbabilityMeasure
   have := Fintype.ofFinite α
   have hs := summable_sqrt_smul_dotProduct hb hb0 (c := c)
     (fun a p => by rw [hc, hK, one_pow]) hy
-  have hY := hasGaussianLaw_tsum_dotProduct (S := α) hs
-  have hXi : ∀ a, MemLp (X a) 2 P₀ := fun a => (hX.eval a).memLp_two
-  have hYi : ∀ a, MemLp (fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) 2
-    gaussianField[ρ] := fun a => (hY.eval a).memLp_two
-  refine ⟨hX.add_prod hY id id, fun a => ?_, fun a a' => ?_⟩
-  · rw [integral_add_prod ((hXi a).integrable one_le_two) ((hYi a).integrable one_le_two), h0,
-      integral_tsum_dotProduct_eq_zero (hs a), add_zero]
-  · rw [integral_add_mul_add_prod (hXi a) (hXi a') (hYi a) (hYi a')
-      (integral_tsum_dotProduct_eq_zero (hs a)) (integral_tsum_dotProduct_eq_zero (hs a')),
-      integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a')]
+  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered (hasGaussianLaw_tsum_dotProduct (S := α) hs) h0
+    (fun a => integral_tsum_dotProduct_eq_zero (hs a)) (κ := α) id id
+  refine ⟨h1, h2, fun a a' => (h3 a a').trans ?_⟩
+  · rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs _) (hs _)]
+    simp only [id]
     simp only [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul, ← mul_assoc, ← sq]
 
 /-- **The perturbation hardly changes the mean free energy** (Panchenko, Eqs. (3.21), (3.22)).  For
@@ -203,12 +197,10 @@ theorem integral_abs_log_sum_exp_perturbation_sub_le [Fintype α] [Nonempty α] 
     simp only [sq (∑' q, _)]
     rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a)]
     exact tsum_smul_dotProduct_self_le hb hc hy a
-  have hvar := variance_log_sum_exp_le_of_hasGaussianLaw hg hv h
   have hφ' : φ = fun ω => Real.log (∑ a, Real.exp
       ((X ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) + h a)) := funext fun ω => by
     simp only [hφ, add_right_comm]
   rw [hφ']
-  refine (integral_abs_sub_integral_le_sqrt_variance ?_).trans (Real.sqrt_le_sqrt hvar)
-  exact hg.memLp_log_sum_exp h
+  exact integral_abs_log_sum_exp_sub_le_sqrt_of_hasGaussianLaw hg hv h
 
 end ProbabilityTheory
