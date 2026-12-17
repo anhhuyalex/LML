@@ -66,8 +66,8 @@ theorem abs_integral_block_sub_le {q ρ : ℝ} (hq : 0 ≤ q) (hqρ : q ≤ ρ) 
     (contDiff_pair_mul hf hf).continuous.measurable
   have hM0 : 0 ≤ M0 := (abs_nonneg _).trans (h0 0)
   have hbridge := integral_integral_dotProduct_add (κ := Fin 2) ![u₁, v₁] ![u₂, v₂]
-    (F := fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) hFm (B := M0 * M0) (fun y => by
-      rw [abs_mul]; exact mul_le_mul (h0 _) (h0 _) (abs_nonneg _) hM0)
+    (F := fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) hFm (B := M0 * M0) (fun y =>
+      abs_mul_le_mul_of_abs_le (h0 _) (h0 _))
   have hcomp := abs_integral_comp_mul_comp_sub_le (u := Sum.elim u₁ u₂) (v := Sum.elim v₁ v₂)
     (u' := ![Real.sqrt q, Real.sqrt (ρ - q), 0]) (v' := ![Real.sqrt q, 0, Real.sqrt (ρ - q)])
     hf h0 h1 h2
@@ -171,8 +171,8 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
   have hUb : ∀ g, |U g| ≤ M0 := fun g => by
     rw [hU]; exact abs_sum_mul_le hw hw1 fun a => h0 _
   have hVb : ∀ g, |V g| ≤ M0 := fun g => by rw [hV]; exact hVfb _
-  have hUV : ∀ g, |U g * V g| ≤ M0 * M0 := fun g => by
-    rw [abs_mul]; exact mul_le_mul (hUb g) (hVb g) (abs_nonneg _) hM0
+  have hUV : ∀ g, |U g * V g| ≤ M0 * M0 := fun g =>
+    abs_mul_le_mul_of_abs_le (hUb g) (hVb g)
   have hexp : ∫ g, (U g - V g) ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
       ∫ g, U g ^ 2 ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) -
         2 * ∫ g, U g * V g ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) +

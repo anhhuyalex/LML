@@ -191,7 +191,7 @@ theorem abs_interpFieldDeriv_le (N M : ℕ) (q : ℝ) {δ s : ℝ} (hδ : 0 < δ
   have hc2 : (2 * √(1 - s))⁻¹ ≤ (2 * √δ)⁻¹ := inv_two_mul_sqrt_le hδ h2
   have hsum : |∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)| ≤ ∑ i, |ω.1.1 k i| :=
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-      rw [abs_mul, Int.abs_units_cast_eq_one, mul_one])
+      rw [abs_mul, abs_unit_intCast, mul_one])
   have hθ : |√q * ω.1.2 k + √(1 - q) * x.2 k| ≤ √q * |ω.1.2 k| + √(1 - q) * |x.2 k| := by
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
     · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
@@ -240,10 +240,9 @@ theorem abs_interpEnergyDeriv_le (N M : ℕ) {V' : Fin M → (Fin M → ℝ) →
       _ ≤ ∑ k, D * ((2 * √δ)⁻¹ *
             ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, |ω.1.1 k i| + √q * |ω.1.2 k| +
               √(1 - q) * |x.2 k|)) :=
-          Finset.sum_le_sum fun k _ => by
-            rw [abs_mul]
-            exact mul_le_mul (hD k _) (abs_interpFieldDeriv_le N M q hδ h1 h2 ω x k)
-              (abs_nonneg _) ((abs_nonneg _).trans (hD k 0))
+          Finset.sum_le_sum fun k _ =>
+            abs_mul_le_mul_of_abs_le (hD k _)
+              (abs_interpFieldDeriv_le N M q hδ h1 h2 ω x k)
       _ = _ := by
           rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
           exact Finset.sum_congr rfl fun k _ => by ring
@@ -252,7 +251,7 @@ theorem abs_interpEnergyDeriv_le (N M : ℕ) {V' : Fin M → (Fin M → ℝ) →
     rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - s))⁻¹)]
     refine mul_le_mul hc2 ?_ (abs_nonneg _) hcpos
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
+    rw [abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
   rw [interpEnergyDeriv_def]
   refine (abs_sub _ _).trans ?_
   rw [interpDerivDisorderBound, interpDerivStateBound]
@@ -267,7 +266,7 @@ theorem abs_interpEnergy_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B : ℝ} 
   rw [interpEnergy_def]
   refine (abs_add_le _ _).trans (add_le_add (hB _) ?_)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-  rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+  rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul,
     abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]
   exact mul_le_mul_of_nonneg_right (mul_le_of_le_one_left (abs_nonneg _) hsq1) (Real.sqrt_nonneg _)
 
@@ -370,7 +369,7 @@ theorem interpEnergy_le_add_sum_abs (N M : ℕ) {V : (Fin M → ℝ) → ℝ} {B
     interpEnergy N M V q r s ω x ≤ B + ∑ i, |√(1 - s) * ω.2 i * √r| := by
   rw [interpEnergy_def]
   refine add_le_add (hB _) (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (le_of_eq ?_))
-  simp only [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+  simp only [abs_mul, abs_unit_intCast, one_mul]
 
 /-- The Gibbs law `ν_s` of the interpolating energy is a probability measure when `V ≤ B`. -/
 theorem isProbabilityMeasure_tilted_interpEnergy_of_le (N M : ℕ) {V : (Fin M → ℝ) → ℝ}

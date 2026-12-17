@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 
 /-!
@@ -60,21 +61,8 @@ theorem hasDerivAt_integral_pi_tilted_rotation {α R : Type*} [MeasurableSpace �
       refine (hdu.comp (by fun_prop)).mul (by fun_prop))
     (B := B₀ + B₁) (fun r _ a => add_le_add (hE₀b a) (hub _))
     (b := fun a => D * (|X a| + |Y a|)) (hint.const_mul D)
-    (fun r _ a => by
-      rw [abs_mul]
-      have hs := Real.abs_sin_le_one r
-      have hc := Real.abs_cos_le_one r
-      calc _ ≤ D * (|X a| + |Y a|) := by
-            refine mul_le_mul (hD _) ?_ (abs_nonneg _) hD0
-            calc |-Real.sin r * X a + Real.cos r * Y a|
-                ≤ |-Real.sin r * X a| + |Real.cos r * Y a| := abs_add_le _ _
-              _ = |Real.sin r| * |X a| + |Real.cos r| * |Y a| := by
-                  rw [abs_mul, abs_mul, abs_neg]
-              _ ≤ 1 * |X a| + 1 * |Y a| :=
-                  add_le_add (mul_le_mul_of_nonneg_right hs (abs_nonneg _))
-                    (mul_le_mul_of_nonneg_right hc (abs_nonneg _))
-              _ = |X a| + |Y a| := by ring
-        _ = _ := rfl)
+    (fun r _ a =>
+      abs_mul_le_mul_of_abs_le (hD _) (Real.abs_neg_sin_mul_add_cos_mul_le _ _ r))
     (fun a r _ => by
       have hin : HasDerivAt (fun q => Real.cos q * X a + Real.sin q * Y a)
           (-Real.sin r * X a + Real.cos r * Y a) r :=
@@ -131,14 +119,8 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
   have : Nonempty α := ⟨a₀⟩
   have hC0 : 0 ≤ C := (abs_nonneg _).trans (hfb fun _ => Classical.arbitrary α)
   have hw0 (a : α) : 0 ≤ |X a| + |Y a| := add_nonneg (abs_nonneg _) (abs_nonneg _)
-  have hz (r : ℝ) (a : α) : |-Real.sin r * X a + Real.cos r * Y a| ≤ |X a| + |Y a| := by
-    calc |-Real.sin r * X a + Real.cos r * Y a|
-        ≤ |-Real.sin r * X a| + |Real.cos r * Y a| := abs_add_le _ _
-      _ = |Real.sin r| * |X a| + |Real.cos r| * |Y a| := by rw [abs_mul, abs_mul, abs_neg]
-      _ ≤ 1 * |X a| + 1 * |Y a| :=
-          add_le_add (mul_le_mul_of_nonneg_right (Real.abs_sin_le_one r) (abs_nonneg _))
-            (mul_le_mul_of_nonneg_right (Real.abs_cos_le_one r) (abs_nonneg _))
-      _ = |X a| + |Y a| := by ring
+  have hz (r : ℝ) (a : α) : |-Real.sin r * X a + Real.cos r * Y a| ≤ |X a| + |Y a| :=
+    Real.abs_neg_sin_mul_add_cos_mul_le _ _ r
   have hin (a : α) (r : ℝ) : HasDerivAt (fun q => Real.cos q * X a + Real.sin q * Y a)
       (-Real.sin r * X a + Real.cos r * Y a) r :=
     ((Real.hasDerivAt_cos r).mul_const (X a)).add ((Real.hasDerivAt_sin r).mul_const (Y a))
@@ -159,9 +141,8 @@ theorem hasDerivAt_integral_pi_tilted_rotation_deriv_mul {α R : Type*} [Measura
     ((hdu.comp (by fun_prop)).mul (by fun_prop)) (B := B₀ + B₁)
     (fun r _ a => add_le_add (hE₀b a) (hub _)) (b := fun a => D * (|X a| + |Y a|))
     (hint.const_mul D)
-    (fun r _ a => by
-      rw [abs_mul]
-      exact mul_le_mul (hD _) (hz r a) (abs_nonneg _) hD0)
+    (fun r _ a =>
+      abs_mul_le_mul_of_abs_le (hD _) (hz r a))
     (fun a r _ => ((hu.differentiableAt).hasDerivAt.comp r (hin a r)).const_add (E₀ a))
     (Ψ := fun r σ => f σ * (deriv u (Real.cos r * X (σ i) + Real.sin r * Y (σ i)) *
       deriv u (Real.cos r * X (σ j) + Real.sin r * Y (σ j))))

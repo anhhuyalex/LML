@@ -181,7 +181,7 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
   have hpt : ∀ d : Dis[N, M],
       ∫ σ : R_rep → ℝ^(N + 1), (f σ - c) ∂(Measure.pi fun _ : R_rep => G d) =
         (∫ σ : R_rep → ℝ^(N + 1), f σ ∂(Measure.pi fun _ : R_rep => G d)) - c := fun d => by
-    rw [integral_sub (hf_int d) (integrable_const c), integral_const, probReal_univ, one_smul]
+    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ (hf_int d)]
   obtain ⟨A0, -, hA0⟩ := exists_integral_one_add_norm_pow_cavity_le (N := N) (M := M) (κ := κ)
     (h := h) (r := r) (rBar := rBar) (u := u) hκ0 hrr hu1 hu0 hD1 m
   have hf_dis : Integrable (fun d => ∫ σ : R_rep → ℝ^(N + 1), f σ
@@ -208,7 +208,7 @@ private lemma hasDerivAt_shcherbinaTirozziCavity_of_sub_const {N M : ℕ}
   change _ = (∫ d, ∫ σ : R_rep → ℝ^(N + 1), (f σ - c)
     ∂(Measure.pi fun _ : R_rep => G d) ∂cavLaw[N, M, r]) + c
   simp_rw [hpt]
-  rw [integral_sub hf_dis (integrable_const c), integral_const, probReal_univ, one_smul]
+  rw [integral_sub_const_of_isProbabilityMeasure _ _ _ hf_dis]
   ring
 
 /-- **Derivative bound along `ν_t` from L² smallness of `f - c`:**
@@ -372,7 +372,7 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
             := fun σ => by
         rw [abs_mul]
         exact mul_le_mul_of_nonneg_right ((hD1 _).trans (le_abs_self _)) (abs_nonneg _)
-      exact (abs_replicaPairAverage_le_of_le_mul_abs hfc_m hum_k (abs_nonneg D) hub (hfc2_d d)
+      exact (abs_replicaPairAverage_le_of_le_mul_abs hfc_m hum_k hub (hfc2_d d)
         (hε4_d d)).trans_eq (by ring)
     exact key _ _ (hIU k) (by positivity) hpt
   have hPε_bd :
@@ -386,7 +386,7 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
       have := hprob t ⟨ht0.le, ht1.le⟩ d
       have h1 := abs_replicaPairAverage_le_of_le_mul_abs (B := 1) hfc_m
         (PiLp.continuous_apply 2 (fun _ : Fin (N + 1) => ℝ) (Fin.last N)).measurable
-        zero_le_one (fun σ => by simp) (hfc2_d d) (hε4_d d)
+        (fun σ => by simp) (hfc2_d d) (hε4_d d)
       exact h1.trans_eq (by ring)
     exact key _ _ hIPε (by positivity) hpt
   have hDε_bd :
@@ -425,9 +425,8 @@ private theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_sub_const_sq
       have h1 := div_le_div_of_nonneg_right (hV_bd k) zero_le_two
       have h2 := hU_bd k
       linarith
-    have hsum_le := (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum fun k _ => hk_bd k).trans_eq (by
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]))
+    have hsum_le := Finset.abs_sum_le_card_mul_of_abs_le _ hk_bd
+    rw [Fintype.card_fin] at hsum_le
     refine (mul_le_mul_of_nonneg_left hsum_le (by positivity)).trans ?_
     have hα : ((N : ℝ) + 1)⁻¹ * (M : ℝ) ≤ 10 := by
       rw [inv_mul_le_iff₀ (by positivity), mul_comm]

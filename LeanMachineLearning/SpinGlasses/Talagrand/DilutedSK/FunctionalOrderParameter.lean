@@ -151,12 +151,12 @@ theorem abs_dilutedCavityField_sub_le {θ : T → (Fin (q + 1) → ℤˣ) → �
       ∑ i : Fin r × Fin q, 2 * Sθ (t i.1) * Real.exp (2 * Sθ (t i.1)) *
         |X (i.1, i.2) - Y (i.1, i.2)| :=
   abs_div_sum_prod_sum_mul_exp_sub_le (κ := ℤˣ) (w := fun ε => ((ε : ℤ) : ℝ))
-    (fun ε => by rcases Int.units_eq_one_or ε with h | h <;> simp [h])
+    Int.abs_units_cast_le_one
     (E := fun σ ε => ∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε))
     (o := fun i : Fin r × Fin q => 2 * Sθ (t i.1))
     (fun i η a b ε => abs_sum_theta_update_sub_le hθ t i η a b ε)
     (x := fun i : Fin r × Fin q => X (i.1, i.2)) (y := fun i : Fin r × Fin q => Y (i.1, i.2))
-    (fun i => hX _) (fun i => hY _)
+    (fun _ => hX _) (fun _ => hY _)
 
 /-- The operator `T` applied to the image of `π` under a measurable `g` is the image of the
 field under `Po(γ) ⊗ ν^ℕ ⊗ π^{ℕ×ℕ}`, in which the cavity means are `g` of the `π`-coordinates. -/
@@ -212,9 +212,9 @@ omit [MeasurableSpace T] in
 theorem abs_dilutedCavityField_le_one {θ : T → (Fin (q + 1) → ℤˣ) → ℝ} (r : ℕ) (t : ℕ → T)
     {X : ℕ × ℕ → ℝ} (hX : ∀ i, |X i| ≤ 1) : |dilutedCavityField θ r t X| ≤ 1 :=
   abs_div_sum_prod_sum_mul_exp_le_one (κ := ℤˣ) (w := fun ε => ((ε : ℤ) : ℝ))
-    (fun ε => by rcases Int.units_eq_one_or ε with h | h <;> simp [h])
+    Int.abs_units_cast_le_one
     (fun σ ε => ∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε))
-    (x := fun i : Fin r × Fin q => X (i.1, i.2)) fun i => hX _
+    (x := fun i : Fin r × Fin q => X (i.1, i.2)) fun _ => hX _
 
 section Operator
 

@@ -232,6 +232,17 @@ theorem measurable_spin_only {N M : ℕ} {R : Type*} [Finite R]
     Measurable (fun x : R → SmartPathState N M => f (fun r => (x r).1)) :=
   (measurable_of_finite f).comp (by fun_prop)
 
+/-- A spin-only observable is bounded and measurable, hence integrable against every product of
+tilted measures. -/
+theorem integrable_spin_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fintype R]
+    (E : SmartPathState N M → ℝ) (μ : Measure (SmartPathState N M))
+    (G : (R → PerceptronSpin N) → ℝ) :
+    Integrable (fun σ : R → SmartPathState N M => G (fun r => (σ r).1))
+      (Measure.pi fun _ : R => μ.tilted E) := by
+  obtain ⟨C, hC⟩ := exists_abs_le_of_finite G
+  exact Integrable.of_bound (measurable_spin_only G).aestronglyMeasurable |C|
+    (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact (hC _).trans (le_abs_self _))
+
 /-- **Spin-only derivative of the quenched replica average.** A spin-only observable
 requires no separate measurability or boundedness hypothesis. -/
 theorem hasDerivAt_integral_integral_pi_smartPathFieldEnergy_spin_only {N M : ℕ}

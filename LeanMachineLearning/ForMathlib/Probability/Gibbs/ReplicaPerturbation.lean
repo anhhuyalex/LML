@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import Mathlib.Algebra.Order.Chebyshev
@@ -42,9 +43,8 @@ theorem abs_integral_pi_tilted_sub_le {X ι : Type*} [MeasurableSpace X] [Fintyp
   have hw0 : 0 ≤ (Fintype.card ι : ℝ) * S := by positivity
   have hW : Measurable fun τ : ι → X => ∑ i, δ (τ i) :=
     Finset.measurable_sum _ fun i _ => hδ.comp (measurable_pi_apply i)
-  have hWb (τ : ι → X) : |∑ i, δ (τ i)| ≤ (Fintype.card ι : ℝ) * S := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    simpa using Finset.sum_le_sum fun i (_ : i ∈ Finset.univ) => hS (τ i)
+  have hWb (τ : ι → X) : |∑ i, δ (τ i)| ≤ (Fintype.card ι : ℝ) * S :=
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hS (τ i)
   have h := abs_integral_tilted_sub_integral_tilted_le_weighted
     (ν := Measure.pi fun _ : ι => ρ) (W₀ := fun _ => 0) (W₁ := fun τ => ∑ i, δ (τ i)) (g := F)
     measurable_const hW hF (w := (Fintype.card ι : ℝ) * S) (G := A) (fun _ => by simpa using hw0)

@@ -57,9 +57,8 @@ theorem sk_global_integrable (N : ℕ) (β h q : ℝ)
     refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N + 1 : ℝ)⁻¹)]
     have : |∑ i, bmean g i * bmean g i| ≤ ∑ _i : Fin (N + 1), (1 : ℝ) :=
-      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-        rw [abs_mul]
-        exact (mul_le_mul (hb1 g i) (hb1 g i) (abs_nonneg _) zero_le_one).trans
+      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ =>
+        (abs_mul_le_mul_of_abs_le (hb1 g i) (hb1 g i)).trans
           (by norm_num))
     rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at this
     calc (N + 1 : ℝ)⁻¹ * _ ≤ (N + 1 : ℝ)⁻¹ * ((N + 1 : ℕ) : ℝ) :=
@@ -110,9 +109,8 @@ theorem sk_global_integrable_monomials (N : ℕ) (β h q : ℝ)
   have hsum : ∀ (w : Fin (N + 1) → ℝ) (c : ℝ), (∀ i, |w i| ≤ c) →
       |(N + 1 : ℝ)⁻¹ * ∑ i, w i| ≤ c := fun w c hw => by
     rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N + 1 : ℝ)⁻¹)]
-    have : |∑ i, w i| ≤ ∑ _i : Fin (N + 1), c :=
-      (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => hw i)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
+    have := Finset.abs_sum_le_card_mul_of_abs_le w hw
+    rw [Fintype.card_fin] at this
     calc (N + 1 : ℝ)⁻¹ * _ ≤ (N + 1 : ℝ)⁻¹ * (((N + 1 : ℕ) : ℝ) * c) :=
           mul_le_mul_of_nonneg_left this (by positivity)
       _ = c := by
@@ -125,14 +123,12 @@ theorem sk_global_integrable_monomials (N : ℕ) (β h q : ℝ)
     refine measurable_const.mul (Finset.measurable_sum _ fun i _ => ?_)
     exact (measurable_const.sub (hbm i)).mul (measurable_const.sub (hbm i))
   have hAb : ∀ z g ρ, |A z g ρ| ≤ 2 := fun z g ρ =>
-    hsum _ 2 fun i => by
-      rw [abs_mul]
-      exact (mul_le_mul (hside ρ g z i) (hb1 g i) (abs_nonneg _) (by norm_num)).trans
+    hsum _ 2 fun i =>
+      (abs_mul_le_mul_of_abs_le (hside ρ g z i) (hb1 g i)).trans
         (by norm_num)
   have hPb : ∀ z z' g ρ, |P z z' g ρ| ≤ 4 := fun z z' g ρ =>
-    hsum _ 4 fun i => by
-      rw [abs_mul]
-      exact (mul_le_mul (hside ρ g z i) (hside ρ g z' i) (abs_nonneg _) (by norm_num)).trans
+    hsum _ 4 fun i =>
+      (abs_mul_le_mul_of_abs_le (hside ρ g z i) (hside ρ g z' i)).trans
         (by norm_num)
   have h1 := sk_global_integrable N β h q (R := R) (fun _ _ => 1) (fun _ => measurable_const) 1
     (fun _ _ => by simp) j

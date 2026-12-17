@@ -2563,7 +2563,7 @@ where $\langle\cdot\rangle_R=\int\!\int\cdot\,d(\mu_0\otimes\gamma_{\mathrm{aux}
   \leanok
 By Lemma~\ref{lem:sg-tal:perceptron-tilted-fubini} the left side is $\mathrm E_{a}f(a)\,\mathrm E_w\bigl[(\int_\eta (W_{\mathrm{sh}}\cdot w+W_{\mathrm{aux}}\cdot\eta_{i_0})\prod_r G_r(w,\eta_r))/Z(w)^{|R|}\bigr]$ with $G_r=\psi_re^{u\circ S}$.
 For fixed labels this is a Gaussian expectation of $W_{\mathrm{sh}}\cdot w$ times a function of $(F(w),Z(w))$, handled by Lemma~\ref{lem:sg-tal:perceptron-stein-ratio} (the combined family is $w$ itself, so $X=Y=w$) and a one-dimensional integration by parts in
-$\eta_{i_0}$ for $W_{\mathrm{aux}}\cdot\eta_{i_0}$ (\texttt{stein\_ratio\_fixed\_spins}). The numerator derivative produces $W_{\mathrm{sh}}\cdot\alpha_{\mathrm{sh}}(\sigma_j)\,\psi'_j$ for each replica $j$ (because $\partial_w e^{u(S)}\psi_j=\alpha_{\mathrm{sh}}(\sigma_j)\,(\psi_je^{u})'$), and
+$\eta_{i_0}$ for $W_{\mathrm{aux}}\cdot\eta_{i_0}$ (\texttt{stein\_ratio\_comp\_log\_fixed\_spins} with $G\equiv1$). The numerator derivative produces $W_{\mathrm{sh}}\cdot\alpha_{\mathrm{sh}}(\sigma_j)\,\psi'_j$ for each replica $j$ (because $\partial_w e^{u(S)}\psi_j=\alpha_{\mathrm{sh}}(\sigma_j)\,(\psi_je^{u})'$), and
 the $\eta_{i_0}$-integration by parts produces the auxiliary term for $j=i_0$ only: the auxiliary vectors of different replicas are independent.
 The normalizer contributes $-|R|\,\mathrm E[\,\cdot\,\partial_wZ/Z^{|R|+1}]$ with $\partial_{w}Z=\sum_m\mu_0(\pi=m)\int\alpha_{\mathrm{sh}}(m)\,u'(S)e^{u(S)}\,d\gamma_{\mathrm{aux}}$ (differentiating under the integral because $|u'|\le D_1$ and $|u|\le B$; \texttt{hasFDerivAt\_Z\_sum}). Reading $\partial_wZ\cdot Z^{-|R|-1}$ backwards through Lemma~\ref{lem:sg-tal:perceptron-tilted-fubini} with one more replica identifies it with the $(|R|+1)$-replica average carrying the factor $u'(S(\sigma_*))$: this is exactly the passage from (2.54) to the last display of the book, ``changing the name of $\boldsymbol\tau$ into $\boldsymbol\sigma^{n+1}$''.
 The bound on $\psi'_j$, $|\partial_w(G_r)|\le M'|\alpha_{\mathrm{sh}}|$, makes every derivative uniformly bounded in $w$ by a polynomial in $|w|$, so the Gaussian integration by parts applies. Formalized in \texttt{ForMathlib/Probability/Gibbs/Gaussian/TiltedSteinRatio.lean}.
@@ -4420,7 +4420,7 @@ Gaussian integration by parts with a $G(\log Z)$ factor to $G(t)=(L^{-1}t-a_0)^{
 term proportional to $(1-R_{1,2})(A-a_0)^{m-1}$ and a partition-function term proportional to
 $L^{-1}R_{1,2}(A-a_0)^{m-2}$. For each constraint $j$, swapping $j$ with the last constraint and applying
 the log-weighted single-replica Stein identity in \texttt{FreeEnergyPathODE.lean} (built from the replica
-Stein ratio lemma in \texttt{GaussianTiltedSteinRatio.lean} using the shared and diagonal covariances of
+Stein ratio lemma in \texttt{TiltedSteinRatio.lean} using the shared and diagonal covariances of
 Section~2.4) gives
 \[
  -\frac12\mathbb E\bigl[\langle(R_{1,2}-q)u'(S^1_{j,s})u'(S^2_{j,s})\rangle_s(A-a_0)^{m-1}\bigr]

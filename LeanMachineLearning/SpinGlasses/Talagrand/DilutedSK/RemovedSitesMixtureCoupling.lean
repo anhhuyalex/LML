@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiAeMem
+public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.FunctionalOrderParameter
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.RemovedSitesMagnetizationLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostMixture
 public import LeanMachineLearning.ForMathlib.Probability.Independence.PiProdInfinitePiCurry
@@ -345,16 +347,12 @@ theorem transportCost_map_removedSites_le (p : ℕ) {Sθ : T → ℝ} (hSm : Mea
             exact_mod_cast hcount
         _ = W := one_mul _
   have hμC : ∀ᵐ y ∂(Measure.pi fun _ : {j // j ∉ A} => μ'), ∀ i, y i ∈ C :=
-    ae_all_iff.2 fun i =>
-      (measurePreserving_eval (fun _ : {j // j ∉ A} => μ') i).quasiMeasurePreserving.ae hμ'
+    Measure.ae_forall_pi_of_ae μ' hμ'
   have key := transportCost_map_prod_le_of_prod_weights_of_ae_mem P₁ P₂ hJm hFm' hcm hwm hBm hWtop
     hFG hwJ νY (Measure.pi fun _ : {j // j ∉ A} => μ') hνY hμC hD
   refine key.trans ?_
-  have hWeq : W = ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) := by
-    simp only [hW, hcc]
-    rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal ((hint.const_mul 2))]
-    · exact lintegral_congr fun t => by rw [mul_assoc]
-    · exact ae_of_all _ fun t => mul_nonneg zero_le_two (mul_nonneg (hS0 t) (exp_pos _).le)
+  have hWeq : W = ENNReal.ofReal (2 * ∫ t, Sθ t * exp (2 * Sθ t) ∂ν) :=
+    lintegral_ofReal_two_mul_exp_eq hS0 ν hint
   have hDm : Measurable fun n => D (J n) := (measurable_of_finite D).comp hJm
   have hcnt : Measurable fun ω₁ : Mm → ℕ × (ℕ → T) => fun I => (ω₁ I).1 :=
     measurable_pi_iff.2 fun I => measurable_fst.comp (measurable_pi_apply I)

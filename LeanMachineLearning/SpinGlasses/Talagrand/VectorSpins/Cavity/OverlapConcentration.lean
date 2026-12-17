@@ -321,11 +321,9 @@ theorem skVector_overlap_variance_le_sqrt (hq : ∀ u v, q u v = q v u)
   have hfb : ∀ τ : Fin 2 → Fin (N + 1) → α, |∑ u, ∑ v,
       skVectorLastSpinDeviation ξ N a b T u v τ * skVectorOverlapDeviation ξ N a b T u v τ| ≤
       (d : ℝ) * d * ((d + d) * (d + d)) := fun τ =>
-    abs_double_sum_le _ fun u v => by
-      rw [abs_mul]
-      exact mul_le_mul (abs_skVectorLastSpinDeviation_le ξ hbound a b T u v (hTb u v) τ)
-        (abs_skVectorOverlapDeviation_le ξ hbound a b T u v (hTb u v) τ) (abs_nonneg _)
-        (add_nonneg hr hr)
+    abs_double_sum_le _ fun u v =>
+      abs_mul_le_mul_of_abs_le (abs_skVectorLastSpinDeviation_le ξ hbound a b T u v (hTb u v) τ)
+        (abs_skVectorOverlapDeviation_le ξ hbound a b T u v (hTb u v) τ)
   have hwb := abs_sum_sq_skVectorOverlapDeviation_le ξ hbound a b T hTb (N := N)
   have hstep := skVectorCavityAverage_one_le_zero_add_deriv μ ξ hξ hbound β ρ q hq hq2 hρ2 hn
     (fun τ => ∑ u, ∑ v, skVectorLastSpinDeviation ξ N a b T u v τ * skVectorOverlapDeviation ξ N a

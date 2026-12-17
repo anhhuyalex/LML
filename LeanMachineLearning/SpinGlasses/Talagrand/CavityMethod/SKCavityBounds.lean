@@ -32,8 +32,8 @@ theorem abs_sk_cavity_covariance_le (N : ℕ) (β q : ℝ)
       (q - (N + 1 : ℝ)⁻¹ *
         ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
           fun i : Fin N => (b i.castSucc : ℝ)))| ≤ 2 * β ^ 2 := by
-  have ha : |(a (Fin.last N) : ℝ)| = 1 := Int.abs_units_cast_eq_one (a (Fin.last N))
-  have hb : |(b (Fin.last N) : ℝ)| = 1 := Int.abs_units_cast_eq_one (b (Fin.last N))
+  have ha : |(a (Fin.last N) : ℝ)| = 1 := abs_unit_intCast (a (Fin.last N))
+  have hb : |(b (Fin.last N) : ℝ)| = 1 := abs_unit_intCast (b (Fin.last N))
   have hqabs : |q| ≤ 1 := by simpa [abs_of_nonneg hq.1] using hq.2
   have hdiff : |q - (N + 1 : ℝ)⁻¹ *
       ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
@@ -200,8 +200,8 @@ theorem abs_sk_cavity_kernel_full (N : ℕ) (β q : ℝ) (a b : Fin (N + 1) → 
         fun i : Fin (N + 1) => (b i : ℝ)) - q)| =
     β ^ 2 * |(N + 1 : ℝ)⁻¹ * ((fun i : Fin (N + 1) => (a i : ℝ)) ⬝ᵥ
         fun i : Fin (N + 1) => (b i : ℝ)) - q| := by
-  rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), Int.abs_units_cast_eq_one,
-    Int.abs_units_cast_eq_one]
+  rw [abs_mul, abs_mul, abs_mul, abs_of_nonneg (sq_nonneg β), abs_unit_intCast,
+    abs_unit_intCast]
   ring
 
 end SpinGlasses

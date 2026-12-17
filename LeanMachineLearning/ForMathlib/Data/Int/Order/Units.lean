@@ -20,7 +20,8 @@ coordinates.
 ## Main results
 
 * `Int.cast_units_mul_self`: `(u : R) * (u : R) = 1` for `u : ℤˣ` and any `NonAssocRing R`.
-* `Int.abs_units_cast_eq_one`: `|u| = 1` in any ordered ring.
+* `Int.abs_units_cast_le_one`: `|u| ≤ 1` in any ordered ring; in a commutative ring Mathlib has
+  `|u| = 1` as `abs_unit_intCast`.
 * `Int.abs_sum_units_cast_le`, `Int.abs_sum_units_mul_units_le`: a sum of signs, or a scalar product
   of two families of signs, is at most the number of terms.
 -/
@@ -42,12 +43,6 @@ theorem abs_units_cast_le_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRin
     |((u : ℤ) : R)| ≤ 1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
-/-- The coordinates of a hypercube configuration have absolute value exactly `1`, in any ordered
-ring. -/
-theorem abs_units_cast_eq_one {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (u : ℤˣ) :
-    |((u : ℤ) : R)| = 1 := by
-  rcases Int.units_eq_one_or u with h | h <;> simp [h]
-
 /-- The coordinates of a hypercube configuration are `1` or `-1`, in any ring. -/
 theorem units_cast_eq_one_or {R : Type*} [Ring R] (u : ℤˣ) :
     ((u : ℤ) : R) = 1 ∨ ((u : ℤ) : R) = -1 := by
@@ -60,29 +55,30 @@ theorem units_cast_mul_eq_one_or {R : Type*} [Ring R] (u v : ℤˣ) :
     rcases units_cast_eq_one_or (R := R) v with h' | h' <;>
     simp [h, h']
 
-/-- The product of two hypercube coordinates, shifted by `q ∈ [0, 1]`, has modulus at most `2`. -/
-theorem abs_units_cast_mul_sub_le_two (u v : ℤˣ) {q : ℝ} (hq : q ∈ Set.Icc (0 : ℝ) 1) :
-    |((u : ℤ) : ℝ) * ((v : ℤ) : ℝ) - q| ≤ 2 := by
-  have hx : |((u : ℤ) : ℝ) * ((v : ℤ) : ℝ)| = 1 := by
-    rw [abs_mul, abs_units_cast_eq_one, abs_units_cast_eq_one, mul_one]
-  exact (abs_sub _ _).trans (by
-    rw [hx, abs_of_nonneg hq.1]
-    exact ((add_le_add_right hq.2 1).trans_eq one_add_one_eq_two))
+/-- The product of two hypercube coordinates, shifted by `q ∈ [0, 1]`, has modulus at most `2`, in
+any ordered ring. -/
+theorem abs_units_cast_mul_sub_le_two {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (u v : ℤˣ) {q : R} (hq : q ∈ Set.Icc (0 : R) 1) :
+    |((u : ℤ) : R) * ((v : ℤ) : R) - q| ≤ 2 := by
+  rw [← one_add_one_eq_two]
+  refine (abs_sub _ _).trans (add_le_add ?_ ((abs_of_nonneg hq.1).trans_le hq.2))
+  rcases units_cast_mul_eq_one_or (R := R) u v with h | h <;> simp [h]
 
 /-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
 theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by
   rcases Int.units_eq_one_or u with h | h <;> simp [h]
 
 /-- The absolute value of a sum of spin configurations is bounded by the cardinality of the
-index type. -/
-lemma abs_sum_units_cast_le (ε : ι → ℤˣ) :
-    |∑ i, ((ε i : ℤ) : ℝ)| ≤ Fintype.card ι := by
-  simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : ℝ))
-    (C := 1) (fun i => (abs_units_cast_eq_one _).le)
+index type, in any ordered ring. -/
+lemma abs_sum_units_cast_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] (ε : ι → ℤˣ) :
+    |∑ i, ((ε i : ℤ) : R)| ≤ Fintype.card ι := by
+  simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun i => ((ε i : ℤ) : R))
+    (C := 1) fun i => abs_units_cast_le_one _
 
-/-- The scalar product of two spin configurations is at most the number of spins. -/
-theorem abs_sum_units_mul_units_le (σ τ : ι → ℤˣ) :
-    |∑ i, ((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)| ≤ Fintype.card ι := by
-  simpa using abs_sum_units_cast_le (σ * τ)
+/-- The scalar product of two spin configurations is at most the number of spins, in any ordered
+ring. -/
+theorem abs_sum_units_mul_units_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (σ τ : ι → ℤˣ) : |∑ i, ((σ i : ℤ) : R) * ((τ i : ℤ) : R)| ≤ Fintype.card ι := by
+  simpa using abs_sum_units_cast_le (R := R) (σ * τ)
 
 end Int

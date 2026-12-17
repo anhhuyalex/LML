@@ -272,8 +272,8 @@ theorem hasDerivAt_integral_gibbs_cavity_path {Ω : Type*} [MeasurableSpace Ω]
     aemeasurable_cavity_path hZ.aemeasurable (fun k => s k t) (fun j => c j t)
   have hMB : 0 ≤ M * B := mul_nonneg hM hB
   have hXallm' : ∀ l, Measurable fun a => f a * Xall l a := fun l => hf.mul (hXallm l)
-  have hfXb : ∀ l a, |f a * Xall l a| ≤ M * B := fun l a => by
-    rw [abs_mul]; exact mul_le_mul (hfb a) (hXallb l a) (abs_nonneg _) hM
+  have hfXb : ∀ l a, |f a * Xall l a| ≤ M * B := fun l a =>
+    abs_mul_le_mul_of_abs_le (hfb a) (hXallb l a)
   have hcont : ∀ (Y' : α → ℝ) (M'' : ℝ), 0 ≤ M'' → Measurable Y' → (∀ a, |Y' a| ≤ M'') →
       Continuous (R Y') := fun Y' M'' hM'' hY' hY'b =>
     continuous_gibbs_ratio_linear (μ := μ) (K := K ⊕ Ks) (X := Xall) R hR hD hXallm hY' hB hM''

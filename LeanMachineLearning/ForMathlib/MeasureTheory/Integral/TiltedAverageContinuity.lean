@@ -33,7 +33,7 @@ variable {α : Type*} [MeasurableSpace α]
 
 /-- Real-number core of `abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le`. -/
 private theorem abs_div_sub_div_le_of_bounds {A₁ A₂ Z₁ Z₂ K I J G : ℝ} (hK1 : 1 ≤ K)
-    (hZ₁ : K⁻¹ ≤ Z₁) (hZ₂ : K⁻¹ ≤ Z₂) (hG : 0 ≤ G) (hI : 0 ≤ I) (hJ : 0 ≤ J)
+    (hZ₁ : K⁻¹ ≤ Z₁) (hZ₂ : K⁻¹ ≤ Z₂) (hG : 0 ≤ G) (hJ : 0 ≤ J)
     (hA₂ : |A₂| ≤ G * K) (hA : |A₁ - A₂| ≤ K * I + G * J) (hZ : |Z₁ - Z₂| ≤ J) :
     |A₁ / Z₁ - A₂ / Z₂| ≤ K ^ 2 * I + 2 * G * K ^ 3 * J := by
   have hK0 : 0 < K := zero_lt_one.trans_le hK1
@@ -50,9 +50,8 @@ private theorem abs_div_sub_div_le_of_bounds {A₁ A₂ Z₁ Z₂ K I J G : ℝ}
     rw [abs_mul, abs_of_pos (inv_pos.2 hz₁), abs_of_pos (inv_pos.2 hz₂)]
     exact mul_le_mul hi₁ hi₂ (inv_pos.2 hz₂).le hK0.le
   have hZ' : |Z₂ - Z₁| ≤ J := by rwa [abs_sub_comm]
-  have t1 : |(A₁ - A₂) * Z₁⁻¹| ≤ (K * I + G * J) * K := by
-    rw [abs_mul]
-    exact mul_le_mul hA hz₁' (abs_nonneg _) (by positivity)
+  have t1 : |(A₁ - A₂) * Z₁⁻¹| ≤ (K * I + G * J) * K :=
+    abs_mul_le_mul_of_abs_le hA hz₁'
   have t2 : |A₂ * (Z₂ - Z₁) * (Z₁⁻¹ * Z₂⁻¹)| ≤ G * K * J * (K * K) := by
     rw [abs_mul, abs_mul]
     exact mul_le_mul (mul_le_mul hA₂ hZ' (abs_nonneg _) (by positivity)) hp (abs_nonneg _)
@@ -103,7 +102,6 @@ theorem abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le {ν : Measure �
       rw [Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
       exact mul_le_mul (hYG x) (hKe h x).2 (Real.exp_pos _).le hG)
   have ha0 : ∀ x, 0 ≤ a x := fun x => (abs_nonneg _).trans (hYa x)
-  have hI : 0 ≤ ∫ x, a x ∂ν := integral_nonneg ha0
   have hJ : 0 ≤ ∫ x, c x ∂ν := integral_nonneg fun x => (abs_nonneg _).trans (hfc x)
   have hdA : |(∫ x, Y₁ x * Real.exp (f₁ x) ∂ν) - ∫ x, Y₂ x * Real.exp (f₂ x) ∂ν| ≤
       K * ∫ x, a x ∂ν + G * ∫ x, c x ∂ν := by
@@ -120,15 +118,14 @@ theorem abs_integral_tilted_sub_integral_tilted_le_of_abs_sub_le {ν : Measure �
     · rw [abs_mul, abs_of_pos (Real.exp_pos _)]
       exact (mul_le_mul (hYa x) (hKe hf₁C x).2 (Real.exp_pos _).le (ha0 x)).trans_eq
         (mul_comm _ _)
-    · rw [abs_mul]
-      exact mul_le_mul (hY₂G x) (hfc x) (abs_nonneg _) hG
+    · exact abs_mul_le_mul_of_abs_le (hY₂G x) (hfc x)
   have hdZ : |(∫ x, Real.exp (f₁ x) ∂ν) - ∫ x, Real.exp (f₂ x) ∂ν| ≤ ∫ x, c x ∂ν := by
     rw [← integral_sub (hEi hf₁ hf₁C) (hEi hf₂ hf₂C)]
     exact Real.norm_eq_abs _ ▸ norm_integral_le_of_norm_le
       (f := fun x => Real.exp (f₁ x) - Real.exp (f₂ x)) hc
       (ae_of_all _ fun x => (Real.norm_eq_abs _).trans_le (hfc x))
   rw [integral_tilted_eq_div, integral_tilted_eq_div]
-  have h := abs_div_sub_div_le_of_bounds hK1 (hZ hf₁ hf₁C) (hZ hf₂ hf₂C) hG hI hJ
+  have h := abs_div_sub_div_le_of_bounds hK1 (hZ hf₁ hf₁C) (hZ hf₂ hf₂C) hG hJ
     (hA hf₂C hY₂G) hdA hdZ
   rw [show 2 * C = C + C by ring, show 3 * C = C + C + C by ring, Real.exp_add, Real.exp_add,
     Real.exp_add, ← hK]

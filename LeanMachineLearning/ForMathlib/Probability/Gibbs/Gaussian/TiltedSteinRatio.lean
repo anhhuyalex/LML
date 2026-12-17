@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.DotProduct
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSteinRatio
@@ -1429,16 +1430,7 @@ private lemma hasDerivAt_ratio_fixed_spins_w
       (integrable_comp_eval (μ := fun _ : K_aux => gaussianReal 0 1) (i := k)
         (integrable_abs_id_gaussianReal (m := 0) (v := 1))).const_mul _))
   have hS'_le : ∀ s m η, |S' s m η| ≤ b_m m η := fun s m η => by
-    have h1 : |S' s m η| ≤ |X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η| + |Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η| := by
-      calc |S' s m η| ≤ |-Real.sin s * (X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η)| +
-            |Real.cos s * (Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η)| := abs_add_le _ _
-        _ = |Real.sin s| * |X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η| +
-            |Real.cos s| * |Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η| := by rw [abs_mul, abs_mul, abs_neg]
-        _ ≤ 1 * |X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η| + 1 * |Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η| :=
-            add_le_add (mul_le_mul_of_nonneg_right (Real.abs_sin_le_one s) (abs_nonneg _))
-              (mul_le_mul_of_nonneg_right (Real.abs_cos_le_one s) (abs_nonneg _))
-        _ = _ := by ring
-    refine h1.trans (add_le_add ?_ ?_)
+    refine (Real.abs_neg_sin_mul_add_cos_mul_le _ _ s).trans (add_le_add ?_ ?_)
     · refine (abs_add_le _ _).trans (add_le_add le_rfl ?_)
       refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq ?_)
       simp_rw [abs_mul]
@@ -1491,9 +1483,8 @@ private lemma hasDerivAt_ratio_fixed_spins_w
   have hϕ'b : ∀ r x, |ϕ' r x| ≤ (|M₁ r| + |M₀ r| * |D₁|) * Real.exp B := fun r x => by
     refine abs_mul_exp_le ?_ (le_of_abs_le (hB x))
     refine (abs_add_le _ _).trans (add_le_add ((hM₁ r x).trans (le_abs_self _)) ?_)
-    rw [abs_mul]
-    exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
-      (abs_nonneg _) (abs_nonneg _)
+    exact abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+      ((hD₁ x).trans (le_abs_self _))
   have hϕ_one : ∀ r s, HasDerivAt (fun s' => ∫ η, ϕ r (S s' (st r) η) ∂γ_aux)
       (∫ η, S' s (st r) η * ϕ' r (S s (st r) η) ∂γ_aux) s := fun r s =>
     h_one (st r) (ϕ r) (ϕ' r) (hϕm r) (hϕ'm r)
@@ -1594,6 +1585,27 @@ private lemma hasDerivAt_ratio_fixed_spins_w
     have hZk : Z s₀ ^ (k + 1) ≠ 0 := pow_ne_zero _ hZ_ne
     field_simp [hZ_ne]
     ring
+
+/-- Two linear forms `Z m` and `Z' m` of a finite family satisfy
+`|Z m ⬝ᵥ v| + |Z' m ⬝ᵥ v| ≤ ∑_m ∑_k (|Z m k| + |Z' m k|) |v k|`, a bound independent of `m`. -/
+theorem abs_dotProduct_add_abs_dotProduct_le_sum {L K : Type*} [Fintype L] [Fintype K]
+    (Z Z' : L → K → ℝ) (v : K → ℝ) (m : L) :
+    |Z m ⬝ᵥ v| + |Z' m ⬝ᵥ v| ≤ ∑ m, ∑ k, (|Z m k| + |Z' m k|) * |v k| := by
+  refine (add_le_add (Finset.abs_sum_le_sum_abs _ _) (Finset.abs_sum_le_sum_abs _ _)).trans ?_
+  simp_rw [← Finset.sum_add_distrib, abs_mul, ← add_mul]
+  exact Finset.single_le_sum (f := fun m => ∑ k, (|Z m k| + |Z' m k|) * |v k|)
+    (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ m)
+
+/-- The velocity `-sin s x + cos s y` of a trigonometric path between two linear forms of `(w, η)`
+is at most a sum over all indices `m` of weighted absolute values, uniformly in `s` and `m`. -/
+theorem abs_neg_sin_mul_add_cos_mul_dotProduct_le {L K K' : Type*} [Fintype L] [Fintype K]
+    [Fintype K'] (X Y : L → K → ℝ) (X' Y' : L → K' → ℝ) (s : ℝ) (m : L) (w : K → ℝ) (η : K' → ℝ) :
+    |-Real.sin s * (X m ⬝ᵥ w + X' m ⬝ᵥ η) + Real.cos s * (Y m ⬝ᵥ w + Y' m ⬝ᵥ η)| ≤
+      ∑ m, ∑ k, (|X m k| + |Y m k|) * |w k| + ∑ m, ∑ k, (|X' m k| + |Y' m k|) * |η k| := by
+  refine (Real.abs_neg_sin_mul_add_cos_mul_le _ _ s).trans ?_
+  linarith [abs_add_le (X m ⬝ᵥ w) (X' m ⬝ᵥ η), abs_add_le (Y m ⬝ᵥ w) (Y' m ⬝ᵥ η),
+    abs_dotProduct_add_abs_dotProduct_le_sum X Y w m,
+    abs_dotProduct_add_abs_dotProduct_le_sum X' Y' η m]
 
 /-- Integrating `hasDerivAt_ratio_fixed_spins_w` over `w ∼ γ_sh` at fixed `st : R → L`. -/
 private lemma hasDerivAt_integral_w_ratio_fixed_spins
@@ -1699,45 +1711,15 @@ private lemma hasDerivAt_integral_w_ratio_fixed_spins
     integrable_finsetSum _ fun m _ => integrable_finsetSum _ fun k _ =>
       (integrable_comp_eval (μ := fun _ : K_aux => gaussianReal 0 1) (i := k)
         (integrable_abs_id_gaussianReal (m := 0) (v := 1))).const_mul _
-  have hS'_le : ∀ s w m η, |S' s w m η| ≤ b_sh w + b_aux η := fun s w m η => by
-    have h1 : |S' s w m η| ≤ |X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η| + |Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η| := by
-      calc |S' s w m η| ≤ |-Real.sin s * (X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η)| +
-            |Real.cos s * (Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η)| := abs_add_le _ _
-        _ = |Real.sin s| * |X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η| +
-            |Real.cos s| * |Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η| := by rw [abs_mul, abs_mul, abs_neg]
-        _ ≤ 1 * |X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η| + 1 * |Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η| :=
-            add_le_add (mul_le_mul_of_nonneg_right (Real.abs_sin_le_one s) (abs_nonneg _))
-              (mul_le_mul_of_nonneg_right (Real.abs_cos_le_one s) (abs_nonneg _))
-        _ = _ := by ring
-    have h2 : |X_sh m ⬝ᵥ w + X_aux m ⬝ᵥ η| + |Y_sh m ⬝ᵥ w + Y_aux m ⬝ᵥ η| ≤
-        (|X_sh m ⬝ᵥ w| + |Y_sh m ⬝ᵥ w|) + (|X_aux m ⬝ᵥ η| + |Y_aux m ⬝ᵥ η|) := by
-      linarith [abs_add_le (X_sh m ⬝ᵥ w) (X_aux m ⬝ᵥ η),
-        abs_add_le (Y_sh m ⬝ᵥ w) (Y_aux m ⬝ᵥ η)]
-    refine (h1.trans h2).trans (add_le_add ?_ ?_)
-    · have hx : |X_sh m ⬝ᵥ w| + |Y_sh m ⬝ᵥ w| ≤
-          ∑ k : K_sh, (|X_sh m k| + |Y_sh m k|) * |w k| := by
-        calc _ ≤ (∑ k, |X_sh m k * w k|) + ∑ k, |Y_sh m k * w k| :=
-              add_le_add (Finset.abs_sum_le_sum_abs _ _) (Finset.abs_sum_le_sum_abs _ _)
-          _ = _ := by simp_rw [← Finset.sum_add_distrib, abs_mul, add_mul]
-      exact hx.trans (Finset.single_le_sum
-        (f := fun m' : L => ∑ k : K_sh, (|X_sh m' k| + |Y_sh m' k|) * |w k|)
-        (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ m))
-    · have hy : |X_aux m ⬝ᵥ η| + |Y_aux m ⬝ᵥ η| ≤
-          ∑ k : K_aux, (|X_aux m k| + |Y_aux m k|) * |η k| := by
-        calc _ ≤ (∑ k, |X_aux m k * η k|) + ∑ k, |Y_aux m k * η k| :=
-              add_le_add (Finset.abs_sum_le_sum_abs _ _) (Finset.abs_sum_le_sum_abs _ _)
-          _ = _ := by simp_rw [← Finset.sum_add_distrib, abs_mul, add_mul]
-      exact hy.trans (Finset.single_le_sum
-        (f := fun m' : L => ∑ k : K_aux, (|X_aux m' k| + |Y_aux m' k|) * |η k|)
-        (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ m))
+  have hS'_le : ∀ s w m η, |S' s w m η| ≤ b_sh w + b_aux η := fun s w m η =>
+    abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s m w η
   have hϕb : ∀ r x, |ϕ r x| ≤ |M₀ r| * Real.exp B := fun r x =>
     abs_mul_exp_le ((hM₀ r x).trans (le_abs_self _)) (le_of_abs_le (hB x))
   have hϕ'b : ∀ r x, |ϕ' r x| ≤ (|M₁ r| + |M₀ r| * |D₁|) * Real.exp B := fun r x => by
     refine abs_mul_exp_le ?_ (le_of_abs_le (hB x))
     refine (abs_add_le _ _).trans (add_le_add ((hM₁ r x).trans (le_abs_self _)) ?_)
-    rw [abs_mul]
-    exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
-      (abs_nonneg _) (abs_nonneg _)
+    exact abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+      ((hD₁ x).trans (le_abs_self _))
   let C_ϕ : ℝ := ∏ r, (|M₀ r| * Real.exp B)
   let C_i : R → ℝ := fun i => ((|M₁ i| + |M₀ i| * |D₁|) * Real.exp B) *
     ∏ r ∈ Finset.univ.erase i, (|M₀ r| * Real.exp B)
@@ -2027,9 +2009,8 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation
   have hϕ'b : ∀ r x, |ϕ' r x| ≤ (|M₁ r| + |M₀ r| * |D₁|) * Real.exp B := fun r x => by
     refine abs_mul_exp_le ?_ (le_of_abs_le (hB x))
     refine (abs_add_le _ _).trans (add_le_add ((hM₁ r x).trans (le_abs_self _)) ?_)
-    rw [abs_mul]
-    exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
-      (abs_nonneg _) (abs_nonneg _)
+    exact abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+      ((hD₁ x).trans (le_abs_self _))
   let C_ϕ : ℝ := ∏ r, (|M₀ r| * Real.exp B)
   let Z : ℝ → (K_sh → ℝ) → ℝ := fun s w =>
     ∑ m : L, p m * ∫ η, Real.exp (u (S_m s w m η)) ∂γ_aux
@@ -2239,43 +2220,8 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation
             (Finset.prod_nonneg fun _ _ => abs_nonneg _) (by positivity)
         have hc1 : |S'_m s₀ w (st i) (η i)| ≤
             (∑ m : L, ∑ k : K_sh, (|X_sh m k| + |Y_sh m k|) * |w k|) +
-            (∑ m : L, ∑ k : K_aux, (|X_aux m k| + |Y_aux m k|) * |η i k|) := by
-          have h1 : |S'_m s₀ w (st i) (η i)| ≤
-              |X_sh (st i) ⬝ᵥ w + X_aux (st i) ⬝ᵥ η i| +
-              |Y_sh (st i) ⬝ᵥ w + Y_aux (st i) ⬝ᵥ η i| := by
-            calc _ ≤ |-Real.sin s₀ * (X_sh (st i) ⬝ᵥ w + X_aux (st i) ⬝ᵥ η i)| +
-                  |Real.cos s₀ * (Y_sh (st i) ⬝ᵥ w + Y_aux (st i) ⬝ᵥ η i)| := abs_add_le _ _
-              _ = |Real.sin s₀| * |X_sh (st i) ⬝ᵥ w + X_aux (st i) ⬝ᵥ η i| +
-                  |Real.cos s₀| * |Y_sh (st i) ⬝ᵥ w + Y_aux (st i) ⬝ᵥ η i| := by
-                  rw [abs_mul, abs_mul, abs_neg]
-              _ ≤ 1 * |X_sh (st i) ⬝ᵥ w + X_aux (st i) ⬝ᵥ η i| +
-                  1 * |Y_sh (st i) ⬝ᵥ w + Y_aux (st i) ⬝ᵥ η i| :=
-                  add_le_add (mul_le_mul_of_nonneg_right (Real.abs_sin_le_one _) (abs_nonneg _))
-                    (mul_le_mul_of_nonneg_right (Real.abs_cos_le_one _) (abs_nonneg _))
-              _ = _ := by ring
-          have h2 : |X_sh (st i) ⬝ᵥ w + X_aux (st i) ⬝ᵥ η i| +
-              |Y_sh (st i) ⬝ᵥ w + Y_aux (st i) ⬝ᵥ η i| ≤
-              (|X_sh (st i) ⬝ᵥ w| + |Y_sh (st i) ⬝ᵥ w|) +
-              (|X_aux (st i) ⬝ᵥ η i| + |Y_aux (st i) ⬝ᵥ η i|) := by
-            linarith [abs_add_le (X_sh (st i) ⬝ᵥ w) (X_aux (st i) ⬝ᵥ η i),
-              abs_add_le (Y_sh (st i) ⬝ᵥ w) (Y_aux (st i) ⬝ᵥ η i)]
-          refine (h1.trans h2).trans (add_le_add ?_ ?_)
-          · have hx : |X_sh (st i) ⬝ᵥ w| + |Y_sh (st i) ⬝ᵥ w| ≤
-                ∑ k : K_sh, (|X_sh (st i) k| + |Y_sh (st i) k|) * |w k| := by
-              calc _ ≤ (∑ k, |X_sh (st i) k * w k|) + ∑ k, |Y_sh (st i) k * w k| :=
-                    add_le_add (Finset.abs_sum_le_sum_abs _ _) (Finset.abs_sum_le_sum_abs _ _)
-                _ = _ := by simp_rw [← Finset.sum_add_distrib, abs_mul, add_mul]
-            exact hx.trans (Finset.single_le_sum
-              (f := fun m : L => ∑ k : K_sh, (|X_sh m k| + |Y_sh m k|) * |w k|)
-              (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ (st i)))
-          · have hy : |X_aux (st i) ⬝ᵥ η i| + |Y_aux (st i) ⬝ᵥ η i| ≤
-                ∑ k : K_aux, (|X_aux (st i) k| + |Y_aux (st i) k|) * |η i k| := by
-              calc _ ≤ (∑ k, |X_aux (st i) k * η i k|) + ∑ k, |Y_aux (st i) k * η i k| :=
-                    add_le_add (Finset.abs_sum_le_sum_abs _ _) (Finset.abs_sum_le_sum_abs _ _)
-                _ = _ := by simp_rw [← Finset.sum_add_distrib, abs_mul, add_mul]
-            exact hy.trans (Finset.single_le_sum
-              (f := fun m : L => ∑ k : K_aux, (|X_aux m k| + |Y_aux m k|) * |η i k|)
-              (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ (st i)))
+            (∑ m : L, ∑ k : K_aux, (|X_aux m k| + |Y_aux m k|) * |η i k|) :=
+          abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s₀ (st i) w (η i)
         calc _ ≤ (_ + _) * C_i i := mul_le_mul hc1 hc2 (by positivity) (by positivity)
           _ = _ := by ring)
     dsimp only at hfub
@@ -2389,45 +2335,8 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation
           abs_mul_exp_le ((hD₁ _).trans (le_abs_self _)) (le_of_abs_le (hB _))
         have hc3 : |S'_m s₀ w (st none) (η none)| ≤
             (∑ m : L, ∑ k : K_sh, (|X_sh m k| + |Y_sh m k|) * |w k|) +
-            (∑ m : L, ∑ k : K_aux, (|X_aux m k| + |Y_aux m k|) * |η none k|) := by
-          have h1 : |S'_m s₀ w (st none) (η none)| ≤
-              |X_sh (st none) ⬝ᵥ w + X_aux (st none) ⬝ᵥ η none| +
-              |Y_sh (st none) ⬝ᵥ w + Y_aux (st none) ⬝ᵥ η none| := by
-            calc _ ≤ |-Real.sin s₀ * (X_sh (st none) ⬝ᵥ w + X_aux (st none) ⬝ᵥ η none)| +
-                  |Real.cos s₀ * (Y_sh (st none) ⬝ᵥ w + Y_aux (st none) ⬝ᵥ η none)| :=
-                  abs_add_le _ _
-              _ = |Real.sin s₀| * |X_sh (st none) ⬝ᵥ w + X_aux (st none) ⬝ᵥ η none| +
-                  |Real.cos s₀| * |Y_sh (st none) ⬝ᵥ w + Y_aux (st none) ⬝ᵥ η none| := by
-                  rw [abs_mul, abs_mul, abs_neg]
-              _ ≤ 1 * |X_sh (st none) ⬝ᵥ w + X_aux (st none) ⬝ᵥ η none| +
-                  1 * |Y_sh (st none) ⬝ᵥ w + Y_aux (st none) ⬝ᵥ η none| :=
-                  add_le_add (mul_le_mul_of_nonneg_right (Real.abs_sin_le_one _) (abs_nonneg _))
-                    (mul_le_mul_of_nonneg_right (Real.abs_cos_le_one _) (abs_nonneg _))
-              _ = _ := by ring
-          have h2 : |X_sh (st none) ⬝ᵥ w + X_aux (st none) ⬝ᵥ η none| +
-              |Y_sh (st none) ⬝ᵥ w + Y_aux (st none) ⬝ᵥ η none| ≤
-              (|X_sh (st none) ⬝ᵥ w| + |Y_sh (st none) ⬝ᵥ w|) +
-              (|X_aux (st none) ⬝ᵥ η none| + |Y_aux (st none) ⬝ᵥ η none|) := by
-            linarith [abs_add_le (X_sh (st none) ⬝ᵥ w) (X_aux (st none) ⬝ᵥ η none),
-              abs_add_le (Y_sh (st none) ⬝ᵥ w) (Y_aux (st none) ⬝ᵥ η none)]
-          refine (h1.trans h2).trans (add_le_add ?_ ?_)
-          · have hx : |X_sh (st none) ⬝ᵥ w| + |Y_sh (st none) ⬝ᵥ w| ≤
-                ∑ k : K_sh, (|X_sh (st none) k| + |Y_sh (st none) k|) * |w k| := by
-              calc _ ≤ (∑ k, |X_sh (st none) k * w k|) + ∑ k, |Y_sh (st none) k * w k| :=
-                    add_le_add (Finset.abs_sum_le_sum_abs _ _) (Finset.abs_sum_le_sum_abs _ _)
-                _ = _ := by simp_rw [← Finset.sum_add_distrib, abs_mul, add_mul]
-            exact hx.trans (Finset.single_le_sum
-              (f := fun m : L => ∑ k : K_sh, (|X_sh m k| + |Y_sh m k|) * |w k|)
-              (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ (st none)))
-          · have hy : |X_aux (st none) ⬝ᵥ η none| + |Y_aux (st none) ⬝ᵥ η none| ≤
-                ∑ k : K_aux, (|X_aux (st none) k| + |Y_aux (st none) k|) * |η none k| := by
-              calc _ ≤ (∑ k, |X_aux (st none) k * η none k|) +
-                      ∑ k, |Y_aux (st none) k * η none k| :=
-                    add_le_add (Finset.abs_sum_le_sum_abs _ _) (Finset.abs_sum_le_sum_abs _ _)
-                _ = _ := by simp_rw [← Finset.sum_add_distrib, abs_mul, add_mul]
-            exact hy.trans (Finset.single_le_sum
-              (f := fun m : L => ∑ k : K_aux, (|X_aux m k| + |Y_aux m k|) * |η none k|)
-              (fun _ _ => Finset.sum_nonneg fun _ _ => by positivity) (Finset.mem_univ (st none)))
+            (∑ m : L, ∑ k : K_aux, (|X_aux m k| + |Y_aux m k|) * |η none k|) :=
+          abs_neg_sin_mul_add_cos_mul_dotProduct_le X_sh Y_sh X_aux Y_aux s₀ (st none) w (η none)
         have hc1' : ∏ x : R, |ϕ x (S_m s₀ w (st (some x)) (η (some x)))| ≤ C_ϕ :=
           Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun r _ => hϕb r _
         calc _ ≤ C_ϕ * ((_ + _) * (|D₁| * Real.exp B)) :=
@@ -2679,9 +2588,8 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation_ibp
       ψ r x * deriv (deriv u) x + ψ r x * deriv u x ^ 2
   have hψ_d_b0 : ∀ r x, |ψ_d r x| ≤ |M₁ r| + |M₀ r| * |D₁| := fun r x => by
     refine (abs_add_le _ _).trans (add_le_add ((hM₁ r x).trans (le_abs_self _)) ?_)
-    rw [abs_mul]
-    exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
-      (abs_nonneg _) (abs_nonneg _)
+    exact abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+      ((hD₁ x).trans (le_abs_self _))
   have hψ_exp_d : ∀ r x, HasDerivAt (fun x => ψ r x * Real.exp (u x))
       (ψ_d r x * Real.exp (u x)) x := fun r x =>
     (((hψd r x).hasDerivAt).mul ((hu x).hasDerivAt.exp)).congr_deriv (by dsimp only [ψ_d]; ring)
@@ -2700,10 +2608,9 @@ theorem hasDerivAt_integral_gaussian_tilted_rotation_ibp
       exact mul_le_mul_of_nonneg_left
         (mul_le_mul ((hM₁ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
           (abs_nonneg _) (abs_nonneg _)) zero_le_two
-    have h3 : |ψ r x * deriv (deriv u) x| ≤ |M₀ r| * |D₂| := by
-      rw [abs_mul]
-      exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₂ x).trans (le_abs_self _))
-        (abs_nonneg _) (abs_nonneg _)
+    have h3 : |ψ r x * deriv (deriv u) x| ≤ |M₀ r| * |D₂| :=
+      abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+        ((hD₂ x).trans (le_abs_self _))
     have h4 : |ψ r x * deriv u x ^ 2| ≤ |M₀ r| * |D₁| ^ 2 := by
       rw [abs_mul, abs_pow]
       exact mul_le_mul ((hM₀ r x).trans (le_abs_self _))

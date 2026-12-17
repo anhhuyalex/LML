@@ -102,9 +102,8 @@ theorem integrable_pow_tap_field {Ω₀ : Type*} [MeasurableSpace Ω₀] (P : Me
   refine pow_le_pow_left₀ (abs_nonneg _) ?_ _
   have h1 := Weights.abs_mul_sum_mul_le_mul_sum_abs (Real.sqrt N)⁻¹ hpos (w.2) (F w) (hF1 w)
   have h2 := Weights.abs_mul_sum_mul_le_mul_sum_abs (Real.sqrt N)⁻¹ hpos (w.2) (m w) (hm1 w)
-  have h3 : |b * s w| ≤ 1 := by
-    rw [abs_mul]
-    exact (mul_le_mul hb (hs1 w) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  have h3 : |b * s w| ≤ 1 :=
+    (abs_mul_le_mul_of_abs_le hb (hs1 w)).trans_eq (one_mul 1)
   calc _ ≤ |(Real.sqrt N)⁻¹ * ∑ i, w.2 i * F w i - b * s w| +
         |(Real.sqrt N)⁻¹ * ∑ i, w.2 i * m w i| := abs_sub _ _
     _ ≤ (|(Real.sqrt N)⁻¹ * ∑ i, w.2 i * F w i| + |b * s w|) +

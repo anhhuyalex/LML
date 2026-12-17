@@ -143,8 +143,8 @@ theorem abs_smartPathField_le (t : ℝ) (ω : SmartPathDisorder N M) (x : SmartP
   · rw [abs_mul, abs_of_nonneg (by positivity)]
     refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
       (Finset.sum_le_sum fun i _ => ?_)) (by positivity)
-    rw [abs_mul, Int.abs_units_cast_eq_one, mul_one]
-  · rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one, abs_of_nonneg (Real.sqrt_nonneg _)]
+    rw [abs_mul, abs_unit_intCast, mul_one]
+  · rw [abs_mul, abs_mul, abs_unit_intCast, mul_one, abs_of_nonneg (Real.sqrt_nonneg _)]
   · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- **Envelope of one field speed:** a disorder part plus an auxiliary part. -/
@@ -162,14 +162,8 @@ theorem abs_cavityFieldDeriv_le (J : Finset (Fin M)) (t q s : ℝ) (ω : SmartPa
       refine (abs_add_le _ _).trans (le_of_eq ?_)
       rw [abs_mul, abs_mul, abs_of_nonneg (Real.sqrt_nonneg _),
         abs_of_nonneg (Real.sqrt_nonneg _)]
-    refine (abs_add_le _ _).trans ?_
-    rw [abs_mul, abs_mul, abs_neg]
-    have h1 : |Real.sin s| * |smartPathField t ω x.1 k| ≤ |smartPathField t ω x.1 k| :=
-      mul_le_of_le_one_left (abs_nonneg _) (Real.abs_sin_le_one s)
-    have h2 : |Real.cos s| * |Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k| ≤
-        |Real.sqrt q * z k + Real.sqrt (1 - q) * x.2 k| :=
-      mul_le_of_le_one_left (abs_nonneg _) (Real.abs_cos_le_one s)
-    exact (add_le_add h1 h2).trans ((add_le_add hS hθ).trans_eq (by ring))
+    exact (Real.abs_neg_sin_mul_add_cos_mul_le _ _ s).trans
+      ((add_le_add hS hθ).trans_eq (by ring))
   · rw [abs_zero]
     positivity
 
@@ -189,9 +183,8 @@ theorem abs_cavityFieldEnergyBgDeriv_le {V' : Fin M → (Fin M → ℝ) → ℝ}
   have hw0 : ∀ k, 0 ≤ w k := fun k => by positivity
   have hk (k : Fin M) (hk : k ∈ J) :
       |V' k (cavityFieldVecBg J t q φ s ω z x) * cavityFieldDeriv J t q s ω z x k| ≤
-        D * (u k + w k) := by
-    rw [abs_mul]
-    exact mul_le_mul (hD k hk _) (abs_cavityFieldDeriv_le J t q s ω z x k) (abs_nonneg _) hD0
+        D * (u k + w k) :=
+    abs_mul_le_mul_of_abs_le (hD k hk _) (abs_cavityFieldDeriv_le J t q s ω z x k)
   rw [cavityFieldEnergyBgDeriv_def]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun k hk' => hk k hk').trans ?_)
   rw [← Finset.mul_sum, Finset.sum_add_distrib, mul_assoc]
@@ -209,7 +202,7 @@ theorem abs_cavityFieldEnergyBg_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB :
     (x : SmartPathState N M × (Fin M → ℝ)) :
     |cavityFieldEnergyBg V J t q φ s ω z x| ≤ B + Real.sqrt (1 - t) * |ω.2| := by
   have hb : |((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| = Real.sqrt (1 - t) * |ω.2| := by
-    simp only [abs_mul, Int.abs_units_cast_eq_one, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
+    simp only [abs_mul, abs_unit_intCast, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
   rw [cavityFieldEnergyBg_def, add_comm B]
   exact (abs_add_le _ _).trans (add_le_add hb.le (hB _))
 
@@ -360,10 +353,9 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field {R : Ty
     refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun r' _ => ?_)
     have hC' : ∀ k ∈ J, |Φ' k r' σ (fun r' => cavityFieldVecBg J t q φ r p.1 p.2 (σ r')) *
         cavityFieldDeriv J t q r p.1 p.2 (σ r') k| ≤ |C'| * (u p k + w (σ r') k) :=
-      fun k hk => by
-        rw [abs_mul]
-        exact mul_le_mul ((hΦ'b k hk r' σ _).trans (le_abs_self _)) (hfd r p (σ r') k)
-          (abs_nonneg _) (abs_nonneg _)
+      fun k hk =>
+        abs_mul_le_mul_of_abs_le ((hΦ'b k hk r' σ _).trans (le_abs_self _))
+          (hfd r p (σ r') k)
     refine (Finset.abs_sum_le_sum_abs _ _).trans
       ((Finset.sum_le_sum fun k hk => hC' k hk).trans ?_)
     rw [← Finset.mul_sum]
@@ -425,13 +417,9 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergyBg_field {R : Ty
     houter
   refine hd.congr_deriv (integral_congr_ae (ae_of_all _ fun p => ?_))
   have hEs : Measurable fun x => cavityFieldEnergyBg V J t q φ s p.1 p.2 x :=
-    Measurable.of_uncurry_left (f := fun (p : SmartPathDisorder N M × (Fin M → ℝ)) x =>
-        cavityFieldEnergyBg V J t q φ s p.1 p.2 x)
-      (measurable_cavityFieldEnergyBg hVm J t q φ s)
+    measurable_cavityFieldEnergyBg_slice hVm J t q φ s p
   have hYs : Measurable fun x => cavityFieldVecBg J t q φ s p.1 p.2 x :=
-    Measurable.of_uncurry_left (f := fun (p : SmartPathDisorder N M × (Fin M → ℝ)) x =>
-        cavityFieldVecBg J t q φ s p.1 p.2 x)
-      (measurable_cavityFieldVecBg J t q φ s)
+    measurable_cavityFieldVecBg_slice J t q φ s p
   have hEle := ae_of_all ((smartBase[ρ, M]).prod γ) fun x =>
     cavityFieldEnergyBg_le (fun S => le_of_abs_le (hB S)) J t q φ s p.1 p.2 x
   have := isProbabilityMeasure_tilted_of_ae_le hEs.aemeasurable hEle

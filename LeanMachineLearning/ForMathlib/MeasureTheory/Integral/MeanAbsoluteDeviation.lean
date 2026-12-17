@@ -8,10 +8,11 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# The mean absolute deviation on a product space
+# Mean absolute deviations
 
 The mean absolute deviation of a function of two independent variables is at most the mean of its
-deviation for a fixed first variable plus the deviation of the conditional mean.
+deviation for a fixed first variable plus the deviation of the conditional mean. If a function has
+mean zero, its integral over a set is at most half of its mean absolute value.
 -/
 
 @[expose] public section
@@ -20,20 +21,32 @@ namespace MeasureTheory
 
 /-- **The mean absolute deviation on a product space** is at most the mean of the deviations of the
 sections plus the deviation of the means of the sections. -/
-theorem integral_abs_sub_integral_prod_le {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
-    {μ : Measure S} {ν : Measure Ω} [IsFiniteMeasure μ] [IsProbabilityMeasure ν] {f : S × Ω → ℝ}
-    (hf : Integrable f (μ.prod ν)) (c : ℝ) :
-    ∫ x, |f x - c| ∂(μ.prod ν) ≤
-      ∫ s, ∫ ω, |f (s, ω) - ∫ ω', f (s, ω') ∂ν| ∂ν ∂μ + ∫ s, |∫ ω, f (s, ω) ∂ν - c| ∂μ := by
+theorem integral_norm_sub_integral_prod_le {S Ω E : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {μ : Measure S} {ν : Measure Ω} [IsFiniteMeasure μ]
+    [IsProbabilityMeasure ν] {f : S × Ω → E} (hf : Integrable f (μ.prod ν)) (c : E) :
+    ∫ x, ‖f x - c‖ ∂(μ.prod ν) ≤
+      ∫ s, ∫ ω, ‖f (s, ω) - ∫ ω', f (s, ω') ∂ν‖ ∂ν ∂μ + ∫ s, ‖∫ ω, f (s, ω) ∂ν - c‖ ∂μ := by
   have h1 : Integrable (fun x : S × Ω => f x - ∫ ω', f (x.1, ω') ∂ν) (μ.prod ν) :=
     hf.sub (hf.integral_prod_left.comp_fst ν)
   have h2 : Integrable (fun s => ∫ ω, f (s, ω) ∂ν - c) μ :=
     hf.integral_prod_left.sub (integrable_const c)
-  rw [← integral_prod (fun x : S × Ω => |f x - ∫ ω', f (x.1, ω') ∂ν|) h1.abs,
-    show ∫ s, |∫ ω, f (s, ω) ∂ν - c| ∂μ = ∫ x : S × Ω, |∫ ω, f (x.1, ω) ∂ν - c| ∂(μ.prod ν) by
-      simpa using (integral_fun_fst (μ := μ) (ν := ν) fun s => |∫ ω, f (s, ω) ∂ν - c|).symm,
-    ← integral_add h1.abs (h2.abs.comp_fst ν)]
-  exact integral_mono (hf.sub (integrable_const c)).abs (h1.abs.add (h2.abs.comp_fst ν))
-    fun x => abs_sub_le _ _ _
+  rw [← integral_prod (fun x : S × Ω => ‖f x - ∫ ω', f (x.1, ω') ∂ν‖) h1.norm,
+    show ∫ s, ‖∫ ω, f (s, ω) ∂ν - c‖ ∂μ = ∫ x : S × Ω, ‖∫ ω, f (x.1, ω) ∂ν - c‖ ∂(μ.prod ν) by
+      simpa using (integral_fun_fst (μ := μ) (ν := ν) fun s => ‖∫ ω, f (s, ω) ∂ν - c‖).symm,
+    ← integral_add h1.norm (h2.norm.comp_fst ν)]
+  exact integral_mono (hf.sub (integrable_const c)).norm (h1.norm.add (h2.norm.comp_fst ν))
+    fun x => norm_sub_le_norm_sub_add_norm_sub _ _ _
+
+/-- If a function has the integral zero, then its integral over a set is at most half of its norm in
+`L¹`: the integrals over the set and over the complement have the same norm. -/
+theorem two_mul_norm_setIntegral_le {α E : Type*} {mα : MeasurableSpace α} {μ : Measure α}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {r : α → E} (hr : Integrable r μ)
+    (h0 : ∫ x, r x ∂μ = 0) {A : Set α} (hA : MeasurableSet A) :
+    2 * ‖∫ x in A, r x ∂μ‖ ≤ ∫ x, ‖r x‖ ∂μ := by
+  have h1 : ‖∫ x in A, r x ∂μ‖ = ‖∫ x in Aᶜ, r x ∂μ‖ := by
+    rw [← norm_neg, ← zero_sub, ← h0, ← integral_add_compl hA hr, add_sub_cancel_left]
+  rw [two_mul, ← integral_add_compl hA hr.norm]
+  nth_rewrite 2 [h1]
+  exact add_le_add (norm_integral_le_integral_norm _) (norm_integral_le_integral_norm _)
 
 end MeasureTheory

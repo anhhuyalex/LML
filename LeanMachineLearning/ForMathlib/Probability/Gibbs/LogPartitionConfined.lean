@@ -709,8 +709,8 @@ private lemma integrable_stein_sqrt_log_terms
         refine (abs_sub _ _).trans ((add_le_add hXX hYY).trans ?_)
         have h0 : 0 ≤ ∑ k, |Y k| ^ 2 := Finset.sum_nonneg fun k _ => sq_nonneg |Y k|
         nlinarith [mul_le_mul_of_nonneg_left h1p h0]
-      have hdu : |deriv u (S w (σ 0)) * deriv u (S w (σ 1))| ≤ D₁ ^ 2 := by
-        rw [abs_mul]; exact (mul_le_mul (hD₁ _) (hD₁ _) (abs_nonneg _) hD₁0).trans_eq (sq _).symm
+      have hdu : |deriv u (S w (σ 0)) * deriv u (S w (σ 1))| ≤ D₁ ^ 2 :=
+        abs_mul_le_sq_of_abs_le (hD₁ _) (hD₁ _)
       dsimp only [G₂]; rw [mul_assoc, abs_mul, Fin.prod_univ_two]
       refine (mul_le_mul hCo hdu (abs_nonneg _) (by positivity)).trans_eq ?_
       dsimp only [B_o]; ring

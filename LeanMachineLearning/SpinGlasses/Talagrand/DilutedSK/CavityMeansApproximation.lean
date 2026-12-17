@@ -68,8 +68,7 @@ theorem integral_tilted_dilutedEnergy_eq_ratio_terms (p : ℕ) {θ : T → (Fin 
   have hθm : ∀ t, Measurable (θ t) := fun t => measurable_of_finite _
   have h := integral_tilted_dilutedEnergy_eq_cavity_div p hθm hθ
     (uniformOn (Set.univ : Set ℤˣ)) r t A (f := fun σ => (((σ ℓ : ℤˣ) : ℤ) : ℝ))
-    (measurable_of_finite _) (C := 1) (fun σ => by
-      rcases Int.units_eq_one_or (σ ℓ) with h | h <;> simp [h])
+    (measurable_of_finite _) (C := 1) fun σ => Int.abs_units_cast_le_one _
   rw [h]
   simp only [dilutedEnergy_cavity_eq_sum_terms, piEquivPiSubtypeProd_symm_apply_of_mem A _ _ hℓ]
 
@@ -149,7 +148,6 @@ theorem exists_integral_abs_ratio_terms_sub_diag_le (p : ℕ) (γ₀ : ℝ) :
     exact piEquivPiSubtypeProd_symm_comp_orderEmbOfFin_congr A _ j.1.1.2 ε hρ
   · intro j ρ ε
     exact hθ _ _
-  · intro ε
-    rcases Int.units_eq_one_or (ε ⟨ℓ, not_not.2 hℓ⟩) with h | h <;> simp [h]
+  · exact fun ε => Int.abs_units_cast_le_one _
 
 end SpinGlasses

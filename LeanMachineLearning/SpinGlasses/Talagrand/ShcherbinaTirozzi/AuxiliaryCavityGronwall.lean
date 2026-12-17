@@ -131,9 +131,11 @@ private lemma memLp_four_truncated_overlap_of_exp_sq_norm {R_big : Type*} [Finty
     hf hK₁ hexp hg hg (fun p => (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hnorm p.1))
     (fun p => (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).1 (hnorm p.1)) m_val a b 4).abs
 
-/-- Polynomial growth bound for `|f (σ ∘ some ∘ some)| * |R^t_{a,b} - m_ab|`, used to transfer
-each term of Lemma 3.2.8 between the `(d, w)` and `(d_full, z)` disorder representations. -/
-private lemma abs_mul_truncated_overlap_le_poly {R_rep : Type*} [Fintype R_rep] {N : ℕ}
+/-- Polynomial growth bound for `|f (σ ∘ some ∘ some)| * |R^t_{a,b} - m_ab|`: if
+`|f σ| ≤ C ∏ (1 + ‖σ_l‖)^m` and `|m_ab| ≤ Q`, the product is at most
+`C (2 + Q) ∏ (1 + ‖σ_l‖)^(m+2)`. It is used to transfer each term of Lemma 3.2.8 between the
+`(d, w)` and `(d_full, z)` disorder representations. -/
+theorem abs_mul_truncated_overlap_le_poly {R_rep : Type*} [Fintype R_rep] {N : ℕ}
     {t m_ab Q C : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) (htarget : |m_ab| ≤ Q)
     (hC0 : 0 ≤ C) {f : (R_rep → ℝ^(N + 1)) → ℝ} {m : ℕ}
     (hfb : ∀ σ, |f σ| ≤ C * ∏ l, (1 + ‖σ l‖) ^ m) (a b : Option (Option R_rep))

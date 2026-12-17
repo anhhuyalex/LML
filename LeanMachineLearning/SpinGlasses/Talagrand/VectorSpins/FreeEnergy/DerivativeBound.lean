@@ -114,16 +114,10 @@ theorem sum_sq_spin_products_nonneg_le {d : ℕ} (ξ : α → Fin d → ℝ) (hb
     (σ τ : Fin (N + 1) → α) :
     0 ≤ ∑ u, ∑ v, ∑ i, (ξ (σ i) u * ξ (τ i) v) ^ 2 ∧
       ∑ u, ∑ v, ∑ i, (ξ (σ i) u * ξ (τ i) v) ^ 2 ≤ ((N : ℝ) + 1) * (d : ℝ) ^ 2 := by
-  have hr : (0 : ℝ) ≤ d := Nat.cast_nonneg d
   refine ⟨Finset.sum_nonneg fun u _ => Finset.sum_nonneg fun v _ => Finset.sum_nonneg
     fun i _ => sq_nonneg _, ?_⟩
-  have hi : ∀ i, ∑ u, ∑ v, (ξ (σ i) u * ξ (τ i) v) ^ 2 ≤ (d : ℝ) ^ 2 := fun i => by
-    have : ∑ u, ∑ v, (ξ (σ i) u * ξ (τ i) v) ^ 2 =
-        (∑ u, ξ (σ i) u ^ 2) * ∑ v, ξ (τ i) v ^ 2 := by
-      rw [Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
-    rw [this, sq]
-    exact mul_le_mul (hbound _) (hbound _) (Finset.sum_nonneg fun _ _ => sq_nonneg _) hr
+  have hi : ∀ i, ∑ u, ∑ v, (ξ (σ i) u * ξ (τ i) v) ^ 2 ≤ (d : ℝ) ^ 2 := fun i =>
+    sum_sum_sq_spin_mul_le ξ hbound _ _
   calc ∑ u, ∑ v, ∑ i, (ξ (σ i) u * ξ (τ i) v) ^ 2 =
         ∑ u, ∑ i, ∑ v, (ξ (σ i) u * ξ (τ i) v) ^ 2 :=
         Finset.sum_congr rfl fun u _ => Finset.sum_comm

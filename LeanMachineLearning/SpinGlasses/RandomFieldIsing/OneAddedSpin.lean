@@ -41,8 +41,7 @@ theorem rfimPartition_snoc_eq_sum (h : Fin N → ℝ) (h' : ℝ) :
           β / (2 * ((N : ℝ) + 1)) + ∑ i : Fin N, β * ((σ i.castSucc : ℤ) : ℝ) * h i) +
         ((σ (Fin.last N) : ℤ) : ℝ) *
           (β * (h' + (∑ i : Fin N, ((σ i.castSucc : ℤ) : ℝ)) / ((N : ℝ) + 1)))) := by
-  have hsq : ∀ s : ℤˣ, ((s : ℤ) : ℝ) ^ 2 = 1 := fun s => by
-    rcases Int.units_eq_one_or s with h | h <;> simp [h]
+  have hsq : ∀ s : ℤˣ, ((s : ℤ) : ℝ) ^ 2 = 1 := Int.units_cast_sq
   refine Finset.sum_congr rfl fun σ _ => ?_
   congr 1
   simp only [Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Nat.cast_add, Nat.cast_one]
@@ -180,8 +179,7 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
     have := Real.log_le_log hsumU hhi
     rw [Real.log_mul (Real.exp_pos _).ne' hsumT.ne', Real.log_exp] at this
     linarith
-  have hZ : 0 < rfimPartition β h :=
-    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hZ : 0 < rfimPartition β h := rfimPartition_pos h
   have hZ1 : rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h') = ∑ ρ, U ρ :=
     rfimPartition_snoc_eq β h h'
   change |Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) -

@@ -95,9 +95,8 @@ theorem hasDerivAt_skVectorLogPartition {d : ℕ} (μ : Measure α) [IsProbabili
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     calc ∑ u, |ξ (σ p.val.1) u * ξ (σ p.val.2) u| ≤ ∑ _u : Fin d, Real.sqrt d * Real.sqrt d :=
-          Finset.sum_le_sum fun u _ => by
-            rw [abs_mul]
-            exact mul_le_mul (hxb _ _) (hxb _ _) (abs_nonneg _) (Real.sqrt_nonneg _)
+          Finset.sum_le_sum fun u _ =>
+            abs_mul_le_mul_of_abs_le (hxb _ _) (hxb _ _)
       _ = d * (Real.sqrt d * Real.sqrt d) := by simp
   have hg1 : IsGaussian (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
     isGaussian_pi_gaussianReal
@@ -202,9 +201,8 @@ theorem sum_skVectorPairFeature_gibbsVariance_eq {d : ℕ} (μ : Measure α) [Is
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     calc ∑ u, |ξ (σ p.val.1) u * ξ (σ p.val.2) u| ≤ ∑ _u : Fin d, Real.sqrt d * Real.sqrt d :=
-          Finset.sum_le_sum fun u _ => by
-            rw [abs_mul]
-            exact mul_le_mul (hxb _ _) (hxb _ _) (abs_nonneg _) (Real.sqrt_nonneg _)
+          Finset.sum_le_sum fun u _ =>
+            abs_mul_le_mul_of_abs_le (hxb _ _) (hxb _ _)
       _ = d * (Real.sqrt d * Real.sqrt d) := by simp
   set G := (Measure.pi fun _ : Fin (N + 1) => μ).tilted
     (fun σ => skVectorEnergy (N + 1) β g (fun i => ξ (σ i))) with hG
@@ -229,9 +227,7 @@ theorem sum_skVectorPairFeature_gibbsVariance_eq {d : ℕ} (μ : Measure α) [Is
           calc skVectorPairFeature ξ (N + 1) p (σ 0) ^ 2 =
               |skVectorPairFeature ξ (N + 1) p (σ 0)| ^ 2 := (sq_abs _).symm
             _ ≤ B ^ 2 := pow_le_pow_left₀ (abs_nonneg _) (hXb p _) 2
-        · rw [abs_mul]
-          exact mul_le_mul (hXb p (σ 0)) (hXb p (σ 1)) (abs_nonneg _)
-            ((abs_nonneg _).trans (hXb p (σ 0)))
+        · exact abs_mul_le_mul_of_abs_le (hXb p (σ 0)) (hXb p (σ 1))
   rw [← integral_finsetSum Finset.univ fun p _ => hint0 p]
   refine integral_congr_ae (Filter.Eventually.of_forall fun σ => ?_)
   simp only [Finset.sum_sub_distrib]
@@ -278,9 +274,8 @@ theorem hasDerivAt_skVectorFreeEnergy {d : ℕ} (μ : Measure α) [IsProbability
     refine mul_le_mul_of_nonneg_left ?_ (inv_nonneg.2 (Real.sqrt_nonneg _))
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     calc ∑ u, |ξ (σ p.val.1) u * ξ (σ p.val.2) u| ≤ ∑ _u : Fin d, Real.sqrt d * Real.sqrt d :=
-          Finset.sum_le_sum fun u _ => by
-            rw [abs_mul]
-            exact mul_le_mul (hxb _ _) (hxb _ _) (abs_nonneg _) (Real.sqrt_nonneg _)
+          Finset.sum_le_sum fun u _ =>
+            abs_mul_le_mul_of_abs_le (hxb _ _) (hxb _ _)
       _ = d * (Real.sqrt d * Real.sqrt d) := by simp
   have hEm : Measurable fun q : (FinPairs (N + 1) → ℝ) × (Fin (N + 1) → α) =>
       skVectorEnergy (N + 1) β q.1 (fun i => ξ (q.2 i)) := measurable_skVectorEnergy_joint ξ hξ β

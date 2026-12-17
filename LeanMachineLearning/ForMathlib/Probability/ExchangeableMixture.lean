@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiSum
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.Composition.IntegralCompProd
 public import Mathlib.MeasureTheory.Constructions.Cylinders
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.InfinitePi
@@ -49,6 +50,8 @@ annealed law `𝔼 G^{⊗∞}`.
 * `MeasureTheory.Measure.map_bind_eq_self`: a mixture of `T`-invariant measures is `T`-invariant.
 * `MeasureTheory.Measure.measurePreserving_comp_bind_infinitePi`: the same for the mixture, which is
   therefore exchangeable.
+* `MeasureTheory.Measure.integral_bind_infinitePi_comp`: the average of a function of finitely many
+  terms of a sample from a random measure.
 * `MeasureTheory.Measure.measurePreserving_array_comp`: an array built from a family in a way that
   commutes with relabelling is exchangeable if the family is.
 * `MeasureTheory.Measure.map_array_bind_infinitePi_eq_of_map`: the law of an array built from a
@@ -176,6 +179,27 @@ theorem measurePreserving_comp_bind_infinitePi {κ : Type*} {P : Measure Ω} {ν
     rw [map_bind (measurable_infinitePi_const hν).aemeasurable
       (Measurable.aemeasurable (by fun_prop))]
     exact congrArg _ (funext fun ω => (measurePreserving_comp_infinitePi (ν ω) hf).map_eq)
+
+/-- The average over a sample `(σ i)` from a random probability measure `G ω` of a bounded function
+of the terms `σ (e i)`, where `e : S → ι` is injective and `S` is finite, is the average over `ω` of
+its average over a sample from `G ω` indexed by `S`. -/
+theorem integral_bind_infinitePi_comp {P : Measure Ω} {G : Ω → Measure X}
+    [∀ ω, IsProbabilityMeasure (G ω)] [IsFiniteMeasure P] (hG : Measurable G) {S : Type*}
+    [Fintype S] {e : S → ι} (he : Function.Injective e) {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {g : (S → X) → F} (hg : StronglyMeasurable g) {C : ℝ}
+    (hC : ∀ σ, ‖g σ‖ ≤ C) :
+    ∫ σ, g (fun i => σ (e i)) ∂(P.bind fun ω => infinitePi fun _ : ι => G ω) =
+      ∫ ω, ∫ σ, g σ ∂Measure.pi (fun _ : S => G ω) ∂P := by
+  let κ : Kernel Ω (ι → X) :=
+    ⟨fun ω => infinitePi fun _ : ι => G ω, measurable_infinitePi_const hG⟩
+  have : IsMarkovKernel κ :=
+    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (infinitePi _))⟩
+  have hpre : Measurable fun (σ : ι → X) (i : S) => σ (e i) := by fun_prop
+  refine (Measure.integral_comp (μ := P) (κ := κ) (f := fun σ => g fun i => σ (e i))
+    (.of_bound (hg.comp_measurable hpre).aestronglyMeasurable C (ae_of_all _ fun σ => hC _))).trans
+    (integral_congr_ae (ae_of_all _ fun ω => ?_))
+  exact (measurePreserving_restrict_infinitePi (G ω) he).hasLaw.integral_comp
+    hg.aestronglyMeasurable
 
 /-- The images under `f` of the terms of a sample from the random measure `ν` are a sample from the
 image of `ν` under `f`. -/

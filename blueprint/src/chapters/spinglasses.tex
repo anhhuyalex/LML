@@ -770,7 +770,7 @@ The first equality is an algebraic identity, valid in every commutative semiring
 
 \begin{lemma}[Summability of the coefficients]\label{lem:sg:summable}
   \lean{Summable.abs_of_mul_sq, SpinGlasses.summable_abs_of_summable_two_pow_mul_sq,
-        summable_sq_mul_pow_of_summable_abs}
+        summable_mul_pow_of_mem_Icc}
   \leanok
 \pansource{Section~1.1, the condition on $(\beta_p)$ after (1.13), and (1.15)}
 Let $(\beta_p)_{p\ge0}$ be real numbers.
@@ -1852,11 +1852,12 @@ $\{-1,+1\}^N\times\{-1,+1\}^M\to\{-1,+1\}^{N+M}$, so $\sum_{(\rho,\tau)}e^{X(\rh
 \end{proof}
 
 \begin{lemma}[Convexity of $\xi$]\label{lem:sg:convexxi}
-  \lean{convexOn_sum_sq_mul_pow}
+  \lean{convexOn_tsum_mul_pow}
   \leanok
 \pansource{Section~1.2, in the proof of Theorem~1.1}
-If $\sum_p|\beta_p|<\infty$ and $\beta_p=0$ for all odd $p\ge3$, then $\xi(x)=\sum_p\beta_p^2x^p$ is
-convex on $[-1,1]$.
+Let $c_p\ge0$ with $\sum_pc_p<\infty$ and $c_p=0$ for all odd $p\ge3$. Then $\xi(x)=\sum_pc_px^p$ is
+convex on $[-1,1]$. In particular, this holds for $c_p=\beta_p^2$ if $\sum_p|\beta_p|<\infty$ and $\beta_p=0$ for all
+odd $p\ge3$.
 \end{lemma}
 
 \begin{proof}
@@ -2018,7 +2019,7 @@ and the uniform bound follows from $|\cos s|,|\sin s|\le1$ and the exponential g
 
 \begin{theorem}[Exponential moments of the free-energy difference of two copies]\label{thm:sg:expmoment}
   \lean{abs_log_sum_exp_sub_le_of_forall, abs_log_sum_exp_sub_le,
-        MeasureTheory.hasDerivAt_cos_mul_add_sin_mul, MeasureTheory.abs_neg_sin_mul_add_cos_mul_le,
+        Real.hasDerivAt_cos_mul_add_sin_mul, Real.abs_neg_sin_mul_add_cos_mul_le,
         hasFDerivAt_log_sum_exp,
         ProbabilityTheory.hasDerivAt_exp_mul_log_sum_exp_trig, ProbabilityTheory.exp_mul_log_sum_exp_trig_le,
         ProbabilityTheory.abs_exp_mul_gibbs_average_le, ProbabilityTheory.hasDerivAt_integral_exp_mul_log_sum_exp_trig,
@@ -10848,7 +10849,7 @@ Theorem~\ref{thm:sg:covariance-derivative-limit}, and $\eta$ is continuous on $[
 \subsection{Identities without a perturbation}
 
 \begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}
-  \lean{HasDerivAt.tendsto_second_difference_div,
+  \lean{HasDerivAt.tendsto_inv_smul_second_difference,
         tendsto_zero_of_mul_le_second_difference,
         ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted,
         ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian,
@@ -10942,8 +10943,27 @@ Let $c_p\ge0$, $c_0=0$ and $\sum_ppc_p<\infty$. For every $N$ let $c^{(N)}_p\ge0
 The function $P$ is differentiable (Theorem~\ref{thm:sg:parisi-differentiable}(1)). Theorem~\ref{thm:sg:covariance-derivative-limit} gives $\sqrt{c_p}\,(1-\mathbb E\langle R_{1,2}^p\rangle)\to P'(\sqrt{c_p})$, which is (2), and Theorem~\ref{thm:sg:concentration-differentiability}(3) gives (3).
 \end{proof}
 
+\begin{theorem}[Theorem 3.8 for the mixed $p$-spin models]\label{thm:sg:energy-term-concentration}
+  \lean{SpinGlasses.hasGaussianLaw_add_mul_sqrt_mul,
+        SpinGlasses.tendsto_inv_mul_integral_log_sum_exp_add_mul_sqrt_mul,
+        SpinGlasses.tendsto_div_sqrt_integral_integral_abs_sub_mixed_pSpin}
+  \leanok
+  \uses{thm:sg:concentration-differentiability, thm:sg:parisi-differentiable, thm:sg:overlap-moments}
+\pansource{Theorem~3.8, (3.100)}
+Let $c_q\ge0$, $c_0=0$, $\sum_qqc_q<\infty$ and $p\ge1$. For every $N$ let $X_N$ be a centered Gaussian field on $\{-1,1\}^N$ with the covariance $N\sum_{q\ne p}c_qR^q$, and let $g_N$ be an independent centered Gaussian field with the covariance $R^p$. Let $t\in\mathbb R$. For the Gibbs measure of the energy $X_N+t\sqrt N\,g_N$, which has the coefficient $t^2$ of order $p$,
+\[
+ \lim_{N\to\infty}\frac1{\sqrt N}\,\mathbb E\big\langle|g_N-\mathbb E\langle g_N\rangle|\big\rangle=0 .
+\]
+In the notation of the book $H_{N,p}=\sqrt N\,g_N$, and this is (3.100). The convergence of the free energies and the differentiability of the limit, which are hypotheses of Theorem~\ref{thm:sg:concentration-differentiability}, are conclusions here.
+\end{theorem}
+\begin{proof}
+  \leanok
+The energy $X_N+x\sqrt N\,g_N$ is a centered Gaussian field with the covariance $N\sum_qc^{p\to x^2}_qR^q$. By Theorem~\ref{thm:sg:overlap-moments}(1) its free energy converges to $P(x)=\mathscr P^*[c^{p\to x^2}]$. The function $P$ is differentiable by Theorem~\ref{thm:sg:parisi-differentiable}. Use Theorem~\ref{thm:sg:concentration-differentiability}(2) with $n_i=N$ and $\kappa=\sum_{q\ne p}c_q$.
+\end{proof}
+
 \begin{theorem}[Convergence of the overlap array of a generic model]\label{thm:sg:generic-overlap}
   \lean{SpinGlasses.exists_tendsto_overlap_array,
+        Polynomial.dense_span_range_toContinuousMapOn_X_pow,
         SpinGlasses.dense_span_monomials_of_forall_ne_zero}
   \leanok
   \uses{thm:sg:overlap-moments, lem:sg:gg-moment-convergence, thm:sg:annealed-gram}
@@ -10993,7 +11013,7 @@ Lemma~\ref{lem:sg:gg-moment-convergence}(1). Now apply (1).
 
 \begin{remark}[Comparison with the book, Section~3.7]\label{rem:sg:generic-models-comparison}
 \pansource{Theorems~3.7 and~3.8, Corollaries~3.1--3.4, Lemmas~3.5 and~3.6}
-\emph{What is more general.} Theorem~3.7 is proved for every direction $b$ with nonnegative coefficients, and not only for one parameter $\beta_p$. Theorem~3.8 and Corollary~3.2 are statements about any finite systems for which the limit of the free energy is differentiable at the parameter; no spins and no Parisi formula occur. In (3.101) the functions $\Phi_N$ may
+\emph{What is more general.} Theorem~3.7 is proved for every direction $b$ with nonnegative coefficients, and not only for one parameter $\beta_p$. Theorem~3.8 and Corollary~3.2 are statements about any finite systems for which the limit of the free energy is differentiable at the parameter; no spins and no Parisi formula occur. Theorem~\ref{thm:sg:energy-term-concentration} is Theorem~3.8 for the mixed $p$-spin models, without these hypotheses. In (3.101) the functions $\Phi_N$ may
 depend on $N$ and on the configurations themselves.
 
 \emph{How the proof differs: Lemma 3.5.} The book bounds $|\partial^2\mathscr P(\zeta)/\partial\beta_p^2|$ by $d_p+c_p\beta_p^2$. Only the upper bound for the second derivative is needed. Here it is stated as concavity after the subtraction of a multiple of $t^2$, so no second derivative is computed. It follows from the Lipschitz dependence of
@@ -11296,20 +11316,30 @@ The product of the averages is the average of $\prod_jh_j(X_{i_j})$ over all $(i
 \begin{theorem}[Limits of the laws of all spins]\label{thm:sg:spin-array-limit}
   \lean{SpinGlasses.measurable_spinArray,
         SpinGlasses.eventually_exists_perm_spinArray_comp,
-        SpinGlasses.exists_tendsto_spinArray}
+        SpinGlasses.exists_tendsto_spinArray,
+        MeasureTheory.Measure.bind_infinitePi_count_tilted_eq_map_bind,
+        MeasureTheory.Measure.measurePreserving_comp_bind_infinitePi_count_tilted,
+        MeasureTheory.Measure.measurePreserving_bind_infinitePi_count_tilted_of_identDistrib,
+        SpinGlasses.map_annealed_replicas_eq_of_identDistrib,
+        SpinGlasses.exists_tendsto_spinArray_of_identDistrib}
   \leanok
   \uses{thm:sg:aldous-hoover-sep}
-\pansource{(4.2)--(4.5)}
-Let $E$ be a compact metrizable space and $e\in E$. For every $N$ let $(\sigma^l)_{l\ge1}$ be a random sequence in $E^N$ whose law is invariant under finite permutations of the replicas $l$ and under permutations of the sites. Put $S^N_{l,i}=\sigma^l_i$ for $i\le N$ and $S^N_{l,i}=e$ for $i>N$.
+\pansource{(4.1)--(4.5)}
+\emph{(1)} Let $E$ be a compact metrizable space and $e\in E$. For every $N$ let $(\sigma^l)_{l\ge1}$ be a random sequence in $E^N$ whose law is invariant under finite permutations of the replicas $l$ and under permutations of the sites. Put $S^N_{l,i}=\sigma^l_i$ for $i\le N$ and $S^N_{l,i}=e$ for $i>N$.
 There are a subsequence $N_k$ and a measurable function $\tau:[0,1]^4\to E$ such that the laws of the arrays $S^{N_k}$ converge weakly to the law of
 \[
  \big(\tau(w,u_l,v_i,x_{l,i})\big)_{l,i\ge1},
 \]
 where all the variables are independent and uniform on $[0,1]$.
+
+\emph{(2)} Let $E$ be finite, and let $H_N$ be random Hamiltonians on $E^N$ with symmetry between the sites: for every permutation $\pi$ of $\{1,\dots,N\}$ the random functions $\sigma\mapsto H_N(\sigma_\pi)$ and $H_N$ have the same law, where $\sigma_\pi=(\sigma_{\pi(1)},\dots,\sigma_{\pi(N)})$. Then the law $\mathbb EG_N^{\otimes\infty}$ of the replicas from the Gibbs measure $G_N$ of $H_N$ has the two
+invariances of (1). So (1) holds for these replicas.
 \end{theorem}
 \begin{proof}
   \leanok
-The space of the arrays is compact and metrizable, so a subsequence of the laws converges. A permutation of finitely many columns is a permutation of the sites for all large $N$, so the limit is invariant under finite permutations of the rows and of the columns. It is separately exchangeable, and Theorem~\ref{thm:sg:aldous-hoover-sep} applies.
+(1) The space of the arrays is compact and metrizable, so a subsequence of the laws converges. A permutation of finitely many columns is a permutation of the sites for all large $N$, so the limit is invariant under finite permutations of the rows and of the columns. It is separately exchangeable, and Theorem~\ref{thm:sg:aldous-hoover-sep} applies.
+
+(2) The law of the replicas is a mixture of laws of independent sequences, so it is invariant under permutations of the replicas. It is a function of the law of $H_N$, because the Gibbs measure is a measurable function of the Hamiltonian. The map $\sigma\mapsto\sigma_\pi$ takes the Gibbs measure of $\sigma\mapsto H_N(\sigma_\pi)$ to the Gibbs measure of $H_N$, and these two Hamiltonians have the same law.
 \end{proof}
 
 \begin{theorem}[Moments of the spins and of the multi-overlaps]\label{thm:sg:multi-overlaps}
@@ -11340,20 +11370,20 @@ convergence and Lemma~\ref{lem:sg:coded-array-moments}(2) this limit is the righ
   \lean{SpinGlasses.exists_random_measure_L2}
   \leanok
 \pansource{(4.7)}
-Let $s:[0,1]^3\to\mathbb R$ be bounded and measurable. Then there is a measurable map $\Phi$ from $[0,1]^2$ to $L^2([0,1],dv)$ such that $\Phi(w,u)$ is the class of $s(w,u,\cdot)$ for all $w,u$, and
+Let $(W,\mu)$, $(U,\nu)$ and $(V,\rho)$ be probability spaces with separable $L^2(\rho)$; in the book all three are $[0,1]$ with the Lebesgue measure. Let $s:W\times U\times V\to\mathbb R$ be measurable with $\int s(w,u,v)^2\,\rho(dv)<\infty$ for all $w,u$. Then there is a measurable map $\Phi$ from $W\times U$ to $L^2(\rho)$ such that $\Phi(w,u)$ is the class of $s(w,u,\cdot)$ for all $w,u$, and
 \[
- \big\langle\Phi(w,u),\Phi(w',u')\big\rangle=\int_0^1s(w,u,v)\,s(w',u',v)\,dv .
+ \big\langle\Phi(w,u),\Phi(w',u')\big\rangle=\int_Vs(w,u,v)\,s(w',u',v)\,\rho(dv) .
 \]
-Let $G_w$ be the law of $\Phi(w,u)$ for uniform $u$. It depends on $w$ in a measurable way. For independent uniform $w,u_1,u_2,\dots$ the sequence $(\Phi(w,u_l))_l$ has the law of a sample from the random measure $G_w$.
+Let $G_w$ be the law of $\Phi(w,u)$ for $u\sim\nu$. It depends on $w$ in a measurable way. For independent $w\sim\mu$ and $u_1,u_2,\dots\sim\nu$ the sequence $(\Phi(w,u_l))_l$ has the law of a sample from the random measure $G_w$.
 \end{theorem}
 \begin{proof}
   \leanok
-The space $L^2$ is separable, so a map to $L^2$ is measurable if its scalar products with all $h\in L^2$ are measurable. These scalar products are $\int s(w,u,v)h(v)\,dv$. The other statements follow from Fubini's theorem.
+The space $L^2$ is separable, so a map to $L^2$ is measurable if its scalar products with all $h\in L^2$ are measurable. These scalar products are $\int s(w,u,v)h(v)\,\rho(dv)$. The other statements follow from Fubini's theorem.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Section~4.1]\label{rem:sg:spin-array-comparison}
 \pansource{Section~4.1}
-\emph{More general in Lean.} The book considers Gibbs measures on $\{-1,1\}^N$. Only the two invariances of the law of the replicas are used, so the spins can have values in any compact metrizable space. The value $e$ outside the system is irrelevant, because every finite set of sites is in the system for large $N$.
+\emph{More general in Lean.} The book considers Gibbs measures on $\{-1,1\}^N$. Only the two invariances of the law of the replicas are used; Theorem~\ref{thm:sg:spin-array-limit}(2) derives them from the symmetry (4.1) of the Hamiltonian. So the spins can have values in any compact metrizable space. The value $e$ outside the system is irrelevant, because every finite set of sites is in the system for large $N$.
 
 \emph{The error for multi-overlaps.} The book shows the reduction to distinct sites in one example. Lemma~\ref{lem:sg:product-of-averages} gives the general bound $2C^kk(k-1)/N$.
 
@@ -11364,7 +11394,7 @@ $l\ne l'$ only, as the Dovbysh--Sudakov representation does.
 \section{A regularizing perturbation, and systems with more coordinates (Panchenko Section~4.2)}\label{sec:sg:regularizing}
 
 A second small perturbation of the Hamiltonian makes the law of the spins stable when finitely many spins are added. The proofs do not use decompositions of the Hamiltonian or interpolations. They compare covariances: a term $\log\cosh z$ comes from one more sign, so the perturbed system is a Gaussian system on a larger set of configurations. Formalized
-in \texttt{SpinGlasses/Panchenko/SpinDistributions/}, files \texttt{RegularizingPerturbation}, \texttt{CavityCoordinates} and \texttt{SpinStability}.
+in \texttt{SpinGlasses/Panchenko/SpinDistributions/}, files \texttt{RegularizingPerturbation}, \texttt{CavityCoordinates}, \texttt{SpinStability} and \texttt{SpinArrayStability}.
 
 \emph{Notation.} Let $S$ be a finite set. Let $H$ be a centered Gaussian field on $S$, and let $A,B$ be positive semidefinite matrices on $S$. Let $z_1,z_2,\dots$ be centered Gaussian fields on $S$ with the covariance $A$, and $y_1,y_2,\dots$ with the covariance $B$, all independent of each other and of $H$. For $i,j\ge0$ consider the Gibbs measure on $S$ of the energy
 \[
@@ -11378,26 +11408,28 @@ and let $\langle\cdot\rangle_{i,j}$ be its average, also for functions of finite
 
 \begin{lemma}[Shifts of a Poisson variable]\label{lem:sg:poisson-shift}
   \lean{ProbabilityTheory.integral_abs_sub_poissonMeasure_le,
-        ProbabilityTheory.integral_abs_sub_integral_prod_poissonMeasure_le,
+        ProbabilityTheory.integral_norm_sub_integral_prod_poissonMeasure_le,
         ProbabilityTheory.norm_integral_poissonMeasure_succ_sub_le,
         ProbabilityTheory.norm_integral_poissonMeasure_add_sub_le,
         ProbabilityTheory.norm_integral_prod_poissonMeasure_add_sub_le,
-        ProbabilityTheory.abs_integral_prod_poissonMeasure_sub_le,
-        ProbabilityTheory.abs_integral_prod_poissonMeasure_sub_le_of_affine_bound}
+        ProbabilityTheory.norm_integral_prod_poissonMeasure_sub_le,
+        ProbabilityTheory.norm_integral_prod_poissonMeasure_sub_le_of_affine_bound}
   \leanok
 \pansource{Lemma~4.1 and Remark~4.1}
-Let $\pi,\pi'$ be independent Poisson variables with the mean $c>0$.
+Let $\pi,\pi'$ be independent Poisson variables with the means $c,c'>0$, and let $g$ be a function on $\mathbb N^2$ with values in a Banach space.
 \begin{enumerate}
-\item $\mathbb E|\pi-c|\le\sqrt c$. If $|g(i,j)-g(i',j')|\le a|i-i'|+b|j-j'|$, then $\mathbb E|g(\pi,\pi')-\mathbb Eg(\pi,\pi')|\le2(a+b)\sqrt c$.
-\item Let $g$ be a function on $\mathbb N^2$ with values in a Banach space and $\|g\|\le C$. Then for $k,l\ge0$
+\item $\mathbb E|\pi-c|\le\sqrt c$. If $\|g(i,j)-g(i',j')\|\le a|i-i'|+b|j-j'|$, then $\mathbb E\|g(\pi,\pi')-\mathbb Eg(\pi,\pi')\|\le2(a\sqrt c+b\sqrt{c'})$.
+\item Let $\|g\|\le C$. Then for $k,l\ge0$
 \[
- \big\|\mathbb Eg(\pi+k,\pi'+l)-\mathbb Eg(\pi,\pi')\big\|\le\frac{(k+l)C}{\sqrt c}.
+ \big\|\mathbb Eg(\pi+k,\pi'+l)-\mathbb Eg(\pi,\pi')\big\|\le\frac{kC}{\sqrt c}+\frac{lC}{\sqrt{c'}}.
 \]
-\item Let $|g|\le C$ be real, and let $\rho,\rho'$ be independent Poisson variables with the mean $c'$. Then
+\item Let $\|g\|\le C$, and let $\rho,\rho'$ be independent Poisson variables with the means $d,d'$. Then
 \[
- \big|\mathbb Eg(\pi,\pi')-\mathbb Eg(\rho,\rho')\big|\le4C|c-c'| .
+ \big\|\mathbb Eg(\pi,\pi')-\mathbb Eg(\rho,\rho')\big\|\le2C\big(|c-d|+|c'-d'|\big) .
 \]
+\item Let $f$ be a second bounded function. If $\|f(i,j)-g(i,j)\|\le a+ib_1+jb_2$ for all $i,j$, then $\|\mathbb Ef(\pi,\pi')-\mathbb Eg(\pi,\pi')\|\le a+cb_1+c'b_2$.
 \end{enumerate}
+The book has the case $c=c'$ and $d=d'$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -11405,7 +11437,7 @@ Let $\pi,\pi'$ be independent Poisson variables with the mean $c>0$.
 \[
  \mathbb Eg(\pi+1)-\mathbb Eg(\pi)=\frac1c\,\mathbb E(\pi-c)g(\pi),
 \]
-and (1) bounds the right side by $C/\sqrt c$. Apply this $k+l$ times. (3) If $c\ge c'$, then $\pi$ has the law of $\rho+\kappa$ with an independent Poisson variable $\kappa$ of the mean $c-c'$, and $\mathbb P(\kappa\ne0)\le c-c'$.
+and (1) bounds the right side by $C/\sqrt c$. Apply this $k+l$ times. (3) Change one mean after the other. If $c\ge d$, then $\pi$ has the law of $\rho+\kappa$ with an independent Poisson variable $\kappa$ of the mean $c-d$, and $\mathbb P(\kappa\ne0)\le c-d$. (4) Integrate the bound.
 \end{proof}
 
 \begin{theorem}[The perturbation in terms of signs]\label{thm:sg:perturbation-signs}
@@ -11475,7 +11507,6 @@ $(N+n)\xi(R_1)+g_1(R_1)$ up to $n\delta+\eta$. The matrices $A$, $A_1$ and $B$, 
 
 \begin{theorem}[Theorem 4.1: stability of the law of the spins]\label{thm:sg:shift-of-size}
   \lean{SpinGlasses.abs_covariance_sub_covariance_sub_mul_le,
-        SpinGlasses.tendsto_comparison_error,
         SpinGlasses.eventually_abs_perturbedMean_sub_cavityMean_le,
         SpinGlasses.eventually_abs_perturbedMean_sub_perturbedMean_le,
         SpinGlasses.eventually_abs_perturbedMean_add_sub_le}
@@ -11495,7 +11526,7 @@ Let $\mathbb M_N$ and $\mathbb M_N^+$ be their mean averages. Then for every num
 \[
  \lim_{N\to\infty}\ \sup_{|\Phi|\le1}\big|\mathbb M_N^+(\Phi)-\mathbb M_N(\Phi)\big|=0,
 \]
-where the supremum is over the functions $\Phi$ of the first $N$ spins of $m$ replicas. If $\chi_N=\chi$ for all $N$, then $\mathbb M^+_N=\mathbb M_{N+n}$. So if the laws of the arrays of all spins converge along a sequence $N_k\to\infty$, they converge to the same limit along $N_k+n$.
+where the supremum is over the functions $\Phi$ of the first $N$ spins of $m$ replicas. If $\chi_N=\chi$ for all $N$, then $\mathbb M^+_N=\mathbb M_{N+n}$. Theorem~\ref{thm:sg:shift-of-size-limit} is the statement of the book.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -11512,12 +11543,34 @@ constant times
 \emph{Step 3 (the smaller system).} The covariances of $H_N$ and $H'_N$ differ by $n\theta(R)$ up to a constant times $1/(N+n)$, by Theorem~\ref{thm:sg:one-coordinate-increment}(1) with $m=n$ and $w=nR$. So Theorem~\ref{thm:sg:cavity-coordinates}(2) without cavity coordinates shows that the averages for $H_N$ and $H'_N$ have the same limits.
 \end{proof}
 
+\begin{theorem}[Theorem 4.1 for the limits of the spin distributions]\label{thm:sg:shift-of-size-limit}
+  \lean{MeasureTheory.ProbabilityMeasure.tendsto_pi_iff_forall_tendsto_pattern,
+        MeasureTheory.Measure.integral_bind_infinitePi_comp,
+        MeasureTheory.Measure.integral_bind_infinitePi_count_tilted_comp,
+        SpinGlasses.perturbedMean_eq_integral_bind_infinitePi,
+        SpinGlasses.spinArray_apply_of_lt,
+        SpinGlasses.tendsto_spinArray_add}
+  \leanok
+  \uses{thm:sg:shift-of-size}
+\pansource{Theorem~4.1}
+\begin{enumerate}
+\item Let $E_i$ be countable discrete spaces for countably many indices $i$. Probability measures on $\prod_iE_i$ converge weakly if and only if the probability of $\{x:\ x_i=a_i\text{ for }i\in s\}$ converges for every finite set $s$ of indices and every $a$.
+\item Let the hypotheses of Theorem~\ref{thm:sg:shift-of-size} hold with $\chi_N=\chi$ for all $N$. Let $\mu_N$ be the law of the array $(\sigma^l_i)_{l,i\ge1}$ of all spins of a sequence of replicas of the system with $N$ spins, where $\sigma^l_i$ for $i>N$ is a fixed sign. If $N_k\to\infty$ and $\mu_{N_k}\to\mu$ weakly, then $\mu_{N_k+n}\to\mu$ weakly for every $n\ge1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The sets are open and closed, so weak convergence implies the convergence of their probabilities. Conversely, they are closed under finite intersections and contain a neighborhood of every point in every open set. (2) Apply (1). A set in (1) depends on finitely many spins of finitely many replicas. If $N$ is larger than all these sites, its probabilities under $\mu_N$ and $\mu_{N+n}$ are the mean averages $\mathbb M_N(\Phi)$ and $\mathbb M_{N+n}(\Phi)$ of one function $\Phi$ of the first $N$ spins with values in $\{0,1\}$. By Theorem~\ref{thm:sg:shift-of-size} their difference tends to $0$.
+\end{proof}
+
 \begin{remark}[Comparison with the book, Section~4.2]\label{rem:sg:spin-stability-comparison}
 \pansource{Section~4.2}
 \emph{The perturbation with the Ghirlanda--Guerra identities.} The book omits the Gaussian perturbation (3.17) in this chapter ``for simplicity of notation'' and says that the two perturbations do not affect each other. Its covariance is $s_N^2\chi_N(R)$, where $\chi_N$ contains the parameters of the perturbation. These parameters are chosen for every $N$, so $\chi_N$ depends on
 $N$. Two things have to be checked. First, the terms $t_N\chi_N$ with $t_N=s_N^2$ in Theorem~\ref{thm:sg:shift-of-size} need $s_{N+1}^2-s_N^2\to0$, and the two systems must have the same function $\chi_N$. Second, the free energy with the terms $\log\cosh z_k$ and $y_k$ must still be concentrated; see Theorem~\ref{thm:sg:regularized-concentration}.
 
 \emph{Stronger in Lean.} The bound is uniform over all functions of the first $N$ spins, not only for products of finitely many spins. This is convergence in total variation. The hypothesis that $c_N$ is increasing is not used.
+
+\emph{The coefficients.} The derivative $\xi'$ must be Lipschitz on $[-1,1]$. For $\xi(x)=\sum_pa_px^p$ with $a_p\ge0$ this is the condition $\sum_pp^2a_p<\infty$. It is stronger than the condition $\sum_ppa_p<\infty$ of Chapter~3, but it follows from the condition $\sum_p2^p\beta_p^2<\infty$, which the book gives as an example of coefficients that decrease fast enough ($a_p=\beta_p^2$).
 
 \emph{How the proof differs.} The book decomposes $H_{N+n}$ by the number of cavity coordinates in each term, (4.15)--(4.18), and replaces the pieces by interpolation. Here the covariances of two Gaussian fields on the same finite set are compared, and the decomposition is not needed. Lemma~4.1 is proved with the rate $c_N^{-1/2}$ by the identity
 $c\,\mathbb Eg(\pi+1)=\mathbb E\,\pi g(\pi)$, and the concentration argument (4.13) is not needed.
@@ -11792,7 +11845,7 @@ to the cascade, as a random measure on the leaves. The value is given by (1) wit
 \begin{theorem}[Concentration of the free energy with the regularizing perturbation]\label{thm:sg:regularized-concentration}
   \lean{Fin.sum_univ_ite_val_lt,
         Fin.sum_univ_abs_ite_sq_sub_ite_sq,
-        MeasureTheory.integral_abs_sub_integral_prod_le,
+        MeasureTheory.integral_norm_sub_integral_prod_le,
         SpinGlasses.sum_exp_add_signs_eq,
         SpinGlasses.integral_abs_log_sum_exp_add_regularizing_sub_le,
         SpinGlasses.abs_integral_log_sum_exp_add_regularizing_sub_le,
@@ -11813,6 +11866,24 @@ Then
   \leanok
 Let $F(i,j)$ be the mean of $\mathcal F$ for $\pi=i$, $\pi'=j$. For fixed $i,j$ the free energy is, up to a constant, the one of a Gaussian field on $S\times\{-1,1\}^i$ with the variances at most $V+ia_0+jb_0$, so its mean deviation from $F(i,j)$ is at most $\sqrt{V+ia_0+jb_0}$. On a product with sufficiently many signs the covariances for $(i,j)$ and $(i',j')$
 differ by at most $a_0|i-i'|+b_0|j-j'|$, so $|F(i,j)-F(i',j')|\le a_0|i-i'|+b_0|j-j'|$. Use Lemma~\ref{lem:sg:poisson-shift}(1) for $F(\pi,\pi')$, and Jensen's inequality for the square root.
+\end{proof}
+
+\begin{theorem}[The free energy with the regularizing perturbation]\label{thm:sg:regularized-free-energy-limit}
+  \lean{SpinGlasses.aemeasurable_add_regularizing,
+        SpinGlasses.abs_integral_log_sum_exp_perturbedDisorder_sub_le,
+        SpinGlasses.tendsto_integral_log_sum_exp_perturbedDisorder_div_iff}
+  \leanok
+  \uses{thm:sg:regularized-concentration}
+\pansource{Section~4.2, statement after (4.11)}
+In the notation of Theorem~\ref{thm:sg:regularized-concentration},
+\[
+ \Big|\mathbb E\mathcal F-\mathbb E\log\sum_{a\in S}e^{H(a)}\Big|\le c\,(a_0+b_0) .
+\]
+Consider systems with the energies $H_N$, with bounds $a_0,b_0$ that do not depend on $N$, and with means $c_N$ of the Poisson variables such that $c_N/N\to0$. Then $N^{-1}\mathbb E\mathcal F_N\to p$ if and only if $N^{-1}\mathbb E\log\sum_{a}e^{H_N(a)}\to p$. The condition $c_N/N\to0$ follows from $c_{N+1}-c_N\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By the proof of Theorem~\ref{thm:sg:regularized-concentration}, $|F(i,j)-F(0,0)|\le a_0i+b_0j$. Integrate this bound for $i=\pi$ and $j=\pi'$, which have the mean $c$. For $c_N/N\to0$ the sequence $c_N$ is a sum of increments that tend to $0$.
 \end{proof}
 
 \begin{theorem}[The identities with both perturbations]\label{thm:sg:regularized-gg}
@@ -11852,8 +11923,8 @@ Let $\xi(x)=\sum_{p\ge1}a_px^p$ with $a_p\ge0$ and $\sum_pp^2a_p<\infty$. For $N
 for example $s_N=N^{1/3}$ and $c_N=s_N^2$. There are parameters $x_N\in[1,2]^{\mathbb N}$ with the following property. Consider the energies $H_N=X_N+s_N\sum_p2^{-p}x_{N,p}g_p$ with the regularizing perturbation for $A=\xi'(R)$, $B=\theta(R)$ and $c=c_N$. Let the laws of the overlap arrays converge to $\Lambda$ along a sequence $N_k\to\infty$. This holds along a
 subsequence of any sequence. Then
 \begin{enumerate}
-\item $\Lambda\in\mathcal G_1$, so $\Lambda$ is the limit of the laws of the overlaps of Ruelle cascades with parameters $\zeta^k$, $q^k$, where $0<\zeta^k_0<\dots<\zeta^k_{r_k-1}<1$ and $0=q^k_0<\dots<q^k_{r_k}=1$;
-\item there are measurable functions $g_k$ on $\mathbb R\times[0,1]^{r_k}$ such that for all $m$, all $n\ge1$ and all functions $\Psi$ of $n$ signs of $m$ replicas
+\item $\Lambda\in\mathcal G_1$, so $\Lambda$ is the limit of the laws of the overlaps of Ruelle cascades with parameters $\zeta^k$, $q^k$, where $0<\zeta^k_0<\dots<\zeta^k_{r_k-1}<1$ and $0=q^k_0\le\dots\le q^k_{r_k}=1$;
+\item for \emph{every} sequence of such cascades whose laws of the overlaps converge to $\Lambda$, there are measurable functions $g_k$ on $\mathbb R\times[0,1]^{r_k}$ such that for all $m$, all $n\ge1$ and all functions $\Psi$ of $n$ signs of $m$ replicas
 \[
  \lim_{k\to\infty}\mathbb M_{N_k}\big(\Psi((\sigma^l_{i_j})_{l\le m,j\le n})\big)=\lim_{k\to\infty}\mathbb S_{\zeta^k,g_k}(\Psi),
 \]
@@ -12260,7 +12331,7 @@ not use the support of the measure. See Remark~\ref{rem:sg:gg-section-25}.
 $s_N^2\chi_N(R)$, where $\chi_N$ depends on $N$. See Remark~\ref{rem:sg:spin-stability-comparison} and Theorem~\ref{thm:sg:regularized-concentration}.
 \item \emph{Lemma~4.1 and Theorem~4.1 (lines 4087--4135; sharper in Lean).} The error in Lemma~4.1 is at most $(n+m)c_N^{-1/2}$, and the convergence in Theorem~4.1 holds in total variation for all functions of the first $N$ spins. The sequence $c_N$ need not be increasing. See Remark~\ref{rem:sg:spin-stability-comparison}.
 \item \emph{(4.32) (line 4347; misprint).} The average $\langle\exp_aX(\sigma)\rangle'_N$ must have a power $s\ge1$. See Remark~\ref{rem:sg:spin-structure-comparison}.
-\item \emph{Theorem~4.2 (line 4239; sharper in Lean).} The statement holds for all functions of finitely many spins and uniformly in the choice of the sites. See Remark~\ref{rem:sg:spin-structure-comparison}.
+\item \emph{Theorem~4.2 (line 4239; sharper in Lean).} The statement holds for all functions of finitely many spins and uniformly in the choice of the sites. As in the book, the cascades are any sequence whose laws of the overlaps converge to the limit. See Remark~\ref{rem:sg:spin-structure-comparison}.
 \item \emph{(4.54) (line 4513; misprint).} In the denominator $X_r(Z_\alpha)$ must be $X_r(Z_\beta)$. See Remark~\ref{rem:sg:spin-structure-comparison}.
 \end{enumerate}
 

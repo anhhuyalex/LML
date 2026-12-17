@@ -65,7 +65,7 @@ theorem sk_hanen_endpoint_derivative_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
   have hG (t : T) (ε : Fin n' → ℤˣ) : |G t ε| ≤ 2 ^ s := by
     have hε : |∏ r : Fin m, (ε (a t r) : ℝ) * (ε (b t r) : ℝ)| = 1 := by
       rw [Finset.abs_prod]
-      simp [abs_mul, Int.abs_units_cast_eq_one]
+      simp [abs_mul, abs_unit_intCast]
     dsimp only [G]
     rw [abs_mul, hε, mul_one]
     simpa using abs_prod_units_sub_le_two_pow (fun v : Fin s => ε (pm v).1)

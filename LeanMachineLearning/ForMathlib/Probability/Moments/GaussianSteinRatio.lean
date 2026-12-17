@@ -356,10 +356,8 @@ theorem integral_mul_div_pow_mul_comp_log_eq_sum
     (fun x => by simpa using hFb x) (D := DF) (d := fun _ => 0)
     (fun l x => by simpa using hFd l x) hZ (DZ := DZ) (dZ := fun _ => 0)
     (fun m y => by simpa using hZd m y) (s := Set.Icc z₀ z₁) (fun y => ⟨hZb y, hZu y⟩) hH
-    (M := (z₀ ^ n)⁻¹ * CG) (fun t ht => by
-      rw [abs_mul]
-      exact mul_le_mul (hinv n t ht) (hGb _ (hmem t ht)) (abs_nonneg _)
-        (inv_nonneg.2 (pow_nonneg hz₀.le _)))
+    (M := (z₀ ^ n)⁻¹ * CG) (fun t ht =>
+      abs_mul_le_mul_of_abs_le (hinv n t ht) (hGb _ (hmem t ht)))
     (M' := (z₀ ^ (n + 1))⁻¹ * (CG' + n * CG)) (fun t ht => by
       rw [abs_mul]
       refine mul_le_mul (hinv (n + 1) t ht) ((abs_sub _ _).trans

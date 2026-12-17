@@ -21,8 +21,8 @@ limit of the free entropy.
   a maximizer of `Φ_RS (β, ·)`, then the mean energy per spin converges to
   `m² / 2 - 𝔼 [(h + m) tanh (β (h + m))]` (stated for the energy with the opposite sign).
 * `SpinGlasses.tendsto_rfim_ground_state_energy`: the mean of the maximum of `-H_N / N` converges to
-  `sup_m (𝔼 |h + m| - m² / 2)`. The maximizer is not followed as `β → ∞`, so no regularity of
-  `m*(β)` is needed.
+  `sup_m (𝔼 |h + m| - m² / 2)`. The proof does not use the maximizer `m* (β)`. Its limit as `β → ∞`
+  is in `ZeroTemperatureMagnetization.lean`.
 -/
 
 @[expose] public section
@@ -54,7 +54,9 @@ theorem sum_exp_mul_rfim_energy (β : ℝ) {N : ℕ} (h : Fin N → ℝ) :
 /-- **The energy of the random field Ising model** (Krzakala--Zdeborová, (2.2)). Let the limit
 `V β = sup_m Φ_RS (β, m)` of the free entropy be differentiable at `β > 0`, and let `m` be a
 maximizer of `Φ_RS (β, ·)`. Then the mean of `-H_N / N` under the Gibbs measure converges to
-`𝔼 [(h + m) tanh (β (h + m))] - m² / 2`. -/
+`𝔼 [(h + m) tanh (β (h + m))] - m² / 2`. For Gaussian fields, the case of the notes, `V` is
+differentiable at every `β > 0`, and `tendsto_inv_mul_integral_rfim_energy_gaussianReal` is the
+statement without this hypothesis. -/
 theorem tendsto_inv_mul_integral_rfim_energy (hμ : Integrable id μ) {β m : ℝ} (hβ : 0 < β)
     (hV : DifferentiableAt ℝ (fun b => ⨆ x : ℝ, -(b * x ^ 2 / 2) +
       ∫ h, Real.log (2 * Real.cosh (b * (h + x))) ∂μ) β)

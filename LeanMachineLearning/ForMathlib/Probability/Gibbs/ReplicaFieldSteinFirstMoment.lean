@@ -55,8 +55,8 @@ theorem IsStdGaussianCoord.integral_mul_integral_tilted_mul {μ : Measure α} [I
     ∫ ω, c ω * ∫ a, β a * v₁ ω a ∂μ.tilted (E ω) ∂P =
       ∫ ω, ((∫ a, β a * b a * (v₂ ω a + v₁ ω a * v₁ ω a) ∂μ.tilted (E ω)) -
         (∫ a, β a * v₁ ω a ∂μ.tilted (E ω)) * ∫ a, b a * v₁ ω a ∂μ.tilted (E ω)) ∂P := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have h := hP.integral_mul_integral_pi_tilted (R := Unit) (μ := μ) hc hupd hE
     (E' := fun ω a => b a * v₁ ω a) (by fun_prop) hEb (D := Bb * D₁)
     (fun ω a => hmul (hbb a) (hv₁b ω a)) hEd
@@ -118,8 +118,8 @@ theorem IsStdGaussianCoord.integral_tilted_mul_mul {μ : Measure α} [IsFiniteMe
     (hβ_upd : ∀ a τ, β (upd a τ) = β a) :
     ∫ a, d a * (β a * v₁ a) ∂μ.tilted E =
       ∫ a, β a * b a * (v₂ a + v₁ a * v₁ a) ∂μ.tilted E := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have h := hμ.integral_pi_tilted_mul_eq (J := Unit) hd hupd hE (E' := fun a => b a * v₁ a)
     (hb.mul hv₁) hEb (D := Bb * D₁) (fun a => hmul (hbb a) (hv₁b a)) hEd ()
     (Φ := fun σ => β (σ ()) * v₁ (σ ())) (Φ' := fun σ => β (σ ()) * (b (σ ()) * v₂ (σ ())))
@@ -166,8 +166,8 @@ theorem integral_integral_coord_sum_tilted_eq {ι : Type*} [Fintype ι] {μ : Me
     ∫ ω, ∫ a, (∑ j, β j a * c j ω + βd a * d a) * v₁ ω a ∂μ.tilted (E ω) ∂P =
       -∫ ω, ∫ τ : Fin 2 → α, (∑ j, β j (τ 0) * b j (τ 1)) * (v₁ ω (τ 0) * v₁ ω (τ 1))
         ∂(Measure.pi fun _ : Fin 2 => μ.tilted (E ω)) ∂P := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have hν (ω : Ω) : IsProbabilityMeasure (μ.tilted (E ω)) := by
     obtain ⟨B, hB⟩ := hEb₀ ω
     exact isProbabilityMeasure_tilted_of_ae_le hE.of_uncurry_left.aemeasurable

@@ -19,6 +19,8 @@ nonlinear function before it is averaged over `b`. An example is the mean free e
 
 ## Main declarations
 
+* `MeasureTheory.StronglyMeasurable.integral_of_measurable`: the same for a measurable family of
+  measures, without a bundled kernel.
 * `MeasureTheory.StronglyMeasurable.integral_kernel_param`.
 * `MeasureTheory.StronglyMeasurable.integral_comp_integral_kernel`.
 -/
@@ -31,6 +33,15 @@ namespace MeasureTheory
 
 variable {α β γ E F : Type*} [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
   [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α γ} [IsSFiniteKernel κ]
+
+/-- The integral of `f a` with respect to a random probability measure `m a` is a measurable
+function of `a`. -/
+theorem StronglyMeasurable.integral_of_measurable {m : α → Measure β}
+    [∀ a, IsZeroOrProbabilityMeasure (m a)] (hm : Measurable m) {f : α → β → E}
+    (hf : StronglyMeasurable f.uncurry) : StronglyMeasurable fun a => ∫ b, f a b ∂m a := by
+  let κ : Kernel α β := ⟨m, hm⟩
+  have : IsFiniteKernel κ := ⟨1, ENNReal.one_lt_top, fun _ => prob_le_one⟩
+  exact hf.integral_kernel_prod_right (κ := κ)
 
 /-- The integral of a function of `(a, b, c)` in the variable `c`, with respect to a kernel that
 depends on `a`, is jointly measurable in `(a, b)`. -/

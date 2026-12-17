@@ -296,8 +296,7 @@ theorem hasDerivAt_integral_mul_exp_comp_add {μ : Measure ℝ} [IsFiniteMeasure
   refine mul_le_mul ((abs_add_le _ _).trans (add_le_add (hB' _) ?_)) (hexp _)
     (Real.exp_pos _).le ((abs_nonneg _).trans (hB' 0) |>.trans (le_add_of_nonneg_right
       (mul_nonneg hB0 ((abs_nonneg _).trans (hD 0)))))
-  rw [abs_mul]
-  exact mul_le_mul (hB _) (hD _) (abs_nonneg _) hB0
+  exact abs_mul_le_mul_of_abs_le (hB _) (hD _)
 
 /-- Differentiation under the Gaussian integral: if `u ≤ 0` and `f` are differentiable with
 `|u'| ≤ D`, `|f| ≤ B`, `|f'| ≤ B'`, then

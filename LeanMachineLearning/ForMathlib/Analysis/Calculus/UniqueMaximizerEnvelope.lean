@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Calculus.LocalExtr.Basic
+public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Topology.Order.Compact
 import LeanMachineLearning.ForMathlib.Order.Filter.Extr
 
@@ -20,14 +21,19 @@ maximizer at `h₀` is unique, `Ψ` is differentiable at `h₀` and `Ψ' h₀ = 
 maximizer. The proof squeezes the difference quotient between `ℓ t₀` and `ℓ t_h` for a maximizer
 `t_h` at `h`, and shows `ℓ t_h → ℓ t₀` uniformly in the choice of `t_h` by a compactness argument.
 
-## Main declaration
+The last theorem is the envelope theorem of Danskin for functions `F h t` that are differentiable in
+the parameter `h`. The space does not have to be Hausdorff, and the value function does not have to
+be convex.
 
-* `hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn`.
+## Main declarations
+
+* `hasDerivAt_sSup_image_add_mul_of_unique_isMaxOn`: the supremum of affine functions.
+* `hasDerivAt_sSup_image_of_unique_isMaxOn`: the supremum of differentiable functions.
 -/
 
 @[expose] public section
 
-open Set Filter Topology Metric
+open Set Filter Topology Metric Function
 
 namespace UniqueMaximizerEnvelope
 
@@ -150,3 +156,58 @@ theorem HasDerivAt.eq_of_isMaxOn_sSup_image_add_mul {T : Type*} {K : Set T}
   have hlin : HasDerivAt (fun h : ℝ => G t + h * ℓ t) (ℓ t) h₀ := by
     simpa only [id_eq, one_mul] using ((hasDerivAt_id h₀).mul_const (ℓ t)).const_add (G t)
   exact sub_eq_zero.1 (hmin.hasDerivAt_eq_zero (hd.sub hlin))
+
+/-- **Envelope theorem for a supremum of differentiable functions** (Danskin). Let `K` be compact
+and let `F h t` and its derivative `F' h t` in the parameter `h` be jointly continuous for `t ∈ K`.
+If `t₀ ∈ K` is the unique maximizer of `F h₀` on `K`, then `h ↦ sup_{t ∈ K} F h t` has the
+derivative `F' h₀ t₀` at `h₀`. -/
+theorem hasDerivAt_sSup_image_of_unique_isMaxOn {T : Type*} [TopologicalSpace T] {K : Set T}
+    (hK : IsCompact K) {F F' : ℝ → T → ℝ} (hF : ContinuousOn (uncurry F) (univ ×ˢ K))
+    (hF' : ContinuousOn (uncurry F') (univ ×ˢ K))
+    (hd : ∀ h, ∀ t ∈ K, HasDerivAt (fun h => F h t) (F' h t) h) {h₀ : ℝ} {t₀ : T} (ht₀ : t₀ ∈ K)
+    (huniq : ∀ t ∈ K, IsMaxOn (F h₀) K t → t = t₀) :
+    HasDerivAt (fun h => sSup (F h '' K)) (F' h₀ t₀) h₀ := by
+  have hFc : ∀ h, ContinuousOn (F h) K := fun h =>
+    hF.comp (by fun_prop : Continuous fun t : T => (h, t)).continuousOn fun t ht => ⟨trivial, ht⟩
+  choose t htK htm using fun h => hK.exists_isMaxOn ⟨t₀, ht₀⟩ (hFc h)
+  have hsup : ∀ h, sSup (F h '' K) = F h (t h) := fun h =>
+    ((htm h).isGreatest_image (htK h)).csSup_eq
+  have hlim : Tendsto t (𝓝 h₀) (𝓝[K] t₀) := by
+    refine tendsto_nhdsWithin_iff.2 ⟨hK.tendsto_nhds_of_unique_mapClusterPt (.of_forall htK)
+      fun y hy hcl => huniq y hy fun x hx => ?_, .of_forall htK⟩
+    by_contra hlt
+    have h1 : ∀ᶠ p in 𝓝 h₀ ×ˢ 𝓝[K] y, F p.1 p.2 < F p.1 x := by
+      have hy' := hF (h₀, y) ⟨trivial, hy⟩
+      have hx' := hF (h₀, x) ⟨trivial, hx⟩
+      rw [ContinuousWithinAt, nhdsWithin_prod_eq, nhdsWithin_univ] at hy' hx'
+      exact hy'.eventually_lt (hx'.comp (tendsto_fst.prodMk
+        (tendsto_const_pure.mono_right (pure_le_nhdsWithin hx)))) (not_le.1 hlt)
+    obtain ⟨U, hU, W, hW, h⟩ := mem_prod_iff.1 h1
+    obtain ⟨W', hW', hW''⟩ := mem_nhdsWithin_iff_exists_mem_nhds_inter.1 hW
+    obtain ⟨h', ht', hhU⟩ := ((mapClusterPt_iff_frequently.1 hcl W' hW').and_eventually hU).exists
+    exact not_le.2 (h (mk_mem_prod hhU (hW'' ⟨ht', htK h'⟩))) (htm h' hx)
+  rw [hasDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
+  intro ε hε
+  have hev : ∀ᶠ p in 𝓝 h₀ ×ˢ 𝓝[K] t₀, |F' p.1 p.2 - F' h₀ t₀| ≤ ε := by
+    have h := hF' (h₀, t₀) ⟨trivial, ht₀⟩
+    rw [ContinuousWithinAt, nhdsWithin_prod_eq, nhdsWithin_univ] at h
+    exact (Metric.tendsto_nhds.1 h ε hε).mono fun p hp => hp.le
+  obtain ⟨U, hU, W, hW, h⟩ := mem_prod_iff.1 hev
+  obtain ⟨δ, hδ, hδU⟩ := Metric.mem_nhds_iff.1 hU
+  -- the mean value inequality for `F · z`, uniformly in `z`
+  have hmv : ∀ z ∈ W ∩ K, ∀ h ∈ Metric.ball h₀ δ,
+      |F h z - F h₀ z - (h - h₀) * F' h₀ t₀| ≤ ε * |h - h₀| := fun z hz h' hh' => by
+    have key := (convex_ball h₀ δ).norm_image_sub_le_of_norm_hasDerivWithin_le
+      (f := fun h => F h z - h * F' h₀ t₀) (f' := fun h => F' h z - 1 * F' h₀ t₀) (C := ε)
+      (fun x _ => ((hd x z hz.2).sub ((hasDerivAt_id x).mul_const _)).hasDerivWithinAt)
+      (fun x hx => by simpa using h (mk_mem_prod (hδU hx) hz.1)) (Metric.mem_ball_self hδ) hh'
+    rw [Real.norm_eq_abs, Real.norm_eq_abs] at key
+    convert key using 2
+    ring
+  filter_upwards [hlim hW, Metric.ball_mem_nhds h₀ hδ] with h' hW' hb
+  have h1 := abs_le.1 (hmv (t h') ⟨hW', htK h'⟩ h' hb)
+  have h2 := abs_le.1 (hmv t₀ ⟨mem_of_mem_nhdsWithin ht₀ hW, ht₀⟩ h' hb)
+  have h3 : F h₀ (t h') ≤ F h₀ (t h₀) := htm h₀ (htK h')
+  have h4 : F h' t₀ ≤ F h' (t h') := htm h' ht₀
+  rw [hsup, hsup, smul_eq_mul, Real.norm_eq_abs, Real.norm_eq_abs, huniq _ (htK h₀) (htm h₀)] at *
+  exact abs_le.2 ⟨by linarith, by linarith⟩

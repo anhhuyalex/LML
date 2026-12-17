@@ -309,7 +309,7 @@ include hβ0 hβ hodd hH
 (Guerra–Toninelli, [Panchenko, 2013, Theorem 1.1]): if `β₀ = 0`, `∑ₚ |β_p| < ∞` and `β_p = 0`
 for odd `p ≥ 3`, then for every inverse temperature `t`, `F_N(t) = N⁻¹ 𝔼 log Z_N(t)` converges, to
 `sup_{N ≥ 1} F_N(t)`.  The covariance function `ξ(x) = ∑ₚ β_p² x^p` is convex on `[-1, 1]`
-(`convexOn_sum_sq_mul_pow`), and the Hamiltonian is a Gaussian process
+(`convexOn_tsum_mul_pow`), and the Hamiltonian is a Gaussian process
 (`mixedPSpin_hasGaussianLaw`), so the abstract `tendsto_free_energy_mul` applies. -/
 theorem mixedPSpin_tendsto_free_energy (t : ℝ) :
     Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (t * H N g σ))
@@ -321,7 +321,8 @@ theorem mixedPSpin_tendsto_free_energy (t : ℝ) :
   have h := fun (N : ℕ) (hN : 0 < N) =>
     mixedPSpin_hasGaussianLaw_and_covariance hN hβ0 hβ (hH N) rfl
   exact tendsto_free_energy_mul (ξ := fun x => ∑' p, β p ^ 2 * x ^ p) (fun N hN => (h N hN).1)
-    (fun N hN => (h N hN).2.1) (fun N hN => (h N hN).2.2) (convexOn_sum_sq_mul_pow hβ hodd) t
+    (fun N hN => (h N hN).2.1) (fun N hN => (h N hN).2.2) (convexOn_tsum_mul_pow
+      (fun p => sq_nonneg _) (hβ.of_abs.pow two_pos) fun p hp h3 => by simp [hodd p hp h3]) t
 
 end MixedModel
 

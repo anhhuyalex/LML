@@ -104,7 +104,7 @@ under a probability measure `G`:
 `|replicaPairAverage G f (u ⊗ u)| ≤ 3 * (|R| + 1)² * B² * √(⟨f²⟩) * √(⟨ε⁴⟩)`. -/
 theorem abs_replicaPairAverage_le_of_le_mul_abs {α R : Type*} [MeasurableSpace α]
     [Fintype R] [LinearOrder R] {G : Measure α} [IsProbabilityMeasure G]
-    {f : (R → α) → ℝ} {u ε : α → ℝ} {B : ℝ} (hf : Measurable f) (hu : Measurable u) (hB : 0 ≤ B)
+    {f : (R → α) → ℝ} {u ε : α → ℝ} {B : ℝ} (hf : Measurable f) (hu : Measurable u)
     (hub : ∀ x, |u x| ≤ B * |ε x|)
     (hf2 : Integrable (fun σ : R → α => f σ ^ 2) (Measure.pi fun _ : R => G))
     (hε4 : Integrable (fun x : α => ε x ^ 4) G) :
@@ -134,9 +134,8 @@ theorem abs_replicaPairAverage_le_of_le_mul_abs {α R : Type*} [MeasurableSpace 
       (measurePreserving_eval (fun _ => G) o).integrable_comp_of_integrable hε4
     have hpt : ∀ τ : Option (Option R) → α,
         (u (τ a) * u (τ b)) ^ 2 ≤ B ^ 4 * ((ε (τ a) ^ 4 + ε (τ b) ^ 4) / 2) := fun τ => by
-      have h1 : |u (τ a) * u (τ b)| ≤ B ^ 2 * (|ε (τ a)| * |ε (τ b)|) := by
-        rw [abs_mul]
-        exact (mul_le_mul (hub _) (hub _) (abs_nonneg _) (mul_nonneg hB (abs_nonneg _))).trans_eq
+      have h1 : |u (τ a) * u (τ b)| ≤ B ^ 2 * (|ε (τ a)| * |ε (τ b)|) :=
+        (abs_mul_le_mul_of_abs_le (hub _) (hub _)).trans_eq
           (by ring)
       have h2 : (u (τ a) * u (τ b)) ^ 2 ≤ B ^ 4 * (ε (τ a) ^ 2 * ε (τ b) ^ 2) := by
         rw [← sq_abs]
@@ -476,9 +475,7 @@ theorem replicaPairAverage_finset_sum {α R ι : Type*} [MeasurableSpace α] [Fi
     ((hF.comp (measurable_pi_iff.2 fun r => measurable_pi_apply _)).mul
       (measurable_replicaPairCombination (hU k hk))) (M := C * (2 * (Fintype.card R) ^ 2 * K))
     fun τ => ?_
-  rw [abs_mul]
-  exact mul_le_mul (hFb _) (abs_replicaPairCombination_le (hUb k hk) τ) (abs_nonneg _)
-    ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
+  exact abs_mul_le_mul_of_abs_le (hFb _) (abs_replicaPairCombination_le (hUb k hk) τ)
 
 /-- The pair average of a difference of bounded measurable kernels is the difference of the pair
 averages. -/

@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 
@@ -60,10 +61,8 @@ theorem abs_sinh_le_cosh (x : ℝ) : |Real.sinh x| ≤ Real.cosh x := by
 /-- Product of hyperbolic sines is bounded by the product of hyperbolic cosines:
 `|sinh x * sinh y| ≤ cosh x * cosh y`. -/
 theorem abs_sinh_mul_sinh_le_cosh_mul_cosh (x y : ℝ) :
-    |Real.sinh x * Real.sinh y| ≤ Real.cosh x * Real.cosh y := by
-  rw [abs_mul]
-  exact mul_le_mul (abs_sinh_le_cosh x) (abs_sinh_le_cosh y)
-    (abs_nonneg _) (Real.cosh_pos x).le
+    |Real.sinh x * Real.sinh y| ≤ Real.cosh x * Real.cosh y :=
+  abs_mul_le_mul_of_abs_le (abs_sinh_le_cosh x) (abs_sinh_le_cosh y)
 
 /-- Hyperbolic cosine is bounded by the exponential of the absolute value. -/
 theorem cosh_le_exp_abs (x : ℝ) : Real.cosh x ≤ Real.exp |x| := by

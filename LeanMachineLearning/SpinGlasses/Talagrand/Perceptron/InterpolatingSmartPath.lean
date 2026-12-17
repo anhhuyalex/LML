@@ -144,9 +144,9 @@ private lemma interpSPEnergy_le {N M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : �
   simp only [interpSPEnergy_def]
   refine add_le_add (add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp)) ?_) ?_
   · refine Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   · refine (le_abs_self _).trans ?_
-    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, abs_unit_intCast, one_mul]
     exact (abs_add_le _ _).trans (add_le_add (by rw [abs_mul]) le_rfl)
 
 private lemma integrable_exp_interpSPEnergy {N M : ℕ} {u : ℝ → ℝ} (hu : Measurable u)
@@ -811,7 +811,7 @@ theorem integral_interpSP_zero_old_spin_mul_sub_eq_zero {N M : ℕ}
     F_old (fun l => (σ l).1) * ((((σ 0).2 : ℤ) : ℝ) * (((σ 1).2 : ℤ) : ℝ))
   let G₂ (σ : Fin 2 → PerceptronSpin N) : ℝ := F_old (fun l => (σ l).1)
   have hC₁ (σ : Fin 2 → PerceptronSpin N) : |G₁ σ| ≤ C := by
-    dsimp only [G₁]; rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+    dsimp only [G₁]; rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
       mul_one, mul_one]
     exact hC _
   have hC₂ (σ : Fin 2 → PerceptronSpin N) : |G₂ σ| ≤ C := hC _
@@ -1283,7 +1283,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
         |Real.sqrt r| * ∑ i : Fin N, |ω.2.1 i| := by
       rw [Finset.mul_sum]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-      rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+      rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul,
         abs_of_nonneg (Real.sqrt_nonneg _)]
       have : Real.sqrt (1 - s) * |ω.2.1 i| ≤ 1 * |ω.2.1 i| :=
         mul_le_mul_of_nonneg_right hs1_sqrt (abs_nonneg _)
@@ -1291,7 +1291,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
     have h3 : |((x.1.2 : ℤ) : ℝ) *
         (Real.sqrt (1 - t') * ω.2.2.1 + Real.sqrt (1 - s) * ω.2.2.2 * Real.sqrt r)| ≤
         |ω.2.2.1| + |Real.sqrt r| * |ω.2.2.2| := by
-      rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+      rw [abs_mul, abs_unit_intCast, one_mul]
       refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
       · rw [abs_mul, abs_of_nonneg (Real.sqrt_nonneg _)]
         have ht'_le : Real.sqrt (1 - t') ≤ 1 :=
@@ -1332,7 +1332,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
     have hs1t' : Real.sqrt δ ≤ Real.sqrt (1 - t') := Real.sqrt_le_sqrt (by linarith [ht'.2])
     have hy_bd : |((x.1.2 : ℤ) : ℝ) * ω.2.2.1 / (2 * Real.sqrt (1 - t'))| ≤
         |ω.2.2.1| / (2 * Real.sqrt δ) := by
-      rw [abs_div, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+      rw [abs_div, abs_mul, abs_unit_intCast, one_mul,
         abs_of_pos (mul_pos zero_lt_two
           (Real.sqrt_pos.2 (sub_pos.2 (ht'.2.trans_le (by linarith)))))]
       exact div_le_div_of_nonneg_left (abs_nonneg _) (mul_pos zero_lt_two hδ0)
@@ -1353,7 +1353,7 @@ private lemma hasDerivAt_integral_interpSP {N M : ℕ} {R : Type uR} [Fintype R]
           abs_of_nonneg (by positivity : 0 ≤ 1 / (2 * Real.sqrt (N + 1 : ℕ)))]
         have ht1 : |ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t'| ≤
             |ω.1.1.2 k| / Real.sqrt δ := by
-          rw [abs_div, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+          rw [abs_div, abs_mul, abs_unit_intCast, mul_one,
             abs_of_pos (Real.sqrt_pos.2 (hδ.trans ht'.1))]
           exact div_le_div_of_nonneg_left (abs_nonneg _) hδ0 hst'
         have ht2 : |x.2 k 0 / Real.sqrt (1 - t')| ≤ |x.2 k 0| / Real.sqrt δ := by
@@ -1533,7 +1533,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
           linarith
         gcongr
       have hE'_le (x : InterpSPState N M) : |q_t * ((x.1.2 : ℤ) : ℝ)| ≤ q_t := by
-        rw [abs_mul, Int.abs_units_cast_eq_one, mul_one, abs_of_pos hqt0]
+        rw [abs_mul, abs_unit_intCast, mul_one, abs_of_pos hqt0]
       have hd_y (x : InterpSPState N M) (y' : ℝ) (_ : y' ∈ Metric.ball y 1) :
           HasDerivAt (fun y'' => interpSPEnergy u s t q r (mkΩ gaz z' zl y'') x)
             (q_t * ((x.1.2 : ℤ) : ℝ)) y' := by
@@ -1556,17 +1556,17 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
         (t := y) (s := Metric.ball y 1) (Metric.ball_mem_nhds y one_pos)
         (fun y' _ => measurable_interpSPEnergy_slice hu s t q r _)
         (hεm.const_mul q_t) hEb_loc (integrable_const q_t) (fun _ _ x => hE'_le x)
-        hd_y hFm (fun _ => hCf _) hεm (fun _ => (Int.abs_units_cast_eq_one _).le)
+        hd_y hFm (fun _ => hCf _) hεm (fun _ => (abs_unit_intCast _).le)
         (integrable_of_measurable_bound (hεm.const_mul q_t) hE'_le)
       have hbr := replicaDiffWith_replicaDiff_eq_two_mul_replicaPairAverage
         (μ (mkΩ gaz z' zl y)) F_st hFm (fun _ => hCf _)
         (fun x : InterpSPState N M => ((x.1.2 : ℤ) : ℝ)) hεm
-        (fun _ => (Int.abs_units_cast_eq_one _).le) 1 q_t
+        (fun _ => (abs_unit_intCast _).le) 1 q_t
         (fun x => by rw [← sq]; exact Int.units_cast_sq _)
       exact hbr ▸ hbd
     obtain ⟨K₀, hK₀⟩ := exists_abs_replicaPairCombination_le (R := R)
       (U := fun a b : InterpSPState N M => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ))
-      ⟨1, fun a b => by rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]⟩
+      ⟨1, fun a b => by rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]⟩
     have hPAb (y : ℝ) : |2 * q_t * PA y| ≤ 2 * q_t * (|C_f| * K₀) := by
       have := hν y
       rw [abs_mul, abs_of_pos (by positivity)]
@@ -1643,7 +1643,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
     rw [hfun, replicaDiff_const_mul, abs_mul, abs_neg, abs_div,
       abs_of_pos (mul_pos zero_lt_two hqt0)]
     have hb_rd := abs_replicaDiff_le (μ ω) F_st hFm
-      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (Int.abs_units_cast_eq_one _).le)
+      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (abs_unit_intCast _).le)
     calc |ω.2.2.1| / (2 * q_t) * |replicaDiff (μ ω) F_st (fun x => ((x.1.2 : ℤ) : ℝ))|
         ≤ |ω.2.2.1| / (2 * q_t) *
             (|C_f| * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1)) :=
@@ -1658,7 +1658,7 @@ private lemma integral_replicaDiff_interpSP_lastField {N M : ℕ} {R : Type uR}
       (measurable_interpSPEnergy hu s t q r)
       (U := fun _ a b => ((a.1.2 : ℤ) : ℝ) * ((b.1.2 : ℤ) : ℝ))
       (hU_m.comp measurable_snd)
-      (fun _ a b => by rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one])
+      (fun _ a b => by rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one])
       hFm (fun _ => hCf _)
   simp only [hPdef, interpSPDisorder_def] at hLi hRi ⊢
   rw [integral_prod _ hLi, integral_prod _ hRi, ← integral_const_mul]
@@ -1974,7 +1974,7 @@ private lemma integrable_integral_pi_interpSP_last_split_deriv
       zero_mul, Finset.sum_const_zero, add_zero, zero_add, Finset.univ_unique,
       Finset.sum_singleton, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_mul, abs_mul, abs_div, Int.abs_units_cast_eq_one,
+    · rw [abs_mul, abs_mul, abs_div, abs_unit_intCast,
         abs_of_pos (mul_pos (mul_pos zero_lt_two (Real.sqrt_pos.2 (by positivity)))
           (Real.sqrt_pos.2 ht.1))]
       dsimp only [c1]; exact le_of_eq (by ring)
@@ -2215,7 +2215,7 @@ private lemma integral_interpSPFieldDeriv_mul_deriv_last
       (fun p : Ω × W => ∫ σ : J → T, G_off j p σ ∂(Measure.pi fun _ : J => ν p)) (P₀.prod γ₁) :=
     hint_bdd (hGm_off j) (K_b := |C_f| * |D| ^ 2) fun p σ => by
       dsimp only [G_off]
-      rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+      rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
         mul_one, mul_one, sq, mul_assoc]
       exact mul_le_mul ((hCf _).trans (le_abs_self _))
         (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -2226,7 +2226,7 @@ private lemma integral_interpSPFieldDeriv_mul_deriv_last
       (P₀.prod γ₁) :=
     hint_bdd hGm_fresh (K_b := |C_f| * |D| ^ 2) fun p σ => by
       dsimp only [G_fresh]
-      rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+      rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
         mul_one, mul_one, sq, mul_assoc]
       exact mul_le_mul ((hCf _).trans (le_abs_self _))
         (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -2386,7 +2386,7 @@ private lemma interpSP_one_step_recovery_last
   have hΦb (i j : Option (Option R)) (ω : InterpSPDisorder N (M + 1))
       (τ : Option (Option R) → InterpSPState N (M + 1)) : |Φ i j ω τ| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [Φ, U]
-    rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+    rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
       one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -2634,7 +2634,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
     have h1 : |ω.1.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t - x.2 k 0 / Real.sqrt (1 - t)| ≤
         |ω.1.1.2 k| / Real.sqrt t + |x.2 k 0| / Real.sqrt (1 - t) := by
       refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-      · rw [abs_div, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+      · rw [abs_div, abs_mul, abs_unit_intCast, mul_one,
           abs_of_pos (Real.sqrt_pos.2 ht.1)]
       · rw [abs_div, abs_of_pos (Real.sqrt_pos.2 (sub_pos.2 ht.2))]
     have hd1 := (hu.abs_deriv_le (interpSPField s t q ω x k)).trans (le_abs_self D)
@@ -2653,7 +2653,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
     exact Integrable.of_bound hm.aestronglyMeasurable
       (|ω.2.2.1| / (2 * Real.sqrt (1 - t))) (ae_of_all _ fun x => by
         dsimp only [Y']
-        rw [Real.norm_eq_abs, abs_div, abs_mul, abs_neg, Int.abs_units_cast_eq_one, one_mul,
+        rw [Real.norm_eq_abs, abs_div, abs_mul, abs_neg, abs_unit_intCast, one_mul,
           abs_of_pos (mul_pos zero_lt_two (Real.sqrt_pos.2 (sub_pos.2 ht.2)))])
   have hopt_int {ι : Type uR} [Fintype ι] (r₀ : ι) (g_obs : (ι → InterpSPState N (M + 1)) → ℝ)
       (hgm : Measurable g_obs) (hgb : ∀ σ, |g_obs σ| ≤ |C_f|)
@@ -2962,7 +2962,7 @@ private lemma hasDerivAt_integral_interpSP_ibp
     rw [hCY_pt, Real.norm_eq_abs, abs_mul, abs_neg, abs_div,
       abs_of_pos (mul_pos zero_lt_two hqt0)]
     have hb_rd := abs_replicaDiff_le (μ ω) F_st hFm
-      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (Int.abs_units_cast_eq_one _).le)
+      (fun _ => (hCf _).trans (le_abs_self _)) _ hεm (fun _ => (abs_unit_intCast _).le)
     calc |ω.2.2.1| / (2 * q_t) * |replicaDiff (μ ω) F_st (fun x => ((x.1.2 : ℤ) : ℝ))|
         ≤ |ω.2.2.1| / (2 * q_t) *
             (|C_f| * ((Fintype.card R : ℝ) * 1 + (Fintype.card R : ℝ) * 1)) :=
@@ -3119,7 +3119,7 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
       (τ : Option (Option R) → InterpSPState N (M + 1)) :
       |F (fun l => τ (some (some l))) * U_pot ω (τ i) (τ j)| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [F, U_pot]
-    rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+    rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
       one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
@@ -3143,7 +3143,7 @@ private lemma exists_hasDerivAt_interpSP_abs_le_of_pair_bound
       (τ : Option (Option R) → InterpSPState N (M + 1)) :
       |F (fun l => τ (some (some l))) * U_ls (τ i) (τ j)| ≤ |C_f| := by
     dsimp only [F, U_ls]
-    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
+    rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
     exact (hCf _).trans (le_abs_self _)
   have hE_m := measurable_interpSPEnergy (N := N) (M := M + 1) hu.measurable s t q r
   have h1_out (i j : Option (Option R)) :=
@@ -3285,7 +3285,7 @@ private lemma integral_pi_interpSP_last_split_abs_mul_spin_eq
         ∂(Measure.pi fun _ => (interpSPBase N (M + 1)).tilted (interpSPEnergy u s t q r ω))
         ∂P₁ := by
   intro P₀ P₁ γ₁ γ₂ μ₀ X_fn
-  simp only [abs_mul, Int.abs_units_cast_eq_one, mul_one]
+  simp only [abs_mul, abs_unit_intCast, mul_one]
   refine (integral_pi_interpSP_last_split_spinOnly_eq hu hB s t q r v
     fun σ : Option (Option R) → PerceptronSpin N => ψ |f fun l => σ (some (some l))|).trans
     (integral_congr_ae (ae_of_all _ fun ω => ?_))
@@ -3822,7 +3822,7 @@ theorem integral_interpolating_overlap_sub_sq_le (D : ℝ) :
   have h_eps_sub (a : Fin 2 → PerceptronSpin N) :
       |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| ≤ 2 := by
     have h1 : |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)| = 1 := by
-      rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
+      rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
     have h2 := abs_sub ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) q
     rw [h1, abs_of_nonneg hq_mem.1] at h2
     linarith [hq_mem.2]

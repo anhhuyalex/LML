@@ -47,9 +47,7 @@ namespace SpinGlasses
 private lemma abs_deriv_mul_sub_rhat_le {u : ℝ → ℝ} {D rhat : ℝ}
     (hD₁ : ∀ x, |deriv u x| ≤ |D|) (hrhat : rhat ∈ Icc (0 : ℝ) (|D| ^ 2)) (x₀ x₁ : ℝ) :
     |deriv u x₀ * deriv u x₁ - rhat| ≤ 2 * |D| ^ 2 := by
-  have hprod : |deriv u x₀ * deriv u x₁| ≤ |D| ^ 2 := by
-    rw [abs_mul, sq]
-    exact mul_le_mul (hD₁ x₀) (hD₁ x₁) (abs_nonneg _) (abs_nonneg D)
+  have hprod : |deriv u x₀ * deriv u x₁| ≤ |D| ^ 2 := abs_mul_le_sq_of_abs_le (hD₁ x₀) (hD₁ x₁)
   have hsub := abs_sub (deriv u x₀ * deriv u x₁) rhat
   rw [abs_of_nonneg hrhat.1] at hsub
   linarith [hrhat.2]
@@ -99,7 +97,7 @@ private lemma integral_interpolating_constraint_swap
       E_s ω x ≤ (M + 1 : ℕ) * B + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   have htilted_swap (ω : Ω) :
       ν_s (interpConstraintDisorderSwap j₁ j₂ ω) =
         (ν_s ω).map (interpConstraintStateSwap j₁ j₂) := by
@@ -181,7 +179,7 @@ private lemma integral_partial_constraint_succ_eq_last
       E_s ω x ≤ (M + 1 : ℕ) * B + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   let C_bnd : ℝ := |D₁| ^ 2 + |rhat|
   have hCbnd0 : 0 ≤ C_bnd := by dsimp only [C_bnd]; positivity
   have hterm_b (v₀ v₁ : Fin (M + 1) → ℝ) (j : Fin (M + 1)) :
@@ -640,7 +638,7 @@ private lemma integral_partial_constraint_step_lt
         ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hD_le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   let C'_fn (v₀ v₁ : Fin (M + 1) → ℝ) : ℝ :=
     M₁⁻¹ * ∑ j ∈ (Finset.Ici n).erase (Fin.last M), (deriv u (v₀ j) * deriv u (v₁ j) - rhat)
   let V_n : ℝ := ∫ ω, ∫ σ, C_fn n (S_fn ω (σ 0)) (S_fn ω (σ 1)) ^ (2 * k + 2)
@@ -1219,7 +1217,7 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
         E_s ω x ≤ M * |D| + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
       refine add_le_add ((Finset.sum_le_sum fun _ _ => hD_le _).trans_eq (by simp))
         (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-      rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+      rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
     have hν_prob (ω : Ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
       isProbabilityMeasure_tilted_of_ae_le
         (Measurable.of_uncurry_left hEm).aemeasurable (ae_of_all _ (hEb ω))
@@ -1255,7 +1253,7 @@ theorem integral_interpolating_empirical_variance_pow_le (D : ℝ) :
         ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hD_le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   have hν_prob (ω : Ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
     isProbabilityMeasure_tilted_of_ae_le
       (Measurable.of_uncurry_left hEm).aemeasurable (ae_of_all _ (hEb ω))

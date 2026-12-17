@@ -5,7 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
+public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
@@ -216,20 +218,12 @@ theorem mul_gaussianPDFReal_le_one_add_sq_mul (v : ℝ) :
 /-- The derivative of the Gaussian tail is minus the density. -/
 theorem hasDerivAt_measureReal_gaussianReal_Ici (v : ℝ) :
     HasDerivAt (fun x => (gaussianReal 0 1).real (Ici x)) (-gaussianPDFReal 0 1 v) v := by
-  have h0 := integrable_gaussianPDFReal 0 1
-  have hc : Continuous (gaussianPDFReal 0 1) :=
-    continuous_iff_continuousAt.2 fun x =>
-      (hasDerivAt_gaussianPDFReal_zero one_ne_zero x).continuousAt
-  have e : (fun x => (gaussianReal 0 1).real (Ici x)) = fun x =>
-      (gaussianReal 0 1).real (Ici 0) - ∫ t in (0 : ℝ)..x, gaussianPDFReal 0 1 t := by
-    funext x
-    rw [measureReal_gaussianReal_Ici, measureReal_gaussianReal_Ici,
-      ← intervalIntegral.integral_interval_add_Ioi (a := 0) (b := x) h0.integrableOn
-        h0.integrableOn]
-    ring
-  rw [e]
-  exact (intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable 0 v)
-    (hc.stronglyMeasurableAtFilter _ _) hc.continuousAt).const_sub _
+  have : NullSingletonClass (gaussianReal 0 1) := nullSingletonClass_gaussianReal one_ne_zero
+  refine ((hasDerivAt_cdf_gaussianReal 0 one_ne_zero v).const_sub 1).congr_of_eventuallyEq
+    (.of_forall fun x => ?_)
+  beta_reduce
+  rw [cdf_eq_real, ← probReal_compl_eq_one_sub measurableSet_Iic, compl_Iic]
+  exact measureReal_congr Ioi_ae_eq_Ici.symm
 
 /-- **Lemma 3.3.7, Eq. (3.134):** the inverse Mills ratio `A v = p v / ℙ (ξ ≥ v)` satisfies
 `A' = A² - v A ≥ 0`. -/
@@ -344,14 +338,10 @@ theorem exists_abs_log_measureReal_gaussianReal_Ici_le :
 /-- `𝔼 (min ξ 0)² = 1 / 2` for a standard Gaussian `ξ` (Talagrand, Eq. (3.143)). -/
 theorem integral_min_zero_sq_gaussianReal :
     ∫ z, min z 0 ^ 2 ∂(gaussianReal 0 1) = 1 / 2 := by
-  have hsq : ∫ z, z ^ 2 ∂(gaussianReal 0 1) = 1 := by
-    have h := variance_of_integral_eq_zero (μ := gaussianReal 0 1) (X := id) aemeasurable_id
-      integral_id_gaussianReal
-    rw [variance_id_gaussianReal, NNReal.coe_one] at h
-    simpa only [id_eq] using h.symm
   have hsym : (gaussianReal 0 1).map Neg.neg = gaussianReal 0 1 := by
     rw [show (Neg.neg : ℝ → ℝ) = fun x => -x from rfl, gaussianReal_map_neg, neg_zero]
-  rw [integral_min_zero_sq_of_map_neg_eq (memLp_id_gaussianReal' 2 (by simp)) hsym, hsq]
+  rw [integral_min_zero_sq_of_map_neg_eq (memLp_id_gaussianReal' 2 (by simp)) hsym,
+    integral_sq_gaussianReal_zero_one]
 
 /-- **Lemma 3.3.8:** there is a universal `L` such that for every nondecreasing `v ≤ 0` which
 vanishes on `[Y, ∞)`, `(𝔼 [ξ e^{v ξ}] / 𝔼 e^{v ξ})² ≤ (max Y 0)² + L` for a standard Gaussian

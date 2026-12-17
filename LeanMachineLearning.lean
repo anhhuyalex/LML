@@ -36,6 +36,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.SumSq
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Field.ProdDivRegularization
 public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.BddAboveImageSub
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Algebra.ReciprocalQuadratic
 public import LeanMachineLearning.ForMathlib.Analysis.Asymptotics.Theta
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.AbsDerivPowBound
@@ -69,6 +70,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StrictConcaveUniqueMaximizer
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.TaylorCoefficient
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.UniqueMaximizerEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
@@ -87,12 +89,12 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.ProductSemiconcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.QuadraticConcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Semiconcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.SmoothCutoff
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.SquareWeightedPowerSeries
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Strong
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Basic
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Subgradient.Deriv
@@ -396,6 +398,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AbsolutelyContinuous
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DensityOfLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Dirac
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Empirical
@@ -488,6 +491,7 @@ public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.FinSwap
 public import LeanMachineLearning.ForMathlib.Order.Interval.Finset.Nat
 public import LeanMachineLearning.ForMathlib.Order.Interval.UnitIoo
 public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
+public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Median
 public import LeanMachineLearning.ForMathlib.Probability.Concentration.ConvexDistance.Numeric
@@ -591,6 +595,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramDeFine
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 public import LeanMachineLearning.ForMathlib.Probability.GartnerEllis
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.BlockSplit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
@@ -1140,11 +1145,13 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.Regula
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizedGhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.RegularizingPerturbation
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
+public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayStability
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinStability
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ConstrainedMagnetization
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.EnergyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimit
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.FreeEntropyLimitFixedFields
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GaussianEnergy
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.GuerraInterpolation
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.MagnetizationConcentration
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.OneAddedSpin
@@ -1154,6 +1161,7 @@ public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicaSymmetric
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ReplicatedPartition
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.SelfAveraging
 public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.StateEvolution
+public import LeanMachineLearning.SpinGlasses.RandomFieldIsing.ZeroTemperatureMagnetization
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityEmpiricalComparison
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityOperators
 public import LeanMachineLearning.SpinGlasses.Talagrand.Assignment.CavityRatioMonotonicity

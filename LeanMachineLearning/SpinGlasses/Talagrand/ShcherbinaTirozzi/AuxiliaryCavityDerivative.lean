@@ -80,8 +80,7 @@ theorem exists_auxCavity_field_coefficients (N : ℕ) {t : ℝ} (ht0 : 0 ≤ t) 
       split
       · rw [abs_of_nonneg (Real.sqrt_nonneg _)]; exact Real.sqrt_le_one.2 ht1
       · simp
-    rw [abs_mul]
-    exact (mul_le_mul hsN h1 (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+    exact (abs_mul_le_mul_of_abs_le hsN h1).trans_eq (one_mul 1)
   obtain ⟨X, Y, hX, hY, horth, hYY, hXX, hXm, hXb, hX_eq, hY_eq⟩ :=
     exists_weighted_field_coefficients
       (fun i : Fin (N + 1) => (Real.sqrt (N + 1))⁻¹ * if i = Fin.last N then Real.sqrt t else 1)

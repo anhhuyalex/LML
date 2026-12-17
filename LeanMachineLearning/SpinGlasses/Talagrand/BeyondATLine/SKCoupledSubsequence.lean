@@ -101,7 +101,7 @@ theorem abs_skCoupledOverlapMean_le (M : ℕ) (β h lam : ℝ) :
           refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
           calc ∑ i, |((σ i : ℤ) : ℝ) * ((τ i : ℤ) : ℝ)| ≤ ∑ _i : Fin M, (1 : ℝ) :=
                 Finset.sum_le_sum fun i _ => by
-                  rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
+                  rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
             _ = M := by simp
       _ = M * skCoupledPartition M β h lam g := by
           simp only [skCoupledPartition, Finset.mul_sum]

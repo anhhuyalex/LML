@@ -80,9 +80,7 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
   have hsumb : ∀ (g : α → ℝ) (b : ℝ), (∀ a, |g a| ≤ b) → ∀ σ : Option (Option R) → α,
       |∑ i, g (σ i)| ≤ cJ * b := by
     intro g b hg σ
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ i, |g (σ i)| ≤ ∑ _i : Option (Option R), b := Finset.sum_le_sum fun i _ => hg _
-      _ = cJ * b := by simp [hcJ]
+    exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hg (σ i)
   have hmeassum : ∀ g : α → ℝ, Measurable g → Measurable fun σ : Option (Option R) → α =>
       ∑ i, g (σ i) := fun g hg =>
     Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)
@@ -123,9 +121,7 @@ theorem hasDerivAt_integral_gibbs_replica_cavity_path {Ω : Type*} [MeasurableSp
     rw [abs_mul]
     refine mul_le_mul (hFb _) ?_ (abs_nonneg _) hM
     refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-    · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      calc ∑ a, |X k (τ (some a))| ≤ ∑ _a : R, B := Finset.sum_le_sum fun a _ => hXb _ _
-        _ = Fintype.card R * B := by simp
+    · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun a => hXb _ _
     · rw [abs_mul, Nat.abs_cast]
       exact mul_le_mul_of_nonneg_left (hXb _ _) (Nat.cast_nonneg _)
   have hYm : ∀ k, Measurable (Yk k) := fun k =>
@@ -209,9 +205,7 @@ theorem continuous_integral_gibbs_replica_path {Ω : Type*} [MeasurableSpace Ω]
   have hsumb : ∀ (g : α → ℝ) (b : ℝ), (∀ a, |g a| ≤ b) → ∀ σ : R → α,
       |∑ i, g (σ i)| ≤ cR * b := by
     intro g b hg σ
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ i, |g (σ i)| ≤ ∑ _i : R, b := Finset.sum_le_sum fun i _ => hg _
-      _ = cR * b := by simp [hcR]
+    exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hg (σ i)
   have hmeassum : ∀ g : α → ℝ, Measurable g → Measurable fun σ : R → α => ∑ i, g (σ i) :=
     fun g hg => Finset.measurable_sum _ fun i _ => hg.comp (measurable_pi_apply i)
   have hXallB : ∀ (l : K ⊕ Ks) (σ : R → α),

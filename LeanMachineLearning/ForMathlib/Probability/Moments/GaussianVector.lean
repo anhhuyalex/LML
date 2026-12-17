@@ -432,6 +432,28 @@ theorem hasDerivAt_integral_comp_of_exp_growth {X : κ → Ω → ℝ}
   hasDerivAt_integral_comp_of_exp_growth_of_mem_nhds hX Filter.univ_mem
     (fun s _ => hGm s) hG'm (fun s _ => hG s) (fun s _ => hG' s) hG₀
 
+/-- Reindexing a finite Gaussian vector and multiplying each new coordinate by a deterministic
+scalar preserves its joint Gaussian law.  The reindexing need not be injective, so this also
+covers duplicated and signed coordinates. -/
+theorem HasGaussianLaw.reindex_mul {Ω κ κ' : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [Finite κ] [Finite κ'] {X : κ → Ω → ℝ}
+    (hX : HasGaussianLaw (fun ω k => X k ω) P) (e : κ' → κ) (c : κ' → ℝ) :
+    HasGaussianLaw (fun ω k => c k * X (e k) ω) P := by
+  let _ := Fintype.ofFinite κ
+  let _ := Fintype.ofFinite κ'
+  let L : (κ → ℝ) →L[ℝ] (κ' → ℝ) := ContinuousLinearMap.pi fun k =>
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) (e k)).smulRight (c k)
+  convert hX.map_fun L using 1
+  ext ω k
+  simp [L, mul_comm]
+
+/-- Reindexing a finite Gaussian vector preserves its joint Gaussian law. -/
+theorem HasGaussianLaw.reindex {Ω κ κ' : Type*} {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} [Finite κ] [Finite κ'] {X : κ → Ω → ℝ}
+    (hX : HasGaussianLaw (fun ω k => X k ω) P) (e : κ' → κ) :
+    HasGaussianLaw (fun ω k => X (e k) ω) P := by
+  simpa using hX.reindex_mul e (fun _ => 1)
+
 section Aux
 
 variable {κ₁ κ₂ : Type*} [Fintype κ₁] [Fintype κ₂]
@@ -555,10 +577,7 @@ theorem integrable_mul_exp_comp_of_sum [Finite κ₁] {W : κ₁ → Ω → ℝ}
     Integrable (fun ω => W i ω * Real.exp (A fun l => X l ω)) P := by
   have := Fintype.ofFinite κ₁
   have hZ : HasGaussianLaw (fun ω s => Sum.elim (fun _ : Unit => W i) X s ω) P := by
-    have h := hWX.map_fun (ContinuousLinearMap.pi fun s : Unit ⊕ κ₂ =>
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ₁ ⊕ κ₂ => ℝ)
-        (Sum.map (fun _ => i) id s))
-    convert h using 1
+    convert hWX.reindex (Sum.map (fun _ : Unit => i) id) using 1
     funext ω s
     rcases s with _ | l <;> rfl
   have hexp : ∀ y, |Real.exp (A y)| ≤ Real.exp c₁ * Real.exp (c₂ * ∑ l, |y l|) := fun y => by
@@ -630,9 +649,7 @@ theorem integral_mul_comp_eq_sum_integral_mul {X : κ → Ω → ℝ}
     ∫ ω, X i ω * F (fun k => X k ω) ∂P =
       ∑ l, (∫ ω, X i ω * X l ω ∂P) * ∫ ω, fderiv ℝ F (fun k => X k ω) (Pi.single l 1) ∂P := by
   have hXX : HasGaussianLaw (fun ω s => Sum.elim X X s ω) P := by
-    have h := hX.map_fun (ContinuousLinearMap.pi fun s : κ ⊕ κ =>
-      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) (Sum.elim id id s))
-    convert h using 1
+    convert hX.reindex (Sum.elim id id) using 1
     funext ω s
     rcases s with k | k <;> rfl
   exact integral_mul_comp_eq_sum_integral_mul_of_sum hXX (hmean i) hF hFg hFg'
@@ -812,28 +829,6 @@ theorem IsGaussianProcess.add_prod {Ω₁ Ω₂ S₁ S₂ S : Type*} {m₁ : Mea
     IsGaussianProcess (fun s (z : Ω₁ × Ω₂) => X (u s) z.1 + Y (v s) z.2) (μ.prod ν) :=
   ⟨fun I => ((hX.comp_right u).hasGaussianLaw I).add_prod ((hY.comp_right v).hasGaussianLaw I)
     id id⟩
-
-/-- Reindexing a finite Gaussian vector and multiplying each new coordinate by a deterministic
-scalar preserves its joint Gaussian law.  The reindexing need not be injective, so this also
-covers duplicated and signed coordinates. -/
-theorem HasGaussianLaw.reindex_mul {Ω κ κ' : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [Finite κ] [Finite κ'] {X : κ → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω k => X k ω) P) (e : κ' → κ) (c : κ' → ℝ) :
-    HasGaussianLaw (fun ω k => c k * X (e k) ω) P := by
-  let _ := Fintype.ofFinite κ
-  let _ := Fintype.ofFinite κ'
-  let L : (κ → ℝ) →L[ℝ] (κ' → ℝ) := ContinuousLinearMap.pi fun k =>
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ => ℝ) (e k)).smulRight (c k)
-  convert hX.map_fun L using 1
-  ext ω k
-  simp [L, mul_comm]
-
-/-- Reindexing a finite Gaussian vector preserves its joint Gaussian law. -/
-theorem HasGaussianLaw.reindex {Ω κ κ' : Type*} {mΩ : MeasurableSpace Ω}
-    {P : Measure Ω} [Finite κ] [Finite κ'] {X : κ → Ω → ℝ}
-    (hX : HasGaussianLaw (fun ω k => X k ω) P) (e : κ' → κ) :
-    HasGaussianLaw (fun ω k => X (e k) ω) P := by
-  simpa using hX.reindex_mul e (fun _ => 1)
 
 /-- Deterministic coordinate scaling preserves the joint Gaussian law. -/
 theorem HasGaussianLaw.mul {Ω κ : Type*} {mΩ : MeasurableSpace Ω}

@@ -5,8 +5,9 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Clamp
+public import LeanMachineLearning.ForMathlib.Probability.Kernel.MeasurableIntegral
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import Mathlib.Probability.Kernel.MeasurableIntegral
 
 /-!
 # Convergence of random measures against unbounded functions
@@ -21,7 +22,6 @@ The proof replaces `f` by its truncation to `[-a, a]`, with an error of at most 
 
 ## Main declarations
 
-* `MeasureTheory.abs_sub_max_min_le`: the error of the truncation.
 * `MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul`: the convergence in `L¹`.
 * `MeasureTheory.tendsto_integral_integral_of_le_add_mul`: the convergence of the means.
 -/
@@ -31,31 +31,6 @@ The proof replaces `f` by its truncation to `[-a, a]`, with an error of at most 
 open Filter Topology
 
 namespace MeasureTheory
-
-/-- If `|y| ≤ a + b` with `a, b ≥ 0`, then `y` and its truncation to `[-a, a]` differ by at most
-`b`. -/
-theorem abs_sub_max_min_le {y a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (h : |y| ≤ a + b) :
-    |y - max (-a) (min y a)| ≤ b := by
-  obtain ⟨h1, h2⟩ := abs_le.1 h
-  rw [abs_le]
-  rcases le_total y a with h3 | h3
-  · rw [min_eq_left h3]
-    rcases le_total (-a) y with h4 | h4
-    · rw [max_eq_right h4]
-      constructor <;> linarith
-    · rw [max_eq_left h4]
-      constructor <;> linarith
-  · rw [min_eq_right h3, max_eq_right (by linarith)]
-    constructor <;> linarith
-
-/-- The integral of a measurable function is a measurable function of the measure. -/
-theorem aestronglyMeasurable_integral_of_measurable {Ω X : Type*} [MeasurableSpace Ω]
-    [MeasurableSpace X] {P : Measure Ω} {m : Ω → Measure X}
-    [∀ ω, IsZeroOrProbabilityMeasure (m ω)] (hm : Measurable m) {f : X → ℝ} (hf : Measurable f) :
-    AEStronglyMeasurable (fun ω => ∫ x, f x ∂m ω) P := by
-  let κ : ProbabilityTheory.Kernel Ω X := ⟨m, hm⟩
-  have : ProbabilityTheory.IsFiniteKernel κ := ⟨1, ENNReal.one_lt_top, fun ω => prob_le_one⟩
-  exact (hf.stronglyMeasurable.integral_kernel (κ := κ)).aestronglyMeasurable
 
 variable {K X : Type*} {l : Filter K} [TopologicalSpace X] [MeasurableSpace X]
   [OpensMeasurableSpace X] {Ω : K → Type*} [∀ k, MeasurableSpace (Ω k)] {P : ∀ k, Measure (Ω k)}
@@ -73,7 +48,9 @@ theorem integrable_integral_of_le_add_mul (k : K) :
   obtain ⟨a, ha⟩ := hfV 1 one_pos
   simp only [one_mul] at ha
   refine ((integrable_const |a|).add (hVP k)).mono'
-    (aestronglyMeasurable_integral_of_measurable (hm k) hf.measurable) ((hVm k).mono fun ω hω => ?_)
+    (StronglyMeasurable.integral_of_measurable (hm k) (f := fun _ => f)
+      (hf.measurable.stronglyMeasurable.comp_measurable measurable_snd)).aestronglyMeasurable
+    ((hVm k).mono fun ω hω => ?_)
   refine (norm_integral_le_of_norm_le ((integrable_const a).add hω)
     (Eventually.of_forall ha)).trans ?_
   simp only [Pi.add_apply]
@@ -99,7 +76,7 @@ theorem tendsto_integral_abs_integral_sub_of_le_add_mul :
     (integral_nonneg fun ω => abs_nonneg _), fun δ hδ => ?_⟩
   -- the truncation level for `ε`
   set D := |C| + ∫ x, V x ∂ρ + 1 with hD
-  have hD0 : 0 < D := by 
+  have hD0 : 0 < D := by
     have : 0 ≤ ∫ x, V x ∂ρ := integral_nonneg fun x => hV0 x
     positivity
   obtain ⟨a, ha⟩ := hfV (δ / (2 * D)) (by positivity)
@@ -107,9 +84,8 @@ theorem tendsto_integral_abs_integral_sub_of_le_add_mul :
   have hε0 : 0 < ε := by positivity
   let g : X → ℝ := fun x => max (-|a|) (min (f x) |a|)
   have hgc : Continuous g := by fun_prop
-  have hgB : ∀ x, |g x| ≤ |a| := fun x =>
-    abs_le.2 ⟨le_max_left _ _, max_le (by linarith [abs_nonneg a]) (min_le_right _ _)⟩
-  have hfg : ∀ x, |f x - g x| ≤ ε * V x := fun x => abs_sub_max_min_le (abs_nonneg a)
+  have hgB : ∀ x, |g x| ≤ |a| := fun x => abs_max_neg_min_right_le (abs_nonneg a) (f x)
+  have hfg : ∀ x, |f x - g x| ≤ ε * V x := fun x => abs_sub_max_neg_min_le (abs_nonneg a)
     (mul_nonneg hε0.le (hV0 x)) ((ha x).trans (add_le_add_left (le_abs_self a) _))
   have hdiff : ∀ (ν : Measure X) [IsZeroOrProbabilityMeasure ν], Integrable V ν →
       |∫ x, f x ∂ν - ∫ x, g x ∂ν| ≤ ε * ∫ x, V x ∂ν := fun ν _ hν => by

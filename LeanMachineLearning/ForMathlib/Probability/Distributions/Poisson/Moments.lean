@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
 public import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Probability.Moments.Variance
 
 /-!
 # Moments of the Poisson distribution
@@ -24,8 +25,8 @@ Talagrand's Chapter 6 (the diluted SK model): `E r = λ`, `E r (r - 1) = λ²`, 
 * `ProbabilityTheory.integral_smul_poissonMeasure`: the Chen–Stein identity in a Banach space.
 * `ProbabilityTheory.integral_id_poissonMeasure`, `integral_descFactorial_two_poissonMeasure`,
   `integral_sq_poissonMeasure`, `integral_cube_poissonMeasure`,
-  `integral_pow_poissonMeasure`, `integral_mul_pow_sub_one_poissonMeasure`,
-  `poissonMeasure_ne_zero_le`: the moments above.
+  `variance_natCast_poissonMeasure`, `integral_pow_poissonMeasure`,
+  `integral_mul_pow_sub_one_poissonMeasure`, `poissonMeasure_ne_zero_le`: the moments above.
 
 ## References
 
@@ -131,6 +132,17 @@ theorem integral_sq_poissonMeasure (r : ℝ≥0) :
   rw [show (fun n : ℕ => (n : ℝ) ^ 2) = fun n : ℕ => (n : ℝ) * n by funext n; ring, this,
     integral_add (integrable_id_poissonMeasure r) (integrable_const 1), integral_id_poissonMeasure]
   simp; ring
+
+/-- A Poisson variable is square integrable. -/
+theorem memLp_natCast_poissonMeasure (r : ℝ≥0) :
+    MemLp (fun n : ℕ => (n : ℝ)) 2 (poissonMeasure r) :=
+  (memLp_two_iff_integrable_sq .of_discrete).2 (integrable_pow_natCast_poissonMeasure r 2)
+
+/-- **The variance of a Poisson variable is its mean.** -/
+theorem variance_natCast_poissonMeasure (r : ℝ≥0) :
+    Var[fun n : ℕ => (n : ℝ); poissonMeasure r] = r := by
+  rw [variance_eq_sub (memLp_natCast_poissonMeasure r), integral_id_poissonMeasure]
+  simp [integral_sq_poissonMeasure]
 
 /-- The third moment (A.64): `∫ n³ dPo(λ) = λ + 3λ² + λ³`. -/
 theorem integral_cube_poissonMeasure (r : ℝ≥0) :

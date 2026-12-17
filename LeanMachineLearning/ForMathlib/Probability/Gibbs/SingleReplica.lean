@@ -184,9 +184,8 @@ theorem integral_integral_tilted_sq_le_add_of_abs_sub_le
   have hdiff : F ω a ^ 2 - G ω a ^ 2 ≤ (MF + MG) * δ := by
     rw [sq_sub_sq]
     refine (le_abs_self _).trans ?_
-    rw [abs_mul]
-    exact mul_le_mul ((abs_add_le _ _).trans (add_le_add (hFb ω a) (hGb ω a))) (hδ ω a)
-      (abs_nonneg _) (add_nonneg ((abs_nonneg _).trans (hFb ω a)) ((abs_nonneg _).trans (hGb ω a)))
+    exact abs_mul_le_mul_of_abs_le ((abs_add_le _ _).trans (add_le_add (hFb ω a) (hGb ω a)))
+      (hδ ω a)
   linarith
 
 end Monotone

@@ -96,7 +96,7 @@ theorem abs_smartPathEnergyDerivY_le {N M : ℕ} {t δ : ℝ} (hδ : 0 < δ) (h�
     |smartPathEnergyDerivY t ω x| ≤ |ω.2| / (2 * Real.sqrt δ) := by
   rw [smartPathEnergyDerivY_def]
   have hx : |-((x.1.2 : ℤ) : ℝ) * ω.2| = |ω.2| := by
-    rw [abs_mul, abs_neg, Int.abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, abs_neg, abs_unit_intCast, one_mul]
   have h2 : 0 < 2 * Real.sqrt δ := by have := Real.sqrt_pos.2 hδ; positivity
   refine abs_div_le_div_of_le_abs h2 ?_ hx.le
   rw [abs_of_nonneg (by positivity)]
@@ -113,7 +113,7 @@ theorem abs_smartPathFieldEnergyDerivA_le {N M : ℕ} {V' : Fin M → (Fin M →
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
   have hD0 : 0 ≤ D := (abs_nonneg _).trans (hD k 0)
   have hterm : |ω.1.2 k * ((x.1.2 : ℤ) : ℝ) / Real.sqrt t| ≤ |ω.1.2 k| / Real.sqrt δ := by
-    simpa only [abs_mul, Int.abs_units_cast_eq_one, mul_one] using
+    simpa only [abs_mul, abs_unit_intCast, mul_one] using
       abs_div_sqrt_le_abs_div_sqrt (ω.1.2 k * ((x.1.2 : ℤ) : ℝ)) t δ hδ hδt
   rw [abs_mul, abs_mul, abs_of_nonneg (by positivity : 0 ≤ 1 / (2 * Real.sqrt (N + 1 : ℕ))),
     ← mul_assoc]

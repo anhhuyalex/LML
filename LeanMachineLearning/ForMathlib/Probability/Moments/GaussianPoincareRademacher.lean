@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.Probability.Moments.EfronSteinBernoulliSum
 public import Mathlib.Probability.CentralLimitTheorem
 public import Mathlib.Probability.Independence.InfinitePi
@@ -144,8 +145,8 @@ theorem variance_signCoord (k : ℕ) :
   rw [this]
   norm_num
 
-theorem abs_signCoord (k : ℕ) (ω : ℕ → ℤˣ) : |signCoord k ω| = 1 := by
-  rcases Int.units_eq_one_or (ω k) with h | h <;> simp [signCoord, h]
+theorem abs_signCoord (k : ℕ) (ω : ℕ → ℤˣ) : |signCoord k ω| = 1 :=
+  abs_unit_intCast _
 
 /-- **The central limit theorem for Rademacher sums:** `n^{-1/2} ∑_{k<n} ω_k → N(0, 1)` in
 distribution. -/

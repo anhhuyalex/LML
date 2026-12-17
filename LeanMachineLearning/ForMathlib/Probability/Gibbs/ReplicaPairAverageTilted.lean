@@ -60,10 +60,8 @@ theorem integral_replicaPairAverage_tilted_eq_combination {E : Ω → α → ℝ
         ((measurable_pi_apply j).comp measurable_snd))
     exact h1.mul (hU.comp h2)
   have hbd (i j : Option (Option R)) (ω : Ω) (τ : Option (Option R) → α) :
-      |F (fun r => τ (some (some r))) * U ω (τ i) (τ j)| ≤ C * K := by
-    rw [abs_mul]
-    exact mul_le_mul (hFb _) (hK _ _ _) (abs_nonneg _)
-      ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
+      |F (fun r => τ (some (some r))) * U ω (τ i) (τ j)| ≤ C * K :=
+    abs_mul_le_mul_of_abs_le (hFb _) (hK _ _ _)
   exact integral_replicaPairAverage_eq_combination P (fun ω => μ.tilted (E ω)) F U
     (fun i j ω => Integrable.of_bound
       ((hmeas i j).comp (measurable_const.prodMk measurable_id)).aestronglyMeasurable (C * K)

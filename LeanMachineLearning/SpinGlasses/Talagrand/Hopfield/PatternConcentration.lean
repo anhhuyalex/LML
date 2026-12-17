@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
 public import LeanMachineLearning.ForMathlib.Probability.UniformOn
@@ -47,8 +48,8 @@ theorem norm_sq_sign_row {κ : Type*} [Fintype κ] (u : κ → ℤˣ) :
     ‖(WithLp.toLp 2 fun k => ((u k : ℤ) : ℝ) : EuclideanSpace ℝ κ)‖ ^ 2 = Fintype.card κ := by
   rw [EuclideanSpace.norm_sq_eq]
   simp only [Real.norm_eq_abs, sq_abs]
-  have h1 : ∀ k, ((u k : ℤ) : ℝ) ^ 2 = 1 := fun k => by
-    rcases Int.units_eq_one_or (u k) with h | h <;> simp [h]
+  have h1 : ∀ k, ((u k : ℤ) : ℝ) ^ 2 = 1 := fun k =>
+    Int.units_cast_sq _
   simp [h1]
 
 /-- **Rows of constant squared norm `dim E`** satisfy the two row-norm conditions of the partition
@@ -89,12 +90,12 @@ private theorem sign_row_hypotheses [IsProbabilityMeasure P] {η : ι × κ → 
       (∀ ω, ((η p ω : ℤ) : ℝ) ∈ Set.Icc (-1 : ℝ) 1) ∧
       ∫ ω, ((η p ω : ℤ) : ℝ) ∂P = 0 ∧ ∫ ω, ((η p ω : ℤ) : ℝ) ^ 2 ∂P = 1 := by
   refine ⟨(measurable_of_countable fun u : ℤˣ => ((u : ℤ) : ℝ)).comp (hm p), fun ω => ?_, ?_, ?_⟩
-  · rcases Int.units_eq_one_or (η p ω) with h | h <;> simp [h]
+  · exact abs_le.1 (Int.abs_units_cast_le_one _)
   · rw [show (fun ω => ((η p ω : ℤ) : ℝ)) = (fun u : ℤˣ => ((u : ℤ) : ℝ)) ∘ η p from rfl,
       (hlaw p).integral_comp (measurable_of_countable _).aestronglyMeasurable]
     exact integral_cast_units_uniform
-  · have : ∀ ω, ((η p ω : ℤ) : ℝ) ^ 2 = 1 := fun ω => by
-      rcases Int.units_eq_one_or (η p ω) with h | h <;> simp [h]
+  · have : ∀ ω, ((η p ω : ℤ) : ℝ) ^ 2 = 1 := fun ω =>
+      Int.units_cast_sq _
     simp [this]
 
 /-- Every projection of a sign row onto the unit ball is sub-Gaussian with parameter one and the
@@ -184,8 +185,8 @@ private theorem rankOne_units_smul {E : Type*} [NormedAddCommGroup E] [InnerProd
     (u : ℤˣ) (r : E) :
     (innerSL ℝ (((u : ℤ) : ℝ) • r)).smulRight (((u : ℤ) : ℝ) • r) =
       (innerSL ℝ r).smulRight r := by
-  have hu : ((u : ℤ) : ℝ) * ((u : ℤ) : ℝ) = 1 := by
-    rcases Int.units_eq_one_or u with h | h <;> simp [h]
+  have hu : ((u : ℤ) : ℝ) * ((u : ℤ) : ℝ) = 1 :=
+    Int.cast_units_mul_self _
   ext x
   simp only [ContinuousLinearMap.smulRight_apply, innerSL_apply_apply, inner_smul_left,
     smul_smul]
@@ -209,8 +210,8 @@ theorem inner_sq_sign_row_flip [Fintype κ] (k₀ : κ) (a : ι × κ → ℤˣ)
     (w : EuclideanSpace ℝ κ) :
     ⟪(WithLp.toLp 2 fun k => (((a (i, k₀) * a (i, k) : ℤˣ) : ℤ) : ℝ) : EuclideanSpace ℝ κ), w⟫ ^ 2 =
       ⟪(WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ), w⟫ ^ 2 := by
-  have hu : ((a (i, k₀) : ℤ) : ℝ) * ((a (i, k₀) : ℤ) : ℝ) = 1 := by
-    rcases Int.units_eq_one_or (a (i, k₀)) with h | h <;> simp [h]
+  have hu : ((a (i, k₀) : ℤ) : ℝ) * ((a (i, k₀) : ℤ) : ℝ) = 1 :=
+    Int.cast_units_mul_self _
   rw [sign_row_flip_eq_smul, inner_smul_left, conj_trivial, mul_pow]
   linear_combination (⟪(WithLp.toLp 2 fun k => ((a (i, k) : ℤ) : ℝ) : EuclideanSpace ℝ κ), w⟫ ^ 2) *
     (hu)

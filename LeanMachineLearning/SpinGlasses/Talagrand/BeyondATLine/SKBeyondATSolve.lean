@@ -52,10 +52,10 @@ theorem at_error_bound_of_abs {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E δ B G :
     have e6 : 6 * E / δ = (4 * E / δ + 8 * E / δ) / 2 := by ring
     rw [e6, abs_le]; constructor <;> linarith
   have hnumW : |b₀ * a + g * b' + R₂| ≤ B * (4 * E / δ) + G * (6 * E / δ) + E := by
-    have t1 : |b₀ * a| ≤ B * (4 * E / δ) := by
-      rw [abs_mul]; exact mul_le_mul hb₀ hα' (abs_nonneg _) hB
-    have t2 : |g * b'| ≤ G * (6 * E / δ) := by
-      rw [abs_mul]; exact mul_le_mul hg hB' (abs_nonneg _) hG
+    have t1 : |b₀ * a| ≤ B * (4 * E / δ) :=
+      abs_mul_le_mul_of_abs_le hb₀ hα'
+    have t2 : |g * b'| ≤ G * (6 * E / δ) :=
+      abs_mul_le_mul_of_abs_le hg hB'
     have a1 := abs_le.1 t1; have a2 := abs_le.1 t2; have c3 := abs_le.1 hR₂
     rw [abs_le]; constructor <;> linarith
   refine ⟨hα', hB', ?_⟩

@@ -528,7 +528,7 @@ private lemma interp_external_field_ibp_pow_coord
       (by simp)
   have hXm (j : Fin (N + 1)) : Measurable (X_i j) := by dsimp only [X_i]; fun_prop
   have hXb (j : Fin (N + 1)) (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) : |X_i j x| ≤ c := by
-    dsimp only [X_i, c]; rw [abs_mul, abs_of_nonneg (by positivity), Int.abs_units_cast_eq_one,
+    dsimp only [X_i, c]; rw [abs_mul, abs_of_nonneg (by positivity), abs_unit_intCast,
       mul_one]
   have hE_eq (z' : Fin (N + 1) → ℝ) (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
       E_s z' x = D_gz x + ∑ j : Fin (N + 1), z' j * X_i j x := by
@@ -557,7 +557,7 @@ private lemma interp_external_field_ibp_pow_coord
   have hstein := integral_mul_gibbs_ratio_mul_comp_log_eq_sum (μ := μ_s) (P := P_z')
     R_gz (fun _ _ => rfl) Z_part (fun _ => rfl) hZ_gauss hZ_mean i hDm hXm
     (Y := fun x => ((x.1 i : ℤ) : ℝ)) (by fun_prop)
-    hDb hXb (fun _ => (Int.abs_units_cast_eq_one _).le)
+    hDb hXb (fun _ => (abs_unit_intCast _).le)
     hGd (cG := 1) (cG' := 1)
     (fun t => by simpa only [one_mul] using hGb t)
     (fun t => by simpa only [one_mul] using hGdb t)
@@ -666,7 +666,7 @@ private theorem integral_interpolating_external_field_ibp_pow
     calc |ω.2 i| * (|∫ x, ((x.1 i : ℤ) : ℝ) ∂(μ_s.tilted (E_s ω))| * |A ω - a| ^ m)
         ≤ |ω.2 i| * (1 * |A ω - a| ^ m) := mul_le_mul_of_nonneg_left
           (mul_le_mul_of_nonneg_right
-            (abs_integral_le_of_forall_abs_le _ fun _ => (Int.abs_units_cast_eq_one _).le)
+            (abs_integral_le_of_forall_abs_le _ fun _ => (abs_unit_intCast _).le)
             (by positivity)) (abs_nonneg _)
       _ = |ω.2 i| * |A ω - a| ^ m := by ring
   let Q_i (i : Fin (N + 1))
@@ -696,7 +696,7 @@ private theorem integral_interpolating_external_field_ibp_pow
       |Q_i i ω| ≤ 1 := by
     have := hprob_ω ω
     exact abs_integral_le_of_forall_abs_le _ fun _ => by
-      rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
+      rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
   let R_i (i : Fin (N + 1))
       (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
     (1 - Q_i i ω) * (A ω - a) ^ m +
@@ -742,7 +742,7 @@ private theorem integral_interpolating_external_field_ibp_pow
           Integrable (fun x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
             ((x.1 i : ℤ) : ℝ) * ω.2 i * Real.sqrt r) (μ_s.tilted (E_s ω)) :=
         Integrable.of_bound (by fun_prop) (|ω.2 i| * Real.sqrt r) (ae_of_all _ fun x => by
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+          rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_unit_intCast, one_mul,
             abs_of_nonneg (Real.sqrt_nonneg _)])
       rw [integral_finsetSum _ fun i _ => h_in i]
       have h_term (i : Fin (N + 1)) :
@@ -796,7 +796,7 @@ private theorem integral_interpolating_external_field_ibp_pow
           (measurable_units_cast.comp ((measurable_pi_apply i).comp
             (measurable_fst.comp (measurable_pi_apply 1))))
         exact Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun _ => by
-          rw [Real.norm_eq_abs, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+          rw [Real.norm_eq_abs, abs_mul, abs_unit_intCast, abs_unit_intCast,
             mul_one])
       rw [integral_const_mul, integral_finsetSum Finset.univ fun i _ => hin_i i]
     rw [hR_sum]
@@ -838,7 +838,7 @@ private lemma abs_interp_field_deriv_mul_le {n : ℕ} (g : Fin n → ℝ) (σ : 
         D * ((1 / (2 * Real.sqrt (1 - s))) * Real.sqrt (1 - q)) * |ξ| := by
   have hspin : |∑ i, g i * ((σ i : ℤ) : ℝ)| ≤ ∑ i, |g i| :=
     (Finset.abs_sum_le_sum_abs _ _).trans_eq (Finset.sum_congr rfl fun i _ => by
-      rw [abs_mul, Int.abs_units_cast_eq_one, mul_one])
+      rw [abs_mul, abs_unit_intCast, mul_one])
   have hfield : |Real.sqrt q * z + Real.sqrt (1 - q) * ξ| ≤
       Real.sqrt q * |z| + Real.sqrt (1 - q) * |ξ| :=
     (abs_add_le _ _).trans_eq (by
@@ -1870,7 +1870,7 @@ private theorem integral_interpolating_fixed_center_deriv_split
           abs_of_nonneg (by positivity)]
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         exact (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-          rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+          rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
             abs_of_nonneg (Real.sqrt_nonneg _)]))
   have hS'_in_P (k : Fin M) :
       Integrable (fun ω =>
@@ -1909,7 +1909,7 @@ private theorem integral_interpolating_fixed_center_deriv_split
         rw [abs_mul (1 / (2 * Real.sqrt (1 - s))), abs_of_nonneg (by positivity)]
         exact mul_le_mul_of_nonneg_left
           ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-            rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+            rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
               abs_of_nonneg (Real.sqrt_nonneg _)]))
           (by positivity)
     exact MemLp.integrable_mul_pow hext_L2 m (hA_mem (2 * m))
@@ -2007,7 +2007,7 @@ private lemma regroup_fixed_center_ibp_terms
     have hs_b : |∑ i : Fin (N + 1), (((σ 0).1 i : ℤ) : ℝ) * (((σ 1).1 i : ℤ) : ℝ)| ≤
         (N : ℝ) + 1 :=
       ((Finset.abs_sum_le_card_mul_of_abs_le _ (C := 1) fun i => by
-        rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]).trans_eq
+        rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]).trans_eq
           (by simp))
     exact (inv_mul_le_iff₀ (by positivity)).2 (by linarith)
   let Q_j (j : Fin M) (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) : ℝ :=
@@ -2563,11 +2563,9 @@ private theorem abs_integral_interpolating_overlap_product_mul_pow_le (D : ℝ) 
           ((((N : ℝ) + 1)⁻¹ * ∑ j : Fin M,
             deriv u (S_fn ω (σ 0) j) * deriv u (S_fn ω (σ 1) j)) - r)
         ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))| ≤ MA * MB :=
-    abs_integral_le_of_forall_abs_le _ fun σ => by
-      rw [abs_mul]
-      exact mul_le_mul (abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1)
+    abs_integral_le_of_forall_abs_le _ fun σ =>
+      abs_mul_le_mul_of_abs_le (abs_spin_overlap_sub_le_two hq_mem (σ 0).1 (σ 1).1)
         (abs_empVar_obs_le (N := N) hu.abs_deriv_le r (S_fn ω (σ 0)) (S_fn ω (σ 1)))
-        (abs_nonneg _) zero_le_two
   have hstep2 := abs_integral_mul_pow_le_rpow_inv_mul_rpow_div hQ_m.aestronglyMeasurable
     hVm.aestronglyMeasurable hm
     (Integrable.of_bound (hQ_m.aestronglyMeasurable.norm.pow k) ((MA * MB) ^ k)

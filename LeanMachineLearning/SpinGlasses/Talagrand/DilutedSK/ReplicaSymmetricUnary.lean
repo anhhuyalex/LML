@@ -66,10 +66,7 @@ theorem integral_tilted_dilutedEnergy_unary (θ : T → (Fin 1 → ℤˣ) → �
     (measurable_pi_apply i).aemeasurable (measurable_of_finite _).aestronglyMeasurable,
     (measurePreserving_eval _ i).map_eq, integral_tilted_eq_div,
     integral_units_uniformOn_eq, integral_units_uniformOn_eq]
-  have hsum : ∀ f : ℤˣ → ℝ, ∑ ε, f ε = f 1 + f (-1) := fun f => by
-    have huniv : (univ : Finset ℤˣ) = {1, -1} := by ext u; simp [Int.units_eq_one_or]
-    rw [huniv, Finset.sum_pair (by decide)]
-  simp only [smul_eq_mul, hsum, Finset.sum_range]
+  simp only [smul_eq_mul, sum_units_int, Finset.sum_range]
   rw [mul_div_mul_left _ _ (inv_ne_zero two_ne_zero)]
 
 /-- **The one-site field is measurable in the clause.** -/

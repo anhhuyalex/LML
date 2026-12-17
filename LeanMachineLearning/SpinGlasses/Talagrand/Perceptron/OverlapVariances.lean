@@ -248,8 +248,7 @@ theorem perceptron_expected_gibbs_overlap_sub_sq_le (D : ℝ) :
         ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, (Φ σ - q)
           ∂(Measure.pi fun _ : Fin 2 =>
             (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted (E g)) := by
-    simp only [integral_sub Integrable.of_finite (integrable_const q), integral_const,
-      probReal_univ, one_smul]
+    simp only [integral_sub_const_of_isProbabilityMeasure _ _ _ Integrable.of_finite]
   have hE_ae (a : Fin (N + 1) → ℤˣ) :
       AEMeasurable (fun g => E g a)
         (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by

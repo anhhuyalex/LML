@@ -80,7 +80,7 @@ theorem sk_free_energy_clt (β h q : ℝ)
       (by simpa only [sub_zero, abs_pow] using (hLi j).abs) c0
   have h1 : Integrable L (gaussianReal 0 1) := by simpa using hLi 1
   have h0 : ∫ x, (L x - c0) ∂(gaussianReal 0 1) = 0 := by
-    rw [integral_sub h1 (integrable_const c0), integral_const, probReal_univ, one_smul, ← hc0,
+    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ h1, ← hc0,
       sub_self]
   have hσ : ∫ x, (L x - c0) ^ 2 ∂(gaussianReal 0 1) = V0 := by
     have hL2 : MemLp L 2 (gaussianReal 0 1) :=

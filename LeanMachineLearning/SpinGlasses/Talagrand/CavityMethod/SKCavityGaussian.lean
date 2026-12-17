@@ -339,8 +339,8 @@ lemma sum_sq_units_add_or_sub_le (N : ℕ) (σ τ : Fin N → ℤˣ) (sign : ℝ
     (hsign : sign = 1 ∨ sign = -1) :
     ∑ i : Fin N, ((σ i : ℝ) + sign * (τ i : ℝ)) ^ 2 ≤ 4 * (N : ℝ) := by
   have h_each (i : Fin N) : ((σ i : ℝ) + sign * (τ i : ℝ)) ^ 2 ≤ 4 := by
-    have hs : |(σ i : ℝ)| = 1 := by simp [Int.abs_units_cast_eq_one]
-    have ht : |(τ i : ℝ)| = 1 := by simp [Int.abs_units_cast_eq_one]
+    have hs : |(σ i : ℝ)| = 1 := by simp [abs_unit_intCast]
+    have ht : |(τ i : ℝ)| = 1 := by simp [abs_unit_intCast]
     have h_abs : |(σ i : ℝ) + sign * (τ i : ℝ)| ≤ 2 := by
       rcases hsign with rfl | rfl
       · calc |(σ i : ℝ) + 1 * (τ i : ℝ)| = |(σ i : ℝ) + (τ i : ℝ)| := by ring_nf

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 
 /-!
@@ -107,8 +108,7 @@ theorem integral_pi_count_tilted_units_le [Finite α] [Nonempty α] [Fintype R] 
   gcongr with r
   calc ((ε r : ℤ) : ℝ) * Y (ρ r) ≤ |((ε r : ℤ) : ℝ) * Y (ρ r)| := le_abs_self _
     _ = |Y (ρ r)| := by
-      rw [abs_mul]
-      rcases Int.units_eq_one_or (ε r) with h | h <;> simp [h]
+      rw [abs_mul, abs_unit_intCast, one_mul]
 
 /-- **Lower transfer from the cavity measure to a spin tilt.** For `f ≥ 0` depending on the
 configurations only, the cavity average of `f` is at most `⟨cosh Y⟩_A ^ |R|` times its average

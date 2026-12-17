@@ -772,10 +772,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
           rBar * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
             f (fun l => σ (some l)) * (σ (some i)) (Fin.last N) ^ 2
             ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full))| ≤
-        (n : ℝ) * (E₁) := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      calc _ ≤ ∑ _i : R_rep, E₁ := Finset.sum_le_sum fun i _ => hterm1 (some i)
-        _ = (n : ℝ) * (E₁) := by simp [n]
+        (n : ℝ) * (E₁) :=
+      Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hterm1 (some i)
     have hnone_bd : |(n : ℝ) * (α * (∫ d, ∫ σ : Option R_rep → ℝ^(N + 1),
             f (fun l => σ (some l)) * V_k (Fin.last M) d (σ none)
             ∂(Measure.pi fun _ : Option R_rep => G_full t d) ∂P_full) -
@@ -1055,9 +1053,8 @@ theorem exists_hasDerivAt_shcherbinaTirozziCavity_abs_le_of_constraint_estimates
     have h2 : |(n : ℝ) * ∑ l : R_rep, Δ (some (some l)) (some none)| ≤
         (n : ℝ) ^ 2 * (E₂) := by
       rw [abs_mul, Nat.abs_cast]
-      refine (mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans
-        (Finset.sum_le_sum fun l _ => hterm2 (by simp))) (Nat.cast_nonneg _)).trans ?_
-      simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      refine (mul_le_mul_of_nonneg_left (Finset.abs_sum_le_card_mul_of_abs_le _
+        fun l => hterm2 (by simp)) (Nat.cast_nonneg _)).trans_eq ?_
       rw [← mul_assoc, ← sq]
     have h3 : |(n : ℝ) * ((n : ℝ) + 1) / 2 * Δ (some none) none| ≤
         ((n : ℝ) + 1) ^ 2 * (E₂) := by

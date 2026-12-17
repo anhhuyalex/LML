@@ -587,9 +587,8 @@ theorem hasFDerivAt_sum_comp_apply {M : ℕ} {u : ℝ → ℝ} (hu : Differentia
 
 /-- `|∑_k u(S_k)| ≤ M B` for `|u| ≤ B`. -/
 theorem abs_sum_comp_apply_le {M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : ∀ z, |u z| ≤ B)
-    (S : Fin M → ℝ) : |∑ k, u (S k)| ≤ M * B :=
-  (Finset.abs_sum_le_sum_abs _ _).trans
-    ((Finset.sum_le_sum fun k _ => hB (S k)).trans_eq (by simp))
+    (S : Fin M → ℝ) : |∑ k, u (S k)| ≤ M * B := by
+  simpa using Finset.abs_sum_le_card_mul_of_abs_le _ fun k => hB (S k)
 
 theorem SmartPathPotential.measurable_sum_comp_apply {M : ℕ} {u : ℝ → ℝ} {B D : ℝ}
     (hu : SmartPathPotential u B D) : Measurable fun S : Fin M → ℝ => ∑ k, u (S k) :=
@@ -731,7 +730,7 @@ theorem measurable_lastSpinKernel :
   fun_prop
 
 theorem abs_lastSpinKernel_le (x y : SmartPathState N M) : |lastSpinKernel x y| ≤ 1 := by
-  rw [lastSpinKernel_eq, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
+  rw [lastSpinKernel_eq, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
 
 end API
 

@@ -672,10 +672,9 @@ private lemma exists_hasDerivAt_interp_rotation_abs_le_of_pair_bound
       dsimp only [L]
       linarith [abs_nonneg M₀, abs_nonneg M₁, abs_nonneg D, hpos_MD]))
   have hψdb (r : R) (x : ℝ) : |ψ_d r x| ≤ L := by
-    have hh : |ψ r x * deriv u x| ≤ |M₀| * |D| := by
-      rw [abs_mul]
-      exact mul_le_mul ((hM₀ _ _).trans (le_abs_self _))
-        ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _)
+    have hh : |ψ r x * deriv u x| ≤ |M₀| * |D| :=
+      abs_mul_le_mul_of_abs_le ((hM₀ _ _).trans (le_abs_self _))
+        ((hu.abs_deriv_le _).trans (le_abs_self _))
     exact (abs_add_le _ _).trans ((add_le_add ((hM₁ _ _).trans (le_abs_self _)) hh).trans
       (by dsimp only [L]; linarith [abs_nonneg M₀, abs_nonneg M₁, abs_nonneg D]))
   have hfield {ι : Type uR} (i : ι) :

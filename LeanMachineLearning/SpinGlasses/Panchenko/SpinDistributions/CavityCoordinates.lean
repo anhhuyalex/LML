@@ -97,8 +97,8 @@ theorem abs_integral_poisson_regularizing_sub_le (hH : HasGaussianLaw H P₀)
   have : Nonempty β := ⟨e (Classical.arbitrary α)⟩
   set K := (Fintype.card R : ℝ) * (2 * Fintype.card R + 1) * M with hK
   have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM fun _ => e (Classical.arbitrary α))
-  rw [show K * (δ + c * (δA + δB)) = K * δ + c * (K * δA + K * δB) by ring]
-  refine abs_integral_prod_poissonMeasure_sub_le_of_affine_bound (C := M)
+  rw [show K * (δ + c * (δA + δB)) = K * δ + c * (K * δA) + c * (K * δB) by ring]
+  refine norm_integral_prod_poissonMeasure_sub_le_of_affine_bound (C := M)
     (f := fun i j => ∫ ω, ∫ σ : R → α, Φ (fun r => e (σ r)) ∂(Measure.pi fun _ =>
       Measure.count.tilted fun a => H (Prod.fst ω) a + regularizing(i, j, Prod.snd ω; a))
         ∂(P₀.prod copies(A, B)))
@@ -106,12 +106,12 @@ theorem abs_integral_poisson_regularizing_sub_le (hH : HasGaussianLaw H P₀)
       Measure.count.tilted fun b => H₁ (Prod.fst ω) b + regularizing(i, j, Prod.snd ω; b))
         ∂(P₁.prod copies(A₁, B₁)))
     (fun i j => abs_integral_integral_le_of_forall_le _ _ _ fun σ => hM _)
-    (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hM) (fun i j => ?_) c
+    (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hM) (fun i j => ?_) c c
   · refine (abs_integral_pi_regularizing_sub_le (δ := δ + i * δA + j * δB) hH hH₁ hH0 hH₁0 hA hB
       hA₁ hB₁ (i := i) (j := j) (i₁ := i) (j₁ := j) (e.prodCongr (Equiv.refl _))
       (Φ := fun σ => Φ fun r => e (σ r)) (Φ₁ := Φ) (fun x x' => ?_) (fun τ => rfl)
       fun σ => hM _).trans_eq (by rw [← hK]; ring)
-    have hs := Int.abs_sum_units_mul_units_le x.2 x'.2
+    have hs := Int.abs_sum_units_mul_units_le (R := ℝ) x.2 x'.2
     rw [Fintype.card_fin] at hs
     simp only [Equiv.prodCongr_apply, Equiv.coe_refl, Prod.map_fst, Prod.map_snd, id]
     calc _ = |(∫ ω, H ω x.1 * H ω x'.1 ∂P₀ - ∫ ω, H₁ ω (e x.1) * H₁ ω (e x'.1) ∂P₁) +
@@ -119,8 +119,7 @@ theorem abs_integral_poisson_regularizing_sub_le (hH : HasGaussianLaw H P₀)
             j * (B x.1 x'.1 - B₁ (e x.1) (e x'.1))| := congrArg abs (by ring)
       _ ≤ _ := (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans
         (add_le_add (hδ _ _) ?_)) ?_)
-    · rw [abs_mul]
-      exact mul_le_mul hs (hδA _ _) (abs_nonneg _) (Nat.cast_nonneg _)
+    · exact abs_mul_le_mul_of_abs_le hs (hδA _ _)
     · rw [abs_mul, Nat.abs_cast]
       exact mul_le_mul_of_nonneg_left (hδB _ _) (Nat.cast_nonneg _)
 
@@ -192,9 +191,9 @@ theorem abs_integral_poisson_cavity_fst_sub_le (hH : HasGaussianLaw H P₀)
   let V := fun i j => ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ => Measure.count.tilted fun a =>
     H (Prod.fst ω) a + regularizing(i, j, Prod.snd ω; a)) ∂(P₀.prod copies(A, B))
   have h := norm_integral_prod_poissonMeasure_add_sub_le (g := V)
-    (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hM) hc n 0
+    (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hM) hc hc n 0
   change |∫ p : ℕ × ℕ, V (n + p.1) p.2 ∂((poissonMeasure c).prod (poissonMeasure c)) - _| ≤ _
-  simpa only [Nat.add_comm n, add_zero, Nat.cast_zero, Real.norm_eq_abs] using h
+  simpa only [Nat.add_comm n, add_zero, Nat.cast_zero, zero_mul, Real.norm_eq_abs] using h
 
 /-- **The terms `y k` absorb a change of the covariance of the energy.** If the covariances of the
 energies `H₁` and `H` differ by `n B` up to `δ`, then their averages with the regularizing
@@ -212,8 +211,8 @@ theorem abs_integral_poisson_sub_le_of_covariance_sub_mul {H₁ : Ω₁ → α �
   let V := fun i j => ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ => Measure.count.tilted fun a =>
     H (Prod.fst ω) a + regularizing(i, j, Prod.snd ω; a)) ∂(P₀.prod copies(A, B))
   have hV : ∀ i j, |V i j| ≤ M := fun i j => abs_integral_integral_le_of_forall_le _ _ _ hM
-  have h1 := norm_integral_prod_poissonMeasure_add_sub_le (g := V) hV hc 0 n
-  have h2 := abs_integral_prod_poissonMeasure_sub_le_of_affine_bound (C := M) (b₁ := 0) (b₂ := 0)
+  have h1 := norm_integral_prod_poissonMeasure_add_sub_le (g := V) hV hc hc 0 n
+  have h2 := norm_integral_prod_poissonMeasure_sub_le_of_affine_bound (C := M) (b₁ := 0) (b₂ := 0)
     (f := fun i j => ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ => Measure.count.tilted fun a =>
       H₁ (Prod.fst ω) a + regularizing(i, j, Prod.snd ω; a)) ∂(P₁.prod copies(A, B)))
     (g := fun i j => V (i + 0) (j + n)) (a := Fintype.card R * (2 * Fintype.card R + 1) * M * δ)
@@ -224,9 +223,9 @@ theorem abs_integral_poisson_sub_le_of_covariance_sub_mul {H₁ : Ω₁ → α �
         (fun x x' => (le_of_eq (congrArg abs ?_)).trans (hδ x.1 x'.1)) (fun τ => rfl) hM
       simp only [Equiv.refl_apply]
       push_cast
-      ring) c
-  rw [add_zero, mul_zero, add_zero] at h2
-  rw [Nat.cast_zero, zero_add, Real.norm_eq_abs] at h1
+      ring) c c
+  rw [mul_zero, add_zero, add_zero] at h2
+  rw [Nat.cast_zero, zero_mul, zero_add] at h1
   exact (abs_sub_le _ _ _).trans (add_le_add h2 h1)
 
 /-- **The cavity coordinates for two energies.** If the covariances of the energies `H₁` and `H`

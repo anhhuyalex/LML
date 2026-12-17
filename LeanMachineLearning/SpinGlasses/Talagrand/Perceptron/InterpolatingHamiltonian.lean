@@ -90,7 +90,7 @@ lemma integral_sum_exp_interpolating_eq
     dsimp only [E_s]
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   have hi : Integrable (fun x => Real.exp (E_s x)) μ_s :=
     integrable_exp_of_ae_le hEm.aemeasurable (ae_of_all _ hEb)
   dsimp only [μ_s]
@@ -587,7 +587,7 @@ lemma interpEnergy_le {L M : ℕ} {u : ℝ → ℝ} {B : ℝ} (hB : ∀ x, u x �
     M * B + ∑ i : Fin L, |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
   refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
     (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-  rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+  rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
 
 /-- The Gibbs measure of the `s`-interpolating energy is a probability measure when `u` is
 measurable and bounded above. -/

@@ -652,9 +652,7 @@ private theorem integral_cavity_coupling_ibp [LinearOrder R] (hκ : 0 < κ) (hrr
   have hVb : ∀ (p : Dis) (x : ℝ^(N + 1)), |V p x| ≤ (D₂ + D ^ 2) * (1 + ‖x‖) ^ 2 := fun p x => by
     rw [show V p x = _ from rfl, abs_mul]
     have h1 : |deriv (deriv u) field⟨t, p.2.1, k, x⟩ + deriv u field⟨t, p.2.1, k, x⟩ ^ 2| ≤
-        D₂ + D ^ 2 :=
-      (abs_add_le _ _).trans (add_le_add (hD₂ _)
-        (by rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hD _) 2))
+        D₂ + D ^ 2 := abs_deriv_deriv_add_sq_deriv_le hD hD₂ _
     exact (mul_le_mul h1 (abs_last_spin_le x).2 (abs_nonneg _) (by positivity)).trans_eq (by ring)
   obtain ⟨A1, hA10, hA1⟩ := exists_integral_one_add_norm_pow_cavity_le (N := N) (M := M) (κ := κ)
       (h := h) (r := r)
@@ -801,9 +799,8 @@ private theorem integral_cavity_coupling_ibp [LinearOrder R] (hκ : 0 < κ) (hrr
       (fun q _ x => cavity_exponent_le (κ := κ) (h := h) hrr hu0 ht0 ht1 (y, (g_z q, g₀)) x)
       (fun q _ x => (hUb (y, (g_z q, g₀)) x).trans
         (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity)))
-      (fun q _ x => by
-        rw [abs_mul]
-        exact (mul_le_mul (hD₂ _) (abs_last_spin_le x).2 (abs_nonneg _) hD₂0).trans
+      (fun q _ x =>
+        (abs_mul_le_mul_of_abs_le (hD₂ _) (abs_last_spin_le x).2).trans
           (by rw [one_mul]; exact mul_le_mul_of_nonneg_right (le_max_right _ _) (by positivity)))
       (fun x q _ => hed x q) (fun x q _ => hhd x q) hf hfb
     simpa only [hgz0] using hmain
@@ -1067,8 +1064,7 @@ theorem hasDerivAt_integral_integral_pi_shcherbinaTirozziCavity [LinearOrder R] 
         (measurable_prodMk_left (x := p)))).mul hεm
     have hUb : ∀ k x, |U k p x| ≤ D * (1 + ‖x‖) ^ 2 := fun k x => by
       change |deriv u _ * x (Fin.last N)| ≤ _
-      rw [abs_mul]
-      exact (mul_le_mul (hD _) (abs_last_spin_le x).1 (abs_nonneg _) hD0).trans_eq (by ring)
+      exact (abs_mul_le_mul_of_abs_le (hD _) (abs_last_spin_le x).1).trans_eq (by ring)
     set a_k : Fin M → ℝ := fun k =>
       (Real.sqrt (N + 1))⁻¹ * p.2.1 k (Fin.last N) / (2 * Real.sqrt t)
     set b_y : ℝ := -(p.1 / (2 * Real.sqrt (1 - t)))

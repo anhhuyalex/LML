@@ -175,8 +175,8 @@ theorem integral_fieldDeriv_add_replicaDiff_eq [DecidableEq R] (ν : Measure α)
         β (τ (some none)))) ⊤ ρ :=
     (memLp_finsetSum _ fun r _ => mm ((mF' r).add (mm mF (mv₁ _))) (mβ _)).sub
       ((mm (mm mF (mv₁ _)) (mβ _)).const_mul _)
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have htr {H : (Option R → α) → ℝ} (hH : Measurable H) :
       ∫ σ, H σ ∂(Measure.pi fun _ : Option R => ν) = ∫ τ, H (fun p => τ (some p)) ∂ρ :=
     (integral_pi_comp_injective ν (Option.some_injective _) H hH.aestronglyMeasurable).symm
@@ -274,11 +274,9 @@ theorem IsStdGaussianCoord.integral_mul_integral_pi_tilted {Ω α R : Type*} [Me
     Finset.measurable_sum _ fun i _ => hE'.comp (measurable_fst.prodMk
       ((measurable_pi_apply i).comp measurable_snd))
   have hSb (ω : Ω) (σ : R → α) : |∑ i, E' ω (σ i)| ≤ Fintype.card R * D :=
-    (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun i _ => hE'b ω (σ i)).trans
-      (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
-  have hGS (ω : Ω) (σ : R → α) : |G ω σ * ∑ i, E' ω (σ i)| ≤ C * (Fintype.card R * D) := by
-    rw [abs_mul]
-    exact mul_le_mul (hGb ω σ) (hSb ω σ) (abs_nonneg _) ((abs_nonneg _).trans (hGb ω σ))
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hE'b ω (σ i)
+  have hGS (ω : Ω) (σ : R → α) : |G ω σ * ∑ i, E' ω (σ i)| ≤ C * (Fintype.card R * D) :=
+    abs_mul_le_mul_of_abs_le (hGb ω σ) (hSb ω σ)
   have hI := integrable_integral_pi_tilted (P := P) (μ := μ) hE hG hGb
   have hI' := integrable_integral_pi_tilted (P := P) (μ := μ) hE hG' hG'b
   have hIS := integrable_integral_pi_tilted (P := P) (μ := μ) hE hS hSb
@@ -332,11 +330,10 @@ theorem IsStdGaussianCoord.base_field_eq_fieldSameTerm [DecidableEq R] {μ : Mea
   have : IsProbabilityMeasure ν := isProbabilityMeasure_tilted_of_ae_le hE.aemeasurable
     (ae_of_all _ hEb)
   have hE'm : Measurable fun a => b a * v₁ a := hb.mul hv₁
-  have hE'b (a : α) : |b a * v₁ a| ≤ Bb * D₁ := by
-    rw [abs_mul]
-    exact mul_le_mul (hbb a) (hv₁b a) (abs_nonneg _) ((abs_nonneg _).trans (hbb a))
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hE'b (a : α) : |b a * v₁ a| ≤ Bb * D₁ :=
+    abs_mul_le_mul_of_abs_le (hbb a) (hv₁b a)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   -- the observed replicas
   have h1 (r : R) : ∫ σ, c (σ r) * (F' r σ * β (σ r)) ∂(Measure.pi fun _ : R => ν) =
       ∫ σ, (b (σ r) * F'' r σ * β (σ r) + F' r σ * β (σ r) * (b (σ r) * v₁ (σ r)))
@@ -542,15 +539,14 @@ theorem IsStdGaussianCoord.integral_mul_integral_fieldDeriv_eq {Ω α R : Type*}
     refine isProbabilityMeasure_tilted_of_ae_le hE.of_uncurry_left.aemeasurable
       (ae_of_all _ fun a => ?_) (C := B)
     simpa only [hupd] using hB (c ω) a
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x + y| ≤ X + Y :=
     (abs_add_le _ _).trans (add_le_add hx hy)
   have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x - y| ≤ X + Y :=
     (abs_sub _ _).trans (add_le_add hx hy)
   have hsum {f : R → ℝ} {K : ℝ} (h : ∀ r, |f r| ≤ K) : |∑ r, f r| ≤ Fintype.card R * K :=
-    (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun r _ => h r).trans
-      (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
+    Finset.abs_sum_le_card_mul_of_abs_le _ h
   have hGb := fun (ω : Ω) (σ : Option R → α) => hsub (hsum fun r =>
     hmul (hadd (hF'b ω r (fun j => σ (some j))) (hmul (hFb ω (fun j => σ (some j)))
       (hv₁b ω (σ (some r))))) (hββ (σ (some r))))
@@ -613,8 +609,8 @@ theorem fieldSameTerm_add (ν : Measure α) [IsProbabilityMeasure ν] {F : (R �
     (hw₂b : ∀ a, |w₂ a| ≤ K₂) :
     fieldSameTerm ν F F' F'' v₁ v₂ (w₁ + w₂) =
       fieldSameTerm ν F F' F'' v₁ v₂ w₁ + fieldSameTerm ν F F' F'' v₁ v₂ w₂ := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have hX (w : α → ℝ) (hw : Measurable w) {K : ℝ} (hwb : ∀ a, |w a| ≤ K) :
       Integrable (fun σ : R → α => ∑ r, (F'' r σ + 2 * F' r σ * v₁ (σ r)) * w (σ r))
         (Measure.pi fun _ : R => ν) :=
@@ -768,8 +764,8 @@ theorem integral_fieldFirstDeriv_eq (ν : Measure α) [IsProbabilityMeasure ν] 
         ∂(Measure.pi fun _ => ν) =
       (∫ σ, ∑ r, F' r σ * h (σ r) ∂(Measure.pi fun _ => ν)) +
         replicaDiff ν F (fun a => v₁ a * h a) := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   rw [replicaDiff_eq_integral ν F hF hFb (fun a => v₁ a * h a) (hv₁.mul hh)
     (fun a => hmul (hv₁b a) (hhb a)),
     ← integral_pi_comp_injective ν (Option.some_injective R)
@@ -802,11 +798,10 @@ theorem integrable_fieldSameTerm {μ : Measure α} [IsFiniteMeasure μ] {E : Ω 
     (hv₂b : ∀ ω a, |v₂ ω a| ≤ D₂) (hwb : ∀ a, |w a| ≤ K) :
     Integrable (fun ω => fieldSameTerm (μ.tilted (E ω)) (F ω) (F' ω) (F'' ω) (v₁ ω) (v₂ ω) w)
       P := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have hsum {f : R → ℝ} {M : ℝ} (h : ∀ r, |f r| ≤ M) : |∑ r, f r| ≤ Fintype.card R * M :=
-    (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun r _ => h r).trans
-      (by rw [sum_const, card_univ, nsmul_eq_mul]))
+    abs_sum_le_card_mul_of_abs_le _ h
   have hY (ω : Ω) (a : α) := hmul ((abs_add_le _ _).trans (add_le_add (hv₂b ω a)
     (hmul (hv₁b ω a) (hv₁b ω a)))) (hwb a)
   simp only [fieldSameTerm, replicaDiff_eq]
@@ -832,8 +827,8 @@ theorem integrable_fieldCrossTerm [DecidableEq R] {μ : Measure α} [IsFiniteMea
     (hF'b : ∀ ω r σ, |F' ω r σ| ≤ C') (hF''b : ∀ ω r r' σ, |F'' ω r r' σ| ≤ C'')
     (hv₁b : ∀ ω a, |v₁ ω a| ≤ D₁) (hUb : ∀ a a', |U a a'| ≤ K) :
     Integrable (fun ω => fieldCrossTerm (μ.tilted (E ω)) (F ω) (F' ω) (F'' ω) (v₁ ω) U) P := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x + y| ≤ X + Y :=
     (abs_add_le _ _).trans (add_le_add hx hy)
   have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x - y| ≤ X + Y :=
@@ -841,8 +836,8 @@ theorem integrable_fieldCrossTerm [DecidableEq R] {μ : Measure α} [IsFiniteMea
   have hsum {s : Finset R} {f : R → ℝ} {M : ℝ} (h : ∀ r, |f r| ≤ M) :
       |∑ r ∈ s, f r| ≤ Fintype.card R * M :=
     (abs_sum_le_sum_abs _ _).trans ((sum_le_sum_of_subset_of_nonneg (subset_univ s)
-      fun _ _ _ => abs_nonneg _).trans ((sum_le_sum fun r _ => h r).trans
-        (by rw [sum_const, card_univ, nsmul_eq_mul])))
+      fun _ _ _ => abs_nonneg _).trans (by
+        simpa using sum_le_card_nsmul univ _ M fun r _ => h r))
   have hG (ω : Ω) (τ : Option (Option R) → α) (r : R) := hadd
     (hF'b ω r (fun j => τ (some (some j))))
     (hmul (hFb ω (fun j => τ (some (some j)))) (hv₁b ω (τ (some (some r)))))
@@ -928,21 +923,18 @@ theorem integral_fieldFirstDeriv_eq_integral_fieldCrossTerm {Ω α R I L : Type*
   have hν (ω : Ω) : IsProbabilityMeasure (μ.tilted (E ω)) :=
     isProbabilityMeasure_tilted_of_ae_le hE.of_uncurry_left.aemeasurable
       (ae_of_all _ (hEb ω).choose_spec)
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have hadd {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x + y| ≤ X + Y :=
     (abs_add_le _ _).trans (add_le_add hx hy)
   have hsub {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x - y| ≤ X + Y :=
     (abs_sub _ _).trans (add_le_add hx hy)
   have hsum {f : R → ℝ} {M : ℝ} (h : ∀ r, |f r| ≤ M) : |∑ r, f r| ≤ Fintype.card R * M :=
-    (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun r _ => h r).trans
-      (by rw [sum_const, card_univ, nsmul_eq_mul]))
+    abs_sum_le_card_mul_of_abs_le _ h
   have hsumI {f : I → ℝ} {M : ℝ} (h : ∀ i, |f i| ≤ M) : |∑ i, f i| ≤ Fintype.card I * M :=
-    (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun i _ => h i).trans
-      (by rw [sum_const, card_univ, nsmul_eq_mul]))
+    abs_sum_le_card_mul_of_abs_le _ h
   have hsumL {f : L → ℝ} {M : ℝ} (h : ∀ l, |f l| ≤ M) : |∑ l, f l| ≤ Fintype.card L * M :=
-    (abs_sum_le_sum_abs _ _).trans ((sum_le_sum fun l _ => h l).trans
-      (by rw [sum_const, card_univ, nsmul_eq_mul]))
+    abs_sum_le_card_mul_of_abs_le _ h
   -- step 1: split the speed into its coordinates, for each disorder
   have hsplit (ω : Ω) :
       (∫ σ, ∑ r, F' ω r σ * (∑ i, β i (σ r) * c i ω + ∑ l, β' l (σ r) * d l (σ r))

@@ -47,8 +47,8 @@ theorem integral_mixedPSpin_sq_le {s : S} (hs : v s ⬝ᵥ v s ≤ Fintype.card 
   have hR := abs_inv_mul_dotProduct_le_one_of_dotProduct_self_le _ _ hs hs
   simp only [sq (H _ s), integral_mixedPSpin_mul_mixedPSpin v H hH hβ0 hβ hs hs]
   refine mul_le_mul_of_nonneg_left ?_ (Nat.cast_nonneg _)
-  refine (summable_sq_mul_pow_of_summable_abs hβ hR).tsum_le_tsum (fun p => ?_)
-    (hβ.of_abs.pow two_pos)
+  refine (summable_mul_pow_of_mem_Icc (hβ.of_abs.pow two_pos).abs (abs_le.1 hR) id).tsum_le_tsum
+    (fun p => ?_) (hβ.of_abs.pow two_pos)
   exact mul_le_of_le_one_right (sq_nonneg _)
     ((le_abs_self _).trans ((abs_pow _ _).trans_le (pow_le_one₀ (abs_nonneg _) hR)))
 

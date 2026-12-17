@@ -47,9 +47,6 @@ noncomputable def rfimMagnetizationVariance (h : Fin N → ℝ) : ℝ :=
 
 variable {β}
 
-theorem rfimPartition_pos (h : Fin N → ℝ) : 0 < rfimPartition β h :=
-  Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
-
 theorem rfimGibbsWeight_nonneg (h : Fin N → ℝ) (ρ : Fin N → ℤˣ) : 0 ≤ rfimGibbsWeight β h ρ :=
   div_nonneg (Real.exp_pos _).le (rfimPartition_pos h).le
 

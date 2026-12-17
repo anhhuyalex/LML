@@ -176,9 +176,9 @@ theorem integral_integral_kernel_prod_mul_sub_eq_zero {ν' : Measure Ξ} [IsProb
       (measurable_id.prodMk measurable_const)).aestronglyMeasurable B
       (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le (κ ω) fun a => hFb ω a ξ)
   have hinner (ω : Ω) : ∫ a, (F ω a ξ - G ξ) ∂κ ω = ∫ a, F ω a ξ ∂κ ω - G ξ := by
-    rw [integral_sub (hin ω) (integrable_const _), integral_const, probReal_univ, one_smul]
+    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ (hin ω)]
   simp_rw [integral_const_mul, hinner]
-  rw [integral_sub hout (integrable_const _), integral_const, probReal_univ, one_smul, hG ξ,
+  rw [integral_sub_const_of_isProbabilityMeasure _ _ _ hout, hG ξ,
     sub_self, mul_zero]
 
 include hF hFb hG in
@@ -353,8 +353,8 @@ theorem abs_integral_integral_tilted_prod_sub_le {S : ℝ}
   have hfYi : Integrable (fun ω => ∫ x, f x.2 * A ω x ∂((κ ω).prod ν')) P :=
     Integrable.of_bound (measurable_integral_kernel_prod
       ((hfm.comp measurable_snd).mul hAm)).aestronglyMeasurable (Bf * (2 * B))
-      (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ fun x => by
-        rw [abs_mul]; exact mul_le_mul (hfb _) (hAb ω x) (abs_nonneg _) hBf)
+      (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ fun x =>
+        abs_mul_le_mul_of_abs_le (hfb _) (hAb ω x))
   have hWi : Integrable (fun ω => ∫ x, A ω x ^ 2 ∂((κ ω).prod ν')) P :=
     Integrable.of_bound (measurable_integral_kernel_prod (hAm.pow_const 2)).aestronglyMeasurable
       ((2 * B) ^ 2) (ae_of_all _ fun ω => abs_integral_le_of_forall_abs_le _ fun x => by
@@ -376,8 +376,7 @@ theorem abs_integral_integral_tilted_prod_sub_le {S : ℝ}
     have hTi' : Integrable
         (fun ω => ∫ x, f x.2 ∂(((κ ω).prod ν').tilted (A ω)) - mf) P :=
       hTi.sub (integrable_const mf)
-    rw [integral_sub hTi' hCi, hC0, sub_zero, integral_sub hTi (integrable_const mf),
-      integral_const, probReal_univ, one_smul]
+    rw [integral_sub hTi' hCi, hC0, sub_zero, integral_sub_const_of_isProbabilityMeasure _ _ _ hTi]
   rw [e]
   refine (abs_integral_le_integral_abs).trans ?_
   refine (integral_mono ((hTi.sub (integrable_const mf)).sub hCi).abs

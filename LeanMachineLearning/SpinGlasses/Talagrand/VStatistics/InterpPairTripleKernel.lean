@@ -139,7 +139,7 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
           (hw.comp (f := fun x : ι → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ) =>
           ((x b).2 k₀, (x b).2 k₂)) (by fun_prop)))
     (C := CF * (D * D)) fun x => by
-      simp only [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+      simp only [abs_mul, abs_unit_intCast, one_mul]
       exact mul_le_mul (hCF fun l => (x l).1) (mul_le_mul (hP.abs_partial_le _ _)
         (hP.abs_partial_le _ _) (abs_nonneg _) hD) (mul_nonneg (abs_nonneg _) (abs_nonneg _))
         ((abs_nonneg _).trans (hCF fun l => (x l).1))

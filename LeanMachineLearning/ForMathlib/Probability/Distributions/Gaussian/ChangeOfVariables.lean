@@ -26,6 +26,8 @@ Affine substitutions and exponential tilts of the real Gaussian law `gaussianRea
 * **Sign symmetry.** A centered Gaussian integral of `F (a z)` depends only on `|a|`
   (`ProbabilityTheory.integral_gaussianReal_abs_mul`), and a nondegenerate centered Gaussian gives
   the half-line `[0, ∞)` mass `1 / 2` (`ProbabilityTheory.gaussianReal_Ici_zero`).
+* **Shifted odd functions.** If `ψ` is odd and positive on `(0, ∞)`, then `𝔼 ψ (h + m) > 0` for
+  `h ~ N(0, v)` and `m > 0` (`ProbabilityTheory.integral_comp_add_gaussianReal_pos_of_odd`).
 * The standard Gaussian charges every nonempty open set (an `IsOpenPosMeasure` instance).
 -/
 
@@ -138,6 +140,59 @@ theorem gaussianReal_Ici_zero {v : NNReal} (hv : v ≠ 0) :
       = 2⁻¹ * (2 * gaussianReal 0 v (Set.Ici 0)) := by
         rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
     _ = 2⁻¹ := by rw [h1, mul_one]
+
+/-- **The mean of an odd function under a shifted centered Gaussian has the sign of the shift.** Let
+`ψ` be odd and positive on `(0, ∞)`, let `h ~ N(0, v)` and `m > 0`. If `ψ (h + m)` is integrable,
+then `𝔼 ψ (h + m) > 0`. The variance can be zero. -/
+theorem integral_comp_add_gaussianReal_pos_of_odd {ψ : ℝ → ℝ} (hodd : ∀ x, ψ (-x) = -ψ x)
+    (hpos : ∀ x, 0 < x → 0 < ψ x) {v : ℝ≥0} {m : ℝ} (hm : 0 < m)
+    (hint : Integrable (fun h => ψ (h + m)) (gaussianReal 0 v)) :
+    0 < ∫ h, ψ (h + m) ∂gaussianReal 0 v := by
+  have he := (measurableEmbedding_addRight m).integral_map (μ := gaussianReal 0 v) ψ
+  have hi := (measurableEmbedding_addRight m).integrable_map_iff (μ := gaussianReal 0 v) (g := ψ)
+  rw [gaussianReal_map_add_const, zero_add] at he hi
+  rw [← he]
+  have hint' : Integrable ψ (gaussianReal m v) := hi.2 hint
+  rcases eq_or_ne v 0 with rfl | hv
+  · simpa using hpos m hm
+  -- the density of `N(m, v)` is larger at `x` than at `-x`, for `x > 0`
+  let p := gaussianPDFReal m v
+  have hp : ∀ x, 0 < x → p (-x) < p x := fun x hx => by
+    simp only [p, gaussianPDFReal]
+    have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
+    gcongr _ * Real.exp (-?_ / _)
+    nlinarith [mul_pos hx hm]
+  have h1 : Integrable (fun x => p x * ψ x) := by
+    rw [gaussianReal_of_var_ne_zero m hv] at hint'
+    have := (integrable_withDensity_iff_integrable_smul' (measurable_gaussianPDF m v)
+      (ae_of_all _ fun x => gaussianPDF_lt_top)).1 hint'
+    simpa only [toReal_gaussianPDF, smul_eq_mul] using this
+  have h2 : Integrable (fun x => p (-x) * ψ x) := by
+    simpa [hodd] using h1.comp_neg.neg
+  have h3 : ∫ x, p (-x) * ψ x = -∫ x, p x * ψ x := by
+    rw [← integral_neg_eq_self, ← integral_neg]
+    simp [hodd]
+  have h4 : 0 < ∫ x, (p x - p (-x)) * ψ x := by
+    have hx : ∀ x, x ≠ 0 → 0 < (p x - p (-x)) * ψ x := fun x hx => by
+      rcases lt_or_gt_of_ne hx with h | h
+      · have h5 := hp (-x) (by linarith)
+        have h6 := hpos (-x) (by linarith)
+        rw [neg_neg] at h5
+        rw [hodd] at h6
+        nlinarith
+      · exact mul_pos (sub_pos.2 (hp x h)) (hpos x h)
+    refine (integral_pos_iff_support_of_nonneg (fun x => ?_) ?_).2 ?_
+    · rcases eq_or_ne x 0 with rfl | h
+      · simp
+      · exact (hx x h).le
+    · exact (h1.sub h2).congr (ae_of_all _ fun x => (sub_mul _ _ _).symm)
+    · refine lt_of_lt_of_le (b := volume (Set.Ioi (0 : ℝ))) (by simp) (measure_mono fun x h => ?_)
+      exact (hx x (ne_of_gt h)).ne'
+  simp only [sub_mul] at h4
+  rw [integral_sub h1 h2, h3] at h4
+  rw [integral_gaussianReal_eq_integral_smul hv]
+  simp only [smul_eq_mul]
+  linarith
 
 /-- **A centered Gaussian is a rescaled standard Gaussian:** `N(0, v)` is the image of `N(0, 1)`
 under `y ↦ √v * y`. -/

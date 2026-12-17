@@ -333,8 +333,8 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
       (hf : ∀ ω τ, |f ω τ| ≤ D * D) :=
     abs_integral_interp_overlap_mul_le (N := N) (M := M' + 3) hV.measurable q r s
       (mul_nonneg hD hD) hf le_rfl
-  have hww (a b c d : ℝ) : |w a b * w c d| ≤ D * D := by
-    rw [abs_mul]; exact mul_le_mul (hwD _ _) (hwD _ _) (abs_nonneg _) hD
+  have hww (a b c d : ℝ) : |w a b * w c d| ≤ D * D :=
+    abs_mul_le_mul_of_abs_le (hwD _ _) (hwD _ _)
   have hx := hCS (f := fun ω τ =>
     w (interpField N (M' + 3) q s ω (τ 0) k0) (interpField N (M' + 3) q s ω (τ 0) k1) *
       w (interpField N (M' + 3) q s ω (τ 1) k0) (interpField N (M' + 3) q s ω (τ 1) k2))
@@ -411,10 +411,8 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
     (measurable_const.mul hRm)
     (MF := (1 + |q|) * ((((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1)) ^ 3 * D ^ 2))
     (MG := |r| * (1 + |q|))
-    (fun ω τ => by
-      rw [abs_mul]
-      exact mul_le_mul (hRb τ) (abs_interpPairProduct_le hwD _ _ q s ω τ) (abs_nonneg _)
-        (by positivity))
+    (fun ω τ =>
+      abs_mul_le_mul_of_abs_le (hRb τ) (abs_interpPairProduct_le hwD _ _ q s ω τ))
     (fun ω τ => by rw [abs_mul]; exact mul_le_mul_of_nonneg_left (hRb τ) (abs_nonneg _))
   have hZ : 𝔼ᵢ⟨Rq[N, τ, q] * (interpPairProduct N (M' + 3) w q s ω τ - r)⟩[N, M' + 3, ω, τ;
       Vc[N, u], q, r, s] =

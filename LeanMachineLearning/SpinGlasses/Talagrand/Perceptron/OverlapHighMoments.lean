@@ -659,7 +659,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
             ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
         refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
           (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-        rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+        rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
       have hint_spin (Φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) :
           Integrable (fun ω : Ω => ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
             Φ (fun l => (σ l).1) ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) P_s := by
@@ -1035,7 +1035,7 @@ private lemma integral_interpolating_partial_overlap_pow_le_succ_constraints
         ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   have hμ_prob (ω : Ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
     isProbabilityMeasure_tilted_of_ae_le
       (Measurable.of_uncurry_left hE_m).aemeasurable (ae_of_all _ (hEb ω))
@@ -1386,7 +1386,7 @@ theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
       E_s ω x ≤ M * D + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by
     rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   let d_pair (τ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=

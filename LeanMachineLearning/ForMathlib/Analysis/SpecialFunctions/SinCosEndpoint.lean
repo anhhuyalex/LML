@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
 public import Mathlib.Analysis.Calculus.MeanValue
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 
 /-!
 # Endpoint estimates for a derivative bounded by `sin s cos s`
@@ -35,14 +36,35 @@ theorem abs_sin_mul_cos_le_half (s : ℝ) : |Real.sin s * Real.cos s| ≤ 1 / 2 
   rw [h, abs_div, abs_two]
   exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) zero_le_two
 
+/-- The trigonometric path `s ↦ cos s x + sin s y + c` has velocity `-sin s x + cos s y`. -/
+theorem hasDerivAt_cos_mul_add_sin_mul (x y c s : ℝ) :
+    HasDerivAt (fun s => cos s * x + sin s * y + c)
+      (-sin s * x + cos s * y) s := by
+  convert (((hasDerivAt_cos s).mul_const x).add
+    ((hasDerivAt_sin s).mul_const y)).add_const c using 1
+
+/-- The velocity of the trigonometric path is at most `|x| + |y|`, uniformly in `s`. -/
+theorem abs_neg_sin_mul_add_cos_mul_le (x y s : ℝ) :
+    |-sin s * x + cos s * y| ≤ |x| + |y| := by
+  refine (abs_add_le _ _).trans ?_
+  rw [abs_mul, abs_mul, abs_neg]
+  nlinarith [abs_cos_le_one s, abs_sin_le_one s, abs_nonneg x, abs_nonneg y]
+
+/-- The velocity `-sin s x a + cos s y a` of the trigonometric path of a finite family of fields
+is at most `∑_b (|x b| + |y b|)`, uniformly in `s` and in the index `a`. -/
+theorem abs_neg_sin_mul_add_cos_mul_le_sum {ι : Type*} [Fintype ι] (x y : ι → ℝ) (s : ℝ) (a : ι) :
+    |-sin s * x a + cos s * y a| ≤ ∑ b, (|x b| + |y b|) :=
+  (abs_neg_sin_mul_add_cos_mul_le (x a) (y a) s).trans
+    (Finset.single_le_sum (f := fun b => |x b| + |y b|) (fun _ _ => by positivity)
+      (Finset.mem_univ a))
+
 /-- For a real function `F` on a finite type, `|sin s cos s F x|` is bounded uniformly in `s`
 and `x`. -/
 theorem exists_forall_abs_sin_mul_cos_mul_le {T : Type*} [Finite T] (F : T → ℝ) :
     ∃ M, ∀ s x, |sin s * cos s * F x| ≤ M := by
   obtain ⟨M, hM⟩ := (Set.finite_range fun x => |F x|).bddAbove
   refine ⟨1 / 2 * M, fun s x => ?_⟩
-  rw [abs_mul]
-  exact mul_le_mul (abs_sin_mul_cos_le_half s) (hM ⟨x, rfl⟩) (abs_nonneg _) (by norm_num)
+  exact abs_mul_le_mul_of_abs_le (abs_sin_mul_cos_le_half s) (hM ⟨x, rfl⟩)
 
 /-- Derivative of `sin x ^ 2` is `2 sin s cos s`. -/
 theorem hasDerivAt_sin_sq (s : ℝ) :
@@ -140,9 +162,7 @@ theorem abs_sub_mul_le_half_of_exists_hasDerivAt {f g : ℝ → ℝ} {c C Kf Kg 
   rw [heq]
   refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
   · simpa only [abs_neg] using abs_sub_le_half_of_exists_hasDerivAt hf
-  · rw [abs_mul]
-    exact mul_le_mul hc (abs_sub_le_half_of_exists_hasDerivAt hg) (abs_nonneg _) (le_trans
-      (abs_nonneg c) hc)
+  · exact abs_mul_le_mul_of_abs_le hc (abs_sub_le_half_of_exists_hasDerivAt hg)
 
 /-- Interval form of `abs_sub_le_half_of_exists_hasDerivAt`: for `0 ≤ a ≤ b ≤ π/2`,
 `|φ b - φ a| ≤ K (sin² b - sin² a) / 2`. -/

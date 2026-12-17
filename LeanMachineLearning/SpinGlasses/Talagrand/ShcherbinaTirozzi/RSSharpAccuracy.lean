@@ -721,8 +721,7 @@ theorem exists_abs_shcherbinaTirozziCavity_constraint_sub_rs_le_div
     refine (abs_sub _ _).trans (add_le_add ?_ ?_)
     · rw [abs_mul, abs_of_nonneg hα0]
       exact mul_le_mul hα10 (hstep e he) (abs_nonneg _) (by norm_num)
-    · rw [abs_mul]
-      exact mul_le_mul hc h0 (abs_nonneg _) ((abs_nonneg _).trans hc)
+    · exact abs_mul_le_mul_of_abs_le hc h0
   have hKn : 0 ≤ K₁ / ((N : ℝ) + 1) := div_nonneg hK₁ hn.le
   have hfinal (B : ℝ) (hB : B ≤ 2 * |B_r| + |B_diff|) :
       (10 + B) * (K₁ / ((N : ℝ) + 1)) ≤

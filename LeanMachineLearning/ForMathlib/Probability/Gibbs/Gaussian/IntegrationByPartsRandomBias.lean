@@ -48,10 +48,9 @@ theorem integrable_integral_pi_count_tilted_mul_apply {μ : Measure Ω}
   refine memLp_one_iff_integrable.1 (memLp_integral_pi_count_tilted_of_dominated _ hE
     (fun ω σ => Φ σ * b ω (σ r₀)) (fun σ => (hb _).aemeasurable.const_mul _)
     (memLp_one_iff_integrable.2 hi) (ae_of_all _ fun ω σ => ?_))
-  rw [abs_mul]
-  exact mul_le_mul (single_le_sum (f := fun σ => |Φ σ|) (fun _ _ => abs_nonneg _) (mem_univ σ))
+  exact abs_mul_le_mul_of_abs_le
+    (single_le_sum (f := fun σ => |Φ σ|) (fun _ _ => abs_nonneg _) (mem_univ σ))
     (single_le_sum (f := fun a => |b ω a|) (fun _ _ => abs_nonneg _) (mem_univ _))
-    (abs_nonneg _) (sum_nonneg fun _ _ => abs_nonneg _)
 
 /-- **Gaussian integration by parts for replicas, with an independent random bias** (Panchenko,
 Eq. (1.29)).  Let `⟨·⟩` be the Gibbs average for the energy `X + t g`, where the centered Gaussian

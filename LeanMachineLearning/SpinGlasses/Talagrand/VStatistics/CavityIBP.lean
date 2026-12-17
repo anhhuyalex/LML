@@ -87,9 +87,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_cavityFieldEnergy_eq {R : Type*} 
     rw [abs_mul]
     refine (mul_le_of_le_one_left (abs_nonneg _) ?_).trans ((abs_sub _ _).trans
       (add_le_add le_rfl hR))
-    rw [abs_mul]
-    nlinarith [abs_nonneg (Real.sin s), abs_nonneg (Real.cos s), Real.abs_sin_le_one s,
-      Real.abs_cos_le_one s]
+    exact (Real.abs_sin_mul_cos_le_half s).trans (by norm_num)
   have hpt (p : SmartPathDisorder N M × (Fin M → ℝ)) (k : Fin M) :
       fieldCrossTerm (((smartPathBase N M).prod
           (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted

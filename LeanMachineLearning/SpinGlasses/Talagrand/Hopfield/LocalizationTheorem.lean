@@ -42,10 +42,10 @@ theorem dist_signedBasis_ge {κ : Type*} [Fintype κ] [DecidableEq κ] {m : ℝ}
   rw [dist_eq_norm]
   refine le_trans ?_ (PiLp.norm_apply_le _ p.1)
   simp only [PiLp.sub_apply, PiLp.smul_apply, PiLp.single_apply, smul_eq_mul]
-  have hp : ((p.2 : ℤ) : ℝ) = 1 ∨ ((p.2 : ℤ) : ℝ) = -1 := by
-    rcases Int.units_eq_one_or p.2 with h | h <;> simp [h]
-  have hq : ((q.2 : ℤ) : ℝ) = 1 ∨ ((q.2 : ℤ) : ℝ) = -1 := by
-    rcases Int.units_eq_one_or q.2 with h | h <;> simp [h]
+  have hp : ((p.2 : ℤ) : ℝ) = 1 ∨ ((p.2 : ℤ) : ℝ) = -1 :=
+    Int.units_cast_eq_one_or _
+  have hq : ((q.2 : ℤ) : ℝ) = 1 ∨ ((q.2 : ℤ) : ℝ) = -1 :=
+    Int.units_cast_eq_one_or _
   by_cases hk : p.1 = q.1
   · have hne : q.2 ≠ p.2 := fun h => hpq (Prod.ext hk h.symm)
     have hne' : ((q.2 : ℤ) : ℝ) ≠ ((p.2 : ℤ) : ℝ) := by
@@ -225,7 +225,7 @@ theorem exists_const_integral_measureReal_smoothedGibbs_away_le :
       (div_le_div_of_nonneg_left hm.le hpow (pow_le_pow_right₀ (by norm_num) hj.2))
     have hmj : m / 2 ^ j ≤ m := div_le_self hm.le (one_le_pow₀ (by norm_num))
     have habs : |((p.2 : ℤ) : ℝ) * m| = m := by
-      rw [abs_mul, abs_of_pos hm, Int.abs_units_cast_eq_one, one_mul]
+      rw [abs_mul, abs_of_pos hm, abs_unit_intCast, one_mul]
     have hξ : (1 : ℝ) / 2 ^ (j + 1) * m = m / 2 ^ (j + 1) := by ring
     have hmeas : MeasurableSet (Ann p j) :=
       (Metric.isClosed_closedBall_inter_far cc (cc p) (m / 2 ^ j) (m / 2 ^ (j + 1))).measurableSet

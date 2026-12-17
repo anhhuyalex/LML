@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Analysis.Convex.SquareWeightedPowerSeries
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.WeightedSquares
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
@@ -42,8 +42,7 @@ the coordinates `G ↦ H_N(G, σ)` are known: they are proved here
 ## Main declarations
 
 * `SpinGlasses.integral_purePSpin_mul_purePSpin`: `𝔼[H_{N,p}(σ¹) H_{N,p}(σ²)] = N R(σ¹, σ²)^p`.
-* `SpinGlasses.summable_abs_of_summable_two_pow_mul_sq`,
-  `summable_sq_mul_pow_of_summable_abs`: Panchenko's condition `∑ 2^p β_p² < ∞`
+* `SpinGlasses.summable_abs_of_summable_two_pow_mul_sq`: Panchenko's condition `∑ 2^p β_p² < ∞`
   implies `∑ |β_p| < ∞`, which gives the convergence of `ξ` on `[-1, 1]`.
 * `SpinGlasses.integral_mixedPSpin_mul_mixedPSpin`: `𝔼[H_N(σ¹) H_N(σ²)] = N ξ(R(σ¹, σ²))`.
 * `SpinGlasses.mixedPSpin_hasGaussianLaw`: `H_N` is a Gaussian process.

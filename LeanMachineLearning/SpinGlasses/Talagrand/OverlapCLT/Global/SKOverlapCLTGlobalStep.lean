@@ -58,10 +58,9 @@ theorem sk_global_step_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1)
   let ξ : (Fin n → ℤˣ) → ℝ := fun ε => (ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ) - q
   have hξ : ∀ ε, |ξ ε| ≤ 2 := fun ε => by
     dsimp only [ξ]
-    have h1 : |(ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)| ≤ 1 := by
-      rw [abs_mul]
-      exact (mul_le_mul (Int.abs_units_cast_le_one _) (Int.abs_units_cast_le_one _) (abs_nonneg _)
-        zero_le_one).trans (by norm_num)
+    have h1 : |(ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)| ≤ 1 :=
+      (abs_mul_le_mul_of_abs_le (Int.abs_units_cast_le_one _)
+        (Int.abs_units_cast_le_one _)).trans (by norm_num)
     have h2 : |q| ≤ 1 := by rw [abs_of_nonneg hq.1]; exact hq.2
     linarith [abs_sub (( ε (e (.inl p)) : ℝ) * (ε (e (.inr p)) : ℝ)) q]
   have hs := hC β h q hfix hb N n a b hab νF (fun _ => rfl)

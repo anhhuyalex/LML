@@ -395,9 +395,7 @@ private theorem pairFieldSum_measurable_and_le {u w w₁ : ℝ → ℝ → ℝ} 
     Measurable (fun S : Fin M → ℝ => c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂)) ∧
       ∀ S : Fin M → ℝ, c / 2 * ∑ k₁ ∈ K, ∑ k₂ ∈ K.erase k₁, u (S k₁) (S k₂) ≤
         |c| / 2 * (M : ℝ) ^ 2 * D := by
-  have hUm : Measurable (uncurry u) :=
-    (continuous_iff_continuousAt.2 fun p => (hu.hasFDerivAt p.1 p.2).continuousAt).measurable
-  refine ⟨measurable_pairFieldSum hUm c K measurable_pi_apply, fun S => ?_⟩
+  refine ⟨measurable_pairFieldSum hu.measurable_uncurry c K measurable_pi_apply, fun S => ?_⟩
   have hK : (K.card : ℝ) ^ 2 ≤ (M : ℝ) ^ 2 := by
     have hle : (K.card : ℝ) ≤ M := by
       exact_mod_cast (Finset.card_le_univ K).trans_eq (Fintype.card_fin M)
@@ -503,8 +501,7 @@ theorem ReplicaFieldObservable.mul {X R ι : Type*} [MeasurableSpace X] [Fintype
     {Φ₁'' Φ₂'' : ι → R → R → X → (R → ι → ℝ) → ℝ}
     {C₁ C₁' C₁'' C₂ C₂' C₂'' : ℝ}
     (h₁ : ReplicaFieldObservable Φ₁ Φ₁' Φ₁'' C₁ C₁' C₁'')
-    (h₂ : ReplicaFieldObservable Φ₂ Φ₂' Φ₂'' C₂ C₂' C₂'') (hC₁ : 0 ≤ C₁) (hC₁' : 0 ≤ C₁')
-    (hC₁'' : 0 ≤ C₁'') :
+    (h₂ : ReplicaFieldObservable Φ₂ Φ₂' Φ₂'' C₂ C₂' C₂'') :
     ReplicaFieldObservable
       (fun x Y => Φ₁ x Y * Φ₂ x Y)
       (fun k r x Y => Φ₁' k r x Y * Φ₂ x Y + Φ₁ x Y * Φ₂' k r x Y)
@@ -520,28 +517,19 @@ theorem ReplicaFieldObservable.mul {X R ι : Type*} [MeasurableSpace X] [Fintype
       ((h₁.measurable_partial k r).mul (h₂.measurable_partial k r'))).add
       ((h₁.measurable_partial k r').mul (h₂.measurable_partial k r))).add
       (h₁.measurable.mul (h₂.measurable_partial₂ k r r'))
-  abs_le := fun x Y => by
-    rw [abs_mul]
-    exact mul_le_mul (h₁.abs_le x Y) (h₂.abs_le x Y) (abs_nonneg _) hC₁
+  abs_le := fun x Y =>
+    abs_mul_le_mul_of_abs_le (h₁.abs_le x Y) (h₂.abs_le x Y)
   abs_partial_le := fun k r x Y => by
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_mul]
-      exact mul_le_mul (h₁.abs_partial_le k r x Y) (h₂.abs_le x Y) (abs_nonneg _) hC₁'
-    · rw [abs_mul]
-      exact mul_le_mul (h₁.abs_le x Y) (h₂.abs_partial_le k r x Y) (abs_nonneg _) hC₁
+    · exact abs_mul_le_mul_of_abs_le (h₁.abs_partial_le k r x Y) (h₂.abs_le x Y)
+    · exact abs_mul_le_mul_of_abs_le (h₁.abs_le x Y) (h₂.abs_partial_le k r x Y)
   abs_partial₂_le := fun k r r' x Y => by
     refine (abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
       ((abs_add_le _ _).trans (add_le_add ?_ ?_)) ?_)) ?_)
-    · rw [abs_mul]
-      exact mul_le_mul (h₁.abs_partial₂_le k r r' x Y) (h₂.abs_le x Y) (abs_nonneg _) hC₁''
-    · rw [abs_mul]
-      exact mul_le_mul (h₁.abs_partial_le k r x Y) (h₂.abs_partial_le k r' x Y)
-        (abs_nonneg _) hC₁'
-    · rw [abs_mul]
-      exact mul_le_mul (h₁.abs_partial_le k r' x Y) (h₂.abs_partial_le k r x Y)
-        (abs_nonneg _) hC₁'
-    · rw [abs_mul]
-      exact mul_le_mul (h₁.abs_le x Y) (h₂.abs_partial₂_le k r r' x Y) (abs_nonneg _) hC₁
+    · exact abs_mul_le_mul_of_abs_le (h₁.abs_partial₂_le k r r' x Y) (h₂.abs_le x Y)
+    · exact abs_mul_le_mul_of_abs_le (h₁.abs_partial_le k r x Y) (h₂.abs_partial_le k r' x Y)
+    · exact abs_mul_le_mul_of_abs_le (h₁.abs_partial_le k r' x Y) (h₂.abs_partial_le k r x Y)
+    · exact abs_mul_le_mul_of_abs_le (h₁.abs_le x Y) (h₂.abs_partial₂_le k r r' x Y)
   hasFDerivAt := fun x Y => by
     refine ((h₁.hasFDerivAt x Y).mul (h₂.hasFDerivAt x Y)).congr_fderiv ?_
     ext v
@@ -576,7 +564,7 @@ theorem ReplicaFieldObservable.mul_spin {X R ι : Type*} [MeasurableSpace X] [Fi
     [Fintype ι] [DecidableEq ι] {Φ : X → (R → ι → ℝ) → ℝ} {Φ' : ι → R → X → (R → ι → ℝ) → ℝ}
     {Φ'' : ι → R → R → X → (R → ι → ℝ) → ℝ} {C C' C'' : ℝ}
     (h : ReplicaFieldObservable Φ Φ' Φ'' C C' C'') {f : X → ℝ} (hf : Measurable f) {Cf : ℝ}
-    (hfb : ∀ x, |f x| ≤ Cf) (hC : 0 ≤ C) (hC' : 0 ≤ C') (hC'' : 0 ≤ C'') :
+    (hfb : ∀ x, |f x| ≤ Cf) :
     ReplicaFieldObservable
       (fun x Y => Φ x Y * f x)
       (fun k r x Y => Φ' k r x Y * f x)
@@ -586,12 +574,12 @@ theorem ReplicaFieldObservable.mul_spin {X R ι : Type*} [MeasurableSpace X] [Fi
   measurable_partial := fun k r => (h.measurable_partial k r).mul (hf.comp measurable_fst)
   measurable_partial₂ := fun k r r' =>
     (h.measurable_partial₂ k r r').mul (hf.comp measurable_fst)
-  abs_le := fun x Y => by
-    rw [abs_mul]; exact mul_le_mul (h.abs_le x Y) (hfb x) (abs_nonneg _) hC
-  abs_partial_le := fun k r x Y => by
-    rw [abs_mul]; exact mul_le_mul (h.abs_partial_le k r x Y) (hfb x) (abs_nonneg _) hC'
-  abs_partial₂_le := fun k r r' x Y => by
-    rw [abs_mul]; exact mul_le_mul (h.abs_partial₂_le k r r' x Y) (hfb x) (abs_nonneg _) hC''
+  abs_le := fun x Y =>
+    abs_mul_le_mul_of_abs_le (h.abs_le x Y) (hfb x)
+  abs_partial_le := fun k r x Y =>
+    abs_mul_le_mul_of_abs_le (h.abs_partial_le k r x Y) (hfb x)
+  abs_partial₂_le := fun k r r' x Y =>
+    abs_mul_le_mul_of_abs_le (h.abs_partial₂_le k r r' x Y) (hfb x)
   hasFDerivAt := fun x Y => by
     refine ((h.hasFDerivAt x Y).mul_const (f x)).congr_fderiv ?_
     ext v
@@ -1000,24 +988,20 @@ theorem exists_replicaFieldObservable_pairTriple {R : Type*} [Fintype R]
     r₂ k₀ k₂ hD hu.hasFDerivAt_w hu.hasFDerivAt_w₁ hu.hasFDerivAt_w₂
     hu.abs_partial_le hu.abs_partial₂_le hu.abs_w₂_le
     hu.abs_w₁₁_le hu.abs_w₁₂_le hu.abs_w₂₂_le
-  have hobs12 := hobs₁.mul hobs₂ hD (by positivity) (by positivity)
-  have hobs := hobs12.mul_spin (measurable_of_finite f) hCf (by positivity) (by positivity)
-    (by positivity)
+  have hobs12 := hobs₁.mul hobs₂
+  have hobs := hobs12.mul_spin (measurable_of_finite f) hCf
   have hdom : ∀ {g : ℝ} (hg : |g| ≤ D * D) {x}, |g * f x| ≤ 16 * D ^ 2 * |f x| := by
     intro g hg x
-    rw [abs_mul]
-    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
+    exact abs_mul_le_mul_of_abs_le (hg.trans (by nlinarith [sq_nonneg D])) le_rfl
   have hdom' : ∀ {g : ℝ} (hg : |g| ≤ 2 * D * D + D * (2 * D)) {x},
       |g * f x| ≤ 16 * D ^ 2 * |f x| := by
     intro g hg x
-    rw [abs_mul]
-    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
+    exact abs_mul_le_mul_of_abs_le (hg.trans (by nlinarith [sq_nonneg D])) le_rfl
   have hdom'' : ∀ {g : ℝ}
       (hg : |g| ≤ 4 * D * D + 2 * D * (2 * D) + 2 * D * (2 * D) + D * (4 * D)) {x},
       |g * f x| ≤ 16 * D ^ 2 * |f x| := by
     intro g hg x
-    rw [abs_mul]
-    exact mul_le_mul (hg.trans (by nlinarith [sq_nonneg D])) le_rfl (abs_nonneg _) (by positivity)
+    exact abs_mul_le_mul_of_abs_le (hg.trans (by nlinarith [sq_nonneg D])) le_rfl
   exact ⟨_, _, _, _, _, hobs, fun x Y => hdom (hobs12.abs_le x Y),
     fun k r x Y => hdom' (hobs12.abs_partial_le k r x Y),
     fun k r r' x Y => hdom'' (hobs12.abs_partial₂_le k r r' x Y)⟩

@@ -73,6 +73,15 @@ theorem abs_spin_le (a : α) (u : D) : |ξ a u| ≤ Real.sqrt r := by
   exact (Finset.single_le_sum (f := fun u => ξ a u ^ 2) (fun _ _ => sq_nonneg _)
     (Finset.mem_univ u)).trans (hbound a)
 
+omit hr in
+/-- The matrix `ξ a u ξ b v` of two spins of squared radius at most `r` has squared Frobenius norm
+at most `r²`. -/
+theorem sum_sum_sq_spin_mul_le (a b : α) : ∑ u, ∑ v, (ξ a u * ξ b v) ^ 2 ≤ r ^ 2 := by
+  simp_rw [mul_pow, ← Finset.mul_sum, ← Finset.sum_mul]
+  rw [sq r]
+  exact mul_le_mul (hbound a) (hbound b) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
+    ((Finset.sum_nonneg fun _ _ => sq_nonneg _).trans (hbound a))
+
 /-- Products of coordinates of two spins of squared radius at most `r` are at most `r`. -/
 theorem abs_spin_mul_le (a b : α) (u v : D) : |ξ a u * ξ b v| ≤ r := by
   rw [abs_mul]

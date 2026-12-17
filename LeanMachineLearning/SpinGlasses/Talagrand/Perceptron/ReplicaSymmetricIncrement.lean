@@ -252,7 +252,7 @@ private theorem hasDerivAt_secondProof_logPartition
         rw [abs_mul, abs_of_pos (by positivity : 0 < (Real.sqrt (N + 1 : ℕ))⁻¹)]
         exact mul_le_mul_of_nonneg_left
           ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-            rw [abs_mul, Int.abs_units_cast_eq_one, mul_one])) (by positivity)
+            rw [abs_mul, abs_unit_intCast, mul_one])) (by positivity)
       have hs2 : |Real.sqrt q * ω.2 + Real.sqrt (1 - q) * x.2| ≤
           Real.sqrt q * |ω.2| + Real.sqrt (1 - q) * |x.2| := by
         refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
@@ -286,7 +286,7 @@ private theorem hasDerivAt_secondProof_logPartition
           rw [Real.norm_eq_abs, abs_mul, abs_of_pos (by positivity)]
           exact mul_le_mul_of_nonneg_left
             ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-              rw [abs_mul, Int.abs_units_cast_eq_one, mul_one])) (by positivity))
+              rw [abs_mul, abs_unit_intCast, mul_one])) (by positivity))
     have hC_i : Integrable (fun x : (Fin (N + 1) → ℤˣ) × ℝ =>
         Real.sqrt q * ω.2 + Real.sqrt (1 - q) * x.2) ((μ_M ω.1.1).prod γ) :=
       (integrable_const _).add (IsGaussian.integrable_id.comp_snd _ |>.const_mul _)

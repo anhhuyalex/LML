@@ -42,6 +42,10 @@ noncomputable def rfimPartition (β : ℝ) {N : ℕ} (h : Fin N → ℝ) : ℝ :
   ∑ σ : Fin N → ℤˣ,
     Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
 
+/-- The partition function is positive. -/
+theorem rfimPartition_pos {β : ℝ} {N : ℕ} (h : Fin N → ℝ) : 0 < rfimPartition β h :=
+  Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+
 /-- The exponent of the Gibbs weight of `rfimPartition` is bounded by `|β| N / 2 + |β| ∑ |hᵢ|`. -/
 theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fin N → ℝ) :
     |β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i| ≤
@@ -50,7 +54,7 @@ theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fi
     rcases Nat.eq_zero_or_pos N with rfl | hN
     · simp
     · rw [abs_mul, abs_div, abs_pow, abs_of_pos (by positivity : (0 : ℝ) < 2 * N)]
-      have := Int.abs_sum_units_cast_le σ
+      have := Int.abs_sum_units_cast_le (R := ℝ) σ
       rw [Fintype.card_fin] at this
       rw [div_mul_eq_mul_div, div_le_div_iff₀ (by positivity) (by positivity)]
       have h2 : |∑ i, ((σ i : ℤ) : ℝ)| ^ 2 ≤ (N : ℝ) ^ 2 := pow_le_pow_left₀ (abs_nonneg _) this 2
@@ -59,7 +63,7 @@ theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fi
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [Finset.mul_sum]
     refine Finset.sum_le_sum fun i _ => ?_
-    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one]
+    rw [abs_mul, abs_mul, abs_unit_intCast, mul_one]
   exact (abs_add_le _ _).trans (add_le_add h1 h2)
 
 /-- **Self-averaging of the free entropy** (Krzakala--Zdeborová, Theorem 7): for the random field

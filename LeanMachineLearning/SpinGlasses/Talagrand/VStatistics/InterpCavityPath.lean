@@ -155,6 +155,32 @@ theorem measurable_cavityFieldEnergyBg {V : (Fin M → ℝ) → ℝ} (hV : Measu
       (SmartPathState N M × (Fin M → ℝ)) => ((p.2.1.1.2 : ℤ) : ℝ) := by fun_prop
   exact (hε.mul_const _).mul ((measurable_snd.comp measurable_fst).comp measurable_fst)
 
+/-- The field vector of the cavity with a background angle is measurable in the state, at fixed
+disorder. -/
+theorem measurable_cavityFieldVecBg_slice (J : Finset (Fin M)) (t q φ s : ℝ)
+    (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+    Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
+      cavityFieldVecBg J t q φ s p.1 p.2 x := by
+  refine measurable_pi_iff.2 fun k => ?_
+  simp only [cavityFieldVecBg_def, smartPathField_eq, smartPathFieldNoAux_eq]
+  split_ifs <;> fun_prop
+
+/-- The field vector of the cavity of Section 5.3 is measurable in the state, at fixed disorder. -/
+theorem measurable_cavityFieldVec_slice (J : Finset (Fin M)) (t q s : ℝ)
+    (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+    Measurable fun x : SmartPathState N M × (Fin M → ℝ) => cavityFieldVec J t q s p.1 p.2 x := by
+  simpa only [cavityFieldVec_eq_bg] using measurable_cavityFieldVecBg_slice J t q 0 s p
+
+/-- The cavity energy with a background angle is measurable in the state, at fixed disorder. -/
+theorem measurable_cavityFieldEnergyBg_slice {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
+    (J : Finset (Fin M)) (t q φ s : ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ)) :
+    Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
+      cavityFieldEnergyBg V J t q φ s p.1 p.2 x := by
+  simp only [cavityFieldEnergyBg_def]
+  exact (by fun_prop : Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
+    ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * p.1.2).add
+      (hV.comp (measurable_cavityFieldVecBg_slice J t q φ s p))
+
 /-- The interpolating cavity energy is bounded above, uniformly in the configuration. -/
 theorem cavityFieldEnergyBg_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀ S, V S ≤ B)
     (J : Finset (Fin M)) (t q φ ψ : ℝ) (ω : SmartPathDisorder N M) (z : Fin M → ℝ)
@@ -165,7 +191,7 @@ theorem cavityFieldEnergyBg_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : ∀
   calc ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
       ≤ |((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
     _ = Real.sqrt (1 - t) * |ω.2| := by
-        rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+        rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
           abs_of_nonneg (Real.sqrt_nonneg _)]
 
 /-- Changing the removed fields (and the field energy by at most `δ` under such changes) changes

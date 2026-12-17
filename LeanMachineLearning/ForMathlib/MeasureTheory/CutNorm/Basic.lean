@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanAbsoluteDeviation
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DensityOfLe
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.MeasureTheory.Constructions.UnitInterval
-public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Measure.Prod
 
 /-!
@@ -57,14 +58,17 @@ noncomputable def cutNorm (μ : Measure α) (ν : Measure β) (f : α × β → 
   ⨆ S : {A : Set α // MeasurableSet A} × {B : Set β // MeasurableSet B},
     ‖∫ z in S.1.1 ×ˢ S.2.1, f z ∂μ.prod ν‖
 
+/-- The cut norm is nonnegative. -/
 theorem cutNorm_nonneg : 0 ≤ cutNorm μ ν f := Real.iSup_nonneg fun _ => norm_nonneg _
 
+/-- A common bound for the integrals over all rectangles bounds the cut norm. -/
 theorem cutNorm_le {c : ℝ} (h : ∀ A B, MeasurableSet A → MeasurableSet B →
     ‖∫ z in A ×ˢ B, f z ∂μ.prod ν‖ ≤ c) : cutNorm μ ν f ≤ c :=
   have : Nonempty ({A : Set α // MeasurableSet A} × {B : Set β // MeasurableSet B}) :=
     ⟨⟨∅, .empty⟩, ⟨∅, .empty⟩⟩
   ciSup_le fun S => h _ _ S.1.2 S.2.2
 
+/-- The cut norm bounds the integral over every rectangle. -/
 theorem norm_setIntegral_prod_le_cutNorm (hf : Integrable f (μ.prod ν)) {A : Set α} {B : Set β}
     (hA : MeasurableSet A) (hB : MeasurableSet B) :
     ‖∫ z in A ×ˢ B, f z ∂μ.prod ν‖ ≤ cutNorm μ ν f :=
@@ -80,9 +84,11 @@ theorem cutNorm_le_integral_norm (hf : Integrable f (μ.prod ν)) :
   cutNorm_le fun _ _ _ _ => (norm_integral_le_integral_norm _).trans
     (setIntegral_le_integral hf.norm (.of_forall fun _ => norm_nonneg _))
 
+/-- Functions that are equal almost everywhere have the same cut norm. -/
 theorem cutNorm_congr_ae (h : f =ᵐ[μ.prod ν] g) : cutNorm μ ν f = cutNorm μ ν g :=
   iSup_congr fun S => by rw [integral_congr_ae (ae_restrict_of_ae h)]
 
+/-- The triangle inequality for the cut norm. -/
 theorem cutNorm_add_le (hf : Integrable f (μ.prod ν)) (hg : Integrable g (μ.prod ν)) :
     cutNorm μ ν (f + g) ≤ cutNorm μ ν f + cutNorm μ ν g :=
   cutNorm_le fun A B hA hB => by
@@ -91,11 +97,13 @@ theorem cutNorm_add_le (hf : Integrable f (μ.prod ν)) (hg : Integrable g (μ.p
     exact (norm_add_le _ _).trans (add_le_add (norm_setIntegral_prod_le_cutNorm hf hA hB)
       (norm_setIntegral_prod_le_cutNorm hg hA hB))
 
+/-- The distance in the cut norm is symmetric. -/
 theorem cutNorm_sub_comm : cutNorm μ ν (f - g) = cutNorm μ ν (g - f) :=
   iSup_congr fun S => by
     rw [← norm_neg, ← integral_neg]
     simp
 
+/-- The cut norm is homogeneous. -/
 theorem cutNorm_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] [SMulCommClass ℝ 𝕜 E]
     (c : 𝕜) : cutNorm μ ν (c • f) = ‖c‖ * cutNorm μ ν f := by
   simp only [cutNorm, Pi.smul_apply, integral_smul, norm_smul]
@@ -109,8 +117,9 @@ theorem cutNorm_sub_le {h : α × β → E} (hf : Integrable f (μ.prod ν))
 
 section TestFunctions
 
+/-- Two points of the unit interval have distance at most `1`. -/
 theorem _root_.unitInterval.abs_sub_le_one (s t : unitInterval) : |(s : ℝ) - t| ≤ 1 :=
-  abs_sub_le_iff.2 ⟨by linarith [s.2.2, t.2.1], by linarith [s.2.1, t.2.2]⟩
+  Real.dist_le_of_mem_Icc_01 s.2 t.2
 
 /-- A measurable function with values in `[0, 1]` is integrable for a finite measure. -/
 theorem integrable_coe_unitInterval [IsFiniteMeasure μ] {φ : α → unitInterval} (hφ : Measurable φ) :
@@ -166,19 +175,6 @@ theorem norm_integral_smul_le_cutNorm [SFinite μ] [SFinite ν] (hf : Integrable
     _ ≤ cutNorm μ ν f * (volume : Measure (unitInterval × unitInterval)).real univ :=
         norm_integral_le_of_norm_le_const (.of_forall h2)
     _ = cutNorm μ ν f := by simp
-
-/-- A measure `μ₀ ≤ μ` has a density with respect to `μ` with values in `[0, 1]`. -/
-theorem exists_measurable_withDensity_eq_of_le [SigmaFinite μ] {μ₀ : Measure α} (h : μ₀ ≤ μ) :
-    ∃ φ : α → unitInterval, Measurable φ ∧ μ₀ = μ.withDensity fun x => ENNReal.ofReal (φ x) := by
-  have := Measure.sigmaFinite_of_le μ h
-  refine ⟨fun x => projIcc 0 1 zero_le_one (μ₀.rnDeriv μ x).toReal,
-    continuous_projIcc.measurable.comp (Measure.measurable_rnDeriv _ _).ennreal_toReal, ?_⟩
-  conv_lhs => rw [← Measure.withDensity_rnDeriv_eq μ₀ μ (Measure.absolutelyContinuous_of_le h)]
-  refine withDensity_congr_ae ?_
-  filter_upwards [Measure.rnDeriv_le_one_of_le h] with x hx
-  have h1 : (μ₀.rnDeriv μ x).toReal ∈ Icc (0 : ℝ) 1 :=
-    ⟨ENNReal.toReal_nonneg, ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa using hx)⟩
-  rw [projIcc_of_mem _ h1, ENNReal.ofReal_toReal (hx.trans_lt ENNReal.one_lt_top).ne]
 
 /-- The cut norm bounds the integrals of `f` with respect to all product measures `μ₀ ⊗ ν₀` with
 `μ₀ ≤ μ` and `ν₀ ≤ ν`. -/
@@ -241,17 +237,6 @@ theorem norm_integral_smul_le_four_mul_cutNorm [SFinite μ] [SFinite ν]
   have h6 := norm_sub_le (∫ z, ((P (-φ z.1) : ℝ) * P (ψ z.2)) • f z ∂μ.prod ν)
     (∫ z, ((P (-φ z.1) : ℝ) * P (-ψ z.2)) • f z ∂μ.prod ν)
   linarith
-
-omit [CompleteSpace E] in
-/-- If a function has the integral zero, then its integral over a set is at most half of its norm in
-`L¹`: the integrals over the set and over the complement have the same norm. -/
-theorem two_mul_norm_setIntegral_le {r : α → E} (hr : Integrable r μ) (h0 : ∫ x, r x ∂μ = 0)
-    {A : Set α} (hA : MeasurableSet A) : 2 * ‖∫ x in A, r x ∂μ‖ ≤ ∫ x, ‖r x‖ ∂μ := by
-  have h1 : ‖∫ x in A, r x ∂μ‖ = ‖∫ x in Aᶜ, r x ∂μ‖ := by
-    rw [← norm_neg, ← zero_sub, ← h0, ← integral_add_compl hA hr, add_sub_cancel_left]
-  rw [two_mul, ← integral_add_compl hA hr.norm]
-  nth_rewrite 2 [h1]
-  exact add_le_add (norm_integral_le_integral_norm _) (norm_integral_le_integral_norm _)
 
 /-- The factor `4` in `norm_integral_smul_le_four_mul_cutNorm` cannot be improved. Let `s` and `t`
 be functions with values `1` and `-1` and with mean zero. The function `f(x, y) = s(x) t(y)` has the

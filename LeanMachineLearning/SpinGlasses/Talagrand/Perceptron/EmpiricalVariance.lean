@@ -211,10 +211,8 @@ theorem abs_deriv_interpolating_pressure_add_le_cauchy_schwarz
         (R_obs σ - q) * f ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω)) P :=
     integrable_integral_pi_tilted (μ := μ_s) hEm_joint
       (G := fun ω σ => (R_obs σ - q) * f ω σ)
-      ((hm_R_sub.comp measurable_snd).mul hf_joint_m) (M := 2 * |M_f|) fun ω σ => by
-        rw [abs_mul]
-        exact mul_le_mul (hd_pair_b (σ 0) (σ 1)) ((hf_b ω σ).trans (le_abs_self _))
-          (abs_nonneg _) zero_le_two
+      ((hm_R_sub.comp measurable_snd).mul hf_joint_m) (M := 2 * |M_f|) fun ω σ =>
+        abs_mul_le_mul_of_abs_le (hd_pair_b (σ 0) (σ 1)) ((hf_b ω σ).trans (le_abs_self _))
   have habs_le :
       |∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ),
           (R_obs σ - q) * f ω σ ∂(Measure.pi fun _ : Fin 2 => ν_s ω) ∂P| ≤
@@ -543,20 +541,7 @@ theorem integral_empirical_variance_split_le
       refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
       rw [abs_mul, abs_of_nonneg hα0]
       exact mul_le_mul_of_nonneg_left (hUk_b k ω σ) hα0
-    have h2 : |f ω σ| ≤ C_g := by
-      dsimp only [f, C_g, α]
-      refine (abs_sub _ _).trans (add_le_add ?_ le_rfl)
-      rw [abs_mul, abs_inv, abs_of_pos (by positivity : (0 : ℝ) < (N : ℝ) + 1)]
-      have hs_b : |∑ k' : Fin (M + 1), deriv u (S_fn ω (σ 0) k') * deriv u (S_fn ω (σ 1) k')| ≤
-          ((M + 1 : ℕ) : ℝ) * |D₁| ^ 2 := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        refine (Finset.sum_le_sum fun k' _ => hUk_b k' ω σ).trans_eq ?_
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-      calc ((N : ℝ) + 1)⁻¹ * |∑ k' : Fin (M + 1),
-            deriv u (S_fn ω (σ 0) k') * deriv u (S_fn ω (σ 1) k')|
-          ≤ ((N : ℝ) + 1)⁻¹ * (((M + 1 : ℕ) : ℝ) * |D₁| ^ 2) :=
-            mul_le_mul_of_nonneg_left hs_b (by positivity)
-        _ = ((M + 1 : ℕ) : ℝ) / ((N : ℝ) + 1) * |D₁| ^ 2 := by ring
+    have h2 : |f ω σ| ≤ C_g := abs_empVar_obs_le (N := N) hD₁ r (S_fn ω (σ 0)) (S_fn ω (σ 1))
     dsimp only [g_k]
     rw [abs_mul, sq]
     exact mul_le_mul h1 h2 (abs_nonneg _) hCg0
@@ -616,9 +601,7 @@ theorem integral_empirical_variance_split_le
       rw [abs_mul, abs_inv, abs_of_pos (by positivity : (0 : ℝ) < (N : ℝ) + 1)]
       have hs_b : |∑ k' : Fin M, deriv u (S_fn ω (σ 0) k'.castSucc) *
             deriv u (S_fn ω (σ 1) k'.castSucc)| ≤ (M : ℝ) * |D₁| ^ 2 := by
-        refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        refine (Finset.sum_le_sum fun k' _ => hUk_b k'.castSucc ω σ).trans_eq ?_
-        rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+        simpa using Finset.abs_sum_le_card_mul_of_abs_le _ fun k' => hUk_b (Fin.castSucc k') ω σ
       have hM_le : (M : ℝ) ≤ ((M + 1 : ℕ) : ℝ) := by push_cast; linarith
       calc ((N : ℝ) + 1)⁻¹ * |∑ k' : Fin M, deriv u (S_fn ω (σ 0) k'.castSucc) *
             deriv u (S_fn ω (σ 1) k'.castSucc)|
@@ -885,7 +868,7 @@ theorem integral_pi_interpVar_last_split_eq.{uR}
         E₀ ω₀ x₀ ≤ M * B + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω₀.2 i * Real.sqrt r| := by
       refine add_le_add ((Finset.sum_le_sum fun _ _ => hB _).trans_eq (by simp))
         (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-      rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+      rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
     exact integrable_exp_of_ae_le hm.aemeasurable (ae_of_all _ hbd_0)
   have hcoef_m (idx : (Fin N ⊕ Unit) ⊕ Unit) :
       Measurable fun τ : Fin (N + 1) → ℤˣ =>

@@ -900,8 +900,7 @@ theorem stein_pi_tilted_prod_gaussianReal [Fintype K]
         hu hu0 w _ ((hf_R.mul ((hBm k).comp (measurable_fst.comp (measurable_pi_apply i₀)))).mul
           hpr_R) (C := (|C_f| * |L_B|) * C_ψ) (m := m_f + n_B) (fun σ : R → E × ℝ => ?_)
       have h1 := abs_mul_le_mul_prod_one_add_norm_pow (hfb_p σ) (hB_R k i₀ σ)
-      rw [abs_mul]
-      exact (mul_le_mul h1 (hpr_R_le σ) (abs_nonneg _) (by positivity)).trans_eq (by ring)
+      exact (abs_mul_le_mul_of_abs_le h1 (hpr_R_le σ)).trans_eq (by ring)
     · refine integrable_pi_tilted_prod_gaussianReal_of_poly μ hκ hB₀ hE₀m hE₀_conf A hAm c_A
         hu hu0 w _ ((hf_R.mul ((measurable_snd.comp (measurable_pi_apply i₀)).const_mul c_B)).mul
           hpr_R) (C := |C_f| * (|c_B| * C_ψ)) (m := m_f + 1) (fun σ : R → E × ℝ => ?_)
@@ -914,9 +913,8 @@ theorem stein_pi_tilted_prod_gaussianReal [Fintype K]
           exact hsnd.trans (le_add_of_nonneg_left zero_le_one)
         exact mul_le_mul_of_nonneg_left (h0.trans (one_add_norm_pow_le_prod σ 1 i₀)) (abs_nonneg _)
       have h2 : |(c_B * (σ i₀).2) * ∏ r, ψ r (S w (σ r))| ≤
-          (|c_B| * C_ψ) * ∏ r, (1 + ‖σ r‖) ^ 1 := by
-        rw [abs_mul]
-        exact (mul_le_mul hξ (hpr_R_le σ) (abs_nonneg _) (by positivity)).trans_eq (by ring)
+          (|c_B| * C_ψ) * ∏ r, (1 + ‖σ r‖) ^ 1 :=
+        (abs_mul_le_mul_of_abs_le hξ (hpr_R_le σ)).trans_eq (by ring)
       have h3 := abs_mul_le_mul_prod_one_add_norm_pow (hfb_p σ) h2
       simpa only [mul_assoc] using h3
     · refine integrable_pi_tilted_prod_gaussianReal_of_poly μ hκ hB₀ hE₀m hE₀_conf A hAm c_A
@@ -926,13 +924,11 @@ theorem stein_pi_tilted_prod_gaussianReal [Fintype K]
         (fun σ : R → E × ℝ => ?_)
       have h12 := abs_mul_le_mul_prod_one_add_norm_pow
         (abs_mul_le_mul_prod_one_add_norm_pow (hfb_p σ) (hB_R k i₀ σ)) (hA_R k j σ)
-      rw [abs_mul]
-      exact (mul_le_mul h12 (hψd_le j σ) (abs_nonneg _) (by positivity)).trans_eq (by ring)
+      exact (abs_mul_le_mul_of_abs_le h12 (hψd_le j σ)).trans_eq (by ring)
     · refine integrable_pi_tilted_prod_gaussianReal_of_poly μ hκ hB₀ hE₀m hE₀_conf A hAm c_A
         hu hu0 w _ (hf_R.mul (hψd_m i₀)) (C := |C_f| * ((1 + |D₁|) * C_ψ)) (m := m_f)
         (fun σ : R → E × ℝ => ?_)
-      rw [abs_mul]
-      exact (mul_le_mul (hfb_p σ) (hψd_le i₀ σ) (abs_nonneg _) (by positivity)).trans_eq (by ring)
+      exact (abs_mul_le_mul_of_abs_le (hfb_p σ) (hψd_le i₀ σ)).trans_eq (by ring)
     · refine integrable_pi_tilted_prod_gaussianReal_of_poly μ hκ hB₀ hE₀m hE₀_conf A hAm c_A
         hu hu0 w _ ((((hf_O.mul
           ((hBm k).comp (measurable_fst.comp (measurable_pi_apply (some i₀))))).mul
@@ -948,9 +944,8 @@ theorem stein_pi_tilted_prod_gaussianReal [Fintype K]
           (|C_f| * |L_B| * |L_A|) * ∏ o, (1 + ‖σ o‖) ^ ((m_f + n_B) + n_A) :=
         abs_mul_le_mul_prod_one_add_norm_pow
           (abs_mul_le_mul_prod_one_add_norm_pow hf_o (hB_O k (some i₀) σ)) (hA_O k none σ)
-      have h34 : |(∏ r, ψ r (S w (σ (some r)))) * deriv u (S w (σ none))| ≤ C_ψ * |D₁| := by
-        rw [abs_mul]
-        exact mul_le_mul (hpr_O_le σ) ((hD₁ _).trans (le_abs_self _)) (abs_nonneg _) (by positivity)
+      have h34 : |(∏ r, ψ r (S w (σ (some r)))) * deriv u (S w (σ none))| ≤ C_ψ * |D₁| :=
+        abs_mul_le_mul_of_abs_le (hpr_O_le σ) ((hD₁ _).trans (le_abs_self _))
       rw [mul_assoc (_ * _ * _), abs_mul]
       exact (mul_le_mul h12 h34 (abs_nonneg _) (by positivity)).trans_eq (by ring)
   -- Pointwise decompositions in `w`:

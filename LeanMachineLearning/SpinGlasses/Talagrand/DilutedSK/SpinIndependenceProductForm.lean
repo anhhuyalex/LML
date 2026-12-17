@@ -168,9 +168,7 @@ theorem integrable_prod_pow_integral {p : ℕ} {θ : T → (Fin p → ℝ) → �
     (∏ j, |B| ^ m j) (ae_of_all _ fun ω => ?_)
   have hprob : IsProbabilityMeasure ((Measure.pi fun _ : ι => gaussianReal 0 w).tilted
       (dilutedEnergy p θ (fun I => (ω I).1) (fun I => (ω I).2))) :=
-    isProbabilityMeasure_tilted_of_ae_le (measurable_dilutedEnergy p hθm' _ _).aemeasurable
-      (C := 0) (ae_of_all _ fun σ => Finset.sum_nonpos fun I _ => Finset.sum_nonpos fun k _ =>
-        hθ0 _ _)
+    isProbabilityMeasure_tilted_dilutedEnergy_of_le hθm' hθ0 _ _ _
   rw [Real.norm_eq_abs, Finset.abs_prod]
   refine Finset.prod_le_prod₀ (fun _ _ => abs_nonneg _) fun j _ => ?_
   rw [abs_pow]

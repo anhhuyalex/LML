@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityCoordinates
 
 /-!
@@ -20,6 +21,8 @@ Gibbs measure only through the law of the overlaps of replicas, and they are con
 
 ## Main results
 
+* `SpinGlasses.perturbedMean_eq_integral_bind_infinitePi`: mean averages are averages under the
+  annealed law of a sequence of replicas.
 * `SpinGlasses.cavityMean_eq_integral_tilted`: the cavity coordinates as a Gaussian tilt of the
   Gibbs measure.
 * `SpinGlasses.exists_continuousMap_cavityMean_eq`: the continuous function of the law of the
@@ -79,6 +82,40 @@ theorem measurable_add_regularizing (hH : ∀ a, Measurable fun ω => H ω a) (a
   have h4 := Finset.measurable_fun_sum Finset.univ fun k _ => h2 k
   have h0 := hH a
   exact (h0.comp measurable_fst).add (h3.add h4 :)
+
+/-- The energy with the regularizing perturbation is an almost everywhere measurable function of the
+disorder, if the energy `H` is. -/
+theorem aemeasurable_add_regularizing {α Ω₀ : Type*} [Fintype α] [DecidableEq α]
+    [MeasurableSpace Ω₀] {P : Measure Ω₀} {H : Ω₀ → α → ℝ} (hH : AEMeasurable H P)
+    (A B : Matrix α α ℝ) (c : ℝ≥0) :
+    AEMeasurable (fun (ω : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α)) a =>
+      H ω.2.1 a + regularizing(ω.1.1, ω.1.2, ω.2.2; a)) perturbedDisorder[P, A, B; c] :=
+  (measurable_pi_iff.2 fun a => measurable_add_regularizing (H := fun (h : α → ℝ) => h)
+    measurable_pi_apply a).comp_aemeasurable
+      (f := fun ω : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α) =>
+        (ω.1, H ω.2.1, ω.2.2))
+      (measurable_fst.aemeasurable.prodMk (hH.comp_fst.comp_snd.prodMk (by fun_prop)))
+
+/-- The mean average of a function of finitely many replicas is its average under the annealed law
+of a sequence of replicas. -/
+theorem perturbedMean_eq_integral_bind_infinitePi {α Ω₀ R : Type*} [Fintype α] [DecidableEq α]
+    [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype R] [MeasurableSpace Ω₀]
+    {P : Measure Ω₀} [IsProbabilityMeasure P] {H : Ω₀ → α → ℝ} (hH : AEMeasurable H P)
+    (A B : Matrix α α ℝ) (c : ℝ≥0) {ι : Type*} {e : R → ι} (he : Injective e)
+    (Φ : (R → α) → ℝ) :
+    perturbedMean[P, H, A, B; c; Φ] = ∫ σ, Φ (fun r => σ (e r))
+      ∂(perturbedDisorder[P, A, B; c].bind fun ω =>
+        Measure.infinitePi fun _ : ι => perturbedGibbs[H; ω]) := by
+  obtain ⟨C, hC⟩ := Finite.exists_le fun σ => ‖Φ σ‖
+  have hE := aemeasurable_add_regularizing hH A B c
+  have hm := (measurable_integral_pi_count_tilted (R := R) (α := α) measurable_pi_apply
+    (Θ := fun _ => Φ) fun _ => measurable_const).comp_aemeasurable hE
+  rw [Measure.integral_bind_infinitePi_count_tilted_comp hE he]
+  exact (integral_prod _ (.of_bound hm.aestronglyMeasurable C
+    (ae_of_all _ fun ω => by
+      have hp : IsProbabilityMeasure ((Measure.count : Measure α).tilted fun a =>
+        H ω.2.1 a + regularizing(ω.1.1, ω.1.2, ω.2.2; a)) := isProbabilityMeasure_tilted .of_finite
+      exact abs_integral_le_of_forall_abs_le _ hC))).symm
 
 /-- **The cavity coordinates as a Gaussian tilt of the Gibbs measure.** Attach `n` independent
 signs `ε` to the configurations of the system. The system with `n` cavity coordinates is the Gibbs

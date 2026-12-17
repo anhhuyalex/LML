@@ -91,7 +91,7 @@ theorem measurable_termsCavityField {Ω : Type*} [MeasurableSpace Ω]
 theorem abs_termsCavityField_le_one (Θ : F → (Fin (q + 1) → ℤˣ) → ℝ) {X : F × Fin q → ℝ}
     (hX : ∀ i, |X i| ≤ 1) : |termsCavityField Θ X| ≤ 1 :=
   abs_div_sum_prod_sum_mul_exp_le_one (κ := ℤˣ) (w := fun ε => ((ε : ℤ) : ℝ))
-    (fun ε => by rcases Int.units_eq_one_or ε with h | h <;> simp [h])
+    Int.abs_units_cast_le_one
     (fun σ ε => ∑ j : F, Θ j (Fin.snoc (fun k => σ (j, k)) ε)) (x := X) hX
 
 end SpinGlasses

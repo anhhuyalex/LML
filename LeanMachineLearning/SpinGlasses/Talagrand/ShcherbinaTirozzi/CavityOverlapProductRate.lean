@@ -668,10 +668,9 @@ theorem exists_abs_integral_shcherbinaTirozziCavity_prod_last_mul_overlap_sub_le
         have h1 (d : Dis[N, M + 1]) : (∫ σ, X σ ∂(Measure.pi fun _ : R => Gc 0 d)) =
             (∫ σ : R → ℝ^(N + 1), n⁻¹ * ⟪σ i, σ j⟫ ∂(Measure.pi fun _ : R => Gc 0 d)) - m := by
           dsimp only [X]
-          rw [integral_sub (hOint.1 d) (integrable_const _), integral_const, probReal_univ,
-            one_smul]
+          rw [integral_sub_const_of_isProbabilityMeasure _ _ _ (hOint.1 d)]
         simp_rw [h1]
-        rw [integral_sub hOint.2 (integrable_const _), integral_const, probReal_univ, one_smul]
+        rw [integral_sub_const_of_isProbabilityMeasure _ _ _ hOint.2]
       rw [hsub]
       by_cases hij : i = j
       · have h1 : (∫ d, ∫ σ : R → ℝ^(N + 1), n⁻¹ * ⟪σ i, σ j⟫

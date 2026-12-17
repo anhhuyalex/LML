@@ -68,28 +68,24 @@ theorem sk_cavity_fresh_single_product_compare (β₀ : ℝ) (hβ₀ : 4 * β₀
     rw [integral_tanh_pow_mul_z_sqrt_eq, hfix]
   have hside (b : Bool) (a c : ℤˣ) : |if b then (a : ℝ) - (c : ℝ) else (c : ℝ)| ≤ 2 := by
     cases b
-    · norm_num [Int.abs_units_cast_eq_one]
-    · exact (abs_sub _ _).trans (by norm_num [Int.abs_units_cast_eq_one])
+    · norm_num [abs_unit_intCast]
+    · exact (abs_sub _ _).trans (by norm_num [abs_unit_intCast])
   have hWl (ε : R ⊕ (J ⊕ J) → ℤˣ) : |e0 ε * eu ε| ≤ 16 := by
     have he0 : |e0 ε| ≤ 4 := by
       dsimp [e0]
-      rw [abs_mul]
-      exact (mul_le_mul (hside true _ _) (by simp [Int.abs_units_cast_eq_one])
-        (abs_nonneg _) (by norm_num)).trans (by norm_num : (2 : ℝ) * 1 ≤ 4)
+      exact (abs_mul_le_mul_of_abs_le (hside true _ _) (by simp [abs_unit_intCast])).trans
+        (by norm_num : (2 : ℝ) * 1 ≤ 4)
     have heu : |eu ε| ≤ 4 := by
       dsimp [eu]
-      rw [abs_mul]
-      exact (mul_le_mul (hside L _ _) (hside S _ _) (abs_nonneg _) (by norm_num)).trans
+      exact (abs_mul_le_mul_of_abs_le (hside L _ _) (hside S _ _)).trans
         (by norm_num : (2 : ℝ) * 2 ≤ 4)
-    rw [abs_mul]
-    exact (mul_le_mul he0 heu (abs_nonneg _) (by norm_num)).trans (by norm_num : (4 : ℝ) * 4 ≤ 16)
+    exact (abs_mul_le_mul_of_abs_le he0 heu).trans (by norm_num : (4 : ℝ) * 4 ≤ 16)
   have hd : |d| ≤ 1 := abs_sub_integral_tanh_fourth_le_one_of_fixedPoint hfix
   have hδ : |δ| ≤ 2 := by
     dsimp [δ]
     split_ifs <;> norm_num
-  have hdδ : |d * δ| ≤ 2 := by
-    rw [abs_mul]
-    exact (mul_le_mul hd hδ (abs_nonneg _) zero_le_one).trans (by norm_num : (1 : ℝ) * 2 ≤ 2)
+  have hdδ : |d * δ| ≤ 2 :=
+    (abs_mul_le_mul_of_abs_le hd hδ).trans (by norm_num : (1 : ℝ) * 2 ≤ 2)
   exact hC β h q hfix hb N A B hAB (fun ε => e0 ε * eu ε) hWl (d * δ) hdδ
     (sk_cavity_decoupled_fresh_single N β q h hfixz x z w p u hpu L S hzw G)
 

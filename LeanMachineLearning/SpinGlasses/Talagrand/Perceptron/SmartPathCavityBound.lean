@@ -139,7 +139,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
         smartPathPotentialKernel u t ω (Fin.last M) (τ i) (τ j)| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [F]
     rw [smartPathPotentialKernel_eq, abs_mul, abs_mul, abs_mul, abs_mul,
-      Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul, one_mul, sq]
+      abs_unit_intCast, abs_unit_intCast, one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
         ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -162,7 +162,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
       (τ : Option (Option R) → SmartPathState N (M + 1)) :
       |F (fun r => τ (some (some r))) * lastSpinKernel (τ i) (τ j)| ≤ |C_f| := by
     dsimp only [F]
-    rw [abs_mul, lastSpinKernel_eq, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+    rw [abs_mul, lastSpinKernel_eq, abs_mul, abs_unit_intCast, abs_unit_intCast,
       mul_one, mul_one]
     exact (hCf _).trans (le_abs_self _)
   have hexp1 := integral_replicaPairAverage_eq_combination P μ F
@@ -293,7 +293,7 @@ private theorem measurable_spin_mul_last_spins {N M : ℕ} {R Ω : Type*} [Finit
 /-- Multiplication by two spins does not change absolute values. -/
 private theorem abs_mul_units_mul_units (x : ℝ) (a b : ℤˣ) :
     |x * ((a : ℤ) : ℝ) * ((b : ℤ) : ℝ)| = |x| := by
-  rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
+  rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
 
 /-- For a function `φ` of the absolute value, `f(σ) ε_i ε_j` on the replicas `Option (Option R)`
 has the same average as `f` on the replicas `R`. -/

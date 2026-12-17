@@ -84,27 +84,13 @@ theorem abs_replica_covariance_combination_le {R α : Type*} [Fintype R]
   let n : ℝ := Fintype.card R
   have hn : 0 ≤ n := Nat.cast_nonneg _
   have hsum : ∀ r : R,
-      |∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| ≤ n * C := by
-    intro r
-    calc
-      _ ≤ ∑ r' : R, |U (τ (some (some r))) (τ (some (some r')))| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _r' : R, C := Finset.sum_le_sum fun r' _ => hU _ _
-      _ = n * C := by simp [n]
+      |∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| ≤ n * C := fun _ =>
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => hU _ _
   have hdouble :
       |∑ r : R, ∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| ≤
-        n * (n * C) := by
-    calc
-      _ ≤ ∑ r : R, |∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _r : R, n * C := Finset.sum_le_sum fun r _ => hsum r
-      _ = n * (n * C) := by simp [n]
-  have hsingle : |∑ r : R, U (τ (some (some r))) (τ (some none))| ≤ n * C := by
-    calc
-      _ ≤ ∑ r : R, |U (τ (some (some r))) (τ (some none))| :=
-        Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _r : R, C := Finset.sum_le_sum fun r _ => hU _ _
-      _ = n * C := by simp [n]
+        n * (n * C) := Finset.abs_sum_le_card_mul_of_abs_le _ hsum
+  have hsingle : |∑ r : R, U (τ (some (some r))) (τ (some none))| ≤ n * C :=
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => hU _ _
   calc
     _ ≤ |∑ r : R, ∑ r' : R, U (τ (some (some r))) (τ (some (some r')))| +
         |2 * n * ∑ r : R, U (τ (some (some r))) (τ (some none))| +

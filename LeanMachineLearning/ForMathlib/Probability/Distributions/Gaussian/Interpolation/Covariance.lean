@@ -318,12 +318,12 @@ theorem abs_integral_comp_mul_comp_sub_le (u v : K → ℝ) (u' v' : K' → ℝ)
   have hM2 : 0 ≤ M2 := (abs_nonneg _).trans (h2 0)
   have key := abs_integral_dotProduct_sub_le (κ := Fin 2) ![u, v] ![u', v']
     (F := fun y : Fin 2 → ℝ => f (y 0) * f (y 1)) (contDiff_pair_mul hf hf)
-    (B := M0 * M0) (fun y => by
-      rw [abs_mul]; exact mul_le_mul (h0 _) (h0 _) (abs_nonneg _) hM0)
+    (B := M0 * M0) (fun y =>
+      abs_mul_le_mul_of_abs_le (h0 _) (h0 _))
     (D := fun l => M1 * M0) (fun l y => by
       rw [fderiv_pair_mul hf1 hf1]
       split_ifs
-      · rw [abs_mul]; exact mul_le_mul (h1 _) (h0 _) (abs_nonneg _) hM1
+      · exact abs_mul_le_mul_of_abs_le (h1 _) (h0 _)
       · rw [abs_mul, mul_comm]; exact mul_le_mul (h1 _) (h0 _) (abs_nonneg _) hM1)
     (D2 := fun k l => if k = l then M2 * M0 else M1 * M1) (fun k l y => by
       rw [fderiv_fderiv_pair_mul hf hf]

@@ -86,8 +86,7 @@ variable {T : Type*} [MeasurableSpace T]
 theorem abs_integral_units_le_one (m : Measure ℤˣ) [IsProbabilityMeasure m] :
     |∫ s, ((s : ℤ) : ℝ) ∂m| ≤ 1 := by
   refine (abs_integral_le_integral_abs).trans ?_
-  have : ∀ s : ℤˣ, |((s : ℤ) : ℝ)| = 1 := fun s => by
-    rcases Int.units_eq_one_or s with rfl | rfl <;> simp
+  have : ∀ s : ℤˣ, |((s : ℤ) : ℝ)| = 1 := abs_unit_intCast
   simp [this]
 
 omit [MeasurableSpace T] in
@@ -120,8 +119,8 @@ theorem abs_integral_tilted_dilutedEnergy_le_one (p : ℕ) {θ : T → (Fin p �
       (dilutedEnergy p θ (fun I => (ω₀ I).1) (fun I => (ω₀ I).2))) :=
     isProbabilityMeasure_tilted Integrable.of_finite
   refine (abs_integral_le_integral_abs).trans ?_
-  have : ∀ σ : ι → ℤˣ, |((σ k : ℤ) : ℝ)| = 1 := fun σ => by
-    rcases Int.units_eq_one_or (σ k) with h | h <;> simp [h]
+  have : ∀ σ : ι → ℤˣ, |((σ k : ℤ) : ℝ)| = 1 := fun σ =>
+    abs_unit_intCast _
   simp [this]
 
 omit [MeasurableSpace T] in

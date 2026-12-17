@@ -249,9 +249,8 @@ theorem hasDerivAt_integral_integral_gaussian_tilted_rotation_ibp
   have hψd_le : ∀ r x, |ψ_d r x| ≤ M_ψ r := fun r x => by
     have h1 : |ψ_d r x| ≤ |M₁ r| + |M₀ r| * |D₁| := by
       refine (abs_add_le _ _).trans (add_le_add ((hM₁ r x).trans (le_abs_self _)) ?_)
-      rw [abs_mul]
-      exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
-        (abs_nonneg _) (abs_nonneg _)
+      exact abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+        ((hD₁ x).trans (le_abs_self _))
     exact h1.trans (by dsimp only [M_ψ]; linarith [abs_nonneg (M₀ r)])
   let P_ψ : ℝ := ∏ r : R, M_ψ r
   have hPψ0 : 0 ≤ P_ψ := Finset.prod_nonneg fun r _ => hMψ0 r

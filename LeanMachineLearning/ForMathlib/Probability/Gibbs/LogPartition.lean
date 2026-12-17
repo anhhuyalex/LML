@@ -140,10 +140,8 @@ theorem hasDerivAt_integral_log_partition_path [NeZero μ] {Ω : Type*} [Measura
     rw [Real.norm_eq_abs]
     calc |∑ l, z' s ω l * Rx l (z s ω)| ≤ ∑ l, |z' s ω l * Rx l (z s ω)| :=
           Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _l : K, g ω * B := Finset.sum_le_sum fun l _ => by
-          rw [abs_mul]
-          exact mul_le_mul (hgb ω s hs l) (hRxb l _) (abs_nonneg _)
-            ((abs_nonneg _).trans (hgb ω s hs l))
+      _ ≤ ∑ _l : K, g ω * B := Finset.sum_le_sum fun l _ =>
+          abs_mul_le_mul_of_abs_le (hgb ω s hs l) (hRxb l _)
       _ = (Fintype.card K * B) * g ω := by
           rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]; ring
   have := hasDerivAt_integral_of_dominated_loc_of_deriv_le

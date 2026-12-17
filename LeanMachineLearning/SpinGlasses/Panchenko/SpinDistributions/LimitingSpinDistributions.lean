@@ -21,7 +21,8 @@ identities, and the regularizing perturbation with two Poisson numbers of terms 
 For a suitable choice of the parameters of the first perturbation, every limit of the laws of the
 overlaps along a subsequence satisfies the Ghirlanda–Guerra identities. Along the same subsequence
 the mean averages of functions of the spins converge, uniformly in the positions of the spins, and
-the limits are limits of the averages for cascades: the replicas are leaves `α` sampled from the
+the limits are limits of the averages for the cascades of any sequence that approximates the limit
+of the laws of the overlaps: the replicas are leaves `α` sampled from the
 weights of the cascade, and the spin `i` at the leaf `α` has the mean
 `tanh (g (y i) (labels i of α))`.
 
@@ -206,12 +207,13 @@ Gaussian perturbation of the weight `s N` and the regularizing perturbation of t
 are parameters `x N` of the Gaussian perturbation, with values in `[1, 2]`, with the following
 property. Let the laws of the overlaps converge to `Λ'` along a sequence of sizes `φ k → ∞`. Then:
 
-* `Λ'` satisfies the Ghirlanda–Guerra identities, so it is a limit of the laws `Γ k` of the overlaps
-  of Ruelle cascades with the parameters `ζ k`, `q k`;
-* there are measurable functions `g k` such that, for every function `Ψ` of `n` spins of `m`
-  replicas, the mean averages of `Ψ` converge along the sequence, uniformly in the choice of the `n`
-  spins, to the limit of the averages `cascadeSpinMean[r k, ζ k, g k; n, Ψ]` for the cascades. The
-  functions `g k` do not depend on `m`, `n` and `Ψ`. -/
+* `Λ'` satisfies the Ghirlanda–Guerra identities, so it is a limit of the laws of the overlaps of
+  Ruelle cascades (`exists_tendsto_cascade_overlapLaw`);
+* let `Γ k` be any sequence of laws of the overlaps of cascades, with the parameters `ζ k`, `q k`,
+  that converges to `Λ'`. There are measurable functions `g k` such that, for every function `Ψ` of
+  `n` spins of `m` replicas, the mean averages of `Ψ` converge along the sequence, uniformly in the
+  choice of the `n` spins, to the limit of the averages `cascadeSpinMean[r k, ζ k, g k; n, Ψ]` for
+  the cascades. The functions `g k` do not depend on `m`, `n` and `Ψ`. -/
 theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop atTop)
     (hNs : Tendsto (fun N : ℕ => ((N : ℝ) + 1) / s N ^ 4) atTop (𝓝 0)) :
     ∃ x : ℕ → ℕ → ℝ, (∀ N q, x N q ∈ Icc 1 2) ∧
@@ -221,16 +223,16 @@ theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop 
           energy[H, s, x; φ k], overlapCov[φ k, ξ'], overlapCov[φ k, θ]; c (φ k);
             fun σ τ => overlap[φ k, σ, τ]]) →
         IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) ∧
-        ∃ (Γ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)) (r : ℕ → ℕ) (ζ q : ℕ → ℕ → ℝ)
-          (g : ∀ k, ℝ → (Fin (r k) → unitInterval) → ℝ), Tendsto Γ atTop (𝓝 Λ') ∧
+        ∀ {Γ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)} {r : ℕ → ℕ} {ζ q : ℕ → ℕ → ℝ},
+          Tendsto Γ atTop (𝓝 Λ') →
           (∀ k, IsGhirlandaGuerraOverlapLaw 1 (Γ k : Measure (ℕ → ℕ → ℝ)) ∧
             (∀ p < r k, 0 < ζ k p) ∧ (∀ p < r k, ζ k p < 1) ∧ StrictMonoOn (ζ k) (Iio (r k)) ∧
-            StrictMonoOn (q k) (Iic (r k)) ∧ q k 0 = 0 ∧ q k (r k) = 1 ∧
+            MonotoneOn (q k) (Iic (r k)) ∧ q k 0 = 0 ∧ q k (r k) = 1 ∧
             ((Γ k : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) =
               Measure.sum (fun p : Fin (r k + 1) => ENNReal.ofReal
                 ((if p.val < r k then ζ k p.val else 1) -
-                  (if p.val = 0 then 0 else ζ k (p.val - 1))) • Measure.dirac (q k p)) ∧
-            Measurable (uncurry (g k))) ∧
+                  (if p.val = 0 then 0 else ζ k (p.val - 1))) • Measure.dirac (q k p))) →
+          ∃ g : ∀ k, ℝ → (Fin (r k) → unitInterval) → ℝ, (∀ k, Measurable (uncurry (g k))) ∧
           ∀ (m n : ℕ), 0 < n → ∀ Ψ : (Fin m → Fin n → ℤˣ) → ℝ, ∃ L : ℝ,
             Tendsto (fun k => cascadeSpinMean[r k, ζ k, g k; n, Ψ]) atTop (𝓝 L) ∧
             ∀ ε > 0, ∀ᶠ k in atTop, ∀ i : Fin n ↪ Fin (φ k),
@@ -285,11 +287,10 @@ theorem exists_parameters_forall_tendsto_cascadeSpinMean (hst : Tendsto s atTop 
         (x := x) (y := y) hx hy) (a := y) (b := z) hy hz hyz).1)
     (by rw [hξ']
         exact tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity))
-  obtain ⟨Γ, hΓ, h⟩ := exists_tendsto_cascade_overlapLaw hΛg
-  choose hΓg r ζ q hζ0 hζ1 hmono hq hq0 hqr h01 using h
-  choose g hg hgΦ using fun k => hΦc (hζ0 k) (hζ1 k) (hmono k) (hq k).monotoneOn (hq0 k) (hqr k)
-  refine ⟨hΛg, Γ, r, ζ, q, g, hΓ, fun k => ⟨hΓg k, hζ0 k, hζ1 k, hmono k, hq k, hq0 k, hqr k,
-    h01 k, hg k⟩, fun m n hn Ψ => ⟨Φ m n Ψ Λ', ?_, fun ε hε => ?_⟩⟩
+  refine ⟨hΛg, fun {Γ r ζ q} hΓ h => ?_⟩
+  choose hΓg hζ0 hζ1 hmono hq hq0 hqr h01 using h
+  choose g hg hgΦ using fun k => hΦc (hζ0 k) (hζ1 k) (hmono k) (hq k) (hq0 k) (hqr k)
+  refine ⟨g, hg, fun m n hn Ψ => ⟨Φ m n Ψ Λ', ?_, fun ε hε => ?_⟩⟩
   · exact (((Φ m n Ψ).continuous.tendsto Λ').comp hΓ).congr fun k =>
       hgΦ k (Γ k) (hΓg k) (h01 k) m n Ψ
   · filter_upwards [hφ.eventually (eventually_abs_perturbedMean_mixed_sub_cavityMean_le ha ha0 hs

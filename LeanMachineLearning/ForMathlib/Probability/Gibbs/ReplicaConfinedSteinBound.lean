@@ -286,8 +286,8 @@ theorem exists_hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt_abs
       rw [abs_mul, abs_mul, abs_two]
       exact mul_le_mul (mul_le_mul_of_nonneg_left (hM1 r x) zero_le_two) (hE1 x) (abs_nonneg _)
         (by positivity)
-    have h3 : |ψ r x * deriv (deriv u) x| ≤ |M₀| * |D₂| := by
-      rw [abs_mul]; exact mul_le_mul (hM0 r x) (hE2 x) (abs_nonneg _) h0M0
+    have h3 : |ψ r x * deriv (deriv u) x| ≤ |M₀| * |D₂| :=
+      abs_mul_le_mul_of_abs_le (hM0 r x) (hE2 x)
     have h4 : |ψ r x * deriv u x ^ 2| ≤ |M₀| * |D₁| ^ 2 := by
       rw [abs_mul, abs_pow]
       exact mul_le_mul (hM0 r x) (pow_le_pow_left₀ (abs_nonneg _) (hE1 x) 2) (by positivity) h0M0

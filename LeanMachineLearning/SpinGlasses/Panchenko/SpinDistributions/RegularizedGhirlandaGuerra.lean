@@ -118,7 +118,7 @@ theorem exists_parameters_forall_ghirlandaGuerra_overlapLaw {ι : Type*} {l : Fi
     obtain ⟨g1, g2, g3⟩ := hasGaussianLaw_add_perturbation (X := fun a ω => X i ω a) (hX i) (hX0 i)
       (hb i) hb0 (hw i) (hK i) hy'
     have h := (integral_abs_log_sum_exp_perturbedDisorder_sub_le (V := V i + 3 ^ 2 * (s i ^ 2 / 3))
-      g1 g2 (hA i) (hB i) (fun a => ?_) (hAa i) (hBb i) (hYm i y) (c i) fun _ => rfl)
+      g1 g2 (hA i) (hB i) (fun a => ?_) (hAa i) (hBb i) (c i) fun _ => rfl)
     · have hi := h.1.aestronglyMeasurable
       have h2 := h.2
       rw [← (he i).hasLaw.integral_comp hi] at h2
@@ -144,7 +144,7 @@ theorem exists_parameters_forall_ghirlandaGuerra_overlapLaw {ι : Type*} {l : Fi
     (H := fun i ω a => X i ω.2.1 a + regularizing(ω.1.1, ω.1.2, ω.2.2; a))
     (fun i a => measurable_add_regularizing (hXm i) a)
     (fun i => (integral_abs_log_sum_exp_perturbedDisorder_sub_le (hX i) (hX0 i) (hA i) (hB i)
-      (hV i) (hAa i) (hBb i) (hXm i) (c i) fun _ => rfl).1)
+      (hV i) (hAa i) (hBb i) (c i) fun _ => rfl).1)
     hb (fun i p => mul_pos (hs0 i) (by positivity)) hw hK
     (fun _ _ _ => rfl) (fun _ _ _ => rfl) hdev
     (fun p => hst.atTop_mul_const (by positivity)) hlim (A := fun _ _ => 0)

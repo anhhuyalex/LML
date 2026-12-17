@@ -134,14 +134,12 @@ theorem abs_skVectorCavityAverage_zero_overlap_le {d N : ℕ} {Ω : Type*} [Meas
       |(((N : ℝ) + 1)⁻¹ * ∑ i : Fin N, ξ (σ a i.castSucc) u * ξ (σ b i.castSucc) v - T) *
         (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)| ≤ (d + d) * (d + d) := by
     intro σ
-    rw [abs_mul]
-    exact mul_le_mul (hΨb fun i j => σ i j.castSucc) (hWb σ) (abs_nonneg _) (add_nonneg hr hr)
+    exact abs_mul_le_mul_of_abs_le (hΨb fun i j => σ i j.castSucc) (hWb σ)
   have hBb : ∀ σ : Fin 2 → Fin (N + 1) → α,
       |ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v *
         (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v - T)| ≤ d * (d + d) := by
     intro σ
-    rw [abs_mul]
-    exact mul_le_mul (hsp _ _ u v) (hWb σ) (abs_nonneg _) hr
+    exact abs_mul_le_mul_of_abs_le (hsp _ _ u v) (hWb σ)
   refine (abs_integral_add_const_mul_le (P := P) (fun ω => Measure.pi fun _ : Fin 2 =>
     (Measure.pi fun _ : Fin (N + 1) => μ).tilted (skVectorCavityEnergy ξ N β ρ q
       (fun p => g p ω) (fun i => g' i ω) (fun w => Y w ω) 0))

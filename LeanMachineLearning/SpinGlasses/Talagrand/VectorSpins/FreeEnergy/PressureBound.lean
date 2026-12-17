@@ -84,8 +84,7 @@ theorem abs_skVectorPressure_le {d : ℕ} (μ : Measure α) [IsProbabilityMeasur
         ∑ u, ∑ v, (d : ℝ) * (|z.2 u v| + |z.1 u v|) := by
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v _ => ?_)
-      rw [abs_mul]
-      exact mul_le_mul (hxs a u v) ((abs_sub _ _)) (abs_nonneg _) hr
+      exact abs_mul_le_mul_of_abs_le (hxs a u v) ((abs_sub _ _))
     have h2 : ∑ u, ∑ v, (d : ℝ) * (|z.2 u v| + |z.1 u v|) ≤ 2 * (d : ℝ) ^ 3 := by
       simp only [← Finset.mul_sum, Finset.sum_add_distrib]
       nlinarith

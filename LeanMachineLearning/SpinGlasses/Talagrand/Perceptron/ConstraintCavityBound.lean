@@ -198,11 +198,7 @@ theorem exists_hasDerivAt_abs_le_cavityRatio {u : ℝ → ℝ} (hu : ContDiff �
     rw [show (fun ξ => Y ξ l) = _ from funext fun ξ => hYd ξ l]
     exact measurable_cavityField N p q t l
   have hbd := abs_cavity_theta_le (R := R) (w := w) (q := q) hψm hp hD' Y hYm f hpr
-  have hsc : |Real.sin t * Real.cos t| ≤ 1 / 2 := by
-    rw [abs_le]
-    constructor <;> nlinarith [sq_nonneg (Real.sin t + Real.cos t),
-      sq_nonneg (Real.sin t - Real.cos t), Real.sin_sq_add_cos_sq t]
-  rw [abs_mul]
-  exact mul_le_mul hsc hbd (abs_nonneg _) (by norm_num)
+  have hsc : |Real.sin t * Real.cos t| ≤ 1 / 2 := Real.abs_sin_mul_cos_le_half t
+  exact abs_mul_le_mul_of_abs_le hsc hbd
 
 end SpinGlasses

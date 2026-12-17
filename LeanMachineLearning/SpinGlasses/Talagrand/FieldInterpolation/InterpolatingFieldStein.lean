@@ -210,7 +210,7 @@ theorem abs_interpFieldSlope_le (N : ℕ) {M : ℕ} (q s : ℝ) (j : Fin (N + 1)
   have h1 : 0 ≤ √s * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   rcases j with i | u
   · simp only [interpFieldSlope, Sum.elim_inl]
-    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+    rw [abs_mul, abs_mul, abs_unit_intCast, mul_one,
       abs_of_nonneg (by positivity : 0 ≤ √s),
       abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
     linarith
@@ -227,7 +227,7 @@ theorem abs_interpSpeedCoef_le (N : ℕ) {M : ℕ} (q s : ℝ) (j : Fin (N + 1) 
   have h1 : 0 ≤ (2 * √s)⁻¹ * (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   rcases j with i | u
   · simp only [interpSpeedCoef, Sum.elim_inl]
-    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+    rw [abs_mul, abs_mul, abs_unit_intCast, mul_one,
       abs_of_nonneg (by positivity : 0 ≤ (2 * √s)⁻¹),
       abs_of_nonneg (by positivity : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹)]
     linarith
@@ -475,7 +475,7 @@ theorem integrable_interpFieldDeriv_mul_tilted (hV : SmartPathFieldPotential V V
         refine mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left ?_ (by positivity))
           (by positivity)
         refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => ?_)
-        rw [abs_mul, Int.abs_units_cast_eq_one, mul_one]
+        rw [abs_mul, abs_unit_intCast, mul_one]
       have h2 : |(2 * √(1 - s))⁻¹ * (√q * ω.1.2 k + √(1 - q) * x.2 k)| ≤
           (2 * √(1 - s))⁻¹ * (√q * |ω.1.2 k|) + c₂ * |x.2 k| := by
         rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ (2 * √(1 - s))⁻¹), hc₂]
@@ -534,8 +534,8 @@ theorem abs_overlapPair_le (hV : SmartPathFieldPotential V V' V'' B D D₂) (q s
     |((∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q) *
       V' k (interpField N M q s ω (τ 0)) * V' k (interpField N M q s ω (τ 1))| ≤
     (1 + |q|) * D * D := by
-  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y := by
-    rw [abs_mul]; exact mul_le_mul hx hy (abs_nonneg _) ((abs_nonneg _).trans hx)
+  have hmul {x y X Y : ℝ} (hx : |x| ≤ X) (hy : |y| ≤ Y) : |x * y| ≤ X * Y :=
+    abs_mul_le_mul_of_abs_le hx hy
   have hR : |(∑ i, (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1)| ≤ 1 := by
     simpa [dotProduct, div_eq_inv_mul] using abs_card_inv_mul_dotProduct_le_one
       (fun i => (((τ 0).1 i : ℤ) : ℝ)) (fun i => (((τ 1).1 i : ℤ) : ℝ))
