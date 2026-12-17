@@ -123,28 +123,28 @@ theorem integral_cavity_pairTripleWeight_zero_eq {ι : Type*} [Fintype ι] {N M 
 theorem rStar_nonneg (q : ℝ) (γ : ℝ → ℝ) : 0 ≤ rStar[q, γ] :=
   integral_nonneg fun _ => sq_nonneg _
 
-/-- **`r* ≤ (αD)²`** for a measurable fixed point of (5.46) of a two-body potential. -/
+/-- **`r* ≤ (αD)²`** for a fixed point of (5.46) of a two-body potential. -/
 theorem rStar_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {α q : ℝ}
-    (hα : 0 ≤ α) {γ : ℝ → ℝ} (hγm : Measurable γ)
+    (hα : 0 ≤ α) {γ : ℝ → ℝ}
     (hγ : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) : rStar[q, γ] ≤ (α * D) ^ 2 := by
   have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
   have hrs := integral_sq_integral_tilted_le (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
     (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (M := |α| * D) (g := deriv γ)
-    (fun x => abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγm hγ x) γ
+    (fun x => abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ x) γ
   rw [abs_of_nonneg hα] at hrs
   exact hrs.2
 
 /-- **Variance bound for (5.81).** Multiplying the bound on `r*` by the nonnegative
 density gives `r ≤ α³ D²`. -/
 theorem mul_rStar_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {α q : ℝ}
-    (hα : 0 ≤ α) {γ : ℝ → ℝ} (hγm : Measurable γ)
+    (hα : 0 ≤ α) {γ : ℝ → ℝ}
     (hγ : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) :
     α * rStar[q, γ] ≤ α ^ 3 * D ^ 2 := by
   calc
     α * rStar[q, γ] ≤ α * (α * D) ^ 2 :=
-      mul_le_mul_of_nonneg_left (rStar_le hu hα hγm hγ) hα
+      mul_le_mul_of_nonneg_left (rStar_le hu hα hγ) hα
     _ = _ := by ring
 
 /-- `√a ≤ e⁸ √b` from `a ≤ e¹⁶ b`. -/

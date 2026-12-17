@@ -86,7 +86,7 @@ theorem exists_abs_cavity_endpoint_le :
       (∀ x y, u x y = u y x) → ∀ {K : Finset (Fin M)} {k₀ : Fin M}, k₀ ∈ K →
       ∀ {Pold : Measure (Fin M → Fin N → ℝ)} [IsProbabilityMeasure Pold] (v : ℝ≥0) {c α : ℝ},
       c = 1 / ((N : ℝ) + 1) → α = c * K.card → α * D ≤ 1 →
-      ∀ {γ : ℝ → ℝ}, Measurable γ → ∀ {q : ℝ},
+      ∀ {γ : ℝ → ℝ} {q : ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] (t φ y : ℝ) {Sb : ℝ},
@@ -103,7 +103,9 @@ theorem exists_abs_cavity_endpoint_le :
           (smartPathDisorder Pold v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] +
           Sb) := by
   refine ⟨2 * Real.exp 2, by positivity, ?_⟩
-  intro N M u w w₁ D hu hsymm K k₀ hk₀ Pold _ v c α hc hα hαD γ hγm q hγfix ρ _ _ t φ y Sb hSb
+  intro N M u w w₁ D hu hsymm K k₀ hk₀ Pold _ v c α hc hα hαD γ q hγfix ρ _ _ t φ y Sb hSb
+  have hγm : Measurable γ :=
+    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix
   have hD : 0 ≤ D := hu.D_nonneg
   have hc0 : 0 < c := by rw [hc]; positivity
   have hα0 : 0 ≤ α := by rw [hα]; positivity

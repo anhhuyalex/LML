@@ -192,8 +192,8 @@ theorem inv_mul_log_integral_rpow_skPartition_sandwich (hN : 0 < N) (t : ℝ) :
 /-- **Differentiability of the limiting pressure at zero (Talagrand Section 1.13):**
 if the quenched free energy converges `N⁻¹ 𝔼 log Z_N → p` and the real-moment pressure
 `N⁻¹ log 𝔼 Z_N^t` converges pointwise to `ψ(t)` on a neighborhood of `0`, then `ψ` is
-differentiable at `0` with derivative `ψ'(0) = p`.  Both convergence assumptions are hypotheses:
-the theorem proves neither, nor a formula for `ψ(t)`. -/
+differentiable at `0` with derivative `ψ'(0) = p`.  Both convergence hypotheses hold for all real
+`β`, `h`, `t`: see `exists_tendsto_skPartition_pressure_hasDerivAt`. -/
 theorem hasDerivAt_zero_of_tendsto_inv_mul_log_integral_rpow_skPartition
     {p : ℝ} {ψ : ℝ → ℝ}
     (ha : Tendsto

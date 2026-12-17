@@ -53,6 +53,14 @@ theorem lipschitzWith_log_two_mul_cosh :
     LipschitzWith 1 fun x : ℝ => Real.log (2 * Real.cosh x) :=
   .of_dist_le_mul fun x y => by simpa [Real.dist_eq] using abs_log_two_mul_cosh_sub_le x y
 
+/-- The function `log cosh` has the Lipschitz constant `1`. -/
+theorem lipschitzWith_log_cosh : LipschitzWith 1 fun x => Real.log (Real.cosh x) := by
+  have e : (fun x => Real.log (Real.cosh x)) = fun x => Real.log (2 * Real.cosh x) - Real.log 2 :=
+    funext fun x => by rw [Real.log_mul two_ne_zero (Real.cosh_pos x).ne']; ring
+  rw [e]
+  exact .of_dist_le_mul fun x y => by
+    simpa using lipschitzWith_log_two_mul_cosh.dist_le_mul x y
+
 theorem continuous_log_two_mul_cosh : Continuous fun x : ℝ => Real.log (2 * Real.cosh x) :=
   (continuous_const.mul Real.continuous_cosh).log fun x => (mul_pos two_pos (Real.cosh_pos x)).ne'
 

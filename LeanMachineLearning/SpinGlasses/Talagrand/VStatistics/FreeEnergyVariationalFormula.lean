@@ -51,17 +51,18 @@ theorem SmartPathPotential.lipschitzWith {f : ℝ → ℝ} {B K : ℝ} (hf : Sma
     exact (hf.abs_deriv_le x).trans (Real.le_coe_toNNReal K)
 
 /-- **Regularity of the fixed point (5.68).**  For a two-body potential `PairPotential u w w₁ D`
-and `α ≥ 0`, a measurable fixed point `h` of the operator `U` of Lemma 5.4.2 with `|h| ≤ 1` is
+and `α ≥ 0`, a fixed point `h` of the operator `U` of Lemma 5.4.2 with `|h| ≤ 1` is
 `C²` with `|h'|, |h''| ≤ α D`: `h' = α ⟪w(x, ·)⟫_h` and `h'' = α ⟪w₁(x, ·)⟫_h`. -/
 theorem smartPathPotential₂_of_tiltedFieldOperator_fixedPoint {Z Ξ : Type*} [MeasurableSpace Z]
     [MeasurableSpace Ξ] {μ : Measure Z} {ν : Measure Ξ} [IsProbabilityMeasure μ]
     {θ : Z × Ξ → ℝ} {u w w₁ : ℝ → ℝ → ℝ} {D α : ℝ} (hu : PairPotential u w w₁ D)
-    (hθ : Measurable θ) (hα : 0 ≤ α) {h : ℝ → ℝ} (hhm : Measurable h) (hh1 : ∀ x, |h x| ≤ 1)
+    (hθ : Measurable θ) (hα : 0 ≤ α) {h : ℝ → ℝ} (hh1 : ∀ x, |h x| ≤ 1)
     (hfix : ∀ x, h x = tiltedFieldOperator μ ν θ α u h x) :
     SmartPathPotential₂ h 1 (α * D) (α * D) := by
+  have hhm := measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix
   have hd (x : ℝ) : HasDerivAt h (tiltedFieldOperator μ ν θ α (fun t x => w x t) h x) x := by
     simpa only [tiltedFieldOperator_def] using
-      hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hhm hfix x
+      hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix x
   have hderiv : deriv h = tiltedFieldOperator μ ν θ α (fun t x => w x t) h :=
     funext fun x => (hd x).deriv
   have hd2 (x : ℝ) : HasDerivAt (tiltedFieldOperator μ ν θ α (fun t x => w x t) h)
@@ -125,7 +126,7 @@ theorem hasDerivAt_Wfun_q {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w
   have hum' := hu.measurable_fst
   have huc := hu.continuous_snd
   obtain ⟨hhm, hh1, hhfix⟩ := fieldFixedPoint_spec hu.abs_le hum' huc hα hαD q
-  have hP₂ := smartPathPotential₂_of_tiltedFieldOperator_fixedPoint hu (hθm q) hα hhm hh1 hhfix
+  have hP₂ := smartPathPotential₂_of_tiltedFieldOperator_fixedPoint hu (hθm q) hα hh1 hhfix
   have hΛ (x y : ℝ) : LipschitzWith (K * nndist x y) fun t => u t x - u t y := by
     have hd (t : ℝ) : HasDerivAt (fun t => u t x - u t y) (w t x - w t y) t :=
       (hu.hasDerivAt_fst t x).sub (hu.hasDerivAt_fst t y)
@@ -155,9 +156,9 @@ theorem hasDerivAt_Wfun_q {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w
   obtain ⟨hint, hΔ⟩ := integrable_dist_sqrt_path_and_integral_le integrable_abs_id_gaussianReal
     integrable_abs_id_gaussianReal integral_abs_gaussianReal_le_one
     integral_abs_gaussianReal_le_one hs hq
-  obtain ⟨hγm, -, hγfix⟩ := fieldFixedPoint_spec hu.abs_le hum' huc hα hαD s
+  obtain ⟨-, -, hγfix⟩ := fieldFixedPoint_spec hu.abs_le hum' huc hα hαD s
   have key := abs_fieldFreeEnergyFunctional_sub_sub_le (hθm s) (hθm q) hu.abs_le
-    hu.measurable_uncurry hsymm hu.lipschitzWith_fst hΛ hα hαD hP₂.lipschitzWith hhfix hγm hγfix
+    hu.measurable_uncurry hsymm hu.lipschitzWith_fst hΛ hα hαD hP₂.lipschitzWith hhfix hγfix
     hint hΔ le_rfl le_rfl
   rw [Real.norm_eq_abs, Real.norm_eq_abs,
     Wfun_eq_fieldFreeEnergyFunctional hu.abs_le hum' huc hsymm hα hαD s]

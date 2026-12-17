@@ -325,13 +325,18 @@ Twenty-six files are saved in `LML/docs/literature/`, under `M12_AT_line/` and `
 
 ## Status of the Lean work
 
-Updated 17 December 2026. The code described here is **installed in the library** (in the working tree on top of commit 57ce3be4). The three items under "Open" below are being worked on in a separate copy of the library.
+Updated 17 December 2026. The code described here is **installed in the library** (in the working tree on top of commit 0f11454f). **The limit theorem (Theorem 2.3) is not proved**, and no conditional form of it is in the library.
 
 | Stage | Status |
 | --- | --- |
 | 14.0 Statement | Definitions and first properties proved. The second reader has not signed off the statement yet. |
-| 14.2 Recursion analysis | Proved for step paths: Lemma 3.1, Proposition 3.2, Corollary 3.3, Lemma 3.4 and Theorem 3.5. The extension to general monotone paths is open. |
-| 14.1, 14.3 to 14.8 | Being planned; no result in the library yet |
+| 14.1 Identities in the limit | Proved: the Ghirlanda-Guerra identities for the perturbed perceptron, for every measurable `f` with 𝔼 exp\|f(G)\| < ∞. |
+| 14.2 Recursion analysis | Proved: Lemma 3.1, Proposition 3.2, Corollary 3.3, Lemma 3.4 and Theorem 3.5, also for general monotone paths and for measurable `f` with linear growth. (3.7) needs a Lipschitz `f`. |
+| 14.3 Cascade limits | Proved for one fresh pattern (Lemma 4.8). Open: Lemma 4.7 for several observables. |
+| 14.4 Upper bound | Three steps proved: synchronization (Lemma 5.6), the identities at one parameter value (Lemma 5.5, finite state spaces), the growth bound (5.10). The upper bound is open. |
+| 14.5 Restored pattern, 14.6 Lower bound | Open |
+| 14.7 Assembly | Proved: the reduction to smooth `f` (Lemma 8.1) and the variance of the pressure. The limit theorem is open. |
+| 14.8 | Open |
 | M12, all stages | Not started. Route B (12.B2) can use the recursion lemmas below. |
 
 The whole library builds and passes `lake lint` with this code. The main theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`. The blueprint chapter is `spinglasses_perceptron_parisi.tex`. It has full proofs, the planned limit theorem as a remark, and a last section on the differences from the paper.
@@ -344,23 +349,37 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 | Recursion with any real weights | `parisiRecursion` (definition changed in place), `parisiRecursion_le_parisiRecursion`, `parisiRecursion_eq_of_forall_sum_eq` | `SpinGlasses/Panchenko/ParisiFormula/WeightedGaussianRecursion.lean` | `f` measurable with linear growth |
 | V\_f, ℓ, S\_I, 𝒫\_f(α) | `stepPathRecursion f 1`, `isingFieldFunctional`, `isingEntropy`, `perceptronParisiValue` | `SpinGlasses/Perceptron/ParisiFormula/StepPathRecursion.lean`, `VariationalFormula.lean` | — |
 | Independence of the partition | `stepPathRecursion_eq_of_ae_eq`, `isingFieldFunctional_eq_of_ae_eq` | same | `f` measurable with linear growth |
-| (2.10) and finiteness | `neg_mul_le_perceptronParisiValue`, `perceptronParisiValue_le`, `coe_perceptronParisiValue` | `VariationalFormula.lean` | `f` measurable, \|f\| ≤ C, α ≥ 0 |
+| (2.10) and finiteness | `mul_integral_le_perceptronParisiValue`, `perceptronParisiValue_le`, `coe_perceptronParisiValue` | `VariationalFormula.lean` | `f` measurable with linear growth, α ≥ 0 |
 | Constant paths: F(α, r, q) = log 2 + αV\_f(q) + ℓ(r) + rq/2 | `perceptronRSFunctional_eq_stepPathRecursion_add` | `VariationalFormula.lean` | r, q ≥ 0 |
 | Lemma 3.1, (3.4) and (3.5) | `hasDerivWithinAt_stepPathRecursion_segment`, `hasDerivWithinAt_isingFieldFunctional_segment` | `StepPathFirstVariation.lean`, `FieldFunctionalVariation.lean` | (3.4): `f` twice differentiable, f′ and f″ bounded |
-| Proposition 3.2, (3.7) to (3.9) | `abs_stepPathRecursion_sub_le`, `stepPathRecursion_le_of_forall_integral_le`, `abs_isingFieldFunctional_sub_le` | `StepPathOrder.lean`, `FieldFunctionalVariation.lean` | same as (3.4) for V\_f |
-| Corollary 3.3, (3.11) | `perceptronParisiValue_eq_iInf_lt_one` | `InfimumBelowOne.lean` | `f` Lipschitz, α any real number |
+| Proposition 3.2, (3.7) to (3.9) | `abs_stepPathRecursion_sub_le`, `stepPathRecursion_le_of_forall_integral_le`, `abs_isingFieldFunctional_sub_le` | `StepPathOrder.lean`, `FieldFunctionalVariation.lean` | (3.7): `f` Lipschitz; (3.9): `f` measurable with linear growth |
+| Corollary 3.3, (3.11) | `perceptronParisiValue_eq_iInf_lt_one` | `InfimumBelowOne.lean` | `f` measurable with linear growth, α any real number |
 | Lemma 3.4 | `integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le` | `ForMathlib/Probability/Moments/GaussianTiltedAbsMonotone.lean` | U even, A nondecreasing in \|x\|, exponential integrability; U need not be convex |
 | (3.13), (3.16) | `stepPathDerivSecondMoment_le_of_eq_off`, `fieldDerivSecondMoment_le_of_add_const` | `FieldSecondMomentOrder.lean` | (3.13): `f` even, convex, f′ and f″ bounded |
 | Theorem 3.5 | `isingFieldFunctional_le_sub_integral` (3.12), `isingFieldFunctional_concave` | `FieldFunctionalConcavity.lean`, `FieldOverlapPath.lean` | Any two step paths, with any partitions |
 | Entropy of the overlap path | `isingEntropy_fieldOverlapPath` | `FieldOverlapPath.lean` | Any step field |
+| General monotone paths | `IsMonotonePath`, `monotonePathRecursion`, `tendsto_stepPathRecursion_monotonePathRecursion`, `monotoneFieldFunctional_concave`, `perceptronParisiValue_eq_iInf_isMonotonePath` | `MonotonePath.lean`, `MonotonePathFormula.lean` | `f` measurable with linear growth |
+| Lemma 8.1 | `exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le` | `FiniteFreeEnergy.lean`, `StepPathApproximation.lean` | `f` measurable with linear growth |
+| Lemma 4.10, (8.4) | `variance_perceptronFreeEnergy_le`, `integral_perceptronFreeEnergy_mem_Icc` | `FiniteFreeEnergy.lean` | `f` measurable, 𝔼 exp\|f(G)\| < ∞ |
+| Section 4.1 | `exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron` | `FiniteFreeEnergy.lean` | same |
+| Lemma 4.6 for one field | `integral_integral_log_integral_exp_cascade` | `CascadeStepPath.lean` | `f` Lipschitz |
+| Lemma 4.8 | `exists_continuousMap_eq_monotonePathRecursion`, `tendsto_integral_log_sum_exp_add_pattern_sub` | `FreshPattern.lean`, `PatternIncrement.lean` | `f` measurable with linear growth |
+| Lemma 5.6 | `GhirlandaGuerra.map_prodMk_eq_of_monotoneOn` | `ForMathlib/Probability/Exchangeable/GhirlandaGuerra/Synchronization.lean` | Two overlaps |
+| Lemma 5.5 | `abs_perturbation_defect_le_of_second_difference` | `SpinGlasses/Panchenko/ParisiFormula/ContactPointPerturbation.lean` | Finite state space |
+| (5.10) | `isingFieldFunctional_le_sqrt_mul_add_sub` | `FieldFunctionalGrowth.lean` | Any step field |
 
 **The proof of Theorem 3.5 differs from the paper.** It uses no second derivative of ℓ. The sign conditions on the Hessian become two inequalities for finite changes of the path, and a general lemma (`two_mul_midpoint_le_of_translationSubmodular`) turns them into midpoint concavity. Equal path values and the value 0 need no perturbation.
 
-**Open.**
+**The approximation of `f` differs from the paper.** The paper bounds a density by exp(2‖f‖). The library uses that V\_f is convex in `f` and lies between 𝔼 f(G) and log 𝔼 exp f(G) (`tendstoUniformly_of_convexOn_of_tendsto_ae`). This needs no bound on `f`.
 
-- The limit theorem (Theorem 2.3). The planned Lean statement is below. It type-checks, and it is not in the library. The blueprint gives it in words (Remark `rem:pp:planned-limit`).
-- V\_f and ℓ for general monotone paths, by L¹ continuity. The infimum over step paths is the same number as the infimum over all monotone paths; this argument is in the blueprint but not in Lean.
-- (3.7) and (3.9) for Lipschitz `f`, by Gaussian smoothing. This belongs to stage 14.7 (Lemma 8.1 of the paper).
+**Open: the limit theorem (Theorem 2.3).** The planned Lean statement is below. It type-checks, and it is not in the library. These parts are missing. Together they are estimated to be more work than everything proved so far after Section 3.
+
+1. *Upper bound (14.4, Section 5).* The model with the cascade label as an additional coordinate; its value ℓ(h) without patterns; the concentration of its pressure, including the random cascade weights; the derivatives in h and in the mean number of patterns; existence of a minimizer; the final comparison.
+2. *Restored pattern (14.5, Section 6).* Both moments of the restored pattern, and Lemma 4.7 for several observables.
+3. *Lower bound (14.6, Section 7).* The expansion in one cavity spin, its evaluation, and the sum over the number of spins.
+4. *Assembly (14.7 and 14.8).* Needs both bounds.
+
+**Recommended next step: item 1 with finitely many leaves of the cascade.** The theorem on the identities at one parameter is for finite state spaces. For each N, keep finitely many leaves. The error in the mean free energy is at most a constant that depends on N, times the mean weight of the removed leaves relative to the kept ones, so the leaves can be chosen with an error that tends to 0. Use a Poisson number of patterns, as the paper does: then the derivative in its mean is exactly the increment for one fresh pattern at the same parameters. This design has been checked on paper only. An average over the perturbation parameters cannot replace the minimizer, because it would need that V\_f is concave.
 
 **Planned Lean statement of the limit theorem.** It allows α = 0 and any sequence M\_N with M\_N/(N+1) → α. The paper has α > 0 and M\_N = ⌊αN⌋.
 
@@ -380,5 +399,7 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 **Kept less general, and why.**
 
 - The theorems on Ruelle cascades keep `0 < ζ p`, because a cascade needs weights in (0, 1).
-- (3.4), (3.7) and (3.9) keep bounded f′ and f″, because the proof uses the heat identity.
+- (3.4) keeps bounded f′ and f″, because the proof uses the heat identity.
+- The field functional ℓ is extended to bounded monotone paths, as in the paper.
+- The theorems on fresh patterns use spaces in `Type`, because the functional theorem of the library fixes the universe levels.
 - The recursion is for functions on ℝ. The order in \|x\| is used only there.

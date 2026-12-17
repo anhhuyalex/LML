@@ -5,26 +5,31 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRefinement
 
 /-!
 # Continuity and tail order for the recursion of step paths
 
-Let `f` have bounded first and second derivatives, with `|f'| ≤ D`. The value of the recursion of a
-step path is Lipschitz in the `L¹` distance of the paths, with the constant `D ^ 2 / 2`, and it is
-nonincreasing in the order in which `q ≤ p` if `∫ q ≤ ∫ p` over every interval `[s, 1]`. Both facts
-follow from the first variation; the paths may have different partitions.
+The value of the recursion of a step path is nonincreasing in the order in which `q ≤ p` if
+`∫ q ≤ ∫ p` over every interval `[s, 1]`, for every measurable function `f` of linear growth. If `f`
+has the Lipschitz constant `D`, then the value is Lipschitz in the `L¹` distance of the paths, with
+the constant `D ^ 2 / 2`. The paths may have different partitions. For smooth `f` both facts follow
+from the first variation; the general case follows by approximation of `f`.
 
 ## Main declarations
 
 * `SpinGlasses.abs_stepPathRecursion_sub_le`: the Lipschitz bound.
+* `SpinGlasses.exists_pos_forall_abs_stepPathRecursion_sub_lt`: uniform continuity in `L¹` for
+  measurable functions of linear growth.
 * `SpinGlasses.stepPathRecursion_le_of_forall_integral_le`: the tail order.
 -/
 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -129,11 +134,11 @@ theorem integral_congr_of_eqOn_Ico {g g' : ℝ → ℝ} (h : ∀ u ∈ Ico (0 : 
     rw [uIoc_of_le hs.2] at hu'
     exact h u ⟨hs.1.trans hu'.1.le, lt_of_le_of_ne hu'.2 hu⟩)
 
-/-- **The value of the recursion is Lipschitz in `L¹`** (Eq. (3.7)): for step paths with any
-partitions and with values at most `T`, `|V(q') - V(q)| ≤ (D ^ 2 / 2) ∫₀¹ |q' - q|`. -/
-theorem abs_stepPathRecursion_sub_le (hf : Differentiable ℝ f) (hD : ∀ x, |deriv f x| ≤ D)
-    (hf' : Differentiable ℝ (deriv f)) (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂)
-    (h : IsStepPath k ζ q) (h' : IsStepPath k' ζ' q') (hT : q k ≤ T) (hT' : q' k' ≤ T) :
+/-- The Lipschitz bound for a function with two bounded derivatives and for any two partitions. -/
+private theorem abs_stepPathRecursion_sub_le_of_differentiable (hf : Differentiable ℝ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (h : IsStepPath k ζ q)
+    (h' : IsStepPath k' ζ' q') (hT : q k ≤ T) (hT' : q' k' ≤ T) :
     |stepPathRecursion f T k' ζ' q' - stepPathRecursion f T k ζ q| ≤
       D ^ 2 / 2 * ∫ u in (0 : ℝ)..1, |stepPath k' ζ' q' u - stepPath k ζ q u| := by
   have hL := hf.lipschitzWith_of_abs_deriv_le hD
@@ -150,9 +155,8 @@ theorem abs_stepPathRecursion_sub_le (hf : Differentiable ℝ f) (hD : ∀ x, |d
   exact integral_congr_of_eqOn_Ico (fun u hu => by rw [he u hu, he' u hu])
     (left_mem_Icc.2 zero_le_one)
 
-/-- **The tail order** (Eq. (3.9)): if `∫ q ≤ ∫ q'` over `[s, 1]` for every `s ∈ [0, 1]`, then
-`V(q') ≤ V(q)`, for step paths with any partitions and with values at most `T`. -/
-theorem stepPathRecursion_le_of_forall_integral_le (hf : Differentiable ℝ f)
+/-- The tail order for a function with two bounded derivatives and for any two partitions. -/
+private theorem stepPathRecursion_le_of_differentiable (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
     (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (h : IsStepPath k ζ q) (h' : IsStepPath k' ζ' q')
     (hT : q k ≤ T) (hT' : q' k' ≤ T)
@@ -172,5 +176,78 @@ theorem stepPathRecursion_le_of_forall_integral_le (hf : Differentiable ℝ f)
     ha.integral_eq_sum (fun i hi u hu => ha.stepPath_of_mem_Ico hi hu) hj.le,
     ha'.integral_eq_sum (fun i hi u hu => ha'.stepPath_of_mem_Ico hi hu) hj.le] at this
   simpa only [mul_sub, Finset.sum_sub_distrib, sub_nonneg] using this
+
+/-- **The value of the recursion is Lipschitz in `L¹`** (Eq. (3.7)): for a function with the
+Lipschitz constant `D` and for step paths with any partitions and with values at most `T`,
+`|V(q') - V(q)| ≤ (D ^ 2 / 2) ∫₀¹ |q' - q|`. -/
+theorem abs_stepPathRecursion_sub_le {D : ℝ≥0} (hf : LipschitzWith D f) (h : IsStepPath k ζ q)
+    (h' : IsStepPath k' ζ' q') (hT : q k ≤ T) (hT' : q' k' ≤ T) :
+    |stepPathRecursion f T k' ζ' q' - stepPathRecursion f T k ζ q| ≤
+      D ^ 2 / 2 * ∫ u in (0 : ℝ)..1, |stepPath k' ζ' q' u - stepPath k ζ q u| := by
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  obtain ⟨g, hg, hgD, hgf, D₂, hD₂⟩ := hf.exists_contDiff_abs_sub_le (half_pos hε)
+  have hg' : ContDiff ℝ 1 (deriv g) := (contDiff_infty_iff_deriv.1 hg).2.of_le (by simp)
+  have hb := abs_stepPathRecursion_sub_le_of_differentiable (hg.differentiable (by simp))
+    (fun x => norm_deriv_le_of_lipschitz hgD) (hg'.differentiable one_ne_zero)
+    (fun x => norm_deriv_le_of_lipschitz hD₂) h h' hT hT'
+  have hc := fun k ζ q => abs_le.1 (abs_stepPathRecursion_sub_le_of_forall_abs_sub_le
+    hgD.continuous.measurable hgD.isBigO_one_add_abs hf.continuous.measurable
+    hf.isBigO_one_add_abs hgf T k ζ q)
+  have hb := abs_le.1 hb
+  exact abs_le.2 ⟨by linarith [(hc k ζ q).1, (hc k ζ q).2, (hc k' ζ' q').1, (hc k' ζ' q').2],
+    by linarith [(hc k ζ q).1, (hc k ζ q).2, (hc k' ζ' q').1, (hc k' ζ' q').2]⟩
+
+/-- If the total variance is `0`, then all the paths are zero and have the same value. -/
+private theorem stepPathRecursion_eq_of_nonpos (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hT0 : T ≤ 0) (h : IsStepPath k ζ q) (h' : IsStepPath k' ζ' q') (hT : q k ≤ T)
+    (hT' : q' k' ≤ T) : stepPathRecursion f T k ζ q = stepPathRecursion f T k' ζ' q' :=
+  stepPathRecursion_eq_of_ae_eq hf hO h h' hT hT' (ae_of_all _ fun u =>
+    (le_antisymm ((h.stepPath_le u).trans (hT.trans hT0)) (h.stepPath_nonneg u)).trans
+      (le_antisymm ((h'.stepPath_le u).trans (hT'.trans hT0)) (h'.stepPath_nonneg u)).symm)
+
+/-- **The value of the recursion is uniformly continuous in `L¹`** for every measurable function of
+linear growth: the modulus of continuity depends only on the function and on `T`, and not on the
+step paths or their partitions. -/
+theorem exists_pos_forall_abs_stepPathRecursion_sub_lt (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (T : ℝ) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ {k k' : ℕ} {ζ ζ' q q' : ℕ → ℝ}, IsStepPath k ζ q → IsStepPath k' ζ' q' →
+      q k ≤ T → q' k' ≤ T → ∫ u in (0 : ℝ)..1, |stepPath k' ζ' q' u - stepPath k ζ q u| < δ →
+        |stepPathRecursion f T k' ζ' q' - stepPathRecursion f T k ζ q| < ε := by
+  rcases le_or_gt T 0 with hT0 | hT0
+  · refine ⟨1, one_pos, fun h h' hT hT' _ => ?_⟩
+    rwa [stepPathRecursion_eq_of_nonpos hf hO hT0 h' h hT' hT, sub_self, abs_zero]
+  obtain ⟨g, hg, hgc, hgf⟩ := exists_contDiff_forall_abs_stepPathRecursion_sub_lt hf hO hT0
+    (ε := ε / 4) (by positivity)
+  obtain ⟨D, hD⟩ := (hg.of_le (m := 1) (by simp)).lipschitzWith_of_hasCompactSupport hgc one_ne_zero
+  refine ⟨ε / (D ^ 2 + 1), by positivity, fun {k k' ζ ζ' q q'} h h' hT hT' hlt => ?_⟩
+  have hb := abs_le.1 (abs_stepPathRecursion_sub_le hD h h' hT hT')
+  have h1 := abs_lt.1 (hgf k ζ q h hT)
+  have h2 := abs_lt.1 (hgf k' ζ' q' h' hT')
+  have h3 : (D : ℝ) ^ 2 / 2 * ∫ u in (0 : ℝ)..1, |stepPath k' ζ' q' u - stepPath k ζ q u| ≤ ε / 2 :=
+    calc _ ≤ (D : ℝ) ^ 2 / 2 * (ε / (D ^ 2 + 1)) := by gcongr
+      _ ≤ (D ^ 2 + 1) / 2 * (ε / (D ^ 2 + 1)) := by gcongr; linarith
+      _ = ε / 2 := by field_simp
+  exact abs_lt.2 ⟨by linarith [hb.1, h1.1, h1.2, h2.1, h2.2],
+    by linarith [hb.2, h1.1, h1.2, h2.1, h2.2]⟩
+
+/-- **The tail order** (Eq. (3.9)): if `∫ q ≤ ∫ q'` over `[s, 1]` for every `s ∈ [0, 1]`, then
+`V(q') ≤ V(q)`, for every measurable function of linear growth and for step paths with any
+partitions and with values at most `T`. -/
+theorem stepPathRecursion_le_of_forall_integral_le (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (h : IsStepPath k ζ q) (h' : IsStepPath k' ζ' q')
+    (hT : q k ≤ T) (hT' : q' k' ≤ T)
+    (hle : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, stepPath k ζ q u ≤ ∫ u in s..1, stepPath k' ζ' q' u) :
+    stepPathRecursion f T k' ζ' q' ≤ stepPathRecursion f T k ζ q := by
+  rcases le_or_gt T 0 with hT0 | hT0
+  · exact (stepPathRecursion_eq_of_nonpos hf hO hT0 h' h hT' hT).le
+  refine le_of_forall_pos_le_add fun ε hε => ?_
+  obtain ⟨g, hg, hgc, hgf⟩ := exists_contDiff_forall_abs_stepPathRecursion_sub_lt hf hO hT0
+    (half_pos hε)
+  obtain ⟨D, hD⟩ := hgc.deriv.exists_bound_of_continuous (hg.continuous_deriv (by simp))
+  have hg' : ContDiff ℝ 1 (deriv g) := (contDiff_infty_iff_deriv.1 hg).2.of_le (by simp)
+  obtain ⟨D₂, hD₂⟩ := hgc.deriv.deriv.exists_bound_of_continuous (hg'.continuous_deriv le_rfl)
+  have hb := stepPathRecursion_le_of_differentiable (hg.differentiable (by simp)) hD
+    (hg'.differentiable one_ne_zero) hD₂ h h' hT hT' hle
+  linarith [(abs_lt.1 (hgf k ζ q h hT)).2, (abs_lt.1 (hgf k' ζ' q' h' hT')).1]
 
 end SpinGlasses

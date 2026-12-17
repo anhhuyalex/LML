@@ -190,7 +190,7 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
     ∃ c₀ : ℝ, 2 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → 1 ≤ D →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → ∀ {fp : ℝ → ℝ}, Measurable fp →
+      c₀ * (α * D) ≤ 1 → ∀ {fp : ℝ → ℝ},
       (∀ y, fp y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u fp y) →
       r = α * rStar[q, fp] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -206,12 +206,12 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨K1, hK1, H1'⟩ := H1 hP.measurable_uncurry hP.abs_le hP.continuous_snd hsymm hD1
   refine ⟨K1 + 8 * D ^ 2 * √Kb, by positivity, ?_⟩
-  intro N M α q r hα hc fp hγm hγ hr hq
+  intro N M α q r hα hc fp hγ hr hq
   have hℓ : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hαM : 0 ≤ α := by rw [hα]; positivity
   have hαD0 : 0 ≤ α * D := mul_nonneg hαM hD
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hαM (rStar_nonneg q fp)
-  have hrle : r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hαM hγm hγ
+  have hrle : r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hαM hγ
   have hq01 : q ∈ Icc (0 : ℝ) 1 := by
     have := integral_tanh_sq_sqrt_mem_Icc_of_isProbabilityMeasure (gaussianReal 0 1) r
     rwa [← hq] at this
@@ -242,7 +242,7 @@ theorem exists_abs_pFree_sub_rs_le_of_overlap :
         r / 2 * (1 - q)| ≤ 8 * D ^ 2 * √Kb / √((N : ℝ) + 1) := by
     refine (abs_pFree_sub_interpPressure_zero_add_le hu hsymm N M hq01 hr0 hC0 hT
       (m := Kb / ((N : ℝ) + 1)) (fun s hs =>
-        hBu hα hc1 hD1 hγm hγ hr hq ⟨hs.1.le, hs.2.le⟩)).trans ?_
+        hBu hα hc1 hD1 hγ hr hq ⟨hs.1.le, hs.2.le⟩)).trans ?_
     rw [Real.sqrt_div' Kb hℓ.le, show 2 * (α ^ 3 * D ^ 2) / 2 = α ^ 3 * D ^ 2 by ring,
       ← mul_div_assoc]
     refine div_le_div_of_nonneg_right ?_ hsq.le

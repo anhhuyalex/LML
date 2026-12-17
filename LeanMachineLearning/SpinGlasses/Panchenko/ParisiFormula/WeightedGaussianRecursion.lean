@@ -30,6 +30,7 @@ contains the bounded measurable functions and the Lipschitz functions.
 * `SpinGlasses.parisiRecursion_le_parisiRecursion`: it is nondecreasing in `f` and in the weights.
 * `SpinGlasses.parisiRecursion_add_const`, `SpinGlasses.abs_parisiRecursion_sub_le`: constants, and
   the contraction in the supremum norm.
+* `SpinGlasses.convexOn_parisiRecursion_left`: it is convex in `f` for nonnegative weights.
 * `SpinGlasses.lipschitzWith_parisiRecursion`: it preserves Lipschitz constants.
 * `SpinGlasses.parisiRecursion_add_levels`: the composition of two recursions.
 * `SpinGlasses.parisiRecursion_of_forall_weight_eq`: equal weights give one step.
@@ -147,6 +148,22 @@ theorem abs_parisiRecursion_sub_le (hf : Measurable f) (hfO : f =O[⊤] fun x =>
   rw [parisiRecursion_add_const hg hgO] at h1
   rw [parisiRecursion_add_const hf hfO] at h2
   exact abs_le.2 ⟨by linarith, by linarith⟩
+
+/-- **The recursion is convex in the function** if the weights are nonnegative. -/
+theorem convexOn_parisiRecursion_left : ∀ {r : ℕ} {ζ : ℕ → ℝ} (δ : ℕ → ℝ) (x : ℝ),
+    (∀ p < r, 0 ≤ ζ p) → ConvexOn ℝ (measurableLinearGrowth : Set (ℝ → ℝ)) fun f =>
+      parisiRecursion f r ζ δ x
+  | 0, _, _, x, _ => ⟨Submodule.convex _, fun _ _ _ _ _ _ _ _ _ => le_rfl⟩
+  | r + 1, ζ, δ, x, hζ => by
+    have hm := fun f (hf : f ∈ measurableLinearGrowth) =>
+      measurable_parisiRecursion hf.1 r (fun p => ζ (p + 1)) fun p => δ (p + 1)
+    have hO := fun f (hf : f ∈ measurableLinearGrowth) =>
+      isBigO_parisiRecursion hf.1 hf.2 r (fun p => ζ (p + 1)) fun p => δ (p + 1)
+    exact convexOn_logMeanExp (hζ 0 r.succ_pos) (Submodule.convex _)
+      (fun y => convexOn_parisiRecursion_left _ (x + δ 0 * y) fun p hp =>
+        hζ _ (Nat.succ_lt_succ hp))
+      (fun _ f hf => integrable_comp_gaussianReal_of_isBigO (hm f hf) (hO f hf) x (δ 0))
+      fun f hf => integrable_exp_mul_comp_gaussianReal_of_isBigO (hm f hf) (hO f hf) _ x _
 
 /-- The recursion of a constant function. -/
 theorem parisiRecursion_const (c : ℝ) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ),

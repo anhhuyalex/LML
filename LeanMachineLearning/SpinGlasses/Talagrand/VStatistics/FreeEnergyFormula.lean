@@ -62,7 +62,7 @@ theorem PairPotentialTwo.continuousOn_rAQ {u w w₁ w₂ w₁₁ w₁₂ w₂₂
     fun q x => rfl
   have hderiv : ∀ q x, deriv (g q) x = g' q x := fun q x =>
     (hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential
-      (μ := γ) (ν := γ) hP (hm q) (g q).continuous.measurable (hg q) x).deriv
+      (μ := γ) (ν := γ) hP (hm q) (hg q) x).deriv
   have hrc : ContinuousOn (fun q => α * ∫ z, (∫ ξ, deriv (g q) (√q * z + √(1 - q) * ξ)
       ∂(Measure.tilted γ fun ξ => g q (√q * z + √(1 - q) * ξ))) ^ 2 ∂γ) (Icc 0 1) := by
     simp_rw [hderiv]

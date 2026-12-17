@@ -1,6 +1,6 @@
 \chapter{The Sherrington--Kirkpatrick Model at High Temperature: The Talagrand Theory}\label{chap:sg-talagrand}
 
-This chapter develops Sections~1.1--1.14 of Michel Talagrand's \emph{Spin Glasses: A Challenge for Mathematicians} (Volume~I, Springer, 2010), with the scope qualifications below. Section~1.12 (vector spins) is formalized in the book's range $0\le\beta$, $15\beta d\le1$: the cavity derivative, matrix fixed-point existence and uniqueness, overlap concentration, stationarity and the free-energy limit with rate $C/\sqrt N$ are proved (Section~\ref{sec:sg-tal:vector}). Section~1.13 includes the integer-replica theorem, finite-system real moments and quadratic bounds, and a derivative theorem under explicit convergence hypotheses; existence of the real-moment limit near zero remains unproved (Section~\ref{sec:sg-tal:replica}). The Hamiltonian comparison is in Section~\ref{sec:sg-tal:hamiltonian-bridge}, and the final section records the proved bounds and cited results of Section~1.14 (Section~\ref{sec:sg-tal:notes-comments}).
+This chapter develops Sections~1.1--1.14 of Michel Talagrand's \emph{Spin Glasses: A Challenge for Mathematicians} (Volume~I, Springer, 2010), with the scope qualifications below. Section~1.12 (vector spins) is formalized in the book's range $0\le\beta$, $15\beta d\le1$: the cavity derivative, matrix fixed-point existence and uniqueness, overlap concentration, stationarity and the free-energy limit with rate $C/\sqrt N$ are proved (Section~\ref{sec:sg-tal:vector}). Section~1.13 includes the integer-replica theorem, finite-system real moments and quadratic bounds, and the existence of the real-moment limit for all real $\beta,h,t$ with its derivative at zero (Section~\ref{sec:sg-tal:replica}). The Hamiltonian comparison is in Section~\ref{sec:sg-tal:hamiltonian-bridge}, and the final section records the proved bounds and cited results of Section~1.14 (Section~\ref{sec:sg-tal:notes-comments}).
 Section~1.6, including Proposition~1.6.8 (the cavity free-energy increment), is proved without any smallness assumption on the model parameters.
 Of Section~1.7 Theorem~1.7.11 (the general Gaussian fluctuation principle) is formalized; Corollaries~1.7.13 and~1.7.15, Lemma~1.7.14, Lemma~1.7.5, Lemma~1.7.4, Lemma~1.7.6 and Theorem~1.7.1 are formalized as well (Section~\ref{sec:sg-tal:fluct}).
 The mathematical narrative develops the high-temperature theory of the Sherrington--Kirkpatrick (SK) model:
@@ -22,7 +22,7 @@ formulas of Corollary~1.10.3 hold for products of finite linear combinations
 matrix fixed-point existence and uniqueness, overlap concentration, stationarity and the
 free-energy limit under $0\le\beta$, $15\beta d\le1$, with one fixed point for all
 system sizes and a dimension-only error constant (Section~\ref{sec:sg-tal:vector}).
-\item The rigorous integer-replica computation at all temperatures (Theorem~1.13.1), maximizing fixed points, the large-integer-replica limit, and real-moment bounds. The derivative of the limiting real-moment pressure is proved under convergence hypotheses; neither existence near zero nor continuation of the integer formula is proved (Section~\ref{sec:sg-tal:replica}).
+\item The rigorous integer-replica computation at all temperatures (Theorem~1.13.1), maximizing fixed points, the large-integer-replica limit, and real-moment bounds. The real-moment pressure $N^{-1}\log\mathbb EZ_N^t$ converges for all real $\beta,h,t$, and its limit is differentiable at $t=0$ with derivative $\lim_Np_N$; continuation of the integer formula to real $t$ is not proved (Section~\ref{sec:sg-tal:replica}).
 \item Pairwise spin decorrelation and the two overlap variance bounds of Eqs.~(1.412)--(1.414), together with a comparison of the cited results in Section~1.14 with the Lean statements (Section~\ref{sec:sg-tal:notes-comments}).
 \end{enumerate}
 
@@ -49,7 +49,7 @@ The theorem statements below are those of the Lean declarations. They differ fro
 \item \emph{Slepian's lemma} is proved for abstract finite Gaussian families $(X_a,Y_a)_{a\in\alpha}$ on a probability space, with $X$ and $Y$ uncorrelated, not only for fields on $\Sigma_N$.
   Theorem~\ref{thm:sg-tal:slepian} is the book's general Proposition~1.3.3 for a $C^2$ test function with exponentially bounded value, gradient and Hessian instead of a $C^\infty$ function of moderate growth (Eq.~(A.18)). The free-energy comparison, the instance $F=-\log\sum_ae^{x_a+h_a}$ with the bias $h$ as a separate argument, is Theorem~\ref{thm:sg-tal:slepian-lse}. The Lean statement of Theorem~\ref{thm:sg-tal:slepian} also asks that the two vectors be independent and jointly Gaussian (without loss of generality, since only the two covariance matrices matter); the one of Theorem~\ref{thm:sg-tal:slepian-lse} does not. See Remark~\ref{rem:sg-tal:slepian-compare}.
 \item \emph{Concentration} is proved below for the mixed $p$-spin Hamiltonian with the constant $4\sum_p\beta_p^2$ in the exponent. A separate scalar pair-disorder instance, \texttt{hasSubgaussianMGF\_log\_skPartition}, is used later in Theorem~\ref{thm:sg-tal:replica-real-moment-sandwich}; it retains the counting-measure partition sum and its exact Gaussian variance.
-\item \emph{The thermodynamic limit} is proved for the full-matrix Hamiltonian $N^{-1/2}\sigma\cdot(G\sigma)$ without external field, not for the pair disorder with a field $h$ used in Sections~1.2--1.4. The two disorders have different covariances ($NR^2$ versus $\frac N2(R^2-\frac1N)$), and no Lean statement relates the corresponding free energies; the high-temperature limit in Theorem~\ref{thm:sg-tal:alr} is therefore derived directly and does not use this theorem.
+\item \emph{The thermodynamic limit} is proved in this section for the full-matrix Hamiltonian $N^{-1/2}\sigma\cdot(G\sigma)$ without external field. The book's Theorem~1.3.9, for the disorder $(g_{ij})_{i<j}$ with i.i.d.\ external fields, is Theorem~\ref{thm:sg-tal:gt-random-field}. The two disorders have different covariances ($NR^2$ versus $\frac N2(R^2-\frac1N)$). The high-temperature limit in Theorem~\ref{thm:sg-tal:alr} is derived directly and uses neither theorem.
 \item \emph{Covariance.} The SK pair field has covariance $\frac{N\beta^2}{2}(R^2-\frac1N)$ (Lean: \texttt{integral\_sk\_pair\_field\_mul\_eq\_overlap}).
 \end{itemize}
 \end{remark}
@@ -310,7 +310,7 @@ Formalized in \texttt{SpinGlasses/Panchenko/Foundations/Concentration.lean}.
 \begin{theorem}[The thermodynamic limit: Guerra--Toninelli theorem]\label{thm:sg-tal:gt}
   \lean{SpinGlasses.integral_log_sum_exp_add_le, SpinGlasses.sk_tendsto_free_energy}
   \leanok
-\talsource{Theorem~1.3.9, Eqs.~(1.77)--(1.78)}
+\talsource{Theorem~1.3.9, Eqs.~(1.77)--(1.78), for the full-matrix disorder without field; the book's Hamiltonian is treated in Theorem~\ref{thm:sg-tal:gt-random-field}}
 Lean proves this for the full-matrix SK Hamiltonian without external field, $H_N(G,\sigma)=N^{-1/2}\,\sigma\cdot(G\sigma)$ with $G$ an $N\times N$ matrix of independent standard Gaussians, and $F_N(\beta)=N^{-1}\mathbb{E}\big[\log\sum_\sigma\exp(\beta H_N(G,\sigma))\big]$.
 \emph{Superadditivity (abstract form).} If $\xi$ is convex on $[-1,1]$ and $H_N$ are centered Gaussian fields on $\Sigma_N$ with $\mathbb{E}[H_N(\sigma)H_N(\tau)]=N\xi(R(\sigma,\tau))$, then for $N,M\ge1$
 \[
@@ -378,8 +378,8 @@ Section~1.2 of Talagrand establishes the non-interacting baseline: product facto
 \begin{remark}[Differences between the Lean statements and the book in Section~1.2]\label{rem:sg-tal:dev-12}
 \begin{itemize}
 \item The decoupled results are stated for an arbitrary finite index type $\iota$ (with $N=|\iota|$), not only $\mathrm{Fin}\,N$. The decoupled free energy requires the fields $Y_i$ to be identically distributed and $\log\cosh Y_{i_0}$ integrable, which is implicit in the book.
-\item Jensen's bound and the first form of the $\beta$-derivative carry explicit integrability hypotheses on $\log Z_N$ (the book does not mention them).
-\item The $\beta$-derivative is formalized in two steps: first $N^{-1}\mathbb{E}[\langle u_\sigma\rangle]$ (with an integrability hypothesis on $\log Z_N$), then the evaluation of Eq.~(1.84), $\frac{\beta}{2}(1-\mathbb{E}[\langle R_{1,2}^2\rangle])$, by Gaussian integration by parts. The final form proves the integrability of $\log Z_N$ instead of assuming it, so it holds for every $N\ge1$, $\beta$ and $h$, as in the book. No later theorem uses it.
+\item The book uses without comment that $\log Z_N$ is integrable, in Jensen's bound and in the $\beta$-derivative. Lean proves this (\texttt{integrable\_log\_partition\_sk}); it is not a hypothesis of any statement.
+\item The $\beta$-derivative is formalized in two steps: first $N^{-1}\mathbb{E}[\langle u_\sigma\rangle]$, then the evaluation of Eq.~(1.84), $\frac{\beta}{2}(1-\mathbb{E}[\langle R_{1,2}^2\rangle])$, by Gaussian integration by parts. Both forms hold for every $N\ge1$, $\beta$ and $h$, as in the book. No later theorem uses it.
 \end{itemize}
 \end{remark}
 
@@ -517,7 +517,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean}
         SpinGlasses.sk_free_energy_le_first_moment}
   \leanok
 \talsource{Eqs.~(1.23)--(1.26)}
-Let $N\ge1$ and assume $\log Z_N$ is integrable under the disorder. By Jensen's inequality for the concave logarithm, the expected free energy satisfies (Eqs.~(1.24) and (1.26)):
+Let $N\ge1$. By Jensen's inequality for the concave logarithm, the expected free energy satisfies (Eqs.~(1.24) and (1.26)):
 \[
 p_N(\beta, h) \le \frac{1}{N} \log \mathbb{E}[Z_N] = \frac{\beta^2}{4}\left(1 - \frac{1}{N}\right) + \log 2 + \log\cosh h.
 \]
@@ -539,11 +539,11 @@ Formalized in \texttt{SpinGlasses/Talagrand/DecoupledSystems/SKFirstMoment.lean}
   \uses{thm:sg-tal:covariance}
   \leanok
 \talsource{Lemma~1.3.11: Eqs.~(1.83)--(1.85)}
-Let $N\ge1$, $h\in\mathbb R$, $u_\sigma(g)=N^{-1/2}\sum_{i<j}g_{ij}\sigma_i\sigma_j$ and suppose $\log Z_N(b,h)$ is integrable under the disorder at $b=\beta$. For fixed disorder, $b \mapsto \log Z_N(b)$ has derivative $\langle u_\sigma \rangle_b$, and (Lemma~1.3.11, Eq.~(1.83) after taking expectation, first line of Eq.~(1.85))
+Let $N\ge1$, $h\in\mathbb R$, $u_\sigma(g)=N^{-1/2}\sum_{i<j}g_{ij}\sigma_i\sigma_j$. For fixed disorder, $b \mapsto \log Z_N(b)$ has derivative $\langle u_\sigma \rangle_b$, and (Lemma~1.3.11, Eq.~(1.83) after taking expectation, first line of Eq.~(1.85))
 \[
 \frac{\partial p_N}{\partial \beta} = \frac{1}{N}\, \mathbb{E}\big[\langle u_\sigma \rangle\big].
 \]
-Moreover, for every $N\ge1$ and all $\beta,h\in\mathbb R$, without any integrability hypothesis (Eq.~(1.84)),
+Moreover, for every $N\ge1$ and all $\beta,h\in\mathbb R$ (Eq.~(1.84)),
 \[
 \frac{\partial p_N}{\partial \beta} = \frac{\beta}{2}\big(1-\mathbb{E}\big[\langle R_{1,2}^2\rangle\big]\big),
 \qquad R_{1,2}=\frac1N\sum_{i\le N}\sigma^1_i\sigma^2_i .
@@ -587,6 +587,7 @@ Section~1.3 introduces Guerra's smart path interpolation between the fully inter
 \item \emph{Parametrization of the path.} Definition~\ref{def:sg-tal:smart-path} uses the trigonometric path $\cos s\,X+\sin s\,Y+h$, $s\in[0,\pi/2]$, with $s=0$ the SK model and $s=\pi/2$ the decoupled model, whereas the book uses $\sqrt t\,X+\sqrt{1-t}\,Y+h$ with $t=1$ the SK end; they are related by $t=\cos^2 s$ and all derivative formulas carry the factor $\sin s\cos s$ instead of the book's $dt$ (Remark~\ref{rem:sg-tal:book-path}).
 \item \emph{Joint Gaussian space.} The pair disorder $g$ and the site disorder $z$ are realized on the product space $(\mathrm{FinPairs}\,N\to\mathbb R)\times(\mathrm{Fin}\,N\to\mathbb R)$ with the product measure; joint Gaussianity of $(X_\sigma,Y_\sigma)_\sigma$ is proved from independence (\texttt{HasGaussianLaw.sumElim\_prod\_of\_independent}).
 \item \emph{The fixed point $q$: a definition in the book, a hypothesis in Lean.} In the book, $q$ is \emph{the} solution of $q=\mathbb{E}[\tanh^2(\beta z\sqrt q+h)]$ (Eq.~(1.74)), so statements such as ``$p_N\le\operatorname{SK}(\beta,h)$'' refer to one specific number. In Lean every theorem that uses $q$ (Theorem~\ref{thm:sg-tal:overlap-conc}, Theorem~\ref{thm:sg-tal:alr}, and the helper lemmas of Section~\ref{sec:sg-tal:latala-alr}) quantifies over an arbitrary real number $q$ together with the hypothesis \texttt{hfix} : $\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]=q$. The existence of such a $q\in[0,1]$ is proved (Theorem~\ref{thm:sg-tal:fixed-point}); uniqueness is proved only for $h\ne0$ (Theorem~\ref{thm:sg-tal:fixed-point-unique}), and the theorems of these sections do not use it. See Remark~\ref{rem:sg-tal:fixed-point-scope} for the intuition, the reasons, and the consequences. Guerra's bound itself (Theorem~\ref{thm:sg-tal:guerra-rs-bound}) holds for every $q\ge0$ and needs no fixed-point hypothesis.
+\item \emph{External field.} From Eq.~(1.61) on, the book's external fields $h_i$ are independent copies of a random variable $h$ with moments of all orders. The main theorems of the section, Theorem~1.3.7, Proposition~1.3.8 and Theorem~1.3.9, are proved in this setting (Theorems~\ref{thm:sg-tal:guerra-rs-bound-random-field}, \ref{thm:sg-tal:fixed-point-unique-random-field} and~\ref{thm:sg-tal:gt-random-field}), with a first moment of $h$ where a moment is needed at all. The other statements of this section, and the results of Sections~1.4--1.13, are for a constant field.
 \end{itemize}
 \end{remark}
 
@@ -931,6 +932,99 @@ Take the solution $q\in[0,1]$ of Theorem~\ref{thm:sg-tal:fixed-point-unique}; si
 solution of (1.74), hence equals $q$. For $h=0$ this packaging is not available: there can be two solutions (Remark~\ref{rem:sg-tal:fixed-point-scope}). Theorem~\ref{thm:sg-tal:guerra-rs-bound} itself, for
 every $q\ge0$, is unaffected.
 Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKGuerraBound.lean}.
+\end{proof}
+
+The next three theorems are the results of Section~1.3 in the book's own setting: after Eq.~(1.61) the book takes independent external fields $h_1,\dots,h_N$, all distributed as a random variable $h$ and independent of the couplings. Throughout them $\mu$ is the law of $h$, a probability measure on $\mathbb R$, $z$ is a standard Gaussian independent of $h$, and
+\[
+p_N(\beta,\mu)=\frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^N}\exp\Big(\frac\beta{\sqrt N}\sum_{i<j}g_{ij}\sigma_i\sigma_j+\sum_{i\le N}h_i\sigma_i\Big),
+\]
+where the expectation is over the couplings $g_{ij}$ and the fields $h_i$. A constant field $h$ is the case where $\mu$ is a point mass.
+
+\begin{theorem}[Guerra's replica-symmetric bound for i.i.d.\ random fields]\label{thm:sg-tal:guerra-rs-bound-random-field}
+  \uses{lem:sg-tal:pair-covariance}
+  \lean{SpinGlasses.hasGaussianLaw_sk_pair_field,
+        SpinGlasses.integral_sk_pair_field_eq_zero,
+        SpinGlasses.integral_log_sum_exp_site_field,
+        SpinGlasses.integral_log_sk_partition_site_field_le,
+        SpinGlasses.integrable_log_sk_partition_random_field,
+        SpinGlasses.integral_log_sk_partition_random_field_le}
+  \leanok
+\talsource{Theorem~1.3.7, Eq.~(1.73), with the random fields of Section~1.3}
+Let $\mathbb E|h|<\infty$. For all $N\ge1$, $\beta\in\mathbb R$ and $q\ge0$,
+\[
+p_N(\beta,\mu)\le\log2+\mathbb E\log\cosh(\beta\sqrt q\,z+h)+\frac{\beta^2}4(1-q)^2 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (fixed fields).} Fix $h_1,\dots,h_N\in\mathbb R$. Write $X_\sigma=\frac\beta{\sqrt N}\sum_{i<j}g_{ij}\sigma_i\sigma_j$ and $Y_\sigma=\beta\sqrt q\sum_iz_i\sigma_i$ with independent standard Gaussians $z_i$, and let $R$ be the overlap of $\sigma$ and $\tau$. Then
+\[
+\mathbb E[X_\sigma X_\tau]=\frac{N\beta^2}2\Big(R^2-\frac1N\Big),\qquad \mathbb E[Y_\sigma Y_\tau]=N\beta^2qR .
+\]
+Put $D(\sigma,\tau)=\mathbb E[X_\sigma X_\tau]-\mathbb E[Y_\sigma Y_\tau]$. The constant $-\beta^2/2$ cancels in the difference
+\[
+D(\sigma,\sigma)-D(\sigma,\tau)=\frac{N\beta^2}2\big(1-R^2-2q(1-R)\big)=\frac{N\beta^2}2\big((1-q)^2-(R-q)^2\big)\le\frac{N\beta^2}2(1-q)^2 .
+\]
+The Gaussian comparison inequality for the log-partition function with the common external bias $\sum_ih_i\sigma_i$ bounds the difference of the two expected log-partition functions by one half of this number. The partition function of the field $Y$ is a product over the sites, so
+\[
+\mathbb E\log\sum_\sigma e^{X_\sigma+\sum_ih_i\sigma_i}\le\sum_{i\le N}\big(\log2+\mathbb E\log\cosh(\beta\sqrt q\,z+h_i)\big)+\frac{N\beta^2}4(1-q)^2 .
+\]
+\emph{Step 2 (average over the fields).} Both sides are integrable in $(h_i)$: the absolute value of the log-partition function is at most $N\log2$ plus the largest absolute value of the energies, and $0\le\log\cosh y\le|y|$. Integrating and using that the $h_i$ have the same law gives the bound multiplied by $N$.
+Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKRandomField.lean}.
+\end{proof}
+
+\begin{theorem}[The self-consistency equation for i.i.d.\ random fields]\label{thm:sg-tal:fixed-point-unique-random-field}
+  \uses{thm:sg-tal:residual}
+  \lean{SpinGlasses.strictAntiOn_fixedPointMap_random_field_div,
+        SpinGlasses.existsUnique_fixedPoint_random_field}
+  \leanok
+\talsource{Eq.~(1.74) and Proposition~1.3.8, with the random fields of Section~1.3}
+Suppose that $h$ is not almost surely zero. This is the book's hypothesis $\mathbb Eh^2>0$; no moment of $h$ is needed. Then for every $\beta\in\mathbb R$ the function $x\mapsto\mathbb E\tanh^2(\beta\sqrt x\,z+h)/x$ is strictly decreasing on $(0,\infty)$, and there is exactly one $q\in[0,1]$ with
+\[
+q=\mathbb E\tanh^2(\beta\sqrt q\,z+h).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For $y\in\mathbb R$ put $\Phi_y(x)=\mathbb E\tanh^2(\beta\sqrt x\,z+y)$. Let $0<a<b$. If $\beta\ne0$ or $y\ne0$, then $\Phi_y(b)/b<\Phi_y(a)/a$ by the case of a constant field (Theorem~\ref{thm:sg-tal:residual}); if $\beta=y=0$ both sides are $0$. Hence $\Phi_y(b)/b\le\Phi_y(a)/a$ for every $y$, with strict inequality for $y\ne0$, a set of positive $\mu$-measure. Integrating over $\mu$, and using Fubini's theorem for the bounded function $\tanh^2$, gives the strict decrease.
+
+\emph{Existence.} The function $x\mapsto\mathbb E\tanh^2(\beta\sqrt x\,z+h)$ is continuous by dominated convergence and maps $[0,1]$ to itself, so it has a fixed point in $[0,1]$. \emph{Uniqueness.} The number $0$ is not a fixed point, since $\mathbb E\tanh^2(h)=0$ would give $h=0$ almost surely. At a positive fixed point the quotient above equals $1$, and a strictly decreasing function takes this value at most once.
+Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKRandomField.lean}.
+\end{proof}
+
+\begin{theorem}[The Guerra--Toninelli theorem for the SK model with i.i.d.\ random fields]\label{thm:sg-tal:gt-random-field}
+  \uses{lem:sg-tal:pair-covariance, lem:sg:fekete, thm:sg-tal:guerra-rs-bound-random-field}
+  \lean{ProbabilityTheory.integral_log_sum_exp_add_le_of_covariance_sub_le,
+        SpinGlasses.integral_log_sk_partition_site_field_add_le,
+        SpinGlasses.integral_log_sk_partition_random_field_add_le,
+        SpinGlasses.tendsto_sk_free_energy_random_field}
+  \leanok
+\talsource{Theorem~1.3.9, Eqs.~(1.77)--(1.78)}
+Let $\mathbb E|h|<\infty$ and $\beta\in\mathbb R$. For all $N,M\ge1$,
+\[
+N\,p_N(\beta,\mu)+M\,p_M(\beta,\mu)\le(N+M)\,p_{N+M}(\beta,\mu),
+\]
+and consequently
+\[
+p_N(\beta,\mu)\longrightarrow\sup_{N\ge1}p_N(\beta,\mu)\qquad(N\to\infty).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (a comparison inequality).} Let $Y^1$, $Y^2$ be independent centered Gaussian families indexed by finite sets $A$, $B$, let $X$ be a centered Gaussian family indexed by $A\times B$, and let $D(p,p')$ be the covariance of $Y^1_a+Y^2_b$ at $p=(a,b)$, $p'=(a',b')$ minus the covariance of $X$. If $D(p,p)\le D(p,p')$ for all $p,p'$, then for all real $b^1_a$, $b^2_b$
+\[
+\mathbb E\log\sum_{a}e^{Y^1_a+b^1_a}+\mathbb E\log\sum_{b}e^{Y^2_b+b^2_b}\le\mathbb E\log\sum_{(a,b)}e^{X_{(a,b)}+b^1_a+b^2_b}.
+\]
+Indeed the left side is the expected log-partition function of the family $Y^1_a+Y^2_b$, and the derivative of the expected log-partition function along the interpolation from $X$ to this family is a nonnegative multiple of the Gibbs average of $D(p,p)-D(p,p')\le0$. The variances of the two families do not have to agree.
+
+\emph{Step 2 (fixed fields).} Fix $h_1,\dots,h_{N+M}$. Apply Step 1 to the energies of the two subsystems and to the energy of the full system at the concatenated configurations, with biases $\sum_{i\le N}h_i\rho_i$ and $\sum_{i\le M}h_{N+i}\tau_i$. Let $r$ and $s$ be the overlaps in the two subsystems; the overlap in the full system is $(Nr+Ms)/(N+M)$. Since $\frac{N\beta^2}2(r^2-\frac1N)=\frac{\beta^2}2(Nr^2-1)$,
+\[
+D=\frac{\beta^2}2\Big(Nr^2+Ms^2-(N+M)\Big(\frac{Nr+Ms}{N+M}\Big)^2\Big)-\frac{\beta^2}2 .
+\]
+The first term is nonnegative because $x\mapsto x^2$ is convex, and it vanishes for $r=s=1$. Thus $D(p,p)=-\beta^2/2\le D(p,p')$.
+
+\emph{Step 3 (average and limit).} Under the product law of $h_1,\dots,h_{N+M}$, the first $N$ fields and the last $M$ fields are again independent with law $\mu$, so integrating the inequality of Step 2 gives the superadditivity. Theorem~\ref{thm:sg-tal:guerra-rs-bound-random-field} with $q=0$ shows that $p_N(\beta,\mu)$ is bounded above, and Fekete's lemma (Lemma~\ref{lem:sg:fekete}) gives the limit.
+Formalized in \texttt{SpinGlasses/Talagrand/GuerraReplicaSymmetric/SKRandomField.lean} and \texttt{ForMathlib/Probability/Gibbs/Gaussian/FreeEnergyComparison.lean}.
 \end{proof}
 
 \begin{theorem}[Critical points of the replica-symmetric functional (Eqs.~(1.74)--(1.76), Proposition~1.3.8)]\label{thm:sg-tal:rs-critical}
@@ -6898,13 +6992,13 @@ Talagrand states that (1.268) can be deduced from (1.267), with considerable wor
 
 \emph{Context.} Two copies of the SK system, with the same disorder $g$ and field $h$, are coupled by the term $\lambda N R_{1,2}$ (Eq.~(1.283)); the coupled free energy is $\psi_N(\lambda)=\frac1N\mathbb E\log\langle\exp\lambda NR_{1,2}\rangle$ (Eq.~(1.286)). It is convex with $\psi_N'(\lambda)=\mathbb E\langle R_{1,2}\rangle_\lambda$. The physical content of Theorem~1.9.6 is that, beyond the Almeida--Thouless line, an arbitrarily small coupling $\lambda$ changes the mean overlap by at least $\delta'/2$: the replica-symmetric solution, in which $R_{1,2}$ concentrates at one value $q$, is unstable. Proposition~1.9.7 proves this for every large finite $N$ (Theorem~\ref{thm:sg-tal:prop-197}). To state the result as a property of a \emph{function} $\psi$ one needs a limit; Talagrand then deduces non-differentiability of $\psi$ at $0$ from convexity and Griffiths' lemma (Theorem~\ref{thm:sg-tal:convex-kink}, which is formalized).
 
-\emph{What the book does.} Talagrand writes that the existence of $\lim_N\psi_N(\lambda)$ ``is only a side story'' which ``requires significant work'', and refers to Guerra and Toninelli [76] for a proof. That reference is F.~Guerra and F.~L.~Toninelli, \emph{The infinite volume limit in generalized mean field disordered models}, Markov Process. Related Fields 9 (2003), 195--207, arXiv:cond-mat/0208579, which extends their interpolation proof of the existence of the SK limit (Theorem~1.3.9, already formalized as \texttt{GuerraToninelli.lean}) to several replicas coupled through functions of their mutual overlaps. The book proves nothing about it, so the Lean theorem keeps the convergence as an explicit hypothesis, which is faithful to the book.
+\emph{What the book does.} Talagrand writes that the existence of $\lim_N\psi_N(\lambda)$ ``is only a side story'' which ``requires significant work'', and refers to Guerra and Toninelli [76] for a proof. That reference is F.~Guerra and F.~L.~Toninelli, \emph{The infinite volume limit in generalized mean field disordered models}, Markov Process. Related Fields 9 (2003), 195--207, arXiv:cond-mat/0208579, which extends their interpolation proof of the existence of the SK limit (Theorem~1.3.9, formalized in Theorem~\ref{thm:sg-tal:gt-random-field}) to several replicas coupled through functions of their mutual overlaps. The book proves nothing about it, so the Lean theorem keeps the convergence as an explicit hypothesis, which is faithful to the book.
 
 \emph{Is it important to formalize?} Low to moderate. (i) The mathematical content the book calls ``important'' (the instability, and non-differentiability of any limit) is already proved: for every large $N$ by Proposition~1.9.7, and for any pointwise limit by Theorem~\ref{thm:sg-tal:thm-196}. (ii) No later result of the volume uses the existence of the limit. (iii) What is lost without it is only the literal first sentence of Theorem~1.9.6, ``$\psi(\lambda)$ exists for all $\beta,h$''; this is the reason the milestone box for Section~1.9 stays unticked. (iv) The cost is high: it is a research-paper proof, not a corollary of results here. It should be done after Section~1.10 and Hanen's theorem, and only on an explicit scope decision.
 
 \emph{Proved subsequence result.} Theorem~\ref{thm:sg-tal:coupled-subsequence} selects an increasing subsequence converging pointwise on each prescribed interval $[-r,r]$, with a limit not differentiable at $0$. Its proof uses $\psi_N(0)=0$ and the $1$-Lipschitz bound, followed by the derivative-gap theorem. This result does not prove that all system sizes converge to a common function.
 
-\emph{General approach to the existence proof (Guerra--Toninelli).} Write $p_N(\lambda)=\frac1N\mathbb E\log Z_{N,\lambda}$, so that $\psi_N(\lambda)=p_N(\lambda)-p_N(0)$ and $p_N(0)=2\cdot\frac1N\mathbb E\log Z_N$ has a limit by Theorem~1.3.9. It remains to show that $p_N(\lambda)$ converges.
+\emph{General approach to the existence proof (Guerra--Toninelli).} Write $p_N(\lambda)=\frac1N\mathbb E\log Z_{N,\lambda}$, so that $\psi_N(\lambda)=p_N(\lambda)-p_N(0)$ and $p_N(0)=2\cdot\frac1N\mathbb E\log Z_N$ has a limit by Theorem~1.3.9 (Theorem~\ref{thm:sg-tal:gt-random-field}). It remains to show that $p_N(\lambda)$ converges.
 \begin{enumerate}
 \item \emph{A priori bounds.} $-2|h|-|\lambda|\le p_N(\lambda)\le 2\log2+2|h|+|\lambda|+\beta^2$, by one configuration for the lower bound and Jensen with Gaussian exponential moments for the upper bound.
 \item \emph{Interpolation.} Split $N=n+m$ and compare the glued system with two independent blocks of sizes $n$ and $m$ along the trigonometric (cosine/sine) Gaussian interpolation path used throughout this chapter. The derivative is $\sin t\cos t\,\mathbb E\langle D(a,a)-D(a,b)\rangle_t$ with $D=\mathrm{Cov}(\text{blocks})-\mathrm{Cov}(\text{glued})$ on pair configurations. For a single SK system $D(a,a)=0$ and $D(a,b)$ has a sign, which gives superadditivity and Fekete's lemma. For coupled replicas this fails: $D(a,a)=\beta^2\bigl(c\,(r^1(a)-r^2(a))^2-2\bigr)$ depends on the internal overlaps $r^1,r^2$ of the two blocks (with $c=nm/N$), and explicit four-site examples have either sign for the integrand. A direct superadditivity proof is therefore not available.
@@ -11802,8 +11896,8 @@ of the limit as explicit hypotheses. It is proved at any point of an open interv
 along any filter, so it also applies outside the SK model.
 Convexity at each fixed $N$ does not prove either hypothesis for a limiting function.
 For the SK model, Corollary~\ref{cor:sg-tal:replica-exchange-limits} instead proves
-differentiability from the quadratic bounds, assuming convergence of both $p_N$ and
-$\psi_N(t)$ near zero. Existence of the latter limit remains unproved.
+differentiability from the quadratic bounds and convergence of $p_N$ and $\psi_N(t)$, and
+Theorem~\ref{thm:sg-tal:replica-real-moment-limit} proves both convergences, for all real $\beta,h,t$.
 Eq.~(1.411) must be obtained from the earlier scalar pressure results in their proved
 temperature range; it does not follow from the integer-replica theorem alone.
 \end{remark}
@@ -11818,10 +11912,10 @@ including negative exponents. This extends the integrability needed for Eq.~(1.4
 without extending the integer-replica formula to noninteger counts.
 Theorem~\ref{thm:sg-tal:replica-real-moment-sandwich} proves the quadratic bounds on
 $\psi_N(t)$ for all real $\beta,h,t$. Corollary~\ref{cor:sg-tal:replica-exchange-limits}
-uses them to prove $\psi'(0)=p$ under the two stated convergence assumptions.
+uses them to prove $\psi'(0)=p$ when $p_N$ and $\psi_N(t)$ converge.
 This argument does not differentiate a selected family of fixed points and does not
 use the convex derivative-convergence theorem above.
-What remains unproved is convergence of $\psi_N(t)$ on a real interval around zero.
+Theorem~\ref{thm:sg-tal:replica-real-moment-limit} proves that they converge.
 An explicit fixed-point formula for the entire limiting function would be an additional
 result; the derivative argument does not require that formula.
 \end{remark}
@@ -12034,60 +12128,92 @@ for functions indexed by any type along any nontrivial filter
 expressions along the sequence filter.
 \end{proof}
 
-\begin{remark}[Status of the real-moment limit]\label{rem:sg-tal:replica-real-moment-status}
-\talsource{Section~1.13, discussion around Eq.~(1.411)}
-Theorem~\ref{thm:sg-tal:replica-real-moment-sandwich} holds for every real $\beta,h$.
-Corollary~\ref{cor:sg-tal:replica-exchange-limits} proves the derivative and the limit
-exchange when both $p_N\to p$ and $\psi_N(t)\to\psi(t)$ near zero are supplied.
-The earlier scalar pressure theorem supplies the first convergence for $\beta^2<1/4$
-and a fixed point $q$ (Theorem~\ref{thm:sg-tal:alr}). Convergence of the real-moment
-pressure near zero is still unproved here. Theorem~\ref{thm:sg-tal:replica-real-moment-path}
-gives the exact derivative of $\mathbb E\,Z_s^{\,t}$ along the smart path and the decoupled
-endpoint for every real $t$, and Theorem~\ref{thm:sg-tal:replica-real-moment-guerra} turns
-them into an upper bound for $N^{-1}\log\mathbb E\,Z_N^{\,t}$ when $0<t\le1$, but the
-remaining estimate (an $O(1/N)$ bound for the overlap
-under the tilted weight $Z_s^{\,t}$) is not proved. Neither the integer-replica theorem nor
-the conditional corollary proves it, and neither extends Eq.~(1.411) to all temperatures.
-\end{remark}
+\begin{theorem}[Existence of the limits of the real moments, and the exchange of limits]\label{thm:sg-tal:replica-real-moment-limit}
+\lean{ProbabilityTheory.integral_exp_mul_log_sum_exp_le_of_covariance,
+  ProbabilityTheory.integral_exp_mul_log_sum_exp_prod_comparison,
+  SpinGlasses.sk_pair_field_add_const_law,
+  SpinGlasses.integral_exp_mul_log_sk_partition_add_const,
+  SpinGlasses.exists_tendsto_inv_mul_integral_log_skPartition,
+  SpinGlasses.integral_rpow_skPartition_mul_comparison,
+  SpinGlasses.exists_tendsto_inv_mul_log_integral_rpow_skPartition,
+  SpinGlasses.exists_tendsto_skPartition_pressure_hasDerivAt}
+\leanok
+\uses{thm:sg-tal:gt-random-field, thm:sg-tal:replica-real-moment-path, cor:sg-tal:replica-exchange-limits, lem:sg:fekete}
+\talsource{Section~1.13, the paragraph after Eq.~(1.411) (``its limit $\psi(t)$ as $N\to\infty$ exists and is differentiable at zero'')}
+For all real $\beta,h$ the limit $p=\lim_Np_N$ exists, and for every real $t$ the limit
+\[
+\psi(t)=\lim_{N\to\infty}\frac1N\log\mathbb E\,Z_N^{\,t}
+\]
+exists. The function $\psi$ is differentiable at $0$ and $\psi'(0)=p$. Hence
+\[
+\lim_{t\to0}\lim_{N\to\infty}\frac1{Nt}\log\mathbb E\,Z_N^{\,t}=\lim_{N\to\infty}\lim_{t\to0}\frac1{Nt}\log\mathbb E\,Z_N^{\,t}.
+\]
+\end{theorem}
+\begin{proof}
+\leanok
+The limit $p$ exists by Theorem~\ref{thm:sg-tal:gt-random-field} for a constant field.
 
-\begin{remark}[Importance of the open real-moment limit, and whether to formalize it]\label{rem:sg-tal:replica-real-moment-priority}
-\talsource{Section~1.13, closing remarks}
-\emph{What the book says.} The book states in one sentence that, for $\beta$ small enough, the limit
-$\psi(t)=\lim_N N^{-1}\log\mathbb E\,Z_N^{\,t}$ exists and is differentiable at zero, ``by generalizing (1.108)
-for any $t\ne0$ using essentially the same method''. It gives no proof and no explicit threshold
-$(\beta_0,t_0)$. The sentence is used only to justify, a posteriori, the exchange of the limits
-$N\to\infty$ and $n\to0$ in the replica computation. As far as the plan of this chapter shows, no later
-theorem of the book relies on it.
+\emph{Step 1 (comparison of real moments).} Let $X$, $Y$ be centered Gaussian families indexed by a finite set, with
+equal variances, let $h_a$ be real numbers, and put $F(x)=\big(\sum_ae^{x_a+h_a}\big)^t$. For $a\ne b$,
+\[
+\frac{\partial^2F}{\partial x_a\partial x_b}(x)=t(t-1)\,F(x)\,w_aw_b,\qquad w_a=\frac{e^{x_a+h_a}}{\sum_ce^{x_c+h_c}}.
+\]
+For $X$ and $Y$ independent and $Z_s=\cos s\,X+\sin s\,Y$, Gaussian integration by parts gives
+\[
+\frac d{ds}\,\mathbb EF(Z_s)=\sin s\cos s\sum_{a\ne b}t(t-1)\big(\mathbb E[Y_aY_b]-\mathbb E[X_aX_b]\big)\,\mathbb E\big[F(Z_s)w_aw_b\big].
+\]
+So $\mathbb EF(X)\le\mathbb EF(Y)$ if $t(t-1)\big(\mathbb E[Y_aY_b]-\mathbb E[X_aX_b]\big)\ge0$ for all $a,b$.
 
-\emph{What is in the repository.} The exchange of limits is proved as a conditional statement
-(Corollary~\ref{cor:sg-tal:replica-exchange-limits}), in which the existence of $\psi$ is an explicit hypothesis.
-The exact derivative and the decoupled endpoint for real $t$
-(Theorem~\ref{thm:sg-tal:replica-real-moment-path}) and the upper bound for $0<t\le1$
-(Theorem~\ref{thm:sg-tal:replica-real-moment-guerra}) are proved without any overlap estimate.
-The Guerra-type bound is an addition of this blueprint; it is not stated in the book.
+\emph{Step 2 (equal variances).} Let $\xi$ be a standard Gaussian independent of the couplings. The field
+$\frac\beta{\sqrt N}\sum_{i<j}g_{ij}\sigma_i\sigma_j+\frac\beta{\sqrt2}\xi$ has covariance
+$\frac{N\beta^2}2(R^2-\frac1N)+\frac{\beta^2}2=\frac{N\beta^2}2R^2$, and
+\[
+\mathbb E\Big(e^{\beta\xi/\sqrt2}Z_N\Big)^t=e^{t^2\beta^2/4}\,\mathbb EZ_N^{\,t}=:E_N .
+\]
 
-\emph{What is missing.} The missing step is an $O(1/N)$ bound for $\langle(R_{1,2}-q)^2\rangle$ under the
-tilted weight $Z_s^{\,t}$, uniformly for small $|t|$ and $\beta$. The book's route at $t=0$ relies on a
-cancellation among three groups of terms with weights $1,-2,+3$. For $t\ne0$ the weights depend on $t$ and
-the cancellation may fail; this has not been worked out even on paper. A change of measure by $e^{tF}$ with
-$F=\log Z$ does not replace this step, since it only gives a bound of constant order.
-A remaining optional item is the exact integrated identity from $s=0$ to $s=\pi/2$; it needs no estimate,
-but it does not prove convergence either.
+\emph{Step 3 (two systems).} Compare one system of $N+M$ spins with two independent systems of $N$ and $M$ spins,
+each with its own added constant. With overlaps $r$, $s$ in the two parts, the covariances are
+\[
+\frac{(N+M)\beta^2}2\Big(\frac{Nr+Ms}{N+M}\Big)^2\le\frac{N\beta^2}2r^2+\frac{M\beta^2}2s^2 ,
+\]
+with equality for $r=s=1$. The moment for the two independent systems is $E_NE_M$. Step~1 gives
+\[
+E_NE_M\le E_{N+M}\quad(0\le t\le1),\qquad E_{N+M}\le E_NE_M\quad(t\le0\text{ or }t\ge1).
+\]
 
-\emph{Assessment.} The existence of $\psi(t)$ is the only open mathematical gap in Section~1.13, but it
-is a remark of the book without a proof, and nothing else depends on it. It is a research-level task of very
-large size and high risk. Recommendation: do not start Lean work on it until a paper proof of the tilted
-overlap bound, with explicit constants, exists. The conditional theorem already records what the book
-claims, and the optional integrated identity is worth proving only if the candidate formula for $\psi(t)$
-should be stated exactly.
+\emph{Step 4 (limit).} So $\log E_N$ is superadditive or subadditive in $N$. By
+Theorem~\ref{thm:sg-tal:replica-real-moment-sandwich},
+$|N^{-1}\log\mathbb EZ_N^{\,t}|\le|t|\sup_N|p_N|+\frac{\beta^2t^2}2$, which is finite since $p_N$ converges. Fekete's lemma
+(Lemma~\ref{lem:sg:fekete}) gives the convergence of $N^{-1}\log E_N$, and
+$N^{-1}\log\mathbb EZ_N^{\,t}=N^{-1}\log E_N-\frac{t^2\beta^2}{4N}$ has the same limit. The derivative at zero is
+Corollary~\ref{cor:sg-tal:replica-exchange-limits}, whose hypotheses are now satisfied. The equality of the iterated limits
+follows from $\psi(0)=0$ and Theorem~\ref{thm:sg-tal:replica-real-moments}.
+Formalized in \texttt{SpinGlasses/Talagrand/Replica/Moments/RealMomentLimit.lean}.
+\end{proof}
+
+\begin{remark}[Comparison with the book: the real-moment limit]\label{rem:sg-tal:replica-real-moment-status}
+\talsource{Section~1.13, the paragraph after Eq.~(1.411)}
+\uses{thm:sg-tal:replica-real-moment-limit}
+The book states in one sentence that, for $\beta$ small enough, the limit $\psi(t)$ of $N^{-1}\log\mathbb EZ_N^{\,t}$
+exists and is differentiable at zero, and says that this ``can be shown by generalizing (1.108) for any $t\ne0$ using
+essentially the same method''. That route would need an $O(1/N)$ bound for $\langle(R_{1,2}-q)^2\rangle$ under the weight
+$Z_s^{\,t}$, which is not given in the book and not proved here. Theorem~\ref{thm:sg-tal:replica-real-moment-limit}
+uses the superadditivity argument of Guerra and Toninelli (Theorem~1.3.9) instead. It needs no overlap estimate and holds at
+every temperature. It does not give a formula for $\psi(t)$, which the book's route would give for small $\beta$.
+
+For $\beta^2<\frac14$ the value of $p=\psi'(0)$ is the replica-symmetric one (Theorem~\ref{thm:sg-tal:alr}).
+The theorem does not extend Eq.~(1.411) to other temperatures.
+Theorem~\ref{thm:sg-tal:replica-real-moment-path} gives the derivative of $\mathbb EZ_s^{\,t}$ along the smart path for
+every real $t$, and Theorem~\ref{thm:sg-tal:replica-real-moment-guerra} an upper bound for $N^{-1}\log\mathbb EZ_N^{\,t}$
+for $0<t\le1$. This bound is an addition of this blueprint; it is not stated in the book.
 \end{remark}
 
 \begin{theorem}[Real moments of the partition function along the smart path]\label{thm:sg-tal:replica-real-moment-path}
   \lean{ProbabilityTheory.integral_cosh_rpow_gaussianReal_pos,
         ProbabilityTheory.integral_prod_two_mul_cosh_rpow_pi,
         ProbabilityTheory.inv_mul_log_integral_prod_two_mul_cosh_rpow_pi,
-        SpinGlasses.freeEnergyCompHessian_exp,
-        SpinGlasses.hasDerivAt_integral_exp_mul_log_sum_exp_trig_hessian,
+        ProbabilityTheory.freeEnergyCompHessian_exp,
+        ProbabilityTheory.hasDerivAt_integral_exp_mul_log_sum_exp_trig_hessian,
         SpinGlasses.deriv_exp_mul_const,
         SpinGlasses.deriv_deriv_exp_mul_const,
         SpinGlasses.exp_mul_growth,
@@ -12109,13 +12235,13 @@ More generally, for every real $c$ the same holds for $\mathbb E\,e^{cA_s}$ with
 \]
 where $z$ is a standard Gaussian, and $\mathbb E\cosh^t(\beta\sqrt q\,z+h)>0$.
 \end{enumerate}
-This is exact bookkeeping and proves no limit: the derivative in (1) contains the Gibbs average $Q_s$ of the squared overlap under the tilted weight $Z_s^t$. Convergence of $N^{-1}\log\mathbb E\,Z_N^{\,t}$ would need that tilted average to be $O(1/N)$ uniformly in small $|t|$, which is not proved here.
+This is exact bookkeeping and proves no limit: the derivative in (1) contains the Gibbs average $Q_s$ of the squared overlap under the tilted weight $Z_s^t$. A formula for the limit of $N^{-1}\log\mathbb E\,Z_N^{\,t}$ from this path would need that tilted average to be $O(1/N)$ uniformly in small $|t|$, which is not proved here. The limit exists by Theorem~\ref{thm:sg-tal:replica-real-moment-limit}.
 \end{theorem}
 \begin{proof}
   \leanok
 (1) Apply Theorem~\ref{thm:sg-tal:profile-comp} to $W(x)=e^{cx}$ with $c=tN$. Then $W'=cW$, $W''=c^2W$, and $W,W',W''$ have exponential growth ($|W^{(k)}(x)|\le|c|^ke^{|c||x|}$). Since $e^{tNA_s}=Z_s^t$, the formula follows with $W'(A_s)=tNZ_s^t$ and $N^{-1}W''(A_s)=t^2NZ_s^t$. Equivalently, with the Gibbs weights $w_l$ of $Z_s$ the Hessian of $u\mapsto(\sum_a e^{u_a+h_a})^t$ is $Z^t\big(t^2w_lw_k+t\,w_l(\mathbf 1_{l=k}-w_k)\big)$ (\texttt{freeEnergyCompHessian\_exp}), which is $tZ^t\big(\mathbf 1_{l=k}w_l+(t-1)w_lw_k\big)$.
 (2) At $s=\pi/2$ the field is $\prod_i2\cosh(\beta\sqrt q\,z_i+h)$ with independent $z_i$, so the $t$-th power of the product is the product of the $t$-th powers ($x^t$ is multiplicative on positive numbers), and independence factorizes the expectation into the $N$-th power of $2^t\,\mathbb E\cosh^t(\beta\sqrt q\,z+h)$. Integrability for every real $t$ follows from $\cosh^t(x)\le e^{|t||x|}$, and positivity holds because the integrand is strictly positive. The logarithm gives the second formula.
-Formalized in \texttt{SpinGlasses/Talagrand/Replica/Moments/Hyperbolic.lean} (item~2), \texttt{SpinGlasses/Talagrand/Replica/Moments/RealPowerInterpolation.lean} (the second-derivative form for an arbitrary jointly Gaussian pair of fields) and \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKSmartPathProfileComp.lean} (the SK specialization, item~1).
+Formalized in \texttt{SpinGlasses/Talagrand/Replica/Moments/Hyperbolic.lean} (item~2), \texttt{ForMathlib/Probability/Gibbs/Gaussian/PartitionMomentComparison.lean} (the second-derivative form for an arbitrary jointly Gaussian pair of fields) and \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKSmartPathProfileComp.lean} (the SK specialization, item~1).
 \end{proof}
 
 \begin{theorem}[A Guerra-type upper bound for the real moments]\label{thm:sg-tal:replica-real-moment-guerra}
@@ -12294,7 +12420,7 @@ Free-energy CLT & Theorem~1.4.11 improves the result cited in [74] & Theorem~\re
 \hline
 Coupled copies & Mezard's coupling and Theorem~1.9.6 & Theorem~\ref{thm:sg-tal:thm-196} assumes existence of the coupled limit. Theorem~\ref{thm:sg-tal:coupled-subsequence} proves a subsequence result without that assumption. Both require $h\ne0$ and the stated AT instability. \\
 \hline
-Guerra and Lata\l{}a & Guerra's bound (1.73) and Proposition~1.3.8 & Theorems~\ref{thm:sg-tal:guerra-rs-bound} and~\ref{thm:sg-tal:fixed-point-unique} give the bound and deterministic-field uniqueness, with the separate hypotheses stated there. \\
+Guerra and Lata\l{}a & Guerra's bound (1.73) and Proposition~1.3.8 & Theorems~\ref{thm:sg-tal:guerra-rs-bound} and~\ref{thm:sg-tal:fixed-point-unique} give the bound and uniqueness for a constant field, Theorems~\ref{thm:sg-tal:guerra-rs-bound-random-field} and~\ref{thm:sg-tal:fixed-point-unique-random-field} for i.i.d.\ random fields. \\
 \hline
 \end{tabular}
 \end{center}
@@ -12430,8 +12556,9 @@ without attaching Lean theorem tags to those assertions.
 None of the items below is needed by a later theorem, as far as the plan of this chapter shows. The
 chapter has not checked the later chapters of the book for citations of them.
 \begin{itemize}
-\item \emph{Existence of $\psi(t)$ for real $t$.} In the book as one unproved sentence. Not formalized; see
-Remark~\ref{rem:sg-tal:replica-real-moment-priority}. Recommendation: wait for a paper proof.
+\item \emph{Formula for $\psi(t)$ for real $t$.} In the book the existence of $\psi(t)$ for small $\beta$ is one unproved
+sentence. Existence is proved for all $\beta$ (Theorem~\ref{thm:sg-tal:replica-real-moment-limit}); a formula for
+$\psi(t)$ is not (Remark~\ref{rem:sg-tal:replica-real-moment-status}).
 \item \emph{Expansion after (1.152), step S2 (overlaps from site symmetry).} In the book. It replaces
 $\varepsilon_\ell\varepsilon_{\ell'}$ by the overlap $R_{\ell,\ell'}$ and is valid only for the full SK Gibbs
 measure at $t=1$, while the proved derivative is for $0<t<1$; an endpoint argument is missing. The book says

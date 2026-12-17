@@ -99,7 +99,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le_density :
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = M / ((N : ℝ) + 1) → M ≤ K.card + 3 → c₀ * (α * D) ≤ 1 →
       ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) → ∀ y : ℝ,
       𝔼νBg⟨Aemp[(1 / ((N : ℝ) + 1)), u, γ, K, y,
@@ -115,7 +115,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le_density :
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
   have hD : 0 ≤ D := hu.D_nonneg
   refine ⟨Kc + 24 * D, by positivity, fun {N M K Pold _} hexch hstd hint v {α} hα hM hαD
-    {ρ _ _} {t q φ} ht hq {γ} hγm hγfix y => ?_⟩
+    {ρ _ _} {t q φ} ht hq {γ} hγfix y => ?_⟩
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc]
   have hc0 : 0 < c := by rw [hc]; positivity
@@ -156,7 +156,8 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le_density :
     have h := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density
       (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
       (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (by fun_prop) hu.abs_le
-      hu.measurable_fst hα'0 h4' (β := α) (γ := ⇑g) (γ' := γ) g.continuous.measurable hγm
+      hu.measurable_fst hα'0 h4' (β := α) (γ := ⇑g) (γ' := γ) g.continuous.measurable
+      (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix)
       (fun t => (g.norm_coe_le_norm t).trans hg1) (fun t => (hγb t).trans hp1) hgfix hγfix y
     rw [abs_sub_comm]
     refine h.trans ?_
@@ -170,7 +171,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le_density :
   have hKα : c * K.card ≤ α := by
     rw [hαc]; exact mul_le_mul_of_nonneg_left (by exact_mod_cast hKM) hc0.le
   have h5 := H' hexch hstd hint v hα' hc₀α' (ρ := ρ) (t := t) (q := q) (φ := φ) ht hq
-    g.continuous.measurable hgfix y
+    hgfix y
   rw [← hc] at h5
   have h6 := integral_integral_sq_empiricalFieldBg_le_add_of_abs_sub_le hu.measurable_uncurry
     hu.abs_le hc0.le hKα hα'c.ge hγb hgb hdist (ρ := ρ) hV.measurable hB
@@ -219,7 +220,7 @@ theorem exists_integral_integral_sq_empiricalField_le_density :
         (fun g τ => update g k (update (g k) i τ))) →
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = M / ((N : ℝ) + 1) → M ≤ K.card + 3 → c₀ * (α * D) ≤ 1 → ∀ {t q : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) → ∀ y : ℝ,
       𝔼⟨Aemp[(1 / ((N : ℝ) + 1)), u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x;
@@ -229,10 +230,10 @@ theorem exists_integral_integral_sq_empiricalField_le_density :
   obtain ⟨c₀, L, hc₀, hL, H⟩ := exists_integral_integral_sq_empiricalFieldBg_le_density
   refine ⟨c₀, L, hc₀, hL, fun {u w w₁ D} hu hsymm => ?_⟩
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
-  refine ⟨Kc, hKc, fun {N M K Pold _} hexch hstd hint v {α} hα hM hαD {t q} ht hq {γ} hγm hγfix y =>
+  refine ⟨Kc, hKc, fun {N M K Pold _} hexch hstd hint v {α} hα hM hαD {t q} ht hq {γ} hγfix y =>
     ?_⟩
   have h := H' hexch hstd hint v hα hM hαD (ρ := Measure.count) (t := t) (q := q) (φ := 0) ht hq
-    hγm hγfix y
+    hγfix y
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc] at h ⊢
   have hL' : 𝔼⟨Aemp[c, u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x; VK[c, u, K], t,

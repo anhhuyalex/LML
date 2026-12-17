@@ -116,7 +116,7 @@ on `D`: no condition `c₀ α D ≤ 1` is needed, since `r ≤ α³ D² ≤ 8 D�
 theorem exists_overlap_variance_le_smartPath_of_le_two
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) (hsymm : ∀ x y, u x y = u y x) :
     ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, M ≤ 2 → 0 ≤ α → α ≤ M / ((N : ℝ) + 1) →
-      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -124,7 +124,7 @@ theorem exists_overlap_variance_le_smartPath_of_le_two
           smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
             gaussianReal 0 1) r.toNNReal] ≤ Kc / ((N : ℝ) + 1) := by
   refine ⟨2 + 512 * D ^ 2, by positivity, ?_⟩
-  intro N M α q r hM hα0 hαM γ hγm hγ hr hq
+  intro N M α q r hM hα0 hαM γ hγ hr hq
   have hm : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by linarith
   have hM2 : (M : ℝ) ≤ 2 := by exact_mod_cast hM
@@ -134,7 +134,7 @@ theorem exists_overlap_variance_le_smartPath_of_le_two
   have hα2 : α ≤ 2 / ((N : ℝ) + 1) :=
     hαM.trans (div_le_div_of_nonneg_right hM2 hm0.le)
   have hrle : r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) :=
-    le_eight_mul_sq_div_of_le_cube_mul_sq hα0 hα2 hm (hr ▸ mul_rStar_le hu hα0 hγm hγ)
+    le_eight_mul_sq_div_of_le_cube_mul_sq hα0 hα2 hm (hr ▸ mul_rStar_le hu hα0 hγ)
   have hfield := hu.toField (M := M) (1 / ((N : ℝ) + 1))
   have hq1 : |q| ≤ 1 := abs_le.2 ⟨by linarith [hqI.1], hqI.2⟩
   have hC : ∀ t ∈ Set.Ioo (0 : ℝ) 1,
@@ -167,7 +167,7 @@ derivative bound `abs_deriv_extAvg_le`; the variance of the last field is `s r �
 theorem exists_integral_interpAvg_overlap_sq_le_of_le_two
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) :
     ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, M ≤ 2 → α = M / ((N : ℝ) + 1) →
-      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -176,7 +176,7 @@ theorem exists_integral_interpAvg_overlap_sq_le_of_le_two
           q) ^ 2⟩[N, M, ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s] ≤
         Kc / ((N : ℝ) + 1) := by
   refine ⟨2 + 512 * D ^ 2, by positivity, ?_⟩
-  intro N M α q r hM hαM γ hγm hγ hr hq s hs
+  intro N M α q r hM hαM γ hγ hr hq s hs
   have hm : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by linarith
   have hM2 : (M : ℝ) ≤ 2 := by exact_mod_cast hM
@@ -189,7 +189,7 @@ theorem exists_integral_interpAvg_overlap_sq_le_of_le_two
   have hα2 : α ≤ 2 / ((N : ℝ) + 1) := by
     rw [hαM]; exact div_le_div_of_nonneg_right hM2 hm0.le
   have hrle : r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) :=
-    le_eight_mul_sq_div_of_le_cube_mul_sq hα0 hα2 hm (hr ▸ mul_rStar_le hu hα0 hγm hγ)
+    le_eight_mul_sq_div_of_le_cube_mul_sq hα0 hα2 hm (hr ▸ mul_rStar_le hu hα0 hγ)
   have hsrle : s * r ≤ 8 * D ^ 2 / ((N : ℝ) + 1) :=
     ((mul_le_of_le_one_left hr0 hs.2)).trans hrle
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))

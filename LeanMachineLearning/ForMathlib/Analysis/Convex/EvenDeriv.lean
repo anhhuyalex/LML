@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.EvenFunction
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.Analysis.Calculus.Deriv.Slope
 public import Mathlib.Analysis.Convex.Deriv
@@ -30,12 +30,6 @@ protected theorem Function.Even.deriv {𝕜 F : Type*} [NontriviallyNormedField 
   have h := deriv_comp_neg f x
   simp only [hf.eq] at h
   rw [h, neg_neg]
-
-/-- An even function takes the same value at `|x|` and at `x`. -/
-theorem Function.Even.apply_abs {α β : Type*} [AddGroup α] [LinearOrder α] {f : α → β}
-    (hf : f.Even) (x : α) : f |x| = f x := by
-  rcases abs_choice x with e | e <;> rw [e]
-  exact hf x
 
 /-- An even convex function is nondecreasing in the absolute value. -/
 theorem ConvexOn.le_of_abs_le_of_even {𝕜 β : Type*} [Field 𝕜] [LinearOrder 𝕜]

@@ -145,7 +145,7 @@ theorem exists_abs_interpPairTerm_le :
       α = K.card / ((N : ℝ) + 1) → 0 ≤ ρ' → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D → ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {s t q φ : ℝ},
       s ≤ 1 → Real.cos φ = Real.sqrt s → Real.sin φ = Real.sqrt (1 - s) →
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       |r - α * rStar[q, γ]| ≤ ρ' → ∀ f : (Fin 2 → PerceptronSpin N) → ℝ,
@@ -188,7 +188,7 @@ theorem exists_abs_interpPairTerm_le :
   obtain ⟨Kc1, hKc1, Hn⟩ := H hu hsymm 4
   refine ⟨Kc1 + 9, by positivity, ?_⟩
   intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α r ρ' hα hρ' hc hD1 ρ _ _ s t q φ hs hcφ hsφ ht hq γ
-    hγm hγ hr f T₁ T₂ hT₁ hT₂ i j hij
+    hγ hr f T₁ T₂ hT₁ hT₂ i j hij
   have hD : 0 ≤ D := hP.D_nonneg
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have hJcard : J.card = 3 := by
@@ -203,7 +203,7 @@ theorem exists_abs_interpPairTerm_le :
   have hc1' : c1 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg haM0 hD)).trans hc
   have h77 := Hn (ι := Option (Option (Fin 2))) (by simp) hJ hK h01 h02 h12 hij v hα hc1' hD1
-    (ρ := ρ) (φ := φ) ht hq hγm hγ (fun s => f fun r => s (some (some r)))
+    (ρ := ρ) (φ := φ) ht hq hγ (fun s => f fun r => s (some (some r)))
   simp only [cavityFieldEnergyBg_self (pairFieldEnergy (1 / ((N : ℝ) + 1)) u) J ∅ t q φ,
     cavityFieldVecBg_self J ∅ t q φ, hcφ, hsφ] at h77
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))

@@ -79,6 +79,17 @@ theorem integrable_comp_gaussianReal_of_isBigO (hU : Measurable U)
     (LipschitzWith.id.integrable_comp_add_mul_gaussianReal x δ).abs).const_mul C).mono'
       (Measurable.aestronglyMeasurable (by fun_prop)) (ae_of_all _ fun y => h _)
 
+/-- **The vector space of measurable functions of linear growth** on the line. It contains the
+bounded measurable functions and the Lipschitz functions. -/
+def measurableLinearGrowth : Submodule ℝ (ℝ → ℝ) where
+  carrier := {U | Measurable U ∧ U =O[⊤] fun x => 1 + |x|}
+  add_mem' h h' := ⟨h.1.add h'.1, h.2.add h'.2⟩
+  zero_mem' := ⟨measurable_zero, isBigO_zero _ _⟩
+  smul_mem' c _ h := ⟨h.1.const_smul c, h.2.const_smul_left c⟩
+
+theorem mem_measurableLinearGrowth :
+    U ∈ measurableLinearGrowth ↔ Measurable U ∧ U =O[⊤] fun x => 1 + |x| := .rfl
+
 /-- The log-mean-exponential over Gaussian noise of a measurable function is measurable in the
 starting point. -/
 theorem measurable_logMeanExp_comp_gaussianReal (hU : Measurable U) (t δ : ℝ) :

@@ -20,6 +20,7 @@ public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProdu
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
@@ -43,6 +44,7 @@ Eqs. (1.24)–(1.26) and (1.84)).
 * `SpinGlasses.integral_sk_partition_function_eq`: Exercise 1.2.3, Eq. (1.25),
   $$\frac{1}{N} \log \mathbb{E} Z_N = \frac{\beta^2}{4}\left(1 - \frac{1}{N}\right) +
     \log 2 + \log \cosh h.$$
+* `SpinGlasses.integrable_log_partition_sk`: `log Z_N` is integrable over the disorder.
 * `SpinGlasses.sk_free_energy_le_first_moment`: Eq. (1.24) and (1.26), first-moment bound
   $$p_N(\beta, h) \le \frac{\beta^2}{4}\left(1 - \frac{1}{N}\right) + \log 2 + \log \cosh h.$$
 * `SpinGlasses.hasDerivAt_sk_free_energy_beta`: Lemma 1.3.11, Eq. (1.83) and the first line of
@@ -175,15 +177,40 @@ theorem integral_sk_partition_function_eq {N : ℕ} (hN : 0 < N) (β h : ℝ) :
   field_simp
   ring
 
+/-- Rewriting a constant multiple of the pair-spin coefficient vector against a Gaussian
+vector.  This keeps the finite Gaussian integrability statement below independent of a
+particular SK normalization. -/
+theorem dotProduct_const_pair_spin (M : ℕ) (c : ℝ)
+    (σ : Fin M → ℤˣ) (g : FinPairs M → ℝ) :
+    (fun p : FinPairs M => c * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) ⬝ᵥ g =
+      c * ∑ p : FinPairs M, g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ) := by
+  rw [dotProduct, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro p _
+  ring
+
+/-- The log-partition function of the SK model is integrable over the disorder, for every size,
+every coupling `a` and every field `h`. -/
+theorem integrable_log_partition_sk (M : ℕ) (a h : ℝ) :
+    Integrable (fun g : FinPairs M → ℝ =>
+      Real.log (∑ σ : Fin M → ℤˣ,
+        Real.exp (a * (∑ p : FinPairs M,
+          g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ))))
+      (Measure.pi fun _ : FinPairs M => gaussianReal 0 1) := by
+  refine (integrable_log_sum_exp_linear_gaussian
+    (fun (σ : Fin M → ℤˣ) p => a * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ))
+    (fun (σ : Fin M → ℤˣ) => h * ∑ i, (σ i : ℝ))).congr ?_
+  exact ae_of_all _ fun g => by
+    apply congrArg Real.log
+    apply Finset.sum_congr rfl
+    intro σ _
+    apply congrArg Real.exp
+    rw [dotProduct_const_pair_spin]
+
 /-- **First-Moment Upper Bound on Expected Free Energy (Eqs. 1.24 & 1.26):**
 By Jensen's inequality and the exact first moment computation,
 $$p_N(\beta, h) \le \frac{\beta^2}{4}\left(1 - \frac{1}{N}\right) + \log 2 + \log \cosh h.$$ -/
-theorem sk_free_energy_le_first_moment {N : ℕ} (hN : 0 < N) (β h : ℝ)
-    (hlog_int : Integrable (fun g : FinPairs N → ℝ => Real.log (∑ σ : Fin N → ℤˣ,
-      Real.exp ((Real.sqrt N)⁻¹ * β *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-        h * ∑ i, ((σ i : ℤ) : ℝ))))
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) :
+theorem sk_free_energy_le_first_moment {N : ℕ} (hN : 0 < N) (β h : ℝ) :
     (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ, Real.log (∑ σ : Fin N → ℤˣ,
       Real.exp ((Real.sqrt N)⁻¹ * β *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
@@ -213,7 +240,8 @@ theorem sk_free_energy_le_first_moment {N : ℕ} (hN : 0 < N) (β h : ℝ)
       refine Finset.sum_congr rfl fun p _ => by ring
     rw [h_rw]
     exact (integrable_exp_sum_mul_gaussianReal _).const_mul _
-  have h_jensen := integral_log_le_log_integral hZ_pos hZ_int hlog_int
+  have h_jensen := integral_log_le_log_integral hZ_pos hZ_int
+    (integrable_log_partition_sk N ((Real.sqrt N)⁻¹ * β) h)
   have hN_pos : 0 < (N : ℝ)⁻¹ := inv_pos.2 (Nat.cast_pos.2 hN)
   have h_mul := mul_le_mul_of_nonneg_left h_jensen hN_pos.le
   rw [← integral_sk_partition_function_eq hN β h]
@@ -297,12 +325,7 @@ line of (1.85)):**
 The derivative of the expected free energy with respect to inverse temperature `β` equals
 the expected Gibbs average of the normalized Hamiltonian:
 `(d/dβ) p_N(β, h) = N⁻¹ 𝔼 ⟨u_σ⟩`. -/
-theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : ℝ)
-    (hint : Integrable (fun g : FinPairs N → ℝ => Real.log (∑ σ : Fin N → ℤˣ,
-      Real.exp ((Real.sqrt N)⁻¹ * β *
-        (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-        h * ∑ i, ((σ i : ℤ) : ℝ))))
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) :
+theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : ℝ) :
     HasDerivAt (fun b => (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
       Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * b *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
@@ -336,7 +359,7 @@ theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : �
     dsimp [u, C]
     ring
   have hint' : Integrable (fun g => Real.log (∑ σ, Real.exp (β * u σ g + C σ))) P :=
-    hint.congr (ae_of_all _ fun g => heq_b g)
+    (integrable_log_partition_sk N ((Real.sqrt N)⁻¹ * β) h).congr (ae_of_all _ fun g => heq_b g)
   have h_path := hasDerivAt_integral_log_sum_exp_path (μ := P) (t := β) (S := Set.univ)
     (f := fun b g σ => b * u σ g + C σ) (f' := fun _ g σ => u σ g) (B := B)
     Filter.univ_mem
@@ -443,7 +466,7 @@ theorem integral_sk_pair_field_mul_eq_overlap {N : ℕ} (hN : 0 < N) (β : ℝ)
 The Gibbs average of `u_σ` from `hasDerivAt_sk_free_energy_beta` is evaluated by Gaussian
 integration by parts for the Gibbs measure (`integral_gibbs_average_gaussian`) with the covariance
 `𝔼 u_σ u_τ = (N R(σ, τ)² - 1) / 2` (`integral_sk_pair_field_mul_eq_overlap` at `β = 1`).
-The integrability of `log Z_N` is proved, not assumed. -/
+The integrability of `log Z_N` is `integrable_log_partition_sk`. -/
 theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : ℝ) :
     HasDerivAt (fun b => (N : ℝ)⁻¹ * ∫ g : FinPairs N → ℝ,
       Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((Real.sqrt N)⁻¹ * b *
@@ -474,13 +497,7 @@ theorem hasDerivAt_sk_free_energy_beta_overlap {N : ℕ} (hN : 0 < N) (h β : �
     rw [smul_dotProduct, smul_eq_mul, ← hxc]
     simp only [x, y]
     ring
-  -- integrability of `log Z_N`
-  have hint : Integrable (fun g => Real.log (∑ σ : Fin N → ℤˣ, Real.exp (y σ g + H σ))) P :=
-    integrable_log_sum_exp fun σ => by
-      simp only [hyc]
-      exact ((hasGaussianLaw_dotProduct_family (A := Unit) fun _ => β • c σ).eval ()).integrable
-        |>.add (integrable_const _)
-  have hd := hasDerivAt_sk_free_energy_beta hN h β hint
+  have hd := hasDerivAt_sk_free_energy_beta hN h β
   refine hd.congr_deriv ?_
   -- Gaussian integration by parts for the Gibbs average of `u_σ`
   have hxy : HasGaussianLaw (fun g s => Sum.elim x y s g) P := by

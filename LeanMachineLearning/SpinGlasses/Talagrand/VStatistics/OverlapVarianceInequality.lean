@@ -50,14 +50,13 @@ private theorem abs_sub_mul_le_of_mul_le {α β D : ℝ} (hα : 0 ≤ α) (hβ :
     (hαD : α * D ≤ 1 / 20) (hβD : β * D ≤ 1 / 20) : |α - β| * D ≤ 1 / 20 := by
   rcases abs_cases (α - β) with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> nlinarith
 
-/-- Step of `exists_abs_sub_mul_integral_sq_le`: if two measurable fixed points of `U` at the
+/-- Step of `exists_abs_sub_mul_integral_sq_le`: if two fixed points of `U` at the
 parameters `α`, `β` (with `α D, β D ≤ 1/20`) are within `2 ε D` of each other, `ε = |α - β|`, then
 their derivatives (5.68) are within `2 ε D` of each other. -/
 private theorem abs_integral_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hu : PairPotential u w w₁ D) (hθ : Measurable θ) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β)
     (hαD : α * D ≤ 1 / 20) (hβD : β * D ≤ 1 / 20)
-    {γ γ' : ℝ → ℝ} (hγm : Measurable γ) (hγ'm : Measurable γ')
-    (hγ'1 : ∀ y, |γ' y| ≤ 1)
+    {γ γ' : ℝ → ℝ} (hγ'1 : ∀ y, |γ' y| ≤ 1)
     (hγ : ∀ y, γ y = tiltedFieldOperator μ ν θ α u γ y)
     (hγ' : ∀ y, γ' y = tiltedFieldOperator μ ν θ β u γ' y)
     (hdiff : ∀ y, |γ y - γ' y| ≤ 2 * (|α - β| * D)) (y : ℝ) :
@@ -65,9 +64,9 @@ private theorem abs_integral_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabili
   have hD : 0 ≤ D := hu.D_nonneg
   have hWb : ∀ t x, |(fun t x => w x t) t x| ≤ D := fun t x => hu.abs_partial_le x t
   have hWm : ∀ x, Measurable ((fun t x => w x t) · x) := hu.measurable_partial_snd
-  have hd : ∀ {ψ : ℝ → ℝ} {a : ℝ}, Measurable ψ → (∀ x, ψ x = tiltedFieldOperator μ ν θ a u ψ x) →
-      deriv ψ y = a * tiltedFieldOperator μ ν θ 1 (fun t x => w x t) ψ y := fun {ψ a} hψ hfix => by
-    rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ hfix y).deriv,
+  have hd : ∀ {ψ : ℝ → ℝ} {a : ℝ}, (∀ x, ψ x = tiltedFieldOperator μ ν θ a u ψ x) →
+      deriv ψ y = a * tiltedFieldOperator μ ν θ 1 (fun t x => w x t) ψ y := fun {ψ a} hfix => by
+    rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix y).deriv,
       tiltedFieldOperator_def (α := 1), one_mul]
   have hAb : ∀ ψ : ℝ → ℝ, |tiltedFieldOperator μ ν θ 1 (fun t x => w x t) ψ y| ≤ D := fun ψ => by
     simpa using abs_tiltedFieldOperator_le (μ := μ) (ν := ν) (θ := θ) (α := 1) zero_le_one hWb ψ y
@@ -78,9 +77,11 @@ private theorem abs_integral_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabili
     rw [abs_of_nonneg (by positivity)]; linarith
   have hexp := Real.abs_exp_sub_one_le hδ
   have hA := abs_tiltedFieldOperator_sub_le (μ := μ) (ν := ν) (θ := θ) (α := 1)
-    (u := fun t x => w x t) hθ hWb hWm zero_le_one hγm hγ'm (B := 1)
+    (u := fun t x => w x t) hθ hWb hWm zero_le_one
+    (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ)
+    (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ') (B := 1)
     (fun t => le_of_abs_le (hγ'1 t)) (δ := 2 * (ε * D)) (fun t => hdiff t) y
-  rw [hd hγm hγ, hd hγ'm hγ']
+  rw [hd hγ, hd hγ']
   have h1 := hAb γ
   have h2 := hAb γ'
   generalize tiltedFieldOperator μ ν θ 1 (fun t x => w x t) γ y = A at h1 hA ⊢
@@ -101,17 +102,16 @@ private theorem abs_integral_deriv_sub_le [IsProbabilityMeasure μ] [IsProbabili
   nlinarith [mul_nonneg hε0 hD, mul_nonneg (mul_nonneg hε0 hD) (sub_nonneg.2 hβD)]
 
 /-- **Stability of `α r*` in `α` (from (5.47) and (5.68)), for general laws.**  Let `γ` be a
-measurable fixed point of `U` at the parameter `α` for a two-body potential `u`, and let
-`β ≥ 0` with `4 e⁴ α D ≤ 1`, `4 e⁴ β D ≤ 1`.  Then there is a measurable fixed point `γ'` at `β`
+fixed point of `U` at the parameter `α` for a two-body potential `u`, and let
+`β ≥ 0` with `4 e⁴ α D ≤ 1`, `4 e⁴ β D ≤ 1`.  Then there is a fixed point `γ'` at `β`
 such that `|α r*(γ) - β r*(γ')| ≤ |α - β|`, where
 `r*(γ) = E_z (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²` (5.67).  The constant `1` does not depend on
 the potential, since `α r*` is scale invariant under `(α, D) ↦ (α/s, sD)`. -/
 theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     (hu : PairPotential u w w₁ D) (hθ : Measurable θ) {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β)
     (hαD : 4 * Real.exp 4 * (α * D) ≤ 1) (hβD : 4 * Real.exp 4 * (β * D) ≤ 1)
-    {γ : ℝ → ℝ} (hγm : Measurable γ)
-    (hγ : ∀ y, γ y = tiltedFieldOperator μ ν θ α u γ y) :
-    ∃ γ' : ℝ → ℝ, Measurable γ' ∧ (∀ y, γ' y = tiltedFieldOperator μ ν θ β u γ' y) ∧
+    {γ : ℝ → ℝ} (hγ : ∀ y, γ y = tiltedFieldOperator μ ν θ α u γ y) :
+    ∃ γ' : ℝ → ℝ, (∀ y, γ' y = tiltedFieldOperator μ ν θ β u γ' y) ∧
       |α * ∫ z, (∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) ^ 2 ∂μ -
         β * ∫ z, (∫ ξ, deriv γ' (θ (z, ξ)) ∂(ν.tilted fun ξ => γ' (θ (z, ξ)))) ^ 2 ∂μ| ≤
       |α - β| := by
@@ -127,18 +127,19 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
     nlinarith
   obtain ⟨g, hg1, hgfix, -⟩ := exists_tiltedFieldOperator_fixedPoint (μ := μ) (ν := ν) (θ := θ)
     hθ hu.abs_le hu.measurable_fst huc hβ (by linarith)
+  have hγm := measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ
   have hγ'm : Measurable (g : ℝ → ℝ) := g.continuous.measurable
   have hγ'1 : ∀ y, |(g : ℝ → ℝ) y| ≤ 1 := fun y =>
     (Real.norm_eq_abs _).symm.trans_le ((g.norm_coe_le_norm y).trans hg1)
   have hγ1 : ∀ y, |γ y| ≤ 1 := fun y => by
     rw [hγ y]
     exact (abs_tiltedFieldOperator_le hα hu.abs_le γ y).trans (by linarith)
-  refine ⟨g, hγ'm, hgfix, ?_⟩
+  refine ⟨g, hgfix, ?_⟩
   have hdiff : ∀ y, |γ y - g y| ≤ 2 * (|α - β| * D) := fun y => by
     have := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density (μ := μ) (ν := ν)
       (θ := θ) hθ hu.abs_le hu.measurable_fst hα (by linarith) hγm hγ'm hγ1 hγ'1 hγ hgfix y
     rwa [abs_sub_comm β α] at this
-  have hder := abs_integral_deriv_sub_le hu hθ hα hβ hαD' hβD' hγm hγ'm hγ'1 hγ hgfix hdiff
+  have hder := abs_integral_deriv_sub_le hu hθ hα hβ hαD' hβD' hγ'1 hγ hgfix hdiff
   have hεD := abs_sub_mul_le_of_mul_le hα hβ hD hαD' hβD'
   obtain ⟨ε, hε⟩ : ∃ ε, ε = |α - β| := ⟨_, rfl⟩
   rw [← hε] at hdiff hder hεD ⊢
@@ -148,27 +149,27 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
       ∫ ξ, deriv ψ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) := fun {ψ} hψ =>
     measurable_integral_tilted_dep (e := fun z ξ => ψ (θ (z, ξ)))
       (Y := fun z ξ => deriv ψ (θ (z, ξ))) (hψ.comp hθ) ((measurable_deriv ψ).comp hθ)
-  have hbd : ∀ {ψ : ℝ → ℝ} {a : ℝ}, 0 ≤ a → Measurable ψ →
+  have hbd : ∀ {ψ : ℝ → ℝ} {a : ℝ}, 0 ≤ a →
       (∀ y, ψ y = tiltedFieldOperator μ ν θ a u ψ y) → ∀ z,
       |∫ ξ, deriv ψ (θ (z, ξ)) ∂(ν.tilted fun ξ => ψ (θ (z, ξ)))| ≤ a * D :=
-    fun {ψ a} ha hψ hfix z =>
+    fun {ψ a} ha hfix z =>
     (Real.norm_eq_abs _).symm.trans_le (norm_integral_tilted_le_of_forall_norm_le
       (mul_nonneg ha hD) fun ξ => (Real.norm_eq_abs _).trans_le
-        ((abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ hfix _).trans_eq
+        ((abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix _).trans_eq
           (by rw [abs_of_nonneg ha])))
   have hΛ : ∀ z, |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
       ∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => g (θ (z, ξ)))| ≤ 3 * (ε * D) := fun z => by
-    have hint : ∀ {ψ : ℝ → ℝ} {a : ℝ}, Measurable ψ →
+    have hint : ∀ {ψ : ℝ → ℝ} {a : ℝ},
         (∀ y, ψ y = tiltedFieldOperator μ ν θ a u ψ y) → 0 ≤ a →
         Integrable (fun ξ => deriv ψ (θ (z, ξ))) (ν.tilted fun ξ => γ (θ (z, ξ))) :=
-      fun {ψ a} hψ hfix ha => Integrable.of_bound
+      fun {ψ a} hfix ha => Integrable.of_bound
         ((measurable_deriv ψ).comp (hθz z)).aestronglyMeasurable (a * D) (ae_of_all _ fun ξ => by
           rw [Real.norm_eq_abs]
-          exact (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ hfix
+          exact (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hfix
             _).trans_eq (by rw [abs_of_nonneg ha]))
     have t1 : |(∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) -
         ∫ ξ, deriv g (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))| ≤ 2 * (ε * D) := by
-      rw [← integral_sub (hint hγm hγ hα) (hint hγ'm hgfix hβ)]
+      rw [← integral_sub (hint hγ hα) (hint hgfix hβ)]
       exact (Real.norm_eq_abs _).symm.trans_le (norm_integral_le_of_forall_norm_le
         (ρ := ν.tilted fun ξ => γ (θ (z, ξ)))
         (Y := fun ξ => deriv γ (θ (z, ξ)) - deriv g (θ (z, ξ))) (by positivity)
@@ -182,7 +183,7 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
         ((measurable_deriv _).comp (hθz z)).aestronglyMeasurable
         (δ := 2 * (ε * D)) (D := β * D) (Y := fun ξ => deriv g (θ (z, ξ)))
         (fun ξ => hdiff _) (fun ξ => (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential
-          hu hθ hγ'm hgfix _).trans_eq (by rw [abs_of_nonneg hβ]))
+          hu hθ hgfix _).trans_eq (by rw [abs_of_nonneg hβ]))
       refine h.trans ?_
       have hδ : |2 * (2 * (ε * D))| ≤ 1 := by
         rw [abs_of_nonneg (by positivity)]; linarith
@@ -194,12 +195,12 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
     refine this.trans ?_
     nlinarith [mul_nonneg hε0 hD, mul_nonneg (mul_nonneg hε0 hD) (sub_nonneg.2 hβD')]
   have hsq := abs_integral_sq_sub_integral_sq_le (μ := μ) (hdm hγm).aestronglyMeasurable
-    (hdm hγ'm).aestronglyMeasurable (ae_of_all _ (hbd hα hγm hγ))
-    (ae_of_all _ (hbd hβ hγ'm hgfix)) (ae_of_all _ hΛ)
+    (hdm hγ'm).aestronglyMeasurable (ae_of_all _ (hbd hα hγ))
+    (ae_of_all _ (hbd hβ hgfix)) (ae_of_all _ hΛ)
   rw [probReal_univ, mul_one] at hsq
   have hr := integral_sq_integral_tilted_le (μ := μ) (ν := ν) (θ := θ) (M := α * D)
     (g := deriv γ) (fun t =>
-      (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγm hγ t).trans_eq
+      (abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγ t).trans_eq
         (by rw [abs_of_nonneg hα])) γ
   generalize (∫ z, (∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) ^ 2 ∂μ) = r
     at hsq hr ⊢
@@ -222,9 +223,9 @@ theorem exists_abs_sub_mul_integral_sq_le [IsProbabilityMeasure μ] [IsProbabili
 
 end FixedPointNear
 
-/-- **Stability of `α r*` in `α` (from (5.47) and (5.68)).**  For a measurable fixed point `γ` of
+/-- **Stability of `α r*` in `α` (from (5.47) and (5.68)).**  For a fixed point `γ` of
 (5.46) at the parameter `α` for a two-body potential and `β ≥ 0` with `c₁ α D ≤ 1`,
-`c₁ β D ≤ 1` (`c₁ = 4 e⁴`), there is a measurable fixed point `γ'` at `β`, and
+`c₁ β D ≤ 1` (`c₁ = 4 e⁴`), there is a fixed point `γ'` at `β`, and
 `|α r*(γ) - β r*(γ')| ≤ Cρ |α - β|` with `r*` the number `rStar[q, γ]` of (5.67).  The proof
 bounds `|γ - γ'| ≤ 2 |α - β| D` by (5.47), the difference of the derivatives (5.68) by
 `2 |α - β| D`, and then `|r*(γ) - r*(γ')|`; the constant `Cρ = 1` works for every potential.
@@ -232,19 +233,19 @@ The overlap `q` is arbitrary. -/
 theorem exists_fixedPoint_near :
     ∃ c₁ : ℝ, 0 < c₁ ∧ ∀ {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}, PairPotential u w w₁ D →
       ∃ Cρ : ℝ, 0 ≤ Cρ ∧ ∀ {α β q : ℝ}, 0 ≤ α → 0 ≤ β → c₁ * (α * D) ≤ 1 → c₁ * (β * D) ≤ 1 →
-      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
-      ∃ γ' : ℝ → ℝ, Measurable γ' ∧
+      ∃ γ' : ℝ → ℝ,
         (∀ y, γ' y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
           (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) β u γ' y) ∧
         |α * rStar[q, γ] - β * rStar[q, γ']| ≤ Cρ * |α - β| := by
   refine ⟨4 * Real.exp 4, by positivity, fun hu => ⟨1, zero_le_one, ?_⟩⟩
-  intro α β q hα hβ hcα hcβ γ hγm hγ
-  obtain ⟨γ', hm, hf, h⟩ := exists_abs_sub_mul_integral_sq_le (μ := gaussianReal 0 1)
+  intro α β q hα hβ hcα hcβ γ hγ
+  obtain ⟨γ', hf, h⟩ := exists_abs_sub_mul_integral_sq_le (μ := gaussianReal 0 1)
     (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu (by fun_prop)
-    hα hβ hcα hcβ hγm hγ
-  exact ⟨γ', hm, hf, by rw [one_mul]; exact h⟩
+    hα hβ hcα hcβ hγ
+  exact ⟨γ', hf, by rw [one_mul]; exact h⟩
 
 /-- **The real arithmetic of (5.84)–(5.85).**  With `x = ν((R₁₂ - q)²)`, `S = ν(g²)^{1/2}`,
 `g₁ = ν(g)`, `m = N + 1`, `a = M/m`:  from `x ≤ 2/m + g₁` (5.84), the bound
@@ -390,7 +391,7 @@ theorem exists_overlap_inequality_of_inputs
         J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α ρ : ℝ},
         α = K.card / ((N : ℝ) + 1) → 0 ≤ ρ → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
         1 ≤ D → (v : ℝ) ≤ 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
-        q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+        q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
         (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
           (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
         |(v : ℝ) - α * rStar[q, γ]| ≤ ρ → ∀ f : (Fin 2 → PerceptronSpin N) → ℝ,
@@ -415,7 +416,7 @@ theorem exists_overlap_inequality_of_inputs
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D → (v : ℝ) ≤ 1 → ∀ {q : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 →
-      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       q = (∫ z, Real.tanh (z * √(v : ℝ)) ^ 2 ∂gaussianReal 0 1) →
@@ -439,7 +440,7 @@ theorem exists_overlap_inequality_of_inputs
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
   refine ⟨2 + 2 * Kc + 2 * L * Cρ, 4 * L + 2 * Kc + 2 * L * Cρ, by positivity, by positivity, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α hα hc hD1 hv1 q hq γ hγm hγ hqt hρ
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α hα hc hD1 hv1 q hq γ hγ hqt hρ
   have hm1 : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have ha0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
   have haD0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg ha0 hD
@@ -452,7 +453,7 @@ theorem exists_overlap_inequality_of_inputs
     ((le_mul_of_one_le_right ha0 hD1).trans haD).trans one_le_two
   have hρ0 : 0 ≤ Cρ / ((N : ℝ) + 1) := by positivity
   have hder := fun t (ht : t ∈ Set.Ioo (0 : ℝ) 1) =>
-    H' hJ hK h01 h02 h12 v hα hρ0 hc' hD1 hv1 ht hq hγm hγ hρ (fun s => gObs[N, s, q])
+    H' hJ hK h01 h02 h12 v hα hρ0 hc' hD1 hv1 ht hq hγ hρ (fun s => gObs[N, s, q])
   have hx0 : 0 ≤ 𝔼₂⟨R₁₂[N, τ, q] ^ 2⟩[ω, τ; pairFieldEnergy (1 / ((N : ℝ) + 1)) u, 1,
       smartPathDisorder (Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N =>
         gaussianReal 0 1) v] :=

@@ -218,13 +218,15 @@ $l=r-1,\dots,0$. The weights $\zeta_l$ may be any real numbers, and the weight $
         Asymptotics.IsBigO.exists_abs_le_one_add_abs,
         ProbabilityTheory.integrable_exp_mul_comp_gaussianReal_of_isBigO,
         ProbabilityTheory.integrable_comp_gaussianReal_of_isBigO,
+        ProbabilityTheory.measurableLinearGrowth,
+        ProbabilityTheory.mem_measurableLinearGrowth,
         ProbabilityTheory.measurable_logMeanExp_comp_gaussianReal,
         ProbabilityTheory.isBigO_logMeanExp_comp_gaussianReal,
         SpinGlasses.measurable_parisiRecursion,
         SpinGlasses.isBigO_parisiRecursion}
   \leanok
   \uses{def:sg:parisi-functional, lem:pp:log-mean-exp-order}
-Let $f$ be measurable with linear growth. Then $f(x+\delta G)$ has all exponential moments, and $x\mapsto\Lambda_t(f(x+\delta G))$ and
+The measurable functions of linear growth are a vector space. Let $f$ be one of them. Then $f(x+\delta G)$ has all exponential moments, and $x\mapsto\Lambda_t(f(x+\delta G))$ and
 $\mathcal P_{\zeta,\delta}f$ are measurable with linear growth.
 \end{lemma}
 \begin{proof}
@@ -239,13 +241,14 @@ Lemma~\ref{lem:pp:log-mean-exp-order} we get $|\Lambda_t(f(x+\delta G))|\le C|x|
         SpinGlasses.parisiRecursion_le_parisiRecursion,
         SpinGlasses.parisiRecursion_add_const,
         SpinGlasses.abs_parisiRecursion_sub_le,
+        SpinGlasses.convexOn_parisiRecursion_left,
         SpinGlasses.parisiRecursion_const,
         SpinGlasses.abs_parisiRecursion_le,
         SpinGlasses.parisiRecursion_succ_of_eq_zero,
         SpinGlasses.parisiRecursion_succ_congr,
         SpinGlasses.parisiRecursion_of_forall_weight_eq}
   \leanok
-  \uses{def:sg:parisi-functional, lem:pp:linear-growth, lem:pp:log-mean-exp-weight, thm:pp:gaussian-step}
+  \uses{def:sg:parisi-functional, lem:pp:linear-growth, lem:pp:log-mean-exp-weight, lem:pp:log-mean-exp-product, thm:pp:gaussian-step}
 Let $f,g$ be measurable with linear growth.
 \begin{enumerate}
 \item If $f\le g$ and $\zeta_p\le\zeta'_p$ for all $p$, then $\mathcal P_{\zeta,\delta}f\le\mathcal P_{\zeta',\delta}g$.
@@ -254,6 +257,7 @@ $|f|\le C$, then $|\mathcal P_{\zeta,\delta}f|\le C$.
 \item The recursion with $m+n$ levels is the recursion over the first $m$ levels, started from the recursion over the last $n$ levels. A level with
 $\delta_p=0$ has no effect, and the sign of $\delta_p$ has no effect.
 \item If all weights are equal to $t$, then $\mathcal P_{\zeta,\delta}f(x)=\Lambda_t\big(f(x+\sqrt{\textstyle\sum_p\delta_p^2}\,G)\big)$.
+\item If all weights are nonnegative, then $f\mapsto\mathcal P_{\zeta,\delta}f(x)$ is convex on the space of measurable functions of linear growth, for every $x$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -261,7 +265,8 @@ $\delta_p=0$ has no effect, and the sign of $\delta_p$ has no effect.
 (1) Induct on the levels. One step is nondecreasing in the function by Lemma~\ref{lem:pp:log-mean-exp-order}(2) and in the weight by
 Lemma~\ref{lem:pp:log-mean-exp-weight}(1). (2) The first claim is an induction with Lemma~\ref{lem:pp:log-mean-exp-order}(1). The second follows from
 (1) and $f\le g+C$, $g\le f+C$, and the third is the case $g=0$. (3) is the definition, with $\Lambda_t(c)=c$. For the sign, use the semigroup
-property with $b=0$. (4) is an induction with the semigroup property, Theorem~\ref{thm:pp:gaussian-step}(1).
+property with $b=0$. (4) is an induction with the semigroup property, Theorem~\ref{thm:pp:gaussian-step}(1). (5) is an induction with
+Lemma~\ref{lem:pp:log-mean-exp-product}(2).
 \end{proof}
 
 \begin{theorem}[The recursion depends on a measure]\label{thm:pp:recursion-measure}
@@ -438,18 +443,20 @@ nondecreasing in $q$, because $h\ge0$.
 
 \begin{theorem}[The variational value is finite]\label{thm:pp:finite-value}
   \lean{SpinGlasses.coe_perceptronParisiValue,
+        SpinGlasses.mul_integral_le_perceptronParisiValue,
         SpinGlasses.neg_mul_le_perceptronParisiValue,
         SpinGlasses.perceptronParisiValue_le}
   \leanok
   \uses{thm:pp:step-values, thm:pp:entropy}
-\textbf{[(2.10)]} Let $\alpha\ge0$ and let $f$ be measurable with $|f|\le C$. The infimum $\mathscr P_f(\alpha)$ is finite, and
+\textbf{[(2.10)]} Let $\alpha\ge0$ and let $f$ be measurable with linear growth. The infimum $\mathscr P_f(\alpha)$ is finite, and
 \[
- -\alpha C\le\mathscr P_f(\alpha)\le\alpha\log\mathbb E\,e^{f(G)} .
+ \alpha\,\mathbb E f(G)\le\mathscr P_f(\alpha)\le\alpha\log\mathbb E\,e^{f(G)} .
 \]
+If $|f|\le C$, then $\mathscr P_f(\alpha)\ge-\alpha C$.
 \end{theorem}
 \begin{proof}
   \leanok
-For every path $\alpha V_f(q)+S(q)\ge-\alpha C+0$. The path $q=0$ has the value $\alpha\log\mathbb E\,e^{f(G)}+0$.
+By Theorem~\ref{thm:pp:step-values}(3), $\alpha V_f(q)+S(q)\ge\alpha\,\mathbb Ef(G)+0$ for every path. The path $q=0$ has the value $\alpha\log\mathbb E\,e^{f(G)}+0$.
 \end{proof}
 
 \begin{theorem}[Constant paths and the replica-symmetric functional]\label{thm:pp:rs-link}
@@ -661,29 +668,101 @@ Let $\xi_0<\dots<\xi_K$ be the points of both partitions in increasing order. Gi
 $[\xi_j,\xi_{j+1})$ is in one interval of each old partition, because all old partition points are among the $\xi_j$. The integral is a sum over the intervals.
 \end{proof}
 
+\begin{lemma}[Smooth functions that approximate a given function]\label{lem:pp:smooth-approximation}
+  \lean{LipschitzWith.convolution_lsmul,
+        LipschitzWith.exists_contDiff_abs_sub_le,
+        MeasureTheory.LocallyIntegrable.exists_seq_contDiff_tendsto_ae}
+  \leanok
+\begin{enumerate}
+\item Let $\varphi$ be continuous with compact support on a finite-dimensional space, and let $f$ have the Lipschitz constant $K$. Then $\varphi*f$ has the Lipschitz constant $K\int|\varphi|$.
+\item Let $f:\mathbb R\to\mathbb R$ have the Lipschitz constant $K$, and let $\varepsilon>0$. There is a $C^\infty$ function $g$ with the Lipschitz constant $K$ and with $|g-f|\le\varepsilon$, such that $g'$ is
+Lipschitz.
+\item Let $f$ be locally integrable on a finite-dimensional space. There are $C^\infty$ functions $g_n$ with compact support such that $g_n\to f$ almost everywhere, and $|g_n(x)|\le C$ whenever
+$|f|\le C$ on the ball with the center $x$ and the radius $1$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $|\varphi*f(x)-\varphi*f(x')|\le\int|\varphi(y)|\,|f(x-y)-f(x'-y)|\,dy$. (2) Let $\varphi$ be a nonnegative smooth function with $\int\varphi=1$ that is $0$ outside the ball with the radius
+$\varepsilon/(K+1)$, and put $g=\varphi*f$. Then $g'=\varphi'*f$; use (1) for $\varphi$ and for $\varphi'$. (3) Let $\varphi_n$ be such functions for the radii $1/(n+1)$, and put
+$g_n=\varphi_n*(f\mathbf 1_{B(0,n)})$. The bound holds because $g_n(x)$ is a mean of values of $f\mathbf 1_{B(0,n)}$ on the unit ball around $x$. For $n\ge|x|+1$ we have
+$g_n(x)=\varphi_n*f(x)$, and this converges to $f(x)$ at every Lebesgue point of $f$.
+\end{proof}
+
+\begin{theorem}[Convex functionals between the mean and the log-Laplace transform]\label{thm:pp:convex-approximation}
+  \lean{ProbabilityTheory.sub_le_mul_log_integral_exp_sub_integral,
+        ProbabilityTheory.tendstoUniformly_of_convexOn_of_tendsto_ae}
+  \leanok
+Let $\mu$ be a measure, let $V$ be a vector space of functions, and let $\Phi$ be a convex functional on $V$ with $\int g\,d\mu\le\Phi(g)\le\log\int e^g\,d\mu$ for all $g\in V$.
+\begin{enumerate}
+\item For $f,g\in V$ and $0<s\le1$,
+\[
+ \Phi(f)-\Phi(g)\le s\Big(\log\int e^{g+(f-g)/s}\,d\mu-\int g\,d\mu\Big).
+\]
+\item Let $g_n\to f$ almost everywhere, with $g_n,f\in V$ and $|g_n|\le B$ for a function $B$ such that $e^{tB}$ is $\mu$-integrable for all $t\in\mathbb R$. Then $\Phi(g_n)\to\Phi(f)$, uniformly over all functionals
+$\Phi$ with the stated properties.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Put $h=g+(f-g)/s$, so $f=(1-s)g+sh$. By convexity $\Phi(f)-\Phi(g)\le s(\Phi(h)-\Phi(g))$. Use the upper bound for $\Phi(h)$ and the lower bound for $\Phi(g)$.
+(2) If $\mu=0$, then $\Phi=0$. Let $\mu\ne0$ and let $J=\log\int e^f-\int f$. For fixed $s$, dominated convergence shows that the bracket in (1) converges to $J$, for the pair $(f,g_n)$ and for the pair $(g_n,f)$; the dominating function is $e^{(1+2/s)B}$. Hence
+$|\Phi(g_n)-\Phi(f)|\le s(|J|+1)$ for all large $n$, and $n$ does not depend on $\Phi$. Take $s$ small.
+\end{proof}
+
+\begin{theorem}[Approximation of the function $f$]\label{thm:pp:function-approximation}
+  \lean{SpinGlasses.convexOn_stepPathRecursion,
+        SpinGlasses.abs_stepPathRecursion_sub_le_of_forall_abs_sub_le,
+        SpinGlasses.eventually_forall_abs_stepPathRecursion_sub_lt,
+        SpinGlasses.exists_contDiff_forall_abs_stepPathRecursion_sub_lt}
+  \leanok
+  \uses{lem:pp:smooth-approximation, thm:pp:convex-approximation, thm:pp:recursion, thm:pp:step-values}
+\textbf{[Lemma~8.1 and the first part of its use in Section~8]} Let $f,g$ be measurable with linear growth, and let $T\ge0$. In (3) and (4) the step paths have any partition and largest values at most $T$.
+\begin{enumerate}
+\item For a step path $q$ the map $f\mapsto\mathcal V_{f,T}(q)$ is convex.
+\item If $|f-g|\le C$, then $|\mathcal V_{f,T}(q)-\mathcal V_{g,T}(q)|\le C$ for every step path $q$.
+\item Let $g_n$ be measurable with $|g_n(x)|\le C(1+|x|)$, and let $g_n\to f$ almost everywhere for the law of $\sqrt TG$. Then $\mathcal V_{g_n,T}(q)\to\mathcal V_{f,T}(q)$, uniformly over the step paths $q$.
+\item Let $T>0$ and $\varepsilon>0$. There is $g\in C_c^\infty(\mathbb R)$ with $|\mathcal V_{g,T}(q)-\mathcal V_{f,T}(q)|<\varepsilon$ for all step paths $q$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) and (2) are Theorem~\ref{thm:pp:recursion}(5) and (2). (3) By (1) and Theorem~\ref{thm:pp:step-values}(3), all the functionals $f\mapsto\mathcal V_{f,T}(q)$ satisfy the hypotheses of
+Theorem~\ref{thm:pp:convex-approximation} for the law $\mu$ of $\sqrt TG$. The bound $B(x)=C(1+|x|)$ has all exponential moments. (4) Let $|f(x)|\le C(1+|x|)$. The functions $g_n$ of
+Lemma~\ref{lem:pp:smooth-approximation}(3) satisfy $|g_n(x)|\le C(2+|x|)\le2C(1+|x|)$, and they converge almost everywhere for the Lebesgue measure, so also for $\mu$. Use (3).
+\end{proof}
+
 \begin{theorem}[Continuity and tail order]\label{thm:pp:path-order}
   \lean{SpinGlasses.abs_stepPathRecursion_sub_le,
+        SpinGlasses.exists_pos_forall_abs_stepPathRecursion_sub_lt,
         SpinGlasses.stepPathRecursion_le_of_forall_integral_le}
   \leanok
-  \uses{thm:pp:path-variation, lem:pp:refinement, thm:pp:partition}
-\textbf{[Proposition~3.2, (3.7), (3.9)]} Let $f$ be twice differentiable with bounded $f',f''$ and $|f'|\le D$. Let $q$ and $q'$ be step paths, with any two
-partitions and with largest values at most $T$.
+  \uses{thm:pp:path-variation, lem:pp:refinement, thm:pp:partition, thm:pp:function-approximation, lem:pp:smooth-approximation}
+\textbf{[Proposition~3.2, (3.7), (3.9)]} Let $f$ be measurable with linear growth. Let $q$ and $q'$ be step paths, with any two partitions and with largest values at most $T$.
 \begin{enumerate}
-\item $|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|\le\frac12D^2\int_0^1|q'(u)-q(u)|\,du$.
+\item If $f$ has the Lipschitz constant $D$, then $|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|\le\frac12D^2\int_0^1|q'(u)-q(u)|\,du$.
+\item For every $\varepsilon>0$ there is $\delta>0$, which depends only on $f$, $T$ and $\varepsilon$, such that $\int_0^1|q'-q|<\delta$ implies
+$|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|<\varepsilon$.
 \item If $\int_s^1q'\ge\int_s^1q$ for every $s\in[0,1]$, then $\mathcal V_{f,T}(q')\le\mathcal V_{f,T}(q)$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
   \leanok
+\emph{Step 1 ((1) and (3) for twice differentiable $f$ with $|f'|\le D$ and bounded $f''$).}
 By Theorem~\ref{thm:pp:partition} and Lemma~\ref{lem:pp:refinement} we may assume that the partitions are equal. Put $w_i=\zeta_{i+1}-\zeta_i$ and $a_i=w_i(q'_{i+1}-q_{i+1})$.
-
-(1) By Theorem~\ref{thm:pp:path-variation} the derivative along the segment is at most $\frac12D^2\sum_i|a_i|$ in absolute value. This sum is the integral of $|q'-q|$.
-
-(2) Let $c_i=\rho_{i+1}$ at a point of the segment, so $0\le c_0\le c_1\le\dots$. \textbf{[(3.10)]} With $A_j=\sum_{i\ge j}a_i=\int_{\zeta_j}^1(q'-q)\ge0$,
+By Theorem~\ref{thm:pp:path-variation} the derivative along the segment from $q$ to $q'$ is at most $\frac12D^2\sum_i|a_i|$ in absolute value. This sum is the integral of $|q'-q|$, and (1) follows.
+For (3), let $c_i=\rho_{i+1}$ at a point of the segment, so $0\le c_0\le c_1\le\dots$. \textbf{[(3.10)]} With $A_j=\sum_{i\ge j}a_i=\int_{\zeta_j}^1(q'-q)\ge0$,
 \[
  \sum_ia_ic_i=c_0A_0+\sum_{j\ge1}(c_j-c_{j-1})A_j\ge0 .
 \]
 The derivative along the segment is $-\frac12\sum_ia_ic_i\le0$.
+
+\emph{Step 2 ((1) for Lipschitz $f$).} Let $\varepsilon>0$. By Lemma~\ref{lem:pp:smooth-approximation}(2) there is a smooth $g$ with the Lipschitz constant $D$, with $|g-f|\le\varepsilon$ and with
+bounded $g''$. By Theorem~\ref{thm:pp:function-approximation}(2), $\mathcal V_{g,T}$ and $\mathcal V_{f,T}$ differ by at most $\varepsilon$ at both paths. Use Step~1 for $g$ and let $\varepsilon\to0$.
+
+\emph{Step 3 ((2) and (3) in general).} If $T=0$, then all paths are $0$ on $(0,1)$ and have the same value, by Theorem~\ref{thm:pp:partition}. Let $T>0$ and $\varepsilon>0$. By
+Theorem~\ref{thm:pp:function-approximation}(4) there is $g\in C_c^\infty(\mathbb R)$ with $|\mathcal V_{g,T}-\mathcal V_{f,T}|<\varepsilon/4$ at all step paths with largest values at most $T$. The function
+$g$ has bounded derivatives. Apply (1) to $g$ for (2), with $\delta=\varepsilon/(D^2+1)$ and $D=\sup|g'|$. Apply (3) to $g$ and let $\varepsilon\to0$ for (3).
 \end{proof}
 
 \begin{theorem}[The variations of the field functional]\label{thm:pp:field-variation}
@@ -724,14 +803,14 @@ function has no effect, by Lemma~\ref{lem:pp:chain-mean}(3).
         SpinGlasses.iInf_isStepPath_lt_one_eq,
         SpinGlasses.perceptronParisiValue_eq_iInf_lt_one}
   \leanok
-  \uses{thm:pp:entropy, lem:pp:continuity, def:pp:functionals}
-\textbf{[Corollary~3.3, (3.11)]} Let $f$ be Lipschitz and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over the step paths with $q_k<1$ is equal to the infimum over
+  \uses{thm:pp:entropy, thm:pp:path-order, def:pp:functionals}
+\textbf{[Corollary~3.3, (3.11)]} Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over the step paths with $q_k<1$ is equal to the infimum over
 the step paths with $q_k\le1$.
 \end{theorem}
 \begin{proof}
   \leanok
 Let $q$ be a step path with $q_k\le1$. If $S(q)=\infty$ there is nothing to prove. For $0<c<1$ the path $cq$ is a step path with the largest value $cq_k<1$, and
-$S(cq)\le S(q)$ by Theorem~\ref{thm:pp:entropy}. By Lemma~\ref{lem:pp:continuity}, $V_f(cq)\to V_f(q)$ as $c\uparrow1$. So the first infimum is at most
+$S(cq)\le S(q)$ by Theorem~\ref{thm:pp:entropy}. By Theorem~\ref{thm:pp:path-order}(2), $V_f(cq)\to V_f(q)$ as $c\uparrow1$. So the first infimum is at most
 $\lim_{c\uparrow1}(\alpha V_f(cq)+S(q))=\alpha V_f(q)+S(q)$.
 \end{proof}
 
@@ -1069,6 +1148,454 @@ Theorem~\ref{thm:pp:concavity}. (2) As in Step~4 of the proof of Theorem~\ref{th
 every $h'$, with equality for $h'=h$.
 \end{proof}
 
+\section{Monotone paths}\label{sec:pp:monotone-paths}
+
+The paper extends $V_f$ and $\ell$ from step paths to all nondecreasing paths by continuity in $L^1$. This section gives the extension by a formula.
+
+\begin{definition}[Values at monotone paths]\label{def:pp:monotone-path}
+  \lean{SpinGlasses.IsMonotonePath,
+        SpinGlasses.monotonePathRecursion,
+        SpinGlasses.monotonePathRecursion_def,
+        SpinGlasses.monotoneFieldFunctional,
+        SpinGlasses.monotoneFieldFunctional_def}
+  \leanok
+  \uses{def:pp:functionals}
+A \emph{monotone path with values in $[0,T]$} is a function $q$ that is nondecreasing on $(0,1)$ with $0\le q(u)\le T$ for $0<u<1$. For such $q$ and $h$ put
+\begin{align*}
+ \mathcal V_{f,T}(q)&=\inf\{\mathcal V_{f,T}(p):p\text{ a step path},\ p\le q\text{ on }(0,1)\},\\
+ \ell(h)&=\inf\{\ell(p):p\text{ a step path},\ p\le h\text{ on }(0,1)\}.
+\end{align*}
+\end{definition}
+
+\begin{lemma}[Step paths below and above]\label{lem:pp:monotone-density}
+  \lean{SpinGlasses.IsStepPath.isMonotonePath,
+        SpinGlasses.IsStepPath.value_le_of_forall_stepPath_le,
+        SpinGlasses.IsMonotonePath.nonneg_total,
+        SpinGlasses.IsMonotonePath.intervalIntegrable,
+        SpinGlasses.IsMonotonePath.exists_isStepPath_le_le,
+        SpinGlasses.IsMonotonePath.exists_seq_isStepPath}
+  \leanok
+  \uses{def:pp:monotone-path, lem:pp:step-path, lem:pp:refinement}
+Step paths with largest value at most $T$ are monotone paths with values in $[0,T]$. Let $q$ be a monotone path with values in $[0,T]$, and let $n\ge1$. There are step paths $p\le q\le p'$ on $(0,1)$ with
+values in $[0,T]$, for the partition into $n$ equal intervals, such that $\int_0^1(p'-p)=T/n$. Hence step paths below $q$, and step paths above $q$, converge to $q$ in $L^1(0,1)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Put $a_0=0$, $a_i=q(i/n)$ for $0<i<n$, and $a_n=T$. These numbers are nondecreasing. On $[\frac in,\frac{i+1}n)$ let $p=a_i$ and $p'=a_{i+1}$. The integral of $p'-p$ is $\frac1n\sum_{i<n}(a_{i+1}-a_i)=T/n$.
+\end{proof}
+
+\begin{theorem}[The extension of the recursion]\label{thm:pp:monotone-recursion}
+  \lean{SpinGlasses.monotonePathRecursion_le_stepPathRecursion,
+        SpinGlasses.stepPathRecursion_le_monotonePathRecursion,
+        SpinGlasses.monotonePathRecursion_stepPath,
+        SpinGlasses.tendsto_stepPathRecursion_monotonePathRecursion,
+        SpinGlasses.monotonePathRecursion_le_of_forall_integral_le,
+        SpinGlasses.monotonePathRecursion_congr_ae,
+        SpinGlasses.abs_monotonePathRecursion_sub_le,
+        SpinGlasses.exists_pos_forall_abs_monotonePathRecursion_sub_lt,
+        SpinGlasses.monotonePathRecursion_mem_Icc,
+        SpinGlasses.abs_monotonePathRecursion_sub_le_of_forall_stepPath}
+  \leanok
+  \uses{lem:pp:monotone-density, thm:pp:path-order, thm:pp:step-values}
+\textbf{[Proposition~3.2 and Lemma~8.1]} Let $f,g$ be measurable with linear growth. All paths have values in $[0,T]$.
+\begin{enumerate}
+\item At a step path the two definitions of $\mathcal V_{f,T}$ agree.
+\item If step paths $p_n$ converge in $L^1(0,1)$ to a monotone path $q$, then $\mathcal V_{f,T}(p_n)\to\mathcal V_{f,T}(q)$. So $\mathcal V_{f,T}$ is the only extension with this property, and it depends only on the
+path almost everywhere.
+\item If $\int_s^1q'\ge\int_s^1q$ for every $s\in[0,1]$, then $\mathcal V_{f,T}(q')\le\mathcal V_{f,T}(q)$.
+\item If $f$ has the Lipschitz constant $D$, then $|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|\le\frac12D^2\int_0^1|q'-q|$. In general $\mathcal V_{f,T}$ is uniformly continuous for the $L^1$ distance.
+\item $\mathbb Ef(\sqrt TG)\le\mathcal V_{f,T}(q)\le\log\mathbb E\,e^{f(\sqrt TG)}$.
+\item If $|\mathcal V_{g,T}-\mathcal V_{f,T}|\le C$ at all step paths, then the same holds at all monotone paths.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1.} Let $q$ be a monotone path and let $p\le q\le p'$ be step paths with values in $[0,T]$. Then $\mathcal V_{f,T}(p')\le\mathcal V_{f,T}(q)\le\mathcal V_{f,T}(p)$. The right inequality is the definition; the infimum
+is finite by Theorem~\ref{thm:pp:step-values}(3). For the left one, every step path $r\le q$ satisfies $r\le p'$, so $\mathcal V_{f,T}(r)\ge\mathcal V_{f,T}(p')$ by Theorem~\ref{thm:pp:path-order}(3). For $p=q=p'$ this gives (1).
+
+\emph{Step 2 ((2)).} Let $\varepsilon>0$ and let $\delta$ be as in Theorem~\ref{thm:pp:path-order}(2). By Lemma~\ref{lem:pp:monotone-density} there are $p\le q\le p'$ with $\int(p'-p)<\delta$ and $\int(q-p)<\delta/2$. By
+Step~1, $|\mathcal V_{f,T}(q)-\mathcal V_{f,T}(p)|\le\varepsilon$. For large $n$, $\int|p_n-p|<\delta$ and so $|\mathcal V_{f,T}(p_n)-\mathcal V_{f,T}(p)|<\varepsilon$.
+
+\emph{Step 3.} For (3) let $p_n\le q$ and $p'_n\ge q'$ be step paths that converge to $q$ and $q'$. Then $\int_s^1p_n\le\int_s^1q\le\int_s^1q'\le\int_s^1p'_n$, and Theorem~\ref{thm:pp:path-order}(3) gives
+$\mathcal V_{f,T}(p'_n)\le\mathcal V_{f,T}(p_n)$. Let $n\to\infty$. Two paths that are equal almost everywhere have the same tail integrals. The statements (4), (5) and (6) are limits of the statements for step paths, by (2).
+\end{proof}
+
+\begin{theorem}[The field functional at monotone paths]\label{thm:pp:monotone-field}
+  \lean{SpinGlasses.monotoneFieldFunctional_eq_monotonePathRecursion,
+        SpinGlasses.monotoneFieldFunctional_stepPath,
+        SpinGlasses.tendsto_isingFieldFunctional_monotoneFieldFunctional,
+        SpinGlasses.abs_monotoneFieldFunctional_sub_le,
+        SpinGlasses.monotoneFieldFunctional_le_of_forall_integral_le,
+        SpinGlasses.monotoneFieldFunctional_nonpos,
+        SpinGlasses.IsMonotonePath.convexCombination,
+        SpinGlasses.exists_isStepPath_convexCombination,
+        SpinGlasses.monotoneFieldFunctional_concave}
+  \leanok
+  \uses{thm:pp:monotone-recursion, thm:pp:field-functional, thm:pp:overlap-entropy}
+\textbf{[(3.8), Theorem~3.5]} Let $h,h'$ be bounded monotone paths, with values in $[0,T]$.
+\begin{enumerate}
+\item $\ell(h)=\mathcal V_{\lambda_T,T}(h)$ with $\lambda_T(x)=\log\cosh x-T/2$. At step paths $\ell$ has its old value, and it is the only extension that is continuous along step paths that converge in $L^1$.
+\item $|\ell(h')-\ell(h)|\le\frac12\int_0^1|h'-h|$ and $\ell(h)\le0$. If $\int_s^1h'\ge\int_s^1h$ for all $s$, then $\ell(h')\le\ell(h)$.
+\item $(1-a)\ell(h)+a\,\ell(h')\le\ell((1-a)h+ah')$ for $a\in[0,1]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) A step path $p\le h$ has $p_k\le T$, so $\ell(p)=\mathcal V_{\lambda_T,T}(p)$ by Theorem~\ref{thm:pp:field-functional}(1). Take the infimum over $p$. The other statements, and (2), follow from
+Theorem~\ref{thm:pp:monotone-recursion}. (3) Let $p_n\to h$ and $p'_n\to h'$ be step paths. By Lemma~\ref{lem:pp:refinement}, $(1-a)p_n+ap'_n$ is a step path on $[0,1)$. Use
+Theorem~\ref{thm:pp:overlap-entropy}(2) and let $n\to\infty$.
+\end{proof}
+
+\begin{theorem}[The variational formula over monotone paths]\label{thm:pp:monotone-formula}
+  \lean{SpinGlasses.isingEntropy_eq_iSup_isMonotonePath,
+        SpinGlasses.iInf_isMonotonePath_eq,
+        SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath}
+  \leanok
+  \uses{thm:pp:monotone-recursion, thm:pp:monotone-field, thm:pp:entropy}
+\textbf{[(2.8), (2.9)]}
+\begin{enumerate}
+\item Let $q$ be integrable and bounded on $(0,1)$. Then $S(q)$ is also the supremum of $\ell(h)+\frac12\int_0^1h(u)q(u)\,du$ over all bounded monotone paths $h$.
+\item Let $f$ be measurable with linear growth and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over all nondecreasing $q:(0,1)\to[0,1]$ is equal to the infimum over step paths. So
+$\mathscr P_f(\alpha)$ is the number in (2.9).
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $p_n\to h$ be step paths. Then $\ell(p_n)+\frac12\int p_nq\to\ell(h)+\frac12\int hq$, because $q$ is bounded. Each term is at most $S(q)$.
+(2) Let $q$ be a monotone path with values in $[0,1]$, and let $S(q)<\infty$. Let $p_n\le q$ be step paths with $p_n\to q$. Then $S(p_n)\le S(q)$ by Theorem~\ref{thm:pp:entropy}, and $V_f(p_n)\to V_f(q)$. So the infimum over step
+paths is at most $\lim_n(\alpha V_f(p_n)+S(q))$. The other inequality holds because step paths are monotone paths with the same value.
+\end{proof}
+
+\section{The free energy with finitely many spins}\label{sec:pp:finite}
+
+The perceptron has $N\ge1$ spins $\sigma\in\{-1,1\}^N$ and $M$ patterns $x_1,\dots,x_M\in\mathbb R^N$. The patterns are independent standard Gaussian vectors.
+
+\begin{definition}[The free energy of the perceptron]\label{def:pp:free-energy}
+  \lean{SpinGlasses.perceptronFreeEnergy,
+        SpinGlasses.perceptronFreeEnergy_def,
+        SpinGlasses.perceptronFreeEnergy_eq_log_sum_exp,
+        SpinGlasses.measurePreserving_patternField,
+        SpinGlasses.integral_comp_patternField,
+        SpinGlasses.integrable_comp_patternField}
+  \leanok
+For $f:\mathbb R\to\mathbb R$ put
+\[
+ F_{N,M}(f)=\log\Big(2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\sum_{a\le M}f\big(N^{-1/2}\sigma\cdot x_a\big)\Big).
+\]
+The pressure in (2.1) is $p_N(f)=F_{N,M}(f)/N$. For a fixed $\sigma$ the field $N^{-1/2}\sigma\cdot x_a$ is a standard Gaussian variable.
+\end{definition}
+
+\begin{theorem}[Free energy of independent energy terms]\label{thm:pp:independent-terms}
+  \lean{MeasureTheory.sq_log_sum_exp_add_sub_le,
+        MeasureTheory.memLp_two_log_sum_exp,
+        MeasureTheory.memLp_two_comp_eval_of_integrable_exp_abs,
+        MeasureTheory.integral_sq_log_sum_exp_sub_le,
+        MeasureTheory.integral_log_sum_exp_mem_Icc,
+        MeasureTheory.convexOn_integral_log_sum_exp,
+        MeasureTheory.eventually_forall_abs_integral_log_sum_exp_sub_le}
+  \leanok
+  \uses{thm:pp:convex-approximation}
+Let $S$ be a finite nonempty set, $h:S\to\mathbb R$, and let $x_1,\dots,x_M$ be independent random points of measurable spaces. Let $g_a(s,\cdot)$ be measurable functions, and put
+$F=\log\sum_{s\in S}\exp\big(h(s)+\sum_ag_a(s,x_a)\big)$ and $Z_0=\log\sum_se^{h(s)}$.
+\begin{enumerate}
+\item If $\mathbb E\,e^{|g_a(s,x_a)|}\le C_a$ for all $s$, then $F$ is square integrable and $\operatorname{Var}F\le\sum_aC_a$.
+\item If $\mathbb E\,g_a(s,x_a)=m_a$ and $\mathbb E\,e^{g_a(s,x_a)}=K_a<\infty$ for all $s$, then $Z_0+\sum_am_a\le\mathbb E F\le Z_0+\sum_a\log K_a$.
+\item Let $g_a(s,x)=f(\varphi_s(x))$, where the $x_a$ are identically distributed and the law $\nu$ of $\varphi_s(x_a)$ does not depend on $s$. Let $f_n\to f$ almost everywhere for $\nu$, with
+$|f_n|\le B$ and $\int e^{tB}\,d\nu<\infty$ for all $t$. Then for every $\varepsilon>0$ and all large $n$ the mean free energies for $f_n$ and $f$ differ by at most $\varepsilon M$. Here $n$ does not depend on
+$S$, $h$, $M$, the law of the $x_a$, or the maps $\varphi_s$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $F^{(a)}$ be the free energy without the term $a$, and let $\langle\cdot\rangle_a$ be the mean under the weights $w_s$ proportional to the exponential of the energy without the term $a$. With
+$y=\langle e^{|g_a|}\rangle_a\ge1$ we have $F-F^{(a)}=\log\langle e^{g_a}\rangle_a\le\log y$. The Cauchy--Schwarz inequality gives $1\le\langle e^{g_a}\rangle_a\langle e^{-g_a}\rangle_a$, so
+$F-F^{(a)}\ge-\log y$. Since $t^2\le e^t$ for $t\ge0$, $(F-F^{(a)})^2\le y$. The weights $w_s$ do not depend on $x_a$, so $\mathbb E\,y\le C_a$. The function $F^{(a)}$ does not depend on
+$x_a$, so the inequality of Efron and Stein gives $\operatorname{Var}F\le\sum_a\mathbb E(F-F^{(a)})^2\le\sum_aC_a$.
+
+(2) The lower bound is Jensen's inequality for the convex function $u\mapsto\log\sum_se^{u_s}$. The upper bound is $\mathbb E\log\le\log\mathbb E$, and $\mathbb E\exp\sum_ag_a(s,x_a)=\prod_aK_a$ by
+independence.
+
+(3) Let $M\ge1$. The functional $\Phi(f)=(\mathbb E F-Z_0)/M$ is convex in $f$, since the energy is affine in $f$. By (2), $\int f\,d\nu\le\Phi(f)\le\log\int e^f\,d\nu$. Use
+Theorem~\ref{thm:pp:convex-approximation}.
+\end{proof}
+
+\begin{theorem}[Estimates for the free energy of the perceptron]\label{thm:pp:finite-estimates}
+  \lean{SpinGlasses.integral_perceptronFreeEnergy_mem_Icc,
+        SpinGlasses.variance_perceptronFreeEnergy_le}
+  \leanok
+  \uses{def:pp:free-energy, thm:pp:independent-terms}
+Let $N\ge1$ and $M\ge0$.
+\begin{enumerate}
+\item If $f(G)$ and $e^{f(G)}$ are integrable, then $M\,\mathbb E f(G)\le\mathbb E F_{N,M}(f)\le M\log\mathbb E\,e^{f(G)}$.
+\item If $f$ is measurable and $\mathbb E\,e^{|f(G)|}<\infty$, then $F_{N,M}(f)$ is square integrable and $\operatorname{Var}F_{N,M}(f)\le M\,\mathbb E\,e^{|f(G)|}$.
+\end{enumerate}
+By (2), $\operatorname{Var}p_N(f)\le(M/N^2)\,\mathbb E\,e^{|f(G)|}$. If $M=O(N)$, then $p_N(f)-\mathbb E p_N(f)\to0$ in probability.
+\end{theorem}
+\begin{proof}
+  \leanok
+Use Theorem~\ref{thm:pp:independent-terms}(1) and (2) with $h=-N\log2$, for which $Z_0=0$.
+\end{proof}
+
+\begin{theorem}[Reduction to smooth functions]\label{thm:pp:smooth-reduction}
+  \lean{SpinGlasses.exists_seq_contDiff_tendsto_ae_of_isBigO,
+        SpinGlasses.abs_perceptronParisiValue_sub_le,
+        SpinGlasses.exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le}
+  \leanok
+  \uses{thm:pp:independent-terms, def:pp:free-energy, def:pp:functionals, thm:pp:function-approximation, lem:pp:smooth-approximation, thm:pp:finite-value}
+\textbf{[Lemma~8.1]} Let $f$ be measurable with linear growth, and let $\varepsilon>0$. There is one function $g\in C_c^\infty(\mathbb R)$ such that
+\begin{align*}
+ |\mathbb E F_{N,M}(g)-\mathbb E F_{N,M}(f)|&\le\varepsilon M&&(N\ge1,\ M\ge0),\\
+ |\mathscr P_g(\alpha)-\mathscr P_f(\alpha)|&\le\alpha\varepsilon&&(\alpha\ge0).
+\end{align*}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:smooth-approximation} there are $f_n\in C_c^\infty(\mathbb R)$ with $f_n\to f$ almost everywhere and $|f_n(x)|\le C(1+|x|)$ for one constant $C$. Use
+Theorem~\ref{thm:pp:independent-terms}(3) with $\nu$ the law of $G$ for the first inequality. By Theorem~\ref{thm:pp:function-approximation}, $|V_{f_n}(q)-V_f(q)|\le\varepsilon$ for all step
+paths $q$ and all large $n$. Hence the numbers $\alpha V(q)+S_I(q)$ for $f_n$ and $f$ differ by at most $\alpha\varepsilon$, and so do their infima.
+\end{proof}
+
+\begin{theorem}[The Ghirlanda--Guerra identities for the perceptron]\label{thm:pp:finite-gg}
+  \lean{MeasureTheory.integral_abs_sub_integral_prod_le_add,
+        ProbabilityTheory.integral_abs_log_sum_exp_independent_terms_perturbation_sub_le,
+        ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra_of_independent_terms,
+        SpinGlasses.exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron}
+  \leanok
+  \uses{thm:pp:independent-terms, def:pp:free-energy}
+Let $f$ be measurable with $\mathbb E\,e^{|f(G)|}<\infty$. Let $(N_i,M_i)$ be a family of sizes with $N_i\ge1$, indexed by a set with a filter, and let $s_i>0$ with $s_i\to\infty$ and
+$M_i/s_i^4\to0$. Add to the energy $\sum_af(N_i^{-1/2}\sigma\cdot x_a)$ the perturbation
+\[
+ s_i\sum_{p\ge1}2^{-p}y_{i,p}\,N_i^{-p/2}\sum_{j_1,\dots,j_p}\xi_{j_1\dots j_p}\sigma_{j_1}\cdots\sigma_{j_p}
+\]
+with independent standard Gaussian variables $\xi$. Then there are parameters $y_{i,p}\in[1,2]$ with the following property. Let $\Lambda_i$ be the law of the array
+$(N_i^{-1}\sigma^k\cdot\sigma^{k'})_{k,k'\ge1}$ for independent samples $\sigma^1,\sigma^2,\dots$ from the Gibbs measure with the parameters $y_i$, averaged over the patterns and $\xi$. Then every weak limit of the
+$\Lambda_i$, along every finer filter, is the law of a positive semidefinite array with the diagonal $1$ that is invariant under finite permutations and satisfies the Ghirlanda--Guerra identities.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $\varphi$ be the free energy with the perturbation, for parameters in $[0,3]$. For a function of two independent variables, the mean absolute deviation is at most the sum of the mean absolute deviations in each variable.
+For fixed patterns, the deviation in $\xi$ is at most $\sqrt{3s_i^2}$, by the Gaussian Poincar\'e inequality. For fixed $\xi$, the perturbation is a function $h$ of the configuration, so
+Theorem~\ref{thm:pp:independent-terms}(1) bounds the deviation in the patterns by $(M_i\,\mathbb E\,e^{|f(G)|})^{1/2}$. So $\mathbb E|\varphi-\mathbb E\varphi|\le v_i$ with
+$v_i=\sqrt3\,s_i+(M_i\,\mathbb E\,e^{|f(G)|})^{1/2}$, and $\sqrt{v_i}/s_i\to0$. This concentration is the only property of the energy that the general theorem of the Parisi-formula chapter needs (Panchenko, Section 3.2):
+it gives the parameters. Positivity, the diagonal and the invariance pass to weak limits, because they define a compact set of laws.
+\end{proof}
+
+\section{The mean free energy of a fresh pattern}\label{sec:pp:fresh-pattern}
+
+Add one pattern to the perceptron. The free energy changes by $\log\langle e^{f(g)}\rangle$, where $\langle\cdot\rangle$ is the Gibbs average without the new pattern, and $g$ is the field of the new pattern. For given old patterns, $g$ is
+a Gaussian field whose covariance is the overlap. This section computes the limit of the mean.
+
+\begin{lemma}[Monotone functions and their laws]\label{lem:pp:monotone-laws}
+  \lean{MeasureTheory.lintegral_ofReal_abs_sub_eq_of_monotoneOn,
+        MeasureTheory.tendsto_integral_abs_sub_of_tendsto_map,
+        MeasureTheory.ae_eq_of_monotoneOn_of_map_eq,
+        MeasureTheory.exists_monotoneOn_map_restrict_Ioo_eq}
+  \leanok
+Let $\mu$ be a probability measure on $\mathbb R$ that is concentrated on a set $s$, and let $p,q,p_n$ be nondecreasing on $s$.
+\begin{enumerate}
+\item $\int|p-q|\,d\mu=\int_{\mathbb R}|\mu(p\le x)-\mu(q\le x)|\,dx$.
+\item If $p$ and $q$ have the same law under $\mu$, then $p=q$ almost everywhere.
+\item If $p_n$ and $q$ have values in $[a,b]$ on $s$ and the laws of $p_n$ converge weakly to the law of $q$, then $\int|p_n-q|\,d\mu\to0$.
+\item Every probability measure on $[a,b]$ is the law of a nondecreasing function $(0,1)\to[a,b]$ under the uniform law on $(0,1)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $|p(u)-q(u)|$ is the length of the set of all $x$ with $\min(p(u),q(u))\le x<\max(p(u),q(u))$. Integrate over $u$ and exchange the integrals. For fixed $x$ the sets $\{p\le x\}$ and $\{q\le x\}$ are initial segments of
+$s$, so one contains the other, and the measure of their difference is $|\mu(p\le x)-\mu(q\le x)|$.
+
+(2) By (1) the integral of $|p-q|$ is $0$.
+
+(3) The integrand on the right of (1) is at most $1$, vanishes outside $[a,b)$, and converges to $0$ at every $x$ with $\mu(q=x)=0$, that is, for all but countably many $x$. Use dominated convergence.
+
+(4) Let $F(x)$ be the measure of $(-\infty,x]$. Take $p(u)=\inf\{x:u\le F(x)\}$. Since $F$ is continuous from the right, $p(u)\le x$ holds exactly for $u\le F(x)$.
+\end{proof}
+
+\begin{lemma}[The free energy of one random field]\label{lem:pp:field-log-partition}
+  \lean{MeasureTheory.measurePreserving_uncurry_of_forall,
+        MeasureTheory.integral_log_integral_exp_comp_mem_Icc,
+        MeasureTheory.convexOn_log_integral_exp_setOf_integrable,
+        ProbabilityTheory.measurableExpMoments,
+        ProbabilityTheory.mem_measurableExpMoments,
+        ProbabilityTheory.eventually_forall_abs_sub_lt_of_convexOn_measurableExpMoments,
+        MeasureTheory.eventually_forall_abs_integral_log_integral_exp_comp_sub_lt}
+  \leanok
+  \uses{thm:pp:convex-approximation}
+Let $\nu$ be a probability measure on a space $S$. Let $(g(s))_{s\in S}$ be a jointly measurable random field, and let the law $\kappa$ of $g(s)$ not depend on $s$.
+\begin{enumerate}
+\item If $f$ and $e^f$ are integrable for $\kappa$, then $\int f\,d\kappa\le\mathbb E\log\int e^{f(g(s))}\,d\nu(s)\le\log\int e^f\,d\kappa$.
+\item Let $f_n\to f$ almost everywhere for $\kappa$, with $|f_n|\le B$ and $\int e^{tB}\,d\kappa<\infty$ for all $t$. Then for every $\varepsilon>0$ and all large $n$ the numbers
+$\mathbb E\log\int e^{f(g(s))}\,d\nu(s)$ for $f_n$ and $f$ differ by less than $\varepsilon$. Here $n$ does not depend on $S$, $\nu$ or the field.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Under the product of $\nu$ and the law of the field, $g$ has the law $\kappa$. The lower bound is Jensen's inequality for $\exp$, the upper bound is Jensen's inequality for $\log$.
+
+(2) The functional in (1) is convex in $f$, on the linear space of the measurable functions with $\int e^{t|f|}\,d\kappa<\infty$ for all $t$. Theorem~\ref{thm:pp:convex-approximation} is uniform over all convex functionals with
+the bounds (1).
+\end{proof}
+
+\begin{theorem}[The path of a cascade]\label{thm:pp:cascade-path}
+  \lean{SpinGlasses.IsStepPath.map_stepPath,
+        SpinGlasses.cascadePathWeight,
+        SpinGlasses.cascadePathWeight_def,
+        SpinGlasses.isStepPath_cascade,
+        SpinGlasses.stepPathRecursion_cascade,
+        SpinGlasses.integral_integral_log_integral_exp_cascade}
+  \leanok
+  \uses{def:pp:step-path, thm:pp:partition, thm:sg:parisi-recursion-cascade}
+\textbf{[Lemma~4.6]} Let $0<\zeta_0<\dots<\zeta_{r-1}<1$ and $0=q_0\le q_1\le\dots\le q_r$. Let $q$ be the step path with the value $q_i$ on $[\zeta_{i-1},\zeta_i)$ for $0\le i\le r$, where $\zeta_{-1}=0$ and $\zeta_r=1$.
+\begin{enumerate}
+\item The law of $q(U)$, for a uniform $U$ in $(0,1)$, is $\sum_{i\le r}(\zeta_i-\zeta_{i-1})\delta_{q_i}$.
+\item Let $f$ be a Lipschitz function, let $G$ be the random measure on $\mathbb N^r$ with the normalized weights of the Ruelle cascade with the parameters $\zeta$, and let $g$ be the Gaussian field on $\mathbb N^r$ with the
+increments of variance $q_{i+1}-q_i$ along the branches. Then
+\[
+ \mathcal V_{f,q_r}(q)=\mathbb E\log\int e^{f(g(\alpha))}\,dG(\alpha).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The path is constant on $r+1$ intervals with the lengths $\zeta_i-\zeta_{i-1}$.
+
+(2) The recursion of the path $q$ has the levels of the cascade, one more level at the beginning and one at the end. These two have the variance $0$, so they do nothing. So $\mathcal V_{f,q_r}(q)$ is the value at $0$ of the recursion with the
+weights $\zeta_i$ and the variances $q_{i+1}-q_i$. The theorem of the Parisi-formula chapter on the recursion and the cascade gives the claim.
+\end{proof}
+
+\begin{definition}[The quantile path of the overlap]\label{def:pp:quantile-path}
+  \lean{SpinGlasses.IsQuantilePath,
+        SpinGlasses.exists_isQuantilePath,
+        SpinGlasses.IsQuantilePath.ae_eq,
+        SpinGlasses.isQuantilePath_cascade}
+  \leanok
+  \uses{def:pp:monotone-path, lem:pp:monotone-laws, thm:pp:cascade-path}
+Let $\Gamma$ be the law of a random array $(R_{k,l})_{k,l\ge1}$. A \emph{quantile path} of $\Gamma$ is a monotone path $q$ with values in $[0,1]$ such that $q(U)$ has the law of $R_{1,2}$, for a uniform $U$ in $(0,1)$. Let $\Gamma$ satisfy
+the Ghirlanda--Guerra identities, with the diagonal $1$. Then $R_{1,2}\in[0,1]$ almost surely, so by Lemma~\ref{lem:pp:monotone-laws} a quantile path exists and is unique up to null sets. For the overlaps of a cascade it is the step path of
+Theorem~\ref{thm:pp:cascade-path}.
+\end{definition}
+
+\begin{theorem}[The mean free energy of a fresh pattern]\label{thm:pp:fresh-pattern}
+  \lean{SpinGlasses.exists_continuousMap_eq_monotonePathRecursion,
+        SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion}
+  \leanok
+  \uses{def:pp:quantile-path, thm:pp:cascade-path, lem:pp:field-log-partition, lem:pp:monotone-laws, thm:pp:monotone-recursion, thm:pp:function-approximation, thm:pp:smooth-reduction, thm:sg:free-energy-law-functional, thm:sg:parisi-infimum-bound, thm:sg:gg-law-space, thm:sg:gg-existence}
+\textbf{[Lemma~4.8]} Let $f$ be a measurable function of linear growth. There is a continuous function $\Phi$ on the space of the laws of infinite arrays, with the weak topology, that has two properties.
+\begin{enumerate}
+\item Let $G$ be a random probability measure on a measurable space $S$. Let $(g(s))_{s\in S}$ be a jointly measurable centered Gaussian process, independent of $G$, with the covariance $q(s,t)$ and with $q(s,s)=1$. Let $\Lambda$ be the
+law of $(q(\sigma^k,\sigma^l))_{k,l}$, where $\sigma^1,\sigma^2,\dots$ is a sample from $G$. Then $\mathbb E\log\int e^{f(g(s))}\,dG(s)=\Phi(\Lambda)$.
+\item If $\Gamma$ satisfies the Ghirlanda--Guerra identities and has the diagonal $1$, then $\Phi(\Gamma)=V_f(p)$ for the quantile path $p$ of $\Gamma$.
+\end{enumerate}
+Hence, if random measures $G_i$ and fields $g_i$ are as in (1), and the laws $\Lambda_i$ converge weakly to a law $\Gamma$ as in (2), then
+\[
+ \mathbb E\log\int e^{f(g_i(s))}\,dG_i(s)\longrightarrow V_f(p).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+First let $f$ be bounded and Lipschitz. Then $e^{f}$ and $e^{-f}$ are bounded, so the theorem on free energies as functionals of the overlap law gives a continuous $\Phi$ with (1). For (2), $\Gamma$ is the weak limit of laws $\Gamma_n$ of the
+overlaps of Ruelle cascades with $q_r=1$. By the uniqueness of a law with the Ghirlanda--Guerra identities and a given law of one overlap, we may compute $\Phi(\Gamma_n)$ with the cascade itself. By (1) and
+Theorem~\ref{thm:pp:cascade-path}, $\Phi(\Gamma_n)=V_f(p_n)$ for the quantile paths $p_n$ of $\Gamma_n$. The law of one overlap converges, so $p_n\to p$ in $L^1(0,1)$ by Lemma~\ref{lem:pp:monotone-laws}(3). Theorem~\ref{thm:pp:monotone-recursion}
+gives $V_f(p_n)\to V_f(p)$. Since $\Phi$ is continuous, $\Phi(\Gamma)=V_f(p)$.
+
+Now let $f$ be measurable with linear growth. Take $f_n\in C_c^\infty(\mathbb R)$ with $f_n\to f$ almost everywhere and $|f_n(x)|\le C(1+|x|)$. Let $\Phi_n$ be the functional for $f_n$. The field has the standard Gaussian law at every point, since
+$q(s,s)=1$. So by Lemma~\ref{lem:pp:field-log-partition}(2), applied for fixed $G$, and by Theorem~\ref{thm:pp:function-approximation}, after passing to a subsequence the values in (1) and (2) for $f_n$ and for $f$ differ by at most $1/n$,
+uniformly over all $G$, $g$ and $\Gamma$. The set of the laws $\Lambda$ where $|\Phi_n(\Lambda)-\Phi_m(\Lambda)|\le1/n+1/m$ for all $n,m$ is closed. On it the $\Phi_n$ converge uniformly, so the limit is continuous. Extend it to all laws by the theorem of
+Tietze.
+\end{proof}
+
+\begin{theorem}[The increment of the free energy for one more pattern]\label{thm:pp:pattern-increment}
+  \lean{SpinGlasses.tendsto_integral_log_integral_exp_patternField,
+        SpinGlasses.tendsto_integral_log_sum_exp_add_pattern_sub}
+  \leanok
+  \uses{thm:pp:fresh-pattern, def:pp:free-energy, thm:pp:finite-gg}
+Let $f$ be a measurable function of linear growth. Consider perceptrons with $N_i\ge1$ spins, $M_i$ patterns and the perturbation of Theorem~\ref{thm:pp:finite-gg}, with arbitrary parameters $s_i$, $y_{i,p}$. Suppose that the laws $\Lambda_i$ of the
+overlap arrays converge weakly to a law $\Gamma$ that satisfies the Ghirlanda--Guerra identities and has the diagonal $1$. Let $p$ be the quantile path of $\Gamma$. Then the mean increment of the free energy for one more independent pattern converges to $V_f(p)$.
+More generally, for every measurable $g$ of linear growth, $\mathbb E\log\langle e^{g(N_i^{-1/2}\sigma\cdot x)}\rangle\to V_g(p)$ for an independent pattern $x$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The increment is $\log\langle e^{f(N_i^{-1/2}\sigma\cdot x)}\rangle$. The field $N_i^{-1/2}\sigma\cdot x$ is a centered Gaussian process on the configurations, with the covariance $N_i^{-1}\sigma\cdot\tau$ and the variance $1$. Use Theorem~\ref{thm:pp:fresh-pattern}. By
+Theorem~\ref{thm:pp:finite-gg} there are parameters for which the hypothesis on $\Gamma$ holds for every weak limit.
+\end{proof}
+
+\section{Steps towards the upper bound}\label{sec:pp:upper-bound-steps}
+
+Section~5 of the paper proves $\limsup_N\mathbb E\,p_N\le\mathscr P_f(\alpha)$. This section has three of its steps, in a general form. The upper bound itself is not formalized; Remark~\ref{rem:pp:planned-limit} lists what is missing.
+
+\begin{lemma}[Ordered measures on a product]\label{lem:pp:monotone-coupling}
+  \lean{MeasureTheory.Measure.ext_of_Iic_prod_Iic,
+        MeasureTheory.map_prodMk_eq_of_monotoneOn}
+  \leanok
+Let $\nu$ be a probability measure on $\mathbb R^2$. Suppose that two independent points $(r,t)$ and $(r',t')$ with the law $\nu$ almost surely do not cross, that is, the event $\{r<r',\ t'<t\}$ has probability $0$. Let $p$ and $q$ be nondecreasing functions on $(0,1)$ whose laws
+under the uniform law are the two marginals of $\nu$. Then $\nu$ is the law of $(p(U),q(U))$, for one uniform $U$ in $(0,1)$. The Lean statement has two linear orders in place of $\mathbb R$ and any measure in place of the uniform law.
+\end{lemma}
+\begin{proof}
+  \leanok
+A finite measure on $\mathbb R^2$ is determined by its values on the sets $(-\infty,x]\times(-\infty,y]$. Let $A=\{r\le x\}$ and $B=\{t\le y\}$. If $(r,t)\in A\setminus B$ and $(r',t')\in B\setminus A$, then $r\le x<r'$ and $t'\le y<t$, so the points cross. Hence
+$\nu(A\setminus B)\,\nu(B\setminus A)=0$, and $\nu(A\cap B)=\min(\nu(A),\nu(B))$. The sets $\{p\le x\}$ and $\{q\le y\}$ are initial segments of $(0,1)$, so the law of $(p(U),q(U))$ has the same value.
+\end{proof}
+
+\begin{theorem}[Synchronization of two overlaps]\label{thm:pp:synchronization}
+  \lean{ProbabilityTheory.GhirlandaGuerra.ae_prod_not_crossing,
+        ProbabilityTheory.GhirlandaGuerra.map_prodMk_eq_of_monotoneOn}
+  \leanok
+  \uses{lem:pp:monotone-coupling, def:pp:quantile-path, thm:sg:gg-law-space}
+\textbf{[Lemma~5.6]} Let $(R_{k,l},T_{k,l})_{k,l\ge1}$ be a random array of pairs whose law is invariant under finite permutations of the indices. Suppose that $R$ and $T$ are almost surely positive semidefinite with a bounded diagonal, and that the array of pairs satisfies the
+Ghirlanda--Guerra identities. Then two independent points with the law of $(R_{1,2},T_{1,2})$ almost surely do not cross. Hence $(R_{1,2},T_{1,2})$ has the law of $(p(U),q(U))$, where $p$ and $q$ are the quantile functions of $R_{1,2}$ and $T_{1,2}$ and $U$ is uniform in $(0,1)$. In
+particular, $\mathbb E F(R_{1,2},T_{1,2})=\int_0^1F(p(u),q(u))\,du$ for every bounded measurable $F$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Every function of the pair satisfies the identities. The arrays $R$, $T$ and $R+T$ are positive semidefinite with a bounded diagonal, so all three are ultrametric almost surely. Suppose $R_{1,2}<R_{1,3}$ and $T_{1,3}<T_{1,2}$. The ultrametric inequalities for $R$ give
+$R_{2,3}=R_{1,2}$, and those for $T$ give $T_{2,3}=T_{1,3}$. So $R_{2,3}+T_{2,3}$ is smaller than $R_{1,2}+T_{1,2}$ and than $R_{1,3}+T_{1,3}$. This contradicts the inequality for $R+T$. So $(R_{1,2},T_{1,2})$ and $(R_{1,3},T_{1,3})$ almost surely do not cross.
+
+By the identity for two replicas, $2\,\mathcal L\big((R_{1,2},T_{1,2}),(R_{1,3},T_{1,3})\big)\ge\nu\otimes\nu$, where $\nu$ is the law of $(R_{1,2},T_{1,2})$. So two independent points with the law $\nu$ almost surely do not cross. Use Lemma~\ref{lem:pp:monotone-coupling}.
+\end{proof}
+
+\begin{theorem}[The identities at one point with a small second difference]\label{thm:pp:contact-point}
+  \lean{ProbabilityTheory.mul_abs_gibbs_replica_defect_le_of_second_difference,
+        ProbabilityTheory.abs_perturbation_defect_le_of_second_difference}
+  \leanok
+  \uses{thm:pp:finite-gg}
+\textbf{[Lemma~5.5]} Let $H$ be a random energy on a finite set $S$. Let $g_q$, $q$ in a countable set, be independent centered Gaussian fields on $S$ with covariances $C_q$ and $C_q(\sigma,\sigma)=1$, independent of $H$. Let $b_q>0$ with $\sum_qb_q<\infty$. For bounded parameters $y$ let
+$\varphi(y)$ be the free energy of $H+\sum_qb_qy_qg_q$. Fix $y$ and one index $p$ with $y_p>0$, and let $\eta>0$. Suppose that $\mathbb E|\varphi-\mathbb E\varphi|\le v$ at the three points $y-\eta e_p$, $y$, $y+\eta e_p$, and that
+\[
+ \mathbb E\varphi(y+\eta e_p)+\mathbb E\varphi(y-\eta e_p)-2\,\mathbb E\varphi(y)\le\kappa.
+\]
+Then for every function $|\Phi|\le1$ of $n$ replicas and every $k\le n$,
+\[
+ \Big|\mathbb E\Big\langle\Phi\Big(\sum_{l\le n,\,l\ne k}C_p(\sigma^k,\sigma^l)-n\,C_p(\sigma^k,\sigma^{n+1})\Big)\Big\rangle+\mathbb E\langle\Phi\rangle\,\mathbb E\langle C_p(\sigma^1,\sigma^2)\rangle\Big|\le\frac{\log2+\kappa+3v}{\eta\,y_p\,b_p^2}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $m=\mathbb E\langle g_p\rangle$. For $\eta>0$ and a fixed sample, Jensen's inequality bounds $\eta\langle|b_pg_p-b_pm|\rangle$ by $\log2$ plus the larger one of the two numbers $\log\langle e^{\pm\eta b_p(g_p-m)}\rangle$. These numbers are increments of $\varphi$ minus
+$\pm\eta b_pm$. Since $\mathbb E\varphi$ is convex with the derivative $b_pm$, their mean is at most the second difference of $\mathbb E\varphi$ plus $3v$. So $\eta b_p\,\mathbb E\langle|g_p-m|\rangle\le\log2+\kappa+3v$. Gaussian integration by parts for
+$\mathbb E\langle\Phi\,(g_p(\sigma^k)-m)\rangle$ shows that $y_pb_p$ times the left side of the claim is at most $\mathbb E\langle|g_p-m|\rangle$.
+\end{proof}
+
+\begin{theorem}[Growth of the field functional]\label{thm:pp:field-growth}
+  \lean{ProbabilityTheory.logMeanExp_abs_add_mul_gaussianReal_le,
+        SpinGlasses.parisiRecursion_abs_le,
+        SpinGlasses.isingFieldFunctional_le_sqrt_mul_add_sub}
+  \leanok
+  \uses{def:pp:functionals, def:pp:step-path}
+\textbf{[(5.10)]} Let $h$ be a step path with the weights $0=\zeta_0<\dots<\zeta_k=1$, and let $h_1$ be its first value, on $[0,\zeta_1)$. Then
+\[
+ \ell(h)\le\sqrt{h_1}\,\mathbb E|G|+\sum_{i=1}^{k-1}\frac{\log2}{\zeta_i}-\frac12\int_0^1h(u)\,du.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $t>0$. Since $|z|\le\log(2\cosh z)$ and $\mathbb E\cosh(tx+t\delta G)=\cosh(tx)\,e^{t^2\delta^2/2}$,
+\[
+ \frac1t\log\mathbb E\,e^{t|x+\delta G|}\le\frac1t\big(\log2+\log\cosh(tx)+\tfrac12t^2\delta^2\big)\le|x|+\frac{t\delta^2}2+\frac{\log2}t.
+\]
+We have $\log\cosh x\le|x|$. Use the step bound at the levels $k-1,\dots,1$ of the recursion, and take the mean over the first level, where the weight is $0$ and the variance is $h_1$. The result is
+$\sqrt{h_1}\,\mathbb E|G|+\sum_{i=1}^{k-1}\big(\tfrac12\zeta_i(h_{i+1}-h_i)+\log2/\zeta_i\big)-\tfrac12h_k$. Summation by parts gives $h_k-\sum_{i=1}^{k-1}\zeta_i(h_{i+1}-h_i)=\int_0^1h$.
+\end{proof}
+
 \section{The planned limit theorem}\label{sec:pp:planned}
 
 \begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
@@ -1082,19 +1609,24 @@ in the mean and in probability. Three normalizations matter.
 \begin{enumerate}
 \item The perceptron chapter uses $N+1$ spins, so the ratio is $M/(N+1)$.
 \item The perceptron chapter sums over the spins, and the paper takes the uniform mean. The two free energies differ by $\log2$, as in Theorem~\ref{thm:pp:rs-link}.
-\item $\mathscr P_f(\alpha)$ is defined here as an infimum over step paths; see Remark~\ref{rem:pp:general-paths}.
+\item $\mathscr P_f(\alpha)$ is defined here as an infimum over step paths. By Theorem~\ref{thm:pp:monotone-formula} this is the infimum over all nondecreasing paths.
 \end{enumerate}
 \end{remark}
 
-\begin{remark}[Step paths and general paths]\label{rem:pp:general-paths}
-The paper takes the infimum over all nondecreasing paths $q:(0,1)\to[0,1]$, and it extends $V_f$ to them by continuity in $L^1$. We take the infimum over step paths only. This gives the
-same number. Let $q$ be a general path, and let $q^m$ be the step path of the paper's proof of (3.11), with $q^m\le q$ and $q^m\to q$ in $L^1$. Then $S(q^m)\le S(q)$ by
-Theorem~\ref{thm:pp:entropy}, and $V_f(q^m)\to V_f(q)$. The extension of $V_f$ and $\ell$ to general paths is not formalized.
+\begin{remark}[What is missing for the limit theorem]\label{rem:pp:missing}
+The following parts of the proof are formalized: the reduction to $f\in C_c^\infty(\mathbb R)$ and the concentration of $p_N$ (Theorems~\ref{thm:pp:finite-estimates} and~\ref{thm:pp:smooth-reduction}), the Ghirlanda--Guerra identities for the perturbed perceptron
+(Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
+\begin{enumerate}
+\item \emph{Upper bound} (Section~5 of the paper). The model with a cascade label as an additional coordinate, its value without patterns, the concentration of its pressure, the derivatives of the pressure in the field $h$ and in the number of patterns, and the comparison at a
+minimizer.
+\item \emph{Restoring a pattern} (Section~6). The law of two overlaps after one pattern has been added, and the identity for the second moment of the pattern derivative.
+\item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
+\end{enumerate}
 \end{remark}
 
 \section{Errata and differences from the paper}\label{sec:pp:errata}
 
-We found no false statement in Sections 2 and 3 of the paper. The differences between this chapter and the paper are as follows.
+We found no false statement in the parts of the paper that are formalized here: Sections 2 and 3, Lemmas 4.6, 4.8, 5.4 (the inequality (5.10)), 5.5 (for finite state spaces), 5.6 and 8.1. The differences between this chapter and the paper are as follows.
 
 \begin{remark}[Indices and the weight zero]\label{rem:pp:indices}
 The paper numbers the values of a path by $q_0,\dots,q_{k-1}$ and puts $q_{-1}=0$, $q_k=1$. We shift the index by one, so $q_0=0$ and the value on $[\zeta_i,\zeta_{i+1})$ is
@@ -1104,13 +1636,42 @@ $q_{i+1}$. The first step of the paper's recursion is an ordinary Gaussian mean.
 \begin{remark}[Weaker hypotheses]\label{rem:pp:hypotheses}
 The paper assumes $f\in C_c^\infty(\mathbb R)$ in Section 3. The proofs here need less.
 \begin{enumerate}
-\item (3.4), (3.7) and (3.9) hold for twice differentiable $f$ with bounded $f'$ and $f''$.
-\item (3.11) holds for Lipschitz $f$ and for every real $\alpha$.
-\item The bounds (2.10), the independence of the partition and the values at constant paths hold for bounded measurable $f$. The independence of the partition needs only linear growth.
+\item (3.4) holds for twice differentiable $f$ with bounded $f'$ and $f''$, and (3.7) for Lipschitz $f$.
+\item (3.9) and (3.11) hold for measurable $f$ of linear growth, and (3.11) for every real $\alpha$. For such $f$ the value $V_f$ is still uniformly continuous in $L^1$, by
+Theorem~\ref{thm:pp:path-order}(2), but there is no bound of the form (3.7).
+\item The finiteness of $\mathscr P_f(\alpha)$ with the bounds (2.10), and the independence of the partition, hold for measurable $f$ of linear growth. The bound $-\alpha\|f\|_\infty$ needs a bounded $f$.
 \item The weights of the recursion may be arbitrary real numbers, except where convexity or order in $|x|$ is used.
 \item In Lemma 3.4 the paper assumes that $U$ is even and convex and that $A$ is bounded. Convexity and boundedness are not needed; see Theorem~\ref{thm:pp:abs-order}.
 \item (3.13) holds for every even convex terminal function with bounded first and second derivatives, not only for $\log\cosh$.
 \end{enumerate}
+\end{remark}
+
+\begin{remark}[The approximation of $f$ in Section~8]\label{rem:pp:approximation}
+Lemma~8.1 of the paper says that the recursion integrates $f$ against a probability density that is at most $e^{2\|f\|_\infty}$, and it deduces the approximation of $V_f$ by smooth functions. This needs a bounded $f$.
+Theorem~\ref{thm:pp:convex-approximation} uses only that $V_f$ is convex in $f$ and lies between $\mathbb Ef(G)$ and $\log\mathbb E\,e^{f(G)}$. It gives the same conclusion for all measurable $f$ of linear growth. The
+density itself is not formalized.
+\end{remark}
+
+\begin{remark}[The variance of the pressure]\label{rem:pp:variance}
+Lemma 4.10 and (8.4) of the paper bound the variance of $p_N(f)$ by $4M\|f\|_\infty^2/N^2$ for bounded $f$. Theorem~\ref{thm:pp:finite-estimates}(2) replaces $4\|f\|_\infty^2$ by $\mathbb E\,e^{|f(G)|}$, which is finite for
+every $f$ of linear growth. So the convergence in probability and the Ghirlanda--Guerra identities do not need a bounded $f$.
+\end{remark}
+
+\begin{remark}[The limit of a fresh pattern]\label{rem:pp:fresh-pattern}
+Lemma~4.8 of the paper has a bounded continuous $f$. Theorem~\ref{thm:pp:fresh-pattern} has every measurable $f$ of linear growth. The paper approximates the limit law by cascades with $q_r\le1$ and adds independent noise with the variance $1-q_r$.
+Here the approximating cascades have $q_r=1$, so no noise is needed. The paper also needs several observables at once, in Lemma~4.7; that version is not formalized.
+\end{remark}
+
+\begin{remark}[The identities at a minimizer]\label{rem:pp:contact-point}
+Lemma~5.5 of the paper bounds the fluctuation of the field inside the Gibbs measure by the second derivative of the mean pressure at the minimizer, and the fluctuation of the Gibbs mean by difference quotients. The first bound uses that the minimizer is an interior point.
+Theorem~\ref{thm:pp:contact-point} has one estimate for both, by Jensen's inequality, and it uses only a second difference with a fixed step. At a minimizer of the functional (5.9) the second difference with the step $\eta$ is at most a constant times $\eta^2$, if the points
+$y\pm\eta e_p$ are allowed parameters. Theorem~\ref{thm:pp:contact-point} is for finite state spaces; the enriched model of the paper has countably many labels.
+\end{remark}
+
+\begin{remark}[The extension to general paths]\label{rem:pp:general-paths}
+The paper defines $V_f$ and $\ell$ at a general path as the limit along step paths in $L^1$. Here the value is an infimum over the step paths below the path, Definition~\ref{def:pp:monotone-path}. This needs no choice of a
+sequence and no classes of functions modulo null sets. Theorem~\ref{thm:pp:monotone-recursion}(2) shows that the two definitions agree. The two-sided step approximation in Lemma~\ref{lem:pp:monotone-density}
+replaces the $L^1$ density argument of the paper, and it gives the rate $T/n$.
 \end{remark}
 
 \begin{remark}[The proof of $\ell\le0$ and of the bounds]\label{rem:pp:bounds}

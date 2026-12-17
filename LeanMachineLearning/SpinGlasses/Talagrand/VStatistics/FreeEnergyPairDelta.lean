@@ -86,7 +86,6 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
     (hu : PairPotential u w w₁ D) (hsymm : ∀ x y, u x y = u y x) {N m : ℕ} {c : ℝ}
     (hc : c = 1 / ((N : ℝ) + 1)) {q : ℝ}
     (hsmall : 4 * Real.exp 4 * (c * ((m + 3 : ℕ) : ℝ)) * D ≤ 1) {ψ : ℝ → ℝ}
-    (hψm : Measurable ψ)
     (hψ : ∀ y, ψ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (c * ((m + 3 : ℕ) : ℝ)) u ψ y)
     (y : Fin 3 → ℝ) :
@@ -131,7 +130,9 @@ theorem integral_integral_pairDelta_sq_le {u w w₁ : ℝ → ℝ → ℝ} {D : 
     have h := abs_sub_le_two_mul_of_tiltedFieldOperator_fixedPoint_density
       (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
       (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hθ hu.abs_le hu.measurable_fst
-      (mul_nonneg hc0 (Nat.cast_nonneg _)) hsmall hψm hψmm hψ1 hψm1 hψ hψmfix x
+      (mul_nonneg hc0 (Nat.cast_nonneg _)) hsmall
+      (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ) hψmm hψ1 hψm1 hψ
+      hψmfix x
     rw [abs_sub_comm]
     refine h.trans_eq ?_
     have : |c * (m : ℝ) - c * ((m + 3 : ℕ) : ℝ)| = 3 * c := by

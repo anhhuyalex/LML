@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathFirstVariation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
 
 /-!
@@ -13,7 +13,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.Variation
 
 In the variational value of the Ising perceptron the largest value of the step path `q` may be `1`.
 The infimum does not change if only paths with the largest value less than `1` are used: for `c < 1`
-the path `c q` has at most the entropy of `q`, and the pattern term is continuous in `c`.
+the path `c q` has at most the entropy of `q`, and the pattern term is continuous in `L¹`.
 
 ## Main declarations
 
@@ -26,8 +26,7 @@ the path `c q` has at most the entropy of `q`, and the pattern term is continuou
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Filter Topology Set
-open scoped NNReal
+open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
 
 namespace SpinGlasses
 
@@ -48,8 +47,9 @@ theorem stepPath_const_mul (k : ℕ) (ζ q : ℕ → ℝ) (c u : ℝ) :
   simp only [stepPath_def, Finset.mul_sum, mul_ite, mul_zero, mul_sub]
 
 /-- **The infimum over step paths with the largest value less than `1`** (Corollary 3.3,
-Eq. (3.11)). The function `f` is only assumed to be Lipschitz, and `α` is arbitrary. -/
-theorem iInf_isStepPath_lt_one_eq {K : ℝ≥0} (hf : LipschitzWith K f) (α : ℝ) :
+Eq. (3.11)), for every measurable function `f` of linear growth and every `α`. -/
+theorem iInf_isStepPath_lt_one_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (α : ℝ) :
     (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k < 1),
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) =
     ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
@@ -61,20 +61,29 @@ theorem iInf_isStepPath_lt_one_eq {K : ℝ≥0} (hf : LipschitzWith K f) (α : �
     exact le_top
   lift isingEntropy (stepPath k ζ q) to ℝ using
     ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
-  have hc : Continuous fun c : ℝ => stepPathRecursion f 1 k ζ fun p => c * q p := by
-    simpa using continuous_stepPathRecursion_segment hf 1 k ζ (fun _ => 0) q
+  have hc1 : ∀ {c : ℝ}, c ∈ Ioo (0 : ℝ) 1 → c * q k < 1 := fun hc =>
+    (mul_le_of_le_one_right hc.1.le hq).trans_lt hc.2
+  have hc : Tendsto (fun c : ℝ => stepPathRecursion f 1 k ζ fun p => c * q p) (𝓝[<] 1)
+      (𝓝 (stepPathRecursion f 1 k ζ q)) := by
+    refine Metric.tendsto_nhds.2 fun ε hε => ?_
+    obtain ⟨δ, hδ, hb⟩ := exists_pos_forall_abs_stepPathRecursion_sub_lt hf hO 1 hε
+    have hlt : ∀ᶠ c : ℝ in 𝓝[<] 1, |c - 1| * ∫ u in (0 : ℝ)..1, |stepPath k ζ q u| < δ := by
+      refine nhdsWithin_le_nhds (Tendsto.eventually_lt_const hδ ?_)
+      have : Continuous fun c : ℝ => |c - 1| * ∫ u in (0 : ℝ)..1, |stepPath k ζ q u| := by fun_prop
+      simpa using this.tendsto 1
+    filter_upwards [hlt, Ioo_mem_nhdsLT (zero_lt_one (α := ℝ))] with c hcδ hc
+    refine hb h (h.const_mul hc.1.le) hq (hc1 hc).le (lt_of_eq_of_lt ?_ hcδ)
+    rw [← intervalIntegral.integral_const_mul]
+    exact intervalIntegral.integral_congr fun u _ => by
+      simp only [stepPath_const_mul, ← abs_mul, sub_mul, one_mul]
   have hlim : Tendsto (fun c : ℝ => ((α * stepPathRecursion f 1 k ζ (fun p => c * q p) + s : ℝ) :
-      EReal)) (𝓝[<] 1) (𝓝 ((α * stepPathRecursion f 1 k ζ q + s : ℝ) : EReal)) := by
-    have := (continuous_coe_real_ereal.comp ((hc.const_mul α).add_const s)).tendsto 1
-    simp only [Function.comp_def, one_mul] at this
-    exact this.mono_left nhdsWithin_le_nhds
+      EReal)) (𝓝[<] 1) (𝓝 ((α * stepPathRecursion f 1 k ζ q + s : ℝ) : EReal)) :=
+    (continuous_coe_real_ereal.tendsto _).comp ((hc.const_mul α).add_const s)
   rw [← EReal.coe_add]
   refine ge_of_tendsto hlim ?_
   filter_upwards [Ioo_mem_nhdsLT (zero_lt_one (α := ℝ))] with c hc
-  have h0 := h.value_nonneg le_rfl
-  have hk : c * q k < 1 := (mul_le_of_le_one_right hc.1.le hq).trans_lt hc.2
   refine (iInf₂_le_of_le k ζ (iInf₂_le_of_le _ (h.const_mul hc.1.le)
-    (iInf_le_of_le hk le_rfl))).trans ?_
+    (iInf_le_of_le (hc1 hc) le_rfl))).trans ?_
   rw [EReal.coe_add, hs]
   refine add_le_add_right (isingEntropy_mono ?_ ?_ fun u hu => ?_) _
   · exact (h.const_mul hc.1.le).monotone_stepPath.intervalIntegrable
@@ -84,10 +93,11 @@ theorem iInf_isStepPath_lt_one_eq {K : ℝ≥0} (hf : LipschitzWith K f) (α : �
 
 /-- **The variational value is the infimum over step paths with the largest value less than `1`**
 (Corollary 3.3). -/
-theorem perceptronParisiValue_eq_iInf_lt_one {K : ℝ≥0} (hf : LipschitzWith K f) (α : ℝ) :
+theorem perceptronParisiValue_eq_iInf_lt_one (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (α : ℝ) :
     perceptronParisiValue f α =
       (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k < 1),
         ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal :=
-  congrArg EReal.toReal (iInf_isStepPath_lt_one_eq hf α).symm
+  congrArg EReal.toReal (iInf_isStepPath_lt_one_eq hf hO α).symm
 
 end SpinGlasses

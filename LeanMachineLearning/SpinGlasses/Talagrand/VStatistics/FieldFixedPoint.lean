@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurableOfContinuousParam
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SingleReplicaVariational
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
@@ -29,6 +30,9 @@ topological measurable space `T`; the inner average is the tilted measure `ν.ti
 * `SpinGlasses.abs_tiltedFieldOperator_sub_le_half`: the contraction estimate (5.48).
 * `SpinGlasses.exists_tiltedFieldOperator_fixedPoint`: Lemma 5.4.2, existence of a continuous
   fixed point `γ` with `|γ| ≤ 1`, the stability bound (5.47) and uniqueness.
+* `SpinGlasses.measurable_of_eq_tiltedFieldOperator`: every solution of `γ = U(γ)` is measurable.
+* `SpinGlasses.existsUnique_tiltedFieldOperator_fixedPoint`: exactly one solution among all
+  functions.
 -/
 
 @[expose] public section
@@ -183,6 +187,29 @@ theorem continuous_tiltedFieldOperator [TopologicalSpace T] [FirstCountableTopol
     (fun x => ae_of_all _ fun ξ => hu _ x) (integrable_const D)
     (ae_of_all _ fun ξ => huc _)
 
+/-- `U(ψ)` is measurable for every function `ψ`, measurable or not, when `u(t, ·)` is continuous
+for each `t`. -/
+theorem measurable_tiltedFieldOperator_of_continuous [TopologicalSpace T] [FirstCountableTopology T]
+    [OpensMeasurableSpace T] [IsFiniteMeasure μ] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t)) (ψ : T → ℝ) :
+    Measurable (tiltedFieldOperator μ ν θ α u ψ) := by
+  refine (measurable_integral_of_continuous_of_dominated (ae_of_all _ fun z => ?_)
+    (fun x => ae_of_all _ fun z => abs_integral_tilted_kernel_le ψ z x fun t => hu t x)
+    (integrable_const D)).const_mul α
+  have hθz : Measurable fun ξ => θ (z, ξ) := hθ.comp measurable_prodMk_left
+  exact continuous_of_dominated (fun x => ((hum x).comp hθz).aestronglyMeasurable)
+    (fun x => ae_of_all _ fun ξ => hu _ x) (integrable_const D)
+    (ae_of_all _ fun ξ => huc _)
+
+/-- A solution of `γ = U(γ)` is measurable.  The fixed point equation implies it, so it is not a
+restriction in Lemma 5.4.2 or in the results which use a solution of (5.46). -/
+theorem measurable_of_eq_tiltedFieldOperator [TopologicalSpace T] [FirstCountableTopology T]
+    [OpensMeasurableSpace T] [IsFiniteMeasure μ] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t)) {γ : T → ℝ}
+    (hγ : ∀ t, γ t = tiltedFieldOperator μ ν θ α u γ t) : Measurable γ := by
+  rw [funext hγ]
+  exact measurable_tiltedFieldOperator_of_continuous hθ hu hum huc γ
+
 /-- **Stability of the fixed point (5.47).**  If `γ = U(γ)` and `γ*` is an `ε`-approximate fixed
 point, `|γ* - U(γ*)| ≤ ε`, both measurable with values in `[-1, 1]`, then `|γ - γ*| ≤ 2ε`. -/
 theorem abs_sub_le_two_mul_of_tiltedFieldOperator [IsProbabilityMeasure μ]
@@ -289,5 +316,26 @@ theorem exists_tiltedFieldOperator_fixedPoint [TopologicalSpace T] [FirstCountab
   refine ⟨γ, mem_closedBall_zero_iff.1 γ.2, hγx, fun γ' hγ'm hγ'1 ε hε x => ?_⟩
   exact abs_sub_le_two_mul_of_tiltedFieldOperator hθ hu hum hα hαD
     (γ : T →ᵇ ℝ).continuous.measurable hγ'm (hS1 γ) hγ'1 hγx hε x
+
+/-- **Lemma 5.4.2, existence and uniqueness among all functions.**  If `4 e⁴ α D ≤ 1`, the
+equation `γ = U(γ)` has exactly one solution `γ : T → ℝ`.  Measurability of `γ` and
+`|γ| ≤ 1` are not assumed for uniqueness, since both follow from the equation. -/
+theorem existsUnique_tiltedFieldOperator_fixedPoint [TopologicalSpace T]
+    [FirstCountableTopology T] [OpensMeasurableSpace T] [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
+    (hum : ∀ x, Measurable (u · x)) (huc : ∀ t, Continuous (u t)) (hα : 0 ≤ α)
+    (hαD : 4 * Real.exp 4 * α * D ≤ 1) :
+    ∃! γ : T → ℝ, ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x := by
+  obtain ⟨γ, -, hγ, -⟩ := exists_tiltedFieldOperator_fixedPoint (μ := μ) (ν := ν) hθ hu hum huc
+    hα hαD
+  have hb : ∀ ψ : T → ℝ, (∀ x, ψ x = tiltedFieldOperator μ ν θ α u ψ x) → ∀ x, |ψ x| ≤ 1 := by
+    intro ψ hψ x
+    have hD : 0 ≤ D := (abs_nonneg _).trans (hu x x)
+    rw [hψ x]
+    refine (abs_tiltedFieldOperator_le hα hu ψ x).trans ?_
+    nlinarith [Real.add_one_le_exp 4, mul_nonneg hα hD]
+  exact ⟨γ, hγ, fun ψ hψ => eq_of_tiltedFieldOperator_fixedPoint hθ hu hum hα hαD
+    (measurable_of_eq_tiltedFieldOperator hθ hu hum huc hψ) γ.continuous.measurable
+    (hb ψ hψ) (hb γ hγ) hψ hγ⟩
 
 end SpinGlasses

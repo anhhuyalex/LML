@@ -368,7 +368,7 @@ theorem sqrt_integral_gObs_sq_le {u : ℝ → ℝ → ℝ} (hu : Measurable (unc
       hGgn _) (g := fun ω => (1 + θ) * (4 * ∫ σ : Fin 2 → SmartPathState N M,
         Gx (fun r => (σ r).1)
         ∂(Measure.pi fun _ : Fin 2 => (smartPathBase N M).tilted (smartPathFieldEnergy V s ω))) +
-        (1 + θ⁻¹) * (4 * (1 / ((N : ℝ) + 1)) ^ 2)) 
+        (1 + θ⁻¹) * (4 * (1 / ((N : ℝ) + 1)) ^ 2))
       ((((hint Gx).const_mul 4).const_mul (1 + θ)).add (integrable_const
         ((1 + θ⁻¹) * (4 * (1 / ((N : ℝ) + 1)) ^ 2)))) (ae_of_all _ (hinner θ hθ))
     rw [integral_add (((hint Gx).const_mul 4).const_mul (1 + θ)) (integrable_const _),

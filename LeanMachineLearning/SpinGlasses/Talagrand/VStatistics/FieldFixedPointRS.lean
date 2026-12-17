@@ -90,7 +90,7 @@ theorem exists_fixedPoint_overlap_equation {α : ℝ} (hu : PairPotentialTwo u w
   have hderiv : ∀ q x, deriv (γ q) x = γ' q x := fun q x =>
     (hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential
       (μ := gaussianReal 0 1) (ν := gaussianReal 0 1) hP (hm q)
-      (γ q).continuous.measurable (hγ q) x).deriv
+      (hγ q) x).deriv
   have hrc : ContinuousOn (fun q => α * ∫ z, (∫ ξ, deriv (γ q) (√q * z + √(1 - q) * ξ)
       ∂(gaussianReal 0 1).tilted fun ξ => γ q (√q * z + √(1 - q) * ξ)) ^ 2 ∂gaussianReal 0 1)
       (Icc 0 1) := by

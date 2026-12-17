@@ -94,7 +94,7 @@ under the decoupled tilt `∑_{j ∈ J} γ(θ_j)` is the number
 `r* = E (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²` of (5.67). The two-cavity computation
 `integral_integral_pi_tilted_pi_two_cavity` and `α g = γ'` of (5.68). -/
 theorem integral_integral_pi_tilted_pairTriple_eq {R : Type*} [Fintype R] {u w w₁ : ℝ → ℝ → ℝ}
-    {D : ℝ} (hu : PairPotential u w w₁ D) {α : ℝ} {γ : ℝ → ℝ} (hγm : Measurable γ) {q : ℝ}
+    {D : ℝ} (hu : PairPotential u w w₁ D) {α : ℝ} {γ : ℝ → ℝ} {q : ℝ}
     (hγfix : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y)
     {J : Finset (Fin M)} {k₀ k₁ k₂ : Fin M} (hk₀ : k₀ ∈ J) (hk₁ : k₁ ∈ J)
@@ -109,6 +109,7 @@ theorem integral_integral_pi_tilted_pairTriple_eq {R : Type*} [Fintype R] {u w w
           ∂((gaussianReal 0 1).tilted fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
         ∂(gaussianReal 0 1) := by
   have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
+  have hγm := measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hγfix
   have hγb : ∀ y, |γ y| ≤ |α| * D := fun y => by
     have h1 := abs_tiltedFieldOperator_le (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
       (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (α := 1) zero_le_one hu.abs_le γ y
@@ -132,7 +133,7 @@ theorem integral_integral_pi_tilted_pairTriple_eq {R : Type*} [Fintype R] {u w w
   dsimp only
   rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential (μ := gaussianReal 0 1)
     (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu
-    hθ hγm hγfix _).deriv]
+    hθ hγfix _).deriv]
 
 /-- **`ψ(0) = r* E⟨f⟩_{t,~}`, (5.73)--(5.74).** For a fixed point `γ` of Lemma 5.4.2 at density `α`
 and `r* = E (E_ξ γ'(θ) e^{γ(θ)} / E_ξ e^{γ(θ)})²` of (5.67), the `ν_{t,0}`-average at `s = 0` of
@@ -142,7 +143,7 @@ Proof: the energy splits into a spin part and a `(z, ξ̂)` part
 computation `integral_integral_pi_tilted_pi_two_cavity` and `α g = γ'` is (5.68). -/
 theorem integral_integral_pi_tilted_interp_zero_pairTriple {R : Type*} [Fintype R]
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ}
-    (hu : PairPotential u w w₁ D) {c α : ℝ} {γ : ℝ → ℝ} (hγm : Measurable γ) {q : ℝ}
+    (hu : PairPotential u w w₁ D) {c α : ℝ} {γ : ℝ → ℝ} {q : ℝ}
     (hγfix : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y)
     {J : Finset (Fin M)} {k₀ k₁ k₂ : Fin M} (hk₀ : k₀ ∈ J) (hk₁ : k₁ ∈ J)
@@ -158,6 +159,8 @@ theorem integral_integral_pi_tilted_interp_zero_pairTriple {R : Type*} [Fintype 
       𝔼ᴿ⟨f (fun r => (σ r).1)⟩[ω, σ; R, VK[c, u, Jᶜ], t, smartPathDisorder Pold v] := by
   have : SFinite (smartPathDisorder Pold v) := by
     rw [smartPathDisorder_eq]; infer_instance
+  have hγm : Measurable γ :=
+    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
   have hwm : Measurable (uncurry w) := hu.measurable_partial
   -- the weight in terms of the removed fields
@@ -242,7 +245,7 @@ theorem integral_integral_pi_tilted_interp_zero_pairTriple {R : Type*} [Fintype 
           ∂((gaussianReal 0 1).tilted fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
         ∂(gaussianReal 0 1) := by
     simp_rw [hG]
-    exact integral_integral_pi_tilted_pairTriple_eq hu hγm hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr
+    exact integral_integral_pi_tilted_pairTriple_eq hu hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr
   refine (integral_congr_ae (ae_of_all _ hLHS)).trans (hmain.trans ?_)
   rw [hsecond, mul_comm]
 
@@ -383,7 +386,7 @@ after the gluing of `cavityFieldEnergyBg_interpFieldEnergy_zero_glue`; the `J`-b
 two-cavity computation `integral_integral_pi_tilted_pi_two_cavity`, and `α g = γ'` is (5.68). -/
 theorem integral_integral_pi_tilted_interp_zero_pairTripleBg {R : Type*} [Fintype R]
     {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D) {c α : ℝ} {γ : ℝ → ℝ}
-    (hγm : Measurable γ) {q : ℝ}
+    {q : ℝ}
     (hγfix : ∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y)
     {J : Finset (Fin M)} {k₀ k₁ k₂ : Fin M} (hk₀ : k₀ ∈ J) (hk₁ : k₁ ∈ J)
@@ -401,6 +404,8 @@ theorem integral_integral_pi_tilted_interp_zero_pairTripleBg {R : Type*} [Fintyp
         ∂(gaussianReal 0 1)) *
       𝔼ρ⟨f (fun r => (σ r).1)⟩[p, σ; ρ, R, fun z => bgEff[M, VK[c, u, Jᶜ], q, φ, z], t,
         P.prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] := by
+  have hγm : Measurable γ :=
+    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix
   have hum : Measurable (uncurry u) := hu.measurable_uncurry
   have hwm : Measurable (uncurry w) := hu.measurable_partial
   have hVm : Measurable (VK[c, u, Jᶜ] : (Fin M → ℝ) → ℝ) :=
@@ -534,7 +539,7 @@ theorem integral_integral_pi_tilted_interp_zero_pairTripleBg {R : Type*} [Fintyp
           ∂((gaussianReal 0 1).tilted fun ξ => γ (√q * z + √(1 - q) * ξ))) ^ 2
         ∂(gaussianReal 0 1) := by
     simp_rw [hG]
-    exact integral_integral_pi_tilted_pairTriple_eq hu hγm hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr
+    exact integral_integral_pi_tilted_pairTriple_eq hu hγfix hk₀ hk₁ hk₂ h01 h02 h12 hr
   refine (integral_congr_ae (ae_of_all _ hLHS)).trans (hmain.trans ?_)
   rw [hsecond, mul_comm]
   congr 1

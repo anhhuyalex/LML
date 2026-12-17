@@ -134,18 +134,6 @@ theorem log_partition_sk_pair_perturb (N : ℕ) (a b h : ℝ)
     (fun σ => b * ∑ p : FinPairs (N + 1),
       g' p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ))
 
-/-- Rewriting a constant multiple of the pair-spin coefficient vector against a Gaussian
-vector.  This keeps the finite Gaussian integrability statement below independent of a
-particular SK normalization. -/
-theorem dotProduct_const_pair_spin (M : ℕ) (c : ℝ)
-    (σ : Fin M → ℤˣ) (g : FinPairs M → ℝ) :
-    (fun p : FinPairs M => c * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) ⬝ᵥ g =
-      c * ∑ p : FinPairs M, g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ) := by
-  rw [dotProduct, Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro p _
-  ring
-
 /-- Expand a pairwise Hamiltonian driven by a linear combination of two disorder blocks.
 This deterministic identity is kept coefficient-agnostic so the Gaussian law transport and the
 Gibbs perturbation factorization use exactly the same normal form. -/
@@ -184,24 +172,6 @@ theorem integrable_log_partition_sk_pair (N : ℕ) (a b h : ℝ) :
     apply congrArg Real.exp
     rw [dotProduct_const_pair_spin, dotProduct_const_pair_spin]
     ring
-
-/-- The one-block instance of `integrable_log_partition_sk_pair`.  Kept separate because it
-is exactly the marginal integrability hypothesis needed by the product-integral Fubini step. -/
-theorem integrable_log_partition_sk (M : ℕ) (a h : ℝ) :
-    Integrable (fun g : FinPairs M → ℝ =>
-      Real.log (∑ σ : Fin M → ℤˣ,
-        Real.exp (a * (∑ p : FinPairs M,
-          g p * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ)) + h * ∑ i, (σ i : ℝ))))
-      (Measure.pi fun _ : FinPairs M => gaussianReal 0 1) := by
-  refine (integrable_log_sum_exp_linear_gaussian
-    (fun (σ : Fin M → ℤˣ) p => a * (σ p.val.1 : ℝ) * (σ p.val.2 : ℝ))
-    (fun (σ : Fin M → ℤˣ) => h * ∑ i, (σ i : ℝ))).congr ?_
-  exact ae_of_all _ fun g => by
-    apply congrArg Real.log
-    apply Finset.sum_congr rfl
-    intro σ _
-    apply congrArg Real.exp
-    rw [dotProduct_const_pair_spin]
 
 /-- **Talagrand's Eq. (1.175), integrated Gibbs factorization.**  The law-transported
 two-block partition function splits into the one-block free energy and the expectation of the

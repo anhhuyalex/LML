@@ -82,14 +82,6 @@ theorem isingFieldFunctional_def (k : ℕ) (ζ h : ℕ → ℝ) : isingFieldFunc
 
 /-! ### The field functional -/
 
-/-- The function `log cosh` has the Lipschitz constant `1`. -/
-theorem _root_.Real.lipschitzWith_log_cosh : LipschitzWith 1 fun x => Real.log (Real.cosh x) := by
-  have e : (fun x => Real.log (Real.cosh x)) = fun x => Real.log (2 * Real.cosh x) - Real.log 2 :=
-    funext fun x => by rw [Real.log_mul two_ne_zero (Real.cosh_pos x).ne']; ring
-  rw [e]
-  exact .of_dist_le_mul fun x y => by
-    simpa using Real.lipschitzWith_log_two_mul_cosh.dist_le_mul x y
-
 /-- The terminal functions of the field functional have the Lipschitz constant `1`. -/
 theorem lipschitzWith_log_cosh_sub_const (c : ℝ) :
     LipschitzWith 1 fun x => Real.log (Real.cosh x) - c :=
@@ -222,43 +214,54 @@ theorem stepPathRecursion_zero_path (f : ℝ → ℝ) :
   simp [stepPathRecursion_of_one_interval f 1 isStepPath_zero]
 
 /-- The two bounds of the infimum in `[-∞, ∞]`. -/
-private theorem iInf_stepPath_bounds (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
-    ((-(α * C) : ℝ) : EReal) ≤ (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q)
-      (_ : q k ≤ 1), ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
+private theorem iInf_stepPath_bounds (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hα : 0 ≤ α) :
+    ((α * ∫ y, f y ∂gaussianReal 0 1 : ℝ) : EReal) ≤ (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ)
+      (_ : IsStepPath k ζ q) (_ : q k ≤ 1), ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
         isingEntropy (stepPath k ζ q)) ∧
     (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
       ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) ≤
         ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) : ℝ) : EReal) := by
   constructor
-  · refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun _ => le_iInf fun _ => ?_
-    rw [← add_zero ((-(α * C) : ℝ) : EReal)]
-    refine add_le_add (EReal.coe_le_coe_iff.2 ?_) (isingEntropy_nonneg _)
-    rw [← mul_neg]
-    exact mul_le_mul_of_nonneg_left (neg_le_of_abs_le (abs_stepPathRecursion_le hf hC 1 k ζ q)) hα
+  · refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun h => le_iInf fun hq => ?_
+    rw [← add_zero ((α * ∫ y, f y ∂gaussianReal 0 1 : ℝ) : EReal)]
+    refine add_le_add (EReal.coe_le_coe_iff.2 (mul_le_mul_of_nonneg_left ?_ hα))
+      (isingEntropy_nonneg _)
+    simpa using integral_le_stepPathRecursion hf hO h hq
   · refine iInf₂_le_of_le 1 (fun p => p) (iInf₂_le_of_le (fun _ => 0) isStepPath_zero
       (iInf_le_of_le zero_le_one (le_of_eq ?_)))
     rw [stepPathRecursion_zero_path, stepPath_const_zero, isingEntropy_zero, add_zero]
 
 /-- **The variational value is finite:** it is equal to the infimum in `[-∞, ∞]`. -/
-theorem coe_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
-    (perceptronParisiValue f α : EReal) =
+theorem coe_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hα : 0 ≤ α) : (perceptronParisiValue f α : EReal) =
       ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
         ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
-  obtain ⟨h1, h2⟩ := iInf_stepPath_bounds hf hC hα
+  obtain ⟨h1, h2⟩ := iInf_stepPath_bounds hf hO hα
   exact EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) h2)
     (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) h1)
+
+/-- **The lower bound by the mean:** `α 𝔼 f(G) ≤ 𝒫(α)`. -/
+theorem mul_integral_le_perceptronParisiValue (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hα : 0 ≤ α) : α * ∫ y, f y ∂gaussianReal 0 1 ≤ perceptronParisiValue f α := by
+  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hf hO hα]
+  exact (iInf_stepPath_bounds hf hO hα).1
 
 /-- **The lower bound in (2.10):** `-α ‖f‖ ≤ 𝒫(α)` for a bounded measurable activation. -/
 theorem neg_mul_le_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
     -(α * C) ≤ perceptronParisiValue f α := by
-  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hf hC hα]
-  exact (iInf_stepPath_bounds hf hC hα).1
+  refine le_trans ?_ (mul_integral_le_perceptronParisiValue hf
+    (isBigO_one_add_abs_of_forall_abs_le hC) hα)
+  rw [← mul_neg]
+  refine mul_le_mul_of_nonneg_left (neg_le_of_abs_le ?_) hα
+  simpa using norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1) (f := f) (ae_of_all _ hC)
 
 /-- **The annealed bound in (2.10):** `𝒫(α) ≤ α log 𝔼 exp f(G)`. -/
-theorem perceptronParisiValue_le (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
+theorem perceptronParisiValue_le (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
+    (hα : 0 ≤ α) :
     perceptronParisiValue f α ≤ α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
-  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hf hC hα]
-  exact (iInf_stepPath_bounds hf hC hα).2
+  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hf hO hα]
+  exact (iInf_stepPath_bounds hf hO hα).2
 
 /-! ### The replica-symmetric functional -/
 

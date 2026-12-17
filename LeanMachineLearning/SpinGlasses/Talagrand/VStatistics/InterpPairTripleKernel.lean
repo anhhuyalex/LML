@@ -52,7 +52,7 @@ open scoped FreeEnergyNotation
 
 /-- **(5.77) for the interpolating system.** Let `u` be a symmetric two-body potential with the
 bounds `D ≥ 1` of `PairPotentialTwo`, `c₀ (M/(N+1)) D ≤ 1`, `q, s ∈ [0, 1]`, `α = (M-3)/(N+1)`,
-`γ` a measurable fixed point of the operator `T_{α,q}` of (5.67) and `r*` its number. For distinct
+`γ` a fixed point of the operator `T_{α,q}` of (5.67) and `r*` its number. For distinct
 constraints `k₀, k₁, k₂`, distinct replicas `a, b` of `ι` (`|ι| = n`) and every observable `F` of
 the spins, under the interpolating Gibbs average `ν_s` (any `r`):
 `|α³ ν_s(F ε_a ε_b w(S^a_{k₀}, S^a_{k₁}) w(S^b_{k₀}, S^b_{k₂})) - α r* ν_s(ε_a ε_b F)| ≤
@@ -76,7 +76,7 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
       ∀ {N M : ℕ} {k₀ k₁ k₂ : Fin M} {a b : ι}, k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → a ≠ b →
       ∀ {α : ℝ}, α = ((M : ℝ) - 3) / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D → ∀ {q r s : ℝ}, q ∈ Set.Icc (0 : ℝ) 1 → s ∈ Set.Icc (0 : ℝ) 1 →
-      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ F : (ι → Fin (N + 1) → ℤˣ) → ℝ,
@@ -101,7 +101,7 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
   intro u w w₁ w₂ w₁₁ w₁₂ w₂₂ D hu hsymm n
   obtain ⟨Kc, hKc, Hn⟩ := H hu hsymm n
   refine ⟨Kc, hKc, ?_⟩
-  intro ι _ hι N M k₀ k₁ k₂ a b h01 h02 h12 hab α hα hc hD1 q r s hq hs γ hγm hγ F
+  intro ι _ hι N M k₀ k₁ k₂ a b h01 h02 h12 hab α hα hc hD1 q r s hq hs γ hγ F
   have hP := hu.toPairPotential
   have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
   have hD : 0 ≤ D := hP.D_nonneg
@@ -118,7 +118,7 @@ theorem exists_abs_sub_interpPairTripleKernel_le :
   have hpt (z' : Fin (N + 1) → ℝ) := Hn hι (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (a := a) (b := b)
     (J := J) (K := Jᶜ) rfl rfl h01 h02 h12 hab 1 hJK hc hD1
     (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (t := 1) (φ := φ)
-    ⟨zero_le_one, le_rfl⟩ hq hγm hγ
+    ⟨zero_le_one, le_rfl⟩ hq hγ
     (fun σ => F (fun l => Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (σ l).1 (σ l).2))
   -- the four `z'`-averages
   obtain ⟨CF, hCF⟩ := exists_abs_le_of_finite F

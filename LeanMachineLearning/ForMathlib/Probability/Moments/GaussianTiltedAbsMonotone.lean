@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.PiNeg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAssociation
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.ChangeOfVariables
@@ -73,7 +74,7 @@ variable {A B W V V' : ℝ → ℝ} {s t x x' C : ℝ}
 
 /-- **The Gaussian mean of an even function around `x`** is a mean around `0` with a density that is
 proportional to `cosh ((x / s) y)`. -/
-theorem integral_comp_add_mul_gaussianReal_of_even (hB : ∀ x, B (-x) = B x) (hs : s ≠ 0) (x : ℝ)
+theorem integral_comp_add_mul_gaussianReal_of_even (hB : B.Even) (hs : s ≠ 0) (x : ℝ)
     (hi : ∀ a, Integrable (fun y => Real.exp (a * y) * B (s * y)) (gaussianReal 0 1)) :
     ∫ y, B (x + s * y) ∂gaussianReal 0 1 =
       Real.exp (-((x / s) ^ 2 / 2)) *
@@ -91,7 +92,7 @@ theorem integral_comp_add_mul_gaussianReal_of_even (hB : ∀ x, B (-x) = B x) (h
       ∫ y, Real.exp (-(x / s) * y) * B (s * y) ∂gaussianReal 0 1 := by
     rw [← integral_neg_gaussianReal]
     refine integral_congr_ae (.of_forall fun y => ?_)
-    simp only [mul_neg, hB, neg_mul]
+    simp only [mul_neg, hB.eq, neg_mul]
   rw [h1]
   congr 1
   calc ∫ y, Real.exp (x / s * y) * B (s * y) ∂gaussianReal 0 1
@@ -109,7 +110,7 @@ private theorem exp_add_log_cosh (a b : ℝ) :
 
 /-- The mean of an even function `A` under a Gaussian step from `x`, tilted by the even function
 `W`, is a mean around `0` with the additional tilt `log (cosh ((x / s) y))`. -/
-private theorem integral_tilted_comp_add_mul_eq (hA : ∀ x, A (-x) = A x) (hW : ∀ x, W (-x) = W x)
+private theorem integral_tilted_comp_add_mul_eq (hA : A.Even) (hW : W.Even)
     (hs : s ≠ 0)
     (hi : ∀ a, Integrable (fun y => Real.exp (a * y + W (s * y))) (gaussianReal 0 1))
     (hiA : ∀ a, Integrable (fun y => A (s * y) * Real.exp (a * y + W (s * y))) (gaussianReal 0 1))
@@ -121,9 +122,9 @@ private theorem integral_tilted_comp_add_mul_eq (hA : ∀ x, A (-x) = A x) (hW :
       (∫ y, f y * g y ∂gaussianReal 0 1) / c := fun f g c => by
     simp only [div_mul_eq_mul_div, integral_div]
   have h1 := integral_comp_add_mul_gaussianReal_of_even (B := fun y => Real.exp (W y))
-    (fun x => by rw [hW]) hs x fun a => by simpa only [Real.exp_add] using hi a
+    (fun x => by simp only [hW.eq]) hs x fun a => by simpa only [Real.exp_add] using hi a
   have h2 := integral_comp_add_mul_gaussianReal_of_even (B := fun y => Real.exp (W y) * A y)
-    (fun x => by rw [hW, hA]) hs x fun a => (hiA a).congr (.of_forall fun y => by
+    (fun x => by simp only [hW.eq, hA.eq]) hs x fun a => (hiA a).congr (.of_forall fun y => by
       simp only [Real.exp_add]; ring)
   simp only [integral_tilted, smul_eq_mul, exp_add_log_cosh, hdiv]
   rw [h1, h2, mul_div_mul_left _ _ (Real.exp_pos _).ne']
@@ -134,7 +135,7 @@ Let `W` be even and let `A x ≤ A y` for `|x| ≤ |y|`. Then the mean of `A (x 
 Gaussian measure tilted by `W (x + s G)` is nondecreasing in `|x|`. The function `A` need not be
 bounded. -/
 theorem integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le
-    (hA : ∀ x y, |x| ≤ |y| → A x ≤ A y) (hW : ∀ x, W (-x) = W x)
+    (hA : ∀ x y, |x| ≤ |y| → A x ≤ A y) (hW : W.Even)
     (hi : ∀ a, Integrable (fun y => Real.exp (a * y + W (s * y))) (gaussianReal 0 1))
     (hiA : ∀ a, Integrable (fun y => A (s * y) * Real.exp (a * y + W (s * y))) (gaussianReal 0 1))
     (h : |x| ≤ |x'|) :
@@ -142,7 +143,7 @@ theorem integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le
       ∫ y, A (x' + s * y) ∂(gaussianReal 0 1).tilted fun y => W (x' + s * y) := by
   rcases eq_or_ne s 0 with rfl | hs
   · simpa using hA _ _ h
-  have hAe : ∀ x, A (-x) = A x := fun x =>
+  have hAe : A.Even := fun x =>
     le_antisymm (hA _ _ (abs_neg x).le) (hA _ _ (abs_neg x).ge)
   have hc : ∀ x : ℝ, Integrable (fun y => Real.exp (W (s * y) + Real.log (Real.cosh (x / s * y))))
       (gaussianReal 0 1) := fun x => by
@@ -203,13 +204,13 @@ private theorem integrable_exp_mul_add_comp_mul (hV : Measurable V)
 /-- The preservation for a bounded function `A` and the tilt `t V` with an even function `V` of at
 most linear growth. -/
 theorem integral_tilted_mul_comp_add_mul_le_of_abs_le (hV : Measurable V)
-    (hO : V =O[⊤] fun x => 1 + |x|) (hVe : ∀ x, V (-x) = V x) (hAm : Measurable A)
+    (hO : V =O[⊤] fun x => 1 + |x|) (hVe : V.Even) (hAm : Measurable A)
     (hC : ∀ x, |A x| ≤ C) (hA : ∀ x y, |x| ≤ |y| → A x ≤ A y) (t s : ℝ) (h : |x| ≤ |x'|) :
     ∫ y, A (x + s * y) ∂(gaussianReal 0 1).tilted (fun y => t * V (x + s * y)) ≤
       ∫ y, A (x' + s * y) ∂(gaussianReal 0 1).tilted fun y => t * V (x' + s * y) := by
   have hi := integrable_exp_mul_add_comp_mul hV hO t s
   exact integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le (W := fun z => t * V z) hA
-    (fun x => by rw [hVe]) hi (fun a => (hi a).bdd_mul (c := C)
+    (fun x => by simp only [hVe.eq]) hi (fun a => (hi a).bdd_mul (c := C)
       (hAm.comp (measurable_const_mul s)).aestronglyMeasurable (.of_forall fun y => hC _)) h
 
 /-- The case of the weight `0`: a Gaussian step without tilt preserves a function of at most linear
@@ -236,7 +237,7 @@ private theorem integral_comp_add_mul_le_of_abs_le (hV : Measurable V)
 `V (x + s G)` and `V' (x + s G)` with the weight `0 ≤ t` is nondecreasing in `|x|`. -/
 theorem logMeanExp_sub_logMeanExp_le_of_abs_le (hV : Measurable V)
     (hO : V =O[⊤] fun x => 1 + |x|) (hV' : Measurable V') (hO' : V' =O[⊤] fun x => 1 + |x|)
-    (hVe : ∀ x, V' (-x) = V' x) (hd : ∀ x y, |x| ≤ |y| → V x - V' x ≤ V y - V' y) (ht : 0 ≤ t)
+    (hVe : V'.Even) (hd : ∀ x y, |x| ≤ |y| → V x - V' x ≤ V y - V' y) (ht : 0 ≤ t)
     (s : ℝ) (h : |x| ≤ |x'|) :
     logMeanExp (fun y => V (x + s * y)) (gaussianReal 0 1) t -
         logMeanExp (fun y => V' (x + s * y)) (gaussianReal 0 1) t ≤
@@ -274,7 +275,7 @@ theorem logMeanExp_sub_logMeanExp_le_of_abs_le (hV : Measurable V)
       (inv_nonneg.2 ht)
     refine integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le (W := fun z => t * V' z)
       (A := fun z => Real.exp (t * (V z - V' z))) (fun y z hyz => Real.exp_le_exp.2
-        (mul_le_mul_of_nonneg_left (hd y z hyz) ht)) (fun x => by rw [hVe])
+        (mul_le_mul_of_nonneg_left (hd y z hyz) ht)) (fun x => by simp only [hVe.eq])
       (integrable_exp_mul_add_comp_mul hV' hO' t s) (fun a => ?_) h
     refine (integrable_exp_mul_add_comp_mul hV hO t s a).congr (.of_forall fun y => ?_)
     simp only [← Real.exp_add]

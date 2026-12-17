@@ -130,7 +130,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * (α * D) ≤ 1 →
       ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) → ∀ y : ℝ,
       𝔼νBg⟨Aemp[(1 / ((N : ℝ) + 1)), u, γ, K, y,
@@ -147,7 +147,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
     fun {u w w₁ D} hu hsymm => ⟨2 * (12 * D + 2 * Cb), ?_, ?_⟩⟩
   · have := hu.D_nonneg
     positivity
-  intro N M K Pold _ hexch hstd hint v α hα hαD ρ _ _ t q φ ht hq γ hγm hγfix y
+  intro N M K Pold _ hexch hstd hint v α hα hαD ρ _ _ t q φ ht hq γ hγfix y
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc]
   have hα' : α = c * K.card := by rw [hα, hc]; ring
@@ -223,7 +223,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
     have eB := fun y' => sq_empiricalField_deleted_le_add hu hk₀ hc hα' hp1 hγb hVm hB
       (ρ := ρ) (P := (smartPathDisorder Pold v).prod
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t q φ y'
-    have e3 := abs_le.1 (hCd hu hsymm hk₀ (Pold := Pold) v hc hα' hp1 hγm hγfix (ρ := ρ) t φ x'
+    have e3 := abs_le.1 (hCd hu hsymm hk₀ (Pold := Pold) v hc hα' hp1 hγfix (ρ := ρ) t φ x'
       (Sb := 2 * (S + 5 * D * c)) fun y' => by
         have := eA y'
         have := eB y'
@@ -288,7 +288,7 @@ theorem exists_integral_integral_sq_empiricalField_le :
         (fun g τ => update g k (update (g k) i τ))) →
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * (α * D) ≤ 1 → ∀ {t q : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) → ∀ y : ℝ,
       𝔼⟨Aemp[(1 / ((N : ℝ) + 1)), u, γ, K, y, smartPathField t ω x] ^ 2⟩[ω, x;
@@ -298,9 +298,9 @@ theorem exists_integral_integral_sq_empiricalField_le :
   obtain ⟨c₀, L, hc₀, hL, H⟩ := exists_integral_integral_sq_empiricalFieldBg_le
   refine ⟨c₀, L, hc₀, hL, fun {u w w₁ D} hu hsymm => ?_⟩
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
-  refine ⟨Kc, hKc, fun {N M K Pold _} hexch hstd hint v {α} hα hαD {t q} ht hq {γ} hγm hγfix y =>
+  refine ⟨Kc, hKc, fun {N M K Pold _} hexch hstd hint v {α} hα hαD {t q} ht hq {γ} hγfix y =>
     ?_⟩
-  have h := H' hexch hstd hint v hα hαD (ρ := Measure.count) (t := t) (q := q) (φ := 0) ht hq hγm
+  have h := H' hexch hstd hint v hα hαD (ρ := Measure.count) (t := t) (q := q) (φ := 0) ht hq
     hγfix y
   obtain ⟨c, hc⟩ : ∃ c : ℝ, c = 1 / ((N : ℝ) + 1) := ⟨_, rfl⟩
   rw [← hc] at h ⊢

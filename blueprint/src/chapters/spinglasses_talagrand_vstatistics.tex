@@ -821,7 +821,13 @@ measurably on $z$ by the TauCeti argument of Lemma~\ref{lem:sg:measurable-tilt}.
 \begin{lemma}[Lemma~5.4.2]\label{lem:sg-tal:vstat-field-fixed-point}
   \lean{SpinGlasses.exists_tiltedFieldOperator_fixedPoint,
     SpinGlasses.abs_sub_le_two_mul_of_tiltedFieldOperator,
-    SpinGlasses.eq_of_tiltedFieldOperator_fixedPoint}
+    SpinGlasses.eq_of_tiltedFieldOperator_fixedPoint,
+    SpinGlasses.measurable_tiltedFieldOperator_of_continuous,
+    SpinGlasses.measurable_of_eq_tiltedFieldOperator,
+    SpinGlasses.measurable_of_tiltedFieldOperator_fixedPoint_pairPotential,
+    SpinGlasses.existsUnique_tiltedFieldOperator_fixedPoint,
+    MeasureTheory.isClosed_setOf_aestronglyMeasurable,
+    MeasureTheory.measurable_integral_of_continuous_of_dominated}
   \leanok
   \uses{lem:sg-tal:vstat-field-contraction}
 \talsource{Lemma~5.4.2, (5.46)--(5.47)}
@@ -829,8 +835,8 @@ Assume, in addition to the hypotheses of Lemma~\ref{lem:sg-tal:vstat-field-contr
 countable with an opens-measurable $\sigma$-algebra, that each $u(t,\cdot)$ is continuous, and that
 $4e^4\alpha D\le1$. Then there is a bounded continuous $\gamma:T\to[-1,1]$ with $\gamma=U(\gamma)$ (5.46).
 If $\gamma_*:T\to[-1,1]$ is measurable and $|\gamma_*-U(\gamma_*)|\le\varepsilon$ everywhere, then
-$|\gamma-\gamma_*|\le2\varepsilon$ everywhere (5.47). In particular $\gamma$ is the only measurable fixed point
-of $U$ with values in $[-1,1]$.
+$|\gamma-\gamma_*|\le2\varepsilon$ everywhere (5.47). The equation $\gamma=U(\gamma)$ has exactly one solution
+among all functions $\gamma:T\to\mathbb R$: every solution is measurable and has values in $[-1,1]$.
 \end{lemma}
 \begin{proof}
 The closed unit ball of the bounded continuous functions $T\to\mathbb R$ is complete, and $U$ maps it into
@@ -838,7 +844,16 @@ itself because $\alpha D\le1$. By Lemma~\ref{lem:sg-tal:vstat-field-contraction}
 constant $1/2$ there. Banach's fixed point theorem gives $\gamma$. For (5.47), let
 $s=\sup_y|\gamma(y)-\gamma_*(y)|\le2$. For every $y$,
 $|\gamma(y)-\gamma_*(y)|\le|U(\gamma)(y)-U(\gamma_*)(y)|+|U(\gamma_*)(y)-\gamma_*(y)|\le s/2+\varepsilon$.
-Hence $s\le s/2+\varepsilon$, that is $s\le2\varepsilon$. Uniqueness is the case $\varepsilon=0$.
+Hence $s\le s/2+\varepsilon$, that is $s\le2\varepsilon$.
+
+For uniqueness let $\psi:T\to\mathbb R$ be any function with $\psi=U(\psi)$. Then $|\psi|\le\alpha D\le1$. We show
+that $U(\psi)$ is measurable for every function $\psi$. For fixed $z$ the inner average
+$F(z,x)=\int u(\theta(z,\xi),x)\,d(\nu\text{ tilted by }\psi(\theta(z,\cdot)))(\xi)$ is bounded by $D$ and continuous in $x$
+by dominated convergence, because a tilted measure is zero or a probability measure. Let $A$ be the set of the
+$x$ for which $F(\cdot,x)$ is almost everywhere measurable for $\mu$. The set $A$ is closed, since a limit of a
+sequence of such functions is such a function. On $A$ the integral $\int F(z,x)\,d\mu(z)$ is continuous in $x$, and
+outside $A$ it is $0$ by the convention for the integral of a nonmeasurable function. Hence it is a measurable
+function of $x$. So $\psi$ is measurable, and (5.47) with $\varepsilon=0$ gives $\psi=\gamma$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Lemma~5.4.2]\label{rem:sg-tal:vstat-field-fixed-point}
@@ -853,14 +868,15 @@ no sign. Second, in (5.47) the right-hand side should read $\gamma_*(y)$, not $\
 equals $2\|U(\gamma)-U(\gamma_*)\|$, and the inequality would force $\gamma_*=\gamma$. The proof's last
 display should likewise read $\le\|\gamma_*-U(\gamma_*)\|$. The derivative-in-$t$ argument for (5.48) is
 replaced by the tilted-average comparison of Lemma~\ref{lem:sg-tal:vstat-tilt-perturbation}. Banach's theorem
-is applied on bounded continuous functions rather than on all functions; uniqueness and (5.47) are still
-proved among all measurable functions with values in $[-1,1]$. The constant is $L=4e^4$.
+is applied on bounded continuous functions rather than on all functions. Uniqueness is proved among all
+functions, and (5.47) among all measurable functions with values in $[-1,1]$. The constant is $L=4e^4$.
 
 \emph{Hypotheses not in the book.} The Gaussian structure of $\theta$ is not used: $\mu$ and $\nu$ are any
 probability measures and $\theta$ is any measurable map into a first countable space $T$. Only
 $|u|\le D$, measurability of $u(\cdot,x)$ and continuity of $u(t,\cdot)$ are used, not the derivative bounds
-(5.4). Measurability of $\gamma_*$ is needed for the integrals in $U(\gamma_*)$ to make sense; the book leaves
-it implicit.
+(5.4). Measurability of $\gamma_*$ in (5.47) is needed for the integrals in $U(\gamma_*)$ to make sense; the book
+leaves it implicit. Measurability of a solution $\gamma$ of (5.46) is not a hypothesis here or later in this
+chapter: it follows from the equation (\texttt{measurable\_of\_eq\_tiltedFieldOperator}).
 \end{remark}
 
 \begin{lemma}[Fixed points at two densities]\label{lem:sg-tal:vstat-field-density}
@@ -1033,7 +1049,7 @@ gives the claim with $24e^6\cdot2\pi$. For $\varphi=0$ and $\rho$ the counting m
       lem:sg-tal:vstat-formathlib-gluing}
 \talsource{Proof of Theorem~5.4.3, (5.59)--(5.62)}
 Let $u$ be a symmetric two-body potential with the bounds of \texttt{PairPotential} (constant $D$), $K\ni k_0$ the active constraints, $K_*=K\setminus\{k_0\}$,
-$c=1/(N+1)$, $\alpha=c|K|$ with $\alpha D\le1$, and let $\gamma$ be a measurable fixed point of $\gamma=U(\gamma)$ at density $\alpha$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}).
+$c=1/(N+1)$, $\alpha=c|K|$ with $\alpha D\le1$, and let $\gamma$ be a fixed point of $\gamma=U(\gamma)$ at density $\alpha$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}).
 Let $\rho$ be a finite nonzero spin law, $t,\varphi,y\in\mathbb R$, and let $S_b$ be a number with $\mathbb E\langle A_*(y')^2\rangle_*\le S_b$ for all $y'$, where
 $\langle\cdot\rangle_*$ is the Gibbs average of the extended deleted system on $K_*$ (energy $V_{K_*}$, background angle $\varphi$, fields $Y_k=\cos\varphi S_{k,t}+\sin\varphi\theta_k$) and
 $A_*(y')=c\sum_{k\in K_*}u(Y_k,y')-\gamma(y')$. Then the endpoint average of $(\alpha u(\theta_{k_0},y)-\gamma(y))A_*(y)$, taken at the angle $\pi/2$ of the removed constraint $k_0$
@@ -1062,7 +1078,7 @@ There are universal constants $c_0>0$ and $L\ge0$ such that for every symmetric 
 Let $K\subset\{1,\dots,M\}$ be the set of active constraints; the state and the disorder carry all $M$ constraints but only those in $K$ enter the energy
 $V_K(S)=\frac c2\sum_{k_1\in K}\sum_{k_2\in K\setminus\{k_1\}}u(S_{k_1},S_{k_2})$, $c=1/(N+1)$. Let $P_{\mathrm{old}}$ be a probability law of the old rows that is exchangeable
 under every permutation of the constraints mapping $K$ to $K$, has standard Gaussian coordinates at the rows $k\in K$ (\texttt{IsStdGaussianCoord}) and integrable entries; let $v\ge0$ and $\alpha=|K|/(N+1)$ with $c_0\alpha D\le1$;
-let $\rho$ be a finite nonzero measure on the spin space, $t,q\in[0,1]$, $\varphi\in\mathbb R$ any background angle, and $\gamma$ a measurable solution of $\gamma=U(\gamma)$ at density $\alpha$ with
+let $\rho$ be a finite nonzero measure on the spin space, $t,q\in[0,1]$, $\varphi\in\mathbb R$ any background angle, and $\gamma$ a solution of $\gamma=U(\gamma)$ at density $\alpha$ with
 $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}). Let $\langle\cdot\rangle$ be the Gibbs average of the extended deleted system
 (Lemma~\ref{lem:sg-tal:vstat-interp-cavity-path} with $J=\emptyset$: energy $V_K(Y)$, fields $Y_k=\cos\varphi\,S_{k,t}+\sin\varphi\,\theta_k$, $\theta_k=\sqrt q\,z_k+\sqrt{1-q}\,\hat\xi_k$, spin law $\rho$) and
 $A(y)=c\sum_{k\in K}u(Y_k,y)-\gamma(y)$. Then for every $y$
@@ -1094,7 +1110,7 @@ $\sup a\le(2\alpha D)^2<\infty$) gives $\sup a\le2\kappa+3(C_2p)^2r$, which is t
 There are universal constants $c_0>0$ and $L\ge0$ such that for every two-body potential $u$ (symmetric, with the
 bounds (5.4) and constant $D$) there is $K_D\ge0$ with the following property. Let $K$ be a set of active constraints, with
 exchangeable standard Gaussian disorder on $K$, density $\alpha=|K|/(N+1)$ with $c_0\alpha D\le1$, $t,q\in[0,1]$, and
-$\gamma$ a measurable solution of $\gamma=U(\gamma)$ with $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}).
+$\gamma$ a solution of $\gamma=U(\gamma)$ with $\theta=\sqrt q\,z+\sqrt{1-q}\,\xi$ (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}).
 Then for every $y$
 \[
 \mathbb E\langle A(y)^2\rangle_{t,\sim}\le L(\alpha D)^2\,\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}+\frac{K_D}{N+1}.
@@ -1131,7 +1147,7 @@ the average over $\omega\sim P$ of the replica average of $F$ in the smart-path 
 $\mathbb E\langle(N^{-1}\sum_{k\le M-3}u(S_{k,t},x)-\gamma(x))^2\rangle_{t,\sim}\le L(\alpha D)^2\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}+K/N$ (5.50), under the standing hypotheses of the chapter:
 $u$ symmetric (5.2), derivatives of order at most $6$ bounded by $D$ (5.4), $D\ge1$ (5.5), standard Gaussian $g_{i,k}$.
 \emph{(1) Hypotheses of the Lean statement against the book.} In the book: the symmetry of $u$ (needed only in the endpoint step, \texttt{cavityFieldEnergyBg\_pairFieldSum\_glue}); the smallness $c_0\alpha D\le1$ with a universal $c_0$ (the book's $L\alpha D\le1$);
-$\gamma$ a solution of (5.46); standard Gaussian rows with exchangeable constraints; $q\in[0,1]$ (for $\sqrt q$ and $\sqrt{1-q}$). Not in the book, each needed: measurability of $\gamma$ (it is composed with the random field $\theta$ in the endpoint step; the book's $\gamma$ is continuous);
+$\gamma$ a solution of (5.46); standard Gaussian rows with exchangeable constraints; $q\in[0,1]$ (for $\sqrt q$ and $\sqrt{1-q}$). Not in the book, each needed:
 integrability of the old entries (the Gaussian integrations by parts); $\rho$ finite and nonzero (the Gibbs measure exists); the active set $K$ is explicit (the book fixes the $M-3$ constraints left after the cavity). Weaker than the book: only the bounds of \texttt{PairPotential} on $u$,
 its first partial $w$ and the derivative $w_1$ of $w$ in the first variable are assumed, not all derivatives up to order $6$; the old rows are only required to be exchangeable with Gaussian coordinates on $K$; $D\ge1$ is not assumed.
 \emph{(2) Needed?} Every hypothesis in the first group is used once, as indicated; none is a conclusion of the book in the same passage. $D\ge1$ is not needed for this theorem, since $D$ is tracked in $c_0\alpha D\le1$, $K_D$ and $L$; it is used later (Proposition~5.5.2 and following).
@@ -1169,7 +1185,7 @@ mean one. The letters $t$ and $x$ in the printed display are slips for $\theta$.
 \talsource{Theorem~5.4.3}
 There are universal constants $c_0>0$ and $L\ge0$ such that for every symmetric two-body potential $u$ with the bounds of \texttt{PairPotential} (constant $D$) there is $K_D\ge0$ with the following property.
 Let $M$ be the number of constraints, $K\subset\{1,\dots,M\}$ the set of active constraints with $M\le|K|+3$ (the book's case is $|K|=M-3$, with $V_K$ the energy of the system with $M-3$ constraints), $c=1/(N+1)$ and $\alpha=M/(N+1)$.
-Let $P_{\mathrm{old}}$ be exchangeable under every permutation of the constraints mapping $K$ to $K$, with standard Gaussian coordinates at the rows $k\in K$ and integrable entries; let $v\ge0$, $c_0\alpha D\le1$, $t,q\in[0,1]$, and $\gamma$ a measurable solution of $\gamma=U(\gamma)$ \emph{at the density $\alpha=M/(N+1)$}
+Let $P_{\mathrm{old}}$ be exchangeable under every permutation of the constraints mapping $K$ to $K$, with standard Gaussian coordinates at the rows $k\in K$ and integrable entries; let $v\ge0$, $c_0\alpha D\le1$, $t,q\in[0,1]$, and $\gamma$ a solution of $\gamma=U(\gamma)$ \emph{at the density $\alpha=M/(N+1)$}
 (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}). Then for every $y$
 \[
 \mathbb E\Big\langle\Big(c\sum_{k\in K}u(S_{k,t},y)-\gamma(y)\Big)^2\Big\rangle_{t,\sim}\le L(\alpha D)^2\,\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim}+\frac{K_D}{N+1}
@@ -1189,7 +1205,7 @@ The smart path is the case $\varphi=0$, $\rho=\mathrm{count}$ (\texttt{integral\
 \begin{remark}[Comparison with the book, Theorem~5.4.3 at the density $M/N$]\label{rem:sg-tal:vstat-functional-equation-density}
 \emph{What the book states.} In (5.50) the fixed point $\gamma$ of Lemma~5.4.2 has the density $\alpha=M/N$ of all the constraints, while the empirical sum and the Gibbs average are those of the $M-3$ remaining constraints.
 \emph{Which density each Lean statement is centered at.} \texttt{exists\_integral\_integral\_sq\_empiricalField\_le} and \texttt{\ldots Bg\_le} (Theorems~\ref{thm:sg-tal:vstat-functional-equation} and~\ref{thm:sg-tal:vstat-functional-equation-bg}) take $\gamma$ at the \emph{active} density $|K|/(N+1)=(M-3)/(N+1)$; the two statements \texttt{exists\_integral\_integral\_sq\_empiricalField\_le\_density} and \texttt{\ldots Bg\_le\_density} of this node take $\gamma$ at the density $M/(N+1)$ of all the constraints, exactly as printed in (5.50), and keep the energy and the sum on the active set $K$.
-(1) \emph{Hypotheses.} Those of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} (measurability of $\gamma$, integrability of the old entries, $\rho$ finite nonzero, explicit active set $K$), with $\alpha=M/(N+1)$ in place of $|K|/(N+1)$ and the hypothesis $M\le|K|+3$, which holds with equality in the book's case $|K|=M-3$. No $3\le M$: for $M<3$ one has $K=\emptyset$ for the book's count and the statement says $\gamma=O(1/N)$.
+(1) \emph{Hypotheses.} Those of Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} (integrability of the old entries, $\rho$ finite nonzero, explicit active set $K$), with $\alpha=M/(N+1)$ in place of $|K|/(N+1)$ and the hypothesis $M\le|K|+3$, which holds with equality in the book's case $|K|=M-3$. No $3\le M$: for $M<3$ one has $K=\emptyset$ for the book's count and the statement says $\gamma=O(1/N)$.
 (2) \emph{Needed?} $M\le|K|+3$ bounds the density gap by $3/(N+1)$, which is the whole $O(1/N)$ price; $|K|\le M$ is automatic from $K\subset\{1,\dots,M\}$. The constant $c_0\ge4e^4$ is needed to have the contraction at the active density as well.
 (3) \emph{Stronger or weaker.} Equivalent to the book's statement for $|K|=M-3$; weaker hypothesis ($M\le|K|+3$) when $|K|>M-3$; stronger than Theorem~\ref{thm:sg-tal:vstat-functional-equation-bg} in that the fixed point is the book's one. It is not weaker than that theorem as an assertion about the active density: both are kept.
 (4) \emph{Differences.} The repository's $N+1$ is the book's $N$; the constant is $K_D=K_D'+24D$ with $K_D'$ that of the active-density theorem; $c_0=\max(c_0',4e^4)$. The book states (5.50) at density $M/N$ without proving the change of density; here it is carried out by (5.47)-type stability of the fixed point in the density (Lemma~\ref{lem:sg-tal:vstat-field-density}) and the bounded perturbation of the second moment, which the book absorbs silently into $K/N$.
@@ -1212,7 +1228,7 @@ point of Lemma~\ref{lem:sg-tal:vstat-field-fixed-point} for $\theta_q$ at densit
 \leanok
 \uses{def:sg-tal:vstat-field-operator,lem:sg-tal:vstat-field-fixed-point}
 \talsource{(5.67)--(5.68)}
-Let $u(\cdot,x)$ have derivative $W(\cdot,x)$ bounded by $D'$ and let $\gamma$ be a measurable fixed point of $U$. Then
+Let $u(\cdot,x)$ have derivative $W(\cdot,x)$ bounded by $D'$ and let $\gamma$ be a fixed point of $U$. Then
 $\gamma$ is differentiable and
 $\gamma'(x)=\alpha\,\mathbb E\bigl[\mathbb E_\xi\,w(x,\theta)\exp\gamma(\theta)/\mathbb E_\xi\exp\gamma(\theta)\bigr]$ (5.68), so
 $|\gamma'|\le|\alpha|D'$, and the number
@@ -1268,7 +1284,8 @@ The map $q\mapsto\mathbb E\,\mathrm{th}^2(z\sqrt{r(q)})$ is continuous from $[0,
 \end{proof}
 
 \begin{remark}[Comparison with the book, Theorem~5.5.4]\label{rem:sg-tal:vstat-rs-existence}
-Only the existence part is formalized; uniqueness and (5.83) need Proposition~5.5.1 and Corollary~5.5.3. The tanh step holds for
+This node is the existence part only. Uniqueness and (5.83) use Proposition~5.5.1 and Corollary~5.5.3 and are proved
+later, in Theorem~\ref{thm:sg-tal:vstat-uniqueness} and Theorem~\ref{thm:sg-tal:vstat-overlap-variance}. The tanh step holds for
 every probability law of $z$ (Gaussian only in the application) and needs no sign on $r$ because Mathlib's square root is truncated.
 The Lipschitz continuity of $u(\cdot,x)$ uniformly in $x$ is not an extra hypothesis: it is derived from the structure
 \texttt{PairPotentialTwo} ($|\partial_1u|\le D$). The bound on $\partial_2w$ is part of the book's (5.4) but not of the
@@ -1410,7 +1427,7 @@ Only the single-derivative structure \texttt{PairPotential} is needed (no integr
 Let $u$ be a two-body potential with $|u|,|w|,|w_1|\le D$ (structure \texttt{PairPotential}). (i) For $h\ge0$ a function of the spins of $n$ replicas
 and $K\subset\{1,\dots,M\}$, the deleted system satisfies $\nu^K_t(h)^{1/2}\le e^{n|c||K^c|MD}\nu_t(h)^{1/2}$. (ii) At the angle $s=0$ the cavity average of a
 spin observable $g$ is $\nu_t(g)$, and that of $\lambda B_1\varepsilon_a\varepsilon_b F$ is $\lambda C_{a,b}$ of (5.21), written with \texttt{pairTripleKernel}.
-(iii) For a measurable fixed point $\gamma$ of (5.46) with $\alpha\ge0$,
+(iii) For a fixed point $\gamma$ of (5.46) with $\alpha\ge0$,
 $0\le r^*\le(\alpha D)^2$ with $r^*$ of (5.67). Thus $r\le\alpha^3D^2$
 for $r=\alpha r^*$ as in (5.81).
 (iv) $\sqrt a\le e^8\sqrt b$ if $a\le e^{16}b$, and $|a|\le c+d$ if $|a-b|\le c$ and $|b|\le d$.
@@ -1479,7 +1496,7 @@ the constant $6n^2e^{6n+12}$ is at most $(24e^{18})^n$.
 \talsource{Proposition~5.5.2, (5.77)}
 There are constants $c_0,L$ such that for every symmetric two-body potential with derivatives of order $\le3$ bounded by $D$ (structure \texttt{PairPotentialTwo}) and every $n$ there is $K_c$ with the following property.
 Let $\iota$ be a finite set of $n$ replicas, $a\ne b$ in $\iota$, $k_0,k_1,k_2$ distinct, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), old rows i.i.d.\ standard Gaussian,
-$t,q\in[0,1]$ and $\gamma$ a measurable fixed point of (5.46) at $\alpha$. Then for every function $F$ of the spins of $n$ replicas
+$t,q\in[0,1]$ and $\gamma$ a fixed point of (5.46) at $\alpha$. Then for every function $F$ of the spins of $n$ replicas
 \[
 \Bigl|\alpha^3C_{a,b}-\alpha r^*\,\nu_t(\varepsilon_a\varepsilon_bF)\Bigr|\le L^n\alpha^2D\,\nu_t(F^2)^{1/2}\nu_t((R_{1,2}-q)^2)^{1/2}+\frac{K_c}{\sqrt{N+1}}\nu_t(F^2)^{1/2},
 \]
@@ -1584,8 +1601,8 @@ and $\nu_0(g)=\bigl(\mathbb E\tanh^2Y-q\bigr)\nu_0(R^-_{1,2}-q)=0$ with $Y\sim\m
 \leanok
 \uses{lem:sg-tal:vstat-field-fixed-point,lem:sg-tal:vstat-field-density,lem:sg-tal:vstat-field-derivative}
 \talsource{(5.47), (5.68), (5.83)}
-There is $c_1>0$ such that, for a two-body potential bounded by $D$ and $\alpha,\beta\ge0$ with $c_1\alpha D\le1$, $c_1\beta D\le1$, and every measurable fixed point $\gamma$ of (5.46) at $\alpha$ (for an arbitrary overlap $q$),
-there is a measurable fixed point $\gamma'$ at $\beta$ with $|\alpha r^*(\gamma)-\beta r^*(\gamma')|\le|\alpha-\beta|$. The constant $1$ does not depend on the potential since $\alpha r^*$ is invariant under $(\alpha,D)\mapsto(\alpha/s,sD)$.
+There is $c_1>0$ such that, for a two-body potential bounded by $D$ and $\alpha,\beta\ge0$ with $c_1\alpha D\le1$, $c_1\beta D\le1$, and every fixed point $\gamma$ of (5.46) at $\alpha$ (for an arbitrary overlap $q$),
+there is a fixed point $\gamma'$ at $\beta$ with $|\alpha r^*(\gamma)-\beta r^*(\gamma')|\le|\alpha-\beta|$. The constant $1$ does not depend on the potential since $\alpha r^*$ is invariant under $(\alpha,D)\mapsto(\alpha/s,sD)$.
 \end{lemma}
 \begin{proof}
 \leanok
@@ -1621,7 +1638,7 @@ gives the inequality with $L$ replaced by $2L$ (\texttt{overlap\_inequality\_ari
 \leanok
 \uses{lem:sg-tal:vstat-overlap-inequality,lem:sg-tal:vstat-fixed-point-near,lem:sg-tal:vstat-site-symmetry}
 \talsource{Theorem~5.5.4, (5.83), the cavity argument}
-There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $M\ge3$, $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (this window contains the book's density $\alpha=M/(N+1)$), $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), $\gamma$ is a measurable fixed point of (5.46) at $\alpha$,
+There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $M\ge3$, $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (this window contains the book's density $\alpha=M/(N+1)$), $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), $\gamma$ is a fixed point of (5.46) at $\alpha$,
 $r=\alpha r^*$ and $q=\mathbb E\tanh^2(z\sqrt r)$, then, at the end $t=1$ of the smart path with last-field variance $r$ (the law at $t=1$ does not depend on $r$),
 \[
 \nu\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1}.
@@ -1636,8 +1653,8 @@ All smallness conditions hold since $c_0\ge\max(c_1,4,4L+4)$. Lemma~\ref{lem:sg-
 
 
 \begin{remark}[Comparison with the book: (5.83) for three or more constraints]\label{rem:sg-tal:vstat-overlap-variance-three}
-\emph{(1) Hypotheses.} The book's (5.83) assumes the symmetry (5.2), $D\ge1$ (5.5), $L\alpha D\le1$ and a solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82), with no restriction on the number $M$ of constraints. This Lean theorem assumes these and in addition $3\le M$ and that $\gamma$ is measurable; the density $\alpha$ is a real number in the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$, which contains the book's $\alpha=M/(N+1)$.
-\emph{(2) Needed?} $3\le M$ is needed by this proof, and only by it: the cavity argument of (5.77)--(5.80) removes three distinct constraints $k_0,k_1,k_2$ (the book removes $M,M-1,M-2$ tacitly), so that $|K|=M-3$ remain and the fixed point at $\alpha_K=|K|/(N+1)$ is used. Measurability of $\gamma$ is needed for the integral operator (5.46) to make sense in Lean. The window is what the cavity gives; the book's density is the right end point of it.
+\emph{(1) Hypotheses.} The book's (5.83) assumes the symmetry (5.2), $D\ge1$ (5.5), $L\alpha D\le1$ and a solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82), with no restriction on the number $M$ of constraints. This Lean theorem assumes these and in addition $3\le M$; the density $\alpha$ is a real number in the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$, which contains the book's $\alpha=M/(N+1)$.
+\emph{(2) Needed?} $3\le M$ is needed by this proof, and only by it: the cavity argument of (5.77)--(5.80) removes three distinct constraints $k_0,k_1,k_2$ (the book removes $M,M-1,M-2$ tacitly), so that $|K|=M-3$ remain and the fixed point at $\alpha_K=|K|/(N+1)$ is used. The window is what the cavity gives; the book's density is the right end point of it.
 \emph{(3) Stronger or weaker.} Weaker than the book's statement exactly by the restriction $M\ge3$; the remaining counts $M\le2$ are Theorem~\ref{thm:sg-tal:vstat-overlap-variance-small}, and the two together are Theorem~\ref{thm:sg-tal:vstat-overlap-variance}, which has no restriction on $M$. Stronger in that the density may be any real in the window.
 \emph{(4) Differences.} Normalization $N+1$; the error $K_c/\sqrt{N+1}$ of (5.80) is handled by solving a quadratic inequality (Remark~\ref{rem:sg-tal:vstat-prop-552}); the constants $c_0\ge\max(c_1,4,4L+4)$ and $K_c=4(C_0+K_c'^2)$ are explicit. The theorem was proved for $M\ge3$ in the first formalization and is now the cavity branch of the unrestricted theorem.
 \end{remark}
@@ -1690,7 +1707,7 @@ Write $\nu_{t,s}(f)=\int\Phi_{z,z'}(t)\,d(z,z')$ with $\Phi_{z,z'}$ the quenched
 \leanok
 \uses{lem:sg-tal:vstat-small-count-arith,lem:sg-tal:vstat-overlap-endpoints,lem:sg-tal:vstat-site-symmetry,thm:sg-tal:vstat-interp-overlap-inputs,lem:sg-tal:vstat-overlap-base}
 \talsource{Theorem~5.5.4, (5.83); the book states no minimum number of constraints}
-For every symmetric two-body potential $u$ (\texttt{PairPotential}, bound $D$; no second derivatives) there is $K_c=2+512D^2\ge0$ such that: for all $N$ and $M\le2$, every real $\alpha$ with $0\le\alpha\le M/(N+1)$, every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$), at the end $t=1$ of the smart path (the original Gibbs measure, by Lemma~\ref{lem:sg-tal:vstat-site-symmetry}),
+For every symmetric two-body potential $u$ (\texttt{PairPotential}, bound $D$; no second derivatives) there is $K_c=2+512D^2\ge0$ such that: for all $N$ and $M\le2$, every real $\alpha$ with $0\le\alpha\le M/(N+1)$, every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$), at the end $t=1$ of the smart path (the original Gibbs measure, by Lemma~\ref{lem:sg-tal:vstat-site-symmetry}),
 \[
  \nu\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1}.
 \]
@@ -1701,8 +1718,8 @@ Neither $c_0\alpha D\le1$ nor $D\ge1$ is needed.
 Put $m=N+1$. Since $\alpha\le M/m\le2/m$ and $r^*\le(\alpha D)^2$ (Lemma~\ref{lem:sg-tal:vstat-overlap-base}), $r=\alpha r^*\le\alpha^3D^2\le8D^2/m$ ($m\ge1$), and $q=\mathbb E\tanh^2(z\sqrt r)\in[0,1]$. Let $g=(\varepsilon_1\varepsilon_2-q)(R^-_{1,2}-q)$ and $x=\nu((R_{1,2}-q)^2)$. By (5.84) (Lemma~\ref{lem:sg-tal:vstat-site-symmetry}) $x\le2/m+\nu_1(g)$, and $\nu_0(g)=0$ by Lemma~\ref{lem:sg-tal:vstat-overlap-endpoints}(ii). Along the smart path the crude derivative bound of Proposition~5.2.2 with $|g|\le4$ (Lemma~\ref{lem:sg-tal:vstat-small-count-arith}(a)), $n=2$ replicas, the partials of the energy $m^{-1}\sum_{k<l}u(S_k,S_l)$ bounded by $MD/m$ and variance $v=r$ gives $|\tfrac d{dt}\nu_t(g)|\le2\cdot2^2(M(MD/m)^2/m+r)\cdot4\le512D^2/m$ for $t\in(0,1)$ (Lemma~\ref{lem:sg-tal:vstat-small-count-arith}(b)). The mean value inequality (Lemma~\ref{lem:sg-tal:vstat-overlap-endpoints}(i)) gives $|\nu_1(g)-\nu_0(g)|\le512D^2/m$. Hence $x\le(2+512D^2)/m$.
 \end{proof}
 \begin{remark}[Comparison with the book: (5.83) for at most two constraints]\label{rem:sg-tal:vstat-overlap-variance-small}
-\emph{(1) Hypotheses.} The book's: symmetric $u$ (5.2), a solution of (5.46), (5.81), (5.82) at the density $\alpha=M/N$; the potential is only \texttt{PairPotential} (first partial and its derivative in the first variable). Added by Lean: measurability of $\gamma$, and $\alpha\le M/(N+1)$ (which follows from the window of Theorem~\ref{thm:sg-tal:vstat-overlap-variance}). Not assumed, in contrast with the three-constraint theorem: $c_0\alpha D\le1$, $D\ge1$, and $3\le M$.
-\emph{(2) Needed?} $M\le2$ gives $\alpha\le2/(N+1)$ and with it $r\le8D^2/(N+1)$ and the $O(1/(N+1))$ crude derivative bound; symmetry of $u$ is used for (5.84); measurability of $\gamma$ only to define the operator (5.46).
+\emph{(1) Hypotheses.} The book's: symmetric $u$ (5.2), a solution of (5.46), (5.81), (5.82) at the density $\alpha=M/N$; the potential is only \texttt{PairPotential} (first partial and its derivative in the first variable). Added by Lean: $\alpha\le M/(N+1)$ (which follows from the window of Theorem~\ref{thm:sg-tal:vstat-overlap-variance}). Not assumed, in contrast with the three-constraint theorem: $c_0\alpha D\le1$, $D\ge1$, and $3\le M$.
+\emph{(2) Needed?} $M\le2$ gives $\alpha\le2/(N+1)$ and with it $r\le8D^2/(N+1)$ and the $O(1/(N+1))$ crude derivative bound; symmetry of $u$ is used for (5.84).
 \emph{(3) Stronger or weaker.} For $M\le2$ the statement has fewer hypotheses than the combined theorem (no smallness condition); the combined Theorem~\ref{thm:sg-tal:vstat-overlap-variance} is stated with the common hypotheses.
 \emph{(4) Differences.} The book's proof removes three constraints, which does not make sense for $M\le2$; the book's statement is in the regime $M\sim\alpha N$ and says nothing about small $M$. The proof here is not the cavity argument: it is (5.84), $\nu_0(g)=0$ and the crude derivative bound, with the explicit constant $2+512D^2$. Normalization $N+1$.
 \end{remark}
@@ -1712,7 +1729,7 @@ Put $m=N+1$. Since $\alpha\le M/m\le2/m$ and $r^*\le(\alpha D)^2$ (Lemma~\ref{le
 \leanok
 \uses{lem:sg-tal:vstat-small-count-arith,lem:sg-tal:vstat-interp-crude-derivative,thm:sg-tal:vstat-interp-overlap-inputs,thm:sg-tal:vstat-interp-endpoint-one,lem:sg-tal:vstat-overlap-base}
 \talsource{Theorem~5.5.8, ``one then extends (5.83) to the interpolating system'', for $M\le2$}
-For every symmetric two-body potential $u$ (\texttt{PairPotential}, bound $D$) there is $K_c=2+512D^2\ge0$ such that for all $N$ and $M\le2$, $\alpha=M/(N+1)$, every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ and every $s\in[0,1]$,
+For every symmetric two-body potential $u$ (\texttt{PairPotential}, bound $D$) there is $K_c=2+512D^2\ge0$ such that for all $N$ and $M\le2$, $\alpha=M/(N+1)$, every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ and every $s\in[0,1]$,
 \[
  \nu_s\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1}
 \]
@@ -1735,7 +1752,7 @@ The same chain as in Theorem~\ref{thm:sg-tal:vstat-overlap-variance-small} for t
 \leanok
 \uses{thm:sg-tal:vstat-overlap-variance-three,thm:sg-tal:vstat-overlap-variance-small,lem:sg-tal:vstat-site-symmetry}
 \talsource{Theorem~5.5.4, (5.83)}
-There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (this window contains the book's density $\alpha=M/(N+1)$), $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), $\gamma$ is a measurable fixed point of (5.46) at $\alpha$,
+There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$) there is $K_c$ with: if $\alpha\ge0$, $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (this window contains the book's density $\alpha=M/(N+1)$), $c_0\,MD/(N+1)\le1$, $D\ge1$ (5.5), $\gamma$ is a fixed point of (5.46) at $\alpha$,
 $r=\alpha r^*$ and $q=\mathbb E\tanh^2(z\sqrt r)$, then, for the original Gibbs measure with an $M\times(N+1)$ Gaussian matrix,
 \[
 \nu\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1}.
@@ -1753,7 +1770,7 @@ If $M\ge3$ this is Theorem~\ref{thm:sg-tal:vstat-overlap-variance-three}. If $M\
 \uses{thm:sg-tal:vstat-overlap-variance,lem:sg-tal:vstat-overlap-endpoints,lem:sg-tal:vstat-field-fixed-point,thm:sg-tal:vstat-rs-existence}
 \talsource{Theorem~5.5.4}
 There is $c_0>0$ such that for a symmetric two-body potential (\texttt{PairPotentialTwo}, bound $D$), $0\le\alpha\le1$, $D\ge1$ (5.5) and $c_0\alpha D\le1$, the system (5.46), (5.81), (5.82) has at most one solution $(q,r,\gamma)$:
-if $(q,r,\gamma)$ and $(q',r',\gamma')$ both satisfy $\gamma=U\gamma$, $r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$ (and likewise for the primed triple) with $\gamma,\gamma'$ measurable, then $q=q'$, $r=r'$ and $\gamma=\gamma'$.
+if $(q,r,\gamma)$ and $(q',r',\gamma')$ both satisfy $\gamma=U\gamma$, $r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$ (and likewise for the primed triple), then $q=q'$, $r=r'$ and $\gamma=\gamma'$.
 Existence is Theorem~\ref{thm:sg-tal:vstat-rs-existence}.
 \end{theorem}
 \begin{proof}
@@ -1770,7 +1787,7 @@ $x\le C_0/m+K_c/\sqrt m\sqrt x+a\,x$ (Lemma~\ref{lem:sg-tal:vstat-overlap-inequa
 \emph{Deviations.} (5.77) is stated for $\alpha^3C_{a,b}$ instead of $\alpha A_{a,b}$, since (5.22) is available in the formalization only for the whole pair combination;
 (5.80) carries the extra $L\rho\,\nu(f^2)^{1/2}$ with $\rho\ge|v-\alpha r^*|$ (the book has $v=r=\alpha r^*$ exactly), needed because in (5.83) the real parameter $\alpha$ is only within $3/(N+1)$ of $|K|/(N+1)$ (the window contains the book's density $\alpha=M/(N+1)$, since $|K|=M-3$).
 \emph{Hypotheses not in the book.} $c_0$ depending on the potential's bound only through $c_0MD/(N+1)\le1$ on all $M$ constraints, and i.i.d.\ Gaussian old rows; the number of replicas enters only through $L^n$.
-\emph{Hypotheses that are in the book.} The symmetry of $u$ is the book's (5.2). The condition $M/(N+1)\le2$ used to be a Lean hypothesis; it is now derived from the book's $D\ge1$ (5.5) with $c_0MD/(N+1)\le1$ (the book argues the same way: $D\ge1$ with $L\alpha D\le1$ gives $\alpha\le1/L\le2$), and the Lean statements assume $1\le D$ instead (Remark~\ref{rem:sg-tal:vstat-d-normalization}). Hypotheses of Lean's (5.83) against the book: none on the number $M$ of constraints (the book has no minimum count; the Lean cavity theorem needs $3\le M$ for three distinct constraints, and $M\le2$ is proved separately by the crude derivative bound along the smart path with (5.84): $\nu_0(g)=0$, $|\nu_1(g)-\nu_0(g)|\le512D^2/(N+1)$, Theorem~\ref{thm:sg-tal:vstat-overlap-variance-small}), the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (contains the book's $\alpha=M/N$ up to the shift $N\to N+1$ of the number of spins), measurability of $\gamma$ (the book's $\gamma$ is continuous, being a fixed point in the space of bounded continuous functions).
+\emph{Hypotheses that are in the book.} The symmetry of $u$ is the book's (5.2). The condition $M/(N+1)\le2$ used to be a Lean hypothesis; it is now derived from the book's $D\ge1$ (5.5) with $c_0MD/(N+1)\le1$ (the book argues the same way: $D\ge1$ with $L\alpha D\le1$ gives $\alpha\le1/L\le2$), and the Lean statements assume $1\le D$ instead (Remark~\ref{rem:sg-tal:vstat-d-normalization}). Hypotheses of Lean's (5.83) against the book: none on the number $M$ of constraints (the book has no minimum count; the Lean cavity theorem needs $3\le M$ for three distinct constraints, and $M\le2$ is proved separately by the crude derivative bound along the smart path with (5.84): $\nu_0(g)=0$, $|\nu_1(g)-\nu_0(g)|\le512D^2/(N+1)$, Theorem~\ref{thm:sg-tal:vstat-overlap-variance-small}), the window $|\alpha-(M-3)/(N+1)|\le3/(N+1)$ (contains the book's $\alpha=M/N$ up to the shift $N\to N+1$ of the number of spins). Measurability of $\gamma$ is not assumed; it follows from (5.46), see Remark~\ref{rem:sg-tal:vstat-field-fixed-point}.
 \end{remark}
 
 \begin{remark}[Misprints in the proof of Proposition 5.5.2: the line (5.78) and the last display]\label{rem:sg-tal:vstat-errata-552-misprints}
@@ -1812,7 +1829,7 @@ Let $E_s$ be the interpolating energy of Lemma~\ref{lem:sg-tal:vstat-interp-ener
 the extended cavity of $E_s$ at the angle $\psi=\pi/2$ on $J$ and the background angle $\varphi$ elsewhere, with a finite nonzero spin law $\rho$. Glue two independent copies of $(z,\hat\xi)$, the first off $J$ and the second on $J$.
 (a) Under the gluing the energy at $s=0$ is the energy of the deleted system $V_{J^c}$ in the fields of the first copy (background angle $\varphi$, no removed constraint) plus $\sum_{j\in J}\gamma(\theta''_j)$, $\theta''_j=\sqrt q\,z''_j+\sqrt{1-q}\,\hat\xi''_j$.
 (b) (5.73): if $u$ is measurable with $|u|\le D$, $\gamma$ is measurable with $|\gamma|\le B$, $\rho$ is finite and the disorder law $P$ is s-finite, then for every spin observable $f$ of $n$ replicas the average of $f$ at $s=0$ equals the quenched smart-path average
-of $f$ in the Gibbs law of $z\mapsto\mathrm{bgEff}[M,V_{J^c},q,\varphi,z]$ with spin law $\rho$. (c) (5.74): if moreover $u$ satisfies \texttt{PairPotential} (constant $D$), $\gamma$ is a measurable fixed point of (5.46) at density $\alpha$ (for any $c$), $k_0,k_1,k_2\in J$ are distinct and $r_1\ne r_2$,
+of $f$ in the Gibbs law of $z\mapsto\mathrm{bgEff}[M,V_{J^c},q,\varphi,z]$ with spin law $\rho$. (c) (5.74): if moreover $u$ satisfies \texttt{PairPotential} (constant $D$), $\gamma$ is a fixed point of (5.46) at density $\alpha$ (for any $c$), $k_0,k_1,k_2\in J$ are distinct and $r_1\ne r_2$,
 then the average at $s=0$ of $\alpha^2B_0f$, $B_0=w(\theta^{r_1}_{k_0},\theta^{r_1}_{k_1})w(\theta^{r_2}_{k_0},\theta^{r_2}_{k_2})$ (5.36), equals $r^*$ times the average in (b), with $r^*$ of (5.67).
 (d) (5.75): let $u$ satisfy \texttt{PairPotential} and be symmetric, $K=J^c$, $c\ge0$, $\alpha=c|K|$, $\gamma$ measurable with $|\gamma|\le\alpha D$, $\rho$ finite nonzero, $P$ a probability measure, and suppose $\mathbb E\langle A(y)^2\rangle\le S_b$ for all $y$ in the extended deleted system on $K$ (background angle $\varphi$, no removed constraint).
 Then the second moment of the energy speed $G=\sum_{\ell}(E_1-E_0)(Y^\ell)$ over $n$ replicas at $s=0$ satisfies $\nu^{(0)}_{t,\pi/2}(G^2)\le2(n|J|)^2e^{2\alpha D}S_b+2\bigl(n\tfrac c2|J|^2D\bigr)^2$.
@@ -1834,7 +1851,7 @@ with the empirical field $A(\theta''_j)$ of the removed constraint expressed thr
       lem:sg-tal:vstat-interp-cavity-path,thm:sg-tal:vstat-prop-551}
 \talsource{Proposition~5.5.1, (5.69)--(5.70) and (5.76)}
 There are universal constants $c_0\ge1$ and $L\ge0$ such that for every symmetric two-body potential $u$ (\texttt{PairPotential}, constant $D$) and every $n$ there is $K_c\ge0$ with the following property. Let $\iota$ be a finite set of $n$ replicas, $J\subset\{1,\dots,M\}$ with $|J|\le3$, $K=J^c$, $P_{\mathrm{old}}$ a probability law of the old rows,
-exchangeable under every permutation of the constraints mapping $K$ to $K$, with standard Gaussian coordinates at the rows $k\in K$ and integrable entries; $v\ge0$, $\alpha=|K|/(N+1)$ with $c_0\frac M{N+1}D\le1$; $\rho$ finite nonzero, $t,q\in[0,1]$, $\varphi\in\mathbb R$, $\gamma$ a measurable fixed point of (5.46) at $\alpha$.
+exchangeable under every permutation of the constraints mapping $K$ to $K$, with standard Gaussian coordinates at the rows $k\in K$ and integrable entries; $v\ge0$, $\alpha=|K|/(N+1)$ with $c_0\frac M{N+1}D\le1$; $\rho$ finite nonzero, $t,q\in[0,1]$, $\varphi\in\mathbb R$, $\gamma$ a fixed point of (5.46) at $\alpha$.
 Let $\Phi(\sigma,Y)$ be a measurable observable of the spins of the $n$ replicas and of their interpolated fields $Y^\ell_k$, with $|\Phi(\sigma,Y)|\le|f(\sigma)|$ for a spin observable $f$, and let $\nu^{(s)}_{t,\pi/2}$ be the extended cavity average (angle $\pi/2$ on $J$, background angle $\varphi$) for the interpolating energy $E_s$ of Lemma~\ref{lem:sg-tal:vstat-interp-energy}. Then
 \[
 \bigl|\nu^{(1)}_{t,\pi/2}(\Phi)-\nu^{(0)}_{t,\pi/2}(\Phi)\bigr|\le L^n\alpha D\sqrt{\nu(f^2)}\sqrt{\nu((R_{1,2}-q)^2)}+\frac{K_c}{\sqrt{N+1}}\sqrt{\nu(f^2)},
@@ -1893,7 +1910,7 @@ Lemma~\ref{lem:sg-tal:vstat-formathlib-angle}) costs a factor $\pi$ for every st
 \talsource{Proposition~5.5.2, (5.77)}
 There are constants $c_0>0$, $L\ge0$ such that for every symmetric two-body potential with the bounds of \texttt{PairPotentialTwo} (constant $D$) and every $n$ there is $K_c\ge0$ with the following property.
 Let $\iota$ be a set of $n$ replicas, $a\ne b$ in $\iota$, $k_0,k_1,k_2$ distinct, $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$ with $c_0\frac M{N+1}D\le1$ and $D\ge1$ (5.5); the old rows are i.i.d.\ standard Gaussian, $v\ge0$, $\rho$ is a finite nonzero spin law,
-$t,q\in[0,1]$, $\varphi\in\mathbb R$, $\gamma$ is a measurable fixed point of (5.46) at $\alpha$. Let $\nu_{t,\varphi}$ be the average of the extended cavity of the full energy $\mathrm{pairFieldEnergy}(\tfrac1{N+1},u)$ at $\psi=\varphi$ (the interpolating system itself), $Y$ the fields of the cavity, and $\nu$ the smart-path average of $\mathrm{bgEff}[M,\mathrm{pairFieldEnergy},q,\varphi,\cdot]$. Then for every function $F$ of the spins of the $n$ replicas
+$t,q\in[0,1]$, $\varphi\in\mathbb R$, $\gamma$ is a fixed point of (5.46) at $\alpha$. Let $\nu_{t,\varphi}$ be the average of the extended cavity of the full energy $\mathrm{pairFieldEnergy}(\tfrac1{N+1},u)$ at $\psi=\varphi$ (the interpolating system itself), $Y$ the fields of the cavity, and $\nu$ the smart-path average of $\mathrm{bgEff}[M,\mathrm{pairFieldEnergy},q,\varphi,\cdot]$. Then for every function $F$ of the spins of the $n$ replicas
 \[
 \Bigl|\alpha^3\,\nu_{t,\varphi}\bigl(F\varepsilon_a\varepsilon_b\,w(Y^a_{k_0},Y^a_{k_1})w(Y^b_{k_0},Y^b_{k_2})\bigr)-\alpha r^*\,\nu(\varepsilon_a\varepsilon_bF)\Bigr|\le L^n\alpha^2D\sqrt{\nu(F^2)}\sqrt{\nu((R_{1,2}-q)^2)}+\frac{K_c}{\sqrt{N+1}}\sqrt{\nu(F^2)},
 \]
@@ -1941,7 +1958,7 @@ Shift $a$ by a multiple of $2\pi$ into $(\pi/2-2\pi,\pi/2]$; by periodicity the 
 \emph{What the book states.} Proposition~5.5.1: for $L\alpha D\le1$, (5.69) $|\nu_{t,0}(f)-\langle f\rangle_{t,\sim}|\le L^n\alpha D(\mathbb E\langle f^2\rangle_{t,\sim})^{1/2}(\mathbb E\langle(R_{1,2}-q)^2\rangle_{t,\sim})^{1/2}+\frac KN(\mathbb E\langle f^2\rangle_{t,\sim})^{1/2}$ and (5.70) for $\alpha^2\nu_{t,0}(B_0f)-r^*\langle f\rangle_{t,\sim}$; Proposition~5.5.2: $|A_{1,2}-\alpha r^*\nu_t(\varepsilon_1\varepsilon_2f)|\le L\alpha^2D\,\nu_t(f^2)^{1/2}\nu_t((R_{1,2}-q)^2)^{1/2}+\frac KN\nu_t(f^2)^{1/2}$ (5.77), for the cavity of the original system.
 The book proves (5.70) through (5.71)--(5.76) with the deleted system and Theorem~5.4.3 as the input, and never states these results for the interpolating system of (5.86)--(5.87), to which the proof of Theorem~5.5.8 applies them (``extends (5.83) to the interpolating system'').
 \emph{(1) Hypotheses of the Lean statements against the book.} In the book: the symmetry of $u$, the smallness $c_0\frac M{N+1}D\le1$ for all $M$ constraints (the book's $L\alpha D\le1$ with $\alpha=M/N$), $\gamma$ a fixed point of (5.46), standard Gaussian old rows, $q,t\in[0,1]$, $D\ge1$ (5.5) for (5.77) only; $|J|\le3$ is the cavity of Section~5.3.
-Not in the book, each with its reason: measurability of $\gamma$ (it is composed with the fields); $\rho$ finite and nonzero (the Gibbs law exists); integrability of the old entries (the integrations by parts); the explicit $c_0\ge1$ in (5.76) (it makes $\frac M{N+1}D\le1$, which gives $\delta\le6$ and the factor $e^{12n}$). Less than in the old Lean statements: in (5.35), (5.37) the Gaussian coordinates and the integrability are required only at the removed rows $k\in J$, not at all rows. Less regularity than in the book: only the bounds of \texttt{PairPotential} (resp.\ \texttt{PairPotentialTwo}), not all derivatives up to order $6$.
+Not in the book, each with its reason: $\rho$ finite and nonzero (the Gibbs law exists); integrability of the old entries (the integrations by parts); the explicit $c_0\ge1$ in (5.76) (it makes $\frac M{N+1}D\le1$, which gives $\delta\le6$ and the factor $e^{12n}$). Less than in the old Lean statements: in (5.35), (5.37) the Gaussian coordinates and the integrability are required only at the removed rows $k\in J$, not at all rows. Less regularity than in the book: only the bounds of \texttt{PairPotential} (resp.\ \texttt{PairPotentialTwo}), not all derivatives up to order $6$.
 \emph{(2) Needed?} Each is used: Gaussian rows at $J$ for the integrations by parts of (5.35), (5.37), and at $K$ for Theorem~5.4.3 in (5.76); $D\ge1$ is used once, to derive $\alpha\le2$ in the final combination of (5.77); it replaces the old hypothesis $\frac M{N+1}\le2$ (Remark~\ref{rem:sg-tal:vstat-d-normalization}).
 \emph{(3) Stronger or weaker.} Stronger: all statements hold for any real background angle $\varphi$ and any finite nonzero spin law $\rho$, with $L$, $c_0$ independent of both; (5.76) holds for a general observable $\Phi(\sigma,Y)$ of the spins and of the interpolated fields dominated by $|f(\sigma)|$, and (5.35), (5.37) for field observables. The old statements are the case $\varphi=0$, $\rho=\mathrm{count}$ and are corollaries.
 Weaker in one respect: (5.35) is stated with the constant $L^n$ and not with the factor $(\alpha D)^2$ of the book (the background-angle proof bounds the field observable with $A=1$); this is harmless in (5.77) because the term carries the factor $r^*\le(\alpha D)^2$ of (5.67).
@@ -2112,7 +2129,7 @@ the ordered pair sum. The comparison with the deleted Gibbs law is a separate st
       lem:sg-tal:vstat-field-deleted,def:sg-tal:vstat-field-operator}
 \talsource{(5.98)}
 Let $c\ge0$, $w=cMD$, and suppose $4e^4w\le1$. Let $u$ be symmetric and measurable
-with $|u|\le D$. For a measurable fixed point $\psi$ of the field operator at density $cM$,
+with $|u|\le D$. For a fixed point $\psi$ of the field operator at density $cM$,
 the auxiliary Gibbs law satisfies
 \[
  \mathbb E\left\langle
@@ -2161,7 +2178,7 @@ The supremum is finite since $|A|\le2w$. Taking it on the left gives $S\le8d$.
 \begin{remark}[Scale and regularity]
 The book sets $c=1/N$, uses $q\in[0,1]$, and requires small $\alpha D$ with an
 unspecified universal constant. Lean uses the explicit threshold above and $N+1$
-for the book's size. The moment estimate only needs the measurable fixed point,
+for the book's size. The moment estimate only needs the fixed point,
 which the selected-field theorem constructs from the book's bounded differentiable
 potential. Its proof works for all real $q$ with Lean's real square root.
 \end{remark}
@@ -2437,7 +2454,7 @@ Dominated convergence twice: the state integral is bounded by $\exp(B+\sum_i|z'_
       lem:sg-tal:vstat-pressure-endpoints,thm:sg-tal:vstat-pstar-increment,
       thm:sg-tal:vstat-interp-overlap-unconditional}
 \talsource{Theorem~5.5.8, (5.104), through (5.105)}
-There are a universal $c_0\ge2$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$),
+There are a universal $c_0\ge2$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$),
 \[
  \bigl|p_{N,M}-\mathrm{RS}(\alpha)\bigr|\le\frac K{\sqrt{N+1}},\qquad \mathrm{RS}(\alpha)=W(\alpha,q)-\frac r2(1-q)+\mathbb E\log\mathrm{ch}(z\sqrt r)+\log2 .
 \]
@@ -2475,8 +2492,8 @@ With $K_1$ from (5.91), this yields
 \begin{remark}[Comparison with the book: Theorem~5.5.8]\label{rem:sg-tal:vstat-comparison-558}
 The book assumes (5.2), (5.4), (5.5), the solution of (5.46), (5.81), (5.82),
 and $L\alpha D\le1$ at $\alpha=M/N$. Lean uses $N+1$ for this size and chooses the
-smallness threshold before the potential. The fixed point is measurable because the
-book constructs it as a bounded continuous function. The equations give $r\ge0$
+smallness threshold before the potential. Every solution of (5.46) is measurable,
+so this is not assumed (Lemma~\ref{lem:sg-tal:vstat-field-fixed-point}). The equations give $r\ge0$
 and $q\in[0,1]$. There is no restriction on $M$, as in the book: the extension of (5.83) to the interpolating
 system holds for every $M$ (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}; the cavity needs $3\le M$, and
 $M\le2$ is covered by the crude derivative bound, Theorem~\ref{thm:sg-tal:vstat-interp-overlap-small}), so the former
@@ -3019,14 +3036,14 @@ By (deriv) the derivative is bounded on $(0,1)$ by a constant $C$ (the right sid
 \uses{thm:sg-tal:vstat-interp-overlap-inputs, thm:sg-tal:vstat-overlap-average-inputs, thm:sg-tal:vstat-interp-endpoint-one,
       thm:sg-tal:vstat-overlap-variance}
 \talsource{Theorem~5.5.8, ``one then extends (5.83) to the interpolating system''}
-\emph{The input $\mathrm{(H)}$ (supplied by Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}, \texttt{exists\_abs\_deriv\_interpAvg\_le}).} There are $c_0>0$ and $L\ge0$ such that for every symmetric two-body potential $u$ (\texttt{PairPotentialTwo}, bound $D$) there is $K_c\ge0$ such that: for $N,M$, three distinct constraints $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$, $0\le r\le1$, $\rho\ge0$, $c_0\frac M{N+1}D\le1$, $D\ge1$, $s\in[0,1]$, $t\in(0,1)$, $q\in[0,1]$, a measurable fixed point $\gamma$ of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho$ and every function $f$ of two replicas,
+\emph{The input $\mathrm{(H)}$ (supplied by Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}, \texttt{exists\_abs\_deriv\_interpAvg\_le}).} There are $c_0>0$ and $L\ge0$ such that for every symmetric two-body potential $u$ (\texttt{PairPotentialTwo}, bound $D$) there is $K_c\ge0$ such that: for $N,M$, three distinct constraints $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$, $0\le r\le1$, $\rho\ge0$, $c_0\frac M{N+1}D\le1$, $D\ge1$, $s\in[0,1]$, $t\in(0,1)$, $q\in[0,1]$, a fixed point $\gamma$ of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho$ and every function $f$ of two replicas,
 \[
  \Bigl|\tfrac d{dt}\nu_{t,s}(f)\Bigr|\le L\Bigl(\frac M{N+1}\Bigr)^2D\,\nu_{1,s}(f^2)^{1/2}\nu_{1,s}((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho\Bigr)\nu_{1,s}(f^2)^{1/2},
 \]
 where $\nu_{t,s}$ is the average of Lemma~\ref{lem:sg-tal:vstat-interp-extavg} for the V-statistics energy with the variance $v=sr$ of $y$. This is Corollary~5.5.3 (5.80) (Corollary~\ref{cor:sg-tal:vstat-derivative-bound}) for the interpolating system, proved in Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound}. \emph{Given $\mathrm{(H)}$:}
 (a) $\nu_{1,s}((R_{1,2}-q)^2)$ equals the interpolating average $\nu_s((R_{1,2}-q)^2)$ of Definition~\ref{def:sg-tal:vstat-interp-system} (this part does not use $\mathrm{(H)}$).
 (b) There are $c_0',L'>0$ and, for every symmetric \texttt{PairPotentialTwo} and $C_\rho\ge0$, constants $C_0,K_c'$ such that, uniformly in $s\in[0,1]$, for $q=\mathrm E\tanh^2(z\sqrt r)$, $|r-\alpha r^*|\le C_\rho/(N+1)$ and the above smallness conditions, $x=\nu_{1,s}((R_{1,2}-q)^2)$ satisfies $x\le\frac{C_0}{N+1}+\frac{K'_c}{\sqrt{N+1}}\sqrt x+L'a^2Dx$, $a=M/(N+1)$.
-(c) (the cavity branch, $M\ge3$) There is $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} there is $K_c$ with: if $M\ge3$, $\alpha=M/(N+1)$, $c_0\alpha D\le1$, $D\ge1$, $\gamma$ is a measurable solution of (5.46), $r=\alpha r^*(\gamma)$ and $q=\mathrm E\tanh^2(z\sqrt r)$, then for every $s\in[0,1]$
+(c) (the cavity branch, $M\ge3$) There is $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} there is $K_c$ with: if $M\ge3$, $\alpha=M/(N+1)$, $c_0\alpha D\le1$, $D\ge1$, $\gamma$ is a solution of (5.46), $r=\alpha r^*(\gamma)$ and $q=\mathrm E\tanh^2(z\sqrt r)$, then for every $s\in[0,1]$
 $\nu_{1,s}((R_{1,2}-q)^2)\le K_c/(N+1)$, and the same for the interpolating average $\nu_s$.
 \end{theorem}
 \begin{proof}
@@ -3082,7 +3099,7 @@ where the pair averages are taken in the Gibbs law $\nu^{\mathrm{ext}}$ for the 
 \uses{thm:sg-tal:vstat-prop-552-bg, thm:sg-tal:vstat-interp-kernel-extended,
       lem:sg-tal:vstat-interp-cavity-marginal, lem:sg-tal:vstat-spin-law}
 \talsource{Proposition~5.5.2, (5.77), and Corollary~5.5.3, extended to the interpolating system}
-There are $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D$) there is $K_c\ge0$ with the following property. Let $N,M$, $k_0,k_1,k_2$ distinct constraints, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $a=M/(N+1)$, $v\ge0$ (the variance of $y$), $r\in\mathbb R$, $\rho'\ge0$, $c_0aD\le1$, $D\ge1$, $\rho$ a finite nonzero spin law, $s\le1$, $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$, $t,q\in[0,1]$, $\gamma$ a measurable fixed point of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho'$, and $f$ a function of the spins of two replicas. Let $\nu$ be the average over $(\omega,z)$ of the smart-path Gibbs law of $V_{\mathrm{eff}}$ with spin law $\rho$, and let, for the four replicas $\{1,2,\ast,\ast\ast\}=\mathrm{Option}(\mathrm{Option}(\mathrm{Fin}\,2))$ (the two replicas of $f$ and the two fresh replicas of the pair average),
+There are $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D$) there is $K_c\ge0$ with the following property. Let $N,M$, $k_0,k_1,k_2$ distinct constraints, $K=\{k_0,k_1,k_2\}^c$, $\alpha=|K|/(N+1)$, $a=M/(N+1)$, $v\ge0$ (the variance of $y$), $r\in\mathbb R$, $\rho'\ge0$, $c_0aD\le1$, $D\ge1$, $\rho$ a finite nonzero spin law, $s\le1$, $\cos\varphi=\sqrt s$, $\sin\varphi=\sqrt{1-s}$, $t,q\in[0,1]$, $\gamma$ a fixed point of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho'$, and $f$ a function of the spins of two replicas. Let $\nu$ be the average over $(\omega,z)$ of the smart-path Gibbs law of $V_{\mathrm{eff}}$ with spin law $\rho$, and let, for the four replicas $\{1,2,\ast,\ast\ast\}=\mathrm{Option}(\mathrm{Option}(\mathrm{Fin}\,2))$ (the two replicas of $f$ and the two fresh replicas of the pair average),
 $T_1(i,j)=\mathbb E\,\nu^{\mathrm{ext}}\bigl(f\,\varepsilon_i\varepsilon_j\,w(Y^i_{k_0},Y^i_{k_1})\,w(Y^j_{k_0},Y^j_{k_2})\bigr)$ and $T_2(i,j)=\mathbb E\,\nu\bigl(f\,\varepsilon_i\varepsilon_j\bigr)$ (the pair averages of the triple kernel and of the last-spin kernel). Then for $i\ne j$
 \[
  \bigl|a^3T_1(i,j)-r\,T_2(i,j)\bigr|\le L\,a^2D\,\nu(f^2)^{1/2}\nu((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho'\Bigr)\nu(f^2)^{1/2}.
@@ -3096,8 +3113,8 @@ $a^3T_1-rT_2=(\alpha^3T_1-\alpha r^*T_2)+(a^3-\alpha^3)T_1+(\alpha r^*-r)T_2$, w
 \end{proof}
 \begin{remark}[Comparison with the book: the pair terms for the interpolating system]
 \emph{Book:} the proof of Corollary~5.5.3 bounds each pair term $T(i,j)$ by (5.77); for the interpolating system the book says only ``extend''. The standing hypotheses are $D\ge1$, (5.2), $L aD\le1$.
-\emph{(1)} The Lean hypotheses are the book's (symmetric $u$, $c_0aD\le1$, $D\ge1$, $\gamma$ a fixed point with $|r-\alpha r^*|\le\rho'$) plus: three distinct constraints $k_0,k_1,k_2$ (so $M\ge3$; not in the book, which removes $k=M,M-1,M-2$ tacitly), $\gamma$ measurable, $\rho$ any finite nonzero spin law (the external field $\sqrt{1-s}z'_i\sqrt r$ is part of $\rho$, Lemma~\ref{lem:sg-tal:vstat-spin-law}); $r$ is arbitrary real here (the sign is not used) and $s\le1$ replaces $0\le s\le1$.
-\emph{(2)} $M\ge3$ and $\gamma$ measurable are needed; $c_0aD\le1$ and $D\ge1$ give $(aD)^2\le1$ in the shift $\alpha\to a$; $v\ge0$ is the variance of $y$ (only used through the smart path).
+\emph{(1)} The Lean hypotheses are the book's (symmetric $u$, $c_0aD\le1$, $D\ge1$, $\gamma$ a fixed point with $|r-\alpha r^*|\le\rho'$) plus: three distinct constraints $k_0,k_1,k_2$ (so $M\ge3$; not in the book, which removes $k=M,M-1,M-2$ tacitly), $\rho$ any finite nonzero spin law (the external field $\sqrt{1-s}z'_i\sqrt r$ is part of $\rho$, Lemma~\ref{lem:sg-tal:vstat-spin-law}); $r$ is arbitrary real here (the sign is not used) and $s\le1$ replaces $0\le s\le1$.
+\emph{(2)} $M\ge3$ is needed; $c_0aD\le1$ and $D\ge1$ give $(aD)^2\le1$ in the shift $\alpha\to a$; $v\ge0$ is the variance of $y$ (only used through the smart path).
 \emph{(3)} The statement is stronger than what Corollary~5.5.3 needs in one way: it holds for every spin law $\rho$, with the same constants (they do not depend on $\rho$, $s$, $t$, $q$), which is what allows the later average over $z'$; it is for two replicas of the observable, as in the book.
 \emph{(4)} The book's $\alpha^3\nu(\cdot)-\alpha r^*\nu(\cdot)$ is replaced by $a^3$ and $r$ (error absorbed in $L\rho'$ and in $K_c$ through the explicit $+9$); normalization $N+1$.
 \end{remark}
@@ -3147,7 +3164,7 @@ where the integrand is the expression for $\frac d{dt}$ of the $z$-fiber of $\nu
       lem:sg-tal:vstat-interp-extavg, lem:sg-tal:vstat-formathlib-sqrt-cs,
       lem:sg-tal:vstat-formathlib-calculus, cor:sg-tal:vstat-derivative-bound}
 \talsource{Corollary~5.5.3 (5.80), extended to the interpolating system; the book says ``one then extends (5.83) to the interpolating system''}
-There are $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D$) there is $K_c\ge0$ with the following property. Let $N,M$, $k_0,k_1,k_2\in\{1..M\}$ pairwise distinct, $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$, $0\le r\le1$, $\rho\ge0$, $c_0\frac M{N+1}D\le1$, $D\ge1$, $s\in[0,1]$, $t\in(0,1)$, $q\in[0,1]$, $\gamma$ a measurable fixed point of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho$, and $f$ a function of the spins of two replicas. Let $\nu_{t,s}$ be the quenched interpolating average of Lemma~\ref{lem:sg-tal:vstat-interp-extavg} for the energy $\mathrm{pairFieldEnergy}(\tfrac1{N+1},u)$ with the variance $v=sr$ of $y$. Then
+There are $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D$) there is $K_c\ge0$ with the following property. Let $N,M$, $k_0,k_1,k_2\in\{1..M\}$ pairwise distinct, $J=\{k_0,k_1,k_2\}$, $K=J^c$, $\alpha=|K|/(N+1)$, $0\le r\le1$, $\rho\ge0$, $c_0\frac M{N+1}D\le1$, $D\ge1$, $s\in[0,1]$, $t\in(0,1)$, $q\in[0,1]$, $\gamma$ a fixed point of (5.46) at $\alpha$ with $|r-\alpha r^*(\gamma)|\le\rho$, and $f$ a function of the spins of two replicas. Let $\nu_{t,s}$ be the quenched interpolating average of Lemma~\ref{lem:sg-tal:vstat-interp-extavg} for the energy $\mathrm{pairFieldEnergy}(\tfrac1{N+1},u)$ with the variance $v=sr$ of $y$. Then
 \[
  \Bigl|\tfrac d{dt}\nu_{t,s}(f)\Bigr|\le L\Bigl(\frac M{N+1}\Bigr)^2D\,\nu_{1,s}(f^2)^{1/2}\nu_{1,s}((R_{1,2}-q)^2)^{1/2}+\Bigl(\frac{K_c}{\sqrt{N+1}}+L\rho\Bigr)\nu_{1,s}(f^2)^{1/2}.
 \]
@@ -3163,9 +3180,9 @@ The constants $c_0,L,K_c$ do not depend on $s$, $t$, $q$, $r$, $N$, $M$, $\gamma
 \end{proof}
 \begin{remark}[Comparison with the book: Corollary~5.5.3 for the interpolating system]
 \emph{Book:} Corollary~5.5.3 is for the original (smart-path) system; the proof of Theorem~5.5.8 says that one ``extends (5.83) to the interpolating system'', which needs (5.80) there. The book's hypotheses: $c_0$ such that $c_0\frac M{N+1}D\le1$, $D\ge1$ (5.5), symmetric $u$ (5.2), $v\le1$, $\gamma$ a fixed point of (5.46), $|v-\alpha r^*|\le\rho$, $\alpha=|K|/(N+1)$ ($K$ the three-constraint-deleted system).
-\emph{(1) Hypotheses.} Book: all the above. Lean adds: $s\in[0,1]$ and the interpolating average $\nu_{t,s}$ (this is the extension), $M\ge3$ in the form of three distinct constraints $k_0,k_1,k_2$ (the book removes $M,M-1,M-2$), $\gamma$ measurable, and the real parameters $q\in[0,1]$, $0\le r\le1$, $\rho\ge0$ (the book's $v\le1$ becomes $v=sr\le1$ from $s\le1$, $r\le1$).
-\emph{(2) Needed or not.} $M\ge3$: needed (the triple term and the three removed constraints of (5.77), (5.22)). Measurability of $\gamma$: needed for the integral operator (5.46) to make sense in Lean. $0\le r$: for $\sqrt r$ of the external field; $r\le1$: to get $v\le1$ for Gr\"onwall; both are derived from $r=\alpha r^*$, $r^*\le(\alpha D)^2$ in the final theorem (Statement~B). $c_0\ge2$: for $D^2a^3\le1$ and $a\le2$. $s\in[0,1]$: whole range of the interpolation.
-\emph{(3) Stronger or weaker.} For $s=1$ the external field $\sqrt{1-s}\,z'\sqrt r$ vanishes and, by inspection of the definitions, $\nu_{t,1}$ is the smart-path average of the original system with $v=r$, so the statement contains the book's Corollary~5.5.3 (Corollary~\ref{cor:sg-tal:vstat-derivative-bound}) with the additional hypotheses $r\le1$ and $\gamma$ measurable; it is uniform in $s$ and $t\in(0,1)$, which the book does not state but needs in (5.105). It is weaker than the book in nothing that the proof of Theorem~5.5.8 uses; the observable is any function of two replicas, as in the book.
+\emph{(1) Hypotheses.} Book: all the above. Lean adds: $s\in[0,1]$ and the interpolating average $\nu_{t,s}$ (this is the extension), $M\ge3$ in the form of three distinct constraints $k_0,k_1,k_2$ (the book removes $M,M-1,M-2$), and the real parameters $q\in[0,1]$, $0\le r\le1$, $\rho\ge0$ (the book's $v\le1$ becomes $v=sr\le1$ from $s\le1$, $r\le1$).
+\emph{(2) Needed or not.} $M\ge3$: needed (the triple term and the three removed constraints of (5.77), (5.22)). $0\le r$: for $\sqrt r$ of the external field; $r\le1$: to get $v\le1$ for Gr\"onwall; both are derived from $r=\alpha r^*$, $r^*\le(\alpha D)^2$ in the final theorem (Statement~B). $c_0\ge2$: for $D^2a^3\le1$ and $a\le2$. $s\in[0,1]$: whole range of the interpolation.
+\emph{(3) Stronger or weaker.} For $s=1$ the external field $\sqrt{1-s}\,z'\sqrt r$ vanishes and, by inspection of the definitions, $\nu_{t,1}$ is the smart-path average of the original system with $v=r$, so the statement contains the book's Corollary~5.5.3 (Corollary~\ref{cor:sg-tal:vstat-derivative-bound}) with the additional hypothesis $r\le1$; it is uniform in $s$ and $t\in(0,1)$, which the book does not state but needs in (5.105). It is weaker than the book in nothing that the proof of Theorem~5.5.8 uses; the observable is any function of two replicas, as in the book.
 \emph{(4) Differences.} Normalization $N+1$; the average includes the Gaussian parameters $(z,z')$; the constants are explicit as in Step 5; the book's $\nu(f^2)^{1/2}$ at time $1$ is $\nu_{1,s}(f^2)^{1/2}$, identified with the interpolating Gibbs average $\nu_s$ by Theorem~\ref{thm:sg-tal:vstat-interp-endpoint-one}.
 \end{remark}
 
@@ -3174,7 +3191,7 @@ The constants $c_0,L,K_c$ do not depend on $s$, $t$, $q$, $r$, $N$, $M$, $\gamma
 \leanok
 \uses{thm:sg-tal:vstat-interp-overlap-inequality, cor:sg-tal:vstat-interp-derivative-bound}
 \talsource{Theorem~5.5.8, ``one then extends (5.83) to the interpolating system''}
-There is a universal $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D\ge1$) there is $K_c\ge0$ with: for all $N$ and $M\ge3$, $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$) and every $s\in[0,1]$,
+There is a universal $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D\ge1$) there is $K_c\ge0$ with: for all $N$ and $M\ge3$, $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$) and every $s\in[0,1]$,
 \[
  \nu_s\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1},
 \]
@@ -3186,8 +3203,8 @@ Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}(c) with its input $\mat
 \end{proof}
 \begin{remark}[Comparison with the book: (5.83) for the interpolating system]
 \emph{Book:} ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''; (5.83) is $\nu((R_{1,2}-q)^2)\le K/N$ for the original system under $L\alpha D\le1$, $D\ge1$, symmetric $u$ and $(q,r,\gamma)$ a solution of (5.46), (5.81), (5.82); no further statement.
-\emph{(1) Hypotheses.} The book's: symmetric $u$, $D\ge1$, $c_0\alpha D\le1$, $(q,r,\gamma)$ a solution, $\alpha=M/N$, with no minimum count. Not in the book: $\gamma$ measurable, and $M\ge3$ in this branch. The solution is the one of the system (5.81), (5.82) with $q$ and $r=\alpha r^*$ as in Theorem~5.5.4; $r\ge0$, $q\in[0,1]$, $r\le1$ are derived, not assumed.
-\emph{(2) Needed or not.} $M\ge3$ is needed by this proof: Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} removes three distinct constraints (the cavity of (5.77)), which cannot be done for $M\le2$; the counts $M\le2$ are Theorem~\ref{thm:sg-tal:vstat-interp-overlap-small}. Measurability of $\gamma$ is needed for the integral operator in Lean; the solution of Theorem~5.5.4 is continuous.
+\emph{(1) Hypotheses.} The book's: symmetric $u$, $D\ge1$, $c_0\alpha D\le1$, $(q,r,\gamma)$ a solution, $\alpha=M/N$, with no minimum count. Not in the book: $M\ge3$ in this branch. The solution is the one of the system (5.81), (5.82) with $q$ and $r=\alpha r^*$ as in Theorem~5.5.4; $r\ge0$, $q\in[0,1]$, $r\le1$ are derived, not assumed.
+\emph{(2) Needed or not.} $M\ge3$ is needed by this proof: Corollary~\ref{cor:sg-tal:vstat-interp-derivative-bound} removes three distinct constraints (the cavity of (5.77)), which cannot be done for $M\le2$; the counts $M\le2$ are Theorem~\ref{thm:sg-tal:vstat-interp-overlap-small}.
 \emph{(3) Stronger or weaker.} Weaker than the book's statement exactly by the restriction $M\ge3$, removed in Theorem~\ref{thm:sg-tal:vstat-interp-overlap-unconditional}. The conclusion is for every $s\in[0,1]$, uniform in $s$, which is stronger than the book needs ($s\in(0,1)$ in (5.105)); the rate $K_c/(N+1)$ is the book's $K/N$.
 \emph{(4) Differences.} Normalization $N+1$; the proof passes through the shifted density $\alpha'=(M-3)/(N+1)$ because the deleted system of (5.77) has $M-3$ constraints; the constants are explicit and universal ($c_0$) or depend only on $u$ ($K_c$).
 \end{remark}
@@ -3198,7 +3215,7 @@ Theorem~\ref{thm:sg-tal:vstat-interp-overlap-inequality}(c) with its input $\mat
 \leanok
 \uses{thm:sg-tal:vstat-interp-overlap-three, thm:sg-tal:vstat-interp-overlap-small}
 \talsource{Theorem~5.5.8, ``one then extends (5.83) to the interpolating system''}
-There is a universal $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D\ge1$) there is $K_c\ge0$ with: for all $N$ and \emph{every} $M$, $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$) and every $s\in[0,1]$,
+There is a universal $c_0>0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ (bound $D\ge1$) there is $K_c\ge0$ with: for all $N$ and \emph{every} $M$, $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$ ($r=\alpha r^*(\gamma)$, $q=\mathbb E\tanh^2(z\sqrt r)$) and every $s\in[0,1]$,
 \[
  \nu_s\bigl((R_{1,2}-q)^2\bigr)\le\frac{K_c}{N+1},
 \]
@@ -3210,8 +3227,8 @@ For $M\ge3$ this is Theorem~\ref{thm:sg-tal:vstat-interp-overlap-three}; for $M\
 \end{proof}
 \begin{remark}[Comparison with the book: (5.83) for the interpolating system, every $M$]
 \emph{Book:} ``one then extends (5.83) to the interpolating system to obtain (5.105) through the Cauchy--Schwarz inequality''; (5.83) is $\nu((R_{1,2}-q)^2)\le K/N$ for the original system under $L\alpha D\le1$, $D\ge1$, symmetric $u$ and $(q,r,\gamma)$ a solution of (5.46), (5.81), (5.82); no further statement and no minimum number of constraints.
-\emph{(1) Hypotheses.} The book's: symmetric $u$, $D\ge1$, $c_0\alpha D\le1$, $(q,r,\gamma)$ a solution, $\alpha=M/N$. Not in the book: $\gamma$ measurable. There is no hypothesis on $M$. The solution is the one of the system (5.81), (5.82) with $q$ and $r=\alpha r^*$ as in Theorem~5.5.4; $r\ge0$, $q\in[0,1]$, $r\le1$ are derived, not assumed.
-\emph{(2) Needed or not.} The cavity branch needs $3\le M$ (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-three}) because it removes three distinct constraints; this is a feature of the proof, not of the statement, and the counts $M\le2$ are covered by the crude derivative bound (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-small}). Measurability of $\gamma$ is needed for the integral operator in Lean; the solution of Theorem~5.5.4 is continuous.
+\emph{(1) Hypotheses.} The book's: symmetric $u$, $D\ge1$, $c_0\alpha D\le1$, $(q,r,\gamma)$ a solution, $\alpha=M/N$. There is no hypothesis on $M$. The solution is the one of the system (5.81), (5.82) with $q$ and $r=\alpha r^*$ as in Theorem~5.5.4; $r\ge0$, $q\in[0,1]$, $r\le1$ are derived, not assumed.
+\emph{(2) Needed or not.} The cavity branch needs $3\le M$ (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-three}) because it removes three distinct constraints; this is a feature of the proof, not of the statement, and the counts $M\le2$ are covered by the crude derivative bound (Theorem~\ref{thm:sg-tal:vstat-interp-overlap-small}).
 \emph{(3) Stronger or weaker.} Equal to the book's statement for the interpolating system (which the book does not prove). The conclusion is for every $s\in[0,1]$, uniform in $s$, which is stronger than the book needs ($s\in(0,1)$ in (5.105)); the rate $K_c/(N+1)$ is the book's $K/N$.
 \emph{(4) Differences.} Normalization $N+1$; for $M\ge3$ the proof passes through the shifted density $\alpha'=(M-3)/(N+1)$ because the deleted system of (5.77) has $M-3$ constraints; for $M\le2$ no cavity is used. The constants are explicit and universal ($c_0$) or depend only on $u$ ($K_c$).
 \end{remark}
@@ -3450,7 +3467,7 @@ Put $\Psi(\beta)=G_\beta(\gamma_\beta)$. By (5.47) (Lemma~\ref{lem:sg-tal:vstat-
 \uses{lem:sg-tal:vstat-ex557-stationarity,lem:sg-tal:vstat-ex557-coupling,
       lem:sg-tal:vstat-field-fixed-point}
 \talsource{Exercise~5.5.7; Steps~2--4 of Theorem~B of the paper proof}
-Let $T$ be a second-countable pseudometric space and $\theta,\theta_0$ two measurable maps into $T$ with $\mathbb E\,\mathrm{dist}(\theta,\theta_0)\le\Delta$. Assume $u(\cdot,x)$ is $L$-Lipschitz, $u(\cdot,x)-u(\cdot,y)$ is $\Lambda\,\mathrm{dist}(x,y)$-Lipschitz, $\alpha\ge0$ and $4e^4\alpha D\le1$. Let $h=U_{\theta_0}(h)$ be a $K$-Lipschitz fixed point and $\gamma'=U_\theta(\gamma')$ a measurable fixed point, and $A_\theta=\mathbb E\log\mathbb E_\xi e^{h(\theta)}$. Then
+Let $T$ be a second-countable pseudometric space and $\theta,\theta_0$ two measurable maps into $T$ with $\mathbb E\,\mathrm{dist}(\theta,\theta_0)\le\Delta$. Assume $u(\cdot,x)$ is $L$-Lipschitz, $u(\cdot,x)-u(\cdot,y)$ is $\Lambda\,\mathrm{dist}(x,y)$-Lipschitz, $\alpha\ge0$ and $4e^4\alpha D\le1$. Let $h=U_{\theta_0}(h)$ be a $K$-Lipschitz fixed point and $\gamma'=U_\theta(\gamma')$ a fixed point, and $A_\theta=\mathbb E\log\mathbb E_\xi e^{h(\theta)}$. Then
 \[
  \bigl(G_\theta(h)-\alpha A_\theta\bigr)-\bigl(G_{\theta_0}(h)-\alpha A_{\theta_0}\bigr)=\tfrac\alpha2\bigl(\langle\!\langle g\rangle\!\rangle_{h,\theta}-\langle\!\langle g\rangle\!\rangle_{h,\theta_0}\bigr),\qquad g=U_\theta(h)-U_{\theta_0}(h),
 \]
@@ -3484,7 +3501,7 @@ Fix $q\in(0,1)$ and let $h=\gamma_{\alpha,q}$. By (5.68) (Lemma~\ref{lem:sg-tal:
 \begin{remark}[Exercise 5.5.7: comparison with the book and with the indirect proof]\label{rem:sg-tal:vstat-exercise-557}
 \emph{Book:} Exercise~5.5.7 (line 12901) asks for a direct proof of (5.93) and suggests proving the relation (5.94) $\partial_q\,\mathbb E\log\mathbb E_\xi\exp\gamma_{\alpha,q}(\theta)=\partial_\alpha(-r(\alpha,q)/2)$; it does not give a solution. Lean proves (5.93) itself, and (5.94) is then the equality of the mixed partials of $W$; (5.94) is not stated separately.
 \emph{(1) Assumed by the book?} The hypotheses are bounded $u$, symmetry (5.2), $\alpha\ge0$, $4e^4\alpha D\le1$ (the book's $L\alpha D\le1$ with $L=4e^4$, the constant of Lemma~5.4.2 in Lean), $q\in(0,1)$, and bounds on $u$, $\partial_1u$, $\partial_1^2u$ and $\partial_2\partial_1u$; all are part of the book's (5.4). Nothing derived by the book is assumed.
-\emph{(2) Needed, weakened?} Compared with the indirect proof (Theorem~\ref{thm:sg-tal:vstat-W-formula}): $D\ge1$ is dropped; the unspecified universal $c_0\ge4e^4$ is replaced by the explicit $4e^4$; the regularity is three bounded derivatives ($\partial_1u$, $\partial_1^2u$, $\partial_2\partial_1u$, via \texttt{PairPotential} and a Lipschitz $w(t,\cdot)$) instead of the full \texttt{PairPotentialTwo}. Theorem~A needs no derivative of $u$ at all and holds for every $q$ and, in the form \texttt{integral\_integral\_log\_fixedPoint\_eq}, for every measurable map $\theta$ into any space (that general form takes a measurable fixed point $\gamma_\beta$ for each $\beta\in[0,A]$ as data; the book-facing \texttt{Wfun\_eq\_fieldFreeEnergyFunctional} constructs them by Lemma~5.4.2, so no fixed point is assumed there). At $q=1$ the tilt does not depend on $\xi$, so $\gamma_{\alpha,1}(x)=\alpha\,\mathbb E\,u(z,x)$ and Theorem~A gives by hand $W(\alpha,1)=\frac{\alpha^2}2\mathbb E\,u(z,z')$, the limit of the corrected (5.103); this evaluation is not formalized (Lean has the value of $W(\alpha,1)$ only from the indirect route, \texttt{exists\_Wfun\_eq} at $q=1$). Symmetry (5.2) is used exactly once, in (F1); without it $\gamma$ is not a stationary point of $G$. The endpoints $q=0,1$ are not covered, as in the indirect proof.
+\emph{(2) Needed, weakened?} Compared with the indirect proof (Theorem~\ref{thm:sg-tal:vstat-W-formula}): $D\ge1$ is dropped; the unspecified universal $c_0\ge4e^4$ is replaced by the explicit $4e^4$; the regularity is three bounded derivatives ($\partial_1u$, $\partial_1^2u$, $\partial_2\partial_1u$, via \texttt{PairPotential} and a Lipschitz $w(t,\cdot)$) instead of the full \texttt{PairPotentialTwo}. Theorem~A needs no derivative of $u$ at all and holds for every $q$ and, in the form \texttt{integral\_integral\_log\_fixedPoint\_eq}, for every measurable map $\theta$ into any space (that general form takes a fixed point $\gamma_\beta$ for each $\beta\in[0,A]$ as data; the book-facing \texttt{Wfun\_eq\_fieldFreeEnergyFunctional} constructs them by Lemma~5.4.2, so no fixed point is assumed there). At $q=1$ the tilt does not depend on $\xi$, so $\gamma_{\alpha,1}(x)=\alpha\,\mathbb E\,u(z,x)$ and Theorem~A gives by hand $W(\alpha,1)=\frac{\alpha^2}2\mathbb E\,u(z,z')$, the limit of the corrected (5.103); this evaluation is not formalized (Lean has the value of $W(\alpha,1)$ only from the indirect route, \texttt{exists\_Wfun\_eq} at $q=1$). Symmetry (5.2) is used exactly once, in (F1); without it $\gamma$ is not a stationary point of $G$. The endpoints $q=0,1$ are not covered, as in the indirect proof.
 \emph{(3) Shorter, stronger?} The proof uses neither $p^*_{N,M}$ nor $N\to\infty$, and the fixed point is never differentiated in $q$ or $\alpha$, so no implicit-function argument for $\gamma_{\alpha,q}$ is needed. The general lemmas (Gibbs variational sandwich, Fubini for two expected Gibbs averages, coupling of two tilted averages, second-order agreement of derivatives) are stated for arbitrary probability spaces and maps.
 \emph{(4) Differences recorded.} The integrated formula $W(\alpha,x)=\frac{\alpha^2}2\mathbb E\,u(z,z')+\frac12\int_x^1r$ of Theorem~\ref{thm:sg-tal:vstat-W-formula} is still proved only by the indirect route; with Theorem~B and the hand evaluation of $W(\alpha,1)$ from Theorem~A described in (2) it would follow once $q\mapsto W(\alpha,q)$ is known to be continuous at the endpoints. Range of $q$: Proposition~5.5.6 (line 12874) states (5.93) for $0\le q\le1$; Theorem~B is a two-sided derivative for $0<q<1$ only, because the coupling bound $\mathbb E|\theta_{q'}-\theta_q|\le(1/\sqrt q+1/\sqrt{1-q})|q'-q|$ and the Gaussian derivative of $A(q)$ degenerate at the endpoints (the same range as the indirect \texttt{exists\_hasDerivAt\_Wfun\_q}).
 \end{remark}
@@ -3653,7 +3670,7 @@ Permuting the rows $(g_{k,\cdot},\theta_k,\xi_k)$ of the disorder by $\pi$ prese
 \leanok
 \uses{lem:sg-tal:vstat-interp-extended-endpoint,thm:sg-tal:vstat-prop-552-bg,lem:sg-tal:vstat-interp-cavity-marginal}
 \talsource{Exercise~5.5.9; Proposition~5.5.2, (5.77), for the system (5.86)--(5.87)}
-There are universal $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$ and every $n$ there is $K\ge0$ with the following property. Let $|R|=n$, $k_0,k_1,k_2$ distinct constraints, $a\ne b$ replicas, $\alpha=(M-3)/(N+1)$ with $c_0\frac M{N+1}D\le1$, $q,s\in[0,1]$ and $\gamma$ measurable solving (5.46) at $\alpha$. Then for every $F$ of the spins of the $n$ replicas, with $\varepsilon_l=\sigma^l_{N+1}$ and $\nu_s=\mathbb E\langle\cdot\rangle_s$ for the system (5.86)--(5.87) with $V$ the V-statistics energy,
+There are universal $c_0>0$ and $L\ge0$ such that for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$ and every $n$ there is $K\ge0$ with the following property. Let $|R|=n$, $k_0,k_1,k_2$ distinct constraints, $a\ne b$ replicas, $\alpha=(M-3)/(N+1)$ with $c_0\frac M{N+1}D\le1$, $q,s\in[0,1]$ and $\gamma$ solving (5.46) at $\alpha$. Then for every $F$ of the spins of the $n$ replicas, with $\varepsilon_l=\sigma^l_{N+1}$ and $\nu_s=\mathbb E\langle\cdot\rangle_s$ for the system (5.86)--(5.87) with $V$ the V-statistics energy,
 \[
  \bigl|\alpha^3\nu_s\bigl(F\varepsilon_a\varepsilon_b\,w(S^a_{k_0,s},S^a_{k_1,s})\,w(S^b_{k_0,s},S^b_{k_2,s})\bigr)-\alpha r^*(\gamma)\nu_s(\varepsilon_a\varepsilon_bF)\bigr|
  \le L^n\alpha^2D\,\nu_s(F^2)^{1/2}\nu_s((R_{1,2}-q)^2)^{1/2}+\frac K{\sqrt{N+1}}\nu_s(F^2)^{1/2}.
@@ -3666,7 +3683,7 @@ Choose $\varphi$ with $\cos\varphi=\sqrt s$ and $\sin\varphi=\sqrt{1-s}$, and ap
 
 \begin{remark}[Comparison with the book: (5.77) for the interpolating system]\label{rem:sg-tal:vstat-interp-triple-kernel}
 \emph{Book.} The book states (5.77) (Proposition~5.5.2, line 12743) only along the cavity smart path of Section~5.3, and its proof of Theorem~5.5.8 (line 13107) only says that (5.83) ``extends'' to the interpolating system (5.86)--(5.87). Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel} is therefore not a printed statement: it is a precursor used for Exercise~5.5.9 and is not labelled with a book equation number of its own.
-\emph{Hypotheses.} Those of (5.77): symmetry (5.2), the regularity \texttt{PairPotentialTwo} (part of (5.4)), $D\ge1$ (5.5), the smallness $c_0\frac M{N+1}D\le1$ with a universal $c_0$, $q\in[0,1]$, and a measurable solution $\gamma$ of (5.46). Measurability of $\gamma$ is the implicit hypothesis discussed in Remark~\ref{rem:sg-tal:vstat-prop-552} (the book's $\gamma$ is continuous); no existence of $\gamma$ is assumed, since the statement is for every solution and a solution is supplied by Lemma~5.4.2. The parameter $s\in[0,1]$ is the book's interpolation parameter of (5.86); nothing is assumed on $r$, and $F$ is an arbitrary real function of the spins (no measurability or bound is asked: the spin space is finite).
+\emph{Hypotheses.} Those of (5.77): symmetry (5.2), the regularity \texttt{PairPotentialTwo} (part of (5.4)), $D\ge1$ (5.5), the smallness $c_0\frac M{N+1}D\le1$ with a universal $c_0$, $q\in[0,1]$, and a solution $\gamma$ of (5.46). No existence of $\gamma$ is assumed, since the statement is for every solution and a solution is supplied by Lemma~5.4.2. The parameter $s\in[0,1]$ is the book's interpolation parameter of (5.86); nothing is assumed on $r$, and $F$ is an arbitrary real function of the spins (no measurability or bound is asked: the spin space is finite).
 \emph{Differences, inherited from (5.77).} The fixed point is taken at the density $\alpha=(M-3)/(N+1)$ of the constraints outside $\{k_0,k_1,k_2\}$, not at the book's $M/N$ (Remark~\ref{rem:sg-tal:vstat-functional-equation-density}; the caller \texttt{exists\_abs\_integral\_interp\_overlap\_mul\_pairProduct\_sub\_le} moves to $M/(N+1)$ with Lemma~\ref{lem:sg-tal:vstat-fixed-point-near}); the error term is $K/\sqrt{N+1}$ times $\nu_s(F^2)^{1/2}$ instead of the printed $K/N$ (Remark~\ref{rem:sg-tal:vstat-prop-552}); and the left side is $\alpha^3$ times the two-replica kernel average, the form of (5.77) in which (5.22) is available. Three distinct constraints are needed, hence $M\ge3$ implicitly.
 \end{remark}
 
@@ -3677,7 +3694,7 @@ Choose $\varphi$ with $\cos\varphi=\sqrt s$ and $\sin\varphi=\sqrt{1-s}$, and ap
 \leanok
 \uses{thm:sg-tal:vstat-interp-triple-kernel,lem:sg-tal:vstat-interp-constraint-symmetry,thm:sg-tal:vstat-interp-overlap-unconditional,lem:sg-tal:vstat-fixed-point-near,thm:sg-tal:vstat-rs-theorem}
 \talsource{Exercise~5.5.9; proof of Theorem~5.5.8, (5.105)}
-There is a universal $c_0\ge4$ such that for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$ there is $K\ge0$ with the following property. Let $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, and $(q,r,\gamma)$ a measurable solution of (5.46), (5.81), (5.82) at $\alpha$. Then for every $s\in[0,1]$, with $T=(N+1)^{-3}\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(S^1_{k_1,s},S^1_{k_2,s})w(S^2_{k_1,s},S^2_{k_3,s})$,
+There is a universal $c_0\ge4$ such that for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$ there is $K\ge0$ with the following property. Let $\alpha=M/(N+1)$ with $c_0\alpha D\le1$, and $(q,r,\gamma)$ a solution of (5.46), (5.81), (5.82) at $\alpha$. Then for every $s\in[0,1]$, with $T=(N+1)^{-3}\sum_{k_1}\sum_{k_2\ne k_1}\sum_{k_3\ne k_1}w(S^1_{k_1,s},S^1_{k_2,s})w(S^2_{k_1,s},S^2_{k_3,s})$,
 \[
  \bigl|\nu_s\bigl((R_{1,2}-q)(T-r)\bigr)\bigr|\le\frac K{N+1}.
 \]
@@ -3711,7 +3728,7 @@ The book bounds $|T-r|\le4$ and loses a factor $X^{1/2}$; here every error term 
 \leanok
 \uses{thm:sg-tal:vstat-5-105-sharp,thm:sg-tal:vstat-pstar-sharp,thm:sg-tal:vstat-rs-theorem,lem:sg-tal:vstat-pressure-endpoints}
 \talsource{Exercise~5.5.9; Theorem~5.5.8, (5.104)}
-There are a universal $c_0\ge4$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every measurable solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$,
+There are a universal $c_0\ge4$ and, for every symmetric \texttt{PairPotentialTwo} $u$ with bound $D\ge1$, a constant $K\ge0$ such that for all $N$ and $M$, with $\alpha=M/(N+1)$ and $c_0\alpha D\le1$, and every solution $(q,r,\gamma)$ of (5.46), (5.81), (5.82) at $\alpha$,
 \[
  \bigl|p_{N,M}-\mathrm{RS}(\alpha)\bigr|\le\frac K{N+1}.
 \]
@@ -3722,7 +3739,7 @@ The mean value step of the proof of Theorem~\ref{thm:sg-tal:vstat-rs-theorem} ho
 \end{proof}
 
 \begin{remark}[Exercise 5.5.9: what is proved and what remains]\label{rem:sg-tal:vstat-exercise-559}
-\emph{Book:} Exercise~5.5.9 (line 13109) asks to improve (5.104) to $K/N$ and warns that this ``requires very significant work''. \emph{Proved:} all of it. Theorem~\ref{thm:sg-tal:vstat-rs-sharp} proves (5.104) at rate $K/N$ from two sharpened inputs. First, (5.100) and (5.91) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}): the book's proof of (5.100) compares the new interaction with $\gamma_{\alpha,q}$ and bounds a first absolute moment by the square root of (5.98); comparing with the exact mean field $g_M$ instead makes the first-order term vanish exactly, and $g_M$ is $O(1/N)$-close to $\gamma_{\alpha,q}$ by a contraction argument. Second, (5.105) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-5-105-sharp}): by symmetry between constraints (Lemma~\ref{lem:sg-tal:vstat-interp-constraint-symmetry}) the triple sum $T$ reduces to one triple of distinct constraints, the interpolating system is the extended cavity system at the end of the spin smart path (Lemma~\ref{lem:sg-tal:vstat-interp-extended-endpoint}), and (5.77) there (Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel}) with $f=\varepsilon_1\varepsilon_2(R_{1,2}-q)$ has error $L\alpha^2D\,\nu_s(f^2)+(K/\sqrt N)\nu_s(f^2)^{1/2}$, which is $K/N$ because $\nu_s(f^2)=\nu_s((R_{1,2}-q)^2)\le K/N$ by (5.83). The book's own proof bounds $|T-r|\le4$ and so keeps only $\nu_s((R_{1,2}-q)^2)^{1/2}\le K/\sqrt N$. \emph{Hypotheses:} exactly those of Theorem~5.5.8 (symmetric $u$ with two bounded derivatives in the sense of \texttt{PairPotentialTwo}, $D\ge1$, $c_0\alpha D\le1$, a solution of (5.46), (5.81), (5.82)); $c_0$ is universal and $K$ depends only on $u$, as in the book. In detail: (i) the solution $(q,r,\gamma)$ is a universally quantified hypothesis, so its existence is not assumed (it is proved in Theorem~\ref{thm:sg-tal:vstat-rs-existence}, as in the book's Theorem~5.5.4); $\gamma$ must be measurable, an implicit hypothesis since the book's $\gamma$ is a bounded continuous function (Remark~\ref{rem:sg-tal:vstat-comparison-558}); $r\ge0$ and $q\in[0,1]$ are derived from (5.81)--(5.82), not assumed. (ii) Theorem~\ref{thm:sg-tal:vstat-pstar-sharp} needs less than Theorem~5.5.8: $u$ bounded, jointly measurable, symmetric and continuous in its second argument (all consequences of (5.2) and (5.4)), $4e^4\alpha D\le1$ and any real $q$; the book's $D\ge1$ enters only in (5.91), to get $M\le2(N+1)$ steps in the telescoping. (iii) In Theorem~\ref{thm:sg-tal:vstat-5-105-sharp} the bounded quantity is $\nu_s((R_{1,2}-q)(T-r))$ for $s\in[0,1]$; by the derivative formula (\texttt{hasDerivAt\_interpPressure}, on $0<s<1$) it is $-2$ times the left side of the printed (5.105), and the two-replica product carries $k_3$ as corrected in Remark~\ref{rem:sg-tal:vstat-comparison-interp-derivative}. (iv) The interpolating form of (5.77) used here is not printed in the book; its differences are in Remark~\ref{rem:sg-tal:vstat-interp-triple-kernel}. The case $M\le2$, where (5.77) is not available, is handled directly. \emph{Kept:} the $K/\sqrt N$ Theorem~\ref{thm:sg-tal:vstat-rs-theorem} formalizes the book's own, shorter proof; Theorem~\ref{thm:sg-tal:vstat-rs-sharp} implies it, since $1/(N+1)\le1/\sqrt{N+1}$, but it is kept as the formalization of the printed argument. A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_9\_note.md}.
+\emph{Book:} Exercise~5.5.9 (line 13109) asks to improve (5.104) to $K/N$ and warns that this ``requires very significant work''. \emph{Proved:} all of it. Theorem~\ref{thm:sg-tal:vstat-rs-sharp} proves (5.104) at rate $K/N$ from two sharpened inputs. First, (5.100) and (5.91) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-pstar-sharp}): the book's proof of (5.100) compares the new interaction with $\gamma_{\alpha,q}$ and bounds a first absolute moment by the square root of (5.98); comparing with the exact mean field $g_M$ instead makes the first-order term vanish exactly, and $g_M$ is $O(1/N)$-close to $\gamma_{\alpha,q}$ by a contraction argument. Second, (5.105) at rate $K/N$ (Theorem~\ref{thm:sg-tal:vstat-5-105-sharp}): by symmetry between constraints (Lemma~\ref{lem:sg-tal:vstat-interp-constraint-symmetry}) the triple sum $T$ reduces to one triple of distinct constraints, the interpolating system is the extended cavity system at the end of the spin smart path (Lemma~\ref{lem:sg-tal:vstat-interp-extended-endpoint}), and (5.77) there (Theorem~\ref{thm:sg-tal:vstat-interp-triple-kernel}) with $f=\varepsilon_1\varepsilon_2(R_{1,2}-q)$ has error $L\alpha^2D\,\nu_s(f^2)+(K/\sqrt N)\nu_s(f^2)^{1/2}$, which is $K/N$ because $\nu_s(f^2)=\nu_s((R_{1,2}-q)^2)\le K/N$ by (5.83). The book's own proof bounds $|T-r|\le4$ and so keeps only $\nu_s((R_{1,2}-q)^2)^{1/2}\le K/\sqrt N$. \emph{Hypotheses:} exactly those of Theorem~5.5.8 (symmetric $u$ with two bounded derivatives in the sense of \texttt{PairPotentialTwo}, $D\ge1$, $c_0\alpha D\le1$, a solution of (5.46), (5.81), (5.82)); $c_0$ is universal and $K$ depends only on $u$, as in the book. In detail: (i) the solution $(q,r,\gamma)$ is a universally quantified hypothesis, so its existence is not assumed (it is proved in Theorem~\ref{thm:sg-tal:vstat-rs-existence}, as in the book's Theorem~5.5.4); $r\ge0$ and $q\in[0,1]$ are derived from (5.81)--(5.82), not assumed. (ii) Theorem~\ref{thm:sg-tal:vstat-pstar-sharp} needs less than Theorem~5.5.8: $u$ bounded, jointly measurable, symmetric and continuous in its second argument (all consequences of (5.2) and (5.4)), $4e^4\alpha D\le1$ and any real $q$; the book's $D\ge1$ enters only in (5.91), to get $M\le2(N+1)$ steps in the telescoping. (iii) In Theorem~\ref{thm:sg-tal:vstat-5-105-sharp} the bounded quantity is $\nu_s((R_{1,2}-q)(T-r))$ for $s\in[0,1]$; by the derivative formula (\texttt{hasDerivAt\_interpPressure}, on $0<s<1$) it is $-2$ times the left side of the printed (5.105), and the two-replica product carries $k_3$ as corrected in Remark~\ref{rem:sg-tal:vstat-comparison-interp-derivative}. (iv) The interpolating form of (5.77) used here is not printed in the book; its differences are in Remark~\ref{rem:sg-tal:vstat-interp-triple-kernel}. The case $M\le2$, where (5.77) is not available, is handled directly. \emph{Kept:} the $K/\sqrt N$ Theorem~\ref{thm:sg-tal:vstat-rs-theorem} formalizes the book's own, shorter proof; Theorem~\ref{thm:sg-tal:vstat-rs-sharp} implies it, since $1/(N+1)\le1/\sqrt{N+1}$, but it is kept as the formalization of the printed argument. A paper proof is in \texttt{docs/SpinGlasses\_Talagrand\_VStatistics\_Exercise\_5\_5\_9\_note.md}.
 \end{remark}
 
 \section{Errata and differences from the book: Chapter 5}\label{sec:sg-tal:vstat-errata}

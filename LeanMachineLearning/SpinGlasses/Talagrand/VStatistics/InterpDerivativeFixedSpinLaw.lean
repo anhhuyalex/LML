@@ -426,7 +426,7 @@ theorem exists_abs_interpZAverage_le :
       1 ≤ D → ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {s t q φ : ℝ},
       s ∈ Set.Icc (0 : ℝ) 1 → Real.cos φ = Real.sqrt s → Real.sin φ = Real.sqrt (1 - s) →
       (v : ℝ) = s * r → t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
-      Measurable γ → (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
+       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       |r - α * rStar[q, γ]| ≤ ρ' → ∀ f : (Fin 2 → PerceptronSpin N) → ℝ,
       |∫ z : Fin M → ℝ, (1 / ((N : ℝ) + 1) * ∑ k : Fin M, ∫ ω, replicaPairAverage
@@ -468,7 +468,7 @@ theorem exists_abs_interpZAverage_le :
   obtain ⟨Kc, hKc, Hn⟩ := H hu hsymm
   refine ⟨Kc, hKc, ?_⟩
   intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α r ρ' hα hρ' hc hD1 ρ _ _ s t q φ hs hcφ hsφ hv ht hq
-    γ hγm hγ hr f
+    γ hγ hr f
   have hP := hu.toPairPotential
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
   have hPerm : ∀ π : Equiv.Perm (Fin M),
@@ -500,7 +500,7 @@ theorem exists_abs_interpZAverage_le :
             gaussianReal 0 1) v).prod (Measure.pi fun _ : Fin M => gaussianReal 0 1)] :=
     ⟨fun _ _ => _, fun _ _ => rfl⟩
   exact abs_interpDerivative_le_of_pairTerms hP hs hcφ hsφ t q r v hv hPerm h01 h02 h12 f T₁ T₂
-    hT₁ hT₂ (fun i j hij => Hn hJ hK h01 h02 h12 v hα hρ' hc hD1 hs.2 hcφ hsφ ht hq hγm hγ hr f
+    hT₁ hT₂ (fun i j hij => Hn hJ hK h01 h02 h12 v hα hρ' hc hD1 hs.2 hcφ hsφ ht hq hγ hr f
       T₁ T₂ hT₁ hT₂ i j hij)
 
 end SpinGlasses

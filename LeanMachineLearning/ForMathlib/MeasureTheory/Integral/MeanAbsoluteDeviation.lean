@@ -49,4 +49,22 @@ theorem two_mul_norm_setIntegral_le {α E : Type*} {mα : MeasurableSpace α} {�
   nth_rewrite 2 [h1]
   exact add_le_add (norm_integral_le_integral_norm _) (norm_integral_le_integral_norm _)
 
+/-- **The mean absolute deviation on a product space** is at most the sum of the means of the
+deviations in each of the two variables, for the other variable fixed. -/
+theorem integral_abs_sub_integral_prod_le_add {S Ω : Type*} [MeasurableSpace S] [MeasurableSpace Ω]
+    {μ : Measure S} {ν : Measure Ω} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {f : S × Ω → ℝ} (hf : Integrable f (μ.prod ν)) :
+    ∫ x, |f x - ∫ y, f y ∂(μ.prod ν)| ∂(μ.prod ν) ≤
+      ∫ s, ∫ ω, |f (s, ω) - ∫ ω', f (s, ω') ∂ν| ∂ν ∂μ +
+        ∫ ω, ∫ s, |f (s, ω) - ∫ s', f (s', ω) ∂μ| ∂μ ∂ν := by
+  refine (integral_norm_sub_integral_prod_le hf _).trans (add_le_add le_rfl ?_)
+  have h1 : Integrable (fun x : S × Ω => f x - ∫ s', f (s', x.2) ∂μ) (μ.prod ν) :=
+    hf.sub (hf.integral_prod_right.comp_snd μ)
+  rw [← integral_integral_swap (f := fun s ω => |f (s, ω) - ∫ s', f (s', ω) ∂μ|) h1.abs]
+  refine integral_mono_ae (hf.integral_prod_left.sub (integrable_const _)).abs
+    h1.abs.integral_prod_left ?_
+  filter_upwards [hf.prod_right_ae] with s hs
+  rw [integral_prod_symm f hf, ← integral_sub hs hf.integral_prod_right]
+  exact abs_integral_le_integral_abs
+
 end MeasureTheory

@@ -56,13 +56,6 @@ theorem LipschitzWith.logMeanExp_comp_add_mul_gaussianReal {U : ℝ → ℝ} {K 
     (fun _ x => hU.integrable_comp_add_mul_gaussianReal x δ)
     fun x => hU.integrable_exp_mul_gaussianReal t x δ
 
-/-- A differentiable function with `|U'| ≤ D` has the Lipschitz constant `D`. -/
-theorem Differentiable.lipschitzWith_of_abs_deriv_le {U : ℝ → ℝ} (hU : Differentiable ℝ U) {D : ℝ}
-    (hD : ∀ x, |deriv U x| ≤ D) : LipschitzWith D.toNNReal U :=
-  .of_dist_le_mul fun x y => by
-    rw [Real.coe_toNNReal D ((abs_nonneg _).trans (hD 0))]
-    exact abs_sub_le_mul_abs_sub_of_abs_deriv_le hU hD x y
-
 namespace ProbabilityTheory
 
 /-- The sum of two independent centered Gaussian variables with the standard deviations `a` and `b`

@@ -1,0 +1,255 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldOverlapPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+
+/-!
+# The variational formula of the Ising perceptron over monotone paths
+
+The variational value of the Ising perceptron is defined as an infimum over step paths `q` of
+`α V(q) + S(q)`, and the entropy `S` is a supremum over step paths `h`. The paper takes the infimum
+over all nondecreasing functions `q : (0, 1) → [0, 1]`. This file defines the field functional `ℓ`
+for bounded monotone paths and proves that both optimizations have the same value over monotone
+paths as over step paths.
+
+## Main declarations
+
+* `SpinGlasses.monotoneFieldFunctional`: the field functional at a monotone path.
+* `SpinGlasses.monotoneFieldFunctional_eq_monotonePathRecursion`: it is a value of the recursion.
+* `SpinGlasses.abs_monotoneFieldFunctional_sub_le`, `SpinGlasses.monotoneFieldFunctional_concave`:
+  it is Lipschitz in `L¹` and concave.
+* `SpinGlasses.isingEntropy_eq_iSup_isMonotonePath`: the entropy as a supremum over monotone paths.
+* `SpinGlasses.iInf_isMonotonePath_eq`, `SpinGlasses.perceptronParisiValue_eq_iInf_isMonotonePath`:
+  the variational value as an infimum over monotone paths.
+
+## References
+
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Definition 2.2, Theorem 2.3,
+  Proposition 3.2 and Theorem 3.5.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
+
+namespace SpinGlasses
+
+/-- **The field functional at a monotone path** `h`: the infimum of `ℓ` over the step paths that lie
+below `h` on `(0, 1)`. -/
+noncomputable def monotoneFieldFunctional (h : ℝ → ℝ) : ℝ :=
+  ⨅ p : {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧
+    ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ h u},
+      isingFieldFunctional p.1.1 p.1.2.1 p.1.2.2
+
+variable {f : ℝ → ℝ} {T : ℝ} {k : ℕ} {ζ p : ℕ → ℝ} {q h h' : ℝ → ℝ}
+
+theorem monotoneFieldFunctional_def (h : ℝ → ℝ) : monotoneFieldFunctional h =
+    ⨅ p : {p : ℕ × (ℕ → ℝ) × (ℕ → ℝ) // IsStepPath p.1 p.2.1 p.2.2 ∧
+      ∀ u ∈ Ioo (0 : ℝ) 1, stepPath p.1 p.2.1 p.2.2 u ≤ h u},
+        isingFieldFunctional p.1.1 p.1.2.1 p.1.2.2 := rfl
+
+/-! ### The field functional -/
+
+/-- **The field functional at a monotone path is a value of the recursion,** with the function
+`log cosh x - T / 2` and any total variance `T` that is a bound of the path. -/
+theorem monotoneFieldFunctional_eq_monotonePathRecursion (hT : ∀ u ∈ Ioo (0 : ℝ) 1, h u ≤ T) :
+    monotoneFieldFunctional h =
+      monotonePathRecursion (fun x => Real.log (Real.cosh x) - T / 2) T h :=
+  iInf_congr fun r => isingFieldFunctional_eq_stepPathRecursion r.2.1
+    (r.2.1.value_le_of_forall_stepPath_le fun u hu => (r.2.2 u hu).trans (hT u hu))
+
+/-- **Agreement:** at a step path the field functional has the value of the recursion. -/
+theorem monotoneFieldFunctional_stepPath (hp : IsStepPath k ζ p) :
+    monotoneFieldFunctional (stepPath k ζ p) = isingFieldFunctional k ζ p := by
+  have hL := lipschitzWith_log_cosh_sub_const (p k / 2)
+  rw [monotoneFieldFunctional_eq_monotonePathRecursion fun u _ => hp.stepPath_le u,
+    monotonePathRecursion_stepPath hL.continuous.measurable hL.isBigO_one_add_abs hp le_rfl,
+    isingFieldFunctional_def]
+
+/-- **The field functional at a monotone path is the continuous extension** of the values at step
+paths. -/
+theorem tendsto_isingFieldFunctional_monotoneFieldFunctional (hh : IsMonotonePath T h) {ι : Type*}
+    {l : Filter ι} {k : ι → ℕ} {ζ p : ι → ℕ → ℝ} (hp : ∀ i, IsStepPath (k i) (ζ i) (p i))
+    (hT : ∀ i, p i (k i) ≤ T)
+    (hlim : Tendsto (fun i => ∫ u in (0 : ℝ)..1, |stepPath (k i) (ζ i) (p i) u - h u|) l (𝓝 0)) :
+    Tendsto (fun i => isingFieldFunctional (k i) (ζ i) (p i)) l
+      (𝓝 (monotoneFieldFunctional h)) := by
+  have hL := lipschitzWith_log_cosh_sub_const (T / 2)
+  rw [monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => (hh.mem_Icc u hu).2]
+  simp only [fun i => isingFieldFunctional_eq_stepPathRecursion (hp i) (hT i)]
+  exact tendsto_stepPathRecursion_monotonePathRecursion hL.continuous.measurable
+    hL.isBigO_one_add_abs hh hp hT hlim
+
+/-- **The field functional is Lipschitz in `L¹`** with the constant `1 / 2` (Eq. (3.8)), on bounded
+monotone paths. -/
+theorem abs_monotoneFieldFunctional_sub_le (hh : IsMonotonePath T h) (hh' : IsMonotonePath T h') :
+    |monotoneFieldFunctional h' - monotoneFieldFunctional h| ≤
+      (∫ u in (0 : ℝ)..1, |h' u - h u|) / 2 := by
+  rw [monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => (hh.mem_Icc u hu).2,
+    monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => (hh'.mem_Icc u hu).2]
+  refine (abs_monotonePathRecursion_sub_le (lipschitzWith_log_cosh_sub_const (T / 2)) hh
+    hh').trans_eq ?_
+  rw [NNReal.coe_one]
+  ring
+
+/-- **The field functional decreases in the order of the tail integrals,** as in Eq. (3.9). -/
+theorem monotoneFieldFunctional_le_of_forall_integral_le (hh : IsMonotonePath T h)
+    (hh' : IsMonotonePath T h')
+    (hle : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, h u ≤ ∫ u in s..1, h' u) :
+    monotoneFieldFunctional h' ≤ monotoneFieldFunctional h := by
+  have hL := lipschitzWith_log_cosh_sub_const (T / 2)
+  rw [monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => (hh.mem_Icc u hu).2,
+    monotoneFieldFunctional_eq_monotonePathRecursion fun u hu => (hh'.mem_Icc u hu).2]
+  exact monotonePathRecursion_le_of_forall_integral_le hL.continuous.measurable
+    hL.isBigO_one_add_abs hh hh' hle
+
+/-- **The field functional is nonpositive.** -/
+theorem monotoneFieldFunctional_nonpos (hh : IsMonotonePath T h) :
+    monotoneFieldFunctional h ≤ 0 := by
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hh.exists_seq_isStepPath
+  exact le_of_tendsto' (tendsto_isingFieldFunctional_monotoneFieldFunctional hh
+    (fun n => (hr n).1) (fun n => (hr n).2.1) hlr) fun n => isingFieldFunctional_nonpos (hr n).1
+
+/-- A convex combination of two monotone paths is a monotone path. -/
+theorem IsMonotonePath.convexCombination (hh : IsMonotonePath T h) (hh' : IsMonotonePath T h')
+    {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) : IsMonotonePath T fun u => (1 - a) * h u + a * h' u where
+  monotoneOn := fun u hu v hv huv => add_le_add
+    (mul_le_mul_of_nonneg_left (hh.monotoneOn hu hv huv) (sub_nonneg.2 ha.2))
+    (mul_le_mul_of_nonneg_left (hh'.monotoneOn hu hv huv) ha.1)
+  mem_Icc := fun u hu => by
+    simpa only [smul_eq_mul] using convex_Icc 0 T (hh.mem_Icc u hu) (hh'.mem_Icc u hu)
+      (sub_nonneg.2 ha.2) ha.1 (by ring)
+
+/-- A convex combination of two step paths is a step path as a function on `[0, 1)`. -/
+theorem exists_isStepPath_convexCombination {k' : ℕ} {ζ' p' : ℕ → ℝ} (hp : IsStepPath k ζ p)
+    (hp' : IsStepPath k' ζ' p') {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
+    ∃ K ξ r, IsStepPath K ξ r ∧ ∀ u ∈ Ico (0 : ℝ) 1,
+      stepPath K ξ r u = (1 - a) * stepPath k ζ p u + a * stepPath k' ζ' p' u := by
+  obtain ⟨K, ξ, r, r', hr, hr', -, -, he, he'⟩ := exists_common_refinement hp hp'
+  refine ⟨K, ξ, _, hr.segment hr' ha, fun u hu => ?_⟩
+  rw [← he u hu, ← he' u hu, stepPath_def, stepPath_def, stepPath_def, Finset.mul_sum,
+    Finset.mul_sum, ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  split_ifs <;> ring
+
+/-- **The field functional is concave** (Theorem 3.5) on bounded monotone paths. -/
+theorem monotoneFieldFunctional_concave (hh : IsMonotonePath T h) (hh' : IsMonotonePath T h')
+    {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
+    (1 - a) * monotoneFieldFunctional h + a * monotoneFieldFunctional h' ≤
+      monotoneFieldFunctional fun u => (1 - a) * h u + a * h' u := by
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hh.exists_seq_isStepPath
+  obtain ⟨ξ', r', -, hr', -, hlr', -⟩ := hh'.exists_seq_isStepPath
+  choose K η g hg hgr using fun n =>
+    exists_isStepPath_convexCombination (hr n).1 (hr' n).1 ha
+  have ha' := sub_nonneg.2 ha.2
+  have hgT : ∀ n, g n (K n) ≤ T := fun n => (hg n).value_le_of_forall_stepPath_le fun u hu => by
+    rw [hgr n u ⟨hu.1.le, hu.2⟩]
+    have h1 := mul_le_mul_of_nonneg_left (((hr n).1.stepPath_le u).trans (hr n).2.1) ha'
+    have h2 := mul_le_mul_of_nonneg_left (((hr' n).1.stepPath_le u).trans (hr' n).2.1) ha.1
+    linarith
+  have hi := fun {k ζ p} (h : IsStepPath k ζ p) =>
+    h.monotone_stepPath.intervalIntegrable (μ := volume) (a := 0) (b := 1)
+  have hlim : Tendsto (fun n => ∫ u in (0 : ℝ)..1,
+      |stepPath (K n) (η n) (g n) u - ((1 - a) * h u + a * h' u)|) atTop (𝓝 0) := by
+    have hb := (hlr.const_mul (1 - a)).add (hlr'.const_mul a)
+    rw [mul_zero, mul_zero, add_zero] at hb
+    refine squeeze_zero (fun n => intervalIntegral.integral_nonneg zero_le_one fun _ _ =>
+      abs_nonneg _) (fun n => ?_) hb
+    have h1 := ((hi (hr n).1).sub hh.intervalIntegrable).abs
+    have h2 := ((hi (hr' n).1).sub hh'.intervalIntegrable).abs
+    rw [← intervalIntegral.integral_const_mul, ← intervalIntegral.integral_const_mul,
+      ← intervalIntegral.integral_add (h1.const_mul _) (h2.const_mul _)]
+    refine intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one
+      ((hi (hg n)).sub (hh.convexCombination hh' ha).intervalIntegrable).abs
+      ((h1.const_mul _).add (h2.const_mul _)) fun u hu => ?_
+    calc _ = |(1 - a) * (stepPath (n + 1) (ξ n) (r n) u - h u) +
+          a * (stepPath (n + 1) (ξ' n) (r' n) u - h' u)| := by
+          rw [hgr n u ⟨hu.1.le, hu.2⟩]; exact congrArg _ (by ring)
+      _ ≤ _ := (abs_add_le _ _).trans_eq (by
+          rw [abs_mul, abs_mul, abs_of_nonneg ha', abs_of_nonneg ha.1])
+  exact le_of_tendsto_of_tendsto'
+    (((tendsto_isingFieldFunctional_monotoneFieldFunctional hh (fun n => (hr n).1)
+      (fun n => (hr n).2.1) hlr).const_mul (1 - a)).add
+      ((tendsto_isingFieldFunctional_monotoneFieldFunctional hh' (fun n => (hr' n).1)
+        (fun n => (hr' n).2.1) hlr').const_mul a))
+    (tendsto_isingFieldFunctional_monotoneFieldFunctional (hh.convexCombination hh' ha) hg hgT hlim)
+    fun n => isingFieldFunctional_concave (hr n).1 (hr' n).1 (hg n) ha (hgr n)
+
+/-! ### The entropy -/
+
+/-- **The entropy is the supremum over all bounded monotone paths** `h`, for every function `q` that
+is integrable and bounded on `(0, 1)`. -/
+theorem isingEntropy_eq_iSup_isMonotonePath (hq : IntervalIntegrable q volume 0 1) {C : ℝ}
+    (hC : ∀ u ∈ Ioo (0 : ℝ) 1, |q u| ≤ C) : isingEntropy q =
+      ⨆ (T : ℝ) (h : ℝ → ℝ) (_ : IsMonotonePath T h),
+        ((monotoneFieldFunctional h + (∫ u in (0 : ℝ)..1, h u * q u) / 2 : ℝ) : EReal) := by
+  refine le_antisymm (iSup₂_le fun k ζ => iSup₂_le fun p hp => ?_)
+    (iSup₂_le fun T h => iSup_le fun hh => ?_)
+  · refine le_iSup₂_of_le (p k) (stepPath k ζ p) (le_iSup_of_le (hp.isMonotonePath le_rfl) ?_)
+    rw [monotoneFieldFunctional_stepPath hp]
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hh.exists_seq_isStepPath
+  have hhq : IntervalIntegrable (fun u => h u * q u) volume 0 1 := by
+    rw [intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one] at hq ⊢
+    refine hq.bdd_mul (c := T) ((intervalIntegrable_iff_integrableOn_Ioo_of_le zero_le_one).1
+      hh.intervalIntegrable).aestronglyMeasurable
+      ((ae_restrict_mem measurableSet_Ioo).mono fun u hu => ?_)
+    rw [Real.norm_of_nonneg (hh.mem_Icc u hu).1]
+    exact (hh.mem_Icc u hu).2
+  have hlim : Tendsto (fun n => ∫ u in (0 : ℝ)..1, stepPath (n + 1) (ξ n) (r n) u * q u) atTop
+      (𝓝 (∫ u in (0 : ℝ)..1, h u * q u)) := by
+    refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun n => ?_)
+      (by simpa using hlr.const_mul C))
+    have hi := (hr n).1.intervalIntegrable_mul hq
+    rw [← intervalIntegral.integral_sub hi hhq, ← intervalIntegral.integral_const_mul]
+    refine (intervalIntegral.norm_integral_le_integral_norm zero_le_one).trans
+      (intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (hi.sub hhq).norm
+        (((hr n).1.monotone_stepPath.intervalIntegrable.sub hh.intervalIntegrable).abs.const_mul C)
+        fun u hu => ?_)
+    rw [← sub_mul, Real.norm_eq_abs, abs_mul, mul_comm]
+    exact mul_le_mul_of_nonneg_right (hC u hu) (abs_nonneg _)
+  exact le_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp
+    ((tendsto_isingFieldFunctional_monotoneFieldFunctional hh (fun n => (hr n).1)
+      (fun n => (hr n).2.1) hlr).add (hlim.div_const 2))) fun n => le_isingEntropy q (hr n).1
+
+/-! ### The variational value -/
+
+/-- **The infimum over monotone paths is the infimum over step paths** (Theorem 2.3, the right side
+of Eq. (2.9)), in `[-∞, ∞]`, for every measurable function of linear growth and every `α`. -/
+theorem iInf_isMonotonePath_eq (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|) (α : ℝ) :
+    (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+      ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q) =
+    ⨅ (k : ℕ) (ζ : ℕ → ℝ) (p : ℕ → ℝ) (_ : IsStepPath k ζ p) (_ : p k ≤ 1),
+      ((α * stepPathRecursion f 1 k ζ p : ℝ) : EReal) + isingEntropy (stepPath k ζ p) := by
+  refine le_antisymm (le_iInf₂ fun k ζ => le_iInf₂ fun p hp => le_iInf fun hp1 => ?_)
+    (le_iInf₂ fun q hq => ?_)
+  · refine iInf₂_le_of_le (stepPath k ζ p) (hp.isMonotonePath hp1) ?_
+    rw [monotonePathRecursion_stepPath hf hO hp hp1]
+  rcases eq_top_or_lt_top (isingEntropy q) with ht | ht
+  · rw [ht, EReal.coe_add_top]
+    exact le_top
+  lift isingEntropy q to ℝ using
+    ⟨ht.ne, (EReal.bot_lt_zero.trans_le (isingEntropy_nonneg _)).ne'⟩ with s hs
+  obtain ⟨ξ, r, -, hr, -, hlr, -⟩ := hq.exists_seq_isStepPath
+  rw [← EReal.coe_add]
+  refine ge_of_tendsto' ((continuous_coe_real_ereal.tendsto _).comp
+    (((tendsto_stepPathRecursion_monotonePathRecursion hf hO hq (fun n => (hr n).1)
+      (fun n => (hr n).2.1) hlr).const_mul α).add_const s)) fun n => ?_
+  refine (iInf₂_le_of_le _ _ (iInf₂_le_of_le _ (hr n).1 (iInf_le_of_le (hr n).2.1 le_rfl))).trans ?_
+  rw [Function.comp_apply, EReal.coe_add, hs]
+  exact add_le_add_right (isingEntropy_mono (hr n).1.monotone_stepPath.intervalIntegrable
+    hq.intervalIntegrable (hr n).2.2) _
+
+/-- **The variational value is the infimum over monotone paths** `q : (0, 1) → [0, 1]`, as in
+Theorem 2.3, Eq. (2.9). -/
+theorem perceptronParisiValue_eq_iInf_isMonotonePath (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (α : ℝ) : perceptronParisiValue f α =
+      (⨅ (q : ℝ → ℝ) (_ : IsMonotonePath 1 q),
+        ((α * monotonePathRecursion f 1 q : ℝ) : EReal) + isingEntropy q).toReal :=
+  congrArg EReal.toReal (iInf_isMonotonePath_eq hf hO α).symm
+
+end SpinGlasses

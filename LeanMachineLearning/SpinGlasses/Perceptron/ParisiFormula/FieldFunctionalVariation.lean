@@ -124,11 +124,11 @@ paths with any partitions. -/
 theorem abs_isingFieldFunctional_sub_le (hh : IsStepPath k ζ h) (hh' : IsStepPath k' ζ' h') :
     |isingFieldFunctional k' ζ' h' - isingFieldFunctional k ζ h| ≤
       (∫ u in (0 : ℝ)..1, |stepPath k' ζ' h' u - stepPath k ζ h u|) / 2 := by
-  obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k') / 2)
+  have hL := lipschitzWith_log_cosh_sub_const (max (h k) (h' k') / 2)
   rw [isingFieldFunctional_eq_stepPathRecursion hh (le_max_left _ (h' k')),
     isingFieldFunctional_eq_stepPathRecursion hh' (le_max_right (h k) _)]
-  refine (abs_stepPathRecursion_sub_le h1 h2 h3 h4 hh hh' (le_max_left _ _)
-    (le_max_right _ _)).trans_eq ?_
+  refine (abs_stepPathRecursion_sub_le hL hh hh' (le_max_left _ _) (le_max_right _ _)).trans_eq ?_
+  rw [NNReal.coe_one]
   ring
 
 /-- **The field functional decreases in the order of the tail integrals,** as in Eq. (3.9). -/
@@ -136,10 +136,10 @@ theorem isingFieldFunctional_le_of_forall_integral_le (hh : IsStepPath k ζ h)
     (hh' : IsStepPath k' ζ' h')
     (hle : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, stepPath k ζ h u ≤ ∫ u in s..1, stepPath k' ζ' h' u) :
     isingFieldFunctional k' ζ' h' ≤ isingFieldFunctional k ζ h := by
-  obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k') / 2)
+  have hL := lipschitzWith_log_cosh_sub_const (max (h k) (h' k') / 2)
   rw [isingFieldFunctional_eq_stepPathRecursion hh (le_max_left _ (h' k')),
     isingFieldFunctional_eq_stepPathRecursion hh' (le_max_right (h k) _)]
-  exact stepPathRecursion_le_of_forall_integral_le h1 h2 h3 h4 hh hh' (le_max_left _ _)
-    (le_max_right _ _) hle
+  exact stepPathRecursion_le_of_forall_integral_le hL.continuous.measurable hL.isBigO_one_add_abs hh
+    hh' (le_max_left _ _) (le_max_right _ _) hle
 
 end SpinGlasses

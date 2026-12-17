@@ -216,7 +216,7 @@ theorem abs_integral_decoupledPairProduct_sub_le {u w w₁ : ℝ → ℝ → ℝ
     have : 0 ≤ c * ((m + 3 : ℕ) : ℝ) * D := by positivity
     nlinarith
   have hr0 := rStar_nonneg q (fieldFixedPoint u (c * ((m + 3 : ℕ) : ℝ)) q)
-  have hr1 := rStar_le hu hα.le hψm hψfix
+  have hr1 := rStar_le hu hα.le hψfix
   have hr2 : rStar[q, fieldFixedPoint u (c * ((m + 3 : ℕ) : ℝ)) q] ≤ 1 :=
     hr1.trans (pow_le_one₀ (by positivity) hαD)
   rw [integral_integral_decoupledPairProduct_eq_sum hu, ← hc]
@@ -251,7 +251,7 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
   have hM0 : (0 : ℝ) ≤ M := Nat.cast_nonneg M
   have hM2 : (M : ℝ) ≤ 2 := by exact_mod_cast Nat.lt_succ_iff.1 hM
   have hα : 0 ≤ c * (M : ℝ) := by positivity
-  obtain ⟨hψm, -, hψfix⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc hα hsmall q
+  obtain ⟨-, -, hψfix⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst huc hα hsmall q
   have hαD : c * (M : ℝ) * D ≤ 1 := by
     have h1 : (1 : ℝ) ≤ 4 * Real.exp 4 := by
       have := Real.add_one_le_exp 4
@@ -260,7 +260,7 @@ theorem abs_integral_decoupledPairProduct_sub_le_of_lt_three {u w w₁ : ℝ →
     nlinarith
   have hr0 := rStar_nonneg q (fieldFixedPoint u (c * (M : ℝ)) q)
   have hr2 : rStar[q, fieldFixedPoint u (c * (M : ℝ)) q] ≤ 1 :=
-    (rStar_le hu hα hψm hψfix).trans (pow_le_one₀ (by positivity) hαD)
+    (rStar_le hu hα hψfix).trans (pow_le_one₀ (by positivity) hαD)
   have hrA : |c * (M : ℝ) * rStar[q, fieldFixedPoint u (c * (M : ℝ)) q]| ≤ 2 * c := by
     rw [abs_of_nonneg (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_left hr2 hα]

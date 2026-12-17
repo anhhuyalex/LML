@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Group.EvenFunction
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -73,7 +74,7 @@ theorem integral_pos_of_odd {ν : Measure ℝ} [IsFiniteMeasure ν] {ψ : ℝ �
 the law with the density `p`, moved to the right, gives to every set on the positive side at least
 the mass of its mirror image. -/
 theorem Measure.neg_map_add_restrict_le_of_antitoneOn {p : ℝ → ℝ≥0∞} (hp : Measurable p)
-    (heven : ∀ x, p (-x) = p x) (hanti : AntitoneOn p (Ici 0)) {m : ℝ} (hm : 0 ≤ m) :
+    (heven : p.Even) (hanti : AntitoneOn p (Ici 0)) {m : ℝ} (hm : 0 ≤ m) :
     (((volume.withDensity p).map (· + m)).neg).restrict (Ioi 0) ≤
       ((volume.withDensity p).map (· + m)).restrict (Ioi 0) := by
   refine Measure.le_iff.2 fun A hA => ?_
@@ -94,14 +95,13 @@ theorem Measure.neg_map_add_restrict_le_of_antitoneOn {p : ℝ → ℝ≥0∞} (
       ← lintegral_add_right_eq_self
         (fun x => (A ∩ Ioi 0).indicator (fun x => p (x + m)) (-x)) m]
     refine lintegral_congr fun x => ?_
-    simp only [indicator, neg_add_rev, neg_add_cancel_comm, heven]
+    simp only [indicator, neg_add_rev, neg_add_cancel_comm, heven.eq]
     rfl
   rw [Measure.restrict_apply hA, Measure.restrict_apply hA, h1, h2]
   refine setLIntegral_mono (by fun_prop) fun x hx => ?_
   have hx0 : 0 < x := hx.2
   rw [← abs_eq_self.2 (by positivity : 0 ≤ x + m)]
-  have habs : ∀ y, p |y| = p y := fun y => by rcases abs_choice y with h | h <;> simp [h, heven]
-  rw [← habs (x - m)]
+  rw [← heven.apply_abs (x - m)]
   exact hanti (mem_Ici.2 (abs_nonneg _)) (mem_Ici.2 (abs_nonneg _))
     (abs_le_abs (by linarith) (by linarith))
 

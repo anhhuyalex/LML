@@ -309,7 +309,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D →
       ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ F : (ι → PerceptronSpin N) → ℝ,
@@ -360,8 +360,10 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
       (le_max_right _ _).trans (le_max_right _ _)⟩
   refine ⟨(10 * Km + 4 * Km * Real.exp (6 * n)), by positivity, ?_⟩
   intro ι _ hcard N M k₀ k₁ k₂ a b J K hJ hK h01 h02 h12 hab v α hα hc hD1 ρ _ _ t q φ ht hq
-    γ hγm hγ F
+    γ hγ F
   subst hK
+  have hγm : Measurable γ :=
+    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hP (by fun_prop) hγ
   have hD : 0 ≤ D := hP.D_nonneg
   have hn2 : 2 ≤ n := by
     rw [← hcard]
@@ -412,9 +414,9 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
     exact abs_tiltedFieldOperator_le hα0 hP.abs_le _ y
   -- the four brackets
   have h69 := H76n hcard rfl (by rw [hJcard]) hperm hcoordK hint v hα hc' (ρ := ρ) (φ := φ) ht hq
-    hγm hγ (Φ := fun σ _ => g σ) (f := g) (by fun_prop) (fun σ Y => le_rfl)
+    hγ (Φ := fun σ _ => g σ) (f := g) (by fun_prop) (fun σ Y => le_rfl)
   have h70 := H76n hcard rfl (by rw [hJcard]) hperm hcoordK hint v hα hc' (ρ := ρ) (φ := φ) ht hq
-    hγm hγ (Φ := fun σ Y => α ^ 2 * (w (Y a k₀) (Y a k₁) * w (Y b k₀) (Y b k₂)) * g σ) (f := g)
+    hγ (Φ := fun σ Y => α ^ 2 * (w (Y a k₀) (Y a k₁) * w (Y b k₀) (Y b k₂)) * g σ) (f := g)
     (by
       have hm := hP.measurable_partial
       have hY (r : ι) (k : Fin M) : Measurable fun p : (ι → PerceptronSpin N) ×
@@ -431,7 +433,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
     (c := 1 / ((N : ℝ) + 1)) hum hP.abs_le hγm hγb (ρ := ρ) J t q φ
     (P := smartPathDisorder Pold v) g
   have h3 := integral_integral_pi_tilted_interp_zero_pairTripleBg (c := 1 / ((N : ℝ) + 1))
-    hP hγm hγ (J := J) (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (by rw [hJ]; simp) (by rw [hJ]; simp)
+    hP hγ (J := J) (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (by rw [hJ]; simp) (by rw [hJ]; simp)
     (by rw [hJ]; simp) h01 h02 h12 hab t φ (ρ := ρ) (P := smartPathDisorder Pold v) g
   rw [h7] at h69
   rw [h3] at h70
@@ -471,7 +473,7 @@ theorem exists_abs_sub_pairTripleKernelBg_le :
   have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
   have hrs := integral_sq_integral_tilted_le (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)
     (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) (M := |α| * D) (g := deriv γ)
-    (fun x => abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hP hθ hγm hγ x) γ
+    (fun x => abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential hP hθ hγ x) γ
   rw [abs_of_nonneg hα0] at hrs
   have hexp : ∀ r : ℕ, r ≤ n → Real.exp (r * (|1 / ((N : ℝ) + 1)| *
       ((Finset.univ \ Jᶜ).card : ℝ) * M * D)) ≤ Real.exp (6 * n) := by
@@ -551,7 +553,7 @@ theorem exists_abs_sub_pairTripleKernel_le :
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → a ≠ b → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D → ∀ {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
-      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ F : (ι → PerceptronSpin N) → ℝ,
@@ -578,9 +580,9 @@ theorem exists_abs_sub_pairTripleKernel_le :
   refine ⟨c₀, L, hc₀, hL, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm n => ?_⟩
   obtain ⟨Kc, hKc, Hn⟩ := H hu hsymm n
   refine ⟨Kc, hKc, ?_⟩
-  intro ι _ hcard N M k₀ k₁ k₂ a b J K hJ hK h01 h02 h12 hab v α hα hc hD1 t q ht hq γ hγm hγ F
+  intro ι _ hcard N M k₀ k₁ k₂ a b J K hJ hK h01 h02 h12 hab v α hα hc hD1 t q ht hq γ hγ F
   have h := Hn hcard hJ hK h01 h02 h12 hab v hα hc hD1 (ρ := Measure.count) (t := t) (q := q)
-    (φ := 0) ht hq hγm hγ F
+    (φ := 0) ht hq hγ F
   obtain ⟨Pold, hPold⟩ : ∃ Pold : Measure (Fin M → Fin N → ℝ),
       Pold = Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1 := ⟨_, rfl⟩
   rw [← hPold] at h ⊢

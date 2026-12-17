@@ -68,29 +68,22 @@ theorem abs_Wfun_sub_Wfun_le (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measura
 
 /-- **`r(α, q) = α r*(q, γ_{α,q})` is `1`-Lipschitz in the density `α`**, uniformly in the
 overlap `q`, throughout the contraction range `4 e⁴ α D ≤ 1`.  By
-`exists_abs_sub_mul_integral_sq_le` there is a measurable fixed point `g` at `β` with
-`|α r*(γ_{α,q}) - β r*(g)| ≤ |α - β|`; it takes values in `[-1, 1]`, hence equals the unique
-fixed point `γ_{β,q}` (`eq_of_tiltedFieldOperator_fixedPoint`). -/
+`exists_abs_sub_mul_integral_sq_le` there is a fixed point `g` at `β` with
+`|α r*(γ_{α,q}) - β r*(g)| ≤ |α - β|`; it equals the unique fixed point `γ_{β,q}`
+(`existsUnique_tiltedFieldOperator_fixedPoint`). -/
 theorem PairPotential.abs_rAQ_sub_rAQ_le {w w₁ : ℝ → ℝ → ℝ} (hu : PairPotential u w w₁ D)
     {α β : ℝ} (hα : 0 ≤ α) (hβ : 0 ≤ β) (hαD : 4 * Real.exp 4 * α * D ≤ 1)
     (hβD : 4 * Real.exp 4 * β * D ≤ 1) (q : ℝ) :
     |rAQ[u, α, q] - rAQ[u, β, q]| ≤ |α - β| := by
   have hθ : Measurable (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) := by fun_prop
-  obtain ⟨hmα, -, hfα⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hα hαD
-    q
-  obtain ⟨hmβ, hbβ, hfβ⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hβ
-    hβD q
-  obtain ⟨g, hgm, hgfix, h⟩ := exists_abs_sub_mul_integral_sq_le (μ := γ) (ν := γ)
+  obtain ⟨-, -, hfα⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hα hαD q
+  obtain ⟨-, -, hfβ⟩ := fieldFixedPoint_spec hu.abs_le hu.measurable_fst hu.continuous_snd hβ hβD q
+  obtain ⟨g, hgfix, h⟩ := exists_abs_sub_mul_integral_sq_le (μ := γ) (ν := γ)
     (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu hθ hα hβ
-    (by rwa [mul_assoc] at hαD) (by rwa [mul_assoc] at hβD) hmα hfα
-  have hg1 : ∀ y, |g y| ≤ 1 := fun y => by
-    rw [hgfix y]
-    refine (abs_tiltedFieldOperator_le hβ hu.abs_le g y).trans ?_
-    have hD : 0 ≤ D := hu.D_nonneg
-    nlinarith [mul_nonneg hβ hD, Real.add_one_le_exp (4 : ℝ)]
+    (by rwa [mul_assoc] at hαD) (by rwa [mul_assoc] at hβD) hfα
   have heq : g = fieldFixedPoint u β q :=
-    eq_of_tiltedFieldOperator_fixedPoint hθ hu.abs_le hu.measurable_fst hβ hβD hgm hmβ hg1 hbβ
-      hgfix hfβ
+    (existsUnique_tiltedFieldOperator_fixedPoint hθ hu.abs_le hu.measurable_fst hu.continuous_snd
+      hβ hβD).unique hgfix hfβ
   subst heq
   exact h
 

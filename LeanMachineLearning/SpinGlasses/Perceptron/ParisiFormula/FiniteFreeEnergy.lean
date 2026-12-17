@@ -1,0 +1,277 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathApproximation
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+
+/-!
+# The free energy of the Ising perceptron with finitely many spins
+
+The Ising perceptron has the spins `σ` in `{-1, 1}^N` and `M` patterns `x a` in `ℝ^N`. Its free
+energy is `F = log 2^{-N} ∑ σ, exp (∑ a, f (N^{-1/2} σ · x a))`
+(`SpinGlasses.perceptronFreeEnergy`). The patterns are independent standard Gaussian vectors. This
+file has the estimates for fixed `N` and `M` that do not use any information on the Gibbs measure.
+
+## Main results
+
+* `SpinGlasses.integral_perceptronFreeEnergy_mem_Icc`: `M 𝔼 f(G) ≤ 𝔼 F ≤ M log 𝔼 exp f(G)`.
+* `SpinGlasses.variance_perceptronFreeEnergy_le`: `Var F ≤ M 𝔼 exp |f(G)|`. The function `f` need
+  not be bounded. With `M = O(N)`, the variance of `F / N` is `O(1 / N)`.
+* `SpinGlasses.exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le`: for every measurable `f` of
+  linear growth and every `ε > 0` there is one smooth function `g` with compact support such that
+  the mean free energies differ by at most `ε M` for all `N` and `M`, and such that the values of
+  the variational formula differ by at most `α ε` for all `α ≥ 0`.
+* `SpinGlasses.exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron`: the perturbed
+  perceptron has parameters for which every weak limit of the laws of the overlap array satisfies
+  the Ghirlanda–Guerra identities, for every measurable `f` with `𝔼 exp |f(G)| < ∞`.
+
+## References
+
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Eq. (2.1), Sections 4 and 8.1.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 3.2.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Filter Topology Asymptotics
+open scoped Matrix ContDiff
+
+namespace SpinGlasses
+
+open scoped IsingPerturbation
+
+/-- The standard Gaussian law of `M` patterns in `ℝ^N`. -/
+local notation "patternLaw[" M ", " N "]" =>
+  Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1
+
+/-- The field `N^{-1/2} σ · x` of a pattern `x` at the configuration `σ`. -/
+local notation "patternField[" N ", " σ ", " x "]" =>
+  (fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ x
+
+/-- **The free energy of the Ising perceptron** with the activation function `f` and the patterns
+`x a`: `log 2^{-N} ∑ σ, exp (∑ a, f (N^{-1/2} σ · x a))`. The pressure of the paper is this number
+divided by `N`. -/
+noncomputable def perceptronFreeEnergy (f : ℝ → ℝ) {N M : ℕ} (x : Fin M → Fin N → ℝ) : ℝ :=
+  Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (∑ a, f patternField[N, σ, x a]))
+
+variable {f g : ℝ → ℝ} {N M : ℕ} {α ε : ℝ}
+
+theorem perceptronFreeEnergy_def (f : ℝ → ℝ) (x : Fin M → Fin N → ℝ) : perceptronFreeEnergy f x =
+    Real.log ((2 ^ N)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp (∑ a, f patternField[N, σ, x a])) := rfl
+
+/-- The free energy with the weight `2^{-N}` as part of the energy. -/
+theorem perceptronFreeEnergy_eq_log_sum_exp (f : ℝ → ℝ) (x : Fin M → Fin N → ℝ) :
+    perceptronFreeEnergy f x = Real.log (∑ σ : Fin N → ℤˣ,
+      Real.exp (-Real.log (2 ^ N) + ∑ a, f patternField[N, σ, x a])) := by
+  simp only [Real.exp_add, Real.exp_neg, Real.exp_log (by positivity : (0 : ℝ) < 2 ^ N),
+    ← Finset.mul_sum]
+  exact perceptronFreeEnergy_def f x
+
+/-- The field of a standard Gaussian pattern is a standard Gaussian variable. -/
+theorem measurePreserving_patternField (hN : N ≠ 0) (σ : Fin N → ℤˣ) :
+    MeasurePreserving (fun x : Fin N → ℝ => patternField[N, σ, x])
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1) (gaussianReal 0 1) := by
+  refine ⟨by fun_prop, map_dotProduct_pi_gaussianReal_of_dotProduct_self ?_⟩
+  have h : ∀ i, (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ) * ((√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) = (N : ℝ)⁻¹ :=
+    fun i => by
+      have h1 : ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1 := by
+        rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
+      rw [mul_mul_mul_comm, h1, mul_one, ← mul_inv, Real.mul_self_sqrt N.cast_nonneg]
+  simp [dotProduct, h, hN]
+
+/-- The mean of a function of the field of a standard Gaussian pattern. -/
+theorem integral_comp_patternField (hN : N ≠ 0) {F : ℝ → ℝ}
+    (hF : AEStronglyMeasurable F (gaussianReal 0 1)) (σ : Fin N → ℤˣ) :
+    ∫ x, F patternField[N, σ, x] ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) =
+      ∫ y, F y ∂gaussianReal 0 1 :=
+  (measurePreserving_patternField hN σ).integral_comp_of_aestronglyMeasurable hF
+
+/-- A function that is integrable for the Gaussian law is integrable along the field of a pattern.
+-/
+theorem integrable_comp_patternField (hN : N ≠ 0) {F : ℝ → ℝ}
+    (hF : Integrable F (gaussianReal 0 1)) (σ : Fin N → ℤˣ) :
+    Integrable (fun x => F patternField[N, σ, x]) (Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+  (measurePreserving_patternField hN σ).integrable_comp_of_integrable hF
+
+/-- The number `log ∑ exp h` for the weights `2^{-N}` is `0`. -/
+private theorem log_sum_exp_neg_log_two_pow (N : ℕ) :
+    Real.log (∑ _σ : Fin N → ℤˣ, Real.exp (-Real.log (2 ^ N))) = 0 := by
+  rw [Real.exp_neg, Real.exp_log (by positivity)]
+  simp
+
+/-- **The mean free energy lies between the mean and the annealed value**:
+`M 𝔼 f(G) ≤ 𝔼 F ≤ M log 𝔼 exp f(G)`. -/
+theorem integral_perceptronFreeEnergy_mem_Icc (hN : N ≠ 0) (hf : Integrable f (gaussianReal 0 1))
+    (hfe : Integrable (fun y => Real.exp (f y)) (gaussianReal 0 1)) (M : ℕ) :
+    ∫ x, perceptronFreeEnergy f x ∂patternLaw[M, N] ∈
+      Set.Icc (M * ∫ y, f y ∂gaussianReal 0 1)
+        (M * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1)) := by
+  have h := integral_log_sum_exp_mem_Icc (S := Fin N → ℤˣ)
+    (μ := fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    (g := fun _ σ x => f patternField[N, σ, x])
+    (fun _ => integrable_comp_patternField hN hf)
+    (fun _ => integrable_comp_patternField hN hfe)
+    (fun _ => integral_comp_patternField hN hf.aestronglyMeasurable)
+    (fun _ => integral_comp_patternField hN hfe.aestronglyMeasurable) fun _ => -Real.log (2 ^ N)
+  simp only [← perceptronFreeEnergy_eq_log_sum_exp, log_sum_exp_neg_log_two_pow, zero_add] at h
+  simpa only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] using h
+
+/-- **The variance of the free energy** is at most `M 𝔼 exp |f(G)|`. With `M = O(N)` patterns, the
+pressure `F / N` has a variance of the order `1 / N`, so it is close to its mean. -/
+theorem variance_perceptronFreeEnergy_le (hN : N ≠ 0) (hf : Measurable f)
+    (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) (M : ℕ) :
+    MemLp (fun x => perceptronFreeEnergy f x) 2 patternLaw[M, N] ∧
+      Var[fun x => perceptronFreeEnergy f x; patternLaw[M, N]] ≤
+        M * ∫ y, Real.exp |f y| ∂gaussianReal 0 1 := by
+  obtain ⟨h1, h2⟩ := integral_sq_log_sum_exp_sub_le (S := Fin N → ℤˣ)
+    (μ := fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    (g := fun _ σ x => f patternField[N, σ, x]) (fun _ σ => hf.comp (by fun_prop))
+    (fun _ => integrable_comp_patternField hN hfe)
+    (C := fun _ => ∫ y, Real.exp |f y| ∂gaussianReal 0 1) (fun _ σ =>
+      (integral_comp_patternField hN hfe.aestronglyMeasurable σ).le)
+    (fun _ => -Real.log (2 ^ N)) (φ := fun x => perceptronFreeEnergy f x)
+    (perceptronFreeEnergy_eq_log_sum_exp f)
+  refine ⟨h1, ?_⟩
+  rw [variance_eq_integral h1.aestronglyMeasurable.aemeasurable]
+  simpa using h2
+
+/-- **The value of the variational formula depends on the function only through `V`:** if the
+values `V(q)` of `f` and `g` differ by at most `ε` for all step paths, then the values `𝒫(α)` differ
+by at most `α ε`. -/
+theorem abs_perceptronParisiValue_sub_le (hf : Measurable f) (hfO : f =O[⊤] fun x => 1 + |x|)
+    (hg : Measurable g) (hgO : g =O[⊤] fun x => 1 + |x|) (hα : 0 ≤ α)
+    (h : ∀ (k : ℕ) (ζ q : ℕ → ℝ), IsStepPath k ζ q → q k ≤ 1 →
+      |stepPathRecursion f 1 k ζ q - stepPathRecursion g 1 k ζ q| ≤ ε) :
+    |perceptronParisiValue f α - perceptronParisiValue g α| ≤ α * ε := by
+  have key : ∀ {f g : ℝ → ℝ}, Measurable f → f =O[⊤] (fun x => 1 + |x|) → Measurable g →
+      g =O[⊤] (fun x => 1 + |x|) → (∀ (k : ℕ) (ζ q : ℕ → ℝ), IsStepPath k ζ q → q k ≤ 1 →
+        |stepPathRecursion f 1 k ζ q - stepPathRecursion g 1 k ζ q| ≤ ε) →
+      perceptronParisiValue f α - α * ε ≤ perceptronParisiValue g α := by
+    intro f g hf hfO hg hgO h
+    rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hg hgO hα]
+    refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun hq =>
+      le_iInf fun hq1 => ?_
+    have h1 : (perceptronParisiValue f α : EReal) ≤
+        ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+      rw [coe_perceptronParisiValue hf hfO hα]
+      exact iInf_le_of_le k (iInf_le_of_le ζ (iInf_le_of_le q (iInf₂_le hq hq1)))
+    calc ((perceptronParisiValue f α - α * ε : ℝ) : EReal)
+        = ((-(α * ε) : ℝ) : EReal) + perceptronParisiValue f α := by
+          rw [← EReal.coe_add]
+          exact congrArg _ (by ring)
+      _ ≤ ((-(α * ε) : ℝ) : EReal) + (((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
+          isingEntropy (stepPath k ζ q)) := by gcongr
+      _ = ((-(α * ε) + α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
+          isingEntropy (stepPath k ζ q) := by rw [← add_assoc, ← EReal.coe_add]
+      _ ≤ _ := by
+          gcongr
+          have := mul_le_mul_of_nonneg_left (abs_le.1 (h k ζ q hq hq1)).2 hα
+          linarith
+  rw [abs_le]
+  constructor
+  · linarith [key hg hgO hf hfO fun k ζ q hq hq1 => abs_sub_comm (stepPathRecursion f 1 k ζ q) _ ▸
+      h k ζ q hq hq1]
+  · linarith [key hf hfO hg hgO h]
+
+/-- **Smooth activation functions with compact support are enough** (the paper, Lemma 8.1). For
+every measurable `f` of linear growth and every `ε > 0` there is one `C^∞` function `g` with compact
+support such that, for all `N ≥ 1` and all `M`, the mean free energies of `f` and `g` with `M`
+patterns differ by at most `ε M`, and such that the values `𝒫(α)` of the variational formula differ
+by at most `α ε` for all `α ≥ 0`. -/
+theorem exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le (hf : Measurable f)
+    (hfO : f =O[⊤] fun x => 1 + |x|) (hε : 0 < ε) :
+    ∃ g : ℝ → ℝ, ContDiff ℝ ∞ g ∧ HasCompactSupport g ∧
+      (∀ (N M : ℕ), N ≠ 0 → |∫ x, perceptronFreeEnergy g x ∂patternLaw[M, N] -
+        ∫ x, perceptronFreeEnergy f x ∂patternLaw[M, N]| ≤ ε * M) ∧
+      ∀ α, 0 ≤ α → |perceptronParisiValue g α - perceptronParisiValue f α| ≤ α * ε := by
+  obtain ⟨g, C, hg, hgc, hgC, hlim⟩ := exists_seq_contDiff_tendsto_ae_of_isBigO hf hfO
+  have hgO : ∀ n, g n =O[⊤] fun x => 1 + |x| := fun n => isBigO_top.2 ⟨C, fun x => by
+    simpa only [Real.norm_eq_abs, abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 + |x|)] using hgC n x⟩
+  have hB : ∀ t, Integrable (fun x => Real.exp (t * (C * (1 + |x|)))) (gaussianReal 0 1) :=
+    fun t => by
+      simpa only [zero_add, one_mul] using integrable_exp_mul_comp_gaussianReal_of_isBigO
+        (U := fun x => C * (1 + |x|)) (by fun_prop) ((isBigO_refl _ _).const_mul_left C) t 0 1
+  have hlim' := (gaussianReal_absolutelyContinuous 0 (v := 1) one_ne_zero).ae_le hlim
+  have h1 := eventually_forall_abs_integral_log_sum_exp_sub_le (J := {p : ℕ × ℕ // p.1 ≠ 0})
+    (S := fun p => Fin p.1.1 → ℤˣ) (ι := fun p => Fin p.1.2) (X := fun p => Fin p.1.1 → ℝ)
+    (μ := fun p => Measure.pi fun _ : Fin p.1.1 => gaussianReal 0 1)
+    (φ := fun p σ x => patternField[p.1.1, σ, x])
+    (fun p σ => measurePreserving_patternField p.2 σ) (fun p _ => -Real.log (2 ^ p.1.1)) hf
+    (fun n => (hg n).continuous.measurable) (fun n => ae_of_all _ (hgC n)) hB hlim' hε
+  have h2 := eventually_forall_abs_stepPathRecursion_sub_lt hf hfO
+    (fun n => (hg n).continuous.measurable) hgC zero_le_one (by rwa [Real.toNNReal_one]) hε
+  obtain ⟨n, hn1, hn2⟩ := (h1.and h2).exists
+  refine ⟨g n, hg n, hgc n, fun N M hN => ?_, fun α hα => ?_⟩
+  · simpa only [← perceptronFreeEnergy_eq_log_sum_exp, Fintype.card_fin] using hn1 ⟨(N, M), hN⟩
+  · exact abs_perceptronParisiValue_sub_le (hg n).continuous.measurable (hgO n) hf hfO hα
+      fun k ζ q hq hq1 => (hn2 k ζ q hq hq1).le
+
+/-- **The perturbed perceptron satisfies the Ghirlanda–Guerra identities in the limit** (the paper,
+Section 4, after Panchenko, Section 3.2). Consider perceptrons with `N i` spins and `M i` patterns,
+and add to the energy the perturbation with the weight `s i`, where `s i → ∞` and
+`M i / (s i)⁴ → 0`. Then there are parameters in `[1, 2]` such that every weak limit of the laws of
+the array of the overlaps of infinitely many replicas is the law of a Gram array with the diagonal
+`1` that is invariant under permutations and satisfies the Ghirlanda–Guerra identities. The
+activation function is only measurable, with `𝔼 exp |f(G)| < ∞`. -/
+theorem exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron {ι : Type*}
+    {l : Filter ι} {N M : ι → ℕ} (hN : ∀ i, N i ≠ 0) (hf : Measurable f)
+    (hfe : Integrable (fun y => Real.exp |f y|) (gaussianReal 0 1)) {s : ι → ℝ}
+    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hMs : Tendsto (fun i => M i / s i ^ 4) l (𝓝 0)) :
+    ∃ y : ι → ℕ → ℝ, (∀ i p, y i p ∈ Set.Icc 1 2) ∧
+      ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+        {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+        (∀ i, (Λ i).toMeasure = ((patternLaw[M i, N i].prod tensorField[N i]).bind fun z =>
+          Measure.infinitePi fun _ : ℕ => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+            ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2]).map
+              fun σ k k' => overlap[N i, σ k, σ k']) →
+        IsGhirlandaGuerraOverlapLaw 1 (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  have hK : ∀ i (σ : Fin (N i) → ℤˣ), overlap[N i, σ, σ] = 1 := fun i σ =>
+    inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)) σ
+  obtain ⟨y, δ, -, hy, hGG⟩ := exists_parameters_forall_ghirlandaGuerra_of_independent_terms
+    (α := fun i => Fin (N i) → ℤˣ) (κ := fun i => Fin (M i)) (X := fun i _ => Fin (N i) → ℝ)
+    (μ := fun i _ => Measure.pi fun _ => gaussianReal 0 1)
+    (g := fun i _ σ x => f patternField[N i, σ, x]) (fun i _ σ => hf.comp (by fun_prop))
+    (fun i _ => integrable_comp_patternField (hN i) hfe)
+    (C := fun _ _ => ∫ y, Real.exp |f y| ∂gaussianReal 0 1)
+    (fun i _ σ => (integral_comp_patternField (hN i) hfe.aestronglyMeasurable σ).le)
+    (fun _ _ => 0) hs0 hst (by
+      simpa [mul_div_right_comm] using hMs.mul_const (∫ y, Real.exp |f y| ∂gaussianReal 0 1))
+    (fun i => tensor_dotProduct_tensor) hK
+    (G := fun i y z => Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+      ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y, σ, z.2])
+    (fun i y z => by simp only [zero_add]) (A := fun _ _ => 0) (fun _ => integrable_const _)
+    (m := 0)
+    (fun _ => ae_of_all _ fun _ => le_rfl) (M := 0) (fun _ => by simp)
+  refine ⟨y, fun i => (hy i).1, fun {l' _ Λ Λ'} hl hlim hΛ => ?_⟩
+  have hHm : ∀ i (σ : Fin (N i) → ℤˣ), Measurable fun z : (Fin (M i) → Fin (N i) → ℝ) ×
+      (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ) =>
+        ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2] := fun i σ =>
+    (Finset.measurable_fun_sum _ fun a _ => hf.comp (by fun_prop)).add
+      ((measurable_tsum_dotProduct _).comp measurable_snd)
+  have hprob : ∀ i (z : (Fin (M i) → Fin (N i) → ℝ) × (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ)),
+    IsProbabilityMeasure (Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
+      ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2]) := fun i z =>
+    isProbabilityMeasure_tilted .of_finite
+  have hgram := fun i => annealed_gram_array (P := patternLaw[M i, N i].prod tensorField[N i])
+    (measurable_count_tilted _ (hHm i)) (c := fun σ τ => overlap[N i, σ, τ])
+    (measurable_of_finite _)
+    (Matrix.posSemidef_of_const_mul_dotProduct _ (by positivity)) (measurableSet_singleton 1)
+    (hK i) (hΛ i)
+  have hD := Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1})
+    fun _ => isCompact_singleton
+  have hmem := (isCompact_setOf_exchangeable_arrays hD).isClosed.mem_of_tendsto hlim
+    (.of_forall fun i => ⟨(hgram i).2.1, fun e he =>
+      ProbabilityMeasure.toMeasure_injective ((hgram i).2.2 e he)⟩)
+  exact ⟨hGG hl hlim hΛ, fun e _ => congrArg ProbabilityMeasure.toMeasure
+      (hmem.2 e e.injective),
+    hmem.1.mono fun _ h => h.1, hmem.1.mono fun _ h => h.2⟩
+
+end SpinGlasses

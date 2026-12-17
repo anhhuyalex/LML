@@ -70,7 +70,7 @@ product of the tilted laws with log-density `ψ(θ(z_j, ·))`, the average of th
 replicas is `r* / α²`, where `r*` is the overlap constant (5.67) of the fixed point `ψ` of density
 `α`. This is the two-cavity computation together with `ψ' = α ∫∫ w(·, θ) d(tilted law)` (5.68). -/
 theorem integral_integral_pi_tilted_three_sites_eq {u w w₁ : ℝ → ℝ → ℝ} {D α q : ℝ}
-    (hu : PairPotential u w w₁ D) (hα : α ≠ 0) {ψ : ℝ → ℝ} (hψm : Measurable ψ)
+    (hu : PairPotential u w w₁ D) (hα : α ≠ 0) {ψ : ℝ → ℝ}
     (hψ1 : ∀ y, |ψ y| ≤ 1)
     (hψ : ∀ y, ψ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
       (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u ψ y) :
@@ -85,7 +85,8 @@ theorem integral_integral_pi_tilted_three_sites_eq {u w w₁ : ℝ → ℝ → �
         ∂(gaussianReal 0 1)) / α ^ 2 := by
   have hθ : Measurable fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2 := by fun_prop
   have h8 := integral_integral_pi_tilted_pi_two_cavity (μ := gaussianReal 0 1)
-    (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hθ hψm hψ1
+    (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hθ
+    (measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu hθ hψ) hψ1
     hu.measurable_partial hu.abs_partial_le (J := (Finset.univ : Finset (Fin 3)))
     (k₀ := 0) (k₁ := 1) (k₂ := 2) (r₁ := (0 : Fin 2)) (r₂ := 1) (Finset.mem_univ _)
     (Finset.mem_univ _) (Finset.mem_univ _) (by decide) (by decide) (by decide) (by decide)
@@ -98,7 +99,7 @@ theorem integral_integral_pi_tilted_three_sites_eq {u w w₁ : ℝ → ℝ → �
   dsimp only
   rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential (μ := gaussianReal 0 1)
     (ν := gaussianReal 0 1) (θ := fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) hu
-    hθ hψm hψ _).deriv, mul_comm]
+    hθ hψ _).deriv, mul_comm]
 
 
 /-- **The `c D ≤ 1` consequences of the contraction condition.** -/
@@ -300,7 +301,7 @@ theorem abs_integral_pairTriple_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ
   have hK : ∀ (z₂ b : Fin 3 → ℝ), ∫ z₁, ∫ a, δ z₁ z₂ a b ^ 2
       ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).tilted (E₁ z₁))
       ∂(Measure.pi fun _ : Fin m => gaussianReal 0 1) ≤ 1200 * (c * D) := fun z₂ b => by
-    have h := integral_integral_pairDelta_sq_le hu hsymm hc hsmall hψm hψfix
+    have h := integral_integral_pairDelta_sq_le hu hsymm hc hsmall hψfix
       (fun j => √q * z₂ j + √(1 - q) * b j)
     simp only [hδ, hE₁fun]
     exact h
@@ -329,7 +330,7 @@ theorem abs_integral_pairTriple_sub_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ
       ∂(Measure.pi fun _ : Fin 3 => gaussianReal 0 1)) =
       rStar[q, ψ] / (c * ((m + 3 : ℕ) : ℝ)) ^ 2 := by
     rw [hE₂fun, hGfun]
-    exact integral_integral_pi_tilted_three_sites_eq hu hα.ne' hψm hψ1 hψfix
+    exact integral_integral_pi_tilted_three_sites_eq hu hα.ne' hψ1 hψfix
   rw [← hQ2]
   refine hperturb.trans ?_
   have hs : 0 < √c := Real.sqrt_pos.2 hc0

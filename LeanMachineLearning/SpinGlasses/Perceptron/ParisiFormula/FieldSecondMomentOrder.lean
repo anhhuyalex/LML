@@ -68,7 +68,7 @@ private theorem sq_sqrt_increment_of_eq_off (h : IsStepPath k ζ q) (h' : IsStep
 convex terminal function `f` with bounded first and second derivatives. -/
 theorem stepPathDerivSecondMoment_le_of_eq_off (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : ∀ x, f (-x) = f x) (hc : ConvexOn ℝ univ f)
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : f.Even) (hc : ConvexOn ℝ univ f)
     (h : IsStepPath k ζ q) (h' : IsStepPath k ζ q') (hT : q' k ≤ T) {j p : ℕ} (hjk : j ≤ k)
     (heq : ∀ i, i ≠ j → q' i = q i) (hle : q j ≤ q' j) (hp : p < j) :
     stepPathDerivSecondMoment f T k ζ q' p ≤ stepPathDerivSecondMoment f T k ζ q p := by
@@ -125,7 +125,7 @@ theorem fieldDerivSecondMoment_le_of_eq_off (hh : IsStepPath k ζ h) (hh' : IsSt
   obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (h' k / 2)
   rw [← stepPathDerivSecondMoment_log_cosh_sub hh hT (by omega),
     ← stepPathDerivSecondMoment_log_cosh_sub hh' le_rfl (by omega)]
-  exact stepPathDerivSecondMoment_le_of_eq_off h1 h2 h3 h4 (fun x => by rw [Real.cosh_neg])
+  exact stepPathDerivSecondMoment_le_of_eq_off h1 h2 h3 h4 (fun x => by simp only [Real.cosh_neg])
     (Real.convexOn_log_cosh.sub (concaveOn_const _ convex_univ)) hh hh' le_rfl hjk heq hle hp
 
 /-- **The second moments of a field path increase if all the values of the path increase by the same
@@ -136,7 +136,7 @@ theorem fieldDerivSecondMoment_le_of_add_const (hh : IsStepPath k ζ h) (hh' : I
     fieldDerivSecondMoment k ζ h (p + 1) ≤ fieldDerivSecondMoment k ζ h' (p + 1) := by
   obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds 0
   simp only [sub_zero] at h1 h2
-  refine parisiDerivSecondMoment_le_of_first_variance h1 h2 (fun x => by rw [Real.cosh_neg])
+  refine parisiDerivSecondMoment_le_of_first_variance h1 h2 (fun x => by simp only [Real.cosh_neg])
     Real.convexOn_log_cosh hh.weight_zero (fun q hq => hh.weight_nonneg hq.le) ?_
     (fun q hq => ?_) hp
   · rw [abs_of_nonneg (Real.sqrt_nonneg _), abs_of_nonneg (Real.sqrt_nonneg _)]

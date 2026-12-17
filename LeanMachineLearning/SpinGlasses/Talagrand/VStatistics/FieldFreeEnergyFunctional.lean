@@ -382,7 +382,7 @@ variable [PseudoMetricSpace T] [OpensMeasurableSpace T] [SecondCountableTopology
 
 /-- **Second-order comparison of the functional for two nearby maps** (Steps 1--4 of the proof
 of (5.93) in Exercise 5.5.7).  Let `h = U_{θ₀}(h)` be a `K`-Lipschitz fixed point for the map
-`θ₀` and `γ' = U_θ(γ')` a measurable fixed point for a second map `θ`, in the contraction range
+`θ₀` and `γ' = U_θ(γ')` a fixed point for a second map `θ`, in the contraction range
 `4 e⁴ α D ≤ 1`.  Assume that `u(·, x)` is `L`-Lipschitz, that the differences
 `u(·, x) - u(·, y)` are `Λ dist(x, y)`-Lipschitz (a bounded mixed derivative), and let
 `Δ ≥ E dist(θ, θ₀)`.  Then, with `A_θ = E log E_ξ exp h(θ)`,
@@ -396,7 +396,7 @@ theorem abs_fieldFreeEnergyFunctional_sub_sub_le [IsProbabilityMeasure μ]
     (hsymm : ∀ t x, u t x = u x t) {L Λ : ℝ≥0} (hL : ∀ x, LipschitzWith L (u · x))
     (hΛ : ∀ x y, LipschitzWith (Λ * nndist x y) fun t => u t x - u t y) (hα : 0 ≤ α)
     (hαD : 4 * Real.exp 4 * α * D ≤ 1) {h γ' : T → ℝ} {K : ℝ≥0} (hhK : LipschitzWith K h)
-    (hfix : ∀ t, h t = tiltedFieldOperator μ ν θ₀ α u h t) (hγ' : Measurable γ')
+    (hfix : ∀ t, h t = tiltedFieldOperator μ ν θ₀ α u h t)
     (hγ'fix : ∀ t, γ' t = tiltedFieldOperator μ ν θ α u γ' t)
     (hint : Integrable (fun p => dist (θ p) (θ₀ p)) (μ.prod ν)) {Δ : ℝ}
     (hΔ : ∫ p, dist (θ p) (θ₀ p) ∂(μ.prod ν) ≤ Δ) {a b : ℝ}
@@ -417,6 +417,9 @@ theorem abs_fieldFreeEnergyFunctional_sub_sub_le [IsProbabilityMeasure μ]
     nlinarith [mul_nonneg hα hD]
   have hum' (x : T) : Measurable (u · x) := hum.comp (measurable_id.prodMk measurable_const)
   have hhm : Measurable h := hhK.continuous.measurable
+  have huc (t : T) : Continuous (u t) := by
+    simpa only [← hsymm t] using (hL t).continuous
+  have hγ' : Measurable γ' := measurable_of_eq_tiltedFieldOperator hθ hu hum' huc hγ'fix
   have hU0 : tiltedFieldOperator μ ν θ₀ α u h = h := funext fun t => (hfix t).symm
   have hhB (t : T) : |h t| ≤ α * D := hU0 ▸ abs_tiltedFieldOperator_le hα hu h t
   have hγ'B (t : T) : |γ' t| ≤ α * D := by

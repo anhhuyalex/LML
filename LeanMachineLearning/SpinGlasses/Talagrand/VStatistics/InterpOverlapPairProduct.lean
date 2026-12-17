@@ -249,7 +249,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
     ∃ c₀ : ℝ, 4 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ K : ℝ, 0 ≤ K ∧ ∀ {N M : ℕ} {α q r : ℝ}, α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -268,7 +268,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
   obtain ⟨Kc, hKc, H2'⟩ := H2 hu hsymm 2
   obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hP
   refine ⟨56 * D ^ 2 * √Kb + 4 * L2 ^ 2 * D * Kb + Kc * √Kb + 3 * Cρ * √Kb, by positivity, ?_⟩
-  intro N M α q r hαM hc hD1 γ hγm hγ hr hq s hs
+  intro N M α q r hαM hc hD1 γ hγ hr hq s hs
   have hα0 : 0 ≤ α := by rw [hαM]; positivity
   have hαD0 : 0 ≤ α * D := mul_nonneg hα0 hD
   have hle {c : ℝ} (h : c ≤ max (max cB c2) (max cp 4)) : c * (α * D) ≤ 1 :=
@@ -283,7 +283,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 (rStar_nonneg _ _)
   have hqI : q ∈ Set.Icc (0 : ℝ) 1 := by rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
-  have hm := HB' hαM hcB hD1 hγm hγ hr hq hs
+  have hm := HB' hαM hcB hD1 hγ hr hq hs
   have hm0 : 0 ≤ 𝔼ᵢ⟨Rq[N, τ, q] ^ 2⟩[N, M, ω, τ; Vc[N, u], q, r, s] :=
     integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
   have hsm : √(𝔼ᵢ⟨Rq[N, τ, q] ^ 2⟩[N, M, ω, τ; Vc[N, u], q, r, s]) ≤ √Kb :=
@@ -300,7 +300,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
         _ ≤ 8 / ((N : ℝ) + 1) * 1 := by
             gcongr; exact pow_le_one₀ (by positivity) (by rw [div_le_one hn0]; exact hn)
         _ = _ := mul_one _
-    have hrle : r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγm hγ
+    have hrle : r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγ
     have hT (ω : InterpDisorder N M) (τ : Fin 2 → InterpState N M) :
         |interpPairProduct N M w q s ω τ - r| ≤ 2 * (α ^ 3 * D ^ 2) := by
       have h1 := abs_interpPairProduct_le hP.abs_partial_le N M q s ω τ
@@ -361,8 +361,8 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
     rw [hαM]; gcongr; linarith
   have hcp' : cp * ((M' : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
     (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_right hα' hD) hcp0.le).trans hcp
-  obtain ⟨γ', hγ'm, hγ', hdiff⟩ := Hp' (β := (M' : ℝ) / ((N : ℝ) + 1)) hα0 (by positivity)
-    hcp hcp' hγm hγ
+  obtain ⟨γ', hγ', hdiff⟩ := Hp' (β := (M' : ℝ) / ((N : ℝ) + 1)) hα0 (by positivity)
+    hcp hcp' hγ
   have hdens : |r - (M' : ℝ) / ((N : ℝ) + 1) * rStar[q, γ']| ≤ Cρ * (3 / ((N : ℝ) + 1)) := by
     have h3 : α - (M' : ℝ) / ((N : ℝ) + 1) = 3 / ((N : ℝ) + 1) := by
       rw [hαM]; push_cast; field_simp; ring
@@ -380,7 +380,7 @@ theorem exists_abs_integral_interp_overlap_mul_pairProduct_sub_le :
     linear_combination (R ^ 2 * ((v : ℤ) : ℝ) ^ 2) * hε u + R ^ 2 * hε v
   have hW2 := H2' (ι := Fin 2) (by simp) (k₀ := k0) (k₁ := k1) (k₂ := k2) (a := 0) (b := 1)
     h01 h02 h12 (by decide) (α := (M' : ℝ) / ((N : ℝ) + 1)) (by push_cast; ring)
-    (by rw [← hαM]; exact hc2) hD1 (r := r) hqI hs hγ'm hγ'
+    (by rw [← hαM]; exact hc2) hD1 (r := r) hqI hs hγ'
     (fun σ => ((σ 0 (Fin.last N) : ℤ) : ℝ) * ((σ 1 (Fin.last N) : ℤ) : ℝ) *
       ((∑ i, ((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q))
   beta_reduce at hW2

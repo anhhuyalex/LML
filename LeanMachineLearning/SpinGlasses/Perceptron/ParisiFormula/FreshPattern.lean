@@ -1,0 +1,286 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence
+public import LeanMachineLearning.ForMathlib.Probability.Moments.FieldLogPartition
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeStepPath
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
+
+/-!
+# The mean free energy of one fresh pattern
+
+Add one pattern to a perceptron. The free energy changes by `log ⟨exp f(g σ)⟩`, where `⟨·⟩` is the
+Gibbs average without the new pattern, and the field `g` of the new pattern is a Gaussian field
+whose covariance is the overlap. This file computes the limit of the mean of this number.
+
+## Main results
+
+* `SpinGlasses.IsQuantilePath`: the nondecreasing path `p` on `(0, 1)` whose law at a uniform point
+  is the law of the overlap of two replicas.
+* `SpinGlasses.exists_continuousMap_eq_monotonePathRecursion`: for a measurable function `f` of
+  linear growth, one continuous function of the law of the overlap array gives the mean free energy
+  of a fresh pattern and, at the laws with the Ghirlanda–Guerra identities, the value of the pattern
+  recursion.
+* `SpinGlasses.tendsto_integral_log_integral_exp_monotonePathRecursion`: if the overlap arrays of a
+  sequence of random measures converge in law to an array with the Ghirlanda–Guerra identities, then
+  the mean free energies of a fresh pattern converge to the value of the pattern recursion at the
+  quantile path of the limiting overlap. Here `f` is any measurable function of linear growth.
+
+## References
+
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Lemmas 4.7 and 4.8.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Theorem 1.3 and Section 3.6.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Filter Function Topology Set Asymptotics
+open scoped ENNReal NNReal
+
+namespace SpinGlasses
+
+variable {f : ℝ → ℝ}
+
+/-- **The quantile path of the overlap.** The path `p` is nondecreasing on `(0, 1)` with values in
+`[0, 1]`, and its law at a uniform point of `(0, 1)` is the law of the entry `(0, 1)` of the array
+with the law `Γ`. -/
+structure IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) (p : ℝ → ℝ) : Prop where
+  isMonotonePath : IsMonotonePath 1 p
+  map_eq : (volume.restrict (Ioo (0 : ℝ) 1)).map p = Γ.map fun R => R 0 1
+
+/-- Every law of overlap arrays with the Ghirlanda–Guerra identities and the diagonal `1` has a
+quantile path. -/
+theorem exists_isQuantilePath {Γ : Measure (ℕ → ℕ → ℝ)} [IsProbabilityMeasure Γ]
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 Γ) : ∃ p, IsQuantilePath Γ p := by
+  have hm : Measurable fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
+  have : IsProbabilityMeasure (Γ.map fun R => R 0 1) :=
+    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
+  have hae : ∀ᵐ x ∂Γ.map fun R => R 0 1, x ∈ Icc (0 : ℝ) 1 :=
+    (ae_map_iff hm.aemeasurable measurableSet_Icc).2 hΓ.ae_apply_zero_one_mem_Icc
+  obtain ⟨p, h1, h2, h3⟩ := exists_monotoneOn_map_restrict_Ioo_eq hae
+  exact ⟨p, ⟨h1, h2⟩, h3⟩
+
+/-- The quantile path is unique up to null sets. -/
+theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ → ℝ} (h : IsQuantilePath Γ p)
+    (h' : IsQuantilePath Γ p') : p =ᵐ[volume.restrict (Ioo 0 1)] p' :=
+  ae_eq_of_monotoneOn_of_map_eq
+    (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.isMonotonePath.monotoneOn)
+    (aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h'.isMonotonePath.monotoneOn)
+    (ae_restrict_mem measurableSet_Ioo) h.isMonotonePath.monotoneOn h'.isMonotonePath.monotoneOn
+    (h.map_eq.trans h'.map_eq.symm)
+
+/-- The step path of a cascade is the quantile path of the law of its overlaps. -/
+theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r))
+    (hq0 : q 0 = 0) (hqr : q r = 1) {Γ : Measure (ℕ → ℕ → ℝ)}
+    (h01 : (Γ.map fun R => R 0 1) = Measure.sum fun p : Fin (r + 1) => ENNReal.ofReal
+      ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+        Measure.dirac (q p)) :
+    IsQuantilePath Γ (stepPath (r + 1) (cascadePathWeight r ζ) fun i => q (i - 1)) := by
+  have h := isStepPath_cascade hζ0 hζ1 hmono hq hq0
+  refine ⟨h.isMonotonePath (by simp [hqr]), ?_⟩
+  rw [h01, h.map_stepPath, Measure.sum_fintype, ← Fin.sum_univ_eq_sum_range
+    (fun i => ENNReal.ofReal (cascadePathWeight r ζ (i + 1) - cascadePathWeight r ζ i) •
+      Measure.dirac (q (i + 1 - 1)))]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  have hi : i.val ≤ r := Nat.lt_succ_iff.1 i.isLt
+  simp only [cascadePathWeight_def, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
+    Nat.add_sub_cancel, Nat.succ_le_iff, hi, ite_true]
+
+/-- `exists_continuousMap_eq_monotonePathRecursion` for bounded Lipschitz functions. -/
+private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
+    {K : ℝ≥0} (hf : LipschitzWith K f) {B : ℝ}
+    (hB : ∀ x, |f x| ≤ B) :
+    ∃ Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
+      (∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
+        (∀ s, q s s = 1) →
+        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ),
+        Measurable (uncurry g) → IsGaussianProcess g P → (∀ s, ∫ ω, g s ω ∂P = 0) →
+        (∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) →
+        Integrable (fun a => ∫ ω, Real.log (∫ s, Real.exp (f (g s ω)) ∂G a) ∂P) μ ∧
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+            (fun σ l l' => q (σ l) (σ l')) →
+          Φ Λ = ∫ a, ∫ ω, Real.log (∫ s, Real.exp (f (g s ω)) ∂G a) ∂P ∂μ) ∧
+      ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+        IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
+        ∀ p, IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p → Φ Γ = monotonePathRecursion f 1 p := by
+  have hexp : ∀ x y : ℝ, |y| ≤ B → Real.exp y ≤ Real.exp B * Real.exp |x| := fun x y hy => by
+    rw [← Real.exp_add]
+    exact Real.exp_le_exp.2 (by linarith [le_of_abs_le hy, abs_nonneg x])
+  obtain ⟨Φ, hΦ⟩ := exists_continuousMap_integral_log_integral_comp.{0, 0, 0}
+    (X := ℝ) continuous_id 1 (φ := fun x => Real.exp (f x)) (Real.continuous_exp.comp hf.continuous)
+    (fun x => Real.exp_pos _) (K := Real.exp B) (K' := Real.exp B) (fun x => hexp x _ (hB x))
+    fun x => by rw [← Real.exp_neg]; exact hexp x _ ((abs_neg _).trans_le (hB x))
+  have hΦ' := fun (S : Type) [MeasurableSpace S] (q : S → S → ℝ) (hqm : Measurable (uncurry q))
+      (hq1 : ∀ s, q s s = 1) (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+      (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)] (hG : Measurable G)
+      (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ) (hgm : Measurable (uncurry g))
+      (hg : IsGaussianProcess g P) (hg0 : ∀ s, ∫ ω, g s ω ∂P = 0)
+      (hgq : ∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) =>
+    hΦ S q hqm A μ G hG Ω P g hgm hg hg0 (fun s => by simp [sq, hgq, hq1]) hgq
+  refine ⟨Φ, hΦ', fun Γ hΓ p hp => ?_⟩
+  obtain ⟨Γ', hΓ', h⟩ := exists_tendsto_cascade_overlapLaw hΓ
+  choose hΓg r ζ q hζ0 hζ1 hmono hq hq0 hqr h01 using h
+  have hstep := fun n => isStepPath_cascade (hζ0 n) (hζ1 n) (hmono n) (hq n).monotoneOn (hq0 n)
+  have hquant := fun n => isQuantilePath_cascade (hζ0 n) (hζ1 n) (hmono n) (hq n).monotoneOn
+    (hq0 n) (hqr n) (h01 n)
+  -- the values at the cascades
+  have hval : ∀ n, Φ (Γ' n) = stepPathRecursion f 1 (r n + 1) (cascadePathWeight (r n) (ζ n))
+      fun i => q n (i - 1) := fun n => by
+    obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade (r n) (hζ0 n) (hζ1 n) (hmono n)
+    have hqm := (hq n).monotoneOn
+    have hl := isGhirlandaGuerraOverlapLaw_cascade (hζ0 n) (hζ1 n) (hmono n)
+      (q := fun p : Fin (r n + 1) => q n p) (fun a b h => hqm (Fin.is_le a) (Fin.is_le b) h)
+      (hq0 n) HasLaw.id G.measurable hG rfl
+    have hpr := isProbabilityMeasure_of_eq_map_bind (P := cascadeLaw(ζ n)) G.measurable
+      (K := fun α β : Fin (r n) → ℕ => q n (Fin.prefixOverlap α β)) rfl
+    have hinc : ∀ p < r n, q n p ≤ q n (p + 1) := fun p hp => hqm hp.le hp p.le_succ
+    have hcov : ∀ α β : Fin (r n) → ℕ, ∫ ℓ, (∑ i : Fin (r n), √(q n (i + 1) - q n i) *
+        leafLabel ℓ α i) * ∑ i : Fin (r n), √(q n (i + 1) - q n i) * leafLabel ℓ β i
+          ∂labelLaw(fun _ => gaussianReal 0 1) = q n (Fin.prefixOverlap α β) := fun α β => by
+      simpa [hq0 n] using integral_sqrt_mul_leafField_mul (q := q n) (ψ := id) zero_le_one hinc α β
+    refine ((hΦ' (Fin (r n) → ℕ) (fun α β => q n (Fin.prefixOverlap α β))
+      (measurable_of_countable _) (fun α => by rw [Fin.prefixOverlap_self, Fin.val_last, hqr n]) _
+      cascadeLaw(ζ n) G G.measurable _ labelLaw(fun _ => gaussianReal 0 1) _
+      (measurable_from_prod_countable_right fun α => ?_)
+      (isGaussianProcess_leafField fun p => √(q n (p + 1) - q n p))
+      (integral_leafField fun p => √(q n (p + 1) - q n p)) hcov).2 (Γ' n)
+        ((hΓg n).eq_of_map_apply_zero_one_eq (by simpa [hqr n] using hl.1)
+          ((h01 n).trans hl.2.symm))).trans ?_
+    · simp only [leafLabel_def, uncurry]
+      fun_prop
+    · rw [integral_integral_log_integral_exp_cascade (hζ0 n) (hζ1 n) (hmono n) hqm (hq0 n) hf hG,
+        hqr n]
+  refine tendsto_nhds_unique ((Φ.continuous.tendsto Γ).comp hΓ') ?_
+  simp only [comp_def, hval]
+  refine tendsto_stepPathRecursion_monotonePathRecursion hf.continuous.measurable
+    hf.isBigO_one_add_abs hp.isMonotonePath hstep (fun n => by simp [hqr]) ?_
+  have hae : ∀ {p : ℝ → ℝ}, IsMonotonePath 1 p → AEMeasurable p (volume.restrict (Ioo 0 1)) :=
+    fun h => aemeasurable_restrict_of_monotoneOn measurableSet_Ioo h.monotoneOn
+  have : IsProbabilityMeasure (volume.restrict (Ioo (0 : ℝ) 1)) := ⟨by simp⟩
+  have hR : Continuous fun R : ℕ → ℕ → ℝ => R 0 1 := by fun_prop
+  have hL := tendsto_integral_abs_sub_of_tendsto_map (fun n => hae (hquant n).isMonotonePath)
+    (hae hp.isMonotonePath) (ae_restrict_mem measurableSet_Ioo)
+    (fun n => (hquant n).isMonotonePath.monotoneOn) hp.isMonotonePath.monotoneOn
+    (fun n => (hquant n).isMonotonePath.mem_Icc) hp.isMonotonePath.mem_Icc
+    (ν := fun n => (Γ' n).map fun R => R 0 1) (ν' := Γ.map fun R => R 0 1)
+    (fun n => (hquant n).map_eq.symm) hp.map_eq.symm
+    (((ProbabilityMeasure.continuous_map hR).tendsto Γ).comp hΓ')
+  simpa only [intervalIntegral.integral_of_le zero_le_one, integral_Ioc_eq_integral_Ioo] using hL
+
+/-- **The mean free energy of a fresh pattern as a functional of the overlap array.** Let `f` be a
+measurable function of linear growth. There is a continuous function `Φ` on the laws of infinite
+arrays with two properties.
+
+* Let `G` be a random probability measure on a space `S`, and let `g` be a centered Gaussian process
+  on `S`, independent of `G`, with the covariance `q s t` and the variance `1`. Then
+  `𝔼 log ∫ exp f(g s) dG(s)` is the value of `Φ` at the law of the array `q (σ l) (σ l')`, where `σ`
+  is a sample from `G`.
+* If the law `Γ` satisfies the Ghirlanda–Guerra identities and has the diagonal `1`, then `Φ Γ` is
+  the value of the pattern recursion at the quantile path of the overlap. -/
+theorem exists_continuousMap_eq_monotonePathRecursion (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) :
+    ∃ Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ),
+      (∀ (S : Type) [MeasurableSpace S] (q : S → S → ℝ), Measurable (uncurry q) →
+        (∀ s, q s s = 1) →
+        ∀ (A : Type) [MeasurableSpace A] (μ : Measure A) [IsProbabilityMeasure μ]
+          (G : A → Measure S) [∀ a, IsProbabilityMeasure (G a)], Measurable G →
+        ∀ (Ω : Type) [MeasurableSpace Ω] (P : Measure Ω) (g : S → Ω → ℝ),
+        Measurable (uncurry g) → IsGaussianProcess g P → (∀ s, ∫ ω, g s ω ∂P = 0) →
+        (∀ s t, ∫ ω, g s ω * g t ω ∂P = q s t) →
+        Integrable (fun a => ∫ ω, Real.log (∫ s, Real.exp (f (g s ω)) ∂G a) ∂P) μ ∧
+        ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+          (Λ : Measure (ℕ → ℕ → ℝ)) = (μ.bind fun a => Measure.infinitePi fun _ : ℕ => G a).map
+            (fun σ l l' => q (σ l) (σ l')) →
+          Φ Λ = ∫ a, ∫ ω, Real.log (∫ s, Real.exp (f (g s ω)) ∂G a) ∂P ∂μ) ∧
+      ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
+        IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) →
+        ∀ p, IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p → Φ Γ = monotonePathRecursion f 1 p := by
+  obtain ⟨u, C, hu, huc, huC, hlim⟩ := exists_seq_contDiff_tendsto_ae_of_isBigO hf hO
+  have hum := fun n => (hu n).continuous.measurable
+  have hlim' : ∀ᵐ x ∂gaussianReal 0 (1 : ℝ).toNNReal,
+      Tendsto (fun n => u n x) atTop (𝓝 (f x)) :=
+    (gaussianReal_absolutelyContinuous 0 (by simp)).ae_le hlim
+  have hε := fun k : ℕ => Nat.one_div_pos_of_nat (α := ℝ) (n := k)
+  have hB : ∀ t, Integrable (fun x => Real.exp (t * (C * (1 + |x|)))) (gaussianReal 0 1) :=
+    fun t => by
+      simpa only [zero_add, one_mul] using integrable_exp_mul_comp_gaussianReal_of_isBigO
+        (U := fun x => C * (1 + |x|)) (by fun_prop) ((isBigO_refl _ _).const_mul_left C) t 0 1
+  choose n hn1 hn2 using fun k => ((eventually_forall_abs_stepPathRecursion_sub_lt hf hO hum huC
+    zero_le_one hlim' (hε k)).and
+      (eventually_forall_abs_integral_log_integral_exp_comp_sub_lt.{0, 0} (κ := gaussianReal 0 1)
+        hf hum (fun n => ae_of_all _ (huC n)) hB (by simpa using hlim') (hε k))).exists
+  have hLip := fun k => ContDiff.lipschitzWith_of_hasCompactSupport (huc (n k)) (hu (n k)) (by simp)
+  have hbd := fun k => (huc (n k)).exists_bound_of_continuous (hu (n k)).continuous
+  choose B' hB' using hbd
+  choose F hF hF' using fun k =>
+    exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith (hLip k).choose_spec (hB' k)
+  have hε0 := tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)
+  let := TopologicalSpace.metrizableSpaceMetric (ProbabilityMeasure (ℕ → ℕ → ℝ))
+  obtain ⟨Φ, hΦ⟩ := exists_continuousMap_forall_eq_of_dist_le F hε0
+  refine ⟨Φ, fun S _ q hqm hq1 A _ μ _ G _ hG Ω _ P g hgm hg hg0 hgq => ?_, fun Γ hΓ p hp => ?_⟩
+  · have : IsProbabilityMeasure P := hg.isProbabilityMeasure
+    have hlaw : ∀ s, MeasurePreserving (g s) P (gaussianReal 0 1) := fun s => by
+      refine ⟨hgm.comp measurable_prodMk_left, ?_⟩
+      rw [(hg.hasGaussianLaw_eval s).map_eq_gaussianReal, hg0, variance_of_integral_eq_zero
+        (hg.hasGaussianLaw_eval s).aemeasurable (hg0 s)]
+      simp [sq, hgq, hq1]
+    have hle : ∀ k a, ‖(∫ ω, Real.log (∫ s, Real.exp (f (g s ω)) ∂G a) ∂P) -
+        ∫ ω, Real.log (∫ s, Real.exp (u (n k) (g s ω)) ∂G a) ∂P‖ ≤ 1 / ((k : ℝ) + 1) :=
+      fun k a => by
+        rw [norm_sub_rev]
+        exact (hn2 k S (G a) Ω P g hgm hlaw).le
+    have hk := fun k => hF k S q hqm hq1 A μ G hG Ω P g hgm hg hg0 hgq
+    refine ⟨integrable_of_forall_norm_sub_le hε0 (fun k => (hk k).1) fun k => ae_of_all μ (hle k),
+      fun Λ hΛ => hΦ _ _ fun k => ?_⟩
+    rw [(hk k).2 Λ hΛ]
+    exact norm_integral_sub_le_of_forall_norm_sub_le hε0 (fun k => (hk k).1)
+      (fun k => ae_of_all μ (hle k)) k
+  · refine hΦ _ _ fun k => ?_
+    rw [hF' k Γ hΓ p hp, dist_comm]
+    exact abs_monotonePathRecursion_sub_le_of_forall_stepPath hf hO (hum _)
+      (hLip k).choose_spec.isBigO_one_add_abs (fun k' ζ q h h' => (hn1 k k' ζ q h h').le)
+      hp.isMonotonePath
+
+/-- **The mean free energy of a fresh pattern converges to the value of the pattern recursion.** For
+every `i` let `G` be a random probability measure on a space `S i`, and let `g` be an independent
+centered Gaussian process with the variance `1`. Suppose that the laws of the arrays of the
+covariances of `g` at a sample from `G` converge weakly to a law `Γ` that satisfies the
+Ghirlanda–Guerra identities, and let `p` be the quantile path of the overlap. Then
+`𝔼 log ∫ exp f(g s) dG(s)` converges to the value of the pattern recursion at `p`, for every
+measurable function `f` of linear growth.
+
+This is Lemma 4.8 of the paper, which has bounded continuous functions `f`. -/
+theorem tendsto_integral_log_integral_exp_monotonePathRecursion (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) {ι : Type*} {l : Filter ι} {S A Ω : ι → Type}
+    [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSpace (A i)] [∀ i, MeasurableSpace (Ω i)]
+    {q : ∀ i, S i → S i → ℝ} (hqm : ∀ i, Measurable (uncurry (q i))) (hq1 : ∀ i s, q i s s = 1)
+    {μ : ∀ i, Measure (A i)} [∀ i, IsProbabilityMeasure (μ i)] {G : ∀ i, A i → Measure (S i)}
+    [∀ i a, IsProbabilityMeasure (G i a)] (hG : ∀ i, Measurable (G i)) {P : ∀ i, Measure (Ω i)}
+    {g : ∀ i, S i → Ω i → ℝ} (hgm : ∀ i, Measurable (uncurry (g i)))
+    (hg : ∀ i, IsGaussianProcess (g i) (P i)) (hg0 : ∀ i s, ∫ ω, g i s ω ∂P i = 0)
+    (hgq : ∀ i s t, ∫ ω, g i s ω * g i t ω ∂P i = q i s t)
+    {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+      ((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a).map
+        fun σ l l' => q i (σ l) (σ l'))
+    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hlim : Tendsto Λ l (𝓝 Γ))
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) {p : ℝ → ℝ}
+    (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
+    Tendsto (fun i => ∫ a, ∫ ω, Real.log (∫ s, Real.exp (f (g i s ω)) ∂G i a) ∂P i ∂μ i) l
+      (𝓝 (monotonePathRecursion f 1 p)) := by
+  obtain ⟨Φ, h1, h2⟩ := exists_continuousMap_eq_monotonePathRecursion hf hO
+  rw [← h2 Γ hΓ p hp]
+  refine ((Φ.continuous.tendsto Γ).comp hlim).congr fun i => ?_
+  exact (h1 (S i) (q i) (hqm i) (hq1 i) (A i) (μ i) (G i) (hG i) (Ω i) (P i) (g i) (hgm i) (hg i)
+    (hg0 i) (hgq i)).2 (Λ i) (hΛ i)
+
+end SpinGlasses

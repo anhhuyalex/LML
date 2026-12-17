@@ -192,7 +192,7 @@ theorem exists_abs_integral_cavityBg_interp_sub_le :
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       ∀ {ρ : Measure (PerceptronSpin N)} [IsFiniteMeasure ρ] [NeZero ρ] {t q φ : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ {Φ : (ι → PerceptronSpin N) → (ι → Fin M → ℝ) → ℝ}
@@ -222,8 +222,10 @@ theorem exists_abs_integral_cavityBg_interp_sub_le :
   obtain ⟨K₁, hK₁, hK⟩ := h hu hsymm
   refine ⟨2 * Real.exp (12 * n) * n * √(18 * Real.exp 1 ^ 2 * K₁ + 41 * D ^ 2), by positivity,
     fun {ι} _ hn {N M J K} hKJ hJ {Pold} _ hexch hstd hint v {α} hα hαD {ρ} _ _ {t q φ} ht hq
-      {γ} hγm hγfix {Φ f} hΦ hΦf => ?_⟩
+      {γ} hγfix {Φ f} hΦ hΦf => ?_⟩
   subst hKJ hn
+  have hγm : Measurable γ :=
+    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix
   have hD : 0 ≤ D := hu.D_nonneg
   have hα0 : 0 ≤ α := by rw [hα]; positivity
   have hαM : α ≤ (M : ℝ) / ((N : ℝ) + 1) := by
@@ -248,7 +250,7 @@ theorem exists_abs_integral_cavityBg_interp_sub_le :
       |1 / ((N : ℝ) + 1)| / 2 * (Jᶜ.card : ℝ) ^ 2 * D := fun S =>
     (le_abs_self _).trans (abs_pairFieldSum_le hu.abs_le Jᶜ S)
   -- the bound (5.65) of Theorem 5.4.3 for the extended deleted system
-  have hSb := hK hexch hstd hint v hα hc₁αD (ρ := ρ) (φ := φ) ht hq hγm hγfix
+  have hSb := hK hexch hstd hint v hα hc₁αD (ρ := ρ) (φ := φ) ht hq hγfix
   obtain ⟨g, hg, hgm, hg0, hgC⟩ := exists_sq_aempBg_observable (N := N) (M := M)
     (c := 1 / ((N : ℝ) + 1)) (K := Jᶜ) hu hc0 hα' hγm hγb t q φ
   have hSb' : ∀ y, ∫ p, ∫ x, (1 / ((N : ℝ) + 1) * ∑ k ∈ Jᶜ,
@@ -416,7 +418,7 @@ theorem exists_abs_integral_cavity_interp_sub_le :
         (fun g τ => update g k (update (g k) i τ))) →
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → ∀ {t q : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ {Φ : (ι → PerceptronSpin N) → (ι → Fin M → ℝ) → ℝ}
@@ -440,9 +442,9 @@ theorem exists_abs_integral_cavity_interp_sub_le :
   refine ⟨c₀, L, hc₀, hL, fun {u w w₁ D} hu hsymm n => ?_⟩
   obtain ⟨Kc, hKc, Hn⟩ := H hu hsymm n
   refine ⟨Kc, hKc, fun {ι} _ hn {N M J K} hKJ hJ {Pold} _ hexch hstd hint v {α} hα hαD {t q} ht hq
-    {γ} hγm hγfix {Φ f} hΦ hΦf => ?_⟩
+    {γ} hγfix {Φ f} hΦ hΦf => ?_⟩
   have h := Hn hn hKJ hJ hexch hstd hint v hα hαD (ρ := Measure.count) (t := t) (q := q)
-    (φ := 0) ht hq hγm hγfix hΦ hΦf
+    (φ := 0) ht hq hγfix hΦ hΦf
   have hE : ∀ (V : (Fin M → ℝ) → ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ)),
       cavityFieldEnergyBg V J t q 0 (Real.pi / 2) p.1 p.2 =
         cavityFieldEnergy V J t q (Real.pi / 2) p.1 p.2 := fun V p =>
@@ -493,7 +495,7 @@ theorem exists_abs_sub_integral_cavity_le_of_card :
         (fun g τ => update g k (update (g k) i τ))) →
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → ∀ {t q : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ f : (ι → PerceptronSpin N) → ℝ,
@@ -514,10 +516,12 @@ theorem exists_abs_sub_integral_cavity_le_of_card :
   refine ⟨c₀, L, by linarith, hL, fun {u w w₁ D} hu hsymm n => ?_⟩
   obtain ⟨Kc, hKc, hK⟩ := h hu hsymm n
   refine ⟨Kc, hKc, fun {ι} _ hn {N M J K} hKJ hJ {Pold} _ hexch hstd hint v {α} hα hαD {t q} ht hq
-    {γ} hγm hγfix f => ?_⟩
+    {γ} hγfix f => ?_⟩
   have hKJ' := hKJ
   subst hKJ
-  have h1 := hK hn hKJ' hJ hexch hstd hint v hα hαD ht hq hγm hγfix
+  have hγm : Measurable γ :=
+    measurable_of_tiltedFieldOperator_fixedPoint_pairPotential hu (by fun_prop) hγfix
+  have h1 := hK hn hKJ' hJ hexch hstd hint v hα hαD ht hq hγfix
     (Φ := fun σ _ => f σ) (f := f) (by fun_prop) (fun σ Y => le_rfl)
   have hγb : ∀ y, |γ y| ≤ α * D := fun y => by
     rw [hγfix y]
@@ -545,7 +549,7 @@ theorem exists_abs_sub_integral_cavity_pairTriple_le_of_card :
         (fun g τ => update g k (update (g k) i τ))) →
       (∀ k i, Integrable (fun g : Fin M → Fin N → ℝ => g k i) Pold) → ∀ (v : ℝ≥0) {α : ℝ},
       α = K.card / ((N : ℝ) + 1) → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → ∀ {t q : ℝ},
-      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       ∀ f : (ι → PerceptronSpin N) → ℝ,
@@ -570,7 +574,7 @@ theorem exists_abs_sub_integral_cavity_pairTriple_le_of_card :
   refine ⟨c₀, L, by linarith, hL, fun {u w w₁ D} hu hsymm n => ?_⟩
   obtain ⟨Kc, hKc, hK⟩ := h hu hsymm n
   refine ⟨Kc, hKc, fun {ι} _ hn {N M k₀ k₁ k₂ r₁ r₂ J K} hJ hKJ h01 h02 h12 hr {Pold} _ hexch hstd
-    hint v {α} hα hαD {t q} ht hq {γ} hγm hγfix f => ?_⟩
+    hint v {α} hα hαD {t q} ht hq {γ} hγfix f => ?_⟩
   have hKJ' := hKJ
   have hJ' := hJ
   subst hKJ hJ
@@ -583,7 +587,7 @@ theorem exists_abs_sub_integral_cavity_pairTriple_le_of_card :
   have hαD1 : α * D ≤ 1 := by
     have h0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := by positivity
     nlinarith [mul_le_mul_of_nonneg_right hαM hD]
-  have h1 := hK hn hKJ' (Finset.card_le_three) hexch hstd hint v hα hαD ht hq hγm hγfix
+  have h1 := hK hn hKJ' (Finset.card_le_three) hexch hstd hint v hα hαD ht hq hγfix
     (Φ := fun σ Y => α ^ 2 * (w (Y r₁ k₀) (Y r₁ k₁) * w (Y r₂ k₀) (Y r₂ k₂)) * f σ) (f := f)
     (by
       have hm := hu.measurable_partial
@@ -597,7 +601,7 @@ theorem exists_abs_sub_integral_cavity_pairTriple_le_of_card :
       exact mul_le_of_le_one_left (abs_nonneg _)
         (abs_sq_mul_mul_le hu.abs_partial_le hαD1 hα0 _ _ _ _))
   rw [interpFieldEnergy_one] at h1
-  have h3 := integral_integral_pi_tilted_interp_zero_pairTriple (c := 1 / ((N : ℝ) + 1)) hu hγm
+  have h3 := integral_integral_pi_tilted_interp_zero_pairTriple (c := 1 / ((N : ℝ) + 1)) hu
     hγfix (J := {k₀, k₁, k₂}) (k₀ := k₀) (k₁ := k₁) (k₂ := k₂) (by simp) (by simp) (by simp)
     h01 h02 h12 hr t v (Pold := Pold) f
   rw [← h3]

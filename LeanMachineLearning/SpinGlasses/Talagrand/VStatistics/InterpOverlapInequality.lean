@@ -51,7 +51,7 @@ section ConditionalOnDerivativeBound
 /-! **`h_deriv` for the interpolating system: Corollary 5.5.3 (5.80), the single open input.**
 For a symmetric two-body potential, three removed constraints `J = {k₀, k₁, k₂}`,
 `K = Jᶜ`, `α = |K|/(N+1)`, `c₀ (M/(N+1)) D ≤ 1`, `D ≥ 1` (5.5), `s ∈ [0, 1]`, `r ∈ [0, 1]` and a
-measurable solution `γ` of (5.46) at `α` with `|r - α r*| ≤ ρ`, every spin observable `f` of two
+solution `γ` of (5.46) at `α` with `|r - α r*| ≤ ρ`, every spin observable `f` of two
 replicas satisfies, for `t ∈ (0, 1)`,
 `|d/dt ν_{t,s}(f)| ≤ L a² D ν_{1,s}(f²)^{1/2} ν_{1,s}((R₁₂ - q)²)^{1/2} +
 (Kc/√(N+1) + L ρ) ν_{1,s}(f²)^{1/2}`, `a = M/(N+1)`; here `ν_{t,s}` is `𝔼ₑ` with the last-field
@@ -65,7 +65,7 @@ variable (h_deriv : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L ∧
   α = K.card / ((N : ℝ) + 1) → 0 ≤ r → r ≤ 1 → 0 ≤ ρ →
   c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D →
   ∀ {s : ℝ}, s ∈ Set.Icc (0 : ℝ) 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
-  q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+  q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
   (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
     (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
   |r - α * rStar[q, γ]| ≤ ρ → ∀ f : (Fin 2 → PerceptronSpin N) → ℝ,
@@ -97,7 +97,7 @@ theorem exists_interp_overlap_inequality_of_abs_deriv_le :
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ {α r : ℝ},
       α = K.card / ((N : ℝ) + 1) → 0 ≤ r → r ≤ 1 → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D → ∀ {s : ℝ}, s ∈ Set.Icc (0 : ℝ) 1 → ∀ {q : ℝ},
-      q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -118,7 +118,7 @@ theorem exists_interp_overlap_inequality_of_abs_deriv_le :
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
   refine ⟨2 + 2 * Kc + 2 * L * Cρ, 4 * L + 2 * Kc + 2 * L * Cρ, by positivity, by positivity, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 α r hα hr0 hr1 hc hD1 s hs q hq γ hγm hγ hqt hρ
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 α r hα hr0 hr1 hc hD1 s hs q hq γ hγ hqt hρ
   have hm1 : (1 : ℝ) ≤ (N : ℝ) + 1 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
   have ha0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
   have haD0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) * D := mul_nonneg ha0 hD
@@ -134,7 +134,7 @@ theorem exists_interp_overlap_inequality_of_abs_deriv_le :
   have hv : ((Real.toNNReal (s * r) : ℝ≥0) : ℝ) = s * r :=
     Real.coe_toNNReal _ (mul_nonneg hs.1 hr0)
   have hder := fun t (ht : t ∈ Set.Ioo (0 : ℝ) 1) =>
-    H' hJ hK h01 h02 h12 hα hr0 hr1 hρ0 hc' hD1 hs ht hq hγm hγ hρ (fun σ => gObs[N, σ, q])
+    H' hJ hK h01 h02 h12 hα hr0 hr1 hρ0 hc' hD1 hs ht hq hγ hρ (fun σ => gObs[N, σ, q])
   have hx0 : 0 ≤ 𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M, Fin 2, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q,
       r, s, Real.toNNReal (s * r), 1] :=
     integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
@@ -161,7 +161,7 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -179,7 +179,7 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
   obtain ⟨Cρ, hCρ, Hp'⟩ := Hp hP
   obtain ⟨C0, Kc, hC0, hKc, HV'⟩ := HV hu hsymm (3 * Cρ) (by positivity)
   refine ⟨4 * (C0 + Kc ^ 2), by positivity, ?_⟩
-  intro N M α q r hM3 hαM hc hD1 γ hγm hγ hr hq s hs
+  intro N M α q r hM3 hαM hc hD1 γ hγ hr hq s hs
   obtain ⟨M', rfl⟩ : ∃ M', M = M' + 3 := ⟨M - 3, by omega⟩
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   obtain ⟨k0, hk0⟩ : ∃ k : Fin (M' + 3), k.val = 0 := ⟨⟨0, by omega⟩, rfl⟩
@@ -218,14 +218,14 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
       hc0pos.le).trans hc
   have hc1' : c1 * (((M' + 3 : ℕ) : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 := by
     rw [← hαM]; exact (mul_le_mul_of_nonneg_right hc1c (mul_nonneg hα0 hD)).trans hc
-  obtain ⟨γ', hγ'm, hγ', hdiff⟩ := Hp' (β := (M' : ℝ) / ((N : ℝ) + 1)) hα0 hαK0 hcα hcβ hγm hγ
+  obtain ⟨γ', hγ', hdiff⟩ := Hp' (β := (M' : ℝ) / ((N : ℝ) + 1)) hα0 hαK0 hcα hcβ hγ
   have hαD : α * D ≤ 1 / 4 := by
     have h0 : 0 ≤ α * D := mul_nonneg hα0 hD
     nlinarith
   have hM2 : α ≤ 2 := ((le_mul_of_one_le_right hα0 hD1).trans hαD).trans (by norm_num)
   have hv1 : r ≤ 1 := by
     have hp0 : 0 ≤ α * D := mul_nonneg hα0 hD
-    calc r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγm hγ
+    calc r ≤ α ^ 3 * D ^ 2 := hr ▸ mul_rStar_le hP hα0 hγ
       _ = α * (α * D) ^ 2 := by ring
       _ ≤ 2 * (1 / 4) ^ 2 := mul_le_mul hM2 (pow_le_pow_left₀ hp0 hαD 2)
           (sq_nonneg _) (by norm_num)
@@ -237,7 +237,7 @@ theorem exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le :
       _ = _ := by ring
   have hineq := HV' (k₀ := k0) (k₁ := k1) (k₂ := k2) (J := {k0, k1, k2})
     (K := ({k0, k1, k2} : Finset (Fin (M' + 3)))ᶜ) rfl rfl h01 h02 h12
-    (α := (M' : ℝ) / ((N : ℝ) + 1)) (by rw [hKcard]) hr0 hv1 hc1' hD1 hs hqI hγ'm hγ' hq hρ
+    (α := (M' : ℝ) / ((N : ℝ) + 1)) (by rw [hKcard]) hr0 hv1 hc1' hD1 hs hqI hγ' hq hρ
   have hx0 : 0 ≤ 𝔼ₑ⟨R₁₂[N, τ, q] ^ 2⟩[τ; N, M' + 3, Fin 2,
       pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, r, s, Real.toNNReal (s * r), 1] :=
     integral_nonneg fun _ => integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
@@ -259,7 +259,7 @@ theorem exists_integral_interpAvg_overlap_sq_le_of_abs_deriv_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -270,11 +270,11 @@ theorem exists_integral_interpAvg_overlap_sq_le_of_abs_deriv_le :
   obtain ⟨c₀, hc₀, H⟩ := exists_integral_extAvg_overlap_sq_le_of_abs_deriv_le h_deriv
   refine ⟨c₀, hc₀, fun {u w w₁ w₂ w₁₁ w₁₂ w₂₂ D} hu hsymm => ?_⟩
   obtain ⟨Kc, hKc, H'⟩ := H hu hsymm
-  refine ⟨Kc, hKc, fun {N M α q r} hM3 hαM hc hD1 γ hγm hγ hr hq s hs => ?_⟩
+  refine ⟨Kc, hKc, fun {N M α q r} hM3 hαM hc hD1 γ hγ hr hq s hs => ?_⟩
   have hV := hu.toPairPotential.toField (M := M) (1 / ((N : ℝ) + 1))
   rw [← extAvg_overlap_sq_one_eq_interpAvg (N := N) hV.measurable hV.le q r s
     (Real.toNNReal (s * r))]
-  exact H' hM3 hαM hc hD1 hγm hγ hr hq hs
+  exact H' hM3 hαM hc hD1 hγ hr hq hs
 
 end ConditionalOnDerivativeBound
 

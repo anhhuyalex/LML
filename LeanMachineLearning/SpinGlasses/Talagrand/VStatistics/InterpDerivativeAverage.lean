@@ -188,7 +188,7 @@ theorem interpAvg_eq_integral_fiber {R : Type*} [Fintype R]
 
 /-- **Corollary 5.5.3 (5.80) for the interpolating system: the input `h_deriv`.** For a symmetric
 two-body potential, three removed constraints `J = {k₀, k₁, k₂}`, `K = Jᶜ`, `α = |K|/(N+1)`,
-`c₀ (M/(N+1)) D ≤ 1`, `D ≥ 1`, `s ∈ [0, 1]`, `r ∈ [0, 1]` and a measurable solution `γ` of (5.46)
+`c₀ (M/(N+1)) D ≤ 1`, `D ≥ 1`, `s ∈ [0, 1]`, `r ∈ [0, 1]` and a solution `γ` of (5.46)
 at `α` with `|r - α r*| ≤ ρ`, every spin observable `f` of two replicas satisfies, for
 `t ∈ (0, 1)`,
 `|d/dt ν_{t,s}(f)| ≤ L a² D ν_{1,s}(f²)^{1/2} ν_{1,s}((R₁₂ - q)²)^{1/2} +
@@ -207,7 +207,7 @@ theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L �
   α = K.card / ((N : ℝ) + 1) → 0 ≤ r → r ≤ 1 → 0 ≤ ρ →
   c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 → 1 ≤ D →
   ∀ {s : ℝ}, s ∈ Set.Icc (0 : ℝ) 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
-  q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+  q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
   (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
     (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
   |r - α * rStar[q, γ]| ≤ ρ → ∀ f : (Fin 2 → PerceptronSpin N) → ℝ,
@@ -228,7 +228,7 @@ theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L �
   have hP := hu.toPairPotential
   obtain ⟨Kc1, hKc1, Hn⟩ := H hu hsymm
   refine ⟨(8 * Kc1 + 32) * Real.exp 8, mul_nonneg (by positivity) (Real.exp_pos _).le, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 α r ρ' hα hr0 hr1 hρ' hc hD1 s hs t q ht hq γ hγm hγ hr f
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 α r ρ' hα hr0 hr1 hρ' hc hD1 s hs t q ht hq γ hγ hr f
   have hD : 0 ≤ D := hP.D_nonneg
   have hV := hu.toField (M := M) (1 / ((N : ℝ) + 1))
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
@@ -295,7 +295,7 @@ theorem exists_abs_deriv_interpAvg_le : ∃ c₀ L : ℝ, 0 < c₀ ∧ 0 ≤ L �
     intro z'
     have hfz := Hn hJ hK h01 h02 h12 (Real.toNNReal (s * r)) hα hρ' hc1' hD1
       (ρ := extSpin[N, fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r]) (φ := φ) hs hcφ hsφ hv
-      htI hq hγm hγ hr f
+      htI hq hγ hr f
     have e1 : 𝔼ρ⟨f (fun r => (σ r).1) ^ 2⟩[p, σ; extSpin[N,
         fun i => Real.sqrt (1 - s) * z' i * Real.sqrt r], Fin 2,
         fun z => interpEff[M, pairFieldEnergy (1 / ((N : ℝ) + 1)) u, q, s, z], t,
@@ -429,7 +429,7 @@ theorem exists_integral_interpAvg_overlap_sq_le_of_three_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, 3 ≤ M → α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -448,7 +448,7 @@ theorem exists_integral_interpAvg_overlap_sq_le :
     ∃ c₀ : ℝ, 0 < c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      c₀ * (α * D) ≤ 1 → 1 ≤ D → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       r = α * rStar[q, γ] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -461,12 +461,12 @@ theorem exists_integral_interpAvg_overlap_sq_le :
   obtain ⟨K₃, hK₃, H₃⟩ := H hu hsymm
   obtain ⟨K₂, hK₂, H₂⟩ := exists_integral_interpAvg_overlap_sq_le_of_le_two hu.toPairPotential
   refine ⟨max K₃ K₂, hK₃.trans (le_max_left _ _),
-    fun {N M α q r} hαM hc hD1 γ hγm hγ hr hq s hs => ?_⟩
+    fun {N M α q r} hαM hc hD1 γ hγ hr hq s hs => ?_⟩
   have hm : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   by_cases hM : 3 ≤ M
-  · exact (H₃ hM hαM hc hD1 hγm hγ hr hq hs).trans
+  · exact (H₃ hM hαM hc hD1 hγ hr hq hs).trans
       (div_le_div_of_nonneg_right (le_max_left _ _) hm.le)
-  · exact (H₂ (by omega) hαM hγm hγ hr hq hs).trans
+  · exact (H₂ (by omega) hαM hγ hr hq hs).trans
       (div_le_div_of_nonneg_right (le_max_right _ _) hm.le)
 
 end SpinGlasses

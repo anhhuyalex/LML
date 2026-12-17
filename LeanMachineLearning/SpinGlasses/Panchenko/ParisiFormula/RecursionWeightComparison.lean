@@ -47,8 +47,8 @@ namespace SpinGlasses
 variable {f f' A A' : ℝ → ℝ} {C D D₂ D' D₂' : ℝ} {r : ℕ} {ζ ζ' δ : ℕ → ℝ} {x x' : ℝ}
 
 /-- **The recursion of an even function is even.** -/
-theorem parisiRecursion_neg (hf : ∀ x, f (-x) = f x) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x : ℝ),
-    parisiRecursion f r ζ δ (-x) = parisiRecursion f r ζ δ x
+theorem parisiRecursion_neg (hf : f.Even) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ),
+    (parisiRecursion f r ζ δ).Even
   | 0, _, _, x => hf x
   | r + 1, ζ, δ, x => by
     have e : ∀ F : ℝ → ℝ, ∫ y, F (-x + δ 0 * y) ∂gaussianReal 0 1 =
@@ -60,11 +60,11 @@ theorem parisiRecursion_neg (hf : ∀ x, f (-x) = f x) : ∀ (r : ℕ) (ζ δ : 
     rcases eq_or_ne (ζ 0) 0 with h0 | h0
     · simp only [h0, logMeanExp_zero]
       rw [e]
-      simp only [h]
+      simp only [h.eq]
     · simp only [logMeanExp_of_ne_zero h0]
       rw [e fun z => Real.exp (ζ 0 * parisiRecursion f r (fun p => ζ (p + 1))
         (fun p => δ (p + 1)) z)]
-      simp only [h]
+      simp only [h.eq]
 
 /-- **The recursion with nonnegative weights preserves convexity.** -/
 theorem convexOn_parisiRecursion (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
@@ -83,7 +83,7 @@ theorem convexOn_parisiRecursion (hf : Measurable f) (hO : f =O[⊤] fun x => 1 
 /-- **The tilted chain preserves the functions that are nondecreasing in the absolute value,** for
 an even terminal function and any weights. -/
 theorem parisiRecursionMean_le_of_abs_le (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
-    (hfe : ∀ x, f (-x) = f x) (hA : Measurable A) (hC : ∀ x, |A x| ≤ C)
+    (hfe : f.Even) (hA : Measurable A) (hC : ∀ x, |A x| ≤ C)
     (hA' : ∀ x y, |x| ≤ |y| → A x ≤ A y) : ∀ (r : ℕ) (ζ δ : ℕ → ℝ) (x x' : ℝ), |x| ≤ |x'| →
       parisiRecursionMean f A r ζ δ x ≤ parisiRecursionMean f A r ζ δ x'
   | 0, _, _, x, x', h => hA' x x' h
@@ -96,7 +96,7 @@ theorem parisiRecursionMean_le_of_abs_le (hf : Measurable f) (hO : f =O[⊤] fun
 /-- The second moments of the derivatives are nondecreasing in the absolute value of the starting
 point, for an even convex terminal function and nonnegative weights. -/
 theorem parisiDerivSecondMoment_le_of_abs_le (hf : Differentiable ℝ f)
-    (hD : ∀ x, |deriv f x| ≤ D) (hfe : ∀ x, f (-x) = f x) (hc : ConvexOn ℝ univ f)
+    (hD : ∀ x, |deriv f x| ≤ D) (hfe : f.Even) (hc : ConvexOn ℝ univ f)
     (hζ : ∀ q < r, 0 ≤ ζ q) (δ : ℕ → ℝ) (p : ℕ) (h : |x| ≤ |x'|) :
     parisiDerivSecondMoment f r ζ δ p x ≤ parisiDerivSecondMoment f r ζ δ p x' := by
   have hm := hf.continuous.measurable
@@ -149,7 +149,7 @@ private theorem hasDerivAt_parisiRecursion_two_levels (hf : Differentiable ℝ f
 and at `x` increases if a part of the variance is moved to the level with the larger weight. -/
 private theorem monotoneOn_parisiRecursion_two_levels_sub (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : ∀ x, f (-x) = f x) (hc : ConvexOn ℝ univ f)
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : f.Even) (hc : ConvexOn ℝ univ f)
     (h1 : 0 ≤ ζ 1) (h10 : ζ 1 ≤ ζ 0) (b : ℝ) (h : |x| ≤ |x'|) :
     MonotoneOn (fun u => parisiRecursion f 2 ζ (fun p => √(if p = 0 then u else b - u)) x' -
       parisiRecursion f 2 ζ (fun p => √(if p = 0 then u else b - u)) x) (Icc 0 b) := by
@@ -188,7 +188,7 @@ replaces the weight `t'` by `t` on a part `u` of the variance, the derivative in
 `t - t'` times the second moment of the derivative, which is nondecreasing in `|x|`. -/
 private theorem logMeanExp_sub_weight_le_of_abs_le (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : ∀ x, f (-x) = f x) (hc : ConvexOn ℝ univ f)
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : f.Even) (hc : ConvexOn ℝ univ f)
     {t t' : ℝ} (ht' : 0 ≤ t') (ht : t' ≤ t) (s : ℝ) (h : |x| ≤ |x'|) :
     logMeanExp (fun y => f (x + s * y)) (gaussianReal 0 1) t -
         logMeanExp (fun y => f (x + s * y)) (gaussianReal 0 1) t' ≤
@@ -219,7 +219,7 @@ let `0 ≤ ζ' ≤ ζ`. Then the difference of the two recursions is nondecreasi
 value. -/
 theorem parisiRecursion_sub_le_of_abs_le (hfm : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (hf : Differentiable ℝ f') (hD : ∀ x, |deriv f' x| ≤ D) (hf' : Differentiable ℝ (deriv f'))
-    (hD₂ : ∀ x, |deriv (deriv f') x| ≤ D₂) (hfe : ∀ x, f' (-x) = f' x) (hc : ConvexOn ℝ univ f')
+    (hD₂ : ∀ x, |deriv (deriv f') x| ≤ D₂) (hfe : f'.Even) (hc : ConvexOn ℝ univ f')
     (hff : ∀ x y, |x| ≤ |y| → f x - f' x ≤ f y - f' y) : ∀ {r : ℕ} {ζ ζ' : ℕ → ℝ} (δ : ℕ → ℝ),
       (∀ p < r, 0 ≤ ζ' p) → (∀ p < r, ζ' p ≤ ζ p) → ∀ x x', |x| ≤ |x'| →
         parisiRecursion f r ζ δ x - parisiRecursion f' r ζ' δ x ≤
@@ -252,7 +252,7 @@ Then the mean of `A'` along the chain of `(f', ζ')` is at most the mean of `A` 
 theorem parisiRecursionMean_le_parisiRecursionMean (hfm : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) (hf : Differentiable ℝ f') (hD : ∀ x, |deriv f' x| ≤ D)
     (hf' : Differentiable ℝ (deriv f')) (hD₂ : ∀ x, |deriv (deriv f') x| ≤ D₂)
-    (hfe : ∀ x, f' (-x) = f' x) (hc : ConvexOn ℝ univ f')
+    (hfe : f'.Even) (hc : ConvexOn ℝ univ f')
     (hff : ∀ x y, |x| ≤ |y| → f x - f' x ≤ f y - f' y) (hA : Measurable A) (hC : ∀ x, |A x| ≤ C)
     (hA' : Measurable A') (hC' : ∀ x, |A' x| ≤ C) (hAm : ∀ x y, |x| ≤ |y| → A x ≤ A y)
     (hAA : ∀ x, A' x ≤ A x) : ∀ {r : ℕ} {ζ ζ' : ℕ → ℝ} (δ : ℕ → ℝ), (∀ p < r, 0 ≤ ζ' p) →
@@ -262,7 +262,7 @@ theorem parisiRecursionMean_le_parisiRecursionMean (hfm : Measurable f)
   | r + 1, ζ, ζ', δ, h0, hζ, x => by
     have hm' := hf.continuous.measurable
     have hO' := (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-    have hfe' : ∀ x, f (-x) = f x := fun x => by
+    have hfe' : f.Even := fun x => by
       linarith [hff _ _ (abs_neg x).le, hff _ _ (abs_neg x).ge, hfe x]
     have h0' : ∀ p < r, 0 ≤ ζ' (p + 1) := fun p hp => h0 _ (Nat.succ_lt_succ hp)
     have hζ' : ∀ p < r, ζ' (p + 1) ≤ ζ (p + 1) := fun p hp => hζ _ (Nat.succ_lt_succ hp)
@@ -308,7 +308,7 @@ added to the terminal function `f'`. -/
 theorem parisiDerivSecondMoment_le_parisiDerivSecondMoment (hg : Differentiable ℝ f)
     (hgD : ∀ x, |deriv f x| ≤ D) (hf : Differentiable ℝ f') (hD : ∀ x, |deriv f' x| ≤ D)
     (hf' : Differentiable ℝ (deriv f')) (hD₂ : ∀ x, |deriv (deriv f') x| ≤ D₂)
-    (hfe : ∀ x, f' (-x) = f' x) (hc : ConvexOn ℝ univ f') (hfc : ConvexOn ℝ univ f)
+    (hfe : f'.Even) (hc : ConvexOn ℝ univ f') (hfc : ConvexOn ℝ univ f)
     (hff : ∀ x y, |x| ≤ |y| → f x - f' x ≤ f y - f' y) (h0 : ∀ p < r, 0 ≤ ζ' p)
     (hζ : ∀ p < r, ζ' p ≤ ζ p) (δ : ℕ → ℝ) {p : ℕ} (hp : p ≤ r) (x : ℝ) :
     parisiDerivSecondMoment f' r ζ' δ p x ≤ parisiDerivSecondMoment f r ζ δ p x := by
@@ -316,7 +316,7 @@ theorem parisiDerivSecondMoment_le_parisiDerivSecondMoment (hg : Differentiable 
   have hO := (hg.lipschitzWith_of_abs_deriv_le hgD).isBigO_one_add_abs
   have hm' := hf.continuous.measurable
   have hO' := (hf.lipschitzWith_of_abs_deriv_le hD).isBigO_one_add_abs
-  have hfe' : ∀ x, f (-x) = f x := fun x => by
+  have hfe' : f.Even := fun x => by
     linarith [hff _ _ (abs_neg x).le, hff _ _ (abs_neg x).ge, hfe x]
   obtain ⟨h1, h2, -⟩ := deriv_parisiRecursion hg hgD (r - p) (fun q => ζ (p + q))
     fun q => δ (p + q)
@@ -360,7 +360,7 @@ the variance `b` is moved from the second level to the first one, then the funct
 levels produce from an even convex function `f` grows more slowly in `|x|`. -/
 theorem parisiRecursion_sub_le_of_move_variance (hf : Differentiable ℝ f)
     (hD : ∀ x, |deriv f x| ≤ D) (hf' : Differentiable ℝ (deriv f))
-    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : ∀ x, f (-x) = f x) (hc : ConvexOn ℝ univ f)
+    (hD₂ : ∀ x, |deriv (deriv f) x| ≤ D₂) (hfe : f.Even) (hc : ConvexOn ℝ univ f)
     (h0 : 0 ≤ ζ 0) (h01 : ζ 0 ≤ ζ 1) {δ δ' : ℕ → ℝ} {b : ℝ}
     (h1 : δ' 0 ^ 2 = δ 0 ^ 2 + b ^ 2) (h2 : δ 1 ^ 2 = b ^ 2 + δ' 1 ^ 2) (h : |x| ≤ |x'|) :
     parisiRecursion f 2 ζ δ x - parisiRecursion f 2 ζ δ' x ≤
@@ -387,7 +387,7 @@ theorem parisiRecursion_sub_le_of_move_variance (hf : Differentiable ℝ f)
 is `0`. The first step is then a Gaussian step without tilt, from the starting point `0`, and the
 functions at the levels `1, …, r` do not change. -/
 theorem parisiDerivSecondMoment_le_of_first_variance (hf : Differentiable ℝ f)
-    (hD : ∀ x, |deriv f x| ≤ D) (hfe : ∀ x, f (-x) = f x) (hc : ConvexOn ℝ univ f) (h0 : ζ 0 = 0)
+    (hD : ∀ x, |deriv f x| ≤ D) (hfe : f.Even) (hc : ConvexOn ℝ univ f) (h0 : ζ 0 = 0)
     (hζ : ∀ q < r, 0 ≤ ζ q) {δ δ' : ℕ → ℝ} (hδ0 : |δ 0| ≤ |δ' 0|)
     (hδ : ∀ q, q + 1 < r → δ (q + 1) = δ' (q + 1)) {p : ℕ} (hp : p + 1 ≤ r) :
     parisiDerivSecondMoment f r ζ δ (p + 1) 0 ≤ parisiDerivSecondMoment f r ζ δ' (p + 1) 0 := by

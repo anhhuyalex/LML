@@ -50,7 +50,7 @@ theorem exists_abs_pFree_sub_rs_le_mul :
     ∃ c₀ : ℝ, 4 ≤ c₀ ∧ ∀ {u w w₁ w₂ w₁₁ w₁₂ w₂₂ : ℝ → ℝ → ℝ} {D : ℝ},
       PairPotentialTwo u w w₁ w₂ w₁₁ w₁₂ w₂₂ D → (∀ x y, u x y = u y x) → 1 ≤ D →
       ∃ Kc : ℝ, 0 ≤ Kc ∧ ∀ {N M : ℕ} {α q r : ℝ}, α = M / ((N : ℝ) + 1) →
-      c₀ * (α * D) ≤ 1 → ∀ {fp : ℝ → ℝ}, Measurable fp →
+      c₀ * (α * D) ≤ 1 → ∀ {fp : ℝ → ℝ},
       (∀ y, fp y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u fp y) →
       r = α * rStar[q, fp] → q = (∫ z, Real.tanh (z * √r) ^ 2 ∂gaussianReal 0 1) →
@@ -66,7 +66,7 @@ theorem exists_abs_pFree_sub_rs_le_mul :
   have hD : 0 ≤ D := hP.D_nonneg
   obtain ⟨K1, hK1, H1'⟩ := H1 hP.measurable_uncurry hP.abs_le hP.continuous_snd hsymm hD1
   refine ⟨K1 + K5 / 2, by positivity, ?_⟩
-  intro N M α q r hα hc fp hγm hγ hr hq
+  intro N M α q r hα hc fp hγ hr hq
   have hα0 : 0 ≤ α := by rw [hα]; positivity
   have hαD0 : 0 ≤ α * D := mul_nonneg hα0 hD
   have hr0 : 0 ≤ r := by rw [hr]; exact mul_nonneg hα0 (rStar_nonneg q fp)
@@ -79,7 +79,7 @@ theorem exists_abs_pFree_sub_rs_le_mul :
   rw [← hα] at h91
   have hV := hP.toField (M := M) (1 / ((N : ℝ) + 1))
   have hmain := abs_pFree_sub_interpPressure_zero_add_le_of_abs_le hu hsymm N M hq01 hr0
-    (B := K5 / ((N : ℝ) + 1)) fun s hs => H5' hα hc5 hD1 hγm hγ hr hq ⟨hs.1.le, hs.2.le⟩
+    (B := K5 / ((N : ℝ) + 1)) fun s hs => H5' hα hc5 hD1 hγ hr hq ⟨hs.1.le, hs.2.le⟩
   rw [interpPressure_zero hV.measurable hV.abs_le q r] at hmain
   have e : pFree[N, M, u] - (Wfun[u, α, q] - r / 2 * (1 - q) +
       ∫ z : ℝ, Real.log (Real.cosh (z * √r)) ∂gaussianReal 0 1 + Real.log 2) =

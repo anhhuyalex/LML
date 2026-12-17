@@ -52,7 +52,7 @@ theorem exists_abs_pairTerm_le :
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α ρ : ℝ},
       α = K.card / ((N : ℝ) + 1) → 0 ≤ ρ → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D → ∀ {t q : ℝ}, t ∈ Set.Icc (0 : ℝ) 1 → q ∈ Set.Icc (0 : ℝ) 1 →
-      ∀ {γ : ℝ → ℝ}, Measurable γ →
+      ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       |(v : ℝ) - α * rStar[q, γ]| ≤ ρ → ∀ f : (Fin 2 → PerceptronSpin N) → ℝ,
@@ -86,7 +86,7 @@ theorem exists_abs_pairTerm_le :
   have hP := hu.toPairPotential
   obtain ⟨Kc1, hKc1, Hn⟩ := H hu hsymm 4
   refine ⟨Kc1 + 9, by positivity, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hD1 t q ht hq γ hγm hγ hr f T hT i j hij
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hD1 t q ht hq γ hγ hr f T hT i j hij
   have hD : 0 ≤ D := hP.D_nonneg
   have hJcard : J.card = 3 := by
     rw [hJ]; exact Finset.card_eq_three.2 ⟨k₀, k₁, k₂, h01, h02, h12, rfl⟩
@@ -100,7 +100,7 @@ theorem exists_abs_pairTerm_le :
   have hc1' : c1 * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 :=
     (mul_le_mul_of_nonneg_right (le_max_left _ _) (mul_nonneg haM0 hD)).trans hc
   have h77 := Hn (ι := Option (Option (Fin 2))) (by simp) hJ hK h01 h02 h12 hij v hα hc1' hD1 ht
-    hq hγm hγ (fun s => f fun r => s (some (some r)))
+    hq hγ (fun s => f fun r => s (some (some r)))
   rw [hT i j]
   exact abs_pairTerm_le_of_pairTripleKernel_le (R := Fin 2) (ρ' := fun r => some (some r))
     (fun _ _ h => by simpa using h) hP hKcard v hα hρ haD hr (Real.sqrt_nonneg _)
@@ -177,7 +177,7 @@ theorem exists_abs_deriv_integral_le :
       J = {k₀, k₁, k₂} → K = Jᶜ → k₀ ≠ k₁ → k₀ ≠ k₂ → k₁ ≠ k₂ → ∀ (v : ℝ≥0) {α ρ : ℝ},
       α = K.card / ((N : ℝ) + 1) → 0 ≤ ρ → c₀ * ((M : ℝ) / ((N : ℝ) + 1) * D) ≤ 1 →
       1 ≤ D → (v : ℝ) ≤ 1 → ∀ {t q : ℝ}, t ∈ Set.Ioo (0 : ℝ) 1 →
-      q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ}, Measurable γ →
+      q ∈ Set.Icc (0 : ℝ) 1 → ∀ {γ : ℝ → ℝ},
       (∀ y, γ y = tiltedFieldOperator (gaussianReal 0 1) (gaussianReal 0 1)
         (fun p : ℝ × ℝ => √q * p.1 + √(1 - q) * p.2) α u γ y) →
       |(v : ℝ) - α * rStar[q, γ]| ≤ ρ → ∀ f : (Fin 2 → PerceptronSpin N) → ℝ,
@@ -203,7 +203,7 @@ theorem exists_abs_deriv_integral_le :
   have hP := hu.toPairPotential
   obtain ⟨Kc1, hKc1, Hn⟩ := H hu hsymm
   refine ⟨(8 * Kc1 + 32) * Real.exp 8, mul_nonneg (by positivity) (Real.exp_pos _).le, ?_⟩
-  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hD1 hv1 t q ht hq γ hγm hγ hr f
+  intro N M k₀ k₁ k₂ J K hJ hK h01 h02 h12 v α ρ hα hρ hc hD1 hv1 t q ht hq γ hγ hr f
   have hD : 0 ≤ D := hP.D_nonneg
   have hm0 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   have haM0 : 0 ≤ (M : ℝ) / ((N : ℝ) + 1) := by positivity
@@ -224,7 +224,7 @@ theorem exists_abs_deriv_integral_le :
   have hA := abs_deriv_sub_pairCombination_le hP h01 h02 h12 v ht f (fun i j => _)
     (fun _ _ => rfl)
   have hpair := fun i j (hij : i ≠ j) => Hn hJ hK h01 h02 h12 v hα hρ hc1' hD1
-    ⟨ht.1.le, ht.2.le⟩ hq hγm hγ hr f _ (fun _ _ => rfl) i j hij
+    ⟨ht.1.le, ht.2.le⟩ hq hγ hr f _ (fun _ _ => rfl) i j hij
   have hscal := abs_replicaPairCombination_scalar_le _ hpair
   have hcard : (Fintype.card (Fin 2) : ℝ) = 2 := by simp
   have e16 : (4 : ℝ) * (Fintype.card (Fin 2) : ℝ) ^ 2 = 16 := by rw [hcard]; norm_num
