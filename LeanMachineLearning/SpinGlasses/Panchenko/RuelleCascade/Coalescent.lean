@@ -202,6 +202,41 @@ theorem exists_equiv_hasLaw_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 <
   · have hv := (hasLaw_fst_prod _ _).comp hfinal
     exact (hv.ae_poissonDirichletLaw hs0 hs1).mono fun ω h => h.1
 
+/-- The random measure on the parents of the leaves has a measurable version with values in the
+probability measures. -/
+private theorem exists_measurable_ae_eq_cascade_parents {s : ℕ} (hζ0 : ∀ p < s + 1, 0 < ζ p)
+    (hζ1 : ∀ p < s + 1, ζ p < 1) (hmono : StrictMonoOn ζ (Iio (s + 1)))
+    (hu : HasLaw u cascadeLaw(ζ) P) {G' : Ω → Measure (Fin s → ℕ)}
+    (hG' : ∀ᵐ ω ∂P, ∀ α, G' ω {α} = (∏ i, leafLabel (u ω) α i) ^ ζ s / ∑' β : Fin s → ℕ,
+      (∏ i, leafLabel (u ω) β i) ^ ζ s) :
+    ∃ G'' : Ω → Measure (Fin s → ℕ), (∀ ω, IsProbabilityMeasure (G'' ω)) ∧ Measurable G'' ∧
+      ∀ᵐ ω ∂P, G'' ω = G' ω := by
+  have := hu.isProbabilityMeasure
+  let w : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → (Fin s → ℕ) → ℝ≥0∞ := fun d α =>
+    ∏ i, leafLabel d α i
+  have hwm : Measurable w := by fun_prop
+  have hfin : ∀ᵐ d ∂(P.map u), (∀ α, w d α ^ ζ s ≠ 0) ∧ ∑' α, w d α ^ ζ s < ∞ := by
+    refine (ae_map_iff hu.aemeasurable ?_).2 (ae_cascade_rpow_pos_and_tsum_lt_top
+      (fun p hp => hζ0 p (hp.trans s.lt_succ_self)) (fun p hp => hζ1 p (hp.trans s.lt_succ_self))
+      (hmono.mono (Iio_subset_Iio s.le_succ))
+      (fun p hp => hmono (hp.trans s.lt_succ_self) s.lt_succ_self hp) hu)
+    have h1 : MeasurableSet {d | ∀ α, w d α ^ ζ s ≠ 0} := by
+      rw [ofPred_forall]
+      exact .iInter fun α => (by fun_prop : Measurable fun d => w d α ^ ζ s)
+        (measurableSet_singleton 0).compl
+    exact h1.inter (measurableSet_lt
+      (by fun_prop : Measurable fun d => ∑' α, w d α ^ ζ s) measurable_const)
+  obtain ⟨Λ, _, hΛ⟩ := exists_isMarkovKernel_sum_smul_dirac (P := P.map u)
+    (w := fun (α : Fin s → ℕ) d => w d α ^ ζ s / ∑' β, w d β ^ ζ s) (x := fun α _ => α)
+    (fun α => by fun_prop) (fun _ => measurable_const) (hfin.mono fun d hd => by
+      simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
+      exact ENNReal.mul_inv_cancel (fun h0 => hd.1 0 (tsum_eq_zero_iff.1 h0 0)) hd.2.ne)
+  refine ⟨fun ω => Λ (hu.aemeasurable.mk u ω), fun _ => inferInstance,
+    Λ.measurable.comp hu.aemeasurable.measurable_mk, ?_⟩
+  filter_upwards [ae_of_ae_map hu.aemeasurable hΛ, hG', hu.aemeasurable.ae_eq_mk] with ω h1 h2 h3
+  rw [← h3]
+  exact Measure.ext_of_singleton fun α => by rw [h1, Measure.sum_smul_dirac_singleton, h2]
+
 /-- **Theorem 2.12 of Panchenko for the Gram matrix.** Let `h α` be the points (2.61) of the leaves
 on the sphere, and let `h' α` be the corresponding points of their parents, which use the numbers
 `q 0 ≤ … ≤ q s` only. There is a random enumeration `e 0, e 1, …` of the leaves that puts their
@@ -215,8 +250,7 @@ theorem exists_equiv_hasLaw_cascade_gram {H : Type*} [NormedAddCommGroup H]
     (hζ1 : ∀ p < s + 1, ζ p < 1) (hmono : StrictMonoOn ζ (Iio (s + 1)))
     (hu : HasLaw u cascadeLaw(ζ) P) {G : Ω → Measure (Fin (s + 1) → ℕ)}
     (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin (s + 1) → ℕ,
-      ∏ i, leafLabel (u ω) β i) {G' : Ω → Measure (Fin s → ℕ)} [∀ ω, IsProbabilityMeasure (G' ω)]
-    (hG'm : Measurable G')
+      ∏ i, leafLabel (u ω) β i) {G' : Ω → Measure (Fin s → ℕ)}
     (hG' : ∀ᵐ ω ∂P, ∀ α, G' ω {α} = (∏ i, leafLabel (u ω) α i) ^ ζ s / ∑' β : Fin s → ℕ,
       (∏ i, leafLabel (u ω) β i) ^ ζ s) :
     ∃ π : Ω → ℕ ≃ (Fin (s + 1) → ℕ), (∀ l α, MeasurableSet {ω | π ω l = α}) ∧
@@ -229,7 +263,9 @@ theorem exists_equiv_hasLaw_cascade_gram {H : Type*} [NormedAddCommGroup H]
               ⟪X l, X l'⟫ + if l = l' then q (Fin.last (s + 1)) - q (Fin.last s).castSucc else 0))
         P := by
   have := hu.isProbabilityMeasure
-  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_equiv_hasLaw_cascade_parents hζ0 hζ1 hmono hu hG hG'
+  obtain ⟨G'', hG''p, hG'm, hae⟩ := exists_measurable_ae_eq_cascade_parents hζ0 hζ1 hmono hu hG'
+  obtain ⟨π, hπ, hanti, hlaw⟩ := exists_equiv_hasLaw_cascade_parents hζ0 hζ1 hmono hu hG
+    (G' := G'') (by filter_upwards [hae, hG'] with ω h h'; rwa [h])
   refine ⟨π, hπ, hanti, ?_⟩
   set e' : (Σ p : Fin s, Fin (p.val + 1) → ℕ) → H := fun v => e ⟨v.1.castSucc, v.2⟩ with he'
   set q' : Fin (s + 1) → ℝ := fun i => q i.castSucc
@@ -262,7 +298,9 @@ theorem exists_equiv_hasLaw_cascade_gram {H : Type*} [NormedAddCommGroup H]
   have hsnd := Measure.snd_bind_map_prodMk hD hG'i
   have := isProbabilityMeasure_bind (m := P) hG'i.aemeasurable (.of_forall fun _ => inferInstance)
   have := (Measure.isProbabilityMeasure_map_iff measurable_snd.aemeasurable).1 (hsnd ▸ this)
-  rw [Measure.bind_infinitePi_map hG'm hh, Measure.map_map (by fun_prop) (by fun_prop), ← hsnd,
+  rw [← Measure.bind_congr_right (hae.mono fun ω h => congrArg (fun m : Measure (Fin s → ℕ) =>
+    Measure.infinitePi fun _ : ℕ => m.map (cascadePoint e' q')) h),
+    Measure.bind_infinitePi_map hG'm hh, Measure.map_map (by fun_prop) (by fun_prop), ← hsnd,
     Measure.map_map (by fun_prop) measurable_snd]
   refine (HasLaw.comp (Y := Prod.map id (F ∘ Prod.snd)) ⟨by fun_prop, ?_⟩ hlaw).congr
     (.of_forall fun ω => Prod.ext rfl ?_)

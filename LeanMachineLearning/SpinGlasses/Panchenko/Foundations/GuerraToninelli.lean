@@ -367,15 +367,6 @@ variable {β : ℕ → ℝ} (hβ0 : β 0 = 0) (hβ : Summable fun p => |β p|)
 
 include hβ0 hβ hodd hH
 
-omit hβ hodd in
-/-- With no spins the Hamiltonian vanishes: `Fin p → Fin 0` is empty for `p ≥ 1`, and `β₀ = 0`. -/
-private lemma mixedPSpin_zero (g σ) : H 0 g σ = 0 := by
-  rw [hH 0 g σ]
-  refine (tsum_congr fun p => ?_).trans tsum_zero
-  rcases p with _ | p
-  · simp [hβ0]
-  · simp
-
 /-- **The thermodynamic limit of the mixed `p`-spin model with even `p` and `p = 1`**
 (Guerra–Toninelli, [Panchenko, 2013, Theorem 1.1]): if `β₀ = 0`, `∑ₚ |β_p| < ∞` and `β_p = 0`
 for odd `p ≥ 3`, then for every inverse temperature `t`, `F_N(t) = N⁻¹ 𝔼 log Z_N(t)` converges, to
@@ -393,30 +384,6 @@ theorem mixedPSpin_tendsto_free_energy (t : ℝ) :
     mixedPSpin_hasGaussianLaw_and_covariance hN hβ0 hβ (hH N) rfl
   exact tendsto_free_energy_mul (ξ := fun x => ∑' p, β p ^ 2 * x ^ p) (fun N hN => (h N hN).1)
     (fun N hN => (h N hN).2.1) (fun N hN => (h N hN).2.2) (convexOn_sum_sq_mul_pow hβ hodd) t
-
-/-- **The ground-state energy of the mixed `p`-spin model converges** ([Panchenko, 2013,
-Eq. (1.10)]) for `β₀ = 0`, `∑ₚ |β_p| < ∞` and `β_p = 0` for odd `p ≥ 3`: `N⁻¹ 𝔼 max_σ H_N(σ)`
-converges, the free-energy limits being supplied by `mixedPSpin_tendsto_free_energy`. -/
-theorem mixedPSpin_tendsto_ground_state_energy :
-    ∃ E₀, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, (H N g).max
-      ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N => gaussianReal 0 1))
-        atTop (𝓝 E₀) := by
-  have := exists_tendsto_ground_state_energy (ι := fun N : ℕ => Fin N) (l := atTop)
-    (Ω := fun N : ℕ => ∀ p : ℕ, (Fin p → Fin N) → ℝ)
-    (μ := fun N : ℕ => Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N =>
-      gaussianReal 0 1)
-    (H := H)
-    (fun N σ => by
-      rcases N.eq_zero_or_pos with rfl | hN
-      · simp only [mixedPSpin_zero hβ0 H hH]
-        exact integrable_const _
-      · exact ((mixedPSpin_hasGaussianLaw_and_covariance hN hβ0 hβ (hH N) rfl).1.eval σ).integrable)
-    (F := fun t => sSup ((fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (t * H N g σ))
-        ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N => gaussianReal 0 1))
-          '' Set.Ici 1))
-    (fun t _ => by
-      simpa only [Fintype.card_fin] using mixedPSpin_tendsto_free_energy hβ0 hβ hodd H hH t)
-  simpa only [Fintype.card_fin] using this.imp fun _ h => h.1
 
 end MixedModel
 

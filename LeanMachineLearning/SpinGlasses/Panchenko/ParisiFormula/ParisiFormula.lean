@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Cesaro
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidefPowerSeries
+public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraToninelli
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
@@ -37,6 +38,8 @@ averages are the free energies.
   `ξ(x) = ∑ₚ a p x^p`.
 * `SpinGlasses.mixedPSpin_tendsto_parisiInfimum`: the Parisi formula for the mixed `p`-spin
   Hamiltonian.
+* `SpinGlasses.mixedPSpin_limsup_le_parisiFunctional`: Guerra's bound for this Hamiltonian.
+* `SpinGlasses.mixedPSpin_tendsto_ground_state_energy`: the ground-state energy converges.
 
 ## References
 
@@ -170,6 +173,18 @@ theorem nonempty_parisiFunctional (ξ' θ : ℝ → ℝ) : {x | ∃ (r : ℕ) (�
     fun a ha b hb hab => by simp only [mem_Iio] at ha hb; omega,
     Nat.strictMono_cast.strictMonoOn _, by simp, by simp, rfl⟩
 
+/-- The number `parisiInfimum` is the greatest lower bound of the values of the Parisi functional:
+the set of the values is nonempty and bounded below. -/
+theorem isGLB_parisiInfimum {Cz Cy : ℝ → ℝ}
+    (hCz : ContinuousOn Cz (Icc (-1) 1)) (hCy : ContinuousOn Cy (Icc (-1) 1))
+    (hzm : MonotoneOn Cz (Icc 0 1)) (hym : MonotoneOn Cy (Icc 0 1)) (hz0 : 0 ≤ Cz 0)
+    (hy0 : Cy 0 = 0) :
+    IsGLB {x | ∃ (r : ℕ) (ζ q : ℕ → ℝ), (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧
+      StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧ q 0 = 0 ∧ q r = 1 ∧
+      x = parisiFunctional Cz Cy r ζ q} (parisiInfimum Cz Cy) := by
+  obtain ⟨Φ, -, hΦ⟩ := exists_continuousMap_eq_parisiFunctional hCz hCy hzm hym hz0 hy0
+  exact isGLB_csInf (nonempty_parisiFunctional _ _) (bddBelow_parisiFunctional hΦ)
+
 /-- **The Parisi formula for a general covariance function** `ξ`. The hypotheses on `ξ` are those of
 `eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp`. They hold for every power series
 with nonnegative coefficients `a p` such that `a 0 = 0` and `∑ p a p < ∞`. -/
@@ -290,5 +305,86 @@ theorem mixedPSpin_tendsto_parisiInfimum {β : ℕ → ℝ} (hβ0 : β 0 = 0)
   exact tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum (fun p => sq_nonneg (β p))
     (by simp [hβ0]) hβ2 (fun N hN => (h N hN).1) (fun N hN => (h N hN).2.1)
     fun N hN => (h N hN).2.2
+
+/-- **Guerra's bound for the mixed `p`-spin model** (Panchenko, Theorem 3.5): the upper limit of the
+free energy is at most the Parisi functional, for all parameters `ζ`, `q`. All `p ≥ 1` are allowed.
+-/
+theorem mixedPSpin_limsup_le_parisiFunctional {β : ℕ → ℝ} (hβ0 : β 0 = 0)
+    (hβ : Summable fun p => |β p|) (hβ2 : Summable fun p : ℕ => p * β p ^ 2)
+    {H : ∀ N : ℕ, (∀ p : ℕ, (Fin p → Fin N) → ℝ) → (Fin N → ℤˣ) → ℝ}
+    (hH : ∀ N g σ, H N g σ = ∑' p, β p * ((√N)⁻¹ ^ (p - 1) *
+      ∑ idx, g p idx * ∏ k, ((σ (idx k) : ℤ) : ℝ)))
+    {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) (hqr : q r = 1) :
+    limsup (fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (H N g σ))
+        ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N => gaussianReal 0 1))
+      atTop ≤ parisiFunctional (fun x => ∑' p : ℕ, p * β p ^ 2 * x ^ (p - 1))
+        (fun x => x * (∑' p : ℕ, p * β p ^ 2 * x ^ (p - 1)) - ∑' p, β p ^ 2 * x ^ p) r ζ q := by
+  have h := fun (N : ℕ) (hN : 0 < N) =>
+    mixedPSpin_hasGaussianLaw_and_covariance hN hβ0 hβ (hH N) rfl
+  have ha : ∀ p, 0 ≤ β p ^ 2 := fun p => sq_nonneg _
+  have hs' : Summable fun p : ℕ => (p : ℝ) * |β p ^ 2| := by
+    simpa only [abs_of_nonneg (ha _)] using hβ2
+  have h00 : (∑' p, β p ^ 2 * (0 : ℝ) ^ p) = 0 :=
+    (tsum_congr fun p => by rcases p with _ | p <;> simp [hβ0]).trans tsum_zero
+  obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (continuousOn_tsum_mul_pow (a := fun p : ℕ => p * β p ^ 2) hβ2.abs fun p => p - 1)
+  refine limsup_inv_mul_integral_log_sum_exp_le_parisiFunctional
+    (ξ := fun x => ∑' p, β p ^ 2 * x ^ p) (L := L) hζ0 hζ1 hmono hq hq0 hqr
+    (fun x hx y hy => tsum_mul_pow_add_mul_sub_le ha hβ2 hx hy) h00
+    (tsum_nonneg fun p => mul_nonneg (mul_nonneg p.cast_nonneg (ha p)) (by positivity))
+    (fun x hx => ?_) (fun N hN => (h N hN).1) (fun N hN => (h N hN).2.1)
+    fun N hN => (h N hN).2.2
+  have h1 := (convex_Icc (-1 : ℝ) 1).norm_image_sub_le_of_norm_hasDerivWithin_le
+    (fun x hx => hasDerivWithinAt_tsum_mul_pow hs' hx) hL
+    (x := 0) (y := x) (by norm_num) ⟨hx.1, hx.2.trans zero_le_one⟩
+  rw [h00, sub_zero, sub_zero, Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonpos hx.2] at h1
+  exact (neg_le_abs _).trans h1
+
+/-- **The Parisi formula at every inverse temperature** `t`: the coefficients are `t β_p`. -/
+theorem mixedPSpin_tendsto_parisiInfimum_mul {β : ℕ → ℝ} (hβ0 : β 0 = 0)
+    (hβ : Summable fun p => |β p|) (hβ2 : Summable fun p : ℕ => p * β p ^ 2)
+    {H : ∀ N : ℕ, (∀ p : ℕ, (Fin p → Fin N) → ℝ) → (Fin N → ℤˣ) → ℝ}
+    (hH : ∀ N g σ, H N g σ = ∑' p, β p * ((√N)⁻¹ ^ (p - 1) *
+      ∑ idx, g p idx * ∏ k, ((σ (idx k) : ℤ) : ℝ))) (t : ℝ) :
+    Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, Real.log (∑ σ, Real.exp (t * H N g σ))
+        ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N => gaussianReal 0 1))
+      atTop (𝓝 (parisiInfimum (fun x => ∑' p : ℕ, p * (t * β p) ^ 2 * x ^ (p - 1))
+        fun x => x * (∑' p : ℕ, p * (t * β p) ^ 2 * x ^ (p - 1)) -
+          ∑' p, (t * β p) ^ 2 * x ^ p)) := by
+  refine mixedPSpin_tendsto_parisiInfimum (β := fun p => t * β p) (H := fun N g σ => t * H N g σ)
+    (by simp [hβ0]) (by simpa only [abs_mul] using hβ.mul_left |t|)
+    ((hβ2.mul_left (t ^ 2)).congr fun p => by ring) fun N g σ => ?_
+  rw [hH, ← tsum_mul_left]
+  exact tsum_congr fun p => by ring
+
+/-- **The ground-state energy of the mixed `p`-spin model converges** (Panchenko, Eq. (1.10)):
+`N⁻¹ 𝔼 max_σ H_N(σ)` has a limit. All `p ≥ 1` are allowed, because the limits of the free energies
+are given by the Parisi formula. -/
+theorem mixedPSpin_tendsto_ground_state_energy {β : ℕ → ℝ} (hβ0 : β 0 = 0)
+    (hβ : Summable fun p => |β p|) (hβ2 : Summable fun p : ℕ => p * β p ^ 2)
+    {H : ∀ N : ℕ, (∀ p : ℕ, (Fin p → Fin N) → ℝ) → (Fin N → ℤˣ) → ℝ}
+    (hH : ∀ N g σ, H N g σ = ∑' p, β p * ((√N)⁻¹ ^ (p - 1) *
+      ∑ idx, g p idx * ∏ k, ((σ (idx k) : ℤ) : ℝ))) :
+    ∃ E₀, Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ g, (H N g).max
+      ∂(Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N => gaussianReal 0 1))
+        atTop (𝓝 E₀) := by
+  have := exists_tendsto_ground_state_energy (ι := fun N : ℕ => Fin N) (l := atTop)
+    (Ω := fun N : ℕ => ∀ p : ℕ, (Fin p → Fin N) → ℝ)
+    (μ := fun N : ℕ => Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N =>
+      gaussianReal 0 1)
+    (H := H)
+    (fun N σ => by
+      rcases N.eq_zero_or_pos with rfl | hN
+      · have : ∀ g, H 0 g σ = 0 := fun g => by
+          rw [hH]
+          refine (tsum_congr fun p => ?_).trans tsum_zero
+          rcases p with _ | p <;> simp [hβ0]
+        simp only [this]
+        exact integrable_const _
+      · exact ((mixedPSpin_hasGaussianLaw_and_covariance hN hβ0 hβ (hH N) rfl).1.eval σ).integrable)
+    (fun t _ => by
+      simpa only [Fintype.card_fin] using mixedPSpin_tendsto_parisiInfimum_mul hβ0 hβ hβ2 hH t)
+  simpa only [Fintype.card_fin] using this.imp fun _ h => h.1
 
 end SpinGlasses
