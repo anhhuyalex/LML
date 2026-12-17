@@ -10,41 +10,40 @@ public import Mathlib.Analysis.Convex.Function
 import Mathlib.Analysis.Calculus.LocalExtr.Rolle
 
 /-!
-# At most one maximizer on the half-line for potentials of mean-field type
+# At most one maximizer on a half-line if the derivative is strictly concave
 
-The critical points of a mean-field potential are the fixed points of a function `g`. If `g` is
-strictly concave on `[0, ∞)` with `g 0 = 0`, then it has at most one fixed point `m > 0`. The point
-`0` is also a fixed point, so Rolle's theorem is needed to exclude two maximizers.
+The critical points of a mean-field potential on `[0, ∞)` are the solutions of `g m = m`. If `g` is
+strictly concave, then `G m = g m - m` is strictly concave too, and it has at most one zero `m > 0`
+if `G 0 ≥ 0`. The point `0` can also be a critical point, so Rolle's theorem is needed to exclude
+two maximizers.
 
-* `eq_of_isMaxOn_of_strictConcaveOn_of_hasDerivAt`: such a potential has at most one maximizer
-  `m ≥ 0`.
+* `eq_of_isMaxOn_Ici_of_strictConcaveOn`: a function with such a derivative has at most one
+  maximizer.
 -/
 
 @[expose] public section
 
 open Set
 
-/-- **Two maximizers on a half-line.** Let `F` have the derivative `c (g m - m)` with `c ≠ 0`, where
-`g` is strictly concave on `[0, ∞)` and `g 0 = 0`. Then `F` has at most one maximizer `m ≥ 0`. -/
-theorem eq_of_isMaxOn_of_strictConcaveOn_of_hasDerivAt {F g : ℝ → ℝ} {c : ℝ} (hc : c ≠ 0)
-    (hg : StrictConcaveOn ℝ (Ici 0) g) (h0 : g 0 = 0)
-    (hd : ∀ m, HasDerivAt F (c * (g m - m)) m) {a b : ℝ} (ha0 : 0 ≤ a) (hb0 : 0 ≤ b)
-    (ha : IsMaxOn F univ a) (hb : IsMaxOn F univ b) : a = b := by
-  wlog hab : a < b generalizing a b
-  · rcases (not_lt.1 hab).eq_or_lt with h | h
+/-- **At most one maximizer on a half-line.** Let `F` be continuous on `[a, ∞)` with the derivative
+`c m * G m` at `m > a`, where `c m ≠ 0` and `G` is strictly concave on `[a, ∞)` with `G a ≥ 0`. Then
+`F` has at most one maximizer on `[a, ∞)`. -/
+theorem eq_of_isMaxOn_Ici_of_strictConcaveOn {F G c : ℝ → ℝ} {a : ℝ}
+    (hG : StrictConcaveOn ℝ (Ici a) G) (ha : 0 ≤ G a) (hF : ContinuousOn F (Ici a))
+    (hc : ∀ m, a < m → c m ≠ 0) (hd : ∀ m, a < m → HasDerivAt F (c m * G m) m) {x y : ℝ}
+    (hx : a ≤ x) (hy : a ≤ y) (hxF : IsMaxOn F (Ici a) x) (hyF : IsMaxOn F (Ici a) y) : x = y := by
+  wlog hxy : x < y generalizing x y
+  · rcases (not_lt.1 hxy).eq_or_lt with h | h
     · exact h.symm
-    · exact (this hb0 ha0 hb ha h).symm
+    · exact (this hy hx hyF hxF h).symm
   exfalso
-  have hz : ∀ {m}, c * (g m - m) = 0 → g m = m := fun h =>
-    sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_left hc)
-  have hgb := hz ((hb.isLocalMax Filter.univ_mem).hasDerivAt_eq_zero (hd b))
-  obtain ⟨m, hm, hm0⟩ := exists_hasDerivAt_eq_zero hab
-    (fun m _ => (hd m).continuousAt.continuousWithinAt)
-    (le_antisymm (hb (mem_univ a)) (ha (mem_univ b))) fun m _ => hd m
-  -- the points `0 < m < b` are on the diagonal, which is impossible for a strictly concave `g`
-  have hm1 : 0 < m := ha0.trans_lt hm.1
-  have hb1 : 0 < b := hm1.trans hm.2
-  have h := hg.2 (mem_Ici.2 le_rfl) (mem_Ici.2 hb1.le) hb1.ne
-    (sub_pos.2 ((div_lt_one hb1).2 hm.2)) (div_pos hm1 hb1) (sub_add_cancel 1 (m / b))
-  simp only [smul_eq_mul, mul_zero, zero_add, div_mul_cancel₀ _ hb1.ne', h0, hgb, hz hm0] at h
+  have hy' : a < y := hx.trans_lt hxy
+  have hGy : G y = 0 := (mul_eq_zero.1 ((hyF.isLocalMax (Ici_mem_nhds hy')).hasDerivAt_eq_zero
+    (hd y hy'))).resolve_left (hc y hy')
+  obtain ⟨m, hm, hm0⟩ := exists_hasDerivAt_eq_zero hxy (hF.mono fun t ht => hx.trans ht.1)
+    (le_antisymm (hyF hx) (hxF hy)) fun m hm => hd m (hx.trans_lt hm.1)
+  have hm' := hx.trans_lt hm.1
+  have h := hG.lt_on_openSegment self_mem_Ici hy hy'.ne
+    (by rw [openSegment_eq_Ioo hy']; exact ⟨hm', hm.2⟩)
+  rw [hGy, (mul_eq_zero.1 hm0).resolve_left (hc m hm'), min_eq_right ha] at h
   exact h.false

@@ -9512,7 +9512,8 @@ with a measurable map of the pair, or with the uniqueness of the disintegration 
 
 This section defines the Parisi functional, which gives the limit of the free energy in the Parisi formula, and writes it
 with the weights of a Ruelle probability cascade. The sections that follow use both forms. Formalized in
-\texttt{SpinGlasses/Panchenko/ParisiFormula/ParisiFunctional.lean}.
+\texttt{SpinGlasses/Panchenko/ParisiFormula/ParisiFunctional.lean}; the recursion itself is in
+\texttt{SpinGlasses/Panchenko/ParisiFormula/WeightedGaussianRecursion.lean}.
 
 \begin{definition}[The Parisi recursion and the Parisi functional]\label{def:sg:parisi-functional}
   \lean{SpinGlasses.parisiRecursion,
@@ -9527,11 +9528,13 @@ independent standard Gaussian variables.
 \begin{enumerate}
 \item For $f:\mathbb R\to\mathbb R$ put $f_r=f$ and, for $l=r-1,\dots,0$,
 \[
- f_l(x)=\frac1{\zeta_l}\log\mathbb E\exp\big(\zeta_l\,f_{l+1}(x+\delta_l\eta)\big).
+ f_l(x)=\frac1{\zeta_l}\log\mathbb E\exp\big(\zeta_l\,f_{l+1}(x+\delta_l\eta)\big)\quad(\zeta_l\ne0),\qquad
+ f_l(x)=\mathbb E f_{l+1}(x+\delta_l\eta)\quad(\zeta_l=0).
 \]
 The \emph{Parisi recursion} is the map $f\mapsto\mathcal P_{\zeta,\delta}f=f_0$. Along a path, the variables
-$X_l=f_l\big(x+\sum_{i<l}\delta_i\eta_{i+1}\big)$ satisfy $X_l=\zeta_l^{-1}\log\mathbb E_l\exp(\zeta_lX_{l+1})$, where $\mathbb E_l$ is
-the average over $\eta_{l+1}$.
+$X_l=f_l\big(x+\sum_{i<l}\delta_i\eta_{i+1}\big)$ satisfy $X_l=\zeta_l^{-1}\log\mathbb E_l\exp(\zeta_lX_{l+1})$ if $\zeta_l\ne0$, where
+$\mathbb E_l$ is the average over $\eta_{l+1}$. The book uses the weights $0<\zeta_l<1$. The weight $0$ is needed for the Ising perceptron
+(Chapter~\ref{chap:perceptron-parisi}), which also has further properties of the recursion.
 \item Let $\psi,\theta:\mathbb R\to\mathbb R$ and $q_0,\dots,q_r\in\mathbb R$. The \emph{Parisi functional} is
 \[
  \mathscr P_{\psi,\theta}(\zeta,q)=\mathbb E\,\big(\mathcal P_{\zeta,\delta}\log2\cosh\big)\big(\sqrt{\psi(q_0)}\,\eta_0\big)
@@ -9547,7 +9550,7 @@ For a model with the covariance function $\xi$ one takes $\psi=\xi'$ and $\theta
   \leanok
   \uses{def:sg:parisi-functional}
 \pansource{proof of Lemma~3.1}
-Let $\zeta_p>0$ for $p<r$.
+Let $\zeta_0,\dots,\zeta_{r-1}$ be real numbers.
 \begin{enumerate}
 \item If $f$ is Lipschitz with the constant $K$, then $\mathcal P_{\zeta,\delta}f$ is Lipschitz with the constant $K$.
 \item If $f(x)=x$, then $\mathcal P_{\zeta,\delta}f(x)=x+\frac12\sum_{p<r}\zeta_p\delta_p^2$.
@@ -9556,12 +9559,13 @@ Let $\zeta_p>0$ for $p<r$.
 \begin{proof}
   \leanok
 (1) One step of the recursion preserves the constant: $f_{l+1}(x+\delta_l\eta)\le f_{l+1}(y+\delta_l\eta)+K|x-y|$ for all $\eta$, hence
-$f_l(x)\le f_l(y)+K|x-y|$. The averages are finite, because a Lipschitz function of a Gaussian variable has exponential moments.
+$f_l(x)\le f_l(y)+K|x-y|$; for $\zeta_l<0$ the exponential inequality and the division by $\zeta_l$ both reverse the order. The averages are finite, because a Lipschitz function of a Gaussian variable has exponential moments.
 
 (2) By induction on the number of levels. If $f_{l+1}(x)=x+c$, then
 \[
- f_l(x)=\frac1{\zeta_l}\log\mathbb E\,e^{\zeta_l(x+\delta_l\eta+c)}=x+c+\frac1{\zeta_l}\cdot\frac{\zeta_l^2\delta_l^2}2=x+c+\frac12\zeta_l\delta_l^2 .
+ f_l(x)=\frac1{\zeta_l}\log\mathbb E\,e^{\zeta_l(x+\delta_l\eta+c)}=x+c+\frac1{\zeta_l}\cdot\frac{\zeta_l^2\delta_l^2}2=x+c+\frac12\zeta_l\delta_l^2
 \]
+if $\zeta_l\ne0$, and $f_l(x)=x+c$ if $\zeta_l=0$.
 \end{proof}
 
 \begin{theorem}[The recursion as a free energy of the cascade]\label{thm:sg:parisi-recursion-cascade}
@@ -11184,6 +11188,8 @@ values in a normed space, but it is not used.
   \lean{hasDerivWithinAt_tsum_of_norm_sub_le,
         summable_of_summable_natCast_mul_abs,
         summable_of_summable_natCast_mul,
+        summable_natCast_mul_of_summable_sq_mul,
+        abs_tsum_natCast_mul_pow_pred_sub_le,
         summable_mul_pow_of_mem_Icc,
         tsum_update_mul_pow,
         hasDerivWithinAt_tsum_mul_pow,
@@ -11202,11 +11208,12 @@ Let $\sum_pp|a_p|<\infty$ and $\xi(x)=\sum_{p\ge0}a_px^p$ for $x\in[-1,1]$.
  |\xi(x)|\le\sum_p|a_p|,\qquad|\xi(x)-\xi(y)|\le|x-y|\sum_pp|a_p| .
 \]
 \item If $a_p\ge0$ for all $p$, then $\xi(b)+\xi'(b)(a-b)\le\xi(a)$ for $a,b\in[0,1]$. If also $a_0=0$, then $\xi(x)\ge-|x|\sum_pa_p$ for $x\in[-1,0]$.
+\item If $a_p\ge0$ and $\sum_pp^2a_p<\infty$, then $\sum_ppa_p<\infty$ and $|\xi'(x)-\xi'(y)|\le|x-y|\sum_pp^2a_p$ for $x,y\in[-1,1]$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
   \leanok
-(1) For $x,y\in[-1,1]$ one has $|x^p-y^p|\le p|x-y|$. So the difference quotients of the terms are dominated by $p|a_p|$, and the series can be differentiated term by term. The other bounds follow from the same estimate. (2) The function $x^p$ is convex on $[0,\infty)$. Multiply the inequality $b^p+pb^{p-1}(a-b)\le a^p$ by $a_p$ and sum. For $x\in[-1,0]$ and $p\ge1$ use $x^p\ge-|x|$.
+(1) For $x,y\in[-1,1]$ one has $|x^p-y^p|\le p|x-y|$. So the difference quotients of the terms are dominated by $p|a_p|$, and the series can be differentiated term by term. The other bounds follow from the same estimate. (2) The function $x^p$ is convex on $[0,\infty)$. Multiply the inequality $b^p+pb^{p-1}(a-b)\le a^p$ by $a_p$ and sum. For $x\in[-1,0]$ and $p\ge1$ use $x^p\ge-|x|$. (3) $p\le p^2$, and $|pa_px^{p-1}-pa_py^{p-1}|\le p(p-1)a_p|x-y|\le p^2a_p|x-y|$.
 \end{proof}
 
 \begin{lemma}[Taylor bounds with a Lipschitz condition at one point]\label{lem:sg:taylor-lipschitz}
@@ -11526,7 +11533,7 @@ Let $\mathbb M_N$ and $\mathbb M_N^+$ be their mean averages. Then for every num
 \[
  \lim_{N\to\infty}\ \sup_{|\Phi|\le1}\big|\mathbb M_N^+(\Phi)-\mathbb M_N(\Phi)\big|=0,
 \]
-where the supremum is over the functions $\Phi$ of the first $N$ spins of $m$ replicas. If $\chi_N=\chi$ for all $N$, then $\mathbb M^+_N=\mathbb M_{N+n}$. Theorem~\ref{thm:sg:shift-of-size-limit} is the statement of the book.
+where the supremum is over the functions $\Phi$ of the first $N$ spins of $m$ replicas. If $\chi_N=\chi$ for all $N$, then $\mathbb M^+_N=\mathbb M_{N+n}$. Theorem~\ref{thm:sg:shift-of-size-limit}(3) is the statement of the book.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -11549,18 +11556,35 @@ constant times
         MeasureTheory.Measure.integral_bind_infinitePi_count_tilted_comp,
         SpinGlasses.perturbedMean_eq_integral_bind_infinitePi,
         SpinGlasses.spinArray_apply_of_lt,
-        SpinGlasses.tendsto_spinArray_add}
+        SpinGlasses.tendsto_spinArray_add,
+        SpinGlasses.tendsto_spinArray_add_mixed_pSpin}
   \leanok
-  \uses{thm:sg:shift-of-size}
+  \uses{thm:sg:shift-of-size, lem:sg:power-series}
 \pansource{Theorem~4.1}
 \begin{enumerate}
 \item Let $E_i$ be countable discrete spaces for countably many indices $i$. Probability measures on $\prod_iE_i$ converge weakly if and only if the probability of $\{x:\ x_i=a_i\text{ for }i\in s\}$ converges for every finite set $s$ of indices and every $a$.
 \item Let the hypotheses of Theorem~\ref{thm:sg:shift-of-size} hold with $\chi_N=\chi$ for all $N$. Let $\mu_N$ be the law of the array $(\sigma^l_i)_{l,i\ge1}$ of all spins of a sequence of replicas of the system with $N$ spins, where $\sigma^l_i$ for $i>N$ is a fixed sign. If $N_k\to\infty$ and $\mu_{N_k}\to\mu$ weakly, then $\mu_{N_k+n}\to\mu$ weakly for every $n\ge1$.
+\item (The mixed $p$-spin model.) Let $a_p,b_p\ge0$ with $a_0=0$, $\sum_pp^2a_p<\infty$ and $\sum_ppb_p<\infty$, and put $\xi(x)=\sum_pa_px^p$, $\chi(x)=\sum_pb_px^p$. For $N\ge1$ let $H_N$ be a centered Gaussian field on $\{-1,1\}^N$ with the covariance $N\xi(R)+t_N\chi(R)$, where $t_N\ge0$ and $t_{N+1}-t_N\to0$. Let
+$c_N\to\infty$ and $c_{N+1}-c_N\to0$, and add the regularizing perturbation with $A=\xi'(R)$, $B=\theta(R)$ and $\theta(x)=x\xi'(x)-\xi(x)$. Then the conclusion of (2) holds.
 \end{enumerate}
+The book is the case $t_N=0$ of (3). The terms $t_N\chi(R)$ are the covariance of the Gaussian perturbation (3.17), which the book omits in this chapter.
 \end{theorem}
 \begin{proof}
   \leanok
 (1) The sets are open and closed, so weak convergence implies the convergence of their probabilities. Conversely, they are closed under finite intersections and contain a neighborhood of every point in every open set. (2) Apply (1). A set in (1) depends on finitely many spins of finitely many replicas. If $N$ is larger than all these sites, its probabilities under $\mu_N$ and $\mu_{N+n}$ are the mean averages $\mathbb M_N(\Phi)$ and $\mathbb M_{N+n}(\Phi)$ of one function $\Phi$ of the first $N$ spins with values in $\{0,1\}$. By Theorem~\ref{thm:sg:shift-of-size} their difference tends to $0$.
+
+(3) We check the hypotheses of Theorem~\ref{thm:sg:shift-of-size}.
+
+\emph{Step 1 (regularity).} By Lemma~\ref{lem:sg:power-series}, $\xi'(x)=\sum_ppa_px^{p-1}$ on $[-1,1]$, and for $x,y\in[-1,1]$
+\[
+ |\xi'(x)-\xi'(y)|\le|x-y|\sum_pp^2a_p,\qquad|\chi(x)|\le\sum_pb_p,\qquad|\chi(x)-\chi(y)|\le|x-y|\sum_ppb_p .
+\]
+
+\emph{Step 2 (positivity).} The matrix $R^p$ is positive semidefinite for every $p$. The functions $\xi'$, $\chi$ and
+\[
+ \theta(x)=\sum_{p\ge1}(p-1)a_px^p
+\]
+are power series with nonnegative coefficients, so $\xi'(R)$, $\theta(R)$ and $\chi(R)$ are positive semidefinite. For $n\ge1$ the same holds for the function $x\mapsto(N+n)\,\xi\big(\frac{N}{N+n}x\big)$, which gives the covariance of the part of $H_{N+n}$ on the first $N$ spins. Here $a_0=0$ is used, because the coefficient of $\theta$ at $p=0$ is $-a_0$.
 \end{proof}
 
 \begin{remark}[Comparison with the book, Section~4.2]\label{rem:sg:spin-stability-comparison}
@@ -11569,6 +11593,9 @@ constant times
 $N$. Two things have to be checked. First, the terms $t_N\chi_N$ with $t_N=s_N^2$ in Theorem~\ref{thm:sg:shift-of-size} need $s_{N+1}^2-s_N^2\to0$, and the two systems must have the same function $\chi_N$. Second, the free energy with the terms $\log\cosh z_k$ and $y_k$ must still be concentrated; see Theorem~\ref{thm:sg:regularized-concentration}.
 
 \emph{Stronger in Lean.} The bound is uniform over all functions of the first $N$ spins, not only for products of finitely many spins. This is convergence in total variation. The hypothesis that $c_N$ is increasing is not used.
+
+\emph{What is assumed.} Theorem~\ref{thm:sg:shift-of-size} and Theorem~\ref{thm:sg:shift-of-size-limit}(2) assume that $\xi'$ is Lipschitz and that the matrices $\xi'(R)$, $\theta(R)$, $\chi(R)$ are positive semidefinite. The book does not assume these facts: they follow from the form of the model. Theorem~\ref{thm:sg:shift-of-size-limit}(3) derives them and
+assumes only conditions on the coefficients. The energies only have to be measurable up to a set of measure $0$, as every Gaussian field is. Changes on such a set do not change the law of the overlaps or the mean averages.
 
 \emph{The coefficients.} The derivative $\xi'$ must be Lipschitz on $[-1,1]$. For $\xi(x)=\sum_pa_px^p$ with $a_p\ge0$ this is the condition $\sum_pp^2a_p<\infty$. It is stronger than the condition $\sum_ppa_p<\infty$ of Chapter~3, but it follows from the condition $\sum_p2^p\beta_p^2<\infty$, which the book gives as an example of coefficients that decrease fast enough ($a_p=\beta_p^2$).
 
@@ -11632,7 +11659,9 @@ continuous functions is continuous.
   \lean{Function.Embedding.exists_sum_equiv_inr_eq,
         SpinGlasses.eventually_abs_perturbedMean_comp_sub_cavityMean_le,
         SpinGlasses.measurable_add_regularizing,
+        SpinGlasses.cavityMean_congr_ae,
         SpinGlasses.cavityMean_eq_integral_tilted,
+        SpinGlasses.overlapLaw_congr_ae,
         SpinGlasses.isProbabilityMeasure_overlapLaw,
         SpinGlasses.exists_continuousMap_cavityMean_eq}
   \leanok
@@ -11654,7 +11683,7 @@ $\sum_k\varepsilon_kz'_k(s)$, where the $z'_k$ are centered Gaussian fields, ind
 (1) By Step 1 in the proof of Theorem~\ref{thm:sg:shift-of-size}, any $n$ of the spins of the system with $N+n$ spins are asymptotically $n$ cavity coordinates of the system with the energy $H'_N$. Choose the $n$ sites among the first $N$ sites. By Theorem~\ref{thm:sg:shift-of-size} their law is also the law of these spins in the system with $N$ spins. By
 Theorem~\ref{thm:sg:cavity-coordinates}(2) the energy $H'_N$ can be replaced by $H_N$.
 
-(2) The Gibbs measure $G$ of the system on $S$ is independent of the fields $z'_k$. The system with the cavity coordinates is the measure proportional to $e^{\sum_k\varepsilon_kz'_k(a)}$ with respect to $G\otimes\nu$, where $\nu$ is the uniform law of the signs. Apply Theorem~\ref{thm:sg:tilted-replica-functional} with the covariance $\big(\sum_k\varepsilon_k\varepsilon'_k\big)f(q)$.
+(2) If $H$ is changed on a set of measure $0$, then $\mathbb M^n_c(\Psi)$ and $\Lambda$ do not change. So we may assume that $H$ is measurable. The Gibbs measure $G$ of the system on $S$ is independent of the fields $z'_k$. The system with the cavity coordinates is the measure proportional to $e^{\sum_k\varepsilon_kz'_k(a)}$ with respect to $G\otimes\nu$, where $\nu$ is the uniform law of the signs. Apply Theorem~\ref{thm:sg:tilted-replica-functional} with the covariance $\big(\sum_k\varepsilon_k\varepsilon'_k\big)f(q)$.
 \end{proof}
 
 \section{Marks that are generated from the root, and changes of density (Panchenko Section~4.4)}\label{sec:sg:path-marks}

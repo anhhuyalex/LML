@@ -175,7 +175,7 @@ theorem integral_log_tsum_cascadeWeight_mul_sum_exp_siteField {ζ : ℕ → ℝ}
   have hf := Real.lipschitzWith_log_two_mul_cosh
   have hJ : Integrable (fun x => parisiRecursion (fun y => Real.log (2 * Real.cosh y)) r ζ b
       (a * x)) (gaussianReal 0 1) :=
-    (lipschitzWith_parisiRecursion hf _ hζ0).integrable_comp
+    (lipschitzWith_parisiRecursion hf r ζ b).integrable_comp
       (((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _)
   have key := integral_log_tsum_cascadeWeight_mul_exp_root (π := γ[ι])
     (Λ := labelLaw(fun _ => γ[ι])) hζ0 hζ1 hmono

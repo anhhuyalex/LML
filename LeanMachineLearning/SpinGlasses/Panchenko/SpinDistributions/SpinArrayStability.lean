@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFormula
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityOverlapFunctional
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinArrayLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.SpinStability
@@ -23,7 +24,9 @@ is asymptotically the same for `N` and for `N + n` sites
 
 ## Main result
 
-* `SpinGlasses.tendsto_spinArray_add`: Theorem 4.1.
+* `SpinGlasses.tendsto_spinArray_add_mixed_pSpin`: Theorem 4.1 for the mixed `p`-spin models.
+* `SpinGlasses.tendsto_spinArray_add`: the same for Gaussian energies whose covariance is a general
+  function of the overlap.
 
 ## References
 
@@ -39,11 +42,13 @@ namespace SpinGlasses
 
 open scoped CavityPerturbation IsingPerturbation SpinArray
 
-/-- **The limit of the law of all spins does not depend on finitely many spins** (Panchenko,
-Theorem 4.1). Let the energy of the system of `N` spins be a centered Gaussian field with the
-covariance `N ξ(R) + t N χ(R)`, with the regularizing perturbation. Let `Q N` be the law of a
-sequence of replicas. If the laws of the arrays of all spins converge to `μ` along systems with
-`φ k → ∞` spins, then they also converge to `μ` along the systems with `φ k + n` spins. -/
+/-- **The limit of the law of all spins does not depend on finitely many spins,** for covariances
+that are general functions of the overlap. For the mixed `p`-spin models the analytic hypotheses
+hold automatically, see `tendsto_spinArray_add_mixed_pSpin`. Let the energy of the system of `N`
+spins be a centered Gaussian field with the covariance `N ξ(R) + t N χ(R)`, with the regularizing
+perturbation. Let `Q N` be the law of a sequence of replicas. If the laws of the arrays of all spins
+converge to `μ` along systems with `φ k → ∞` spins, then they also converge to `μ` along the systems
+with `φ k + n` spins. -/
 theorem tendsto_spinArray_add {ξ ξ' θ χ : ℝ → ℝ} {L K : ℝ}
     (hξ : ∀ x ∈ Icc (-1 : ℝ) 1, HasDerivWithinAt ξ (ξ' x) (Icc (-1) 1) x)
     (hθ : ∀ x, θ x = x * ξ' x - ξ x)
@@ -115,5 +120,58 @@ theorem tendsto_spinArray_add {ξ ξ' θ χ : ℝ → ℝ} {L K : ℝ}
     exact (h (Φ N) fun σ => by
       simp only [Φ, indicator_apply]; split_ifs <;> simp).trans_lt (half_lt_self hε)
   simpa using (hdiff.comp hφ).add hlim
+
+/-- **The limit of the law of all spins does not depend on finitely many spins** (Panchenko,
+Theorem 4.1). Let `H N` be a mixed `p`-spin energy with the covariance `N ξ(R) + t N χ(R)`, where
+`ξ(x) = ∑ₚ a p x^p` and `χ(x) = ∑ₚ b p x^p` with coefficients `a p, b p ≥ 0`. Add the regularizing
+perturbation, with Poisson numbers of the mean `c N`, where `c N → ∞` and `c (N + 1) - c N → 0`. If
+the laws `Q N` of all spins of all replicas converge to `μ` along systems with `φ k → ∞` spins, then
+they also converge to `μ` along the systems with `φ k + n` spins.
+
+The book omits the Gaussian perturbation, which is the case `t = 0`. With it, `t N` is the square of
+the weight of the perturbation, and `b` contains its parameters. -/
+theorem tendsto_spinArray_add_mixed_pSpin {a b : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p) (ha0 : a 0 = 0)
+    (has : Summable fun p : ℕ => (p : ℝ) ^ 2 * a p) (hb : ∀ p, 0 ≤ b p)
+    (hbs : Summable fun p : ℕ => (p : ℝ) * b p) {ξ' θ : ℝ → ℝ}
+    (hξ' : ∀ x, ξ' x = ∑' p : ℕ, p * a p * x ^ (p - 1))
+    (hθ : ∀ x, θ x = x * ξ' x - ∑' p, a p * x ^ p) {t : ℕ → ℝ} (ht0 : ∀ N, 0 ≤ t N)
+    (ht : Tendsto (fun N => t (N + 1) - t N) atTop (𝓝 0)) {c : ℕ → ℝ≥0}
+    (hcT : Tendsto c atTop atTop) (hc : Tendsto (fun N => (c (N + 1) : ℝ) - c N) atTop (𝓝 0))
+    {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {P : ∀ N, Measure (Ω N)}
+    {H : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ} (hH : ∀ N, 0 < N → HasGaussianLaw (H N) (P N))
+    (hH0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N ω σ ∂P N = 0)
+    (hHc : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂P N =
+      N * ∑' p, a p * overlap[N, σ, τ] ^ p + t N * ∑' p, b p * overlap[N, σ, τ] ^ p)
+    (e : ℤˣ) {Q : ∀ N, ProbabilityMeasure (ℕ → Fin N → ℤˣ)}
+    (hQ : ∀ N, 0 < N → (Q N : Measure (ℕ → Fin N → ℤˣ)) =
+      perturbedDisorder[P N, overlapCov[N, ξ'], overlapCov[N, θ]; c N].bind fun ω =>
+        Measure.infinitePi fun _ => perturbedGibbs[H N; ω])
+    {φ : ℕ → ℕ} (hφ : Tendsto φ atTop atTop) {μ : ProbabilityMeasure (ℕ × ℕ → ℤˣ)}
+    (hlim : Tendsto (fun k => (Q (φ k)).map spinArray[φ k, e]) atTop (𝓝 μ)) (n : ℕ) :
+    Tendsto (fun k => (Q (φ k + n)).map spinArray[φ k + n, e]) atTop (𝓝 μ) := by
+  obtain rfl | hn := n.eq_zero_or_pos
+  · exact hlim
+  have has1 := summable_natCast_mul_of_summable_sq_mul ha has
+  have hbs0 := summable_of_summable_natCast_mul hb hbs
+  have hK0 : 0 ≤ ∑' p, b p := tsum_nonneg hb
+  have hK1 : 0 ≤ ∑' p : ℕ, (p : ℝ) * b p := tsum_nonneg fun p => mul_nonneg p.cast_nonneg (hb p)
+  have hpsd := fun N => (posSemidef_cavity_covariances ha ha0 has1 N).2
+  exact tendsto_spinArray_add (ξ := fun x => ∑' p, a p * x ^ p) (χ := fun x => ∑' p, b p * x ^ p)
+    (L := ∑' p : ℕ, (p : ℝ) ^ 2 * a p) (K := ∑' p, b p + ∑' p : ℕ, (p : ℝ) * b p)
+    (fun x hx => hξ' x ▸ hasDerivWithinAt_tsum_mul_pow
+      (by simpa only [abs_of_nonneg (ha _)] using has1) hx) hθ
+    (fun x hx y hy => by
+      rw [hξ', hξ']
+      exact abs_tsum_natCast_mul_pow_pred_sub_le ha has hx hy)
+    (fun x hx => (abs_tsum_mul_pow_le id hbs0 (fun p => (abs_of_nonneg (hb p)).le) hx).trans
+      (le_add_of_nonneg_right hK1))
+    (fun x hx y hy => (abs_tsum_mul_pow_sub_tsum_mul_pow_le (m := id) hbs
+      (fun p => by rw [abs_of_nonneg (hb p)]; rfl) hbs0.abs hx hy).trans
+        (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hK0) (abs_nonneg _)))
+    (fun N => by simpa only [hξ'] using (hpsd N).1)
+    (fun N => by simpa only [hθ, hξ'] using (hpsd N).2)
+    (fun N => posSemidef_add_mul_tsum_overlap_div ha (summable_of_summable_natCast_mul ha has1) N
+      (Nat.cast_pos.2 hn))
+    (fun N => posSemidef_tsum_mul_overlap_pow hb hbs0 id N) ht0 ht hcT hc hH hH0 hHc e hQ hφ hlim
 
 end SpinGlasses

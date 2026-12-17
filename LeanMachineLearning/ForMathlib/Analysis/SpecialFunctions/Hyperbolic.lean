@@ -17,6 +17,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 * `Real.cosh_add_add_eq`: exponential expansion of `cosh (x + y + m)`.
 * `Real.abs_sinh_le_cosh`: `|sinh x| ≤ cosh x`.
 * `Real.abs_sinh_mul_sinh_le_cosh_mul_cosh`: `|sinh x * sinh y| ≤ cosh x * cosh y`.
+* `Real.abs_sinh_mul_abs_sinh_le`: `|sinh x| * |sinh y| ≤ (cosh (x + y) + cosh (x - y)) / 2`.
 * `Real.cosh_le_exp_abs`: `cosh x ≤ exp |x|`.
 * `Real.one_add_sq_div_two_le_cosh`: `1 + x² / 2 ≤ cosh x`.
 * `Real.two_cosh_le_exp_abs_mul`: `2 cosh x ≤ 2 exp |x|`.
@@ -63,6 +64,13 @@ theorem abs_sinh_le_cosh (x : ℝ) : |Real.sinh x| ≤ Real.cosh x := by
 theorem abs_sinh_mul_sinh_le_cosh_mul_cosh (x y : ℝ) :
     |Real.sinh x * Real.sinh y| ≤ Real.cosh x * Real.cosh y :=
   abs_mul_le_mul_of_abs_le (abs_sinh_le_cosh x) (abs_sinh_le_cosh y)
+
+/-- The product of the absolute values of two hyperbolic sines is at most the mean of the hyperbolic
+cosines of the sum and of the difference. -/
+theorem abs_sinh_mul_abs_sinh_le (x y : ℝ) :
+    |Real.sinh x| * |Real.sinh y| ≤ (Real.cosh (x + y) + Real.cosh (x - y)) / 2 :=
+  (abs_mul _ _).symm.trans_le
+    ((abs_sinh_mul_sinh_le_cosh_mul_cosh x y).trans_eq (cosh_mul_cosh x y))
 
 /-- Hyperbolic cosine is bounded by the exponential of the absolute value. -/
 theorem cosh_le_exp_abs (x : ℝ) : Real.cosh x ≤ Real.exp |x| := by

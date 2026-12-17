@@ -1,0 +1,145 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.VariationalFormula
+
+/-!
+# The first variation of the field functional of the Ising perceptron
+
+The field functional `ℓ` is the value of the recursion of a step path that starts from
+`log cosh x - T / 2`. The derivative of this function is `tanh`, with values in `[-1, 1]`, and its
+second derivative is `1 - tanh ^ 2`. So the general results for step paths apply.
+
+## Main declarations
+
+* `SpinGlasses.fieldDerivSecondMoment`: the numbers `ρ i = 𝔼 (U i' (Z i)) ^ 2` of a field path.
+* `SpinGlasses.hasDerivWithinAt_isingFieldFunctional_segment`: the first variation of `ℓ`.
+* `SpinGlasses.abs_isingFieldFunctional_sub_le`: `ℓ` is Lipschitz in `L¹` with the constant `1 / 2`.
+* `SpinGlasses.isingFieldFunctional_le_of_forall_integral_le`: `ℓ` decreases in the order of the
+  tail integrals.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Set
+
+namespace SpinGlasses
+
+variable {T : ℝ} {k k' : ℕ} {ζ ζ' h h' : ℕ → ℝ}
+
+/-- **The terminal functions of the field functional have bounded derivatives:** the first
+derivative is `tanh`, and the second one is `1 - tanh ^ 2`. -/
+theorem log_cosh_sub_const_derivative_bounds (c : ℝ) :
+    Differentiable ℝ (fun x => Real.log (Real.cosh x) - c) ∧
+      (∀ x, |deriv (fun x => Real.log (Real.cosh x) - c) x| ≤ 1) ∧
+      Differentiable ℝ (deriv fun x => Real.log (Real.cosh x) - c) ∧
+      ∀ x, |deriv (deriv fun x => Real.log (Real.cosh x) - c) x| ≤ 1 := by
+  have h1 : ∀ x, HasDerivAt (fun x => Real.log (Real.cosh x) - c) (Real.tanh x) x := fun x =>
+    (Real.hasDerivAt_log_cosh x).sub_const c
+  have e : (deriv fun x => Real.log (Real.cosh x) - c) = Real.tanh := funext fun x => (h1 x).deriv
+  have ht : ∀ x, |Real.tanh x| ≤ 1 := fun x => (Real.abs_tanh_lt_one x).le
+  refine ⟨fun x => (h1 x).differentiableAt, fun x => by rw [e]; exact ht x, ?_, fun x => ?_⟩
+  · rw [e]; exact fun x => (Real.hasDerivAt_tanh x).differentiableAt
+  · rw [e, (Real.hasDerivAt_tanh x).deriv,
+      abs_of_nonneg (sub_nonneg.2 ((sq_le_one_iff_abs_le_one _).2 (ht x)))]
+    exact sub_le_self _ (sq_nonneg _)
+
+/-- **The second moments `ρ i = 𝔼 (U i' (Z i)) ^ 2` of a field path** (Eq. (3.6)), where `U i` is
+the function at level `i` of the recursion of `log cosh` and `Z i` is the chain that starts at `0`.
+The path `ρ` of the paper has the value `ρ (i + 1)` on `[ζ i, ζ (i + 1))`. -/
+noncomputable def fieldDerivSecondMoment (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) : ℝ :=
+  parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ (fun p => √(h (p + 1) - h p)) p 0
+
+theorem fieldDerivSecondMoment_def (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) :
+    fieldDerivSecondMoment k ζ h p = parisiDerivSecondMoment (fun x => Real.log (Real.cosh x)) k ζ
+      (fun p => √(h (p + 1) - h p)) p 0 := rfl
+
+/-- The last level of the recursion with the total variance `T` has the weight `1`, so it only adds
+a constant to `log cosh` and does not change the second moments. -/
+theorem stepPathDerivSecondMoment_log_cosh_sub (hh : IsStepPath k ζ h) (hT : h k ≤ T) {p : ℕ}
+    (hp : p ≤ k) :
+    stepPathDerivSecondMoment (fun x => Real.log (Real.cosh x) - T / 2) T k ζ h p =
+      fieldDerivSecondMoment k ζ h p := by
+  have hL := Real.lipschitzWith_log_cosh
+  have e : parisiRecursion (fun x => Real.log (Real.cosh x) - T / 2) 1 (fun q => ζ (k + q))
+      (fun q => √(Function.update h (k + 1) T (k + q + 1) - h (k + q))) =
+        fun x => Real.log (Real.cosh x) + -(h k / 2) := by
+    funext x
+    rw [parisiRecursion_succ, parisiRecursion_zero]
+    simp only [add_zero, hh.weight_last, Function.update_self, logMeanExp_one]
+    exact log_integral_exp_log_cosh_sub hT x
+  rw [stepPathDerivSecondMoment_def, parisiDerivSecondMoment_add_levels _ hp, e,
+    parisiDerivSecondMoment_add_const hL.continuous.measurable hL.isBigO_one_add_abs,
+    fieldDerivSecondMoment_def]
+  refine congrFun (parisiDerivSecondMoment_congr _ hp (fun _ _ => rfl) fun q hq => ?_) 0
+  rw [Function.update_of_ne (by omega)]
+
+/-- The second moments of a field path are in `[0, 1]`. -/
+theorem fieldDerivSecondMoment_mem_Icc (k : ℕ) (ζ h : ℕ → ℝ) (p : ℕ) :
+    fieldDerivSecondMoment k ζ h p ∈ Icc (0 : ℝ) 1 := by
+  obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds 0
+  simp only [sub_zero] at h1 h2
+  exact ⟨parisiDerivSecondMoment_nonneg _ _ _ _ _ _,
+    (parisiDerivSecondMoment_le h1 h2 _ _ _ _ _).trans_eq (one_pow 2)⟩
+
+/-- The second moments of a field path are nondecreasing in the level. -/
+theorem fieldDerivSecondMoment_le_succ (ζ h : ℕ → ℝ) {p : ℕ} (hp : p < k) :
+    fieldDerivSecondMoment k ζ h p ≤ fieldDerivSecondMoment k ζ h (p + 1) := by
+  obtain ⟨h1, h2, -⟩ := log_cosh_sub_const_derivative_bounds 0
+  simp only [sub_zero] at h1 h2
+  exact parisiDerivSecondMoment_le_succ h1 h2 hp _ _ _
+
+/-- **The first variation of the field functional** (Lemma 3.1, Eq. (3.5)): along the segment
+between two field paths with the same partition, the derivative is
+`-(1 / 2) ∑ i, (ζ (i + 1) - ζ i) (h' (i + 1) - h (i + 1)) ρ (i + 1)`. The end points of the segment
+and equal values of the path are allowed. -/
+theorem hasDerivWithinAt_isingFieldFunctional_segment (hh : IsStepPath k ζ h)
+    (hh' : IsStepPath k ζ h') {a : ℝ} (ha : a ∈ Icc (0 : ℝ) 1) :
+    HasDerivWithinAt (fun a => isingFieldFunctional k ζ fun p => h p + a * (h' p - h p))
+      (-(∑ p ∈ Finset.range k, (ζ (p + 1) - ζ p) * (h' (p + 1) - h (p + 1)) *
+        fieldDerivSecondMoment k ζ (fun p => h p + a * (h' p - h p)) (p + 1)) / 2)
+      (Icc 0 1) a := by
+  have hT : ∀ {b : ℝ}, b ∈ Icc (0 : ℝ) 1 → h k + b * (h' k - h k) ≤ max (h k) (h' k) := by
+    intro b hb
+    have h1 : h k ≤ max (h k) (h' k) := le_max_left _ _
+    have h2 : h' k ≤ max (h k) (h' k) := le_max_right _ _
+    nlinarith [hb.1, hb.2, mul_le_mul_of_nonneg_left h2 hb.1,
+      mul_le_mul_of_nonneg_left h1 (sub_nonneg.2 hb.2)]
+  obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k) / 2)
+  refine ((hasDerivWithinAt_stepPathRecursion_segment h1 h2 h3 h4 hh hh' (le_max_left _ _)
+    (le_max_right _ _) ha).congr (fun b hb => ?_) ?_).congr_deriv ?_
+  · exact isingFieldFunctional_eq_stepPathRecursion (hh.segment hh' hb) (hT hb)
+  · exact isingFieldFunctional_eq_stepPathRecursion (hh.segment hh' ha) (hT ha)
+  · refine congrArg (fun s => -s / 2) (Finset.sum_congr rfl fun p hp => ?_)
+    rw [stepPathDerivSecondMoment_log_cosh_sub (hh.segment hh' ha) (hT ha)
+      (Finset.mem_range.1 hp)]
+
+/-- **The field functional is Lipschitz in `L¹`** with the constant `1 / 2` (Eq. (3.8)), for step
+paths with any partitions. -/
+theorem abs_isingFieldFunctional_sub_le (hh : IsStepPath k ζ h) (hh' : IsStepPath k' ζ' h') :
+    |isingFieldFunctional k' ζ' h' - isingFieldFunctional k ζ h| ≤
+      (∫ u in (0 : ℝ)..1, |stepPath k' ζ' h' u - stepPath k ζ h u|) / 2 := by
+  obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k') / 2)
+  rw [isingFieldFunctional_eq_stepPathRecursion hh (le_max_left _ (h' k')),
+    isingFieldFunctional_eq_stepPathRecursion hh' (le_max_right (h k) _)]
+  refine (abs_stepPathRecursion_sub_le h1 h2 h3 h4 hh hh' (le_max_left _ _)
+    (le_max_right _ _)).trans_eq ?_
+  ring
+
+/-- **The field functional decreases in the order of the tail integrals,** as in Eq. (3.9). -/
+theorem isingFieldFunctional_le_of_forall_integral_le (hh : IsStepPath k ζ h)
+    (hh' : IsStepPath k' ζ' h')
+    (hle : ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, stepPath k ζ h u ≤ ∫ u in s..1, stepPath k' ζ' h' u) :
+    isingFieldFunctional k' ζ' h' ≤ isingFieldFunctional k ζ h := by
+  obtain ⟨h1, h2, h3, h4⟩ := log_cosh_sub_const_derivative_bounds (max (h k) (h' k') / 2)
+  rw [isingFieldFunctional_eq_stepPathRecursion hh (le_max_left _ (h' k')),
+    isingFieldFunctional_eq_stepPathRecursion hh' (le_max_right (h k) _)]
+  exact stepPathRecursion_le_of_forall_integral_le h1 h2 h3 h4 hh hh' (le_max_left _ _)
+    (le_max_right _ _) hle
+
+end SpinGlasses

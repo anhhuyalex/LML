@@ -56,19 +56,6 @@ theorem exists_pos_forall_le_sub_of_isCompact {K : Set X} (hK : IsCompact K)
     rw [hne] at hxC
     exact hxC
 
-/-- **Approximate maximizers converge to the unique maximizer.** Let `f` be continuous on a compact
-set `K` with the unique maximizer `x₀`. If `u i ∈ K` and `f (u i) ≥ f x₀ - ε i` with `ε i → 0`, then
-`u i → x₀`. -/
-theorem IsCompact.tendsto_of_isMaxOn_of_le {ι : Type*} {K : Set X} (hK : IsCompact K)
-    (hf : ContinuousOn f K) (hmax : IsMaxOn f K x₀) (huniq : ∀ x ∈ K, f x = f x₀ → x = x₀)
-    {l : Filter ι} {u : ι → X} {ε : ι → ℝ} (hu : ∀ᶠ i in l, u i ∈ K) (hε : Tendsto ε l (𝓝 0))
-    (h : ∀ᶠ i in l, f x₀ - ε i ≤ f (u i)) : Tendsto u l (𝓝 x₀) := fun U hU => by
-  change ∀ᶠ i in l, u i ∈ U
-  obtain ⟨δ, hδ, hδU⟩ := exists_pos_forall_le_sub_of_isCompact hK hf hmax huniq hU
-  filter_upwards [hu, h, hε.eventually_lt_const hδ] with i h1 h2 h3
-  by_contra h4
-  linarith [hδU (u i) h1 h4]
-
 /-- Measure-theoretic version of `exists_pos_forall_le_sub_of_isCompact` for a measure
 concentrated on a compact set `K`. -/
 theorem exists_pos_ae_le_sub_of_isCompact {X : Type*} [MeasurableSpace X] [TopologicalSpace X]

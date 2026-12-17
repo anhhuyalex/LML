@@ -22,6 +22,8 @@ coordinates.
 * `Int.cast_units_mul_self`: `(u : R) * (u : R) = 1` for `u : ℤˣ` and any `NonAssocRing R`.
 * `Int.abs_units_cast_le_one`: `|u| ≤ 1` in any ordered ring; in a commutative ring Mathlib has
   `|u| = 1` as `abs_unit_intCast`.
+* `Int.abs_units_cast_sub_le_two`: two signs differ by at most `2`.
+* `Int.abs_mul_units_cast_mul_units_cast`: multiplication by two signs does not change `|x|`.
 * `Int.abs_sum_units_cast_le`, `Int.abs_sum_units_mul_units_le`: a sum of signs, or a scalar product
   of two families of signs, is at most the number of terms.
 -/
@@ -63,6 +65,18 @@ theorem abs_units_cast_mul_sub_le_two {R : Type*} [Ring R] [LinearOrder R] [IsOr
   rw [← one_add_one_eq_two]
   refine (abs_sub _ _).trans (add_le_add ?_ ((abs_of_nonneg hq.1).trans_le hq.2))
   rcases units_cast_mul_eq_one_or (R := R) u v with h | h <;> simp [h]
+
+/-- Two signs differ by at most `2`, in any ordered ring. -/
+theorem abs_units_cast_sub_le_two {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (u v : ℤˣ) : |((u : ℤ) : R) - ((v : ℤ) : R)| ≤ 2 := by
+  rw [← one_add_one_eq_two]
+  exact (abs_sub _ _).trans (add_le_add (abs_units_cast_le_one u) (abs_units_cast_le_one v))
+
+/-- Multiplication by two signs does not change the absolute value, in any ordered commutative
+ring. -/
+theorem abs_mul_units_cast_mul_units_cast {R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] (x : R) (u v : ℤˣ) : |x * ((u : ℤ) : R) * ((v : ℤ) : R)| = |x| := by
+  rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
 
 /-- The coordinates of a hypercube configuration square to `1`, in any ring. -/
 theorem units_cast_sq {R : Type*} [Ring R] (u : ℤˣ) : ((u : ℤ) : R) ^ 2 = 1 := by

@@ -322,3 +322,63 @@ Twenty-six files are saved in `LML/docs/literature/`, under `M12_AT_line/` and `
 
 - [Formalization roadmap](https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u) (milestones M12 and M14)
 - [Panchenko’s methods applied to Talagrand’s models](https://claude.ai/artifact/YK5WCR2WgWcoF9kYZVFepj)
+
+## Status of the Lean work
+
+Updated 17 December 2026. The code described here is **installed in the library** (in the working tree on top of commit 57ce3be4). The three items under "Open" below are being worked on in a separate copy of the library.
+
+| Stage | Status |
+| --- | --- |
+| 14.0 Statement | Definitions and first properties proved. The second reader has not signed off the statement yet. |
+| 14.2 Recursion analysis | Proved for step paths: Lemma 3.1, Proposition 3.2, Corollary 3.3, Lemma 3.4 and Theorem 3.5. The extension to general monotone paths is open. |
+| 14.1, 14.3 to 14.8 | Being planned; no result in the library yet |
+| M12, all stages | Not started. Route B (12.B2) can use the recursion lemmas below. |
+
+The whole library builds and passes `lake lint` with this code. The main theorems use only the axioms `propext`, `Classical.choice` and `Quot.sound`. The blueprint chapter is `spinglasses_perceptron_parisi.tex`. It has full proofs, the planned limit theorem as a remark, and a last section on the differences from the paper.
+
+**Files and main declarations.** Paths are relative to `LeanMachineLearning/`. Declarations without a namespace below are in `SpinGlasses` or `ProbabilityTheory`.
+
+| Content | Declarations | Files | Hypotheses |
+| --- | --- | --- | --- |
+| One tilted step, (2.3), (3.2), (3.3) | `logMeanExp`, `monotoneOn_logMeanExp`, `continuousOn_logMeanExp`, `hasFDerivAt_logMeanExp_of_dominated`, `hasDerivAt_logMeanExp_comp_add`, `hasDerivAt_logMeanExp_sqrt_gaussianReal` | `ForMathlib/Probability/Moments/LogMeanExp.lean`, `LogMeanExpNoise.lean`, `GaussianLogMeanExp*.lean` | Any measure and random variable for the operator; (3.3) needs `U` twice differentiable with bounded derivatives and variance > 0 |
+| Recursion with any real weights | `parisiRecursion` (definition changed in place), `parisiRecursion_le_parisiRecursion`, `parisiRecursion_eq_of_forall_sum_eq` | `SpinGlasses/Panchenko/ParisiFormula/WeightedGaussianRecursion.lean` | `f` measurable with linear growth |
+| V\_f, ℓ, S\_I, 𝒫\_f(α) | `stepPathRecursion f 1`, `isingFieldFunctional`, `isingEntropy`, `perceptronParisiValue` | `SpinGlasses/Perceptron/ParisiFormula/StepPathRecursion.lean`, `VariationalFormula.lean` | — |
+| Independence of the partition | `stepPathRecursion_eq_of_ae_eq`, `isingFieldFunctional_eq_of_ae_eq` | same | `f` measurable with linear growth |
+| (2.10) and finiteness | `neg_mul_le_perceptronParisiValue`, `perceptronParisiValue_le`, `coe_perceptronParisiValue` | `VariationalFormula.lean` | `f` measurable, \|f\| ≤ C, α ≥ 0 |
+| Constant paths: F(α, r, q) = log 2 + αV\_f(q) + ℓ(r) + rq/2 | `perceptronRSFunctional_eq_stepPathRecursion_add` | `VariationalFormula.lean` | r, q ≥ 0 |
+| Lemma 3.1, (3.4) and (3.5) | `hasDerivWithinAt_stepPathRecursion_segment`, `hasDerivWithinAt_isingFieldFunctional_segment` | `StepPathFirstVariation.lean`, `FieldFunctionalVariation.lean` | (3.4): `f` twice differentiable, f′ and f″ bounded |
+| Proposition 3.2, (3.7) to (3.9) | `abs_stepPathRecursion_sub_le`, `stepPathRecursion_le_of_forall_integral_le`, `abs_isingFieldFunctional_sub_le` | `StepPathOrder.lean`, `FieldFunctionalVariation.lean` | same as (3.4) for V\_f |
+| Corollary 3.3, (3.11) | `perceptronParisiValue_eq_iInf_lt_one` | `InfimumBelowOne.lean` | `f` Lipschitz, α any real number |
+| Lemma 3.4 | `integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le` | `ForMathlib/Probability/Moments/GaussianTiltedAbsMonotone.lean` | U even, A nondecreasing in \|x\|, exponential integrability; U need not be convex |
+| (3.13), (3.16) | `stepPathDerivSecondMoment_le_of_eq_off`, `fieldDerivSecondMoment_le_of_add_const` | `FieldSecondMomentOrder.lean` | (3.13): `f` even, convex, f′ and f″ bounded |
+| Theorem 3.5 | `isingFieldFunctional_le_sub_integral` (3.12), `isingFieldFunctional_concave` | `FieldFunctionalConcavity.lean`, `FieldOverlapPath.lean` | Any two step paths, with any partitions |
+| Entropy of the overlap path | `isingEntropy_fieldOverlapPath` | `FieldOverlapPath.lean` | Any step field |
+
+**The proof of Theorem 3.5 differs from the paper.** It uses no second derivative of ℓ. The sign conditions on the Hessian become two inequalities for finite changes of the path, and a general lemma (`two_mul_midpoint_le_of_translationSubmodular`) turns them into midpoint concavity. Equal path values and the value 0 need no perturbation.
+
+**Open.**
+
+- The limit theorem (Theorem 2.3). The planned Lean statement is below. It type-checks, and it is not in the library. The blueprint gives it in words (Remark `rem:pp:planned-limit`).
+- V\_f and ℓ for general monotone paths, by L¹ continuity. The infimum over step paths is the same number as the infimum over all monotone paths; this argument is in the blueprint but not in Lean.
+- (3.7) and (3.9) for Lipschitz `f`, by Gaussian smoothing. This belongs to stage 14.7 (Lemma 8.1 of the paper).
+
+**Planned Lean statement of the limit theorem.** It allows α = 0 and any sequence M\_N with M\_N/(N+1) → α. The paper has α > 0 and M\_N = ⌊αN⌋.
+
+```lean
+∀ {Ω : Type} [MeasurableSpace Ω] (P : Measure Ω) [IsProbabilityMeasure P]
+  (g : ℕ → ℕ → Ω → ℝ), iIndepFun (fun a : ℕ × ℕ => g a.1 a.2) P →
+  (∀ j i, HasLaw (g j i) (gaussianReal 0 1) P) →
+  ∀ {f : ℝ → ℝ} {C α : ℝ}, Measurable f → (∀ x, |f x| ≤ C) → 0 ≤ α →
+  ∀ M : ℕ → ℕ, Tendsto (fun N => (M N : ℝ) / (N + 1)) atTop (𝓝 α) →
+  let p : ℕ → Ω → ℝ := fun N ω => (N + 1 : ℝ)⁻¹ * Real.log ((2 ^ (N + 1) : ℝ)⁻¹ *
+    ∑ σ : Fin (N + 1) → ℤˣ, Real.exp (∑ j ∈ Finset.range (M N),
+      f ((√(N + 1))⁻¹ * ∑ i : Fin (N + 1), g j i ω * ((σ i : ℤ) : ℝ))))
+  Tendsto (fun N => ∫ ω, p N ω ∂P) atTop (𝓝 (perceptronParisiValue f α)) ∧
+    TendstoInMeasure P p atTop fun _ => perceptronParisiValue f α
+```
+
+**Kept less general, and why.**
+
+- The theorems on Ruelle cascades keep `0 < ζ p`, because a cascade needs weights in (0, 1).
+- (3.4), (3.7) and (3.9) keep bounded f′ and f″, because the proof uses the heat identity.
+- The recursion is for functions on ℝ. The order in \|x\| is used only there.

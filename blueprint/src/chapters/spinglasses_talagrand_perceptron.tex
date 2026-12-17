@@ -4168,12 +4168,29 @@ Formalized in \texttt{SpinGlasses/Talagrand/Perceptron/InterpolatingCavityBound.
 
 \subsection{Theorem 2.5.1: higher moments of the overlap}\label{sub:sg-tal:perceptron-exponential-overlap}
 
+\begin{lemma}[The interpolation at $s=1$]\label{lem:sg-tal:perceptron-interpolation-endpoint}
+  \lean{SpinGlasses.integral_interpolating_eq_integral_perceptron}
+  \leanok
+Let $q,r\in\mathbb R$, let $u:\mathbb R\to\mathbb R$ be any function, and let $\nu_s$ be the mean Gibbs average for the $s$-interpolation with $N+1$ spins and $M$ constraints. Let $\Phi$ be a function of the
+patterns $g$ and of the spins of finitely many replicas. Then
+\[
+ \nu_1\bigl(\Phi(g,\sigma^1,\dots,\sigma^n)\bigr)=\nu\bigl(\Phi(g,\sigma^1,\dots,\sigma^n)\bigr),
+\]
+where $\nu$ is the mean Gibbs average of the perceptron Hamiltonian~(2.6).
+\end{lemma}
+\begin{proof}
+  \leanok
+At $s=1$ the energy is $\sum_ju\bigl((N+1)^{-1/2}\sum_ig_{j,i}\sigma_i\bigr)$. It does not contain the Gaussian variables $\xi_j$ in the Gibbs measure or the Gaussian variables $z_j$, $z'_i$ in the disorder.
+So the Gibbs measure is the product of the perceptron Gibbs measure and the law of $(\xi_j)_j$. Integrate out $\xi_j$ in each replica, and then $z$ and $z'$ in the disorder.
+\end{proof}
+
 \begin{theorem}[Theorem 2.5.1: higher moments of $R_{1,2}-q$, (2.94), uniformly along the $s$-interpolation]\label{thm:sg-tal:perceptron-overlap-high-moments}
   \lean{SpinGlasses.integral_interpolating_overlap_pow_le,
         SpinGlasses.integral_perceptron_overlap_pow_le}
   \leanok
   \uses{prop:sg-tal:perceptron-interpolating-holder, lem:sg-tal:perceptron-power-difference,
-        lem:sg-tal:perceptron-interpolating-overlap, thm:sg-tal:perceptron-rs-fixed-point}
+        lem:sg-tal:perceptron-interpolating-overlap, thm:sg-tal:perceptron-rs-fixed-point,
+        lem:sg-tal:perceptron-interpolation-endpoint}
 \talsource{Theorem~2.5.1, Eqs.~(2.94)--(2.98)}
 Given $D\in\mathbb R$ there is $K=K(D)\ge0$ with the following property. Let $N,M\in\mathbb N$, let $u$
 satisfy~(2.7), let $\alpha=M/(N+1)$ satisfy $\alpha K\le 1$, and let $(q,r)$ solve~(2.68) for the load $\alpha$.
@@ -4190,7 +4207,8 @@ Write $L=N+1$ and, for $n\in\mathrm{Fin}(N+1)$,
 \[
  A_n=\frac1L\sum_{i\in\{n,\dots,N\}}\bigl(\sigma_i^1\sigma_i^2-q\bigr),\qquad V_n(k)=\nu_s\bigl(A_n^{2k}\bigr),
 \]
-so that $A_0=R_{1,2}-q$ and $|A_n|\le 2$. We prove $V_n(k)\le(64k/L)^k$ for all $n$ and $k$.
+so that $A_0=R_{1,2}-q$ and $|A_n|\le 2$. We prove $V_n(k)\le(64k/L)^k$ for all $n$ and $k$. The statement for $\nu$ is the case $s=1$, by
+Lemma~\ref{lem:sg-tal:perceptron-interpolation-endpoint}.
 
 \emph{Step 0 (no constraints).} If $M=0$ then $\alpha=0$, so $r=0$, $q=0$, and the energy vanishes: the spin law
 is uniform, and the bound is the zero-temperature case of the Sherrington--Kirkpatrick moment bound
@@ -4297,7 +4315,7 @@ therefore not claimed. Formalized in \texttt{OverlapHighMoments.lean}.
         SpinGlasses.integral_perceptron_empirical_variance_pow_le}
   \leanok
   \uses{thm:sg-tal:perceptron-overlap-high-moments, prop:sg-tal:perceptron-interpolating-holder,
-        lem:sg-tal:perceptron-power-difference}
+        lem:sg-tal:perceptron-power-difference, lem:sg-tal:perceptron-interpolation-endpoint}
 \talsource{Theorem~2.5.2, Eqs.~(2.99)--(2.106)}
 Given $D\in\mathbb R$ there are constants $K=K(D)\ge0$ and $L=L(D)\ge0$ with the following property. Let $u$
 satisfy~(2.7), let $\alpha=M/(N+1)$ satisfy $\alpha K\le 1$, let $(q,r)$ solve~(2.68), and let $s\in[0,1]$.

@@ -214,11 +214,6 @@ theorem pressure_sub_le (k₀ : κ) (A : Finset (ι → ℤˣ)) (hA : A.Nonempty
         mul_le_mul_of_nonneg_left (le_of_abs_le key) (by positivity)
     _ = β * R * (Real.sqrt (Fintype.card ι))⁻¹ * ‖X - Y‖ := by field_simp
 
-/-- The values of a sign differ by at most `2`. -/
-theorem abs_units_cast_sub_le (a b : ℤˣ) : |((a : ℤ) : ℝ) - ((b : ℤ) : ℝ)| ≤ 2 := by
-  rcases Int.units_eq_one_or a with rfl | rfl <;> rcases Int.units_eq_one_or b with rfl | rfl <;>
-    norm_num
-
 /-- For `N ≥ 1`, `exp (-6 N) ≤ 1 / 7`, since `exp 6 ≥ 7`. -/
 private theorem exp_neg_six_mul_le_one_seventh {N : ℝ} (hN : 1 ≤ N) :
     Real.exp (-(6 * N)) ≤ 1 / 7 := by
@@ -292,7 +287,8 @@ theorem exists_median_measureReal_abs_pressure_sub_ge_le
   -- median tail
   have hLpos : 0 < β * R * (Real.sqrt N)⁻¹ := by positivity
   obtain ⟨m, hm⟩ := exists_median_measureReal_abs_sub_ge_le ν (v := v) (D := 2) (by norm_num)
-    (fun _ a b => abs_units_cast_sub_le a b) (convex_setOf_norm_pivotMagnetization_le k₀ A R)
+    (fun _ a b => Int.abs_units_cast_sub_le_two a b)
+    (convex_setOf_norm_pivotMagnetization_le k₀ A R)
     (G := G) (fun a => convex_setOf_pressure_le k₀ A hA hβ.le hι a) hLpos
     (fun X hX Y hY => by
       have := pressure_sub_le k₀ A hA hβ.le hι (fun σ hσ => hX σ hσ) (fun σ hσ => hY σ hσ)

@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
+public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -26,14 +28,15 @@ Affine substitutions and exponential tilts of the real Gaussian law `gaussianRea
 * **Sign symmetry.** A centered Gaussian integral of `F (a z)` depends only on `|a|`
   (`ProbabilityTheory.integral_gaussianReal_abs_mul`), and a nondegenerate centered Gaussian gives
   the half-line `[0, ∞)` mass `1 / 2` (`ProbabilityTheory.gaussianReal_Ici_zero`).
-* **Shifted odd functions.** If `ψ` is odd and positive on `(0, ∞)`, then `𝔼 ψ (h + m) > 0` for
-  `h ~ N(0, v)` and `m > 0` (`ProbabilityTheory.integral_comp_add_gaussianReal_pos_of_odd`).
+* **Reflection.** A centered Gaussian law is `IsNegInvariant`. Moved to the right, it gives more
+  mass to a set on the positive side than to its mirror image
+  (`ProbabilityTheory.neg_map_add_gaussianReal_restrict_le`).
 * The standard Gaussian charges every nonempty open set (an `IsOpenPosMeasure` instance).
 -/
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory Topology
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -116,83 +119,40 @@ theorem integral_gaussianReal_abs_mul {E : Type*} [NormedAddCommGroup E] [Normed
     have h := hm.integral_comp (Homeomorph.neg ℝ).measurableEmbedding (fun z => F (a * z))
     simpa only [neg_mul, mul_neg] using h
 
-/-- **A nondegenerate centered Gaussian charges the nonnegative half-line with mass `1 / 2`.**
-By sign symmetry `Iio 0` and `Ioi 0` have the same mass, and a single point is null. -/
-theorem gaussianReal_Ici_zero {v : NNReal} (hv : v ≠ 0) :
-    gaussianReal 0 v (Set.Ici 0) = 2⁻¹ := by
-  have := nullSingletonClass_gaussianReal (μ := 0) hv
-  have hneg : (gaussianReal 0 v).map (fun x : ℝ => -x) = gaussianReal 0 v := by
-    rw [gaussianReal_map_neg, neg_zero]
-  have hIio : gaussianReal 0 v (Set.Iio 0) = gaussianReal 0 v (Set.Ici 0) := by
-    calc gaussianReal 0 v (Set.Iio 0)
-        = ((gaussianReal 0 v).map (fun x : ℝ => -x)) (Set.Iio 0) := by rw [hneg]
-      _ = gaussianReal 0 v (Set.Ioi 0) := by
-        rw [Measure.map_apply measurable_neg measurableSet_Iio]
-        congr 1
-        ext x
-        simp
-      _ = gaussianReal 0 v (Set.Ici 0) := Ioi_ae_eq_Ici.measure_eq
-  have h1 : gaussianReal 0 v (Set.Ici 0) + gaussianReal 0 v (Set.Ici 0) = 1 := by
-    nth_rewrite 2 [← hIio]
-    rw [← Set.compl_Ici, measure_add_measure_compl measurableSet_Ici, measure_univ]
-  rw [← two_mul] at h1
-  calc gaussianReal 0 v (Set.Ici 0)
-      = 2⁻¹ * (2 * gaussianReal 0 v (Set.Ici 0)) := by
-        rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-    _ = 2⁻¹ := by rw [h1, mul_one]
+/-- A centered Gaussian law is invariant under the reflection at the origin. -/
+instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsNegInvariant :=
+  ⟨by rw [Measure.neg_def]; exact gaussianReal_map_neg.trans (by rw [neg_zero])⟩
 
-/-- **The mean of an odd function under a shifted centered Gaussian has the sign of the shift.** Let
-`ψ` be odd and positive on `(0, ∞)`, let `h ~ N(0, v)` and `m > 0`. If `ψ (h + m)` is integrable,
-then `𝔼 ψ (h + m) > 0`. The variance can be zero. -/
-theorem integral_comp_add_gaussianReal_pos_of_odd {ψ : ℝ → ℝ} (hodd : ∀ x, ψ (-x) = -ψ x)
-    (hpos : ∀ x, 0 < x → 0 < ψ x) {v : ℝ≥0} {m : ℝ} (hm : 0 < m)
-    (hint : Integrable (fun h => ψ (h + m)) (gaussianReal 0 v)) :
-    0 < ∫ h, ψ (h + m) ∂gaussianReal 0 v := by
-  have he := (measurableEmbedding_addRight m).integral_map (μ := gaussianReal 0 v) ψ
-  have hi := (measurableEmbedding_addRight m).integrable_map_iff (μ := gaussianReal 0 v) (g := ψ)
-  rw [gaussianReal_map_add_const, zero_add] at he hi
-  rw [← he]
-  have hint' : Integrable ψ (gaussianReal m v) := hi.2 hint
+/-- The mean belongs to the support of a centered Gaussian law, also for the variance `0`. -/
+theorem zero_mem_support_gaussianReal (v : ℝ≥0) : 0 ∈ (gaussianReal 0 v).support := by
+  refine (Measure.mem_support_iff_forall 0).2 fun U hU => ?_
   rcases eq_or_ne v 0 with rfl | hv
-  · simpa using hpos m hm
-  -- the density of `N(m, v)` is larger at `x` than at `-x`, for `x > 0`
-  let p := gaussianPDFReal m v
-  have hp : ∀ x, 0 < x → p (-x) < p x := fun x hx => by
-    simp only [p, gaussianPDFReal]
-    have hv' : (0 : ℝ) < v := NNReal.coe_pos.2 (pos_iff_ne_zero.2 hv)
-    gcongr _ * Real.exp (-?_ / _)
-    nlinarith [mul_pos hx hm]
-  have h1 : Integrable (fun x => p x * ψ x) := by
-    rw [gaussianReal_of_var_ne_zero m hv] at hint'
-    have := (integrable_withDensity_iff_integrable_smul' (measurable_gaussianPDF m v)
-      (ae_of_all _ fun x => gaussianPDF_lt_top)).1 hint'
-    simpa only [toReal_gaussianPDF, smul_eq_mul] using this
-  have h2 : Integrable (fun x => p (-x) * ψ x) := by
-    simpa [hodd] using h1.comp_neg.neg
-  have h3 : ∫ x, p (-x) * ψ x = -∫ x, p x * ψ x := by
-    rw [← integral_neg_eq_self, ← integral_neg]
-    simp [hodd]
-  have h4 : 0 < ∫ x, (p x - p (-x)) * ψ x := by
-    have hx : ∀ x, x ≠ 0 → 0 < (p x - p (-x)) * ψ x := fun x hx => by
-      rcases lt_or_gt_of_ne hx with h | h
-      · have h5 := hp (-x) (by linarith)
-        have h6 := hpos (-x) (by linarith)
-        rw [neg_neg] at h5
-        rw [hodd] at h6
-        nlinarith
-      · exact mul_pos (sub_pos.2 (hp x h)) (hpos x h)
-    refine (integral_pos_iff_support_of_nonneg (fun x => ?_) ?_).2 ?_
-    · rcases eq_or_ne x 0 with rfl | h
-      · simp
-      · exact (hx x h).le
-    · exact (h1.sub h2).congr (ae_of_all _ fun x => (sub_mul _ _ _).symm)
-    · refine lt_of_lt_of_le (b := volume (Set.Ioi (0 : ℝ))) (by simp) (measure_mono fun x h => ?_)
-      exact (hx x (ne_of_gt h)).ne'
-  simp only [sub_mul] at h4
-  rw [integral_sub h1 h2, h3] at h4
-  rw [integral_gaussianReal_eq_integral_smul hv]
-  simp only [smul_eq_mul]
-  linarith
+  · simp [mem_of_mem_nhds hU]
+  · exact pos_iff_ne_zero.2 fun h => (Measure.measure_pos_of_mem_nhds volume hU).ne'
+      (gaussianReal_absolutelyContinuous' 0 hv h)
+
+/-- **A centered Gaussian law, moved to the right,** gives to every set on the positive side at
+least the mass of its mirror image. -/
+theorem neg_map_add_gaussianReal_restrict_le (v : ℝ≥0) {m : ℝ} (hm : 0 ≤ m) :
+    ((gaussianReal 0 v).map (· + m)).neg.restrict (Set.Ioi 0) ≤
+      ((gaussianReal 0 v).map (· + m)).restrict (Set.Ioi 0) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have : (Measure.dirac (-m)).restrict (Set.Ioi (0 : ℝ)) = 0 := by
+      rw [Measure.restrict_eq_zero]
+      simp [hm]
+    simpa [Measure.neg_def, Measure.map_dirac, this] using Measure.zero_le _
+  · rw [gaussianReal_of_var_ne_zero 0 hv]
+    refine Measure.neg_map_add_restrict_le_of_antitoneOn (measurable_gaussianPDF 0 v)
+      (fun x => by simp [gaussianPDF, gaussianPDFReal]) (fun x hx y hy hxy => ?_) hm
+    simp only [gaussianPDF, gaussianPDFReal, sub_zero]
+    have := Set.mem_Ici.1 hx
+    gcongr
+
+/-- **A nondegenerate centered Gaussian charges the nonnegative half-line with mass `1 / 2`.** -/
+theorem gaussianReal_Ici_zero {v : NNReal} (hv : v ≠ 0) :
+    gaussianReal 0 v (Set.Ici 0) = 2⁻¹ :=
+  have := nullSingletonClass_gaussianReal (μ := 0) hv
+  measure_Ici_zero_eq_inv_two (measure_singleton 0)
 
 /-- **A centered Gaussian is a rescaled standard Gaussian:** `N(0, v)` is the image of `N(0, 1)`
 under `y ↦ √v * y`. -/

@@ -1,0 +1,296 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogCoshShift
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathRecursion
+public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.ReplicaSymmetricFreeEnergy
+
+/-!
+# The variational formula of the Ising perceptron
+
+The Ising perceptron with `N` spins, `M` Gaussian patterns `g j` and the activation `f` has the
+partition function `2⁻ᴺ ∑ σ, exp (∑ j, f(g j · σ / √N))`. Its limiting free energy per spin, for
+`M / N → α`, is the variational formula
+
+`𝒫(α) = inf_q (α V(q) + S(q))`, `S(q) = sup_h (ℓ(h) + ½ ∫ h q)`,
+
+over nondecreasing step paths `q` with values in `[0, 1]` and nonnegative nondecreasing step paths
+`h`. This file defines the functionals and proves their first properties. The limit theorem itself
+is not stated here.
+
+* `V(q)` is `stepPathRecursion f 1` at `q`: the recursion starts from `f`, and the total variance
+  is `1`.
+* `ℓ(h)` is `isingFieldFunctional` at `h`: the recursion starts from `log cosh x - h_max / 2`, and
+  the total variance is the largest value `h_max` of the path.
+
+Both are values of the same recursion. The paths are given by their data; see `IsStepPath`.
+
+## Main declarations
+
+* `SpinGlasses.isingFieldFunctional`, `SpinGlasses.isingEntropy`,
+  `SpinGlasses.perceptronParisiValue`: the functionals `ℓ`, `S` and `𝒫`.
+* `SpinGlasses.isingFieldFunctional_eq_stepPathRecursion`: the total variance of `ℓ` may be any
+  number `T ≥ h_max`.
+* `SpinGlasses.isingFieldFunctional_eq_of_ae_eq`: independence of the partition.
+* `SpinGlasses.stepPathRecursion_of_one_interval`,
+  `SpinGlasses.isingFieldFunctional_of_one_interval`: the values at constant paths.
+* `SpinGlasses.isingFieldFunctional_nonpos`, `SpinGlasses.isingEntropy_nonneg`,
+  `SpinGlasses.isingEntropy_mono`, `SpinGlasses.isingEntropy_zero`.
+* `SpinGlasses.coe_perceptronParisiValue`: the variational value is finite.
+* `SpinGlasses.neg_mul_le_perceptronParisiValue`, `SpinGlasses.perceptronParisiValue_le`:
+  `-α ‖f‖ ≤ 𝒫(α) ≤ α log 𝔼 exp f(G)`.
+* `SpinGlasses.perceptronRSFunctional_eq_stepPathRecursion_add`: at constant paths the expression
+  under the infimum and the supremum is the replica-symmetric functional, up to `log 2`.
+
+## References
+
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Section 2.
+-/
+
+@[expose] public section
+
+open MeasureTheory ProbabilityTheory Asymptotics Filter Topology Set
+
+namespace SpinGlasses
+
+/-- **The field functional `ℓ`** (Eq. (2.5)): the value of the recursion of the path `h` that starts
+from `log cosh x - h_max / 2`, with the total variance `h_max = h k`. -/
+noncomputable def isingFieldFunctional (k : ℕ) (ζ h : ℕ → ℝ) : ℝ :=
+  stepPathRecursion (fun x => Real.log (Real.cosh x) - h k / 2) (h k) k ζ h
+
+/-- **The Ising entropy `S`** (Definition 2.2): the supremum over step paths `h` of
+`ℓ(h) + ½ ∫₀¹ h(u) q(u) du`, for any function `q`, with values in `[-∞, ∞]`. -/
+noncomputable def isingEntropy (q : ℝ → ℝ) : EReal :=
+  ⨆ (k : ℕ) (ζ : ℕ → ℝ) (h : ℕ → ℝ) (_ : IsStepPath k ζ h),
+    ((isingFieldFunctional k ζ h + (∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u) / 2 : ℝ) : EReal)
+
+/-- **The variational value `𝒫(α)`** of the Ising perceptron with the activation `f` (Eq. (2.9)):
+the infimum over step paths `q` with values in `[0, 1]` of `α V(q) + S(q)`. The infimum is taken in
+`[-∞, ∞]`, because `S` may be infinite; it is finite by `coe_perceptronParisiValue`. -/
+noncomputable def perceptronParisiValue (f : ℝ → ℝ) (α : ℝ) : ℝ :=
+  (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+    ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)).toReal
+
+variable {f : ℝ → ℝ} {α T C : ℝ} {k : ℕ} {ζ q h : ℕ → ℝ}
+
+theorem isingFieldFunctional_def (k : ℕ) (ζ h : ℕ → ℝ) : isingFieldFunctional k ζ h =
+    stepPathRecursion (fun x => Real.log (Real.cosh x) - h k / 2) (h k) k ζ h := rfl
+
+/-! ### The field functional -/
+
+/-- The function `log cosh` has the Lipschitz constant `1`. -/
+theorem _root_.Real.lipschitzWith_log_cosh : LipschitzWith 1 fun x => Real.log (Real.cosh x) := by
+  have e : (fun x => Real.log (Real.cosh x)) = fun x => Real.log (2 * Real.cosh x) - Real.log 2 :=
+    funext fun x => by rw [Real.log_mul two_ne_zero (Real.cosh_pos x).ne']; ring
+  rw [e]
+  exact .of_dist_le_mul fun x y => by
+    simpa using Real.lipschitzWith_log_two_mul_cosh.dist_le_mul x y
+
+/-- The terminal functions of the field functional have the Lipschitz constant `1`. -/
+theorem lipschitzWith_log_cosh_sub_const (c : ℝ) :
+    LipschitzWith 1 fun x => Real.log (Real.cosh x) - c :=
+  .of_dist_le_mul fun x y => by simpa using Real.lipschitzWith_log_cosh.dist_le_mul x y
+
+/-- One step with the weight `1` and the variance `T - s` takes `log cosh x - T / 2` to
+`log cosh x - s / 2`. -/
+theorem log_integral_exp_log_cosh_sub {s : ℝ} (hs : s ≤ T) (x : ℝ) :
+    Real.log (∫ y, Real.exp (Real.log (Real.cosh (x + √(T - s) * y)) - T / 2) ∂gaussianReal 0 1) =
+      Real.log (Real.cosh x) - s / 2 := by
+  have hL := Real.lipschitzWith_log_cosh
+  have h := logMeanExp_add_const (t := 1) (c := -(T / 2))
+    (fun _ => hL.integrable_comp_add_mul_gaussianReal x √(T - s))
+    (hL.integrable_exp_mul_gaussianReal (m := 0) (v := 1) 1 x √(T - s))
+  rw [logMeanExp_log_cosh_gaussianReal, Real.sq_sqrt (sub_nonneg.2 hs), logMeanExp_one] at h
+  simp only [sub_eq_add_neg _ (T / 2)]
+  rw [h]
+  ring
+
+/-- **The field functional as a recursion with `k` levels** (Eq. (2.5)), and for any total variance
+`T ≥ h k`: the Gaussian average with the weight `1` only adds a constant to `log cosh`. -/
+theorem stepPathRecursion_log_cosh_sub (hh : IsStepPath k ζ h) (hT : h k ≤ T) :
+    stepPathRecursion (fun x => Real.log (Real.cosh x) - T / 2) T k ζ h =
+      parisiRecursion (fun x => Real.log (Real.cosh x) - h k / 2) k ζ
+        (fun p => √(h (p + 1) - h p)) 0 := by
+  simp only [stepPathRecursion_eq_parisiRecursion _ T hh, log_integral_exp_log_cosh_sub hT]
+
+/-- **The total variance in the field functional is arbitrary,** as long as it is at least the
+largest value of the path. So two paths can be compared with the same terminal function. -/
+theorem isingFieldFunctional_eq_stepPathRecursion (hh : IsStepPath k ζ h) (hT : h k ≤ T) :
+    isingFieldFunctional k ζ h =
+      stepPathRecursion (fun x => Real.log (Real.cosh x) - T / 2) T k ζ h :=
+  (stepPathRecursion_log_cosh_sub hh le_rfl).trans (stepPathRecursion_log_cosh_sub hh hT).symm
+
+/-- **The field functional does not depend on the partition.** -/
+theorem isingFieldFunctional_eq_of_ae_eq {k' : ℕ} {ζ' h' : ℕ → ℝ} (hh : IsStepPath k ζ h)
+    (hh' : IsStepPath k' ζ' h')
+    (hae : stepPath k ζ h =ᵐ[volume.restrict (Ioo 0 1)] stepPath k' ζ' h') :
+    isingFieldFunctional k ζ h = isingFieldFunctional k' ζ' h' := by
+  have hL := lipschitzWith_log_cosh_sub_const (max (h k) (h' k') / 2)
+  rw [isingFieldFunctional_eq_stepPathRecursion hh (le_max_left _ (h' k')),
+    isingFieldFunctional_eq_stepPathRecursion hh' (le_max_right (h k) _)]
+  exact stepPathRecursion_eq_of_ae_eq hL.continuous.measurable hL.isBigO_one_add_abs hh hh'
+    (le_max_left _ _) (le_max_right _ _) hae
+
+/-- **The field functional at a constant path** (Eq. (2.7)): for the constant path `H = h 1` it is
+`𝔼 log cosh(√H G) - H / 2`. -/
+theorem isingFieldFunctional_of_one_interval (hh : IsStepPath 1 ζ h) :
+    isingFieldFunctional 1 ζ h =
+      ∫ x, Real.log (Real.cosh (√(h 1) * x)) ∂gaussianReal 0 1 - h 1 / 2 := by
+  rw [isingFieldFunctional_def, stepPathRecursion_of_one_interval _ _ hh]
+  have hi : Integrable (fun x => Real.log (Real.cosh (√(h 1) * x))) (gaussianReal 0 1) := by
+    simpa using Real.lipschitzWith_log_cosh.integrable_comp_add_mul_gaussianReal 0 √(h 1)
+  simp only [log_integral_exp_log_cosh_sub le_rfl]
+  rw [integral_sub hi (integrable_const _)]
+  simp
+
+/-- **The field functional is nonpositive.** It is at most the annealed value, which is `0`. -/
+theorem isingFieldFunctional_nonpos (hh : IsStepPath k ζ h) : isingFieldFunctional k ζ h ≤ 0 := by
+  have hL := lipschitzWith_log_cosh_sub_const (h k / 2)
+  refine (stepPathRecursion_le_log_integral_exp hL.continuous.measurable hL.isBigO_one_add_abs hh
+    le_rfl).trans_eq ?_
+  have := log_integral_exp_log_cosh_sub (hh.value_nonneg le_rfl) 0
+  simpa using this
+
+/-! ### The entropy -/
+
+theorem le_isingEntropy (q : ℝ → ℝ) (hh : IsStepPath k ζ h) :
+    ((isingFieldFunctional k ζ h + (∫ u in (0 : ℝ)..1, stepPath k ζ h u * q u) / 2 : ℝ) : EReal) ≤
+      isingEntropy q :=
+  le_iSup₂_of_le k ζ (le_iSup₂_of_le h hh le_rfl)
+
+/-- The entropy depends only on the values of the path almost everywhere on `(0, 1)`. -/
+theorem isingEntropy_congr_ae {q q' : ℝ → ℝ} (h : q =ᵐ[volume.restrict (Ioo 0 1)] q') :
+    isingEntropy q = isingEntropy q' := by
+  refine iSup_congr fun k => iSup_congr fun ζ => iSup_congr fun h' => iSup_congr fun _ => ?_
+  rw [intervalIntegral.integral_congr_ae]
+  rw [uIoc_of_le zero_le_one, ← ae_restrict_iff' measurableSet_Ioc,
+    ← Measure.restrict_congr_set Ioo_ae_eq_Ioc]
+  filter_upwards [h] with u hu
+  rw [hu]
+
+/-- The constant path `0` as a function. -/
+theorem stepPath_const_zero (k : ℕ) (ζ : ℕ → ℝ) : stepPath k ζ (fun _ => 0) = fun _ => 0 :=
+  funext fun u => by simp [stepPath_def]
+
+/-- The constant path `0` is a step path. -/
+theorem isStepPath_zero : IsStepPath 1 (fun p => p) fun _ => 0 := by
+  simpa using isStepPath_const le_rfl
+
+/-- **The entropy is nonnegative,** by the trial path `h = 0`. -/
+theorem isingEntropy_nonneg (q : ℝ → ℝ) : 0 ≤ isingEntropy q := by
+  refine le_trans (le_of_eq ?_) (le_isingEntropy q isStepPath_zero)
+  simp [isingFieldFunctional_of_one_interval isStepPath_zero, stepPath_const_zero]
+
+/-- A step path times an integrable function is integrable. -/
+theorem IsStepPath.intervalIntegrable_mul (hh : IsStepPath k ζ h) {q : ℝ → ℝ}
+    (hq : IntervalIntegrable q volume 0 1) :
+    IntervalIntegrable (fun u => stepPath k ζ h u * q u) volume 0 1 := by
+  have hb : ∀ u, ‖stepPath k ζ h u‖ ≤ h k := fun u => by
+    rw [Real.norm_of_nonneg (hh.stepPath_nonneg u)]
+    exact hh.stepPath_le u
+  have hm := measurable_stepPath k ζ h
+  exact ⟨hq.1.bdd_mul hm.aestronglyMeasurable (ae_of_all _ hb),
+    hq.2.bdd_mul hm.aestronglyMeasurable (ae_of_all _ hb)⟩
+
+/-- **The entropy is nondecreasing** in the pointwise order of the paths, because the fields are
+nonnegative. -/
+theorem isingEntropy_mono {q q' : ℝ → ℝ} (hq : IntervalIntegrable q volume 0 1)
+    (hq' : IntervalIntegrable q' volume 0 1) (h : ∀ u ∈ Ioo (0 : ℝ) 1, q u ≤ q' u) :
+    isingEntropy q ≤ isingEntropy q' := by
+  refine iSup_mono fun k => iSup_mono fun ζ => iSup_mono fun h' => iSup_mono fun hh => ?_
+  refine EReal.coe_le_coe_iff.2 (add_le_add le_rfl (div_le_div_of_nonneg_right ?_ two_pos.le))
+  exact intervalIntegral.integral_mono_on_of_le_Ioo zero_le_one (hh.intervalIntegrable_mul hq)
+    (hh.intervalIntegrable_mul hq') fun u hu =>
+      mul_le_mul_of_nonneg_left (h u hu) (hh.stepPath_nonneg u)
+
+/-- **The entropy of the zero path is `0`.** -/
+theorem isingEntropy_zero : isingEntropy (fun _ => 0) = 0 := by
+  refine le_antisymm (iSup_le fun k => iSup_le fun ζ => iSup_le fun h => iSup_le fun hh => ?_)
+    (isingEntropy_nonneg _)
+  simpa using isingFieldFunctional_nonpos hh
+
+/-! ### The variational value -/
+
+/-- The value of the pattern functional at the zero path is the annealed value. -/
+theorem stepPathRecursion_zero_path (f : ℝ → ℝ) :
+    stepPathRecursion f 1 1 (fun p => p) (fun _ => 0) =
+      Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
+  simp [stepPathRecursion_of_one_interval f 1 isStepPath_zero]
+
+/-- The two bounds of the infimum in `[-∞, ∞]`. -/
+private theorem iInf_stepPath_bounds (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
+    ((-(α * C) : ℝ) : EReal) ≤ (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q)
+      (_ : q k ≤ 1), ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) +
+        isingEntropy (stepPath k ζ q)) ∧
+    (⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+      ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q)) ≤
+        ((α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) : ℝ) : EReal) := by
+  constructor
+  · refine le_iInf fun k => le_iInf fun ζ => le_iInf fun q => le_iInf fun _ => le_iInf fun _ => ?_
+    rw [← add_zero ((-(α * C) : ℝ) : EReal)]
+    refine add_le_add (EReal.coe_le_coe_iff.2 ?_) (isingEntropy_nonneg _)
+    rw [← mul_neg]
+    exact mul_le_mul_of_nonneg_left (neg_le_of_abs_le (abs_stepPathRecursion_le hf hC 1 k ζ q)) hα
+  · refine iInf₂_le_of_le 1 (fun p => p) (iInf₂_le_of_le (fun _ => 0) isStepPath_zero
+      (iInf_le_of_le zero_le_one (le_of_eq ?_)))
+    rw [stepPathRecursion_zero_path, stepPath_const_zero, isingEntropy_zero, add_zero]
+
+/-- **The variational value is finite:** it is equal to the infimum in `[-∞, ∞]`. -/
+theorem coe_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
+    (perceptronParisiValue f α : EReal) =
+      ⨅ (k : ℕ) (ζ : ℕ → ℝ) (q : ℕ → ℝ) (_ : IsStepPath k ζ q) (_ : q k ≤ 1),
+        ((α * stepPathRecursion f 1 k ζ q : ℝ) : EReal) + isingEntropy (stepPath k ζ q) := by
+  obtain ⟨h1, h2⟩ := iInf_stepPath_bounds hf hC hα
+  exact EReal.coe_toReal (ne_top_of_le_ne_top (EReal.coe_ne_top _) h2)
+    (ne_bot_of_le_ne_bot (EReal.coe_ne_bot _) h1)
+
+/-- **The lower bound in (2.10):** `-α ‖f‖ ≤ 𝒫(α)` for a bounded measurable activation. -/
+theorem neg_mul_le_perceptronParisiValue (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
+    -(α * C) ≤ perceptronParisiValue f α := by
+  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hf hC hα]
+  exact (iInf_stepPath_bounds hf hC hα).1
+
+/-- **The annealed bound in (2.10):** `𝒫(α) ≤ α log 𝔼 exp f(G)`. -/
+theorem perceptronParisiValue_le (hf : Measurable f) (hC : ∀ x, |f x| ≤ C) (hα : 0 ≤ α) :
+    perceptronParisiValue f α ≤ α * Real.log (∫ y, Real.exp (f y) ∂gaussianReal 0 1) := by
+  rw [← EReal.coe_le_coe_iff, coe_perceptronParisiValue hf hC hα]
+  exact (iInf_stepPath_bounds hf hC hα).2
+
+/-! ### The replica-symmetric functional -/
+
+/-- **The replica-symmetric functional is the functional at constant paths,** up to `log 2`. For the
+constant paths `q` and `r`, `F(α, r, q) = log 2 + α V(q) + ℓ(r) + ½ r q`. The term `log 2` appears
+because `perceptronRSFunctional` belongs to the sum over the spins, and the variational formula to
+the uniform mean over the spins. -/
+theorem perceptronRSFunctional_eq_stepPathRecursion_add (f : ℝ → ℝ) (α : ℝ) {r s : ℝ} (hr : 0 ≤ r)
+    (hs : 0 ≤ s) : perceptronRSFunctional f α r s = Real.log 2 +
+      (α * stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else s) +
+        (isingFieldFunctional 1 (fun p => p) (fun p => if p = 0 then 0 else r) + r * s / 2)) := by
+  rw [perceptronRSFunctional_eq_log_two_add, isingFieldFunctional_of_one_interval
+    (isStepPath_const hr), stepPathRecursion_of_one_interval _ _ (isStepPath_const hs)]
+  simp only [one_ne_zero, ite_false, mul_comm √r]
+  ring
+
+/-- **The replica-symmetric functional is a lower bound of the functional at a constant path** `s`,
+for every field parameter `r ≥ 0`. -/
+theorem perceptronRSFunctional_sub_log_two_le (f : ℝ → ℝ) (α : ℝ) {r s : ℝ} (hr : 0 ≤ r)
+    (hs : 0 ≤ s) : ((perceptronRSFunctional f α r s - Real.log 2 : ℝ) : EReal) ≤
+      ((α * stepPathRecursion f 1 1 (fun p => p) (fun p => if p = 0 then 0 else s) : ℝ) : EReal) +
+        isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else s) := by
+  have hint : ∫ u in (0 : ℝ)..1, stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else r) u *
+      stepPath 1 (fun p => p) (fun p => if p = 0 then 0 else s) u = r * s := by
+    rw [intervalIntegral.integral_congr (g := fun _ => r * s) fun u hu => by
+      rw [uIcc_of_le zero_le_one] at hu
+      simp [stepPath_def, hu.1]]
+    simp
+  have h := le_isingEntropy (stepPath 1 (fun p => p) fun p => if p = 0 then 0 else s)
+    (isStepPath_const hr)
+  rw [hint] at h
+  rw [perceptronRSFunctional_eq_stepPathRecursion_add f α hr hs, add_sub_cancel_left, EReal.coe_add]
+  exact add_le_add le_rfl h
+
+end SpinGlasses

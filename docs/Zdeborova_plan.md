@@ -176,7 +176,7 @@ Done (see `rem:inference-zk:replica-comparison`): replica trick (`hasDerivAt_int
 exact replicated sum and Hubbard--Stratonovich form (`ReplicatedPartition.lean`); action, critical points,
 mean-field equation, `sup inf = Φ_RS(m*)`, existence of `m*`, large deviation function, Curie--Weiss as
 `μ = δ_c`, energy envelope (2.2), zero temperature (2.3) (`ReplicaSymmetric.lean`, `LogCoshShift.lean`).
-For Gaussian fields (2.2) holds at every `β > 0` (`GaussianEnergy.lean`), and `m*(β)` converges to the maximizer
+For Gaussian fields (2.2) holds at every `β > 0` (`SymmetricFieldEnergy.lean`), and `m*(β)` converges to the maximizer
 at zero temperature (`ZeroTemperatureMagnetization.lean`).
 
 Hypothesis audit (what the Lean statements assume that the book does not, and why):

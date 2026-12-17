@@ -58,6 +58,12 @@ scoped notation "uniformParameters[" τ "]" =>
 instance isProbabilityMeasure_restrict_Icc_one_two :
     IsProbabilityMeasure (volume.restrict (Set.Icc (1 : ℝ) 2)) := ⟨by norm_num⟩
 
+/-- Almost surely all the parameters of the perturbation are at most `2` in absolute value. -/
+theorem ae_forall_abs_le_two_uniformParameters :
+    ∀ᵐ y ∂uniformParameters[τ], ∀ p, |y p| ≤ 2 :=
+  Measure.ae_forall_infinitePi fun _ => (ae_restrict_mem measurableSet_Icc).mono fun x hx =>
+    abs_le.2 ⟨by linarith [hx.1], hx.2⟩
+
 omit [Countable τ] in
 /-- The coefficient vectors `b p x p c a p` of the perturbation have summable norms. -/
 theorem summable_sqrt_smul_dotProduct (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)

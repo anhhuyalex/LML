@@ -52,7 +52,7 @@ theorem integral_tanh_affine_lower {s h : ℝ} (hh : 0 < h) (hs : s ^ 2 ≤ 1 / 
   -- symmetrization
   have hneg : ∫ z : ℝ, Real.tanh (s * z + h) ∂γ = ∫ z : ℝ, Real.tanh (h - s * z) ∂γ := by
     have hmap : γ.map (fun x : ℝ => -x) = γ := by
-      simpa [hγ] using (gaussianReal_map_neg (μ := (0 : ℝ)) (v := 1))
+      simp [hγ]
     conv_lhs => rw [← hmap]
     rw [integral_map (by fun_prop) (by fun_prop : Continuous fun z : ℝ =>
       Real.tanh (s * z + h)).aestronglyMeasurable]

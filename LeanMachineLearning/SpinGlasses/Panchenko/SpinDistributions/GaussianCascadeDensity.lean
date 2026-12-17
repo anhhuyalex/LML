@@ -83,8 +83,7 @@ theorem exists_measurable_integral_densityWeight_gaussian :
     parisiRecursion f (r - p) (fun q => ζ (p + q)) (fun q => δ (p + q)) (x + ∑ i : Fin p, δ i * θ i)
   let Y : (p : ℕ) → ℝ → (Fin p → ℝ) → ℝ≥0∞ := fun p x θ => ENNReal.ofReal (Real.exp (X p x θ))
   have hlip : ∀ p, LipschitzWith L (parisiRecursion f (r - p) (fun q => ζ (p + q))
-      fun q => δ (p + q)) := fun p => lipschitzWith_parisiRecursion hf _ fun q hq =>
-    hζ0 _ (by omega)
+      fun q => δ (p + q)) := fun p => lipschitzWith_parisiRecursion hf _ _ _
   have hY : ∀ p, Measurable (uncurry (Y p)) := fun p => by
     have := (hlip p).continuous.measurable
     have h : Measurable fun q : ℝ × (Fin p → ℝ) => q.1 + ∑ i : Fin p, δ i * q.2 i := by fun_prop
@@ -97,7 +96,8 @@ theorem exists_measurable_integral_densityWeight_gaussian :
         (x + ∑ i : Fin p, δ i * θ i) (δ p)
       simpa only [X, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc,
         Fin.val_last, add_assoc] using this
-    have h := ofReal_exp_eq_lintegral_rpow hint (parisiRecursion_path f ζ δ x hp θ)
+    have h := ofReal_exp_eq_lintegral_rpow hint ((parisiRecursion_path f ζ δ x hp θ).trans
+      (logMeanExp_of_ne_zero (hζ0 p hp).ne' _ _))
     rw [show Y p x θ = _ from h, ENNReal.rpow_inv_rpow (hζ0 p hp).ne']
   obtain ⟨F', hF', hτ⟩ := exists_measurable_transition_density r (τ := fun _ => gaussianReal 0 1)
     hζ0 (F := fun _ _ _ t => t) (fun p => measurable_snd.snd) hY
