@@ -241,18 +241,19 @@ end Support
 section Integral
 
 /-- **Weak convergence and unbounded test functions on a bounded range.**  Let `μ i → ν` weakly and
-let `g` be a continuous function with `|g| ≤ K` almost surely for every `μ i`.  Then `|g| ≤ K`
+let `g` be a continuous function with `|g| ≤ K` almost surely for `μ i`, eventually in `i`.  Then `|g| ≤ K`
 almost surely for `ν`, and the integrals of `g` converge, although `g` need not be bounded. -/
 theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι} [l.NeBot]
     {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν)) {g : X → ℝ}
-    (hg : Continuous g) {K : ℝ} (hK : ∀ i, ∀ᵐ x ∂(μ i : Measure X), |g x| ≤ K) :
+    (hg : Continuous g) {K : ℝ} (hK : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), |g x| ≤ K) :
     (∀ᵐ x ∂(ν : Measure X), |g x| ≤ K) ∧
       Tendsto (fun i => ∫ x, g x ∂(μ i : Measure X)) l (𝓝 (∫ x, g x ∂(ν : Measure X))) := by
   have hcl : IsClosed {x | |g x| ≤ K} := isClosed_le hg.abs continuous_const
   have hν : ∀ᵐ x ∂(ν : Measure X), |g x| ≤ K := by
     have h1 := limsup_measure_closed_le_of_tendsto h hcl
-    simp only [fun i => (mem_ae_iff_prob_eq_one hcl.measurableSet).1 (hK i), limsup_const] at h1
+    rw [limsup_congr (hK.mono fun i hi => (mem_ae_iff_prob_eq_one hcl.measurableSet).1 hi),
+      limsup_const] at h1
     exact (mem_ae_iff_prob_eq_one hcl.measurableSet).2 (le_antisymm prob_le_one h1)
   refine ⟨hν, ?_⟩
   -- the function `g`, cut off at `-K` and `K`
@@ -266,8 +267,8 @@ theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
     integral_congr_ae <| hm.mono fun x hx => by
       change max (-K) (min K (g x)) = g x
       rw [min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
-  simpa only [hf (hK _), hf hν] using
-    ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h f
+  rw [← hf hν]
+  exact (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h f).congr' (hK.mono fun i => hf)
 
 end Integral
 

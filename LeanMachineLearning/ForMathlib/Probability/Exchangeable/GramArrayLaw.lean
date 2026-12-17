@@ -33,6 +33,8 @@ its entries lie in `[-1, 1]`.
 
 * `ProbabilityTheory.annealed_gram_array`: the law of `(c (σˡ) (σˡ'))` is a probability measure,
   concentrated on positive semidefinite arrays, and exchangeable.
+* `ProbabilityTheory.isCompact_setOf_exchangeable_arrays`: the laws of exchangeable arrays with
+  values in a compact set form a compact set.
 * `ProbabilityTheory.exists_tendsto_exchangeable_arrays`: a sequence of exchangeable laws on a
   compact set of arrays has a weakly convergent subsequence, with an exchangeable limit on the same
   set.
@@ -116,6 +118,24 @@ theorem exists_tendsto_exchangeable_arrays {T E : Type*} [Countable T] [Topologi
     (by fun_prop : Continuous fun (A : T → T → E) (l l' : T) => A (e l) (e l'))
     (fun n => ProbabilityMeasure.toMeasure_injective
       (map_diag_eq_self_of_finite_perm (hexch (φ n)) he)) hlim)
+
+/-- The laws of the arrays that are concentrated on a compact set `K` of arrays and invariant under
+all injective re-indexings form a compact set. -/
+theorem isCompact_setOf_exchangeable_arrays {T E : Type*} [Countable T] [TopologicalSpace E]
+    [PolishSpace E] [MeasurableSpace E] [BorelSpace E] {K : Set (T → T → E)} (hK : IsCompact K) :
+    IsCompact {Λ : ProbabilityMeasure (T → T → E) | (∀ᵐ A ∂(Λ : Measure (T → T → E)), A ∈ K) ∧
+      ∀ e : T → T, Function.Injective e → Λ.map (fun A l l' => A (e l) (e l')) = Λ} := by
+  have h1 := isCompact_setOfPred_probabilityMeasure_mass_eq_compl_isCompact_le
+    (u := fun _ => 0) tendsto_const_nhds (fun _ => hK) (.inr monotone_const)
+  have h2 : {Λ : ProbabilityMeasure (T → T → E) | ∀ᵐ A ∂(Λ : Measure (T → T → E)), A ∈ K} =
+      {Λ | ∀ _ : ℕ, Λ Kᶜ ≤ 0} := Set.ext fun Λ => by
+    simp only [Set.mem_ofPred_eq, forall_const, nonpos_iff_eq_zero,
+      ProbabilityMeasure.null_iff_toMeasure_null]
+    exact mem_ae_iff
+  rw [← h2] at h1
+  simp only [Set.ofPred_and, Set.ofPred_forall]
+  exact h1.inter_right (isClosed_iInter fun e => isClosed_iInter fun _ => isClosed_eq
+    (ProbabilityMeasure.continuous_map (by fun_prop)) continuous_id)
 
 end Limit
 

@@ -5,9 +5,11 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import Mathlib.Topology.ContinuousMap.Polynomial
 
 /-!
 # The Ghirlanda–Guerra identities from moments
@@ -20,12 +22,14 @@ that vanishes in the limit.
 ## Main declarations
 
 * `ProbabilityTheory.ghirlandaGuerra_of_integral_prod_pow_mul_pow`: monomials suffice.
+* `ProbabilityTheory.ghirlandaGuerra_of_dense_span_pow`: for the last entry it is enough to take
+  powers `x ^ p` with a dense span, as in the condition (G) of the book.
 * `ProbabilityTheory.ghirlandaGuerra_of_tendsto`: identities that hold asymptotically for monomials
   hold exactly for weak limits.
 
 ## References
 
-* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Sections 3.2 and 3.6.
+* [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Sections 3.2, 3.6 and 3.7.
 -/
 
 @[expose] public section
@@ -34,6 +38,8 @@ open MeasureTheory Finset Filter Topology
 open scoped ENNReal
 
 namespace ProbabilityTheory
+
+open Set (Icc projIcc projIcc_of_mem image)
 
 /-- **The Ghirlanda–Guerra identities for monomials suffice.**  If the entries off the diagonal are
 almost surely bounded by `K`, it is enough to know the identities for monomials `f` in the entries
@@ -133,6 +139,109 @@ theorem ghirlandaGuerra_of_integral_prod_pow_mul_pow {μ : Measure (ℕ → ℕ 
   exact (Measure.map_id (α := ({p : Fin n × Fin n // p.1 ≠ p.2} → ℝ) × ℝ)).symm.trans
     (this.trans Measure.map_id)
 
+/-- The monomials `x ^ p` with `p` in the set `T`, as functions on `[-1, 1]`. -/
+scoped notation "monomials[" T "]" =>
+  (fun p : ℕ => Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1)) '' T
+
+/-- **The Ghirlanda–Guerra identities for monomials with a dense span suffice** (the condition (G)
+of Panchenko, Section 3.7). If the entries off the diagonal are almost surely in `[-1, 1]`, it is
+enough to know the identities for monomials `f` in the entries `R l l'`, `l ≠ l' < n`, and for the
+functions `x ^ p` with `p` in a set `T`, if the span of these functions is dense in
+`C([-1, 1], ℝ)`. -/
+theorem ghirlandaGuerra_of_dense_span_pow {μ : Measure (ℕ → ℕ → ℝ)} [IsFiniteMeasure μ]
+    (hK : ∀ l l', l ≠ l' → ∀ᵐ R ∂μ, |R l l'| ≤ 1) {T : Set ℕ}
+    (hT : Dense (Submodule.span ℝ monomials[T] : Set C(Icc (-1 : ℝ) 1, ℝ)))
+    (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ), ∀ p ∈ T,
+      (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂μ =
+        (∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) * (∫ R, R 0 1 ^ p ∂μ) +
+          ∑ l ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j l ^ p ∂μ) :
+    GhirlandaGuerra μ := by
+  refine ghirlandaGuerra_of_integral_prod_pow_mul_pow hK fun n j m p => ?_
+  -- for a fixed `f`, both sides of the identity are continuous linear functions of `ψ`
+  have hw : Integrable (fun R => ∏ q, offDiag[n, R] q ^ m q) μ := by
+    refine .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) 1 ?_
+    filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
+      hK q.1.1 q.1.2 fun hq => q.2 (Fin.ext hq)] with R hR
+    rw [Real.norm_eq_abs, abs_prod]
+    exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun q _ => by
+      rw [abs_pow]
+      exact pow_le_one₀ (abs_nonneg _) (hR q)
+  have hY : ∀ k k' : ℕ, Measurable fun R : ℕ → ℕ → ℝ =>
+      projIcc (-1 : ℝ) 1 (by norm_num) (R k k') := fun k k' =>
+    continuous_projIcc.measurable.comp (by fun_prop)
+  choose L hL using fun k k' => exists_continuousLinearMap_eq_integral_mul_comp hw (hY k k')
+  obtain ⟨L₀, hL₀⟩ := exists_continuousLinearMap_eq_integral_mul_comp
+    (integrable_const (μ := μ) 1) (hY 0 1)
+  -- the values on the monomials
+  have hpow : ∀ k k' : ℕ, k ≠ k' → ∀ p : ℕ, ∀ᵐ R ∂μ, Polynomial.toContinuousMapOn (Polynomial.X ^ p)
+      (Icc (-1 : ℝ) 1) (projIcc (-1 : ℝ) 1 (by norm_num) (R k k')) = R k k' ^ p :=
+    fun k k' hk p => (hK k k' hk).mono fun R hR => by
+      simp [projIcc_of_mem _ (abs_le.1 hR)]
+  have e : ∀ k k' : ℕ, k ≠ k' → ∀ p : ℕ, L k k' (Polynomial.toContinuousMapOn (Polynomial.X ^ p)
+      (Icc (-1 : ℝ) 1)) = ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂μ := fun k k' hk p =>
+    (hL k k' _).trans (integral_congr_ae ((hpow k k' hk p).mono fun R hR => by simp only [hR]))
+  have e₀ : ∀ p : ℕ, L₀ (Polynomial.toContinuousMapOn (Polynomial.X ^ p)
+      (Icc (-1 : ℝ) 1)) = ∫ R, R 0 1 ^ p ∂μ := fun p =>
+    (hL₀ _).trans (integral_congr_ae ((hpow 0 1 zero_ne_one p).mono fun R hR => by
+      simp only [hR, one_mul]))
+  have hj : ∀ k ∈ univ.erase j, (j : ℕ) ≠ k := fun k hk hjk =>
+    ne_of_mem_erase hk (Fin.ext hjk.symm)
+  have key : (n : ℝ) • L j n = (∫ R, ∏ q, offDiag[n, R] q ^ m q ∂μ) • L₀ +
+      ∑ k ∈ univ.erase j, L j k := by
+    refine ContinuousLinearMap.ext_on hT ?_
+    rintro _ ⟨p, hp, rfl⟩
+    simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul]
+    rw [e _ _ j.2.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p]
+    exact h n j m p hp
+  have := congrArg (· (Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1))) key
+  simp only [_root_.smul_apply, _root_.add_apply, _root_.sum_apply, smul_eq_mul] at this
+  rwa [e _ _ j.2.ne, e₀, sum_congr rfl fun k hk => e _ _ (hj k hk) p] at this
+
+/-- **An asymptotic identity for one monomial is exact in the limit.**  Let `μ i → ν` weakly, with
+entries off the diagonal bounded by `K`. If the two sides of the Ghirlanda–Guerra identity for a
+monomial `f` in the entries `R l l'`, `l ≠ l' < n`, and `x ^ p` differ by a quantity that tends to
+`0`, then the identity for `f` and `x ^ p` holds for `ν`. -/
+theorem integral_prod_pow_mul_pow_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
+    {μ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {ν : ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hl : Tendsto μ l (𝓝 ν)) {K : ℝ}
+    (hK : ∀ᶠ i in l, ∀ k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k'| ≤ K) {n : ℕ} (j : Fin n)
+    (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) (p : ℕ)
+    (h : Tendsto (fun i => (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂(μ i).toMeasure -
+        ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(μ i).toMeasure) * (∫ R, R 0 1 ^ p ∂(μ i).toMeasure) +
+          ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j k ^ p ∂(μ i).toMeasure))
+              l (𝓝 0)) :
+    (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂ν.toMeasure =
+      (∫ R, ∏ q, offDiag[n, R] q ^ m q ∂ν.toMeasure) * (∫ R, R 0 1 ^ p ∂ν.toMeasure) +
+        ∑ k ∈ univ.erase j, ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j k ^ p ∂ν.toMeasure := by
+  have hoff : ∀ᶠ i in l, ∀ᵐ R ∂(μ i).toMeasure, |∏ q, offDiag[n, R] q ^ m q| ≤ ∏ q, K ^ m q :=
+    hK.mono fun i hK => by
+      filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
+        hK q.1.1 q.1.2 fun hq => q.2 (Fin.ext hq)] with R hR
+      rw [abs_prod]
+      exact Finset.prod_le_prod₀ (fun q _ => abs_nonneg _) fun q _ => by
+        rw [abs_pow]
+        exact pow_le_pow_left₀ (abs_nonneg _) (hR q) _
+  have hpow : ∀ᶠ i in l, ∀ k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k' ^ p| ≤ K ^ p :=
+    hK.mono fun i hK k k' hk => (hK k k' hk).mono fun R hR => by
+      rw [abs_pow]
+      exact pow_le_pow_left₀ (abs_nonneg _) hR _
+  have hmul : ∀ k k' : ℕ, k ≠ k' →
+      Tendsto (fun i => ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂(μ i).toMeasure) l
+        (𝓝 (∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂ν.toMeasure)) := fun k k' hk =>
+    (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (K := (∏ q, K ^ m q) * K ^ p)
+      (by fun_prop) (by
+        filter_upwards [hoff, hpow] with i hoff hpow
+        filter_upwards [hoff, hpow k k' hk] with R h1 h2
+        rw [abs_mul]
+        exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1))).2
+  have h1 := (hmul j n j.2.ne).const_mul (n : ℝ)
+  have h2 := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop) hoff).2.mul
+    (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop)
+      (hpow.mono fun i h => h 0 1 zero_ne_one)).2
+  have h3 := tendsto_finsetSum (univ.erase j) fun k hk => hmul j k fun hjk =>
+    ne_of_mem_erase hk (Fin.ext hjk.symm)
+  exact sub_eq_zero.1 (tendsto_nhds_unique (h1.sub (h2.add h3)) h)
+
 /-- **Asymptotic Ghirlanda–Guerra identities are exact in the limit.**  Let `μ i → ν` weakly, with
 entries off the diagonal bounded by `K`.  If for every monomial `f` in the entries `R l l'`,
 `l ≠ l' < n`, and every `p ≥ 1` the two sides of the identity for `f` and `x ^ p` differ by a
@@ -140,7 +249,7 @@ quantity that tends to `0`, then `ν` satisfies the Ghirlanda–Guerra identitie
 theorem ghirlandaGuerra_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     {μ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {ν : ProbabilityMeasure (ℕ → ℕ → ℝ)}
     (hl : Tendsto μ l (𝓝 ν)) {K : ℝ}
-    (hK : ∀ i k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k'| ≤ K)
+    (hK : ∀ᶠ i in l, ∀ k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k'| ≤ K)
     (h : ∀ (n : ℕ) (j : Fin n) (m : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) (p : ℕ), 0 < p →
       Tendsto (fun i => (n : ℝ) * ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R j n ^ p ∂(μ i).toMeasure -
         ((∫ R, ∏ q, offDiag[n, R] q ^ m q ∂(μ i).toMeasure) * (∫ R, R 0 1 ^ p ∂(μ i).toMeasure) +
@@ -149,39 +258,13 @@ theorem ghirlandaGuerra_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
     GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ)) := by
   have hν : ∀ k k', k ≠ k' → ∀ᵐ R ∂ν.toMeasure, |R k k'| ≤ K := fun k k' hk =>
     (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (g := fun R : ℕ → ℕ → ℝ => R k k')
-      (by fun_prop) (hK · k k' hk)).1
+      (by fun_prop) (hK.mono fun i h => h k k' hk)).1
   refine ghirlandaGuerra_of_integral_prod_pow_mul_pow hν fun n j m p => ?_
   rcases p.eq_zero_or_pos with rfl | hp
   · simp only [pow_zero, mul_one, integral_const, probReal_univ, smul_eq_mul, sum_const,
       card_erase_of_mem (mem_univ j), card_univ, Fintype.card_fin, nsmul_eq_mul,
       Nat.cast_sub (Nat.one_le_of_lt j.2), Nat.cast_one]
     ring
-  have hoff : ∀ i, ∀ᵐ R ∂(μ i).toMeasure, |∏ q, offDiag[n, R] q ^ m q| ≤ ∏ q, K ^ m q :=
-    fun i => by
-      filter_upwards [ae_all_iff.2 fun q : {p : Fin n × Fin n // p.1 ≠ p.2} =>
-        hK i q.1.1 q.1.2 fun hq => q.2 (Fin.ext hq)] with R hR
-      rw [abs_prod]
-      exact Finset.prod_le_prod₀ (fun q _ => abs_nonneg _) fun q _ => by
-        rw [abs_pow]
-        exact pow_le_pow_left₀ (abs_nonneg _) (hR q) _
-  have hpow : ∀ i k k', k ≠ k' → ∀ᵐ R ∂(μ i).toMeasure, |R k k' ^ p| ≤ K ^ p :=
-    fun i k k' hk => (hK i k k' hk).mono fun R hR => by
-      rw [abs_pow]
-      exact pow_le_pow_left₀ (abs_nonneg _) hR _
-  have hmul : ∀ k k' : ℕ, k ≠ k' →
-      Tendsto (fun i => ∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂(μ i).toMeasure) l
-        (𝓝 (∫ R, (∏ q, offDiag[n, R] q ^ m q) * R k k' ^ p ∂ν.toMeasure)) := fun k k' hk =>
-    (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (K := (∏ q, K ^ m q) * K ^ p)
-      (by fun_prop) fun i => by
-        filter_upwards [hoff i, hpow i k k' hk] with R h1 h2
-        rw [abs_mul]
-        exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1)).2
-  have h1 := (hmul j n j.2.ne).const_mul (n : ℝ)
-  have h2 := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop) hoff).2.mul
-    (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop)
-      (hpow · 0 1 zero_ne_one)).2
-  have h3 := tendsto_finsetSum (univ.erase j) fun k hk => hmul j k fun hjk =>
-    ne_of_mem_erase hk (Fin.ext hjk.symm)
-  exact sub_eq_zero.1 (tendsto_nhds_unique (h1.sub (h2.add h3)) (h n j m p hp))
+  · exact integral_prod_pow_mul_pow_eq_of_tendsto hl hK j m p (h n j m p hp)
 
 end ProbabilityTheory
