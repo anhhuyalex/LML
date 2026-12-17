@@ -195,7 +195,7 @@ theorem norm_sub_le_of_norm_deriv_le_mul_abs_pow {f f' : ℝ → E} {x₀ C : �
     simpa [abs_sub_comm x x₀, abs_of_nonneg (sub_nonneg.2 h)] using this
 
 /-- **First-order Taylor bound** if `f'` is Lipschitz at the base point. -/
-theorem norm_sub_sub_smul_le_of_norm_deriv_sub_le {f f' : ℝ → E} {x₀ L : ℝ}
+theorem norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' : ℝ → E} {x₀ L : ℝ}
     (hf : ∀ t, HasDerivAt f (f' t) t) (hL : ∀ t, ‖f' t - f' x₀‖ ≤ L * |t - x₀|) (x : ℝ) :
     ‖f x - f x₀ - (x - x₀) • f' x₀‖ ≤ L / 2 * |x - x₀| ^ 2 := by
   have := norm_sub_le_of_norm_deriv_le_mul_abs_pow (n := 1)
@@ -207,7 +207,7 @@ theorem norm_sub_sub_smul_le_of_norm_deriv_sub_le {f f' : ℝ → E} {x₀ L : �
   · norm_num
 
 /-- **Second-order Taylor bound** if `f''` is Lipschitz at the base point. -/
-theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le {f f' f'' : ℝ → E} {x₀ L : ℝ}
+theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs {f f' f'' : ℝ → E} {x₀ L : ℝ}
     (hf : ∀ t, HasDerivAt f (f' t) t) (hf' : ∀ t, HasDerivAt f' (f'' t) t)
     (hL : ∀ t, ‖f'' t - f'' x₀‖ ≤ L * |t - x₀|) (x : ℝ) :
     ‖f x - f x₀ - (x - x₀) • f' x₀ - ((x - x₀) ^ 2 / 2) • f'' x₀‖ ≤ L / 6 * |x - x₀| ^ 3 := by
@@ -219,7 +219,7 @@ theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le {f f' f'' : ℝ → E
         ((((hasDerivAt_id t).sub_const x₀).pow 2 |>.div_const 2).smul_const (f'' x₀))
           |>.congr_deriv ?_
       simp)
-    (fun t => norm_sub_sub_smul_le_of_norm_deriv_sub_le hf' hL t) x
+    (fun t => norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs hf' hL t) x
   convert this using 2
   · simp only [sub_self, zero_smul, sub_zero, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
       zero_pow, zero_div]
@@ -241,7 +241,7 @@ theorem norm_sub_sub_apply_sub_apply_apply_le {F : Type*} [NormedAddCommGroup F]
     (hf _).comp_hasDerivAt t (hl t)
   have h2 : ∀ t : ℝ, HasDerivAt (fun t => f' (x₀ + t • h) h) (f'' (x₀ + t • h) h h) t := fun t => by
     simpa using ((hf' _).comp_hasDerivAt t (hl t)).clm_apply (hasDerivAt_const t h)
-  have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le (x₀ := 0) (L := L * ‖h‖ ^ 3) h1 h2
+  have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (L := L * ‖h‖ ^ 3) h1 h2
     (fun t => by
       rw [zero_smul, add_zero, ← sub_apply, ← sub_apply]
       refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_

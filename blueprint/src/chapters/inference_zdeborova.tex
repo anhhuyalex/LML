@@ -2455,7 +2455,7 @@ against the probability measure gives the claim.
         SpinGlasses.integral_gibbs_variance_magnetization_le}
   \leanok
 \zksource{Chapter 2, Exercise~2.2 (2)}
-Let $\mu$ be a finite nonzero measure, $b$ measurable with $|b|\le K$, $d$ bounded above, and
+Let $\mu$ be a nonzero measure, $b$ measurable with $|b|\le K$, $e^d$ integrable with respect to $\mu$, and
 $\mu_B\propto e^{d+Bb}\mu$. Then $B\mapsto\langle b\rangle_B$ is differentiable with derivative
 \[
 \langle b^2\rangle_B-\langle b\rangle_B^2,
@@ -2473,7 +2473,7 @@ For the random field Ising model with $N\ne0$, $\beta>0$, weights $e^{\frac{\bet
   \leanok
 \emph{Step 1 (derivative).} The derivative of the mean of a bounded observable $F$ along the exponential family
 $\mu_B$ is the covariance $\langle Fb\rangle_B-\langle F\rangle_B\langle b\rangle_B$ (differentiation under the integral
-sign, with the envelope $|b|\le K$ and the upper bound on $d$). Take $F=b$.
+sign; the integrands are at most a constant times $e^d$ for bounded $B$). Take $F=b$.
 \emph{Step 2 (fundamental theorem).} The derivative is continuous, since $\langle b^2\rangle_B$ and $\langle b\rangle_B$
 are differentiable (Step~1 with $F=b^2$), so the integral equals $\langle b\rangle_{B_2}-\langle b\rangle_{B_1}$,
 and $|\langle b\rangle_B|\le K$ because $\mu_B$ is a probability measure.

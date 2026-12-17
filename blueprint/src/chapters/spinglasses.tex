@@ -1,4 +1,4 @@
-\chapter{The Sherrington--Kirkpatrick model (Panchenko, Chapters~1 and~2)}\label{chap:sg}
+\chapter{The Sherrington--Kirkpatrick model (Panchenko, Chapters~1 to~3)}\label{chap:sg}
 
 This chapter follows Dmitry Panchenko's \emph{The Sherrington--Kirkpatrick Model} (Springer, 2013). The
 energy of a configuration $\sigma\in\{-1,+1\}^N$ is the random number
@@ -7,10 +7,11 @@ book computes the limit of the free energy $F_N(\beta)=N^{-1}\mathbb E\log\sum_\
 H_N(\sigma)}$. Its Chapter~1 proves that the limit exists, writes it through the increments
 $\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$, and describes the possible limits of the Gibbs measure by
 exchangeable random arrays. Its Chapter~2 constructs the Ruelle probability cascades, the random measures
-that describe these limits, and proves their Ghirlanda--Guerra identities.
+that describe these limits, and proves their Ghirlanda--Guerra identities. Its Chapter~3 proves the Parisi
+formula for the limit of the free energy of all mixed $p$-spin models.
 
 \begin{remark}[Status of this chapter]\label{rem:sg:status}
-\pansource{Chapters~1 and~2}
+\pansource{Chapters~1 to~3}
 The table gives the sections of the book and the place of the Lean files, relative to
 \texttt{LeanMachineLearning/}. Statements that do not mention a spin-glass model are in
 \texttt{ForMathlib/}.
@@ -42,9 +43,22 @@ Section~2.3 & Sections~\ref{sec:sg:cascade}--\ref{sec:sg:cascade-support} &
 Sections~2.4, 2.5 & Section~\ref{sec:sg:gg-random-measures} &
 \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/},
 \texttt{SpinGlasses/Panchenko/RuelleCascade/}\\
+Section~3.1 & Section~\ref{sec:sg:parisi-functional} &
+\texttt{SpinGlasses/Panchenko/ParisiFormula/}\\
+Section~3.2 & Section~\ref{sec:sg:gg-perturbation} &
+\texttt{SpinGlasses/Panchenko/ParisiFormula/},
+\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}\\
+Sections~3.3--3.6 & Sections~\ref{sec:sg:positivity-finite}--\ref{sec:sg:parisi-formula} &
+\texttt{SpinGlasses/Panchenko/ParisiFormula/},
+\texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/}, \texttt{SpinGlasses/Gaussian/}\\
+Section~3.7 & Section~\ref{sec:sg:generic-models} &
+\texttt{SpinGlasses/Panchenko/ParisiFormula/}, \texttt{SpinGlasses/Gaussian/}\\
+Section~3.8 & Section~\ref{sec:sg:disorder-universality} &
+\texttt{ForMathlib/Probability/Moments/},
+\texttt{SpinGlasses/Panchenko/ParisiFormula/}\\
 \end{tabular}
 \end{center}
-\emph{Not formalized.} Chapters~3 and~4, in particular the Parisi formula. The differences
+\emph{Not formalized.} Chapter~4. The differences
 from the book are collected in Section~\ref{sec:sg:errata}.
 \end{remark}
 
@@ -418,14 +432,12 @@ normalized ground-state energy.
 
 \emph{What Lean proves.} The same conclusions for any family of random energies on hypercubes, with the
 existence of $F(\beta)$ as a hypothesis (named \texttt{h\_lim} in Lean). Theorem~\ref{thm:sg:thermolimit}
-proves this hypothesis for the SK model and for the mixed $p$-spin models with $\beta_p=0$ for odd $p\ge3$,
-so for these models the ground-state energy converges without further assumptions.
+proves this hypothesis for the SK model and for the mixed $p$-spin models with $\beta_p=0$ for odd $p\ge3$.
+The Parisi formula, Theorem~\ref{thm:sg:parisi-formula}, proves it for all mixed $p$-spin models, so for these
+models the ground-state energy converges without further assumptions.
 
 \emph{How the proof differs.} The book gets the existence of $\lim_\beta\beta^{-1}F(\beta)$ from the
 monotonicity (1). In Lean it follows from the uniform bound (1.7), and the monotonicity is not used for (2).
-
-\emph{Not formalized.} The limit $F(\beta)$ for mixed models with odd $p\ge3$, and the Parisi formula for
-$F(\beta)$.
 \end{remark}
 
 \begin{remark}[A step left out of the proof of (1.10)]\label{rem:sg:zerotemp-bounded}
@@ -1837,8 +1849,7 @@ the convergent series.
         ProbabilityTheory.integral_log_sum_exp_le_of_integral_sq_le, SpinGlasses.integral_log_sum_exp_le,
         SpinGlasses.tendsto_inv_mul_integral_log_sum_exp, SpinGlasses.tendsto_free_energy, SpinGlasses.tendsto_free_energy_mul,
         SpinGlasses.sk_tendsto_free_energy, SpinGlasses.sk_tendsto_ground_state_energy,
-        SpinGlasses.sk_monotoneOn_free_energy_limit, SpinGlasses.mixedPSpin_tendsto_free_energy,
-        SpinGlasses.mixedPSpin_tendsto_ground_state_energy}
+        SpinGlasses.sk_monotoneOn_free_energy_limit, SpinGlasses.mixedPSpin_tendsto_free_energy}
   \leanok
   \uses{thm:sg:superadd, lem:sg:fekete, lem:sg:convexxi, thm:sg:mixedgauss, thm:sg:zerotemp, thm:sg:skcov}
 \pansource{Theorem~1.1}
@@ -1853,8 +1864,9 @@ on it such that
 For $t\in\mathbb R$ put $Z_N(t)=\sum_\sigma e^{tH_N(\sigma)}$ and $F_N(t)=N^{-1}\mathbb E[\log Z_N(t)]$. Then
 \[\lim_{N\to\infty}F_N(t)=\sup_{N\ge1}F_N(t)<\infty\qquad\text{for every }t\in\mathbb R .\]
 This applies to the SK model ($\xi(x)=x^2$) and to the mixed $p$-spin models with $\beta_0=0$,
-$\sum_p|\beta_p|<\infty$ and $\beta_p=0$ for odd $p\ge3$ ($\xi(x)=\sum_p\beta_p^2x^p$). For these models
-$N^{-1}\mathbb E[\max_\sigma H_N(\sigma)]$ converges. For the SK model with the limit $F(\beta)$, the
+$\sum_p|\beta_p|<\infty$ and $\beta_p=0$ for odd $p\ge3$ ($\xi(x)=\sum_p\beta_p^2x^p$). For the SK model
+$N^{-1}\mathbb E[\max_\sigma H_N(\sigma)]$ converges; for all mixed models this is
+Theorem~\ref{thm:sg:parisi-formula}(3). For the SK model with the limit $F(\beta)$, the
 function $\beta\mapsto\beta^{-1}(F(\beta)-\log2)$ is nondecreasing on $(0,\infty)$.
 \end{theorem}
 
@@ -2992,9 +3004,8 @@ measure, and then averaged. The asymptotic Gibbs measure of the Dovbysh--Sudakov
 (Section~\ref{sec:sg:dovbysh-sudakov}) is not inserted into $\Phi$ in the book; its law enters through the
 convergence of the overlap arrays (3.84).
 
-\emph{Not formalized.} The applications in Section~3.6. The Ruelle probability cascades and their
-Ghirlanda--Guerra identities are formalized (Sections~\ref{sec:sg:cascade}--\ref{sec:sg:coalescent}), but
-Theorem~\ref{thm:sg:gram13-book} is not applied to them.
+\emph{Where it is applied here.} In Theorem~\ref{thm:sg:free-energy-law-functional}, for a random measure and for
+the cascades at the same time.
 \end{remark}
 
 \begin{remark}[The factor $a_N=N/(N+1)$ in (1.73)]\label{rem:sg:aN-limit}
@@ -5349,8 +5360,8 @@ measure $\eta_w$ in Theorem~\ref{thm:sg:dovbysh-sudakov-measure}. For arrays wit
 nothing, since $a_l=1-\|h_l\|^2$.
 
 \emph{Not formalized.} The consequence of Lemma~1.7 that the law of the limit array determines the random
-measure $G$ up to an isometry is not stated separately. The application of asymptotic Gibbs measures in Chapter~3 of the book is not
-formalized.
+measure $G$ up to an isometry is not stated separately. The proof of the Parisi formula in
+Section~\ref{sec:sg:parisi-formula} uses the limits of the overlap arrays directly, without the measure $G$.
 \end{remark}
 
 \section{Poisson processes (Panchenko Section~2.1)}\label{sec:sg:poisson}
@@ -7539,7 +7550,7 @@ Theorem~\ref{thm:sg:gg-cascade} is about the random measure $G$ itself.
 Let $X_r$ be a function of $r$ independent labels. The recursion of the Parisi formula produces from
 $X_r$ a number $X_0$. This section proves that $X_0$ is the expected logarithm of the average of
 $e^{X_r}$ over the weights of the Ruelle probability cascade, when independent labels are attached
-to the edges of the tree. The book uses this representation in its Chapter~3 to write the Parisi
+to the edges of the tree. Section~\ref{sec:sg:parisi-functional} uses this representation to write the Parisi
 formula in terms of the cascade. The model is that of Section~\ref{sec:sg:cascade-vertex-model}. Formalized in
 \texttt{SpinGlasses/Panchenko/RuelleCascade/ParisiRecursion.lean}.
 
@@ -9475,9 +9486,1726 @@ Each statement is the defining identity $\mathrm{law}(X,Y)=(\mathrm{law}\,X)\oti
 with a measurable map of the pair, or with the uniqueness of the disintegration in (5).
 \end{proof}
 
-\section{Errata and differences from the book: Chapters 1 and 2}\label{sec:sg:errata}
+\section{The Parisi functional (Panchenko Section~3.1)}\label{sec:sg:parisi-functional}
+
+This section defines the Parisi functional, which gives the limit of the free energy in the Parisi formula, and writes it
+with the weights of a Ruelle probability cascade. The sections that follow use both forms. Formalized in
+\texttt{SpinGlasses/Panchenko/ParisiFormula/ParisiFunctional.lean}.
+
+\begin{definition}[The Parisi recursion and the Parisi functional]\label{def:sg:parisi-functional}
+  \lean{SpinGlasses.parisiRecursion,
+        SpinGlasses.parisiRecursion_zero,
+        SpinGlasses.parisiRecursion_succ,
+        SpinGlasses.parisiRecursion_path,
+        SpinGlasses.parisiFunctional}
+  \leanok
+\pansource{(3.9)--(3.11)}
+Let $r\ge0$, let $\zeta_0,\dots,\zeta_{r-1}$ and $\delta_0,\dots,\delta_{r-1}$ be real numbers, and let $\eta,\eta_0,\eta_1,\dots$ be
+independent standard Gaussian variables.
+\begin{enumerate}
+\item For $f:\mathbb R\to\mathbb R$ put $f_r=f$ and, for $l=r-1,\dots,0$,
+\[
+ f_l(x)=\frac1{\zeta_l}\log\mathbb E\exp\big(\zeta_l\,f_{l+1}(x+\delta_l\eta)\big).
+\]
+The \emph{Parisi recursion} is the map $f\mapsto\mathcal P_{\zeta,\delta}f=f_0$. Along a path, the variables
+$X_l=f_l\big(x+\sum_{i<l}\delta_i\eta_{i+1}\big)$ satisfy $X_l=\zeta_l^{-1}\log\mathbb E_l\exp(\zeta_lX_{l+1})$, where $\mathbb E_l$ is
+the average over $\eta_{l+1}$.
+\item Let $\psi,\theta:\mathbb R\to\mathbb R$ and $q_0,\dots,q_r\in\mathbb R$. The \emph{Parisi functional} is
+\[
+ \mathscr P_{\psi,\theta}(\zeta,q)=\mathbb E\,\big(\mathcal P_{\zeta,\delta}\log2\cosh\big)\big(\sqrt{\psi(q_0)}\,\eta_0\big)
+ -\frac12\sum_{p<r}\zeta_p\big(\theta(q_{p+1})-\theta(q_p)\big),\qquad \delta_p=\sqrt{\psi(q_{p+1})-\psi(q_p)} .
+\]
+\end{enumerate}
+For a model with the covariance function $\xi$ one takes $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$, and writes $\mathscr P(\zeta,q)$.
+\end{definition}
+
+\begin{lemma}[Two properties of the recursion]\label{lem:sg:parisi-recursion-properties}
+  \lean{SpinGlasses.lipschitzWith_parisiRecursion, SpinGlasses.parisiRecursion_id}
+  \leanok
+  \uses{def:sg:parisi-functional}
+\pansource{proof of Lemma~3.1}
+Let $\zeta_p>0$ for $p<r$.
+\begin{enumerate}
+\item If $f$ is Lipschitz with the constant $K$, then $\mathcal P_{\zeta,\delta}f$ is Lipschitz with the constant $K$.
+\item If $f(x)=x$, then $\mathcal P_{\zeta,\delta}f(x)=x+\frac12\sum_{p<r}\zeta_p\delta_p^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) One step of the recursion preserves the constant: $f_{l+1}(x+\delta_l\eta)\le f_{l+1}(y+\delta_l\eta)+K|x-y|$ for all $\eta$, hence
+$f_l(x)\le f_l(y)+K|x-y|$. The averages are finite, because a Lipschitz function of a Gaussian variable has exponential moments.
+
+(2) By induction on the number of levels. If $f_{l+1}(x)=x+c$, then
+\[
+ f_l(x)=\frac1{\zeta_l}\log\mathbb E\,e^{\zeta_l(x+\delta_l\eta+c)}=x+c+\frac1{\zeta_l}\cdot\frac{\zeta_l^2\delta_l^2}2=x+c+\frac12\zeta_l\delta_l^2 .
+\]
+\end{proof}
+
+\begin{theorem}[The recursion as a free energy of the cascade]\label{thm:sg:parisi-recursion-cascade}
+  \lean{SpinGlasses.ae_cascadeWeight_pos_and_hasSum,
+        SpinGlasses.toReal_tsum_cascade_mul_ofReal,
+        SpinGlasses.integral_log_tsum_cascadeWeight_mul_exp,
+        SpinGlasses.integral_log_tsum_cascadeWeight_mul_exp_linear,
+        SpinGlasses.integral_log_tsum_cascadeWeight_mul_exp_sum}
+  \leanok
+  \uses{def:sg:parisi-functional, lem:sg:parisi-recursion-properties, thm:sg:parisi-29, thm:sg:parisi-copies,
+        thm:sg:cascade-finite}
+\pansource{Theorem~2.9 for Gaussian labels, and (2.60)}
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$. Let $(v_\alpha)_{\alpha\in\mathbb N^r}$ be the normalized weights of the cascade of
+Section~\ref{sec:sg:cascade-vertex-model}. Let the labels $\eta_{\alpha,i}$ on the paths to the leaves $\alpha$ be standard Gaussian.
+\begin{enumerate}
+\item If $f$ is Lipschitz, then for every $x\in\mathbb R$ the following logarithm is integrable and
+\[
+ \mathbb E\log\sum_{\alpha\in\mathbb N^r}v_\alpha\exp f\Big(x+\sum_{i<r}\delta_i\eta_{\alpha,i}\Big)=\mathcal P_{\zeta,\delta}f(x).
+\]
+\item For $c_0,\dots,c_{r-1}\ge0$,
+\[
+ \mathbb E\log\sum_\alpha v_\alpha\exp\Big(\sum_{i<r}\sqrt{c_i}\,\eta_{\alpha,i}\Big)=\frac12\sum_{p<r}\zeta_pc_p .
+\]
+\item Let $K$ be a finite set and let every label be a family $(\eta^k_{\alpha,i})_{k\in K}$ of independent standard Gaussian variables. If $f$ is
+Lipschitz and $x\in\mathbb R^K$, then
+\[
+ \mathbb E\log\sum_\alpha v_\alpha\exp\sum_{k\in K}f\Big(x_k+\sum_{i<r}\delta_i\eta^k_{\alpha,i}\Big)=\sum_{k\in K}\mathcal P_{\zeta,\delta}f(x_k).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Almost surely $v_\alpha>0$ for all $\alpha$ and $\sum_\alpha v_\alpha=1$ (Theorem~\ref{thm:sg:cascade-finite}), so the sums are well defined. (1) is
+Theorem~\ref{thm:sg:parisi-29}(2) for $X_l=f_l(x+\sum_{i<l}\delta_i\eta_i)$. The functions $f_l$ are Lipschitz by Lemma~\ref{lem:sg:parisi-recursion-properties}, so all
+exponential moments in the hypothesis are finite. (2) is (1) for $f(x)=x$ at $x=0$, with $\delta_i=\sqrt{c_i}$. (3) is
+Theorem~\ref{thm:sg:parisi-copies}(3).
+\end{proof}
+
+\begin{theorem}[Lemma 3.1: the Parisi functional in terms of the cascade]\label{thm:sg:parisi-functional-cascade}
+  \lean{SpinGlasses.integral_log_tsum_cascadeWeight_mul_exp_root,
+        SpinGlasses.parisiFunctional_eq_cascade}
+  \leanok
+  \uses{def:sg:parisi-functional, thm:sg:parisi-recursion-cascade}
+\pansource{Lemma~3.1, (3.13)--(3.15)}
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, let $\psi:\mathbb R\to\mathbb R$ be any function, and let $\theta(q_p)\le\theta(q_{p+1})$ for $p<r$. Let $\eta_0$ be a standard
+Gaussian variable that is independent of the cascade and its labels, and put
+\[
+ g_\psi(\alpha)=\sqrt{\psi(q_0)}\,\eta_0+\sum_{i<r}\sqrt{\psi(q_{i+1})-\psi(q_i)}\;\eta_{\alpha,i},\qquad
+ g_\theta(\alpha)=\sum_{i<r}\sqrt{\theta(q_{i+1})-\theta(q_i)}\;\eta_{\alpha,i}.
+\]
+Then
+\[
+ \mathscr P_{\psi,\theta}(\zeta,q)=\mathbb E\log\sum_{\alpha\in\mathbb N^r}v_\alpha\,2\cosh g_\psi(\alpha)-\mathbb E\log\sum_{\alpha\in\mathbb N^r}v_\alpha\,e^{g_\theta(\alpha)}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (first term).} The function $f=\log2\cosh$ is Lipschitz with the constant $1$. For a fixed value of $\eta_0$,
+Theorem~\ref{thm:sg:parisi-recursion-cascade}(1) with $x=\sqrt{\psi(q_0)}\,\eta_0$ gives
+\[
+ \mathbb E\Big[\log\sum_\alpha v_\alpha2\cosh g_\psi(\alpha)\,\Big|\,\eta_0\Big]=\mathcal P_{\zeta,\delta}f\big(\sqrt{\psi(q_0)}\,\eta_0\big).
+\]
+The right side is integrable, because it is a Lipschitz function of $\eta_0$, and $\log\sum_\alpha v_\alpha 2\cosh g_\psi(\alpha)\ge0$. By Tonelli's theorem the
+left side can be averaged over $\eta_0$.
+
+\emph{Step 2 (second term).} Theorem~\ref{thm:sg:parisi-recursion-cascade}(2) with $c_p=\theta(q_{p+1})-\theta(q_p)$ gives
+\[
+ \mathbb E\log\sum_\alpha v_\alpha e^{g_\theta(\alpha)}=\frac12\sum_{p<r}\zeta_p\big(\theta(q_{p+1})-\theta(q_p)\big).
+\]
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~3.1]\label{rem:sg:parisi-functional-comparison}
+\pansource{(3.9)--(3.16), Lemma~3.1}
+\emph{Hypotheses.} The book assumes $\xi'$ and $\theta$ to be the functions of a mixed $p$-spin model and $0=q_0<\dots<q_r=1$. Lemma~3.1 uses only that $\theta$ is nondecreasing
+along $q$. For the first term nothing is needed: where $\psi$ decreases, the number under the root is negative, and Lean sets its root to zero on both sides. If
+$\psi$ is nondecreasing along $q$ and $\psi(q_0)\ge0$, then $g_\psi$ has the covariance $\psi(q_{\alpha\wedge\beta})$, which is (3.14); see
+Lemma~\ref{lem:sg:site-fields}.
+
+\emph{How the proof differs.} The recursion is an operation on functions of one real variable and not on random variables. The relation to (3.10) is the statement about paths in
+Definition~\ref{def:sg:parisi-functional}. The proof supplies the exponential moments required by Theorem~2.9, which the book does not mention; they follow from the
+Lipschitz bound.
+
+\emph{Not formalized.} The relaxed parameters $\zeta_0=0$ and $\zeta_{r-1}=1$, which the book allows as a convention after Theorem~3.1.
+\end{remark}
+
+\section{The Ghirlanda--Guerra identities of perturbed models (Panchenko Section~3.2)}
+  \label{sec:sg:gg-perturbation}
+
+A small Gaussian term in the energy forces the Gibbs measure to satisfy the Ghirlanda--Guerra identities in the limit. This section proves
+the identities on average over the coefficients of this term, chooses coefficients for which they hold, and derives a
+lower bound for functionals of the overlap law. The positivity principle and the lower bound in the Parisi formula are applications of that bound.
+Formalized in \texttt{SpinGlasses/Gibbs/ObservableConcentration.lean},
+\texttt{SpinGlasses/Panchenko/ParisiFormula/} (files \texttt{GaussianPerturbation}, \texttt{PerturbationFamily}, \texttt{PerturbedFreeEnergy},
+\texttt{PerturbedGibbsMeasures}, \texttt{PerturbedOverlapLaw}), \texttt{ForMathlib/MeasureTheory/Integral/ParameterSelection.lean} and
+\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/MomentCriterion.lean}.
+
+\emph{Notation.} Let $E$ be a finite nonempty set and $H$ a random energy on $E$. The Gibbs measure of $H$ gives the point $a$ the weight
+$e^{H(a)}/\sum_be^{H(b)}$. The average over independent samples $\sigma^1,\sigma^2,\dots$ (replicas) from it is $\langle\cdot\rangle$, and $\mathbb E$ is the average over
+all the randomness of the energy.
+
+\subsection{Concentration of one observable}
+
+\begin{lemma}[Lemma 3.2: derivatives of close convex functions]\label{lem:sg:convex-derivatives}
+  \lean{ConvexOn.abs_deriv_sub_deriv_le}
+  \leanok
+\pansource{Lemma~3.2, (3.29)}
+Let $f$ and $g$ be convex on $S\subseteq\mathbb R$, let $y>0$ and $x-y,x+y\in S$. Let $f$ be differentiable at $x$, and $g$ at $x-y,x,x+y$. Then
+\[
+ |f'(x)-g'(x)|\le g'(x+y)-g'(x-y)+\frac\delta y,\qquad \delta=\sum_{z\in\{x-y,x,x+y\}}|f(z)-g(z)| .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+By convexity,
+\begin{align*}
+ y f'(x)&\le f(x+y)-f(x)\le g(x+y)-g(x)+\delta\le y\,g'(x+y)+\delta,\\
+ y f'(x)&\ge f(x)-f(x-y)\ge g(x)-g(x-y)-\delta\ge y\,g'(x-y)-\delta .
+\end{align*}
+Since $g'(x-y)\le g'(x)\le g'(x+y)$, both differences $\pm(f'(x)-g'(x))$ are at most $g'(x+y)-g'(x-y)+\delta/y$.
+\end{proof}
+
+\begin{theorem}[An observable is concentrated under a random Gibbs measure]\label{thm:sg:observable-concentration}
+  \lean{ProbabilityTheory.mul_integral_abs_le_log_two_add_max_cgf,
+        ProbabilityTheory.mul_integral_integral_abs_sub_count_tilted_le,
+        ProbabilityTheory.continuous_integral_integral_count_tilted_add_mul,
+        ProbabilityTheory.intervalIntegral_integral_abs_sub_count_tilted_le}
+  \leanok
+  \uses{thm:sg-tal:coupled-calculus}
+\pansource{proofs of Theorems~3.3 and~3.8}
+Let $X$ and $b$ be random functions on $E$ such that $b(a)$ and $\log\sum_ae^{X(a)}$ are integrable. Put $\varphi_t=\log\sum_ae^{X(a)+tb(a)}$ and
+$F(t)=\mathbb E\varphi_t$. Let $\langle\cdot\rangle_t$ be the Gibbs average for $X+tb$ and $m_t=\mathbb E\langle b\rangle_t$.
+\begin{enumerate}
+\item Let $y>0$ and let $\mathbb E|\varphi_s-\mathbb E\varphi_s|\le v$ for $s=t-y,t,t+y$. Then
+\[
+ y\,\mathbb E\big\langle|b-m_t|\big\rangle_t\le\log2+\big(F(t+y)+F(t-y)-2F(t)\big)+3v .
+\]
+\item Let $t_1\le t_2$, $y>0$, and let $\mathbb E|\varphi_t-\mathbb E\varphi_t|\le v$ and $|m_t|\le M$ for all $t\in[t_1-y,t_2+y]$. Then $t\mapsto\mathbb E\langle|b-m_t|\rangle_t$ is continuous and
+\[
+ \int_{t_1}^{t_2}\mathbb E\big\langle|b-m_t|\big\rangle_t\,dt\le(t_2-t_1)\,\frac{\log2+3v}y+2yM .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:sg-tal:coupled-calculus}, $F$ is convex with $F'(t)=m_t$.
+
+\emph{Step 1 (a bound for one measure).} For a random variable $Y$ and $y\ge0$, Jensen's inequality and $e^{y|Y|}\le e^{yY}+e^{-yY}$ give
+\[
+ y\langle|Y|\rangle\le\log\big\langle e^{y|Y|}\big\rangle\le\log2+\max\big(\log\langle e^{yY}\rangle,\log\langle e^{-yY}\rangle\big).
+\]
+
+\emph{Step 2 (the two exponential averages).} For $Y=b-m_t$ and the Gibbs measure $\langle\cdot\rangle_t$, with $\Delta_s=\varphi_s-F(s)$,
+\[
+ \log\big\langle e^{\pm y(b-m_t)}\big\rangle_t=\varphi_{t\pm y}-\varphi_t\mp ym_t=\big(F(t\pm y)-F(t)\mp ym_t\big)+\Delta_{t\pm y}-\Delta_t .
+\]
+By convexity both brackets on the right are nonnegative. So each of them is at most their sum, which is $F(t+y)+F(t-y)-2F(t)$.
+
+\emph{Step 3 (average).} By the two steps,
+\[
+ y\,\mathbb E\langle|b-m_t|\rangle_t\le\log2+F(t+y)+F(t-y)-2F(t)+\mathbb E\big(|\Delta_{t+y}|+|\Delta_{t-y}|+|\Delta_t|\big),
+\]
+and the last term is at most $3v$. This is (1).
+
+\emph{Step 4 (integral over $t$).} Put $D(t)=F(t)-F(t-y)$, so that $|D(t)|\le yM$ for $t\in[t_1,t_2+y]$. Then
+\[
+ \int_{t_1}^{t_2}\big(F(t+y)+F(t-y)-2F(t)\big)dt=\int_{t_1}^{t_2}\big(D(t+y)-D(t)\big)dt=\int_{t_2}^{t_2+y}D-\int_{t_1}^{t_1+y}D\le2y^2M .
+\]
+Integrate (1) over $t$ and divide by $y$. The continuity of the integrand follows by dominated convergence.
+\end{proof}
+
+\begin{theorem}[Theorem 3.3: a Gaussian term of the energy is concentrated]\label{thm:sg:gaussian-term-concentration}
+  \lean{ProbabilityTheory.abs_covariance_le_one_of_hasGaussianLaw,
+        ProbabilityTheory.integral_gibbs_average_gaussian_perturbation,
+        ProbabilityTheory.intervalIntegral_integral_abs_sub_gaussian_le}
+  \leanok
+  \uses{thm:sg:observable-concentration, thm:sg:replica}
+\pansource{Theorem~3.3, (3.30), (3.32)}
+Let $X$ be a random function on $E$ with integrable $\log\sum_ae^{X(a)}$. Let $g$ be a centered Gaussian field on $E$, independent of $X$, with the covariance $C$, and let $C(a,a)=1$ for all $a$.
+For $s,x\in\mathbb R$ let $\langle\cdot\rangle_x$ be the Gibbs average for the energy $X+xsg$, and let $\varphi_x$ be the logarithm of its partition function.
+\begin{enumerate}
+\item $|C(a,b)|\le1$, and $\ \mathbb E\langle g\rangle_x=xs\,\big(1-\mathbb E\langle C(\sigma^1,\sigma^2)\rangle_x\big)$.
+\item If $\mathbb E|\varphi_x-\mathbb E\varphi_x|\le v$ for all $x\in[0,3]$, and $1+\sqrt v\le s$, then
+\[
+ \int_1^2\mathbb E\big\langle\big|g-\mathbb E\langle g\rangle_x\big|\big\rangle_x\,dx\le15\,(1+\sqrt v).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The bound is the Cauchy--Schwarz inequality. The formula is Gaussian integration by parts, Theorem~\ref{thm:sg:replica}(2) for one replica, conditionally on $X$.
+
+(2) Apply Theorem~\ref{thm:sg:observable-concentration}(2) to the observable $b=sg$ on $[t_1,t_2]=[1,2]$ with
+\[
+ y=\frac{1+\sqrt v}s\le1,\qquad |m_x|=|s\,\mathbb E\langle g\rangle_x|=|x|s^2\big|1-\mathbb E\langle C(\sigma^1,\sigma^2)\rangle_x\big|\le6s^2=M\quad(0\le x\le3).
+\]
+Since $\log2+3v\le3(1+\sqrt v)^2$,
+\[
+ s\int_1^2\mathbb E\big\langle|g-\mathbb E\langle g\rangle_x|\big\rangle_x\,dx\le\frac{\log2+3v}y+2yM\le3s(1+\sqrt v)+12s(1+\sqrt v)=15s(1+\sqrt v).
+\]
+\end{proof}
+
+\begin{theorem}[The defect in the Ghirlanda--Guerra identities]\label{thm:sg:gg-defect}
+  \lean{ProbabilityTheory.abs_gibbs_replica_defect_le,
+        ProbabilityTheory.intervalIntegral_abs_gibbs_replica_defect_le}
+  \leanok
+  \uses{thm:sg:gaussian-term-concentration, thm:sg:replica}
+\pansource{(3.36), (3.37)}
+In the situation of Theorem~\ref{thm:sg:gaussian-term-concentration} let $n\ge1$, $1\le j\le n$, and let $\Phi$ be a function of $n$ replicas with $|\Phi|\le1$. Put
+\[
+ D_x=\mathbb E\Big\langle\Phi\Big(\sum_{l\le n,\,l\ne j}C(\sigma^j,\sigma^l)-n\,C(\sigma^j,\sigma^{n+1})\Big)\Big\rangle_x+\mathbb E\langle\Phi\rangle_x\,\mathbb E\langle C(\sigma^1,\sigma^2)\rangle_x .
+\]
+\begin{enumerate}
+\item If $xs\ge0$, then $\ xs\,|D_x|\le\mathbb E\big\langle|g-\mathbb E\langle g\rangle_x|\big\rangle_x$.
+\item Under the hypotheses of Theorem~\ref{thm:sg:gaussian-term-concentration}(2), $\ \displaystyle\int_1^2|D_x|\,dx\le\frac{15(1+\sqrt v)}s$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Theorem~\ref{thm:sg:replica}(2), and since $C(\sigma^j,\sigma^j)=1$,
+\[
+ \mathbb E\langle\Phi\,g(\sigma^j)\rangle_x=xs\,\mathbb E\Big\langle\Phi\Big(1+\sum_{l\le n,\,l\ne j}C(\sigma^j,\sigma^l)-n\,C(\sigma^j,\sigma^{n+1})\Big)\Big\rangle_x .
+\]
+Subtract $\mathbb E\langle\Phi\rangle_x\,\mathbb E\langle g\rangle_x=xs\,\mathbb E\langle\Phi\rangle_x(1-\mathbb E\langle C(\sigma^1,\sigma^2)\rangle_x)$:
+\[
+ xs\,D_x=\mathbb E\big\langle\Phi\,\big(g(\sigma^j)-\mathbb E\langle g\rangle_x\big)\big\rangle_x .
+\]
+The absolute value of the right side is at most $\mathbb E\langle|g-\mathbb E\langle g\rangle_x|\rangle_x$, because $|\Phi|\le1$. (2) For $x\in[1,2]$, (1) gives $s|D_x|\le\mathbb E\langle|g-\mathbb E\langle g\rangle_x|\rangle_x$. Integrate and use
+Theorem~\ref{thm:sg:gaussian-term-concentration}(2).
+\end{proof}
+
+\subsection{The perturbation}\label{sec:sg:perturbation}
+
+Let $K:E\times E\to\mathbb R$ be a kernel such that, for every $p\ge1$, the kernel $K(a,b)^p$ is the kernel of scalar products of vectors $c_p(a)\in\mathbb R^{m_p}$, and let $K(a,a)=1$. The example is the overlap
+$R(\sigma,\tau)=N^{-1}\sigma\cdot\tau$ on $E=\{-1,1\}^N$, with $c_p(\sigma)=N^{-p/2}\sigma^{\otimes p}$. Let $\omega_1,\omega_2,\dots$ be independent standard Gaussian vectors, independent of the energy $H$, and put
+\[
+ g_p(a)=c_p(a)\cdot\omega_p,\qquad \mathbb E\,g_p(a)g_{p'}(b)=\mathbf 1_{p=p'}K(a,b)^p .
+\]
+For $s\ge0$ and parameters $y=(y_p)_{p\ge1}$ the \emph{perturbation} of $H$ is the energy
+\[
+ H(a)+s\sum_{p\ge1}2^{-p}y_p\,g_p(a).
+\]
+The law $\mathcal U$ of the parameters is the law of independent variables $y_p$ with the uniform distribution on $[1,2]$. In Lean the exponent $p$ is written $p+1$ with $p\ge0$, and the law $\mathcal U$ is
+\texttt{uniformParameters[$\mathbb N$]}. Some results below hold for weights $b_p\ge0$ with $\sum_pb_p<\infty$ in the place of $s2^{-p}$.
+
+\begin{lemma}[Covariance of the perturbation]\label{lem:sg:perturbation}
+  \lean{ProbabilityTheory.summable_sqrt_smul_dotProduct,
+        ProbabilityTheory.hasSum_sq_mul_half_pow_succ,
+        ProbabilityTheory.tsum_smul_dotProduct_self_le,
+        ProbabilityTheory.integrable_perturbation_prod,
+        ProbabilityTheory.hasGaussianLaw_add_perturbation,
+        ProbabilityTheory.identDistrib_perturbation_update,
+        SpinGlasses.tensor_dotProduct_tensor}
+  \leanok
+  \uses{lem:sg:gaussseries, lem:sg:serieslaw}
+\pansource{(3.17)--(3.19)}
+Let $b_p\ge0$, $\sum_pb_p<\infty$, and $|y_p|\le M$ for all $p$.
+\begin{enumerate}
+\item The series $\sum_pb_py_pg_p(a)$ converges almost surely and in $L^2$. It is a centered Gaussian field in $a$ with the covariance $\sum_pb_p^2y_p^2K(a,b)^p$, and its variance is at most $M^2\sum_pb_p^2$. For
+$b_p=s2^{-p}$ one has $\sum_pb_p^2=s^2/3$.
+\item If $X$ is an independent centered Gaussian field, then $X$ plus the perturbation is a centered Gaussian field, and the covariances are added.
+\item The perturbation with the parameters $y$ has the law of the perturbation with $y_p$ replaced by $0$ plus the independent field $b_py_pg_p$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+The norms $\|b_py_pc_p(a)\|\le Mb_p$ are summable, so (1) is Lemma~\ref{lem:sg:gaussseries} and Lemma~\ref{lem:sg:serieslaw}. (2) and (3) follow from independence. For (3) note that a Gaussian vector $\omega_p$ can be replaced by an independent copy.
+\end{proof}
+
+\begin{theorem}[The perturbation and the free energy]\label{thm:sg:perturbation-free-energy}
+  \lean{ProbabilityTheory.integral_log_sum_exp_perturbation_mem_Icc,
+        ProbabilityTheory.integral_integral_log_sum_exp_perturbation_mem_Icc,
+        ProbabilityTheory.integral_abs_log_sum_exp_perturbation_sub_le}
+  \leanok
+  \uses{lem:sg:perturbation, thm:sg:feconc-general}
+\pansource{(3.21), (3.22), Examples~3.1 and~3.2}
+Let $|y_p|\le M$ for all $p$.
+\begin{enumerate}
+\item If $\log\sum_ae^{H(a)}$ is integrable, then
+\[
+ \mathbb E\log\sum_ae^{H(a)}\le\mathbb E\log\sum_ae^{H(a)+\sum_pb_py_pg_p(a)}\le\mathbb E\log\sum_ae^{H(a)}+\frac{M^2}2\sum_pb_p^2 .
+\]
+The same bounds hold for the average over random parameters $y$ with $|y_p|\le M$ almost surely, independent of the other variables.
+\item Let $H=X+h$ with a Gaussian field $X$, $\mathbb EX(a)^2\le V$ for all $a$, and a deterministic function $h$. Then $\varphi=\log\sum_ae^{H(a)+\sum_pb_py_pg_p(a)}$ satisfies
+\[
+ \mathbb E|\varphi-\mathbb E\varphi|\le\Big(V+M^2\sum_pb_p^2\Big)^{1/2}.
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $u(a)$ be the perturbation, $w(a)=e^{H(a)}/\sum_be^{H(b)}$ and $\mathbb E_u$ the average over $u$ for a fixed $H$. By Jensen's inequality for $\log$, once for the weights $w$ and once for $\mathbb E_u$,
+\[
+ 0=\mathbb E_u\sum_aw(a)u(a)\le\mathbb E_u\log\sum_aw(a)e^{u(a)}\le\log\sum_aw(a)\,\mathbb E_ue^{u(a)}\le\frac{M^2}2\sum_pb_p^2 ,
+\]
+since $\mathbb E_ue^{u(a)}=e^{\mathbb E u(a)^2/2}$. Add $\log\sum_ae^{H(a)}$ and take the mean.
+(2) The field $X+u$ is Gaussian with second moments at most $V+M^2\sum_pb_p^2$. By Theorem~\ref{thm:sg:feconc-general} this number bounds the variance of $\varphi$.
+\end{proof}
+
+\begin{theorem}[Theorem 3.2: the identities on average over the parameters]\label{thm:sg:gg-average}
+  \lean{ProbabilityTheory.integral_gibbs_perturbation_update,
+        ProbabilityTheory.intervalIntegral_abs_perturbation_defect_update_le,
+        ProbabilityTheory.measurable_integral_gibbs_perturbation,
+        ProbabilityTheory.memLp_top_integral_gibbs_perturbation,
+        ProbabilityTheory.integrable_perturbation_defect,
+        ProbabilityTheory.integral_abs_perturbation_defect_le}
+  \leanok
+  \uses{thm:sg:gg-defect, lem:sg:perturbation}
+\pansource{Theorem~3.2, (3.27), (3.28), (3.38)}
+Let $b_p>0$, $\sum_pb_p<\infty$, and let $\log\sum_ae^{H(a)}$ be integrable. Let $\varphi_y$ be the logarithm of the partition function of $H+\sum_pb_py_pg_p$, let $\langle\cdot\rangle_y$ be its Gibbs average, and let
+$\mathbb E|\varphi_y-\mathbb E\varphi_y|\le v$ for all $y\in[0,3]^{\mathbb N}$. Let $\Phi$ be a function of $n$ replicas with $|\Phi|\le1$, let $1\le j\le n$ and $p\ge1$, and put
+\[
+ D(y)=\mathbb E\Big\langle\Phi\Big(\sum_{l\le n,\,l\ne j}K(\sigma^j,\sigma^l)^p-n\,K(\sigma^j,\sigma^{n+1})^p\Big)\Big\rangle_y+\mathbb E\langle\Phi\rangle_y\,\mathbb E\langle K(\sigma^1,\sigma^2)^p\rangle_y .
+\]
+If $1+\sqrt v\le b_p$, then
+\[
+ \int|D(y)|\,d\mathcal U(y)\le\frac{15(1+\sqrt v)}{b_p}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Fix the parameters $y_q\in[0,3]$, $q\ne p$. By Lemma~\ref{lem:sg:perturbation}(3) the energy is $X+y_pb_pg_p$, where $X$ is the energy for $y_p=0$ and $g_p$ is independent of $X$. Theorem~\ref{thm:sg:gg-defect}(2) with $s=b_p$, $x=y_p$ and
+$C=K^p$ gives
+\[
+ \int_1^2|D(y)|\,dy_p\le\frac{15(1+\sqrt v)}{b_p}.
+\]
+Average over the other parameters with Fubini's theorem. The function $D$ is bounded and measurable, because the averages $\mathbb E\langle\Psi\rangle_y$ are.
+\end{proof}
+
+\subsection{The choice of the parameters, and limits of overlap laws}\label{sec:sg:parameters}
+
+\begin{lemma}[Lemma 3.3: a choice of the parameters]\label{lem:sg:parameter-selection}
+  \lean{MeasureTheory.exists_le_integral_add_sqrt_and_le,
+        MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs}
+  \leanok
+\pansource{Lemma~3.3, (3.75)--(3.77)}
+\begin{enumerate}
+\item Let $A,\Delta$ be integrable on a probability space, $A\ge m$ and $\Delta\ge0$ almost surely. In every set of full measure there is a point $x$ with
+\[
+ A(x)\le\mathbb EA+\sqrt{\mathbb E\Delta},\qquad \Delta(x)\le\mathbb E\Delta+(\mathbb EA-m)\sqrt{\mathbb E\Delta}.
+\]
+\item For every index $i$ of a filter let $A_i\ge m$ and $D_{j,i}$, $j\in J$, be integrable functions on a probability space $X_i$, with $J$ countable, $\mathbb EA_i\le M$ and $\mathbb E|D_{j,i}|\to0$ for every $j$.
+There are points $x_i\in X_i$, in prescribed sets of full measure, and numbers $\delta_i\to0$ such that
+\[
+ A_i(x_i)\le\mathbb EA_i+\delta_i\ \text{ for all }i,\qquad D_{j,i}(x_i)\to0\ \text{ for all }j\in J .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $I=\mathbb E\Delta>0$. With positive probability the function $A+I^{-1/2}\Delta$ is at most its mean $\mathbb EA+\sqrt I$. At such a point $A(x)\le\mathbb EA+\sqrt I$, because $\Delta(x)\ge0$, and
+\[
+ \Delta(x)\le\sqrt I\,\big(\mathbb EA+\sqrt I-A(x)\big)\le I+(\mathbb EA-m)\sqrt I .
+\]
+If $I=0$, then $\Delta=0$ almost surely, and a point with $A(x)\le\mathbb EA$ will do.
+
+(2) Choose $w_j>0$ with $\sum_jw_j<\infty$ and apply (1) to $\Delta_i=\sum_jw_j\min(1,|D_{j,i}|)$. By dominated convergence for the series, $\mathbb E\Delta_i\to0$. So $\Delta_i(x_i)\to0$, and hence $D_{j,i}(x_i)\to0$ for all $j$.
+\end{proof}
+
+\begin{lemma}[Monomials suffice for the Ghirlanda--Guerra identities]\label{lem:sg:gg-moment-criterion}
+  \lean{MeasureTheory.exists_continuousLinearMap_eq_integral_mul_comp,
+        MeasureTheory.Measure.ext_of_integral_eq_of_dense_span,
+        ProbabilityTheory.ghirlandaGuerra_of_integral_prod_pow_mul_pow,
+        ProbabilityTheory.ghirlandaGuerra_of_dense_span_pow,
+        ProbabilityTheory.integral_prod_pow_mul_pow_eq_of_tendsto,
+        ProbabilityTheory.ghirlandaGuerra_of_tendsto}
+  \leanok
+  \uses{def:sg:gg-array}
+\pansource{(3.82), (3.83) and condition (G)}
+Let $\mu$ be a law of real arrays $R$ with $|R_{l,l'}|\le M$ almost surely for $l\ne l'$. For a monomial $f$ in the entries $R_{l,l'}$, $l\ne l'\le n$, for $1\le j\le n$ and $p\ge1$ consider the identity
+\[
+ n\,\mathbb E\big[f\,R_{j,n+1}^p\big]=\mathbb E[f]\,\mathbb E\big[R_{1,2}^p\big]+\sum_{l\le n,\,l\ne j}\mathbb E\big[f\,R_{j,l}^p\big]. \tag{*}
+\]
+\begin{enumerate}
+\item If ($*$) holds for all $n$, $j$, $f$ and $p\ge1$, then $\mu$ satisfies the Ghirlanda--Guerra identities.
+\item Let $M=1$. It is enough to have ($*$) for the $p\ne0$ in a set $T\subseteq\{0,1,2,\dots\}$ such that the span of the functions $x^p$, $p\in T$, is dense in $C([-1,1])$.
+\item Let $\mu_i\to\mu$ weakly, with $|R_{l,l'}|\le M$ almost surely under all $\mu_i$. If the difference of the two sides of ($*$) under $\mu_i$ tends to zero, then ($*$) holds under $\mu$. If this is true for all $n$, $j$, $f$ and $p\ge1$, then $\mu$ satisfies the
+identities.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+Fix $n$ and $j$. The identities say that two finite measures on a compact cube are equal, the laws of $(R_{l,l'})_{l\ne l'\le n}$ and one more entry. (1) The products of a monomial $f$ and a power $x^p$ are the monomials on the cube. They have a dense span in the continuous functions, so they determine the measures. The case $p=0$ of ($*$) holds
+for every law. (2) For a fixed $f$ both sides of ($*$), with $\psi(x)$ in the place of $x^p$, are continuous linear functions of $\psi\in C([-1,1])$. They agree on a dense span, hence for all $\psi$, and (1) applies. (3) The two sides are averages of bounded continuous functions of the truncated entries, so they converge.
+\end{proof}
+
+\begin{theorem}[Parameters for which all limits satisfy the identities]\label{thm:sg:gg-parameters}
+  \lean{ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra,
+        ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw}
+  \leanok
+  \uses{thm:sg:gg-average, thm:sg:perturbation-free-energy, lem:sg:parameter-selection, lem:sg:gg-moment-criterion}
+\pansource{Section~3.6, (3.74)--(3.77), (3.82); conditions (3.22), (3.26)}
+For every index $i$ of a filter let $E_i$ be a finite set with a kernel $K_i$ as in Section~\ref{sec:sg:perturbation}. Let $H_i=X_i+h_i$ with a Gaussian field $X_i$, $\mathbb EX_i(a)^2\le V_i$, and a deterministic function $h_i$. Let $s_i>0$,
+\[
+ s_i\to\infty,\qquad \frac{V_i}{s_i^4}\to0,
+\]
+and let $\langle\cdot\rangle_{i,y}$ be the Gibbs average for $H_i+s_i\sum_p2^{-p}y_pg_p$. Let $A_i$ be $\mathcal U$-integrable functions of the parameters that are bounded below by one number, with bounded means. Then there are $x_i\in[1,2]^{\mathbb N}$ and $\delta_i\to0$ such that
+\begin{enumerate}
+\item $A_i(x_i)\le\int A_i\,d\mathcal U+\delta_i$ for all $i$;
+\item every weak limit, along any finer filter, of the laws of the arrays $\big(K_i(\sigma^l,\sigma^{l'})\big)_{l,l'}$ under $\mathbb E\langle\cdot\rangle_{i,x_i}$ satisfies the Ghirlanda--Guerra identities.
+\end{enumerate}
+The same holds for general energies $H_i$ and weights $b_{i,p}$ if the free energies are concentrated on the scale $v_i$, as in Theorem~\ref{thm:sg:gg-average}, and $b_{i,p}\to\infty$ and $\sqrt{v_i}/b_{i,p}\to0$ for every $p$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For the general statement let $D_{f,j,p,i}(y)$ be the defect of Theorem~\ref{thm:sg:gg-average} for a monomial $f$ in the entries $K_i(\sigma^l,\sigma^{l'})$, $l\ne l'\le n$. It is the right side minus the left side of the identity ($*$) for the law of the array. There are countably many triples $(f,j,p)$, and
+\[
+ \int|D_{f,j,p,i}|\,d\mathcal U\le\frac{15(1+\sqrt{v_i})}{b_{i,p}}\to0 .
+\]
+Lemma~\ref{lem:sg:parameter-selection}(2) gives points $x_i$ with (1) and $D_{f,j,p,i}(x_i)\to0$ for all triples, and (2) is Lemma~\ref{lem:sg:gg-moment-criterion}(3). In the Gaussian case $b_{i,p}=2^{-p}s_i$, and Theorem~\ref{thm:sg:perturbation-free-energy}(2) with $M=3$ allows
+\[
+ v_i=\big(V_i+3s_i^2\big)^{1/2},\qquad \frac{\sqrt{v_i}}{s_i}=\Big(\frac{V_i}{s_i^4}+\frac3{s_i^2}\Big)^{1/4}\to0 .
+\]
+\end{proof}
+
+\begin{theorem}[Lower bounds for functionals of the overlap law]\label{thm:sg:overlap-law-lower-bound}
+  \lean{ProbabilityTheory.isCompact_setOf_exchangeable_arrays,
+        ProbabilityTheory.eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw}
+  \leanok
+  \uses{thm:sg:gg-parameters, thm:sg:asymptotic-overlap, thm:sg:gg-law-space}
+\pansource{common part of the proofs in Sections~3.3 and~3.6}
+Let $E_i$, $K_i$, $H_i=X_i+h_i$, $V_i$ and $s_i$ be as in Theorem~\ref{thm:sg:gg-parameters}, along a countably generated filter. Let $\Lambda_{i,y}$ be the law of the array $\big(K_i(\sigma^l,\sigma^{l'})\big)_{l,l'}$ under $\mathbb E\langle\cdot\rangle_{i,y}$. Let $\mathcal G_1$ be the set of laws of
+Section~\ref{sec:sg:gg-existence}. Let $\Phi$ be a continuous real function on the laws of arrays, and let
+\[
+ \Phi(\Gamma)\ge m\quad\text{for all }\Gamma\in\mathcal G_1 .
+\]
+Let $A_i$ be $\mathcal U$-integrable functions such that for every $\varepsilon>0$ eventually $A_i(y)\ge\Phi(\Lambda_{i,y})-\varepsilon$ for all $y\in[1,2]^{\mathbb N}$. Then for every $\varepsilon>0$ eventually
+\[
+ \int A_i\,d\mathcal U\ge m-\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Suppose that $\int A_i\,d\mathcal U<m-\varepsilon$ for infinitely many $i$ of a sequence.
+
+\emph{Step 1 (lower bound for $A_i$).} The laws of exchangeable positive semidefinite arrays with the diagonal $1$ are a compact set that contains all $\Lambda_{i,y}$. So $\Phi$ is bounded below on it, and $A_i$ is bounded below by one number for large $i$.
+
+\emph{Step 2 (parameters).} Theorem~\ref{thm:sg:gg-parameters} gives parameters $x_i$ with $A_i(x_i)\le\int A_i\,d\mathcal U+\delta_i$, $\delta_i\to0$, for which all limits of $\Lambda_{i,x_i}$ satisfy the Ghirlanda--Guerra identities.
+
+\emph{Step 3 (limit).} By compactness a subsequence of $\Lambda_{i,x_i}$ converges to a law $\Gamma$, and $\Gamma\in\mathcal G_1$. Along this subsequence
+\[
+ m\le\Phi(\Gamma)=\lim\Phi(\Lambda_{i,x_i})\le\limsup\Big(A_i(x_i)+\frac\varepsilon2\Big)\le\limsup\Big(\int A_i\,d\mathcal U+\delta_i+\frac\varepsilon2\Big)\le m-\frac\varepsilon2 ,
+\]
+a contradiction.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~3.2]\label{rem:sg:gg-perturbation-comparison}
+\pansource{(3.17)--(3.38), Theorems~3.2 and~3.3, Lemmas~3.2 and~3.3}
+\emph{Hypotheses.} The book works on $\{-1,1\}^N$ with functions $\Phi$ of the overlaps. Here the configurations form any finite set, $K$ is any kernel whose powers are kernels of scalar products, with $K(a,a)=1$, and $\Phi$ is any bounded function of the replicas.
+Theorem~3.3 holds for every centered Gaussian field with variance one. In Theorem~3.2 the book assumes $n\ge2$; $n=1$ is included here.
+
+\emph{Constants.} Theorem~3.3 of the book (line 2951) has the bound $2+48\sqrt{v}$ under the condition $s^{-2}v\le4^{-p}$. Here the bound is $15(1+\sqrt v)$ under the condition $1+\sqrt v\le s2^{-p}$. For the limit only the order $\sqrt v/s$ matters. In Examples~3.1 and~3.2 the constants
+$5s$ and $5(N\xi(1)+s^2)^{1/2}$ are replaced by $(V+3s^2)^{1/2}$ with $V=0$ and $V=N\xi(1)$, because Theorem~\ref{thm:sg:feconc-general} has the constant $1$ in the variance bound.
+
+\emph{How the proof differs.} The book bounds $\mathbb E\langle|g_p-\langle g_p\rangle|\rangle$ by the second derivative of the free energy, and $\mathbb E|\langle g_p\rangle-\mathbb E\langle g_p\rangle|$ by Lemma~3.2. In Lean the single inequality of Theorem~\ref{thm:sg:observable-concentration}(1)
+gives both. The same inequality proves Theorem~3.8. So Lemma~3.2 is formalized, but it is not used. In Lemma~3.3 (line 3431) the book intersects two events of positive probability. The proof here applies ``a function is somewhere at most its mean'' to one combination, and it gives the parameters for a whole countable family at once.
+The parameters do not depend on the subsequence along which the limit is taken.
+
+\emph{The constant $c$ in Lemma~3.3.} The proof in the book (lines 3440--3445) bounds $|A_N(x)|$ by $c=\xi'(1)+\theta(1)$. The displayed bounds are for $\log\langle\cosh z_N\rangle$, and $A_N$ contains $\log\langle2\cosh z_N\rangle$. So the term $\log2$ is missing. With
+$c=\log2+\xi'(1)+\theta(1)$ the argument is correct. Nothing depends on the value of $c$. In Lean the lower bound for $A_i$ comes from the compactness in Step~1 of Theorem~\ref{thm:sg:overlap-law-lower-bound}.
+
+\emph{An addition.} Theorem~\ref{thm:sg:overlap-law-lower-bound} is not in the book. It contains the passage to the limit of Section~3.6, and it replaces the quantitative argument of Section~3.3.
+\end{remark}
+
+\section{Talagrand's positivity principle for finite systems (Panchenko Section~3.3)}\label{sec:sg:positivity-finite}
+
+Under the exact Ghirlanda--Guerra identities the overlaps are nonnegative (Theorem~\ref{thm:sg:gg-positivity}). This section proves that with a
+large perturbation the overlap of a finite system is negative only with small probability, uniformly in the system. Guerra's bound for models with odd $p$ uses this result.
+Formalized in \texttt{SpinGlasses/Panchenko/ParisiFormula/PositivityPrinciple.lean}.
+
+\begin{theorem}[Theorem 3.4: the positivity principle]\label{thm:sg:positivity-principle}
+  \lean{ProbabilityTheory.exists_forall_integral_negPart_overlap_le_of_deterministic,
+        ProbabilityTheory.exists_forall_integral_negPart_overlap_le,
+        ProbabilityTheory.exists_forall_integral_measureReal_overlap_le}
+  \leanok
+  \uses{thm:sg:overlap-law-lower-bound, thm:sg:gg-positivity, thm:sg:gg-average}
+\pansource{Theorem~3.4, (3.39)}
+Write $x^-=\max(-x,0)$. For every $\delta>0$ there is $s_0(\delta)$ with the following property. Let $s\ge s_0(\delta)$, let $E$ be a finite set with a kernel $K$ as in
+Section~\ref{sec:sg:perturbation}, and let $H$ be any random energy on $E$. For the Gibbs average $\langle\cdot\rangle_y$ of the perturbed energy $H+s\sum_{p\ge1}2^{-p}y_pg_p$,
+\[
+ \int\mathbb E\big\langle K(\sigma^1,\sigma^2)^-\big\rangle_y\,d\mathcal U(y)\le\delta .
+\]
+Hence for all $\varepsilon,\delta>0$ there is $s_0(\varepsilon,\delta)$ such that for $s\ge s_0(\varepsilon,\delta)$ and all $E$, $K$, $H$
+\[
+ \int\mathbb E\,\big\langle\mathbf 1\{K(\sigma^1,\sigma^2)\le-\varepsilon\}\big\rangle_y\,d\mathcal U(y)\le\delta .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (deterministic $H$).} Suppose that the first statement is false for some $\delta>0$. Then for every $n$ there are $s_n\ge n$, $E_n$, $K_n$ and a deterministic function $H_n$ for which the left side is larger than $\delta$. Apply
+Theorem~\ref{thm:sg:overlap-law-lower-bound} with $X_n=0$, $V_n=0$, $h_n=H_n$ and
+\[
+ \Phi(\Lambda)=-\int\min(R_{1,2}^-,1)\,d\Lambda(R),\qquad A_n(y)=-\mathbb E\big\langle K_n(\sigma^1,\sigma^2)^-\big\rangle_y=\Phi(\Lambda_{n,y}).
+\]
+The last equality holds because $|K_n|\le1$. For $\Gamma\in\mathcal G_1$ one has $R_{1,2}\ge0$ almost surely by Theorem~\ref{thm:sg:gg-positivity}, so $\Phi(\Gamma)=0$. The theorem with $m=0$ and $\varepsilon=\delta$ gives an $n$ with
+\[
+ \int\mathbb E\big\langle K_n(\sigma^1,\sigma^2)^-\big\rangle_y\,d\mathcal U(y)\le\delta ,
+\]
+a contradiction.
+
+\emph{Step 2 (random $H$).} The number $s_0$ does not depend on $H$. Apply Step~1 for each value of $H$ and average with Fubini's theorem.
+
+\emph{Step 3 (probabilities).} By Markov's inequality $\mathbf 1\{K\le-\varepsilon\}\le\varepsilon^{-1}K^-$, so $s_0(\varepsilon,\delta)=s_0(\varepsilon\delta)$ is possible.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~3.4]\label{rem:sg:positivity-principle-comparison}
+\pansource{Section~3.3}
+\emph{What the book states.} For $s_N\to\infty$ the supremum over all Hamiltonians $H$ on $\{-1,1\}^N$ of the average probability of $\{R_{1,2}\le-\varepsilon\}$ tends to zero as $N\to\infty$.
+
+\emph{What Lean proves.} The bound is uniform in the size too. It holds for each $s\ge s_0(\varepsilon,\delta)$, for all finite sets with a kernel as above. The form with the negative part is the one that Guerra's bound needs.
+
+\emph{How the proof differs.} The book repeats the proof of Theorem~2.16 with approximate identities and keeps track of the errors. Here the exact Theorem~2.16 is applied to the limit laws. The constant $s_0$ comes from compactness and is not explicit.
+In both proofs only $s\to\infty$ is needed, because the free energy of a deterministic Hamiltonian with the perturbation is concentrated on the scale $s$.
+\end{remark}
+
+\section{Guerra's bound (Panchenko Section~3.4)}\label{sec:sg:guerra-bound}
+
+This section proves that the Parisi functional is an upper bound for the limit of the free energy, for every choice of its parameters. The main
+step is an interpolation between the spin system and a weighted countable set. Formalized in \texttt{SpinGlasses/Gaussian/GaussianFreeEnergyComparison.lean} and
+\texttt{SpinGlasses/Panchenko/ParisiFormula/} (files \texttt{PositivityComparison}, \texttt{WeightedSetInterpolation}, \texttt{GuerraBound}).
+
+\begin{theorem}[Comparison of free energies with an error term]\label{thm:sg:free-energy-covariance}
+  \lean{SpinGlasses.integral_log_sum_exp_sub_le_of_forall_integral_le,
+        SpinGlasses.integral_log_sum_exp_sub_le_half_of_covariance,
+        SpinGlasses.abs_integral_log_sum_exp_sub_le_of_covariance}
+  \leanok
+  \uses{thm:sg:comparison}
+\pansource{Section~3.4, (3.49); used also in Section~3.5}
+Let $X$ and $Y$ be centered Gaussian fields on a finite nonempty set $E$, possibly on different probability spaces, and put
+\[
+ U(a,b)=\big(\mathbb EY(a)^2-\mathbb EX(a)^2\big)-\big(\mathbb EY(a)Y(b)-\mathbb EX(a)X(b)\big).
+\]
+\begin{enumerate}
+\item Let $B$ be an integrable random function on $E$, independent of $X$ and of $Y$. Take $X$, $Y$, $B$ independent, and let $\langle\cdot\rangle_t$ be the Gibbs average for $\cos t\,X+\sin t\,Y+B$. If $U\le e$ for a function $e$ on $E\times E$, and
+$\mathbb E\langle e(\sigma^1,\sigma^2)\rangle_t\le\delta$ for all $t\in[0,\pi/2]$, then
+\[
+ \mathbb E\log\sum_ae^{Y(a)+B(a)}\le\mathbb E\log\sum_ae^{X(a)+B(a)}+\frac\delta2 .
+\]
+\item In particular this holds for a deterministic $B$ if $U\le\delta$.
+\item If $|\mathbb EY(a)Y(b)-\mathbb EX(a)X(b)|\le\delta$ for all $a,b$, then for every $h:E\to\mathbb R$
+\[
+ \Big|\mathbb E\log\sum_ae^{Y(a)+h(a)}-\mathbb E\log\sum_ae^{X(a)+h(a)}\Big|\le\delta .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $\varphi(t)$ be the mean free energy of $\cos t\,X+\sin t\,Y+B$. By Theorem~\ref{thm:sg:comparison}(1), conditionally on $B$,
+\[
+ \varphi'(t)=\sin t\cos t\;\mathbb E\big\langle U(\sigma^1,\sigma^2)\big\rangle_t\le\delta\sin t\cos t\qquad(0\le t\le\pi/2).
+\]
+Since $\int_0^{\pi/2}\sin t\cos t\,dt=\frac12$, $\varphi(\pi/2)-\varphi(0)\le\delta/2$. (2) is the case $e=\delta$. (3) Here $|U|\le2\delta$, and (2) applies to both orders of $X$ and $Y$.
+\end{proof}
+
+\begin{theorem}[Comparison up to negative overlaps]\label{thm:sg:comparison-negative-overlap}
+  \lean{ProbabilityTheory.exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart}
+  \leanok
+  \uses{thm:sg:free-energy-covariance, thm:sg:positivity-principle, thm:sg:perturbation-free-energy}
+\pansource{Section~3.4, (3.47)--(3.52)}
+For every $\delta>0$ there is a number $C(\delta)$ with the following property. Let $E$ be a finite set with a kernel $K$ as in Section~\ref{sec:sg:perturbation}. Let $X,Y$ be centered Gaussian fields on $E$, and let $U$ be as in Theorem~\ref{thm:sg:free-energy-covariance}. If
+$U(a,b)\le L\,K(a,b)^-$ for all $a,b$ and some $L\ge0$, then for every $h:E\to\mathbb R$
+\[
+ \mathbb E\log\sum_ae^{Y(a)+h(a)}\le\mathbb E\log\sum_ae^{X(a)+h(a)}+L\delta+C(\delta).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $s=\max(s_0(\delta),0)$ with the number $s_0(\delta)$ of Theorem~\ref{thm:sg:positivity-principle}, and let $u=s\sum_p2^{-p}y_pg_p$ with random parameters $y$ of law $\mathcal U$, independent of all the rest. Theorem~\ref{thm:sg:perturbation-free-energy}(1) with $M=2$ allows $u$ to be added to $Y$ and removed from $X$:
+\begin{align*}
+ \mathbb E\log\sum_ae^{Y(a)+h(a)}&\le\mathbb E\log\sum_ae^{Y(a)+h(a)+u(a)},\\
+ \mathbb E\log\sum_ae^{X(a)+h(a)+u(a)}&\le\mathbb E\log\sum_ae^{X(a)+h(a)}+\tfrac23s^2 .
+\end{align*}
+Apply Theorem~\ref{thm:sg:free-energy-covariance}(1) to the bias $B=h+u$ and $e=L\,K^-$. For every $t$ the energy $\cos t\,X+\sin t\,Y+h$ is a random energy that is independent of $u$. So Theorem~\ref{thm:sg:positivity-principle} gives
+\[
+ \mathbb E\big\langle L\,K(\sigma^1,\sigma^2)^-\big\rangle_t\le L\delta ,
+\]
+and the two free energies with the bias $B$ differ by at most $L\delta/2\le L\delta$. So $C(\delta)=\frac23s^2$ is possible.
+\end{proof}
+
+\begin{lemma}[Covariance functions with supporting lines]\label{lem:sg:supporting-lines}
+  \lean{SpinGlasses.mul_sub_le_of_subgradient, SpinGlasses.mul_sub_sub_le_mul_negPart}
+  \leanok
+\pansource{Section~3.4, the function $C(a,b)$ after (3.48)}
+Let $\xi,\xi':\mathbb R\to\mathbb R$ satisfy $\xi(b)+\xi'(b)(a-b)\le\xi(a)$ for all $a,b\in[0,1]$, and put $\theta(x)=x\xi'(x)-\xi(x)$.
+\begin{enumerate}
+\item The functions $\xi'$ and $\theta$ are nondecreasing on $[0,1]$.
+\item Let moreover $\xi(0)=0$, $\xi'(0)\ge0$ and $-\xi(x)\le L|x|$ for $x\in[-1,0]$. Then for $x\in[-1,1]$ and $q\in[0,1]$
+\[
+ x\,\xi'(q)-\xi(x)-\theta(q)\le L\,x^- .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $a\le b$ in $[0,1]$. The sum of the two inequalities for $(a,b)$ and $(b,a)$ is $(\xi'(b)-\xi'(a))(b-a)\ge0$. Then
+\[
+ \theta(b)-\theta(a)=b\xi'(b)-a\xi'(a)-\xi(b)+\xi(a)\ge a\big(\xi'(b)-\xi'(a)\big)\ge0,
+\]
+where $\xi(b)-\xi(a)\le\xi'(b)(b-a)$ was used. (2) For $x\ge0$ the left side is $\xi(q)+\xi'(q)(x-q)-\xi(x)\le0$. For $x<0$ the inequality for the point $0$ gives $-\theta(q)=\xi(q)-q\xi'(q)\le\xi(0)=0$, and $x\xi'(q)\le0$ by (1), since $\xi'(q)\ge\xi'(0)\ge0$. So the left side is at most $-\xi(x)\le L|x|$.
+\end{proof}
+
+\begin{lemma}[Free energies of a weighted countable set]\label{lem:sg:weighted-free-energy}
+  \lean{SpinGlasses.integrable_log_tsum_mul_sum_exp}
+  \leanok
+\pansource{implicit in (3.46)}
+Let $A$ be countable and $S$ finite and nonempty. Let $X(a,s)$ be Gaussian variables on one probability space with $\mathbb EX(a,s)^2\le v$, and let $w_a\ge0$ with $0<\sum_aw_a<\infty$. Then $\log\sum_{a\in A}w_a\sum_{s\in S}e^{X(a,s)}$ is integrable, and
+its mean is the limit of the means of $\log\sum_{a\in F}w_a\sum_{s\in S}e^{X(a,s)}$ over the finite sets $F\subseteq A$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Fix $a_0$ with $w_{a_0}>0$ and $s_0\in S$. For finite $F\ni a_0$ the sum over $F$ lies between $w_{a_0}e^{X(a_0,s_0)}$ and $Z=\sum_aw_a\sum_se^{X(a,s)}$, and $\mathbb EZ<\infty$. So
+\[
+ \log w_{a_0}+X(a_0,s_0)\le\log\sum_{a\in F}w_a\sum_se^{X(a,s)}\le Z .
+\]
+Both bounds are integrable, and dominated convergence applies.
+\end{proof}
+
+\begin{theorem}[Guerra's interpolation for a weighted set]\label{thm:sg:weighted-set-interpolation}
+  \lean{SpinGlasses.exists_forall_integral_log_sum_exp_add_integral_log_tsum_le}
+  \leanok
+  \uses{thm:sg:comparison-negative-overlap, lem:sg:weighted-free-energy}
+\pansource{proof of Theorem~3.5, (3.45)--(3.52)}
+For every $\delta>0$ there is a number $C(\delta)$ with the following property. Let $S$ be a finite set with a kernel $R$ as in Section~\ref{sec:sg:perturbation}. Let $A$ be a countable set with weights $w_a>0$, $\sum_aw_a<\infty$, and a function
+$Q:A\times A\to[0,1]$ with $Q(a,a)=1$. Let $\xi(1)+\theta(1)=\xi'(1)$, and let
+\[
+ x\,\xi'(q)-\xi(x)-\theta(q)\le L\,x^-\qquad(x\in[-1,1],\ q\in[0,1])
+\]
+for a number $L\ge0$. Let $N\ge0$, and let $H$, $W$ and $X$ be centered Gaussian processes on $S$, on $A$ and on $S\times A$ with the covariances
+\[
+ N\xi\big(R(s,s')\big),\qquad N\theta\big(Q(a,a')\big),\qquad N\,R(s,s')\,\xi'\big(Q(a,a')\big).
+\]
+Then
+\[
+ \mathbb E\log\sum_{s\in S}e^{H(s)}+\mathbb E\log\sum_{a\in A}w_ae^{W(a)}\le\mathbb E\log\sum_{a\in A}w_a\sum_{s\in S}e^{X(s,a)}+NL\delta+C(\delta).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (a finite set of indices).} Let $F\subseteq A$ be finite and nonempty, and take $H$ and $W$ independent. On $E=S\times F$ compare $Y(s,a)=H(s)+W(a)$ with $X$, with the bias $h(s,a)=\log w_a$ and the kernel $K((s,a),(s',a'))=R(s,s')$. On the diagonal the covariances are $N(\xi(1)+\theta(1))$ and $N\xi'(1)$, which are equal. Off the diagonal, with $x=R(s,s')$ and $q=Q(a,a')$,
+\[
+ U=-N\big(\xi(x)+\theta(q)-x\,\xi'(q)\big)\le NL\,x^- .
+\]
+Theorem~\ref{thm:sg:comparison-negative-overlap} gives
+\[
+ \mathbb E\log\sum_{s\in S}\sum_{a\in F}w_ae^{H(s)+W(a)}\le\mathbb E\log\sum_{s\in S}\sum_{a\in F}w_ae^{X(s,a)}+NL\delta+C(\delta).
+\]
+The left side is the sum of the free energies of $H$ and of $W$ on $F$.
+
+\emph{Step 2 (all indices).} The constants do not depend on $F$. Let $F$ increase to $A$ and use Lemma~\ref{lem:sg:weighted-free-energy} for $W$ and for $X$.
+\end{proof}
+
+\begin{lemma}[Copies of the leaf field at the sites]\label{lem:sg:site-fields}
+  \lean{SpinGlasses.sum_ite_lt_prefixOverlap_sub,
+        SpinGlasses.integral_siteField_mul,
+        SpinGlasses.isGaussianProcess_siteField,
+        SpinGlasses.integral_siteField,
+        SpinGlasses.integral_sqrt_mul_leafField_mul,
+        SpinGlasses.sum_exp_siteField,
+        SpinGlasses.integral_log_tsum_cascadeWeight_mul_sum_exp_siteField}
+  \leanok
+  \uses{thm:sg:leaf-field, thm:sg:parisi-recursion-cascade}
+\pansource{(3.14), (3.45)}
+Let $\psi(q_0)\ge0$ and $\psi(q_p)\le\psi(q_{p+1})$ for $p<r$. For the sites $i$ of a finite set $I$ let $g_{\psi,i}$ be independent copies of the field $g_\psi$ of Theorem~\ref{thm:sg:parisi-functional-cascade} on the leaves $\alpha\in\mathbb N^r$.
+\begin{enumerate}
+\item For $s\in\mathbb R^I$ put $X(s,\alpha)=\sum_{i\in I}s_ig_{\psi,i}(\alpha)$. This is a centered Gaussian process with
+\[
+ \mathbb EX(s,\alpha)X(s',\beta)=(s\cdot s')\,\psi(q_{\alpha\wedge\beta}).
+\]
+For $N\ge0$ the field $\sum_{i<r}\sqrt{N(\psi(q_{i+1})-\psi(q_i))}\,\eta_{\alpha,i}$ has the covariance $N(\psi(q_{\alpha\wedge\beta})-\psi(q_0))$.
+\item Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, and let $v_\alpha$ be the normalized weights of the cascade. Then
+\[
+ \mathbb E\log\sum_\alpha v_\alpha\sum_{\sigma\in\{-1,1\}^I}e^{X(\sigma,\alpha)}=|I|\;\mathbb E\,\big(\mathcal P_{\zeta,\delta}\log2\cosh\big)\big(\sqrt{\psi(q_0)}\,\eta_0\big),\qquad\delta_p=\sqrt{\psi(q_{p+1})-\psi(q_p)} .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) By independence the covariance of $g_{\psi,i}$ and $g_{\psi,i'}$ vanishes for $i\ne i'$, and by Theorem~\ref{thm:sg:leaf-field}
+\[
+ \mathbb Eg_{\psi,i}(\alpha)g_{\psi,i}(\beta)=\psi(q_0)+\sum_{p<\alpha\wedge\beta}\big(\psi(q_{p+1})-\psi(q_p)\big)=\psi(q_{\alpha\wedge\beta}).
+\]
+(2) The sum over the spins is a product over the sites,
+\[
+ \sum_\sigma e^{X(\sigma,\alpha)}=\prod_{i\in I}2\cosh g_{\psi,i}(\alpha)=\exp\sum_{i\in I}\log2\cosh g_{\psi,i}(\alpha).
+\]
+Use Theorem~\ref{thm:sg:parisi-recursion-cascade}(3) for fixed root variables and average over them.
+\end{proof}
+
+\begin{theorem}[Theorem 3.5: Guerra's bound]\label{thm:sg:guerra-rsb}
+  \lean{SpinGlasses.exists_forall_integral_log_sum_exp_add_le_leafField,
+        SpinGlasses.exists_forall_integral_log_sum_exp_le_parisiFunctional,
+        SpinGlasses.exists_forall_inv_card_mul_integral_log_sum_exp_le_parisiFunctional_add,
+        SpinGlasses.limsup_inv_mul_integral_log_sum_exp_le_parisiFunctional}
+  \leanok
+  \uses{thm:sg:weighted-set-interpolation, lem:sg:supporting-lines, lem:sg:site-fields, thm:sg:parisi-recursion-cascade}
+\pansource{Theorem~3.5, (3.44)}
+Let $\xi,\xi':\mathbb R\to\mathbb R$ satisfy
+\begin{enumerate}
+\item[(i)] $\xi(b)+\xi'(b)(a-b)\le\xi(a)$ for all $a,b\in[0,1]$;
+\item[(ii)] $\xi(0)=0$, $\xi'(0)\ge0$, and $-\xi(x)\le L|x|$ for $x\in[-1,0]$, with a number $L\ge0$.
+\end{enumerate}
+Let $0<\zeta_0<\dots<\zeta_{r-1}<1$ and $0=q_0\le q_1\le\dots\le q_r=1$, and let $\mathscr P(\zeta,q)$ be the Parisi functional for $\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$. For every $\delta>0$ there is a number $C(\delta)$ such that the following holds for all these data. Let $I$ be a finite nonempty set and
+$H$ a centered Gaussian field on $\{-1,1\}^I$ with the covariance $|I|\,\xi(R(\sigma,\tau))$, where $R(\sigma,\tau)=|I|^{-1}\sum_{i\in I}\sigma_i\tau_i$. Then
+\[
+ \mathbb E\log\sum_\sigma e^{H(\sigma)}\le|I|\,\big(\mathscr P(\zeta,q)+L\delta\big)+C(\delta).
+\]
+Consequently, for every $\varepsilon>0$ there is $N_0(\varepsilon,L)$ such that $|I|^{-1}\mathbb E\log\sum_\sigma e^{H(\sigma)}\le\mathscr P(\zeta,q)+\varepsilon$ whenever $|I|\ge N_0(\varepsilon,L)$. If $H_N$ is such a field on $\{-1,1\}^N$ for every $N\ge1$, then
+\[
+ \limsup_{N\to\infty}\frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^N}e^{H_N(\sigma)}\le\mathscr P(\zeta,q).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $N=|I|$.
+
+\emph{Step 1 (interpolation for fixed weights).} Apply Theorem~\ref{thm:sg:weighted-set-interpolation} to $S=\{-1,1\}^I$, $A=\mathbb N^r$, $Q(\alpha,\beta)=q_{\alpha\wedge\beta}$ and any summable weights $w_\alpha>0$. The inequality for $\xi$ is
+Lemma~\ref{lem:sg:supporting-lines}(2), and $\xi(1)+\theta(1)=\xi'(1)$ by the definition of $\theta$. By Lemma~\ref{lem:sg:supporting-lines}(1) and Lemma~\ref{lem:sg:site-fields}(1) the required processes are
+\[
+ X(\sigma,\alpha)=\sum_{i\in I}\sigma_ig_{\xi',i}(\alpha),\qquad W(\alpha)=\sum_{i<r}\sqrt{N(\theta(q_{i+1})-\theta(q_i))}\;\eta_{\alpha,i}.
+\]
+
+\emph{Step 2 (average over the weights).} For almost every realization the normalized weights $v_\alpha$ of the cascade are positive with sum $1$. Use Step~1 for $w=v$ and take the mean:
+\[
+ \mathbb E\log\sum_\sigma e^{H(\sigma)}\le\mathbb E\log\sum_\alpha v_\alpha\sum_\sigma e^{X(\sigma,\alpha)}-\mathbb E\log\sum_\alpha v_\alpha e^{W(\alpha)}+NL\delta+C(\delta).
+\]
+
+\emph{Step 3 (the two terms).} The first term is $N$ times the first term of $\mathscr P(\zeta,q)$ by Lemma~\ref{lem:sg:site-fields}(2). Theorem~\ref{thm:sg:parisi-recursion-cascade}(2) with $c_p=N(\theta(q_{p+1})-\theta(q_p))$ gives
+\[
+ \mathbb E\log\sum_\alpha v_\alpha e^{W(\alpha)}=\frac N2\sum_{p<r}\zeta_p\big(\theta(q_{p+1})-\theta(q_p)\big).
+\]
+The difference of the two terms is $N\mathscr P(\zeta,q)$.
+
+\emph{Step 4 (large systems).} Divide by $N$. First choose $\delta$ with $L\delta\le\varepsilon/2$, then $N_0$ with $C(\delta)/N_0\le\varepsilon/2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~3.5]\label{rem:sg:guerra-rsb-comparison}
+\pansource{Theorem~3.5, (3.44)--(3.52)}
+\emph{Hypotheses.} The book considers the mixed $p$-spin models, for which $\xi$ is a power series with nonnegative coefficients. The proof needs only (i) and (ii). Property (i) says that $\xi$ is convex on $[0,1]$ with the slopes $\xi'$. On $[-1,0]$ no convexity is needed.
+For a mixed model $-\xi(x)\le\xi(1)|x|$ there. The values $q_p$ may coincide.
+
+\emph{What is stronger.} The bound is explicit for every finite system, and $N_0$ depends only on $\varepsilon$ and $L$, not on $\xi$, $r$, $\zeta$ or $q$.
+
+\emph{How the proof differs.} The book interpolates on $\Sigma_N\times\mathbb N^r$ with the random weights of the cascade. In Lean the interpolation is done for any countable set with fixed weights (Theorem~\ref{thm:sg:weighted-set-interpolation}), and the cascade enters only in Steps~2 and~3.
+The sequence $s_N$ with $N^{-1}s_N^2\to0$ is replaced by a fixed number $s$ that depends on $\delta$.
+
+\emph{Misprint (line 3159).} After (3.48) the book writes $C(a,b)=\xi(a)-a\xi'(b)+\theta(b)=\xi(a)-\xi(b)-\xi'(a)(a-b)$. The last term must be $\xi'(b)(a-b)$, because $\theta(b)=b\xi'(b)-\xi(b)$. The conclusion $C(a,b)\ge0$ for $a,b\ge0$ is the one that holds for the corrected formula.
+\end{remark}
+
+\section{The Aizenman--Sims--Starr representation of mixed models (Panchenko Section~3.5)}\label{sec:sg:ass-mixed}
+
+Section~\ref{sec:sg:ass} writes the increment $\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ of the SK model as a difference of two averages with respect to a Gibbs measure. This section does the same for every Gaussian model with a
+covariance $N\xi(R)$, with the perturbation of Section~\ref{sec:sg:perturbation}. Formalized in \texttt{SpinGlasses/Gaussian/GibbsSplitting.lean}, \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/OneCoordinateIncrement.lean} and
+\texttt{SpinGlasses/Panchenko/ParisiFormula/PerturbedIncrement.lean}.
+
+\begin{lemma}[Adding an independent field with new coordinates]\label{lem:sg:gibbs-splitting}
+  \lean{SpinGlasses.integral_log_sum_exp_add_prod_eq,
+        SpinGlasses.abs_integral_log_sum_exp_sub_gibbs_le_of_covariance}
+  \leanok
+  \uses{thm:sg:free-energy-covariance}
+\pansource{Section~3.5, (3.66)--(3.71)}
+Let $S$ and $E$ be finite nonempty sets, let $X'$ be a random energy on $S$ with Gibbs average $\langle\cdot\rangle'$, and let $V$ be a field on $S\times E$, independent of $X'$, with integrable coordinates.
+\begin{enumerate}
+\item If the coordinates of $X'$ are integrable, then
+\[
+ \mathbb E\log\sum_{s,e}e^{X'(s)+V(s,e)}=\mathbb E\log\sum_se^{X'(s)}+\mathbb E\log\Big\langle\sum_{e\in E}e^{V(s,e)}\Big\rangle' .
+\]
+\item Let $X'$ and $V$ be centered Gaussian fields, and let $X$ be a centered Gaussian field on $S\times E$ whose covariance differs from the sum of the covariances of $X'$ and $V$ by at most $\delta$. Then
+\[
+ \Big|\mathbb E\log\sum_{s,e}e^{X(s,e)}-\mathbb E\log\sum_se^{X'(s)}-\mathbb E\log\Big\langle\sum_{e\in E}e^{V(s,e)}\Big\rangle'\Big|\le\delta .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Divide the sum over $s$ and $e$ by $\sum_se^{X'(s)}$ and take logarithms. (2) Compare $X$ with $X'(s)+V(s,e)$ by Theorem~\ref{thm:sg:free-energy-covariance}(3) and use (1).
+\end{proof}
+
+\begin{theorem}[One step of the Aizenman--Sims--Starr scheme]\label{thm:sg:one-coordinate-increment}
+  \lean{SpinGlasses.mul_add_div_add_one_mem_Icc_and_abs_sub_le,
+        SpinGlasses.abs_mul_overlap_increment_sub_le,
+        SpinGlasses.abs_integral_log_sum_exp_increment_sub_le}
+  \leanok
+  \uses{lem:sg:gibbs-splitting}
+\pansource{proof of Theorem~3.6, (3.67)--(3.71)}
+Let $\xi$ be differentiable on $[-1,1]$ with the derivative $\xi'$, and let $n\ge0$. Let $|\xi'(x)-\xi'(y)|\le\delta$ for all $x,y\in[-1,1]$ with $|x-y|\le2/(n+1)$.
+\begin{enumerate}
+\item For $x,w\in[-1,1]$ the number $x_w=(nx+w)/(n+1)$ is in $[-1,1]$, $|x_w-x|\le2/(n+1)$, and
+\[
+ \Big|(n+1)\,\xi(x_w)-(n+1)\,\xi\Big(\frac{nx}{n+1}\Big)-w\,\xi'(x)\Big|\le\delta .
+\]
+\item Let $S$ be a finite set with an overlap $R:S\times S\to[-1,1]$, and $E$ a finite set with numbers $|u_e|\le1$. Give $(s,e)$ and $(s',e')$ in $S\times E$ the overlap $R_1=(nR(s,s')+u_eu_{e'})/(n+1)$. Let $g_0,g_1$ be functions with $|g_1(x)-g_0(y)|\le\eta$ for $x,y\in[-1,1]$, $|x-y|\le2/(n+1)$. Let
+$X_1$, $X_0$, $X'$, $z$, $y$ be centered Gaussian fields with the covariances
+\begin{align*}
+ X_1&:\ (n+1)\xi(R_1)+g_1(R_1),& X_0&:\ n\xi(R)+g_0(R),& X'&:\ (n+1)\xi\Big(\frac{nR}{n+1}\Big)+g_0(R),\\
+ z&:\ \xi'(R),& y&:\ R\,\xi'(R)-\xi(R),
+\end{align*}
+the first on $S\times E$ and the others on $S$. Let $\langle\cdot\rangle'$ be the Gibbs average for $X'$, with $z$ and $y$ independent of $X'$. Then
+\[
+ \Big|\mathbb E\log\sum_{s,e}e^{X_1(s,e)}-\mathbb E\log\sum_se^{X_0(s)}-\mathbb E\log\Big\langle\sum_ee^{u_ez(s)}\Big\rangle'+\mathbb E\log\big\langle e^{y(s)}\big\rangle'\Big|\le2\delta+\eta .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The points $x_w$ and $x_0=nx/(n+1)$ have the distance $|w|/(n+1)$. By the mean value theorem $(n+1)(\xi(x_w)-\xi(x_0))=w\,\xi'(c)$ with $c$ between them, and $|c-x|\le2/(n+1)$.
+
+(2) \emph{Step 1 (the larger system).} By (1) with $w=u_eu_{e'}$, the covariance of $X_1$ is the covariance of $X'(s)+u_ez(s)$ up to
+\[
+ \Big|(n+1)\xi(R_1)-(n+1)\xi\Big(\frac{nR}{n+1}\Big)-u_eu_{e'}\xi'(R)\Big|+|g_1(R_1)-g_0(R)|\le\delta+\eta .
+\]
+Lemma~\ref{lem:sg:gibbs-splitting}(2) gives
+\[
+ \Big|\mathbb E\log\sum_{s,e}e^{X_1(s,e)}-\mathbb E\log\sum_se^{X'(s)}-\mathbb E\log\Big\langle\sum_ee^{u_ez(s)}\Big\rangle'\Big|\le\delta+\eta .
+\]
+
+\emph{Step 2 (the smaller system).} By (1) with $w=x=R$, where $x_w=R$,
+\[
+ \Big|n\xi(R)-(n+1)\xi\Big(\frac{nR}{n+1}\Big)-\big(R\,\xi'(R)-\xi(R)\big)\Big|\le\delta .
+\]
+So the covariance of $X_0$ is that of $X'+y$ up to $\delta$, and Lemma~\ref{lem:sg:gibbs-splitting}(2) with one point in the place of $E$ gives
+\[
+ \Big|\mathbb E\log\sum_se^{X_0(s)}-\mathbb E\log\sum_se^{X'(s)}-\mathbb E\log\big\langle e^{y(s)}\big\rangle'\Big|\le\delta .
+\]
+Subtract the two estimates.
+\end{proof}
+
+\begin{theorem}[Theorem 3.6: the representation for perturbed models]\label{thm:sg:ass-mixed}
+  \lean{SpinGlasses.exists_forall_abs_tsum_perturbation_le,
+        SpinGlasses.overlap_snoc,
+        SpinGlasses.integrable_and_integral_perturbed_free_energy_le,
+        SpinGlasses.eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le,
+        SpinGlasses.tendsto_integral_log_sum_exp_increment_sub}
+  \leanok
+  \uses{thm:sg:one-coordinate-increment, lem:sg:perturbation, thm:sg:perturbation-free-energy}
+\pansource{Theorem~3.6, (3.56)--(3.63), and (3.109)}
+Let $\xi$ be differentiable on $[-1,1]$ with a continuous derivative $\xi'$. For every $N$ let $H_N$ (for $N\ge1$), $H_N'$, $z_N$ and $y_N$ be centered Gaussian fields on $\{-1,1\}^N$ whose covariances are the following functions of the overlap $R=R(\sigma,\tau)$:
+\[
+ N\xi(R),\qquad(N+1)\,\xi\Big(\frac{NR}{N+1}\Big),\qquad\xi'(R),\qquad R\,\xi'(R)-\xi(R).
+\]
+Let $s_N\ge0$ with $s_{N+1}^2-s_N^2\to0$, and let $u_N=s_N\sum_p2^{-p}x_pg_p$ be the perturbation on $\{-1,1\}^N$ with the parameters $x\in[1,2]^{\mathbb N}$. Let $\langle\cdot\rangle'$ be the Gibbs average for $H_N'+u_N$. Then, uniformly in $x\in[1,2]^{\mathbb N}$,
+\begin{align*}
+ &\mathbb E\log\sum_{\sigma\in\{-1,1\}^{N+1}}e^{H_{N+1}(\sigma)+u_{N+1}(\sigma)}-\mathbb E\log\sum_{\sigma\in\{-1,1\}^N}e^{H_N(\sigma)+u_N(\sigma)}\\
+ &\qquad=\mathbb E\log\big\langle2\cosh z_N(\sigma)\big\rangle'-\mathbb E\log\big\langle e^{y_N(\sigma)}\big\rangle'+o(1).
+\end{align*}
+For $s_N=0$ this is the representation of a model without a perturbation. Moreover, on average over $x\sim\mathcal U$ the perturbation $u_N$ raises the mean free energy of any integrable random energy by at most $s_N^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Apply Theorem~\ref{thm:sg:one-coordinate-increment}(2) with $n=N$, $S=\{-1,1\}^N$, $E=\{-1,1\}$ and $u_e=e$. The points of $S\times E$ are the configurations of $N+1$ spins, and $\sum_ee^{ez}=2\cosh z$.
+
+\emph{Step 1 (the covariance function of the perturbation).} By Lemma~\ref{lem:sg:perturbation} the fields $H_{N+1}+u_{N+1}$ and $H_N+u_N$ have the covariances of $X_1$ and $X_0$ with
+\[
+ g_1=s_{N+1}^2\,\kappa_x,\qquad g_0=s_N^2\,\kappa_x,\qquad\kappa_x(R)=\sum_{p\ge1}4^{-p}x_p^2R^p .
+\]
+There is a number $L$ such that $|\kappa_x|\le L$ and $|\kappa_x(R)-\kappa_x(R')|\le L|R-R'|$ on $[-1,1]$ for all $x\in[1,2]^{\mathbb N}$.
+
+\emph{Step 2 (the errors).} For $|R-R'|\le2/(N+1)$,
+\[
+ |g_1(R)-g_0(R')|\le L\,\big|s_{N+1}^2-s_N^2\big|+\frac{2L\,s_N^2}{N+1}=:\eta_N .
+\]
+The first term tends to zero by assumption. Then $s_N^2/N\to0$ by Cesaro's theorem, so $\eta_N\to0$. The modulus of continuity $\delta_N$ of $\xi'$ at the distance $2/(N+1)$ tends to zero too. The total error is $2\delta_N+\eta_N$.
+
+\emph{Step 3 (the cost of the perturbation).} By Theorem~\ref{thm:sg:perturbation-free-energy}(1) with $M=2$ the free energy is raised by at most $\frac{2^2}2\cdot\frac{s_N^2}3\le s_N^2$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~3.6]\label{rem:sg:ass-mixed-comparison}
+\pansource{Theorem~3.6, (3.55)--(3.71)}
+\emph{Hypotheses.} The book considers mixed $p$-spin models and $s_N=N^\gamma$ with $1/4<\gamma<1/2$. Here $\xi$ is any $C^1$ function on $[-1,1]$, if fields with the four covariances exist. Of the sequence $s_N$ only $s_{N+1}^2-s_N^2\to0$ is used; it holds for $s_N=N^\gamma$
+with $\gamma<1/2$. The lower bound for $s_N$ is used later, in Section~\ref{sec:sg:parisi-formula}.
+
+\emph{The Hamiltonian $H_N'$.} The book defines $H_N'$ by (3.58) and (3.59) through the disorder. Its covariance is $(N+1)\xi(NR/(N+1))$, and the proof uses nothing else.
+
+\emph{How the proof differs.} The book compares the covariances term by term in the power series and gets the error $O(N^{-1})$. Here the mean value theorem replaces the series, and the error is the modulus of continuity of $\xi'$. The two interpolations of the book are the single
+statement of Theorem~\ref{thm:sg:free-energy-covariance}(3), which is applied twice.
+
+\emph{Misprint (line 3351).} The book writes $\big(\frac N{N+1}\big)^{p-1}=1-\frac{p-1}N+O(N^{-1})$. This error term would be as large as the term $\frac{p-1}N$. The correct term is $O(N^{-2})$, and (3.69), which multiplies by $N$, needs it.
+\end{remark}
+
+\section{The Parisi formula (Panchenko Section~3.6)}\label{sec:sg:parisi-formula}
+
+This section proves that the limit of the free energy is the infimum of the Parisi functional. The upper bound is Guerra's bound. For the lower bound, the increments of the free energy and the Parisi functional are written as values of one
+continuous functional of the law of the overlap array. Formalized in \texttt{SpinGlasses/Panchenko/ParisiFormula/} (files \texttt{OverlapLawFunctional} and \texttt{ParisiFormula}) and
+\texttt{ForMathlib/Probability/Distributions/Gaussian/GramApproximation/OverlapLaw.lean}.
+
+\emph{Notation.} For $0<\zeta_0<\dots<\zeta_{r-1}<1$ and $0=q_0\le\dots\le q_r=1$ let $\zeta_{-1}=0$, $\zeta_r=1$ and
+\[
+ \mu_{\zeta,q}=\sum_{p=0}^r(\zeta_p-\zeta_{p-1})\,\delta_{q_p},
+\]
+a law on $[0,1]$. Such a law is called a \emph{discrete order parameter}. The set $\mathcal G_1$ of laws of arrays is defined in Section~\ref{sec:sg:gg-existence}. For functions $\psi,\theta:\mathbb R\to\mathbb R$ consider the conditions
+\begin{enumerate}
+\item[(C)] $\psi$ and $\theta$ are continuous on $[-1,1]$ and nondecreasing on $[0,1]$, $\psi(0)\ge0$ and $\theta(0)=0$.
+\end{enumerate}
+
+\begin{theorem}[Free energies as functionals of the overlap law]\label{thm:sg:free-energy-law-functional}
+  \lean{ProbabilityTheory.exists_continuousMap_integral_log_integral_comp}
+  \leanok
+  \uses{thm:sg:gram13-book}
+\pansource{Theorem~1.3 applied conditionally on $G$, as in (3.85) and (3.86)}
+Let $\mathcal X$ be a metrizable space with a countable base, $C:\mathcal X\to\mathbb R$ continuous, $v\ge0$, and $\phi>0$ a continuous function on $\mathbb R$ such that $\phi(x)$ and $\phi(x)^{-1}$ are at most a constant times $e^{|x|}$. There is a
+continuous function $\Phi$ on the laws of arrays with entries in $\mathcal X$ such that the following holds. Let $G$ be a random probability measure on a measurable space $S$ with a measurable overlap $q:S\times S\to\mathcal X$. Let $g$ be a jointly measurable centered Gaussian process on $S$, independent of $G$, with
+\[
+ \mathbb Eg_sg_t=C(q(s,t)),\qquad\mathbb Eg_s^2\le v .
+\]
+Let $\Lambda$ be the law of $(q(\sigma^l,\sigma^{l'}))_{l,l'}$ for a sample $\sigma^1,\sigma^2,\dots$ from $G$. Then
+\[
+ \mathbb E\log\int\phi(g_s)\,dG(s)=\Phi(\Lambda).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Theorem~1.3 of the book, in the form for a general function $\phi$, gives for every $n$ a number $m$ and a bounded continuous function $F_n$ of the overlaps of $m$ replicas that depend only on $C$, $v$, $\phi$ and $n$, with
+\[
+ \Big|\mathbb E_g\log\int\phi(g_s)\,dG(s)-\big\langle F_n\big((q(\sigma^l,\sigma^{l'}))_{l,l'\le m}\big)\big\rangle\Big|\le\frac1{n+1}
+\]
+for every fixed measure $G$. Average over $G$: the left side of the statement differs from $\Phi_n(\Lambda)=\int F_n\,d\Lambda$ by at most $1/(n+1)$, and $\Phi_n$ is continuous in $\Lambda$. The functions $\Phi_n$ converge uniformly on the laws that occur. So the
+value is determined by $\Lambda$, it depends continuously on $\Lambda$, and it extends to a continuous function on all laws.
+\end{proof}
+
+\begin{theorem}[One functional for the increments and for the Parisi functional]\label{thm:sg:parisi-law-functional}
+  \lean{SpinGlasses.integral_cascade_log_two_cosh_sub_log_exp_eq_parisiFunctional,
+        SpinGlasses.exists_continuousMap_eq_parisiFunctional,
+        SpinGlasses.exists_isGhirlandaGuerraOverlapLaw_map_eq_sum_dirac}
+  \leanok
+  \uses{thm:sg:free-energy-law-functional, thm:sg:parisi-functional-cascade, thm:sg:gg-existence, thm:sg:gg-law-space, lem:sg:site-fields}
+\pansource{(3.80), (3.85), (3.86)}
+Let $\psi,\theta$ satisfy (C). There is a continuous real function $\Phi$ on the laws of real arrays with the following two properties.
+\begin{enumerate}
+\item Let $G$ be a random probability measure on a space $S$ with a measurable overlap $q$ with values in $[-1,1]$ and $q(s,s)=1$. Let $z$ and $y$ be jointly measurable centered Gaussian processes on $S$, independent of $G$, with the covariances $\psi(q(s,t))$ and $\theta(q(s,t))$. Then the law $\Lambda$ of the overlap array of a sample from $G$ satisfies
+\[
+ \Phi(\Lambda)=\mathbb E\log\int2\cosh z_s\,dG(s)-\mathbb E\log\int e^{y_s}\,dG(s).
+\]
+\item If $\Gamma\in\mathcal G_1$ and $R_{1,2}$ has the law $\mu_{\zeta,q}$ under $\Gamma$, then $\Phi(\Gamma)=\mathscr P_{\psi,\theta}(\zeta,q)$.
+\end{enumerate}
+For all parameters $\zeta$, $q$ as above there is exactly one such law $\Gamma$.
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Take the difference of the two functionals of Theorem~\ref{thm:sg:free-energy-law-functional} for $\phi=2\cosh$, $C=\psi$ and for $\phi=\exp$, $C=\theta$, on arrays with entries in $[-1,1]$.
+
+(2) Let $G$ be the random measure on $\mathbb N^r$ with the weights $v_\alpha$ of the cascade, and $q(\alpha,\beta)=q_{\alpha\wedge\beta}$. By Theorem~\ref{thm:sg:gg-existence} the law of the overlap array of a sample from $G$ is in $\mathcal G_1$, and $R_{1,2}$ has the law $\mu_{\zeta,q}$. A law in $\mathcal G_1$ is determined by the law of $R_{1,2}$, so this law is $\Gamma$. By Lemma~\ref{lem:sg:site-fields}(1) the
+fields $g_\psi$ and $g_\theta$ have the covariances $\psi(q_{\alpha\wedge\beta})$ and $\theta(q_{\alpha\wedge\beta})$, where $\theta(q_0)=0$ is used. Now (1) and Theorem~\ref{thm:sg:parisi-functional-cascade} give
+\[
+ \Phi(\Gamma)=\mathbb E\log\sum_\alpha v_\alpha2\cosh g_\psi(\alpha)-\mathbb E\log\sum_\alpha v_\alpha e^{g_\theta(\alpha)}=\mathscr P_{\psi,\theta}(\zeta,q).
+\]
+\end{proof}
+
+\begin{definition}[The infimum of the Parisi functional]\label{def:sg:parisi-infimum}
+  \lean{SpinGlasses.parisiInfimum}
+  \leanok
+  \uses{def:sg:parisi-functional}
+\pansource{right side of (3.12)}
+For $\psi,\theta:\mathbb R\to\mathbb R$ put
+\[
+ \mathscr P^*_{\psi,\theta}=\inf\big\{\mathscr P_{\psi,\theta}(\zeta,q):\ r\ge1,\ 0<\zeta_0<\dots<\zeta_{r-1}<1,\ 0=q_0<q_1<\dots<q_r=1\big\}.
+\]
+\end{definition}
+
+\begin{theorem}[The infimum and the laws with the Ghirlanda--Guerra identities]\label{thm:sg:parisi-infimum-bound}
+  \lean{SpinGlasses.bddBelow_parisiFunctional,
+        SpinGlasses.nonempty_parisiFunctional,
+        SpinGlasses.isGLB_parisiInfimum,
+        SpinGlasses.exists_tendsto_parisiFunctional,
+        SpinGlasses.parisiInfimum_le}
+  \leanok
+  \uses{def:sg:parisi-infimum, thm:sg:parisi-law-functional, thm:sg:gg-existence, thm:sg:gg-law-space}
+\pansource{Section~3.6, the sequence $\zeta^n$ before (3.84)}
+Let $\psi,\theta$ satisfy (C), and let $\Phi$ be the function of Theorem~\ref{thm:sg:parisi-law-functional}.
+\begin{enumerate}
+\item The set in Definition~\ref{def:sg:parisi-infimum} is nonempty and bounded below, so $\mathscr P^*_{\psi,\theta}$ is its greatest lower bound.
+\item Every $\Gamma\in\mathcal G_1$ is the weak limit of laws $\Gamma_n\in\mathcal G_1$ under which $R_{1,2}$ has a law $\mu_{\zeta,q}$ with $0=q_0<\dots<q_r=1$, where $r,\zeta,q$ depend on $n$.
+\item $\Phi(\Gamma)\ge\mathscr P^*_{\psi,\theta}$ for all $\Gamma\in\mathcal G_1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The value for $r=1$, $\zeta_0=\frac12$ is in the set. All values are values of the continuous function $\Phi$ on the compact set $\mathcal G_1$ (Theorem~\ref{thm:sg:gg-law-space}). (2) The laws $\mu_{\zeta,q}$ with $q_0=0$ and $q_r=1$ are dense in the laws on $[0,1]$. By Theorem~\ref{thm:sg:gg-existence} the law
+in $\mathcal G_1$ is a continuous function of the law of $R_{1,2}$. (3) By (2), $\Phi(\Gamma)=\lim_n\Phi(\Gamma_n)$, and each $\Phi(\Gamma_n)$ is a value of the Parisi functional.
+\end{proof}
+
+\begin{theorem}[Lemma 3.4: the Parisi functional of a general order parameter]\label{thm:sg:parisi-extension}
+  \lean{SpinGlasses.apply_eq_of_map_apply_zero_one_eq,
+        SpinGlasses.existsUnique_continuousMap_parisiFunctional}
+  \leanok
+  \uses{thm:sg:parisi-infimum-bound, thm:sg:parisi-law-functional, thm:sg:gg-existence}
+\pansource{Lemma~3.4, (3.87)}
+Let $\psi,\theta$ satisfy (C). There is exactly one continuous function $\mathscr P_{\psi,\theta}$ on the laws on $[0,1]$, with the weak topology, such that $\mathscr P_{\psi,\theta}(\mu_{\zeta,q})=\mathscr P_{\psi,\theta}(\zeta,q)$ for all discrete order parameters. If $\Gamma\in\mathcal G_1$ and $R_{1,2}$ has
+the law $\mu$ under $\Gamma$, then $\mathscr P_{\psi,\theta}(\mu)=\Phi(\Gamma)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Existence.} For a law $\mu$ on $[0,1]$ let $\Gamma_\mu\in\mathcal G_1$ be the law for which $R_{1,2}$ has the law $\mu$. The map $\mu\mapsto\Gamma_\mu$ is continuous (Theorem~\ref{thm:sg:gg-existence}), so $\mu\mapsto\Phi(\Gamma_\mu)$ is continuous. It has the required values by Theorem~\ref{thm:sg:parisi-law-functional}(2). \emph{Uniqueness and the
+formula.} Let $F$ be a continuous function with these values and $\Gamma\in\mathcal G_1$. Take $\Gamma_n\to\Gamma$ from Theorem~\ref{thm:sg:parisi-infimum-bound}(2), and let $\mu_n$, $\mu$ be the laws of $R_{1,2}$. Then
+\[
+ F(\mu)=\lim_nF(\mu_n)=\lim_n\Phi(\Gamma_n)=\Phi(\Gamma).
+\]
+\end{proof}
+
+\begin{theorem}[The lower bound]\label{thm:sg:parisi-lower-bound}
+  \lean{SpinGlasses.eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp,
+        Filter.exists_tendsto_atTop_and_tendsto_sq_sub_sq,
+        Filter.Eventually.sub_le_inv_mul_of_le_sub}
+  \leanok
+  \uses{thm:sg:ass-mixed, thm:sg:overlap-law-lower-bound, thm:sg:parisi-law-functional, thm:sg:parisi-infimum-bound, lem:sg:supporting-lines, thm:sg:perturbation-free-energy}
+\pansource{Section~3.6}
+Let $\xi$ be differentiable on $[-1,1]$ with a continuous derivative $\xi'$, convex on $[0,1]$, $\xi(0)=0$ and $\xi'(0)\ge0$. Suppose that for every $N$ the functions
+\[
+ (N+1)\,\xi\Big(\frac{NR}{N+1}\Big),\qquad\xi'(R),\qquad\theta(R)=R\,\xi'(R)-\xi(R)
+\]
+of the overlap are positive semidefinite matrices on $\{-1,1\}^N$. For every $N\ge1$ let $H_N$ be a centered Gaussian field on $\{-1,1\}^N$ with the covariance $N\xi(R)$. Then for every $\varepsilon>0$ and all large $N$
+\[
+ \frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^N}e^{H_N(\sigma)}\ge\mathscr P^*_{\xi',\theta}-\varepsilon .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:sg:supporting-lines}(1) the functions $\xi',\theta$ satisfy (C). Let $\Phi$ be the function of Theorem~\ref{thm:sg:parisi-law-functional}.
+
+\emph{Step 1 (the perturbation).} Choose $s_N>0$ with
+\[
+ s_N\to\infty,\qquad\frac{N+1}{s_N^4}\to0,\qquad s_{N+1}^2-s_N^2\to0,
+\]
+for example $s_N=N^{1/3}$ for $N\ge1$. Let $Z_N(x)$ be the partition function of $H_N+u_N$ with the perturbation $u_N$ of the parameters $x$.
+
+\emph{Step 2 (the increments).} The matrices are covariances, so fields $H_N'$, $z_N$ and $y_N$ as in Theorem~\ref{thm:sg:ass-mixed} exist. Let $\Lambda_{N,x}$ be the law of the overlap array of a sample from the Gibbs measure of $H_N'+u_N$. By Theorem~\ref{thm:sg:ass-mixed} and Theorem~\ref{thm:sg:parisi-law-functional}(1),
+\[
+ A_N(x):=\mathbb E\log Z_{N+1}(x)-\mathbb E\log Z_N(x)=\Phi(\Lambda_{N,x})+o(1)\quad\text{uniformly in }x\in[1,2]^{\mathbb N}.
+\]
+
+\emph{Step 3 (the limit laws).} The field $H_N'$ has second moments $(N+1)\xi(N/(N+1))$, which are at most a constant times $N+1$. By Theorem~\ref{thm:sg:parisi-infimum-bound}(3), $\Phi\ge\mathscr P^*_{\xi',\theta}$ on $\mathcal G_1$. So Theorem~\ref{thm:sg:overlap-law-lower-bound} gives, for all large $N$,
+\[
+ \int\mathbb E\log Z_{N+1}(x)\,d\mathcal U(x)-\int\mathbb E\log Z_N(x)\,d\mathcal U(x)\ge\mathscr P^*_{\xi',\theta}-\frac\varepsilon4 .
+\]
+
+\emph{Step 4 (sum over $N$).} Adding these inequalities and dividing by $N$, one gets $N^{-1}\int\mathbb E\log Z_N(x)\,d\mathcal U(x)\ge\mathscr P^*_{\xi',\theta}-\varepsilon/2$ for large $N$. By Theorem~\ref{thm:sg:ass-mixed} the perturbation contributes at most $s_N^2/N\to0$.
+\end{proof}
+
+\begin{theorem}[The Parisi formula for a general covariance function]\label{thm:sg:parisi-formula-general}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_log_sum_exp_parisiInfimum}
+  \leanok
+  \uses{thm:sg:parisi-lower-bound, thm:sg:guerra-rsb, thm:sg:parisi-infimum-bound}
+\pansource{Theorem~3.1 for general $\xi$}
+Under the hypotheses of Theorem~\ref{thm:sg:parisi-lower-bound}
+\[
+ \lim_{N\to\infty}\frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^N}e^{H_N(\sigma)}=\mathscr P^*_{\xi',\theta}.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+The lower bound is Theorem~\ref{thm:sg:parisi-lower-bound}. For the upper bound apply Theorem~\ref{thm:sg:guerra-rsb} to all parameters $\zeta$, $q$ and take the infimum. Its hypothesis (ii) holds with a bound $L$ for $|\xi'|$ on $[-1,1]$, since $\xi(0)=0$.
+\end{proof}
+
+\begin{lemma}[Covariances given by power series]\label{lem:sg:power-series-covariances}
+  \lean{SpinGlasses.posSemidef_natCast_mul_tsum_overlap,
+        SpinGlasses.posSemidef_cavity_covariances,
+        SpinGlasses.cavity_covariance_eq_and_tendsto}
+  \leanok
+\pansource{(3.4), (3.5), (3.60), (3.113)}
+Let $\xi(x)=\sum_{p\ge1}a_px^p$ with $a_p\ge0$ and $\sum_ppa_p<\infty$.
+\begin{enumerate}
+\item The functions $N\xi(R)$, $(N+1)\xi(NR/(N+1))$, $\xi'(R)$ and $R\xi'(R)-\xi(R)$ of the overlap are positive semidefinite matrices on $\{-1,1\}^N$.
+\item For all $N$ and $x$
+\[
+ (N+1)\,\xi\Big(\frac{Nx}{N+1}\Big)=N\sum_{p\ge1}a_p\Big(\frac N{N+1}\Big)^{p-1}x^p,\qquad
+ \sum_{p\ge1}\Big|a_p\Big(\frac N{N+1}\Big)^{p-1}-a_p\Big|\xrightarrow[N\to\infty]{}0 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The powers $R^p$ are positive semidefinite, and all four functions are series of such powers with nonnegative coefficients; for example $R\xi'(R)-\xi(R)=\sum_p(p-1)a_pR^p$. (2) The identity holds term by term. The terms of the last sum tend to zero and are at most $a_p$, so dominated convergence applies.
+\end{proof}
+
+\begin{theorem}[Theorem 3.1: the Parisi formula]\label{thm:sg:parisi-formula}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum,
+        SpinGlasses.mixedPSpin_tendsto_parisiInfimum,
+        SpinGlasses.mixedPSpin_limsup_le_parisiFunctional,
+        SpinGlasses.mixedPSpin_tendsto_parisiInfimum_mul,
+        SpinGlasses.mixedPSpin_tendsto_ground_state_energy}
+  \leanok
+  \uses{thm:sg:parisi-formula-general, lem:sg:power-series-covariances, lem:sg:power-series, thm:sg:guerra-rsb, thm:sg:mixedgauss, thm:sg:zerotemp}
+\pansource{Theorem~3.1, (3.12)}
+\begin{enumerate}
+\item Let $\xi(x)=\sum_{p\ge1}a_px^p$ with $a_p\ge0$ and $\sum_ppa_p<\infty$, and let $\theta(x)=x\xi'(x)-\xi(x)$. For all centered Gaussian fields $H_N$ on $\{-1,1\}^N$ with the covariances $N\xi(R)$
+\[
+ \lim_{N\to\infty}\frac1N\,\mathbb E\log\sum_{\sigma\in\{-1,1\}^N}e^{H_N(\sigma)}=\inf_{r,\zeta,q}\mathscr P_{\xi',\theta}(\zeta,q).
+\]
+\item Let $\sum_{p\ge1}|\beta_p|<\infty$ and $\sum_{p\ge1}p\beta_p^2<\infty$, and let
+\[
+ H_N(\sigma)=\sum_{p\ge1}\frac{\beta_p}{N^{(p-1)/2}}\sum_{i_1,\dots,i_p\le N}g_{i_1\dots i_p}\sigma_{i_1}\cdots\sigma_{i_p}
+\]
+with independent standard Gaussian coefficients. Then (1) holds with $a_p=\beta_p^2$. For every $t\in\mathbb R$ the free energy of $tH_N$ converges to the same expression with $a_p=t^2\beta_p^2$, and $\limsup_NN^{-1}\mathbb E\log\sum_\sigma e^{H_N(\sigma)}\le\mathscr P_{\xi',\theta}(\zeta,q)$ for all parameters with $0=q_0\le\dots\le q_r=1$.
+\item For the Hamiltonian in (2) the limit of $N^{-1}\,\mathbb E\max_\sigma H_N(\sigma)$ exists.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The series $\xi$ is $C^1$ on $[-1,1]$ and convex on $[0,1]$ (Lemma~\ref{lem:sg:power-series}), $\xi(0)=0$ and $\xi'(0)=a_1\ge0$. The matrices are positive semidefinite by Lemma~\ref{lem:sg:power-series-covariances}(1). So Theorem~\ref{thm:sg:parisi-formula-general} applies. (2) The Hamiltonian is a centered Gaussian field with the covariance $N\sum_p\beta_p^2R^p$ by
+Theorem~\ref{thm:sg:mixedgauss}. (3) By (2) the limit of the free energy exists at every temperature. Use Theorem~\ref{thm:sg:zerotemp}(2).
+\end{proof}
+
+\begin{remark}[Comparison with the book, Theorem~3.1]\label{rem:sg:parisi-formula-comparison}
+\pansource{Theorem~3.1 and Section~3.6}
+\emph{Hypotheses.} The book assumes that the coefficients $\beta_p$ decrease fast enough, for instance $\sum_p2^p\beta_p^2<\infty$. This implies $\sum_p|\beta_p|<\infty$, which makes the Hamiltonian a convergent series, and $\sum_pp\beta_p^2<\infty$, which gives a $C^1$ function $\xi$. Only these two
+conditions are used. All $p\ge1$ are allowed, in particular odd $p$ and a Gaussian external field ($p=1$).
+
+\emph{What is more general.} In (1) the Hamiltonian is any centered Gaussian field with the covariance $N\xi(R)$, and the fields for different $N$ are unrelated. Theorem~\ref{thm:sg:parisi-formula-general} separates the properties of $\xi$ that the proof uses.
+
+\emph{The order parameters.} The infimum is over the strict inequalities (3.6) and (3.7), as in the book. The upper bound holds also if some $q_p$ coincide.
+
+\emph{How the proof differs.} The book applies the approximation of Theorem~1.3 with an error $\varepsilon$ to the Gibbs measures and to the cascades. In Lean this gives one continuous functional $\Phi$ of the law of the overlap array, so (3.84) is the continuity of $\Phi$. The random measure
+$G$ on a Hilbert space, (3.81), is not used in this step. Lemma~3.4 is stated as the existence of one continuous function on the laws on $[0,1]$. The subsequence along which the limit inferior is attained is hidden in Theorem~\ref{thm:sg:overlap-law-lower-bound}.
+
+\emph{Ground state.} Part (3) is the statement (1.10) of Chapter~1 for all mixed models. In Theorem~\ref{thm:sg:zerotemp} it is conditional on the existence of the limit of the free energy.
+\end{remark}
+
+\section{Generic mixed models (Panchenko Section~3.7)}\label{sec:sg:generic-models}
+
+This section proves that the Parisi formula is differentiable in the parameters of the model. The derivative determines the moments of the overlap. For a model with enough $p$-spin terms the law of the overlap array converges, without a perturbation, and its limit
+gives the Parisi formula. Formalized in \texttt{SpinGlasses/Gaussian/CovarianceDependence.lean}, \texttt{ForMathlib/Analysis/Convex/Semiconcave.lean}, \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/MomentConvergence.lean} and
+\texttt{SpinGlasses/Panchenko/ParisiFormula/} (files \texttt{ParisiDifferentiability}, \texttt{ConcentrationAtDifferentiability}, \texttt{GenericModels}).
+
+\emph{Notation.} For a sequence $c=(c_p)_{p\ge0}$ with $c_p\ge0$, $c_0=0$ and $\sum_ppc_p<\infty$ let $\mathscr P^*[c]$ be the infimum $\mathscr P^*_{\xi',\theta}$ for $\xi(x)=\sum_pc_px^p$. By the Parisi formula it is the limit of the free energies of the models with the covariances $N\sum_pc_pR^p$. The sequence $c$ with $c_p$ replaced
+by $u$ is written $c^{p\to u}$.
+
+\subsection{The free energy as a function of the covariance}
+
+\begin{theorem}[A path of covariances]\label{thm:sg:covariance-path}
+  \lean{SpinGlasses.abs_integral_pi_count_tilted_sub_le_of_covariance,
+        SpinGlasses.integral_pi_count_tilted_eq_of_covariance,
+        SpinGlasses.convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance,
+        SpinGlasses.concaveOn_integral_log_sum_exp_sub_of_covariance}
+  \leanok
+  \uses{thm:sg:comparison, thm:sg-tal:coupled-calculus, thm:sg:replica}
+\pansource{(3.90), (3.97), (3.98) and the proof of Lemma~3.5}
+Let $E$ be a finite nonempty set and $h:E\to\mathbb R$.
+\begin{enumerate}
+\item Let $X$ and $Y$ be centered Gaussian fields on $E$ whose covariances differ by at most $\delta$, and let $\Phi$ be a function of $n$ replicas with $|\Phi|\le M$. The averages $\mathbb E\langle\Phi\rangle$ for the energies $X+h$ and $Y+h$ differ by at most $n(2n+1)M\delta$. In particular they depend only on the covariance.
+\item Let $C,D$ be positive semidefinite matrices on $E$, and let $Z_t$, $t\in\mathbb R$, be centered Gaussian fields with the covariances $D+t^2C$. Then $f(t)=\mathbb E\log\sum_ae^{Z_t(a)+h(a)}$ is convex, and
+\[
+ f'(t)=t\,\mathbb E\big\langle C(\sigma^1,\sigma^1)-C(\sigma^1,\sigma^2)\big\rangle_t .
+\]
+\item If moreover $|C(a,b)|\le\kappa$ for all $a,b$, then for every $T\ge0$ the function $f(t)-(\kappa+20\kappa^2T^2)\,t^2$ is concave on $[-T,T]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Interpolate by $\cos t\,X+\sin t\,Y+h$ with independent $X,Y$, and let $U$ be the difference of the covariances, $|U|\le\delta$. Gaussian integration by parts gives the derivative of $\mathbb E\langle\Phi\rangle_t$ as $\sin t\cos t$ times
+\[
+ \mathbb E\Big\langle\Phi\Big(\sum_{r,r'\le n}U(\sigma^r,\sigma^{r'})-2n\sum_{r\le n}U(\sigma^r,\sigma^{n+1})-n\,U(\sigma^{n+1},\sigma^{n+1})+n(n+1)\,U(\sigma^{n+1},\sigma^{n+2})\Big)\Big\rangle_t .
+\]
+The bracket is at most $(n^2+2n^2+n+n(n+1))\delta=2n(2n+1)\delta$, and $\int_0^{\pi/2}\sin t\cos t\,dt=\frac12$.
+
+(2) The free energy depends only on the covariance, so one may take $Z_t=X+tY$ with independent centered fields $X$ and $Y$ with the covariances $D$ and $C$. Then Theorem~\ref{thm:sg-tal:coupled-calculus} gives the convexity and $f'(t)=\mathbb E\langle Y(\sigma^1)\rangle_t$, and integration by parts in $Y$ gives the formula.
+
+(3) Put $q(t)=\mathbb E\langle C(\sigma^1,\sigma^1)-C(\sigma^1,\sigma^2)\rangle_t$ and $c=\kappa+20\kappa^2T^2$. Then $|q|\le2\kappa$, and (1) with $n=2$, $M=2\kappa$ and $\delta=|t^2-s^2|\kappa$ gives $|q(t)-q(s)|\le20\kappa^2|t^2-s^2|$. For $-T<s\le t<T$,
+\begin{align*}
+ f'(t)-f'(s)&=(t-s)\,q(t)+s\,\big(q(t)-q(s)\big)\\
+ &\le2\kappa(t-s)+T\cdot20\kappa^2\cdot2T(t-s)=2c\,(t-s).
+\end{align*}
+So the derivative $f'(t)-2ct$ is nonincreasing.
+\end{proof}
+
+\begin{theorem}[The derivative at a point of differentiability of the limit]\label{thm:sg:covariance-derivative-limit}
+  \lean{SpinGlasses.tendsto_mul_integral_covariance_sub_deriv}
+  \leanok
+  \uses{thm:sg:covariance-path, thm:sg-tal:replica-convexity}
+\pansource{(3.96), (3.98), (3.99)}
+For every index $i$ of a filter let $E_i$ be a finite nonempty set, $C_i,D_i$ positive semidefinite matrices on $E_i$, and $n_i$ real numbers that are eventually positive. Let the mean free energy of the centered Gaussian field with the covariance $D_i+x^2n_iC_i$, divided by $n_i$, converge to $p(x)$ for every $x\in\mathbb R$. If $p$ is differentiable at $t$, then for all centered Gaussian fields with the covariances $D_i+t^2n_iC_i$
+\[
+ t\,\mathbb E\big\langle C_i(\sigma^1,\sigma^1)-C_i(\sigma^1,\sigma^2)\big\rangle\to p'(t).
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:sg:covariance-path}(2) the normalized free energies are convex in $x$, and the left side is their derivative at $t$. The derivatives of convex functions converge at a point where the limit is differentiable (Theorem~\ref{thm:sg-tal:replica-convexity}).
+\end{proof}
+
+\begin{lemma}[Semiconcave functions]\label{lem:sg:semiconcave}
+  \lean{ConvexOn.differentiableAt_of_concaveOn_sub, concaveOn_ciInf_sub}
+  \leanok
+\pansource{proof of Theorem~3.7, (3.92)--(3.95)}
+\begin{enumerate}
+\item Let $f$ be convex on an interval $S$, and let $f-g$ be concave on $S$ for a function $g$ that is differentiable at an interior point $x$ of $S$. Then $f$ is differentiable at $x$.
+\item If the functions $f_i-g$ are concave on a convex set $S$ and $\inf_if_i>-\infty$ on $S$, then $\inf_if_i-g$ is concave on $S$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The one-sided derivatives of $f$ at $x$ exist and satisfy $f'_-(x)\le f'_+(x)$ by convexity. The concavity of $f-g$ gives $f'_+(x)-g'(x)\le f'_-(x)-g'(x)$. (2) An infimum of concave functions is concave.
+\end{proof}
+
+\subsection{The Parisi formula is differentiable}
+
+\begin{theorem}[Lemma 3.5: the Parisi functional is semiconcave in the parameters]\label{thm:sg:parisi-semiconcave}
+  \lean{SpinGlasses.concaveOn_integral_log_tsum_mul_sum_exp_sub_of_covariance,
+        SpinGlasses.concaveOn_integral_log_tsum_mul_sum_exp_siteField_sub,
+        SpinGlasses.concaveOn_parisiFunctional_sub,
+        SpinGlasses.concaveOn_parisiInfimum_sub,
+        SpinGlasses.concaveOn_parisiInfimum_coeff_sub}
+  \leanok
+  \uses{thm:sg:covariance-path, lem:sg:weighted-free-energy, lem:sg:site-fields, def:sg:parisi-infimum, thm:sg:parisi-infimum-bound}
+\pansource{Lemma~3.5, (3.91)}
+\begin{enumerate}
+\item Let $\psi_t=\psi_0+t^2\psi_1$ and $\theta_t=\theta_0+t^2\theta_1$ on $[0,1]$, where $\psi_0,\psi_1,\theta_1$ are nondecreasing on $[0,1]$ and $\psi_0(0),\psi_1(0)\ge0$. Let $0<\zeta_0<\dots<\zeta_{r-1}<1$ and $0=q_0\le\dots\le q_r=1$. For every $T\ge0$ the function
+\[
+ t\mapsto\mathscr P_{\psi_t,\theta_t}(\zeta,q)-\big(\psi_1(1)+20\,\psi_1(1)^2T^2\big)\,t^2
+\]
+is concave on $[-T,T]$. The constant does not depend on $\zeta$ and $q$.
+\item If moreover $\theta_0$ is nondecreasing on $[0,1]$, $\theta_0(0)=\theta_1(0)=0$, and $\psi_t,\theta_t$ are continuous on $[-1,1]$, then the same holds for the infimum $\mathscr P^*_{\psi_t,\theta_t}$.
+\item Let $a_p,b_p\ge0$, $a_0=b_0=0$ and $\sum_pp(a_p+b_p)<\infty$, and put $\kappa=\sum_ppb_p$. For every $T\ge0$ the function $t\mapsto\mathscr P^*[a+t^2b]-(\kappa+20\kappa^2T^2)t^2$ is concave on $[-T,T]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) \emph{Step 1 (first term).} By Lemma~\ref{lem:sg:site-fields} for one site the first term of $\mathscr P_{\psi_t,\theta_t}(\zeta,q)$ is the average over the weights $v$ of
+\[
+ \mathbb E\log\sum_{\alpha}v_\alpha\sum_{\sigma=\pm1}e^{X_t(\sigma,\alpha)},\qquad\mathbb EX_t(\sigma,\alpha)X_t(\tau,\beta)=\sigma\tau\,\big(\psi_0+t^2\psi_1\big)(q_{\alpha\wedge\beta}).
+\]
+For fixed weights and a finite set of leaves this is a free energy as in Theorem~\ref{thm:sg:covariance-path}, with the bias $\log v_\alpha$, the matrices $D=\sigma\tau\psi_0(q_{\alpha\wedge\beta})$ and $C=\sigma\tau\psi_1(q_{\alpha\wedge\beta})$, and $\kappa=\psi_1(1)$. They are positive semidefinite, because they are covariances by Lemma~\ref{lem:sg:site-fields}(1). Part (3) of the
+theorem gives the concavity. It is preserved in the limit over finite sets of leaves and by the average over the weights, because the constant does not depend on them.
+
+\emph{Step 2 (second term).} As a function of $t$ the second term is a constant plus
+\[
+ -\frac{t^2}2\sum_{p<r}\zeta_p\big(\theta_1(q_{p+1})-\theta_1(q_p)\big),
+\]
+which is concave, because the sum is nonnegative.
+
+(2) Use Lemma~\ref{lem:sg:semiconcave}(2) in the form for the greatest lower bound; the infimum is finite by Theorem~\ref{thm:sg:parisi-infimum-bound}(1). (3) This is (2) for $\psi_1(x)=\sum_ppb_px^{p-1}$ and $\theta_1(x)=\sum_p(p-1)b_px^p$.
+\end{proof}
+
+\begin{theorem}[Theorem 3.7: the derivative of the Parisi formula]\label{thm:sg:parisi-differentiable}
+  \lean{SpinGlasses.convexOn_and_hasDerivAt_free_energy_coeff,
+        SpinGlasses.convexOn_parisiInfimum_coeff,
+        SpinGlasses.differentiable_parisiInfimum_coeff,
+        SpinGlasses.tendsto_mul_sub_integral_overlap_deriv_parisiInfimum,
+        SpinGlasses.deriv_parisiInfimum_coeff_eq,
+        SpinGlasses.differentiable_parisiInfimum_update_sq,
+        SpinGlasses.hasDerivAt_parisiInfimum_update}
+  \leanok
+  \uses{thm:sg:parisi-formula, thm:sg:parisi-semiconcave, lem:sg:semiconcave, thm:sg:covariance-path, thm:sg:covariance-derivative-limit}
+\pansource{Theorem~3.7, (3.89), (3.96)--(3.99)}
+Let $a_p,b_p\ge0$, $a_0=b_0=0$, $\sum_pp(a_p+b_p)<\infty$, and put $\eta(x)=\sum_pb_px^p$.
+\begin{enumerate}
+\item The function $t\mapsto\mathscr P^*[a+t^2b]$ is convex and differentiable on $\mathbb R$.
+\item Let $t\in\mathbb R$, and let $H_N$ be centered Gaussian fields on $\{-1,1\}^N$ with the covariances $N\sum_p(a_p+t^2b_p)R^p$. Then
+\[
+ \lim_{N\to\infty}t\,\big(\eta(1)-\mathbb E\langle\eta(R_{1,2})\rangle\big)=\frac d{dt}\mathscr P^*[a+t^2b].
+\]
+If $m$ is a limit of the laws of $R_{1,2}$ under $\mathbb E\langle\cdot\rangle$ along some subsequence, then the right side is $t\,\big(\eta(1)-\int\eta\,dm\big)$.
+\item Let $\sum_pp\beta_p^2<\infty$ and $\beta_0=0$, let $p\ge1$, and let $m$ be a limit of the laws of $R_{1,2}$ in the model with the covariance $N\sum_q\beta_q^2R^q$. Then the Parisi formula is differentiable in the parameter $\beta_p$, and
+\[
+ \frac{\partial\mathscr P^*}{\partial\beta_p}=\beta_p\Big(1-\int x^p\,dm(x)\Big).
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Theorem~\ref{thm:sg:covariance-path}(2) with $D=N\sum_pa_pR^p$ and $C=N\sum_pb_pR^p$ the free energies $F_N(t)$ are convex, with
+\[
+ F_N'(t)=t\,\big(\eta(1)-\mathbb E\langle\eta(R_{1,2})\rangle_t\big).
+\]
+By the Parisi formula $F_N(t)\to\mathscr P^*[a+t^2b]$, so the limit is convex. By Theorem~\ref{thm:sg:parisi-semiconcave}(3) it is also concave after the subtraction of a multiple of $t^2$, on every interval $[-T,T]$. Lemma~\ref{lem:sg:semiconcave}(1) gives the differentiability. (2) The convergence is
+Theorem~\ref{thm:sg:covariance-derivative-limit}, and $\eta$ is continuous on $[-1,1]$. (3) is the case $b_q=\mathbf 1_{q=p}$, $a=(\beta_q^2)_q$ with $a_p$ replaced by $0$, and $t=\beta_p$.
+\end{proof}
+
+\subsection{Identities without a perturbation}
+
+\begin{theorem}[Theorem 3.8 and Corollary 3.2]\label{thm:sg:concentration-differentiability}
+  \lean{HasDerivAt.tendsto_second_difference_div,
+        tendsto_zero_of_mul_le_second_difference,
+        ProbabilityTheory.tendsto_div_integral_integral_abs_sub_count_tilted,
+        ProbabilityTheory.tendsto_div_sqrt_integral_integral_abs_sub_gaussian,
+        SpinGlasses.tendsto_gibbs_replica_defect_of_differentiableAt}
+  \leanok
+  \uses{thm:sg:observable-concentration, thm:sg:gg-defect, thm:sg:feconc-general, thm:sg:covariance-path}
+\pansource{Theorem~3.8, (3.100), and Corollary~3.2, (3.101)}
+Let $n_i\to\infty$ along a filter, and let $p:\mathbb R\to\mathbb R$ be differentiable at $t$.
+\begin{enumerate}
+\item Let $X_i,b_i$ be random functions on finite sets $E_i$ with integrable $b_i(a)$ and $\log\sum_ae^{X_i(a)}$, and let $\varphi_{i,x}=\log\sum_ae^{X_i(a)+xb_i(a)}$. If for every $x\in\mathbb R$
+\[
+ \frac{\mathbb E\varphi_{i,x}}{n_i}\to p(x),\qquad\frac{\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|}{n_i}\to0,
+\]
+then $n_i^{-1}\,\mathbb E\langle|b_i-\mathbb E\langle b_i\rangle|\rangle\to0$ for the Gibbs average with the energy $X_i+tb_i$.
+\item Let $X_i$ be a Gaussian field with second moments at most $\kappa n_i$, and let $g_i$ be an independent centered Gaussian field with variance $1$. If the mean free energy of $X_i+x\sqrt{n_i}\,g_i$, divided by $n_i$, converges to $p(x)$ for every $x$, then for the energy $X_i+t\sqrt{n_i}\,g_i$
+\[
+ \frac{\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle}{\sqrt{n_i}}\to0 .
+\]
+\item Let $C_i$, $D_i$ be positive semidefinite matrices on $E_i$ with $C_i(a,a)=1$ and $D_i(a,a)\le\kappa n_i$. Let the mean free energies of the centered Gaussian fields with the covariances $D_i+x^2n_iC_i$, divided by $n_i$, converge to $p(x)$ for every $x$, and let $t>0$. Then for all centered Gaussian fields with the
+covariances $D_i+t^2n_iC_i$, all functions $\Phi_i$ of $n$ replicas with $|\Phi_i|\le1$, and all $j\le n$
+\[
+ \mathbb E\Big\langle\Phi_i\Big(\sum_{l\le n,\,l\ne j}C_i(\sigma^j,\sigma^l)-n\,C_i(\sigma^j,\sigma^{n+1})\Big)\Big\rangle+\mathbb E\langle\Phi_i\rangle\,\mathbb E\langle C_i(\sigma^1,\sigma^2)\rangle\to0 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $\Delta_i$ be the quantity in the conclusion and $F_i(x)=\mathbb E\varphi_{i,x}/n_i$. For every $y>0$ Theorem~\ref{thm:sg:observable-concentration}(1), divided by $n_i$, gives
+\[
+ y\,\Delta_i\le F_i(t+y)+F_i(t-y)-2F_i(t)+o(1),
+\]
+where the error contains $\log2/n_i$ and the three fluctuations at $t-y,t,t+y$. Let $i$ go to the limit and divide by $y$:
+\[
+ \limsup_i\Delta_i\le\frac{p(t+y)+p(t-y)-2p(t)}y .
+\]
+The right side tends to zero for $y\downarrow0$, because $p$ is differentiable at $t$.
+
+(2) Take $b_i=\sqrt{n_i}\,g_i$ in (1). By Theorem~\ref{thm:sg:feconc-general} the fluctuations satisfy $\mathbb E|\varphi_{i,x}-\mathbb E\varphi_{i,x}|\le((\kappa+x^2)n_i)^{1/2}=o(n_i)$.
+
+(3) By Theorem~\ref{thm:sg:covariance-path}(1) the averages depend only on the covariance, so the field may be taken as $X_i+t\sqrt{n_i}\,g_i$ with independent fields of the covariances $D_i$ and $C_i$. By Theorem~\ref{thm:sg:gg-defect}(1) with $s=\sqrt{n_i}$ and $x=t$, the absolute value of the left side is at most
+$\mathbb E\langle|g_i-\mathbb E\langle g_i\rangle|\rangle/(t\sqrt{n_i})$. Use (2).
+\end{proof}
+
+\begin{lemma}[Convergence of overlap arrays from moments]\label{lem:sg:gg-moment-convergence}
+  \lean{ProbabilityTheory.IsGhirlandaGuerraOverlapLaw.eq_of_integral_pow_eq,
+        ProbabilityTheory.exists_tendsto_isGhirlandaGuerraOverlapLaw}
+  \leanok
+  \uses{lem:sg:gg-moment-criterion, thm:sg:gg-uniqueness, lem:sg:gg-weak-limit, thm:sg:asymptotic-overlap}
+\pansource{proofs of Corollaries~3.1 and~3.3}
+Let $T\subseteq\{0,1,2,\dots\}$ be such that the span of the functions $x^p$, $p\in T$, is dense in $C([-1,1])$.
+\begin{enumerate}
+\item If two laws in $\mathcal G_1$ give the same value to $\mathbb ER_{1,2}^p$ for all $p\in T$, $p\ne0$, then they are equal.
+\item Let $\Lambda_i$ be laws of exchangeable positive semidefinite arrays with the diagonal $1$. For every $p\in T$, $p\ne0$, let $\mathbb E_{\Lambda_i}R_{1,2}^p$ converge to a number $M_p$, and let the difference of the two sides of the identity ($*$) of Lemma~\ref{lem:sg:gg-moment-criterion} under $\Lambda_i$ tend to zero for all $n$, $j$ and monomials $f$. Then $\Lambda_i$
+converges weakly to a law $\Gamma\in\mathcal G_1$, and $\mathbb E_\Gamma R_{1,2}^p=M_p$ for $p\in T$, $p\ne0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The moments determine the law of $R_{1,2}$ on $[-1,1]$, because the span is dense. This law determines the law of the array (Theorem~\ref{thm:sg:gg-uniqueness} in the form of Lemma~\ref{lem:sg:gg-weak-limit}(2)). (2) The laws $\Lambda_i$ are in a compact set. Every limit point is in $\mathcal G_1$ by Lemma~\ref{lem:sg:gg-moment-criterion} and has the moments $M_p$. By (1) there is only one limit point.
+\end{proof}
+
+\subsection{Convergence of the overlap array}
+
+\begin{theorem}[Moments of the overlap and identities, for one exponent]\label{thm:sg:overlap-moments}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto,
+        SpinGlasses.tendsto_integral_overlap_pow_and_defect}
+  \leanok
+  \uses{thm:sg:parisi-formula, thm:sg:parisi-differentiable, thm:sg:covariance-derivative-limit, thm:sg:concentration-differentiability, thm:sg:free-energy-covariance}
+\pansource{Corollaries~3.1 and~3.2, (3.89), (3.101), and the proof of Lemma~3.6}
+Let $c_p\ge0$, $c_0=0$ and $\sum_ppc_p<\infty$. For every $N$ let $c^{(N)}_p\ge0$ be summable in $p$, with $\sum_p|c^{(N)}_p-c_p|\to0$. Let $H_N$ be centered Gaussian fields on $\{-1,1\}^N$ with the covariances $N\sum_pc^{(N)}_pR^p$.
+\begin{enumerate}
+\item $\displaystyle\lim_{N\to\infty}\frac1N\,\mathbb E\log\sum_\sigma e^{H_N(\sigma)}=\mathscr P^*[c]$.
+\item Let $p\ge1$ with $c_p>0$, and let $P(t)=\mathscr P^*[c^{p\to t^2}]$. Then
+\[
+ \lim_{N\to\infty}\mathbb E\langle R_{1,2}^p\rangle=1-\frac{P'(\sqrt{c_p})}{\sqrt{c_p}} .
+\]
+\item For the same $p$, all functions $\Phi_N$ of $n$ replicas with $|\Phi_N|\le1$, and all $j\le n$
+\[
+ \mathbb E\Big\langle\Phi_N\Big(\sum_{l\le n,\,l\ne j}R_{j,l}^p-n\,R_{j,n+1}^p\Big)\Big\rangle+\mathbb E\langle\Phi_N\rangle\,\mathbb E\langle R_{1,2}^p\rangle\to0 .
+\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The covariances of $H_N$ and of the model with the coefficients $c$ differ by at most $N\sum_p|c^{(N)}_p-c_p|$. By Theorem~\ref{thm:sg:free-energy-covariance}(3) the normalized free energies differ by at most $\sum_p|c_p^{(N)}-c_p|\to0$. Use the Parisi formula.
+
+(2), (3) Write the covariance of $H_N$ as $D_N+t^2n_NC_N$ with $t=\sqrt{c_p}$, $n_N=Nc_p^{(N)}/c_p$, $C_N=R^p$, and $D_N$ the sum of the terms of the other orders. For $x\in\mathbb R$ the covariance $D_N+x^2n_NC_N$ belongs to the coefficients $c^{(N)}$ with $c^{(N)}_p$ replaced by $x^2c^{(N)}_p/c_p\to x^2$. Since $n_N/N\to1$, (1) gives
+\[
+ \frac1{n_N}\,\mathbb E\log\sum_\sigma\exp\big(\text{energy with the covariance }D_N+x^2n_NC_N\big)\to\mathscr P^*[c^{p\to x^2}]=P(x).
+\]
+The function $P$ is differentiable (Theorem~\ref{thm:sg:parisi-differentiable}(1)). Theorem~\ref{thm:sg:covariance-derivative-limit} gives $\sqrt{c_p}\,(1-\mathbb E\langle R_{1,2}^p\rangle)\to P'(\sqrt{c_p})$, which is (2), and Theorem~\ref{thm:sg:concentration-differentiability}(3) gives (3).
+\end{proof}
+
+\begin{theorem}[Convergence of the overlap array of a generic model]\label{thm:sg:generic-overlap}
+  \lean{SpinGlasses.exists_tendsto_overlap_array,
+        SpinGlasses.dense_span_monomials_of_forall_ne_zero}
+  \leanok
+  \uses{thm:sg:overlap-moments, lem:sg:gg-moment-convergence, thm:sg:annealed-gram}
+\pansource{Corollaries~3.1 and~3.3, and Lemma~3.6; properties (i) and (ii)}
+In the situation of Theorem~\ref{thm:sg:overlap-moments} assume
+\begin{enumerate}
+\item[(G)] the span of the constants and of the functions $x^p$ with $c_p>0$ is dense in $C([-1,1])$.
+\end{enumerate}
+Let $\Lambda_N$ be the law of the overlap array of a sample from the Gibbs measure of $H_N$. Then $\Lambda_N$ converges weakly to a law $\Gamma\in\mathcal G_1$, and for all $p$ with $c_p>0$
+\[
+ \mathbb E_\Gamma R_{1,2}^p=1-\frac{P'(\sqrt{c_p})}{\sqrt{c_p}},\qquad P(t)=\mathscr P^*[c^{p\to t^2}].
+\]
+Condition (G) holds if $c_p>0$ for all $p\ge1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The laws $\Lambda_N$ are laws of exchangeable positive semidefinite arrays with the diagonal $1$ (Theorem~\ref{thm:sg:annealed-gram}). Theorem~\ref{thm:sg:overlap-moments} gives the hypotheses of Lemma~\ref{lem:sg:gg-moment-convergence}(2) for $T=\{0\}\cup\{p:c_p>0\}$. In part (3) of that theorem $\Phi_N$ is a monomial in the overlaps. The last statement is the theorem of Weierstrass.
+\end{proof}
+
+\begin{theorem}[The Parisi formula at the limit law]\label{thm:sg:generic-parisi}
+  \lean{SpinGlasses.apply_eq_parisiInfimum_of_tendsto_overlap_array,
+        SpinGlasses.exists_overlap_law_tendsto_and_apply_eq_parisiInfimum}
+  \leanok
+  \uses{thm:sg:generic-overlap, thm:sg:parisi-extension, thm:sg:parisi-law-functional, thm:sg:ass-mixed, thm:sg:parisi-formula, lem:sg:power-series-covariances, lem:sg:gg-moment-convergence}
+\pansource{Corollary~3.4, Lemma~3.6, (3.109)--(3.114); property (iii)}
+Let $c_p\ge0$, $c_0=0$, $\sum_ppc_p<\infty$, let $\xi(x)=\sum_pc_px^p$, and let $\mathscr P(\mu)$ be the continuous extension of the Parisi functional of Theorem~\ref{thm:sg:parisi-extension} for $\xi'$ and $\theta$.
+\begin{enumerate}
+\item Let $\Lambda_N'$ be the law of the overlap array for the Gaussian field $H_N'$ with the covariance $(N+1)\xi(NR/(N+1))$. If $\Lambda_N'$ converges weakly to a law $\Gamma\in\mathcal G_1$, and $\mu$ is the law of $R_{1,2}$ under $\Gamma$, then $\mathscr P(\mu)=\mathscr P^*[c]$.
+\item Assume (G). There are a law $\zeta^*$ on $[0,1]$ and $\Gamma\in\mathcal G_1$, under which $R_{1,2}$ has the law $\zeta^*$, such that
+\[
+ \mathscr P^*[c]=\mathscr P(\zeta^*),
+\]
+and the laws of the overlap arrays of all models as in Theorem~\ref{thm:sg:overlap-moments} converge to $\Gamma$. In particular this holds for $H_N$ with the covariance $N\xi(R)$ and for $H_N'$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Let $\Phi$ be the function of Theorem~\ref{thm:sg:parisi-law-functional} for $\xi'$ and $\theta$. Theorem~\ref{thm:sg:ass-mixed} with $s_N=0$ and the continuity of $\Phi$ give
+\[
+ \mathbb E\log Z_{N+1}-\mathbb E\log Z_N=\Phi(\Lambda_N')+o(1)\to\Phi(\Gamma).
+\]
+By Cesaro's theorem $N^{-1}\mathbb E\log Z_N\to\Phi(\Gamma)$. This limit is $\mathscr P^*[c]$ by the Parisi formula, and $\Phi(\Gamma)=\mathscr P(\mu)$ by Theorem~\ref{thm:sg:parisi-extension}.
+
+(2) By Lemma~\ref{lem:sg:power-series-covariances}(2) the field $H_N'$ has coefficients $c_p^{(N)}=c_p(N/(N+1))^{p-1}$ with $\sum_p|c_p^{(N)}-c_p|\to0$. Let $\Gamma$ be the limit for $H_N'$ from Theorem~\ref{thm:sg:generic-overlap}, and $\zeta^*$ the law of $R_{1,2}$ under $\Gamma$. The limit for any other model of this kind has the same moments, because the formula for them contains only $c$. So it is $\Gamma$ by
+Lemma~\ref{lem:sg:gg-moment-convergence}(1). Now apply (1).
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~3.7]\label{rem:sg:generic-models-comparison}
+\pansource{Theorems~3.7 and~3.8, Corollaries~3.1--3.4, Lemmas~3.5 and~3.6}
+\emph{What is more general.} Theorem~3.7 is proved for every direction $b$ with nonnegative coefficients, and not only for one parameter $\beta_p$. Theorem~3.8 and Corollary~3.2 are statements about any finite systems for which the limit of the free energy is differentiable at the parameter; no spins and no Parisi formula occur. In (3.101) the functions $\Phi_N$ may
+depend on $N$ and on the configurations themselves.
+
+\emph{How the proof differs: Lemma 3.5.} The book bounds $|\partial^2\mathscr P(\zeta)/\partial\beta_p^2|$ by $d_p+c_p\beta_p^2$. Only the upper bound for the second derivative is needed. Here it is stated as concavity after the subtraction of a multiple of $t^2$, so no second derivative is computed. It follows from the Lipschitz dependence of
+Gibbs averages on the covariance. This property passes to the infimum, so the near-minimizers $\zeta^n$ of the book (lines 3647--3665) are not needed.
+
+\emph{How the proof differs: Theorem 3.8.} The book estimates $\mathbb E\langle|H_{N,p}-\langle H_{N,p}\rangle|\rangle$ and $\mathbb E|\langle H_{N,p}\rangle-\mathbb E\langle H_{N,p}\rangle|$ separately, by (3.102) and (3.105). Theorem~\ref{thm:sg:observable-concentration}(1) bounds both at the same time.
+
+\emph{How the proof differs: Lemma 3.6.} For $H_N'$ the book says that the proofs for $H_N$ can be repeated. Here the coefficients may depend on $N$ in all statements, so $H_N$ and $H_N'$ are two cases of one theorem.
+
+\emph{The parameter zero.} Theorem~3.7 includes $\beta_p=0$, where both sides of (3.89) vanish. The moment of order $p$ is determined only if $\beta_p\ne0$.
+\end{remark}
+
+\section{Universality in the disorder (Panchenko Section~3.8)}\label{sec:sg:disorder-universality}
+
+This section proves that the limit of the free energy does not change if the Gaussian disorder is replaced by independent variables with mean zero, variance one and bounded third moments. Formalized in \texttt{ForMathlib/Probability/Moments/} (files \texttt{LindebergReplacement}, \texttt{FluctuationDissipation},
+\texttt{LogPartitionUniversality}) and \texttt{SpinGlasses/Panchenko/ParisiFormula/DisorderUniversality.lean}.
+
+\begin{lemma}[Lemma 3.7: approximate integration by parts]\label{lem:sg:approximate-ibp}
+  \lean{ProbabilityTheory.norm_integral_smul_sub_integral_sq_smul_integral_deriv_le}
+  \leanok
+  \uses{lem:sg:taylor-lipschitz}
+\pansource{Lemma~3.7, (3.122)}
+Let $x$ be a random variable with $\mathbb Ex=0$ and $\mathbb E|x|^3<\infty$. Let $F$ be a differentiable function from $\mathbb R$ to a normed space with $\|F'(t)-F'(0)\|\le L|t|$ for all $t$. Then
+\[
+ \big\|\mathbb E\,xF(x)-\mathbb Ex^2\;\mathbb EF'(x)\big\|\le\frac32\,L\,\mathbb E|x|^3 .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Since $\mathbb Ex=0$,
+\[
+ \mathbb E\,xF(x)-\mathbb Ex^2\,\mathbb EF'(x)=\mathbb E\,x\big(F(x)-F(0)-xF'(0)\big)-\mathbb Ex^2\,\mathbb E\big(F'(x)-F'(0)\big).
+\]
+By Taylor's formula $\|F(x)-F(0)-xF'(0)\|\le\frac12Lx^2$. So the norm is at most $\frac12L\,\mathbb E|x|^3+L\,\mathbb Ex^2\,\mathbb E|x|$, and $\mathbb Ex^2\,\mathbb E|x|\le\mathbb E|x|^3$ by H\"older's inequality.
+\end{proof}
+
+\begin{theorem}[Lindeberg's replacement method]\label{thm:sg:lindeberg}
+  \lean{ProbabilityTheory.norm_integral_sub_integral_le_of_norm_sub_quadratic_le,
+        ProbabilityTheory.integral_clm_eq_and_integral_clm_apply_self_eq,
+        ProbabilityTheory.norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le,
+        ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le,
+        ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt}
+  \leanok
+  \uses{lem:sg:taylor-lipschitz}
+\pansource{replaces the interpolation (3.119)--(3.120)}
+Let $F_1,\dots,F_m$ be normed spaces, and let $(x_k)_{k\le m}$ and $(y_k)_{k\le m}$ be two families of independent random vectors, $x_k,y_k\in F_k$, with finite third moments. For every $k$ let $x_k$ and $y_k$ give the same mean to every continuous linear and every continuous quadratic function on $F_k$. For $F_k=\mathbb R$ this means $\mathbb Ex_k=\mathbb Ey_k$ and $\mathbb Ex_k^2=\mathbb Ey_k^2$. Let $f$ be a
+function on $\prod_kF_k$ with values in a normed space, such that $f$ is integrable if each block has the law of $x_k$ or of $y_k$.
+\begin{enumerate}
+\item If for every $k$, and for all values of the other blocks, $f$ is a quadratic polynomial in the block $u\in F_k$ up to the error $C_k\|u\|^3$, then
+\[
+ \|\mathbb Ef(x)-\mathbb Ef(y)\|\le\sum_{k\le m}C_k\big(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3\big).
+\]
+\item This holds with $C_k=L_k/6$ if $f$ is twice differentiable in every block, and its second derivative $f''_k$ in the block $k$ satisfies $\|f''_k(u)-f''_k(0)\|\le L_k\|u\|$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Replace the blocks one after the other. In one step the other blocks are fixed, and $f=q+\rho$ with a quadratic polynomial $q$ in the block $k$ and $\|\rho(u)\|\le C_k\|u\|^3$. The means of $q(x_k)$ and $q(y_k)$ are equal, so the step changes the mean of $f$ by at most $C_k(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3)$. (2) is Taylor's formula of order two.
+\end{proof}
+
+\begin{theorem}[Universality of a log-partition function]\label{thm:sg:log-partition-universality}
+  \lean{ProbabilityTheory.ae_abs_sum_inner_le,
+        ProbabilityTheory.integrable_exp_sum_inner_of_ae_norm_le,
+        ProbabilityTheory.abs_log_integral_exp_sum_inner_sub_le,
+        ProbabilityTheory.continuous_log_integral_exp_sum_inner,
+        ProbabilityTheory.integrable_log_integral_exp_sum_inner,
+        ProbabilityTheory.exists_abs_log_integral_exp_sum_inner_update_sub_le,
+        ProbabilityTheory.abs_integral_log_integral_exp_sum_inner_sub_le_of_moments_eq,
+        ProbabilityTheory.integral_log_integral_exp_sum_inner_eq_integral_pi,
+        ProbabilityTheory.abs_integral_log_integral_exp_sum_inner_sub_le_of_iIndepFun,
+        ProbabilityTheory.one_le_integral_abs_pow_three,
+        ProbabilityTheory.abs_integral_log_integral_exp_sum_mul_sub_gaussian_le}
+  \leanok
+  \uses{thm:sg:lindeberg, lem:sg:cgf-expansion}
+\pansource{proof of Theorem~3.9}
+Let $\eta$ be a finite nonzero measure on a measurable space $S$.
+\begin{enumerate}
+\item Let $F_1,\dots,F_m$ be Hilbert spaces, $a_k:S\to F_k$ measurable with $\|a_k\|\le A_k$ almost everywhere, and $(x_k)$, $(y_k)$ as in Theorem~\ref{thm:sg:lindeberg}. Then
+\[
+ \Big|\mathbb E\log\int e^{\sum_k\langle x_k,a_k(\sigma)\rangle}d\eta(\sigma)-\mathbb E\log\int e^{\sum_k\langle y_k,a_k(\sigma)\rangle}d\eta(\sigma)\Big|\le\sum_{k\le m}\frac{A_k^3}3\big(\mathbb E\|x_k\|^3+\mathbb E\|y_k\|^3\big).
+\]
+\item Let $F_k=\mathbb R$, $\mathbb Ex_k=0$, $\mathbb Ex_k^2=1$, and let $y_k$ be standard Gaussian. Then the right side can be replaced by $\sum_kA_k^3\,\mathbb E|x_k|^3$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Fix all blocks except $u\in F_k$, and let $\nu$ be the Gibbs measure on $S$ for $u=0$. As a function of $u$ the log-partition function is a constant plus the logarithm of $\int e^{\langle u,a_k\rangle}d\nu$. Apply Lemma~\ref{lem:sg:cgf-expansion} to $Y=\langle u/\|u\|,a_k\rangle$, $|Y|\le A_k$, and the parameter $\|u\|$:
+\[
+ \Big|\log\int e^{\langle u,a_k\rangle}d\nu-\int\langle u,a_k\rangle\,d\nu-\frac12\mathrm{Var}_\nu\langle u,a_k\rangle\Big|\le\frac{A_k^3}3\|u\|^3 .
+\]
+The second and third terms are a linear and a quadratic function of $u$. So Theorem~\ref{thm:sg:lindeberg}(1) applies with $C_k=A_k^3/3$. The log-partition function is Lipschitz in the $x_k$, hence integrable.
+
+(2) For a standard Gaussian variable $\mathbb E|y_k|^3=2\sqrt{2/\pi}\le2$, and $\mathbb E|x_k|^3\ge(\mathbb Ex_k^2)^{3/2}=1$. So $\frac13(\mathbb E|x_k|^3+\mathbb E|y_k|^3)\le\mathbb E|x_k|^3$.
+\end{proof}
+
+\begin{theorem}[Theorem 3.9: universality of the free energy]\label{thm:sg:disorder-universality}
+  \lean{SpinGlasses.abs_inv_mul_integral_log_sum_exp_sub_gaussian_le,
+        SpinGlasses.mixedPSpin_abs_free_energy_sub_gaussian_le,
+        SpinGlasses.sk_abs_free_energy_sub_gaussian_le}
+  \leanok
+  \uses{thm:sg:log-partition-universality}
+\pansource{Theorem~3.9, (3.121)}
+Let the disorder variables be independent, with mean zero, variance one and third absolute moments at most $M$. They need not have the same law.
+\begin{enumerate}
+\item Let $H(\sigma)=\sum_kX_ka_k(\sigma)$ be a finite sum on a finite set $S$, with disorder variables $X_k$ and $|a_k|\le A_k$, and let $c\ge0$. If the $X_k$ are replaced by independent standard Gaussian variables, then $c\,\mathbb E\log\sum_\sigma e^{H(\sigma)}$ changes by at most $Mc\sum_kA_k^3$.
+\item For $\beta\in\mathbb R$, $N\ge1$ and the Hamiltonian $H_N(\sigma)=N^{-1/2}\sum_{i,j\le N}x_{ij}\sigma_i\sigma_j$ let $F_N$ and $F_N^g$ be the free energies $N^{-1}\mathbb E\log\sum_\sigma e^{\beta H_N(\sigma)}$ for the disorder $x_{ij}$ and for Gaussian disorder. Then
+\[
+ |F_N-F_N^g|\le\frac{|\beta|^3M}{\sqrt N}.
+\]
+\item For a finite set $J\subseteq\{1,2,\dots\}$ and the Hamiltonian
+\[
+ H_N(\sigma)=\sum_{p\in J}\frac{\beta_p}{N^{(p-1)/2}}\sum_{i_1,\dots,i_p\le N}x_{i_1\dots i_p}\sigma_{i_1}\cdots\sigma_{i_p}
+\]
+the free energy changes by at most $M\sum_{p\in J}|\beta_p|^3N^{-(p-1)/2}$ if the disorder is replaced by Gaussian disorder.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) is Theorem~\ref{thm:sg:log-partition-universality}(2) for the counting measure on $S$. (2) There are $N^2$ variables, and $A_{ij}=|\beta|N^{-1/2}$. With $c=N^{-1}$,
+\[
+ \frac MN\cdot N^2\cdot\frac{|\beta|^3}{N^{3/2}}=\frac{|\beta|^3M}{\sqrt N}.
+\]
+(3) The order $p$ has $N^p$ variables with $A=|\beta_p|N^{-(p-1)/2}$, and $N^{-1}N^pN^{-3(p-1)/2}=N^{-(p-1)/2}$.
+\end{proof}
+
+\begin{theorem}[The Parisi formula for a general disorder]\label{thm:sg:parisi-universality}
+  \lean{SpinGlasses.tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_iIndepFun,
+        SpinGlasses.mixedPSpin_tendsto_parisiInfimum_of_iIndepFun,
+        SpinGlasses.sk_tendsto_parisiInfimum_of_iIndepFun,
+        SpinGlasses.sk_tendsto_parisiInfimum_of_random_signs}
+  \leanok
+  \uses{thm:sg:disorder-universality, thm:sg:parisi-formula}
+\pansource{end of Section~3.8}
+Let the disorder variables be as in Theorem~\ref{thm:sg:disorder-universality}, with one bound $M$ for all $N$.
+\begin{enumerate}
+\item Let $H_N(\sigma)=\sum_{k\in K_N}X_{N,k}\,a_{N,k}(\sigma)$ on $\{-1,1\}^N$ with finite sets $K_N$, $|a_{N,k}|\le A_{N,k}$ and
+\[
+ \sum_{k\in K_N}a_{N,k}(\sigma)a_{N,k}(\tau)=N\xi\big(R(\sigma,\tau)\big),\qquad\frac1N\sum_{k\in K_N}A_{N,k}^3\to0,
+\]
+where $\xi(x)=\sum_{p\ge1}c_px^p$, $c_p\ge0$, $\sum_ppc_p<\infty$. Then $N^{-1}\mathbb E\log\sum_\sigma e^{H_N(\sigma)}\to\mathscr P^*[c]$.
+\item In particular this holds for the mixed models of Theorem~\ref{thm:sg:disorder-universality}(3) if $p\ge2$ for all $p\in J$, with $c_p=\beta_p^2$, and for the SK model $\beta H_N$ of Theorem~\ref{thm:sg:disorder-universality}(2), with $\xi(x)=\beta^2x^2$. The disorder can consist of random signs $\pm1$ with probability one half each.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) With Gaussian disorder the Hamiltonian is a centered Gaussian field with the covariance $N\xi(R)$, and Theorem~\ref{thm:sg:parisi-formula}(1) applies. The difference is at most $MN^{-1}\sum_kA_{N,k}^3\to0$ by Theorem~\ref{thm:sg:disorder-universality}(1). (2) The bounds in Theorem~\ref{thm:sg:disorder-universality} tend to zero. For random signs $\mathbb E|x|^3=1$.
+\end{proof}
+
+\begin{remark}[Comparison with the book, Section~3.8]\label{rem:sg:disorder-universality-comparison}
+\pansource{Theorem~3.9, Lemma~3.7}
+\emph{What the book states.} For i.i.d.\ $x_{ij}$ with mean zero, variance one and a finite third moment, $|F_N(1)-F_N(0)|\le3\beta^3\,\mathbb E|x_{11}|^3/\sqrt N$. The mixed models are mentioned without a statement.
+
+\emph{What Lean proves.} The constant is $1$ instead of $3$. The variables need not have the same law. The result is also proved for all finite mixtures of $p$-spin interactions, and for Hamiltonians on any finite set that are linear in the disorder.
+
+\emph{Sign of $\beta$ (line 3927).} The right side of (3.121) is negative for $\beta<0$. It must contain $|\beta|^3$, or $\beta\ge0$ must be assumed.
+
+\emph{How the proof differs.} The book interpolates between the two disorders and uses Lemma~3.7 for the derivative. Lean replaces the variables one after the other (Theorem~\ref{thm:sg:lindeberg}). This needs only the expansion of the log-partition function up to the third order, and it gives the better constant. Lemma~3.7 is formalized, for functions with
+values in a normed space, but it is not used.
+
+\emph{The case $p=1$.} For a random external field, $p=1$, the bound does not tend to zero. The free energy of $\sum_ix_i\sigma_i$ is $\mathbb E\log2\cosh x_1$ for i.i.d.\ $x_i$, which depends on the law of $x_1$. So the statement for mixed models needs $p\ge2$.
+
+\emph{Not formalized.} Infinite mixtures with a disorder that is not Gaussian.
+\end{remark}
+
+\section{Supporting lemmas for Chapter~3}\label{sec:sg:chapter-3-support}
+
+\begin{lemma}[Power series on the interval from $-1$ to $1$]\label{lem:sg:power-series}
+  \lean{hasDerivWithinAt_tsum_of_norm_sub_le,
+        summable_of_summable_natCast_mul_abs,
+        summable_of_summable_natCast_mul,
+        summable_mul_pow_of_mem_Icc,
+        tsum_update_mul_pow,
+        hasDerivWithinAt_tsum_mul_pow,
+        continuousOn_tsum_mul_pow,
+        abs_tsum_mul_pow_sub_tsum_mul_pow_le,
+        abs_tsum_mul_pow_le,
+        pow_add_mul_pow_mul_sub_le,
+        tsum_mul_pow_add_mul_sub_le,
+        tsum_mul_le_tsum_mul_pow}
+  \leanok
+\pansource{(3.4), (3.5)}
+Let $\sum_pp|a_p|<\infty$ and $\xi(x)=\sum_{p\ge0}a_px^p$ for $x\in[-1,1]$.
+\begin{enumerate}
+\item The series converges absolutely, and $\xi$ is differentiable on $[-1,1]$ with the continuous derivative $\xi'(x)=\sum_ppa_px^{p-1}$. At the end points the derivative is one-sided. Moreover
+\[
+ |\xi(x)|\le\sum_p|a_p|,\qquad|\xi(x)-\xi(y)|\le|x-y|\sum_pp|a_p| .
+\]
+\item If $a_p\ge0$ for all $p$, then $\xi(b)+\xi'(b)(a-b)\le\xi(a)$ for $a,b\in[0,1]$. If also $a_0=0$, then $\xi(x)\ge-|x|\sum_pa_p$ for $x\in[-1,0]$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) For $x,y\in[-1,1]$ one has $|x^p-y^p|\le p|x-y|$. So the difference quotients of the terms are dominated by $p|a_p|$, and the series can be differentiated term by term. The other bounds follow from the same estimate. (2) The function $x^p$ is convex on $[0,\infty)$. Multiply the inequality $b^p+pb^{p-1}(a-b)\le a^p$ by $a_p$ and sum. For $x\in[-1,0]$ and $p\ge1$ use $x^p\ge-|x|$.
+\end{proof}
+
+\begin{lemma}[Taylor bounds with a Lipschitz condition at one point]\label{lem:sg:taylor-lipschitz}
+  \lean{norm_sub_le_of_norm_deriv_le_mul_abs_pow,
+        norm_sub_sub_smul_le_of_norm_deriv_sub_le_mul_abs,
+        norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs,
+        norm_sub_sub_apply_sub_apply_apply_le}
+  \leanok
+\pansource{used for Lemma~3.7 and Theorem~3.9}
+Let $E$ be a normed space, $f:\mathbb R\to E$ differentiable, and $x_0,x\in\mathbb R$.
+\begin{enumerate}
+\item If $\|f'(t)\|\le C|t-x_0|^n$ for all $t$, then $\|f(x)-f(x_0)\|\le\frac C{n+1}|x-x_0|^{n+1}$.
+\item If $\|f'(t)-f'(x_0)\|\le L|t-x_0|$ for all $t$, then
+\[
+ \|f(x)-f(x_0)-(x-x_0)f'(x_0)\|\le\frac L2|x-x_0|^2 .
+\]
+\item If $f$ is twice differentiable and $\|f''(t)-f''(x_0)\|\le L|t-x_0|$ for all $t$, then
+\[
+ \Big\|f(x)-f(x_0)-(x-x_0)f'(x_0)-\frac{(x-x_0)^2}2f''(x_0)\Big\|\le\frac L6|x-x_0|^3 .
+\]
+The same holds for functions on a normed space, with the second derivative as a bilinear map.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Compare $\|f(x)-f(x_0)\|$ with the function $\frac C{n+1}|x-x_0|^{n+1}$, whose derivative bounds $\|f'\|$. (2) is (1) with $n=1$ for $f(t)-(t-x_0)f'(x_0)$. (3) By (2) for $f'$ the derivative of the left side is at most $\frac L2|t-x_0|^2$, so (1) with $n=2$ applies. On a normed space use the function $t\mapsto f(x_0+t(x-x_0))$.
+\end{proof}
+
+\begin{lemma}[Derivatives in an exponential family]\label{lem:sg:cgf-expansion}
+  \lean{ProbabilityTheory.hasDerivAt_integral_pow_tilted_mul,
+        ProbabilityTheory.hasDerivAt_integral_tilted_mul_self,
+        ProbabilityTheory.hasDerivAt_variance_tilted_mul,
+        ProbabilityTheory.intervalIntegral_variance_tilted_mul_eq_sub,
+        ProbabilityTheory.abs_integral_sub_integral_pow_three_le_of_ae_abs_le,
+        ProbabilityTheory.abs_variance_tilted_mul_sub_le,
+        ProbabilityTheory.abs_cgf_sub_le}
+  \leanok
+  \uses{lem:sg:taylor-lipschitz}
+\pansource{used for Theorem~3.9}
+Let $\mu$ be a measure and $X$ a random variable. For $t$ in the interior of the set where $\int e^{tX}d\mu<\infty$ let $\langle\cdot\rangle_t$ be the average for the probability measure proportional to $e^{tX}d\mu$, and let $\mathrm{Var}_t$ be its variance.
+\begin{enumerate}
+\item For $n\ge0$
+\[
+ \frac d{dt}\langle X^n\rangle_t=\langle X^{n+1}\rangle_t-\langle X^n\rangle_t\langle X\rangle_t,\qquad\frac d{dt}\langle X\rangle_t=\mathrm{Var}_t(X),\qquad\frac d{dt}\mathrm{Var}_t(X)=\big\langle(X-\langle X\rangle_t)^3\big\rangle_t .
+\]
+\item Let $\mu$ be finite and nonzero and $|X|\le B$ almost everywhere. Then $\int_a^b\mathrm{Var}_t(X)\,dt=\langle X\rangle_b-\langle X\rangle_a$, and $|\mathrm{Var}_s(X)-\mathrm{Var}_t(X)|\le2B^3|s-t|$.
+\item If moreover $\mu$ is a probability measure, then for all $t\in\mathbb R$
+\[
+ \Big|\log\int e^{tX}d\mu-t\,\langle X\rangle_0-\frac{t^2}2\mathrm{Var}_0(X)\Big|\le\frac{B^3|t|^3}3 .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Differentiate the quotient $\int X^ne^{tX}d\mu/\int e^{tX}d\mu$ under the integral. (2) The first formula is the integral of the second identity in (1). For $m=\langle X\rangle_t$ one has $|X-m|\le2B$ and $\mathrm{Var}_t(X)\le B^2$, so $|\langle(X-m)^3\rangle_t|\le2B\cdot B^2$. (3) The function $\Lambda(t)=\log\int e^{tX}d\mu$ has the derivatives $\Lambda'(t)=\langle X\rangle_t$ and $\Lambda''(t)=\mathrm{Var}_t(X)$, and $\Lambda''$ is Lipschitz with
+the constant $2B^3$. Taylor's formula gives the remainder $\frac{2B^3}6|t|^3$.
+\end{proof}
+
+\section{Errata and differences from the book: Chapters 1 to 3}\label{sec:sg:errata}
 % This section lists, in the order of the book, every misprint, skipped step, missing or wrong
-% hypothesis, counterexample, and difference in a constant found while formalizing Chapters 1 and 2.
+% hypothesis, counterexample, and difference in a constant found while formalizing Chapters 1 to 3.
 % Each item points to the labelled remark that gives the full explanation. New findings: add an item
 % here and a labelled remark next to the affected node. Keep this section last in the file.
 Each item gives the place in the book (line numbers refer to
@@ -9572,4 +11300,20 @@ of one overlap. See Theorem~\ref{thm:sg:gg-existence}.
 $\sigma^2=\sigma^3$ for $c=q^*$. The proof in Lean does not need it. See Remark~\ref{rem:sg:gg-section-25}.
 \item \emph{Theorem~2.20 (unnecessary hypothesis).} The condition $a_n^*+\varepsilon<q^*$ can be omitted, and the proof does
 not use the support of the measure. See Remark~\ref{rem:sg:gg-section-25}.
+\end{enumerate}
+
+\subsection{Chapter 3}\label{sec:sg:errata-chapter-3}
+
+\begin{enumerate}
+\item \emph{Theorem~3.1 (lines 2719--2769; sharper in Lean).} The coefficients $\beta_p$ have to decrease ``fast enough''. The conditions $\sum_p|\beta_p|<\infty$ and $\sum_pp\beta_p^2<\infty$ are sufficient. See Remark~\ref{rem:sg:parisi-formula-comparison}.
+\item \emph{Convention $\zeta_0=0$, $\zeta_{r-1}=1$ after Theorem~3.1 (restriction in the formalization).} The relaxed parameters are not included. The infimum is over the strict inequalities, as in (3.6). See Remark~\ref{rem:sg:parisi-functional-comparison}.
+\item \emph{Lemma~3.1 (line 2791; skipped step).} Theorem~2.9 needs an exponential moment of $X_r$. It exists, because $X_r$ is a Lipschitz function of Gaussian variables. See Remark~\ref{rem:sg:parisi-functional-comparison}.
+\item \emph{Theorem~3.3 (line 2951; different constant).} The bound $2+48\sqrt v$ under the condition $s^{-2}v\le4^{-p}$ is replaced by $15(1+\sqrt v)$ under the condition $1+\sqrt v\le s2^{-p}$. See Remark~\ref{rem:sg:gg-perturbation-comparison}.
+\item \emph{Theorem~3.4 (line 3043; sharper in Lean).} The bound is uniform in the size of the system and holds for every large $s$. See Remark~\ref{rem:sg:positivity-principle-comparison}.
+\item \emph{Proof of Theorem~3.5, formula for $C(a,b)$ after (3.48) (line 3159; misprint).} The last term must be $\xi'(b)(a-b)$ and not $\xi'(a)(a-b)$. See Remark~\ref{rem:sg:guerra-rsb-comparison}.
+\item \emph{Theorem~3.5 (line 3121; sharper in Lean).} The bound holds for every finite system with explicit error terms, for every $\xi$ that is convex on $[0,1]$, and for values $q_p$ that may coincide. See Remark~\ref{rem:sg:guerra-rsb-comparison}.
+\item \emph{Proof of Theorem~3.6, line after (3.69) (line 3351; misprint).} The error term in the expansion of $(N/(N+1))^{p-1}$ must be $O(N^{-2})$ and not $O(N^{-1})$. See Remark~\ref{rem:sg:ass-mixed-comparison}.
+\item \emph{Proof of Lemma~3.3 (line 3445; misprint).} The bound $|A_N(x)|\le c$ needs $c=\log2+\xi'(1)+\theta(1)$, because $A_N$ contains $\log\langle2\cosh z_N\rangle$ and not $\log\langle\cosh z_N\rangle$. See Remark~\ref{rem:sg:gg-perturbation-comparison}.
+\item \emph{Lemma~3.5 and Theorem~3.7 (lines 3579--3600; different argument).} The bound for the second derivative is replaced by semiconcavity, which passes to the infimum. See Remark~\ref{rem:sg:generic-models-comparison}.
+\item \emph{Theorem~3.9, (3.121) (line 3927; misprint, and sharper in Lean).} The right side must contain $|\beta|^3$. The constant $3$ can be replaced by $1$, and the disorder variables need not have the same law. See Remark~\ref{rem:sg:disorder-universality-comparison}.
 \end{enumerate}
