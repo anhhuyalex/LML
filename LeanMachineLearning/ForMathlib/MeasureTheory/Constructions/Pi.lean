@@ -19,6 +19,8 @@ public import Mathlib.Probability.Independence.InfinitePi
   product of probability measures along an injection of the index sets.
 * `measurePreserving_pi_comp_prod_compl`: the coordinates along an injection and the remaining
   coordinates are independent, with the product laws.
+* `integral_pi_comp_prod_compl_le`: a bound for the integral, from a bound for the integral over
+  some of the coordinates.
 -/
 
 @[expose] public section
@@ -207,6 +209,29 @@ theorem measurePreserving_pi_comp_prod_compl {α β X : Type*} [Fintype α] [Fin
       (f := fun a => ⟨φ a, a, rfl⟩) fun _ _ h => hφ (Subtype.ext_iff.1 h)⟩
   exact (h.prod (MeasurePreserving.id _)).comp
     (measurePreserving_piEquivPiSubtypeProd μ (· ∈ Set.range φ))
+
+/-- **Integration of some coordinates first.** Let `x` have independent coordinates, and let `φ` be
+an injection of the index sets. If the integral of `H` over the coordinates `φ a` is at most `g y`
+for every value `y` of the remaining coordinates, then the integral of `H` is at most the integral
+of `g`. -/
+theorem integral_pi_comp_prod_compl_le {α β X : Type*} [Fintype α] [Fintype β]
+    [MeasurableSpace X] (μ : β → Measure X) [∀ b, IsProbabilityMeasure (μ b)] {φ : α → β}
+    (hφ : Function.Injective φ) [DecidablePred (· ∈ Set.range φ)]
+    {H : (α → X) × ({b // b ∉ Set.range φ} → X) → ℝ}
+    (hH : Integrable H ((Measure.pi fun a => μ (φ a)).prod
+      (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1)))
+    {g : ({b // b ∉ Set.range φ} → X) → ℝ}
+    (hg : Integrable g (Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1))
+    (h : ∀ y, ∫ x, H (x, y) ∂(Measure.pi fun a => μ (φ a)) ≤ g y) :
+    Integrable (fun x : β → X => H (fun a => x (φ a), fun b => x b.1)) (Measure.pi μ) ∧
+      ∫ x : β → X, H (fun a => x (φ a), fun b => x b.1) ∂(Measure.pi μ) ≤
+        ∫ y, g y ∂(Measure.pi fun b : {b // b ∉ Set.range φ} => μ b.1) := by
+  have hT := measurePreserving_pi_comp_prod_compl μ hφ
+  refine ⟨hT.integrable_comp_of_integrable hH, ?_⟩
+  have h' := integral_map hT.measurable.aemeasurable (hT.map_eq.symm ▸ hH.aestronglyMeasurable)
+  rw [hT.map_eq] at h'
+  rw [← h', integral_prod_symm _ hH]
+  exact integral_mono hH.integral_prod_right hg h
 
 /-- **Permuting the inner index in every row of an iterated product measure preserves its law:**
 each row `k : ι` may carry its own coordinate measure `μ k`. -/

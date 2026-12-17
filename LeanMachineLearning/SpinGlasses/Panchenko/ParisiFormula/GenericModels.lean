@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SummableNormConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
@@ -50,6 +51,38 @@ open Filter MeasureTheory ProbabilityTheory Set Topology
 namespace SpinGlasses
 
 open scoped IsingPerturbation
+
+/-- Let `∑ₚ |a N p - c p| → 0` and `c p > 0`. Then, for large `N`, the terms of order `q ≠ p` of the
+power series with the coefficients `N a N q` have a sum of at most
+`2 (∑ |c q| + 1) N (a N p / c p)` on `[-1, 1]`. -/
+theorem eventually_natCast_mul_tsum_update_zero_le {c : ℕ → ℝ} {a : ℕ → ℕ → ℝ}
+    (hcs : Summable c) (ha : ∀ N, Summable (a N))
+    (hlim : Tendsto (fun N => ∑' p, |a N p - c p|) atTop (𝓝 0)) {p : ℕ} (hcp : 0 < c p) :
+    ∀ᶠ N : ℕ in atTop, ∀ x ∈ Icc (-1 : ℝ) 1,
+      N * ∑' q, Function.update (a N) p 0 q * x ^ q ≤
+        2 * (∑' q, |c q| + 1) * (N * (a N p / c p)) := by
+  have hs : ∀ N, Summable fun q => |a N q - c q| := fun N => ((ha N).sub hcs).abs
+  have h1 : Tendsto (fun N => a N p / c p) atTop (𝓝 1) := by
+    have h : Tendsto (fun N => a N p) atTop (𝓝 (c p)) :=
+      tendsto_apply_of_tendsto_tsum_norm_sub (f := a) (g := c) hs hlim p
+    simpa [hcp.ne'] using h.div_const (c p)
+  filter_upwards [h1.eventually_const_lt (u := 1 / 2) (by norm_num),
+    hlim.eventually_le_const one_pos] with N h1 h2 x hx
+  have h3 : ∑' q, |a N q| ≤ ∑' q, |c q| + 1 :=
+    (tsum_norm_le_tsum_norm_add_tsum_norm_sub (f := a N) (g := c) hcs.abs (hs N)).trans
+      (add_le_add_right h2 _)
+  have h4 : |∑' q, Function.update (a N) p 0 q * x ^ q| ≤ ∑' q, |a N q| :=
+    abs_tsum_mul_pow_le _ (ha N).abs (fun q => by
+      rcases eq_or_ne q p with rfl | hq
+      · simp
+      · simp [hq]) hx
+  have h5 : 0 ≤ ∑' q, |c q| := tsum_nonneg fun _ => abs_nonneg _
+  have h6 : ∑' q, |c q| + 1 ≤ (∑' q, |c q| + 1) * (2 * (a N p / c p)) :=
+    le_mul_of_one_le_right (by linarith) (by linarith)
+  calc (N : ℝ) * ∑' q, Function.update (a N) p 0 q * x ^ q
+      ≤ N * ((∑' q, |c q| + 1) * (2 * (a N p / c p))) :=
+        mul_le_mul_of_nonneg_left ((le_abs_self _).trans (h4.trans (h3.trans h6))) N.cast_nonneg
+    _ = 2 * (∑' q, |c q| + 1) * (N * (a N p / c p)) := by ring
 
 section Limit
 
@@ -138,10 +171,10 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
   have hcp0 : 0 < c p := (hc0 p).lt_of_ne' hcp
   have ht : 0 < √(c p) := Real.sqrt_pos.2 hcp0
   have hcs : Summable c := summable_of_summable_natCast_mul hc0 hc
+  have hs : ∀ N, Summable fun q => |cN N q - c q| := fun N => ((hcN N).sub hcs).abs
   have hcNp : Tendsto (fun N => cN N p / c p) atTop (𝓝 1) := by
     have h : Tendsto (fun N => cN N p) atTop (𝓝 (c p)) :=
-      tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero (fun _ => norm_nonneg _) (fun N =>
-        ((hcN N).sub hcs).abs.le_tsum p fun q _ => abs_nonneg (cN N q - c q)) hlim)
+      tendsto_apply_of_tendsto_tsum_norm_sub (f := cN) (g := c) hs hlim p
     simpa [hcp] using h.div_const (c p)
   let n : ℕ → ℝ := fun N => N * (cN N p / c p)
   have hn : Tendsto n atTop atTop := tendsto_natCast_atTop_atTop.atTop_mul_pos one_pos hcNp
@@ -150,15 +183,9 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
     (N : ℝ) * ∑' q, Function.update (cN N) p 0 q * overlap[N, σ, τ] ^ q
   let C : ∀ N : ℕ, Matrix (Fin N → ℤˣ) (Fin N → ℤˣ) ℝ := fun N =>
     Matrix.of fun σ τ => overlap[N, σ, τ] ^ p
-  have hup : ∀ N q, 0 ≤ Function.update (cN N) p 0 q ∧ Function.update (cN N) p 0 q ≤ cN N q :=
-    fun N q => by
-      rcases eq_or_ne q p with rfl | hq
-      · simpa using hcN0 N q
-      · simpa [hq] using hcN0 N q
-  have hups : ∀ N, Summable (Function.update (cN N) p 0) := fun N =>
-    .of_nonneg_of_le (fun q => (hup N q).1) (fun q => (hup N q).2) (hcN N)
-  have hD : ∀ N, (D N).PosSemidef := fun N =>
-    posSemidef_natCast_mul_tsum_overlap (fun q => (hup N q).1) (hups N) N
+  have hD : ∀ N, (D N).PosSemidef := fun N => posSemidef_natCast_mul_tsum_overlap
+    ((Function.forall_update_iff (cN N) fun _ y => 0 ≤ y).2 ⟨le_rfl, fun q _ => hcN0 N q⟩)
+    ((hcN N).update p 0) N
   have hC : ∀ N, (C N).PosSemidef := fun N =>
     (Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
       (c := (N : ℝ)⁻¹) (by positivity)).map_pow p
@@ -169,40 +196,24 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
   have hcov : ∀ (x : ℝ) N σ τ, D N σ τ + x ^ 2 * n N * C N σ τ =
       N * ∑' q, Function.update (cN N) p (x ^ 2 * (cN N p / c p)) q * overlap[N, σ, τ] ^ q :=
     fun x N σ τ => by
-      have h := summable_mul_pow_of_mem_Icc (hcN N).abs (overlap_mem_Icc σ τ) id
-      change (N : ℝ) * ∑' q, Function.update (cN N) p 0 q * overlap[N, σ, τ] ^ q +
-        x ^ 2 * (N * (cN N p / c p)) * overlap[N, σ, τ] ^ p = _
-      rw [tsum_update_mul_pow h, tsum_update_mul_pow h]
-      ring
+      rw [← tsum_update_zero_mul_pow_add
+        (summable_mul_pow_of_mem_Icc (hcN N).abs (overlap_mem_Icc σ τ) id), mul_add]
+      exact congrArg _ (by simp only [n, C, Matrix.of_apply]; ring)
   have hPx : ∀ x : ℝ, Tendsto (fun N => (∫ ω, Real.log (∑ σ, Real.exp (ω σ))
       ∂multivariateGaussian 0 (D N + (x ^ 2 * n N) • C N)) / n N) atTop
         (𝓝 parisiInfimum[Function.update c p (x ^ 2)]) := fun x => by
     have hpsd : ∀ᶠ N in atTop, (D N + (x ^ 2 * n N) • C N).PosSemidef :=
       (hn.eventually_ge_atTop 0).mono fun N hN => (hD N).add ((hC N).smul (by positivity))
-    have hle : ∀ N q, |Function.update (cN N) p (x ^ 2 * (cN N p / c p)) q -
-        Function.update c p (x ^ 2) q| ≤ (1 + x ^ 2 / c p) * |cN N q - c q| := fun N q => by
-      rcases eq_or_ne q p with rfl | hq
-      · simp only [Function.update_self]
-        rw [show x ^ 2 * (cN N q / c q) - x ^ 2 = x ^ 2 / c q * (cN N q - c q) by field_simp,
-          abs_mul, abs_of_nonneg (by positivity)]
-        exact mul_le_mul_of_nonneg_right (by linarith) (abs_nonneg _)
-      · simp only [Function.update_of_ne hq]
-        exact le_mul_of_one_le_left (abs_nonneg _) (by linarith [div_nonneg (sq_nonneg x) hcp0.le])
-    have hs : ∀ N, Summable fun q => (1 + x ^ 2 / c p) * |cN N q - c q| := fun N =>
-      ((hcN N).sub hcs).abs.mul_left _
     have key := tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto
       (c := Function.update c p (x ^ 2))
       (cN := fun N => Function.update (cN N) p (x ^ 2 * (cN N p / c p)))
-      (fun q => by
-        rcases eq_or_ne q p with rfl | hq
-        · simp [sq_nonneg]
-        · simpa [hq] using hc0 q) (by rw [Function.update_of_ne hp.symm, hc00])
+      ((Function.forall_update_iff c fun _ y => 0 ≤ y).2 ⟨sq_nonneg x, fun q _ => hc0 q⟩)
+      (by rw [Function.update_of_ne hp.symm, hc00])
       (by
         simp only [Function.apply_update (fun (q : ℕ) y => (q : ℝ) * y) c p]
         exact hc.update p _) (fun N => (hcN N).update p _)
-      (squeeze_zero (fun N => tsum_nonneg fun q => abs_nonneg _) (fun N =>
-        Summable.tsum_le_tsum (hle N) (.of_nonneg_of_le (fun _ => abs_nonneg _) (hle N) (hs N))
-          (hs N)) (by simpa only [tsum_mul_left, mul_zero] using hlim.const_mul (1 + x ^ 2 / c p)))
+      (tendsto_tsum_norm_update_sub_update (f := cN) (g := c) hs hlim
+        (by simpa using hcNp.const_mul (x ^ 2)) p)
       (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
       (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian (D N + (x ^ 2 * n N) • C N))
       (.of_forall fun N => integral_eval_multivariateGaussian _)
@@ -213,23 +224,9 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
     refine h.congr fun N => ?_
     simp only [n, div_eq_mul_inv, mul_inv]
     ring
-  have hκ : ∀ᶠ N in atTop, ∀ σ, D N σ σ ≤ 2 * (∑' q, c q + 1) * n N := by
-    filter_upwards [hcNp.eventually_const_lt (u := 1 / 2) (by norm_num),
-      hlim.eventually_le_const one_pos] with N h1 h2 σ
-    have h3 : ∑' q, cN N q ≤ ∑' q, c q + 1 := by
-      have h := ((hcN N).sub hcs).tsum_le_tsum (fun q => le_abs_self _) ((hcN N).sub hcs).abs
-      rw [(hcN N).tsum_sub hcs] at h
-      linarith
-    have h4 : |∑' q, Function.update (cN N) p 0 q * overlap[N, σ, σ] ^ q| ≤ ∑' q, cN N q :=
-      abs_tsum_mul_pow_le _ (hcN N) (fun q => by rw [abs_of_nonneg (hup N q).1]; exact (hup N q).2)
-        (overlap_mem_Icc σ σ)
-    have h5 : 0 ≤ ∑' q, c q := tsum_nonneg hc0
-    calc D N σ σ ≤ N * (∑' q, c q + 1) := mul_le_mul_of_nonneg_left
-          ((le_abs_self _).trans (h4.trans h3)) N.cast_nonneg
-      _ ≤ N * ((∑' q, c q + 1) * (2 * (cN N p / c p))) := by
-          gcongr
-          exact le_mul_of_one_le_right (by linarith) (by linarith)
-      _ = _ := by simp only [n]; ring
+  have hκ : ∀ᶠ N in atTop, ∀ σ, D N σ σ ≤ 2 * (∑' q, |c q| + 1) * n N :=
+    (eventually_natCast_mul_tsum_update_zero_le hcs hcN hlim hcp0).mono fun N h σ =>
+      h _ (overlap_mem_Icc σ σ)
   have hHc' : ∀ᶠ N in atTop, ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
       D N σ τ + √(c p) ^ 2 * n N * C N σ τ := hHc.mono fun N h σ τ => by
     rw [h, hcov, Real.sq_sqrt hcp0.le, mul_div_cancel₀ _ hcp, Function.update_eq_self]

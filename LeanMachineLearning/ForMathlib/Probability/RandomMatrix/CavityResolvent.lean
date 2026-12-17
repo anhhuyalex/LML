@@ -21,9 +21,10 @@ where the entries `xᵢ` are independent, centred, of unit variance and with fou
 `E |… | ≤ η⁻² (|d| + √((2 + κ) ∑ σᵢ² σⱼ² |R_ij|²))`, `η = Im z`.
 
 This replaces two heuristics of the notes: the off-diagonal entries of `R` are not assumed small,
-and `E[1/X] ≈ 1/E[X]` is proved with an explicit error. A constant profile `σᵢ² = 1/N` gives
-Wigner matrices; the row estimate `integral_norm_resolvent_apply_sub_le` integrates this one over
-the rest of the matrix.
+and `E[1/X] ≈ 1/E[X]` is proved with an explicit error. If `|σᵢ| ≤ s`, the error is at most
+`η⁻² (|d| + s² √((2 + κ) N) / η)` (`integral_norm_cavity_resolvent_sub_le_of_abs_le`). The constant
+profile `σᵢ² = 1/N` gives Wigner matrices; the row estimate `integral_norm_resolvent_apply_sub_le`
+integrates this one over the rest of the matrix.
 -/
 
 @[expose] public section
@@ -120,6 +121,36 @@ theorem integral_norm_cavity_resolvent_sub_le (hA : A.IsHermitian) (hz : 0 < z.i
         simp
     _ ≤ _ := by gcongr
 
+/-- **The cavity estimate for a bounded profile**: if `|σᵢ| ≤ s`, the error is at most
+`η⁻² (|d| + s² √((2 + κ) N) / η)`, uniformly in the Hermitian matrix `A`. -/
+theorem integral_norm_cavity_resolvent_sub_le_of_abs_le (hA : A.IsHermitian) (hz : 0 < z.im)
+    (h1 : ∀ i, ∫ y, y ∂ν i = 0) (h2 : ∀ i, ∫ y, y ^ 2 ∂ν i = 1)
+    (h4 : ∀ i, MemLp (fun y => y) 4 (ν i)) {κ : ℝ} (hκ : 0 ≤ κ)
+    (hmom : ∀ i, ∫ y, y ^ 4 ∂ν i ≤ 3 + κ) {σ : ι → ℝ} {s : ℝ} (hσ : ∀ i, |σ i| ≤ s) (d : ℝ) :
+    ∫ x : ι → ℝ, ‖(fromBlocks A (replicateCol Unit fun i => ((σ i * x i : ℝ) : ℂ))
+          (replicateRow Unit fun i => ((σ i * x i : ℝ) : ℂ)) (of fun _ _ => (d : ℂ)) - z • 1)⁻¹
+          (Sum.inr ()) (Sum.inr ()) -
+          (-z - ∑ i, (σ i : ℂ) ^ 2 * (A - z • 1)⁻¹ i i)⁻¹‖ ∂(Measure.pi ν) ≤
+      (z.im ^ 2)⁻¹ * (|d| + s ^ 2 * (√((2 + κ) * Fintype.card ι) / z.im)) := by
+  refine (integral_norm_cavity_resolvent_sub_le hA hz h1 h2 h4 hκ hmom σ d).trans
+    (mul_le_mul_of_nonneg_left (add_le_add_right ?_ _) (inv_nonneg.2 (sq_nonneg _)))
+  have hfrob : ∑ i, ∑ j, (σ i * σ j) ^ 2 * ‖(A - z • 1)⁻¹ i j‖ ^ 2 ≤
+      (s ^ 2) ^ 2 * (Fintype.card ι * (z.im⁻¹) ^ 2) := by
+    have hle : ∀ i j, (σ i * σ j) ^ 2 * ‖(A - z • 1)⁻¹ i j‖ ^ 2 ≤
+        (s ^ 2) ^ 2 * ‖(A - z • 1)⁻¹ i j‖ ^ 2 := fun i j => by
+      refine mul_le_mul_of_nonneg_right ?_ (sq_nonneg _)
+      rw [mul_pow, sq (s ^ 2)]
+      exact mul_le_mul (sq_le_sq' (abs_le.1 (hσ i)).1 (abs_le.1 (hσ i)).2)
+        (sq_le_sq' (abs_le.1 (hσ j)).1 (abs_le.1 (hσ j)).2) (sq_nonneg _) (sq_nonneg _)
+    refine (Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hle i j).trans ?_
+    simp only [← Finset.mul_sum]
+    rw [Finset.sum_comm]
+    exact mul_le_mul_of_nonneg_left (hA.sum_norm_sq_inv_le hz.ne') (sq_nonneg _)
+  refine (Real.sqrt_le_sqrt (mul_le_mul_of_nonneg_left hfrob (by linarith))).trans_eq ?_
+  rw [show (2 + κ) * ((s ^ 2) ^ 2 * (Fintype.card ι * (z.im⁻¹) ^ 2)) =
+      (s ^ 2 * z.im⁻¹) ^ 2 * ((2 + κ) * Fintype.card ι) by ring, Real.sqrt_mul (sq_nonneg _),
+    Real.sqrt_sq (mul_nonneg (sq_nonneg _) (inv_nonneg.2 hz.le)), mul_assoc, inv_mul_eq_div]
+
 /-- **The cavity estimate at Wigner scaling** `σ² = 1/N`: the error is at most
 `η⁻² (|d| + √((2 + κ)/N) / η)`, uniformly in the Hermitian matrix `A`. -/
 theorem integral_norm_cavity_resolvent_sub_le_wigner [Nonempty ι] (hA : A.IsHermitian)
@@ -136,26 +167,13 @@ theorem integral_norm_cavity_resolvent_sub_le_wigner [Nonempty ι] (hA : A.IsHer
   have hsq : ((√(Fintype.card ι : ℝ))⁻¹) ^ 2 = (Fintype.card ι : ℝ)⁻¹ := by
     rw [inv_pow, Real.sq_sqrt hN.le]
   have hsqC : (((√(Fintype.card ι : ℝ))⁻¹ : ℝ) : ℂ) ^ 2 = (Fintype.card ι : ℂ)⁻¹ := by
-    rw [← ofReal_pow, hsq]
-    push_cast
-    rfl
-  have h := integral_norm_cavity_resolvent_sub_le hA hz h1 h2 h4 hκ hmom
-    (fun _ => (√(Fintype.card ι : ℝ))⁻¹) d
-  simp only [hsqC, ← sq, hsq, ← Finset.mul_sum] at h
-  have htr : ∑ i, (A - z • 1)⁻¹ i i = ((A - z • 1)⁻¹).trace := rfl
-  rw [htr] at h
-  refine h.trans (mul_le_mul_of_nonneg_left (add_le_add_right ?_ _)
-    (inv_nonneg.2 (sq_nonneg _)))
-  have hfrob : ∑ i, ∑ j, ‖(A - z • 1)⁻¹ i j‖ ^ 2 ≤ Fintype.card ι * ((z.im)⁻¹) ^ 2 := by
-    rw [Finset.sum_comm]
-    exact hA.sum_norm_sq_inv_le hz.ne'
-  have hle : (2 + κ) * (((Fintype.card ι : ℝ)⁻¹) ^ 2 * ∑ i, ∑ j, ‖(A - z • 1)⁻¹ i j‖ ^ 2) ≤
-      (2 + κ) / Fintype.card ι * ((z.im)⁻¹) ^ 2 := by
-    refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left hfrob (sq_nonneg _))
-      (by linarith)).trans_eq ?_
-    field_simp
-  refine (Real.sqrt_le_sqrt hle).trans_eq ?_
-  rw [Real.sqrt_mul (div_nonneg (by linarith) hN.le), Real.sqrt_sq (inv_nonneg.2 hz.le),
-    ← div_eq_mul_inv]
+    rw [← ofReal_pow, hsq, ofReal_inv, ofReal_natCast]
+  have h := integral_norm_cavity_resolvent_sub_le_of_abs_le hA hz h1 h2 h4 hκ hmom
+    (σ := fun _ => (√(Fintype.card ι : ℝ))⁻¹) (fun _ => (abs_of_nonneg (by positivity)).le) d
+  simp only [hsqC, hsq, ← Finset.mul_sum] at h
+  refine h.trans_eq ?_
+  rw [← mul_div_assoc, show (2 + κ) / (Fintype.card ι : ℝ) =
+      ((Fintype.card ι : ℝ)⁻¹) ^ 2 * ((2 + κ) * Fintype.card ι) by field_simp,
+    Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (by positivity)]
 
 end ProbabilityTheory

@@ -25,8 +25,11 @@ they determine the law of the masses in decreasing order.
 
 ## Main results
 
-* `ProbabilityTheory.measureReal_forall_overlap_eq_one`: the probability that the replicas in each
-  block agree.
+* `ProbabilityTheory.measureReal_forall_replica_eq`: the probability that the replicas in each block
+  agree.
+* `ProbabilityTheory.measureReal_forall_replica_eq_and_eq_new`,
+  `ProbabilityTheory.measureReal_forall_replica_eq_and_eq_of_ne`: the same probability after a new
+  replica joins a block, and after two blocks are merged.
 * `ProbabilityTheory.GhirlandaGuerra.sum_mul_integral_prod_tsum_pow`: the recursion, Eq. (2.39).
 * `ProbabilityTheory.GhirlandaGuerra.eq_of_measureReal_overlap_eq`: uniqueness of the law of the
   array.
@@ -123,6 +126,95 @@ theorem measureReal_forall_replica_eq {n : ℕ} {K : Type*} [Fintype K] [Decidab
     simp only [g, smul_eq_mul, Measure.real]
     congr
 
+omit [DecidableEq X] in
+/-- If a new replica joins the block of `j`, then the replicas in each block agree with the
+probability `E ∏ k, ∑ x, G{x} ^ s k`, in which the exponent of the block of `j` is increased by
+one. -/
+theorem measureReal_forall_replica_eq_and_eq_new {n : ℕ} {K : Type*} [Fintype K] [DecidableEq K]
+    {b : Fin n → K} (hb : Function.Surjective b) (j : Fin n) :
+    (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).real
+        {σ | (∀ i i' : Fin n, b i = b i' → σ i = σ i') ∧ σ j = σ n} =
+      ∫ ω, ∏ k, ∑' x, (G ω).real {x} ^ (if k = b j then Fintype.card {i // b i = k} + 1
+        else Fintype.card {i // b i = k}) ∂P := by
+  have hsurj : Function.Surjective (Fin.snoc b (b j) : Fin (n + 1) → K) := fun k =>
+    (hb k).imp' Fin.castSucc fun i hi => by rw [Fin.snoc_castSucc, hi]
+  have hcard (m : K) : Fintype.card {i // (Fin.snoc b (b j) : Fin (n + 1) → K) i = m} =
+      if m = b j then Fintype.card {i // b i = m} + 1 else Fintype.card {i // b i = m} := by
+    rw [Fintype.card_subtype, Fintype.card_subtype, card_filter, card_filter,
+      Fin.sum_univ_castSucc]
+    simp only [Fin.snoc_castSucc, Fin.snoc_last, eq_comm (a := b j)]
+    split_ifs <;> rfl
+  have h := measureReal_forall_replica_eq (P := P) hG hsurj
+  simp only [hcard] at h
+  rw [← h]
+  refine congrArg _ (Set.ext fun σ => ⟨fun ⟨h1, h2⟩ i i' => ?_,
+    fun h1 => ⟨fun i i' hi => ?_, ?_⟩⟩)
+  · induction i using Fin.lastCases <;> induction i' using Fin.lastCases <;>
+      simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
+    · simp
+    · exact fun hi => h2.symm.trans (h1 _ _ hi)
+    · exact fun hi => (h1 _ _ hi).trans h2
+    · exact h1 _ _
+  · exact h1 i.castSucc i'.castSucc (by simpa using hi)
+  · exact h1 j.castSucc (Fin.last _) (by simp)
+
+omit [DecidableEq X] in
+/-- If the blocks of `j` and `l` are merged, then the replicas in each block agree with the
+probability `E (∑ x, G{x} ^ (s k₀ + s k₁)) ∏ m, ∑ x, G{x} ^ s m`, where `k₀` and `k₁` are the two
+blocks and the product is over the other blocks `m`. -/
+theorem measureReal_forall_replica_eq_and_eq_of_ne {n : ℕ} {K : Type*} [Fintype K] [DecidableEq K]
+    {b : Fin n → K} (hb : Function.Surjective b) {j l : Fin n} (hl : b l ≠ b j) :
+    (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).real
+        {σ | (∀ i i' : Fin n, b i = b i' → σ i = σ i') ∧ σ j = σ l} =
+      ∫ ω, (∑' x, (G ω).real {x} ^
+          (Fintype.card {i // b i = b j} + Fintype.card {i // b i = b l})) *
+        ∏ m ∈ (univ.erase (b j)).erase (b l), ∑' x, (G ω).real {x} ^
+          Fintype.card {i // b i = m} ∂P := by
+  let g : Fin n → {m // m ≠ b l} := fun i =>
+    if h : b i = b l then ⟨b j, hl.symm⟩ else ⟨b i, h⟩
+  have hg (i : Fin n) : (g i).1 = if b i = b l then b j else b i := by
+    simp only [g]; split_ifs <;> rfl
+  have hgsurj : Function.Surjective g := fun m => (hb m.1).imp fun i hi =>
+    Subtype.ext (by rw [hg, hi, ite_eq_right m.2])
+  have hgcard (m : {m // m ≠ b l}) : Fintype.card {i // g i = m} =
+      if m.1 = b j then Fintype.card {i // b i = b j} + Fintype.card {i // b i = b l}
+        else Fintype.card {i // b i = m.1} := by
+    have hm := m.2
+    simp only [Fintype.card_subtype, Subtype.ext_iff, hg]
+    split_ifs with h
+    · rw [← card_union_of_disjoint (disjoint_filter.2 fun i _ h1 h2 => hl (h2.symm.trans h1)),
+        ← filter_or]
+      refine congrArg _ (filter_congr fun i _ => ?_)
+      split_ifs with h' <;> simp [h, h']
+    · refine congrArg _ (filter_congr fun i _ => ?_)
+      split_ifs with h'
+      · simp [h', Ne.symm h, hm.symm]
+      · rfl
+  have h' := measureReal_forall_replica_eq (P := P) hG hgsurj
+  simp only [hgcard] at h'
+  have hset : {σ : ℕ → X | (∀ i i' : Fin n, b i = b i' → σ i = σ i') ∧ σ j = σ l} =
+      {σ | ∀ i i' : Fin n, g i = g i' → σ i = σ i'} := by
+    refine Set.ext fun σ => ⟨fun ⟨h1, h2⟩ i i' hi => ?_, fun h1 => ⟨fun i i' hi => h1 i i' ?_,
+      h1 j l ?_⟩⟩
+    · have hi := congrArg Subtype.val hi
+      rw [hg, hg] at hi
+      split_ifs at hi with ha hb hb
+      · exact h1 i i' (ha.trans hb.symm)
+      · exact (h1 i l ha).trans (h2.symm.trans (h1 j i' hi))
+      · exact (h1 i j hi).trans (h2.trans (h1 l i' hb.symm))
+      · exact h1 i i' hi
+    · exact Subtype.ext (by rw [hg, hg, hi])
+    · exact Subtype.ext (by rw [hg, hg, ite_eq_right hl.symm, ite_eq_left rfl])
+  rw [hset, h']
+  refine integral_congr_ae (.of_forall fun ω => ?_)
+  beta_reduce
+  rw [← prod_subtype (univ.erase (b l)) (p := fun m => m ≠ b l) (by simp) fun m =>
+      ∑' x, (G ω).real {x} ^ (if m = b j then Fintype.card {i // b i = b j} +
+        Fintype.card {i // b i = b l} else Fintype.card {i // b i = m}),
+    ← mul_prod_erase _ _ (mem_erase.2 ⟨hl.symm, mem_univ _⟩), ite_eq_left rfl, erase_right_comm]
+  exact congrArg _ (prod_congr rfl fun m hm => by
+    rw [ite_eq_right (ne_of_mem_erase (mem_of_mem_erase hm))])
+
 /-- Two replicas agree with the probability `E ∑ x, G{x} ^ 2`. -/
 theorem measureReal_overlap_eq_integral_tsum_sq
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
@@ -196,109 +288,33 @@ theorem GhirlandaGuerra.sum_mul_integral_prod_tsum_pow (h : GhirlandaGuerra Λ)
   have hsurj : Function.Surjective b := fun k => by
     obtain ⟨i⟩ := Fintype.card_pos_iff.1 ((hs k).trans_eq (hcard k).symm)
     exact ⟨i.1, i.2⟩
-  obtain ⟨j, hj⟩ := hsurj k₀
+  obtain ⟨j, rfl⟩ := hsurj k₀
   have key := h.mul_measureReal_forall_replica_eq hG hΛ b j
   have hS := measureReal_forall_replica_eq (P := P) hG hsurj
-  simp only [hcard] at hS
-  -- the new replica joins the block `k₀`
-  have hnew : (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).real
-      {σ | (∀ i i' : Fin (∑ k, s k), b i = b i' → σ i = σ i') ∧ σ j = σ (∑ k, s k : ℕ)} =
-      ∫ ω, ∏ k, ∑' x, (G ω).real {x} ^ (if k = k₀ then s k + 1 else s k) ∂P := by
-    have hsurj' : Function.Surjective (Fin.snoc b k₀ : Fin (∑ k, s k + 1) → K) := fun k =>
-      (hsurj k).imp' Fin.castSucc fun i hi => by rw [Fin.snoc_castSucc, hi]
-    have hcard' (m : K) :
-        Fintype.card {i // (Fin.snoc b k₀ : Fin (∑ k, s k + 1) → K) i = m} =
-          if m = k₀ then s m + 1 else s m := by
-      rw [← hcard m, Fintype.card_subtype, Fintype.card_subtype, card_filter, card_filter,
-        Fin.sum_univ_castSucc]
-      simp only [Fin.snoc_castSucc, Fin.snoc_last, eq_comm (a := k₀)]
-      split_ifs <;> rfl
-    have h' := measureReal_forall_replica_eq (P := P) hG hsurj'
-    simp only [hcard'] at h'
-    rw [← h']
-    refine congrArg _ (Set.ext fun σ => ⟨fun ⟨h1, h2⟩ i i' => ?_,
-      fun h1 => ⟨fun i i' hi => ?_, ?_⟩⟩)
-    · induction i using Fin.lastCases <;> induction i' using Fin.lastCases <;>
-        simp only [Fin.snoc_castSucc, Fin.snoc_last, Fin.val_castSucc, Fin.val_last]
-      · simp
-      · exact fun hi => h2.symm.trans (h1 _ _ (hj.trans hi))
-      · exact fun hi => (h1 _ _ (hi.trans hj.symm)).trans h2
-      · exact h1 _ _
-    · exact h1 i.castSucc i'.castSucc (by simpa using hi)
-    · exact h1 j.castSucc (Fin.last _) (by simpa using hj)
-  -- the blocks `k₀` and `k` are merged
-  have hmerge (l : Fin (∑ k, s k)) (hl : b l ≠ k₀) :
-      (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).real
-        {σ | (∀ i i' : Fin (∑ k, s k), b i = b i' → σ i = σ i') ∧ σ j = σ l} =
-      ∫ ω, (∑' x, (G ω).real {x} ^ (s k₀ + s (b l))) *
-          ∏ m ∈ (univ.erase k₀).erase (b l), ∑' x, (G ω).real {x} ^ s m ∂P := by
-    let g : Fin (∑ k, s k) → {m // m ≠ b l} := fun i =>
-      if h : b i = b l then ⟨k₀, hl.symm⟩ else ⟨b i, h⟩
-    have hg (i : Fin (∑ k, s k)) : (g i).1 = if b i = b l then k₀ else b i := by
-      simp only [g]; split_ifs <;> rfl
-    have hgsurj : Function.Surjective g := fun m => (hsurj m.1).imp fun i hi =>
-      Subtype.ext (by rw [hg, hi, ite_eq_right m.2])
-    have hgcard (m : {m // m ≠ b l}) : Fintype.card {i // g i = m} =
-        if m.1 = k₀ then s k₀ + s (b l) else s m.1 := by
-      simp only [Fintype.card_subtype, card_filter, Subtype.ext_iff, hg]
-      rw [hsum fun k => if (if k = b l then k₀ else k) = m.1 then 1 else 0,
-        sum_congr rfl (g := fun k => (if k = m.1 then s m.1 else 0) +
-          if k = b l then (if m.1 = k₀ then s (b l) else 0) else 0) fun k _ => ?_]
-      · rw [sum_add_distrib, sum_ite_eq', sum_ite_eq', ite_eq_left (mem_univ _),
-          ite_eq_left (mem_univ _)]
-        split_ifs with h
-        · rw [h]
-        · exact add_zero _
-      · by_cases hk : k = b l
-        · have hkm : k ≠ m.1 := fun h => m.2 (h.symm.trans hk)
-          rw [ite_eq_left hk, ite_eq_left hk, ite_eq_right hkm, zero_add]
-          simp only [eq_comm (a := k₀)]
-          split_ifs <;> simp [hk]
-        · rw [ite_eq_right hk, ite_eq_right hk, add_zero]
-          by_cases h : k = m.1 <;> simp [h]
-    have h' := measureReal_forall_replica_eq (P := P) hG hgsurj
-    simp only [hgcard] at h'
-    have hset : {σ : ℕ → X | (∀ i i' : Fin (∑ k, s k), b i = b i' → σ i = σ i') ∧ σ j = σ l} =
-        {σ | ∀ i i' : Fin (∑ k, s k), g i = g i' → σ i = σ i'} := by
-      refine Set.ext fun σ => ⟨fun ⟨h1, h2⟩ i i' hi => ?_, fun h1 => ⟨fun i i' hi => h1 i i' ?_,
-        h1 j l ?_⟩⟩
-      · have hi := congrArg Subtype.val hi
-        rw [hg, hg] at hi
-        split_ifs at hi with ha hb hb
-        · exact h1 i i' (ha.trans hb.symm)
-        · exact (h1 i l ha).trans (h2.symm.trans (h1 j i' (hj.trans hi)))
-        · exact (h1 i j (hi.trans hj.symm)).trans (h2.trans (h1 l i' hb.symm))
-        · exact h1 i i' hi
-      · exact Subtype.ext (by rw [hg, hg, hi])
-      · exact Subtype.ext (by rw [hg, hg, hj, ite_eq_right hl.symm, ite_eq_left rfl])
-    rw [hset, h']
-    refine integral_congr_ae (.of_forall fun ω => ?_)
-    beta_reduce
-    rw [← prod_subtype (univ.erase (b l)) (p := fun m => m ≠ b l) (by simp) fun m =>
-        ∑' x, (G ω).real {x} ^ (if m = k₀ then s k₀ + s (b l) else s m),
-      ← mul_prod_erase _ _ (mem_erase.2 ⟨hl.symm, mem_univ _⟩), ite_eq_left rfl, erase_right_comm]
-    exact congrArg _ (prod_congr rfl fun m hm => by
-      rw [ite_eq_right (ne_of_mem_erase (mem_of_mem_erase hm))])
-  have hsame (l : Fin (∑ k, s k)) (hl : b l = k₀) :
+  have hnew := measureReal_forall_replica_eq_and_eq_new (P := P) hG hsurj j
+  have hmerge (l : Fin (∑ k, s k)) (hl : b l ≠ b j) :=
+    measureReal_forall_replica_eq_and_eq_of_ne (P := P) hG hsurj hl
+  simp only [hcard] at hS hnew hmerge
+  have hsame (l : Fin (∑ k, s k)) (hl : b l = b j) :
       {σ : ℕ → X | (∀ i i' : Fin (∑ k, s k), b i = b i' → σ i = σ i') ∧ σ j = σ l} =
         {σ | ∀ i i' : Fin (∑ k, s k), b i = b i' → σ i = σ i'} :=
-    Set.ext fun σ => and_iff_left_of_imp fun hσ => hσ j l (hj.trans hl.symm)
-  obtain ⟨f, hf0, hf⟩ : ∃ f : K → ℝ, f k₀ = ∫ ω, ∏ k, ∑' x, (G ω).real {x} ^ s k ∂P ∧
-      ∀ k ≠ k₀, f k = ∫ ω, (∑' x, (G ω).real {x} ^ (s k₀ + s k)) *
-        ∏ m ∈ (univ.erase k₀).erase k, ∑' x, (G ω).real {x} ^ s m ∂P :=
-    ⟨Function.update (fun k => ∫ ω, (∑' x, (G ω).real {x} ^ (s k₀ + s k)) *
-        ∏ m ∈ (univ.erase k₀).erase k, ∑' x, (G ω).real {x} ^ s m ∂P) k₀ _,
+    Set.ext fun σ => and_iff_left_of_imp fun hσ => hσ j l hl.symm
+  obtain ⟨f, hf0, hf⟩ : ∃ f : K → ℝ, f (b j) = ∫ ω, ∏ k, ∑' x, (G ω).real {x} ^ s k ∂P ∧
+      ∀ k ≠ b j, f k = ∫ ω, (∑' x, (G ω).real {x} ^ (s (b j) + s k)) *
+        ∏ m ∈ (univ.erase (b j)).erase k, ∑' x, (G ω).real {x} ^ s m ∂P :=
+    ⟨Function.update (fun k => ∫ ω, (∑' x, (G ω).real {x} ^ (s (b j) + s k)) *
+        ∏ m ∈ (univ.erase (b j)).erase k, ∑' x, (G ω).real {x} ^ s m ∂P) (b j) _,
       Function.update_self .., fun k hk => Function.update_of_ne hk ..⟩
   have hterm (l : Fin (∑ k, s k)) : (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).real
       {σ | (∀ i i' : Fin (∑ k, s k), b i = b i' → σ i = σ i') ∧ σ j = σ l} = f (b l) := by
-    by_cases hl : b l = k₀
+    by_cases hl : b l = b j
     · rw [hsame l hl, hS, hl, hf0]
     · rw [hmerge l hl, hf _ hl]
   have hall := (add_sum_erase univ (fun l => f (b l)) (mem_univ j)).trans (hsum f)
-  rw [← add_sum_erase univ (fun k => s k • f k) (mem_univ k₀), hj] at hall
+  rw [← add_sum_erase univ (fun k => s k • f k) (mem_univ (b j))] at hall
   simp only [nsmul_eq_mul] at hall
   rw [hnew, hS, sum_congr rfl fun l _ => hterm l, ← hf0] at key
-  rw [key, ← hf0, ← sum_congr (s₁ := univ.erase k₀) (f := fun k => (s k : ℝ) * f k) rfl
+  rw [key, ← hf0, ← sum_congr (s₁ := univ.erase (b j)) (f := fun k => (s k : ℝ) * f k) rfl
     fun k hk => congrArg _ (hf k (ne_of_mem_erase hk))]
   linear_combination hall
 

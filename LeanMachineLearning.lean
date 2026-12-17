@@ -106,6 +106,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.Separabl
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.SymmetricResolvent
 public import LeanMachineLearning.ForMathlib.Analysis.InnerProductSpace.UltrametricEmbed
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PiNormSq
+public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SummableNormConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.PolyGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzGrowth
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.LipschitzQuadratic

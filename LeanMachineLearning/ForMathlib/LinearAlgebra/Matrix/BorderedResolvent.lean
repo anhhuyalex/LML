@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.ResolventBounds
+public import Mathlib.Logic.Equiv.Option
 
 /-!
 # The resolvent of a Hermitian matrix bordered by a real row and column
@@ -15,6 +16,8 @@ Let `A` be Hermitian, `a` a real vector, `d` real, `B = [[A, a], [aᵀ, d]]` and
 With `R = (A - z)⁻¹` and `X = d - z - aᵀ R a`:
 
 * `|X| ≥ η (1 + ‖R a‖²)` and the corner entry of `(B - z)⁻¹` is `X⁻¹`;
+* the same formula for any diagonal entry `k` of a resolvent, if the row `k` is real
+  (`inv_sub_smul_one_apply_self`).
 
 Removing one row and one column changes a trace of the resolvent weighted by `|wᵢ| ≤ c` by at most
 `c/η`, whatever the size of the matrix (`norm_sum_mul_inv_apply_sub_le`; `w = 1` is the trace).
@@ -69,6 +72,33 @@ theorem inv_fromBlocks_sub_smul_one_apply_inr (hA : A.IsHermitian) (hz : 0 < z.i
   rw [fromBlocks_sub_smul_one]
   exact inv_fromBlocks_replicate_apply_inr (k := Unit) (A - z • 1) v v ((d : ℂ) - z)
     (hA.det_sub_smul_one_ne_zero hz.ne').isUnit hS
+
+/-- **The Schur complement for the row `k`.** If the row `k` of a Hermitian matrix `A` is real, then
+`R k k = (A k k - z - aᵀ R' a)⁻¹`, where `R = (A - z)⁻¹`, `a` is the row `k` without its diagonal
+entry, and `R'` is the resolvent of the minor without the row and the column `k`. -/
+theorem inv_sub_smul_one_apply_self (hA : A.IsHermitian) (hz : 0 < z.im) (k : n)
+    (hreal : ∀ j, star (A k j) = A k j) :
+    (A - z • 1)⁻¹ k k = (A k k - z - (fun j : {j // j ≠ k} => A k j) ⬝ᵥ
+      (A.submatrix ((↑) : {j // j ≠ k} → n) (↑) - z • 1)⁻¹ *ᵥ fun j : {j // j ≠ k} => A k j)⁻¹ := by
+  let e : {j // j ≠ k} ⊕ Unit ≃ n :=
+    (Equiv.optionEquivSumPUnit _).symm.trans (Equiv.optionSubtypeNe k)
+  have hblock : A.submatrix e e = Matrix.fromBlocks (A.submatrix ((↑) : {j // j ≠ k} → n) (↑))
+      (replicateCol Unit fun j : {j // j ≠ k} => A k j)
+      (replicateRow Unit fun j : {j // j ≠ k} => A k j) (of fun _ _ => ((A k k).re : ℂ)) := by
+    ext (i | i) (j | j)
+    · rfl
+    · exact (hA.apply _ _).symm.trans (hreal _)
+    · rfl
+    · exact (conj_eq_iff_re.1 (hreal k)).symm
+  have hsub : (A.submatrix e e - z • 1)⁻¹ = ((A - z • 1)⁻¹).submatrix e e := by
+    rw [← inv_submatrix_equiv]
+    congr 1
+    ext i j
+    simp [Matrix.one_apply, e.injective.eq_iff]
+  have h := (hA.submatrix ((↑) : {j // j ≠ k} → n)).inv_fromBlocks_sub_smul_one_apply_inr hz
+    (v := fun j : {j // j ≠ k} => A k j) (funext fun j => hreal j) (A k k).re
+  rw [← hblock, hsub, conj_eq_iff_re.1 (hreal k)] at h
+  exact h
 
 /-- **Removing a row and a column changes a weighted trace of the resolvent by at most
 `c / Im z`**, for weights bounded by `c`: the difference is `(∑ᵢ wᵢ Rᵢₖ Rₖᵢ) / Rₖₖ`, and the
