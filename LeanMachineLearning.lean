@@ -244,6 +244,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AllMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.ExpLipschitzDensityCompact
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L2SectionInner
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityClip
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverage
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpDensityProductAverageLocalLipschitz
@@ -320,6 +321,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogIntegralE
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogOneAddScaling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogOneAddSeries
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogSumExpShift
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogTsum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MarginalProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MatrixPosSemidef
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
@@ -358,7 +360,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TanhSqSqrt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TendstoOfConcentration
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedAverageContinuity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProductMul
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.WeightedSumExpRatioTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Basic
@@ -1061,6 +1063,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPe
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbationFamily
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityPrinciple
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.GhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman

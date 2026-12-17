@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LipschitzIntegrable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TransportCostQuadratic
 public import Mathlib.Analysis.Normed.Operator.Mul
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -38,36 +39,22 @@ namespace LipschitzWith
 
 variable {φ : G → H} {K : ℝ≥0} {μ : Measure E} {ν : Measure F}
 
-omit [NormedSpace ℝ G] in
-private lemma norm_le_add_mul_norm (hφ : LipschitzWith K φ) (z : G) : ‖φ z‖ ≤ ‖φ 0‖ + K * ‖z‖ := by
-  have h := hφ.norm_sub_le z 0
-  rw [sub_zero] at h
-  calc ‖φ z‖ = ‖φ 0 + (φ z - φ 0)‖ := by rw [add_sub_cancel]
-    _ ≤ _ := (norm_add_le _ _).trans (add_le_add le_rfl h)
-
 /-- A Lipschitz function of a bilinear expression in two independent integrable variables is
 integrable. -/
 theorem integrable_comp_bilin_prod (hφ : LipschitzWith K φ) (B : E →L[ℝ] F →L[ℝ] G)
     [IsFiniteMeasure μ] [IsFiniteMeasure ν] (hμ : Integrable (fun x => x) μ)
     (hν : Integrable (fun x => x) ν) :
     Integrable (fun p : E × F => φ (B p.1 p.2)) (μ.prod ν) := by
-  refine ((integrable_const ‖φ 0‖).add ((hμ.norm.mul_prod hν.norm).const_mul (K * ‖B‖))).mono'
-    ((hφ.continuous.comp B.continuous₂).comp_aestronglyMeasurable
-      (hμ.1.comp_fst.prodMk hν.1.comp_snd)) (ae_of_all _ fun p => ?_)
-  calc ‖φ (B p.1 p.2)‖ ≤ ‖φ 0‖ + K * (‖B‖ * ‖p.1‖ * ‖p.2‖) :=
-        (hφ.norm_le_add_mul_norm _).trans (by gcongr; exact B.le_opNorm₂ _ _)
-    _ = ‖φ 0‖ + K * ‖B‖ * (‖p.1‖ * ‖p.2‖) := by ring
+  refine hφ.integrable_comp (((hμ.norm.mul_prod hν.norm).const_mul ‖B‖).mono'
+    (B.continuous₂.comp_aestronglyMeasurable (hμ.1.comp_fst.prodMk hν.1.comp_snd))
+      (ae_of_all _ fun p => ?_))
+  simpa only [mul_assoc] using B.le_opNorm₂ p.1 p.2
 
 omit [MeasurableSpace F] in
 /-- A Lipschitz function of a bilinear expression in an integrable variable is integrable. -/
 theorem integrable_comp_bilin (hφ : LipschitzWith K φ) (B : E →L[ℝ] F →L[ℝ] G) [IsFiniteMeasure μ]
-    (hμ : Integrable (fun x => x) μ) (v : F) : Integrable (fun x => φ (B x v)) μ := by
-  refine ((integrable_const ‖φ 0‖).add (hμ.norm.const_mul (K * ‖B‖ * ‖v‖))).mono'
-    ((hφ.continuous.comp (B.flip v).continuous).comp_aestronglyMeasurable hμ.1)
-    (ae_of_all _ fun x => ?_)
-  calc ‖φ (B x v)‖ ≤ ‖φ 0‖ + K * (‖B‖ * ‖x‖ * ‖v‖) :=
-        (hφ.norm_le_add_mul_norm _).trans (by gcongr; exact B.le_opNorm₂ _ _)
-    _ = ‖φ 0‖ + K * ‖B‖ * ‖v‖ * ‖x‖ := by ring
+    (hμ : Integrable (fun x => x) μ) (v : F) : Integrable (fun x => φ (B x v)) μ :=
+  hφ.integrable_comp ((B.flip v).integrable_comp hμ)
 
 omit [MeasurableSpace F] in
 /-- If `φ` is `K`-Lipschitz, then `v ↦ ∫ φ (B x v) ∂μ` is Lipschitz with constant

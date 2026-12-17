@@ -14,6 +14,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
 # Variance and centered moments
 
 * `MeasureTheory.integral_abs_sub_integral_le_sqrt_variance`: `𝔼 |X - 𝔼 X| ≤ √Var X`;
+* `MeasureTheory.integral_add_mul_add_prod`: `𝔼 (X + Y) (X' + Y') = 𝔼 X X' + 𝔼 Y Y'` for
+  independent `(X, X')` and `(Y, Y')` with `Y`, `Y'` centered.
 * `MeasureTheory.integral_sq_add_prod`: `𝔼 (X + Y)² = 𝔼 X² + 𝔼 Y²` for independent `X`, `Y` with
   `𝔼 Y = 0`;
 * `MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance` and the two-replica
@@ -43,26 +45,39 @@ theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace
   exact Real.le_sqrt_of_sq_le
     (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
 
+/-- **The covariance of sums on a product space**: `𝔼 (X + Y) (X' + Y') = 𝔼 X X' + 𝔼 Y Y'` if
+`(X, X')` and `(Y, Y')` are independent, given as functions on the two factors, and `Y`, `Y'` are
+centered. -/
+theorem integral_add_mul_add_prod {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    {μ : Measure Ω₁} {ν : Measure Ω₂} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    {X X' : Ω₁ → ℝ} {Y Y' : Ω₂ → ℝ} (hX : MemLp X 2 μ) (hX' : MemLp X' 2 μ) (hY : MemLp Y 2 ν)
+    (hY' : MemLp Y' 2 ν) (h0 : ∫ ω, Y ω ∂ν = 0) (h0' : ∫ ω, Y' ω ∂ν = 0) :
+    ∫ z, (X z.1 + Y z.2) * (X' z.1 + Y' z.2) ∂(μ.prod ν) =
+      ∫ ω, X ω * X' ω ∂μ + ∫ ω, Y ω * Y' ω ∂ν := by
+  have hi₁ := (hX.integrable_mul hX').comp_fst ν
+  have hi₂ := (hY.integrable_mul hY').comp_snd μ
+  have hi₃ := (hX.integrable one_le_two).mul_prod (hY'.integrable one_le_two)
+  have hi₄ := (hX'.integrable one_le_two).mul_prod (hY.integrable one_le_two)
+  calc ∫ z, (X z.1 + Y z.2) * (X' z.1 + Y' z.2) ∂(μ.prod ν)
+      = ∫ z, (X z.1 * X' z.1 + Y z.2 * Y' z.2 + (X z.1 * Y' z.2 + X' z.1 * Y z.2)) ∂(μ.prod ν) := by
+        congr with z; ring
+    _ = ∫ z, X z.1 * X' z.1 ∂(μ.prod ν) + ∫ z, Y z.2 * Y' z.2 ∂(μ.prod ν) +
+          (∫ z, X z.1 * Y' z.2 ∂(μ.prod ν) + ∫ z, X' z.1 * Y z.2 ∂(μ.prod ν)) := by
+        rw [integral_add (by exact hi₁.add hi₂) (by exact hi₃.add hi₄)]
+        exact congrArg₂ _ (integral_add hi₁ hi₂) (integral_add hi₃ hi₄)
+    _ = _ := by
+        rw [integral_prod_mul, integral_prod_mul, h0, h0',
+          integral_fun_fst (μ := μ) (ν := ν) fun ω => X ω * X' ω,
+          integral_fun_snd (μ := μ) (ν := ν) fun ω => Y ω * Y' ω]
+        simp
+
 /-- **The second moment of a sum on a product space**: `𝔼 (X + Y)² = 𝔼 X² + 𝔼 Y²` for independent
 `X` and `Y`, given as functions on the two factors, if `Y` is centered. -/
 theorem integral_sq_add_prod {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
     {μ : Measure Ω₁} {ν : Measure Ω₂} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
     {X : Ω₁ → ℝ} {Y : Ω₂ → ℝ} (hX : MemLp X 2 μ) (hY : MemLp Y 2 ν) (h0 : ∫ ω, Y ω ∂ν = 0) :
     ∫ z, (X z.1 + Y z.2) ^ 2 ∂(μ.prod ν) = ∫ ω, X ω ^ 2 ∂μ + ∫ ω, Y ω ^ 2 ∂ν := by
-  have hi₁ := hX.integrable_sq.comp_fst ν
-  have hi₂ := hY.integrable_sq.comp_snd μ
-  have hi₃ := (hX.integrable one_le_two).mul_prod (hY.integrable one_le_two)
-  calc ∫ z, (X z.1 + Y z.2) ^ 2 ∂(μ.prod ν)
-      = ∫ z, (X z.1 ^ 2 + Y z.2 ^ 2 + 2 * (X z.1 * Y z.2)) ∂(μ.prod ν) := by
-        congr with z; ring
-    _ = ∫ z, X z.1 ^ 2 ∂(μ.prod ν) + ∫ z, Y z.2 ^ 2 ∂(μ.prod ν) +
-          2 * ∫ z, X z.1 * Y z.2 ∂(μ.prod ν) := by
-        rw [integral_add (by exact hi₁.add hi₂) (hi₃.const_mul 2), integral_add hi₁ hi₂,
-          integral_const_mul]
-    _ = _ := by
-        rw [integral_prod_mul, h0, integral_fun_fst (μ := μ) (ν := ν) fun ω => X ω ^ 2,
-          integral_fun_snd (μ := μ) (ν := ν) fun ω => Y ω ^ 2]
-        simp
+  simpa only [sq] using integral_add_mul_add_prod hX hX hY hY h0 h0
 
 /-- The average conditional variance is the mean second moment minus the mean squared
 conditional mean. Only almost everywhere square integrability of the sections is needed. -/

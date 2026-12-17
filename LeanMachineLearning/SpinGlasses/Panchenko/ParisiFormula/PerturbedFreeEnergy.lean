@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbationFamily
@@ -58,6 +59,44 @@ theorem tsum_smul_dotProduct_self_le (hb : Summable b)
   exact (Summable.of_nonneg_of_le (fun p => by positivity) hle (hb2.mul_left _)).tsum_le_tsum hle
     (hb2.mul_left _)
 
+/-- **The perturbation is integrable in the parameters and the disorder together**, for any finite
+law `μ` of the parameters that is carried by `[-K, K]`. -/
+theorem integrable_perturbation_prod {c : ∀ p, ρ p → ℝ} (hc : ∀ p, c p ⬝ᵥ c p = 1)
+    (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {μ : Measure (τ → ℝ)} [IsFiniteMeasure μ] {K : ℝ}
+    (hμ : ∀ᵐ y ∂μ, ∀ q, |y q| ≤ K) :
+    Integrable (fun x : (τ → ℝ) × (∀ p, ρ p → ℝ) =>
+      ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q) (μ.prod gaussianField) := by
+  have hm : Measurable fun x : (τ → ℝ) × (∀ p, ρ p → ℝ) =>
+      ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q := by
+    refine Measurable.tsum fun r => ?_
+    simp only [dotProduct, Pi.smul_apply, smul_eq_mul]
+    fun_prop
+  have hs : ∀ y : τ → ℝ, (∀ q, |y q| ≤ K) → _ := fun y hy =>
+    summable_sqrt_smul_dotProduct (α := Unit) (c := fun _ => c) hb hb0 (fun _ => hc) hy ()
+  refine (integrable_prod_iff hm.aestronglyMeasurable).2
+    ⟨hμ.mono fun y hy => integrable_tsum_dotProduct (hs y hy), ?_⟩
+  refine .of_bound (C := 1 + K ^ 2 * ∑' p, b p ^ 2)
+    (hm.norm.stronglyMeasurable.integral_prod_right').aestronglyMeasurable
+      (hμ.mono fun y hy => ?_)
+  have hg := (hasGaussianLaw_tsum_dotProduct (S := Unit) (a := fun _ p => (b p * y p) • c p)
+    fun _ => hs y hy).eval ()
+  have h2 : Integrable (fun g : ∀ p, ρ p → ℝ => (∑' q, ((b q * y q) • c q) ⬝ᵥ g q) ^ 2)
+      gaussianField := hg.memLp_two.integrable_sq
+  rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
+  calc ∫ g, ‖∑' q, ((b q * y q) • c q) ⬝ᵥ g q‖ ∂gaussianField
+      ≤ ∫ g, (1 + (∑' q, ((b q * y q) • c q) ⬝ᵥ g q) ^ 2) ∂gaussianField :=
+        integral_mono (integrable_tsum_dotProduct (hs y hy)).norm ((integrable_const _).add h2)
+          fun g => by
+            rw [Real.norm_eq_abs, ← sq_abs]
+            nlinarith [sq_nonneg (|∑' q, ((b q * y q) • c q) ⬝ᵥ g q| - 1)]
+    _ = 1 + ∑' p, ((b p * y p) • c p) ⬝ᵥ ((b p * y p) • c p) := by
+        rw [integral_add (integrable_const _) h2, integral_const, probReal_univ, one_smul]
+        simp only [sq]
+        rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs y hy) (hs y hy)]
+    _ ≤ 1 + K ^ 2 * ∑' p, b p ^ 2 := by
+        gcongr
+        exact tsum_smul_dotProduct_self_le (α := Unit) (c := fun _ => c) hb (fun _ => hc) hy ()
+
 /-- **The perturbation hardly changes the mean free energy** (Panchenko, Eqs. (3.21), (3.22)).  For
 parameters in `[-K, K]` the perturbation raises the mean free energy of a random energy `H` by a
 number in `[0, K² ∑ b² / 2]`. -/
@@ -79,6 +118,29 @@ theorem integral_log_sum_exp_perturbation_mem_Icc [Fintype α] [Nonempty α] [Is
   simp only [sq (∑' q, _)]
   rw [integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a)]
   exact tsum_smul_dotProduct_self_le hb hc hy a
+
+/-- **A perturbation with random parameters hardly changes the mean free energy.**  This is
+`integral_log_sum_exp_perturbation_mem_Icc` after averaging over parameters with a law `μ` that is
+carried by `[-K, K]`. -/
+theorem integral_log_sum_exp_random_perturbation_mem_Icc [Fintype α] [Nonempty α]
+    [IsProbabilityMeasure P₀] (hc : ∀ a p, c a p ⬝ᵥ c a p = 1) (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p) {μ : Measure (τ → ℝ)} [IsProbabilityMeasure μ] {K : ℝ}
+    (hμ : ∀ᵐ y ∂μ, ∀ q, |y q| ≤ K) {W : α → Ω₀ → ℝ} (hW : ∀ a, Integrable (W a) P₀) :
+    ∫ x, Real.log (∑ a, Real.exp (W a x.2 + ∑' q, ((b q * x.1.1 q) • c a q) ⬝ᵥ x.1.2 q))
+        ∂((μ.prod gaussianField).prod P₀) ∈
+      Set.Icc (∫ ω, Real.log (∑ a, Real.exp (W a ω)) ∂P₀)
+        ((∫ ω, Real.log (∑ a, Real.exp (W a ω)) ∂P₀) + K ^ 2 * (∑' p, b p ^ 2) / 2) := by
+  obtain ⟨h1, h2⟩ := (integrable_log_sum_exp (μ := (μ.prod gaussianField).prod P₀)
+    (H := fun x a => W a x.2 + ∑' q, ((b q * x.1.1 q) • c a q) ⬝ᵥ x.1.2 q)
+    fun a => ((hW a).comp_snd _).add
+      ((integrable_perturbation_prod (hc a) hb hb0 hμ).comp_fst P₀)).integral_prod_prod_swap
+  have h3 := hμ.mono fun y hy => (integral_log_sum_exp_perturbation_mem_Icc
+    (H := fun ω a => W a ω) (fun a => (hW a).aemeasurable) (integrable_log_sum_exp hW) hb hb0 hc
+      hy).2
+  rw [h2]
+  constructor
+  · simpa using integral_mono_ae (integrable_const _) h1 (h3.mono fun _ h => h.1)
+  · simpa using integral_mono_ae h1 (integrable_const _) (h3.mono fun _ h => h.2)
 
 /-- **The free energy of a perturbed Gaussian Hamiltonian is concentrated** (Panchenko, Examples 3.1
 and 3.2).  Let `X` be a Gaussian field on a finite set with second moments at most `V`, let `h` be a

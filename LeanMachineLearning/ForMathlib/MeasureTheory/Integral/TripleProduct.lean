@@ -8,12 +8,15 @@ module
 public import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
-# Integral of a product over a triple product measure
+# Integrals over a product of three measures
 
 For `μ₁.prod (μ₂.prod μ₃)` the integral of `F ω.1 * (G ω.2.1 * H ω.2.2)` is the product of the
 three integrals. This is `MeasureTheory.integral_prod_mul` used twice; the variant with an
 arbitrary integrand `Φ` and a pointwise equation `Φ ω = F ω.1 * (G ω.2.1 * H ω.2.2)` is the form
 used to compute covariances of three independent blocks of coordinates.
+
+`MeasureTheory.Integrable.integral_prod_prod_swap` is Fubini's theorem for `(μ.prod ν).prod π` when
+the first variable is integrated last.
 -/
 
 @[expose] public section
@@ -41,5 +44,19 @@ theorem integral_prod_prod_eq_mul {𝕜 : Type*} [RCLike 𝕜] (Φ : α₁ × α
     ∫ ω, Φ ω ∂(μ₁.prod (μ₂.prod μ₃)) =
       (∫ x, F x ∂μ₁) * ((∫ x, G x ∂μ₂) * ∫ x, H x ∂μ₃) :=
   integral_prod_prod_eq_smul F G H (ae_of_all _ h)
+
+/-- **Fubini's theorem for three variables, with the first one integrated last.**  If `f` is
+integrable on `(α₁ × α₂) × α₃`, then the partial integral over the last two variables, taken in the
+order `(α₃, α₂)`, is integrable, and its integral is the integral of `f`. -/
+theorem Integrable.integral_prod_prod_swap {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : (α₁ × α₂) × α₃ → E} (hf : Integrable f ((μ₁.prod μ₂).prod μ₃)) :
+    Integrable (fun a => ∫ z, f ((a, z.2), z.1) ∂(μ₃.prod μ₂)) μ₁ ∧
+      ∫ x, f x ∂((μ₁.prod μ₂).prod μ₃) = ∫ a, ∫ z, f ((a, z.2), z.1) ∂(μ₃.prod μ₂) ∂μ₁ := by
+  have h : MeasurePreserving (((MeasurableEquiv.refl α₁).prodCongr MeasurableEquiv.prodComm).trans
+      MeasurableEquiv.prodAssoc.symm) (μ₁.prod (μ₃.prod μ₂)) ((μ₁.prod μ₂).prod μ₃) :=
+    (measurePreserving_prodAssoc μ₁ μ₂ μ₃).symm.comp
+      ((MeasurePreserving.id μ₁).prod Measure.measurePreserving_swap)
+  have hi := h.integrable_comp_of_integrable hf
+  exact ⟨hi.integral_prod_left, (h.integral_comp' f).symm.trans (integral_prod _ hi)⟩
 
 end MeasureTheory

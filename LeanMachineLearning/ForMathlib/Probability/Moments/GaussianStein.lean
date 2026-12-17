@@ -282,6 +282,42 @@ theorem integrable_exp_of_linear_bound {m : ι → ℝ} {v : ι → ℝ≥0} {F 
   rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)]
   exact Real.exp_le_exp.mpr (hbound x)
 
+/-- `exp (t g(x + d y))` is integrable against a Gaussian law of `y` for every Lipschitz function
+`g`. -/
+theorem _root_.LipschitzWith.integrable_exp_mul_gaussianReal {g : ℝ → ℝ} {K : ℝ≥0}
+    (hg : LipschitzWith K g) {m : ℝ} {v : ℝ≥0}
+    (t x d : ℝ) :
+    Integrable (fun y => Real.exp (t * g (x + d * y))) (gaussianReal m v) := by
+  have hc := hg.continuous
+  refine ((integrable_exp_mul_abs_gaussianReal (|t| * K * |d|)).const_mul
+    (Real.exp (|t| * |g x|))).mono' (by fun_prop) (ae_of_all _ fun y => ?_)
+  have h1 := hg.dist_le_mul (x + d * y) x
+  rw [Real.dist_eq, Real.dist_eq, add_sub_cancel_left, abs_mul] at h1
+  have h2 : |g (x + d * y)| ≤ |g x| + K * (|d| * |y|) := by
+    linarith [abs_sub_abs_le_abs_sub (g (x + d * y)) (g x)]
+  rw [Real.norm_eq_abs, abs_of_pos (Real.exp_pos _), ← Real.exp_add]
+  refine Real.exp_le_exp.2 ((le_abs_self _).trans ?_)
+  rw [abs_mul]
+  exact (mul_le_mul_of_nonneg_left h2 (abs_nonneg t)).trans_eq (by ring)
+
+omit [DecidableEq ι] in
+/-- `exp (t f(x + ∑ i, d i * θ i))` is integrable against independent Gaussian variables `θ i` for
+every Lipschitz function `f`. -/
+theorem _root_.LipschitzWith.integrable_exp_mul_pi_gaussianReal {f : ℝ → ℝ} {K : ℝ≥0}
+    (hf : LipschitzWith K f) {m : ι → ℝ} {v : ι → ℝ≥0} (t x : ℝ) (d : ι → ℝ) :
+    Integrable (fun θ : ι → ℝ => Real.exp (t * f (x + ∑ i, d i * θ i)))
+      (Measure.pi fun i => gaussianReal (m i) (v i)) := by
+  have hc := hf.continuous
+  refine integrable_exp_of_linear_bound (C := |f x|) (w := fun i => K * |d i|)
+    (Measurable.aemeasurable (by fun_prop)) (fun θ => ?_) t
+  have h1 := hf.dist_le_mul (x + ∑ i, d i * θ i) x
+  rw [Real.dist_eq, Real.dist_eq, add_sub_cancel_left] at h1
+  have h2 : |∑ i, d i * θ i| ≤ ∑ i, |d i| * |θ i| :=
+    (Finset.abs_sum_le_sum_abs _ _).trans_eq (by simp only [abs_mul])
+  have h3 := mul_le_mul_of_nonneg_left h2 K.coe_nonneg
+  simp only [mul_assoc, ← Finset.mul_sum]
+  linarith [abs_sub_abs_le_abs_sub (f (x + ∑ i, d i * θ i)) (f x)]
+
 end Growth
 
 /-- **Stein's lemma for a function with a bounded derivative**, vector-valued: for

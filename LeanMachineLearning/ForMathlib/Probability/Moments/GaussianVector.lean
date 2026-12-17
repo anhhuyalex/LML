@@ -768,6 +768,21 @@ theorem HasGaussianLaw.sumElim_prod_of_independent {Ω₁ Ω₂ κ₁ κ₂ : Ty
   convert hpair.map_fun L using 1
   ext z (a | b) <;> simp [L]
 
+/-- **Sums of coordinates of two independent Gaussian vectors are jointly Gaussian.** The vectors
+are functions on the two factors of a product space, and the two maps of indices are arbitrary. -/
+theorem HasGaussianLaw.add_prod {Ω₁ Ω₂ κ₁ κ₂ κ : Type*} {m₁ : MeasurableSpace Ω₁}
+    {m₂ : MeasurableSpace Ω₂} {μ : Measure Ω₁} {ν : Measure Ω₂} [Finite κ₁] [Finite κ₂] [Finite κ]
+    {f : Ω₁ → κ₁ → ℝ} {g : Ω₂ → κ₂ → ℝ} (hf : HasGaussianLaw f μ) (hg : HasGaussianLaw g ν)
+    (u : κ → κ₁) (v : κ → κ₂) :
+    HasGaussianLaw (fun (z : Ω₁ × Ω₂) k => f z.1 (u k) + g z.2 (v k)) (μ.prod ν) := by
+  let _ := Fintype.ofFinite κ₁
+  let _ := Fintype.ofFinite κ₂
+  let _ := Fintype.ofFinite κ
+  let L : ((κ₁ → ℝ) × (κ₂ → ℝ)) →L[ℝ] (κ → ℝ) := ContinuousLinearMap.pi fun k =>
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ₁ => ℝ) (u k)).comp (.fst ℝ _ _) +
+      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ₂ => ℝ) (v k)).comp (.snd ℝ _ _)
+  exact (hf.prodMk_prod hg).map_fun L
+
 /-- Reindexing a finite Gaussian vector and multiplying each new coordinate by a deterministic
 scalar preserves its joint Gaussian law.  The reindexing need not be injective, so this also
 covers duplicated and signed coordinates. -/

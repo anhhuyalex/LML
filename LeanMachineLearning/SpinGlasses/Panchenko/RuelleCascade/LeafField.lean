@@ -53,80 +53,108 @@ theorem leafCoordinate_eq_iff (α β : Fin r → V) (i j : Fin r) :
       (take_eq_take_iff_le_prefixOverlap i.isLt.le α β).2 hi.le
     rw [htake, prefixOverlap_agree α β i hi]
 
+section General
+
+/-! ### Labels with any law -/
+
+variable {T : Type*} [MeasurableSpace T] (τ : ℕ → Measure T) [∀ p, IsProbabilityMeasure (τ p)]
+
+/-- The law of independent labels of the children of all vertices. The labels of the children of a
+vertex of level `p` have the law `τ p`. -/
+local notation "labels" => Measure.infinitePi fun v : Σ p : ℕ, Fin p → V =>
+  Measure.infinitePi fun _ : V => τ (Sigma.fst v)
+
+omit [DecidableEq V] in
+/-- The labels of the children of all vertices are independent. -/
+theorem iIndepFun_label :
+    iIndepFun (fun (c : (Σ p : ℕ, Fin p → V) × V) (ℓ : (Σ p : ℕ, Fin p → V) → V → T) =>
+      ℓ c.1 c.2) labels :=
+  iIndepFun_uncurry_infinitePi' (μ := fun (v : Σ p : ℕ, Fin p → V) (_ : V) => τ v.1)
+    (X := fun _ _ x => x) (by fun_prop)
+
+omit [DecidableEq V] in
+/-- The law of one label. -/
+theorem hasLaw_label (c : (Σ p : ℕ, Fin p → V) × V) :
+    HasLaw (fun ℓ : (Σ p : ℕ, Fin p → V) → V → T => ℓ c.1 c.2) (τ c.1.1) labels :=
+  hasLaw_eval_infinitePi_infinitePi (fun (v : Σ p : ℕ, Fin p → V) (_ : V) => τ v.1) c.1 c.2
+
+omit [DecidableEq V] in
+/-- A sum of centred functions of the labels on the path to a leaf is centred. -/
+theorem integral_sum_comp_leafLabel {f : Fin r → T → ℝ} (hf : ∀ i : Fin r, Integrable (f i) (τ i))
+    (h0 : ∀ i : Fin r, ∫ x, f i x ∂τ i = 0) (α : Fin r → V) :
+    ∫ ℓ, ∑ i, f i (leafLabel ℓ α i) ∂labels = 0 := by
+  have hlaw (i : Fin r) :
+      HasLaw (fun ℓ : (Σ p : ℕ, Fin p → V) → V → T => leafLabel ℓ α i) (τ i) labels :=
+    hasLaw_label τ ((⟨i, Fin.take i i.isLt.le α⟩, α i) : (Σ p : ℕ, Fin p → V) × V)
+  rw [integral_finsetSum _ fun i _ => (hlaw i).integrable_fun_comp (hf i)]
+  exact Finset.sum_eq_zero fun i _ =>
+    ((hlaw i).integral_comp (hf i).aestronglyMeasurable).trans (h0 i)
+
+/-- **The covariance of two fields on the leaves.**  Let `f i` and `g i` be centred square
+integrable functions of the labels. The sums of their values along the paths to the leaves `α` and
+`β` have the covariance `∑ i, 1{i < α ∧ β} ∫ f i * g i dτ i`: only the labels on the common part of
+the two paths contribute. -/
+theorem integral_sum_comp_leafLabel_mul {f g : Fin r → T → ℝ}
+    (hf : ∀ i : Fin r, MemLp (f i) 2 (τ i)) (hg : ∀ i : Fin r, MemLp (g i) 2 (τ i))
+    (h0 : ∀ i : Fin r, ∫ x, f i x ∂τ i = 0) (α β : Fin r → V) :
+    ∫ ℓ, (∑ i, f i (leafLabel ℓ α i)) * ∑ i, g i (leafLabel ℓ β i) ∂labels =
+      ∑ i : Fin r, if i.val < (prefixOverlap α β).val then ∫ x, f i x * g i x ∂τ i else 0 := by
+  refine (integral_sum_comp_mul_sum_comp_of_iIndepFun (iIndepFun_label τ) (hasLaw_label τ)
+    (fun i : Fin r => ((⟨i, Fin.take i i.isLt.le α⟩, α i) : (Σ p : ℕ, Fin p → V) × V))
+    (fun j : Fin r => (⟨j, Fin.take j j.isLt.le β⟩, β j)) hf hg h0).trans ?_
+  simp only [leafCoordinate_eq_iff]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [Finset.sum_eq_single i (fun j _ hj => ite_eq_right fun h => hj h.1.symm) (by simp)]
+  simp
+
+end General
+
 /-- The law of independent standard Gaussian labels of the children of all vertices. -/
 local notation "μΛ" => Measure.infinitePi fun _ : Σ p : ℕ, Fin p → V =>
   Measure.infinitePi fun _ : V => gaussianReal 0 1
 
 omit [DecidableEq V] in
-/-- The labels of the children of all vertices are independent. -/
-private theorem iIndepFun_label :
-    iIndepFun (fun (c : (Σ p : ℕ, Fin p → V) × V) (ℓ : (Σ p : ℕ, Fin p → V) → V → ℝ) =>
-      ℓ c.1 c.2) μΛ :=
-  iIndepFun_uncurry_infinitePi' (μ := fun _ : Σ p : ℕ, Fin p → V => fun _ : V => gaussianReal 0 1)
-    (X := fun _ _ x => x) (by fun_prop)
-
-omit [DecidableEq V] in
-/-- Every label is a standard Gaussian variable. -/
-private theorem hasLaw_label (c : (Σ p : ℕ, Fin p → V) × V) :
-    HasLaw (fun ℓ : (Σ p : ℕ, Fin p → V) → V → ℝ => ℓ c.1 c.2) (gaussianReal 0 1) μΛ :=
-  hasLaw_eval_infinitePi_infinitePi (fun _ _ => gaussianReal 0 1) c.1 c.2
+/-- **Linear fields of Gaussian labels form a Gaussian process.**  The labels have Gaussian laws in
+a finite-dimensional space `E`, and the field is `∑ i, L s i (label i of α)` with continuous linear
+maps `L s i`, for all `s` and all leaves `α`. -/
+theorem isGaussianProcess_sum_clm_leafLabel {S E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace E] [CompleteSpace E] [BorelSpace E] [SecondCountableTopology E]
+    (τ : ℕ → Measure E) [∀ p, IsGaussian (τ p)] (L : S → Fin r → E →L[ℝ] ℝ) :
+    IsGaussianProcess (fun (x : S × (Fin r → V)) (ℓ : (Σ p : ℕ, Fin p → V) → V → E) =>
+      ∑ i, L x.1 i (leafLabel ℓ x.2 i)) (Measure.infinitePi fun v : Σ p : ℕ, Fin p → V =>
+        Measure.infinitePi fun _ : V => τ (Sigma.fst v)) :=
+  (isGaussianProcess_of_iIndepFun (iIndepFun_label τ) fun c =>
+    (hasLaw_label τ c).hasGaussianLaw).sum_clm_comp (fun x : S × (Fin r → V) => L x.1)
+      fun x i => (⟨i, Fin.take i i.isLt.le x.2⟩, x.2 i)
 
 variable (δ : ℕ → ℝ)
 
 omit [DecidableEq V] in
 /-- The field `g α = ∑ i, δ i * leafLabel η α i` is a Gaussian process. -/
 theorem isGaussianProcess_leafField : IsGaussianProcess (fun (α : Fin r → V)
-    (ℓ : (Σ p : ℕ, Fin p → V) → V → ℝ) => ∑ i : Fin r, δ i * leafLabel ℓ α i) μΛ := by
-  classical
-  refine (isGaussianProcess_of_iIndepFun_gaussianReal iIndepFun_label
-    hasLaw_label).of_isGaussianProcess fun α => ?_
-  refine ⟨Finset.univ.image fun i : Fin r => (⟨i, Fin.take i i.isLt.le α⟩, α i),
-    ∑ i : Fin r, δ i • ContinuousLinearMap.proj
-      (R := ℝ) (φ := fun _ => ℝ) ⟨(⟨i, Fin.take i i.isLt.le α⟩, α i),
-        Finset.mem_image_of_mem _ (Finset.mem_univ i)⟩, fun ℓ => ?_⟩
-  simp [leafLabel_def, Finset.restrict_def]
+    (ℓ : (Σ p : ℕ, Fin p → V) → V → ℝ) => ∑ i : Fin r, δ i * leafLabel ℓ α i) μΛ :=
+  (isGaussianProcess_sum_clm_leafLabel (fun _ => gaussianReal 0 1)
+    fun (_ : Unit) (i : Fin r) => δ i • ContinuousLinearMap.id ℝ ℝ).comp_right fun α => ((), α)
 
 omit [DecidableEq V] in
 /-- The field `g` is centred. -/
 theorem integral_leafField (α : Fin r → V) :
-    ∫ ℓ, ∑ i : Fin r, δ i * leafLabel ℓ α i ∂μΛ = 0 := by
-  have hint (i : Fin r) : Integrable (fun ℓ : (Σ p : ℕ, Fin p → V) → V → ℝ =>
-      δ i * leafLabel ℓ α i) μΛ :=
-    ((hasLaw_label (⟨i, Fin.take i i.isLt.le α⟩, α i)).hasGaussianLaw.memLp_two.integrable
-      one_le_two).const_mul _
-  rw [integral_finsetSum _ fun i _ => hint i]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  rw [integral_const_mul]
-  exact mul_eq_zero_of_right _ (integral_gaussianReal_coordinate hasLaw_label
-    (⟨i, Fin.take i i.isLt.le α⟩, α i))
+    ∫ ℓ, ∑ i : Fin r, δ i * leafLabel ℓ α i ∂μΛ = 0 :=
+  integral_sum_comp_leafLabel (fun _ => gaussianReal 0 1) (f := fun i x => δ i * x)
+    (fun i => ((memLp_id_gaussianReal 1).integrable le_rfl).const_mul _)
+    (fun i => by rw [integral_const_mul, integral_id_gaussianReal, mul_zero]) α
 
 /-- **The covariance of the field**: `E g α g β = ∑ i, 1{i < α ∧ β} δ i ^ 2`. -/
 theorem integral_leafField_mul (α β : Fin r → V) :
     ∫ ℓ, (∑ i : Fin r, δ i * leafLabel ℓ α i) * ∑ i : Fin r, δ i * leafLabel ℓ β i ∂μΛ =
       ∑ i : Fin r, if i.val < (prefixOverlap α β).val then δ i ^ 2 else 0 := by
-  have hI (i j : Fin r) : Integrable (fun ℓ : (Σ p : ℕ, Fin p → V) → V → ℝ =>
-      δ i * leafLabel ℓ α i * (δ j * leafLabel ℓ β j)) μΛ :=
-    ((hasLaw_label (⟨i, Fin.take i i.isLt.le α⟩, α i)).hasGaussianLaw.memLp_two.const_mul
-      (δ i)).integrable_mul ((hasLaw_label
-        (⟨j, Fin.take j j.isLt.le β⟩, β j)).hasGaussianLaw.memLp_two.const_mul (δ j))
-  have hc (i j : Fin r) : ∫ ℓ : (Σ p : ℕ, Fin p → V) → V → ℝ,
-      δ i * leafLabel ℓ α i * (δ j * leafLabel ℓ β j) ∂μΛ =
-        δ i * δ j * (if i = j ∧ i.val < (prefixOverlap α β).val then 1 else 0) := by
-    have h := integral_gaussianReal_coordinate_scaled_mul_scaled iIndepFun_label hasLaw_label
-      (⟨⟨i, Fin.take i i.isLt.le α⟩, α i⟩ : (Σ p : ℕ, Fin p → V) × V)
-      ⟨⟨j, Fin.take j j.isLt.le β⟩, β j⟩ (δ i) (δ j)
-    simp only [leafCoordinate_eq_iff] at h
-    exact h
-  simp_rw [Finset.sum_mul_sum]
-  rw [integral_finsetSum _ fun i _ => integrable_finsetSum _ fun j _ => hI i j]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [integral_finsetSum _ fun j _ => hI i j]
-  simp_rw [hc]
-  rw [Finset.sum_eq_single i]
-  · by_cases hi : i.val < (prefixOverlap α β).val <;> simp [hi, sq]
-  · intro j _ hj
-    simp [Ne.symm hj]
-  · simp
+  have hL (i : Fin r) : MemLp (fun x => δ i * x) 2 (gaussianReal 0 1) :=
+    (memLp_id_gaussianReal 2).const_mul _
+  have hsq (i : Fin r) : ∫ x, δ i * x * (δ i * x) ∂gaussianReal 0 1 = δ i ^ 2 := by
+    simp_rw [show ∀ x, δ i * x * (δ i * x) = δ i ^ 2 * x ^ 2 from fun x => by ring]
+    rw [integral_const_mul, integral_sq_gaussianReal_zero_one, mul_one]
+  simpa only [hsq] using integral_sum_comp_leafLabel_mul (fun _ => gaussianReal 0 1) hL hL
+    (fun i => by rw [integral_const_mul, integral_id_gaussianReal, mul_zero]) α β
 
 /-- **Gaussian integration by parts for the Gibbs measure on the leaves.** Let the random weights
 `W z` on the leaves be nonnegative, summable and independent of the labels. For the Gibbs weights
