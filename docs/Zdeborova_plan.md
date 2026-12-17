@@ -1022,3 +1022,104 @@ limit theorem is indexed by `ℕ` (the `G(n, M)` limit is over arbitrary finite 
 `ProbabilityTheory.cosh_add_mul_sinh_nonneg` (`Moments/TwoPointHoeffding.lean`) overlaps with the
 positivity step inside `Real.abs_log_cosh_add_mul_sinh_le`; it stays since the Talagrand blueprint
 cites it and its proof is three lines.
+
+## Chapter 4: the claims not yet formalized (plan, 2026-12-17)
+
+Scope: Exercise 4.2 (2) and (4), and the claims of Sections 4.2.1 and 4.3 that the notes state
+without proof. Notes lines 2066--2282.
+
+### What is already known
+
+- **The repository proves part of this for another model.** `SpinGlasses/Talagrand/DilutedSK` has
+  the pressure limit (6.4.13), the factorization of magnetizations (6.4.1) and the Franz--Leone
+  upper bound (`franzLeone_diluted_free_energy_le`, 6.5.1) on a Poisson multigraph. It has no
+  external field, so for pairwise Ising models all magnetizations vanish by spin flip symmetry, and
+  the limit is proved only at very high temperature. It does not give the statements of the notes.
+- **The direction of the upper bound depends on the sign of the couplings.** For symmetric or
+  antiferromagnetic couplings, Franz--Leone gives `Phi <= Phi_RS(Q)` for *every* `Q`, more than the
+  `max` of the notes (proved, zero field). For ferromagnets the interpolation has the wrong sign,
+  and `Phi <= sup_Q Phi_RS(Q)` will follow from the limit theorem (G5).
+- **Three regimes can be proved.** Here `c` is the mean number of children (`c` for Poisson
+  degrees, `c - 1` for a regular graph) and `f(x) = artanh(tanh J tanh x)`.
+  - R1, high temperature: `c tanh|J| < 1`, any signs of couplings and fields.
+  - R2: ferromagnet `J >= 0` with fields `h >= 0`, every `c` and `J`.
+  - R3: ferromagnet with fields of both signs and `c sup_x E f'(h + x) < 1` (large disorder).
+- **Not covered:** ferromagnets with fields of both signs outside R1 and R3, which is most of the
+  random field Ising phase diagram at low temperature, and spin glasses outside R1. I know of no
+  proof to follow there. Search the literature before planning any work on it.
+
+### Items, in order
+
+G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs G5.
+
+- [ ] **G1. Belief propagation is a lower bound, fields of one sign** (small).
+      New file `ForMathlib/Probability/GraphicalModel/Bethe.lean`.
+  - At a fixed point on *any* finite graph, `psi prod Psi` is proportional to
+    `prod b_i prod b_ij / (b_i b_j)` (the messages cancel). Define the Bethe partition function
+    `Z_B`. Try to derive `IsTree.mul_prod_bpEdge_eq_prod_bpVertex` from this.
+  - Binary spins: `Z = Z_B * sum_F prod_{ij in F} r_ij prod_i E_{b_i}[z_i ^ deg_F i]` over edge
+    sets `F`, with `z_i` the normalized spin and `r_ij` the edge correlation. `J >= 0` gives
+    `r_ij >= 0`, `E z_i = 0`, and odd moments have the sign of `-m_i`. The number of odd vertices is
+    even, so every term is nonnegative when all `m_i` have one sign: `Z_B <= Z`
+    (Sudderth--Wainwright--Willsky 2007).
+  - For `h >= 0`, iteration from the largest messages decreases to a fixed point with `m_i >= 0`.
+
+- [ ] **G2. Exercise 4.2 (2), (4): proved bounds on the phase boundary** (small to medium).
+  - Weaken `hFL` in `existsUnique_isFixedPt_map_prod_infinitePi` to a Lipschitz bound after
+    averaging over `omega`. The present theorem becomes a corollary.
+  - Paramagnetic side: `c sup_x E f'(beta h + x) < 1` gives a unique invariant law, hence
+    `mbar = 0` for Gaussian fields. The supremum is at `x = 0` (symmetric unimodal functions; reuse
+    `Measure/ReflectionOrder.lean`). At zero temperature with `c = 3` the condition is
+    `3 erf(1 / sqrt(2 D)) < 1`, that is `D > 5.39`.
+  - Ordered side: the iteration from `delta_1` is monotone, so a law `rho0` with `rho0 <= T rho0`
+    stochastically and positive mean forces `mbar > 0`. Prove it for small `D` with atoms
+    `{-1, 0, 1}`. Floating point runs (not proofs) find such laws up to `D = 1.08` with 3 atoms,
+    `2.31` with 9 and `2.93` with 33. An explicit threshold in Lean needs verified bounds on the
+    Gaussian distribution function.
+  - Optional: error of population dynamics with a finite population in the contracting regime; a
+    script for the figure, outside Lean.
+
+- [ ] **G3. Correlation decay** (medium). The effect of the boundary at depth `l` on a message.
+  - R1: at most the sum over non-backtracking paths of `tanh^l |J|`.
+  - R2 with `h >= h_min > 0`: `f` is concave on `x >= 0`, so messages from the free and the plus
+    boundary satisfy `X_n >= lambda_n Y_n` with `1 - lambda_{n+1} <= (1 - lambda_n)(1 - a / J)`,
+    `a = f(h_min)`. Hence they differ by at most `J (1 - a / J)^l` on *every* graph. No GHS
+    inequality (which Dembo--Montanari 2010 use). This also gives a unique invariant law on
+    `[0, J]` and Lipschitz dependence on `J`. Remove `h_min` in G5 (`log Z` is Lipschitz in `h`).
+  - Monotonicity of magnetizations in the boundary (Mathlib `fkg`) and of correlations in the
+    couplings (GKS II; not found in Mathlib, physlib or LML).
+
+- [ ] **G4. Local limit of `G(N, c/N)` and factorization** (large; the main new infrastructure).
+  - The law of the depth-`l` message at a uniform vertex tends to `T^l delta`, by exploring the
+    neighbourhood (`Binomial -> Poisson`). No Galton--Watson tree object is needed: the limit is the
+    iterate of `RecursiveDistributionalEquation.lean`. Reuse `BallTree.lean` and
+    `binomialRandom_real_not_isTree_ball_le`.
+  - The same for `k` vertices, whose balls are disjoint with high probability and asymptotically
+    independent. With G3: the magnetizations of `k` random vertices tend to `Q^{tensor k}`, and
+    `E |cov(s_i, s_j)| -> 0`. This is the factorization that the notes assume.
+  - Transfer to `G(N, M)`: couple the two graphs; `log Z` changes by at most `|J|` per edge.
+
+- [ ] **G5. The limit of the free entropy** (medium, given G3 and G4):
+      `N^{-1} E log Z_N -> Phi_RS(Q*)` in R1, R2 and R3.
+  - Use the derivative in `J`, not the telescoping sum of the notes:
+    `N^{-1} E log Z_N(J) = E log 2 cosh h + integral_0^J N^{-1} sum_edges E <s_i s_j>`.
+    G3 and G4 give the limit of the integrand, the edge correlation on the tree.
+  - It equals `d/dJ Phi_RS(J, Q_J)`: by `hasDerivWithinAt_populationFreeEntropy` the variation in
+    the law vanishes towards every law, so the change of `Phi_RS` in the law is of second order in
+    the transport distance, and `Q_J` is Lipschitz in `J`.
+  - Corollary: `Phi <= sup_Q Phi_RS(Q)` for these ferromagnets.
+
+- [ ] **G6. Section 4.3.5, when belief propagation is correct** (small, given G5).
+  - In R1--R3: `E |m_i^{BP, l} - <s_i>| -> 0` as `N -> infinity`, then `l -> infinity`.
+  - Zero field, `c tanh J > 1`: two invariant laws besides `delta_0`, and the free entropy is the
+    value at either of them (fields `eps -> 0+` in G5).
+  - The paragraph on glasses and replica symmetry breaking states nothing precise; blueprint only.
+
+- [ ] **G7. Optional: the lower bound for fields of any sign** (large; Ruozzi 2012). Needs the
+      `2k` functions theorem (Mathlib has four functions), graph covers and Vontobel's description
+      of `Z_B` by covers.
+- [ ] **G8. Optional: random regular graphs** (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
+      it needs the configuration model.
+
+Outside this list: the zero temperature remark of Section 4.2.1 (belief propagation finds the
+ground state, Chertkov 2008).
