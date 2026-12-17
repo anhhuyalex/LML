@@ -5,10 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.Elliptope
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GramArrayLaw
-public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.WeakLimit
-public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedOverlapLaw
 
 /-!
 # Talagrand's positivity principle for finite systems
@@ -50,11 +47,10 @@ universe u w z
 /-- **Talagrand's positivity principle for deterministic Hamiltonians.**  See
 `exists_forall_integral_negPart_overlap_le` for the meaning of the terms, and for random
 Hamiltonians. If the statement were false, there would be Hamiltonians with `s → ∞` for which the
-mean negative part of the overlap is at least `δ`. By
-`exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw`, applied to minus this mean, the
-parameters can be chosen such that the limits of the overlap arrays satisfy the exact
-Ghirlanda–Guerra identities and have a negative part of mean at least `δ`. This contradicts the
-positivity principle for the exact identities (Panchenko, Theorem 2.16). -/
+mean negative part of the overlap is at least `δ`. This contradicts
+`eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw`, applied to minus the mean negative
+part of the overlap, because the overlaps are nonnegative under the exact Ghirlanda–Guerra
+identities (Panchenko, Theorem 2.16). -/
 theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (hδ : 0 < δ) :
     ∃ s₀ : ℝ, ∀ s ≥ s₀, ∀ {α : Type u} [Finite α] [Nonempty α] [MeasurableSpace α]
       [MeasurableSingletonClass α] {ρ : ℕ → Type w} [∀ p, Fintype (ρ p)] {c : α → ∀ p, ρ p → ℝ}
@@ -65,15 +61,15 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
   by_contra! hcon
   choose s hs α i₁ i₂ i₃ i₄ ρ i₅ c K hc hK h hlt using fun n : ℕ => hcon (n + 1)
   have := fun n => Fintype.ofFinite (α n)
-  have hP : ∀ n (F : (∀ p, ρ n p → ℝ) → ℝ), ∫ ω : PUnit × ∀ p, ρ n p → ℝ, F ω.2
+  have hP : ∀ n (F : (∀ p, ρ n p → ℝ) → ℝ), ∫ ω : PUnit.{1} × ∀ p, ρ n p → ℝ, F ω.2
       ∂((Measure.dirac PUnit.unit).prod gaussianField[ρ n]) = ∫ ω, F ω ∂gaussianField[ρ n] :=
     fun n F => by
       rw [integral_fun_snd (μ := Measure.dirac PUnit.unit) (ν := gaussianField[ρ n]) F]
       simp
+  let P := fun n => (Measure.dirac PUnit.unit.{1}).prod gaussianField[ρ n]
   let G : ∀ n, (ℕ → ℝ) → (PUnit.{1} × ∀ p, ρ n p → ℝ) → Measure (α n) := fun n y ω =>
     Measure.count.tilted fun a =>
       0 + h n a + ∑' q, ((s n * (1 / 2) ^ (q + 1) * y q) • c n a q) ⬝ᵥ ω.2 q
-  let P := fun n => (Measure.dirac PUnit.unit.{1}).prod gaussianField[ρ n]
   have hGp : ∀ n y ω, IsProbabilityMeasure (G n y ω) := fun n y ω =>
     isProbabilityMeasure_tilted .of_finite
   have hGm : ∀ n y, Measurable (G n y) := fun n y =>
@@ -81,68 +77,51 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
       ((measurable_tsum_dotProduct _).comp measurable_snd)
   have hpsd : ∀ n, (Matrix.of (K n)).PosSemidef := fun n => by
     simpa [hc] using Matrix.posSemidef_of_const_mul_dotProduct (fun a => c n a 0) zero_le_one
-  have hK1 : ∀ n a a', |K n a a'| ≤ 1 := fun n a a' =>
-    Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one (hpsd n) (hK n) a a'
-  have hneg : ∀ {r : ℝ}, |r| ≤ 1 → |r⁻| ≤ 1 := fun {r} hr => by
-    rw [abs_of_nonneg (negPart_nonneg r), negPart_def]
-    exact sup_le (by linarith [(abs_le.1 hr).1]) zero_le_one
+  have hneg : ∀ n a a', min (K n a a')⁻ 1 = (K n a a')⁻ := fun n a a' => min_eq_left (by
+    rw [negPart_def]
+    exact sup_le (neg_le.1 (abs_le.1 (Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one
+      (hpsd n) (hK n) a a')).1) zero_le_one)
   have hνp : IsProbabilityMeasure (Measure.restrict volume (Set.Icc (1 : ℝ) 2)) :=
     ⟨by norm_num⟩
+  -- the mean of the negative part of an entry of the array, as a continuous function of the law
+  let f : BoundedContinuousFunction (ℕ → ℕ → ℝ) ℝ := .ofNormedAddCommGroup
+    (fun R => min (R 0 1)⁻ 1) (by fun_prop) 1 fun R => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (le_min (negPart_nonneg _) zero_le_one)]
+      exact min_le_right _ _
+  let Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ) :=
+    ⟨fun Λ => -∫ R, f R ∂Λ,
+      (ProbabilityMeasure.continuous_integral_boundedContinuousFunction f).neg⟩
   let F : ∀ n, (ℕ → ℝ) → ℝ := fun n y =>
     ∫ ω, ∫ σ, (K n (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => G n y ω) ∂P n
-  have hF01 : ∀ n y, 0 ≤ F n y ∧ F n y ≤ 1 := fun n y =>
-    ⟨integral_nonneg fun ω => integral_nonneg fun σ => negPart_nonneg _, (le_abs_self _).trans (by
-      simpa using norm_integral_le_of_norm_le_const (μ := P n) (C := 1)
-        (f := fun ω => ∫ σ, (K n (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => G n y ω))
-        (ae_of_all _ fun ω => abs_integral_pi_count_tilted_le _ fun σ => hneg (hK1 n _ _)))⟩
-  have hFlt : ∀ n, δ < ∫ y, F n y ∂uniformParameters := fun n => by
-    refine (hlt n).trans_eq (integral_congr_ae (ae_of_all _ fun y => ?_))
-    simp only [F, G, P, zero_add]
-    exact (hP n _).symm
-  obtain ⟨x, δ', hδ', hx, hGG⟩ := exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw
+  have key := eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw
     (l := atTop) (P₀ := fun _ : ℕ => Measure.dirac PUnit.unit.{1}) (X := fun _ _ _ => 0)
-    (V := fun _ => 0) (s := s) (A := fun n y => -F n y) (m := -1) (M := 0)
+    (V := fun _ => 0) (s := s) (A := fun n y => -F n y) (Φ := Φ) (m := 0)
     (fun n => ⟨aemeasurable_const, by
       rw [Measure.map_const, measure_univ, one_smul]
       exact (inferInstance : IsGaussian (Measure.dirac (0 : α n → ℝ)))⟩)
     (fun _ _ => measurable_const) (fun _ _ => by simp) h
-    (fun n => by linarith [hs n, n.cast_nonneg (α := ℝ)])
     (tendsto_atTop_mono (fun n => (by linarith [hs n] : (n : ℝ) ≤ s n))
-      tendsto_natCast_atTop_atTop) (by simp) hc hK (G := G) (fun _ _ _ => rfl) rfl
-    (fun n => ((memLp_top_integral_gibbs_perturbation (b := fun q => s n * (1 / 2) ^ (q + 1))
-      (P₀ := Measure.dirac PUnit.unit.{1}) (H := fun _ a => 0 + h n a) (fun _ => measurable_const)
-      (fun _ _ => rfl) _ _).integrable le_top).neg)
-    (fun n => ae_of_all _ fun y => neg_le_neg (hF01 n y).2)
-    (fun n => integral_nonpos fun y => neg_nonpos.2 (hF01 n y).1)
-  have hgram := fun n => annealed_gram_array (P := P n) (hGm n (x n)) (c := K n)
-    (measurable_of_finite _) (hpsd n) (measurableSet_singleton 1) (hK n) (T := ℕ) rfl
-  let Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ) := fun n => ⟨_, (hgram n).1⟩
-  obtain ⟨φ, Λ', hφ, hlim, hΛ'K, hΛ'e⟩ := exists_tendsto_exchangeable_arrays
-    (Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1}) fun _ =>
-      isCompact_singleton) Λ (fun n => (hgram n).2.1) fun n e _ => (hgram n).2.2 e e.injective
-  have hgg := hGG (l' := map φ atTop) (Λ := Λ) hφ.tendsto_atTop (tendsto_map'_iff.2 hlim)
-    fun _ => rfl
-  have h01 := hgg.ae_mem_Icc_of_exchangeable (fun e _ => hΛ'e e e.injective)
-    (hΛ'K.mono fun _ hR => hR.1) (C := 1) (hΛ'K.mono fun _ hR => (hR.2 0).le)
-  have hint := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hlim
-    (g := fun R : ℕ → ℕ → ℝ => (R 0 1)⁻) (by fun_prop) (K := 1) fun n =>
-      (hgram (φ n)).2.1.mono fun R hR =>
-        hneg (Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one hR.1 hR.2 0 1)).2
-  have hzero : ∫ R, (R 0 1)⁻ ∂Λ'.toMeasure = 0 :=
-    integral_eq_zero_of_ae (h01.mono fun R hR => negPart_eq_zero.2 hR.1)
-  rw [hzero] at hint
-  have hδφ : Tendsto (fun n => δ - δ' (φ n)) atTop (𝓝 δ) := by
-    simpa using (hδ'.comp hφ.tendsto_atTop).const_sub δ
-  refine hδ.not_ge (le_of_tendsto_of_tendsto' hδφ hint fun n => ?_)
-  have e : ∫ R, (R 0 1)⁻ ∂(Λ (φ n)).toMeasure = F (φ n) (x (φ n)) :=
-    integral_map_bind_infinitePi (hGm _ _) (measurable_of_finite _) rfl (m := 2)
-      (g := fun R => (R 0 1)⁻) (Measurable.stronglyMeasurable (by fun_prop)) (C := 1)
-      fun σ => hneg (hK1 _ _ _)
-  have h1 := (hx (φ n)).2
-  rw [integral_neg] at h1
-  simp only [comp_apply]
-  rw [e]
-  linarith [hFlt (φ n)]
+      tendsto_natCast_atTop_atTop) (by simp) hc (.of_forall hK) (G := G) (fun _ _ _ => rfl) rfl
+    (fun Γ hΓ => neg_nonneg.2 (integral_nonpos_of_ae
+      (hΓ.ae_apply_zero_one_mem_Icc.mono fun R hR => by simp [f, negPart_eq_zero.2 hR.1])))
+    (.of_forall fun n => ((memLp_top_integral_gibbs_perturbation
+      (b := fun q => s n * (1 / 2) ^ (q + 1)) (P₀ := Measure.dirac PUnit.unit.{1})
+      (H := fun _ a => 0 + h n a) (fun _ => measurable_const) (fun _ _ => rfl) _ _).integrable
+        le_top).neg)
+    (fun ε hε => .of_forall fun n y _ Λ hΛ => by
+      have e : ∫ R, f R ∂Λ.toMeasure = F n y :=
+        (integral_map_bind_infinitePi (hGm n y) (measurable_of_finite _) hΛ (m := 2)
+          (g := fun R => min (R 0 1)⁻ 1) (Measurable.stronglyMeasurable (by fun_prop)) (C := 1)
+          fun σ => by
+            rw [Real.norm_eq_abs, abs_of_nonneg (le_min (negPart_nonneg _) zero_le_one)]
+            exact min_le_right _ _).trans (by simp only [hneg]; rfl)
+      exact (sub_le_self _ hε.le).trans_eq (congrArg Neg.neg e)) hδ
+  obtain ⟨n, hn⟩ := key.exists
+  rw [integral_neg, zero_sub, neg_le_neg_iff] at hn
+  refine (hlt n).not_ge (hn.trans_eq' (integral_congr_ae (ae_of_all _ fun y => ?_)))
+  simp only [F, G, P, zero_add]
+  exact hP n fun g => ∫ σ, (K n (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted
+    fun a => h n a + ∑' q, ((s n * (1 / 2) ^ (q + 1) * y q) • c n a q) ⬝ᵥ g q)
 
 /-- **Talagrand's positivity principle** (Panchenko, Theorem 3.4). Let `K` be a kernel on a finite
 set with `K a a = 1`, such that `K ^ (p + 1)` is the kernel of the scalar products of vectors `c a

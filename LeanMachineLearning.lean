@@ -1073,6 +1073,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiFunc
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbationFamily
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedGibbsMeasures
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedOverlapLaw
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityComparison
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PositivityPrinciple
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedSetInterpolation

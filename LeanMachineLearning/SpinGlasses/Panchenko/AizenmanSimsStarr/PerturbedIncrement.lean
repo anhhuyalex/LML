@@ -100,8 +100,9 @@ theorem exists_forall_abs_tsum_perturbation_le : ∃ L : ℝ, 0 ≤ L ∧ ∀ y 
 
 /-- The scalar products of the tensor powers are the powers of the overlap. -/
 theorem tensor_dotProduct_tensor {N : ℕ} (σ τ : Fin N → ℤˣ) (q : ℕ) :
-    tensor[N, σ, q] ⬝ᵥ tensor[N, τ, q] = overlap[N, σ, τ] ^ (q + 1) := (dotProduct_prod_inv_sqrt_mul (κ := Fin (q + 1)) N.cast_nonneg (fun i => ((σ i : ℤ) : ℝ))
-    fun i => ((τ i : ℤ) : ℝ)).trans (by rw [Fintype.card_fin])
+    tensor[N, σ, q] ⬝ᵥ tensor[N, τ, q] = overlap[N, σ, τ] ^ (q + 1) :=
+  (dotProduct_prod_inv_sqrt_mul (κ := Fin (q + 1)) N.cast_nonneg (fun i => ((σ i : ℤ) : ℝ)) fun i =>
+    ((τ i : ℤ) : ℝ)).trans (by rw [Fintype.card_fin])
 
 /-- The overlap after one more spin. -/
 theorem overlap_snoc {N : ℕ} (σ τ : Fin N → ℤˣ) (ε ε' : ℤˣ) :

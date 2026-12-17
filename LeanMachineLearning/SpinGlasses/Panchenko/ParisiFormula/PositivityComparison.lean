@@ -111,12 +111,14 @@ theorem exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart {δ : ℝ
       simp only [integral_const_mul, ← add_assoc]
       exact mul_le_mul_of_nonneg_left (hi.integral_prod_prod_swap.2.trans_le
         (hs₀ s (le_max_left _ _) hc hK hH)) hM
-  have hY' := (integral_log_sum_exp_random_perturbation_mem_Icc hc1 hb hb0 hy
-    (W := fun a ω => Y a ω + h a) fun a => (hYi a).add (integrable_const _)).1
-  have hX' := (integral_log_sum_exp_random_perturbation_mem_Icc hc1 hb hb0 hy
-    (W := fun a ω => X a ω + h a) fun a => (hXi a).add (integrable_const _)).2
+  obtain ⟨-, hY', hY'e⟩ := integral_integral_log_sum_exp_perturbation_mem_Icc hc1 hb hb0 hy
+    (W := fun a ω => Y a ω + h a) fun a => (hYi a).add (integrable_const _)
+  rw [← hY'e] at hY'
+  obtain ⟨-, hX', hX'e⟩ := integral_integral_log_sum_exp_perturbation_mem_Icc hc1 hb hb0 hy
+    (W := fun a ω => X a ω + h a) fun a => (hXi a).add (integrable_const _)
+  rw [← hX'e] at hX'
   simp only [add_assoc] at hX' hY'
   have : 0 ≤ M * δ := by positivity
-  linarith
+  linarith [hX'.2, hY'.1]
 
 end ProbabilityTheory

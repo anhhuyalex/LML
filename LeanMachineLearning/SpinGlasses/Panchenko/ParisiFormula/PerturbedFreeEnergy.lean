@@ -157,15 +157,20 @@ theorem integral_log_sum_exp_perturbation_mem_Icc [Fintype α] [Nonempty α] [Is
 
 /-- **A perturbation with random parameters hardly changes the mean free energy.**  This is
 `integral_log_sum_exp_perturbation_mem_Icc` after averaging over parameters with a law `μ` that is
-carried by `[-K, K]`. -/
-theorem integral_log_sum_exp_random_perturbation_mem_Icc [Fintype α] [Nonempty α]
+carried by `[-K, K]`. The mean free energy is an integrable function of the parameters. -/
+theorem integral_integral_log_sum_exp_perturbation_mem_Icc [Fintype α] [Nonempty α]
     [IsProbabilityMeasure P₀] (hc : ∀ a p, c a p ⬝ᵥ c a p = 1) (hb : Summable b)
     (hb0 : ∀ p, 0 ≤ b p) {μ : Measure (τ → ℝ)} [IsProbabilityMeasure μ] {K : ℝ}
     (hμ : ∀ᵐ y ∂μ, ∀ q, |y q| ≤ K) {W : α → Ω₀ → ℝ} (hW : ∀ a, Integrable (W a) P₀) :
-    ∫ x, Real.log (∑ a, Real.exp (W a x.2 + ∑' q, ((b q * x.1.1 q) • c a q) ⬝ᵥ x.1.2 q))
-        ∂((μ.prod gaussianField).prod P₀) ∈
+    Integrable (fun y => ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
+      (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField)) μ ∧
+    ∫ y, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
+        (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField) ∂μ ∈
       Set.Icc (∫ ω, Real.log (∑ a, Real.exp (W a ω)) ∂P₀)
-        ((∫ ω, Real.log (∑ a, Real.exp (W a ω)) ∂P₀) + K ^ 2 * (∑' p, b p ^ 2) / 2) := by
+        ((∫ ω, Real.log (∑ a, Real.exp (W a ω)) ∂P₀) + K ^ 2 * (∑' p, b p ^ 2) / 2) ∧
+    ∫ x, Real.log (∑ a, Real.exp (W a x.2 + ∑' q, ((b q * x.1.1 q) • c a q) ⬝ᵥ x.1.2 q))
+        ∂((μ.prod gaussianField).prod P₀) = ∫ y, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
+        (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField) ∂μ := by
   obtain ⟨h1, h2⟩ := (integrable_log_sum_exp (μ := (μ.prod gaussianField).prod P₀)
     (H := fun x a => W a x.2 + ∑' q, ((b q * x.1.1 q) • c a q) ⬝ᵥ x.1.2 q)
     fun a => ((hW a).comp_snd _).add
@@ -173,8 +178,7 @@ theorem integral_log_sum_exp_random_perturbation_mem_Icc [Fintype α] [Nonempty 
   have h3 := hμ.mono fun y hy => (integral_log_sum_exp_perturbation_mem_Icc
     (H := fun ω a => W a ω) (fun a => (hW a).aemeasurable) (integrable_log_sum_exp hW) hb hb0 hc
       hy).2
-  rw [h2]
-  constructor
+  refine ⟨h1, ⟨?_, ?_⟩, h2⟩
   · simpa using integral_mono_ae (integrable_const _) h1 (h3.mono fun _ h => h.1)
   · simpa using integral_mono_ae h1 (integrable_const _) (h3.mono fun _ h => h.2)
 
