@@ -1,0 +1,324 @@
+# Plan for M14 and M12: Ising perceptron and AT line
+
+Dec 17, 2026 · @Alex Nguyen
+
+*Exported from the Claude Doc https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK on 17 December 2026; the doc is the live version.*
+
+## Summary
+
+Make M14, the Ising perceptron formula, the headline target. Run a shortened M12 beside it. One finding from this review changes the balance between the two: **the strict-interior part of the AT-line theorem already has a Lean proof**. Kusuoka and Nakajima (arXiv:2608.23413) prove replica symmetry on every compact subset of the strict AT region, with O(1/N) overlap bounds, and their paper links a sorry-free Lean 4 artifact (`njimaMath/research_public/RSAT`: 63 files, about 67,000 lines, Lean v4.32.1). M14 has no Lean proof anywhere: OpenAI formalized only finiteness of the Ising variational value.
+
+- **M14 (size XL).** Follow OpenAI’s *The free energy of the Ising random perceptron* (24 Sep 2026, about 45 pages). Its formula is built from the same finite Gaussian recursion LML already has as `parisiRecursion`. Its proof reuses LML’s cascades, Ghirlanda–Guerra and ultrametricity machinery, the perceptron cavity in M, and the §3.8 universality argument. The new work is the upper bound by contact points and synchronization (OpenAI §5), the restored-pattern covariances (§6) and the cavity lower bound (§7).
+- **M12 (size M–L), in two routes.** Route A reproves Kusuoka–Nakajima natively on LML’s SK model, using RSAT as the guide. A continuity step then adds the boundary α = 1, which gives Lopatto’s full statement. Most ingredients are already in LML: Latała, Guerra’s RS bound, the cavity bootstrap, the coupled free energy of §1.9 and Gronwall. Route B is Lopatto’s own proof through the Parisi measure; nobody has formalized it. It is deferred and bundled with full RSB (Phase 3b), because both need the same Parisi-measure optimality theory.
+- **Shared first step (size M).** Both targets need the finite Parisi recursion with weights in \[0, 1\] (including 0), its first variations in the path, and explicit Gaussian heat-semigroup identities. Build this once, before either main proof.
+- **Hypothesis removals (each size S–M).** Seven Lean hypotheses are stronger than the mathematics needs (table below). The most valuable: the existence of Talagrand’s coupled limit ψ(λ) in Theorem 1.9.6, assumed in LML today, should follow from LML’s own Guerra–Toninelli superadditivity.
+
+## What LML already has
+
+At commit 55f2db57, most ingredients of M12 Route A and the model-free half of M14 already exist in LML. The table lists the reusable pieces; paths are under `LeanMachineLearning/SpinGlasses/`.
+
+| LML asset | What it proves | M14 use | M12 use |
+| --- | --- | --- | --- |
+| `Panchenko/ParisiFormula/ParisiFunctional.lean` (`parisiRecursion`) | Finite Parisi recursion x ↦ ζ⁻¹ log E exp(ζ g(x + δη)), Lipschitz bounds, cascade representation (Lemma 3.1) | The pattern recursion V\_f and the field recursion ℓ of OpenAI Def. 2.1 are this recursion, with terminal f and log cosh | RS and 1RSB functionals |
+| `Panchenko/ParisiFormula/PerturbationFamily.lean` | Ghirlanda–Guerra defect bound for **any** random energy on a finite set; the only model input is L¹ concentration of the perturbed free energy | Ultrametricity of the perturbed perceptron; OpenAI §4–§5 identities | — |
+| `Panchenko/RuelleCascade/`, `PoissonDirichlet/`, §§2.4–2.5 | Cascades, Bolthausen–Sznitman, positivity, ultrametricity, uniqueness of the overlap law | OpenAI Thm 4.2 and Lemma 4.5 restate these | — |
+| `Panchenko/ParisiFormula/GuerraBound.lean` | Guerra’s RSB upper bound through cascades | Template for OpenAI §5’s affine comparison | Template for the 2-replica Guerra–Talagrand bound (Kusuoka–Nakajima App. A) |
+| `Panchenko/AizenmanSimsStarr/` | Aizenman–Sims–Starr representation | Template for OpenAI §7 cavity increments | — |
+| `Panchenko/ParisiFormula/ParisiFormula.lean`, `ParisiDifferentiability.lean` | Parisi formula (Thm 3.1, all p ≥ 1); differentiability in the coefficients | — | Route B starting point, after adding a deterministic field h (the current statement has none) |
+| `Panchenko/ParisiFormula/DisorderUniversality.lean` | §3.8 universality by matching moments | OpenAI §8, random-sign patterns | — |
+| `Talagrand/Perceptron/` (53 files, about 35,000 lines) | Talagrand ch. 2: model, smart path, cavity in M (`ConstraintCavity*`), RS functional `perceptronRSFunctional`, Thm 2.4.2 at small α | Model definitions, cavity in M, consistency check of the formula at constant paths | — |
+| `Talagrand/OverlapConcentration/` (`SKLatala*`), `GuerraReplicaSymmetric/`, `CavityMethod/` | Latała’s argument, Guerra’s RS bound, the SK fixed point q, Talagrand’s cavity estimates | — | Kusuoka–Nakajima §3–§5 (smart path ν\_s, cavity bootstrap ν(Q²) ≤ Cν(\|Q\|³) + C/N) |
+| `Talagrand/BeyondATLine/` (`SKCoupledFreeEnergy.lean` and 9 others) | Talagrand §1.9: coupled two-replica free energy, its convexity, derivative and concentration | — | The coupled pressure p⁽²⁾ of Kusuoka–Nakajima (1.14) |
+| `ForMathlib/Probability/Moments/LogConcave/`, `GaussianConvexConcentration.lean` | Poincaré inequality, Lipschitz concentration for Gaussian measures | Free-energy concentration for the perceptron | Lopatto’s conditional Poincaré step (his Prop. 4.1) |
+
+Two things LML lacks matter for the plan. It has no Itô calculus or Brownian motion. Neither target needs them, because every SDE step in the relevant papers can be written with finite Gaussian integrals (next section). It also has no synchronization mechanism (Panchenko’s vector-spin paper), which OpenAI’s upper bound uses.
+
+### Stochastic calculus: use the existing libraries, do not build a roadmap
+
+LML should not start its own Itô-calculus roadmap. A usable stack now exists outside LML, and neither M12 nor M14 needs it.
+
+- **What exists.** Degenne, Ledvinka, Marion and Pfaffelhuber constructed Brownian motion in Lean in late 2025 (the `BrownianMotion` package, [arXiv:2511.20118](https://arxiv.org/abs/2511.20118)). [arXiv:2606.15089](https://arxiv.org/abs/2606.15089) builds the Itô integral on top of it as a continuous L² martingale and proves Itô’s formula for C³ functions with bounded derivatives. The `formal-mathfin` library adds Girsanov (bounded drifts only), L² solutions of Lipschitz SDEs and a two-dimensional Itô formula, with no `sorry` in the library itself.
+- **What M12 and M14 need instead.** Their sources already work in finite steps. OpenAI’s perceptron formula and Kusuoka–Nakajima’s proof use finite recursions and Gaussian integration by parts. Lopatto’s SDE for the RS measure has an explicit Gaussian law, which he also writes through the heat semigroup (his Prop. 5.4).
+- **Where stochastic calculus would really be needed.** Two places on the roadmap: (1) the Auffinger–Chen stochastic-control representation of the Parisi PDE, if Phase 3b treats general Parisi measures directly; (2) continuous-time Langevin dynamics and diffusion models in Phases 7 and 8. Both need a Girsanov theorem for unbounded drifts and a verification theorem for control problems, which no Lean library has.
+- **Decision.** Phase 3b should first try finite-step results plus Guerra’s Lipschitz estimate in ζ, extended to all measures by density. Use the control representation only if that fails. Phases 7–8 should add `BrownianMotion` as a Lake dependency when their first continuous-time theorem is scheduled, after checking that it builds on LML’s toolchain (v4.36.0-rc2).
+
+**Is the Gaussian rewriting a research contribution?** Mostly no. Rewriting one SDE step as a Gaussian integral is how Talagrand, Panchenko and OpenAI already argue. Two by-products could be worth a short note, after a literature check:
+
+- an SDE-free proof of the Jagannath–Tobasco optimality criterion for finite-step Parisi functionals, with its passage to general measures;
+- convexity of the finite-step functional in its weights (the Auffinger–Chen statement) proved by a finite recursion argument.
+
+The research value of M12 and M14 lies elsewhere: independent verification of unrefereed results, and the hypothesis removals listed below.
+
+## M14: the Ising perceptron formula
+
+**Target statement.** OpenAI’s Theorem 2.3 says the following. Fix α > 0 and a bounded Borel f : ℝ → ℝ. Let g¹, …, g^M with M = ⌊αN⌋ be independent standard Gaussian vectors in ℝ^N, and let ν\_N be the uniform measure on {−1, 1}^N. Then the pressure p\_N(f) = N⁻¹ log ∫ exp(Σ\_a f(gᵃ·x/√N)) ν\_N(dx) converges in expectation and in probability to
+
+```latex
+\mathcal P_f(\alpha) = \inf_{q \in \mathcal Q} \bigl\{ \alpha V_f(q) + S_I(q) \bigr\},
+\qquad
+S_I(q) = \sup_{h} \Bigl\{ \ell(h) + \tfrac12 \int_0^1 h(u)\, q(u)\, du \Bigr\}.
+```
+
+Here q ranges over nondecreasing overlap paths (0, 1) → \[0, 1\], and h over nondecreasing nonnegative step fields. V\_f(q) is the finite Gaussian recursion started from f, and ℓ(h) the same recursion started from log cosh x − h/2. For constant paths this reduces to Talagrand’s replica-symmetric functional, which LML has as `perceptronRSFunctional`. Writing f = βu covers Talagrand’s class (2.7) at every temperature and density.
+
+**Why OpenAI’s paper is the blueprint.**
+
+- It is the only complete, self-contained proof available here. Fu and Sohn’s 70-page preprint (hexagonmath.org/2610.00154) describes itself as primarily AI-generated and only partly checked by a human; it is now in the literature folder and is compared with OpenAI’s proof below. Chen and Mourrat (arXiv:2611.20870) prove the limit only for Gaussian-mixture activations.
+- Its formula is stated with finite step paths and the same recursion as LML’s `parisiRecursion`. The Lean statement can therefore be written now, against definitions LML already has.
+- OpenAI’s Lean work covers only finiteness of the Ising variational value (`IsingFiniteness.lean`; its scope note says it “does not assert convergence of the finite-system pressure”). An LML proof would be the first machine-checked one.
+
+**Proof structure (OpenAI §1.3).** The paper first proves the theorem for smooth compactly supported f, then removes smoothness.
+
+1. **Recursions (§3).** First variations of both recursions (Lemma 3.1), continuity and tail order of V\_f (Prop. 3.2), reduction to finite trials (Cor. 3.3), and concavity of ℓ with a supporting field (Thm 3.5). Thm 3.5 is the Chen–Issa–Mourrat path-convexity theorem, which the paper reproves for finite steps.
+2. **Overlap arrays and cascades (§4).** Positivity and ultrametricity under Ghirlanda–Guerra (Thm 4.2), ordered quantization, uniqueness of the cascade law, the marked-cascade transformation (Lemma 4.6), and evaluation of one fresh pattern (Lemma 4.8).
+3. **Upper bound (§5, Prop. 5.1).** Enrich the spins with cascade labels and hierarchical Gaussian fields, and Poissonize the number of patterns. If the upper bound fails, an affine comparison function has a negative minimum. A quadratic perturbation penalty yields joint Ghirlanda–Guerra identities at that minimum (Lemma 5.5). Synchronization then orders spin and tree overlaps together (Lemma 5.6), which contradicts the density derivative. This is Mourrat’s contact-point strategy for nonconvex interactions.
+4. **Restored covariances (§6, Prop. 6.2).** Remove two patterns, enforce the overlap identities, and restore the patterns as Gaussian marks. The empirical gradient covariance becomes a deterministic function of the limiting overlap.
+5. **Lower bound (§7, Prop. 7.2–7.3).** Add a fixed number of Ising coordinates (Lemma 7.1, cavity comparison) and show the cavity field attains the entropy dual. Averaging over perturbation parameters and telescoping give the matching lower bound, as in Aizenman–Sims–Starr.
+6. **General activations (§8).** Approximation from smooth f to bounded Borel f, integrable unbounded f, and random-sign patterns.
+
+**Where LML stands on each step.** Steps 2 and 6 are mostly in LML: Panchenko ch. 1–2 and §3.8. Step 1 extends existing code. Steps 3–5 are new and carry most of the effort. Of these, step 3 is the riskiest, because it needs synchronization and the joint spin–label identities, which LML has never formalized.
+
+## M14 roadmap
+
+The stages run in order, with two exceptions: 14.1 can run at any time, and 14.3 can run alongside 14.2. Each stage ends with a sorry-free blueprint chapter section and a CI axiom audit of its main theorems. Sizes use the roadmap’s scale (S, M, L, XL) and are estimates.
+
+| Stage | Paper source | Reuse from LML | New work | Size | Exit criterion |
+| --- | --- | --- | --- | --- | --- |
+| 14.0 Statement | OpenAI §2; `IsingFiniteness.lean` | `parisiRecursion`, Talagrand ch. 2 model | Define V\_f, ℓ, S\_I and 𝒫\_f(α). Prove that constant paths give `perceptronRSFunctional`, tracking the log 2 shift and Talagrand’s N + 1 spins. Prove finiteness, −α‖f‖∞ ≤ 𝒫\_f(α) ≤ α log E e^f(G) | S | Second reader signs off the statement against OpenAI’s Theorem 2.3 and Talagrand (2.7) |
+| 14.1 Early result: ultrametricity | Panchenko §3.2, §§2.4–2.5 | `PerturbationFamily`, cascades | L¹ concentration of the perturbed perceptron free energy (Gaussian Lipschitz bound, \|u’\| bounded); then apply the existing defect bound | S | Every limit of the perturbed perceptron overlap array satisfies the Ghirlanda–Guerra identities and is ultrametric, at every α and β |
+| 14.2 Recursion analysis | OpenAI §3 | `parisiRecursion`, Lipschitz lemmas | Extend the recursion to weights in \[0, 1\], including the expectation step at weight 0. Prove the heat identities (3.2)–(3.3), first variations (Lemma 3.1), tail order (Prop. 3.2), reduction to finite trials (Cor. 3.3) and concavity of ℓ (Thm 3.5) | M | §3 complete; shared with M12 Route B |
+| 14.3 Arrays and cascades | OpenAI §4 | Panchenko ch. 1–2, `RuelleCascade/` | Ordered quantization (Lemma 4.4), marked-cascade transformation (4.6), bounded reweighting (4.7), one fresh pattern (4.8), Gaussian differentiation (4.9) | M | Lemma 4.8 proved |
+| 14.4 Upper bound | OpenAI §5; Mourrat 2020 §4; Panchenko 2015 (synchronization) | `GuerraBound`, `PerturbationFamily` | Enrichment by labels and hierarchical fields, Poissonized pattern count, affine comparison, coercive field cap (Lemma 5.4), joint identities at minimizers (5.5), ordered coupling of spin and tree overlaps (5.6) | L | Prop. 5.1: lim sup E p\_N ≤ 𝒫\_f(α) for smooth compactly supported f |
+| 14.5 Restored covariances | OpenAI §6 | 14.3 | Two omitted patterns restored as marks; deterministic covariance and cavity correction (Prop. 6.2) | M–L | Prop. 6.2 proved |
+| 14.6 Lower bound | OpenAI §7 | `AizenmanSimsStarr/`, `ConstraintCavity*` | Cavity comparison (Lemma 7.1), entropy attainment (Prop. 7.2), telescoping (Prop. 7.3) | L | lim inf E p\_N ≥ 𝒫\_f(α); with 14.4, the theorem for smooth f |
+| 14.7 General activations | OpenAI §8 | `DisorderUniversality` | Smooth-to-bounded-Borel approximation (Lemma 8.1), convergence in probability, random-sign patterns | M | Theorem 2.3 as stated, and Talagrand’s class (2.7) as a corollary |
+| 14.8 Cross-checks | Talagrand Thm 2.4.2 | `ReplicaSymmetricFreeEnergy` | At small α, combine with LML’s Thm 2.4.2 to show the infimum is attained at a constant path | S | Corollary proved; a published-statement comparison note in the blueprint |
+
+**Decision gate before 14.4.** After 14.2 and 14.3, read OpenAI §5 against Fu–Sohn’s upper bound and Chen–Mourrat’s Hopf formula. Keep OpenAI’s contact-point route unless one of the others avoids synchronization. If none does, formalize Panchenko’s synchronization for two-component overlaps as its own stage (M) before 14.4.
+
+**Fu–Sohn compared with OpenAI (read 17 Dec).** Fu and Sohn (hexagon 2610.00154, 70 pages, “generated through discussions with ChatGPT 5.6 Pro”) prove the same kind of formula by a different upper bound. Their paper settles the gate question only partly: **both proofs use synchronization**. Fu–Sohn §6.3 applies Panchenko’s synchronization theorem to the joint spin–ancestry array. So synchronization should be planned as its own stage (M) before 14.4, whichever route wins.
+
+|  | OpenAI (Ising paper) | Fu–Sohn |
+| --- | --- | --- |
+| Potentials | One deterministic f, bounded Borel; extensions to integrable unbounded f and random signs | i.i.d. random potentials u\_θ, Lipschitz with ∫\|u\_θ(0)\| dν < ∞; bounded potentials give a.s. and L^p convergence |
+| Spins | Ising (spherical in a companion paper) | Ising and spherical in one proof |
+| Functional | Finite step recursions V\_f, ℓ; S\_I as a supremum over step fields | Parisi PDE ∂\_t f + ½(f\_xx + γ f\_x²) = 0, defined by stochastic control and, for step paths, by the Cole–Hopf recursion (their Lemma 8.1); A\_I(q) = sup\_a {S\_I(a) + ½⟨a, q⟩} |
+| Upper bound | Contact-point (Mourrat) argument at a minimum of an affine comparison | Guerra interpolation X\_{k,t} = √t h\_k + √(1−t) Y\_k with cascade fields Y\_k (their (43)), closed by an overlap equation (Prop. 2.3) |
+| Lower bound | Cavity in N with two restored patterns | Cavity in M (Prop. 2.1) and in N (Prop. 2.4), Aizenman–Sims–Starr |
+| Regularity during the proof | Smooth compactly supported f, removed in §8 | u\_θ ∈ C³ with bounded derivatives (their (24)), removed later |
+| Extras | Random-sign universality | Quenched LDP for projections; Aubin–Perkins–Zdeborová sharp threshold; negative spherical perceptron; Montanari–Zhou formulas; hard constraints as limits (§8.4) |
+
+What this means for the plan:
+
+- **Upper bound (14.4).** Fu–Sohn’s Guerra interpolation has the same structure as LML’s `GuerraBound`: both interpolate cascade fields. OpenAI’s contact-point argument needs no overlap equation. Decide after formalizing synchronization and the statement of Fu–Sohn’s Prop. 2.3. Both papers are unrefereed and partly AI-generated, so the gate should also weigh which proof survives a second reader.
+- **Still no Itô calculus.** For general paths, Fu–Sohn define the functional as the uniform limit of step-path (Cole–Hopf) values, with the stability estimate (106). That is the finite-step-plus-density route chosen above, so the stochastic-control form is never needed in Lean.
+- **Stronger final statement.** Combining the two papers suggests a theorem for i.i.d. random activations that are bounded **or** Lipschitz with an integrable value at 0. This becomes a stage 14.7 target and a hypothesis to remove.
+- **Lower bound.** Fu–Sohn’s cavity in M (Prop. 2.1) matches Talagrand’s §2.3, which LML already has as `ConstraintCavity*`. That makes it the more natural lower-bound route for LML.
+
+**Statement risk.** OpenAI’s paper is unrefereed. 14.0 should check its normalizations against Talagrand ch. 2 and against Franchini–Concetti–Bardella, who report that their formula matches OpenAI’s “up to log 2”. A disagreement found by Lean would itself be a result worth reporting, as with the six errata already found.
+
+## M12: replica symmetry up to the AT line
+
+**Target statement.** Lopatto’s Theorem 1.1 (arXiv:2604.11921, v2, 27 Sep 2026, 14 pages) covers the SK model at inverse temperature β > 0 with external field h > 0. Let q be the unique solution of q = E tanh²(β√q Z + h), and suppose α(β, h) = β² E sech⁴(β√q Z + h) ≤ 1. Then the limiting free energy equals the replica-symmetric formula Φ\_RS(β, h). Combined with Auffinger–Chen uniqueness, the Parisi measure is δ\_q (his Remark 6.2).
+
+**Two published proofs.**
+
+|  | Lopatto (2604.11921) | Kusuoka–Nakajima (2608.23413) |
+| --- | --- | --- |
+| Region | α ≤ 1, boundary included | Compact subsets of α < 1; the boundary “follows by continuity” (their footnote 1) |
+| Conclusion | F = Φ\_RS | N·ν\_s(Q₁₂²) ≤ C\_K, \|φ\_N − φ\_RS\| = O(1/N), replicon formula, overlap CLT |
+| Method | First-order optimality of the Parisi measure (Jagannath–Tobasco), checked by explicit Gaussian computations for μ = δ\_q | Coupled two-replica pressure, a 1RSB Guerra–Talagrand bound, “flatness” adapted from Lopatto, Gronwall, Talagrand’s cavity bootstrap |
+| Uses the Parisi formula | Yes (Talagrand) | No |
+| Lean | None | RSAT, sorry-free by the artifact’s own scan; Lean and Mathlib v4.32.1; some `native_decide` |
+
+**Lopatto’s proof, step by step.** The goal is to show that G(t) = ∫\_t^1 (β²/2)(E\[u\_x(s, X\_s)²\] − s) ds is minimized at t = q when μ = δ\_q.
+
+1. Black boxes. These are well-posedness of the Parisi PDE with |u\_x| ≤ 1 and 0 < u\_xx ≤ 1 (Prop. 2.1, Jagannath–Tobasco 2016), the Parisi formula (Thm 2.2), the SDE representation (6), and the optimality criterion (Prop. 2.3, Jagannath–Tobasco 2017, Cor. 3.6): μ minimizes the Parisi functional if and only if supp μ lies in the minimum set of G\_μ.
+2. §3. For μ = δ\_q everything is explicit. On \[0, q\] u solves the backward heat equation, and on \[q, 1\] u = log cosh x + β²(1 − t)/2. The drift is 0 on \[0, q) and tanh(X\_t) on \[q, 1\].
+3. §4 (t ≤ q). A conditional Gaussian Poincaré inequality gives E\[u\_x²\] − t ≥ (1 − α)(q − t) ≥ 0.
+4. §5 (t ≥ q). With m\_t = tanh X\_t, a martingale, show E\[m\_t²\] ≤ t. There are two cases. If β²(1 − q) ≤ 1, use monotonicity. If β²(1 − q) > 1, prove h < β²q, then use a cosh-reweighted (Doob-transform) law of X\_t and the decay bound E(1 − m\_t²)² ≤ e^{−β²(t−q)/2} E(1 − m\_q²)².
+5. §6. G\_{δ\_q} is minimized at q, so δ\_q is optimal, and 𝒫(δ\_q) = Φ\_RS.
+
+Steps 2–4 need no stochastic calculus once the law of X\_t is written as a Gaussian reweighted by cosh(X\_t)/cosh(X\_q). Step 1 is the expensive part: Jagannath–Tobasco’s criterion rests on convexity of the Parisi functional over all measures (Auffinger–Chen). LML’s Parisi formula is an infimum over finite-step order parameters only.
+
+**Consequence for the plan.** The cheapest Lean route to Lopatto’s full statement is Kusuoka–Nakajima on the open region, plus a continuity argument at the boundary. The boundary step needs no limit theorem: φ\_N is 1-Lipschitz in h for every N, so the O(1/N) bound at (β, h + ε) transfers to (β, h). Lopatto’s own route becomes an independent second proof, and it shares its expensive step with full RSB (Lopatto 2607.11756), which also works through the Parisi measure.
+
+## M12 roadmap
+
+Route A delivers Lopatto’s statement. Route B, Lopatto’s own proof, waits for Phase 3b. Each stage carries the same exit rule as M14: sorry-free blueprint section, second-reader statement review, CI axiom audit.
+
+**Route A: Kusuoka–Nakajima on LML’s SK model, then the boundary**
+
+| Stage | Paper source | Reuse from LML | New work | Size | Exit criterion |
+| --- | --- | --- | --- | --- | --- |
+| 12.0 Statement and RSAT audit | KN Thm 1.1; RSAT `Main.lean` | `Talagrand/SKModel/` (fixed point q, smart path) | State Lopatto’s Thm 1.1 and KN’s Thm 1.1 for LML’s SK model. Build RSAT on Lean v4.32.1, run its `verify.sh`, and list where it uses `native_decide` | S | Statements reviewed; written note on RSAT’s definitions against LML’s |
+| 12.1 RS region facts | Lopatto App. (Prop. 1.2); KN §2.1 | `FixedPoint*.lean` | Uniqueness of q for h > 0 (RSAT has it: `replicaSymmetricFixedPointClaim_of_pos_field`); α(β, ·) strictly decreasing in h near the AT line | S | Every point with α = 1 is a limit of points with α < 1 at the same β |
+| 12.2 Two-replica Guerra–Talagrand bound | KN (1.15), App. A | `GuerraBound.lean`, `SKCoupledFreeEnergy.lean` | Finite-volume bound p⁽²⁾\_{N,s}(u) ≤ 𝔓\_s(u) + o(1) for the coupled pressure, with a 1RSB functional 𝔓\_s; Price’s theorem (App. B) | M | (1.15) uniform on K × \[0, 1\] × \[−1, 1\] |
+| 12.3 Flatness and coercivity | KN §2 (“adapting Lopatto”) | `ForMathlib` Gaussian Poincaré, `ReplicaSymmetricVariational`-style calculus | 𝔓\_s(u) = 𝔓\_s(0) for small u > 0: explicit 1RSB Gaussian estimates. This is Lopatto’s analysis in finite-step form | M | (1.16) proved on compact K |
+| 12.4 Gronwall and weak concentration | KN §1.3, §3 | `SKLatala*`, Gaussian Lipschitz concentration | D\_N(s) = 𝔓\_s(0) − φ\_N(s); differential inequality; tail bound ν\_s(\|Q₁₂\| ≥ δ) ≤ Ce^{−cN} | S–M | (1.17) proved |
+| 12.5 Cavity bootstrap | KN §4, Talagrand ch. 1 | `CavityMethod/`, `OverlapConcentration/` | ν\_s(Q₁₂²) ≤ C(ν\_s(\|Q₁₂\|³) + 1/N), uniformly in s and on K | M | N·ν\_s(Q₁₂²) ≤ C\_K and \|φ\_N − φ\_RS\| ≤ C\_K/N |
+| 12.6 Boundary | — (new, three lines on paper) | 12.1, 12.5 | 1-Lipschitz dependence of φ\_N on h; continuity of φ\_RS | S | **Lopatto’s Theorem 1.1 for α ≤ 1** |
+| 12.7 Optional extras | KN (1.12), Thm 1.2 | `OverlapCLT/`, `FreeEnergyCLT/` | Replicon formula and overlap CLT in the strict region | M | KN Thm 1.2 |
+
+RSAT should be used as a line-by-line guide, not vendored. Its model lives on a countable Gaussian product space, configurations are `Fin N → Bool`, and it builds on Lean v4.32.1 against LML’s v4.36.0-rc2. A native proof also lets 12.5 reuse LML’s Talagrand chapter 1 instead of duplicating it.
+
+**Route B: Lopatto’s Parisi-measure proof (deferred to Phase 3b)**
+
+| Stage | Content | Size |
+| --- | --- | --- |
+| 12.B1 Field h in the Parisi formula | Add a deterministic field: terminal function log 2cosh(h + y) in `parisiFunctional`, and the matching Aizenman–Sims–Starr and Guerra steps | S–M |
+| 12.B2 Finite-step optimality | Convexity of the Parisi functional in its weights on a fixed grid (Auffinger–Chen), and its first variation, giving "δ\_q is optimal if G\_{δ\_q} is minimized at q" for every finite-step competitor. The first variation is the same computation as OpenAI Lemma 3.1 (14.2) | L |
+| 12.B3 Explicit RS computations | Lopatto §§3–5 with the cosh-reweighted Gaussian law in place of the SDE: Prop. 4.1 by conditional Poincaré, Props. 5.2–5.6 by the heat equation | M |
+| 12.B4 Conclusion and uniqueness | Lopatto §6; Parisi measure equals δ\_q, which needs Auffinger–Chen uniqueness | M |
+
+Route B is worth doing when Phase 3b starts. 12.B2 and the Parisi PDE estimates are exactly what Lopatto’s full-RSB paper (2607.11756) and the Jagannath–Tobasco phase-diagram results need.
+
+## Hypotheses to weaken or remove
+
+Seven hypotheses in the relevant Lean code, LML’s own and the external artifacts, are stronger than the mathematics needs. Removing them is cheap relative to M14 and M12, and each removal is a result in its own right. The largest is the coupled-limit hypothesis in Talagrand’s Theorem 1.9.6: LML assumes as a hypothesis what Talagrand calls a theorem, and LML already has the tool that proves it.
+
+| Where | Hypothesis now | What the mathematics allows | How to remove it | Size | Value |
+| --- | --- | --- | --- | --- | --- |
+| LML `sk_coupled_limit_not_differentiableAt` (Talagrand Thm 1.9.6; the open item in the roadmap’s ledger) | `hlim`: the limit ψ(λ) = lim ψ\_N(λ) exists for \|λ\| < r | Talagrand states existence as part of the theorem and cites \[76\] for it | Superadditivity in N, by Guerra–Toninelli for the two-replica system. The Gaussian part has covariance N Σ\_{a,b} ξ(R(σ^a, τ^b)), a sum of convex functions of overlaps that split as convex combinations. The coupling λΣᵢσ¹ᵢσ²ᵢ and the field h are additive over sites. LML’s abstract `integral_log_sum_exp_add_le_of_equiv` should apply once it accepts a deterministic term additive over blocks (to check) | S–M | Theorem 1.9.6 becomes unconditional; closes the ledger |
+| RSAT `strictAT_main`; Lopatto Thm 1.1 | h > 0; compact subsets of α < 1 | The free-energy identity should hold at every (β, h) with α ≤ 1: h < 0 by the symmetry σ ↦ −σ, and h = 0 means β ≤ 1 | 12.6 for the boundary; symmetry for h < 0; at h = 0, LML’s high-temperature results plus continuity in β (φ\_N is Lipschitz in β on compacts) | S | One statement for the whole AT region. The O(1/N) overlap bound must stay strict: Kusuoka–Nakajima’s CLT variance diverges at α = 1 |
+| LML `mixedPSpin_tendsto_parisiInfimum` | No deterministic field; Σ\|β\_p\| < ∞ together with Σ pβ\_p² < ∞ | Panchenko’s book includes models with a field; Σ\|β\_p\| may only serve to define H as a pointwise sum | Add h (12.B1). Find where Σ\|β\_p\| is used; if only for pointwise convergence, define H as an L² limit | S–M | Needed by Route B; a weaker summability condition than the book’s Σ 2^pβ\_p² |
+| LML perceptron, `SmartPathPotential` and (2.7): \|u^(j)\| ≤ D for j ≤ 3 | Smoothness on every perceptron theorem | Talagrand’s O(1/N) rates need it. Limit statements need only boundedness (OpenAI §8) | State M14 for bounded measurable f; derive Talagrand’s class only as a corollary (14.7). Do not thread `SmartPathPotential` into 14.0–14.6 | — | The final theorem covers threshold-like and discontinuous activations |
+| `PerturbationFamily` input `hv` (L¹ concentration), when used for the perceptron (14.1) | Proving it by Gaussian Lipschitz concentration needs \|u’\| ≤ D | Replacing one pattern changes log Z by at most 2‖f‖∞ (the step OpenAI uses in Lemma 5.2) | Bounded differences over the M independent pattern vectors (McDiarmid or Efron–Stein, available in TauCeti) | S | Ultrametricity of the perturbed perceptron for every bounded measurable u, not only smooth u |
+| OpenAI `IsingFiniteness.lean` | f continuous and bounded | The paper claims bounded Borel f, via its continuous extension (Lemma 8.1) | 14.0 states finiteness for bounded measurable f | S | A strictly stronger statement than OpenAI’s machine-checked one |
+| OpenAI spherical `main` (`PerceptronFreeEnergy.lean`) | `hB : IsBrownianReal brownianEval P`, i.e. P is assumed to be Wiener measure | Wiener measure exists; the hypothesis only fixes P | Construct Wiener measure on C(ℝ≥0, ℝ), or quote a Mathlib-compatible construction, then instantiate `main` | M | Makes OpenAI’s spherical theorem unconditional; relevant only to the 14.8 comparison |
+
+**Rules for new statements in M12 and M14.** These go on the second reader’s checklist (12.0, 14.0).
+
+- No hypothesis asserts that a limit exists when the method can prove existence: superadditivity, the Parisi formula, or monotonicity.
+- Fixed points are defined, not assumed: use the canonical q (existence and uniqueness for h ≠ 0 are already proved) instead of passing q with `hfix` as a hypothesis.
+- An activation hypothesis covers only what the proof uses. Smooth classes appear as corollaries.
+- No hypothesis asserts that a standard object exists (Wiener measure, a Gaussian process with a given covariance); construct it or avoid it, as the finite-step recursions do.
+- Parameter ranges are closed where a continuity argument allows, and symmetric cases come from the symmetry.
+- Every remaining hypothesis is labelled *intrinsic* (true restriction of the theorem), *technical* (used by this proof only) or *open* (a ledger item), in the blueprint.
+
+## How the code should be written
+
+Both targets follow LML’s conventions in `docs/portkey_autoformalization_prompt.md`. The guiding rule there: a short general lemma in `ForMathlib` plus a short instance beats a long model-specific proof. The plan applies it in five ways.
+
+**1. General statements first, models as instances.** Most of the new mathematics does not mention a spin-glass Hamiltonian, so it goes in `ForMathlib` with the generality the proof allows.
+
+| General lemma (ForMathlib) | Instances in M12 / M14 |
+| --- | --- |
+| One tilted Gaussian step W = d⁻¹ log E e^{dU(x + √s G)} for d ∈ \[0, 1\], with d = 0 meaning E U: the heat identities (3.2)–(3.3), derivative in U, Lipschitz bound | V\_f and ℓ (OpenAI), Panchenko’s functional, the 1RSB functional of Kusuoka–Nakajima, Lopatto’s RS computation |
+| Path concavity of a finite recursion (OpenAI Thm 3.5) | Ising entropy S\_I (14.2); finite-step convexity (12.B2) |
+| Bounded differences for log Σ exp over independent blocks | Free-energy concentration of the perceptron for bounded measurable f (14.1) |
+| Guerra–Toninelli superadditivity on a product of configuration spaces, with a term additive over blocks | Existence of Talagrand’s coupled limit ψ(λ); the free-energy limits of 14.7 |
+| Conditional Gaussian Poincaré inequality; the cosh-reweighted Gaussian law of a tanh martingale | Lopatto §§4–5 (12.3, 12.B3) |
+
+**2. One object, one name.** No parallel definitions.
+
+- Extend `parisiRecursion` to weights in \[0, 1\] instead of adding a second recursion. Every caller is updated in the same change.
+- V\_f and ℓ are `parisiRecursion` with terminal functions f and log cosh x − h/2, so they are not new definitions.
+- New definitions are kept to objects with at least three users and a reason: S\_I, 𝒫\_f(α), the coupled two-replica pressure p⁽²⁾, the 1RSB functional 𝔓\_s.
+- The perceptron energy has no shared definition in LML today; ch. 2 writes it inline or through the smart path. 14.0 checks whether three users now exist (Talagrand ch. 2, M14, universality). If they do, it introduces one definition and migrates the ch. 2 callers. If they do not, it uses a scoped notation.
+
+**3. Files and names describe content.** Proposed layout under `SpinGlasses/`:
+
+- M14 in `Perceptron/ParisiFormula/`: `IsingEntropy.lean`, `VariationalFormula.lean`, `MarkedCascades.lean`, `ContactPointUpperBound.lean`, `RestoredPatterns.lean`, `CavityLowerBound.lean`, `BoundedActivations.lean`.
+- M12 in `ATLine/`: `CoupledPressureBound.lean`, `OneStepFlatness.lean`, `OverlapTailBound.lean`, `CavityBootstrap.lean`, `ReplicaSymmetricRegion.lean`.
+- Theorem names state the conclusion, never a paper number. For example, `tendsto_pressure_perceptronVariationalValue` for OpenAI Thm 2.3, and `freeEnergy_eq_replicaSymmetric_of_stabilityIndex_le_one` for Lopatto Thm 1.1. Paper numbers go in docstrings and in `\talsource`-style references.
+- Banned suffixes (`_main`, `_aux`, `_core`, …) also apply to anything adapted from RSAT, whose `strictAT_main` would need renaming.
+
+**4. Proofs read like the paper.** Each numbered step of OpenAI §§3–8, Kusuoka–Nakajima §§2–5 and Lopatto §§3–6 becomes its own lemma, with only the hypotheses it uses. Main proofs cite these steps and stay under about 50 lines. Computations are `calc` blocks. The two halves of OpenAI’s argument that mirror each other share one lemma, parameterized by the varying part. The same applies to Kusuoka–Nakajima’s two directions in s, which are proved by one Gronwall lemma.
+
+**5. Hypotheses audited against the source.** For every main theorem, the stage’s report and a blueprint remark answer the four questions of the conventions:
+
+1. Does the paper assume each Lean hypothesis?
+2. Is each one needed, or can it be weakened?
+3. Does Lean prove something stronger or shorter?
+4. Is every difference recorded, including normalization: uniform versus counting measure, N versus N + 1 spins, ⌊αN⌋, open versus closed ranges?
+
+The hypothesis table above is the starting list. Activation bounds such as `SmartPathPotential` appear only in corollaries. Integrability and positivity facts needed to make sense of a logarithm or integral are proved, not assumed. Findings about the papers go into an “Errata and differences” section kept last in each new chapter, as for Talagrand.
+
+**External code.**
+
+- RSAT and OpenAI’s Lean files are read as guides, never copied wholesale. Their definitions differ from LML’s (`Fin N → Bool` spins, a countable Gaussian product space, Brownian paths).
+- RSAT uses `native_decide`. That adds the `Lean.ofReduceBool` axiom, which LML’s audit (only `propext`, `Classical.choice`, `Quot.sound`) rejects. Replace those steps by `decide` or `norm_num`.
+- A grep finds three `native_decide` uses already in LML. 12.0 should check them against the same rule.
+
+**Blueprint and verification.**
+
+- New chapters: `spinglasses_perceptron_parisi.tex` and `spinglasses_at_line.tex`. They are not Talagrand chapters, so the Typst book converter does not apply, but the proof style of the perceptron chapter does: named objects, numbered steps, a display per step, and only what the Lean proof does.
+- New proofs are developed in scratch `module` files outside `LeanMachineLearning/`, because the working tree is committed automatically. A library file is moved in only once it compiles without `sorry`.
+- Each stage ends with `lake build` of the touched modules, `#print axioms`, the two blueprint checkers and the naming grep. A `VerifyRepository` run comes once the stage’s Lean work is done. The status lines in this plan record declaration names, exact hypotheses, the Git revision and log paths.
+
+## Sequencing, shared work and risks
+
+Start with the shared recursion layer (14.2) and M12 Route A at the same time. Route A has a Lean precedent and mostly reuses Talagrand chapter 1, so it should finish first. M14’s upper bound (14.4) is the critical path of the whole plan.
+
+Stage graph (arrows mean "feeds"; the two deliverables are 14.7-14.8 and 12.6; Route B is deferred to Phase 3b):
+
+```text
+M14:      14.0-14.1 Statement, ultrametric -> 14.3 Cascades, marks -> [Gate: pick route]
+          -> 14.4 Upper bound (hardest) -> 14.5-14.6 Covariances, lower bound
+          -> 14.7-14.8 Theorem 2.3, every f
+Shared:   14.2 Finite recursions (weights in [0, 1], variations, heat identities, concavity)
+          -> feeds 14.4 and 12.B2
+M12 B:    12.B1 Field h in the formula -> 12.B2 Finite-step optimality
+          -> 12.B3 Explicit RS estimates -> 12.B4 delta_q is the minimizer
+M12 A:    12.0-12.1 Statement, RS facts -> 12.2 Two-replica Guerra bound -> 12.3 Flatness of 1RSB
+          -> 12.4 Gronwall, tail bound -> 12.5 Cavity bootstrap -> 12.6 Lopatto Thm 1.1, alpha <= 1
+Link:     12.B3 and 12.3 share the same Gaussian estimates
+```
+
+The dashed link marks the one place where the two M12 routes overlap: Kusuoka–Nakajima’s flatness step (12.3) is Lopatto’s explicit Gaussian analysis in one-step form, so 12.B3 can reuse it.
+
+**Shared infrastructure, built once.**
+
+- Finite Parisi recursion with weights in \[0, 1\], including the expectation step at weight 0. LML’s `parisiRecursion` assumes positive weights in its lemmas. Used by OpenAI §3 and Lopatto §3.
+- First variations of the recursion in the path, via the heat identities ∂\_s W = ½(W’’ + d(W’)²). Used by OpenAI Lemma 3.1 and Route B’s optimality step.
+- Gaussian reweighting identities that replace SDEs: the law of X\_t after time q is Gaussian reweighted by cosh(X\_t)/cosh(X\_q). Used by Lopatto §5 and OpenAI’s tilted kernels (3.1).
+- Concavity along paths of a finite recursion (Chen–Issa–Mourrat; OpenAI Thm 3.5). The same kind of statement underlies Auffinger–Chen convexity in Route B.
+- Free-energy concentration for a non-Gaussian Hamiltonian that is Lipschitz in Gaussian disorder. This feeds `PerturbationFamily` for the perceptron (14.1) and the tail bound of 12.4.
+
+**Risks and fallbacks.**
+
+| Risk | Where | Fallback |
+| --- | --- | --- |
+| OpenAI’s upper bound needs synchronization, which LML lacks | 14.4 | Gate before 14.4: compare with Fu–Sohn’s Guerra-type bound; else add synchronization as its own stage (M) |
+| Unrefereed sources contain errors | 14.0, 12.0 | Second-reader review before work; report any refutation, as with the six errata found so far |
+| Normalization mismatches (log 2, N vs N + 1, ⌊αN⌋) | 14.0 | Prove the constant-path reduction to `perceptronRSFunctional` first |
+| Duplicating RSAT instead of reusing LML | 12.2–12.5 | Native proof on LML definitions, RSAT as a guide; record any shortcut taken from RSAT |
+| Route B’s convexity over all measures is out of reach | 12.B2 | Keep Route B finite-step; Route A already delivers the theorem |
+
+## Literature in LML/docs and sources
+
+Twenty-six files are saved in `LML/docs/literature/`, under `M12_AT_line/` and `M14_Ising_perceptron/`. `README.md` there says why each file is included. Fu and Sohn’s preprint was added by hand afterwards, making 27 files. Originally it could not be fetched: Fu and Sohn’s preprint is on hexagonmath.org, which this session’s network settings block, so it needs a manual download. OpenAI’s Lean comparator is saved as `.lean.txt` so Lake never builds it.
+
+**Main targets**
+
+- [OpenAI, The free energy of the Ising random perceptron (24 Sep 2026)](https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/The-free-energy-of-the-Ising-random-perceptron-September-24-2026/The-free-energy-of-the-Ising-random-perceptron-September-24-2026.pdf)
+- [OpenAI, Lean scope note for the perceptron papers](https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/lean/docs/222.md)
+- [P. Lopatto, Replica symmetry up to the de Almeida–Thouless line in the SK model (arXiv:2604.11921)](https://arxiv.org/abs/2604.11921)
+- [S. Kusuoka, S. Nakajima, A quantitative replica-symmetric bound for SK in the entire AT region (arXiv:2608.23413)](https://arxiv.org/abs/2608.23413)
+- [RSAT Lean artifact, njimaMath/research\_public](https://github.com/njimaMath/research_public/tree/main/RSAT) (commit e2d8af0, 2 Dec 2026)
+
+**M14 background**
+
+- [D. Fu, Y. Sohn, Parisi formula for Ising and spherical perceptrons (hexagon 2610.00154)](https://hexagonmath.org/2610.00154v1)
+- [H.-B. Chen, J.-C. Mourrat, On Hamilton–Jacobi equations and perceptron models (arXiv:2611.20870)](https://arxiv.org/abs/2611.20870)
+- [E. Bolthausen, S. Nakajima, N. Sun, C. Xu, Gardner formula for Ising perceptron models at small densities (arXiv:2111.02855)](https://arxiv.org/abs/2111.02855)
+- [S. Nakajima, Uniqueness of the RS saddle point for the Ising perceptron (arXiv:2512.23195)](https://arxiv.org/abs/2512.23195); its Lean proof is in the same repository, under `perceptronFixed/`
+- [Y. Shmalo, The storage capacity of the Ising perceptron (arXiv:2607.11010)](https://arxiv.org/abs/2607.11010)
+- [S. Franchini, F. Concetti, G. Bardella, The constructive cavity method for the Ising perceptron (arXiv:2610.39141)](https://arxiv.org/abs/2610.39141)
+- [J.-C. Mourrat, Nonconvex interactions in mean-field spin glasses (arXiv:2004.01679)](https://arxiv.org/abs/2004.01679)
+- [D. Panchenko, Free energy in the mixed p-spin models with vector spins (arXiv:1512.04441)](https://arxiv.org/abs/1512.04441)
+
+**M12 background**
+
+- [A. Jagannath, I. Tobasco, Some properties of the phase diagram for mixed p-spin glasses (arXiv:1504.02731)](https://arxiv.org/abs/1504.02731)
+- [A. Jagannath, I. Tobasco, A dynamic programming approach to the Parisi functional (arXiv:1502.04398)](https://arxiv.org/abs/1502.04398)
+- [A. Auffinger, W.-K. Chen, The Parisi formula has a unique minimizer (arXiv:1402.5132)](https://arxiv.org/abs/1402.5132)
+- [W.-K. Chen, On the AT line in the SK model with centered Gaussian external field (arXiv:2103.04802)](https://arxiv.org/abs/2103.04802)
+- [J.-C. Mourrat, A. Schertzer, On the local nature of the AT line for mixed p-spin glasses (arXiv:2602.04383)](https://arxiv.org/abs/2602.04383)
+- [P. Lopatto, Full replica symmetry breaking in the SK model (arXiv:2607.11756)](https://arxiv.org/abs/2607.11756)
+
+**Related LML docs**
+
+- [Formalization roadmap](https://claude.ai/artifact/4q7GK3bXfZ7oMZKJqRDq8u) (milestones M12 and M14)
+- [Panchenko’s methods applied to Talagrand’s models](https://claude.ai/artifact/YK5WCR2WgWcoF9kYZVFepj)
