@@ -78,8 +78,6 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
     integral_sk_pair_perturb_scalar_field_eq_zero N β q
   have h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0 := fun a b =>
     integral_sk_pair_perturb_edge_mul_scalar_eq_zero N β q a
-  have hXi : ∀ a, Integrable (X a) P := fun a => (hXY.eval (Sum.inl a)).integrable
-  have hYi : ∀ a, Integrable (Y a) P := fun a => (hXY.eval (Sum.inr a)).integrable
   let Zf : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
     ((∑ i, (a i : ℝ) * (b i : ℝ)) ^ 2 - (N + 1 : ℝ)) / ((N : ℝ) * (N + 1))
   let Rf : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
@@ -98,35 +96,6 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
     simpa only [C, Zf, neg_mul] using this
   have hZ : ∀ a b, |Zf a b - q ^ 2| ≤ 2 * |Rf a b - q| + 4 / ((N : ℝ) + 1) := fun a b =>
     abs_sk_pair_perturb_Z_sub_le N hN q hq a b
-  have hR2 : ∀ a b, |Rf a b - q| ≤ 2 := fun a b =>
-    abs_sk_overlap_N_sub_le_two N q hq (fun i => a i.castSucc) (fun i => b i.castSucc)
-  have hN1 : 4 / ((N : ℝ) + 1) ≤ 2 := by
-    rw [div_le_iff₀ (by positivity)]
-    have : (1 : ℝ) ≤ N := by exact_mod_cast hN
-    linarith
-  have hZ6 : ∀ a b, |Zf a b - q ^ 2| ≤ 6 := fun a b => by
-    have := hZ a b
-    have := hR2 a b
-    linarith
-  have hsc := Real.abs_sin_mul_cos_le_half
-  have hpt : ∀ s a b, |Real.sin s * Real.cos s * (C + β ^ 2 / 2 * (Zf a b - q ^ 2))| ≤
-      2 * β ^ 2 := fun s a b => by
-    have h1 := hsc s
-    have h2 : |C| ≤ β ^ 2 / 2 := by
-      have : 0 ≤ 1 - q ^ 2 := by nlinarith [hq.1, hq.2]
-      have : 1 - q ^ 2 ≤ 1 := by nlinarith [hq.1, hq.2]
-      simp only [C]
-      rw [abs_mul, abs_neg, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2),
-        abs_of_nonneg ‹0 ≤ 1 - q ^ 2›]
-      nlinarith [sq_nonneg β]
-    have h3 : |C + β ^ 2 / 2 * (Zf a b - q ^ 2)| ≤ β ^ 2 / 2 + β ^ 2 / 2 * 6 := by
-      refine (abs_add_le _ _).trans (add_le_add h2 ?_)
-      rw [abs_mul, abs_of_nonneg (by positivity : 0 ≤ β ^ 2 / 2)]
-      exact mul_le_mul_of_nonneg_left (hZ6 a b) (by positivity)
-    rw [abs_mul]
-    calc _ ≤ (1 / 2) * (β ^ 2 / 2 + β ^ 2 / 2 * 6) :=
-          mul_le_mul h1 h3 (abs_nonneg _) (by norm_num)
-      _ ≤ 2 * β ^ 2 := by nlinarith [sq_nonneg β]
   have hder := hasDerivAt_integral_conditional_log_sum_exp_trig P₀ (X := X) (Y := Y)
     hXY hX hY h0 B hBi t
   let V : ℝ := ∫ η, ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ), (Zf p.1 p.2 - q ^ 2)
@@ -226,9 +195,6 @@ theorem sk_pair_perturb_overlap_path_le
     nlinarith [sq_nonneg β]
   let Φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ := fun σ => |Rf (σ 0) (σ 1) - q|
   have hΦ0 : ∀ σ, 0 ≤ Φ σ := fun σ => abs_nonneg _
-  have hΦ2 : ∀ σ, |Φ σ| ≤ 2 := fun σ => by
-    rw [abs_of_nonneg (hΦ0 σ)]
-    exact abs_sk_overlap_N_sub_le_two N q hq (fun i => σ 0 i.castSucc) (fun i => σ 1 i.castSucc)
   let E : ℝ → Ω₀ → (FinPairs (N + 1) → ℝ) × ℝ → (Fin (N + 1) → ℤˣ) → ℝ := fun s η ω a =>
     Real.cos s * X a ω + Real.sin s * Y a ω + B η a
   have hEm : ∀ s a, Measurable (fun x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ) => E s x.1 x.2 a) :=
@@ -249,12 +215,6 @@ theorem sk_pair_perturb_overlap_path_le
     simp only [Fintype.card_fin]
     norm_num at h ⊢
     linarith
-  have hGf40 : ∀ τ, |Gf τ| ≤ 40 * β ^ 2 := fun τ => by
-    refine (hGf τ).trans ?_
-    have := hΦ2 (fun r => τ (some (some r)))
-    have h0' := hΦ0 (fun r => τ (some (some r)))
-    rw [abs_of_nonneg h0'] at this
-    nlinarith [sq_nonneg β]
   let φ : ℝ → ℝ := fun s' => ∫ η, ∫ ω, ∫ σ : Fin 2 → Fin (N + 1) → ℤˣ, Φ σ
     ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s' η ω)) ∂P ∂P₀
   have hd : ∀ s', ∃ d, HasDerivAt φ d s' ∧ (s' ∈ Set.Icc 0 (Real.pi / 2) →

@@ -156,7 +156,7 @@ theorem exists_forall_integral_negPart_overlap_le {δ : ℝ} (hδ : 0 < δ) :
       [MeasurableSingletonClass α] {ρ : ℕ → Type w} [∀ p, Fintype (ρ p)] {c : α → ∀ p, ρ p → ℝ}
       {K : α → α → ℝ}, (∀ a a' p, c a p ⬝ᵥ c a' p = K a a' ^ (p + 1)) → (∀ a, K a a = 1) →
       ∀ {Ω₀ : Type z} [MeasurableSpace Ω₀] {P₀ : Measure Ω₀} [IsProbabilityMeasure P₀]
-        {H : Ω₀ → α → ℝ}, (∀ a, Measurable fun ω => H ω a) →
+        {H : Ω₀ → α → ℝ}, (∀ a, AEMeasurable (fun ω => H ω a) P₀) →
       ∫ y, ∫ ω, ∫ σ, (K (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted fun a =>
           H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q)
@@ -168,15 +168,16 @@ theorem exists_forall_integral_negPart_overlap_le {δ : ℝ} (hδ : 0 < δ) :
     ∫ σ, (K (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
       H ω₀ a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ g q)
   obtain ⟨C, hC⟩ := Finite.exists_le fun σ : Fin 2 → α => |(K (σ 0) (σ 1))⁻|
-  have hE : ∀ a, Measurable fun q : (ℕ → ℝ) × (Ω₀ × ∀ p, ρ p → ℝ) =>
-      H q.2.1 a + ∑' r, ((s * (1 / 2) ^ (r + 1) * q.1 r) • c a r) ⬝ᵥ q.2.2 r := fun a => by
-    refine ((hH a).comp (by fun_prop)).add (Measurable.tsum fun r => ?_)
+  have hE : ∀ a, AEMeasurable (fun q : (ℕ → ℝ) × (Ω₀ × ∀ p, ρ p → ℝ) =>
+      H q.2.1 a + ∑' r, ((s * (1 / 2) ^ (r + 1) * q.1 r) • c a r) ⬝ᵥ q.2.2 r)
+      (Measure.prod uniformParameters (P₀.prod gaussianField[ρ])) := fun a => by
+    refine (hH a).comp_fst.comp_snd.add (Measurable.tsum fun r => ?_).aemeasurable
     simp only [dotProduct, Pi.smul_apply, smul_eq_mul]
     fun_prop
   have hi : Integrable (fun q : (ℕ → ℝ) × (Ω₀ × ∀ p, ρ p → ℝ) => F q.1 q.2.1 q.2.2)
       (Measure.prod uniformParameters (P₀.prod gaussianField[ρ])) :=
-    .of_bound (stronglyMeasurable_integral_pi_count_tilted (R := Fin 2) hE
-      (Θ := fun _ σ => (K (σ 0) (σ 1))⁻) fun σ => stronglyMeasurable_const).aestronglyMeasurable C
+    .of_bound (aestronglyMeasurable_integral_pi_count_tilted (R := Fin 2) hE
+      (Θ := fun _ σ => (K (σ 0) (σ 1))⁻) fun σ => aestronglyMeasurable_const) C
       (ae_of_all _ fun q => abs_integral_pi_count_tilted_le _ hC)
   have hi' : Integrable (fun q : (ℕ → ℝ) × Ω₀ => ∫ g, F q.1 q.2 g ∂gaussianField[ρ])
       (Measure.prod uniformParameters P₀) :=
@@ -222,7 +223,8 @@ theorem exists_forall_integral_measureReal_overlap_le {ε δ : ℝ} (hε : 0 < �
   have hi := (memLp_top_integral_gibbs_perturbation (P₀ := P₀) (G := G) (c := c)
     (b := fun q => s * (1 / 2) ^ (q + 1)) hH (fun _ _ => rfl) uniformParameters
       fun σ : Fin 2 → α => (K (σ 0) (σ 1))⁻).integrable le_top
-  refine le_of_mul_le_mul_left (le_trans ?_ (hs₀ s hs hc hK (P₀ := P₀) hH)) hε
+  refine le_of_mul_le_mul_left (le_trans ?_ (hs₀ s hs hc hK (P₀ := P₀)
+    fun a => (hH a).aemeasurable)) hε
   rw [← integral_const_mul]
   refine integral_mono_of_nonneg (ae_of_all _ fun y => mul_nonneg hε.le (integral_nonneg fun ω =>
     measureReal_nonneg)) hi (ae_of_all _ fun y => ?_)

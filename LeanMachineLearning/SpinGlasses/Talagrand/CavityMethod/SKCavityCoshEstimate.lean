@@ -112,14 +112,10 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
   have hY : ∀ σ, ∫ ω, Y σ ω ∂P = 0 := fun σ => integral_sk_cavity_N_scalar_field_eq_zero N β q
   have h0 : ∀ σ τ, ∫ ω, X σ ω * Y τ ω ∂P = 0 := fun σ τ =>
     integral_sk_cavity_N_edge_mul_scalar_eq_zero N β q σ
-  have hXi : ∀ σ, Integrable (X σ) P := fun σ => (hXY.eval (Sum.inl σ)).integrable
-  have hYi : ∀ σ, Integrable (Y σ) P := fun σ => (hXY.eval (Sum.inr σ)).integrable
   let Lf : ℝ → (Fin N → ℝ) × ℝ → (Fin N → ℤˣ) → ℝ := fun s ω a =>
     Real.cos s * X a ω + Real.sin s * Y a ω + h
   have hLm : ∀ s a, Measurable fun ω => Lf s ω a := fun s a =>
     (((hXm a).const_mul _).add ((hYm a).const_mul _)).add_const _
-  have hLi : ∀ s a, Integrable (fun ω => Lf s ω a) P := fun s a =>
-    (((hXi a).const_mul _).add ((hYi a).const_mul _)).add (integrable_const _)
   -- the bracket identity at fixed base disorder
   have key : ∀ η s, (∫ ω, ∫ p : ((Fin N → ℤˣ) × ℤˣ) × ((Fin N → ℤˣ) × ℤˣ),
       Real.sin s * Real.cos s *
@@ -155,11 +151,6 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
   have hJi : ∀ s, Integrable (fun η => J η s) P₀ := fun s =>
     Integrable.of_bound (hJm s) (2 * β ^ 2)
       (ae_of_all _ fun η => by simpa only [Real.norm_eq_abs] using hJb η s)
-  have hC : |-β ^ 2 * (1 - q)| ≤ β ^ 2 := by
-    rw [abs_le]
-    have h1 := mul_nonneg (sq_nonneg β) (sub_nonneg.2 hq.2)
-    have h2 := mul_nonneg (sq_nonneg β) hq0
-    constructor <;> nlinarith [sq_nonneg β]
   have hder := hasDerivAt_integral_conditional_log_integral_cosh_trig P₀ (X := X) (Y := Y)
     hXY hX hY h0 A (fun a => (hA a).aemeasurable) (fun _ => h) t
   refine ⟨-β ^ 2 * (1 - q) + ∫ η, J η t ∂P₀, hder.congr_deriv ?_, ?_⟩

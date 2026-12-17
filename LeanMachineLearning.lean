@@ -1018,6 +1018,7 @@ public import LeanMachineLearning.SequentialLearning.SumRewards
 public import LeanMachineLearning.SpinGlasses.Basic
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianCovarianceInterpolation
+public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianFreeEnergyComparison
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomBias
