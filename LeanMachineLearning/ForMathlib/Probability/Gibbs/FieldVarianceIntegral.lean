@@ -20,7 +20,8 @@ fields by the oscillation of the mean:
 Krzakala--Zdeborová, Exercise 2.2 (2), for the magnetization of the random field Ising model, and
 the same mechanism as Talagrand's field-integrated overlap concentration.
 
-* `integral_tilted_variance_le`: the statement for an arbitrary finite measure.
+* `integral_tilted_variance_eq_sub`: the integrated variance is the increment of the mean.
+* `integral_tilted_variance_le`: the bound `2 K`, for an arbitrary finite measure.
 * `integral_gibbs_variance_le`: the finite Gibbs sum (counting measure) form.
 -/
 
@@ -57,14 +58,16 @@ theorem hasDerivAt_integral_tilted_add_mul {α : Type*} [MeasurableSpace α] {μ
     linarith [hD a]
   · simpa using ((hasDerivAt_id r).mul_const (b a)).const_add (d a)
 
-/-- **The integrated variance in the conjugate field is at most twice the bound.** For a finite
-measure `μ` and the exponential family `μ_B = μ.tilted (d + B b)` with `d` bounded above and
-`|b| ≤ K`, `∫_{B₁}^{B₂} (⟨b²⟩_B - ⟨b⟩_B²) dB ≤ 2 K`. -/
-theorem integral_tilted_variance_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+/-- **The variance integrated over an interval of fields** is the increment of the mean.  For a
+finite measure `μ` and the exponential family `μ_B = μ.tilted (d + B b)` with `d` bounded above and
+`b` bounded, `∫_{B₁}^{B₂} (⟨b²⟩_B - ⟨b⟩_B²) dB = ⟨b⟩_{B₂} - ⟨b⟩_{B₁}`. -/
+theorem integral_tilted_variance_eq_sub {α : Type*} [MeasurableSpace α] {μ : Measure α}
     [IsFiniteMeasure μ] [NeZero μ] {d b : α → ℝ} (hd : Measurable d) (hb : Measurable b)
     {D K : ℝ} (hD : ∀ a, d a ≤ D) (hK : ∀ a, |b a| ≤ K) (B₁ B₂ : ℝ) :
     ∫ B in B₁..B₂, ((∫ a, b a ^ 2 ∂μ.tilted (fun a => d a + B * b a)) -
-      (∫ a, b a ∂μ.tilted (fun a => d a + B * b a)) ^ 2) ≤ 2 * K := by
+      (∫ a, b a ∂μ.tilted (fun a => d a + B * b a)) ^ 2) =
+    (∫ a, b a ∂μ.tilted (fun a => d a + B₂ * b a)) -
+      ∫ a, b a ∂μ.tilted (fun a => d a + B₁ * b a) := by
   have h1 : ∀ B, HasDerivAt (fun r : ℝ => ∫ a, b a ∂μ.tilted (fun a => d a + r * b a))
       ((∫ a, b a ^ 2 ∂μ.tilted (fun a => d a + B * b a)) -
         (∫ a, b a ∂μ.tilted (fun a => d a + B * b a)) ^ 2) B := fun B => by
@@ -79,7 +82,17 @@ theorem integral_tilted_variance_le {α : Type*} [MeasurableSpace α] {μ : Meas
   have hcont : Continuous fun B : ℝ => (∫ a, b a ^ 2 ∂μ.tilted (fun a => d a + B * b a)) -
       (∫ a, b a ∂μ.tilted (fun a => d a + B * b a)) ^ 2 :=
     h2.sub ((continuous_iff_continuousAt.2 fun B => (h1 B).continuousAt).pow 2)
-  rw [integral_eq_sub_of_hasDerivAt (fun B _ => h1 B) (hcont.intervalIntegrable _ _)]
+  exact integral_eq_sub_of_hasDerivAt (fun B _ => h1 B) (hcont.intervalIntegrable _ _)
+
+/-- **The integrated variance in the conjugate field is at most twice the bound.** For a finite
+measure `μ` and the exponential family `μ_B = μ.tilted (d + B b)` with `d` bounded above and
+`|b| ≤ K`, `∫_{B₁}^{B₂} (⟨b²⟩_B - ⟨b⟩_B²) dB ≤ 2 K`. -/
+theorem integral_tilted_variance_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
+    [IsFiniteMeasure μ] [NeZero μ] {d b : α → ℝ} (hd : Measurable d) (hb : Measurable b)
+    {D K : ℝ} (hD : ∀ a, d a ≤ D) (hK : ∀ a, |b a| ≤ K) (B₁ B₂ : ℝ) :
+    ∫ B in B₁..B₂, ((∫ a, b a ^ 2 ∂μ.tilted (fun a => d a + B * b a)) -
+      (∫ a, b a ∂μ.tilted (fun a => d a + B * b a)) ^ 2) ≤ 2 * K := by
+  rw [integral_tilted_variance_eq_sub hd hb hD hK]
   have hm : ∀ B : ℝ, |∫ a, b a ∂μ.tilted (fun a => d a + B * b a)| ≤ K := fun B => by
     have : IsProbabilityMeasure (μ.tilted (fun a => d a + B * b a)) :=
       isProbabilityMeasure_tilted_of_ae_le (C := D + |B| * K)

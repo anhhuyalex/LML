@@ -23,6 +23,7 @@ corner.
 * `tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo`: the statement at any point `x` of an open
   interval, for any filter `l` and scalar derivative values `d i`.
 * `tendsto_deriv_of_convexOn_tendsto`: the case of a symmetric interval and `x = 0`.
+* `ConvexOn.abs_deriv_sub_deriv_le`: the quantitative form for two convex functions.
 -/
 
 @[expose] public section
@@ -80,3 +81,37 @@ theorem tendsto_deriv_of_convexOn_tendsto
     (hg : DifferentiableAt ℝ g 0) :
     Tendsto (fun i => f' i 0) l (𝓝 (deriv g 0)) :=
   tendsto_deriv_of_convexOn_tendsto_of_mem_Ioo ⟨by linarith, hr⟩ hconv hderiv hlim hg
+
+/-- **Two close convex functions have close derivatives** (Panchenko, *The Sherrington–Kirkpatrick
+Model*, Lemma 3.2).  Let `f` and `g` be convex on `S`, with derivatives `f'` and `g'` at `x`, and
+let `g₁` and `g₂` be the derivatives of `g` at `x - y` and `x + y`.  Then
+`|f' - g'| ≤ g₂ - g₁ + δ / y`, where `δ` is the sum of `|f - g|` over the three points `x - y`,
+`x`, `x + y`.  The derivatives of `f` away from `x` are not used. -/
+theorem ConvexOn.abs_deriv_sub_deriv_le {S : Set ℝ} {f g : ℝ → ℝ} {x y f' g' g₁ g₂ : ℝ}
+    (hf : ConvexOn ℝ S f) (hg : ConvexOn ℝ S g) (hy : 0 < y) (h₁ : x - y ∈ S) (h₂ : x + y ∈ S)
+    (hf' : HasDerivAt f f' x) (hg' : HasDerivAt g g' x)
+    (hg₁ : HasDerivAt g g₁ (x - y)) (hg₂ : HasDerivAt g g₂ (x + y)) :
+    |f' - g'| ≤ g₂ - g₁ +
+      (|f (x + y) - g (x + y)| + |f (x - y) - g (x - y)| + |f x - g x|) / y := by
+  have hx : x ∈ S := hf.1.ordConnected.out h₁ h₂ ⟨by linarith, by linarith⟩
+  have hlt₁ : x - y < x := by linarith
+  have hlt₂ : x < x + y := by linarith
+  have mul : ∀ {a b : ℝ}, a ≤ b / y → y * a ≤ b := fun h => by rwa [le_div_iff₀' hy] at h
+  have mul' : ∀ {a b : ℝ}, b / y ≤ a → b ≤ y * a := fun h => by rwa [div_le_iff₀' hy] at h
+  have f1 := hf.le_slope_of_hasDerivAt hx h₂ hlt₂ hf'
+  have f2 := hf.slope_le_of_hasDerivAt h₁ hx hlt₁ hf'
+  have g1 := hg.slope_le_of_hasDerivAt hx h₂ hlt₂ hg₂
+  have g2 := hg.le_slope_of_hasDerivAt h₁ hx hlt₁ hg₁
+  have g3 := hg.le_slope_of_hasDerivAt hx h₂ hlt₂ hg'
+  have g4 := hg.slope_le_of_hasDerivAt h₁ hx hlt₁ hg'
+  simp only [slope_def_field, add_sub_cancel_left, sub_sub_cancel] at f1 f2 g1 g2 g3 g4
+  have e : y * (g₂ - g₁ + (|f (x + y) - g (x + y)| + |f (x - y) - g (x - y)| + |f x - g x|) / y) =
+      y * g₂ - y * g₁ + (|f (x + y) - g (x + y)| + |f (x - y) - g (x - y)| + |f x - g x|) := by
+    field_simp
+  refine le_of_mul_le_mul_left (a := y) ?_ hy
+  rw [e, ← abs_of_pos hy, ← abs_mul, abs_of_pos hy, mul_sub]
+  have := abs_le.1 (le_refl |f (x + y) - g (x + y)|)
+  have := abs_le.1 (le_refl |f (x - y) - g (x - y)|)
+  have := abs_le.1 (le_refl |f x - g x|)
+  rw [abs_le]
+  constructor <;> linarith [mul f1, mul' f2, mul' g1, mul g2, mul g3, mul' g4]

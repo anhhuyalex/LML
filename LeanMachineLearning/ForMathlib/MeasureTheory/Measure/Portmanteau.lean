@@ -28,6 +28,8 @@ Adapted from TauCeti's `TauCeti/MeasureTheory/Measure/Portmanteau.lean` and `Sma
   `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto`,
   `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support`: tail mass
   outside large balls and positivity on neighborhoods of points in the support.
+* `MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_abs_le`: convergence of the integrals of
+  a continuous function that is almost surely bounded by a constant.
 -/
 
 @[expose] public section
@@ -235,6 +237,38 @@ theorem eventually_measure_pos_of_tendsto_of_mem_support (h : Tendsto μs L (�
   exact hi.trans_le (measure_mono hVU)
 
 end Support
+
+section Integral
+
+/-- **Weak convergence and unbounded test functions on a bounded range.**  Let `μ i → ν` weakly and
+let `g` be a continuous function with `|g| ≤ K` almost surely for every `μ i`.  Then `|g| ≤ K` almost
+surely for `ν`, and the integrals of `g` converge, although `g` need not be bounded. -/
+theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι} [l.NeBot]
+    {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν)) {g : X → ℝ}
+    (hg : Continuous g) {K : ℝ} (hK : ∀ i, ∀ᵐ x ∂(μ i : Measure X), |g x| ≤ K) :
+    (∀ᵐ x ∂(ν : Measure X), |g x| ≤ K) ∧
+      Tendsto (fun i => ∫ x, g x ∂(μ i : Measure X)) l (𝓝 (∫ x, g x ∂(ν : Measure X))) := by
+  have hcl : IsClosed {x | |g x| ≤ K} := isClosed_le hg.abs continuous_const
+  have hν : ∀ᵐ x ∂(ν : Measure X), |g x| ≤ K := by
+    have h1 := limsup_measure_closed_le_of_tendsto h hcl
+    simp only [fun i => (mem_ae_iff_prob_eq_one hcl.measurableSet).1 (hK i), limsup_const] at h1
+    exact (mem_ae_iff_prob_eq_one hcl.measurableSet).2 (le_antisymm prob_le_one h1)
+  refine ⟨hν, ?_⟩
+  -- the function `g`, cut off at `-K` and `K`
+  let f : BoundedContinuousFunction X ℝ := .ofNormedAddCommGroup (fun x => max (-K) (min K (g x))) (by fun_prop) |K|
+    fun x => by
+      rw [Real.norm_eq_abs, abs_le]
+      exact ⟨le_max_of_le_left (neg_le_neg (le_abs_self K)), max_le (neg_le_abs K)
+        ((min_le_left _ _).trans (le_abs_self K))⟩
+  have hf : ∀ {m : Measure X}, (∀ᵐ x ∂m, |g x| ≤ K) → ∫ x, f x ∂m = ∫ x, g x ∂m := fun hm =>
+    integral_congr_ae <| hm.mono fun x hx => by
+      change max (-K) (min K (g x)) = g x
+      rw [min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
+  simpa only [hf (hK _), hf hν] using
+    ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h f
+
+end Integral
 
 end ProbabilityMeasure
 
