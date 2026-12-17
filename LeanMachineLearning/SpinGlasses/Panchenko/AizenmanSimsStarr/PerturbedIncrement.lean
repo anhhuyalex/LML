@@ -115,6 +115,33 @@ theorem overlap_snoc {N : ℕ} (σ τ : Fin N → ℤˣ) (ε ε' : ℤˣ) :
       Nat.cast_one]
     field_simp
 
+/-- **The perturbation changes the mean free energy by at most `s²`**, on average over independent
+parameters with the uniform law on `[1, 2]`. The Hamiltonian `H` is any integrable random energy. -/
+theorem integrable_and_integral_perturbed_free_energy_le {N : ℕ} (hN : 0 < N) {s : ℝ} (hs : 0 ≤ s)
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P]
+    {H : Ω → (Fin N → ℤˣ) → ℝ} (hH : ∀ σ, Integrable (fun ω => H ω σ) P) :
+    Integrable (fun y => ∫ ω, Real.log (∑ σ, Real.exp (H ω.1 σ + perturbation[N, s, y, σ, ω.2]))
+      ∂(P.prod gaussianField[N])) (Measure.infinitePi fun _ : ℕ => volume.restrict (Icc 1 2)) ∧
+    ∫ y, ∫ ω, Real.log (∑ σ, Real.exp (H ω.1 σ + perturbation[N, s, y, σ, ω.2]))
+      ∂(P.prod gaussianField[N]) ∂(Measure.infinitePi fun _ : ℕ => volume.restrict (Icc 1 2)) ≤
+        ∫ ω, Real.log (∑ σ, Real.exp (H ω σ)) ∂P + s ^ 2 := by
+  have := Fin.pos_iff_nonempty.1 hN
+  have hνp : IsProbabilityMeasure (volume.restrict (Icc (1 : ℝ) 2)) := ⟨by norm_num⟩
+  have hy : ∀ᵐ y ∂(Measure.infinitePi fun _ : ℕ => volume.restrict (Icc (1 : ℝ) 2)),
+      ∀ q, |y q| ≤ 2 := ae_all_iff.2 fun q => (measurePreserving_eval_infinitePi
+    (fun _ : ℕ => volume.restrict (Icc (1 : ℝ) 2)) q).quasiMeasurePreserving.ae
+      ((ae_restrict_mem measurableSet_Icc).mono fun x hx => abs_le.2 ⟨by linarith [hx.1], hx.2⟩)
+  obtain ⟨h1, h2, -⟩ := integral_integral_log_sum_exp_perturbation_mem_Icc (P₀ := P)
+    (c := fun σ q => tensor[N, σ, q]) (fun σ q => by
+      have := card_inv_mul_dotProduct_self_eq_one (fun i => ((σ i : ℤ) : ℝ)) fun i =>
+        units_cast_sq (σ i)
+      rw [Fintype.card_fin] at this
+      rw [tensor_dotProduct_tensor, this, one_pow])
+    (((summable_nat_add_iff 1).2 summable_geometric_two).mul_left s)
+    (fun q => mul_nonneg hs (by positivity)) hy (W := fun σ ω => H ω σ) hH
+  rw [(hasSum_sq_mul_half_pow_succ s).tsum_eq] at h2
+  exact ⟨h1, h2.2.trans (by linarith [sq_nonneg s])⟩
+
 /-- **The Aizenman–Sims–Starr representation of a perturbed mixed model** (Panchenko, Theorem 3.6).
 Let `ξ` be differentiable on `[-1, 1]` with a continuous derivative `ξ'`. For every `N` let `H N` be
 a centered Gaussian Hamiltonian on `{-1, 1}^N` with the covariance `N ξ(R)`, let `H' N` be one with

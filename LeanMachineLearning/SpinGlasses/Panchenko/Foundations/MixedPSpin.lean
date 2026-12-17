@@ -45,6 +45,7 @@ the coordinates `G ↦ H_N(G, σ)` are known: they are proved here
   implies `∑ |β_p| < ∞`, which gives the convergence of `ξ` on `[-1, 1]`.
 * `SpinGlasses.integral_mixedPSpin_mul_mixedPSpin`: `𝔼[H_N(σ¹) H_N(σ²)] = N ξ(R(σ¹, σ²))`.
 * `SpinGlasses.mixedPSpin_hasGaussianLaw`: `H_N` is a Gaussian process.
+* `SpinGlasses.mixedPSpin_hasGaussianLaw_and_covariance`: these facts for `N` Ising spins.
 * `SpinGlasses.mixedPSpin_smooth_approximation_error_bound`,
   `SpinGlasses.mixedPSpin_hasDerivAt_free_energy`: the mixed free energy, via Milestones 3 and 5.
 
@@ -274,5 +275,33 @@ theorem mixedPSpin_hasDerivAt_free_energy :
     (dotProduct_units_cast_self σ).le).const_mul _
 
 end FreeEnergy
+
+section Covariance
+
+/-- **The law of the mixed `p`-spin Hamiltonian on `N ≥ 1` Ising spins** (Panchenko, Eqs. (1.14),
+(3.3)): it is a centered Gaussian vector with the covariance `N ξ(R(σ, τ))`, where
+`ξ(x) = ∑ₚ β_p² x^p` and `R` is the overlap. The theorems about the limit `N → ∞` use only these
+three facts. -/
+theorem mixedPSpin_hasGaussianLaw_and_covariance {N : ℕ} (hN : 0 < N) {β : ℕ → ℝ} (hβ0 : β 0 = 0)
+    (hβ : Summable fun p => |β p|) {H : (∀ p : ℕ, (Fin p → Fin N) → ℝ) → (Fin N → ℤˣ) → ℝ}
+    (hH : ∀ g σ, H g σ = ∑' p, β p * ((Real.sqrt N)⁻¹ ^ (p - 1) *
+      ∑ idx, g p idx * ∏ k, ((σ (idx k) : ℤ) : ℝ))) {μ : Measure (∀ p : ℕ, (Fin p → Fin N) → ℝ)}
+    (hμ : μ = Measure.infinitePi fun p : ℕ => Measure.pi fun _ : Fin p → Fin N =>
+      gaussianReal 0 1) :
+    HasGaussianLaw (fun g σ => H g σ) μ ∧ (∀ σ, ∫ g, H g σ ∂μ = 0) ∧
+      ∀ σ τ, ∫ g, H g σ * H g τ ∂μ = N * ∑' p, β p ^ 2 *
+        ((N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ))) ^ p := by
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  have hH' : ∀ g σ, H g σ = ∑' p, β p * ((Real.sqrt (Fintype.card (Fin N)))⁻¹ ^ (p - 1) *
+      ∑ idx, g p idx * ∏ k, ((σ (idx k) : ℤ) : ℝ)) := by simpa only [Fintype.card_fin] using hH
+  have hσ := fun σ : Fin N → ℤˣ => (dotProduct_units_cast_self σ).le
+  rw [hμ]
+  exact ⟨mixedPSpin_hasGaussianLaw (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) H hH' hβ0 hβ hσ,
+    fun σ => integral_mixedPSpin_eq_zero (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) H hH' hβ0 hβ
+      (hσ σ), fun σ τ => by
+    simpa only [Fintype.card_fin] using integral_mixedPSpin_mul_mixedPSpin
+      (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) H hH' hβ0 hβ (hσ σ) (hσ τ)⟩
+
+end Covariance
 
 end SpinGlasses
