@@ -1,0 +1,136 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SemicircleConvergence
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.InnerPowMoments
+
+/-!
+# The semicircle law for a symmetrized Gaussian matrix
+
+Let `G` be a square matrix of size `N` with independent standard Gaussian entries. The entries of
+`(G + Gᵀ) / √2` on and above the diagonal are independent centered Gaussian variables, with variance
+`1` off the diagonal and `2` on it. So the semicircle law for independent entries applies to
+`(G + Gᵀ) / √(2 N)` (Zdeborová–Krzakala, Section 3.3).
+-/
+
+@[expose] public section
+
+open Complex Filter Matrix MeasureTheory Topology
+
+namespace ProbabilityTheory
+
+/-- The entries `(g i j + g j i) / √2`, `i ≤ j`, of the symmetrized Gaussian array are independent,
+with variance `1` off the diagonal and `2` on it. -/
+theorem map_symmetrize_pi_gaussianReal {ι : Type*} [Fintype ι] [DecidableEq ι] :
+    (Measure.pi fun _ : ι × ι => gaussianReal 0 1).map (fun g (e : Sym2 ι) =>
+        e.lift ⟨fun i j => (√2)⁻¹ * (g (i, j) + g (j, i)), fun i j => by simp only [add_comm]⟩) =
+      Measure.pi fun e : Sym2 ι => gaussianReal 0 (if e.IsDiag then 2 else 1) := by
+  let a : Sym2 ι → ι × ι → ℝ := fun e => e.lift
+    ⟨fun i j => (√2)⁻¹ • (Pi.single (i, j) 1 + Pi.single (j, i) 1),
+      fun i j => by simp only [add_comm]⟩
+  have hX : (fun (g : ι × ι → ℝ) (e : Sym2 ι) => e.lift
+      ⟨fun i j => (√2)⁻¹ * (g (i, j) + g (j, i)), fun i j => by simp only [add_comm]⟩) =
+      fun g e => a e ⬝ᵥ g := by
+    ext g e
+    induction e with | _ i j => simp [a, add_dotProduct, mul_add]
+  have h2 : (√2)⁻¹ * (√2)⁻¹ = (2 : ℝ)⁻¹ := by
+    rw [← mul_inv, Real.mul_self_sqrt (by norm_num)]
+  have hdot : ∀ e e', a e ⬝ᵥ a e' = if e = e' then (if e.IsDiag then 2 else 1) else 0 := by
+    intro e e'
+    induction e with | _ i j =>
+    induction e' with | _ k l =>
+    simp only [a, Sym2.lift_mk, smul_dotProduct, dotProduct_smul, add_dotProduct, dotProduct_add,
+      single_dotProduct, one_mul, smul_eq_mul, Pi.single_apply, Prod.mk.injEq,
+      Sym2.eq_iff, Sym2.mk_isDiag_iff]
+    by_cases h1 : i = k <;> by_cases h2 : j = l <;> by_cases h3 : i = l <;> by_cases h4 : j = k <;>
+      simp_all <;> norm_num <;> grind
+  have hG := hasGaussianLaw_dotProduct_family a
+  have hcov : ∀ e e', cov[fun g => a e ⬝ᵥ g, fun g => a e' ⬝ᵥ g;
+      Measure.pi fun _ : ι × ι => gaussianReal 0 1] = a e ⬝ᵥ a e' := fun e e' => by
+    rw [covariance_eq_sub (memLp_dotProduct_pi_gaussianReal _) (memLp_dotProduct_pi_gaussianReal _),
+      integral_dotProduct_pi_gaussianReal, zero_mul, sub_zero]
+    exact integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _
+  have hind := hG.iIndepFun_of_covariance_eq_zero fun e e' h => by rw [hcov, hdot, ite_eq_right h]
+  rw [hX, (iIndepFun_iff_map_fun_eq_pi_map fun e => by fun_prop).1 hind]
+  congr 1
+  ext1 e
+  rw [map_dotProduct_pi_gaussianReal, hdot, ite_eq_left rfl]
+  split_ifs <;> norm_num
+
+/-- The matrix `c (G + Gᵀ)` is Hermitian, for real `c` and `G`. -/
+theorem isHermitian_of_mul_add_swap {ι : Type*} (c : ℝ) (g : ι × ι → ℝ) :
+    (Matrix.of fun i j => ((c * (g (i, j) + g (j, i)) : ℝ) : ℂ)).IsHermitian :=
+  IsHermitian.ext fun i j => by simp [add_comm]
+
+/-- **The semicircle law for the Wigner matrix of Gaussian type**, `A = (G + Gᵀ) / √(2N)` with
+independent standard Gaussian entries of `G`. -/
+theorem tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle
+    {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
+    Tendsto (fun N : ℕ => ∫ g : Fin N × Fin N → ℝ,
+        ‖∫ t, f t ∂empiricalMeasure (isHermitian_of_mul_add_swap (√(2 * N))⁻¹ g).eigenvalues -
+          ∫ t, f t ∂volume.withDensity fun t => ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖
+      ∂(Measure.pi fun _ => gaussianReal 0 1)) atTop (𝓝 0) := by
+  have h := tendsto_integral_norm_integral_eigenvalues_sub_semicircle (l := atTop)
+    (n := fun N : ℕ => Fin N) (ν := fun N e => gaussianReal 0 (if e.IsDiag then 2 else 1))
+    (by simp only [Fintype.card_fin]; exact tendsto_id)
+    (fun N e he => by simp [integral_id_gaussianReal])
+    (fun N e he => by
+      have := variance_id_gaussianReal (μ := 0) (v := 1)
+      rw [variance_eq_sub (memLp_id_gaussianReal 2)] at this
+      simpa [he] using this)
+    (fun N e _ => memLp_id_gaussianReal 4) le_rfl
+    (fun N e he => by
+      rw [ite_eq_right he, add_zero]
+      exact (integral_pow_four_gaussianReal_zero_one).le)
+    (fun N i => memLp_id_gaussianReal 2) (τ := 2)
+    (fun N i => by
+      have := variance_id_gaussianReal (μ := 0) (v := 2)
+      rw [variance_eq_sub (memLp_id_gaussianReal 2)] at this
+      simpa using this.le) hf hC
+  refine h.congr fun N => ?_
+  have hmeas : Measurable fun (g : Fin N × Fin N → ℝ) (e : Sym2 (Fin N)) =>
+      e.lift ⟨fun i j => (√2)⁻¹ * (g (i, j) + g (j, i)), fun i j => by simp only [add_comm]⟩ :=
+    Measurable.of_eval fun e => by
+      induction e with | _ i j =>
+      simp only [Sym2.lift_mk]
+      fun_prop
+  have hW : ∀ x : Sym2 (Fin N) → ℝ, (Matrix.of fun i j =>
+      (((√(Fintype.card (Fin N)))⁻¹ * x s(i, j) : ℝ) : ℂ)).IsHermitian := fun x =>
+    isHermitian_of_sym2 (fun e => (((√(Fintype.card (Fin N)))⁻¹ * x e : ℝ) : ℂ))
+      fun _ => conj_ofReal _
+  have hμ : Measurable fun x : Sym2 (Fin N) → ℝ => empiricalMeasure (hW x).eigenvalues :=
+    measurable_empiricalMeasure.comp (Measurable.of_eval <|
+      Matrix.IsHermitian.measurable_eigenvalues hW fun i j => by
+        change Measurable fun x : Sym2 (Fin N) → ℝ =>
+          (((√(Fintype.card (Fin N)))⁻¹ * x s(i, j) : ℝ) : ℂ)
+        fun_prop)
+  have hs : StronglyMeasurable fun x : Sym2 (Fin N) → ℝ =>
+      ‖∫ t, f t ∂empiricalMeasure (hW x).eigenvalues -
+        ∫ t, f t ∂volume.withDensity fun t => ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖ :=
+    ((hf.stronglyMeasurable.integral_kernel (κ := ⟨_, hμ⟩)).sub stronglyMeasurable_const).norm
+  rw [← map_symmetrize_pi_gaussianReal]
+  refine (integral_map hmeas.aemeasurable hs.aestronglyMeasurable).trans ?_
+  refine integral_congr_ae (.of_forall fun g => ?_)
+  have hM : (Matrix.of fun i j : Fin N => (((√(Fintype.card (Fin N)))⁻¹ *
+      (s(i, j)).lift ⟨fun i j => (√2)⁻¹ * (g (i, j) + g (j, i)), fun i j => by
+        simp only [add_comm]⟩ : ℝ) : ℂ)) =
+      Matrix.of fun i j : Fin N => (((√(2 * N))⁻¹ * (g (i, j) + g (j, i)) : ℝ) : ℂ) := by
+    ext i j
+    simp only [Matrix.of_apply, Sym2.lift_mk, Fintype.card_fin, Real.sqrt_mul zero_le_two, mul_inv]
+    congr 1
+    ring
+  have hc : ∀ {A B : Matrix (Fin N) (Fin N) ℂ} (_ : A = B) (hA : A.IsHermitian)
+      (hB : B.IsHermitian),
+      empiricalMeasure hA.eigenvalues = empiricalMeasure hB.eigenvalues := by
+    rintro A _ rfl _ _
+    rfl
+  exact congrArg (fun μ : Measure ℝ => ‖∫ t, f t ∂μ - ∫ t, f t ∂volume.withDensity fun t =>
+    ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖) (hc hM _ _)
+
+end ProbabilityTheory

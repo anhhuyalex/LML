@@ -903,10 +903,10 @@ concentration); `lambda < 0` is needed for `A - lambda` to be positive definite.
 
 Source: notes lines 1959--2077. Section 4.3 is out of scope.
 
-- [ ] D1. Lemmas on iterated marginals: `DependsOn.lmarginal`, factorization over disjoint blocks
-      (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, written, not built).
-- [ ] D2. Branches of a tree and finite convergence of message passing
-      (`ForMathlib/Combinatorics/SimpleGraph/Branch.lean`, written, not built).
+- [x] D1. Lemmas on iterated marginals: `DependsOn.lmarginal`, factorization over disjoint blocks
+      (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, in the library).
+- [x] D2. Branches of a tree and finite convergence of message passing
+      (`ForMathlib/Combinatorics/SimpleGraph/Branch.lean`, in the library).
 - [ ] D3. Pairwise models on a tree: the messages are the partial partition functions (4.4), (4.5),
       vertex and edge marginals, normalized belief propagation (4.6)--(4.9), `Z` through
       `z_i` and `z_ij` (Bethe free energy), the factorization of the measure.

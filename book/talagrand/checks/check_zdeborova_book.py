@@ -69,7 +69,8 @@ class ChapterChecks(unittest.TestCase):
 
     def test_proof_and_display_environments_balance(self):
         tex = CHAPTER.read_text(encoding="utf-8")
-        self.assertTrue(tex.isascii())
+        # Lean names can contain subscripts such as `toBlocks₁₁`; the text itself must be ASCII.
+        self.assertTrue(re.sub(r"\\lean\{[^}]*\}", "", tex).isascii())
         self.assertEqual(tex.count("\\begin{proof}"), tex.count("\\end{proof}"))
         self.assertEqual(tex.count("\\["), tex.count("\\]"))
         self.assertEqual(tex.count("{") - tex.count("}"), 0)

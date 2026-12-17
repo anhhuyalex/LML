@@ -241,8 +241,8 @@ theorem norm_sub_sub_apply_sub_apply_apply_le {F : Type*} [NormedAddCommGroup F]
     (hf _).comp_hasDerivAt t (hl t)
   have h2 : ∀ t : ℝ, HasDerivAt (fun t => f' (x₀ + t • h) h) (f'' (x₀ + t • h) h h) t := fun t => by
     simpa using ((hf' _).comp_hasDerivAt t (hl t)).clm_apply (hasDerivAt_const t h)
-  have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0) (L := L * ‖h‖ ^ 3) h1 h2
-    (fun t => by
+  have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le_mul_abs (x₀ := 0)
+    (L := L * ‖h‖ ^ 3) h1 h2 (fun t => by
       rw [zero_smul, add_zero, ← sub_apply, ← sub_apply]
       refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_
       have := hL (x₀ + t • h)

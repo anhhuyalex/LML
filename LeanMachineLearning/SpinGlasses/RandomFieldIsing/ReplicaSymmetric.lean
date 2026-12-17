@@ -319,19 +319,20 @@ theorem hasDerivAt_rfim_rs_potential_beta (hμ : Integrable id μ) (m β₀ : �
   · simp
 
 /-- **Envelope formula for the energy**: if `V` is differentiable at `β₀`, lies above
-`β ↦ Φ_RS (m)` (the free entropy `V = sup_m Φ_RS` does) and touches it at `β₀`, then
+`β ↦ Φ_RS (m)` near `β₀` (the free entropy `V = sup_m Φ_RS` does) and touches it at `β₀`, then
 `V' (β₀) = -m² / 2 + 𝔼 [(h + m) tanh (β₀ (h + m))]`. With `m = m*` and `V = Φ(β, Δ)` this is
 (2.2): `𝔼⟨e⟩ = -∂_β Φ = m*² / 2 - 𝔼 [(h + m*) tanh (β (h + m*))]`; differentiability of `m*(β)` is
 not needed. -/
 theorem eq_of_hasDerivAt_of_rfim_rs_potential_le (hμ : Integrable id μ) (m : ℝ) {V : ℝ → ℝ}
     {β₀ v : ℝ} (hV : HasDerivAt V v β₀)
-    (hle : ∀ β, -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ ≤ V β)
+    (hle : ∀ᶠ β in 𝓝 β₀,
+      -(β * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ ≤ V β)
     (heq : V β₀ =
       -(β₀ * m ^ 2 / 2) + ∫ h, Real.log (2 * Real.cosh (β₀ * (h + m))) ∂μ) :
     v = -(m ^ 2 / 2) + ∫ h, (h + m) * Real.tanh (β₀ * (h + m)) ∂μ := by
   have hmax : IsLocalMax (fun β => (-(β * m ^ 2 / 2) +
       ∫ h, Real.log (2 * Real.cosh (β * (h + m))) ∂μ) - V β) β₀ :=
-    Filter.Eventually.of_forall fun β => by simp only [heq]; linarith [hle β]
+    hle.mono fun β hβ => by simp only [heq]; linarith
   have := hmax.hasDerivAt_eq_zero ((hasDerivAt_rfim_rs_potential_beta hμ m β₀).sub hV)
   linarith
 

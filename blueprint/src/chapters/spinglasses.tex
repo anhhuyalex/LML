@@ -9513,8 +9513,9 @@ the average over $\eta_{l+1}$.
 \item Let $\psi,\theta:\mathbb R\to\mathbb R$ and $q_0,\dots,q_r\in\mathbb R$. The \emph{Parisi functional} is
 \[
  \mathscr P_{\psi,\theta}(\zeta,q)=\mathbb E\,\big(\mathcal P_{\zeta,\delta}\log2\cosh\big)\big(\sqrt{\psi(q_0)}\,\eta_0\big)
- -\frac12\sum_{p<r}\zeta_p\big(\theta(q_{p+1})-\theta(q_p)\big),\qquad \delta_p=\sqrt{\psi(q_{p+1})-\psi(q_p)} .
+ -\frac12\sum_{p<r}\zeta_p\big(\theta(q_{p+1})-\theta(q_p)\big),
 \]
+where $\delta_p=\sqrt{\psi(q_{p+1})-\psi(q_p)}$.
 \end{enumerate}
 For a model with the covariance function $\xi$ one takes $\psi=\xi'$ and $\theta(x)=x\xi'(x)-\xi(x)$, and writes $\mathscr P(\zeta,q)$.
 \end{definition}
@@ -9630,10 +9631,14 @@ Lipschitz bound.
 A small Gaussian term in the energy forces the Gibbs measure to satisfy the Ghirlanda--Guerra identities in the limit. This section proves
 the identities on average over the coefficients of this term, chooses coefficients for which they hold, and derives a
 lower bound for functionals of the overlap law. The positivity principle and the lower bound in the Parisi formula are applications of that bound.
-Formalized in \texttt{SpinGlasses/Gibbs/ObservableConcentration.lean},
-\texttt{SpinGlasses/Panchenko/ParisiFormula/} (files \texttt{GaussianPerturbation}, \texttt{PerturbationFamily}, \texttt{PerturbedFreeEnergy},
-\texttt{PerturbedGibbsMeasures}, \texttt{PerturbedOverlapLaw}), \texttt{ForMathlib/MeasureTheory/Integral/ParameterSelection.lean} and
-\texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/MomentCriterion.lean}.
+Formalized in:
+\begin{itemize}
+\item \texttt{SpinGlasses/Gibbs/ObservableConcentration.lean};
+\item \texttt{SpinGlasses/Panchenko/ParisiFormula/}, the files \texttt{GaussianPerturbation} and
+\texttt{PerturbationFamily} and the files \texttt{Perturbed*};
+\item \texttt{ForMathlib/MeasureTheory/Integral/ParameterSelection.lean};
+\item \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}, file \texttt{MomentCriterion}.
+\end{itemize}
 
 \emph{Notation.} Let $E$ be a finite nonempty set and $H$ a random energy on $E$. The Gibbs measure of $H$ gives the point $a$ the weight
 $e^{H(a)}/\sum_be^{H(b)}$. The average over independent samples $\sigma^1,\sigma^2,\dots$ (replicas) from it is $\langle\cdot\rangle$, and $\mathbb E$ is the average over
@@ -10209,8 +10214,9 @@ Let $\psi(q_0)\ge0$ and $\psi(q_p)\le\psi(q_{p+1})$ for $p<r$. For the sites $i$
 For $N\ge0$ the field $\sum_{i<r}\sqrt{N(\psi(q_{i+1})-\psi(q_i))}\,\eta_{\alpha,i}$ has the covariance $N(\psi(q_{\alpha\wedge\beta})-\psi(q_0))$.
 \item Let $0<\zeta_0<\dots<\zeta_{r-1}<1$, and let $v_\alpha$ be the normalized weights of the cascade. Then
 \[
- \mathbb E\log\sum_\alpha v_\alpha\sum_{\sigma\in\{-1,1\}^I}e^{X(\sigma,\alpha)}=|I|\;\mathbb E\,\big(\mathcal P_{\zeta,\delta}\log2\cosh\big)\big(\sqrt{\psi(q_0)}\,\eta_0\big),\qquad\delta_p=\sqrt{\psi(q_{p+1})-\psi(q_p)} .
+ \mathbb E\log\sum_\alpha v_\alpha\sum_{\sigma\in\{-1,1\}^I}e^{X(\sigma,\alpha)}=|I|\;\mathbb E\,\big(\mathcal P_{\zeta,\delta}\log2\cosh\big)\big(\sqrt{\psi(q_0)}\,\eta_0\big),
 \]
+where $\delta_p=\sqrt{\psi(q_{p+1})-\psi(q_p)}$.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -10289,8 +10295,12 @@ The sequence $s_N$ with $N^{-1}s_N^2\to0$ is replaced by a fixed number $s$ that
 \section{The Aizenman--Sims--Starr representation of mixed models (Panchenko Section~3.5)}\label{sec:sg:ass-mixed}
 
 Section~\ref{sec:sg:ass} writes the increment $\mathbb E\log Z_{N+1}-\mathbb E\log Z_N$ of the SK model as a difference of two averages with respect to a Gibbs measure. This section does the same for every Gaussian model with a
-covariance $N\xi(R)$, with the perturbation of Section~\ref{sec:sg:perturbation}. Formalized in \texttt{SpinGlasses/Gaussian/GibbsSplitting.lean}, \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/OneCoordinateIncrement.lean} and
-\texttt{SpinGlasses/Panchenko/ParisiFormula/PerturbedIncrement.lean}.
+covariance $N\xi(R)$, with the perturbation of Section~\ref{sec:sg:perturbation}. Formalized in:
+\begin{itemize}
+\item \texttt{SpinGlasses/Gaussian/GibbsSplitting.lean};
+\item \texttt{SpinGlasses/Panchenko/AizenmanSimsStarr/OneCoordinateIncrement.lean};
+\item \texttt{SpinGlasses/Panchenko/ParisiFormula/PerturbedIncrement.lean}.
+\end{itemize}
 
 \begin{lemma}[Adding an independent field with new coordinates]\label{lem:sg:gibbs-splitting}
   \lean{SpinGlasses.integral_log_sum_exp_add_prod_eq,
@@ -10571,7 +10581,11 @@ for example $s_N=N^{1/3}$ for $N\ge1$. Let $Z_N(x)$ be the partition function of
  \int\mathbb E\log Z_{N+1}(x)\,d\mathcal U(x)-\int\mathbb E\log Z_N(x)\,d\mathcal U(x)\ge\mathscr P^*_{\xi',\theta}-\frac\varepsilon4 .
 \]
 
-\emph{Step 4 (sum over $N$).} Adding these inequalities and dividing by $N$, one gets $N^{-1}\int\mathbb E\log Z_N(x)\,d\mathcal U(x)\ge\mathscr P^*_{\xi',\theta}-\varepsilon/2$ for large $N$. By Theorem~\ref{thm:sg:ass-mixed} the perturbation contributes at most $s_N^2/N\to0$.
+\emph{Step 4 (sum over $N$).} Adding these inequalities and dividing by $N$, one gets for large $N$
+\[
+ \frac1N\int\mathbb E\log Z_N(x)\,d\mathcal U(x)\ge\mathscr P^*_{\xi',\theta}-\frac\varepsilon2 .
+\]
+By Theorem~\ref{thm:sg:ass-mixed} the perturbation contributes at most $s_N^2/N\to0$.
 \end{proof}
 
 \begin{theorem}[The Parisi formula for a general covariance function]\label{thm:sg:parisi-formula-general}
@@ -10656,8 +10670,14 @@ $G$ on a Hilbert space, (3.81), is not used in this step. Lemma~3.4 is stated as
 \section{Generic mixed models (Panchenko Section~3.7)}\label{sec:sg:generic-models}
 
 This section proves that the Parisi formula is differentiable in the parameters of the model. The derivative determines the moments of the overlap. For a model with enough $p$-spin terms the law of the overlap array converges, without a perturbation, and its limit
-gives the Parisi formula. Formalized in \texttt{SpinGlasses/Gaussian/CovarianceDependence.lean}, \texttt{ForMathlib/Analysis/Convex/Semiconcave.lean}, \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/MomentConvergence.lean} and
-\texttt{SpinGlasses/Panchenko/ParisiFormula/} (files \texttt{ParisiDifferentiability}, \texttt{ConcentrationAtDifferentiability}, \texttt{GenericModels}).
+gives the Parisi formula. Formalized in:
+\begin{itemize}
+\item \texttt{SpinGlasses/Gaussian/CovarianceDependence.lean};
+\item \texttt{ForMathlib/Analysis/Convex/Semiconcave.lean};
+\item \texttt{ForMathlib/Probability/Exchangeable/GhirlandaGuerra/}, file \texttt{MomentConvergence};
+\item \texttt{SpinGlasses/Panchenko/ParisiFormula/}, the files \texttt{GenericModels} and
+\texttt{ParisiDifferentiability} and the file \texttt{ConcentrationAtDifferentiability}.
+\end{itemize}
 
 \emph{Notation.} For a sequence $c=(c_p)_{p\ge0}$ with $c_p\ge0$, $c_0=0$ and $\sum_ppc_p<\infty$ let $\mathscr P^*[c]$ be the infimum $\mathscr P^*_{\xi',\theta}$ for $\xi(x)=\sum_pc_px^p$. By the Parisi formula it is the limit of the free energies of the models with the covariances $N\sum_pc_pR^p$. The sequence $c$ with $c_p$ replaced
 by $u$ is written $c^{p\to u}$.

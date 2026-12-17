@@ -96,6 +96,13 @@ theorem tsum_update_mul_pow {x : ℝ} (h : Summable fun q => a q * x ^ q) (p : �
   rw [funext (Function.apply_update (fun q y => y * x ^ q) a p s), (h.hasSum.update p _).tsum_eq,
     sub_mul]
 
+/-- The coefficient of order `p` of a power series can be added as a separate term. -/
+theorem tsum_update_zero_mul_pow_add {x : ℝ} (h : Summable fun q => a q * x ^ q) (p : ℕ) (s : ℝ) :
+    ∑' q, Function.update a p 0 q * x ^ q + s * x ^ p =
+      ∑' q, Function.update a p s q * x ^ q := by
+  rw [tsum_update_mul_pow h, tsum_update_mul_pow h]
+  ring
+
 /-- **The derivative of a power series on the closed interval `[-1, 1]`,** including the end points,
 if `∑ p, p |a p|` is finite. -/
 theorem hasDerivWithinAt_tsum_mul_pow (ha : Summable fun p : ℕ => (p : ℝ) * |a p|) {x : ℝ}

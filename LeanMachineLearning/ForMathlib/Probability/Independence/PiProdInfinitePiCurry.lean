@@ -107,7 +107,7 @@ array with the law `ν` and `Y` one with the law `μ`. For injections `ϕ` and `
 `ν' ⊗ μ^{⊗ Q}`, if every `e j` maps `ν` to `ν'` and `c` fixes `μ`-almost every point. -/
 theorem map_prodMk_comp_injective_eq_pi {T' S M J κ Q : Type*} [MeasurableSpace T']
     [MeasurableSpace S] [Fintype J] [Fintype κ] [Fintype Q] {ν : Measure T} [IsProbabilityMeasure ν]
-    {ν' : Measure T'} [IsProbabilityMeasure ν'] {μ : Measure S} [IsProbabilityMeasure μ]
+    {ν' : Measure T'} {μ : Measure S} [IsProbabilityMeasure μ]
     {e : J → T → T'} (he : ∀ j, Measurable (e j)) (hν : ∀ j, ν.map (e j) = ν') {c : S → S}
     (hc : Measurable c) (hcμ : ∀ᵐ x ∂μ, c x = x) {ϕ : J → M} (hϕ : Function.Injective ϕ)
     {β : J × Q → κ} (hβ : Function.Injective β) :

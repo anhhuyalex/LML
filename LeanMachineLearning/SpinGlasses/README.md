@@ -28,8 +28,12 @@ Blueprint chapters: `blueprint/src/chapters/spinglasses.tex` (Panchenko) and
 * `PoissonDirichlet/`: the Poisson-Dirichlet process: Gibbs averages with Gaussian marks (Lemma 2.3),
   the Ghirlanda-Guerra identities (Theorem 2.7, the case of depth one of the cascade) and
   `Uniqueness/` (characterization by those identities, Theorem 2.8).
-* `Cascade/`: Ruelle probability cascades: `Tree/`, `Parisi/` (Parisi recursion),
-  `BolthausenSznitman/` (invariance), `GhirlandaGuerra/`, `Coalescent/`.
+* `RuelleCascade/`: Ruelle probability cascades given by their laws (`cascadeLaw`, `labelLaw`), the
+  Parisi recursion, the Bolthausen-Sznitman invariance, the Ghirlanda-Guerra identities and the
+  coalescent.
+* `ParisiFormula/` (Chapter 3): the Ghirlanda-Guerra perturbation, the positivity principle, the
+  Parisi functional, Guerra's bound, the Parisi formula, generic models and universality in the
+  disorder.
 
 The results of the book that do not mention a spin-glass model are in `ForMathlib/Probability/`:
 

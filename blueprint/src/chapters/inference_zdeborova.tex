@@ -1598,8 +1598,13 @@ Cauchy--Schwarz bound of the covariance and $\int W\ge a$.
         MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_integral_le,
         MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le_mul_variance,
         SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le,
-        SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le_mul_variance}
+        SpinGlasses.abs_integral_last_spin_curieWeiss_sub_tanh_le_mul_variance,
+        MeasureTheory.integral_count_tilted_apply_eq,
+        MeasureTheory.integral_count_tilted_apply_eq_integral_sum_div,
+        SpinGlasses.integral_last_spin_curieWeiss_eq_reweighted,
+        SpinGlasses.abs_integral_spin_curieWeiss_sub_tanh_le}
   \leanok
+  \uses{lem:inference-zk:cavity-curie-weiss, lem:inference-zk:reweighted-mean}
 \zksource{Chapter 1, Appendix~1.C, source text lines~1192--1212}
 For a measurable $X$ with $|X|\le R$ almost surely (hence square integrable) and all real $\beta,h$,
 \[
@@ -1609,7 +1614,10 @@ For a measurable $X$ with $|X|\le R$ almost surely (hence square integrable) and
 The notes have $R=1$ and only the first bound. The second bound is linear in the variance and does not depend on $h$.
 For the Curie--Weiss model, with $X=\bar S$ the magnetization of $N$ spins and $h$ standing for $\beta h$, the left
 ratio is the mean of the new spin (Lemma~\ref{lem:inference-zk:cavity-curie-weiss}), so $\langle S_{N+1}\rangle$ is
-within the same bound of $\tanh(\beta\langle\bar S\rangle_N+h)$.
+within the same bound of $\tanh(\beta\langle\bar S\rangle_N+h)$. For a spin of the system of $N$ spins itself, which is the statement of the notes,
+\[
+\big|\langle S_i\rangle_N-\tanh(\beta\langle\bar S\rangle_N+h)\big|\le3|\beta|\cosh(|\beta|+|h|)\sqrt{\operatorname{Var}\bar S}.
+\]
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1625,6 +1633,13 @@ For the second bound put $Y=\beta X+h$ and $a=\mathbb EY$. Since $\sinh(Y-a)=\co
 whose denominator is at least $1$. Because $\mathbb E(Y-a)=0$, the numerator equals $\mathbb E[\sinh(Y-a)-(Y-a)]$. With
 $|\sinh z-z|\le\tfrac12|z|^3\cosh(z/2)^2$ and $|Y-a|\le2M$, $M=R|\beta|$, it is at most
 $M\cosh(M)^2\operatorname{Var}Y=R|\beta|^3\cosh(R\beta)^2\operatorname{Var}X$.
+
+For a spin of the same system: all spins of a symmetric Gibbs measure have the same law, so $\langle S_i\rangle_N=\langle\bar S\rangle_N$, and the mean of the new spin of the
+system of $N+1$ spins is the mean of the magnetization $\bar S$ of the other $N$ spins,
+\[
+\langle S_{N+1}\rangle=\frac{\langle\bar S\cosh(\beta\bar S+h)\rangle_N}{\langle\cosh(\beta\bar S+h)\rangle_N}.
+\]
+By Lemma~\ref{lem:inference-zk:reweighted-mean} this differs from $\langle\bar S\rangle_N$ by at most $|\beta|\sinh(|\beta|+|h|)\sqrt{\operatorname{Var}\bar S}$. Add the bound for the new spin.
 \end{proof}
 
 \begin{remark}[The rate in Theorem~5 can be improved]\label{rem:inference-zk:cavity-tanh-rate}
@@ -1957,7 +1972,7 @@ Write $u_s=g_s+y_s$, $L(u)=\log\sum_se^{u_s}$ and $w_s(u)=e^{u_s}/\sum_te^{u_t}$
         Real.tendsto_mul_tanh_mul_atTop}
   \leanok
 \zksource{Chapter 2, Section~2.2.3, source text lines~1432--1443}
-For fixed $m$, $\partial_\beta\Phi_{\mathrm{RS}}=-m^2/2+\mathbb E[(h+m)\tanh(\beta(h+m))]$. If $V$ is differentiable at $\beta_0$, $V\ge\Phi_{\mathrm{RS}}(m)$ everywhere and $V(\beta_0)=\Phi_{\mathrm{RS}}(m)$
+For fixed $m$, $\partial_\beta\Phi_{\mathrm{RS}}=-m^2/2+\mathbb E[(h+m)\tanh(\beta(h+m))]$. If $V$ is differentiable at $\beta_0$, $V\ge\Phi_{\mathrm{RS}}(m)$ near $\beta_0$ and $V(\beta_0)=\Phi_{\mathrm{RS}}(m)$
 at $\beta_0$ (as for $V=\sup_m\Phi_{\mathrm{RS}}$ and $m=m^*$), then $V'(\beta_0)$ is this derivative; this is (2.2) without differentiating $m^*(\beta)$.
 As $\beta\to\infty$, $\mathbb E[(h+m)\tanh(\beta(h+m))]\to\mathbb E|h+m|$ (2.3).
 \end{proposition}
@@ -1973,7 +1988,7 @@ and $|x|=|h+m|$ is integrable.
 \[
 \partial_\beta\Phi_{\mathrm{RS}}(m;\beta)=-\frac{m^2}2+\mathbb E\big[(h+m)\tanh(\beta(h+m))\big].
 \]
-\emph{Step 3 (the envelope).} If $V\ge\Phi_{\mathrm{RS}}(m;\cdot)$ with equality at $\beta_0$, then $\beta\mapsto\Phi_{\mathrm{RS}}(m;\beta)-V(\beta)\le0$ has a local maximum at $\beta_0$, where it is differentiable, so its derivative vanishes: $V'(\beta_0)=\partial_\beta\Phi_{\mathrm{RS}}(m;\beta_0)$.
+\emph{Step 3 (the envelope).} If $V\ge\Phi_{\mathrm{RS}}(m;\cdot)$ near $\beta_0$ with equality at $\beta_0$, then $\beta\mapsto\Phi_{\mathrm{RS}}(m;\beta)-V(\beta)$ has a local maximum at $\beta_0$, where it is differentiable, so its derivative vanishes: $V'(\beta_0)=\partial_\beta\Phi_{\mathrm{RS}}(m;\beta_0)$.
 \emph{Step 4 (zero temperature).} Pointwise $x\tanh(\beta x)\to|x|$ as $\beta\to\infty$, with the dominating function $|x|$, so $\mathbb E[x\tanh(\beta x)]\to\mathbb E|x|$.
 \end{proof}
 
@@ -1988,7 +2003,7 @@ The supremum over $m\in\mathbb R$ is taken with the infimum over $\hat m$ in the
 the large deviation function is attained; the Curie--Weiss case is recovered; the replica trick is a theorem for these partition functions.
 \emph{Not formalized.} (a) That the replica computation itself is exact (the exchange of the limits $N\to\infty$ and $n\to0$ of step (b), and the
 saddle point method for integer $n$); the exactness of the final formula, $\Phi=\lim_NN^{-1}\mathbb E\log Z_N=\Phi_{\mathrm{RS}}(m^*)$, is proved by the interpolation of Theorem~\ref{thm:inference-zk:free-entropy-limit} instead; (b) the delta functions and the contour integrals of steps (a)--(b) of Section~2.2.1 (replaced by the exact Hubbard--Stratonovich identity);
-(c) the zero temperature limit of $m^*(\beta)$ in (2.3) (only the convergence of the integral for fixed $m$ is proved); (d) Figure~2.2.1.
+(c) the zero temperature limit of $m^*(\beta)$ in (2.3); Theorem~\ref{thm:inference-zk:rfim-energy} gives the limit of the ground state energy without it; (d) Figure~2.2.1.
 \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
@@ -2163,6 +2178,36 @@ F_N\le\frac{\beta\delta^2}2+\frac{\log|J|}N+\Phi^*+\sum_{j\in J}\mathbb E\Big|\f
 \]
 \emph{Step 4 (the limit).} As $N\to\infty$ the second term tends to $0$ and each of the finitely many $L^1$ deviations tends to $0$, so $\limsup F_N\le\Phi^*+\eta/2$ for every $\eta>0$. With Step 2, $F_N\to\Phi^*$.
 \emph{Step 5 (the extremum form).} Apply Theorem~\ref{thm:inference-zk:rs-action} to $\nu=\mu\circ(\beta\,\cdot)^{-1}$, the law of $x=\beta h$: $\Phi_{\mathrm{RS}}$ has a maximizer $m^*$ solving $m^*=\mathbb E\tanh(x+\beta m^*)$, and $\sup_m\inf_{\hat m}G(m,\hat m)=\Phi_{\mathrm{RS}}(m^*)=\Phi^*$.
+\end{proof}
+
+\begin{theorem}[The energy and the ground state; (2.2), (2.3)]\label{thm:inference-zk:rfim-energy}
+  \lean{SpinGlasses.integrable_rfim_energy,
+        SpinGlasses.sum_exp_mul_rfim_energy,
+        SpinGlasses.tendsto_inv_mul_integral_rfim_energy,
+        SpinGlasses.rfim_rs_potential_sub_mul_mem_Icc,
+        SpinGlasses.tendsto_rfim_ground_state_energy}
+  \leanok
+  \uses{thm:inference-zk:free-entropy-limit, prop:inference-zk:rs-energy, thm:sg:zerotemp, thm:sg-tal:coupled-calculus, thm:sg-tal:replica-convexity}
+\zksource{Chapter 2, Section~2.2.3, source text lines~1432--1443}
+Let the fields $h_i$ be i.i.d.\ with a finite first moment, and $-H_N(\sigma)=\frac1{2N}(\sum_i\sigma_i)^2+\sum_ih_i\sigma_i$.
+\begin{enumerate}
+\item Let $\beta>0$, let $V=\sup_m\Phi_{\mathrm{RS}}(m;\cdot)$ be differentiable at $\beta$, and let $m^*$ be a maximizer of $\Phi_{\mathrm{RS}}(\cdot;\beta)$. Then
+\[
+\frac1N\,\mathbb E\langle H_N\rangle_\beta\to\frac{(m^*)^2}2-\mathbb E\big[(h+m^*)\tanh(\beta(h+m^*))\big].
+\]
+\item $\displaystyle\frac1N\,\mathbb E\max_\sigma(-H_N(\sigma))\to\sup_{m\in\mathbb R}\Big(\mathbb E|h+m|-\frac{m^2}2\Big)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The functions $F_N(\beta)=N^{-1}\mathbb E\log Z_N(\beta)$ are convex with $F_N'(\beta)=-N^{-1}\mathbb E\langle H_N\rangle_\beta$, and $F_N\to V$ on $(0,\infty)$ by Theorem~\ref{thm:inference-zk:free-entropy-limit}. So $F_N'(\beta)\to V'(\beta)$ at a point where $V$ is
+differentiable. Proposition~\ref{prop:inference-zk:rs-energy} gives $V'(\beta)$.
+
+(2) By Theorem~\ref{thm:sg:zerotemp}(2) the limit exists and is the limit of $\beta^{-1}V(\beta)$ for $\beta\to\infty$. From $|x|\le\log2\cosh x\le|x|+\log2$,
+\[
+0\le\Phi_{\mathrm{RS}}(m;\beta)-\beta\Big(\mathbb E|h+m|-\frac{m^2}2\Big)\le\log2\qquad\text{for all }m .
+\]
+Take the supremum over $m$ and divide by $\beta$.
 \end{proof}
 
 \begin{theorem}[The limit for fixed fields, and almost sure convergence]\label{thm:inference-zk:free-entropy-limit-fixed}
@@ -3484,6 +3529,20 @@ $S_{\mu_N}(z)=\operatorname{Tr}(W-z)^{-1}/N$ converges in mean to the root $p$, 
 Theorem~\ref{thm:inference-zk:semicircle-stieltjes}; apply Theorem~\ref{thm:inference-zk:stieltjes-continuity}.
 \end{proof}
 
+\begin{corollary}[The matrix of the notes]\label{cor:inference-zk:goe-semicircle}
+  \lean{ProbabilityTheory.map_symmetrize_pi_gaussianReal,
+        ProbabilityTheory.isHermitian_of_mul_add_swap,
+        ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_symmetrize_sub_semicircle}
+  \leanok
+  \uses{thm:inference-zk:wigner-semicircle}
+\zksource{Chapter 3, introduction and Section~3.3}
+Let $G$ be an $N\times N$ matrix of independent standard Gaussian variables. Theorem~\ref{thm:inference-zk:wigner-semicircle} holds for $A_N=(G+G^{\top})/\sqrt{2N}$.
+\end{corollary}
+\begin{proof}
+  \leanok
+$A_N=N^{-1/2}x$ with $x_{ij}=(G_{ij}+G_{ji})/\sqrt2$. The variables $x_{ij}$, $i\le j$, are jointly Gaussian and uncorrelated, hence independent. Their variance is $1$ for $i\ne j$ and $2$ for $i=j$, and $\mathbb Ex_{ij}^4=3$ for $i\ne j$.
+\end{proof}
+
 \begin{remark}[Comparison with the notes for Section~3.3]\label{rem:inference-zk:cavity-wigner-comparison}
 \emph{Hypotheses.} The estimate assumes only independence, mean zero, unit variance and a bounded fourth moment of the new
 column, $\operatorname{Im}z>0$ and a Hermitian $A$; the notes assume i.i.d. entries of $A_N$ without stating moments.
@@ -3715,9 +3774,9 @@ $\log\mathbb E\,e^{sf}=s\,\mathbb Ef+O(1)$; take $s=-t/2$.
 \emph{equations} (where the function is stationary). The notes and the Lean code stand differently on each step.
 \begin{center}
 \begin{tabular}{p{0.25\textwidth}p{0.25\textwidth}p{0.40\textwidth}}
-\toprule
+\hline
 Step & The notes & The Lean code\\
-\midrule
+\hline
 Average over the disorder, for a whole number $n$ of replicas & derived & proved
 (Theorem~\ref{thm:inference-zk:wishart-replica}(a))\\
 Replica symmetric ansatz & assumed & the algebra after substituting it is proved; the value it gives is proved
@@ -3730,7 +3789,7 @@ Limit $n\to0$ & done formally, with $\approx$ & the quantity it computes,
 $\lim\frac1M\mathbb E\log\det(\hat\Sigma-\lambda)$, is proved for $\lambda<0$, without replicas
 (Theorem~\ref{thm:inference-zk:wishart-exponent}(a))\\
 The derivative of the extremal value is $-q$ & used & proved (Theorem~\ref{thm:inference-zk:wishart-replica}(d))\\
-\bottomrule
+\hline
 \end{tabular}
 \end{center}
 \begin{itemize}
@@ -4212,8 +4271,8 @@ after taking absolute values, and the Lipschitz constant of $\cosh(\beta(x+h))$ 
 $|\beta|\sinh(|\beta|(1+|h|))$, which needs $|h|$ unless $h\ge0$. (b) \emph{Printed} (Theorem~5, lines~1192--1212):
 the left side compares the mean spin of the system of $N+1$ spins at $\beta'$ with the right side at $N$ spins. The
 proof gives the bound for $\langle S_{N+1}\rangle_{N+1,\beta'}$, and the passage to $\langle S_i\rangle_{N,\beta}$ uses
-Lemma~5 and the change from $\beta'$ to $\beta$, which the notes omit. The Lean statement is for the new spin of the
-$(N+1)$-spin system. (c) \emph{Printed} (Lemma~6, line~1218): ``so that $\operatorname{Var}(\bar S)\le2/N$ for almost
+Lemma~5, which the notes omit. Lean proves both: the bound for the new spin, and the printed statement for $\langle S_i\rangle_{N,\beta}$ with the constant $3$ in
+place of $2$ (Theorem~\ref{thm:inference-zk:cavity-tanh-estimate}). (c) \emph{Printed} (Lemma~6, line~1218): ``so that $\operatorname{Var}(\bar S)\le2/N$ for almost
 every $h$''. \emph{Correct:} the integral bound controls $\operatorname{Var}$ only on average over $h$ (Markov's
 inequality gives $\operatorname{Var}\le2/(N\varepsilon)$ outside a set of measure $\varepsilon(h_2-h_1)$); a
 pointwise a.e.\ bound uniform in $N$ does not follow. Also the integral is over $\beta h$, so the right side is
@@ -4256,7 +4315,7 @@ the point $m=0$ is critical but not the maximizer.
 The equation is referred to as ``eq.~(2.2.3)'', which is a section number; and the claim that this ``recovers the large deviation function of the previous chapter'' is true only for a constant field
 (Proposition~\ref{prop:inference-zk:rs-large-deviation}).
 (4) Equation (2.2), $\mathbb E\langle e\rangle=-\partial_\beta\Phi$, differentiates the optimal value; this is justified by the envelope argument
-(Proposition~\ref{prop:inference-zk:rs-energy}) when $\Phi$ is differentiable, and equation (2.3) takes $\beta\to\infty$ with $m^*$ fixed, whereas $m^*$ depends on $\beta$.
+(Theorem~\ref{thm:inference-zk:rfim-energy}(1)) when $\Phi$ is differentiable, and equation (2.3) takes $\beta\to\infty$ with $m^*$ fixed, whereas $m^*$ depends on $\beta$. Part (2) of that theorem is the statement for the supremum over $m$.
 (5) The Hubbard--Stratonovich identity of Section~2.2.1 requires $\beta\ge0$; the notes' Fourier route with $\hat m=2\pi\mathrm i\lambda$ requires a contour deformation that is not justified.
 \end{remark}
 

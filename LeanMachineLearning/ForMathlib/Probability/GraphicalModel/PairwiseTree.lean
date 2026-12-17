@@ -29,18 +29,14 @@ On a forest (`G.IsAcyclic`):
   initialization, the message `i → j` is the partial partition function of the branch at `i`
   seen from `j`;
 * `SimpleGraph.IsAcyclic.lmarginal_pairWeight_eq_of_isFixedPt`: the same for a fixed point,
-  which is equation (4.4);
-* `SimpleGraph.IsAcyclic.existsUnique_isFixedPt_bpNormStep`: normalized belief propagation
-  (4.6), (4.8) has one fixed point and reaches it after finitely many sweeps.
+  which is equation (4.4).
 
 On a tree (`G.IsTree`):
 
 * `SimpleGraph.IsTree.map_eval_withDensity_pairWeight`: the vertex marginal has density
   `bpProduct m i (N i)`, equation (4.5);
 * `SimpleGraph.IsTree.map_prod_withDensity_pairWeight`: the marginal of an edge has density
-  `m i j s * Ψ i j s t * m j i t`;
-* `SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex`: `Z * ∏ ij, z ij = ∏ i, z i`, the
-  Bethe free energy on a tree.
+  `m i j s * Ψ i j s t * m j i t`.
 -/
 
 @[expose] public section
@@ -81,7 +77,7 @@ theorem measurable_pairWeight (hψ : ∀ i, Measurable (ψ i))
 omit [∀ i, MeasurableSpace (X i)] in
 theorem dependsOn_pairWeight (B : Finset V) : DependsOn (G.pairWeight ψ Ψ hΨ B) B := by
   intro x y h
-  unfold pairWeight
+  simp only [pairWeight]
   congr 1
   · exact prod_congr rfl fun v hv => by rw [h v hv]
   refine prod_congr rfl fun e he => ?_
@@ -105,7 +101,7 @@ theorem bpStep_congr {m m' : ∀ i _ : V, X i → ℝ≥0∞} {i j : V}
     (h : ∀ k ∈ (G.neighborFinset i).erase j, m k i = m' k i) :
     G.bpStep ψ Ψ μ m i j = G.bpStep ψ Ψ μ m' i j := by
   funext s
-  unfold bpStep bpProduct
+  simp only [bpStep, bpProduct]
   rw [prod_congr rfl fun k hk => by rw [h k hk]]
 
 omit [∀ i, MeasurableSpace (X i)] in
@@ -133,7 +129,7 @@ theorem IsAcyclic.pairWeight_insert_biUnion_branch (hG : G.IsAcyclic) {i : V} {T
     obtain ⟨l, hl, h⟩ := mem_biUnion.1 he'
     rw [mem_filter, mk_mem_sym2_iff] at h
     exact hG.notMem_branch (hT l hl).symm h.2.1
-  unfold pairWeight
+  simp only [pairWeight]
   rw [prod_insert hi, prod_biUnion hdisj, hG.filter_edgeFinset_insert_biUnion_branch hT,
     prod_union hsep, prod_biUnion hE,
     prod_image fun a _ b _ h => Sym2.congr_right.1 h]
@@ -181,7 +177,7 @@ theorem IsAcyclic.lmarginal_pairWeight_insert [∀ i, SigmaFinite (μ i)] (hG : 
   · intro k hk l hl hkl
     refine Set.disjoint_insert_left.2 ⟨hi l hl, ?_⟩
     exact Finset.disjoint_coe.2 (hG.pairwiseDisjoint_branch hT hk hl hkl)
-  unfold bpProduct
+  simp only [bpProduct]
   refine congrArg (ψ i (x i) * ·) (prod_congr rfl fun k hk => ?_)
   -- marginalize the root of the branch last
   have hins : insert k ((G.branch k i).erase k) = G.branch k i := insert_erase self_mem_branch
