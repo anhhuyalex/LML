@@ -248,18 +248,44 @@ theorem measurable_integral_gibbs_perturbation {α : Type*} [Finite α] [Measura
   exact ((stronglyMeasurable_integral_pi_count_tilted (R := S) hE (Θ := fun _ => Ψ)
     fun σ => stronglyMeasurable_const).integral_prod_right (ν := P₀.prod gaussianField)).measurable
 
-omit [Countable τ] [∀ p, Fintype (ρ p)] in
-/-- The annealed replica average of a deterministic observable is bounded by the sum of its absolute
-values. -/
-theorem abs_integral_integral_pi_count_tilted_le_sum {Ω S : Type*}
-    [MeasurableSpace Ω] [Fintype S] [DecidableEq S] (P : Measure Ω) [IsProbabilityMeasure P]
-    (E : Ω → α → ℝ) (Ψ : (S → α) → ℝ) :
-    |∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => Measure.count.tilted (E ω)) ∂P| ≤ ∑ σ, |Ψ σ| := by
-  simpa using norm_integral_le_of_norm_le_const (μ := P) (C := ∑ σ, |Ψ σ|)
-    (f := fun ω => ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => Measure.count.tilted (E ω)))
-    (ae_of_all _ fun ω =>
-    abs_integral_pi_count_tilted_le (E ω) fun σ =>
-      single_le_sum (f := fun σ => |Ψ σ|) (fun _ _ => abs_nonneg _) (mem_univ σ))
+/-- The annealed replica averages are bounded measurable functions of the parameters. -/
+theorem memLp_top_integral_gibbs_perturbation {α : Type*} [Finite α] [Nonempty α]
+    [MeasurableSpace α] [MeasurableSingletonClass α] {H : Ω₀ → α → ℝ} {c : α → ∀ p, ρ p → ℝ}
+    {G : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α}
+    (hH : ∀ a, Measurable fun ω => H ω a)
+    (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
+      H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
+    (μ : Measure (τ → ℝ)) {S : Type*} [Fintype S] (Ψ : (S → α) → ℝ) :
+    MemLp (fun y => ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G y ω) ∂(P₀.prod gaussianField))
+      ⊤ μ := by
+  obtain ⟨C, hC⟩ := Finite.exists_le fun σ => |Ψ σ|
+  refine memLp_top_of_bound (measurable_integral_gibbs_perturbation hH hG Ψ).aestronglyMeasurable C
+    (ae_of_all _ fun y => ?_)
+  simpa using norm_integral_le_of_norm_le_const (μ := P₀.prod gaussianField) (C := C)
+    (ae_of_all _ fun ω => by simpa only [hG] using abs_integral_pi_count_tilted_le _ hC)
+
+/-- The defect in the Ghirlanda–Guerra identities, as a function of the parameters of the
+perturbation, is integrable for every finite measure on the space of parameters. No bound on the
+fluctuations of the free energy is needed. -/
+theorem integrable_perturbation_defect {α : Type*} [Finite α] [Nonempty α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] {H : Ω₀ → α → ℝ} {c : α → ∀ p, ρ p → ℝ}
+    {G : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α}
+    (hH : ∀ a, Measurable fun ω => H ω a)
+    (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
+      H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
+    (μ : Measure (τ → ℝ)) [IsFiniteMeasure μ] (p : τ) (r₀ : R) (Φ : (R → α) → ℝ) :
+    Integrable (fun y => (∫ ω, ∫ σ, Φ (fun r => σ (some r)) *
+          (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
+            Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
+              ∂(Measure.pi fun _ : Option R => G y ω) ∂(P₀.prod gaussianField)) +
+        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G y ω) ∂(P₀.prod gaussianField)) *
+        ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G y ω)
+          ∂(P₀.prod gaussianField)) μ := by
+  have h := memLp_top_integral_gibbs_perturbation (P₀ := P₀) hH hG μ
+    fun σ : Fin 2 → α => c (σ 0) p ⬝ᵥ c (σ 1) p
+  have h' := memLp_top_integral_gibbs_perturbation (P₀ := P₀) hH hG μ Φ
+  exact ((memLp_top_integral_gibbs_perturbation hH hG μ fun σ : Option R → α => _).add
+    (h.mul (r := ⊤) h')).integrable le_top
 
 /-- **The Ghirlanda–Guerra identities on average over the parameters** (Panchenko, Theorem 3.2, in
 the form of Eq. (3.38)).  Let `φ y` be the free energy for the parameters `y`, and suppose that
@@ -286,38 +312,12 @@ theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H 
         (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G y ω) ∂(P₀.prod gaussianField)) *
         ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G y ω)
           ∂(P₀.prod gaussianField)) :
-    Integrable D (Measure.infinitePi fun _ : τ => ν) ∧
-      ∫ x, |D x| ∂(Measure.infinitePi fun _ : τ => ν) ≤ (2 + 27 * √v) / b p := by
+    ∫ x, |D x| ∂(Measure.infinitePi fun _ : τ => ν) ≤ (2 + 27 * √v) / b p := by
   classical
   have hνp : IsProbabilityMeasure ν := ⟨by rw [hν]; norm_num⟩
-  have hGp : ∀ y ω, IsProbabilityMeasure (G y ω) := fun y ω => by
-    rw [hG]
-    exact isProbabilityMeasure_tilted .of_finite
-  have hDm : Measurable D := by
-    simp only [funext hD]
-    exact (measurable_integral_gibbs_perturbation hH hG fun σ : Option R → α => _).add
-      ((measurable_integral_gibbs_perturbation hH hG Φ).mul
-        (measurable_integral_gibbs_perturbation hH hG fun σ : Fin 2 → α => _))
   have hDi : Integrable D (Measure.infinitePi fun _ : τ => ν) := by
-    have hbd := fun (y : τ → ℝ) (Ψ : (Option R → α) → ℝ) =>
-      abs_integral_integral_pi_count_tilted_le_sum
-      (P₀.prod gaussianField) (fun ω a => H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) Ψ
-    have hbd' := fun y : τ → ℝ => abs_integral_integral_pi_count_tilted_le_sum
-      (P₀.prod gaussianField) (fun ω a => H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) Φ
-    have hbd₂ := fun (y : τ → ℝ) (Ψ : (Fin 2 → α) → ℝ) =>
-      abs_integral_integral_pi_count_tilted_le_sum
-      (P₀.prod gaussianField) (fun ω a => H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) Ψ
-    simp only [← hG] at hbd hbd' hbd₂
-    refine Integrable.of_bound hDm.aestronglyMeasurable
-      ((∑ σ : Option R → α, |Φ (fun r => σ (some r)) *
-        (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
-          Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))|) +
-        (∑ σ, |Φ σ|) * ∑ σ : Fin 2 → α, |c (σ 0) p ⬝ᵥ c (σ 1) p|) (ae_of_all _ fun y => ?_)
-    rw [Real.norm_eq_abs, hD]
-    refine (abs_add_le _ _).trans (add_le_add (hbd y _) ?_)
-    rw [abs_mul]
-    exact mul_le_mul (hbd' y) (hbd₂ y _) (abs_nonneg _) (sum_nonneg fun _ _ => abs_nonneg _)
-  refine ⟨hDi, ?_⟩
+    simpa only [← hD] using integrable_perturbation_defect (P₀ := P₀) hH hG
+      (Measure.infinitePi fun _ : τ => ν) p r₀ Φ
   have hmp := measurePreserving_update_infinitePi (fun _ : τ => ν) p
   have hIcc : ∀ᵐ x ∂(Measure.infinitePi fun _ : τ => ν), ∀ q, x q ∈ Set.Icc (1 : ℝ) 2 :=
     ae_all_iff.2 fun q => (measurePreserving_eval_infinitePi (fun _ : τ => ν) q)

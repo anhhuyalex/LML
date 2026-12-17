@@ -75,11 +75,11 @@ theorem isProbabilityMeasure_of_eq_map_bind [IsProbabilityMeasure P] (hG : Measu
 
 /-- The average of a function of the entries of the array with indices in the image of an injective
 map `e : S → ι`, for a finite set `S`, is the average, over `ω`, of its average over a sample from
-`G ω` indexed by `S`. -/
+`G ω` indexed by `S`. The function has to be bounded only on the values of `K`. -/
 theorem integral_map_bind_infinitePi_comp [IsFiniteMeasure P] (hG : Measurable G)
     (hK : Measurable (uncurry K)) {ι S : Type*} [Fintype S] {e : S → ι} (he : Injective e)
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g : (S → S → E) → F}
-    (hg : StronglyMeasurable g) {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) :
+    (hg : StronglyMeasurable g) {C : ℝ} (hC : ∀ σ : S → X, ‖g fun l l' => K (σ l) (σ l')‖ ≤ C) :
     ∫ R, g (fun l l' => R (e l) (e l')) ∂((P.bind fun ω => Measure.infinitePi fun _ : ι => G ω).map
         fun σ l l' => K (σ l) (σ l')) =
       ∫ ω, ∫ σ, g (fun l l' => K (σ l) (σ l')) ∂Measure.pi (fun _ : S => G ω) ∂P := by
@@ -107,7 +107,8 @@ theorem integral_map_bind_infinitePi [IsFiniteMeasure P] (hG : Measurable G)
     (hK : Measurable (uncurry K))
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => K (σ l) (σ l')) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {m : ℕ}
-    {g : (Fin m → Fin m → E) → F} (hg : StronglyMeasurable g) {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) :
+    {g : (Fin m → Fin m → E) → F} (hg : StronglyMeasurable g) {C : ℝ}
+    (hC : ∀ σ : Fin m → X, ‖g fun l l' => K (σ l) (σ l')‖ ≤ C) :
     ∫ R, g (fun l l' => R l l') ∂Λ =
       ∫ ω, ∫ σ, g (fun l l' => K (σ l) (σ l')) ∂Measure.pi (fun _ : Fin m => G ω) ∂P := by
   rw [hΛ, integral_map_bind_infinitePi_comp hG hK Fin.val_injective hg hC]
@@ -121,25 +122,28 @@ theorem integral_pi_option_mul_sum_sub_eq [IsFiniteMeasure P] (hG : Measurable G
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => K (σ l) (σ l')) {n : ℕ} (j : Fin n)
     {f : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} {ψ : E → ℝ} (hf : Measurable f)
-    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ x, |f x| ≤ C) (hD : ∀ x, |ψ x| ≤ D) :
+    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ σ : Fin n → X, |f fun q => K (σ q.1.1) (σ q.1.2)| ≤ C)
+    (hD : ∀ x y, |ψ (K x y)| ≤ D) :
     ∫ ω, ∫ σ, f (fun q => K (σ (some q.1.1)) (σ (some q.1.2))) *
         (∑ l ∈ Finset.univ.erase j, ψ (K (σ (some j)) (σ (some l))) -
           n * ψ (K (σ (some j)) (σ none))) ∂Measure.pi (fun _ : Option (Fin n) => G ω) ∂P =
       ∑ l ∈ Finset.univ.erase j, ∫ R, f offDiag[n, R] * ψ (R j l) ∂Λ -
         n * ∫ R, f offDiag[n, R] * ψ (R j n) ∂Λ := by
-  have hfin : IsFiniteMeasure Λ := by
-    let κ : Kernel Ω (ℕ → X) :=
-      ⟨fun ω => Measure.infinitePi fun _ : ℕ => G ω, Measure.measurable_infinitePi_const hG⟩
-    have : IsMarkovKernel κ :=
-      ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
-    have : IsFiniteMeasure (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω) :=
-      inferInstanceAs (IsFiniteMeasure (P.bind κ))
-    rw [hΛ]
-    infer_instance
-  have hint : ∀ l : ℕ, Integrable (fun R => f offDiag[n, R] * ψ (R j l)) Λ := fun l =>
-    .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (C * D) (ae_of_all _ fun R => by
-      rw [Real.norm_eq_abs, abs_mul]
-      exact mul_le_mul (hC _) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hC offDiag[n, R])))
+  let κ : Kernel Ω (ℕ → X) :=
+    ⟨fun ω => Measure.infinitePi fun _ : ℕ => G ω, Measure.measurable_infinitePi_const hG⟩
+  have : IsMarkovKernel κ :=
+    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
+  have : IsFiniteMeasure (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω) :=
+    inferInstanceAs (IsFiniteMeasure (P.bind κ))
+  have hint : ∀ l : ℕ, Integrable (fun R => f offDiag[n, R] * ψ (R j l)) Λ := fun l => by
+    rw [hΛ, integrable_map_measure (Measurable.aestronglyMeasurable (by fun_prop))
+      (measurable_array_of_uncurry hK).aemeasurable]
+    refine .of_bound (Measurable.aestronglyMeasurable (((by fun_prop :
+      Measurable fun R : ℕ → ℕ → E => f offDiag[n, R] * ψ (R j l))).comp
+        (measurable_array_of_uncurry hK))) (C * D) (ae_of_all _ fun σ => ?_)
+    rw [Real.norm_eq_abs, comp_apply, abs_mul]
+    exact mul_le_mul (hC fun l => σ l) (hD _ _) (abs_nonneg _) ((abs_nonneg _).trans
+      (hC fun l => σ l))
   have he : Injective fun o : Option (Fin n) => o.elim n Fin.val := by
     rintro (_ | a) (_ | b) h
     · rfl
@@ -149,13 +153,14 @@ theorem integral_pi_option_mul_sum_sub_eq [IsFiniteMeasure P] (hG : Measurable G
   have key := integral_map_bind_infinitePi_comp (P := P) hG hK he (g := fun A =>
     f (fun q => A (some q.1.1) (some q.1.2)) * (∑ l ∈ Finset.univ.erase j, ψ (A (some j) (some l)) -
       n * ψ (A (some j) none))) (Measurable.stronglyMeasurable (by fun_prop))
-      (C := C * (∑ l ∈ Finset.univ.erase j, D + n * D)) fun A => by
+      (C := C * (∑ l ∈ Finset.univ.erase j, D + n * D)) fun σ => by
     rw [Real.norm_eq_abs, abs_mul]
-    refine mul_le_mul (hC _) ((abs_sub _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
-      (Finset.sum_le_sum fun _ _ => hD _)) ?_)) (abs_nonneg _) ((abs_nonneg _).trans (hC fun q =>
-        A (some q.1.1) (some q.1.2)))
+    refine mul_le_mul (hC fun l => σ (some l)) ((abs_sub _ _).trans (add_le_add
+      ((Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun _ _ => hD _ _)) ?_))
+      (abs_nonneg _) ((abs_nonneg _).trans
+        (hC fun l => σ (some l)))
     rw [abs_mul, Nat.abs_cast]
-    exact mul_le_mul_of_nonneg_left (hD _) n.cast_nonneg
+    exact mul_le_mul_of_nonneg_left (hD _ _) n.cast_nonneg
   rw [← key, ← hΛ]
   have hsum : Integrable (fun R => ∑ l ∈ Finset.univ.erase j, f offDiag[n, R] * ψ (R j l)) Λ :=
     integrable_finsetSum _ fun l _ => hint l
@@ -174,7 +179,7 @@ theorem integral_map_bind_infinitePi_eq_tsum [Countable X] [MeasurableSingletonC
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => K (σ l) (σ l')) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [FiniteDimensional ℝ F] {m : ℕ} {g : (Fin m → Fin m → E) → F} (hg : StronglyMeasurable g)
-    {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) :
+    {C : ℝ} (hC : ∀ σ : Fin m → X, ‖g fun l l' => K (σ l) (σ l')‖ ≤ C) :
     ∫ R, g (fun l l' => R l l') ∂Λ =
       ∫ ω, ∑' τ : Fin m → X, (∏ l, (G ω).real {τ l}) • g (fun l l' => K (τ l) (τ l')) ∂P := by
   simp_rw [integral_map_bind_infinitePi hG hK hΛ hg hC, integral_pi_eq_tsum]

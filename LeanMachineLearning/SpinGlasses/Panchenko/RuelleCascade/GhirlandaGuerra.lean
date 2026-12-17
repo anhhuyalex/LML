@@ -220,7 +220,7 @@ theorem integral_cascade_array_eq_tsum [IsFiniteMeasure P] {m : ℕ}
       (∏ l, cascadeWeight(r, u ω; σ l)) * F (fun l l' => prefixOverlap (σ l) (σ l')) ∂P := by
   obtain ⟨C, hC⟩ := Finite.exists_le fun x => ‖F x‖
   rw [integral_map_bind_infinitePi_eq_tsum hGm (measurable_of_countable _) hΛ
-    (measurable_of_countable F).stronglyMeasurable hC]
+    (measurable_of_countable F).stronglyMeasurable fun _ => hC _]
   exact integral_congr_ae (hG.mono fun ω hω => by simp only [Measure.real, hω, smul_eq_mul])
 
 variable (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
