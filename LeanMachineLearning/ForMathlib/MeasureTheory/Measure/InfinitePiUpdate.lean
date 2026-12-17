@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.ProductMeasure

@@ -193,7 +193,7 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
           hu.hasDerivAt_partial (S k) (S k')).const_mul c
       refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r => ?_)
       simp only [V', hk, ↓reduceIte, update_self]
-      rw [Finset.sum_erase_apply_update K (fun _ => u r)]
+      rw [Finset.sum_erase_apply_update K (fun _ => w r)]
     · simpa [V', V'', hk] using hasDerivAt_const (S k) (0 : ℝ)
   · have h := abs_pairFieldSum_le (c := c) (u := u) (D := D) hu.abs_le K S
     exact h.trans_eq (by ring)

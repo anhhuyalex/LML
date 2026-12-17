@@ -99,11 +99,10 @@ theorem eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw [l.IsCounta
   have hD := Matrix.isCompact_setOf_posSemidef_diag_mem (𝕜 := ℝ) (B := fun _ : ℕ => {1})
     fun _ => isCompact_singleton
   -- the functional is bounded below on the laws of arrays of scalar products of unit vectors
-  obtain ⟨m₀, hm₀⟩ := (isCompact_setOfPred_probabilityMeasure_mass_eq_compl_isCompact_le
-    (u := fun _ => 0) tendsto_const_nhds (fun _ => hD) (.inr monotone_const)).bddBelow_image
-      Φ.continuous.continuousOn
-  have hΛ₀ : ∀ j y, m₀ ≤ Φ (Λ j y) := fun j y => hm₀ ⟨Λ j y, fun _ =>
-    ((ProbabilityMeasure.null_iff_toMeasure_null _ _).2 (mem_ae_iff.1 (hgram j y).2.1)).le, rfl⟩
+  obtain ⟨m₀, hm₀⟩ := (isCompact_setOf_exchangeable_arrays hD).bddBelow_image
+    Φ.continuous.continuousOn
+  have hΛ₀ : ∀ j y, m₀ ≤ Φ (Λ j y) := fun j y => hm₀ ⟨Λ j y, ⟨(hgram j y).2.1, fun e he =>
+    ProbabilityMeasure.toMeasure_injective ((hgram j y).2.2 e he)⟩, rfl⟩
   have hy : ∀ᵐ y ∂uniformParameters[ℕ], ∀ q, y q ∈ Set.Icc (1 : ℝ) 2 :=
     Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
   obtain ⟨x, δ, hδ, hx, hGG⟩ := exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw

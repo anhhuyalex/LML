@@ -3007,7 +3007,7 @@ The path is an affine tilt in $z$ with slope $\varepsilon\beta\sqrt{1-t}\,a$, an
 \begin{lemma}[Approximate integration by parts in a sign $\eta_k$ for the cavity path]\label{lem:sg-tal:hop-cavity-path-sign-ibp}
   \lean{SpinGlasses.abs_integral_units_mul_integral_pi_hopfieldCavityPath_sub_le,
         SpinGlasses.hopfieldCavityPath_update_eq_tilted_affine,
-        SpinGlasses.sum_update_mul_eq_add_sum_erase}
+        Finset.sum_apply_update}
   \leanok
   \uses{def:sg-tal:hop-cavity-path, lem:sg-tal:hop-affine-third-derivative}
 \talsource{Section~4.6, (4.201)--(4.203)}
