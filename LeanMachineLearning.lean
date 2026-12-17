@@ -420,6 +420,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMeasureMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdMapWithDensity
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureConvergence
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RandomMeasureLaw
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RestrictPartition
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity

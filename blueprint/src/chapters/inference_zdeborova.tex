@@ -3289,6 +3289,7 @@ the bottom right block of $M^{-1}$ as $s^{-1}$:
   \lean{Matrix.IsHermitian.sum_norm_sq_inv_conj_mulVec, Matrix.IsHermitian.im_bordered_schur,
         Matrix.IsHermitian.le_norm_bordered_schur, Matrix.IsHermitian.fromBlocks_sub_smul_one,
         Matrix.IsHermitian.inv_fromBlocks_sub_smul_one_apply_inr,
+        Matrix.IsHermitian.inv_sub_smul_one_apply_self,
         Matrix.inv_toBlocks₁₁, Matrix.inv_submatrix_ne_apply,
         Matrix.IsHermitian.inv_apply_self_ne_zero, Matrix.IsHermitian.sum_norm_sq_inv_apply_row,
         Matrix.IsHermitian.norm_sum_mul_inv_apply_sub_le}
@@ -3296,7 +3297,9 @@ the bottom right block of $M^{-1}$ as $s^{-1}$:
 \zksource{Chapter 3, Section~3.3}
 (a) Let $A$ be Hermitian, $a$ a real vector, $d$ real, $A'=\begin{pmatrix}A&a\\a^{\top}&d\end{pmatrix}$,
 $\eta=\operatorname{Im}z>0$, $R=(A-z)^{-1}$ and $X=d-z-a^{\top}Ra$. Then $|X|\ge\eta\,(1+\|Ra\|^2)$ and the last diagonal
-entry of $(A'-z)^{-1}$ is $X^{-1}$.
+entry of $(A'-z)^{-1}$ is $X^{-1}$. The same holds for any diagonal entry: if the row $k$ of a Hermitian matrix $H$ is
+real, then $\big((H-z)^{-1}\big)_{kk}=(H_{kk}-z-a^{\top}R^{(k)}a)^{-1}$, where $a$ is the row $k$ without its diagonal
+entry and $R^{(k)}$ is the resolvent of $H$ without the row and the column $k$.
 (b) Let $H$ be Hermitian, $R=(H-z)^{-1}$, $H^{(k)}$ the matrix without row and column $k$, $R^{(k)}$ its resolvent, and
 $|w_i|\le c$. Then, whatever the size of $H$,
 \[\Big|\sum_iw_iR_{ii}-\sum_{i\ne k}w_iR^{(k)}_{ii}\Big|\le\frac c\eta .\]
@@ -3363,6 +3366,7 @@ Let $X,Y$ take values in a normed division ring with $\|X\|,\|Y\|\ge\eta>0$ almo
   \uses{prop:inference-zk:resolvent-bounds, lem:inference-zk:bordered-resolvent,
         thm:inference-zk:quadratic-form-variance, lem:inference-zk:reciprocal-mean}
   \lean{ProbabilityTheory.integral_norm_cavity_resolvent_sub_le,
+        ProbabilityTheory.integral_norm_cavity_resolvent_sub_le_of_abs_le,
         ProbabilityTheory.integral_norm_cavity_resolvent_sub_le_wigner}
   \leanok
 \zksource{Chapter 3, Section~3.3}
@@ -3371,6 +3375,7 @@ a variance profile. Let $x_i$ be as in Theorem~\ref{thm:inference-zk:quadratic-f
 $A'=\begin{pmatrix}A&a\\a^{\top}&d\end{pmatrix}$. Then $((A'-z)^{-1})_{N+1,N+1}=(d-z-a^{\top}Ra)^{-1}$ and
 \[\mathbb E\,\Big|\big((A'-z)^{-1}\big)_{N+1,N+1}-\frac{1}{-z-\sum_i\sigma_i^2R_{ii}}\Big|
 \le\frac{1}{\eta^2}\Big(|d|+\sqrt{(2+\kappa)\sum_{i,j}\sigma_i^2\sigma_j^2|R_{ij}|^2}\Big).\]
+If $|\sigma_i|\le s$ for all $i$, the right side is at most $\eta^{-2}\big(|d|+s^2\sqrt{(2+\kappa)N}/\eta\big)$.
 At the Wigner scaling $\sigma_i^2=1/N$ the subtracted term is $(-z-\operatorname{Tr}R/N)^{-1}$ and the right side is at most
 $\eta^{-2}\big(|d|+\sqrt{(2+\kappa)/N}/\eta\big)$, uniformly in $A$.
 \end{theorem}
@@ -3389,7 +3394,9 @@ complex matrix $C$ and use Cauchy--Schwarz:
 \[\mathbb E\,\Big|\sum_{i,j}C_{ij}(x_ix_j-\delta_{ij})\Big|\le\sqrt{(2+\kappa)\sum_{i,j}|C_{ij}|^2}.\]
 \emph{Step 4 (reciprocals).} By Lemma~\ref{lem:inference-zk:reciprocal-mean},
 \[\mathbb E\,|X^{-1}-m^{-1}|\le\eta^{-2}\,\mathbb E\,|X-m|,\]
-and Steps~2 and~3 give the bound. At $\sigma_i^2=1/N$, use $\sum_{i,j}|R_{ij}|^2\le N/\eta^2$.
+and Steps~2 and~3 give the bound.
+\emph{Step 5 (bounded profiles).} If $|\sigma_i|\le s$, use $\sum_{i,j}|R_{ij}|^2\le N/\eta^2$. The Wigner scaling is
+$s^2=1/N$.
 \end{proof}
 
 \begin{proposition}[The recursion $s\mapsto-(z+s)^{-1}$ converges]\label{prop:inference-zk:recursion}
@@ -3452,7 +3459,10 @@ Here $|s-p^{-1}|\ge-\operatorname{Im}p^{-1}>0$ and $z+s=(s-p^{-1})-p$, so $|z+s|
   \uses{lem:inference-zk:bordered-resolvent, thm:inference-zk:cavity-estimate,
         lem:inference-zk:reciprocal-mean}
   \lean{ProbabilityTheory.isHermitian_of_sym2, ProbabilityTheory.measurable_resolvent_coord_apply,
+        ProbabilityTheory.integrable_norm_resolvent_apply_sub,
+        ProbabilityTheory.integral_norm_resolvent_apply_sub_minor_le,
         ProbabilityTheory.integral_norm_resolvent_apply_sub_le,
+        MeasureTheory.integral_pi_comp_prod_compl_le,
         MeasureTheory.measurePreserving_pi_comp_prod_compl, Matrix.measurable_nonsing_inv}
   \leanok
 \zksource{Chapter 3, Section~3.3}
@@ -3462,6 +3472,8 @@ $\kappa\ge0$, for $j\ne k$, with $\mathbb Ex_{kk}^2\le\tau$ and $|s_{kj}|\le\sig
 $\eta=\operatorname{Im}z>0$ and $R=(W-z)^{-1}$. Then
 \[\mathbb E\,\Big|R_{kk}-\frac1{-z-\sum_js_{kj}^2R_{jj}}\Big|
 \le\frac1{\eta^2}\Big(\sigma\sqrt\tau+\sigma^2\Big(\frac{\sqrt{(2+\kappa)N}}{\eta}+\frac1\eta\Big)\Big).\]
+If the sum over $j$ is replaced by the sum over $j\ne k$ with the resolvent of $W$ without the row and the column $k$,
+then the bound holds without the last term $\sigma^2/\eta^3$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -3628,6 +3640,7 @@ $\operatorname{Im}\big(z\,((A-z)^{-1})_{ii}\big)=\operatorname{Im}z\;v^{\ast}Av\
   \uses{lem:inference-zk:wishart-linearization, thm:inference-zk:resolvent-row, thm:inference-zk:mp-stieltjes,
         thm:inference-zk:stieltjes-continuity}
   \lean{ProbabilityTheory.norm_sub_le_mul_norm_add_inv_marchenkoPastur,
+        ProbabilityTheory.norm_inv_card_mul_trace_inv_sub_marchenkoPastur_le,
         ProbabilityTheory.integral_norm_trace_wishart_resolvent_sub_le,
         ProbabilityTheory.tendsto_integral_norm_trace_wishart_resolvent_sub,
         ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur}
@@ -3651,6 +3664,8 @@ $S+1/(\alpha zS+z+\alpha-1)\approx0$ in mean.
 \emph{Step 3 (stability).} For $\operatorname{Im}(zS)\ge0$,
 \[|S-S_{\nu_\alpha}|\le\Big(1+\frac{|p|}{-\operatorname{Im}p^{-1}}\Big)\Big(1+\frac{\alpha}{\operatorname{Im}z}\Big)
 \Big|S+\frac1{\alpha zS+z+\alpha-1}\Big|.\]
+Steps~2 and~3 are deterministic. They hold for every complex $M\times N$ matrix $Y$, with the linearization
+$\begin{pmatrix}0&Y\\Y^{\ast}&0\end{pmatrix}$ and the errors of its first $M$ rows.
 \emph{Step 4 (limits).} Continuity of $\alpha\mapsto S_{\nu_\alpha}(z)$ handles $M/N\to\alpha$, and
 Theorem~\ref{thm:inference-zk:stieltjes-continuity} gives the spectral measures.
 \end{proof}
@@ -3707,18 +3722,21 @@ $\operatorname{Tr}(D^{\top}RD)\le\|D\|^2/c$. Hence the increase is at most $\sqr
 \end{proof}
 
 \begin{lemma}[Exponential moments of a Lipschitz function of a Gaussian]\label{lem:inference-zk:gaussian-mgf}
-  \lean{ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le}
+  \lean{ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le,
+        ConcaveOn.log_integral_exp_mul_sub_mem_Icc_tilted_stdGaussian}
   \leanok
   \uses{cor:sg-tal:st-gaussian-poincare}
 \zksource{Chapter 3, Exercise~3.1}
 Let $\gamma$ be the standard Gaussian law of a finite dimensional inner product space, tilted by $e^{U}$ with $U$
 concave, and $f$ $A$-Lipschitz with $A>0$. Then $\int e^{s(f-\int f\,d\gamma)}\,d\gamma\le4\,e^{4A^2s^2}$ for every real
-$s$.
+$s$. Hence
+\[0\le\log\int e^{sf}\,d\gamma-s\int f\,d\gamma\le\log4+4A^2s^2 .\]
 \end{lemma}
 \begin{proof}
   \leanok
   \uses{cor:sg-tal:st-gaussian-poincare}
-$sx\le x^2/(16A^2)+4A^2s^2$, and $\int e^{(f-\int f)^2/(16A^2)}d\gamma\le4$.
+$sx\le x^2/(16A^2)+4A^2s^2$, and $\int e^{(f-\int f)^2/(16A^2)}d\gamma\le4$. The lower bound in the second claim is
+Jensen's inequality, and the upper bound is the logarithm of the first claim.
 \end{proof}
 
 \begin{theorem}[The logarithmic potential of the Marchenko--Pastur law]\label{thm:inference-zk:mp-log-potential}
@@ -3738,10 +3756,33 @@ derivative is also $q(c)$.
 \emph{Step 3 (constant).} Both sides equal $\log c+o(1)$ as $c\to\infty$.
 \end{proof}
 
+\begin{lemma}[Random measures and unbounded functions]\label{lem:inference-zk:random-measure-unbounded}
+  \lean{MeasureTheory.abs_sub_max_min_le, MeasureTheory.integrable_integral_of_le_add_mul,
+        MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul,
+        MeasureTheory.tendsto_integral_integral_of_le_add_mul}
+  \leanok
+\zksource{Chapter 3, Exercise~3.1}
+Let $\mu_k$ be random probability measures and $\rho$ a probability measure on a topological space $E$, such that
+$\mathbb E\,|\int g\,d\mu_k-\int g\,d\rho|\to0$ for every bounded continuous $g$. Let $V\ge0$ be a function with
+$\int V\,d\rho<\infty$ and $\mathbb E\int V\,d\mu_k\le C$. Let $f$ be a continuous real function such that for every
+$\varepsilon>0$ there is an $a$ with $|f|\le a+\varepsilon V$. Then
+\[\mathbb E\,\Big|\int f\,d\mu_k-\int f\,d\rho\Big|\to0,\qquad
+\mathbb E\int f\,d\mu_k\to\int f\,d\rho .\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $|f|\le a+\varepsilon V$ with $a\ge0$, and let $g$ be the truncation of $f$ to $[-a,a]$. Then $g$ is bounded and
+continuous, and $|f-g|\le\varepsilon V$. Hence
+\[\mathbb E\,\Big|\int f\,d\mu_k-\int f\,d\rho\Big|\le\mathbb E\,\Big|\int g\,d\mu_k-\int g\,d\rho\Big|
++\varepsilon\Big(C+\int V\,d\rho\Big),\]
+and the first term tends to $0$. Now let $\varepsilon\to0$.
+\end{proof}
+
 \begin{theorem}[The replica exponent of a Wishart matrix in the large size limit]\label{thm:inference-zk:wishart-exponent}
   \uses{thm:inference-zk:mp-convergence, thm:inference-zk:mp-log-potential, lem:inference-zk:logdet-lipschitz,
-        lem:inference-zk:gaussian-mgf}
-  \lean{ProbabilityTheory.tendsto_integral_log_det_wishart, ProbabilityTheory.tendsto_log_integral_det_rpow_wishart}
+        lem:inference-zk:gaussian-mgf, lem:inference-zk:random-measure-unbounded}
+  \lean{ProbabilityTheory.tendsto_integral_abs_log_det_wishart_sub,
+        ProbabilityTheory.tendsto_integral_log_det_wishart, ProbabilityTheory.tendsto_log_integral_det_rpow_wishart}
   \leanok
 \zksource{Chapter 3, Exercise~3.1, item~1}
 Let $N\to\infty$ with $M/N\to\alpha>0$, let $\lambda<0$ and let $q>0$ solve
@@ -3749,7 +3790,8 @@ $\alpha\lambda q^2+(\lambda+\alpha-1)q+1=0$. Put
 \[\Psi=1+\log q+\lambda q-\alpha^{-1}\log(1+\alpha q).\]
 \emph{(a) Quenched.} If the entries of $X$ are independent with mean $0$, variance $1$ and fourth moment at most
 $3+\kappa$, then
-\[\frac1M\,\mathbb E\log\det(\hat\Sigma-\lambda)\longrightarrow-\Psi .\]
+\[\frac1M\,\mathbb E\log\det(\hat\Sigma-\lambda)\longrightarrow-\Psi ,\]
+and $\frac1M\log\det(\hat\Sigma-\lambda)$ converges to $-\Psi$ in $L^1$.
 \emph{(b) Annealed.} If the entries are standard Gaussian, then for every real $t$
 \[\frac1M\log\mathbb E\det(\hat\Sigma-\lambda)^{-t/2}\longrightarrow\frac t2\,\Psi .\]
 In particular (b) with $t=n$ is the replica symmetric value of the replica computation with $n$ replicas.
@@ -3757,15 +3799,17 @@ In particular (b) with $t=n$ is the replica symmetric value of the replica compu
 \begin{proof}
   \leanok
   \uses{thm:inference-zk:mp-convergence, thm:inference-zk:mp-log-potential, lem:inference-zk:logdet-lipschitz,
-        lem:inference-zk:gaussian-mgf}
-\emph{Step 1 (truncation).} $\log(x-\lambda)$ is unbounded. Truncate $x$ at a level $T\ge(1+\sqrt\alpha)^2$: the error is at
-most $\operatorname{Tr}\hat\Sigma/(M(T-\lambda))$, and $\mathbb E\operatorname{Tr}\hat\Sigma=M$. The truncated function is
-bounded, so Theorem~\ref{thm:inference-zk:mp-convergence} applies, and the truncation does not change the limit integral.
+        lem:inference-zk:gaussian-mgf, lem:inference-zk:random-measure-unbounded}
+\emph{Step 1 (the logarithm).} The function $\log(|x|-\lambda)$ is unbounded, but it is at most $a+\varepsilon|x|$ in
+absolute value, with a constant $a$ that depends on $\varepsilon>0$. The spectral measure of $\hat\Sigma$ has the first moment
+$\operatorname{Tr}\hat\Sigma/M$, and $\mathbb E\operatorname{Tr}\hat\Sigma=M$. So
+Theorem~\ref{thm:inference-zk:mp-convergence} and Lemma~\ref{lem:inference-zk:random-measure-unbounded} with $V(x)=|x|$ give
+the convergence in $L^1$ to $\int\log(x-\lambda)\,\nu_\alpha(dx)$.
 \emph{Step 2 (evaluation).} Theorem~\ref{thm:inference-zk:mp-log-potential} with $c=-\lambda$ gives (a).
 \emph{Step 3 (concentration).} With $f=\log\det(\hat\Sigma-\lambda)$, Lemma~\ref{lem:inference-zk:logdet-lipschitz} gives the
-Lipschitz constant $\sqrt{M/(N|\lambda|)}$, so Lemma~\ref{lem:inference-zk:gaussian-mgf} and Jensen's inequality give
-$1\le\mathbb E\,e^{s(f-\mathbb Ef)}\le4e^{4s^2M/(N|\lambda|)}$. Hence
-$\log\mathbb E\,e^{sf}=s\,\mathbb Ef+O(1)$; take $s=-t/2$.
+Lipschitz constant $\sqrt{M/(N|\lambda|)}$, so Lemma~\ref{lem:inference-zk:gaussian-mgf} gives
+\[0\le\log\mathbb E\,e^{sf}-s\,\mathbb Ef\le\log4+\frac{4s^2M}{N|\lambda|}.\]
+Hence $\log\mathbb E\,e^{sf}=s\,\mathbb Ef+O(1)$; take $s=-t/2$.
 \end{proof}
 
 \begin{remark}[Exercise 3.1: what is proved and how]\label{rem:inference-zk:wishart-comparison}

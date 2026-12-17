@@ -55,6 +55,13 @@ instance instIsProbabilityMeasureEmpiricalMeasure [Nonempty ι] (x : ι → α) 
     IsProbabilityMeasure (empiricalMeasure x) :=
   ⟨empiricalMeasure_univ x⟩
 
+/-- The empirical measure of an empty family is zero. -/
+instance instIsZeroOrProbabilityMeasureEmpiricalMeasure (x : ι → α) :
+    IsZeroOrProbabilityMeasure (empiricalMeasure x) := by
+  cases isEmpty_or_nonempty ι
+  · exact ⟨.inl (by simp [empiricalMeasure])⟩
+  · infer_instance
+
 /-- Reindexing the family by an equivalence does not change its empirical measure. -/
 lemma empiricalMeasure_comp_equiv {κ : Type*} [Fintype κ] (e : κ ≃ ι) (x : ι → α) :
     empiricalMeasure (x ∘ e) = empiricalMeasure x := by
@@ -132,6 +139,14 @@ theorem bind_empiricalMeasure_eq_of_map_eq [Nonempty ι] {Ω : Type*} [Measurabl
 section MeasurableSingletonClass
 
 variable [MeasurableSingletonClass α]
+
+/-- Every function is integrable for an empirical measure. -/
+theorem integrable_empiricalMeasure [NormedAddCommGroup E] (x : ι → α) (f : α → E) :
+    Integrable f (empiricalMeasure x) := by
+  cases isEmpty_or_nonempty ι
+  · simp [empiricalMeasure]
+  · exact (integrable_finsetSum_measure.2 fun _ _ => integrable_dirac (by simp)).smul_measure
+      (by simp)
 
 /-- Integrating against an empirical measure is averaging over the family. No measurability or
 integrability hypothesis is needed, since every function is integrable against a finite sum of

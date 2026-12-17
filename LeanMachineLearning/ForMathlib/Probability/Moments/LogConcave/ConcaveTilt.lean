@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.CGFConvex
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
 public import Mathlib.Analysis.Convex.Continuous
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.QuadraticTilt
@@ -26,6 +27,8 @@ log-concave (a centered Gaussian of variance `w` is the case `g = -‖z‖² / (
   `∫ exp (κ (f - ∫ f)² / (8 A²)) ≤ 4`;
 * `ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le`: the moment generating
   function, `∫ exp (s (f - ∫ f)) ≤ 4 exp (4 A² s²)`;
+* `ConcaveOn.log_integral_exp_mul_sub_mem_Icc_tilted_stdGaussian`: its logarithm,
+  `0 ≤ log ∫ exp (s f) - s ∫ f ≤ log 4 + 4 A² s²`;
 * `ConcaveOn.memLp_and_variance_tilted_stdGaussian_le` and its moment and exponential versions:
   the same for `(stdGaussian E).tilted U` with `U` concave (`κ = 1 / 2`), through
   `ProbabilityTheory.tilted_stdGaussian_eq_tilted_volume`.
@@ -233,3 +236,32 @@ theorem ConcaveOn.integral_exp_mul_sub_integral_tilted_stdGaussian_le
   refine ⟨h, (integral_mono h (hint.const_mul _) hpt).trans ?_⟩
   rw [integral_const_mul, mul_comm]
   exact mul_le_mul_of_nonneg_right hle (Real.exp_pos _).le
+
+/-- **The logarithm of the exponential moment of a Lipschitz function** under a concave tilt of the
+standard Gaussian: `log ∫ exp (s f)` is between `s ∫ f` and `s ∫ f + log 4 + 4 A² s²`, for
+`A`-Lipschitz `f`, `A > 0`, and every real `s`. -/
+theorem ConcaveOn.log_integral_exp_mul_sub_mem_Icc_tilted_stdGaussian
+    (hU : ConcaveOn ℝ Set.univ U) {A : ℝ≥0} (hA : 0 < A) {f : E → ℝ} (hf : LipschitzWith A f)
+    (s : ℝ) :
+    Real.log (∫ x, Real.exp (s * f x) ∂(stdGaussian E).tilted U) -
+        s * ∫ x, f x ∂(stdGaussian E).tilted U ∈
+      Set.Icc 0 (Real.log 4 + 4 * (A : ℝ) ^ 2 * s ^ 2) := by
+  have hfi := (hU.memLp_and_variance_tilted_stdGaussian_le hf).1.integrable one_le_two
+  obtain ⟨hi, hle⟩ := hU.integral_exp_mul_sub_integral_tilted_stdGaussian_le hA hf s
+  rcases eq_zero_or_isProbabilityMeasure ((stdGaussian E).tilted U) with h0 | h0
+  · simp only [h0, integral_zero_measure, Real.log_zero, mul_zero, sub_zero]
+    exact ⟨le_rfl, by positivity⟩
+  set a := ∫ x, f x ∂(stdGaussian E).tilted U
+  have hexp : ∀ x, Real.exp (s * f x) = Real.exp (s * a) * Real.exp (s * (f x - a)) := fun x => by
+    rw [← Real.exp_add]
+    ring_nf
+  have hJ : 0 < ∫ x, Real.exp (s * (f x - a)) ∂(stdGaussian E).tilted U := integral_exp_pos hi
+  constructor
+  · rw [← integral_const_mul, sub_nonneg]
+    exact integral_le_log_integral_exp (hfi.const_mul s)
+      ((hi.const_mul (Real.exp (s * a))).congr (.of_forall fun x => (hexp x).symm))
+  · simp only [hexp]
+    rw [integral_const_mul, Real.log_mul (Real.exp_pos _).ne' hJ.ne', Real.log_exp,
+      add_sub_cancel_left, ← Real.log_exp (4 * (A : ℝ) ^ 2 * s ^ 2),
+      ← Real.log_mul four_ne_zero (Real.exp_pos _).ne']
+    exact Real.log_le_log hJ hle
