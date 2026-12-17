@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteProduct
@@ -68,8 +69,8 @@ theorem integral_pi_bernoulliMeasure_pairwise [DecidableEq ι] (J : ι → ι �
       if i = j then 1 else (2 * (p i : ℝ) - 1) * (2 * (p j : ℝ) - 1) := by
     split_ifs with hij
     · subst hij
-      have hsq (σ : ι → ℤˣ) : ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1 := by
-        rcases Int.units_eq_one_or (σ i) with hi | hi <;> simp [hi]
+      have hsq (σ : ι → ℤˣ) : ((σ i : ℤ) : ℝ) * ((σ i : ℤ) : ℝ) = 1 :=
+        Int.cast_units_mul_self _
       simp [hsq]
     · simpa only [Finset.prod_pair hij] using integral_pi_bernoulliMeasure_prod_spin p {i, j}
   rw [integral_add .of_finite .of_finite, integral_finsetSum _ fun _ _ => .of_finite,

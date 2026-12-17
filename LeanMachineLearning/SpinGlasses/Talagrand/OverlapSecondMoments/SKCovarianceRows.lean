@@ -303,7 +303,7 @@ theorem abs_mul_sub_sub_le (X Y d₁ d₂ c : ℝ) (h₁ : |d₁| ≤ c) (h₂ :
 /-- `|M⁻¹ (u v)| ≤ M⁻¹` for two signs (in fact an equality). -/
 theorem abs_inv_mul_sign_le (M : ℝ) (hM : 0 < M) (u v : ℤˣ) :
     |M⁻¹ * (((u : ℤ) : ℝ) * ((v : ℤ) : ℝ))| ≤ M⁻¹ := by
-  simp only [abs_mul, Int.abs_units_cast_eq_one, mul_one, abs_of_pos (inv_pos.2 hM), le_refl]
+  simp only [abs_mul, abs_unit_intCast, mul_one, abs_of_pos (inv_pos.2 hM), le_refl]
 
 /-- **From `R⁻` to `R` in a product of two overlaps** (Eq. (1.219)-(1.223)): since
 `R_{pq} = R⁻_{pq} + ε_pε_q/M`, replacing `R⁻` by `R` in `ν((R_{pq} - q)(R_{rs} - q))` costs at most
@@ -579,8 +579,7 @@ theorem sk_row_equation_of_bounds (N n : ℕ) (β q h : ℝ)
       (∑ j : SKCavityReplicaPair n, |skCavityReplicaPairWeight n j|) * β ^ 2 * Eb := by
     rw [mul_assoc]
     refine Weights.abs_weighted_sum_le _ _ fun j => ?_
-    rw [abs_mul]
-    exact mul_le_mul (hbu _) (hj j) (abs_nonneg _) (sq_nonneg β)
+    exact abs_mul_le_mul_of_abs_le (hbu _) (hj j)
   have hT' : |ν (fun σ => Fab (fun r i => σ r i.castSucc) *
         (((σ x (Fin.last N) : ℤˣ) : ℝ) * ((σ y (Fin.last N) : ℤˣ) : ℝ) - q)) -
       ∑ j : SKCavityReplicaPair n, skCavityReplicaPairWeight n j *
@@ -1608,10 +1607,10 @@ theorem at_error_bound {a b' w D₁ D₂ b₀ g R₀ R₁ R₂ E : ℝ} (hD₁ :
     have a2 := abs_le.1 (abs_div_le_four_thirds hD₂ hρ2)
     rw [abs_le]; constructor <;> linarith
   have hnumW : |b₀ * a + g * b' + R₂| ≤ 43 / 3 * E := by
-    have t1 : |b₀ * a| ≤ 1 / 4 * (16 / 3 * E) := by
-      rw [abs_mul]; exact mul_le_mul hb₀ hα' (abs_nonneg _) (by norm_num)
-    have t2 : |g * b'| ≤ 3 / 2 * (8 * E) := by
-      rw [abs_mul]; exact mul_le_mul hg hB' (abs_nonneg _) (by norm_num)
+    have t1 : |b₀ * a| ≤ 1 / 4 * (16 / 3 * E) :=
+      abs_mul_le_mul_of_abs_le hb₀ hα'
+    have t2 : |g * b'| ≤ 3 / 2 * (8 * E) :=
+      abs_mul_le_mul_of_abs_le hg hB'
     have a1 := abs_le.1 t1; have a2 := abs_le.1 t2; have a3 := abs_le.1 hR₂
     rw [abs_le]; constructor <;> linarith
   refine ⟨hα', hB', ?_⟩

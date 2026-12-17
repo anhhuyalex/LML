@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import Mathlib.MeasureTheory.Integral.Pi
@@ -510,9 +511,7 @@ theorem replicaDiff_eq_integral {α R : Type*} [MeasurableSpace α] [Fintype R] 
   refine replicaDiff_eq_integral_of_integrable ν F h fun o =>
     integrable_of_measurable_bound (hFo.mul (hh.comp (measurable_pi_apply o))) (M := M * B)
       fun σ => ?_
-  rw [abs_mul]
-  exact mul_le_mul (hFb _) (hhb _) (abs_nonneg _)
-    ((abs_nonneg _).trans (hFb fun j => σ (some j)))
+  exact abs_mul_le_mul_of_abs_le (hFb _) (hhb _)
 
 /-- A covariance with a sum over the observed replicas is a sum of observed-replica terms
 minus the cardinality times one fresh-replica term. Neither the observable nor the one-state
@@ -624,9 +623,8 @@ theorem integral_replica_cov_identity {R : Type*} [Fintype R] (ν : Measure α)
     fun i => hh.comp (measurable_pi_apply i)
   have hI1 : ∀ i, Integrable (fun σ : Option (Option R) → α => Y σ * h (σ i))
       (Measure.pi fun _ => ν) := fun i =>
-    integrable_of_measurable_bound (hYm.mul (hhm i)) (M := M * B) fun σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hYb σ) (hhb _) (abs_nonneg _) ((abs_nonneg _).trans (hYb σ))
+    integrable_of_measurable_bound (hYm.mul (hhm i)) (M := M * B) fun σ =>
+      abs_mul_le_mul_of_abs_le (hYb σ) (hhb _)
   have hfresh : ∫ σ : Option (Option R) → α, Y σ * h (σ none) ∂(Measure.pi fun _ => ν) =
       (∫ τ : Option R → α, H τ ∂(Measure.pi fun _ => ν)) * ∫ a, h a ∂ν :=
     integral_pi_fresh_replica_mul ν (e := fun o : Option R => some o) (Option.some_injective _)
@@ -670,9 +668,8 @@ theorem integral_replica_combination {R : Type*} [Fintype R] (ν : Measure α)
   have hfb : ∀ σ, |f σ| ≤ M := fun σ => hFb _
   have hI : ∀ i, Integrable (fun σ : Option (Option R) → α => f σ * h (σ i))
       (Measure.pi fun _ => ν) := fun i =>
-    integrable_of_measurable_bound (hfm.mul (hhm i)) (M := M * B) fun σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hfb σ) (hhb _) (abs_nonneg _) ((abs_nonneg _).trans (hfb σ))
+    integrable_of_measurable_bound (hfm.mul (hhm i)) (M := M * B) fun σ =>
+      abs_mul_le_mul_of_abs_le (hfb σ) (hhb _)
   have hfresh : ∀ r : Option (Option R), (∀ a : R, some (some a) ≠ r) →
       ∫ σ : Option (Option R) → α, f σ * h (σ r) ∂(Measure.pi fun _ => ν) =
         (∫ ρ : R → α, F ρ ∂(Measure.pi fun _ => ν)) * ∫ a, h a ∂ν := fun r hr =>
@@ -746,10 +743,8 @@ theorem integral_replica_cov_identity' {R : Type*} [Fintype R] (ν : Measure α)
     fun i => hh.comp (measurable_pi_apply i)
   have hI : ∀ i, Integrable (fun σ : Option (Option R) → α => H (fun o => σ (some o)) * h (σ i))
       (Measure.pi fun _ => ν) := fun i =>
-    integrable_of_measurable_bound (hHm.mul (hhm i)) (M := M * B) fun σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hHb _) (hhb _) (abs_nonneg _)
-        ((abs_nonneg _).trans (hHb fun o => σ (some o)))
+    integrable_of_measurable_bound (hHm.mul (hhm i)) (M := M * B) fun σ =>
+      abs_mul_le_mul_of_abs_le (hHb _) (hhb _)
   have hfresh : ∫ σ : Option (Option R) → α, H (fun o => σ (some o)) * h (σ none)
       ∂(Measure.pi fun _ => ν) =
       (∫ τ : Option R → α, H τ ∂(Measure.pi fun _ => ν)) * ∫ a, h a ∂ν :=
@@ -852,8 +847,7 @@ theorem abs_replicaDiff_le {α R : Type*} [MeasurableSpace α] [Fintype R] (ν :
   rw [abs_mul]
   refine mul_le_mul (hFb _) ?_ (abs_nonneg _) ((abs_nonneg _).trans (hFb fun j => σ (some j)))
   refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-  · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    simpa using Finset.sum_le_sum (s := Finset.univ) fun i _ => hhb (σ (some i))
+  · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hhb (σ (some i))
   · rw [abs_mul, Nat.abs_cast]
     exact mul_le_mul_of_nonneg_left (hhb _) (Nat.cast_nonneg _)
 
@@ -866,9 +860,7 @@ theorem abs_replicaPairAverage_le {α R : Type*} [MeasurableSpace α] [Fintype R
     |replicaPairAverage ν F U| ≤ C * K := by
   rw [replicaPairAverage_eq]
   refine abs_integral_le_of_forall_abs_le _ fun τ => ?_
-  rw [abs_mul]
-  exact mul_le_mul (hFb _) (hK τ) (abs_nonneg _)
-    ((abs_nonneg _).trans (hFb fun j => τ (some (some j))))
+  exact abs_mul_le_mul_of_abs_le (hFb _) (hK τ)
 
 /-- If a finite family of functions `f k`, valued in a real normed space, are integrable under
 `P` and all have identical integrals, the integral of their sum equals the cardinality of the
@@ -1243,15 +1235,13 @@ theorem integral_replica_pattern (hF : Measurable F) {M : ℝ} (hFb : ∀ ρ, |F
       ((measurable_pi_apply x).prodMk (measurable_pi_apply y))
   have hI2 : ∀ x y : Option (Option R), Integrable (fun σ : Option (Option R) → α =>
       f σ * H (σ x) (σ y)) (Measure.pi fun _ => ν) := fun x y =>
-    integrable_of_measurable_bound (hfm.mul (hHm x y)) (M := M * BH) fun σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hfb σ) (hHb _ _) (abs_nonneg _) ((abs_nonneg _).trans (hfb σ))
+    integrable_of_measurable_bound (hfm.mul (hHm x y)) (M := M * BH) fun σ =>
+      abs_mul_le_mul_of_abs_le (hfb σ) (hHb _ _)
   have hI1 : ∀ x : Option (Option R), Integrable (fun σ : Option (Option R) → α =>
       f σ * C (σ x)) (Measure.pi fun _ => ν) := fun x =>
     integrable_of_measurable_bound (hfm.mul (hC.comp (measurable_pi_apply x)))
-      (M := M * BC) fun σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hfb σ) (hCb _) (abs_nonneg _) ((abs_nonneg _).trans (hfb σ))
+      (M := M * BC) fun σ =>
+      abs_mul_le_mul_of_abs_le (hfb σ) (hCb _)
   have hdec : ∀ σ : Option (Option R) → α, f σ * (((∑ a, ∑ o : Option R,
         H (σ (some (some a))) (σ (some o))) -
           (Fintype.card R + 1) * ∑ a, H (σ (some (some a))) (σ none) -
@@ -1398,10 +1388,8 @@ theorem abs_replicaPairCombination_le_of_ne {R α : Type*} [Fintype R] [LinearOr
     refine (Finset.sum_le_card_nsmul _ _ c fun p hp =>
       hU _ _ (by simpa using (Finset.mem_filter.1 hp).2.ne)).trans ?_
     rw [nsmul_eq_mul, hcard]
-  have h2 : |∑ r : R, U (τ (some (some r))) (τ (some none))| ≤ (Fintype.card R : ℝ) * c := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    refine (Finset.sum_le_card_nsmul _ _ c fun r _ => hU _ _ (by simp)).trans ?_
-    simp
+  have h2 : |∑ r : R, U (τ (some (some r))) (τ (some none))| ≤ (Fintype.card R : ℝ) * c :=
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun _ => hU _ _ (by simp)
   have h3 := hU (some none) none (by simp)
   rw [replicaPairCombination_eq]
   calc _ ≤ |∑ p : R × R with p.1 < p.2, U (τ (some (some p.1))) (τ (some (some p.2)))| +

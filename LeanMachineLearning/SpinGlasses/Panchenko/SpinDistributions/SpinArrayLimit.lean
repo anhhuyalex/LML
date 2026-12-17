@@ -10,6 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProbabilityMe
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.CodedArrayMoments
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.AldousHoover.Separate
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.ProductOfAverages
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import Mathlib.MeasureTheory.Measure.SeparableMeasure
 
 /-!
@@ -21,11 +22,18 @@ permutations of the rows and of the columns, so the Aldous–Hoover theorem repr
 function `τ (w, u, v, x)`. Its average `s (w, u, v)` over `x` describes all moments of the spins,
 and the integrals of products of `s` over `v` are the limits of the multi-overlaps.
 
-The spins can be in any compact metrizable space. For Ising spins this space is `{-1, 1}`.
+The spins can be in any compact metrizable space. For Ising spins this space is `{-1, 1}`. The main
+example is the sequence of the replicas of a system with a random Hamiltonian. If the law of the
+Hamiltonian is invariant under permutations of the sites, which is the book's assumption (4.1), then
+the law of the replicas has the symmetries between the replicas and between the sites.
 
 ## Main results
 
 * `SpinGlasses.exists_tendsto_spinArray`: the limits and their representation, Eq. (4.5).
+* `SpinGlasses.map_annealed_replicas_eq_of_identDistrib`: the symmetry between the sites,
+  Eq. (4.1), gives the symmetries of the law of all spins of all replicas.
+* `SpinGlasses.exists_tendsto_spinArray_of_identDistrib`: the limits for a random Hamiltonian with
+  the symmetry (4.1).
 * `SpinGlasses.tendsto_integral_prod_multiOverlap`: the moments of the spins, Eq. (4.24), and the
   joint moments of the multi-overlaps, Eq. (4.9).
 * `SpinGlasses.exists_random_measure_L2`: the random measure on `L²`, Eq. (4.7).
@@ -44,15 +52,22 @@ local notation "I" => unitInterval
 namespace SpinGlasses
 
 /-- The array of all spins of all replicas, where the sites `i ≥ N` get the spin `e`. -/
-local notation "spinArray[" N ", " e "]" => fun (σ : ℕ → Fin N → _) (p : ℕ × ℕ) =>
+scoped[SpinArray] notation "spinArray[" N ", " e "]" => fun (σ : ℕ → Fin N → _) (p : ℕ × ℕ) =>
   Function.extend Fin.val (σ (Prod.fst p)) (fun _ => e) (Prod.snd p)
+
+open scoped SpinArray
+
+/-- The array is the configuration at the sites of the system. -/
+theorem spinArray_apply_of_lt {E : Type*} {N : ℕ} (e : E) (σ : ℕ → Fin N → E) {p : ℕ × ℕ}
+    (h : p.2 < N) : spinArray[N, e] σ p = σ p.1 ⟨p.2, h⟩ :=
+  Fin.val_injective.extend_apply (σ p.1) _ ⟨p.2, h⟩
 
 /-- The array of all spins is a measurable function of the replicas. -/
 theorem measurable_spinArray {E : Type*} [MeasurableSpace E] (N : ℕ) (e : E) :
     Measurable spinArray[N, e] := measurable_pi_iff.2 fun p => by
   by_cases h : p.2 < N
   · have h1 : ∀ σ : ℕ → Fin N → E, spinArray[N, e] σ p = σ p.1 ⟨p.2, h⟩ := fun σ =>
-      Fin.val_injective.extend_apply (σ p.1) _ ⟨p.2, h⟩
+      spinArray_apply_of_lt e σ h
     simp only [h1]
     fun_prop
   · have h1 : ∀ σ : ℕ → Fin N → E, spinArray[N, e] σ p = e := fun σ =>
@@ -131,6 +146,47 @@ theorem exists_tendsto_spinArray (e : E) (Q : ∀ N, ProbabilityMeasure (ℕ →
   obtain ⟨τ, hτ, hid⟩ := exists_aldousHoover_representation_separately
     (s := fun p (A : ℕ × ℕ → E) => A p) measurable_pi_apply hexch
   exact ⟨φ, μ, τ, hφ, hlim, hτ, Measure.map_id.symm.trans hid.map_eq⟩
+
+/-- **The symmetries of the law of the replicas** (Panchenko, Section 4.1). Let the law of the
+random Hamiltonian `H` on the configurations `σ : Fin N → E` be invariant under permutations of the
+sites, Eq. (4.1). Choose the Hamiltonian and then independent replicas `σ l` from its Gibbs measure.
+Then the law of `(σ l)` is invariant under permutations of the replicas and of the sites. -/
+theorem map_annealed_replicas_eq_of_identDistrib {E : Type*} [Finite E] [Nonempty E]
+    [MeasurableSpace E] [MeasurableSingletonClass E] {N : ℕ} {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {H : Ω → (Fin N → E) → ℝ}
+    (hsym : ∀ π : Equiv.Perm (Fin N), IdentDistrib (fun ω σ => H ω (σ ∘ π)) H P P)
+    {Q : Measure (ℕ → Fin N → E)}
+    (hQ : Q = P.bind fun ω => Measure.infinitePi fun _ => Measure.count.tilted (H ω)) :
+    (∀ π : Equiv.Perm ℕ, Q.map (fun σ l => σ (π l)) = Q) ∧
+      ∀ π : Equiv.Perm (Fin N), Q.map (fun σ l i => σ l (π i)) = Q := by
+  subst hQ
+  exact ⟨fun π => (Measure.measurePreserving_comp_bind_infinitePi_count_tilted
+    (hsym 1).aemeasurable_snd π.injective).map_eq, fun π =>
+    (Measure.measurePreserving_bind_infinitePi_count_tilted_of_identDistrib
+      (π.symm.arrowCongr (.refl E)) (hsym π)).map_eq⟩
+
+/-- **The limits of the laws of all spins for a random Hamiltonian** (Panchenko, Section 4.1). For
+every `N` let `H N` be a random Hamiltonian on `N` spins with finitely many values, whose law is
+invariant under permutations of the sites, Eq. (4.1). Let `Q N` be the law of a sequence of replicas
+from the Gibbs measure of `H N`. Then the laws of the arrays of all spins converge along a
+subsequence, and the limit has the Aldous–Hoover representation, Eq. (4.5). -/
+theorem exists_tendsto_spinArray_of_identDistrib {E : Type*} [Finite E] [TopologicalSpace E]
+    [DiscreteTopology E] [MeasurableSpace E] [BorelSpace E] (e : E) {Ω : ℕ → Type*}
+    [∀ N, MeasurableSpace (Ω N)] {P : ∀ N, Measure (Ω N)} {H : ∀ N, Ω N → (Fin N → E) → ℝ}
+    (hsym : ∀ N (π : Equiv.Perm (Fin N)),
+      IdentDistrib (fun ω σ => H N ω (σ ∘ π)) (H N) (P N) (P N))
+    (Q : ∀ N, ProbabilityMeasure (ℕ → Fin N → E)) (hQ : ∀ N, (Q N : Measure (ℕ → Fin N → E)) =
+      (P N).bind fun ω => Measure.infinitePi fun _ => Measure.count.tilted (H N ω)) :
+    ∃ (φ : ℕ → ℕ) (μ : ProbabilityMeasure (ℕ × ℕ → E)) (τ : I × I × I × I → E), StrictMono φ ∧
+      Tendsto (fun k => (Q (φ k)).map spinArray[φ k, e]) atTop (𝓝 μ) ∧ Measurable τ ∧
+      (μ : Measure (ℕ × ℕ → E)) =
+        (((volume : Measure I).prod ((Measure.infinitePi fun _ : ℕ => (volume : Measure I)).prod
+          (Measure.infinitePi fun _ : ℕ => (volume : Measure I)))).prod
+          (Measure.infinitePi fun _ : ℕ × ℕ => (volume : Measure I))).map
+        fun η p => τ (η.1.1, η.1.2.1 p.1, η.1.2.2 p.2, η.2 p) := by
+  have : Nonempty E := ⟨e⟩
+  have h := fun N => map_annealed_replicas_eq_of_identDistrib (hsym N) (hQ N)
+  exact exists_tendsto_spinArray e Q (fun N π _ => (h N).1 π) fun N => (h N).2
 
 /-- **Products of averages over the sites.** If the laws of the arrays of all spins converge to `μ`,
 and they are invariant under permutations of the sites, then the mean of a product over `j` of
@@ -232,25 +288,24 @@ theorem tendsto_integral_prod_multiOverlap {ι 𝕜 : Type*} [RCLike 𝕜] {l : 
     rwa [hμ, integral_map hτm.aemeasurable hg.aestronglyMeasurable,
       integral_prod_aldousHoover_columns i hτ L hf.measurable hC'] at h1
 
-/-- **The random measure of the limit** (Panchenko, Eq. (4.7)). For a bounded measurable function
-`s (w, u, v)` let `Φ (w, u)` be the class of `s (w, u, ·)` in `L²`, and let `G w` be the law of
-`Φ (w, u)` for uniform `u`. Then `G` is a random measure, and the sequence `Φ (w, u l)` for
-independent uniform `u l` is a sample of `G w`. The inner products of the classes are the
-overlaps. -/
-theorem exists_random_measure_L2 {mL : MeasurableSpace (Lp ℝ 2 (volume : Measure I))}
-    [BorelSpace (Lp ℝ 2 (volume : Measure I))] {s : (I × I) × I → ℝ} (hs : Measurable s) {C : ℝ}
-    (hC : ∀ q, |s q| ≤ C) :
-    ∃ Φ : I × I → Lp ℝ 2 (volume : Measure I), Measurable Φ ∧
-      (∀ q, Φ q =ᵐ[volume] fun v => s (q, v)) ∧
-      (∀ q q', inner ℝ (Φ q) (Φ q') = ∫ v, s (q, v) * s (q', v)) ∧
-      Measurable (fun w => (volume : Measure I).map fun u => Φ (w, u)) ∧
-      ((volume : Measure I).prod (Measure.infinitePi fun _ : ℕ => (volume : Measure I))).map
-          (fun y l => Φ (y.1, y.2 l)) =
-        (volume : Measure I).bind fun w => Measure.infinitePi fun _ : ℕ =>
-          (volume : Measure I).map fun u => Φ (w, u) := by
+/-- **The random measure of the limit** (Panchenko, Eq. (4.7), for three uniform variables and
+bounded `s`). Let `s (w, u, v)` be a measurable function with square-integrable sections
+`s (w, u, ·)`, let `Φ (w, u)` be the class of `s (w, u, ·)` in `L²(ρ)`, and let `G w` be the law of
+`Φ (w, u)` for `u ~ ν`. Then `G` is a random measure, and the family `Φ (w, u l)` for independent
+`u l ~ ν` is a sample of `G w`. The inner products of the classes are the overlaps. -/
+theorem exists_random_measure_L2 {ι W U V : Type*} [MeasurableSpace W] [MeasurableSpace U]
+    [MeasurableSpace V] {μ : Measure W} [SFinite μ] {ν : Measure U} [IsProbabilityMeasure ν]
+    {ρ : Measure V} [SFinite ρ] {mL : MeasurableSpace (Lp ℝ 2 ρ)} [BorelSpace (Lp ℝ 2 ρ)]
+    [TopologicalSpace.SeparableSpace (Lp ℝ 2 ρ)] {s : (W × U) × V → ℝ} (hs : Measurable s)
+    (hs2 : ∀ q, MemLp (fun v => s (q, v)) 2 ρ) :
+    ∃ Φ : W × U → Lp ℝ 2 ρ, Measurable Φ ∧
+      (∀ q, Φ q =ᵐ[ρ] fun v => s (q, v)) ∧
+      (∀ q q', inner ℝ (Φ q) (Φ q') = ∫ v, s (q, v) * s (q', v) ∂ρ) ∧
+      Measurable (fun w => ν.map fun u => Φ (w, u)) ∧
+      (μ.prod (Measure.infinitePi fun _ : ι => ν)).map (fun y l => Φ (y.1, y.2 l)) =
+        μ.bind fun w => Measure.infinitePi fun _ : ι => ν.map fun u => Φ (w, u) := by
   have : Fact ((2 : ENNReal) ≠ ⊤) := ⟨ENNReal.ofNat_ne_top⟩
-  obtain ⟨Φ, hΦ, h1, h2⟩ := exists_measurable_forall_inner_eq_integral (ν := volume) hs fun q =>
-    .of_bound (hs.comp measurable_prodMk_left).aestronglyMeasurable C (ae_of_all _ fun v => hC _)
+  obtain ⟨Φ, hΦ, h1, h2⟩ := exists_measurable_forall_inner_eq_integral hs hs2
   exact ⟨Φ, hΦ, h1, fun q q' => (h2 q q').trans (integral_congr_ae (ae_of_all _ fun v => by
     simp [mul_comm])), Measure.measurable_map_curry hΦ _, Measure.map_prod_infinitePi_eq_bind hΦ⟩
 

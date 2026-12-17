@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
@@ -64,7 +65,7 @@ theorem hasDerivAt_exp_mul_log_sum_exp_trig (h u v : α → ℝ) (t s : ℝ) :
   have _ : MeasurableSingletonClass α := ⟨fun _ => MeasurableSpace.measurableSet_top⟩
   have hf := hasDerivAt_log_sum_exp_path (f := fun s a => Real.cos s * u a + Real.sin s * v a + h a)
     (f' := fun a => -Real.sin s * u a + Real.cos s * v a) (t := s) fun a =>
-    hasDerivAt_cos_mul_add_sin_mul (u a) (v a) (h a) s
+    Real.hasDerivAt_cos_mul_add_sin_mul (u a) (v a) (h a) s
   have := ((hf.sub_const (Real.log (∑ a, Real.exp (v a + h a)))).const_mul t).exp
   rwa [integral_count_tilted] at this
 
@@ -120,7 +121,7 @@ theorem abs_exp_mul_gibbs_average_le (h u v : α → ℝ) (t s : ℝ) :
             rw [div_le_one hZpos]
             exact Finset.single_le_sum (f := fun b => Real.exp (Real.cos s * u b +
               Real.sin s * v b + h b)) (fun _ _ => (Real.exp_pos _).le) (Finset.mem_univ a)
-          have h2 := abs_neg_sin_mul_add_cos_mul_le (u a) (v a) s
+          have h2 := Real.abs_neg_sin_mul_add_cos_mul_le (u a) (v a) s
           calc _ ≤ 1 * (|u a| + |v a|) :=
                 mul_le_mul h1 h2 (abs_nonneg _) zero_le_one
             _ = _ := one_mul _

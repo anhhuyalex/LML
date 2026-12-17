@@ -55,14 +55,10 @@ theorem hasDerivAt_replicaDiff_tilted_moving {α R : Type*} [MeasurableSpace α]
     (Ψ' := fun r σ => F (fun j => σ (some j)) * h' r (σ i))
     (fun r hr => hFo.mul ((hh r hr).comp (measurable_pi_apply i)))
     (hFo.mul (hh'.comp (measurable_pi_apply i))) (C := C * H) (C' := C * H')
-    (fun r hr σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hFb _) (hhb r hr _) (abs_nonneg _)
-        ((abs_nonneg _).trans (hFb fun j => σ (some j))))
-    (fun r hr σ => by
-      rw [abs_mul]
-      exact mul_le_mul (hFb _) (hh'b r hr _) (abs_nonneg _)
-        ((abs_nonneg _).trans (hFb fun j => σ (some j))))
+    (fun r hr σ =>
+      abs_mul_le_mul_of_abs_le (hFb _) (hhb r hr _))
+    (fun r hr σ =>
+      abs_mul_le_mul_of_abs_le (hFb _) (hh'b r hr _))
     (fun σ r hr => (hhd (σ i) r hr).const_mul _)
   have hsum := (HasDerivAt.fun_sum (u := (Finset.univ : Finset R)) fun i _ => hG (some i)).sub
     ((hG none).const_mul (Fintype.card R : ℝ))
@@ -115,9 +111,7 @@ theorem replicaDiffWith_cov_eq_replicaDiffWith {α R : Type*} [MeasurableSpace �
       (fun σ : Option R → α => F (fun j => σ (some j)) * h (σ i)) ?_ (C := C * H) ?_ e' hI
     · exact ((hF.comp (by fun_prop)).mul (hh.comp (measurable_pi_apply i))).aestronglyMeasurable
     · intro σ
-      rw [abs_mul]
-      exact mul_le_mul (hFb _) (hhb _) (abs_nonneg _)
-        ((abs_nonneg _).trans (hFb fun j => σ (some j)))
+      exact abs_mul_le_mul_of_abs_le (hFb _) (hhb _)
   simp only [replicaDiffWith]
   rw [Finset.sum_congr rfl fun i _ => hL (some i), hL none]
 

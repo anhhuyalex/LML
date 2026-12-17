@@ -292,9 +292,7 @@ theorem hasDerivAt_integral_integral_tilted_moving_of_dominated
         (mul_le_mul_of_nonneg_left ?_ (by positivity))
       rw [← integral_const_mul, ← integral_const_mul]
       refine integral_mono hiFE'.abs ((hb.const_mul _).const_mul _) fun a => ?_
-      rw [abs_mul]
-      exact mul_le_mul ((hFb r hrs ω a).trans (le_abs_self C)) (hdb r hrs ω a) (abs_nonneg _)
-        (abs_nonneg _)
+      exact abs_mul_le_mul_of_abs_le ((hFb r hrs ω a).trans (le_abs_self C)) (hdb r hrs ω a)
     have h3 : |∫ a, E' r ω a ∂μ.tilted (E r ω)| ≤ c * (B ω * ∫ a, b a ∂μ) := by
       refine (abs_integral_tilted_le_exp_mul_integral_abs hmE.aemeasurable heb hiE').trans
         (mul_le_mul_of_nonneg_left ?_ (by positivity))
@@ -308,7 +306,7 @@ theorem hasDerivAt_integral_integral_tilted_moving_of_dominated
     calc |D r ω| ≤ c * (B ω * ∫ a, b₂ a ∂μ) + (c * (|C| * (B ω * ∫ a, b a ∂μ)) +
           |C| * (c * (B ω * ∫ a, b a ∂μ))) :=
           (abs_add_le _ _).trans (add_le_add h1 ((abs_sub _ _).trans (add_le_add h2
-            (by rw [abs_mul]; exact mul_le_mul h4 h3 (abs_nonneg _) (abs_nonneg _)))))
+            (abs_mul_le_mul_of_abs_le h4 h3))))
       _ = K * (Real.exp (2 * A ω) * B ω) := by
           simp only [c, K]
           field_simp

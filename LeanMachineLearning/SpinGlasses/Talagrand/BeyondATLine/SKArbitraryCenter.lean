@@ -45,7 +45,7 @@ theorem sk_overlap_mean_sub_fixedPointMap_le (N : ℕ) (β h x : ℝ) (hx : x �
           fun i : Fin (N + 1) => (σ 1 i : ℝ)) - x|) := by
   have hbd : ∀ σ : Fin 2 → Fin (N + 1) → ℤˣ,
       |((σ 0 (Fin.last N) : ℤˣ) : ℝ) * ((σ 1 (Fin.last N) : ℤˣ) : ℝ)| ≤ 1 := fun σ => by
-    rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one]; norm_num
+    rw [abs_mul, abs_unit_intCast, abs_unit_intCast]; norm_num
   have T := sk_cavity_nu_sub_nu_zero_le_of_abs_le N 2 β x h hx
     (fun σ : Fin 2 → Fin (N + 1) → ℤˣ => ((σ 0 (Fin.last N) : ℤˣ) : ℝ) *
       ((σ 1 (Fin.last N) : ℤˣ) : ℝ)) (M := 1) hbd

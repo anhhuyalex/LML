@@ -37,7 +37,7 @@ theorem smartPathFieldEnergy_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB : �
     smartPathFieldEnergy V t ω x ≤ B + Real.sqrt (1 - t) * |ω.2| := by
   have hb : |((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| =
       Real.sqrt (1 - t) * |ω.2| := by
-    simp only [abs_mul, Int.abs_units_cast_eq_one, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
+    simp only [abs_mul, abs_unit_intCast, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
   rw [smartPathFieldEnergy_eq, add_comm B]
   exact add_le_add ((le_abs_self _).trans hb.le) (hB _)
 
@@ -71,7 +71,7 @@ theorem abs_smartPathFieldEnergy_le {V : (Fin M → ℝ) → ℝ} {B : ℝ} (hB 
     |smartPathFieldEnergy V t ω x| ≤ B + Real.sqrt (1 - t) * |ω.2| := by
   have hb : |((x.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| =
       Real.sqrt (1 - t) * |ω.2| := by
-    simp only [abs_mul, Int.abs_units_cast_eq_one, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
+    simp only [abs_mul, abs_unit_intCast, abs_of_nonneg (Real.sqrt_nonneg _), one_mul]
   rw [smartPathFieldEnergy_eq, add_comm B]
   exact (abs_add_le _ _).trans (add_le_add hb.le (hB _))
 

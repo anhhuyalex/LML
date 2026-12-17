@@ -659,7 +659,7 @@ private lemma integral_interpolating_partial_overlap_step_lt
             ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
         refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
           (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-        rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+        rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
       have hint_spin (Φ : (Fin 2 → Fin (N + 1) → ℤˣ) → ℝ) :
           Integrable (fun ω : Ω => ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin (M + 1) → ℝ),
             Φ (fun l => (σ l).1) ∂(Measure.pi fun _ : Fin 2 => μ_s.tilted (E_s ω))) P_s := by
@@ -1035,7 +1035,7 @@ private lemma integral_interpolating_partial_overlap_pow_le_succ_constraints
         ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   have hμ_prob (ω : Ω) : IsProbabilityMeasure (μ_s.tilted (E_s ω)) :=
     isProbabilityMeasure_tilted_of_ae_le
       (Measurable.of_uncurry_left hE_m).aemeasurable (ae_of_all _ (hEb ω))
@@ -1259,6 +1259,45 @@ theorem integral_interpolating_overlap_pow_le (D : ℝ) :
   have hL_ne : ((N : ℝ) + 1) ≠ 0 := by positivity
   push_cast; field_simp
 
+/-- **The interpolating law at `s = 1` is the law of the perceptron.** At `s = 1` the energy of the
+interpolation does not contain the auxiliary fields, so they integrate out, in the Gibbs measure and
+in the disorder. The test function `Φ` of the replicas `R` may depend on the patterns. -/
+theorem integral_interpolating_eq_integral_perceptron {N M : ℕ} {R : Type*} [Fintype R]
+    (u : ℝ → ℝ) (q r : ℝ) (Φ : (Fin M → Fin (N + 1) → ℝ) → (R → Fin (N + 1) → ℤˣ) → ℝ) :
+    ∫ ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ),
+        ∫ σ : R → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), Φ ω.1.1 (fun l => (σ l).1)
+          ∂(Measure.pi fun _ : R => ((Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
+            (Measure.pi fun _ : Fin M => gaussianReal 0 1)).tilted fun x =>
+              (∑ j : Fin M, u (Real.sqrt 1 *
+                  ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
+                Real.sqrt (1 - 1) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
+              ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - 1) * ω.2 i * Real.sqrt r)
+        ∂(((Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin M => gaussianReal 0 1)).prod
+          (Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1)) =
+      ∫ g : Fin M → Fin (N + 1) → ℝ, ∫ τ : R → Fin (N + 1) → ℤˣ, Φ g τ
+        ∂(Measure.pi fun _ : R => (Measure.count : Measure (Fin (N + 1) → ℤˣ)).tilted fun τ =>
+          ∑ j, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ)))
+        ∂(Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1) := by
+  have h (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :=
+    integral_pi_tilted_count_prod_sum (R := R) (fun _ : Fin M => gaussianReal 0 1)
+      (fun τ : Fin (N + 1) → ℤˣ =>
+        ∑ j, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((τ i : ℤ) : ℝ)))
+      (fun _ _ _ => (0 : ℝ)) (fun _ _ => measurable_const) (fun _ => (0 : ℝ))
+      (fun _ _ _ => le_rfl) (Φ ω.1.1)
+  simp only [Finset.sum_const_zero, add_zero, integral_const, probReal_univ, Real.exp_zero,
+    Real.log_one, smul_eq_mul, mul_one] at h
+  simp only [Real.sqrt_one, one_mul, sub_self, Real.sqrt_zero, zero_mul, mul_zero, add_zero,
+    Finset.sum_const_zero, h]
+  exact (integral_fun_fst (f := fun p : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ) =>
+      ∫ τ, Φ p.1 τ ∂(Measure.pi fun _ : R => Measure.count.tilted fun τ : Fin (N + 1) → ℤˣ =>
+        ∑ j, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, p.1 j i * ((τ i : ℤ) : ℝ))))).trans
+    (by rw [probReal_univ, one_smul]
+        exact (integral_fun_fst (f := fun g : Fin M → Fin (N + 1) → ℝ =>
+          ∫ τ, Φ g τ ∂(Measure.pi fun _ : R => Measure.count.tilted fun τ : Fin (N + 1) → ℤˣ =>
+            ∑ j, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ))))).trans
+          (by rw [probReal_univ, one_smul]))
+
 /-- **Talagrand Theorem 2.5.1 (Eq. (2.94)) for the original perceptron (`s = 1`):**
 under (2.7), `(M / (N + 1)) * K ≤ 1`, and `(q, r)` solving (2.68), for every `k : ℕ`:
 $$\nu\!\left((R_{1,2} - q)^{2k}\right) \le \left(\frac{64 k}{N + 1}\right)^k.$$ -/
@@ -1287,60 +1326,9 @@ theorem integral_perceptron_overlap_pow_le (D : ℝ) :
   have hs1 : (1 : ℝ) ∈ Icc (0 : ℝ) 1 := ⟨zero_le_one, le_rfl⟩
   have h := hK N M hs1 hd hb hα hq hr k
   dsimp only at h
-  refine le_trans (le_of_eq ?_) h
-  symm
-  let Φ (τ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=
-    (((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ) - q) ^ (2 * k)
-  let P_g := Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-  let P_z := Measure.pi fun _ : Fin M => gaussianReal 0 1
-  let P_z' := Measure.pi fun _ : Fin (N + 1) => gaussianReal 0 1
-  let P_1 := (P_g.prod P_z).prod P_z'
-  let μ_1 := (Measure.count : Measure (Fin (N + 1) → ℤˣ)).prod
-    (Measure.pi fun _ : Fin M => gaussianReal 0 1)
-  let E_perc (g : Fin M → Fin (N + 1) → ℝ) (τ : Fin (N + 1) → ℤˣ) : ℝ :=
-    ∑ j : Fin M, u ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, g j i * ((τ i : ℤ) : ℝ))
-  have hpt (ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ)) :
-      ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), Φ (fun l => (σ l).1)
-        ∂(Measure.pi fun _ : Fin 2 => μ_1.tilted (fun x =>
-          (∑ j : Fin M, u (Real.sqrt 1 *
-              ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-            Real.sqrt (1 - 1) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-          ∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - 1) * ω.2 i * Real.sqrt r)) =
-      ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, Φ τ
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E_perc ω.1.1)) := by
-    have hE_simp (x : (Fin (N + 1) → ℤˣ) × (Fin M → ℝ)) :
-        (∑ j : Fin M, u (Real.sqrt 1 *
-            ((Real.sqrt (N + 1 : ℕ))⁻¹ * ∑ i, ω.1.1 j i * ((x.1 i : ℤ) : ℝ)) +
-          Real.sqrt (1 - 1) * (Real.sqrt q * ω.1.2 j + Real.sqrt (1 - q) * x.2 j))) +
-        (∑ i : Fin (N + 1), ((x.1 i : ℤ) : ℝ) * Real.sqrt (1 - 1) * ω.2 i * Real.sqrt r) =
-        E_perc ω.1.1 x.1 + ∑ _j : Fin M, (0 : ℝ) := by
-      simp [E_perc]
-    simp_rw [hE_simp]
-    simpa using integral_pi_tilted_count_prod_sum (fun _ : Fin M => gaussianReal 0 1)
-      (E_perc ω.1.1) (fun _ _ _ => (0 : ℝ))
-      (fun _ _ => measurable_const) (fun _ => (0 : ℝ)) (fun _ _ _ => le_rfl) Φ
-  change (∫ ω, ∫ σ : Fin 2 → (Fin (N + 1) → ℤˣ) × (Fin M → ℝ), Φ (fun l => (σ l).1)
-      ∂(Measure.pi fun _ : Fin 2 => μ_1.tilted _) ∂P_1) =
-    ∫ g, ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, Φ τ
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E_perc g)) ∂P_g
-  simp_rw [hpt]
-  have hP_z : IsProbabilityMeasure P_z := by dsimp [P_z]; infer_instance
-  have hP_z' : IsProbabilityMeasure P_z' := by dsimp [P_z']; infer_instance
-  let I_g (g : Fin M → Fin (N + 1) → ℝ) : ℝ :=
-    ∫ τ : Fin 2 → Fin (N + 1) → ℤˣ, Φ τ
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E_perc g))
-  have hIg_int : Integrable I_g P_g := by
-    obtain ⟨C, hC⟩ := exists_abs_le_of_finite Φ
-    exact integrable_integral_pi_count_tilted_sum_potential hu.measurable
-      (fun _ τ => Φ τ) (fun _ => measurable_const) (fun _ τ => hC τ)
-  have hfub1 : ∫ ω : ((Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ)) × (Fin (N + 1) → ℝ),
-      I_g ω.1.1 ∂((P_g.prod P_z).prod P_z') =
-    ∫ p : (Fin M → Fin (N + 1) → ℝ) × (Fin M → ℝ), I_g p.1 ∂(P_g.prod P_z) := by
-    rw [integral_prod _ ((hIg_int.comp_fst P_z).comp_fst P_z')]
-    simp
-  rw [hfub1, integral_prod _ (hIg_int.comp_fst P_z)]
-  simp only [integral_const, probReal_univ, one_smul]
-  rfl
+  exact (integral_interpolating_eq_integral_perceptron (N := N) (M := M) (R := Fin 2) u q r
+    fun _ τ =>
+    (((N : ℝ) + 1)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ) - q) ^ (2 * k)).symm.trans_le h
 
 /-- **Exponential square-moment corollary of Theorem 2.5.1 (addition beyond Section 2.5):**
 Given `D ∈ ℝ`, there exists `K ≥ 0` (the constant of Theorem 2.5.1) such that whenever `u` satisfies
@@ -1386,7 +1374,7 @@ theorem integral_interpolating_exp_overlap_sub_sq_le (D : ℝ) :
       E_s ω x ≤ M * D + ∑ i : Fin (N + 1), |Real.sqrt (1 - s) * ω.2 i * Real.sqrt r| := by
     refine add_le_add ((Finset.sum_le_sum fun _ _ => hu.le _).trans_eq (by simp))
       (Finset.sum_le_sum fun i _ => (le_abs_self _).trans ?_)
-    rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul, abs_mul]
+    rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, one_mul, abs_mul, abs_mul]
   have hq_mem : q ∈ Icc (0 : ℝ) 1 := by
     rw [hq]; exact integral_tanh_sq_sqrt_mem_Icc r
   let d_pair (τ : Fin 2 → Fin (N + 1) → ℤˣ) : ℝ :=

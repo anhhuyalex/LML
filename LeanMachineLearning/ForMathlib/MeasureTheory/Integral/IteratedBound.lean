@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.RCLike.Basic
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.AddConst
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TiltedBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
@@ -58,33 +59,6 @@ theorem abs_integral_le_const_mul_integral {X : Type*} [MeasurableSpace X]
     |∫ x, f x ∂μ| ≤ K * ∫ x, g x ∂μ := by
   simpa only [Real.norm_eq_abs] using norm_integral_le_const_mul_integral μ (f := f) hg
     (ae_of_all _ fun x => by simpa only [Real.norm_eq_abs] using hfg x)
-
-/-- Integrating a constant plus an integrable function over a probability measure preserves the
-constant. -/
-@[simp] theorem integral_const_add_of_isProbabilityMeasure
-    {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (μ : Measure X) [IsProbabilityMeasure μ] (c : E) (f : X → E)
-    (hf : Integrable f μ) :
-    ∫ x, c + f x ∂μ = c + ∫ x, f x ∂μ := by
-  rw [integral_add (integrable_const c) hf, integral_const, probReal_univ, one_smul]
-
-/-- Integrating an integrable function plus a constant over a probability measure preserves the
-constant. -/
-@[simp] theorem integral_add_const_of_isProbabilityMeasure
-    {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (μ : Measure X) [IsProbabilityMeasure μ] (f : X → E) (c : E)
-    (hf : Integrable f μ) :
-    ∫ x, f x + c ∂μ = (∫ x, f x ∂μ) + c := by
-  simpa only [add_comm] using integral_const_add_of_isProbabilityMeasure μ c f hf
-
-/-- Integrating an integrable function minus a constant over a probability measure preserves
-the constant. -/
-@[simp] theorem integral_sub_const_of_isProbabilityMeasure
-    {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [CompleteSpace E] (μ : Measure X) [IsProbabilityMeasure μ] (f : X → E) (c : E)
-    (hf : Integrable f μ) :
-    ∫ x, f x - c ∂μ = (∫ x, f x ∂μ) - c := by
-  simpa only [sub_eq_add_neg] using integral_add_const_of_isProbabilityMeasure μ f (-c) hf
 
 /-- Domination of a triple iterated integral of a vector-valued function by the iterated
 integral of a dominating function, almost everywhere. -/

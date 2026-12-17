@@ -1,0 +1,1126 @@
+\chapter{The Variational Formula of the Ising Perceptron}\label{chap:perceptron-parisi}
+
+Let $g_1,\dots,g_M$ be independent standard Gaussian vectors in $\mathbb R^N$ and let $f:\mathbb R\to\mathbb R$ be bounded and measurable. The
+free energy per spin of the Ising perceptron is
+\[
+ p_N(f)=\frac1N\log\Big(2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\sum_{j\le M}f\Big(\frac{g_j\cdot\sigma}{\sqrt N}\Big)\Big).
+\]
+The paper \emph{The free energy of the Ising random perceptron} (OpenAI, September 2026; an unrefereed manuscript) states that
+$\mathbb E\,p_N(f)$ converges to a variational formula for $M=\lfloor\alpha N\rfloor$ and $N\to\infty$. This chapter defines the formula and proves its first properties.
+Numbers such as (2.3) refer to that paper. The limit theorem is not proved here; see Remark~\ref{rem:pp:planned-limit}.
+
+Throughout, $G,G'$ are independent standard Gaussian variables.
+
+\section{The log-mean-exponential}\label{sec:pp:log-mean-exp}
+
+\begin{definition}[The log-mean-exponential]\label{def:pp:log-mean-exp}
+  \lean{ProbabilityTheory.logMeanExp,
+        ProbabilityTheory.logMeanExp_zero,
+        ProbabilityTheory.logMeanExp_of_ne_zero,
+        ProbabilityTheory.logMeanExp_one,
+        ProbabilityTheory.mul_logMeanExp,
+        ProbabilityTheory.exp_mul_logMeanExp,
+        ProbabilityTheory.logMeanExp_eq_dslope}
+  \leanok
+Let $X$ be a random variable on a probability space and $t\in\mathbb R$. Write
+\[
+ \Lambda_t(X)=\frac1t\log\mathbb E\,e^{tX}\quad(t\ne0),\qquad \Lambda_0(X)=\mathbb E X .
+\]
+If $\mathbb E\,e^{tX}<\infty$ for $t$ in a neighborhood of $0$, then $t\mapsto\Lambda_t(X)$ is the difference quotient at $0$ of the
+cumulant-generating function of $X$, continued by its derivative at $0$.
+\end{definition}
+
+\begin{lemma}[Order, constants and bounds]\label{lem:pp:log-mean-exp-order}
+  \lean{ProbabilityTheory.logMeanExp_congr_ae,
+        ProbabilityTheory.logMeanExp_map,
+        ProbabilityTheory.logMeanExp_const,
+        ProbabilityTheory.logMeanExp_add_const,
+        ProbabilityTheory.logMeanExp_le_logMeanExp,
+        ProbabilityTheory.logMeanExp_le_of_ae_le,
+        ProbabilityTheory.le_logMeanExp_of_ae_le,
+        ProbabilityTheory.abs_logMeanExp_le,
+        ProbabilityTheory.abs_logMeanExp_sub_le}
+  \leanok
+  \uses{def:pp:log-mean-exp}
+Let $t\in\mathbb R$, and let $e^{tX}$ and $e^{tY}$ be integrable. If $t=0$, let $X$ and $Y$ be integrable.
+\begin{enumerate}
+\item $\Lambda_t(X+c)=\Lambda_t(X)+c$ and $\Lambda_t(c)=c$ for a constant $c$.
+\item If $X\le Y$ almost surely, then $\Lambda_t(X)\le\Lambda_t(Y)$.
+\item If $|X-Y|\le C$ almost surely, then $|\Lambda_t(X)-\Lambda_t(Y)|\le C$. If $X$ is measurable and $|X|\le C$ almost surely, then
+$|\Lambda_t(X)|\le C$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $\mathbb E\,e^{t(X+c)}=e^{tc}\,\mathbb E\,e^{tX}$.
+(2) For $t>0$ the map $x\mapsto e^{tx}$ is increasing and the division by $t$ keeps the order. For $t<0$ both reverse the order. For $t=0$ this
+is the monotonicity of the mean.
+(3) $X\le Y+C$ and $Y\le X+C$; use (2) and then (1).
+\end{proof}
+
+\begin{lemma}[Dependence on the weight]\label{lem:pp:log-mean-exp-weight}
+  \lean{ProbabilityTheory.monotoneOn_logMeanExp, ProbabilityTheory.continuousOn_logMeanExp}
+  \leanok
+  \uses{def:pp:log-mean-exp}
+Let $I$ be the interval of all $t$ with $\mathbb E\,e^{tX}<\infty$.
+\begin{enumerate}
+\item If $X$ is integrable, then $t\mapsto\Lambda_t(X)$ is nondecreasing on $I$.
+\item $t\mapsto\Lambda_t(X)$ is continuous on the interior of $I$, in particular at $t=0$ if $0$ is an interior point.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+The cumulant-generating function $\psi(t)=\log\mathbb E\,e^{tX}$ is convex on $I$ with $\psi(0)=0$, so the slope $\psi(t)/t$ is nondecreasing for
+$t\in I$, $t\ne0$. Jensen's inequality gives $\psi(t)\ge t\,\mathbb EX$, so $\Lambda_t(X)\ge\Lambda_0(X)$ for $t>0$ and
+$\Lambda_t(X)\le\Lambda_0(X)$ for $t<0$. This proves (1). In the interior of $I$ the function $\psi$ is differentiable, and $\psi'(0)=\mathbb EX$ if
+$0$ is an interior point. This proves (2).
+\end{proof}
+
+\begin{lemma}[Iteration and convexity]\label{lem:pp:log-mean-exp-product}
+  \lean{ProbabilityTheory.logMeanExp_logMeanExp, ProbabilityTheory.convexOn_logMeanExp}
+  \leanok
+  \uses{def:pp:log-mean-exp}
+\begin{enumerate}
+\item Let $X$ and $Y$ be independent and let $F(X,Y)$ have the finite moment $\mathbb E\,e^{tF(X,Y)}$ (a finite mean, if $t=0$). Then
+$\Lambda_t\big(x\mapsto\Lambda_t(F(x,Y))\big)=\Lambda_t(F(X,Y))$, where the outer operator is for the law of $X$.
+\item Let $t\ge0$ and let $v\mapsto\Phi_v(\omega)$ be convex for every $\omega$. Then $v\mapsto\Lambda_t(\Phi_v)$ is convex, if the moments are
+finite.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) This is Fubini's theorem for $e^{tF}$, because $e^{t\Lambda_t(F(x,Y))}=\mathbb E\,e^{tF(x,Y)}$ for almost every $x$.
+(2) For $t>0$ this is H\"older's inequality for $\log\int e^{t\Phi_v}$; for $t=0$ it is the linearity of the mean.
+\end{proof}
+
+\begin{theorem}[Derivative in a parameter]\label{thm:pp:log-mean-exp-derivative}
+  \lean{ProbabilityTheory.hasFDerivAt_logMeanExp_of_dominated,
+        ProbabilityTheory.hasDerivAt_logMeanExp_of_dominated,
+        ProbabilityTheory.hasDerivAt_logMeanExp_add_mul}
+  \leanok
+  \uses{def:pp:log-mean-exp}
+\textbf{[(3.2), second identity]} Let $X_p$ be random variables that depend on a parameter $p$ in a normed space, with derivatives $X'_p$, and let
+$\|e^{tX_p}X'_p\|$ be dominated by one integrable variable for $p$ near $p_0$. Let $e^{tX_{p_0}}$ be integrable, and $X_{p_0}$ too if $t=0$.
+Then $p\mapsto\Lambda_t(X_p)$ is differentiable at $p_0$, with the derivative
+\[
+ \langle X'_{p_0}\rangle=\frac{\mathbb E\,X'_{p_0}e^{tX_{p_0}}}{\mathbb E\,e^{tX_{p_0}}} .
+\]
+In particular, $\frac{d}{d\varepsilon}\Lambda_t(X+\varepsilon A)=\langle A\rangle$ for a bounded measurable $A$, where the mean
+$\langle\cdot\rangle$ is tilted by $e^{t(X+\varepsilon A)}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $t\ne0$ differentiate $\log\mathbb E\,e^{tX_p}$ under the mean, by dominated convergence, and divide by $t$. For $t=0$ differentiate
+$\mathbb EX_p$ under the mean. In the last statement, $|A|e^{t(X+rA)}\le Ce^{|t|(|\varepsilon|+1)C}e^{tX}$ for $|r-\varepsilon|<1$, if $|A|\le C$.
+\end{proof}
+
+\section{One step with noise}\label{sec:pp:noise}
+
+For a function $U$, a weight $t$ and a random variable $Z$ put $W(x)=\Lambda_t(U(x+Z))$, and write $\langle A\rangle_x$ for the mean of
+$A(x+Z)$ that is tilted by $e^{tU(x+Z)}$. For $Z=\sqrt s\,G$ the function $W$ is $T_{s,t}U$ of (2.3), and $\langle A\rangle_x=KA(x)$ in the
+notation of (3.1).
+
+\begin{lemma}[Derivatives in the starting point]\label{lem:pp:noise-derivatives}
+  \lean{ProbabilityTheory.lipschitzWith_logMeanExp_comp_add,
+        abs_sub_le_mul_abs_sub_of_abs_deriv_le,
+        ProbabilityTheory.hasDerivAt_logMeanExp_comp_add,
+        ProbabilityTheory.abs_deriv_logMeanExp_comp_add_le,
+        ProbabilityTheory.hasDerivAt_integral_tilted_comp_add,
+        ProbabilityTheory.deriv_deriv_logMeanExp_comp_add,
+        ProbabilityTheory.abs_deriv_deriv_logMeanExp_comp_add_le}
+  \leanok
+  \uses{lem:pp:log-mean-exp-order, thm:pp:log-mean-exp-derivative}
+\textbf{[(3.2), first identity]} Let $\mathbb E\,e^{tU(x+Z)}<\infty$ for all $x$, and $\mathbb E|U(x+Z)|<\infty$ if $t=0$.
+\begin{enumerate}
+\item If $U$ has the Lipschitz constant $K$, then so has $W$.
+\item If $U$ is differentiable with $|U'|\le D$, then $W'(x)=\langle U'\rangle_x$, so $|W'|\le D$.
+\item If also $A$ is differentiable and $A,A'$ are bounded, then
+$\frac{d}{dx}\langle A\rangle_x=\langle A'\rangle_x+t\big(\langle U'A\rangle_x-\langle U'\rangle_x\langle A\rangle_x\big)$.
+\item If also $U'$ is differentiable with $|U''|\le D_2$, then $W''+t(W')^2=\langle U''+t(U')^2\rangle_x$ and $|W''|\le D_2+2|t|D^2$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) is Lemma~\ref{lem:pp:log-mean-exp-order}(3), because $|U(x+Z)-U(y+Z)|\le K|x-y|$.
+(2) By the mean value theorem $e^{tU(y+Z)}\le e^{|t|D}e^{tU(x+Z)}$ for $|y-x|\le1$, so $De^{|t|D}e^{tU(x+Z)}$ is a dominating variable in
+Theorem~\ref{thm:pp:log-mean-exp-derivative}. (3) Differentiate numerator and denominator of $\langle A\rangle_x$ with the same dominating
+variable. (4) Put $A=U'$ in (3).
+\end{proof}
+
+\begin{theorem}[Gaussian noise]\label{thm:pp:gaussian-step}
+  \lean{LipschitzWith.integrable_comp_add_mul_gaussianReal,
+        LipschitzWith.logMeanExp_comp_add_mul_gaussianReal,
+        Differentiable.lipschitzWith_of_abs_deriv_le,
+        ProbabilityTheory.map_mul_add_mul_prod_gaussianReal,
+        ProbabilityTheory.logMeanExp_logMeanExp_comp_gaussianReal,
+        ProbabilityTheory.logMeanExp_add_mul_gaussianReal,
+        ProbabilityTheory.logMeanExp_log_cosh_gaussianReal}
+  \leanok
+  \uses{lem:pp:log-mean-exp-product, lem:pp:noise-derivatives}
+\begin{enumerate}
+\item (Semigroup property.) Let $c^2=a^2+b^2$, let $U$ be measurable, and let $\mathbb E\,e^{tU(x+cG)}<\infty$ (and $\mathbb E|U(x+cG)|<\infty$
+if $t=0$). Then $\Lambda_t\big(y\mapsto\Lambda_t(U(x+ay+bG'))\big)=\Lambda_t(U(x+cG))$, where $y$ has the law of $G$.
+\item $\Lambda_t(x+\delta G)=x+\frac12t\delta^2$.
+\item $\Lambda_1(\log\cosh(x+\delta G))=\log\cosh x+\frac12\delta^2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The variable $aG+bG'$ has the law of $cG$; use Lemma~\ref{lem:pp:log-mean-exp-product}(1). (2) $\mathbb E\,e^{t\delta G}=e^{t^2\delta^2/2}$.
+(3) $\mathbb E\cosh(x+\delta G)=e^{\delta^2/2}\cosh x$.
+\end{proof}
+
+\begin{theorem}[The heat identities]\label{thm:pp:heat}
+  \lean{ProbabilityTheory.integrable_id_mul_tilted_gaussianReal,
+        ProbabilityTheory.integral_id_mul_comp_tilted_gaussianReal,
+        ProbabilityTheory.hasFDerivAt_logMeanExp_gaussianReal_path,
+        ProbabilityTheory.hasDerivAt_logMeanExp_sqrt_gaussianReal}
+  \leanok
+  \uses{thm:pp:log-mean-exp-derivative, lem:pp:noise-derivatives}
+\textbf{[(3.2)--(3.3)]}
+\begin{enumerate}
+\item Let $U,A$ be differentiable with $U',A,A'$ bounded. For the mean tilted by $e^{tU(x+\delta G)}$,
+$\langle G\,A(x+\delta G)\rangle=\delta\,\langle A'+tU'A\rangle_x$.
+\item Let $U_r$ be functions that depend on $r$ near $r_0$, such that $(r,x)\mapsto U_r(x)$ is differentiable with the bounded partial derivatives
+$V_r$ in $r$ and $U_r'$ in $x$, and let $U_{r_0}''$ exist and be bounded. Let $\delta_r$ be differentiable near $r_0$ with a derivative $\delta'_r$ that is
+continuous at $r_0$. Then $W_r(x)=\Lambda_t(U_r(x+\delta_rG))$ is differentiable at $(r_0,x)$ and
+\[
+ \partial_xW=\langle U'\rangle_x,\qquad
+ \partial_rW=\big\langle V+\delta\delta'\big(U''+t(U')^2\big)\big\rangle_x .
+\]
+\item If $U$ does not depend on $r$ and $\delta=\sqrt s$ with $s>0$, then
+$\partial_sW=\frac12\langle U''+t(U')^2\rangle_x=\frac12\big(W''+t(W')^2\big)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Gaussian integration by parts for the function $A\,e^{tU}$, whose derivative is $(A'+tU'A)e^{tU}$; divide by the normalization.
+
+(2) \emph{Step 1 (derivative under the mean).} The function $(r,x)\mapsto U_r(x+\delta_ry)$ has the derivative
+$V+\delta'yU'$ in $r$ and $U'$ in $x$, at the point $x+\delta_ry$. Let $|V|\le M$, $|U'|\le D$, $|\delta|,|\delta'|\le B$ near $r_0$. By continuity
+$|U_r(x)|\le|U_{r_0}(x_0)|+1$ near $(r_0,x_0)$, so $|U_r(x+\delta_ry)|\le|U_{r_0}(x_0)|+1+D(1+B|y|)$. Hence all derivatives times $e^{tU}$ are
+bounded by a multiple of $e^{(1+|t|DB)|y|}$, which has a finite Gaussian mean, and Theorem~\ref{thm:pp:log-mean-exp-derivative} applies.
+
+\emph{Step 2 (integration by parts).} By (1) with $A=U'$, $\delta'\langle G\,U'\rangle=\delta\delta'\langle U''+t(U')^2\rangle_x$.
+
+(3) Here $V=0$ and $\delta\delta'=\frac12$. The second form is Lemma~\ref{lem:pp:noise-derivatives}(4).
+\end{proof}
+
+\section{The recursion with arbitrary weights}\label{sec:pp:recursion}
+
+The Parisi recursion $\mathcal P_{\zeta,\delta}$ of Definition~\ref{def:sg:parisi-functional} applies the steps $\Lambda_{\zeta_l}$ for
+$l=r-1,\dots,0$. The weights $\zeta_l$ may be any real numbers, and the weight $0$ gives a Gaussian average. In this section $f$ is measurable and has
+\emph{linear growth}: $|f(x)|\le C(1+|x|)$ for a constant $C$. Bounded measurable functions and Lipschitz functions have this property.
+
+\begin{lemma}[Functions of linear growth]\label{lem:pp:linear-growth}
+  \lean{LipschitzWith.isBigO_one_add_abs,
+        isBigO_one_add_abs_of_forall_abs_le,
+        Asymptotics.IsBigO.exists_abs_le_one_add_abs,
+        ProbabilityTheory.integrable_exp_mul_comp_gaussianReal_of_isBigO,
+        ProbabilityTheory.integrable_comp_gaussianReal_of_isBigO,
+        ProbabilityTheory.measurable_logMeanExp_comp_gaussianReal,
+        ProbabilityTheory.isBigO_logMeanExp_comp_gaussianReal,
+        SpinGlasses.measurable_parisiRecursion,
+        SpinGlasses.isBigO_parisiRecursion}
+  \leanok
+  \uses{def:sg:parisi-functional, lem:pp:log-mean-exp-order}
+Let $f$ be measurable with linear growth. Then $f(x+\delta G)$ has all exponential moments, and $x\mapsto\Lambda_t(f(x+\delta G))$ and
+$\mathcal P_{\zeta,\delta}f$ are measurable with linear growth.
+\end{lemma}
+\begin{proof}
+  \leanok
+$e^{tf(x+\delta G)}\le e^{|t|C(1+|x|)}e^{|t|C|\delta||G|}$. From $|f(x+\delta G)|\le C|x|+C(1+|\delta G|)$ and
+Lemma~\ref{lem:pp:log-mean-exp-order} we get $|\Lambda_t(f(x+\delta G))|\le C|x|+A$ with a constant $A$. Induct on the number of levels.
+\end{proof}
+
+\begin{theorem}[Properties of the recursion]\label{thm:pp:recursion}
+  \lean{SpinGlasses.parisiRecursion_congr,
+        SpinGlasses.parisiRecursion_add_levels,
+        SpinGlasses.parisiRecursion_le_parisiRecursion,
+        SpinGlasses.parisiRecursion_add_const,
+        SpinGlasses.abs_parisiRecursion_sub_le,
+        SpinGlasses.parisiRecursion_const,
+        SpinGlasses.abs_parisiRecursion_le,
+        SpinGlasses.parisiRecursion_succ_of_eq_zero,
+        SpinGlasses.parisiRecursion_succ_congr,
+        SpinGlasses.parisiRecursion_of_forall_weight_eq}
+  \leanok
+  \uses{def:sg:parisi-functional, lem:pp:linear-growth, lem:pp:log-mean-exp-weight, thm:pp:gaussian-step}
+Let $f,g$ be measurable with linear growth.
+\begin{enumerate}
+\item If $f\le g$ and $\zeta_p\le\zeta'_p$ for all $p$, then $\mathcal P_{\zeta,\delta}f\le\mathcal P_{\zeta',\delta}g$.
+\item $\mathcal P_{\zeta,\delta}(f+c)=\mathcal P_{\zeta,\delta}f+c$. If $|f-g|\le C$, then $|\mathcal P_{\zeta,\delta}f-\mathcal P_{\zeta,\delta}g|\le C$. If
+$|f|\le C$, then $|\mathcal P_{\zeta,\delta}f|\le C$.
+\item The recursion with $m+n$ levels is the recursion over the first $m$ levels, started from the recursion over the last $n$ levels. A level with
+$\delta_p=0$ has no effect, and the sign of $\delta_p$ has no effect.
+\item If all weights are equal to $t$, then $\mathcal P_{\zeta,\delta}f(x)=\Lambda_t\big(f(x+\sqrt{\textstyle\sum_p\delta_p^2}\,G)\big)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Induct on the levels. One step is nondecreasing in the function by Lemma~\ref{lem:pp:log-mean-exp-order}(2) and in the weight by
+Lemma~\ref{lem:pp:log-mean-exp-weight}(1). (2) The first claim is an induction with Lemma~\ref{lem:pp:log-mean-exp-order}(1). The second follows from
+(1) and $f\le g+C$, $g\le f+C$, and the third is the case $g=0$. (3) is the definition, with $\Lambda_t(c)=c$. For the sign, use the semigroup
+property with $b=0$. (4) is an induction with the semigroup property, Theorem~\ref{thm:pp:gaussian-step}(1).
+\end{proof}
+
+\begin{theorem}[The recursion depends on a measure]\label{thm:pp:recursion-measure}
+  \lean{SpinGlasses.parisiRecursion_eq_of_forall_sum_eq}
+  \leanok
+  \uses{thm:pp:recursion}
+Let $f$ be measurable with linear growth, let $\zeta_0<\dots<\zeta_{r-1}$ and $\zeta'_0<\dots<\zeta'_{r'-1}$. If
+\[
+ \sum_{p<r}\delta_p^2\,\mathbf 1\{\zeta_p=u\}=\sum_{p<r'}(\delta'_p)^2\,\mathbf 1\{\zeta'_p=u\}\qquad\text{for all }u\in\mathbb R,
+\]
+then $\mathcal P_{\zeta,\delta}f=\mathcal P_{\zeta',\delta'}f$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Induct on $r+r'$. If $r\ge1$ and $\delta_0=0$, remove the first level of the first recursion; this changes neither side. Do the same for the second
+recursion. Now suppose that both $\delta_0$ and $\delta'_0$ are not $0$ (or the recursion has no level). If $r\ge1$, take $u=\zeta_0$: the left sum is
+at least $\delta_0^2>0$, so $\zeta_0$ is one of the weights $\zeta'_p$, and $r'\ge1$. The same holds with exchanged roles. So both recursions have no
+levels, and then they are equal to $f$, or both have levels. In the second case $\zeta'_0\le\zeta_0$ and $\zeta_0\le\zeta'_0$, because the weights are
+increasing. Hence $\zeta_0=\zeta'_0$, and the sums at $u=\zeta_0$ give $\delta_0^2=(\delta'_0)^2$. The sums for the remaining levels are equal, the induction
+hypothesis applies to them, and the first steps agree.
+\end{proof}
+
+\section{Step paths}\label{sec:pp:step-paths}
+
+\begin{definition}[Step paths and their recursion]\label{def:pp:step-path}
+  \lean{SpinGlasses.IsStepPath,
+        SpinGlasses.stepPath,
+        SpinGlasses.stepPath_def,
+        SpinGlasses.stepPathRecursion,
+        SpinGlasses.stepPathRecursion_def}
+  \leanok
+  \uses{def:sg:parisi-functional}
+\textbf{[(2.2), Definition~2.1]} The data of a \emph{step path} are a partition $0=\zeta_0<\zeta_1<\dots<\zeta_k=1$ and values
+$0=q_0\le q_1\le\dots\le q_k$. The path is the function
+\[
+ q(u)=\sum_{p<k}(q_{p+1}-q_p)\,\mathbf 1\{\zeta_p\le u\}.
+\]
+For $f:\mathbb R\to\mathbb R$ and a number $T$ (the total variance), the \emph{value} $\mathcal V_{f,T}(q)$ is the recursion $\mathcal P_{\zeta,\delta}f(0)$ with the
+$k+1$ weights $\zeta_0,\dots,\zeta_k$ and the variances $\delta_p^2=q_{p+1}-q_p$ for $p<k$ and $\delta_k^2=T-q_k$.
+\end{definition}
+
+\begin{lemma}[The path as a function]\label{lem:pp:step-path}
+  \lean{SpinGlasses.IsStepPath.one_le,
+        SpinGlasses.IsStepPath.weight_nonneg,
+        SpinGlasses.IsStepPath.weight_le_one,
+        SpinGlasses.IsStepPath.value_nonneg,
+        SpinGlasses.IsStepPath.value_le_succ,
+        SpinGlasses.IsStepPath.increment_nonneg,
+        SpinGlasses.IsStepPath.stepPath_of_mem_Ico,
+        SpinGlasses.IsStepPath.monotone_stepPath,
+        SpinGlasses.IsStepPath.stepPath_nonneg,
+        SpinGlasses.IsStepPath.stepPath_le,
+        SpinGlasses.IsStepPath.sum_increment_eq,
+        SpinGlasses.IsStepPath.sum_increment,
+        SpinGlasses.measurable_stepPath,
+        SpinGlasses.eventually_stepPath_eq,
+        SpinGlasses.stepPath_eq_of_ae_eq,
+        SpinGlasses.isStepPath_const,
+        SpinGlasses.isStepPath_zero,
+        SpinGlasses.stepPath_const_zero}
+  \leanok
+  \uses{def:pp:step-path}
+The path has the value $q_{i+1}$ on $[\zeta_i,\zeta_{i+1})$. It is nondecreasing, measurable and right-continuous, with $0\le q(u)\le q_k$. Two step paths that
+are equal almost everywhere on $(0,1)$ are equal on $[0,1)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $u\in[\zeta_i,\zeta_{i+1})$ the sum is $\sum_{p\le i}(q_{p+1}-q_p)=q_{i+1}-q_0$. Every point has an interval to its right on which both paths are constant. If
+the paths are equal almost everywhere, this interval contains a point where they are equal.
+\end{proof}
+
+\begin{theorem}[Independence of the partition]\label{thm:pp:partition}
+  \lean{SpinGlasses.stepPathRecursion_eq_of_ae_eq}
+  \leanok
+  \uses{thm:pp:recursion-measure, lem:pp:step-path}
+Let $f$ be measurable with linear growth. If two step paths with largest values at most $T$ are equal almost everywhere on $(0,1)$, then they have the same
+value $\mathcal V_{f,T}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The sum of the variances of the levels with $\zeta_p\le u$ is $0$ for $u<0$, it is $q(u)$ for $0\le u<1$, and it is $T$ for $u\ge1$. So it is the same for both
+paths. The variance of the levels with $\zeta_p=u$ is this sum at $u$ minus its left limit at $u$. Use Theorem~\ref{thm:pp:recursion-measure}.
+\end{proof}
+
+\begin{theorem}[Last level, constant paths, and bounds]\label{thm:pp:step-values}
+  \lean{SpinGlasses.stepPathRecursion_eq_parisiRecursion,
+        SpinGlasses.stepPathRecursion_of_one_interval,
+        SpinGlasses.stepPathRecursion_zero_path,
+        SpinGlasses.stepPathRecursion_le_log_integral_exp,
+        SpinGlasses.integral_le_stepPathRecursion,
+        SpinGlasses.abs_stepPathRecursion_le}
+  \leanok
+  \uses{thm:pp:recursion, lem:pp:step-path}
+Let $q$ be a step path and $f:\mathbb R\to\mathbb R$.
+\begin{enumerate}
+\item $\mathcal V_{f,T}(q)$ is the recursion with the $k$ levels $p<k$, started from $x\mapsto\log\mathbb E\exp f(x+\sqrt{T-q_k}\,G)$.
+\item \textbf{[(2.6)]} For the constant path $r$, $\mathcal V_{f,T}(r)=\mathbb E\log\mathbb E'\exp f(\sqrt r\,G+\sqrt{T-r}\,G')$. For $r=0$ and $T=1$ this is
+$\log\mathbb E\,e^{f(G)}$.
+\item If $f$ is measurable with linear growth and $q_k\le T$, then
+$\mathbb E f(\sqrt TG)\le\mathcal V_{f,T}(q)\le\log\mathbb E\,e^{f(\sqrt TG)}$.
+\item If $f$ is measurable and $|f|\le C$, then $|\mathcal V_{f,T}(q)|\le C$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The last level has the weight $\zeta_k=1$; use Theorem~\ref{thm:pp:recursion}(3). (2) Here $k=1$ and $\zeta_0=0$. (3) All weights are between $0$ and $1$ and
+the variances have the sum $T$. By Theorem~\ref{thm:pp:recursion}(1) the value is between the values with all weights $0$ and with all weights $1$, which are given
+by Theorem~\ref{thm:pp:recursion}(4). (4) is Theorem~\ref{thm:pp:recursion}(2).
+\end{proof}
+
+\section{The variational formula}\label{sec:pp:formula}
+
+\begin{definition}[The functionals]\label{def:pp:functionals}
+  \lean{SpinGlasses.isingFieldFunctional,
+        SpinGlasses.isingFieldFunctional_def,
+        SpinGlasses.isingEntropy,
+        SpinGlasses.perceptronParisiValue}
+  \leanok
+  \uses{def:pp:step-path}
+\textbf{[(2.4), (2.5), (2.8), (2.9)]}
+\begin{enumerate}
+\item The \emph{pattern functional} is $V_f(q)=\mathcal V_{f,1}(q)$, for step paths $q$ with $q_k\le1$.
+\item The \emph{field functional} is $\ell(h)=\mathcal V_{\lambda,h_k}(h)$ with $\lambda(x)=\log\cosh x-h_k/2$, for step paths $h$.
+\item The \emph{Ising entropy} of a function $q:[0,1]\to\mathbb R$ is
+$S(q)=\sup_h\big(\ell(h)+\frac12\int_0^1h(u)q(u)\,du\big)\in[-\infty,\infty]$, over all step paths $h$.
+\item The \emph{variational value} is $\mathscr P_f(\alpha)=\inf_q\big(\alpha V_f(q)+S(q)\big)$, over all step paths $q$ with $q_k\le1$.
+\end{enumerate}
+\end{definition}
+
+\begin{theorem}[The field functional]\label{thm:pp:field-functional}
+  \lean{Real.lipschitzWith_log_cosh,
+        SpinGlasses.lipschitzWith_log_cosh_sub_const,
+        SpinGlasses.stepPathRecursion_log_cosh_sub,
+        SpinGlasses.isingFieldFunctional_eq_stepPathRecursion,
+        SpinGlasses.isingFieldFunctional_eq_of_ae_eq,
+        SpinGlasses.isingFieldFunctional_of_one_interval,
+        SpinGlasses.isingFieldFunctional_nonpos,
+        SpinGlasses.log_integral_exp_log_cosh_sub}
+  \leanok
+  \uses{def:pp:functionals, thm:pp:partition, thm:pp:step-values, thm:pp:gaussian-step}
+Let $h$ be a step path.
+\begin{enumerate}
+\item For every $T\ge h_k$, $\ell(h)=\mathcal V_{\lambda_T,T}(h)$ with $\lambda_T(x)=\log\cosh x-T/2$. This is also the recursion (2.5) of the paper, with the $k$
+levels $p<k$ and the terminal function $\log\cosh x-h_k/2$.
+\item $\ell(h)$ depends only on the function $h$ on $(0,1)$, up to sets of measure $0$.
+\item \textbf{[(2.7)]} For the constant path $H$, $\ell(H)=\mathbb E\log\cosh(\sqrt HG)-H/2$.
+\item $\ell(h)\le0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By Theorem~\ref{thm:pp:step-values}(1) the right side is the recursion with $k$ levels started from $\Lambda_1(\lambda_T(x+\sqrt{T-h_k}G))$. By
+Theorem~\ref{thm:pp:gaussian-step}(3) this is $\log\cosh x+\frac12(T-h_k)-\frac12T=\log\cosh x-\frac12h_k$, for every $T\ge h_k$.
+(2) For two paths take the larger of the two numbers $h_k$ as $T$, and use Theorem~\ref{thm:pp:partition}. (3) is
+Theorem~\ref{thm:pp:step-values}(2). (4) By Theorem~\ref{thm:pp:step-values}(3), $\ell(h)\le\log\mathbb E\,e^{\lambda(\sqrt{h_k}G)}=\frac12h_k-\frac12h_k=0$.
+\end{proof}
+
+\begin{theorem}[The entropy]\label{thm:pp:entropy}
+  \lean{SpinGlasses.le_isingEntropy,
+        SpinGlasses.isingEntropy_congr_ae,
+        SpinGlasses.isingEntropy_nonneg,
+        SpinGlasses.IsStepPath.intervalIntegrable_mul,
+        SpinGlasses.isingEntropy_mono,
+        SpinGlasses.isingEntropy_zero}
+  \leanok
+  \uses{def:pp:functionals, thm:pp:field-functional}
+\textbf{[Corollary~3.3, first part]} $S(q)\ge0$ for every function $q$, and $S(0)=0$. If $q\le q'$ on $(0,1)$ and both are integrable, then $S(q)\le S(q')$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The path $h=0$ gives $S(q)\ge\ell(0)=0$. For $q=0$ every term of the supremum is $\ell(h)\le0$, by Theorem~\ref{thm:pp:field-functional}(4). Every term is
+nondecreasing in $q$, because $h\ge0$.
+\end{proof}
+
+\begin{theorem}[The variational value is finite]\label{thm:pp:finite-value}
+  \lean{SpinGlasses.coe_perceptronParisiValue,
+        SpinGlasses.neg_mul_le_perceptronParisiValue,
+        SpinGlasses.perceptronParisiValue_le}
+  \leanok
+  \uses{thm:pp:step-values, thm:pp:entropy}
+\textbf{[(2.10)]} Let $\alpha\ge0$ and let $f$ be measurable with $|f|\le C$. The infimum $\mathscr P_f(\alpha)$ is finite, and
+\[
+ -\alpha C\le\mathscr P_f(\alpha)\le\alpha\log\mathbb E\,e^{f(G)} .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+For every path $\alpha V_f(q)+S(q)\ge-\alpha C+0$. The path $q=0$ has the value $\alpha\log\mathbb E\,e^{f(G)}+0$.
+\end{proof}
+
+\begin{theorem}[Constant paths and the replica-symmetric functional]\label{thm:pp:rs-link}
+  \lean{SpinGlasses.perceptronRSFunctional_eq_stepPathRecursion_add,
+        SpinGlasses.perceptronRSFunctional_sub_log_two_le}
+  \leanok
+  \uses{thm:pp:step-values, thm:pp:field-functional, def:sg-tal:perceptron-rs-functional}
+Let $F(\alpha,r,q)$ be the replica-symmetric functional of Talagrand, with the function $u=f$. For $r,q\ge0$,
+\[
+ F(\alpha,r,q)=\log2+\alpha V_f(q)+\ell(r)+\tfrac12rq ,
+\]
+where $q$ and $r$ also denote the constant paths. Hence $F(\alpha,r,q)-\log2\le\alpha V_f(q)+S(q)$ for every $r\ge0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By (2.6) and (2.7) the right side is $\log2+\alpha\,\mathbb E\log\mathbb E'e^{f(\sqrt qG+\sqrt{1-q}G')}+\mathbb E\log\cosh(\sqrt rG)-\frac12r+\frac12rq$, and
+$\log2+\log\cosh=\log(2\cosh)$. The constant path $r$ is one of the paths in the supremum $S(q)$.
+\end{proof}
+
+\section{Means along the recursion}\label{sec:pp:chain}
+
+\begin{definition}[The tilted mean along the recursion]\label{def:pp:chain}
+  \lean{SpinGlasses.parisiRecursionMean,
+        SpinGlasses.parisiRecursionMean_zero,
+        SpinGlasses.parisiRecursionMean_succ,
+        SpinGlasses.parisiRecursionMean_add_levels,
+        SpinGlasses.parisiRecursionMean_congr,
+        SpinGlasses.parisiRecursionMean_level_succ,
+        SpinGlasses.parisiRecursion_level_eq,
+        SpinGlasses.parisiDerivSecondMoment,
+        SpinGlasses.parisiDerivSecondMoment_def,
+        SpinGlasses.parisiDerivSecondMoment_add_levels,
+        SpinGlasses.parisiDerivSecondMoment_congr}
+  \leanok
+  \uses{def:sg:parisi-functional}
+\textbf{[(3.1)]} Fix $f$, weights $\zeta_0,\dots,\zeta_{r-1}$ and standard deviations $\delta_0,\dots,\delta_{r-1}$. Let $U_r=f$, and let
+$U_p(x)=\Lambda_{\zeta_p}\big(U_{p+1}(x+\delta_pG)\big)$ for $p=r-1,\dots,0$. Thus $U_p$ is the recursion over the levels $p,\dots,r-1$. One step of the
+\emph{chain} goes from $Z_p=x$ to $Z_{p+1}=x+\delta_pG$, where $G$ has the standard Gaussian law tilted by $e^{\zeta_pU_{p+1}(x+\delta_pG)}$. For the chain with
+$Z_0=x$ and for $p\le r$ write
+\[
+ \mathbf E_xA(Z_p),\qquad \rho_p(x)=\mathbf E_x\,U_p'(Z_p)^2 .
+\]
+\end{definition}
+
+In Lean the mean $\mathbf E_xA(Z_p)$ is defined by the same recursion over the levels as $U_0$: for $p=0$ it is $A(x)$, and for $p\ge1$ it is the tilted mean of the
+$(p-1)$-step mean that starts at $x+\delta_0G$. No stochastic process is needed.
+
+\begin{lemma}[Properties of the mean]\label{lem:pp:chain-mean}
+  \lean{SpinGlasses.abs_parisiRecursionMean_le,
+        SpinGlasses.measurable_parisiRecursionMean,
+        SpinGlasses.isProbabilityMeasure_tilted_parisiRecursion,
+        SpinGlasses.integrable_parisiRecursionMean,
+        SpinGlasses.parisiRecursionMean_add_const_mul,
+        SpinGlasses.parisiRecursionMean_mono,
+        SpinGlasses.parisiRecursionMean_nonneg,
+        SpinGlasses.sq_parisiRecursionMean_le,
+        SpinGlasses.parisiRecursionMean_terminal_add_const,
+        SpinGlasses.parisiDerivSecondMoment_add_const}
+  \leanok
+  \uses{def:pp:chain, lem:pp:linear-growth}
+Let $f$ be measurable with linear growth and let $A,B$ be bounded and measurable.
+\begin{enumerate}
+\item $\mathbf E_xA(Z_p)$ is measurable in $x$, linear and nondecreasing in $A$, and $|\mathbf E_xA(Z_p)|\le\sup|A|$.
+\item $(\mathbf E_xA(Z_p))^2\le\mathbf E_xA(Z_p)^2$.
+\item If a constant is added to $f$, then the means $\mathbf E_xA(Z_p)$ and the numbers $\rho_p(x)$ do not change.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+By Lemma~\ref{lem:pp:linear-growth} every tilted law in the chain is a probability measure. (1) and (2) are inductions on the levels; one step of (2) is
+$(\mathbb E\,X)^2\le\mathbb E\,X^2$. (3) By Theorem~\ref{thm:pp:recursion}(2) every $U_p$ changes by the same constant, which changes neither the tilted laws nor the
+derivatives.
+\end{proof}
+
+\begin{theorem}[Derivatives of the recursion in the starting point]\label{thm:pp:recursion-derivatives}
+  \lean{SpinGlasses.parisiRecursion_derivative_bounds,
+        SpinGlasses.deriv_parisiRecursion}
+  \leanok
+  \uses{def:pp:chain, lem:pp:noise-derivatives}
+Let $f$ be differentiable with $|f'|\le D$.
+\begin{enumerate}
+\item $U_0$ is differentiable, $|U_0'|\le D$, and $U_0'(x)=\mathbf E_xf'(Z_r)$.
+\item If $f'$ is differentiable with $|f''|\le D_2$, then $U_0'$ is differentiable and $|U_0''|\le D_2+2D^2\sum_{p<r}|\zeta_p|$.
+\end{enumerate}
+The same holds for every $U_p$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Induct on the levels with Lemma~\ref{lem:pp:noise-derivatives}(2) and (4). Each level adds $2|\zeta_p|D^2$ to the bound of the second derivative.
+\end{proof}
+
+\begin{lemma}[The second moments of the derivatives]\label{lem:pp:second-moments}
+  \lean{SpinGlasses.parisiDerivSecondMoment_nonneg,
+        SpinGlasses.parisiDerivSecondMoment_le,
+        SpinGlasses.parisiDerivSecondMoment_le_succ}
+  \leanok
+  \uses{lem:pp:chain-mean, thm:pp:recursion-derivatives}
+\textbf{[Lemma~3.1, monotonicity in $i$]} Let $f$ be differentiable with $|f'|\le D$. Then $0\le\rho_0(x)\le\rho_1(x)\le\dots\le\rho_r(x)\le D^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Theorem~\ref{thm:pp:recursion-derivatives}(1) for the single level $p$ gives $U_p'(z)=\mathbf E[U_{p+1}'(Z_{p+1})\mid Z_p=z]$. By Lemma~\ref{lem:pp:chain-mean}(2),
+$U_p'(z)^2\le\mathbf E[U_{p+1}'(Z_{p+1})^2\mid Z_p=z]$. Take the mean over $Z_p$. The last bound is $|f'|\le D$.
+\end{proof}
+
+\begin{lemma}[Continuity]\label{lem:pp:continuity}
+  \lean{ProbabilityTheory.eventually_abs_comp_add_mul_le,
+        ProbabilityTheory.continuous_integral_comp_gaussianReal,
+        ProbabilityTheory.continuous_logMeanExp_gaussianReal,
+        ProbabilityTheory.continuous_integral_tilted_gaussianReal,
+        SpinGlasses.lipschitzWith_parisiRecursion,
+        SpinGlasses.continuous_parisiRecursion,
+        SpinGlasses.continuous_parisiRecursionMean,
+        SpinGlasses.continuous_parisiDerivSecondMoment}
+  \leanok
+  \uses{def:pp:chain, lem:pp:noise-derivatives, lem:pp:log-mean-exp-order}
+\textbf{[Lemma~3.1, continuity at zero variances]} Let $f$ have the Lipschitz constant $K$. Then $\mathcal P_{\zeta,\delta}f$ has the Lipschitz constant $K$, and
+$\mathcal P_{\zeta,\delta}f(x)$ is jointly continuous in $(\delta,x)$. If $A$ is bounded and continuous, then $\mathbf E_xA(Z_r)$ is jointly continuous in
+$(\delta,x)$. If $f$ is differentiable with a bounded and continuous derivative, then $\rho_p(x)$ is continuous in $\delta$. The values $\delta_p=0$ are allowed.
+\end{lemma}
+\begin{proof}
+  \leanok
+The Lipschitz constant is Lemma~\ref{lem:pp:noise-derivatives}(1), for each level. For the continuity of one step, let $U_a$ be functions with the common
+Lipschitz constant $K$, jointly continuous in $(a,x)$, and let $\delta_a$ be continuous. Near a point $(a_0,x_0)$ the number $|U_a(x+\delta_ay)|$ is at most
+$|U_{a_0}(x_0)|+1+K(|\delta_{a_0}|+1)|y|$. Hence the integrands $e^{tU}$, $U$ and $A\,e^{tU}$ are bounded by $M e^{w|y|}$ with constants $M,w$, and dominated convergence
+gives the continuity of the integrals. Induct on the levels. For $\rho_p$ use this twice: for $U_p'=\mathbf E f'(Z_r)$ as a function of $(\delta,x)$, and then for the mean
+of $(U_p')^2$.
+\end{proof}
+
+\section{First variation}\label{sec:pp:first-variation}
+
+\begin{theorem}[Derivative of the recursion in the variances]\label{thm:pp:recursion-variation}
+  \lean{SpinGlasses.abs_heat_parisiRecursion_le,
+        SpinGlasses.parisiRecursion_succ_heat,
+        SpinGlasses.hasFDerivAt_parisiRecursion_path,
+        SpinGlasses.hasDerivAt_parisiRecursion_path,
+        SpinGlasses.parisiRecursionMean_heat_sub}
+  \leanok
+  \uses{thm:pp:heat, thm:pp:recursion-derivatives, lem:pp:chain-mean}
+Let $f$ be twice differentiable with bounded $f'$ and $f''$. Put $H_p(x)=\mathbf E_x\big[(U_p''+\zeta_p(U_p')^2)(Z_p)\big]$ for $p\le r$, where $\zeta_r$ is any number.
+\begin{enumerate}
+\item Let $\delta_p(s)$ be differentiable for $s$ in an open set, with continuous derivatives. Then
+$\frac{d}{ds}\mathcal P_{\zeta,\delta(s)}f(x)=\sum_{p<r}\delta_p\delta_p'\,H_p(x)$.
+\item $H_{p+1}(x)-H_p(x)=(\zeta_{p+1}-\zeta_p)\,\rho_{p+1}(x)$ for $p<r$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Induct on the levels. Let $W(s,x)$ be the recursion over the levels $1,\dots,r-1$; by the induction hypothesis it is differentiable in $(s,x)$, with the bounded derivatives
+$\sum_{1\le p<r}\delta_p\delta'_p\,H^{(1)}_p$ in $s$ and $\partial_xW$ in $x$, where $H^{(1)}_p$ is the mean $H_p$ for the chain that starts at level $1$.
+Theorem~\ref{thm:pp:heat}(2) for the level $0$ gives the derivative
+$\langle\sum_{1\le p<r}\delta_p\delta'_pH^{(1)}_p+\delta_0\delta_0'(\partial_x^2W+\zeta_0(\partial_xW)^2)\rangle_x$. The tilted mean $\langle\cdot\rangle_x$ is the first step of the
+chain, so the sum gives the terms $p\ge1$. The last term is $\delta_0\delta_0'H_0(x)$ by the identity in (2).
+
+(2) By Lemma~\ref{lem:pp:noise-derivatives}(4) for the level $p$, $(U_p''+\zeta_p(U_p')^2)(z)=\mathbf E[(U_{p+1}''+\zeta_p(U_{p+1}')^2)(Z_{p+1})\mid Z_p=z]$. Take the mean over
+$Z_p$. Thus $H_p(x)=\mathbf E_x[(U_{p+1}''+\zeta_p(U_{p+1}')^2)(Z_{p+1})]$. Subtract this from $H_{p+1}(x)$.
+\end{proof}
+
+For a step path $q$ with $q_k\le T$ and a function $f$, let $\rho_p(q)$ be the number $\rho_p(0)$ of the recursion $\mathcal V_{f,T}(q)$, which has $k+1$ levels.
+
+\begin{theorem}[First variation of the value of a path]\label{thm:pp:path-variation}
+  \lean{SpinGlasses.stepPathDerivSecondMoment,
+        SpinGlasses.stepPathDerivSecondMoment_def,
+        SpinGlasses.stepPathDerivSecondMoment_nonneg,
+        SpinGlasses.stepPathDerivSecondMoment_le,
+        SpinGlasses.stepPathDerivSecondMoment_le_succ,
+        SpinGlasses.IsStepPath.segment,
+        SpinGlasses.continuous_stepPathRecursion_segment,
+        SpinGlasses.continuous_stepPathDerivSecondMoment_segment,
+        SpinGlasses.hasDerivWithinAt_stepPathRecursion_segment}
+  \leanok
+  \uses{thm:pp:recursion-variation, lem:pp:continuity, lem:pp:second-moments, def:pp:step-path}
+\textbf{[Lemma~3.1, (3.4)]} Let $f$ be twice differentiable with bounded $f'$ and $f''$, and let $q,q'$ be step paths with the same partition and largest values at most $T$. Put
+$q^a=q+a(q'-q)$. For every $a\in[0,1]$,
+\[
+ \frac{d}{da}\mathcal V_{f,T}(q^a)=-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)\,(q'_{p+1}-q_{p+1})\,\rho_{p+1}(q^a),
+\]
+where the derivative is one-sided at $a=0$ and $a=1$. The numbers $\rho_p(q^a)$ are continuous in $a$, nonnegative, nondecreasing in $p$ and at most $\sup|f'|^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 ($0<a<1$).} Let $s_p(a)$ be the variance of level $p\le k$. It is an affine function of $a$ that is nonnegative on $[0,1]$. So for $0<a<1$ it is positive or
+identically $0$. In both cases $\delta_p=\sqrt{s_p}$ is continuously differentiable on $(0,1)$ with $\delta_p\delta_p'=\frac12s_p'$. By
+Theorem~\ref{thm:pp:recursion-variation}(1) the derivative is $\frac12\sum_{p\le k}s_p'H_p(0)$. Put $c_p=q'_p-q_p$ for $p\le k$ and $c_{k+1}=0$. Then $c_0=0$ and
+$s_p'=c_{p+1}-c_p$. Summation by parts gives $\sum_{p\le k}(c_{p+1}-c_p)H_p=-\sum_{p<k}c_{p+1}(H_{p+1}-H_p)$. Use Theorem~\ref{thm:pp:recursion-variation}(2).
+
+\emph{Step 2 (end points).} By Lemma~\ref{lem:pp:continuity} the value and the numbers $\rho_p$ are continuous on $[0,1]$. A function that is continuous on
+$[0,1]$ and differentiable on $(0,1)$, and whose derivative has a limit at an end point, has this limit as its one-sided derivative there.
+The last statement is Lemma~\ref{lem:pp:second-moments}.
+\end{proof}
+
+\section{Continuity in the path and order of the tails}\label{sec:pp:path-order}
+
+\begin{lemma}[Common refinement]\label{lem:pp:refinement}
+  \lean{SpinGlasses.IsStepPath.exists_mem_Ico,
+        SpinGlasses.IsStepPath.exists_refinement,
+        SpinGlasses.exists_common_refinement,
+        SpinGlasses.IsStepPath.integral_eq_sum,
+        SpinGlasses.ae_eq_of_eqOn_Ico,
+        SpinGlasses.integral_congr_of_eqOn_Ico}
+  \leanok
+  \uses{lem:pp:step-path}
+For two step paths there are data with one common partition that give the same two functions on $[0,1)$. Their largest values are not larger than before. If $g$
+has the value $c_i$ on $[\zeta_i,\zeta_{i+1})$ for every $i<k$, then $\int_{\zeta_j}^1g=\sum_{j\le i<k}(\zeta_{i+1}-\zeta_i)c_i$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $\xi_0<\dots<\xi_K$ be the points of both partitions in increasing order. Give the new data the values $a_0=0$ and $a_{j+1}=q(\xi_j)$. Every interval
+$[\xi_j,\xi_{j+1})$ is in one interval of each old partition, because all old partition points are among the $\xi_j$. The integral is a sum over the intervals.
+\end{proof}
+
+\begin{theorem}[Continuity and tail order]\label{thm:pp:path-order}
+  \lean{SpinGlasses.abs_stepPathRecursion_sub_le,
+        SpinGlasses.stepPathRecursion_le_of_forall_integral_le}
+  \leanok
+  \uses{thm:pp:path-variation, lem:pp:refinement, thm:pp:partition}
+\textbf{[Proposition~3.2, (3.7), (3.9)]} Let $f$ be twice differentiable with bounded $f',f''$ and $|f'|\le D$. Let $q$ and $q'$ be step paths, with any two
+partitions and with largest values at most $T$.
+\begin{enumerate}
+\item $|\mathcal V_{f,T}(q')-\mathcal V_{f,T}(q)|\le\frac12D^2\int_0^1|q'(u)-q(u)|\,du$.
+\item If $\int_s^1q'\ge\int_s^1q$ for every $s\in[0,1]$, then $\mathcal V_{f,T}(q')\le\mathcal V_{f,T}(q)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:pp:partition} and Lemma~\ref{lem:pp:refinement} we may assume that the partitions are equal. Put $w_i=\zeta_{i+1}-\zeta_i$ and $a_i=w_i(q'_{i+1}-q_{i+1})$.
+
+(1) By Theorem~\ref{thm:pp:path-variation} the derivative along the segment is at most $\frac12D^2\sum_i|a_i|$ in absolute value. This sum is the integral of $|q'-q|$.
+
+(2) Let $c_i=\rho_{i+1}$ at a point of the segment, so $0\le c_0\le c_1\le\dots$. \textbf{[(3.10)]} With $A_j=\sum_{i\ge j}a_i=\int_{\zeta_j}^1(q'-q)\ge0$,
+\[
+ \sum_ia_ic_i=c_0A_0+\sum_{j\ge1}(c_j-c_{j-1})A_j\ge0 .
+\]
+The derivative along the segment is $-\frac12\sum_ia_ic_i\le0$.
+\end{proof}
+
+\begin{theorem}[The variations of the field functional]\label{thm:pp:field-variation}
+  \lean{SpinGlasses.log_cosh_sub_const_derivative_bounds,
+        SpinGlasses.fieldDerivSecondMoment,
+        SpinGlasses.fieldDerivSecondMoment_def,
+        SpinGlasses.stepPathDerivSecondMoment_log_cosh_sub,
+        SpinGlasses.fieldDerivSecondMoment_mem_Icc,
+        SpinGlasses.fieldDerivSecondMoment_le_succ,
+        SpinGlasses.hasDerivWithinAt_isingFieldFunctional_segment,
+        SpinGlasses.abs_isingFieldFunctional_sub_le,
+        SpinGlasses.isingFieldFunctional_le_of_forall_integral_le}
+  \leanok
+  \uses{thm:pp:path-order, thm:pp:field-functional, lem:pp:chain-mean}
+\textbf{[(3.5), (3.6), (3.8)]} For a step path $h$ let $\rho_p(h)$, $p\le k$, be the numbers $\rho_p(0)$ of the recursion with the terminal function $\log\cosh$, the weights
+$\zeta_p$ and the variances $h_{p+1}-h_p$, $p<k$.
+\begin{enumerate}
+\item $0\le\rho_0(h)\le\dots\le\rho_k(h)\le1$.
+\item For step paths $h,h'$ with the same partition, $h^a=h+a(h'-h)$ and $a\in[0,1]$,
+\[
+ \frac{d}{da}\ell(h^a)=-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}(h^a).
+\]
+\item For any two step paths $|\ell(h')-\ell(h)|\le\frac12\int_0^1|h'-h|$, and $\ell(h')\le\ell(h)$ if $\int_s^1h'\ge\int_s^1h$ for all $s\in[0,1]$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+Take $T\ge h_k$, and $T\ge h'_k$ if there are two paths. By Theorem~\ref{thm:pp:field-functional}(1), $\ell=\mathcal V_{\lambda_T,T}$ with
+$\lambda_T=\log\cosh-T/2$. The derivatives of $\lambda_T$ are $\tanh$ and $1-\tanh^2$, both at most $1$ in absolute value. So the statements are
+Theorems~\ref{thm:pp:path-variation} and~\ref{thm:pp:path-order}. We only have to show that the numbers $\rho_p$, $p\le k$, of the recursion $\mathcal V_{\lambda_T,T}(h)$ are
+$\rho_p(h)$. The last level of this recursion gives $\log\cosh x-h_k/2$, by Theorem~\ref{thm:pp:gaussian-step}(3), and a constant in the terminal
+function has no effect, by Lemma~\ref{lem:pp:chain-mean}(3).
+\end{proof}
+
+\begin{theorem}[The infimum over paths below one]\label{thm:pp:below-one}
+  \lean{SpinGlasses.IsStepPath.const_mul,
+        SpinGlasses.stepPath_const_mul,
+        SpinGlasses.iInf_isStepPath_lt_one_eq,
+        SpinGlasses.perceptronParisiValue_eq_iInf_lt_one}
+  \leanok
+  \uses{thm:pp:entropy, lem:pp:continuity, def:pp:functionals}
+\textbf{[Corollary~3.3, (3.11)]} Let $f$ be Lipschitz and $\alpha\in\mathbb R$. The infimum of $\alpha V_f(q)+S(q)$ over the step paths with $q_k<1$ is equal to the infimum over
+the step paths with $q_k\le1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Let $q$ be a step path with $q_k\le1$. If $S(q)=\infty$ there is nothing to prove. For $0<c<1$ the path $cq$ is a step path with the largest value $cq_k<1$, and
+$S(cq)\le S(q)$ by Theorem~\ref{thm:pp:entropy}. By Lemma~\ref{lem:pp:continuity}, $V_f(cq)\to V_f(q)$ as $c\uparrow1$. So the first infimum is at most
+$\lim_{c\uparrow1}(\alpha V_f(cq)+S(q))=\alpha V_f(q)+S(q)$.
+\end{proof}
+
+\section{Order in the absolute value}\label{sec:pp:abs-order}
+
+A function $A$ on $\mathbb R$ is \emph{nondecreasing in $|x|$} if $|x|\le|y|$ implies $A(x)\le A(y)$. Such a function is even.
+
+\begin{lemma}[Association for tilted means]\label{lem:pp:association}
+  \lean{MeasureTheory.integral_le_integral_tilted,
+        MeasureTheory.integral_tilted_le_integral_tilted}
+  \leanok
+Let $\mu$ be a finite measure and let $\langle\cdot\rangle_F$ be the mean for the probability measure proportional to $e^F\mu$. Let $e^F,e^G$ be $\mu$-integrable and let
+$A$ be integrable for both tilted measures. If $(A(x)-A(y))\big((G-F)(x)-(G-F)(y)\big)\ge0$ for all $x,y$, then $\langle A\rangle_F\le\langle A\rangle_G$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Put $L=e^{G-F}$ and let $X,Y$ be independent with the law $\langle\cdot\rangle_F$. Then $(A(X)-A(Y))(L(X)-L(Y))\ge0$, and the mean is
+$2(\langle AL\rangle_F-\langle A\rangle_F\langle L\rangle_F)\ge0$. Divide by $\langle L\rangle_F$ and use $\langle A\rangle_G=\langle AL\rangle_F/\langle L\rangle_F$.
+\end{proof}
+
+\begin{theorem}[A Gaussian step keeps the order in the absolute value]\label{thm:pp:abs-order}
+  \lean{Real.cosh_mul_cosh_le_cosh_mul_cosh,
+        ProbabilityTheory.integral_comp_add_mul_gaussianReal_of_even,
+        ProbabilityTheory.integral_tilted_comp_add_mul_gaussianReal_le_of_abs_le,
+        ProbabilityTheory.integral_tilted_mul_comp_add_mul_le_of_abs_le}
+  \leanok
+  \uses{lem:pp:association}
+\textbf{[Lemma~3.4]} Let $W$ be even and let $A$ be nondecreasing in $|x|$. Suppose that $e^{ay+W(sy)}$ and $A(sy)e^{ay+W(sy)}$ are integrable for the standard Gaussian measure, for
+every $a\in\mathbb R$. Then the mean of $A(x+sG)$ tilted by $e^{W(x+sG)}$ is nondecreasing in $|x|$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $s=0$ the mean is $A(x)$. Let $s\ne0$ and let $\gamma$ be the standard Gaussian measure.
+
+\emph{Step 1.} For an even function $B$, the Gaussian shift and the symmetry of $\gamma$ give
+\[
+ \int B(x+sy)\,\gamma(dy)=e^{-x^2/(2s^2)}\int e^{xy/s}B(sy)\,\gamma(dy)=e^{-x^2/(2s^2)}\int\cosh(xy/s)B(sy)\,\gamma(dy).
+\]
+Use this for $B=Ae^W$ and $B=e^W$. The tilted mean is the mean of $A(sy)$ for the probability measure proportional to $e^{F_x(y)}\gamma(dy)$ with $F_x(y)=W(sy)+\log\cosh(xy/s)$.
+
+\emph{Step 2.} Let $|x|\le|x'|$. For $|y|\le|z|$ we have
+$\cosh(x'y/s)\cosh(xz/s)\le\cosh(x'z/s)\cosh(xy/s)$, because $2\cosh u\cosh v=\cosh(u+v)+\cosh(u-v)$ and, for $0\le a\le b$ and $0\le y\le z$, $by+az\le bz+ay$ and
+$|by-az|\le bz-ay$. So $F_{x'}-F_x$ is nondecreasing in $|y|$, and so is $A(sy)$. Use Lemma~\ref{lem:pp:association}.
+\end{proof}
+
+\begin{lemma}[Even convex functions]\label{lem:pp:even-convex}
+  \lean{Function.Even.deriv,
+        Function.Even.apply_abs,
+        ConvexOn.le_of_abs_le_of_even,
+        ConvexOn.deriv_nonneg_of_even,
+        ConvexOn.sq_deriv_le_of_abs_le_of_even,
+        ConvexOn.sq_deriv_le_sq_deriv_of_sub_le}
+  \leanok
+Let $U$ be even, convex and differentiable. Then $U$ and $(U')^2$ are nondecreasing in $|x|$. If $V$ is differentiable and $V-U$ is nondecreasing in $|x|$, then
+$(U')^2\le(V')^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+$U'$ is odd and nondecreasing, so $0\le U'(x)\le U'(y)$ for $0\le x\le y$. For $x\ge0$ also $(V-U)'(x)\ge0$, so $0\le U'(x)\le V'(x)$, and both squares are even.
+\end{proof}
+
+\begin{lemma}[The recursion of an even convex function]\label{lem:pp:recursion-even-convex}
+  \lean{SpinGlasses.parisiRecursion_neg,
+        SpinGlasses.convexOn_parisiRecursion,
+        SpinGlasses.parisiRecursionMean_le_of_abs_le,
+        SpinGlasses.parisiDerivSecondMoment_le_of_abs_le}
+  \leanok
+  \uses{thm:pp:abs-order, lem:pp:even-convex, lem:pp:log-mean-exp-product, def:pp:chain}
+Let $f$ be measurable with linear growth.
+\begin{enumerate}
+\item If $f$ is even, then $\mathcal P_{\zeta,\delta}f$ is even. If $f$ is convex and all $\zeta_p\ge0$, then $\mathcal P_{\zeta,\delta}f$ is convex.
+\item Let $f$ be even and let $A$ be bounded, measurable and nondecreasing in $|x|$. Then $\mathbf E_xA(Z_r)$ is nondecreasing in $|x|$.
+\item Let $f$ be even, convex and differentiable with bounded $f'$, and let all $\zeta_p\ge0$. Then $\rho_p(x)$ is nondecreasing in $|x|$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) $G$ and $-G$ have the same law. Convexity is Lemma~\ref{lem:pp:log-mean-exp-product}(2), for each level. (2) Use Theorem~\ref{thm:pp:abs-order} with
+$W=\zeta_pU_{p+1}$ for each level. (3) $U_p$ is even and convex by (1), so $(U_p')^2$ is nondecreasing in $|x|$ by Lemma~\ref{lem:pp:even-convex}. Use (2).
+\end{proof}
+
+\section{Comparison in the weights}\label{sec:pp:weight-comparison}
+
+\begin{lemma}[Comparison of one step]\label{lem:pp:one-step-comparison}
+  \lean{ProbabilityTheory.logMeanExp_sub_logMeanExp_le_of_abs_le}
+  \leanok
+  \uses{thm:pp:abs-order, def:pp:log-mean-exp}
+Let $t\ge0$, let $V,V'$ be measurable with linear growth, let $V'$ be even, and let $V-V'$ be nondecreasing in $|x|$. Then
+$\Lambda_t(V(x+sG))-\Lambda_t(V'(x+sG))$ is nondecreasing in $|x|$.
+\end{lemma}
+\begin{proof}
+  \leanok
+For $t>0$ the difference is $\frac1t\log$ of the mean of $e^{t(V-V')(x+sG)}$ tilted by $e^{tV'(x+sG)}$. Use Theorem~\ref{thm:pp:abs-order} with
+$A=e^{t(V-V')}$ and $W=tV'$. For $t=0$ the difference is $\mathbb E(V-V')(x+sG)$; use the theorem with $W=0$.
+\end{proof}
+
+\begin{theorem}[Comparison of two recursions]\label{thm:pp:weight-comparison}
+  \lean{SpinGlasses.parisiRecursion_sub_le_of_abs_le,
+        SpinGlasses.parisiRecursionMean_le_parisiRecursionMean,
+        SpinGlasses.parisiDerivSecondMoment_le_parisiDerivSecondMoment}
+  \leanok
+  \uses{lem:pp:one-step-comparison, lem:pp:recursion-even-convex, thm:pp:recursion-variation, lem:pp:continuity, lem:pp:association, lem:pp:even-convex}
+Let $g$ be even, convex and twice differentiable with bounded $g',g''$. Let $f$ be measurable with linear growth such that $f-g$ is nondecreasing in $|x|$, and let
+$0\le\zeta'_p\le\zeta_p$ for all $p$. Compare the recursion of $(f,\zeta)$, with the chain $Z$, and the recursion of $(g,\zeta')$, with the chain $Z'$, for the
+same $\delta$.
+\begin{enumerate}
+\item $\mathcal P_{\zeta,\delta}f-\mathcal P_{\zeta',\delta}g$ is nondecreasing in $|x|$.
+\item Let $A,A'$ be bounded and measurable with $A'\le A$, and let $A$ be nondecreasing in $|x|$. Then $\mathbf E_xA'(Z'_r)\le\mathbf E_xA(Z_r)$.
+\item If $f$ is convex and differentiable with bounded $f'$, then the second moments satisfy $\rho'_p(x)\le\rho_p(x)$ for $p\le r$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one step with one function).} We show that $\Lambda_t(g(x+sG))-\Lambda_{t'}(g(x+sG))$ is nondecreasing in $|x|$ for $0\le t'\le t$. Let $R_u(x)$, $0\le u\le s^2$, be the recursion of
+$g$ with the two weights $t,t'$ and the variances $u,s^2-u$. Then $R_{s^2}=\Lambda_t(g(x+sG))$ and $R_0=\Lambda_{t'}(g(x+sG))$. By Theorem~\ref{thm:pp:recursion-variation},
+for $0<u<s^2$,
+\[
+ \partial_uR_u(x)=\tfrac12\big(H_0(x)-H_1(x)\big)=\tfrac12(t-t')\,\rho_1(x),
+\]
+which is nondecreasing in $|x|$ by Lemma~\ref{lem:pp:recursion-even-convex}(3). So $R_u(x')-R_u(x)$ is nondecreasing in $u$ if $|x|\le|x'|$. It is continuous on $[0,s^2]$ by
+Lemma~\ref{lem:pp:continuity}.
+
+\emph{Step 2 (1).} Induct on the levels. Let $U,U'$ be the two recursions over the levels $1,\dots,r-1$, so $U-U'$ is nondecreasing in $|x|$ and $U'$ is
+even, convex and twice differentiable with bounded derivatives. Then
+\[
+ \Lambda_{\zeta_0}(U)-\Lambda_{\zeta'_0}(U')=\big(\Lambda_{\zeta_0}(U)-\Lambda_{\zeta_0}(U')\big)+\big(\Lambda_{\zeta_0}(U')-\Lambda_{\zeta'_0}(U')\big),
+\]
+where the argument $x+\delta_0G$ is omitted. The first bracket is nondecreasing in $|x|$ by Lemma~\ref{lem:pp:one-step-comparison}, the second one by Step~1.
+
+\emph{Step 3 (2).} Induct on the levels. Let $M'\le M$ be the two means over the levels $1,\dots,r-1$. In the first step
+$\langle M'\rangle_{\zeta'_0U'}\le\langle M\rangle_{\zeta'_0U'}$. The function $\zeta_0U-\zeta'_0U'=\zeta_0(U-U')+(\zeta_0-\zeta'_0)U'$ is nondecreasing in $|x|$ by (1) and
+Lemma~\ref{lem:pp:even-convex}, and $M$ is nondecreasing in $|x|$ by Lemma~\ref{lem:pp:recursion-even-convex}(2). So Lemma~\ref{lem:pp:association} gives
+$\langle M\rangle_{\zeta'_0U'}\le\langle M\rangle_{\zeta_0U}$.
+
+\emph{Step 4 (3).} By (1) the function $U_p-U'_p$ is nondecreasing in $|x|$, and $U_p,U'_p$ are even and convex. By Lemma~\ref{lem:pp:even-convex},
+$(\partial_xU'_p)^2\le(\partial_xU_p)^2$, and the right side is nondecreasing in $|x|$. Use (2) for the first $p$ levels, with the
+terminal functions $U_p$ and $U'_p$.
+\end{proof}
+
+\begin{theorem}[The second moments as functions of the variances]\label{thm:pp:variance-order}
+  \lean{SpinGlasses.parisiRecursion_sub_le_of_move_variance,
+        SpinGlasses.parisiDerivSecondMoment_le_of_first_variance}
+  \leanok
+  \uses{thm:pp:weight-comparison, thm:pp:gaussian-step, lem:pp:recursion-even-convex}
+Let $f$ be even, convex and twice differentiable with bounded $f',f''$, and let all weights be nonnegative.
+\begin{enumerate}
+\item Let $R$ be the recursion of $f$ with the weights $\zeta_0\le\zeta_1$ and the variances $s_0,s_1$, and let $R'$ have the variances $s_0+c,s_1-c$ with $0\le c\le s_1$. Then $R-R'$ is
+nondecreasing in $|x|$.
+\item Let $\zeta_0=0$. If the variance of the level $0$ increases and nothing else changes, then $\rho_{p}(0)$ does not decrease, for $1\le p\le r$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) By the semigroup property, Theorem~\ref{thm:pp:gaussian-step}(1), $R$ is the recursion with the variances $s_0,c,s_1-c$ and the weights $\zeta_0,\zeta_1,\zeta_1$, and $R'$ is the
+recursion with the same variances and the weights $\zeta_0,\zeta_0,\zeta_1$. Use Theorem~\ref{thm:pp:weight-comparison}(1) with $f=g$.
+(2) The first step has no tilt, so $\rho_p(0)=\mathbb E\,\bar\rho(\delta_0G)$, where $\bar\rho$ is the second moment for the levels $1,\dots,r-1$. It does not depend on $\delta_0$, and it is nondecreasing in
+$|x|$ by Lemma~\ref{lem:pp:recursion-even-convex}(3).
+\end{proof}
+
+\begin{theorem}[The second moments as functions of the path]\label{thm:pp:moment-order}
+  \lean{SpinGlasses.stepPathDerivSecondMoment_le_of_eq_off,
+        SpinGlasses.fieldDerivSecondMoment_le_of_eq_off,
+        SpinGlasses.fieldDerivSecondMoment_le_of_add_const}
+  \leanok
+  \uses{thm:pp:variance-order, thm:pp:weight-comparison, thm:pp:field-variation}
+\begin{enumerate}
+\item \textbf{[(3.13)]} Let $f$ be even, convex and twice differentiable with bounded $f',f''$. Let two step paths with the same partition and with largest values at most $T$ differ only in
+the value $q_j\le q'_j$. Then $\rho_p(q')\le\rho_p(q)$ for $p<j$. The same holds for the numbers $\rho_p(h)$ of the field functional.
+\item \textbf{[(3.16)]} If $h'_p=h_p+a$ for $1\le p\le k$, with $a\ge0$, then $\rho_p(h)\le\rho_p(h')$ for $1\le p\le k$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The change moves the variance $q'_j-q_j$ from the level $j$ to the level $j-1$. The weights satisfy $\zeta_{j-1}\le\zeta_j$. The recursion $U_{j+1}$ over the later levels is the same for
+both paths; it is even, convex and twice differentiable with bounded derivatives. By Theorem~\ref{thm:pp:variance-order}(1), $U_{j-1}-U'_{j-1}$ is nondecreasing in $|x|$, where $U'$
+belongs to $q'$. Use Theorem~\ref{thm:pp:weight-comparison}(3) for the levels $0,\dots,j-2$, with the terminal functions $U_{j-1}$ and $U'_{j-1}$ and equal weights.
+The function $\log\cosh$ is even and convex, so the proof of Theorem~\ref{thm:pp:field-variation} gives the statement for $\rho_p(h)$.
+
+(2) Only the variance $h_1$ of the level $0$ changes, and $\zeta_0=0$. Use Theorem~\ref{thm:pp:variance-order}(2).
+\end{proof}
+
+\section{Concavity of the field functional}\label{sec:pp:concavity}
+
+\begin{theorem}[Translation-submodular functions]\label{thm:pp:translation-submodular}
+  \lean{two_mul_midpoint_le_of_translationSubmodular,
+        hasDerivWithinAt_le_sub_of_two_mul_midpoint_le}
+  \leanok
+For vectors $p,q\in\mathbb R^I$ and $a\in\mathbb R$ write $\max(p-a,q)$ and $\min(p,q+a)$ for the vectors with the coordinates $\max(p_i-a,q_i)$ and
+$\min(p_i,q_i+a)$. The index set $I$ may be infinite; $\mathbb R^I$ has the product topology.
+\begin{enumerate}
+\item Let $F$ be continuous on $C\subseteq\mathbb R^I$. For all $p,q\in C$ and $a\ge0$ let $\max(p-a,q)$ and $\min(p,q+a)$ be in $C$, with
+\[
+ F(\max(p-a,q))+F(\min(p,q+a))\le F(p)+F(q).
+\]
+If $p,q\in C$, $\frac12(p+q)\in C$ and $\sup_i|p_i-q_i|<\infty$, then $2F(\frac12(p+q))\le F(p)+F(q)$.
+\item Let $g:[0,1]\to\mathbb R$ have the right derivative $g'$ at $0$, and let $2g(a/2)\le g(0)+g(a)$ for $a\in[0,1]$. Then $g'\le g(1)-g(0)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The vectors $\min(p,q+a)$ and $\max(p-a,q)$ have the sum $p+q$. Let $-M\le p_i-q_i\le m$ for all $i$, where $0\le m\le2M$, and take $a=m/2$. The difference of the new
+vectors is $p_i-q_i$ if $p_i-q_i\le m/2$, and it is $m-(p_i-q_i)$ otherwise. So the new difference is between $-M$ and $m/2$. Do this twice, the second time with the two
+vectors exchanged. The bound of $|p_i-q_i|$ is halved, the sum is the same, and $F(p)+F(q)$ has not increased. Repeat this. We obtain $p^{(n)},q^{(n)}\in C$ with the sum $p+q$, with
+$|p^{(n)}_i-q^{(n)}_i|\le2^{-n}M$ and with $F(p^{(n)})+F(q^{(n)})\le F(p)+F(q)$. Both sequences converge to $\frac12(p+q)$, and $F$ is continuous.
+
+(2) By induction, $g(2^{-n})-g(0)\le2^{-n}(g(1)-g(0))$. Multiply by $2^n$ and let $n\to\infty$.
+\end{proof}
+
+\begin{theorem}[The field functional is supermodular]\label{thm:pp:supermodular}
+  \lean{SpinGlasses.isingFieldFunctional_add_le_add_max_min,
+        SpinGlasses.IsStepPath.max,
+        SpinGlasses.IsStepPath.min,
+        SpinGlasses.isingFieldFunctional_eq_parisiRecursion_sub,
+        SpinGlasses.isingFieldFunctional_congr}
+  \leanok
+  \uses{thm:pp:moment-order, thm:pp:field-variation}
+For two step paths with the same partition, $\ell(P)+\ell(Q)\le\ell(\max(P,Q))+\ell(\min(P,Q))$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (two values).} Let $i<j$. Let $x$ be a step path; let $x'$ be $x$ with a larger value at $i$, let $y$ be $x$ with a larger value at $j$, and let $y'$ have both
+larger values. All four are step paths. We show $\ell(x')-\ell(x)\le\ell(y')-\ell(y)$. By Theorem~\ref{thm:pp:field-variation}(2) the two sides are the integrals over
+$s\in[0,1]$ of $-\frac12(\zeta_i-\zeta_{i-1})(x'_i-x_i)\rho_i$ at the paths $x+s(x'-x)$ and $y+s(y'-y)$. The second path differs from the first one by a larger value at $j>i$, so its $\rho_i$ is
+not larger, by Theorem~\ref{thm:pp:moment-order}(1).
+
+\emph{Step 2 (a grid).} For $1\le a,b\le k+1$ let $R^{a,b}$ be the path with the values
+\[
+ R^{a,b}_p=\begin{cases}\max(P_p,Q_p)&a\le p,\ b\le p,\\P_p&a\le p<b,\\Q_p&b\le p<a,\\\min(P_p,Q_p)&p<a,\ p<b.\end{cases}
+\]
+It is a step path. We show for $a,b\le k$ that
+\[
+ \ell(R^{a+1,b})+\ell(R^{a,b+1})\le\ell(R^{a+1,b+1})+\ell(R^{a,b}).
+\]
+For $a<b$ this is Step~1 with $i=a$, $j=b$, $x=R^{a+1,b+1}$, $x'=R^{a,b+1}$, $y=R^{a+1,b}$ and $y'=R^{a,b}$. For $a>b$ exchange $P$ and $Q$. For $a=b$ the four paths differ only at $p=a$. If $P_a\le Q_a$, then
+$R^{a+1,a}=R^{a,a}$ and $R^{a,a+1}=R^{a+1,a+1}$, and the two sides are equal; the case $Q_a\le P_a$ is the same with $P$ and $Q$ exchanged.
+
+\emph{Step 3.} Add the inequalities of Step~2 over $1\le a,b\le k$. All terms except the four corners cancel, and
+$\ell(R^{k+1,1})+\ell(R^{1,k+1})\le\ell(R^{k+1,k+1})+\ell(R^{1,1})$. These paths are $Q$, $P$, $\min(P,Q)$ and $\max(P,Q)$.
+\end{proof}
+
+\begin{theorem}[Concavity and the supporting inequality]\label{thm:pp:concavity}
+  \lean{SpinGlasses.continuousOn_isingFieldFunctional,
+        SpinGlasses.isingFieldFunctional_le_sub_sum,
+        SpinGlasses.isingFieldFunctional_concave_segment}
+  \leanok
+  \uses{thm:pp:supermodular, thm:pp:translation-submodular, thm:pp:moment-order, thm:pp:field-variation, lem:pp:continuity}
+\textbf{[Theorem~3.5, common partition]} Let $h,h'$ be step paths with the same partition. Then
+\[
+ \ell(h')\le\ell(h)-\frac12\sum_{p<k}(\zeta_{p+1}-\zeta_p)(h'_{p+1}-h_{p+1})\,\rho_{p+1}(h),
+\]
+and $(1-a)\ell(h)+a\,\ell(h')\le\ell((1-a)h+ah')$ for $a\in[0,1]$. Equal values, and the value $0$, are allowed.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 ($-\ell$ is translation submodular).} Let $P,Q$ be step paths and $a\ge0$. Let $Z_0=0$ and $Z_p=Q_p+a$ for $p\ge1$. By Theorem~\ref{thm:pp:supermodular},
+$\ell(P)+\ell(Z)\le\ell(\max(P,Z))+\ell(\min(P,Z))$. The path $\max(P-a,Q)$ is $\max(P,Z)-a$ at the indices $p\ge1$. So the segment from $Z$ to $\max(P,Z)$ is the segment from
+$Q$ to $\max(P-a,Q)$, with $a$ added to all values $p\ge1$. By Theorem~\ref{thm:pp:moment-order}(2) and Theorem~\ref{thm:pp:field-variation}(2),
+$\ell(\max(P,Z))-\ell(Z)\le\ell(\max(P-a,Q))-\ell(Q)$. Add the two inequalities. Since $\min(P,Z)=\min(P,Q+a)$,
+\[
+ \ell(P)+\ell(Q)\le\ell(\max(P-a,Q))+\ell(\min(P,Q+a)).
+\]
+
+\emph{Step 2 (midpoints).} $\ell$ is continuous in the values of the path, by Lemma~\ref{lem:pp:continuity}. Theorem~\ref{thm:pp:translation-submodular}(1) for $F=-\ell$ and the set of step
+paths with the given partition gives $\ell(h)+\ell(h')\le2\ell(\frac12(h+h'))$.
+
+\emph{Step 3 (supporting inequality).} Use Theorem~\ref{thm:pp:translation-submodular}(2) for $g(a)=-\ell(h+a(h'-h))$. Its right derivative at $0$ is given by
+Theorem~\ref{thm:pp:field-variation}(2).
+
+\emph{Step 4 (concavity).} Let $h^a=(1-a)h+ah'$. Use the supporting inequality at $h^a$ for the paths $h$ and $h'$, with the factors $1-a$ and $a$, and add. The sums cancel, because
+$(1-a)(h-h^a)+a(h'-h^a)=0$.
+\end{proof}
+
+\section{The overlap path of a field}\label{sec:pp:overlap-path}
+
+\begin{definition}[The overlap path]\label{def:pp:overlap-path}
+  \lean{SpinGlasses.fieldOverlapPath,
+        SpinGlasses.fieldOverlapPath_def,
+        SpinGlasses.isStepPath_fieldOverlapPath,
+        SpinGlasses.fieldOverlapPath_le_one,
+        SpinGlasses.fieldOverlapPath_of_mem_Ico}
+  \leanok
+  \uses{thm:pp:field-variation, def:pp:step-path}
+\textbf{[(3.6)]} For a step path $h$ let $\rho_h$ be the step path with the same partition that has the value $\rho_{i+1}(h)$ on $[\zeta_i,\zeta_{i+1})$. By
+Theorem~\ref{thm:pp:field-variation}(1) it is a step path with $0\le\rho_h\le1$.
+\end{definition}
+
+\begin{theorem}[Independence of the partition]\label{thm:pp:overlap-partition}
+  \lean{SpinGlasses.hasDerivAt_parisiRecursion_add_mul,
+        SpinGlasses.parisiRecursionMean_eq_of_forall_sum_eq,
+        SpinGlasses.IsStepPath.strictMonoOn_weight_Iio,
+        SpinGlasses.sum_sq_sqrt_increment_eq_of_ae_eq,
+        SpinGlasses.stepPathDerivSecondMoment_eq_of_ae_eq,
+        SpinGlasses.fieldOverlapPath_eq_of_ae_eq}
+  \leanok
+  \uses{def:pp:overlap-path, thm:pp:recursion-measure, thm:pp:log-mean-exp-derivative, thm:pp:partition}
+\textbf{[Lemma~3.1, last statement]}
+\begin{enumerate}
+\item Let $f$ be measurable with linear growth and let $A$ be bounded and measurable. Then $\frac{d}{d\varepsilon}\mathcal P_{\zeta,\delta}(f+\varepsilon A)(x)$ is the mean
+$\mathbf E_xA(Z_r)$ for the terminal function $f+\varepsilon A$. In the situation of Theorem~\ref{thm:pp:recursion-measure} the two recursions also have the same means $\mathbf E_xA(Z_r)$.
+\item Let $f$ be differentiable with bounded $f'$. If two step paths with largest values at most $T$ are equal almost everywhere on $(0,1)$, and $u$ is in the interval $i$ of the first partition
+and in the interval $j$ of the second one, then the number $\rho_{i+1}$ of the first path is equal to the number $\rho_{j+1}$ of the second path.
+\item If $h=h'$ almost everywhere on $(0,1)$, then $\rho_h=\rho_{h'}$ on $[0,1)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) The derivative is Theorem~\ref{thm:pp:log-mean-exp-derivative}, for each level. Two recursions that are equal for every terminal function $f+\varepsilon A$ have the same derivative at
+$\varepsilon=0$.
+
+(2) The levels $p\le i$ of the first path are the levels with $\zeta_p\le u$, and the same holds for the levels $p\le j$ of the second path. As in the proof of
+Theorem~\ref{thm:pp:partition}, for every number $v$ the levels with the weight $v$ have the same variance in both paths. So this holds for the levels with weights at most $u$, and for the levels with weights
+larger than $u$. By Theorem~\ref{thm:pp:recursion-measure} for the later levels, $U_{i+1}$ of the first path is equal to $U_{j+1}$ of the second path. Now use (1) for the earlier levels, with this
+terminal function and $A=(U_{i+1}')^2$.
+
+(3) This is (2) for the field functional.
+\end{proof}
+
+\begin{theorem}[Concavity and entropy for arbitrary partitions]\label{thm:pp:overlap-entropy}
+  \lean{SpinGlasses.isingFieldFunctional_le_sub_integral,
+        SpinGlasses.isingFieldFunctional_concave,
+        SpinGlasses.isingEntropy_fieldOverlapPath}
+  \leanok
+  \uses{thm:pp:concavity, thm:pp:overlap-partition, lem:pp:refinement, def:pp:functionals}
+\textbf{[Theorem~3.5, (3.12), and the entropy identity after it]} Let $h,h'$ be step paths, with any two partitions.
+\begin{enumerate}
+\item $\ell(h')\le\ell(h)-\frac12\int_0^1(h'(u)-h(u))\,\rho_h(u)\,du$.
+\item If $g$ is a step path with $g=(1-a)h+ah'$ on $[0,1)$ and $a\in[0,1]$, then $(1-a)\ell(h)+a\,\ell(h')\le\ell(g)$.
+\item $S(\rho_h)=\ell(h)+\frac12\int_0^1h(u)\rho_h(u)\,du$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Take a common refinement. None of the terms changes, by Theorem~\ref{thm:pp:field-functional}(2) and Theorem~\ref{thm:pp:overlap-partition}(3), and the integral is the sum in
+Theorem~\ref{thm:pp:concavity}. (2) As in Step~4 of the proof of Theorem~\ref{thm:pp:concavity}, use (1) at $g$. (3) By (1), $\ell(h')+\frac12\int h'\rho_h\le\ell(h)+\frac12\int h\rho_h$ for
+every $h'$, with equality for $h'=h$.
+\end{proof}
+
+\section{The planned limit theorem}\label{sec:pp:planned}
+
+\begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
+\textbf{[Theorem~2.3]} The paper states: for every $\alpha>0$ and every bounded Borel function $f$, if $M=\lfloor\alpha N\rfloor$, then $\mathbb E\,p_N(f)\to\mathscr P_f(\alpha)$ and $p_N(f)\to\mathscr P_f(\alpha)$ in
+probability. This is not proved here, and it is not stated in Lean. The statement that we plan is: for a measurable $f$ with $|f|\le C$, a sequence $M_N$ with $M_N/(N+1)\to\alpha$, $\alpha\ge0$, and independent
+standard Gaussian variables $g_{j,i}$, $j\ge1$, $1\le i\le N+1$, on a probability space,
+\[
+ \frac1{N+1}\log\Big(2^{-(N+1)}\sum_{\sigma\in\{-1,1\}^{N+1}}\exp\sum_{j\le M_N}f\Big(\frac1{\sqrt{N+1}}\sum_{i\le N+1}g_{j,i}\sigma_i\Big)\Big)\longrightarrow\mathscr P_f(\alpha)
+\]
+in the mean and in probability. Three normalizations matter.
+\begin{enumerate}
+\item The perceptron chapter uses $N+1$ spins, so the ratio is $M/(N+1)$.
+\item The perceptron chapter sums over the spins, and the paper takes the uniform mean. The two free energies differ by $\log2$, as in Theorem~\ref{thm:pp:rs-link}.
+\item $\mathscr P_f(\alpha)$ is defined here as an infimum over step paths; see Remark~\ref{rem:pp:general-paths}.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}[Step paths and general paths]\label{rem:pp:general-paths}
+The paper takes the infimum over all nondecreasing paths $q:(0,1)\to[0,1]$, and it extends $V_f$ to them by continuity in $L^1$. We take the infimum over step paths only. This gives the
+same number. Let $q$ be a general path, and let $q^m$ be the step path of the paper's proof of (3.11), with $q^m\le q$ and $q^m\to q$ in $L^1$. Then $S(q^m)\le S(q)$ by
+Theorem~\ref{thm:pp:entropy}, and $V_f(q^m)\to V_f(q)$. The extension of $V_f$ and $\ell$ to general paths is not formalized.
+\end{remark}
+
+\section{Errata and differences from the paper}\label{sec:pp:errata}
+
+We found no false statement in Sections 2 and 3 of the paper. The differences between this chapter and the paper are as follows.
+
+\begin{remark}[Indices and the weight zero]\label{rem:pp:indices}
+The paper numbers the values of a path by $q_0,\dots,q_{k-1}$ and puts $q_{-1}=0$, $q_k=1$. We shift the index by one, so $q_0=0$ and the value on $[\zeta_i,\zeta_{i+1})$ is
+$q_{i+1}$. The first step of the paper's recursion is an ordinary Gaussian mean. Here it is the level with the weight $\zeta_0=0$ in the same recursion as all other levels.
+\end{remark}
+
+\begin{remark}[Weaker hypotheses]\label{rem:pp:hypotheses}
+The paper assumes $f\in C_c^\infty(\mathbb R)$ in Section 3. The proofs here need less.
+\begin{enumerate}
+\item (3.4), (3.7) and (3.9) hold for twice differentiable $f$ with bounded $f'$ and $f''$.
+\item (3.11) holds for Lipschitz $f$ and for every real $\alpha$.
+\item The bounds (2.10), the independence of the partition and the values at constant paths hold for bounded measurable $f$. The independence of the partition needs only linear growth.
+\item The weights of the recursion may be arbitrary real numbers, except where convexity or order in $|x|$ is used.
+\item In Lemma 3.4 the paper assumes that $U$ is even and convex and that $A$ is bounded. Convexity and boundedness are not needed; see Theorem~\ref{thm:pp:abs-order}.
+\item (3.13) holds for every even convex terminal function with bounded first and second derivatives, not only for $\log\cosh$.
+\end{enumerate}
+\end{remark}
+
+\begin{remark}[The proof of $\ell\le0$ and of the bounds]\label{rem:pp:bounds}
+The paper proves $\ell(h)\le0$ from the first variation. Here this, and the bounds $\mathbb Ef(G)\le V_f(q)\le\log\mathbb E\,e^{f(G)}$, follow from the monotonicity of $\Lambda_t$ in $t$. The lower bound
+is not in the paper.
+\end{remark}
+
+\begin{remark}[The proof of Theorem~3.5]\label{rem:pp:concavity}
+The paper computes the second derivatives of $\ell$ on the open cone $0<h_0<\dots<h_{k-1}$, shows that the matrix of $-\ell$ has nonpositive entries off the diagonal and nonnegative row sums, and then moves to the
+closed cone by a perturbation. It uses in this proof that all these derivatives exist. Our proof has no second derivative of $\ell$ and no perturbation. The sign of the entries off the diagonal becomes the supermodularity of $\ell$,
+Theorem~\ref{thm:pp:supermodular}. The sign of the row sums becomes the monotonicity under a common shift, Theorem~\ref{thm:pp:moment-order}(2). Together they say that $-\ell$ is translation submodular, and
+Theorem~\ref{thm:pp:translation-submodular} gives midpoint convexity for a continuous function.
+\end{remark}

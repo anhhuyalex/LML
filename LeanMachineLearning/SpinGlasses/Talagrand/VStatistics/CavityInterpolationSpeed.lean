@@ -89,8 +89,7 @@ theorem sq_sum_interpFieldEnergy_sub_le (hu : ∀ x y, |u x y| ≤ D)
       _ = (J.card : ℝ) ^ 2 * D := by simp; ring
   have hy1 : |y| ≤ (Fintype.card R : ℝ) * (c / 2 * J.card ^ 2 * D) := by
     rw [← hy]
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun r _ => hC r).trans_eq ?_)
-    simp
+    exact Finset.abs_sum_le_card_mul_of_abs_le _ hC
   have hy2 : y ^ 2 ≤ ((Fintype.card R : ℝ) * (c / 2 * J.card ^ 2 * D)) ^ 2 :=
     sq_le_sq' (abs_le.1 hy1).1 (abs_le.1 hy1).2
   nlinarith

@@ -537,7 +537,7 @@ theorem sk_cavity_field_tanh_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (hβ₀
   have hbd (s : ℤˣ) : ∀ j ≤ 2 * (2 * (2 * k)), ∀ x,
       |deriv^[j] (fun x => Real.exp ((s : ℝ) * β * x)) x| ≤ β₀ ^ j * Real.exp (β₀ * |x|) :=
     fun j _ x => abs_iterate_deriv_exp_le
-      (by rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]; exact hβabs) j x
+      (by rw [abs_mul, abs_unit_intCast, one_mul]; exact hβabs) j x
   choose Upper Bnd h_le h_int h_upper h_bnd h_bnd_le using fun s : ℤˣ =>
     h_bound β h q s _ hfix (sq_le_sq' (neg_le_of_abs_le hβabs) (le_of_abs_le hβabs))
       (Int.units_cast_sq s) (expTame_exp ((s : ℝ) * β)) (hbd s) N hN
@@ -580,7 +580,7 @@ theorem sk_cavity_field_reaction_approx (β₀ : ℝ) (hβ₀ : 0 ≤ β₀) (h�
   refine ⟨Real.cosh h ^ (2 * k) * (Fintype.card (ℤˣ ⊕ ℤˣ) : ℝ) ^ (2 * k - 1) *
     ∑ _s : ℤˣ ⊕ ℤˣ, (C₂ * K' + M) / 2, by positivity, fun β q hfix hβabs N hN => ?_⟩
   have hsβ (s : ℤˣ) : |(s : ℝ) * β| ≤ β₀ := by
-    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]; exact hβabs
+    rw [abs_mul, abs_unit_intCast, one_mul]; exact hβabs
   set U : ℤˣ ⊕ ℤˣ → ℝ → ℝ := Sum.elim (fun s x => Real.exp ((s : ℝ) * β * x))
     fun s x => x * Real.exp ((s : ℝ) * β * x) with hUdef
   have hU (i : ℤˣ ⊕ ℤˣ) : ExpTame (U i) := by

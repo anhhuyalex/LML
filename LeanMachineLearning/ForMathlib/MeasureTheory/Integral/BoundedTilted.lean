@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ProdBound
 public import Mathlib.Probability.Moments.Tilted
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
@@ -568,8 +569,7 @@ theorem hasDerivAt_integral_exp_mul_smul_of_ae_abs_le {α V : Type*} [Measurable
     have hexp : Real.exp (s * X a) ≤ Real.exp ((|t| + 1) * |C|) := by
       apply Real.exp_le_exp.mpr
       apply (le_abs_self _).trans
-      rw [abs_mul]
-      exact mul_le_mul hsabs (hx.trans (le_abs_self C)) (abs_nonneg _) (by positivity)
+      exact abs_mul_le_mul_of_abs_le hsabs (hx.trans (le_abs_self C))
     rw [norm_smul, Real.norm_eq_abs, abs_mul, abs_of_pos (Real.exp_pos _)]
     exact mul_le_mul (mul_le_mul hexp (hx.trans (le_abs_self C)) (abs_nonneg _)
       (Real.exp_pos _).le) (hy.trans (le_abs_self B)) (norm_nonneg _) (by positivity)
@@ -612,8 +612,7 @@ theorem hasDerivAt_integral_tilted_mul_smul_of_ae_abs_le {α V : Type*} [Measura
   have hrabs : |r| ≤ |t| + 1 := abs_le.mpr ⟨by
     linarith [neg_abs_le t, hr.1], by linarith [le_abs_self t, hr.2]⟩
   refine (le_abs_self _).trans ?_
-  rw [abs_mul]
-  exact mul_le_mul hrabs (hx.trans (le_abs_self C)) (abs_nonneg _) (by positivity)
+  exact abs_mul_le_mul_of_abs_le hrabs (hx.trans (le_abs_self C))
 
 /-- Linear response of a bounded observable under exponential tilting: the derivative
 is the tilted covariance with the energy. The base measure may be any nonzero finite
@@ -920,9 +919,8 @@ theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [Measur
     have hhi : Integrable (fun a => W₁ a - W₀ a) (ν.tilted (E r)) :=
       integrable_of_measurable_bound hhm hhb
     have hghi : Integrable (fun a => g a * (W₁ a - W₀ a)) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound (hg.mul hhm) fun a => by
-        rw [abs_mul]
-        exact mul_le_mul (hgb a) (hhb a) (abs_nonneg _) ((abs_nonneg _).trans (hgb a))
+      integrable_of_measurable_bound (hg.mul hhm) fun a =>
+        abs_mul_le_mul_of_abs_le (hgb a) (hhb a)
     have hcoveq : (∫ a, g a * (W₁ a - W₀ a) ∂ν.tilted (E r)) -
         m * ∫ a, (W₁ a - W₀ a) ∂ν.tilted (E r) =
         ∫ a, (g a - m) * (W₁ a - W₀ a) ∂ν.tilted (E r) := by
@@ -938,9 +936,8 @@ theorem abs_integral_tilted_sub_integral_tilted_le_weighted {α : Type*} [Measur
       integrable_of_measurable_bound (hhm.pow_const 2) (M := (2 * w) ^ 2) fun a => by
         rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hhb a) 2
     have hXY : Integrable (fun a => (g a - m) * (W₁ a - W₀ a)) (ν.tilted (E r)) :=
-      integrable_of_measurable_bound (hgm.mul hhm) fun a => by
-        rw [abs_mul]
-        exact mul_le_mul (hgmb a) (hhb a) (abs_nonneg _) ((abs_nonneg _).trans (hgmb a))
+      integrable_of_measurable_bound (hgm.mul hhm) fun a =>
+        abs_mul_le_mul_of_abs_le (hgmb a) (hhb a)
     have hws : |∫ a, (g a - m) * (W₁ a - W₀ a) ∂ν.tilted (E r)| ≤
         (l * ∫ a, (g a - m) ^ 2 ∂ν.tilted (E r) +
           l⁻¹ * ∫ a, (W₁ a - W₀ a) ^ 2 ∂ν.tilted (E r)) / 2 := by

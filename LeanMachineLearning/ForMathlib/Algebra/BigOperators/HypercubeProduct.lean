@@ -49,13 +49,7 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 /-- The sum of a function over `ℤˣ = {1, -1}` equals `f 1 + f (-1)`. -/
 theorem sum_units_int {M : Type*} [AddCommMonoid M] (f : ℤˣ → M) :
     ∑ s : ℤˣ, f s = f 1 + f (-1) := by
-  have h : (Finset.univ : Finset ℤˣ) = {1, -1} := by
-    ext x
-    simp only [Finset.mem_univ, true_iff, Finset.mem_insert, Finset.mem_singleton]
-    exact Int.units_eq_one_or x
-  rw [h]
-  have hne : (1 : ℤˣ) ≠ -1 := by decide
-  rw [Finset.sum_insert (by simp [hne]), Finset.sum_singleton]
+  rw [UnitsInt.univ, Finset.sum_pair (by decide)]
 
 /-- Summing an Ising sign against `exp (s x)` gives `2 cosh x`. -/
 theorem Real.sum_units_int_exp_mul (x : ℝ) :

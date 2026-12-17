@@ -95,9 +95,7 @@ theorem hasDerivAt_log_integral_exp_field_path (hV : SmartPathFieldPotential V V
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     rw [mul_sum]
     refine Finset.sum_le_sum fun k _ => ?_
-    rw [abs_mul]
-    exact mul_le_mul (hV.abs_partial_le _ _) (abs_div_two_sqrt_sub_le hδ h1 h2) (abs_nonneg _)
-      (hV.D_nonneg k)
+    exact abs_mul_le_mul_of_abs_le (hV.abs_partial_le _ _) (abs_div_two_sqrt_sub_le hδ h1 h2)
   · refine ae_of_all _ fun ξ r hr => ?_
     obtain ⟨h1, h2⟩ := hδ_bd r hr
     exact hasDerivAt_field_path hV z ξ (hδ.trans_le h1).ne' (by linarith : r < 1).ne
@@ -368,10 +366,8 @@ theorem integral_mul_integral_partial_tilted_field_z
   have hb3 (z : Fin M → ℝ) : |∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
       V' k (fun j => √q * z j + √(1 - q) * ξ j)
       ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))| ≤ D * D :=
-    abs_integral_le_of_forall_abs_le _ fun ξ => by
-      rw [abs_mul]
-      exact mul_le_mul (hV.abs_partial_le _ _) (hV.abs_partial_le _ _) (abs_nonneg _)
-        (hV.D_nonneg k)
+    abs_integral_le_of_forall_abs_le _ fun ξ =>
+      abs_mul_le_mul_of_abs_le (hV.abs_partial_le _ _) (hV.abs_partial_le _ _)
   have h1 : Integrable (fun z : Fin M → ℝ => z k * ∫ ξ, V' k (fun j => √q * z j + √(1 - q) * ξ j)
       ∂(P.tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j))) P :=
     hc.bdd_mul_of_abs_le hm1.aestronglyMeasurable (ae_of_all _ hb1) |>.congr
@@ -390,8 +386,7 @@ theorem integral_mul_integral_partial_tilted_field_z
       refine mul_le_mul_of_nonneg_left ?_ (Real.sqrt_nonneg _)
       refine (abs_sub _ _).trans
         (add_le_add ((abs_add_le _ _).trans (add_le_add (hb2 z) (hb3 z))) ?_)
-      rw [abs_mul]
-      exact mul_le_mul (hb1 z) (hb1 z) (abs_nonneg _) ((abs_nonneg _).trans (hb1 z))
+      exact abs_mul_le_mul_of_abs_le (hb1 z) (hb1 z)
   refine (hcoord _ _ h1 h2 fun z => ?_).trans (integral_const_mul _ _)
   have hθz (r : ℝ) : Measurable fun ξ : Fin M → ℝ =>
       fun j : Fin M => √q * update z k r j + √(1 - q) * ξ j := by fun_prop
@@ -503,10 +498,8 @@ theorem hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half
       (fun S => hV.abs_partial₂_le k S) q z
   have hBb (k z) : |Bq k z| ≤ D * D := by
     simp only [hBq]
-    exact abs_integral_tilted_field_le (C := D * D) (fun S => by
-      rw [abs_mul]
-      exact mul_le_mul (hV.abs_partial_le k S) (hV.abs_partial_le k S) (abs_nonneg _)
-        (hV.D_nonneg k)) q z
+    exact abs_integral_tilted_field_le (C := D * D) (fun S =>
+      abs_mul_le_mul_of_abs_le (hV.abs_partial_le k S) (hV.abs_partial_le k S)) q z
   have S1 (k) : ∫ z, z k * Φ k z ∂(Measure.pi fun _ : Fin M => γ) =
       √q * ∫ z, (A k z + Bq k z - Φ k z * Φ k z) ∂(Measure.pi fun _ : Fin M => γ) := by
     simp only [hΦ, hA, hBq]
@@ -532,10 +525,8 @@ theorem hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half
           (ae_of_all _ fun _ => hV.le _)
       exact integrable_of_measurable_bound (M := D * D)
         (((hV.measurable_partial k).comp hθm).mul ((hV.measurable_partial k).comp hθm))
-        (fun ξ => by
-          rw [abs_mul]
-          exact mul_le_mul (hV.abs_partial_le k _) (hV.abs_partial_le k _) (abs_nonneg _)
-            (hV.D_nonneg k))
+        (fun ξ =>
+          abs_mul_le_mul_of_abs_le (hV.abs_partial_le k _) (hV.abs_partial_le k _))
   have hinner (z : Fin M → ℝ) : ∫ ξ, ∑ k, V' k (fun j => √q * z j + √(1 - q) * ξ j) *
         (z k / (2 * √q) - ξ k / (2 * √(1 - q)))
         ∂((Measure.pi fun _ : Fin M => γ).tilted fun ξ => V (fun j => √q * z j + √(1 - q) * ξ j)) =
@@ -579,9 +570,8 @@ theorem hasDerivAt_integral_log_integral_exp_field_q_eq_neg_half
   have iB (k) : Integrable (Bq k) (Measure.pi fun _ : Fin M => γ) :=
     integrable_of_measurable_bound (hBm k) (fun z => hBb k z)
   have iΦ2 (k) : Integrable (fun z => Φ k z * Φ k z) (Measure.pi fun _ : Fin M => γ) :=
-    integrable_of_measurable_bound (M := D * D) ((hΦm k).mul (hΦm k)) (fun z => by
-      rw [abs_mul]
-      exact mul_le_mul (hΦb k z) (hΦb k z) (abs_nonneg _) (hV.D_nonneg k))
+    integrable_of_measurable_bound (M := D * D) ((hΦm k).mul (hΦm k)) (fun z =>
+      abs_mul_le_mul_of_abs_le (hΦb k z) (hΦb k z))
   have iZΦ (k) : Integrable (fun z => z k * Φ k z) (Measure.pi fun _ : Fin M => γ) :=
     (hzi k).mul_bdd (hΦm k).aestronglyMeasurable (ae_of_all _ (hΦb k))
   simp_rw [hinner]
@@ -668,10 +658,8 @@ theorem integral_decoupledPairProduct (hu : PairPotential u w w₁ D) (N M : ℕ
     integrable_of_measurable_bound
       (M := (|c| * M * D) * (|c| * M * D))
       (((hPm k).comp (measurable_pi_apply 0)).mul ((hPm k).comp (measurable_pi_apply 1)))
-      (fun τ => by
-        rw [abs_mul]
-        exact mul_le_mul (hV.abs_partial_le k _) (hV.abs_partial_le k _) (abs_nonneg _)
-          (hV.D_nonneg k))
+      (fun τ =>
+        abs_mul_le_mul_of_abs_le (hV.abs_partial_le k _) (hV.abs_partial_le k _))
   rw [integral_finsetSum _ fun k _ => hint k]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [integral_pi_mul_of_ne (ν := (Measure.pi fun _ : Fin M => γ).tilted fun ξ =>

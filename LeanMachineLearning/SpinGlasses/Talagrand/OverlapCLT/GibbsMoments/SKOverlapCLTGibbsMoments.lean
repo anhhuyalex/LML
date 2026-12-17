@@ -252,8 +252,7 @@ theorem sk_T_gibbs_moment_variance_uniform (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
       (pow_le_pow_left₀ (Real.sqrt_nonneg _) (Real.sqrt_le_sqrt hv) _) (by positivity)
   have hG : |G| ≤ M := by
     dsimp only [G, M]
-    rw [abs_mul]
-    exact mul_le_mul (hprod kP A2 hA12) (hprod kS B2 hB12) (abs_nonneg _) hMP
+    exact abs_mul_le_mul_of_abs_le (hprod kP A2 hA12) (hprod kS B2 hB12)
   have hV : MemLp V 2 P :=
     (sk_T_multiindex_memLp N β h kP kS 2 (μ := P)).const_mul _
   have hrate : C₂ / Real.sqrt ((N : ℝ) + 1) + 2 * |G| *

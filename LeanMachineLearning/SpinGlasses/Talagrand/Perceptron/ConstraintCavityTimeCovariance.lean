@@ -687,7 +687,7 @@ private lemma integrable_integral_pi_last_split_deriv
       simp [Wt, W_sh, W_aux, dotProduct]
     rw [heq]
     refine (abs_add_le _ _).trans (add_le_add ?_ ?_)
-    · rw [abs_mul, abs_div, Int.abs_units_cast_eq_one]
+    · rw [abs_mul, abs_div, abs_unit_intCast]
       exact le_of_eq (by simp [c1, abs_of_pos (Real.sqrt_pos.2 ht.1)])
     · rw [abs_mul, abs_div, abs_neg, abs_one]
       exact le_of_eq (by simp [c2, abs_of_pos (Real.sqrt_pos.2 (sub_pos.2 ht.2))])
@@ -882,8 +882,8 @@ theorem integral_smartPathFieldDeriv_mul_deriv_last
     integrable_integral_pi_last_split_of_bound t v hu.measurable (fun x => hu.le x) (hGm_off j)
       (K := |C_f| * |D| ^ 2) fun p σ => by
         dsimp only [G_off]
-        rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one,
-          Int.abs_units_cast_eq_one, mul_one, mul_one, sq, mul_assoc]
+        rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_unit_intCast,
+          abs_unit_intCast, mul_one, mul_one, sq, mul_assoc]
         exact mul_le_mul ((hfb _ _).trans (le_abs_self _))
           (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
             ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -894,8 +894,8 @@ theorem integral_smartPathFieldDeriv_mul_deriv_last
     integrable_integral_pi_last_split_of_bound t v hu.measurable (fun x => hu.le x) hGm_fresh
       (K := |C_f| * |D| ^ 2) fun p σ => by
         dsimp only [G_fresh]
-        rw [abs_mul, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one,
-          Int.abs_units_cast_eq_one, mul_one, mul_one, sq, mul_assoc]
+        rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_unit_intCast,
+          abs_unit_intCast, mul_one, mul_one, sq, mul_assoc]
         exact mul_le_mul ((hfb _ _).trans (le_abs_self _))
           (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
             ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -1197,7 +1197,7 @@ theorem smartPath_one_step_recovery_last
       (τ : Option (Option R) → SmartPathState N (M + 1)) : |Φ i j ω τ| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [Φ, U]
     rw [smartPathPotentialKernel_eq, abs_mul, abs_mul, abs_mul, abs_mul,
-      Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul, one_mul, sq]
+      abs_unit_intCast, abs_unit_intCast, one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
         ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -1220,8 +1220,7 @@ theorem smartPath_one_step_recovery_last
     have hm : Measurable fun σ : R → SmartPathState N (M + 1) =>
         f (fun r => (σ r).1) * U ω (σ ℓ) (σ j) := by
       have hfm : Measurable fun σ : R → SmartPathState N (M + 1) => f (fun r => (σ r).1) :=
-        (measurable_of_finite f).comp (measurable_pi_iff.2 fun r =>
-          measurable_fst.comp (measurable_pi_apply r))
+        measurable_spin_only f
       have hUm : Measurable fun σ : R → SmartPathState N (M + 1) => U ω (σ ℓ) (σ j) := by
         simp only [U, smartPathPotentialKernel_eq]
         have := measurable_deriv u

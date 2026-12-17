@@ -119,10 +119,8 @@ private theorem hasDerivAt_pi_tilted_prod_gaussianReal_sqrt_w [Fintype K] [Finty
   have hS'b : ∀ v ∈ U_v, ∀ p : E × ℝ, |S' v p| ≤ L_S' * (1 + ‖p‖) ^ (n_X + 1) := fun v hv p =>
     abs_sqrt_path_deriv_le hXb Y w c_ξ hδ (hδ_le v hv).1 (hδ_le v hv).2 p
   have he'b : ∀ v ∈ U_v, ∀ p : E × ℝ,
-      |S' v p * deriv u (S v p)| ≤ (L_S' * |D₁|) * (1 + ‖p‖) ^ (n_X + 1) := fun v hv p => by
-    rw [abs_mul]
-    exact (mul_le_mul (hS'b v hv p) ((hD₁ _).trans (le_abs_self _)) (abs_nonneg _)
-      (by positivity)).trans_eq (by ring)
+      |S' v p * deriv u (S v p)| ≤ (L_S' * |D₁|) * (1 + ‖p‖) ^ (n_X + 1) := fun v hv p =>
+    (abs_mul_le_mul_of_abs_le (hS'b v hv p) ((hD₁ _).trans (le_abs_self _))).trans_eq (by ring)
   set Φ : ℝ → (R → E × ℝ) → ℝ := fun v σ => f (fun r => (σ r).1) * ∏ r, ψ r (S v (σ r))
   set Ψ' : ℝ → (R → E × ℝ) → ℝ := fun v σ =>
     f (fun r => (σ r).1) * ∑ j : R, S' v (σ j) * deriv (ψ j) (S v (σ j)) *
@@ -628,9 +626,7 @@ private theorem hasDerivAt_integral_w_pi_tilted_prod_gaussianReal_sqrt [Fintype 
     (ae_of_all _ fun w v hv => by
       rw [Real.norm_eq_abs]
       refine (abs_sub _ _).trans (add_le_add ?_ ?_)
-      · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-        refine (Finset.sum_le_sum fun i _ => (hD1_pt_int i v hv).1 w).trans ?_
-        rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+      · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun i => (hD1_pt_int i v hv).1 w
       · rw [abs_mul, abs_of_nonneg (Nat.cast_nonneg _)]
         exact mul_le_mul_of_nonneg_left ((hD2_pt_int v hv).1 w) (Nat.cast_nonneg _))
     ((hb1_i.const_mul _).add (hb2_i.const_mul _))
@@ -823,10 +819,9 @@ theorem hasDerivAt_integral_pi_tilted_prod_gaussianReal_sqrt [Fintype K] [Fintyp
   have hψd_b0 : ∀ r x, |ψ_d r x| ≤ M_ψ0 := fun r x => by
     dsimp only [ψ_d, M_ψ0]
     have h1 := (hM₁ r x).trans (le_abs_self _)
-    have h2 : |ψ r x * deriv u x| ≤ |M₀| * |D₁| := by
-      rw [abs_mul]
-      exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
-        (abs_nonneg _) (abs_nonneg _)
+    have h2 : |ψ r x * deriv u x| ≤ |M₀| * |D₁| :=
+      abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+        ((hD₁ x).trans (le_abs_self _))
     linarith [abs_add_le (deriv (ψ r) x) (ψ r x * deriv u x), abs_nonneg M₀]
   have hψd_b1 : ∀ r x, |deriv (ψ_d r) x| ≤ M_ψ1 := fun r x => by
     have hd : HasDerivAt (ψ_d r)
@@ -835,14 +830,12 @@ theorem hasDerivAt_integral_pi_tilted_prod_gaussianReal_sqrt [Fintype K] [Fintyp
     rw [hd.deriv]
     dsimp only [M_ψ1]
     have h1 := (hM₂ r x).trans (le_abs_self _)
-    have h2 : |deriv (ψ r) x * deriv u x| ≤ |M₁| * |D₁| := by
-      rw [abs_mul]
-      exact mul_le_mul ((hM₁ r x).trans (le_abs_self _)) ((hD₁ x).trans (le_abs_self _))
-        (abs_nonneg _) (abs_nonneg _)
-    have h3 : |ψ r x * deriv (deriv u) x| ≤ |M₀| * |D₂| := by
-      rw [abs_mul]
-      exact mul_le_mul ((hM₀ r x).trans (le_abs_self _)) ((hD₂ x).trans (le_abs_self _))
-        (abs_nonneg _) (abs_nonneg _)
+    have h2 : |deriv (ψ r) x * deriv u x| ≤ |M₁| * |D₁| :=
+      abs_mul_le_mul_of_abs_le ((hM₁ r x).trans (le_abs_self _))
+        ((hD₁ x).trans (le_abs_self _))
+    have h3 : |ψ r x * deriv (deriv u) x| ≤ |M₀| * |D₂| :=
+      abs_mul_le_mul_of_abs_le ((hM₀ r x).trans (le_abs_self _))
+        ((hD₂ x).trans (le_abs_self _))
     linarith [abs_add_le (deriv (deriv (ψ r)) x)
         (deriv (ψ r) x * deriv u x + ψ r x * deriv (deriv u) x),
       abs_add_le (deriv (ψ r) x * deriv u x) (ψ r x * deriv (deriv u) x),
@@ -1769,8 +1762,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
         exact pow_le_pow_right₀ hBψ1 (by omega)
       dsimp only [M_mul]
       linarith [pow_nonneg (zero_le_one.trans hBψ1) (Fintype.card R + 4)]
-    rw [abs_mul]
-    exact (mul_le_mul hfc hm (abs_nonneg _) (by positivity)).trans_eq (by
+    exact (abs_mul_le_mul_of_abs_le hfc hm).trans_eq (by
       dsimp only [C_G_unif]; ring)
   have hg2_all : ∀ {v : ℝ}, 0 ≤ v → v ≤ 1 → ∀ i : R, ∀ j ∈ Finset.univ.erase i,
       let J : Ω → ℝ := fun ω => ∫ w, ∫ σ : R → E × ℝ,
@@ -1818,8 +1810,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
         _ ≤ M_mul := by
             dsimp only [M_mul]
             linarith [pow_nonneg (zero_le_one.trans hBψ1) (Fintype.card R + 4)]
-    rw [abs_mul]
-    exact (mul_le_mul hfc hm (abs_nonneg _) (by positivity)).trans_eq (by
+    exact (abs_mul_le_mul_of_abs_le hfc hm).trans_eq (by
       dsimp only [C_G_unif]; ring)
   have hg3_all : ∀ {v : ℝ}, 0 ≤ v → v ≤ 1 → ∀ i : R,
       let J : Ω → ℝ := fun ω => ∫ w, ∫ σ : Option R → E × ℝ,
@@ -2182,8 +2173,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
     have hX1_0 : 0 ≤ X1 := by have := hB₀ ω; have := hc₀ ω; positivity
     have hn0 : 0 ≤ n_R := Nat.cast_nonneg _
     have hs1 : |G1| ≤ n_R * X1 :=
-      (Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun i _ => (hg1 i).2.1 ω).trans_eq (by simp [n_R, X1]))
+      Finset.abs_sum_le_card_mul_of_abs_le _ fun i => (hg1 i).2.1 ω
     have hs2 : |G2| ≤ n_R ^ 2 * X1 := by
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
       have hin : ∀ i : R, |∑ j ∈ Finset.univ.erase i, ∫ w, ∫ σ : R → E × ℝ,
@@ -2203,9 +2193,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
     have hs3 : |G3| ≤ n_R ^ 2 * X2 := by
       dsimp only [G3]
       rw [abs_mul, abs_of_nonneg hn0]
-      have hin := (Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun i _ => (hg3 i).2.1 ω).trans_eq
-          (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
+      have hin := Finset.abs_sum_le_card_mul_of_abs_le _ fun i => (hg3 i).2.1 ω
       exact (mul_le_mul_of_nonneg_left hin hn0).trans_eq (by dsimp only [n_R]; ring)
     have hs4 : |G4| ≤ n_R * X2 := by
       dsimp only [G4]; rw [abs_mul, abs_of_nonneg hn0]
@@ -2213,9 +2201,7 @@ theorem hasDerivAt_integral_integral_pi_tilted_prod_gaussianReal_sqrt
     have hs5 : |G5| ≤ n_R ^ 2 * X2 := by
       dsimp only [G5]
       rw [abs_mul, abs_of_nonneg hn0]
-      have hin := (Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun j _ => (hg5 j).2.1 ω).trans_eq
-          (by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]))
+      have hin := Finset.abs_sum_le_card_mul_of_abs_le _ fun j => (hg5 j).2.1 ω
       exact (mul_le_mul_of_nonneg_left hin hn0).trans_eq (by dsimp only [n_R]; ring)
     have hs6 : |G6| ≤ n_R * (n_R + 1) * X3 := by
       dsimp only [G6]; rw [abs_mul, abs_of_nonneg (by positivity)]

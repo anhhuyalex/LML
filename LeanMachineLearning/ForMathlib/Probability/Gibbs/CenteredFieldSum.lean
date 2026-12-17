@@ -152,9 +152,8 @@ theorem integral_integral_tilted_mul_sum_le_erase {Ω X ι : Type*} [MeasurableS
     refine mul_le_mul_of_nonneg_left ((Finset.abs_sum_le_sum_abs _ _).trans ?_) (abs_nonneg _)
     simpa only [nsmul_eq_mul] using (Finset.sum_le_card_nsmul _ _ D fun k hk => hFb k (hs hk) ω x)
   have hu (s : Finset ι) (hs : s ⊆ K) (ω : Ω) (x : X) :
-      |U ω x * H s ω x| ≤ B * (|c| * s.card * D + |g|) := by
-    rw [abs_mul]
-    exact mul_le_mul (hUb ω x) (hb s hs ω x) (abs_nonneg _) ((abs_nonneg _).trans (hUb ω x))
+      |U ω x * H s ω x| ≤ B * (|c| * s.card * D + |g|) :=
+    abs_mul_le_mul_of_abs_le (hUb ω x) (hb s hs ω x)
   refine integral_integral_tilted_le_add hE hprob (hUm.mul (hm K Subset.rfl))
     (hUm.mul (hm (K.erase i) (erase_subset i K)))
     (hu K Subset.rfl) (hu (K.erase i) (erase_subset i K)) fun ω x => ?_

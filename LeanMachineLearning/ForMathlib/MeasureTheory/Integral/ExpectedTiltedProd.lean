@@ -239,9 +239,8 @@ theorem abs_integral_integral_tilted_prod_mul_le
     (P := P.prod ρ) (E := fun p a => E p.1 a.1) (W₀ := fun p a => γ p.2 a.2) (W₁ := W)
     (g := fun p a => h p.2 a.2 * f p.1 a.1) (w := w) (G := H * F) hE' hprob' hγ' hW hg
     (fun p a => hγb _ _) hWb
-    (fun p a => by
-      rw [abs_mul]; exact mul_le_mul (hhb _ _) (hfb _ _) (abs_nonneg _)
-        ((abs_nonneg _).trans (hhb p.2 a.2)))
+    (fun p a =>
+      abs_mul_le_mul_of_abs_le (hhb _ _) (hfb _ _))
     hl
   have h0 := integral_integral_tilted_prod_mul_eq_zero (μ := μ) (ν := ν) (P := P) (ρ := ρ)
     (E := E) (f := f) (h := h) (γ := γ) hfix

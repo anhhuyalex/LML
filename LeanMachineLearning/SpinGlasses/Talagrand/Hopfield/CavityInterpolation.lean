@@ -1068,13 +1068,12 @@ theorem hasDerivAt_integral_gaussianReal_integral_pi_hopfieldCavityPath {R : Typ
         (fun y => abs_add_mul_sqrt_add_sqrt_le ⟨h0.le, h1.le⟩ (hΦ y) (hΘ y) (hB (y j).1))
         (E' t' z) (measurable_of_finite _) fun x => ?_
       simp only [E']
-      rw [abs_mul, Int.abs_units_cast_eq_one, one_mul, abs_mul]
+      rw [abs_mul, abs_unit_intCast, one_mul, abs_mul]
       refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
       refine (abs_sub _ _).trans (add_le_add ((abs_add_le _ _).trans
         (add_le_add (hg' x) (hw x.1))) le_rfl)
     · refine abs_integral_le_of_forall_abs_le _ fun y => ?_
-      rw [abs_mul]
-      exact mul_le_mul (hΘ y) (hg' (y j)) (abs_nonneg _) hΘ0
+      exact abs_mul_le_mul_of_abs_le (hΘ y) (hg' (y j))
   have hint : Integrable (fun z => X z * (Fintype.card R * H z + Fintype.card R * H z) +
       CΘ * (c * (B + |a| * |z|))) (gaussianReal 0 1) := by
     have e : (fun z => X z * (Fintype.card R * H z + Fintype.card R * H z) +

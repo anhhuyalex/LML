@@ -59,7 +59,7 @@ theorem integral_interp_external_field_ibp_coord (N M : ℕ) {V : (Fin M → ℝ
     (measurable_interpField_uncurry N M q s k).comp (measurable_const.prodMk measurable_id))
   have hXm (j : Fin (N + 1)) : Measurable (X j) := by fun_prop
   have hXb (j : Fin (N + 1)) (x : InterpState N M) : |X j x| ≤ c := by
-    simp only [X, abs_mul, abs_of_nonneg hc0, Int.abs_units_cast_eq_one, mul_one]
+    simp only [X, abs_mul, abs_of_nonneg hc0, abs_unit_intCast, mul_one]
     exact le_rfl
   have hE_eq (z' : Fin (N + 1) → ℝ) (x : InterpState N M) :
       interpEnergy N M V q r s (gz, z') x = D x + ∑ j, z' j * X j x := by
@@ -84,7 +84,7 @@ theorem integral_interp_external_field_ibp_coord (N M : ℕ) {V : (Fin M → ℝ
   have hstein := integral_mul_gibbs_ratio_eq_sum (μ := interpBase N M) (P := P)
     (D := D) (X := X) (Z := fun j z' => z' j) (Eb := B) (B := c) R (fun _ _ => rfl) hZ_gauss
     hZ_mean i hDm hXm (Y := fun x => ((x.1 i : ℤ) : ℝ)) (by fun_prop) hc0 zero_le_one
-    (fun x => hB _) hXb (fun _ => (Int.abs_units_cast_eq_one _).le)
+    (fun x => hB _) hXb (fun _ => (abs_unit_intCast _).le)
   simp only [hZ_cov i, ite_mul, one_mul, zero_mul, Finset.sum_ite_eq, Finset.mem_univ,
     ↓reduceIte, hR_tilted] at hstein
   rw [hstein, ← integral_const_mul]
@@ -146,7 +146,7 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
       (ae_of_all _ fun ω => ?_)
     rw [Real.norm_eq_abs, abs_mul]
     exact mul_le_of_le_one_right (abs_nonneg _)
-      (abs_integral_le_of_forall_abs_le _ fun _ => (Int.abs_units_cast_eq_one _).le)
+      (abs_integral_le_of_forall_abs_le _ fun _ => (abs_unit_intCast _).le)
   have hQi_int (i : Fin (N + 1)) : Integrable (Q i) (interpDisorderLaw N M) := by
     have hGm : Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
         (((p.2 0).1 i : ℤ) : ℝ) * (((p.2 1).1 i : ℤ) : ℝ) := by fun_prop
@@ -157,7 +157,7 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
       1 (ae_of_all _ fun ω => ?_)
     rw [Real.norm_eq_abs]
     exact abs_integral_le_of_forall_abs_le _ fun _ => by
-      rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
+      rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
   have hibp (i : Fin (N + 1)) :
       ∫ ω, L i ω ∂interpDisorderLaw N M = c * (1 - ∫ ω, Q i ω ∂interpDisorderLaw N M) := by
     rw [interpDisorderLaw_def]
@@ -184,7 +184,7 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
           ((x.1 i : ℤ) : ℝ) * ω.2 i * √r)
           ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
         Integrable.of_bound (by fun_prop) (|ω.2 i| * √r) (ae_of_all _ fun x => by
-          rw [Real.norm_eq_abs, abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+          rw [Real.norm_eq_abs, abs_mul, abs_mul, abs_unit_intCast, one_mul,
             abs_of_nonneg (Real.sqrt_nonneg _)])
       rw [integral_const_mul, integral_finsetSum _ fun i _ => hin i, mul_assoc]
       refine congrArg (fun t => (2 * √(1 - s))⁻¹ * t) ?_
@@ -209,7 +209,7 @@ theorem integral_interp_external_field_ibp (N M : ℕ) {V : (Fin M → ℝ) → 
           (((τ 0).1 i : ℤ) : ℝ) * (((τ 1).1 i : ℤ) : ℝ))
           (Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) :=
         Integrable.of_bound (by fun_prop) 1 (ae_of_all _ fun _ => by
-          rw [Real.norm_eq_abs, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+          rw [Real.norm_eq_abs, abs_mul, abs_unit_intCast, abs_unit_intCast,
             mul_one])
       simp_rw [div_eq_inv_mul]
       rw [integral_const_mul, integral_finsetSum _ fun i _ => hin i]

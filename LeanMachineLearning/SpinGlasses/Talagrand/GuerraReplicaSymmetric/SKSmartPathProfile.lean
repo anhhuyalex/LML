@@ -139,8 +139,8 @@ theorem exists_sk_smart_path_profile {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq :
             ∂(Measure.pi fun _ : Fin 2 =>
               Measure.count.tilted fun a => Real.cos t * F ω.1 a + Real.sin t * G ω.2 a +
                 h * ∑ i, ((a i : ℤ) : ℝ))) - (1 - q) ^ 2 := fun ω => by
-        rw [integral_sub Integrable.of_finite (integrable_const _), integral_const, probReal_univ,
-          one_smul, integral_pi_fin_two _ (fun x y => (r x y - q) ^ 2),
+        rw [integral_sub_const_of_isProbabilityMeasure _ _ _ Integrable.of_finite,
+          integral_pi_fin_two _ (fun x y => (r x y - q) ^ 2),
           integral_prod _ Integrable.of_finite]
       have hA' : A t - (1 - q) ^ 2 = ∫ ω, ∫ p : (Fin N → ℤˣ) × (Fin N → ℤˣ),
           ((r p.1 p.2 - q) ^ 2 - (1 - q) ^ 2)
@@ -149,7 +149,7 @@ theorem exists_sk_smart_path_profile {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq :
             (Measure.count.tilted fun a => Real.cos t * F ω.1 a + Real.sin t * G ω.2 a +
               h * ∑ i, ((a i : ℤ) : ℝ))) ∂(Pg.prod Pz) := by
         simp_rw [hin]
-        rw [integral_sub hJint (integrable_const _), integral_const, probReal_univ, one_smul, hA]
+        rw [integral_sub_const_of_isProbabilityMeasure _ _ _ hJint, hA]
       rw [hA']
       exact hderiv t
   -- the endpoint `s = 0`

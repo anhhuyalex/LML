@@ -430,8 +430,7 @@ theorem abs_skVectorCavityFeature_le (N : ℕ) (β : ℝ) (ρ q : D → D → �
       |β| * Fintype.card D * r := by
     intro a b c hc0' hc1'
     have h1 : |∑ u, ξ a u * ξ b u| ≤ Fintype.card D * r :=
-      (Finset.abs_sum_le_sum_abs _ _).trans
-        ((Finset.sum_le_sum fun u _ => hξξ a b u u).trans (by simp))
+      Finset.abs_sum_le_card_mul_of_abs_le _ fun u => hξξ a b u u
     rw [abs_mul, abs_mul, abs_of_nonneg hc0']
     calc c * |β| * |∑ u, ξ a u * ξ b u| ≤ 1 * |β| * (Fintype.card D * r) :=
           mul_le_mul (mul_le_mul hc1' le_rfl (abs_nonneg _) zero_le_one) h1 (abs_nonneg _)
@@ -456,9 +455,9 @@ theorem abs_skVectorCavityOverlap_le (N : ℕ) (x y : Fin (N + 1) → α) (u v :
   have hξξ : ∀ a b u v, |ξ a u * ξ b v| ≤ r := abs_spin_mul_le ξ hr hbound
   simp only [skVectorCavityOverlap_def]
   rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ ((N : ℝ) + 1)⁻¹)]
-  have h1 : |∑ i : Fin N, ξ (x i.castSucc) u * ξ (y i.castSucc) v| ≤ N * r :=
-    (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum fun i _ => hξξ _ _ u v).trans (by simp))
+  have h1 : |∑ i : Fin N, ξ (x i.castSucc) u * ξ (y i.castSucc) v| ≤ N * r := by
+    simpa using Finset.abs_sum_le_card_mul_of_abs_le
+      (fun i : Fin N => ξ (x i.castSucc) u * ξ (y i.castSucc) v) fun _ => hξξ _ _ u v
   calc ((N : ℝ) + 1)⁻¹ * |∑ i : Fin N, ξ (x i.castSucc) u * ξ (y i.castSucc) v|
       ≤ ((N : ℝ) + 1)⁻¹ * (N * r) := mul_le_mul_of_nonneg_left h1 (by positivity)
     _ = (N / ((N : ℝ) + 1)) * r := by field_simp
@@ -474,9 +473,8 @@ theorem abs_skVectorCavityKernel_le (N : ℕ) (β : ℝ) (q : D → D → ℝ) (
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun u _ => ?_)
   refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v _ => ?_)
-  rw [abs_mul]
-  exact mul_le_mul (hξξ _ _ u v) ((abs_sub _ _).trans
-    (add_le_add (abs_skVectorCavityOverlap_le hr hbound N x y u v) le_rfl)) (abs_nonneg _) hr
+  exact abs_mul_le_mul_of_abs_le (hξξ _ _ u v) ((abs_sub _ _).trans
+    (add_le_add (abs_skVectorCavityOverlap_le hr hbound N x y u v) le_rfl))
 
 omit [MeasurableSpace α] hξ in
 theorem abs_skVectorCavityCompensation_le (N : ℕ) (β : ℝ) (ρ q : D → D → ℝ)

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.DensityInvariance
 
@@ -138,8 +139,9 @@ theorem GhirlandaGuerra.integral_mul_prod_integral_eq {κ : Kernel Ω (ℕ → X
   let F : Ω × (ℕ → X) → X → ℝ := fun w x => ∑ j : Fin n, f j (K (w.2 j) x)
   have hF : Measurable (uncurry F) := Finset.measurable_sum _ fun j _ => (hf j).comp (hK.comp
     (show Measurable fun p : (Ω × (ℕ → X)) × X => (p.1.2 j, p.2) by fun_prop))
-  have hFb : ∀ w x, |F w x| ≤ n * L := fun w x =>
-    (abs_sum_le_sum_abs _ _).trans ((sum_le_card_nsmul _ _ L fun j _ => hL j _).trans (by simp))
+  have hFb : ∀ w x, |F w x| ≤ n * L := fun w x => by
+    simpa using Finset.abs_sum_le_card_mul_of_abs_le (fun j : Fin n => f j (K (w.2 j) x))
+      fun j => hL j _
   have hFm : ∀ w, AEMeasurable (F w) (η w) := fun w =>
     (hF.comp measurable_prodMk_left).aemeasurable
   let v : Fin k → Ω × (ℕ → X) → X → ℝ := fun i w x => u i (arr w.2) fun j => K (w.2 j) x

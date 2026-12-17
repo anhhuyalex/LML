@@ -69,7 +69,7 @@ theorem exists_hasDerivAt_dilutedCavityField {θ : T → (Fin (q + 1) → ℤˣ)
       simp only [hu]
     rw [hfun]
     exact exists_hasDerivAt_div_sum_prod_sum_mul_exp (κ := ℤˣ) (w := fun ε => ((ε : ℤ) : ℝ))
-      (fun ε => by rcases Int.units_eq_one_or ε with h | h <;> simp [h])
+      Int.abs_units_cast_le_one
       (E := fun σ ε => ∑ j : Fin r, θ (t j) (Fin.snoc (fun k => σ (j, k)) ε))
       (o := fun p : Fin r × Fin q => 2 * Sθ (t p.1))
       (fun p η a b ε => abs_sum_theta_update_sub_le hθ t p η a b ε)

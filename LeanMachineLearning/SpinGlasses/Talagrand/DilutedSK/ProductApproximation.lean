@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.RatioBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.L1SectionIntegral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RelativePerturbation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
@@ -814,8 +815,7 @@ theorem exists_integral_abs_gibbs_ratio_sub_diag_le_units (p : ℕ) (γ₀ : ℝ
   exact hK₀ hθm hSm hθ ν hU (uniformOn (Set.univ : Set ℤˣ)) (uniformOn (Set.univ : Set ℤˣ))
     h610 lam hlam hJ hJc
     (fun j => measurable_of_countable _) hWJ hWS (measurable_of_countable _)
-    (fun x => by
-      rcases Int.units_eq_one_or x with rfl | rfl <;> simp)
+    Int.abs_units_cast_le_one
 
 /-- **Lemma 6.6.6** (Talagrand (6.156)), for a general spin space. The cavity system has the sites
 `ι` (spins in `X`, law `η`), the removed spins live in `Y` with law `η'` (the book: `Y = ℝ^k`, `η' =

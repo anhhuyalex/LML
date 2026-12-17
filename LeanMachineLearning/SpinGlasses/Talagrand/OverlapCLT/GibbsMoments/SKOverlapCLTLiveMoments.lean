@@ -79,9 +79,8 @@ theorem sk_live_T_family_meas_bound (N : ℕ) (β h q : ℝ)
       rw [abs_mul, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (N + 1 : ℝ)⁻¹)]
       have : |∑ i, (if l then (ρ x i : ℝ) - bmean g i else bmean g i) *
           (if s then (ρ y i : ℝ) - bmean g i else bmean g i)| ≤ ∑ _i : Fin (N + 1), (4 : ℝ) :=
-        (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ => by
-          rw [abs_mul]
-          exact (mul_le_mul (hside l x i) (hside s y i) (abs_nonneg _) (by norm_num)).trans
+        (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ =>
+          (abs_mul_le_mul_of_abs_le (hside l x i) (hside s y i)).trans
             (by norm_num))
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
       calc (N + 1 : ℝ)⁻¹ * _ ≤ (N + 1 : ℝ)⁻¹ * (((N + 1 : ℕ) : ℝ) * 4) :=

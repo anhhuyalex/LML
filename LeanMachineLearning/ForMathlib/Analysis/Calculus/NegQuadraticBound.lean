@@ -6,7 +6,9 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Calculus.Deriv.MeanValue
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Comp
+public import Mathlib.Analysis.Calculus.Deriv.Pow
+public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Topology.Algebra.Order.Group
 public import Mathlib.Topology.Instances.Real.Lemmas
@@ -15,8 +17,11 @@ public import Mathlib.Topology.Order.Compact
 /-!
 # Negative quadratic upper bounds
 
-Two lemmas on negative quadratic upper bounds for a real function `ψ`:
+Lemmas on negative quadratic upper bounds for a real function `ψ`:
 
+* `le_sub_mul_sq_norm_of_hasFDerivAt`: on a normed space, `ψ' x (x - m) ≤ -κ ‖x - m‖²` on the
+  segment from `m` to `z` implies `ψ z ≤ ψ m - κ / 2 * ‖z - m‖²`. No sign of `κ` is assumed. The
+  version on the line is `le_sub_mul_sq_of_hasDerivAt`.
 * `exists_pos_forall_abs_sub_lt_le_neg_mul_sq`: near a critical point with negative second
   derivative, `ψ z ≤ ψ a - c (z - a)²`.
 * `exists_pos_forall_exists_mem_le_neg_mul_sq`: on any proper normed space, a strict gap off a
@@ -30,6 +35,50 @@ maximizers (one or two points).
 @[expose] public section
 
 open Set Filter Topology
+
+/-- **Quadratic upper bound from the radial derivative.** If `f' x (x - m) ≤ -κ ‖x - m‖²` at every
+point `x` of the segment from `m` to `z`, then `f z ≤ f m - κ / 2 * ‖z - m‖²`. -/
+theorem le_sub_mul_sq_norm_of_hasFDerivAt {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {f : E → ℝ} {f' : E → E →L[ℝ] ℝ} {m z : E} {κ : ℝ}
+    (hf : ∀ x ∈ segment ℝ m z, HasFDerivAt f (f' x) x)
+    (h : ∀ x ∈ segment ℝ m z, f' x (x - m) ≤ -κ * ‖x - m‖ ^ 2) :
+    f z ≤ f m - κ / 2 * ‖z - m‖ ^ 2 := by
+  have hmem : ∀ s ∈ Icc (0 : ℝ) 1, m + s • (z - m) ∈ segment ℝ m z := fun s hs => by
+    rw [segment_eq_image']
+    exact ⟨s, hs, rfl⟩
+  have hd : ∀ s ∈ Icc (0 : ℝ) 1, HasDerivAt
+      (fun s : ℝ => f (m + s • (z - m)) + κ / 2 * ‖z - m‖ ^ 2 * s ^ 2)
+      (f' (m + s • (z - m)) (z - m) + κ * ‖z - m‖ ^ 2 * s) s := fun s hs => by
+    have h1 : HasDerivAt (fun s : ℝ => m + s • (z - m)) (z - m) s := by
+      simpa using ((hasDerivAt_id s).smul_const (z - m)).const_add m
+    refine (((hf _ (hmem s hs)).comp_hasDerivAt s h1).add
+      ((hasDerivAt_pow 2 s).const_mul (κ / 2 * ‖z - m‖ ^ 2))).congr_deriv ?_
+    push_cast
+    ring
+  have hanti := antitoneOn_of_deriv_nonpos (convex_Icc 0 1)
+    (fun s hs => (hd s hs).continuousAt.continuousWithinAt)
+    (fun s hs => (hd s (interior_subset hs)).differentiableAt.differentiableWithinAt)
+    (fun s hs => by
+      rw [(hd s (interior_subset hs)).deriv]
+      rw [interior_Icc] at hs
+      have h2 := h _ (hmem s (Ioo_subset_Icc_self hs))
+      rw [add_sub_cancel_left, map_smul, smul_eq_mul, norm_smul, Real.norm_of_nonneg hs.1.le] at h2
+      refine nonpos_of_mul_nonpos_right (a := s) ?_ hs.1
+      linear_combination h2)
+  have h3 := hanti (left_mem_Icc.2 zero_le_one) (right_mem_Icc.2 zero_le_one) zero_le_one
+  simp only [one_smul, add_sub_cancel, zero_smul, add_zero] at h3
+  linarith
+
+/-- **Quadratic upper bound from the derivative on the line.** If `f' t (t - m) ≤ -κ (t - m)²` for
+every `t` between `m` and `z`, then `f z ≤ f m - κ / 2 * (z - m)²`. -/
+theorem le_sub_mul_sq_of_hasDerivAt {f f' : ℝ → ℝ} {m z κ : ℝ}
+    (hf : ∀ t ∈ uIcc m z, HasDerivAt f (f' t) t)
+    (h : ∀ t ∈ uIcc m z, f' t * (t - m) ≤ -κ * (t - m) ^ 2) :
+    f z ≤ f m - κ / 2 * (z - m) ^ 2 := by
+  simpa only [Real.norm_eq_abs, sq_abs] using
+    le_sub_mul_sq_norm_of_hasFDerivAt (f' := fun t => ContinuousLinearMap.toSpanSingleton ℝ (f' t))
+      (fun t ht => (hf t (segment_eq_uIcc m z ▸ ht)).hasFDerivAt)
+      (fun t ht => by simpa [mul_comm] using h t (segment_eq_uIcc m z ▸ ht))
 
 /-- **Local quadratic upper bound.** If `ψ` has derivative `ψ'` near `a`, `ψ' a = 0`, and `ψ'`
 has negative derivative `ψ''` at `a`, then `ψ z ≤ ψ a - c (z - a)²` near `a`. -/
@@ -59,45 +108,13 @@ theorem exists_pos_forall_abs_sub_lt_le_neg_mul_sq {ψ ψ' : ℝ → ℝ} {a ψ'
       rw [abs_of_neg (sub_neg.2 hza)] at h'
       nlinarith [h'.1]
   refine ⟨κ / 2, by positivity, δ, hδ0, fun z hz => ?_⟩
-  let u : ℝ → ℝ := fun t => ψ t + κ / 2 * (t - a) ^ 2
-  have hud : ∀ t, |t - a| < δ → HasDerivAt u (ψ' t + κ * (t - a)) t := fun t ht => by
-    have h0 := (((hasDerivAt_id t).sub_const a).mul ((hasDerivAt_id t).sub_const a)).const_mul
-      (κ / 2)
-    have h1 : HasDerivAt (fun t => κ / 2 * (t - a) ^ 2) (κ * (t - a)) t := by
-      convert h0 using 1
-      · ext s; simp [pow_two]
-      · simp; ring
-    exact (hδ (by simpa [Real.dist_eq] using ht)).1.add h1
-  have hua : u a = ψ a := by simp [u]
-  have hz' := abs_lt.1 hz
-  rcases lt_trichotomy z a with hza | rfl | hza
-  · have hI : ∀ t ∈ Icc z a, |t - a| < δ := fun t ht =>
-      abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    have hmono : MonotoneOn u (Icc z a) := by
-      refine monotoneOn_of_deriv_nonneg (convex_Icc z a)
-        (fun t ht => (hud t (hI t ht)).continuousAt.continuousWithinAt)
-        (fun t ht => (hud t (hI t (interior_subset ht))).differentiableAt.differentiableWithinAt)
-        (fun t ht => ?_)
-      rw [(hud t (hI t (interior_subset ht))).deriv]
-      rw [interior_Icc] at ht
-      exact (hbound t (abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩)).2 ht.2
-    have := hmono (mem_Icc.2 ⟨le_rfl, hza.le⟩) (mem_Icc.2 ⟨hza.le, le_rfl⟩) hza.le
-    simp only [u] at this hua
-    nlinarith [this]
+  have hI : ∀ t ∈ uIcc a z, |t - a| < δ := fun t ht => (abs_sub_left_of_mem_uIcc ht).trans_lt hz
+  refine le_sub_mul_sq_of_hasDerivAt
+    (fun t ht => (hδ (by simpa [Real.dist_eq] using hI t ht)).1) fun t ht => ?_
+  rcases lt_trichotomy t a with h | rfl | h
+  · nlinarith [(hbound t (hI t ht)).2 h]
   · simp
-  · have hI : ∀ t ∈ Icc a z, |t - a| < δ := fun t ht =>
-      abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩
-    have hanti : AntitoneOn u (Icc a z) := by
-      refine antitoneOn_of_deriv_nonpos (convex_Icc a z)
-        (fun t ht => (hud t (hI t ht)).continuousAt.continuousWithinAt)
-        (fun t ht => (hud t (hI t (interior_subset ht))).differentiableAt.differentiableWithinAt)
-        (fun t ht => ?_)
-      rw [(hud t (hI t (interior_subset ht))).deriv]
-      rw [interior_Icc] at ht
-      exact (hbound t (abs_lt.2 ⟨by linarith [ht.1], by linarith [ht.2]⟩)).1 ht.1
-    have := hanti (mem_Icc.2 ⟨le_rfl, hza.le⟩) (mem_Icc.2 ⟨hza.le, le_rfl⟩) hza.le
-    simp only [u] at this hua
-    nlinarith [this]
+  · nlinarith [(hbound t (hI t ht)).1 h]
 
 /-- Combine a strict gap off a finite set `S`, local quadratic bounds at the points of `S` and a
 quadratic tail bound into one bound by the squared distance to some point of `S`. -/

@@ -101,7 +101,7 @@ theorem replicaPairAverage_interpKernel_eq {R : Type*} [Fintype R] [LinearOrder 
         measurable_const measurable_id))
   have hHb : ∀ x : SmartPathState N M × (Fin M → ℝ),
       |((x.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ ω z x)| ≤ D := fun x => by
-    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, abs_unit_intCast, one_mul]
     exact hV.abs_partial_le _ _
   have hD : Measurable fun a : SmartPathState N M => ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 :=
     by fun_prop
@@ -111,7 +111,7 @@ theorem replicaPairAverage_interpKernel_eq {R : Type*} [Fintype R] [LinearOrder 
     (M₀ := Real.sqrt (1 - t) * |ω.2|) (fun a => by
       calc _ ≤ |((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
         _ = _ := by
-          rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+          rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
             abs_of_nonneg (Real.sqrt_nonneg _)])
     (W := fun x => V (cavityFieldVecBg ∅ t q φ φ ω z x)) hW (C := B) (fun x => hV.le _)
     (f := fun a : R → SmartPathState N M => f (fun r => (a r).1)) hF₁ (Cf := Cf)
@@ -267,7 +267,7 @@ theorem abs_mul_sum_integral_replicaPairAverage_cavityBg_sub_le {R : Type*} [Fin
       (hu.measurable_partial.comp ((hYm k₁ _ (measurable_snd.comp measurable_snd)).prodMk
         (hYm k₃ _ (measurable_snd.comp measurable_snd)))))
   have hTrb : ∀ k₁ k₂ k₃ p X Y, |Tr k₁ k₂ k₃ p X Y| ≤ D ^ 2 := fun k₁ k₂ k₃ p X Y => by
-    rw [hTr, abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+    rw [hTr, abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
       one_mul, one_mul, sq]
     exact mul_le_mul (hu.abs_partial_le _ _) (hu.abs_partial_le _ _) (abs_nonneg _) hD
   have hE := measurable_cavityFieldEnergyBg (N := N) hVm ∅ t q φ φ

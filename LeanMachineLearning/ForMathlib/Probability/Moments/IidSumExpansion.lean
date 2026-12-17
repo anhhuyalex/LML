@@ -9,6 +9,7 @@ public import Mathlib.Data.Nat.Choose.Cast
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaProduct
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import Mathlib.Tactic.Positivity
@@ -186,15 +187,8 @@ theorem exists_abs_integral_pow_sum_pi_le (B : ℕ → ℝ) (hB0 : ∀ j, 0 ≤ 
     · refine ⟨1, zero_le_one, fun ν _ _ _ _ n => ?_⟩
       simp
     · refine ⟨0, le_rfl, fun {Ω} _ ν _ {g} hint h0 _ n => ?_⟩
-      have hM1 : ∀ m : ℕ, ∫ y : Fin m → Ω, (∑ i, g (y i)) ^ 1 ∂(Measure.pi fun _ => ν) = 0 := by
-        intro m
-        induction m with
-        | zero => simp
-        | succ m ihm =>
-          rw [integral_pow_sum_pi_succ (k := 1) hint m]
-          simp only [pow_one] at ihm
-          simp [Finset.sum_range_succ, h0, ihm]
-      rw [hM1 n]; simp
+      have hg : Integrable g ν := by simpa using hint 1 le_rfl
+      simp [integral_pi_sum_eval ν g hg, h0]
     · choose! C hC0 hC using ih
       let c : ℝ := ∑ j ∈ Ico 2 (k' + 3), ((k' + 2).choose j : ℝ) * B j * C (k' + 2 - j)
       have hc0 : 0 ≤ c := Finset.sum_nonneg fun j hj => by
@@ -371,15 +365,8 @@ theorem exists_abs_integral_pow_sum_pi_sub_le (B : ℕ → ℝ) (hB0 : ∀ j, 0 
       · refine ⟨0, le_rfl, fun ν _ _ _ _ n => ?_⟩
         simp [ha0]
       · refine ⟨0, le_rfl, fun {Ω} _ ν _ {g} hint h0 _ n => ?_⟩
-        have hM1 : ∀ m : ℕ, ∫ y : Fin m → Ω, (∑ i, g (y i)) ^ 1 ∂(Measure.pi fun _ => ν) = 0 := by
-          intro m
-          induction m with
-          | zero => simp
-          | succ m ihm =>
-            rw [integral_pow_sum_pi_succ (k := 1) hint m]
-            simp only [pow_one] at ihm
-            simp [Finset.sum_range_succ, h0, ihm]
-        rw [hM1 n]; simp [ha1]
+        have hg : Integrable g ν := by simpa using hint 1 le_rfl
+        simp [integral_pi_sum_eval ν g hg, h0, ha1]
       · refine ⟨0, le_rfl, fun {Ω} _ ν _ {g} hint h0 _ n => ?_⟩
         have ha2 : a 2 = 1 := by rw [show (2 : ℕ) = 0 + 2 from rfl, ha, ha0]; simp
         have hM2 : ∀ m : ℕ, ∫ y : Fin m → Ω, (∑ i, g (y i)) ^ 2 ∂(Measure.pi fun _ => ν) =

@@ -148,7 +148,7 @@ theorem exists_sk_coupled_data (M : ℕ) (β h : ℝ) :
   · rw [ha, ha, add_dotProduct]
     ring
   · refine (Finset.abs_sum_le_sum_abs _ _).trans_eq ?_
-    simp only [abs_mul, Int.abs_units_cast_eq_one, mul_one, Finset.sum_const, Finset.card_univ,
+    simp only [abs_mul, abs_unit_intCast, mul_one, Finset.sum_const, Finset.card_univ,
       Fintype.card_fin, nsmul_eq_mul, mul_one]
   · have h1 := hv x.1
     have h2 := hv x.2

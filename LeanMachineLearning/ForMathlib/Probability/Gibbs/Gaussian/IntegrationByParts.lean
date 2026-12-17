@@ -179,8 +179,7 @@ theorem integral_mul_replica_average_gaussian [Finite α] [Nonempty α] [Fintype
     rw [abs_mul]
     refine mul_le_mul (hΦ σ) ?_ (abs_nonneg _) hK0
     have h1 : |∑ r, u (σ r)| ≤ Fintype.card R * ‖u‖ :=
-      (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun r _ =>
-        norm_le_pi_norm u (σ r)).trans_eq (by simp))
+      Finset.abs_sum_le_card_mul_of_abs_le _ fun r => norm_le_pi_norm u (σ r)
     have h2 : |∫ τ, u τ ∂(Measure.count.tilted fun b => v b + h b)| ≤ ‖u‖ := by
       simpa using norm_integral_le_of_norm_le_const
         (μ := Measure.count.tilted fun b => v b + h b) (ae_of_all _ fun τ => norm_le_pi_norm u τ)

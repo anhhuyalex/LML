@@ -195,7 +195,7 @@ theorem abs_cavityRatio_pi_spinLaw_sub_le (p : ℕ) (θ : T → (Fin p → ℤˣ
           have : i' ≠ i := fun h => hi (h ▸ hi')
           rw [Function.update_of_ne this, Function.update_of_ne this]), sub_self, abs_zero]
   have key := abs_div_sum_prod_sum_mul_exp_sub_le (κ := ℤˣ) (w := fun ε => ((ε : ℤ) : ℝ))
-    (fun ε => by rcases Int.units_eq_one_or ε with h | h <;> simp [h]) (E := E) (o := o)
+    Int.abs_units_cast_le_one (E := E) (o := o)
     hosc hx hy
   refine key.trans ?_
   have hoi : ∀ i, o i * exp (o i) = ∑ j ∈ F, if i ∈ B j then

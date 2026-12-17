@@ -168,8 +168,7 @@ theorem abs_integral_log_sum_exp_increment_sub_le {S E C Ω₁ Ω₀ Ω' Ωz Ωy
   have := hz.isProbabilityMeasure
   have := hy.isProbabilityMeasure
   have huu : ∀ e e', u e * u e' ∈ Icc (-1 : ℝ) 1 := fun e e' => abs_le.1 <| by
-    rw [abs_mul]
-    exact (mul_le_mul (hu e) (hu e') (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+    exact (abs_mul_le_mul_of_abs_le (hu e) (hu e')).trans_eq (one_mul 1)
   let Lz : (S → ℝ) →L[ℝ] (S × E → ℝ) := ContinuousLinearMap.pi fun x =>
     u x.2 • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : S => ℝ) x.1
   let Ly : (S → ℝ) →L[ℝ] (S × Unit → ℝ) := ContinuousLinearMap.pi fun x =>

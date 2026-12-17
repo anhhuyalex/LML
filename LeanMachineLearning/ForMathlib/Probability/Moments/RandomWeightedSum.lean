@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
@@ -670,8 +671,7 @@ private lemma abs_sub_mul_sub_le_one {x y m : ℝ} (hx : x ∈ Set.Icc (0 : ℝ)
     (hy : y ∈ Set.Icc (0 : ℝ) 1) (hm : m ∈ Set.Icc (0 : ℝ) 1) : |(x - m) * (y - m)| ≤ 1 := by
   have h : ∀ {z : ℝ}, z ∈ Set.Icc (0 : ℝ) 1 → |z - m| ≤ 1 := fun hz =>
     abs_le.2 ⟨by linarith [hz.1, hm.2], by linarith [hz.2, hm.1]⟩
-  rw [abs_mul]
-  exact (mul_le_mul (h hx) (h hy) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+  exact (abs_mul_le_mul_of_abs_le (h hx) (h hy)).trans_eq (one_mul 1)
 
 /-- If `|F| ≤ 1`, `S > 0`, `c ≥ 0` almost surely and `S⁻⁴` is integrable, then `F (S + c)⁻⁴` is
 integrable. -/

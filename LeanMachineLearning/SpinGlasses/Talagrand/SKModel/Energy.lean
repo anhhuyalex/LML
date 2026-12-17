@@ -87,7 +87,7 @@ theorem abs_skGibbsEnergy_le (N : ℕ) (β h : ℝ) (g : FinPairs N → ℝ) (σ
     refine mul_le_mul_of_nonneg_left ?_ (by positivity)
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
     refine Finset.sum_le_sum fun p _ => ?_
-    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
+    rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
   have h2 : |h * ∑ i : Fin N, ((σ i : ℤ) : ℝ)| ≤ |h| * N := by
     rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg h)

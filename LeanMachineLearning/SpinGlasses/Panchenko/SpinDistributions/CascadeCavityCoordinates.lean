@@ -185,7 +185,7 @@ theorem exists_continuousMap_cavityMean_eq_cascadeSpinMean {f : ℝ → ℝ}
         (∀ a b, q a b ∈ Icc (-1 : ℝ) 1) →
         ∀ A B : Matrix α α ℝ, A.PosSemidef → B.PosSemidef → (∀ a b, A a b = f (q a b)) →
         ∀ (Ω₀ : Type) [MeasurableSpace Ω₀] (P : Measure Ω₀) [IsProbabilityMeasure P]
-          (H : Ω₀ → α → ℝ), (∀ a, Measurable fun ω => H ω a) → ∀ (c : ℝ≥0)
+          (H : Ω₀ → α → ℝ), AEMeasurable H P → ∀ (c : ℝ≥0)
           (Λ : ProbabilityMeasure (ℕ → ℕ → ℝ)),
         (Λ : Measure (ℕ → ℕ → ℝ)) = overlapLaw[P, H, A, B; c; q] →
         Φ m n Ψ Λ = cavityMean[P, H, A, B; n, c;

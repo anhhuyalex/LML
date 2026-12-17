@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedShift
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
@@ -61,8 +62,8 @@ theorem log_integral_exp_mul_units (ν : Measure ℤˣ) [IsProbabilityMeasure ν
       (log (cosh J) + log (1 - ((∫ y : ℤˣ, (y : ℝ) ∂ν) * tanh J) ^ 2) / 2) +
         (s : ℝ) * artanh ((∫ y : ℤˣ, (y : ℝ) ∂ν) * tanh J) := by
   set m := ∫ y : ℤˣ, (y : ℝ) ∂ν with hm
-  have hsign (y : ℤˣ) : (y : ℝ) = 1 ∨ (y : ℝ) = -1 := by
-    rcases Int.units_eq_one_or y with rfl | rfl <;> simp
+  have hsign (y : ℤˣ) : (y : ℝ) = 1 ∨ (y : ℝ) = -1 :=
+    Int.units_cast_eq_one_or y
   have hm1 : |m| ≤ 1 := by
     have h := norm_integral_le_of_norm_le_const (μ := ν) (C := 1) (f := fun y : ℤˣ => (y : ℝ))
       (ae_of_all _ fun y => by rcases hsign y with h | h <;> simp [h])

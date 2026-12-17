@@ -242,8 +242,8 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α �
   have hm : ∀ z, |m z| ≤ M := fun z => avgα _ U M hM
   have hV : ∀ z σ, |V z σ| ≤ 2 * Fintype.card R * M := fun z σ => by
     refine (abs_sub _ _).trans ?_
-    have h1 : |∑ r, U (σ r)| ≤ Fintype.card R * M := (Finset.abs_sum_le_sum_abs _ _).trans
-      (by simpa using Finset.sum_le_sum fun r (_ : r ∈ Finset.univ) => hM (σ r))
+    have h1 : |∑ r, U (σ r)| ≤ Fintype.card R * M :=
+      Finset.abs_sum_le_card_mul_of_abs_le _ fun r => hM (σ r)
     rw [abs_mul, abs_of_nonneg hR]
     nlinarith [hm z]
   have hQb : ∀ z, |∫ σ, Ψ₀ σ + z * Ψ₁ σ ∂(ν z)| ≤ C₀ + |z| * C₁ := fun z =>
@@ -251,8 +251,7 @@ theorem integral_gaussianReal_mul_integral_pi_count_tilted_affine (f₀ U : α �
   have hQ'b : ∀ z, |∫ σ, (Ψ₀ σ + z * Ψ₁ σ) * V z σ + Ψ₁ σ ∂(ν z)| ≤
       (C₀ + |z| * C₁) * (2 * Fintype.card R * M) + C₁ := fun z => by
     refine avg _ _ _ fun σ => (abs_add_le _ _).trans (add_le_add ?_ (hC₁ σ))
-    rw [abs_mul]
-    exact mul_le_mul (hΨ z σ) (hV z σ) (abs_nonneg _) ((abs_nonneg _).trans (hΨ z σ))
+    exact abs_mul_le_mul_of_abs_le (hΨ z σ) (hV z σ)
   have hz1 : Integrable (fun z : ℝ => |z|) (gaussianReal 0 1) :=
     ((memLp_id_gaussianReal (μ := 0) (v := 1) 1).integrable le_rfl).abs
   have hz2 : Integrable (fun z : ℝ => z ^ 2) (gaussianReal 0 1) :=

@@ -194,7 +194,8 @@ theorem integral_restrictedPressure_sub_integral_pow_le {Ω : Type*} {mΩ : Meas
   -- the median tail on the product space, transported to `P`
   have hc : (Measure.pi ν).real {x | valVec v x ∈ (Set.univ : Set _)} = 1 := by simp
   obtain ⟨m, hm⟩ := exists_median_measureReal_abs_sub_ge_le ν (v := v) (D := 2) (by norm_num)
-    (fun _ a b => abs_units_cast_sub_le a b) convex_univ hGconv hLpos hlip (by rw [hc]; norm_num)
+    (fun _ a b => Int.abs_units_cast_sub_le_two a b) convex_univ hGconv hLpos hlip
+    (by rw [hc]; norm_num)
   have hlaw' := hind.hasLaw_pi hlaw
   have hrowv : ∀ ω i, row i (valVec v fun q => ζ q.1 ω) =
       (WithLp.toLp 2 fun k => ((ζ (i, k) ω : ℤ) : ℝ) : EuclideanSpace ℝ κ) :=

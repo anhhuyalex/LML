@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Tactic.Linarith
 public import Mathlib.Tactic.FieldSimp
@@ -185,8 +186,7 @@ theorem prod_one_add_mul_div_two_nonneg {x : ι → K} (hx : ∀ i, |x i| ≤ 1)
     0 ≤ ∏ j, (1 + x j * ((η j : ℤ) : K)) / 2 :=
   Finset.prod_nonneg fun j _ => by
     have h1 : |x j * ((η j : ℤ) : K)| ≤ 1 := by
-      rw [abs_mul]
-      rcases Int.units_eq_one_or (η j) with h | h <;> simp [h, hx j]
+      simpa [abs_mul, abs_unit_intCast] using hx j
     have := neg_abs_le (x j * ((η j : ℤ) : K))
     linarith
 

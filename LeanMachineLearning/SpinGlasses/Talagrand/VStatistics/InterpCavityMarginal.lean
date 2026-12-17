@@ -96,9 +96,7 @@ theorem integral_pi_tilted_cavityFieldEnergyBg_marginal {R F : Type*} [Fintype R
             Real.sin (if k ∈ J then ψ else φ) * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k))
           (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t ω)) := by
   have hS₀ : Measurable fun (a : SmartPathState N M) (j : Fin M) => smartPathField t ω a j :=
-    measurable_pi_iff.2 fun k => by
-      simp only [smartPathField_eq, smartPathFieldNoAux_eq]
-      fun_prop
+    measurable_smartPathField_vec_slice t ω
   have hD : Measurable fun a : SmartPathState N M =>
       ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 := by fun_prop
   have e : cavityFieldEnergyBg V J t q φ ψ ω z = fun p : SmartPathState N M × (Fin M → ℝ) =>
@@ -111,7 +109,7 @@ theorem integral_pi_tilted_cavityFieldEnergyBg_marginal {R F : Type*} [Fintype R
     calc ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
         ≤ |((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
       _ = Real.sqrt (1 - t) * |ω.2| := by
-        rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+        rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
           abs_of_nonneg (Real.sqrt_nonneg _)]⟩
   obtain ⟨M₀, hM₀⟩ := hDle
   rw [e]

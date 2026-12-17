@@ -1,0 +1,29 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import Mathlib.Algebra.Order.Ring.Abs
+
+/-!
+# The absolute value of a product of two bounded factors
+
+`abs_mul_le_mul_of_abs_le`: if `|a| ≤ c` and `|b| ≤ d`, then `|a * b| ≤ c * d`. This is the
+counterpart for ordered rings of Mathlib's `norm_mul_le_of_le`. With one bound for both factors it
+reads `|a * b| ≤ c ^ 2` (`abs_mul_le_sq_of_abs_le`).
+-/
+
+@[expose] public section
+
+/-- If `|a| ≤ c` and `|b| ≤ d`, then `|a * b| ≤ c * d`. -/
+theorem abs_mul_le_mul_of_abs_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    {a b c d : R} (ha : |a| ≤ c) (hb : |b| ≤ d) : |a * b| ≤ c * d := by
+  rw [abs_mul]
+  exact mul_le_mul ha hb (abs_nonneg b) ((abs_nonneg a).trans ha)
+
+/-- If `|a| ≤ c` and `|b| ≤ c`, then `|a * b| ≤ c ^ 2`. -/
+theorem abs_mul_le_sq_of_abs_le {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    {a b c : R} (ha : |a| ≤ c) (hb : |b| ≤ c) : |a * b| ≤ c ^ 2 :=
+  (abs_mul_le_mul_of_abs_le ha hb).trans_eq (sq c).symm

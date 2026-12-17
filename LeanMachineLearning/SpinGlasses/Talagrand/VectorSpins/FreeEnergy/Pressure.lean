@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.Stationarity
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FreeEnergy.LogPartition
 public import LeanMachineLearning.SpinGlasses.Talagrand.VectorSpins.FixedPoint.Temperature
@@ -164,7 +165,7 @@ theorem abs_skVectorPressure_rho_sub_le {d : ℕ} (μ : Measure α) [IsProbabili
     (ξ : α → Fin d → ℝ) (hξ : ∀ u, Measurable (fun a => ξ a u))
     (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤ d) (b : ℝ) {q ρ q' ρ' : Fin d → Fin d → ℝ}
     (hq : (Matrix.of q).PosSemidef) (hq' : (Matrix.of q').PosSemidef)
-    (hfix : skVectorFixedPointMap μ ξ b (q', ρ') = (q', ρ')) {δ : ℝ} (hδ : 0 ≤ δ)
+    (hfix : skVectorFixedPointMap μ ξ b (q', ρ') = (q', ρ')) {δ : ℝ}
     (hqδ : ∀ u v, |q u v - q' u v| ≤ δ) (hρδ : ∀ u v, |ρ u v - ρ' u v| ≤ δ) :
     |skVectorPressure μ ξ b (q, ρ') - skVectorPressure μ ξ b (q, ρ)| ≤
       b ^ 2 / 2 * ((d : ℝ) * d * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ * δ)) := by
@@ -206,9 +207,8 @@ theorem abs_skVectorPressure_rho_sub_le {d : ℕ} (μ : Measure α) [IsProbabili
   have hEb : ∀ u v, |ρ' u v - ρ u v| ≤ δ := fun u v => by rw [abs_sub_comm]; exact hρδ u v
   have hterm2 : ∀ u v, |(ρ' u v - ρ u v) *
       ((skVectorFixedPointMap μ ξ b (q, ρc)).2 u v - (ρ u v + c * (ρ' u v - ρ u v)))| ≤
-      δ * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ) := fun u v => by
-    rw [abs_mul]
-    exact mul_le_mul (hEb u v) (hterm u v) (abs_nonneg _) hδ
+      δ * ((1 + 18 * b ^ 2 * (d : ℝ) ^ 3) * δ) := fun u v =>
+    abs_mul_le_mul_of_abs_le (hEb u v) (hterm u v)
   refine (Finset.abs_sum_le_sum_abs _ _).trans ((Finset.sum_le_sum fun u _ =>
     (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun v _ => hterm2 u v)).trans ?_)
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
@@ -235,53 +235,18 @@ theorem integral_skVectorGaussianPairField_combination_mul {d : ℕ} (q' q : Fin
       u) ω) *
       (c₁ * skVectorGaussianPairField (Sum.inl v) ω + c₀ * skVectorGaussianPairField (Sum.inr v) ω)
       ∂(skVectorGaussianPairLaw 1 q' q) = c₁ ^ 2 * q' u v + c₀ ^ 2 * q u v := by
-  have hZ := hasGaussianLaw_skVectorGaussianPairField (d := d) 1 q' q
-  have h11 := integral_skVectorGaussianPairField_inl_mul 1 q' q hq'
-  have h00 := integral_skVectorGaussianPairField_inr_mul 1 q' q hq
-  have h10 := integral_skVectorGaussianPairField_inl_inr_mul 1 q' q
-  have hint2 : ∀ k l : Fin d ⊕ Fin d, Integrable (fun ω => skVectorGaussianPairField k ω *
-      skVectorGaussianPairField l ω) (skVectorGaussianPairLaw 1 q' q) := fun k l =>
-    (hZ.eval k).memLp_two.integrable_mul (hZ.eval l).memLp_two
-  have e : ∀ ω, (c₁ * skVectorGaussianPairField (Sum.inl u) ω + c₀ * skVectorGaussianPairField
-    (Sum.inr u) ω) *
-      (c₁ * skVectorGaussianPairField (Sum.inl v) ω + c₀ * skVectorGaussianPairField (Sum.inr v)
-        ω) =
-      c₁ ^ 2 * (skVectorGaussianPairField (Sum.inl u) ω * skVectorGaussianPairField (Sum.inl v) ω) +
-      c₁ * c₀ * (skVectorGaussianPairField (Sum.inl u) ω * skVectorGaussianPairField (Sum.inr v)
-        ω) +
-      c₀ * c₁ * (skVectorGaussianPairField (Sum.inr u) ω * skVectorGaussianPairField (Sum.inl v)
-        ω) +
-      c₀ ^ 2 * (skVectorGaussianPairField (Sum.inr u) ω * skVectorGaussianPairField (Sum.inr v) ω)
-        :=
-    fun ω => by ring
-  simp_rw [e]
-  set Pm := skVectorGaussianPairLaw 1 q' q with hPm
-  have iA : Integrable (fun ω => c₁ ^ 2 * (skVectorGaussianPairField (Sum.inl u) ω *
-      skVectorGaussianPairField (Sum.inl v) ω)) Pm := (hint2 _ _).const_mul _
-  have iB : Integrable (fun ω => c₁ * c₀ * (skVectorGaussianPairField (Sum.inl u) ω *
-      skVectorGaussianPairField (Sum.inr v) ω)) Pm := (hint2 _ _).const_mul _
-  have iC : Integrable (fun ω => c₀ * c₁ * (skVectorGaussianPairField (Sum.inr u) ω *
-      skVectorGaussianPairField (Sum.inl v) ω)) Pm := (hint2 _ _).const_mul _
-  have iD : Integrable (fun ω => c₀ ^ 2 * (skVectorGaussianPairField (Sum.inr u) ω *
-      skVectorGaussianPairField (Sum.inr v) ω)) Pm := (hint2 _ _).const_mul _
-  have iAB : Integrable (fun ω => c₁ ^ 2 * (skVectorGaussianPairField (Sum.inl u) ω *
-      skVectorGaussianPairField (Sum.inl v) ω) + c₁ * c₀ * (skVectorGaussianPairField (Sum.inl u)
-        ω *
-      skVectorGaussianPairField (Sum.inr v) ω)) Pm := iA.add iB
-  have iABC : Integrable (fun ω => c₁ ^ 2 * (skVectorGaussianPairField (Sum.inl u) ω *
-      skVectorGaussianPairField (Sum.inl v) ω) + c₁ * c₀ * (skVectorGaussianPairField (Sum.inl u)
-        ω *
-      skVectorGaussianPairField (Sum.inr v) ω) + c₀ * c₁ * (skVectorGaussianPairField (Sum.inr u)
-        ω *
-      skVectorGaussianPairField (Sum.inl v) ω)) Pm := iAB.add iC
-  rw [integral_add iABC iD, integral_add iAB iC, integral_add iA iB]
-  simp only [integral_const_mul, h11, h00, h10]
-  have h01 : ∫ ω, skVectorGaussianPairField (Sum.inr u) ω * skVectorGaussianPairField (Sum.inl v)
-    ω ∂Pm = 0 := by
-    rw [← h10 v u]
-    exact integral_congr_ae (Filter.Eventually.of_forall fun ω => mul_comm _ _)
-  rw [h01]
-  ring
+  have hL (Q : Matrix (Fin d) (Fin d) ℝ) (c : ℝ) (x : Fin d) :
+      MemLp (fun z : EuclideanSpace ℝ (Fin d) => c * z x) 2 (multivariateGaussian 0 Q) :=
+    ((hasGaussianLaw_ofLp_multivariateGaussian Q).eval x).memLp_two.const_mul c
+  have h := integral_add_mul_add_prod
+    (hL ((1 : ℝ) ^ 2 • Matrix.of q') c₁ u) (hL ((1 : ℝ) ^ 2 • Matrix.of q') c₁ v)
+    (hL ((1 : ℝ) ^ 2 • Matrix.of q) c₀ u) (hL ((1 : ℝ) ^ 2 • Matrix.of q) c₀ v)
+    (by rw [integral_const_mul, integral_eval_multivariateGaussian, mul_zero])
+    (by rw [integral_const_mul, integral_eval_multivariateGaussian, mul_zero])
+  simp only [mul_mul_mul_comm, integral_const_mul,
+    integral_mul_eval_multivariateGaussian (hq'.smul (sq_nonneg (1 : ℝ))),
+    integral_mul_eval_multivariateGaussian (hq.smul (sq_nonneg (1 : ℝ)))] at h
+  simpa [skVectorGaussianPairLaw_def, skVectorGaussianPairField_def, sq] using h
 
 /-- **A combination of the two independent fields is a Gaussian field with the combined
 covariance.**
@@ -715,7 +680,7 @@ theorem abs_skVectorPressure_sub_le {d : ℕ} (μ : Measure α) [IsProbabilityMe
   have hq := abs_skVectorPressure_q_sub_le μ ξ hξ hbound hb (q := z.1) (q' := z'.1) (ρ' := z'.2)
     hz hz' hz'fix hδ h1
   have hρ := abs_skVectorPressure_rho_sub_le μ ξ hξ hbound b (q := z.1) (ρ := z.2) (q' := z'.1)
-    (ρ' := z'.2) hz hz' hz'fix hδ h1 h2
+    (ρ' := z'.2) hz hz' hz'fix h1 h2
   have : skVectorPressure μ ξ b z' - skVectorPressure μ ξ b z =
       (skVectorPressure μ ξ b (z'.1, z'.2) - skVectorPressure μ ξ b (z.1, z'.2)) +
       (skVectorPressure μ ξ b (z.1, z'.2) - skVectorPressure μ ξ b (z.1, z.2)) := by

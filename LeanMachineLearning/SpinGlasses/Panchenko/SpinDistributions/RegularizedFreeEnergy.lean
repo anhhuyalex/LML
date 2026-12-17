@@ -22,6 +22,10 @@ with additional signs, so its deviation is bounded by the standard deviation of 
 free energy is Lipschitz in the numbers of terms, by the comparison of covariances, and the
 deviation of a Poisson variable with the mean `c` is at most `√c`.
 
+The same comparison shows that the perturbation changes the mean free energy by at most
+`c (a₀ + b₀)`, where `a₀` and `b₀` bound the covariances. So it does not change the limit of the
+free energy, if `c` is small compared with the size of the system.
+
 The concentration is needed for the Ghirlanda–Guerra identities of the perturbed system. The book
 does not discuss this point.
 
@@ -33,6 +37,9 @@ does not discuss this point.
 * `SpinGlasses.abs_integral_log_sum_exp_add_regularizing_sub_le`: the mean free energy is Lipschitz
   in the numbers of terms.
 * `SpinGlasses.integral_abs_log_sum_exp_perturbedDisorder_sub_le`: the deviation of the free energy.
+* `SpinGlasses.abs_integral_log_sum_exp_perturbedDisorder_sub_le`,
+  `SpinGlasses.tendsto_integral_log_sum_exp_perturbedDisorder_div_iff`: the perturbation does not
+  change the limit of the free energy.
 
 ## References
 
@@ -41,7 +48,7 @@ does not discuss this point.
 
 @[expose] public section
 
-open MeasureTheory ProbabilityTheory Real
+open MeasureTheory ProbabilityTheory Real Filter Topology
 open scoped NNReal
 
 namespace SpinGlasses
@@ -123,10 +130,8 @@ theorem integral_abs_log_sum_exp_add_regularizing_sub_le (i j : ℕ) :
     have h4 := hV x.1
     have h5 := (le_abs_self _).trans (hAa x.1 x.1)
     have h6 := (le_abs_self _).trans (hBb x.1 x.1)
-    have h7 : ∀ s : ℤˣ, ((s : ℤ) : ℝ) * ((s : ℤ) : ℝ) = 1 := fun s => by
-      rcases Int.units_eq_one_or s with rfl | rfl <;> simp
     simp only [sq] at h4
-    simp [h7]
+    simp [Int.cast_units_mul_self]
     nlinarith [mul_le_mul_of_nonneg_left h5 i.cast_nonneg,
       mul_le_mul_of_nonneg_left h6 j.cast_nonneg]
 
@@ -160,7 +165,7 @@ theorem abs_integral_log_sum_exp_add_regularizing_sub_le (p q : ℕ × ℕ) :
         |(p.1 : ℝ) - q.1| := by
       rw [← Fin.sum_univ_abs_ite_sq_sub_ite_sq (le_max_left p.1 q.1) (le_max_right p.1 q.1)]
       refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun k _ => ?_)
-      rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
+      rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
     have e2 : |∑ k : Fin (max p.2 q.2), ((if (k : ℕ) < p.2 then (1 : ℝ) else 0) ^ 2 -
         (if (k : ℕ) < q.2 then 1 else 0) ^ 2)| ≤ |(p.2 : ℝ) - q.2| :=
       (Finset.abs_sum_le_sum_abs _ _).trans_eq
@@ -178,7 +183,7 @@ include hH hH0 hA hB hV hAa hBb in
 absolute deviation is at most `√(V + c (a₀ + b₀)) + 2 (a₀ + b₀) √c`, if the two Poisson numbers of
 terms have the mean `c`, the energy has second moments at most `V`, and the covariances of the terms
 are at most `a₀` and `b₀`. -/
-theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le (hHm : ∀ a, Measurable fun ω => H ω a)
+theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le
     (c : ℝ≥0) {φ : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α) → ℝ}
     (hφ : ∀ ω, φ ω = freeEnergy(ω.1.1, ω.1.2, ω.2)) :
     Integrable φ perturbedDisorder[P, A, B; c] ∧
@@ -195,9 +200,9 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le (hHm : ∀ a, Measurab
   let s : ℕ × ℕ → ℝ := fun p => V + (p.1 * a₀ + p.2 * b₀)
   have h1 := fun p : ℕ × ℕ => integral_abs_log_sum_exp_add_regularizing_sub_le hH hH0 hA hB hV hAa
     hBb p.1 p.2
-  have h2 := integral_abs_sub_integral_prod_poissonMeasure_le (g := m) ha hb (fun p q => by
+  have h2 := integral_norm_sub_integral_prod_poissonMeasure_le (g := m) ha hb (fun p q => by
     simp only [m, hφ]
-    exact abs_integral_log_sum_exp_add_regularizing_sub_le hH hH0 hA hB hAa hBb p q) c
+    exact abs_integral_log_sum_exp_add_regularizing_sub_le hH hH0 hA hB hAa hBb p q) c c
   have hn := integrable_id_poissonMeasure c
   have i1 : Integrable (fun p : ℕ × ℕ => (p.1 : ℝ) * a₀) ρ := (hn.comp_fst _).mul_const a₀
   have i2 : Integrable (fun p : ℕ × ℕ => (p.2 : ℝ) * b₀) ρ := (hn.comp_snd _).mul_const b₀
@@ -216,17 +221,18 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le (hHm : ∀ a, Measurab
       rw [Real.norm_of_nonneg (sqrt_nonneg _)]
       exact sqrt_le_iff.2 ⟨by simp only [Pi.add_apply]; linarith [hs0 p], by
         simp only [Pi.add_apply]; nlinarith [hs0 p]⟩)
-  have hm : Measurable φ := by
+  have hm : AEStronglyMeasurable φ (ρ.prod Q) := by
     rw [funext hφ]
-    exact measurable_log.comp (Finset.measurable_sum _ fun a _ =>
-      measurable_exp.comp (measurable_add_regularizing hHm a))
+    have h : Measurable fun e : α → ℝ => log (∑ a, exp (e a)) := by fun_prop
+    exact (h.comp_aemeasurable
+      (aemeasurable_add_regularizing hH.aemeasurable A B c)).aestronglyMeasurable
   have hd : ∀ p, ∫ ω, |φ (p, ω) - m p| ∂Q ≤ √(s p) := fun p => by
     simpa only [m, hφ] using (h1 p).2
   have hi : Integrable φ (ρ.prod Q) := by
-    refine (integrable_prod_iff hm.aestronglyMeasurable).2
+    refine (integrable_prod_iff hm).2
       ⟨ae_of_all _ fun p => by simpa only [hφ] using (h1 p).1, ?_⟩
     refine (hsq.add h2.1.abs).mono'
-      hm.norm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable (ae_of_all _ fun p => ?_)
+      hm.norm.integral_prod_right' (ae_of_all _ fun p => ?_)
     have hp : Integrable (fun ω => φ (p, ω)) Q := by simpa only [hφ] using (h1 p).1
     have hp' : Integrable (fun ω => |φ (p, ω) - m p|) Q := (hp.sub (integrable_const _)).abs
     rw [Real.norm_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
@@ -237,11 +243,77 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le (hHm : ∀ a, Measurab
           rw [integral_add hp' (integrable_const _)]
           simp
       _ ≤ √(s p) + |m p| := by gcongr; exact hd p
-  refine ⟨hi, (integral_abs_sub_integral_prod_le hi _).trans (add_le_add ?_ ?_)⟩
+  refine ⟨hi, (integral_norm_sub_integral_prod_le hi _).trans (add_le_add ?_ ?_)⟩
   · rw [← hsm]
     exact (integral_mono_of_nonneg (ae_of_all _ fun p => integral_nonneg fun _ => abs_nonneg _) hsq
       (ae_of_all _ hd)).trans (integral_sqrt_le_sqrt_integral_of_integrable hs (ae_of_all _ hs0))
   · rw [integral_prod _ hi]
-    exact h2.2
+    exact h2.2.trans_eq (by ring)
+
+/-- **The regularizing perturbation changes the mean free energy by at most `c (a₀ + b₀)`,** if the
+two Poisson numbers of terms have the mean `c` and the covariances of the terms are at most `a₀` and
+`b₀` (Panchenko, the remark after Eq. (4.11)). -/
+theorem abs_integral_log_sum_exp_perturbedDisorder_sub_le {α Ω₀ : Type*} [Fintype α]
+    [DecidableEq α] [Nonempty α] [MeasurableSpace Ω₀] {P : Measure Ω₀} {H : Ω₀ → α → ℝ}
+    {A B : Matrix α α ℝ} (hH : HasGaussianLaw H P) (hH0 : ∀ a, ∫ ω, H ω a ∂P = 0)
+    (hA : A.PosSemidef) (hB : B.PosSemidef) {a₀ b₀ : ℝ} (hAa : ∀ a a', |A a a'| ≤ a₀)
+    (hBb : ∀ a a', |B a a'| ≤ b₀) (c : ℝ≥0) :
+    |∫ ω, log (∑ a, exp (H ω.2.1 a + regularizing(ω.1.1, ω.1.2, ω.2.2; a)))
+        ∂perturbedDisorder[P, A, B; c] - ∫ ω, log (∑ a, exp (H ω a)) ∂P| ≤ c * (a₀ + b₀) := by
+  have := hH.isProbabilityMeasure
+  obtain ⟨V, hV⟩ := Finite.exists_le fun a => ∫ ω, H ω a ^ 2 ∂P
+  have hi := (integral_abs_log_sum_exp_perturbedDisorder_sub_le hH hH0 hA hB hV hAa hBb c
+    fun _ => rfl).1
+  let m : ℕ × ℕ → ℝ := fun p => ∫ ω, log (∑ a, exp (H ω.1 a + regularizing(p.1, p.2, ω.2; a)))
+    ∂(P.prod copies(A, B))
+  have h0 : m (0, 0) = ∫ ω, log (∑ a, exp (H ω a)) ∂P := by
+    simpa [m] using integral_fun_fst (μ := P) (ν := copies(A, B))
+      fun ω => log (∑ a, exp (H ω a))
+  have hn := integrable_id_poissonMeasure c
+  have i1 : Integrable (fun p : ℕ × ℕ => a₀ * (p.1 : ℝ) + b₀ * p.2)
+      ((poissonMeasure c).prod (poissonMeasure c)) :=
+    ((hn.comp_fst _).const_mul a₀).add ((hn.comp_snd _).const_mul b₀)
+  have h1 : ∫ p : ℕ × ℕ, (a₀ * (p.1 : ℝ) + b₀ * p.2)
+      ∂((poissonMeasure c).prod (poissonMeasure c)) = c * (a₀ + b₀) := by
+    rw [integral_add ((hn.comp_fst _).const_mul a₀) ((hn.comp_snd _).const_mul b₀),
+      integral_const_mul, integral_const_mul,
+      integral_fun_fst (f := fun n : ℕ => (n : ℝ)), integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
+      integral_id_poissonMeasure]
+    simp
+    ring
+  have hm : Integrable m ((poissonMeasure c).prod (poissonMeasure c)) := hi.integral_prod_left
+  have h2 : ∫ p, (m p - m (0, 0)) ∂((poissonMeasure c).prod (poissonMeasure c)) =
+      ∫ p, m p ∂((poissonMeasure c).prod (poissonMeasure c)) - m (0, 0) := by
+    rw [integral_sub hm (integrable_const _)]
+    simp
+  have h3 := norm_integral_le_of_norm_le (f := fun p => m p - m (0, 0)) i1
+    (ae_of_all _ fun p => (norm_eq_abs _).trans_le <| by
+      simpa only [Nat.cast_zero, sub_zero, Nat.abs_cast] using
+      abs_integral_log_sum_exp_add_regularizing_sub_le hH hH0 hA hB hAa hBb p (0, 0))
+  rw [integral_prod _ hi, ← h0, ← h1]
+  rwa [h2] at h3
+
+/-- **The regularizing perturbation does not change the limit of the free energy** (Panchenko, the
+remark after Eq. (4.11)). The covariances of the terms are bounded, and the mean number `c i` of
+the terms is small compared with the size `n i` of the system. For `n N = N` this follows from
+`c (N + 1) - c N → 0`, see `Filter.Tendsto.div_natCast_of_tendsto_sub`. -/
+theorem tendsto_integral_log_sum_exp_perturbedDisorder_div_iff {ι : Type*} {l : Filter ι}
+    {α Ω : ι → Type*} [∀ i, Fintype (α i)] [∀ i, DecidableEq (α i)] [∀ i, Nonempty (α i)]
+    [∀ i, MeasurableSpace (Ω i)] {P : ∀ i, Measure (Ω i)} {H : ∀ i, Ω i → α i → ℝ}
+    {A B : ∀ i, Matrix (α i) (α i) ℝ} (hH : ∀ i, HasGaussianLaw (H i) (P i))
+    (hH0 : ∀ i a, ∫ ω, H i ω a ∂P i = 0) (hA : ∀ i, (A i).PosSemidef) (hB : ∀ i, (B i).PosSemidef)
+    {a₀ b₀ : ℝ} (hAa : ∀ i a a', |A i a a'| ≤ a₀) (hBb : ∀ i a a', |B i a a'| ≤ b₀)
+    {c : ι → ℝ≥0} {n : ι → ℝ}
+    (hc : Tendsto (fun i => (c i : ℝ) / n i) l (𝓝 0)) {p : ℝ} :
+    Tendsto (fun i => (∫ ω, log (∑ a, exp (H i ω.2.1 a + regularizing(ω.1.1, ω.1.2, ω.2.2; a)))
+        ∂perturbedDisorder[P i, A i, B i; c i]) / n i) l (𝓝 p) ↔
+      Tendsto (fun i => (∫ ω, log (∑ a, exp (H i ω a)) ∂P i) / n i) l (𝓝 p) := by
+  refine tendsto_iff_of_dist (squeeze_zero_norm (a := fun i => |(c i : ℝ) / n i| * (a₀ + b₀))
+    (fun i => ?_) (by simpa using hc.abs.mul_const (a₀ + b₀)))
+  rw [norm_of_nonneg dist_nonneg, dist_eq, ← sub_div, abs_div, abs_div, NNReal.abs_eq,
+    div_mul_eq_mul_div]
+  gcongr
+  exact abs_integral_log_sum_exp_perturbedDisorder_sub_le (hH i) (hH0 i) (hA i) (hB i) (hAa i)
+    (hBb i) (c i)
 
 end SpinGlasses

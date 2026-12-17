@@ -65,7 +65,7 @@ theorem exists_replicaFieldObservable_mul_sum_pair {X R ι : Type*} [MeasurableS
   have hA := ((one k₀).smul a).add (replicaFieldObservable_const (X := X) (R := R) (ι := ι) (-g₁))
   have hB := (ReplicaFieldObservable.sum (K.erase k₀) fun k _ => (one k).smul c).add
     (replicaFieldObservable_const (X := X) (R := R) (ι := ι) (-g₂))
-  have hAB := hA.mul hB (by positivity) (by positivity) (by positivity)
+  have hAB := hA.mul hB
   have hΦ : (fun (_ : X) (Y : R → ι → ℝ) =>
       (a * u (Y r₀ k₀) y - g₁) * (c * ∑ k ∈ K.erase k₀, u (Y r₀ k) y - g₂)) =
       fun (_ : X) (Y : R → ι → ℝ) => (a * u (Y r₀ k₀) y + -g₁) *

@@ -61,14 +61,7 @@ theorem sum_sq_skVectorLastSpinDeviation_le (hbound : ∀ a, ∑ u, ξ a u ^ 2 �
     (σ : Fin 2 → Fin (N + 1) → α) :
     ∑ u, ∑ v, skVectorLastSpinDeviation ξ N a b T u v σ ^ 2 ≤ 4 * (d : ℝ) ^ 2 := by
   have hprod : ∑ u, ∑ v, (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) ^ 2 ≤
-      (d : ℝ) ^ 2 := by
-    have h : ∑ u, ∑ v, (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) ^ 2 =
-        (∑ u, ξ (σ a (Fin.last N)) u ^ 2) * ∑ v, ξ (σ b (Fin.last N)) v ^ 2 := by
-      rw [Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
-    rw [h, sq]
-    exact mul_le_mul (hbound _) (hbound _) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
-      (Nat.cast_nonneg d)
+      (d : ℝ) ^ 2 := sum_sum_sq_spin_mul_le ξ hbound _ _
   calc ∑ u, ∑ v, skVectorLastSpinDeviation ξ N a b T u v σ ^ 2 ≤
         ∑ u, ∑ v, (2 * (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) ^ 2 + 2 * T u v ^ 2) :=
         Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v _ => by
@@ -124,14 +117,7 @@ theorem sum_sq_cavityOverlap_deviation_le (hbound : ∀ a, ∑ u, ξ a u ^ 2 ≤
       2 * ∑ u, ∑ v, skVectorOverlapDeviation ξ N a b T u v σ ^ 2 +
         2 * (d : ℝ) ^ 2 / ((N : ℝ) + 1) ^ 2 := by
   have hprod : ∑ u, ∑ v, (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) ^ 2 ≤
-      (d : ℝ) ^ 2 := by
-    have h : ∑ u, ∑ v, (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v) ^ 2 =
-        (∑ u, ξ (σ a (Fin.last N)) u ^ 2) * ∑ v, ξ (σ b (Fin.last N)) v ^ 2 := by
-      rw [Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
-    rw [h, sq]
-    exact mul_le_mul (hbound _) (hbound _) (Finset.sum_nonneg fun _ _ => sq_nonneg _)
-      (Nat.cast_nonneg d)
+      (d : ℝ) ^ 2 := sum_sum_sq_spin_mul_le ξ hbound _ _
   calc ∑ u, ∑ v, (skVectorCavityOverlap ξ N (σ a) (σ b) u v - T u v) ^ 2 ≤
         ∑ u, ∑ v, (2 * skVectorOverlapDeviation ξ N a b T u v σ ^ 2 +
           2 * (((N : ℝ) + 1)⁻¹ * (ξ (σ a (Fin.last N)) u * ξ (σ b (Fin.last N)) v)) ^ 2) :=

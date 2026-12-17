@@ -63,7 +63,7 @@ theorem sk_cavity_dev_even_moment_le (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       ring
     have hl : |-((N : ℝ) + 1)⁻¹ * (a (Fin.last N) : ℝ) *
         (b (Fin.last N) : ℝ)| = ((N : ℝ) + 1)⁻¹ := by
-      simp [abs_mul, Int.abs_units_cast_eq_one, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ) + 1)⁻¹)]
+      simp [abs_mul, abs_unit_intCast, abs_of_nonneg (by positivity : 0 ≤ ((N : ℝ) + 1)⁻¹)]
     have ht := abs_add_pow_le (D a b)
       (-((N : ℝ) + 1)⁻¹ * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ)) (2 * r)
     rw [← he, hl, Even.pow_abs (by exact ⟨r, by omega⟩),

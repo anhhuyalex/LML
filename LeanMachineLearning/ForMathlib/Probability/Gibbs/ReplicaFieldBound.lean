@@ -212,10 +212,10 @@ private theorem abs_fieldCross_pair_le {A D κ a c x y z w v₁ v₂ u : ℝ} (h
     |(x + y * v₁ + z * v₂ + w * v₁ * v₂) * u| ≤ A * (1 + D) ^ 2 * κ * (a * c) := by
   have hAa : 0 ≤ A * a := (abs_nonneg _).trans hx
   have hD : 0 ≤ D := (abs_nonneg _).trans hv₁
-  have h1 : |y * v₁| ≤ A * a * D := by
-    rw [abs_mul]; exact mul_le_mul hy hv₁ (abs_nonneg _) hAa
-  have h2 : |z * v₂| ≤ A * a * D := by
-    rw [abs_mul]; exact mul_le_mul hz hv₂ (abs_nonneg _) hAa
+  have h1 : |y * v₁| ≤ A * a * D :=
+    abs_mul_le_mul_of_abs_le hy hv₁
+  have h2 : |z * v₂| ≤ A * a * D :=
+    abs_mul_le_mul_of_abs_le hz hv₂
   have h3 : |w * v₁ * v₂| ≤ A * a * D * D := by
     rw [abs_mul, abs_mul]
     exact mul_le_mul (mul_le_mul hw hv₁ (abs_nonneg _) hAa) hv₂ (abs_nonneg _)
@@ -223,8 +223,7 @@ private theorem abs_fieldCross_pair_le {A D κ a c x y z w v₁ v₂ u : ℝ} (h
   have hs : |x + y * v₁ + z * v₂ + w * v₁ * v₂| ≤ A * a * (1 + D) ^ 2 :=
     ((abs_add_le _ _).trans (add_le_add ((abs_add_le _ _).trans (add_le_add
       ((abs_add_le _ _).trans (add_le_add hx h1)) h2)) h3)).trans_eq (by ring)
-  rw [abs_mul]
-  exact (mul_le_mul hs hu (abs_nonneg _) (by positivity)).trans_eq (by ring)
+  exact (abs_mul_le_mul_of_abs_le hs hu).trans_eq (by ring)
 
 /-- The bound on one product of a field factor with a kernel value, for the pair terms of
 `fieldCrossTerm` with a fresh replica. -/
@@ -234,16 +233,14 @@ private theorem abs_fieldCross_fresh_le {A D κ a c y w v₁ v₀ u : ℝ} (hy :
   have hAa : 0 ≤ A * a := (abs_nonneg _).trans hy
   have hD : 0 ≤ D := (abs_nonneg _).trans hv₁
   have h1 : |y + w * v₁| ≤ A * a * (1 + D) := by
-    have h : |w * v₁| ≤ A * a * D := by
-      rw [abs_mul]; exact mul_le_mul hw hv₁ (abs_nonneg _) hAa
+    have h : |w * v₁| ≤ A * a * D :=
+      abs_mul_le_mul_of_abs_le hw hv₁
     exact ((abs_add_le _ _).trans (add_le_add hy h)).trans_eq (by ring)
-  have h2 : |(y + w * v₁) * v₀| ≤ A * a * (1 + D) ^ 2 := by
-    rw [abs_mul]
-    exact (mul_le_mul h1 (hv₀.trans (le_add_of_nonneg_left zero_le_one : D ≤ 1 + D))
-      (abs_nonneg _) (by positivity)).trans_eq
+  have h2 : |(y + w * v₁) * v₀| ≤ A * a * (1 + D) ^ 2 :=
+    (abs_mul_le_mul_of_abs_le h1
+      (hv₀.trans (le_add_of_nonneg_left zero_le_one : D ≤ 1 + D))).trans_eq
       (by ring)
-  rw [abs_mul]
-  exact (mul_le_mul h2 hu (abs_nonneg _) (by positivity)).trans_eq (by ring)
+  exact (abs_mul_le_mul_of_abs_le h2 hu).trans_eq (by ring)
 
 /-- The bound on the pair terms of `fieldCrossTerm` with one observed and one fresh replica, in
 both orders. -/

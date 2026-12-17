@@ -284,47 +284,17 @@ theorem log_cosh_sub_sq_sub_le_of_root {β h m : ℝ} (hβ : 0 < β)
     (hroot : Real.tanh (β * m + h) = m) (z : ℝ) :
     Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2 -
         (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) ≤ -(β * (1 - β) / 2) * (z - m) ^ 2 := by
-  set κ : ℝ := β * (1 - β) with hκ
-  let u : ℝ → ℝ := fun t => Real.log (Real.cosh (β * t + h)) - β * t ^ 2 / 2 +
-    κ / 2 * (t - m) ^ 2
-  have hud : ∀ t, HasDerivAt u (β * (Real.tanh (β * t + h) - t) + κ * (t - m)) t := fun t => by
-    have h0 := (((hasDerivAt_id t).sub_const m).mul ((hasDerivAt_id t).sub_const m)).const_mul
-      (κ / 2)
-    have h1 : HasDerivAt (fun t => κ / 2 * (t - m) ^ 2) (κ * (t - m)) t := by
-      convert h0 using 1
-      · ext s; simp [pow_two]
-      · simp; ring
-    exact (hasDerivAt_log_cosh_sub_sq β h t).add h1
-  have hucont : Continuous u := continuous_iff_continuousAt.2 fun t => (hud t).continuousAt
-  have hlip : ∀ t, |Real.tanh (β * t + h) - m| ≤ β * |t - m| := fun t => by
-    have := Real.abs_tanh_sub_tanh_le (β * t + h) (β * m + h)
-    rw [hroot] at this
-    calc |Real.tanh (β * t + h) - m| ≤ |β * t + h - (β * m + h)| := this
-      _ = β * |t - m| := by
-        rw [show β * t + h - (β * m + h) = β * (t - m) by ring, abs_mul, abs_of_pos hβ]
-  have key : u z ≤ u m := by
-    rcases le_total m z with hmz | hzm
-    · refine antitoneOn_of_deriv_nonpos (convex_Ici m) hucont.continuousOn
-        (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
-        (mem_Ici.2 le_rfl) (mem_Ici.2 hmz) hmz
-      rw [(hud t).deriv]
-      rw [interior_Ici] at ht
-      have ht : m < t := ht
-      have h1 := (abs_le.1 (hlip t)).2
-      rw [abs_of_pos (sub_pos.2 ht)] at h1
-      nlinarith [sub_pos.2 ht]
-    · refine monotoneOn_of_deriv_nonneg (convex_Iic m) hucont.continuousOn
-        (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
-        (mem_Iic.2 hzm) (mem_Iic.2 le_rfl) hzm
-      rw [(hud t).deriv]
-      rw [interior_Iic] at ht
-      have ht : t < m := ht
-      have h1 := (abs_le.1 (hlip t)).1
-      rw [abs_of_neg (sub_neg.2 ht)] at h1
-      nlinarith [sub_neg.2 ht]
-  simp only [u, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-    add_zero] at key
-  nlinarith [key]
+  have h := le_sub_mul_sq_of_hasDerivAt (m := m) (z := z) (κ := β * (1 - β))
+    (fun t _ => hasDerivAt_log_cosh_sub_sq β h t) fun t _ => by
+      have h1 := Real.abs_tanh_sub_tanh_le (β * t + h) (β * m + h)
+      rw [hroot, show β * t + h - (β * m + h) = β * (t - m) by ring, abs_mul, abs_of_pos hβ] at h1
+      have h2 : (Real.tanh (β * t + h) - m) * (t - m) ≤ β * (t - m) ^ 2 := by
+        calc (Real.tanh (β * t + h) - m) * (t - m)
+            ≤ |Real.tanh (β * t + h) - m| * |t - m| := (le_abs_self _).trans_eq (abs_mul _ _)
+          _ ≤ β * |t - m| * |t - m| := mul_le_mul_of_nonneg_right h1 (abs_nonneg _)
+          _ = β * (t - m) ^ 2 := by rw [mul_assoc, abs_mul_abs_self, sq]
+      linear_combination β * h2
+  linarith
 
 /-- **One-sided quadratic bound at a nonnegative root (Talagrand, proof of Proposition 4.3.6).**
 For `β > 0`, `h ≥ 0`, a root `m = tanh (β m + h)` and `z ≥ m`, with
@@ -336,34 +306,14 @@ theorem log_cosh_sub_sq_sub_le_of_root_of_le {β h m : ℝ} (hβ : 0 < β) (hh :
     Real.log (Real.cosh (β * z + h)) - β * z ^ 2 / 2 -
         (Real.log (Real.cosh (β * m + h)) - β * m ^ 2 / 2) ≤
       -(β * (1 - β * (1 - m ^ 2)) / 2) * (z - m) ^ 2 := by
-  set κ : ℝ := β * (1 - β * (1 - m ^ 2)) with hκ
-  let u : ℝ → ℝ := fun t => Real.log (Real.cosh (β * t + h)) - β * t ^ 2 / 2 +
-    κ / 2 * (t - m) ^ 2
-  have hud : ∀ t, HasDerivAt u (β * (Real.tanh (β * t + h) - t) + κ * (t - m)) t := fun t => by
-    have h0 := (((hasDerivAt_id t).sub_const m).mul ((hasDerivAt_id t).sub_const m)).const_mul
-      (κ / 2)
-    have h1 : HasDerivAt (fun t => κ / 2 * (t - m) ^ 2) (κ * (t - m)) t := by
-      convert h0 using 1
-      · ext s; simp [pow_two]
-      · simp; ring
-    exact (hasDerivAt_log_cosh_sub_sq β h t).add h1
-  have hucont : Continuous u := continuous_iff_continuousAt.2 fun t => (hud t).continuousAt
-  have htan : ∀ t, m ≤ t → Real.tanh (β * t + h) - m ≤ β * (1 - m ^ 2) * (t - m) := fun t ht => by
-    have hc := ConcaveOn.le_add_mul_sub_of_hasDerivAt
-      (strictConcaveOn_tanh_mul_add_sub_self hβ hh).concaveOn (mem_Ici.2 hm)
-      (hasDerivAt_tanh_mul_add_sub_self β h m) (mem_Ici.2 (hm.trans ht))
-    rw [hroot, sub_self, zero_add] at hc
-    nlinarith [hc]
-  have key : u z ≤ u m := by
-    refine antitoneOn_of_deriv_nonpos (convex_Ici m) hucont.continuousOn
-      (fun t _ => (hud t).differentiableAt.differentiableWithinAt) (fun t ht => ?_)
-      (mem_Ici.2 le_rfl) (mem_Ici.2 hz) hz
-    rw [(hud t).deriv]
-    rw [interior_Ici] at ht
-    have ht : m < t := ht
-    nlinarith [htan t ht.le]
-  simp only [u, sub_self, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, mul_zero,
-    add_zero] at key
-  nlinarith [key]
+  have h := le_sub_mul_sq_of_hasDerivAt (m := m) (z := z) (κ := β * (1 - β * (1 - m ^ 2)))
+    (fun t _ => hasDerivAt_log_cosh_sub_sq β h t) fun t ht => by
+      have ht : m ≤ t := (uIcc_of_le hz ▸ ht).1
+      have hc := ConcaveOn.le_add_mul_sub_of_hasDerivAt
+        (strictConcaveOn_tanh_mul_add_sub_self hβ hh).concaveOn (mem_Ici.2 hm)
+        (hasDerivAt_tanh_mul_add_sub_self β h m) (mem_Ici.2 (hm.trans ht))
+      rw [hroot, sub_self, zero_add] at hc
+      linear_combination β * (t - m) * hc
+  linarith
 
 end Real

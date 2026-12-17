@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfDenseSpan
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ExtOfMomentsSeparating
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
@@ -145,6 +146,25 @@ theorem ghirlandaGuerra_of_integral_prod_pow_mul_pow {μ : Measure (ℕ → ℕ 
   exact (Measure.map_id (α := ({p : Fin n × Fin n // p.1 ≠ p.2} → ℝ) × ℝ)).symm.trans
     (this.trans Measure.map_id)
 
+/-- **The theorem of Weierstrass for monomials:** the span of the functions `x ^ p`, `p ∈ ℕ`, is
+dense in `C([a, b], ℝ)`. -/
+theorem _root_.Polynomial.dense_span_range_toContinuousMapOn_X_pow (a b : ℝ) :
+    Dense (Submodule.span ℝ (Set.range fun p : ℕ =>
+      Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc a b)) : Set C(Icc a b, ℝ)) := by
+  refine Dense.mono (s₁ := (polynomialFunctions (Icc a b) : Set C(Icc a b, ℝ))) ?_
+    (dense_iff_closure_eq.2 ?_)
+  · rw [polynomialFunctions_coe]
+    rintro _ ⟨P, rfl⟩
+    have e : Polynomial.toContinuousMapOnAlgHom (Icc a b) P = ∑ p ∈ P.support,
+        P.coeff p • Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc a b) := by
+      ext x
+      simp [Polynomial.eval_eq_sum, Polynomial.sum]
+    rw [e]
+    exact Submodule.sum_mem _ fun p _ =>
+      Submodule.smul_mem _ _ (Submodule.subset_span (Set.mem_range_self p))
+  · rw [← Subalgebra.topologicalClosure_coe, polynomialFunctions_closure_eq_top]
+    rfl
+
 /-- The monomials `x ^ p` with `p` in the set `T`, as functions on `[-1, 1]`. -/
 scoped notation "monomials[" T "]" =>
   (fun p : ℕ => Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1)) '' T
@@ -244,8 +264,7 @@ theorem integral_prod_pow_mul_pow_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.
       (by fun_prop) (by
         filter_upwards [hoff, hpow] with i hoff hpow
         filter_upwards [hoff, hpow k k' hk] with R h1 h2
-        rw [abs_mul]
-        exact mul_le_mul h1 h2 (abs_nonneg _) ((abs_nonneg _).trans h1))).2
+        exact abs_mul_le_mul_of_abs_le h1 h2)).2
   have h1 := (hmul j n j.2.ne).const_mul (n : ℝ)
   have h2 := (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop) hoff).2.mul
     (ProbabilityMeasure.tendsto_integral_of_ae_abs_le hl (by fun_prop)

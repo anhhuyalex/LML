@@ -124,10 +124,7 @@ theorem hasDerivAt_integral_replica_path_moving [Finite α] [Nonempty α] [Finty
             ∫ τ, f' s ω τ ∂(Measure.count.tilted (f s ω))| := abs_sub _ _
       _ ≤ Fintype.card R * B ω + Fintype.card R * B ω := by
           refine add_le_add ?_ ?_
-          · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-            calc ∑ r, |f' s ω (σ r)| ≤ ∑ _r : R, B ω :=
-                  Finset.sum_le_sum fun r _ => hb _
-              _ = Fintype.card R * B ω := by simp
+          · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun r => hb _
           · rw [abs_mul, Nat.abs_cast]
             exact mul_le_mul_of_nonneg_left (hinner ω s hs) (Nat.cast_nonneg _)
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le hS (Eventually.of_forall hF_meas)
@@ -252,8 +249,7 @@ theorem integral_sq_integral_pi_count_tilted_sub_le_of_bound {α R Ω : Type*} [
           Measure.count.tilted fun a => E a ω) - q =
         ∫ σ : R → α, (Φ ω σ - q) ∂(Measure.pi fun _ : R =>
           Measure.count.tilted fun a => E a ω) := by
-      simp only [integral_sub Integrable.of_finite (integrable_const q), integral_const,
-        probReal_univ, one_smul]
+      simp only [integral_sub_const_of_isProbabilityMeasure _ _ _ Integrable.of_finite]
     rw [hsub]
     exact sq_integral_le_integral_sq Integrable.of_finite
   refine integral_mono_ae (hi.mono' ((hm.sub_const q).pow_const 2).aestronglyMeasurable
@@ -627,9 +623,7 @@ theorem integrable_replica_derivative_term {g χ : α → Ω → ℝ}
           ∫ a, χ a ω ∂(Measure.count.tilted fun a => g a ω)| := abs_sub _ _
     _ ≤ Fintype.card R * B ω + Fintype.card R * B ω := by
         refine add_le_add ?_ ?_
-        · refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-          calc ∑ r, |χ (σ r) ω| ≤ ∑ _r : R, B ω := Finset.sum_le_sum fun r _ => hχ ω _
-            _ = Fintype.card R * B ω := by simp
+        · exact Finset.abs_sum_le_card_mul_of_abs_le _ fun r => hχ ω _
         · rw [abs_mul, Nat.abs_cast]
           exact mul_le_mul_of_nonneg_left hin (Nat.cast_nonneg _)
 
@@ -669,10 +663,10 @@ theorem hasDerivAt_integral_replica_trig_moving
     (f' := fun s ω a => -Real.sin s * X a ω + Real.cos s * Y a ω)
     (fun s a => ((hXm a).const_mul _).add ((hYm a).const_mul _) |>.add_const _)
     (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
-    (fun ω s _ a => hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)
+    (fun ω s _ a => Real.hasDerivAt_cos_mul_add_sin_mul (X a ω) (Y a ω) (h a) s)
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)
-    (fun ω s _ a => abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) s a)
+    (fun ω s _ a => Real.abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) s a)
   refine hpath.congr_deriv ?_
   have hint1 := integrable_replica_derivative_term (R := R) (P := P)
     (g := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω + h a)
@@ -681,7 +675,7 @@ theorem hasDerivAt_integral_replica_trig_moving
     (fun a => ((hXm a).const_mul _).add ((hYm a).const_mul _))
     (B := fun ω => ∑ a, (|X a ω| + |Y a ω|))
     (integrable_finsetSum _ fun a _ => (hXi a).abs.add (hYi a).abs)
-    (fun ω a => abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) t a)
+    (fun ω a => Real.abs_neg_sin_mul_add_cos_mul_le_sum (fun b => X b ω) (fun b => Y b ω) t a)
     (Ψ := Φ t) (hM t)
   have hint2 := integrable_integral_pi_count_tilted_det (R := R) (P := P)
     (g := fun a ω => Real.cos t * X a ω + Real.sin t * Y a ω + h a)

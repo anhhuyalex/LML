@@ -139,7 +139,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
         smartPathPotentialKernel u t ω (Fin.last M) (τ i) (τ j)| ≤ |C_f| * |D| ^ 2 := by
     dsimp only [F]
     rw [smartPathPotentialKernel_eq, abs_mul, abs_mul, abs_mul, abs_mul,
-      Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul, one_mul, sq]
+      abs_unit_intCast, abs_unit_intCast, one_mul, one_mul, sq]
     exact mul_le_mul ((hCf _).trans (le_abs_self _))
       (mul_le_mul ((hu.abs_deriv_le _).trans (le_abs_self _))
         ((hu.abs_deriv_le _).trans (le_abs_self _)) (abs_nonneg _) (abs_nonneg _))
@@ -162,7 +162,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_pair_bound
       (τ : Option (Option R) → SmartPathState N (M + 1)) :
       |F (fun r => τ (some (some r))) * lastSpinKernel (τ i) (τ j)| ≤ |C_f| := by
     dsimp only [F]
-    rw [abs_mul, lastSpinKernel_eq, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+    rw [abs_mul, lastSpinKernel_eq, abs_mul, abs_unit_intCast, abs_unit_intCast,
       mul_one, mul_one]
     exact (hCf _).trans (le_abs_self _)
   have hexp1 := integral_replicaPairAverage_eq_combination P μ F
@@ -290,11 +290,6 @@ private theorem measurable_spin_mul_last_spins {N M : ℕ} {R Ω : Type*} [Finit
     measurable_fst.comp ((measurable_pi_apply (some (some r))).comp measurable_snd))).mul
       (hε i)).mul (hε j)
 
-/-- Multiplication by two spins does not change absolute values. -/
-private theorem abs_mul_units_mul_units (x : ℝ) (a b : ℤˣ) :
-    |x * ((a : ℤ) : ℝ) * ((b : ℤ) : ℝ)| = |x| := by
-  rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
-
 /-- For a function `φ` of the absolute value, `f(σ) ε_i ε_j` on the replicas `Option (Option R)`
 has the same average as `f` on the replicas `R`. -/
 private theorem integral_comp_abs_spin_mul_last_spins {N M : ℕ} {R Ω : Type*} [Fintype R]
@@ -306,7 +301,7 @@ private theorem integral_comp_abs_spin_mul_last_spins {N M : ℕ} {R Ω : Type*}
           (((τ i).1.2 : ℤ) : ℝ) * (((τ j).1.2 : ℤ) : ℝ)| ∂(Measure.pi fun _ => μ ω) ∂P) =
       ∫ ω, ∫ σ : R → SmartPathState N M, φ |f (fun r => (σ r).1)|
         ∂(Measure.pi fun _ => μ ω) ∂P := by
-  simp_rw [abs_mul_units_mul_units]
+  simp_rw [Int.abs_mul_units_cast_mul_units_cast]
   exact integral_congr_ae (ae_of_all _ fun ω =>
     integral_pi_comp_injective (μ ω) ((Option.some_injective _).comp (Option.some_injective _))
       (fun σ : R → SmartPathState N M => φ |f (fun r => (σ r).1)|)
@@ -374,7 +369,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_first_moment
     have hg_b (ω : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) :
         |g_ij ω a| ≤ |C_f| := by
       dsimp only [g_ij]
-      rw [abs_mul_units_mul_units]
+      rw [Int.abs_mul_units_cast_mul_units_cast]
       exact (hCf _).trans (le_abs_self _)
     have hgi : ∀ᵐ ω ∂P₀, Integrable (g_ij ω) (Measure.pi fun _ => μ₀ ω) :=
       ae_of_all _ fun ω => Integrable.of_bound
@@ -477,7 +472,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_holder
     have hg_b (ω : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) :
         |g_ij ω a| ≤ |C_f| := by
       dsimp only [g_ij]
-      rw [abs_mul_units_mul_units]
+      rw [Int.abs_mul_units_cast_mul_units_cast]
       exact (hCf _).trans (le_abs_self _)
     have hg_pb (ω : SmartPathDisorder N M) (a : Option (Option R) → SmartPathState N M) :
         |(|g_ij ω a| ^ p₁)| ≤ |C_f| ^ p₁ := by
@@ -581,7 +576,7 @@ theorem exists_hasDerivAt_smartPath_abs_le_of_ae_abs_le
     have hOld : ∀ᵐ ω ∂P₀, ∀ᵐ a ∂(Measure.pi fun _ => μ₀ ω), |g_ij ω a| ≤ M_f :=
       ae_of_all _ fun _ => ae_of_all _ fun a => by
         dsimp only [g_ij]
-        rw [abs_mul_units_mul_units]
+        rw [Int.abs_mul_units_cast_mul_units_cast]
         exact hfb _
     have hb262 := hK₂ N M hij ⟨ht.1.le, ht.2.le⟩ hq variance hd hb hg_m hOld
     dsimp only [g_ij] at hb262

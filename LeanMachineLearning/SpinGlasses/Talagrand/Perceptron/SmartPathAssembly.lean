@@ -90,7 +90,7 @@ theorem replicaDiff_smartPathFieldEnergyDerivA {N M : ℕ}
       (M := |(1 / (2 * Real.sqrt (N + 1 : ℕ))) * (ω.1.2 k / Real.sqrt t)| * D) fun x => ?_
     rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
-    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, abs_unit_intCast, one_mul]
     exact hD _ _
   rw [smartPathFieldEnergyDerivA_eq_sum V' t ω, replicaDiff_finset_sum _ _
     hF.aestronglyMeasurable hFb Finset.univ _ (fun k _ => hint k)]
@@ -169,7 +169,7 @@ theorem integrable_coupling_mul_replicaDiff {N M : ℕ}
   have hg := measurable_lastSpin_mul_partial (N := N) (hV'm k) t
   have hhb (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
       |((x.1.2 : ℤ) : ℝ) * V' k (smartPathField t ω x)| ≤ D := by
-    rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+    rw [abs_mul, abs_unit_intCast, one_mul]
     exact hD _ _
   have hGm : Measurable fun ω => replicaDiff
       (μ.tilted (smartPathFieldEnergy V t ω)) F
@@ -290,7 +290,7 @@ theorem integrable_replicaDiff_smartPathFieldEnergy_derivY {N M : ℕ}
   have hεj : Measurable fun p : SmartPathDisorder N M × SmartPathState N M =>
       ((p.2.1.2 : ℤ) : ℝ) := by fun_prop
   have hεb (ω : SmartPathDisorder N M) (x : SmartPathState N M) :
-      |((x.1.2 : ℤ) : ℝ)| ≤ 1 := (Int.abs_units_cast_eq_one _).le
+      |((x.1.2 : ℤ) : ℝ)| ≤ 1 := (abs_unit_intCast _).le
   have hGm : Measurable fun ω => replicaDiff
       (μ.tilted (smartPathFieldEnergy V t ω)) F (fun x => ((x.1.2 : ℤ) : ℝ)) :=
     measurable_replicaDiff_tilted (E := fun ω x => smartPathFieldEnergy V t ω x) hE

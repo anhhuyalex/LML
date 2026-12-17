@@ -339,8 +339,8 @@ lemma sum_sq_units_add_or_sub_le (N : ℕ) (σ τ : Fin N → ℤˣ) (sign : ℝ
     (hsign : sign = 1 ∨ sign = -1) :
     ∑ i : Fin N, ((σ i : ℝ) + sign * (τ i : ℝ)) ^ 2 ≤ 4 * (N : ℝ) := by
   have h_each (i : Fin N) : ((σ i : ℝ) + sign * (τ i : ℝ)) ^ 2 ≤ 4 := by
-    have hs : |(σ i : ℝ)| = 1 := by simp [Int.abs_units_cast_eq_one]
-    have ht : |(τ i : ℝ)| = 1 := by simp [Int.abs_units_cast_eq_one]
+    have hs : |(σ i : ℝ)| = 1 := by simp [abs_unit_intCast]
+    have ht : |(τ i : ℝ)| = 1 := by simp [abs_unit_intCast]
     have h_abs : |(σ i : ℝ) + sign * (τ i : ℝ)| ≤ 2 := by
       rcases hsign with rfl | rfl
       · calc |(σ i : ℝ) + 1 * (τ i : ℝ)| = |(σ i : ℝ) + (τ i : ℝ)| := by ring_nf
@@ -490,12 +490,6 @@ theorem integral_cosh_sk_cavity_field_combo_le (N : ℕ) (hN : 0 < N) (β q s h 
   simp_rw [show ∀ ω : (Fin N → ℝ) × ℝ, L σ ω + sign * L τ ω = _ from h_eq]
   exact key
 
-/-- `|sinh x| |sinh y| ≤ (cosh (x + y) + cosh (x - y)) / 2`. -/
-private theorem abs_sinh_mul_abs_sinh_le (x y : ℝ) :
-    |Real.sinh x| * |Real.sinh y| ≤ (Real.cosh (x + y) + Real.cosh (x - y)) / 2 :=
-  (abs_mul _ _).symm.trans_le
-    ((Real.abs_sinh_mul_sinh_le_cosh_mul_cosh x y).trans_eq (Real.cosh_mul_cosh x y))
-
 /-- `cosh (L σ + L τ)` and `cosh (L σ - L τ)` are integrable for the cavity field `L` along the
 trigonometric path. -/
 private theorem integrable_cosh_sk_cavity_field_add_sub (N : ℕ) (β q s h : ℝ)
@@ -529,7 +523,7 @@ theorem integrable_abs_sinh_mul_sinh_sk_cavity (N : ℕ) (β q s h : ℝ)
   refine ((hint_add.add hint_sub).div_const 2).mono' (by dsimp [L]; fun_prop)
     (.of_forall fun ω => ?_)
   rw [Real.norm_eq_abs, abs_mul, abs_abs, abs_abs]
-  exact abs_sinh_mul_abs_sinh_le _ _
+  exact Real.abs_sinh_mul_abs_sinh_le _ _
 
 /-- The product of the two `sinh` cavity factors along the trigonometric path has Gaussian
 expectation bounded by `cosh(2h) exp(2β²)`. -/
@@ -544,7 +538,7 @@ theorem integral_abs_sinh_mul_sinh_sk_cavity_le (N : ℕ) (hN : 0 < N) (β q s h
   intro L
   obtain ⟨hint_add, hint_sub⟩ := integrable_cosh_sk_cavity_field_add_sub N β q s h σ τ
   refine (integral_mono (integrable_abs_sinh_mul_sinh_sk_cavity N β q s h σ τ)
-    ((hint_add.add hint_sub).div_const 2) fun ω => abs_sinh_mul_abs_sinh_le _ _).trans ?_
+    ((hint_add.add hint_sub).div_const 2) fun ω => Real.abs_sinh_mul_abs_sinh_le _ _).trans ?_
   rw [integral_div, integral_add' hint_add hint_sub]
   have h_int_add : (∫ ω : (Fin N → ℝ) × ℝ, Real.cosh (L σ ω + L τ ω)
       ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))) ≤

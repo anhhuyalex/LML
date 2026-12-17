@@ -7,6 +7,30 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
+### Duplicates found in the merge of `origin/main` at `0f11454f` (2026-12-17)
+
+No declaration was added twice under one name. These overlaps in substance are still open.
+
+- [ ] **One-root argument for strictly concave functions.** `tanh_mul_add_sub_self_pos_of_lt_of_root`
+      and `..._neg_of_root_lt` (`SpecialFunctions/TanhFixedPoint.lean`) and the core of
+      `eq_of_isMaxOn_Ici_of_strictConcaveOn` (`Calculus/StrictConcaveUniqueMaximizer.lean`) all use:
+      if `G` is strictly concave on `[a, ∞)`, `0 ≤ G a` and `G y = 0` with `a < y`, then `0 < G` on
+      `(a, y)` and `G < 0` after `y`. State it once and use it in both files.
+- [ ] **The two-sided bound `|x| ≤ log (2 cosh x) ≤ |x| + log 2`.** The lower half is
+      `Real.abs_le_log_two_mul_cosh` (`SpecialFunctions/Tanh.lean`); the upper half sits in
+      `abs_log_two_mul_cosh_le` (`Integral/LogCoshShift.lean`). Move it next to the lower half, and
+      use the pair in `rfim_rs_potential_sub_mul_mem_Icc` (`RandomFieldIsing/EnergyLimit.lean`),
+      which proves the sandwich inline.
+- [ ] **`Real.measurable_tanh` with `@[fun_prop]`.** `continuous_tanh.measurable` is restated as a
+      local `have` four times in `Gibbs/CavityPopulation.lean` and `Gibbs/CavityStationarity.lean`,
+      and appears elsewhere in the repository.
+- [ ] **Integrability of `tanh ∘ g`.** `integrable_tanh_pow` (`Integral/SqSub.lean`) exists, yet
+      several files prove the same thing inline from `Real.abs_tanh_lt_one`. Check each use.
+- [ ] **A finite counting measure tilted by any function is a probability measure.**
+      `Gibbs/AnnealedReplicaSymmetry.lean` repeats the same `have hp` four times; state one lemma.
+- [ ] `memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)` (three uses) is Mathlib's
+      `ProbabilityTheory.IsGaussian.integrable_id`.
+
 ### Review of the new results (2026-12-15, up to merge `168b4dd8`)
 
 The work of Sections 1.5, 1.6, 2.1--2.3 and Appendices 1.A--1.C accords with this plan. The full report, with compiled Lean
@@ -176,6 +200,8 @@ Done (see `rem:inference-zk:replica-comparison`): replica trick (`hasDerivAt_int
 exact replicated sum and Hubbard--Stratonovich form (`ReplicatedPartition.lean`); action, critical points,
 mean-field equation, `sup inf = Φ_RS(m*)`, existence of `m*`, large deviation function, Curie--Weiss as
 `μ = δ_c`, energy envelope (2.2), zero temperature (2.3) (`ReplicaSymmetric.lean`, `LogCoshShift.lean`).
+For Gaussian fields (2.2) holds at every `β > 0` (`SymmetricFieldEnergy.lean`), and `m*(β)` converges to the maximizer
+at zero temperature (`ZeroTemperatureMagnetization.lean`).
 
 Hypothesis audit (what the Lean statements assume that the book does not, and why):
 - `Integrable id μ`: necessary (counterexample for the Cauchy law in `rem:inference-zk:replica-first-moment`);

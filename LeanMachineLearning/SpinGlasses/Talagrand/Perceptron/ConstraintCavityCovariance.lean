@@ -240,7 +240,7 @@ theorem abs_cavityCoef_dotProduct_sub_overlap_le (ht : t ∈ Set.Icc (0 : ℝ) 1
           ((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)) / (N + 1)| ≤ 1 / (N + 1) := by
   rw [cavityCoef_dotProduct ht.1]
   have hεε : |((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ)| = 1 := by
-    rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
+    rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
   have hN : (0 : ℝ) < N + 1 := by positivity
   have : ((∑ i, ((σ.1 i : ℤ) : ℝ) * ((τ.1 i : ℤ) : ℝ)) +
         t * (((σ.2 : ℤ) : ℝ) * ((τ.2 : ℤ) : ℝ))) / (N + 1) -

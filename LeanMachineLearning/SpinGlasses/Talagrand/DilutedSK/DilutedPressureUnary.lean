@@ -169,8 +169,7 @@ theorem dilutedPressure_eq_dilutedPressureFormula_unary {ι T : Type*}
                 fun z j => G (z j)) from
             (integral_map hm.aemeasurable hL.aestronglyMeasurable).symm,
           hGpush, ← hFpush, integral_map hF.aemeasurable hL.aestronglyMeasurable]
-      _ = _ := by simp_rw [hLcomp, integral_sub (hVi r) (integrable_const _), integral_const,
-          probReal_univ, one_smul]
+      _ = _ := by simp_rw [hLcomp, integral_sub_const_of_isProbabilityMeasure _ _ _ (hVi r)]
   simp_rw [hinner]
   rw [integral_sub hVV (integrable_const _)]
   simp only [integral_const, probReal_univ, one_smul]

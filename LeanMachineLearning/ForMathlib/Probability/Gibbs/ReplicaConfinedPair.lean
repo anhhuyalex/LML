@@ -138,9 +138,8 @@ theorem abs_replicaDiff_le_of_confining {κ : ℝ} (hκ : 0 < κ) {e : E → ℝ
   refine (abs_sub _ _).trans ?_
   rw [abs_mul, Nat.abs_cast, mul_comm 2, mul_assoc, two_mul]
   rw [mul_add]
-  refine add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans ?_)
+  exact add_le_add (Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hterm (some i))
     (mul_le_mul_of_nonneg_left (hterm none) (Nat.cast_nonneg _))
-  exact (Finset.sum_le_sum fun i _ => hterm (some i)).trans_eq (by simp)
 
 /-- The two-fresh-replica average of a two-variable kernel of polynomial growth is controlled by
 one moment of the Gibbs measure. -/

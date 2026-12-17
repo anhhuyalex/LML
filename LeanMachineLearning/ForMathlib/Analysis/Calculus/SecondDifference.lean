@@ -17,7 +17,7 @@ an observable.
 
 ## Main declarations
 
-* `HasDerivAt.tendsto_second_difference_div`
+* `HasDerivAt.tendsto_inv_smul_second_difference`
 * `tendsto_zero_of_mul_le_second_difference`
 -/
 
@@ -26,17 +26,21 @@ an observable.
 open Filter Topology
 
 /-- The second difference of a function that is differentiable at `t` is `o(y)`. -/
-theorem HasDerivAt.tendsto_second_difference_div {p : ℝ → ℝ} {p' t : ℝ} (hp : HasDerivAt p p' t) :
-    Tendsto (fun y => (p (t + y) + p (t - y) - 2 * p t) / y) (𝓝[≠] 0) (𝓝 0) := by
+theorem HasDerivAt.tendsto_inv_smul_second_difference {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {p : 𝕜 → E} {p' : E} {t : 𝕜}
+    (hp : HasDerivAt p p' t) :
+    Tendsto (fun y => y⁻¹ • (p (t + y) + p (t - y) - (2 : ℕ) • p t)) (𝓝[≠] 0) (𝓝 0) := by
   have h1 := hasDerivAt_iff_tendsto_slope_zero.1 hp
-  have h2 := h1.comp (f := fun y : ℝ => -y) (x := 𝓝[≠] 0)
+  have h2 := h1.comp (f := fun y : 𝕜 => -y) (x := 𝓝[≠] 0)
     ((continuous_neg.tendsto' 0 0 neg_zero).mono_left nhdsWithin_le_nhds |> fun h =>
       tendsto_nhdsWithin_iff.2 ⟨h, eventually_mem_nhdsWithin.mono fun y hy => neg_ne_zero.2 hy⟩)
   have h := h1.sub h2
   rw [sub_self] at h
   refine h.congr fun y => ?_
-  simp only [Function.comp_apply, smul_eq_mul, inv_neg, ← sub_eq_add_neg]
-  ring
+  simp only [Function.comp_apply, inv_neg, ← sub_eq_add_neg]
+  rw [neg_smul, sub_neg_eq_add, ← smul_add, two_nsmul]
+  congr 1
+  abel
 
 /-- **A quantity dominated by second differences tends to zero at a point of differentiability.**
 Let `D i ≥ 0` and, for every `y > 0`, let `y D i` be at most the second difference
@@ -49,10 +53,10 @@ theorem tendsto_zero_of_mul_le_second_difference {ι : Type*} {l : Filter ι} {f
     (he : ∀ y, 0 < y → Tendsto (fun i => e i y) l (𝓝 0)) (hp : DifferentiableAt ℝ p t) :
     Tendsto D l (𝓝 0) := by
   refine tendsto_order.2 ⟨fun a ha => hD.mono fun i hi => ha.trans_le hi, fun ε hε => ?_⟩
-  obtain ⟨y, hy, hy0⟩ := (((hp.hasDerivAt.tendsto_second_difference_div.mono_left
-    (nhdsGT_le_nhdsNE 0)).eventually_lt_const hε).and
-      self_mem_nhdsWithin).exists
+  obtain ⟨y, hy, hy0⟩ := (((hp.hasDerivAt.tendsto_inv_smul_second_difference.mono_left
+    (nhdsGT_le_nhdsNE 0)).eventually_lt_const hε).and self_mem_nhdsWithin).exists
+  rw [smul_eq_mul, nsmul_eq_mul, Nat.cast_ofNat, inv_mul_lt_iff₀ hy0] at hy
   have hlim := (((hf (t + y)).add (hf (t - y))).sub ((hf t).const_mul 2)).add (he y hy0)
   rw [add_zero] at hlim
-  filter_upwards [h y hy0, hlim.eventually_lt_const ((div_lt_iff₀' hy0).1 hy)] with i h1 h2
+  filter_upwards [h y hy0, hlim.eventually_lt_const hy] with i h1 h2
   exact lt_of_mul_lt_mul_left (h1.trans_lt h2) (le_of_lt hy0)

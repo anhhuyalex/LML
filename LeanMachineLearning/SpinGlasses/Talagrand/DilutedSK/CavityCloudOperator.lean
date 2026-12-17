@@ -494,8 +494,7 @@ theorem MarkLawSymmetric.tendsto_integral_cavity_prod_div_sub_continuousSpinOper
       have := ((NNReal.tendsto_coe.2 hrate).sub_const (γ : ℝ)).abs.const_mul (2 * 1)
       simpa using this
     refine squeeze_zero_norm (fun N => ?_) hr
-    rw [Real.norm_eq_abs]
-    exact abs_integral_poissonMeasure_sub_le _ (hΦb N) _ _
+    exact norm_integral_poissonMeasure_sub_le _ (hΦb N) _ _
   have h2 := h.add hDT
   simp only [hD, ← hT, sub_add_sub_cancel, Option.elim_some, Option.elim_none, one_mul,
     add_zero] at h2

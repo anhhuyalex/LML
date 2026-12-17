@@ -70,12 +70,7 @@ theorem sum_sq_skVectorFixedPoint_le {D : Type*} [Fintype D] (μ : Measure α) [
             (Filter.Eventually.of_forall fun a => ?_)
           beta_reduce
           rw [Fintype.sum_prod_type]
-          calc ∑ u, ∑ v, (ξ a u * ξ a v) ^ 2 = (∑ u, ξ a u ^ 2) * ∑ v, ξ a v ^ 2 := by
-                rw [Finset.sum_mul_sum]
-                exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
-            _ ≤ r * r := mul_le_mul (hbound a) (hbound a)
-                (Finset.sum_nonneg fun _ _ => sq_nonneg _) hr
-            _ = r ^ 2 := by ring
+          exact sum_sum_sq_spin_mul_le ξ hbound a a
       _ = r ^ 2 := by simp
   set g : D → Ω → ℝ := fun u ω => ∫ a, ξ a u ∂(μ.tilted (e ω)) with hg
   have hgm : ∀ u, Measurable (g u) := fun u => measurable_integral_tilted hEm (hξ u)
@@ -98,11 +93,7 @@ theorem sum_sq_skVectorFixedPoint_le {D : Type*} [Fintype D] (μ : Measure α) [
       exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by rw [hq u v]
     · have hpt : ∀ ω, ∑ uv : D × D, (g uv.1 ω * g uv.2 ω) ^ 2 ≤ r ^ 2 := fun ω => by
         rw [Fintype.sum_prod_type]
-        calc ∑ u, ∑ v, (g u ω * g v ω) ^ 2 = (∑ u, g u ω ^ 2) * ∑ v, g v ω ^ 2 := by
-              rw [Finset.sum_mul_sum]
-              exact Finset.sum_congr rfl fun u _ => Finset.sum_congr rfl fun v _ => by ring
-          _ ≤ r * r := mul_le_mul (hG ω) (hG ω) (Finset.sum_nonneg fun _ _ => sq_nonneg _) hr
-          _ = r ^ 2 := by ring
+        exact sum_sum_sq_spin_mul_le (fun ω u => g u ω) hG ω ω
       calc ∫ ω, ∑ uv : D × D, (g uv.1 ω * g uv.2 ω) ^ 2 ∂P ≤ ∫ _ω, r ^ 2 ∂P :=
             integral_mono_of_nonneg (Filter.Eventually.of_forall fun ω =>
               Finset.sum_nonneg fun uv _ => sq_nonneg _) (integrable_const _)

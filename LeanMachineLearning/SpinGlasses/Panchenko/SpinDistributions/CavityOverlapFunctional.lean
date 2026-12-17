@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TripleProduct
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.GramApproximation.TiltedReplicaAverage
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityCoordinates
 
 /-!
@@ -20,6 +21,8 @@ Gibbs measure only through the law of the overlaps of replicas, and they are con
 
 ## Main results
 
+* `SpinGlasses.perturbedMean_eq_integral_bind_infinitePi`: mean averages are averages under the
+  annealed law of a sequence of replicas.
 * `SpinGlasses.cavityMean_eq_integral_tilted`: the cavity coordinates as a Gaussian tilt of the
   Gibbs measure.
 * `SpinGlasses.exists_continuousMap_cavityMean_eq`: the continuous function of the law of the
@@ -80,12 +83,56 @@ theorem measurable_add_regularizing (hH : ∀ a, Measurable fun ω => H ω a) (a
   have h0 := hH a
   exact (h0.comp measurable_fst).add (h3.add h4 :)
 
+/-- The energy with the regularizing perturbation is an almost everywhere measurable function of the
+disorder, if the energy `H` is. -/
+theorem aemeasurable_add_regularizing {α Ω₀ : Type*} [Fintype α] [DecidableEq α]
+    [MeasurableSpace Ω₀] {P : Measure Ω₀} {H : Ω₀ → α → ℝ} (hH : AEMeasurable H P)
+    (A B : Matrix α α ℝ) (c : ℝ≥0) :
+    AEMeasurable (fun (ω : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α)) a =>
+      H ω.2.1 a + regularizing(ω.1.1, ω.1.2, ω.2.2; a)) perturbedDisorder[P, A, B; c] :=
+  (measurable_pi_iff.2 fun a => measurable_add_regularizing (H := fun (h : α → ℝ) => h)
+    measurable_pi_apply a).comp_aemeasurable
+      (f := fun ω : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α) =>
+        (ω.1, H ω.2.1, ω.2.2))
+      (measurable_fst.aemeasurable.prodMk (hH.comp_fst.comp_snd.prodMk (by fun_prop)))
+
+/-- The mean average of a function of finitely many replicas is its average under the annealed law
+of a sequence of replicas. -/
+theorem perturbedMean_eq_integral_bind_infinitePi {α Ω₀ R : Type*} [Fintype α] [DecidableEq α]
+    [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype R] [MeasurableSpace Ω₀]
+    {P : Measure Ω₀} [IsProbabilityMeasure P] {H : Ω₀ → α → ℝ} (hH : AEMeasurable H P)
+    (A B : Matrix α α ℝ) (c : ℝ≥0) {ι : Type*} {e : R → ι} (he : Injective e)
+    (Φ : (R → α) → ℝ) :
+    perturbedMean[P, H, A, B; c; Φ] = ∫ σ, Φ (fun r => σ (e r))
+      ∂(perturbedDisorder[P, A, B; c].bind fun ω =>
+        Measure.infinitePi fun _ : ι => perturbedGibbs[H; ω]) := by
+  obtain ⟨C, hC⟩ := Finite.exists_le fun σ => ‖Φ σ‖
+  have hE := aemeasurable_add_regularizing hH A B c
+  have hm := (measurable_integral_pi_count_tilted (R := R) (α := α) measurable_pi_apply
+    (Θ := fun _ => Φ) fun _ => measurable_const).comp_aemeasurable hE
+  rw [Measure.integral_bind_infinitePi_count_tilted_comp hE he]
+  exact (integral_prod _ (.of_bound hm.aestronglyMeasurable C
+    (ae_of_all _ fun ω => by
+      have hp : IsProbabilityMeasure ((Measure.count : Measure α).tilted fun a =>
+        H ω.2.1 a + regularizing(ω.1.1, ω.1.2, ω.2.2; a)) := isProbabilityMeasure_tilted .of_finite
+      exact abs_integral_le_of_forall_abs_le _ hC))).symm
+
+omit [Nonempty α] [MeasurableSingletonClass α] in
+/-- The mean average with cavity coordinates does not change if the energy changes on a null set of
+the disorder. -/
+theorem cavityMean_congr_ae {H' : Ω₀ → α → ℝ} (h : H =ᵐ[P] H') (A B : Matrix α α ℝ)
+    (n : ℕ) (c : ℝ≥0) (Φ : (R → α × (Fin n → ℤˣ)) → ℝ) :
+    cavityMean[P, H, A, B; n, c; Φ] = cavityMean[P, H', A, B; n, c; Φ] :=
+  integral_congr_ae (ae_of_all _ fun _ => integral_congr_ae
+    (((Measure.quasiMeasurePreserving_fst.comp Measure.quasiMeasurePreserving_fst).ae h).mono
+      fun ω hω => by simp only [comp_apply] at hω; simp only [hω]))
+
 /-- **The cavity coordinates as a Gaussian tilt of the Gibbs measure.** Attach `n` independent
 signs `ε` to the configurations of the system. The system with `n` cavity coordinates is the Gibbs
 measure of the system, tilted by the energy `∑ k, ε k * z k`, where the copies `z k` of the field
 are independent of the disorder of the system. -/
 theorem cavityMean_eq_integral_tilted [IsProbabilityMeasure P]
-    (hH : ∀ a, Measurable fun ω => H ω a) (hA : A.PosSemidef) (hB : B.PosSemidef) (n : ℕ) (c : ℝ≥0)
+    (hH : AEMeasurable H P) (hA : A.PosSemidef) (hB : B.PosSemidef) (n : ℕ) (c : ℝ≥0)
     (Φ : (R → α × (Fin n → ℤˣ)) → ℝ) :
     cavityMean[P, H, A, B; n, c; Φ] =
       ∫ ω : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α),
@@ -94,6 +141,13 @@ theorem cavityMean_eq_integral_tilted [IsProbabilityMeasure P]
             fun x => ∑ k : Fin n, ((x.2 k : ℤ) : ℝ) * z k x.1)
         ∂(Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 A)
       ∂perturbedDisorder[P, A, B; c] := by
+  wlog hHm : Measurable H generalizing H
+  · rw [cavityMean_congr_ae hH.ae_eq_mk, this hH.measurable_mk.aemeasurable hH.measurable_mk]
+    refine integral_congr_ae (((Measure.quasiMeasurePreserving_fst.comp
+      Measure.quasiMeasurePreserving_snd).ae hH.ae_eq_mk).mono fun ω hω => ?_)
+    simp only [comp_apply] at hω
+    simp only [hω]
+  replace hH := measurable_pi_iff.1 hHm
   obtain ⟨M, hM⟩ := Finite.exists_le fun σ => |Φ σ|
   let Z := Measure.infinitePi fun _ : ℕ => multivariateGaussian 0 A
   let F : (((ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) × (ℕ → EuclideanSpace ℝ α)) ×
@@ -148,14 +202,23 @@ scoped[CavityPerturbation] notation "overlapLaw[" P ", " H ", " A ", " B "; " c 
   Measure.map (fun σ l l' => q (σ l) (σ l')) (Measure.bind perturbedDisorder[P, A, B; c] fun ω =>
     Measure.infinitePi fun _ : ℕ => perturbedGibbs[H; ω])
 
+omit [Fintype R] [Nonempty α] [MeasurableSingletonClass α] in
+/-- The law of the overlaps does not change if the energy changes on a null set of the disorder. -/
+theorem overlapLaw_congr_ae {H' : Ω₀ → α → ℝ} (h : H =ᵐ[P] H') (A B : Matrix α α ℝ)
+    (c : ℝ≥0) (q : α → α → ℝ) : overlapLaw[P, H, A, B; c; q] = overlapLaw[P, H', A, B; c; q] :=
+  congrArg (Measure.map _) (Measure.bind_congr_right (((Measure.quasiMeasurePreserving_fst.comp
+    Measure.quasiMeasurePreserving_snd).ae h).mono fun ω hω => by
+      simp only [comp_apply] at hω; simp only [hω]))
+
 /-- The law of the overlaps is a probability measure. -/
 theorem isProbabilityMeasure_overlapLaw {α Ω₀ : Type*} [Fintype α] [DecidableEq α] [Nonempty α]
     [MeasurableSpace α] [MeasurableSingletonClass α] [MeasurableSpace Ω₀] {P : Measure Ω₀}
-    [IsProbabilityMeasure P] {H : Ω₀ → α → ℝ} (hH : ∀ a, Measurable fun ω => H ω a)
+    [IsProbabilityMeasure P] {H : Ω₀ → α → ℝ} (hH : AEMeasurable H P)
     (A B : Matrix α α ℝ) (c : ℝ≥0) (q : α → α → ℝ) :
     IsProbabilityMeasure overlapLaw[P, H, A, B; c; q] := by
+  rw [overlapLaw_congr_ae hH.ae_eq_mk]
   exact isProbabilityMeasure_of_eq_map_bind (measurable_count_tilted _ fun a =>
-    measurable_add_regularizing hH a) rfl
+    measurable_add_regularizing (measurable_pi_iff.1 hH.measurable_mk) a) rfl
 
 /-- **The law of the cavity coordinates is a continuous function of the law of the overlaps.** Let
 `G` be a random probability measure on a space `S` with an overlap `q` in `[-1, 1]`. Attach `n`
@@ -187,7 +250,7 @@ theorem exists_continuousMap_cavityMean_eq {f : ℝ → ℝ} (hf : ContinuousOn 
         [MeasurableSingletonClass α] (q : α → α → ℝ), (∀ a b, q a b ∈ Icc (-1 : ℝ) 1) →
         ∀ A B : Matrix α α ℝ, A.PosSemidef → B.PosSemidef → (∀ a b, A a b = f (q a b)) →
         ∀ (Ω₀ : Type v) [MeasurableSpace Ω₀] (P : Measure Ω₀) [IsProbabilityMeasure P]
-          (H : Ω₀ → α → ℝ), (∀ a, Measurable fun ω => H ω a) → ∀ (c : ℝ≥0)
+          (H : Ω₀ → α → ℝ), AEMeasurable H P → ∀ (c : ℝ≥0)
           (Λ : ProbabilityMeasure (ℕ → ℕ → ℝ)),
         (Λ : Measure (ℕ → ℕ → ℝ)) = overlapLaw[P, H, A, B; c; q] →
         Φ Λ = cavityMean[P, H, A, B; n, c;
@@ -220,18 +283,21 @@ theorem exists_continuousMap_cavityMean_eq {f : ℝ → ℝ} (hf : ContinuousOn 
         rw [hc]
         simp only [C, IccExtend_of_mem h1 _ (hq x.1 y.1), domRestrict_apply]
   refine ⟨Φ, hsum, fun α _ _ _ _ _ q hq A B hA hB hAq Ω₀ _ P _ H hH c Λ hΛ => ?_⟩
+  obtain ⟨H', hH', e⟩ := hH
+  rw [overlapLaw_congr_ae e] at hΛ
+  rw [cavityMean_congr_ae e]
   have hz := hasGaussianLaw_sum_mul_infinitePi_of_centered (ι := ℕ) (κ := Fin n)
     (X := fun (x : EuclideanSpace ℝ α) a => x a) (by fun_prop)
     (hasGaussianLaw_ofLp_multivariateGaussian A) (integral_eval_multivariateGaussian A)
     Fin.val_injective (fun (x : α × (Fin n → ℤˣ)) k => ((x.2 k : ℤ) : ℝ)) Prod.fst
   simp only [integral_mul_eval_multivariateGaussian hA, hAq] at hz
   have hG : Measurable fun ω : (ℕ × ℕ) × Ω₀ × (ℕ → EuclideanSpace ℝ α) ×
-      (ℕ → EuclideanSpace ℝ α) => perturbedGibbs[H; ω] :=
-    measurable_count_tilted _ fun a => measurable_add_regularizing hH a
+      (ℕ → EuclideanSpace ℝ α) => perturbedGibbs[H'; ω] :=
+    measurable_count_tilted _ fun a => measurable_add_regularizing (measurable_pi_iff.1 hH') a
   rw [hsum α q .of_discrete hq _ perturbedDisorder[P, A, B; c] _ hG (ℕ → EuclideanSpace ℝ α)
     (Measure.infinitePi fun _ => multivariateGaussian 0 A)
     (fun x z => ∑ k : Fin n, ((x.2 k : ℤ) : ℝ) * z k x.1) ?_ hz.1.isGaussianProcess hz.2.1
-    hz.2.2 Λ hΛ, cavityMean_eq_integral_tilted hH hA hB n c]
+    hz.2.2 Λ hΛ, cavityMean_eq_integral_tilted hH'.aemeasurable hA hB n c]
   refine measurable_from_prod_countable_right fun x => Finset.measurable_sum _ fun k _ => ?_
   have : Measurable fun z : ℕ → EuclideanSpace ℝ α => ((x.2 k : ℤ) : ℝ) * z k x.1 := by fun_prop
   exact this

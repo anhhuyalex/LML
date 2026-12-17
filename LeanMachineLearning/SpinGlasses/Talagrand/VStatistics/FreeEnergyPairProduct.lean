@@ -19,7 +19,6 @@ The two-replica average of the pair product of (5.101) is `c³` times the triple
 ## Main declarations
 
 * `SpinGlasses.measurable_pairProduct_term`: measurability of one term.
-* `SpinGlasses.abs_mul_le_sq_of_abs_le`: a product of two bounded factors is at most `D²`.
 * `SpinGlasses.integral_integral_decoupledPairProduct_eq_sum`: the triple sum expansion.
 -/
 
@@ -41,11 +40,6 @@ theorem measurable_pairProduct_term {w : ℝ → ℝ → ℝ} (hw : Measurable (
       (by fun_prop)).mul
     (hw.comp (f := fun p : (Fin M → ℝ) × (Fin 2 → Fin M → ℝ) =>
       (√q * p.1 k₁ + √(1 - q) * p.2 1 k₁, √q * p.1 k₃ + √(1 - q) * p.2 1 k₃)) (by fun_prop))
-
-/-- The product of two bounded pair potentials is at most `D²`. -/
-theorem abs_mul_le_sq_of_abs_le {a b D : ℝ} (ha : |a| ≤ D) (hb : |b| ≤ D) : |a * b| ≤ D ^ 2 := by
-  rw [abs_mul, sq]
-  exact mul_le_mul ha hb (abs_nonneg _) ((abs_nonneg _).trans ha)
 
 /-- **The pair product is a triple sum of two-replica averages.** The two-replica average of the
 decoupled pair product of (5.101) is `c³ ∑_{k₁} ∑_{k₂ ≠ k₁} ∑_{k₃ ≠ k₁}` of the averages of

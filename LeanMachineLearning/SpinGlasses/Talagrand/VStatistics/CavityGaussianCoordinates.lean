@@ -206,32 +206,6 @@ theorem isStdGaussianCoord_gaussianRows (k : Fin M) (i : Fin N) :
 
 /-! ### One coordinate at a time: the cavity instances -/
 
-/-- The field vector of the cavity with a background angle is measurable in the state, at fixed
-disorder. -/
-theorem measurable_cavityFieldVecBg_slice (J : Finset (Fin M)) (t q φ s : ℝ)
-    (p : SmartPathDisorder N M × (Fin M → ℝ)) :
-    Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
-      cavityFieldVecBg J t q φ s p.1 p.2 x := by
-  refine measurable_pi_iff.2 fun k => ?_
-  simp only [cavityFieldVecBg_def, smartPathField_eq, smartPathFieldNoAux_eq]
-  split_ifs <;> fun_prop
-
-/-- The field vector of the cavity of Section 5.3 is measurable in the state, at fixed disorder. -/
-theorem measurable_cavityFieldVec_slice (J : Finset (Fin M)) (t q s : ℝ)
-    (p : SmartPathDisorder N M × (Fin M → ℝ)) :
-    Measurable fun x : SmartPathState N M × (Fin M → ℝ) => cavityFieldVec J t q s p.1 p.2 x := by
-  simpa only [cavityFieldVec_eq_bg] using measurable_cavityFieldVecBg_slice J t q 0 s p
-
-/-- The cavity energy with a background angle is measurable in the state, at fixed disorder. -/
-theorem measurable_cavityFieldEnergyBg_slice {V : (Fin M → ℝ) → ℝ} (hV : Measurable V)
-    (J : Finset (Fin M)) (t q φ s : ℝ) (p : SmartPathDisorder N M × (Fin M → ℝ)) :
-    Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
-      cavityFieldEnergyBg V J t q φ s p.1 p.2 x := by
-  simp only [cavityFieldEnergyBg_def]
-  exact (by fun_prop : Measurable fun x : SmartPathState N M × (Fin M → ℝ) =>
-    ((x.1.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * p.1.2).add
-      (hV.comp (measurable_cavityFieldVecBg_slice J t q φ s p))
-
 /-- The Gibbs measure of the cavity with a background angle and the spin law `ρ` is a probability
 measure. -/
 theorem isProbabilityMeasure_tilted_cavityFieldEnergyBg {ρ : Measure (PerceptronSpin N)}
@@ -267,10 +241,10 @@ theorem abs_cavityCoef_le (t : ℝ) (σ : PerceptronSpin N) (j : Fin N ⊕ Unit)
   have h1 : 0 ≤ (Real.sqrt (N + 1 : ℕ))⁻¹ := by positivity
   have h2 : 0 ≤ Real.sqrt (t / (N + 1)) := Real.sqrt_nonneg _
   rcases j with i | u
-  · simp only [cavityCoef, Sum.elim_inl, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+  · simp only [cavityCoef, Sum.elim_inl, abs_mul, abs_unit_intCast, mul_one,
       abs_of_nonneg h1]
     linarith
-  · simp only [cavityCoef, Sum.elim_inr, abs_mul, Int.abs_units_cast_eq_one, mul_one,
+  · simp only [cavityCoef, Sum.elim_inr, abs_mul, abs_unit_intCast, mul_one,
       abs_of_nonneg h2]
     linarith
 
@@ -291,9 +265,7 @@ theorem abs_cavityCoef_dotProduct_le (t : ℝ) (σ τ : PerceptronSpin N) :
     ((Real.sqrt (N + 1 : ℕ))⁻¹ + Real.sqrt (t / (N + 1))) *
       ((Real.sqrt (N + 1 : ℕ))⁻¹ + Real.sqrt (t / (N + 1)))) fun j _ => ?_).trans
     (le_of_eq ?_))
-  · rw [abs_mul]
-    exact mul_le_mul (abs_cavityCoef_le t σ j) (abs_cavityCoef_le t τ j) (abs_nonneg _)
-      (by positivity)
+  · exact abs_mul_le_mul_of_abs_le (abs_cavityCoef_le t σ j) (abs_cavityCoef_le t τ j)
   · rw [Finset.sum_const, Finset.card_univ, Fintype.card_sum, Fintype.card_fin,
       Fintype.card_unit, nsmul_eq_mul]
     push_cast

@@ -64,6 +64,7 @@ scoped[CavityPerturbation] notation "joinSpins[" e "]" =>
   Equiv.trans (Equiv.symm (Equiv.sumArrowEquivProdArrow _ _ ℤˣ))
     (Equiv.arrowCongr e (Equiv.refl ℤˣ))
 
+/-- The overlap of two joined configurations is the weighted mean of the overlaps of the parts. -/
 theorem overlap_joinSpins {N n : ℕ} (e : Fin N ⊕ Fin n ≃ Fin (N + n))
     (x y : (Fin N → ℤˣ) × (Fin n → ℤˣ)) :
     overlap[N + n, joinSpins[e] x, joinSpins[e] y] =
@@ -147,7 +148,7 @@ theorem abs_covariance_sub_covariance_sub_mul_le {N : ℕ} (hN : 0 < N) (σ τ :
   exact (le_of_eq (congrArg abs (by ring))).trans h
 
 /-- The errors of the comparison of the two Hamiltonians tend to `0`. -/
-theorem tendsto_comparison_error (hcT : Tendsto c atTop atTop) (k L : ℝ) (n : ℕ) :
+private theorem tendsto_comparison_error (hcT : Tendsto c atTop atTop) (k L : ℝ) (n : ℕ) :
     Tendsto (fun N : ℕ => k * (n * (3 * L * (2 * n / (N + n)))) + n * (1 / √(c N : ℝ)))
       atTop (𝓝 0) := by
   have hN : Tendsto (fun N : ℕ => 1 / ((N : ℝ) + n)) atTop (𝓝 0) :=
@@ -196,14 +197,14 @@ theorem eventually_abs_perturbedMean_sub_cavityMean_le {ε : ℝ} (hε : 0 < ε)
     (hH₁c N hN0)
     (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) hΦ (c N)
   · have := (hH₁ N hN0).isProbabilityMeasure
-    have h2 := abs_integral_prod_poissonMeasure_sub_le (g := fun i j => ∫ ω, ∫ σ, Φ σ
+    have h2 := norm_integral_prod_poissonMeasure_sub_le (g := fun i j => ∫ ω, ∫ σ, Φ σ
       ∂(Measure.pi fun _ => Measure.count.tilted fun a => H₁ N (Prod.fst ω) a +
         regularizing(i, j, Prod.snd ω; a)) ∂((P₁ N).prod
           copies(overlapCov[N + n, ξ'], overlapCov[N + n, θ])))
-      (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hΦ) (c N) (c (N + n))
+      (fun i j => abs_integral_integral_le_of_forall_le _ _ _ hΦ) (c N) (c N) (c (N + n))
+      (c (N + n))
     rw [← hk, mul_one] at h1
-    rw [mul_one] at h2
-    exact ((abs_sub_le _ _ _).trans (add_le_add h1 h2)).trans hNε
+    exact ((abs_sub_le _ _ _).trans (add_le_add h1 (h2.trans_eq (by ring)))).trans hNε
   · calc _ = |(t (N + n) - t N) * χ N x + t N * (χ N x - χ N y)| := congrArg abs (by ring)
       _ ≤ _ := (abs_add_le _ _).trans (by
         rw [abs_mul, abs_mul (t N), abs_of_nonneg (ht0 N)]

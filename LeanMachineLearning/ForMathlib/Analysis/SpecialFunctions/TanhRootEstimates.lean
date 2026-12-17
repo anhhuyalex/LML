@@ -84,14 +84,8 @@ theorem mul_one_sub_sq_le_of_root {β h m m₂ : ℝ} (hβ : 2 ≤ β) (hh : 0 �
     β * (1 - m ^ 2) ≤ 4 / (Real.exp 1 * m₂) * Real.exp (-(β * m₂)) := by
   refine (mul_one_sub_sq_le_four_mul_mul_exp_neg_of_root hβ hh hm₂ hroot₂ hm hroot).trans ?_
   set x := β * m₂ with hx
-  have hxe : x * Real.exp (-x) ≤ Real.exp (-1) := by
-    have := Real.add_one_le_exp (x - 1)
-    have h2 : x * Real.exp (-x) = x / Real.exp x := by rw [Real.exp_neg]; ring
-    rw [h2, Real.exp_neg, div_le_iff₀ (Real.exp_pos x)]
-    have h3 : Real.exp (x - 1) = Real.exp x * (Real.exp 1)⁻¹ := by
-      rw [Real.exp_sub, div_eq_mul_inv]
-    rw [h3] at this
-    nlinarith [Real.exp_pos 1, Real.exp_pos x, inv_mul_cancel₀ (Real.exp_pos 1).ne']
+  have hxe : x * Real.exp (-x) ≤ Real.exp (-1) :=
+    Real.mul_exp_neg_le_exp_neg_one x
   have e2 : Real.exp (-(2 * β * m₂)) = Real.exp (-x) * Real.exp (-x) := by
     rw [← Real.exp_add]; congr 1; rw [hx]; ring
   have hβ' : 4 * β * Real.exp (-(2 * β * m₂)) =

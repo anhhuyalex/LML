@@ -153,7 +153,7 @@ theorem hopfieldCavitySignError_le [DecidableEq κ] {R : Type*} [Fintype R] (A :
   have hI0 : 0 ≤ ∫ y, |u k y.1| ^ 4 ∂P := integral_nonneg fun _ => by positivity
   set ℓ : ℝ := (∫ y, |u k y.1| ^ 4 ∂P) ^ (4⁻¹ : ℝ) with hℓ
   have hℓ0 : 0 ≤ ℓ := Real.rpow_nonneg hI0 _
-  have hunit : ∀ y : α × ℤˣ, |((y.2 : ℤ) : ℝ)| = 1 := fun y => Int.abs_units_cast_eq_one _
+  have hunit : ∀ y : α × ℤˣ, |((y.2 : ℤ) : ℝ)| = 1 := fun y => abs_unit_intCast _
   have hU : ∀ y, |U y| = L * |u k y.1| := fun y => by
     simp only [U, abs_mul, hunit, one_mul, hL, abs_of_nonneg (Real.sqrt_nonneg t)]
   have hUi : ∀ p : ℕ, ∫ y, |U y| ^ p ∂P = L ^ p * ∫ y, |u k y.1| ^ p ∂P := fun p => by
@@ -306,7 +306,7 @@ theorem hopfieldCavitySignError_le_integral_pi_option [DecidableEq κ] {R : Type
   rw [← hconv, mul_assoc _ (3 * Real.exp _)]
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
   have hηk : |x - η k| ≤ 2 := by
-    have : |η k| = 1 := Int.abs_units_cast_eq_one _
+    have : |η k| = 1 := abs_unit_intCast _
     calc |x - η k| ≤ |x| + |η k| := abs_sub _ _
       _ ≤ 1 + 1 := add_le_add (abs_le.2 ⟨hx.1, hx.2⟩) this.le
       _ = 2 := by norm_num
@@ -341,7 +341,7 @@ theorem hopfieldCavitySignError_le_integral_pi_option [DecidableEq κ] {R : Type
       (β * (√t * ∑ k' ∈ s, Function.update η k x k' * u k' y.1 + √(1 - t) * a * z +
         t * w y.1 + (1 - t) * μ) + h))
     Integrable.of_finite (measurable_of_finite _) (C := 2 * |β|) (fun y => by
-      have hunit : |((y.2 : ℤ) : ℝ)| = 1 := Int.abs_units_cast_eq_one _
+      have hunit : |((y.2 : ℤ) : ℝ)| = 1 := abs_unit_intCast _
       have e1 : (A y.1 + ((y.2 : ℤ) : ℝ) * (β * (√t * ∑ k' ∈ s, Function.update η k x k' *
           u k' y.1 + √(1 - t) * a * z + t * w y.1 + (1 - t) * μ) + h)) -
           (A y.1 + ((y.2 : ℤ) : ℝ) * (β * (√t * ∑ k' ∈ s, η k' * u k' y.1 + √(1 - t) * a * z +

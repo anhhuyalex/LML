@@ -149,7 +149,7 @@ theorem tendstoInDistribution_inv_sqrt_mul_sum_rademacher :
     simp
   have hX : MemLp (X 0) 2 P :=
     MemLp.of_bound (hXm 0).aestronglyMeasurable 1
-      (ae_of_all _ fun ω => by simp [hXdef, Int.abs_units_cast_eq_one])
+      (ae_of_all _ fun ω => by simp [hXdef, abs_unit_intCast])
   have hindep : iIndepFun X P :=
     iIndepFun_infinitePi (P := fun _ : ℕ => rademacher)
       (X := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) fun _ => measurable_of_finite _
@@ -222,7 +222,7 @@ theorem variance_gaussianReal_le_integral_sq_deriv_of_bounded {f : ℝ → ℝ}
             = h m * |((ω m : ℤ) : ℝ)| := by
               rw [← mul_sub, abs_mul, abs_of_pos (hhpos m)]
               simp [abs_neg]
-          _ = h m := by rw [Int.abs_units_cast_eq_one, mul_one]
+          _ = h m := by rw [abs_unit_intCast, mul_one]
           _ ≤ h m := le_rfl
       have h1 := abs_sq_slope_sub_sq_deriv_le hf hM hL (hhpos m) huv
       have e : ((m : ℝ) + 1) / 4 = 1 / (4 * h m ^ 2) := by

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 public import LeanMachineLearning.SpinGlasses.Talagrand.DilutedSK.PureStateTheorem
@@ -148,7 +149,7 @@ theorem exists_integral_abs_covariance_le_units (p : ℕ) (γ₀ : ℝ) :
   obtain ⟨K, hK⟩ := exists_integral_abs_covariance_le.{u, 0, w₂} p γ₀
   refine ⟨K, fun hθm _ hSm hθ ν _ hU h610 _ _ _ lam hlam _ _ hi => ?_⟩
   exact hK hθm hSm hθ ν hU (uniformOn (Set.univ : Set ℤˣ)) h610 lam hlam hi
-    (s := fun x : ℤˣ => ((x : ℤ) : ℝ)) (measurable_of_countable _) (fun x => by
-      rcases Int.units_eq_one_or x with rfl | rfl <;> simp)
+    (s := fun x : ℤˣ => ((x : ℤ) : ℝ)) (measurable_of_countable _)
+    Int.abs_units_cast_le_one
 
 end SpinGlasses

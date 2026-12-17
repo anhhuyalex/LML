@@ -143,8 +143,7 @@ theorem sk_cavity_fresh_recurrence_of_leading_of_term_I (β₀ : ℝ) (hβ₀ : 
           (add_le_add (Int.abs_units_cast_le_one _) (Int.abs_units_cast_le_one _))).trans
             (by norm_num)
     dsimp only [ξ, ep]
-    rw [abs_mul]
-    exact (mul_le_mul (hpair _ _ _) (hpair _ _ _) (abs_nonneg _) (by norm_num)).trans
+    exact (abs_mul_le_mul_of_abs_le (hpair _ _ _) (hpair _ _ _)).trans
       (by norm_num)
   have hs := hstep β h q hfix hb N (Fintype.card Q)
     (fun j : base => fun i => e (A j i)) (fun j : base => fun i => e (B j i))

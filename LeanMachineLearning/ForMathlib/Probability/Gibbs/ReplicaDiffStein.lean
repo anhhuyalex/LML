@@ -65,19 +65,15 @@ theorem abs_replicaDiffWith_replicaDiff_le {α R : Type*} [MeasurableSpace α] [
       C * H * (2 * ((Fintype.card R : ℝ) + 1) * D) := by
     have := abs_replicaDiff_le ν (fun σ : Option R → α => F (fun j => σ (some j)) * h (σ i))
       ((hF.comp (by fun_prop)).mul (hh.comp (measurable_pi_apply i))) (C := C * H)
-      (fun σ => by
-        rw [abs_mul]
-        exact mul_le_mul (hFb _) (hhb _) (abs_nonneg _)
-          ((abs_nonneg _).trans (hFb fun j => σ (some j)))) e he heb
+      (fun σ =>
+        abs_mul_le_mul_of_abs_le (hFb _) (hhb _)) e he heb
     rw [Fintype.card_option, Nat.cast_add, Nat.cast_one] at this
     linarith
   rw [replicaDiffWith]
   refine (abs_sub _ _).trans ?_
   rw [abs_mul, Nat.abs_cast]
-  have h1 := (Finset.abs_sum_le_sum_abs _ _).trans
-    (Finset.sum_le_sum (s := (Finset.univ : Finset R)) fun i _ => hT (some i))
+  have h1 := Finset.abs_sum_le_card_mul_of_abs_le _ fun i => hT (some i)
   have h2 := mul_le_mul_of_nonneg_left (hT none) (Nat.cast_nonneg (Fintype.card R))
-  simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] at h1
   linarith
 
 /-- **Gaussian integration by parts for a replica difference.** For a path of energies `E z`
@@ -176,8 +172,7 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq {J
       ((hΦ'm.add (hΦm.mul (hE'.comp (measurable_pi_apply i)))).mul hEσm.exp)
       (M := (C' + C * D) * Real.exp (Fintype.card J * B)) (fun σ =>
         abs_mul_exp_le ((abs_add_le _ _).trans (add_le_add (hΦ'b σ) ?_)) (hEσb σ))
-    rw [abs_mul]
-    exact mul_le_mul (hΦb σ) (hE'b _) (abs_nonneg _) ((abs_nonneg _).trans (hΦb σ))
+    exact abs_mul_le_mul_of_abs_le (hΦb σ) (hE'b _)
   have h := IsStdGaussianCoord.pi (μ := fun _ : J => μ₁) (j := i) (hμ.smul_measure hrt) _ _ h1 h2
     hΨ
   calc _ = ∫ σ : J → A, c (σ i) * (Φ σ * Real.exp (Eσ σ)) ∂(Measure.pi fun _ : J => μ₁) :=
@@ -224,14 +219,10 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.replicaDiff_tilted_mul_eq {R
       (Φ' := fun σ => (F fun r => σ (some r)) * h' (σ i))
       (hFo.mul (hh.comp (measurable_pi_apply i))) (hFo.mul (hh'.comp (measurable_pi_apply i)))
       (C := C * H) (C' := C * H')
-      (fun σ => by
-        rw [abs_mul]
-        exact mul_le_mul (hFb _) (hhb _) (abs_nonneg _)
-          ((abs_nonneg _).trans (hFb fun r => σ (some r))))
-      (fun σ => by
-        rw [abs_mul]
-        exact mul_le_mul (hFb _) (hh'b _) (abs_nonneg _)
-          ((abs_nonneg _).trans (hFb fun r => σ (some r))))
+      (fun σ =>
+        abs_mul_le_mul_of_abs_le (hFb _) (hhb _))
+      (fun σ =>
+        abs_mul_le_mul_of_abs_le (hFb _) (hh'b _))
       (fun σ => by
         simp only [hFo_upd, update_self]
         exact (hhd (σ i)).const_mul _)
@@ -386,12 +377,10 @@ theorem IsStdGaussianCoord.integral_mul_replicaDiff_tilted_update {μ : Measure 
     (H := BX * D) (H' := BX * Bb * D₂) (fun ω a => ?_) (fun ω a => ?_) (fun ω a r => ?_)
   · obtain ⟨B', hB'⟩ := heb ω
     exact ⟨B' + B, fun r a => by simp only [he_upd]; linarith [hB' a, hB (Y (upd ω r) a)]⟩
-  · rw [abs_mul]
-    exact mul_le_mul (hbb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hbb a))
+  · exact abs_mul_le_mul_of_abs_le (hbb a) (hD _)
   · simp only [he_upd]
     exact (hline hV ω a r).const_add _
-  · rw [abs_mul]
-    exact mul_le_mul (hXb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hXb a))
+  · exact abs_mul_le_mul_of_abs_le (hXb a) (hD _)
   · rw [abs_mul, abs_mul]
     exact mul_le_mul (mul_le_mul (hXb a) (hbb a) (abs_nonneg _) ((abs_nonneg _).trans (hXb a)))
       (hD₂ _) (abs_nonneg _) (mul_nonneg ((abs_nonneg _).trans (hXb a))
@@ -437,12 +426,10 @@ theorem IsStdGaussianCoord.replicaDiff_tilted_mul_update [DecidableEq R] {μ : M
     (fun a => ?_) (fun a => ?_)
   · refine h.trans (congrArg _ (funext fun a => ?_))
     ring
-  · rw [abs_mul]
-    exact mul_le_mul (hbb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hbb a))
+  · exact abs_mul_le_mul_of_abs_le (hbb a) (hD _)
   · simp only [he_upd]
     exact (hderiv hV a).const_add _
-  · rw [abs_mul]
-    exact mul_le_mul (hXb a) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hXb a))
+  · exact abs_mul_le_mul_of_abs_le (hXb a) (hD _)
   · rw [abs_mul, abs_mul]
     exact mul_le_mul (hXb a) (mul_le_mul (hbb a) (hD₂ _) (abs_nonneg _)
       ((abs_nonneg _).trans (hbb a))) (mul_nonneg (abs_nonneg _) (abs_nonneg _))

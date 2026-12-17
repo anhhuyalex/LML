@@ -94,11 +94,11 @@ theorem abs_replica_energy_le (β h : ℝ) (g : FinPairs n → ℝ) (ε : Fin n 
   · rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
     refine (Finset.abs_sum_le_sum_abs _ _).trans (le_of_eq (Finset.sum_congr rfl fun p _ => ?_))
-    rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one]
+    rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one]
   · rw [abs_mul]
     refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg _)
     refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    simp [Int.abs_units_cast_eq_one]
+    simp [abs_unit_intCast]
 
 /-- **Linear growth of `A`** (used for the Laplace principle): `|A(g)| ≤ K (1 + ∑|g|)`. -/
 theorem abs_skReplicaLogPartition_le (β h : ℝ) (g : FinPairs n → ℝ) :

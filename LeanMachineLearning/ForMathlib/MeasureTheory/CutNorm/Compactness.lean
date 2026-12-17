@@ -163,21 +163,20 @@ theorem exists_forall_eventually_exists_cutNorm_le [∀ N, StandardBorelSpace (�
   have hql : Tendsto Qb atTop (𝓝 q) :=
     ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP (by fun_prop)
   have hpq : (P : Measure ((Codes × Codes) × X)).fst = (p : Measure Codes).prod q := by
-    have h1 : Tendsto (fun i => (L i).map Prod.fst) atTop
-        (𝓝 (P.map Prod.fst)) :=
-      ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP continuous_fst
-    have h2 : ∀ i, (L i).map Prod.fst = (Qa i).prod (Qb i) := fun i => by
+    -- the codes of the two variables are independent, and this passes to the weak limit
+    have h1 : ∀ i, (L i).map Prod.fst = (Qa i).prod (Qb i) := fun i => by
       refine Subtype.ext ?_
       change (L i : Measure ((Codes × Codes) × X)).map Prod.fst = (Qa i : Measure Codes).prod (Qb i)
       rw [hp, hq, hL, Measure.map_map (by fun_prop) (by fun_prop),
         Measure.map_prod_map _ _ (ha _) (hb _)]
       rfl
-    have h3 : Tendsto (fun i => (Qa i).prod (Qb i)) atTop (𝓝 (p.prod q)) :=
-      (ProbabilityMeasure.continuous_prod.tendsto
-        ((p, q) : ProbabilityMeasure Codes × ProbabilityMeasure Codes)).comp (hpl.prodMk_nhds hql)
-    have : T2Space (ProbabilityMeasure (Codes × Codes)) := ProbabilityMeasure.t2Space _
-    exact congrArg (fun ρ : ProbabilityMeasure (Codes × Codes) => (ρ : Measure (Codes × Codes)))
-      (tendsto_nhds_unique (h1.congr h2) h3)
+    have h2 := congrArg Subtype.val (ProbabilityMeasure.eq_prod_of_tendsto
+      ((ProbabilityMeasure.tendsto_map_of_tendsto_of_continuous _ _ hP continuous_fst).congr h1))
+    change (P : Measure ((Codes × Codes) × X)).map Prod.fst =
+      (((P : Measure ((Codes × Codes) × X)).map Prod.fst).map Prod.fst).prod
+        (((P : Measure ((Codes × Codes) × X)).map Prod.fst).map Prod.snd) at h2
+    rwa [Measure.map_map measurable_fst measurable_fst,
+      Measure.map_map measurable_snd measurable_fst] at h2
   let κ := (P : Measure ((Codes × Codes) × X)).condKernel
   have hκ : (P : Measure ((Codes × Codes) × X)) = ((p : Measure Codes).prod q) ⊗ₘ κ := by
     rw [← hpq]
@@ -205,7 +204,7 @@ theorem exists_forall_eventually_exists_cutNorm_le [∀ N, StandardBorelSpace (�
   have h2 := cutNorm_comp_sub_comp_fst_le (p := (p : Measure Codes)) (q := (q : Measure Codes))
     (ha (φ i)) (hb (φ i)) (f := fun z => (h k (W (φ i) z) : ℝ))
     (integrable_coe_unitInterval ((h k).continuous.measurable.comp (hW _)))
-    (g := fun z => ∫ x, (h k x : ℝ) ∂κ z) 
+    (g := fun z => ∫ x, (h k x : ℝ) ∂κ z)
     (integrable_integral_kernel_coe_unitInterval κ _ (h k).continuous.measurable)
     Gk.continuous.measurable hr.measurable hr.measurable
     (fun s s' t t' h3 h4 => by

@@ -443,22 +443,15 @@ theorem abs_deriv_skVectorCavityAverage_le {d N : ℕ} {Ω R : Type*} [Measurabl
         ξ (σ (some (some b)) (Fin.last N)) v *
         (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some (some b))) u v -
           if a = b then ρ u v else q u v))| ≤ Fintype.card R * Fintype.card R * K := by
-    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-    calc ∑ a : R, |∑ b : R, ∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
-          (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
-            ξ (σ (some (some b)) (Fin.last N)) v *
-            (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some (some b))) u v -
-              if a = b then ρ u v else q u v))| ≤ ∑ a : R, (Fintype.card R : ℝ) * K :=
-          Finset.sum_le_sum fun a _ => (Finset.abs_sum_le_sum_abs _ _).trans
-            ((Finset.sum_le_sum fun b _ => hflat a b).trans (by simp))
-      _ = Fintype.card R * Fintype.card R * K := by simp [mul_assoc]
+    rw [mul_assoc]
+    exact Finset.abs_sum_le_card_mul_of_abs_le _ fun a =>
+      Finset.abs_sum_le_card_mul_of_abs_le _ fun b => hflat a b
   have hB : |∑ a : R, ∑ u, ∑ v, skVectorCavityAverage μ ξ N β ρ q P g g' Y t (fun σ =>
       (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
         ξ (σ (some none) (Fin.last N)) v *
         (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some none)) u v - q u v))| ≤
       Fintype.card R * K :=
-    (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum fun a _ => hT (some (some a)) (some none) q hq2).trans (by simp))
+    Finset.abs_sum_le_card_mul_of_abs_le _ fun a => hT (some (some a)) (some none) q hq2
   have hC := hT (some none) (some none) ρ hρ2
   have hD := hT (some none) none q hq2
   have key : ∀ a b c e : ℝ, |a - b - c + e| ≤ |a| + |b| + |c| + |e| := fun a b c e => by
@@ -595,9 +588,8 @@ theorem abs_deriv_skVectorCavityAverage_le_sqrt {d N : ℕ} {Ω : Type*} [Measur
       (fun σ => (F fun c => σ (some (some c))) * ξ (σ (some (some a)) (Fin.last N)) u *
         ξ (σ (some none) (Fin.last N)) v *
         (skVectorCavityOverlap ξ N (σ (some (some a))) (σ (some none)) u v - q u v))| ≤
-      2 * To :=
-    (Finset.abs_sum_le_sum_abs _ _).trans
-      ((Finset.sum_le_sum fun a _ => tY a).trans (by simp))
+      2 * To := by
+    simpa using Finset.abs_sum_le_card_mul_of_abs_le _ tY
   have key : ∀ a b c e : ℝ, |a - b - c + e| ≤ |a| + |b| + |c| + |e| := fun a b c e => by
     have h1 := abs_add_le (a - b - c) e
     have h2 := abs_sub (a - b) c

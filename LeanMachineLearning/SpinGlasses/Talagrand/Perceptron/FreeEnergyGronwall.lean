@@ -203,8 +203,7 @@ lemma centered_log_cosh_gaussianReal_moments {D r : ℝ} (hr : Real.sqrt r ≤ |
       rw [Real.norm_eq_abs]
       exact hLX_bd z)
   have hLX1_int := hLX2.integrable one_le_two
-  have hz1_int : Integrable (fun z : ℝ => |z|) γ :=
-    by simpa [pow_one] using (integrable_pow_gaussianReal 0 1 1).abs
+  have hz1_int : Integrable (fun z : ℝ => |z|) γ := integrable_abs_id_gaussianReal
   have hcX_bd : |c_X| ≤ |D| := by
     have hz_int : Integrable (fun z : ℝ => |D| * |z|) γ := hz1_int.const_mul |D|
     have h1 : |c_X| ≤ ∫ z : ℝ, |D| * |z| ∂γ :=
@@ -235,7 +234,7 @@ lemma centered_log_cosh_gaussianReal_moments {D r : ℝ} (hr : Real.sqrt r ≤ |
         exact pow_le_pow_left₀ (abs_nonneg _) (hf₁_bd z) j)
   have hf₁_0 : ∫ z, f₁ z ∂γ = 0 := by
     dsimp only [f₁]
-    rw [integral_sub hLX1_int (integrable_const c_X), integral_const, probReal_univ, one_smul,
+    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ hLX1_int,
       sub_self]
   have hf₁_mom (j : ℕ) : |∫ z, f₁ z ^ j ∂γ| ≤ B₁ j :=
     abs_integral_le_integral_abs.trans (integral_mono (f := fun z => |f₁ z ^ j|)
@@ -266,7 +265,7 @@ lemma centered_log_integral_exp_cavityPath_moments
   have hf_m : Measurable f := hψ_m.sub_const _
   have hf_0 : ∫ z, f z ∂γ = 0 := by
     dsimp only [f]
-    rw [integral_sub hψ_int (integrable_const _), integral_const, probReal_univ, one_smul,
+    rw [integral_sub_const_of_isProbabilityMeasure _ _ _ hψ_int,
       sub_self]
   exact ⟨(memLp_two_iff_integrable_sq hψ_m.aestronglyMeasurable).2
     (integrable_sq_of_abs_le hψ_m.aestronglyMeasurable hψ_bd), hf_0,

@@ -73,8 +73,7 @@ theorem integral_tilted_dilutedEnergy_eq_cavityRatio (p : ℕ) {θ : T → (Fin 
   have hθm : ∀ t, Measurable (θ t) := fun t => measurable_of_finite _
   have h := integral_tilted_dilutedEnergy_eq_cavity_div p hθm hθ
     (uniformOn (Set.univ : Set ℤˣ)) r t A (f := fun σ => (((σ ℓ : ℤˣ) : ℤ) : ℝ))
-    (measurable_of_finite _) (C := 1) (fun σ => by
-      rcases Int.units_eq_one_or (σ ℓ) with h | h <;> simp [h])
+    (measurable_of_finite _) (C := 1) fun σ => Int.abs_units_cast_le_one _
   rw [h]
   simp only [cavityRatio, piEquivPiSubtypeProd_symm_apply_of_mem A _ _ hℓ]
 
@@ -288,8 +287,8 @@ theorem abs_cavityRatio_le_one (p : ℕ) (θ : T → (Fin p → ℤˣ) → ℝ) 
   set E : ({j // j ∉ A} → ℤˣ) → ({j // ¬ j ∉ A} → ℤˣ) → ℝ := fun ρ ε =>
     exp (dilutedEnergy p θ (fun I => if Disjoint I.1 A then 0 else r I) t
       ((MeasurableEquiv.piEquivPiSubtypeProd (fun _ : ι => ℤˣ) (· ∉ A)).symm (ρ, ε)))
-  have hs : ∀ ε : {j // ¬ j ∉ A} → ℤˣ, |(((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ)| ≤ 1 := fun ε => by
-    rcases Int.units_eq_one_or (ε ⟨ℓ, not_not.2 hℓ⟩) with h | h <;> simp [h]
+  have hs : ∀ ε : {j // ¬ j ∉ A} → ℤˣ, |(((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ)| ≤ 1 := fun ε =>
+    Int.abs_units_cast_le_one _
   have hin : ∀ ρ, |∫ ε, (((ε ⟨ℓ, not_not.2 hℓ⟩ : ℤˣ) : ℤ) : ℝ) * E ρ ε ∂η| ≤ ∫ ε, E ρ ε ∂η :=
     fun ρ => by
     refine (abs_integral_le_integral_abs).trans (integral_mono Integrable.of_finite

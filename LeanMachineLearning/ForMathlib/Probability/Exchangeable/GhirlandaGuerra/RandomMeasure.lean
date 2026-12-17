@@ -84,23 +84,11 @@ theorem integral_map_bind_infinitePi_comp [IsFiniteMeasure P] (hG : Measurable G
     ∫ R, g (fun l l' => R (e l) (e l')) ∂((P.bind fun ω => Measure.infinitePi fun _ : ι => G ω).map
         fun σ l l' => K (σ l) (σ l')) =
       ∫ ω, ∫ σ, g (fun l l' => K (σ l) (σ l')) ∂Measure.pi (fun _ : S => G ω) ∂P := by
-  let κ : Kernel Ω (ι → X) :=
-    ⟨fun ω => Measure.infinitePi fun _ : ι => G ω, Measure.measurable_infinitePi_const hG⟩
-  have : IsMarkovKernel κ :=
-    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
-  have hm : StronglyMeasurable fun σ : S → X => g fun l l' => K (σ l) (σ l') :=
-    hg.comp_measurable (measurable_array_of_uncurry hK)
-  have hpre : Measurable fun (σ : ι → X) (i : S) => σ (e i) := by fun_prop
   have hg' : StronglyMeasurable fun R : ι → ι → E => g fun l l' => R (e l) (e l') :=
     hg.comp_measurable (g := fun (R : ι → ι → E) (l l' : S) => R (e l) (e l')) (by fun_prop)
   rw [integral_map (measurable_array_of_uncurry hK).aemeasurable hg'.aestronglyMeasurable]
-  refine (Measure.integral_comp (μ := P) (κ := κ)
-    (f := fun σ => g fun l l' : S => K (σ (e l)) (σ (e l'))) ?_).trans ?_
-  · exact Integrable.of_bound (hm.comp_measurable hpre).aestronglyMeasurable C
-      (ae_of_all _ fun σ => hC _)
-  · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    exact (Measure.measurePreserving_restrict_infinitePi (G ω) he).hasLaw.integral_comp
-      (f := fun σ : S → X => g fun l l' => K (σ l) (σ l')) hm.aestronglyMeasurable
+  exact Measure.integral_bind_infinitePi_comp hG he
+    (hg.comp_measurable (measurable_array_of_uncurry hK)) hC
 
 /-- The average of a function of finitely many entries of the array is the average, over `ω`, of its
 average over a finite sample from `G ω`. -/

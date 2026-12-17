@@ -180,12 +180,10 @@ private lemma integral_integral_pi_perceptron_smart_path_mono {N M : ℕ} {R : T
   refine integral_mono hout1 hout2 fun ω => ?_
   have hin1 : Integrable (fun σ : R → SmartPathState N M => G₁ (fun r => (σ r).1))
       (Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)) :=
-    Integrable.of_bound (measurable_spin_only G₁).aestronglyMeasurable C₁
-      (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hC₁ _)
+    integrable_spin_pi_smartPathFieldEnergy _ _ G₁
   have hin2 : Integrable (fun σ : R → SmartPathState N M => G₂ (fun r => (σ r).1))
       (Measure.pi fun _ : R => (smartPathBase N M).tilted (smartPathEnergy u t ω)) :=
-    Integrable.of_bound (measurable_spin_only G₂).aestronglyMeasurable C₂
-      (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact hC₂ _)
+    integrable_spin_pi_smartPathFieldEnergy _ _ G₂
   exact integral_mono hin1 hin2 fun σ => hle _
 
 /-- **Talagrand Section 2.4, Eq. (2.72): `ν₀(f) = (1 - q²) / (N + 1)` at `t = 0`.**
@@ -587,7 +585,7 @@ theorem integral_perceptron_overlap_sub_sq_le (D : ℝ) :
   have h_eps_sub (a : Fin 2 → PerceptronSpin N) :
       |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ) - q| ≤ 2 := by
     have h1 : |(((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)| = 1 := by
-      rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one]
+      rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
     have h2 := abs_sub ((((a 0).2 : ℤ) : ℝ) * (((a 1).2 : ℤ) : ℝ)) q
     rw [h1, abs_of_nonneg hq_mem.1] at h2
     linarith [hq_mem.2]

@@ -12,7 +12,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteHyperbolic
-public import LeanMachineLearning.SpinGlasses.Basic
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Order.MeasurableArg
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExp
 public import Mathlib.Analysis.Calculus.ParametricIntegral
@@ -619,32 +619,6 @@ theorem abs_sum_sum_gibbsWeight_mul_le (w v h : α → ℝ) (C : α → α → �
     (gibbsWeight_mem_Icc w h x).2)
 
 end GibbsWeight
-
-section TrigPath
-
-/-- The trigonometric path `s ↦ cos s x + sin s y + c` has velocity `-sin s x + cos s y`. -/
-theorem hasDerivAt_cos_mul_add_sin_mul (x y c s : ℝ) :
-    HasDerivAt (fun s => Real.cos s * x + Real.sin s * y + c)
-      (-Real.sin s * x + Real.cos s * y) s := by
-  convert (((Real.hasDerivAt_cos s).mul_const x).add
-    ((Real.hasDerivAt_sin s).mul_const y)).add_const c using 1
-
-/-- The velocity of the trigonometric path is at most `|x| + |y|`, uniformly in `s`. -/
-theorem abs_neg_sin_mul_add_cos_mul_le (x y s : ℝ) :
-    |-Real.sin s * x + Real.cos s * y| ≤ |x| + |y| := by
-  refine (abs_add_le _ _).trans ?_
-  rw [abs_mul, abs_mul, abs_neg]
-  nlinarith [Real.abs_cos_le_one s, Real.abs_sin_le_one s, abs_nonneg x, abs_nonneg y]
-
-/-- The velocity `-sin s x a + cos s y a` of the trigonometric path of a finite family of fields
-is at most `∑_b (|x b| + |y b|)`, uniformly in `s` and in the index `a`. -/
-theorem abs_neg_sin_mul_add_cos_mul_le_sum {ι : Type*} [Fintype ι] (x y : ι → ℝ) (s : ℝ) (a : ι) :
-    |-Real.sin s * x a + Real.cos s * y a| ≤ ∑ b, (|x b| + |y b|) :=
-  (abs_neg_sin_mul_add_cos_mul_le (x a) (y a) s).trans
-    (Finset.single_le_sum (f := fun b => |x b| + |y b|) (fun _ _ => by positivity)
-      (Finset.mem_univ a))
-
-end TrigPath
 
 section Random
 

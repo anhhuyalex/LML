@@ -75,8 +75,7 @@ theorem exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart {δ : ℝ
   have := hY.isProbabilityMeasure
   have hc1 : ∀ a p, c a p ⬝ᵥ c a p = 1 := fun a p => by rw [hc, hK, one_pow]
   have hy : ∀ᵐ y ∂uniformParameters[ℕ], ∀ q, |y q| ≤ 2 :=
-    Measure.ae_forall_infinitePi fun _ => (ae_restrict_mem measurableSet_Icc).mono fun x hx =>
-      abs_le.2 ⟨by linarith [hx.1], hx.2⟩
+    ae_forall_abs_le_two_uniformParameters
   let T : (ℕ → ℝ) × (∀ p, ρ p → ℝ) → α → ℝ := fun η a => ∑' q, ((b q * η.1 q) • c a q) ⬝ᵥ η.2 q
   have hT : ∀ a, Integrable (fun η => T η a) (Measure.prod uniformParameters[ℕ] gaussianField[ρ]) :=
     fun a => integrable_perturbation_prod (hc1 a) hb hb0 hy

@@ -84,8 +84,8 @@ theorem abs_dilutedCavityField_succ_sub_le {θ : T → (Fin (q + 1) → ℤˣ) �
     rw [Fin.sum_univ_castSucc]
     simp [hE, he, hW]
   have key := abs_div_sum_mul_sum_mul_exp_add_sub_le P hP0 (by rw [hP1]; exact one_pos)
-    (w := fun ε : ℤˣ => ((ε : ℤ) : ℝ)) (fun ε => by rcases Int.units_eq_one_or ε with h | h <;>
-      simp [h]) (fun σ ε => E (σ ∘ e) ε) W (S := Sθ (t r)) (fun σ ε => hθ _ _)
+    (w := fun ε : ℤˣ => ((ε : ℤ) : ℝ)) Int.abs_units_cast_le_one
+      (fun σ ε => E (σ ∘ e) ε) W (S := Sθ (t r)) (fun σ ε => hθ _ _)
   have h1 : dilutedCavityField θ (r + 1) t X =
       (∑ a, P a * ∑ ε : ℤˣ, ((ε : ℤ) : ℝ) * Real.exp (E (a ∘ e) ε + W a ε)) /
         (∑ a, P a * ∑ ε : ℤˣ, Real.exp (E (a ∘ e) ε + W a ε)) := by

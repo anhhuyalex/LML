@@ -760,8 +760,7 @@ theorem exists_hasDerivAt_integral_shcherbinaTirozziCavity_selfOverlap_line
   set f : ℝ^(N + 1) → ℝ := fun σ => F σ - ∫ τ, F τ ∂G with hf
   have hfL : MemLp f 2 G := hFL.sub (memLp_const _)
   have hf0 : ∫ σ, f σ ∂G = 0 := by
-    rw [hf, integral_sub (hFL.integrable one_le_two) (integrable_const _), integral_const,
-      probReal_univ, one_smul, sub_self]
+    rw [hf, integral_sub_const_of_isProbabilityMeasure _ _ _ (hFL.integrable one_le_two), sub_self]
   have hcov : (∫ σ, F σ * X σ ∂G) - (∫ σ, F σ ∂G) * ∫ σ, X σ ∂G = ∫ σ, f σ * X σ ∂G := by
     have e : (fun σ => f σ * X σ) = fun σ => F σ * X σ - (∫ τ, F τ ∂G) * X σ := funext fun σ => by
       rw [hf]; ring

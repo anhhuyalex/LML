@@ -46,7 +46,7 @@ theorem abs_cavity_sub_hopfieldMagnetization_apply (η : Option ι → κ → �
   rw [hopfieldMagnetization_apply, Fintype.card_option, Fintype.sum_option]
   push_cast
   rw [show ∀ a b c : ℝ, a * b - a * (c + b) = -(a * c) from fun a b c => by ring, abs_neg,
-    abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one,
+    abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one, mul_one,
     abs_of_pos (by positivity)]
 
 /-- **The cavity overlaps concentrate at rate `N^{-1/4}`** (Talagrand, Section 4.6, after

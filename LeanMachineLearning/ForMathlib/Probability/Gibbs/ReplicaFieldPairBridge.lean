@@ -58,10 +58,8 @@ theorem fieldCrossTerm_zero_partials_eq_two_mul_replicaPairAverage (ν : Measure
       (hFρ.mul (hWm.comp (f := fun τ : Option (Option R) → α => (τ i, τ j))
         ((measurable_pi_apply i).prodMk (measurable_pi_apply j)) :
           Measurable fun τ : Option (Option R) → α => v (τ i) * v (τ j) * U (τ i) (τ j)))
-      fun τ => by
-        rw [abs_mul]
-        exact mul_le_mul (hFb _) (hWb _ _) (abs_nonneg _)
-          ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
+      fun τ =>
+        abs_mul_le_mul_of_abs_le (hFb _) (hWb _ _)
   have hoff (g : R → ℝ) (r : R) :
       ∑ r' ∈ univ.erase r, g r' = ∑ r', if r = r' then 0 else g r' := by
     rw [← Finset.sum_erase univ (f := fun r' => if r = r' then 0 else g r') (a := r) (by simp)]
@@ -70,10 +68,8 @@ theorem fieldCrossTerm_zero_partials_eq_two_mul_replicaPairAverage (ν : Measure
       replicaPairCombination (fun a b => v a * v b * U a b) τ)
       (Measure.pi fun _ : Option (Option R) => ν) :=
     integrable_of_measurable_bound (M := C * (2 * (Fintype.card R : ℝ) ^ 2 * (Bv * Bv * K)))
-      (hFρ.mul (measurable_replicaPairCombination hWm)) fun τ => by
-        rw [abs_mul]
-        exact mul_le_mul (hFb _) (abs_replicaPairCombination_le hWb τ) (abs_nonneg _)
-          ((abs_nonneg _).trans (hFb fun r => τ (some (some r))))
+      (hFρ.mul (measurable_replicaPairCombination hWm)) fun τ =>
+        abs_mul_le_mul_of_abs_le (hFb _) (abs_replicaPairCombination_le hWb τ)
   have hS (j : Option (Option R)) : Integrable (fun τ : Option (Option R) → α =>
       (F fun r => τ (some (some r))) *
         ∑ r, v (τ (some (some r))) * v (τ j) * U (τ (some (some r))) (τ j))

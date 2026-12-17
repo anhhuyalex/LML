@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.ReflectionOrder
+public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 
@@ -26,12 +28,15 @@ Affine substitutions and exponential tilts of the real Gaussian law `gaussianRea
 * **Sign symmetry.** A centered Gaussian integral of `F (a z)` depends only on `|a|`
   (`ProbabilityTheory.integral_gaussianReal_abs_mul`), and a nondegenerate centered Gaussian gives
   the half-line `[0, ∞)` mass `1 / 2` (`ProbabilityTheory.gaussianReal_Ici_zero`).
+* **Reflection.** A centered Gaussian law is `IsNegInvariant`. Moved to the right, it gives more
+  mass to a set on the positive side than to its mirror image
+  (`ProbabilityTheory.neg_map_add_gaussianReal_restrict_le`).
 * The standard Gaussian charges every nonempty open set (an `IsOpenPosMeasure` instance).
 -/
 
 @[expose] public section
 
-open MeasureTheory
+open MeasureTheory Topology
 open scoped ENNReal NNReal
 
 namespace ProbabilityTheory
@@ -114,30 +119,40 @@ theorem integral_gaussianReal_abs_mul {E : Type*} [NormedAddCommGroup E] [Normed
     have h := hm.integral_comp (Homeomorph.neg ℝ).measurableEmbedding (fun z => F (a * z))
     simpa only [neg_mul, mul_neg] using h
 
-/-- **A nondegenerate centered Gaussian charges the nonnegative half-line with mass `1 / 2`.**
-By sign symmetry `Iio 0` and `Ioi 0` have the same mass, and a single point is null. -/
+/-- A centered Gaussian law is invariant under the reflection at the origin. -/
+instance isNegInvariant_gaussianReal_zero (v : ℝ≥0) : (gaussianReal 0 v).IsNegInvariant :=
+  ⟨by rw [Measure.neg_def]; exact gaussianReal_map_neg.trans (by rw [neg_zero])⟩
+
+/-- The mean belongs to the support of a centered Gaussian law, also for the variance `0`. -/
+theorem zero_mem_support_gaussianReal (v : ℝ≥0) : 0 ∈ (gaussianReal 0 v).support := by
+  refine (Measure.mem_support_iff_forall 0).2 fun U hU => ?_
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp [mem_of_mem_nhds hU]
+  · exact pos_iff_ne_zero.2 fun h => (Measure.measure_pos_of_mem_nhds volume hU).ne'
+      (gaussianReal_absolutelyContinuous' 0 hv h)
+
+/-- **A centered Gaussian law, moved to the right,** gives to every set on the positive side at
+least the mass of its mirror image. -/
+theorem neg_map_add_gaussianReal_restrict_le (v : ℝ≥0) {m : ℝ} (hm : 0 ≤ m) :
+    ((gaussianReal 0 v).map (· + m)).neg.restrict (Set.Ioi 0) ≤
+      ((gaussianReal 0 v).map (· + m)).restrict (Set.Ioi 0) := by
+  rcases eq_or_ne v 0 with rfl | hv
+  · have : (Measure.dirac (-m)).restrict (Set.Ioi (0 : ℝ)) = 0 := by
+      rw [Measure.restrict_eq_zero]
+      simp [hm]
+    simpa [Measure.neg_def, Measure.map_dirac, this] using Measure.zero_le _
+  · rw [gaussianReal_of_var_ne_zero 0 hv]
+    refine Measure.neg_map_add_restrict_le_of_antitoneOn (measurable_gaussianPDF 0 v)
+      (fun x => by simp [gaussianPDF, gaussianPDFReal]) (fun x hx y hy hxy => ?_) hm
+    simp only [gaussianPDF, gaussianPDFReal, sub_zero]
+    have := Set.mem_Ici.1 hx
+    gcongr
+
+/-- **A nondegenerate centered Gaussian charges the nonnegative half-line with mass `1 / 2`.** -/
 theorem gaussianReal_Ici_zero {v : NNReal} (hv : v ≠ 0) :
-    gaussianReal 0 v (Set.Ici 0) = 2⁻¹ := by
+    gaussianReal 0 v (Set.Ici 0) = 2⁻¹ :=
   have := nullSingletonClass_gaussianReal (μ := 0) hv
-  have hneg : (gaussianReal 0 v).map (fun x : ℝ => -x) = gaussianReal 0 v := by
-    rw [gaussianReal_map_neg, neg_zero]
-  have hIio : gaussianReal 0 v (Set.Iio 0) = gaussianReal 0 v (Set.Ici 0) := by
-    calc gaussianReal 0 v (Set.Iio 0)
-        = ((gaussianReal 0 v).map (fun x : ℝ => -x)) (Set.Iio 0) := by rw [hneg]
-      _ = gaussianReal 0 v (Set.Ioi 0) := by
-        rw [Measure.map_apply measurable_neg measurableSet_Iio]
-        congr 1
-        ext x
-        simp
-      _ = gaussianReal 0 v (Set.Ici 0) := Ioi_ae_eq_Ici.measure_eq
-  have h1 : gaussianReal 0 v (Set.Ici 0) + gaussianReal 0 v (Set.Ici 0) = 1 := by
-    nth_rewrite 2 [← hIio]
-    rw [← Set.compl_Ici, measure_add_measure_compl measurableSet_Ici, measure_univ]
-  rw [← two_mul] at h1
-  calc gaussianReal 0 v (Set.Ici 0)
-      = 2⁻¹ * (2 * gaussianReal 0 v (Set.Ici 0)) := by
-        rw [← mul_assoc, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
-    _ = 2⁻¹ := by rw [h1, mul_one]
+  measure_Ici_zero_eq_inv_two (measure_singleton 0)
 
 /-- **A centered Gaussian is a rescaled standard Gaussian:** `N(0, v)` is the image of `N(0, 1)`
 under `y ↦ √v * y`. -/

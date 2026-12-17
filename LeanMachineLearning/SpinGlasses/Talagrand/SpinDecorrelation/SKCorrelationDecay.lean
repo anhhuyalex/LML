@@ -156,8 +156,7 @@ theorem sk_expected_gibbs_overlap_sub_sq_le {N : ℕ} (hN : 0 < N) (β h q : ℝ
           - q =
         ∫ σ : Fin 2 → (Fin N → ℤˣ), (Φ σ - q)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E g)) := by
-    simp only [integral_sub Integrable.of_finite (integrable_const q), integral_const,
-      probReal_univ, one_smul]
+    simp only [integral_sub_const_of_isProbabilityMeasure _ _ _ Integrable.of_finite]
   have hE_ae (a : Fin N → ℤˣ) :
       AEMeasurable (fun g => E g a) (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
     (by simp only [hE]; fun_prop : Measurable fun g => E g a).aemeasurable
@@ -239,8 +238,8 @@ theorem sk_var_gibbs_overlap_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
     rw [hΦ]
     simpa only [Fintype.card_fin] using abs_card_inv_mul_dotProduct_le_one
       (fun i => ((σ 0 i : ℤ) : ℝ)) (fun i => ((σ 1 i : ℤ) : ℝ))
-      (fun i => (Int.abs_units_cast_eq_one (σ 0 i)).le)
-      (fun i => (Int.abs_units_cast_eq_one (σ 1 i)).le)
+      (fun i => (abs_unit_intCast (σ 0 i)).le)
+      (fun i => (abs_unit_intCast (σ 1 i)).le)
   have hY_mem : MemLp (fun g : FinPairs N → ℝ =>
       ∫ σ : Fin 2 → (Fin N → ℤˣ), Φ σ ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted (E g))) 2 (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=

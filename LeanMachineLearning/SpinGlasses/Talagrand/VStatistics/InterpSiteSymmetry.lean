@@ -67,7 +67,7 @@ theorem overlap_sq_le_two_div_add_interp {N M : ℕ} {V : (Fin M → ℝ) → �
       interpEnergy N M V q r s ω x ≤ B + ∑ i, |√(1 - s) * ω.2 i * √r| := by
     rw [interpEnergy_def]
     refine add_le_add (hB _) (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (le_of_eq ?_))
-    simp only [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+    simp only [abs_mul, abs_unit_intCast, one_mul]
   have hprob (ω : InterpDisorder N M) : IsProbabilityMeasure
       (Measure.pi fun _ : Fin 2 => (interpBase N M).tilted (interpEnergy N M V q r s ω)) := by
     have : IsProbabilityMeasure ((interpBase N M).tilted (interpEnergy N M V q r s ω)) :=

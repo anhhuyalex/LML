@@ -51,10 +51,8 @@ theorem hasFDerivAt_integral_mul_exp_linear
     refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v => ?_
     rw [hLx, Real.norm_eq_abs]
     calc |∑ k, v k * X k a| ≤ ∑ k, |v k * X k a| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _k : K, ‖v‖ * B := Finset.sum_le_sum fun k _ => by
-          rw [abs_mul]
-          exact mul_le_mul (by simpa using norm_le_pi_norm v k) (hXb k a) (abs_nonneg _)
-            (norm_nonneg _)
+      _ ≤ ∑ _k : K, ‖v‖ * B := Finset.sum_le_sum fun k _ =>
+          abs_mul_le_mul_of_abs_le (by simpa using norm_le_pi_norm v k) (hXb k a)
       _ = Fintype.card K * B * ‖v‖ := by simp; ring
   -- the integrand and its derivative
   set S : ℝ := ∑ k, (|z₀ k| + 1) * B with hS
@@ -243,8 +241,8 @@ theorem integral_mul_gibbs_ratio_eq_sum [NeZero μ] {Ω : Type*} [MeasurableSpac
     rw [hL.fderiv, hLl l, zero_mul, Real.exp_zero, mul_one]
     have h1 : |R (fun a => Y a * X l a) y| ≤ M * B := by
       rw [hR]
-      exact abs_gibbs_ratio_le (fun a => by
-        rw [abs_mul]; exact mul_le_mul (hYb a) (hXb l a) (abs_nonneg _) hM) y
+      exact abs_gibbs_ratio_le (fun a =>
+        abs_mul_le_mul_of_abs_le (hYb a) (hXb l a)) y
     have h2 : |R Y y| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hYb y
     have h3 : |R (X l) y| ≤ B := by
       rw [hR]; exact abs_gibbs_ratio_le (hXb l) y
@@ -418,8 +416,8 @@ theorem integral_mul_gibbs_ratio_mul_comp_log_eq_sum [NeZero μ] {Ω : Type*} [M
     obtain ⟨L, hL, hLl⟩ := hder z
     rw [hL.fderiv, hLl l]
     have h1 : |R (fun a => Y a * X l a) z| ≤ M * B' := by
-      rw [hR]; exact abs_gibbs_ratio_le (fun a => by
-        rw [abs_mul]; exact mul_le_mul (hYb a) (hXb' l a) (abs_nonneg _) hM) z
+      rw [hR]; exact abs_gibbs_ratio_le (fun a =>
+        abs_mul_le_mul_of_abs_le (hYb a) (hXb' l a)) z
     have h2 : |R Y z| ≤ M := by rw [hR]; exact abs_gibbs_ratio_le hYb z
     have h3 : |R (X l) z| ≤ B' := by rw [hR]; exact abs_gibbs_ratio_le (hXb' l) z
     have hcov_bd : |R (fun a => Y a * X l a) z - R Y z * R (X l) z| ≤ 2 * M * B' := by
@@ -428,8 +426,8 @@ theorem integral_mul_gibbs_ratio_mul_comp_log_eq_sum [NeZero μ] {Ω : Type*} [M
             (abs_sub _ _).trans (by rw [abs_mul])
         _ ≤ M * B' + M * B' := add_le_add h1 (mul_le_mul h2 h3 (abs_nonneg _) hM)
         _ = 2 * M * B' := by ring
-    have hprod_bd : |R Y z * R (X l) z| ≤ M * B' := by
-      rw [abs_mul]; exact mul_le_mul h2 h3 (abs_nonneg _) hM
+    have hprod_bd : |R Y z * R (X l) z| ≤ M * B' :=
+      abs_mul_le_mul_of_abs_le h2 h3
     have hsum_nn : 0 ≤ ∑ k, |z k| := Finset.sum_nonneg fun _ _ => abs_nonneg _
     have hexp1 : Real.exp ((|cG| * B') * ∑ k, |z k|) ≤ Real.exp (c_max * ∑ k, |z k|) :=
       Real.exp_le_exp.2 (mul_le_mul_of_nonneg_right (le_max_left _ _) hsum_nn)
@@ -537,8 +535,8 @@ theorem hasDerivAt_integral_gibbs_ratio_path [NeZero μ] {Ω : Type*} [Measurabl
       Continuous (R Y') := fun _ _ hM' hY' hY'b =>
     continuous_gibbs_ratio_linear R hR hD hX hY' hB hM' hDb hXb hY'b
   have hYX : ∀ l, Measurable (fun a => Y a * X l a) := fun l => hY.mul (hX l)
-  have hYXb : ∀ l a, |Y a * X l a| ≤ M * B := fun l a => by
-    rw [abs_mul]; exact mul_le_mul (hYb a) (hXb l a) (abs_nonneg _) hM
+  have hYXb : ∀ l a, |Y a * X l a| ≤ M * B := fun l a =>
+    abs_mul_le_mul_of_abs_le (hYb a) (hXb l a)
   have hMB : 0 ≤ M * B := mul_nonneg hM hB
   have hmeasR : ∀ (Y' : α → ℝ) (M' : ℝ) (hM' : 0 ≤ M') (hY' : Measurable Y')
       (hY'b : ∀ a, |Y' a| ≤ M') (s : ℝ), AEMeasurable (fun ω => R Y' (z s ω)) P :=

@@ -243,8 +243,8 @@ theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
     rw [Finset.sum_erase_apply_update _ (fun _ => w r)]
   abs_le S := by
     have h : |∑ k₁, ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂)| ≤ M * (M * D) := by
-      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-      simpa using Finset.sum_le_sum fun k₁ (_ : k₁ ∈ Finset.univ) =>
+      simpa using Finset.abs_sum_le_card_mul_of_abs_le
+        (fun k₁ => ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂)) fun k₁ =>
         abs_sum_erase_le (fun k₂ => hu.abs_le (S k₁) (S k₂)) k₁
     rw [pairFieldEnergy_def, abs_mul, abs_div, abs_two]
     exact (mul_le_mul_of_nonneg_left h (by positivity)).trans_eq (by ring)
@@ -298,7 +298,7 @@ theorem smartPathFieldKernel_pairFieldPartial {N M : ℕ} (c : ℝ) (w : ℝ →
 theorem abs_pairTripleKernel_le {N M : ℕ} {w : ℝ → ℝ → ℝ} {D : ℝ} (hw : ∀ x y, |w x y| ≤ D)
     (t : ℝ) (ω : SmartPathDisorder N M) (k₁ k₂ k₃ : Fin M) (x y : SmartPathState N M) :
     |pairTripleKernel w t ω k₁ k₂ k₃ x y| ≤ D ^ 2 := by
-  rw [pairTripleKernel_def, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one,
+  rw [pairTripleKernel_def, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast,
     one_mul, one_mul, abs_mul, sq]
   exact mul_le_mul (hw _ _) (hw _ _) (abs_nonneg _) ((abs_nonneg _).trans (hw 0 0))
 

@@ -361,7 +361,7 @@ theorem hasDerivAt_sk_free_energy_beta {N : ℕ} (hN : 0 < N) (h : ℝ) (β : �
             _ = ∑ p : FinPairs N, |g p| := by
               refine Finset.sum_congr rfl fun p _ => ?_
               rw [abs_mul, abs_mul]
-              rw [Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, mul_one, mul_one])
+              rw [abs_unit_intCast, abs_unit_intCast, mul_one, mul_one])
   have heq_f (b : ℝ) (g : FinPairs N → ℝ) (σ : Fin N → ℤˣ) :
       b * u σ g + C σ = (Real.sqrt N)⁻¹ * b *
         (∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +

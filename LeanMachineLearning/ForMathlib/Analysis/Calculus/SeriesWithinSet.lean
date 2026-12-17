@@ -141,6 +141,25 @@ theorem abs_tsum_mul_pow_sub_tsum_mul_pow_le {u : ℕ → ℝ} {m : ℕ → ℕ}
     _ = m p * |a p| * |x - y| := by ring
     _ ≤ u p * |x - y| := mul_le_mul_of_nonneg_right (ha p) (abs_nonneg _)
 
+/-- If `∑ p² a p` converges, with `a p ≥ 0`, then `∑ p a p` converges. -/
+theorem summable_natCast_mul_of_summable_sq_mul {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p)
+    (hs : Summable fun p : ℕ => (p : ℝ) ^ 2 * a p) : Summable fun p : ℕ => (p : ℝ) * a p :=
+  .of_nonneg_of_le (fun p => mul_nonneg p.cast_nonneg (ha p)) (fun p =>
+    mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.le_self_pow two_ne_zero p) (ha p)) hs
+
+/-- The derivative `∑ p a p x^(p - 1)` of a power series with nonnegative coefficients is Lipschitz
+on `[-1, 1]` with the constant `∑ p² a p`. -/
+theorem abs_tsum_natCast_mul_pow_pred_sub_le {a : ℕ → ℝ} (ha : ∀ p, 0 ≤ a p)
+    (hs : Summable fun p : ℕ => (p : ℝ) ^ 2 * a p) {x y : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1)
+    (hy : y ∈ Icc (-1 : ℝ) 1) :
+    |∑' p : ℕ, p * a p * x ^ (p - 1) - ∑' p : ℕ, p * a p * y ^ (p - 1)| ≤
+      (∑' p : ℕ, (p : ℝ) ^ 2 * a p) * |x - y| := by
+  refine abs_tsum_mul_pow_sub_tsum_mul_pow_le hs (fun p => ?_)
+    (summable_natCast_mul_of_summable_sq_mul ha hs).abs hx hy
+  rw [abs_of_nonneg (mul_nonneg p.cast_nonneg (ha p)), sq, mul_assoc]
+  exact mul_le_mul_of_nonneg_right (Nat.cast_le.2 (Nat.sub_le p 1))
+    (mul_nonneg p.cast_nonneg (ha p))
+
 /-- A power series is bounded on `[-1, 1]` by the sum of the absolute values of its coefficients. -/
 theorem abs_tsum_mul_pow_le {u : ℕ → ℝ} (m : ℕ → ℕ) (hu : Summable u) (ha : ∀ p, |a p| ≤ u p)
     {x : ℝ} (hx : x ∈ Icc (-1 : ℝ) 1) : |∑' p, a p * x ^ m p| ≤ ∑' p, u p := by

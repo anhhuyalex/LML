@@ -73,7 +73,7 @@ theorem abs_gObs_le {N : ℕ} {q : ℝ} (hq : |q| ≤ 1) (t : Fin 2 → Perceptr
     |gObs[N, t, q]| ≤ 4 := by
   have h1 : |(((t 0).2 : ℤ) : ℝ) * (((t 1).2 : ℤ) : ℝ) - q| ≤ 2 := by
     refine (abs_sub _ _).trans ?_
-    rw [abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one]
+    rw [abs_mul, abs_unit_intCast, abs_unit_intCast]
     linarith
   have h2 : |(∑ i : Fin N, (((t 0).1 i : ℤ) : ℝ) * (((t 1).1 i : ℤ) : ℝ)) / ((N : ℝ) + 1) - q| ≤
       2 := by

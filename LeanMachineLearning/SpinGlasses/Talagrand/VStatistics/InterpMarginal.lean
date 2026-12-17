@@ -209,8 +209,7 @@ theorem hasFDerivAt_effectiveFieldEnergy (hV : SmartPathFieldPotential V V' V'' 
       rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
       refine mul_le_mul (Real.exp_le_exp.2 (hV.le _)) ?_ (norm_nonneg _) (Real.exp_pos _).le
       refine (norm_sum_smul_proj_le _).trans (Finset.sum_le_sum fun k _ => ?_)
-      rw [abs_mul]
-      exact (mul_le_mul (hc k) (hV.abs_partial_le k _) (abs_nonneg _) zero_le_one).trans_eq
+      exact (abs_mul_le_mul_of_abs_le (hc k) (hV.abs_partial_le k _)).trans_eq
         (one_mul _))
     (ae_of_all _ fun b p _ => hE' p b)
   have := isProbabilityMeasure_tilted_affineField (c := c) (ν := ν) hV hΘ S
@@ -310,9 +309,8 @@ theorem abs_effectiveFieldPartial₂_le (hV : SmartPathFieldPotential V V' V'' B
   have hY1 := abs_integral_tilted_le_of_forall_abs_le
     (ν := ν) (e := fun b => V fun j => c j * S j + Θ b j)
     (f := fun b => (V' k fun j => c j * S j + Θ b j) * (V' k fun j => c j * S j + Θ b j))
-    (M := D * D) (mul_self_nonneg D) fun b => by
-      rw [abs_mul]
-      exact mul_le_mul (hV.abs_partial_le k _) (hV.abs_partial_le k _) (abs_nonneg _) hD
+    (M := D * D) (mul_self_nonneg D) fun b =>
+      abs_mul_le_mul_of_abs_le (hV.abs_partial_le k _) (hV.abs_partial_le k _)
   have hY0 : 0 ≤ ∫ b, (V' k fun j => c j * S j + Θ b j) * (V' k fun j => c j * S j + Θ b j)
       ∂ν.tilted (fun b => V fun j => c j * S j + Θ b j) :=
     integral_nonneg fun b => mul_self_nonneg _
@@ -452,9 +450,7 @@ theorem integral_pi_tilted_cavityFieldEnergy_marginal {R F : Type*} [Fintype R]
           if k ∈ J then Real.sin s * (Real.sqrt q * z k + Real.sqrt (1 - q) * ξ k) else 0)
         (Measure.pi fun _ : Fin M => gaussianReal 0 1)) t ω)) := by
   have hS₀ : Measurable fun (a : SmartPathState N M) (j : Fin M) => smartPathField t ω a j :=
-    measurable_pi_iff.2 fun k => by
-      simp only [smartPathField_eq, smartPathFieldNoAux_eq]
-      fun_prop
+    measurable_smartPathField_vec_slice t ω
   have hD : Measurable fun a : SmartPathState N M =>
       ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2 := by fun_prop
   have e : cavityFieldEnergy V J t q s ω z = fun p : SmartPathState N M × (Fin M → ℝ) =>
@@ -470,7 +466,7 @@ theorem integral_pi_tilted_cavityFieldEnergy_marginal {R F : Type*} [Fintype R]
       calc ((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2
           ≤ |((a.1.2 : ℤ) : ℝ) * Real.sqrt (1 - t) * ω.2| := le_abs_self _
         _ = Real.sqrt (1 - t) * |ω.2| := by
-          rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, one_mul,
+          rw [abs_mul, abs_mul, abs_unit_intCast, one_mul,
             abs_of_nonneg (Real.sqrt_nonneg _)])
     hVm hB (measurable_cavityShift J q s z) hS₀ hf
 

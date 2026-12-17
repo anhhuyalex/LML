@@ -127,8 +127,7 @@ theorem integrable_and_integral_perturbed_free_energy_le {N : ℕ} (hN : 0 < N) 
       ∂(P.prod tensorField[N]) ∂uniformParameters[ℕ] ≤
         ∫ ω, Real.log (∑ σ, Real.exp (H ω σ)) ∂P + s ^ 2 := by
   have hy : ∀ᵐ y ∂uniformParameters[ℕ], ∀ q, |y q| ≤ 2 :=
-    Measure.ae_forall_infinitePi fun _ => (ae_restrict_mem measurableSet_Icc).mono fun x hx =>
-      abs_le.2 ⟨by linarith [hx.1], hx.2⟩
+    ae_forall_abs_le_two_uniformParameters
   obtain ⟨h1, h2, -⟩ := integral_integral_log_sum_exp_perturbation_mem_Icc (P₀ := P)
     (c := fun σ q => tensor[N, σ, q]) (fun σ q => by
       rw [tensor_dotProduct_tensor, inv_mul_units_dotProduct_self (by simp) (by positivity),

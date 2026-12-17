@@ -125,7 +125,7 @@ theorem sk_overlap_moment_step (N : ℕ) (β q h : ℝ) (hq : q ∈ Set.Icc (0 :
       rw [sk_overlap_succ_eq_cavity N (σ 0) (σ 1)]
       ring
     have he : |(σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) * x| = x := by
-      rw [abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul, one_mul,
+      rw [abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul, one_mul,
         abs_of_pos hx]
     have : |Dt σ| ≤ |Ab σ| + x := by
       calc |Dt σ| = |Ab σ - (σ 0 (Fin.last N) : ℝ) * (σ 1 (Fin.last N) : ℝ) * x| := by

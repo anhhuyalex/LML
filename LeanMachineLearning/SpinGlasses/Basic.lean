@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.Ring.AbsMul
 public import LeanMachineLearning.ForMathlib.Data.Finset.SumBound
 public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import Mathlib.Algebra.GroupWithZero.Units.Fintype
@@ -79,9 +80,8 @@ theorem abs_inv_mul_dotProduct_le_one {c : ℝ} (hc : (Fintype.card ι : ℝ) �
     (hσ : ∀ i, |σ i| ≤ 1) (hτ : ∀ i, |τ i| ≤ 1) : |c⁻¹ * (σ ⬝ᵥ τ)| ≤ 1 := by
   have hsum : |σ ⬝ᵥ τ| ≤ Fintype.card ι :=
     calc |σ ⬝ᵥ τ| ≤ ∑ i, |σ i * τ i| := Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ _i : ι, (1 : ℝ) := Finset.sum_le_sum fun i _ => by
-        rw [abs_mul]
-        exact (mul_le_mul (hσ i) (hτ i) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+      _ ≤ ∑ _i : ι, (1 : ℝ) := Finset.sum_le_sum fun i _ =>
+        (abs_mul_le_mul_of_abs_le (hσ i) (hτ i)).trans_eq (one_mul 1)
       _ = Fintype.card ι := by simp
   rcases (Nat.cast_nonneg (α := ℝ) (Fintype.card ι)).eq_or_lt with h0 | h0
   · have : σ ⬝ᵥ τ = 0 := abs_nonpos_iff.1 (hsum.trans h0.symm.le)

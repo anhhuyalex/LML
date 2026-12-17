@@ -438,8 +438,7 @@ theorem abs_integral_integral_pi_hopfieldGibbs_option_sub_le_of_card_le (k₀ : 
       refine (Finset.abs_sum_le_sum_abs _ _).trans (le_trans ?_ hs)
       refine (Finset.sum_le_sum fun k _ =>
         (?_ : |n ω τ k * n ω τ' k| ≤ 1)).trans_eq (by simp)
-      rw [abs_mul]
-      exact (mul_le_mul (hn1 τ k) (hn1 τ' k) (abs_nonneg _) zero_le_one).trans_eq (one_mul 1)
+      exact (abs_mul_le_mul_of_abs_le (hn1 τ k) (hn1 τ' k)).trans_eq (one_mul 1)
     have hint : ∀ σ : Option (Option (Fin 2)) → Option ι → ℤˣ,
         c₁ * D ω σ + K₁ / 6 * ∑ k ∈ s, ∑ o, n ω (σ o) k ^ 4 ≤ B := fun σ => by
       have hD : D ω σ ≤ 16 * (Fintype.card κ + |ρ₀| + a ^ 2) + 4 * (1 + |μ|) := by

@@ -48,16 +48,6 @@ theorem integrable_integral_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fin
   rw [Real.norm_eq_abs]
   exact abs_integral_le_of_forall_abs_le _ fun σ => (hC _).trans (le_abs_self _)
 
-/-- Each tilted replica integral of a spin observable is a bounded measurable integrand. -/
-theorem integrable_spin_pi_smartPathFieldEnergy {N M : ℕ} {R : Type*} [Fintype R]
-    (E : SmartPathState N M → ℝ) (μ : Measure (SmartPathState N M))
-    (G : (R → PerceptronSpin N) → ℝ) :
-    Integrable (fun σ : R → SmartPathState N M => G (fun r => (σ r).1))
-      (Measure.pi fun _ : R => μ.tilted E) := by
-  obtain ⟨C, hC⟩ := exists_abs_le_of_finite G
-  exact Integrable.of_bound (measurable_spin_only G).aestronglyMeasurable |C|
-    (ae_of_all _ fun σ => by rw [Real.norm_eq_abs]; exact (hC _).trans (le_abs_self _))
-
 /-- **Fundamental theorem of calculus along the smart path.** -/
 theorem abs_sub_endpoints_le {u w w₁ : ℝ → ℝ → ℝ} {D : ℝ} (hu : PairPotential u w w₁ D)
     (N M : ℕ) (v : ℝ≥0) (f : (Fin 2 → PerceptronSpin N) → ℝ) {C : ℝ}
@@ -262,7 +252,7 @@ theorem gObs_sq_le {N : ℕ} {q : ℝ} (hq : |q| ≤ 1) {θ : ℝ} (hθ : 0 < θ
   obtain ⟨T, hT⟩ : ∃ T : ℝ, T = ∑ i : Fin N,
       ((((t 0).1 i : ℤˣ) : ℤ) : ℝ) * ((((t 1).1 i : ℤˣ) : ℤ) : ℝ) := ⟨_, rfl⟩
   have he1 : |e| = 1 := by
-    rw [he, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul]
+    rw [he, abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
   rw [← he, ← hT]
   obtain ⟨X, hX⟩ : ∃ X : ℝ, X = (T + e) / ((N : ℝ) + 1) - q := ⟨_, rfl⟩
   have hg : (e - q) * (T / ((N : ℝ) + 1) - q) = (e - q) * (X - e * (1 / ((N : ℝ) + 1))) := by

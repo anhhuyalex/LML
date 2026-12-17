@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SummableNormConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.AnnealedReplicaSymmetry
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ParisiDifferentiability
 
@@ -30,6 +31,8 @@ the model and the Hamiltonian `H'_N` of the cavity method with one proof.
   for coefficients that depend on `N`.
 * `SpinGlasses.tendsto_integral_overlap_pow_and_defect`: the moments of the overlap (Corollary 3.1)
   and the Ghirlanda–Guerra identities (Corollary 3.2).
+* `SpinGlasses.tendsto_div_sqrt_integral_integral_abs_sub_mixed_pSpin`: the terms of the energy are
+  concentrated (Theorem 3.8).
 * `SpinGlasses.exists_tendsto_overlap_array`: the overlap arrays converge (Corollary 3.3, Lemma
   3.6).
 * `SpinGlasses.apply_eq_parisiInfimum_of_tendsto_overlap_array`: the value of the Parisi functional
@@ -244,13 +247,8 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
     fun σ : Fin 2 → Fin N → ℤˣ => C N (σ 0) (σ 1), sub_sub_cancel]
   rfl
 
-/-- **The overlap arrays of a generic model converge** (Panchenko, Corollaries 3.1 and 3.3, and
-Lemma 3.6). Suppose that the constants and the functions `x^p` with `c p ≠ 0` have a dense span in
-`C([-1, 1], ℝ)`. Let `H N` be centered Gaussian Hamiltonians on `{-1, 1}^N` with the covariances
-`N ∑ₚ cN N p R^p`, where `∑ₚ |cN N p - c p| → 0`. Then the laws `Λ N` of the overlap arrays of
-samples from the Gibbs measures converge to the law of an array with the Ghirlanda–Guerra
-identities. The moments of one overlap are given by the derivatives of the Parisi formula. -/
-theorem exists_tendsto_overlap_array (hG : Dense (Submodule.span ℝ
+/-- The statement of `exists_tendsto_overlap_array` for Hamiltonians that are measurable. -/
+private theorem exists_tendsto_overlap_array_of_measurable (hG : Dense (Submodule.span ℝ
       monomials[{p : ℕ | p = 0 ∨ c p ≠ 0}] : Set C(Icc (-1 : ℝ) 1, ℝ)))
     {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measure (Ω N)}
     {H : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ} (hHm : ∀ᶠ N in atTop, ∀ σ, Measurable fun ω => H N ω σ)
@@ -308,7 +306,149 @@ theorem exists_tendsto_overlap_array (hG : Dense (Submodule.span ℝ
     simp only [Fintype.card_fin]
     rw [e, neg_neg]
 
+/-- **The overlap arrays of a generic model converge** (Panchenko, Corollaries 3.1 and 3.3, and
+Lemma 3.6). Suppose that the constants and the functions `x^p` with `c p ≠ 0` have a dense span in
+`C([-1, 1], ℝ)`. Let `H N` be centered Gaussian Hamiltonians on `{-1, 1}^N` with the covariances
+`N ∑ₚ cN N p R^p`, where `∑ₚ |cN N p - c p| → 0`. Then the laws `Λ N` of the overlap arrays of
+samples from the Gibbs measures converge to the law of an array with the Ghirlanda–Guerra
+identities. The moments of one overlap are given by the derivatives of the Parisi formula. -/
+theorem exists_tendsto_overlap_array (hG : Dense (Submodule.span ℝ
+      monomials[{p : ℕ | p = 0 ∨ c p ≠ 0}] : Set C(Icc (-1 : ℝ) 1, ℝ)))
+    {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measure (Ω N)}
+    {H : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ}
+    (hH : ∀ᶠ N in atTop, HasGaussianLaw (fun ω σ => H N ω σ) (μ N))
+    (hH0 : ∀ᶠ N in atTop, ∀ σ, ∫ ω, H N ω σ ∂μ N = 0)
+    (hHc : ∀ᶠ N : ℕ in atTop, ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
+      N * ∑' p, cN N p * overlap[N, σ, τ] ^ p) {Λ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+    (hΛ : ∀ᶠ N in atTop, (Λ N).toMeasure = ((μ N).bind fun ω => Measure.infinitePi fun _ : ℕ =>
+      Measure.count.tilted (H N ω)).map fun σ k k' => overlap[N, σ k, σ k']) :
+    ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw 1 Γ.toMeasure ∧
+      Tendsto Λ atTop (𝓝 Γ) ∧ ∀ p ≠ 0, c p ≠ 0 → ∫ R, R 0 1 ^ p ∂Γ.toMeasure =
+        1 - deriv (fun t : ℝ => parisiInfimum[Function.update c p (t ^ 2)]) √(c p) / √(c p) := by
+  -- the laws of the overlap arrays depend only on the laws of the Hamiltonians
+  refine exists_tendsto_overlap_array_of_measurable hc0 hc00 hc hcN hlim hcN0 hG
+    (Ω := fun N => (Fin N → ℤˣ) → ℝ) (μ := fun N => (μ N).map (H N)) (H := fun N h σ => h σ)
+    (.of_forall fun N σ => measurable_pi_apply σ) (hH.mono fun N h => ?_) ?_ ?_ ?_
+  · exact ⟨aemeasurable_id, Measure.map_id.symm ▸ h.isGaussian_map⟩
+  · filter_upwards [hH, hH0] with N h h0 σ
+    rw [integral_map h.aemeasurable (measurable_pi_apply σ).aestronglyMeasurable, h0]
+  · filter_upwards [hH, hHc] with N h h0 σ τ
+    rw [integral_map h.aemeasurable (Measurable.aestronglyMeasurable (by fun_prop)), h0]
+  · filter_upwards [hH, hΛ] with N h h0
+    rw [h0, Measure.bind_infinitePi_count_tilted_eq_map_bind h.aemeasurable]
+
 end Limit
+
+/-- **One term of a mixed `p`-spin energy as an independent field.** Let `X` be a centered Gaussian
+field on `{-1, 1}^N` with the covariance `N ∑_{q ≠ p} c q R^q`, and let `g` be an independent
+centered Gaussian field with the covariance `R^p`. Then `X + x √N g` is a mixed `p`-spin energy with
+the coefficient `x²` of order `p` and the coefficients `c q` of the orders `q ≠ p`. -/
+theorem hasGaussianLaw_add_mul_sqrt_mul {c : ℕ → ℝ} (hc : Summable c) {p N : ℕ} {Ω₀ Ω : Type*}
+    [MeasurableSpace Ω₀] [MeasurableSpace Ω] {P₀ : Measure Ω₀} {P : Measure Ω}
+    {X : Ω₀ → (Fin N → ℤˣ) → ℝ} {g : Ω → (Fin N → ℤˣ) → ℝ}
+    (hX : HasGaussianLaw (fun ω σ => X ω σ) P₀)
+    (hX0 : ∀ σ, ∫ ω, X ω σ ∂P₀ = 0) (hXc : ∀ σ τ, ∫ ω, X ω σ * X ω τ ∂P₀ =
+      N * ∑' q, Function.update c p 0 q * overlap[N, σ, τ] ^ q)
+    (hg : HasGaussianLaw (fun ω σ => g ω σ) P) (hg0 : ∀ σ, ∫ ω, g ω σ ∂P = 0)
+    (hgc : ∀ σ τ, ∫ ω, g ω σ * g ω τ ∂P = overlap[N, σ, τ] ^ p) (x : ℝ) :
+    HasGaussianLaw (fun (ω : Ω₀ × Ω) σ => X ω.1 σ + x * (√N * g ω.2 σ)) (P₀.prod P) ∧
+      (∀ σ, ∫ ω, (X ω.1 σ + x * (√N * g ω.2 σ)) ∂P₀.prod P = 0) ∧
+      ∀ σ τ, ∫ ω, (X ω.1 σ + x * (√N * g ω.2 σ)) * (X ω.1 τ + x * (√N * g ω.2 τ)) ∂P₀.prod P =
+        N * ∑' q, Function.update c p (x ^ 2) q * overlap[N, σ, τ] ^ q := by
+  obtain ⟨h1, h2, h3⟩ := hX.add_prod_of_centered ((hg.mul fun _ => √(N : ℝ)).mul fun _ => x) hX0
+    (fun σ => by simp only [integral_const_mul, hg0, mul_zero]) (κ := Fin N → ℤˣ) id id
+  refine ⟨h1, h2, fun σ τ => (h3 σ τ).trans ?_⟩
+  have e : ∀ ω, x * (√N * g ω σ) * (x * (√N * g ω τ)) = x ^ 2 * N * (g ω σ * g ω τ) := fun ω => by
+    linear_combination (x ^ 2 * g ω σ * g ω τ) * Real.mul_self_sqrt N.cast_nonneg
+  simp only [id, e, integral_const_mul, hgc, hXc]
+  have h := tsum_update_zero_mul_pow_add
+    (summable_mul_pow_of_mem_Icc hc.abs (overlap_mem_Icc σ τ) id) p (x ^ 2)
+  rw [← h]
+  ring
+
+section Concentration
+
+variable {c : ℕ → ℝ} (hc0 : ∀ p, 0 ≤ c p) (hc00 : c 0 = 0) (hc : Summable fun p : ℕ => p * c p)
+
+include hc0 hc00 hc
+
+/-- **The Parisi formula as a function of one coefficient.** Let `X N` be centered Gaussian fields
+on `{-1, 1}^N` with the covariances `N ∑_{q ≠ p} c q R^q`, and let `g N` be independent centered
+Gaussian fields with the covariances `R^p`, where `p ≥ 1`. For every real number `x` the free energy
+of `X N + x √N g N` converges to the Parisi formula with the coefficient `x²` of order `p`. -/
+theorem tendsto_inv_mul_integral_log_sum_exp_add_mul_sqrt_mul {p : ℕ} (hp : p ≠ 0)
+    {Ω₀ Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω₀ N)] [∀ N, MeasurableSpace (Ω N)]
+    {P₀ : ∀ N, Measure (Ω₀ N)} {P : ∀ N, Measure (Ω N)} {X : ∀ N, Ω₀ N → (Fin N → ℤˣ) → ℝ}
+    {g : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ}
+    (hX : ∀ᶠ N in atTop, HasGaussianLaw (fun ω σ => X N ω σ) (P₀ N))
+    (hX0 : ∀ᶠ N in atTop, ∀ σ, ∫ ω, X N ω σ ∂P₀ N = 0)
+    (hXc : ∀ᶠ N : ℕ in atTop, ∀ σ τ, ∫ ω, X N ω σ * X N ω τ ∂P₀ N =
+      N * ∑' q, Function.update c p 0 q * overlap[N, σ, τ] ^ q)
+    (hg : ∀ᶠ N in atTop, HasGaussianLaw (fun ω σ => g N ω σ) (P N))
+    (hg0 : ∀ᶠ N in atTop, ∀ σ, ∫ ω, g N ω σ ∂P N = 0)
+    (hgc : ∀ᶠ N : ℕ in atTop, ∀ σ τ, ∫ ω, g N ω σ * g N ω τ ∂P N = overlap[N, σ, τ] ^ p)
+    (x : ℝ) : Tendsto (fun N : ℕ => (N : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ,
+      Real.exp (X N ω.1 σ + x * (√N * g N ω.2 σ))) ∂(P₀ N).prod (P N)) atTop
+        (𝓝 parisiInfimum[Function.update c p (x ^ 2)]) := by
+  have hcs : Summable c := summable_of_summable_natCast_mul hc0 hc
+  have h := ((hX.and (hX0.and hXc)).and (hg.and (hg0.and hgc))).mono fun N h =>
+    hasGaussianLaw_add_mul_sqrt_mul hcs h.1.1 h.1.2.1 h.1.2.2 h.2.1 h.2.2.1 h.2.2.2 x
+  exact tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tendsto
+    (c := Function.update c p (x ^ 2)) (cN := fun _ => Function.update c p (x ^ 2))
+    ((Function.forall_update_iff c fun _ y => 0 ≤ y).2 ⟨sq_nonneg x, fun q _ => hc0 q⟩)
+    (by rw [Function.update_of_ne hp.symm, hc00])
+    (by
+      simp only [Function.apply_update (fun (q : ℕ) y => (q : ℝ) * y) c p]
+      exact hc.update p _) (fun _ => hcs.update p _) (by simp)
+    (Ω := fun N => Ω₀ N × Ω N) (μ := fun N => (P₀ N).prod (P N))
+    (H := fun N ω σ => X N ω.1 σ + x * (√N * g N ω.2 σ))
+    (h.mono fun N h => h.1) (h.mono fun N h => h.2.1) (h.mono fun N h => h.2.2)
+
+/-- **The terms of the energy of a mixed `p`-spin model are concentrated** (Panchenko, Theorem 3.8,
+Eq. (3.100)). On `{-1, 1}^N` let `X N` be a centered Gaussian field with the covariance
+`N ∑_{q ≠ p} c q R^q`, and let `g N` be an independent centered Gaussian field with the covariance
+`R^p`, for some `p ≥ 1`. For every real number `t`, consider the Gibbs measure for the mixed
+`p`-spin energy `X N + t √N g N`. Then `𝔼⟨|g N - 𝔼⟨g N⟩|⟩ = o(√N)`. The book's term of order `p` is
+`H_{N, p} = √N g N`, so `𝔼⟨|H_{N, p} - 𝔼⟨H_{N, p}⟩|⟩ = o(N)`. -/
+theorem tendsto_div_sqrt_integral_integral_abs_sub_mixed_pSpin {p : ℕ} (hp : p ≠ 0)
+    {Ω₀ Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω₀ N)] [∀ N, MeasurableSpace (Ω N)]
+    {P₀ : ∀ N, Measure (Ω₀ N)} [∀ N, IsProbabilityMeasure (P₀ N)] {P : ∀ N, Measure (Ω N)}
+    [∀ N, IsProbabilityMeasure (P N)] {X : ∀ N, Ω₀ N → (Fin N → ℤˣ) → ℝ}
+    {g : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ}
+    (hX : ∀ᶠ N in atTop, HasGaussianLaw (fun ω σ => X N ω σ) (P₀ N))
+    (hX0 : ∀ᶠ N in atTop, ∀ σ, ∫ ω, X N ω σ ∂P₀ N = 0)
+    (hXc : ∀ᶠ N : ℕ in atTop, ∀ σ τ, ∫ ω, X N ω σ * X N ω τ ∂P₀ N =
+      N * ∑' q, Function.update c p 0 q * overlap[N, σ, τ] ^ q)
+    (hg : ∀ᶠ N in atTop, HasGaussianLaw (fun ω σ => g N ω σ) (P N))
+    (hg0 : ∀ᶠ N in atTop, ∀ σ, ∫ ω, g N ω σ ∂P N = 0)
+    (hgc : ∀ᶠ N : ℕ in atTop, ∀ σ τ, ∫ ω, g N ω σ * g N ω τ ∂P N = overlap[N, σ, τ] ^ p)
+    (t : ℝ) {m : ℕ → ℝ} (hm : ∀ N : ℕ, m N = ∫ ω, ∫ σ, g N ω.2 σ
+      ∂(Measure.count.tilted fun τ => X N ω.1 τ + t * (√N * g N ω.2 τ)) ∂(P₀ N).prod (P N)) :
+    Tendsto (fun N : ℕ => (∫ ω, ∫ σ, |g N ω.2 σ - m N|
+      ∂(Measure.count.tilted fun τ => X N ω.1 τ + t * (√N * g N ω.2 τ)) ∂(P₀ N).prod (P N)) / √N)
+        atTop (𝓝 0) := by
+  have hcs : Summable c := summable_of_summable_natCast_mul hc0 hc
+  have hdiag : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN σ =>
+    inv_mul_units_dotProduct_self (by simp) (by positivity) σ
+  refine tendsto_div_sqrt_integral_integral_abs_sub_gaussian (n := fun N : ℕ => (N : ℝ))
+    (κ := ∑' q, Function.update c p 0 q) (g := fun N σ ω => g N ω σ)
+    (p := fun x => parisiInfimum[Function.update c p (x ^ 2)]) hX ?_ hg hg0 ?_
+    tendsto_natCast_atTop_atTop (fun x => ?_)
+    (differentiable_parisiInfimum_update_sq hc0 hc00 hc hp t) hm
+  · filter_upwards [hXc, eventually_gt_atTop 0] with N h hN σ
+    simp only [sq]
+    rw [h, hdiag hN]
+    simp only [one_pow, mul_one]
+    exact (mul_comm _ _).le
+  · filter_upwards [hgc, eventually_gt_atTop 0] with N h hN σ
+    simp only [sq]
+    rw [h, hdiag hN, one_pow]
+  -- the energy `X N + x √N g N` is the mixed `p`-spin model with the coefficient `x²` of order `p`
+  · simp only [div_eq_inv_mul]
+    exact tendsto_inv_mul_integral_log_sum_exp_add_mul_sqrt_mul hc0 hc00 hc hp hX hX0 hXc hg hg0 hgc
+      x
+
+end Concentration
 
 /-- The Hamiltonian `H'_N` of the cavity method is a mixed `p`-spin Hamiltonian with the
 coefficients `a p (N / (N + 1))^(p - 1)` (Panchenko, Eq. (3.113)). They converge to the coefficients
@@ -474,7 +614,6 @@ theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submo
         Tendsto (fun N => ∑' p, |cN N p - c p|) atTop (𝓝 0) →
         ∀ {Ω : ℕ → Type*} [∀ N, MeasurableSpace (Ω N)] {μ : ∀ N, Measure (Ω N)}
           {H : ∀ N, Ω N → (Fin N → ℤˣ) → ℝ},
-        (∀ᶠ N in atTop, ∀ σ, Measurable fun ω => H N ω σ) →
         (∀ᶠ N in atTop, HasGaussianLaw (fun ω σ => H N ω σ) (μ N)) →
         (∀ᶠ N in atTop, ∀ σ, ∫ ω, H N ω σ ∂μ N = 0) →
         (∀ᶠ N : ℕ in atTop, ∀ σ τ, ∫ ω, H N ω σ * H N ω τ ∂μ N =
@@ -503,7 +642,6 @@ theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submo
         fun σ => by fun_prop) (K := fun σ τ => overlap[N, σ, τ]) rfl⟩
   obtain ⟨Γ, hΓ, hlim, hM⟩ := exists_tendsto_overlap_array hc0 hc00 hc h2 h3 h1 hG
     (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ) (Λ := Λ₀)
-    (.of_forall fun N σ => by fun_prop)
     (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian _)
     (.of_forall fun N => integral_eval_multivariateGaussian _)
     (.of_forall fun N σ τ => (integral_mul_eval_multivariateGaussian (hpsd N) σ τ).trans (e N _))
@@ -513,12 +651,12 @@ theorem exists_overlap_law_tendsto_and_apply_eq_parisiInfimum (hG : Dense (Submo
     have h := congrArg ProbabilityMeasure.toMeasure (hΨ (Ψ.symm ⟨Γ, hΓ⟩))
     rw [Ψ.apply_symm_apply] at h
     exact h.symm
-  refine ⟨Ψ.symm ⟨Γ, hΓ⟩, Γ, hΓ, hζ, fun {cN} hcN0 hcN hcNlim {Ω _ μ H} hHm hH hH0 hHc {Λ} hΛ => ?_,
+  refine ⟨Ψ.symm ⟨Γ, hΓ⟩, Γ, hΓ, hζ, fun {cN} hcN0 hcN hcNlim {Ω _ μ H} hH hH0 hHc {Λ} hΛ => ?_,
     fun F hF => apply_eq_parisiInfimum_of_tendsto_overlap_array hc0 hc00 hc (Λ := Λ₀)
       (.of_forall fun _ => rfl) hΓ hlim hF hζ⟩
   -- the moments determine the limit law
   obtain ⟨Γ', hΓ', h, hM'⟩ :=
-    exists_tendsto_overlap_array hc0 hc00 hc hcN hcNlim hcN0 hG hHm hH hH0 hHc hΛ
+    exists_tendsto_overlap_array hc0 hc00 hc hcN hcNlim hcN0 hG hH hH0 hHc hΛ
   rwa [ProbabilityMeasure.toMeasure_injective (hΓ.eq_of_integral_pow_eq hΓ' hG fun p hp hp0 => ?_)]
   rw [hM p hp0 (hp.resolve_left hp0), hM' p hp0 (hp.resolve_left hp0)]
 
@@ -530,23 +668,8 @@ the theorem of Weierstrass. -/
 theorem dense_span_monomials_of_forall_ne_zero {c : ℕ → ℝ} (hc : ∀ p ≠ 0, c p ≠ 0) :
     Dense (Submodule.span ℝ monomials[{p : ℕ | p = 0 ∨ c p ≠ 0}] :
       Set C(Icc (-1 : ℝ) 1, ℝ)) := by
-  have hT : {p : ℕ | p = 0 ∨ c p ≠ 0} = univ := eq_univ_of_forall fun p => by
-    rcases eq_or_ne p 0 with hp | hp
-    · exact .inl hp
-    · exact .inr (hc p hp)
-  have h : ((polynomialFunctions (Icc (-1 : ℝ) 1) : Subalgebra ℝ C(Icc (-1 : ℝ) 1, ℝ)) :
-      Set C(Icc (-1 : ℝ) 1, ℝ)) ⊆ Submodule.span ℝ monomials[{p : ℕ | p = 0 ∨ c p ≠ 0}] := by
-    rw [hT, image_univ, polynomialFunctions_coe]
-    rintro _ ⟨P, rfl⟩
-    have e : Polynomial.toContinuousMapOnAlgHom (Icc (-1 : ℝ) 1) P = ∑ p ∈ P.support,
-        P.coeff p • Polynomial.toContinuousMapOn (Polynomial.X ^ p) (Icc (-1 : ℝ) 1) := by
-      ext x
-      simp [Polynomial.eval_eq_sum, Polynomial.sum]
-    rw [e]
-    exact Submodule.sum_mem _ fun p _ =>
-      Submodule.smul_mem _ _ (Submodule.subset_span (mem_range_self p))
-  refine Dense.mono h (dense_iff_closure_eq.2 ?_)
-  rw [← Subalgebra.topologicalClosure_coe, polynomialFunctions_closure_eq_top]
-  rfl
+  rw [show {p : ℕ | p = 0 ∨ c p ≠ 0} = univ from
+    eq_univ_of_forall fun p => (eq_or_ne p 0).imp_right (hc p), image_univ]
+  exact Polynomial.dense_span_range_toContinuousMapOn_X_pow _ _
 
 end SpinGlasses

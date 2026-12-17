@@ -147,7 +147,7 @@ theorem integral_integral_prod_exp_abs_hopfieldCavityField_le [Fintype κ] [Deci
     have hterm : ∀ r, ((σ r : ℤ) : ℝ) * (β * (t * w (ρ r) + (1 - t) * μ) + h) ≤
         |β| * (Cw + |μ|) + |h| := fun r => by
       refine (le_abs_self _).trans ?_
-      rw [abs_mul, Int.abs_units_cast_eq_one, one_mul]
+      rw [abs_mul, abs_unit_intCast, one_mul]
       refine (abs_add_le _ _).trans (add_le_add ?_ le_rfl)
       rw [abs_mul]
       refine mul_le_mul_of_nonneg_left ((abs_add_le _ _).trans ?_) (abs_nonneg _)

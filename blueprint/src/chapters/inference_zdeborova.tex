@@ -559,6 +559,18 @@ puts the difference quotient between $\ell(t_0)$ and $\ell(t_h)$, so it differs 
 $0<|h-h_0|<\delta$. As $\varepsilon$ is arbitrary, $\Psi'(h_0)=\ell(t_0)$.
 \end{proof}
 
+\begin{lemma}[Envelope theorem for a supremum of differentiable functions]\label{lem:inference-zk:envelope-differentiable}
+  \lean{hasDerivAt_sSup_image_of_unique_isMaxOn}
+  \leanok
+\zksource{Chapter 2, Section~2.2.3, (2.2), differentiability of $\Phi$ in $\beta$}
+Let $K$ be compact, and let $F(h,t)$ for $h\in\mathbb R$, $t\in K$ be differentiable in $h$. Let $F$ and $\partial_hF$ be continuous on $\mathbb R\times K$. If $t_0$ is the unique maximizer of $F(h_0,\cdot)$ on $K$, then $\Psi(h)=\max_{t\in K}F(h,t)$ is differentiable at $h_0$ and $\Psi'(h_0)=\partial_hF(h_0,t_0)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Let $t_h$ be a maximizer of $F(h,\cdot)$. A limit point of $t_h$ for $h\to h_0$ is a maximizer of $F(h_0,\cdot)$ by continuity, so $t_h\to t_0$. Let $\varepsilon>0$. For $h$ near $h_0$ and $t$ near $t_0$ the mean value inequality gives $|F(h,t)-F(h_0,t)-(h-h_0)\,\partial_hF(h_0,t_0)|\le\varepsilon|h-h_0|$. Use this for $t=t_0$ in the
+lower bound $\Psi(h)-\Psi(h_0)\ge F(h,t_0)-F(h_0,t_0)$ and for $t=t_h$ in the upper bound $\Psi(h)-\Psi(h_0)\le F(h,t_h)-F(h_0,t_h)$.
+\end{proof}
+
 \begin{theorem}[The mean magnetization converges; (1.12)]\label{thm:inference-zk:cw-mean-magnetization}
   \lean{SpinGlasses.hasDerivAt_sSup_sq_add_binEntropy,
         SpinGlasses.tendsto_gibbs_mean_magnetization,
@@ -2003,7 +2015,7 @@ The supremum over $m\in\mathbb R$ is taken with the infimum over $\hat m$ in the
 the large deviation function is attained; the Curie--Weiss case is recovered; the replica trick is a theorem for these partition functions.
 \emph{Not formalized.} (a) That the replica computation itself is exact (the exchange of the limits $N\to\infty$ and $n\to0$ of step (b), and the
 saddle point method for integer $n$); the exactness of the final formula, $\Phi=\lim_NN^{-1}\mathbb E\log Z_N=\Phi_{\mathrm{RS}}(m^*)$, is proved by the interpolation of Theorem~\ref{thm:inference-zk:free-entropy-limit} instead; (b) the delta functions and the contour integrals of steps (a)--(b) of Section~2.2.1 (replaced by the exact Hubbard--Stratonovich identity);
-(c) the zero temperature limit of $m^*(\beta)$ in (2.3); Theorem~\ref{thm:inference-zk:rfim-energy} gives the limit of the ground state energy without it; (d) Figure~2.2.1.
+(c) Figure~2.2.1.
 \emph{Differences} are listed in the errata.
 \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
 \end{remark}
@@ -2208,6 +2220,126 @@ differentiable. Proposition~\ref{prop:inference-zk:rs-energy} gives $V'(\beta)$.
 0\le\Phi_{\mathrm{RS}}(m;\beta)-\beta\Big(\mathbb E|h+m|-\frac{m^2}2\Big)\le\log2\qquad\text{for all }m .
 \]
 Take the supremum over $m$ and divide by $\beta$.
+\end{proof}
+
+\begin{lemma}[Symmetric laws, odd functions and the concavity of $\mathbb E\tanh$]\label{lem:inference-zk:symmetric-fields-concavity}
+  \lean{MeasureTheory.integral_pos_of_odd,
+        MeasureTheory.Measure.neg_map_add_restrict_le_of_antitoneOn,
+        MeasureTheory.Measure.map_add_Iio_lt_map_add_Ioi,
+        MeasureTheory.measure_Ici_zero_eq_inv_two,
+        ProbabilityTheory.zero_mem_support_gaussianReal,
+        ProbabilityTheory.neg_map_add_gaussianReal_restrict_le,
+        SpinGlasses.hasDerivAt_integral_tanh_mul_add,
+        SpinGlasses.strictConcaveOn_integral_tanh,
+        SpinGlasses.strictConcaveOn_integral_tanh_gaussianReal}
+  \leanok
+\begin{enumerate}
+\item Let $\nu$ be a finite measure on $\mathbb R$ with $\nu(-A)\le\nu(A)$ for every Borel set $A\subset(0,\infty)$ and $\nu((-\infty,0))<\nu((0,\infty))$. Let $\psi$ be odd, integrable for $\nu$ and positive on $(0,\infty)$. Then $\int\psi\,d\nu>0$.
+\item Let $\mu$ have an even density that is nonincreasing on $[0,\infty)$, and let $m\ge0$. Then the law $\nu$ of $h+m$, $h\sim\mu$, satisfies $\nu(-A)\le\nu(A)$ for every Borel set $A\subset(0,\infty)$. This is also true for $\mu=N(0,\Delta)$, $\Delta\ge0$.
+\item Let $\mu$ be a symmetric probability measure with a finite first moment and with $0$ in its support. Suppose that the law of $h+m$ satisfies the inequality in (2) for every $m>0$. Then $g(m)=\mathbb E\tanh(\beta(h+m))$ is strictly concave on $[0,\infty)$ for every $\beta>0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Let $\nu^+$ be the restriction of $\nu$ to $(0,\infty)$, and let $\nu^-$ be the restriction to $(0,\infty)$ of the mirror image of $\nu$. Then $\int\psi\,d\nu=\int\psi\,d(\nu^+-\nu^-)$, because $\psi$ is odd. The measure $\nu^+-\nu^-$ is nonnegative and not $0$, and $\psi>0$ on $(0,\infty)$.
+
+(2) The law of $h+m$ has the density $p(x-m)$, and its mirror image has the density $p(x+m)$. For $x>0$ we have $|x-m|\le x+m$, so $p(x+m)\le p(x-m)$. The case $\Delta=0$ is the unit mass at $m\ge0$.
+
+(3) $g'(m)=\mathbb E\,s(h+m)$ with $s(x)=\beta(1-\tanh^2(\beta x))$. This function is even, and it decreases in $|x|$. For $0<a<b$ put $\delta=(b-a)/2$. Then $g'(a)-g'(b)=\mathbb E\psi(h+(a+b)/2)$ with $\psi(x)=s(x-\delta)-s(x+\delta)$. This $\psi$ is odd and positive on $(0,\infty)$. For $m=(a+b)/2$ the law of $h+m$ gives more mass to $(0,\infty)$ than to $(-\infty,0)$, because $\mu((-m,m))>0$. So (1) gives $g'(a)>g'(b)$.
+\end{proof}
+
+\begin{theorem}[The energy for a unique maximizer and for Gaussian fields; (2.2)]\label{thm:inference-zk:rfim-energy-gaussian}
+  \lean{eq_of_isMaxOn_Ici_of_strictConcaveOn,
+        SpinGlasses.hasDerivAt_rfim_rs_potential_comp_mul,
+        SpinGlasses.abs_le_one_of_isMaxOn_rfim_rs_potential,
+        SpinGlasses.rfim_rs_potential_neg,
+        SpinGlasses.exists_mem_Icc_isMaxOn_rfim_rs_potential,
+        SpinGlasses.eq_of_isMaxOn_rfim_rs_potential,
+        SpinGlasses.differentiableAt_iSup_rfim_rs_potential,
+        SpinGlasses.tendsto_inv_mul_integral_rfim_energy_of_unique,
+        SpinGlasses.tendsto_inv_mul_integral_rfim_energy_of_strictConcaveOn,
+        SpinGlasses.tendsto_inv_mul_integral_rfim_energy_gaussianReal}
+  \leanok
+  \uses{thm:inference-zk:rfim-energy, lem:inference-zk:envelope-differentiable, prop:inference-zk:rs-energy, lem:inference-zk:symmetric-fields-concavity}
+\zksource{Chapter 2, Section~2.2.3, (2.2), source text lines~1432--1437}
+Let the fields $h_i$ be i.i.d.\ with a finite first moment, and let $\beta>0$. Let $m^*$ be a maximizer of $\Phi_{\mathrm{RS}}(\cdot;\beta)$. Suppose that one of the following conditions holds.
+\begin{enumerate}
+\item The maximizer $m^*$ is unique.
+\item The law of the fields is symmetric, and $g(m)=\mathbb E\tanh(\beta(h+m))$ is strictly concave on $[0,\infty)$.
+\item The law of the fields is $N(0,\Delta)$ with $\Delta\ge0$.
+\end{enumerate}
+Then $V(\beta')=\sup_m\Phi_{\mathrm{RS}}(m;\beta')$ is differentiable at $\beta$, and
+\[
+\frac1N\,\mathbb E\langle H_N\rangle_\beta\to\frac{(m^*)^2}2-\mathbb E\big[(h+m^*)\tanh(\beta(h+m^*))\big].
+\]
+In the cases (2) and (3) the potential $\Phi_{\mathrm{RS}}(\cdot;\beta)$ is even, and it has exactly one maximizer $m^*\ge0$. This maximizer is in $[0,1]$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one maximizer).} Let $F$ be continuous on $[a,\infty)$ with $F'(m)=c(m)G(m)$ for $m>a$, where $c(m)\ne0$, $G$ is strictly concave on $[a,\infty)$ and $G(a)\ge0$. Then $F$ has at most one maximizer on $[a,\infty)$. To see this, let $a\le x<y$ be maximizers. Then $G(y)=0$, and by Rolle's theorem $G(m)=0$ for some $m\in(x,y)$. But $G(m)>\min(G(a),G(y))=0$ by strict concavity.
+
+\emph{Step 2 (symmetric fields).} $\partial_m\Phi_{\mathrm{RS}}=\beta(g(m)-m)$, and $g(0)=0$ by symmetry. Step 1 with $G(m)=g(m)-m$ shows that there is at most one maximizer $m\ge0$. A maximizer solves $m=g(m)$, so $|m|\le1$, and $|m|$ is also a maximizer because $\Phi_{\mathrm{RS}}$ is even.
+
+\emph{Step 3 (the derivative).} The supremum $V$ is the maximum over $m\in K$ with $K=[-1,1]$ in case (1) and $K=[0,1]$ in case (2). The maximizer at $\beta$ is unique in $K$, so Lemma~\ref{lem:inference-zk:envelope-differentiable} shows that $V$ is differentiable at $\beta$. Theorem~\ref{thm:inference-zk:rfim-energy}(1) gives the limit of the energy.
+
+\emph{Step 4 (Gaussian fields).} Case (3) is an instance of case (2) by Lemma~\ref{lem:inference-zk:symmetric-fields-concavity}.
+\end{proof}
+
+\begin{lemma}[Translates of a Lipschitz function; the distribution function]\label{lem:inference-zk:lipschitz-translates}
+  \lean{LipschitzWith.lipschitzWith_integral_comp_add,
+        LipschitzWith.hasFDerivAt_integral_comp_add,
+        LipschitzWith.hasDerivAt_integral_comp_add,
+        ProbabilityTheory.hasDerivAt_integral_abs_add,
+        ProbabilityTheory.integral_sign_add_eq,
+        ProbabilityTheory.hasDerivAt_cdf_withDensity,
+        ProbabilityTheory.hasDerivAt_cdf_gaussianReal,
+        ProbabilityTheory.strictConvexOn_cdf_gaussianReal,
+        ProbabilityTheory.measure_singleton_eq_zero_of_continuousAt_cdf,
+        IsCompact.tendsto_nhds_of_tendsto_comp}
+  \leanok
+\begin{enumerate}
+\item Let $\mu$ be a finite measure on a normed space $E$, and let $\varphi:E\to F$ be Lipschitz and integrable. Then $m\mapsto\int\varphi(x+m)\,\mu(dx)$ is Lipschitz. It is differentiable at $m$ if $\varphi$ is differentiable at $x+m$ for $\mu$-almost every $x$, and the derivative is the mean of the derivatives.
+\item Let $h$ have a finite first moment and $\mathbb P(h=-m)=0$. Then the derivative of $m\mapsto\mathbb E|h+m|$ is $\mathbb E\operatorname{sign}(h+m)=1-2\,\mathbb P(h\le-m)$.
+\item If a law has a density that is continuous at $x$, then the density at $x$ is the derivative of the distribution function at $x$. The distribution function of $N(a,\Delta)$, $\Delta>0$, is strictly convex on $(-\infty,a]$.
+\item Let $f$ be a continuous map from a compact set $K$ to a Hausdorff space, and let $x_0$ be the only point of $K$ with the value $f(x_0)$. If $u_i\in K$ and $f(u_i)\to f(x_0)$, then $u_i\to x_0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) The difference quotients are bounded by the Lipschitz constant, so the dominated convergence theorem applies. (2) is the case $\varphi(x)=|x|$. (3) The first part is the fundamental theorem of calculus. The Gaussian density is strictly increasing on $(-\infty,a]$. (4) Every cluster point $x\in K$ of $(u_i)$ satisfies $f(x)=f(x_0)$, so $x=x_0$.
+\end{proof}
+
+\begin{theorem}[The magnetization at zero temperature; (2.3)]\label{thm:inference-zk:rfim-zero-temperature-magnetization}
+  \lean{SpinGlasses.continuous_integral_abs_add,
+        SpinGlasses.sub_mul_inv_le_of_isMaxOn_rfim_rs_potential,
+        SpinGlasses.tendsto_maximizer_rfim_rs_potential,
+        SpinGlasses.eq_of_isMaxOn_integral_abs_add,
+        SpinGlasses.tendsto_rfim_ground_state_energy_of_isMaxOn,
+        SpinGlasses.exists_tendsto_maximizer_rfim_rs_potential,
+        SpinGlasses.exists_tendsto_maximizer_rfim_rs_potential_gaussianReal}
+  \leanok
+  \uses{thm:inference-zk:rfim-energy, thm:inference-zk:rfim-energy-gaussian, lem:inference-zk:lipschitz-translates, lem:inference-zk:symmetric-fields-concavity}
+\zksource{Chapter 2, Section~2.2.3, (2.3), source text lines~1438--1443}
+Let the fields be i.i.d.\ with $\mathbb E|h|<\infty$, and put $\Psi(m)=\mathbb E|h+m|-\frac{m^2}2$.
+\begin{enumerate}
+\item Let $m_0$ be a maximizer of $\Psi$. Then
+\[
+\frac1N\,\mathbb E\min_\sigma H_N(\sigma)\to\frac{m_0^2}2-\mathbb E\big[(h+m_0)\operatorname{sign}(h+m_0)\big].
+\]
+\item Let $m_0$ be a maximizer of $\Psi$, and suppose that $\Psi$ has no other maximizer in the closed set $S$. Let $m^*(\beta)\in S$ be a maximizer of $\Phi_{\mathrm{RS}}(\cdot;\beta)$. Then $m^*(\beta)\to m_0$ as $\beta\to\infty$.
+\item Let the distribution function of $h$ be strictly convex on $(-\infty,0]$ and at most $\frac12$ at $0$. Then $\Psi$ has at most one maximizer on $[0,\infty)$.
+\item Let the fields have the law $N(0,\Delta)$, $\Delta\ge0$. Then $\Psi$ has exactly one maximizer $m_0\ge0$, and $m_0\le1$. Let $m^*(\beta)\ge0$ be the maximizer of $\Phi_{\mathrm{RS}}(\cdot;\beta)$. Then $m^*(\beta)\to m_0$ as $\beta\to\infty$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) is Theorem~\ref{thm:inference-zk:rfim-energy}(2), because $x\operatorname{sign}x=|x|$ and $\sup\Psi=\Psi(m_0)$.
+
+(2) From $|x|\le\log2\cosh x\le|x|+\log2$ we get $0\le\frac1\beta\Phi_{\mathrm{RS}}(m;\beta)-\Psi(m)\le\frac{\log2}\beta$ for every $m$. Hence $\Psi(m_0)-\frac{\log2}\beta\le\Psi(m^*(\beta))\le\Psi(m_0)$. The points $m^*(\beta)$ are in the compact set $S\cap[-1,1]$. Use Lemma~\ref{lem:inference-zk:lipschitz-translates}(4).
+
+(3) Let $m>0$. The distribution function is continuous at $-m$ by convexity, so the law has no atom at $-m$. Lemma~\ref{lem:inference-zk:lipschitz-translates}(2) gives $\Psi'(m)=G(m)$ with $G(m)=1-2\,\mathbb P(h\le-m)-m$. This function is strictly concave on $[0,\infty)$, and $G(0)\ge0$. Use Step 1 in the proof of Theorem~\ref{thm:inference-zk:rfim-energy-gaussian}.
+
+(4) For $\Delta=0$ we have $\Psi(m)=|m|-m^2/2$, and the maximizer $m\ge0$ is $1$. For $\Delta>0$ use (3). A maximizer $m_0$ of $\Psi$ on $[0,1]$ is a maximizer on $\mathbb R$: the potential $\Phi_{\mathrm{RS}}(\cdot;\beta)$ has a maximizer in $[0,1]$, so $\Psi(m)-\frac{\log2}\beta\le\Psi(m_0)$ for every $m\in\mathbb R$ and every $\beta>0$. Then use (2) with $S=[0,\infty)$.
 \end{proof}
 
 \begin{theorem}[The limit for fixed fields, and almost sure convergence]\label{thm:inference-zk:free-entropy-limit-fixed}
@@ -3755,7 +3887,7 @@ derivative is also $q(c)$.
 \end{proof}
 
 \begin{lemma}[Random measures and unbounded functions]\label{lem:inference-zk:random-measure-unbounded}
-  \lean{MeasureTheory.abs_sub_max_min_le, MeasureTheory.integrable_integral_of_le_add_mul,
+  \lean{abs_sub_max_neg_min_le, MeasureTheory.integrable_integral_of_le_add_mul,
         MeasureTheory.tendsto_integral_abs_integral_sub_of_le_add_mul,
         MeasureTheory.tendsto_integral_integral_of_le_add_mul}
   \leanok
@@ -4869,7 +5001,7 @@ the point $m=0$ is critical but not the maximizer.
 The equation is referred to as ``eq.~(2.2.3)'', which is a section number; and the claim that this ``recovers the large deviation function of the previous chapter'' is true only for a constant field
 (Proposition~\ref{prop:inference-zk:rs-large-deviation}).
 (4) Equation (2.2), $\mathbb E\langle e\rangle=-\partial_\beta\Phi$, differentiates the optimal value; this is justified by the envelope argument
-(Theorem~\ref{thm:inference-zk:rfim-energy}(1)) when $\Phi$ is differentiable, and equation (2.3) takes $\beta\to\infty$ with $m^*$ fixed, whereas $m^*$ depends on $\beta$. Part (2) of that theorem is the statement for the supremum over $m$.
+(Theorem~\ref{thm:inference-zk:rfim-energy}(1)) when $\Phi$ is differentiable. For Gaussian fields $\Phi$ is differentiable at every $\beta>0$, because the maximizer $m^*\ge0$ is unique (Theorem~\ref{thm:inference-zk:rfim-energy-gaussian}); the notes do not mention this step. Equation (2.3) takes $\beta\to\infty$ with $m^*$ fixed, whereas $m^*$ depends on $\beta$. Part (2) of that theorem is the statement for the supremum over $m$. For Gaussian fields $m^*(\beta)$ converges to the maximizer at zero temperature, so (2.3) is correct (Theorem~\ref{thm:inference-zk:rfim-zero-temperature-magnetization}).
 (5) The Hubbard--Stratonovich identity of Section~2.2.1 requires $\beta\ge0$; the notes' Fourier route with $\hat m=2\pi\mathrm i\lambda$ requires a contour deformation that is not justified.
 \end{remark}
 

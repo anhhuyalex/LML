@@ -82,7 +82,7 @@ theorem integrable_replicaPairAverage_interpKernel {R : Type*} [Fintype R] [Line
         V' k (cavityFieldVecBg ∅ t q φ φ p.1 p.2 X)) *
         (((Y.1.1.2 : ℤ) : ℝ) * V' k (cavityFieldVecBg ∅ t q φ φ p.1 p.2 Y)))
     hU (K := D ^ 2) (fun p X Y => by
-      rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul,
+      rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul,
         one_mul, sq]
       exact mul_le_mul (hV.abs_partial_le _ _) (hV.abs_partial_le _ _) (abs_nonneg _) hD)
     (F := fun σ : R → SmartPathState N M × (Fin M → ℝ) => f fun r => (σ r).1.1) hFm (C := C)
@@ -171,7 +171,7 @@ theorem abs_cavityBg_tripleKernel_le {w : ℝ → ℝ → ℝ} {D : ℝ} (hD : 0
         (w (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 X k₁) (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 X k₂) *
           w (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 Y k₁)
             (cavityFieldVecBg ∅ t q φ ψ p.1 p.2 Y k₃))| ≤ D ^ 2 := by
-  rw [abs_mul, abs_mul, abs_mul, Int.abs_units_cast_eq_one, Int.abs_units_cast_eq_one, one_mul,
+  rw [abs_mul, abs_mul, abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul,
     one_mul, sq]
   exact mul_le_mul (hw _ _) (hw _ _) (abs_nonneg _) hD
 

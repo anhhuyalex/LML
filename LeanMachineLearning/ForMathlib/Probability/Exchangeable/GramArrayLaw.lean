@@ -142,19 +142,17 @@ set `K` of arrays converge weakly, then the limit gives mass one to `K`, and it 
 all injective re-indexings. -/
 theorem exchangeable_array_of_tendsto {T E : Type*} [Countable T] [TopologicalSpace E]
     [PolishSpace E] [MeasurableSpace E] [BorelSpace E] {K : Set (T → T → E)} (hKc : IsCompact K)
-    {Λ : ℕ → ProbabilityMeasure (T → T → E)} {Λ' : ProbabilityMeasure (T → T → E)}
-    (hlim : Tendsto Λ atTop (𝓝 Λ')) (h : ∀ᶠ n in atTop,
-      (∀ᵐ A ∂(Λ n : Measure (T → T → E)), A ∈ K) ∧
+    {ι : Type*} {l : Filter ι} [l.NeBot] {Λ : ι → ProbabilityMeasure (T → T → E)}
+    {Λ' : ProbabilityMeasure (T → T → E)} (hlim : Tendsto Λ l (𝓝 Λ')) (h : ∀ᶠ i in l,
+      (∀ᵐ A ∂(Λ i : Measure (T → T → E)), A ∈ K) ∧
       ∀ e : Equiv.Perm T, {l | e l ≠ l}.Finite →
-        (Λ n : Measure (T → T → E)).map (fun A l l' => A (e l) (e l')) = Λ n) :
+        (Λ i : Measure (T → T → E)).map (fun A l l' => A (e l) (e l')) = Λ i) :
     (∀ᵐ A ∂(Λ' : Measure (T → T → E)), A ∈ K) ∧ ∀ e : T → T, Injective e →
       (Λ' : Measure (T → T → E)).map (fun A l l' => A (e l) (e l')) = Λ' := by
-  obtain ⟨N, hN⟩ := h.exists_forall_of_atTop
-  obtain ⟨φ, μ, hφ, hμ, h1, h2⟩ := exists_tendsto_exchangeable_arrays hKc (fun n => Λ (n + N))
-    (fun n => (hN _ (by omega)).1) fun n => (hN _ (by omega)).2
-  obtain rfl := tendsto_nhds_unique hμ
-    (hlim.comp ((tendsto_add_atTop_nat N).comp hφ.tendsto_atTop))
-  exact ⟨h1, h2⟩
+  obtain ⟨h1, h2⟩ := (isCompact_setOf_exchangeable_arrays hKc).isClosed.mem_of_tendsto hlim
+    (h.mono fun i hi => ⟨hi.1, fun e he => ProbabilityMeasure.toMeasure_injective
+      (map_diag_eq_self_of_finite_perm hi.2 he)⟩)
+  exact ⟨h1, fun e he => congrArg ProbabilityMeasure.toMeasure (h2 e he)⟩
 
 end Limit
 
