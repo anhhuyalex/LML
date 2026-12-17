@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntervalIntegralBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqrtCauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
@@ -211,39 +212,6 @@ theorem monotone_integral_integral_count_tilted_add_mul
   intro s t hst
   simpa only [(hd _).2.deriv] using this (mem_univ s) (mem_univ t) hst
 
-omit [IsProbabilityMeasure P] in
-/-- If `|m| ≤ M` on `[t₁ - y, t₂ + y]`, then `∫ (m (t + y) - m (t - y)) dt ≤ 4 y M` over
-`[t₁, t₂]`. -/
-theorem intervalIntegral_sub_comp_add_sub_le (hX : ∀ a, AEMeasurable (fun ω => X ω a) P)
-    (hb : ∀ a, Integrable (fun ω => b ω a) P)
-    (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P) {m : ℝ → ℝ}
-    (hm : ∀ t, m t = ∫ ω, ∫ a, b ω a ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P)
-    {t₁ t₂ y M : ℝ} (ht : t₁ ≤ t₂) (hy : 0 ≤ y) (hM : ∀ t ∈ Icc (t₁ - y) (t₂ + y), |m t| ≤ M) :
-    ∫ t in t₁..t₂, (m (t + y) - m (t - y)) ≤ 4 * y * M := by
-  have hmono : Monotone m := by
-    simpa only [← hm] using monotone_integral_integral_count_tilted_add_mul hX hb hZ
-  have hi : ∀ s t, IntervalIntegrable m volume s t := fun s t => hmono.intervalIntegrable
-  have hb : ∀ s ∈ Icc (t₁ - y) (t₂ + y), ∀ t ∈ Icc (t₁ - y) (t₂ + y), s ≤ t →
-      |∫ x in s..t, m x| ≤ M * (t - s) := fun s hs t ht' hst => by
-    have := norm_integral_le_of_norm_le_const (a := s) (b := t) (f := m) (C := M) fun x hx => by
-      rw [uIoc_of_le hst] at hx
-      exact hM x ⟨hs.1.trans hx.1.le, hx.2.trans ht'.2⟩
-    rwa [abs_of_nonneg (sub_nonneg.2 hst)] at this
-  have e1 : ∫ t in t₁..t₂, m (t + y) = ∫ x in (t₁ + y)..(t₂ + y), m x :=
-    integral_comp_add_right m y
-  have e2 : ∫ t in t₁..t₂, m (t - y) = ∫ x in (t₁ - y)..(t₂ - y), m x :=
-    integral_comp_sub_right m y
-  have m1 : Monotone fun t => m (t + y) := fun a b h => hmono (by linarith)
-  have m2 : Monotone fun t => m (t - y) := fun a b h => hmono (by linarith)
-  rw [intervalIntegral.integral_sub m1.intervalIntegrable m2.intervalIntegrable, e1, e2]
-  have h1 := integral_add_adjacent_intervals (hi (t₁ - y) (t₁ + y)) (hi (t₁ + y) (t₂ + y))
-  have h2 := integral_add_adjacent_intervals (hi (t₁ - y) (t₂ - y)) (hi (t₂ - y) (t₂ + y))
-  have h3 := (abs_le.1 (hb (t₁ - y) ⟨le_rfl, by linarith⟩ (t₁ + y) ⟨by linarith, by linarith⟩
-    (by linarith))).1
-  have h4 := (abs_le.1 (hb (t₂ - y) ⟨by linarith, by linarith⟩ (t₂ + y) ⟨by linarith, le_rfl⟩
-    (by linarith))).2
-  linarith
-
 /-- **An observable is concentrated under a random Gibbs measure, on average over its coefficient**
 (the argument of Panchenko, Theorem 3.3).  Let `φ t = log ∑ₐ exp (X a + t b a)` and `m t = 𝔼⟨b⟩ₜ`.
 If `𝔼|φ t - 𝔼 φ t| ≤ v` and `|m t| ≤ M` for `t ∈ [t₁ - y, t₂ + y]`, then
@@ -261,9 +229,9 @@ theorem intervalIntegral_integral_abs_sub_count_tilted_le
     ∫ t in t₁..t₂, ∫ ω, ∫ a, |b ω a - m t|
         ∂(Measure.count.tilted fun c => X ω c + t * b ω c) ∂P ≤
       √((t₂ - t₁) * (m t₂ - m t₁)) + (4 * y * M + (t₂ - t₁) * (3 * v / y)) := by
-  have hmM := intervalIntegral_sub_comp_add_sub_le hX hb hZ hm ht hy.le hM
   have hmono : Monotone m := by
     simpa only [← hm] using monotone_integral_integral_count_tilted_add_mul hX hb hZ
+  have hmM := intervalIntegral_comp_add_sub_comp_sub_le ht hy.le hmono.intervalIntegrable hM
   have hbm := fun a => (hb a).aemeasurable
   set L : ℝ × Ω → ℝ := fun p =>
     ∫ a, b p.2 a ∂(Measure.count.tilted fun c => X p.2 c + p.1 * b p.2 c) with hL

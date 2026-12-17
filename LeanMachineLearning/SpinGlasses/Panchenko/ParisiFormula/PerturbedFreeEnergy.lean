@@ -42,10 +42,6 @@ namespace ProbabilityTheory
 variable {α τ Ω₀ : Type*} [Countable τ] {ρ : τ → Type*} [∀ p, Fintype (ρ p)]
   [MeasurableSpace Ω₀] {P₀ : Measure Ω₀} {c : α → ∀ p, ρ p → ℝ} {b : τ → ℝ}
 
-/-- The disorder law: independent vectors with i.i.d. standard Gaussian coordinates. -/
-local notation "gaussianField" =>
-  Measure.infinitePi fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1
-
 omit [Countable τ] in
 /-- The variance of the perturbation is at most `K² ∑ b²` for parameters in `[-K, K]`. -/
 theorem tsum_smul_dotProduct_self_le (hb : Summable b)
@@ -67,7 +63,7 @@ theorem integrable_perturbation_prod {c : ∀ p, ρ p → ℝ} (hc : ∀ p, c p 
     (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {μ : Measure (τ → ℝ)} [IsFiniteMeasure μ] {K : ℝ}
     (hμ : ∀ᵐ y ∂μ, ∀ q, |y q| ≤ K) :
     Integrable (fun x : (τ → ℝ) × (∀ p, ρ p → ℝ) =>
-      ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q) (μ.prod gaussianField) := by
+      ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q) (μ.prod gaussianField[ρ]) := by
   have hm : Measurable fun x : (τ → ℝ) × (∀ p, ρ p → ℝ) =>
       ∑' q, ((b q * x.1 q) • c q) ⬝ᵥ x.2 q := by
     refine Measurable.tsum fun r => ?_
@@ -83,10 +79,10 @@ theorem integrable_perturbation_prod {c : ∀ p, ρ p → ℝ} (hc : ∀ p, c p 
   have hg := (hasGaussianLaw_tsum_dotProduct (S := Unit) (a := fun _ p => (b p * y p) • c p)
     fun _ => hs y hy).eval ()
   have h2 : Integrable (fun g : ∀ p, ρ p → ℝ => (∑' q, ((b q * y q) • c q) ⬝ᵥ g q) ^ 2)
-      gaussianField := hg.memLp_two.integrable_sq
+      gaussianField[ρ] := hg.memLp_two.integrable_sq
   rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
-  calc ∫ g, ‖∑' q, ((b q * y q) • c q) ⬝ᵥ g q‖ ∂gaussianField
-      ≤ ∫ g, (1 + (∑' q, ((b q * y q) • c q) ⬝ᵥ g q) ^ 2) ∂gaussianField :=
+  calc ∫ g, ‖∑' q, ((b q * y q) • c q) ⬝ᵥ g q‖ ∂gaussianField[ρ]
+      ≤ ∫ g, (1 + (∑' q, ((b q * y q) • c q) ⬝ᵥ g q) ^ 2) ∂gaussianField[ρ] :=
         integral_mono (integrable_tsum_dotProduct (hs y hy)).norm ((integrable_const _).add h2)
           fun g => by
             rw [Real.norm_eq_abs, ← sq_abs]
@@ -109,11 +105,11 @@ theorem hasGaussianLaw_add_perturbation [Finite α] {X : α → Ω₀ → ℝ}
     (hc : ∀ a a' p, c a p ⬝ᵥ c a' p = K a a' ^ m p) (hK : ∀ a, K a a = 1) {y : τ → ℝ} {M : ℝ}
     (hy : ∀ p, |y p| ≤ M) :
     HasGaussianLaw (fun (ω : Ω₀ × ∀ p, ρ p → ℝ) a =>
-      X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField) ∧
+      X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField[ρ]) ∧
     (∀ a, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, (X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
-      ∂(P₀.prod gaussianField) = 0) ∧
+      ∂(P₀.prod gaussianField[ρ]) = 0) ∧
     ∀ a a', ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, (X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) *
-        (X a' ω.1 + ∑' q, ((b q * y q) • c a' q) ⬝ᵥ ω.2 q) ∂(P₀.prod gaussianField) =
+        (X a' ω.1 + ∑' q, ((b q * y q) • c a' q) ⬝ᵥ ω.2 q) ∂(P₀.prod gaussianField[ρ]) =
       ∫ ω, X a ω * X a' ω ∂P₀ + ∑' q, (b q * y q) ^ 2 * K a a' ^ m q := by
   have := hX.isProbabilityMeasure
   have := Fintype.ofFinite α
@@ -122,12 +118,10 @@ theorem hasGaussianLaw_add_perturbation [Finite α] {X : α → Ω₀ → ℝ}
   have hY := hasGaussianLaw_tsum_dotProduct (S := α) hs
   have hXi : ∀ a, MemLp (X a) 2 P₀ := fun a => (hX.eval a).memLp_two
   have hYi : ∀ a, MemLp (fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) 2
-    gaussianField := fun a => (hY.eval a).memLp_two
+    gaussianField[ρ] := fun a => (hY.eval a).memLp_two
   refine ⟨hX.add_prod hY id id, fun a => ?_, fun a a' => ?_⟩
-  · rw [integral_add (((hXi a).integrable one_le_two).comp_fst _)
-      (((hYi a).integrable one_le_two).comp_snd _), integral_fun_fst,
-      integral_fun_snd (μ := P₀) fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q, h0,
-      integral_tsum_dotProduct_eq_zero (hs a), smul_zero, smul_zero, add_zero]
+  · rw [integral_add_prod ((hXi a).integrable one_le_two) ((hYi a).integrable one_le_two), h0,
+      integral_tsum_dotProduct_eq_zero (hs a), add_zero]
   · rw [integral_add_mul_add_prod (hXi a) (hXi a') (hYi a) (hYi a')
       (integral_tsum_dotProduct_eq_zero (hs a)) (integral_tsum_dotProduct_eq_zero (hs a')),
       integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a')]
@@ -142,9 +136,9 @@ theorem integral_log_sum_exp_perturbation_mem_Icc [Fintype α] [Nonempty α] [Is
     (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
     {y : τ → ℝ} {K : ℝ} (hy : ∀ p, |y p| ≤ K) :
     Integrable (fun ω : Ω₀ × ∀ p, ρ p → ℝ => Real.log (∑ a, Real.exp
-      (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q))) (P₀.prod gaussianField) ∧
+      (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q))) (P₀.prod gaussianField[ρ]) ∧
     ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
-        (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField) ∈
+        (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField[ρ]) ∈
       Set.Icc (∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂P₀)
         ((∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂P₀) + K ^ 2 * (∑' p, b p ^ 2) / 2) := by
   have hs := summable_sqrt_smul_dotProduct hb hb0 hc hy
@@ -163,15 +157,15 @@ theorem integral_integral_log_sum_exp_perturbation_mem_Icc [Fintype α] [Nonempt
     (hb0 : ∀ p, 0 ≤ b p) {μ : Measure (τ → ℝ)} [IsProbabilityMeasure μ] {K : ℝ}
     (hμ : ∀ᵐ y ∂μ, ∀ q, |y q| ≤ K) {W : α → Ω₀ → ℝ} (hW : ∀ a, Integrable (W a) P₀) :
     Integrable (fun y => ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
-      (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField)) μ ∧
+      (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField[ρ])) μ ∧
     ∫ y, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
-        (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField) ∂μ ∈
+        (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField[ρ]) ∂μ ∈
       Set.Icc (∫ ω, Real.log (∑ a, Real.exp (W a ω)) ∂P₀)
         ((∫ ω, Real.log (∑ a, Real.exp (W a ω)) ∂P₀) + K ^ 2 * (∑' p, b p ^ 2) / 2) ∧
     ∫ x, Real.log (∑ a, Real.exp (W a x.2 + ∑' q, ((b q * x.1.1 q) • c a q) ⬝ᵥ x.1.2 q))
-        ∂((μ.prod gaussianField).prod P₀) = ∫ y, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
-        (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField) ∂μ := by
-  obtain ⟨h1, h2⟩ := (integrable_log_sum_exp (μ := (μ.prod gaussianField).prod P₀)
+        ∂((μ.prod gaussianField[ρ]).prod P₀) = ∫ y, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, Real.log (∑ a, Real.exp
+        (W a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)) ∂(P₀.prod gaussianField[ρ]) ∂μ := by
+  obtain ⟨h1, h2⟩ := (integrable_log_sum_exp (μ := (μ.prod gaussianField[ρ]).prod P₀)
     (H := fun x a => W a x.2 + ∑' q, ((b q * x.1.1 q) • c a q) ⬝ᵥ x.1.2 q)
     fun a => ((hW a).comp_snd _).add
       ((integrable_perturbation_prod (hc a) hb hb0 hμ).comp_fst P₀)).integral_prod_prod_swap
@@ -192,18 +186,18 @@ theorem integral_abs_log_sum_exp_perturbation_sub_le [Fintype α] [Nonempty α] 
     {y : τ → ℝ} {K : ℝ} (hy : ∀ p, |y p| ≤ K) {φ : (Ω₀ × ∀ p, ρ p → ℝ) → ℝ}
     (hφ : ∀ ω, φ ω = Real.log (∑ a, Real.exp
       (X ω.1 a + h a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q))) :
-    ∫ ω, |φ ω - ∫ ω', φ ω' ∂(P₀.prod gaussianField)| ∂(P₀.prod gaussianField) ≤
+    ∫ ω, |φ ω - ∫ ω', φ ω' ∂(P₀.prod gaussianField[ρ])| ∂(P₀.prod gaussianField[ρ]) ≤
       √(V + K ^ 2 * ∑' p, b p ^ 2) := by
   have := hX.isProbabilityMeasure
   have hs := summable_sqrt_smul_dotProduct hb hb0 hc hy
   have hg : HasGaussianLaw (fun (ω : Ω₀ × ∀ p, ρ p → ℝ) a =>
-      X ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField) :=
+      X ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField[ρ]) :=
     hX.add_prod (hasGaussianLaw_tsum_dotProduct hs) id id
   have hXi : ∀ a, MemLp (fun ω => X ω a) 2 P₀ := fun a => (hX.eval a).memLp_two
   have hYi : ∀ a, MemLp (fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) 2
-      gaussianField := fun a => ((hasGaussianLaw_tsum_dotProduct hs).eval a).memLp_two
+      gaussianField[ρ] := fun a => ((hasGaussianLaw_tsum_dotProduct hs).eval a).memLp_two
   have hv : ∀ a, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, (X ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) ^ 2
-      ∂(P₀.prod gaussianField) ≤ V + K ^ 2 * ∑' p, b p ^ 2 := fun a => by
+      ∂(P₀.prod gaussianField[ρ]) ≤ V + K ^ 2 * ∑' p, b p ^ 2 := fun a => by
     rw [integral_sq_add_prod (hXi a) (hYi a) (integral_tsum_dotProduct_eq_zero (hs a))]
     refine add_le_add (hV a) ?_
     simp only [sq (∑' q, _)]

@@ -240,9 +240,7 @@ theorem integral_log_sum_exp_add_le_of_covariance_le {α β Ω Ω₁ Ω₂ : Typ
       ∂(P₁.prod P₂) = _ := fun p q =>
     integral_add_mul_add_prod (h₁ p.1) (h₁ q.1) (h₂ p.2) (h₂ q.2) (hY₂0 _) (hY₂0 _)
   have key := integral_log_sum_exp_le_of_covariance_le hX (hY₁.add_prod hY₂ Prod.fst Prod.snd) hX0
-    (fun p => by
-      rw [integral_add ((hi₁ p.1).comp_fst P₂) ((hi₂ p.2).comp_snd P₁), integral_fun_fst,
-        integral_fun_snd, hY₁0, hY₂0, smul_zero, smul_zero, add_zero])
+    (fun p => by rw [integral_add_prod (hi₁ p.1) (hi₂ p.2), hY₁0, hY₂0, add_zero])
     (fun p => by rw [hcov, hdiag]) (fun p q => by rw [hcov]; exact hle p q) fun _ => 0
   simp only [add_zero] at key
   exact (integral_log_sum_exp_add_prod hi₁ hi₂).symm.trans_le key

@@ -34,14 +34,6 @@ open scoped Matrix
 
 namespace ProbabilityTheory
 
-/-- The disorder law: independent vectors with i.i.d. standard Gaussian coordinates. -/
-local notation "gaussianField[" ρ "]" =>
-  Measure.infinitePi fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1
-
-/-- The law of the parameters: independent, with the uniform distribution on `[1, 2]`. -/
-local notation "uniformParameters" =>
-  Measure.infinitePi fun _ : ℕ => Measure.restrict volume (Set.Icc (1 : ℝ) 2)
-
 universe u w z
 
 /-- **Talagrand's positivity principle for deterministic Hamiltonians.**  See
@@ -57,7 +49,7 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
       {K : α → α → ℝ}, (∀ a a' p, c a p ⬝ᵥ c a' p = K a a' ^ (p + 1)) → (∀ a, K a a = 1) →
       ∀ h : α → ℝ, ∫ y, ∫ ω, ∫ σ, (K (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted fun a => h a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω q)
-          ∂gaussianField[ρ] ∂uniformParameters ≤ δ := by
+          ∂gaussianField[ρ] ∂uniformParameters[ℕ] ≤ δ := by
   by_contra! hcon
   choose s hs α i₁ i₂ i₃ i₄ ρ i₅ c K hc hK h hlt using fun n : ℕ => hcon (n + 1)
   have := fun n => Fintype.ofFinite (α n)
@@ -75,14 +67,10 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
   have hGm : ∀ n y, Measurable (G n y) := fun n y =>
     measurable_count_tilted _ fun a => measurable_const.add
       ((measurable_tsum_dotProduct _).comp measurable_snd)
-  have hpsd : ∀ n, (Matrix.of (K n)).PosSemidef := fun n => by
-    simpa [hc] using Matrix.posSemidef_of_const_mul_dotProduct (fun a => c n a 0) zero_le_one
   have hneg : ∀ n a a', min (K n a a')⁻ 1 = (K n a a')⁻ := fun n a a' => min_eq_left (by
     rw [negPart_def]
-    exact sup_le (neg_le.1 (abs_le.1 (Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one
-      (hpsd n) (hK n) a a')).1) zero_le_one)
-  have hνp : IsProbabilityMeasure (Measure.restrict volume (Set.Icc (1 : ℝ) 2)) :=
-    ⟨by norm_num⟩
+    exact sup_le (neg_le.1 (abs_le.1 (Matrix.abs_le_one_of_dotProduct_eq (c := fun a => c n a 0)
+      (fun a a' => by simp [hc]) (hK n) a a')).1) zero_le_one)
   -- the mean of the negative part of an entry of the array, as a continuous function of the law
   let f : BoundedContinuousFunction (ℕ → ℕ → ℝ) ℝ := .ofNormedAddCommGroup
     (fun R => min (R 0 1)⁻ 1) (by fun_prop) 1 fun R => by
@@ -101,12 +89,12 @@ theorem exists_forall_integral_negPart_overlap_le_of_deterministic {δ : ℝ} (h
       exact (inferInstance : IsGaussian (Measure.dirac (0 : α n → ℝ)))⟩)
     (fun _ _ => measurable_const) (fun _ _ => by simp) h
     (tendsto_atTop_mono (fun n => (by linarith [hs n] : (n : ℝ) ≤ s n))
-      tendsto_natCast_atTop_atTop) (by simp) hc (.of_forall hK) (G := G) (fun _ _ _ => rfl) rfl
+      tendsto_natCast_atTop_atTop) (by simp) hc (.of_forall hK) (G := G) (fun _ _ _ => rfl)
     (fun Γ hΓ => neg_nonneg.2 (integral_nonpos_of_ae
       (hΓ.ae_apply_zero_one_mem_Icc.mono fun R hR => by simp [f, negPart_eq_zero.2 hR.1])))
     (.of_forall fun n => ((memLp_top_integral_gibbs_perturbation
       (b := fun q => s n * (1 / 2) ^ (q + 1)) (P₀ := Measure.dirac PUnit.unit.{1})
-      (H := fun _ a => 0 + h n a) (fun _ => measurable_const) (fun _ _ => rfl) _ _).integrable
+      (H := fun _ a => 0 + h n a) (fun _ => aemeasurable_const) (fun _ _ => rfl) _ _).integrable
         le_top).neg)
     (fun ε hε => .of_forall fun n y _ Λ hΛ => by
       have e : ∫ R, f R ∂Λ.toMeasure = F n y :=
@@ -139,33 +127,32 @@ theorem exists_forall_integral_negPart_overlap_le {δ : ℝ} (hδ : 0 < δ) :
       ∫ y, ∫ ω, ∫ σ, (K (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 =>
         Measure.count.tilted fun a =>
           H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q)
-            ∂(P₀.prod gaussianField[ρ]) ∂uniformParameters ≤ δ := by
+            ∂(P₀.prod gaussianField[ρ]) ∂uniformParameters[ℕ] ≤ δ := by
   obtain ⟨s₀, hs₀⟩ := exists_forall_integral_negPart_overlap_le_of_deterministic.{u, w} hδ
   refine ⟨s₀, fun s hs α _ _ _ _ ρ _ c K hc hK Ω₀ _ P₀ _ H hH => ?_⟩
-  have hνp : IsProbabilityMeasure (Measure.restrict volume (Set.Icc (1 : ℝ) 2)) := ⟨by norm_num⟩
   let F : (ℕ → ℝ) → Ω₀ → (∀ p, ρ p → ℝ) → ℝ := fun y ω₀ g =>
     ∫ σ, (K (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
       H ω₀ a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ g q)
   obtain ⟨C, hC⟩ := Finite.exists_le fun σ : Fin 2 → α => |(K (σ 0) (σ 1))⁻|
   have hE : ∀ a, AEMeasurable (fun q : (ℕ → ℝ) × (Ω₀ × ∀ p, ρ p → ℝ) =>
       H q.2.1 a + ∑' r, ((s * (1 / 2) ^ (r + 1) * q.1 r) • c a r) ⬝ᵥ q.2.2 r)
-      (Measure.prod uniformParameters (P₀.prod gaussianField[ρ])) := fun a => by
+      (Measure.prod uniformParameters[ℕ] (P₀.prod gaussianField[ρ])) := fun a => by
     refine (hH a).comp_fst.comp_snd.add (Measurable.tsum fun r => ?_).aemeasurable
     simp only [dotProduct, Pi.smul_apply, smul_eq_mul]
     fun_prop
   have hi : Integrable (fun q : (ℕ → ℝ) × (Ω₀ × ∀ p, ρ p → ℝ) => F q.1 q.2.1 q.2.2)
-      (Measure.prod uniformParameters (P₀.prod gaussianField[ρ])) :=
+      (Measure.prod uniformParameters[ℕ] (P₀.prod gaussianField[ρ])) :=
     .of_bound (aestronglyMeasurable_integral_pi_count_tilted (R := Fin 2) hE
       (Θ := fun _ σ => (K (σ 0) (σ 1))⁻) fun σ => aestronglyMeasurable_const) C
       (ae_of_all _ fun q => abs_integral_pi_count_tilted_le _ hC)
   have hi' : Integrable (fun q : (ℕ → ℝ) × Ω₀ => ∫ g, F q.1 q.2 g ∂gaussianField[ρ])
-      (Measure.prod uniformParameters P₀) :=
-    ((measurePreserving_prodAssoc uniformParameters P₀
+      (Measure.prod uniformParameters[ℕ] P₀) :=
+    ((measurePreserving_prodAssoc uniformParameters[ℕ] P₀
       gaussianField[ρ]).integrable_comp_of_integrable hi).integral_prod_left
-  calc ∫ y, ∫ ω, F y ω.1 ω.2 ∂(P₀.prod gaussianField[ρ]) ∂uniformParameters
-      = ∫ y, ∫ ω₀, ∫ g, F y ω₀ g ∂gaussianField[ρ] ∂P₀ ∂uniformParameters :=
+  calc ∫ y, ∫ ω, F y ω.1 ω.2 ∂(P₀.prod gaussianField[ρ]) ∂uniformParameters[ℕ]
+      = ∫ y, ∫ ω₀, ∫ g, F y ω₀ g ∂gaussianField[ρ] ∂P₀ ∂uniformParameters[ℕ] :=
         integral_congr_ae (hi.prod_right_ae.mono fun y hy => integral_prod _ hy)
-    _ = ∫ ω₀, ∫ y, ∫ g, F y ω₀ g ∂gaussianField[ρ] ∂uniformParameters ∂P₀ :=
+    _ = ∫ ω₀, ∫ y, ∫ g, F y ω₀ g ∂gaussianField[ρ] ∂uniformParameters[ℕ] ∂P₀ :=
         integral_integral_swap hi'
     _ ≤ ∫ _, δ ∂P₀ := integral_mono hi'.integral_prod_right (integrable_const _) fun ω₀ =>
         hs₀ s hs hc hK (H ω₀)
@@ -180,13 +167,12 @@ theorem exists_forall_integral_measureReal_overlap_le {ε δ : ℝ} (hε : 0 < �
       [MeasurableSingletonClass α] {ρ : ℕ → Type w} [∀ p, Fintype (ρ p)] {c : α → ∀ p, ρ p → ℝ}
       {K : α → α → ℝ}, (∀ a a' p, c a p ⬝ᵥ c a' p = K a a' ^ (p + 1)) → (∀ a, K a a = 1) →
       ∀ {Ω₀ : Type z} [MeasurableSpace Ω₀] {P₀ : Measure Ω₀} [IsProbabilityMeasure P₀]
-        {H : Ω₀ → α → ℝ}, (∀ a, Measurable fun ω => H ω a) →
+        {H : Ω₀ → α → ℝ}, (∀ a, AEMeasurable (fun ω => H ω a) P₀) →
       ∫ y, ∫ ω, (Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
           H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q).real
-            {σ | K (σ 0) (σ 1) ≤ -ε} ∂(P₀.prod gaussianField[ρ]) ∂uniformParameters ≤ δ := by
+            {σ | K (σ 0) (σ 1) ≤ -ε} ∂(P₀.prod gaussianField[ρ]) ∂uniformParameters[ℕ] ≤ δ := by
   obtain ⟨s₀, hs₀⟩ := exists_forall_integral_negPart_overlap_le.{u, w, z} (mul_pos hε hδ)
   refine ⟨s₀, fun s hs α _ _ _ _ ρ _ c K hc hK Ω₀ _ P₀ _ H hH => ?_⟩
-  have hνp : IsProbabilityMeasure (Measure.restrict volume (Set.Icc (1 : ℝ) 2)) := ⟨by norm_num⟩
   let G : (ℕ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α := fun y ω => Measure.count.tilted fun a =>
     H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q
   have hGp : ∀ y ω, IsProbabilityMeasure (G y ω) := fun y ω =>
@@ -196,21 +182,21 @@ theorem exists_forall_integral_measureReal_overlap_le {ε δ : ℝ} (hε : 0 < �
     (mul_le_mul_of_nonneg_left (measureReal_mono (s₂ := {σ | ε ≤ (K (σ 0) (σ 1))⁻}) fun σ hσ =>
       (le_neg_of_le_neg (Set.mem_ofPred.1 hσ)).trans (neg_le_negPart _)) hε.le).trans
         (mul_meas_ge_le_integral_of_nonneg (ae_of_all _ fun σ => negPart_nonneg _) .of_finite ε)
-  have hE : ∀ (y : ℕ → ℝ) a, Measurable fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
-      H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q := fun y a =>
-    ((hH a).comp measurable_fst).add ((measurable_tsum_dotProduct _).comp measurable_snd)
+  have hE : ∀ (y : ℕ → ℝ) a, AEMeasurable (fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
+      H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q)
+      (P₀.prod gaussianField[ρ]) := fun y a =>
+    (hH a).comp_fst.add ((measurable_tsum_dotProduct _).comp measurable_snd).aemeasurable
   have hi := (memLp_top_integral_gibbs_perturbation (P₀ := P₀) (G := G) (c := c)
-    (b := fun q => s * (1 / 2) ^ (q + 1)) hH (fun _ _ => rfl) uniformParameters
+    (b := fun q => s * (1 / 2) ^ (q + 1)) hH (fun _ _ => rfl) uniformParameters[ℕ]
       fun σ : Fin 2 → α => (K (σ 0) (σ 1))⁻).integrable le_top
-  refine le_of_mul_le_mul_left (le_trans ?_ (hs₀ s hs hc hK (P₀ := P₀)
-    fun a => (hH a).aemeasurable)) hε
+  refine le_of_mul_le_mul_left (le_trans ?_ (hs₀ s hs hc hK (P₀ := P₀) hH)) hε
   rw [← integral_const_mul]
   refine integral_mono_of_nonneg (ae_of_all _ fun y => mul_nonneg hε.le (integral_nonneg fun ω =>
     measureReal_nonneg)) hi (ae_of_all _ fun y => ?_)
   dsimp only
   rw [← integral_const_mul]
   exact integral_mono_of_nonneg (ae_of_all _ fun ω => mul_nonneg hε.le measureReal_nonneg)
-    (integrable_integral_pi_count_tilted_det (fun a => (hE y a).aemeasurable) _)
+    (integrable_integral_pi_count_tilted_det (hE y) _)
       (ae_of_all _ fun ω => hmarkov y ω)
 
 end ProbabilityTheory

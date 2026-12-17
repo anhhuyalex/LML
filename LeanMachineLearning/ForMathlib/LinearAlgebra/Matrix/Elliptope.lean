@@ -154,6 +154,14 @@ theorem abs_apply_le_one_of_posSemidef_of_diag_eq_one {X : Matrix ι ι ℝ} (hX
   rw [← sq_le_one_iff_abs_le_one]
   simpa only [hdiag, mul_one] using hX.sq_apply_le i j
 
+/-- **The Cauchy–Schwarz inequality for a kernel of scalar products of unit vectors**: if
+`K a a' = c a ⬝ᵥ c a'` and `K a a = 1`, then `|K a a'| ≤ 1`. -/
+theorem abs_le_one_of_dotProduct_eq {α κ : Type*} [Finite α] [Fintype κ] {c : α → κ → ℝ}
+    {K : α → α → ℝ} (hc : ∀ a a', c a ⬝ᵥ c a' = K a a') (hK : ∀ a, K a a = 1) (a a' : α) :
+    |K a a'| ≤ 1 :=
+  abs_apply_le_one_of_posSemidef_of_diag_eq_one (X := Matrix.of K)
+    (by simpa [hc] using posSemidef_of_const_mul_dotProduct c zero_le_one) hK a a'
+
 /-- The elliptope is compact: this is `isCompact_setOf_posSemidef_diag_mem` with the set `{1}` for
 every diagonal entry. -/
 theorem isCompact_elliptope : IsCompact (elliptope ι) :=

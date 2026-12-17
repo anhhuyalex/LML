@@ -33,11 +33,12 @@ open scoped Matrix ENNReal
 
 namespace ProbabilityTheory
 
-variable {τ : Type*} [Countable τ] {κ : τ → Type*} [∀ p, Fintype (κ p)]
+/-- The law `gaussianField[ρ]` of a sequence of independent vectors with i.i.d. standard Gaussian
+coordinates; the coordinates of the vector with the index `p` are indexed by `ρ p`. -/
+scoped notation "gaussianField[" ρ "]" =>
+  Measure.infinitePi fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1
 
-/-- The disorder law: independent vectors with i.i.d. standard Gaussian coordinates. -/
-local notation "gaussianField" =>
-  Measure.infinitePi fun p => Measure.pi fun _ : κ p => gaussianReal 0 1
+variable {τ : Type*} [Countable τ] {κ : τ → Type*} [∀ p, Fintype (κ p)]
 
 omit [Countable τ] in
 lemma measurable_dotProduct (p : τ) (c : κ p → ℝ) :
@@ -51,23 +52,23 @@ the marginal law. -/
 lemma integral_comp_eval_infinitePi {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (p : τ)
     {F : (κ p → ℝ) → E}
     (hF : AEStronglyMeasurable F (Measure.pi fun _ : κ p => gaussianReal 0 1)) :
-    ∫ g : ∀ p, κ p → ℝ, F (g p) ∂gaussianField =
+    ∫ g : ∀ p, κ p → ℝ, F (g p) ∂gaussianField[κ] =
       ∫ g, F g ∂(Measure.pi fun _ : κ p => gaussianReal 0 1) := by
   have hmp := measurePreserving_eval_infinitePi
     (fun p => Measure.pi fun _ : κ p => gaussianReal 0 1) p
-  calc _ = ∫ x, F x ∂(Measure.map (Function.eval p) gaussianField) :=
+  calc _ = ∫ x, F x ∂(Measure.map (Function.eval p) gaussianField[κ]) :=
         (integral_map (measurable_pi_apply p).aemeasurable (by rwa [hmp.map_eq])).symm
     _ = _ := by rw [hmp.map_eq]
 
 omit [Countable τ] in
 lemma memLp_coord (p : τ) (a : κ p → ℝ) :
-    MemLp (fun g : ∀ p, κ p → ℝ => a ⬝ᵥ g p) 2 gaussianField :=
+    MemLp (fun g : ∀ p, κ p → ℝ => a ⬝ᵥ g p) 2 gaussianField[κ] :=
   (memLp_dotProduct_pi_gaussianReal a).comp_measurePreserving
     (measurePreserving_eval_infinitePi (fun p => Measure.pi fun _ : κ p => gaussianReal 0 1) p)
 
 omit [Countable τ] in
 lemma integral_coord_mul (p : τ) (a b : κ p → ℝ) :
-    ∫ g : ∀ p, κ p → ℝ, (a ⬝ᵥ g p) * (b ⬝ᵥ g p) ∂gaussianField = a ⬝ᵥ b := by
+    ∫ g : ∀ p, κ p → ℝ, (a ⬝ᵥ g p) * (b ⬝ᵥ g p) ∂gaussianField[κ] = a ⬝ᵥ b := by
   rw [integral_comp_eval_infinitePi p (F := fun g => (a ⬝ᵥ g) * (b ⬝ᵥ g))
     ((measurable_dotProduct p a).mul (measurable_dotProduct p b)).aestronglyMeasurable,
     integral_dotProduct_mul_dotProduct_pi_gaussianReal]
@@ -75,8 +76,8 @@ lemma integral_coord_mul (p : τ) (a b : κ p → ℝ) :
 omit [Countable τ] in
 lemma tsum_eLpNorm_coord_ne_top {a : ∀ p, κ p → ℝ}
     (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) :
-    ∑' p, eLpNorm (fun g : ∀ p, κ p → ℝ => a p ⬝ᵥ g p) 2 gaussianField ≠ ∞ := by
-  have hle : ∀ p, eLpNorm (fun g : ∀ p, κ p → ℝ => a p ⬝ᵥ g p) 2 gaussianField ≤
+    ∑' p, eLpNorm (fun g : ∀ p, κ p → ℝ => a p ⬝ᵥ g p) 2 gaussianField[κ] ≠ ∞ := by
+  have hle : ∀ p, eLpNorm (fun g : ∀ p, κ p → ℝ => a p ⬝ᵥ g p) 2 gaussianField[κ] ≤
       ENNReal.ofReal (Real.sqrt (a p ⬝ᵥ a p)) := fun p =>
     eLpNorm_two_le_ofReal_of_integral_sq_le (memLp_coord p (a p)) (Real.sqrt_nonneg _)
       (by
@@ -93,15 +94,15 @@ lemma tsum_eLpNorm_coord_ne_top {a : ∀ p, κ p → ℝ}
 theorem integral_tsum_dotProduct_mul_tsum_dotProduct {a b : ∀ p, κ p → ℝ}
     (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p))
     (hb : Summable fun p => Real.sqrt (b p ⬝ᵥ b p)) :
-    ∫ g : ∀ p, κ p → ℝ, (∑' p, a p ⬝ᵥ g p) * (∑' p, b p ⬝ᵥ g p) ∂gaussianField =
+    ∫ g : ∀ p, κ p → ℝ, (∑' p, a p ⬝ᵥ g p) * (∑' p, b p ⬝ᵥ g p) ∂gaussianField[κ] =
       ∑' p, a p ⬝ᵥ b p := by
   have hind : ∀ p q, p ≠ q → IndepFun (fun g : ∀ p, κ p → ℝ => a p ⬝ᵥ g p)
-      (fun g : ∀ p, κ p → ℝ => b q ⬝ᵥ g q) gaussianField := fun p q hpq => by
+      (fun g : ∀ p, κ p → ℝ => b q ⬝ᵥ g q) gaussianField[κ] := fun p q hpq => by
     have h := (iIndepFun_infinitePi (P := fun p => Measure.pi fun _ : κ p => gaussianReal 0 1)
       (X := fun p (g : κ p → ℝ) => (a p ⬝ᵥ g, b p ⬝ᵥ g))
       fun p => (measurable_dotProduct p (a p)).prodMk (measurable_dotProduct p (b p))).indepFun hpq
     exact h.comp measurable_fst measurable_snd
-  have hmain := integral_tsum_mul_tsum_of_indepFun (μ := gaussianField)
+  have hmain := integral_tsum_mul_tsum_of_indepFun (μ := gaussianField[κ])
     (X := fun p (g : ∀ p, κ p → ℝ) => a p ⬝ᵥ g p) (Y := fun p (g : ∀ p, κ p → ℝ) => b p ⬝ᵥ g p)
     (fun p => memLp_coord p (a p)) (fun p => memLp_coord p (b p))
     (tsum_eLpNorm_coord_ne_top ha) (tsum_eLpNorm_coord_ne_top hb) hind fun p => by
@@ -118,7 +119,7 @@ theorem measurable_tsum_dotProduct (a : ∀ p, κ p → ℝ) :
 /-- The Gaussian series is integrable when `∑ₚ ‖a p‖ < ∞`. -/
 theorem integrable_tsum_dotProduct {a : ∀ p, κ p → ℝ}
     (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) :
-    Integrable (fun g : ∀ p, κ p → ℝ => ∑' p, a p ⬝ᵥ g p) gaussianField :=
+    Integrable (fun g : ∀ p, κ p → ℝ => ∑' p, a p ⬝ᵥ g p) gaussianField[κ] :=
   integrable_tsum_of_tsum_eLpNorm_ne_top one_le_two
     (fun p => (memLp_coord p (a p)).aestronglyMeasurable)
     (tsum_eLpNorm_coord_ne_top ha)

@@ -38,14 +38,6 @@ open scoped Matrix
 
 namespace ProbabilityTheory
 
-/-- The disorder law: independent vectors with i.i.d. standard Gaussian coordinates. -/
-local notation "gaussianField[" ρ "]" =>
-  Measure.infinitePi fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1
-
-/-- The law of the parameters: independent, with the uniform distribution on `[1, 2]`. -/
-local notation "uniformParameters" =>
-  Measure.infinitePi fun _ : ℕ => Measure.restrict volume (Set.Icc (1 : ℝ) 2)
-
 universe u w z₁ z₂
 
 /-- **Gaussian comparison up to negative overlaps.**  Let `K` be a kernel on a finite set with
@@ -81,17 +73,15 @@ theorem exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart {δ : ℝ
   let _ : MeasurableSpace α := ⊤
   have := hX.isProbabilityMeasure
   have := hY.isProbabilityMeasure
-  have hνp : IsProbabilityMeasure (Measure.restrict volume (Set.Icc (1 : ℝ) 2)) := ⟨by norm_num⟩
   have hc1 : ∀ a p, c a p ⬝ᵥ c a p = 1 := fun a p => by rw [hc, hK, one_pow]
-  have hy : ∀ᵐ y ∂uniformParameters, ∀ q, |y q| ≤ 2 := ae_all_iff.2 fun q =>
-    (measurePreserving_eval_infinitePi (fun _ : ℕ => Measure.restrict volume (Set.Icc (1 : ℝ) 2))
-      q).quasiMeasurePreserving.ae ((ae_restrict_mem measurableSet_Icc).mono fun x hx =>
-        abs_le.2 ⟨by linarith [hx.1], hx.2⟩)
+  have hy : ∀ᵐ y ∂uniformParameters[ℕ], ∀ q, |y q| ≤ 2 :=
+    Measure.ae_forall_infinitePi fun _ => (ae_restrict_mem measurableSet_Icc).mono fun x hx =>
+      abs_le.2 ⟨by linarith [hx.1], hx.2⟩
   let T : (ℕ → ℝ) × (∀ p, ρ p → ℝ) → α → ℝ := fun η a => ∑' q, ((b q * η.1 q) • c a q) ⬝ᵥ η.2 q
-  have hT : ∀ a, Integrable (fun η => T η a) (Measure.prod uniformParameters gaussianField[ρ]) :=
+  have hT : ∀ a, Integrable (fun η => T η a) (Measure.prod uniformParameters[ℕ] gaussianField[ρ]) :=
     fun a => integrable_perturbation_prod (hc1 a) hb hb0 hy
   have hB : ∀ a, Integrable (fun η => h a + T η a)
-      (Measure.prod uniformParameters gaussianField[ρ]) := fun a => (integrable_const _).add (hT a)
+      (Measure.prod uniformParameters[ℕ] gaussianField[ρ]) := fun a => (integrable_const _).add (hT a)
   have hXi : ∀ a, Integrable (X a) P₁ := fun a => (hX.eval a).integrable
   have hYi : ∀ a, Integrable (Y a) P₂ := fun a => (hY.eval a).integrable
   have key := SpinGlasses.integral_log_sum_exp_sub_le_of_forall_integral_le hX hY hX0 hY0 hB hMK
@@ -103,7 +93,7 @@ theorem exists_forall_integral_log_sum_exp_le_of_covariance_le_negPart {δ : ℝ
       obtain ⟨N, hN⟩ := Finite.exists_le fun σ : Fin 2 → α => |(K (σ 0) (σ 1))⁻|
       have hi : Integrable (fun x => ∫ σ, (K (σ 0) (σ 1))⁻ ∂(Measure.pi fun _ : Fin 2 =>
           Measure.count.tilted fun a => H x.2 a + T x.1 a))
-          ((Measure.prod uniformParameters gaussianField[ρ]).prod (P₁.prod P₂)) :=
+          ((Measure.prod uniformParameters[ℕ] gaussianField[ρ]).prod (P₁.prod P₂)) :=
         (memLp_integral_pi_count_tilted_of_bound 1 _
           (fun a => (hH a).comp_snd.add (hT a).aemeasurable.comp_fst)
           (fun _ (σ : Fin 2 → α) => (K (σ 0) (σ 1))⁻) (fun _ => aemeasurable_const) N

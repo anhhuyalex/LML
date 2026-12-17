@@ -221,6 +221,17 @@ theorem le_im_add_ofReal_mul_trace_inv (hA : A.IsHermitian) (hz : 0 < z.im) {c :
   rw [Complex.add_im, Complex.im_ofReal_mul]
   exact le_add_of_nonneg_right (mul_nonneg hc (hA.im_trace_inv_nonneg hz))
 
+/-- The normalized trace of the resolvent at `z` is at most `1 / |Im z|`. -/
+theorem norm_inv_card_mul_trace_inv_le (hA : A.IsHermitian) (hz : z.im ≠ 0) :
+    ‖(Fintype.card n : ℂ)⁻¹ * ((A - z • 1)⁻¹).trace‖ ≤ |z.im|⁻¹ := by
+  rcases isEmpty_or_nonempty n with h | h
+  · simp
+  have hN : (0 : ℝ) < Fintype.card n := by exact_mod_cast Fintype.card_pos
+  rw [norm_mul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ hN]
+  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ =>
+    hA.norm_inv_apply_self_le hz i).trans_eq ?_)
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
 end Matrix.IsHermitian
 
 namespace Matrix.PosSemidef

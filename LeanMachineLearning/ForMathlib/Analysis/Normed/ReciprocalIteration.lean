@@ -157,15 +157,47 @@ theorem tendsto_of_eq_neg_inv_add_of_im_pos {z p : ℂ} (hp : p ^ 2 + z * p + 1 
   · rw [h, inv_im] at h0
     exact absurd h0 (not_le.2 (div_neg_of_neg_of_pos (neg_neg_of_pos hpim) (normSq_pos.2 hp0)))
 
+/-- The inverse of a point of the upper half plane is in the lower half plane. -/
+theorem neg_inv_im_pos {p : ℂ} (hp : 0 < p.im) : 0 < -(p⁻¹).im := by
+  rw [inv_im, neg_div, neg_neg]
+  exact div_pos hp (normSq_pos.2 fun h => by simp [h] at hp)
+
+/-- **The root in the upper half plane depends on the coefficient in a Lipschitz way:** if
+`p² + z p + 1 = 0` and `q² + w q + 1 = 0` with `p`, `q` and `z` in the upper half plane, then
+`‖p - q‖ ≤ ‖z - w‖ / (-Im q⁻¹)`. -/
+theorem norm_sub_le_of_sq_add_mul_add_one_eq_zero {z w p q : ℂ} (hp : p ^ 2 + z * p + 1 = 0)
+    (hz : 0 < z.im) (hpim : 0 < p.im) (hq : q ^ 2 + w * q + 1 = 0) (hqim : 0 < q.im) :
+    ‖p - q‖ ≤ ‖z - w‖ / (-(q⁻¹).im) := by
+  have hq0 : q ≠ 0 := fun h => by simp [h] at hq
+  have hsub : -(q⁻¹).im ≤ ‖p - q⁻¹‖ := by
+    refine le_trans ?_ (im_le_norm _)
+    rw [sub_im]
+    linarith
+  have h : (p - q) * (p - q⁻¹) = -((z - w) * p) := by
+    field_simp
+    linear_combination q * hp - p * hq
+  rw [le_div_iff₀ (neg_inv_im_pos hqim)]
+  calc ‖p - q‖ * -(q⁻¹).im ≤ ‖p - q‖ * ‖p - q⁻¹‖ := by gcongr
+    _ = ‖z - w‖ * ‖p‖ := by rw [← norm_mul, h, norm_neg, norm_mul]
+    _ ≤ ‖z - w‖ := mul_le_of_le_one_right (norm_nonneg _)
+        (norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim).le
+
+/-- **The root of `q² + w q + 1 = 0` in the upper half plane is a continuous function of `w`.** -/
+theorem tendsto_of_sq_add_mul_add_one_eq_zero {ι : Type*} {l : Filter ι} {ζ p : ι → ℂ} {w q : ℂ}
+    (hζ : Tendsto ζ l (𝓝 w)) (hp : ∀ᶠ k in l, p k ^ 2 + ζ k * p k + 1 = 0 ∧ 0 < (p k).im)
+    (hw : 0 < w.im) (hq : q ^ 2 + w * q + 1 = 0) (hqim : 0 < q.im) : Tendsto p l (𝓝 q) := by
+  refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero' (.of_forall fun _ => norm_nonneg _) ?_
+    (zero_div (-(q⁻¹).im) ▸ (tendsto_iff_norm_sub_tendsto_zero.1 hζ).div_const (-(q⁻¹).im)))
+  filter_upwards [hp, (continuous_im.tendsto w).comp hζ |>.eventually (lt_mem_nhds hw)] with k h h'
+  exact norm_sub_le_of_sq_add_mul_add_one_eq_zero h.1 h' h.2 hq hqim
+
 /-- **Stability of the fixed-point equation:** in the closed upper half plane, the distance to the
 root `p` with `0 < Im p` is controlled by the defect `s + (z + s)⁻¹`. -/
 theorem norm_sub_le_mul_norm_add_neg_inv_add {z p s : ℂ} (hp : p ^ 2 + z * p + 1 = 0)
     (hz : 0 < z.im) (hpim : 0 < p.im) (hs : 0 ≤ s.im) :
     ‖s - p‖ ≤ (1 + ‖p‖ / (-(p⁻¹).im)) * ‖s + (z + s)⁻¹‖ := by
   have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-  have hc : 0 < -(p⁻¹).im := by
-    rw [inv_im, neg_div, neg_neg]
-    exact div_pos hpim (normSq_pos.2 hp0)
+  have hc := neg_inv_im_pos hpim
   have hsub : -(p⁻¹).im ≤ ‖s - p⁻¹‖ := by
     refine le_trans ?_ (im_le_norm _)
     rw [sub_im]

@@ -93,9 +93,8 @@ theorem abs_integral_log_sum_exp_sub_gibbs_le_of_covariance {S E C Ω₁ Ω Ω' 
   have key := abs_integral_log_sum_exp_sub_le_of_covariance
     (X := fun (x : S × E) (p : Ω' × Ω) => X' x.1 p.1 + V x p.2)
     (Y := fun x => X (φ x)) hY hXφ (fun x => by
-      rw [integral_add (((hL' _).integrable one_le_two).comp_fst P)
-        (((hLV x).integrable one_le_two).comp_snd P'), integral_fun_fst, integral_fun_snd, hX'0,
-        hV0, smul_zero, smul_zero, add_zero]) (fun x => hX0 _) (fun x y => by
+      rw [integral_add_prod ((hL' _).integrable one_le_two) ((hLV x).integrable one_le_two), hX'0,
+        hV0, add_zero]) (fun x => hX0 _) (fun x y => by
       rw [integral_add_mul_add_prod (hL' _) (hL' _) (hLV x) (hLV y) (hV0 x) (hV0 y)]
       exact hδ x y) 0
   simp only [Pi.zero_apply, add_zero] at key

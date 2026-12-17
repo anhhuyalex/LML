@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedMarginal
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SignValued
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TiltedProd
 
 /-!
 # The cavity recursion for one Ising spin and independent neighbours
@@ -115,47 +116,21 @@ theorem integral_fst_count_tilted_star (b : ℝ) (J h : ι → ℝ) :
         fun p : ℤˣ × (ι → ℤˣ) =>
           (p.1 : ℝ) * b + ∑ i, (J i * (p.1 : ℝ) * (p.2 i : ℝ) + (p.2 i : ℝ) * h i)) =
       tanh (b + ∑ i, artanh (tanh (h i) * tanh (J i))) := by
-  -- the magnetizations of the isolated leaves
-  have hmag (i : ι) : ∫ y : ℤˣ, (y : ℝ) ∂Measure.count.tilted (fun y : ℤˣ => (y : ℝ) * h i) =
-      tanh (h i) := integral_count_tilted_units_int_eq_tanh (h i)
-  have hmsg (i : ι) (s : ℤˣ) :
-      log (∫ y : ℤˣ, exp (J i * (s : ℝ) * (y : ℝ) + (y : ℝ) * h i) ∂Measure.count) =
-        (log (∫ y : ℤˣ, exp ((y : ℝ) * h i) ∂Measure.count) +
-            (log (cosh (J i)) + log (1 - (tanh (h i) * tanh (J i)) ^ 2) / 2)) +
-          (s : ℝ) * artanh (tanh (h i) * tanh (J i)) := by
-    have : IsProbabilityMeasure (Measure.count.tilted fun y : ℤˣ => (y : ℝ) * h i) :=
-      isProbabilityMeasure_tilted Integrable.of_finite
-    have hZ : 0 < ∫ y : ℤˣ, exp ((y : ℝ) * h i) ∂Measure.count :=
-      integral_exp_pos Integrable.of_finite
-    have hsplit : ∫ y : ℤˣ, exp (J i * (s : ℝ) * (y : ℝ) + (y : ℝ) * h i) ∂Measure.count =
-        (∫ y : ℤˣ, exp ((y : ℝ) * h i) ∂Measure.count) *
-          ∫ y : ℤˣ, exp (J i * (s : ℝ) * (y : ℝ))
-            ∂Measure.count.tilted (fun y : ℤˣ => (y : ℝ) * h i) := by
-      rw [integral_exp_tilted, mul_div_cancel₀ _ hZ.ne']
-      simp only [Pi.add_apply, add_comm]
-    rw [hsplit, log_mul hZ.ne' (integral_exp_pos Integrable.of_finite).ne',
-      log_integral_exp_mul_units, hmag]
-    ring
-  have hmap := map_fst_tilted_prod_pi Measure.count (fun _ : ι => (Measure.count : Measure ℤˣ))
-    (D := fun s : ℤˣ => (s : ℝ) * b)
-    (V := fun s i y => J i * (s : ℝ) * (y : ℝ) + (y : ℝ) * h i) Integrable.of_finite
-  rw [Measure.pi_count, Measure.count_prod_count] at hmap
-  have hlaw : (Measure.count.tilted fun p : ℤˣ × (ι → ℤˣ) => (p.1 : ℝ) * b +
-        ∑ i, (J i * (p.1 : ℝ) * (p.2 i : ℝ) + (p.2 i : ℝ) * h i)).map Prod.fst =
-      Measure.count.tilted fun s : ℤˣ =>
-        (s : ℝ) * (b + ∑ i, artanh (tanh (h i) * tanh (J i))) := by
-    rw [hmap]
-    simp_rw [hmsg, sum_add_distrib]
-    rw [← tilted_add_const_exponent Measure.count
-      (fun s : ℤˣ => (s : ℝ) * (b + ∑ i, artanh (tanh (h i) * tanh (J i))))
-      (∑ i, (log (∫ y : ℤˣ, exp ((y : ℝ) * h i) ∂Measure.count) +
-        (log (cosh (J i)) + log (1 - (tanh (h i) * tanh (J i)) ^ 2) / 2)))]
-    congr 1
-    funext s
-    rw [mul_add, mul_sum, sum_add_distrib, sum_add_distrib]
-    ring
-  rw [← integral_count_tilted_units_int_eq_tanh, ← hlaw,
-    integral_map measurable_fst.aemeasurable
-      (measurable_of_countable fun s : ℤˣ => (s : ℝ)).aestronglyMeasurable]
+  have hp : ∀ i, IsProbabilityMeasure (Measure.count.tilted fun y : ℤˣ => (y : ℝ) * h i) :=
+    fun i => isProbabilityMeasure_tilted .of_finite
+  have key := integral_fst_tilted_star_units
+    (fun i => Measure.count.tilted fun y : ℤˣ => (y : ℝ) * h i) b J
+  simp only [integral_count_tilted_units_int_eq_tanh] at key
+  rw [← key]
+  congr 1
+  rw [show (fun p : ℤˣ × (ι → ℤˣ) => (p.1 : ℝ) * b + ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ)) =
+      (fun p => (p.1 : ℝ) * b) + fun p => ∑ i, J i * (p.1 : ℝ) * (p.2 i : ℝ) from rfl,
+    ← tilted_tilted .of_finite, tilted_prod_comp_fst _ _ fun s : ℤˣ => (s : ℝ) * b,
+    Measure.pi_tilted, Measure.tilted_prod_tilted, Measure.pi_count, Measure.count_prod_count,
+    tilted_tilted .of_finite]
+  congr 1
+  funext p
+  simp only [Pi.add_apply, sum_add_distrib]
+  ring
 
 end SpinGlasses

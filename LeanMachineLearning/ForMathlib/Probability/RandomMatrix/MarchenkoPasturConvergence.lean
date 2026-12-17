@@ -5,10 +5,9 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.MarchenkoPastur
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 
 /-!
 # Universality of the Marchenko–Pastur law
@@ -64,7 +63,7 @@ theorem isHermitian_smul_mul_transpose_ofReal (c : ℝ) (y : m × n → ℝ) :
 
 omit [DecidableEq n] in
 /-- `|S| ≤ 1 / |Im z|` and `S` is integrable against any probability measure. -/
-private theorem integrable_trace_wishart_resolvent [Nonempty m] {z : ℂ} (hz : z.im ≠ 0)
+private theorem integrable_trace_wishart_resolvent {z : ℂ} (hz : z.im ≠ 0)
     (μ : Measure (m × n → ℝ)) [IsProbabilityMeasure μ] :
     Integrable (fun y : m × n → ℝ => (Fintype.card m : ℂ)⁻¹ *
       (((Fintype.card n : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
@@ -76,11 +75,7 @@ private theorem integrable_trace_wishart_resolvent [Nonempty m] {z : ℂ} (hz : 
       (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ)).IsHermitian := by
     have h := isHermitian_smul_mul_transpose_ofReal ((Fintype.card n : ℝ)⁻¹) y
     rwa [ofReal_inv, ofReal_natCast] at h
-  have hm : (0 : ℝ) < Fintype.card m := by exact_mod_cast Fintype.card_pos
-  rw [norm_mul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ hm]
-  refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ =>
-    hH.norm_inv_apply_self_le hz i).trans_eq ?_)
-  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  exact hH.norm_inv_card_mul_trace_inv_le hz
 
 variable [Nonempty m] [Nonempty n] {ν : m × n → Measure ℝ} [∀ q, IsProbabilityMeasure (ν q)]
 
@@ -200,10 +195,7 @@ theorem integral_norm_trace_wishart_resolvent_sub_le
       measurable_const.mul (hentry j j))).inv).norm.aestronglyMeasurable
   set C : ℝ := (1 + ‖p‖ / (-(p⁻¹).im)) * (1 + α / z.im) * ‖w‖⁻¹ with hC
   have hC0 : 0 ≤ C := by
-    have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-    have : 0 < -(p⁻¹).im := by
-      rw [inv_im, neg_div, neg_neg]
-      exact div_pos hpim (normSq_pos.2 hp0)
+    have := Complex.neg_inv_im_pos hpim
     positivity
   set T : (m × n → ℝ) → ℂ := fun y => (M : ℂ)⁻¹ *
     (((N : ℂ)⁻¹ • (Matrix.of (fun i j => (y (i, j) : ℂ)) *
@@ -368,54 +360,8 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
   have hαC : ((√α : ℝ) : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 hα).ne'
   have hζt : Tendsto (fun k => ζ (a k)) l (𝓝 (ζ α)) :=
     ((tendsto_const_nhds.sub ((continuous_ofReal.tendsto _).comp hratio)).div hsqrtC hαC)
-  have hpt : Tendsto p l (𝓝 q) := by
-    set C : ℝ := 1 + ‖q‖ / (-(q⁻¹).im) with hC
-    have hbound : ∀ᶠ k in l, ‖p k - q‖ ≤
-        C * (‖ζ (a k) - ζ α‖ / ((ζ α).im * (z.im / √(a k)))) := by
-      filter_upwards [hev] with k ⟨hak, _⟩
-      have hpim := (hp k hak).2
-      refine (Complex.norm_sub_le_mul_norm_add_neg_inv_add hq hqim' hqim hpim.le).trans ?_
-      refine mul_le_mul_of_nonneg_left ?_ ?_
-      swap
-      · have hq0 : q ≠ 0 := fun h => by simp [h] at hq
-        have : 0 < -(q⁻¹).im := by
-          rw [inv_im, neg_div, neg_neg]
-          exact div_pos hqim (normSq_pos.2 hq0)
-        positivity
-      have hkim : 0 < (ζ (a k)).im := by
-        rw [hζim]
-        exact div_pos hz (Real.sqrt_pos.2 hak)
-      have h1 : (ζ α).im ≤ ‖ζ α + p k‖ := by
-        refine le_trans ?_ (abs_im_le_norm _)
-        rw [add_im]
-        exact (le_add_of_nonneg_right hpim.le).trans (le_abs_self _)
-      have h2 : (ζ (a k)).im ≤ ‖ζ (a k) + p k‖ := by
-        refine le_trans ?_ (abs_im_le_norm _)
-        rw [add_im]
-        exact (le_add_of_nonneg_right hpim.le).trans (le_abs_self _)
-      have h1' : ζ α + p k ≠ 0 := norm_pos_iff.1 (hqim'.trans_le h1)
-      have h2' : ζ (a k) + p k ≠ 0 := norm_pos_iff.1 (hkim.trans_le h2)
-      have hpk : p k = -(ζ (a k) + p k)⁻¹ := by
-        rw [← inv_neg]
-        refine eq_inv_of_mul_eq_one_left ?_
-        linear_combination -(hp k hak).1
-      have hdiff : p k + (ζ α + p k)⁻¹ = (ζ (a k) - ζ α) / ((ζ α + p k) * (ζ (a k) + p k)) := by
-        nth_rewrite 1 [hpk]
-        rw [neg_add_eq_sub, inv_sub_inv h1' h2']
-        congr 1
-        ring
-      rw [hdiff, norm_div, norm_mul, ← hζim]
-      exact div_le_div_of_nonneg_left (norm_nonneg _) (mul_pos hqim' hkim)
-        (mul_le_mul h1 h2 hkim.le (norm_nonneg _))
-    rw [tendsto_iff_norm_sub_tendsto_zero]
-    refine squeeze_zero' (Eventually.of_forall fun k => norm_nonneg _) hbound ?_
-    have h0 : Tendsto (fun k => ‖ζ (a k) - ζ α‖) l (𝓝 0) :=
-      tendsto_iff_norm_sub_tendsto_zero.1 hζt
-    have hden : Tendsto (fun k => (ζ α).im * (z.im / √(a k))) l
-        (𝓝 ((ζ α).im * (z.im / √α))) :=
-      (tendsto_const_nhds.div hsqrt (Real.sqrt_pos.2 hα).ne').const_mul _
-    simpa using (h0.div hden
-      (mul_pos hqim' (div_pos hz (Real.sqrt_pos.2 hα))).ne').const_mul C
+  have hpt : Tendsto p l (𝓝 q) :=
+    Complex.tendsto_of_sq_add_mul_add_one_eq_zero hζt (hev.mono fun k h => hp k h.1) hqim' hq hqim
   -- the deterministic limit
   set S : K → ℂ := fun k => (p k / (√(a k) : ℝ) - 1) / z with hS
   have hSt : Tendsto (fun k => ‖S k - (q / (√α : ℝ) - 1) / z‖) l (𝓝 0) :=
@@ -444,9 +390,7 @@ theorem tendsto_integral_norm_trace_wishart_resolvent_sub {K : Type*} {l : Filte
         Fintype.card (n k))) with hB
   have hBt : Tendsto B l (𝓝 0) := by
     have hq0 : q ≠ 0 := fun h => by simp [h] at hq
-    have hqinv : -(q⁻¹).im ≠ 0 := by
-      rw [inv_im, neg_div, neg_neg]
-      exact (div_pos hqim (normSq_pos.2 hq0)).ne'
+    have hqinv := (Complex.neg_inv_im_pos hqim).ne'
     have hC : Tendsto (fun k => 1 + ‖p k‖ / (-((p k)⁻¹).im)) l
         (𝓝 (1 + ‖q‖ / (-(q⁻¹).im))) :=
       (hpt.norm.div ((continuous_im.tendsto _).comp (hpt.inv₀ hq0)).neg hqinv).const_add 1
@@ -495,42 +439,13 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_marchenkoPastur {K : Type
             ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues - ∫ t, f t ∂marchenkoPastur α‖
       ∂(Measure.pi (ν k))) l (𝓝 0) := by
   have := isProbabilityMeasure_marchenkoPastur hα
-  -- only the nonempty matrices, which are eventually all of them, matter
-  refine (tendsto_comap'_iff
-    (i := ((↑) : {k // Nonempty (m k) ∧ Nonempty (n k)} → K)) ?_).1 ?_
-  · rw [Subtype.range_coe_subtype]
-    filter_upwards [hratio.eventually (lt_mem_nhds hα)] with k hk
-    refine ⟨Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_),
-      Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => ?_)⟩ <;> simp [h] at hk
-  have hm' : ∀ k : {k // Nonempty (m k) ∧ Nonempty (n k)}, Nonempty (m k) := fun k => k.2.1
-  have hn' : ∀ k : {k // Nonempty (m k) ∧ Nonempty (n k)}, Nonempty (n k) := fun k => k.2.2
-  have hμ : ∀ k, Measurable fun y : m k × n k → ℝ => empiricalMeasure
-      (isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k) : ℝ)⁻¹) y).eigenvalues :=
-    fun k => measurable_empiricalMeasure.comp (Measurable.of_eval <|
-      Matrix.IsHermitian.measurable_eigenvalues
-        (A := fun y : m k × n k → ℝ => (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) •
-          (Matrix.of (fun i j => (y (i, j) : ℂ)) * (Matrix.of (fun i j => (y (i, j) : ℂ)))ᵀ))
-        (fun y => isHermitian_smul_mul_transpose_ofReal _ y) fun i j => by
-          change Measurable fun y : m k × n k → ℝ =>
-            (((Fintype.card (n k) : ℝ)⁻¹ : ℝ) : ℂ) * ∑ l, (y (i, l) : ℂ) * (y (j, l) : ℂ)
-          refine measurable_const.mul (Finset.measurable_sum Finset.univ fun l _ => ?_)
-          exact (measurable_ofReal.comp (measurable_pi_apply (i, l))).mul
-            (measurable_ofReal.comp (measurable_pi_apply (j, l))))
-  refine tendsto_integral_norm_integral_sub_of_resolventTransform
-    (l := l.comap ((↑) : {k // Nonempty (m k) ∧ Nonempty (n k)} → K))
-    (Ω := fun k => m k.1 × n k.1 → ℝ) (P := fun k => Measure.pi (ν k.1))
-    (μ := fun k y => empiricalMeasure (isHermitian_smul_mul_transpose_ofReal
-      ((Fintype.card (n k.1) : ℝ)⁻¹) y).eigenvalues)
-    (fun k => hμ k.1) (fun z hz => ?_) hf hC
-  refine (tendsto_integral_norm_trace_wishart_resolvent_sub
-    (m := fun k : {k // Nonempty (m k) ∧ Nonempty (n k)} => m k) (n := fun k => n k.1)
-    (fun k => h1 k.1) (fun k => h2 k.1) (fun k => h4 k.1) hκ (fun k => hmom k.1) hα
-    (hN.comp tendsto_comap) (hratio.comp tendsto_comap) hz).congr fun k =>
-    integral_congr_ae (Eventually.of_forall fun y => ?_)
-  have hne : ∀ i, (((isHermitian_smul_mul_transpose_ofReal ((Fintype.card (n k.1) : ℝ)⁻¹)
-      y).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h => hz.ne (by rw [← h, ofReal_im])
-  dsimp only
-  rw [(isHermitian_smul_mul_transpose_ofReal _ y).resolventTransform_eigenvalues_eq_trace_inv
-    hne, ofReal_inv, ofReal_natCast]
+  refine tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv
+    (P := fun k => Measure.pi (ν k)) _ (fun k i j => ?_) ?_ (fun z hz => ?_) hf hC
+  · simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply]
+    fun_prop
+  · filter_upwards [hratio.eventually (lt_mem_nhds hα)] with k hk
+    exact Fintype.card_pos_iff.1 (Nat.pos_of_ne_zero fun h => by simp [h] at hk)
+  · simpa only [ofReal_inv, ofReal_natCast] using
+      tendsto_integral_norm_trace_wishart_resolvent_sub h1 h2 h4 hκ hmom hα hN hratio hz
 
 end ProbabilityTheory

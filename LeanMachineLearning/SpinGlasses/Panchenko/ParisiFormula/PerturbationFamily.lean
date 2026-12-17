@@ -50,9 +50,13 @@ variable {α τ Ω₀ : Type*} [Countable τ] {ρ : τ → Type*} [∀ p, Fintyp
   [MeasurableSpace Ω₀] {P₀ : Measure Ω₀} [IsProbabilityMeasure P₀] {H : Ω₀ → α → ℝ}
   {c : α → ∀ p, ρ p → ℝ} {b : τ → ℝ}
 
-/-- The disorder law: independent vectors with i.i.d. standard Gaussian coordinates. -/
-local notation "gaussianField" =>
-  Measure.infinitePi fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1
+/-- The law `uniformParameters[τ]` of the parameters of the perturbation: independent, with the uniform
+distribution on `[1, 2]`. -/
+scoped notation "uniformParameters[" τ "]" =>
+  Measure.infinitePi fun _ : τ => Measure.restrict volume (Set.Icc (1 : ℝ) 2)
+
+instance isProbabilityMeasure_restrict_Icc_one_two :
+    IsProbabilityMeasure (volume.restrict (Set.Icc (1 : ℝ) 2)) := ⟨by norm_num⟩
 
 omit [Countable τ] in
 /-- The coefficient vectors `b p x p c a p` of the perturbation have summable norms. -/
@@ -91,12 +95,12 @@ theorem identDistrib_perturbation_update [DecidableEq τ] [Finite α]
           t * (b p * (c a p ⬝ᵥ ω.2)))
       (fun (ω : Ω₀ × ∀ p, ρ p → ℝ) a =>
         H ω.1 a + ∑' q, ((b q * update x p t q) • c a q) ⬝ᵥ ω.2 q)
-      ((P₀.prod gaussianField).prod (Measure.pi fun _ : ρ p => gaussianReal 0 1))
-      (P₀.prod gaussianField) := by
+      ((P₀.prod gaussianField[ρ]).prod (Measure.pi fun _ : ρ p => gaussianReal 0 1))
+      (P₀.prod gaussianField[ρ]) := by
   have hT : MeasurePreserving
       (fun ω : (Ω₀ × ∀ p, ρ p → ℝ) × (ρ p → ℝ) => (ω.1.1, update ω.1.2 p ω.2))
-      ((P₀.prod gaussianField).prod (Measure.pi fun _ : ρ p => gaussianReal 0 1))
-      (P₀.prod gaussianField) :=
+      ((P₀.prod gaussianField[ρ]).prod (Measure.pi fun _ : ρ p => gaussianReal 0 1))
+      (P₀.prod gaussianField[ρ]) :=
     ((MeasurePreserving.id P₀).prod (measurePreserving_update_infinitePi
       (fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1) p)).comp
         (measurePreserving_prodAssoc _ _ _)
@@ -108,13 +112,13 @@ theorem identDistrib_perturbation_update [DecidableEq τ] [Finite α]
     rcases eq_or_ne q p with rfl | hq
     · simp
     · simpa [hq] using Or.inl (hx q)
-  have hsum : ∀ᵐ ω ∂((P₀.prod gaussianField).prod (Measure.pi fun _ : ρ p => gaussianReal 0 1)),
+  have hsum : ∀ᵐ ω ∂((P₀.prod gaussianField[ρ]).prod (Measure.pi fun _ : ρ p => gaussianReal 0 1)),
       ∀ a, Summable fun q => ((b q * update x p t q) • c a q) ⬝ᵥ (update ω.1.2 p ω.2) q :=
     ae_all_iff.2 fun a => (Measure.quasiMeasurePreserving_snd.comp hT.quasiMeasurePreserving).ae
       (ae_summable_dotProduct (summable_sqrt_smul_dotProduct hb hb0 hc hbd a))
   have hae : (fun (ω : (Ω₀ × ∀ p, ρ p → ℝ) × (ρ p → ℝ)) a =>
         (H ω.1.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.1.2 q) +
-          t * (b p * (c a p ⬝ᵥ ω.2))) =ᵐ[(P₀.prod gaussianField).prod
+          t * (b p * (c a p ⬝ᵥ ω.2))) =ᵐ[(P₀.prod gaussianField[ρ]).prod
             (Measure.pi fun _ : ρ p => gaussianReal 0 1)]
       (fun (ω : Ω₀ × ∀ p, ρ p → ℝ) a => H ω.1 a +
         ∑' q, ((b q * update x p t q) • c a q) ⬝ᵥ ω.2 q) ∘
@@ -150,10 +154,10 @@ theorem integral_gibbs_perturbation_update [Finite α] [DecidableEq τ]
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
     {x : τ → ℝ} {K : ℝ} (hx : ∀ p, |x p| ≤ K) (p : τ) (t : ℝ) {S : Type*} [Fintype S]
     (Ψ : (S → α) → ℝ) :
-    ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G (update x p t) ω) ∂(P₀.prod gaussianField) =
+    ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G (update x p t) ω) ∂(P₀.prod gaussianField[ρ]) =
       ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => Measure.count.tilted fun a =>
         (H ω.1.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.1.2 q) +
-          t * (b p * (c a p ⬝ᵥ ω.2))) ∂((P₀.prod gaussianField).prod
+          t * (b p * (c a p ⬝ᵥ ω.2))) ∂((P₀.prod gaussianField[ρ]).prod
             (Measure.pi fun _ : ρ p => gaussianReal 0 1)) := by
   simp only [hG]
   exact ((identDistrib_perturbation_update hH hb hb0 hc hx p t).comp
@@ -172,16 +176,16 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
     {φ : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → ℝ} (hφ : ∀ y ω, φ y ω =
       Real.log (∑ a, Real.exp (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)))
     (hv0 : 0 < v) (hv : ∀ y : τ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
-      ∫ ω, |φ y ω - ∫ ω', φ y ω' ∂(P₀.prod gaussianField)| ∂(P₀.prod gaussianField) ≤ v)
+      ∫ ω, |φ y ω - ∫ ω', φ y ω' ∂(P₀.prod gaussianField[ρ])| ∂(P₀.prod gaussianField[ρ]) ≤ v)
     {p : τ} (hvp : v ≤ b p ^ 2) {x : τ → ℝ} (hx : ∀ q, x q ∈ Set.Icc 0 3)
     (r₀ : R) {Φ : (R → α) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1) :
     ∫ t in (1 : ℝ)..2, |(∫ ω, ∫ σ, Φ (fun r => σ (some r)) *
           (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
             Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
-              ∂(Measure.pi fun _ : Option R => G (update x p t) ω) ∂(P₀.prod gaussianField)) +
-        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G (update x p t) ω) ∂(P₀.prod gaussianField)) *
+              ∂(Measure.pi fun _ : Option R => G (update x p t) ω) ∂(P₀.prod gaussianField[ρ])) +
+        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G (update x p t) ω) ∂(P₀.prod gaussianField[ρ])) *
         ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G (update x p t) ω)
-          ∂(P₀.prod gaussianField)| ≤
+          ∂(P₀.prod gaussianField[ρ])| ≤
       (2 + 27 * √v) / b p := by
   have hx3 : ∀ q, |x q| ≤ 3 := fun q => abs_le.2 ⟨by linarith [(hx q).1], (hx q).2⟩
   have hid := fun t => identDistrib_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc
@@ -191,13 +195,13 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
     · simp
     · simpa [hq] using hx3 q
   have hser : ∀ a, Integrable (fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
-      ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField) := fun a =>
+      ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField[ρ]) := fun a =>
     (integrable_tsum_dotProduct
       (summable_sqrt_smul_dotProduct hb (fun p => (hb0 p).le) hc hx0 a)).comp_snd P₀
-  have hH' : ∀ a, AEMeasurable (fun ω : Ω₀ × ∀ p, ρ p → ℝ => H ω.1 a) (P₀.prod gaussianField) :=
+  have hH' : ∀ a, AEMeasurable (fun ω : Ω₀ × ∀ p, ρ p → ℝ => H ω.1 a) (P₀.prod gaussianField[ρ]) :=
     fun a => ((hH a).comp measurable_fst).aemeasurable
   have hXZ := (hasDerivAt_integral_log_sum_exp_add_mul_random hH' hser
-    (hZ.comp_fst gaussianField) 1).1
+    (hZ.comp_fst gaussianField[ρ]) 1).1
   simp only [one_mul] at hXZ
   simp only [integral_gibbs_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc
     hG hx3 p]
@@ -205,13 +209,13 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
         ((H ω.1.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.1.2 q) +
           t * (b p * (c a p ⬝ᵥ ω.2)))) - ∫ ω', Real.log (∑ a, Real.exp
         ((H ω'.1.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω'.1.2 q) +
-          t * (b p * (c a p ⬝ᵥ ω'.2)))) ∂((P₀.prod gaussianField).prod
-            (Measure.pi fun _ : ρ p => gaussianReal 0 1))| ∂((P₀.prod gaussianField).prod
+          t * (b p * (c a p ⬝ᵥ ω'.2)))) ∂((P₀.prod gaussianField[ρ]).prod
+            (Measure.pi fun _ : ρ p => gaussianReal 0 1))| ∂((P₀.prod gaussianField[ρ]).prod
             (Measure.pi fun _ : ρ p => gaussianReal 0 1)) ≤ v := fun t ht => by
     have hlog : Measurable fun u : α → ℝ => Real.log (∑ a, Real.exp (u a)) := by fun_prop
     have h1 := ((hid t).comp hlog).integral_eq
     have h2 := ((hid t).comp (u := fun u : α → ℝ => |Real.log (∑ a, Real.exp (u a)) -
-      ∫ ω, φ (update x p t) ω ∂(P₀.prod gaussianField)|) (by fun_prop)).integral_eq
+      ∫ ω, φ (update x p t) ω ∂(P₀.prod gaussianField[ρ])|) (by fun_prop)).integral_eq
     simp only [comp_def, ← hφ] at h1 h2
     rw [h1, h2]
     refine hv _ fun q => ?_
@@ -219,7 +223,7 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
     · simpa using ht
     · simpa [hq] using hx q
   have hXm : ∀ a, AEMeasurable (fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
-      H ω.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField) :=
+      H ω.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField[ρ]) :=
     fun a => (hH' a).add (hser a).aemeasurable
   have hg : HasGaussianLaw (fun ω a => c a p ⬝ᵥ ω) (Measure.pi fun _ : ρ p => gaussianReal 0 1) :=
     hasGaussianLaw_dotProduct_family fun a => c a p
@@ -229,7 +233,7 @@ theorem intervalIntegral_abs_perturbation_defect_update_le [DecidableEq τ]
       ∂(Measure.pi fun _ : ρ p => gaussianReal 0 1) :=
     fun a a' => (integral_dotProduct_mul_dotProduct_pi_gaussianReal (c a p) (c a' p)).symm
   exact intervalIntegral_abs_gibbs_replica_defect_le
-    (P₀ := P₀.prod gaussianField) (P := Measure.pi fun _ : ρ p => gaussianReal 0 1)
+    (P₀ := P₀.prod gaussianField[ρ]) (P := Measure.pi fun _ : ρ p => gaussianReal 0 1)
     (X := fun ω a => H ω.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q)
     (g := fun a ω => c a p ⬝ᵥ ω) (C := fun a a' => c a p ⬝ᵥ c a' p) (s := b p)
     (φ := fun t ω => Real.log (∑ a, Real.exp
@@ -246,34 +250,38 @@ omit [IsProbabilityMeasure P₀] in
 theorem measurable_integral_gibbs_perturbation {α : Type*} [Finite α] [MeasurableSpace α]
     [MeasurableSingletonClass α] {H : Ω₀ → α → ℝ} {c : α → ∀ p, ρ p → ℝ}
     {G : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α} [SFinite P₀]
-    (hH : ∀ a, Measurable fun ω => H ω a)
+    (hH : ∀ a, AEMeasurable (fun ω => H ω a) P₀)
     (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) {S : Type*} [Fintype S] (Ψ : (S → α) → ℝ) :
     Measurable fun y => ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G y ω)
-      ∂(P₀.prod gaussianField) := by
+      ∂(P₀.prod gaussianField[ρ]) := by
+  have hH' : ∀ᵐ ω₀ ∂P₀, ∀ a, H ω₀ a = (hH a).mk _ ω₀ := ae_all_iff.2 fun a => (hH a).ae_eq_mk
   have hE : ∀ a, Measurable fun q : (τ → ℝ) × (Ω₀ × ∀ p, ρ p → ℝ) =>
-      H q.2.1 a + ∑' r, ((b r * q.1 r) • c a r) ⬝ᵥ q.2.2 r := fun a => by
-    refine ((hH a).comp (by fun_prop)).add (Measurable.tsum fun r => ?_)
+      (hH a).mk _ q.2.1 + ∑' r, ((b r * q.1 r) • c a r) ⬝ᵥ q.2.2 r := fun a => by
+    refine ((hH a).measurable_mk.comp (by fun_prop)).add (Measurable.tsum fun r => ?_)
     simp only [dotProduct, Pi.smul_apply, smul_eq_mul]
     fun_prop
-  simp only [hG]
-  exact ((stronglyMeasurable_integral_pi_count_tilted (R := S) hE (Θ := fun _ => Ψ)
-    fun σ => stronglyMeasurable_const).integral_prod_right (ν := P₀.prod gaussianField)).measurable
+  have key := ((stronglyMeasurable_integral_pi_count_tilted (R := S) hE (Θ := fun _ => Ψ)
+    fun σ => stronglyMeasurable_const).integral_prod_right
+      (ν := P₀.prod gaussianField[ρ])).measurable
+  convert key using 2 with y
+  refine integral_congr_ae ((Measure.quasiMeasurePreserving_fst.ae hH').mono fun ω hω => ?_)
+  simp only [hG, hω]
 
 /-- The annealed replica averages are bounded measurable functions of the parameters. -/
 theorem memLp_top_integral_gibbs_perturbation {α : Type*} [Finite α] [Nonempty α]
     [MeasurableSpace α] [MeasurableSingletonClass α] {H : Ω₀ → α → ℝ} {c : α → ∀ p, ρ p → ℝ}
     {G : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α}
-    (hH : ∀ a, Measurable fun ω => H ω a)
+    (hH : ∀ a, AEMeasurable (fun ω => H ω a) P₀)
     (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
     (μ : Measure (τ → ℝ)) {S : Type*} [Fintype S] (Ψ : (S → α) → ℝ) :
-    MemLp (fun y => ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G y ω) ∂(P₀.prod gaussianField))
+    MemLp (fun y => ∫ ω, ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G y ω) ∂(P₀.prod gaussianField[ρ]))
       ⊤ μ := by
   obtain ⟨C, hC⟩ := Finite.exists_le fun σ => |Ψ σ|
   refine memLp_top_of_bound (measurable_integral_gibbs_perturbation hH hG Ψ).aestronglyMeasurable C
     (ae_of_all _ fun y => ?_)
-  simpa using norm_integral_le_of_norm_le_const (μ := P₀.prod gaussianField) (C := C)
+  simpa using norm_integral_le_of_norm_le_const (μ := P₀.prod gaussianField[ρ]) (C := C)
     (f := fun ω => ∫ σ, Ψ σ ∂(Measure.pi fun _ : S => G y ω)) (ae_of_all _ fun ω => by
       rw [hG]
       exact abs_integral_pi_count_tilted_le _ hC)
@@ -284,17 +292,17 @@ fluctuations of the free energy is needed. -/
 theorem integrable_perturbation_defect {α : Type*} [Finite α] [Nonempty α] [MeasurableSpace α]
     [MeasurableSingletonClass α] {H : Ω₀ → α → ℝ} {c : α → ∀ p, ρ p → ℝ}
     {G : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → Measure α}
-    (hH : ∀ a, Measurable fun ω => H ω a)
+    (hH : ∀ a, AEMeasurable (fun ω => H ω a) P₀)
     (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
     (μ : Measure (τ → ℝ)) [IsFiniteMeasure μ] (p : τ) (r₀ : R) (Φ : (R → α) → ℝ) :
     Integrable (fun y => (∫ ω, ∫ σ, Φ (fun r => σ (some r)) *
           (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
             Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
-              ∂(Measure.pi fun _ : Option R => G y ω) ∂(P₀.prod gaussianField)) +
-        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G y ω) ∂(P₀.prod gaussianField)) *
+              ∂(Measure.pi fun _ : Option R => G y ω) ∂(P₀.prod gaussianField[ρ])) +
+        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G y ω) ∂(P₀.prod gaussianField[ρ])) *
         ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G y ω)
-          ∂(P₀.prod gaussianField)) μ := by
+          ∂(P₀.prod gaussianField[ρ])) μ := by
   have h := memLp_top_integral_gibbs_perturbation (P₀ := P₀) hH hG μ
     fun σ : Fin 2 → α => c (σ 0) p ⬝ᵥ c (σ 1) p
   have h' := memLp_top_integral_gibbs_perturbation (P₀ := P₀) hH hG μ Φ
@@ -310,7 +318,7 @@ the form of Eq. (3.38)).  Let `φ y` be the free energy for the parameters `y`, 
 replicas, and let `D y` be the defect
 `𝔼⟨Φ (∑_{r ≠ r₀} C(σ^{r₀}, σʳ) - n C(σ^{r₀}, σ^{n+1}))⟩ + 𝔼⟨Φ⟩ 𝔼⟨C(σ¹, σ²)⟩` for the covariance
 `C a a' = c a p ⬝ᵥ c a' p`. If `v ≤ (b p)²`, then the average of `|D|` over independent parameters
-with the uniform distribution `ν` on `[1, 2]` is at most `(2 + 27 √v) / b p`. -/
+with the uniform distribution on `[1, 2]` is at most `(2 + 27 √v) / b p`. -/
 theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H ω a)
     (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (H ω a))) P₀)
     (hb : Summable b) (hb0 : ∀ p, 0 < b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
@@ -319,30 +327,29 @@ theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H 
     {φ : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → ℝ} (hφ : ∀ y ω, φ y ω =
       Real.log (∑ a, Real.exp (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)))
     (hv0 : 0 < v) (hv : ∀ y : τ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
-      ∫ ω, |φ y ω - ∫ ω', φ y ω' ∂(P₀.prod gaussianField)| ∂(P₀.prod gaussianField) ≤ v)
-    {ν : Measure ℝ} (hν : ν = volume.restrict (Set.Icc 1 2))
+      ∫ ω, |φ y ω - ∫ ω', φ y ω' ∂(P₀.prod gaussianField[ρ])| ∂(P₀.prod gaussianField[ρ]) ≤ v)
     {p : τ} (hvp : v ≤ b p ^ 2) (r₀ : R) {Φ : (R → α) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1)
     {D : (τ → ℝ) → ℝ} (hD : ∀ y, D y = (∫ ω, ∫ σ, Φ (fun r => σ (some r)) *
           (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
             Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
-              ∂(Measure.pi fun _ : Option R => G y ω) ∂(P₀.prod gaussianField)) +
-        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G y ω) ∂(P₀.prod gaussianField)) *
+              ∂(Measure.pi fun _ : Option R => G y ω) ∂(P₀.prod gaussianField[ρ])) +
+        (∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G y ω) ∂(P₀.prod gaussianField[ρ])) *
         ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G y ω)
-          ∂(P₀.prod gaussianField)) :
-    ∫ x, |D x| ∂(Measure.infinitePi fun _ : τ => ν) ≤ (2 + 27 * √v) / b p := by
+          ∂(P₀.prod gaussianField[ρ])) :
+    ∫ x, |D x| ∂uniformParameters[τ] ≤ (2 + 27 * √v) / b p := by
   classical
-  have hνp : IsProbabilityMeasure ν := ⟨by rw [hν]; norm_num⟩
-  have hDi : Integrable D (Measure.infinitePi fun _ : τ => ν) := by
-    simpa only [← hD] using integrable_perturbation_defect (P₀ := P₀) hH hG
-      (Measure.infinitePi fun _ : τ => ν) p r₀ Φ
-  have hmp := measurePreserving_update_infinitePi (fun _ : τ => ν) p
-  have hIcc : ∀ᵐ x ∂(Measure.infinitePi fun _ : τ => ν), ∀ q, x q ∈ Set.Icc (1 : ℝ) 2 :=
-    ae_all_iff.2 fun q => (measurePreserving_eval_infinitePi (fun _ : τ => ν) q)
-      |>.quasiMeasurePreserving.ae (by rw [hν]; exact ae_restrict_mem measurableSet_Icc)
+  have hDi : Integrable D uniformParameters[τ] := by
+    simpa only [← hD] using integrable_perturbation_defect (P₀ := P₀)
+      (fun a => (hH a).aemeasurable) hG
+      uniformParameters[τ] p r₀ Φ
+  have hmp := measurePreserving_update_infinitePi
+    (fun _ : τ => Measure.restrict volume (Set.Icc (1 : ℝ) 2)) p
+  have hIcc : ∀ᵐ x ∂uniformParameters[τ], ∀ q, x q ∈ Set.Icc (1 : ℝ) 2 :=
+    Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
   have hDi' := hmp.integrable_comp_of_integrable hDi.abs
   rw [← hmp.hasLaw.integral_comp hDi.abs.aestronglyMeasurable, integral_prod _ hDi']
   have hconst : (2 + 27 * √v) / b p =
-      ∫ _, (2 + 27 * √v) / b p ∂(Measure.infinitePi fun _ : τ => ν) := by
+      ∫ _, (2 + 27 * √v) / b p ∂uniformParameters[τ] := by
     simp
   rw [hconst]
   refine integral_mono_ae hDi'.integral_prod_left (integrable_const _) ?_
@@ -350,7 +357,7 @@ theorem integral_abs_perturbation_defect_le (hH : ∀ a, Measurable fun ω => H 
   have h := intervalIntegral_abs_perturbation_defect_update_le hH hZ hb hb0 hc hG hφ hv0 hv hvp
     (x := x) (fun q => ⟨by linarith [(hx q).1], by linarith [(hx q).2]⟩) r₀ hΦ
   simp only [← hD] at h
-  rwa [intervalIntegral.integral_of_le one_le_two, ← integral_Icc_eq_integral_Ioc, ← hν] at h
+  rwa [intervalIntegral.integral_of_le one_le_two, ← integral_Icc_eq_integral_Ioc] at h
 
 end Average
 

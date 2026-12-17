@@ -118,10 +118,8 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
   have := hX.isProbabilityMeasure
   have hHi : ∀ s, MemLp (H s) 2 P₁ := fun s => (hH.eval s).memLp_two
   have hWi : ∀ a, MemLp (W a) 2 P₂ := fun a => (hW.hasGaussianLaw_eval a).memLp_two
-  have hpsd : (Matrix.of R).PosSemidef := by
-    simpa [hc] using Matrix.posSemidef_of_const_mul_dotProduct (fun s => c s 0) zero_le_one
   have hR1 : ∀ s s', R s s' ∈ Set.Icc (-1) 1 := fun s s' =>
-    abs_le.1 (Matrix.abs_apply_le_one_of_posSemidef_of_diag_eq_one hpsd hR s s')
+    abs_le.1 (Matrix.abs_le_one_of_dotProduct_eq (c := fun s => c s 0) (fun _ _ => by simp [hc]) hR s s')
   -- the inequality for a finite set of indices
   have hfin : ∀ F : Finset A, F.Nonempty → ∫ ω, Real.log (∑ s, Real.exp (H s ω)) ∂P₁ +
       ∫ ω, Real.log (∑ a ∈ F, w a * Real.exp (W a ω)) ∂P₂ ≤
@@ -138,9 +136,8 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
     have key := hC (α := S × F) (c := fun x => c x.1) (K := fun x y => R x.1 y.1)
       (fun x y p => hc _ _ p) (fun x => hR _) hXF (hH.add_prod hWF Prod.fst Prod.snd)
       (fun x => hX0 _) (fun x => by
-        rw [integral_add (((hHi _).integrable one_le_two).comp_fst P₂)
-          (((hWi _).integrable one_le_two).comp_snd P₁), integral_fun_fst, integral_fun_snd, hH0,
-          hW0, smul_zero, smul_zero, add_zero]) (M := N * L) (by positivity)
+        rw [integral_add_prod ((hHi _).integrable one_le_two) ((hWi _).integrable one_le_two), hH0,
+          hW0, add_zero]) (M := N * L) (by positivity)
       (fun x y => by
         rw [hcov, hcov, hXc, hXc, hR, hQ1, one_mul, ← h1]
         nlinarith [mul_le_mul_of_nonneg_left (hξ _ (hR1 x.1 y.1) _ (hQ x.2 y.2)) hN])

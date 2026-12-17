@@ -6,10 +6,9 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.ReciprocalIteration
-public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
-public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
 public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.ResolventRow
+public import LeanMachineLearning.ForMathlib.Probability.RandomMatrix.SpectralConvergence
 
 /-!
 # The resolvent of a Wigner matrix converges (Zdeborová–Krzakala, Section 3.3)
@@ -182,14 +181,7 @@ theorem integral_norm_trace_resolvent_sub_le [Nonempty ι] (hz : 0 < z.im) {p : 
       refine le_trans ?_ (abs_im_le_norm _)
       rw [add_im, abs_of_nonneg (add_nonneg hz.le (hSim x))]
       exact le_add_of_nonneg_right (hSim x)
-    have hSb : ∀ x, ‖S x‖ ≤ |z.im|⁻¹ := fun x => by
-      have hN : (0 : ℝ) < Fintype.card ι := by exact_mod_cast Fintype.card_pos
-      rw [hS]
-      simp only
-      rw [norm_mul, norm_inv, RCLike.norm_natCast, inv_mul_le_iff₀ hN]
-      refine (norm_sum_le _ _).trans ((Finset.sum_le_sum fun i _ =>
-        (hWh x).norm_inv_apply_self_le hz.ne' i).trans_eq ?_)
-      rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    have hSb : ∀ x, ‖S x‖ ≤ |z.im|⁻¹ := fun x => (hWh x).norm_inv_card_mul_trace_inv_le hz.ne'
     refine Integrable.of_bound (C := |z.im|⁻¹ + z.im⁻¹)
       (hSm.add (measurable_const.add hSm).inv).norm.aestronglyMeasurable
       (Eventually.of_forall fun x => ?_)
@@ -198,10 +190,7 @@ theorem integral_norm_trace_resolvent_sub_le [Nonempty ι] (hz : 0 < z.im) {p : 
     rw [norm_inv]
     exact inv_anti₀ hz (hzS x)
   have hC : 0 ≤ 1 + ‖p‖ / (-(p⁻¹).im) := by
-    have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-    have : 0 < -(p⁻¹).im := by
-      rw [inv_im, neg_div, neg_neg]
-      exact div_pos hpim (normSq_pos.2 hp0)
+    have := Complex.neg_inv_im_pos hpim
     positivity
   refine le_trans ?_ (mul_le_mul_of_nonneg_left hmain hC)
   rw [← integral_const_mul]
@@ -262,37 +251,15 @@ theorem tendsto_integral_norm_integral_eigenvalues_sub_semicircle {K : Type*} {l
             ENNReal.ofReal (√(4 - t ^ 2) / (2 * Real.pi))‖
       ∂(Measure.pi (ν k))) l (𝓝 0) := by
   have := isProbabilityMeasure_withDensity_sqrt_four_sub_sq_div_two_pi
-  -- only the nonempty matrices, which are eventually all of them, matter
-  refine (tendsto_comap'_iff (i := ((↑) : {k // Nonempty (n k)} → K)) ?_).1 ?_
-  · rw [Subtype.range_coe_subtype]
-    exact (hN.eventually_gt_atTop 0).mono fun k hk => Fintype.card_pos_iff.1 hk
-  have hne' : ∀ k : {k // Nonempty (n k)}, Nonempty (n k) := fun k => k.2
-  have hW : ∀ (k : K) (x : Sym2 (n k) → ℝ), (Matrix.of fun i j =>
-      (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)).IsHermitian := fun k x =>
-    isHermitian_of_sym2 (fun e => (((√(Fintype.card (n k)))⁻¹ * x e : ℝ) : ℂ))
-      fun _ => conj_ofReal _
-  have hμ : ∀ k, Measurable fun x : Sym2 (n k) → ℝ => empiricalMeasure (hW k x).eigenvalues :=
-    fun k => measurable_empiricalMeasure.comp (Measurable.of_eval <|
-      Matrix.IsHermitian.measurable_eigenvalues (hW k) fun i j => by
-        change Measurable fun x : Sym2 (n k) → ℝ =>
-          (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ)
-        fun_prop)
-  refine tendsto_integral_norm_integral_sub_of_resolventTransform
-    (l := l.comap ((↑) : {k // Nonempty (n k)} → K))
-    (Ω := fun k => Sym2 (n k.1) → ℝ) (P := fun k => Measure.pi (ν k.1))
-    (μ := fun k x => empiricalMeasure (hW k.1 x).eigenvalues) (fun k => hμ k.1) (fun z hz => ?_)
-    hf hC
+  refine tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv
+    (P := fun k => Measure.pi (ν k))
+    (W := fun k x => Matrix.of fun i j => (((√(Fintype.card (n k)))⁻¹ * x s(i, j) : ℝ) : ℂ))
+    _ (fun k i j => by simp only [of_apply]; fun_prop)
+    ((hN.eventually_gt_atTop 0).mono fun k hk => Fintype.card_pos_iff.1 hk) (fun z hz => ?_) hf hC
   obtain ⟨p, hp, hpim⟩ := Complex.exists_sq_add_mul_add_one_eq_zero_im_pos hz
-  have hsc := resolventTransform_withDensity_semicircle hp
-    (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim)
-  refine (tendsto_integral_norm_trace_resolvent_sub hz hp hpim (hN.comp tendsto_comap)
-    (fun k : {k // Nonempty (n k)} => h1 k.1) (fun k => h2 k.1) (fun k => h4 k.1) hκ
-    (fun k => hmom k.1) (fun k => hdiag k.1) (fun k => hτ k.1)).congr fun k =>
-    integral_congr_ae (Eventually.of_forall fun x => ?_)
-  have hne : ∀ i, (((hW k.1 x).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
-    hz.ne (by rw [← h, ofReal_im])
-  dsimp only
-  rw [hsc, (hW k.1 x).resolventTransform_eigenvalues_eq_trace_inv hne]
+  rw [resolventTransform_withDensity_semicircle hp
+    (Complex.norm_lt_one_of_sq_add_mul_add_one_eq_zero hp hz hpim)]
+  exact tendsto_integral_norm_trace_resolvent_sub hz hp hpim hN h1 h2 h4 hκ hmom hdiag hτ
 
 end ProbabilityTheory
 

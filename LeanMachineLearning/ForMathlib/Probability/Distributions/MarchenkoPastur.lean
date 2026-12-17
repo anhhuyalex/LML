@@ -421,10 +421,7 @@ theorem norm_sub_le_mul_norm_add_inv_marchenkoPastur (hα : 0 < α) {z p S : ℂ
   have hstab := Complex.norm_sub_le_mul_norm_add_neg_inv_add (z := w) (p := p) (s := P) hp hwim0
     hpim hPim
   have hC : 0 ≤ 1 + ‖p‖ / (-(p⁻¹).im) := by
-    have hp0 : p ≠ 0 := fun h => by simp [h] at hp
-    have : 0 < -(p⁻¹).im := by
-      rw [inv_im, neg_div, neg_neg]
-      exact div_pos hpim (normSq_pos.2 hp0)
+    have := Complex.neg_inv_im_pos hpim
     positivity
   have hnorm : ‖P + (w + P)⁻¹‖ ≤ ‖z‖ * √α * ‖e‖ * (1 + α / z.im) := by
     have hna : ‖a‖ = √α := by rw [haa, norm_real, Real.norm_of_nonneg ha.le]

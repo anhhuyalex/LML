@@ -121,12 +121,8 @@ theorem integral_siteField {ι : Type*} [Fintype ι] (ψ : ℝ → ℝ) (s : ι 
         ∂(γ[ι].prod labelLaw(fun _ => γ[ι])) = 0 := by
   have hB := (isGaussianProcess_sum_dotProduct_leafLabel (V := ℕ)
     fun (_ : Unit) (i : Fin r) => √(ψ (q (i + 1)) - ψ (q i)) • s).hasGaussianLaw_eval ((), α)
-  rw [integral_add (((memLp_dotProduct_pi_gaussianReal _).integrable one_le_two).comp_fst _)
-    (hB.integrable.comp_snd _), integral_fun_fst,
-    integral_fun_snd (fun ℓ => ∑ i : Fin r,
-      (√(ψ (q (i + 1)) - ψ (q i)) • s) ⬝ᵥ leafLabel ℓ α i),
-    integral_dotProduct_pi_gaussianReal, integral_sum_dotProduct_leafLabel]
-  simp
+  rw [integral_add_prod ((memLp_dotProduct_pi_gaussianReal _).integrable one_le_two) hB.integrable,
+    integral_dotProduct_pi_gaussianReal, integral_sum_dotProduct_leafLabel, add_zero]
 
 /-- The covariance of the field `∑ i, √(N (ψ(q(i + 1)) - ψ(q i))) (label i of α)` on the leaves is
 `N (ψ(q(α ∧ β)) - ψ(q 0))`. -/

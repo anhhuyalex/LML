@@ -37,11 +37,6 @@ namespace ProbabilityTheory
 variable {ι : Type*} {l : Filter ι} {Ω₀ : ι → Type*} [∀ i, MeasurableSpace (Ω₀ i)]
   {P₀ : ∀ i, Measure (Ω₀ i)} {ρ : ι → ℕ → Type*} [∀ i p, Fintype (ρ i p)]
 
-/-- The disorder law of the system `i`: independent vectors with i.i.d. standard Gaussian
-coordinates. -/
-local notation "gaussianField[" i "]" =>
-  Measure.infinitePi fun p => Measure.pi fun _ : ρ i p => gaussianReal 0 1
-
 /-- **Lower bounds for functionals of the overlap law of large perturbed systems.** Consider finite
 systems with the Gibbs measures `G i y` of the energies `X i + h i + ∑' q, s i 2^{-(q + 1)} y q (c i
 a q ⬝ᵥ ω q)`, where `X i` is a Gaussian field with second moments at most `V i` and `h i` is
@@ -73,17 +68,16 @@ theorem eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw [l.IsCounta
     {G : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → Measure (α i)}
     (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a =>
       X i ω.1 a + h i a + ∑' q, ((s i * (1 / 2) ^ (q + 1) * y q) • c i a q) ⬝ᵥ ω.2 q)
-    {ν : Measure ℝ} (hν : ν = volume.restrict (Set.Icc 1 2))
     {Φ : C(ProbabilityMeasure (ℕ → ℕ → ℝ), ℝ)} {m : ℝ}
     (hΦ : ∀ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ),
       IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) → m ≤ Φ Γ)
-    {A : ι → (ℕ → ℝ) → ℝ} (hA : ∀ᶠ i in l, Integrable (A i) (Measure.infinitePi fun _ : ℕ => ν))
+    {A : ι → (ℕ → ℝ) → ℝ} (hA : ∀ᶠ i in l, Integrable (A i) uniformParameters[ℕ])
     (hAΦ : ∀ ε > 0, ∀ᶠ i in l, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Set.Icc 1 2) →
       ∀ Λ : ProbabilityMeasure (ℕ → ℕ → ℝ),
-        (Λ : Measure (ℕ → ℕ → ℝ)) = (((P₀ i).prod gaussianField[i]).bind fun ω =>
+        (Λ : Measure (ℕ → ℕ → ℝ)) = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
           Measure.infinitePi fun _ : ℕ => G i y ω).map (fun σ k k' => K i (σ k) (σ k')) →
         Φ Λ - ε ≤ A i y) {ε : ℝ} (hε : 0 < ε) :
-    ∀ᶠ i in l, m - ε ≤ ∫ y, A i y ∂(Measure.infinitePi fun _ : ℕ => ν) := by
+    ∀ᶠ i in l, m - ε ≤ ∫ y, A i y ∂uniformParameters[ℕ] := by
   by_contra hcon
   obtain ⟨n, hn, hev⟩ := exists_seq_forall_of_frequently ((not_eventually.1 hcon).and_eventually
     ((hst.eventually_gt_atTop 0).and (hK.and (hA.and (hAΦ (ε / 2) (half_pos hε))))))
@@ -91,14 +85,13 @@ theorem eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw [l.IsCounta
   have hK1 := fun j => (hev j).2.2.1
   have hlow := fun j => (hev j).2.2.2.2
   have := fun i => (hX i).isProbabilityMeasure
-  have hνp : IsProbabilityMeasure ν := hν ▸ ⟨by norm_num⟩
   have hGp : ∀ i y ω, IsProbabilityMeasure (G i y ω) := fun i y ω =>
     hG i y ω ▸ isProbabilityMeasure_tilted .of_finite
   have hGm : ∀ i y, Measurable (G i y) := fun i y => by
     rw [funext (hG i y)]
     exact measurable_count_tilted _ fun a => ((hXm i a).comp measurable_fst).add_const _ |>.add
       ((measurable_tsum_dotProduct _).comp measurable_snd)
-  have hgram := fun j y => annealed_gram_array (P := (P₀ (n j)).prod gaussianField[n j])
+  have hgram := fun j y => annealed_gram_array (P := (P₀ (n j)).prod gaussianField[ρ (n j)])
     (hGm (n j) y) (c := K (n j)) (measurable_of_finite _) (by
       simpa [hc] using Matrix.posSemidef_of_const_mul_dotProduct (fun a => c (n j) a 0) zero_le_one)
     (measurableSet_singleton 1) (hK1 j) (T := ℕ) rfl
@@ -111,15 +104,14 @@ theorem eventually_le_integral_of_forall_isGhirlandaGuerraOverlapLaw [l.IsCounta
       Φ.continuous.continuousOn
   have hΛ₀ : ∀ j y, m₀ ≤ Φ (Λ j y) := fun j y => hm₀ ⟨Λ j y, fun _ =>
     ((ProbabilityMeasure.null_iff_toMeasure_null _ _).2 (mem_ae_iff.1 (hgram j y).2.1)).le, rfl⟩
-  have hy : ∀ᵐ y ∂(Measure.infinitePi fun _ : ℕ => ν), ∀ q, y q ∈ Set.Icc (1 : ℝ) 2 :=
-    ae_all_iff.2 fun q => (measurePreserving_eval_infinitePi (fun _ : ℕ => ν)
-      q).quasiMeasurePreserving.ae (hν ▸ ae_restrict_mem measurableSet_Icc)
+  have hy : ∀ᵐ y ∂uniformParameters[ℕ], ∀ q, y q ∈ Set.Icc (1 : ℝ) 2 :=
+    Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
   obtain ⟨x, δ, hδ, hx, hGG⟩ := exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw
     (l := atTop) (P₀ := fun j => P₀ (n j)) (X := fun j => X (n j)) (V := fun j => V (n j))
     (s := fun j => s (n j)) (A := fun j => A (n j)) (m := m₀ - ε / 2) (M := m - ε)
     (fun j => hX (n j)) (fun j => hXm (n j)) (fun j => hV (n j)) (fun j => h (n j))
     (fun j => (hev j).2.1) (hst.comp hn) (hVs.comp hn) (fun j => hc (n j)) hK1
-    (G := fun j => G (n j)) (fun j => hG (n j)) hν (fun j => (hev j).2.2.2.1)
+    (G := fun j => G (n j)) (fun j => hG (n j)) (fun j => (hev j).2.2.2.1)
     (fun j => hy.mono fun y hy => by linarith [hlow j y hy (Λ j y) rfl, hΛ₀ j y])
     fun j => (hlt j).le
   obtain ⟨φ, Λ', hφ, hlim, hΛ'K, hΛ'e⟩ := exists_tendsto_exchangeable_arrays hD

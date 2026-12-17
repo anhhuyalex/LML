@@ -38,21 +38,17 @@ namespace ProbabilityTheory
 
 variable {τ : Type*} [Countable τ] {ρ : τ → Type*} [∀ p, Fintype (ρ p)]
 
-/-- The disorder law: independent vectors with i.i.d. standard Gaussian coordinates. -/
-local notation "gaussianField" =>
-  Measure.infinitePi fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1
-
 omit [Countable τ] in
 /-- Each coordinate block `a ⬝ᵥ g p` of the disorder is a Gaussian variable. -/
 theorem hasGaussianLaw_coord (p : τ) (a : ρ p → ℝ) :
-    HasGaussianLaw (fun g : ∀ p, ρ p → ℝ => a ⬝ᵥ g p) gaussianField := by
+    HasGaussianLaw (fun g : ∀ p, ρ p → ℝ => a ⬝ᵥ g p) gaussianField[ρ] := by
   let L : (ρ p → ℝ) →L[ℝ] ℝ := ∑ i, a i • ContinuousLinearMap.proj i
   have hL : ∀ x, L x = a ⬝ᵥ x := fun x => by simp [L, dotProduct]
   have hmp := measurePreserving_eval_infinitePi
     (fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1) p
   have := isGaussian_pi_gaussianReal (κ := ρ p)
   refine ⟨((measurable_dotProduct p a).comp (measurable_pi_apply p)).aemeasurable, ?_⟩
-  have h : Measure.map (fun g : ∀ p, ρ p → ℝ => a ⬝ᵥ g p) gaussianField =
+  have h : Measure.map (fun g : ∀ p, ρ p → ℝ => a ⬝ᵥ g p) gaussianField[ρ] =
       (Measure.pi fun _ : ρ p => gaussianReal 0 1).map L := by
     rw [← hmp.map_eq, Measure.map_map L.continuous.measurable (measurable_pi_apply p)]
     congr 1
@@ -63,16 +59,16 @@ theorem hasGaussianLaw_coord (p : τ) (a : ρ p → ℝ) :
 omit [Countable τ] in
 /-- The coordinate blocks are independent. -/
 theorem iIndepFun_coord (a : ∀ p, ρ p → ℝ) :
-    iIndepFun (fun p (g : ∀ p, ρ p → ℝ) => a p ⬝ᵥ g p) gaussianField :=
+    iIndepFun (fun p (g : ∀ p, ρ p → ℝ) => a p ⬝ᵥ g p) gaussianField[ρ] :=
   iIndepFun_infinitePi (P := fun p => Measure.pi fun _ : ρ p => gaussianReal 0 1)
     (X := fun p (g : ρ p → ℝ) => a p ⬝ᵥ g) fun p => measurable_dotProduct p (a p)
 
 /-- **The law of a finite partial sum:** `∑_{p ∈ s} a p ⬝ᵥ g p ∼ 𝒩(0, ∑_{p ∈ s} ‖a p‖²)`. -/
 theorem map_finsetSum_dotProduct (a : ∀ p, ρ p → ℝ) (s : Finset τ) :
-    Measure.map (fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p) gaussianField =
+    Measure.map (fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p) gaussianField[ρ] =
       gaussianReal 0 (∑ p ∈ s, a p ⬝ᵥ a p).toNNReal := by
   classical
-  have hG : HasGaussianLaw (fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p) gaussianField := by
+  have hG : HasGaussianLaw (fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p) gaussianField[ρ] := by
     have := (iIndepFun_coord a).precomp (g := fun i : s => (i : τ)) Subtype.val_injective
     have h := iIndepFun.hasGaussianLaw_fun_sum
       (X := fun (i : s) (g : ∀ p, ρ p → ℝ) => a i ⬝ᵥ g i)
@@ -89,12 +85,12 @@ theorem map_finsetSum_dotProduct (a : ∀ p, ρ p → ℝ) (s : Finset τ) :
     exact sum_congr rfl fun p hp => by simp [ha', hp]
   have hsumm : Summable fun p => Real.sqrt (a' p ⬝ᵥ a' p) :=
     summable_of_ne_finset_zero (s := s) fun p hp => by simp [hsupp p hp]
-  have hmean : ∫ g : ∀ p, ρ p → ℝ, ∑ p ∈ s, a p ⬝ᵥ g p ∂gaussianField = 0 := by
+  have hmean : ∫ g : ∀ p, ρ p → ℝ, ∑ p ∈ s, a p ⬝ᵥ g p ∂gaussianField[ρ] = 0 := by
     rw [integral_finsetSum _ fun p _ => (memLp_coord p (a p)).integrable one_le_two]
     refine sum_eq_zero fun p _ => ?_
     rw [integral_comp_eval_infinitePi p (F := fun g => a p ⬝ᵥ g)
       (measurable_dotProduct p (a p)).aestronglyMeasurable, integral_dotProduct_pi_gaussianReal]
-  have hvar : ∫ g : ∀ p, ρ p → ℝ, (∑ p ∈ s, a p ⬝ᵥ g p) ^ 2 ∂gaussianField =
+  have hvar : ∫ g : ∀ p, ρ p → ℝ, (∑ p ∈ s, a p ⬝ᵥ g p) ^ 2 ∂gaussianField[ρ] =
       ∑ p ∈ s, a p ⬝ᵥ a p := by
     have h1 : ∑' p, a' p ⬝ᵥ a' p = ∑ p ∈ s, a p ⬝ᵥ a p := by
       rw [tsum_eq_sum (f := fun p => a' p ⬝ᵥ a' p) (s := s) fun p hp => by
@@ -111,7 +107,7 @@ theorem map_finsetSum_dotProduct (a : ∀ p, ρ p → ℝ) (s : Finset τ) :
 /-- For `∑ₚ ‖a p‖ < ∞` the series `∑ₚ a p ⬝ᵥ g p` converges almost surely. -/
 theorem ae_summable_dotProduct {a : ∀ p, ρ p → ℝ}
     (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) :
-    ∀ᵐ g ∂gaussianField, Summable fun p => a p ⬝ᵥ g p :=
+    ∀ᵐ g ∂gaussianField[ρ], Summable fun p => a p ⬝ᵥ g p :=
   ae_summable_of_tsum_eLpNorm_ne_top (f := fun p (g : ∀ p, ρ p → ℝ) => a p ⬝ᵥ g p)
     (ne_top_of_le_ne_top (tsum_eLpNorm_coord_ne_top ha) (tsum_le_tsum fun _ =>
       eLpNorm_le_eLpNorm_of_exponent_le one_le_two))
@@ -121,18 +117,18 @@ partial sums are Gaussian and converge almost surely, and so do their variances
 (`hasLaw_gaussianReal_of_ae_tendsto`). -/
 theorem map_tsum_dotProduct_eq_gaussianReal {a : ∀ p, ρ p → ℝ}
     (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) :
-    Measure.map (fun g : ∀ p, ρ p → ℝ => ∑' p, a p ⬝ᵥ g p) gaussianField =
+    Measure.map (fun g : ∀ p, ρ p → ℝ => ∑' p, a p ⬝ᵥ g p) gaussianField[ρ] =
       gaussianReal 0 (∑' p, a p ⬝ᵥ a p).toNNReal := by
   have hsq : Summable fun p => a p ⬝ᵥ a p := (ha.pow two_pos).congr fun p =>
     Real.sq_sqrt (Finset.sum_nonneg fun i _ => mul_self_nonneg (a p i))
   have hY (s : Finset τ) : HasLaw (fun g : ∀ p, ρ p → ℝ => ∑ p ∈ s, a p ⬝ᵥ g p)
-      (gaussianReal 0 (∑ p ∈ s, a p ⬝ᵥ a p).toNNReal) gaussianField :=
+      (gaussianReal 0 (∑ p ∈ s, a p ⬝ᵥ a p).toNNReal) gaussianField[ρ] :=
     ⟨(Finset.measurable_sum _ fun p _ => (measurable_dotProduct p (a p)).comp
       (measurable_pi_apply p)).aemeasurable, map_finsetSum_dotProduct a s⟩
   have hv : Tendsto (fun s : Finset τ => (∑ p ∈ s, a p ⬝ᵥ a p).toNNReal) atTop
       (𝓝 (∑' p, a p ⬝ᵥ a p).toNNReal) :=
     (continuous_real_toNNReal.tendsto _).comp hsq.hasSum
-  have hlim : ∀ᵐ g : ∀ p, ρ p → ℝ ∂gaussianField,
+  have hlim : ∀ᵐ g : ∀ p, ρ p → ℝ ∂gaussianField[ρ],
       Tendsto (fun s : Finset τ => ∑ p ∈ s, a p ⬝ᵥ g p) atTop (𝓝 (∑' p, a p ⬝ᵥ g p)) :=
     (ae_summable_dotProduct ha).mono fun g hg => hg.hasSum
   exact (hasLaw_gaussianReal_of_ae_tendsto hY hlim tendsto_const_nhds hv).map_eq
@@ -140,10 +136,10 @@ theorem map_tsum_dotProduct_eq_gaussianReal {a : ∀ p, ρ p → ℝ}
 /-- A Gaussian series is centered. -/
 theorem integral_tsum_dotProduct_eq_zero {a : ∀ p, ρ p → ℝ}
     (ha : Summable fun p => Real.sqrt (a p ⬝ᵥ a p)) :
-    ∫ g : ∀ p, ρ p → ℝ, ∑' p, a p ⬝ᵥ g p ∂gaussianField = 0 := by
+    ∫ g : ∀ p, ρ p → ℝ, ∑' p, a p ⬝ᵥ g p ∂gaussianField[ρ] = 0 := by
   have h := map_tsum_dotProduct_eq_gaussianReal ha
   have := integral_map (measurable_tsum_dotProduct a).aemeasurable
-    (f := id) aestronglyMeasurable_id (μ := gaussianField)
+    (f := id) aestronglyMeasurable_id (μ := gaussianField[ρ])
   rw [h] at this
   simp only [id] at this
   rw [integral_id_gaussianReal] at this
@@ -166,7 +162,7 @@ then `g ↦ (∑ₚ a s p ⬝ᵥ g p)_s` has a Gaussian law.  Every linear funct
 a Gaussian series, with coefficients the corresponding linear combinations. -/
 theorem hasGaussianLaw_tsum_dotProduct {S : Type*} [Finite S] {a : S → ∀ p, ρ p → ℝ}
     (ha : ∀ s, Summable fun p => Real.sqrt (a s p ⬝ᵥ a s p)) :
-    HasGaussianLaw (fun g (s : S) => ∑' p, a s p ⬝ᵥ g p) gaussianField := by
+    HasGaussianLaw (fun g (s : S) => ∑' p, a s p ⬝ᵥ g p) gaussianField[ρ] := by
   have := Fintype.ofFinite S
   classical
   have hm : Measurable fun g : ∀ p, ρ p → ℝ => fun s : S => ∑' p, a s p ⬝ᵥ g p :=
@@ -188,9 +184,9 @@ theorem hasGaussianLaw_tsum_dotProduct {S : Type*} [Finite S] {a : S → ∀ p, 
     refine (sqrt_dotProduct_self_sum_le univ fun s => c s • a s p).trans ?_
     exact (sum_congr rfl fun s _ => hsq s p).le
   -- almost surely every series converges, so `L X = H_b`
-  have hae : ∀ᵐ g ∂gaussianField, ∀ s, Summable fun p => a s p ⬝ᵥ g p :=
+  have hae : ∀ᵐ g ∂gaussianField[ρ], ∀ s, Summable fun p => a s p ⬝ᵥ g p :=
     ae_all_iff.2 fun s => ae_summable_dotProduct (ha s)
-  have hEq : (fun g : ∀ p, ρ p → ℝ => L fun s => ∑' p, a s p ⬝ᵥ g p) =ᵐ[gaussianField]
+  have hEq : (fun g : ∀ p, ρ p → ℝ => L fun s => ∑' p, a s p ⬝ᵥ g p) =ᵐ[gaussianField[ρ]]
       fun g => ∑' p, b p ⬝ᵥ g p := by
     filter_upwards [hae] with g hg
     simp only [hL, hb]

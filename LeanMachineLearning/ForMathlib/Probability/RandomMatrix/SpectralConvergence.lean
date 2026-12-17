@@ -1,0 +1,61 @@
+/-
+Copyright (c) 2026 LML Contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: LML Contributors
+-/
+module
+
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.StieltjesTransform
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.StieltjesContinuity
+
+/-!
+# From the trace of the resolvent to the distribution of the eigenvalues
+
+For random Hermitian matrices `W k` of any sizes, on any probability spaces, suppose that the
+normalized trace of `(W k - z)⁻¹` converges in `L¹` to the Stieltjes transform of a probability
+measure `ρ`, for every `z` in the upper half plane. Then the distribution of the eigenvalues of
+`W k` converges to `ρ`, weakly in mean
+(`ProbabilityTheory.tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv`).
+
+Wigner's semicircle law and the Marchenko–Pastur law are proved in this way: what depends on the
+model is only the limit of the trace.
+-/
+
+@[expose] public section
+
+open MeasureTheory Matrix Complex Filter Topology
+
+namespace ProbabilityTheory
+
+/-- **Convergence of the resolvents implies convergence of the spectra.** If the normalized trace of
+the resolvent of the random Hermitian matrices `W k` converges in `L¹` to the Stieltjes transform of
+`ρ` at every point of the upper half plane, then `E |∫ f dμ_k - ∫ f dρ| → 0` for every bounded
+continuous `f`, where `μ_k` is the uniform distribution on the eigenvalues of `W k`. -/
+theorem tendsto_integral_norm_integral_eigenvalues_sub_of_trace_inv {K : Type*} {l : Filter K}
+    [l.IsCountablyGenerated] {n : K → Type*} [∀ k, Fintype (n k)] [∀ k, DecidableEq (n k)]
+    {Ω : K → Type*} [∀ k, MeasurableSpace (Ω k)] {P : (k : K) → Measure (Ω k)}
+    [∀ k, IsProbabilityMeasure (P k)] {W : (k : K) → Ω k → Matrix (n k) (n k) ℂ}
+    (hW : ∀ k ω, (W k ω).IsHermitian) (hWm : ∀ k i j, Measurable fun ω => W k ω i j)
+    (hn : ∀ᶠ k in l, Nonempty (n k)) {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    (h : ∀ z : ℂ, 0 < z.im → Tendsto (fun k => ∫ ω, ‖(Fintype.card (n k) : ℂ)⁻¹ *
+      ((W k ω - z • 1)⁻¹).trace - resolventTransform (A := ℂ) ρ z‖ ∂P k) l (𝓝 0))
+    {f : ℝ → ℝ} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
+    Tendsto (fun k => ∫ ω, ‖∫ t, f t ∂empiricalMeasure (hW k ω).eigenvalues - ∫ t, f t ∂ρ‖ ∂P k)
+      l (𝓝 0) := by
+  refine (tendsto_comap'_iff (i := ((↑) : {k // Nonempty (n k)} → K)) ?_).1 ?_
+  · rwa [Subtype.range_coe_subtype]
+  have hne' : ∀ k : {k // Nonempty (n k)}, Nonempty (n k) := fun k => k.2
+  refine tendsto_integral_norm_integral_sub_of_resolventTransform
+    (l := l.comap ((↑) : {k // Nonempty (n k)} → K))
+    (Ω := fun k => Ω k.1) (P := fun k => P k.1)
+    (μ := fun k ω => empiricalMeasure (hW k.1 ω).eigenvalues)
+    (fun k => measurable_empiricalMeasure.comp (Measurable.of_eval <|
+      Matrix.IsHermitian.measurable_eigenvalues (hW k.1) (hWm k.1))) (fun z hz => ?_) hf hC
+  refine ((h z hz).comp tendsto_comap).congr fun k =>
+    integral_congr_ae (Eventually.of_forall fun ω => ?_)
+  have hne : ∀ i, (((hW k.1 ω).eigenvalues i : ℝ) : ℂ) ≠ z := fun i h =>
+    hz.ne (by rw [← h, ofReal_im])
+  dsimp only
+  rw [(hW k.1 ω).resolventTransform_eigenvalues_eq_trace_inv hne]
+
+end ProbabilityTheory
