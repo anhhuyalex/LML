@@ -8,6 +8,7 @@ module
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LipschitzBounds
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionRemovedTerm
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Probability.Moments.Variance
 
 /-!
@@ -18,7 +19,6 @@ Krzakala--Zdeborová, Appendix 1.C, Theorem 5. If `X ∈ [-1, 1]` is concentrate
 `tanh (β m + h)`. For a Gibbs measure this says that the magnetization of one spin is close to
 `tanh (β (m + h))`.
 
-* `MeasureTheory.integral_abs_sub_integral_le_sqrt_variance`: `𝔼 |X - 𝔼 X| ≤ √Var X`.
 * `abs_div_sub_div_le_of_one_le`: the quotient estimate behind the book's inequality for
   `|a₁ / b₁ - a₂ / b₂|`, in the form needed for `a = sinh`, `b = cosh`.
 * `MeasureTheory.abs_integral_sinh_div_integral_cosh_sub_tanh_le`: the estimate, with the explicit
@@ -58,14 +58,6 @@ theorem abs_div_sub_div_le_of_one_le {𝕜 : Type*} [Field 𝕜] [LinearOrder �
   exact (abs_add_le _ _).trans (add_le_add h1 h2)
 
 namespace MeasureTheory
-
-/-- **Mean absolute deviation is at most the standard deviation:** `𝔼 |X - 𝔼 X| ≤ √Var X`. -/
-theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
-    {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (hX : MemLp X 2 ν) :
-    ∫ ω, |X ω - ∫ x, X x ∂ν| ∂ν ≤ √(Var[X; ν]) := by
-  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
-  exact Real.le_sqrt_of_sq_le
-    (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
 
 /-- **Mean-field estimate** (Krzakala--Zdeborová, Appendix 1.C, Theorem 5). For a measurable random
 variable `X` with `|X| ≤ R` almost surely (hence square integrable) and real `β`, `h`,

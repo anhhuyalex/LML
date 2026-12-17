@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.SqrtCauchySchwarz
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
-public import LeanMachineLearning.ForMathlib.Probability.Moments.TanhMeanFieldEstimate
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 
 /-!

@@ -198,6 +198,7 @@ public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.M
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Restrict
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductCentering
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.FiniteProductBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedInverse
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.BorderedResolvent
@@ -327,6 +328,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeasurePrese
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MomentHolder
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulAddBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MulExpMoment
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParameterSelection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.Pi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiCoordinates
@@ -535,6 +537,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.DovbyshSud
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.FinitePermutation
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.DensityInvariance
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Identities
+public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawUniqueness
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapSupport
@@ -1017,6 +1020,7 @@ public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianComparison
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianCovarianceInterpolation
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPCountable
+public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomBias
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomWeights
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPSecondDerivative
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationBounded
@@ -1039,6 +1043,7 @@ public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsOverlapCovariances
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaAffineDerivative
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaMarginal
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsTBasisOrthogonality
+public import LeanMachineLearning.SpinGlasses.Gibbs.ObservableConcentration
 public import LeanMachineLearning.SpinGlasses.Gibbs.StarCavity
 public import LeanMachineLearning.SpinGlasses.MeanField
 public import LeanMachineLearning.SpinGlasses.Panchenko.AizenmanSimsStarr.AizenmanSimsStarr
@@ -1051,6 +1056,8 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.GuerraTonine
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbationFamily
 public import LeanMachineLearning.SpinGlasses.Panchenko.PoissonDirichlet.GhirlandaGuerra
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadeLaw

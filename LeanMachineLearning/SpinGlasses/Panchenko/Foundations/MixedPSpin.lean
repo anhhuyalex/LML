@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
+public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductTensor
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeries
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianSeriesLaw
@@ -63,12 +64,6 @@ section Pure
 
 variable {ι : Type*} [Fintype ι]
 
-/-- `∑_{i : Fin p → ι} ∏ₖ σ(iₖ) τ(iₖ) = (σ ⬝ᵥ τ)^p`: the multi-index sum factorizes, over
-any commutative semiring. -/
-theorem sum_prod_mul_prod_eq_pow {R : Type*} [CommSemiring R] (p : ℕ) (σ τ : ι → R) :
-    ∑ idx : Fin p → ι, (∏ k, σ (idx k)) * ∏ k, τ (idx k) = (σ ⬝ᵥ τ) ^ p := by
-  simp only [← Finset.prod_mul_distrib, dotProduct, Fintype.sum_pow]
-
 /-- The `p`-spin form with coefficient `c` is a linear form of the disorder, with coefficient
 vector `idx ↦ c * ∏ₖ σ(idxₖ)`. -/
 private lemma mul_sum_mul_prod_eq_dotProduct {p : ℕ} (c : ℝ) (σ : ι → ℝ) (g : (Fin p → ι) → ℝ) :
@@ -87,12 +82,11 @@ theorem pureCoeff_dotProduct_pureCoeff [Nonempty ι] {p : ℕ} (hp : 1 ≤ p) (�
   have hc : (Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) * (Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) =
       ((Fintype.card ι : ℝ)⁻¹) ^ (p - 1) := by
     rw [← mul_pow, Real.inv_sqrt_mul_self hN.le]
-  have h : ∀ idx : Fin p → ι,
-      ((Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) * ∏ k, σ (idx k)) *
-        ((Real.sqrt (Fintype.card ι))⁻¹ ^ (p - 1) * ∏ k, τ (idx k)) =
-      ((Fintype.card ι : ℝ)⁻¹) ^ (p - 1) * ((∏ k, σ (idx k)) * ∏ k, τ (idx k)) := fun idx => by
-    rw [← hc]; ring
-  simp only [dotProduct, h, ← Finset.mul_sum, sum_prod_mul_prod_eq_pow]
+  have h := dotProduct_prod_prod_eq_pow (κ := Fin p) σ τ
+  rw [Fintype.card_fin] at h
+  simp only [← smul_eq_mul, ← Pi.smul_def, smul_dotProduct, dotProduct_smul]
+  simp only [h, smul_eq_mul]
+  rw [← mul_assoc, hc]
   obtain ⟨q, rfl⟩ := Nat.exists_eq_add_of_le' hp
   simp only [Nat.add_sub_cancel, mul_pow, pow_succ, inv_pow]
   field_simp

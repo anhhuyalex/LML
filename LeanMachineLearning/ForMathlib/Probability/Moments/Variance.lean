@@ -13,6 +13,7 @@ import Mathlib.MeasureTheory.Integral.Prod
 /-!
 # Variance and centered moments
 
+* `MeasureTheory.integral_abs_sub_integral_le_sqrt_variance`: `𝔼 |X - 𝔼 X| ≤ √Var X`;
 * `MeasureTheory.integral_integral_sq_sub_integral_sq_eq_integral_variance` and the two-replica
   identities `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral(_of_integrable)` and the
   bounds `MeasureTheory.integral_prod_sum_mul_nonneg_and_le(_of_memLp)` (general measure; finite
@@ -31,6 +32,14 @@ import Mathlib.MeasureTheory.Integral.Prod
 namespace MeasureTheory
 
 open ProbabilityTheory
+
+/-- **Mean absolute deviation is at most the standard deviation:** `𝔼 |X - 𝔼 X| ≤ √Var X`. -/
+theorem integral_abs_sub_integral_le_sqrt_variance {Ω : Type*} [MeasurableSpace Ω]
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {X : Ω → ℝ} (hX : MemLp X 2 ν) :
+    ∫ ω, |X ω - ∫ x, X x ∂ν| ∂ν ≤ √(Var[X; ν]) := by
+  rw [variance_eq_integral hX.aestronglyMeasurable.aemeasurable]
+  exact Real.le_sqrt_of_sq_le
+    (sq_integral_abs_le_integral_sq (hX.sub (memLp_const _)).integrable_sq)
 
 /-- The average conditional variance is the mean second moment minus the mean squared
 conditional mean. Only almost everywhere square integrability of the sections is needed. -/

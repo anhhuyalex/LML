@@ -45,8 +45,9 @@ theorem exists_le_integral_add_sqrt_and_le {X : Type*} [MeasurableSpace X] {μ :
     ∃ x, p x ∧ A x ≤ (∫ y, A y ∂μ) + √(∫ y, Δ y ∂μ) ∧
       Δ x ≤ (∫ y, Δ y ∂μ) + ((∫ y, A y ∂μ) - m) * √(∫ y, Δ y ∂μ) := by
   rcases (integral_nonneg_of_ae hΔ0).eq_or_lt with h0 | h0
-  · obtain ⟨x, hx, hpx, hx0⟩ := ((frequently_ae_iff.2 (measure_le_integral_pos hA).ne').and_eventually
-      (hp.and ((integral_eq_zero_iff_of_nonneg_ae hΔ0 hΔ).1 h0.symm))).exists
+  · obtain ⟨x, hx, hpx, hx0⟩ := ((frequently_ae_iff.2
+      (measure_le_integral_pos hA).ne').and_eventually (hp.and
+        ((integral_eq_zero_iff_of_nonneg_ae hΔ0 hΔ).1 h0.symm))).exists
     exact ⟨x, hpx, by simpa [← h0] using hx, by simpa [← h0] using hx0.le⟩
   set r := √(∫ y, Δ y ∂μ)
   have hr : 0 < r := Real.sqrt_pos.2 h0
@@ -98,7 +99,8 @@ theorem exists_forall_tendsto_of_tendsto_integral_abs {ι J : Type*} [Countable 
   have hε : Tendsto (fun i => ∫ x, ∑' j, F j i x ∂μ i) l (𝓝 0) := by
     simp only [fun i => (integral_tsum_of_summable_integral_norm (fun j => hFi j i) (hsum i)).symm]
     rw [← tsum_zero (α := ℝ) (β := J)]
-    refine tendsto_tsum_of_dominated_convergence hw.summable (fun j => ?_) (.of_forall fun i j => ?_)
+    refine tendsto_tsum_of_dominated_convergence hw.summable (fun j => ?_)
+      (.of_forall fun i j => ?_)
     · refine squeeze_zero (fun i => integral_nonneg (hF0 j i)) (fun i => ?_)
         (by simpa using (hlim j).const_mul (w j))
       rw [← integral_const_mul]
