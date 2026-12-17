@@ -169,9 +169,9 @@ theorem integral_log_integral_exp_sum_mul_eq_integral_pi (ha : ∀ k, AEMeasurab
   rw [← (iIndepFun_iff_map_fun_eq_pi_map hXm).1 hX, integral_map (.of_eval hXm)
     (continuous_log_integral_exp_sum_mul ha hA).aestronglyMeasurable]
 
-/-- **Universality of the log-partition function for independent random variables.** The families `X`
-and `Y` can be defined on different probability spaces. They have independent members with the same
-means, the same second moments and finite third moments. -/
+/-- **Universality of the log-partition function for independent random variables.** The families
+`X` and `Y` can be defined on different probability spaces. They have independent members with the
+same means, the same second moments and finite third moments. -/
 theorem abs_integral_log_integral_exp_sum_mul_sub_le_of_iIndepFun
     (ha : ∀ k, AEMeasurable (a k) η) (hA : ∀ k, ∀ᵐ σ ∂η, |a k σ| ≤ A k)
     {Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {P : Measure Ω} {P' : Measure Ω'}

@@ -727,12 +727,14 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GrowthCentredMo
 public import LeanMachineLearning.ForMathlib.Probability.Moments.HerbstIteration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumExpansion
 public import LeanMachineLearning.ForMathlib.Probability.Moments.IidSumMoments
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LindebergReplacement
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.ConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Concentration
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.GaussianConcaveTilt
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Herbst
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.Poincare
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LogConcave.PoincareApproximation
+public import LeanMachineLearning.ForMathlib.Probability.Moments.LogPartitionUniversality
 public import LeanMachineLearning.ForMathlib.Probability.Moments.LowerTailBoundedSum
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
@@ -1072,6 +1074,7 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.MixedPSpin
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.SKModel
 public import LeanMachineLearning.SpinGlasses.Panchenko.Foundations.ThermodynamicLimit
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ConcentrationAtDifferentiability
+public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.DisorderUniversality
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GaussianPerturbation
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GenericModels
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.GuerraBound
