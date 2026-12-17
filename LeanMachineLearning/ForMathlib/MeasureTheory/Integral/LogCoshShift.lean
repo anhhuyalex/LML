@@ -99,7 +99,7 @@ theorem hasDerivAt_integral_log_two_mul_cosh_add (hg : Integrable g μ) (y : ℝ
     (F' := fun y a => Real.tanh (g a + y)) 1
     (fun x => Real.continuous_log_two_mul_cosh.comp_aestronglyMeasurable
       (hg.aestronglyMeasurable.add aestronglyMeasurable_const))
-    (integrable_log_two_mul_cosh_add hg y) (integrable_tanh_add hg.aestronglyMeasurable y).1
+    (integrable_log_two_mul_cosh_add hg y)
     (Eventually.of_forall fun a x => by simpa using (Real.abs_tanh_lt_one _).le)
     (Eventually.of_forall fun a x => ?_)
   exact (Real.hasDerivAt_log_two_mul_cosh (g a + x)).comp_const_add (g a) x

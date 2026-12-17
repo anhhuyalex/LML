@@ -7,12 +7,15 @@ module
 
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.AEStronglyMeasurableDeriv
+
 /-!
 # Differentiation under the integral with a constant bound
 
 Under a finite measure, a uniform constant bound on the derivative is an integrable dominating
 function. This specializes Mathlib's `hasDerivAt_integral_of_dominated_loc_of_deriv_le` to that
-case, with global differentiability in the parameter.
+case, with global differentiability in the parameter. The measurability of the derivative is not a
+hypothesis: the derivative is a limit of measurable difference quotients.
 
 ## Main declarations
 
@@ -32,9 +35,11 @@ variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ
 `x ↦ ∫ F x a ∂μ` has derivative `∫ F' x₀ a ∂μ` at every `x₀`. -/
 theorem hasDerivAt_integral_of_norm_deriv_le_const {F F' : 𝕜 → α → E} {x₀ : 𝕜} (M : ℝ)
     (hF_meas : ∀ x, AEStronglyMeasurable (F x) μ) (hF_int : Integrable (F x₀) μ)
-    (hF'_meas : AEStronglyMeasurable (F' x₀) μ) (h_bound : ∀ᵐ a ∂μ, ∀ x, ‖F' x a‖ ≤ M)
+    (h_bound : ∀ᵐ a ∂μ, ∀ x, ‖F' x a‖ ≤ M)
     (h_diff : ∀ᵐ a ∂μ, ∀ x, HasDerivAt (F · a) (F' x a) x) :
     HasDerivAt (fun x => ∫ a, F x a ∂μ) (∫ a, F' x₀ a ∂μ) x₀ :=
   (hasDerivAt_integral_of_dominated_loc_of_deriv_le (bound := fun _ => M) univ_mem
-    (Eventually.of_forall hF_meas) hF_int hF'_meas (h_bound.mono fun _ h x _ => h x)
+    (Eventually.of_forall hF_meas) hF_int
+    (aestronglyMeasurable_of_hasDerivAt_param (h_diff.mono fun _ h => h x₀) hF_meas)
+    (h_bound.mono fun _ h x _ => h x)
     (integrable_const M) (h_diff.mono fun _ h x _ => h x)).2

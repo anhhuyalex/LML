@@ -6,7 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDerivative
+public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityEndpoint
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.OffDiag
 
 /-!

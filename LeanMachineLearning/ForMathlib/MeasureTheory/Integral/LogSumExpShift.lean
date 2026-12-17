@@ -94,13 +94,6 @@ theorem aestronglyMeasurable_softmax (hg : AEStronglyMeasurable g μ) (y : S →
       fun u => (Finset.sum_pos (fun t _ => Real.exp_pos _) Finset.univ_nonempty).ne'
   exact hc.comp_aestronglyMeasurable hg
 
-omit [IsFiniteMeasure μ] in
-theorem aestronglyMeasurable_softmax_mul (hg : AEStronglyMeasurable g μ) (y v : S → ℝ) :
-    AEStronglyMeasurable (fun a => ∑ s, (Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) *
-      v s) μ :=
-  Finset.univ.aestronglyMeasurable_fun_sum fun s _ =>
-    (aestronglyMeasurable_softmax hg y s).mul_const _
-
 theorem integrable_softmax (hg : AEStronglyMeasurable g μ) (y : S → ℝ) (s : S) :
     Integrable (fun a => Real.exp (g a s + y s) / ∑ t, Real.exp (g a t + y t)) μ :=
   Integrable.mono' (integrable_const 1) (aestronglyMeasurable_softmax hg y s)
@@ -121,10 +114,6 @@ theorem hasDerivAt_integral_log_sum_exp_add_mul (hg : Integrable g μ) (y v : S 
   have h0 : Integrable (fun a => Real.log (∑ s, Real.exp (g a s + (y s + 0 * v s)))) μ := by
     simp only [zero_mul, add_zero]
     exact integrable_log_sum_exp_add hg y
-  have hF' : AEStronglyMeasurable (fun a => ∑ s, (Real.exp (g a s + (y s + 0 * v s)) /
-      ∑ t, Real.exp (g a t + (y t + 0 * v t))) * v s) μ := by
-    simp only [zero_mul, add_zero]
-    exact aestronglyMeasurable_softmax_mul hg.aestronglyMeasurable y v
   have hd : ∀ a (x : ℝ),
       HasDerivAt (fun x : ℝ => Real.log (∑ s, Real.exp (g a s + (y s + x * v s))))
       (∑ s, (Real.exp (g a s + (y s + x * v s)) /
@@ -150,7 +139,7 @@ theorem hasDerivAt_integral_log_sum_exp_add_mul (hg : Integrable g μ) (y v : S 
     (F := fun x a => Real.log (∑ s, Real.exp (g a s + (y s + x * v s))))
     (F' := fun x a => ∑ s, (Real.exp (g a s + (y s + x * v s)) /
       ∑ t, Real.exp (g a t + (y t + x * v t))) * v s) (∑ s, |v s|)
-    (fun x => (hF x).comp_aestronglyMeasurable hg.aestronglyMeasurable) h0 hF'
+    (fun x => (hF x).comp_aestronglyMeasurable hg.aestronglyMeasurable) h0
     (Eventually.of_forall hb) (Eventually.of_forall hd)
   simpa only [zero_mul, add_zero] using key
 

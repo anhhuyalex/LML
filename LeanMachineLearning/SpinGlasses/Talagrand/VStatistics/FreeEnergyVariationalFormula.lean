@@ -70,7 +70,7 @@ theorem smartPathPotential₂_of_tiltedFieldOperator_fixedPoint {Z Ξ : Type*} [
       hasDerivAt_tiltedFieldOperator (μ := μ) (ν := ν) (α := α) (u := fun t x => w x t)
         (W := fun t x => w₁ x t) hθ (fun t x => hu.abs_partial_le x t) hu.measurable_partial_snd
         (fun t x => hu.hasDerivAt_partial x t) (fun t x => hu.abs_partial₂_le x t)
-        (fun x => hu.measurable_partial₂.comp (measurable_const.prodMk measurable_id)) hhm x
+        hhm x
   exact
     { differentiable := fun x => (hd x).differentiableAt
       abs_le := hh1

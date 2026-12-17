@@ -290,14 +290,9 @@ theorem hasDerivAt_integral_mul_exp_comp_add {μ : Measure ℝ} [IsFiniteMeasure
     have h2 := ((hu (y + c * ξ)).hasDerivAt.comp_add_const y (c * ξ)).exp
     refine (h1.mul h2).congr_deriv ?_
     ring
-  have hdm : AEStronglyMeasurable (fun ξ => (deriv f (x + c * ξ) +
-      f (x + c * ξ) * deriv u (x + c * ξ)) * Real.exp (u (x + c * ξ))) μ :=
-    ((((measurable_deriv f).comp (haff x)).add ((hfm.comp (haff x)).mul
-      ((measurable_deriv u).comp (haff x)))).mul
-        (hum.comp (haff x)).exp).aestronglyMeasurable
   refine hasDerivAt_integral_of_norm_deriv_le_const (μ := μ)
     (F := fun y ξ => f (y + c * ξ) * Real.exp (u (y + c * ξ))) ((B' + B * D) * Real.exp U) hmeas
-    hint hdm (ae_of_all _ fun ξ y => ?_) (ae_of_all _ fun ξ y => hd y ξ)
+    hint (ae_of_all _ fun ξ y => ?_) (ae_of_all _ fun ξ y => hd y ξ)
   rw [norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le, Real.norm_eq_abs]
   refine mul_le_mul ((abs_add_le _ _).trans (add_le_add (hB' _) ?_)) (hexp _)
     (Real.exp_pos _).le ((abs_nonneg _).trans (hB' 0) |>.trans (le_add_of_nonneg_right

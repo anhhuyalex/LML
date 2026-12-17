@@ -61,14 +61,14 @@ variable {Z Ξ : Type*} [MeasurableSpace Z] [MeasurableSpace Ξ] {μ : Measure Z
   {θ : Z × Ξ → ℝ} {α D D' : ℝ} {u W : ℝ → ℝ → ℝ}
 
 /-- **Differentiation of the operator `U` in `x`.**  If `u(t, ·)` has the derivative `W(t, x)`
-with `|u| ≤ D` and `|W| ≤ D'` (both measurable in `t`), then for every measurable `ψ`
+with `|u| ≤ D` and `|W| ≤ D'` (`u` measurable in `t`), then for every measurable `ψ`
 `x ↦ U(ψ)(x)` has derivative `α ∫∫ W(θ(z, ξ), x) d(ν tilted by ψ(θ(z, ·))) dμ`.  The outer law `μ`
 need only be finite, and no hypothesis on `ν` is needed since a tilted measure is zero or a
 probability measure. -/
 theorem hasDerivAt_tiltedFieldOperator [IsFiniteMeasure μ] (hθ : Measurable θ)
     (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x))
     (hd : ∀ t x, HasDerivAt (u t) (W t x) x) (hW : ∀ t x, |W t x| ≤ D')
-    (hWm : ∀ x, Measurable (W · x)) {ψ : ℝ → ℝ} (hψ : Measurable ψ) (x : ℝ) :
+    {ψ : ℝ → ℝ} (hψ : Measurable ψ) (x : ℝ) :
     HasDerivAt (tiltedFieldOperator μ ν θ α u ψ)
       (α * ∫ z, ∫ ξ, W (θ (z, ξ)) x ∂(ν.tilted fun ξ => ψ (θ (z, ξ))) ∂μ) x := by
   have hD : 0 ≤ D := (abs_nonneg _).trans (hu x x)
@@ -84,7 +84,6 @@ theorem hasDerivAt_tiltedFieldOperator [IsFiniteMeasure μ] (hθ : Measurable θ
     (fun x => (hmeas (u · x) (hum x)).aestronglyMeasurable)
     (Integrable.of_bound (hmeas (u · x) (hum x)).aestronglyMeasurable D
       (ae_of_all _ fun z => norm_integral_tilted_le_of_forall_norm_le hD fun ξ => hu _ x))
-    (hmeas (W · x) (hWm x)).aestronglyMeasurable
     (ae_of_all _ fun z y =>
       norm_integral_tilted_le_of_forall_norm_le hD' fun ξ => hW _ y)
     (ae_of_all _ fun z y =>
@@ -93,7 +92,6 @@ theorem hasDerivAt_tiltedFieldOperator [IsFiniteMeasure μ] (hθ : Measurable θ
         (fun x => ((hum x).comp (hθz z)).aestronglyMeasurable)
         (Integrable.of_bound ((hum y).comp (hθz z)).aestronglyMeasurable D
           (ae_of_all _ fun ξ => hu _ y))
-        (((hWm y).comp (hθz z)).aestronglyMeasurable)
         (ae_of_all _ fun ξ x => hW _ x) (ae_of_all _ fun ξ x => hd _ x))
   exact h.const_mul α
 
@@ -102,10 +100,10 @@ theorem hasDerivAt_tiltedFieldOperator [IsFiniteMeasure μ] (hθ : Measurable θ
 theorem hasDerivAt_of_tiltedFieldOperator_fixedPoint [IsFiniteMeasure μ] (hθ : Measurable θ)
     (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x))
     (hd : ∀ t x, HasDerivAt (u t) (W t x) x) (hW : ∀ t x, |W t x| ≤ D')
-    (hWm : ∀ x, Measurable (W · x)) {γ : ℝ → ℝ} (hγm : Measurable γ)
+    {γ : ℝ → ℝ} (hγm : Measurable γ)
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     HasDerivAt γ (α * ∫ z, ∫ ξ, W (θ (z, ξ)) x ∂(ν.tilted fun ξ => γ (θ (z, ξ))) ∂μ) x := by
-  have h := hasDerivAt_tiltedFieldOperator (μ := μ) (ν := ν) (α := α) hθ hu hum hd hW hWm hγm x
+  have h := hasDerivAt_tiltedFieldOperator (μ := μ) (ν := ν) (α := α) hθ hu hum hd hW hγm x
   rwa [show tiltedFieldOperator μ ν θ α u γ = γ from (funext hγ).symm] at h
 
 /-- Equation (5.68) in the ratio form of (5.46):
@@ -113,22 +111,22 @@ theorem hasDerivAt_of_tiltedFieldOperator_fixedPoint [IsFiniteMeasure μ] (hθ :
 theorem hasDerivAt_of_tiltedFieldOperator_fixedPoint_div [IsFiniteMeasure μ]
     (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x))
     (hd : ∀ t x, HasDerivAt (u t) (W t x) x) (hW : ∀ t x, |W t x| ≤ D')
-    (hWm : ∀ x, Measurable (W · x)) {γ : ℝ → ℝ} (hγm : Measurable γ)
+    {γ : ℝ → ℝ} (hγm : Measurable γ)
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     HasDerivAt γ (α * ∫ z, (∫ ξ, W (θ (z, ξ)) x * Real.exp (γ (θ (z, ξ))) ∂ν) /
       ∫ ξ, Real.exp (γ (θ (z, ξ))) ∂ν ∂μ) x := by
-  have h := hasDerivAt_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hWm hγm hγ x
+  have h := hasDerivAt_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hγm hγ x
   simpa only [integral_tilted_eq_div] using h
 
 /-- **The bound `|γ'(x)| ≤ |α| D'`** on the derivative (5.68) of a fixed point. -/
 theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint [IsProbabilityMeasure μ]
     (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D) (hum : ∀ x, Measurable (u · x))
     (hd : ∀ t x, HasDerivAt (u t) (W t x) x) (hW : ∀ t x, |W t x| ≤ D')
-    (hWm : ∀ x, Measurable (W · x)) {γ : ℝ → ℝ} (hγm : Measurable γ)
+    {γ : ℝ → ℝ} (hγm : Measurable γ)
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     |deriv γ x| ≤ |α| * D' := by
   have hD' : 0 ≤ D' := (abs_nonneg _).trans (hW x x)
-  rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hWm hγm hγ x).deriv, abs_mul]
+  rw [(hasDerivAt_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hγm hγ x).deriv, abs_mul]
   refine mul_le_mul_of_nonneg_left ?_ (abs_nonneg α)
   simpa using norm_integral_le_of_norm_le_const (μ := μ) (ae_of_all _ fun z =>
     norm_integral_tilted_le_of_forall_norm_le (ν := ν) (e := fun ξ => γ (θ (z, ξ)))
@@ -159,13 +157,13 @@ theorem integral_sq_integral_tilted_le [IsProbabilityMeasure μ] (hg : ∀ t, |g
 theorem integral_sq_integral_tilted_deriv_le_of_tiltedFieldOperator_fixedPoint
     [IsProbabilityMeasure μ] (hθ : Measurable θ) (hu : ∀ t x, |u t x| ≤ D)
     (hum : ∀ x, Measurable (u · x)) (hd : ∀ t x, HasDerivAt (u t) (W t x) x)
-    (hW : ∀ t x, |W t x| ≤ D') (hWm : ∀ x, Measurable (W · x)) {γ : ℝ → ℝ}
+    (hW : ∀ t x, |W t x| ≤ D') {γ : ℝ → ℝ}
     (hγm : Measurable γ) (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) :
     0 ≤ ∫ z, (∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) ^ 2 ∂μ ∧
       ∫ z, (∫ ξ, deriv γ (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ)))) ^ 2 ∂μ ≤
         (|α| * D') ^ 2 :=
   integral_sq_integral_tilted_le
-    (fun t => abs_deriv_le_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hWm hγm hγ t) γ
+    (fun t => abs_deriv_le_of_tiltedFieldOperator_fixedPoint hθ hu hum hd hW hγm hγ t) γ
 
 end Rstar
 
@@ -198,8 +196,7 @@ theorem hasDerivAt_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : ℝ
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     HasDerivAt γ (α * ∫ z, ∫ ξ, w x (θ (z, ξ)) ∂(ν.tilted fun ξ => γ (θ (z, ξ))) ∂μ) x :=
   hasDerivAt_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le
-    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t)
-    hu.measurable_partial_snd hγm hγ x
+    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hγm hγ x
 
 /-- **The bound `|γ'(x)| ≤ |α| D`** for a two-body potential. -/
 theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : ℝ → ℝ → ℝ}
@@ -208,7 +205,6 @@ theorem abs_deriv_le_of_tiltedFieldOperator_fixedPoint_pairPotential {w w₁ : �
     (hγ : ∀ x, γ x = tiltedFieldOperator μ ν θ α u γ x) (x : ℝ) :
     |deriv γ x| ≤ |α| * D :=
   abs_deriv_le_of_tiltedFieldOperator_fixedPoint (W := fun t x => w x t) hθ hu.abs_le
-    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t)
-    hu.measurable_partial_snd hγm hγ x
+    hu.measurable_fst hu.hasDerivAt_snd (fun t x => hu.abs_partial_le x t) hγm hγ x
 
 end SpinGlasses

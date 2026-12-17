@@ -161,20 +161,7 @@ theorem exists_hasDerivAt_sk_cavity_cosh_path
     have h2 := mul_nonneg (sq_nonneg β) hq0
     constructor <;> nlinarith [sq_nonneg β]
   have hder := hasDerivAt_integral_conditional_log_integral_cosh_trig P₀ (X := X) (Y := Y)
-    hXY hX hY h0 A (fun _ => h) t
-    (fun s => aestronglyMeasurable_integral_log_integral_cosh_count_tilted P₀ P hA
-      (L := Lf s) (hLm s))
-    (by
-      exact (((hJm t).const_add (-β ^ 2 * (1 - q))).const_mul
-        (Real.sin t * Real.cos t)).congr (ae_of_all _ fun η => (key η t).symm))
-    (integrable_integral_log_integral_cosh_count_tilted P₀ P hA (L := Lf t) (hLm t) (hLi t))
-    (3 * β ^ 2) (fun η s => by
-      refine (le_of_eq_of_le (congrArg abs (key η s)) ?_)
-      rw [abs_mul]
-      have h1 := Real.abs_sin_mul_cos_le_half s
-      have h2 := (abs_add_le _ _).trans (add_le_add hC (hJb η s))
-      calc _ ≤ (1 / 2) * (3 * β ^ 2) := mul_le_mul h1 (by linarith) (abs_nonneg _) (by positivity)
-        _ ≤ 3 * β ^ 2 := by nlinarith [sq_nonneg β])
+    hXY hX hY h0 A (fun a => (hA a).aemeasurable) (fun _ => h) t
   refine ⟨-β ^ 2 * (1 - q) + ∫ η, J η t ∂P₀, hder.congr_deriv ?_, ?_⟩
   · have hJint := hJi t
     calc _ = ∫ η, Real.sin t * Real.cos t * (-β ^ 2 * (1 - q) + J η t) ∂P₀ :=
@@ -273,10 +260,10 @@ theorem sk_cavity_cosh_estimate (N : ℕ) (β h q : ℝ) (hN : 0 < N)
           (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
       refine Integrable.mono' (integrable_finsetSum (Finset.univ : Finset (Fin N → ℤˣ))
         fun ρ _ => ((hu ρ).comp_snd (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)).abs)
-        (measurable_log_integral_cosh_count_tilted (A := fun w a => A w.1 a)
+        (aemeasurable_log_integral_cosh_count_tilted (A := fun w a => A w.1 a)
           (L := fun (w : (FinPairs N → ℝ) × (Fin N → ℝ)) ρ =>
             (Real.sqrt (N : ℝ))⁻¹ * β * ∑ i : Fin N, w.2 i * (ρ i : ℝ) + h)
-          (fun a => (hA a).comp measurable_fst)
+          (fun a => ((hA a).comp measurable_fst).aemeasurable)
           (fun a => by fun_prop)).aestronglyMeasurable (ae_of_all _ fun w => ?_)
       rw [Real.norm_eq_abs]
       exact abs_log_integral_cosh_count_tilted_le_sum_abs (A w.1) _

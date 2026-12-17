@@ -127,41 +127,8 @@ theorem exists_hasDerivAt_sk_pair_perturb_path
     calc _ ≤ (1 / 2) * (β ^ 2 / 2 + β ^ 2 / 2 * 6) :=
           mul_le_mul h1 h3 (abs_nonneg _) (by norm_num)
       _ ≤ 2 * β ^ 2 := by nlinarith [sq_nonneg β]
-  have hFm : ∀ s, AEStronglyMeasurable (fun η => ∫ ω,
-      Real.log (∑ a, Real.exp (Real.cos s * X a ω + Real.sin s * Y a ω + B η a)) ∂P) P₀ := by
-    intro s
-    have hm : Measurable fun x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ) =>
-        Real.log (∑ a, Real.exp (E s x.1 x.2 a)) :=
-      (Finset.measurable_sum _ fun a _ => (hEm s a).exp).log
-    exact hm.aestronglyMeasurable.integral_prod_right'
-  have hF : Integrable (fun η => ∫ ω,
-      Real.log (∑ a, Real.exp (Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P) P₀ := by
-    have hint := integrable_log_sum_exp (μ := P₀.prod P)
-      (H := fun (x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ)) a => E t x.1 x.2 a)
-      (fun a => ((((hXi a).comp_snd P₀).const_mul _).add
-        (((hYi a).comp_snd P₀).const_mul _)).add ((hBi a).comp_fst P))
-    exact hint.integral_prod_left
-  have hDm : AEStronglyMeasurable (fun η => ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ),
-      Real.sin t * Real.cos t *
-        ((∫ ω', Y p.1 ω' * Y p.1 ω' ∂P - ∫ ω', X p.1 ω' * X p.1 ω' ∂P) -
-          (∫ ω', Y p.1 ω' * Y p.2 ω' ∂P - ∫ ω', X p.1 ω' * X p.2 ω' ∂P))
-        ∂((Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + B η a).prod
-          (Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + B η a))
-        ∂P) P₀ := by
-    simp only [hbr]
-    have hm := measurable_integral_prod_count_tilted
-      (g := fun (x : Ω₀ × ((FinPairs (N + 1) → ℝ) × ℝ)) a => E t x.1 x.2 a)
-      (Θ := fun _ (a b : Fin (N + 1) → ℤˣ) =>
-        Real.sin t * Real.cos t * (C + β ^ 2 / 2 * (Zf a b - q ^ 2))) (hEm t)
-      (fun _ _ => measurable_const)
-    exact hm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
   have hder := hasDerivAt_integral_conditional_log_sum_exp_trig P₀ (X := X) (Y := Y)
-    hXY hX hY h0 B t hFm hDm hF (2 * β ^ 2) (fun η s => by
-      simp only [hbr]
-      exact abs_integral_integral_le_of_forall_le P _
-        (fun p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ) =>
-          Real.sin s * Real.cos s * (C + β ^ 2 / 2 * (Zf p.1 p.2 - q ^ 2)))
-        (fun p => hpt s p.1 p.2))
+    hXY hX hY h0 B hBi t
   let V : ℝ := ∫ η, ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ), (Zf p.1 p.2 - q ^ 2)
     ∂((Measure.count.tilted (E t η ω)).prod (Measure.count.tilted (E t η ω))) ∂P ∂P₀
   let Ψ : ℝ := ∫ η, ∫ ω, ∫ p : (Fin (N + 1) → ℤˣ) × (Fin (N + 1) → ℤˣ), |Rf p.1 p.2 - q|
@@ -294,14 +261,7 @@ theorem sk_pair_perturb_overlap_path_le
       d ≤ 20 * β ^ 2 * (Real.sin s' * Real.cos s') * φ s') := by
     intro s'
     have hder := hasDerivAt_integral_conditional_replica_trig (R := Fin 2) P₀ (X := X) (Y := Y)
-      hXm hYm hXY hX hY h0 U hU B hB Φ 2 hΦ2 s' (20 * β ^ 2) (fun η s'' => by
-        have hI := abs_integral_integral_le_of_forall_le P
-          (fun ω => Measure.pi fun _ : Option (Option (Fin 2)) =>
-            Measure.count.tilted (E s'' η ω)) Gf hGf40
-        rw [abs_mul]
-        calc _ ≤ (1 / 2) * (40 * β ^ 2) :=
-              mul_le_mul (Real.abs_sin_mul_cos_le_half s'') hI (abs_nonneg _) (by norm_num)
-          _ = 20 * β ^ 2 := by ring)
+      hXY hX hY h0 U hU B (fun a => (hB a).aemeasurable) Φ s'
     refine ⟨_, hder, fun hs' => ?_⟩
     have hsc0 : 0 ≤ Real.sin s' * Real.cos s' :=
       mul_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi hs'.1 (by linarith [hs'.2, Real.pi_pos]))

@@ -148,16 +148,12 @@ theorem hasDerivAt_integral_gaussian_smoothing_y {g g' : ℝ → ℝ} (hg : ∀ 
         ∂((gaussianReal 0 1).prod (gaussianReal 0 1)))
       (∫ η, g' (y + η.1 * τ₁ + η.2 * τ₂) ∂((gaussianReal 0 1).prod (gaussianReal 0 1))) y := by
   have hgc : Continuous g := continuous_iff_continuousAt.2 fun x => (hg x).continuousAt
-  have hg'm : Measurable g' := by
-    rw [show g' = deriv g from funext fun x => (hg x).deriv.symm]
-    exact measurable_deriv g
   refine hasDerivAt_integral_of_norm_deriv_le_const B₁
     (F := fun (y : ℝ) (η : ℝ × ℝ) => g (y + η.1 * τ₁ + η.2 * τ₂))
     (F' := fun (y : ℝ) (η : ℝ × ℝ) => g' (y + η.1 * τ₁ + η.2 * τ₂))
     (fun x => (hgc.comp (by fun_prop)).aestronglyMeasurable)
     (Integrable.of_bound (C := B₀) (hgc.comp (by fun_prop)).aestronglyMeasurable
       (ae_of_all _ fun η => by simpa using h0 _))
-    (hg'm.comp (by fun_prop)).aestronglyMeasurable
     (ae_of_all _ fun η x => by simpa using h1 _)
     (ae_of_all _ fun η x => by
       have h := (hg (x + (η.1 * τ₁ + η.2 * τ₂))).comp x ((hasDerivAt_id x).add_const

@@ -398,17 +398,17 @@ theorem measurable_integral_prod_count_tilted_units_mul [Finite α]
   simpa only [At, Θ] using hm
 
 omit [Fintype α] in
-/-- The log Gibbs average of `cosh` of a field is measurable in any parameter on which the base
-energy `A` and the field `L` depend measurably. -/
-theorem measurable_log_integral_cosh_count_tilted [Finite α] [Nonempty α] {W : Type*}
-    [MeasurableSpace W] {A L : W → α → ℝ} (hA : ∀ a, Measurable fun w => A w a)
-    (hL : ∀ a, Measurable fun w => L w a) :
-    Measurable fun w => Real.log (∫ a, Real.cosh (L w a) ∂Measure.count.tilted (A w)) := by
+/-- The log Gibbs average of `cosh` of a field is a.e. measurable in any parameter on which the
+base energy `A` and the field `L` depend a.e. measurably. -/
+theorem aemeasurable_log_integral_cosh_count_tilted [Finite α] [Nonempty α] {W : Type*}
+    [MeasurableSpace W] {μ : Measure W} {A L : W → α → ℝ}
+    (hA : ∀ a, AEMeasurable (fun w => A w a) μ) (hL : ∀ a, AEMeasurable (fun w => L w a) μ) :
+    AEMeasurable (fun w => Real.log (∫ a, Real.cosh (L w a) ∂Measure.count.tilted (A w))) μ := by
   have := Fintype.ofFinite α
   simp_rw [log_integral_cosh_count_tilted_eq]
-  refine ((Measurable.log (Finset.measurable_sum _ fun x _ =>
-    ((hA x.1).add (measurable_const.mul (hL x.1))).exp)).sub measurable_const).sub
-    (Measurable.log (Finset.measurable_sum _ fun a _ => (hA a).exp))
+  exact (((Finset.aemeasurable_fun_sum _ fun x _ =>
+    ((hA x.1).add ((hL x.1).const_mul _)).exp).log).sub aemeasurable_const).sub
+      (Finset.aemeasurable_fun_sum _ fun a _ => (hA a).exp).log
 
 omit [Fintype α] in
 /-- Integrating `log ⟨cosh L⟩_A` in a second parameter preserves a.e. strong
@@ -417,15 +417,13 @@ theorem aestronglyMeasurable_integral_log_integral_cosh_count_tilted
     [Finite α] [Nonempty α] {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
     (P₀ : Measure Ω₀) (P : Measure Ω) [SFinite P]
     {A : Ω₀ → α → ℝ} {L : Ω → α → ℝ}
-    (hA : ∀ a, Measurable fun η => A η a) (hL : ∀ a, Measurable fun ω => L ω a) :
+    (hA : ∀ a, AEMeasurable (fun η => A η a) P₀) (hL : ∀ a, AEMeasurable (fun ω => L ω a) P) :
     AEStronglyMeasurable (fun η => ∫ ω,
       Real.log (∫ a, Real.cosh (L ω a) ∂Measure.count.tilted (A η)) ∂P) P₀ := by
   let _ := Fintype.ofFinite α
-  let F : Ω₀ × Ω → ℝ := fun w =>
-    Real.log (∫ a, Real.cosh (L w.2 a) ∂Measure.count.tilted (A w.1))
-  have hF : Measurable F := measurable_log_integral_cosh_count_tilted
-    (fun a => (hA a).comp measurable_fst) (fun a => (hL a).comp measurable_snd)
-  exact hF.aestronglyMeasurable.integral_prod_right'
+  exact (aemeasurable_log_integral_cosh_count_tilted (μ := P₀.prod P)
+    (A := fun w a => A w.1 a) (L := fun w a => L w.2 a) (fun a => (hA a).comp_fst)
+    fun a => (hL a).comp_snd).aestronglyMeasurable.integral_prod_right'
 
 omit [Fintype α] in
 /-- The iterated integral of `log ⟨cosh L⟩_A` is integrable when the field has
@@ -435,7 +433,7 @@ theorem integrable_integral_log_integral_cosh_count_tilted
     [Finite α] [Nonempty α] {Ω₀ Ω : Type*} [MeasurableSpace Ω₀] [MeasurableSpace Ω]
     (P₀ : Measure Ω₀) (P : Measure Ω) [IsFiniteMeasure P₀] [IsFiniteMeasure P]
     {A : Ω₀ → α → ℝ} {L : Ω → α → ℝ}
-    (hA : ∀ a, Measurable fun η => A η a) (hL : ∀ a, Measurable fun ω => L ω a)
+    (hA : ∀ a, AEMeasurable (fun η => A η a) P₀)
     (hLint : ∀ a, Integrable (fun ω => L ω a) P) :
     Integrable (fun η => ∫ ω,
       Real.log (∫ a, Real.cosh (L ω a) ∂Measure.count.tilted (A η)) ∂P) P₀ := by
@@ -445,8 +443,9 @@ theorem integrable_integral_log_integral_cosh_count_tilted
   change Integrable (fun η => ∫ ω, F η ω ∂P) P₀
   let B : Ω → ℝ := fun ω => ∑ a, |L ω a|
   have hB : Integrable B P := integrable_finsetSum _ fun a _ => (hLint a).abs
-  have hFm (η : Ω₀) : Measurable (F η) :=
-    measurable_log_integral_cosh_count_tilted (fun _ => measurable_const) hL
+  have hFm (η : Ω₀) : AEMeasurable (F η) P :=
+    aemeasurable_log_integral_cosh_count_tilted (fun _ => aemeasurable_const) fun a =>
+      (hLint a).aemeasurable
   have hinner (η : Ω₀) : Integrable (F η) P := by
     refine Integrable.mono' hB (hFm η).aestronglyMeasurable
       (ae_of_all _ fun ω => ?_)
@@ -454,7 +453,8 @@ theorem integrable_integral_log_integral_cosh_count_tilted
     exact abs_log_integral_cosh_count_tilted_le_sum_abs (A η) (L ω)
   have hm : AEStronglyMeasurable (fun η => ∫ ω, F η ω ∂P) P₀ := by
     simpa only [F] using
-      aestronglyMeasurable_integral_log_integral_cosh_count_tilted P₀ P hA hL
+      aestronglyMeasurable_integral_log_integral_cosh_count_tilted P₀ P hA fun a =>
+        (hLint a).aemeasurable
   refine Integrable.of_bound hm (∫ ω, B ω ∂P) (ae_of_all _ fun η => ?_)
   rw [Real.norm_eq_abs]
   exact abs_integral_le_integral_abs.trans

@@ -219,12 +219,13 @@ theorem exists_forall_integral_measureReal_overlap_le {ε δ : ℝ} (hε : 0 < �
   have hE : ∀ (y : ℕ → ℝ) a, Measurable fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
       H ω.1 a + ∑' q, ((s * (1 / 2) ^ (q + 1) * y q) • c a q) ⬝ᵥ ω.2 q := fun y a =>
     ((hH a).comp measurable_fst).add ((measurable_tsum_dotProduct _).comp measurable_snd)
-  refine le_of_mul_le_mul_left (le_trans ?_ (hs₀ s hs hc hK hH)) hε
+  have hi := (memLp_top_integral_gibbs_perturbation (P₀ := P₀) (G := G) (c := c)
+    (b := fun q => s * (1 / 2) ^ (q + 1)) hH (fun _ _ => rfl) uniformParameters
+      fun σ : Fin 2 → α => (K (σ 0) (σ 1))⁻).integrable le_top
+  refine le_of_mul_le_mul_left (le_trans ?_ (hs₀ s hs hc hK (P₀ := P₀) hH)) hε
   rw [← integral_const_mul]
   refine integral_mono_of_nonneg (ae_of_all _ fun y => mul_nonneg hε.le (integral_nonneg fun ω =>
-      measureReal_nonneg)) ((memLp_top_integral_gibbs_perturbation (P₀ := P₀) (G := G)
-        (b := fun q => s * (1 / 2) ^ (q + 1)) hH (fun _ _ => rfl) _
-          fun σ : Fin 2 → α => (K (σ 0) (σ 1))⁻).integrable le_top) (ae_of_all _ fun y => ?_)
+    measureReal_nonneg)) hi (ae_of_all _ fun y => ?_)
   dsimp only
   rw [← integral_const_mul]
   exact integral_mono_of_nonneg (ae_of_all _ fun ω => mul_nonneg hε.le measureReal_nonneg)

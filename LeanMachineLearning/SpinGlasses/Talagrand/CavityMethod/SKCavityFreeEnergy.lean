@@ -469,11 +469,10 @@ theorem integral_log_partition_sk_cavity_split (N : ℕ) (β h : ℝ) :
     apply Measurable.exp
     fun_prop
   have h_H_eq : (∫ g, H (π g) ∂μ_all) = ∫ w, H w ∂(μ_old.prod μ_last) := by
-    have hH_meas_fun : Measurable H :=
-      measurable_log_integral_cosh_count_tilted (by intro; fun_prop) (by intro; fun_prop)
     have hH_aestrong : AEStronglyMeasurable H (μ_all.map π) := by
       rw [hπ.map_eq]
-      exact hH_meas_fun.aestronglyMeasurable
+      exact (aemeasurable_log_integral_cosh_count_tilted (by intro; fun_prop)
+        (by intro; fun_prop)).aestronglyMeasurable
     rw [← integral_map hπ.measurable.aemeasurable hH_aestrong, hπ.map_eq]
   rw [h_old_eq, h_H_eq] at hsum_int
   exact hsum_int

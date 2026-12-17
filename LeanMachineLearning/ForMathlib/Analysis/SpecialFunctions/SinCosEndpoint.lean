@@ -35,6 +35,15 @@ theorem abs_sin_mul_cos_le_half (s : ℝ) : |Real.sin s * Real.cos s| ≤ 1 / 2 
   rw [h, abs_div, abs_two]
   exact div_le_div_of_nonneg_right (Real.abs_sin_le_one _) zero_le_two
 
+/-- For a real function `F` on a finite type, `|sin s cos s F x|` is bounded uniformly in `s`
+and `x`. -/
+theorem exists_forall_abs_sin_mul_cos_mul_le {T : Type*} [Finite T] (F : T → ℝ) :
+    ∃ M, ∀ s x, |sin s * cos s * F x| ≤ M := by
+  obtain ⟨M, hM⟩ := (Set.finite_range fun x => |F x|).bddAbove
+  refine ⟨1 / 2 * M, fun s x => ?_⟩
+  rw [abs_mul]
+  exact mul_le_mul (abs_sin_mul_cos_le_half s) (hM ⟨x, rfl⟩) (abs_nonneg _) (by norm_num)
+
 /-- Derivative of `sin x ^ 2` is `2 sin s cos s`. -/
 theorem hasDerivAt_sin_sq (s : ℝ) :
     HasDerivAt (fun x => sin x ^ 2) (2 * sin s * cos s) s := by

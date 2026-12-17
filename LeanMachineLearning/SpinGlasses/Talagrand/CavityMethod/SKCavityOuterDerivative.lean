@@ -6,17 +6,18 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Notation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterBound
+public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianInterpolationConditional
+public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 
 /-!
-# Averaging the conditional cavity derivative
+# The derivative of a replica average along the cavity path
 
-The new-edge/scalar interpolation can be differentiated with the old disorder
-held fixed.  This module supplies the one missing analytic step: a uniformly
-bounded conditional derivative remains differentiable after averaging any
-independent old disorder.  The base energy is deliberately an argument rather
-than an SK-specific definition, so this applies to other finite cavity models.
+Talagrand's Lemma 1.6.3.  The new-edge and scalar Gaussian fields are interpolated, while the base
+energy depends on independent old disorder.  The base energy is an argument rather than an
+SK-specific definition, so the first theorem applies to other finite cavity models; the following
+ones take the old-pair SK energy, remove the diagonal terms and change the parameter to
+`t = cos² s`.
 -/
 
 @[expose] public section
@@ -26,14 +27,16 @@ open scoped BigOperators Real Matrix
 
 namespace SpinGlasses
 
-/-- Average the conditional cavity derivative over arbitrary independent base
-disorder.  The sole model-specific inputs are a measurable base energy and the
-explicit last-spin fields; no cavity Gibbs-measure wrapper is introduced. -/
+/-- **Derivative along the cavity path with an arbitrary random base energy** (the first step of
+Lemma 1.6.3).  The base energy `B η` may depend on any disorder `η ∼ P₀` independent of the
+new-edge couplings and of the scalar Gaussian.  This is Lemma 1.4.2 with a random base energy
+(`hasDerivAt_integral_conditional_replica_trig`) for the explicit last-spin fields, whose
+covariance difference uses the full normalization `N + 1`. -/
 theorem hasDerivAt_integral_cavity_outer
     {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
-    (N n : ℕ) (β q : ℝ) (hq : q ∈ Set.Icc (0 : ℝ) 1)
-    (B : Ω₀ → (Fin (N + 1) → ℤˣ) → ℝ) (hB : ∀ a, Measurable (fun η => B η a))
-    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (M : ℝ) (hf : ∀ σ, |f σ| ≤ M) (t : ℝ) :
+    (N n : ℕ) (β q : ℝ) (hq : 0 ≤ q)
+    (B : Ω₀ → (Fin (N + 1) → ℤˣ) → ℝ) (hB : ∀ a, AEMeasurable (fun η => B η a) P₀)
+    (f : (Fin n → Fin (N + 1) → ℤˣ) → ℝ) (t : ℝ) :
     HasDerivAt (fun s =>
       ∫ η, ∫ ω : (Fin N → ℝ) × ℝ,
         ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
@@ -76,72 +79,37 @@ theorem hasDerivAt_integral_cavity_outer
                 (a (Fin.last N) : ℝ) * ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)) +
               Real.sin t * (β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q) + B η a))
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) ∂P₀) t := by
-  have hq0 : 0 ≤ q := hq.1
-  let P : Measure ((Fin N → ℝ) × ℝ) :=
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)
-  let E : ℝ → Ω₀ → (Fin N → ℝ) × ℝ → (Fin (N + 1) → ℤˣ) → ℝ := skCavityEnergy% N β q B
+  let X : (Fin (N + 1) → ℤˣ) → ((Fin N → ℝ) × ℝ) → ℝ := fun a ω =>
+    (Real.sqrt (N + 1))⁻¹ * β * (a (Fin.last N) : ℝ) *
+      ∑ i : Fin N, ω.1 i * (a i.castSucc : ℝ)
+  let Y : (Fin (N + 1) → ℤˣ) → ((Fin N → ℝ) × ℝ) → ℝ := fun a ω =>
+    β * (a (Fin.last N) : ℝ) * ω.2 * Real.sqrt q
   let U : (Fin (N + 1) → ℤˣ) → (Fin (N + 1) → ℤˣ) → ℝ := fun a b =>
     β ^ 2 * (a (Fin.last N) : ℝ) * (b (Fin.last N) : ℝ) *
       (q - (N + 1 : ℝ)⁻¹ *
-        ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ fun i : Fin N => (b i.castSucc : ℝ)))
-  let C : ℝ := 2 * (n : ℝ) * (2 * (n : ℝ) + 1) * (2 * β ^ 2)
-  let F : ℝ → Ω₀ → ℝ := fun s η =>
-    ∫ ω : (Fin N → ℝ) × ℝ,
-      ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-        ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s η ω)) ∂P
-  let D : ℝ → Ω₀ → ℝ := fun s η => Real.sin s * Real.cos s *
-    ∫ ω : (Fin N → ℝ) × ℝ,
-      ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-        f (fun r => τ (some (some r))) *
-          ((∑ r : Fin n, ∑ r' : Fin n,
-              U (τ (some (some r))) (τ (some (some r')))) -
-            2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some r))) (τ (some none)) -
-            (n : ℝ) * U (τ (some none)) (τ (some none)) +
-            (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none))
-        ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
-          Measure.count.tilted (E s η ω)) ∂P
-  have hEm (s : ℝ) (a : Fin (N + 1) → ℤˣ) :
-      Measurable (fun x : Ω₀ × ((Fin N → ℝ) × ℝ) => E s x.1 x.2 a) := by
-    dsimp [E]
-    fun_prop
-  have hFm : ∀ s, AEStronglyMeasurable (F s) P₀ := by
-    intro s
-    have hm : Measurable (fun x : Ω₀ × ((Fin N → ℝ) × ℝ) =>
-        ∫ σ : Fin n → Fin (N + 1) → ℤˣ, f σ
-          ∂(Measure.pi fun _ : Fin n => Measure.count.tilted (E s x.1 x.2))) :=
-      measurable_integral_pi_count_tilted (hEm s) fun _ => measurable_const
-    exact hm.stronglyMeasurable.integral_prod_right'.aestronglyMeasurable
-  have hDm : AEStronglyMeasurable (D t) P₀ := by
-    have hm : Measurable (fun x : Ω₀ × ((Fin N → ℝ) × ℝ) =>
-        ∫ τ : Option (Option (Fin n)) → Fin (N + 1) → ℤˣ,
-          f (fun r => τ (some (some r))) *
-            ((∑ r : Fin n, ∑ r' : Fin n,
-                U (τ (some (some r))) (τ (some (some r')))) -
-              2 * (n : ℝ) * ∑ r : Fin n, U (τ (some (some r))) (τ (some none)) -
-              (n : ℝ) * U (τ (some none)) (τ (some none)) +
-              (n : ℝ) * ((n : ℝ) + 1) * U (τ (some none)) (τ none))
-          ∂(Measure.pi fun _ : Option (Option (Fin n)) =>
-            Measure.count.tilted (E t x.1 x.2))) :=
-      measurable_integral_pi_count_tilted (hEm t) fun _ => measurable_const
-    refine (stronglyMeasurable_const.mul ?_).aestronglyMeasurable
-    exact hm.stronglyMeasurable.integral_prod_right'
-  have hFi : Integrable (F t) P₀ :=
-    integrable_integral_of_bound (κ := fun _ => P) (hFm t) M (ae_of_all _ fun _ =>
-      ae_of_all _ fun _ => abs_integral_pi_count_tilted_le _ hf)
-  have hderiv : ∀ η s, HasDerivAt (fun u => F u η) (D s η) s := by
-    intro η s
-    simpa only [F, D, E, U, P, Fintype.card_fin] using
-      hasDerivAt_integral_cavity_conditional N n β q hq0 (B η) f s
-  have hbound : ∀ η s, |D s η| ≤ M * C := by
-    intro η s
-    simpa only [D, E, U, C, P] using
-      abs_cavity_conditional_derivative_le N n β q hq (B η) f M hf s
-  simpa only [F, D, E, U, P] using
-    hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) (x₀ := t) (M * C) hFm hFi hDm
-      (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => hderiv η s)
+        ((fun i : Fin N => (a i.castSucc : ℝ)) ⬝ᵥ
+          fun i : Fin N => (b i.castSucc : ℝ)))
+  have hU : ∀ a b, U a b =
+      ∫ ω, Y a ω * Y b ω
+        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) -
+      ∫ ω, X a ω * X b ω
+        ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) :=
+    fun a b => sk_cavity_covariance_difference N β q hq a b
+  have hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω)
+      ((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1)) := by
+    convert hasGaussianLaw_sk_cavity_fields N β q using 1
+    funext ω s
+    cases s <;> rfl
+  have h := hasDerivAt_integral_conditional_replica_trig (R := Fin n) P₀
+    hXY
+    (integral_sk_cavity_edge_field_eq_zero N β)
+    (integral_sk_cavity_scalar_field_eq_zero N β q)
+    (integral_sk_cavity_edge_mul_scalar_eq_zero N β q)
+    U hU B hB f t
+  simpa only [X, Y, U, Fintype.card_fin] using h
 
 /-- The old-pair-disorder specialization of the averaged cavity derivative.
-It is the angle form of the analytic part of Talagrand's Lemma 1.6.3; the
+It is the angle form of Talagrand's Lemma 1.6.3; the
 next algebraic step cancels its constant diagonal and rewrites the ordered
 off-diagonal sum. -/
 theorem hasDerivAt_integral_sk_cavity_path_angle (N n : ℕ) (β q h : ℝ)
@@ -193,13 +161,8 @@ theorem hasDerivAt_integral_sk_cavity_path_angle (N n : ℕ) (β q h : ℝ)
         ∂((Measure.pi fun _ : Fin N => gaussianReal 0 1).prod (gaussianReal 0 1))
       ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) t := by
   dsimp
-  obtain ⟨M, hM⟩ : ∃ M, ∀ σ, |f σ| ≤ M :=
-    (Set.finite_range fun σ => |f σ|).bddAbove.imp fun M hM σ => hM ⟨σ, rfl⟩
-  apply hasDerivAt_integral_cavity_outer
-  · exact hq
-  · intro a
-    fun_prop
-  · exact hM
+  exact hasDerivAt_integral_cavity_outer _ N n β q hq.1 _
+    (fun a => Measurable.aemeasurable (by fun_prop)) f t
 
 /-- The old-disorder cavity derivative with the diagonal removed and the
 remaining symmetric replica pairs indexed only once. This is the clean angle

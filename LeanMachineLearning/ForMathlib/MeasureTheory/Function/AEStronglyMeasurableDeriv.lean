@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Slope
+public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.MeasureTheory.Function.AEMeasurableSequence
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
@@ -35,36 +36,36 @@ open MeasureTheory Filter Topology
 
 namespace MeasureTheory
 
-variable {α F : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup F]
-  [NormedSpace ℝ F]
+variable {α F 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup F] [RCLike 𝕜]
+  [NormedSpace 𝕜 F]
 
 /-- The difference quotients of `g` along `x + 1/(n+1)` converge to its derivative at `x`. -/
-theorem _root_.HasDerivAt.tendsto_slope_one_div_add_one {g : ℝ → F} {g' : F} {x : ℝ}
+theorem _root_.HasDerivAt.tendsto_slope_one_div_add_one {g : 𝕜 → F} {g' : F} {x : 𝕜}
     (h : HasDerivAt g g' x) :
-    Tendsto (fun n : ℕ => (1 / ((n : ℝ) + 1))⁻¹ • (g (x + 1 / ((n : ℝ) + 1)) - g x))
+    Tendsto (fun n : ℕ => (1 / ((n : 𝕜) + 1))⁻¹ • (g (x + 1 / ((n : 𝕜) + 1)) - g x))
       atTop (𝓝 g') :=
-  h.tendsto_slope_zero_right.comp (tendsto_nhdsWithin_iff.2
+  h.tendsto_slope_zero.comp (tendsto_nhdsWithin_iff.2
     ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
-      Eventually.of_forall fun n => Set.mem_Ioi.2 (by positivity)⟩)
+      Eventually.of_forall fun n => one_div_ne_zero n.cast_add_one_ne_zero⟩)
 
 /-- **The derivative of a measurable family is measurable.** -/
-theorem aestronglyMeasurable_of_hasDerivAt_param {G : α → ℝ → F} {G' : α → F} {x : ℝ}
+theorem aestronglyMeasurable_of_hasDerivAt_param {G : α → 𝕜 → F} {G' : α → F} {x : 𝕜}
     (hG : ∀ᵐ ω ∂μ, HasDerivAt (G ω) (G' ω) x) (hm : ∀ s, AEStronglyMeasurable (fun ω => G ω s) μ) :
     AEStronglyMeasurable G' μ :=
   aestronglyMeasurable_of_tendsto_ae (atTop : Filter ℕ)
-    (fun n => ((hm (x + 1 / ((n : ℝ) + 1))).sub (hm x)).const_smul (1 / ((n : ℝ) + 1))⁻¹)
+    (fun n => ((hm (x + 1 / ((n : 𝕜) + 1))).sub (hm x)).const_smul (1 / ((n : 𝕜) + 1))⁻¹)
     (hG.mono fun _ hω => hω.tendsto_slope_one_div_add_one)
 
 /-- **The derivative of a strongly measurable family is strongly measurable.** -/
-theorem stronglyMeasurable_of_hasDerivAt_param {G : α → ℝ → F} {G' : α → F} {x : ℝ}
+theorem stronglyMeasurable_of_hasDerivAt_param {G : α → 𝕜 → F} {G' : α → F} {x : 𝕜}
     (hG : ∀ ω, HasDerivAt (G ω) (G' ω) x) (hm : ∀ s, StronglyMeasurable fun ω => G ω s) :
     StronglyMeasurable G' :=
   stronglyMeasurable_of_tendsto (atTop : Filter ℕ)
-    (fun n => ((hm (x + 1 / ((n : ℝ) + 1))).sub (hm x)).const_smul (1 / ((n : ℝ) + 1))⁻¹)
+    (fun n => ((hm (x + 1 / ((n : 𝕜) + 1))).sub (hm x)).const_smul (1 / ((n : 𝕜) + 1))⁻¹)
     (tendsto_pi_nhds.2 fun ω => (hG ω).tendsto_slope_one_div_add_one)
 
 /-- A function which is everywhere the derivative of another function is strongly measurable. -/
-theorem stronglyMeasurable_of_forall_hasDerivAt {f f' : ℝ → F}
+theorem stronglyMeasurable_of_forall_hasDerivAt [NormedSpace ℝ F] {f f' : ℝ → F}
     (hf : ∀ y, HasDerivAt f (f' y) y) : StronglyMeasurable f' := by
   have hfc : Continuous f := continuous_iff_continuousAt.2 fun y => (hf y).continuousAt
   exact stronglyMeasurable_of_hasDerivAt_param (G := fun y s => f (y + s)) (x := 0)
@@ -74,10 +75,11 @@ theorem stronglyMeasurable_of_forall_hasDerivAt {f f' : ℝ → F}
 /-- The derivative of a differentiable function in a fixed direction is strongly measurable,
 with values in any real normed space. -/
 theorem stronglyMeasurable_fderiv_apply_of_differentiable {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [SecondCountableTopology E] [MeasurableSpace E] [OpensMeasurableSpace E]
+    [NormedSpace ℝ E] [NormedSpace ℝ F] [SecondCountableTopology E] [MeasurableSpace E]
+    [OpensMeasurableSpace E]
     {f : E → F} (hf : Differentiable ℝ f) (w : E) :
     StronglyMeasurable fun x => fderiv ℝ f x w := by
-  refine stronglyMeasurable_of_hasDerivAt_param (G := fun x s => f (x + s • w)) (x := 0)
+  refine stronglyMeasurable_of_hasDerivAt_param (G := fun x (s : ℝ) => f (x + s • w)) (x := 0)
     (fun x => ?_) fun s => (hf.continuous.comp (continuous_add_const _)).stronglyMeasurable
   have hl : HasDerivAt (fun s : ℝ => x + s • w) w 0 := by
     simpa using ((hasDerivAt_id (0 : ℝ)).smul_const w).const_add x

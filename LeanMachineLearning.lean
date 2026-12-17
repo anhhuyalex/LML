@@ -1125,7 +1125,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCon
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityCoshEstimate
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupledEndpoint
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDerivativeBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDomination
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityEndpoint
@@ -1134,7 +1133,6 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityGau
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityHolder
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityIncrement
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityInterpolation
-public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityOuterDerivative
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityParameters
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKOverlapContraction

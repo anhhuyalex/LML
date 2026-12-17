@@ -139,7 +139,6 @@ theorem DerivativeFluctuationData.of_cgf [IsProbabilityMeasure P] {ν : Ω → M
   have hdb : ∀ t, HasDerivAt (fun s => ∫ ω, w * cgf X (ν ω) s ∂P)
       (∫ ω, w * ∫ a, X a ∂((ν ω).tilted fun a => t * X a) ∂P) t := fun t =>
     hasDerivAt_integral_of_norm_deriv_le_const (w * C) (fun s => (hmeas s).const_mul w) (hint t)
-      ((hmeas' t).const_mul w)
       (ae_of_all _ fun ω x => by simpa only [Real.norm_eq_abs] using hbd ω x)
       (ae_of_all _ fun ω x => hd ω x)
   exact

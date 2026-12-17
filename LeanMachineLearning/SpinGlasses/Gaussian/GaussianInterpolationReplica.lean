@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Prod
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTiltedDerivative
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParametrizedL2
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBP
@@ -559,34 +560,17 @@ theorem hasDerivAt_integral_replica_trig
 omit [Finite α] [Nonempty α] [Fintype R] in
 /-- **Conditional Gaussian derivative of a log partition function.**  This is the natural
 Fubini form of `hasDerivAt_integral_log_sum_exp_trig`: a base energy may depend on independent
-base disorder `η`, while the two interpolated Gaussian fields remain independent of it.  The
-three analytic obligations on the outer integral are explicit, so the lemma applies equally to
-the cavity `cosh` and pair-perturbation interpolations without creating a model-specific path
-definition. -/
+base disorder `η`, while the two interpolated Gaussian fields remain independent of it.  The only
+condition on the base energy is that each `B · a` is integrable: the conditional derivative is
+bounded, since the configuration set is finite. -/
 theorem hasDerivAt_integral_conditional_log_sum_exp_trig
     {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X Y : α → Ω → ℝ} [Fintype α] [Nonempty α]
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
-    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (B : Ω₀ → α → ℝ) (t : ℝ)
-    (hFm : ∀ s, AEStronglyMeasurable (fun η => ∫ ω,
-      Real.log (∑ a, Real.exp (Real.cos s * X a ω + Real.sin s * Y a ω + B η a)) ∂P) P₀)
-    (hDm : AEStronglyMeasurable (fun η => ∫ ω, ∫ p : α × α,
-      Real.sin t * Real.cos t *
-        ((∫ ω', Y p.1 ω' * Y p.1 ω' ∂P - ∫ ω', X p.1 ω' * X p.1 ω' ∂P) -
-          (∫ ω', Y p.1 ω' * Y p.2 ω' ∂P - ∫ ω', X p.1 ω' * X p.2 ω' ∂P))
-        ∂((Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + B η a).prod
-          (Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P) P₀)
-    (hF : Integrable (fun η => ∫ ω,
-      Real.log (∑ a, Real.exp (Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P) P₀)
-    (M : ℝ) (hbound : ∀ η s, |∫ ω, ∫ p : α × α,
-      Real.sin s * Real.cos s *
-        ((∫ ω', Y p.1 ω' * Y p.1 ω' ∂P - ∫ ω', X p.1 ω' * X p.1 ω' ∂P) -
-          (∫ ω', Y p.1 ω' * Y p.2 ω' ∂P - ∫ ω', X p.1 ω' * X p.2 ω' ∂P))
-        ∂((Measure.count.tilted fun a => Real.cos s * X a ω + Real.sin s * Y a ω + B η a).prod
-          (Measure.count.tilted fun a =>
-            Real.cos s * X a ω + Real.sin s * Y a ω + B η a)) ∂P| ≤ M) :
+    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (B : Ω₀ → α → ℝ)
+    (hB : ∀ a, Integrable (fun η => B η a) P₀) (t : ℝ) :
     HasDerivAt (fun s => ∫ η, ∫ ω,
       Real.log (∑ a, Real.exp (Real.cos s * X a ω + Real.sin s * Y a ω + B η a)) ∂P ∂P₀)
       (∫ η, ∫ ω, ∫ p : α × α,
@@ -596,51 +580,34 @@ theorem hasDerivAt_integral_conditional_log_sum_exp_trig
           ∂((Measure.count.tilted fun a => Real.cos t * X a ω + Real.sin t * Y a ω + B η a).prod
             (Measure.count.tilted fun a =>
               Real.cos t * X a ω + Real.sin t * Y a ω + B η a)) ∂P ∂P₀) t := by
-  refine hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M hFm hF hDm
-    (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => ?_)
-  exact hasDerivAt_integral_log_sum_exp_trig hXY hX hY h0 (B η) s
+  have := hXY.isProbabilityMeasure
+  have hF (s : ℝ) : Integrable (fun η => ∫ ω,
+      Real.log (∑ a, Real.exp (Real.cos s * X a ω + Real.sin s * Y a ω + B η a)) ∂P) P₀ :=
+    (integrable_log_sum_exp (μ := P₀.prod P)
+      (H := fun (x : Ω₀ × Ω) a => Real.cos s * X a x.2 + Real.sin s * Y a x.2 + B x.1 a) fun a =>
+        (((hXY.eval (Sum.inl a)).integrable.comp_snd P₀).const_mul _).add
+          (((hXY.eval (Sum.inr a)).integrable.comp_snd P₀).const_mul _) |>.add
+            ((hB a).comp_fst P)).integral_prod_left
+  obtain ⟨M, hM⟩ := Real.exists_forall_abs_sin_mul_cos_mul_le fun p : α × α =>
+    (∫ ω', Y p.1 ω' * Y p.1 ω' ∂P - ∫ ω', X p.1 ω' * X p.1 ω' ∂P) -
+      (∫ ω', Y p.1 ω' * Y p.2 ω' ∂P - ∫ ω', X p.1 ω' * X p.2 ω' ∂P)
+  exact hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M (fun s => (hF s).1) (hF t)
+    (ae_of_all _ fun η s => abs_integral_integral_le_of_forall_le P _ _ (hM s))
+    (ae_of_all _ fun η s => hasDerivAt_integral_log_sum_exp_trig hXY hX hY h0 (B η) s)
 
 omit [Fintype R] in
 /-- **Conditional Gaussian derivative of a log cosh Gibbs average.**  This is the conditional
 Fubini form of `hasDerivAt_integral_log_integral_cosh_trig`: a base energy `A` may depend on
-independent base disorder `η`, while the two Gaussian fields remain independent of it. -/
+independent base disorder `η`, while the two Gaussian fields remain independent of it.  Only a.e.
+measurability of the base energy is needed. -/
 theorem hasDerivAt_integral_conditional_log_integral_cosh_trig
     {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
     {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {X Y : α → Ω → ℝ}
     (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
     (hX : ∀ a, ∫ ω, X a ω ∂P = 0) (hY : ∀ a, ∫ ω, Y a ω ∂P = 0)
-    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (A : Ω₀ → α → ℝ) (h : α → ℝ) (t : ℝ)
-    (hFm : ∀ s, AEStronglyMeasurable (fun η => ∫ ω,
-      Real.log (∫ a, Real.cosh (Real.cos s * X a ω + Real.sin s * Y a ω + h a)
-        ∂Measure.count.tilted (A η)) ∂P) P₀)
-    (hDm : AEStronglyMeasurable (fun η => ∫ ω, ∫ p : (α × ℤˣ) × (α × ℤˣ),
-      Real.sin t * Real.cos t *
-        ((∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.1.2 : ℝ) * Y p.1.1 ω') ∂P -
-            ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.1.2 : ℝ) * X p.1.1 ω') ∂P) -
-          (∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.2.2 : ℝ) * Y p.2.1 ω') ∂P -
-            ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.2.2 : ℝ) * X p.2.1 ω') ∂P))
-        ∂((Measure.count.tilted fun x : α × ℤˣ =>
-          Real.cos t * ((x.2 : ℝ) * X x.1 ω) +
-          Real.sin t * ((x.2 : ℝ) * Y x.1 ω) + A η x.1 + (x.2 : ℝ) * h x.1).prod
-          (Measure.count.tilted fun x : α × ℤˣ =>
-            Real.cos t * ((x.2 : ℝ) * X x.1 ω) +
-            Real.sin t * ((x.2 : ℝ) * Y x.1 ω) + A η x.1 + (x.2 : ℝ) * h x.1)) ∂P) P₀)
-    (hF : Integrable (fun η => ∫ ω,
-      Real.log (∫ a, Real.cosh (Real.cos t * X a ω + Real.sin t * Y a ω + h a)
-        ∂Measure.count.tilted (A η)) ∂P) P₀)
-    (M : ℝ) (hbound : ∀ η s, |∫ ω, ∫ p : (α × ℤˣ) × (α × ℤˣ),
-      Real.sin s * Real.cos s *
-        ((∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.1.2 : ℝ) * Y p.1.1 ω') ∂P -
-            ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.1.2 : ℝ) * X p.1.1 ω') ∂P) -
-          (∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.2.2 : ℝ) * Y p.2.1 ω') ∂P -
-            ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.2.2 : ℝ) * X p.2.1 ω') ∂P))
-        ∂((Measure.count.tilted fun x : α × ℤˣ =>
-          Real.cos s * ((x.2 : ℝ) * X x.1 ω) +
-          Real.sin s * ((x.2 : ℝ) * Y x.1 ω) + A η x.1 + (x.2 : ℝ) * h x.1).prod
-          (Measure.count.tilted fun x : α × ℤˣ =>
-            Real.cos s * ((x.2 : ℝ) * X x.1 ω) +
-            Real.sin s * ((x.2 : ℝ) * Y x.1 ω) + A η x.1 + (x.2 : ℝ) * h x.1)) ∂P| ≤ M) :
+    (h0 : ∀ a b, ∫ ω, X a ω * Y b ω ∂P = 0) (A : Ω₀ → α → ℝ)
+    (hA : ∀ a, AEMeasurable (fun η => A η a) P₀) (h : α → ℝ) (t : ℝ) :
     HasDerivAt (fun s => ∫ η, ∫ ω,
       Real.log (∫ a, Real.cosh (Real.cos s * X a ω + Real.sin s * Y a ω + h a)
         ∂Measure.count.tilted (A η)) ∂P ∂P₀)
@@ -656,9 +623,20 @@ theorem hasDerivAt_integral_conditional_log_integral_cosh_trig
             (Measure.count.tilted fun x : α × ℤˣ =>
               Real.cos t * ((x.2 : ℝ) * X x.1 ω) +
               Real.sin t * ((x.2 : ℝ) * Y x.1 ω) + A η x.1 + (x.2 : ℝ) * h x.1)) ∂P ∂P₀) t := by
-  refine hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M hFm hF hDm
-    (ae_of_all _ fun η s => hbound η s) (ae_of_all _ fun η s => ?_)
-  exact hasDerivAt_integral_log_integral_cosh_trig hXY hX hY h0 (A η) h s
+  have := hXY.isProbabilityMeasure
+  have hL (s : ℝ) (a : α) :
+      Integrable (fun ω => Real.cos s * X a ω + Real.sin s * Y a ω + h a) P :=
+    (((hXY.eval (Sum.inl a)).integrable.const_mul _).add
+      ((hXY.eval (Sum.inr a)).integrable.const_mul _)).add (integrable_const _)
+  have hF (s : ℝ) := integrable_integral_log_integral_cosh_count_tilted P₀ P hA (hL s)
+  obtain ⟨M, hM⟩ := Real.exists_forall_abs_sin_mul_cos_mul_le fun p : (α × ℤˣ) × (α × ℤˣ) =>
+    (∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.1.2 : ℝ) * Y p.1.1 ω') ∂P -
+        ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.1.2 : ℝ) * X p.1.1 ω') ∂P) -
+      (∫ ω', (p.1.2 : ℝ) * Y p.1.1 ω' * ((p.2.2 : ℝ) * Y p.2.1 ω') ∂P -
+        ∫ ω', (p.1.2 : ℝ) * X p.1.1 ω' * ((p.2.2 : ℝ) * X p.2.1 ω') ∂P)
+  exact hasDerivAt_integral_of_norm_deriv_le_const (μ := P₀) M (fun s => (hF s).1) (hF t)
+    (ae_of_all _ fun η s => abs_integral_integral_le_of_forall_le P _ _ (hM s))
+    (ae_of_all _ fun η s => hasDerivAt_integral_log_integral_cosh_trig hXY hX hY h0 (A η) h s)
 
 /-- The replica-derivative term `𝔼⟨Ψ (∑ᵣ f'(σʳ) - n ⟨f'⟩)⟩` is integrable in the disorder when
 `f'` is dominated by an integrable function. -/
