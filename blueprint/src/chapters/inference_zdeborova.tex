@@ -2336,10 +2336,10 @@ Summing over $i$ gives the claim.
 \end{proof}
 
 \begin{theorem}[The Lindeberg proof of Efron--Stein; Exercise~2.1, items 1--3]\label{thm:inference-zk:efron-stein-lindeberg}
-  \lean{MeasureTheory.lindebergHybrid, MeasureTheory.lindebergReplace, MeasureTheory.lindebergSwap,
-        MeasureTheory.lindebergLaw, MeasureTheory.measurePreserving_lindebergSwap,
+  \lean{MeasureTheory.lindebergHybrid, MeasureTheory.lindebergHybrid_apply,
+        MeasureTheory.lindebergSwap, MeasureTheory.measurePreserving_lindebergSwap,
         MeasureTheory.measurePreserving_lindebergHybrid,
-        MeasureTheory.measurePreserving_lindebergReplace,
+        MeasureTheory.measurePreserving_update_fst_snd,
         MeasureTheory.variance_eq_integral_mul_sub,
         MeasureTheory.variance_eq_sum_integral_mul_sub,
         MeasureTheory.integral_sq_hybrid_sub_eq, MeasureTheory.integral_mul_hybrid_sub_eq,
@@ -2400,10 +2400,11 @@ equal, and the factor $\frac12$ cancels the $2$ of Step~2.
 
 \begin{theorem}[The Gaussian Poincar\'e inequality from the Rademacher bound; Exercise~2.1, item 5]\label{thm:inference-zk:gaussian-poincare-clt}
   \lean{ProbabilityTheory.abs_sq_slope_sub_sq_deriv_le,
-        ProbabilityTheory.rademacher, ProbabilityTheory.signSum,
-        ProbabilityTheory.variance_comp_signSum_le, ProbabilityTheory.normalizedSignSum,
-        ProbabilityTheory.tendstoInDistribution_normalizedSignSum,
-        ProbabilityTheory.tendsto_integral_comp_normalizedSignSum,
+        ProbabilityTheory.rademacher, ProbabilityTheory.integral_rademacher,
+        ProbabilityTheory.variance_comp_sum_rademacher_le,
+        ProbabilityTheory.integral_comp_eval_rademacher,
+        ProbabilityTheory.tendstoInDistribution_inv_sqrt_mul_sum_rademacher,
+        ProbabilityTheory.tendsto_integral_comp_inv_sqrt_mul_sum_rademacher,
         ProbabilityTheory.variance_gaussianReal_le_integral_sq_deriv_of_bounded,
         ProbabilityTheory.abs_inv_one_add_sq_sub_le,
         ProbabilityTheory.hasDerivAt_mul_arctan_div,
@@ -2446,9 +2447,8 @@ $\operatorname{Var}f_R(X)\to\operatorname{Var}f(X)$ and $\mathbb E f_R'(X)^2\to\
 
 \begin{proposition}[One added spin; Exercise~2.2, item 1]\label{prop:inference-zk:one-added-spin}
   \lean{SpinGlasses.rfimPartition_snoc_eq_sum, SpinGlasses.rfimPartition_snoc_eq,
-        SpinGlasses.log_rfimPartition_snoc_eq, SpinGlasses.rfimCavityAverage,
+        SpinGlasses.log_rfimPartition_snoc_eq, SpinGlasses.rfimGibbsWeight,
         SpinGlasses.abs_log_rfimPartition_snoc_sub_le,
-        SpinGlasses.measurable_rfimCavityAverage,
         SpinGlasses.abs_integral_log_rfimPartition_succ_sub_le}
   \leanok
   \uses{lem:sg-tal:cavity-log-factorization}
@@ -2533,9 +2533,10 @@ dividing $2\beta N$ by $\beta^2N^2$ gives $2/(\beta N)$.
         Gibbs.abs_log_integral_exp_sub_le, Gibbs.abs_log_integral_exp_sub_le_sqrt_variance,
         Gibbs.abs_log_sum_mul_exp_sub_le, Gibbs.abs_log_sum_mul_exp_sub_le_sqrt,
         SpinGlasses.rfimGibbsWeight, SpinGlasses.rfimMagnetization,
-        SpinGlasses.rfimMagnetizationVariance, SpinGlasses.abs_cavity_exponent_sub_le,
-        SpinGlasses.rfimCavityAverage_eq_sum, SpinGlasses.abs_log_rfimCavityAverage_sub_le,
-        SpinGlasses.rfimPlugInAverage, SpinGlasses.abs_log_rfimCavityAverage_sub_plugIn_le}
+        SpinGlasses.rfimMagnetization_variance_nonneg,
+        SpinGlasses.rfimMagnetization_variance_le_one, SpinGlasses.abs_cavity_exponent_sub_le,
+        SpinGlasses.abs_log_rfim_cavity_sub_le,
+        SpinGlasses.abs_log_rfim_cavity_sub_plugIn_le}
   \leanok
   \uses{prop:inference-zk:one-added-spin}
 \zksource{Chapter 2, Section~2.4, Exercise~2.2 (3)}
@@ -2574,15 +2575,12 @@ display with $K=1$ and $L=2\beta$.
 \end{proof}
 
 \begin{theorem}[The free entropy increment is a function of the mean magnetization; Exercise~2.2, item 3]\label{thm:inference-zk:plug-in-free-entropy}
-  \lean{SpinGlasses.integrable_log_rfimCavityAverage, SpinGlasses.rfimFreeEntropyIncrement,
-        SpinGlasses.rfimPlugInIncrement,
-        SpinGlasses.abs_freeEntropyIncrement_sub_plugInIncrement_le,
-        SpinGlasses.integral_rfimMagnetizationVariance_map_add,
-        SpinGlasses.integral_rfimMagnetizationVariance_add_le,
+  \lean{SpinGlasses.integrable_log_rfim_cavity,
+        SpinGlasses.abs_freeEntropyIncrement_sub_plugIn_le,
         MeasureTheory.intervalIntegrable_integral_of_bounded,
         MeasureTheory.intervalIntegral_integral_le_of_forall_le,
-        SpinGlasses.integral_abs_freeEntropyIncrement_sub_plugInIncrement_le,
-        SpinGlasses.tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement}
+        SpinGlasses.integral_abs_freeEntropyIncrement_sub_plugIn_le,
+        SpinGlasses.tendsto_integral_abs_freeEntropyIncrement_sub_plugIn}
   \leanok
   \uses{prop:inference-zk:plug-in-magnetization, thm:inference-zk:integrated-variance}
 \zksource{Chapter 2, Section~2.4, Exercise~2.2 (3)}

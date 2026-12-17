@@ -427,13 +427,13 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
    Fubini step); `0 < β` and `N ≠ 0` in the magnetization bound (`K = β N` degenerates otherwise);
    `NullSingletonClass μ` for the sign map (an atom at `0` breaks continuity of the population
    map); `0 ≤ β` in the external-field limit (the sup over `m` of a concave function needs it); `0 < β`
-   in `integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` (`2 / (β N)`). Removed: the order
+   in `integral_abs_freeEntropyIncrement_sub_plugIn_le` (`2 / (β N)`). Removed: the order
    `B₁ ≤ B₂` in the field-variance bound; upper bound `d ≤ D` is the only condition on the base
-   energy; `Measurable f` in `variance_comp_signSum_le` (the domain is finite).
+   energy; `Measurable f` in `variance_comp_sum_rademacher_le` (the domain is finite).
 
 Exercise 2.1 item 5, done (`GaussianPoincareRademacher.lean`):
 `variance_gaussianReal_le_integral_sq_deriv` (`f` differentiable, `f'` bounded and Lipschitz, so
-`f` may grow linearly) from `variance_comp_signSum_le` (Efron--Stein for the first `m + 1` signs of
+`f` may grow linearly) from `variance_comp_sum_rademacher_le` (Efron--Stein for the first `m + 1` signs of
 an i.i.d. sequence on `ℕ → ℤˣ`), a mean value estimate `abs_sq_slope_sub_sq_deriv_le`, and
 Mathlib's central limit theorem for bounded `f`
 (`variance_gaussianReal_le_integral_sq_deriv_of_bounded`); the general case truncates with
@@ -445,9 +445,9 @@ is the literal proof of the notes.
 Exercise 2.2 (3), done (`PlugInLogMeanExp.lean`, `PlugInMagnetization.lean`,
 `PlugInFreeEntropy.lean`, `IntervalIntegralBound.lean`): `Gibbs.abs_log_sum_mul_exp_sub_le_sqrt`
 (for any finite probability vector, `|log ⟨e^{g(t)}⟩ - g(⟨t⟩)| ≤ L e^{2 L K} √Var t`),
-`abs_log_rfimCavityAverage_sub_le`, `abs_freeEntropyIncrement_sub_plugInIncrement_le` (one law),
-`integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` and
-`tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement` (`L¹([B₁,B₂])` convergence). The
+`abs_log_rfim_cavity_sub_le`, `abs_freeEntropyIncrement_sub_plugIn_le` (one law),
+`integral_abs_freeEntropyIncrement_sub_plugIn_le` and
+`tendsto_integral_abs_freeEntropyIncrement_sub_plugIn` (`L¹([B₁,B₂])` convergence). The
 notes' ``almost everywhere in `B`'' is only obtained along a subsequence (convergence in measure);
 recorded in the blueprint remark. The generic Fubini step is
 `intervalIntegral_integral_le_of_forall_le` (any probability space, bounded jointly measurable).
@@ -922,6 +922,18 @@ Source: notes lines 1959--2077.
 Not formalized, as the notes give no proof: the lattice values of `beta`, that `beta_BP` bounds the
 transition from above on every graph, the loopy belief propagation claims, the variational
 parametrization and the zero temperature ground state. Factor graphs belong to Section 5.2.
+
+### Thin wrappers removed (2026-12-17)
+
+Removed definitions, with statements now written in the underlying terms: `bpStep`, `bpNormStep`
+(the BP equations read `m i j = bpProduct ... (N i \ {j})`), `rfimCavityAverage`,
+`rfimMagnetizationVariance`, `rfimPlugInAverage`, `rfimFreeEntropyIncrement`,
+`rfimPlugInIncrement`, `signSum`, `signCoord`, `normalizedSignSum`, `lindebergReplace`,
+`lindebergLaw`. Kept, because each carries its own API: `pairWeight`, `bpProduct`,
+`SimpleGraph.branch`, `marchenkoPastur`, `rademacher`, `rfimPartition`, `rfimGibbsWeight`,
+`rfimMagnetization`, `rfimInterpolatedPartition`, `rfimConstrainedPartition`, `cwMagLaw`,
+`lindebergHybrid`, `lindebergSwap`. Definitions are opened through named lemmas
+(`bpProduct_apply`, `pairWeight_apply`, `rfimPartition_def`, ...) rather than `unfold`.
 
 ## Chapter 4, Section 4.3 (cavity on random graphs): plan (2026-12-17)
 

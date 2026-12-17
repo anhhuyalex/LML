@@ -43,20 +43,25 @@ noncomputable def rfimInterpolatedPartition (β m t : ℝ) {N : ℕ} (h : Fin N 
 
 variable {N : ℕ} {β m : ℝ} {h : Fin N → ℝ}
 
+theorem rfimInterpolatedPartition_def (β m t : ℝ) {N : ℕ} (h : Fin N → ℝ) :
+    rfimInterpolatedPartition β m t h =
+      ∑ σ : Fin N → ℤˣ, Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m * (1 - t)) +
+        β * t / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2) := rfl
+
 theorem rfimInterpolatedPartition_pos (t : ℝ) : 0 < rfimInterpolatedPartition β m t h :=
   Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
 
 /-- At `t = 0` the spins decouple (Section 2.3.1): `Z₀ = ∏ᵢ 2 cosh (β (hᵢ + m))`. -/
 theorem rfimInterpolatedPartition_zero :
     rfimInterpolatedPartition β m 0 h = ∏ i, 2 * Real.cosh (β * (h i + m)) := by
-  simp only [rfimInterpolatedPartition, mul_zero, zero_div, zero_mul, add_zero, sub_zero, mul_one,
+  simp only [rfimInterpolatedPartition_def, mul_zero, zero_div, zero_mul, add_zero, sub_zero, mul_one,
     Finset.mul_sum]
   rw [← Real.sum_exp_sum_units_mul_eq_prod (fun i => β * (h i + m))]
   exact Finset.sum_congr rfl fun σ _ => by congr 1; exact Finset.sum_congr rfl fun i _ => by ring
 
 /-- At `t = 1` the interpolation is the random field Ising model, for every `m`. -/
 theorem rfimInterpolatedPartition_one : rfimInterpolatedPartition β m 1 h = rfimPartition β h := by
-  rw [rfimInterpolatedPartition, rfimPartition]
+  rw [rfimInterpolatedPartition_def, rfimPartition_def]
   refine Finset.sum_congr rfl fun σ _ => ?_
   congr 1
   simp only [sub_self, mul_zero, add_zero, mul_one, Finset.mul_sum, mul_assoc]
@@ -82,11 +87,11 @@ theorem hasDerivAt_inv_mul_log_rfimInterpolatedPartition (hN : N ≠ 0) (t : ℝ
   have hfun : (fun t => (N : ℝ)⁻¹ * Real.log (rfimInterpolatedPartition β m t h)) =
       fun t => (N : ℝ)⁻¹ * Real.log (∑ σ, Real.exp (d σ + t * b σ)) := by
     funext t
-    simp only [rfimInterpolatedPartition, hexp]
+    simp only [rfimInterpolatedPartition_def, hexp]
   rw [hfun]
   have h1 := (hasDerivAt_log_sum_exp_add_mul d b t).const_mul (N : ℝ)⁻¹
   convert h1 using 1
-  simp only [rfimInterpolatedPartition, hexp]
+  simp only [rfimInterpolatedPartition_def, hexp]
   have key : ∀ x : Fin N → ℤˣ, Real.exp (d x + t * b x) * b x =
       N * β * (Real.exp (d x + t * b x) * (m - (∑ i, ((x i : ℤ) : ℝ)) / N) ^ 2 / 2 -
         m ^ 2 / 2 * Real.exp (d x + t * b x)) := fun x => by

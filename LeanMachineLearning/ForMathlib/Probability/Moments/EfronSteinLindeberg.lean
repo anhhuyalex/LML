@@ -44,9 +44,10 @@ variable {n : ℕ} {Ω : Type*} [MeasurableSpace Ω]
 def lindebergHybrid (k : ℕ) (ω : Fin n → Ω × Ω) : Fin n → Ω :=
   fun i => if i.val < k then (ω i).2 else (ω i).1
 
-/-- `X^{(k)}`: `X` with its `k`-th coordinate replaced by that of `X'`. -/
-def lindebergReplace (k : Fin n) (ω : Fin n → Ω × Ω) : Fin n → Ω :=
-  update (lindebergHybrid 0 ω) k (ω k).2
+omit [MeasurableSpace Ω] in
+@[simp]
+theorem lindebergHybrid_apply (k : ℕ) (ω : Fin n → Ω × Ω) (i : Fin n) :
+    lindebergHybrid k ω i = if i.val < k then (ω i).2 else (ω i).1 := rfl
 
 /-- Swapping the two copies at the coordinates satisfying `s`. -/
 def lindebergSwap (s : Fin n → Prop) [DecidablePred s] :
@@ -87,80 +88,80 @@ theorem measurePreserving_lindebergSwap (μ : Fin n → Measure Ω) [∀ i, Sigm
 
 omit [MeasurableSpace Ω] in
 theorem lindebergHybrid_zero (ω : Fin n → Ω × Ω) : lindebergHybrid 0 ω = fun i => (ω i).1 := by
-  funext i; simp [lindebergHybrid]
+  funext i; simp [lindebergHybrid_apply]
 
 omit [MeasurableSpace Ω] in
 theorem lindebergHybrid_card (ω : Fin n → Ω × Ω) : lindebergHybrid n ω = fun i => (ω i).2 := by
-  funext i; simp [lindebergHybrid, i.2]
+  funext i; simp [lindebergHybrid_apply, i.2]
 
 theorem lindebergHybrid_swap_lt (k : ℕ) (ω : Fin n → Ω × Ω) :
     lindebergHybrid 0 (lindebergSwap (fun i : Fin n => i.val < k) ω) = lindebergHybrid k ω := by
   funext i
-  by_cases h : i.val < k <;> simp [lindebergHybrid, lindebergSwap_apply, h]
+  by_cases h : i.val < k <;> simp [lindebergHybrid_apply, lindebergSwap_apply, h]
 
-theorem lindebergReplace_swap_lt (k : Fin n) (ω : Fin n → Ω × Ω) :
-    lindebergReplace k (lindebergSwap (fun i : Fin n => i.val < k.val) ω) =
+theorem update_fst_lindebergSwap_lt (k : Fin n) (ω : Fin n → Ω × Ω) :
+    update (fun i => (lindebergSwap (fun i : Fin n => i.val < k.val) ω i).1) k
+        (lindebergSwap (fun i : Fin n => i.val < k.val) ω k).2 =
       lindebergHybrid (k.val + 1) ω := by
   funext i
   by_cases hi : i = k
-  · subst hi; simp [lindebergReplace, lindebergHybrid, lindebergSwap_apply]
+  · subst hi; simp [lindebergHybrid_apply, lindebergSwap_apply]
   · have : (i.val < k.val + 1) ↔ (i.val < k.val) := by
       constructor
       · intro h
         exact lt_of_le_of_ne (Nat.lt_succ_iff.1 h) fun h' => hi (Fin.ext h')
       · intro h; omega
-    rw [lindebergReplace, update_of_ne hi, lindebergHybrid_swap_lt]
-    simp [lindebergHybrid, this]
+    rw [update_of_ne hi, lindebergSwap_apply]
+    by_cases h : i.val < k.val <;> simp [lindebergHybrid_apply, this, h]
 
 theorem lindebergHybrid_swap_eq (k : Fin n) (ω : Fin n → Ω × Ω) :
-    lindebergHybrid 0 (lindebergSwap (fun i : Fin n => i = k) ω) = lindebergReplace k ω := by
+    lindebergHybrid 0 (lindebergSwap (fun i : Fin n => i = k) ω) =
+        update (fun i => (ω i).1) k (ω k).2 := by
   funext i
   by_cases hi : i = k
-  · subst hi; simp [lindebergReplace, lindebergHybrid, lindebergSwap_apply]
-  · simp [lindebergReplace, hi, lindebergHybrid, lindebergSwap_apply]
+  · subst hi; simp [lindebergHybrid_apply, lindebergSwap_apply]
+  · simp [hi, lindebergHybrid_apply, lindebergSwap_apply]
 
-theorem lindebergReplace_swap_eq (k : Fin n) (ω : Fin n → Ω × Ω) :
-    lindebergReplace k (lindebergSwap (fun i : Fin n => i = k) ω) = lindebergHybrid 0 ω := by
+theorem update_fst_lindebergSwap_eq (k : Fin n) (ω : Fin n → Ω × Ω) :
+    update (fun i => (lindebergSwap (fun i : Fin n => i = k) ω i).1) k
+        (lindebergSwap (fun i : Fin n => i = k) ω k).2 = lindebergHybrid 0 ω := by
   funext i
   by_cases hi : i = k
-  · subst hi; simp [lindebergReplace, lindebergHybrid, lindebergSwap_apply]
-  · simp [lindebergReplace, hi, lindebergHybrid, lindebergSwap_apply]
+  · subst hi; simp [lindebergHybrid_apply, lindebergSwap_apply]
+  · simp [hi, lindebergHybrid_apply, lindebergSwap_apply]
 
 theorem lindebergHybrid_swap_eq_self (k : Fin n) (ω : Fin n → Ω × Ω) :
     lindebergHybrid k.val (lindebergSwap (fun i : Fin n => i = k) ω) =
       lindebergHybrid (k.val + 1) ω := by
   funext i
   by_cases hi : i = k
-  · subst hi; simp [lindebergHybrid, lindebergSwap_apply]
+  · subst hi; simp [lindebergHybrid_apply, lindebergSwap_apply]
   · have : (i.val < k.val + 1) ↔ (i.val < k.val) := by
       constructor
       · intro h
         exact lt_of_le_of_ne (Nat.lt_succ_iff.1 h) fun h' => hi (Fin.ext h')
       · intro h; omega
-    simp [lindebergHybrid, hi, lindebergSwap_apply, this]
+    simp [lindebergHybrid_apply, hi, lindebergSwap_apply, this]
 
 theorem lindebergHybrid_succ_swap_eq (k : Fin n) (ω : Fin n → Ω × Ω) :
     lindebergHybrid (k.val + 1) (lindebergSwap (fun i : Fin n => i = k) ω) =
       lindebergHybrid k.val ω := by
   funext i
   by_cases hi : i = k
-  · subst hi; simp [lindebergHybrid, lindebergSwap_apply]
+  · subst hi; simp [lindebergHybrid_apply, lindebergSwap_apply]
   · have : (i.val < k.val + 1) ↔ (i.val < k.val) := by
       constructor
       · intro h
         exact lt_of_le_of_ne (Nat.lt_succ_iff.1 h) fun h' => hi (Fin.ext h')
       · intro h; omega
-    simp [lindebergHybrid, hi, lindebergSwap_apply, this]
+    simp [lindebergHybrid_apply, hi, lindebergSwap_apply, this]
 
 section Integral
 
 variable (μ : Fin n → Measure Ω) [∀ i, IsProbabilityMeasure (μ i)]
 
-/-- The product law of the pair of copies. -/
-noncomputable abbrev lindebergLaw : Measure (Fin n → Ω × Ω) := Measure.pi fun i => (μ i).prod (μ i)
-
 theorem measurePreserving_lindebergHybrid_zero :
-    MeasurePreserving (lindebergHybrid (n := n) (Ω := Ω) 0) (lindebergLaw μ)
+    MeasurePreserving (lindebergHybrid (n := n) (Ω := Ω) 0) (Measure.pi fun i => (μ i).prod (μ i))
       (Measure.pi μ) := by
   have h := (measurePreserving_fst (μ := Measure.pi μ) (ν := Measure.pi μ)).comp
     (measurePreserving_arrowProdEquivProdArrow Ω Ω (Fin n) μ μ)
@@ -170,15 +171,17 @@ theorem measurePreserving_lindebergHybrid_zero :
   rfl
 
 theorem measurePreserving_lindebergHybrid (k : ℕ) :
-    MeasurePreserving (lindebergHybrid (n := n) (Ω := Ω) k) (lindebergLaw μ) (Measure.pi μ) := by
+    MeasurePreserving (lindebergHybrid (n := n) (Ω := Ω) k)
+        (Measure.pi fun i => (μ i).prod (μ i)) (Measure.pi μ) := by
   have h := (measurePreserving_lindebergHybrid_zero μ).comp
     (measurePreserving_lindebergSwap μ (fun i : Fin n => i.val < k))
   convert h using 1
   funext ω
   exact (lindebergHybrid_swap_lt k ω).symm
 
-theorem measurePreserving_lindebergReplace (k : Fin n) :
-    MeasurePreserving (lindebergReplace k) (lindebergLaw μ) (Measure.pi μ) := by
+theorem measurePreserving_update_fst_snd (k : Fin n) :
+    MeasurePreserving (fun ω : Fin n → Ω × Ω => update (fun i => (ω i).1) k (ω k).2)
+      (Measure.pi fun i => (μ i).prod (μ i)) (Measure.pi μ) := by
   have h := (measurePreserving_lindebergHybrid_zero μ).comp
     (measurePreserving_lindebergSwap μ (fun i : Fin n => i = k))
   convert h using 1
@@ -188,25 +191,29 @@ theorem measurePreserving_lindebergReplace (k : Fin n) :
 variable {μ} {f : (Fin n → Ω) → ℝ}
 
 theorem memLp_comp_lindebergHybrid (hf : MemLp f 2 (Measure.pi μ)) (k : ℕ) :
-    MemLp (fun ω => f (lindebergHybrid k ω)) 2 (lindebergLaw μ) :=
+    MemLp (fun ω => f (lindebergHybrid k ω)) 2 (Measure.pi fun i => (μ i).prod (μ i)) :=
   hf.comp_measurePreserving (measurePreserving_lindebergHybrid μ k)
 
-theorem memLp_comp_lindebergReplace (hf : MemLp f 2 (Measure.pi μ)) (k : Fin n) :
-    MemLp (fun ω => f (lindebergReplace k ω)) 2 (lindebergLaw μ) :=
-  hf.comp_measurePreserving (measurePreserving_lindebergReplace μ k)
+theorem memLp_comp_update_fst_snd (hf : MemLp f 2 (Measure.pi μ)) (k : Fin n) :
+    MemLp (fun ω : Fin n → Ω × Ω => f (update (fun i => (ω i).1) k (ω k).2)) 2
+        (Measure.pi fun i => (μ i).prod (μ i)) :=
+  hf.comp_measurePreserving (measurePreserving_update_fst_snd μ k)
 
 /-- **Lindeberg, step 1**: `Var f(X) = 𝔼 [f(X) (f(X) - f(X'))]` for independent copies. -/
 theorem variance_eq_integral_mul_sub (hf : MemLp f 2 (Measure.pi μ)) :
     variance f (Measure.pi μ) = ∫ ω, f (lindebergHybrid 0 ω) *
-      (f (lindebergHybrid 0 ω) - f (lindebergHybrid n ω)) ∂lindebergLaw μ := by
+      (f (lindebergHybrid 0 ω) - f (lindebergHybrid n ω))
+          ∂(Measure.pi fun i => (μ i).prod (μ i)) := by
   have hX := memLp_comp_lindebergHybrid hf 0
   have hX' := memLp_comp_lindebergHybrid hf n
-  have h1 : ∫ ω, f (lindebergHybrid 0 ω) * f (lindebergHybrid 0 ω) ∂lindebergLaw μ =
+  have h1 : ∫ ω, f (lindebergHybrid 0 ω) * f (lindebergHybrid 0 ω)
+      ∂(Measure.pi fun i => (μ i).prod (μ i)) =
       ∫ x, f x ^ 2 ∂Measure.pi μ := by
     simp only [← sq]
     exact (measurePreserving_lindebergHybrid_zero μ).integral_comp_of_aestronglyMeasurable
       (g := fun x => f x ^ 2) (hf.aestronglyMeasurable.pow 2)
-  have h2 : ∫ ω, f (lindebergHybrid 0 ω) * f (lindebergHybrid n ω) ∂lindebergLaw μ =
+  have h2 : ∫ ω, f (lindebergHybrid 0 ω) * f (lindebergHybrid n ω)
+      ∂(Measure.pi fun i => (μ i).prod (μ i)) =
       (∫ x, f x ∂Measure.pi μ) ^ 2 := by
     have hmp := measurePreserving_arrowProdEquivProdArrow Ω Ω (Fin n) μ μ
     have := hmp.integral_comp_of_aestronglyMeasurable
@@ -220,9 +227,9 @@ theorem variance_eq_integral_mul_sub (hf : MemLp f 2 (Measure.pi μ)) :
       Equiv.arrowProdEquivProdArrow_apply]
     rw [lindebergHybrid_zero, lindebergHybrid_card]
   have i1 : Integrable (fun ω => f (lindebergHybrid 0 ω) * f (lindebergHybrid 0 ω))
-      (lindebergLaw μ) := hX.integrable_mul hX
+      (Measure.pi fun i => (μ i).prod (μ i)) := hX.integrable_mul hX
   have i2 : Integrable (fun ω => f (lindebergHybrid 0 ω) * f (lindebergHybrid n ω))
-      (lindebergLaw μ) := hX.integrable_mul hX'
+      (Measure.pi fun i => (μ i).prod (μ i)) := hX.integrable_mul hX'
   simp only [mul_sub]
   rw [integral_sub i1 i2, h1, h2, variance_eq_sub hf]
   rfl
@@ -230,7 +237,8 @@ theorem variance_eq_integral_mul_sub (hf : MemLp f 2 (Measure.pi μ)) :
 /-- **Lindeberg, step 2**: the telescoping decomposition over the hybrid samples. -/
 theorem variance_eq_sum_integral_mul_sub (hf : MemLp f 2 (Measure.pi μ)) :
     variance f (Measure.pi μ) = ∑ k : Fin n, ∫ ω, f (lindebergHybrid 0 ω) *
-      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ∂lindebergLaw μ := by
+      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))
+          ∂(Measure.pi fun i => (μ i).prod (μ i)) := by
   have hX := memLp_comp_lindebergHybrid hf 0
   rw [variance_eq_integral_mul_sub hf, ← integral_finsetSum]
   · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
@@ -244,40 +252,48 @@ theorem variance_eq_sum_integral_mul_sub (hf : MemLp f 2 (Measure.pi μ)) :
 /-- **Lindeberg, step 3**: the second moment of the increment does not depend on the position
 of the hybrid. -/
 theorem integral_sq_hybrid_sub_eq (k : Fin n) :
-    ∫ ω, (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ^ 2 ∂lindebergLaw μ =
-      ∫ ω, (f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) ^ 2 ∂lindebergLaw μ := by
+    ∫ ω, (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ^ 2
+        ∂(Measure.pi fun i => (μ i).prod (μ i)) =
+      ∫ ω, (f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) ^ 2
+          ∂(Measure.pi fun i => (μ i).prod (μ i)) := by
   rw [← (measurePreserving_lindebergSwap μ (fun i : Fin n => i.val < k.val)).integral_comp'
-    (fun ω => (f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) ^ 2)]
+    (fun ω => (f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) ^ 2)]
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  simp only [lindebergHybrid_swap_lt, lindebergReplace_swap_lt]
+  simp only [lindebergHybrid_swap_lt, update_fst_lindebergSwap_lt]
 
 /-- **Lindeberg, step 4**: swapping the `k`-th pair gives
 `𝔼 f(X)(f(h_k) - f(h_{k+1})) = ½ 𝔼 (f(X) - f(X^{(k)}))(f(h_k) - f(h_{k+1}))`. -/
 theorem integral_mul_hybrid_sub_eq (hf : MemLp f 2 (Measure.pi μ)) (k : Fin n) :
     ∫ ω, f (lindebergHybrid 0 ω) *
-        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ∂lindebergLaw μ =
-      (∫ ω, (f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) *
-        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ∂lindebergLaw μ) / 2 := by
+        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))
+        ∂(Measure.pi fun i => (μ i).prod (μ i)) =
+      (∫ ω, (f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) *
+        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))
+        ∂(Measure.pi fun i => (μ i).prod (μ i))) / 2 := by
   have hE := (memLp_comp_lindebergHybrid hf k).sub (memLp_comp_lindebergHybrid hf (k.val + 1))
   have h0 := memLp_comp_lindebergHybrid hf 0
-  have hR := memLp_comp_lindebergReplace hf k
+  have hR := memLp_comp_update_fst_snd hf k
   have hswap := (measurePreserving_lindebergSwap μ (fun i : Fin n => i = k)).integral_comp'
     (fun ω => f (lindebergHybrid 0 ω) *
       (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)))
   have hswap' : ∫ ω, f (lindebergHybrid 0 ω) *
-        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ∂lindebergLaw μ =
-      -∫ ω, f (lindebergReplace k ω) *
-        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ∂lindebergLaw μ := by
+        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))
+        ∂(Measure.pi fun i => (μ i).prod (μ i)) =
+      -∫ ω, f (update (fun i => (ω i).1) k (ω k).2) *
+        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))
+        ∂(Measure.pi fun i => (μ i).prod (μ i)) := by
     rw [← hswap, ← integral_neg]
     refine integral_congr_ae (ae_of_all _ fun ω => ?_)
     simp only [lindebergHybrid_swap_eq, lindebergHybrid_swap_eq_self,
       lindebergHybrid_succ_swap_eq]
     ring
   have i0 : Integrable (fun ω => f (lindebergHybrid 0 ω) *
-      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))) (lindebergLaw μ) :=
+      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)))
+          (Measure.pi fun i => (μ i).prod (μ i)) :=
     h0.integrable_mul hE
-  have iR : Integrable (fun ω => f (lindebergReplace k ω) *
-      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))) (lindebergLaw μ) :=
+  have iR : Integrable (fun ω => f (update (fun i => (ω i).1) k (ω k).2) *
+      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)))
+          (Measure.pi fun i => (μ i).prod (μ i)) :=
     hR.integrable_mul hE
   simp only [sub_mul]
   rw [integral_sub i0 iR]
@@ -286,24 +302,29 @@ theorem integral_mul_hybrid_sub_eq (hf : MemLp f 2 (Measure.pi μ)) (k : Fin n) 
 /-- **Lindeberg, step 5**: Cauchy–Schwarz in the form `|uv| ≤ (u² + v²) / 2`. -/
 theorem integral_mul_hybrid_sub_le (hf : MemLp f 2 (Measure.pi μ)) (k : Fin n) :
     ∫ ω, f (lindebergHybrid 0 ω) *
-        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ∂lindebergLaw μ ≤
-      (∫ ω, (f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) ^ 2 ∂lindebergLaw μ) / 2 := by
+        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))
+        ∂(Measure.pi fun i => (μ i).prod (μ i)) ≤
+      (∫ ω, (f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) ^ 2
+          ∂(Measure.pi fun i => (μ i).prod (μ i))) / 2 := by
   have hE := (memLp_comp_lindebergHybrid hf k).sub (memLp_comp_lindebergHybrid hf (k.val + 1))
-  have hD := (memLp_comp_lindebergHybrid hf 0).sub (memLp_comp_lindebergReplace hf k)
+  have hD := (memLp_comp_lindebergHybrid hf 0).sub (memLp_comp_update_fst_snd hf k)
   rw [integral_mul_hybrid_sub_eq hf k]
-  have iD : Integrable (fun ω => (f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) ^ 2)
-      (lindebergLaw μ) := hD.integrable_sq
+  have iD : Integrable (fun ω =>
+      (f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) ^ 2)
+      (Measure.pi fun i => (μ i).prod (μ i)) := hD.integrable_sq
   have iE : Integrable (fun ω =>
-      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ^ 2) (lindebergLaw μ) :=
+      (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ^ 2)
+          (Measure.pi fun i => (μ i).prod (μ i)) :=
     hE.integrable_sq
-  have hle : ∫ ω, (f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) *
-        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ∂lindebergLaw μ ≤
-      ∫ ω, ((f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) ^ 2 +
+  have hle : ∫ ω, (f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) *
+        (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω))
+        ∂(Measure.pi fun i => (μ i).prod (μ i)) ≤
+      ∫ ω, ((f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) ^ 2 +
         (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)) ^ 2) / 2
-          ∂lindebergLaw μ := by
+          ∂(Measure.pi fun i => (μ i).prod (μ i)) := by
     refine integral_mono (hD.integrable_mul hE)
       ((iD.add iE).div_const 2) fun ω => ?_
-    nlinarith [sq_nonneg ((f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) -
+    nlinarith [sq_nonneg ((f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) -
       (f (lindebergHybrid k ω) - f (lindebergHybrid (k.val + 1) ω)))]
   rw [integral_div, integral_add iD iE,
     integral_sq_hybrid_sub_eq k] at hle
@@ -314,7 +335,8 @@ theorem integral_mul_hybrid_sub_le (hf : MemLp f 2 (Measure.pi μ)) (k : Fin n) 
 replaced by an independent copy. -/
 theorem variance_le_half_sum_integral_sq_sub (hf : MemLp f 2 (Measure.pi μ)) :
     variance f (Measure.pi μ) ≤ (∑ k : Fin n,
-      ∫ ω, (f (lindebergHybrid 0 ω) - f (lindebergReplace k ω)) ^ 2 ∂lindebergLaw μ) / 2 := by
+      ∫ ω, (f (lindebergHybrid 0 ω) - f (update (fun i => (ω i).1) k (ω k).2)) ^ 2
+          ∂(Measure.pi fun i => (μ i).prod (μ i))) / 2 := by
   rw [variance_eq_sum_integral_mul_sub hf, Finset.sum_div]
   exact Finset.sum_le_sum fun k _ => integral_mul_hybrid_sub_le hf k
 
