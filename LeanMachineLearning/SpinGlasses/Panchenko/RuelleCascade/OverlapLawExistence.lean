@@ -19,7 +19,10 @@ the laws of one overlap converge. This gives Theorem 2.17 of the book.
 
 ## Main statements
 
-* `SpinGlasses.exists_isGhirlandaGuerraOverlapLaw_of_strictMono`: the laws with finite support.
+* `SpinGlasses.isGhirlandaGuerraOverlapLaw_cascade`: the overlap array of a Ruelle cascade.
+* `SpinGlasses.exists_parameters_eq_sum_dirac`: the laws with finite support are laws of cascade
+  overlaps.
+* `SpinGlasses.exists_tendsto_sum_dirac_parameters`: the laws of cascade overlaps are dense.
 * `SpinGlasses.exists_isGhirlandaGuerraOverlapLaw`: all laws on `[0, q]`.
 * `SpinGlasses.exists_homeomorph_isGhirlandaGuerraOverlapLaw`: the laws on `[0, q]` are homeomorphic
   to the laws of the arrays with diagonal `q`. This contains existence, uniqueness (Theorem 2.13)
@@ -73,37 +76,30 @@ private theorem exists_cascade_parameters {r : ℕ} {m : Fin (r + 1) → ℝ} (h
     · rfl
     all_goals rw [show p.val = r by have := p.isLt; omega, hr]
 
-/-- **Laws with finite support are laws of cascade overlaps.**  Let `ν` be a law on the line that
-gives a positive mass to each of the points `0 = q 0 < … < q r`, and no mass to other points. Then
-`ν` is the law of `R 0 1` for the array of scalar products of a sample from a Ruelle probability
-cascade with `r` levels. -/
-theorem exists_isGhirlandaGuerraOverlapLaw_of_strictMono {r : ℕ} {q : Fin (r + 1) → ℝ}
-    (hq : StrictMono q) (hq0 : q 0 = 0) {ν : Measure ℝ} [IsProbabilityMeasure ν]
-    (hν : ∀ᵐ x ∂ν, x ∈ range q) (hpos : ∀ p, ν {q p} ≠ 0) :
-    ∃ Γ : Measure (ℕ → ℕ → ℝ), IsProbabilityMeasure Γ ∧
-      IsGhirlandaGuerraOverlapLaw (q (Fin.last r)) Γ ∧ Γ.map (fun R => R 0 1) = ν := by
-  have hsum := Measure.eq_sum_smul_dirac_of_ae_mem_range hq.injective hν
-  obtain ⟨m, hmν⟩ : ∃ m : Fin (r + 1) → ℝ, ∀ p, m p = ν.real {q p} := ⟨_, fun _ => rfl⟩
-  have hm : ∀ p, 0 < m p := fun p => hmν p ▸ ENNReal.toReal_pos (hpos p) (measure_ne_top _ _)
-  have hm1 : ∑ p, m p = 1 := by
-    have h : ν univ = ∑ p, ν {q p} := by
-      conv_lhs => rw [hsum]
-      simp
-    simp only [hmν, Measure.real]
-    rw [← ENNReal.toReal_sum fun p _ => measure_ne_top _ _, ← h, measure_univ, ENNReal.toReal_one]
-  -- the parameters
-  obtain ⟨ζ, hζ0, hζ1, hmono, hζ⟩ := exists_cascade_parameters hm hm1
-  obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade r hζ0 hζ1 hmono
-  obtain ⟨P, hP⟩ : ∃ P, P = Measure.infinitePi fun v : Σ p : ℕ, Fin p → ℕ =>
-      rankedZetaPoissonLaw (ζ v.1) := ⟨_, rfl⟩
-  have hPp : IsProbabilityMeasure P := hP ▸ inferInstance
+/-- **The overlap array of a Ruelle probability cascade.**  Let `0 < ζ 0 < … < ζ (r - 1) < 1` and
+`0 = q 0 ≤ … ≤ q r`. Take a sample of leaves from the cascade with the parameters `ζ`, and let the
+overlap of two leaves be `q (α ∧ β)`. The law of the array of the overlaps satisfies the
+Ghirlanda–Guerra identities and has the diagonal `q r`. The law of one overlap gives the mass
+`ζ p - ζ (p - 1)` to `q p`, where `ζ (-1) = 0` and `ζ r = 1` (Panchenko, Eq. (2.82)). -/
+theorem isGhirlandaGuerraOverlapLaw_cascade {r : ℕ} {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r)) {q : Fin (r + 1) → ℝ}
+    (hq : Monotone q) (hq0 : q 0 = 0) {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    {u : Ω → (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞} (hu : HasLaw u cascadeLaw(ζ) P)
+    {G : Ω → Measure (Fin r → ℕ)} [∀ ω, IsProbabilityMeasure (G ω)] (hGm : Measurable G)
+    (hG : ∀ᵐ ω ∂P, ∀ α, G ω {α} = (∏ i, leafLabel (u ω) α i) / ∑' β : Fin r → ℕ,
+      ∏ i, leafLabel (u ω) β i) {Γ : Measure (ℕ → ℕ → ℝ)}
+    (hΓ : Γ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => q (prefixOverlap (σ l) (σ l'))) :
+    IsGhirlandaGuerraOverlapLaw (q (Fin.last r)) Γ ∧
+      Γ.map (fun R => R 0 1) = Measure.sum fun p : Fin (r + 1) => ENNReal.ofReal
+        ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+          Measure.dirac (q p) := by
+  have hPp := hu.isProbabilityMeasure
   obtain ⟨Λ, hΛ⟩ : ∃ Λ, Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
       fun σ l l' => prefixOverlap (σ l) (σ l') := ⟨_, rfl⟩
-  have hu : HasLaw id cascadeLaw(ζ) P := hP ▸ HasLaw.id
-  have hGG := ghirlandaGuerra_cascade r G.measurable (hP ▸ hG) hΛ hζ0 hζ1 hmono hu
-  have hlaw := measureReal_cascade_overlap_eq r G.measurable (hP ▸ hG) hΛ hζ0 hζ1 hmono hu
-  simp only [hζ] at hlaw
-  have hΛp : IsProbabilityMeasure Λ := isProbabilityMeasure_of_eq_map_bind G.measurable hΛ
+  have hGG := ghirlandaGuerra_cascade r hGm hG hΛ hζ0 hζ1 hmono hu
+  have hlaw := measureReal_cascade_overlap_eq r hGm hG hΛ hζ0 hζ1 hmono hu
+  have hΛp : IsProbabilityMeasure Λ := isProbabilityMeasure_of_eq_map_bind hGm hΛ
   have hqm : Measurable fun (R : ℕ → ℕ → Fin (r + 1)) l l' => q (R l l') := by fun_prop
   -- the overlaps are the scalar products of points of a Hilbert space
   let b : HilbertBasis (Σ p : Fin r, Fin (p.val + 1) → ℕ) ℝ
@@ -114,53 +110,51 @@ theorem exists_isGhirlandaGuerraOverlapLaw_of_strictMono {r : ℕ} {q : Fin (r +
     have h := Matrix.posSemidef_gram ℝ fun l : s => cascadePoint b q (σ l)
     convert h using 1
     ext l l'
-    exact ((inner_cascadePoint b.orthonormal hq.monotone _ _).trans
+    exact ((inner_cascadePoint b.orthonormal hq _ _).trans
       (by rw [hq0, sub_zero]; rfl)).symm
   have hKm : Measurable fun (σ : ℕ → Fin r → ℕ) l l' => prefixOverlap (σ l) (σ l') :=
     measurable_array_of_uncurry (measurable_of_countable _)
-  have hΓ : Λ.map (fun R l l' => q (R l l')) = (P.bind fun ω => Measure.infinitePi fun _ : ℕ =>
-      G ω).map fun σ l l' => q (prefixOverlap (σ l) (σ l')) := by
-    rw [hΛ, Measure.map_map hqm hKm]; rfl
+  have hΓΛ : Γ = Λ.map fun R l l' => q (R l l') := by
+    rw [hΛ, Measure.map_map hqm hKm, hΓ]; rfl
   have hae : ∀ {p : (ℕ → ℕ → ℝ) → Prop}, MeasurableSet {R | p R} → (∀ σ : ℕ → Fin r → ℕ,
-      p fun l l' => q (prefixOverlap (σ l) (σ l'))) → ∀ᵐ R ∂Λ.map (fun R l l' => q (R l l')), p R :=
+      p fun l l' => q (prefixOverlap (σ l) (σ l'))) → ∀ᵐ R ∂Γ, p R :=
     fun hs hp => by
       rw [hΓ]
       exact (ae_map_iff (hqm.comp hKm).aemeasurable hs).2 (.of_forall hp)
   have hdiag : MeasurableSet {R : ℕ → ℕ → ℝ | ∀ l, R l l = q (Fin.last r)} := by
     rw [Set.ofPred_forall]
     exact .iInter fun l => measurableSet_eq_fun (by fun_prop) measurable_const
-  refine ⟨Λ.map fun R l l' => q (R l l'), inferInstance, ⟨hGG.map (measurable_of_countable q),
-    fun e _ => ?_, hae (p := fun R => (Matrix.of R).PosSemidef)
+  refine ⟨⟨hΓΛ ▸ hGG.map (measurable_of_countable q), fun e _ => ?_,
+    hae (p := fun R => (Matrix.of R).PosSemidef)
       (isClosed_setOfPred_posSemidef (n := ℕ) (R := ℝ)).measurableSet hgram,
     hae (p := fun R => ∀ l, R l l = q (Fin.last r)) hdiag
       fun σ l => congrArg q (prefixOverlap_self _)⟩, ?_⟩
-  · exact map_comp_injective_of_eq_map_bind G.measurable (K := fun a b => q (prefixOverlap a b))
+  · exact map_comp_injective_of_eq_map_bind hGm (K := fun a b => q (prefixOverlap a b))
       (measurable_of_countable _) hΓ e.injective
   · have h01 : Measurable fun R : ℕ → ℕ → Fin (r + 1) => R 0 1 := by fun_prop
-    have h : Λ.map (fun R => R 0 1) = Measure.sum fun p => ν {q p} • Measure.dirac p := by
-      rw [← Measure.sum_smul_dirac (Λ.map fun R => R 0 1)]
-      congr 1
-      funext p
-      refine congrArg (· • _) ((Measure.map_apply h01 (measurableSet_singleton p)).trans ?_)
-      refine (measureReal_eq_measureReal_iff).1 ?_
-      rw [← hmν, ← hlaw p]
-      rfl
     have hq' := measurable_of_countable q
-    refine Eq.trans ?_ hsum.symm
-    rw [Measure.map_map (g := fun R : ℕ → ℕ → ℝ => R 0 1) (by fun_prop) hqm,
+    rw [hΓΛ, Measure.map_map (g := fun R : ℕ → ℕ → ℝ => R 0 1) (by fun_prop) hqm,
       show (fun R : ℕ → ℕ → ℝ => R 0 1) ∘ (fun (R : ℕ → ℕ → Fin (r + 1)) l l' => q (R l l')) =
-        q ∘ fun R => R 0 1 from rfl, ← Measure.map_map hq' h01, h, Measure.map_sum hq'.aemeasurable]
+        q ∘ fun R => R 0 1 from rfl, ← Measure.map_map hq' h01,
+      ← Measure.sum_smul_dirac (Λ.map fun R => R 0 1), Measure.map_sum hq'.aemeasurable]
     refine congrArg _ (funext fun p => ?_)
-    rw [Measure.map_smul, Measure.map_dirac' hq']
-    exact hq'.aemeasurable
+    rw [Measure.map_smul, Measure.map_dirac' hq', ← hlaw p,
+      Measure.map_apply h01 (measurableSet_singleton p), ofReal_measureReal]
+    · rfl
+    · exact hq'.aemeasurable
 
-/-- The version of `exists_isGhirlandaGuerraOverlapLaw_of_strictMono` for a finite set of points,
-with least element `0` and largest element `q`. -/
-theorem exists_isGhirlandaGuerraOverlapLaw_of_finset {S : Finset ℝ} {q : ℝ} (h0 : 0 ∈ S)
+/-- **Laws with finite support are laws of cascade overlaps.**  Let `S` be a finite set of points of
+`[0, q]` that contains `0` and `q`, and let `ν` be a law that gives a positive mass to each point of
+`S` and no mass to other points. Then `ν` is the law of one overlap of a Ruelle probability cascade:
+the points of `S` are `0 = q 0 < … < q r = q`, and the parameters are the sums of the masses. -/
+theorem exists_parameters_eq_sum_dirac {S : Finset ℝ} {q : ℝ} (h0 : 0 ∈ S)
     (hq : q ∈ S) (hS : ∀ x ∈ S, x ∈ Icc 0 q) {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hν : ∀ᵐ x ∂ν, x ∈ S) (hpos : ∀ x ∈ S, ν {x} ≠ 0) :
-    ∃ Γ : Measure (ℕ → ℕ → ℝ), IsProbabilityMeasure Γ ∧ IsGhirlandaGuerraOverlapLaw q Γ ∧
-      Γ.map (fun R => R 0 1) = ν := by
+    ∃ (r : ℕ) (ζ : ℕ → ℝ) (p : Fin (r + 1) → ℝ), (∀ i < r, 0 < ζ i) ∧ (∀ i < r, ζ i < 1) ∧
+      StrictMonoOn ζ (Iio r) ∧ StrictMono p ∧ p 0 = 0 ∧ p (Fin.last r) = q ∧
+      ν = Measure.sum fun i : Fin (r + 1) => ENNReal.ofReal
+        ((if i.val < r then ζ i.val else 1) - (if i.val = 0 then 0 else ζ (i.val - 1))) •
+          Measure.dirac (p i) := by
   obtain ⟨r, hr⟩ := Nat.exists_eq_succ_of_ne_zero (Finset.card_pos.2 ⟨0, h0⟩).ne'
   have hrange := S.range_orderEmbOfFin hr
   have hmem : ∀ p, S.orderEmbOfFin hr p ∈ S := S.orderEmbOfFin_mem hr
@@ -170,19 +164,32 @@ theorem exists_isGhirlandaGuerraOverlapLaw_of_finset {S : Finset ℝ} {q : ℝ} 
   have hlast : S.orderEmbOfFin hr (Fin.last r) = q := by
     obtain ⟨p, hp⟩ : q ∈ range (S.orderEmbOfFin hr) := hrange ▸ hq
     exact le_antisymm (hS _ (hmem _)).2 (hp ▸ (S.orderEmbOfFin hr).monotone (Fin.le_last p))
-  rw [← hlast]
-  exact exists_isGhirlandaGuerraOverlapLaw_of_strictMono (S.orderEmbOfFin hr).strictMono hfirst
-    (hν.mono fun x hx => hrange ▸ hx) fun p => hpos _ (hmem p)
+  have hsum := Measure.eq_sum_smul_dirac_of_ae_mem_range (S.orderEmbOfFin hr).injective
+    (hν.mono fun x hx => hrange ▸ hx)
+  have hm1 : ∑ p, ν.real {S.orderEmbOfFin hr p} = 1 := by
+    have h : ν univ = ∑ p, ν {S.orderEmbOfFin hr p} := by
+      conv_lhs => rw [hsum]
+      simp
+    simp only [Measure.real]
+    rw [← ENNReal.toReal_sum fun p _ => measure_ne_top _ _, ← h, measure_univ, ENNReal.toReal_one]
+  obtain ⟨ζ, hζ0, hζ1, hmono, hζ⟩ := exists_cascade_parameters
+    (fun p => ENNReal.toReal_pos (hpos _ (hmem p)) (measure_ne_top _ _)) hm1
+  refine ⟨r, ζ, S.orderEmbOfFin hr, hζ0, hζ1, hmono, (S.orderEmbOfFin hr).strictMono, hfirst,
+    hlast, hsum.trans (congrArg _ (funext fun p => ?_))⟩
+  rw [hζ, ENNReal.ofReal_toReal (measure_ne_top _ _)]
 
-/-- **Theorem 2.17 (Panchenko), existence.**  Every law `ζ` on `[0, q]` is the law of one overlap of
-an array that satisfies the Ghirlanda–Guerra identities and has diagonal `q`. The book has
-`q = 1`. -/
-theorem exists_isGhirlandaGuerraOverlapLaw {q : ℝ} {ζ : ProbabilityMeasure ℝ}
-    (hζ : ∀ᵐ x ∂(ζ : Measure ℝ), x ∈ Icc 0 q) :
-    ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw q Γ ∧
-      Γ.map (fun R => R 0 1) = ζ := by
+/-- **The laws of cascade overlaps are dense.**  Every law on `[0, q]` is a weak limit of laws of
+one overlap of Ruelle probability cascades with the values `0 = q 0 < … < q r = q`. -/
+theorem exists_tendsto_sum_dirac_parameters {q : ℝ} {μ : ProbabilityMeasure ℝ}
+    (hμ : ∀ᵐ x ∂(μ : Measure ℝ), x ∈ Icc 0 q) :
+    ∃ ν : ℕ → ProbabilityMeasure ℝ, Tendsto ν atTop (𝓝 μ) ∧
+      ∀ n, ∃ (r : ℕ) (ζ : ℕ → ℝ) (p : Fin (r + 1) → ℝ), (∀ i < r, 0 < ζ i) ∧ (∀ i < r, ζ i < 1) ∧
+        StrictMonoOn ζ (Iio r) ∧ StrictMono p ∧ p 0 = 0 ∧ p (Fin.last r) = q ∧
+        (ν n : Measure ℝ) = Measure.sum fun i : Fin (r + 1) => ENNReal.ofReal
+          ((if i.val < r then ζ i.val else 1) - (if i.val = 0 then 0 else ζ (i.val - 1))) •
+            Measure.dirac (p i) := by
   have hq : 0 ≤ q := by
-    obtain ⟨x, hx⟩ := hζ.exists
+    obtain ⟨x, hx⟩ := hμ.exists
     exact hx.1.trans hx.2
   have : Nonempty (Icc 0 q) := ⟨⟨0, left_mem_Icc.2 hq⟩⟩
   -- a dense sequence of points of `[0, q]` that starts with `0` and `q`
@@ -195,20 +202,35 @@ theorem exists_isGhirlandaGuerraOverlapLaw {q : ℝ} {ζ : ProbabilityMeasure �
     have h := map_mem_closure continuous_subtype_val (denseRange_denseSeq (Icc 0 q) ⟨x, hx⟩)
       (t := range e) (by rintro _ ⟨n, rfl⟩; exact ⟨n + 2, by simp [e]⟩)
     exact h
-  obtain ⟨ρ, hρ, h⟩ := ζ.exists_tendsto_finite_support (hζ.mono hdense)
-  have key : ∀ n, ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw q Γ ∧
-      Γ.map (fun R => R 0 1) = ρ (n + 1) := fun n => by
-    obtain ⟨Γ, hΓ, h1, h2⟩ := exists_isGhirlandaGuerraOverlapLaw_of_finset (q := q)
-      (S := (Finset.Iic (n + 1)).image e) (ν := ρ (n + 1))
+  obtain ⟨ρ, hρ, h⟩ := μ.exists_tendsto_finite_support (hμ.mono hdense)
+  exact ⟨fun n => ρ (n + 1), hρ.comp (tendsto_add_atTop_nat 1), fun n =>
+    exists_parameters_eq_sum_dirac (S := (Finset.Iic (n + 1)).image e)
       (Finset.mem_image.2 ⟨0, by simp, by simp [e]⟩) (Finset.mem_image.2 ⟨1, by simp, by simp [e]⟩)
       (by simp only [Finset.forall_mem_image]; exact fun _ _ => he _)
       ((h (n + 1)).1.mono fun x hx => by simpa using hx)
       (by simp only [Finset.forall_mem_image]
-          exact fun k hk => (h (n + 1)).2 k (by simpa using hk))
-    exact ⟨⟨Γ, hΓ⟩, h1, ProbabilityMeasure.toMeasure_injective h2⟩
-  choose Γ hΓ hΓρ using key
+          exact fun k hk => (h (n + 1)).2 k (by simpa using hk))⟩
+
+/-- **Theorem 2.17 (Panchenko), existence.**  Every law `ζ` on `[0, q]` is the law of one overlap of
+an array that satisfies the Ghirlanda–Guerra identities and has diagonal `q`. The book has
+`q = 1`. -/
+theorem exists_isGhirlandaGuerraOverlapLaw {q : ℝ} {ζ : ProbabilityMeasure ℝ}
+    (hζ : ∀ᵐ x ∂(ζ : Measure ℝ), x ∈ Icc 0 q) :
+    ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw q Γ ∧
+      Γ.map (fun R => R 0 1) = ζ := by
+  obtain ⟨ν, hν, h⟩ := exists_tendsto_sum_dirac_parameters hζ
+  have key : ∀ n, ∃ Γ : ProbabilityMeasure (ℕ → ℕ → ℝ), IsGhirlandaGuerraOverlapLaw q Γ ∧
+      Γ.map (fun R => R 0 1) = ν n := fun n => by
+    obtain ⟨r, ζ', p, hζ0, hζ1, hmono, hp, hp0, rfl, hνn⟩ := h n
+    obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade r hζ0 hζ1 hmono
+    have h := isGhirlandaGuerraOverlapLaw_cascade hζ0 hζ1 hmono hp.monotone hp0 HasLaw.id
+      G.measurable hG rfl
+    exact ⟨⟨_, isProbabilityMeasure_of_eq_map_bind G.measurable
+      (K := fun α β => p (prefixOverlap α β)) rfl⟩, h.1,
+      ProbabilityMeasure.toMeasure_injective (h.2.trans hνn.symm)⟩
+  choose Γ hΓ hΓν using key
   obtain ⟨Γ', h1, -, h2⟩ := exists_tendsto_of_tendsto_map_apply_zero_one hΓ (l := atTop) (ζ := ζ)
-    (by simpa only [hΓρ, comp_def] using hρ.comp (tendsto_add_atTop_nat 1))
+    (by simpa only [hΓν] using hν)
   exact ⟨Γ', h1, h2⟩
 
 /-- **Theorems 2.13 and 2.17 (Panchenko) as a homeomorphism.**  Every law on `[0, q]` is the law of
