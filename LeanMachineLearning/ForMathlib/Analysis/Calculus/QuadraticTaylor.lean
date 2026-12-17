@@ -26,8 +26,9 @@ second-order differentiability only at the single point `x₀` and works in arbi
 on any convex set `s`. The one-dimensional forms below keep that weaker hypothesis; only the `C²`
 form `isLittleO_sub_taylor_two_of_contDiffOn` is derived from `taylor_isLittleO`.
 
-The last section has global bounds for functions on `ℝ`, with the sharp constants `1 / 2` and
-`1 / 6`, if the last derivative is Lipschitz at the base point.
+The last section has global bounds with the sharp constants `1 / 2` and `1 / 6`, if the last
+derivative is Lipschitz at the base point. The second-order bound is also proved for functions on a
+normed space.
 -/
 
 @[expose] public section
@@ -224,5 +225,32 @@ theorem norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le {f f' f'' : ℝ → E
       zero_pow, zero_div]
     abel
   · push_cast; ring
+
+/-- **Second-order Taylor bound in normed spaces** if the second Fréchet derivative is Lipschitz at
+the base point. -/
+theorem norm_sub_sub_apply_sub_apply_apply_le {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] {f : F → E} {f' : F → F →L[ℝ] E}
+    {f'' : F → F →L[ℝ] F →L[ℝ] E} {x₀ : F} {L : ℝ} (hf : ∀ x, HasFDerivAt f (f' x) x)
+    (hf' : ∀ x, HasFDerivAt f' (f'' x) x) (hL : ∀ x, ‖f'' x - f'' x₀‖ ≤ L * ‖x - x₀‖) (x : F) :
+    ‖f x - f x₀ - f' x₀ (x - x₀) - (1 / 2 : ℝ) • f'' x₀ (x - x₀) (x - x₀)‖ ≤
+      L / 6 * ‖x - x₀‖ ^ 3 := by
+  set h := x - x₀ with hh
+  have hl : ∀ t : ℝ, HasDerivAt (fun t : ℝ => x₀ + t • h) h t := fun t => by
+    simpa using ((hasDerivAt_id t).smul_const h).const_add x₀
+  have h1 : ∀ t : ℝ, HasDerivAt (fun t => f (x₀ + t • h)) (f' (x₀ + t • h) h) t := fun t =>
+    (hf _).comp_hasDerivAt t (hl t)
+  have h2 : ∀ t : ℝ, HasDerivAt (fun t => f' (x₀ + t • h) h) (f'' (x₀ + t • h) h h) t := fun t => by
+    simpa using ((hf' _).comp_hasDerivAt t (hl t)).clm_apply (hasDerivAt_const t h)
+  have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le (x₀ := 0) (L := L * ‖h‖ ^ 3) h1 h2
+    (fun t => by
+      rw [zero_smul, add_zero, ← sub_apply, ← sub_apply]
+      refine (ContinuousLinearMap.le_opNorm₂ _ _ _).trans ?_
+      have := hL (x₀ + t • h)
+      rw [add_sub_cancel_left, norm_smul, Real.norm_eq_abs] at this
+      calc _ ≤ L * (|t| * ‖h‖) * ‖h‖ * ‖h‖ := by gcongr
+        _ = _ := by rw [sub_zero]; ring) 1
+  simp only [one_smul, zero_smul, add_zero, sub_zero, one_pow, abs_one, mul_one] at this
+  rw [hh, add_sub_cancel, ← hh] at this
+  exact this.trans_eq (by ring)
 
 end LipschitzDerivative

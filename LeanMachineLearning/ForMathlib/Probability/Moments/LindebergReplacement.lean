@@ -12,18 +12,27 @@ public import Mathlib.Analysis.Calculus.FDeriv.Measurable
 /-!
 # The Lindeberg replacement method
 
-Let `f` be a smooth function of independent real random variables. If each variable is replaced by a
-variable with the same mean, the same second moment and a finite third moment, then the average of
-`f` changes only by third-order terms. The functions take values in a real normed space.
+Let `f` be a smooth function of independent random vectors. If each vector is replaced by a vector
+with the same first two moments and a finite third moment, then the average of `f` changes only by
+third-order terms. The vectors and the values of `f` are in real normed spaces. The smoothness is
+used only through the second-order expansion of `f` in one vector at `0`.
+
+Two laws have the same first two moments if they give the same average to all continuous linear
+functions and to all continuous quadratic functions `x ↦ B x x`. On `ℝ`, this is the equality of the
+means and of the second moments.
 
 ## Main results
 
 * `ProbabilityTheory.norm_integral_smul_sub_integral_sq_smul_integral_deriv_le`: the approximate
   integration by parts formula `𝔼 x F(x) ≈ 𝔼 x² 𝔼 F'(x)` for a centered variable `x`.
-* `ProbabilityTheory.norm_integral_sub_integral_le_of_moments_eq`: the comparison of two laws on `ℝ`
-  with the same first two moments.
-* `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_moments_eq`: the Lindeberg replacement
-  theorem for product measures.
+* `ProbabilityTheory.norm_integral_sub_integral_le_of_norm_sub_quadratic_le`: the comparison of two
+  laws with the same first two moments.
+* `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le`: the Lindeberg
+  replacement theorem for product measures.
+* `ProbabilityTheory.norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt`: the same theorem for
+  functions with Lipschitz second derivatives.
+* `ProbabilityTheory.integral_clm_eq_and_integral_clm_apply_self_eq`: the moment hypotheses for laws
+  on `ℝ`.
 
 ## References
 
@@ -40,20 +49,6 @@ open MeasureTheory Function
 namespace ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-/-- On a finite measure space, a finite third absolute moment gives finite first and second
-moments. -/
-theorem integrable_and_integrable_sq_of_integrable_abs_pow_three {μ : Measure ℝ}
-    [IsFiniteMeasure μ] (h : Integrable (fun x => |x| ^ 3) μ) :
-    Integrable (fun x => x) μ ∧ Integrable (fun x => x ^ 2) μ := by
-  constructor
-  · refine ((integrable_const (1 : ℝ)).add h).mono' measurable_id.aestronglyMeasurable
-      (ae_of_all _ fun x => ?_)
-    simp only [Pi.add_apply, Real.norm_eq_abs]
-    nlinarith [abs_nonneg x, sq_nonneg (|x| - 1), mul_nonneg (abs_nonneg x) (sq_nonneg (|x| - 1))]
-  · refine ((integrable_const (1 : ℝ)).add h).mono' (by fun_prop) (ae_of_all _ fun x => ?_)
-    simp only [Pi.add_apply, Real.norm_eq_abs, abs_pow]
-    nlinarith [abs_nonneg x, sq_nonneg (|x| - 1), mul_nonneg (abs_nonneg x) (sq_nonneg (|x| - 1))]
 
 /-- The third absolute moment of a variable with second moment one is at least one. -/
 theorem one_le_integral_abs_pow_three {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -85,7 +80,11 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
   swap
   · simp only [integral_of_not_completeSpace hE, smul_zero, sub_zero, norm_zero]
     positivity
-  obtain ⟨i1, i2⟩ := integrable_and_integrable_sq_of_integrable_abs_pow_three h3
+  have hn : ∀ n ≤ 3, Integrable (fun x : ℝ => ‖x‖ ^ n) μ := fun n hn =>
+    integrable_norm_pow_of_le (f := fun x => x) aestronglyMeasurable_id hn h3
+  have i1 : Integrable (fun x : ℝ => x) μ :=
+    (integrable_norm_iff aestronglyMeasurable_id).1 (by simpa using hn 1 (by norm_num))
+  have i2 : Integrable (fun x : ℝ => x ^ 2) μ := by simpa using hn 2 (by norm_num)
   have hFc : Continuous F := continuous_iff_continuousAt.2 fun t => (hF t).continuousAt
   have hFm : AEStronglyMeasurable F' μ := by
     rw [← funext fun t => (hF t).deriv]; exact (stronglyMeasurable_deriv F).aestronglyMeasurable
@@ -134,106 +133,122 @@ theorem norm_integral_smul_sub_integral_sq_smul_integral_deriv_le {μ : Measure 
             (norm_integral_le_of_norm_le (i1.abs.const_mul L) (ae_of_all _ hL)) hsq
     _ ≤ _ := by nlinarith [mul_le_mul_of_nonneg_left hcheb hL0]
 
-/-- If the second derivative of `g` is `L`-Lipschitz at `0`, then the averages of `g` for two laws
-with the same mean and the same second moment differ by at most `L / 6` times the sum of the third
-absolute moments. -/
-theorem norm_integral_sub_integral_le_of_moments_eq {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hμ : Integrable (fun x => |x| ^ 3) μ)
-    (hν : Integrable (fun x => |x| ^ 3) ν) (h1 : ∫ x, x ∂μ = ∫ x, x ∂ν)
-    (h2 : ∫ x, x ^ 2 ∂μ = ∫ x, x ^ 2 ∂ν) {g g' g'' : ℝ → E} {L : ℝ}
-    (hg : ∀ t, HasDerivAt g (g' t) t) (hg' : ∀ t, HasDerivAt g' (g'' t) t)
-    (hL : ∀ t, ‖g'' t - g'' 0‖ ≤ L * |t|) :
-    ‖(∫ x, g x ∂μ) - ∫ x, g x ∂ν‖ ≤
-      L / 6 * ((∫ x, |x| ^ 3 ∂μ) + ∫ x, |x| ^ 3 ∂ν) := by
+section Normed
+variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F] [BorelSpace F]
+  [SecondCountableTopology F]
+
+/-- **Comparison of two laws with the same first two moments.** Let the laws `μ` and `ν` on a normed
+space have finite third moments, and give the same average to every continuous linear function and
+to every continuous quadratic function. If `g` is equal to a quadratic polynomial up to the error
+`C ‖x‖³`, then the averages of `g` differ by at most `C` times the sum of the third moments. -/
+theorem norm_integral_sub_integral_le_of_norm_sub_quadratic_le {μ ν : Measure F}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : Integrable (fun x => ‖x‖ ^ 3) μ)
+    (hν : Integrable (fun x => ‖x‖ ^ 3) ν)
+    (h1 : ∀ ℓ : F →L[ℝ] E, ∫ x, ℓ x ∂μ = ∫ x, ℓ x ∂ν)
+    (h2 : ∀ B : F →L[ℝ] F →L[ℝ] E, ∫ x, B x x ∂μ = ∫ x, B x x ∂ν) {g : F → E}
+    (hgμ : Integrable g μ) (hgν : Integrable g ν) {c : E} {ℓ : F →L[ℝ] E}
+    {B : F →L[ℝ] F →L[ℝ] E} {C : ℝ} (hg : ∀ x, ‖g x - (c + ℓ x + B x x)‖ ≤ C * ‖x‖ ^ 3) :
+    ‖(∫ x, g x ∂μ) - ∫ x, g x ∂ν‖ ≤ C * ((∫ x, ‖x‖ ^ 3 ∂μ) + ∫ x, ‖x‖ ^ 3 ∂ν) := by
   by_cases hE : CompleteSpace E
   swap
-  · have : 0 ≤ L := by simpa using (norm_nonneg _).trans (hL 1)
+  · have : ∀ x : F, 0 ≤ C * ‖x‖ ^ 3 := fun x => (norm_nonneg _).trans (hg x)
     simp only [integral_of_not_completeSpace hE, sub_zero, norm_zero]
-    positivity
-  have hT : ∀ t, ‖g t - (g 0 + t • g' 0 + (t ^ 2 / 2) • g'' 0)‖ ≤ L / 6 * |t| ^ 3 := fun t => by
-    have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le (x₀ := 0) hg hg'
-      (by simpa using hL) t
-    simp only [sub_zero] at this
-    rwa [sub_sub, sub_sub, ← add_assoc] at this
-  have key : ∀ ρ : Measure ℝ, IsProbabilityMeasure ρ → Integrable (fun x => |x| ^ 3) ρ →
-      ‖(∫ x, g x ∂ρ) - (g 0 + (∫ x, x ∂ρ) • g' 0 + ((∫ x, x ^ 2 ∂ρ) / 2) • g'' 0)‖ ≤
-        L / 6 * ∫ x, |x| ^ 3 ∂ρ := fun ρ _ hρ => by
-    obtain ⟨i1, i2⟩ := integrable_and_integrable_sq_of_integrable_abs_pow_three hρ
-    have i1' := i1.smul_const (g' 0)
-    have i2' := (i2.div_const 2).smul_const (g'' 0)
-    have iP := ((integrable_const (g 0)).add i1').add i2'
-    have hgc : AEStronglyMeasurable g ρ :=
-      (continuous_iff_continuousAt.2 fun t => (hg t).continuousAt).aestronglyMeasurable
-    have iR : Integrable (fun t => g t - (g 0 + t • g' 0 + (t ^ 2 / 2) • g'' 0)) ρ :=
-      (hρ.const_mul (L / 6)).mono' (hgc.sub iP.aestronglyMeasurable) (ae_of_all _ hT)
-    have ig : Integrable g ρ := (iR.add iP).congr (ae_of_all _ fun t => by simp)
-    have e : (∫ x, g x ∂ρ) - (g 0 + (∫ x, x ∂ρ) • g' 0 + ((∫ x, x ^ 2 ∂ρ) / 2) • g'' 0) =
-        ∫ t, (g t - (g 0 + t • g' 0 + (t ^ 2 / 2) • g'' 0)) ∂ρ := by
-      rw [integral_sub ig (by exact iP),
-        integral_add (by exact (integrable_const (g 0)).add i1') i2',
-        integral_add (integrable_const _) i1', integral_smul_const, integral_smul_const,
-        integral_div]
-      simp
-    rw [e, ← integral_const_mul]
-    exact norm_integral_le_of_norm_le (hρ.const_mul _) (ae_of_all _ hT)
-  have kμ := key μ inferInstance hμ
-  have kν := key ν inferInstance hν
+    rw [mul_add, ← integral_const_mul, ← integral_const_mul]
+    exact add_nonneg (integral_nonneg this) (integral_nonneg this)
+  have key : ∀ ρ : Measure F, IsProbabilityMeasure ρ → Integrable (fun x => ‖x‖ ^ 3) ρ →
+      Integrable g ρ → ‖(∫ x, g x ∂ρ) - (c + (∫ x, ℓ x ∂ρ) + ∫ x, B x x ∂ρ)‖ ≤
+        C * ∫ x, ‖x‖ ^ 3 ∂ρ := fun ρ _ hρ ig => by
+    have hn : ∀ n ≤ 3, Integrable (fun x : F => ‖x‖ ^ n) ρ := fun n hn =>
+      integrable_norm_pow_of_le (f := fun x => x) aestronglyMeasurable_id hn hρ
+    have i1 : Integrable (fun x => ℓ x) ρ :=
+      ((hn 1 (by norm_num)).const_mul ‖ℓ‖).mono' ℓ.continuous.aestronglyMeasurable
+        (ae_of_all _ fun x => by simpa using ℓ.le_opNorm x)
+    have i2 : Integrable (fun x => B x x) ρ :=
+      ((hn 2 (by norm_num)).const_mul ‖B‖).mono' (by fun_prop)
+        (ae_of_all _ fun x => (B.le_opNorm₂ x x).trans_eq (by ring))
+    rw [← integral_const_mul, show c + (∫ x, ℓ x ∂ρ) + ∫ x, B x x ∂ρ =
+      ∫ x, (c + ℓ x + B x x) ∂ρ by
+        rw [integral_add (by exact (integrable_const c).add i1) i2,
+          integral_add (integrable_const c) i1]; simp,
+      ← integral_sub ig (by exact ((integrable_const c).add i1).add i2)]
+    exact norm_integral_le_of_norm_le (hρ.const_mul _) (ae_of_all _ hg)
+  have kμ := key μ inferInstance hμ hgμ
+  have kν := key ν inferInstance hν hgν
   rw [h1, h2] at kμ
   rw [norm_sub_rev] at kν
   calc _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ _ _
     _ ≤ _ := add_le_add kμ kν
     _ = _ := by ring
 
+end Normed
+
+/-- For laws on `ℝ`, the hypotheses on the linear and the quadratic functions follow from the
+equality of the means and of the second moments. -/
+theorem integral_clm_eq_and_integral_clm_apply_self_eq {μ ν : Measure ℝ}
+    (h1 : ∫ x, x ∂μ = ∫ x, x ∂ν) (h2 : ∫ x, x ^ 2 ∂μ = ∫ x, x ^ 2 ∂ν) :
+    (∀ ℓ : ℝ →L[ℝ] E, ∫ x, ℓ x ∂μ = ∫ x, ℓ x ∂ν) ∧
+      ∀ B : ℝ →L[ℝ] ℝ →L[ℝ] E, ∫ x, B x x ∂μ = ∫ x, B x x ∂ν := by
+  by_cases hE : CompleteSpace E
+  swap
+  · simp [integral_of_not_completeSpace hE]
+  refine ⟨fun ℓ => ?_, fun B => ?_⟩
+  · have e : ∀ x, ℓ x = x • ℓ 1 := fun x => by rw [← map_smul, smul_eq_mul, mul_one]
+    rw [integral_congr_ae (ae_of_all _ e), integral_congr_ae (ae_of_all _ e), integral_smul_const,
+      integral_smul_const, h1]
+  · have e : ∀ x, B x x = x ^ 2 • B 1 1 := fun x => by
+      rw [sq, ← smul_smul, ← map_smul, ← smul_apply, ← map_smul, smul_eq_mul, mul_one]
+    rw [integral_congr_ae (ae_of_all _ e), integral_congr_ae (ae_of_all _ e), integral_smul_const,
+      integral_smul_const, h2]
+
 section Lindeberg
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {F : ι → Type*} [∀ k, NormedAddCommGroup (F k)]
+  [∀ k, NormedSpace ℝ (F k)] [∀ k, MeasurableSpace (F k)] [∀ k, BorelSpace (F k)]
+  [∀ k, SecondCountableTopology (F k)]
 
-/-- **One step of the Lindeberg replacement method.** In a product of probability measures on `ℝ`,
-replace the law `μ` of the coordinate `k` by a law `ν` with the same mean and the same second
-moment. If the second derivative of `f` in the coordinate `k` is `L`-Lipschitz at `0`, then the
-average of `f` changes by at most `L / 6` times the sum of the third absolute moments. -/
-theorem norm_integral_pi_update_sub_le_of_moments_eq (ρ : ι → Measure ℝ)
-    [∀ i, IsProbabilityMeasure (ρ i)] (k : ι) {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
-    [IsProbabilityMeasure ν] (hμ : Integrable (fun x => |x| ^ 3) μ)
-    (hν : Integrable (fun x => |x| ^ 3) ν) (h1 : ∫ x, x ∂μ = ∫ x, x ∂ν)
-    (h2 : ∫ x, x ^ 2 ∂μ = ∫ x, x ^ 2 ∂ν) {f f' f'' : (ι → ℝ) → E} {L : ℝ}
+/-- **One step of the Lindeberg replacement method.** In a product of probability measures on normed
+spaces, replace the law `μ` of the block `k` by a law `ν` with the same first two moments. Suppose
+that, for all values of the other blocks, `f` is a quadratic polynomial in the block `k` up to the
+error `C ‖y‖³`. Then the average of `f` changes by at most `C` times the sum of the third
+moments. -/
+theorem norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le (ρ : ∀ i, Measure (F i))
+    [∀ i, IsProbabilityMeasure (ρ i)] (k : ι) {μ ν : Measure (F k)} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (hμ : Integrable (fun x => ‖x‖ ^ 3) μ)
+    (hν : Integrable (fun x => ‖x‖ ^ 3) ν) (h1 : ∀ ℓ : F k →L[ℝ] E, ∫ x, ℓ x ∂μ = ∫ x, ℓ x ∂ν)
+    (h2 : ∀ B : F k →L[ℝ] F k →L[ℝ] E, ∫ x, B x x ∂μ = ∫ x, B x x ∂ν) {f : (∀ i, F i) → E} {C : ℝ}
     (hfμ : Integrable f (Measure.pi (update ρ k μ)))
     (hfν : Integrable f (Measure.pi (update ρ k ν)))
-    (hf : ∀ x, HasDerivAt (fun t => f (update x k t)) (f' x) (x k))
-    (hf' : ∀ x, HasDerivAt (fun t => f' (update x k t)) (f'' x) (x k))
-    (hL : ∀ x t, ‖f'' (update x k t) - f'' (update x k 0)‖ ≤ L * |t|) :
+    (hf : ∀ x, ∃ (c : E) (ℓ : F k →L[ℝ] E) (B : F k →L[ℝ] F k →L[ℝ] E), ∀ y,
+      ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C * ‖y‖ ^ 3) :
     ‖(∫ x, f x ∂Measure.pi (update ρ k μ)) - ∫ x, f x ∂Measure.pi (update ρ k ν)‖ ≤
-      L / 6 * ((∫ x, |x| ^ 3 ∂μ) + ∫ x, |x| ^ 3 ∂ν) := by
+      C * ((∫ x, ‖x‖ ^ 3 ∂μ) + ∫ x, ‖x‖ ^ 3 ∂ν) := by
+  have iμ := integrable_update_pi_update ρ k μ hfμ
+  have iν := integrable_update_pi_update ρ k ν hfν
   rw [integral_pi_update_eq_integral_update ρ k μ hfμ,
     integral_pi_update_eq_integral_update ρ k ν hfν,
-    ← integral_sub (integrable_update_pi_update ρ k μ hfμ).integral_prod_left
-      (integrable_update_pi_update ρ k ν hfν).integral_prod_left]
-  refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun x => ?_)).trans_eq (by
-    rw [probReal_univ, mul_one])
-  refine norm_integral_sub_integral_le_of_moments_eq hμ hν h1 h2
-    (g' := fun t => f' (update x k t)) (g'' := fun t => f'' (update x k t))
-    (fun t => ?_) (fun t => ?_) (hL x)
-  · simpa using hf (update x k t)
-  · simpa using hf' (update x k t)
+    ← integral_sub iμ.integral_prod_left iν.integral_prod_left]
+  refine (norm_integral_le_of_norm_le_const ?_).trans_eq (by rw [probReal_univ, mul_one])
+  filter_upwards [iμ.prod_right_ae, iν.prod_right_ae] with x hxμ hxν
+  obtain ⟨c, ℓ, B, h⟩ := hf x
+  exact norm_integral_sub_integral_le_of_norm_sub_quadratic_le hμ hν h1 h2 hxμ hxν h
 
-/-- **The Lindeberg replacement theorem.** Let `x` and `y` be two vectors with independent
-coordinates, such that `x k` and `y k` have the same mean, the same second moment and finite third
-moments. If the second derivative of `f` in the coordinate `k` is `L k`-Lipschitz at `0` in this
-coordinate, then `‖𝔼 f(x) - 𝔼 f(y)‖ ≤ ∑ₖ (L k / 6) (𝔼 |x k|³ + 𝔼 |y k|³)`. -/
-theorem norm_integral_pi_sub_integral_pi_le_of_moments_eq
-    {μ ν : ι → Measure ℝ} [∀ k, IsProbabilityMeasure (μ k)] [∀ k, IsProbabilityMeasure (ν k)]
-    (hμ : ∀ k, Integrable (fun x => |x| ^ 3) (μ k)) (hν : ∀ k, Integrable (fun x => |x| ^ 3) (ν k))
-    (h1 : ∀ k, ∫ x, x ∂μ k = ∫ x, x ∂ν k) (h2 : ∀ k, ∫ x, x ^ 2 ∂μ k = ∫ x, x ^ 2 ∂ν k)
-    {f : (ι → ℝ) → E} {f' f'' : ι → (ι → ℝ) → E} {L : ι → ℝ}
+/-- **The Lindeberg replacement theorem.** Let `x` and `y` be two families of independent random
+vectors, such that `x k` and `y k` have values in the normed space `F k`, the same first two moments
+and finite third moments. If `f` is a quadratic polynomial in the block `k` up to the error
+`C k ‖y‖³`, then `‖𝔼 f(x) - 𝔼 f(y)‖ ≤ ∑ₖ C k (𝔼 ‖x k‖³ + 𝔼 ‖y k‖³)`. -/
+theorem norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le
+    {μ ν : ∀ k, Measure (F k)} [∀ k, IsProbabilityMeasure (μ k)] [∀ k, IsProbabilityMeasure (ν k)]
+    (hμ : ∀ k, Integrable (fun x => ‖x‖ ^ 3) (μ k)) (hν : ∀ k, Integrable (fun x => ‖x‖ ^ 3) (ν k))
+    (h1 : ∀ k, ∀ ℓ : F k →L[ℝ] E, ∫ x, ℓ x ∂μ k = ∫ x, ℓ x ∂ν k)
+    (h2 : ∀ k, ∀ B : F k →L[ℝ] F k →L[ℝ] E, ∫ x, B x x ∂μ k = ∫ x, B x x ∂ν k)
+    {f : (∀ k, F k) → E} {C : ι → ℝ}
     (hfi : ∀ s : Finset ι, Integrable f (Measure.pi (s.piecewise μ ν)))
-    (hf : ∀ k x, HasDerivAt (fun t => f (update x k t)) (f' k x) (x k))
-    (hf' : ∀ k x, HasDerivAt (fun t => f' k (update x k t)) (f'' k x) (x k))
-    (hL : ∀ k x t, ‖f'' k (update x k t) - f'' k (update x k 0)‖ ≤ L k * |t|) :
+    (hf : ∀ k x, ∃ (c : E) (ℓ : F k →L[ℝ] E) (B : F k →L[ℝ] F k →L[ℝ] E), ∀ y,
+      ‖f (update x k y) - (c + ℓ y + B y y)‖ ≤ C k * ‖y‖ ^ 3) :
     ‖(∫ x, f x ∂Measure.pi μ) - ∫ x, f x ∂Measure.pi ν‖ ≤
-      ∑ k, L k / 6 * ((∫ x, |x| ^ 3 ∂μ k) + ∫ x, |x| ^ 3 ∂ν k) := by
+      ∑ k, C k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) := by
   suffices key : ∀ s : Finset ι, ‖(∫ x, f x ∂Measure.pi (s.piecewise μ ν)) -
-      ∫ x, f x ∂Measure.pi ν‖ ≤
-        ∑ k ∈ s, L k / 6 * ((∫ x, |x| ^ 3 ∂μ k) + ∫ x, |x| ^ 3 ∂ν k) by
+      ∫ x, f x ∂Measure.pi ν‖ ≤ ∑ k ∈ s, C k * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) by
     simpa using key Finset.univ
   intro s
   induction s using Finset.induction_on with
@@ -245,11 +260,35 @@ theorem norm_integral_pi_sub_integral_pi_le_of_moments_eq
       Finset.piecewise_insert ..
     have e2 : update (s.piecewise μ ν) k (ν k) = s.piecewise μ ν := by
       rw [← Finset.piecewise_eq_of_notMem s μ ν hk, update_eq_self]
-    have step := norm_integral_pi_update_sub_le_of_moments_eq (s.piecewise μ ν) k (hμ k) (hν k)
-      (h1 k) (h2 k) (e1 ▸ hfi (insert k s)) (e2.symm ▸ hfi s) (hf k) (hf' k) (hL k)
+    have step := norm_integral_pi_update_sub_le_of_norm_sub_quadratic_le (s.piecewise μ ν) k (hμ k)
+      (hν k) (h1 k) (h2 k) (e1 ▸ hfi (insert k s)) (e2.symm ▸ hfi s) (hf k)
     rw [← e1, e2] at step
     rw [Finset.sum_insert hk]
     exact (norm_sub_le_norm_sub_add_norm_sub _ _ _).trans (add_le_add step ih)
+
+/-- **The Lindeberg replacement theorem for smooth functions.** If the second derivative of `f` in
+the block `k` is `L k`-Lipschitz at `0` in this block, then
+`‖𝔼 f(x) - 𝔼 f(y)‖ ≤ ∑ₖ (L k / 6) (𝔼 ‖x k‖³ + 𝔼 ‖y k‖³)`. -/
+theorem norm_integral_pi_sub_integral_pi_le_of_hasFDerivAt
+    {μ ν : ∀ k, Measure (F k)} [∀ k, IsProbabilityMeasure (μ k)] [∀ k, IsProbabilityMeasure (ν k)]
+    (hμ : ∀ k, Integrable (fun x => ‖x‖ ^ 3) (μ k)) (hν : ∀ k, Integrable (fun x => ‖x‖ ^ 3) (ν k))
+    (h1 : ∀ k, ∀ ℓ : F k →L[ℝ] E, ∫ x, ℓ x ∂μ k = ∫ x, ℓ x ∂ν k)
+    (h2 : ∀ k, ∀ B : F k →L[ℝ] F k →L[ℝ] E, ∫ x, B x x ∂μ k = ∫ x, B x x ∂ν k)
+    {f : (∀ k, F k) → E} {f' : ∀ k, (∀ k, F k) → F k →L[ℝ] E}
+    {f'' : ∀ k, (∀ k, F k) → F k →L[ℝ] F k →L[ℝ] E} {L : ι → ℝ}
+    (hfi : ∀ s : Finset ι, Integrable f (Measure.pi (s.piecewise μ ν)))
+    (hf : ∀ k x, HasFDerivAt (fun y => f (update x k y)) (f' k x) (x k))
+    (hf' : ∀ k x, HasFDerivAt (fun y => f' k (update x k y)) (f'' k x) (x k))
+    (hL : ∀ k x y, ‖f'' k (update x k y) - f'' k (update x k 0)‖ ≤ L k * ‖y‖) :
+    ‖(∫ x, f x ∂Measure.pi μ) - ∫ x, f x ∂Measure.pi ν‖ ≤
+      ∑ k, L k / 6 * ((∫ x, ‖x‖ ^ 3 ∂μ k) + ∫ x, ‖x‖ ^ 3 ∂ν k) := by
+  refine norm_integral_pi_sub_integral_pi_le_of_norm_sub_quadratic_le hμ hν h1 h2 hfi fun k x =>
+    ⟨f (update x k 0), f' k (update x k 0), (1 / 2 : ℝ) • f'' k (update x k 0), fun y => ?_⟩
+  have := norm_sub_sub_apply_sub_apply_apply_le (f := fun y => f (update x k y))
+    (f' := fun y => f' k (update x k y)) (f'' := fun y => f'' k (update x k y)) (x₀ := 0)
+    (fun y => by simpa using hf k (update x k y)) (fun y => by simpa using hf' k (update x k y))
+    (by simpa using hL k x) y
+  simpa only [sub_zero, smul_apply, sub_sub, ← add_assoc] using this
 
 end Lindeberg
 

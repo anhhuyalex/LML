@@ -206,7 +206,8 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
       (Ω := fun N => EuclideanSpace ℝ (Fin N → ℤˣ)) (H := fun N ω σ => ω σ)
       (.of_forall fun N => hasGaussianLaw_ofLp_multivariateGaussian (D N + (x ^ 2 * n N) • C N))
       (.of_forall fun N => integral_eval_multivariateGaussian _)
-      (hpsd.mono fun N hN σ τ => (integral_mul_eval_multivariateGaussian hN σ τ).trans (hcov x N σ τ))
+      (hpsd.mono fun N hN σ τ =>
+        (integral_mul_eval_multivariateGaussian hN σ τ).trans (hcov x N σ τ))
     have h := key.mul (hcNp.inv₀ one_ne_zero)
     rw [inv_one, mul_one] at h
     refine h.congr fun N => ?_
@@ -233,8 +234,8 @@ theorem tendsto_integral_overlap_pow_and_defect {p : ℕ} (hp : p ≠ 0) (hcp : 
       D N σ τ + √(c p) ^ 2 * n N * C N σ τ := hHc.mono fun N h σ τ => by
     rw [h, hcov, Real.sq_sqrt hcp0.le, mul_div_cancel₀ _ hcp, Function.update_eq_self]
   have hd := differentiable_parisiInfimum_update_sq hc0 hc00 hc hp √(c p)
-  refine ⟨?_, fun {R} _ _ r₀ Φ hΦ => tendsto_gibbs_replica_defect_of_differentiableAt hD hC hC1 hκ hn
-    hPx ht hd hH hH0 hHc' r₀ hΦ⟩
+  refine ⟨?_, fun {R} _ _ r₀ Φ hΦ => tendsto_gibbs_replica_defect_of_differentiableAt hD hC hC1 hκ
+    hn hPx ht hd hH hH0 hHc' r₀ hΦ⟩
   have h := ((tendsto_mul_integral_covariance_sub_deriv hD hC (hn.eventually_gt_atTop 0) hPx hd hH
     hH0 hHc').div_const √(c p)).const_sub 1
   refine h.congr' ?_
@@ -408,7 +409,8 @@ theorem apply_eq_parisiInfimum_of_tendsto_overlap_array {a : ℕ → ℝ} (ha : 
     ⟨_, posSemidef_natCast_mul_tsum_overlap ha hsa, fun _ _ _ => rfl⟩
   have hCc := fun (N : ℕ) σ τ =>
     (integral_mul_eval_multivariateGaussian (hC N) σ τ).trans (hCe N σ τ)
-  have hinc := tendsto_integral_log_sum_exp_increment_sub (P := fun N => multivariateGaussian 0 (C N))
+  have hinc := tendsto_integral_log_sum_exp_increment_sub
+    (P := fun N => multivariateGaussian 0 (C N))
     (H := fun N σ (ω : EuclideanSpace ℝ (Fin N → ℤˣ)) => ω σ)
     (fun x hx => hasDerivWithinAt_tsum_mul_pow hs' hx) hξ'
     (fun N _ => hasGaussianLaw_ofLp_multivariateGaussian _)

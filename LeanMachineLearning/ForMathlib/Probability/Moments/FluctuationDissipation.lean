@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticTaylor
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedMoments
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import Mathlib.Probability.Moments.MGFAnalytic
@@ -26,8 +27,11 @@ which is `2 B` for `|X| ≤ B`.
 In the Curie--Weiss model `X = N · (mean spin)`, `t = β h` and `B = N`; the bound says that the
 variance of the magnetization is at most `2 / N` on average over the field.
 
-The last section has the derivatives of the tilted mean and of the tilted variance. They are the
-tilted variance and the third central moment.
+The derivatives of the tilted mean and of the tilted variance are the tilted variance and the third
+central moment (`hasDerivAt_integral_tilted_mul_self`, `hasDerivAt_variance_tilted_mul`). These
+formulas hold for every variable with exponential moments. For a bounded variable, they give the
+second-order expansion of the cumulant generating function with an explicit remainder
+(`abs_cgf_sub_le`).
 -/
 
 @[expose] public section
@@ -60,6 +64,71 @@ theorem abs_deriv_cgf_le_of_abs_le [IsFiniteMeasure μ] [NeZero μ] {B : ℝ}
     |deriv (cgf X μ) t| ≤ B :=
   abs_le.2 (deriv_cgf_mem_Icc_of_ae_mem_Icc hX (hb.mono fun _ hω => abs_le.1 hω) t)
 
+section Derivatives
+
+variable {t : ℝ}
+
+/-- **The derivative of a tilted moment.** For `t` in the interior of the set of the parameters with
+an exponential moment, the derivative of the average of `X ^ n` under the tilted measure is the
+tilted covariance of `X ^ n` and `X`. -/
+theorem hasDerivAt_integral_pow_tilted_mul (ht : t ∈ interior (integrableExpSet X μ)) (n : ℕ) :
+    HasDerivAt (fun s => ∫ a, X a ^ n ∂μ.tilted (fun a => s * X a))
+      ((∫ a, X a ^ (n + 1) ∂μ.tilted (fun a => t * X a)) -
+        (∫ a, X a ^ n ∂μ.tilted (fun a => t * X a)) * ∫ a, X a ∂μ.tilted (fun a => t * X a)) t := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simpa using hasDerivAt_const t (0 : ℝ)
+  have h0 : mgf X μ t ≠ 0 := (mgf_pos' hμ (interior_subset ht)).ne'
+  simp only [integral_tilted_eq_div]
+  refine ((hasDerivAt_integral_pow_mul_exp_real ht n).div (hasDerivAt_mgf ht) h0).congr_deriv ?_
+  simp only [mgf] at h0 ⊢
+  field_simp
+
+/-- The derivative of the tilted mean is the tilted variance. -/
+theorem hasDerivAt_integral_tilted_mul_self (ht : t ∈ interior (integrableExpSet X μ)) :
+    HasDerivAt (fun s => ∫ a, X a ∂μ.tilted (fun a => s * X a))
+      Var[X; μ.tilted (fun a => t * X a)] t := by
+  rw [variance_tilted_mul ht, iteratedDeriv_succ, iteratedDeriv_one]
+  refine (analyticAt_cgf ht).deriv.differentiableAt.hasDerivAt.congr_of_eventuallyEq ?_
+  filter_upwards [isOpen_interior.mem_nhds ht] with s hs using integral_tilted_mul_self hs
+
+/-- The derivative of the tilted variance is the third central moment under the tilted measure. -/
+theorem hasDerivAt_variance_tilted_mul (ht : t ∈ interior (integrableExpSet X μ)) :
+    HasDerivAt (fun s => Var[X; μ.tilted (fun a => s * X a)])
+      (∫ a, (X a - ∫ b, X b ∂μ.tilted (fun a => t * X a)) ^ 3 ∂μ.tilted (fun a => t * X a)) t := by
+  rcases eq_or_ne μ 0 with rfl | hμ
+  · simpa using hasDerivAt_const t (0 : ℝ)
+  have : NeZero μ := ⟨hμ⟩
+  have hP : ∀ s ∈ interior (integrableExpSet X μ), IsProbabilityMeasure (μ.tilted (s * X ·)) :=
+    fun s hs => isProbabilityMeasure_tilted (interior_subset (s := integrableExpSet X μ) hs)
+  have hvar : ∀ s ∈ interior (integrableExpSet X μ), Var[X; μ.tilted (fun a => s * X a)] =
+      (∫ a, X a ^ 2 ∂μ.tilted (fun a => s * X a)) - (∫ a, X a ∂μ.tilted (fun a => s * X a)) ^ 2 :=
+    fun s hs => by
+      have := hP s hs
+      exact variance_eq_sub (memLp_tilted_mul hs 2)
+  refine (((hasDerivAt_integral_pow_tilted_mul ht 2).sub
+    ((hasDerivAt_integral_tilted_mul_self ht).pow 2)).congr_of_eventuallyEq ?_).congr_deriv ?_
+  · filter_upwards [isOpen_interior.mem_nhds ht] with s hs using hvar s hs
+  have := hP t ht
+  rw [hvar t ht]
+  set ρ := μ.tilted fun a => t * X a
+  set m := ∫ a, X a ∂ρ with hm
+  have hi : ∀ n : ℕ, Integrable (fun a => X a ^ n) ρ := fun n => by
+    have h := memLp_tilted_mul ht n
+    exact h.integrable_norm_pow'.mono' (h.aestronglyMeasurable.pow n)
+      (ae_of_all _ fun a => by simp)
+  have i1 : Integrable X ρ := by simpa using hi 1
+  have e : ∀ a, (X a - m) ^ 3 = X a ^ 3 - 3 * m * X a ^ 2 + 3 * m ^ 2 * X a - m ^ 3 :=
+    fun a => by ring
+  simp only [e]
+  rw [integral_sub (by exact (((hi 3).sub ((hi 2).const_mul _)).add (i1.const_mul _)))
+      (integrable_const _), integral_add (by exact (hi 3).sub ((hi 2).const_mul _))
+      (i1.const_mul _), integral_sub (hi 3) ((hi 2).const_mul _), integral_const_mul,
+    integral_const_mul, ← hm]
+  simp
+  ring
+
+end Derivatives
+
 /-- **Fluctuation--dissipation identity for a bounded variable:** the tilted variance integrated
 over an interval is the increment of the tilted mean,
 `∫ t in a..b, Var[X; μ.tilted (t X)] = 𝔼_b X - 𝔼_a X`. -/
@@ -69,14 +138,10 @@ theorem intervalIntegral_variance_tilted_mul_eq_sub [IsFiniteMeasure μ] {B : �
       (∫ ω, X ω ∂μ.tilted (b * X ·)) - ∫ ω, X ω ∂μ.tilted (a * X ·) := by
   have hint : ∀ t : ℝ, t ∈ interior (integrableExpSet X μ) := fun t => by
     simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
-  have hd1 : ∀ t, AnalyticAt ℝ (deriv (cgf X μ)) t := fun t => (analyticAt_cgf (hint t)).deriv
-  have hd2 : ∀ t, AnalyticAt ℝ (deriv (deriv (cgf X μ))) t := fun t => (hd1 t).deriv
-  have hvar : ∀ t, Var[X; μ.tilted (t * X ·)] = deriv (deriv (cgf X μ)) t := fun t => by
-    rw [variance_tilted_mul (hint t), iteratedDeriv_succ, iteratedDeriv_one]
-  simp_rw [hvar, integral_tilted_mul_self (hint _)]
   exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-    (fun t _ => (hd1 t).differentiableAt.hasDerivAt)
-    ((continuous_iff_continuousAt.2 fun t => (hd2 t).continuousAt).intervalIntegrable _ _)
+    (fun t _ => hasDerivAt_integral_tilted_mul_self (hint t))
+    ((continuous_iff_continuousAt.2 fun t =>
+      (hasDerivAt_variance_tilted_mul (hint t)).continuousAt).intervalIntegrable _ _)
 
 /-- **Fluctuation--dissipation bound for a variable with values in `[A, B]`:** the tilted variance
 integrated over any interval is at most the length of the range,
@@ -100,64 +165,11 @@ theorem intervalIntegral_variance_tilted_mul_le [IsFiniteMeasure μ] [NeZero μ]
   (intervalIntegral_variance_tilted_mul_le_sub hX (hb.mono fun _ hω => abs_le.1 hω)).trans_eq
     (by ring)
 
-section Derivatives
-
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
-  {X : α → ℝ} {C : ℝ}
-
-omit [NeZero μ] in
-/-- The derivative of the tilted mean of a bounded variable is the tilted variance. -/
-theorem hasDerivAt_integral_tilted_mul_self_of_ae_abs_le (hX : AEMeasurable X μ)
-    (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (t : ℝ) :
-    HasDerivAt (fun s => ∫ a, X a ∂μ.tilted (fun a => s * X a))
-      Var[X; μ.tilted (fun a => t * X a)] t := by
-  have hint : ∀ t : ℝ, t ∈ interior (integrableExpSet X μ) := fun t => by
-    simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
-  simp only [integral_tilted_mul_self (hint _), variance_tilted_mul (hint t), iteratedDeriv_succ]
-  exact (analyticAt_cgf (hint t)).deriv.differentiableAt.hasDerivAt
-
-/-- The derivative of the tilted variance of a bounded variable is the third central moment under
-the tilted measure. -/
-theorem hasDerivAt_variance_tilted_mul_of_ae_abs_le (hX : AEMeasurable X μ)
-    (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (t : ℝ) :
-    HasDerivAt (fun s => Var[X; μ.tilted (fun a => s * X a)])
-      (∫ a, (X a - ∫ b, X b ∂μ.tilted (fun a => t * X a)) ^ 3 ∂μ.tilted (fun a => t * X a)) t := by
-  have hac := fun r : ℝ => tilted_absolutelyContinuous μ fun a => r * X a
-  have hP : ∀ r : ℝ, IsProbabilityMeasure (μ.tilted fun a => r * X a) := fun r =>
-    isProbabilityMeasure_tilted (by
-      change r ∈ integrableExpSet X μ
-      simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb])
-  have hM : ∀ r, MemLp X ⊤ (μ.tilted fun a => r * X a) := fun r =>
-    memLp_top_of_bound (hX.mono_ac (hac r)).aestronglyMeasurable C ((hac r).ae_le hb)
-  have hvar : ∀ r, Var[X; μ.tilted (fun a => r * X a)] =
-      (∫ a, X a ^ 2 ∂μ.tilted (fun a => r * X a)) - (∫ a, X a ∂μ.tilted (fun a => r * X a)) ^ 2 :=
-    fun r => variance_eq_sub ((hM r).mono_exponent le_top)
-  have h1 := hasDerivAt_integral_tilted_mul_self_of_ae_abs_le hX hb t
-  have h2 := hasDerivAt_integral_tilted_mul_of_ae_abs_le hX (hX.pow_const 2) hb
-    (B := C ^ 2) (hb.mono fun a ha => by
-      rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) ha 2) t
-  simp only [funext hvar]
-  refine (h2.sub (h1.pow 2)).congr_deriv ?_
-  have := hP t
-  rw [hvar t]
-  set ρ := μ.tilted fun a => t * X a
-  set m := ∫ a, X a ∂ρ with hm
-  have i1 : Integrable X ρ := (hM t).integrable le_top
-  have i2 : Integrable (fun a => X a ^ 2) ρ := ((hM t).mono_exponent le_top).integrable_sq
-  have i3 : Integrable (fun a => X a ^ 3) ρ := by
-    refine (((hM t).mono_exponent (p := 3) le_top).integrable_norm_pow (by norm_num)).mono'
-      (i1.aestronglyMeasurable.pow 3) (ae_of_all _ fun a => by simp)
-  have e : ∀ a, (X a - m) ^ 3 = X a ^ 3 - 3 * m * X a ^ 2 + 3 * m ^ 2 * X a - m ^ 3 :=
-    fun a => by ring
-  simp only [e, ← pow_succ]
-  rw [integral_sub (by exact ((i3.sub (i2.const_mul _)).add (i1.const_mul _)))
-      (integrable_const _), integral_add (by exact i3.sub (i2.const_mul _)) (i1.const_mul _),
-    integral_sub i3 (i2.const_mul _), integral_const_mul, integral_const_mul, ← hm]
-  simp
-  ring
+section Bounded
+variable {C : ℝ}
 
 /-- The third central moment of a variable bounded by `C` is at most `2 C³`. -/
-theorem abs_integral_sub_integral_pow_three_le_of_ae_abs_le {ρ : Measure α}
+theorem abs_integral_sub_integral_pow_three_le_of_ae_abs_le {ρ : Measure Ω}
     [IsProbabilityMeasure ρ] (hX : AEMeasurable X ρ) (hb : ∀ᵐ a ∂ρ, |X a| ≤ C) :
     |∫ a, (X a - ∫ b, X b ∂ρ) ^ 3 ∂ρ| ≤ 2 * C ^ 3 := by
   have hm : |∫ b, X b ∂ρ| ≤ C := by
@@ -179,18 +191,36 @@ theorem abs_integral_sub_integral_pow_three_le_of_ae_abs_le {ρ : Measure α}
 
 /-- The tilted variance of a variable bounded by `C` is a `2 C³`-Lipschitz function of the
 parameter. -/
-theorem abs_variance_tilted_mul_sub_le (hX : AEMeasurable X μ) (hb : ∀ᵐ a ∂μ, |X a| ≤ C)
-    (s t : ℝ) :
+theorem abs_variance_tilted_mul_sub_le [IsFiniteMeasure μ] [NeZero μ] (hX : AEMeasurable X μ)
+    (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (s t : ℝ) :
     |Var[X; μ.tilted (fun a => s * X a)] - Var[X; μ.tilted (fun a => t * X a)]| ≤
       2 * C ^ 3 * |s - t| := by
+  have hi : ∀ r, r ∈ interior (integrableExpSet X μ) := fun r => by
+    simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
   refine convex_univ.norm_image_sub_le_of_norm_hasDerivWithin_le
-    (fun r _ => (hasDerivAt_variance_tilted_mul_of_ae_abs_le hX hb r).hasDerivWithinAt)
+    (fun r _ => (hasDerivAt_variance_tilted_mul (hi r)).hasDerivWithinAt)
     (fun r _ => ?_) (Set.mem_univ t) (Set.mem_univ s)
   have hac := tilted_absolutelyContinuous μ fun a => r * X a
-  have := isProbabilityMeasure_tilted (μ := μ) (f := fun a => r * X a) (by
-    change r ∈ integrableExpSet X μ
-    simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb])
+  have := isProbabilityMeasure_tilted (interior_subset (s := integrableExpSet X μ) (hi r))
   exact abs_integral_sub_integral_pow_three_le_of_ae_abs_le (hX.mono_ac hac) (hac.ae_le hb)
-end Derivatives
+
+/-- **The second-order expansion of the cumulant generating function** of a variable bounded by
+`C`: the remainder is at most `C³ |t|³ / 3`. -/
+theorem abs_cgf_sub_le [IsProbabilityMeasure μ] (hX : AEMeasurable X μ)
+    (hb : ∀ᵐ a ∂μ, |X a| ≤ C) (t : ℝ) :
+    |cgf X μ t - (t * (∫ a, X a ∂μ) + t ^ 2 / 2 * Var[X; μ])| ≤ C ^ 3 / 3 * |t| ^ 3 := by
+  have hi : ∀ r, r ∈ interior (integrableExpSet X μ) := fun r => by
+    simp [integrableExpSet_eq_univ_of_ae_abs_le hX hb]
+  have h0 : μ.tilted (fun a => 0 * X a) = μ := by simp
+  have := norm_sub_sub_smul_sub_smul_le_of_norm_deriv_sub_le (x₀ := 0)
+    (hasDerivAt_log_integral_exp_mul_of_ae_abs_le hX hb)
+    (fun s => hasDerivAt_integral_tilted_mul_self (hi s))
+    (fun s => abs_variance_tilted_mul_sub_le hX hb s 0) t
+  rw [h0] at this
+  simp only [sub_zero, zero_mul, Real.exp_zero, integral_const, probReal_univ, smul_eq_mul,
+    mul_one, Real.log_one, sub_sub, Real.norm_eq_abs] at this
+  exact this.trans_eq (by ring)
+
+end Bounded
 
 end ProbabilityTheory
