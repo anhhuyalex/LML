@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.IndependentCoordinates
 public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePi
+public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianPiLinearForm
 public import LeanMachineLearning.SpinGlasses.Gaussian.GaussianIBPRandomWeights
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
 
@@ -26,7 +27,7 @@ level `i`. Gaussian integration by parts with random weights
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Fin
-open scoped ENNReal NNReal
+open scoped ENNReal NNReal Matrix
 
 namespace SpinGlasses
 
@@ -126,6 +127,51 @@ theorem isGaussianProcess_sum_clm_leafLabel {S E : Type*} [NormedAddCommGroup E]
   (isGaussianProcess_of_iIndepFun (iIndepFun_label τ) fun c =>
     (hasLaw_label τ c).hasGaussianLaw).sum_clm_comp (fun x : S × (Fin r → V) => L x.1)
       fun x i => (⟨i, Fin.take i i.isLt.le x.2⟩, x.2 i)
+
+section Vector
+
+/-! ### Vectors of independent Gaussian labels -/
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The law of independent labels of the children of all vertices, where every label is a vector of
+independent standard Gaussian variables. -/
+local notation "μV" => Measure.infinitePi fun _ : Σ p : ℕ, Fin p → V =>
+  Measure.infinitePi fun _ : V => Measure.pi fun _ : ι => gaussianReal 0 1
+
+omit [DecidableEq V] in
+/-- The fields `∑ i, a s i ⬝ᵥ (label i of α)`, for all `s` and all leaves `α`, form a Gaussian
+process. -/
+theorem isGaussianProcess_sum_dotProduct_leafLabel {S : Type*} (a : S → Fin r → ι → ℝ) :
+    IsGaussianProcess (fun (x : S × (Fin r → V)) (ℓ : (Σ p : ℕ, Fin p → V) → V → ι → ℝ) =>
+      ∑ i, a x.1 i ⬝ᵥ leafLabel ℓ x.2 i) μV := by
+  have := isGaussian_pi_gaussianReal (κ := ι)
+  convert isGaussianProcess_sum_clm_leafLabel (V := V)
+    (fun _ => Measure.pi fun _ : ι => gaussianReal 0 1) (fun s i =>
+      ∑ k, a s i k • ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) k) using 4
+  simp [dotProduct]
+
+omit [DecidableEq V] in
+/-- The field `∑ i, a i ⬝ᵥ (label i of α)` is centred. -/
+theorem integral_sum_dotProduct_leafLabel (a : Fin r → ι → ℝ) (α : Fin r → V) :
+    ∫ ℓ, ∑ i, a i ⬝ᵥ leafLabel ℓ α i ∂μV = 0 :=
+  integral_sum_comp_leafLabel (fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)
+    (f := fun i x => a i ⬝ᵥ x) (fun i => (memLp_dotProduct_pi_gaussianReal (a i)).integrable
+      one_le_two) (fun i => integral_dotProduct_pi_gaussianReal (a i)) α
+
+/-- The covariance of two fields with vector labels: only the labels on the common part of the two
+paths contribute. -/
+theorem integral_sum_dotProduct_leafLabel_mul (a b : Fin r → ι → ℝ) (α β : Fin r → V) :
+    ∫ ℓ, (∑ i, a i ⬝ᵥ leafLabel ℓ α i) * ∑ i, b i ⬝ᵥ leafLabel ℓ β i ∂μV =
+      ∑ i : Fin r, if i.val < (prefixOverlap α β).val then a i ⬝ᵥ b i else 0 := by
+  simpa only [integral_dotProduct_mul_dotProduct_pi_gaussianReal] using
+    integral_sum_comp_leafLabel_mul (fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)
+      (f := fun i x => a i ⬝ᵥ x) (g := fun i x => b i ⬝ᵥ x)
+      (fun i => memLp_dotProduct_pi_gaussianReal (a i))
+      (fun i => memLp_dotProduct_pi_gaussianReal (b i))
+      (fun i => integral_dotProduct_pi_gaussianReal (a i)) α β
+
+end Vector
 
 variable (δ : ℕ → ℝ)
 

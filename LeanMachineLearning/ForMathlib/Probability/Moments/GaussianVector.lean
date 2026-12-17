@@ -783,6 +783,16 @@ theorem HasGaussianLaw.add_prod {Ω₁ Ω₂ κ₁ κ₂ κ : Type*} {m₁ : Mea
       (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : κ₂ => ℝ) (v k)).comp (.snd ℝ _ _)
   exact (hf.prodMk_prod hg).map_fun L
 
+/-- **Sums of the values of two independent Gaussian processes form a Gaussian process.**  The
+processes are functions on the two factors of a product space, and the two maps of indices are
+arbitrary. -/
+theorem IsGaussianProcess.add_prod {Ω₁ Ω₂ S₁ S₂ S : Type*} {m₁ : MeasurableSpace Ω₁}
+    {m₂ : MeasurableSpace Ω₂} {μ : Measure Ω₁} {ν : Measure Ω₂} {X : S₁ → Ω₁ → ℝ} {Y : S₂ → Ω₂ → ℝ}
+    (hX : IsGaussianProcess X μ) (hY : IsGaussianProcess Y ν) (u : S → S₁) (v : S → S₂) :
+    IsGaussianProcess (fun s (z : Ω₁ × Ω₂) => X (u s) z.1 + Y (v s) z.2) (μ.prod ν) :=
+  ⟨fun I => ((hX.comp_right u).hasGaussianLaw I).add_prod ((hY.comp_right v).hasGaussianLaw I)
+    id id⟩
+
 /-- Reindexing a finite Gaussian vector and multiplying each new coordinate by a deterministic
 scalar preserves its joint Gaussian law.  The reindexing need not be injective, so this also
 covers duplicated and signed coordinates. -/
