@@ -240,8 +240,6 @@ theorem exists_boundedContinuousFunction_increment_approx (β : ℝ) {ε : ℝ} 
   have ha := tendsto_natCast_div_add_atTop (1 : ℝ)
   filter_upwards [ha.eventually (Metric.tendstoUniformly_iff.1 hunif (ε / 2) (half_pos hε)),
     eventually_gt_atTop 0] with N hN hN0
-  have hR : ∀ σ τ : Fin N → ℤˣ, overlap[N, σ, τ] ∈ Set.Icc (-1 : ℝ) 1 := fun σ τ =>
-    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   refine (abs_sub_le _ _ _).trans ((add_le_add (h N hN0) ?_).trans_eq (add_halves ε))
   rw [← integral_sub (integrable_integral_pi_energy' β _ fun σ => F.norm_coe_le_norm _)
     (integrable_integral_pi_energy' β _ fun σ => BoundedContinuousFunction.norm_coe_le_norm _ _),
@@ -249,7 +247,7 @@ theorem exists_boundedContinuousFunction_increment_approx (β : ℝ) {ε : ℝ} 
   refine (norm_integral_le_of_norm_le_const (C := ε / 2) (ae_of_all _ fun u => ?_)).trans (by simp)
   rw [← integral_sub .of_finite .of_finite]
   refine (norm_integral_le_of_norm_le_const (C := ε / 2) (ae_of_all _ fun σ => ?_)).trans (by simp)
-  have := (hN fun l l' => ⟨_, hR (σ l) (σ l')⟩).le
+  have := (hN fun l l' => ⟨_, overlap_mem_Icc (σ l) (σ l')⟩).le
   rwa [dist_comm, Real.dist_eq] at this
 
 end Approximation

@@ -132,6 +132,11 @@ theorem abs_inv_mul_units_dotProduct_le_one {c : ℝ} (hc : (Fintype.card ι : �
   abs_inv_mul_dotProduct_le_one hc _ _ (fun _ => abs_units_cast_le_one _)
     (fun _ => abs_units_cast_le_one _)
 
+/-- The overlap of two configurations of `N` spins is in `[-1, 1]`. -/
+theorem overlap_mem_Icc {N : ℕ} (σ τ : Fin N → ℤˣ) :
+    (N : ℝ)⁻¹ * ((fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ fun i => ((τ i : ℤ) : ℝ)) ∈ Set.Icc (-1 : ℝ) 1 :=
+  abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
+
 /-- **The overlap of two Ising configurations differs from any `q ∈ [-1, 1]` by at most two.** -/
 theorem abs_inv_mul_units_dotProduct_sub_le_two {c q : ℝ} (hc : (Fintype.card ι : ℝ) ≤ c)
     (hq : |q| ≤ 1) (σ τ : ι → ℤˣ) :

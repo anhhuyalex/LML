@@ -78,6 +78,11 @@ theorem summable_of_summable_natCast_mul_abs (ha : Summable fun p : ℕ => (p : 
   filter_upwards [eventually_ge_atTop 1] with p hp
   exact le_mul_of_one_le_left (abs_nonneg _) (Nat.one_le_cast.2 hp)
 
+/-- If `a p ≥ 0` and `∑ p, p a p` is finite, then so is `∑ p, a p`. -/
+theorem summable_of_summable_natCast_mul (ha0 : ∀ p, 0 ≤ a p)
+    (ha : Summable fun p : ℕ => (p : ℝ) * a p) : Summable a :=
+  summable_of_summable_natCast_mul_abs (by simpa only [abs_of_nonneg (ha0 _)] using ha)
+
 /-- A power series with absolutely summable coefficients converges on `[-1, 1]`. -/
 theorem summable_mul_pow_of_mem_Icc (ha : Summable fun p => |a p|) {x : ℝ}
     (hx : x ∈ Icc (-1 : ℝ) 1) (m : ℕ → ℕ) : Summable fun p => a p * x ^ m p :=

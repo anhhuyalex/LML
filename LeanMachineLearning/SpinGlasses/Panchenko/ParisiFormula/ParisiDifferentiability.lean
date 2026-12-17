@@ -252,8 +252,7 @@ theorem posSemidef_natCast_mul_tsum_overlap {u : ℕ → ℝ} (h0 : ∀ p, 0 ≤
       (N : ℝ) * ∑' p, u p * overlap[N, σ, τ] ^ p).PosSemidef := by
   convert ((Matrix.posSemidef_of_const_mul_dotProduct (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ))
     (c := (N : ℝ)⁻¹) (by positivity)).map_tsum_mul_pow h0 (fun p => p) fun σ τ =>
-      summable_mul_pow_of_mem_Icc h.abs (abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ
-        τ)) _).smul (N.cast_nonneg (α := ℝ)) using 1
+      summable_mul_pow_of_mem_Icc h.abs (overlap_mem_Icc σ τ) _).smul (N.cast_nonneg (α := ℝ)) using 1
   ext σ τ
   simp
 
@@ -271,8 +270,6 @@ theorem concaveOn_parisiInfimum_coeff_sub (T : ℝ) :
       (∑' p : ℕ, p * b p + 20 * (∑' p : ℕ, p * b p) ^ 2 * T ^ 2) * t ^ 2 := by
   have hI : ∀ {x : ℝ}, x ∈ Icc (0 : ℝ) 1 → x ∈ Icc (-1 : ℝ) 1 := fun hx =>
     ⟨by linarith [hx.1], hx.2⟩
-  have hs : ∀ {u : ℕ → ℝ}, (∀ p, 0 ≤ u p) → (Summable fun p : ℕ => p * u p) → Summable u :=
-    fun h0 h => summable_of_summable_natCast_mul_abs (by simpa only [abs_of_nonneg (h0 _)] using h)
   have hlin : ∀ {u v w : ℕ → ℝ} (m : ℕ → ℕ) {s : ℝ}, Summable u → Summable v →
       (∀ p, w p = u p + s * v p) → ∀ x ∈ Icc (0 : ℝ) 1,
       ∑' p, w p * x ^ m p = ∑' p, u p * x ^ m p + s * ∑' p, v p * x ^ m p :=
@@ -291,7 +288,7 @@ theorem concaveOn_parisiInfimum_coeff_sub (T : ℝ) :
   have hcs : ∀ t, Summable fun p : ℕ => p * c t p := fun t =>
     (ha.add (hb.mul_left (t ^ 2))).congr fun p => by rw [hc]; ring
   have hcs' : ∀ t, Summable (c t) := fun t =>
-    ((hs ha0 ha).add ((hs hb0 hb).mul_left (t ^ 2))).congr fun p => (hc t p).symm
+    ((summable_of_summable_natCast_mul ha0 ha).add ((summable_of_summable_natCast_mul hb0 hb).mul_left (t ^ 2))).congr fun p => (hc t p).symm
   have key := concaveOn_parisiInfimum_sub (ψ₀ := fun x => ∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1))
     (ψ₁ := fun x => ∑' p : ℕ, (p : ℝ) * b p * x ^ (p - 1))
     (θ₀ := fun x => x * (∑' p : ℕ, (p : ℝ) * a p * x ^ (p - 1)) - ∑' p : ℕ, a p * x ^ p)
@@ -308,7 +305,7 @@ theorem concaveOn_parisiInfimum_coeff_sub (T : ℝ) :
       (continuousOn_tsum_mul_pow (hcs' t).abs _)) T
   · simpa only [one_pow, mul_one] using key
   · rw [hlin (fun p => p - 1) (s := t ^ 2) ha hb (fun p => by rw [hc]; ring) x hx,
-      hlin (fun p => p) (hs ha0 ha) (hs hb0 hb) (hc t) x hx]
+      hlin (fun p => p) (summable_of_summable_natCast_mul ha0 ha) (summable_of_summable_natCast_mul hb0 hb) (hc t) x hx]
     ring
 
 omit ha00 hb00 in
@@ -324,18 +321,14 @@ theorem convexOn_and_hasDerivAt_free_energy_coeff {N : ℕ} (hN : 0 < N) {Ω : �
       ∀ t, HasDerivAt (fun t => (N : ℝ)⁻¹ * ∫ ω, Real.log (∑ σ, Real.exp (H t ω σ)) ∂P t)
         (t * (∑' p, b p - ∫ ω, ∫ σ, ∑' p, b p * overlap[N, σ 0, σ 1] ^ p
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (H t ω)) ∂P t)) t := by
-  have hs : ∀ {u : ℕ → ℝ}, (∀ p, 0 ≤ u p) → (Summable fun p : ℕ => p * u p) → Summable u :=
-    fun h0 h => summable_of_summable_natCast_mul_abs (by simpa only [abs_of_nonneg (h0 _)] using h)
-  have hR : ∀ σ τ : Fin N → ℤˣ, overlap[N, σ, τ] ∈ Icc (-1 : ℝ) 1 := fun σ τ =>
-    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   have key := convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance
-    (Z := fun t σ ω => H t ω σ) (posSemidef_natCast_mul_tsum_overlap ha0 (hs ha0 ha) N)
-    (posSemidef_natCast_mul_tsum_overlap hb0 (hs hb0 hb) N) hH hH0 (fun t σ τ => by
+    (Z := fun t σ ω => H t ω σ) (posSemidef_natCast_mul_tsum_overlap ha0 (summable_of_summable_natCast_mul ha0 ha) N)
+    (posSemidef_natCast_mul_tsum_overlap hb0 (summable_of_summable_natCast_mul hb0 hb) N) hH hH0 (fun t σ τ => by
       simp only [hHc, Matrix.of_apply]
       rw [mul_left_comm, ← mul_add]
       refine congrArg _ ?_
-      rw [← tsum_mul_left, ← (summable_mul_pow_of_mem_Icc (hs ha0 ha).abs (hR σ τ) fun p =>
-        p).tsum_add ((summable_mul_pow_of_mem_Icc (hs hb0 hb).abs (hR σ τ) fun p => p).mul_left _)]
+      rw [← tsum_mul_left, ← (summable_mul_pow_of_mem_Icc (summable_of_summable_natCast_mul ha0 ha).abs (overlap_mem_Icc σ τ) fun p =>
+        p).tsum_add ((summable_mul_pow_of_mem_Icc (summable_of_summable_natCast_mul hb0 hb).abs (overlap_mem_Icc σ τ) fun p => p).mul_left _)]
       exact tsum_congr fun p => by rw [hc]; ring) 0
   simp only [Pi.zero_apply, add_zero] at key
   refine ⟨key.1.smul (by positivity), fun t => ?_⟩
@@ -347,19 +340,8 @@ theorem convexOn_and_hasDerivAt_free_energy_coeff {N : ℕ} (hN : 0 < N) {Ω : �
   simp only [Matrix.of_apply, h1, one_pow, mul_one, ← mul_sub, integral_const_mul]
   rw [mul_left_comm, inv_mul_cancel_left₀ hN']
   refine congrArg (t * ·) ?_
-  have hin : ∀ ω, ∫ σ, (∑' p, b p - ∑' p, b p * overlap[N, σ 0, σ 1] ^ p)
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ => H t ω σ) = ∑' p, b p -
-      ∫ σ, ∑' p, b p * overlap[N, σ 0, σ 1] ^ p
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun σ => H t ω σ) := fun ω => by
-    rw [integral_sub (integrable_const _) Integrable.of_finite]
-    simp
-  obtain ⟨M, hM⟩ := Finite.exists_le fun σ : Fin 2 → Fin N → ℤˣ =>
-    |∑' p, b p * overlap[N, σ 0, σ 1] ^ p|
-  simp only [hin]
-  rw [integral_sub (integrable_const _) ((memLp_integral_pi_count_tilted_of_bound 1 (H t)
-    (fun σ => ((hH t).eval σ).aemeasurable) (fun _ σ => ∑' p, b p * overlap[N, σ 0, σ 1] ^ p)
-    (fun σ => aemeasurable_const) M (ae_of_all _ fun _ => hM)).integrable le_rfl)]
-  simp
+  exact integral_integral_const_sub_pi_count_tilted (fun σ => ((hH t).eval σ).aemeasurable) _
+    fun σ : Fin 2 → Fin N → ℤˣ => ∑' p, b p * overlap[N, σ 0, σ 1] ^ p
 
 /-- Gaussian Hamiltonians with the coefficients `c t`, for all `t` and `N`: the coordinates of
 centered Gaussian vectors with the covariances `N ∑ₚ c t p R^p`. Their free energies converge to the
@@ -376,8 +358,7 @@ private theorem exists_gaussian_path_tendsto_parisiInfimum :
     exact add_nonneg (ha0 p) (mul_nonneg (sq_nonneg t) (hb0 p))
   have hcs : ∀ t, Summable fun p : ℕ => p * c t p := fun t =>
     (ha.add (hb.mul_left (t ^ 2))).congr fun p => by rw [hc]; ring
-  have hcs' : ∀ t, Summable (c t) := fun t => summable_of_summable_natCast_mul_abs (by
-    simpa only [abs_of_nonneg (hc0 t _)] using hcs t)
+  have hcs' : ∀ t, Summable (c t) := fun t => summable_of_summable_natCast_mul (hc0 t) (hcs t)
   obtain ⟨C, hC, hCe⟩ : ∃ C : ∀ N : ℕ, ℝ → Matrix (Fin N → ℤˣ) (Fin N → ℤˣ) ℝ,
       (∀ N t, (C N t).PosSemidef) ∧
       ∀ N t σ τ, C N t σ τ = N * ∑' p, c t p * overlap[N, σ, τ] ^ p :=
@@ -455,8 +436,6 @@ theorem deriv_parisiInfimum_coeff_eq {t : ℝ} {Ω : ℕ → Type*}
       Tendsto (fun N => ∫ ω, ∫ σ, f overlap[N, σ 0, σ 1]
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (H N ω)) ∂μ N) l (𝓝 (∫ x, f x ∂m))) :
     deriv (fun t => parisiInfimum[c t]) t = t * (∑' p, b p - ∫ x, ∑' p, b p * x ^ p ∂m) := by
-  have hR : ∀ {N : ℕ} (σ τ : Fin N → ℤˣ), overlap[N, σ, τ] ∈ Icc (-1 : ℝ) 1 := fun σ τ =>
-    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   -- the limit law is supported on `[-1, 1]`
   have hm1 : ∀ᵐ x ∂m, x ∈ Icc (-1 : ℝ) 1 := by
     let g : BoundedContinuousFunction ℝ ℝ := .ofNormedAddCommGroup
@@ -470,11 +449,10 @@ theorem deriv_parisiInfimum_coeff_eq {t : ℝ} {Ω : ℕ → Type*}
     have hgI : ∀ x ∈ Icc (-1 : ℝ) 1, g x = 0 := fun x hx => by
       simp [g, max_eq_left (sub_nonpos.2 (abs_le.2 hx))]
     have h := hm g
-    simp only [hgI _ (hR _ _), integral_zero] at h
+    simp only [hgI _ (overlap_mem_Icc _ _), integral_zero] at h
     filter_upwards [(integral_eq_zero_iff_of_nonneg hg (g.integrable m)).1
       (tendsto_nhds_unique h tendsto_const_nhds)] with x hx using hg0 x hx
-  have hbs : Summable b := summable_of_summable_natCast_mul_abs (by
-    simpa only [abs_of_nonneg (hb0 _)] using hb)
+  have hbs : Summable b := summable_of_summable_natCast_mul hb0 hb
   -- `η` after the projection to `[-1, 1]` is bounded and continuous
   let η : C(Icc (-1 : ℝ) 1, ℝ) := ⟨fun x => ∑' p, b p * (x : ℝ) ^ p,
     continuousOn_iff_continuous_domRestrict.1 (continuousOn_tsum_mul_pow hbs.abs fun p => p)⟩
@@ -485,7 +463,7 @@ theorem deriv_parisiInfimum_coeff_eq {t : ℝ} {Ω : ℕ → Type*}
   have h1 := (tendsto_mul_sub_integral_overlap_deriv_parisiInfimum ha0 hb0 ha00 hb00 ha hb hc hH hH0
     hHc).mono_left hl
   have h2 := ((hm f).const_sub (∑' p, b p)).const_mul t
-  simp only [hf _ (hR _ _), integral_congr_ae (hm1.mono hf)] at h2
+  simp only [hf _ (overlap_mem_Icc _ _), integral_congr_ae (hm1.mono hf)] at h2
   exact tendsto_nhds_unique h1 h2
 
 end Coefficients

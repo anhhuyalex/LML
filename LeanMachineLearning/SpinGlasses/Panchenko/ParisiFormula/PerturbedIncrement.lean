@@ -202,8 +202,6 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
     mul_nonneg (hs0 N) (by positivity)
   have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN =>
     inv_mul_units_dotProduct_self (by simp) (by positivity)
-  have hR : ∀ σ τ : Fin N → ℤˣ, overlap[N, σ, τ] ∈ Icc (-1 : ℝ) 1 := fun σ τ =>
-    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   have hg : ∀ (t : ℝ) (x : ℝ), ∑' q : ℕ, (t * (1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1) =
       t ^ 2 * ∑' q : ℕ, ((1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1) := fun t x => by
     rw [← tsum_mul_left]
@@ -217,7 +215,7 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
   simp only [hg] at c₁ c₀ c'
   have key := abs_integral_log_sum_exp_increment_sub_le
     (MeasurableEquiv.finSuccProd ℤˣ N).symm.toEquiv (u := fun ε : ℤˣ => ((ε : ℤ) : ℝ)) (n := N)
-    (δ := ε / 4) (η := ε / 2) hR abs_units_cast_le_one (Nat.cast_nonneg N) hξ
+    (δ := ε / 4) (η := ε / 2) overlap_mem_Icc abs_units_cast_le_one (Nat.cast_nonneg N) hξ
     (fun x hx x' hx' h => (hδ x hx x' hx' (h.trans_lt hNd)).le)
     (g₀ := fun x => s N ^ 2 * ∑' q : ℕ, ((1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1))
     (g₁ := fun x => s (N + 1) ^ 2 * ∑' q : ℕ, ((1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1))

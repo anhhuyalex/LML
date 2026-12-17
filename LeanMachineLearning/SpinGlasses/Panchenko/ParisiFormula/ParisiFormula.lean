@@ -89,8 +89,6 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
   obtain ⟨L, hL⟩ := isCompact_Icc.exists_bound_of_continuousOn hcont
   have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun hN =>
     inv_mul_units_dotProduct_self (by simp) (by positivity)
-  have hR : ∀ {N : ℕ} (σ τ : Fin N → ℤˣ), overlap[N, σ, τ] ∈ Icc (-1 : ℝ) 1 := fun σ τ =>
-    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   -- the mean free energy of the perturbed system, as a function of the parameters
   let u : ℕ → (ℕ → ℝ) → ℝ := fun N y => ∫ ω, Real.log (∑ σ, Real.exp (H N ω.1 σ +
     perturbation[N, s N, y, σ, ω.2])) ∂((μ N).prod tensorField[N])
@@ -110,7 +108,7 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
       rw [integral_mul_eval_multivariateGaussian (hpsd N)]
       have hN : (0 : ℝ) < N + 1 := by positivity
       refine mul_le_mul_of_nonneg_left ((le_abs_self _).trans (hL _ ?_)) hN.le
-      have := hR σ σ
+      have := overlap_mem_Icc σ σ
       exact ⟨(le_div_iff₀ hN).2 (by nlinarith [this.1]),
         (div_le_iff₀ hN).2 (by nlinarith [this.2])⟩)
     (fun _ _ => 0) hst (by simpa [mul_div_right_comm] using hs4.mul_const L)
@@ -150,7 +148,7 @@ theorem eventually_parisiInfimum_sub_le_inv_mul_integral_log_sum_exp {ξ ξ' : �
     have hm : Measurable (uncurry fun (σ : Fin N → ℤˣ) (ω : EuclideanSpace ℝ (Fin N → ℤˣ)) =>
         ω σ) :=
       measurable_from_prod_countable_right fun σ => by simp only [uncurry]; fun_prop
-    have h := hΦ (Fin N → ℤˣ) (fun σ τ => overlap[N, σ, τ]) (measurable_of_finite _) hR (hR1 hN0)
+    have h := hΦ (Fin N → ℤˣ) (fun σ τ => overlap[N, σ, τ]) (measurable_of_finite _) overlap_mem_Icc (hR1 hN0)
       _ _ G (measurable_count_tilted _ fun σ => Measurable.add (by fun_prop)
         ((measurable_tsum_dotProduct _).comp measurable_snd)) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
       (fun σ ω => ω σ) (EuclideanSpace ℝ (Fin N → ℤˣ)) _
@@ -246,8 +244,6 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum {a : ℕ → 
         fun x => x * (∑' p : ℕ, p * a p * x ^ (p - 1)) - ∑' p, a p * x ^ p)) := by
   have hs' : Summable fun p : ℕ => (p : ℝ) * |a p| := by simpa only [abs_of_nonneg (ha _)] using hs
   have hsa := (summable_of_summable_natCast_mul_abs hs').abs
-  have hR : ∀ {N : ℕ} (σ τ : Fin N → ℤˣ), overlap[N, σ, τ] ∈ Icc (-1 : ℝ) 1 := fun σ τ =>
-    abs_le.1 (abs_inv_mul_units_dotProduct_le_one (by simp) σ τ)
   have hpsd := fun N : ℕ => Matrix.posSemidef_of_const_mul_dotProduct
     (fun (σ : Fin N → ℤˣ) i => ((σ i : ℤ) : ℝ)) (c := (N : ℝ)⁻¹) (by positivity)
   refine tendsto_inv_mul_integral_log_sum_exp_parisiInfimum (ξ := fun x => ∑' p, a p * x ^ p)
@@ -264,20 +260,20 @@ theorem tendsto_inv_mul_integral_log_sum_exp_parisiInfimum_of_tsum {a : ℕ → 
         ((div_le_one hN).2 (by linarith)))) (abs_nonneg _)
     convert (hpsd N).map_tsum_mul_pow (a := fun p => ((N : ℝ) + 1) * (N / (N + 1)) ^ p * a p)
       (fun p => mul_nonneg (by positivity) (ha p)) id (fun σ τ => summable_mul_pow_of_mem_Icc
-        (.of_nonneg_of_le (fun _ => abs_nonneg _) h1 (hsa.mul_left _)) (hR σ τ) id) using 1
+        (.of_nonneg_of_le (fun _ => abs_nonneg _) h1 (hsa.mul_left _)) (overlap_mem_Icc σ τ) id) using 1
     ext σ τ
     simp only [Matrix.of_apply, Matrix.map_apply, id, ← tsum_mul_left]
     exact tsum_congr fun p => by rw [mul_div_right_comm, mul_pow]; ring
   · exact (hpsd N).map_tsum_mul_pow (fun p => mul_nonneg p.cast_nonneg (ha p)) (fun p => p - 1)
-      fun σ τ => summable_mul_pow_of_mem_Icc hs.abs (hR σ τ) _
+      fun σ τ => summable_mul_pow_of_mem_Icc hs.abs (overlap_mem_Icc σ τ) _
   · have h1 : Summable fun p : ℕ => p * a p - a p := hs.sub hsa.of_abs
     convert (hpsd N).map_tsum_mul_pow (a := fun p : ℕ => p * a p - a p) (fun p => ?_) id
-      (fun σ τ => summable_mul_pow_of_mem_Icc h1.abs (hR σ τ) id) using 1
+      (fun σ τ => summable_mul_pow_of_mem_Icc h1.abs (overlap_mem_Icc σ τ) id) using 1
     · ext σ τ
       simp only [Matrix.of_apply, Matrix.map_apply, id, sub_mul]
       rw [← tsum_mul_left]
       refine (congrArg₂ _ (tsum_congr fun p => ?_) rfl).trans ((summable_mul_pow_of_mem_Icc hs.abs
-        (hR σ τ) id).tsum_sub (summable_mul_pow_of_mem_Icc hsa (hR σ τ) id)).symm
+        (overlap_mem_Icc σ τ) id).tsum_sub (summable_mul_pow_of_mem_Icc hsa (overlap_mem_Icc σ τ) id)).symm
       rcases p with _ | p
       · simp
       · simp only [Nat.add_sub_cancel, id, pow_succ]
