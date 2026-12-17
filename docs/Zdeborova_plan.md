@@ -901,7 +901,7 @@ concentration); `lambda < 0` is needed for `A - lambda` to be positive definite.
 
 ## Chapter 4, Sections 4.2 and 4.2.1 (trees, belief propagation): plan (2026-12-16)
 
-Source: notes lines 1959--2077. Section 4.3 is out of scope.
+Source: notes lines 1959--2077.
 
 - [x] D1. Lemmas on iterated marginals: `DependsOn.lmarginal`, factorization over disjoint blocks
       (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, in the library).
@@ -922,3 +922,30 @@ Source: notes lines 1959--2077. Section 4.3 is out of scope.
 Not formalized, as the notes give no proof: the lattice values of `beta`, that `beta_BP` bounds the
 transition from above on every graph, the loopy belief propagation claims, the variational
 parametrization and the zero temperature ground state. Factor graphs belong to Section 5.2.
+
+## Chapter 4, Section 4.3 (cavity on random graphs): plan (2026-12-17)
+
+Source: notes lines 2078--2200. Exercises (Section 4.4) are out of scope.
+
+- [ ] E1. Binomial random graph (`Mathlib` `SimpleGraph.binomialRandom`): probability of containing
+      a given edge set, degree law and its Poisson limit, expected number of edges, and the local
+      tree structure (the probability that the ball of radius `l` at a vertex is not a tree tends
+      to `0` in the sparse regime).
+- [ ] E2. Excess degree `P_e = P` for Poisson degrees: already
+      `ProbabilityTheory.lintegral_mul_poissonMeasure` (`Poisson/Moments.lean`); blueprint only.
+- [ ] E3. The site and link terms for a factorized cavity law, from `StarCavity.lean`.
+- [ ] E4. The cavity recursion on laws (population dynamics): existence, uniqueness and geometric
+      convergence when `E[d] tanh|beta J| < 1`. General form: a recursive distributional equation
+      which contracts on average, through
+      `MeasureTheory.existsUnique_isFixedPt_of_transportCost_contraction` (reuse, no new fixed point
+      argument).
+- [ ] E5. "Extremization gives the cavity recursion": the derivative of the population free entropy
+      along `(1 - e) Q + e Q'`, and stationarity if and only if `Q` solves the recursion, for every
+      degree law with finite mean.
+- [ ] E6. The fully connected limit `d = N`, `J = 1/N`, `Q = delta_m`.
+- [ ] E7. Blueprint section 4.3, errata, Octo duplicate searches.
+
+Not formalized, as the notes give no proof: the convergence of the cavity construction to the free
+entropy of the random graph, the factorization of the cavity marginals, the upper bound
+`Phi <= max_Q`, the lower bound of belief propagation for ferromagnets, Section 4.3.5.
+

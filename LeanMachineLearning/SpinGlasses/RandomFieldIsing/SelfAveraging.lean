@@ -42,6 +42,52 @@ noncomputable def rfimPartition (β : ℝ) {N : ℕ} (h : Fin N → ℝ) : ℝ :
   ∑ σ : Fin N → ℤˣ,
     Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i)
 
+theorem rfimPartition_def (β : ℝ) {N : ℕ} (h : Fin N → ℝ) :
+    rfimPartition β h = ∑ σ : Fin N → ℤˣ,
+      Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i) :=
+  rfl
+
+theorem rfimPartition_pos (β : ℝ) {N : ℕ} (h : Fin N → ℝ) : 0 < rfimPartition β h :=
+  Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+
+@[fun_prop]
+theorem measurable_rfimPartition (β : ℝ) {N : ℕ} :
+    Measurable (rfimPartition β : (Fin N → ℝ) → ℝ) := by
+  simp only [funext (rfimPartition_def β)]
+  fun_prop
+
+/-- The Gibbs probability of the configuration `ρ` in the random field Ising model with fields
+`h`. The Gibbs average of an observable `f` is `∑ ρ, rfimGibbsWeight β h ρ * f ρ`. -/
+noncomputable def rfimGibbsWeight (β : ℝ) {N : ℕ} (h : Fin N → ℝ) (ρ : Fin N → ℤˣ) : ℝ :=
+  Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) /
+    rfimPartition β h
+
+theorem rfimGibbsWeight_def (β : ℝ) {N : ℕ} (h : Fin N → ℝ) (ρ : Fin N → ℤˣ) :
+    rfimGibbsWeight β h ρ =
+      Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) /
+        rfimPartition β h := rfl
+
+theorem rfimGibbsWeight_nonneg (β : ℝ) {N : ℕ} (h : Fin N → ℝ) (ρ : Fin N → ℤˣ) :
+    0 ≤ rfimGibbsWeight β h ρ :=
+  div_nonneg (Real.exp_pos _).le (rfimPartition_pos β h).le
+
+/-- The Gibbs average as a quotient by the partition function. -/
+theorem sum_rfimGibbsWeight_mul (β : ℝ) {N : ℕ} (h : Fin N → ℝ) (f : (Fin N → ℤˣ) → ℝ) :
+    ∑ ρ, rfimGibbsWeight β h ρ * f ρ =
+      (∑ ρ, Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 +
+        ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) * f ρ) / rfimPartition β h := by
+  simp only [rfimGibbsWeight_def, div_mul_eq_mul_div, Finset.sum_div]
+
+theorem sum_rfimGibbsWeight (β : ℝ) {N : ℕ} (h : Fin N → ℝ) : ∑ ρ, rfimGibbsWeight β h ρ = 1 := by
+  simp only [rfimGibbsWeight_def, ← Finset.sum_div]
+  exact div_self (rfimPartition_pos β h).ne'
+
+@[fun_prop]
+theorem measurable_rfimGibbsWeight (β : ℝ) {N : ℕ} (ρ : Fin N → ℤˣ) :
+    Measurable fun h : Fin N → ℝ => rfimGibbsWeight β h ρ := by
+  simp only [rfimGibbsWeight_def]
+  fun_prop
+
 /-- The exponent of the Gibbs weight of `rfimPartition` is bounded by `|β| N / 2 + |β| ∑ |hᵢ|`. -/
 theorem abs_rfim_exponent_le {N : ℕ} (β : ℝ) (σ : Fin N → ℤˣ) (h : Fin N → ℝ) :
     |β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((σ i : ℤ) : ℝ) * h i| ≤
@@ -69,7 +115,7 @@ and every `N`. -/
 theorem variance_rfim_free_entropy_le (β : ℝ) (Δ : ℝ≥0) (N : ℕ) :
     Var[fun h : Fin N → ℝ => Real.log (rfimPartition β h) / N;
       Measure.pi fun _ : Fin N => gaussianReal 0 Δ] ≤ Δ * β ^ 2 / N := by
-  simp only [rfimPartition]
+  simp only [rfimPartition_def]
   have hs : ∀ σ : Fin N → ℤˣ, ∑ i, (β * ((σ i : ℤ) : ℝ)) ^ 2 ≤ (β * Real.sqrt N) ^ 2 := fun σ => by
     refine le_of_eq ?_
     rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg N)]
