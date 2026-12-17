@@ -12,9 +12,9 @@ public import Mathlib.Probability.Kernel.MeasurableIntegral
 # Convergence of random measures against unbounded functions
 
 Let `m k` be random probability measures and `ρ` a probability measure, with
-`E |∫ g dm k - ∫ g dρ| → 0` for every bounded continuous function `g`. Let `V ≥ 0` be a function with
-`E ∫ V dm k ≤ C`. Then the convergence also holds for every continuous function `f` that is small
-compared with `V`: for every `ε > 0` there is an `a` with `|f| ≤ a + ε V`. An example is
+`E |∫ g dm k - ∫ g dρ| → 0` for every bounded continuous function `g`. Let `V ≥ 0` be a function
+with `E ∫ V dm k ≤ C`. Then the convergence also holds for every continuous function `f` that is
+small compared with `V`: for every `ε > 0` there is an `a` with `|f| ≤ a + ε V`. An example is
 `V x = |x|` and `f x = log (|x| + c)` for the spectral measures of random matrices.
 
 The proof replaces `f` by its truncation to `[-a, a]`, with an error of at most `ε V`.

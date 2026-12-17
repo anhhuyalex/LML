@@ -20,7 +20,7 @@ last slot, and the means `x` read along the injection of the blocks.
 
 ## Main declarations
 
-* `SpinGlasses.sum_prod_mul_cavityObservable_eq_termsCavityAverage`: the identity.
+* `SpinGlasses.exists_sum_prod_mul_cavityObservable_eq_termsCavityAverage`: the identity.
 
 ## References
 

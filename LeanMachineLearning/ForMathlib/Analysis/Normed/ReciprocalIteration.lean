@@ -111,6 +111,13 @@ theorem norm_lt_one_of_sq_add_mul_add_one_eq_zero {z p : ℂ} (hp : p ^ 2 + z * 
   rw [normSq_eq_norm_sq] at h2
   exact (sq_lt_one_iff₀ (norm_nonneg p)).1 h2
 
+/-- A complex number that is not real has a square root in the upper half plane. -/
+theorem exists_sq_eq_and_im_pos {z : ℂ} (hz : z.im ≠ 0) : ∃ w : ℂ, w ^ 2 = z ∧ 0 < w.im := by
+  obtain ⟨w, hw⟩ := IsAlgClosed.exists_pow_nat_eq z two_pos
+  have him : w.im ≠ 0 := fun h => hz (by rw [← hw, sq, mul_im, h, mul_zero, zero_mul, add_zero])
+  rcases him.lt_or_gt with h | h
+  exacts [⟨-w, by rw [neg_sq, hw], by simpa using h⟩, ⟨w, hw, h⟩]
+
 /-- Off the real axis one of the two roots of `p² + z p + 1 = 0` lies in the upper half plane. -/
 theorem exists_sq_add_mul_add_one_eq_zero_im_pos {z : ℂ} (hz : 0 < z.im) :
     ∃ p : ℂ, p ^ 2 + z * p + 1 = 0 ∧ 0 < p.im := by

@@ -89,27 +89,10 @@ theorem integral_norm_trace_resolvent_add_inv_le [Nonempty ι] (hz : 0 < z.im)
       (fun _ => (abs_of_nonneg hσ0).le)
     simp only [← Finset.mul_sum, hσC] at h
     exact h
-  -- integrability
-  have hentry : ∀ i j, Measurable fun x => (W x - z • 1)⁻¹ i j := fun i j =>
-    measurable_resolvent_coord_apply (fun a b => s(a, b)) (fun _ _ => σ) z i j
-  have hSm : Measurable S :=
-    measurable_const.mul (Finset.measurable_sum _ fun i _ => hentry i i)
-  have hm : ∀ x, z.im ≤ ‖-z - S x‖ := by
-    intro x
-    have h := (hWh x).le_im_add_ofReal_mul_trace_inv hz (inv_nonneg.2 hN.le)
-    rw [ofReal_inv, ofReal_natCast] at h
-    rw [← neg_add', norm_neg]
-    exact h.trans (im_le_norm _)
-  have hDi : ∀ k, Integrable (fun x => ‖D k x‖) (Measure.pi ν) := by
-    intro k
-    refine Integrable.of_bound (C := |z.im|⁻¹ + z.im⁻¹)
-      ((hentry k k).sub (measurable_const.sub hSm).inv).norm.aestronglyMeasurable
-      (Eventually.of_forall fun x => ?_)
-    rw [norm_norm]
-    refine (norm_sub_le _ _).trans
-      (add_le_add ((hWh x).norm_inv_apply_self_le hz.ne' k) ?_)
-    rw [norm_inv]
-    exact inv_anti₀ hz (hm x)
+  have hDi : ∀ k, Integrable (fun x => ‖D k x‖) (Measure.pi ν) := fun k => by
+    have h := integrable_norm_resolvent_apply_sub hz (fun _ => σ) k (Measure.pi ν)
+    simp only [← Finset.mul_sum, hσC] at h
+    exact h
   -- average over the rows
   have havg : ∀ x, S x + (z + S x)⁻¹ = (N : ℂ)⁻¹ * ∑ k, D k x := by
     intro x

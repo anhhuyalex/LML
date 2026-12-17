@@ -25,8 +25,9 @@ so `A_N(B) - M_N(B) → 0` in `L¹([B₁, B₂])`, hence in measure and almost e
 subsequence.
 
 * `rfimPlugInAverage`: the integrand of `M_N`.
-* `abs_cavity_increment_sub_plugIn_le`: the bound for a fixed law of the fields.
-* `integral_abs_cavity_increment_sub_plugIn_le`: the bound integrated over the external field.
+* `abs_freeEntropyIncrement_sub_plugInIncrement_le`: the bound for a fixed law of the fields.
+* `integral_abs_freeEntropyIncrement_sub_plugInIncrement_le`: the bound integrated over the external
+  field.
 -/
 
 @[expose] public section

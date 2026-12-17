@@ -251,13 +251,13 @@ end FixedVector
 /-- The mean over the columns of `E φ(u_j S)`, for one random variable `S`, is the integral of
 `φ(x w)` for the product of the empirical measure of `u` and the law of `S`. -/
 private theorem integral_avg_comp_mul_eq_integral_prod {Ω : Type*} [MeasurableSpace Ω]
-    {Q : Measure Ω} [IsProbabilityMeasure Q] {m : ℕ} [Nonempty (Fin m)] {φ : ℝ → ℝ}
-    (hφ : LipschitzWith 1 φ) {S : Ω → ℝ} (hSm : Measurable S) (hS : Integrable S Q) (u : Fin m → ℝ)
-    (hη : Integrable (fun x => x) (empiricalMeasure u)) :
+    {Q : Measure Ω} [IsProbabilityMeasure Q] {m : ℕ} {φ : ℝ → ℝ}
+    (hφ : LipschitzWith 1 φ) {S : Ω → ℝ} (hSm : Measurable S) (hS : Integrable S Q)
+    (u : Fin m → ℝ) :
     ∫ x, (m : ℝ)⁻¹ * ∑ j, φ (u j * S x) ∂Q =
       ∫ p, φ (p.1 * p.2) ∂((empiricalMeasure u).prod (Q.map S)) := by
   have hi : Integrable (fun p : ℝ × ℝ => φ (p.1 * p.2)) ((empiricalMeasure u).prod (Q.map S)) :=
-    hφ.integrable_comp_bilin_prod (.mul ℝ ℝ) hη
+    hφ.integrable_comp_bilin_prod (.mul ℝ ℝ) (integrable_empiricalMeasure u _)
       ((integrable_map_measure aestronglyMeasurable_id hSm.aemeasurable).2 hS)
   rw [integral_prod_symm _ hi, integral_map hSm.aemeasurable
     hi.integral_prod_right.aestronglyMeasurable]
@@ -305,7 +305,7 @@ private theorem ofReal_sq_integral_avg_comp_mul_inv_sub_le {α α₀ κ β K₁ 
   have hd : 0 ≤ d := by positivity
   clear_value d
   have hν0 : 0 ≤ ∫ v, ‖v‖ ∂ν := integral_nonneg fun _ => norm_nonneg _
-  rw [integral_avg_comp_mul_eq_integral_prod hφ hSm hint u hη]
+  rw [integral_avg_comp_mul_eq_integral_prod hφ hSm hint u]
   calc _ ≤ 2 * 1 * (ENNReal.ofReal d + ENNReal.ofReal (L₂ * β ^ 3) *
           transportCost (fun x y : ℝ => edist x y ^ 2) μ (empiricalMeasure u)) +
         2 * ENNReal.ofReal ((∫ v, ‖v‖ ∂ν) ^ 2) *

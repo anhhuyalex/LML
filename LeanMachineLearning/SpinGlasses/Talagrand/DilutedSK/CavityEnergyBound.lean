@@ -21,8 +21,8 @@ averages `(∫ |σ_i|)`.
 * `SpinGlasses.cavityEnergyBound`: the bound as a function of the weights `m`.
 * `SpinGlasses.abs_dilutedEnergy_cavity_le_cavityEnergyBound`: the pointwise inequality.
 * `SpinGlasses.integral_cavityEnergyBound`: the average of the bound.
-* `SpinGlasses.sum_range_ite_disjoint_glueDisorder`: for the glued disorder the sum over the terms
-  of the clauses meeting `A` only involves the clause data `ω₁`.
+* `SpinGlasses.cavityEnergyBound_glueDisorder`: for the glued disorder the bound only involves the
+  data `ω₁` of the clauses meeting `A`.
 
 ## References
 

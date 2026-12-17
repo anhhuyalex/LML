@@ -164,7 +164,7 @@ theorem resolventTransform_eigenvalues_eq_neg_logDeriv (hA : A.IsHermitian) {z :
 /-- **Inversion of the Stieltjes transform for a matrix**, `ν_A = π⁻¹ lim_{ε → 0} Im S_A (· + i ε)`
 against bounded continuous test functions `f` with values in a Banach space (for instance `ℝ` or
 `ℂ`): the limit is the average of `f` over the eigenvalues. -/
-theorem tendsto_integral_mul_im_resolventTransform_eigenvalues [Nonempty n]
+theorem tendsto_integral_mul_im_resolventTransform_eigenvalues
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
     (hA : A.IsHermitian) {f : ℝ → E} (hf : Continuous f) {C : ℝ} (hC : ∀ x, ‖f x‖ ≤ C) :
     Tendsto (fun ε : ℝ≥0 => ∫ l : ℝ, (Real.pi⁻¹ *

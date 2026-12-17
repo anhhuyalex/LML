@@ -22,7 +22,7 @@ vector (`hopfieldMagnetization`) and `Z = ∑ σ, exp (-H σ)`.
   `exp (3 N h m / 4) S (k₀, 1) ≤ Z`.
 * `SpinGlasses.sum_ballSet_exp_neg_hopfieldHamiltonian_le`: (4.124), in the form
   `∑_{B_{k,τ}} exp (-H) ≤ exp (N h m / 4) S (k, τ)` for `(k, τ) ≠ (k₀, 1)`.
-* `SpinGlasses.measureReal_ballSet_le_of_sum_le`: the selection step
+* `SpinGlasses.measureReal_ballSet_le_exp_neg`: the selection step
   `S (k, τ) ≤ exp (N h m / 4) S (k₀, 1)` implies `G B_{k,τ} ≤ exp (-N h m / 4)`.
 -/
 

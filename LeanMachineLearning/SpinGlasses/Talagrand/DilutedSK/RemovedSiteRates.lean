@@ -26,7 +26,7 @@ the constants `k p γ / N` and `k γ`.
 ## Main declarations
 
 * `SpinGlasses.mul_sub_le_mul_mul_of_choose`: `N (γ - γ_-) ≤ k p γ`.
-* `SpinGlasses.mul_choose_sub_le`: `lam (C(N, p) - C(N - k, p)) ≤ k γ`.
+* `SpinGlasses.mul_choose_sub_choose_le`: `lam (C(N, p) - C(N - k, p)) ≤ k γ`.
 
 ## References
 

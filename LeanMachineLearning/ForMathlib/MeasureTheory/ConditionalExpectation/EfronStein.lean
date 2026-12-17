@@ -22,7 +22,8 @@ of probability spaces and any square integrable `ψ i` not depending on the coor
 
 `MeasureTheory.integral_sq_sub_integral_le_half_sum_integral_update` is the form with an
 independent copy `X^{(i)}` of the `i`-th coordinate (Krzakala--Zdeborová, Theorem 8):
-`Var φ ≤ ½ ∑_i 𝔼 (φ(X) - φ(X^{(i)}))²`.
+`Var φ ≤ ½ ∑_i 𝔼 (φ(X) - φ(X^{(i)}))²`. The file `EfronSteinLindeberg.lean` proves it a second time,
+with the Lindeberg replacement of the notes.
 
 The proof goes through the martingale form `integral_sq_sub_integral_le_sum_of_condExp_eq`: for an
 increasing family `F m` of σ-algebras, `F 0 = ⊥`, with `φ` measurable for `F n`, and `ψ m` whose

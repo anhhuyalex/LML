@@ -55,8 +55,34 @@ theorem measurable_resolvent_coord_apply {m E : Type*} [Fintype m] [DecidableEq 
   simp only [Matrix.sub_apply, Matrix.of_apply]
   fun_prop
 
-variable {ι : Type*} [Fintype ι] [DecidableEq ι] {z : ℂ} {ν : Sym2 ι → Measure ℝ}
-  [∀ e, IsProbabilityMeasure (ν e)]
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {z : ℂ}
+
+/-- The error of the row estimate is integrable for every finite measure: it is measurable and at
+most `2 / η`. -/
+theorem integrable_norm_resolvent_apply_sub (hz : 0 < z.im) (s : Sym2 ι → ℝ) (k : ι)
+    (μ : Measure (Sym2 ι → ℝ)) [IsFiniteMeasure μ] :
+    Integrable (fun x : Sym2 ι → ℝ =>
+      ‖(Matrix.of (fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ k k -
+        (-z - ∑ j, (s s(k, j) : ℂ) ^ 2 *
+          (Matrix.of (fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ j j)⁻¹‖) μ := by
+  have hm : ∀ i j, Measurable fun x : Sym2 ι → ℝ =>
+      (Matrix.of (fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ)) - z • 1)⁻¹ i j := fun i j =>
+    measurable_resolvent_coord_apply (fun a b => s(a, b)) (fun a b => s s(a, b)) z i j
+  refine Integrable.of_bound (C := |z.im|⁻¹ + z.im⁻¹) ((hm _ _).sub (measurable_const.sub
+    (Finset.measurable_sum _ fun j _ => measurable_const.mul (hm j j))).inv
+      ).norm.aestronglyMeasurable
+    (Eventually.of_forall fun x => ?_)
+  have hW : (Matrix.of fun i j => ((s s(i, j) * x s(i, j) : ℝ) : ℂ)).IsHermitian :=
+    isHermitian_of_sym2 (fun e => ((s e * x e : ℝ) : ℂ)) fun _ => conj_ofReal _
+  have h := hW.le_norm_neg_sub_sum_mul_inv_apply hz (w := fun j => s s(k, j) ^ 2)
+    fun j => sq_nonneg _
+  simp only [ofReal_pow] at h
+  rw [norm_norm]
+  refine (norm_sub_le _ _).trans (add_le_add (hW.norm_inv_apply_self_le hz.ne' _) ?_)
+  rw [norm_inv]
+  exact inv_anti₀ hz h
+
+variable {ν : Sym2 ι → Measure ℝ} [∀ e, IsProbabilityMeasure (ν e)]
 
 /-- **A diagonal entry of the resolvent and the minor**: `R k k` is close in `L¹` to
 `(-z - ∑_j s_{kj}² R'_jj)⁻¹`, where `R = (W - z)⁻¹`, `W = (s_{ij} x_{ij})`, and `R'` is the

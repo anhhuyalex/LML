@@ -21,12 +21,15 @@ replaced by `x'_k`.
 
 * `lindebergHybrid k`: the mixed ensemble `X_(k)`.
 * `variance_eq_integral_mul_sub`: `Var f(X) = 𝔼 [f(X) (f(X) - f(X'))]`.
-* `sum_integral_mul_sub_eq`: the telescoping
+* `variance_eq_sum_integral_mul_sub`: the telescoping
   `𝔼 [f(X) (f(X) - f(X'))] = ∑ₖ 𝔼 [f(X) (f(X_(k)) - f(X_(k+1)))]`.
-* `integral_mul_sub_eq`: `𝔼 [f(X) (f(X_(k)) - f(X_(k+1)))] = 𝔼 [f(X^{(k)}) (f(X_(k+1)) - f(X_(k)))]`
+* `integral_mul_hybrid_sub_eq`: the swap of the `k`-th pair gives `𝔼 [f(X) (f(X_(k)) - f(X_(k+1)))]`
   `= ½ 𝔼 [(f(X) - f(X^{(k)})) (f(X_(k)) - f(X_(k+1)))]`.
-* `integral_mul_sub_le`: `𝔼 [f(X) (f(X_(k)) - f(X_(k+1)))] ≤ ½ 𝔼 [(f(X) - f(X^{(k)}))²]`.
+* `integral_mul_hybrid_sub_le`: `𝔼 [f(X) (f(X_(k)) - f(X_(k+1)))] ≤ ½ 𝔼 [(f(X) - f(X^{(k)}))²]`.
 * `variance_le_half_sum_integral_sq_sub`: **the Efron--Stein inequality**.
+
+`MeasureTheory.integral_sq_sub_integral_le_half_sum_integral_update` is the same inequality, with a
+proof by conditional expectations. Other files use that version. This file follows the notes.
 -/
 
 @[expose] public section

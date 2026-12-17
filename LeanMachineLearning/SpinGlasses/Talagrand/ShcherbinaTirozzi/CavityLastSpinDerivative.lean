@@ -50,8 +50,8 @@ The proof follows Talagrand's Eq. (3.108)--(3.110):
 * `SpinGlasses.exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le`: general `ν_{t,1}(B_1 g) -
   ν_{t,0}(B_0 g)` comparison bound (Eqs. (3.108)--(3.110)) for any observable `g` of polynomial
   growth with bounded `L²` norm along `ν_{t,v}`.
-* `SpinGlasses.exists_hasDerivAt_shcherbinaTirozziCavity_last_spin_abs_le`: Proposition 3.2.10
-  (Eq. (3.107)) for `f = ε₁²` and `f = ε₁ ε₂`.
+* `SpinGlasses.exists_abs_shcherbinaTirozziAuxCavity_one_sub_zero_le`: the comparison of the two end
+  points of the auxiliary cavity path, which gives Proposition 3.2.10.
 -/
 
 @[expose] public section
