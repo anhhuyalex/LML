@@ -20,6 +20,7 @@ part integrates this sandwich for a random function with integrable coordinates.
 
 * `max_le_inv_mul_log_sum_exp`, `inv_mul_log_sum_exp_le`, `abs_inv_mul_log_sum_exp_sub_max_le`.
 * `MeasureTheory.integrable_max`, `MeasureTheory.integrable_log_sum_exp`,
+  `MeasureTheory.integrable_log_sum_exp_add_of_integrable`,
   `MeasureTheory.integral_max_le_inv_mul_integral_log_sum_exp`,
   `MeasureTheory.inv_mul_integral_log_sum_exp_le`,
   `MeasureTheory.abs_inv_mul_integral_log_sum_exp_sub_integral_max_le`.
@@ -109,6 +110,19 @@ theorem integrable_log_sum_exp [IsFiniteMeasure μ]
     (integrable_finsetSum _ fun a _ => (hint a).abs)
     (ae_of_all _ fun ω a => Finset.single_le_sum (f := fun a => |H ω a|)
       (fun _ _ => abs_nonneg _) (Finset.mem_univ a))
+
+omit [Nonempty α] in
+/-- Adding integrable functions `b a` to a random energy `H` keeps the log-partition function
+integrable. Only `log ∑ₐ exp (H a)`, and not the energy `H`, has to be integrable. -/
+theorem integrable_log_sum_exp_add_of_integrable {b : Ω → α → ℝ}
+    (hH : ∀ a, AEMeasurable (fun ω => H ω a) μ)
+    (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (H ω a))) μ)
+    (hb : ∀ a, Integrable (fun ω => b ω a) μ) :
+    Integrable (fun ω => Real.log (∑ a, Real.exp (H ω a + b ω a))) μ := by
+  refine (hZ.abs.add (integrable_finsetSum univ fun a _ => (hb a).abs)).mono'
+    (Finset.aemeasurable_fun_sum _ fun a _ =>
+      ((hH a).add (hb a).aemeasurable).exp).log.aestronglyMeasurable (ae_of_all _ fun ω => ?_)
+  simpa only [add_comm, Real.norm_eq_abs, Pi.add_apply] using abs_log_sum_exp_le (H ω) (b ω)
 
 /-- **Smooth approximation, lower bound, in expectation:**
 `𝔼 max_a H a ≤ β⁻¹ 𝔼 log ∑ₐ exp (β H a)` for `β > 0`. This is a pointwise comparison, so any

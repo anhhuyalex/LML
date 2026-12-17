@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpMax
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.LogSumExpShift
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianExp
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianGram
 
@@ -20,9 +21,12 @@ Gaussian vector `g`, or of two independent Gaussian blocks, is integrable.
 
 * `ProbabilityTheory.integrable_log_sum_exp_linear_gaussian`
 * `ProbabilityTheory.integrable_log_sum_exp_linear_gaussian_prod`
-* `ProbabilityTheory.integral_log_sum_exp_le_of_integral_sq_le`:
-  `𝔼 log ∑ₐ exp (H a) ≤ log |A| + v / 2`
+* `ProbabilityTheory.integral_log_sum_exp_add_le_of_integral_sq_le`:
+  `𝔼 log ∑ₐ exp (H a + h a) ≤ log ∑ₐ exp (h a) + v / 2`
   for centered Gaussian variables `H a` of variance at most `v`.
+* `ProbabilityTheory.integral_log_sum_exp_prod_add_mem_Icc`: adding independent centered Gaussian
+  variables of variance at most `v` to a random energy raises the expected log-partition function
+  by a number in `[0, v / 2]`.
 -/
 
 @[expose] public section
@@ -70,14 +74,19 @@ theorem integrable_log_sum_exp_linear_gaussian_prod {κ₁ κ₂ : Type*} [Finty
   congr 2
   exact sumElim_dotProduct_sumElim (a x) q.1 (b x) q.2
 
+section Annealed
+
+variable {A Ω : Type*} [Fintype A] [Nonempty A] [MeasurableSpace Ω] {μ : Measure Ω}
+  {H : A → Ω → ℝ} {v : ℝ}
+
 /-- **The annealed bound for a Gaussian partition function.** For centered Gaussian variables `H a`,
-`a ∈ A`, of variance at most `v`, `𝔼 log ∑ₐ exp (H a) ≤ log |A| + v / 2`. The variables need not be
-jointly Gaussian. -/
-theorem integral_log_sum_exp_le_of_integral_sq_le {A Ω : Type*} [Fintype A] [Nonempty A]
-    [MeasurableSpace Ω] {μ : Measure Ω} {H : A → Ω → ℝ} {v : ℝ}
-    (hG : ∀ a, HasGaussianLaw (H a) μ) (h0 : ∀ a, ∫ ω, H a ω ∂μ = 0)
-    (hv : ∀ a, ∫ ω, H a ω ^ 2 ∂μ ≤ v) :
-    ∫ ω, Real.log (∑ a, Real.exp (H a ω)) ∂μ ≤ Real.log (Fintype.card A) + v / 2 := by
+`a ∈ A`, of variance at most `v`, and a bias `h`,
+`𝔼 log ∑ₐ exp (H a + h a) ≤ log ∑ₐ exp (h a) + v / 2`. The variables need not be jointly
+Gaussian. -/
+theorem integral_log_sum_exp_add_le_of_integral_sq_le (hG : ∀ a, HasGaussianLaw (H a) μ)
+    (h0 : ∀ a, ∫ ω, H a ω ∂μ = 0) (hv : ∀ a, ∫ ω, H a ω ^ 2 ∂μ ≤ v) (h : A → ℝ) :
+    ∫ ω, Real.log (∑ a, Real.exp (H a ω + h a)) ∂μ ≤
+      Real.log (∑ a, Real.exp (h a)) + v / 2 := by
   have : IsProbabilityMeasure μ := (hG (Classical.arbitrary A)).isProbabilityMeasure
   have hexp : ∀ a, Integrable (fun ω => Real.exp (H a ω)) μ := fun a => by
     simpa using integrable_exp_mul_of_hasGaussianLaw (hG a) 1
@@ -87,12 +96,57 @@ theorem integral_log_sum_exp_le_of_integral_sq_le {A Ω : Type*} [Fintype A] [No
     simp only [one_mul] at h
     rw [h]
     exact Real.exp_le_exp.2 (by linarith [hv a])
-  refine (integral_log_le_log_of_integral_le (K := Fintype.card A * Real.exp (v / 2))
-    (ae_of_all _ fun ω => Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)
-    (integrable_finsetSum _ fun a _ => hexp a)
-    (integrable_log_sum_exp fun a => (hG a).integrable) ?_).trans_eq ?_
-  · rw [integral_finsetSum _ fun a _ => hexp a]
-    simpa using Finset.sum_le_card_nsmul univ _ _ fun a _ => hb a
-  · rw [Real.log_mul (by simp) (Real.exp_pos _).ne', Real.log_exp]
+  have hpos : 0 < ∑ a, Real.exp (h a) :=
+    Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
+  have hlog : Integrable (fun ω => Real.log (∑ a, Real.exp (H a ω + h a))) μ :=
+    integrable_log_sum_exp fun a => (hG a).integrable.add (integrable_const (h a))
+  simp only [Real.exp_add] at hlog ⊢
+  refine (integral_log_le_log_of_integral_le (K := (∑ a, Real.exp (h a)) * Real.exp (v / 2))
+    (ae_of_all _ fun ω => Finset.sum_pos (fun _ _ => by positivity) Finset.univ_nonempty)
+    (integrable_finsetSum _ fun a _ => (hexp a).mul_const _) hlog ?_).trans_eq ?_
+  · rw [integral_finsetSum _ fun a _ => (hexp a).mul_const _, Finset.sum_mul]
+    refine Finset.sum_le_sum fun a _ => ?_
+    rw [integral_mul_const, mul_comm]
+    exact mul_le_mul_of_nonneg_left (hb a) (Real.exp_pos _).le
+  · rw [Real.log_mul hpos.ne' (Real.exp_pos _).ne', Real.log_exp]
+
+/-- The annealed bound without a bias: `𝔼 log ∑ₐ exp (H a) ≤ log |A| + v / 2`. -/
+theorem integral_log_sum_exp_le_of_integral_sq_le (hG : ∀ a, HasGaussianLaw (H a) μ)
+    (h0 : ∀ a, ∫ ω, H a ω ∂μ = 0) (hv : ∀ a, ∫ ω, H a ω ^ 2 ∂μ ≤ v) :
+    ∫ ω, Real.log (∑ a, Real.exp (H a ω)) ∂μ ≤ Real.log (Fintype.card A) + v / 2 := by
+  simpa using integral_log_sum_exp_add_le_of_integral_sq_le hG h0 hv 0
+
+/-- **An independent Gaussian term changes the free energy by at most half its variance**
+(Panchenko, Eq. (3.21)).  Let `X` be a random energy with an integrable log-partition function and
+let `H a` be centered Gaussian variables of variance at most `v`, independent of `X`.  Then
+`𝔼 log ∑ₐ exp (X a) ≤ 𝔼 log ∑ₐ exp (X a + H a) ≤ 𝔼 log ∑ₐ exp (X a) + v / 2`. -/
+theorem integral_log_sum_exp_prod_add_mem_Icc {Ω₀ : Type*} [MeasurableSpace Ω₀] {P₀ : Measure Ω₀}
+    [IsProbabilityMeasure P₀] {X : Ω₀ → A → ℝ} (hX : ∀ a, AEMeasurable (fun ω => X ω a) P₀)
+    (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a))) P₀)
+    (hG : ∀ a, HasGaussianLaw (H a) μ) (h0 : ∀ a, ∫ ω, H a ω ∂μ = 0)
+    (hv : ∀ a, ∫ ω, H a ω ^ 2 ∂μ ≤ v) :
+    Integrable (fun ω : Ω₀ × Ω => Real.log (∑ a, Real.exp (X ω.1 a + H a ω.2))) (P₀.prod μ) ∧
+    ∫ ω, Real.log (∑ a, Real.exp (X ω.1 a + H a ω.2)) ∂(P₀.prod μ) ∈
+      Set.Icc (∫ ω, Real.log (∑ a, Real.exp (X ω a)) ∂P₀)
+        ((∫ ω, Real.log (∑ a, Real.exp (X ω a)) ∂P₀) + v / 2) := by
+  have : IsProbabilityMeasure μ := (hG (Classical.arbitrary A)).isProbabilityMeasure
+  have hi : Integrable (fun ω : Ω₀ × Ω => Real.log (∑ a, Real.exp (X ω.1 a + H a ω.2)))
+      (P₀.prod μ) :=
+    integrable_log_sum_exp_add_of_integrable (H := fun ω : Ω₀ × Ω => X ω.1)
+      (fun a => (hX a).comp_fst) (hZ.comp_fst μ) fun a => (hG a).integrable.comp_snd P₀
+  refine ⟨hi, ?_⟩
+  rw [integral_prod _ hi]
+  constructor
+  · refine integral_mono_ae hZ hi.integral_prod_left (ae_of_all _ fun ω => ?_)
+    simpa [integral_add (integrable_const _) (hG _).integrable, h0] using
+      log_sum_exp_integral_le (g := fun ω' a => X ω a + H a ω') fun a =>
+        (integrable_const (X ω a)).add (hG a).integrable
+  · calc ∫ ω, ∫ ω', Real.log (∑ a, Real.exp (X ω a + H a ω')) ∂μ ∂P₀ ≤
+          ∫ ω, (Real.log (∑ a, Real.exp (X ω a)) + v / 2) ∂P₀ :=
+        integral_mono hi.integral_prod_left (hZ.add (integrable_const _)) fun ω => by
+          simpa only [add_comm] using integral_log_sum_exp_add_le_of_integral_sq_le hG h0 hv (X ω)
+      _ = _ := by rw [integral_add hZ (integrable_const _)]; simp
+
+end Annealed
 
 end ProbabilityTheory

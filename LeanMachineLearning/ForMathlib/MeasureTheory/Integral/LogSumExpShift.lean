@@ -6,6 +6,8 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.SpecificCodomains.Pi
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpDeriv
@@ -23,6 +25,7 @@ the random field `g`. It is the `|S|`-state analogue of
 Its derivative in a direction `v` is the mean of the Gibbs weights paired with `v`.
 
 * `log_sum_exp_add_tangent_le`: the tangent plane of `y ↦ log ∑ₛ exp (u s + y s)` lies below it.
+* `MeasureTheory.log_sum_exp_integral_le`: Jensen's inequality for `log ∑ₛ exp`.
 * `MeasureTheory.integrable_log_sum_exp_add`, `integrable_softmax`: the integrands are integrable.
 * `MeasureTheory.integral_log_sum_exp_add_tangent_le`: the same for `Λ`.
 * `MeasureTheory.hasDerivAt_integral_log_sum_exp_add_mul`: the directional derivative of `Λ`.
@@ -59,6 +62,22 @@ namespace MeasureTheory
 
 variable {α S : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] [Fintype S]
   [Nonempty S] {g : α → S → ℝ}
+
+/-- **Jensen's inequality for the log-partition function**:
+`log ∑ₛ exp (𝔼 gₛ) ≤ 𝔼 log ∑ₛ exp gₛ`. -/
+theorem log_sum_exp_integral_le [IsProbabilityMeasure μ]
+    (hg : ∀ s, Integrable (fun a => g a s) μ) :
+    Real.log (∑ s, Real.exp (∫ a, g a s ∂μ)) ≤ ∫ a, Real.log (∑ s, Real.exp (g a s)) ∂μ := by
+  let _ : MeasurableSpace S := ⊤
+  have hc : ConvexOn ℝ Set.univ fun u : S → ℝ => Real.log (∑ s, Real.exp (u s)) := by
+    simpa using convexOn_log_integral_exp (μ := .count) convex_univ (Φ := fun (u : S → ℝ) s => u s)
+      (fun s => (LinearMap.proj s : (S → ℝ) →ₗ[ℝ] ℝ).convexOn convex_univ) fun _ _ => .of_finite
+  have hf : Continuous fun u : S → ℝ => Real.log (∑ s, Real.exp (u s)) :=
+    (continuous_finsetSum _ fun s _ => by fun_prop).log fun u =>
+      (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty).ne'
+  have h := hc.map_integral_le hf.continuousOn isClosed_univ (ae_of_all _ fun _ => Set.mem_univ _)
+    (Integrable.of_eval hg) (integrable_log_sum_exp hg)
+  simpa only [eval_integral hg] using h
 
 omit [Nonempty S] in
 theorem integrable_log_sum_exp_add (hg : Integrable g μ) (y : S → ℝ) :

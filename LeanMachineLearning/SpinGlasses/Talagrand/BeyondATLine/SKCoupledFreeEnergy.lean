@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.SpinGlasses.Gibbs.ObservableConcentration
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.GaussianTiltedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsMeasure
 public import LeanMachineLearning.SpinGlasses.Talagrand.DecoupledSystems.SKFirstMoment
@@ -196,7 +197,11 @@ theorem skCoupledFreeEnergy_zero (M : ℕ) (β h : ℝ) : skCoupledFreeEnergy M 
 theorem hasDerivAt_skCoupledFreeEnergy (M : ℕ) (β h t : ℝ) :
     HasDerivAt (skCoupledFreeEnergy M β h) (skCoupledOverlapMean M β h t) t := by
   obtain ⟨a, d, b, hE, hb, -, -⟩ := exists_sk_coupled_data M β h
-  have hΨ := hasDerivAt_integral_log_sum_exp_tilt a d b t
+  have hΨ := (hasDerivAt_integral_log_sum_exp_add_mul_random
+    (P := Measure.pi fun _ : FinPairs M => gaussianReal 0 1) (X := fun g x => a x ⬝ᵥ g + d x)
+    (b := fun _ => b) (fun x => by fun_prop) (fun x => integrable_const _)
+    (integrable_log_sum_exp_linear_gaussian a d) t).2
+  simp only [integral_count_tilted] at hΨ
   have hfun : skCoupledFreeEnergy M β h = fun s => (M : ℝ)⁻¹ * ((∫ g : FinPairs M → ℝ,
       Real.log (∑ x, Real.exp (a x ⬝ᵥ g + d x + s * b x))
         ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1)) -
@@ -220,7 +225,10 @@ theorem hasDerivAt_skCoupledFreeEnergy (M : ℕ) (β h t : ℝ) :
 theorem convexOn_skCoupledFreeEnergy (M : ℕ) (β h : ℝ) :
     ConvexOn ℝ Set.univ (skCoupledFreeEnergy M β h) := by
   obtain ⟨a, d, b, hE, hb, -, -⟩ := exists_sk_coupled_data M β h
-  have hc := convexOn_integral_log_sum_exp_tilt a d b
+  have hc := convexOn_integral_log_sum_exp_add_mul
+    (P := Measure.pi fun _ : FinPairs M => gaussianReal 0 1) (X := fun g x => a x ⬝ᵥ g + d x)
+    (b := fun _ => b) (fun x => by fun_prop) (fun x => integrable_const _)
+    (integrable_log_sum_exp_linear_gaussian a d)
   have hfun : skCoupledFreeEnergy M β h = fun s => (M : ℝ)⁻¹ * ((∫ g : FinPairs M → ℝ,
       Real.log (∑ x, Real.exp (a x ⬝ᵥ g + d x + s * b x))
         ∂(Measure.pi fun _ : FinPairs M => gaussianReal 0 1)) -

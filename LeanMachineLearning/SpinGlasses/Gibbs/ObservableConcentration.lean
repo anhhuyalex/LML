@@ -139,19 +139,7 @@ theorem hasDerivAt_integral_log_sum_exp_add_mul_random
     single_le_sum (f := fun a => |b ω a|) (fun _ _ => abs_nonneg _) (mem_univ a)
   have hm : ∀ t a, AEMeasurable (fun ω => X ω a + t * b ω a) P := fun t a =>
     (hX a).add ((hb a).aemeasurable.const_mul t)
-  have hi : Integrable (fun ω => Real.log (∑ a, Real.exp (X ω a + t * b ω a))) P := by
-    refine (hZ.abs.add (hB.const_mul |t|)).mono'
-      (Finset.aemeasurable_fun_sum _ fun a _ => (hm t a).exp).log.aestronglyMeasurable
-      (ae_of_all _ fun ω => ?_)
-    have := abs_log_sum_exp_sub_le_of_forall (fun _ => 0) (fun a => X ω a + t * b ω a) (X ω)
-      (M := |t| * ∑ a, |b ω a|) fun a => by
-        rw [add_sub_cancel_left, abs_mul]
-        exact mul_le_mul_of_nonneg_left (hle ω a) (abs_nonneg _)
-    simp only [add_zero] at this
-    have h2 := abs_sub_abs_le_abs_sub (Real.log (∑ a, Real.exp (X ω a + t * b ω a)))
-      (Real.log (∑ a, Real.exp (X ω a)))
-    simp only [Real.norm_eq_abs, Pi.add_apply]
-    linarith
+  have hi := integrable_log_sum_exp_add_of_integrable hX hZ fun a => (hb a).const_mul t
   exact ⟨hi, SpinGlasses.hasDerivAt_integral_log_sum_exp_path (S := Set.univ)
     (f := fun t ω a => X ω a + t * b ω a) (f' := fun _ ω a => b ω a) Filter.univ_mem hm
     (fun a => (hb a).aemeasurable) hi

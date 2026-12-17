@@ -17,13 +17,16 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MeanLeTail
 
 For a finite configuration space `α`, a linear Gaussian field `x ↦ a x ⬝ᵥ g` of an i.i.d. standard
 Gaussian disorder `g`, an offset `d` and a tilt `b`, put
-`Z(s, g) = ∑ₓ exp (a x ⬝ᵥ g + d x + s b x)`.  This file proves the calculus and concentration of
-`s ↦ 𝔼 log Z(s, ·)` which is needed for the coupled free energy of Talagrand's Section 1.9:
+`Z(s, g) = ∑ₓ exp (a x ⬝ᵥ g + d x + s b x)`.  This file proves the concentration of `log Z(s, ·)`
+which is needed for the coupled free energy of Talagrand's Section 1.9:
 
-* `convexOn_integral_log_sum_exp_tilt`: convexity in `s`;
-* `hasDerivAt_integral_log_sum_exp_tilt`: `(d/ds) 𝔼 log Z = 𝔼 ⟨b⟩_s`;
 * `hasSubgaussianMGF_log_sum_exp_tilt`, `measureReal_abs_sub_integral_log_sum_exp_tilt_ge_le`:
   Gaussian concentration of `log Z(s)`.
+
+The convexity of `s ↦ 𝔼 log Z(s, ·)` and its derivative `𝔼 ⟨b⟩_s` hold for any random energy:
+`ProbabilityTheory.convexOn_integral_log_sum_exp_add_mul` and
+`ProbabilityTheory.hasDerivAt_integral_log_sum_exp_add_mul_random`
+(`Gibbs/ObservableConcentration`).
 
 The model-free inputs live elsewhere: convexity of the finite log-partition function in a tilt and
 the lower bound by the Gibbs mass of a set (`convexOn_log_sum_exp_add_mul`,
@@ -46,45 +49,8 @@ namespace SpinGlasses
 
 section GaussianTilt
 
-variable {α κ : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
-  [Fintype κ] (a : α → κ → ℝ) (d b : α → ℝ)
+variable {α κ : Type*} [Fintype α] [Nonempty α] [Fintype κ] (a : α → κ → ℝ) (d b : α → ℝ)
 
-omit [MeasurableSpace α] [MeasurableSingletonClass α] in
-/-- The mean log-partition function of the tilted Gaussian energy is convex in the tilt. -/
-theorem convexOn_integral_log_sum_exp_tilt :
-    ConvexOn ℝ Set.univ (fun s => ∫ g : κ → ℝ,
-      Real.log (∑ x, Real.exp (a x ⬝ᵥ g + d x + s * b x))
-        ∂(Measure.pi fun _ : κ => gaussianReal 0 1)) := by
-  refine integral_convexOn_of_integrand_ae convex_univ ?_ ?_
-  · exact Filter.Eventually.of_forall fun g =>
-      convexOn_log_sum_exp_add_mul (fun x => a x ⬝ᵥ g + d x) b
-  · intro s _
-    simpa only [add_assoc] using integrable_log_sum_exp_linear_gaussian a (fun x => d x + s * b x)
-
-/-- **Derivative of the mean log-partition function in the tilt:** `(d/ds) 𝔼 log Z(s) = 𝔼 ⟨b⟩_s`,
-where `⟨·⟩_s` is the Gibbs average of the energy `a x ⬝ᵥ g + d x + s b x`.  This is
-`hasDerivAt_integral_log_sum_exp_path` with the constant bound `∑ₓ |b x|` on `∂ₛ`. -/
-theorem hasDerivAt_integral_log_sum_exp_tilt (t : ℝ) :
-    HasDerivAt (fun s => ∫ g : κ → ℝ, Real.log (∑ x, Real.exp (a x ⬝ᵥ g + d x + s * b x))
-        ∂(Measure.pi fun _ : κ => gaussianReal 0 1))
-      (∫ g : κ → ℝ, ∑ x, Real.exp (a x ⬝ᵥ g + d x + t * b x) /
-          (∑ y, Real.exp (a y ⬝ᵥ g + d y + t * b y)) * b x
-        ∂(Measure.pi fun _ : κ => gaussianReal 0 1)) t := by
-  have hint : Integrable (fun g : κ → ℝ =>
-      Real.log (∑ x, Real.exp (a x ⬝ᵥ g + d x + t * b x)))
-      (Measure.pi fun _ : κ => gaussianReal 0 1) := by
-    simpa only [add_assoc] using integrable_log_sum_exp_linear_gaussian a (fun x => d x + t * b x)
-  have h := hasDerivAt_integral_log_sum_exp_path (μ := Measure.pi fun _ : κ => gaussianReal 0 1)
-    (f := fun s g x => a x ⬝ᵥ g + d x + s * b x) (f' := fun _ _ x => b x) (t := t)
-    (S := Set.univ) Filter.univ_mem (fun s x => by fun_prop) (fun x => aemeasurable_const) hint
-    (fun g s _ x => (((hasDerivAt_id s).mul_const (b x)).const_add (a x ⬝ᵥ g + d x)).congr_deriv
-      (one_mul _)) (integrable_const (∑ x, |b x|))
-    (fun g s _ x => Finset.single_le_sum (f := fun y => |b y|) (fun _ _ => abs_nonneg _)
-      (Finset.mem_univ x))
-  simp only [integral_count_tilted] at h
-  exact h
-
-omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- **The tilted log-partition function is sub-Gaussian:** if `a x ⬝ᵥ a x ≤ v` for all `x` then
 `log Z(s) - 𝔼 log Z(s)` is sub-Gaussian with parameter `2 v`.  This is
 `hasSubgaussianMGF_log_sum_exp` for the linear Gaussian field `x ↦ a x ⬝ᵥ g`. -/
@@ -101,7 +67,6 @@ theorem hasSubgaussianMGF_log_sum_exp_tilt {v : ℝ} (hv : ∀ x, a x ⬝ᵥ a x
       exact hv x) (fun x => d x + s * b x)
   simpa only [add_assoc] using this
 
-omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- **Gaussian concentration of the tilted log-partition function:** if
 `a x ⬝ᵥ a x ≤ v` for all `x` then
 `ℙ(y ≤ |log Z(s) - 𝔼 log Z(s)|) ≤ 2 exp (-y² / (4 v))`. -/

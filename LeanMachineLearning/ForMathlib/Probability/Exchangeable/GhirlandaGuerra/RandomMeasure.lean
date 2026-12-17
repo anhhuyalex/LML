@@ -26,8 +26,11 @@ is a Hilbert space and `K` the scalar product, `R` is the Gram matrix of the sam
 
 ## Main declarations
 
-* `ProbabilityTheory.integral_map_bind_infinitePi`: averages over the array are averages over finite
+* `ProbabilityTheory.integral_map_bind_infinitePi_comp`,
+  `ProbabilityTheory.integral_map_bind_infinitePi`: averages over the array are averages over finite
   samples from `G`.
+* `ProbabilityTheory.integral_pi_option_mul_sum_sub_eq`: the defect in the Ghirlanda–Guerra
+  identities as a replica average.
 * `ProbabilityTheory.integral_map_bind_infinitePi_eq_tsum`: the same average as a series, for a
   countable space.
 * `ProbabilityTheory.ae_apply_zero_one_mem_iff`: a property of `R 0 1` holds almost surely if and
@@ -70,6 +73,34 @@ theorem isProbabilityMeasure_of_eq_map_bind [IsProbabilityMeasure P] (hG : Measu
   rw [hΛ]
   infer_instance
 
+/-- The average of a function of the entries of the array with indices in the image of an injective
+map `e : S → ι`, for a finite set `S`, is the average, over `ω`, of its average over a sample from
+`G ω` indexed by `S`. -/
+theorem integral_map_bind_infinitePi_comp [IsFiniteMeasure P] (hG : Measurable G)
+    (hK : Measurable (uncurry K)) {ι S : Type*} [Fintype S] {e : S → ι} (he : Injective e)
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {g : (S → S → E) → F}
+    (hg : StronglyMeasurable g) {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) :
+    ∫ R, g (fun l l' => R (e l) (e l')) ∂((P.bind fun ω => Measure.infinitePi fun _ : ι => G ω).map
+        fun σ l l' => K (σ l) (σ l')) =
+      ∫ ω, ∫ σ, g (fun l l' => K (σ l) (σ l')) ∂Measure.pi (fun _ : S => G ω) ∂P := by
+  let κ : Kernel Ω (ι → X) :=
+    ⟨fun ω => Measure.infinitePi fun _ : ι => G ω, Measure.measurable_infinitePi_const hG⟩
+  have : IsMarkovKernel κ :=
+    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
+  have hm : StronglyMeasurable fun σ : S → X => g fun l l' => K (σ l) (σ l') :=
+    hg.comp_measurable (measurable_array_of_uncurry hK)
+  have hpre : Measurable fun (σ : ι → X) (i : S) => σ (e i) := by fun_prop
+  have hg' : StronglyMeasurable fun R : ι → ι → E => g fun l l' => R (e l) (e l') :=
+    hg.comp_measurable (g := fun (R : ι → ι → E) (l l' : S) => R (e l) (e l')) (by fun_prop)
+  rw [integral_map (measurable_array_of_uncurry hK).aemeasurable hg'.aestronglyMeasurable]
+  refine (Measure.integral_comp (μ := P) (κ := κ)
+    (f := fun σ => g fun l l' : S => K (σ (e l)) (σ (e l'))) ?_).trans ?_
+  · exact Integrable.of_bound (hm.comp_measurable hpre).aestronglyMeasurable C
+      (ae_of_all _ fun σ => hC _)
+  · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+    exact (Measure.measurePreserving_restrict_infinitePi (G ω) he).hasLaw.integral_comp
+      (f := fun σ : S → X => g fun l l' => K (σ l) (σ l')) hm.aestronglyMeasurable
+
 /-- The average of a function of finitely many entries of the array is the average, over `ω`, of its
 average over a finite sample from `G ω`. -/
 theorem integral_map_bind_infinitePi [IsFiniteMeasure P] (hG : Measurable G)
@@ -79,23 +110,62 @@ theorem integral_map_bind_infinitePi [IsFiniteMeasure P] (hG : Measurable G)
     {g : (Fin m → Fin m → E) → F} (hg : StronglyMeasurable g) {C : ℝ} (hC : ∀ x, ‖g x‖ ≤ C) :
     ∫ R, g (fun l l' => R l l') ∂Λ =
       ∫ ω, ∫ σ, g (fun l l' => K (σ l) (σ l')) ∂Measure.pi (fun _ : Fin m => G ω) ∂P := by
-  let κ : Kernel Ω (ℕ → X) :=
-    ⟨fun ω => Measure.infinitePi fun _ : ℕ => G ω, Measure.measurable_infinitePi_const hG⟩
-  have : IsMarkovKernel κ :=
-    ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
-  have hm : StronglyMeasurable fun σ : Fin m → X => g fun l l' => K (σ l) (σ l') :=
-    hg.comp_measurable (measurable_array_of_uncurry hK)
-  have hpre : Measurable fun (σ : ℕ → X) (i : Fin m) => σ i := by fun_prop
-  have hg' : StronglyMeasurable fun R : ℕ → ℕ → E => g fun l l' => R l l' :=
-    hg.comp_measurable (g := fun (R : ℕ → ℕ → E) (l l' : Fin m) => R l l') (by fun_prop)
-  rw [hΛ, integral_map (measurable_array_of_uncurry hK).aemeasurable hg'.aestronglyMeasurable]
-  refine (Measure.integral_comp (μ := P) (κ := κ)
-    (f := fun σ => g fun l l' : Fin m => K (σ l) (σ l')) ?_).trans ?_
-  · exact Integrable.of_bound (hm.comp_measurable hpre).aestronglyMeasurable C
-      (ae_of_all _ fun σ => hC _)
-  · refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-    exact (Measure.measurePreserving_prefixMap (G ω) m).hasLaw.integral_comp
-      (f := fun σ : Fin m → X => g fun l l' => K (σ l) (σ l')) hm.aestronglyMeasurable
+  rw [hΛ, integral_map_bind_infinitePi_comp hG hK Fin.val_injective hg hC]
+
+/-- **The defect in the Ghirlanda–Guerra identities as a replica average.**  Let `σ` be a sample of
+`n + 1` points from `G ω`, with the last one called `none`.  The average of
+`f (∑_{l ≠ j} ψ (K (σ j) (σ l)) - n ψ (K (σ j) (σ none)))`, where `f` depends on the other entries,
+is the part `∑_{l ≠ j} 𝔼[f ψ(R j l)] - n 𝔼[f ψ(R j n)]` of the identities for the law `Λ`. -/
+theorem integral_pi_option_mul_sum_sub_eq [IsFiniteMeasure P] (hG : Measurable G)
+    (hK : Measurable (uncurry K))
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
+      fun σ l l' => K (σ l) (σ l')) {n : ℕ} (j : Fin n)
+    {f : ({p : Fin n × Fin n // p.1 ≠ p.2} → E) → ℝ} {ψ : E → ℝ} (hf : Measurable f)
+    (hψ : Measurable ψ) {C D : ℝ} (hC : ∀ x, |f x| ≤ C) (hD : ∀ x, |ψ x| ≤ D) :
+    ∫ ω, ∫ σ, f (fun q => K (σ (some q.1.1)) (σ (some q.1.2))) *
+        (∑ l ∈ Finset.univ.erase j, ψ (K (σ (some j)) (σ (some l))) -
+          n * ψ (K (σ (some j)) (σ none))) ∂Measure.pi (fun _ : Option (Fin n) => G ω) ∂P =
+      ∑ l ∈ Finset.univ.erase j, ∫ R, f offDiag[n, R] * ψ (R j l) ∂Λ -
+        n * ∫ R, f offDiag[n, R] * ψ (R j n) ∂Λ := by
+  have hfin : IsFiniteMeasure Λ := by
+    let κ : Kernel Ω (ℕ → X) :=
+      ⟨fun ω => Measure.infinitePi fun _ : ℕ => G ω, Measure.measurable_infinitePi_const hG⟩
+    have : IsMarkovKernel κ :=
+      ⟨fun ω => inferInstanceAs (IsProbabilityMeasure (Measure.infinitePi _))⟩
+    have : IsFiniteMeasure (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω) :=
+      inferInstanceAs (IsFiniteMeasure (P.bind κ))
+    rw [hΛ]
+    infer_instance
+  have hint : ∀ l : ℕ, Integrable (fun R => f offDiag[n, R] * ψ (R j l)) Λ := fun l =>
+    .of_bound (Measurable.aestronglyMeasurable (by fun_prop)) (C * D) (ae_of_all _ fun R => by
+      rw [Real.norm_eq_abs, abs_mul]
+      exact mul_le_mul (hC _) (hD _) (abs_nonneg _) ((abs_nonneg _).trans (hC offDiag[n, R])))
+  have he : Injective fun o : Option (Fin n) => o.elim n Fin.val := by
+    rintro (_ | a) (_ | b) h
+    · rfl
+    · exact absurd h b.2.ne'
+    · exact absurd h a.2.ne
+    · exact congrArg some (Fin.ext h)
+  have key := integral_map_bind_infinitePi_comp (P := P) hG hK he (g := fun A =>
+    f (fun q => A (some q.1.1) (some q.1.2)) * (∑ l ∈ Finset.univ.erase j, ψ (A (some j) (some l)) -
+      n * ψ (A (some j) none))) (Measurable.stronglyMeasurable (by fun_prop))
+      (C := C * (∑ l ∈ Finset.univ.erase j, D + n * D)) fun A => by
+    rw [Real.norm_eq_abs, abs_mul]
+    refine mul_le_mul (hC _) ((abs_sub _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
+      (Finset.sum_le_sum fun _ _ => hD _)) ?_)) (abs_nonneg _) ((abs_nonneg _).trans (hC fun q =>
+        A (some q.1.1) (some q.1.2)))
+    rw [abs_mul, Nat.abs_cast]
+    exact mul_le_mul_of_nonneg_left (hD _) n.cast_nonneg
+  rw [← key, ← hΛ]
+  have hsum : Integrable (fun R => ∑ l ∈ Finset.univ.erase j, f offDiag[n, R] * ψ (R j l)) Λ :=
+    integrable_finsetSum _ fun l _ => hint l
+  calc ∫ R, f offDiag[n, R] * (∑ l ∈ Finset.univ.erase j, ψ (R j l) - n * ψ (R j n)) ∂Λ =
+        ∫ R, ∑ l ∈ Finset.univ.erase j, f offDiag[n, R] * ψ (R j l) -
+          n * (f offDiag[n, R] * ψ (R j n)) ∂Λ := by
+        simp only [mul_sub, Finset.mul_sum, mul_left_comm]
+    _ = _ := by
+        rw [integral_sub hsum ((hint n).const_mul n), integral_const_mul]
+        exact congrArg (· - _) (integral_finsetSum _ fun l _ => hint l)
 
 /-- For a random measure on a countable space the average of a function of finitely many entries of
 the array is a series, with the products of the masses of the points as weights. -/
