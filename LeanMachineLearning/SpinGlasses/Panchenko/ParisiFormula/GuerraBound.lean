@@ -234,9 +234,8 @@ theorem exists_forall_integral_log_sum_exp_add_le_leafField {δ : ℝ} (hδ : 0 
     fun p hp => (hstep p hp).2
   have hX := integral_siteField_mul (ι := ι) (ψ := ξ') (hq0.symm ▸ h0') fun p hp => (hstep p hp).1
   simp only [hq0, zero_mul, h0, sub_zero] at hW
-  exact hC (fun σ τ p => (dotProduct_prod_mul_prod_mul (κ := Fin (p + 1)) _ _
-      (fun i => ((σ i : ℤ) : ℝ)) fun i => ((τ i : ℤ) : ℝ)).trans (by
-        rw [Fintype.card_fin, Real.inv_sqrt_mul_self hn.le]))
+  exact hC (fun σ τ p => (dotProduct_prod_inv_sqrt_mul (κ := Fin (p + 1)) hn.le
+      (fun i => ((σ i : ℤ) : ℝ)) fun i => ((τ i : ℤ) : ℝ)).trans (by rw [Fintype.card_fin]))
     (c := fun σ p (k : Fin (p + 1) → ι) =>
       ∏ i, (√(Fintype.card ι))⁻¹ * ((σ (k i) : ℤ) : ℝ))
     (R := fun σ τ : ι → ℤˣ => (Fintype.card ι : ℝ)⁻¹ *

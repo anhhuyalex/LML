@@ -119,12 +119,11 @@ theorem hasGaussianLaw_add_perturbation [Finite α] {X : α → Ω₀ → ℝ}
   have := Fintype.ofFinite α
   have hs := summable_sqrt_smul_dotProduct hb hb0 (c := c)
     (fun a p => by rw [hc, hK, one_pow]) hy
-  let L : (α → ℝ) × (α → ℝ) →L[ℝ] (α → ℝ) := .fst ℝ _ _ + .snd ℝ _ _
   have hY := hasGaussianLaw_tsum_dotProduct (S := α) hs
   have hXi : ∀ a, MemLp (X a) 2 P₀ := fun a => (hX.eval a).memLp_two
   have hYi : ∀ a, MemLp (fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) 2
     gaussianField := fun a => (hY.eval a).memLp_two
-  refine ⟨(hX.prodMk_prod hY).map L, fun a => ?_, fun a a' => ?_⟩
+  refine ⟨hX.add_prod hY id id, fun a => ?_, fun a a' => ?_⟩
   · rw [integral_add (((hXi a).integrable one_le_two).comp_fst _)
       (((hYi a).integrable one_le_two).comp_snd _), integral_fun_fst,
       integral_fun_snd (μ := P₀) fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q, h0,
@@ -193,10 +192,9 @@ theorem integral_abs_log_sum_exp_perturbation_sub_le [Fintype α] [Nonempty α] 
       √(V + K ^ 2 * ∑' p, b p ^ 2) := by
   have := hX.isProbabilityMeasure
   have hs := summable_sqrt_smul_dotProduct hb hb0 hc hy
-  let L : (α → ℝ) × (α → ℝ) →L[ℝ] (α → ℝ) := .fst ℝ _ _ + .snd ℝ _ _
   have hg : HasGaussianLaw (fun (ω : Ω₀ × ∀ p, ρ p → ℝ) a =>
       X ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField) :=
-    (hX.prodMk_prod (hasGaussianLaw_tsum_dotProduct hs)).map L
+    hX.add_prod (hasGaussianLaw_tsum_dotProduct hs) id id
   have hXi : ∀ a, MemLp (fun ω => X ω a) 2 P₀ := fun a => (hX.eval a).memLp_two
   have hYi : ∀ a, MemLp (fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) 2
       gaussianField := fun a => ((hasGaussianLaw_tsum_dotProduct hs).eval a).memLp_two

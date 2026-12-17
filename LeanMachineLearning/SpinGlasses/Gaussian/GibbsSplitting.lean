@@ -84,11 +84,8 @@ theorem abs_integral_log_sum_exp_sub_gibbs_le_of_covariance {S E C Ω₁ Ω Ω' 
         ∂(Measure.count.tilted fun s => X' s ω')) ∂P ∂P'| ≤ δ := by
   have := hX'.isProbabilityMeasure
   have := hV.isProbabilityMeasure
-  let L : (S → ℝ) × (S × E → ℝ) →L[ℝ] (S × E → ℝ) := ContinuousLinearMap.pi fun x =>
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : S => ℝ) x.1).comp (.fst ℝ _ _) +
-      (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : S × E => ℝ) x).comp (.snd ℝ _ _)
   have hY : HasGaussianLaw (fun (p : Ω' × Ω) (x : S × E) => X' x.1 p.1 + V x p.2) (P'.prod P) :=
-    (hX'.prodMk_prod hV).map L
+    hX'.add_prod hV Prod.fst id
   have hXφ : HasGaussianLaw (fun ω x => X (φ x) ω) P₁ :=
     hX.map (ContinuousLinearMap.pi fun x => .proj (R := ℝ) (φ := fun _ : C => ℝ) (φ x))
   have hL' : ∀ s, MemLp (X' s) 2 P' := fun s => (hX'.eval s).memLp_two

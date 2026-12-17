@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SqrtSub
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Data.Matrix.Mul
 
@@ -21,6 +22,8 @@ the overlap are covariances of linear forms.
 * `dotProduct_prod_prod`: `(⨂ₖ σ k) ⬝ᵥ (⨂ₖ τ k) = ∏ₖ σ k ⬝ᵥ τ k`.
 * `dotProduct_prod_prod_eq_pow`: `σ^{⊗κ} ⬝ᵥ τ^{⊗κ} = (σ ⬝ᵥ τ) ^ |κ|`.
 * `dotProduct_prod_mul_prod_mul`: the same for `(c σ)^{⊗κ}` and `(d τ)^{⊗κ}`.
+* `dotProduct_prod_inv_sqrt_mul`: for real vectors and `c = d = n^{-1/2}`, the value is
+  `(n⁻¹ σ ⬝ᵥ τ) ^ |κ|`.
 -/
 
 @[expose] public section
@@ -45,3 +48,10 @@ theorem dotProduct_prod_mul_prod_mul {ι : Type*} [Fintype ι] (c d : R) (σ τ 
       (c * d * (σ ⬝ᵥ τ)) ^ Fintype.card κ := by
   refine (dotProduct_prod_prod_eq_pow (c • σ) (d • τ)).trans ?_
   rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul, mul_assoc]
+
+/-- The dot product of the tensor powers of `n^{-1/2} σ` and `n^{-1/2} τ` is a power of the
+normalized dot product `n⁻¹ σ ⬝ᵥ τ`. For `n = |ι|` this is a power of the overlap. -/
+theorem dotProduct_prod_inv_sqrt_mul {ι : Type*} [Fintype ι] {n : ℝ} (hn : 0 ≤ n) (σ τ : ι → ℝ) :
+    (fun i : κ → ι => ∏ k, (√n)⁻¹ * σ (i k)) ⬝ᵥ (fun i => ∏ k, (√n)⁻¹ * τ (i k)) =
+      (n⁻¹ * (σ ⬝ᵥ τ)) ^ Fintype.card κ := by
+  rw [dotProduct_prod_mul_prod_mul, Real.inv_sqrt_mul_self hn]

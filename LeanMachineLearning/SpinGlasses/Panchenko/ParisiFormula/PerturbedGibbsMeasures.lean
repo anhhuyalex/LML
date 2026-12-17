@@ -185,18 +185,8 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → 
         GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
   have := fun i => Fintype.ofFinite (α i)
   have hc1 : ∀ i a p, c i a p ⬝ᵥ c i a p = 1 := fun i a p => by rw [hc, hK, one_pow]
-  have hgeo : ∀ i, HasSum (fun p => (s i * (1 / 2) ^ (p + 1)) ^ 2) (s i ^ 2 / 3) := fun i => by
-    have := (hasSum_geometric_of_lt_one (r := (1 / 4 : ℝ)) (by norm_num) (by norm_num)).mul_left
-      (s i ^ 2 / 4)
-    convert this using 1
-    · funext p
-      rw [mul_pow, ← pow_mul, mul_comm (p + 1) 2, pow_mul, pow_succ]
-      norm_num
-      ring
-    · ring
   have hb : ∀ i, Summable fun p => s i * (1 / 2 : ℝ) ^ (p + 1) := fun i =>
-    ((summable_geometric_of_lt_one (by norm_num) (by norm_num)).comp_injective
-      (add_left_injective 1)).mul_left _
+    ((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _
   have hV0 : ∀ i, 0 ≤ V i := fun i =>
     (integral_nonneg fun ω => sq_nonneg _).trans (hV i (Classical.arbitrary _))
   have hvpos : ∀ i, 0 < V i + 3 ^ 2 * (s i ^ 2 / 3) := fun i => by
@@ -224,7 +214,7 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw {α : ι → 
   · have := integral_abs_log_sum_exp_perturbation_sub_le (hX i) (hV i) (h i) (hb i)
       (fun p => mul_nonneg (hs0 i).le (by positivity)) (hc1 i) (y := y) (K := 3)
       (fun p => abs_le.2 ⟨by linarith [(hy p).1], (hy p).2⟩) fun _ => rfl
-    rwa [(hgeo i).tsum_eq] at this
+    rwa [(hasSum_sq_mul_half_pow_succ (s i)).tsum_eq] at this
   · simpa only [div_mul_eq_div_div, zero_div] using hroot.div_const ((1 / 2 : ℝ) ^ (p + 1))
 
 end ProbabilityTheory

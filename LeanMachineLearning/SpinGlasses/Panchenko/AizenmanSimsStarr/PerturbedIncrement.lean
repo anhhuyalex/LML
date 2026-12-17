@@ -100,9 +100,8 @@ theorem exists_forall_abs_tsum_perturbation_le : ∃ L : ℝ, 0 ≤ L ∧ ∀ y 
 
 /-- The scalar products of the tensor powers are the powers of the overlap. -/
 theorem tensor_dotProduct_tensor {N : ℕ} (σ τ : Fin N → ℤˣ) (q : ℕ) :
-    tensor[N, σ, q] ⬝ᵥ tensor[N, τ, q] = overlap[N, σ, τ] ^ (q + 1) := by
-  rw [dotProduct_prod_mul_prod_mul (κ := Fin (q + 1)) _ _ (fun i => ((σ i : ℤ) : ℝ))
-    fun i => ((τ i : ℤ) : ℝ), Real.inv_sqrt_mul_self (Nat.cast_nonneg N), Fintype.card_fin]
+    tensor[N, σ, q] ⬝ᵥ tensor[N, τ, q] = overlap[N, σ, τ] ^ (q + 1) := (dotProduct_prod_inv_sqrt_mul (κ := Fin (q + 1)) N.cast_nonneg (fun i => ((σ i : ℤ) : ℝ))
+    fun i => ((τ i : ℤ) : ℝ)).trans (by rw [Fintype.card_fin])
 
 /-- The overlap after one more spin. -/
 theorem overlap_snoc {N : ℕ} (σ τ : Fin N → ℤˣ) (ε ε' : ℤˣ) :
@@ -134,7 +133,8 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
     {w : ∀ N, (Fin N → ℤˣ) → Ωw N → ℝ} (hH : ∀ N, 0 < N → HasGaussianLaw (fun ω σ => H N σ ω) (P N))
     (hH' : ∀ N, HasGaussianLaw (fun ω σ => H' N σ ω) (P' N))
     (hz : ∀ N, HasGaussianLaw (fun ω σ => z N σ ω) (Pz N))
-    (hw : ∀ N, HasGaussianLaw (fun ω σ => w N σ ω) (Pw N)) (hH0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N σ ω ∂P N = 0)
+    (hw : ∀ N, HasGaussianLaw (fun ω σ => w N σ ω) (Pw N))
+    (hH0 : ∀ N, 0 < N → ∀ σ, ∫ ω, H N σ ω ∂P N = 0)
     (hH'0 : ∀ N σ, ∫ ω, H' N σ ω ∂P' N = 0) (hz0 : ∀ N σ, ∫ ω, z N σ ω ∂Pz N = 0)
     (hw0 : ∀ N σ, ∫ ω, w N σ ω ∂Pw N = 0)
     (hHc : ∀ N, 0 < N → ∀ σ τ, ∫ ω, H N σ ω * H N τ ω ∂P N = N * ξ overlap[N, σ, τ])
@@ -174,8 +174,7 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
   have hN' : Nonempty (Fin N) := Fin.pos_iff_nonempty.1 hN
   have hy2 : ∀ q, |y q| ≤ 2 := fun q => abs_le.2 ⟨by linarith [(hy q).1], (hy q).2⟩
   have hb : ∀ N, Summable fun q : ℕ => s N * (1 / 2 : ℝ) ^ (q + 1) := fun N =>
-    ((summable_geometric_of_lt_one (by norm_num) (by norm_num)).comp_injective
-      (add_left_injective 1)).mul_left _
+    ((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _
   have hb0 : ∀ N q, 0 ≤ s N * (1 / 2 : ℝ) ^ (q + 1) := fun N q =>
     mul_nonneg (hs0 N) (by positivity)
   have hR1 : ∀ {N : ℕ}, 0 < N → ∀ σ : Fin N → ℤˣ, overlap[N, σ, σ] = 1 := fun {N} hN σ => by
@@ -188,8 +187,8 @@ theorem eventually_abs_integral_log_sum_exp_perturbed_increment_sub_le {ξ ξ' :
       t ^ 2 * ∑' q : ℕ, ((1 / 2) ^ (q + 1) * y q) ^ 2 * x ^ (q + 1) := fun t x => by
     rw [← tsum_mul_left]
     exact tsum_congr fun q => by ring
-  obtain ⟨g₁, m₁, c₁⟩ := hasGaussianLaw_add_perturbation (hH (N + 1) N.succ_pos) (hH0 _ N.succ_pos) (hb _) (hb0 _)
-    tensor_dotProduct_tensor (hR1 N.succ_pos) hy2
+  obtain ⟨g₁, m₁, c₁⟩ := hasGaussianLaw_add_perturbation (hH (N + 1) N.succ_pos)
+    (hH0 _ N.succ_pos) (hb _) (hb0 _) tensor_dotProduct_tensor (hR1 N.succ_pos) hy2
   obtain ⟨g₀, m₀, c₀⟩ := hasGaussianLaw_add_perturbation (hH N hN) (hH0 _ hN) (hb _) (hb0 _)
     tensor_dotProduct_tensor (hR1 hN) hy2
   obtain ⟨g', m', c'⟩ := hasGaussianLaw_add_perturbation (hH' N) (hH'0 _) (hb _) (hb0 _)

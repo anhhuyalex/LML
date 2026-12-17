@@ -66,6 +66,18 @@ theorem summable_sqrt_smul_dotProduct (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
   exact Summable.of_nonneg_of_le (fun p => mul_nonneg (hb0 p) (abs_nonneg _))
     (fun p => mul_le_mul_of_nonneg_left (hx p) (hb0 p)) (hb.mul_right K)
 
+/-- The squares of the weights `s 2^{-(p + 1)}` of the perturbation have the sum `s² / 3`. -/
+theorem hasSum_sq_mul_half_pow_succ (s : ℝ) :
+    HasSum (fun p : ℕ => (s * (1 / 2) ^ (p + 1)) ^ 2) (s ^ 2 / 3) := by
+  have := (hasSum_geometric_of_lt_one (r := (1 / 4 : ℝ)) (by norm_num) (by norm_num)).mul_left
+    (s ^ 2 / 4)
+  convert this using 1
+  · funext p
+    rw [mul_pow, ← pow_mul, mul_comm (p + 1) 2, pow_mul, pow_succ]
+    norm_num
+    ring
+  · ring
+
 /-- **One term of the perturbation is an independent Gaussian field.**  The energy with the
 parameters `update x p t` has the law of the sum of the energy with the parameters `update x p 0`
 and the field `t b p (c a p ⬝ᵥ ω')`, where `ω'` is an independent standard Gaussian vector. -/
