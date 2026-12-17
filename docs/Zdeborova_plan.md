@@ -1046,17 +1046,19 @@ without proof. Notes lines 2066--2282.
 
 G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs G5.
 
-- [ ] **G1. Belief propagation is a lower bound, fields of one sign** (small).
-      New file `ForMathlib/Probability/GraphicalModel/Bethe.lean`.
-  - At a fixed point on *any* finite graph, `psi prod Psi` is proportional to
-    `prod b_i prod b_ij / (b_i b_j)` (the messages cancel). Define the Bethe partition function
-    `Z_B`. Try to derive `IsTree.mul_prod_bpEdge_eq_prod_bpVertex` from this.
-  - Binary spins: `Z = Z_B * sum_F prod_{ij in F} r_ij prod_i E_{b_i}[z_i ^ deg_F i]` over edge
-    sets `F`, with `z_i` the normalized spin and `r_ij` the edge correlation. `J >= 0` gives
-    `r_ij >= 0`, `E z_i = 0`, and odd moments have the sign of `-m_i`. The number of odd vertices is
-    even, so every term is nonnegative when all `m_i` have one sign: `Z_B <= Z`
-    (Sudderth--Wainwright--Willsky 2007).
-  - For `h >= 0`, iteration from the largest messages decreases to a fixed point with `m_i >= 0`.
+- [x] **G1. Belief propagation is a lower bound, fields of one sign** (done 2026-12-17).
+      `ForMathlib/Probability/Moments/PositiveMoments.lean`,
+      `ForMathlib/Probability/GraphicalModel/Bethe.lean`,
+      `ForMathlib/Probability/Gibbs/IsingBethe.lean`.
+  - Proved more generally than planned: any state spaces, under the hypothesis that each edge belief
+    is `beta_i beta_j (1 + r f_i f_j)` with `r >= 0` and nonnegative moments of the `f_i`. The loop
+    expansion is the expansion of the product. Binary attractive potentials (not only Ising) are a
+    corollary. `TreeCavity.lean`'s inline computation of the Ising weight became
+    `pairWeight_univ_ising_eq`, used by both.
+  - Kept: spins are `ℤˣ`, as in the Ising files. The existence theorem is stated for
+    `h >= 0`; `h <= 0` follows by flipping spins (no caller).
+    `IsTree.mul_prod_bpEdge_eq_prod_bpVertex` was not rederived from the reparametrization: it would
+    need a new leaf induction, longer than the present proof.
 
 - [ ] **G2. Exercise 4.2 (2), (4): proved bounds on the phase boundary** (small to medium).
   - Weaken `hFL` in `existsUnique_isFixedPt_map_prod_infinitePi` to a Lipschitz bound after

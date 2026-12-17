@@ -636,6 +636,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSt
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentSignsInRandomFields
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingBethe
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingCavityIdentity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.LogPartitionCavity
@@ -713,6 +714,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TiltedUniformPi
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
@@ -828,6 +830,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativePart
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PaleyZygmund
 public import LeanMachineLearning.ForMathlib.Probability.Moments.PiSumChebyshev
+public import LeanMachineLearning.ForMathlib.Probability.Moments.PositiveMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.ProductAverageReplicaMoments
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuadraticFormVariance
 public import LeanMachineLearning.ForMathlib.Probability.Moments.QuenchedProductConcentration

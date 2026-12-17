@@ -4223,6 +4223,59 @@ field $H$, and a function proportional to $e^{sH}$ has magnetization $\tanh H$. 
 marginal of Theorem~\ref{thm:inference-zk:bp-tree}.
 \end{proof}
 
+\begin{lemma}[Laws with nonnegative moments]\label{lem:inference-zk:positive-moments}
+  \lean{MeasureTheory.integrable_pi_prod_one_add_mul_prod_pow,
+        MeasureTheory.one_le_integral_pi_prod_one_add_mul_prod_pow,
+        mul_pow_add_mul_neg_pow_nonneg, exists_nonneg_correlation_units}
+  \leanok
+\zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops}
+Let $(X_i)$ be independent with finite moments of every order, $\mathbb EX_i^k\ge0$, and let $r_a\ge0$. Then
+$\mathbb E\prod_a\big(1+r_a\prod_iX_i^{n_{ai}}\big)\ge1$. A law with two atoms $x$ and $-y$, $0\le y\le x$, and mean zero
+has nonnegative moments. A law of two signs with nonnegative covariance has the form
+$a(s)\,b(t)\,\big(1+r(s-\mathbb Es)(t-\mathbb Et)\big)$ with $r\ge0$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Expand the product: every term is a nonnegative constant times a product of moments, and the empty term is $1$. For two
+atoms with $px=qy$ one has $px^{n+1}-qy^{n+1}=px\,(x^n-y^n)\ge0$. For two signs, $p(s,t)=a(s)b(t)+st\,\Delta$ with
+$\Delta=p(1,1)p(-1,-1)-p(1,-1)p(-1,1)$, and $r=\Delta/\big(4a(1)a(-1)b(1)b(-1)\big)$.
+\end{proof}
+
+\begin{theorem}[Belief propagation is a lower bound on graphs with loops]\label{thm:inference-zk:bethe-lower}
+  \lean{SimpleGraph.bpProduct_neighborFinset_eq_mul,
+        SimpleGraph.pairWeight_univ_mul_prod_bpProduct_pow_degree,
+        SimpleGraph.mul_lintegral_lintegral_bpEdge,
+        SimpleGraph.prod_lintegral_bpProduct_le_of_correlation,
+        SimpleGraph.prod_sum_bpProduct_le_of_attractive,
+        SimpleGraph.pairWeight_univ_ising_eq, SimpleGraph.exists_ising_bpFixedPoint,
+        SimpleGraph.exists_ising_bethe_le}
+  \leanok
+  \uses{thm:inference-zk:bp-tree, thm:inference-zk:ising-tree, lem:inference-zk:positive-moments}
+\zksource{Chapter 4, Section~4.2.1, the lower bound on graphs with loops}
+Let $G$ be any finite graph, $\eta$ a solution of the belief propagation equations, each up to a constant, and
+$b_i$, $b_{ij}=\eta_{i\to j}\Psi_{ij}\eta_{j\to i}$ the beliefs, with masses $Z_i$, $z_{ij}$.
+\begin{enumerate}
+\item The weight of the model is proportional to $\prod_ib_i\prod_{ij}b_{ij}/(b_ib_j)$.
+\item Suppose $b_{ij}/z_{ij}=\beta_i\beta_j\,(1+r_{ij}f_if_j)$ with $\beta_i=b_i/Z_i$, $r_{ij}\ge0$, and all moments of
+  $f_i$ under $\beta_i$ nonnegative. Then $\prod_iZ_i/\prod_{ij}z_{ij}\le Z$.
+\item In particular this holds for spins $\pm1$ with $\Psi(1,-1)\Psi(-1,1)\le\Psi(1,1)\Psi(-1,-1)$ on every edge
+  when all magnetizations of the fixed point have the same sign.
+\item For the Ising model with $J_{ij}\ge0$ and $h_i\ge0$ there is a fixed point with nonnegative magnetizations, so
+  $Z_{\rm Bethe}\le Z$ at it.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) At a fixed point $b_i=c_{ij}\,\eta_{i\to j}M_{j\to i}$, with $M_{j\to i}$ the factor which $j$ sends to $i$, so the
+messages cancel. Consistency of the beliefs, $c_{ij}\,z_{ij}=Z_i$, follows by integrating $b_{ij}$. (2) By (1) and
+consistency, $W(x)\prod z_{ij}=\prod Z_i\,\prod\beta_i(x_i)\prod_{ij}\big(1+r_{ij}f_i(x_i)f_j(x_j)\big)$ wherever no
+$\beta_i(x_i)$ vanishes; integrate and apply Lemma~\ref{lem:inference-zk:positive-moments} under the product of the
+vertex beliefs. (3) Take $f_i=\pm(s-m_i)$, with the sign which makes the moments nonnegative; the edge covariance is
+nonnegative because the interaction is attractive. (4) The fields sent along the edges solve
+$w_{i\to j}=\operatorname{atanh}\big(\tanh J_{ij}\tanh(h_i+\sum_{k\in\partial i\setminus\{j\}}w_{k\to i})\big)$, a
+monotone map of the lattice $\prod[0,J_{ij}]$; take its least fixed point (Knaster--Tarski).
+\end{proof}
+
 \begin{theorem}[Zero field on a regular tree]\label{thm:inference-zk:tree-critical}
   \lean{Real.exists_ne_zero_tanh_mul_artanh_iff, Real.one_lt_mul_tanh_iff}
   \leanok
@@ -4245,10 +4298,11 @@ $f(1)<0$, so it vanishes somewhere in $(0,1)$.
 \begin{remark}[Comparison with the notes for Section~4.2]\label{rem:inference-zk:tree-comparison}
 \zksource{Chapter 4, Section~4.2}
 The threshold $\frac12\log\frac{d}{d-1}$ is $\infty$ for $d=1$ (the equation then has no nonzero solution at any $\beta$) and
-$0.347,\,0.203,\,0.144,\,0.112$ for $d=2,\dots,5$, the values of the notes. The notes' remarks on graphs with loops
-(the variational parametrization, the lower bound for attractive potentials, the zero temperature limit) and the
-comparison with the critical temperatures of the hypercubic lattice are quoted there without proof and are not
-formalized.
+$0.347,\,0.203,\,0.144,\,0.112$ for $d=2,\dots,5$, the values of the notes. The notes state without proof that
+$Z_{\rm Bethe}$ is a lower bound for attractive potentials. Theorem~\ref{thm:inference-zk:bethe-lower} proves it for
+fixed points whose magnetizations have one sign, which exist for fields of one sign; for fields of both signs it is a
+theorem of Ruozzi (2012), not formalized. The variational parametrization, the zero temperature limit and the comparison
+with the critical temperatures of the hypercubic lattice are not formalized.
 \end{remark}
 
 \subsection*{4.3 The cavity method on random graphs}\label{sec:inference-zk:random-graphs}
@@ -4453,7 +4507,7 @@ $N\log(\cosh(\beta/N)+a\sinh(\beta/N))\to\beta a$, and dominated convergence in 
 The following statements of the notes are physics assumptions or are quoted there without proof, and are not
 formalized: the convergence of the Ces\`aro (cavity) construction to the free entropy of the random graph, the
 self-averaging and the factorization of the joint law of the cavity magnetizations, the upper bound
-$\lim\mathbb E\Phi_N\le\max_{Q}\Phi(Q)$, the lower bound of belief propagation for ferromagnets, and Section~4.3.5.
+$\lim\mathbb E\Phi_N\le\max_{Q}\Phi(Q)$, and Section~4.3.5.
 What is proved here is the part about the functional $\Phi$ and the recursion: the recursion has a unique solution at low
 connectivity or high temperature, its solutions are exactly the stationary points of $\Phi$, and $\Phi$ reduces to the
 fully connected formula in the dense limit.

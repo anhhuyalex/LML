@@ -107,7 +107,7 @@ theorem exists_bpProduct_ising_eq {T : Finset V}
   ring
 
 /-- The magnetization of a function proportional to `exp (s y)` is `tanh y`. -/
-private theorem magnetization_eq_tanh {f : ℤˣ → ℝ≥0∞} {C y : ℝ} (hC : 0 < C)
+theorem magnetization_units_eq_tanh {f : ℤˣ → ℝ≥0∞} {C y : ℝ} (hC : 0 < C)
     (hf : ∀ s : ℤˣ, f s = ENNReal.ofReal (C * exp ((s : ℝ) * y))) :
     ((f 1).toReal - (f (-1)).toReal) / ((f 1).toReal + (f (-1)).toReal) = tanh y := by
   rw [hf, hf, ENNReal.toReal_ofReal (by positivity), ENNReal.toReal_ofReal (by positivity),
@@ -130,8 +130,31 @@ theorem cavityMagnetization_eq_tanh (hm0 : ∀ i j t, m i j t ≠ 0 ∧ m i j t 
           ((m k i 1).toReal + (m k i (-1)).toReal) * tanh (J i k))) := by
   obtain ⟨C, hC, hbp⟩ := exists_bpProduct_ising_eq (h := h) (J := J) (i := i)
     (T := (G.neighborFinset i).erase j) fun k _ => hm0 k i
-  refine magnetization_eq_tanh (mul_pos (ENNReal.toReal_pos hc0 hc) hC) fun s => ?_
+  refine magnetization_units_eq_tanh (mul_pos (ENNReal.toReal_pos hc0 hc) hC) fun s => ?_
   rw [hm, hbp, mul_assoc, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hc]
+
+/-- The weight of the Ising model, as a pairwise model, is the Boltzmann factor of its energy. -/
+theorem pairWeight_univ_ising_eq (hJ : ∀ i j, J i j = J j i)
+    (hΨs : ∀ (i j : V) (s t : ℤˣ), ENNReal.ofReal (exp (J i j * (s : ℝ) * (t : ℝ))) =
+      ENNReal.ofReal (exp (J j i * (t : ℝ) * (s : ℝ)))) (x : V → ℤˣ) :
+    G.pairWeight (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
+        (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J i j * (s : ℝ) * (t : ℝ)))) hΨs univ x =
+      ENNReal.ofReal (exp ((∑ v, h v * (x v : ℝ)) + ∑ e ∈ G.edgeFinset,
+        Sym2.lift ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ),
+          fun a b => by dsimp only; rw [hJ a b]; ring⟩ e)) := by
+  have hsym : ∀ a b, J a b * (x a : ℝ) * (x b : ℝ) = J b a * (x b : ℝ) * (x a : ℝ) :=
+    fun a b => by rw [hJ a b]; ring
+  have he : ∀ e ∈ G.edgeFinset, Sym2.lift ⟨fun a b =>
+        ENNReal.ofReal (exp (J a b * (x a : ℝ) * (x b : ℝ))), fun a b => hΨs a b _ _⟩ e =
+      ENNReal.ofReal (exp (Sym2.lift ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ), hsym⟩ e)) := by
+    intro e _
+    induction e with
+    | _ a b => rfl
+  rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp, prod_congr rfl he,
+    ← ENNReal.ofReal_prod_of_nonneg fun _ _ => (exp_pos _).le,
+    ← ENNReal.ofReal_prod_of_nonneg fun _ _ => (exp_pos _).le,
+    ← ENNReal.ofReal_mul (prod_nonneg fun _ _ => (exp_pos _).le), ← exp_sum, ← exp_sum,
+    ← exp_add]
 
 /-- **Equation (4.3)**: on a tree, the magnetization of the Gibbs measure of the Ising model is
 `tanh (h i + ∑ k ∈ N i, artanh (a k i tanh J i k))`, where the `a k i` are the cavity
@@ -159,18 +182,8 @@ theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) (hJ : ∀ i j, J i 
     Sym2.lift ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ), hsym x⟩ e with hH
   have hψm : ∀ i, Measurable (ψ i) := fun i => measurable_of_finite _
   have hΨm : ∀ i j, Measurable (uncurry (Ψ i j)) := fun i j => measurable_of_finite _
-  have hW : ∀ x, G.pairWeight ψ Ψ hΨs univ x = ENNReal.ofReal (exp (H x)) := fun x => by
-    have he : ∀ e ∈ G.edgeFinset, Sym2.lift ⟨fun a b => Ψ a b (x a) (x b),
-        fun a b => hΨs a b _ _⟩ e = ENNReal.ofReal (exp (Sym2.lift
-          ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ), hsym x⟩ e)) := by
-      intro e _
-      induction e with
-      | _ a b => rfl
-    rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp, prod_congr rfl he,
-      ← ENNReal.ofReal_prod_of_nonneg fun _ _ => (exp_pos _).le,
-      ← ENNReal.ofReal_prod_of_nonneg fun _ _ => (exp_pos _).le,
-      ← ENNReal.ofReal_mul (prod_nonneg fun _ _ => (exp_pos _).le), ← exp_sum, ← exp_sum,
-      ← exp_add]
+  have hW : ∀ x, G.pairWeight ψ Ψ hΨs univ x = ENNReal.ofReal (exp (H x)) :=
+    pairWeight_univ_ising_eq hJ hΨs
   -- positivity of the messages and the effective field at `i`
   have hm0 : ∀ a b t, m a b t ≠ 0 ∧ m a b t ≠ ∞ :=
     hG.isAcyclic.message_ne_zero_ne_top (fun a s => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩)
@@ -178,7 +191,7 @@ theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) (hJ : ∀ i j, J i 
   obtain ⟨C, hC, hbp⟩ := exists_bpProduct_ising_eq (h := h) (J := J) (i := i)
     (T := G.neighborFinset i) fun k _ => hm0 k i
   set b := bpProduct ψ Ψ (fun _ => Measure.count) m i (G.neighborFinset i) with hb
-  rw [← magnetization_eq_tanh hC (f := b) hbp]
+  rw [← magnetization_units_eq_tanh hC (f := b) hbp]
   have hbtop : ∀ s, b s ≠ ∞ := fun s => by rw [hbp]; exact ENNReal.ofReal_ne_top
   -- the sums over configurations reduce to sums over the state of `i`
   have hsum : ∀ g : ℤˣ → ℝ≥0∞, ∑ x : V → ℤˣ, g (x i) * ENNReal.ofReal (exp (H x)) =
