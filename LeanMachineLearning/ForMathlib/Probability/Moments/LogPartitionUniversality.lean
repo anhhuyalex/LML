@@ -122,10 +122,8 @@ theorem exists_abs_log_integral_exp_sum_inner_update_sub_le [DecidableEq ι] [Ne
       ‖Real.log (∫ σ, Real.exp (∑ i, ⟪update x k y i, a i σ⟫) ∂η) - (c + ℓ y + B y y)‖ ≤
         A k ^ 3 / 3 * ‖y‖ ^ 3 := by
   let e : α → ℝ := fun σ => ∑ i ∈ Finset.univ.erase k, ⟪x i, a i σ⟫
-  have he : ∀ y σ, ∑ i, ⟪update x k y i, a i σ⟫ = e σ + ⟪y, a k σ⟫ := fun y σ => by
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ k), update_self, add_comm]
-    congr 1
-    exact Finset.sum_congr rfl fun i hi => by rw [update_of_ne (Finset.ne_of_mem_erase hi)]
+  have he : ∀ y σ, ∑ i, ⟪update x k y i, a i σ⟫ = e σ + ⟪y, a k σ⟫ := fun y σ =>
+    (Finset.sum_apply_update (Finset.mem_univ k) (fun i z => ⟪z, a i σ⟫) x y).trans (add_comm _ _)
   have hexp := integrable_exp_sum_inner_of_ae_norm_le ha hA
   have hexpe : Integrable (fun σ => Real.exp (e σ)) η := by simpa [he] using hexp (update x k 0)
   have := isProbabilityMeasure_tilted hexpe

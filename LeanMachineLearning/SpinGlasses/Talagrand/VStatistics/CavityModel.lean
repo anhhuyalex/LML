@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Gaussian.MillsRatio
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaComparison
@@ -192,9 +193,7 @@ theorem PairPotential.toFieldOn {M : ℕ} {u w w₁ : ℝ → ℝ → ℝ} {D : 
           hu.hasDerivAt_partial (S k) (S k')).const_mul c
       refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r => ?_)
       simp only [V', hk, ↓reduceIte, update_self]
-      congr 1
-      refine Finset.sum_congr rfl fun k' hk' => ?_
-      rw [update_of_ne (Finset.ne_of_mem_erase hk')]
+      rw [Finset.sum_erase_apply_update K (fun _ => u r)]
     · simpa [V', V'', hk] using hasDerivAt_const (S k) (0 : ℝ)
   · have h := abs_pairFieldSum_le (c := c) (u := u) (D := D) hu.abs_le K S
     exact h.trans_eq (by ring)

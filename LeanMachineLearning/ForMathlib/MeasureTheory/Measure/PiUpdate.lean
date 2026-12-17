@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Prod
 
@@ -63,14 +64,9 @@ theorem map_update_prod_pi (ν : Measure (X j)) [SigmaFinite ν] :
       · subst hij; simpa using h2
       · simpa [hij] using h1 i
   have h1 : ∏ i, μ i (update s j Set.univ i) = ∏ i ∈ Finset.univ.erase j, μ i (s i) := by
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
-    simp only [update_self, measure_univ, one_mul]
-    exact Finset.prod_congr rfl fun i hi => by rw [update_of_ne (Finset.ne_of_mem_erase hi)]
-  have h2 : ∏ i, update μ j ν i (s i) = ν (s j) * ∏ i ∈ Finset.univ.erase j, μ i (s i) := by
-    rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
-    simp only [update_self]
-    exact congrArg _ (Finset.prod_congr rfl fun i hi => by
-      rw [update_of_ne (Finset.ne_of_mem_erase hi)])
+    rw [Finset.prod_apply_update (Finset.mem_univ j) (fun i => μ i), measure_univ, one_mul]
+  have h2 : ∏ i, update μ j ν i (s i) = ν (s j) * ∏ i ∈ Finset.univ.erase j, μ i (s i) :=
+    Finset.prod_apply_update (Finset.mem_univ j) (fun i (ρ : Measure (X i)) => ρ (s i)) μ ν
   rw [hpre, Measure.prod_prod, Measure.pi_pi, h1, h2, mul_comm]
 
 /-- Replacing the `j`-th coordinate of a `Measure.pi μ`-distributed vector by an independent
@@ -164,12 +160,8 @@ theorem integral_pi_prod_eq_zero_of_coord_zero {𝕜 : Type*} [RCLike 𝕜] (f :
   have h_inner : ∀ x : ∀ i, X i,
       (∫ t, (∏ i, f i (Function.update x j t i)) ∂(μ j)) = 0 := fun x => by
     have h_prod : ∀ t, (∏ i, f i (Function.update x j t i)) =
-        f j t * ∏ i ∈ Finset.univ.erase j, f i (x i) := fun t => by
-      rw [← Finset.mul_prod_erase Finset.univ _ (Finset.mem_univ j)]
-      simp only [Function.update_self]
-      congr 1
-      refine Finset.prod_congr rfl fun i hi => ?_
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
+        f j t * ∏ i ∈ Finset.univ.erase j, f i (x i) :=
+      Finset.prod_apply_update (Finset.mem_univ j) f x
     simp_rw [h_prod, integral_mul_const, hj, zero_mul]
   simp [h_inner]
 

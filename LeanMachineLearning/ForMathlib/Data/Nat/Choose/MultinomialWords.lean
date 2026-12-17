@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import Mathlib.Data.Nat.Choose.Multinomial
 public import Mathlib.Data.Fintype.Fin
 
@@ -134,10 +135,8 @@ private theorem multinomial_decrement {ι : Type*} [Fintype ι] [DecidableEq ι]
     simp only [Function.update_self]
     have hp : ∏ x ∈ Finset.univ.erase a,
         (Function.update m a (m a - 1) x).factorial =
-          ∏ x ∈ Finset.univ.erase a, (m x).factorial := by
-      apply Finset.prod_congr rfl
-      intro i hi
-      rw [Function.update_of_ne (Finset.ne_of_mem_erase hi)]
+          ∏ x ∈ Finset.univ.erase a, (m x).factorial :=
+      Finset.prod_erase_apply_update _ (fun _ => Nat.factorial) m _
     rw [hp]
     rw [mul_assoc, mul_comm (m a - 1).factorial (m a),
       Nat.mul_factorial_pred (Nat.ne_of_gt ha)]

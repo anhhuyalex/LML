@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Tactic.Linarith
@@ -87,14 +88,9 @@ the means `Function.update x i 0` (over any field). -/
 theorem prod_update_one_add_mul (x : ι → K) (i : ι) (t : K) (η : ι → ℤˣ) :
     ∏ j, (1 + Function.update x i t j * ((η j : ℤ) : K)) / 2 =
       (1 + t * ((η i : ℤ) : K)) * ∏ j, (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2 := by
-  have h : ∀ j ∈ univ.erase i, (1 + Function.update x i t j * ((η j : ℤ) : K)) / 2 =
-      (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2 := fun j hj => by
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj),
-      Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i),
-    ← Finset.mul_prod_erase _ (fun j => (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2)
-      (Finset.mem_univ i), Finset.prod_congr rfl h]
-  simp only [Function.update_self, zero_mul, add_zero]
+  have h := Finset.prod_apply_update (Finset.mem_univ i)
+    (fun j (z : K) => (1 + z * ((η j : ℤ) : K)) / 2) x
+  rw [h t, h 0]
   ring
 
 /-- **Lemma 6.3.2, affine form, module-valued.** For an observable `f` valued in any
@@ -141,11 +137,9 @@ theorem two_mul_sum_eq_sum_update_add {M : Type*} [AddCommMonoid M]
 /-- The weight of `η` with its `i`-th sign replaced by `e` (over any field). -/
 theorem prod_update_sign (y : ι → K) (i : ι) (e : ℤˣ) (η : ι → ℤˣ) :
     ∏ j, (1 + y j * ((Function.update η i e j : ℤ) : K)) / 2 =
-      (1 + y i * ((e : ℤ) : K)) / 2 * ∏ j ∈ univ.erase i, (1 + y j * ((η j : ℤ) : K)) / 2 := by
-  rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ i), Function.update_self]
-  congr 1
-  refine Finset.prod_congr rfl fun j hj => ?_
-  rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+      (1 + y i * ((e : ℤ) : K)) / 2 * ∏ j ∈ univ.erase i, (1 + y j * ((η j : ℤ) : K)) / 2 :=
+  Finset.prod_apply_update (Finset.mem_univ i)
+    (fun j (z : ℤˣ) => (1 + y j * ((z : ℤ) : K)) / 2) η e
 
 /-- **Lemma 6.3.2, slope.** The slope `⟨η_i f⟩_{x[i ↦ 0]}` of `t ↦ ⟨f⟩_{x[i ↦ t]}` is the average,
 for any means `x`, of the discrete derivative `Δ_i f η = (f η⁺ - f η⁻) / 2` (over any field of
@@ -156,8 +150,8 @@ theorem sum_prod_update_zero_mul_coord [CharZero K] (x : ι → K) (i : ι) (f :
         ((f (Function.update η i 1) - f (Function.update η i (-1))) / 2) := by
   set P : (ι → ℤˣ) → K := fun η => ∏ j ∈ univ.erase i, (1 + x j * ((η j : ℤ) : K)) / 2
   have hP : ∀ η, ∏ j ∈ univ.erase i, (1 + Function.update x i 0 j * ((η j : ℤ) : K)) / 2 =
-      P η := fun η => Finset.prod_congr rfl fun j hj => by
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
+      P η := fun η => Finset.prod_erase_apply_update univ
+    (fun j (z : K) => (1 + z * ((η j : ℤ) : K)) / 2) x 0
   refine mul_left_cancel₀ (two_ne_zero (α := K)) ?_
   have h1 := two_mul_sum_eq_sum_update_add (fun η => (∏ j, (1 + Function.update x i 0 j *
     ((η j : ℤ) : K)) / 2) * (((η i : ℤ) : K) * f η)) i

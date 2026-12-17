@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianHyperbolicRatio
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityDecoupled
 public import LeanMachineLearning.SpinGlasses.Gibbs.GibbsReplicaAffineDerivative
@@ -360,16 +361,6 @@ theorem integral_gaussianReal_mul_integral_pi_hopfieldCavityPath {R : Type*} [Fi
   · exact integral_congr_ae (ae_of_all _ fun y => by beta_reduce; rw [← Finset.sum_mul]; ring)
 
 omit [Finite α] [MeasurableSingletonClass α] [Nonempty α] in
-/-- Replacing one sign `η_k`, `k ∈ s`, by `x` in a sum over `s` splits off `x g_k`. -/
-theorem sum_update_mul_eq_add_sum_erase {R : Type*} [NonUnitalNonAssocSemiring R] {s : Finset κ}
-    {k : κ} (hk : k ∈ s) (η g : κ → R) (x : R) [DecidableEq κ] :
-    ∑ k' ∈ s, Function.update η k x k' * g k' = x * g k + ∑ k' ∈ s.erase k, η k' * g k' := by
-  rw [← s.add_sum_erase _ hk, Function.update_self]
-  congr 1
-  exact Finset.sum_congr rfl fun k' hk' => by
-    rw [Function.update_of_ne (Finset.ne_of_mem_erase hk')]
-
-omit [Finite α] [MeasurableSingletonClass α] [Nonempty α] in
 /-- **The cavity path is an affine tilt in each sign `η_k`, `k ∈ s`.** With `η_k` replaced by
 `x`, the energy is the energy without the `k`-th term plus `x ε β √t u_k`. -/
 theorem hopfieldCavityPath_update_eq_tilted_affine [DecidableEq κ] (A : α → ℝ) (u : κ → α → ℝ)
@@ -382,7 +373,7 @@ theorem hopfieldCavityPath_update_eq_tilted_affine [DecidableEq κ] (A : α → 
   rw [hopfieldCavityPath_def]
   congr 1
   funext y
-  rw [sum_update_mul_eq_add_sum_erase hk η (fun k' => u k' y.1)]
+  rw [Finset.sum_apply_update hk (fun k' r => r * u k' y.1)]
   ring
 
 /-- **Approximate integration by parts in a sign `η_k` for the cavity path** (Talagrand
@@ -416,7 +407,7 @@ theorem abs_integral_units_mul_integral_pi_hopfieldCavityPath_sub_le [DecidableE
   have hobs : ∀ x σ, Φ σ + Θ σ * g x (σ j) =
       (Φ σ + Θ σ * (√t * ∑ k' ∈ s.erase k, η k' * u k' (σ j).1 + √(1 - t) * a * z)) +
         x * (Θ σ * (√t * u k (σ j).1)) := fun x σ => by
-    simp only [g, sum_update_mul_eq_add_sum_erase hk η (fun k' => u k' (σ j).1)]
+    simp only [g, Finset.sum_apply_update hk (fun k' r => r * u k' (σ j).1)]
     ring
   have key := abs_integral_units_mul_integral_pi_count_tilted_affine_sub_le (R := R) (C := C)
     (fun y : α × ℤˣ => A y.1 + ((y.2 : ℤ) : ℝ) *

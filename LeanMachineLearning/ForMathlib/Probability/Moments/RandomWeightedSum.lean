@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Moments.NegativeMoment
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CovarianceDecoupling
@@ -101,13 +102,8 @@ theorem abs_rpow_neg_second_difference_le {p S x y : ℝ} (hp : 0 < p) (hS : 0 <
 /-- Setting one coefficient to zero removes one term of a weighted sum. -/
 theorem sum_update_zero_mul (u a : ι → ℝ) [DecidableEq ι] (k : ι) :
     ∑ j, Function.update u k 0 j * a j = ∑ j, u j * a j - u k * a k := by
-  have h : ∀ j, Function.update u k 0 j * a j = u j * a j - if j = k then u k * a k else 0 :=
-    fun j => by
-      by_cases hj : j = k
-      · subst hj; simp
-      · simp [hj]
-  rw [Finset.sum_congr rfl fun j _ => h j, Finset.sum_sub_distrib, Finset.sum_ite_eq']
-  simp
+  rw [Finset.sum_apply_update (Finset.mem_univ k) (fun j r => r * a j), zero_mul, zero_add,
+    ← Finset.add_sum_erase _ (fun j => u j * a j) (Finset.mem_univ k), add_sub_cancel_left]
 
 /-- A weighted sum whose coefficient at `k` vanishes does not depend on the `k`-th coordinate. -/
 theorem sum_mul_update_of_eq_zero {v : ι → ℝ} [DecidableEq ι] {k : ι} (hv : v k = 0) (a : ι → ℝ)

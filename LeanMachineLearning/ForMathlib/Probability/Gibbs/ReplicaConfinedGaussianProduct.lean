@@ -503,7 +503,7 @@ theorem integral_snd_pi_tilted_prod_gaussianReal [Fintype R] [DecidableEq R]
     simp only [update_self]
     have hpr_eq : (∏ r ∈ Finset.univ.erase i₀, ψ r (S (update σ i₀ p r))) =
         ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r)) :=
-      Finset.prod_congr rfl fun r hr => by rw [update_of_ne (Finset.ne_of_mem_erase hr)]
+      Finset.prod_erase_apply_update _ (fun r z => ψ r (S z)) σ p
     rw [hpr_eq]
     dsimp only [g_σ]; ring
   have hpt_R : ∀ p : E × ℝ,
@@ -516,7 +516,7 @@ theorem integral_snd_pi_tilted_prod_gaussianReal [Fintype R] [DecidableEq R]
       funext r; by_cases hr : r = i₀ <;> simp [hr]
     have hpr_eq : (∏ r ∈ Finset.univ.erase i₀, ψ r (S (update σ i₀ p r))) =
         ∏ r ∈ Finset.univ.erase i₀, ψ r (S (σ r)) :=
-      Finset.prod_congr rfl fun r hr => by rw [update_of_ne (Finset.ne_of_mem_erase hr)]
+      Finset.prod_erase_apply_update _ (fun r z => ψ r (S z)) σ p
     rw [hf_eq, update_self, hpr_eq]
     dsimp only [g_σ]; ring
   simp_rw [hpt_L, hpt_R, integral_const_mul]

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaDiffDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianCoord
@@ -147,11 +148,8 @@ theorem _root_.ProbabilityTheory.IsStdGaussianCoord.integral_pi_tilted_mul_eq {J
   congr 1
   set Eσ : (J → A) → ℝ := fun σ => ∑ j, E (σ j) with hEσ
   have hsum (σ : J → A) (y : A) :
-      Eσ (update σ i y) = E y + ∑ j ∈ univ.erase i, E (σ j) := by
-    simp only [Eσ]
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), update_self]
-    congr 1
-    exact Finset.sum_congr rfl fun j hj => by rw [update_of_ne (Finset.ne_of_mem_erase hj)]
+      Eσ (update σ i y) = E y + ∑ j ∈ univ.erase i, E (σ j) :=
+    Finset.sum_apply_update (Finset.mem_univ i) (fun _ => E) σ y
   have hΨ (σ : J → A) :
       HasDerivAt (fun τ => Φ (update σ i (upd (σ i) τ)) *
           Real.exp (Eσ (update σ i (upd (σ i) τ))))

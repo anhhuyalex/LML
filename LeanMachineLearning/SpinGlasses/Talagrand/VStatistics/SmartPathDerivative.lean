@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.FDerivProdMeasurable
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathCavityBound
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathExchangeable
@@ -239,9 +240,7 @@ theorem toField {M : ℕ} (hu : PairPotential u w w₁ D) (c : ℝ) :
       hu.hasDerivAt_partial (S k) (S k')).const_mul c
     refine h.congr_of_eventuallyEq (Filter.Eventually.of_forall fun r => ?_)
     simp only [pairFieldPartial_def, update_self]
-    congr 1
-    refine Finset.sum_congr rfl fun k' hk' => ?_
-    rw [update_of_ne (Finset.ne_of_mem_erase hk')]
+    rw [Finset.sum_erase_apply_update _ (fun _ => w r)]
   abs_le S := by
     have h : |∑ k₁, ∑ k₂ ∈ Finset.univ.erase k₁, u (S k₁) (S k₂)| ≤ M * (M * D) := by
       refine (Finset.abs_sum_le_sum_abs _ _).trans ?_

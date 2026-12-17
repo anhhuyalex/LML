@@ -52,7 +52,7 @@ theorem map_update_prod_infinitePi (ν : Measure (X j)) [IsProbabilityMeasure ν
   rw [Measure.map_apply measurable_update' (.pi s.countable_toSet fun i _ => ht i), hpre,
     Measure.prod_prod, Measure.infinitePi_pi _ fun i _ => ht i]
   have h : ∏ i ∈ s.erase j, μ i (t i) = ∏ i ∈ s.erase j, update μ j ν i (t i) :=
-    Finset.prod_congr rfl fun i hi => by rw [update_of_ne (Finset.ne_of_mem_erase hi)]
+    (Finset.prod_erase_apply_update s (fun i (ρ : Measure (X i)) => ρ (t i)) μ ν).symm
   rw [h]
   split_ifs with hj
   · rw [← Finset.prod_erase_mul _ _ hj, update_self]

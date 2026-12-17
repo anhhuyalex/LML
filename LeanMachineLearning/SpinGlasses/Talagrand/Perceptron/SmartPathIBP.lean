@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Update
 public import LeanMachineLearning.SpinGlasses.Talagrand.Perceptron.SmartPathDisorderDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaPairBridge
@@ -434,12 +435,8 @@ theorem integral_pi_xi_mul_deriv {N M : ℕ}
         V' k (smartPathField t ω (σ i)) ^ 2)) * Real.exp (Eσ σ)
   have hEsum : ∀ (σ : Option R → SmartPathState N M) (y : SmartPathState N M),
       Eσ (update σ i y) = smartPathFieldEnergy V t ω y +
-        ∑ j ∈ Finset.univ.erase i, smartPathFieldEnergy V t ω (σ j) := by
-    intro σ y
-    simp only [Eσ]
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i), update_self]
-    congr 1
-    exact Finset.sum_congr rfl fun j hj => by rw [update_of_ne (Finset.ne_of_mem_erase hj)]
+        ∑ j ∈ Finset.univ.erase i, smartPathFieldEnergy V t ω (σ j) :=
+    Finset.sum_apply_update (Finset.mem_univ i) fun _ => smartPathFieldEnergy V t ω
   have hΦ : ∀ σ (s : PerceptronSpin N) (ξ : Fin M → ℝ),
       HasDerivAt (fun τ => Φ (update σ i (s, update ξ k τ)))
         (Φ' (update σ i (s, ξ))) (ξ k) := by
