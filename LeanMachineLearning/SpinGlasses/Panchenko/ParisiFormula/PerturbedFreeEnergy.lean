@@ -15,7 +15,9 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.Perturbati
 
 The Hamiltonian `H` on a finite set is perturbed by the Gaussian series
 `g y a = ∑' q, b q y q (c a q ⬝ᵥ ω q)` with unit vectors `c a q` and parameters `|y q| ≤ K`
-(`PerturbationFamily.lean`). The variance of `g y a` is at most `K² ∑ b²`. Therefore:
+(`PerturbationFamily.lean`). The sum of a Gaussian field and the perturbation is a Gaussian field
+(`ProbabilityTheory.hasGaussianLaw_add_perturbation`). The variance of `g y a` is at most `K² ∑ b²`.
+Therefore:
 
 * the perturbation changes the mean free energy by at most `K² ∑ b² / 2`
   (`ProbabilityTheory.integral_log_sum_exp_perturbation_mem_Icc`; Panchenko, Eqs. (3.21), (3.22));
@@ -96,6 +98,41 @@ theorem integrable_perturbation_prod {c : ∀ p, ρ p → ℝ} (hc : ∀ p, c p 
     _ ≤ 1 + K ^ 2 * ∑' p, b p ^ 2 := by
         gcongr
         exact tsum_smul_dotProduct_self_le (α := Unit) (c := fun _ => c) hb (fun _ => hc) hy ()
+
+/-- **The perturbed Gaussian field.** Let `X` be a centered Gaussian field on a finite set, and let
+`K a a' ^ m p` be the kernel of the scalar products of the unit vectors `c a p`. The sum of `X` and
+the independent perturbation `∑' q, b q y q (c a q ⬝ᵥ ω q)` is a centered Gaussian field, and its
+covariance is the covariance of `X` plus `∑' q, (b q y q)² K a a' ^ m q`. -/
+theorem hasGaussianLaw_add_perturbation [Finite α] {X : α → Ω₀ → ℝ}
+    (hX : HasGaussianLaw (fun ω a => X a ω) P₀) (h0 : ∀ a, ∫ ω, X a ω ∂P₀ = 0) (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p) {K : α → α → ℝ} {m : τ → ℕ}
+    (hc : ∀ a a' p, c a p ⬝ᵥ c a' p = K a a' ^ m p) (hK : ∀ a, K a a = 1) {y : τ → ℝ} {M : ℝ}
+    (hy : ∀ p, |y p| ≤ M) :
+    HasGaussianLaw (fun (ω : Ω₀ × ∀ p, ρ p → ℝ) a =>
+      X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField) ∧
+    (∀ a, ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, (X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
+      ∂(P₀.prod gaussianField) = 0) ∧
+    ∀ a a', ∫ ω : Ω₀ × ∀ p, ρ p → ℝ, (X a ω.1 + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q) *
+        (X a' ω.1 + ∑' q, ((b q * y q) • c a' q) ⬝ᵥ ω.2 q) ∂(P₀.prod gaussianField) =
+      ∫ ω, X a ω * X a' ω ∂P₀ + ∑' q, (b q * y q) ^ 2 * K a a' ^ m q := by
+  have := hX.isProbabilityMeasure
+  have := Fintype.ofFinite α
+  have hs := summable_sqrt_smul_dotProduct hb hb0 (c := c)
+    (fun a p => by rw [hc, hK, one_pow]) hy
+  let L : (α → ℝ) × (α → ℝ) →L[ℝ] (α → ℝ) := .fst ℝ _ _ + .snd ℝ _ _
+  have hY := hasGaussianLaw_tsum_dotProduct (S := α) hs
+  have hXi : ∀ a, MemLp (X a) 2 P₀ := fun a => (hX.eval a).memLp_two
+  have hYi : ∀ a, MemLp (fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q) 2
+    gaussianField := fun a => (hY.eval a).memLp_two
+  refine ⟨(hX.prodMk_prod hY).map L, fun a => ?_, fun a a' => ?_⟩
+  · rw [integral_add (((hXi a).integrable one_le_two).comp_fst _)
+      (((hYi a).integrable one_le_two).comp_snd _), integral_fun_fst,
+      integral_fun_snd (μ := P₀) fun ω : ∀ p, ρ p → ℝ => ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω q, h0,
+      integral_tsum_dotProduct_eq_zero (hs a), smul_zero, smul_zero, add_zero]
+  · rw [integral_add_mul_add_prod (hXi a) (hXi a') (hYi a) (hYi a')
+      (integral_tsum_dotProduct_eq_zero (hs a)) (integral_tsum_dotProduct_eq_zero (hs a')),
+      integral_tsum_dotProduct_mul_tsum_dotProduct (hs a) (hs a')]
+    simp only [smul_dotProduct, dotProduct_smul, hc, smul_eq_mul, ← mul_assoc, ← sq]
 
 /-- **The perturbation hardly changes the mean free energy** (Panchenko, Eqs. (3.21), (3.22)).  For
 parameters in `[-K, K]` the perturbation raises the mean free energy of a random energy `H` by a

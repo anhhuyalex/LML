@@ -11,10 +11,10 @@ public import Mathlib.Analysis.Calculus.MeanValue
 /-!
 # The increment of the free energy when one coordinate is added
 
-Let the energy of a system with `n` coordinates be a centered Gaussian field with the covariance
-`n ξ(R)`, where `R` is the overlap. The Aizenman–Sims–Starr scheme writes the increment
-`𝔼 log Z_{n+1} - 𝔼 log Z_n` as the difference of two averages with the Gibbs measure of one field
-with the covariance `(n + 1) ξ(n R / (n + 1))`. The two averages are over Gaussian processes with the
+Let the energy of a system with `n` coordinates be a centered Gaussian field with the covariance `n
+ξ(R)`, where `R` is the overlap. The Aizenman–Sims–Starr scheme writes the increment `𝔼 log Z_{n+1}
+- 𝔼 log Z_n` as the difference of two averages with the Gibbs measure of one field with the
+covariance `(n + 1) ξ(n R / (n + 1))`. The two averages are over Gaussian processes with the
 covariances `ξ'(R)` and `θ(R) = R ξ'(R) - ξ(R)`.
 
 The proof compares covariances, and not the coordinates of the disorder. So the statement holds for
@@ -56,9 +56,9 @@ theorem mul_add_div_add_one_mem_Icc_and_abs_sub_le {n x w : ℝ} (hn : 0 ≤ n)
 
 /-- **The increment of `ξ` when one coordinate is added to the overlap.** Let `x ∈ [-1, 1]` be the
 overlap of `n` coordinates, and let `w ∈ [-1, 1]` be the product of the new coordinates. The overlap
-of `n + 1` coordinates is `(n x + w) / (n + 1)`. If `ξ'` changes by at most `δ` on the distance
-`2 / (n + 1)` from `x`, then `(n + 1) ξ((n x + w) / (n + 1))` is `(n + 1) ξ(n x / (n + 1)) + w ξ'(x)`
-up to `δ`. -/
+of `n + 1` coordinates is `(n x + w) / (n + 1)`. If `ξ'` changes by at most `δ` on the distance `2 /
+(n + 1)` from `x`, then `(n + 1) ξ((n x + w) / (n + 1))` is `(n + 1) ξ(n x / (n + 1)) + w ξ'(x)` up
+to `δ`. -/
 theorem abs_mul_overlap_increment_sub_le {ξ ξ' : ℝ → ℝ} {n δ x w : ℝ} (hn : 0 ≤ n)
     (hξ : ∀ y ∈ Icc (-1 : ℝ) 1, HasDerivWithinAt ξ (ξ' y) (Icc (-1) 1) y)
     (hx : x ∈ Icc (-1 : ℝ) 1) (hw : w ∈ Icc (-1 : ℝ) 1)
