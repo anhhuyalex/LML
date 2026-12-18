@@ -145,13 +145,16 @@ theorem mul_tanh_mem_Ioo {t : ℝ} (ht : |t| ≤ 1) (x : ℝ) : t * tanh x ∈ I
   rw [abs_mul]
   exact (mul_le_of_le_one_left (abs_nonneg _) ht).trans_lt (abs_tanh_lt_one x)
 
+theorem hasDerivAt_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) (x : ℝ) :
+    HasDerivAt (fun x => artanh (t * tanh x))
+      ((1 - (t * tanh x) ^ 2)⁻¹ * (t * (1 - tanh x ^ 2))) x :=
+  HasDerivAt.comp (h₂ := artanh) x (hasDerivAt_artanh (mul_tanh_mem_Ioo ht x))
+    ((hasDerivAt_tanh x).const_mul t)
+
 /-- **The message function** `x ↦ artanh (t * tanh x)` of a coupling is `|t|`-Lipschitz. -/
 theorem lipschitzWith_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) :
     LipschitzWith ‖t‖₊ fun x => artanh (t * tanh x) := by
-  have hd : ∀ x, HasDerivAt (fun x => artanh (t * tanh x))
-      ((1 - (t * tanh x) ^ 2)⁻¹ * (t * (1 - tanh x ^ 2))) x := fun x =>
-    HasDerivAt.comp (h₂ := artanh) x (hasDerivAt_artanh (mul_tanh_mem_Ioo ht x))
-      ((hasDerivAt_tanh x).const_mul t)
+  have hd := hasDerivAt_artanh_mul_tanh ht
   refine lipschitzWith_of_nnnorm_deriv_le (fun x => (hd x).differentiableAt) fun x => ?_
   rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Real.norm_eq_abs,
     Real.norm_eq_abs]

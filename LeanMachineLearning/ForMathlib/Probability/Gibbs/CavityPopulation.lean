@@ -65,16 +65,21 @@ theorem existsUnique_isFixedPt_cavityBias {J : Ω → ℝ} (hJ : Measurable J) (
     rw [tsum_eq_sum (s := range (d ω)) fun i hi => ite_eq_right (by simpa using hi),
       sum_congr rfl (g := fun _ => ENNReal.ofReal |tanh (J ω)|)
         fun i hi => ite_eq_left (mem_range.1 hi), sum_const, card_range, nsmul_eq_mul]
-  refine existsUnique_isFixedPt_map_prod_infinitePi (L := L)
+  have hLm : ∀ i, Measurable fun ω => L ω i := fun i =>
+    Measurable.ite (measurableSet_lt measurable_const hd)
+      (continuous_tanh.measurable.comp hJ).norm.ennreal_ofReal measurable_const
+  refine existsUnique_isFixedPt_map_prod_infinitePi (q := fun i => ∫⁻ ω, L ω i ∂ρ)
     (F := fun ω u => artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), u i))) ?_
-    isCompact_Icc measurableSet_Icc ⟨0, by simpa using hJ₀0⟩ (fun ω u _ => ?_) (fun i => ?_)
-    (fun ω u v _ _ => ?_) (by simpa only [hsum] using hq)
+    isCompact_Icc measurableSet_Icc ⟨0, by simpa using hJ₀0⟩ (fun ω u _ => ?_)
+    (fun u v _ _ => ?_) (by rwa [← lintegral_tsum fun i => (hLm i).aemeasurable,
+      lintegral_congr hsum])
   · have := measurable_sum_range_comp hd
     fun_prop
   · exact abs_le.1 ((abs_artanh_tanh_mul_tanh_le _ _).trans (hJ₀ ω))
-  · exact Measurable.ite (measurableSet_lt measurable_const hd)
-      (continuous_tanh.measurable.comp hJ).norm.ennreal_ofReal measurable_const
-  · refine (lipschitzWith_artanh_mul_tanh (abs_tanh_lt_one (J ω)).le _ _).trans ?_
+  have hpt : ∀ ω, edist (artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), u i)))
+      (artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), v i))) ≤
+      ∑' i, L ω i * edist (u i) (v i) := fun ω => by
+    refine (lipschitzWith_artanh_mul_tanh (abs_tanh_lt_one (J ω)).le _ _).trans ?_
     rw [edist_add_left, ← enorm_eq_nnnorm, Real.enorm_eq_ofReal_abs,
       tsum_eq_sum (s := range (d ω)) fun i hi => by rw [hL]; simp_all,
       sum_congr rfl (g := fun i => ENNReal.ofReal |tanh (J ω)| * edist (u i) (v i))
@@ -82,6 +87,9 @@ theorem existsUnique_isFixedPt_cavityBias {J : Ω → ℝ} (hJ : Measurable J) (
     gcongr
     simp only [edist_eq_enorm_sub, ← sum_sub_distrib]
     exact enorm_sum_le _ _
+  refine (lintegral_mono hpt).trans_eq ?_
+  rw [lintegral_tsum fun i => ((hLm i).mul_const _).aemeasurable]
+  exact tsum_congr fun i => lintegral_mul_const _ (hLm i)
 
 /-- **The law of the cavity magnetizations is unique** (Krzakala–Zdeborová, Section 4.3.2) for a
 coupling `J` with `E[d] |tanh J| < 1`, and it exists. -/

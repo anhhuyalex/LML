@@ -4457,8 +4457,8 @@ $TQ$ and $Q$ agree.
         MeasureTheory.existsUnique_isFixedPt_map_prod_infinitePi,
         MeasureTheory.transportCost_iterate_map_prod_infinitePi_le}
   \leanok
-Let $F_\omega:E^{\mathbb N}\to E$ preserve a nonempty compact set $K\subseteq E$ and satisfy
-$d(F_\omega u,F_\omega v)\le\sum_iL_i(\omega)\,d(u_i,v_i)$ on $K$ with $q=\mathbb E\sum_iL_i<1$. Let $T\mu$ be the law of
+Let $F_\omega:E^{\mathbb N}\to E$ preserve a nonempty compact set $K\subseteq E$ and satisfy, on average over $\omega$,
+$\mathbb E\,d(F_\omega u,F_\omega v)\le\sum_iq_i\,d(u_i,v_i)$ on $K$ with $q=\sum_iq_i<1$. Let $T\mu$ be the law of
 $F_\omega(u_0,u_1,\dots)$ with $u_i\sim\mu$ i.i.d. Then $T$ has exactly one fixed point $\mu_\star$ among the probability
 measures on $K$, and the optimal transport cost satisfies
 $\mathcal T_d(T^n\mu,\mu_\star)\le q^n\,\mathcal T_d(\mu,\mu_\star)$.
@@ -4611,11 +4611,84 @@ $\beta^{-1}\log\cosh(\beta x_\beta)\to|x|$ when $x_\beta\to x$, since $|y|-\log2
 neighbours is finite.
 \end{proof}
 
+\begin{lemma}[Shifting a symmetric nonincreasing function]\label{lem:inference-zk:anderson}
+  \lean{MeasureTheory.integral_mul_comp_sub_le_integral_mul,
+        ProbabilityTheory.gaussianPDFReal_zero_le_of_abs_le,
+        ProbabilityTheory.integral_comp_add_gaussianReal_le}
+  \leanok
+If $f,g$ are nonincreasing functions of the norm, then $\int f(y)\,g(y-x)\,dy\le\int f(y)\,g(y)\,dy$. Hence
+$\mathbb Ew(G+x)\le\mathbb Ew(G)$ for a centred Gaussian $G$ and a symmetric nonincreasing $w$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Substituting $y\to x-y$ shows that twice the difference of the two sides is
+$\int\big(f(y)-f(x-y)\big)\big(g(y)-g(y-x)\big)\,dy$, and the two factors have the same sign.
+\end{proof}
+
+\begin{theorem}[Exercise 4.2 (2), (4): the paramagnetic side]\label{thm:inference-zk:ex42-paramagnet}
+  \lean{MeasureTheory.integral_abs_comp_add_sub_gaussianReal_le,
+        MeasureTheory.existsUnique_isFixedPt_gaussianCavity,
+        MeasureTheory.map_prod_pi_comp_add_sum_map_neg,
+        MeasureTheory.map_neg_eq_of_isFixedPt_gaussianCavity,
+        MeasureTheory.existsUnique_isFixedPt_zeroTemperature,
+        Real.hasDerivAt_artanh_mul_tanh,
+        MeasureTheory.existsUnique_isFixedPt_positiveTemperature}
+  \leanok
+  \uses{thm:inference-zk:rde, lem:inference-zk:anderson}
+\zksource{Chapter 4, Exercise~4.2}
+Let each node have $n$ further neighbours, a centred Gaussian field $h$ of variance $v$, and send
+$g(h+\sum_{i\le n}u_i)$. Suppose that $|g(b)-g(a)|\le\int_a^bw$ with $w$ symmetric nonincreasing and
+$n\,\mathbb Ew(h)<1$. Then exactly one law of messages is invariant, and it is symmetric when $g$ is odd, so the
+magnetization vanishes. This applies at zero temperature, $g(y)=\max(-1,\min(y,1))$, when $2n^2<\pi v$ (for $n=3$:
+$v>18/\pi\approx5.73$), and at positive temperature, $g(y)=\mathrm{atanh}(\tanh J\tanh y)$, when
+\[
+n\,|\tanh J|\,\mathbb E\,\frac{1-\tanh^2h}{1-\tanh^2J\,\tanh^2h}<1 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+$\mathbb E|g(h+a)-g(h+b)|\le\int_a^b\mathbb Ew(h+s)\,ds\le\mathbb Ew(h)\,|a-b|$ by
+Lemma~\ref{lem:inference-zk:anderson}, so the recursion contracts on average
+(Theorem~\ref{thm:inference-zk:rde}), although no single node function need contract. The spin flip maps invariant laws
+to invariant laws.
+\end{proof}
+
+\begin{theorem}[Monotone recursive distributional equations]\label{thm:inference-zk:monotone-rde}
+  \lean{MeasureTheory.integral_pi_le_integral_pi_of_monotone,
+        MeasureTheory.exists_isFixedPt_map_prod_pi_of_monotone}
+  \leanok
+Let $F_\omega:K^n\to K$ be continuous and monotone on a compact $K\subset\mathbb R$, and let $\mu_0\le T\mu_0$ in the
+stochastic order. Then $T$ has a fixed point above $\mu_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Product measures preserve the stochastic order, so $T$ does, and the iterates $T^k\mu_0$ increase. The integrals of
+monotone functions therefore converge; every Lipschitz function is a difference of monotone ones, so $T^k\mu_0$
+converges weakly. $T$ is weakly continuous, so the limit is fixed.
+\end{proof}
+
+\begin{theorem}[Exercise 4.2 (2): the ferromagnetic side]\label{thm:inference-zk:ex42-ferromagnet}
+  \lean{MeasureTheory.exists_isFixedPt_zeroTemperature_magnetized}
+  \leanok
+  \uses{thm:inference-zk:monotone-rde}
+\zksource{Chapter 4, Exercise~4.2}
+At zero temperature with $n=3$ and $0<v\le1/8$ some invariant law of messages has magnetization at least $4/5$; its spin
+flip is another with magnetization at most $-4/5$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The law $\mu_0=\frac1{20}\delta_{-1}+\frac1{10}\delta_0+\frac{17}{20}\delta_1$ satisfies $\mu_0\le T\mu_0$, using
+$\mathbb P(h\ge0)\ge\frac12$ and $\mathbb P(h\ge-1)\ge49/50$ and a finite computation over the three incoming messages.
+Apply Theorem~\ref{thm:inference-zk:monotone-rde}.
+\end{proof}
+
 \begin{remark}[What is not formalized in Exercise 4.2]\label{rem:inference-zk:ex42-numerics}
 \zksource{Chapter 4, Exercise~4.2}
-Items (2) and (4) ask for numerical phase diagrams obtained with population dynamics. The statement behind the
-algorithm, that the recursion has a unique invariant law at low connectivity or high temperature, is
-Theorem~\ref{thm:inference-zk:population-dynamics}.
+Items (2) and (4) ask for numerical phase diagrams obtained with population dynamics. Proved are bounds on both sides of
+the boundary (Theorems~\ref{thm:inference-zk:ex42-paramagnet} and~\ref{thm:inference-zk:ex42-ferromagnet}), not the
+boundary itself: floating point computations suggest magnetized solutions at zero temperature up to much larger variance
+than $1/8$, and these are not proofs. The error of population dynamics with a finite population is not treated, and no
+figure is produced.
 \end{remark}
 
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}

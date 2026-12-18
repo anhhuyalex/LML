@@ -1060,20 +1060,20 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
     `IsTree.mul_prod_bpEdge_eq_prod_bpVertex` was not rederived from the reparametrization: it would
     need a new leaf induction, longer than the present proof.
 
-- [ ] **G2. Exercise 4.2 (2), (4): proved bounds on the phase boundary** (small to medium).
-  - Weaken `hFL` in `existsUnique_isFixedPt_map_prod_infinitePi` to a Lipschitz bound after
-    averaging over `omega`. The present theorem becomes a corollary.
-  - Paramagnetic side: `c sup_x E f'(beta h + x) < 1` gives a unique invariant law, hence
-    `mbar = 0` for Gaussian fields. The supremum is at `x = 0` (symmetric unimodal functions; reuse
-    `Measure/ReflectionOrder.lean`). At zero temperature with `c = 3` the condition is
-    `3 erf(1 / sqrt(2 D)) < 1`, that is `D > 5.39`.
-  - Ordered side: the iteration from `delta_1` is monotone, so a law `rho0` with `rho0 <= T rho0`
-    stochastically and positive mean forces `mbar > 0`. Prove it for small `D` with atoms
-    `{-1, 0, 1}`. Floating point runs (not proofs) find such laws up to `D = 1.08` with 3 atoms,
-    `2.31` with 9 and `2.93` with 33. An explicit threshold in Lean needs verified bounds on the
-    Gaussian distribution function.
-  - Optional: error of population dynamics with a finite population in the contracting regime; a
-    script for the figure, outside Lean.
+- [x] **G2. Exercise 4.2 (2), (4): proved bounds on the phase boundary** (done 2026-12-17).
+      `MeasureTheory/Integral/RadialAntitone.lean`,
+      `MeasureTheory/Measure/MonotoneRecursiveDistributionalEquation.lean`,
+      `Probability/Gibbs/RandomFieldCavity.lean`.
+  - The contraction theorems now take only the averaged Lipschitz bound; the pointwise form was
+    replaced, not kept beside it (one caller, updated).
+  - Paramagnet: unique and symmetric invariant law when `n E w(h) < 1`; zero temperature for
+    `2 n^2 < pi v` (`v > 18 / pi` for `n = 3`), positive temperature with the integral condition.
+  - Ferromagnet: a general existence theorem for monotone recursions above a law `mu_0 <= T mu_0`;
+    at zero temperature `n = 3`, `0 < v <= 1/8`, magnetization at least `4/5`.
+  - Kept: the ferromagnetic threshold `1/8` (three atoms allow about `1.08`; a larger value needs
+    finer bounds on the Gaussian distribution function); `Fin n` children in the monotone theorem
+    (product monotonicity is by induction on `n`; random degrees have no caller); no finite
+    population error and no figure (optional).
 
 - [ ] **G3. Correlation decay** (medium). The effect of the boundary at depth `l` on a message.
   - R1: at most the sum over non-backtracking paths of `tanh^l |J|`.
