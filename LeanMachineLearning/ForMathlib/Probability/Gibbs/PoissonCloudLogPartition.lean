@@ -84,9 +84,9 @@ theorem abs_cloudEnergy_sub_le (ε : Λ → ℕ → Ω → A → ℝ) {C : Λ �
     |cloudEnergy ε n ω σ - cloudEnergy ε m ω σ| ≤ ∑ a, C a * |(n a : ℝ) - m a| := by
   simp only [cloudEnergy, ← sum_sub_distrib]
   refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun a _ => ?_)
-  have hL := lipschitzWith_of_dist_succ_le (f := fun k => ∑ j ∈ range k, ε a j ω σ)
-    (C := C a) fun k => by rw [sum_range_succ, Real.dist_eq, sub_add_cancel_left, abs_neg]
-                           exact hC a k ω σ
+  have hL := lipschitzWith_of_norm_succ_sub_le (g := fun k => ∑ j ∈ range k, ε a j ω σ)
+    (C := C a) fun k => by
+      rw [sum_range_succ, add_sub_cancel_left, Real.norm_eq_abs]; exact hC a k ω σ
   rw [← Real.dist_eq, ← Nat.dist_eq]
   exact hL.dist_le_mul (n a) (m a)
 

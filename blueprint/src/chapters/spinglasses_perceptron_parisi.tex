@@ -1634,38 +1634,53 @@ the step path $q$ the value is the value of its recursion. The paper argues in t
 \end{proof}
 
 \begin{lemma}[A Poisson number of terms]\label{lem:pp:poisson-number}
-  \lean{lipschitzWith_of_dist_succ_le,
+  \lean{LipschitzWith.integrable_of_integrable_dist,
+        LipschitzWith.norm_integral_sub_le_integral_dist,
+        lipschitzWith_of_dist_succ_le,
+        lipschitzWith_of_norm_succ_sub_le,
         ProbabilityTheory.norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le,
+        ProbabilityTheory.integrable_poissonMeasure_of_norm_succ_sub_le,
+        ProbabilityTheory.hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le,
         MeasureTheory.abs_cloudEnergy_sub_le,
         MeasureTheory.abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le}
   \leanok
-Let $E$ be a real Banach space and $g:\mathbb N\to E$ with $\|g(n+1)-g(n)\|\le C$ for all $n$. Let $K$ be a Poisson variable with mean $r\ge0$. Then for every $m\in\mathbb N$,
+Let $g$ be a $C$-Lipschitz map from a pseudometric space to a real Banach space, and let $\mu$ be a probability measure under which $x\mapsto d(x,x_0)$ is integrable. Then $g$ is integrable and $\|\int g\,d\mu-g(x_0)\|\le C\int d(x,x_0)\,d\mu$.
+
+Let $g:\mathbb N\to E$ with $\|g(n+1)-g(n)\|\le C$ for all $n$; such a $g$ is $C$-Lipschitz. Let $K_t$ be a Poisson variable with mean $t\ge0$. Then $g$ is integrable for every Poisson law, and for every $m\in\mathbb N$,
 \[
- \big\|\mathbb E\,g(K)-g(m)\big\|\le C\big(\sqrt r+|r-m|\big).
+ \big\|\mathbb E\,g(K_r)-g(m)\big\|\le C\big(\sqrt r+|r-m|\big).
 \]
+If $E$ is finite-dimensional, then for $t>0$ the map $t\mapsto\mathbb E\,g(K_t)$ has the derivative $\mathbb E\,[g(K_t+1)-g(K_t)]$.
 In particular, let $\Lambda$ be finite, let the energy of a configuration be the sum over $a\in\Lambda$ of $n_a$ terms with $|\cdot|\le C_a$, and let the counts $n_a$ be independent Poisson variables with means $r_a$, independent of the terms. Then the mean of $\log\sum\exp$ of the energy differs from its value at the counts $m_a$ by at most $\sum_aC_a(\sqrt{r_a}+|r_a-m_a|)$.
 \end{lemma}
 \begin{proof}
   \leanok
-The map $g$ is $C$-Lipschitz on $\mathbb N$, so $\|\mathbb E\,g(K)-g(m)\|\le C\,\mathbb E|K-m|\le C(\mathbb E|K-r|+|r-m|)$. By the Cauchy--Schwarz inequality, $\mathbb E|K-r|\le\sqrt{\operatorname{Var}K}=\sqrt r$. For the second claim, one more term of type $a$ changes the energy of every configuration by at most $C_a$, so it changes $\log\sum\exp$ by at most $C_a$. Apply the first claim to one count at a time.
+For the first claim, $\|g(x)\|\le\|g(x_0)\|+C\,d(x,x_0)$, and $\|\int g\,d\mu-g(x_0)\|\le\int\|g(x)-g(x_0)\|\,d\mu$. For the sequence, apply it with $x_0=m$: $\|\mathbb E\,g(K_r)-g(m)\|\le C\,\mathbb E|K_r-m|\le C(\mathbb E|K_r-r|+|r-m|)$. By the Cauchy--Schwarz inequality, $\mathbb E|K_r-r|\le\sqrt{\operatorname{Var}K_r}=\sqrt r$. The derivative is the general formula for Poisson averages, which needs $g$ integrable for a Poisson law with a larger mean. For the second claim, one more term of type $a$ changes the energy of every configuration by at most $C_a$, so it changes $\log\sum\exp$ by at most $C_a$. Apply the first claim to one count at a time.
 \end{proof}
 
 \begin{theorem}[A Poisson number of patterns]\label{thm:pp:poisson-patterns}
   \lean{SpinGlasses.abs_perceptronFreeEnergy_succ_sub_le,
         SpinGlasses.abs_perceptronFreeEnergy_le,
         SpinGlasses.measurable_perceptronFreeEnergy,
-        SpinGlasses.abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le}
+        SpinGlasses.integrable_perceptronFreeEnergy,
+        SpinGlasses.abs_integral_perceptronFreeEnergy_succ_sub_le,
+        SpinGlasses.abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le,
+        SpinGlasses.hasDerivAt_integral_poissonMeasure_perceptronFreeEnergy}
   \leanok
   \uses{def:pp:free-energy, lem:pp:poisson-number}
 \textbf{[Section~5.2]} Let $|f|\le C$, and let $x_1,x_2,\dots$ be random patterns with any joint law. One more pattern changes $F_{N,M}(f)$ by at most $C$, so $|F_{N,M}(f)|\le MC$. Let $K$ be a Poisson variable with mean $r$, independent of the patterns. Then for every $m\in\mathbb N$,
 \[
  \big|\mathbb E\,F_{N,K}(f)-\mathbb E\,F_{N,m}(f)\big|\le C\big(\sqrt r+|r-m|\big).
 \]
-With $r=\alpha N$ and $m=\lfloor\alpha N\rfloor$, the pressures differ by $O(N^{-1/2})$. The paper uses the Poisson number of patterns of the enriched model in the proof of the upper bound.
+With $r=\alpha N$ and $m=\lfloor\alpha N\rfloor$, the pressures differ by $O(N^{-1/2})$. Moreover, for $r>0$,
+\[
+ \frac{d}{dr}\,\mathbb E\,F_{N,K_r}(f)=\mathbb E\big[F_{N,K_r+1}(f)-F_{N,K_r}(f)\big]\qquad\text{\textbf{[(5.8)]}},
+\]
+where $K_r$ is a Poisson variable with mean $r$. With $r=Nt$ this is $N$ times the derivative in $t$, and the increment is the logarithm in (5.8). The paper uses the Poisson number of patterns of the enriched model in the proof of the upper bound.
 \end{theorem}
 \begin{proof}
   \leanok
-The free energy with one more pattern is $\log\sum_\sigma\exp(H(\sigma)+f(\cdot))$, where $H$ is the energy with the first patterns, so the difference is at most $\sup|f|$. Apply Lemma~\ref{lem:pp:poisson-number} to $g(n)=\mathbb E\,F_{N,n}(f)$.
+The free energy with one more pattern is $\log\sum_\sigma\exp(H(\sigma)+f(\cdot))$, where $H$ is the energy with the first patterns, so the difference is at most $\sup|f|$. Apply Lemma~\ref{lem:pp:poisson-number} to $g(n)=\mathbb E\,F_{N,n}(f)$, and exchange the mean over the patterns with the difference.
 \end{proof}
 
 \section{The planned limit theorem}\label{sec:pp:planned}

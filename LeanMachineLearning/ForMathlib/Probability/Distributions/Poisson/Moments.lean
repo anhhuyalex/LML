@@ -142,7 +142,8 @@ theorem integral_sq_poissonMeasure (r : ℝ≥0) :
     (by simpa using (integrable_natCast_poissonMeasure r).add (integrable_const 1))
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one] at this
   rw [show (fun n : ℕ => (n : ℝ) ^ 2) = fun n : ℕ => (n : ℝ) * n by funext n; ring, this,
-    integral_add (integrable_natCast_poissonMeasure r) (integrable_const 1), integral_natCast_poissonMeasure]
+    integral_add (integrable_natCast_poissonMeasure r) (integrable_const 1),
+    integral_natCast_poissonMeasure]
   simp; ring
 
 /-- A Poisson variable is square integrable. -/

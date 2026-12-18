@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Function.L1Space.Integrable
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Lipschitz functions of integrable functions
@@ -13,6 +13,11 @@ public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 A Lipschitz function grows at most linearly, so for a finite measure its composition with an
 integrable function is integrable. Mathlib has `LipschitzWith.comp_memLp` for Lipschitz functions
 that vanish at `0`, where the measure can be infinite.
+
+On a pseudometric space the same holds when the distance to a point is integrable
+(`LipschitzWith.integrable_of_integrable_dist`). For a probability measure the mean of the
+function is then within `K ∫ d(x, x₀) dμ` of its value at `x₀`
+(`LipschitzWith.norm_integral_sub_le_integral_dist`).
 -/
 
 @[expose] public section
@@ -36,5 +41,32 @@ theorem integrable_comp {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsF
     (hφ : LipschitzWith K φ) {f : α → E} (hf : Integrable f μ) : Integrable (fun x => φ (f x)) μ :=
   ((integrable_const ‖φ 0‖).add (hf.norm.const_mul K)).mono'
     (hφ.continuous.comp_aestronglyMeasurable hf.1) (ae_of_all _ fun _ => hφ.norm_le_add_mul_norm _)
+
+section PseudoMetric
+
+variable {α : Type*} [MeasurableSpace α] [PseudoMetricSpace α] {μ : Measure α} {g : α → F}
+
+/-- A Lipschitz function on a pseudometric space is integrable for a finite measure under which the
+distance to a point is integrable. -/
+theorem integrable_of_integrable_dist [IsFiniteMeasure μ] (hg : LipschitzWith K g)
+    (hgm : AEStronglyMeasurable g μ) (x₀ : α) (hd : Integrable (fun x => dist x x₀) μ) :
+    Integrable g μ :=
+  ((integrable_const ‖g x₀‖).add (hd.const_mul K)).mono' hgm (ae_of_all _ fun x =>
+    (norm_le_norm_add_norm_sub' (g x) (g x₀)).trans
+      (add_le_add_right (by simpa only [dist_eq_norm] using hg.dist_le_mul x x₀) _))
+
+/-- **The mean of a Lipschitz function against its value at a point:**
+`‖∫ g dμ - g x₀‖ ≤ K ∫ d(x, x₀) dμ` for a probability measure `μ`. -/
+theorem norm_integral_sub_le_integral_dist [NormedSpace ℝ F] [CompleteSpace F]
+    [IsProbabilityMeasure μ] (hg : LipschitzWith K g) (hgm : AEStronglyMeasurable g μ) (x₀ : α)
+    (hd : Integrable (fun x => dist x x₀) μ) :
+    ‖∫ x, g x ∂μ - g x₀‖ ≤ K * ∫ x, dist x x₀ ∂μ := by
+  have hi := hg.integrable_of_integrable_dist hgm x₀ hd
+  rw [← integral_const_mul, ← one_smul ℝ (g x₀), ← probReal_univ (μ := μ), ← integral_const,
+    ← integral_sub hi (integrable_const _)]
+  exact norm_integral_le_of_norm_le (hd.const_mul K) (ae_of_all _ fun x => by
+    simpa only [dist_eq_norm] using hg.dist_le_mul x x₀)
+
+end PseudoMetric
 
 end LipschitzWith
