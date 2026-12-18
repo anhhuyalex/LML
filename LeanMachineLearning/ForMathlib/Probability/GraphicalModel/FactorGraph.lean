@@ -134,6 +134,7 @@ section Partition
 
 variable [Fintype ι] [Fintype F]
 
+omit [Fintype ι] [Fintype F] in
 instance [Fintype Λ] (v : ι ⊕ F) : Fintype (State scope Λ v) := by
   rcases v with i | a
   · exact inferInstanceAs (Fintype Λ)
