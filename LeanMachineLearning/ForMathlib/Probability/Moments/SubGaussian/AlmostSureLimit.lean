@@ -16,6 +16,11 @@ about the means of `F n`. The limit is along any countably generated filter.
 
 ## Main declarations
 
+* `ProbabilityTheory.lintegral_le_of_tendsto_of_lintegral_le`: Fatou's lemma for a uniform bound.
+* `ProbabilityTheory.lintegral_ofReal_le_of_tendsto_of_integral_le`,
+  `ProbabilityTheory.integral_le_of_tendsto_of_integral_le`: Fatou's lemma for real integrals of
+  eventually nonnegative, eventually integrable functions, after the TauCeti library
+  (`TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean`).
 * `ProbabilityTheory.lintegral_exp_mul_prod_lintegral_exp_neg_le_of_tendsto`: the passage to the
   limit for the product `𝔼 exp (t Y) 𝔼 exp (-t Y)`.
 * `ProbabilityTheory.hasSubgaussianMGF_sub_integral_of_ae_tendsto`: if the symmetrized moments of
@@ -41,6 +46,46 @@ theorem lintegral_le_of_tendsto_of_lintegral_le
       lintegral_congr_ae (hlim.mono fun _ hx => hx.liminf_eq.symm)
     _ ≤ liminf (fun n => ∫⁻ x, F n x ∂μ) l := lintegral_liminf_le' hm
     _ ≤ B := liminf_le_of_frequently_le' (Eventually.of_forall hb).frequently
+
+/-- **Fatou's lemma for lower integrals of real functions.**  If, along a countably generated
+filter, the real functions `F n` are eventually integrable and almost everywhere nonnegative,
+converge almost everywhere to `f`, and frequently have `∫ F n ≤ B`, then
+`∫⁻ ofReal f ≤ ofReal B`.  This is `TauCeti.lintegral_ofReal_le_of_tendsto_of_integral_le` of the
+TauCeti library (`TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean`), proved here through
+`lintegral_le_of_tendsto_of_lintegral_le`. -/
+theorem lintegral_ofReal_le_of_tendsto_of_integral_le
+    {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {l : Filter ι}
+    [l.IsCountablyGenerated] {F : ι → Ω → ℝ} {f : Ω → ℝ} {B : ℝ}
+    (hFi : ∀ᶠ n in l, Integrable (F n) μ) (hF0 : ∀ᶠ n in l, 0 ≤ᵐ[μ] F n)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => F n x) l (𝓝 (f x)))
+    (hb : ∃ᶠ n in l, ∫ x, F n x ∂μ ≤ B) :
+    ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≤ ENNReal.ofReal B := by
+  obtain ⟨u, hu, h⟩ := exists_seq_forall_of_frequently (hb.and_eventually (hFi.and hF0))
+  refine lintegral_le_of_tendsto_of_lintegral_le (l := atTop)
+    (F := fun n x => ENNReal.ofReal (F (u n) x)) (fun n => (h n).2.1.aemeasurable.ennreal_ofReal)
+    (hlim.mono fun x hx => (ENNReal.continuous_ofReal.tendsto _).comp (hx.comp hu)) fun n => ?_
+  rw [← ofReal_integral_eq_lintegral_ofReal (h n).2.1 (h n).2.2]
+  exact ENNReal.ofReal_le_ofReal (h n).1
+
+/-- **Fatou's lemma for real integrals.**  If, along a countably generated filter, the real
+functions `F n` are eventually integrable and almost everywhere nonnegative, converge almost
+everywhere to `f`, and frequently have `∫ F n ≤ B`, then `∫ f ≤ B`.  No dominating function is
+needed.  This is `TauCeti.integral_le_of_tendsto_of_integral_le` of the TauCeti library
+(`TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean`). -/
+theorem integral_le_of_tendsto_of_integral_le
+    {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {l : Filter ι}
+    [l.IsCountablyGenerated] {F : ι → Ω → ℝ} {f : Ω → ℝ} {B : ℝ}
+    (hFi : ∀ᶠ n in l, Integrable (F n) μ) (hF0 : ∀ᶠ n in l, 0 ≤ᵐ[μ] F n)
+    (hlim : ∀ᵐ x ∂μ, Tendsto (fun n => F n x) l (𝓝 (f x)))
+    (hb : ∃ᶠ n in l, ∫ x, F n x ∂μ ≤ B) : ∫ x, f x ∂μ ≤ B := by
+  obtain ⟨u, hu, h⟩ := exists_seq_forall_of_frequently (hb.and_eventually (hFi.and hF0))
+  have hf0 : 0 ≤ᵐ[μ] f := by
+    filter_upwards [hlim, ae_all_iff.2 fun n => (h n).2.2] with x hx hx0
+    exact ge_of_tendsto' (hx.comp hu) hx0
+  rw [integral_eq_lintegral_of_nonneg_ae hf0 (aestronglyMeasurable_of_tendsto_ae atTop
+    (fun n => (h n).2.1.aestronglyMeasurable) (hlim.mono fun x hx => hx.comp hu))]
+  exact ENNReal.toReal_le_of_le_ofReal ((integral_nonneg_of_ae (h 0).2.2).trans (h 0).1)
+    (lintegral_ofReal_le_of_tendsto_of_integral_le hFi hF0 hlim hb)
 
 /-- The symmetrized exponential moment factorizes:
 `𝔼 exp (t (g - g')) = 𝔼 exp (t g) 𝔼 exp (-t g)` for an independent copy `g'` of `g`. -/

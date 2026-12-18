@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedHolder
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
 /-!
 # Hölder bounds for products with powers
@@ -237,5 +238,20 @@ theorem rpow_inv_integral_abs_integral_mul_pow_le {Z : Type*} [MeasurableSpace Z
         rw [Real.mul_rpow (Real.rpow_nonneg hIA0 _) (Real.rpow_nonneg hIB0 _),
           ← Real.rpow_mul hIA0, ← Real.rpow_mul hIB0]
         congr 2 <;> field_simp
+
+/-- **A product against the average of the powers.**  For `n = |ι| ≥ 1` real functions whose
+`n`-th powers are integrable, `|∫ ∏ i, F i| ≤ (∑ i, ∫ |F i|^n) / n` (the arithmetic-geometric
+mean inequality under the integral). -/
+theorem abs_integral_prod_le_sum_integral_pow_div {Ω ι : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [Fintype ι] [Nonempty ι] (F : ι → Ω → ℝ)
+    (hF : ∀ i, Integrable (fun ω => |F i ω| ^ Fintype.card ι) μ) :
+    |∫ ω, ∏ i, F i ω ∂μ| ≤ (∑ i, ∫ ω, |F i ω| ^ Fintype.card ι ∂μ) / Fintype.card ι := by
+  refine abs_integral_le_integral_abs.trans ?_
+  rw [← integral_finsetSum _ fun i _ => hF i, ← integral_div]
+  refine integral_mono_of_nonneg (ae_of_all _ fun ω => abs_nonneg _)
+    ((integrable_finsetSum _ fun i _ => hF i).div_const _) (ae_of_all _ fun ω => ?_)
+  change |∏ i, F i ω| ≤ (∑ i, |F i ω| ^ Fintype.card ι) / Fintype.card ι
+  rw [Finset.abs_prod]
+  simpa using prod_abs_le_sum_pow_div_card Finset.univ Finset.univ_nonempty (fun i => F i ω)
 
 end MeasureTheory

@@ -213,7 +213,7 @@ lemma sk_gaussian_fluctuation_upper_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 
   set K₀ : ℝ := 2 * Cb 0 * Real.exp (cU ^ 2 / 2) with hK₀def
   have hCb0 : 0 ≤ Cb 0 := hCnn 0 (Nat.zero_le _)
   obtain ⟨C, hC0, hC⟩ := exists_gibbs_fluctuation_pow_le (k := 2 * k) (by omega)
-    (Cb := fun j => Cb j + K₀) (c := cU) (fun j hj => by have := hCnn j hj; positivity) hcU
+    (fun j => Cb j + K₀) cU
   obtain ⟨K', hK'0, hK'u⟩ := sk_overlap_moment_le_of_exp_unif β₀ hβ₀ (2 * k)
   set C₂ : ℝ := C with hC₂
   have hC₂0 : 0 ≤ C₂ := hC0

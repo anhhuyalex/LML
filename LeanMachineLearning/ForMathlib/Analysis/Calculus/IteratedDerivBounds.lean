@@ -16,6 +16,10 @@ import Mathlib.Analysis.Calculus.Deriv.CompMul
 The differentiability assumptions express existence of the derivatives, separately from bounds
 on Lean's total `iteratedDeriv`. Continuity of the highest derivative is not required.
 For `n = 3` these are the regularity assumptions in Talagrand's perceptron hypothesis (2.7).
+
+Compactly supported `C^j` functions have bounded `j`-th derivatives
+(`HasCompactSupport.exists_norm_iteratedDeriv_le`), and subtracting a constant changes only the
+derivative of order zero (`iterate_deriv_sub_const`, `abs_iterate_deriv_sub_const_le_add`).
 -/
 
 @[expose] public section
@@ -102,3 +106,30 @@ theorem exists_norm_iteratedDeriv_le_of_hasCompactSupport_deriv {𝕜 F : Type*}
     | succ n ih => simpa only [iteratedDeriv_succ] using ih.deriv
   exact (iteratedDeriv_succ' (n := k) (f := f) ▸ hcs k).exists_bound_of_continuous
     (hf.continuous_iteratedDeriv (k + 1) le_rfl)
+
+/-- A compactly supported function that is `C^j` has a bounded `j`-th derivative. -/
+theorem HasCompactSupport.exists_norm_iteratedDeriv_le {𝕜 F : Type*}
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F] {f : 𝕜 → F} {j : ℕ}
+    (hc : HasCompactSupport f) (hf : ContDiff 𝕜 j f) :
+    ∃ C : ℝ, ∀ x, ‖iteratedDeriv j f x‖ ≤ C := by
+  have hcs : ∀ n, HasCompactSupport (iteratedDeriv n f) := fun n => by
+    induction n with
+    | zero => simpa only [iteratedDeriv_zero] using hc
+    | succ n ih => simpa only [iteratedDeriv_succ] using ih.deriv
+  exact (hcs j).exists_bound_of_continuous (hf.continuous_iteratedDeriv j le_rfl)
+
+/-- Subtracting a constant does not change the derivatives of positive order. -/
+theorem iterate_deriv_sub_const {j : ℕ} (hj : 0 < j) (V : ℝ → ℝ) (c : ℝ) :
+    deriv^[j] (fun y => V y - c) = deriv^[j] V := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hj
+  have hd : deriv (fun y => V y - c) = deriv V := funext fun y => deriv_sub_const c
+  rw [zero_add, Function.iterate_succ]
+  simp only [Function.comp_apply, hd]
+
+/-- `|(V - c)^{(j)}| ≤ |V^{(j)}| + |c|` for every order `j`. -/
+theorem abs_iterate_deriv_sub_const_le_add (V : ℝ → ℝ) (c : ℝ) (j : ℕ) (x : ℝ) :
+    |deriv^[j] (fun y => V y - c) x| ≤ |deriv^[j] V x| + |c| := by
+  rcases Nat.eq_zero_or_pos j with rfl | hj
+  · exact abs_sub _ _
+  · rw [iterate_deriv_sub_const hj]
+    exact le_add_of_nonneg_right (abs_nonneg c)

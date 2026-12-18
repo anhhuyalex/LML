@@ -12,6 +12,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.PiUpdate
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Hyperbolic
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.DotProductBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.ExpSumAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.MomentHolder
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 
 /-!
 # Interpolation between a Gaussian projection and independent Gaussians
@@ -40,8 +42,8 @@ against `𝔼 ∏ ℓ, deriv^[pairCount p ℓ] V (Z_s ℓ)`) satisfies
 * `SpinGlasses.ExpTame`: smooth functions with exponentially bounded derivatives.
 * `SpinGlasses.ExpTame.hasDerivAt_integral_derivProd_projPath`: the first derivative.
 * `SpinGlasses.ExpTame.hasDerivAt_projSum`: the iterated derivative structure.
-* `SpinGlasses.exists_abs_projSum_le_of_bound`: a bound uniform in the data, in `N` and in all `V`
-  with the same explicit exponential bounds on their derivatives.
+* `SpinGlasses.abs_projSum_le`: a bound uniform in the data, in `N` and in all `V` with the same
+  bound `M` on the Gaussian moments of their derivatives (variance at most `B`).
 * `SpinGlasses.ExpTame.measurable_projSum`: measurability in the data `u`.
 
 ## References
@@ -52,6 +54,7 @@ against `𝔼 ∏ ℓ, deriv^[pairCount p ℓ] V (Z_s ℓ)`) satisfies
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Finset
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -438,69 +441,6 @@ private theorem integrable_average_exp_projPath (u : Fin m → Fin N → ℝ) (v
   (integrable_finsetSum _ fun l _ => (integrable_exp_mul_projPath u v s b l).add
     (integrable_exp_mul_projPath u v s (-b) l)).const_mul _
 
-/-- If the squared norms of the data are at most `B`, the average of `exp (± b Z_s l)` over the
-coordinates `l` of the path and both signs has integral at most `2 exp (b² B / 2)`. -/
-private theorem integral_average_exp_projPath_le (hm : 0 < m) {B : ℝ} {u : Fin m → Fin N → ℝ}
-    {v : ℝ} (hu : ∀ l, u l ⬝ᵥ u l ≤ B) (hv : v ^ 2 ≤ B) (s b : ℝ) :
-    ∫ ω, (1 / (Fintype.card (Fin m) : ℝ)) * ∑ l,
-      (Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
-        Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))))
-      ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ 2 * Real.exp (b ^ 2 / 2 * B) := by
-  have hm' : (m : ℝ) ≠ 0 := by exact_mod_cast hm.ne'
-  have hvar (l : Fin m) : (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l) ≤ B :=
-    calc (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l)
-        ≤ Real.cos s ^ 2 * B + Real.sin s ^ 2 * B := by
-          rw [mul_pow]
-          exact add_le_add (mul_le_mul_of_nonneg_left hv (sq_nonneg _))
-            (mul_le_mul_of_nonneg_left (hu l) (sq_nonneg _))
-      _ = B := by rw [← add_mul, Real.cos_sq_add_sin_sq, one_mul]
-  have hI (b' : ℝ) (l : Fin m) : ∫ ω,
-      Real.exp (b' * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
-        ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ Real.exp (b' ^ 2 / 2 * B) := by
-    rw [integral_exp_mul_projPath]
-    exact Real.exp_le_exp.2 (mul_le_mul_of_nonneg_left (hvar l) (by positivity))
-  have hadd (l : Fin m) : Integrable (fun ω =>
-      Real.exp (b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))) +
-        Real.exp (-b * (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))))
-      ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
-    (integrable_exp_mul_projPath u v s b l).add (integrable_exp_mul_projPath u v s (-b) l)
-  rw [integral_const_mul, integral_finsetSum _ fun l _ => hadd l]
-  calc _ ≤ (1 / (Fintype.card (Fin m) : ℝ)) * ∑ _l : Fin m, 2 * Real.exp (b ^ 2 / 2 * B) := by
-        gcongr with l
-        rw [integral_add (integrable_exp_mul_projPath u v s b l)
-          (integrable_exp_mul_projPath u v s (-b) l), two_mul]
-        exact add_le_add (hI b l) ((hI (-b) l).trans_eq (by rw [neg_sq]))
-    _ = _ := by
-        simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        field_simp
-
-theorem abs_integral_derivProd_projPath_le {C₀ c : ℝ} (hm : 0 < m) (a : Fin m → ℕ) (B : ℝ)
-    (hC₀ : 0 ≤ C₀) (hc : 0 ≤ c)
-    (hbd : ∀ y : Fin m → ℝ, |∏ ℓ, deriv^[a ℓ] V (y ℓ)| ≤ C₀ * Real.exp (c * ∑ l, |y l|)) :
-    ∀ (N : ℕ) (u : Fin m → Fin N → ℝ) (v s : ℝ),
-      (∀ l, u l ⬝ᵥ u l ≤ B) → v ^ 2 ≤ B →
-        |∫ ω, ∏ ℓ, deriv^[a ℓ] V
-          (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2))
-            ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
-              (Measure.pi fun _ : Fin N => gaussianReal 0 1))| ≤
-          2 * C₀ * Real.exp ((m * c) ^ 2 / 2 * max B 0) := by
-  intro N u v s hu hv
-  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.1 hm
-  have h := norm_integral_le_of_norm_le
-    ((integrable_average_exp_projPath u v s (Fintype.card (Fin m) * c)).const_mul C₀)
-    (f := fun ω => ∏ ℓ, deriv^[a ℓ] V
-      (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2)))
-    (ae_of_all _ fun ω => (hbd _).trans
-      (mul_le_mul_of_nonneg_left (Real.exp_mul_sum_abs_le_average_exp hc _) hC₀))
-  rw [integral_const_mul, Real.norm_eq_abs] at h
-  refine h.trans ((mul_le_mul_of_nonneg_left (integral_average_exp_projPath_le hm
-    (fun l => (hu l).trans (le_max_left B 0)) (hv.trans (le_max_left B 0)) s _) hC₀).trans_eq ?_)
-  rw [Fintype.card_fin]
-  ring
-
 theorem continuous_projPath_uncurry (v s : ℝ) :
     Continuous fun x : (Fin m → Fin N → ℝ) × ((Fin m → ℝ) × (Fin N → ℝ)) =>
       fun l => Real.cos s * (v * x.2.1 l) + Real.sin s * (x.1 l ⬝ᵥ x.2.2) := by
@@ -541,35 +481,93 @@ theorem pairCount_le {r : ℕ} (p : Fin r → Fin m × Fin m) (ℓ : Fin m) : pa
   exact Finset.single_le_sum (f := fun ℓ => pairCount p ℓ) (fun _ _ => Nat.zero_le _)
     (Finset.mem_univ ℓ)
 
-/-- **Uniform bound on the path functional.**  The constant `C` depends only on `m`, `r`, `B`
-and on explicit exponential bounds `Cb`, `c` for the derivatives of `V` up to order `2 r`,
-not on `V` itself. -/
-theorem exists_abs_projSum_le_of_bound (hm : 0 < m) (r : ℕ) (B : ℝ) {Cb : ℕ → ℝ} {c : ℝ}
-    (hCb : ∀ j ≤ 2 * r, 0 ≤ Cb j) (hc : 0 ≤ c) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (V : ℝ → ℝ),
-      (∀ j ≤ 2 * r, ∀ x, |deriv^[j] V x| ≤ Cb j * Real.exp (c * |x|)) →
-      ∀ (N : ℕ) (u : Fin m → Fin N → ℝ) (v s : ℝ), (∀ l, u l ⬝ᵥ u l ≤ B) → v ^ 2 ≤ B →
-        |projSum V u v r s| ≤
-          C * ∑ p : Fin r → Fin m × Fin m,
-            |∏ i, (u (p i).1 ⬝ᵥ u (p i).2 - if (p i).1 = (p i).2 then v ^ 2 else 0)| := by
-  set K : (Fin r → Fin m × Fin m) → ℝ := fun p =>
-    2 * (∏ ℓ, Cb (pairCount p ℓ)) * Real.exp ((m * (m * c)) ^ 2 / 2 * max B 0) with hK
-  have hK0 : ∀ p, 0 ≤ K p := fun p => by
-    simp only [hK]
-    exact mul_nonneg (mul_nonneg (by norm_num)
-      (Finset.prod_nonneg fun ℓ _ => hCb _ (pairCount_le p ℓ))) (Real.exp_pos _).le
-  refine ⟨∑ p, K p, Finset.sum_nonneg fun p _ => hK0 p, fun V hbd N u v s hu hv => ?_⟩
+/-- The coordinate `Z_s l = cos s (v ξ_l) + sin s (u l ⬝ y)` of the Gaussian-projection path
+has law `𝒩(0, (cos s · v)² + sin² s · (u l ⬝ u l))`. -/
+theorem map_projPath_apply (u : Fin m → Fin N → ℝ) (v s : ℝ) (l : Fin m) :
+    ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+        (Measure.pi fun _ : Fin N => gaussianReal 0 1)).map
+        (fun ω => Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)) =
+      gaussianReal 0 ((Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l)).toNNReal := by
+  have h := map_dotProduct_add_dotProduct_prod (Pi.single l (Real.cos s * v)) (Real.sin s • u l)
+  have hf : (fun ω : (Fin m → ℝ) × (Fin N → ℝ) =>
+      Pi.single l (Real.cos s * v) ⬝ᵥ ω.1 + (Real.sin s • u l) ⬝ᵥ ω.2) =
+      fun ω => Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2) :=
+    funext fun ω => by simp [single_dotProduct, smul_dotProduct, mul_assoc]
+  rw [hf] at h
+  rw [h, dotProduct_smul, smul_dotProduct, smul_eq_mul, smul_eq_mul, dotProduct_single,
+    Pi.single_eq_same]
+  congr 3
+  · ring
+  · ring
+
+/-- **Moment form of the bound on the path integrals.**  If, for the derivatives of `V` of order
+at most `J`, the `m`-th absolute moments against every centered Gaussian of variance at most `B`
+are finite and at most `M`, then so is `|𝔼 ∏ ℓ, V^{(a ℓ)}(Z_s ℓ)|` for every multi-index
+`a ≤ J`, uniformly in the data with `u l ⬝ u l ≤ B`, `v² ≤ B` and in `s`. -/
+theorem abs_integral_derivProd_projPath_le (hm : 0 < m) {J : ℕ} {B M : ℝ}
+    (hM : ∀ j ≤ J, ∀ w : ℝ≥0, (w : ℝ) ≤ B →
+      Integrable (fun x => |deriv^[j] V x| ^ m) (gaussianReal 0 w) ∧
+        ∫ x, |deriv^[j] V x| ^ m ∂gaussianReal 0 w ≤ M)
+    (a : Fin m → ℕ) (ha : ∀ ℓ, a ℓ ≤ J) (u : Fin m → Fin N → ℝ) (v s : ℝ)
+    (hu : ∀ l, u l ⬝ᵥ u l ≤ B) (hv : v ^ 2 ≤ B) :
+    |∫ ω, ∏ ℓ, deriv^[a ℓ] V (Real.cos s * (v * ω.1 ℓ) + Real.sin s * (u ℓ ⬝ᵥ ω.2))
+        ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1))| ≤ M := by
+  have : Nonempty (Fin m) := Fin.pos_iff_nonempty.1 hm
+  have hZ (l : Fin m) : Measurable fun ω : (Fin m → ℝ) × (Fin N → ℝ) =>
+      Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2) := by
+    simp only [dotProduct]
+    fun_prop
+  have hvar (l : Fin m) :
+      (((Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l)).toNNReal : ℝ) ≤ B := by
+    have h0 : 0 ≤ (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l) :=
+      add_nonneg (sq_nonneg _) (mul_nonneg (sq_nonneg _) (dotProduct_self_star_nonneg _))
+    rw [Real.coe_toNNReal _ h0]
+    calc (Real.cos s * v) ^ 2 + Real.sin s ^ 2 * (u l ⬝ᵥ u l)
+        ≤ Real.cos s ^ 2 * B + Real.sin s ^ 2 * B := by
+          rw [mul_pow]
+          exact add_le_add (mul_le_mul_of_nonneg_left hv (sq_nonneg _))
+            (mul_le_mul_of_nonneg_left (hu l) (sq_nonneg _))
+      _ = B := by rw [← add_mul, Real.cos_sq_add_sin_sq, one_mul]
+  have hmom (l : Fin m) : Integrable (fun ω : (Fin m → ℝ) × (Fin N → ℝ) => |deriv^[a l] V
+        (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))| ^ m)
+        ((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
+      ∫ ω, |deriv^[a l] V (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2))| ^ m
+        ∂((Measure.pi fun _ : Fin m => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤ M := by
+    obtain ⟨hi, hle⟩ := hM (a l) (ha l) _ (hvar l)
+    rw [← map_projPath_apply u v s l] at hi hle
+    refine ⟨(integrable_map_measure hi.aestronglyMeasurable (hZ l).aemeasurable).1 hi, ?_⟩
+    rwa [integral_map (hZ l).aemeasurable hi.aestronglyMeasurable] at hle
+  have h := abs_integral_prod_le_sum_integral_pow_div (fun l (ω : (Fin m → ℝ) × (Fin N → ℝ)) =>
+    deriv^[a l] V
+    (Real.cos s * (v * ω.1 l) + Real.sin s * (u l ⬝ᵥ ω.2)))
+    (by simpa only [Fintype.card_fin] using fun l => (hmom l).1)
+  simp only [Fintype.card_fin] at h
+  refine h.trans ?_
+  rw [div_le_iff₀ (by exact_mod_cast hm)]
+  calc _ ≤ ∑ _l : Fin m, M := Finset.sum_le_sum fun l _ => (hmom l).2
+    _ = M * m := by simp [mul_comm]
+
+/-- **Moment form of the uniform bound on the path functional.**  Under the moment bound `M` for
+the derivatives of order at most `2 r`, `|projSum V u v r s| ≤ M ∑_p |∏ i, T_{p i}|`, uniformly
+in `N`, the data with `u l ⬝ u l ≤ B`, `v² ≤ B`, and `s`. -/
+theorem abs_projSum_le (hm : 0 < m) (r : ℕ) {B M : ℝ}
+    (hM : ∀ j ≤ 2 * r, ∀ w : ℝ≥0, (w : ℝ) ≤ B →
+      Integrable (fun x => |deriv^[j] V x| ^ m) (gaussianReal 0 w) ∧
+        ∫ x, |deriv^[j] V x| ^ m ∂gaussianReal 0 w ≤ M)
+    (u : Fin m → Fin N → ℝ) (v s : ℝ) (hu : ∀ l, u l ⬝ᵥ u l ≤ B) (hv : v ^ 2 ≤ B) :
+    |projSum V u v r s| ≤
+      M * ∑ p : Fin r → Fin m × Fin m,
+        |∏ i, (u (p i).1 ⬝ᵥ u (p i).2 - if (p i).1 = (p i).2 then v ^ 2 else 0)| := by
   simp only [projSum_def]
   refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
   rw [Finset.mul_sum]
   refine Finset.sum_le_sum fun p _ => ?_
   rw [abs_mul, mul_comm]
-  refine mul_le_mul ?_ le_rfl (abs_nonneg _) (Finset.sum_nonneg fun p _ => hK0 p)
-  have hder := abs_integral_derivProd_projPath_le hm (pairCount p) B
-    (Finset.prod_nonneg fun ℓ _ => hCb _ (pairCount_le p ℓ)) (by positivity)
-    (abs_derivProd_le_of_bound (fun j hj => hCb j hj) hc hbd (pairCount p)
-      (fun ℓ => pairCount_le p ℓ)) N u v s hu hv
-  exact hder.trans ((Finset.single_le_sum (f := K) (fun p _ => hK0 p) (Finset.mem_univ p)))
+  exact mul_le_mul_of_nonneg_right (abs_integral_derivProd_projPath_le hm hM
+    (pairCount p) (pairCount_le p) u v s hu hv) (abs_nonneg _)
 
 theorem continuous_projPath (u : Fin m → Fin N → ℝ) (v s : ℝ) :
     Continuous fun ω : (Fin m → ℝ) × (Fin N → ℝ) =>
@@ -777,25 +775,26 @@ open scoped ContDiff in
 theorem ExpTame.sub_const {V : ℝ → ℝ} (hV : ExpTame V) (c₀ : ℝ) : ExpTame (fun x => V x - c₀) where
   contDiff := hV.contDiff.sub contDiff_const
   bound j := by
-    cases j with
-    | zero =>
-      obtain ⟨C, c, hC, hc, h⟩ := hV.bound 0
-      refine ⟨C + |c₀|, c, by positivity, hc, fun x => ?_⟩
-      have h1 : 1 ≤ Real.exp (c * |x|) := Real.one_le_exp (by positivity)
-      have h2 := h x
-      simp only [Function.iterate_zero, id] at h2 ⊢
-      calc |V x - c₀| ≤ |V x| + |c₀| := abs_sub _ _
-        _ ≤ C * Real.exp (c * |x|) + |c₀| * Real.exp (c * |x|) := by
-          gcongr
-          exact le_mul_of_one_le_right (abs_nonneg _) h1
-        _ = _ := by ring
-    | succ j =>
-      obtain ⟨C, c, hC, hc, h⟩ := hV.bound (j + 1)
-      refine ⟨C, c, hC, hc, fun x => ?_⟩
-      have hd : deriv (fun x => V x - c₀) = deriv V := by
-        funext y; exact deriv_sub_const c₀
-      rw [Function.iterate_succ_apply, hd, ← Function.iterate_succ_apply]
-      exact h x
+    obtain ⟨C, c, hC, hc, h⟩ := hV.bound j
+    refine ⟨C + |c₀|, c, by positivity, hc, fun x => ?_⟩
+    have h1 : 1 ≤ Real.exp (c * |x|) := Real.one_le_exp (by positivity)
+    calc |deriv^[j] (fun y => V y - c₀) x| ≤ |deriv^[j] V x| + |c₀| :=
+          abs_iterate_deriv_sub_const_le_add V c₀ j x
+      _ ≤ C * Real.exp (c * |x|) + |c₀| * Real.exp (c * |x|) :=
+          add_le_add (h x) (le_mul_of_one_le_right (abs_nonneg _) h1)
+      _ = _ := by ring
+
+open scoped ContDiff in
+/-- A smooth function with compact support is exponentially tame: all its derivatives are
+bounded. -/
+theorem ExpTame.of_hasCompactSupport {V : ℝ → ℝ} (hV : ContDiff ℝ ∞ V)
+    (hc : HasCompactSupport V) : ExpTame V where
+  contDiff := hV
+  bound j := by
+    obtain ⟨C, hC⟩ := hc.exists_norm_iteratedDeriv_le (hV.of_le (by simp) : ContDiff ℝ j V)
+    refine ⟨max C 0, 0, le_max_right _ _, le_rfl, fun x => ?_⟩
+    rw [zero_mul, Real.exp_zero, mul_one, ← iteratedDeriv_eq_iterate]
+    exact (hC x).trans (le_max_left _ _)
 
 /-- An exponentially tame function of a scaled standard Gaussian is integrable. -/
 theorem ExpTame.integrable_comp_mul_gaussianReal {V : ℝ → ℝ} (hV : ExpTame V) (v : ℝ) :
@@ -840,31 +839,18 @@ theorem norm_integral_comp_mul_gaussianReal_le {E : Type*} [NormedAddCommGroup E
   ring
 
 /-- Subtracting a constant keeps explicit exponential bounds, at the price of adding the
-constant to the order-zero (and, for simplicity, every) coefficient. -/
+constant to every coefficient. -/
 theorem abs_iterate_deriv_sub_const_le {V : ℝ → ℝ} {J : ℕ} {Cb : ℕ → ℝ} {c c₀ K₀ : ℝ}
     (hK₀ : |c₀| ≤ K₀) (hbd : ∀ j ≤ J, ∀ x, |deriv^[j] V x| ≤ Cb j * Real.exp (c * |x|))
     (hc : 0 ≤ c) :
     ∀ j ≤ J, ∀ x, |deriv^[j] (fun y => V y - c₀) x| ≤ (Cb j + K₀) * Real.exp (c * |x|) := by
   intro j hj x
   have h1 : (1 : ℝ) ≤ Real.exp (c * |x|) := Real.one_le_exp (by positivity)
-  have hCb : 0 ≤ Cb j := by
-    have := (abs_nonneg _).trans (hbd j hj x)
-    exact nonneg_of_mul_nonneg_left this (Real.exp_pos _)
   have hK : 0 ≤ K₀ := (abs_nonneg _).trans hK₀
-  cases j with
-  | zero =>
-    simp only [Function.iterate_zero, id] at *
-    calc |V x - c₀| ≤ |V x| + |c₀| := abs_sub _ _
-      _ ≤ Cb 0 * Real.exp (c * |x|) + K₀ * Real.exp (c * |x|) := by
-        gcongr
-        · exact hbd 0 hj x
-        · exact hK₀.trans (le_mul_of_one_le_right hK h1)
-      _ = _ := by ring
-  | succ j =>
-    have hd : deriv (fun y => V y - c₀) = deriv V := by
-      funext y; exact deriv_sub_const c₀
-    rw [Function.iterate_succ_apply, hd, ← Function.iterate_succ_apply]
-    refine (hbd (j + 1) hj x).trans ?_
-    exact mul_le_mul_of_nonneg_right (by linarith) (Real.exp_pos _).le
+  calc |deriv^[j] (fun y => V y - c₀) x| ≤ |deriv^[j] V x| + |c₀| :=
+        abs_iterate_deriv_sub_const_le_add V c₀ j x
+    _ ≤ Cb j * Real.exp (c * |x|) + K₀ * Real.exp (c * |x|) :=
+        add_le_add (hbd j hj x) (hK₀.trans (le_mul_of_one_le_right hK h1))
+    _ = _ := by ring
 
 end SpinGlasses

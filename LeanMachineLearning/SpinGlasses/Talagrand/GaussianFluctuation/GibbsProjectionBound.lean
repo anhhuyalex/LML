@@ -23,9 +23,9 @@ then gives `|Q_0(π/2)| ≤ C A / (2^m m!)`, and `Q_0(π/2)` is `𝔼_y (⟨V(u 
 ## Main declarations
 
 * `SpinGlasses.hasDerivAt_gibbsProjSum`: the derivative of the Gibbs-averaged path functional.
-* `SpinGlasses.exists_gibbs_fluctuation_abs_le`: the bound on `|𝔼_y ⟨V(u ⬝ y)⟩^m|` by the Gibbs
-  average of the products of Gram entries, with a constant depending only on explicit derivative
-  bounds for `V`.
+* `SpinGlasses.abs_gibbs_fluctuation_le`: the bound on `|𝔼_y ⟨V(u ⬝ y)⟩^m|` by the Gibbs
+  average of the products of Gram entries, with the constant `M / (2^m m!)`, where `M` bounds the
+  Gaussian moments of the derivatives of `V`.
 
 ## References
 
@@ -35,6 +35,7 @@ then gives `|Q_0(π/2)| ≤ C A / (2^m m!)`, and `Q_0(π/2)` is `𝔼_y (⟨V(u 
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Finset
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -179,38 +180,35 @@ theorem gibbsProjSum_zero_index_pi_div_two (hV : ExpTame V) (hm : 0 < m) (f : α
 end Gibbs
 
 /-- **The Taylor step of Theorem 1.7.11, uniformly over a family of observables.**  Let `m ≥ 1`
-and let `Cb`, `c` be explicit exponential bounds for the derivatives of order `≤ 2 m`.  There is
-`C ≥ 0`, depending only on `m`, `Cb`, `c`, such that for every exponentially tame `V` obeying these
-bounds, every `v² ≤ 4` with `∫ V(v t) dγ = 0`, every Gibbs measure `μ = count.tilted f` on a finite
+and let `V` be exponentially tame, with `∫ V(v t) dγ = 0` for some `v² ≤ 4`, such that the
+`m`-th absolute moments of its derivatives of order `≤ 2 m` against every centered Gaussian of
+variance at most `4` are at most `M`.  Then for every Gibbs measure `μ = count.tilted f` on a finite
 set `α` and every vector field `u : α → ℝ^N` with `u a ⬝ u a ≤ 4` and `μ`-mean zero,
-`|𝔼_y (∫ V(u ⬝ y) dμ)^m| ≤ C ∑_p ∫ |∏_j T_{p_j}| dμ^{⊗m}`,
+`|𝔼_y (∫ V(u ⬝ y) dμ)^m| ≤ M / (2^m m!) ∑_p ∫ |∏_j T_{p_j}| dμ^{⊗m}`,
 the sum over lists `p` of `m` pairs of replicas. -/
-theorem exists_gibbs_fluctuation_abs_le {m : ℕ} (hm : 0 < m) {Cb : ℕ → ℝ} {c : ℝ}
-    (hCb : ∀ j ≤ 2 * m, 0 ≤ Cb j) (hc : 0 ≤ c) :
-    ∃ C : ℝ, 0 ≤ C ∧ ∀ (V : ℝ → ℝ), ExpTame V →
-      (∀ j ≤ 2 * m, ∀ x, |deriv^[j] V x| ≤ Cb j * Real.exp (c * |x|)) →
-      ∀ v : ℝ, v ^ 2 ≤ 4 → ∫ t, V (v * t) ∂(gaussianReal 0 1) = 0 →
-      ∀ (N : ℕ) (α : Type) [Fintype α] [Nonempty α] [MeasurableSpace α]
-      [MeasurableSingletonClass α] (u : α → Fin N → ℝ), (∀ a, u a ⬝ᵥ u a ≤ 4) → ∀ f : α → ℝ,
-      (∀ j, ∫ a, u a j ∂(Measure.count.tilted f) = 0) →
-      |∫ y : Fin N → ℝ, (∫ a, V (u a ⬝ᵥ y) ∂(Measure.count.tilted f)) ^ m
-          ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)| ≤
-        C * ∑ p : Fin m → Fin m × Fin m, ∫ σ : Fin m → α,
-          |∏ j, (u (σ (p j).1) ⬝ᵥ u (σ (p j).2) - if (p j).1 = (p j).2 then v ^ 2 else 0)|
-            ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) := by
-  obtain ⟨C₀, hC₀, hC⟩ := exists_abs_projSum_le_of_bound hm m 4 hCb hc
-  refine ⟨C₀ / (2 ^ m * (Nat.factorial m : ℝ)), by positivity,
-    fun V hV hbd v hv hV0 N α _ _ _ _ u hu4 f hu0 => ?_⟩
+theorem abs_gibbs_fluctuation_le {m : ℕ} (hm : 0 < m) {M : ℝ} {V : ℝ → ℝ} (hV : ExpTame V)
+    (hM : ∀ j ≤ 2 * m, ∀ w : ℝ≥0, (w : ℝ) ≤ 4 →
+      Integrable (fun x => |deriv^[j] V x| ^ m) (gaussianReal 0 w) ∧
+        ∫ x, |deriv^[j] V x| ^ m ∂gaussianReal 0 w ≤ M)
+    {v : ℝ} (hv : v ^ 2 ≤ 4) (hV0 : ∫ t, V (v * t) ∂(gaussianReal 0 1) = 0)
+    {N : ℕ} {α : Type*} [Finite α] [Nonempty α] [MeasurableSpace α]
+    [MeasurableSingletonClass α] (u : α → Fin N → ℝ) (hu4 : ∀ a, u a ⬝ᵥ u a ≤ 4) (f : α → ℝ)
+    (hu0 : ∀ j, ∫ a, u a j ∂(Measure.count.tilted f) = 0) :
+    |∫ y : Fin N → ℝ, (∫ a, V (u a ⬝ᵥ y) ∂(Measure.count.tilted f)) ^ m
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)| ≤
+      M / (2 ^ m * (Nat.factorial m : ℝ)) * ∑ p : Fin m → Fin m × Fin m, ∫ σ : Fin m → α,
+        |∏ j, (u (σ (p j).1) ⬝ᵥ u (σ (p j).2) - if (p j).1 = (p j).2 then v ^ 2 else 0)|
+          ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f) := by
   rw [← gibbsProjSum_zero_index_pi_div_two u hV hm f v]
   have hchain := Real.abs_chain_zero_le_of_hasDerivAt (n := m)
     (Q := fun r s => gibbsProjSum (m := m) u V f v r s)
-    (M := C₀ * ∑ p : Fin m → Fin m × Fin m, ∫ σ : Fin m → α,
+    (M := M * ∑ p : Fin m → Fin m × Fin m, ∫ σ : Fin m → α,
       |∏ j, (u (σ (p j).1) ⬝ᵥ u (σ (p j).2) - if (p j).1 = (p j).2 then v ^ 2 else 0)|
         ∂(Measure.pi fun _ : Fin m => Measure.count.tilted f))
     (fun r s => hasDerivAt_gibbsProjSum u hV f v r s)
     (fun r hr => gibbsProjSum_zero_eq_zero u hV hm hr f hu0 v hV0)
     (fun s _ => abs_gibbsProjSum_le_of_bound u
-      (fun N' w v' s' hw hv' => hC V hbd N' w v' s' hw hv') hu4 f v hv s)
+      (fun N' w v' s' hw hv' => abs_projSum_le hm m hM w v' s' hw hv') hu4 f v hv s)
   refine hchain.trans (le_of_eq ?_)
   ring
 

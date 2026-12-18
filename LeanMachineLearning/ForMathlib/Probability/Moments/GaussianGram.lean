@@ -30,6 +30,8 @@ A centered Gaussian vector is determined in law by its covariance matrix
 * `ProbabilityTheory.identDistrib_dotProduct_prod`: the same for two independent
   blocks `(u, v) ~ 𝒩(0,1)^{K₁} ⊗ 𝒩(0,1)^{K₂}` and `r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v`, with Gram matrix
   `a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s`.
+* `ProbabilityTheory.map_dotProduct_add_dotProduct_prod`: the single form
+  `a₁ ⬝ᵥ u + a₂ ⬝ᵥ v` has law `𝒩(0, a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂)`.
 
 This is how a Gaussian Hamiltonian is rewritten as a sum of independent Gaussian pieces *in law*
 without any change of variables on the disorder
@@ -201,6 +203,23 @@ theorem identDistrib_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ �
   congr 1
   funext ξ r
   exact sumElim_dotProduct_comp (a₁ r) (a₂ r) ξ
+
+/-- **The law of one linear form of two independent blocks:** for independent standard Gaussian
+vectors `u`, `v`, the variable `a₁ ⬝ᵥ u + a₂ ⬝ᵥ v` has law `𝒩(0, a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂)`. -/
+theorem map_dotProduct_add_dotProduct_prod (a₁ : K₁ → ℝ) (a₂ : K₂ → ℝ) :
+    ((Measure.pi fun _ : K₁ => gaussianReal 0 1).prod
+        (Measure.pi fun _ : K₂ => gaussianReal 0 1)).map (fun q => a₁ ⬝ᵥ q.1 + a₂ ⬝ᵥ q.2) =
+      gaussianReal 0 (a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂).toNNReal := by
+  have hmp := measurePreserving_sumPiEquivProdPi (fun _ : K₁ ⊕ K₂ => gaussianReal 0 1)
+  have hm : Measurable fun q : (K₁ → ℝ) × (K₂ → ℝ) => a₁ ⬝ᵥ q.1 + a₂ ⬝ᵥ q.2 := by
+    simp only [dotProduct]
+    fun_prop
+  rw [← hmp.map_eq, Measure.map_map hm hmp.measurable]
+  have h : (fun q : (K₁ → ℝ) × (K₂ → ℝ) => a₁ ⬝ᵥ q.1 + a₂ ⬝ᵥ q.2) ∘
+      MeasurableEquiv.sumPiEquivProdPi (fun _ : K₁ ⊕ K₂ => ℝ) = fun ξ => Sum.elim a₁ a₂ ⬝ᵥ ξ :=
+    funext fun ξ => (sumElim_dotProduct_comp a₁ a₂ ξ).symm
+  rw [h, map_dotProduct_pi_gaussianReal]
+  simp [dotProduct, Fintype.sum_sum_type]
 
 /-- **Finite Gaussian two-block rotation.**  A coordinatewise linear combination of two
 independent standard Gaussian vectors has the same law as a scaled standard Gaussian vector

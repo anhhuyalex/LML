@@ -15,10 +15,12 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.SKModel.Energy
 /-!
 # The general Gaussian fluctuation principle for the SK model (Talagrand, Theorem 1.7.11)
 
-For `4 β² < 1`, `q = 𝔼 tanh²(β √q z + h)`, an exponentially tame `U` and `k ≥ 1`,
+For `4 β² < 1`, `q = 𝔼 tanh²(β √q z + h)`, a smooth `U` all of whose derivatives have all
+Gaussian moments (the book's condition (1.196)) and `k ≥ 1`,
 `𝔼 (⟨U(N^{-1/2} ∑ y_i (σ_i - ⟨σ_i⟩))⟩ - 𝔼_ξ U(ξ √(1-q)))^{2k} ≤ K / N^k`
 (`SpinGlasses.sk_general_gaussian_fluctuation`).  For every fixed disorder `g` the model-independent
-bound `exists_gibbs_fluctuation_pow_le` controls the left-hand side by a multiple of the overlap
+bound `exists_gibbs_fluctuation_pow_le_of_gaussian_moments` controls the left-hand side by a
+multiple of the overlap
 moment; the SK model enters only through the moment bound `sk_overlap_moment_le_of_exp` for the
 overlap, which is then integrated over `g`.
 
@@ -30,6 +32,7 @@ overlap, which is then integrated over `g`.
 @[expose] public section
 
 open MeasureTheory ProbabilityTheory Finset
+open scoped NNReal
 
 namespace SpinGlasses
 
@@ -43,14 +46,19 @@ theorem integrable_overlapMoment_skGibbsEnergy (N : ℕ) (β h q : ℝ) (k : ℕ
     (fun a => (measurable_skGibbsEnergy N β h a).aemeasurable)
     (fun τ => ((N : ℝ)⁻¹ * ∑ i, ((τ 0 i : ℤ) : ℝ) * ((τ 1 i : ℤ) : ℝ) - q) ^ (2 * k))
 
+open scoped ContDiff in
 /-- **The general Gaussian fluctuation principle (Talagrand, Theorem 1.7.11).**  Let
-`4 β² < 1`, let `q = 𝔼 tanh²(β √q z + h)` and let `U` be exponentially tame.  Then for every `k ≥ 1`
-there is `K` such that for every `N ≥ 1`
+`4 β² < 1`, let `q = 𝔼 tanh²(β √q z + h)` and let `U` be smooth with `𝔼 |U^{(j)}(z)|^n < ∞` for
+every centered Gaussian `z` and all `j`, `n` (condition (1.196)).  Then for every `k ≥ 1` there is
+`K` such that for every `N ≥ 1`
 `𝔼 (⟨U(N^{-1/2} ∑ y_i σ̇_i)⟩ - 𝔼_ξ U(ξ √(1-q)))^{2k} ≤ K / N^k`, where `σ̇_i = σ_i - ⟨σ_i⟩`, `y` is
-a standard Gaussian vector independent of the disorder `g`, and `𝔼` is over `g` and `y`. -/
+a standard Gaussian vector independent of the disorder `g`, and `𝔼` is over `g` and `y`.
+Exponentially tame functions satisfy (1.196) (`ExpTame.integrable_abs_iterate_deriv_pow`). -/
 theorem sk_general_gaussian_fluctuation (β h q : ℝ)
     (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
-    (hβ : 4 * β ^ 2 < 1) {U : ℝ → ℝ} (hU : ExpTame U) {k : ℕ} (hk : 1 ≤ k) :
+    (hβ : 4 * β ^ 2 < 1) {U : ℝ → ℝ} (hU : ContDiff ℝ ∞ U)
+    (hmom : ∀ j n : ℕ, ∀ w : ℝ≥0, Integrable (fun x => |deriv^[j] U x| ^ n) (gaussianReal 0 w))
+    {k : ℕ} (hk : 1 ≤ k) :
     ∃ K : ℝ, 0 < K ∧ ∀ N : ℕ, 0 < N →
       ∫ g : FinPairs N → ℝ, ∫ y : Fin N → ℝ,
         ((∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) -
@@ -60,14 +68,7 @@ theorem sk_general_gaussian_fluctuation (β h q : ℝ)
           ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤ K / (N : ℝ) ^ k := by
   have hq := fixedPoint_mem_Icc hfix
-  set v : ℝ := Real.sqrt (1 - q) with hvdef
-  have hv : v ^ 2 = 1 - q := Real.sq_sqrt (by linarith [hq.2])
-  set c₀ : ℝ := ∫ s, U (v * s) ∂(gaussianReal 0 1) with hc₀
-  have hV : ExpTame (fun x => U x - c₀) := hU.sub_const c₀
-  have hV0 : ∫ t, (fun x => U x - c₀) (v * t) ∂(gaussianReal 0 1) = 0 :=
-    hU.integral_sub_const_mul_gaussianReal v
-  obtain ⟨Cb, c, hCb, hc, hbd⟩ := hV.exists_bound_upTo (2 * (2 * k))
-  obtain ⟨C, hC0, hC⟩ := exists_gibbs_fluctuation_pow_le hk (fun j _ => hCb j) hc
+  obtain ⟨C, hC0, hC⟩ := exists_gibbs_fluctuation_pow_le_of_gaussian_moments hk hU hmom hq.1 hq.2
   obtain ⟨K', hK'0, hK'⟩ := sk_overlap_moment_le_of_exp β h q hfix hβ k
   refine ⟨C * K' + 1, by positivity, fun N hN => ?_⟩
   have hNk : (0 : ℝ) < (N : ℝ) ^ k := by positivity
@@ -76,26 +77,12 @@ theorem sk_general_gaussian_fluctuation (β h q : ℝ)
   set P : Measure (FinPairs N → ℝ) := Measure.pi fun _ : FinPairs N => gaussianReal 0 1 with hP
   set J : (FinPairs N → ℝ) → ℝ := fun g => overlapMoment ξ (skGibbsEnergy N β h g) q k with hJ
   have hJint : Integrable J P := integrable_overlapMoment_skGibbsEnergy N β h q k
-  have hJmom : ∫ g, J g ∂P ≤ K' / (N : ℝ) ^ k := hK' N hN
-  -- for each disorder the Gibbs-side bound
-  have hpt : ∀ g : FinPairs N → ℝ, ∫ y : Fin N → ℝ,
-      ((∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) -
-            ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y)
-          ∂(Measure.count.tilted (skGibbsEnergy N β h g))) - c₀) ^ (2 * k)
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ C * J g := fun g => by
-    simp_rw [sub_integral_count_tilted_eq]
-    exact hC (fun x => U x - c₀) hV hbd q v hq.1 hv hV0 N hN (Fin N → ℤˣ) ξ hξ_sq
-      (skGibbsEnergy N β h g) _ fun a j => rfl
-  have hnonneg : ∀ g : FinPairs N → ℝ, 0 ≤ ∫ y : Fin N → ℝ,
-      ((∫ a, U ((fun i => (Real.sqrt N)⁻¹ * (((a i : ℤ) : ℝ) -
-            ∫ b, ((b i : ℤ) : ℝ) ∂(Measure.count.tilted (skGibbsEnergy N β h g)))) ⬝ᵥ y)
-          ∂(Measure.count.tilted (skGibbsEnergy N β h g))) - c₀) ^ (2 * k)
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) := fun g =>
-    integral_nonneg fun y => Even.pow_nonneg ⟨k, by ring⟩ _
   calc _ ≤ ∫ g, C * J g ∂P :=
-        integral_mono_of_nonneg (ae_of_all _ hnonneg) (hJint.const_mul C) (ae_of_all _ hpt)
+        integral_mono_of_nonneg (ae_of_all _ fun g => integral_nonneg fun y =>
+          Even.pow_nonneg ⟨k, by ring⟩ _) (hJint.const_mul C) (ae_of_all _ fun g =>
+          hC N hN (Fin N → ℤˣ) ξ hξ_sq (skGibbsEnergy N β h g) _ fun a j => rfl)
     _ = C * ∫ g, J g ∂P := integral_const_mul _ _
-    _ ≤ C * (K' / (N : ℝ) ^ k) := mul_le_mul_of_nonneg_left hJmom hC0
+    _ ≤ C * (K' / (N : ℝ) ^ k) := mul_le_mul_of_nonneg_left (hK' N hN) hC0
     _ ≤ (C * K' + 1) / (N : ℝ) ^ k := by
         rw [← mul_div_assoc]
         exact div_le_div_of_nonneg_right (by linarith) hNk.le
