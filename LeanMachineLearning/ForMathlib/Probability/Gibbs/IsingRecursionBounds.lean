@@ -65,7 +65,7 @@ theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 
   have hm' : ∀ i j, m i j = B m i j := fun i j => (congrFun (congrFun hm i) j).symm
   have hm0 : ∀ a b t, m a b t ≠ 0 ∧ m a b t ≠ ∞ :=
     hG.isAcyclic.message_ne_zero_ne_top (fun a s => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩)
-      (fun a b s t => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩) hm'
+      (fun a b s => ⟨fun t => ENNReal.ofReal_ne_top, 1, by simp [exp_pos]⟩) hm'
   -- and the fields they carry
   set a : V → V → ℝ := fun i j => ((m i j 1).toReal - (m i j (-1)).toReal) /
     ((m i j 1).toReal + (m i j (-1)).toReal) with ha

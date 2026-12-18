@@ -178,7 +178,7 @@ theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) {J : Sym2 V → ℝ
   -- positivity of the messages and the effective field at `i`
   have hm0 : ∀ a b t, m a b t ≠ 0 ∧ m a b t ≠ ∞ :=
     hG.isAcyclic.message_ne_zero_ne_top (fun a s => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩)
-      (fun a b s t => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩) hm
+      (fun a b s => ⟨fun t => ENNReal.ofReal_ne_top, 1, by simp [exp_pos]⟩) hm
   obtain ⟨C, hC, hbp⟩ := exists_bpProduct_ising_eq (h := h) (J := fun i k => J s(i, k)) (i := i)
     (T := G.neighborFinset i) fun k _ => hm0 k i
   set b := bpProduct ψ Ψ (fun _ => Measure.count) m i (G.neighborFinset i) with hb

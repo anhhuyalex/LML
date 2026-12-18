@@ -122,13 +122,13 @@ theorem bpProduct_congr (h : ∀ k ∈ T, m k i = m' k i) :
 
 /-- Rescaling the messages rescales the belief propagation product. -/
 theorem bpProduct_mul_const (m : ∀ i _ : V, X i → ℝ≥0∞) {c : V → V → ℝ≥0∞}
-    (hc : ∀ i j, c i j ≠ ∞) (i : V) (T : Finset V) (s : X i) :
+    (hc : ∀ k ∈ T, c k i ≠ ∞) (s : X i) :
     bpProduct ψ Ψ μ (fun i j s => m i j s * c i j) i T s =
       bpProduct ψ Ψ μ m i T s * ∏ k ∈ T, c k i := by
   rw [bpProduct_apply, bpProduct_apply, mul_assoc, ← prod_mul_distrib]
-  refine congrArg (ψ i s * ·) (prod_congr rfl fun k _ => ?_)
+  refine congrArg (ψ i s * ·) (prod_congr rfl fun k hk => ?_)
   simp only [← mul_assoc]
-  rw [lintegral_mul_const' _ _ (hc k i)]
+  rw [lintegral_mul_const' _ _ (hc k hk)]
 
 end bpProduct
 
@@ -136,17 +136,22 @@ end bpProduct
 belief propagation equations solves the normalized ones. -/
 theorem normalized_bpProduct_eq {m : ∀ i _ : V, X i → ℝ≥0∞}
     (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
-    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0) (htop : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ ∞)
+    (h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂μ i ≠ 0)
+    (htop : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂μ i ≠ ∞)
     {η : ∀ i _ : V, X i → ℝ≥0∞} (hη : η = fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹)
     (i j : V) :
     η i j = fun s => bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) s /
       ∫⁻ t, bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) t ∂μ i := by
   set C : ℝ≥0∞ := ∏ k ∈ (G.neighborFinset i).erase j, (∫⁻ t, m k i t ∂μ k)⁻¹ with hC
-  have hC0 : C ≠ 0 := prod_ne_zero_iff.2 fun k _ => ENNReal.inv_ne_zero.2 (htop k i)
-  have hCt : C ≠ ∞ := ENNReal.prod_ne_top fun k _ => ENNReal.inv_ne_top.2 (h0 k i)
+  have hadj : ∀ k ∈ (G.neighborFinset i).erase j, G.Adj k i := fun k hk =>
+    ((mem_neighborFinset ..).1 (mem_of_mem_erase hk)).symm
+  have hC0 : C ≠ 0 := prod_ne_zero_iff.2 fun k hk => ENNReal.inv_ne_zero.2 (htop k i (hadj k hk))
+  have hCt : C ≠ ∞ :=
+    ENNReal.prod_ne_top fun k hk => ENNReal.inv_ne_top.2 (h0 k i (hadj k hk))
   have hstep : ∀ t, bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) t = m i j t * C :=
     fun t => by
-      rw [hη, bpProduct_mul_const m fun i j => ENNReal.inv_ne_top.2 (h0 i j), ← hC, ← hm i j]
+      rw [hη, bpProduct_mul_const m fun k hk => ENNReal.inv_ne_top.2 (h0 k i (hadj k hk)), ← hC,
+        ← hm i j]
   funext s
   simp only [hstep]
   rw [lintegral_mul_const' _ _ hCt, ENNReal.mul_div_mul_right _ _ hC0 hCt, div_eq_mul_inv, hη]
@@ -197,21 +202,23 @@ theorem IsAcyclic.iterate_normalized_bpProduct_eq (hG : G.IsAcyclic)
   funext s
   rw [bpProduct_congr h]
 
-/-- On a finite alphabet with positive finite weights and the counting measure, the messages of
-a forest are positive and finite. -/
+/-- On a finite alphabet with positive finite vertex weights and the counting measure, the
+messages of a forest are positive and finite, as soon as the edge weights are finite and every
+state has a partner state of positive weight (an indicator of a relation, for instance). -/
 theorem IsAcyclic.message_ne_zero_ne_top [∀ i, Finite (X i)]
     [∀ i, MeasurableSingletonClass (X i)] [∀ i, Nonempty (X i)] (hG : G.IsAcyclic)
-    (hψ : ∀ i s, ψ i s ≠ 0 ∧ ψ i s ≠ ∞) (hΨ' : ∀ i j s t, Ψ i j s t ≠ 0 ∧ Ψ i j s t ≠ ∞)
+    (hψ : ∀ i s, ψ i s ≠ 0 ∧ ψ i s ≠ ∞)
+    (hΨ' : ∀ i j s, (∀ t, Ψ i j s t ≠ ∞) ∧ ∃ t, Ψ i j s t ≠ 0)
     {m : ∀ i _ : V, X i → ℝ≥0∞}
     (hm : ∀ i j, m i j = bpProduct ψ Ψ (fun _ => Measure.count) m i ((G.neighborFinset i).erase j))
     (i j : V) (s : X i) : m i j s ≠ 0 ∧ m i j s ≠ ∞ := by
-  have hsum : ∀ (i : V) (f : X i → ℝ≥0∞), (∀ s, f s ≠ 0 ∧ f s ≠ ∞) →
-      ∫⁻ s, f s ∂Measure.count ≠ 0 ∧ ∫⁻ s, f s ∂Measure.count ≠ ∞ := fun i f hf => by
+  have hsum : ∀ (i : V) (f : X i → ℝ≥0∞), (∀ s, f s ≠ ∞) → (∃ s, f s ≠ 0) →
+      ∫⁻ s, f s ∂Measure.count ≠ 0 ∧ ∫⁻ s, f s ∂Measure.count ≠ ∞ := fun i f hf hf0 => by
     have := Fintype.ofFinite (X i)
     rw [lintegral_count, tsum_fintype]
-    refine ⟨fun h => ?_, ENNReal.sum_ne_top.2 fun s _ => (hf s).2⟩
-    obtain ⟨s⟩ := ‹∀ i, Nonempty (X i)› i
-    exact (hf s).1 (sum_eq_zero_iff.1 h s (mem_univ s))
+    refine ⟨fun h => ?_, ENNReal.sum_ne_top.2 fun s _ => hf s⟩
+    obtain ⟨s, hs⟩ := hf0
+    exact hs (sum_eq_zero_iff.1 h s (mem_univ s))
   set F := fun (m : ∀ i _ : V, X i → ℝ≥0∞) i j =>
     bpProduct ψ Ψ (fun _ => Measure.count) m i ((G.neighborFinset i).erase j) with hF
   have h : ∀ (n : ℕ) i j s,
@@ -224,8 +231,8 @@ theorem IsAcyclic.message_ne_zero_ne_top [∀ i, Finite (X i)]
       rw [iterate_succ_apply']
       have hk : ∀ k, ∫⁻ t, Ψ i k s t * F^[n] (fun _ _ _ => 1) k i t ∂Measure.count ≠ 0 ∧
           ∫⁻ t, Ψ i k s t * F^[n] (fun _ _ _ => 1) k i t ∂Measure.count ≠ ∞ :=
-        fun k => hsum k _ fun t => ⟨mul_ne_zero (hΨ' i k s t).1 (ih k i t).1,
-          ENNReal.mul_ne_top (hΨ' i k s t).2 (ih k i t).2⟩
+        fun k => hsum k _ (fun t => ENNReal.mul_ne_top ((hΨ' i k s).1 t) (ih k i t).2)
+          (let ⟨t, ht⟩ := (hΨ' i k s).2; ⟨t, mul_ne_zero ht (ih k i t).1⟩)
       exact ⟨mul_ne_zero (hψ i s).1 (prod_ne_zero_iff.2 fun k _ => (hk k).1),
         ENNReal.mul_ne_top (hψ i s).2 (ENNReal.prod_ne_top fun k _ => (hk k).2)⟩
   rw [← hG.iterate_messagePassing_eq_of_isFixedPt (F := F)
@@ -613,20 +620,22 @@ variable [∀ i, SigmaFinite (μ i)] [∀ i, Nonempty (X i)] {m : ∀ i _ : V, X
 theorem IsTree.lintegral_bpProduct_normalized (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
     (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
     (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
-    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0) (i : V) :
+    (h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂μ i ≠ 0) (i : V) :
     ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
         (G.neighborFinset i) s ∂μ i =
       (∫⁻ x, G.pairWeight ψ Ψ hΨs univ x ∂Measure.pi μ) *
         ∏ k ∈ G.neighborFinset i, (∫⁻ t, m k i t ∂μ k)⁻¹ := by
-  simp only [bpProduct_mul_const m fun i j => ENNReal.inv_ne_top.2 (h0 i j)]
-  rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun k _ => ENNReal.inv_ne_top.2 (h0 k i)),
+  have hc : ∀ k ∈ G.neighborFinset i, (∫⁻ t, m k i t ∂μ k)⁻¹ ≠ ∞ := fun k hk =>
+    ENNReal.inv_ne_top.2 (h0 k i ((mem_neighborFinset ..).1 hk).symm)
+  simp only [bpProduct_mul_const m (c := fun i j => (∫⁻ t, m i j t ∂μ i)⁻¹) hc]
+  rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top hc),
     ← hG.lintegral_pairWeight (hΨ := hΨs) hψ hΨm hm i]
 
 /-- `z ij = Z / (∫ m i j * ∫ m j i)`. -/
 theorem IsTree.lintegral_edge_normalized (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
     (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
     (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
-    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0) {i j : V}
+    (h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂μ i ≠ 0) {i j : V}
     (h : G.Adj i j) :
     ∫⁻ s, ∫⁻ t, (m i j s * (∫⁻ s, m i j s ∂μ i)⁻¹) * Ψ i j s t *
         (m j i t * (∫⁻ t, m j i t ∂μ j)⁻¹) ∂μ j ∂μ i =
@@ -638,7 +647,8 @@ theorem IsTree.lintegral_edge_normalized (hG : G.IsTree) (hψ : ∀ i, Measurabl
   set a := (∫⁻ s, m i j s ∂μ i)⁻¹ with ha
   set b := (∫⁻ t, m j i t ∂μ j)⁻¹ with hb
   have hab : a * b ≠ ∞ :=
-    ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (h0 i j)) (ENNReal.inv_ne_top.2 (h0 j i))
+    ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (h0 i j h))
+      (ENNReal.inv_ne_top.2 (h0 j i h.symm))
   have e : ∀ s t, m i j s * a * Ψ i j s t * (m j i t * b)
       = m i j s * Ψ i j s t * m j i t * (a * b) := fun s t => by ring
   simp only [e, lintegral_mul_const' _ _ hab]
@@ -648,8 +658,8 @@ theorem IsTree.lintegral_edge_normalized (hG : G.IsTree) (hψ : ∀ i, Measurabl
 theorem IsTree.edge_mul_bpProduct_normalized (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
     (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
     (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
-    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0)
-    (htop : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ ∞) {i j : V} (h : G.Adj i j) :
+    (h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂μ i ≠ 0)
+    (htop : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂μ i ≠ ∞) {i j : V} (h : G.Adj i j) :
     (∫⁻ s, ∫⁻ t, (m i j s * (∫⁻ s, m i j s ∂μ i)⁻¹) * Ψ i j s t *
         (m j i t * (∫⁻ t, m j i t ∂μ j)⁻¹) ∂μ j ∂μ i) *
       ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
@@ -659,14 +669,16 @@ theorem IsTree.edge_mul_bpProduct_normalized (hG : G.IsTree) (hψ : ∀ i, Measu
   have hstep : ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
       ((G.neighborFinset i).erase j) s ∂μ i = (∫⁻ s, m i j s ∂μ i) *
         ∏ k ∈ (G.neighborFinset i).erase j, (∫⁻ t, m k i t ∂μ k)⁻¹ := by
-    simp only [bpProduct_mul_const m fun i j => ENNReal.inv_ne_top.2 (h0 i j)]
-    rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun k _ => ENNReal.inv_ne_top.2 (h0 k i))]
+    have hc : ∀ k ∈ (G.neighborFinset i).erase j, (∫⁻ t, m k i t ∂μ k)⁻¹ ≠ ∞ := fun k hk =>
+      ENNReal.inv_ne_top.2 (h0 k i ((mem_neighborFinset ..).1 (mem_of_mem_erase hk)).symm)
+    simp only [bpProduct_mul_const m (c := fun i j => (∫⁻ t, m i j t ∂μ i)⁻¹) hc]
+    rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top hc)]
     congr 1
     exact lintegral_congr fun s => (congrFun (hm i j) s).symm
   rw [hG.lintegral_edge_normalized hψ hΨm hΨs hm h0 h, hstep,
     hG.lintegral_bpProduct_normalized hψ hΨm hΨs hm h0 i,
     ← mul_prod_erase (G.neighborFinset i) _ ((mem_neighborFinset ..).2 h)]
-  have hc := ENNReal.inv_mul_cancel (h0 i j) (htop i j)
+  have hc := ENNReal.inv_mul_cancel (h0 i j h) (htop i j h)
   calc _ = (∫⁻ x, G.pairWeight ψ Ψ hΨs univ x ∂Measure.pi μ) *
         ((∫⁻ t, m j i t ∂μ j)⁻¹ *
           ∏ k ∈ (G.neighborFinset i).erase j, (∫⁻ t, m k i t ∂μ k)⁻¹) *
@@ -678,7 +690,7 @@ normalization constants of the normalized belief propagation messages. -/
 theorem IsTree.mul_prod_bpEdge_eq_prod_bpVertex (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
     (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
     (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
-    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0)
+    (h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂μ i ≠ 0)
     {z : Sym2 V → ℝ≥0∞}
     (hz : ∀ i j, G.Adj i j → z s(i, j) =
       ∫⁻ s, ∫⁻ t, (m i j s * (∫⁻ s, m i j s ∂μ i)⁻¹) * Ψ i j s t *
