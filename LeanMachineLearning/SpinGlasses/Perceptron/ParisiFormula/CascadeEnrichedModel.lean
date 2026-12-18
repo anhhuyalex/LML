@@ -144,18 +144,8 @@ theorem integrable_neg_log_sum_cascadeWeight {r : ℕ} {ζ : ℕ → ℝ}
     (by fun_prop : Measurable fun u : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
       -Real.log (∑ β ∈ L, cascadeWeight(r, u; β))).aestronglyMeasurable ?_
   filter_upwards [hae] with u ⟨hpos, hsum⟩
-  have h1 : cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ))) ≤ ∑ β ∈ L, cascadeWeight(r, u; β) :=
-    Finset.single_le_sum (fun β _ => (hpos β).le) h0L
-  have h2 : ∑ β ∈ L, cascadeWeight(r, u; β) ≤ 1 := by
-    have := hsum.summable.sum_le_tsum L fun β _ => (hpos β).le
-    rwa [hsum.tsum_eq] at this
-  have hlog_le : Real.log (∑ β ∈ L, cascadeWeight(r, u; β)) ≤ 0 :=
-    Real.log_nonpos (Finset.sum_nonneg fun β _ => (hpos β).le) h2
-  have hlog_ge : Real.log (cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ)))) ≤
-      Real.log (∑ β ∈ L, cascadeWeight(r, u; β)) :=
-    Real.log_le_log (hpos _) h1
-  rw [Real.norm_eq_abs, abs_neg, abs_of_nonpos hlog_le]
-  linarith [neg_abs_le (Real.log (cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ)))))]
+  rw [Real.norm_eq_abs, abs_neg]
+  exact Real.abs_log_sum_le_abs_log_of_hasSum_one hpos hsum h0L
 
 /-- **The expected truncation penalty `𝔼[-log ∑_{β ∈ L} cascadeWeight(r, u; β)]` tends to `0`**
 as `L → atTop` in `Finset (Fin r → ℕ)`. -/
@@ -173,18 +163,8 @@ theorem tendsto_integral_neg_log_sum_cascadeWeight {r : ℕ} {ζ : ℕ → ℝ}
       with L hL
     have h0L : (fun _ : Fin r => (0 : ℕ)) ∈ L := Finset.singleton_subset_iff.1 hL
     filter_upwards [hae] with u ⟨hpos, hsum⟩
-    have h1 : cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ))) ≤ ∑ β ∈ L, cascadeWeight(r, u; β) :=
-      Finset.single_le_sum (fun β _ => (hpos β).le) h0L
-    have h2 : ∑ β ∈ L, cascadeWeight(r, u; β) ≤ 1 := by
-      have := hsum.summable.sum_le_tsum L fun β _ => (hpos β).le
-      rwa [hsum.tsum_eq] at this
-    have hlog_le : Real.log (∑ β ∈ L, cascadeWeight(r, u; β)) ≤ 0 :=
-      Real.log_nonpos (Finset.sum_nonneg fun β _ => (hpos β).le) h2
-    have hlog_ge : Real.log (cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ)))) ≤
-        Real.log (∑ β ∈ L, cascadeWeight(r, u; β)) :=
-      Real.log_le_log (hpos _) h1
-    rw [Real.norm_eq_abs, abs_neg, abs_of_nonpos hlog_le]
-    linarith [neg_abs_le (Real.log (cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ)))))]
+    rw [Real.norm_eq_abs, abs_neg]
+    exact Real.abs_log_sum_le_abs_log_of_hasSum_one hpos hsum h0L
   have hlim : ∀ᵐ u ∂cascadeLaw(ζ),
       Tendsto (fun L : Finset (Fin r → ℕ) => -Real.log (∑ β ∈ L, cascadeWeight(r, u; β)))
         atTop (𝓝 0) := by
@@ -231,6 +211,47 @@ theorem monotoneOn_extendFieldPath {r : ℕ} {h : Fin (r + 1) → ℝ} (h0 : 0 �
   · have hj0 : j ≠ 0 := by omega
     simp only [extendFieldPath, hi0, hj0, ↓reduceIte, hi, hj, ↓reduceDIte]
     exact hm (Fin.mk_le_mk.2 (by omega))
+
+/-- The extended path of `h` is a step path on the cascade partition `0 < ζ 0 < ⋯ < ζ (r-1) < 1`. -/
+theorem isStepPath_extendFieldPath {r : ℕ} {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r)) {h : Fin (r + 1) → ℝ}
+    (h0 : 0 ≤ h 0) (hm : Monotone h) :
+    IsStepPath (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+      (extendFieldPath h) where
+  weight_zero := by simp
+  weight_last := by simp
+  value_zero := extendFieldPath_zero h
+  monotoneOn_value := monotoneOn_extendFieldPath h0 hm
+  strictMonoOn_weight := (isStepPath_cascade (q := fun _ => 0) hζ0 hζ1 hmono
+    (fun _ _ _ _ _ => le_rfl) rfl).strictMonoOn_weight
+
+/-- The overlap term `½ ∫₀¹ h q` of two step paths on the cascade partition is the sum
+`½ ∑ᵢ (ζ_{i+1} - ζ_i) q_i h_i`. -/
+theorem integral_stepPath_extendFieldPath_mul {r : ℕ} {ζ : ℕ → ℝ} (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r)) {h q : Fin (r + 1) → ℝ}
+    (h0 : 0 ≤ h 0) (hm : Monotone h) (q0 : 0 ≤ q 0) (hqm : Monotone q) :
+    ∫ u in (0 : ℝ)..1,
+        stepPath (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+          (extendFieldPath h) u *
+        stepPath (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+          (extendFieldPath q) u =
+      ∑ i : Fin (r + 1), ((fun i : ℕ => if i = 0 then (0 : ℝ) else if i ≤ r then ζ (i - 1) else 1)
+        (i.val + 1) - (fun i : ℕ => if i = 0 then (0 : ℝ) else if i ≤ r then ζ (i - 1) else 1)
+          i.val) * q i * h i := by
+  have hh := isStepPath_extendFieldPath hζ0 hζ1 hmono h0 hm
+  have hq := isStepPath_extendFieldPath hζ0 hζ1 hmono q0 hqm
+  have h1 := hh.integral_eq_sum (g := fun u => stepPath (r + 1)
+      (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1) (extendFieldPath h) u *
+    stepPath (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+      (extendFieldPath q) u)
+    (c := fun i => extendFieldPath h (i + 1) * extendFieldPath q (i + 1))
+    (fun i hi u hu => by rw [hh.stepPath_of_mem_Ico hi hu, hq.stepPath_of_mem_Ico hi hu])
+    (Nat.zero_le _)
+  rw [hh.weight_zero, ← Finset.range_eq_Ico, ← Fin.sum_univ_eq_sum_range] at h1
+  rw [h1]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [extendFieldPath_succ, extendFieldPath_succ]
+  ring
 
 theorem enrichedMeanLogPartition_zero_t_zero_u_eq {r N : ℕ} {V : Type*} [DecidableEq V]
     {L : Finset (Fin r → V)} [Nonempty L]
@@ -851,9 +872,11 @@ theorem cascadeTruncatedMeanLogPartition_zero_t_zero_u_le {r N : ℕ} (hN : N �
   change cascadeTruncatedMeanLogPartition (N := N) ζ L f b 0 h 0 ≤ _ at hmono_int
   linarith [hmono_int, hsite_eq]
 
-/-- **Time derivative of `cascadeTruncatedMeanLogPartition` at `t > 0`** (OpenAI, Lemma 5.3,
-Eq. (5.8) for the cascade-averaged finite-leaf enriched model): the derivative in `t` is `N` times
-the expected fresh-pattern increment averaged over the cascade weights `u_c ~ cascadeLaw(ζ)`. -/
+/-- **Time derivative of `cascadeTruncatedMeanLogPartition` at `t > 0`** (OpenAI, Lemma 5.3, the
+step before (5.8), for the cascade-averaged finite-leaf enriched model): the derivative in `t` is
+`N` times the expected increment `L(n + 1) - L(n)` from one more pattern, averaged over the cascade
+weights `u_c ~ cascadeLaw(ζ)`. The paper's form `-𝔼 log ⟨exp f(ĝ · x / √N)⟩` of this increment is
+not derived here. -/
 theorem hasDerivAt_cascadeTruncatedMeanLogPartition_t {r N : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
@@ -1174,9 +1197,7 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h {r N : ℕ} (hN 
       (integrable_enrichedMeanLogPartition_truncatedCascadeWeight hN hζ0 hζ1 hmono
         hf hC h0 hm hb hb0 hu ht),
       ← integral_div]
-  have hIci_diff : Set.Ici (0 : ℝ) \ {0} = Set.Ioi 0 := by
-    ext x; simp [lt_iff_le_and_ne, ne_comm]
-  rw [hIci_diff, ← integral_const_mul]
+  rw [Set.Ici_sdiff_left, ← integral_const_mul]
   have hlim := tendsto_integral_filter_of_dominated_convergence
     (μ := cascadeLaw(ζ)) (l := 𝓝[>] (0 : ℝ))
     (bound := fun _ => (3 / 2 : ℝ) * N * lam (Fin.last r))
@@ -1207,7 +1228,7 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h {r N : ℕ} (hN 
     (integrable_const _)
     (ae_of_all _ fun u_c => by
       have hd := hasDerivWithinAt_iff_tendsto_slope.1 (hpoint_deriv u_c)
-      rw [hIci_diff] at hd
+      rw [Set.Ici_sdiff_left] at hd
       exact hd)
   exact hlim.congr' (eventually_nhdsWithin_of_forall fun a ha => (hslope_eq a ha).symm)
 
@@ -1216,9 +1237,13 @@ end CascadeAveragedModel
 section ComparisonFunctional
 
 /-- **Comparison functional `J_N` for the cascade-averaged finite-leaf enriched model**
-(OpenAI, Eq. (5.9)):
-`J_N(t, h, u) = -N⁻¹ cascadeTruncatedMeanLogPartition(t, h, u) - ½ ∑ w_i q_i h_i + S_I(q) +
-  t (V_f(q) + δ) + ∑_{j < m} pen_j (u_j - 3/2)²`. -/
+(the analogue of OpenAI, Eq. (5.9)):
+`J_N(t, h, u) = -N⁻¹ cascadeTruncatedMeanLogPartition(t, h, u) - ½ ∑ w_i q_i h_i + S_q +
+  t (V_q + δ) + ∑_{j < m} pen_j (u_j - 3/2)²`.
+It differs from (5.9) in four ways: the cascade is truncated to the finite leaf set `L`; the
+numbers `S_q` and `V_q` are parameters (the paper's `S_I(q)` and `V_f(q)`); the penalty weights
+`pen_j` are parameters (the paper's `2^{-j}`); and only the `m` coordinates `enum j` of the
+perturbation are free, the others being fixed at `3/2`. -/
 noncomputable def cascadeComparisonFunctional {r N m : ℕ} (ζ : ℕ → ℝ)
     (L : Finset (Fin r → ℕ)) (f : ℝ → ℝ) (b : ℕ × ℕ → ℝ)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m → ℕ × ℕ) (pen : Fin m → ℝ)
@@ -1327,9 +1352,10 @@ theorem continuousOn_cascadeComparisonFunctional {r N m : ℕ} (hN : N ≠ 0) {�
     (Continuous.continuousOn (by fun_prop))
   exact (((h1.sub h2).add h3).add h4).add h5
 
-/-- **Uniform lower bound on `cascadeComparisonFunctional` at `t = 0`** (OpenAI, Lemma 5.4):
-if `S_q` is an upper bound for `ℓ(h) + ½ ∫₀¹ h(u) q(u) du` (in particular `S_q = S_I(q).toReal`
-when `S_I(q) < ∞`), then at `t = 0` for any feasible `(h, u)`,
+/-- **Uniform lower bound on `cascadeComparisonFunctional` at `t = 0`** (OpenAI, proof of
+Lemma 5.4), for any number `S_q` above `ℓ(h) + ½ ∫₀¹ h(u) q(u) du`. The paper's case
+`S_q = S_I(q)`, where this bound is the definition of the entropy, is
+`cascadeComparisonFunctional_isingEntropy_zero_t_ge`. At `t = 0`, for any feasible `(h, u)`,
 `J_N(0, h, u) ≥ -N⁻¹ (𝔼[-log ∑_{β ∈ L} v_β] + 2 ∑' p, b p ^ 2)`. -/
 theorem cascadeComparisonFunctional_zero_t_ge {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
@@ -1384,8 +1410,40 @@ theorem cascadeComparisonFunctional_zero_t_ge {r N m : ℕ} (hN : N ≠ 0) {ζ :
   dsimp only
   linarith
 
+/-- **The face `t = 0` of the comparison functional, with the entropy of the paper** (OpenAI,
+proof of Lemma 5.4: "at `t = 0`, the entropy definition and (5.4) give `J_N(0, h, u) ≥ -O(e_N²)`").
+Here `S_q = S_I(q)` for the step path `q` on the cascade partition, and `S_I(q) < ∞`. -/
+theorem cascadeComparisonFunctional_isingEntropy_zero_t_ge {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {L : Finset (Fin r → ℕ)} (h0L : (fun _ : Fin r => (0 : ℕ)) ∈ L)
+    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    {q : Fin (r + 1) → ℝ} (q0 : 0 ≤ q 0) (hqm : Monotone q)
+    (hS : isingEntropy (stepPath (r + 1)
+      (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1) (extendFieldPath q)) ≠ ⊤)
+    (V_q δ : ℝ) (enum : Fin m → ℕ × ℕ) {pen : Fin m → ℝ} (hpen : ∀ j, 0 ≤ pen j)
+    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {v : Fin m → ℝ} (hv : ∀ j, v j ∈ Set.Icc (1 : ℝ) 2) :
+    -((N : ℝ)⁻¹ * ((∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) +
+        2 * ∑' p, b p ^ 2)) ≤
+      cascadeComparisonFunctional (N := N) ζ L f b q
+        (isingEntropy (stepPath (r + 1)
+          (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+            (extendFieldPath q))).toReal V_q δ enum pen (0, h, v) := by
+  refine cascadeComparisonFunctional_zero_t_ge hN hζ0 hζ1 hmono h0L hf hC hb hb0 enum hpen h0 hm
+    hv ?_
+  have hle := EReal.toReal_le_toReal (le_isingEntropy _ (isStepPath_extendFieldPath hζ0 hζ1 hmono
+    h0 hm)) (EReal.coe_ne_bot _) hS
+  rw [EReal.toReal_coe, integral_stepPath_extendFieldPath_mul hζ0 hζ1 hmono h0 hm q0 hqm] at hle
+  calc _ = _ := by
+        rw [Finset.mul_sum, Finset.sum_div]
+        congr 1
+        exact Finset.sum_congr rfl fun i _ => by ring
+    _ ≤ _ := hle
 /-- **Uniform lower bound on `cascadeComparisonFunctional` on the top face `h r = H`** (OpenAI,
-Lemma 5.4, Eq. (5.11)): for any feasible `(t, h, v)` with `h (Fin.last r) = H`,
+Lemma 5.4, Eq. (5.11)): for any feasible `(t, h, v)` with `h (Fin.last r) = H`. The hypothesis
+`0 ≤ S_q` holds for the paper's `S_q = S_I(q).toReal` by `isingEntropy_nonneg`. The coefficient
+`w_r (1 - q_r) / 2` of `H` is positive when `q_r < 1`, as the paper assumes;
 `J_N(t, h, v) ≥ w_r (1 - q_r) / 2 * H - √H 𝔼|G| - C_ζ - α (C + |V_q + δ|) -
   N⁻¹ (𝔼[-log ∑_{β ∈ L} v_β] + 2 ∑' p, b p ^ 2)`. -/
 theorem cascadeComparisonFunctional_top_face_ge {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
@@ -1444,14 +1502,8 @@ theorem cascadeComparisonFunctional_top_face_ge {r N m : ℕ} (hN : N ≠ 0) {ζ
     have hc2 : (N : ℝ)⁻¹ * ((C : ℝ) * N * t) = (C : ℝ) * t := by
       field_simp [hNpos.ne']
     linarith [hmul, hc1, hc2]
-  have hstep : IsStepPath (r + 1) ζ_ext (extendFieldPath h) := {
-    weight_zero := by simp [ζ_ext]
-    weight_last := by simp [ζ_ext]
-    value_zero := extendFieldPath_zero h
-    monotoneOn_value := monotoneOn_extendFieldPath h0 hm
-    strictMonoOn_weight := (isStepPath_cascade (q := fun _ => 0) hζ0 hζ1 hmono
-      (fun _ _ _ _ _ => le_rfl) rfl).strictMonoOn_weight
-  }
+  have hstep : IsStepPath (r + 1) ζ_ext (extendFieldPath h) :=
+    isStepPath_extendFieldPath hζ0 hζ1 hmono h0 hm
   have hgrow := isingFieldFunctional_le_sqrt_mul_add_sub hstep
   have hint_eq : ∫ u in (0 : ℝ)..1, stepPath (r + 1) ζ_ext (extendFieldPath h) u =
       ∑ i : Fin (r + 1), (ζ_ext (i.val + 1) - ζ_ext i.val) * h i := by

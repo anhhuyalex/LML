@@ -37,6 +37,9 @@ If the mean `r` of a Poisson variable `π` is large, then the laws of `π + k` a
   variable of mean `r` is at most `C² r`.
 * `ProbabilityTheory.variance_prod_poissonMeasure_le`: the variance at a Poisson number of steps,
   from the variances at fixed numbers of steps and the increments of the means.
+* `ProbabilityTheory.variance_le_mul_variance_natCast_of_abs_succ_sub_le`,
+  `ProbabilityTheory.variance_prod_le_of_abs_succ_sub_le`: the same two bounds for any law of the
+  number of steps with a finite second moment.
 * `ProbabilityTheory.norm_integral_prod_poissonMeasure_add_sub_le`,
   `ProbabilityTheory.norm_integral_prod_poissonMeasure_sub_le`: a shift and a change of the means
   for two independent variables.
@@ -340,21 +343,51 @@ theorem hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le [CompleteSpace E]
     (by rw [Real.coe_toNNReal _ (by linarith)]; linarith)
     (integrable_poissonMeasure_of_norm_succ_sub_le hg _)
 
+/-- **The variance of a sequence with bounded increments at a random number of steps:**
+`Var g(π) ≤ C² Var π` for `|g (n + 1) - g n| ≤ C` and any law of `π` on `ℕ` with a finite second
+moment. -/
+theorem variance_le_mul_variance_natCast_of_abs_succ_sub_le {ρ : Measure ℕ}
+    [IsProbabilityMeasure ρ] (hρ : MemLp (fun n : ℕ => (n : ℝ)) 2 ρ) {g : ℕ → ℝ} {C : ℝ≥0}
+    (hg : ∀ n, |g (n + 1) - g n| ≤ C) : Var[g; ρ] ≤ C ^ 2 * Var[fun n : ℕ => (n : ℝ); ρ] := by
+  have hL := lipschitzWith_of_norm_succ_sub_le (g := g) fun n => (Real.norm_eq_abs _).trans_le
+    (hg n)
+  have h := evariance_le_mul_evariance_of_abs_sub_le (μ := ρ) (f := g)
+    (h := fun n : ℕ => (n : ℝ)) .of_discrete .of_discrete (K := C) fun x y => by
+      simpa only [Real.dist_eq, Nat.dist_eq] using hL.dist_le_mul x y
+  calc Var[g; ρ] ≤ ((C : ℝ≥0∞) ^ 2 * evariance (fun n : ℕ => (n : ℝ)) ρ).toReal :=
+        ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) hρ.evariance_ne_top) h
+    _ = C ^ 2 * Var[fun n : ℕ => (n : ℝ); ρ] := by
+        rw [ENNReal.toReal_mul, ← variance]
+        simp
+
 /-- **The variance of a sequence with bounded increments at a Poisson variable:**
 `Var g(π) ≤ C² r` for `π ~ Po(r)` and `|g (n + 1) - g n| ≤ C`. -/
 theorem variance_poissonMeasure_le_of_abs_succ_sub_le {g : ℕ → ℝ} {C : ℝ≥0}
     (hg : ∀ n, |g (n + 1) - g n| ≤ C) (r : ℝ≥0) : Var[g; poissonMeasure r] ≤ C ^ 2 * r := by
-  have hL := lipschitzWith_of_norm_succ_sub_le (g := g) fun n => (Real.norm_eq_abs _).trans_le
-    (hg n)
-  have h := evariance_le_mul_evariance_of_abs_sub_le (μ := poissonMeasure r) (f := g)
-    (h := fun n : ℕ => (n : ℝ)) .of_discrete .of_discrete (K := C) fun x y => by
-      simpa only [Real.dist_eq, Nat.dist_eq] using hL.dist_le_mul x y
-  have hfin := (memLp_natCast_poissonMeasure r).evariance_ne_top
-  calc Var[g; poissonMeasure r] ≤ ((C : ℝ≥0∞) ^ 2 * evariance (fun n : ℕ => (n : ℝ))
-        (poissonMeasure r)).toReal := ENNReal.toReal_mono (ENNReal.mul_ne_top (by simp) hfin) h
-    _ = C ^ 2 * r := by
-        rw [ENNReal.toReal_mul, ← variance, variance_natCast_poissonMeasure]
-        simp
+  simpa only [variance_natCast_poissonMeasure] using
+    variance_le_mul_variance_natCast_of_abs_succ_sub_le (memLp_natCast_poissonMeasure r) hg
+
+/-- **The variance at a random number of steps.** Let `π` be a random number of steps with a
+finite second moment, independent of the rest of the randomness, and let `F (n, ω)` be square
+integrable. If the variance of `F (n, ·)` is at most `A + B n` and its mean changes by at most `C`
+from `n` to `n + 1`, then `Var F(π, ·) ≤ A + B 𝔼 π + C² Var π`. -/
+theorem variance_prod_le_of_abs_succ_sub_le {ρ : Measure ℕ} [IsProbabilityMeasure ρ]
+    (hρ : MemLp (fun n : ℕ => (n : ℝ)) 2 ρ) {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [IsProbabilityMeasure ν] {F : ℕ × β → ℝ} (hF : MemLp F 2 (ρ.prod ν)) {A B : ℝ} {C : ℝ≥0}
+    (hV : ∀ n : ℕ, Var[fun ω => F (n, ω); ν] ≤ A + B * n)
+    (hC : ∀ n, |∫ ω, F (n + 1, ω) ∂ν - ∫ ω, F (n, ω) ∂ν| ≤ C) :
+    Var[F; ρ.prod ν] ≤ A + B * ∫ n, (n : ℝ) ∂ρ + C ^ 2 * Var[fun n : ℕ => (n : ℝ); ρ] := by
+  have hn := hρ.integrable one_le_two
+  have h1 : ∫ n, Var[fun ω => F (n, ω); ν] ∂ρ ≤ A + B * ∫ n, (n : ℝ) ∂ρ :=
+    calc ∫ n, Var[fun ω => F (n, ω); ν] ∂ρ ≤ ∫ n, (A + B * n : ℝ) ∂ρ :=
+          integral_mono_of_nonneg (.of_forall fun _ => variance_nonneg _ _)
+            ((integrable_const A).add (hn.const_mul B)) (.of_forall hV)
+      _ = A + B * ∫ n, (n : ℝ) ∂ρ := by
+          rw [integral_add (integrable_const A) (hn.const_mul B), integral_const_mul]
+          simp
+  rw [variance_prod_eq hF]
+  linarith [variance_le_mul_variance_natCast_of_abs_succ_sub_le hρ
+    (g := fun n : ℕ => ∫ ω, F (n, ω) ∂ν) hC]
 
 /-- **The variance at a Poisson number of steps.** Let `π ~ Po(r)` be independent of the rest of the
 randomness, and let `F (n, ω)` be square integrable. If the variance of `F (n, ·)` is at most
@@ -366,17 +399,7 @@ theorem variance_prod_poissonMeasure_le {β : Type*} [MeasurableSpace β] {ν : 
     (hV : ∀ n : ℕ, Var[fun ω => F (n, ω); ν] ≤ A + B * n)
     (hC : ∀ n, |∫ ω, F (n + 1, ω) ∂ν - ∫ ω, F (n, ω) ∂ν| ≤ C) :
     Var[F; (poissonMeasure r).prod ν] ≤ A + (B + C ^ 2) * r := by
-  have hAB : Integrable (fun n : ℕ => A + B * n) (poissonMeasure r) :=
-    (integrable_const A).add ((integrable_natCast_poissonMeasure r).const_mul B)
-  have h1 : ∫ n, Var[fun ω => F (n, ω); ν] ∂poissonMeasure r ≤ A + B * r := by
-    calc ∫ n, Var[fun ω => F (n, ω); ν] ∂poissonMeasure r
-        ≤ ∫ n, (A + B * n : ℝ) ∂poissonMeasure r :=
-          integral_mono_of_nonneg (.of_forall fun _ => variance_nonneg _ _) hAB (.of_forall hV)
-      _ = A + B * r := by
-          rw [integral_add (integrable_const A) ((integrable_natCast_poissonMeasure r).const_mul B),
-            integral_const_mul, integral_natCast_poissonMeasure]
-          simp
-  rw [variance_prod_eq hF]
-  linarith [variance_poissonMeasure_le_of_abs_succ_sub_le
-    (g := fun n : ℕ => ∫ ω, F (n, ω) ∂ν) hC r]
+  have h := variance_prod_le_of_abs_succ_sub_le (memLp_natCast_poissonMeasure r) hF hV hC
+  rw [integral_natCast_poissonMeasure, variance_natCast_poissonMeasure] at h
+  linarith
 end ProbabilityTheory

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.FDeriv.Extend
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.DerivConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.FreeEnergyComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ObservableConcentration
@@ -374,24 +375,11 @@ theorem hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance (hC : C.PosSemid
           exact h1.trans h2
       _ < ε := (lt_div_iff₀ hL).1 hdist
   change HasDerivWithinAt F (G 0) (Ici 0) 0
-  rw [hasDerivWithinAt_iff_tendsto_slope, Metric.tendsto_nhdsWithin_nhds]
-  intro ε hε
-  obtain ⟨δ, hδ, hGδ⟩ := Metric.tendsto_nhdsWithin_nhds.1 hG_tendsto ε hε
-  refine ⟨δ, hδ, fun a ha hdist => ?_⟩
-  have ha0 : 0 < a := lt_of_le_of_ne ha.1 (Ne.symm ha.2)
-  have hcont_Icc : ContinuousOn F (Icc 0 a) := by
-    intro x hx
-    rcases eq_or_lt_of_le hx.1 with rfl | hx0
-    · exact hF_cont.mono fun y hy => hy.1
-    · exact (hderiv_pos x hx0).continuousAt.continuousWithinAt
-  have hdiff_Ioo : DifferentiableOn ℝ F (Ioo 0 a) := fun x hx =>
-    (hderiv_pos x hx.1).differentiableAt.differentiableWithinAt
-  obtain ⟨c, hc, hslope⟩ := exists_deriv_eq_slope F ha0 hcont_Icc hdiff_Ioo
-  rw [slope_def_field, ← hslope, (hderiv_pos c hc.1).deriv]
-  refine hGδ hc.1.le ?_
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg hc.1.le]
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg ha0.le] at hdist
-  exact hc.2.trans hdist
+  exact hasDerivWithinAt_Ici_of_tendsto_deriv
+    (fun x hx => (hderiv_pos x hx).differentiableAt.differentiableWithinAt)
+    (hF_cont.mono Ioi_subset_Ici_self) self_mem_nhdsWithin
+    ((hG_tendsto.mono_left (nhdsWithin_mono _ Ioi_subset_Ici_self)).congr'
+      (eventually_nhdsWithin_of_forall fun x hx => (hderiv_pos x hx).deriv.symm))
 
 /-- **Random-bias right derivative of the free energy in a linear covariance increment**
 (OpenAI, (5.7)): for a random bias `B : Ω₀ → α → ℝ` independent of the centered Gaussian fields
@@ -439,8 +427,7 @@ theorem hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance
     intro ω₀
     have hd := hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance hC hK hZ hZ0 hZc (B ω₀)
     rw [hasDerivWithinAt_iff_tendsto_slope] at hd
-    have heq : (Ici (0 : ℝ) \ {0}) = Ioi 0 := by ext x; simp [lt_iff_le_and_ne, eq_comm]
-    rw [heq] at hd
+    rw [Ici_sdiff_left] at hd
     refine hd.congr fun a => ?_
     simp only [slope_def_field, sub_zero, f]
   have hdom : ∀ᶠ a in nhdsWithin (0 : ℝ) (Ioi 0), ∀ᵐ ω₀ ∂P₀,
@@ -464,8 +451,7 @@ theorem hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance
       (nhdsWithin 0 (Ioi 0)) (𝓝 (∫ ω₀, g ω₀ ∂P₀)) :=
     htend.congr' hslope_eq
   rw [hasDerivWithinAt_iff_tendsto_slope]
-  have heq : (Ici (0 : ℝ) \ {0}) = Ioi 0 := by ext x; simp [lt_iff_le_and_ne, eq_comm]
-  rw [heq]
+  rw [Ici_sdiff_left]
   have hconst : ∫ ω₀, g ω₀ ∂P₀ = (2 : ℝ)⁻¹ * ∫ ω₀, ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1))
       ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) ∂P 0 ∂P₀ :=
     integral_const_mul _ _

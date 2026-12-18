@@ -95,7 +95,8 @@ variable {α τ Ω₀ : Type*} [Countable τ] {ρ : τ → Type*} [∀ p, Fintyp
 
 /-- **The Ghirlanda–Guerra identities at one point with a small second difference** (Lemma 5.5 of
 the perceptron paper, for a fixed size). Let `φ y` be the free energy for the parameters `y`. Let
-`x` be bounded parameters and let `x p > 0`. Suppose that, along the coordinate `p`,
+`x` be bounded parameters, let the weights `b` be nonnegative, and let `b p > 0` and `x p > 0`.
+Suppose that, along the coordinate `p`,
 `𝔼|φ - 𝔼 φ| ≤ v` at the points `x p - y`, `x p`, `x p + y`, and the second difference of `𝔼 φ` at
 `x p` with the step `y` is at most `κ`. Then the defect in the identities for the covariance
 `c a p ⬝ᵥ c a' p`, for a function `|Φ| ≤ 1` of `n = |R|` replicas and the parameters `x`, is at most
@@ -103,12 +104,13 @@ the perceptron paper, for a fixed size). Let `φ y` be the free energy for the p
 theorem abs_perturbation_defect_le_of_second_difference [DecidableEq τ]
     (hH : ∀ a, Measurable fun ω => H ω a)
     (hZ : Integrable (fun ω => Real.log (∑ a, Real.exp (H ω a))) P₀)
-    (hb : Summable b) (hb0 : ∀ p, 0 < b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
+    (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) (hc : ∀ a p, c a p ⬝ᵥ c a p = 1)
     (hG : ∀ y ω, G y ω = Measure.count.tilted fun a =>
       H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)
     {φ : (τ → ℝ) → (Ω₀ × ∀ p, ρ p → ℝ) → ℝ} (hφ : ∀ y ω, φ y ω =
       Real.log (∑ a, Real.exp (H ω.1 a + ∑' q, ((b q * y q) • c a q) ⬝ᵥ ω.2 q)))
-    {x : τ → ℝ} {K : ℝ} (hx : ∀ q, |x q| ≤ K) {p : τ} (hxp : 0 < x p) {y κ : ℝ} (hy : 0 < y)
+    {x : τ → ℝ} {K : ℝ} (hx : ∀ q, |x q| ≤ K) {p : τ} (hbp : 0 < b p) (hxp : 0 < x p) {y κ : ℝ}
+    (hy : 0 < y)
     (hv : ∀ t ∈ ({x p - y, x p, x p + y} : Set ℝ), ∫ ω, |φ (update x p t) ω -
       ∫ ω', φ (update x p t) ω' ∂(P₀.prod gaussianField[ρ])| ∂(P₀.prod gaussianField[ρ]) ≤ v)
     (hκ : ∫ ω, φ (update x p (x p + y)) ω ∂(P₀.prod gaussianField[ρ]) +
@@ -123,7 +125,7 @@ theorem abs_perturbation_defect_le_of_second_difference [DecidableEq τ]
         ∫ ω, ∫ σ, c (σ 0) p ⬝ᵥ c (σ 1) p ∂(Measure.pi fun _ : Fin 2 => G x ω)
           ∂(P₀.prod gaussianField[ρ])| ≤
       (Real.log 2 + κ + 3 * v) / (y * x p * b p ^ 2) := by
-  have hid := fun t => identDistrib_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc
+  have hid := fun t => identDistrib_perturbation_update (P₀ := P₀) hH hb hb0 hc
     hx p t
   have hx0 : ∀ q, |update x p 0 q| ≤ K := fun q => by
     rcases eq_or_ne q p with rfl | hq
@@ -132,7 +134,7 @@ theorem abs_perturbation_defect_le_of_second_difference [DecidableEq τ]
   have hser : ∀ a, Integrable (fun ω : Ω₀ × ∀ p, ρ p → ℝ =>
       ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q) (P₀.prod gaussianField[ρ]) := fun a =>
     (integrable_tsum_dotProduct
-      (summable_sqrt_smul_dotProduct hb (fun p => (hb0 p).le) hc hx0 a)).comp_snd P₀
+      (summable_sqrt_smul_dotProduct hb hb0 hc hx0 a)).comp_snd P₀
   have hH' : ∀ a, AEMeasurable (fun ω : Ω₀ × ∀ p, ρ p → ℝ => H ω.1 a) (P₀.prod gaussianField[ρ]) :=
     fun a => ((hH a).comp measurable_fst).aemeasurable
   have hXZ := (hasDerivAt_integral_log_sum_exp_add_mul_random hH' hser
@@ -144,16 +146,16 @@ theorem abs_perturbation_defect_le_of_second_difference [DecidableEq τ]
   have h2 := fun t => ((hid t).comp (u := fun u : α → ℝ => |Real.log (∑ a, Real.exp (u a)) -
     ∫ ω, φ (update x p t) ω ∂(P₀.prod gaussianField[ρ])|) (by fun_prop)).integral_eq
   simp only [comp_def, ← hφ] at h1 h2
-  have hR := integral_gibbs_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc hG hx p
+  have hR := integral_gibbs_perturbation_update (P₀ := P₀) hH hb hb0 hc hG hx p
     (x p) Φ
-  have hR' := integral_gibbs_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc hG hx p
+  have hR' := integral_gibbs_perturbation_update (P₀ := P₀) hH hb hb0 hc hG hx p
     (x p) fun σ : Option R → α => Φ (fun r => σ (some r)) *
       (∑ r ∈ univ.erase r₀, c (σ (some r₀)) p ⬝ᵥ c (σ (some r)) p -
         Fintype.card R * (c (σ (some r₀)) p ⬝ᵥ c (σ none) p))
-  have h2' := integral_gibbs_perturbation_update (P₀ := P₀) hH hb (fun p => (hb0 p).le) hc hG hx p
+  have h2' := integral_gibbs_perturbation_update (P₀ := P₀) hH hb hb0 hc hG hx p
     (x p) fun σ : Fin 2 → α => c (σ 0) p ⬝ᵥ c (σ 1) p
   simp only [update_eq_self] at hR hR' h2'
-  rw [le_div_iff₀' (by have := hb0 p; positivity), hR, hR', h2']
+  rw [le_div_iff₀' (by positivity), hR, hR', h2']
   exact mul_abs_gibbs_replica_defect_le_of_second_difference
     (P₀ := P₀.prod gaussianField[ρ]) (P := Measure.pi fun _ : ρ p => gaussianReal 0 1)
     (X := fun ω a => H ω.1 a + ∑' q, ((b q * update x p 0 q) • c a q) ⬝ᵥ ω.2 q)
@@ -165,7 +167,7 @@ theorem abs_perturbation_defect_le_of_second_difference [DecidableEq τ]
     (hasGaussianLaw_dotProduct_family fun a => c a p)
     (fun a => integral_dotProduct_pi_gaussianReal (c a p))
     (fun a a' => (integral_dotProduct_mul_dotProduct_pi_gaussianReal (c a p) (c a' p)).symm)
-    (fun a => hc a p) (hb0 p).le (fun _ _ => rfl) hxp.le hy
+    (fun a => hc a p) hbp.le (fun _ _ => rfl) hxp.le hy
     (fun t ht => by simpa only [h1, h2] using hv t ht) (by simpa only [h1, update_eq_self] using hκ)
     (fun _ => rfl) r₀ hΦ
 

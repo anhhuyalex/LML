@@ -18,12 +18,27 @@ A free energy `𝔼 log ∑ₐ f a` over a countable set is the limit of the fre
 subsets. The finite sums are between one positive term `f a₀` and the whole series, and
 `log x ≤ x - 1`, so it is enough that the series of the means converges and that `log f a₀` is
 integrable. Inequalities for free energies can therefore be proved for finite sets and extended to
-countable ones.
+countable ones. `Real.abs_log_sum_le_abs_log_of_hasSum_one` is the pointwise bound behind this for
+probability weights.
 -/
 
 @[expose] public section
 
 open Filter Topology Finset
+
+/-- **The logarithm of a partial sum of probability weights** is between the logarithm of one
+of its terms and `0`: if `w i > 0` and `∑ w = 1`, then `|log ∑_{i ∈ L} w i| ≤ |log w a|` for
+`a ∈ L`. -/
+theorem Real.abs_log_sum_le_abs_log_of_hasSum_one {ι : Type*} {w : ι → ℝ} (hpos : ∀ i, 0 < w i)
+    (hsum : HasSum w 1) {L : Finset ι} {a : ι} (ha : a ∈ L) :
+    |Real.log (∑ i ∈ L, w i)| ≤ |Real.log (w a)| := by
+  have h2 : ∑ i ∈ L, w i ≤ 1 := hsum.tsum_eq ▸ hsum.summable.sum_le_tsum L fun i _ => (hpos i).le
+  have hlog_le : Real.log (∑ i ∈ L, w i) ≤ 0 :=
+    Real.log_nonpos (Finset.sum_nonneg fun i _ => (hpos i).le) h2
+  have hlog_ge : Real.log (w a) ≤ Real.log (∑ i ∈ L, w i) :=
+    Real.log_le_log (hpos a) (Finset.single_le_sum (fun i _ => (hpos i).le) ha)
+  rw [abs_of_nonpos hlog_le]
+  linarith [neg_abs_le (Real.log (w a))]
 
 namespace MeasureTheory
 

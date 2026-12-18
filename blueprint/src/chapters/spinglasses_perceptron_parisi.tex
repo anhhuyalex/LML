@@ -1556,8 +1556,8 @@ By the identity for two replicas, $2\,\mathcal L\big((R_{1,2},T_{1,2}),(R_{1,3},
         ProbabilityTheory.abs_perturbation_defect_le_of_second_difference}
   \leanok
   \uses{thm:pp:finite-gg}
-\textbf{[Lemma~5.5]} Let $H$ be a random energy on a finite set $S$. Let $g_q$, $q$ in a countable set, be independent centered Gaussian fields on $S$ with covariances $C_q$ and $C_q(\sigma,\sigma)=1$, independent of $H$. Let $b_q>0$ with $\sum_qb_q<\infty$. For bounded parameters $y$ let
-$\varphi(y)$ be the free energy of $H+\sum_qb_qy_qg_q$. Fix $y$ and one index $p$ with $y_p>0$, and let $\eta>0$. Suppose that $\mathbb E|\varphi-\mathbb E\varphi|\le v$ at the three points $y-\eta e_p$, $y$, $y+\eta e_p$, and that
+\textbf{[Lemma~5.5]} Let $H$ be a random energy on a finite set $S$. Let $g_q$, $q$ in a countable set, be independent centered Gaussian fields on $S$ with covariances $C_q$ and $C_q(\sigma,\sigma)=1$, independent of $H$. Let $b_q\ge0$ with $\sum_qb_q<\infty$. For bounded parameters $y$ let
+$\varphi(y)$ be the free energy of $H+\sum_qb_qy_qg_q$. Fix $y$ and one index $p$ with $b_p>0$ and $y_p>0$, and let $\eta>0$. Suppose that $\mathbb E|\varphi-\mathbb E\varphi|\le v$ at the three points $y-\eta e_p$, $y$, $y+\eta e_p$, and that
 \[
  \mathbb E\varphi(y+\eta e_p)+\mathbb E\varphi(y-\eta e_p)-2\,\mathbb E\varphi(y)\le\kappa.
 \]
@@ -1667,6 +1667,8 @@ For the first claim, $\|g(x)\|\le\|g(x_0)\|+C\,d(x,x_0)$, and $\|\int g\,d\mu-g(
   \lean{ProbabilityTheory.evariance_le_mul_evariance_of_abs_sub_le,
         ProbabilityTheory.variance_prod_eq,
         ProbabilityTheory.variance_prod_le_add_integral_variance,
+        ProbabilityTheory.variance_le_mul_variance_natCast_of_abs_succ_sub_le,
+        ProbabilityTheory.variance_prod_le_of_abs_succ_sub_le,
         ProbabilityTheory.variance_poissonMeasure_le_of_abs_succ_sub_le,
         ProbabilityTheory.variance_prod_poissonMeasure_le,
         MeasureTheory.memLp_two_log_sum_exp_add_sum_range,
@@ -1687,11 +1689,12 @@ This is the square-integrable case of TauCeti's \texttt{TauCeti.Probability.evar
 \[
  \operatorname{Var}_{\mu\otimes\nu}(F)\le\int\operatorname{Var}_\nu\big(F(a,\cdot)\big)\,d\mu(a)+\int\operatorname{Var}_\mu\big(F(\cdot,b)\big)\,d\nu(b).
 \]
-\item If $g:\mathbb N\to\mathbb R$ satisfies $|g(n+1)-g(n)|\le C$ for all $n$ and $K\sim\operatorname{Po}(r)$, then $\operatorname{Var}(g(K))\le C^2 r$.
+\item If $g:\mathbb N\to\mathbb R$ satisfies $|g(n+1)-g(n)|\le C$ for all $n$ and $K$ is a random variable in $\mathbb N$ with $\mathbb EK^2<\infty$, then $\operatorname{Var}(g(K))\le C^2\operatorname{Var}(K)$; for $K\sim\operatorname{Po}(r)$ this is $C^2 r$.
 \item Let $F\in L^2(\operatorname{Po}(r)\otimes\nu)$ satisfy $\operatorname{Var}_\nu(F(n,\cdot))\le A+Bn$ and $|\mathbb E_\nu F(n+1,\cdot)-\mathbb E_\nu F(n,\cdot)|\le C$ for every $n\in\mathbb N$. Then
 \[
  \operatorname{Var}_{\operatorname{Po}(r)\otimes\nu}(F)\le A+(B+C^2)r.
 \]
+The same proof gives $A+B\,\mathbb EK+C^2\operatorname{Var}(K)$ for any law of $K$ on $\mathbb N$ with $\mathbb EK^2<\infty$.
 \item Let $S$ be finite nonempty, $B$ a random base energy with $\log\sum_s e^{B(s)}\in L^2$ and $\operatorname{Var}(\log\sum_s e^{B(s)+c(s)})\le V_B$ for every deterministic $c$, and let $g_j(s,X_j)$ be independent bounded terms with $|g_j|\le C$, independent of $B$ and $K\sim\operatorname{Po}(r)$. Then
 \[
  \operatorname{Var}\Big(\log\sum_{s\in S}\exp\Big(B(s)+\sum_{j<K}g_j(s,X_j)\Big)\Big)\le V_B+3C^2 r.
@@ -1838,6 +1841,9 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.integrable_neg_log_sum_cascadeWeight,
         SpinGlasses.tendsto_integral_neg_log_sum_cascadeWeight,
         SpinGlasses.extendFieldPath,
+        SpinGlasses.isStepPath_extendFieldPath,
+        SpinGlasses.integral_stepPath_extendFieldPath_mul,
+        Real.abs_log_sum_le_abs_log_of_hasSum_one,
         SpinGlasses.enrichedMeanLogPartition_zero_t_zero_u_le_siteField,
         SpinGlasses.abs_enrichedMeanLogPartition_le_of_prob,
         SpinGlasses.cascadeTruncatedMeanLogPartition,
@@ -1852,6 +1858,7 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.cascadeComparisonFunctional,
         SpinGlasses.continuousOn_cascadeComparisonFunctional,
         SpinGlasses.cascadeComparisonFunctional_zero_t_ge,
+        SpinGlasses.cascadeComparisonFunctional_isingEntropy_zero_t_ge,
         SpinGlasses.cascadeComparisonFunctional_top_face_ge}
   \leanok
   \uses{thm:pp:enriched-model, thm:pp:enriched-ingredients, thm:pp:field-growth}
@@ -1863,12 +1870,12 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
 \[
  \bar L_{N,L}(0,h,0)\le N\,\ell(h)+\mathbb E\Bigl[-\log\sum_{\beta\in L} v_\beta\Bigr].
 \]
-\item For $t>0$, $\partial_t\bar L_{N,L}(t,h,u)$ equals $N$ times the cascade-averaged expected fresh-pattern increment; for any nondecreasing $\lambda\ge0$, the right directional derivative $\partial_{h,\lambda}^+\bar L_{N,L}(t,h,u)$ equals $-\frac12\mathbb E_{u_c}[\mathbb E\langle (\sigma^1\cdot\sigma^2)\lambda(\gamma^1\wedge\gamma^2)\rangle]$.
+\item For $t>0$, $\partial_t\bar L_{N,L}(t,h,u)$ equals $N$ times the cascade-averaged expected increment $L_N(n+1)-L_N(n)$ from one more pattern (the step before~(5.8); the paper's closed form $-\mathbb E\log\langle\exp f(\hat g\cdot x/\sqrt N)\rangle$ of this increment is not derived here); for any nondecreasing $\lambda\ge0$, the right directional derivative $\partial_{h,\lambda}^+\bar L_{N,L}(t,h,u)$ equals $-\frac12\mathbb E_{u_c}[\mathbb E\langle (\sigma^1\cdot\sigma^2)\lambda(\gamma^1\wedge\gamma^2)\rangle]$.
 \item The penalized comparison functional $J_{N,L}(t,h,v)$ of~(5.9) is continuous on the compact parameter box $[0,\alpha]\times\{0\le h_0\le\dots\le h_r\le H\}\times[1,2]^m$, satisfies
 \[
  J_{N,L}(0,h,v)\ge -N^{-1}\Bigl(\mathbb E\Bigl[-\log\sum_{\beta\in L}v_\beta\Bigr]+2\sum_p b_p^2\Bigr)
 \]
-whenever $\ell(h)+\frac12\sum_i w_i q_i h_i\le S_q$, and on the top face $h_r=H$ satisfies the coercive lower bound~(5.11) with linear coefficient $\frac12 w_r(1-q_r)>0$.
+whenever $\ell(h)+\frac12\sum_i w_i q_i h_i\le S_q$. For the paper's value $S_q=S_I(q)$, with $q$ nondecreasing, $q_0\ge0$ and $S_I(q)<\infty$, this condition holds for every admissible $h$, by the definition of $S_I$ as a supremum and $\int_0^1 h\,q=\sum_i w_iq_ih_i$. On the top face $h_r=H$, if $q\le1$ and $S_q\ge0$ (true for $S_q=S_I(q)$), $J_{N,L}$ satisfies the coercive lower bound~(5.11) with linear coefficient $\frac12 w_r(1-q_r)$, which is positive when $q_r<1$, as the paper assumes.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -1877,12 +1884,8 @@ whenever $\ell(h)+\frac12\sum_i w_i q_i h_i\le S_q$, and on the top face $h_r=H$
 (2) Combining the Lipschitz bounds of Theorem~\ref{thm:pp:enriched-model}(7) with $\mathbb E L_N(0,0,0;w)=0$ gives a uniform bound on $|\mathbb E L_N(t,h,u;w)|$ over all probability weight vectors $w$, so $\bar L_{N,L}$ is integrable and inherits all linear inequalities by integrating over $u_c$.
 (3) At $t=0,u=0$, the hierarchical field on $\{-1,1\}^N\times L$ has the same Gaussian covariance as the site-field realization of Theorem~\ref{thm:pp:enriched-ingredients}(2). Restricting the positive series $\sum_\alpha v_\alpha Z_\alpha$ to $L$ and dividing by $\sum_{\beta\in L} v_\beta$ gives $\log\sum_{\alpha\in L} w_L(\alpha) Z_\alpha\le\log\sum_\alpha v_\alpha Z_\alpha-\log\sum_{\beta\in L} v_\beta$ pointwise; integrating over the Gaussian field and $u_c$ and applying Theorem~\ref{thm:pp:enriched-ingredients}(2) yields the bound.
 (4) Differentiate under the integral over $u_c$ using the uniform Lipschitz bounds in $t$ and $h$ of Theorem~\ref{thm:pp:enriched-model}(7) together with the fixed-weight derivatives Theorem~\ref{thm:pp:enriched-model}(4)--(5).
-(5) Continuity on the compact box follows from the Lipschitz bounds in~(2). The $t=0$ lower bound combines~(3) with the perturbation upper bound in~(2); the top-face lower bound combines~(2)--(3) with Theorem~\ref{thm:pp:field-growth} and retains the last-interval term $\frac12 w_r(1-q_r)H$.
+(5) Continuity on the compact box follows from the Lipschitz bounds in~(2). The $t=0$ lower bound combines~(3) with the perturbation upper bound in~(2); for $S_q=S_I(q)$ the extended path of $h$ is a step path on the cascade partition, so $\ell(h)+\frac12\int_0^1hq\le S_I(q)$ is the definition of $S_I$, and the integral of the product of two step paths on the same partition is the weighted sum; the top-face lower bound combines~(2)--(3) with Theorem~\ref{thm:pp:field-growth} and retains the last-interval term $\frac12 w_r(1-q_r)H$.
 \end{proof}
-
-\begin{remark}[Shifted tree overlap and finite-leaf truncation]\label{rem:pp:enriched-model-diff}
-In Section~5.1 of the paper, the tree overlap is $T_{\mathrm{paper}}(\gamma,\eta)=(\gamma\wedge\eta)/k$ with diagonal $(k-1)/k$, which vanishes when $k=1$. Theorem~\ref{thm:pp:enriched-model} uses the shifted overlap $T(\gamma,\eta)=(\gamma\wedge\eta+1)/(r+1)$ (with $r=k-1$), which has constant diagonal $1$ for every $r\ge0$, so the unit-vector hypothesis of Theorem~\ref{thm:pp:contact-point} holds verbatim without rescaling. Theorem~\ref{thm:pp:cascade-enriched} connects the finite-leaf model to the cascade law and proves the zero-time upper bound, cascade-averaged derivatives in $t$ and $h$, and the comparison functional bounds on the excluded faces $t=0$ and $h_r=H$. Combining these with the cascade-averaged concentration bound (variance of $u_c\mapsto L_N(u_c)$), the tree-overlap marginal~(5.5) as $L\uparrow\mathbb N^r$, and the subsequence limit at a minimizer remains open for the full assembly of Proposition~5.1.
-\end{remark}
 
 \section{The planned limit theorem}\label{sec:pp:planned}
 
@@ -1905,8 +1908,7 @@ in the mean and in probability. Three normalizations matter.
 The following parts of the proof are formalized: the reduction to $f\in C_c^\infty(\mathbb R)$ and the concentration of $p_N$ (Theorems~\ref{thm:pp:finite-estimates} and~\ref{thm:pp:smooth-reduction}), the Ghirlanda--Guerra identities for the perturbed perceptron
 (Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
 \begin{enumerate}
-\item \emph{Upper bound} (Section~5 of the paper). The model with a cascade label as an additional coordinate, its value without patterns, the concentration of its pressure, the derivatives of the pressure in the field $h$ and in the number of patterns, and the comparison at a
-minimizer.
+\item \emph{Upper bound} (Section~5 of the paper). The model with finitely many cascade leaves, its derivatives, its value without patterns up to the truncation error, and the bounds on the faces of the parameter box are formalized (Theorems~\ref{thm:pp:enriched-model} and~\ref{thm:pp:cascade-enriched}). Missing are the passage to the whole cascade (the concentration of the pressure including the cascade weights, and (5.5)), and the comparison at a minimizer.
 \item \emph{Restoring a pattern} (Section~6). The law of two overlaps after one pattern has been added, and the identity for the second moment of the pattern derivative.
 \item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
 \end{enumerate}
@@ -1972,4 +1974,16 @@ The paper computes the second derivatives of $\ell$ on the open cone $0<h_0<\dot
 closed cone by a perturbation. It uses in this proof that all these derivatives exist. Our proof has no second derivative of $\ell$ and no perturbation. The sign of the entries off the diagonal becomes the supermodularity of $\ell$,
 Theorem~\ref{thm:pp:supermodular}. The sign of the row sums becomes the monotonicity under a common shift, Theorem~\ref{thm:pp:moment-order}(2). Together they say that $-\ell$ is translation submodular, and
 Theorem~\ref{thm:pp:translation-submodular} gives midpoint convexity for a continuous function.
+\end{remark}
+
+\begin{remark}[Shifted tree overlap and finite-leaf truncation]\label{rem:pp:enriched-model-diff}
+In Section~5.1 of the paper, the tree overlap is $T_{\mathrm{paper}}(\gamma,\eta)=(\gamma\wedge\eta)/k$ with diagonal $(k-1)/k$, which vanishes when $k=1$. Theorem~\ref{thm:pp:enriched-model} uses the shifted overlap $T(\gamma,\eta)=(\gamma\wedge\eta+1)/(r+1)$ (with $r=k-1$), which has constant diagonal $1$ for every $r\ge0$, so the unit-vector hypothesis of Theorem~\ref{thm:pp:contact-point} holds verbatim without rescaling. Theorem~\ref{thm:pp:cascade-enriched} connects the finite-leaf model to the cascade law and proves the zero-time upper bound, cascade-averaged derivatives in $t$ and $h$, and the comparison functional bounds on the excluded faces $t=0$ and $h_r=H$. Combining these with the cascade-averaged concentration bound (variance of $u_c\mapsto L_N(u_c)$), the tree-overlap marginal~(5.5) as $L\uparrow\mathbb N^r$, and the subsequence limit at a minimizer remains open for the full assembly of Proposition~5.1.
+
+The other differences from Section~5 of the paper are as follows.
+\begin{enumerate}
+\item \emph{Finite leaves.} The paper uses the whole cascade. Here the leaves are a finite set $L$ and the weights are renormalized on $L$. So (5.4) becomes the inequality of Theorem~\ref{thm:pp:cascade-enriched}(3), with the error $\mathbb E[-\log\sum_{\beta\in L}v_\beta]$, which tends to $0$ as $L\uparrow\mathbb N^r$. The same error appears in the bounds on the faces of the parameter box.
+\item \emph{The perturbation.} The paper's perturbation (5.2) has the monomials $R^pT^d$ with $j\le N$, the weights $\sqrt N e_N2^{-j}$ and no constant monomial. Here it is a series over all pairs $(p,d)$, the constant monomial included, with any summable weights $b\ge0$. The constant monomial is a common Gaussian shift, which changes neither the Gibbs measure nor $\mathbb E\log Z$. The Ghirlanda--Guerra identities are linear in the covariance, so by the binomial expansion they hold for all $R^pT_{\mathrm{paper}}^d$ exactly when they hold for all $R^pT^d$ with the shifted $T$. Theorem~\ref{thm:pp:contact-point} needs $b_p>0$ only at the tested index, so the paper's weights, which vanish beyond $N$, are allowed.
+\item \emph{The comparison functional.} In $J_{N,L}$ the numbers $S_I(q)$ and $V_f(q)$ are parameters $S_q$ and $V_q$, the penalty weights $2^{-j}$ are parameters, and only finitely many coordinates of the perturbation are free; the others are fixed at $3/2$.
+\item \emph{The time derivative.} Theorem~\ref{thm:pp:cascade-enriched}(4) gives $\partial_t$ as $N$ times the mean increment from one more pattern, the step before~(5.8).
+\end{enumerate}
 \end{remark}

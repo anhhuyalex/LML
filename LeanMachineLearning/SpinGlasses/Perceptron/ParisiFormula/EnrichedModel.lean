@@ -28,6 +28,14 @@ To apply the finite-state-space contact-point perturbation theorem (`ContactPoin
 and Gaussian covariance-path differentiation (`CovarianceDependence.lean`), we work with a finite
 nonempty subset `L` of cascade leaves and positive weights `w : L → ℝ`.
 
+The perturbation differs from (5.2) of the paper in three harmless ways. It is a series over all
+exponent pairs `(p₁, p₂) ∈ ℕ²` with any summable weights `b ≥ 0`, not over `j ≤ N` with the
+weights `√N e_N 2^{-j}`. It includes the constant monomial `(0, 0)`, a common Gaussian shift
+that changes neither the Gibbs measure nor `𝔼 log Z`. And the tree overlap is
+`T = (γ ∧ η + 1) / (r + 1)`, the paper's `T` plus `1 / k`. The Ghirlanda–Guerra identities are
+linear in the covariance, so by the binomial expansion they hold for every `R^p T^d` of the
+paper exactly when they hold for every `R^p (T + 1/k)^d`.
+
 ## Main declarations
 
 * `SpinGlasses.shiftedTreeOverlap`: the normalized tree overlap `(γ ∧ η + 1) / (r + 1) ∈ (0, 1]`,
@@ -202,11 +210,7 @@ theorem dotProduct_jointMonomialVec_self {N : ℕ} (hN : N ≠ 0) {L : Finset (F
     (x : (Fin N → ℤˣ) × L) (p : ℕ × ℕ) :
     jointMonomialVec x p ⬝ᵥ jointMonomialVec x p = 1 := by
   rw [dotProduct_jointMonomialVec, shiftedTreeOverlap_self, one_pow, mul_one]
-  have h1 : (N : ℝ)⁻¹ * (fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((x.1 i : ℤ) : ℝ)) = 1 := by
-    have : ∀ i : Fin N, ((x.1 i : ℤ) : ℝ) * ((x.1 i : ℤ) : ℝ) = 1 := fun i => by
-      rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
-    simp [dotProduct, this, hN]
-  rw [h1, one_pow]
+  rw [inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hN) x.1, one_pow]
 
 /-- Coefficient vector for the hierarchical magnetic field `z(γ) · σ` on `(Fin N → ℤˣ) × L` with
 field values `0 ≤ h 0 ≤ h 1 ≤ … ≤ h r`. Its Gram matrix is `(σ · σ') * h (γ ∧ γ')`. -/
@@ -275,11 +279,7 @@ theorem dotProduct_hierarchicalFieldVec_self {N : ℕ} {L : Finset (Fin r → V)
     (x : (Fin N → ℤˣ) × L) :
     hierarchicalFieldVec h x ⬝ᵥ hierarchicalFieldVec h x = N * h (Fin.last r) := by
   rw [dotProduct_hierarchicalFieldVec h0 hm, Fin.prefixOverlap_self]
-  have h1 : (fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((x.1 i : ℤ) : ℝ)) = N := by
-    have : ∀ i : Fin N, ((x.1 i : ℤ) : ℝ) * ((x.1 i : ℤ) : ℝ) = 1 := fun i => by
-      rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
-    simp [dotProduct, this]
-  rw [h1]
+  rw [dotProduct_units_cast_self, Fintype.card_fin]
 
 end TreeOverlap
 
@@ -482,18 +482,8 @@ theorem hasDerivAt_integral_poissonMeasure_enrichedLogPartition (hN : N ≠ 0)
         f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j)) P := fun j x =>
     (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
       ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
-  have hinc : ∀ n : ℕ,
-      ‖∫ ω, enrichedLogPartition f w h b u (n + 1) ω ∂P -
-        ∫ ω, enrichedLogPartition f w h b u n ω ∂P‖ ≤ C := fun n =>
-    (Real.norm_eq_abs _).trans_le
-      (abs_integral_log_sum_exp_add_sum_range_succ_sub_le P hBm hεm hB0 (fun _ _ _ => hC _) n)
-  have hd := hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le
-    (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂P) hinc hNt
-  have hd' := hd.congr_deriv (integral_congr_ae (ae_of_all _ fun n =>
-    (integral_sub
-      (integrable_log_sum_exp_add_sum_range P hBm hεm (fun _ _ _ => hC _) hB0 (n + 1))
-      (integrable_log_sum_exp_add_sum_range P hBm hεm (fun _ _ _ => hC _) hB0 n)).symm))
-  have hcomp := hd'.comp t ((hasDerivAt_id t).const_mul (N : ℝ))
+  have hcomp := (hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range P hBm hεm hB0
+    (fun _ _ _ => hC _) hNt).comp t ((hasDerivAt_id t).const_mul (N : ℝ))
   refine hcomp.congr_deriv ?_
   rw [mul_one, mul_comm]
   rfl
@@ -681,16 +671,9 @@ theorem exists_isMinOn_enriched_box {r m : ℕ} {α H : ℝ} (hα : 0 ≤ α) (h
   have hH_closed : IsClosed {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} := by
     have h1 : IsClosed {h : Fin (r + 1) → ℝ | 0 ≤ h 0} :=
       isClosed_le continuous_const (continuous_apply 0)
-    have h2 : IsClosed {h : Fin (r + 1) → ℝ | Monotone h} := by
-      have : {h : Fin (r + 1) → ℝ | Monotone h} =
-          ⋂ (i : Fin (r + 1)) (j : Fin (r + 1)) (_ : i ≤ j), {h | h i ≤ h j} := by
-        ext h; simp [Monotone]
-      rw [this]
-      exact isClosed_iInter fun i => isClosed_iInter fun j => isClosed_iInter fun _ =>
-        isClosed_le (continuous_apply i) (continuous_apply j)
     have h3 : IsClosed {h : Fin (r + 1) → ℝ | h (Fin.last r) ≤ H} :=
       isClosed_le (continuous_apply (Fin.last r)) continuous_const
-    exact h1.inter (h2.inter h3)
+    exact h1.inter (isClosed_monotone.inter h3)
   have hH_sub : {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} ⊆
       Set.pi Set.univ fun _ : Fin (r + 1) => Set.Icc (0 : ℝ) H := fun h hh i _ =>
     ⟨hh.1.trans (hh.2.1 (Fin.zero_le i)), (hh.2.1 (Fin.le_last i)).trans hh.2.2⟩
@@ -984,11 +967,8 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
       intro p
       rw [dotProduct_jointMonomialVec, abs_mul, abs_pow, abs_pow]
       have hR : |(N : ℝ)⁻¹ *
-          (fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ≤ 1 := by
-        rw [abs_mul, abs_inv, abs_of_nonneg (Nat.cast_nonneg N)]
-        have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-        rw [inv_mul_le_one₀ hNpos]
-        exact hdot_le
+          (fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ≤ 1 :=
+        abs_inv_mul_units_dotProduct_le_one (by simp) x.1 y.1
       have hT : |shiftedTreeOverlap x.2.1 y.2.1| ≤ 1 := by
         have hm := shiftedTreeOverlap_mem_Icc x.2.1 y.2.1
         rw [abs_of_nonneg hm.1]; exact hm.2
@@ -1267,8 +1247,8 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
     [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
     {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
     (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
-    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ q, 0 < b q) {K : ℝ} (hu : ∀ q, |u q| ≤ K)
-    {p : ℕ × ℕ} (hup : 0 < u p) {s κ : ℝ} (hs : 0 < s)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ q, 0 ≤ b q) {K : ℝ} (hu : ∀ q, |u q| ≤ K)
+    {p : ℕ × ℕ} (hbp : 0 < b p) (hup : 0 < u p) {s κ : ℝ} (hs : 0 < s)
     (hplusK : |u p + s| ≤ K) (hminusK : |u p - s| ≤ K) (t : ℝ)
     (hκ : enrichedMeanLogPartition (N := N) f w b t h (Function.update u p (u p + s)) +
       enrichedMeanLogPartition (N := N) f w b t h (Function.update u p (u p - s)) -
@@ -1336,57 +1316,14 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
     have hB0 : MemLp (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
         Real.exp (enrichedBaseEnergy w h b v ω x))) 2 (PF.prod PJ) := by
       simpa only [Pi.zero_apply, add_zero] using
-        (variance_enrichedBaseEnergy_add_le hN w h0 hm hb (fun q => (hb0 q).le) hv 0).1
-    have hεm : ∀ (j : ℕ) (x : (Fin N → ℤˣ) × L),
-        Measurable fun y : Fin N → ℝ =>
-          f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ y) := fun _ x =>
-      hf.comp (continuous_const.dotProduct continuous_id).measurable
-    have hBm : ∀ x : (Fin N → ℤˣ) × L,
-        Measurable fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-          enrichedBaseEnergy w h b v ω x :=
-      measurable_enrichedBaseEnergy w h b v
-    -- Combine across `n ~ Po(rPo)` via `MemLp` on the product space: `|F(n, ω)| ≤ |F(0, ω)| + C n`.
-    have hmeas : AEStronglyMeasurable
-        (fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
-          enrichedLogPartition f w h b v d.1 d.2) P := by
-      refine (measurable_from_prod_countable_right fun n => ?_).aestronglyMeasurable
-      exact Real.measurable_log.comp (Finset.measurable_sum _ fun x _ => Real.measurable_exp.comp
-        (((hBm x).comp measurable_fst).add (Finset.measurable_sum (Finset.range n) fun j _ =>
-          (hεm j x).comp ((measurable_pi_apply j).comp measurable_snd))))
-    have hdom : MemLp (fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
-        (ℕ → Fin N → ℝ)) =>
-        |Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b v d.2.1 x))| +
-          (C : ℝ) * (d.1 : ℝ)) 2 P :=
-      ((hB0.comp_fst PX).abs.comp_snd (poissonMeasure rPo)).add
-        (((memLp_natCast_poissonMeasure rPo).const_mul (C : ℝ)).comp_fst ((PF.prod PJ).prod PX))
-    refine hdom.mono' hmeas (ae_of_all _ fun d => ?_)
-    have hdiff : |enrichedLogPartition f w h b v d.1 d.2 -
-        Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b v d.2.1 x))| ≤
-        (C : ℝ) * (d.1 : ℝ) := by
-      have hstep : ∀ k : ℕ, |enrichedLogPartition f w h b v k d.2 -
-          Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b v d.2.1 x))| ≤
-          (C : ℝ) * (k : ℝ) := by
-        intro k
-        induction k with
-        | zero => simp [enrichedLogPartition]
-        | succ k ih =>
-          have h1 : |enrichedLogPartition f w h b v (k + 1) d.2 -
-              enrichedLogPartition f w h b v k d.2| ≤ C :=
-            abs_log_sum_exp_add_sum_range_succ_sub_le
-              (B := fun (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) x =>
-                enrichedBaseEnergy w h b v ω.1 x)
-              (ε := fun j ω x => f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j))
-              (C := C) (fun _ _ _ => hC _) k d.2
-          have htri := abs_sub_le (enrichedLogPartition f w h b v (k + 1) d.2)
-            (enrichedLogPartition f w h b v k d.2)
-            (Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b v d.2.1 x)))
-          push_cast
-          linarith
-      exact hstep d.1
-    have := abs_sub_abs_le_abs_sub (enrichedLogPartition f w h b v d.1 d.2)
-      (Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b v d.2.1 x)))
-    rw [Real.norm_eq_abs]
-    linarith
+        (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hv 0).1
+    exact memLp_two_log_sum_exp_add_sum_range_prod ((PF.prod PJ).prod PX)
+      (B := fun ω x => enrichedBaseEnergy w h b v ω.1 x)
+      (ε := fun j ω x => f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j))
+      (fun x => (measurable_enrichedBaseEnergy w h b v x).comp measurable_fst)
+      (fun j _ => (hf.comp (continuous_const.dotProduct continuous_id).measurable).comp
+        ((measurable_pi_apply j).comp measurable_snd))
+      (fun _ _ _ => hC _) (hB0.comp_fst PX) rPo
   have hK0 : 0 ≤ K := (abs_nonneg _).trans (hu (0, 0))
   have h0eq : ∀ d, enrichedLogPartition f w h b 0 d.1 d.2 =
       Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (H (e d).1 x)) := fun d => by
@@ -1440,7 +1377,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
       · simp only [Function.update_of_ne hq]; exact hu q
     have hmemP := hmemLp_u (Function.update u p y0) hyv
     have hvar := variance_enrichedLogPartition_poisson_le hN hf hC w h0 hm hb
-      (fun q => (hb0 q).le) hyv rPo
+      hb0 hyv rPo
     have hL1 := (integral_abs_sub_integral_le_sqrt_variance hmemP).trans (Real.sqrt_le_sqrt hvar)
     have h1 : ∫ ω, |φ (Function.update u p y0) ω -
           ∫ ω', φ (Function.update u p y0) ω' ∂(P₀.prod PJ)| ∂(P₀.prod PJ) =
@@ -1469,7 +1406,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
   have hdef := abs_perturbation_defect_le_of_second_difference (P₀ := P₀) (H := H)
     (c := jointMonomialVec (N := N) (L := L)) (b := b) (G := G) (φ := φ)
     hHm hHZ hb hb0 (fun x q => dotProduct_jointMonomialVec_self hN x q)
-    (fun _ _ => rfl) (fun _ _ => rfl) hu hup hs hv_bound hκ' r₀ hΦ
+    (fun _ _ => rfl) (fun _ _ => rfl) hu hbp hup hs hv_bound hκ' r₀ hΦ
   have hrew1 : ∫ ω, ∫ σ, Φ (fun i => σ (some i)) *
         (∑ i ∈ univ.erase r₀, jointMonomialVec (σ (some r₀)) p ⬝ᵥ jointMonomialVec (σ (some i)) p -
           Fintype.card R * (jointMonomialVec (σ (some r₀)) p ⬝ᵥ jointMonomialVec (σ none) p))
@@ -1500,10 +1437,12 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
   rw [hrew1, hrew2, hrew3] at hdef
   exact hdef
 
-/-- **Synchronization of spin and tree overlaps implies tail-integral order** (OpenAI, Section 5.3,
-Eq. (5.20)): let `μ` be an exchangeable probability law on joint arrays `(R, T)` in `ℝ × ℝ`
-satisfying the joint Ghirlanda–Guerra identities, where `R` and `T` are almost surely positive
-semidefinite with diagonal `1`. Suppose `T 0 1` has the law of the step function
+/-- **Synchronization of spin and tree overlaps gives the block averages of the quantile**
+(OpenAI, Section 5.3, the identity behind (5.20)): let `μ` be an exchangeable probability law on
+joint arrays `(R, T)` in `ℝ × ℝ` satisfying the joint Ghirlanda–Guerra identities, where `R` and
+`T` are almost surely positive semidefinite with diagonal at most `1`. Suppose that `T 0 1` has
+the law of the step function (the paper's (5.5), proved for the full cascade in the paper and
+taken here as the hypothesis `hT`)
 `t(u) = (i + 1) / (r + 1)` on `[ζ_i, ζ_{i+1})` for a partition `0 = ζ_0 < … < ζ_{r+1} = 1`, and
 `p` is the quantile path of `R 0 1`. Then for every `j ≤ r + 1`,
 `∫ B, (B 0 1).1 * 1{(B 0 1).2 ≥ (j + 1) / (r + 1)} ∂μ = ∫ u in ζ j..1, p u`. -/

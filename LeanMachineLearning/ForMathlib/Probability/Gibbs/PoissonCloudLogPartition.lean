@@ -46,7 +46,11 @@ independence or identical distribution of the terms is needed here.
   `MeasureTheory.hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range`: one source of terms
   of size at most `C` added to any base energy; a Poisson number of terms against `m` terms, and the
   derivative in the mean number of terms.
+* `MeasureTheory.memLp_two_log_sum_exp_add_sum_range`,
+  `MeasureTheory.memLp_two_log_sum_exp_add_sum_range_prod`: square integrability for a fixed and
+  for a Poisson number of terms.
 * `MeasureTheory.variance_log_sum_exp_add_sum_le_of_abs_le`,
+  `MeasureTheory.variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le`,
   `MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le`: Efron–Stein and
   Poissonized variance bounds for independent bounded terms added to a random base energy.
 * `MeasureTheory.integral_log_sum_exp_cloudEnergy_le_of_derivative_le`: the mean value step on
@@ -55,6 +59,8 @@ independence or identical distribution of the terms is needed here.
 ## References
 
 * [M. Talagrand, *Mean Field Models for Spin Glasses*, Vol. I, 2011], Section 6.5, (6.122).
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Lemmas 5.2 and 5.3 (the
+  section on a base energy).
 -/
 
 @[expose] public section
