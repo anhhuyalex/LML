@@ -91,6 +91,21 @@ theorem neighborFinset_incidence_inr (a : F) :
     (incidence scope).neighborFinset (.inr a) = (scope a).map .inl := by
   ext (j | b) <;> simp
 
+/-- **The incidence graph has one edge for each variable in a scope**:
+`|E| = ∑_a |∂a|`. -/
+theorem card_edgeFinset_incidence :
+    (incidence scope).edgeFinset.card = ∑ a, (scope a).card := by
+  have h := (incidence scope).sum_degrees_eq_twice_card_edges
+  rw [Fintype.sum_sum_type] at h
+  simp only [← SimpleGraph.card_neighborFinset_eq_degree, neighborFinset_incidence_inl,
+    neighborFinset_incidence_inr, card_map] at h
+  have hdc : ∑ i, (univ.filter fun a => i ∈ scope a).card = ∑ a, (scope a).card := by
+    simp only [card_filter]
+    rw [sum_comm]
+    refine sum_congr rfl fun a _ => ?_
+    rw [← card_filter, filter_mem_eq_inter, univ_inter]
+  omega
+
 end Incidence
 
 section Pairwise

@@ -4198,6 +4198,309 @@ $k\in\partial i$ is a product over the edges of the two orientations, and a tree
 $Z^{|V|}\prod_{ij}a_{i\to j}a_{j\to i}$.
 \end{proof}
 
+\begin{theorem}[The Bethe formula on a tree factor graph]\label{thm:inference-zk:bethe-factor-tree}
+  \lean{FactorGraph.lintegral_pairWeight_incidence,
+        FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe}
+  \leanok
+  \uses{thm:inference-zk:bethe-tree}
+\zksource{Chapter 5, Section~5.1 and Section~5.2, the formula (5.1)}
+Let a factor graph have variables $i$ with states in a finite set $\Lambda$ and weights $g_i$, factors $a$ with scopes
+$\partial a$ and weights $f_a$, and a tree as incidence graph. Let $R^{i\to a}_s$ and $V^{a\to i}_s$ be the restricted
+partition functions of the branches, so that
+$R^{i\to a}_s=g_i(s)\prod_{b\in\partial i\setminus a}V^{b\to i}_s$ and
+$V^{a\to i}_s=\sum_{y:\,y_i=s}f_a(y)\prod_{j\in\partial a\setminus i}R^{j\to a}_{y_j}$, with nonzero total masses. Let
+$\chi^{i\to a}$ and $\psi^{a\to i}$ be their normalizations. Then
+\[
+Z\prod_{i\in a}Z^{ia}=\prod_iZ^i\prod_aZ^a,\qquad
+Z^{ia}=\sum_s\chi^{i\to a}_s\psi^{a\to i}_s,\ Z^i=\sum_sg_i(s)\prod_{a\ni i}\psi^{a\to i}_s,\
+Z^a=\sum_yf_a(y)\prod_{j\in\partial a}\chi^{j\to a}_{y_j},
+\]
+where $Z=\sum_x\prod_ig_i(x_i)\prod_af_a(x_{\partial a})$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A factor graph is the pairwise model on its incidence graph with state $\Lambda$ at a variable node, local configurations
+$\Lambda^{\partial a}$ at a factor node and edge weight $\mathbf 1[y_i=s]$. Summing out the local configurations gives $Z$
+(\texttt{lintegral\_pairWeight\_incidence}). The messages of the pairwise model are $R^{i\to a}$ from a variable to a factor
+and $f_a\prod R^{j\to a}$ from a factor to a variable; extended to non adjacent pairs by the belief propagation product they
+form a fixed point. Theorem~\ref{thm:inference-zk:bethe-tree} gives the formula; the edge and vertex integrals are
+$Z^{ia}$ and $Z^i$, $Z^a$ by the one line sums over $y$ with $y_i=s$.
+\end{proof}
+
+\begin{theorem}[Exercise 5.2: belief propagation is stationarity of the Bethe free entropy]\label{thm:inference-zk:bethe-stationary}
+  \lean{FactorGraph.hasDerivAt_betheFreeEntropy_psi, FactorGraph.hasDerivAt_betheFreeEntropy_chi,
+        FactorGraph.tfae_stationary_iff_normalized, FactorGraph.betheFreeEntropy_psi_tfae,
+        FactorGraph.betheFreeEntropy_chi_tfae, hasDerivAt_sum_mul_ite_mul}
+  \leanok
+\zksource{Chapter 5, Exercise~5.2}
+Let $\Phi=\sum_i\log Z^i+\sum_a\log Z^a-\sum_{i\in a}\log Z^{ia}$ for real positive messages. Then
+\[
+\frac{\partial\Phi}{\partial\psi^{a\to i}_s}=\frac{g_i(s)\prod_{b\ni i,\,b\ne a}\psi^{b\to i}_s}{Z^i}-\frac{\chi^{i\to a}_s}{Z^{ia}},\qquad
+\frac{\partial\Phi}{\partial\chi^{j\to a}_t}=\frac{\sum_{y:\,y_j=t}f_a(y)\prod_{k\ne j}\chi^{k\to a}_{y_k}}{Z^a}-\frac{\psi^{a\to j}_t}{Z^{ja}}.
+\]
+If $\chi^{i\to a}$ and $\psi^{a\to i}$ are normalized, the first partial derivatives are constant in $s$ (stationarity under the
+constraint $\sum_s\psi^{a\to i}_s=1$, with a Lagrange multiplier) if and only if they all vanish, if and only if
+$\chi^{i\to a}_s\propto g_i(s)\prod_{b\ni i,\,b\ne a}\psi^{b\to i}_s$. The same holds for the second, with
+$\psi^{a\to j}_t\propto\sum_{y:\,y_j=t}f_a(y)\prod_{k\ne j}\chi^{k\to a}_{y_k}$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Differentiate the three sums; only one factor of each product depends on the entry. If the gradient $G_s=u_s/Z-\chi_s/Z'$
+($Z=\sum u\psi$, $Z'=\sum\chi\psi$) equals a constant $c$, then $c=c\sum_s\psi_s=\sum_s\psi_sG_s=1-1=0$, because $\Phi$ is
+homogeneous of degree zero in the vector $\psi$. Then $\chi_s=u_sZ'/Z$, and summing over $s$ gives $\chi_s=u_s/\sum u$.
+Conversely $\chi=u/\sum u$ gives $Z=Z'\sum u$ and $G=0$.
+\end{proof}
+
+\begin{theorem}[Exercise 5.1 (2): independent sets as a factor graph]\label{thm:inference-zk:independent-set-factor}
+  \lean{FactorGraph.partition_independentSet, FactorGraph.lintegral_pairWeight_independentSet}
+  \leanok
+  \uses{thm:inference-zk:bethe-factor-tree}
+\zksource{Chapter 5, Exercise~5.1 (2)}
+For a finite graph $G$, the factor graph with a Boolean variable at each vertex, weight $\lambda^{x_i}$, and for every edge
+the factor $\mathbf 1[\neg(x_i\wedge x_j)]$ has partition function $\sum_{S\text{ independent}}\lambda^{|S|}$, uniform over
+independent sets at $\lambda=1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The product of the edge factors is the indicator that no edge has both endpoints in $S=\{i:x_i=1\}$, which is
+\texttt{IsIndepSet}; the sum over $x$ is the sum over $S$ through $x\mapsto S$.
+\end{proof}
+
+\begin{remark}[Chapter 5, the displays of $\psi^{a\to i}$ and the constraint in Exercise 5.2]\label{rem:inference-zk:factor-graph-errata}
+\zksource{Chapter 5, Section~5.2 and Exercise~5.2}
+\emph{Printed.} In the second line of the derivation of $\psi^{a\to i}$ the denominators are written $f^{j\to a}_{s''_j}$ and
+$R^{j\to a}_{s'_j\to a}$, and Exercise~5.2 asks for stationarity ``under the constraint'' of normalization.
+\emph{Correct.} The denominators are $\sum_{s''}R^{j\to a}_{s''}$ (the symbol $f$ and the second arrow are misprints),
+and, by Theorem~\ref{thm:inference-zk:bethe-stationary}, the Lagrange multiplier of the constraint vanishes, so BP is
+stationarity of $\Phi$ with or without the constraint. The Bethe formula (5.1) needs the masses
+$\sum_sR^{i\to a}_s$ and $\sum_sV^{a\to i}_s$ to be nonzero, not finite, in the formalization. Exercise~5.1 (1) (3-spin)
+changes only the weights $g_i,f_a$ of the same theorem; (2) and the matchings of Exercise~5.1 (3) are stated in Lean
+(Theorem~\ref{thm:inference-zk:matching-factor}).
+\emph{Lean names:} \texttt{FactorGraph.prod\_edge\_bethe\_eq\_prod\_vertex\_bethe}.
+\end{remark}
+
+\begin{theorem}[Exercises 5.1 (3) and 6.3 (a), (b): matchings as a factor graph]\label{thm:inference-zk:matching-factor}
+  \lean{FactorGraph.partition_matching, FactorGraph.card_edgeFinset_incidence,
+        FactorGraph.isTree_incidence_matching, FactorGraph.matching_bethe,
+        Fintype.sum_pi_bool, Finset.prod_ite_bool_eq_pow_card, Finset.sum_pi_bool_card_le_one,
+        Finset.sum_pi_bool_card_le_one_pin}
+  \leanok
+  \uses{thm:inference-zk:independent-set-factor, thm:inference-zk:bethe-factor-tree}
+\zksource{Chapter 5, Exercise~5.1 (3), and Chapter 6, Exercise~6.3 (a) and (b)}
+For a finite graph $G$, the factor graph whose variables are the \emph{edges} (a Boolean $S_e$, weight $\lambda^{S_e}$) and
+whose factors are the \emph{vertices} (the indicator $\mathbf 1[\sum_{e\ni v}S_e\le1]$) has partition function
+$Z=\sum_{M\text{ matching}}\lambda^{|M|}$; with $\lambda=e^\beta$ this is the normalization $Z(\beta)$ of Exercise~6.3. If $G$
+is a tree, its incidence graph (the subdivision of $G$) is a tree. The belief propagation equations for the messages
+$R_{e\to v}$ (edge to vertex) and $W_{v\to e}$ (vertex to edge) are
+\[
+R_{e\to v}(s)=\lambda^{s}\prod_{v'\in e,\,v'\ne v}W_{v'\to e}(s),\qquad
+W_{v\to e}(1)=\prod_{e'\ni v,\,e'\ne e}R_{e'\to v}(0),
+\]
+\[
+W_{v\to e}(0)=\prod_{e'\ni v,\,e'\ne e}R_{e'\to v}(0)+\sum_{e'\ni v,\,e'\ne e}R_{e'\to v}(1)\prod_{e''\ni v,\,e''\ne e,e'}R_{e''\to v}(0),
+\]
+and the Bethe formula of Theorem~\ref{thm:inference-zk:bethe-factor-tree} reads
+$Z\prod_{v\in e}Z^{ev}=\prod_eZ^e\prod_vZ^v$ with $Z^{ev}=\sum_s\chi_{e\to v}(s)\psi_{v\to e}(s)$,
+$Z^e=\sum_s\lambda^s\prod_{v\in e}\psi_{v\to e}(s)$ and
+$Z^v=\prod_{e\ni v}\chi_{e\to v}(0)+\sum_{e\ni v}\chi_{e\to v}(1)\prod_{e'\ni v,\,e'\ne e}\chi_{e'\to v}(0)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+A Boolean configuration is the indicator of its set $M$ of selected edges (\texttt{Fintype.sum\_pi\_bool}); the product of
+site weights is $\lambda^{|M|}$ and the product of vertex indicators is the indicator that every vertex meets at most one
+edge of $M$. A connected graph is a tree iff it has one edge fewer than vertices (\texttt{isTree\_iff\_connected\_and\_card}):
+the subdivision is connected, it has $|V|+|E|$ vertices and $2|E|$ edges (the sum of the degrees of the vertex factors is
+$2|E|$). The sums over configurations with at most one selected edge are the closed forms above
+(\texttt{Finset.sum\_pi\_bool\_card\_le\_one} and its pinned version, whose proof splits at the empty set and the singletons).
+\end{proof}
+
+\begin{theorem}[Exercise 6.3 (c): the Bethe free entropy of matchings on a regular graph]\label{thm:inference-zk:matching-regular}
+  \lean{FactorGraph.sum_card_scope_eq_two_mul_card_edgeFinset, FactorGraph.card_filter_mem_scope,
+        FactorGraph.sum_matching_vertex_uniform, FactorGraph.betheFreeEntropy_matching_uniform,
+        FactorGraph.betheFreeEntropy_matching_regular,
+        FactorGraph.hasDerivAt_betheFreeEntropy_matching_uniform,
+        FactorGraph.matching_odds_normalizations, FactorGraph.matching_odds_solves_bp,
+        FactorGraph.betheFreeEntropy_matching_odds, FactorGraph.matching_odds_edge_marginal,
+        Real.existsUnique_nonneg_mul_one_add_mul_eq, Real.hasDerivAt_matchingBethePhi,
+        Real.hasDerivAt_matchingBetheEntropy}
+  \leanok
+  \uses{thm:inference-zk:matching-factor, thm:inference-zk:bethe-stationary}
+\zksource{Chapter 6, Exercise~6.3 (c)}
+Let every vertex of the finite graph $G$ have degree $d$ and put the uniform messages
+$\chi_{e\to v}(1)=p$, $\psi_{v\to e}(1)=q$ (normalized) on the matching factor graph. Then, with $N$ vertices and $|E|=dN/2$
+edges, the Bethe free entropy of Chapter~5 is
+\[
+\Phi=|E|\log(\lambda q^2+(1-q)^2)+N\log\bigl((1-p)^d+dp(1-p)^{d-1}\bigr)-2|E|\log\bigl(pq+(1-p)(1-q)\bigr),
+\]
+that is
+\[
+\frac{\Phi}{N}=\frac d2\log(\lambda q^2+(1-q)^2)+\log\bigl((1-p)^d+dp(1-p)^{d-1}\bigr)-d\log\bigl(pq+(1-p)(1-q)\bigr).
+\]
+If $p,q$ solve the belief propagation equations $p(\lambda q+1-q)=\lambda q$ and
+$q\,(2(1-p)^{d-1}+(d-1)p(1-p)^{d-2})=(1-p)^{d-1}$, every partial derivative of $\Phi$ with respect to a message vanishes
+(Exercise~5.2). These equations are solved explicitly by the odds $x=p/(1-p)\ge0$: $p=x/(1+x)$, $q=1/(2+(d-1)x)$ at the
+fugacity $\lambda(x)=x(1+(d-1)x)$, which is a bijection $[0,\infty)\to[0,\infty)$ ($d>1$); there
+\[
+\frac{\Phi}{N}=\varphi(x)=\frac d2\log(1+(d-1)x)-\Bigl(\frac d2-1\Bigr)\log(1+dx),
+\]
+an edge is selected with probability $x/(1+dx)$, so the matched edges per vertex are $m(x)=dx/(2(1+dx))$, and
+$\lambda\,d\varphi/d\lambda=m$. The Bethe estimate of the number of matchings with $mN$ edges is $e^{Ns}$ with the Legendre
+transform $s(x)=\varphi(x)-m(x)\log\lambda(x)$, which satisfies $ds/dm=-\log\lambda$: this is the curve of
+(c) in closed form; only the numerical drawing and the comparison with random regular graphs are not formalized.
+\end{theorem}
+\begin{proof}
+  \leanok
+The edge normalization is $\sum_s\lambda^s\prod_{v\in e}\psi_{v\to e}(s)=\lambda q^2+(1-q)^2$ because an edge has two endpoints
+(\texttt{card\_filter\_mem\_scope}), the vertex normalization is the closed form of
+\texttt{Finset.sum\_pi\_bool\_card\_le\_one} with equal weights (\texttt{sum\_matching\_vertex\_uniform}), and each of the $2|E|$
+incidences contributes $\log(pq+(1-p)(1-q))$. The handshake $\sum_v|{\rm scope}\,v|=2|E|$ is
+\texttt{sum\_card\_scope\_eq\_two\_mul\_card\_edgeFinset}. For stationarity, the third item of the equivalence of
+Theorem~\ref{thm:inference-zk:bethe-stationary} for $\psi_{v\to e}$ reads $p(\lambda q+1-q)=\lambda q$, since the other endpoint
+of $e$ is the only other factor; for $\chi_{e\to v}$ it reads the second equation, by the pinned closed form
+\texttt{Finset.sum\_pi\_bool\_card\_le\_one\_pin}.
+\end{proof}
+
+\begin{theorem}[Chapter 6, (6.2)--(6.3): belief propagation and the Bethe formula for the Potts model]\label{thm:inference-zk:potts-bethe}
+  \lean{Potts.sum_exp_neg_mul_ite_mul, Potts.one_sub_mul_nonneg, Potts.lintegral_exp_neg_mul_ite_mul,
+        SimpleGraph.IsTree.potts_bethe}
+  \leanok
+  \uses{thm:inference-zk:bethe-tree}
+\zksource{Chapter 6, Sections~6.2--6.3 and Exercise~6.1}
+Let $G$ be a tree, $\Lambda$ a finite set of $q$ colors, $P(s)\propto\prod_{(ij)\in E}e^{-\beta\mathbf 1[s_i=s_j]}$ and
+$\theta=1-e^{-\beta}$. For a normalized vector $\chi$ one has $\sum_te^{-\beta\mathbf 1[s=t]}\chi_t=1-\theta\chi_s$. If the
+positive messages $m_{j\to i}$ satisfy the belief propagation equations, then the normalized messages $\chi^{j\to i}$
+satisfy $\chi^{j\to i}_s\propto\prod_{k\in\partial j\setminus i}(1-\theta\chi^{k\to j}_s)$ and
+\[
+Z\prod_{(ij)\in E}Z^{(ij)}=\prod_iZ^{(i)},\qquad
+Z^{(i)}=\sum_s\prod_{k\in\partial i}\bigl(1-\theta\chi^{k\to i}_s\bigr),\quad
+Z^{(ij)}=1-\theta\sum_s\chi^{i\to j}_s\chi^{j\to i}_s .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Splitting $\sum_te^{-\beta\mathbf 1[s=t]}\chi_t=e^{-\beta}\chi_s+(1-\chi_s)$ gives the first identity, which is
+Exercise~6.1: the factor-graph formula (5.1) reduces to the pairwise one by the elimination of $\psi$. Substituting it for
+$\Psi=e^{-\beta\delta}$ into Theorem~\ref{thm:inference-zk:bethe-tree} gives the formula; the measure is counting measure on
+$\Lambda$, so integrals are sums.
+\end{proof}
+
+\begin{theorem}[Chapter 6, Section~6.4: the paramagnetic fixed point]\label{thm:inference-zk:potts-paramagnet}
+  \lean{Potts.one_sub_div_pos, Potts.uniform_bp_fixed_point, SimpleGraph.potts_paramagnet_bethe,
+        Potts.hasDerivAt_paramagnet_freeEntropy}
+  \leanok
+  \uses{thm:inference-zk:potts-bethe}
+\zksource{Chapter 6, Section~6.4, (6.8)}
+The uniform messages $\chi^{j\to i}\equiv1/q$ are a belief propagation fixed point on every graph, the Bethe sum on a finite
+graph is $|V|\log q+|E|\log(1-\theta/q)$, and for $c=2|E|/|V|$ the free entropy $\Phi(\beta)=\log q+\tfrac c2\log(1-\theta/q)$
+satisfies $-\Phi'(\beta)=\frac c2\,e^{-\beta}/\bigl((q-1)+e^{-\beta}\bigr)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $\chi\equiv1/q$ the update is $\propto(1-\theta/q)^{n}$, independent of $s$, hence uniform again. The vertex term is
+$q(1-\theta/q)^{\deg i}$ and the edge term $1-\theta/q$. Differentiate $\log(1-\theta/q)$ with
+$\theta'=e^{-\beta}$, and use $1-\theta/q=(q-1+e^{-\beta})/q$.
+\end{proof}
+
+\begin{theorem}[Chapter 6, Section~6.5: the ferromagnetic fixed point on a regular graph]\label{thm:inference-zk:potts-ferromagnet}
+  \lean{Potts.sum_ferromagnet_pow, Potts.ferromagnet_bp_iff, Potts.hasDerivAt_ferromagnet_rhs,
+        Potts.neg_div_eq_one_iff, SimpleGraph.potts_ferromagnet_bethe}
+  \leanok
+  \uses{thm:inference-zk:potts-bethe}
+\zksource{Chapter 6, Section~6.5, (6.9)--(6.13)}
+Let $A=1-\theta a$, $B=1-\theta(1-a)/(q-1)$ and $n=d-1$. The ansatz $\chi_{s_0}=a$, $\chi_s=(1-a)/(q-1)$ ($s\ne s_0$)
+is a belief propagation fixed point if and only if $a\,(A^n+(q-1)B^n)=A^n$ (6.11). The derivative of
+$a\mapsto A^n/(A^n+(q-1)B^n)$ at $a=1/q$ is $-n\theta/\bigl((q-1)+e^{-\beta}\bigr)$ (6.13). For real $c>1$ and $q\ge1$,
+$-c\theta/(q-1+e^{-\beta})=1$ if and only if $\beta=-\log\bigl(1+q/(c-1)\bigr)$, which for $c=d-1$ is
+$\beta_{\rm stab}=-\log(1+q/(d-2))$. On a $d$-regular graph with $N$ vertices the Bethe sum of the ansatz is
+$N\log(A^d+(q-1)B^d)-\tfrac{Nd}2\log\bigl(1-\theta(a^2+(1-a)^2/(q-1))\bigr)$ (6.12).
+\end{theorem}
+\begin{proof}
+  \leanok
+The sum $\sum_t(1-\theta\chi_t)^n$ for the ansatz is $A^n+(q-1)B^n$; the update at $s_0$ is $A^n$ over this sum. The derivative
+is a quotient rule at $a=1/q$ where $A=B$. Solving the linear equation in $e^{-\beta}$ gives $\beta_{\rm stab}$.
+\end{proof}
+
+\begin{theorem}[Chapter 6, Section~6.6: annealed free entropy and stability of the paramagnet]\label{thm:inference-zk:potts-stability}
+  \lean{Potts.hasDerivAt_bp_update_uniform, Potts.sum_stability_entry_mul,
+        Potts.paramagnet_freeEntropy_eq_zero_iff, Potts.four_lt_annealed_three, Potts.tendsto_kestenStigum}
+  \leanok
+  \uses{thm:inference-zk:potts-paramagnet}
+\zksource{Chapter 6, Section~6.6, (6.16)--(6.24)}
+The derivative of the normalized belief propagation update at the uniform messages is
+$\partial\chi^{j\to i}_s/\partial\chi^{k\to j}_t=-\theta(\mathbf 1[s=t]-1/q)/(q-\theta)$, so the stability matrix acts on
+$v$ as $v\mapsto-\frac{\theta}{q-\theta}(v-\bar v)$ (eigenvalue $-\theta/(q-\theta)$ on mean-zero vectors, $0$ on constants),
+and $c_{\rm KS}=(q-\theta)^2/\theta^2\to(q-1)^2$ as $\beta\to\infty$ (6.24). The paramagnetic free entropy vanishes at
+$c_{\rm ann}=-2\log q/\log(1-\theta/q)$ (6.17), and $4<c_{\rm ann}(q=3)$ at $\beta=\infty$, that is $c_{\rm KS}(3)<c_{\rm ann}(3)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Differentiate the normalized update $\prod_k(1-\theta\chi^k_s)/\sum_t\prod_k(1-\theta\chi^k_t)$ in one incoming entry at the
+uniform point; the numerator and the normalization contribute the two terms of the formula. The identity
+$\log q+\tfrac c2\log(1-\theta/q)=0$ is linear in $c$. For $q=3$, $\theta=1$, the inequality is
+$\log3<2\log2$.
+\end{proof}
+
+\begin{theorem}[Exercise 6.2: the fully connected limit]\label{thm:inference-zk:potts-ising}
+  \lean{Potts.one_sub_mul_eq_exp_mul_cosh_sinh, Potts.two_mul_rhs_sub_one, Potts.tanh_nat_mul_artanh,
+        Potts.neg_tanh_nat_mul_artanh, Potts.ising_bp_iff, Potts.tendsto_ising_bp_map,
+        Potts.neg_tanh_nat_mul_artanh_eq_ising, HasDerivAt.tendsto_nat_succ_mul_div_add_one,
+        HasDerivAt.tendsto_nat_mul_div_add_one}
+  \leanok
+  \uses{thm:inference-zk:potts-ferromagnet}
+\zksource{Chapter 6, Exercise~6.2 (a) and (b)}
+For $q=2$, $a=(1+m)/2$, $|m|\le1$ and $n=d-1$, the ferromagnetic fixed-point equation (6.11) is equivalent to
+$m=-\bigl((\cosh\frac\beta2+m\sinh\frac\beta2)^n-(\cosh\frac\beta2-m\sinh\frac\beta2)^n\bigr)/
+\bigl((\cosh\frac\beta2+m\sinh\frac\beta2)^n+(\cosh\frac\beta2-m\sinh\frac\beta2)^n\bigr)$ (6.25) and to
+$m=-\tanh\bigl(n\,\operatorname{artanh}(m\tanh\frac\beta2)\bigr)$ (6.26). For $\beta=-2\beta_{\rm MF}/d$ the right hand side
+tends, as $d\to\infty$, to $\tanh(\beta_{\rm MF}m)$ (6.27).
+\end{theorem}
+\begin{proof}
+  \leanok
+One has $1-\theta(1\pm m)/2=e^{-\beta/2}(\cosh\frac\beta2\mp m\sinh\frac\beta2)$, so the common factor $e^{-n\beta/2}$ cancels in
+$2A^n/(A^n+B^n)-1=(A^n-B^n)/(A^n+B^n)$. For $x=m\tanh\frac\beta2$, $e^{2\operatorname{artanh}x}=(1+x)/(1-x)$, so
+$\tanh(n\operatorname{artanh}x)=\bigl((1+x)^n-(1-x)^n\bigr)/\bigl((1+x)^n+(1-x)^n\bigr)$. The map
+$y\mapsto\operatorname{artanh}(m\tanh y)$ vanishes at $0$ with derivative $m$, hence $n\,f(x/(n+1))\to mx$
+(\texttt{HasDerivAt.tendsto\_nat\_mul\_div\_add\_one}); take $x=-\beta_{\rm MF}$ and apply $\tanh$.
+\end{proof}
+
+\begin{theorem}[Exercise 6.2 (b): the free entropy in the fully connected limit]\label{thm:inference-zk:potts-curie-weiss}
+  \lean{Potts.tendsto_nat_succ_mul_log_one_sub_mul, Potts.tendsto_one_sub_one_sub_exp_mul,
+        Potts.tendsto_ising_bethe_freeEntropy}
+  \leanok
+  \uses{thm:inference-zk:potts-ferromagnet, thm:inference-zk:potts-ising}
+\zksource{Chapter 6, Exercise~6.2 (b)}
+For $q=2$, $a=(1+m)/2$ and $\beta=-2\beta_{\rm MF}/d$, the Bethe free entropy per vertex of the ferromagnetic fixed point on
+a $d$-regular graph, $\log(A^d+B^d)-\frac d2\log\bigl(1-\theta(1+m^2)/2\bigr)$ with $A=1-\theta(1+m)/2$,
+$B=1-\theta(1-m)/2$, $\theta=1-e^{2\beta_{\rm MF}/d}$, tends as $d\to\infty$ to
+$\log\bigl(2\cosh(\beta_{\rm MF}m)\bigr)-\beta_{\rm MF}m^2/2+\beta_{\rm MF}/2$, the Curie--Weiss free entropy (1.22) plus the
+trivial term $\beta_{\rm MF}/2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+For a constant $c$ and $f(y)=\log(1-(1-e^y)c)$, $f(0)=0$ and $f'(0)=c$, hence $(n+1)f(x/(n+1))\to cx$
+(\texttt{HasDerivAt.tendsto\_nat\_succ\_mul\_div\_add\_one}). With $x=2\beta_{\rm MF}$ and $c=(1\pm m)/2$ this gives
+$A^d\to e^{\beta_{\rm MF}(1+m)}$ and $B^d\to e^{\beta_{\rm MF}(1-m)}$, whose sum is $e^{\beta_{\rm MF}}\,2\cosh(\beta_{\rm MF}m)$;
+with $c=(1+m^2)/2$ the second term tends to $\beta_{\rm MF}(1+m^2)/2$.
+The additive term comes from $\mathbf 1[s_i=s_j]=(1+s_is_j)/2$: at $\beta=-2\beta_{\rm MF}/d$ the Potts edge weight is
+$e^{\beta_{\rm MF}/d}\,e^{\beta_{\rm MF}s_is_j/d}$, the Ising weight times a constant, and there are $d/2$ edges per vertex.
+\end{proof}
+
+\begin{remark}[Chapter 6: errata and what is not formalized]\label{rem:inference-zk:potts-errata}
+\zksource{Chapter 6, Sections~6.4--6.6 and Exercises~6.2--6.3}
+\emph{Printed.} (6.25) has $\cosh\beta$ in the second numerator term; the free entropy $\Phi_{\rm anneal}$ of (6.16) is
+written as $\mathbb E_G Z$ computed with edge probability $1/q$, valid only for balanced colorings.
+\emph{Correct.} The second term is $\cosh(\beta/2)$, as in the denominator and in (6.26); the expectation (6.16) is a
+heuristic (a saddle point over color fractions), so only the deterministic algebra of $c_{\rm ann}$ is stated
+(Theorem~\ref{thm:inference-zk:potts-stability}); the inequality $\Phi_{\rm quench}\le\Phi_{\rm anneal}$ is Jensen's
+inequality for $\log$, which exists in the library (\texttt{integral\_log\_le\_log\_integral}). The sign of
+$\lambda_{\max}=-\theta/(q-\theta)$ is negative for $\beta>0$ (its modulus is the stability criterion). The numerical
+statements (the ordering $\beta_{\rm stab}<\beta_c<\beta_s$, and the curves of the number of matchings against their
+size in Exercise~6.3 (c), which are a numerical task) are not formalized; the BP fixed-point
+limit and the free-entropy limit of Exercise~6.2 (b), the Bethe formula of Exercise~6.3 (b) and the closed form of the
+Bethe free entropy of matchings on a regular graph that the curves of (c) plot
+(Theorem~\ref{thm:inference-zk:matching-regular}) are.
+\end{remark}
+
 \begin{theorem}[The Ising model; (4.2), (4.3)]\label{thm:inference-zk:ising-tree}
   \lean{SimpleGraph.cavityMagnetization_eq_tanh, SimpleGraph.IsTree.integral_tilted_ising_eq_tanh,
         SimpleGraph.exists_bpProduct_ising_eq, MeasureTheory.Measure.pi_count}
@@ -4923,6 +5226,30 @@ The recursion is monotone and concave, so its iterates from laws on $[0,J]$ appr
 transport distance.
 \end{proof}
 
+\begin{theorem}[Belief propagation is correct on the sparse ferromagnet; Section~4.3.5]\label{thm:inference-zk:bp-correct}
+  \lean{SimpleGraph.exists_forall_eventually_integral_abs_magnetization_sub_lt}
+  \leanok
+  \uses{thm:inference-zk:factorization, thm:inference-zk:recursion-bounds}
+\zksource{Chapter 4, Section~4.3.5}
+In the setting of Theorem~\ref{thm:inference-zk:factorization}, let $m^{{\rm BP},l+1}_0$ be the belief propagation
+magnetization of the vertex $0$ after $l+1$ iterations from the free boundary
+($\tanh r^{l+1}_\emptyset(0)/\tanh J$ with boundary value $0$). For every $\varepsilon>0$ there is $L$ such that for
+every $l\ge L$ and all large $n$
+\[
+\mathbb E\,\big|m^{{\rm BP},l+1}_0-\langle s_0\rangle\big|<\varepsilon .
+\]
+That is, $\lim_{l\to\infty}\limsup_{n\to\infty}\mathbb E\,|m^{{\rm BP},l}_0-\langle s_0\rangle|=0$; the notes only
+``expect'' this (Section~4.3.5 states no result), so the statement is ours.
+\end{theorem}
+\begin{proof}
+  \leanok
+On the event that the ball of radius $l+1$ around $0$ is a tree, $\langle s_0\rangle$ lies between the recursions from
+the boundary values $0$ and $J$ (Theorem~\ref{thm:inference-zk:recursion-bounds}), so $|m^{{\rm BP},l+1}_0-\langle
+s_0\rangle|\le U-B$ there, and it is bounded by $1+1/\tanh J$ elsewhere. The mean of $U-B$ converges to the gap between
+the recursions $T^{l+1}\delta_J$ and $T^{l+1}\delta_0$ as $n\to\infty$, which tends to $0$ as $l\to\infty$ by
+hypothesis; the probability that the ball is not a tree tends to $0$.
+\end{proof}
+
 \begin{theorem}[The sparse ferromagnet: the limit of the free entropy]\label{thm:inference-zk:free-entropy-limit}
   \lean{SimpleGraph.tendsto_integral_integral_log_sum_exp_binomialRandom,
         SimpleGraph.tendsto_integral_pair_binomialRandom,
@@ -4932,7 +5259,8 @@ transport distance.
         SimpleGraph.integral_sum_edgeFinset_binomialRandom,
         SimpleGraph.integral_integral_comap_equiv,
         MeasureTheory.integral_count_tilted_add_mul_sign,
-        Real.abs_add_div_one_add_mul_sub_le}
+        Real.abs_add_div_one_add_mul_sub_le,
+        Real.hasDerivAt_log_cosh_sub_log_one_add_div_tanh}
   \leanok
   \uses{thm:inference-zk:factorization, thm:inference-zk:factorization-positive}
 \zksource{Chapter 4, Section~4.3.3}
@@ -4954,6 +5282,90 @@ equal. At $x=0$ the spins are independent, which gives the first term. By Theore
 $\langle s_0s_1\rangle$ becomes the product of two independent magnetizations, $g_x$ is Lipschitz on $[-1,1]$, and
 removing the edge $01$ changes the mean by at most $2p$. The coefficient $p\binom n2/n\to c/2$; conclude by dominated
 convergence in $x$ (the integrand is at most $1$) and the fundamental theorem of calculus.
+\end{proof}
+
+\begin{definition}[The Bethe free entropy of the sparse ferromagnet]\label{def:inference-zk:sparse-bethe}
+  \lean{SimpleGraph.sparseBetheFreeEntropy, compoundLaw}
+  \leanok
+\zksource{Chapter 4, Sections~4.3.2--4.3.3}
+Let $\nu$ be a law of incoming fields $u$ (the cavity biases ${\rm atanh}(\tanh J\tanh w)$ of the notes), let
+$K\sim{\rm Poisson}(c)$, $u_k\sim\nu$ i.i.d., and let $\mu_\nu$ be the law of the cavity field
+$w=f(\omega)+\sum_{k<K}u_k$. Then
+\[
+\Phi(J,\nu)=\int\log2\cosh w\,d\mu_\nu(w)+\frac c2\log\cosh J-c\int\log\cosh u\,d\nu(u)
+-\frac c2\iint\log\Big(1+\frac{\tanh u\tanh u'}{\tanh J}\Big)\,d\nu(u)\,d\nu(u').
+\]
+In terms of $m=\tanh u/\tanh J$ the last integrand is $\log(1+mm'\tanh J)$: this is the Bethe free entropy
+$\mathbb E\log Z^{i}-\frac c2\mathbb E\log Z^{ij}$ with the site term averaged over the Poisson degree, as in the
+remark on the degree law below.
+\end{definition}
+
+\begin{theorem}[The limit of the free entropy is the Bethe free entropy; Sections~4.3.3--4.3.4]\label{thm:inference-zk:bethe-limit}
+  \lean{SimpleGraph.tendsto_integral_integral_log_sum_exp_binomialRandom_eq_sparseBetheFreeEntropy,
+        SimpleGraph.integral_thermodynamic_eq_sparseBetheFreeEntropy,
+        SimpleGraph.hasDerivAt_sparseBetheFreeEntropy_family,
+        SimpleGraph.abs_sparseBetheFreeEntropy_family_sub_le,
+        SimpleGraph.transportCost_le_of_isFixedPt_compoundLaw,
+        SimpleGraph.hasDerivAt_sparseBetheFreeEntropy,
+        SimpleGraph.abs_sparseBetheFreeEntropy_sub_le_of_transportCost,
+        SimpleGraph.abs_sparseBetheFreeEntropy_sub_le,
+        SimpleGraph.abs_sparseBetheFreeEntropy_sub_le_of_support,
+        SimpleGraph.integral_site_variation_eq,
+        SimpleGraph.integral_log_two_mul_cosh_add_sub_eq,
+        SimpleGraph.abs_integral_site_sub_le,
+        SimpleGraph.abs_integral_edge_sub_le,
+        SimpleGraph.integrable_log_one_add_tanh_mul_tanh_div,
+        abs_integral_compoundLaw_sub_le,
+        abs_integral_compoundLaw_sub_le_of_lipschitz,
+        abs_integral_compound_sub_le,
+        integrable_compoundLaw_of_lipschitz,
+        isProbabilityMeasure_compoundLaw,
+        map_compoundLaw,
+        integral_sum_range_poissonMeasure,
+        integral_sum_range_infinitePi,
+        abs_sub_sub_sub_add_le_of_hasDerivAt,
+        abs_sub_sub_sum_le_of_second_difference,
+        abs_integral_prod_sub_sub_le,
+        MeasureTheory.exists_coupling_lt_of_transportCost_lt,
+        MeasureTheory.artanh_tanh_mul_tanh_pos,
+        Real.log_two_mul_cosh_add,
+        Real.lipschitzWith_log_two_mul_cosh_add,
+        Real.abs_log_two_mul_cosh_second_difference_le,
+        Real.abs_log_one_add_mul_div_second_difference_le,
+        Real.abs_log_one_add_tanh_mul_tanh_second_difference_le}
+  \leanok
+  \uses{def:inference-zk:sparse-bethe, thm:inference-zk:free-entropy-limit,
+        thm:inference-zk:factorization-positive, thm:inference-zk:ferro-law}
+\zksource{Chapter 4, Sections~4.3.3--4.3.4}
+Let $f\ge h_{\min}>0$, $c\ge0$, $J>0$ and let $\nu$ be an invariant law on $[0,J]$ of the recursion
+$\nu=\mathcal T\nu$ (it exists and is unique by Theorem~\ref{thm:inference-zk:factorization-positive}). Then in
+the setting of Theorem~\ref{thm:inference-zk:free-entropy-limit}
+\[
+\frac1n\,\mathbb E\log Z_n(J)\;\longrightarrow\;\Phi(J,\nu).
+\]
+Equivalently $\mathbb E\log2\cosh f+\int_0^J\frac c2\,\mathbb E\,g_x(mm')\,dx=\Phi(J,\nu_J)$, where $\nu_x$ is the
+invariant law at the coupling $x$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $F(x)=\Phi(x,\nu_x)$ for $x>0$ and $F(0)=\mathbb E\log2\cosh f$. \emph{Step 1 (stationarity).}
+Since $\log2\cosh(a+b)=\log2\cosh a+\log\cosh b+\log(1+\tanh a\tanh b)$ and
+$\tanh({\rm atanh}(\tanh J\tanh w))=\tanh J\tanh w$, an invariant law satisfies, for every $v$,
+$\int\log2\cosh(w+v)\,d\mu_\nu-\log\cosh v-\int\log(1+\tanh v\tanh u/\tanh J)\,d\nu(u)=\int\log2\cosh w\,d\mu_\nu$:
+the first variation of $\Phi(J,\cdot)$ vanishes. \emph{Step 2 (second order).} For two laws on $[0,b]$ coupled by
+$\gamma$, the site term is a symmetric function of a Poisson number of summands whose second difference in each
+summand is at most $|a||b|$, so the Chen--Stein identity for symmetric sums bounds its deviation from the first
+variation by $\tfrac{c^2}2(\mathbb E_\gamma|u'-u|)^2$; the edge term is a quadratic functional with second difference
+at most $(\tanh J)^{-1}|a'-a||b'-b|$. With Step~1, $|\Phi(J,\nu')-\Phi(J,\nu)|\le(\tfrac{c^2}2+\tfrac c{2\tanh
+J})(\mathbb E_\gamma|u'-u|)^2$ if $\nu=\mathcal T\nu$, and the right side is at most the square of the transport
+distance, up to $\varepsilon$. \emph{Step 3 (derivative).} Write $F(x)-F(J)=[\Phi(x,\nu_x)-\Phi(x,\nu_J)]
++[\Phi(x,\nu_J)-\Phi(J,\nu_J)]$. The second bracket is differentiated under the integral sign
+(Lemma~\texttt{hasDerivAt\_log\_cosh\_sub\_log\_one\_add\_div\_tanh}); the first is $O((x-J)^2)$ by Step~2, the
+transport distance of the invariant laws being Lipschitz in the coupling
+(Theorem~\ref{thm:inference-zk:ferro-law}). So $F'(x)=\frac c2\mathbb E\,g_x(mm')\ge0$. \emph{Step 4
+(small coupling).} For $\nu$ on $[0,x]$, $|\Phi(x,\nu)-\mathbb E\log2\cosh f|\le3cx$, so $F$ is continuous at $0$.
+\emph{Step 5.} A continuous function on $[0,J]$ with a nonnegative derivative inside has an integrable derivative
+and $F(J)-F(0)=\int_0^JF'$. Compare with Theorem~\ref{thm:inference-zk:free-entropy-limit}.
 \end{proof}
 
 \begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}

@@ -66,7 +66,7 @@ theorem exists_ising_bpFixedPoint (hJ0 : ∀ e ∈ G.edgeSet, 0 ≤ J e) (hh : �
   have : Fact ((0 : V → V → ℝ) ≤ U) := ⟨fun i j => le_max_right _ _⟩
   have hθ0 : ∀ w : V → V → ℝ, 0 ≤ w → ∀ i j, 0 ≤ θ w i j := fun w hw i j =>
     add_nonneg (hh i) (sum_nonneg fun k _ => hw k i)
-  have htanh0 : ∀ {y : ℝ}, 0 ≤ y → 0 ≤ tanh y := fun hy => by simpa using monotone_tanh hy
+  have htanh0 : ∀ {y : ℝ}, 0 ≤ y → 0 ≤ tanh y := fun hy => Real.tanh_nonneg hy
   have hlt : ∀ x y : ℝ, tanh x * tanh y ∈ Ioo (-1 : ℝ) 1 := fun x y => by
     refine abs_lt.1 ?_
     rw [abs_mul]

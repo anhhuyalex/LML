@@ -276,7 +276,7 @@ theorem existsUnique_isFixedPt_positiveTemperature (v : ℝ≥0) (J : ℝ) {n : 
   · have hs : tanh y ^ 2 ≤ tanh z ^ 2 := by
       have h1 : ∀ x, |tanh x| = tanh |x| := fun x => by
         rcases le_total 0 x with hx | hx
-        · rw [abs_of_nonneg hx, abs_of_nonneg (by simpa using monotone_tanh hx)]
+        · rw [abs_of_nonneg hx, abs_of_nonneg (Real.tanh_nonneg hx)]
         · rw [abs_of_nonpos hx, tanh_neg, abs_of_nonpos (by simpa using monotone_tanh hx)]
       rw [sq_le_sq, h1, h1]
       exact monotone_tanh h

@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SlopeNat
 public import Mathlib.Analysis.Calculus.Deriv.Shift
 public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -38,15 +39,6 @@ namespace MeasureTheory
 
 variable {α F 𝕜 : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup F] [RCLike 𝕜]
   [NormedSpace 𝕜 F]
-
-/-- The difference quotients of `g` along `x + 1/(n+1)` converge to its derivative at `x`. -/
-theorem _root_.HasDerivAt.tendsto_slope_one_div_add_one {g : 𝕜 → F} {g' : F} {x : 𝕜}
-    (h : HasDerivAt g g' x) :
-    Tendsto (fun n : ℕ => (1 / ((n : 𝕜) + 1))⁻¹ • (g (x + 1 / ((n : 𝕜) + 1)) - g x))
-      atTop (𝓝 g') :=
-  h.tendsto_slope_zero.comp (tendsto_nhdsWithin_iff.2
-    ⟨tendsto_one_div_add_atTop_nhds_zero_nat,
-      Eventually.of_forall fun n => one_div_ne_zero n.cast_add_one_ne_zero⟩)
 
 /-- **The derivative of a measurable family is measurable.** -/
 theorem aestronglyMeasurable_of_hasDerivAt_param {G : α → 𝕜 → F} {G' : α → F} {x : 𝕜}

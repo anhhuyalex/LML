@@ -206,7 +206,7 @@ theorem IsAcyclic.iterate_normalized_bpProduct_eq (hG : G.IsAcyclic)
 messages of a forest are positive and finite, as soon as the edge weights are finite and every
 state has a partner state of positive weight (an indicator of a relation, for instance). -/
 theorem IsAcyclic.message_ne_zero_ne_top [∀ i, Finite (X i)]
-    [∀ i, MeasurableSingletonClass (X i)] [∀ i, Nonempty (X i)] (hG : G.IsAcyclic)
+    [∀ i, MeasurableSingletonClass (X i)] (hG : G.IsAcyclic)
     (hψ : ∀ i s, ψ i s ≠ 0 ∧ ψ i s ≠ ∞)
     (hΨ' : ∀ i j s, (∀ t, Ψ i j s t ≠ ∞) ∧ ∃ t, Ψ i j s t ≠ 0)
     {m : ∀ i _ : V, X i → ℝ≥0∞}

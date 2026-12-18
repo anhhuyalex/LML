@@ -51,7 +51,7 @@ theorem IsTree.integral_tilted_isingEnergy_mem_Icc (hG : G.IsTree) (hh : ∀ v, 
           (fun w y => artanh (tanh J * tanh (h w + y))) J n {v} k)) := by
   classical
   set g : V → ℝ → ℝ := fun w y => artanh (tanh J * tanh (h w + y)) with hg
-  have htJ : 0 ≤ tanh J := by simpa using Real.strictMono_tanh.monotone hJ
+  have htJ : 0 ≤ tanh J := Real.tanh_nonneg hJ
   have htJ1 : tanh J ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
   -- the belief propagation messages
   set B := fun (m : V → V → ℤˣ → ℝ≥0∞) i j =>

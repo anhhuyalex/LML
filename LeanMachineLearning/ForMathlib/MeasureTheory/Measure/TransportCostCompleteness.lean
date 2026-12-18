@@ -170,7 +170,8 @@ theorem exists_isProbabilityMeasure_transportCost_edist_le_tsum {C : Set Y} (hCc
   -- near-optimal couplings of consecutive measures
   have hex : ∀ n, ∃ π : Measure (Y × Y), (π.fst = μ n ∧ π.snd = μ (n + 1)) ∧
       ∫⁻ p, edist p.1 p.2 ∂π < b n := fun n => by
-    simpa only [transportCost, iInf_lt_iff, exists_prop] using hμ n
+    obtain ⟨π, h₁, h₂, h₃⟩ := exists_coupling_lt_of_transportCost_lt (hμ n)
+    exact ⟨π, ⟨h₁, h₂⟩, h₃⟩
   choose π hπ hπb using hex
   have hπp : ∀ n, IsProbabilityMeasure (π n) := fun n =>
     ⟨by rw [← Measure.fst_univ, (hπ n).1]; exact measure_univ⟩

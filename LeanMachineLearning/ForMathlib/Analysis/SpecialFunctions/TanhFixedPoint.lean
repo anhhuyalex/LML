@@ -82,7 +82,7 @@ theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hh : 0 ≤ h) (hm : 0 < m)
     0 < Real.tanh (β * z + h) - z := by
   rcases le_or_gt β 0 with hβ | hβ
   · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hzm
-  have hg0 : 0 ≤ Real.tanh (β * 0 + h) - 0 := by simpa using strictMono_tanh.monotone hh
+  have hg0 : 0 ≤ Real.tanh (β * 0 + h) - 0 := by simpa using Real.tanh_nonneg hh
   exact (le_min hg0 (by rw [hroot, sub_self])).trans_lt
     ((strictConcaveOn_tanh_mul_add_sub_self hβ hh).lt_on_openSegment self_mem_Ici
       (mem_Ici.2 hm.le) hm.ne (by rw [openSegment_eq_Ioo hm]; exact ⟨hz, hzm⟩))
@@ -96,7 +96,7 @@ theorem tanh_mul_add_sub_self_neg_of_root_lt (hh : 0 ≤ h) (hm : 0 < m)
   have hz := hm.trans hmz
   exact (strictConcaveOn_tanh_mul_add_sub_self hβ hh).neg_of_mem_openSegment self_mem_Ici
     (mem_Ici.2 hz.le) hz.ne (by rw [openSegment_eq_Ioo hz]; exact ⟨hm, hmz⟩)
-    (by simpa using strictMono_tanh.monotone hh) (by rw [hroot, sub_self])
+    (by simpa using Real.tanh_nonneg hh) (by rw [hroot, sub_self])
 
 /-- The derivative of the residual is negative at a positive root, i.e. `β (1 - m²) < 1`
 (`h ≥ 0`, any `β`: for `β ≤ 0` the left side is at most `-1`). -/
@@ -153,7 +153,7 @@ theorem exists_pos_tanh_mul_add_eq_self (hcase : 0 < h ∨ (h = 0 ∧ 1 < β)) :
   -- a point `a ∈ [0, 1)` with positive residual
   obtain ⟨a, ha0, ha1, hapos⟩ : ∃ a : ℝ, 0 ≤ a ∧ a < 1 ∧ 0 < Real.tanh (β * a + h) - a := by
     rcases hcase with hpos | ⟨rfl, hβ1⟩
-    · exact ⟨0, le_rfl, one_pos, by simpa using strictMono_tanh hpos⟩
+    · exact ⟨0, le_rfl, one_pos, by simpa using Real.tanh_pos hpos⟩
     · have hd := hasDerivAt_tanh_mul_add_sub_self β 0 0
       simp only [mul_zero, add_zero, Real.tanh_zero] at hd
       have hslope := (hasDerivAt_iff_tendsto_slope.1 hd).mono_left

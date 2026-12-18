@@ -363,7 +363,7 @@ theorem lintegral_edist_sq_le_two_mul_transportCost_add (μ ν : Measure α) (a 
 against all the measures. -/
 theorem tendsto_integral_of_tendsto_transportCost_edist_sq {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] {ι : Type*} {L : Filter ι} {θs : ι → Measure α}
-    [∀ i, IsProbabilityMeasure (θs i)] {θ : Measure α} [IsProbabilityMeasure θ]
+    [∀ i, IsProbabilityMeasure (θs i)] {θ : Measure α}
     (hθ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θs i) θ) L (𝓝 0))
     {g : α → E} {K : NNReal} (hg : LipschitzWith K g) (hgs : ∀ i, Integrable g (θs i))
     (hgθ : Integrable g θ) : Tendsto (fun i => ∫ x, g x ∂θs i) L (𝓝 (∫ x, g x ∂θ)) := by

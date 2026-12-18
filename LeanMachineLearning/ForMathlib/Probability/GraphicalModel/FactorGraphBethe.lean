@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
 
 /-!
@@ -30,12 +31,12 @@ omit [DecidableEq ι] [DecidableEq Λ] in
 theorem lintegral_count_inl [Fintype Λ] (i : ι) (φ : State scope Λ (.inl i) → ℝ≥0∞) :
     ∫⁻ s : State scope Λ (.inl i), φ s ∂Measure.count = ∑ s : Λ, φ s := by
   let _ : Fintype (State scope Λ (.inl i)) := inferInstanceAs (Fintype Λ)
-  exact (lintegral_count φ).trans (tsum_fintype φ)
+  exact lintegral_count_fintype φ
 
 omit [DecidableEq Λ] in
 theorem lintegral_count_inr [Fintype Λ] (a : F) (φ : State scope Λ (.inr a) → ℝ≥0∞) :
     ∫⁻ y : State scope Λ (.inr a), φ y ∂Measure.count = ∑ y : scope a → Λ, φ y :=
-  (lintegral_count φ).trans (tsum_fintype φ)
+  lintegral_count_fintype φ
 
 /-- Integrating a function of the local configuration `y` of a factor `a` against the agreement
 weight with the state `s` of a variable `i` of its scope keeps the configurations with `y i = s`. -/

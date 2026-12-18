@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivUpdate
 public import Mathlib.Algebra.BigOperators.Field
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -86,18 +87,8 @@ theorem hasDerivAt_betheFreeEntropy_psi {i : ι} {a : F} (ha : i ∈ scope a) (s
         simp only [hcoord, true_and]
         rw [prod_congr rfl (g := fun b => ψ b i' s') fun b hb => by simp [ne_of_mem_erase hb]]
       simp_rw [e]
-      have hd : HasDerivAt (fun x => ∑ s', g i' s' * ((if s' = s then x else ψ a i' s') *
-          ∏ b ∈ (univ.filter fun b => i' ∈ scope b).erase a, ψ b i' s'))
-          (∑ s', g i' s' * ((if s' = s then 1 else 0) *
-            ∏ b ∈ (univ.filter fun b => i' ∈ scope b).erase a, ψ b i' s')) (ψ a i' s) := by
-        refine HasDerivAt.fun_sum fun s' _ => ?_
-        by_cases h : s' = s
-        · simp only [h, ite_true]
-          exact ((hasDerivAt_id _).mul_const _).const_mul _
-        · simp only [h, ite_false]
-          exact (hasDerivAt_const _ _).congr_deriv (by simp)
-      refine hd.congr_deriv ?_
-      simp [sum_ite_eq']
+      exact hasDerivAt_sum_mul_ite_mul (g i') (ψ a i')
+        (fun s' => ∏ b ∈ (univ.filter fun b => i' ∈ scope b).erase a, ψ b i' s') s (ψ a i' s)
     · simp only [hi, ite_false]
       have e : ∀ x, ∑ s', g i' s' * ∏ b ∈ univ.filter (fun b => i' ∈ scope b),
           Function.update ψ a (Function.update (ψ a) i (Function.update (ψ a i) s x)) b i' s' =
@@ -119,15 +110,7 @@ theorem hasDerivAt_betheFreeEntropy_psi {i : ι} {a : F} (ha : i ∈ scope a) (s
           ∑ s', χ i' b s' * (if s' = s then x else ψ b i' s') := fun x =>
         sum_congr rfl fun s' _ => by simp [hcoord]
       simp_rw [e]
-      have hd : HasDerivAt (fun x => ∑ s', χ i' b s' * (if s' = s then x else ψ b i' s'))
-          (∑ s', χ i' b s' * (if s' = s then 1 else 0)) (ψ b i' s) := by
-        refine HasDerivAt.fun_sum fun s' _ => ?_
-        by_cases h : s' = s
-        · simp only [h, ite_true]
-          exact (hasDerivAt_id _).const_mul _
-        · simp only [h, ite_false]
-          exact (hasDerivAt_const _ _).congr_deriv (by simp)
-      exact hd.congr_deriv (by simp)
+      simpa using hasDerivAt_sum_mul_ite_mul (χ i' b) (ψ b i') (fun _ => 1) s (ψ b i' s)
     · simp only [hib, ite_false]
       have e : ∀ x, ∑ s', χ i' b s' * Function.update ψ a
           (Function.update (ψ a) i (Function.update (ψ a i) s x)) b i' s' =
@@ -179,15 +162,16 @@ theorem hasDerivAt_betheFreeEntropy_chi {j : ι} {a : F} (ha : j ∈ scope a) (t
       simp only [ite_true]
       have e : ∀ x, ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
           Function.update χ j (Function.update (χ j) a' (Function.update (χ j a') t x)) k a'
-            (y k) = ∑ y : scope a' → Λ, f a' y * ((if y ⟨j, ha⟩ = t then x else χ j a' (y ⟨j, ha⟩)) *
+            (y k) = ∑ y : scope a' → Λ, f a' y *
+              ((if y ⟨j, ha⟩ = t then x else χ j a' (y ⟨j, ha⟩)) *
               ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k)) := by
         intro x
         refine sum_congr rfl fun y _ => ?_
         rw [← mul_prod_erase _ _ (mem_univ (⟨j, ha⟩ : scope a'))]
         simp only [hcoord, true_and]
         rw [prod_congr rfl (g := fun k : scope a' => χ k a' (y k)) fun k hk => by
-          simp [fun h : k = ⟨j, ha⟩ => ne_of_mem_erase hk (by simpa using h)]]
-        simp
+          have hk' : (k : ι) ≠ j := fun h => ne_of_mem_erase hk (Subtype.ext h)
+          simp [hk']]
       simp_rw [e]
       have hd : HasDerivAt (fun x => ∑ y : scope a' → Λ, f a' y *
           ((if y ⟨j, ha⟩ = t then x else χ j a' (y ⟨j, ha⟩)) *
@@ -222,15 +206,7 @@ theorem hasDerivAt_betheFreeEntropy_chi {j : ι} {a : F} (ha : j ∈ scope a) (t
           ∑ s', (if s' = t then x else χ i' b s') * ψ b i' s' := fun x =>
         sum_congr rfl fun s' _ => by simp [hcoord]
       simp_rw [e]
-      have hd : HasDerivAt (fun x => ∑ s', (if s' = t then x else χ i' b s') * ψ b i' s')
-          (∑ s', (if s' = t then 1 else 0) * ψ b i' s') (χ i' b t) := by
-        refine HasDerivAt.fun_sum fun s' _ => ?_
-        by_cases h : s' = t
-        · simp only [h, ite_true]
-          exact (hasDerivAt_id _).mul_const _
-        · simp only [h, ite_false]
-          exact (hasDerivAt_const _ _).congr_deriv (by simp)
-      exact hd.congr_deriv (by simp)
+      simpa using hasDerivAt_sum_mul_ite_mul (fun _ => 1) (χ i' b) (ψ b i') t (χ i' b t)
     · simp only [hib, ite_false]
       have e : ∀ x, ∑ s', Function.update χ j (Function.update (χ j) a
           (Function.update (χ j a) t x)) i' b s' * ψ b i' s' = ∑ s', χ i' b s' * ψ b i' s' :=
@@ -251,7 +227,7 @@ theorem hasDerivAt_betheFreeEntropy_chi {j : ι} {a : F} (ha : j ∈ scope a) (t
     rw [sum_eq_single j (fun x _ hx => sum_eq_zero fun b _ => by simp [hx])
       (fun h => absurd (mem_univ j) h),
       sum_eq_single a (fun b _ hb => by simp [hb]) (fun h => absurd
-        (mem_filter.2 ⟨mem_univ _, ha⟩) h)]
+        (mem_filter.2 ⟨mem_univ _, ha⟩ : a ∈ univ.filter fun b => j ∈ scope b) h)]
     simp only [and_self, ite_true]
   · rfl
 
@@ -349,6 +325,49 @@ theorem betheFreeEntropy_psi_tfae {i : ι} {a : F} (ha : i ∈ scope a)
               χ i a s / ∑ s, χ i a s * ψ a i s = c := fun c =>
     forall_congr' fun s => ⟨fun h => ((hd s hZ hZ').unique h), fun h => h ▸ hd s hZ hZ'⟩
   simp only [e1] at key ⊢
+  exact key
+
+/-- **Exercise 5.2, for the messages `χ j a`.** The partial derivatives of the Bethe free entropy
+in the entries of a normalized `χ j a` are constant iff they vanish, iff `ψ a j` is the belief
+propagation update of the incoming messages `χ k a`, `k ≠ j`. -/
+theorem betheFreeEntropy_chi_tfae {j : ι} {a : F} (ha : j ∈ scope a)
+    (hχ : ∑ t, χ j a t = 1) (hψ : ∑ t, ψ a j t = 1)
+    (hZ : ∀ a, ∑ y : scope a → Λ, f a y * ∏ k : scope a, χ k a (y k) ≠ 0)
+    (hZ' : ∀ i b, i ∈ scope b → ∑ s, χ i b s * ψ b i s ≠ 0) :
+    List.TFAE
+      [∃ c, ∀ t, HasDerivAt (fun x => betheFreeEntropy g f
+        (Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x))) ψ) c
+          (χ j a t),
+       ∀ t, HasDerivAt (fun x => betheFreeEntropy g f
+        (Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x))) ψ) 0
+          (χ j a t),
+       ∀ t, ψ a j t * (∑ t', ∑ y : scope a → Λ, if y ⟨j, ha⟩ = t' then
+          f a y * ∏ k ∈ (univ : Finset (scope a)).erase ⟨j, ha⟩, χ k a (y k) else 0) =
+        ∑ y : scope a → Λ, if y ⟨j, ha⟩ = t then
+          f a y * ∏ k ∈ (univ : Finset (scope a)).erase ⟨j, ha⟩, χ k a (y k) else 0] := by
+  set V : Λ → ℝ := fun t => ∑ y : scope a → Λ, if y ⟨j, ha⟩ = t then
+    f a y * ∏ k ∈ (univ : Finset (scope a)).erase ⟨j, ha⟩, χ k a (y k) else 0 with hV
+  have hZa : ∑ y : scope a → Λ, f a y * ∏ k : scope a, χ k a (y k) = ∑ t, V t * χ j a t := by
+    simp only [hV, sum_mul]
+    rw [sum_comm]
+    refine sum_congr rfl fun y _ => ?_
+    simp only [ite_mul, zero_mul]
+    rw [sum_ite_eq]
+    simp only [mem_univ, ite_true]
+    rw [← mul_prod_erase _ _ (mem_univ (⟨j, ha⟩ : scope a))]
+    ring
+  have hZ'' : ∑ t, χ j a t * ψ a j t = ∑ t, ψ a j t * χ j a t :=
+    sum_congr rfl fun t _ => mul_comm _ _
+  have key := tfae_stationary_iff_normalized V (ψ a j) (χ j a) hψ hχ
+    (hZa ▸ hZ a) (hZ'' ▸ hZ' j a ha)
+  rw [← hZa, ← hZ''] at key
+  have hd := hasDerivAt_betheFreeEntropy_chi g f χ ψ ha
+  have e1 : ∀ c, (∀ t, HasDerivAt (fun x => betheFreeEntropy g f
+        (Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x))) ψ) c
+          (χ j a t)) ↔ ∀ t, V t / (∑ y : scope a → Λ, f a y * ∏ k : scope a, χ k a (y k)) -
+            ψ a j t / ∑ s, χ j a s * ψ a j s = c := fun c =>
+    forall_congr' fun t => ⟨fun h => ((hd t hZ hZ').unique h), fun h => h ▸ hd t hZ hZ'⟩
+  simp only [e1]
   exact key
 
 end Stationarity
