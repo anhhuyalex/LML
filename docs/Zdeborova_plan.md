@@ -1153,6 +1153,52 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
 - [ ] **G8. Optional: random regular graphs** (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
       it needs the configuration model.
 
+## Chapter 5: graphical models and the Bethe free entropy (plan, 2026-12-17)
+
+Source: Sections 5.1--5.3 and Appendix 5.A. What is a claim and what is already in the library:
+
+* 5.1 defines graphs, factor graphs and four examples (spin glass, coloring, SBM, generalized
+  linear model). Definitions only.
+* 5.2.1 derives, on a tree factor graph, the restricted partition functions `R^{j->a}`, `V^{a->i}`,
+  the BP equations for the normalized messages `chi`, `psi`, the marginals `mu_i`, and the Bethe
+  formula `Z = prod_i Z^i prod_a Z^a / prod_{(ia)} Z^{ia}` (5.1).
+* 5.2.2 states homework: BP equations are the stationarity conditions of (5.1) under
+  `sum_s chi = sum_s psi = 1` (Exercise 5.2).
+* 5.2.3 and the informal paragraph on locally tree-like graphs: `d ~ log N / log c`; the rigorous
+  version is G4 (`tendsto_binomialRandom_not_isTree_ball`).
+* Exercise 5.1: write three models as factor graphs (p-spin, independent sets, matchings), with the
+  BP equations and the Bethe free entropy.
+* Appendix 5.A: BP for pairwise models node by node = Chapter 4.2 (already formalized,
+  `PairwiseTree.lean`).
+
+Key observation (search of the library, 2026-12-17): `PairwiseTree.lean` is stated for a different
+state space `X i` and a different measure `mu i` at every vertex. A factor graph is therefore a
+pairwise model on its **incidence graph** `V = iota + F`, with state space `Lambda` at a variable node
+`i`, the local configurations `Lambda^{scope a}` at a factor node `a`, node weights `g_i`, `f_a`, and
+edge weights `Psi_{ia}(s, y) = 1[y_i = s]`. Summing out the auxiliary `y_a` gives the factor model,
+and the messages of the pairwise model are `chi^{i->a}` and (up to the sum over `y` with `y_i = s`)
+`psi^{a->i}`. So Chapter 5 must reuse Chapter 4, not redo the branch decomposition.
+
+- [ ] **G9. Factor graphs and their incidence graph.** `Probability/GraphicalModel/FactorGraph.lean`:
+      the weight `prod_i g_i(x_i) prod_a f_a(x|_{scope a})`, `Z`, the incidence graph, and
+      `Z` of the factor graph = `Z` of the pairwise model on the incidence graph.
+- [ ] **G10. Belief propagation and the Bethe formula on tree factor graphs** (5.1), (*), (**), (dagger):
+      the unique solution of the BP equations; marginals; `Z prod_{(ia)} Z^{ia} = prod_i Z^i prod_a Z^a`.
+      Corollaries of `PairwiseTree.lean` through G9; generalizations to record: finite `Lambda`
+      replaced by a measure space (kept finite as in the notes; the pairwise theorems already allow
+      any sigma-finite space, so the factor graph theorem can be stated for counting measure first).
+- [ ] **G11. Exercise 5.2: BP is the stationarity condition of the Bethe free entropy.** No tree
+      needed: for positive normalizations, `d Phi_Bethe / d psi^{a->i}_s = 0` and
+      `d Phi_Bethe / d chi^{i->a}_s = 0` for all `s` iff the BP equations hold, and the Lagrange
+      multiplier of the constraint `sum_s psi = 1` is zero (Phi is homogeneous of degree zero).
+- [ ] **G12. Exercise 5.1.** Independent sets (uniform, and weight `lambda^{|S|}`), matchings and the
+      3-spin model as factor graphs (`g_i`, `f_a` and the identification `Z`); the BP equations are
+      the general ones of G10 and the Bethe free entropy is (5.1), so only the identification of
+      `Z` with the combinatorial count needs a theorem.
+- [ ] **G13. Blueprint section for Chapter 5** with the errata/differences remarks: the notes'
+      displays of `Z^{a->i}` repeat a symbol (`f^{j->a}` for `R`); the claim `d ~ log N/log c` is only
+      informal and is replaced by G4.
+
 ### Duplicates and generalizations (to-do list, audit of 2026-12-17)
 
 Searched Octo (repository and Mathlib) and the source. Do these before going on with G4--G6.

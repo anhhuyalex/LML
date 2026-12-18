@@ -558,8 +558,10 @@ theorem integral_sum_edgeFinset_binomialRandom [DecidableEq V] (F : Sym2 V → S
     rw [hfilter G, sum_filter]
     refine sum_congr rfl fun e _ => ?_
     by_cases h : e ∈ G.edgeSet
-    · simp only [h, ↓reduceIte, Set.indicator_of_mem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) h, hF']
-    · simp only [h, ↓reduceIte, Set.indicator_of_notMem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) h]
+    · simp only [h, ↓reduceIte,
+        Set.indicator_of_mem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) h, hF']
+    · simp only [h, ↓reduceIte,
+        Set.indicator_of_notMem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) h]
   calc ∫ G, ∑ e ∈ G.edgeFinset, F e G ∂G(V, p)
       = ∫ G, ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset,
         {G : SimpleGraph V | e ∈ G.edgeSet}.indicator (fun G => F e (G \ fromEdgeSet {e})) G
