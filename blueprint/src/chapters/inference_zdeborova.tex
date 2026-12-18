@@ -4691,6 +4691,106 @@ than $1/8$, and these are not proofs. The error of population dynamics with a fi
 figure is produced.
 \end{remark}
 
+\section{Correlation decay}\label{sec:inference-zk:decay}
+
+A message $i$ collects a field $h_i$ and the messages of its children $k\in c(i)$, and sends
+$f_i(h_i+\sum_{k\in c(i)}u_k)$ with $f_i(x)=\mathrm{atanh}(\tanh J_i\tanh x)$. On a graph the messages are the directed
+edges, but no tree structure is used below.
+
+\begin{theorem}[Decay at high temperature]\label{thm:inference-zk:decay-high}
+  \lean{MeasureTheory.abs_iterate_cavity_sub_le}
+  \leanok
+If $|\tanh J_i|\le q$ and two initial conditions differ by at most $D$, then after $n$ sweeps the messages at $i$
+differ by at most $q^nD$ times the number of walks of length $n$ from $i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$f_i$ is $|\tanh J_i|$-Lipschitz; induct on $n$.
+\end{proof}
+
+\begin{theorem}[Monotone concave maps]\label{thm:inference-zk:monotone-concave}
+  \lean{ConcaveOn.smul_le_map_of_smul_le, ConcaveOn.smul_iterate_le_iterate}
+  \leanok
+Let $F$ be monotone and concave on an order interval $[0,e]$, with $re\le F(0)$, $F(e)\le e$ and $0\le r\le1$. Then
+\[
+\big(1-(1-r)^n\big)F^n(e)\le F^n(0)\le F^n(e) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+If $ty\le x$ then $F(x)\ge F(ty)\ge tF(y)+(1-t)F(0)$, and $F(0)\ge re\ge rF(y)$. So $F(x)\ge(t+(1-t)r)F(y)$.
+\end{proof}
+
+\begin{theorem}[Decay for ferromagnets in positive fields]\label{thm:inference-zk:decay-ferro}
+  \lean{MeasureTheory.iterate_cavity_sub_le_of_nonneg, Real.monotone_artanh_mul_tanh,
+        Real.concaveOn_artanh_mul_tanh}
+  \leanok
+  \uses{thm:inference-zk:monotone-concave}
+\zksource{Chapter 4, Sections~4.3.2 and 4.4}
+Let $J_i,h_i\ge0$ and $rJ_i\le f_i(h_i)$. The messages started from the free boundary $0$ and from the plus boundary
+$J$ are ordered and differ by at most $(1-r)^nJ_i$ after $n$ sweeps, \emph{whatever the degrees are}.
+\end{theorem}
+\begin{proof}
+  \leanok
+$f_i$ is increasing and concave on $[0,\infty)$; apply Theorem~\ref{thm:inference-zk:monotone-concave} with $e=J$.
+\end{proof}
+
+\begin{theorem}[Monotone concave recursive distributional equations]\label{thm:inference-zk:concave-rde}
+  \lean{MeasureTheory.IsMonotoneConcaveRecursion,
+        MeasureTheory.IsMonotoneConcaveRecursion.transportCost_iterate_le,
+        MeasureTheory.IsMonotoneConcaveRecursion.existsUnique_isFixedPt,
+        MeasureTheory.IsMonotoneConcaveRecursion.transportCost_le_of_sub_le,
+        MeasureTheory.existsUnique_isFixedPt_of_transportCost_iterate,
+        MeasureTheory.map_prod_infinitePi_map_comp}
+  \leanok
+  \uses{thm:inference-zk:monotone-concave, thm:inference-zk:rde}
+Let $F_\omega$ be monotone and concave on $[0,b]^{\mathbb N}$ with $rb\le F_\omega(0)$, $F_\omega(b)\le b$ and $r>0$.
+Then any two populations started on $[0,b]$ are within $2b(1-r)^n$ in Wasserstein distance after $n$ steps. If
+moreover $F_\omega$ is Lipschitz on average with a finite constant (not necessarily less than one), there is exactly one
+invariant law on $[0,b]$. If $G_\omega$ is another such recursion with $F_\omega-\delta\le G_\omega\le F_\omega$, the
+two invariant laws are within $\delta/r^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Run two populations with the same randomness from a coupling: the constraints $ty\le x\le y$ are preserved, with $t$
+improving as in Theorem~\ref{thm:inference-zk:monotone-concave}. For the last statement $t=r/(r+\delta/(rb))$ is
+invariant.
+\end{proof}
+
+\begin{theorem}[The ferromagnetic cavity equation]\label{thm:inference-zk:ferro-law}
+  \lean{MeasureTheory.existsUnique_isFixedPt_ferromagnet,
+        MeasureTheory.transportCost_le_of_isFixedPt_ferromagnet,
+        MeasureTheory.exists_lintegral_edist_cavityBias_le}
+  \leanok
+  \uses{thm:inference-zk:concave-rde}
+\zksource{Chapter 4, Section~4.4}
+For $J>0$, random degrees of finite mean and random fields $h\ge h_{\min}>0$, the cavity equation has exactly one
+solution on $[0,J]$, at every temperature. For $J_1\le J_2$ the two solutions are within $(J_2-J_1)/r^2$ with
+$r=f_{J_1}(h_{\min})/J_2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Theorem~\ref{thm:inference-zk:concave-rde}: $f_J$ is monotone and $1$-Lipschitz in $J$.
+\end{proof}
+
+\begin{theorem}[Griffiths--Kelly--Sherman for characters; Ginibre 1970]\label{thm:inference-zk:gks}
+  \lean{MeasureTheory.integral_character_mul_exp_nonneg,
+        MeasureTheory.abs_integral_tilted_character_le,
+        MeasureTheory.integral_tilted_character_mul_le}
+  \leanok
+Let $\mu$ be a finite invariant measure on a group, $\chi_c$ finitely many $\pm1$-valued characters and
+$\langle\cdot\rangle_K$ the Gibbs mean with weight $\exp\sum_cK_c\chi_c$. For a character $\psi$: if $|K'|\le K$ then
+$|\langle\psi\rangle_{K'}|\le\langle\psi\rangle_K$; and if $K\ge0$ then
+$\langle\psi\rangle_K\langle\varphi\rangle_K\le\langle\psi\varphi\rangle_K$. For the Ising model on a hypergraph this
+says that correlations increase with couplings and fields, and that every boundary condition is dominated by the plus
+boundary.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $K\ge0$, $\langle\psi\rangle_K\ge0$ by expanding the exponential into characters with nonnegative coefficients.
+Writing the second copy of the system as $x'=xy$ turns both inequalities into averages over $y$ of this one.
+\end{proof}
+
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
 \begin{remark}[Section 4.1: two misprints in the derivation of (4.1)]\label{rem:inference-zk:cavity-root-misprints}

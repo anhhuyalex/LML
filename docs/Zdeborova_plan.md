@@ -1075,15 +1075,22 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
     (product monotonicity is by induction on `n`; random degrees have no caller); no finite
     population error and no figure (optional).
 
-- [ ] **G3. Correlation decay** (medium). The effect of the boundary at depth `l` on a message.
-  - R1: at most the sum over non-backtracking paths of `tanh^l |J|`.
-  - R2 with `h >= h_min > 0`: `f` is concave on `x >= 0`, so messages from the free and the plus
-    boundary satisfy `X_n >= lambda_n Y_n` with `1 - lambda_{n+1} <= (1 - lambda_n)(1 - a / J)`,
-    `a = f(h_min)`. Hence they differ by at most `J (1 - a / J)^l` on *every* graph. No GHS
-    inequality (which Dembo--Montanari 2010 use). This also gives a unique invariant law on
-    `[0, J]` and Lipschitz dependence on `J`. Remove `h_min` in G5 (`log Z` is Lipschitz in `h`).
-  - Monotonicity of magnetizations in the boundary (Mathlib `fkg`) and of correlations in the
-    couplings (GKS II; not found in Mathlib, physlib or LML).
+- [x] **G3. Correlation decay** (done 2026-12-17). `Analysis/Convex/MonotoneConcave.lean`,
+      `Probability/Gibbs/FerromagneticCavity.lean`,
+      `Probability/Gibbs/GriffithsInequalities.lean`, and the concave section of
+      `MeasureTheory/Measure/MonotoneRecursiveDistributionalEquation.lean`.
+  - R1: the difference after `n` sweeps is at most `q ^ n` times the number of walks of length `n`
+    (all walks of the children relation; on a tree these are the paths).
+  - R2: a general statement for monotone concave maps on an order interval; no minimal field on
+    a graph is needed beyond `r J i <= f (h i)`.
+  - Law level: unique invariant law on `[0, J]` for random degrees of finite mean, within
+    `(J2 - J1) / r^2` for two couplings. Banach does not apply (no contraction), so
+    `existsUnique_isFixedPt_of_transportCost_iterate` was added.
+  - GKS for `±1` characters of any group with a finite invariant measure (Ginibre comparison).
+  - Refactored: `map_prod_infinitePi_apply_eq_one` takes different input and output sets;
+    `exists_lintegral_edist_cavityBias_le` extracted from `CavityPopulation.lean`.
+  - Kept: the box `[0, b]` with scalar messages in the recursion theorem (only caller);
+    `b > 0`, `J > 0` (the case `J = 0` is trivial).
 
 - [ ] **G4. Local limit of `G(N, c/N)` and factorization** (large; the main new infrastructure).
   - The law of the depth-`l` message at a uniform vertex tends to `T^l delta`, by exploring the

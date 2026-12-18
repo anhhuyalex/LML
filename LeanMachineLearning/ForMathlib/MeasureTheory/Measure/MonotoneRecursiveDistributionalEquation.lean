@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneConcave
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.Prod
@@ -23,10 +25,19 @@ gives solutions in the regimes where there are several of them (compare
 
 The stochastic order is written out: `∫ g ∂μ ≤ ∫ g ∂ν` for all continuous monotone `g`.
 
+When `F ω` is moreover concave on `[0, b] ^ ι` and `r * b ≤ F ω 0`, there is only one solution on
+`[0, b]`, although the recursion need not contract: two copies started at `0` and at `b` and driven
+by the same randomness satisfy `(1 - (1 - r) ^ n) * y ≤ x ≤ y` after `n` steps.
+
 ## Main results
 
 * `MeasureTheory.integral_pi_le_integral_pi_of_monotone`: products preserve the stochastic order;
-* `MeasureTheory.exists_isFixedPt_map_prod_pi_of_monotone`: the solution above `μ₀`.
+* `MeasureTheory.exists_isFixedPt_map_prod_pi_of_monotone`: the solution above `μ₀`;
+* `MeasureTheory.IsMonotoneConcaveRecursion.existsUnique_isFixedPt`: uniqueness in the concave
+  case, with geometric convergence
+  (`MeasureTheory.IsMonotoneConcaveRecursion.transportCost_iterate_le`);
+* `MeasureTheory.IsMonotoneConcaveRecursion.transportCost_le_of_sub_le`: the solution depends on
+  the recursion in a Lipschitz way.
 -/
 
 @[expose] public section
@@ -208,5 +219,351 @@ theorem exists_isFixedPt_map_prod_pi_of_monotone {Ω : Type*} [MeasurableSpace �
     exact hconv.comp (tendsto_add_atTop_nat 1)
   refine ⟨μs, inferInstance, congrArg Subtype.val hfix, fun g hg hgm => ?_⟩
   exact (hmono g hg hgm).ge_of_tendsto (hfull g hg hgm) 0
+
+/-- A random recursion `F ω` which is monotone and concave on `[0, b] ^ ι`, takes values at least
+`r * b` at `0` and at most `b` at `b`. -/
+structure IsMonotoneConcaveRecursion {Ω ι : Type*} (F : Ω → (ι → ℝ) → ℝ) (b r : ℝ) : Prop where
+  concaveOn : ∀ ω, ConcaveOn ℝ (Set.Icc 0 fun _ => b) (F ω)
+  monotoneOn : ∀ ω, MonotoneOn (F ω) (Set.Icc 0 fun _ => b)
+  le_map_zero : ∀ ω, r * b ≤ F ω 0
+  map_top_le : ∀ ω, F ω (fun _ => b) ≤ b
+
+namespace IsMonotoneConcaveRecursion
+
+open ProbabilityTheory
+open scoped ENNReal
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] [Countable ι] {ρ : Measure Ω} [IsProbabilityMeasure ρ]
+  {F G : Ω → (ι → ℝ) → ℝ} {b r δ : ℝ}
+
+/-- Pairs `(x, y)` in `[0, b]²` with `t * y ≤ x ≤ y`. -/
+private def ratioSet (b t : ℝ) : Set (ℝ × ℝ) :=
+  {p | p.1 ∈ Set.Icc 0 b ∧ p.2 ∈ Set.Icc 0 b ∧ t * p.2 ≤ p.1 ∧ p.1 ≤ p.2}
+
+private theorem measurableSet_ratioSet (b t : ℝ) : MeasurableSet (ratioSet b t) :=
+  (measurable_fst measurableSet_Icc).inter <| (measurable_snd measurableSet_Icc).inter <|
+    (measurableSet_le (measurable_snd.const_mul t) measurable_fst).inter
+      (measurableSet_le measurable_fst measurable_snd)
+
+omit [MeasurableSpace Ω] [Countable ι] in
+/-- One step of two recursions `G ≤ F`, `(1 - ε) * F ≤ G`, driven by the same randomness. -/
+private theorem mem_ratioSet_step (hG : IsMonotoneConcaveRecursion G b r)
+    (hF : IsMonotoneConcaveRecursion F b r) (hb : 0 ≤ b) (hr : 0 ≤ r) {ε t : ℝ}
+    (hle : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), G ω u ≤ F ω u)
+    (hge : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), (1 - ε) * F ω u ≤ G ω u)
+    (ht : t ∈ Set.Icc (0 : ℝ) 1) (ω : Ω) (w : ι → ℝ × ℝ) (hw : ∀ i, w i ∈ ratioSet b t) :
+    (G ω fun i => (w i).1, F ω fun i => (w i).2) ∈
+      ratioSet b (t * (1 - ε) + (1 - t) * r) := by
+  set u := fun i => (w i).1 with hu
+  set v := fun i => (w i).2 with hv
+  have hum : u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨fun i => (hw i).1.1, fun i => (hw i).1.2⟩
+  have hvm : v ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨fun i => (hw i).2.1.1,
+    fun i => (hw i).2.1.2⟩
+  have h00 : (0 : ι → ℝ) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨le_rfl, fun _ => hb⟩
+  have htop : (fun _ => b) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨fun _ => hb, le_rfl⟩
+  have hGu0 : 0 ≤ G ω u :=
+    (mul_nonneg hr hb).trans ((hG.le_map_zero ω).trans (hG.monotoneOn ω h00 hum hum.1))
+  have hFvb : F ω v ≤ b := (hF.monotoneOn ω hvm htop hvm.2).trans (hF.map_top_le ω)
+  have huv : G ω u ≤ F ω v :=
+    (hle ω u hum).trans (hF.monotoneOn ω hum hvm fun i => (hw i).2.2.2)
+  refine ⟨⟨hGu0, huv.trans hFvb⟩, ⟨hGu0.trans huv, hFvb⟩, ?_, huv⟩
+  exact (hG.concaveOn ω).smul_le_map_of_smul_le (hG.monotoneOn ω) (b := b) (s := 1 - ε)
+    (hG.le_map_zero ω) hr hFvb (hge ω v hvm) ht.1 ht.2 hum hvm fun i => (hw i).2.2.1
+
+/-- **Coupled population dynamics.** Iterating two recursions with the same randomness from a
+coupling preserves the ratio sets, and has the two iterations as marginals. -/
+private theorem exists_coupling_iterate (hGm : Measurable fun p : Ω × (ι → ℝ) => G p.1 p.2)
+    (hFm : Measurable fun p : Ω × (ι → ℝ) => F p.1 p.2)
+    (hG : IsMonotoneConcaveRecursion G b r) (hF : IsMonotoneConcaveRecursion F b r)
+    (hb : 0 ≤ b) (hr : 0 ≤ r) {ε : ℝ}
+    (hle : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), G ω u ≤ F ω u)
+    (hge : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), (1 - ε) * F ω u ≤ G ω u)
+    {t : ℕ → ℝ} (ht : ∀ n, t n ∈ Set.Icc (0 : ℝ) 1)
+    (hts : ∀ n, t (n + 1) = t n * (1 - ε) + (1 - t n) * r) (π : Measure (ℝ × ℝ))
+    [IsProbabilityMeasure π] (hπ : π (ratioSet b (t 0)) = 1) (n : ℕ) :
+    ∃ γ : Measure (ℝ × ℝ), IsProbabilityMeasure γ ∧ γ (ratioSet b (t n)) = 1 ∧
+      γ.fst = (fun μ => (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map
+        fun p => G p.1 p.2)^[n] π.fst ∧
+      γ.snd = (fun μ => (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map
+        fun p => F p.1 p.2)^[n] π.snd := by
+  induction n with
+  | zero => exact ⟨π, ‹_›, hπ, rfl, rfl⟩
+  | succ n ih =>
+    obtain ⟨γ, hγ, hγR, h1, h2⟩ := ih
+    set S : Ω × (ι → ℝ × ℝ) → ℝ × ℝ := fun p =>
+      (G p.1 fun i => (p.2 i).1, F p.1 fun i => (p.2 i).2) with hS
+    have hfst : Measurable fun p : Ω × (ι → ℝ × ℝ) => (p.1, fun i => (p.2 i).1) :=
+      measurable_fst.prodMk (.of_eval fun i =>
+        measurable_fst.comp ((measurable_pi_apply i).comp measurable_snd))
+    have hsnd : Measurable fun p : Ω × (ι → ℝ × ℝ) => (p.1, fun i => (p.2 i).2) :=
+      measurable_fst.prodMk (.of_eval fun i =>
+        measurable_snd.comp ((measurable_pi_apply i).comp measurable_snd))
+    have hSm : Measurable S := (hGm.comp hfst).prodMk (hFm.comp hsnd)
+    refine ⟨(ρ.prod (Measure.infinitePi fun _ : ι => γ)).map S,
+      (Measure.isProbabilityMeasure_map_iff hSm.aemeasurable).2 inferInstance, ?_, ?_, ?_⟩
+    · refine map_prod_infinitePi_apply_eq_one (F := fun ω w =>
+        (G ω fun i => (w i).1, F ω fun i => (w i).2)) hSm (measurableSet_ratioSet b (t n))
+        (measurableSet_ratioSet b (t (n + 1))) (fun ω w hw => ?_) γ hγR
+      rw [hts]
+      exact mem_ratioSet_step hG hF hb hr hle hge (ht n) ω w hw
+    · simp only [Function.iterate_succ_apply', ← h1]
+      rw [Measure.fst, Measure.map_map measurable_fst hSm, Measure.fst,
+        map_prod_infinitePi_map_comp hGm measurable_fst γ]
+      rfl
+    · simp only [Function.iterate_succ_apply', ← h2]
+      rw [Measure.snd, Measure.map_map measurable_snd hSm, Measure.snd,
+        map_prod_infinitePi_map_comp hFm measurable_snd γ]
+      rfl
+
+/-- On the ratio set the two coordinates are within `(1 - t) * b` of each other. -/
+private theorem integral_sub_of_ratioSet {t : ℝ} (ht : t ≤ 1)
+    {γ : Measure (ℝ × ℝ)} [IsProbabilityMeasure γ] (hγ : γ (ratioSet b t) = 1) :
+    transportCost (fun x y => edist x y) γ.fst γ.snd ≤
+        ENNReal.ofReal (∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst) ∧
+      ∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst ≤ (1 - t) * b := by
+  have hae : ∀ᵐ p ∂γ, p ∈ ratioSet b t :=
+    (mem_ae_iff_prob_eq_one (measurableSet_ratioSet b t)).2 hγ
+  have hbdd : ∀ f : ℝ × ℝ → ℝ, Measurable f → (∀ p ∈ ratioSet b t, f p ∈ Set.Icc 0 b) →
+      Integrable f γ := fun f hf h => .of_bound hf.aestronglyMeasurable b <| hae.mono fun p hp => by
+    rw [Real.norm_eq_abs, abs_of_nonneg (h p hp).1]
+    exact (h p hp).2
+  have h1 := hbdd Prod.fst measurable_fst fun p hp => hp.1
+  have h2 := hbdd Prod.snd measurable_snd fun p hp => hp.2.1
+  have hsub : ∫ x, x ∂γ.snd - ∫ x, x ∂γ.fst = ∫ p, (p.2 - p.1) ∂γ := by
+    rw [integral_sub h2 h1, Measure.snd, Measure.fst,
+      integral_map (f := fun x : ℝ => x) measurable_snd.aemeasurable aestronglyMeasurable_id,
+      integral_map (f := fun x : ℝ => x) measurable_fst.aemeasurable aestronglyMeasurable_id]
+  rw [hsub]
+  have hnn : 0 ≤ᵐ[γ] fun p => p.2 - p.1 := hae.mono fun p hp => sub_nonneg.2 hp.2.2.2
+  refine ⟨(transportCost_le (π := γ) rfl rfl).trans_eq ?_, ?_⟩
+  · rw [ofReal_integral_eq_lintegral_ofReal (f := fun p : ℝ × ℝ => p.2 - p.1) (h2.sub h1) hnn]
+    refine lintegral_congr_ae (hae.mono fun p hp => ?_)
+    change edist p.1 p.2 = ENNReal.ofReal (p.2 - p.1)
+    rw [edist_comm, edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.2 hp.2.2.2)]
+  · refine (integral_mono_ae (h2.sub h1) (integrable_const ((1 - t) * b))
+      (hae.mono fun p hp => ?_)).trans_eq (by simp)
+    change p.2 - p.1 ≤ (1 - t) * b
+    nlinarith [hp.2.2.1, mul_le_mul_of_nonneg_left hp.2.1.2 (sub_nonneg.2 ht)]
+
+omit [MeasurableSpace Ω] [Countable ι] in
+private theorem le_one (hF : IsMonotoneConcaveRecursion F b r) (hb : 0 < b) (ω : Ω) :
+    r ≤ 1 := by
+  have h00 : (0 : ι → ℝ) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨le_rfl, fun _ => hb.le⟩
+  have htop : (fun _ => b) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨fun _ => hb.le, le_rfl⟩
+  have := (hF.le_map_zero ω).trans ((hF.monotoneOn ω h00 htop htop.1).trans (hF.map_top_le ω))
+  exact le_of_mul_le_mul_right (by rwa [one_mul]) hb
+
+/-- **The extreme populations close up**: any iteration is within `b * (1 - r) ^ n` of the one
+started at `0`, whatever its start on `[0, b]`. -/
+private theorem transportCost_iterate_dirac_le
+    (hFm : Measurable fun p : Ω × (ι → ℝ) => F p.1 p.2) (hF : IsMonotoneConcaveRecursion F b r)
+    (hb : 0 < b) (hr : 0 ≤ r) (μ : Measure ℝ) [IsProbabilityMeasure μ]
+    (hμ : μ (Set.Icc 0 b) = 1) (n : ℕ) :
+    transportCost (fun x y => edist x y)
+        ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n]
+          (Measure.dirac 0))
+        ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] μ) ≤
+      ENNReal.ofReal (b * (1 - r) ^ n) := by
+  have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
+  have hr1 := hF.le_one hb (Classical.arbitrary Ω)
+  set t : ℕ → ℝ := fun n => 1 - (1 - r) ^ n with ht
+  have htm : ∀ n, t n ∈ Set.Icc (0 : ℝ) 1 := fun n =>
+    ⟨sub_nonneg.2 (pow_le_one₀ (sub_nonneg.2 hr1) (sub_le_self _ hr)),
+      sub_le_self _ (pow_nonneg (sub_nonneg.2 hr1) n)⟩
+  have h0b : (0 : ℝ) ∈ Set.Icc 0 b := ⟨le_rfl, hb.le⟩
+  have hbb : b ∈ Set.Icc 0 b := ⟨hb.le, le_rfl⟩
+  have hcoup : ∀ (α β : Measure ℝ) [IsProbabilityMeasure α] [IsProbabilityMeasure β],
+      (∀ᵐ x ∂α, ∀ᵐ y ∂β, x ∈ Set.Icc 0 b ∧ y ∈ Set.Icc 0 b ∧ x ≤ y) →
+      ∃ γ : Measure (ℝ × ℝ), IsProbabilityMeasure γ ∧ γ (ratioSet b (t n)) = 1 ∧
+        γ.fst = (fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map
+          fun p => F p.1 p.2)^[n] α ∧
+        γ.snd = (fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map
+          fun p => F p.1 p.2)^[n] β := by
+    intro α β _ _ h
+    have hR : (α.prod β) (ratioSet b (t 0)) = 1 := by
+      refine (mem_ae_iff_prob_eq_one (measurableSet_ratioSet b _)).1 ?_
+      refine (Measure.ae_prod_iff_ae_ae (measurableSet_ratioSet b _)).2 ?_
+      refine h.mono fun x hx => hx.mono fun y hy => ⟨hy.1, hy.2.1, ?_, hy.2.2⟩
+      simpa [ht] using hy.1.1
+    have := exists_coupling_iterate (ρ := ρ) hFm hFm hF hF hb.le hr (ε := 0) (fun _ _ _ => le_rfl)
+      (fun _ _ _ => by rw [sub_zero, one_mul]) htm
+      (fun n => by simp only [ht, pow_succ]; ring) (α.prod β) hR n
+    simpa only [Measure.fst_prod, Measure.snd_prod] using this
+  have haeμ : ∀ᵐ x ∂μ, x ∈ Set.Icc 0 b := (mem_ae_iff_prob_eq_one measurableSet_Icc).2 hμ
+  have hae0 : ∀ {P : ℝ → Prop} (a : ℝ), P a → ∀ᵐ x ∂Measure.dirac a, P x := fun a ha => by
+    rwa [ae_dirac_eq]
+  obtain ⟨γ1, _, hR1, h11, h12⟩ := hcoup (Measure.dirac 0) μ
+    (hae0 0 (haeμ.mono fun y hy => ⟨h0b, hy, hy.1⟩))
+  obtain ⟨γ2, _, hR2, h21, h22⟩ := hcoup μ (Measure.dirac b)
+    (haeμ.mono fun x hx => hae0 b ⟨hx, hbb, hx.2⟩)
+  obtain ⟨γ3, _, hR3, h31, h32⟩ := hcoup (Measure.dirac 0) (Measure.dirac b)
+    (hae0 0 (hae0 b ⟨h0b, hbb, hb.le⟩))
+  have c1 := integral_sub_of_ratioSet (htm n).2 hR1
+  have c2 := integral_sub_of_ratioSet (htm n).2 hR2
+  have c3 := integral_sub_of_ratioSet (htm n).2 hR3
+  rw [← h11, ← h12]
+  refine c1.1.trans (ENNReal.ofReal_le_ofReal ?_)
+  have hmean2 : ∫ x, x ∂γ2.fst ≤ ∫ x, x ∂γ2.snd := by
+    have hae : ∀ᵐ p ∂γ2, p ∈ ratioSet b (t n) :=
+      (mem_ae_iff_prob_eq_one (measurableSet_ratioSet b _)).2 hR2
+    have hint : ∀ f : ℝ × ℝ → ℝ, Measurable f → (∀ p ∈ ratioSet b (t n), f p ∈ Set.Icc 0 b) →
+        Integrable f γ2 := fun f hf h => .of_bound hf.aestronglyMeasurable b <|
+      hae.mono fun p hp => by
+        rw [Real.norm_eq_abs, abs_of_nonneg (h p hp).1]
+        exact (h p hp).2
+    rw [Measure.fst, Measure.snd,
+      integral_map (f := fun x : ℝ => x) measurable_fst.aemeasurable aestronglyMeasurable_id,
+      integral_map (f := fun x : ℝ => x) measurable_snd.aemeasurable aestronglyMeasurable_id]
+    exact integral_mono_ae (hint _ measurable_fst fun p hp => hp.1)
+      (hint _ measurable_snd fun p hp => hp.2.1) (hae.mono fun p hp => hp.2.2.2)
+  have e : (1 - t n) * b = b * (1 - r) ^ n := by simp only [ht]; ring
+  have h3 := c3.2
+  rw [h31, h32, e] at h3
+  rw [h21, h22] at hmean2
+  rw [h11, h12]
+  linarith
+
+/-- **Geometric convergence of population dynamics** for monotone concave recursions: any two
+iterations from laws on `[0, b]` are within `2 b (1 - r) ^ n`. -/
+theorem transportCost_iterate_le (hFm : Measurable fun p : Ω × (ι → ℝ) => F p.1 p.2)
+    (hF : IsMonotoneConcaveRecursion F b r) (hb : 0 < b) (hr : 0 ≤ r) (n : ℕ)
+    (μ ν : Measure ℝ) [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : μ (Set.Icc 0 b) = 1) (hν : ν (Set.Icc 0 b) = 1) :
+    transportCost (fun x y => edist x y)
+        ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] μ)
+        ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] ν) ≤
+      ENNReal.ofReal (2 * b * (1 - r) ^ n) := by
+  have hinv : ∀ (κ : Measure ℝ) [IsProbabilityMeasure κ] (n : ℕ), IsProbabilityMeasure
+      ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] κ) := by
+    intro κ _ n
+    induction n with
+    | zero => assumption
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      exact (Measure.isProbabilityMeasure_map_iff hFm.aemeasurable).2 inferInstance
+  have h1 := transportCost_iterate_dirac_le (ρ := ρ) hFm hF hb hr μ hμ n
+  have h2 := transportCost_iterate_dirac_le (ρ := ρ) hFm hF hb hr ν hν n
+  have := hinv (Measure.dirac 0) n
+  rw [transportCost_edist_comm] at h1
+  refine (transportCost_edist_triangle _ ((fun κ => (ρ.prod (Measure.infinitePi
+    fun _ : ι => κ)).map fun p => F p.1 p.2)^[n] (Measure.dirac 0)) _).trans
+    ((add_le_add h1 h2).trans_eq ?_)
+  have hr1 : r ≤ 1 := by
+    have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
+    exact hF.le_one hb (Classical.arbitrary Ω)
+  have h0 : 0 ≤ b * (1 - r) ^ n := mul_nonneg hb.le (pow_nonneg (sub_nonneg.2 hr1) n)
+  rw [← ENNReal.ofReal_add h0 h0]
+  congr 1
+  ring
+
+/-- **Uniqueness without contraction.** A monotone concave recursion with `0 < r` which is
+Lipschitz on average with a finite constant has exactly one solution on `[0, b]`. -/
+theorem existsUnique_isFixedPt (hFm : Measurable fun p : Ω × (ι → ℝ) => F p.1 p.2)
+    (hF : IsMonotoneConcaveRecursion F b r) (hb : 0 < b) (hr : 0 < r) {q : ι → ℝ≥0∞}
+    (hq : ∑' i, q i ≠ ∞)
+    (hFL : ∀ u v, (∀ i, u i ∈ Set.Icc 0 b) → (∀ i, v i ∈ Set.Icc 0 b) →
+      ∫⁻ ω, edist (F ω u) (F ω v) ∂ρ ≤ ∑' i, q i * edist (u i) (v i)) :
+    ∃! μ : Measure ℝ, (IsProbabilityMeasure μ ∧ μ (Set.Icc 0 b) = 1) ∧
+      (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map (fun p => F p.1 p.2) = μ := by
+  have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
+  have hr1 := hF.le_one hb (Classical.arbitrary Ω)
+  have hFK : ∀ ω u, (∀ i, u i ∈ Set.Icc 0 b) → F ω u ∈ Set.Icc 0 b := fun ω u hu => by
+    have hum : u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨fun i => (hu i).1, fun i => (hu i).2⟩
+    have h00 : (0 : ι → ℝ) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨le_rfl, fun _ => hb.le⟩
+    have htop : (fun _ => b) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨fun _ => hb.le, le_rfl⟩
+    exact ⟨(mul_nonneg hr.le hb.le).trans
+      ((hF.le_map_zero ω).trans (hF.monotoneOn ω h00 hum hum.1)),
+      (hF.monotoneOn ω hum htop hum.2).trans (hF.map_top_le ω)⟩
+  have hlim : Tendsto (fun n => ENNReal.ofReal (2 * b * (1 - r) ^ n)) atTop (𝓝 0) := by
+    rw [← ENNReal.ofReal_zero]
+    refine ENNReal.tendsto_ofReal ?_
+    simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
+      (sub_lt_self _ hr)).const_mul (2 * b)
+  refine existsUnique_isFixedPt_of_transportCost_iterate isCompact_Icc
+    (Set.nonempty_Icc.2 hb.le) hq hlim (fun μ _ hμ => ⟨
+      (Measure.isProbabilityMeasure_map_iff hFm.aemeasurable).2 inferInstance,
+      map_prod_infinitePi_apply_eq_one hFm measurableSet_Icc measurableSet_Icc hFK μ hμ⟩)
+    (fun μ ν _ _ hμ hν => transportCost_map_prod_infinitePi_le hFm measurableSet_Icc hFL hq
+      μ ν hμ hν)
+    fun n μ ν _ _ hμ hν => hF.transportCost_iterate_le hFm hb hr.le n μ ν hμ hν
+
+/-- **The solution depends on the recursion in a Lipschitz way.** If `F - δ ≤ G ≤ F` on
+`[0, b] ^ ι`, then solutions of the two equations are within `δ / r ^ 2`. -/
+theorem transportCost_le_of_sub_le (hGm : Measurable fun p : Ω × (ι → ℝ) => G p.1 p.2)
+    (hFm : Measurable fun p : Ω × (ι → ℝ) => F p.1 p.2)
+    (hG : IsMonotoneConcaveRecursion G b r) (hF : IsMonotoneConcaveRecursion F b r)
+    (hb : 0 < b) (hr : 0 < r)
+    (hGF : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), G ω u ∈ Set.Icc (F ω u - δ) (F ω u))
+    {μ ν : Measure ℝ} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν]
+    (hμ : μ (Set.Icc 0 b) = 1) (hν : ν (Set.Icc 0 b) = 1)
+    (hμfix : (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map (fun p => G p.1 p.2) = μ)
+    (hνfix : (ρ.prod (Measure.infinitePi fun _ : ι => ν)).map (fun p => F p.1 p.2) = ν) :
+    transportCost (fun x y => edist x y) μ ν ≤ ENNReal.ofReal (δ / r ^ 2) := by
+  have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
+  have hr1 := hF.le_one hb (Classical.arbitrary Ω)
+  have h00 : (0 : ι → ℝ) ∈ Set.Icc (0 : ι → ℝ) (fun _ => b) := ⟨le_rfl, fun _ => hb.le⟩
+  have hδ : 0 ≤ δ := by
+    have h := hGF (Classical.arbitrary Ω) 0 h00
+    linarith [h.1.trans h.2]
+  set ε := δ / (r * b) with hε
+  have hε0 : 0 ≤ ε := div_nonneg hδ (mul_nonneg hr.le hb.le)
+  set t := r / (r + ε) with ht
+  have htm : t ∈ Set.Icc (0 : ℝ) 1 :=
+    ⟨div_nonneg hr.le (by positivity), (div_le_one (by positivity)).2 (by linarith)⟩
+  have hge : ∀ ω, ∀ u ∈ Set.Icc (0 : ι → ℝ) (fun _ => b), (1 - ε) * F ω u ≤ G ω u := by
+    intro ω u hu
+    have hFu : r * b ≤ F ω u := (hG.le_map_zero ω).trans
+      ((hGF ω 0 h00).2.trans (hF.monotoneOn ω h00 hu hu.1))
+    have : δ ≤ ε * F ω u := by
+      refine le_trans (le_of_eq ?_) (mul_le_mul_of_nonneg_left hFu hε0)
+      rw [hε, div_mul_cancel₀ _ (mul_pos hr hb).ne']
+    linarith [(hGF ω u hu).1]
+  have hδ0 : (Measure.dirac (0 : ℝ)) (Set.Icc 0 b) = 1 :=
+    Measure.dirac_apply_of_mem ⟨le_rfl, hb.le⟩
+  have hR : (Measure.dirac ((0 : ℝ), (0 : ℝ))) (ratioSet b t) = 1 :=
+    Measure.dirac_apply_of_mem ⟨⟨le_rfl, hb.le⟩, ⟨le_rfl, hb.le⟩, (mul_zero t).le, le_rfl⟩
+  have hstep : ∀ n : ℕ, transportCost (fun x y => edist x y) μ ν ≤
+      ENNReal.ofReal (b * (1 - r) ^ n) + ENNReal.ofReal (δ / r ^ 2) +
+        ENNReal.ofReal (b * (1 - r) ^ n) := fun n => by
+    obtain ⟨γ, _, hγR, h1, h2⟩ := exists_coupling_iterate (ρ := ρ) hGm hFm hG hF hb.le hr.le
+      (fun ω u hu => (hGF ω u hu).2) hge (t := fun _ => t) (fun _ => htm)
+      (fun _ => by rw [ht]; field_simp; ring) (Measure.dirac (0, 0)) hR n
+    have hfst : (Measure.dirac ((0 : ℝ), (0 : ℝ))).fst = Measure.dirac 0 := by
+      rw [Measure.fst, Measure.map_dirac' measurable_fst]
+    have hsnd : (Measure.dirac ((0 : ℝ), (0 : ℝ))).snd = Measure.dirac 0 := by
+      rw [Measure.snd, Measure.map_dirac' measurable_snd]
+    rw [hfst] at h1
+    rw [hsnd] at h2
+    have c := integral_sub_of_ratioSet htm.2 hγR
+    have hmid : transportCost (fun x y => edist x y) γ.fst γ.snd ≤ ENNReal.ofReal (δ / r ^ 2) := by
+      refine c.1.trans (ENNReal.ofReal_le_ofReal (c.2.trans ?_))
+      have e1 : (1 - t) * b = ε * b / (r + ε) := by rw [ht]; field_simp; ring
+      have e2 : δ / r ^ 2 = ε * b / r := by rw [hε]; field_simp
+      rw [e1, e2]
+      exact div_le_div_of_nonneg_left (mul_nonneg hε0 hb.le) hr (le_add_of_nonneg_right hε0)
+    have a1 := transportCost_iterate_dirac_le (ρ := ρ) hGm hG hb hr.le μ hμ n
+    have a2 := transportCost_iterate_dirac_le (ρ := ρ) hFm hF hb hr.le ν hν n
+    have eμ : (fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map
+        fun p => G p.1 p.2)^[n] μ = μ := Function.iterate_fixed (by exact hμfix) n
+    have eν : (fun κ => (ρ.prod (Measure.infinitePi fun _ : ι => κ)).map
+        fun p => F p.1 p.2)^[n] ν = ν := Function.iterate_fixed (by exact hνfix) n
+    rw [eμ, ← h1, transportCost_edist_comm] at a1
+    rw [eν, ← h2] at a2
+    have : IsProbabilityMeasure γ.fst := Measure.fst.instIsProbabilityMeasure
+    have : IsProbabilityMeasure γ.snd := Measure.snd.instIsProbabilityMeasure
+    refine (transportCost_edist_triangle μ γ.snd ν).trans (add_le_add ?_ a2)
+    exact (transportCost_edist_triangle μ γ.fst γ.snd).trans (add_le_add a1 hmid)
+  have hlim : Tendsto (fun n : ℕ => ENNReal.ofReal (b * (1 - r) ^ n) +
+      ENNReal.ofReal (δ / r ^ 2) + ENNReal.ofReal (b * (1 - r) ^ n)) atTop
+      (𝓝 (ENNReal.ofReal (δ / r ^ 2))) := by
+    have h : Tendsto (fun n : ℕ => ENNReal.ofReal (b * (1 - r) ^ n)) atTop (𝓝 0) := by
+      rw [← ENNReal.ofReal_zero]
+      refine ENNReal.tendsto_ofReal ?_
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
+        (sub_lt_self _ hr)).const_mul b
+    simpa using (h.add_const _).add h
+  exact ge_of_tendsto' hlim hstep
+
+end IsMonotoneConcaveRecursion
 
 end MeasureTheory

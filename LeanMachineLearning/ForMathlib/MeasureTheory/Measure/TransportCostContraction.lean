@@ -32,6 +32,8 @@ is lower semicontinuous under weak convergence (`transportCost_edist_le_of_tends
   cost reduces to bounding by `k` times the cost of every coupling.
 * `MeasureTheory.existsUnique_isFixedPt_of_transportCost_contraction`: the Banach fixed-point
   theorem on a compact set.
+* `MeasureTheory.existsUnique_isFixedPt_of_transportCost_iterate`: the same conclusion when only
+  the iterates shrink the cost, uniformly over all starting measures, and the map is Lipschitz.
 
 ## References
 
@@ -162,6 +164,18 @@ theorem transportCost_edist_le_of_tendsto {K : Set X} (hK : IsCompact K)
   exact_mod_cast min_le_left _ _
 
 
+section Symmetry
+
+variable {α : Type*} [MeasurableSpace α] [PseudoEMetricSpace α]
+
+/-- The transport cost of the distance is symmetric. -/
+theorem transportCost_edist_comm (μ ν : Measure α) :
+    transportCost (fun x y => edist x y) μ ν = transportCost (fun x y => edist x y) ν μ := by
+  rw [← transportCost_swap (fun x y : α => edist x y) ν μ]
+  simp only [edist_comm]
+
+end Symmetry
+
 section Banach
 
 variable [StandardBorelSpace X]
@@ -184,17 +198,66 @@ theorem existsUnique_isFixedPt_of_transportCost_contraction {K : Set X} (hK : Is
 
 end Banach
 
-section Symmetry
-
-variable {α : Type*} [MeasurableSpace α] [PseudoEMetricSpace α]
-
-/-- The transport cost of the distance is symmetric. -/
-theorem transportCost_edist_comm (μ ν : Measure α) :
-    transportCost (fun x y => edist x y) μ ν = transportCost (fun x y => edist x y) ν μ := by
-  rw [← transportCost_swap (fun x y : α => edist x y) ν μ]
-  simp only [edist_comm]
-
-end Symmetry
+/-- **Fixed points from uniformly shrinking iterates.** Let `T` map the probability measures on a
+compact `K` to themselves, be Lipschitz for the transport cost of the distance, and satisfy
+`W (T^[n] μ) (T^[n] ν) ≤ ε n → 0` for all `μ`, `ν` on `K`. Then `T` has exactly one fixed point on
+`K`. No single iterate need be a contraction. -/
+theorem existsUnique_isFixedPt_of_transportCost_iterate [StandardBorelSpace X] {K : Set X}
+    (hK : IsCompact K) (hKne : K.Nonempty) {T : Measure X → Measure X} {C : ℝ≥0∞} (hC : C ≠ ∞)
+    {ε : ℕ → ℝ≥0∞} (hε : Tendsto ε atTop (𝓝 0))
+    (hT : ∀ μ, IsProbabilityMeasure μ → μ K = 1 → IsProbabilityMeasure (T μ) ∧ T μ K = 1)
+    (hlip : ∀ μ ν, IsProbabilityMeasure μ → IsProbabilityMeasure ν → μ K = 1 → ν K = 1 →
+      transportCost (fun x y => edist x y) (T μ) (T ν) ≤
+        C * transportCost (fun x y => edist x y) μ ν)
+    (hiter : ∀ n μ ν, IsProbabilityMeasure μ → IsProbabilityMeasure ν → μ K = 1 → ν K = 1 →
+      transportCost (fun x y => edist x y) (T^[n] μ) (T^[n] ν) ≤ ε n) :
+    ∃! μ : Measure X, (IsProbabilityMeasure μ ∧ μ K = 1) ∧ T μ = μ := by
+  have hKm : MeasurableSet K := hK.isClosed.measurableSet
+  have hinv : ∀ n μ, IsProbabilityMeasure μ → μ K = 1 →
+      IsProbabilityMeasure (T^[n] μ) ∧ T^[n] μ K = 1 := fun n μ h1 h2 => by
+    induction n with
+    | zero => exact ⟨h1, h2⟩
+    | succ n ih => rw [Function.iterate_succ_apply']; exact hT _ ih.1 ih.2
+  obtain ⟨x₀, hx₀⟩ := hKne
+  have : Nonempty X := ⟨x₀⟩
+  set δ := Measure.dirac x₀ with hδ
+  have hδK : δ K = 1 := Measure.dirac_apply_of_mem hx₀
+  have h := fun n => hinv n δ inferInstance hδK
+  set P : ℕ → ProbabilityMeasure X := fun n => ⟨T^[n] δ, (h n).1⟩ with hP
+  obtain ⟨φ, μ, hφ, hμK, hlim⟩ :=
+    ProbabilityMeasure.exists_tendsto_subseq_of_measure_eq_one hK P fun n => (h n).2
+  -- the limit of the subsequence is close to every iterate
+  have hclose : ∀ m, transportCost (fun x y => edist x y) (T^[m] δ) μ ≤ ε m := fun m => by
+    have := (h m).1
+    refine transportCost_edist_le_of_tendsto hK _ (h m).2 (P ∘ φ) μ (fun n => (h _).2) hlim ?_
+    filter_upwards [eventually_ge_atTop m] with n hn
+    have hmn : m ≤ φ n := hn.trans hφ.le_apply
+    have h' := h (φ n - m)
+    change transportCost _ (T^[m] δ) (T^[φ n] δ) ≤ _
+    rw [show T^[φ n] δ = T^[m] (T^[φ n - m] δ) by
+      rw [← Function.iterate_add_apply, Nat.add_sub_cancel' hmn]]
+    exact hiter m _ _ inferInstance h'.1 hδK h'.2
+  have hfix : T μ = μ := by
+    obtain ⟨hTμ, hTμK⟩ := hT μ inferInstance hμK
+    refine eq_of_transportCost_edist_eq_zero (le_antisymm ?_ zero_le)
+    have hbound : ∀ m, transportCost (fun x y => edist x y) (T μ) (μ : Measure X) ≤
+        C * ε m + ε (m + 1) := fun m => by
+      have := (h (m + 1)).1
+      have := (h m).1
+      refine (transportCost_edist_triangle _ (T^[m + 1] δ) _).trans
+        (add_le_add ?_ (hclose (m + 1)))
+      rw [Function.iterate_succ_apply']
+      refine (hlip _ _ inferInstance (h m).1 hμK (h m).2).trans (mul_le_mul_right ?_ _)
+      rw [transportCost_edist_comm]
+      exact hclose m
+    refine ge_of_tendsto' (f := fun m => C * ε m + ε (m + 1)) (x := atTop) ?_ hbound
+    simpa using (ENNReal.Tendsto.const_mul hε (Or.inr hC)).add (hε.comp (tendsto_add_atTop_nat 1))
+  refine ⟨μ, ⟨⟨inferInstance, hμK⟩, hfix⟩, fun ν ⟨⟨hν, hνK⟩, hνfix⟩ => ?_⟩
+  have hν' : ∀ n, T^[n] ν = ν := fun n => Function.iterate_fixed hνfix n
+  have hμ' : ∀ n, T^[n] (μ : Measure X) = μ := fun n => Function.iterate_fixed hfix n
+  refine eq_of_transportCost_edist_eq_zero (le_antisymm ?_ zero_le)
+  refine ge_of_tendsto' (x := atTop) hε fun n => ?_
+  simpa only [hν', hμ'] using hiter n ν μ hν inferInstance hνK hμK
 
 section Scaling
 

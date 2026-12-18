@@ -90,6 +90,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneConcave
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PointwiseLimitKink
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PowerSeries
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.PrekopaLeindler
@@ -618,6 +619,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityStationarity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FiniteGibbsMeasure
@@ -635,6 +637,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Interpol
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.InterpolationReplica
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.GriffithsInequalities
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentSignsInRandomFields

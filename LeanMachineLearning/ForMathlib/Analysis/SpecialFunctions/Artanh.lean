@@ -151,6 +151,43 @@ theorem hasDerivAt_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) (x : ℝ) :
   HasDerivAt.comp (h₂ := artanh) x (hasDerivAt_artanh (mul_tanh_mem_Ioo ht x))
     ((hasDerivAt_tanh x).const_mul t)
 
+/-- For `0 ≤ t ≤ 1` the message function `x ↦ artanh (t * tanh x)` is monotone. -/
+theorem monotone_artanh_mul_tanh {t : ℝ} (ht : 0 ≤ t) (ht1 : t ≤ 1) :
+    Monotone fun x => artanh (t * tanh x) := by
+  have habs : |t| ≤ 1 := abs_le.2 ⟨by linarith, ht1⟩
+  refine monotone_of_hasDerivAt_nonneg (hasDerivAt_artanh_mul_tanh habs) fun x => ?_
+  have hy := mul_tanh_mem_Ioo habs x
+  have hz := abs_lt.1 (abs_tanh_lt_one x)
+  exact mul_nonneg (inv_nonneg.2 (by nlinarith [hy.1, hy.2]))
+    (mul_nonneg ht (by nlinarith [hz.1, hz.2]))
+
+/-- For `0 ≤ t ≤ 1` the message function `x ↦ artanh (t * tanh x)` is concave on `[0, ∞)`. -/
+theorem concaveOn_artanh_mul_tanh {t : ℝ} (ht : 0 ≤ t) (ht1 : t ≤ 1) :
+    ConcaveOn ℝ (Ici 0) fun x => artanh (t * tanh x) := by
+  have habs : |t| ≤ 1 := abs_le.2 ⟨by linarith, ht1⟩
+  have hd := hasDerivAt_artanh_mul_tanh habs
+  refine AntitoneOn.concaveOn_of_deriv (convex_Ici 0)
+    (fun x _ => (hd x).continuousAt.continuousWithinAt)
+    (fun x _ => (hd x).differentiableAt.differentiableWithinAt) fun x hx y hy hxy => ?_
+  rw [interior_Ici, Set.mem_Ioi] at hx hy
+  rw [(hd x).deriv, (hd y).deriv]
+  have h0 : 0 ≤ tanh x := by simpa using Real.strictMono_tanh.monotone hx.le
+  have hz : tanh x ≤ tanh y := Real.strictMono_tanh.monotone hxy
+  set a := tanh x with ha
+  set b := tanh y with hb
+  have ha1 : a < 1 := (abs_lt.1 (abs_tanh_lt_one x)).2
+  have hb1 : b < 1 := (abs_lt.1 (abs_tanh_lt_one y)).2
+  have hb0 : 0 ≤ b := h0.trans hz
+  have htb : t * b < 1 := (mul_le_of_le_one_left hb0 ht1).trans_lt hb1
+  have hta : t * a ≤ t * b := mul_le_mul_of_nonneg_left hz ht
+  have hta0 : 0 ≤ t * a := mul_nonneg ht h0
+  have hpa : 0 < 1 - (t * a) ^ 2 := by nlinarith
+  have hpb : 0 < 1 - (t * b) ^ 2 := by nlinarith
+  rw [inv_mul_eq_div, inv_mul_eq_div, div_le_div_iff₀ hpb hpa]
+  have hsq : a ^ 2 ≤ b ^ 2 := pow_le_pow_left₀ h0 hz 2
+  have ht2 : t ^ 2 ≤ 1 := pow_le_one₀ ht ht1
+  nlinarith [mul_nonneg ht (mul_nonneg (sub_nonneg.2 ht2) (sub_nonneg.2 hsq))]
+
 /-- **The message function** `x ↦ artanh (t * tanh x)` of a coupling is `|t|`-Lipschitz. -/
 theorem lipschitzWith_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) :
     LipschitzWith ‖t‖₊ fun x => artanh (t * tanh x) := by

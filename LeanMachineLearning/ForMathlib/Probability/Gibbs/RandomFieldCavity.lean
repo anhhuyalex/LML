@@ -136,8 +136,8 @@ theorem existsUnique_isFixedPt_gaussianCavity (v : ℝ≥0) {g w : ℝ → ℝ} 
   rw [Measure.infinitePi_eq_pi]
 
 /-- A centred field and an odd node function: the recursion commutes with the spin flip. -/
-theorem map_prod_pi_comp_add_sum_map_neg {ι : Type*} [Fintype ι] {ρ μ : Measure ℝ} [SFinite ρ]
-    [SigmaFinite μ] [SigmaFinite (μ.map Neg.neg)] (hρ : ρ.map Neg.neg = ρ) {g : ℝ → ℝ}
+theorem map_prod_pi_comp_add_sum_map_neg {ι : Type*} [Fintype ι] {ρ μ : Measure ℝ} [SigmaFinite μ]
+    [SigmaFinite (μ.map Neg.neg)] (hρ : ρ.map Neg.neg = ρ) {g : ℝ → ℝ}
     (hg : Measurable g) (hodd : ∀ y, g (-y) = -g y) :
     (ρ.prod (Measure.pi fun _ : ι => μ.map Neg.neg)).map (fun p => g (p.1 + ∑ i, p.2 i)) =
       ((ρ.prod (Measure.pi fun _ : ι => μ)).map (fun p => g (p.1 + ∑ i, p.2 i))).map

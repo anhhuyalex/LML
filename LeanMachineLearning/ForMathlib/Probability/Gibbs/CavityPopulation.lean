@@ -42,24 +42,23 @@ variable {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsProbabilityMeasu
   {h : Ω → ℝ} {d : Ω → ℕ}
 
 /-- The sum of the first `d ω` terms of a random sequence is measurable. -/
-private theorem measurable_sum_range_comp (hd : Measurable d) :
+theorem measurable_sum_range_comp (hd : Measurable d) :
     Measurable fun p : Ω × (ℕ → ℝ) => ∑ i ∈ range (d p.1), p.2 i := by
   have h : Measurable fun q : ℕ × (ℕ → ℝ) => ∑ i ∈ range q.1, q.2 i :=
     measurable_from_prod_countable_right fun n =>
       Finset.measurable_sum (range n) fun i _ => measurable_pi_apply i
   exact h.comp ((hd.comp measurable_fst).prodMk measurable_snd)
 
-/-- **The law of the cavity bias is unique** on a random tree with `E[d |tanh J|] < 1`, and it
-exists: the recursive distributional equation has exactly one solution among the laws on
-`[-J₀, J₀]`, where `J₀` bounds the couplings. -/
-theorem existsUnique_isFixedPt_cavityBias {J : Ω → ℝ} (hJ : Measurable J) (hh : Measurable h)
-    (hd : Measurable d) {J₀ : ℝ} (hJ₀ : ∀ ω, |J ω| ≤ J₀)
-    (hq : ∫⁻ ω, d ω * ENNReal.ofReal |tanh (J ω)| ∂ρ < 1) :
-    ∃! μ : Measure ℝ, (IsProbabilityMeasure μ ∧ μ (Icc (-J₀) J₀) = 1) ∧
-      (ρ.prod (Measure.infinitePi fun _ : ℕ => μ)).map
-        (fun p => artanh (tanh (J p.1) * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i))) = μ := by
-  have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
-  have hJ₀0 : 0 ≤ J₀ := (abs_nonneg _).trans (hJ₀ (Classical.arbitrary Ω))
+omit [IsProbabilityMeasure ρ] in
+/-- **The cavity recursion is Lipschitz on average**, with the constant `ℙ (i < d) · |tanh J|` in
+its `i`-th input, and the constants add up to `𝔼 [d |tanh J|]`. -/
+theorem exists_lintegral_edist_cavityBias_le {J : Ω → ℝ} (hJ : Measurable J)
+    (hd : Measurable d) :
+    ∃ q : ℕ → ℝ≥0∞, ∑' i, q i = ∫⁻ ω, d ω * ENNReal.ofReal |tanh (J ω)| ∂ρ ∧
+      ∀ u v : ℕ → ℝ,
+        ∫⁻ ω, edist (artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), u i)))
+          (artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), v i))) ∂ρ ≤
+        ∑' i, q i * edist (u i) (v i) := by
   set L : Ω → ℕ → ℝ≥0∞ := fun ω i => if i < d ω then ENNReal.ofReal |tanh (J ω)| else 0 with hL
   have hsum : ∀ ω, ∑' i, L ω i = d ω * ENNReal.ofReal |tanh (J ω)| := fun ω => by
     rw [tsum_eq_sum (s := range (d ω)) fun i hi => ite_eq_right (by simpa using hi),
@@ -68,14 +67,8 @@ theorem existsUnique_isFixedPt_cavityBias {J : Ω → ℝ} (hJ : Measurable J) (
   have hLm : ∀ i, Measurable fun ω => L ω i := fun i =>
     Measurable.ite (measurableSet_lt measurable_const hd)
       (continuous_tanh.measurable.comp hJ).norm.ennreal_ofReal measurable_const
-  refine existsUnique_isFixedPt_map_prod_infinitePi (q := fun i => ∫⁻ ω, L ω i ∂ρ)
-    (F := fun ω u => artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), u i))) ?_
-    isCompact_Icc measurableSet_Icc ⟨0, by simpa using hJ₀0⟩ (fun ω u _ => ?_)
-    (fun u v _ _ => ?_) (by rwa [← lintegral_tsum fun i => (hLm i).aemeasurable,
-      lintegral_congr hsum])
-  · have := measurable_sum_range_comp hd
-    fun_prop
-  · exact abs_le.1 ((abs_artanh_tanh_mul_tanh_le _ _).trans (hJ₀ ω))
+  refine ⟨fun i => ∫⁻ ω, L ω i ∂ρ, by
+    rw [← lintegral_tsum fun i => (hLm i).aemeasurable, lintegral_congr hsum], fun u v => ?_⟩
   have hpt : ∀ ω, edist (artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), u i)))
       (artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), v i))) ≤
       ∑' i, L ω i * edist (u i) (v i) := fun ω => by
@@ -90,6 +83,26 @@ theorem existsUnique_isFixedPt_cavityBias {J : Ω → ℝ} (hJ : Measurable J) (
   refine (lintegral_mono hpt).trans_eq ?_
   rw [lintegral_tsum fun i => ((hLm i).mul_const _).aemeasurable]
   exact tsum_congr fun i => lintegral_mul_const _ (hLm i)
+
+/-- **The law of the cavity bias is unique** on a random tree with `E[d |tanh J|] < 1`, and it
+exists: the recursive distributional equation has exactly one solution among the laws on
+`[-J₀, J₀]`, where `J₀` bounds the couplings. -/
+theorem existsUnique_isFixedPt_cavityBias {J : Ω → ℝ} (hJ : Measurable J) (hh : Measurable h)
+    (hd : Measurable d) {J₀ : ℝ} (hJ₀ : ∀ ω, |J ω| ≤ J₀)
+    (hq : ∫⁻ ω, d ω * ENNReal.ofReal |tanh (J ω)| ∂ρ < 1) :
+    ∃! μ : Measure ℝ, (IsProbabilityMeasure μ ∧ μ (Icc (-J₀) J₀) = 1) ∧
+      (ρ.prod (Measure.infinitePi fun _ : ℕ => μ)).map
+        (fun p => artanh (tanh (J p.1) * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i))) = μ := by
+  have : Nonempty Ω := nonempty_of_isProbabilityMeasure ρ
+  have hJ₀0 : 0 ≤ J₀ := (abs_nonneg _).trans (hJ₀ (Classical.arbitrary Ω))
+  obtain ⟨q, hqsum, hqle⟩ := exists_lintegral_edist_cavityBias_le (ρ := ρ) (h := h) hJ hd
+  refine existsUnique_isFixedPt_map_prod_infinitePi (q := q)
+    (F := fun ω u => artanh (tanh (J ω) * tanh (h ω + ∑ i ∈ range (d ω), u i))) ?_
+    isCompact_Icc measurableSet_Icc ⟨0, by simpa using hJ₀0⟩ (fun ω u _ => ?_)
+    (fun u v _ _ => hqle u v) (hqsum ▸ hq)
+  · have := measurable_sum_range_comp hd
+    fun_prop
+  · exact abs_le.1 ((abs_artanh_tanh_mul_tanh_le _ _).trans (hJ₀ ω))
 
 /-- **The law of the cavity magnetizations is unique** (Krzakala–Zdeborová, Section 4.3.2) for a
 coupling `J` with `E[d] |tanh J| < 1`, and it exists. -/

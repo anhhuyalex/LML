@@ -39,17 +39,40 @@ namespace MeasureTheory
 variable {Ω ι E : Type*} [MeasurableSpace Ω] [Countable ι] [MeasurableSpace E]
   {ρ : Measure Ω} [IsProbabilityMeasure ρ] {F : Ω → (ι → E) → E} {K : Set E}
 
-/-- A set which is preserved by `F` carries the law of `F` applied to i.i.d. copies. -/
-theorem map_prod_infinitePi_apply_eq_one (hF : Measurable fun p : Ω × (ι → E) => F p.1 p.2)
-    (hK : MeasurableSet K) (hFK : ∀ ω u, (∀ i, u i ∈ K) → F ω u ∈ K) (μ : Measure E)
-    [IsProbabilityMeasure μ] (hμ : μ K = 1) :
-    (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map (fun p => F p.1 p.2) K = 1 := by
+/-- If `F` maps inputs in `K` to `K'`, then the law of `F` applied to i.i.d. copies of a law on
+`K` is concentrated on `K'`. -/
+theorem map_prod_infinitePi_apply_eq_one {E' : Type*} [MeasurableSpace E']
+    {F : Ω → (ι → E) → E'} {K' : Set E'} (hF : Measurable fun p : Ω × (ι → E) => F p.1 p.2)
+    (hK : MeasurableSet K) (hK' : MeasurableSet K') (hFK : ∀ ω u, (∀ i, u i ∈ K) → F ω u ∈ K')
+    (μ : Measure E) [IsProbabilityMeasure μ] (hμ : μ K = 1) :
+    (ρ.prod (Measure.infinitePi fun _ : ι => μ)).map (fun p => F p.1 p.2) K' = 1 := by
   have hae : ∀ᵐ u ∂Measure.infinitePi fun _ : ι => μ, ∀ i, u i ∈ K :=
     ae_all_iff.2 fun i =>
       (measurePreserving_eval_infinitePi (fun _ : ι => μ) i).quasiMeasurePreserving.ae
         ((mem_ae_iff_prob_eq_one hK).2 hμ)
-  rw [Measure.map_apply hF hK, ← mem_ae_iff_prob_eq_one (hF hK)]
+  rw [Measure.map_apply hF hK', ← mem_ae_iff_prob_eq_one (hF hK')]
   filter_upwards [Measure.quasiMeasurePreserving_snd.ae hae] with p hp using hFK _ _ hp
+
+omit [Countable ι] [IsProbabilityMeasure ρ] in
+/-- Applying `F` to the images `f (w i)` of i.i.d. copies is the same, in law, as applying it to
+i.i.d. copies of the image law. This identifies the marginals of a coupled recursion. -/
+theorem map_prod_infinitePi_map_comp {E' G : Type*} [MeasurableSpace E'] [MeasurableSpace G]
+    {F : Ω → (ι → E) → G} (hF : Measurable fun p : Ω × (ι → E) => F p.1 p.2) {f : E' → E}
+    (hf : Measurable f) (π : Measure E') [IsProbabilityMeasure π] :
+    (ρ.prod (Measure.infinitePi fun _ : ι => π.map f)).map (fun p => F p.1 p.2) =
+      (ρ.prod (Measure.infinitePi fun _ : ι => π)).map (fun p => F p.1 fun i => f (p.2 i)) := by
+  have : IsProbabilityMeasure (π.map f) :=
+    (Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance
+  have hg : Measurable fun w : ι → E' => fun i => f (w i) :=
+    .of_eval fun i => hf.comp (measurable_pi_apply i)
+  have hmap : (Measure.infinitePi fun _ : ι => π).map (fun w i => f (w i)) =
+      Measure.infinitePi fun _ : ι => π.map f := by
+    rw [Measure.infinitePi_map_pi _ (f := fun _ => f) fun _ => hf]
+  have : ρ.prod (Measure.infinitePi fun _ : ι => π.map f) =
+      (ρ.prod (Measure.infinitePi fun _ : ι => π)).map (Prod.map id fun w i => f (w i)) := by
+    rw [← Measure.map_prod_map _ _ measurable_id hg, Measure.map_id, hmap]
+  rw [this, Measure.map_map hF (measurable_id.prodMap hg)]
+  rfl
 
 variable [MetricSpace E] [BorelSpace E] [SecondCountableTopology E] {q : ι → ℝ≥0∞}
 
@@ -73,20 +96,10 @@ theorem transportCost_map_prod_infinitePi_le
   have hlaw : ∀ (f : E × E → E) (hf : Measurable f) (κ : Measure E) [IsProbabilityMeasure κ],
       π.map f = κ → HasLaw (fun p : Ω × (ι → E × E) => F p.1 fun i => f (p.2 i))
         ((ρ.prod (Measure.infinitePi fun _ : ι => κ)).map fun p => F p.1 p.2) P := by
-    intro f hf κ _ hκ
-    have hg : Measurable fun w : ι → E × E => fun i => f (w i) :=
-      .of_eval fun i => hf.comp (measurable_pi_apply i)
-    have hmap : (Measure.infinitePi fun _ : ι => π).map (fun w i => f (w i)) =
-        Measure.infinitePi fun _ : ι => κ := by
-      rw [Measure.infinitePi_map_pi _ (f := fun _ => f) fun _ => hf, hκ]
-    have hm : Measurable fun p : Ω × (ι → E × E) => F p.1 fun i => f (p.2 i) :=
-      hF.comp (measurable_fst.prodMk (hg.comp measurable_snd))
-    refine ⟨hm.aemeasurable, ?_⟩
-    have : (ρ.prod (Measure.infinitePi fun _ : ι => κ)) =
-        P.map (Prod.map id fun w i => f (w i)) := by
-      rw [hP, ← Measure.map_prod_map _ _ measurable_id hg, Measure.map_id, hmap]
-    rw [this, Measure.map_map hF (measurable_id.prodMap hg)]
-    rfl
+    rintro f hf κ _ rfl
+    refine ⟨(hF.comp (measurable_fst.prodMk (.of_eval fun i =>
+      hf.comp ((measurable_pi_apply i).comp measurable_snd)))).aemeasurable, ?_⟩
+    rw [map_prod_infinitePi_map_comp hF hf π]
   refine (transportCost_le_lintegral (hlaw _ measurable_fst μ h1) (hlaw _ measurable_snd ν h2)
     continuous_edist.measurable).trans ?_
   have hmemK : ∀ᵐ z ∂π, z.1 ∈ K ∧ z.2 ∈ K := by
@@ -140,7 +153,7 @@ theorem existsUnique_isFixedPt_map_prod_infinitePi
     (q := (∑' i, q i).toNNReal)
     (by rwa [← ENNReal.coe_lt_coe, ENNReal.coe_toNNReal hqtop, ENNReal.coe_one])
     (fun μ _ hμ => ⟨inferInstance,
-      map_prod_infinitePi_apply_eq_one hF hKm hFK μ hμ⟩) fun μ ν _ _ hμ hν => ?_
+      map_prod_infinitePi_apply_eq_one hF hKm hKm hFK μ hμ⟩) fun μ ν _ _ hμ hν => ?_
   rw [ENNReal.coe_toNNReal hqtop]
   exact transportCost_map_prod_infinitePi_le hF hKm hFL hqtop μ ν hμ hν
 
@@ -169,7 +182,7 @@ theorem transportCost_iterate_map_prod_infinitePi_le
       have := ih.1
       rw [iterate_succ_apply']
       exact ⟨inferInstance,
-        map_prod_infinitePi_apply_eq_one hF hK hFK _ ih.2⟩
+        map_prod_infinitePi_apply_eq_one hF hK hK hFK _ ih.2⟩
   induction n with
   | zero => simp
   | succ n ih =>
