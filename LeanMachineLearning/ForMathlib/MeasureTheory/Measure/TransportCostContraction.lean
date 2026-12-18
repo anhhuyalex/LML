@@ -71,9 +71,8 @@ private theorem exists_coupling_of_transportCost_le {μ ν : Measure X} {c : ℝ
     ∃ π : Measure (X × X), π.fst = μ ∧ π.snd = ν ∧ ∫⁻ p, edist p.1 p.2 ∂π ≤ c + ε := by
   have hlt : transportCost (fun x y => edist x y) μ ν < c + ε :=
     h.trans_lt (ENNReal.lt_add_right hc (by simpa using hε.ne'))
-  simp only [transportCost, iInf_lt_iff] at hlt
-  obtain ⟨π, hπ, hlt⟩ := hlt
-  exact ⟨π, hπ.1, hπ.2, hlt.le⟩
+  obtain ⟨π, h₁, h₂, hlt⟩ := exists_coupling_lt_of_transportCost_lt hlt
+  exact ⟨π, h₁, h₂, hlt.le⟩
 
 /-- **Lower semicontinuity of the transport cost.** Let `μ` and the probability measures `ν n` be
 concentrated on a compact set `K`, and let `ν n → ν₀` weakly. If the transport cost of the distance

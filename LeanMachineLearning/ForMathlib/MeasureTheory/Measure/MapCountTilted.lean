@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 
 /-!
@@ -34,7 +35,7 @@ theorem Measure.map_count_tilted_eq_inv_smul_sum_smul_dirac {m : α → F} (hm :
   refine Measure.ext_of_lintegral _ fun φ hφ => ?_
   have hZ : ∫ x, Real.exp (f x) ∂(Measure.count : Measure α) = ∑ b, Real.exp (f b) :=
     integral_count _
-  rw [lintegral_map hφ hm, lintegral_tilted, hZ, lintegral_count, tsum_fintype,
+  rw [lintegral_map hφ hm, lintegral_tilted, hZ, lintegral_count_fintype,
     lintegral_smul_measure, lintegral_finsetSum_measure]
   simp only [lintegral_smul_measure, lintegral_dirac' _ hφ, smul_eq_mul]
   rw [Finset.mul_sum]

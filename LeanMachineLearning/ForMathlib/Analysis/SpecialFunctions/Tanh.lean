@@ -203,6 +203,14 @@ theorem strictMono_tanh : StrictMono Real.tanh :=
   strictMono_of_deriv_pos fun x => by
     rw [deriv_tanh_eq]; linarith [Real.tanh_sq_lt_one x]
 
+/-- `tanh x` is positive for positive `x`. -/
+theorem tanh_pos {x : ℝ} (hx : 0 < x) : 0 < Real.tanh x := by
+  simpa using Real.strictMono_tanh hx
+
+/-- `tanh x` is nonnegative for nonnegative `x`. -/
+theorem tanh_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Real.tanh x := by
+  simpa using Real.monotone_tanh hx
+
 /-- `tanh'' y = -2 tanh y (1 - tanh² y)`. -/
 theorem hasDerivAt_deriv_tanh (y : ℝ) :
     HasDerivAt (deriv Real.tanh) (-(2 * Real.tanh y * (1 - Real.tanh y ^ 2))) y := by
@@ -279,6 +287,12 @@ theorem abs_log_two_mul_cosh_sub_le (x y : ℝ) :
 theorem lipschitzWith_log_two_mul_cosh :
     LipschitzWith 1 fun x : ℝ => Real.log (2 * Real.cosh x) :=
   .of_dist_le_mul fun x y => by simpa [Real.dist_eq] using abs_log_two_mul_cosh_sub_le x y
+
+/-- Translates of `log (2 cosh)` are `1`-Lipschitz. -/
+theorem lipschitzWith_log_two_mul_cosh_add (v : ℝ) :
+    LipschitzWith 1 fun x : ℝ => Real.log (2 * Real.cosh (x + v)) :=
+  .of_dist_le_mul fun x y => by
+    simpa [Real.dist_eq] using abs_log_two_mul_cosh_sub_le (x + v) (y + v)
 
 /-- The function `log cosh` has the Lipschitz constant `1`. -/
 theorem lipschitzWith_log_cosh : LipschitzWith 1 fun x => Real.log (Real.cosh x) := by

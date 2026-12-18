@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.StarCavity
@@ -80,7 +81,7 @@ private theorem exists_lintegral_exp_mul_eq {p : ℤˣ → ℝ≥0∞} (hp : ∀
   rw [hmag, ← hx, ← hc] at hlog
   have hexp := congrArg exp hlog
   rw [exp_log hpos, exp_add, hint, div_eq_iff (by positivity)] at hexp
-  rw [lintegral_count, tsum_fintype, sum_units_int, hval 1, hval (-1), ← hP, ← hQ,
+  rw [lintegral_count_fintype, sum_units_int, hval 1, hval (-1), ← hP, ← hQ,
     ← ENNReal.ofReal_mul (exp_pos _).le, ← ENNReal.ofReal_mul (exp_pos _).le,
     ← ENNReal.ofReal_add (by positivity) (by positivity)]
   congr 1
@@ -178,7 +179,7 @@ theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) {J : Sym2 V → ℝ
   -- positivity of the messages and the effective field at `i`
   have hm0 : ∀ a b t, m a b t ≠ 0 ∧ m a b t ≠ ∞ :=
     hG.isAcyclic.message_ne_zero_ne_top (fun a s => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩)
-      (fun a b s t => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩) hm
+      (fun a b s => ⟨fun t => ENNReal.ofReal_ne_top, 1, by simp [exp_pos]⟩) hm
   obtain ⟨C, hC, hbp⟩ := exists_bpProduct_ising_eq (h := h) (J := fun i k => J s(i, k)) (i := i)
     (T := G.neighborFinset i) fun k _ => hm0 k i
   set b := bpProduct ψ Ψ (fun _ => Measure.count) m i (G.neighborFinset i) with hb
@@ -189,7 +190,7 @@ theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) {J : Sym2 V → ℝ
       g 1 * b 1 + g (-1) * b (-1) := fun g => by
     have := hG.lintegral_mul_pairWeight (ψ := ψ) (Ψ := Ψ) (hΨ := hΨs)
       (μ := fun _ => Measure.count) hψm hΨm hm i (g := g) (measurable_of_finite _)
-    rw [Measure.pi_count, lintegral_count, tsum_fintype, lintegral_count, tsum_fintype,
+    rw [Measure.pi_count, lintegral_count_fintype, lintegral_count_fintype,
       sum_units_int] at this
     simpa only [hW] using this
   have hreal : ∀ g : ℤˣ → ℝ, (∀ s, 0 ≤ g s) → ∑ x : V → ℤˣ, g (x i) * exp (H x) =

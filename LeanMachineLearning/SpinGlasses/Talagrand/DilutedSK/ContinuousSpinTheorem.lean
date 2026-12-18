@@ -121,8 +121,7 @@ theorem exists_coupling_of_continuousSpinCost_lt {α : Type*} [MeasurableSpace �
     rw [← ENNReal.ofReal_toReal hfin]
     exact (ENNReal.ofReal_lt_ofReal_iff (lt_of_le_of_lt (continuousSpinCost_nonneg γ N k) hb)).2
       (lt_of_le_of_lt h1 hb)
-  simp only [transportCost, iInf_lt_iff] at hlt
-  obtain ⟨π, ⟨h₁, h₂⟩, hπ⟩ := hlt
+  obtain ⟨π, h₁, h₂, hπ⟩ := exists_coupling_lt_of_transportCost_lt hlt
   exact ⟨π, h₁, h₂, hπ.le⟩
 
 /-- **Theorem 6.6.8 (6.165), conditional on the analogue `h646` of Proposition 6.4.6.** Under the

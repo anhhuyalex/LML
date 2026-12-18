@@ -5,6 +5,8 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
+public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
@@ -52,5 +54,54 @@ theorem abs_add_div_one_add_mul_sub_le {c c' t : ℝ} (hc : -1 ≤ c) (hc' : -1 
     _ ≤ (1 + t) / (1 - t) * ((1 + c * t) * (1 + c' * t)) * |c - c'| := by
         gcongr
     _ = _ := by ring
+
+/-- **The derivative of the Bethe edge term in the coupling, the messages being fixed.** If
+`p = tanh u tanh u'` for two incoming fields and `m m' = p / tanh J ^ 2` (the product of the cavity
+magnetizations, `m = tanh u / tanh J`), then
+`J ↦ (log cosh J - log (1 + p / tanh J)) / 2` has the derivative
+`(1/2) (m m' + tanh J) / (1 + m m' tanh J)`, the integrand of the thermodynamic integration
+(`c/2` times it is the integrand of `tendsto_integral_integral_log_sum_exp_binomialRandom`). -/
+theorem hasDerivAt_log_cosh_sub_log_one_add_div_tanh {p J : ℝ} (hJ : J ≠ 0)
+    (hp : 0 < 1 + p / tanh J) :
+    HasDerivAt (fun x => (Real.log (cosh x) - Real.log (1 + p / tanh x)) / 2)
+      ((p / tanh J ^ 2 + tanh J) / (1 + p / tanh J ^ 2 * tanh J) / 2) J := by
+  have ht : tanh J ≠ 0 := by
+    rw [Real.tanh_eq_sinh_div_cosh]
+    exact div_ne_zero (fun h => hJ (Real.sinh_eq_zero.1 h)) (Real.cosh_pos J).ne'
+  have h1 : HasDerivAt (fun x => Real.log (cosh x)) (tanh J) J := by
+    have := (Real.hasDerivAt_cosh J).log (Real.cosh_pos J).ne'
+    simpa [Real.tanh_eq_sinh_div_cosh] using this
+  have h2 : HasDerivAt (fun x => 1 + p / tanh x) (-(p * (1 - tanh J ^ 2) / tanh J ^ 2)) J := by
+    have := (((Real.hasDerivAt_tanh J).fun_inv ht).const_mul p).const_add 1
+    refine this.congr_deriv ?_
+    field_simp
+  have h3 := h2.log hp.ne'
+  refine ((h1.sub h3).div_const 2).congr_deriv ?_
+  have hq : tanh J + p ≠ 0 := by
+    intro h
+    have : 1 + p / tanh J = (tanh J + p) / tanh J := by field_simp
+    exact hp.ne' (by rw [this, h, zero_div])
+  field_simp
+  ring
+
+/-- **Addition formula for `log (2 cosh)`**:
+`log 2 cosh (a + b) = log 2 cosh a + log cosh b + log (1 + tanh a tanh b)`. -/
+theorem log_two_mul_cosh_add (a b : ℝ) :
+    Real.log (2 * Real.cosh (a + b)) =
+      Real.log (2 * Real.cosh a) + Real.log (Real.cosh b) +
+        Real.log (1 + Real.tanh a * Real.tanh b) := by
+  have h1 : 0 < 1 + Real.tanh a * Real.tanh b := by
+    have : |Real.tanh a * Real.tanh b| < 1 := by
+      rw [abs_mul]
+      exact (mul_le_of_le_one_right (abs_nonneg _) (Real.abs_tanh_lt_one b).le).trans_lt
+        (Real.abs_tanh_lt_one a)
+    linarith [(abs_lt.1 this).1]
+  have hca := Real.cosh_pos a
+  have hcb := Real.cosh_pos b
+  have h2 : 2 * Real.cosh (a + b) =
+      (2 * Real.cosh a) * Real.cosh b * (1 + Real.tanh a * Real.tanh b) := by
+    rw [Real.cosh_add, Real.tanh_eq_sinh_div_cosh, Real.tanh_eq_sinh_div_cosh]
+    field_simp
+  rw [h2, Real.log_mul (by positivity) h1.ne', Real.log_mul (by positivity) hcb.ne']
 
 end Real

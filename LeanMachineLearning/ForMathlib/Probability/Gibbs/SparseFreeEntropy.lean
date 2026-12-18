@@ -101,7 +101,7 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
         (⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] -
           ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω])
           ∂(Measure.pi fun _ => ρ) ∂G(Fin n, p) := by
-  have htJ : 0 < tanh J := by simpa using Real.strictMono_tanh hJ
+  have htJ : 0 < tanh J := Real.tanh_pos hJ
   have htJ1 : tanh J < 1 := tanh_lt_one J
   have hL0 : 0 ≤ (1 + tanh J) / (1 - tanh J) := div_nonneg (by linarith) (by linarith)
   have hmeas : ∀ (G : SimpleGraph (Fin n)) (g : (Fin n → ℤˣ) → ℝ),
@@ -178,7 +178,7 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
           ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop
       (𝓝 (∫ z : Fin 2 → ℝ, (tanh (z 0) / tanh J * (tanh (z 1) / tanh J) + tanh J) /
         (1 + tanh (z 0) / tanh J * (tanh (z 1) / tanh J) * tanh J) ∂Measure.pi fun _ => ν)) := by
-  have htJ : 0 < tanh J := by simpa using Real.strictMono_tanh hJ
+  have htJ : 0 < tanh J := Real.tanh_pos hJ
   have htJ1 : tanh J < 1 := tanh_lt_one J
   have hgb : ∀ c : ℝ, |c| ≤ 1 → |(c + tanh J) / (1 + c * tanh J)| ≤ 1 := fun c hc =>
     abs_add_div_one_add_mul_le_one hc (by rwa [abs_of_pos htJ])

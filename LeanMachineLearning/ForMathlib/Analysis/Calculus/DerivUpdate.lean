@@ -81,3 +81,18 @@ theorem hasDerivAt_comp_pi_update_const_add_mul {R K : Type*} [Fintype R] [Decid
   have h := hW T c
   rw [← sub_self z] at h
   exact h.comp_sub_const z z
+
+/-- **Derivative of a weighted sum in one entry of the summand**: the entry `a = s` of the
+summand is replaced by the variable `x`, the others are the constants `c a`, and each term has
+the weights `w a` and `P a`. -/
+theorem hasDerivAt_sum_mul_ite_mul {α : Type*} [Fintype α] [DecidableEq α] (w c P : α → ℝ)
+    (s : α) (z : ℝ) :
+    HasDerivAt (fun x => ∑ a, w a * ((if a = s then x else c a) * P a)) (w s * P s) z := by
+  have h : ∀ a, HasDerivAt (fun x : ℝ => w a * ((if a = s then x else c a) * P a))
+      (if a = s then w a * P a else 0) z := fun a => by
+    by_cases ha : a = s
+    · simp only [ha, ite_true]
+      exact (((hasDerivAt_id z).mul_const _).const_mul _).congr_deriv (by simp)
+    · simp only [ha, ite_false]
+      exact (hasDerivAt_const _ _).congr_deriv (by simp)
+  simpa [Finset.sum_ite_eq'] using HasDerivAt.fun_sum (u := Finset.univ) fun a _ => h a

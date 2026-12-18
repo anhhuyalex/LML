@@ -2,6 +2,7 @@ module  -- shake: keep-all --deprecated_module: ignore
 
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.Binomial
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BlockProducts
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.BoolPi
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSum
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.EmbeddingSumCorrelation
 public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.FinCutoff
@@ -63,6 +64,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IntervalIntegralD
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivBounds
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.IteratedDerivDiv
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.LinearODEScalar
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.MixedSecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.NegQuadraticBound
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.ParametricIntegral
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.QuadraticBounds
@@ -71,6 +73,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SaddleEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDerivativeAlongPath
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SeriesWithinSet
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SlopeNat
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SmoothApproximation
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.SphericalEnvelope
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.StationaryEnvelope
@@ -165,6 +168,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpSlope
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExpTilt
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumLimit
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MatchingBethe
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MomentODEInduction
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.MulExpNegBound
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.OneAddPow
@@ -181,6 +185,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhAddit
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhCriticalRoot
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhFixedPoint
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhRootEstimates
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSecondDifference
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmoid
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TruncatedSquare
@@ -336,6 +341,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteValued
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FreshReplicas
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.GramKernel
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IndicatorConst
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InfinitePi
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.InnerProd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegrableOfBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IntegralRatio
@@ -418,6 +424,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Sigma
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AEMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.AbsolutelyContinuous
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CouplingQuadratic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Decomposition.Lebesgue
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.DensityOfLe
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Deviation
@@ -632,6 +639,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPath
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityPopulation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CavityStationarity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CenteredFieldSum
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.CompoundPoissonVariation
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FerromagneticCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldSiteSymmetry
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.FieldVarianceIntegral
@@ -729,6 +737,8 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteDensityClass
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteExponentialMoment
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SiteSymmetry
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseBetheFreeEntropy
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseBetheFreeEntropyLimit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseFerromagnet
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.SparseFreeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.StarCavity
@@ -742,7 +752,19 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TreeCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.TwoReplicaCovariance
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ZeroTemperatureFreeEnergy
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.Bethe
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.BetheFreeEntropy
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraph
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphBethe
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphIndependentSet
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatching
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatchingRegular
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsBP
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsCurieWeiss
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsIsing
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsParamagnet
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsStability
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib

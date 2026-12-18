@@ -124,14 +124,14 @@ theorem two_thirds_mul_sq_le_one_sub_mul_one_sub_tanh_sq {β y : ℝ} (hy : 0 < 
         (hasDerivAt_tanh_sub_cube_sub_mul t).continuousAt).continuousOn
       (fun t _ => (hasDerivAt_tanh_sub_cube_sub_mul t).hasDerivWithinAt) fun t ht => ?_
     rw [interior_Ici] at ht
-    have hT : 0 < Real.tanh t := by simpa using strictMono_tanh ht
+    have hT : 0 < Real.tanh t := Real.tanh_pos ht
     have hq : 0 ≤ 1 - Real.tanh t ^ 2 := by linarith [Real.tanh_sq_lt_one t]
     have := (abs_le.1 (abs_tanh_le_abs t)).2
     rw [abs_of_pos (mem_Ioi.1 ht)] at this
     exact mul_nonneg (by positivity) (by linarith)
   have hk := hmono (mem_Ici.2 le_rfl) (mem_Ici.2 hy.le) hy.le
   simp only [Real.tanh_zero] at hk
-  have hT : 0 < Real.tanh y := by simpa using strictMono_tanh hy
+  have hT : 0 < Real.tanh y := Real.tanh_pos hy
   have hq : 0 ≤ 1 - Real.tanh y ^ 2 := by linarith [Real.tanh_sq_lt_one y]
   have : Real.tanh y * (β * (1 - Real.tanh y ^ 2)) ≤
       Real.tanh y * (1 - 2 / 3 * Real.tanh y ^ 2) := by

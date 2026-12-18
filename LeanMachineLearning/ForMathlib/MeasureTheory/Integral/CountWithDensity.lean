@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
 public import Mathlib.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -13,7 +14,8 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 
 On a countable space the measure with weights `G a` is `count.withDensity G`, and integration
 against it is the series `∑' a, G a • f a`
-(`MeasureTheory.integral_count_withDensity_ofReal`).
+(`MeasureTheory.integral_count_withDensity_ofReal`), and against the counting measure of a finite
+space it is the finite sum (`MeasureTheory.lintegral_count_fintype`).
 -/
 
 @[expose] public section
@@ -34,5 +36,10 @@ theorem integral_count_withDensity_ofReal {E : Type*} [NormedAddCommGroup E]
   refine tsum_congr fun a => ?_
   rw [measureReal_def, withDensity_apply _ (measurableSet_singleton a)]
   simp [Measure.restrict_singleton, hG a]
+
+/-- Integration against the counting measure on a finite space is the finite sum. -/
+theorem lintegral_count_fintype [MeasurableSpace α] [MeasurableSingletonClass α] [Fintype α]
+    (f : α → ENNReal) : ∫⁻ a, f a ∂Measure.count = ∑ a, f a := by
+  rw [lintegral_count, tsum_fintype]
 
 end MeasureTheory

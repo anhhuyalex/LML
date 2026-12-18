@@ -72,6 +72,14 @@ theorem transportCost_le {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : 
     transportCost c μ ν ≤ ∫⁻ p, c p.1 p.2 ∂π :=
   iInf₂_le π ⟨h₁, h₂⟩
 
+/-- A transport cost below `t` is attained below `t` by some coupling. -/
+theorem exists_coupling_lt_of_transportCost_lt {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β}
+    {t : ℝ≥0∞} (h : transportCost c μ ν < t) :
+    ∃ π : Measure (α × β), π.fst = μ ∧ π.snd = ν ∧ ∫⁻ p, c p.1 p.2 ∂π < t := by
+  simp only [transportCost, iInf_lt_iff] at h
+  obtain ⟨π, ⟨h₁, h₂⟩, h⟩ := h
+  exact ⟨π, h₁, h₂, h⟩
+
 /-- Any pair of random variables with laws `μ` and `ν` bounds the transport cost. -/
 theorem transportCost_le_lintegral {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
     {c : α → β → ℝ≥0∞} {μ : Measure α} {ν : Measure β} {X : Ω → α} {Y : Ω → β}

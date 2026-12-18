@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.CountWithDensity
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensityTilted
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.InterpMarginal
 public import LeanMachineLearning.SpinGlasses.Talagrand.VStatistics.SmartPathDerivative
@@ -92,7 +93,7 @@ instance neZero_extSpin {N : ℕ} (b : Fin (N + 1) → ℝ) : NeZero (extSpin[N,
   have h0 := congrArg (fun μ : Measure (PerceptronSpin N) => μ Set.univ) h
   simp only [withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
     FunLike.coe_zero, Pi.zero_apply] at h0
-  rw [lintegral_count, tsum_fintype] at h0
+  rw [lintegral_count_fintype] at h0
   have hpos : (0 : ENNReal) < ∑ σ : PerceptronSpin N, ENNReal.ofReal (Real.exp (∑ i : Fin (N + 1),
       (((Fin.snoc (α := fun _ : Fin (N + 1) => ℤˣ) (Prod.fst σ) (Prod.snd σ) i : ℤˣ) : ℤ) : ℝ) *
         b i)) :=

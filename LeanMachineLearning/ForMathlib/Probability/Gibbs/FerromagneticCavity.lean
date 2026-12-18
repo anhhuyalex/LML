@@ -112,10 +112,10 @@ variable {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsProbabilityMeasu
   {d : Ω → ℕ} {hmin : ℝ}
 
 /-- The message of a ferromagnetic coupling is positive. -/
-private theorem artanh_tanh_mul_tanh_pos {J x : ℝ} (hJ : 0 < J) (hx : 0 < x) :
+theorem artanh_tanh_mul_tanh_pos {J x : ℝ} (hJ : 0 < J) (hx : 0 < x) :
     0 < artanh (tanh J * tanh x) := by
-  have h1 : 0 < tanh J := by simpa using Real.strictMono_tanh hJ
-  have h2 : 0 < tanh x := by simpa using Real.strictMono_tanh hx
+  have h1 : 0 < tanh J := Real.tanh_pos hJ
+  have h2 : 0 < tanh x := Real.tanh_pos hx
   have h3 : tanh J * tanh x < 1 := (abs_lt.1 (abs_tanh_lt_one J)).2.trans_le' <|
     mul_le_of_le_one_right h1.le (abs_lt.1 (abs_tanh_lt_one x)).2.le
   exact (mul_pos h1 h2).trans (self_lt_artanh (mul_pos h1 h2) h3)
@@ -128,7 +128,7 @@ private theorem isMonotoneConcaveRecursion_ferromagnet {J b : ℝ} (hJ : 0 ≤ J
     IsMonotoneConcaveRecursion
       (fun ω u => artanh (tanh J * tanh (h ω + ∑ i ∈ range (d ω), u i))) b
       (artanh (tanh J * tanh hmin) / b) := by
-  have htJ : 0 ≤ tanh J := by simpa using Real.strictMono_tanh.monotone hJ
+  have htJ : 0 ≤ tanh J := Real.tanh_nonneg hJ
   have htJ1 : tanh J ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
   have harg : ∀ ω, ∀ u : ℕ → ℝ, 0 ≤ u → 0 ≤ h ω + ∑ i ∈ range (d ω), u i := fun ω u hu =>
     add_nonneg (hmin0.trans (hh ω)) (sum_nonneg fun i _ => hu i)
@@ -221,7 +221,7 @@ theorem transportCost_le_of_isFixedPt_ferromagnet {J₁ J₂ : ℝ} (hJ₁ : 0 <
   set r := artanh (tanh J₁ * tanh hmin) / J₂ with hr
   have hr0 : 0 < r := div_pos (artanh_tanh_mul_tanh_pos hJ₁ hmin0) hJ₂
   have hrr : r ≤ artanh (tanh J₂ * tanh hmin) / J₂ := by
-    have htm : 0 ≤ tanh hmin := by simpa using Real.strictMono_tanh.monotone hmin0.le
+    have htm : 0 ≤ tanh hmin := Real.tanh_nonneg hmin0.le
     refine div_le_div_of_nonneg_right ?_ hJ₂.le
     simpa only [mul_comm] using monotone_artanh_mul_tanh htm
       (abs_lt.1 (abs_tanh_lt_one _)).2.le hJ
@@ -235,7 +235,7 @@ theorem transportCost_le_of_isFixedPt_ferromagnet {J₁ J₂ : ℝ} (hJ₁ : 0 <
   have hx : 0 ≤ h ω + ∑ i ∈ range (d ω), u i :=
     add_nonneg (hmin0.le.trans (hh ω)) (sum_nonneg fun i _ => hu.1 i)
   set x := h ω + ∑ i ∈ range (d ω), u i
-  have htx : 0 ≤ tanh x := by simpa using Real.strictMono_tanh.monotone hx
+  have htx : 0 ≤ tanh x := Real.tanh_nonneg hx
   have htx1 : tanh x ≤ 1 := (abs_lt.1 (abs_tanh_lt_one _)).2.le
   have hle : artanh (tanh J₁ * tanh x) ≤ artanh (tanh J₂ * tanh x) := by
     simpa only [mul_comm] using monotone_artanh_mul_tanh htx htx1 hJ

@@ -1108,7 +1108,7 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
     factorization (the sandwich between the two boundaries uses `J >= 0`, `h >= 0`; no caller yet).
     The `log Z` Lipschitz bound per edge is left to G5, where it is used.
 
-- [ ] **G5. The limit of the free entropy** (large, given G3 and G4):
+- [x] **G5. The limit of the free entropy** (done 2026-12-18; large, given G3 and G4):
       `N^{-1} E log Z_N -> Phi_RS(Q*)` in R1, R2 and R3. Split in two (2026-12-17):
   - [x] **G5a. Thermodynamic integration** (done 2026-12-17; `tendsto_integral_integral_log_sum_exp_binomialRandom`) (new files `Probability/Gibbs/IsingPairCorrelation.lean`,
         `SparseFreeEntropy.lean`; R2 with fields `f >= hmin > 0`). Statement: `N^{-1} E log Z_N(J)`
@@ -1134,24 +1134,72 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
     restated on `Fin (n + 1)`.
     Kept: the family of laws `nu_x` is a hypothesis (existence for `f >= hmin > 0` is
     `exists_isFixedPt_tendsto_iterate_of_pos`; the corollary joining the two is not stated, no caller).
-  - [ ] **G5b. Identification with `Phi_RS(J, Q_J)`**: `d/dJ Phi_RS(J, Q_J) = (c/2) E g_J(m m')`
-        and `Phi_RS(0) = E log 2 cosh f`. Needs the site term's `J`-derivative at a stationary law
-        (size-biasing of the Poisson degree) and a second-order bound for `Phi_RS` in the transport
-        distance (stationarity only gives vanishing first variation along mixtures; `Q_J` and
-        `Q_{J'}` can be mutually singular). The Lipschitz dependence of `Q_J` on `J` is G3.
-  - Corollary: `Phi <= sup_Q Phi_RS(Q)` for these ferromagnets.
+  - [x] **G5b. Identification with `Phi_RS(J, Q_J)`** (done 2026-12-18;
+        `tendsto_integral_integral_log_sum_exp_binomialRandom_eq_sparseBetheFreeEntropy`): for fields
+        `f >= hmin > 0` the free entropy of the sparse Ising ferromagnet tends to
+        `Phi(J, nu) = E log 2 cosh (f + sum_{k<K} u_k) + (c/2) log cosh J - c E log cosh u
+        - (c/2) E log (1 + tanh u tanh u' / tanh J)`, `nu` the invariant law of the incoming fields
+        `u = artanh (tanh J tanh w)` on `[0, J]` (`sparseBetheFreeEntropy`; `Z^i = (cosh J)^K 2 cosh(f + sum u)
+        / prod cosh u_k`, `Z^{ij} = cosh J (1 + m m' tanh J)`). Proof, one file per layer:
+    - `Analysis/Calculus/MixedSecondDifference.lean`: a mixed second difference bounded by `M |a| |b|` gives
+      `|psi (s + sum d_i) - psi s - sum (psi (s + d_k) - psi s)| <= M sum_k |sum_{i<k} d_i| |d_k|`.
+    - `Probability/Gibbs/CompoundPoissonVariation.lean` (`compoundLaw`, the law of `f + sum_{i<K} u_i`):
+      Chen--Stein for symmetric sums over a Poisson number of i.i.d. summands, and
+      `abs_integral_compoundLaw_sub_le`: two laws of summands coupled by `pi` change `E psi` of the
+      sum by `r E_pi[...]` up to `(r^2/2) M (E_pi |u' - u|)^2` (the second difference of `psi` is at most
+      `M |a| |b|`); `abs_integral_compoundLaw_sub_le_of_lipschitz` for the first-order bound.
+    - `MeasureTheory/Measure/CouplingQuadratic.lean`: the same for a symmetric quadratic functional
+      `nu |-> E F(u, u')` (the edge term).
+    - `Probability/Gibbs/SparseBetheFreeEntropy.lean`: stationarity at an invariant law
+      (`integral_log_two_mul_cosh_add_sub_eq`: `log 2cosh(a + b) = log 2cosh a + log cosh b +
+      log (1 + tanh a tanh b)` with `tanh (artanh (tanh J tanh w)) = tanh J tanh w` make the first
+      variation vanish exactly), the second-order bound `abs_sparseBetheFreeEntropy_sub_le` in a
+      coupling, its form in transport distance, the bound `3 c x` at small coupling, and
+      `hasDerivAt_sparseBetheFreeEntropy` (the coupling derivative at a fixed law).
+    - `Probability/Gibbs/SparseBetheFreeEntropyLimit.lean`: `F(x) = Phi(x, nu_x)` has derivative
+      `(c/2) E g_x(m m')` (stationarity plus the Lipschitz dependence of `nu_x` on `x` from G3), is
+      continuous at `0`, and the fundamental theorem of calculus (nonnegative derivative, so
+      integrable without a bound) gives the integral of G5a; the final theorem joins G5a with
+      `exists_isFixedPt_tendsto_iterate_of_pos` and uniqueness.
+    - Generalized while proving it: `Real.log_two_mul_cosh_add` and the second-difference bounds
+      (`TanhAddition.lean`, `TanhSecondDifference.lean`), `exists_coupling_lt_of_transportCost_lt`
+      (`TransportCost.lean`), `MeasureTheory.artanh_tanh_mul_tanh_pos` made public, `map_compoundLaw`.
+    - Kept: fields `f >= hmin > 0` (the transport bound needs it; `f >= 0` as in G5a would need a
+      perturbation argument, no caller); the sum over a Poisson number of summands is stated for
+      `compoundLaw` (`Omega`-valued fields, any summand law), not for the degree law of a general graph.
+- Corollary: `Phi <= sup_Q Phi_RS(Q)` for these ferromagnets.
 
-- [ ] **G6. Section 4.3.5, when belief propagation is correct** (small, given G5).
-  - In R1--R3: `E |m_i^{BP, l} - <s_i>| -> 0` as `N -> infinity`, then `l -> infinity`.
+- [x] **G6. Section 4.3.5, when belief propagation is correct** (done 2026-12-18 for the first
+  bullet; the rest is recorded as kept).
+  - [x] In R2: `E |m_i^{BP, l} - <s_i>| -> 0` as `N -> infinity`, then `l -> infinity`
+    (`exists_forall_eventually_integral_abs_magnetization_sub_lt`, `SparseFerromagnet.lean`): on tree
+    balls `<s_i>` lies between the recursions from the boundaries `0` and `J`, so the error is at most
+    their mean gap, which tends to the gap of `T^{l+1} delta_J` and `T^{l+1} delta_0`; the proof of the
+    factorization theorem was split to share this limit (`tendsto_integral_integral_bracket`).
+    R1 and R3 are kept: they have no local-limit theorem in the library (R1 is a random regular
+    graph, G8; R3 needs the transfer to `G(N, M)` which is also recorded as kept in G4).
   - Zero field, `c tanh J > 1`: two invariant laws besides `delta_0`, and the free entropy is the
-    value at either of them (fields `eps -> 0+` in G5).
+    value at either of them (fields `eps -> 0+` in G5). Kept, not formalized. The source text of
+    Section 4.3.5 only says what we "expect" (no statement), so this is our own rigorous version.
+    Recorded: (i) an invariant law `mu_0 <= T mu_0` with atoms at `0` and `x` cannot give the
+    nontrivial zero-field fixed point from the monotone existence theorem
+    (`P(Poisson(c p) >= j) ~ (c p)^j / j!` is smaller than `p` when the needed number of children is
+    `j >= 2`), so the survival of the Galton--Watson tree is needed; (ii) the free entropy at
+    `eps -> 0+` needs continuity of `Phi(J, nu_eps)` in `eps`, which the transport bound of G5b gives
+    only for the family `nu_x` in the coupling, with `f >= hmin > 0` fixed (the field dependence has
+    the same shape but it is not stated); no caller.
   - The paragraph on glasses and replica symmetry breaking states nothing precise; blueprint only.
 
-- [ ] **G7. Optional: the lower bound for fields of any sign** (large; Ruozzi 2012). Needs the
+- [x] **G7. Optional, decided: not formalized (closed 2026-12-18).** The lower bound for fields of any sign (large; Ruozzi 2012). Needs the
       `2k` functions theorem (Mathlib has four functions), graph covers and Vontobel's description
       of `Z_B` by covers.
-- [ ] **G8. Optional: random regular graphs** (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
+      Reason closed: the chapter's own statements (G5, G5b, G6) only need nonnegative fields; the
+      any-sign bound is a cited theorem of the Notes' bibliography, with no use below it.
+- [x] **G8. Optional, decided: not formalized (closed 2026-12-18).** Random regular graphs (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
       it needs the configuration model.
+      Reason closed: the configuration model is a separate development (pairings of half-edges);
+      Exercise 4.2 and Exercise 6.3(c) (a numerical drawing on `d`-regular graphs) are the only
+      consumers, and the tree/`G(N, c/N)` statements of the chapter do not depend on it.
 
 ## Chapter 5: graphical models and the Bethe free entropy (plan, 2026-12-17)
 
@@ -1179,25 +1227,154 @@ edge weights `Psi_{ia}(s, y) = 1[y_i = s]`. Summing out the auxiliary `y_a` give
 and the messages of the pairwise model are `chi^{i->a}` and (up to the sum over `y` with `y_i = s`)
 `psi^{a->i}`. So Chapter 5 must reuse Chapter 4, not redo the branch decomposition.
 
-- [ ] **G9. Factor graphs and their incidence graph.** `Probability/GraphicalModel/FactorGraph.lean`:
-      the weight `prod_i g_i(x_i) prod_a f_a(x|_{scope a})`, `Z`, the incidence graph, and
-      `Z` of the factor graph = `Z` of the pairwise model on the incidence graph.
-- [ ] **G10. Belief propagation and the Bethe formula on tree factor graphs** (5.1), (*), (**), (dagger):
-      the unique solution of the BP equations; marginals; `Z prod_{(ia)} Z^{ia} = prod_i Z^i prod_a Z^a`.
-      Corollaries of `PairwiseTree.lean` through G9; generalizations to record: finite `Lambda`
-      replaced by a measure space (kept finite as in the notes; the pairwise theorems already allow
-      any sigma-finite space, so the factor graph theorem can be stated for counting measure first).
-- [ ] **G11. Exercise 5.2: BP is the stationarity condition of the Bethe free entropy.** No tree
-      needed: for positive normalizations, `d Phi_Bethe / d psi^{a->i}_s = 0` and
-      `d Phi_Bethe / d chi^{i->a}_s = 0` for all `s` iff the BP equations hold, and the Lagrange
-      multiplier of the constraint `sum_s psi = 1` is zero (Phi is homogeneous of degree zero).
-- [ ] **G12. Exercise 5.1.** Independent sets (uniform, and weight `lambda^{|S|}`), matchings and the
-      3-spin model as factor graphs (`g_i`, `f_a` and the identification `Z`); the BP equations are
-      the general ones of G10 and the Bethe free entropy is (5.1), so only the identification of
-      `Z` with the combinatorial count needs a theorem.
-- [ ] **G13. Blueprint section for Chapter 5** with the errata/differences remarks: the notes'
-      displays of `Z^{a->i}` repeat a symbol (`f^{j->a}` for `R`); the claim `d ~ log N/log c` is only
-      informal and is replaced by G4.
+- [x] **G9. Factor graphs and their incidence graph.** `Probability/GraphicalModel/FactorGraph.lean`:
+      `incidence scope` (the bipartite graph on `iota + F`), the pairwise model `State`,
+      `pairwiseWeight`, `pairwiseEdgeWeight`, and `lintegral_pairWeight_incidence`: the partition
+      function of the pairwise model is `sum_x (prod_i g_i(x_i)) prod_a f_a(x|_{scope a})`.
+      **No thin wrappers** (user feedback 2026-12-17): `Z`, `Z^i`, `Z^a`, `Z^{ia}`, `partial i`
+      and the BP updates are written out in statements. The definitions kept are data the pairwise
+      theory needs (`State` has to be an `abbrev` of `Sum.elim`, a `match` definition breaks the
+      instances; the statements that mention `State (inl i)` take `s : Lambda` because `rw` works at
+      reducible transparency, see `docs/papercuts.md`).
+- [x] **G10. Belief propagation and the Bethe formula on tree factor graphs** (5.1):
+      `FactorGraphBethe.lean`, `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe`:
+      `Z prod_{(ia)} Z^{ia} = prod_i Z^i prod_a Z^a` from the restricted partition functions
+      `R`, `V` and their normalizations `chi`, `psi`. It is
+      `SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex` on the incidence graph; the fixed-point
+      trick (extend the messages on adjacent pairs to a full BP fixed point) avoids any hypothesis
+      on non-adjacent pairs. Generalizations done: values in `ENNReal` (no finiteness of the
+      masses needed, only `!= 0`), `h0`/`htop` of `PairwiseTree.lean` weakened to adjacent pairs,
+      `IsAcyclic.message_ne_zero_ne_top` needs only `Psi i j s . != top` and one `t` with `!= 0`.
+      Kept: finite `Lambda` with counting measure (the notes' setting); a general measure space needs
+      `lintegral_pairwiseEdgeWeight_inl_inr` for a general `mu`, no caller. Marginals
+      `mu_i(s) = g_i(s) prod psi / Z^i` are the pairwise (4.5) `bpProduct` evaluated at `State
+      (inl i)`; no separate statement.
+- [x] **G11. Exercise 5.2: BP is the stationarity condition of the Bethe free entropy.**
+      `BetheFreeEntropy.lean`: `betheFreeEntropy` (real valued), the partial derivatives
+      `hasDerivAt_betheFreeEntropy_psi` and `_chi`, the algebraic core
+      `tfae_stationary_iff_normalized` and `betheFreeEntropy_psi_tfae`, `betheFreeEntropy_chi_tfae`:
+      for normalized messages, `d Phi/d psi^{a->i}_s` constant in `s` (Lagrange multiplier)
+      iff all zero (the multiplier vanishes because `sum_s psi_s (gradient)_s = 0`) iff the BP
+      update holds. No tree needed. `betheFreeEntropy` is kept as a def (three statements and the
+      notes' central object).
+- [x] **G12. Exercise 5.1.** `FactorGraphIndependentSet.lean`: `partition_independentSet` (the
+      factor graph with Boolean variables, weight `lam` per vertex and the edge factor
+      `1[not (x_i and x_j)]` has partition function the independence polynomial
+      `sum_{S independent} lam^{|S|}`, uniform at `lam = 1`) and `lintegral_pairWeight_independentSet`
+      (the same through `lintegral_pairWeight_incidence`). Not formalized (same pattern, only
+      different `g`, `f`; no caller): the matching problem (variables = edges, factors = vertices,
+      `f_v(y) = 1[at most one y_e true]`; needs a bijection with `Subgraph.IsMatching`) and the
+      3-spin model (`g_i(s) = exp(h_i s)`, `f_{ijk}(y) = exp(J y y y)`); recorded in the blueprint
+      remark. `V : Type` because `Bool : Type`.
+- [x] **G13. Blueprint section for Chapter 5**: theorems `bethe-factor-tree`, `bethe-stationary`,
+      `independent-set-factor` and the remark `factor-graph-errata` in `inference_zdeborova.tex`
+      (misprints `f^{j->a}` for `R` and `R_{s' -> a}`; the Lagrange multiplier vanishes; the claim
+      `d ~ log N/log c` is only informal and is replaced by G4).
+
+## Chapter 6: belief propagation for graph coloring (plan, 2026-12-17)
+
+Source: lines 2898--3395 of the obsidian text (6.1--6.7, Exercises 6.1--6.3). Chapter 6 is the Potts
+model `P(s) = Z^{-1} prod_{(ij) in E} exp(-beta 1[s_i = s_j])` with the pairwise weight
+`Psi = exp(-beta delta)`, so everything deterministic is a corollary of `PairwiseTree.lean`
+(state space `Lambda`, `Fintype`, counting measure) and `FactorGraphBethe.lean`; nothing about
+random graphs is needed except 6.6 (annealed) and the excess-degree averages (6.21)--(6.24).
+Write `theta = 1 - exp(-beta)` in statements only where it shortens them (no wrapper).
+
+- [x] **G14. Potts BP and the Bethe free entropy (6.2, 6.3, Exercise 6.1).**
+      `Probability/GraphicalModel/PottsBP.lean`: for normalized `chi` (`sum_s chi_s = 1`) the identity
+      `sum_t exp(-beta [s = t]) chi_t = 1 - theta chi_s`; with it, the pairwise BP equations of
+      `PairwiseTree.lean` for `Psi = exp(-beta delta)` are
+      `chi^{j->i}_s = (1/Z) prod_{k in N j \ i} (1 - theta chi^{k->j}_s)`, and on a tree the Bethe
+      formula reads `Z prod_{ij} Z^{(ij)} = prod_i Z^{(i)}` with
+      `Z^{(i)} = sum_s prod_{k in N i} (1 - theta chi^{k->i}_s)`,
+      `Z^{(ij)} = 1 - theta sum_s chi^{i->j}_s chi^{j->i}_s`. State for any `Fintype Lambda` and
+      per-vertex states (generalization of `Fin q`; `q = card Lambda`). Exercise 6.1: the reduction
+      from the factor-graph formula (5.1) is the elimination of `psi`, i.e. the lemma above.
+      **Done** (`PottsBP.lean`): `Potts.sum_exp_neg_mul_ite_mul`, `lintegral_exp_neg_mul_ite_mul`, `SimpleGraph.IsTree.potts_bethe`. `Lambda` is any `Fintype` with counting measure (not `Fin q`); messages are `ℝ≥0∞`-valued with the hypotheses `h0` (positivity) and `htop` (finite mass): kept because the BP product lemma of `PairwiseTree.lean` needs them (no caller wants them removed).
+- [x] **G15. Paramagnetic fixed point (6.4).** `chi = 1/q` is a BP fixed point on every graph (6.8);
+      `Phi_Bethe = log q + (c/2) log(1 - theta/q)` for `c = 2|E|/N`; `e* = -dPhi/dbeta =
+      (c/2) exp(-beta)/((q-1)+exp(-beta))` (`HasDerivAt` in `beta`) and `s(e*) = Phi + beta e*`.
+      **Done** (`PottsParamagnet.lean`): `uniform_bp_fixed_point`, `SimpleGraph.potts_paramagnet_bethe`, `hasDerivAt_paramagnet_freeEntropy`. `s(e*)` is a Legendre transform of this derivative and is not stated separately (no caller).
+- [x] **G16. Ferromagnetic fixed point (6.5).** For `d`-regular graphs the ansatz
+      `chi_1 = a`, `chi_s = (1-a)/(q-1)` is a fixed point iff `a = RHS(a; beta, d, q)` (6.11); its
+      Bethe free entropy (6.12); `d RHS/da` at `a = 1/q` equals `-(d-1)(1-exp(-beta))/(exp(-beta)+q-1)`
+      (6.13) and `beta_stab = -log(1 + q/(d-2))`. The Onsager comparison (`beta = -log(1+sqrt 2)`) is a
+      remark. Phase transition ordering `beta_stab < beta_c < beta_s` is numerical: not formalized.
+      **Done** (`PottsFerromagnet.lean`): `ferromagnet_bp_iff`, `hasDerivAt_ferromagnet_rhs`, `neg_div_eq_one_iff` (generalized from integer degree to real `c > 1`), `SimpleGraph.potts_ferromagnet_bethe`. Not formalized: the Onsager remark and the numerical order `beta_stab < beta_c < beta_s`.
+- [x] **G17. Annealed free entropy (6.6, (6.16)--(6.17)).** For independent edges with probability
+      `p`: `E[Z_G] = q^N (1 - p theta/q)^{C(N,2)}` (and `q^N (1 - theta/q)^M` for a fixed number of
+      distinct edges), `c_ann(beta) = -2 log q / log(1 - theta/q)`, `Phi_anneal = Phi_Bethe(1/q)`,
+      and Jensen: `E log Z <= log E Z` (`Phi_quench <= Phi_anneal`) on any finite probability space.
+      Reuse `SimpleGraph.binomialRandom`.
+      **Done** (partly, in `PottsStability.lean`): the deterministic algebra `paramagnet_freeEntropy_eq_zero_iff` (`c_ann`, (6.17)). **Not formalized, recorded:** the exact formula `E_G[Z]` of (6.16) (the edge probability `1/q` holds only for balanced colorings, so (6.16) is a saddle-point heuristic, not an identity); `Phi_quench <= Phi_anneal` is the existing Jensen lemma `integral_log_le_log_integral` (used in `SKFirstMoment`, `FieldLogPartition`, `FreeEnergyAnnealedBound`), no new statement is needed.
+- [x] **G18. Linear stability of the paramagnetic fixed point (6.18)--(6.24).** The derivative of the
+      BP map at `1/q` is `T = -theta/(q-theta) (I - J/q)` (entries `a`, `b` of (6.19)), eigenvalue
+      `lambda_max = -theta/(q-theta)` on mean-zero vectors and `0` on the constants; the mean
+      recursion (6.21), the Kesten--Stigum value `c_KS = (q-theta)^2/theta^2 -> (q-1)^2` and
+      `c_KS(q=3) = 4 < c_ann(q=3) = 5.4`.
+      **Done** (`PottsStability.lean`): `hasDerivAt_bp_update_uniform`, `sum_stability_entry_mul`, `four_lt_annealed_three`, `tendsto_kestenStigum`. The mean recursion (6.21)--(6.23) over a random excess degree is a statement about branching processes, not formalized.
+- [x] **G19. Exercise 6.2: fully connected limit.** For `q = 2` and `chi_pm = (1 +- m)/2` the BP
+      fixed-point equation is `m = -tanh((d-1) atanh(m tanh(beta/2)))` (6.26) (printed (6.25) has
+      `cosh beta` where `cosh(beta/2)` is meant: errata remark), and with `beta = -2 beta_MF/d`,
+      `d -> infinity` it gives `m = tanh(beta_MF m)` (6.27); the Bethe free entropy `Phi(beta, m)`
+      tends to the Curie--Weiss free entropy (1.22) up to the trivial term `beta_MF/2`.
+      **Done** (`PottsIsing.lean`, `SlopeNat.lean`): (6.25) `two_mul_rhs_sub_one`, (6.26) `neg_tanh_nat_mul_artanh`, `ising_bp_iff` and (6.27) `tendsto_ising_bp_map`. Free-entropy part of (b): `PottsCurieWeiss.lean`, `tendsto_ising_bethe_freeEntropy` (limit `log 2cosh(beta_MF m) - beta_MF m^2/2 + beta_MF/2`, the trivial term explained in the blueprint). Generalization: the scaling limit `n f(x/(n+1)) -> f'(0) x` is `HasDerivAt.tendsto_nat_mul_div_add_one`, and `HasDerivAt.tendsto_slope_one_div_add_one` was moved from `AEStronglyMeasurableDeriv.lean` to `SlopeNat.lean` for it.
+- [x] **G20. Exercise 6.3 (matchings).** The matching factor graph (variables on edges, factors at
+      vertices with `1[sum <= 1]`), its partition function as the matching polynomial, and the
+      BP equations; the numerical curves in (c) are not formalized, their analytic content on `d`-regular graphs is
+      (`FactorGraphMatchingRegular.lean`, below).
+      **Done** (2026-12-18, `FactorGraphMatchingRegular.lean`): for a graph of constant degree `d` and the
+      uniform messages `p`, `q`: `betheFreeEntropy_matching_uniform` (closed form with `|E|`, `|V|`),
+      `betheFreeEntropy_matching_regular` (per vertex, `2|E| = d|V|`) and
+      `hasDerivAt_betheFreeEntropy_matching_uniform` (the uniform BP solution is a stationary point of
+      `Φ`, by Exercise 5.2); generic helpers `card_filter_mem_scope`, `sum_matching_vertex_uniform`,
+      and the handshake `sum_card_scope_eq_two_mul_card_edgeFinset`, extracted from the tree proof.
+      Also done: the uniform solution is explicit in the odds `x = p/(1-p)`
+      (`matching_odds_solves_bp`, `matching_odds_normalizations`: `p = x/(1+x)`,
+      `q = 1/(2+(d-1)x)`, `λ = x(1+(d-1)x)`; `existsUnique_nonneg_mul_one_add_mul_eq` for existence
+      and uniqueness of `x` given `λ`), `betheFreeEntropy_matching_odds`
+      (`Φ/|V| = (d/2) log(1+(d-1)x) - (d/2-1) log(1+dx)`), `matching_odds_edge_marginal` (an edge is
+      selected with probability `x/(1+dx)`), and, in `MatchingBethe.lean`, `hasDerivAt_matchingBethePhi`
+      (`λ dφ/dλ = m`) and `hasDerivAt_matchingBetheEntropy` (`ds/dm = -log λ` for
+      `s = φ - m log λ`, the matchings-versus-size curve of (c) in closed form).
+      Not done: the numerical drawing and the comparison with random regular graphs (G8).
+      **Done** (`FactorGraphMatching.lean`): `FactorGraph.partition_matching` (matching polynomial). The subdivision of a tree is a tree (`isTree_incidence_matching`, via `card_edgeFinset_incidence`), the BP equations with their closed forms and the Bethe formula (b) are `matching_bethe`; (c), the curves of the number of matchings against their size, is a numerical drawing and is not formalized. New generic lemmas `Fintype.sum_pi_bool`, `Finset.prod_ite_bool_eq_pow_card` (`BoolPi.lean`), also used by `partition_independentSet` (deduplicated).
+- [x] **G21. Blueprint section for Chapter 6**, `\lean`/`\uses`/`\zksource`, errata remarks
+      ((6.25), `beta` sign convention, `Z^{(ij)}` second equality, `lambda_max` sign for `beta < 0`).
+
+### Duplicates and generalizations found while doing Chapter 5 (audit of 2026-12-17, later)
+
+      **Done** `thm:inference-zk:matching-factor`, `potts-bethe`, `potts-paramagnet`, `potts-ferromagnet`, `potts-stability`, `potts-ising`, `rem:inference-zk:potts-errata`.
+- [x] **R12. `lintegral_count` + `tsum_fintype`.** The two-step rewrite for the integral against
+      counting measure over a `Fintype` appears in `TreeCavity.lean` (2x), `MapCountTilted.lean`,
+      `InterpTimeDerivative.lean`, `FactorGraphBethe.lean` (2x, `lintegral_count_inl/inr`). Mathlib has
+      only `lintegral_fintype` (with `mu {x}`). Add `MeasureTheory.lintegral_count_fintype` to
+      ForMathlib and use it everywhere.
+- [x] **R13. `Function.update` coordinate lemmas.** `update_update_update_apply` (`BetheFreeEntropy.lean`)
+      and `MeasureTheory.integral_prod_update_eq` (`PiUpdateL1Contraction.lean`) both treat a
+      one-coordinate perturbation; the Bethe derivative lemmas could use a general
+      `HasDerivAt` of a function of a coordinate perturbation.
+      **Done/decided** `update_update_update_apply` is a pointwise lemma about nested `Function.update`; `integral_prod_update_eq` is an integral identity for a product measure, so they share no statement. What was common is the derivative of a sum with one entry pinned: `hasDerivAt_sum_mul_ite_mul` (`DerivUpdate.lean`) now replaces three copies in `BetheFreeEntropy.lean`.
+- [x] **R14. Gradient of `log sum`.** `hasFDerivAt_log_sum_exp`, `fderiv_comp_log_sum_exp_single`
+      and `hasDerivAt_betheFreeEntropy_*` compute the same type of derivative of `log (affine)`; a
+      general `HasDerivAt (fun x => log (sum_s w_s * (if s = s0 then x else c_s))) ...` would shorten
+      all of them.
+      **Done/decided** examined: `hasFDerivAt_log_sum_exp` and `fderiv_comp_log_sum_exp_single` differentiate in the exponent coordinate (`w a + h a`), whereas the Bethe messages enter linearly, so `log (affine)` is not an instance without the substitution `x = exp w` and no line is saved. The shared piece, the derivative of the inner sum, is `hasDerivAt_sum_mul_ite_mul` (see R13).
+- [x] **R15 (tried 2026-12-18, kept). `open Classical in`** is used in IsingPairCorrelation (9x), SparseFreeEntropy (4x),
+      SparseFerromagnet (6x, two added by G5b/G6a: the bracket lemma and the BP theorem),
+      SparseBetheFreeEntropyLimit (1x, the corollary of G5a, which states the same graph integral),
+      BinomialRandomGraph (3x), against the conventions (explicit
+      `DecidableEq` arguments).
+      Tried on `IsingPairCorrelation.lean`: replacing it by an instance argument
+      `[forall G : SimpleGraph V, DecidableRel G.Adj]` compiles for the statements but breaks proofs
+      that rewrite with `(⊤ : SimpleGraph V).edgeFinset` (the `Fintype` instance of `⊤.edgeSet` is
+      no longer the one in the goal), so every such rewrite would need an instance-agnostic version.
+      Kept: the theorems quantify over all graphs `G` of `G(V, p)`, which needs `Fintype G.edgeSet`
+      for every `G`, and `open Classical in` supplies exactly that; no caller wants the instance.
+- [x] **R16 (kept). Real-valued Bethe free entropy for a general measure space `Lambda`** and for tangent
+      directions (`fderiv` along all directions, not coordinates); kept coordinate-wise: the `ℝ≥0∞` Bethe
+      formula of `FactorGraphBethe.lean` already holds on any `Fintype Λ` and the real-valued Exercise 5.2
+      statements need `ℝ`-valued messages to differentiate; no caller needs a general measure space.
 
 ### Duplicates and generalizations (to-do list, audit of 2026-12-17)
 
@@ -1254,3 +1431,48 @@ Possible generalizations, not done (reason):
 
 Outside this list: the zero temperature remark of Section 4.2.1 (belief propagation finds the
 ground state, Chertkov 2008).
+
+### Duplicates and generalizations found while doing Chapter 6 (audit of 2026-12-18)
+
+- [x] **R17. Boolean configurations as finsets.** `partition_independentSet` built the equivalence
+      `(V -> Bool) ~ Finset V` inline and the matching polynomial needs it again; extracted
+      `Fintype.sum_pi_bool` and `Finset.prod_ite_bool_eq_pow_card` (`BoolPi.lean`), both theorems use them.
+- [x] **R23. Duplicate sweep of 2026-12-18 (Octo plus `rg`).** (i) The extraction of a coupling from
+      `transportCost < r` was written inline four times (`simp only [transportCost, iInf_lt_iff]`):
+      now `exists_coupling_lt_of_transportCost_lt` in `TransportCost.lean`, used in
+      `ContinuousSpinTheorem`, `TransportCostCompleteness`, `TransportCostContraction`,
+      `MeasurePreservingMatching` and the G5b files. (ii) About 35 inline `by simpa using
+      Real.strictMono_tanh hx` / `monotone_tanh hx` became `Real.tanh_pos` / `Real.tanh_nonneg`
+      (`Tanh.lean`); the bare-name uses of the same `simpa` shape in `TanhFixedPoint`, `TanhRootEstimates`,
+      `IsingBethe` and `TanhSecondDifference` were converted too; the uses left are monotonicity
+      steps `tanh a ≤ tanh b` (`strictMono_tanh.monotone`, `monotone_tanh h`), which are the
+      lemmas themselves. (iv) Lint: the unused `[IsProbabilityMeasure θ]` of
+      `tendsto_integral_of_tendsto_transportCost_edist_sq` was removed (a weaker hypothesis), and
+      the two private lemmas of `SamplingOperatorCharFun` it exposed lost `[IsProbabilityMeasure η]`;
+      `lake lint` is clean.
+      (v) Second Octo sweep (2026-12-18, after the summary; math-only queries, scope
+      `repo:anhhuyalex/LML`): the two lemmas of `CompoundPoissonVariation` about i.i.d. sequences
+      were the infinite-index twins of existing finite-index lemmas (`integral_pi_comp_equiv`,
+      `integral_pi_mul_of_ne_of_aestronglyMeasurable`). They are now the generic
+      `integral_infinitePi_comp_equiv` (any `e : ι ≃ ι'`; the swap of two coordinates is
+      `e = Equiv.swap`) and `integral_infinitePi_mul_of_ne` (any index type, `RCLike` values,
+      `AEStronglyMeasurable`) in the new `MeasureTheory/Integral/InfinitePi.lean`, replacing the
+      `ℕ`-only, real-valued, `Measurable` versions. No duplicate was found for the tanh second
+      differences, `abs_integral_prod_sub_sub_le`, `compoundLaw` (the Wald identity
+      `integrable_and_integral_sum_range_poisson_infinitePi` is the mean, `compoundLaw` the law),
+      or `integral_pi_fin_two_thermodynamic`. Kept: `indepFun_sum_range_infinitePi` (no finite twin). (iii) `Poisson/CompoundSecondMoment`
+      bounds the second moment of a compound sum and is related to, not a duplicate of,
+      `abs_integral_compoundLaw_sub_le` (a first-order bound in `L^1` for Lipschitz test functions).
+- [x] **R18. Difference quotients along `1/(n+1)`.** `HasDerivAt.tendsto_slope_one_div_add_one` lived in a
+      measurability file; moved to `ForMathlib/Analysis/Calculus/SlopeNat.lean` next to the new scaling
+      limit `HasDerivAt.tendsto_nat_mul_div_add_one`.
+- [x] **R19 (kept). Potts on a general finite measure space.** All Potts statements take `Fintype Lambda`
+      with counting measure; `potts_bethe` could take any finite measure `mu` on the colour space with the
+      weights integrated against `mu`. Kept: the coloring problem has `q` colours and no caller needs more.
+- [x] **R20. `q = 2` Potts versus Ising.** `neg_tanh_nat_mul_artanh_eq_ising` (`PottsIsing.lean`) shows the
+      `q = 2` update `-tanh (n artanh (m tanh (beta/2)))` is the Chapter 4 cavity update (4.2) with
+      `J = -beta/2`, so `ising_bp_iff` is the zero-field case of `cavityMagnetization_eq_tanh`.
+- [x] **R21. Closed forms of the vertex sums.** Matching factors: `Finset.sum_pi_bool_card_le_one` and its
+      pinned version `sum_pi_bool_card_le_one_pin` (`BoolPi.lean`), generic over any commutative semiring.
+- [x] **R22. Scaling limits.** `HasDerivAt.tendsto_nat_succ_mul_div_add_one` (`SlopeNat.lean`) is used by
+      `tendsto_ising_bp_map` and by the free-entropy limit `tendsto_ising_bethe_freeEntropy`.
