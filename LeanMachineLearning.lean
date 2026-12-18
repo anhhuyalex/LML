@@ -629,6 +629,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.Interpol
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.PartitionMomentComparison
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedRotationBound
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TiltedSteinRatio
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.TypeRestrictedLimit
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPLinear
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IBPPotential
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
@@ -1243,8 +1244,8 @@ public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATP
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATRows
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKBeyondATSolve
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledFreeEnergy
+public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledLimit
 public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSeparation
-public import LeanMachineLearning.SpinGlasses.Talagrand.BeyondATLine.SKCoupledSubsequence
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.DecoupledSpinDisorderAverage
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityBounds
 public import LeanMachineLearning.SpinGlasses.Talagrand.CavityMethod.SKCavityContraction

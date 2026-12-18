@@ -33,10 +33,11 @@ of the overlap.
   most `δ`, the free energies differ by at most `δ`.
 * `ProbabilityTheory.integral_log_sum_exp_le_of_covariance_le`: the case `δ = 0`, the smooth form of
   Slepian's inequality used by the Guerra–Toninelli theorem.
-* `ProbabilityTheory.integral_log_sum_exp_add_le_of_covariance_sub_le` and
+* `ProbabilityTheory.integral_log_sum_exp_add_sub_le_half_of_covariance`,
+  `ProbabilityTheory.integral_log_sum_exp_add_le_of_covariance_sub_le` and
   `ProbabilityTheory.integral_log_sum_exp_add_le_of_covariance_le`: the superadditive form,
   comparing a field on `α × β` with the independent sum of fields on `α` and on `β`, with a bias
-  and without one.
+  and an error term, with a bias, and without one.
 
 ## References
 
@@ -213,6 +214,38 @@ theorem integral_log_sum_exp_add_prod {α β Ω₁ Ω₂ : Type*} [Fintype α] [
     integral_fun_snd (μ := P₁) (ν := P₂) fun ω => Real.log (∑ b, Real.exp (Y₂ b ω))]
   simp
 
+/-- **Superadditivity with an external bias and an error term, from Gaussian comparison.**  Let `Y₁`
+(indexed by `α`) and `Y₂` (indexed by `β`) be centered Gaussian fields and let `X` be a centered
+Gaussian field indexed by `α × β`.  Let `D(p, q)` be the covariance at `(p, q)` of the independent
+sum `Y₁(a) + Y₂(b)` minus the covariance of `X`.  If `D(p, p) - D(p, q) ≤ δ` for all `p, q`, then
+for all biases `b₁`, `b₂`
+`𝔼 log ∑ₐ exp (Y₁(a) + b₁(a)) + 𝔼 log ∑_b exp (Y₂(b) + b₂(b)) ≤`
+`𝔼 log ∑_{(a, b)} exp (X(a, b) + b₁(a) + b₂(b)) + δ / 2`. -/
+theorem integral_log_sum_exp_add_sub_le_half_of_covariance {α β Ω Ω₁ Ω₂ : Type*} [Fintype α]
+    [Fintype β] [Nonempty α] [Nonempty β] [MeasurableSpace Ω] [MeasurableSpace Ω₁]
+    [MeasurableSpace Ω₂] {P : Measure Ω} {P₁ : Measure Ω₁} {P₂ : Measure Ω₂}
+    {X : α × β → Ω → ℝ} {Y₁ : α → Ω₁ → ℝ} {Y₂ : β → Ω₂ → ℝ} {δ : ℝ}
+    (hX : HasGaussianLaw (fun ω p => X p ω) P) (hY₁ : HasGaussianLaw (fun ω a => Y₁ a ω) P₁)
+    (hY₂ : HasGaussianLaw (fun ω b => Y₂ b ω) P₂) (hX0 : ∀ p, ∫ ω, X p ω ∂P = 0)
+    (hY₁0 : ∀ a, ∫ ω, Y₁ a ω ∂P₁ = 0) (hY₂0 : ∀ b, ∫ ω, Y₂ b ω ∂P₂ = 0)
+    (hle : ∀ p q, (∫ ω, Y₁ p.1 ω * Y₁ p.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ p.2 ω ∂P₂ -
+        ∫ ω, X p ω * X p ω ∂P) -
+      (∫ ω, Y₁ p.1 ω * Y₁ q.1 ω ∂P₁ + ∫ ω, Y₂ p.2 ω * Y₂ q.2 ω ∂P₂ -
+        ∫ ω, X p ω * X q ω ∂P) ≤ δ) (b₁ : α → ℝ) (b₂ : β → ℝ) :
+    ∫ ω, Real.log (∑ a, Real.exp (Y₁ a ω + b₁ a)) ∂P₁ +
+        ∫ ω, Real.log (∑ b, Real.exp (Y₂ b ω + b₂ b)) ∂P₂ -
+      ∫ ω, Real.log (∑ p, Real.exp (X p ω + (b₁ p.1 + b₂ p.2))) ∂P ≤ δ / 2 := by
+  have := hY₁.isProbabilityMeasure
+  have := hY₂.isProbabilityMeasure
+  obtain ⟨hY, hY0, hcov⟩ :=
+    hY₁.add_prod_of_centered hY₂ hY₁0 hY₂0 (κ := α × β) Prod.fst Prod.snd
+  refine le_of_eq_of_le (congrArg (· - _) ?_) (integral_log_sum_exp_sub_le_half_of_covariance hX hY
+    hX0 hY0 (fun p q => by rw [hcov, hcov]; linarith [hle p q]) fun p => b₁ p.1 + b₂ p.2)
+  refine (integral_log_sum_exp_add_prod (Y₁ := fun a ω => Y₁ a ω + b₁ a)
+    (Y₂ := fun b ω => Y₂ b ω + b₂ b) (fun a => (hY₁.eval a).integrable.add (integrable_const _))
+    fun b => (hY₂.eval b).integrable.add (integrable_const _)).symm.trans ?_
+  simp only [add_add_add_comm]
+
 /-- **Superadditivity with an external bias, from Gaussian comparison.**  Let `Y₁` (indexed by `α`)
 and `Y₂` (indexed by `β`) be centered Gaussian fields and let `X` be a centered Gaussian field
 indexed by `α × β`.  Let `D(p, q)` be the covariance at `(p, q)` of the independent sum
@@ -220,7 +253,8 @@ indexed by `α × β`.  Let `D(p, q)` be the covariance at `(p, q)` of the indep
 biases `b₁`, `b₂`
 `𝔼 log ∑ₐ exp (Y₁(a) + b₁(a)) + 𝔼 log ∑_b exp (Y₂(b) + b₂(b)) ≤`
 `𝔼 log ∑_{(a, b)} exp (X(a, b) + b₁(a) + b₂(b))`.
-The variances of the two fields need not agree. -/
+The variances of the two fields need not agree.  This is the case `δ = 0` of
+`integral_log_sum_exp_add_sub_le_half_of_covariance`. -/
 theorem integral_log_sum_exp_add_le_of_covariance_sub_le {α β Ω Ω₁ Ω₂ : Type*} [Fintype α]
     [Fintype β] [Nonempty α] [Nonempty β] [MeasurableSpace Ω] [MeasurableSpace Ω₁]
     [MeasurableSpace Ω₂] {P : Measure Ω} {P₁ : Measure Ω₁} {P₂ : Measure Ω₂}
@@ -235,18 +269,9 @@ theorem integral_log_sum_exp_add_le_of_covariance_sub_le {α β Ω Ω₁ Ω₂ :
     ∫ ω, Real.log (∑ a, Real.exp (Y₁ a ω + b₁ a)) ∂P₁ +
         ∫ ω, Real.log (∑ b, Real.exp (Y₂ b ω + b₂ b)) ∂P₂ ≤
       ∫ ω, Real.log (∑ p, Real.exp (X p ω + (b₁ p.1 + b₂ p.2))) ∂P := by
-  have := hY₁.isProbabilityMeasure
-  have := hY₂.isProbabilityMeasure
-  obtain ⟨hY, hY0, hcov⟩ :=
-    hY₁.add_prod_of_centered hY₂ hY₁0 hY₂0 (κ := α × β) Prod.fst Prod.snd
-  have key := integral_log_sum_exp_sub_le_half_of_covariance hX hY hX0 hY0 (δ := 0)
-    (fun p q => by rw [hcov, hcov]; linarith [hle p q]) fun p => b₁ p.1 + b₂ p.2
-  rw [zero_div, sub_nonpos] at key
-  refine Eq.trans_le ?_ key
-  refine (integral_log_sum_exp_add_prod (Y₁ := fun a ω => Y₁ a ω + b₁ a)
-    (Y₂ := fun b ω => Y₂ b ω + b₂ b) (fun a => (hY₁.eval a).integrable.add (integrable_const _))
-    fun b => (hY₂.eval b).integrable.add (integrable_const _)).symm.trans ?_
-  simp only [add_add_add_comm]
+  have key := integral_log_sum_exp_add_sub_le_half_of_covariance (δ := 0) hX hY₁ hY₂ hX0 hY₁0 hY₂0
+    (fun p q => sub_nonpos.2 (hle p q)) b₁ b₂
+  linarith
 
 /-- **Superadditivity of the expected log-partition function from Gaussian comparison.**  Let `Y₁`
 (indexed by `α`, on `(Ω₁, P₁)`) and `Y₂` (indexed by `β`, on `(Ω₂, P₂)`) be centered Gaussian

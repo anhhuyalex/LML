@@ -19,6 +19,8 @@ introduced: the hypothesis `u m + u n ≤ u (m + n)` is written out, and only fo
 
 * `tendsto_div_atTop_sSup_of_superadditive`: if `u (m + n) ≥ u m + u n` and `u n ≤ n C`
   for positive `m`, `n`, then `u n / n → sup_{n ≥ 1} u n / n`.
+* `exists_tendsto_div_atTop_of_mul_le`: `u n / n` converges if `u` is superadditive up to an error
+  of order `n` in the smaller system and, up to `o(n)` in each block, along the multiples of `n`.
 -/
 
 @[expose] public section
@@ -58,3 +60,52 @@ theorem tendsto_div_atTop_sSup_of_superadditive {u : ℕ → ℝ} {C : ℝ}
     simp only [e]
   have := (hs.tendsto_lim hb).neg
   simpa only [hlim, e, neg_neg] using this
+
+/-- **A Fekete lemma for sequences that are almost superadditive along multiples.**  Suppose that
+`u n ≤ n C`, that `u m + u r ≤ u (m + r) + r K` for all positive `m`, `r`, and that for every
+`ε > 0` and all large `n` one has `j (u n - n ε) ≤ u (j n)` for every `j ≥ 1`.  Then `u n / n`
+converges. -/
+theorem exists_tendsto_div_atTop_of_mul_le {u : ℕ → ℝ} {C K : ℝ}
+    (hmul : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ j : ℕ, 0 < j → j * (u n - n * ε) ≤ u (j * n))
+    (hadd : ∀ m r : ℕ, 0 < m → 0 < r → u m + u r ≤ u (m + r) + r * K)
+    (hC : ∀ n : ℕ, 0 < n → u n ≤ n * C) :
+    ∃ L : ℝ, Tendsto (fun n => u n / n) atTop (𝓝 L) := by
+  have key : ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ᶠ N : ℕ in atTop, u n / n - ε ≤ u N / N := by
+    intro ε hε
+    filter_upwards [hmul (ε / 2) (half_pos hε), eventually_gt_atTop 0] with n hn hn0
+    have hnr : (0 : ℝ) < n := Nat.cast_pos.2 hn0
+    set a : ℝ := u n / n - ε / 2 with ha
+    have han : u n - n * (ε / 2) = n * a := by rw [ha]; field_simp
+    obtain ⟨B, hB⟩ := ((Finset.range n).image fun r : ℕ =>
+      r * a - if r = 0 then 0 else u r - r * K).exists_le
+    have hlarge : ∀ᶠ N : ℕ in atTop, B ≤ N * (ε / 2) :=
+      (tendsto_natCast_atTop_atTop.atTop_mul_const (half_pos hε)).eventually_ge_atTop B
+    filter_upwards [hlarge, eventually_ge_atTop n] with N hN hnN
+    have hj : 0 < N / n := Nat.div_pos hnN hn0
+    have hdiv : N / n * n + N % n = N := Nat.div_add_mod' N n
+    have hcast : ((N / n : ℕ) : ℝ) * n + (N % n : ℕ) = N := by exact_mod_cast hdiv
+    have h1 : ((N / n : ℕ) : ℝ) * (n * a) + (if N % n = 0 then 0 else u (N % n) - (N % n : ℕ) * K) ≤
+        u N := by
+      have h2 := hn _ hj
+      rw [han] at h2
+      split_ifs with h0
+      · rwa [add_zero, ← show N / n * n = N by omega, Nat.mul_div_cancel _ hn0]
+      · have h3 := hadd (N / n * n) (N % n) (Nat.mul_pos hj hn0) (Nat.pos_of_ne_zero h0)
+        rw [hdiv] at h3
+        linarith
+    have h2 := hB _ (Finset.mem_image_of_mem _ (Finset.mem_range.2 (Nat.mod_lt N hn0)))
+    have h3 : ((N / n : ℕ) : ℝ) * (n * a) = N * a - (N % n : ℕ) * a := by rw [← hcast]; ring
+    rw [le_div_iff₀ (Nat.cast_pos.2 (hn0.trans_le hnN)),
+      show u n / n - ε = a - ε / 2 by rw [ha]; ring]
+    linarith
+  have hup : ∀ᶠ n : ℕ in atTop, u n / n ≤ C := by
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    exact (div_le_iff₀' (Nat.cast_pos.2 hn)).2 (hC n hn)
+  obtain ⟨n₀, hn₀⟩ := (key 1 one_pos).exists
+  have hbelow : IsBoundedUnder (· ≥ ·) atTop fun n => u n / n := ⟨_, eventually_map.2 hn₀⟩
+  have habove : IsBoundedUnder (· ≤ ·) atTop fun n => u n / n := ⟨C, eventually_map.2 hup⟩
+  refine ⟨liminf (fun n => u n / n) atTop,
+    tendsto_of_le_liminf_of_limsup_le le_rfl (le_of_forall_pos_le_add fun ε hε => ?_) habove hbelow⟩
+  refine limsup_le_of_le hbelow.isCoboundedUnder_le ?_
+  filter_upwards [key ε hε] with n hn
+  exact sub_le_iff_le_add.1 (le_liminf_of_le habove.isCoboundedUnder_ge hn)

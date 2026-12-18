@@ -12,7 +12,7 @@ The mathematical narrative develops the high-temperature theory of the Sherringt
 \item The cavity method: splitting off the last spin, interpolating the new couplings against an independent Gaussian field, concentration of the overlap around $q$ with all its moments, and the free-energy increment $(N+1)p_{N+1}-Np_N$ (Section~1.6).
 \item The Gaussian fluctuation principle: the Gaussian interpolation between the centered projections $N^{-1/2}\sum_i y_i\dot\sigma_i$ of the Gibbs state and independent Gaussians of variance $1-q$, the parity argument that makes the first $2k-1$ derivatives vanish at the start of the path, and the moment bounds that make the $2k$-th derivative $O(N^{-k})$ (Section~1.7).
 \item Second moment computations (Section~1.8): the second-order expansion of the cavity path (Proposition~1.8.1), the rectangular combination at the decoupled endpoint (Lemma~1.8.4), and the asymptotic second moment of the rectangular overlap and the variance of the truncated spin correlation (Proposition~1.8.5, Corollary~1.8.6), with explicit $O(N^{-3/2})$ errors.
-\item Beyond the Almeida--Thouless line (Section~1.9): Lemmas~1.9.3 and~1.9.4, Proposition~1.9.2 and Proposition~1.9.5 (nonzero field) are formalized for the SK model (Section~\ref{sec:sg-tal:beyond-at}); the coupled free energy and Proposition~1.9.7 (derivative separation) are formalized for the SK model with $h\ne0$, while Theorem~1.9.6 (non-differentiability of the limit) is formalized only conditionally on the existence of the limit as a hypothesis (Theorem~\ref{thm:sg-tal:thm-196}).
+\item Beyond the Almeida--Thouless line (Section~1.9): Lemmas~1.9.3 and~1.9.4, Proposition~1.9.2 and Proposition~1.9.5 (nonzero field) are formalized for the SK model (Section~\ref{sec:sg-tal:beyond-at}); the coupled free energy and Proposition~1.9.7 (derivative separation) are formalized for the SK model with $h\ne0$, and so is Theorem~1.9.6 (Theorem~\ref{thm:sg-tal:thm-196}). Its first half, the existence of the limit for all $\beta$ and $h$, which the book cites from another paper, is Theorem~\ref{thm:sg-tal:coupled-limit}.
 \item Higher overlap moments (Section~1.10): the product cavity expansions (1.298)--(1.299)
 are proved for products of individual truncated centered overlaps; Lemma~1.10.2 and both
 formulas of Corollary~1.10.3 hold for products of finite linear combinations
@@ -6472,11 +6472,10 @@ The real-variable deduction (Theorem~\ref{thm:sg-tal:beyond-at-deduction}) is th
 The coupled free energy of Eqs.~(1.283)--(1.286) is formalized in finite volume: its derivative and convexity
 (Theorem~\ref{thm:sg-tal:coupled-calculus}), its Gaussian concentration and the lower bound from a Gibbs tail
 (Theorem~\ref{thm:sg-tal:coupled-core}), and Proposition~1.9.7 (Theorem~\ref{thm:sg-tal:prop-197}).
-Theorem~1.9.6 is formalized only in the conditional form of Theorem~\ref{thm:sg-tal:thm-196}: pointwise convergence of
-$\psi_{N+1}$ near $\lambda=0$ is an explicit hypothesis, and the conclusion is that the limit is not differentiable at $0$
+Theorem~1.9.6 is Theorem~\ref{thm:sg-tal:thm-196}. The limit of $\psi_N(\lambda)$ exists for all $\beta$, $h$ and $\lambda$
+(Theorem~\ref{thm:sg-tal:coupled-limit}), and beyond the AT line it is not differentiable at $0$
 (via the model-independent Theorem~\ref{thm:sg-tal:convex-kink}).
-Not formalized: the existence of $\lim_N\psi_N(\lambda)$, which the book defers to another reference (finite-size convexity and concentration do not
-give it); Proposition~1.9.5 at $h=0$ (the zero fixed point coexists with the selected positive one, so the global residual
+Not formalized: Proposition~1.9.5 at $h=0$ (the zero fixed point coexists with the selected positive one, so the global residual
 bound fails at $x=0$). Proposition~A.14.1 for general $\varphi$ is Theorem~\ref{thm:sg-tal:latala-guerra} (under explicit regularity at $0$), and the solution of (1.74) is unique for $h\ne0$ (Theorem~\ref{thm:sg-tal:fixed-point-unique}).
 
 \begin{theorem}[Lemma~1.9.3: $\beta^2(1-4q+3\hat q)<1$]
@@ -6915,34 +6914,198 @@ $\lambda$ the right-hand sides converge to the same secant slopes of $g$, so the
 then $|g(x)-g(0)-dx|\le\tfrac c8|x|$ for $|x|\le2\lambda$ and $\lambda$ small, and the two slopes lie within $3c/8$ of $d$ each, so their difference is $\le3c/4<c$, a contradiction.
 \end{proof}
 
-\begin{theorem}[Theorem~1.9.6, conditional on the existence of the limit]
-\label{thm:sg-tal:thm-196}
-  \lean{SpinGlasses.sk_coupled_limit_not_differentiableAt}
-  \leanok
-\talsource{Section~1.9, Theorem~1.9.6}
-Let $h\ne0$, $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$ and $\beta^2(1-2q+\hat q)>1$.  Let $r>0$ and suppose that for every
-$\lambda\in(-r,r)$ the limit $\psi(\lambda)=\lim_N\psi_{N+1}(\lambda)$ exists.  Then $\psi$ is not differentiable at $0$.
-\end{theorem}
+\subsection{The limit of the coupled free energy}
+
+The book refers to Guerra and Toninelli for the existence of $\lim_N\psi_N(\lambda)$. The proof below has three model-free
+parts: a version of Fekete's lemma, a bound that compares a partition function with its largest part, and a limit theorem for
+Gaussian fields on finite sets. The last theorem is then applied to pairs of configurations.
+
+\begin{lemma}[A Fekete lemma for sequences that are almost superadditive along multiples]\label{lem:sg-tal:fekete-multiples}
+\lean{exists_tendsto_div_atTop_of_mul_le}
+\leanok
+\talsource{Section~1.9, used for the existence of the limit in Theorem~1.9.6; not in the book}
+Let $(u_n)_{n\ge1}$ be real numbers and $C,K\in\mathbb R$ such that
+\begin{enumerate}
+\item $u_n\le nC$ for all $n\ge1$;
+\item $u_m+u_r\le u_{m+r}+rK$ for all $m,r\ge1$;
+\item for every $\varepsilon>0$ and all large $n$ one has $j(u_n-n\varepsilon)\le u_{jn}$ for all $j\ge1$.
+\end{enumerate}
+Then $u_n/n$ converges to a real number.
+\end{lemma}
 \begin{proof}
-  \leanok
-The functions $\psi_{N+1}$ are convex with derivative $\mathbb E\langle R_{1,2}\rangle_\lambda$ (Theorem~\ref{thm:sg-tal:coupled-calculus}), and Proposition~1.9.7
-(Theorem~\ref{thm:sg-tal:prop-197}) gives the gap $>\delta'/2$ for every fixed $\lambda>0$ and large $N$; apply Theorem~\ref{thm:sg-tal:convex-kink} with $c=\delta'/2$.
+\leanok
+Let $\varepsilon>0$, let $n$ be large and put $a=u_n/n-\varepsilon/2$. Write $N=jn+r$ with $0\le r<n$ and $j\ge1$. By (3) with
+$\varepsilon/2$ and by (2),
+\[
+u_N\ \ge\ jn\,a+u_r-rK\ =\ N\,a+(u_r-rK-ra),
+\]
+where the bracket is replaced by $0$ if $r=0$. It takes at most $n$ values, so it is at least $-B$ with $B$ independent of $N$.
+Hence $u_N/N\ge u_n/n-\varepsilon$ for all large $N$, that is,
+\[
+\liminf_N\frac{u_N}N\ \ge\ \frac{u_n}n-\varepsilon\qquad\text{for all large }n .
+\]
+Taking the upper limit in $n$ and then $\varepsilon\to0$ shows that the upper limit of $u_n/n$ is at most its lower limit. Both are
+finite, by (1) and by the inequality just proved.
 \end{proof}
 
-\begin{theorem}[Subsequential limits of the coupled free energy have a corner]\label{thm:sg-tal:coupled-subsequence}
-\lean{SpinGlasses.sk_coupled_subsequential_limit_not_differentiableAt, SpinGlasses.lipschitzWith_skCoupledFreeEnergy, SpinGlasses.abs_skCoupledOverlapMean_le, exists_subseq_tendsto_of_lipschitz}
+\begin{lemma}[One class of configurations carries the free energy]\label{lem:sg-tal:one-class}
+\lean{ProbabilityTheory.integral_log_sum_exp_le_of_hasSubgaussianMGF,
+ProbabilityTheory.exists_integral_log_sum_exp_le_fiber_add}
 \leanok
-\uses{thm:sg-tal:convex-kink, thm:sg-tal:prop-197, thm:sg-tal:coupled-calculus}
-\talsource{Section~1.9, the discussion after Theorem~1.9.6}
-Under the hypotheses of Theorem~\ref{thm:sg-tal:thm-196}, but without assuming that $\lim_N\psi_N(\lambda)$ exists, let $r>0$.
-There are a strictly increasing sequence $N_k$ and a function $\psi$ such that $\psi_{N_k+1}(\lambda)\to\psi(\lambda)$ for every $\lambda\in[-r,r]$,
-and $\psi$ is not differentiable at $0$.
+\uses{thm:sg:fecentration}
+\talsource{Section~1.9, used for the existence of the limit in Theorem~1.9.6; not in the book}
+Let $t\in(0,1]$.
+\begin{enumerate}
+\item If $Y_k$, $k\in\kappa$, are finitely many sub-Gaussian variables with parameter $v$ (they may be dependent), then
+\[
+\mathbb E\log\sum_{k\in\kappa}e^{Y_k}\le\frac{\log|\kappa|}t+\frac{vt}2 .
+\]
+\item Let $g$ be a Gaussian field on a finite nonempty set $\alpha$ with $\mathbb E\,g(a)^2\le v$, let $b:\alpha\to\mathbb R$, and let
+$c:\alpha\to\kappa$ be a surjection onto a finite set. Then there is $k\in\kappa$ with
+\[
+\mathbb E\log\sum_{a\in\alpha}e^{g(a)+b(a)}\le\mathbb E\log\sum_{a:\,c(a)=k}e^{g(a)+b(a)}+\frac{\log|\kappa|}t+vt .
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\leanok
+(1) Since $0<t\le1$, $(\sum_kx_k)^t\le\sum_kx_k^t$ for $x_k\ge0$. With Jensen's inequality for the logarithm,
+\[
+\mathbb E\log\sum_ke^{Y_k}\le\frac1t\,\mathbb E\log\sum_ke^{tY_k}\le\frac1t\log\sum_k\mathbb E\,e^{tY_k}
+\le\frac1t\log\bigl(|\kappa|\,e^{vt^2/2}\bigr).
+\]
+(2) Let $Z_k=\sum_{c(a)=k}e^{g(a)+b(a)}$ and $Q_k=\mathbb E\log Z_k$, and let $k_0$ maximize $Q_k$. Then
+\[
+\log\sum_ae^{g(a)+b(a)}=\log\sum_ke^{Q_k}e^{\log Z_k-Q_k}\le Q_{k_0}+\log\sum_ke^{\log Z_k-Q_k}.
+\]
+By Theorem~\ref{thm:sg:fecentration} each $\log Z_k-Q_k$ is sub-Gaussian with parameter $2v$. Take expectations and apply (1).
+\end{proof}
+
+\begin{theorem}[Limits of free energies that are superadditive only on fixed types]\label{thm:sg-tal:type-limit}
+\lean{ProbabilityTheory.exists_tendsto_inv_mul_integral_log_sum_exp_of_type,
+ProbabilityTheory.integral_log_sum_exp_fiber_add_le,
+ProbabilityTheory.integral_log_sum_exp_add_sub_le_half_of_covariance,
+MeasureTheory.integral_log_sum_exp_comp_le_of_injective}
+\leanok
+\uses{lem:sg-tal:fekete-multiples, lem:sg-tal:one-class, thm:sg-tal:gt-random-field}
+\talsource{Theorem~1.9.6, reference~[76]; general form of the argument}
+For $N\ge1$ let $A_N$ be a finite nonempty set, $H_N$ a centered Gaussian field on $A_N$ (the fields may live on different
+probability spaces), $b_N:A_N\to\mathbb R$ a bias and $c_N:A_N\to G$ a map into a commutative monoid, the \emph{type}. Let
+$e:A_N\times A_M\to A_{N+M}$ be injective maps along which biases and types add:
+\[
+b_{N+M}(e(p))=b_N(p_1)+b_M(p_2),\qquad c_{N+M}(e(p))=c_N(p_1)+c_M(p_2).
+\]
+For $p,q\in A_N\times A_M$ put
+\[
+D(p,q)=\mathbb E H_N(p_1)H_N(q_1)+\mathbb E H_M(p_2)H_M(q_2)-\mathbb E H_{N+M}(e(p))H_{N+M}(e(q)).
+\]
+Suppose that there are constants $V,K,C$ such that for all $N,M\ge1$
+\begin{enumerate}
+\item $D(p,p)\le D(p,q)$ whenever $M\,c_N(p_1)=N\,c_M(p_2)$ and $M\,c_N(q_1)=N\,c_M(q_2)$;
+\item $D(p,p)-D(p,q)\le MK$ for all $p,q$;
+\item $\mathbb E H_N(a)^2\le NV$ for all $a$, and $\mathbb E\log\sum_ae^{H_N(a)+b_N(a)}\le NC$;
+\item the number $|c_N(A_N)|$ of types satisfies $\frac1N\log|c_N(A_N)|\to0$.
+\end{enumerate}
+Then $\frac1N\mathbb E\log\sum_{a\in A_N}e^{H_N(a)+b_N(a)}$ converges as $N\to\infty$.
 \end{theorem}
 \begin{proof}
 \leanok
-Each $\psi_M$ is convex, $\psi_M(0)=0$ and $\psi_M'(\lambda)=\mathbb E\langle R_{1,2}\rangle_\lambda\in[-1,1]$, so the $\psi_M$ are $1$-Lipschitz.
-The Arzela--Ascoli theorem on $C([-r,r])$ gives a subsequence that converges (uniformly) on $[-r,r]$. Along it, Theorem~\ref{thm:sg-tal:convex-kink} applies with $c=\delta'/2$, exactly as in the proof of Theorem~\ref{thm:sg-tal:thm-196}.
-\emph{Formalization note.} The Lean conclusion selects one increasing subsequence and one pointwise limit on $[-r,r]$ with this property. It does not assert convergence of the whole sequence or state uniform convergence in its conclusion. The same derivative-gap theorem applies to any other convergent increasing subsequence, but that universal assertion is not part of the selected-subsequence declaration.
+Let $F_N=\mathbb E\log\sum_ae^{H_N(a)+b_N(a)}$, and let $Q_N(k)$ be the same quantity for the sum over the $a$ with $c_N(a)=k$, for
+$k\in c_N(A_N)$. Then $Q_N(k)\le F_N$.
+
+\emph{Step 1 (fixed types).} If $Mk=Nl$, then
+\[
+Q_N(k)+Q_M(l)\le Q_{N+M}(k+l).
+\]
+Indeed all pairs $p$ with $c_N(p_1)=k$, $c_M(p_2)=l$ satisfy the condition in (1), so the comparison inequality of
+Theorem~\ref{thm:sg-tal:gt-random-field} (Step~1 of its proof) applies to these pairs, and $e$ maps them injectively to configurations
+of type $k+l$. By induction, $jQ_n(k)\le Q_{jn}(jk)$ for $j\ge1$.
+
+\emph{Step 2 (all types).} The same comparison with the error term of (2) gives
+\[
+F_m+F_r\le F_{m+r}+\tfrac12rK .
+\]
+
+\emph{Step 3 (one type is enough).} Let $\varepsilon>0$ and choose $t\in(0,1]$ with $Vt\le\varepsilon/2$. By
+Lemma~\ref{lem:sg-tal:one-class}, for some type $k$,
+\[
+F_n\le Q_n(k)+\frac{\log|c_n(A_n)|}t+nVt\le Q_n(k)+n\varepsilon
+\]
+if $n$ is large, by (4). With Step~1,
+\[
+j(F_n-n\varepsilon)\le jQ_n(k)\le Q_{jn}(jk)\le F_{jn}\qquad(j\ge1).
+\]
+Lemma~\ref{lem:sg-tal:fekete-multiples} now gives the limit.
+\end{proof}
+
+\begin{theorem}[The limit of the coupled free energy exists; first half of Theorem~1.9.6]\label{thm:sg-tal:coupled-limit}
+\lean{SpinGlasses.exists_tendsto_skCoupledFreeEnergy,
+SpinGlasses.exists_tendsto_inv_mul_integral_log_skCoupledPartition,
+SpinGlasses.integral_sk_pair_field_two_copies_mul,
+SpinGlasses.sk_two_copies_covariance_defect_sub_le,
+SpinGlasses.lipschitzWith_skCoupledFreeEnergy, SpinGlasses.abs_skCoupledOverlapMean_le}
+\leanok
+\uses{thm:sg-tal:type-limit, thm:sg-tal:coupled-calculus, lem:sg-tal:pair-covariance}
+\talsource{Theorem~1.9.6, first sentence, Eqs.~(1.283)--(1.286); reference~[76]}
+For all $\beta,h,\lambda\in\mathbb R$ the limit $\psi(\lambda)=\lim_N\psi_N(\lambda)$ exists. The function $\psi$ is convex and
+$1$-Lipschitz, and $\psi(0)=0$. Moreover $\frac1N\mathbb E\log Z_{N,\lambda}$ converges.
+\end{theorem}
+\begin{proof}
+\leanok
+Apply Theorem~\ref{thm:sg-tal:type-limit} to pairs $p=(\sigma,\tau)$ of configurations, with the field
+$X_N(\sigma,\tau)=H_N(\sigma)+H_N(\tau)$, where $H_N$ is the pair field of the SK model, the bias
+$h\sum_i(\sigma_i+\tau_i)+\lambda\sum_i\sigma_i\tau_i$ and the type $c_N(\sigma,\tau)=\sum_i\sigma_i\tau_i\in\mathbb Z$. The maps $e$
+concatenate both configurations, and biases and types add.
+
+\emph{Step 1 (covariances).} Write $\sigma\cdot\tau=\sum_i\sigma_i\tau_i$. For two pairs $p=(\sigma^1,\sigma^2)$ and $q=(\tau^1,\tau^2)$,
+\[
+\mathbb E X_N(p)X_N(q)=\frac{\beta^2}2\sum_{a,b\le2}\Bigl(\frac{(\sigma^a\cdot\tau^b)^2}N-1\Bigr).
+\]
+In particular $\mathbb E X_N(p)^2\le2\beta^2N$.
+
+\emph{Step 2 (the defect).} For blocks of sizes $N$, $M$ and scalar products $x$, $y$ in the two blocks let
+\[
+d(x,y)=\frac{x^2}N+\frac{y^2}M-\frac{(x+y)^2}{N+M}=\frac{(Mx-Ny)^2}{NM(N+M)}\ge0 .
+\]
+Then $D(p,q)=\frac{\beta^2}2\bigl(\sum_{a,b\le2}d(x_{ab},y_{ab})-4\bigr)$. For $q=p$ the terms with $a=b$ vanish, because $x_{aa}=N$ and
+$y_{aa}=M$, and the two others are equal to $d(x,y)$ with $x=c_N(p_1)$, $y=c_M(p_2)$. Hence
+\[
+D(p,p)-D(p,q)\le\beta^2d\bigl(c_N(p_1),c_M(p_2)\bigr).
+\]
+If $M\,c_N(p_1)=N\,c_M(p_2)$, the right side is $0$, which is condition (1). In general $|Mx-Ny|\le2NM$ gives $d(x,y)\le4M$, which is
+condition (2) with $K=4\beta^2$.
+
+\emph{Step 3 (the other conditions).} The type has at most $2N+1$ values, and $\frac1N\log(2N+1)\to0$. The energy of one pair has
+variance at most $2\beta^2N$, there are $4^N$ pairs, and the bias is at most $N(2|h|+|\lambda|)$, so by Jensen's inequality
+\[
+\mathbb E\log Z_{N,\lambda}\le N\bigl(2\log2+2|h|+|\lambda|+\beta^2\bigr).
+\]
+
+\emph{Step 4 (conclusion).} So $\frac1N\mathbb E\log Z_{N,\lambda}$ converges for every $\lambda$. The difference of these limits at
+$\lambda$ and at $0$ is $\lim_N\psi_N(\lambda)$. Each $\psi_N$ is convex, vanishes at $0$ and has derivative
+$\mathbb E\langle R_{1,2}\rangle_\lambda\in[-1,1]$ (Theorem~\ref{thm:sg-tal:coupled-calculus}), and these properties pass to the
+pointwise limit in the stated form.
+Formalized in \texttt{SpinGlasses/Talagrand/BeyondATLine/SKCoupledLimit.lean} and
+\texttt{ForMathlib/Probability/Gibbs/Gaussian/TypeRestrictedLimit.lean}.
+\end{proof}
+
+\begin{theorem}[Theorem~1.9.6]
+\label{thm:sg-tal:thm-196}
+  \lean{SpinGlasses.exists_sk_coupled_limit_not_differentiableAt,
+        SpinGlasses.sk_coupled_limit_not_differentiableAt}
+  \leanok
+  \uses{thm:sg-tal:coupled-limit, thm:sg-tal:convex-kink, thm:sg-tal:prop-197, thm:sg-tal:coupled-calculus}
+\talsource{Section~1.9, Theorem~1.9.6}
+For all $\beta$ and $h$ the limit $\psi(\lambda)=\lim_N\psi_N(\lambda)$ exists for every $\lambda\in\mathbb R$. Let $h\ne0$,
+$q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $\hat q=\mathbb E\tanh^4(\beta\sqrt qz+h)$ and $\beta^2(1-2q+\hat q)>1$.  Then $\psi$ is not
+differentiable at $0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The limit exists by Theorem~\ref{thm:sg-tal:coupled-limit}. The functions $\psi_{N+1}$ are convex with derivative
+$\mathbb E\langle R_{1,2}\rangle_\lambda$ (Theorem~\ref{thm:sg-tal:coupled-calculus}), and Proposition~1.9.7
+(Theorem~\ref{thm:sg-tal:prop-197}) gives the gap $>\delta'/2$ for every fixed $\lambda>0$ and large $N$; apply
+Theorem~\ref{thm:sg-tal:convex-kink} with $c=\delta'/2$.
 \end{proof}
 
 \begin{remark}[Deviations and the open items of Section~1.9]
@@ -6956,7 +7119,7 @@ The Arzela--Ascoli theorem on $C([-r,r])$ gives a subsequence that converges (un
 $\lambda\sum_i\sigma_i\tau_i=\lambda MR_{1,2}$, so no normalisation by $M$ appears in $Z_{M,\lambda}$.  The concentration constant is $K=8\beta^2$
 from the variance bound $2\beta^2M$ (the book's $K$ is unspecified); the separation bound proved is $3\delta'/4>\delta'/2$.  Proposition~1.9.7 inherits
 $h\ne0$ from Proposition~1.9.5; the threshold $N_0$ depends on $\lambda$ (the size conditions degenerate as $\lambda\to0$), as in the book.
-\item \emph{Theorem~1.9.6.} Convergence of $\psi_N(\lambda)$ to a finite real-valued function $\psi$, pointwise on a neighbourhood of $0$, is assumed; its existence is not proved. The formalized statement is the implication ``limit exists $\Rightarrow$ not differentiable at $0$''.  The corner (the one-sided derivatives $\psi'(0\pm)$) is not constructed.
+\item \emph{Theorem~1.9.6.} The existence of the limit is proved for all $\beta$ and $h$ (Theorem~\ref{thm:sg-tal:coupled-limit}). The non-differentiability at $0$ is proved for $h\ne0$, as for Proposition~1.9.7. The one-sided derivatives $\psi'(0\pm)$ are not computed.
 \item \emph{Research Problem~1.9.1} (the pointwise-in-$N$ bound $\nu(|R_{1,2}-q|)>\delta$ beyond the AT line, Eq.~(1.268)) is an open problem of the book, not a theorem; it is recorded in Remark~\ref{rem:sg-tal:research-191} and is not part of the formalization targets.
 \end{itemize}
 \end{remark}
@@ -6985,27 +7148,16 @@ Talagrand states that (1.268) can be deduced from (1.267), with considerable wor
 \emph{Relation to what is formalized.} Nothing here proves (1.268). The results of this section are of a different kind. Proposition~1.9.2 gives only the lower bound $\nu(|R_{1,2}-q|^3)\ge\delta\,\nu((R_{1,2}-q)^2)\ge\delta^2/N$ for large $N$, which tends to $0$. Proposition~1.9.5 (for $h\ne0$) and Proposition~1.9.7 give lower bounds on $\nu(\mathbf 1_{\{|R_{1,2}-x|\ge\delta'\}})$ for all centers $x\ge0$ and for large $N$, and the resulting gap in $\psi_N'$. These are exactly the facts the book proves and uses for Theorem~1.9.6, and they are weaker than~(1.268), which asks for a bound on the first absolute moment around $q$ itself, uniform in the system size.
 \end{remark}
 
-\begin{remark}[Existence of the coupled limit $\lim_N\psi_N(\lambda)$ (first half of Theorem~1.9.6): context, importance and plan]
+\begin{remark}[The proof of the existence of the coupled limit]
 \label{rem:sg-tal:coupled-limit-existence}
-\talsource{Theorem~1.9.6 and the paragraph after it, Eqs.~(1.283)--(1.286); source lines 4037--4045; reference~[76]}
-\emph{Not formalized.} Theorem~\ref{thm:sg-tal:thm-196} is an implication ``if $\psi_N(\lambda)$ converges pointwise near $0$ then the limit is not differentiable at $0$''; the convergence is a hypothesis. This remark explains what is missing, why the book does not prove it, how much it matters, and how it could be proved.
+\talsource{Theorem~1.9.6 and the paragraph after it, Eqs.~(1.283)--(1.286); reference~[76]}
+\emph{What the book does.} The book states the existence of $\lim_N\psi_N(\lambda)$ without proof. It calls the existence a side story that needs significant work and refers to [76], that is, F.~Guerra and F.~L.~Toninelli, \emph{The infinite volume limit in generalized mean field disordered models}, Markov Process. Related Fields 9 (2003), 195--207, arXiv:cond-mat/0208579.
 
-\emph{Context.} Two copies of the SK system, with the same disorder $g$ and field $h$, are coupled by the term $\lambda N R_{1,2}$ (Eq.~(1.283)); the coupled free energy is $\psi_N(\lambda)=\frac1N\mathbb E\log\langle\exp\lambda NR_{1,2}\rangle$ (Eq.~(1.286)). It is convex with $\psi_N'(\lambda)=\mathbb E\langle R_{1,2}\rangle_\lambda$. The physical content of Theorem~1.9.6 is that, beyond the Almeida--Thouless line, an arbitrarily small coupling $\lambda$ changes the mean overlap by at least $\delta'/2$: the replica-symmetric solution, in which $R_{1,2}$ concentrates at one value $q$, is unstable. Proposition~1.9.7 proves this for every large finite $N$ (Theorem~\ref{thm:sg-tal:prop-197}). To state the result as a property of a \emph{function} $\psi$ one needs a limit; Talagrand then deduces non-differentiability of $\psi$ at $0$ from convexity and Griffiths' lemma (Theorem~\ref{thm:sg-tal:convex-kink}, which is formalized).
+\emph{Why the proof of Theorem~1.3.9 does not apply directly.} For one system the variance of the energy does not depend on the configuration, and the free energy is superadditive. For two copies with the same disorder the variance depends on the overlap of the copies. In the notation of Theorem~\ref{thm:sg-tal:coupled-limit}, the integrand of the interpolation contains the term $\beta^2d(x,y)\ge0$, which has the wrong sign and can be of order $N$ if the two blocks have different overlaps per site.
 
-\emph{What the book does.} Talagrand writes that the existence of $\lim_N\psi_N(\lambda)$ ``is only a side story'' which ``requires significant work'', and refers to Guerra and Toninelli [76] for a proof. That reference is F.~Guerra and F.~L.~Toninelli, \emph{The infinite volume limit in generalized mean field disordered models}, Markov Process. Related Fields 9 (2003), 195--207, arXiv:cond-mat/0208579, which extends their interpolation proof of the existence of the SK limit (Theorem~1.3.9, formalized in Theorem~\ref{thm:sg-tal:gt-random-field}) to several replicas coupled through functions of their mutual overlaps. The book proves nothing about it, so the Lean theorem keeps the convergence as an explicit hypothesis, which is faithful to the book.
+\emph{What is different here.} We restrict to pairs with one exact value of the overlap. If both blocks have the same overlap per site, the term vanishes, and no error from an approximation of the overlap occurs. This is possible because we only compare a block of size $n$ with $j$ copies of itself, for which equal values of the overlap are available. The remaining $r<n$ sites cost an error that does not depend on $N$. We have not compared this argument with the one in [76] in detail.
 
-\emph{Is it important to formalize?} Low to moderate. (i) The mathematical content the book calls ``important'' (the instability, and non-differentiability of any limit) is already proved: for every large $N$ by Proposition~1.9.7, and for any pointwise limit by Theorem~\ref{thm:sg-tal:thm-196}. (ii) No later result of the volume uses the existence of the limit. (iii) What is lost without it is only the literal first sentence of Theorem~1.9.6, ``$\psi(\lambda)$ exists for all $\beta,h$''; this is the reason the milestone box for Section~1.9 stays unticked. (iv) The cost is high: it is a research-paper proof, not a corollary of results here. It should be done after Section~1.10 and Hanen's theorem, and only on an explicit scope decision.
-
-\emph{Proved subsequence result.} Theorem~\ref{thm:sg-tal:coupled-subsequence} selects an increasing subsequence converging pointwise on each prescribed interval $[-r,r]$, with a limit not differentiable at $0$. Its proof uses $\psi_N(0)=0$ and the $1$-Lipschitz bound, followed by the derivative-gap theorem. This result does not prove that all system sizes converge to a common function.
-
-\emph{General approach to the existence proof (Guerra--Toninelli).} Write $p_N(\lambda)=\frac1N\mathbb E\log Z_{N,\lambda}$, so that $\psi_N(\lambda)=p_N(\lambda)-p_N(0)$ and $p_N(0)=2\cdot\frac1N\mathbb E\log Z_N$ has a limit by Theorem~1.3.9 (Theorem~\ref{thm:sg-tal:gt-random-field}). It remains to show that $p_N(\lambda)$ converges.
-\begin{enumerate}
-\item \emph{A priori bounds.} $-2|h|-|\lambda|\le p_N(\lambda)\le 2\log2+2|h|+|\lambda|+\beta^2$, by one configuration for the lower bound and Jensen with Gaussian exponential moments for the upper bound.
-\item \emph{Interpolation.} Split $N=n+m$ and compare the glued system with two independent blocks of sizes $n$ and $m$ along the trigonometric (cosine/sine) Gaussian interpolation path used throughout this chapter. The derivative is $\sin t\cos t\,\mathbb E\langle D(a,a)-D(a,b)\rangle_t$ with $D=\mathrm{Cov}(\text{blocks})-\mathrm{Cov}(\text{glued})$ on pair configurations. For a single SK system $D(a,a)=0$ and $D(a,b)$ has a sign, which gives superadditivity and Fekete's lemma. For coupled replicas this fails: $D(a,a)=\beta^2\bigl(c\,(r^1(a)-r^2(a))^2-2\bigr)$ depends on the internal overlaps $r^1,r^2$ of the two blocks (with $c=nm/N$), and explicit four-site examples have either sign for the integrand. A direct superadditivity proof is therefore not available.
-\item \emph{Restriction to overlap cells (the Guerra--Toninelli idea).} Partition pair configurations into finitely many cells in which the internal overlap is fixed up to a width $\eta$, with the number of cells bounded independently of $N$. On a pair of matching cells $|r^1-r^2|\le\eta$, so the diagonal defect is at most $\beta^2c\eta^2$ and the comparison holds up to an explicit error. This needs restricted partition sums, a rule for gluing block cells into a global cell, and a recombination over cells. One must not replace the expectation of the random maximum over cells by the maximum of the expectations; concentration of the restricted log-partition functions controls this.
-\item \emph{Approximate superadditivity and the limit.} The outcome is $p_{n+m}\ge\frac{n}{n+m}p_n+\frac{m}{n+m}p_m-\varepsilon(\eta)-o(1)$ with $\varepsilon(\eta)\to0$; a Fekete-type lemma for approximately superadditive sequences (de~Bruijn--Erd\H{o}s type) then yields convergence. A geometric subsequence of sizes is not enough: the limit must be proved for every $N$.
-\end{enumerate}
-Step~2 shows why the closure draft's proposal of an unrestricted comparison was withdrawn: it had the sign reversed and ignored the dependence of the diagonal on the self-overlap (see the closure review in the repository documents). The Gaussian estimates of Step~1 and the interpolation derivative are already available (\texttt{hasDerivAt\_integral\_log\_sum\_exp\_trig} and the Gaussian-comparison file); the new work is Steps~3 and~4.
+\emph{Use in the book.} No later result of the volume uses the existence of the limit.
 \end{remark}
 
 \section{Central Limit Theorem for the Overlaps (Talagrand Section~1.10)}\label{sec:sg-tal:overlap-clt}
@@ -12418,7 +12570,7 @@ Four-replica expansion & The expansion following (1.152), involving $R_{1,2,3,4}
 \hline
 Free-energy CLT & Theorem~1.4.11 improves the result cited in [74] & Theorem~\ref{thm:sg-tal:free-energy-clt} gives quantitative moments of $N^{-1}\log Z_N$ for a deterministic field, under $\beta^2<1/4$ and the fixed-point equation. \\
 \hline
-Coupled copies & Mezard's coupling and Theorem~1.9.6 & Theorem~\ref{thm:sg-tal:thm-196} assumes existence of the coupled limit. Theorem~\ref{thm:sg-tal:coupled-subsequence} proves a subsequence result without that assumption. Both require $h\ne0$ and the stated AT instability. \\
+Coupled copies & Mezard's coupling and Theorem~1.9.6 & Theorem~\ref{thm:sg-tal:coupled-limit} proves that the coupled limit exists for all $\beta$ and $h$. Theorem~\ref{thm:sg-tal:thm-196} proves that it is not differentiable at $0$, for $h\ne0$ and under the stated AT instability. \\
 \hline
 Guerra and Lata\l{}a & Guerra's bound (1.73) and Proposition~1.3.8 & Theorems~\ref{thm:sg-tal:guerra-rs-bound} and~\ref{thm:sg-tal:fixed-point-unique} give the bound and uniqueness for a constant field, Theorems~\ref{thm:sg-tal:guerra-rs-bound-random-field} and~\ref{thm:sg-tal:fixed-point-unique-random-field} for i.i.d.\ random fields. \\
 \hline

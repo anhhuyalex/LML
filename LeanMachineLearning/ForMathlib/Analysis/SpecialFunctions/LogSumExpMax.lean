@@ -161,6 +161,18 @@ theorem abs_inv_mul_integral_log_sum_exp_sub_integral_max_le (hβ : 0 < β)
   exact abs_le.2 ⟨by linarith [integral_max_le_inv_mul_integral_log_sum_exp hβ hint],
     by linarith [inv_mul_integral_log_sum_exp_le hβ hint]⟩
 
+omit [Nonempty α] [IsProbabilityMeasure μ] in
+/-- **Fewer configurations give a smaller expected log-partition function.**  If `ι : β → α` is
+injective, then `𝔼 log ∑_b exp (H (ι b)) ≤ 𝔼 log ∑ₐ exp (H a)`. -/
+theorem integral_log_sum_exp_comp_le_of_injective [IsFiniteMeasure μ] {β : Type*} [Fintype β]
+    [Nonempty β] (hint : ∀ a, Integrable (fun ω => H ω a) μ) {ι : β → α}
+    (hι : Function.Injective ι) :
+    ∫ ω, Real.log (∑ b, Real.exp (H ω (ι b))) ∂μ ≤ ∫ ω, Real.log (∑ a, Real.exp (H ω a)) ∂μ := by
+  refine integral_mono (integrable_log_sum_exp fun b => hint (ι b)) (integrable_log_sum_exp hint)
+    fun ω => Real.log_le_log (Finset.sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty) ?_
+  exact (Finset.sum_map univ ⟨ι, hι⟩ fun a => Real.exp (H ω a)).symm.trans_le
+    (Finset.sum_le_univ_sum_of_nonneg fun _ => (Real.exp_pos _).le)
+
 end Random
 
 end MeasureTheory
