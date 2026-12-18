@@ -4457,8 +4457,8 @@ $TQ$ and $Q$ agree.
         MeasureTheory.existsUnique_isFixedPt_map_prod_infinitePi,
         MeasureTheory.transportCost_iterate_map_prod_infinitePi_le}
   \leanok
-Let $F_\omega:E^{\mathbb N}\to E$ preserve a nonempty compact set $K\subseteq E$ and satisfy
-$d(F_\omega u,F_\omega v)\le\sum_iL_i(\omega)\,d(u_i,v_i)$ on $K$ with $q=\mathbb E\sum_iL_i<1$. Let $T\mu$ be the law of
+Let $F_\omega:E^{\mathbb N}\to E$ preserve a nonempty compact set $K\subseteq E$ and satisfy, on average over $\omega$,
+$\mathbb E\,d(F_\omega u,F_\omega v)\le\sum_iq_i\,d(u_i,v_i)$ on $K$ with $q=\sum_iq_i<1$. Let $T\mu$ be the law of
 $F_\omega(u_0,u_1,\dots)$ with $u_i\sim\mu$ i.i.d. Then $T$ has exactly one fixed point $\mu_\star$ among the probability
 measures on $K$, and the optimal transport cost satisfies
 $\mathcal T_d(T^n\mu,\mu_\star)\le q^n\,\mathcal T_d(\mu,\mu_\star)$.
@@ -4611,12 +4611,367 @@ $\beta^{-1}\log\cosh(\beta x_\beta)\to|x|$ when $x_\beta\to x$, since $|y|-\log2
 neighbours is finite.
 \end{proof}
 
+\begin{lemma}[Shifting a symmetric nonincreasing function]\label{lem:inference-zk:anderson}
+  \lean{MeasureTheory.integral_mul_comp_sub_le_integral_mul,
+        ProbabilityTheory.gaussianPDFReal_zero_le_of_abs_le,
+        ProbabilityTheory.integral_comp_add_gaussianReal_le}
+  \leanok
+If $f,g$ are nonincreasing functions of the norm, then $\int f(y)\,g(y-x)\,dy\le\int f(y)\,g(y)\,dy$. Hence
+$\mathbb Ew(G+x)\le\mathbb Ew(G)$ for a centred Gaussian $G$ and a symmetric nonincreasing $w$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Substituting $y\to x-y$ shows that twice the difference of the two sides is
+$\int\big(f(y)-f(x-y)\big)\big(g(y)-g(y-x)\big)\,dy$, and the two factors have the same sign.
+\end{proof}
+
+\begin{theorem}[Exercise 4.2 (2), (4): the paramagnetic side]\label{thm:inference-zk:ex42-paramagnet}
+  \lean{MeasureTheory.integral_abs_comp_add_sub_gaussianReal_le,
+        MeasureTheory.existsUnique_isFixedPt_gaussianCavity,
+        MeasureTheory.map_prod_pi_comp_add_sum_map_neg,
+        MeasureTheory.map_neg_eq_of_isFixedPt_gaussianCavity,
+        MeasureTheory.existsUnique_isFixedPt_zeroTemperature,
+        Real.hasDerivAt_artanh_mul_tanh,
+        MeasureTheory.existsUnique_isFixedPt_positiveTemperature}
+  \leanok
+  \uses{thm:inference-zk:rde, lem:inference-zk:anderson}
+\zksource{Chapter 4, Exercise~4.2}
+Let each node have $n$ further neighbours, a centred Gaussian field $h$ of variance $v$, and send
+$g(h+\sum_{i\le n}u_i)$. Suppose that $|g(b)-g(a)|\le\int_a^bw$ with $w$ symmetric nonincreasing and
+$n\,\mathbb Ew(h)<1$. Then exactly one law of messages is invariant, and it is symmetric when $g$ is odd, so the
+magnetization vanishes. This applies at zero temperature, $g(y)=\max(-1,\min(y,1))$, when $2n^2<\pi v$ (for $n=3$:
+$v>18/\pi\approx5.73$), and at positive temperature, $g(y)=\mathrm{atanh}(\tanh J\tanh y)$, when
+\[
+n\,|\tanh J|\,\mathbb E\,\frac{1-\tanh^2h}{1-\tanh^2J\,\tanh^2h}<1 .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+$\mathbb E|g(h+a)-g(h+b)|\le\int_a^b\mathbb Ew(h+s)\,ds\le\mathbb Ew(h)\,|a-b|$ by
+Lemma~\ref{lem:inference-zk:anderson}, so the recursion contracts on average
+(Theorem~\ref{thm:inference-zk:rde}), although no single node function need contract. The spin flip maps invariant laws
+to invariant laws.
+\end{proof}
+
+\begin{theorem}[Monotone recursive distributional equations]\label{thm:inference-zk:monotone-rde}
+  \lean{MeasureTheory.integral_pi_le_integral_pi_of_monotone,
+        MeasureTheory.exists_isFixedPt_map_prod_pi_of_monotone}
+  \leanok
+Let $F_\omega:K^n\to K$ be continuous and monotone on a compact $K\subset\mathbb R$, and let $\mu_0\le T\mu_0$ in the
+stochastic order. Then $T$ has a fixed point above $\mu_0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Product measures preserve the stochastic order, so $T$ does, and the iterates $T^k\mu_0$ increase. The integrals of
+monotone functions therefore converge; every Lipschitz function is a difference of monotone ones, so $T^k\mu_0$
+converges weakly. $T$ is weakly continuous, so the limit is fixed.
+\end{proof}
+
+\begin{theorem}[Exercise 4.2 (2): the ferromagnetic side]\label{thm:inference-zk:ex42-ferromagnet}
+  \lean{MeasureTheory.exists_isFixedPt_zeroTemperature_magnetized}
+  \leanok
+  \uses{thm:inference-zk:monotone-rde}
+\zksource{Chapter 4, Exercise~4.2}
+At zero temperature with $n=3$ and $0<v\le1/8$ some invariant law of messages has magnetization at least $4/5$; its spin
+flip is another with magnetization at most $-4/5$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The law $\mu_0=\frac1{20}\delta_{-1}+\frac1{10}\delta_0+\frac{17}{20}\delta_1$ satisfies $\mu_0\le T\mu_0$, using
+$\mathbb P(h\ge0)\ge\frac12$ and $\mathbb P(h\ge-1)\ge49/50$ and a finite computation over the three incoming messages.
+Apply Theorem~\ref{thm:inference-zk:monotone-rde}.
+\end{proof}
+
 \begin{remark}[What is not formalized in Exercise 4.2]\label{rem:inference-zk:ex42-numerics}
 \zksource{Chapter 4, Exercise~4.2}
-Items (2) and (4) ask for numerical phase diagrams obtained with population dynamics. The statement behind the
-algorithm, that the recursion has a unique invariant law at low connectivity or high temperature, is
-Theorem~\ref{thm:inference-zk:population-dynamics}.
+Items (2) and (4) ask for numerical phase diagrams obtained with population dynamics. Proved are bounds on both sides of
+the boundary (Theorems~\ref{thm:inference-zk:ex42-paramagnet} and~\ref{thm:inference-zk:ex42-ferromagnet}), not the
+boundary itself: floating point computations suggest magnetized solutions at zero temperature up to much larger variance
+than $1/8$, and these are not proofs. The error of population dynamics with a finite population is not treated, and no
+figure is produced.
 \end{remark}
+
+\section{Correlation decay}\label{sec:inference-zk:decay}
+
+A message $i$ collects a field $h_i$ and the messages of its children $k\in c(i)$, and sends
+$f_i(h_i+\sum_{k\in c(i)}u_k)$ with $f_i(x)=\mathrm{atanh}(\tanh J_i\tanh x)$. On a graph the messages are the directed
+edges, but no tree structure is used below.
+
+\begin{theorem}[Decay at high temperature]\label{thm:inference-zk:decay-high}
+  \lean{MeasureTheory.abs_iterate_cavity_sub_le}
+  \leanok
+If $|\tanh J_i|\le q$ and two initial conditions differ by at most $D$, then after $n$ sweeps the messages at $i$
+differ by at most $q^nD$ times the number of walks of length $n$ from $i$.
+\end{theorem}
+\begin{proof}
+  \leanok
+$f_i$ is $|\tanh J_i|$-Lipschitz; induct on $n$.
+\end{proof}
+
+\begin{theorem}[Monotone concave maps]\label{thm:inference-zk:monotone-concave}
+  \lean{ConcaveOn.smul_le_map_of_smul_le, ConcaveOn.smul_iterate_le_iterate}
+  \leanok
+Let $F$ be monotone and concave on an order interval $[0,e]$, with $re\le F(0)$, $F(e)\le e$ and $0\le r\le1$. Then
+\[
+\big(1-(1-r)^n\big)F^n(e)\le F^n(0)\le F^n(e) .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+If $ty\le x$ then $F(x)\ge F(ty)\ge tF(y)+(1-t)F(0)$, and $F(0)\ge re\ge rF(y)$. So $F(x)\ge(t+(1-t)r)F(y)$.
+\end{proof}
+
+\begin{theorem}[Decay for ferromagnets in positive fields]\label{thm:inference-zk:decay-ferro}
+  \lean{MeasureTheory.iterate_cavity_sub_le_of_nonneg, Real.monotone_artanh_mul_tanh,
+        Real.concaveOn_artanh_mul_tanh}
+  \leanok
+  \uses{thm:inference-zk:monotone-concave}
+\zksource{Chapter 4, Sections~4.3.2 and 4.4}
+Let $J_i,h_i\ge0$ and $rJ_i\le f_i(h_i)$. The messages started from the free boundary $0$ and from the plus boundary
+$J$ are ordered and differ by at most $(1-r)^nJ_i$ after $n$ sweeps, \emph{whatever the degrees are}.
+\end{theorem}
+\begin{proof}
+  \leanok
+$f_i$ is increasing and concave on $[0,\infty)$; apply Theorem~\ref{thm:inference-zk:monotone-concave} with $e=J$.
+\end{proof}
+
+\begin{theorem}[Monotone concave recursive distributional equations]\label{thm:inference-zk:concave-rde}
+  \lean{MeasureTheory.IsMonotoneConcaveRecursion,
+        MeasureTheory.IsMonotoneConcaveRecursion.transportCost_iterate_le,
+        MeasureTheory.IsMonotoneConcaveRecursion.existsUnique_isFixedPt,
+        MeasureTheory.IsMonotoneConcaveRecursion.transportCost_le_of_sub_le,
+        MeasureTheory.existsUnique_isFixedPt_of_transportCost_iterate,
+        MeasureTheory.map_prod_infinitePi_map_comp}
+  \leanok
+  \uses{thm:inference-zk:monotone-concave, thm:inference-zk:rde}
+Let $F_\omega$ be monotone and concave on $[0,b]^{\mathbb N}$ with $rb\le F_\omega(0)$, $F_\omega(b)\le b$ and $r>0$.
+Then any two populations started on $[0,b]$ are within $2b(1-r)^n$ in Wasserstein distance after $n$ steps. If
+moreover $F_\omega$ is Lipschitz on average with a finite constant (not necessarily less than one), there is exactly one
+invariant law on $[0,b]$. If $G_\omega$ is another such recursion with $F_\omega-\delta\le G_\omega\le F_\omega$, the
+two invariant laws are within $\delta/r^2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Run two populations with the same randomness from a coupling: the constraints $ty\le x\le y$ are preserved, with $t$
+improving as in Theorem~\ref{thm:inference-zk:monotone-concave}. For the last statement $t=r/(r+\delta/(rb))$ is
+invariant.
+\end{proof}
+
+\begin{theorem}[The ferromagnetic cavity equation]\label{thm:inference-zk:ferro-law}
+  \lean{MeasureTheory.existsUnique_isFixedPt_ferromagnet,
+        MeasureTheory.transportCost_le_of_isFixedPt_ferromagnet,
+        MeasureTheory.exists_lintegral_edist_cavityBias_le}
+  \leanok
+  \uses{thm:inference-zk:concave-rde}
+\zksource{Chapter 4, Section~4.4}
+For $J>0$, random degrees of finite mean and random fields $h\ge h_{\min}>0$, the cavity equation has exactly one
+solution on $[0,J]$, at every temperature. For $J_1\le J_2$ the two solutions are within $(J_2-J_1)/r^2$ with
+$r=f_{J_1}(h_{\min})/J_2$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Theorem~\ref{thm:inference-zk:concave-rde}: $f_J$ is monotone and $1$-Lipschitz in $J$.
+\end{proof}
+
+\begin{theorem}[Griffiths--Kelly--Sherman for characters; Ginibre 1970]\label{thm:inference-zk:gks}
+  \lean{MeasureTheory.integral_character_mul_exp_nonneg,
+        MeasureTheory.abs_integral_tilted_character_le,
+        MeasureTheory.integral_tilted_character_mul_le}
+  \leanok
+Let $\mu$ be a finite invariant measure on a group, $\chi_c$ finitely many $\pm1$-valued characters and
+$\langle\cdot\rangle_K$ the Gibbs mean with weight $\exp\sum_cK_c\chi_c$. For a character $\psi$: if $|K'|\le K$ then
+$|\langle\psi\rangle_{K'}|\le\langle\psi\rangle_K$; and if $K\ge0$ then
+$\langle\psi\rangle_K\langle\varphi\rangle_K\le\langle\psi\varphi\rangle_K$. For the Ising model on a hypergraph this
+says that correlations increase with couplings and fields, and that every boundary condition is dominated by the plus
+boundary.
+\end{theorem}
+\begin{proof}
+  \leanok
+For $K\ge0$, $\langle\psi\rangle_K\ge0$ by expanding the exponential into characters with nonnegative coefficients.
+Writing the second copy of the system as $x'=xy$ turns both inequalities into averages over $y$ of this one.
+\end{proof}
+
+\section{The local limit of sparse random graphs}\label{sec:inference-zk:local}
+
+\begin{lemma}[Recursions along self-avoiding paths]\label{lem:inference-zk:saw-recursion}
+  \lean{SimpleGraph.selfAvoidingRecursion, SimpleGraph.selfAvoidingRecursion_eq_comap,
+        SimpleGraph.selfAvoidingRecursion_eq_of_forall_walk,
+        SimpleGraph.selfAvoidingRecursion_congr,
+        SimpleGraph.IsAcyclic.selfAvoidingRecursion_eq_iterate}
+  \leanok
+\zksource{Chapter 4, Section~4.3.1}
+Fix node functions $g_v$ and a value $m_0$. For a vertex $v$ and a set $A$ of excluded vertices put
+$r^0_A(v)=m_0$ and $r^{l+1}_A(v)=g_v\big(\sum_{k\sim v,\,k\notin A}r^l_{A\cup\{v\}}(k)\big)$.
+\begin{enumerate}
+\item Deleting the excluded vertices from the graph does not change $r^l_A(v)$.
+\item Nor does excluding further vertices, if every walk from $v$ to one of them which avoids $A$ is longer than $l$.
+\item $r^l_A(v)$ only depends on $g_x$ for $x$ at distance less than $l$ from $v$.
+\item On a forest, $r^n_{\{j\}}(i)$ is the message $i\to j$ after $n$ parallel sweeps from $m_0$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+Induction on $l$: the children of $v$ are the same on both sides, and the hypotheses are inherited by each child. For
+(4), a walk from a child $k$ of $i$ to $j$ which avoids $i$ would close a cycle.
+\end{proof}
+
+\begin{theorem}[The local limit, seen by recursions]\label{thm:inference-zk:local-limit}
+  \lean{SimpleGraph.tendsto_integral_selfAvoidingRecursion_binomialRandom,
+        SimpleGraph.map_comap_binomialRandom, SimpleGraph.map_adj_comap_binomialRandom,
+        SimpleGraph.binomialRandom_real_edist_le, tendsto_tsum_smul_of_tendsto_of_hasSum}
+  \leanok
+  \uses{lem:inference-zk:saw-recursion}
+\zksource{Chapter 4, Sections~4.3.1 and~4.3.2}
+Give the vertices of $G(n,p_n)$, $np_n\to c$, independent marks $\omega_v\sim\rho$, and run the recursion with node
+functions $g_v=g(\omega_v,\cdot)$, where $g$ is measurable. For $m$ distinct vertices the values $r^l_\emptyset(e_j)$
+converge jointly to independent variables, each with law $T^l\delta_{m_0}$, where $T\nu$ is the law of
+$g(\omega,\sum_{i<d}q_i)$ with $d\sim{\rm Poisson}(c)$, $\omega\sim\rho$ and $q_i\sim\nu$ independent. The
+convergence holds for every bounded measurable test function.
+\end{theorem}
+\begin{proof}
+  \leanok
+Induction on $l$. The edges at the $m$ vertices are independent of the graph on the other $n$ vertices, which is a
+sparse random graph, and of each other. With probability tending to $1$ no two of the $m$ vertices are within distance
+$l+3$, and then their neighbours are distinct new vertices, at which the induction hypothesis applies. The numbers of
+neighbours are asymptotically Poisson, and Scheff\'e's lemma exchanges the limit and the sum over them.
+\end{proof}
+
+\begin{theorem}[Comparison inequalities for the Ising model]\label{thm:inference-zk:ising-comparison}
+  \lean{SimpleGraph.isingEnergy, SimpleGraph.abs_integral_tilted_isingEnergy_le,
+        SimpleGraph.integral_tilted_isingEnergy_mul_le, SimpleGraph.integral_tilted_isingEnergy_induce,
+        MeasureTheory.integral_count_tilted_prod_fst}
+  \leanok
+  \uses{thm:inference-zk:gks}
+\zksource{Chapter 4, Section~4.3.3}
+Let $\langle\cdot\rangle$ be the Ising model on $G$ with fields $h$ and couplings $J_e$.
+\begin{enumerate}
+\item (Ginibre) If $G'\subseteq G$, $|h'|\le h$ and $|J'_e|\le J_e$, then $|\langle\chi\rangle'|\le\langle\chi\rangle$
+  for every product $\chi$ of spins.
+\item Let $h,J\ge0$, let $S$ be a set of vertices, $\chi$ a product of spins in $S$ and $\varphi\ge0$ a function of the
+  spins outside $S$. Then $\langle\chi\varphi\rangle\le\langle\chi\rangle^+_S\,\langle\varphi\rangle$, where
+  $\langle\cdot\rangle^+_S$ keeps only the edges inside $S$ and raises the field at $i\in S$ by
+  $\sum_{k\in\partial i\setminus S}J_{ik}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) is Theorem~\ref{thm:inference-zk:gks} for the characters $s_i$ and $s_is_j$. (2) Fix the spins outside $S$. The
+spins in $S$ then feel the fields $h_i+\sum_{k\notin S}J_{ik}s_k$, bounded in absolute value by the raised fields, so
+(1) bounds their correlation. Average against $\varphi$.
+\end{proof}
+
+\begin{theorem}[Magnetizations between two tree recursions]\label{thm:inference-zk:recursion-bounds}
+  \lean{SimpleGraph.IsTree.integral_tilted_isingEnergy_mem_Icc,
+        SimpleGraph.tanh_le_integral_tilted_isingEnergy,
+        SimpleGraph.integral_tilted_isingEnergy_mul_le_tanh}
+  \leanok
+  \uses{lem:inference-zk:saw-recursion, thm:inference-zk:ising-comparison, thm:inference-zk:ising-tree}
+\zksource{Chapter 4, Sections~4.3.3 and~4.3.4}
+Let $h\ge0$, $J\ge0$, $g_v(y)={\rm atanh}(\tanh J\tanh(h_v+y))$, and suppose the ball of radius $n+1$ around $v$ is a
+tree. Put $H^{m_0}=h_v+\sum_{k\sim v}r^n_{\{v\}}(k)$. Then $\tanh H^0\le\langle s_v\rangle$, and for every
+$\varphi\ge0$ depending only on the spins outside the ball,
+$\langle s_v\varphi\rangle\le\tanh H^J\,\langle\varphi\rangle$. The rest of the graph is arbitrary.
+\end{theorem}
+\begin{proof}
+  \leanok
+On a tree the true messages are the unique fixed point of the parallel sweeps, they lie in $[0,J]$, and the sweeps are
+monotone; so the sweeps from $0$ and from $J$ bracket them. On a general graph, Theorem
+\ref{thm:inference-zk:ising-comparison}~(1) drops the edges leaving the ball for the lower bound, and (2) replaces
+them by boundary fields for the upper bound; the recursion from $J$ does not see these fields.
+\end{proof}
+
+\begin{theorem}[The sparse ferromagnet: factorization]\label{thm:inference-zk:factorization}
+  \lean{SimpleGraph.tendsto_integral_magnetization_binomialRandom,
+        SimpleGraph.tendsto_integral_covariance_binomialRandom,
+        SimpleGraph.integral_tilted_isingEnergy_mul_integral_le,
+        tendsto_dist_of_tendsto_dist_of_forall_dist_le}
+  \leanok
+  \uses{thm:inference-zk:local-limit, thm:inference-zk:recursion-bounds, thm:inference-zk:gks}
+\zksource{Chapter 4, Sections~4.3.2--4.3.4}
+Take the Ising model on $G(n,p_n)$, $np_n\to c$, with independent fields $f(\omega_v)\ge0$ and coupling $J>0$, and let
+$T$ be the recursion of Theorem~\ref{thm:inference-zk:local-limit} with $g(\omega,y)={\rm atanh}(\tanh J\tanh(f(\omega)+y))$.
+Suppose $T^l\delta_0$ and $T^l\delta_J$ converge weakly to the same law $\nu$. Then
+\begin{enumerate}
+\item the magnetizations of $m$ distinct vertices converge in law to independent copies of $\tanh z/\tanh J$,
+  $z\sim\nu$;
+\item for two distinct vertices $\mathbb E\,(\langle s_is_k\rangle-\langle s_i\rangle\langle s_k\rangle)\to0$, the
+  covariance being nonnegative.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+If the ball of radius $l+1$ around $v$ is a tree, then $\tanh r^{l+1}_\emptyset(v)/\tanh J$, computed from the boundary
+values $0$ and $J$, brackets $\langle s_v\rangle$ by Theorem~\ref{thm:inference-zk:recursion-bounds}; the ball is a tree
+with high probability, and the expectations of the two bounds converge to $\int\tanh z/\tanh J$ against $T^{l+1}\delta_0$
+and $T^{l+1}\delta_J$. Take $n\to\infty$ and then $l\to\infty$. For (2), two fixed vertices are at distance more than
+$l+1$ with high probability; apply the upper bound with $\varphi=1+s_k$, and Griffiths' second inequality.
+\end{proof}
+
+\begin{theorem}[Positive fields satisfy the hypothesis]\label{thm:inference-zk:factorization-positive}
+  \lean{SimpleGraph.exists_isFixedPt_tendsto_iterate_of_pos,
+        MeasureTheory.tendsto_transportCost_iterate_ferromagnet,
+        MeasureTheory.tendsto_integral_of_tendsto_transportCost}
+  \leanok
+  \uses{thm:inference-zk:factorization, thm:inference-zk:ferro-law}
+\zksource{Chapter 4, Section~4.3.2}
+If $f\ge h_{\min}>0$, then for every $c$ and $J>0$ the recursion has one invariant law $\nu$ on $[0,J]$ and
+$T^l\delta_0,T^l\delta_J\to\nu$. So Theorem~\ref{thm:inference-zk:factorization} applies at every temperature.
+\end{theorem}
+\begin{proof}
+  \leanok
+The recursion is monotone and concave, so its iterates from laws on $[0,J]$ approach each other geometrically in
+transport distance.
+\end{proof}
+
+\begin{theorem}[The sparse ferromagnet: the limit of the free entropy]\label{thm:inference-zk:free-entropy-limit}
+  \lean{SimpleGraph.tendsto_integral_integral_log_sum_exp_binomialRandom,
+        SimpleGraph.tendsto_integral_pair_binomialRandom,
+        SimpleGraph.integral_integral_log_sum_exp_isingEnergy_eq,
+        SimpleGraph.hasDerivAt_integral_integral_log_sum_exp_isingEnergy_pair,
+        SimpleGraph.integral_tilted_isingEnergy_sup_edge,
+        SimpleGraph.integral_sum_edgeFinset_binomialRandom,
+        SimpleGraph.integral_integral_comap_equiv,
+        MeasureTheory.integral_count_tilted_add_mul_sign,
+        Real.abs_add_div_one_add_mul_sub_le}
+  \leanok
+  \uses{thm:inference-zk:factorization, thm:inference-zk:factorization-positive}
+\zksource{Chapter 4, Section~4.3.3}
+In the setting of Theorem~\ref{thm:inference-zk:factorization}, suppose that for every coupling $x\in(0,J]$ the
+iterates $T_x^l\delta_0$, $T_x^l\delta_x$ converge to a law $\nu_x$ on $[0,x]$. Let $g_x(a)=(a+\tanh x)/(1+a\tanh x)$ and
+let $m,m'$ be independent with the law of $\tanh z/\tanh x$, $z\sim\nu_x$. Then
+\[
+\frac1n\,\mathbb E\log Z_n(J)\;\longrightarrow\;\mathbb E\log\big(2\cosh f(\omega)\big)
++\int_0^J\frac c2\,\mathbb E\,g_x(mm')\,dx .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Differentiating in the coupling, $\frac d{dx}\mathbb E\log Z_n(x)=\mathbb E\sum_{e\in G}\langle s_is_j\rangle_G$. The
+indicator of an edge $ij$ of $G(n,p)$ is independent of the graph without it, and adding the edge $ij$ turns
+$\langle s_is_j\rangle$ into $g_x(\langle s_is_j\rangle)$ (the weight of the new edge is $\cosh x\,(1+s_is_j\tanh x)$);
+so the derivative is $p\sum_{i<j}\mathbb E\langle s_is_j\rangle_{G+ij}$, and exchangeability makes the $\binom n2$ terms
+equal. At $x=0$ the spins are independent, which gives the first term. By Theorem~\ref{thm:inference-zk:factorization},
+$\langle s_0s_1\rangle$ becomes the product of two independent magnetizations, $g_x$ is Lipschitz on $[-1,1]$, and
+removing the edge $01$ changes the mean by at most $2p$. The coefficient $p\binom n2/n\to c/2$; conclude by dominated
+convergence in $x$ (the integrand is at most $1$) and the fundamental theorem of calculus.
+\end{proof}
+
+\begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}
+  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le,
+        SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le,
+        SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div,
+        ProbabilityTheory.integral_uniformOn_coe_finset}
+  \leanok
+\zksource{Chapter 4, Section~4.3.1}
+Let $F_n$ be a function of graphs on $n$ vertices which changes by at most $L$ when an edge is added, and let
+$np_n\to c$, $M_n/n\to c/2$. Then $\big(\mathbb E_{G(n,p_n)}F_n-\mathbb E_{G(n,M_n)}F_n\big)/n\to0$.
+\end{theorem}
+\begin{proof}
+  \leanok
+Counting pairs of an $(m+1)$-subset and one of its elements shows that the average of $F$ over $m$-subsets is
+$L$-Lipschitz in $m$. The graph $G(n,p)$ conditioned on having $m$ edges is uniform, so the two expectations differ by at
+most $L\,\mathbb E|{\rm Bin}(\binom n2,p)-M|$, which is $o(n)$.
+\end{proof}
 
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 

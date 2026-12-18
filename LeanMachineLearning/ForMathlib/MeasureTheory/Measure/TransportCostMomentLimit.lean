@@ -25,7 +25,6 @@ subsequence converging for the transport cost to some `ν` (Prokhorov and
 ## Main declarations
 
 * `MeasureTheory.lipschitzWith_list_prod`: moments are Lipschitz.
-* `MeasureTheory.tendsto_integral_of_tendsto_transportCost`.
 * `MeasureTheory.tendsto_transportCost_of_moments`: the abstract theorem, for a sequentially
   continuous `T`.
 * `MeasureTheory.tendsto_transportCost_of_moments_of_lipschitz`: the Lipschitz case.
@@ -76,36 +75,6 @@ theorem lipschitzWith_list_prod (g : 𝔉 → Y → ℝ) (hg : ∀ f y, |g f y| 
               · exact hb y'
         _ = (l.length + 1) * dist y y' := by ring
 
-section Limit
-
-variable [MeasurableSpace Y] [BorelSpace Y]
-
-/-- **Lipschitz functions are continuous for the transport cost.** If `W (ρ k, ρ) → 0` and `G` is
-Lipschitz and bounded, then `∫ G dρ k → ∫ G dρ`. -/
-theorem tendsto_integral_of_tendsto_transportCost {ι : Type*} {L : Filter ι} {K : ℝ≥0}
-    {G : Y → ℝ} (hG : LipschitzWith K G) (hGb : ∀ y, |G y| ≤ 1) (ρs : ι → Measure Y)
-    [∀ i, IsProbabilityMeasure (ρs i)] (ρ : Measure Y) [IsProbabilityMeasure ρ]
-    (h : Tendsto (fun i => transportCost (fun a b : Y => edist a b) (ρs i) ρ) L (𝓝 0)) :
-    Tendsto (fun i => ∫ y, G y ∂ρs i) L (𝓝 (∫ y, G y ∂ρ)) := by
-  have hint : ∀ ρ' : Measure Y, IsProbabilityMeasure ρ' → Integrable G ρ' := fun ρ' _ =>
-    Integrable.of_bound hG.continuous.aestronglyMeasurable 1
-      (Eventually.of_forall fun y => by simpa using hGb y)
-  have hK : LipschitzWith (max K 1) G := hG.weaken (le_max_left _ _)
-  have hK0 : max K 1 ≠ 0 := by positivity
-  have h1 : ∀ i, ENNReal.ofReal |∫ y, G y ∂ρs i - ∫ y, G y ∂ρ| ≤
-      (max K 1 : ℝ≥0) * transportCost (fun a b : Y => edist a b) (ρs i) ρ := fun i =>
-    ofReal_abs_integral_sub_le_transportCost hK0 hK (hint _ inferInstance) (hint _ inferInstance)
-  have h2 : Tendsto (fun i => ENNReal.ofReal |∫ y, G y ∂ρs i - ∫ y, G y ∂ρ|) L (𝓝 0) := by
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by have := ENNReal.Tendsto.const_mul (a := ((max K 1 : ℝ≥0) : ℝ≥0∞)) h
-            (Or.inr ENNReal.coe_ne_top)
-          rwa [mul_zero] at this) (fun _ => zero_le) h1
-  have h3 := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h2
-  simp only [Function.comp_def, ENNReal.toReal_ofReal (abs_nonneg _), ENNReal.toReal_zero] at h3
-  exact (tendsto_sub_nhds_zero_iff).1 (tendsto_zero_iff_abs_tendsto_zero _ |>.2 h3)
-
-end Limit
-
 section Main
 
 variable [CompleteSpace Y] [SecondCountableTopology Y] [MeasurableSpace Y] [BorelSpace Y]
@@ -153,10 +122,14 @@ theorem tendsto_transportCost_of_moments {D : ℝ≥0∞} (hD : ∀ x y : Y, edi
   have hmomν : ∀ l : List 𝔉, ∫ y, (l.map fun f => g f y).prod ∂(ν : Measure Y) =
       ∫ y, (l.map fun f => g f y).prod ∂(T (ν : Measure Y)) := fun l => by
     obtain ⟨hb, hlip⟩ := lipschitzWith_list_prod (fun f y => g f y) hg hg1 l
-    have h1 := tendsto_integral_of_tendsto_transportCost hlip hb
-      (fun k => (μ (a k) : Measure Y)) (ν : Measure Y) hlimW
-    have h2 := tendsto_integral_of_tendsto_transportCost hlip hb
-      (fun k => T (μ (a k) : Measure Y)) (T (ν : Measure Y)) hlimT
+    have hint : ∀ ρ : Measure Y, IsProbabilityMeasure ρ →
+        Integrable (fun y => (l.map fun f => g f y).prod) ρ := fun ρ _ =>
+      .of_bound hlip.continuous.aestronglyMeasurable 1 (.of_forall fun y =>
+        (Real.norm_eq_abs _).trans_le (hb y))
+    have h1 := tendsto_integral_of_tendsto_transportCost hlimW hlip
+      (fun k => hint _ inferInstance) (hint _ hν)
+    have h2 := tendsto_integral_of_tendsto_transportCost hlimT hlip
+      (fun k => hint _ (hTa k)) (hint _ hTν)
     have h3 := (hmom l).comp ha_mono
     have := tendsto_nhds_unique (h1.sub h2) h3
     linarith

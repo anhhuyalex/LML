@@ -367,13 +367,11 @@ theorem tendsto_integral_of_tendsto_transportCost_edist_sq {E : Type*} [NormedAd
     (hθ : Tendsto (fun i => transportCost (fun x y => edist x y ^ 2) (θs i) θ) L (𝓝 0))
     {g : α → E} {K : NNReal} (hg : LipschitzWith K g) (hgs : ∀ i, Integrable g (θs i))
     (hgθ : Integrable g θ) : Tendsto (fun i => ∫ x, g x ∂θs i) L (𝓝 (∫ x, g x ∂θ)) := by
-  simp only [tendsto_iff_edist_tendsto_0, edist_eq_enorm_sub]
-  have h := (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-    (by simpa using ENNReal.Tendsto.const_mul (a := (K : ℝ≥0∞) ^ 2) hθ (Or.inr (by finiteness)))
-    (fun _ => zero_le)
-    fun i => enorm_integral_sub_sq_le_transportCost hg (hgs i) hgθ).ennrpow_const (2 : ℝ)⁻¹
-  refine (h.congr fun i => ?_).trans (by simp)
-  exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero _
+  refine tendsto_integral_of_tendsto_transportCost ?_ hg hgs hgθ
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using hθ.ennrpow_const (2 : ℝ)⁻¹) (fun _ => zero_le) fun i => ?_
+  rw [ENNReal.le_rpow_inv_iff (by norm_num : (0 : ℝ) < 2), ENNReal.rpow_two]
+  exact transportCost_edist_sq_le (θs i) θ
 
 end Quadratic
 

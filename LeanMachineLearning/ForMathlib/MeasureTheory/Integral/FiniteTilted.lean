@@ -108,6 +108,23 @@ theorem integral_count_tilted_fiber (A : α → ℝ) {ε : Type*} [Fintype ε]
       rw [Finset.sum_mul]
     _ = _ := by rw [Finset.mul_sum]
 
+omit [Fintype α] in
+/-- A coordinate on which the energy does not depend integrates out of a finite Gibbs average. -/
+theorem integral_count_tilted_prod_fst [Finite α] {β : Type*} [Finite β] [Nonempty β]
+    [MeasurableSpace β] [MeasurableSingletonClass β] (A f : α → ℝ) :
+    ∫ x : α × β, f x.1 ∂(Measure.count.tilted fun x => A x.1) =
+      ∫ a, f a ∂(Measure.count.tilted A) := by
+  have := Fintype.ofFinite α
+  have := Fintype.ofFinite β
+  have h := integral_count_tilted_fiber A (fun _ (_ : β) => 0) (fun a _ => f a)
+  simp only [add_zero, Real.exp_zero, one_mul, mul_one, Finset.sum_const, Finset.card_univ,
+    nsmul_eq_mul] at h
+  have hβ : (Fintype.card β : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  simp only [mul_left_comm _ (Fintype.card β : ℝ), mul_comm (Real.exp _) (Fintype.card β : ℝ),
+    ← Finset.mul_sum] at h
+  rw [h, mul_div_mul_left _ _ hβ, integral_count_tilted]
+  simp only [div_mul_eq_mul_div, ← Finset.sum_div]
+
 /-- **Two replicas of a Gibbs measure as a double sum.**  A function of two independent replicas
 integrates against the product of two Gibbs measures to the double sum with the Gibbs weights
 `exp (f a) / ∑_b exp (f b)`. -/
@@ -219,5 +236,67 @@ theorem norm_integral_le_sum_norm {E : Type*} [NormedAddCommGroup E] [NormedSpac
 theorem norm_integral_count_tilted_le [Nonempty α] (f g : α → ℝ) :
     ‖∫ a, g a ∂(Measure.count.tilted f)‖ ≤ ∑ a, |g a| := by
   simpa only [Real.norm_eq_abs] using norm_integral_le_sum_norm (Measure.count.tilted f) g
+
+omit [Fintype α] in
+/-- The Gibbs average of an observable bounded by `C` is bounded by `C`. -/
+theorem abs_integral_count_tilted_le_of_forall [Finite α] [Nonempty α] (E g : α → ℝ) {C : ℝ}
+    (hg : ∀ x, |g x| ≤ C) : |∫ x, g x ∂Measure.count.tilted E| ≤ C := by
+  have := Fintype.ofFinite α
+  have : IsProbabilityMeasure (Measure.count.tilted E) :=
+    isProbabilityMeasure_tilted Integrable.of_finite
+  simpa using norm_integral_le_of_norm_le_const (C := C)
+    (μ := Measure.count.tilted E) (.of_forall fun x => (Real.norm_eq_abs _).trans_le (hg x))
+
+omit [Fintype α] in
+/-- **Adding one sign to a Gibbs weight.** If `s a = ±1` and the energy `H` is changed to
+`H + t s`, the Gibbs average of `s` goes from `m` to `(m + tanh t) / (1 + m tanh t)`, whatever the
+model: `exp (t s) = cosh t (1 + s tanh t)` and `s² = 1`. -/
+theorem integral_count_tilted_add_mul_sign [Finite α] [Nonempty α] (H s : α → ℝ)
+    (hs : ∀ a, s a = 1 ∨ s a = -1) (t : ℝ) :
+    ∫ a, s a ∂(Measure.count.tilted fun a => H a + t * s a) =
+      ((∫ a, s a ∂(Measure.count.tilted H)) + Real.tanh t) /
+        (1 + (∫ a, s a ∂(Measure.count.tilted H)) * Real.tanh t) := by
+  have := Fintype.ofFinite α
+  have hct : 0 < Real.cosh t := Real.cosh_pos t
+  have hp : Real.exp t = Real.cosh t * (1 + Real.tanh t) := by
+    rw [Real.tanh_eq_sinh_div_cosh, mul_add, mul_one, mul_div_cancel₀ _ hct.ne',
+      Real.cosh_add_sinh]
+  have hm : Real.exp (-t) = Real.cosh t * (1 - Real.tanh t) := by
+    rw [Real.tanh_eq_sinh_div_cosh, mul_sub, mul_one, mul_div_cancel₀ _ hct.ne',
+      Real.cosh_sub_sinh]
+  have hexp : ∀ a, Real.exp (H a + t * s a) =
+      Real.cosh t * Real.exp (H a) * (1 + s a * Real.tanh t) := fun a => by
+    rcases hs a with h | h
+    · rw [h, mul_one, Real.exp_add, hp]; ring
+    · rw [h, mul_neg_one, Real.exp_add, hm]; ring
+  have hZ : 0 < ∑ b, Real.exp (H b) := sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
+  have hss : ∀ a, s a * s a = 1 := fun a => by rcases hs a with h | h <;> rw [h] <;> norm_num
+  have hn : ∑ a, Real.exp (H a + t * s a) * s a =
+      Real.cosh t * ((∑ a, Real.exp (H a) * s a) + Real.tanh t * ∑ a, Real.exp (H a)) := by
+    simp only [mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun a _ => ?_
+    rw [hexp]
+    linear_combination (Real.cosh t * Real.exp (H a) * Real.tanh t) * hss a
+  have hd : ∑ a, Real.exp (H a + t * s a) =
+      Real.cosh t * ((∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a) := by
+    simp only [mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun a _ => ?_
+    rw [hexp]
+    ring
+  have hpos : 0 < ∑ a, Real.exp (H a + t * s a) :=
+    sum_pos (fun _ _ => Real.exp_pos _) univ_nonempty
+  rw [integral_count_tilted, integral_count_tilted]
+  simp only [div_mul_eq_mul_div, ← sum_div]
+  rw [hn]
+  rw [hd] at hpos ⊢
+  have hq : 0 < (∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a :=
+    (pos_iff_pos_of_mul_pos hpos).1 hct
+  have hq' : 0 < 1 + (∑ a, Real.exp (H a) * s a) / (∑ a, Real.exp (H a)) * Real.tanh t := by
+    have : 1 + (∑ a, Real.exp (H a) * s a) / (∑ a, Real.exp (H a)) * Real.tanh t =
+        ((∑ a, Real.exp (H a)) + Real.tanh t * ∑ a, Real.exp (H a) * s a) /
+          ∑ a, Real.exp (H a) := by field_simp
+    rw [this]
+    exact div_pos hq hZ
+  field_simp
 
 end MeasureTheory
