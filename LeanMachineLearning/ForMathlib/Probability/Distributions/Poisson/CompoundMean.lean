@@ -71,14 +71,14 @@ theorem integrable_and_integral_sum_range_poisson_infinitePi {b : T → ℝ} (hb
   have hint : Integrable (fun z : ℕ × (ℕ → T) => ∑ k ∈ range z.1, b (z.2 k))
       ((poissonMeasure lam).prod Pn) := by
     refine (integrable_prod_iff hmeas.aestronglyMeasurable).2 ⟨ae_of_all _ fun n => hfib n, ?_⟩
-    refine ((integrable_id_poissonMeasure lam).mul_const (∫ y, |b y| ∂ν)).mono'
+    refine ((integrable_natCast_poissonMeasure lam).mul_const (∫ y, |b y| ∂ν)).mono'
       (measurable_from_nat.aestronglyMeasurable) (ae_of_all _ fun n => ?_)
     rw [Real.norm_eq_abs, abs_of_nonneg (integral_nonneg fun _ => norm_nonneg _)]
     exact hfibabs n
   refine ⟨hint, ?_⟩
   rw [integral_prod _ hint]
   simp_rw [hfibint]
-  rw [integral_mul_const, integral_id_poissonMeasure]
+  rw [integral_mul_const, integral_natCast_poissonMeasure]
 
 variable {J Ω : Type*} [Fintype J] [MeasurableSpace Ω]
 
@@ -113,10 +113,10 @@ theorem integrable_and_integral_sum_pi_sum_range_add (P₀ : Measure Ω) [IsProb
     have hmp := measurePreserving_fst (μ := poissonMeasure lam)
       (ν := Measure.infinitePi fun _ : ℕ => ν)
     exact hmp.integrable_comp_of_integrable (g := fun n : ℕ => (n : ℝ))
-      (integrable_id_poissonMeasure lam)
+      (integrable_natCast_poissonMeasure lam)
   have hne : ∫ w : ℕ × (ℕ → T), (w.1 : ℝ) ∂μ₀ = lam := by
     rw [hμ₀, integral_fun_fst]
-    simp [integral_id_poissonMeasure]
+    simp [integral_natCast_poissonMeasure]
   -- the pieces
   have hFI : ∀ I : J, Integrable (fun z : (J → ℕ × (ℕ → T)) × Ω =>
       ∑ k ∈ range (z.1 I).1, b ((z.1 I).2 k)) (P₁.prod P₀) := fun I => by

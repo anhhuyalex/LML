@@ -177,7 +177,7 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
       linarith
     have hi1 : Integrable (fun r : ℕ => ⨆ γ' : {γ' : ℝ≥0 // γ' ≤ γ₀},
         c γ' (N - k) (r * (p - 1))) (poissonMeasure m) := by
-      refine Integrable.mono' ((integrable_id_poissonMeasure m).const_mul (2 * p))
+      refine Integrable.mono' ((integrable_natCast_poissonMeasure m).const_mul (2 * p))
         measurable_from_nat.aestronglyMeasurable (ae_of_all _ fun r => ?_)
       rw [Real.norm_of_nonneg (hD0 _)]
       refine (hD2 _).trans ?_
@@ -186,12 +186,12 @@ theorem cost_le_of_poisson_recursion {p : ℕ} (hp : 1 ≤ p) {γ₀ : ℝ≥0} 
       nlinarith [mul_le_mul_of_nonneg_left hpq hr]
     have hi2 : Integrable (fun r : ℕ => 2 * (1 / 2) ^ n * p * (r : ℝ) +
         2 * p ^ 3 * A n / N * (r : ℝ) ^ 3) (poissonMeasure m) :=
-      ((integrable_id_poissonMeasure m).const_mul _).add
+      ((integrable_natCast_poissonMeasure m).const_mul _).add
         ((integrable_pow_natCast_poissonMeasure m 3).const_mul _)
     have hI := integral_mono hi1 hi2 hpt
-    rw [integral_add ((integrable_id_poissonMeasure m).const_mul _)
+    rw [integral_add ((integrable_natCast_poissonMeasure m).const_mul _)
       ((integrable_pow_natCast_poissonMeasure m 3).const_mul _), integral_const_mul,
-      integral_const_mul, integral_id_poissonMeasure, integral_cube_poissonMeasure] at hI
+      integral_const_mul, integral_natCast_poissonMeasure, integral_cube_poissonMeasure] at hI
     have hm0 : (0 : ℝ) ≤ m := m.2
     have hγ0 : (0 : ℝ) ≤ γ₀ := γ₀.2
     have hmom := poisson_moment_combination_le hm0 hm hk1' hγ0

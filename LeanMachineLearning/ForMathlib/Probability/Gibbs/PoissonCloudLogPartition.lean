@@ -167,7 +167,7 @@ theorem integrable_integral_log_sum_exp_cloudEnergy
   have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => (n a : ℝ))
       (Measure.pi fun a => poissonMeasure (q a)) := fun a =>
     (measurePreserving_eval (fun a => poissonMeasure (q a)) a).integrable_comp_of_integrable
-      (g := fun m : ℕ => (m : ℝ)) (integrable_id_poissonMeasure (q a))
+      (g := fun m : ℕ => (m : ℝ)) (integrable_natCast_poissonMeasure (q a))
   have hg : Integrable (fun n : Λ → ℕ => log (Fintype.card A) + ∑ a, n a * M a)
       (Measure.pi fun a => poissonMeasure (q a)) :=
     (integrable_const _).add (integrable_finsetSum _ fun a _ => (hcoord a).mul_const _)
@@ -189,7 +189,7 @@ theorem integrable_log_sum_exp_cloudEnergy_prod
   have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => (n a : ℝ))
       (Measure.pi fun a => poissonMeasure (q a)) := fun a =>
     (measurePreserving_eval (fun a => poissonMeasure (q a)) a).integrable_comp_of_integrable
-      (g := fun m : ℕ => (m : ℝ)) (integrable_id_poissonMeasure (q a))
+      (g := fun m : ℕ => (m : ℝ)) (integrable_natCast_poissonMeasure (q a))
   have hg : Integrable (fun n : Λ → ℕ => log (Fintype.card A) + ∑ a, n a * M a)
       (Measure.pi fun a => poissonMeasure (q a)) :=
     (integrable_const _).add (integrable_finsetSum _ fun a _ => (hcoord a).mul_const _)
@@ -235,7 +235,7 @@ theorem abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le {C : Λ �
   have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => |(n a : ℝ) - q a|) ρ := fun a =>
     ((measurePreserving_eval (fun a => poissonMeasure (q a)) a).integrable_comp_of_integrable
       (g := fun k : ℕ => |(k : ℝ) - q a|)
-      ((integrable_id_poissonMeasure (q a)).sub (integrable_const _)).abs)
+      ((integrable_natCast_poissonMeasure (q a)).sub (integrable_const _)).abs)
   have hbound : ∀ n, |∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P -
       ∫ ω, log (∑ σ, exp (cloudEnergy ε m ω σ)) ∂P| ≤
         ∑ a, C a * (|(n a : ℝ) - q a| + |(q a : ℝ) - m a|) := fun n => by

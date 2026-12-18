@@ -25,7 +25,7 @@ Talagrand's Chapter 6 (the diluted SK model): `E r = λ`, `E r (r - 1) = λ²`, 
 * `ProbabilityTheory.integral_smul_poissonMeasure`: the Chen–Stein identity in a Banach space.
 * `ProbabilityTheory.withDensity_natCast_poissonMeasure`: the size-biased Poisson law is the law
   shifted by one.
-* `ProbabilityTheory.integral_id_poissonMeasure`, `integral_descFactorial_two_poissonMeasure`,
+* `ProbabilityTheory.integral_natCast_poissonMeasure`, `integral_descFactorial_two_poissonMeasure`,
   `integral_sq_poissonMeasure`, `integral_cube_poissonMeasure`,
   `variance_natCast_poissonMeasure`, `integral_pow_poissonMeasure`,
   `integral_mul_pow_sub_one_poissonMeasure`, `poissonMeasure_ne_zero_le`: the moments above.
@@ -105,10 +105,10 @@ theorem integral_smul_poissonMeasure [CompleteSpace E] {r : ℝ≥0} {f : ℕ �
   linear_combination this
 
 /-- The mean of the Poisson distribution: `∫ n dPo(λ) = λ`. -/
-theorem integral_id_poissonMeasure (r : ℝ≥0) : ∫ n, (n : ℝ) ∂poissonMeasure r = r := by
+theorem integral_natCast_poissonMeasure (r : ℝ≥0) : ∫ n, (n : ℝ) ∂poissonMeasure r = r := by
   simpa using integral_smul_poissonMeasure (r := r) (f := fun _ => (1 : ℝ)) (integrable_const _)
 
-theorem integrable_id_poissonMeasure (r : ℝ≥0) :
+theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
     Integrable (fun n : ℕ => (n : ℝ)) (poissonMeasure r) := by
   simpa using integrable_smul_poissonMeasure (r := r) (f := fun _ => (1 : ℝ)) (integrable_const _)
 
@@ -116,9 +116,9 @@ theorem integrable_id_poissonMeasure (r : ℝ≥0) :
 theorem integral_descFactorial_two_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) * (n - 1) ∂poissonMeasure r = (r : ℝ) ^ 2 := by
   have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ) - 1)
-    (by simpa using integrable_id_poissonMeasure r)
+    (by simpa using integrable_natCast_poissonMeasure r)
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one, add_sub_cancel_right] at this
-  rw [this, integral_id_poissonMeasure]; ring
+  rw [this, integral_natCast_poissonMeasure]; ring
 
 /-- Every moment of the Poisson distribution is finite. -/
 theorem integrable_pow_natCast_poissonMeasure (r : ℝ≥0) (k : ℕ) :
@@ -139,10 +139,10 @@ theorem integrable_pow_natCast_poissonMeasure (r : ℝ≥0) (k : ℕ) :
 theorem integral_sq_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) ^ 2 ∂poissonMeasure r = r + (r : ℝ) ^ 2 := by
   have := integral_smul_poissonMeasure (r := r) (f := fun n => (n : ℝ))
-    (by simpa using (integrable_id_poissonMeasure r).add (integrable_const 1))
+    (by simpa using (integrable_natCast_poissonMeasure r).add (integrable_const 1))
   simp only [smul_eq_mul, Nat.cast_add, Nat.cast_one] at this
   rw [show (fun n : ℕ => (n : ℝ) ^ 2) = fun n : ℕ => (n : ℝ) * n by funext n; ring, this,
-    integral_add (integrable_id_poissonMeasure r) (integrable_const 1), integral_id_poissonMeasure]
+    integral_add (integrable_natCast_poissonMeasure r) (integrable_const 1), integral_natCast_poissonMeasure]
   simp; ring
 
 /-- A Poisson variable is square integrable. -/
@@ -153,14 +153,14 @@ theorem memLp_natCast_poissonMeasure (r : ℝ≥0) :
 /-- **The variance of a Poisson variable is its mean.** -/
 theorem variance_natCast_poissonMeasure (r : ℝ≥0) :
     Var[fun n : ℕ => (n : ℝ); poissonMeasure r] = r := by
-  rw [variance_eq_sub (memLp_natCast_poissonMeasure r), integral_id_poissonMeasure]
+  rw [variance_eq_sub (memLp_natCast_poissonMeasure r), integral_natCast_poissonMeasure]
   simp [integral_sq_poissonMeasure]
 
 /-- The third moment (A.64): `∫ n³ dPo(λ) = λ + 3λ² + λ³`. -/
 theorem integral_cube_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) ^ 3 ∂poissonMeasure r = r + 3 * (r : ℝ) ^ 2 + (r : ℝ) ^ 3 := by
   have h2 := integrable_pow_natCast_poissonMeasure r 2
-  have h1 := integrable_id_poissonMeasure r
+  have h1 := integrable_natCast_poissonMeasure r
   have hf : Integrable (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ 2) (poissonMeasure r) := by
     refine ((h2.add (h1.const_mul 2)).add (integrable_const 1)).congr (ae_of_all _ fun n => ?_)
     simp only [Pi.add_apply]; push_cast; ring
@@ -172,7 +172,7 @@ theorem integral_cube_poissonMeasure (r : ℝ≥0) :
     show (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ 2) = fun n : ℕ => ((n : ℝ) ^ 2 + 2 * n) + 1 by
       funext n; push_cast; ring,
     integral_add h3 (integrable_const 1), integral_add h2 (h1.const_mul 2),
-    integral_const_mul, integral_sq_poissonMeasure, integral_id_poissonMeasure]
+    integral_const_mul, integral_sq_poissonMeasure, integral_natCast_poissonMeasure]
   simp; ring
 
 /-- The probability generating function: `∫ x^n dPo(λ) = e^{λ(x - 1)}`. -/

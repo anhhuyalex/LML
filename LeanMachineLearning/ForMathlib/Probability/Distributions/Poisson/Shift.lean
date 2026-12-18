@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.MeanContinuity
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 
 /-!
@@ -25,6 +26,9 @@ If the mean `r` of a Poisson variable `π` is large, then the laws of `π + k` a
 * `lipschitzWith_of_dist_succ_le`,
   `ProbabilityTheory.norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le`: a Poisson number of
   steps against a fixed number `m`, for a sequence with bounded increments.
+* `ProbabilityTheory.integrable_poissonMeasure_of_norm_succ_sub_le`,
+  `ProbabilityTheory.hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le`: such a sequence is
+  integrable for every Poisson law, and its mean is differentiable in the parameter.
 * `ProbabilityTheory.norm_integral_prod_poissonMeasure_add_sub_le`,
   `ProbabilityTheory.norm_integral_prod_poissonMeasure_sub_le`: a shift and a change of the means
   for two independent variables.
@@ -44,7 +48,7 @@ namespace ProbabilityTheory
 /-- The mean absolute deviation of a Poisson variable is at most the standard deviation `√r`. -/
 theorem integral_abs_sub_poissonMeasure_le (r : ℝ≥0) :
     ∫ n : ℕ, |(n : ℝ) - r| ∂poissonMeasure r ≤ √r := by
-  simpa only [integral_id_poissonMeasure, variance_natCast_poissonMeasure] using
+  simpa only [integral_natCast_poissonMeasure, variance_natCast_poissonMeasure] using
     integral_abs_sub_integral_le_sqrt_variance (memLp_natCast_poissonMeasure r)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -62,7 +66,7 @@ theorem integral_norm_sub_integral_prod_poissonMeasure_le [CompleteSpace E] {g :
       ∂((poissonMeasure r).prod (poissonMeasure s)) ≤ 2 * (a * √r + b * √s) := by
   set ρ := (poissonMeasure r).prod (poissonMeasure s)
   have i1 (t : ℝ≥0) (c : ℝ) : Integrable (fun n : ℕ => |(n : ℝ) - c|) (poissonMeasure t) :=
-    ((integrable_id_poissonMeasure t).sub (integrable_const c)).abs
+    ((integrable_natCast_poissonMeasure t).sub (integrable_const c)).abs
   have i2 (c d : ℝ) : Integrable (fun p : ℕ × ℕ => a * |(p.1 : ℝ) - c| + b * |(p.2 : ℝ) - d|) ρ :=
     (((i1 r c).comp_fst _).const_mul a).add (((i1 s d).comp_snd _).const_mul b)
   have hgi : Integrable g ρ := by
@@ -119,7 +123,7 @@ theorem norm_integral_poissonMeasure_succ_sub_le [CompleteSpace E] {g : ℕ → 
     rw [smul_sub, ← integral_smul_poissonMeasure (hi 1), integral_sub
       (integrable_smul_poissonMeasure (hi 1)) (by exact hr0.smul (r : ℝ)), integral_smul]
   have hd : Integrable (fun n : ℕ => |(n : ℝ) - r| * C) (poissonMeasure r) :=
-    (((integrable_id_poissonMeasure r).sub (integrable_const _)).abs).mul_const C
+    (((integrable_natCast_poissonMeasure r).sub (integrable_const _)).abs).mul_const C
   have hn : ∀ n : ℕ, ‖((n : ℝ) - r) • g n‖ ≤ |(n : ℝ) - r| * C := fun n => by
     rw [norm_smul, Real.norm_eq_abs]
     exact mul_le_mul_of_nonneg_left (hg n) (abs_nonneg _)
@@ -208,9 +212,9 @@ theorem norm_integral_prod_poissonMeasure_sub_le_of_affine_bound {f g : ℕ → 
       ((poissonMeasure r).prod (poissonMeasure s)) := fun f hf =>
     .of_bound .of_discrete C (ae_of_all _ fun p => hf _ _)
   have h1 : Integrable (fun p : ℕ × ℕ => (p.1 : ℝ) * b₁) ((poissonMeasure r).prod
-      (poissonMeasure s)) := ((integrable_id_poissonMeasure r).mul_const b₁).comp_fst _
+      (poissonMeasure s)) := ((integrable_natCast_poissonMeasure r).mul_const b₁).comp_fst _
   have h2 : Integrable (fun p : ℕ × ℕ => (p.2 : ℝ) * b₂) ((poissonMeasure r).prod
-      (poissonMeasure s)) := ((integrable_id_poissonMeasure s).mul_const b₂).comp_snd _
+      (poissonMeasure s)) := ((integrable_natCast_poissonMeasure s).mul_const b₂).comp_snd _
   rw [← integral_sub (hi f hf) (hi g hg)]
   refine (norm_integral_le_of_norm_le (f := fun p : ℕ × ℕ => f p.1 p.2 - g p.1 p.2)
     (((integrable_const a).add h1).add h2) (ae_of_all _ fun p => h p.1 p.2)).trans_eq ?_
@@ -219,7 +223,7 @@ theorem norm_integral_prod_poissonMeasure_sub_le_of_affine_bound {f g : ℕ → 
   have e2 := integral_fun_snd (μ := poissonMeasure r) (ν := poissonMeasure s)
     (fun n : ℕ => (n : ℝ) * b₂)
   rw [integral_add' ((integrable_const a).add h1) h2, integral_add' (integrable_const a) h1, e1, e2,
-    integral_mul_const, integral_mul_const, integral_id_poissonMeasure, integral_id_poissonMeasure]
+    integral_mul_const, integral_mul_const, integral_natCast_poissonMeasure, integral_natCast_poissonMeasure]
   simp
 
 end ProbabilityTheory
@@ -253,7 +257,7 @@ theorem norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le [CompleteSpace E
       rw [dist_comm, dist_eq_norm]; exact hg n).dist_le_mul n m
   have hC : (0 : ℝ) ≤ C := C.2
   have hb : Integrable (fun n : ℕ => C * (|(n : ℝ) - r| + |(r : ℝ) - m|)) (poissonMeasure r) :=
-    ((((integrable_id_poissonMeasure r).sub (integrable_const _)).abs).add
+    ((((integrable_natCast_poissonMeasure r).sub (integrable_const _)).abs).add
       (integrable_const _)).const_mul C
   have hsub : Integrable (fun n => g n - g m) (poissonMeasure r) :=
     hb.mono' .of_discrete (ae_of_all _ fun n => (hd n).trans (mul_le_mul_of_nonneg_left
@@ -266,10 +270,33 @@ theorem norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le [CompleteSpace E
           (mul_le_mul_of_nonneg_left (abs_sub_le _ _ _) hC))
     _ ≤ C * (√r + |(r : ℝ) - m|) := by
         rw [integral_const_mul, integral_add (f := fun n : ℕ => |(n : ℝ) - r|)
-          (g := fun _ => |(r : ℝ) - m|) ((integrable_id_poissonMeasure r).sub
+          (g := fun _ => |(r : ℝ) - m|) ((integrable_natCast_poissonMeasure r).sub
           (integrable_const _)).abs (integrable_const _), integral_const, probReal_univ,
           one_smul]
         exact mul_le_mul_of_nonneg_left (add_le_add_left (integral_abs_sub_poissonMeasure_le r)
           _) hC
+
+omit [NormedSpace ℝ E] in
+/-- A sequence with increments of norm at most `C` is integrable for every Poisson law: its norm
+grows at most linearly. -/
+theorem integrable_poissonMeasure_of_norm_succ_sub_le {g : ℕ → E} {C : ℝ≥0}
+    (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (r : ℝ≥0) : Integrable g (poissonMeasure r) := by
+  have hL := lipschitzWith_of_dist_succ_le (f := g) fun n => by rw [dist_comm, dist_eq_norm]; exact hg n
+  refine ((integrable_const ‖g 0‖).add ((integrable_natCast_poissonMeasure r).const_mul C)).mono'
+    .of_discrete (ae_of_all _ fun n => ?_)
+  have := hL.dist_le_mul n 0
+  rw [dist_eq_norm, Nat.dist_eq, Nat.cast_zero, sub_zero, Nat.abs_cast] at this
+  exact (norm_le_norm_add_norm_sub' (g n) (g 0)).trans (add_le_add_right this _)
+
+/-- **The derivative in the mean of a Poisson variable** for a sequence with bounded increments:
+`d/dt 𝔼 g (π_t) = 𝔼 (g (π_t + 1) - g π_t)` for every `t > 0`. -/
+theorem hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le [CompleteSpace E]
+    [FiniteDimensional ℝ E] {g : ℕ → E} {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) {t : ℝ}
+    (ht : 0 < t) :
+    HasDerivAt (fun s : ℝ => ∫ n, g n ∂poissonMeasure s.toNNReal)
+      (∫ n, (g (n + 1) - g n) ∂poissonMeasure t.toNNReal) t :=
+  hasDerivAt_integral_poissonMeasure g ht (r := (t + 1).toNNReal)
+    (by rw [Real.coe_toNNReal _ (by linarith)]; linarith)
+    (integrable_poissonMeasure_of_norm_succ_sub_le hg _)
 
 end ProbabilityTheory

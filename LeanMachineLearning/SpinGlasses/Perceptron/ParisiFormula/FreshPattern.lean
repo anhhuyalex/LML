@@ -81,15 +81,17 @@ theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r,
     (h01 : (Γ.map fun R => R 0 1) = Measure.sum fun p : Fin (r + 1) => ENNReal.ofReal
       ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
         Measure.dirac (q p)) :
-    IsQuantilePath Γ (stepPath (r + 1) (cascadePathWeight r ζ) fun i => q (i - 1)) := by
+    IsQuantilePath Γ (stepPath (r + 1)
+      (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1) fun i => q (i - 1)) := by
   have h := isStepPath_cascade hζ0 hζ1 hmono hq hq0
+  set w : ℕ → ℝ := fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1 with hw
   refine ⟨h.isMonotonePath (by simp [hqr]), ?_⟩
   rw [h01, h.map_stepPath, Measure.sum_fintype, ← Fin.sum_univ_eq_sum_range
-    (fun i => ENNReal.ofReal (cascadePathWeight r ζ (i + 1) - cascadePathWeight r ζ i) •
+    (fun i => ENNReal.ofReal (w (i + 1) - w i) •
       Measure.dirac (q (i + 1 - 1)))]
   refine Finset.sum_congr rfl fun i _ => ?_
   have hi : i.val ≤ r := Nat.lt_succ_iff.1 i.isLt
-  simp only [cascadePathWeight_def, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
+  simp only [hw, Nat.add_eq_zero_iff, one_ne_zero, and_false, ite_false,
     Nat.add_sub_cancel, Nat.succ_le_iff, hi, ite_true]
 
 /-- `exists_continuousMap_eq_monotonePathRecursion` for bounded Lipschitz functions. -/
@@ -133,7 +135,8 @@ private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
   have hquant := fun n => isQuantilePath_cascade (hζ0 n) (hζ1 n) (hmono n) (hq n).monotoneOn
     (hq0 n) (hqr n) (h01 n)
   -- the values at the cascades
-  have hval : ∀ n, Φ (Γ' n) = stepPathRecursion f 1 (r n + 1) (cascadePathWeight (r n) (ζ n))
+  have hval : ∀ n, Φ (Γ' n) = stepPathRecursion f 1 (r n + 1)
+      (fun i => if i = 0 then 0 else if i ≤ r n then ζ n (i - 1) else 1)
       fun i => q n (i - 1) := fun n => by
     obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade (r n) (hζ0 n) (hζ1 n) (hmono n)
     have hqm := (hq n).monotoneOn

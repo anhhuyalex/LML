@@ -25,7 +25,6 @@ such a noise; it corresponds to the last level of the recursion.
 ## Main results
 
 * `SpinGlasses.IsStepPath.map_stepPath`: the law of a step path at a uniform point.
-* `SpinGlasses.cascadePathWeight`: the weights of the step path of a cascade.
 * `SpinGlasses.isStepPath_cascade`: the step path of the parameters of a cascade.
 * `SpinGlasses.stepPathRecursion_cascade`: its value, as a recursion with `r` levels.
 * `SpinGlasses.integral_integral_log_integral_exp_cascade`: its value, as a mean free energy.
@@ -72,20 +71,14 @@ theorem IsStepPath.map_stepPath (h : IsStepPath k ζ q) :
   rw [← key k le_rfl, h.weight_last]
   exact congrArg (Measure.map _) (Measure.restrict_congr_set Ioo_ae_eq_Ico)
 
-/-- The weights of the step path of a cascade: `0`, then `ζ 0, …, ζ (r - 1)`, then `1`. -/
-noncomputable def cascadePathWeight (r : ℕ) (ζ : ℕ → ℝ) (i : ℕ) : ℝ :=
-  if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1
-
-theorem cascadePathWeight_def (r : ℕ) (ζ : ℕ → ℝ) (i : ℕ) :
-    cascadePathWeight r ζ i = if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1 := rfl
-
-/-- **The step path of the parameters of a cascade.** It has the value `q p` on
-`[ζ (p - 1), ζ p)`. -/
+/-- **The step path of the parameters of a cascade.** Its partition is `0`, then
+`ζ 0, …, ζ (r - 1)`, then `1`, and it has the value `q p` on `[ζ (p - 1), ζ p)`. -/
 theorem isStepPath_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) :
-    IsStepPath (r + 1) (cascadePathWeight r ζ) fun i => q (i - 1) where
-  weight_zero := by simp [cascadePathWeight_def]
-  weight_last := by simp [cascadePathWeight_def]
+    IsStepPath (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+      fun i => q (i - 1) where
+  weight_zero := by simp
+  weight_last := by simp
   value_zero := hq0
   monotoneOn_value := fun i hi j hj hij => by
     rw [mem_Iic] at hi hj
@@ -93,7 +86,7 @@ theorem isStepPath_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p 
   strictMonoOn_weight := fun i hi j hj hij => by
     rw [mem_Iic] at hi hj
     have hj0 : j ≠ 0 := by omega
-    simp only [cascadePathWeight_def, hj0, ite_false]
+    simp only [hj0, ite_false]
     rcases eq_or_ne i 0 with rfl | hi0
     · simp only [reduceIte]
       split_ifs with h1
@@ -111,7 +104,8 @@ the variance `0`. -/
 theorem stepPathRecursion_cascade (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r))
     (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) :
-    stepPathRecursion f (q r) (r + 1) (cascadePathWeight r ζ) (fun i => q (i - 1)) =
+    stepPathRecursion f (q r) (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+        (fun i => q (i - 1)) =
       parisiRecursion f r ζ (fun p => √(q (p + 1) - q p)) 0 := by
   rw [stepPathRecursion_def]
   refine congrFun (parisiRecursion_eq_of_forall_sum_eq hf hO
@@ -127,7 +121,7 @@ theorem stepPathRecursion_cascade (hf : Measurable f) (hO : f =O[⊤] fun x => 1
   refine Finset.sum_congr rfl fun p hp => ?_
   have hp' : p + 1 ≤ r := Finset.mem_range.1 hp
   rw [Function.update_of_ne (by omega)]
-  simp [cascadePathWeight_def, hp']
+  simp [hp']
 
 /-- **The value of the step path of a cascade is a mean free energy.** Let `G` be the random measure
 with the normalized weights of the cascade with the parameters `ζ`. For a Lipschitz function `f`,
@@ -142,7 +136,9 @@ theorem integral_integral_log_integral_exp_cascade (hζ0 : ∀ p < r, 0 < ζ p)
       ∏ i, leafLabel u β i) :
     ∫ u, ∫ ℓ, Real.log (∫ α, Real.exp (f (∑ i : Fin r, √(q (i + 1) - q i) *
         leafLabel ℓ α i)) ∂G u) ∂labelLaw(fun _ => gaussianReal 0 1) ∂cascadeLaw(ζ) =
-      stepPathRecursion f (q r) (r + 1) (cascadePathWeight r ζ) fun i => q (i - 1) := by
+      stepPathRecursion f (q r) (r + 1)
+        (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+        fun i => q (i - 1) := by
   have h := integral_log_tsum_cascadeWeight_mul_exp hζ0 hζ1 hmono hf (fun p => √(q (p + 1) - q p))
     (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1))) 0
   have hsum : ∀ᵐ u ∂cascadeLaw(ζ), ∀ F : (Fin r → ℕ) → ℝ,

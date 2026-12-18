@@ -27,18 +27,6 @@ namespace ProbabilityTheory
 
 variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω}
 
-/-- The mean of a Poisson random variable with rate `r` is `r` (a restatement of
-`ProbabilityTheory.integral_id_poissonMeasure`). -/
-theorem integral_natCast_poissonMeasure (r : ℝ≥0) :
-    ∫ n : ℕ, (n : ℝ) ∂Po(r) = r :=
-  integral_id_poissonMeasure r
-
-/-- The natural-number embedding is integrable under every Poisson law (a restatement of
-`ProbabilityTheory.integrable_id_poissonMeasure`). -/
-theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
-    Integrable (fun n : ℕ => (n : ℝ)) Po(r) :=
-  integrable_id_poissonMeasure r
-
 /-- The mean of a Poisson law with rate `r`, as an extended nonnegative integral. -/
 theorem lintegral_natCast_poissonMeasure (r : ℝ≥0) :
     ∫⁻ n : ℕ, (n : ℝ≥0∞) ∂Po(r) = r := by

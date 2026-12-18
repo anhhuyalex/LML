@@ -135,7 +135,7 @@ theorem integrable_integral_log_sum_exp_range (γ : ℝ≥0) :
     Integrable (fun r : ℕ => ∫ y, log (∑ s, exp (∑ j ∈ range r, u (y j) s))
       ∂Measure.infinitePi (fun _ : ℕ => ν)) (poissonMeasure γ) := by
   refine Integrable.mono' ((integrable_const (log (Fintype.card S))).add
-    ((integrable_id_poissonMeasure γ).mul_const (∫ x, ∑ s, |u x s| ∂ν)))
+    ((integrable_natCast_poissonMeasure γ).mul_const (∫ x, ∑ s, |u x s| ∂ν)))
     Measurable.of_discrete.aestronglyMeasurable (ae_of_all _ fun r => ?_)
   rw [Real.norm_eq_abs]
   exact abs_integral_log_sum_exp_range_le ν u hum hu r

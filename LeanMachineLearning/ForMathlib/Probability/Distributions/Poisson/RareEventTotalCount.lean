@@ -65,7 +65,7 @@ theorem integral_indicator_total_count_eq_sum [DecidableEq M] (r : M → ℝ≥0
   let P : Measure (M → ℕ) := Measure.pi fun j => poissonMeasure (r j)
   have hi (i : M) : Integrable (fun n : M → ℕ => (n i : ℝ)) P :=
     (measurePreserving_eval (fun j => poissonMeasure (r j)) i).integrable_comp_of_integrable
-      (integrable_id_poissonMeasure (r i))
+      (integrable_natCast_poissonMeasure (r i))
   have hsum (n : M → ℕ) : B.indicator (fun n : M → ℕ => ((∑ i, n i : ℕ) : ℝ)) n =
       ∑ i, B.indicator (fun n : M → ℕ => (n i : ℝ)) n := by
     by_cases hn : n ∈ B <;> simp [hn]
@@ -179,7 +179,7 @@ theorem abs_integral_sub_integral_poissonMeasure_le_mul_indicator (r : M → ℝ
   set P : Measure (M → ℕ) := Measure.pi fun C : M => poissonMeasure (r C) with hP
   have hRlaw := hasLaw_sum_pi_poissonMeasure r
   have hRint : Integrable (fun n : M → ℕ => ((∑ C, n C : ℕ) : ℝ)) P := by
-    have := integrable_id_poissonMeasure (∑ C, r C)
+    have := integrable_natCast_poissonMeasure (∑ C, r C)
     rw [← hRlaw.map_eq] at this
     exact (integrable_map_measure
       (measurable_from_nat (f := fun m : ℕ => (m : ℝ))).aestronglyMeasurable

@@ -1438,8 +1438,6 @@ the bounds (1).
 
 \begin{theorem}[The path of a cascade]\label{thm:pp:cascade-path}
   \lean{SpinGlasses.IsStepPath.map_stepPath,
-        SpinGlasses.cascadePathWeight,
-        SpinGlasses.cascadePathWeight_def,
         SpinGlasses.isStepPath_cascade,
         SpinGlasses.stepPathRecursion_cascade,
         SpinGlasses.integral_integral_log_integral_exp_cascade}
@@ -1521,7 +1519,7 @@ Theorem~\ref{thm:pp:finite-gg} there are parameters for which the hypothesis on 
 
 \section{Steps towards the upper bound}\label{sec:pp:upper-bound-steps}
 
-Section~5 of the paper proves $\limsup_N\mathbb E\,p_N\le\mathscr P_f(\alpha)$. This section has four of its steps, in a general form. The upper bound itself is not formalized; Remark~\ref{rem:pp:planned-limit} lists what is missing.
+Section~5 of the paper proves $\limsup_N\mathbb E\,p_N\le\mathscr P_f(\alpha)$. This section has five of its steps, in a general form. The upper bound itself is not formalized; Remark~\ref{rem:pp:planned-limit} lists what is missing.
 
 \begin{lemma}[Ordered measures on a product]\label{lem:pp:monotone-coupling}
   \lean{MeasureTheory.Measure.ext_of_Iic_prod_Iic,
@@ -1633,6 +1631,41 @@ Let $D(s)=\int_s^1(p-q)$. On $(\zeta_i,\zeta_{i+1})$ the path $q$ has a constant
 \]
 which is concave in $s$ by Lemma~\ref{lem:pp:monotone-primitive}. By hypothesis $D(\zeta_j)\ge0$ for every $j$, so the same lemma gives $D\ge0$ on $[0,1]$. The tail order of Theorem~\ref{thm:pp:monotone-recursion} gives $\mathcal V_{f,T}(p)\le\mathcal V_{f,T}(q)$, and at
 the step path $q$ the value is the value of its recursion. The paper argues in the same way: the tail of $p$ is concave and the tail of $q$ is affine on each interval.
+\end{proof}
+
+\begin{lemma}[A Poisson number of terms]\label{lem:pp:poisson-number}
+  \lean{lipschitzWith_of_dist_succ_le,
+        ProbabilityTheory.norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le,
+        MeasureTheory.abs_cloudEnergy_sub_le,
+        MeasureTheory.abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le}
+  \leanok
+Let $E$ be a real Banach space and $g:\mathbb N\to E$ with $\|g(n+1)-g(n)\|\le C$ for all $n$. Let $K$ be a Poisson variable with mean $r\ge0$. Then for every $m\in\mathbb N$,
+\[
+ \big\|\mathbb E\,g(K)-g(m)\big\|\le C\big(\sqrt r+|r-m|\big).
+\]
+In particular, let $\Lambda$ be finite, let the energy of a configuration be the sum over $a\in\Lambda$ of $n_a$ terms with $|\cdot|\le C_a$, and let the counts $n_a$ be independent Poisson variables with means $r_a$, independent of the terms. Then the mean of $\log\sum\exp$ of the energy differs from its value at the counts $m_a$ by at most $\sum_aC_a(\sqrt{r_a}+|r_a-m_a|)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The map $g$ is $C$-Lipschitz on $\mathbb N$, so $\|\mathbb E\,g(K)-g(m)\|\le C\,\mathbb E|K-m|\le C(\mathbb E|K-r|+|r-m|)$. By the Cauchy--Schwarz inequality, $\mathbb E|K-r|\le\sqrt{\operatorname{Var}K}=\sqrt r$. For the second claim, one more term of type $a$ changes the energy of every configuration by at most $C_a$, so it changes $\log\sum\exp$ by at most $C_a$. Apply the first claim to one count at a time.
+\end{proof}
+
+\begin{theorem}[A Poisson number of patterns]\label{thm:pp:poisson-patterns}
+  \lean{SpinGlasses.abs_perceptronFreeEnergy_succ_sub_le,
+        SpinGlasses.abs_perceptronFreeEnergy_le,
+        SpinGlasses.measurable_perceptronFreeEnergy,
+        SpinGlasses.abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le}
+  \leanok
+  \uses{def:pp:free-energy, lem:pp:poisson-number}
+\textbf{[Section~5.2]} Let $|f|\le C$, and let $x_1,x_2,\dots$ be random patterns with any joint law. One more pattern changes $F_{N,M}(f)$ by at most $C$, so $|F_{N,M}(f)|\le MC$. Let $K$ be a Poisson variable with mean $r$, independent of the patterns. Then for every $m\in\mathbb N$,
+\[
+ \big|\mathbb E\,F_{N,K}(f)-\mathbb E\,F_{N,m}(f)\big|\le C\big(\sqrt r+|r-m|\big).
+\]
+With $r=\alpha N$ and $m=\lfloor\alpha N\rfloor$, the pressures differ by $O(N^{-1/2})$. The paper uses the Poisson number of patterns of the enriched model in the proof of the upper bound.
+\end{theorem}
+\begin{proof}
+  \leanok
+The free energy with one more pattern is $\log\sum_\sigma\exp(H(\sigma)+f(\cdot))$, where $H$ is the energy with the first patterns, so the difference is at most $\sup|f|$. Apply Lemma~\ref{lem:pp:poisson-number} to $g(n)=\mathbb E\,F_{N,n}(f)$.
 \end{proof}
 
 \section{The planned limit theorem}\label{sec:pp:planned}

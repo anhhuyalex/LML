@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
@@ -22,6 +23,11 @@ file has the estimates for fixed `N` and `M` that do not use any information on 
 ## Main results
 
 * `SpinGlasses.integral_perceptronFreeEnergy_mem_Icc`: `M 𝔼 f(G) ≤ 𝔼 F ≤ M log 𝔼 exp f(G)`.
+* `SpinGlasses.abs_perceptronFreeEnergy_succ_sub_le`: one more pattern changes `F` by at most
+  `sup |f|`.
+* `SpinGlasses.abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le`: with a Poisson number of
+  patterns of mean `r`, the mean free energy is within `sup |f| (√r + |r - m|)` of the mean free
+  energy with `m` patterns, for patterns with any joint law.
 * `SpinGlasses.variance_perceptronFreeEnergy_le`: `Var F ≤ M 𝔼 exp |f(G)|`. The function `f` need
   not be bounded. With `M = O(N)`, the variance of `F / N` is `O(1 / N)`.
 * `SpinGlasses.exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le`: for every measurable `f` of
@@ -34,7 +40,8 @@ file has the estimates for fixed `N` and `M` that do not use any information on 
 
 ## References
 
-* OpenAI, *The free energy of the Ising random perceptron*, 2026, Eq. (2.1), Sections 4 and 8.1.
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Eq. (2.1), Sections 4, 5.2
+  and 8.1.
 * [D. Panchenko, *The Sherrington-Kirkpatrick Model*, Springer, 2013], Section 3.2.
 -/
 
@@ -141,6 +148,71 @@ theorem variance_perceptronFreeEnergy_le (hN : N ≠ 0) (hf : Measurable f)
   refine ⟨h1, ?_⟩
   rw [variance_eq_integral h1.aestronglyMeasurable.aemeasurable]
   simpa using h2
+
+/-! ### The number of patterns -/
+
+/-- **One more pattern changes the free energy by at most `sup |f|`.** -/
+theorem abs_perceptronFreeEnergy_succ_sub_le {C : ℝ} (hC : ∀ y, |f y| ≤ C) {n : ℕ}
+    (x : Fin (n + 1) → Fin N → ℝ) :
+    |perceptronFreeEnergy f x - perceptronFreeEnergy f (fun a : Fin n => x a.castSucc)| ≤ C := by
+  simp only [perceptronFreeEnergy_eq_log_sum_exp, Fin.sum_univ_castSucc]
+  have := abs_log_sum_exp_sub_le_of_forall
+    (fun σ : Fin N → ℤˣ => -Real.log (2 ^ N) + ∑ a : Fin n,
+      f patternField[N, σ, x a.castSucc])
+    (fun σ => f patternField[N, σ, x (Fin.last n)])
+    (fun _ => 0) (fun σ => by simpa using hC _)
+  convert this using 6
+  · ring
+  · rw [zero_add]
+
+/-- The free energy with `n` patterns is at most `n sup |f|` in absolute value. -/
+theorem abs_perceptronFreeEnergy_le {C : ℝ} (hC : ∀ y, |f y| ≤ C) {n : ℕ}
+    (x : Fin n → Fin N → ℝ) : |perceptronFreeEnergy f x| ≤ n * C := by
+  induction n with
+  | zero => simp [perceptronFreeEnergy_def]
+  | succ n ih =>
+    have := abs_sub_abs_le_abs_sub (perceptronFreeEnergy f x)
+      (perceptronFreeEnergy f fun a : Fin n => x a.castSucc)
+    push_cast
+    linarith [ih fun a => x a.castSucc, abs_perceptronFreeEnergy_succ_sub_le hC x]
+
+section PoissonNumberOfPatterns
+
+open scoped NNReal
+
+variable {Ξ : Type*} [MeasurableSpace Ξ]
+
+/-- The free energy of measurable patterns is measurable. -/
+theorem measurable_perceptronFreeEnergy (hf : Measurable f) {n : ℕ} {x : Fin n → Ξ → Fin N → ℝ}
+    (hx : ∀ a, Measurable (x a)) : Measurable fun ξ => perceptronFreeEnergy f fun a => x a ξ := by
+  simp only [perceptronFreeEnergy_def]
+  refine Real.measurable_log.comp (measurable_const.mul (Finset.measurable_sum _ fun σ _ =>
+    Real.measurable_exp.comp (Finset.measurable_sum _ fun a _ => hf.comp ?_)))
+  exact (continuous_const.dotProduct continuous_id).measurable.comp (hx a)
+
+/-- **A Poisson number of patterns** (OpenAI, Section 5.2). For patterns `x j` with any joint law
+and `|f| ≤ C`, the mean free energy with a Poisson number of patterns with mean `r` is within
+`C (√r + |r - m|)` of the mean free energy with `m` patterns. With `r = α N` and `m = ⌊α N⌋`, the
+pressures differ by `O(N^{-1/2})`. -/
+theorem abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le (P : Measure Ξ)
+    [IsProbabilityMeasure P] (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {x : ℕ → Ξ → Fin N → ℝ} (hx : ∀ j, Measurable (x j)) (r : ℝ≥0) (m : ℕ) :
+    |∫ n, ∫ ξ, perceptronFreeEnergy f (fun a : Fin n => x a ξ) ∂P ∂poissonMeasure r -
+        ∫ ξ, perceptronFreeEnergy f (fun a : Fin m => x a ξ) ∂P| ≤
+      C * (√r + |(r : ℝ) - m|) := by
+  have hint : ∀ n : ℕ, Integrable (fun ξ => perceptronFreeEnergy f fun a : Fin n => x a ξ) P :=
+    fun n => (integrable_const ((n : ℝ) * C)).mono'
+      (measurable_perceptronFreeEnergy hf fun a => hx a).aestronglyMeasurable
+      (ae_of_all _ fun ξ => abs_perceptronFreeEnergy_le hC _)
+  rw [← Real.norm_eq_abs]
+  refine norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le (fun n => ?_) r m
+  rw [← integral_sub (hint (n + 1)) (hint n), Real.norm_eq_abs]
+  refine abs_integral_le_integral_abs.trans ((integral_mono_of_nonneg
+    (ae_of_all _ fun _ => abs_nonneg _) (integrable_const (C : ℝ))
+    (ae_of_all _ fun ξ => abs_perceptronFreeEnergy_succ_sub_le hC
+      fun a : Fin (n + 1) => x a ξ)).trans_eq (by simp))
+
+end PoissonNumberOfPatterns
 
 /-- **The value of the variational formula depends on the function only through `V`:** if the
 values `V(q)` of `f` and `g` differ by at most `ε` for all step paths, then the values `𝒫(α)` differ

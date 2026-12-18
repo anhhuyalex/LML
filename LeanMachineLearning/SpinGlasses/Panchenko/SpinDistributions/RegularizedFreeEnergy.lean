@@ -203,7 +203,7 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le
   have h2 := integral_norm_sub_integral_prod_poissonMeasure_le (g := m) ha hb (fun p q => by
     simp only [m, hφ]
     exact abs_integral_log_sum_exp_add_regularizing_sub_le hH hH0 hA hB hAa hBb p q) c c
-  have hn := integrable_id_poissonMeasure c
+  have hn := integrable_natCast_poissonMeasure c
   have i1 : Integrable (fun p : ℕ × ℕ => (p.1 : ℝ) * a₀) ρ := (hn.comp_fst _).mul_const a₀
   have i2 : Integrable (fun p : ℕ × ℕ => (p.2 : ℝ) * b₀) ρ := (hn.comp_snd _).mul_const b₀
   have hs : Integrable s ρ := (integrable_const V).add (i1.add i2)
@@ -213,7 +213,7 @@ theorem integral_abs_log_sum_exp_perturbedDisorder_sub_le
     simp only [Pi.add_apply]
     rw [integral_add i1 i2, integral_mul_const, integral_mul_const,
       integral_fun_fst (f := fun n : ℕ => (n : ℝ)), integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
-      integral_id_poissonMeasure]
+      integral_natCast_poissonMeasure]
     simp
     ring
   have hsq : Integrable (fun p => √(s p)) ρ :=
@@ -269,7 +269,7 @@ theorem abs_integral_log_sum_exp_perturbedDisorder_sub_le {α Ω₀ : Type*} [Fi
   have h0 : m (0, 0) = ∫ ω, log (∑ a, exp (H ω a)) ∂P := by
     simpa [m] using integral_fun_fst (μ := P) (ν := copies(A, B))
       fun ω => log (∑ a, exp (H ω a))
-  have hn := integrable_id_poissonMeasure c
+  have hn := integrable_natCast_poissonMeasure c
   have i1 : Integrable (fun p : ℕ × ℕ => a₀ * (p.1 : ℝ) + b₀ * p.2)
       ((poissonMeasure c).prod (poissonMeasure c)) :=
     ((hn.comp_fst _).const_mul a₀).add ((hn.comp_snd _).const_mul b₀)
@@ -278,7 +278,7 @@ theorem abs_integral_log_sum_exp_perturbedDisorder_sub_le {α Ω₀ : Type*} [Fi
     rw [integral_add ((hn.comp_fst _).const_mul a₀) ((hn.comp_snd _).const_mul b₀),
       integral_const_mul, integral_const_mul,
       integral_fun_fst (f := fun n : ℕ => (n : ℝ)), integral_fun_snd (f := fun n : ℕ => (n : ℝ)),
-      integral_id_poissonMeasure]
+      integral_natCast_poissonMeasure]
     simp
     ring
   have hm : Integrable m ((poissonMeasure c).prod (poissonMeasure c)) := hi.integral_prod_left
