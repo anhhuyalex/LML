@@ -119,7 +119,6 @@ theorem hasDerivAt_integral_integral_log_sum_exp_isingEnergy_edges [DecidableEq 
     (fun e G => ∫ ω : V → Ω, ∫ x, (e.map fun v => (x v : ℝ)).mul ∂Measure.count.tilted
       ((G ⊔ fromEdgeSet {e}).isingEnergy (fun w => f (ω w)) fun _ => J)
         ∂(Measure.pi fun _ => ρ)) fun e G => by
-      beta_reduce
       simp only [isingEnergy_congr (show G ⊔ fromEdgeSet {e} ⊔ fromEdgeSet {e} =
         G ⊔ fromEdgeSet {e} by rw [sup_assoc, sup_idem])]]
   refine integral_congr_ae (ae_of_all _ fun G => ?_)
@@ -144,7 +143,6 @@ theorem hasDerivAt_integral_integral_log_sum_exp_isingEnergy_edges [DecidableEq 
     simp only [fromEdgeSet_adj, Set.mem_singleton_iff] at hab
     rw [← mem_edgeSet, hab.1]
     simpa using he
-  beta_reduce
   simp only [isingEnergy_congr hsup]
 
 open Classical in
@@ -358,7 +356,7 @@ theorem integral_integral_log_sum_exp_isingEnergy_eq [DecidableEq V] {Ω : Type*
     (hderiv ▸ hint)
   have h0 := integral_integral_log_sum_exp_isingEnergy_zero (V := V) hf hfi p
   rw [hF] at hftc
-  simp only [hF] at hftc ⊢
+  simp only at hftc ⊢
   linarith
 
 end Symmetry

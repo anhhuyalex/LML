@@ -22,6 +22,9 @@ If the mean `r` of a Poisson variable `π` is large, then the laws of `π + k` a
 * `ProbabilityTheory.integral_norm_sub_integral_prod_poissonMeasure_le`: the mean absolute deviation
   of a Lipschitz function of two independent variables.
 * `ProbabilityTheory.norm_integral_poissonMeasure_add_sub_le`: the effect of a shift.
+* `lipschitzWith_of_dist_succ_le`,
+  `ProbabilityTheory.norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le`: a Poisson number of
+  steps against a fixed number `m`, for a sequence with bounded increments.
 * `ProbabilityTheory.norm_integral_prod_poissonMeasure_add_sub_le`,
   `ProbabilityTheory.norm_integral_prod_poissonMeasure_sub_le`: a shift and a change of the means
   for two independent variables.
@@ -218,5 +221,55 @@ theorem norm_integral_prod_poissonMeasure_sub_le_of_affine_bound {f g : ℕ → 
   rw [integral_add' ((integrable_const a).add h1) h2, integral_add' (integrable_const a) h1, e1, e2,
     integral_mul_const, integral_mul_const, integral_id_poissonMeasure, integral_id_poissonMeasure]
   simp
+
+end ProbabilityTheory
+
+/-- **Bounded steps give a Lipschitz sequence:** if consecutive terms of `f : ℕ → α` are at
+distance at most `C`, then `f` is `C`-Lipschitz. -/
+theorem lipschitzWith_of_dist_succ_le {α : Type*} [PseudoMetricSpace α] {f : ℕ → α} {C : ℝ≥0}
+    (hf : ∀ n, dist (f n) (f (n + 1)) ≤ C) : LipschitzWith C f := by
+  have h : ∀ {a b : ℕ}, a ≤ b → dist (f a) (f b) ≤ C * dist a b := fun {a b} hab => by
+    have := dist_le_Ico_sum_of_dist_le (f := f) hab (d := fun _ => C) fun {k} _ _ => hf k
+    rwa [Finset.sum_const, Nat.card_Ico, nsmul_eq_mul, mul_comm, Nat.cast_sub hab, ← abs_of_nonneg
+      (sub_nonneg.2 (Nat.cast_le.2 hab) : (0 : ℝ) ≤ b - a), abs_sub_comm, ← Nat.dist_eq] at this
+  refine LipschitzWith.of_dist_le_mul fun a b => ?_
+  rcases le_total a b with hab | hba
+  · exact h hab
+  · rw [dist_comm, dist_comm a]; exact h hba
+
+namespace ProbabilityTheory
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- **A Poisson number of terms against a fixed number.** If `g` has increments of norm at most
+`C`, then the mean of `g` at a Poisson variable with mean `r` is within `C (√r + |r - m|)` of
+`g m`: the variable is within `√r` of its mean on average. -/
+theorem norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le [CompleteSpace E] {g : ℕ → E}
+    {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (r : ℝ≥0) (m : ℕ) :
+    ‖∫ n, g n ∂poissonMeasure r - g m‖ ≤ C * (√r + |(r : ℝ) - m|) := by
+  have hd : ∀ n, ‖g n - g m‖ ≤ C * |(n : ℝ) - m| := fun n => by
+    rw [← dist_eq_norm, ← Nat.dist_eq]
+    exact (lipschitzWith_of_dist_succ_le fun n => by
+      rw [dist_comm, dist_eq_norm]; exact hg n).dist_le_mul n m
+  have hC : (0 : ℝ) ≤ C := C.2
+  have hb : Integrable (fun n : ℕ => C * (|(n : ℝ) - r| + |(r : ℝ) - m|)) (poissonMeasure r) :=
+    ((((integrable_id_poissonMeasure r).sub (integrable_const _)).abs).add
+      (integrable_const _)).const_mul C
+  have hsub : Integrable (fun n => g n - g m) (poissonMeasure r) :=
+    hb.mono' .of_discrete (ae_of_all _ fun n => (hd n).trans (mul_le_mul_of_nonneg_left
+      ((abs_sub_le _ _ _).trans_eq rfl) hC))
+  calc ‖∫ n, g n ∂poissonMeasure r - g m‖ = ‖∫ n, (g n - g m) ∂poissonMeasure r‖ := by
+        rw [integral_sub (hsub.add (integrable_const (g m)) |>.congr (ae_of_all _ fun n => by
+          simp)) (integrable_const _), integral_const, probReal_univ, one_smul]
+    _ ≤ ∫ n, C * (|(n : ℝ) - r| + |(r : ℝ) - m|) ∂poissonMeasure r :=
+        norm_integral_le_of_norm_le hb (ae_of_all _ fun n => (hd n).trans
+          (mul_le_mul_of_nonneg_left (abs_sub_le _ _ _) hC))
+    _ ≤ C * (√r + |(r : ℝ) - m|) := by
+        rw [integral_const_mul, integral_add (f := fun n : ℕ => |(n : ℝ) - r|)
+          (g := fun _ => |(r : ℝ) - m|) ((integrable_id_poissonMeasure r).sub
+          (integrable_const _)).abs (integrable_const _), integral_const, probReal_univ,
+          one_smul]
+        exact mul_le_mul_of_nonneg_left (add_le_add_left (integral_abs_sub_poissonMeasure_le r)
+          _) hC
 
 end ProbabilityTheory

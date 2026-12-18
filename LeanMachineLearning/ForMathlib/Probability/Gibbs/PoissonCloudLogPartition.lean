@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Moments
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
@@ -35,6 +36,10 @@ independence or identical distribution of the terms is needed here.
 
 * `MeasureTheory.cloudEnergy`: the energy of the cloud.
 * `MeasureTheory.hasDerivAt_integral_log_sum_exp_cloudEnergy`: the derivative in the means.
+* `MeasureTheory.abs_cloudEnergy_sub_le`,
+  `MeasureTheory.abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le`: for terms of
+  bounded size, Poisson counts against fixed counts `m`; the error is
+  `∑ a, C a (√(q a) + |q a - m a|)`.
 * `MeasureTheory.integral_log_sum_exp_cloudEnergy_le_of_derivative_le`: the mean value step on
   `[0, 1]` (series form: the endpoints, where some mean vanishes, are included).
 
@@ -69,6 +74,21 @@ theorem cloudEnergy_add_single [DecidableEq Λ] (ε : Λ → ℕ → Ω → A �
     sum_congr rfl fun b hb => by rw [Pi.single_eq_of_ne (Finset.ne_of_mem_erase hb), add_zero]
   rw [this]
   ring
+
+omit [Fintype A] [MeasurableSpace Ω] in
+/-- **Changing the counts of a cloud of bounded terms.** If every term of the source `a` has size
+at most `C a`, the cloud energies at the counts `n` and `m` differ by at most
+`∑ a, C a |n a - m a|`. -/
+theorem abs_cloudEnergy_sub_le (ε : Λ → ℕ → Ω → A → ℝ) {C : Λ → ℝ≥0}
+    (hC : ∀ a j ω σ, |ε a j ω σ| ≤ C a) (n m : Λ → ℕ) (ω : Ω) (σ : A) :
+    |cloudEnergy ε n ω σ - cloudEnergy ε m ω σ| ≤ ∑ a, C a * |(n a : ℝ) - m a| := by
+  simp only [cloudEnergy, ← sum_sub_distrib]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun a _ => ?_)
+  have hL := lipschitzWith_of_dist_succ_le (f := fun k => ∑ j ∈ range k, ε a j ω σ)
+    (C := C a) fun k => by rw [sum_range_succ, Real.dist_eq, sub_add_cancel_left, abs_neg]
+                           exact hC a k ω σ
+  rw [← Real.dist_eq, ← Nat.dist_eq]
+  exact hL.dist_le_mul (n a) (m a)
 
 section Integrability
 
@@ -189,6 +209,70 @@ theorem integral_log_sum_exp_cloudEnergy_add_single_sub [DecidableEq Λ]
         log (∑ σ, exp (cloudEnergy ε n ω σ))) ∂P :=
   (integral_sub (integrable_log_sum_exp_cloudEnergy hmeas P hint _)
     (integrable_log_sum_exp_cloudEnergy hmeas P hint _)).symm
+
+include hmeas in
+/-- **Poisson counts against fixed counts** (OpenAI, Section 5.2, coupling of `⌊αN⌋` patterns
+with a Poisson number). If every term of the source `a` has size at most `C a`, the expected
+log-partition function for independent counts `n a ~ Po(q a)` is within
+`∑ a, C a (√(q a) + |q a - m a|)` of its value at the fixed counts `m`. -/
+theorem abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le {C : Λ → ℝ≥0}
+    (hC : ∀ a j ω σ, |ε a j ω σ| ≤ C a) (q : Λ → ℝ≥0) (m : Λ → ℕ) :
+    |∫ n, ∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P ∂Measure.pi (fun a => poissonMeasure (q a))
+        - ∫ ω, log (∑ σ, exp (cloudEnergy ε m ω σ)) ∂P| ≤
+      ∑ a, C a * (√(q a) + |(q a : ℝ) - m a|) := by
+  set ρ := Measure.pi fun a => poissonMeasure (q a)
+  have hint : ∀ a j, Integrable (fun ω => ∑ σ, |ε a j ω σ|) P := fun a j =>
+    (integrable_const ((Fintype.card A : ℝ) * C a)).mono' (Finset.measurable_sum _ fun σ _ =>
+      continuous_abs.measurable.comp (hmeas a j σ)).aestronglyMeasurable (ae_of_all _ fun ω => by
+        rw [Real.norm_of_nonneg (sum_nonneg fun σ _ => abs_nonneg _)]
+        calc ∑ σ, |ε a j ω σ| ≤ ∑ _σ : A, (C a : ℝ) := sum_le_sum fun σ _ => hC a j ω σ
+          _ = _ := by simp)
+  have hM : ∀ a j, ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ (Fintype.card A : ℝ) * C a := fun a j => by
+    calc ∫ ω, ∑ σ, |ε a j ω σ| ∂P ≤ ∫ _ω, (Fintype.card A : ℝ) * C a ∂P :=
+          integral_mono (hint a j) (integrable_const _) fun ω =>
+            (sum_le_sum fun σ _ => hC a j ω σ).trans_eq (by simp)
+      _ = (Fintype.card A : ℝ) * C a := by simp
+  have hcoord : ∀ a, Integrable (fun n : Λ → ℕ => |(n a : ℝ) - q a|) ρ := fun a =>
+    ((measurePreserving_eval (fun a => poissonMeasure (q a)) a).integrable_comp_of_integrable
+      (g := fun k : ℕ => |(k : ℝ) - q a|)
+      ((integrable_id_poissonMeasure (q a)).sub (integrable_const _)).abs)
+  have hbound : ∀ n, |∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P -
+      ∫ ω, log (∑ σ, exp (cloudEnergy ε m ω σ)) ∂P| ≤
+        ∑ a, C a * (|(n a : ℝ) - q a| + |(q a : ℝ) - m a|) := fun n => by
+    rw [← integral_sub (integrable_log_sum_exp_cloudEnergy hmeas P hint n)
+      (integrable_log_sum_exp_cloudEnergy hmeas P hint m)]
+    have hpt : ∀ ω, |log (∑ σ, exp (cloudEnergy ε n ω σ)) - log (∑ σ, exp (cloudEnergy ε m ω σ))|
+        ≤ ∑ a, C a * (|(n a : ℝ) - q a| + |(q a : ℝ) - m a|) := fun ω => by
+      have := abs_log_sum_exp_sub_le_of_forall (fun _ => 0) (cloudEnergy ε n ω)
+        (cloudEnergy ε m ω) (abs_cloudEnergy_sub_le ε hC n m ω)
+      simp only [add_zero] at this
+      exact this.trans (sum_le_sum fun a _ => mul_le_mul_of_nonneg_left (abs_sub_le _ _ _)
+        (C a).2)
+    refine abs_integral_le_integral_abs.trans ?_
+    calc _ ≤ ∫ _ω, ∑ a, (C a : ℝ) * (|(n a : ℝ) - q a| + |(q a : ℝ) - m a|) ∂P :=
+          integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const _)
+            (ae_of_all _ hpt)
+      _ = _ := by simp
+  have hG := integrable_integral_log_sum_exp_cloudEnergy hmeas P hint hM q
+  calc _ = |∫ n, (∫ ω, log (∑ σ, exp (cloudEnergy ε n ω σ)) ∂P -
+        ∫ ω, log (∑ σ, exp (cloudEnergy ε m ω σ)) ∂P) ∂ρ| := by
+        rw [integral_sub hG (integrable_const _), integral_const, probReal_univ, one_smul]
+    _ ≤ ∫ n, ∑ a, C a * (|(n a : ℝ) - q a| + |(q a : ℝ) - m a|) ∂ρ :=
+        abs_integral_le_integral_abs.trans (integral_mono_of_nonneg
+          (ae_of_all _ fun _ => abs_nonneg _) (integrable_finsetSum _ fun a _ =>
+            ((hcoord a).add (integrable_const _)).const_mul _) (ae_of_all _ hbound))
+    _ ≤ ∑ a, C a * (√(q a) + |(q a : ℝ) - m a|) := by
+        rw [integral_finsetSum (f := fun (a : Λ) (n : Λ → ℕ) => (C a : ℝ) * (|(n a : ℝ) - q a| +
+          |(q a : ℝ) - m a|)) _ fun a _ => ((hcoord a).add (integrable_const _)).const_mul _]
+        refine sum_le_sum fun a _ => ?_
+        rw [integral_const_mul, integral_add (f := fun n : Λ → ℕ => |(n a : ℝ) - q a|)
+          (g := fun _ => |(q a : ℝ) - m a|) (hcoord a) (integrable_const _), integral_const,
+          probReal_univ, one_smul]
+        refine mul_le_mul_of_nonneg_left (add_le_add_left ?_ _) (C a).2
+        have h := integral_map (μ := ρ) (measurable_pi_apply a).aemeasurable
+          (f := fun k : ℕ => |(k : ℝ) - q a|) Measurable.of_discrete.aestronglyMeasurable
+        rw [(measurePreserving_eval (fun a => poissonMeasure (q a)) a).map_eq] at h
+        exact h.symm.trans_le (integral_abs_sub_poissonMeasure_le (q a))
 
 section Derivative
 

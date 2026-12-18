@@ -91,6 +91,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.Convex.Integral
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Legendre
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LineDeriv
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogConcaveMarginal
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.LogSumExpNormSq
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.Measurable
 public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotoneConcave

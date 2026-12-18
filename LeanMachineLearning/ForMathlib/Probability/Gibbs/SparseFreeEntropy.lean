@@ -42,7 +42,7 @@ omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
 /-- A Gibbs average of a spin lies in `[-1, 1]`. -/
 private theorem abs_gibbs_spin_le_one {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] (J : ℝ)
     (ω : Fin n → Ω) (v : Fin n) : |⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
-  abs_integral_count_tilted_le_of_forall _ _ fun x => (abs_unit_intCast _).le
+  abs_integral_count_tilted_le_of_forall _ _ fun _ => (abs_unit_intCast _).le
 
 omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
 /-- A Gibbs average of a product of two spins lies in `[-1, 1]`. -/
@@ -123,7 +123,7 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
     have h2 : |⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]|
         ≤ 1 := by
       rw [abs_mul]
-      exact mul_le_one₀ (abs_gibbs_spin_le_one (f := f) G J ω a) (abs_nonneg _)
+      exact (mul_le_of_le_one_left (abs_nonneg _) (abs_gibbs_spin_le_one (f := f) G J ω a)).trans
         (abs_gibbs_spin_le_one (f := f) G J ω b)
     exact (abs_sub _ _).trans (by linarith)
   have hmp : ∀ (G : SimpleGraph (Fin n)) (ω : Fin n → Ω),
@@ -154,7 +154,7 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
     have h2 : |⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]|
         ≤ 1 := by
       rw [abs_mul]
-      exact mul_le_one₀ (abs_gibbs_spin_le_one (f := f) G J ω a) (abs_nonneg _)
+      exact (mul_le_of_le_one_left (abs_nonneg _) (abs_gibbs_spin_le_one (f := f) G J ω a)).trans
         (abs_gibbs_spin_le_one (f := f) G J ω b)
     refine (abs_add_div_one_add_mul_sub_le h1 (abs_le.1 h2).1 htJ.le htJ1).trans ?_
     rw [abs_of_nonneg (sub_nonneg.2 (hgks G ω))]
@@ -201,7 +201,7 @@ theorem tendsto_integral_pair_binomialRandom (hf : Measurable f) (hf0 : ∀ ω, 
       (1 + cl (y 0) * cl (y 1) * tanh J) := ⟨_, rfl⟩
   have hprod : ∀ a b : ℝ, |cl a * cl b| ≤ 1 := fun a b => by
     rw [abs_mul]
-    exact mul_le_one₀ (hcl1 a) (abs_nonneg _) (hcl1 b)
+    exact (mul_le_of_le_one_left (abs_nonneg _) (hcl1 a)).trans (hcl1 b)
   have hΦb : ∀ y, |Φ y| ≤ 1 := fun y => by
     rw [hΦ]
     exact hgb _ (hprod _ _)

@@ -352,7 +352,7 @@ Updated 17 December 2026. The code described here is **installed in the library*
 | 14.1 Identities in the limit | Proved: the Ghirlanda-Guerra identities for the perturbed perceptron, for every measurable `f` with 𝔼 exp\|f(G)\| < ∞. |
 | 14.2 Recursion analysis | Proved: Lemma 3.1, Proposition 3.2, Corollary 3.3, Lemma 3.4 and Theorem 3.5, also for general monotone paths and for measurable `f` with linear growth. (3.7) needs a Lipschitz `f`. |
 | 14.3 Cascade limits | Proved for one fresh pattern (Lemma 4.8). Open: Lemma 4.7 for several observables. |
-| 14.4 Upper bound | Three steps proved: synchronization (Lemma 5.6), the identities at one parameter value (Lemma 5.5, finite state spaces), the growth bound (5.10). The upper bound is open. |
+| 14.4 Upper bound | Four steps proved: synchronization (Lemma 5.6), the identities at one parameter value (Lemma 5.5, finite state spaces), the growth bound (5.10), and the last step of the proof of Proposition 5.1 (tail order at the nodes of the partition gives V\_f(p) ≤ V\_f(q), 18 Dec). The derivative in the mean number of patterns (Lemma 5.3, (5.8)) is the existing `hasDerivAt_integral_poissonMeasure`. The upper bound is open. |
 | 14.5 Restored pattern, 14.6 Lower bound | Open |
 | 14.7 Assembly | Proved: the reduction to smooth `f` (Lemma 8.1) and the variance of the pressure. The limit theorem is open. |
 | 14.8 | Open |
@@ -386,6 +386,8 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 | Lemma 5.6 | `GhirlandaGuerra.map_prodMk_eq_of_monotoneOn` | `ForMathlib/Probability/Exchangeable/GhirlandaGuerra/Synchronization.lean` | Two overlaps |
 | Lemma 5.5 | `abs_perturbation_defect_le_of_second_difference` | `SpinGlasses/Panchenko/ParisiFormula/ContactPointPerturbation.lean` | Finite state space |
 | (5.10) | `isingFieldFunctional_le_sqrt_mul_add_sub` | `FieldFunctionalGrowth.lean` | Any step field |
+| End of the proof of Prop. 5.1: (5.20) at the nodes ⇒ (5.21) | `IsStepPath.integral_le_of_forall_node`, `monotonePathRecursion_le_stepPathRecursion_of_forall_node`; general: `MonotoneOn.convexOn_intervalIntegral_right`, `MonotoneOn.concaveOn_intervalIntegral_left`, `nonneg_of_forall_concaveOn_Icc_succ` | `MonotonePath.lean`, `ForMathlib/Analysis/Convex/MonotonePrimitive.lean` | p nondecreasing on (0, 1) and integrable; f measurable with linear growth |
+| (5.8), Poisson differentiation | `ProbabilityTheory.hasDerivAt_integral_poissonMeasure` (already in the library) | `ForMathlib/Probability/Distributions/Poisson/ParameterDerivative.lean` | F integrable for a Poisson law with a larger mean |
 
 **The proof of Theorem 3.5 differs from the paper.** It uses no second derivative of ℓ. The sign conditions on the Hessian become two inequalities for finite changes of the path, and a general lemma (`two_mul_midpoint_le_of_translationSubmodular`) turns them into midpoint concavity. Equal path values and the value 0 need no perturbation.
 

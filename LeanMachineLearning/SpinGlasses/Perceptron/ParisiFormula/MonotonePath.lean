@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.MonotonePrimitive
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.StepPathOrder
 
 /-!
@@ -28,10 +29,15 @@ path, and it is uniformly continuous in `L¹`. So the bounds for step paths hold
 * `SpinGlasses.abs_monotonePathRecursion_sub_le`,
   `SpinGlasses.exists_pos_forall_abs_monotonePathRecursion_sub_lt`,
   `SpinGlasses.monotonePathRecursion_le_of_forall_integral_le`: continuity and tail order.
+* `SpinGlasses.IsStepPath.integral_le_of_forall_node`,
+  `SpinGlasses.monotonePathRecursion_le_stepPathRecursion_of_forall_node`: against a step path, the
+  tail order needs to be checked only at the nodes of its partition (end of the proof of
+  Proposition 5.1).
 
 ## References
 
-* OpenAI, *The free energy of the Ising random perceptron*, 2026, Proposition 3.2 and Lemma 8.1.
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, Propositions 3.2 and 5.1,
+  Lemma 8.1.
 -/
 
 @[expose] public section
@@ -307,6 +313,60 @@ theorem monotonePathRecursion_le_of_forall_integral_le (hf : Measurable f)
     _ ≤ _ := intervalIntegral.integral_mono_on_of_le_Ioo hs.2
           (h'.intervalIntegrable.mono_set hsub) (hr' n).1.monotone_stepPath.intervalIntegrable
             fun u hu => (hr' n).2.2 u ⟨hs.1.trans_lt hu.1, hu.2⟩
+
+/-- **The tail order follows from the nodes.** Let `q` be nondecreasing on `(0, 1)` and integrable.
+If the tail integrals of a step path are at most those of `q` at the nodes `ζ j` of its partition,
+then they are at most those of `q` at every `s ∈ [0, 1]`: on each interval of the partition, the
+difference of the tails is concave in `s`. -/
+theorem IsStepPath.integral_le_of_forall_node (h : IsStepPath k ζ p) (hq : MonotoneOn q (Ioo 0 1))
+    (hqi : IntervalIntegrable q volume 0 1)
+    (hle : ∀ j ≤ k, ∫ u in ζ j..1, stepPath k ζ p u ≤ ∫ u in ζ j..1, q u) :
+    ∀ s ∈ Icc (0 : ℝ) 1, ∫ u in s..1, stepPath k ζ p u ≤ ∫ u in s..1, q u := by
+  have hpi : IntervalIntegrable (stepPath k ζ p) volume 0 1 :=
+    h.monotone_stepPath.intervalIntegrable
+  have hsub : ∀ {c d : ℝ}, c ∈ Icc (0 : ℝ) 1 → d ∈ Icc (0 : ℝ) 1 →
+      IntervalIntegrable (fun u => q u - stepPath k ζ p u) volume c d := fun hc hd =>
+    (hqi.sub hpi).mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hc) (Icc_subset_uIcc hd))
+  have hD : ∀ s ∈ Icc (0 : ℝ) 1, (∫ u in s..1, q u) - ∫ u in s..1, stepPath k ζ p u =
+      ∫ u in s..1, (q u - stepPath k ζ p u) := fun s hs =>
+    (intervalIntegral.integral_sub (hqi.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hs)
+      (Icc_subset_uIcc (right_mem_Icc.2 zero_le_one))))
+      (hpi.mono_set (uIcc_subset_uIcc (Icc_subset_uIcc hs)
+      (Icc_subset_uIcc (right_mem_Icc.2 zero_le_one))))).symm
+  have hmem : ∀ {j}, j ≤ k → ζ j ∈ Icc (0 : ℝ) 1 := fun hj =>
+    ⟨h.weight_nonneg hj, h.weight_le_one hj⟩
+  have hnode : ∀ s ∈ Icc (ζ 0) (ζ k),
+      0 ≤ (∫ u in s..1, q u) - ∫ u in s..1, stepPath k ζ p u := by
+    refine nonneg_of_forall_concaveOn_Icc_succ (h.strictMonoOn_weight.monotoneOn)
+      (fun i hi => ?_) (fun j hj => sub_nonneg.2 (hle j hj))
+    have ha := hmem hi.le
+    have hb := hmem (Nat.succ_le_of_lt hi)
+    have hmono : MonotoneOn (fun u => q u - stepPath k ζ p u) (Ioo (ζ i) (ζ (i + 1))) :=
+      fun u hu v hv huv => by
+        have hIoo : Ioo (ζ i) (ζ (i + 1)) ⊆ Ioo 0 1 := Ioo_subset_Ioo ha.1 hb.2
+        simp only [h.stepPath_of_mem_Ico hi (Ioo_subset_Ico_self hu),
+          h.stepPath_of_mem_Ico hi (Ioo_subset_Ico_self hv)]
+        exact sub_le_sub_right (hq (hIoo hu) (hIoo hv) huv) _
+    refine ((hmono.concaveOn_intervalIntegral_left (hsub ha hb)).add_const
+      (∫ u in ζ (i + 1)..1, (q u - stepPath k ζ p u))).congr fun s hs => ?_
+    have hs01 : s ∈ Icc (0 : ℝ) 1 := ⟨ha.1.trans hs.1, hs.2.trans hb.2⟩
+    rw [hD s hs01, ← intervalIntegral.integral_add_adjacent_intervals (hsub hs01 hb)
+      (hsub hb (right_mem_Icc.2 zero_le_one)), Pi.add_apply]
+  intro s hs
+  rw [h.weight_zero, h.weight_last] at hnode
+  exact sub_nonneg.1 (hnode s hs)
+
+/-- **The tail order at the nodes** (OpenAI, end of the proof of Proposition 5.1): if a monotone
+path `q` has tail integrals at least those of a step path at the nodes of its partition, then the
+value of the recursion at `q` is at most the value at the step path. -/
+theorem monotonePathRecursion_le_stepPathRecursion_of_forall_node (hf : Measurable f)
+    (hO : f =O[⊤] fun x => 1 + |x|) (h : IsStepPath k ζ p) (hT : p k ≤ T)
+    (hq : IsMonotonePath T q)
+    (hle : ∀ j ≤ k, ∫ u in ζ j..1, stepPath k ζ p u ≤ ∫ u in ζ j..1, q u) :
+    monotonePathRecursion f T q ≤ stepPathRecursion f T k ζ p := by
+  rw [← monotonePathRecursion_stepPath hf hO h hT]
+  exact monotonePathRecursion_le_of_forall_integral_le hf hO (h.isMonotonePath hT) hq
+    (h.integral_le_of_forall_node hq.monotoneOn hq.intervalIntegrable hle)
 
 /-- The value depends only on the path almost everywhere on `(0, 1)`. -/
 theorem monotonePathRecursion_congr_ae (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
