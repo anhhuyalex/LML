@@ -25,6 +25,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
   bounds `MeasureTheory.integral_prod_sum_mul_nonneg_and_le(_of_memLp)` (general measure; finite
   space);
 * `ProbabilityTheory.variance_prod_eq`: the law of total variance on a product space;
+* `ProbabilityTheory.variance_prod_le_add_integral_variance`: subadditivity of variance on a
+  product space;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
   deviation from a constant;
 * `ProbabilityTheory.variance_le_of_moment_errors`,
@@ -209,6 +211,72 @@ theorem variance_prod_eq {α β : Type*} [MeasurableSpace α] [MeasurableSpace �
   simp only [Pi.pow_apply]
   rw [integral_prod _ hF2, integral_prod _ (hF.integrable one_le_two)]
   ring
+
+/-- **Subadditivity of variance on a product space**: for `F ∈ L²(μ ⊗ ν)`,
+`Var_{μ ⊗ ν} F ≤ ∫ a, Var_ν (F (a, ·)) ∂μ + ∫ b, Var_μ (F (·, b)) ∂ν`.
+It combines the law of total variance `variance_prod_eq` with Jensen's inequality for the variance
+of `a ↦ ∫ b, F (a, b) ∂ν`. -/
+theorem variance_prod_le_add_integral_variance {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : MemLp F 2 (μ.prod ν)) :
+    Var[F; μ.prod ν] ≤
+      ∫ a, Var[fun b => F (a, b); ν] ∂μ + ∫ b, Var[fun a => F (a, b); μ] ∂ν := by
+  rw [variance_prod_eq hF]
+  refine add_le_add le_rfl ?_
+  have hF2 := hF.integrable_sq
+  have hm : AEStronglyMeasurable (fun a => ∫ b, F (a, b) ∂ν) μ :=
+    hF.aestronglyMeasurable.integral_prod_right'
+  have hsec_a : ∀ᵐ a ∂μ, MemLp (fun b => F (a, b)) 2 ν := by
+    filter_upwards [hF2.prod_right_ae, hF.aestronglyMeasurable.prodMk_left] with a ha hma
+    exact (memLp_two_iff_integrable_sq hma).2 ha
+  have hsec_b : ∀ᵐ b ∂ν, MemLp (fun a => F (a, b)) 2 μ := by
+    filter_upwards [hF2.prod_left_ae, hF.aestronglyMeasurable.prodMk_right] with b hb hmb
+    exact (memLp_two_iff_integrable_sq hmb).2 hb
+  have hF_swap : MemLp (fun p : β × α => F (p.2, p.1)) 2 (ν.prod μ) :=
+    hF.comp_measurePreserving Measure.measurePreserving_swap
+  have hmean_b : AEStronglyMeasurable (fun b => ∫ a, F (a, b) ∂μ) ν :=
+    hF_swap.aestronglyMeasurable.integral_prod_right'
+  have hsq_b : Integrable (fun b => ∫ a, F (a, b) ^ 2 ∂μ) ν :=
+    hF_swap.integrable_sq.integral_prod_left
+  have hmsq_b : Integrable (fun b => (∫ a, F (a, b) ∂μ) ^ 2) ν :=
+    hsq_b.mono' (hmean_b.pow 2) (hsec_b.mono fun b hb => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm hb)
+  have hmsq_a : Integrable (fun a => (∫ b, F (a, b) ∂ν) ^ 2) μ :=
+    hF2.integral_prod_left.mono' (hm.pow 2) (hsec_a.mono fun a ha => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm ha)
+  have hmL : MemLp (fun a => ∫ b, F (a, b) ∂ν) 2 μ := (memLp_two_iff_integrable_sq hm).2 hmsq_a
+  set M := ∫ p, F p ∂μ.prod ν
+  have hMa : ∫ a, ∫ b, F (a, b) ∂ν ∂μ = M := (integral_prod _ (hF.integrable one_le_two)).symm
+  have hsub_eq : ∀ᵐ a ∂μ, (∫ b, F (a, b) ∂ν) - M =
+      ∫ b, (F (a, b) - ∫ a', F (a', b) ∂μ) ∂ν := by
+    filter_upwards [hsec_a] with a ha
+    have hMb : ∫ b, ∫ a', F (a', b) ∂μ ∂ν = M :=
+      (integral_prod_symm _ (hF.integrable one_le_two)).symm
+    rw [integral_sub (ha.integrable one_le_two) (hF.integrable one_le_two).integral_prod_right, hMb]
+  have hcen_mem : MemLp (fun p : α × β => F p - ∫ a', F (a', p.2) ∂μ) 2 (μ.prod ν) :=
+    hF.sub (((memLp_two_iff_integrable_sq hmean_b).2 hmsq_b).comp_snd μ)
+  have hcen_int : Integrable (fun p : α × β => (F p - ∫ a', F (a', p.2) ∂μ) ^ 2) (μ.prod ν) :=
+    hcen_mem.integrable_sq
+  have hjen : ∀ᵐ a ∂μ, ((∫ b, F (a, b) ∂ν) - M) ^ 2 ≤
+      ∫ b, (F (a, b) - ∫ a', F (a', b) ∂μ) ^ 2 ∂ν := by
+    filter_upwards [hsub_eq, hcen_int.prod_right_ae,
+      hcen_mem.aestronglyMeasurable.prodMk_left] with a ha hsqa hma
+    rw [ha]
+    have hmem : MemLp (fun b => F (a, b) - ∫ a', F (a', b) ∂μ) 2 ν :=
+      (memLp_two_iff_integrable_sq hma).2 hsqa
+    simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm hmem
+  calc Var[fun a => ∫ b, F (a, b) ∂ν; μ]
+      = ∫ a, ((∫ b, F (a, b) ∂ν) - M) ^ 2 ∂μ := by
+        rw [variance_eq_integral hm.aemeasurable, hMa]
+    _ ≤ ∫ a, ∫ b, (F (a, b) - ∫ a', F (a', b) ∂μ) ^ 2 ∂ν ∂μ :=
+        integral_mono_ae ((hmL.sub (memLp_const M)).integrable_sq) hcen_int.integral_prod_left hjen
+    _ = ∫ b, ∫ a, (F (a, b) - ∫ a', F (a', b) ∂μ) ^ 2 ∂μ ∂ν := by
+        rw [← integral_prod _ hcen_int, integral_prod_symm _ hcen_int]
+    _ = ∫ b, Var[fun a => F (a, b); μ] ∂ν :=
+        integral_congr_ae (hsec_b.mono fun b hb =>
+          (variance_eq_integral hb.aestronglyMeasurable.aemeasurable).symm)
 
 /-- If the first two moments approximate those of a constant, the mean-square error is small.
 No sign hypotheses on the target or the stated error bounds are needed. -/

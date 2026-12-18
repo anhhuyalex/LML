@@ -29,8 +29,10 @@ If the mean `r` of a Poisson variable `π` is large, then the laws of `π + k` a
   `ProbabilityTheory.norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le`: a Poisson number of
   steps against a fixed number `m`, for a sequence with bounded increments.
 * `ProbabilityTheory.integrable_poissonMeasure_of_norm_succ_sub_le`,
+  `norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le`,
   `ProbabilityTheory.hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le`: such a sequence is
-  integrable for every Poisson law, and its mean is differentiable in the parameter.
+  integrable for every Poisson law, its mean is `C`-Lipschitz in the Poisson parameter, and its
+  mean is differentiable in the parameter.
 * `ProbabilityTheory.variance_poissonMeasure_le_of_abs_succ_sub_le`: its variance at a Poisson
   variable of mean `r` is at most `C² r`.
 * `ProbabilityTheory.variance_prod_poissonMeasure_le`: the variance at a Poisson number of steps,
@@ -285,6 +287,47 @@ theorem integrable_poissonMeasure_of_norm_succ_sub_le {g : ℕ → E} {C : ℝ�
   (lipschitzWith_of_norm_succ_sub_le hg).integrable_of_integrable_dist .of_discrete 0
     (by simpa only [Nat.dist_eq, Nat.cast_zero, sub_zero] using
       (integrable_natCast_poissonMeasure r).abs)
+
+/-- **Poisson averages of a sequence with bounded increments are Lipschitz in the mean:**
+if `‖g (n + 1) - g n‖ ≤ C` for all `n`, then
+`‖∫ n, g n ∂Po(a) - ∫ n, g n ∂Po(b)‖ ≤ C * |a - b|`. -/
+theorem norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le
+    {g : ℕ → E} {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (a b : ℝ≥0) :
+    ‖∫ n, g n ∂poissonMeasure a - ∫ n, g n ∂poissonMeasure b‖ ≤ C * |(a : ℝ) - b| := by
+  have hstep : ∀ (x d : ℝ≥0),
+      ‖∫ n, g n ∂poissonMeasure (x + d) - ∫ n, g n ∂poissonMeasure x‖ ≤ C * (d : ℝ) := by
+    intro x d
+    set Q := (poissonMeasure x).prod (poissonMeasure d)
+    have hL := lipschitzWith_of_norm_succ_sub_le hg
+    have hi1 : Integrable (fun p : ℕ × ℕ => g p.1) Q :=
+      (integrable_poissonMeasure_of_norm_succ_sub_le hg x).comp_fst _
+    have hi2 : Integrable (fun p : ℕ × ℕ => g (p.1 + p.2)) Q := by
+      have hconv := poissonMeasure_conv_poissonMeasure x d
+      rw [Measure.conv] at hconv
+      exact (integrable_map_measure (by fun_prop) (by fun_prop)).1
+        (hconv.symm ▸ integrable_poissonMeasure_of_norm_succ_sub_le hg (x + d))
+    have h1 : ∫ n, g n ∂poissonMeasure (x + d) = ∫ p : ℕ × ℕ, g (p.1 + p.2) ∂Q := by
+      rw [← poissonMeasure_conv_poissonMeasure x d, Measure.conv,
+        integral_map (by fun_prop) .of_discrete]
+    have h2 : ∫ n, g n ∂poissonMeasure x = ∫ p : ℕ × ℕ, g p.1 ∂Q := by
+      rw [integral_fun_fst]; simp
+    have hdom : Integrable (fun p : ℕ × ℕ => (C : ℝ) * (p.2 : ℝ)) Q :=
+      ((integrable_natCast_poissonMeasure d).const_mul (C : ℝ)).comp_snd _
+    have hbd : ∀ p : ℕ × ℕ, ‖g (p.1 + p.2) - g p.1‖ ≤ (C : ℝ) * (p.2 : ℝ) := fun p => by
+      have := hL.dist_le_mul (p.1 + p.2) p.1
+      rw [dist_eq_norm, Nat.dist_eq] at this
+      simpa [Nat.cast_add] using this
+    rw [h1, h2, ← integral_sub hi2 hi1]
+    refine (norm_integral_le_of_norm_le hdom (ae_of_all _ hbd)).trans_eq ?_
+    rw [integral_fun_snd (μ := poissonMeasure x) (ν := poissonMeasure d)
+        (fun n : ℕ => (C : ℝ) * (n : ℝ)),
+      probReal_univ, one_smul, integral_const_mul, integral_natCast_poissonMeasure]
+  rcases le_total a b with hab | hab
+  · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
+    rw [norm_sub_rev, abs_sub_comm (a : ℝ)]
+    simpa using hstep a d
+  · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
+    simpa using hstep b d
 
 /-- **The derivative in the mean of a Poisson variable** for a sequence with bounded increments:
 `d/dt 𝔼 g (π_t) = 𝔼 (g (π_t + 1) - g π_t)` for every `t > 0`. -/

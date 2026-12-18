@@ -30,6 +30,9 @@ nonincreasing.
 * `ProbabilityTheory.convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance`: for the
   covariances `C + t² K` the mean free energy is convex in `t`, and its derivative is
   `t 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩`.
+* `ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance`,
+  `ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance`: right
+  derivative at `0` along `C + a K` (`a ≥ 0`) for a deterministic or random bias.
 * `ProbabilityTheory.concaveOn_integral_log_sum_exp_sub_of_covariance`: it is semiconcave in `t`.
 * `ProbabilityTheory.tendsto_mul_integral_covariance_sub_deriv`: if the free energies converge to a
   differentiable function, then `t 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩` converges to its derivative.
@@ -276,6 +279,199 @@ theorem concaveOn_integral_log_sum_exp_sub_of_covariance (hC : C.PosSemidef)
           exact (abs_add_le _ _).trans (add_le_add htT hsT)
       _ = _ := by ring
   linarith
+
+/-- **Right derivative of the free energy in a linear covariance increment** (OpenAI, (5.7) for
+one deterministic bias `h`): if `Z a` are centered Gaussian fields with covariance `C + a K` for
+`a ≥ 0` (with `C, K` positive semidefinite), then
+`a ↦ 𝔼 log ∑_σ exp (Z a σ + h σ)` has right derivative at `0` equal to
+`½ 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩` under `Z 0`. -/
+theorem hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance (hC : C.PosSemidef)
+    (hK : K.PosSemidef) (hZ : ∀ a ≥ 0, HasGaussianLaw (fun ω s => Z a s ω) (P a))
+    (hZ0 : ∀ a ≥ 0, ∀ s, ∫ ω, Z a s ω ∂P a = 0)
+    (hZc : ∀ a ≥ 0, ∀ s s', ∫ ω, Z a s ω * Z a s' ω ∂P a = C s s' + a * K s s') (h : α → ℝ) :
+    HasDerivWithinAt (fun a => ∫ ω, Real.log (∑ s, Real.exp (Z a s ω + h s)) ∂P a)
+      ((2 : ℝ)⁻¹ * ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1)) ∂(Measure.pi fun _ : Fin 2 =>
+        Measure.count.tilted fun s => Z 0 s ω + h s) ∂P 0) (Ici 0) 0 := by
+  let Z' : ∀ t : ℝ, α → Ω (t ^ 2) → ℝ := fun t => Z (t ^ 2)
+  have hmain := convexOn_and_hasDerivAt_integral_log_sum_exp_of_covariance hC hK
+    (P := fun t => P (t ^ 2)) (Z := Z')
+    (fun t => hZ (t ^ 2) (sq_nonneg t))
+    (fun t => hZ0 (t ^ 2) (sq_nonneg t))
+    (fun t => hZc (t ^ 2) (sq_nonneg t)) h
+  set F : ℝ → ℝ := fun a => ∫ ω, Real.log (∑ s, Real.exp (Z a s ω + h s)) ∂P a
+  set G : ℝ → ℝ := fun a => (2 : ℝ)⁻¹ * ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1))
+    ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z a s ω + h s) ∂P a
+  have hderiv_pos : ∀ a : ℝ, 0 < a → HasDerivAt F (G a) a := by
+    intro a ha
+    have hGeq : G (Real.sqrt a ^ 2) = G a := congrArg G (Real.sq_sqrt ha.le)
+    have hcomp : HasDerivAt (fun x => F (Real.sqrt x ^ 2))
+        ((Real.sqrt a * (2 * G a)) * (1 / (2 * Real.sqrt a))) a := by
+      have hd1 := hmain.2 (Real.sqrt a)
+      have h2G : ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1)) ∂(Measure.pi fun _ : Fin 2 =>
+          Measure.count.tilted fun s => Z' (Real.sqrt a) s ω + h s) ∂P (Real.sqrt a ^ 2) =
+          2 * G a := by
+        rw [← hGeq]; simp only [G, Z']; ring
+      rw [h2G] at hd1
+      exact hd1.comp a (Real.hasDerivAt_sqrt ha.ne')
+    have hval : (Real.sqrt a * (2 * G a)) * (1 / (2 * Real.sqrt a)) = G a := by
+      have hsq : Real.sqrt a ≠ 0 := (Real.sqrt_pos.2 ha).ne'
+      field_simp [hsq]
+    rw [hval] at hcomp
+    refine hcomp.congr_of_eventuallyEq ?_
+    filter_upwards [eventually_gt_nhds ha] with x hx
+    exact (congrArg F (Real.sq_sqrt hx.le)).symm
+  obtain ⟨M, hM⟩ := Finite.exists_le fun p : α × α => |K p.1 p.2|
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (Classical.arbitrary _, Classical.arbitrary _))
+  have hF_cont : ContinuousWithinAt F (Ici 0) 0 := by
+    rw [Metric.continuousWithinAt_iff]
+    intro ε hε
+    refine ⟨ε / (M + 1), div_pos hε (by linarith), fun a ha hdist => ?_⟩
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg ha] at hdist
+    rw [Real.dist_eq]
+    have hlip := abs_integral_log_sum_exp_sub_le_of_covariance (δ := a * M)
+      (hZ 0 le_rfl) (hZ a ha) (hZ0 0 le_rfl) (hZ0 a ha)
+      (fun s s' => by
+        rw [hZc a ha s s', hZc 0 le_rfl s s']
+        simp only [zero_mul, add_zero, add_sub_cancel_left, abs_mul, abs_of_nonneg ha]
+        exact mul_le_mul_of_nonneg_left (hM (s, s')) ha) h
+    calc |F a - F 0| ≤ a * M := hlip
+      _ ≤ a * (M + 1) := mul_le_mul_of_nonneg_left (by linarith) ha
+      _ < ε := (lt_div_iff₀ (by linarith)).1 hdist
+  have hG_tendsto : Tendsto G (nhdsWithin 0 (Ici 0)) (𝓝 (G 0)) := by
+    rw [Metric.tendsto_nhdsWithin_nhds]
+    intro ε hε
+    let L : ℝ := 2 * (2 * 2 + 1) * (2 * M) * M + 1
+    have hL : 0 < L := by positivity
+    refine ⟨ε / L, div_pos hε hL, fun a ha hdist => ?_⟩
+    have ha0 : 0 ≤ a := ha
+    rw [Real.dist_eq, sub_zero, abs_of_nonneg ha0] at hdist
+    rw [Real.dist_eq]
+    have hlip := abs_integral_pi_count_tilted_sub_le_of_covariance (R := Fin 2)
+      (Φ := fun σ : Fin 2 → α => K (σ 0) (σ 0) - K (σ 0) (σ 1)) (M := 2 * M) (δ := a * M)
+      (hZ 0 le_rfl) (hZ a ha0) (hZ0 0 le_rfl) (hZ0 a ha0)
+      (fun s s' => by
+        rw [hZc a ha0 s s', hZc 0 le_rfl s s']
+        simp only [zero_mul, add_zero, add_sub_cancel_left, abs_mul, abs_of_nonneg ha0]
+        exact mul_le_mul_of_nonneg_left (hM (s, s')) ha0) h
+      (fun σ => (abs_sub _ _).trans (by linarith [hM (σ 0, σ 0), hM (σ 0, σ 1)]))
+    simp only [Fintype.card_fin, Nat.cast_ofNat] at hlip
+    have hGdiff : |G a - G 0| ≤ (2 : ℝ)⁻¹ * (2 * (2 * 2 + 1) * (2 * M) * (a * M)) := by
+      have : G a - G 0 = (2 : ℝ)⁻¹ * (∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1))
+            ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z a s ω + h s) ∂P a -
+          ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1))
+            ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z 0 s ω + h s) ∂P 0) := by
+        simp only [G]; ring
+      rw [this, abs_mul, abs_of_nonneg (by positivity)]
+      exact mul_le_mul_of_nonneg_left hlip (by positivity)
+    calc |G a - G 0|
+        ≤ (2 : ℝ)⁻¹ * (2 * (2 * 2 + 1) * (2 * M) * (a * M)) := hGdiff
+      _ ≤ a * L := by
+          have hnn : 0 ≤ 2 * (2 * 2 + 1) * (2 * M) * (a * M) := by positivity
+          have h1 : (2 : ℝ)⁻¹ * (2 * (2 * 2 + 1) * (2 * M) * (a * M)) ≤
+              a * (2 * (2 * 2 + 1) * (2 * M) * M) := by linarith
+          have h2 : a * (2 * (2 * 2 + 1) * (2 * M) * M) ≤ a * L :=
+            mul_le_mul_of_nonneg_left (by simp only [L]; linarith) ha0
+          exact h1.trans h2
+      _ < ε := (lt_div_iff₀ hL).1 hdist
+  change HasDerivWithinAt F (G 0) (Ici 0) 0
+  rw [hasDerivWithinAt_iff_tendsto_slope, Metric.tendsto_nhdsWithin_nhds]
+  intro ε hε
+  obtain ⟨δ, hδ, hGδ⟩ := Metric.tendsto_nhdsWithin_nhds.1 hG_tendsto ε hε
+  refine ⟨δ, hδ, fun a ha hdist => ?_⟩
+  have ha0 : 0 < a := lt_of_le_of_ne ha.1 (Ne.symm ha.2)
+  have hcont_Icc : ContinuousOn F (Icc 0 a) := by
+    intro x hx
+    rcases eq_or_lt_of_le hx.1 with rfl | hx0
+    · exact hF_cont.mono fun y hy => hy.1
+    · exact (hderiv_pos x hx0).continuousAt.continuousWithinAt
+  have hdiff_Ioo : DifferentiableOn ℝ F (Ioo 0 a) := fun x hx =>
+    (hderiv_pos x hx.1).differentiableAt.differentiableWithinAt
+  obtain ⟨c, hc, hslope⟩ := exists_deriv_eq_slope F ha0 hcont_Icc hdiff_Ioo
+  rw [slope_def_field, ← hslope, (hderiv_pos c hc.1).deriv]
+  refine hGδ hc.1.le ?_
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg hc.1.le]
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg ha0.le] at hdist
+  exact hc.2.trans hdist
+
+/-- **Random-bias right derivative of the free energy in a linear covariance increment**
+(OpenAI, (5.7)): for a random bias `B : Ω₀ → α → ℝ` independent of the centered Gaussian fields
+`Z a` with covariance `C + a K` (`a ≥ 0`), if `ω₀ ↦ ∫ log ∑ exp (Z 0 + B ω₀)` is integrable, then
+`a ↦ ∫ ω₀, ∫ ω, log ∑_s exp (Z a s ω + B ω₀ s) ∂P a ∂P₀` has right derivative at `0` equal to
+`½ ∫ ω₀, ∫ ω, ⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩ ∂P 0 ∂P₀`. -/
+theorem hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance
+    {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
+    (hC : C.PosSemidef) (hK : K.PosSemidef)
+    (hZ : ∀ a ≥ 0, HasGaussianLaw (fun ω s => Z a s ω) (P a))
+    (hZ0 : ∀ a ≥ 0, ∀ s, ∫ ω, Z a s ω ∂P a = 0)
+    (hZc : ∀ a ≥ 0, ∀ s s', ∫ ω, Z a s ω * Z a s' ω ∂P a = C s s' + a * K s s')
+    {B : Ω₀ → α → ℝ} (hBm : ∀ s, Measurable (fun ω₀ => B ω₀ s))
+    (hB0 : Integrable (fun ω₀ => ∫ ω, Real.log (∑ s, Real.exp (Z 0 s ω + B ω₀ s)) ∂P 0) P₀) :
+    HasDerivWithinAt
+      (fun a => ∫ ω₀, ∫ ω, Real.log (∑ s, Real.exp (Z a s ω + B ω₀ s)) ∂P a ∂P₀)
+      ((2 : ℝ)⁻¹ * ∫ ω₀, ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1)) ∂(Measure.pi fun _ : Fin 2 =>
+        Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) ∂P 0 ∂P₀) (Ici 0) 0 := by
+  let f : ℝ → Ω₀ → ℝ := fun a ω₀ => ∫ ω, Real.log (∑ s, Real.exp (Z a s ω + B ω₀ s)) ∂P a
+  let g : Ω₀ → ℝ := fun ω₀ => (2 : ℝ)⁻¹ * ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1))
+    ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) ∂P 0
+  obtain ⟨M, hM⟩ := Finite.exists_le fun p : α × α => |K p.1 p.2|
+  have hM0 : 0 ≤ M := (abs_nonneg _).trans (hM (Classical.arbitrary _, Classical.arbitrary _))
+  have hlip : ∀ a ≥ 0, ∀ ω₀, |f a ω₀ - f 0 ω₀| ≤ a * M := fun a ha ω₀ =>
+    abs_integral_log_sum_exp_sub_le_of_covariance (δ := a * M)
+      (hZ 0 le_rfl) (hZ a ha) (hZ0 0 le_rfl) (hZ0 a ha)
+      (fun s s' => by
+        rw [hZc a ha s s', hZc 0 le_rfl s s']
+        simp only [zero_mul, add_zero, add_sub_cancel_left, abs_mul, abs_of_nonneg ha]
+        exact mul_le_mul_of_nonneg_left (hM (s, s')) ha) (B ω₀)
+  have hfm : ∀ a ≥ 0, AEStronglyMeasurable (f a) P₀ := fun a ha => by
+    have := (hZ a ha).isProbabilityMeasure
+    have hjoint : AEStronglyMeasurable (fun p : Ω₀ × Ω a =>
+        Real.log (∑ s, Real.exp (Z a s p.2 + B p.1 s))) (P₀.prod (P a)) :=
+      (Finset.aemeasurable_fun_sum _ fun s _ =>
+        (((hZ a ha).aemeasurable.eval s).comp_snd.add
+          (hBm s).aemeasurable.comp_fst).exp).log.aestronglyMeasurable
+    exact hjoint.integral_prod_right'
+  have hfi : ∀ a ≥ 0, Integrable (f a) P₀ := fun a ha => by
+    have hdiff : Integrable (fun ω₀ => f a ω₀ - f 0 ω₀) P₀ :=
+      (integrable_const (a * M)).mono' ((hfm a ha).sub (hfm 0 le_rfl))
+        (ae_of_all _ fun ω₀ => by rw [Real.norm_eq_abs]; exact hlip a ha ω₀)
+    exact (hdiff.add hB0).congr (ae_of_all _ fun ω₀ => sub_add_cancel (f a ω₀) (f 0 ω₀))
+  have hpt : ∀ ω₀, Tendsto (fun a => (f a ω₀ - f 0 ω₀) / a) (nhdsWithin 0 (Ioi 0)) (𝓝 (g ω₀)) := by
+    intro ω₀
+    have hd := hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance hC hK hZ hZ0 hZc (B ω₀)
+    rw [hasDerivWithinAt_iff_tendsto_slope] at hd
+    have heq : (Ici (0 : ℝ) \ {0}) = Ioi 0 := by ext x; simp [lt_iff_le_and_ne, eq_comm]
+    rw [heq] at hd
+    refine hd.congr fun a => ?_
+    simp only [slope_def_field, sub_zero, f]
+  have hdom : ∀ᶠ a in nhdsWithin (0 : ℝ) (Ioi 0), ∀ᵐ ω₀ ∂P₀,
+      ‖(f a ω₀ - f 0 ω₀) / a‖ ≤ M := by
+    filter_upwards [self_mem_nhdsWithin] with a ha
+    refine ae_of_all _ fun ω₀ => ?_
+    rw [Real.norm_eq_abs, abs_div, abs_of_pos ha]
+    exact (div_le_iff₀ ha).2 (by linarith [hlip a ha.le ω₀])
+  have hmeas_slope : ∀ᶠ a in nhdsWithin (0 : ℝ) (Ioi 0),
+      AEStronglyMeasurable (fun ω₀ => (f a ω₀ - f 0 ω₀) / a) P₀ := by
+    filter_upwards [self_mem_nhdsWithin] with a ha
+    simpa only [div_eq_mul_inv, Pi.sub_apply] using ((hfm a ha.le).sub (hfm 0 le_rfl)).mul_const a⁻¹
+  have htend := tendsto_integral_filter_of_dominated_convergence (fun _ => M)
+    hmeas_slope hdom (integrable_const M) (ae_of_all _ hpt)
+  have hslope_eq : ∀ᶠ a in nhdsWithin (0 : ℝ) (Ioi 0),
+      (∫ ω₀, (f a ω₀ - f 0 ω₀) / a ∂P₀) =
+        ((∫ ω₀, f a ω₀ ∂P₀) - ∫ ω₀, f 0 ω₀ ∂P₀) / a := by
+    filter_upwards [self_mem_nhdsWithin] with a ha
+    rw [integral_div, integral_sub (hfi a ha.le) (hfi 0 le_rfl)]
+  have hgoal : Tendsto (fun a => ((∫ ω₀, f a ω₀ ∂P₀) - ∫ ω₀, f 0 ω₀ ∂P₀) / a)
+      (nhdsWithin 0 (Ioi 0)) (𝓝 (∫ ω₀, g ω₀ ∂P₀)) :=
+    htend.congr' hslope_eq
+  rw [hasDerivWithinAt_iff_tendsto_slope]
+  have heq : (Ici (0 : ℝ) \ {0}) = Ioi 0 := by ext x; simp [lt_iff_le_and_ne, eq_comm]
+  rw [heq]
+  have hconst : ∫ ω₀, g ω₀ ∂P₀ = (2 : ℝ)⁻¹ * ∫ ω₀, ∫ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1))
+      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) ∂P 0 ∂P₀ :=
+    integral_const_mul _ _
+  rw [← hconst]
+  refine hgoal.congr fun a => ?_
+  simp only [slope_def_field, sub_zero, f]
 
 end Path
 

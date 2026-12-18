@@ -273,10 +273,10 @@ theorem ae_cascade_pos_and_tsum_lt_top (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ 
     fun _ => half_lt_self h0).ne).mono fun ω hω => ?_
   exact (ENNReal.rpow_lt_top_iff_of_pos (half_pos h0)).1 hω
 
-/-- The logarithm of the total mass of a Ruelle cascade is integrable. -/
-theorem integrable_log_tsum_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+/-- The logarithm of the total mass of a Ruelle cascade is square-integrable. -/
+theorem memLp_two_log_tsum_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r)) (hu : HasLaw u cascadeLaw(ζ) P) :
-    Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal) P := by
+    MemLp (fun ω => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal) 2 P := by
   have := hu.isProbabilityMeasure
   cases r with
   | zero => simp
@@ -287,19 +287,25 @@ theorem integrable_log_tsum_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p <
     have hroot := hasLaw_cascade_vertex hu ⟨0, Fin.elim0⟩
     set c := (∫⁻ s, (∑' β : Fin r → ℕ, ∏ i, leafLabel s β i) ^ ζ 0
       ∂cascadeLaw(fun p => ζ (p + 1))) ^ (ζ 0)⁻¹ with hc
-    -- the constant is positive and finite
     have hpos := hid.ae_snd (p := fun x => x ≠ 0 ∧ x < ∞)
       ((measurableSet_singleton 0).compl.inter measurableSet_Iio)
       ((ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono hu).mono fun ω hω =>
         ⟨fun h => hω.1 0 (tsum_eq_zero_iff.1 h 0), hω.2⟩)
-    have hint := hroot.integrable_log_tsum h0 h1
-    refine (hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)).integrable_iff.2
-      (((integrable_const (Real.log c.toReal)).add hint).congr ?_)
+    have hint := hroot.memLp_two_log_tsum h0 h1
+    refine (hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)).memLp_iff.2
+      (((memLp_const (Real.log c.toReal)).add hint).ae_eq ?_)
     filter_upwards [hpos, hroot.ae_tsum_pos_lt_top h0 h1] with ω h2 h3
     have hc0 : c.toReal ≠ 0 := ENNReal.toReal_ne_zero.2
       ⟨left_ne_zero_of_mul h2.1, fun h => h2.2.ne (by rw [h, ENNReal.top_mul h3.1.ne'])⟩
     simp only [Function.comp_apply, Pi.add_apply, ENNReal.toReal_mul]
     exact (Real.log_mul hc0 (ENNReal.toReal_ne_zero.2 ⟨h3.1.ne', h3.2.ne⟩)).symm
+
+/-- The logarithm of the total mass of a Ruelle cascade is integrable. -/
+theorem integrable_log_tsum_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+    (hmono : StrictMonoOn ζ (Set.Iio r)) (hu : HasLaw u cascadeLaw(ζ) P) :
+    Integrable (fun ω => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal) P := by
+  have := hu.isProbabilityMeasure
+  exact (memLp_two_log_tsum_cascade hζ0 hζ1 hmono hu).integrable one_le_two
 
 /-! ### The logarithm of the weighted sum -/
 
@@ -357,6 +363,84 @@ theorem integral_log_tsum_cascade_mul (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p
   refine (congrArg (· - _) (integral_congr_ae hadd)).trans ?_
   rw [integral_add (integrable_const _) hlog]
   simp
+
+/-- **Variance of the log-weighted sum of a marked Ruelle cascade** (OpenAI, proof of Lemma 5.2):
+under the hypotheses of `integral_log_tsum_cascade_mul`, the log-weighted sum is in `L²` and its
+variance is at most `4 Var[log ∑ α, ∏ i, u_i(α)]`, a constant depending only on the cascade
+parameters `ζ` and depth `r`, independent of the marks `Y`. -/
+theorem memLp_two_and_variance_log_tsum_cascade_mul_le (hζ0 : ∀ p < r, 0 < ζ p)
+    (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞} (hYr : Measurable (Y r))
+    (hY : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ i,
+      Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹)
+    (h0 : Y 0 Fin.elim0 ≠ 0) (htop : Y 0 Fin.elim0 ≠ ∞)
+    (h : HasLaw (fun ω => (u ω, η ω)) (cascadeLaw(ζ).prod labelLaw(τ)) P) :
+    MemLp (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) * Y r (leafLabel (η ω) α)).toReal) 2 P ∧
+    Var[fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) * Y r (leafLabel (η ω) α)).toReal; P] ≤
+        4 * Var[fun ω => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal; P] := by
+  have hu := h.fst_snd_indepFun_of_prod.1
+  have := hu.isProbabilityMeasure
+  have hid := identDistrib_tsum_cascade_mul hζ0 hζ1 hYr hY h
+  have hlog2 := memLp_two_log_tsum_cascade hζ0 hζ1 hmono hu
+  have hW : ∀ᵐ ω ∂P, ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i ≠ 0 ∧
+      ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i ≠ ∞ :=
+    (ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono hu).mono fun ω hω =>
+      ⟨fun h => hω.1 0 (tsum_eq_zero_iff.1 h 0), hω.2.ne⟩
+  have hS := hid.symm.ae_snd (p := fun x => x ≠ 0 ∧ x ≠ ∞)
+    ((measurableSet_singleton 0).compl.inter (measurableSet_singleton ∞).compl)
+    (hW.mono fun ω hω => ⟨mul_ne_zero h0 hω.1, ENNReal.mul_ne_top htop hω.2⟩)
+  have hidlog := hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)
+  set c := Real.log (Y 0 Fin.elim0).toReal
+  set A : Ω → ℝ := fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) *
+    Y r (leafLabel (η ω) α)).toReal - c
+  set B : Ω → ℝ := fun ω => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal
+  have hadd : (fun ω => Real.log (Y 0 Fin.elim0 *
+      ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i).toReal) =ᵐ[P] fun ω => c + B ω :=
+    hW.mono fun ω hω => by
+      simp only [ENNReal.toReal_mul, c, B]
+      exact Real.log_mul (ENNReal.toReal_ne_zero.2 ⟨h0, htop⟩) (ENNReal.toReal_ne_zero.2 hω)
+  have hAB : IdentDistrib A B P P := by
+    have h1 : IdentDistrib (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) *
+        Y r (leafLabel (η ω) α)).toReal - c) (fun ω => (c + B ω) - c) P P :=
+      (hidlog.trans (IdentDistrib.of_ae_eq hidlog.aemeasurable_snd
+        hadd)).comp (u := fun x => x - c) (by fun_prop)
+    simpa only [add_sub_cancel_left] using h1
+  have hA2 : MemLp A 2 P := hAB.memLp_iff.2 hlog2
+  have hsub : (fun ω => Real.log (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
+      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) * Y r (leafLabel (η ω) α)).toReal) =ᵐ[P]
+      fun ω => (A ω - B ω) + c := by
+    filter_upwards [hW, hS] with ω h1 h2
+    simp only [A, B, ENNReal.div_eq_inv_mul, mul_assoc]
+    rw [ENNReal.tsum_mul_left, ← ENNReal.div_eq_inv_mul, ENNReal.toReal_div,
+      Real.log_div (ENNReal.toReal_ne_zero.2 h2) (ENNReal.toReal_ne_zero.2 h1)]
+    ring
+  refine ⟨((hA2.sub hlog2).add (memLp_const c)).ae_eq hsub.symm, ?_⟩
+  have hsub_asm : AEStronglyMeasurable (fun ω => A ω - B ω) P :=
+    (hA2.sub hlog2).aestronglyMeasurable
+  rw [variance_congr hsub, variance_add_const hsub_asm]
+  have hmean : ∫ ω, A ω ∂P = ∫ ω, B ω ∂P := hAB.integral_eq
+  have hsub_mean : ∫ ω, (A ω - B ω) ∂P = 0 := by
+    rw [integral_sub (hA2.integrable one_le_two) (hlog2.integrable one_le_two), hmean, sub_self]
+  set m := ∫ ω, B ω ∂P
+  have hvarB : ∫ ω, (B ω - m) ^ 2 ∂P = Var[B; P] :=
+    (variance_eq_integral hlog2.aestronglyMeasurable.aemeasurable).symm
+  have hvarA : ∫ ω, (A ω - m) ^ 2 ∂P = Var[B; P] := by
+    rw [← hmean, ← variance_eq_integral hA2.aestronglyMeasurable.aemeasurable, hAB.variance_eq]
+  have hsub_m : AEMeasurable (fun ω => A ω - B ω) P :=
+    (hA2.sub hlog2).aestronglyMeasurable.aemeasurable
+  rw [variance_eq_integral hsub_m, hsub_mean]
+  simp only [sub_zero]
+  have h1 : Integrable (fun ω => (A ω - m) ^ 2) P := (hA2.sub (memLp_const m)).integrable_sq
+  have h2 : Integrable (fun ω => (B ω - m) ^ 2) P := (hlog2.sub (memLp_const m)).integrable_sq
+  calc ∫ ω, (A ω - B ω) ^ 2 ∂P
+      ≤ ∫ ω, (2 * (A ω - m) ^ 2 + 2 * (B ω - m) ^ 2) ∂P :=
+        integral_mono (hA2.sub hlog2).integrable_sq ((h1.const_mul 2).add (h2.const_mul 2))
+          fun ω => by nlinarith [sq_nonneg ((A ω - m) + (B ω - m))]
+    _ = 2 * ∫ ω, (A ω - m) ^ 2 ∂P + 2 * ∫ ω, (B ω - m) ^ 2 ∂P := by
+        rw [integral_add (h1.const_mul 2) (h2.const_mul 2), integral_const_mul, integral_const_mul]
+    _ = 4 * Var[B; P] := by rw [hvarA, hvarB]; ring
 
 /-- The recursion `X = (1 / ζ) log ∫ exp (ζ f)`, written for `exp X` and `exp f`. -/
 theorem ofReal_exp_eq_lintegral_rpow {μ : Measure T} [NeZero μ] {f : T → ℝ} {z x : ℝ}

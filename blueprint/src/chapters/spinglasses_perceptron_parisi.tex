@@ -1663,6 +1663,82 @@ In particular, let $S$ be a finite nonempty set, $B(s)$ a random base energy wit
 For the first claim, $\|g(x)\|\le\|g(x_0)\|+C\,d(x,x_0)$, and $\|\int g\,d\mu-g(x_0)\|\le\int\|g(x)-g(x_0)\|\,d\mu$. For the sequence, apply it with $x_0=m$: $\|\mathbb E\,g(K_r)-g(m)\|\le C\,\mathbb E|K_r-m|\le C(\mathbb E|K_r-r|+|r-m|)$. By the Cauchy--Schwarz inequality, $\mathbb E|K_r-r|\le\sqrt{\operatorname{Var}K_r}=\sqrt r$. The derivative is the general formula for Poisson averages, which needs $g$ integrable for a Poisson law with a larger mean. For the second claim, one more term of type $a$ changes the energy of every configuration by at most $C_a$, so it changes $\log\sum\exp$ by at most $C_a$. Apply the first claim to one count at a time.
 \end{proof}
 
+\begin{lemma}[Variance at a Poisson number of steps and subadditivity]\label{lem:pp:poisson-variance}
+  \lean{ProbabilityTheory.evariance_le_mul_evariance_of_abs_sub_le,
+        ProbabilityTheory.variance_prod_eq,
+        ProbabilityTheory.variance_prod_le_add_integral_variance,
+        ProbabilityTheory.variance_poissonMeasure_le_of_abs_succ_sub_le,
+        ProbabilityTheory.variance_prod_poissonMeasure_le,
+        MeasureTheory.memLp_two_log_sum_exp_add_sum_range,
+        MeasureTheory.memLp_two_log_sum_exp_add_sum_range_prod,
+        MeasureTheory.variance_log_sum_exp_add_sum_le_of_abs_le,
+        MeasureTheory.variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le,
+        MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le}
+  \leanok
+  \uses{lem:pp:poisson-number}
+\textbf{[Lemma~4.10 and Lemma~5.2, Poisson and Efron--Stein parts]}
+\begin{enumerate}
+\item If $|f(x)-f(y)|\le K|h(x)-h(y)|$ for all $x,y$ and $f,h$ are measurable, then $\operatorname{eVar}(f)\le K^2\operatorname{eVar}(h)$.
+\item Let $F\in L^2(\mu\otimes\nu)$ on a product of probability spaces. Then the law of total variance holds:
+\[
+ \operatorname{Var}_{\mu\otimes\nu}(F)=\int\operatorname{Var}_\nu\big(F(a,\cdot)\big)\,d\mu(a)+\operatorname{Var}_\mu\Big(a\mapsto\int F(a,b)\,d\nu(b)\Big).
+\]
+This is the square-integrable case of TauCeti's \texttt{TauCeti.Probability.evariance\_prod\_eq}. In particular, by Jensen's inequality on the second term,
+\[
+ \operatorname{Var}_{\mu\otimes\nu}(F)\le\int\operatorname{Var}_\nu\big(F(a,\cdot)\big)\,d\mu(a)+\int\operatorname{Var}_\mu\big(F(\cdot,b)\big)\,d\nu(b).
+\]
+\item If $g:\mathbb N\to\mathbb R$ satisfies $|g(n+1)-g(n)|\le C$ for all $n$ and $K\sim\operatorname{Po}(r)$, then $\operatorname{Var}(g(K))\le C^2 r$.
+\item Let $F\in L^2(\operatorname{Po}(r)\otimes\nu)$ satisfy $\operatorname{Var}_\nu(F(n,\cdot))\le A+Bn$ and $|\mathbb E_\nu F(n+1,\cdot)-\mathbb E_\nu F(n,\cdot)|\le C$ for every $n\in\mathbb N$. Then
+\[
+ \operatorname{Var}_{\operatorname{Po}(r)\otimes\nu}(F)\le A+(B+C^2)r.
+\]
+\item Let $S$ be finite nonempty, $B$ a random base energy with $\log\sum_s e^{B(s)}\in L^2$ and $\operatorname{Var}(\log\sum_s e^{B(s)+c(s)})\le V_B$ for every deterministic $c$, and let $g_j(s,X_j)$ be independent bounded terms with $|g_j|\le C$, independent of $B$ and $K\sim\operatorname{Po}(r)$. Then
+\[
+ \operatorname{Var}\Big(\log\sum_{s\in S}\exp\Big(B(s)+\sum_{j<K}g_j(s,X_j)\Big)\Big)\le V_B+3C^2 r.
+\]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Twice the extended variance is the integral of $(f(x)-f(y))^2$ over two independent copies; bound the integrand pointwise by $K^2(h(x)-h(y))^2$.
+(2) Expand each variance as the second moment minus the squared mean, using Fubini's theorem for $F$ and $F^2$; Jensen's inequality gives $\operatorname{Var}_\mu(\int F(\cdot,b)\,d\nu)\le\int\operatorname{Var}_\mu(F(\cdot,b))\,d\nu$.
+(3) By Lemma~\ref{lem:pp:poisson-number}, $g$ is $C$-Lipschitz, so (1) with $h(n)=n$ gives $\operatorname{Var}(g(K))\le C^2\operatorname{Var}(K)=C^2 r$.
+(4) Apply (2) to $\mu=\operatorname{Po}(r)$ and $\nu$: the mean of the conditional variances is at most $\mathbb E[A+BK]=A+Br$, and the variance of $n\mapsto\mathbb E_\nu F(n,\cdot)$ is at most $C^2 r$ by (3).
+(5) For a fixed count $n$ and fixed $B$, replacing one $X_j$ changes $\log\sum\exp$ by at most $2C$, so Efron--Stein gives conditional variance at most $2C^2 n$. By (2), the variance given $K=n$ is at most $V_B+2C^2 n$. By Lemma~\ref{lem:pp:poisson-number}, the mean changes by at most $C$ from $n$ to $n+1$, so (4) gives $V_B+(2C^2+C^2)r=V_B+3C^2 r$.
+\end{proof}
+
+\begin{lemma}[Variance of a marked Ruelle cascade]\label{lem:pp:cascade-variance}
+  \lean{ProbabilityTheory.memLp_two_log_toReal_of_tail,
+        ProbabilityTheory.memLp_two_log_lintegral_of_blocks,
+        ProbabilityTheory.HasLaw.memLp_two_log_tsum,
+        SpinGlasses.memLp_two_log_tsum_cascade,
+        SpinGlasses.memLp_two_and_variance_log_tsum_cascade_mul_le}
+  \leanok
+\textbf{[Lemma~5.2, cascade part]} Let $v_\alpha$ be the normalized weights of a Ruelle cascade of depth $r$ with parameters $0<\zeta_0<\cdots<\zeta_{r-1}<1$, and let $W=\sum_\alpha\prod_{i<r}u_i(\alpha)$ be its unnormalized total mass. Then $\log W\in L^2$. Moreover, for any marked cascade satisfying the multiplicative recursion $Y_l(\theta)=(\int Y_{l+1}(\theta,\xi)^{\zeta_l}\,d\tau_l(\xi))^{1/\zeta_l}$ with $0<Y_0<\infty$, the log-weighted sum $\log\sum_\alpha v_\alpha Y_r(\eta(\alpha))$ belongs to $L^2$ and its variance is at most $4\operatorname{Var}(\log W)$, a constant depending only on $\zeta$ and $r$ and independent of the marks $Y$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\zeta/2}$ give $\log W\in L^2$ via $|\log z|\le (z^a+z^{-a})/a$ with $a=\zeta/4$. By the recursion, $\sum_\alpha w_\alpha Y_r(\eta(\alpha))$ has the same law as $Y_0 W$, so $A=\log(\sum_\alpha w_\alpha Y_r(\eta(\alpha)))-\log Y_0$ has the same law as $B=\log W$, and $\log\sum_\alpha v_\alpha Y_r(\eta(\alpha))=A-B+\log Y_0$. Therefore $\operatorname{Var}(A-B+\log Y_0)=\mathbb E[(A-B)^2]\le 2\operatorname{Var}(A)+2\operatorname{Var}(B)=4\operatorname{Var}(\log W)$.
+\end{proof}
+
+\begin{theorem}[Right derivative in a linear covariance increment and the enriched model at $t=0$]\label{thm:pp:enriched-ingredients}
+  \lean{ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance,
+        ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance,
+        SpinGlasses.integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctional}
+  \leanok
+  \uses{thm:pp:cascade-path, thm:pp:field-functional}
+\textbf{[Eq.~(5.4) and Lemma~5.3, (5.7)]}
+\begin{enumerate}
+\item Let $Z_a$ ($a\ge0$) be centered Gaussian fields on a finite nonempty set with covariance $C+aK$, where $C,K$ are positive semidefinite, and let $B$ be an independent random bias with $\omega_0\mapsto\mathbb E\log\sum_s\exp(Z_0(s)+B(\omega_0,s))$ integrable. Then $a\mapsto\mathbb E\log\sum_s\exp(Z_a(s)+B(s))$ has right derivative at $a=0$ equal to $\frac12\mathbb E\langle K(\sigma^1,\sigma^1)-K(\sigma^1,\sigma^2)\rangle$, where the Gibbs measure is taken at $a=0$.
+\item For a depth-$r$ Ruelle cascade with parameters $0<\zeta_0<\cdots<\zeta_{r-1}<1$ and a nondecreasing field $0=h_0\le h_1\le\cdots\le h_{r+1}$, the expected log-partition function of $N$ Ising spins in the hierarchical Gaussian field $z(\gamma)\cdot\sigma$ minus $N h_{r+1}/2$ with reference measure $\nu_N\otimes v_\gamma$ equals $N\,\ell(h)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) For a deterministic bias $h$, write $a=t^2$: by the covariance-path derivative, $a\mapsto F(a)$ has derivative $G(a)=\frac12\mathbb E\langle K(\sigma^1,\sigma^1)-K(\sigma^1,\sigma^2)\rangle_a$ for $a>0$, $F$ is continuous at $0^+$ (Lipschitz in the covariance), and $G(a)\to G(0)$ as $a\to0^+$ (replica averages are Lipschitz in the covariance). The mean value theorem on $[0,a]$ then gives the right derivative $G(0)$ at $0$. For a random bias $B$, the slopes $(f(a,\omega_0)-f(0,\omega_0))/a$ are uniformly bounded by $\max|K|$, so dominated convergence applies.
+(2) Summing over the $N$ Ising spins gives $\exp(\sum_{k=1}^N\log\cosh(z_k(\gamma)))$. Applying the root-averaged cascade recursion to the nonnegative leaf energies $\sum_{k=1}^N\log\cosh(\cdot)$ yields $N$ times the Gaussian expectation of the depth-$r$ recursion started from $\log\cosh$; subtracting $N h_{r+1}/2$ matches the definition of $N\ell(h)$.
+\end{proof}
+
 \begin{theorem}[A Poisson number of patterns]\label{thm:pp:poisson-patterns}
   \lean{SpinGlasses.abs_perceptronFreeEnergy_succ_sub_le,
         SpinGlasses.perceptronFreeEnergy_eq_log_sum_exp_sum_range,
@@ -1684,6 +1760,129 @@ where $K_r$ is a Poisson variable with mean $r$. With $r=Nt$ this is $N$ times t
   \leanok
 The free energy with one more pattern is $\log\sum_\sigma\exp(H(\sigma)+f(\cdot))$, where $H$ is the energy with the first patterns, so the difference is at most $\sup|f|$. This is the case of Lemma~\ref{lem:pp:poisson-number} with the base energy $B=-N\log2$ and the terms $\varepsilon_j(\sigma)=f(N^{-1/2}\sigma\cdot x_j)$.
 \end{proof}
+
+\begin{lemma}[Joint Ghirlanda--Guerra identities from mixed moments]\label{lem:pp:joint-gg-moments}
+  \lean{ProbabilityTheory.ghirlandaGuerra_prod_of_integral_prod_pow_mul_pow,
+        ProbabilityTheory.ghirlandaGuerra_prod_of_tendsto}
+  \leanok
+Let $\mu$ be a probability measure on arrays of pairs $(R,T)$ in $\mathbb R\times\mathbb R$ whose off-diagonal entries are almost surely bounded by $K$ in both coordinates. If the Ghirlanda--Guerra identities hold for all monomials in the off-diagonal pairs $(R_{l,l'},T_{l,l'})$ ($l\ne l'<n$) and all mixed monomials $R^{p_1}T^{p_2}$ with $p_1+p_2\ge1$, then $\mu$ satisfies the joint Ghirlanda--Guerra identities. Consequently, if a sequence of such laws converges weakly and the mixed-monomial defects tend to $0$, then the limit satisfies the joint Ghirlanda--Guerra identities.
+\end{lemma}
+\begin{proof}
+  \leanok
+Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n},T_{j,n}))$ into a real vector of length $2(n(n-1)+1)$. Both sides of the identity are finite measures on this bounded cube with identical mixed moments (the case $p_1+p_2=0$ holds tautologically since $n=1+(n-1)$), so they coincide by moment uniqueness on bounded cubes. For a weak limit, boundedness of the entries passes to the limit and the mixed-monomial integrals converge by portmanteau.
+\end{proof}
+
+\begin{theorem}[The finite-leaf enriched model: variance, derivatives and minimizer bounds]\label{thm:pp:enriched-model}
+  \lean{SpinGlasses.shiftedTreeOverlap,
+        SpinGlasses.treeGramVec,
+        SpinGlasses.dotProduct_treeGramVec,
+        SpinGlasses.jointMonomialVec,
+        SpinGlasses.dotProduct_jointMonomialVec,
+        SpinGlasses.dotProduct_jointMonomialVec_self,
+        SpinGlasses.hierarchicalFieldVec,
+        SpinGlasses.dotProduct_hierarchicalFieldVec,
+        SpinGlasses.dotProduct_hierarchicalFieldVec_self,
+        SpinGlasses.enrichedBaseEnergy,
+        SpinGlasses.enrichedLogPartition,
+        SpinGlasses.hasGaussianLaw_enrichedField_add_perturb,
+        SpinGlasses.variance_enrichedBaseEnergy_add_le,
+        SpinGlasses.variance_enrichedLogPartition_poisson_le,
+        SpinGlasses.hasDerivAt_integral_poissonMeasure_enrichedLogPartition,
+        SpinGlasses.hasDerivWithinAt_Ici_integral_hierarchicalField_sub,
+        SpinGlasses.exists_fieldCap_coercive,
+        SpinGlasses.exists_isMinOn_enriched_box,
+        SpinGlasses.penalty_le_of_min_and_abs_sub_le,
+        SpinGlasses.second_difference_le_of_isMinOn_quadratic,
+        ProbabilityTheory.norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le,
+        SpinGlasses.enrichedMeanLogPartition,
+        SpinGlasses.abs_enrichedMeanLogPartition_sub_t_le,
+        SpinGlasses.enrichedMeanLogPartition_mem_Icc_of_perturbation,
+        SpinGlasses.abs_enrichedMeanLogPartition_sub_hu_le,
+        SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy,
+        SpinGlasses.enrichedJointOverlap,
+        SpinGlasses.enrichedGibbs,
+        SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le,
+        SpinGlasses.integral_spin_mul_indicator_tree_ge_eq_tail_integral}
+  \leanok
+  \uses{lem:pp:poisson-number, lem:pp:poisson-variance, thm:pp:enriched-ingredients, thm:pp:field-growth, thm:pp:contact-point, thm:pp:synchronization}
+\textbf{[Section~5.1, Lemmas~5.2--5.4 and (5.9)--(5.16)]} Fix a depth $r\ge0$, a finite nonempty set of leaves $L\subset V^r$ with positive weights $w:L\to(0,\infty)$, a nondecreasing field path $0\le h_0\le\dots\le h_r$, summable perturbation scales $b_p\ge0$ ($p\in\mathbb N^2$), bounded perturbation parameters $|u_p|\le K$, and a bounded measurable activation $|f|\le C$.
+\begin{enumerate}
+\item The shifted tree overlap $T(\gamma,\eta)=(\gamma\wedge\eta+1)/(r+1)\in(0,1]$ has unit diagonal and a finite-dimensional Gram representation on $L$, hence every mixed monomial $R(\sigma,\sigma')^{p_1}T(\gamma,\gamma')^{p_2}$ is the inner product of unit vectors on $\{-1,1\}^N\times L$.
+\item The hierarchical Gaussian field $z(\gamma)\cdot\sigma$ has covariance $(\sigma\cdot\sigma')\,h(\gamma\wedge\eta)$ and constant diagonal $N h_r$.
+\item For fixed leaf weights $w$ and a Poisson number $K\sim\operatorname{Po}(r_{\mathrm{Po}})$ of independent patterns, the enriched log-partition function $L_N$ satisfies
+\[
+ \operatorname{Var}(L_N)\le N h_r+K^2\sum_p b_p^2+3 C^2 r_{\mathrm{Po}}.
+\]
+\item For $t>0$, $\frac{d}{dt}\mathbb E L_N(K_{Nt})=N\,\mathbb E[L_N(K_{Nt}+1)-L_N(K_{Nt})]$.
+\item For any nonnegative nondecreasing direction $\lambda$ and any independent random bias $B$ with integrable base free energy, the right derivative at $a=0$ of $a\mapsto\mathbb E\log\sum_{\sigma,\gamma}\exp(z_{h+a\lambda}(\gamma)\cdot\sigma+B(\sigma,\gamma))-a N\lambda_r/2$ equals $-\frac12\mathbb E\langle(\sigma^1\cdot\sigma^2)\lambda(\gamma^1\wedge\gamma^2)\rangle$.
+\item For every $c>0$ and $C_0\in\mathbb R$, there is a field cap $H\ge1$ such that $c H'-\sqrt{H'}\,\mathbb E|G|-C_0>0$ for all $H'\ge H$. Every continuous comparison functional attains its minimum on the compact box $[0,\alpha]\times\{0\le h_0\le\dots\le h_r\le H\}\times[1,2]^m$, where the quadratic penalty bound~(5.12) and second-difference bound~(5.16) hold.
+\item The mean enriched log-partition function $\mathbb E L_N(t,h,u)$ is $C N$-Lipschitz in $t\ge0$ and jointly Lipschitz in $(h,u)$ (with constants $\frac32 N$ in $h$ and $2K\sum_p b_p^2$ in $u$), increases by at most $\frac12 K^2\sum_p b_p^2$ when the perturbation is switched on, and reduces at $h=0,u=0$ (for probability weights $\sum_\gamma w_\gamma=1$) to the Poissonized perceptron free energy.
+\item If $u_p>0$, $|u_p\pm s|\le K$, and the second difference of $\mathbb E L_N$ in coordinate $p$ with step $s>0$ is at most $\kappa$, then the joint Ghirlanda--Guerra defect for the mixed monomial $R^{p_1}T^{p_2}$ is at most $(\log 2+\kappa+3\sqrt{N h_r+K^2\sum_q b_q^2+3 C^2 r_{\mathrm{Po}}})/(s u_p b_p^2)$. Moreover, in any exchangeable joint Ghirlanda--Guerra limit where $T_{0,1}$ has the step-path law $(i+1)/(r+1)$ on $[\zeta_i,\zeta_{i+1})$ and $p$ is the quantile path of $R_{0,1}$, we have $\mathbb E[R_{0,1}\mathbf 1_{\{T_{0,1}\ge(j+1)/(r+1)\}}]=\int_{\zeta_j}^1 p(u)\,du$ for every $j\le r+1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1)--(2) Assign orthonormal coordinates to the root and to each prefix occurring in $L$; telescoping over levels $p<r$ reproduces $T(\gamma,\eta)$ and $(\sigma\cdot\sigma')h(\gamma\wedge\eta)$, and tensor products give the mixed monomials.
+(3) By Gaussian Poincar\'e, the base energy plus any deterministic shift has variance at most $N h_r+K^2\sum_p b_p^2$; Lemma~\ref{lem:pp:poisson-variance}(5) then adds $3 C^2 r_{\mathrm{Po}}$ for the Poisson patterns.
+(4) Follows from Lemma~\ref{lem:pp:poisson-number} and the chain rule in $s\mapsto Ns$.
+(5) Apply Theorem~\ref{thm:pp:enriched-ingredients}(1) to the covariance $C+aK$ of $z_{h+a\lambda}(\gamma)\cdot\sigma$; the constant diagonal $K(x,x)=N\lambda_r$ cancels the subtracted linear term $a N\lambda_r/2$.
+(6) Choose $H=R^2$ with $R=\max(1,(\mathbb E|G|+\max(C_0,0)+1)/c)$. Compactness of the parameter box follows from closedness of monotonicity and bounds inside $[0,H]^{r+1}$; the penalty and second-difference bounds are direct rearrangements of minimality.
+(7) Lipschitz continuity in $t$ follows from the Poisson coupling $\operatorname{Po}(a+d)=\operatorname{Po}(a)+\operatorname{Po}(d)$ for sequences with bounded increments; the $(h,u)$ bound combines Gaussian covariance comparison with the diagonal shift $-N h_r/2$; the perturbation bound integrates the fixed-$n$ perturbation comparison over $n\sim\operatorname{Po}(Nt)$; at $h=0,u=0$ the leaf weights factor out and sum to $1$.
+(8) Reorder the disorder product to isolate the perturbation field, apply Theorem~\ref{thm:pp:contact-point} using the variance bound~(3) via $\mathbb E|X-\mathbb E X|\le\sqrt{\operatorname{Var}X}$, and push the synchronized law of Theorem~\ref{thm:pp:synchronization} forward to compute the tail integral.
+\end{proof}
+
+\begin{theorem}[Cascade-averaged finite-leaf enriched model and zero-time truncation bound]\label{thm:pp:cascade-enriched}
+  \lean{ProbabilityTheory.HasLaw.integrable_log_zero,
+        SpinGlasses.truncatedCascadeWeight,
+        SpinGlasses.integrable_log_cascadeWeight_zero,
+        SpinGlasses.integrable_neg_log_sum_cascadeWeight,
+        SpinGlasses.tendsto_integral_neg_log_sum_cascadeWeight,
+        SpinGlasses.extendFieldPath,
+        SpinGlasses.enrichedMeanLogPartition_zero_t_zero_u_le_siteField,
+        SpinGlasses.abs_enrichedMeanLogPartition_le_of_prob,
+        SpinGlasses.cascadeTruncatedMeanLogPartition,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy,
+        SpinGlasses.abs_cascadeTruncatedMeanLogPartition_sub_t_le,
+        SpinGlasses.abs_cascadeTruncatedMeanLogPartition_sub_hu_le,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_mem_Icc_of_perturbation,
+        SpinGlasses.cascadeTruncatedMeanLogPartition_zero_t_zero_u_le,
+        SpinGlasses.hasDerivAt_cascadeTruncatedMeanLogPartition_t,
+        SpinGlasses.hasDerivWithinAt_Ici_enrichedMeanLogPartition_h,
+        SpinGlasses.hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h,
+        SpinGlasses.cascadeComparisonFunctional,
+        SpinGlasses.continuousOn_cascadeComparisonFunctional,
+        SpinGlasses.cascadeComparisonFunctional_zero_t_ge,
+        SpinGlasses.cascadeComparisonFunctional_top_face_ge}
+  \leanok
+  \uses{thm:pp:enriched-model, thm:pp:enriched-ingredients, thm:pp:field-growth}
+\textbf{[Section~5.1--5.2, Eqs.~(5.4), (5.7)--(5.9), (5.11) with finite-leaf truncation]} Fix a depth $r\ge0$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, and a finite set of leaves $L\subset\mathbb N^r$ containing $0$. For each realization $u_c$ of the cascade, let $w_L(u_c)$ be the normalized restriction of the cascade weights $v_\alpha$ to $L$, and let $\bar L_{N,L}(t,h,u)=\mathbb E_{u_c}[\mathbb E L_N(t,h,u;w_L(u_c))]$ be the cascade-averaged finite-leaf enriched mean log-partition function.
+\begin{enumerate}
+\item For the ranked $\zeta$-Poisson process, $\log u_0$ is integrable; hence $\log v_0$ and $-\log\sum_{\beta\in L} v_\beta$ are integrable under the cascade law, and $\mathbb E[-\log\sum_{\beta\in L} v_\beta]\to 0$ as $L\uparrow\mathbb N^r$.
+\item $\bar L_{N,L}(t,h,u)$ is well-defined and inherits the Lipschitz bounds in $t$ and $(h,u)$, the perturbation bound $\frac12 K^2\sum_p b_p^2$, and the reduction at $h=0,u=0$ to the Poissonized perceptron free energy from Theorem~\ref{thm:pp:enriched-model}.
+\item At $t=0$ and $u=0$, for any nondecreasing $0\le h_0\le\dots\le h_r$,
+\[
+ \bar L_{N,L}(0,h,0)\le N\,\ell(h)+\mathbb E\Bigl[-\log\sum_{\beta\in L} v_\beta\Bigr].
+\]
+\item For $t>0$, $\partial_t\bar L_{N,L}(t,h,u)$ equals $N$ times the cascade-averaged expected fresh-pattern increment; for any nondecreasing $\lambda\ge0$, the right directional derivative $\partial_{h,\lambda}^+\bar L_{N,L}(t,h,u)$ equals $-\frac12\mathbb E_{u_c}[\mathbb E\langle (\sigma^1\cdot\sigma^2)\lambda(\gamma^1\wedge\gamma^2)\rangle]$.
+\item The penalized comparison functional $J_{N,L}(t,h,v)$ of~(5.9) is continuous on the compact parameter box $[0,\alpha]\times\{0\le h_0\le\dots\le h_r\le H\}\times[1,2]^m$, satisfies
+\[
+ J_{N,L}(0,h,v)\ge -N^{-1}\Bigl(\mathbb E\Bigl[-\log\sum_{\beta\in L}v_\beta\Bigr]+2\sum_p b_p^2\Bigr)
+\]
+whenever $\ell(h)+\frac12\sum_i w_i q_i h_i\le S_q$, and on the top face $h_r=H$ satisfies the coercive lower bound~(5.11) with linear coefficient $\frac12 w_r(1-q_r)>0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Apply the Laplace functional of the $\zeta$-Poisson process to $\infty\cdot\mathbf 1_{(s,\infty)}$ to get $\mathbb P(u_0<s)\le e^{-s^{-\zeta}}\le s^\zeta$; together with $\mathbb E[(\sum_n u_n)^{\zeta/2}]<\infty$ this gives integrability of $\log u_0$. Summing over the $r$ levels and subtracting $\log\sum_\beta\prod_i u_i(\beta)$ gives integrability of $\log v_0$. Dominated convergence with envelope $|\log v_0|$ yields $\mathbb E[-\log\sum_{\beta\in L} v_\beta]\to 0$.
+(2) Combining the Lipschitz bounds of Theorem~\ref{thm:pp:enriched-model}(7) with $\mathbb E L_N(0,0,0;w)=0$ gives a uniform bound on $|\mathbb E L_N(t,h,u;w)|$ over all probability weight vectors $w$, so $\bar L_{N,L}$ is integrable and inherits all linear inequalities by integrating over $u_c$.
+(3) At $t=0,u=0$, the hierarchical field on $\{-1,1\}^N\times L$ has the same Gaussian covariance as the site-field realization of Theorem~\ref{thm:pp:enriched-ingredients}(2). Restricting the positive series $\sum_\alpha v_\alpha Z_\alpha$ to $L$ and dividing by $\sum_{\beta\in L} v_\beta$ gives $\log\sum_{\alpha\in L} w_L(\alpha) Z_\alpha\le\log\sum_\alpha v_\alpha Z_\alpha-\log\sum_{\beta\in L} v_\beta$ pointwise; integrating over the Gaussian field and $u_c$ and applying Theorem~\ref{thm:pp:enriched-ingredients}(2) yields the bound.
+(4) Differentiate under the integral over $u_c$ using the uniform Lipschitz bounds in $t$ and $h$ of Theorem~\ref{thm:pp:enriched-model}(7) together with the fixed-weight derivatives Theorem~\ref{thm:pp:enriched-model}(4)--(5).
+(5) Continuity on the compact box follows from the Lipschitz bounds in~(2). The $t=0$ lower bound combines~(3) with the perturbation upper bound in~(2); the top-face lower bound combines~(2)--(3) with Theorem~\ref{thm:pp:field-growth} and retains the last-interval term $\frac12 w_r(1-q_r)H$.
+\end{proof}
+
+\begin{remark}[Shifted tree overlap and finite-leaf truncation]\label{rem:pp:enriched-model-diff}
+In Section~5.1 of the paper, the tree overlap is $T_{\mathrm{paper}}(\gamma,\eta)=(\gamma\wedge\eta)/k$ with diagonal $(k-1)/k$, which vanishes when $k=1$. Theorem~\ref{thm:pp:enriched-model} uses the shifted overlap $T(\gamma,\eta)=(\gamma\wedge\eta+1)/(r+1)$ (with $r=k-1$), which has constant diagonal $1$ for every $r\ge0$, so the unit-vector hypothesis of Theorem~\ref{thm:pp:contact-point} holds verbatim without rescaling. Theorem~\ref{thm:pp:cascade-enriched} connects the finite-leaf model to the cascade law and proves the zero-time upper bound, cascade-averaged derivatives in $t$ and $h$, and the comparison functional bounds on the excluded faces $t=0$ and $h_r=H$. Combining these with the cascade-averaged concentration bound (variance of $u_c\mapsto L_N(u_c)$), the tree-overlap marginal~(5.5) as $L\uparrow\mathbb N^r$, and the subsequence limit at a minimizer remains open for the full assembly of Proposition~5.1.
+\end{remark}
 
 \section{The planned limit theorem}\label{sec:pp:planned}
 

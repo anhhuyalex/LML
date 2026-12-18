@@ -70,7 +70,7 @@ theorem lintegral_prod_sq_sub_eq_two_mul_evariance
     exact h ((memLp_two_iff_integrable_sq hg.aestronglyMeasurable).mpr (by
       simpa only [sub_zero, Real.norm_eq_abs, sq_abs] using hj))
 
-/-- **A Lipschitz function of a random  has a smaller variance:** if
+/-- **A Lipschitz function of a random variable has a smaller variance:** if
 `|f x - f y| ≤ K |h x - h y|` for all `x, y`, then `Var f ≤ K² Var h`. The variances may be
 infinite. -/
 theorem evariance_le_mul_evariance_of_abs_sub_le

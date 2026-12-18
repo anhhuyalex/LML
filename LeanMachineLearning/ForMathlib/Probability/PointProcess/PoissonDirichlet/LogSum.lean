@@ -110,6 +110,44 @@ theorem integrable_log_toReal_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Mea
   rw [Real.norm_eq_abs]
   exact Real.abs_log_le_rpow_add_rpow_neg ENNReal.toReal_nonneg ha0
 
+/-- **Square integrability of the logarithm of the total mass.** If `ℙ(T < s) ≤ s ^ ζ` for all
+`s > 0` and `T ^ (2 a)` is integrable for some `0 < a` with `2 a < ζ`, then `log T` is in `L²`.
+The measure need only be finite. -/
+theorem memLp_two_log_toReal_of_tail {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsFiniteMeasure P] {T : Ω → ℝ≥0∞} (hT : AEMeasurable T P) {ζ a : ℝ} (ha0 : 0 < a)
+    (haζ : 2 * a < ζ)
+    (htail : ∀ s : ℝ, 0 < s → P {ω | T ω < ENNReal.ofReal s} ≤ ENNReal.ofReal (s ^ ζ))
+    (hpos : Integrable (fun ω => (T ω).toReal ^ (2 * a)) P) :
+    MemLp (fun ω => Real.log (T ω).toReal) 2 P := by
+  have hneg : Integrable (fun ω => (T ω).toReal ^ (-(2 * a))) P := by
+    have hf : AEMeasurable (fun ω => (T ω).toReal ^ (-(2 * a))) P :=
+      hT.ennreal_toReal.pow_const _
+    exact (lintegral_ofReal_ne_top_iff_integrable hf.aestronglyMeasurable
+      (Filter.Eventually.of_forall fun ω => Real.rpow_nonneg ENNReal.toReal_nonneg _)).1
+      (lintegral_ofReal_toReal_rpow_neg_lt_top hT (by linarith) haζ htail).ne
+  refine (memLp_two_iff_integrable_sq
+    (Real.measurable_log.comp_aemeasurable hT.ennreal_toReal).aestronglyMeasurable).2 ?_
+  refine (((hpos.add hneg).const_mul (2 / a ^ 2)).mono'
+    ((Real.measurable_log.comp_aemeasurable hT.ennreal_toReal).pow_const 2).aestronglyMeasurable
+    (Filter.Eventually.of_forall fun ω => ?_))
+  rw [Real.norm_of_nonneg (sq_nonneg _)]
+  have h1 := Real.abs_log_le_rpow_add_rpow_neg (z := (T ω).toReal) ENNReal.toReal_nonneg ha0
+  have hsq : Real.log (T ω).toReal ^ 2 ≤ ((T ω).toReal ^ a + (T ω).toReal ^ (-a)) ^ 2 / a ^ 2 := by
+    rw [← div_pow, ← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) h1 2
+  have h2 : ((T ω).toReal ^ a + (T ω).toReal ^ (-a)) ^ 2 ≤
+      2 * ((T ω).toReal ^ (2 * a) + (T ω).toReal ^ (-(2 * a))) := by
+    have hp : ((T ω).toReal ^ a) ^ 2 = (T ω).toReal ^ (2 * a) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul ENNReal.toReal_nonneg]; ring_nf
+    have hn : ((T ω).toReal ^ (-a)) ^ 2 = (T ω).toReal ^ (-(2 * a)) := by
+      rw [← Real.rpow_natCast, ← Real.rpow_mul ENNReal.toReal_nonneg]; ring_nf
+    nlinarith [sq_nonneg ((T ω).toReal ^ a - (T ω).toReal ^ (-a)), hp, hn]
+  calc Real.log (T ω).toReal ^ 2
+      ≤ ((T ω).toReal ^ a + (T ω).toReal ^ (-a)) ^ 2 / a ^ 2 := hsq
+    _ ≤ (2 * ((T ω).toReal ^ (2 * a) + (T ω).toReal ^ (-(2 * a)))) / a ^ 2 :=
+        div_le_div_of_nonneg_right h2 (sq_nonneg a)
+    _ = (2 / a ^ 2) * ((T ω).toReal ^ (2 * a) + (T ω).toReal ^ (-(2 * a))) := by ring
+
 section BlockModel
 
 variable {ι Ω : Type*} [Countable ι] [MeasurableSpace Ω] {P : Measure Ω} {ζ : ℝ}
@@ -170,6 +208,24 @@ theorem integrable_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
     ((Measure.measurable_lintegral_restrict measurableSet_Ioi
       ENNReal.measurable_ofReal).comp_aemeasurable hMm) (half_pos hζ0) (half_lt_self hζ0)
     (fun s hs => measure_lintegral_lt_le_of_blocks ν r hζ0 hB hlaw hμ hM hs) ?_
+  exact (integral_poisson_sum_rpow_le_of_blocks ν r (half_pos hζ0) (by linarith) hζ1 hlaw hμ
+    hM).1
+
+/-- **`log ∑_{x ∈ Π} x` is in `L²`** for the ζ-Poisson counting measure built from blocks. -/
+theorem memLp_two_log_lintegral_of_blocks (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
+    (hB : iIndepFun B P)
+    (hlaw : ∀ n, HasLaw (B n) (Po(r n).prod (Measure.infinitePi fun _ : ℕ => ν n)) P)
+    (hμ : zetaPoissonMeasure ζ = Measure.sum fun n => (r n : ℝ≥0∞) • ν n)
+    (hM : ∀ ω, M ω = poissonCountingMeasure (fun n => (B n ω).1) (fun n l => (B n ω).2 l)) :
+    MemLp (fun ω => Real.log (∫⁻ x in Ioi 0, ENNReal.ofReal x ∂(M ω)).toReal) 2 P := by
+  have := hB.isProbabilityMeasure
+  have hMm : AEMeasurable M P := funext hM ▸ aemeasurable_poissonCountingMeasure_of_hasLaw hlaw
+  refine memLp_two_log_toReal_of_tail
+    ((Measure.measurable_lintegral_restrict measurableSet_Ioi
+      ENNReal.measurable_ofReal).comp_aemeasurable hMm) (a := ζ / 4) (by linarith) (by linarith)
+    (fun s hs => measure_lintegral_lt_le_of_blocks ν r hζ0 hB hlaw hμ hM hs) ?_
+  have h2a : 2 * (ζ / 4) = ζ / 2 := by ring
+  rw [h2a]
   exact (integral_poisson_sum_rpow_le_of_blocks ν r (half_pos hζ0) (by linarith) hζ1 hlaw hμ
     hM).1
 
