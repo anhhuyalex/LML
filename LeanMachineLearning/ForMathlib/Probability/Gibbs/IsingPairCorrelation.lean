@@ -99,7 +99,7 @@ omit [Fintype V] in
 /-- The product of the spins at the ends of a pair has absolute value `1`. -/
 theorem abs_map_mul_units (e : Sym2 V) (x : V → ℤˣ) :
     |(e.map fun v => ((x v : ℤˣ) : ℝ)).mul| = 1 := by
-  induction e with | _ a b => simp [abs_mul, abs_intCast_units]
+  induction e with | _ a b => simp [abs_mul, abs_unit_intCast]
 
 open Classical in
 /-- **The derivative of the mean free energy in the coupling** is `p` times the sum over all
@@ -294,7 +294,7 @@ theorem abs_integral_integral_integral_pair_le_one [DecidableEq V] {Ω : Type*}
       ∂(Measure.pi fun _ => ρ) ∂G(V, p)| ≤ 1 :=
   abs_integral_le_of_forall_abs_le _ fun G => abs_integral_le_of_forall_abs_le _
     fun ω => abs_integral_count_tilted_le_of_forall _ _ fun y => by
-      rw [abs_mul, abs_intCast_units, abs_intCast_units, one_mul]
+      rw [abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
 
 open Classical in
 /-- The mean correlation of the ends of a new edge `ab` is a measurable function of the coupling

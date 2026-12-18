@@ -42,7 +42,7 @@ omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
 /-- A Gibbs average of a spin lies in `[-1, 1]`. -/
 private theorem abs_gibbs_spin_le_one {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] (J : ℝ)
     (ω : Fin n → Ω) (v : Fin n) : |⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
-  abs_integral_count_tilted_le_of_forall _ _ fun x => (abs_intCast_units _).le
+  abs_integral_count_tilted_le_of_forall _ _ fun x => (abs_unit_intCast _).le
 
 omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
 /-- A Gibbs average of a product of two spins lies in `[-1, 1]`. -/
@@ -50,7 +50,7 @@ private theorem abs_gibbs_spin_mul_le_one {n : ℕ} (G : SimpleGraph (Fin n)) [F
     (J : ℝ) (ω : Fin n → Ω) (a b : Fin n) :
     |⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
   abs_integral_count_tilted_le_of_forall _ _ fun x => by
-    rw [abs_mul, abs_intCast_units, abs_intCast_units, one_mul]
+    rw [abs_mul, abs_unit_intCast, abs_unit_intCast, one_mul]
 
 open Classical in
 /-- Adding the edge `ab` changes the mean correlation of `a` and `b` only on the graphs which

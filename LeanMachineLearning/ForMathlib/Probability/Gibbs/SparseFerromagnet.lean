@@ -442,7 +442,7 @@ theorem tendsto_integral_covariance_binomialRandom (hf : Measurable f) (hf0 : �
             ⟪fun x => ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω] ≤
         2 * (U n G ω - B n G ω) +
           D * ((bad n).indicator 1 G + (close n).indicator 1 G) := fun G ω => by
-    have hsign := abs_intCast_units
+    have hsign := abs_unit_intCast (α := ℝ)
     have hle1 : ∀ v, |⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 := fun v =>
       abs_integral_count_tilted_le_of_forall _ _ fun x => (hsign _).le
     have h2 : |⟪fun x => ((x (i n) : ℤˣ) : ℝ) * ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=

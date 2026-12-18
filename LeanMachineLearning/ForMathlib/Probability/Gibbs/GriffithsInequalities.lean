@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Data.Int.Order.Units
 public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import Mathlib.MeasureTheory.Group.Integral
@@ -46,13 +47,6 @@ namespace MeasureTheory
 variable {Ω κ : Type*} [Group Ω] [Fintype κ] [MeasurableSpace Ω] {μ : Measure Ω}
   [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] {χ : κ → Ω →* ℤˣ} {K K' : κ → ℝ}
 
-theorem intCast_units_eq_one_or (u : ℤˣ) :
-    ((u : ℤ) : ℝ) = 1 ∨ ((u : ℤ) : ℝ) = -1 := by
-  rcases Int.units_eq_one_or u with rfl | rfl <;> simp
-
-theorem abs_intCast_units (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 := by
-  rcases intCast_units_eq_one_or u with h | h <;> simp [h]
-
 private theorem measurable_intCast_comp {α : Type*} [MeasurableSpace α] {f : α → ℤˣ}
     (hf : Measurable f) : Measurable fun x => ((f x : ℤ) : ℝ) :=
   (measurable_of_countable fun u : ℤˣ => ((u : ℤ) : ℝ)).comp hf
@@ -76,10 +70,10 @@ private theorem integrable_character_mul_exp {ψ : Ω →* ℤˣ} (hψ : Measura
   refine .of_bound ((measurable_intCast_comp hψ).mul (Finset.measurable_sum _ fun c _ =>
     (measurable_intCast_comp (hχ c)).const_mul _).exp).aestronglyMeasurable
     (exp (∑ c, |L c|)) (.of_forall fun x => ?_)
-  rw [norm_mul, Real.norm_eq_abs, abs_intCast_units, one_mul, Real.norm_eq_abs, abs_exp,
+  rw [norm_mul, Real.norm_eq_abs, abs_unit_intCast, one_mul, Real.norm_eq_abs, abs_exp,
     exp_le_exp]
   refine sum_le_sum fun c _ => (le_abs_self _).trans_eq ?_
-  rw [abs_mul, abs_intCast_units, mul_one]
+  rw [abs_mul, abs_unit_intCast, mul_one]
 
 /-- **The first Griffiths inequality**: with nonnegative couplings, every character has a
 nonnegative mean. -/
@@ -93,7 +87,7 @@ theorem integral_character_mul_exp_nonneg [MeasurableMul Ω] {ψ : Ω →* ℤˣ
         ((((∏ c ∈ S, χ c) x : ℤˣ) : ℤ) : ℝ) := fun x => by
     have h1 : ∀ c, exp (K c * ((χ c x : ℤ) : ℝ)) =
         sinh (K c) * ((χ c x : ℤ) : ℝ) + cosh (K c) := fun c => by
-      rcases intCast_units_eq_one_or (χ c x) with h | h <;> rw [h]
+      rcases Int.units_cast_eq_one_or (R := ℝ) (χ c x) with h | h <;> rw [h]
       · rw [mul_one, mul_one, sinh_add_cosh]
       · rw [mul_neg_one, mul_neg_one, neg_add_eq_sub, cosh_sub_sinh]
     rw [exp_sum, prod_congr rfl fun c _ => h1 c, prod_add]
@@ -107,7 +101,7 @@ theorem integral_character_mul_exp_nonneg [MeasurableMul Ω] {ψ : Ω →* ℤˣ
       (((ψ * ∏ c ∈ S, χ c) x : ℤˣ) : ℤ) * (1 : ℝ)) μ := fun S => by
     refine .of_bound ((measurable_intCast_comp (hmeas S)).mul_const _).aestronglyMeasurable 1
       (.of_forall fun x => ?_)
-    rw [mul_one, Real.norm_eq_abs, abs_intCast_units]
+    rw [mul_one, Real.norm_eq_abs, abs_unit_intCast]
   have hsplit : ∀ x, ((ψ x : ℤ) : ℝ) * exp (∑ c, K c * ((χ c x : ℤ) : ℝ)) =
       ∑ S ∈ (univ : Finset κ).powerset, ((∏ c ∈ S, sinh (K c)) * ∏ c ∈ univ \ S, cosh (K c)) *
         ((((ψ * ∏ c ∈ S, χ c) x : ℤˣ) : ℤ) * (1 : ℝ)) := fun x => by
@@ -175,10 +169,10 @@ private theorem integral_duplicated_nonneg [MeasurableMul₂ Ω] {ψ φ : Ω →
   simp only [Pi.zero_apply, hfix]
   rw [integral_const_mul]
   refine mul_nonneg ?_ (integral_character_mul_exp_nonneg hψφ hχ fun c => ?_)
-  · have h : |ε * ((φ y : ℤ) : ℝ)| = 1 := by rw [abs_mul, hε, abs_intCast_units, one_mul]
+  · have h : |ε * ((φ y : ℤ) : ℝ)| = 1 := by rw [abs_mul, hε, abs_unit_intCast, one_mul]
     linarith [(abs_le.1 h.le).1]
   · have h : |K' c * ((χ c y : ℤ) : ℝ)| ≤ K c := by
-      rw [abs_mul, abs_intCast_units, mul_one]; exact hK c
+      rw [abs_mul, abs_unit_intCast, mul_one]; exact hK c
     linarith [(abs_le.1 h).1]
 
 omit [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] in
