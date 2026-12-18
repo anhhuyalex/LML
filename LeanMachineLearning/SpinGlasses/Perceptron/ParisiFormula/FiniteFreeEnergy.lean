@@ -5,7 +5,7 @@ Authors: LML Contributors
 -/
 module
 
-public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.OverlapLawSpace
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIncrement
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedIndependentTerms
@@ -167,82 +167,55 @@ theorem abs_perceptronFreeEnergy_succ_sub_le {C : ℝ} (hC : ∀ y, |f y| ≤ C)
   · ring
   · rw [zero_add]
 
-/-- The free energy with `n` patterns is at most `n sup |f|` in absolute value. -/
-theorem abs_perceptronFreeEnergy_le {C : ℝ} (hC : ∀ y, |f y| ≤ C) {n : ℕ}
-    (x : Fin n → Fin N → ℝ) : |perceptronFreeEnergy f x| ≤ n * C := by
-  induction n with
-  | zero => simp [perceptronFreeEnergy_def]
-  | succ n ih =>
-    have := abs_sub_abs_le_abs_sub (perceptronFreeEnergy f x)
-      (perceptronFreeEnergy f fun a : Fin n => x a.castSucc)
-    push_cast
-    linarith [ih fun a => x a.castSucc, abs_perceptronFreeEnergy_succ_sub_le hC x]
-
 section PoissonNumberOfPatterns
 
 open scoped NNReal
 
 variable {Ξ : Type*} [MeasurableSpace Ξ]
 
-/-- The free energy of measurable patterns is measurable. -/
-theorem measurable_perceptronFreeEnergy (hf : Measurable f) {n : ℕ} {x : Fin n → Ξ → Fin N → ℝ}
-    (hx : ∀ a, Measurable (x a)) : Measurable fun ξ => perceptronFreeEnergy f fun a => x a ξ := by
-  simp only [perceptronFreeEnergy_def]
-  refine Real.measurable_log.comp (measurable_const.mul (Finset.measurable_sum _ fun σ _ =>
-    Real.measurable_exp.comp (Finset.measurable_sum _ fun a _ => hf.comp ?_)))
-  exact (continuous_const.dotProduct continuous_id).measurable.comp (hx a)
+omit [MeasurableSpace Ξ] in
+/-- The free energy of the first `n` patterns of a sequence, with the sum over the patterns written
+over `range n`. This is the form of the general results on a Poisson number of terms in
+`PoissonCloudLogPartition.lean`, with the base energy `-log 2^N`. -/
+theorem perceptronFreeEnergy_eq_log_sum_exp_sum_range (f : ℝ → ℝ) (n : ℕ)
+    (x : ℕ → Ξ → Fin N → ℝ) (ξ : Ξ) :
+    perceptronFreeEnergy f (fun a : Fin n => x a ξ) = Real.log (∑ σ : Fin N → ℤˣ,
+      Real.exp (-Real.log (2 ^ N) + ∑ j ∈ Finset.range n, f patternField[N, σ, x j ξ])) := by
+  rw [perceptronFreeEnergy_eq_log_sum_exp]
+  refine congrArg Real.log (Finset.sum_congr rfl fun σ _ => ?_)
+  rw [Fin.sum_univ_eq_sum_range (fun j => f patternField[N, σ, x j ξ]) n]
 
-/-- The free energy of bounded measurable `f` and measurable patterns is integrable. -/
-theorem integrable_perceptronFreeEnergy (P : Measure Ξ) [IsFiniteMeasure P] (hf : Measurable f)
-    {C : ℝ} (hC : ∀ y, |f y| ≤ C) {n : ℕ} {x : Fin n → Ξ → Fin N → ℝ}
-    (hx : ∀ a, Measurable (x a)) : Integrable (fun ξ => perceptronFreeEnergy f fun a => x a ξ) P :=
-  (integrable_const ((n : ℝ) * C)).mono'
-    (measurable_perceptronFreeEnergy hf hx).aestronglyMeasurable
-    (ae_of_all _ fun _ => abs_perceptronFreeEnergy_le hC _)
-
-/-- One more pattern changes the mean free energy by at most `sup |f|`, for patterns with any joint
-law. -/
-theorem abs_integral_perceptronFreeEnergy_succ_sub_le (P : Measure Ξ) [IsProbabilityMeasure P]
-    (hf : Measurable f) {C : ℝ} (hC : ∀ y, |f y| ≤ C) {x : ℕ → Ξ → Fin N → ℝ}
-    (hx : ∀ j, Measurable (x j)) (n : ℕ) :
-    |∫ ξ, perceptronFreeEnergy f (fun a : Fin (n + 1) => x a ξ) ∂P -
-        ∫ ξ, perceptronFreeEnergy f (fun a : Fin n => x a ξ) ∂P| ≤ C := by
-  rw [← integral_sub (integrable_perceptronFreeEnergy P hf hC fun a => hx a)
-    (integrable_perceptronFreeEnergy P hf hC fun a => hx a)]
-  refine abs_integral_le_integral_abs.trans ((integral_mono_of_nonneg
-    (ae_of_all _ fun _ => abs_nonneg _) (integrable_const C)
-    (ae_of_all _ fun ξ => abs_perceptronFreeEnergy_succ_sub_le hC
-      fun a : Fin (n + 1) => x a ξ)).trans_eq (by simp))
+variable (P : Measure Ξ) [IsProbabilityMeasure P] {x : ℕ → Ξ → Fin N → ℝ}
 
 /-- **A Poisson number of patterns** (OpenAI, Section 5.2). For patterns `x j` with any joint law
 and `|f| ≤ C`, the mean free energy with a Poisson number of patterns with mean `r` is within
 `C (√r + |r - m|)` of the mean free energy with `m` patterns. With `r = α N` and `m = ⌊α N⌋`, the
 pressures differ by `O(N^{-1/2})`. -/
-theorem abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le (P : Measure Ξ)
-    [IsProbabilityMeasure P] (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {x : ℕ → Ξ → Fin N → ℝ} (hx : ∀ j, Measurable (x j)) (r : ℝ≥0) (m : ℕ) :
+theorem abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le (hf : Measurable f) {C : ℝ≥0}
+    (hC : ∀ y, |f y| ≤ C) (hx : ∀ j, Measurable (x j)) (r : ℝ≥0) (m : ℕ) :
     |∫ n, ∫ ξ, perceptronFreeEnergy f (fun a : Fin n => x a ξ) ∂P ∂poissonMeasure r -
         ∫ ξ, perceptronFreeEnergy f (fun a : Fin m => x a ξ) ∂P| ≤
       C * (√r + |(r : ℝ) - m|) := by
-  simpa only [Real.norm_eq_abs] using norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le
-    (fun n => (Real.norm_eq_abs _).trans_le
-      (abs_integral_perceptronFreeEnergy_succ_sub_le P hf hC hx n)) r m
+  simp only [perceptronFreeEnergy_eq_log_sum_exp_sum_range]
+  exact abs_integral_poissonMeasure_log_sum_exp_add_sum_range_sub_le P
+    (fun _ => aemeasurable_const) (fun j σ => (hf.comp ((continuous_const.dotProduct
+      continuous_id).measurable.comp (hx j))).aemeasurable) (integrable_const _) (fun _ _ _ => hC _)
+    r m
 
 /-- **The derivative in the mean number of patterns** (OpenAI, Lemma 5.3, Eq. (5.8)). With a
 Poisson number of patterns with mean `t > 0`, the derivative of the mean free energy in `t` is the
 mean increment from one more pattern. For patterns with any joint law and bounded `f`. -/
-theorem hasDerivAt_integral_poissonMeasure_perceptronFreeEnergy (P : Measure Ξ)
-    [IsProbabilityMeasure P] (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
-    {x : ℕ → Ξ → Fin N → ℝ} (hx : ∀ j, Measurable (x j)) {t : ℝ} (ht : 0 < t) :
+theorem hasDerivAt_integral_poissonMeasure_perceptronFreeEnergy (hf : Measurable f) {C : ℝ≥0}
+    (hC : ∀ y, |f y| ≤ C) (hx : ∀ j, Measurable (x j)) {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun s : ℝ =>
         ∫ n, ∫ ξ, perceptronFreeEnergy f (fun a : Fin n => x a ξ) ∂P ∂poissonMeasure s.toNNReal)
       (∫ n, ∫ ξ, (perceptronFreeEnergy f (fun a : Fin (n + 1) => x a ξ) -
         perceptronFreeEnergy f (fun a : Fin n => x a ξ)) ∂P ∂poissonMeasure t.toNNReal) t := by
-  refine (hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le (fun n =>
-    (Real.norm_eq_abs _).trans_le (abs_integral_perceptronFreeEnergy_succ_sub_le P hf hC hx n))
-    ht).congr_deriv (integral_congr_ae (ae_of_all _ fun n => ?_))
-  exact (integral_sub (integrable_perceptronFreeEnergy P hf hC fun a => hx a)
-    (integrable_perceptronFreeEnergy P hf hC fun a => hx a)).symm
+  simp only [perceptronFreeEnergy_eq_log_sum_exp_sum_range]
+  exact hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range P
+    (fun _ => aemeasurable_const) (fun j σ => (hf.comp ((continuous_const.dotProduct
+      continuous_id).measurable.comp (hx j))).aemeasurable) (integrable_const _) (fun _ _ _ => hC _)
+    ht
 
 end PoissonNumberOfPatterns
 

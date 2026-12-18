@@ -24,6 +24,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
   identities `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral(_of_integrable)` and the
   bounds `MeasureTheory.integral_prod_sum_mul_nonneg_and_le(_of_memLp)` (general measure; finite
   space);
+* `ProbabilityTheory.variance_prod_eq`: the law of total variance on a product space;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
   deviation from a constant;
 * `ProbabilityTheory.variance_le_of_moment_errors`,
@@ -181,6 +182,33 @@ end MeasureTheory
 namespace ProbabilityTheory
 
 open MeasureTheory
+
+/-- **The law of total variance on a product space**: the variance of a square-integrable `F` is
+the mean variance of its sections plus the variance of their means. TauCeti proves the
+extended-variance form without square integrability (`TauCeti.Probability.evariance_prod_eq`). -/
+theorem variance_prod_eq {α β : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
+    {ν : Measure β} [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {F : α × β → ℝ}
+    (hF : MemLp F 2 (μ.prod ν)) :
+    Var[F; μ.prod ν] = ∫ a, Var[fun b => F (a, b); ν] ∂μ + Var[fun a => ∫ b, F (a, b) ∂ν; μ] := by
+  have hF2 := hF.integrable_sq
+  have hsec : ∀ᵐ a ∂μ, MemLp (fun b => F (a, b)) 2 ν := by
+    filter_upwards [hF2.prod_right_ae, hF.aestronglyMeasurable.prodMk_left] with a ha hm
+    exact (memLp_two_iff_integrable_sq hm).2 ha
+  have hm : AEStronglyMeasurable (fun a => ∫ b, F (a, b) ∂ν) μ :=
+    hF.aestronglyMeasurable.integral_prod_right'
+  have hsq : Integrable (fun a => ∫ b, F (a, b) ^ 2 ∂ν) μ := hF2.integral_prod_left
+  have hmsq : Integrable (fun a => (∫ b, F (a, b) ∂ν) ^ 2) μ :=
+    hsq.mono' (hm.pow 2) (hsec.mono fun a ha => by
+      rw [Real.norm_of_nonneg (sq_nonneg _)]
+      simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm ha)
+  have hmL : MemLp (fun a => ∫ b, F (a, b) ∂ν) 2 μ := (memLp_two_iff_integrable_sq hm).2 hmsq
+  have hvar : (fun a => Var[fun b => F (a, b); ν]) =ᵐ[μ]
+      fun a => (∫ b, F (a, b) ^ 2 ∂ν) - (∫ b, F (a, b) ∂ν) ^ 2 :=
+    hsec.mono fun a ha => variance_eq_sub ha
+  rw [variance_eq_sub hF, variance_eq_sub hmL, integral_congr_ae hvar, integral_sub hsq hmsq]
+  simp only [Pi.pow_apply]
+  rw [integral_prod _ hF2, integral_prod _ (hF.integrable one_le_two)]
+  ring
 
 /-- If the first two moments approximate those of a constant, the mean-square error is small.
 No sign hypotheses on the target or the stated error bounds are needed. -/

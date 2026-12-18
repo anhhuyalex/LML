@@ -1642,7 +1642,12 @@ the step path $q$ the value is the value of its recursion. The paper argues in t
         ProbabilityTheory.integrable_poissonMeasure_of_norm_succ_sub_le,
         ProbabilityTheory.hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le,
         MeasureTheory.abs_cloudEnergy_sub_le,
-        MeasureTheory.abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le}
+        MeasureTheory.abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le,
+        MeasureTheory.abs_log_sum_exp_add_sum_range_succ_sub_le,
+        MeasureTheory.integrable_log_sum_exp_add_sum_range,
+        MeasureTheory.abs_integral_log_sum_exp_add_sum_range_succ_sub_le,
+        MeasureTheory.abs_integral_poissonMeasure_log_sum_exp_add_sum_range_sub_le,
+        MeasureTheory.hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range}
   \leanok
 Let $g$ be a $C$-Lipschitz map from a pseudometric space to a real Banach space, and let $\mu$ be a probability measure under which $x\mapsto d(x,x_0)$ is integrable. Then $g$ is integrable and $\|\int g\,d\mu-g(x_0)\|\le C\int d(x,x_0)\,d\mu$.
 
@@ -1651,7 +1656,7 @@ Let $g:\mathbb N\to E$ with $\|g(n+1)-g(n)\|\le C$ for all $n$; such a $g$ is $C
  \big\|\mathbb E\,g(K_r)-g(m)\big\|\le C\big(\sqrt r+|r-m|\big).
 \]
 If $E$ is finite-dimensional, then for $t>0$ the map $t\mapsto\mathbb E\,g(K_t)$ has the derivative $\mathbb E\,[g(K_t+1)-g(K_t)]$.
-In particular, let $\Lambda$ be finite, let the energy of a configuration be the sum over $a\in\Lambda$ of $n_a$ terms with $|\cdot|\le C_a$, and let the counts $n_a$ be independent Poisson variables with means $r_a$, independent of the terms. Then the mean of $\log\sum\exp$ of the energy differs from its value at the counts $m_a$ by at most $\sum_aC_a(\sqrt{r_a}+|r_a-m_a|)$.
+In particular, let $S$ be a finite nonempty set, $B(s)$ a random base energy with $\mathbb E|\log\sum_se^{B(s)}|<\infty$, and $\varepsilon_j(s)$ random terms with $|\varepsilon_j|\le C$ and any joint law. Then $g(n)=\mathbb E\log\sum_s\exp\big(B(s)+\sum_{j<n}\varepsilon_j(s)\big)$ has increments at most $C$, so both statements above apply to $g$. More generally, let $\Lambda$ be finite, let the energy of a configuration be the sum over $a\in\Lambda$ of $n_a$ terms with $|\cdot|\le C_a$, and let the counts $n_a$ be independent Poisson variables with means $r_a$, independent of the terms. Then the mean of $\log\sum\exp$ of the energy differs from its value at the counts $m_a$ by at most $\sum_aC_a(\sqrt{r_a}+|r_a-m_a|)$.
 \end{lemma}
 \begin{proof}
   \leanok
@@ -1660,15 +1665,12 @@ For the first claim, $\|g(x)\|\le\|g(x_0)\|+C\,d(x,x_0)$, and $\|\int g\,d\mu-g(
 
 \begin{theorem}[A Poisson number of patterns]\label{thm:pp:poisson-patterns}
   \lean{SpinGlasses.abs_perceptronFreeEnergy_succ_sub_le,
-        SpinGlasses.abs_perceptronFreeEnergy_le,
-        SpinGlasses.measurable_perceptronFreeEnergy,
-        SpinGlasses.integrable_perceptronFreeEnergy,
-        SpinGlasses.abs_integral_perceptronFreeEnergy_succ_sub_le,
+        SpinGlasses.perceptronFreeEnergy_eq_log_sum_exp_sum_range,
         SpinGlasses.abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le,
         SpinGlasses.hasDerivAt_integral_poissonMeasure_perceptronFreeEnergy}
   \leanok
   \uses{def:pp:free-energy, lem:pp:poisson-number}
-\textbf{[Section~5.2]} Let $|f|\le C$, and let $x_1,x_2,\dots$ be random patterns with any joint law. One more pattern changes $F_{N,M}(f)$ by at most $C$, so $|F_{N,M}(f)|\le MC$. Let $K$ be a Poisson variable with mean $r$, independent of the patterns. Then for every $m\in\mathbb N$,
+\textbf{[Section~5.2]} Let $|f|\le C$, and let $x_1,x_2,\dots$ be random patterns with any joint law. One more pattern changes $F_{N,M}(f)$ by at most $C$. Let $K$ be a Poisson variable with mean $r$, independent of the patterns. Then for every $m\in\mathbb N$,
 \[
  \big|\mathbb E\,F_{N,K}(f)-\mathbb E\,F_{N,m}(f)\big|\le C\big(\sqrt r+|r-m|\big).
 \]
@@ -1680,7 +1682,7 @@ where $K_r$ is a Poisson variable with mean $r$. With $r=Nt$ this is $N$ times t
 \end{theorem}
 \begin{proof}
   \leanok
-The free energy with one more pattern is $\log\sum_\sigma\exp(H(\sigma)+f(\cdot))$, where $H$ is the energy with the first patterns, so the difference is at most $\sup|f|$. Apply Lemma~\ref{lem:pp:poisson-number} to $g(n)=\mathbb E\,F_{N,n}(f)$, and exchange the mean over the patterns with the difference.
+The free energy with one more pattern is $\log\sum_\sigma\exp(H(\sigma)+f(\cdot))$, where $H$ is the energy with the first patterns, so the difference is at most $\sup|f|$. This is the case of Lemma~\ref{lem:pp:poisson-number} with the base energy $B=-N\log2$ and the terms $\varepsilon_j(\sigma)=f(N^{-1/2}\sigma\cdot x_j)$.
 \end{proof}
 
 \section{The planned limit theorem}\label{sec:pp:planned}

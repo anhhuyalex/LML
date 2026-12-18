@@ -16,12 +16,14 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.WithDensity
 
 The extended variance is half the integral of the squared difference of two independent copies.
 Fatou's lemma for that integral gives lower semicontinuity without assuming convergence of means.
+The same identity shows that a function `f` with `|f x - f y| ≤ K |h x - h y|` has variance at
+most `K² Var h` (`evariance_le_mul_evariance_of_abs_sub_le`).
 -/
 
 @[expose] public section
 
 open MeasureTheory Filter
-open scoped Topology ENNReal
+open scoped Topology ENNReal NNReal
 
 namespace ProbabilityTheory
 
@@ -67,6 +69,28 @@ theorem lintegral_prod_sq_sub_eq_two_mul_evariance
       (m := 2) (c := g y) (by simpa only [Real.norm_eq_abs, sq_abs] using hy) 0
     exact h ((memLp_two_iff_integrable_sq hg.aestronglyMeasurable).mpr (by
       simpa only [sub_zero, Real.norm_eq_abs, sq_abs] using hj))
+
+/-- **A Lipschitz function of a random  has a smaller variance:** if
+`|f x - f y| ≤ K |h x - h y|` for all `x, y`, then `Var f ≤ K² Var h`. The variances may be
+infinite. -/
+theorem evariance_le_mul_evariance_of_abs_sub_le
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {f h : Ω → ℝ}
+    (hf : AEMeasurable f μ) (hh : AEMeasurable h μ) {K : ℝ≥0}
+    (hK : ∀ x y, |f x - f y| ≤ K * |h x - h y|) :
+    evariance f μ ≤ (K : ℝ≥0∞) ^ 2 * evariance h μ := by
+  have h2 : (2 : ℝ≥0∞) * evariance f μ ≤ 2 * ((K : ℝ≥0∞) ^ 2 * evariance h μ) := by
+    rw [← lintegral_prod_sq_sub_eq_two_mul_evariance hf, mul_left_comm,
+      ← lintegral_prod_sq_sub_eq_two_mul_evariance hh, ← lintegral_const_mul' _ _ (by simp)]
+    refine lintegral_mono fun z => ?_
+    calc ENNReal.ofReal ((f z.1 - f z.2) ^ 2)
+        ≤ ENNReal.ofReal ((K : ℝ) ^ 2 * (h z.1 - h z.2) ^ 2) := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          rw [← sq_abs, ← sq_abs (h z.1 - h z.2), ← mul_pow]
+          exact pow_le_pow_left₀ (abs_nonneg _) (hK z.1 z.2) 2
+      _ = (K : ℝ≥0∞) ^ 2 * ENNReal.ofReal ((h z.1 - h z.2) ^ 2) := by
+          rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow K.coe_nonneg,
+            ENNReal.ofReal_coe_nnreal]
+  exact (ENNReal.mul_le_mul_iff_right two_ne_zero ENNReal.ofNat_ne_top).1 h2
 
 /-- Extended variance is lower semicontinuous under almost everywhere convergence. -/
 theorem evariance_le_liminf_of_ae_tendsto

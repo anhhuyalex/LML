@@ -40,6 +40,10 @@ independence or identical distribution of the terms is needed here.
   `MeasureTheory.abs_integral_pi_poissonMeasure_log_sum_exp_cloudEnergy_sub_le`: for terms of
   bounded size, Poisson counts against fixed counts `m`; the error is
   `∑ a, C a (√(q a) + |q a - m a|)`.
+* `MeasureTheory.abs_integral_poissonMeasure_log_sum_exp_add_sum_range_sub_le`,
+  `MeasureTheory.hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range`: one source of terms
+  of size at most `C` added to any base energy; a Poisson number of terms against `m` terms, and the
+  derivative in the mean number of terms.
 * `MeasureTheory.integral_log_sum_exp_cloudEnergy_le_of_derivative_le`: the mean value step on
   `[0, 1]` (series form: the endpoints, where some mean vanishes, are included).
 
@@ -373,5 +377,96 @@ theorem integral_log_sum_exp_cloudEnergy_le_of_derivative_le (h0 : ∀ a, 0 ≤ 
 end Derivative
 
 end Integrability
+
+/-! ### One source of terms and a base energy
+
+For one source, the Poisson cloud can be combined with any base energy `B`: the arguments only use
+that one more term changes the energy of every configuration by at most `C`. -/
+
+section BaseEnergy
+
+variable [Nonempty A] {B : Ω → A → ℝ} {ε : ℕ → Ω → A → ℝ} {C : ℝ}
+
+omit [MeasurableSpace Ω] in
+/-- One more term of size at most `C` changes `log ∑_σ exp (B σ + ∑_{j < n} ε j σ)` by at most `C`.
+-/
+theorem abs_log_sum_exp_add_sum_range_succ_sub_le (hC : ∀ j ω σ, |ε j ω σ| ≤ C) (n : ℕ)
+    (ω : Ω) :
+    |log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)) -
+        log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ))| ≤ C := by
+  have := abs_log_sum_exp_sub_le_of_forall (fun σ => B ω σ + ∑ j ∈ range n, ε j ω σ)
+    (fun σ => ε n ω σ) (fun _ => 0) (fun σ => by simpa using hC n ω σ)
+  simp only [zero_add] at this
+  convert this using 6
+  rw [sum_range_succ]
+  ring
+
+variable (P : Measure Ω) [IsProbabilityMeasure P]
+
+/-- With terms of size at most `C`, the log-partition function with `n` terms is integrable when
+the one without terms is. -/
+theorem integrable_log_sum_exp_add_sum_range (hB : ∀ σ, AEMeasurable (fun ω => B ω σ) P)
+    (hε : ∀ j σ, AEMeasurable (fun ω => ε j ω σ) P) (hC : ∀ j ω σ, |ε j ω σ| ≤ C)
+    (h0 : Integrable (fun ω => log (∑ σ, exp (B ω σ))) P) (n : ℕ) :
+    Integrable (fun ω => log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ))) P := by
+  induction n with
+  | zero => simpa using h0
+  | succ n ih =>
+    refine (ih.abs.add (integrable_const C)).mono' ?_ (ae_of_all _ fun ω => ?_)
+    · exact (Finset.aemeasurable_fun_sum _ fun σ _ => ((hB σ).add
+        (Finset.aemeasurable_fun_sum _ fun j _ => hε j σ)).exp).log.aestronglyMeasurable
+    · have h1 := abs_log_sum_exp_add_sum_range_succ_sub_le (B := B) hC n ω
+      have h2 := abs_sub_abs_le_abs_sub
+        (log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)))
+        (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
+      rw [Real.norm_eq_abs, Pi.add_apply]
+      linarith
+
+
+variable (hB : ∀ σ, AEMeasurable (fun ω => B ω σ) P)
+  (hε : ∀ j σ, AEMeasurable (fun ω => ε j ω σ) P)
+  (h0 : Integrable (fun ω => log (∑ σ, exp (B ω σ))) P)
+include hB hε h0
+
+/-- One more term of size at most `C` changes the mean log-partition function by at most `C`. -/
+theorem abs_integral_log_sum_exp_add_sum_range_succ_sub_le (hC : ∀ j ω σ, |ε j ω σ| ≤ C)
+    (n : ℕ) :
+    |∫ ω, log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)) ∂P -
+        ∫ ω, log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)) ∂P| ≤ C := by
+  rw [← integral_sub (integrable_log_sum_exp_add_sum_range P hB hε hC h0 _)
+    (integrable_log_sum_exp_add_sum_range P hB hε hC h0 _)]
+  refine (abs_integral_le_integral_abs).trans ((integral_mono_of_nonneg
+    (ae_of_all _ fun _ => abs_nonneg _) (integrable_const C)
+    (ae_of_all _ fun ω => abs_log_sum_exp_add_sum_range_succ_sub_le hC n ω)).trans_eq (by simp))
+
+/-- **A Poisson number of terms against `m` terms.** If every term has size at most `C` and the
+number of terms is a Poisson variable with mean `r`, independent of the terms, then the mean
+log-partition function is within `C (√r + |r - m|)` of the one with `m` terms. The terms may have
+any joint law. -/
+theorem abs_integral_poissonMeasure_log_sum_exp_add_sum_range_sub_le {C : ℝ≥0}
+    (hC : ∀ j ω σ, |ε j ω σ| ≤ C) (r : ℝ≥0) (m : ℕ) :
+    |∫ n, ∫ ω, log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)) ∂P ∂poissonMeasure r -
+        ∫ ω, log (∑ σ, exp (B ω σ + ∑ j ∈ range m, ε j ω σ)) ∂P| ≤
+      C * (√r + |(r : ℝ) - m|) := by
+  simpa only [Real.norm_eq_abs] using norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le
+    (fun n => (Real.norm_eq_abs _).trans_le
+      (abs_integral_log_sum_exp_add_sum_range_succ_sub_le P hB hε h0 hC n)) r m
+
+/-- **The derivative in the mean number of terms.** If the number of terms is a Poisson variable
+with mean `t > 0`, then the derivative in `t` of the mean log-partition function is the mean
+increment from one more term. -/
+theorem hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range {C : ℝ≥0}
+    (hC : ∀ j ω σ, |ε j ω σ| ≤ C) {t : ℝ} (ht : 0 < t) :
+    HasDerivAt (fun s : ℝ => ∫ n, ∫ ω, log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)) ∂P
+        ∂poissonMeasure s.toNNReal)
+      (∫ n, ∫ ω, (log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)) -
+        log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ))) ∂P ∂poissonMeasure t.toNNReal) t := by
+  refine (hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le (fun n =>
+    (Real.norm_eq_abs _).trans_le (abs_integral_log_sum_exp_add_sum_range_succ_sub_le P hB hε h0
+      hC n)) ht).congr_deriv (integral_congr_ae (ae_of_all _ fun n => ?_))
+  exact (integral_sub (integrable_log_sum_exp_add_sum_range P hB hε hC h0 _)
+    (integrable_log_sum_exp_add_sum_range P hB hε hC h0 _)).symm
+
+end BaseEnergy
 
 end MeasureTheory
