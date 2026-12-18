@@ -56,52 +56,15 @@ theorem two_mul_rhs_sub_one (β m : ℝ) (hm : |m| ≤ 1) (n : ℕ) :
     have := one_sub_mul_eq_exp_mul_cosh_sinh β (-m)
     rw [show (1 - (1 + m) / 2) / ((2 : ℝ) - 1) = (1 + -m) / 2 by norm_num; ring]
     rw [this]; ring
-  have habs : |Real.sinh (β / 2)| < Real.cosh (β / 2) := by
-    rw [abs_lt]; constructor
-    · have := Real.cosh_eq (β / 2); have := Real.sinh_eq (β / 2)
-      have := Real.exp_pos (-(β / 2)); have := Real.exp_pos (β / 2); linarith
-    · have := Real.cosh_eq (β / 2); have := Real.sinh_eq (β / 2)
-      have := Real.exp_pos (-(β / 2)); have := Real.exp_pos (β / 2); linarith
-  have hms : |m * Real.sinh (β / 2)| < Real.cosh (β / 2) := by
-    rw [abs_mul]
-    calc |m| * |Real.sinh (β / 2)| ≤ 1 * |Real.sinh (β / 2)| :=
-          mul_le_mul_of_nonneg_right hm (abs_nonneg _)
-      _ < _ := by rwa [one_mul]
-  have hP : 0 < Real.cosh (β / 2) + m * Real.sinh (β / 2) := by
-    have := (abs_lt.mp hms).1; linarith
+  have hP : 0 < Real.cosh (β / 2) + m * Real.sinh (β / 2) :=
+    Real.cosh_add_mul_sinh_pos hm (β / 2)
   have hQ : 0 < Real.cosh (β / 2) - m * Real.sinh (β / 2) := by
-    have := (abs_lt.mp hms).2; linarith
+    simpa [neg_mul] using Real.cosh_add_mul_sinh_pos (p := -m) (by rwa [abs_neg]) (β / 2)
   rw [hA, hB, show ((2 : ℝ) - 1) = 1 by norm_num, one_mul, mul_pow, mul_pow]
   have hE : 0 < Real.exp (-(β / 2)) ^ n := pow_pos (Real.exp_pos _) n
   have hPn := pow_pos hP n
   have hQn := pow_pos hQ n
   field_simp
-  ring
-
-/-- Multiple-angle formula for `artanh`: for `|x| < 1`,
-`tanh (n artanh x) = ((1 + x)^n - (1 - x)^n) / ((1 + x)^n + (1 - x)^n)`. -/
-theorem tanh_nat_mul_artanh {x : ℝ} (hx : x ∈ Set.Ioo (-1) 1) (n : ℕ) :
-    Real.tanh (n * Real.artanh x) =
-      ((1 + x) ^ n - (1 - x) ^ n) / ((1 + x) ^ n + (1 - x) ^ n) := by
-  have h1 : 0 < 1 + x := by linarith [hx.1]
-  have h2 : 0 < 1 - x := by linarith [hx.2]
-  have hu : 0 < (1 + x) / (1 - x) := div_pos h1 h2
-  set r := Real.sqrt ((1 + x) / (1 - x)) with hr
-  have hrpos : 0 < r := Real.sqrt_pos.mpr hu
-  have hr2 : r ^ 2 = (1 + x) / (1 - x) := Real.sq_sqrt hu.le
-  have hexp : Real.exp (n * Real.artanh x) = r ^ n := by
-    rw [Real.exp_nat_mul, Real.exp_artanh hx]
-  have hexp' : Real.exp (-(n * Real.artanh x)) = (r ^ n)⁻¹ := by
-    rw [Real.exp_neg, hexp]
-  rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq, hexp, hexp']
-  have hrn : 0 < r ^ n := pow_pos hrpos n
-  have hrr : (r ^ n) ^ 2 = (1 + x) ^ n / (1 - x) ^ n := by
-    rw [← pow_mul, mul_comm, pow_mul, hr2, div_pow]
-  have h2n : 0 < (1 - x) ^ n := pow_pos h2 n
-  have key : (r ^ n) ^ 2 * (1 - x) ^ n = (1 + x) ^ n := by
-    rw [hrr]; field_simp
-  field_simp
-  rw [← key]
   ring
 
 /-- **Exercise 6.2 (a), (6.26)**: the right hand side of (6.25) is
@@ -113,22 +76,12 @@ theorem neg_tanh_nat_mul_artanh (β m : ℝ) (hm : |m| ≤ 1) (n : ℕ) :
           (Real.cosh (β / 2) - m * Real.sinh (β / 2)) ^ n) =
       -Real.tanh (n * Real.artanh (m * Real.tanh (β / 2))) := by
   have hc : 0 < Real.cosh (β / 2) := Real.cosh_pos _
-  have ht : |Real.tanh (β / 2)| < 1 := by
-    rw [abs_lt]; exact ⟨Real.neg_one_lt_tanh _, Real.tanh_lt_one _⟩
-  have hx : m * Real.tanh (β / 2) ∈ Set.Ioo (-1 : ℝ) 1 := by
-    have : |m * Real.tanh (β / 2)| < 1 := by
-      rw [abs_mul]
-      calc |m| * |Real.tanh (β / 2)| ≤ 1 * |Real.tanh (β / 2)| :=
-            mul_le_mul_of_nonneg_right hm (abs_nonneg _)
-        _ < 1 := by rwa [one_mul]
-    exact abs_lt.mp this
-  rw [tanh_nat_mul_artanh hx]
-  have hP : Real.cosh (β / 2) + m * Real.sinh (β / 2) =
-      Real.cosh (β / 2) * (1 + m * Real.tanh (β / 2)) := by
-    rw [Real.tanh_eq_sinh_div_cosh]; field_simp
+  have hx : m * Real.tanh (β / 2) ∈ Set.Ioo (-1 : ℝ) 1 := Real.mul_tanh_mem_Ioo hm (β / 2)
+  rw [Real.tanh_nat_mul_artanh hx]
+  have hP := Real.cosh_add_mul_sinh (β / 2) m
   have hQ : Real.cosh (β / 2) - m * Real.sinh (β / 2) =
       Real.cosh (β / 2) * (1 - m * Real.tanh (β / 2)) := by
-    rw [Real.tanh_eq_sinh_div_cosh]; field_simp
+    simpa [neg_mul, sub_eq_add_neg] using Real.cosh_add_mul_sinh (β / 2) (-m)
   have h1 : 0 < (1 + m * Real.tanh (β / 2)) ^ n := pow_pos (by linarith [hx.1]) n
   have h2 : 0 < (1 - m * Real.tanh (β / 2)) ^ n := pow_pos (by linarith [hx.2]) n
   have h3 : 0 < Real.cosh (β / 2) ^ n := pow_pos hc n
@@ -148,33 +101,13 @@ theorem ising_bp_iff (β m : ℝ) (hm : |m| ≤ 1) (n : ℕ) :
   rw [← hrhs]
   have hA : 0 < 1 - (1 - Real.exp (-β)) * ((1 + m) / 2) := by
     rw [one_sub_mul_eq_exp_mul_cosh_sinh]
-    refine mul_pos (Real.exp_pos _) ?_
-    have habs : |Real.sinh (β / 2)| < Real.cosh (β / 2) := by
-      rw [abs_lt]
-      have := Real.cosh_eq (β / 2); have := Real.sinh_eq (β / 2)
-      have := Real.exp_pos (-(β / 2)); have := Real.exp_pos (β / 2)
-      constructor <;> linarith
-    have : |m * Real.sinh (β / 2)| < Real.cosh (β / 2) := by
-      rw [abs_mul]
-      calc |m| * |Real.sinh (β / 2)| ≤ 1 * |Real.sinh (β / 2)| :=
-            mul_le_mul_of_nonneg_right hm (abs_nonneg _)
-        _ < _ := by rwa [one_mul]
-    linarith [(abs_lt.mp this).2]
+    exact mul_pos (Real.exp_pos _)
+      (by simpa [neg_mul] using Real.cosh_add_mul_sinh_pos (p := -m) (by rwa [abs_neg]) (β / 2))
   have hB : 0 < 1 - (1 - Real.exp (-β)) * ((1 - (1 + m) / 2) / ((2 : ℝ) - 1)) := by
     have := one_sub_mul_eq_exp_mul_cosh_sinh β (-m)
     rw [show (1 - (1 + m) / 2) / ((2 : ℝ) - 1) = (1 + -m) / 2 by norm_num; ring, this]
-    refine mul_pos (Real.exp_pos _) ?_
-    have habs : |Real.sinh (β / 2)| < Real.cosh (β / 2) := by
-      rw [abs_lt]
-      have := Real.cosh_eq (β / 2); have := Real.sinh_eq (β / 2)
-      have := Real.exp_pos (-(β / 2)); have := Real.exp_pos (β / 2)
-      constructor <;> linarith
-    have : |(-m) * Real.sinh (β / 2)| < Real.cosh (β / 2) := by
-      rw [abs_mul, abs_neg]
-      calc |m| * |Real.sinh (β / 2)| ≤ 1 * |Real.sinh (β / 2)| :=
-            mul_le_mul_of_nonneg_right hm (abs_nonneg _)
-        _ < _ := by rwa [one_mul]
-    linarith [(abs_lt.mp this).2]
+    exact mul_pos (Real.exp_pos _)
+      (by simpa [neg_mul] using Real.cosh_add_mul_sinh_pos hm (β / 2))
   have hD := add_pos (pow_pos hA n) (mul_pos (by norm_num : (0 : ℝ) < 2 - 1) (pow_pos hB n))
   generalize (1 - (1 - Real.exp (-β)) * ((1 + m) / 2)) ^ n = An at hD ⊢
   generalize (2 - 1 : ℝ) * (1 - (1 - Real.exp (-β)) *

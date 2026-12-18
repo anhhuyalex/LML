@@ -4441,7 +4441,7 @@ $\log3<2\log2$.
 \end{proof}
 
 \begin{theorem}[Exercise 6.2: the fully connected limit]\label{thm:inference-zk:potts-ising}
-  \lean{Potts.one_sub_mul_eq_exp_mul_cosh_sinh, Potts.two_mul_rhs_sub_one, Potts.tanh_nat_mul_artanh,
+  \lean{Potts.one_sub_mul_eq_exp_mul_cosh_sinh, Potts.two_mul_rhs_sub_one, Real.tanh_nat_mul_artanh,
         Potts.neg_tanh_nat_mul_artanh, Potts.ising_bp_iff, Potts.tendsto_ising_bp_map,
         Potts.neg_tanh_nat_mul_artanh_eq_ising, HasDerivAt.tendsto_nat_succ_mul_div_add_one,
         HasDerivAt.tendsto_nat_mul_div_add_one}
@@ -5250,7 +5250,7 @@ the recursions $T^{l+1}\delta_J$ and $T^{l+1}\delta_0$ as $n\to\infty$, which te
 hypothesis; the probability that the ball is not a tree tends to $0$.
 \end{proof}
 
-\begin{theorem}[The sparse ferromagnet: the limit of the free entropy]\label{thm:inference-zk:free-entropy-limit}
+\begin{theorem}[The sparse ferromagnet: the limit of the free entropy]\label{thm:inference-zk:sparse-free-entropy-limit}
   \lean{SimpleGraph.tendsto_integral_integral_log_sum_exp_binomialRandom,
         SimpleGraph.tendsto_integral_pair_binomialRandom,
         SimpleGraph.integral_integral_log_sum_exp_isingEnergy_eq,
@@ -5285,7 +5285,7 @@ convergence in $x$ (the integrand is at most $1$) and the fundamental theorem of
 \end{proof}
 
 \begin{definition}[The Bethe free entropy of the sparse ferromagnet]\label{def:inference-zk:sparse-bethe}
-  \lean{SimpleGraph.sparseBetheFreeEntropy, compoundLaw}
+  \lean{SimpleGraph.sparseBetheFreeEntropy, ProbabilityTheory.compoundLaw}
   \leanok
 \zksource{Chapter 4, Sections~4.3.2--4.3.3}
 Let $\nu$ be a law of incoming fields $u$ (the cavity biases ${\rm atanh}(\tanh J\tanh w)$ of the notes), let
@@ -5315,14 +5315,13 @@ remark on the degree law below.
         SimpleGraph.abs_integral_site_sub_le,
         SimpleGraph.abs_integral_edge_sub_le,
         SimpleGraph.integrable_log_one_add_tanh_mul_tanh_div,
-        abs_integral_compoundLaw_sub_le,
-        abs_integral_compoundLaw_sub_le_of_lipschitz,
-        abs_integral_compound_sub_le,
-        integrable_compoundLaw_of_lipschitz,
-        isProbabilityMeasure_compoundLaw,
-        map_compoundLaw,
-        integral_sum_range_poissonMeasure,
-        integral_sum_range_infinitePi,
+        ProbabilityTheory.abs_integral_compoundLaw_sub_le,
+        ProbabilityTheory.abs_integral_compoundLaw_sub_le_of_lipschitz,
+        ProbabilityTheory.abs_integral_compound_sub_le,
+        ProbabilityTheory.integrable_compoundLaw_of_lipschitz,
+        ProbabilityTheory.isProbabilityMeasure_compoundLaw,
+        ProbabilityTheory.map_compoundLaw,
+        ProbabilityTheory.integral_sum_range_infinitePi,
         abs_sub_sub_sub_add_le_of_hasDerivAt,
         abs_sub_sub_sum_le_of_second_difference,
         abs_integral_prod_sub_sub_le,
@@ -5334,12 +5333,12 @@ remark on the degree law below.
         Real.abs_log_one_add_mul_div_second_difference_le,
         Real.abs_log_one_add_tanh_mul_tanh_second_difference_le}
   \leanok
-  \uses{def:inference-zk:sparse-bethe, thm:inference-zk:free-entropy-limit,
+  \uses{def:inference-zk:sparse-bethe, thm:inference-zk:sparse-free-entropy-limit,
         thm:inference-zk:factorization-positive, thm:inference-zk:ferro-law}
 \zksource{Chapter 4, Sections~4.3.3--4.3.4}
 Let $f\ge h_{\min}>0$, $c\ge0$, $J>0$ and let $\nu$ be an invariant law on $[0,J]$ of the recursion
 $\nu=\mathcal T\nu$ (it exists and is unique by Theorem~\ref{thm:inference-zk:factorization-positive}). Then in
-the setting of Theorem~\ref{thm:inference-zk:free-entropy-limit}
+the setting of Theorem~\ref{thm:inference-zk:sparse-free-entropy-limit}
 \[
 \frac1n\,\mathbb E\log Z_n(J)\;\longrightarrow\;\Phi(J,\nu).
 \]
@@ -5365,21 +5364,16 @@ transport distance of the invariant laws being Lipschitz in the coupling
 (Theorem~\ref{thm:inference-zk:ferro-law}). So $F'(x)=\frac c2\mathbb E\,g_x(mm')\ge0$. \emph{Step 4
 (small coupling).} For $\nu$ on $[0,x]$, $|\Phi(x,\nu)-\mathbb E\log2\cosh f|\le3cx$, so $F$ is continuous at $0$.
 \emph{Step 5.} A continuous function on $[0,J]$ with a nonnegative derivative inside has an integrable derivative
-and $F(J)-F(0)=\int_0^JF'$. Compare with Theorem~\ref{thm:inference-zk:free-entropy-limit}.
+and $F(J)-F(0)=\int_0^JF'$. Compare with Theorem~\ref{thm:inference-zk:sparse-free-entropy-limit}.
 \end{proof}
 
 \begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}
-  \lean{Finset.abs_expect_powersetCard_sub_le, Finset.abs_sum_powerset_sub_expect_powersetCard_le,
-        SimpleGraph.abs_integral_binomialRandom_sub_integral_uniformOn_le,
-        SimpleGraph.tendsto_integral_binomialRandom_sub_integral_uniformOn_div,
-        ProbabilityTheory.integral_uniformOn_coe_finset}
-  \leanok
+  \lean{ProbabilityTheory.integral_uniformOn_coe_finset}
 \zksource{Chapter 4, Section~4.3.1}
 Let $F_n$ be a function of graphs on $n$ vertices which changes by at most $L$ when an edge is added, and let
 $np_n\to c$, $M_n/n\to c/2$. Then $\big(\mathbb E_{G(n,p_n)}F_n-\mathbb E_{G(n,M_n)}F_n\big)/n\to0$.
 \end{theorem}
 \begin{proof}
-  \leanok
 Counting pairs of an $(m+1)$-subset and one of its elements shows that the average of $F$ over $m$-subsets is
 $L$-Lipschitz in $m$. The graph $G(n,p)$ conditioned on having $m$ edges is uniform, so the two expectations differ by at
 most $L\,\mathbb E|{\rm Bin}(\binom n2,p)-M|$, which is $o(n)$.

@@ -46,6 +46,14 @@ noncomputable def betheFreeEntropy (g : ι → Λ → ℝ) (f : ∀ a, (scope a 
     ∑ a, log (∑ y : scope a → Λ, f a y * ∏ j : scope a, χ j a (y j)) -
     ∑ i, ∑ a ∈ univ.filter (fun a => i ∈ scope a), log (∑ s, χ i a s * ψ a i s)
 
+omit [DecidableEq F] [DecidableEq Λ] in
+theorem betheFreeEntropy_def (g : ι → Λ → ℝ) (f : ∀ a, (scope a → Λ) → ℝ)
+    (χ : ι → F → Λ → ℝ) (ψ : F → ι → Λ → ℝ) :
+    betheFreeEntropy g f χ ψ =
+      ∑ i, log (∑ s, g i s * ∏ a ∈ univ.filter (fun a => i ∈ scope a), ψ a i s) +
+        ∑ a, log (∑ y : scope a → Λ, f a y * ∏ j : scope a, χ j a (y j)) -
+        ∑ i, ∑ a ∈ univ.filter (fun a => i ∈ scope a), log (∑ s, χ i a s * ψ a i s) := rfl
+
 omit [Fintype ι] [Fintype F] [Fintype Λ] in
 theorem update_update_update_apply (ψ : F → ι → Λ → ℝ) (a : F) (i : ι) (s : Λ) (x : ℝ)
     (a' : F) (i' : ι) (s' : Λ) :
@@ -173,19 +181,9 @@ theorem hasDerivAt_betheFreeEntropy_chi {j : ι} {a : F} (ha : j ∈ scope a) (t
           have hk' : (k : ι) ≠ j := fun h => ne_of_mem_erase hk (Subtype.ext h)
           simp [hk']]
       simp_rw [e]
-      have hd : HasDerivAt (fun x => ∑ y : scope a' → Λ, f a' y *
-          ((if y ⟨j, ha⟩ = t then x else χ j a' (y ⟨j, ha⟩)) *
-            ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k)))
-          (∑ y : scope a' → Λ, f a' y * ((if y ⟨j, ha⟩ = t then 1 else 0) *
-            ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k))) (χ j a' t) := by
-        refine HasDerivAt.fun_sum fun y _ => ?_
-        by_cases h : y ⟨j, ha⟩ = t
-        · simp only [h, ite_true]
-          exact ((hasDerivAt_id _).mul_const _).const_mul _
-        · simp only [h, ite_false]
-          exact (hasDerivAt_const _ _).congr_deriv (by simp)
-      refine hd.congr_deriv (sum_congr rfl fun y _ => ?_)
-      by_cases h : y ⟨j, ha⟩ = t <;> simp [h]
+      exact hasDerivAt_sum_mul_ite_pred_mul (fun y : scope a' → Λ => y ⟨j, ha⟩ = t) (f a')
+        (fun y => χ j a' (y ⟨j, ha⟩))
+        (fun y => ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k)) (χ j a' t)
     · simp only [hi, ite_false]
       have e : ∀ x, ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
           Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x)) k a'

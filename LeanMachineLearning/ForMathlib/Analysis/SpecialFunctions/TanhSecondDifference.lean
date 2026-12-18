@@ -91,15 +91,34 @@ theorem abs_log_one_add_tanh_mul_tanh_second_difference_le {t : ℝ} (ht : 0 < t
       Real.log (1 + Real.tanh a' * Real.tanh b / t) +
         Real.log (1 + Real.tanh a * Real.tanh b / t)| ≤
       t⁻¹ * |a' - a| * |b' - b| := by
-  have hnn : ∀ x : ℝ, 0 ≤ x → 0 ≤ Real.tanh x := fun x hx => by
-    simpa using Real.monotone_tanh hx
-  refine (abs_log_one_add_mul_div_second_difference_le ht (hnn a ha) (hnn a' ha') (hnn b hb)
-    (hnn b' hb')).trans ?_
+  refine (abs_log_one_add_mul_div_second_difference_le ht (Real.tanh_nonneg ha)
+    (Real.tanh_nonneg ha') (Real.tanh_nonneg hb) (Real.tanh_nonneg hb')).trans ?_
   have h1 := Real.abs_tanh_sub_tanh_le a' a
   have h2 := Real.abs_tanh_sub_tanh_le b' b
   have : 0 ≤ t⁻¹ := inv_nonneg.2 ht.le
   calc t⁻¹ * |Real.tanh a' - Real.tanh a| * |Real.tanh b' - Real.tanh b|
       ≤ t⁻¹ * |a' - a| * |b' - b| :=
         mul_le_mul (mul_le_mul_of_nonneg_left h1 this) h2 (abs_nonneg _) (by positivity)
+
+/-- For `a, b ≥ 0` and `t > 0`, `|log (1 + tanh a * tanh b / t)| ≤ log (1 + t⁻¹)`. -/
+theorem abs_log_one_add_tanh_mul_tanh_div_le_log {t a b : ℝ} (ht : 0 < t)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    |Real.log (1 + Real.tanh a * Real.tanh b / t)| ≤ Real.log (1 + t⁻¹) := by
+  have h1 : 0 ≤ Real.tanh a * Real.tanh b / t :=
+    div_nonneg (mul_nonneg (Real.tanh_nonneg ha) (Real.tanh_nonneg hb)) ht.le
+  have h2 : Real.tanh a * Real.tanh b / t ≤ t⁻¹ := by
+    rw [div_eq_mul_inv]
+    exact mul_le_of_le_one_left (inv_nonneg.2 ht.le) (by
+      nlinarith [(abs_lt.1 (Real.abs_tanh_lt_one a)).2, (abs_lt.1 (Real.abs_tanh_lt_one b)).2,
+        Real.tanh_nonneg ha, Real.tanh_nonneg hb])
+  rw [abs_of_nonneg (Real.log_nonneg (by linarith))]
+  exact Real.log_le_log (by linarith) (by linarith)
+
+/-- For `a, b ≥ 0` and `t > 0`, `|log (1 + tanh a * tanh b / t)| ≤ t⁻¹`. -/
+theorem abs_log_one_add_tanh_mul_tanh_div_le {t a b : ℝ} (ht : 0 < t)
+    (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    |Real.log (1 + Real.tanh a * Real.tanh b / t)| ≤ t⁻¹ :=
+  (abs_log_one_add_tanh_mul_tanh_div_le_log ht ha hb).trans
+    (by linarith [Real.log_le_sub_one_of_pos (by positivity : (0 : ℝ) < 1 + t⁻¹)])
 
 end Real

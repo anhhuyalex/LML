@@ -69,29 +69,29 @@ theorem partition_matching (scope : V → Finset G.edgeFinset)
 
 open SimpleGraph in
 omit [DecidableEq V] in
+/-- The scope of a vertex `v` in the matching factor graph has cardinality `G.degree v`
+(it is in bijection with `G.incidenceFinset v`). -/
+theorem card_scope_eq_degree (scope : V → Finset G.edgeFinset)
+    (hscope : ∀ v e, e ∈ scope v ↔ v ∈ (e : Sym2 V)) (v : V) :
+    (scope v).card = G.degree v := by
+  classical
+  rw [← G.card_incidenceFinset_eq_degree v]
+  refine Finset.card_bij (fun e _ => (e : Sym2 V)) (fun e he => ?_)
+    (fun _ _ _ _ h => Subtype.ext h) (fun e he => ?_)
+  · rw [mem_incidenceFinset]
+    exact ⟨mem_edgeFinset.1 e.2, (hscope v e).1 he⟩
+  · rw [mem_incidenceFinset] at he
+    exact ⟨⟨e, mem_edgeFinset.2 he.1⟩, (hscope v _).2 he.2, rfl⟩
+
+open SimpleGraph in
+omit [DecidableEq V] in
 /-- **Handshake for the matching factor graph.** The scopes of the vertices (the edges at each
 vertex) have `2 |E|` elements in total, because every edge has two endpoints. -/
 theorem sum_card_scope_eq_two_mul_card_edgeFinset (scope : V → Finset G.edgeFinset)
     (hscope : ∀ v e, e ∈ scope v ↔ v ∈ (e : Sym2 V)) :
     ∑ v, (scope v).card = 2 * G.edgeFinset.card := by
-  classical
-  have h1 : ∀ v, (scope v).card = ∑ e : G.edgeFinset, if v ∈ (e : Sym2 V) then 1 else 0 :=
-    fun v => by
-      rw [← card_filter]
-      congr 1
-      ext e
-      simp [hscope]
-  simp only [h1]
-  rw [sum_comm]
-  have h2 : ∀ e : G.edgeFinset, ∑ v, (if v ∈ (e : Sym2 V) then 1 else 0) = 2 := fun e => by
-    rw [← card_filter]
-    have := card_toFinset_mem_edgeFinset e
-    rw [← this]
-    congr 1
-    ext v
-    simp
-  rw [sum_congr rfl fun e _ => h2 e]
-  simp [mul_comm]
+  rw [sum_congr rfl fun v _ => card_scope_eq_degree G scope hscope v,
+    G.sum_degrees_eq_twice_card_edges]
 
 open SimpleGraph in
 omit [DecidableEq V] in

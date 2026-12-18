@@ -47,4 +47,11 @@ theorem prod_prod_neighborFinset_eq_prod_edgeFinset (f : V → V → M) :
     rw [hd, prod_pair d.symm_ne.symm]
     rfl
 
+/-- On a `d`-regular finite graph, `2 * |E| = |V| * d`. -/
+theorem IsRegularOfDegree.two_mul_card_edgeFinset {d : ℕ} (hG : G.IsRegularOfDegree d) :
+    2 * G.edgeFinset.card = Fintype.card V * d := by
+  have h := G.sum_degrees_eq_twice_card_edges
+  rw [sum_congr rfl fun i _ => hG i, sum_const, card_univ, smul_eq_mul] at h
+  exact h.symm
+
 end SimpleGraph

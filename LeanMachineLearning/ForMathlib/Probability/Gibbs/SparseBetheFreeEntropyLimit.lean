@@ -155,12 +155,11 @@ theorem integral_pi_fin_two_thermodynamic {x : ℝ} (ν : Measure ℝ) [IsProbab
         (1 + tanh (z 0) / tanh x * (tanh (z 1) / tanh x) * tanh x) ∂Measure.pi (fun _ => ν) =
       ∫ z, (tanh z.1 * tanh z.2 / tanh x ^ 2 + tanh x) /
         (1 + tanh z.1 * tanh z.2 / tanh x ^ 2 * tanh x) ∂ν.prod ν := by
-  have h := (measurePreserving_finTwoArrow ν).integral_comp' (g := fun z : ℝ × ℝ =>
+  rw [← integral_pi_fin_two_eq_integral_prod ν (fun z : ℝ × ℝ =>
     (tanh z.1 * tanh z.2 / tanh x ^ 2 + tanh x) /
-      (1 + tanh z.1 * tanh z.2 / tanh x ^ 2 * tanh x))
-  rw [← h]
+      (1 + tanh z.1 * tanh z.2 / tanh x ^ 2 * tanh x))]
   refine integral_congr_ae (.of_forall fun z => ?_)
-  simp only [MeasurableEquiv.finTwoArrow_apply, div_mul_div_comm, ← sq]
+  simp only [div_mul_div_comm, ← sq]
 
 /-- **The thermodynamic integral is the Bethe free entropy** (Krzakala–Zdeborová, Section 4.3):
 for the invariant laws `ν x` of the cavity recursion in positive fields,

@@ -7,6 +7,104 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
+### Duplicates and generalizations found in the merge of `origin/main` at `7b1b0d6d` (2026-12-18): open
+
+The merge brought in the factor-graph, Bethe and Potts files (Chapters 5 and 6) and the G5b files.
+Two read-only reviews (Octo plus `grep`) compared them with the repository and Mathlib. Items already
+settled in R17--R23 below are not repeated. Ordered by value; for each, fix it or record why it is kept.
+
+Merge repairs (done in the merge commit `2fe71811`):
+- Fixed (2026-12-18): `thm:inference-zk:fixed-edges` no longer claims `\leanok` or the four
+  missing `FixedCardinalityTransfer` names (only the existing
+  `ProbabilityTheory.integral_uniformOn_coe_finset` remains in `\lean{}`), and `lean_decls` was
+  updated so `check_blueprint_decls.py` passes.
+- Old names in the incoming code: `abs_intCast_units` is now `abs_unit_intCast`, and
+  `integral_id_poissonMeasure` / `integrable_id_poissonMeasure` are now the `natCast` versions.
+
+Done / Open:
+- [x] **M1. Namespace of `CompoundPoissonVariation.lean`.** Moved into `namespace ProbabilityTheory`;
+      updated `inference_zdeborova.tex` and `blueprint/lean_decls`.
+- [x] **M2. "Almost every coordinate" lemmas.** Replaced `ae_forall_abs_sub_le_infinitePi` and
+      inline blocks with `Measure.ae_forall_infinitePi` and a private `ae_forall_snd_infinitePi`.
+- [x] **M3. Lipschitz facts that exist.** Replaced hand-written Lipschitz `have`s in
+      `CompoundPoissonVariation.lean` with `LipschitzWith.norm_sub_le` and
+      `LipschitzWith.integrable_comp`.
+- [x] **M4. Weaker hypothesis for the first-order compound bound.** Weakened
+      `integrable_compoundLaw_of_lipschitz` and `abs_integral_compoundLaw_sub_le_of_lipschitz` to
+      `Integrable id ν` via Wald's identity (`integrable_and_integral_sum_range_poisson_infinitePi`),
+      with bound `L * r * ∫ u, |u| ∂ν`. Updated callers in `SparseBetheFreeEntropy.lean`.
+- [x] **M5. One-use or over-specific lemmas in `CompoundPoissonVariation.lean`.** Removed
+      `sum_range_natCast_eq` (used `Finset.sum_range_id_mul_two`) and
+      `integral_sum_range_poissonMeasure` (inlined via `integral_smul_poissonMeasure`); generalized
+      `indepFun_sum_infinitePi`, private `measurable_of_countable_prod`, and private
+      `integral_prod_prod`.
+- [x] **M6. `compoundLaw`** Kept: it is used in ~15 statements across `CompoundPoissonVariation.lean`,
+      `SparseBetheFreeEntropy.lean`, and `SparseBetheFreeEntropyLimit.lean`, and names the law of
+      `f ω + ∑_{i<K} u_i` directly in the blueprint (`def:inference-zk:sparse-bethe`).
+- [x] **M7. Hyperbolic facts re-proved in `PottsIsing.lean`.** Added `Real.cosh_add_mul_sinh_pos`
+      in `Tanh.lean` and used `Real.mul_tanh_mem_Ioo` and `Real.cosh_add_mul_sinh` in
+      `PottsIsing.lean`.
+- [x] **M8. R20 is only half done.** Moved `Real.tanh_nat_mul_artanh` to `Artanh.lean` and updated
+      blueprint/`lean_decls`. Kept the algebraic proofs of `two_mul_rhs_sub_one`,
+      `neg_tanh_nat_mul_artanh`, and `ising_bp_iff` in `PottsIsing.lean`: `two_mul_rhs_sub_one` is
+      purely algebraic (for all `β, m` with `|m| ≤ 1`, including `|m| = 1` where `cavityMagnetization_eq_tanh`
+      cannot apply because its `hm0` requires strictly positive messages), and
+      `neg_tanh_nat_mul_artanh` is 10 lines via `Real.tanh_nat_mul_artanh`; `neg_tanh_nat_mul_artanh_eq_ising`
+      records the identification with the Ising update at `J = -β/2`.
+- [x] **M9. Repeated blocks in `SparseBetheFreeEntropy.lean`.** Used `γ.fst`/`γ.snd`, shared
+      coordinate block `hν_coord`, `Real.log_cosh_nonneg`, new `Real.abs_log_cosh_le_abs`
+      (`Tanh.lean`), new `Real.abs_log_one_add_tanh_mul_tanh_div_le_log` and
+      `Real.abs_log_one_add_tanh_mul_tanh_div_le` (`TanhSecondDifference.lean`), and added
+      `sparseBetheFreeEntropy_def` (part of M17).
+- [x] **M10. Repeated blocks in `SparseFerromagnet.lean`.** Extracted private
+      `measurable_tanh_recursion_div` and `abs_tanh_div_tanh_le` and replaced all repeated inline
+      blocks in `SparseFerromagnet.lean`. (The `exists_forall_eventually_integral_abs_magnetization_sub_lt`
+      bracket bound is already shared via `tendsto_integral_integral_bracket`.)
+- [x] **M11. Uses of the new `Real.tanh_nonneg` / `Real.tanh_pos` and a `Real.tanh_ne_zero`.**
+      Added `Real.tanh_ne_zero` in `Tanh.lean`; used `Real.tanh_nonneg`, `Real.tanh_pos`,
+      `Real.tanh_ne_zero`, and `Real.hasDerivAt_log_cosh` in `TanhSecondDifference.lean`,
+      `FerromagneticCavity.lean`, `SparseBetheFreeEntropy.lean`, and `TanhAddition.lean`.
+- [x] **M12. `integral_pi_fin_two_thermodynamic`** Extracted `MeasureTheory.integral_pi_fin_two_eq_integral_prod`
+      in `MeasureTheory/Constructions/Pi.lean` and used it in `integral_pi_fin_two_of_integrable`
+      and `SparseBetheFreeEntropyLimit.lean` (remaining 3 callers can be migrated later).
+- [x] **M13. Matching factor graph.** Added `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`
+      in `ForMathlib/Combinatorics/SimpleGraph/ProdEdges.lean` and used it in both
+      `PottsFerromagnet.lean` and `FactorGraphMatchingRegular.lean`. Added
+      `FactorGraph.card_scope_eq_degree` via `G.incidenceFinset` and `G.card_incidenceFinset_eq_degree`,
+      and proved `sum_card_scope_eq_two_mul_card_edgeFinset` in two lines from
+      `G.sum_degrees_eq_twice_card_edges`. Kept the explicit `scope` / `hscope` parameters in the
+      matching theorems so callers with any equivalent scope representation remain compatible.
+- [x] **M14. Derivative blocks of `BetheFreeEntropy.lean`.** Added
+      `hasDerivAt_sum_mul_ite_pred_mul` in `DerivUpdate.lean`, derived `hasDerivAt_sum_mul_ite_mul`
+      as a corollary, and used it in `hasDerivAt_betheFreeEntropy_chi`.
+- [x] **M15. Potts Bethe formulas.** Added `SimpleGraph.potts_ferromagnet_bethe_general` for any
+      finite graph and derived `SimpleGraph.potts_ferromagnet_bethe` from it via
+      `IsRegularOfDegree.two_mul_card_edgeFinset`. Kept `potts_paramagnet_bethe` independent
+      (it holds for `q ≥ 1` without `2 ≤ q` or `DecidableEq Λ`, and is 12 lines), and kept the
+      two-line local `0 < 1 - θ/q` in `PottsStability.lean` (which takes an arbitrary real `θ < q`,
+      not `θ = 1 - exp(-β)`).
+- [x] **M16. `IsTree.potts_bethe`** (`PottsBP.lean`) Extracted the general real-valued corollary
+      `SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` for any nonnegative symmetric real
+      weight `W : Λ → Λ → ℝ` on a finite alphabet `Λ`, and derived `IsTree.potts_bethe` from it.
+- [x] **M17. Thin wrappers and `unfold`.** Added `FactorGraph.betheFreeEntropy_def` and
+      `SimpleGraph.sparseBetheFreeEntropy_def` and replaced `unfold betheFreeEntropy` /
+      `unfold sparseBetheFreeEntropy` and `unfold SimpleGraph.bpProduct`. Kept
+      `FactorGraph.pairwiseWeight` (used in 12+ places across `FactorGraph.lean`,
+      `FactorGraphBethe.lean`, `FactorGraphIndependentSet.lean`, and needed as the `ψ` argument to
+      `PairwiseTree` with `State` dependent types), `lintegral_count_inr` (used twice to bridge
+      `State scope Λ (.inr a)` with `scope a → Λ`), and the small helper
+      `Potts.tendsto_one_sub_one_sub_exp_mul` (used twice in `PottsCurieWeiss.lean`).
+- [ ] **M18. Optional generality.** `integral_infinitePi_mul_of_ne` builds by hand the map of
+      `measurePreserving_eval_pair_infinitePi` and could allow a measure `μ i` per coordinate;
+      `CouplingQuadratic.abs_integral_prod_sub_sub_le` works for couplings on `X × X` with `dist`;
+      the `SlopeNat` limits for `𝕜 → F`; `abs_sub_sub_sum_le_of_second_difference` for `ψ : E → F`;
+      the universes of `ι` and `Λ` in the pairwise section of `FactorGraph.lean` (forces `V : Type`).
+      Low value.
+
+No duplicate was found for `MatchingBethe.lean`, `BoolPi.lean`, or the Curie--Weiss Potts limit. The
+mixed second difference of `MixedSecondDifference.lean` is not the symmetric second difference of
+Panchenko's Lemma 3.3 (`ContactPointPerturbation.lean`).
+
 ### Duplicates found in the merge of `origin/main` at `0f11454f` (2026-12-17): done
 
 No declaration was added twice under one name. The overlaps in substance:

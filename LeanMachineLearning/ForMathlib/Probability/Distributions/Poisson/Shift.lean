@@ -298,33 +298,16 @@ theorem norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ
     {g : ℕ → E} {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (a b : ℝ≥0) :
     ‖∫ n, g n ∂poissonMeasure a - ∫ n, g n ∂poissonMeasure b‖ ≤ C * |(a : ℝ) - b| := by
   have hstep : ∀ (x d : ℝ≥0),
-      ‖∫ n, g n ∂poissonMeasure (x + d) - ∫ n, g n ∂poissonMeasure x‖ ≤ C * (d : ℝ) := by
-    intro x d
-    set Q := (poissonMeasure x).prod (poissonMeasure d)
-    have hL := lipschitzWith_of_norm_succ_sub_le hg
-    have hi1 : Integrable (fun p : ℕ × ℕ => g p.1) Q :=
-      (integrable_poissonMeasure_of_norm_succ_sub_le hg x).comp_fst _
-    have hi2 : Integrable (fun p : ℕ × ℕ => g (p.1 + p.2)) Q := by
-      have hconv := poissonMeasure_conv_poissonMeasure x d
-      rw [Measure.conv] at hconv
-      exact (integrable_map_measure (by fun_prop) (by fun_prop)).1
-        (hconv.symm ▸ integrable_poissonMeasure_of_norm_succ_sub_le hg (x + d))
-    have h1 : ∫ n, g n ∂poissonMeasure (x + d) = ∫ p : ℕ × ℕ, g (p.1 + p.2) ∂Q := by
-      rw [← poissonMeasure_conv_poissonMeasure x d, Measure.conv,
-        integral_map (by fun_prop) .of_discrete]
-    have h2 : ∫ n, g n ∂poissonMeasure x = ∫ p : ℕ × ℕ, g p.1 ∂Q := by
-      rw [integral_fun_fst]; simp
-    have hdom : Integrable (fun p : ℕ × ℕ => (C : ℝ) * (p.2 : ℝ)) Q :=
-      ((integrable_natCast_poissonMeasure d).const_mul (C : ℝ)).comp_snd _
-    have hbd : ∀ p : ℕ × ℕ, ‖g (p.1 + p.2) - g p.1‖ ≤ (C : ℝ) * (p.2 : ℝ) := fun p => by
-      have := hL.dist_le_mul (p.1 + p.2) p.1
-      rw [dist_eq_norm, Nat.dist_eq] at this
-      simpa [Nat.cast_add] using this
-    rw [h1, h2, ← integral_sub hi2 hi1]
-    refine (norm_integral_le_of_norm_le hdom (ae_of_all _ hbd)).trans_eq ?_
-    rw [integral_fun_snd (μ := poissonMeasure x) (ν := poissonMeasure d)
-        (fun n : ℕ => (C : ℝ) * (n : ℝ)),
-      probReal_univ, one_smul, integral_const_mul, integral_natCast_poissonMeasure]
+      ‖∫ n, g n ∂poissonMeasure (x + d) - ∫ n, g n ∂poissonMeasure x‖ ≤ C * (d : ℝ) := fun x d =>
+    (norm_integral_poissonMeasure_add_mean_sub_le_of_bound g
+      (integrable_poissonMeasure_of_norm_succ_sub_le hg x)
+      (integrable_poissonMeasure_of_norm_succ_sub_le hg (x + d))
+      ((integrable_natCast_poissonMeasure d).const_mul (C : ℝ))
+      fun m k => by
+        have := (lipschitzWith_of_norm_succ_sub_le hg).dist_le_mul (m + k) m
+        rw [dist_eq_norm, Nat.dist_eq] at this
+        simpa [Nat.cast_add] using this).trans_eq <| by
+      rw [integral_const_mul, integral_natCast_poissonMeasure]
   rcases le_total a b with hab | hab
   · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
     rw [norm_sub_rev, abs_sub_comm (a : ℝ)]

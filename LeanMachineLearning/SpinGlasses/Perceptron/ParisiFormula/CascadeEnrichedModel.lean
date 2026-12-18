@@ -260,12 +260,12 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_eq {r N : ℕ} {V : Type*} [Decid
       (∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
           Real.exp (hierarchicalFieldVec h x ⬝ᵥ z +
             (-Real.log (2 ^ N) + Real.log (w x.2))))
-        ∂fieldDisorderLaw N L) - N * (h (Fin.last r) / 2) := by
+        ∂fieldLaw[N, L]) - N * (h (Fin.last r) / 2) := by
   have hPo0 : poissonMeasure ((N : ℝ) * 0).toNNReal = Measure.dirac 0 := by
     simp [poissonMeasure_zero]
   rw [enrichedMeanLogPartition, hPo0, integral_dirac]
-  set PF := fieldDisorderLaw N L
-  set PJ := jointPerturbLaw N L
+  set PF := fieldLaw[N, L]
+  set PJ := perturbLaw[N, L]
   set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   have hpt : ∀ (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)),
       enrichedLogPartition f w h b 0 0 ω =
@@ -318,7 +318,7 @@ theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r �
       labelLaw(fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     ∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
         Real.exp (hierarchicalFieldVec h x ⬝ᵥ z + (-Real.log (2 ^ N) + Real.log (w x.2))))
-      ∂fieldDisorderLaw N L =
+      ∂fieldLaw[N, L] =
     ∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
         Real.exp (((√(h_ext 1) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ z.1 +
           ∑ i : Fin r, (√(h_ext (i + 2) - h_ext (i + 1)) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ
@@ -331,9 +331,9 @@ theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r �
       (√(h_ext 1) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ z.1 +
         ∑ i : Fin r, (√(h_ext (i + 2) - h_ext (i + 1)) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ
           leafLabel z.2 x.2.1 i
-  have hX : HasGaussianLaw (fun z x => X x z) (fieldDisorderLaw N L) :=
+  have hX : HasGaussianLaw (fun z x => X x z) (fieldLaw[N, L]) :=
     hasGaussianLaw_dotProduct_family (hierarchicalFieldVec h)
-  have hX0 : ∀ x, ∫ z, X x z ∂fieldDisorderLaw N L = 0 := fun x =>
+  have hX0 : ∀ x, ∫ z, X x z ∂fieldLaw[N, L] = 0 := fun x =>
     integral_dotProduct_pi_gaussianReal _
   have hY_gp : IsGaussianProcess
       (fun (x : (Fin N → ℤˣ) × (Fin r → ℕ)) z =>
@@ -355,9 +355,9 @@ theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r �
       (fun i => ((x.1 i : ℤ) : ℝ)) x.2.1
     simpa only [id_eq, zero_add] using this
   have hcov : ∀ x y : (Fin N → ℤˣ) × L,
-      |∫ z, Y x z * Y y z ∂PZ - ∫ z, X x z * X y z ∂fieldDisorderLaw N L| ≤ 0 := by
+      |∫ z, Y x z * Y y z ∂PZ - ∫ z, X x z * X y z ∂fieldLaw[N, L]| ≤ 0 := by
     intro x y
-    have h1 : ∫ z, X x z * X y z ∂fieldDisorderLaw N L =
+    have h1 : ∫ z, X x z * X y z ∂fieldLaw[N, L] =
         ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
           h (Fin.prefixOverlap x.2.1 y.2.1) := by
       rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal,
@@ -598,19 +598,19 @@ theorem measurable_enrichedMeanLogPartition_truncatedCascadeWeight {r N : ℕ}
     · exact Finset.measurable_sum _ fun j _ =>
         hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
           ((measurable_pi_apply j).comp (measurable_snd.comp measurable_snd)))
-  have : IsProbabilityMeasure (jointPerturbLaw N L) := inferInstance
-  have : IsProbabilityMeasure (fieldDisorderLaw N L) := inferInstance
+  have : IsProbabilityMeasure (perturbLaw[N, L]) := inferInstance
+  have : IsProbabilityMeasure (fieldLaw[N, L]) := inferInstance
   have : IsProbabilityMeasure
       (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
     inferInstance
   have hinner : ∀ n : ℕ, Measurable fun u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
       ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω
-        ∂(((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
           (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
     fun n => (hjoint n).stronglyMeasurable.integral_prod_right.measurable
   have hprod : Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ℕ =>
       ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L p.1) h b u p.2 ω
-        ∂(((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
           (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
     measurable_from_prod_countable_left fun n => hinner n
   exact hprod.stronglyMeasurable.integral_prod_right.measurable
@@ -888,11 +888,11 @@ theorem hasDerivAt_cascadeTruncatedMeanLogPartition_t {r N : ℕ} (hN : N ≠ 0)
       (N * ∫ u_c, ∫ n, ∫ ω,
         (enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u (n + 1) ω -
           enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω)
-          ∂(((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+          ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
             (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
           ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ)) t := by
-  set PF := fieldDisorderLaw N L
-  set PJ := jointPerturbLaw N L
+  set PF := fieldLaw[N, L]
+  set PJ := perturbLaw[N, L]
   set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   set P := (PF.prod PJ).prod PX
   set F : ℝ → ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → ℝ := fun s u_c =>
@@ -951,18 +951,21 @@ theorem hasDerivWithinAt_Ici_enrichedMeanLogPartition_h {r N : ℕ} (hN : N ≠ 
     (t : ℝ) :
     let rPo := (N * t).toNNReal
     let P := (poissonMeasure rPo).prod
-      (((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
         (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
     HasDerivWithinAt
       (fun a : ℝ => enrichedMeanLogPartition (N := N) f w b t (fun i => h i + a * lam i) u)
       (-(2 : ℝ)⁻¹ * ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
           lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-        ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs f w h b u d) ∂P)
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
+          enrichedBaseEnergy w h b u d.2.1 x +
+            ∑ j ∈ Finset.range d.1,
+              f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j)) ∂P)
       (Set.Ici 0) 0 := by
   intro rPo P
-  set PF := fieldDisorderLaw N L
-  set PJ := jointPerturbLaw N L
+  set PF := fieldLaw[N, L]
+  set PJ := perturbLaw[N, L]
   set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   set P₀ := (poissonMeasure rPo).prod (PJ.prod PX)
   have : IsProbabilityMeasure PF := inferInstance
@@ -1138,8 +1141,11 @@ theorem hasDerivWithinAt_Ici_enrichedMeanLogPartition_h {r N : ℕ} (hN : N ≠ 
   have hg_eq : ∀ d,
       (Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
         hierarchicalFieldVec h x ⬝ᵥ (e d).2 + B (e d).1 x) =
-      enrichedGibbs f w h b u d := fun d => by
-    simp only [enrichedGibbs, enrichedBaseEnergy, B, he_apply]
+      Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
+        enrichedBaseEnergy w h b u d.2.1 x +
+          ∑ j ∈ Finset.range d.1,
+            f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j) := fun d => by
+    simp only [enrichedBaseEnergy, B, he_apply]
     congr 1; funext x; ring
   have hE : ∀ x : (Fin N → ℤˣ) × L,
       AEMeasurable (fun q : (ℕ × (JointPerturbDisorder N L × (ℕ → Fin N → ℝ))) ×
@@ -1165,7 +1171,7 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h {r N : ℕ} (hN 
     {t : ℝ} (ht : 0 ≤ t) :
     let rPo := (N * t).toNNReal
     let P := (poissonMeasure rPo).prod
-      (((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
         (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
     HasDerivWithinAt
       (fun a : ℝ => cascadeTruncatedMeanLogPartition (N := N) ζ L f b t
@@ -1173,8 +1179,10 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h {r N : ℕ} (hN 
       (-(2 : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
           lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-        ∂(Measure.pi fun _ : Fin 2 =>
-          enrichedGibbs f (truncatedCascadeWeight L u_c) h b u d)
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
+          enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u d.2.1 x +
+            ∑ j ∈ Finset.range d.1,
+              f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j))
         ∂P ∂cascadeLaw(ζ))
       (Set.Ici 0) 0 := by
   intro rPo P
@@ -1236,6 +1244,29 @@ end CascadeAveragedModel
 
 section ComparisonFunctional
 
+private theorem abs_extend_perturbation_le_two {m : ℕ} (enum : Fin m ↪ ℕ × ℕ)
+    {v : Fin m → ℝ} (hv : ∀ j, v j ∈ Set.Icc (1 : ℝ) 2) (p : ℕ × ℕ) :
+    |Function.extend enum v (fun _ => (3 / 2 : ℝ)) p| ≤ 2 := by
+  classical
+  by_cases h : ∃ j : Fin m, enum j = p
+  · obtain ⟨j, rfl⟩ := h
+    rw [enum.injective.extend_apply]
+    exact abs_le.2 ⟨by linarith [(hv j).1], (hv j).2⟩
+  · rw [Function.extend_apply' _ _ _ h]
+    norm_num
+
+private theorem abs_extend_perturbation_sub_le_dist {m : ℕ} (enum : Fin m ↪ ℕ × ℕ)
+    (v₁ v₂ : Fin m → ℝ) (p : ℕ × ℕ) :
+    |Function.extend enum v₁ (fun _ => (3 / 2 : ℝ)) p -
+        Function.extend enum v₂ (fun _ => (3 / 2 : ℝ)) p| ≤ dist v₁ v₂ := by
+  classical
+  by_cases h : ∃ j : Fin m, enum j = p
+  · obtain ⟨j, rfl⟩ := h
+    rw [enum.injective.extend_apply, enum.injective.extend_apply]
+    exact (Real.dist_eq (v₁ j) (v₂ j)).symm.le.trans (dist_le_pi_dist v₁ v₂ j)
+  · rw [Function.extend_apply' _ _ _ h, Function.extend_apply' _ _ _ h, sub_self, abs_zero]
+    exact dist_nonneg
+
 /-- **Comparison functional `J_N` for the cascade-averaged finite-leaf enriched model**
 (the analogue of OpenAI, Eq. (5.9)):
 `J_N(t, h, u) = -N⁻¹ cascadeTruncatedMeanLogPartition(t, h, u) - ½ ∑ w_i q_i h_i + S_q +
@@ -1246,17 +1277,15 @@ numbers `S_q` and `V_q` are parameters (the paper's `S_I(q)` and `V_f(q)`); the 
 perturbation are free, the others being fixed at `3/2`. -/
 noncomputable def cascadeComparisonFunctional {r N m : ℕ} (ζ : ℕ → ℝ)
     (L : Finset (Fin r → ℕ)) (f : ℝ → ℝ) (b : ℕ × ℕ → ℝ)
-    (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m → ℕ × ℕ) (pen : Fin m → ℝ)
+    (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ)
     (x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) : ℝ :=
-  let u_full : ℕ × ℕ → ℝ := fun p =>
-    match (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | j :: _ => x.2.2 j
-    | [] => 3 / 2
-  let ζ_ext : ℕ → ℝ := fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1
-  (-(N : ℝ)⁻¹ * cascadeTruncatedMeanLogPartition (N := N) ζ L f b x.1 x.2.1 u_full -
-    (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1), (ζ_ext (i.val + 1) - ζ_ext i.val) * q i * x.2.1 i +
+  -(N : ℝ)⁻¹ * cascadeTruncatedMeanLogPartition (N := N) ζ L f b x.1 x.2.1
+      (Function.extend enum x.2.2 fun _ => (3 / 2 : ℝ)) -
+    (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
+      ((if i.val + 1 ≤ r then ζ i.val else 1) -
+        (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * x.2.1 i +
     S_q + x.1 * (V_q + δ) +
-    ∑ j : Fin m, pen j * (x.2.2 j - 3 / 2) ^ 2)
+    ∑ j : Fin m, pen j * (x.2.2 j - 3 / 2) ^ 2
 
 /-- **Continuity of `cascadeComparisonFunctional` on the compact parameter box**
 `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m`. -/
@@ -1264,33 +1293,19 @@ theorem continuousOn_cascadeComparisonFunctional {r N m : ℕ} (hN : N ≠ 0) {�
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
     (hC : ∀ y, |f y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
-    (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m → ℕ × ℕ) (pen : Fin m → ℝ)
+    (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ)
     {α H : ℝ} :
     let S : Set (ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) :=
       Set.Icc 0 α ×ˢ ({h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} ×ˢ
         Set.pi Set.univ fun _ : Fin m => Set.Icc (1 : ℝ) 2)
     ContinuousOn (cascadeComparisonFunctional (N := N) ζ L f b q S_q V_q δ enum pen) S := by
   intro S
-  set u_of : (Fin m → ℝ) → ℕ × ℕ → ℝ := fun v p =>
-    match (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | j :: _ => v j
-    | [] => 3 / 2
+  set u_of : (Fin m → ℝ) → ℕ × ℕ → ℝ := fun v => Function.extend enum v (fun _ => (3 / 2 : ℝ))
   have hu_bound : ∀ v ∈ Set.pi Set.univ (fun _ : Fin m => Set.Icc (1 : ℝ) 2),
-      ∀ p, |u_of v p| ≤ 2 := by
-    intro v hv p
-    simp only [u_of]
-    cases hlist : (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | nil => norm_num
-    | cons j _ =>
-      have hj := hv j (Set.mem_univ j)
-      exact abs_le.2 ⟨by linarith [hj.1], hj.2⟩
-  have hu_diff : ∀ v₁ v₂ : Fin m → ℝ, ∀ p, |u_of v₁ p - u_of v₂ p| ≤ dist v₁ v₂ := by
-    intro v₁ v₂ p
-    simp only [u_of]
-    cases hlist : (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | nil => simp [dist_nonneg]
-    | cons j _ =>
-      exact (Real.dist_eq (v₁ j) (v₂ j)).symm.le.trans (dist_le_pi_dist v₁ v₂ j)
+      ∀ p, |u_of v p| ≤ 2 := fun v hv =>
+    abs_extend_perturbation_le_two enum (fun j => hv j (Set.mem_univ j))
+  have hu_diff : ∀ v₁ v₂ : Fin m → ℝ, ∀ p, |u_of v₁ p - u_of v₂ p| ≤ dist v₁ v₂ :=
+    abs_extend_perturbation_sub_le_dist enum
   have hF_lip : ContinuousOn (fun x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ) =>
       cascadeTruncatedMeanLogPartition (N := N) ζ L f b x.1 x.2.1 (u_of x.2.2)) S := by
     set K_lip : ℝ := (C : ℝ) * N + (3 / 2 : ℝ) * N + 4 * ∑' p, b p ^ 2
@@ -1340,7 +1355,7 @@ theorem continuousOn_cascadeComparisonFunctional {r N m : ℕ} (hN : N ≠ 0) {�
     continuousOn_const.mul hF_lip
   have h2 : ContinuousOn (fun x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ) =>
       (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
-        ((if i.val + 1 = 0 then 0 else if i.val + 1 ≤ r then ζ (i.val + 1 - 1) else 1) -
+        ((if i.val + 1 ≤ r then ζ i.val else 1) -
           (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * x.2.1 i) S :=
     (Continuous.continuousOn (by fun_prop))
   have h3 : ContinuousOn (fun x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ) => S_q) S :=
@@ -1362,29 +1377,22 @@ theorem cascadeComparisonFunctional_zero_t_ge {r N m : ℕ} (hN : N ≠ 0) {ζ :
     {L : Finset (Fin r → ℕ)} (h0L : (fun _ : Fin r => (0 : ℕ)) ∈ L)
     {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
     {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
-    {q : Fin (r + 1) → ℝ} {S_q V_q δ : ℝ} (enum : Fin m → ℕ × ℕ)
+    {q : Fin (r + 1) → ℝ} {S_q V_q δ : ℝ} (enum : Fin m ↪ ℕ × ℕ)
     {pen : Fin m → ℝ} (hpen : ∀ j, 0 ≤ pen j)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {v : Fin m → ℝ} (hv : ∀ j, v j ∈ Set.Icc (1 : ℝ) 2)
     (hSq : isingFieldFunctional (r + 1)
         (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1) (extendFieldPath h) +
       (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
-        ((if i.val + 1 = 0 then 0 else if i.val + 1 ≤ r then ζ (i.val + 1 - 1) else 1) -
+        ((if i.val + 1 ≤ r then ζ i.val else 1) -
           (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i ≤ S_q) :
     -((N : ℝ)⁻¹ * ((∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) +
         2 * ∑' p, b p ^ 2)) ≤
       cascadeComparisonFunctional (N := N) ζ L f b q S_q V_q δ enum pen (0, h, v) := by
   have : Nonempty L := ⟨⟨fun _ => 0, h0L⟩⟩
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  set u_full : ℕ × ℕ → ℝ := fun p =>
-    match (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | j :: _ => v j
-    | [] => 3 / 2
-  have hu_bound : ∀ p, |u_full p| ≤ 2 := fun p => by
-    simp only [u_full]
-    cases hlist : (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | nil => norm_num
-    | cons j _ => exact abs_le.2 ⟨by linarith [(hv j).1], (hv j).2⟩
+  set u_full : ℕ × ℕ → ℝ := Function.extend enum v (fun _ => (3 / 2 : ℝ))
+  have hu_bound : ∀ p, |u_full p| ≤ 2 := abs_extend_perturbation_le_two enum hv
   have hpert := (cascadeTruncatedMeanLogPartition_mem_Icc_of_perturbation (N := N) (L := L) hN
     hζ0 hζ1 hmono hf hC h0 hm hb hb0 hu_bound le_rfl).2
   have hzero := cascadeTruncatedMeanLogPartition_zero_t_zero_u_le (N := N) hN hζ0 hζ1 hmono h0L
@@ -1421,7 +1429,7 @@ theorem cascadeComparisonFunctional_isingEntropy_zero_t_ge {r N m : ℕ} (hN : N
     {q : Fin (r + 1) → ℝ} (q0 : 0 ≤ q 0) (hqm : Monotone q)
     (hS : isingEntropy (stepPath (r + 1)
       (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1) (extendFieldPath q)) ≠ ⊤)
-    (V_q δ : ℝ) (enum : Fin m → ℕ × ℕ) {pen : Fin m → ℝ} (hpen : ∀ j, 0 ≤ pen j)
+    (V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) {pen : Fin m → ℝ} (hpen : ∀ j, 0 ≤ pen j)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {v : Fin m → ℝ} (hv : ∀ j, v j ∈ Set.Icc (1 : ℝ) 2) :
     -((N : ℝ)⁻¹ * ((∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ)) +
@@ -1438,7 +1446,10 @@ theorem cascadeComparisonFunctional_isingEntropy_zero_t_ge {r N m : ℕ} (hN : N
   calc _ = _ := by
         rw [Finset.mul_sum, Finset.sum_div]
         congr 1
-        exact Finset.sum_congr rfl fun i _ => by ring
+        exact Finset.sum_congr rfl fun i _ => by
+          have hne : i.val + 1 ≠ 0 := Nat.succ_ne_zero i.val
+          simp only [hne, ↓reduceIte, Nat.add_sub_cancel]
+          ring
     _ ≤ _ := hle
 /-- **Uniform lower bound on `cascadeComparisonFunctional` on the top face `h r = H`** (OpenAI,
 Lemma 5.4, Eq. (5.11)): for any feasible `(t, h, v)` with `h (Fin.last r) = H`. The hypothesis
@@ -1452,7 +1463,7 @@ theorem cascadeComparisonFunctional_top_face_ge {r N m : ℕ} (hN : N ≠ 0) {ζ
     {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
     {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     {q : Fin (r + 1) → ℝ} (hq_le : ∀ i, q i ≤ 1)
-    {S_q : ℝ} (hSq0 : 0 ≤ S_q) (V_q δ : ℝ) (enum : Fin m → ℕ × ℕ)
+    {S_q : ℝ} (hSq0 : 0 ≤ S_q) (V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ)
     {pen : Fin m → ℝ} (hpen : ∀ j, 0 ≤ pen j)
     {α H : ℝ} {t : ℝ} (ht0 : 0 ≤ t) (htα : t ≤ α)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) (hH : h (Fin.last r) = H)
@@ -1468,15 +1479,8 @@ theorem cascadeComparisonFunctional_top_face_ge {r N m : ℕ} (hN : N ≠ 0) {ζ
   intro ζ_ext w_last C_ζ
   have : Nonempty L := ⟨⟨fun _ => 0, h0L⟩⟩
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  set u_full : ℕ × ℕ → ℝ := fun p =>
-    match (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | j :: _ => v j
-    | [] => 3 / 2
-  have hu_bound : ∀ p, |u_full p| ≤ 2 := fun p => by
-    simp only [u_full]
-    cases hlist : (Finset.univ.filter fun j : Fin m => enum j = p).toList with
-    | nil => norm_num
-    | cons j _ => exact abs_le.2 ⟨by linarith [(hv j).1], (hv j).2⟩
+  set u_full : ℕ × ℕ → ℝ := Function.extend enum v (fun _ => (3 / 2 : ℝ))
+  have hu_bound : ∀ p, |u_full p| ≤ 2 := abs_extend_perturbation_le_two enum hv
   have ht_lip := abs_cascadeTruncatedMeanLogPartition_sub_t_le (L := L) hN hζ0 hζ1 hmono hf hC
     h0 hm hb hb0 hu_bound ht0 le_rfl
   rw [sub_zero, abs_of_nonneg ht0] at ht_lip
@@ -1548,6 +1552,11 @@ theorem cascadeComparisonFunctional_top_face_ge {r N m : ℕ} (hN : N ≠ 0) {ζ
   have hCt : (C : ℝ) * t ≤ (C : ℝ) * α := mul_le_mul_of_nonneg_left htα C.coe_nonneg
   have hsqrt_mul : √(h 0) * (∫ y, |y| ∂gaussianReal 0 1) ≤ √H * (∫ y, |y| ∂gaussianReal 0 1) :=
     mul_le_mul_of_nonneg_right hsq_le hmG
+  have hsum_eq : ∑ i : Fin (r + 1), (ζ_ext (i.val + 1) - ζ_ext i.val) * q i * h i =
+      ∑ i : Fin (r + 1), ((if i.val + 1 ≤ r then ζ i.val else 1) -
+        (if i.val = 0 then 0 else if i.val ≤ r then ζ (i.val - 1) else 1)) * q i * h i :=
+    Finset.sum_congr rfl fun i _ => by simp [ζ_ext]
+  rw [hsum_eq] at hsum_ge
   unfold cascadeComparisonFunctional
   dsimp only
   rw [hh1, hint_eq] at hgrow

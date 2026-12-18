@@ -82,17 +82,24 @@ theorem hasDerivAt_comp_pi_update_const_add_mul {R K : Type*} [Fintype R] [Decid
   rw [← sub_self z] at h
   exact h.comp_sub_const z z
 
+/-- **Derivative of a weighted sum with a predicate-selected variable entry**: terms where
+`p a` holds take `x` in the middle factor, the others take `c a`, and each term has weights
+`w a` and `P a`. -/
+theorem hasDerivAt_sum_mul_ite_pred_mul {α : Type*} [Fintype α] (p : α → Prop)
+    [DecidablePred p] (w c P : α → ℝ) (z : ℝ) :
+    HasDerivAt (fun x => ∑ a, w a * ((if p a then x else c a) * P a))
+      (∑ a, if p a then w a * P a else 0) z := by
+  refine HasDerivAt.fun_sum (u := Finset.univ) fun a _ => ?_
+  by_cases ha : p a
+  · simp only [ha, ite_true]
+    exact (((hasDerivAt_id z).mul_const _).const_mul _).congr_deriv (by simp)
+  · simp only [ha, ite_false]
+    exact (hasDerivAt_const _ _).congr_deriv (by simp)
+
 /-- **Derivative of a weighted sum in one entry of the summand**: the entry `a = s` of the
 summand is replaced by the variable `x`, the others are the constants `c a`, and each term has
 the weights `w a` and `P a`. -/
 theorem hasDerivAt_sum_mul_ite_mul {α : Type*} [Fintype α] [DecidableEq α] (w c P : α → ℝ)
     (s : α) (z : ℝ) :
     HasDerivAt (fun x => ∑ a, w a * ((if a = s then x else c a) * P a)) (w s * P s) z := by
-  have h : ∀ a, HasDerivAt (fun x : ℝ => w a * ((if a = s then x else c a) * P a))
-      (if a = s then w a * P a else 0) z := fun a => by
-    by_cases ha : a = s
-    · simp only [ha, ite_true]
-      exact (((hasDerivAt_id z).mul_const _).const_mul _).congr_deriv (by simp)
-    · simp only [ha, ite_false]
-      exact (hasDerivAt_const _ _).congr_deriv (by simp)
-  simpa [Finset.sum_ite_eq'] using HasDerivAt.fun_sum (u := Finset.univ) fun a _ => h a
+  simpa [Finset.sum_ite_eq'] using hasDerivAt_sum_mul_ite_pred_mul (· = s) w c P z

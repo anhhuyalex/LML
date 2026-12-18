@@ -274,4 +274,30 @@ theorem abs_add_sub_abs_sub_div_two {K : Type*} [Field K] [LinearOrder K]
       abs_of_nonpos (by linarith)]
     ring
 
+/-- Multiple-angle formula for `artanh`: for `|x| < 1`,
+`tanh (n artanh x) = ((1 + x)^n - (1 - x)^n) / ((1 + x)^n + (1 - x)^n)`. -/
+theorem tanh_nat_mul_artanh {x : ℝ} (hx : x ∈ Set.Ioo (-1) 1) (n : ℕ) :
+    Real.tanh (n * Real.artanh x) =
+      ((1 + x) ^ n - (1 - x) ^ n) / ((1 + x) ^ n + (1 - x) ^ n) := by
+  have h1 : 0 < 1 + x := by linarith [hx.1]
+  have h2 : 0 < 1 - x := by linarith [hx.2]
+  have hu : 0 < (1 + x) / (1 - x) := div_pos h1 h2
+  set r := Real.sqrt ((1 + x) / (1 - x)) with hr
+  have hrpos : 0 < r := Real.sqrt_pos.mpr hu
+  have hr2 : r ^ 2 = (1 + x) / (1 - x) := Real.sq_sqrt hu.le
+  have hexp : Real.exp (n * Real.artanh x) = r ^ n := by
+    rw [Real.exp_nat_mul, Real.exp_artanh hx]
+  have hexp' : Real.exp (-(n * Real.artanh x)) = (r ^ n)⁻¹ := by
+    rw [Real.exp_neg, hexp]
+  rw [Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq, hexp, hexp']
+  have hrn : 0 < r ^ n := pow_pos hrpos n
+  have hrr : (r ^ n) ^ 2 = (1 + x) ^ n / (1 - x) ^ n := by
+    rw [← pow_mul, mul_comm, pow_mul, hr2, div_pow]
+  have h2n : 0 < (1 - x) ^ n := pow_pos h2 n
+  have key : (r ^ n) ^ 2 * (1 - x) ^ n = (1 + x) ^ n := by
+    rw [hrr]; field_simp
+  field_simp
+  rw [← key]
+  ring
+
 end Real

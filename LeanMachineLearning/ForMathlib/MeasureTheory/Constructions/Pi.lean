@@ -165,6 +165,15 @@ theorem measurePreserving_curry_symm {ι κ X : Type*} [Fintype ι] [Fintype κ]
   simp_rw [Measure.pi_pi]
   rw [Fintype.prod_prod_type]
 
+/-- Integrating a function of `(σ 0, σ 1)` against `Measure.pi (fun _ : Fin 2 => μ)` is the same as
+integrating against `μ.prod μ`. -/
+theorem integral_pi_fin_two_eq_integral_prod {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure α) [SigmaFinite μ]
+    (g : α × α → E) :
+    ∫ σ, g (σ 0, σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) = ∫ p, g p ∂(μ.prod μ) := by
+  simpa only [MeasurableEquiv.piFinTwo_apply] using
+    (measurePreserving_piFinTwo (fun _ : Fin 2 => μ)).integral_comp' (g := g)
+
 /-- **Fubini for two i.i.d. coordinates:** an integrable function of the two coordinates of a point
 of `Fin 2 → α`, valued in any real normed space, integrates against the product measure as an
 iterated integral. -/
@@ -172,10 +181,7 @@ theorem integral_pi_fin_two_of_integrable {α E : Type*} [MeasurableSpace α]
     [NormedAddCommGroup E] [NormedSpace ℝ E] (μ : Measure α)
     [SigmaFinite μ] {g : α → α → E} (hg : Integrable (fun p : α × α => g p.1 p.2) (μ.prod μ)) :
     ∫ σ, g (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) = ∫ x, ∫ y, g x y ∂μ ∂μ := by
-  have hmp := measurePreserving_piFinTwo (fun _ : Fin 2 => μ)
-  have := hmp.integral_comp' (g := fun p : α × α => g p.1 p.2)
-  simp only [MeasurableEquiv.piFinTwo_apply] at this
-  rw [this]
+  rw [integral_pi_fin_two_eq_integral_prod μ (fun p : α × α => g p.1 p.2)]
   exact integral_prod (fun p : α × α => g p.1 p.2) hg
 
 /-- **Fubini for two replicas:** a function of the two coordinates of a point of `Fin 2 → α`,
@@ -186,6 +192,20 @@ theorem integral_pi_fin_two {α E : Type*} [MeasurableSpace α] [MeasurableSingl
     [Finite α] (μ : Measure α) [IsFiniteMeasure μ] (g : α → α → E) :
     ∫ σ, g (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ) = ∫ x, ∫ y, g x y ∂μ ∂μ :=
   integral_pi_fin_two_of_integrable μ Integrable.of_finite
+
+/-- Coordinatewise application of measure-preserving maps preserves `Measure.infinitePi`. -/
+theorem measurePreserving_piMap_infinitePi {ι : Type*} {X Y : ι → Type*}
+    [∀ i, MeasurableSpace (X i)] [∀ i, MeasurableSpace (Y i)]
+    {μ : ∀ i, Measure (X i)} {ν : ∀ i, Measure (Y i)}
+    [∀ i, IsProbabilityMeasure (μ i)]
+    {f : ∀ i, X i → Y i} (hf : ∀ i, MeasurePreserving (f i) (μ i) (ν i)) :
+    MeasurePreserving (fun (x : ∀ i, X i) (i : ι) => f i (x i))
+      (Measure.infinitePi μ) (Measure.infinitePi ν) := by
+  have hm : Measurable (fun (x : ∀ i, X i) (i : ι) => f i (x i)) :=
+    measurable_pi_iff.2 fun i => (hf i).measurable.comp (measurable_pi_apply i)
+  refine ⟨hm, ?_⟩
+  exact (Measure.infinitePi_map_pi (μ := μ) (fun i => (hf i).measurable)).trans
+    (congrArg Measure.infinitePi (funext fun i => (hf i).map_eq))
 
 /-- **A map that fixes almost every point leaves a power of the measure unchanged**, if it is
 applied to every coordinate. -/

@@ -65,12 +65,8 @@ theorem hasDerivAt_log_cosh_sub_log_one_add_div_tanh {p J : ℝ} (hJ : J ≠ 0)
     (hp : 0 < 1 + p / tanh J) :
     HasDerivAt (fun x => (Real.log (cosh x) - Real.log (1 + p / tanh x)) / 2)
       ((p / tanh J ^ 2 + tanh J) / (1 + p / tanh J ^ 2 * tanh J) / 2) J := by
-  have ht : tanh J ≠ 0 := by
-    rw [Real.tanh_eq_sinh_div_cosh]
-    exact div_ne_zero (fun h => hJ (Real.sinh_eq_zero.1 h)) (Real.cosh_pos J).ne'
-  have h1 : HasDerivAt (fun x => Real.log (cosh x)) (tanh J) J := by
-    have := (Real.hasDerivAt_cosh J).log (Real.cosh_pos J).ne'
-    simpa [Real.tanh_eq_sinh_div_cosh] using this
+  have ht : tanh J ≠ 0 := Real.tanh_ne_zero hJ
+  have h1 : HasDerivAt (fun x => Real.log (cosh x)) (tanh J) J := Real.hasDerivAt_log_cosh J
   have h2 : HasDerivAt (fun x => 1 + p / tanh x) (-(p * (1 - tanh J ^ 2) / tanh J ^ 2)) J := by
     have := (((Real.hasDerivAt_tanh J).fun_inv ht).const_mul p).const_add 1
     refine this.congr_deriv ?_

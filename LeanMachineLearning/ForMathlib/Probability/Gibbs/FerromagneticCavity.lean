@@ -80,8 +80,7 @@ theorem iterate_cavity_sub_le_of_nonneg (hJ : ∀ i, 0 ≤ J i) (hh : ∀ i, 0 �
           (fun u i => artanh (tanh (J i) * tanh (h i + ∑ k ∈ c i, u k)))^[n] 0 i ≤
         (1 - r) ^ n * J i := by
   set F : (ι → ℝ) → ι → ℝ := fun u i => artanh (tanh (J i) * tanh (h i + ∑ k ∈ c i, u k)) with hF
-  have htJ : ∀ i, 0 ≤ tanh (J i) := fun i => by
-    simpa using Real.strictMono_tanh.monotone (hJ i)
+  have htJ : ∀ i, 0 ≤ tanh (J i) := fun i => Real.tanh_nonneg (hJ i)
   have harg : ∀ u : ι → ℝ, 0 ≤ u → ∀ i, 0 ≤ h i + ∑ k ∈ c i, u k := fun u hu i =>
     add_nonneg (hh i) (sum_nonneg fun k _ => hu k)
   have hmono : MonotoneOn F (Icc 0 J) := fun u _ v _ huv i =>

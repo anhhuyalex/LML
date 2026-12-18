@@ -43,12 +43,19 @@ noncomputable def sparseBetheFreeEntropy (c : ℝ≥0) (ρ : Measure Ω) (f : Ω
     c * ∫ u, Real.log (Real.cosh u) ∂ν -
     c / 2 * ∫ z, Real.log (1 + tanh z.1 * tanh z.2 / tanh J) ∂ν.prod ν
 
+theorem sparseBetheFreeEntropy_def (c : ℝ≥0) (ρ : Measure Ω) (f : Ω → ℝ) (J : ℝ)
+    (ν : Measure ℝ) :
+    sparseBetheFreeEntropy c ρ f J ν =
+      ∫ w, Real.log (2 * Real.cosh w) ∂compoundLaw c ρ f ν + c / 2 * Real.log (Real.cosh J) -
+        c * ∫ u, Real.log (Real.cosh u) ∂ν -
+        c / 2 * ∫ z, Real.log (1 + tanh z.1 * tanh z.2 / tanh J) ∂ν.prod ν := rfl
+
 /-- **Stationarity at an invariant law**: if `ν = 𝒯 ν`, the cavity field `w` of law
 `compoundLaw ν` satisfies, for every `v`,
 `𝔼 log 2 cosh (w + v) - log cosh v - 𝔼 log (1 + tanh v tanh u / tanh J) = 𝔼 log 2 cosh w`, so the
 first variation of `Φ (J, ·)` vanishes. -/
 theorem integral_log_two_mul_cosh_add_sub_eq {c : ℝ≥0} (hf : Measurable f) (hfi : Integrable f ρ)
-    {J : ℝ} (hJ : 0 < J) {ν : Measure ℝ} [IsProbabilityMeasure ν] {b : ℝ} (hν : ∀ᵐ u ∂ν, |u| ≤ b)
+    {J : ℝ} (hJ : 0 < J) {ν : Measure ℝ} [IsProbabilityMeasure ν] (hν : Integrable id ν)
     (hfix : (compoundLaw c ρ f ν).map (fun w => artanh (tanh J * tanh w)) = ν) (v : ℝ) :
     ∫ w, Real.log (2 * Real.cosh (w + v)) ∂compoundLaw c ρ f ν - Real.log (Real.cosh v) -
         ∫ u, Real.log (1 + tanh v * tanh u / tanh J) ∂ν =
@@ -103,14 +110,16 @@ theorem abs_integral_site_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi : Integr
         ∫ w, Real.log (2 * Real.cosh w) ∂compoundLaw c ρ f (γ.map Prod.fst) -
       c * ∫ y, ∫ w, (Real.log (2 * Real.cosh (w + y.2)) - Real.log (2 * Real.cosh (w + y.1)))
         ∂compoundLaw c ρ f (γ.map Prod.fst) ∂γ| ≤ (c : ℝ) ^ 2 / 2 * (∫ y, |y.2 - y.1| ∂γ) ^ 2 := by
-  have h0 : IsProbabilityMeasure (γ.map Prod.fst) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_fst.aemeasurable).2 inferInstance
-  have h1 : IsProbabilityMeasure (γ.map Prod.snd) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_snd.aemeasurable).2 inferInstance
+  have h0 : IsProbabilityMeasure (γ.map Prod.fst) := inferInstanceAs (IsProbabilityMeasure γ.fst)
+  have h1 : IsProbabilityMeasure (γ.map Prod.snd) := inferInstanceAs (IsProbabilityMeasure γ.snd)
   have hψ := Real.lipschitzWith_log_two_mul_cosh
   have hψc := Real.continuous_log_two_mul_cosh
-  have hi0 := integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi hψ hν0
-  have hi1 := integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi hψ hν1
+  have hν0i : Integrable id (γ.map Prod.fst) :=
+    .of_bound aemeasurable_id.aestronglyMeasurable b (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
+  have hν1i : Integrable id (γ.map Prod.snd) :=
+    .of_bound aemeasurable_id.aestronglyMeasurable b (hν1.mono fun u hu => by rwa [Real.norm_eq_abs])
+  have hi0 := integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi hψ hν0i
+  have hi1 := integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi hψ hν1i
   have hA := abs_integral_compoundLaw_sub_le (r := c) hf hψ (M := 1) zero_le_one
     (fun s a b => Real.abs_log_two_mul_cosh_second_difference_le s a b) hd hi0 hi1
   have := isProbabilityMeasure_compoundLaw (r := c) (ρ := ρ) hf (γ.map Prod.fst)
@@ -142,22 +151,12 @@ theorem abs_integral_edge_sub_le {t : ℝ} (ht : 0 < t) {γ : Measure (ℝ × �
       2 * ∫ y, (∫ u, Real.log (1 + tanh y.2 * tanh u / t) ∂γ.map Prod.fst -
         ∫ u, Real.log (1 + tanh y.1 * tanh u / t) ∂γ.map Prod.fst) ∂γ| ≤
     t⁻¹ * (∫ y, |y.2 - y.1| ∂γ) ^ 2 := by
-  have hnn : ∀ x : ℝ, 0 ≤ x → 0 ≤ tanh x := fun x hx => Real.tanh_nonneg hx
   refine abs_integral_prod_sub_sub_le (F := fun a b => Real.log (1 + tanh a * tanh b / t))
     (T := Icc 0 b) (C := Real.log (1 + t⁻¹)) (M := t⁻¹)
     (Real.measurable_log.comp (by fun_prop)) (fun a b => by rw [mul_comm]) hb ?_ ?_
     (.of_bound (by fun_prop) b (hb.mono fun y hy => ?_))
   · intro a ha a' ha'
-    have h1 : 0 ≤ tanh a * tanh a' / t := div_nonneg (mul_nonneg (hnn a ha.1) (hnn a' ha'.1)) ht.le
-    have h2 : tanh a * tanh a' / t ≤ t⁻¹ := by
-      rw [div_eq_mul_inv]
-      have e1 := (abs_lt.1 (Real.abs_tanh_lt_one a)).2
-      have e2 := (abs_lt.1 (Real.abs_tanh_lt_one a')).2
-      have e3 := hnn a ha.1
-      have e4 := hnn a' ha'.1
-      exact mul_le_of_le_one_left (inv_nonneg.2 ht.le) (by nlinarith)
-    rw [abs_of_nonneg (Real.log_nonneg (by linarith))]
-    exact Real.log_le_log (by linarith) (by linarith)
+    exact Real.abs_log_one_add_tanh_mul_tanh_div_le_log ht ha.1 ha'.1
   · intro a ha a' ha' b' hb' b'' hb''
     exact Real.abs_log_one_add_tanh_mul_tanh_second_difference_le ht ha.1 ha'.1 hb'.1 hb''.1
   · rw [Real.norm_eq_abs, abs_abs, abs_le]
@@ -176,22 +175,23 @@ theorem integral_site_variation_eq {c : ℝ≥0} (hf : Measurable f) (hfi : Inte
       ∫ y, (Real.log (Real.cosh y.2) - Real.log (Real.cosh y.1)) ∂γ +
       ∫ y, (∫ u, Real.log (1 + tanh y.2 * tanh u / tanh J) ∂γ.map Prod.fst -
         ∫ u, Real.log (1 + tanh y.1 * tanh u / tanh J) ∂γ.map Prod.fst) ∂γ := by
-  have h0 : IsProbabilityMeasure (γ.map Prod.fst) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_fst.aemeasurable).2 inferInstance
+  have h0 : IsProbabilityMeasure (γ.map Prod.fst) := inferInstanceAs (IsProbabilityMeasure γ.fst)
   have hμ := isProbabilityMeasure_compoundLaw (r := c) (ρ := ρ) hf (γ.map Prod.fst)
   have hψc := Real.continuous_log_two_mul_cosh
   have hlc := Real.lipschitzWith_log_cosh
+  have hν0i : Integrable id (γ.map Prod.fst) :=
+    .of_bound aemeasurable_id.aestronglyMeasurable b (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
   have hint : ∀ v : ℝ, Integrable (fun w => Real.log (2 * Real.cosh (w + v)))
       (compoundLaw c ρ f (γ.map Prod.fst)) := fun v =>
     integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi
-      (Real.lipschitzWith_log_two_mul_cosh_add v) hν0
+      (Real.lipschitzWith_log_two_mul_cosh_add v) hν0i
   have hpt : ∀ y : ℝ × ℝ, ∫ w, (Real.log (2 * Real.cosh (w + y.2)) -
       Real.log (2 * Real.cosh (w + y.1))) ∂compoundLaw c ρ f (γ.map Prod.fst) =
       (Real.log (Real.cosh y.2) - Real.log (Real.cosh y.1)) +
       (∫ u, Real.log (1 + tanh y.2 * tanh u / tanh J) ∂γ.map Prod.fst -
         ∫ u, Real.log (1 + tanh y.1 * tanh u / tanh J) ∂γ.map Prod.fst) := fun y => by
-    have e2 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hν0 hfix y.2
-    have e1 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hν0 hfix y.1
+    have e2 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hν0i hfix y.2
+    have e1 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hν0i hfix y.1
     rw [integral_sub (hint y.2) (hint y.1)]
     linarith
   have hAm : StronglyMeasurable fun y : ℝ × ℝ => ∫ w, (Real.log (2 * Real.cosh (w + y.2)) -
@@ -250,42 +250,24 @@ theorem abs_sparseBetheFreeEntropy_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi
         sparseBetheFreeEntropy c ρ f J (γ.map Prod.fst)| ≤
       ((c : ℝ) ^ 2 / 2 + c / 2 * (tanh J)⁻¹) * (∫ y, |y.2 - y.1| ∂γ) ^ 2 := by
   have htJ : 0 < tanh J := Real.tanh_pos hJ
-  have h0 : IsProbabilityMeasure (γ.map Prod.fst) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_fst.aemeasurable).2 inferInstance
-  have h1 : IsProbabilityMeasure (γ.map Prod.snd) :=
-    (Measure.isProbabilityMeasure_map_iff measurable_snd.aemeasurable).2 inferInstance
+  have h0 : IsProbabilityMeasure (γ.map Prod.fst) := inferInstanceAs (IsProbabilityMeasure γ.fst)
+  have h1 : IsProbabilityMeasure (γ.map Prod.snd) := inferInstanceAs (IsProbabilityMeasure γ.snd)
   have hd : ∀ᵐ y ∂γ, |y.2 - y.1| ≤ b := by
     filter_upwards [hb] with y hy
     rw [abs_le]
     constructor <;> linarith [hy.1.1, hy.1.2, hy.2.1, hy.2.2]
-  have hν0 : ∀ᵐ u ∂γ.map Prod.fst, |u| ≤ b := by
-    rw [ae_map_iff measurable_fst.aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))]
-    filter_upwards [hb] with y hy
-    rw [abs_of_nonneg hy.1.1]
-    exact hy.1.2
-  have hν1 : ∀ᵐ u ∂γ.map Prod.snd, |u| ≤ b := by
-    rw [ae_map_iff measurable_snd.aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))]
-    filter_upwards [hb] with y hy
-    rw [abs_of_nonneg hy.2.1]
-    exact hy.2.2
+  have hν_coord : ∀ (p : ℝ × ℝ → ℝ), Measurable p → (∀ᵐ y ∂γ, p y ∈ Icc 0 b) →
+      (∀ᵐ u ∂γ.map p, |u| ≤ b) ∧ Integrable (fun y : ℝ × ℝ => Real.log (Real.cosh (p y))) γ :=
+    fun p hp hbp => ⟨by
+      rw [ae_map_iff hp.aemeasurable (measurableSet_le (by fun_prop) (by fun_prop))]
+      exact hbp.mono fun y hy => by rw [abs_of_nonneg hy.1]; exact hy.2,
+      .of_bound (Real.continuous_log_cosh.measurable.comp hp).aestronglyMeasurable b
+        (hbp.mono fun y hy => by
+          rw [Real.norm_eq_abs]
+          exact (Real.abs_log_cosh_le_abs _).trans (by rw [abs_of_nonneg hy.1]; exact hy.2))⟩
+  obtain ⟨hν0, hl0⟩ := hν_coord Prod.fst measurable_fst (hb.mono fun _ h => h.1)
+  obtain ⟨hν1, hl1⟩ := hν_coord Prod.snd measurable_snd (hb.mono fun _ h => h.2)
   have hlc := Real.lipschitzWith_log_cosh
-  have hlcb : ∀ u : ℝ, |Real.log (Real.cosh u)| ≤ |u| := fun u => by
-    rw [abs_of_nonneg (Real.log_nonneg (Real.one_le_cosh u))]
-    exact Real.log_cosh_le_abs u
-  have hl0 : Integrable (fun y : ℝ × ℝ => Real.log (Real.cosh y.1)) γ := by
-    have hm : Measurable fun y : ℝ × ℝ => Real.log (Real.cosh y.1) := by
-      have := hlc.continuous.measurable
-      fun_prop
-    refine .of_bound hm.aestronglyMeasurable b (hb.mono fun y hy => ?_)
-    rw [Real.norm_eq_abs]
-    exact (hlcb _).trans (by rw [abs_of_nonneg hy.1.1]; exact hy.1.2)
-  have hl1 : Integrable (fun y : ℝ × ℝ => Real.log (Real.cosh y.2)) γ := by
-    have hm : Measurable fun y : ℝ × ℝ => Real.log (Real.cosh y.2) := by
-      have := hlc.continuous.measurable
-      fun_prop
-    refine .of_bound hm.aestronglyMeasurable b (hb.mono fun y hy => ?_)
-    rw [Real.norm_eq_abs]
-    exact (hlcb _).trans (by rw [abs_of_nonneg hy.2.1]; exact hy.2.2)
   have hlcm : ∫ u, Real.log (Real.cosh u) ∂γ.map Prod.snd -
       ∫ u, Real.log (Real.cosh u) ∂γ.map Prod.fst =
       ∫ y, (Real.log (Real.cosh y.2) - Real.log (Real.cosh y.1)) ∂γ := by
@@ -305,7 +287,7 @@ theorem abs_sparseBetheFreeEntropy_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi
   rw [abs_le] at hX hY ⊢
   have h3 := mul_le_mul_of_nonneg_left hY.1 hc
   have h4 := mul_le_mul_of_nonneg_left hY.2 hc
-  unfold sparseBetheFreeEntropy
+  rw [sparseBetheFreeEntropy_def, sparseBetheFreeEntropy_def]
   constructor <;> nlinarith
 
 /-- The edge integrand `log (1 + tanh u tanh u' / tanh x)` is bounded, hence integrable, for laws of
@@ -313,23 +295,14 @@ nonnegative incoming fields and a positive coupling. -/
 theorem integrable_log_one_add_tanh_mul_tanh_div {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hν : ∀ᵐ u ∂ν, 0 ≤ u) {x : ℝ} (hx : 0 < x) :
     Integrable (fun z : ℝ × ℝ => Real.log (1 + tanh z.1 * tanh z.2 / tanh x)) (ν.prod ν) := by
-  have htx : 0 < tanh x := Real.tanh_pos hx
   have hm : Measurable fun z : ℝ × ℝ => Real.log (1 + tanh z.1 * tanh z.2 / tanh x) :=
     Real.measurable_log.comp (by fun_prop)
   have h1 := (measurePreserving_fst (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   have h2 := (measurePreserving_snd (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   refine .of_bound hm.aestronglyMeasurable (tanh x)⁻¹ ?_
   filter_upwards [h1, h2] with z hz1 hz2
-  have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg hz1
-  have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg hz2
-  have e3 := (abs_lt.1 (Real.abs_tanh_lt_one z.1)).2
-  have e4 := (abs_lt.1 (Real.abs_tanh_lt_one z.2)).2
-  have h3 : 0 ≤ tanh z.1 * tanh z.2 / tanh x := div_nonneg (mul_nonneg e1 e2) htx.le
-  have h4 : tanh z.1 * tanh z.2 / tanh x ≤ (tanh x)⁻¹ := by
-    rw [div_eq_mul_inv]
-    exact mul_le_of_le_one_left (inv_nonneg.2 htx.le) (by nlinarith)
-  rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_nonneg (by linarith))]
-  linarith [Real.log_le_sub_one_of_pos (by linarith : 0 < 1 + tanh z.1 * tanh z.2 / tanh x)]
+  rw [Real.norm_eq_abs]
+  exact Real.abs_log_one_add_tanh_mul_tanh_div_le (Real.tanh_pos hx) hz1 hz2
 
 omit [IsProbabilityMeasure ρ] in
 /-- **The coupling derivative of the Bethe free entropy at a fixed law**: for a law `ν` of
@@ -376,8 +349,7 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
       (∫ w, Real.log (2 * Real.cosh w) ∂compoundLaw c ρ f ν -
         c * ∫ u, Real.log (Real.cosh u) ∂ν)).congr_of_eventuallyEq ?_ |>.congr_deriv ?_
     · filter_upwards [Ioi_mem_nhds (half_lt_self hJ)] with x hx
-      unfold sparseBetheFreeEntropy
-      rw [hF x hx]
+      rw [sparseBetheFreeEntropy_def, hF x hx]
       ring
     · rw [integral_div]
       ring
@@ -410,7 +382,7 @@ theorem hasDerivAt_sparseBetheFreeEntropy {c : ℝ≥0} {J : ℝ} (hJ : 0 < J) {
     linarith
   · filter_upwards [h1, h2] with z hz1 hz2 x hx
     have hx' : J / 2 < x := hx
-    have htx0 : 0 < tanh x := by simpa using Real.strictMono_tanh (hx'.trans' (half_pos hJ))
+    have htx0 : 0 < tanh x := Real.tanh_pos (hx'.trans' (half_pos hJ))
     have e1 : 0 ≤ tanh z.1 := Real.tanh_nonneg hz1
     have e2 : 0 ≤ tanh z.2 := Real.tanh_nonneg hz2
     exact hasDerivAt_log_cosh_sub_log_one_add_div_tanh (hx'.trans' (half_pos hJ)).ne'
@@ -426,18 +398,23 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
   have hb : ∀ᵐ u ∂ν, |u| ≤ x := hν.mono fun u hu => by
     rw [abs_of_nonneg hu.1]
     exact hu.2
-  have h1 := abs_integral_compoundLaw_sub_le_of_lipschitz (r := c) (ρ := ρ) hf hfi
-    Real.lipschitzWith_log_two_mul_cosh hb
-  rw [NNReal.coe_one, one_mul] at h1
-  have hlcn : ∀ u : ℝ, 0 ≤ Real.log (Real.cosh u) := fun u =>
-    Real.log_nonneg (Real.one_le_cosh u)
-  have hlc : |Real.log (Real.cosh x)| ≤ x := by
-    rw [abs_of_nonneg (hlcn x)]
-    exact (Real.log_cosh_le_abs x).trans_eq (abs_of_pos hx)
+  have hνi : Integrable id ν :=
+    .of_bound aemeasurable_id.aestronglyMeasurable x (hb.mono fun u hu => by rwa [Real.norm_eq_abs])
+  have h1 : |∫ w, Real.log (2 * Real.cosh w) ∂compoundLaw c ρ f ν -
+      ∫ ω, Real.log (2 * Real.cosh (f ω)) ∂ρ| ≤ c * x := by
+    have h1' := abs_integral_compoundLaw_sub_le_of_lipschitz (r := c) (ρ := ρ) hf hfi
+      Real.lipschitzWith_log_two_mul_cosh hνi
+    rw [NNReal.coe_one, one_mul] at h1'
+    have habs : ∫ u, |u| ∂ν ≤ x := by
+      have := integral_mono_ae hνi.abs (integrable_const x) hb
+      simpa using this
+    exact h1'.trans (mul_le_mul_of_nonneg_left habs c.2)
+  have hlc : |Real.log (Real.cosh x)| ≤ x :=
+    (Real.abs_log_cosh_le_abs x).trans_eq (abs_of_pos hx)
   have h2 : ‖∫ u, Real.log (Real.cosh u) ∂ν‖ ≤ x * ν.real univ := by
     refine norm_integral_le_of_norm_le_const (hν.mono fun u hu => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (hlcn u)]
-    exact (Real.log_cosh_le_abs u).trans (by rw [abs_of_nonneg hu.1]; exact hu.2)
+    rw [Real.norm_eq_abs]
+    exact (Real.abs_log_cosh_le_abs u).trans (by rw [abs_of_nonneg hu.1]; exact hu.2)
   have hν1 := (measurePreserving_fst (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   have hν2 := (measurePreserving_snd (μ := ν) (ν := ν)).quasiMeasurePreserving.ae hν
   have h3 : ‖∫ z, Real.log (1 + tanh z.1 * tanh z.2 / tanh x) ∂ν.prod ν‖ ≤
@@ -465,9 +442,9 @@ theorem abs_sparseBetheFreeEntropy_sub_le_of_support {c : ℝ≥0} (hf : Measura
   have h6 := mul_le_mul_of_nonneg_left (abs_le.1 h3).2 hc
   have h7 := mul_le_mul_of_nonneg_left (abs_le.1 h3).1 hc
   have h8 := mul_le_mul_of_nonneg_left hlcx hc
-  have h9 := mul_nonneg hc (hlcn x)
+  have h9 := mul_nonneg hc (Real.log_cosh_nonneg x)
   rw [abs_le] at h1 ⊢
-  unfold sparseBetheFreeEntropy
+  rw [sparseBetheFreeEntropy_def]
   constructor <;> nlinarith [mul_le_mul_of_nonneg_left htx' hc]
 
 /-- **The Bethe free entropy is stationary at an invariant law, in transport distance**: if `ν₀` is

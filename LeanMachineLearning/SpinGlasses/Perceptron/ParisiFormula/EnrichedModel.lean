@@ -38,11 +38,9 @@ paper exactly when they hold for every `R^p (T + 1/k)^d`.
 
 ## Main declarations
 
-* `SpinGlasses.shiftedTreeOverlap`: the normalized tree overlap `(γ ∧ η + 1) / (r + 1) ∈ (0, 1]`,
-  with constant diagonal `1` (including `r = 0`).
 * `SpinGlasses.treeGramVec` and `SpinGlasses.jointMonomialVec`: finite-dimensional unit Gram
-  vectors for `shiftedTreeOverlap` and for the mixed monomials
-  `R(σ, σ') ^ p₁ * shiftedTreeOverlap(γ, γ') ^ p₂`.
+  vectors for the shifted tree overlap `(γ ∧ η + 1) / (r + 1)` and for the mixed monomials
+  `R(σ, σ') ^ p₁ * ((γ ∧ η + 1) / (r + 1)) ^ p₂`.
 * `SpinGlasses.hierarchicalFieldVec`: the coefficient vector for the hierarchical Gaussian magnetic
   field `z(γ) · σ` with covariance `(σ · σ') h(γ ∧ η)` and constant diagonal `N h_r`.
 * `SpinGlasses.enrichedBaseEnergy` and `SpinGlasses.enrichedLogPartition`: the base energy and
@@ -66,8 +64,7 @@ paper exactly when they hold for every `R^p (T + 1/k)^d`.
   `SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy`: continuity in
   `(t, h, u)`, the `O(K² ∑ b²)` perturbation bound, and the `h = 0, u = 0` reduction to the
   Poissonized perceptron free energy.
-* `SpinGlasses.enrichedJointOverlap`, `SpinGlasses.enrichedGibbs`,
-  `SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le`,
+* `SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le`,
   `SpinGlasses.integral_spin_mul_indicator_tree_ge_eq_tail_integral`: finite-size joint
   Ghirlanda–Guerra defect bound (Lemma 5.5) and the synchronized tail-integral identity (5.20).
 
@@ -87,110 +84,106 @@ section TreeOverlap
 
 variable {r : ℕ} {V : Type*} [DecidableEq V]
 
-/-- The normalized tree overlap `T(α, β) = (prefixOverlap α β + 1) / (r + 1) ∈ (0, 1]`.
-Shifting by `1` makes the diagonal identically `1` (`T(α, α) = 1`), even when `r = 0`, while
-preserving ultrametricity, positive semidefiniteness, and the order of levels. -/
-noncomputable def shiftedTreeOverlap (α β : Fin r → V) : ℝ :=
-  ((Fin.prefixOverlap α β : ℕ) + 1 : ℝ) / (r + 1 : ℝ)
-
-theorem shiftedTreeOverlap_self (α : Fin r → V) :
-    shiftedTreeOverlap α α = 1 := by
-  simp only [shiftedTreeOverlap, Fin.prefixOverlap_self, Fin.val_last]
-  exact div_self (by positivity)
-
-theorem shiftedTreeOverlap_comm (α β : Fin r → V) :
-    shiftedTreeOverlap α β = shiftedTreeOverlap β α := by
-  simp only [shiftedTreeOverlap, Fin.prefixOverlap_comm]
-
-theorem shiftedTreeOverlap_mem_Icc (α β : Fin r → V) :
-    shiftedTreeOverlap α β ∈ Set.Icc (0 : ℝ) 1 := by
-  constructor
-  · unfold shiftedTreeOverlap; positivity
-  · unfold shiftedTreeOverlap
-    rw [div_le_one (by positivity)]
-    have h : (Fin.prefixOverlap α β : ℕ) ≤ r := Nat.lt_succ_iff.1 (Fin.prefixOverlap α β).isLt
-    exact_mod_cast Nat.succ_le_succ h
-
-/-- The finite set of level-`p` prefixes occurring among a finite set of leaves `L`. -/
-def leafPrefixes (L : Finset (Fin r → V)) (p : Fin r) : Finset (Fin (p.val + 1) → V) :=
-  L.image (Fin.take (p.val + 1) p.isLt)
-
-/-- Vertex index type for representing `shiftedTreeOverlap` and the hierarchical magnetic field on
-a finite set of leaves `L`: root `none` plus one coordinate per `(level p, prefix in L)`. -/
+/-- Vertex index type for representing the shifted tree overlap `(prefixOverlap α β + 1) / (r + 1)`
+and the hierarchical magnetic field on a finite set of leaves `L`: root `none` plus one coordinate
+per `(level p, prefix in L)`. -/
 abbrev TreeGramIndex (L : Finset (Fin r → V)) : Type _ :=
-  Option (Σ p : Fin r, leafPrefixes L p)
+  Option (Σ p : Fin r, L.image (Fin.take (p.val + 1) p.isLt))
 
-/-- Unit Gram vector for `shiftedTreeOverlap` on a finite set of leaves `L`. -/
-noncomputable def treeGramVec {L : Finset (Fin r → V)} (α : L) : TreeGramIndex L → ℝ
-  | none => (√(r + 1 : ℝ))⁻¹
-  | some ⟨p, x⟩ =>
-      if Fin.take (p.val + 1) p.isLt α.1 = x.1 then (√(r + 1 : ℝ))⁻¹ else 0
+/-- General weighted Gram vector on `TreeGramIndex L` with root weight `w₀` and level-`p` weight
+`w p`. Its dot product on `(α, β)` is `w₀² + ∑_{p < prefixOverlap α β} (w p)²`. -/
+noncomputable def weightedTreeVec {L : Finset (Fin r → V)} (w₀ : ℝ) (w : Fin r → ℝ)
+    (α : L) : TreeGramIndex L → ℝ
+  | none => w₀
+  | some ⟨p, x⟩ => if Fin.take (p.val + 1) p.isLt α.1 = x.1 then w p else 0
+
+theorem dotProduct_weightedTreeVec {L : Finset (Fin r → V)} (w₀ : ℝ) (w : Fin r → ℝ)
+    (α β : L) :
+    weightedTreeVec w₀ w α ⬝ᵥ weightedTreeVec w₀ w β =
+      w₀ * w₀ + ∑ p : Fin r, if p.val < (Fin.prefixOverlap α.1 β.1).val then w p * w p else 0 := by
+  rw [dotProduct, Fintype.sum_option, Fintype.sum_sigma]
+  simp only [weightedTreeVec]
+  congr 1
+  refine Finset.sum_congr rfl fun p _ => ?_
+  let xα : L.image (Fin.take (p.val + 1) p.isLt) :=
+    ⟨Fin.take (p.val + 1) p.isLt α.1, Finset.mem_image_of_mem _ α.2⟩
+  rw [Finset.sum_eq_single xα]
+  · simp only [xα, ↓reduceIte]
+    by_cases h : Fin.take (p.val + 1) p.isLt β.1 = Fin.take (p.val + 1) p.isLt α.1
+    · have hlt : p.val < (Fin.prefixOverlap α.1 β.1).val :=
+        (Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.1 β.1).1 h.symm
+      simp [h, hlt]
+    · have hnot : ¬ p.val < (Fin.prefixOverlap α.1 β.1).val := fun hlt =>
+        h ((Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.1 β.1).2 hlt).symm
+      simp [h, hnot]
+  · intro x _ hx
+    have hne : Fin.take (p.val + 1) p.isLt α.1 ≠ x.1 := fun h => hx (Subtype.ext h.symm)
+    simp [hne]
+  · intro hx; exact absurd (mem_univ xα) hx
+
+/-- Unit Gram vector for the shifted tree overlap `(prefixOverlap α β + 1) / (r + 1)` on a finite
+set of leaves `L`. -/
+noncomputable def treeGramVec {L : Finset (Fin r → V)} (α : L) : TreeGramIndex L → ℝ :=
+  weightedTreeVec (√(r + 1 : ℝ))⁻¹ (fun _ => (√(r + 1 : ℝ))⁻¹) α
 
 theorem dotProduct_treeGramVec {L : Finset (Fin r → V)} (α β : L) :
-    treeGramVec α ⬝ᵥ treeGramVec β = shiftedTreeOverlap α.1 β.1 := by
+    treeGramVec α ⬝ᵥ treeGramVec β = ((Fin.prefixOverlap α.1 β.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ) := by
   have hr : (0 : ℝ) < r + 1 := by positivity
   have hsq : (√(r + 1 : ℝ))⁻¹ * (√(r + 1 : ℝ))⁻¹ = (r + 1 : ℝ)⁻¹ := by
     rw [← mul_inv, Real.mul_self_sqrt hr.le]
-  rw [dotProduct, Fintype.sum_option, Fintype.sum_sigma]
-  simp only [treeGramVec, hsq]
-  have hsum : ∀ p : Fin r,
-      ∑ x : leafPrefixes L p,
-        (if Fin.take (p.val + 1) p.isLt α.1 = x.1 then (√(r + 1 : ℝ))⁻¹ else 0) *
-        (if Fin.take (p.val + 1) p.isLt β.1 = x.1 then (√(r + 1 : ℝ))⁻¹ else 0) =
-      if p.val < (Fin.prefixOverlap α.1 β.1).val then (r + 1 : ℝ)⁻¹ else 0 := by
-    intro p
-    let xα : leafPrefixes L p :=
-      ⟨Fin.take (p.val + 1) p.isLt α.1, Finset.mem_image_of_mem _ α.2⟩
-    rw [Finset.sum_eq_single xα]
-    · simp only [xα, ↓reduceIte]
-      by_cases h : Fin.take (p.val + 1) p.isLt β.1 = Fin.take (p.val + 1) p.isLt α.1
-      · have hlt : p.val < (Fin.prefixOverlap α.1 β.1).val :=
-          (Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.1 β.1).1 h.symm
-        simp [h, hlt, hsq]
-      · have hnot : ¬ p.val < (Fin.prefixOverlap α.1 β.1).val := fun hlt =>
-          h ((Fin.take_eq_take_iff_le_prefixOverlap p.isLt α.1 β.1).2 hlt).symm
-        simp [h, hnot]
-    · intro x _ hx
-      have hne : Fin.take (p.val + 1) p.isLt α.1 ≠ x.1 := fun h => hx (Subtype.ext h.symm)
-      simp [hne]
-    · intro hx; exact absurd (mem_univ xα) hx
-  simp_rw [hsum, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
+  rw [treeGramVec, treeGramVec, dotProduct_weightedTreeVec]
+  simp_rw [hsq, Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul]
   have hcard : (Finset.univ.filter fun p : Fin r => p.val < (Fin.prefixOverlap α.1 β.1).val).card =
       (Fin.prefixOverlap α.1 β.1).val := by
-    have heq : (Finset.univ.filter fun p : Fin r => p.val < (Fin.prefixOverlap α.1 β.1).val) =
-        (Finset.range (Fin.prefixOverlap α.1 β.1).val).attach.map
-          ⟨fun i => ⟨i.1, lt_of_lt_of_le (Finset.mem_range.1 i.2)
-            (Nat.lt_succ_iff.1 (Fin.prefixOverlap α.1 β.1).isLt)⟩,
-           fun a b h => Subtype.ext (by simpa using congrArg Fin.val h)⟩ := by
-      ext p
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, Finset.mem_attach,
-        Subtype.exists, Finset.mem_range]
-      exact ⟨fun hp => ⟨p.val, hp, Fin.ext rfl⟩, fun ⟨_, hi, h⟩ => by subst h; exact hi⟩
-    rw [heq, Finset.card_map, Finset.card_attach, Finset.card_range]
-  rw [hcard, shiftedTreeOverlap, div_eq_mul_inv]
+    by_cases hlt : (Fin.prefixOverlap α.1 β.1).val < r
+    · convert Fin.card_Iio ⟨(Fin.prefixOverlap α.1 β.1).val, hlt⟩ using 2
+      ext p; simp [Fin.lt_def]
+    · have heq : (Fin.prefixOverlap α.1 β.1).val = r := by
+        have := (Fin.prefixOverlap α.1 β.1).isLt; omega
+      rw [heq, Finset.filter_true_of_mem fun p _ => p.isLt, Finset.card_univ, Fintype.card_fin]
+  rw [hcard, div_eq_mul_inv]
   ring
 
-/-- **Gram vectors for mixed monomials `R(σ, σ') ^ p₁ * T(γ, γ') ^ p₂`.**
-The dot product is `((N : ℝ)⁻¹ * σ · σ') ^ p₁ * shiftedTreeOverlap γ γ' ^ p₂`. -/
+/-- **Vertex-indexed Gram vectors for mixed monomials `R(σ, σ') ^ p₁ * T(γ, γ') ^ p₂`.**
+For `T(γ, γ') = (γ ∧ γ' + 1) / (r + 1)`, the increments of `T ^ p₂` along the tree are
+`w₀² = ((0 + 1)/(r + 1)) ^ p₂` at the root `none`, and
+`w_q² = ((q + 2)/(r + 1)) ^ p₂ - ((q + 1)/(r + 1)) ^ p₂` at level `q : Fin r`.
+Indexing the Gaussian disorder by a single tree vertex `TreeGramIndex L` (as in OpenAI 2026,
+Section 5.1) keeps the vertex increments independent across levels, so Bolthausen–Sznitman
+invariance applies to the full-tree perturbation. -/
 noncomputable def jointMonomialVec {N : ℕ} {L : Finset (Fin r → V)}
     (x : (Fin N → ℤˣ) × L) (p : ℕ × ℕ) :
-    (Fin p.1 → Fin N) × (Fin p.2 → TreeGramIndex L) → ℝ :=
+    (Fin p.1 → Fin N) × TreeGramIndex L → ℝ :=
   fun idx =>
     (∏ i : Fin p.1, (√(N : ℝ))⁻¹ * ((x.1 (idx.1 i) : ℤ) : ℝ)) *
-    (∏ j : Fin p.2, treeGramVec x.2 (idx.2 j))
+    weightedTreeVec (√(((1 : ℝ) / (r + 1 : ℝ)) ^ p.2))
+      (fun q : Fin r =>
+        √((((q.val + 2 : ℕ) : ℝ) / (r + 1 : ℝ)) ^ p.2 -
+          (((q.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ)) ^ p.2)) x.2 idx.2
 
 theorem dotProduct_jointMonomialVec {N : ℕ} {L : Finset (Fin r → V)}
     (x y : (Fin N → ℤˣ) × L) (p : ℕ × ℕ) :
     jointMonomialVec x p ⬝ᵥ jointMonomialVec y p =
       ((N : ℝ)⁻¹ * (fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) ^ p.1 *
-        shiftedTreeOverlap x.2.1 y.2.1 ^ p.2 := by
+        (((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)) ^ p.2 := by
+  let g : Fin (r + 1) → ℝ := fun j => (((j.val : ℝ) + 1) / (r + 1 : ℝ)) ^ p.2
+  have hg0 : 0 ≤ g 0 := by dsimp [g]; positivity
+  have hgm : Monotone g := fun i j hij => by
+    dsimp [g]
+    gcongr
+    exact Fin.le_def.1 hij
+  set w : L → TreeGramIndex L → ℝ :=
+    weightedTreeVec (√(g 0)) (fun q : Fin r => √(g q.succ - g q.castSucc))
   rw [dotProduct, Fintype.sum_prod_type]
-  have hfac : ∀ (a : Fin p.1 → Fin N) (b : Fin p.2 → TreeGramIndex L),
-      jointMonomialVec x p (a, b) * jointMonomialVec y p (a, b) =
+  have hfac : ∀ (a : Fin p.1 → Fin N) (k : TreeGramIndex L),
+      jointMonomialVec x p (a, k) * jointMonomialVec y p (a, k) =
         (∏ i : Fin p.1, ((√(N : ℝ))⁻¹ * ((x.1 (a i) : ℤ) : ℝ)) *
             ((√(N : ℝ))⁻¹ * ((y.1 (a i) : ℤ) : ℝ))) *
-        (∏ j : Fin p.2, treeGramVec x.2 (b j) * treeGramVec y.2 (b j)) := fun a b => by
-    simp only [jointMonomialVec, Finset.prod_mul_distrib]
+        (w x.2 k * w y.2 k) := fun a k => by
+    simp only [jointMonomialVec, Finset.prod_mul_distrib, w, g, Fin.val_zero, Fin.val_succ,
+      Fin.val_castSucc, Nat.cast_zero, zero_add, Nat.cast_add, Nat.cast_ofNat, Nat.cast_one]
+    have hq : ∀ q : Fin r, (q.val : ℝ) + 2 = (q.val : ℝ) + 1 + 1 := fun _ => by ring
+    simp_rw [hq]
     ring
   simp_rw [hfac, ← Finset.mul_sum, ← Finset.sum_mul]
   congr 1
@@ -201,26 +194,32 @@ theorem dotProduct_jointMonomialVec {N : ℕ} {L : Finset (Fin r → V)}
     simp only [dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
     rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg N)]
-  · rw [← Fintype.prod_sum (fun (_ : Fin p.2) (j : TreeGramIndex L) =>
-        treeGramVec x.2 j * treeGramVec y.2 j),
-      Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    exact congrArg (· ^ p.2) (dotProduct_treeGramVec x.2 y.2)
+  · change w x.2 ⬝ᵥ w y.2 = g (Fin.prefixOverlap x.2.1 y.2.1)
+    rw [dotProduct_weightedTreeVec, Real.mul_self_sqrt hg0]
+    have hsq : ∀ q : Fin r,
+        (if q.val < (Fin.prefixOverlap x.2.1 y.2.1).val then
+          √(g q.succ - g q.castSucc) * √(g q.succ - g q.castSucc) else 0) =
+        if q.val < (Fin.prefixOverlap x.2.1 y.2.1).val then g q.succ - g q.castSucc else 0 :=
+      fun q => by
+        split_ifs
+        · exact Real.mul_self_sqrt (sub_nonneg.2 (hgm (Fin.castSucc_lt_succ).le))
+        · rfl
+    simp_rw [hsq, Fin.sum_ite_lt_succ_sub_castSucc]
+    ring
 
 theorem dotProduct_jointMonomialVec_self {N : ℕ} (hN : N ≠ 0) {L : Finset (Fin r → V)}
     (x : (Fin N → ℤˣ) × L) (p : ℕ × ℕ) :
     jointMonomialVec x p ⬝ᵥ jointMonomialVec x p = 1 := by
-  rw [dotProduct_jointMonomialVec, shiftedTreeOverlap_self, one_pow, mul_one]
+  rw [dotProduct_jointMonomialVec, Fin.prefixOverlap_self, Fin.val_last,
+    div_self (by positivity : (r + 1 : ℝ) ≠ 0), one_pow, mul_one]
   rw [inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hN) x.1, one_pow]
 
 /-- Coefficient vector for the hierarchical magnetic field `z(γ) · σ` on `(Fin N → ℤˣ) × L` with
 field values `0 ≤ h 0 ≤ h 1 ≤ … ≤ h r`. Its Gram matrix is `(σ · σ') * h (γ ∧ γ')`. -/
 noncomputable def hierarchicalFieldVec {N : ℕ} {L : Finset (Fin r → V)} (h : Fin (r + 1) → ℝ)
-    (x : (Fin N → ℤˣ) × L) : TreeGramIndex L × Fin N → ℝ
-  | (none, i) => √(h 0) * ((x.1 i : ℤ) : ℝ)
-  | (some ⟨p, v⟩, i) =>
-      if Fin.take (p.val + 1) p.isLt x.2.1 = v.1 then
-        √(h p.succ - h p.castSucc) * ((x.1 i : ℤ) : ℝ)
-      else 0
+    (x : (Fin N → ℤˣ) × L) : TreeGramIndex L × Fin N → ℝ :=
+  fun ⟨k, i⟩ =>
+    weightedTreeVec (√(h 0)) (fun p => √(h p.succ - h p.castSucc)) x.2 k * ((x.1 i : ℤ) : ℝ)
 
 theorem dotProduct_hierarchicalFieldVec {N : ℕ} {L : Finset (Fin r → V)}
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
@@ -228,50 +227,31 @@ theorem dotProduct_hierarchicalFieldVec {N : ℕ} {L : Finset (Fin r → V)}
     hierarchicalFieldVec h x ⬝ᵥ hierarchicalFieldVec h y =
       ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
         h (Fin.prefixOverlap x.2.1 y.2.1) := by
-  rw [dotProduct, Fintype.sum_prod_type, Fintype.sum_option, Fintype.sum_sigma]
-  have hroot : ∑ i : Fin N, hierarchicalFieldVec h x (none, i) *
-        hierarchicalFieldVec h y (none, i) =
-      ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) * h 0 := by
-    simp only [hierarchicalFieldVec, dotProduct, Finset.sum_mul]
+  set w : L → TreeGramIndex L → ℝ :=
+    weightedTreeVec (√(h 0)) (fun p : Fin r => √(h p.succ - h p.castSucc))
+  rw [dotProduct, Fintype.sum_prod_type]
+  have hfac : ∀ k : TreeGramIndex L,
+      ∑ i : Fin N, hierarchicalFieldVec h x (k, i) * hierarchicalFieldVec h y (k, i) =
+        (w x.2 k * w y.2 k) *
+          ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) := fun k => by
+    simp only [hierarchicalFieldVec, dotProduct, Finset.mul_sum]
     refine Finset.sum_congr rfl fun i _ => ?_
-    rw [mul_mul_mul_comm, Real.mul_self_sqrt h0, mul_comm]
-  have hlevel : ∀ p : Fin r,
-      ∑ v : leafPrefixes L p, ∑ i : Fin N,
-        hierarchicalFieldVec h x (some ⟨p, v⟩, i) * hierarchicalFieldVec h y (some ⟨p, v⟩, i) =
-      if p.val < (Fin.prefixOverlap x.2.1 y.2.1).val then
-        ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          (h p.succ - h p.castSucc)
-      else 0 := by
-    intro p
-    let vx : leafPrefixes L p :=
-      ⟨Fin.take (p.val + 1) p.isLt x.2.1, Finset.mem_image_of_mem _ x.2.2⟩
-    rw [Finset.sum_eq_single vx]
-    · simp only [vx, hierarchicalFieldVec, ↓reduceIte]
-      by_cases hEq : Fin.take (p.val + 1) p.isLt y.2.1 = Fin.take (p.val + 1) p.isLt x.2.1
-      · have hlt : p.val < (Fin.prefixOverlap x.2.1 y.2.1).val :=
-          (Fin.take_eq_take_iff_le_prefixOverlap p.isLt x.2.1 y.2.1).1 hEq.symm
-        simp only [hEq, ↓reduceIte, hlt, dotProduct, Finset.sum_mul]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        have hd : 0 ≤ h p.succ - h p.castSucc := sub_nonneg.2 (hm (Fin.castSucc_lt_succ).le)
-        rw [mul_mul_mul_comm, Real.mul_self_sqrt hd, mul_comm]
-      · have hnot : ¬ p.val < (Fin.prefixOverlap x.2.1 y.2.1).val := fun hlt =>
-          hEq ((Fin.take_eq_take_iff_le_prefixOverlap p.isLt x.2.1 y.2.1).2 hlt).symm
-        simp [hEq, hnot]
-    · intro v _ hv
-      have hne : Fin.take (p.val + 1) p.isLt x.2.1 ≠ v.1 := fun heq => hv (Subtype.ext heq.symm)
-      simp [hierarchicalFieldVec, hne]
-    · intro hv; exact absurd (mem_univ vx) hv
-  rw [hroot]
-  simp_rw [hlevel]
-  have htel : ∑ p : Fin r, (if p.val < (Fin.prefixOverlap x.2.1 y.2.1).val then
-        ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-          (h p.succ - h p.castSucc) else 0) =
-      ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-        (h (Fin.prefixOverlap x.2.1 y.2.1) - h 0) := by
-    rw [← Fin.sum_ite_lt_succ_sub_castSucc h (Fin.prefixOverlap x.2.1 y.2.1), Finset.mul_sum]
-    refine Finset.sum_congr rfl fun p _ => ?_
-    split_ifs <;> ring
-  rw [htel]
+    dsimp only [w]
+    ring
+  simp_rw [hfac, ← Finset.sum_mul]
+  rw [mul_comm]
+  congr 1
+  change w x.2 ⬝ᵥ w y.2 = h (Fin.prefixOverlap x.2.1 y.2.1)
+  rw [dotProduct_weightedTreeVec, Real.mul_self_sqrt h0]
+  have hsq : ∀ p : Fin r,
+      (if p.val < (Fin.prefixOverlap x.2.1 y.2.1).val then
+        √(h p.succ - h p.castSucc) * √(h p.succ - h p.castSucc) else 0) =
+      if p.val < (Fin.prefixOverlap x.2.1 y.2.1).val then h p.succ - h p.castSucc else 0 :=
+    fun p => by
+      split_ifs
+      · exact Real.mul_self_sqrt (sub_nonneg.2 (hm (Fin.castSucc_lt_succ).le))
+      · rfl
+  simp_rw [hsq, Fin.sum_ite_lt_succ_sub_castSucc]
   ring
 
 theorem dotProduct_hierarchicalFieldVec_self {N : ℕ} {L : Finset (Fin r → V)}
@@ -291,23 +271,17 @@ variable {r N : ℕ} {V : Type*} [DecidableEq V]
 abbrev FieldDisorder (N : ℕ) (L : Finset (Fin r → V)) : Type _ :=
   TreeGramIndex L × Fin N → ℝ
 
-/-- The standard Gaussian law of the hierarchical magnetic field disorder on `L`. -/
-noncomputable abbrev fieldDisorderLaw (N : ℕ) (L : Finset (Fin r → V)) :
-    Measure (FieldDisorder N L) :=
-  Measure.pi fun _ : TreeGramIndex L × Fin N => gaussianReal 0 1
-
-/-- The perturbation tensor index for mixed monomial `p = (p₁, p₂)`. -/
-abbrev JointPerturbIndex (N : ℕ) (L : Finset (Fin r → V)) (p : ℕ × ℕ) : Type _ :=
-  (Fin p.1 → Fin N) × (Fin p.2 → TreeGramIndex L)
-
 /-- The Gaussian disorder space for the countable joint-monomial perturbation. -/
 abbrev JointPerturbDisorder (N : ℕ) (L : Finset (Fin r → V)) : Type _ :=
-  ∀ p : ℕ × ℕ, JointPerturbIndex N L p → ℝ
+  ∀ p : ℕ × ℕ, (Fin p.1 → Fin N) × TreeGramIndex L → ℝ
 
-/-- The standard Gaussian law of the countable joint-monomial perturbation. -/
-noncomputable abbrev jointPerturbLaw (N : ℕ) (L : Finset (Fin r → V)) :
-    Measure (JointPerturbDisorder N L) :=
-  gaussianField[JointPerturbIndex N L]
+/-- Standard Gaussian law of the hierarchical magnetic field disorder on `L`. -/
+scoped notation "fieldLaw[" N ", " L "]" =>
+  (Measure.pi fun _ : TreeGramIndex L × Fin N => gaussianReal 0 1)
+
+/-- Standard Gaussian law of the countable joint-monomial perturbation on `L`. -/
+scoped notation "perturbLaw[" N ", " L "]" =>
+  gaussianField[fun p : ℕ × ℕ => (Fin p.1 → Fin N) × TreeGramIndex L]
 
 /-- **The base energy of the finite-leaf enriched model** (without patterns):
 `-log (2^N) + log (w γ) + z(γ) · σ + ∑' p, b p * u p * (jointMonomialVec (σ, γ) p ⬝ᵥ ξ p)`
@@ -346,7 +320,7 @@ is a centered Gaussian field on `(Fin N → ℤˣ) × L` with variance at most `
 theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin r → V)}
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) :
-    let P := (fieldDisorderLaw N L).prod (jointPerturbLaw N L)
+    let P := (fieldLaw[N, L]).prod (perturbLaw[N, L])
     let X : (FieldDisorder N L × JointPerturbDisorder N L) → (Fin N → ℤˣ) × L → ℝ :=
       fun ω x => hierarchicalFieldVec h x ⬝ᵥ ω.1 +
         ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω.2 p
@@ -355,10 +329,10 @@ theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin
     (∀ x, ∫ ω, X ω x ^ 2 ∂P ≤ N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) := by
   intro P X
   have h1 : HasGaussianLaw (fun (ω : FieldDisorder N L) (x : (Fin N → ℤˣ) × L) =>
-      hierarchicalFieldVec h x ⬝ᵥ ω) (fieldDisorderLaw N L) :=
+      hierarchicalFieldVec h x ⬝ᵥ ω) (fieldLaw[N, L]) :=
     hasGaussianLaw_dotProduct_family (hierarchicalFieldVec h)
   have h1_0 : ∀ x : (Fin N → ℤˣ) × L,
-      ∫ ω, hierarchicalFieldVec h x ⬝ᵥ ω ∂fieldDisorderLaw N L = 0 := fun x =>
+      ∫ ω, hierarchicalFieldVec h x ⬝ᵥ ω ∂fieldLaw[N, L] = 0 := fun x =>
     integral_dotProduct_pi_gaussianReal _
   have hc1 : ∀ (x : (Fin N → ℤˣ) × L) (p : ℕ × ℕ),
       jointMonomialVec x p ⬝ᵥ jointMonomialVec x p = 1 :=
@@ -366,7 +340,7 @@ theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin
   have hs := summable_sqrt_smul_dotProduct hb hb0 hc1 hu
   have h2 := hasGaussianLaw_tsum_dotProduct hs
   have h2_0 : ∀ x : (Fin N → ℤˣ) × L,
-      ∫ ω, ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω p ∂jointPerturbLaw N L = 0 :=
+      ∫ ω, ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω p ∂perturbLaw[N, L] = 0 :=
     fun x => integral_tsum_dotProduct_eq_zero (hs x)
   obtain ⟨hG, hG0, hGcov⟩ := h1.add_prod_of_centered h2 h1_0 h2_0 id id
   refine ⟨hG, hG0, fun x => ?_⟩
@@ -388,7 +362,7 @@ theorem variance_enrichedBaseEnergy_add_le (hN : N ≠ 0) {L : Finset (Fin r →
     (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (c : (Fin N → ℤˣ) × L → ℝ) :
-    let P := (fieldDisorderLaw N L).prod (jointPerturbLaw N L)
+    let P := (fieldLaw[N, L]).prod (perturbLaw[N, L])
     MemLp (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
         Real.exp (enrichedBaseEnergy w h b u ω x + c x))) 2 P ∧
     Var[fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
@@ -408,6 +382,42 @@ theorem variance_enrichedBaseEnergy_add_le (hN : N ≠ 0) {L : Finset (Fin r →
   rw [heq]
   exact ⟨hG.memLp_log_sum_exp det, variance_log_sum_exp_le_of_hasGaussianLaw hG hV det⟩
 
+private theorem memLp_two_baseLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
+    (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) :
+    MemLp (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
+      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω x))) 2
+      ((fieldLaw[N, L]).prod (perturbLaw[N, L])) := by
+  simpa only [Pi.zero_apply, add_zero] using
+    (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hu 0).1
+
+private theorem aemeasurable_patternTerm {L : Finset (Fin r → V)} {f : ℝ → ℝ} (hf : Measurable f)
+    (j : ℕ) (x : (Fin N → ℤˣ) × L) :
+    AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
+      f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j))
+      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
+        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+  (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
+    ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
+
+private theorem norm_integral_enrichedLogPartition_succ_sub_le (hN : N ≠ 0)
+    {L : Finset (Fin r → V)} [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
+    (hC : ∀ y, |f y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
+    (n : ℕ) :
+    ‖∫ ω, enrichedLogPartition f w h b u (n + 1) ω
+        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
+          (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) -
+      ∫ ω, enrichedLogPartition f w h b u n ω
+        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
+          (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))‖ ≤ C :=
+  (Real.norm_eq_abs _).trans_le
+    (abs_integral_log_sum_exp_add_sum_range_succ_sub_le _
+      (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
+      (aemeasurable_patternTerm hf)
+      (((memLp_two_baseLogPartition hN w h0 hm hb hb0 hu).integrable one_le_two).comp_fst _)
+      (fun _ _ _ => hC _) n)
+
 /-- **Variance of the finite-leaf enriched log-partition function with Poisson patterns**
 (OpenAI, Lemma 5.2, for fixed leaf weights `w`):
 `Var[L_N] ≤ N h_r + K² ∑ b² + 3 C² r_Po`, where `|f| ≤ C` and `r_Po` is the Poisson pattern mean.
@@ -418,7 +428,7 @@ theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin
     (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (rPo : ℝ≥0) :
-    let PB := (fieldDisorderLaw N L).prod (jointPerturbLaw N L)
+    let PB := (fieldLaw[N, L]).prod (perturbLaw[N, L])
     let PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
     Var[fun p : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
         enrichedLogPartition f w h b u p.1 p.2;
@@ -454,36 +464,20 @@ theorem hasDerivAt_integral_poissonMeasure_enrichedLogPartition (hN : N ≠ 0)
     {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun s : ℝ =>
         ∫ n, ∫ ω, enrichedLogPartition f w h b u n ω
-          ∂(((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+          ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
             (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
           ∂poissonMeasure (N * s).toNNReal)
       (N * ∫ n, ∫ ω, (enrichedLogPartition f w h b u (n + 1) ω -
           enrichedLogPartition f w h b u n ω)
-          ∂(((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+          ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
             (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
           ∂poissonMeasure (N * t).toNNReal) t := by
-  set PB := (fieldDisorderLaw N L).prod (jointPerturbLaw N L)
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
-  set P := PB.prod PX
-  have hB0' : Integrable (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω x))) PB := by
-    have h1 := (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hu 0).1.integrable one_le_two
-    simpa only [Pi.zero_apply, add_zero] using h1
-  have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω.1 x))) P :=
-    hB0'.comp_fst PX
-  have hNt : 0 < (N : ℝ) * t := by positivity
-  have hBm : ∀ x : (Fin N → ℤˣ) × L,
-      AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-        enrichedBaseEnergy w h b u ω.1 x) P := fun x =>
-    ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable
-  have hεm : ∀ (j : ℕ) (x : (Fin N → ℤˣ) × L),
-      AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-        f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j)) P := fun j x =>
-    (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-      ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
-  have hcomp := (hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range P hBm hεm hB0
-    (fun _ _ _ => hC _) hNt).comp t ((hasDerivAt_id t).const_mul (N : ℝ))
+  have hcomp := (hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range _
+    (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
+    (aemeasurable_patternTerm hf)
+    (((memLp_two_baseLogPartition hN w h0 hm hb hb0 hu).integrable one_le_two).comp_fst _)
+    (fun _ _ _ => hC _) (by positivity : 0 < (N : ℝ) * t)).comp t
+      ((hasDerivAt_id t).const_mul (N : ℝ))
   refine hcomp.congr_deriv ?_
   rw [mul_one, mul_comm]
   rfl
@@ -504,20 +498,20 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
     (hB0 : Integrable (fun ω₀ =>
       ∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
         Real.exp (hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x))
-      ∂fieldDisorderLaw N L) P₀) :
+      ∂fieldLaw[N, L]) P₀) :
     HasDerivWithinAt
       (fun a : ℝ =>
         (∫ ω₀, ∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
             Real.exp (hierarchicalFieldVec (fun i => h i + a * lam i) x ⬝ᵥ z + B ω₀ x))
-          ∂fieldDisorderLaw N L ∂P₀) - a * (N * lam (Fin.last r) / 2))
+          ∂fieldLaw[N, L] ∂P₀) - a * (N * lam (Fin.last r) / 2))
       (-(2 : ℝ)⁻¹ * ∫ ω₀, ∫ z, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
           lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
             hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x)
-        ∂fieldDisorderLaw N L ∂P₀)
+        ∂fieldLaw[N, L] ∂P₀)
       (Set.Ici 0) 0 := by
-  let PF := fieldDisorderLaw N L
+  let PF := fieldLaw[N, L]
   let Cmat : Matrix ((Fin N → ℤˣ) × L) ((Fin N → ℤˣ) × L) ℝ :=
     Matrix.of fun x y => 1 * (hierarchicalFieldVec h x ⬝ᵥ hierarchicalFieldVec h y)
   let Kmat : Matrix ((Fin N → ℤˣ) × L) ((Fin N → ℤˣ) × L) ℝ :=
@@ -720,7 +714,7 @@ field path `h`, and perturbation parameters `u`. -/
 noncomputable def enrichedMeanLogPartition {L : Finset (Fin r → V)} (f : ℝ → ℝ) (w : L → ℝ)
     (b : ℕ × ℕ → ℝ) (t : ℝ) (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) : ℝ :=
   ∫ n, ∫ ω, enrichedLogPartition f w h b u n ω
-    ∂(((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+    ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
       (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
     ∂poissonMeasure (N * t).toNNReal
 
@@ -734,29 +728,11 @@ theorem abs_enrichedMeanLogPartition_sub_t_le (hN : N ≠ 0) {L : Finset (Fin r 
     {t₁ t₂ : ℝ} (ht₁ : 0 ≤ t₁) (ht₂ : 0 ≤ t₂) :
     |enrichedMeanLogPartition (N := N) f w b t₁ h u -
       enrichedMeanLogPartition (N := N) f w b t₂ h u| ≤ (C : ℝ) * N * |t₁ - t₂| := by
-  set PB := (fieldDisorderLaw N L).prod (jointPerturbLaw N L)
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
-  set P := PB.prod PX
-  have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω.1 x))) P := by
-    have h1 := (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hu 0).1.integrable one_le_two
-    simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
-  have hBm : ∀ x : (Fin N → ℤˣ) × L,
-      AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-        enrichedBaseEnergy w h b u ω.1 x) P := fun x =>
-    ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable
-  have hεm : ∀ (j : ℕ) (x : (Fin N → ℤˣ) × L),
-      AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-        f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j)) P := fun j x =>
-    (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-      ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
-  have hinc : ∀ n : ℕ,
-      ‖∫ ω, enrichedLogPartition f w h b u (n + 1) ω ∂P -
-        ∫ ω, enrichedLogPartition f w h b u n ω ∂P‖ ≤ C := fun n =>
-    (Real.norm_eq_abs _).trans_le
-      (abs_integral_log_sum_exp_add_sum_range_succ_sub_le P hBm hεm hB0 (fun _ _ _ => hC _) n)
   have hlip := norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le
-    (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂P) hinc
+    (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω
+      ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
+        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)))
+    (norm_integral_enrichedLogPartition_succ_sub_le hN hf hC w h0 hm hb hb0 hu)
     (N * t₁).toNNReal (N * t₂).toNNReal
   rw [Real.norm_eq_abs, Real.coe_toNNReal _ (by positivity),
     Real.coe_toNNReal _ (by positivity), ← mul_sub, abs_mul,
@@ -774,8 +750,8 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
     enrichedMeanLogPartition (N := N) f w b t h u ∈
       Set.Icc (enrichedMeanLogPartition (N := N) f w b t h 0)
         (enrichedMeanLogPartition (N := N) f w b t h 0 + (K ^ 2 * ∑' p, b p ^ 2) / 2) := by
-  set PF := fieldDisorderLaw N L
-  set PJ := jointPerturbLaw N L
+  set PF := fieldLaw[N, L]
+  set PJ := perturbLaw[N, L]
   set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   set P₀ := PF.prod PX
   set P := (PF.prod PJ).prod PX
@@ -906,7 +882,7 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
     |enrichedMeanLogPartition (N := N) f w b t h₁ u₁ -
       enrichedMeanLogPartition (N := N) f w b t h₂ u₂| ≤
       (3 / 2 : ℝ) * N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by
-  set PB := (fieldDisorderLaw N L).prod (jointPerturbLaw N L)
+  set PB := (fieldLaw[N, L]).prod (perturbLaw[N, L])
   set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   set P := PB.prod PX
   have hK0 : 0 ≤ K := (abs_nonneg _).trans (hu₁ (0, 0))
@@ -928,14 +904,14 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
     intro h u hh0 hhm hu
     have h1 := hasGaussianLaw_dotProduct_family (hierarchicalFieldVec (N := N) (L := L) h)
     have h1_0 : ∀ x,
-        ∫ ω, hierarchicalFieldVec (N := N) (L := L) h x ⬝ᵥ ω ∂fieldDisorderLaw N L = 0 :=
+        ∫ ω, hierarchicalFieldVec (N := N) (L := L) h x ⬝ᵥ ω ∂fieldLaw[N, L] = 0 :=
       fun _ => integral_dotProduct_pi_gaussianReal _
     have hc1 : ∀ x p, jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec x p = 1 :=
       fun x p => dotProduct_jointMonomialVec_self hN x p
     have hs := summable_sqrt_smul_dotProduct hb hb0 hc1 hu
     have h2 := hasGaussianLaw_tsum_dotProduct hs
     have h2_0 : ∀ x, ∫ ω, ∑' p, ((b p * u p) • jointMonomialVec (N := N) (L := L) x p) ⬝ᵥ ω p
-        ∂jointPerturbLaw N L = 0 := fun x => integral_tsum_dotProduct_eq_zero (hs x)
+        ∂perturbLaw[N, L] = 0 := fun x => integral_tsum_dotProduct_eq_zero (hs x)
     obtain ⟨hG, hG0, hGcov⟩ := h1.add_prod_of_centered h2 h1_0 h2_0 id id
     refine ⟨hG, hG0, fun x y => ?_⟩
     have hcov := hGcov x y
@@ -969,12 +945,12 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
       have hR : |(N : ℝ)⁻¹ *
           (fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ≤ 1 :=
         abs_inv_mul_units_dotProduct_le_one (by simp) x.1 y.1
-      have hT : |shiftedTreeOverlap x.2.1 y.2.1| ≤ 1 := by
-        have hm := shiftedTreeOverlap_mem_Icc x.2.1 y.2.1
-        rw [abs_of_nonneg hm.1]; exact hm.2
+      have hT : |((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)| ≤ 1 := by
+        rw [abs_of_nonneg (by positivity), div_le_one (by positivity)]
+        exact_mod_cast Nat.succ_le_succ (Nat.lt_succ_iff.1 (Fin.prefixOverlap x.2.1 y.2.1).isLt)
       calc |(N : ℝ)⁻¹ *
               (fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ^ p.1 *
-              |shiftedTreeOverlap x.2.1 y.2.1| ^ p.2
+              |((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)| ^ p.2
           ≤ 1 * 1 := mul_le_mul (pow_le_one₀ (abs_nonneg _) hR) (pow_le_one₀ (abs_nonneg _) hT)
             (pow_nonneg (abs_nonneg _) _) zero_le_one
         _ = 1 := one_mul 1
@@ -1166,7 +1142,7 @@ theorem enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy
       ∫ n, ∫ x, perceptronFreeEnergy f (fun a : Fin n => x a)
         ∂(Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
         ∂poissonMeasure (N * t).toNNReal := by
-  set PB := (fieldDisorderLaw N L).prod (jointPerturbLaw N L)
+  set PB := (fieldLaw[N, L]).prod (perturbLaw[N, L])
   set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   have hpoint : ∀ (n : ℕ) (ω₁ : FieldDisorder N L × JointPerturbDisorder N L) (y : ℕ → Fin N → ℝ),
       enrichedLogPartition f w 0 b 0 n (ω₁, y) =
@@ -1181,8 +1157,8 @@ theorem enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy
         cases idx with
         | mk a i =>
           cases a with
-          | none => simp [hierarchicalFieldVec]
-          | some p => simp [hierarchicalFieldVec]
+          | none => simp [hierarchicalFieldVec, weightedTreeVec]
+          | some p => simp [hierarchicalFieldVec, weightedTreeVec]
       simp [enrichedBaseEnergy, hvec]
     congr 1
     rw [Fintype.sum_prod_type]
@@ -1217,25 +1193,6 @@ section EnrichedGhirlandaGuerra
 
 variable {r N : ℕ} {V : Type*} [DecidableEq V]
 
-/-- **The joint overlap kernel `(R, T)`** on `(Fin N → ℤˣ) × L`, pairing the normalized Ising spin
-overlap `N⁻¹ (σ · σ')` with the shifted tree overlap `shiftedTreeOverlap γ γ'`. -/
-noncomputable def enrichedJointOverlap {L : Finset (Fin r → V)}
-    (x y : (Fin N → ℤˣ) × L) : ℝ × ℝ :=
-  ((N : ℝ)⁻¹ * (fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ)),
-    shiftedTreeOverlap x.2.1 y.2.1)
-
-/-- The random Gibbs measure of the finite-leaf enriched model, indexed by the disorder
-`(n, (ω_field, ω_pert), y_patterns)` in
-`ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))`. -/
-noncomputable def enrichedGibbs {L : Finset (Fin r → V)}
-    [MeasurableSpace ((Fin N → ℤˣ) × L)]
-    (f : ℝ → ℝ) (w : L → ℝ) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
-    (d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))) :
-    Measure ((Fin N → ℤˣ) × L) :=
-  Measure.count.tilted fun x =>
-    enrichedBaseEnergy w h b u d.2.1 x +
-      ∑ j ∈ Finset.range d.1, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j)
-
 /-- **Fixed-size joint Ghirlanda–Guerra defect bound for the finite-leaf enriched model**
 (OpenAI, Lemma 5.5, finite-`N` estimate): at a parameter `u` bounded by `K` with `u p > 0`, if
 the second difference of `enrichedMeanLogPartition` in coordinate `p` with step `s > 0` is at most
@@ -1257,25 +1214,27 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
     {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1) :
     let rPo := (N * t).toNNReal
     let P := (poissonMeasure rPo).prod
-      (((fieldDisorderLaw N L).prod (jointPerturbLaw N L)).prod
+      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
         (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
+    let μ := fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
+      Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
+        enrichedBaseEnergy w h b u d.2.1 x +
+          ∑ j ∈ Finset.range d.1,
+            f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j)
+    let M := fun x y : (Fin N → ℤˣ) × L =>
+      ((N : ℝ)⁻¹ * (fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) ^ p.1 *
+        (((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)) ^ p.2
     |(∫ d, ∫ σ, Φ (fun i => σ (some i)) *
-        (∑ i ∈ univ.erase r₀,
-            (enrichedJointOverlap (σ (some r₀)) (σ (some i))).1 ^ p.1 *
-              (enrichedJointOverlap (σ (some r₀)) (σ (some i))).2 ^ p.2 -
-          Fintype.card R *
-            ((enrichedJointOverlap (σ (some r₀)) (σ none)).1 ^ p.1 *
-              (enrichedJointOverlap (σ (some r₀)) (σ none)).2 ^ p.2))
-        ∂(Measure.pi fun _ : Option R => enrichedGibbs f w h b u d) ∂P) +
-      (∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => enrichedGibbs f w h b u d) ∂P) *
-      (∫ d, ∫ σ, (enrichedJointOverlap (σ 0) (σ 1)).1 ^ p.1 *
-          (enrichedJointOverlap (σ 0) (σ 1)).2 ^ p.2
-        ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs f w h b u d) ∂P)| ≤
+        (∑ i ∈ univ.erase r₀, M (σ (some r₀)) (σ (some i)) -
+          Fintype.card R * M (σ (some r₀)) (σ none))
+        ∂(Measure.pi fun _ : Option R => μ d) ∂P) +
+      (∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => μ d) ∂P) *
+      (∫ d, ∫ σ, M (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ d) ∂P)| ≤
       (Real.log 2 + κ + 3 * √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 +
         3 * (C : ℝ) ^ 2 * rPo)) / (s * u p * b p ^ 2) := by
-  intro rPo P
-  set PF := fieldDisorderLaw N L
-  set PJ := jointPerturbLaw N L
+  intro rPo P μ M
+  set PF := fieldLaw[N, L]
+  set PJ := perturbLaw[N, L]
   set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
   set P₀ := (poissonMeasure rPo).prod (PF.prod PX)
   -- Reorder `P = Po × ((PF × PJ) × PX)` to `P₀ × PJ = (Po × (PF × PX)) × PJ`.
@@ -1350,9 +1309,9 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
       (ℕ → Fin N → ℝ))), φ y (e d) = enrichedLogPartition f w h b y d.1 d.2 := fun y d => by
     simp only [φ, enrichedLogPartition, enrichedBaseEnergy, H, he_apply]
     congr 1; refine Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_; ring
-  have hG_comp : ∀ (y : ℕ × ℕ → ℝ) (d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ))), G y (e d) = enrichedGibbs f w h b y d := fun y d => by
-    simp only [G, enrichedGibbs, enrichedBaseEnergy, H, he_apply]
+  have hG_comp : ∀ (d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ))), G u (e d) = μ d := fun d => by
+    simp only [G, μ, enrichedBaseEnergy, H, he_apply]
     congr 1; funext x; ring
   have hmean_eq : ∀ (y : ℕ × ℕ → ℝ), (∀ q, |y q| ≤ K) →
       ∫ ω, φ y ω ∂(P₀.prod PJ) = enrichedMeanLogPartition (N := N) f w b t h y := fun y hy => by
@@ -1412,27 +1371,21 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
           Fintype.card R * (jointMonomialVec (σ (some r₀)) p ⬝ᵥ jointMonomialVec (σ none) p))
         ∂(Measure.pi fun _ : Option R => G u ω) ∂(P₀.prod PJ) =
       ∫ d, ∫ σ, Φ (fun i => σ (some i)) *
-        (∑ i ∈ univ.erase r₀,
-            (enrichedJointOverlap (σ (some r₀)) (σ (some i))).1 ^ p.1 *
-              (enrichedJointOverlap (σ (some r₀)) (σ (some i))).2 ^ p.2 -
-          Fintype.card R *
-            ((enrichedJointOverlap (σ (some r₀)) (σ none)).1 ^ p.1 *
-              (enrichedJointOverlap (σ (some r₀)) (σ none)).2 ^ p.2))
-        ∂(Measure.pi fun _ : Option R => enrichedGibbs f w h b u d) ∂P := by
+        (∑ i ∈ univ.erase r₀, M (σ (some r₀)) (σ (some i)) -
+          Fintype.card R * M (σ (some r₀)) (σ none))
+        ∂(Measure.pi fun _ : Option R => μ d) ∂P := by
     rw [← he_mp.integral_comp']
-    simp_rw [hG_comp u, dotProduct_jointMonomialVec]
+    simp_rw [hG_comp, dotProduct_jointMonomialVec]
     rfl
   have hrew2 : ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G u ω) ∂(P₀.prod PJ) =
-      ∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => enrichedGibbs f w h b u d) ∂P := by
+      ∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => μ d) ∂P := by
     rw [← he_mp.integral_comp']
-    simp_rw [hG_comp u]
+    simp_rw [hG_comp]
   have hrew3 : ∫ ω, ∫ σ, jointMonomialVec (σ 0) p ⬝ᵥ jointMonomialVec (σ 1) p
         ∂(Measure.pi fun _ : Fin 2 => G u ω) ∂(P₀.prod PJ) =
-      ∫ d, ∫ σ, (enrichedJointOverlap (σ 0) (σ 1)).1 ^ p.1 *
-          (enrichedJointOverlap (σ 0) (σ 1)).2 ^ p.2
-        ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs f w h b u d) ∂P := by
+      ∫ d, ∫ σ, M (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ d) ∂P := by
     rw [← he_mp.integral_comp']
-    simp_rw [hG_comp u, dotProduct_jointMonomialVec]
+    simp_rw [hG_comp, dotProduct_jointMonomialVec]
     rfl
   rw [hrew1, hrew2, hrew3] at hdef
   exact hdef

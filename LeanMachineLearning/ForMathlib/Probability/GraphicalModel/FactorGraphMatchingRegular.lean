@@ -89,7 +89,7 @@ theorem betheFreeEntropy_matching_uniform (scope : V → Finset G.edgeFinset)
       then 1 else 0) * ∏ j : scope v, (if y j then p else 1 - p) =
         (1 - p) ^ d + d * p * (1 - p) ^ (d - 1) := fun v =>
     sum_matching_vertex_uniform (by rw [Fintype.card_coe, hd]) p
-  unfold betheFreeEntropy
+  rw [betheFreeEntropy_def]
   simp only [Fintype.sum_bool, prod_const, hdeg]
   simp only [hvert, sum_const, Finset.card_univ, Fintype.card_coe, nsmul_eq_mul,
     Bool.false_eq_true, ↓reduceIte]
@@ -111,10 +111,11 @@ theorem betheFreeEntropy_matching_regular (scope : V → Finset G.edgeFinset)
         log ((1 - p) ^ d + d * p * (1 - p) ^ (d - 1)) -
           d * log (p * q + (1 - p) * (1 - q))) := by
   rw [betheFreeEntropy_matching_uniform G scope hscope hd]
+  have hreg : G.IsRegularOfDegree d := fun v => by
+    rw [← card_scope_eq_degree G scope hscope v, hd v]
   have h2E : (2 * G.edgeFinset.card : ℝ) = d * Fintype.card V := by
-    have := sum_card_scope_eq_two_mul_card_edgeFinset G scope hscope
-    simp only [hd, sum_const, Finset.card_univ, smul_eq_mul] at this
-    exact_mod_cast this.symm.trans (mul_comm _ _)
+    have := hreg.two_mul_card_edgeFinset
+    exact_mod_cast this.trans (mul_comm _ _)
   have hE : (G.edgeFinset.card : ℝ) = d * Fintype.card V / 2 := by linarith
   rw [hE]
   ring

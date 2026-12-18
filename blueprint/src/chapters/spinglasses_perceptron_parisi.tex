@@ -1776,7 +1776,8 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
 \end{proof}
 
 \begin{theorem}[The finite-leaf enriched model: variance, derivatives and minimizer bounds]\label{thm:pp:enriched-model}
-  \lean{SpinGlasses.shiftedTreeOverlap,
+  \lean{SpinGlasses.weightedTreeVec,
+        SpinGlasses.dotProduct_weightedTreeVec,
         SpinGlasses.treeGramVec,
         SpinGlasses.dotProduct_treeGramVec,
         SpinGlasses.jointMonomialVec,
@@ -1802,8 +1803,6 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.enrichedMeanLogPartition_mem_Icc_of_perturbation,
         SpinGlasses.abs_enrichedMeanLogPartition_sub_hu_le,
         SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy,
-        SpinGlasses.enrichedJointOverlap,
-        SpinGlasses.enrichedGibbs,
         SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le,
         SpinGlasses.integral_spin_mul_indicator_tree_ge_eq_tail_integral}
   \leanok
@@ -1885,6 +1884,86 @@ whenever $\ell(h)+\frac12\sum_i w_i q_i h_i\le S_q$. For the paper's value $S_q=
 (3) At $t=0,u=0$, the hierarchical field on $\{-1,1\}^N\times L$ has the same Gaussian covariance as the site-field realization of Theorem~\ref{thm:pp:enriched-ingredients}(2). Restricting the positive series $\sum_\alpha v_\alpha Z_\alpha$ to $L$ and dividing by $\sum_{\beta\in L} v_\beta$ gives $\log\sum_{\alpha\in L} w_L(\alpha) Z_\alpha\le\log\sum_\alpha v_\alpha Z_\alpha-\log\sum_{\beta\in L} v_\beta$ pointwise; integrating over the Gaussian field and $u_c$ and applying Theorem~\ref{thm:pp:enriched-ingredients}(2) yields the bound.
 (4) Differentiate under the integral over $u_c$ using the uniform Lipschitz bounds in $t$ and $h$ of Theorem~\ref{thm:pp:enriched-model}(7) together with the fixed-weight derivatives Theorem~\ref{thm:pp:enriched-model}(4)--(5).
 (5) Continuity on the compact box follows from the Lipschitz bounds in~(2). The $t=0$ lower bound combines~(3) with the perturbation upper bound in~(2); for $S_q=S_I(q)$ the extended path of $h$ is a step path on the cascade partition, so $\ell(h)+\frac12\int_0^1hq\le S_I(q)$ is the definition of $S_I$, and the integral of the product of two step paths on the same partition is the weighted sum; the top-face lower bound combines~(2)--(3) with Theorem~\ref{thm:pp:field-growth} and retains the last-interval term $\frac12 w_r(1-q_r)H$.
+\end{proof}
+
+\begin{theorem}[Overlap invariance for tilted Ruelle cascades]\label{thm:pp:tilted-cascade-overlap}
+  \lean{ProbabilityTheory.lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure,
+        ProbabilityTheory.lintegral_exp_neg_tsum_ranked_pair,
+        ProbabilityTheory.identDistrib_tsum_ranked_pair,
+        SpinGlasses.tsum_cascade_block_sq_succ,
+        SpinGlasses.identDistrib_tsum_cascade_mul_pair_prod,
+        SpinGlasses.integral_tilted_cascade_overlap_ge}
+  \leanok
+  \uses{thm:pp:cascade-enriched}
+\textbf{[Section~5.1, Eq.~(5.5), general Ruelle-cascade form]} Fix a depth $r\ge0$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, probability laws $\tau_p$ on a measurable space $T$, and measurable functions $Y_l:T^l\to[0,\infty]$ ($l\le r$) satisfying the Parisi recursion
+\[
+ Y_l(\theta)=\Bigl(\int_T Y_{l+1}(\theta,\xi)^{\zeta_l}\,d\tau_l(\xi)\Bigr)^{1/\zeta_l}
+\]
+for $\prod_{i<l}\tau_i$-almost every $\theta$ and all $l<r$. Let $w_\alpha=\prod_{i<r} u_i(\alpha)$ be the unnormalized cascade weights and $\eta(\alpha)$ the independent vertex marks. For every $0\le k\le r$, the pair
+\[
+ \Bigl(\sum_{\alpha\in\mathbb N^r} w_\alpha Y_r(\eta(\alpha)),\;
+   \sum_{x\in\mathbb N^k}\Bigl(\sum_{\alpha|_k=x} w_\alpha Y_r(\eta(\alpha))\Bigr)^2\Bigr)
+\]
+has the same joint law as $(Y_0\sum_\alpha w_\alpha,\,Y_0^2\sum_{x\in\mathbb N^k}(\sum_{\alpha|_k=x} w_\alpha)^2)$. Consequently, when $0<Y_0<\infty$, the expected probability that two independent leaves sampled from the tilted cascade weights $v_\alpha\propto w_\alpha Y_r(\eta(\alpha))$ agree on their first $k$ coordinates equals the untitled cascade probability.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (Pair Laplace transform for marked ranked points).} For a ranked $\zeta$-Poisson process $u$ with independent marks $(X(Y_n),Z(Y_n))$, the Poisson Laplace functional gives
+\[
+ \mathbb E\exp\Bigl(-a\sum_n u_n X(Y_n)-b\sum_n u_n^2 Z(Y_n)\Bigr)
+ =\exp\Bigl(-\int_T\int_0^\infty\bigl(1-e^{-a x X(t)-b x^2 Z(t)}\bigr)\zeta x^{-1-\zeta}\,dx\,d\tau(t)\Bigr).
+\]
+Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the inner integral and multiplies it by $c^\zeta$. By uniqueness of the bivariate Laplace transform on $[0,\infty]^2$, pairs with identical $\zeta$-scaled Laplace exponents have the same joint law.
+
+\emph{Step 2 (Induction on depth $r$).} For $r=0$ both sides are deterministic; for $k=0$ the second coordinate is the square of the first, so the claim follows from the univariate Parisi recursion in law. For $r+1$ and $k+1$, decomposing over the children of the root expresses the total mass as $\sum_n u_0(n) X_n$ and the level-$(k+1)$ block sum as $\sum_n u_0(n)^2 Z_n$, where $(X_n,Z_n)$ are the subtree quantities. By the induction hypothesis on each subtree conditioned on the root mark $\xi$, the pair $(X_n,Z_n)$ has the same law as $(Y_1(\xi)V_1,Y_1(\xi)^2 V_2)$; by Step~1, integrating $Y_1(\xi)^{\zeta_0}$ over $\tau_0$ produces $Y_0^{\zeta_0}$, matching the untitled pair scaled by $(Y_0,Y_0^2)$.
+
+\emph{Step 3 (Cancellation of $Y_0$).} Taking the ratio of the second coordinate to the square of the first cancels $Y_0^2$ whenever $0<Y_0<\infty$ and $0<\sum_\alpha w_\alpha<\infty$, yielding the equality of expectations.
+\end{proof}
+
+\begin{theorem}[Convergence of the finite-leaf enriched model to the full cascade]\label{thm:pp:cascade-truncation-limit}
+  \lean{SpinGlasses.FullTreeIndex,
+        SpinGlasses.FullFieldDisorder,
+        SpinGlasses.fullHierarchicalField,
+        SpinGlasses.FullPerturbDisorder,
+        SpinGlasses.embedTreeGramIndex,
+        SpinGlasses.injective_embedTreeGramIndex,
+        SpinGlasses.restrictFieldDisorder,
+        SpinGlasses.measurePreserving_restrictFieldDisorder,
+        SpinGlasses.hierarchicalFieldVec_dotProduct_restrictFieldDisorder,
+        SpinGlasses.restrictPerturbDisorder,
+        SpinGlasses.measurePreserving_restrictPerturbDisorder,
+        SpinGlasses.pathIndexFinset,
+        SpinGlasses.fullPerturbTerm,
+        SpinGlasses.jointMonomialVec_dotProduct_restrictPerturbDisorder,
+        SpinGlasses.fullRandomField,
+        SpinGlasses.fullLeafEnergy,
+        SpinGlasses.enrichedBaseEnergy_restrict,
+        SpinGlasses.enrichedLogPartition_restrict,
+        SpinGlasses.hasGaussianLaw_fullRandomField,
+        SpinGlasses.tendsto_enrichedMeanLogPartition_truncatedCascadeWeight,
+        SpinGlasses.tendsto_cascadeTruncatedMeanLogPartition,
+        SpinGlasses.tendsto_integral_gibbs_replica_truncatedCascadeWeight,
+        SpinGlasses.tendsto_cascade_integral_gibbs_replica,
+        SpinGlasses.tendsto_cascade_time_derivative,
+        SpinGlasses.tendsto_integral_abs_enrichedLogPartition_sub_mean}
+  \leanok
+  \uses{thm:pp:cascade-enriched}
+\textbf{[Section~5.1--5.2, passage $L\uparrow\mathbb N^r$]} Fix $N\ge1$, a depth-$r$ cascade with $0<\zeta_0<\dots<\zeta_{r-1}<1$, measurable bounded $|f|\le C$, a nondecreasing field path $0\le h_0\le\dots\le h_r$, summable perturbation scales $b\ge0$, bounded parameters $|u_p|\le K$, and $t\ge0$. Realize the hierarchical field and the joint-monomial perturbation on the full infinite tree $\mathbb N^r$ so that restricting to any finite leaf set $L\subseteq\mathbb N^r$ preserves the Gaussian disorder laws. Then as $L\uparrow\mathbb N^r$:
+\begin{enumerate}
+\item For almost every cascade realization $u_c$, the truncated mean log-partition function $\mathbb E L_{N,L}(t,h,u;u_c)$ converges to the full-cascade mean log-partition function $\mathbb E\log\sum_{\alpha\in\mathbb N^r} v_\alpha\sum_\sigma e^{H_{\mathrm{full}}(\sigma,\alpha)}$, and the cascade-averaged mean `cascadeTruncatedMeanLogPartition` converges to its full-cascade average.
+\item For every finite replica index set $J$ and every bounded observable $|\Phi|\le M$ on $J\to\{-1,1\}^N\times\mathbb N^r$, the expected finite-leaf Gibbs average $\mathbb E\langle\Phi\rangle_{N,L}$ converges to the full-cascade expected Gibbs average $\mathbb E\langle\Phi\rangle_N$, both for fixed $(u_c,n)$ and averaged over $n\sim\mathrm{Po}(Nt)$ and $u_c\sim\mathrm{cascadeLaw}(\zeta)$.
+\item The cascade-averaged time derivative integrand $\mathbb E[L_{N,L}(n+1)-L_{N,L}(n)]$ converges to its full-cascade value, and for fixed $u_c$ the $L^1$ deviation $\mathbb E_{n,\omega}|L_{N,L}-\mathbb E L_{N,L}|$ converges to $\mathbb E_{n,\omega}|L_N-\mathbb E L_N|$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (Full-tree disorder and measure-preserving restriction).} Index the hierarchical field by the root and all finite prefixes $(p,\alpha|_{p+1})$ of $\mathbb N^r$, and index each perturbation mode $(p_1,p_2)$ by $(a,b)\in[N]^{p_1}\times(\text{tree nodes})^{p_2}$. The inclusion of `TreeGramIndex L` into `FullTreeIndex r` is injective, so projecting the infinite product Gaussian laws onto the $L$-coordinates preserves the laws `fieldLaw[N, L]` and `perturbLaw[N, L]` and agrees identically with `enrichedBaseEnergy` on $L$.
+
+\emph{Step 2 (Convergence of the mean log-partition function).} Pulling the finite-$L$ integral back to the full-tree space splits off $-\log\sum_{\beta\in L} v_\beta\to0$. For each fixed pattern count $n$, the exponential moments of the Gaussian random field are uniformly bounded over $(\sigma,\alpha)$, so the series $\sum_\alpha v_\alpha\sum_\sigma e^{H_{\mathrm{full}}(\sigma,\alpha)}$ has summable expectations and `integrable_log_tsum_and_tendsto_integral_log_sum` yields convergence as $L\uparrow\mathbb N^r$. Dominated convergence over $n\sim\mathrm{Po}(Nt)$ (using the $C$-Lipschitz step bound in $n$) and over $u_c\sim\mathrm{cascadeLaw}(\zeta)$ (using the uniform bound `abs_enrichedMeanLogPartition_le_of_prob`) gives (1).
+
+\emph{Step 3 (Convergence of finite-replica Gibbs averages).} Pulling back the finite-$L$ replica average cancels the renormalization factor $\sum_{\beta\in L} v_\beta$ between numerator and denominator, rewriting it as a truncated series over $(\{-1,1\}^N\times L)^J$. For almost every disorder the weights are summable, so `tendsto_truncated_replica_average` gives pointwise convergence as $L\uparrow\mathbb N^r$. Dominated convergence with the constant bound $M$ over the disorder, $n\sim\mathrm{Po}(Nt)$, and $u_c\sim\mathrm{cascadeLaw}(\zeta)$ gives (2).
+
+\emph{Step 4 (Time derivative and $L^1$ deviations).} For each $(u_c,n)$, the one-pattern increment $\mathbb E[L_{N,L}(n+1)-L_{N,L}(n)]$ is the difference of two convergent means and is uniformly bounded by $C$, so dominated convergence over $n\sim\mathrm{Po}(Nt)$ and $u_c\sim\mathrm{cascadeLaw}(\zeta)$ gives convergence of the time derivative. For the $L^1$ deviation at fixed $u_c$, `tendsto_integral_abs_log_sum_sub_log_tsum` gives $L^1$ convergence at each fixed $n$, and dominated convergence over $n\sim\mathrm{Po}(Nt)$ with an affine-in-$n$ bound (from the $n=0$ Gaussian variance bound plus the $C$-Lipschitz bound in $n$) gives convergence of $\mathbb E_{n,\omega}|L_{N,L}-\mathbb E L_{N,L}|$.
 \end{proof}
 
 \section{The planned limit theorem}\label{sec:pp:planned}

@@ -150,6 +150,28 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] (G : SimpleGraph V) [DecidableRel G.Adj]
   {Λ : Type*} [Fintype Λ] [DecidableEq Λ]
 
+/-- **The Bethe free entropy of the ferromagnetic ansatz on any finite graph**:
+`∑ i, log (A^{deg i} + (q - 1) B^{deg i}) - |E| log (1 - θ (a² + (1 - a)² / (q - 1)))`. -/
+theorem potts_ferromagnet_bethe_general (hq : 2 ≤ Fintype.card Λ) (β a : ℝ) (s₀ : Λ) :
+    ∑ i : V, Real.log (∑ t, ∏ _k ∈ G.neighborFinset i, (1 - (1 - Real.exp (-β)) *
+        (if t = s₀ then a else (1 - a) / ((Fintype.card Λ : ℝ) - 1)))) -
+      ∑ _e ∈ G.edgeFinset, Real.log (1 - (1 - Real.exp (-β)) * ∑ s,
+        (if s = s₀ then a else (1 - a) / ((Fintype.card Λ : ℝ) - 1)) *
+          (if s = s₀ then a else (1 - a) / ((Fintype.card Λ : ℝ) - 1))) =
+    ∑ i : V, Real.log ((1 - (1 - Real.exp (-β)) * a) ^ G.degree i + ((Fintype.card Λ : ℝ) - 1) *
+        (1 - (1 - Real.exp (-β)) * ((1 - a) / ((Fintype.card Λ : ℝ) - 1))) ^ G.degree i) -
+      G.edgeFinset.card * Real.log (1 - (1 - Real.exp (-β)) *
+        (a ^ 2 + (1 - a) ^ 2 / ((Fintype.card Λ : ℝ) - 1))) := by
+  have hsq := Potts.sum_ferromagnet_pow (fun x => x) a s₀ 2
+  have hq1 : (Fintype.card Λ : ℝ) - 1 ≠ 0 := by
+    have : (2 : ℝ) ≤ Fintype.card Λ := by exact_mod_cast hq
+    linarith
+  have he : ((Fintype.card Λ : ℝ) - 1) * ((1 - a) / ((Fintype.card Λ : ℝ) - 1)) ^ 2 =
+      (1 - a) ^ 2 / ((Fintype.card Λ : ℝ) - 1) := by field_simp
+  simp only [prod_const, card_neighborFinset_eq_degree,
+    Potts.sum_ferromagnet_pow (fun x => 1 - (1 - Real.exp (-β)) * x) a s₀,
+    ← sq, hsq, he, sum_const, nsmul_eq_mul]
+
 /-- **The Bethe free entropy at the ferromagnetic fixed point of a `d`-regular graph** (6.12):
 `N log (A^d + (q-1) B^d) - (N d/2) log (1 - θ (a² + (1-a)²/(q-1)))`. -/
 theorem potts_ferromagnet_bethe {d : ℕ} (hG : G.IsRegularOfDegree d) (hq : 2 ≤ Fintype.card Λ)
@@ -163,22 +185,10 @@ theorem potts_ferromagnet_bethe {d : ℕ} (hG : G.IsRegularOfDegree d) (hq : 2 �
         (1 - (1 - Real.exp (-β)) * ((1 - a) / ((Fintype.card Λ : ℝ) - 1))) ^ d) -
       Fintype.card V * d / 2 * Real.log (1 - (1 - Real.exp (-β)) *
         (a ^ 2 + (1 - a) ^ 2 / ((Fintype.card Λ : ℝ) - 1))) := by
-  have hdeg : ∀ i, (G.neighborFinset i).card = d := fun i => by
-    rw [card_neighborFinset_eq_degree]; exact hG i
+  rw [G.potts_ferromagnet_bethe_general hq β a s₀]
   have hE : (2 * G.edgeFinset.card : ℝ) = Fintype.card V * d := by
-    have := G.sum_degrees_eq_twice_card_edges
-    rw [sum_congr rfl fun i _ => hG i, sum_const, card_univ, smul_eq_mul] at this
-    exact_mod_cast this.symm
-  have hsq := Potts.sum_ferromagnet_pow (fun x => x) a s₀ 2
-  have hpow := Potts.sum_ferromagnet_pow (fun x => 1 - (1 - Real.exp (-β)) * x) a s₀ d
-  simp only [prod_const, hdeg, sum_const, card_univ, hpow]
-  simp only [← sq, hsq, nsmul_eq_mul]
-  have : (G.edgeFinset.card : ℝ) = Fintype.card V * d / 2 := by linarith
-  have hq1 : (Fintype.card Λ : ℝ) - 1 ≠ 0 := by
-    have : (2 : ℝ) ≤ Fintype.card Λ := by exact_mod_cast hq
-    linarith
-  have e : ((Fintype.card Λ : ℝ) - 1) * ((1 - a) / ((Fintype.card Λ : ℝ) - 1)) ^ 2 =
-      (1 - a) ^ 2 / ((Fintype.card Λ : ℝ) - 1) := by field_simp
-  rw [this, e]
+    exact_mod_cast hG.two_mul_card_edgeFinset
+  have hE' : (G.edgeFinset.card : ℝ) = Fintype.card V * d / 2 := by linarith
+  simp only [hG _, sum_const, card_univ, nsmul_eq_mul, hE']
 
 end SimpleGraph

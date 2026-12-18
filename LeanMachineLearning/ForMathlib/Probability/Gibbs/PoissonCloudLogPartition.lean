@@ -412,6 +412,22 @@ theorem abs_log_sum_exp_add_sum_range_succ_sub_le (hC : ∀ j ω σ, |ε j ω σ
   rw [sum_range_succ]
   ring
 
+omit [MeasurableSpace Ω] in
+/-- `n` terms of size at most `C` change `log ∑_σ exp (B σ)` by at most `n * C`. -/
+theorem abs_log_sum_exp_add_sum_range_sub_zero_le (hC : ∀ j ω σ, |ε j ω σ| ≤ C) (n : ℕ)
+    (ω : Ω) :
+    |log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)) - log (∑ σ, exp (B ω σ))| ≤ (n : ℝ) * C := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    have h1 := abs_log_sum_exp_add_sum_range_succ_sub_le (B := B) hC n ω
+    have htri := abs_sub_le
+      (log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)))
+      (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
+      (log (∑ σ, exp (B ω σ)))
+    push_cast
+    linarith
+
 variable (P : Measure Ω) [IsProbabilityMeasure P]
 
 /-- With terms of size at most `C`, the log-partition function with `n` terms is integrable when
@@ -420,18 +436,15 @@ theorem integrable_log_sum_exp_add_sum_range (hB : ∀ σ, AEMeasurable (fun ω 
     (hε : ∀ j σ, AEMeasurable (fun ω => ε j ω σ) P) (hC : ∀ j ω σ, |ε j ω σ| ≤ C)
     (h0 : Integrable (fun ω => log (∑ σ, exp (B ω σ))) P) (n : ℕ) :
     Integrable (fun ω => log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ))) P := by
-  induction n with
-  | zero => simpa using h0
-  | succ n ih =>
-    refine (ih.abs.add (integrable_const C)).mono' ?_ (ae_of_all _ fun ω => ?_)
-    · exact (Finset.aemeasurable_fun_sum _ fun σ _ => ((hB σ).add
-        (Finset.aemeasurable_fun_sum _ fun j _ => hε j σ)).exp).log.aestronglyMeasurable
-    · have h1 := abs_log_sum_exp_add_sum_range_succ_sub_le (B := B) hC n ω
-      have h2 := abs_sub_abs_le_abs_sub
-        (log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)))
-        (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
-      rw [Real.norm_eq_abs, Pi.add_apply]
-      linarith
+  refine (h0.abs.add (integrable_const ((n : ℝ) * C))).mono' ?_ (ae_of_all _ fun ω => ?_)
+  · exact (Finset.aemeasurable_fun_sum _ fun σ _ => ((hB σ).add
+      (Finset.aemeasurable_fun_sum _ fun j _ => hε j σ)).exp).log.aestronglyMeasurable
+  · have h1 := abs_log_sum_exp_add_sum_range_sub_zero_le (B := B) hC n ω
+    have h2 := abs_sub_abs_le_abs_sub
+      (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
+      (log (∑ σ, exp (B ω σ)))
+    rw [Real.norm_eq_abs, Pi.add_apply]
+    linarith
 
 
 variable (hB : ∀ σ, AEMeasurable (fun ω => B ω σ) P)
@@ -493,18 +506,15 @@ theorem memLp_two_log_sum_exp_add_sum_range (P : Measure Ω) [IsProbabilityMeasu
     (hC : ∀ j ω σ, |ε j ω σ| ≤ C)
     (h0 : MemLp (fun ω => log (∑ σ, exp (B ω σ))) 2 P) (n : ℕ) :
     MemLp (fun ω => log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ))) 2 P := by
-  induction n with
-  | zero => simpa using h0
-  | succ n ih =>
-    refine (ih.abs.add (memLp_const C)).mono' ?_ (ae_of_all _ fun ω => ?_)
-    · exact (Finset.aemeasurable_fun_sum _ fun σ _ => ((hB σ).add
-        (Finset.aemeasurable_fun_sum _ fun j _ => hε j σ)).exp).log.aestronglyMeasurable
-    · have h1 := abs_log_sum_exp_add_sum_range_succ_sub_le (B := B) hC n ω
-      have h2 := abs_sub_abs_le_abs_sub
-        (log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)))
-        (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
-      simp only [Real.norm_eq_abs, Pi.add_apply, Pi.abs_apply]
-      linarith
+  refine (h0.abs.add (memLp_const ((n : ℝ) * C))).mono' ?_ (ae_of_all _ fun ω => ?_)
+  · exact (Finset.aemeasurable_fun_sum _ fun σ _ => ((hB σ).add
+      (Finset.aemeasurable_fun_sum _ fun j _ => hε j σ)).exp).log.aestronglyMeasurable
+  · have h1 := abs_log_sum_exp_add_sum_range_sub_zero_le (B := B) hC n ω
+    have h2 := abs_sub_abs_le_abs_sub
+      (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
+      (log (∑ σ, exp (B ω σ)))
+    simp only [Real.norm_eq_abs, Pi.add_apply, Pi.abs_apply]
+    linarith
 
 /-- Joint `L²` integrability under `Po(r) × P` for `log ∑_σ exp (B σ + ∑_{j < n} ε j σ)`. -/
 theorem memLp_two_log_sum_exp_add_sum_range_prod (P : Measure Ω) [IsProbabilityMeasure P]
@@ -522,27 +532,18 @@ theorem memLp_two_log_sum_exp_add_sum_range_prod (P : Measure Ω) [IsProbability
       dsimp only
       exact Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ => Real.measurable_exp.comp
         ((hB σ).add (Finset.measurable_sum _ fun j _ => hε j σ)))
-  have hbound : ∀ (n : ℕ) (ω : Ω),
-      |log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ))| ≤
-        |log (∑ σ, exp (B ω σ))| + (n : ℝ) * C := by
-    intro n ω
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      have h1 := abs_log_sum_exp_add_sum_range_succ_sub_le (B := B) hC n ω
-      have h2 := abs_sub_abs_le_abs_sub
-        (log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)))
-        (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
-      push_cast
-      linarith
   have hdom : MemLp (fun p : ℕ × Ω =>
       |log (∑ σ, exp (B p.2 σ))| + (p.1 : ℝ) * (C : ℝ))
       2 ((poissonMeasure r).prod P) :=
     (h0.abs.comp_snd (poissonMeasure r)).add
       (((memLp_natCast_poissonMeasure r).mul_const (C : ℝ)).comp_fst P)
   refine hdom.mono' hm.aestronglyMeasurable (ae_of_all _ fun p => ?_)
+  have h1 := abs_log_sum_exp_add_sum_range_sub_zero_le (B := B) hC p.1 p.2
+  have h2 := abs_sub_abs_le_abs_sub
+    (log (∑ σ, exp (B p.2 σ + ∑ j ∈ range p.1, ε j p.2 σ)))
+    (log (∑ σ, exp (B p.2 σ)))
   rw [Real.norm_eq_abs]
-  exact hbound p.1 p.2
+  linarith
 
 /-- **Efron-Stein bound for bounded independent terms added to a fixed base energy.**
 If `x : ∀ a, X a` has independent coordinates and `|g a σ t| ≤ C`, then

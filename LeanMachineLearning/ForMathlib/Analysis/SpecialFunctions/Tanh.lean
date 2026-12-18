@@ -92,6 +92,11 @@ theorem log_cosh_le_abs (x : ℝ) : Real.log (Real.cosh x) ≤ |x| := by
   have := Real.exp_le_exp.2 (neg_le_self (abs_nonneg x))
   linarith
 
+/-- `|log (cosh x)| ≤ |x|`. -/
+theorem abs_log_cosh_le_abs (x : ℝ) : |Real.log (Real.cosh x)| ≤ |x| := by
+  rw [abs_of_nonneg (log_cosh_nonneg x)]
+  exact log_cosh_le_abs x
+
 /-- `0 ≤ 1 - tanh² x ≤ 1`, the second derivative of `log cosh`. -/
 theorem abs_one_sub_tanh_sq_le (x : ℝ) : |1 - Real.tanh x ^ 2| ≤ 1 := by
   rw [abs_of_nonneg (by linarith [Real.tanh_sq_lt_one x])]
@@ -211,6 +216,10 @@ theorem tanh_pos {x : ℝ} (hx : 0 < x) : 0 < Real.tanh x := by
 theorem tanh_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Real.tanh x := by
   simpa using Real.monotone_tanh hx
 
+/-- `tanh x ≠ 0` for `x ≠ 0`. -/
+theorem tanh_ne_zero {x : ℝ} (hx : x ≠ 0) : Real.tanh x ≠ 0 := by
+  simpa using Real.strictMono_tanh.injective.ne hx
+
 /-- `tanh'' y = -2 tanh y (1 - tanh² y)`. -/
 theorem hasDerivAt_deriv_tanh (y : ℝ) :
     HasDerivAt (deriv Real.tanh) (-(2 * Real.tanh y * (1 - Real.tanh y ^ 2))) y := by
@@ -313,6 +322,19 @@ theorem abs_log_two_mul_cosh_le (x : ℝ) : |Real.log (2 * Real.cosh x)| ≤ Rea
   rw [abs_of_nonneg h0, Real.log_two_mul_cosh]
   exact by linarith [Real.log_cosh_le_abs x]
 
+/-- `cosh J + p * sinh J > 0` for `|p| ≤ 1`. -/
+theorem cosh_add_mul_sinh_pos {p : ℝ} (hp : |p| ≤ 1) (J : ℝ) : 0 < cosh J + p * sinh J := by
+  have h : cosh J + p * sinh J = (1 + p) / 2 * Real.exp J + (1 - p) / 2 * Real.exp (-J) := by
+    rw [cosh_eq, sinh_eq]; ring
+  have hp' := abs_le.1 hp
+  have h1 : Real.exp (-|J|) ≤ Real.exp J := exp_le_exp.2 (neg_abs_le J)
+  have h2 : Real.exp (-|J|) ≤ Real.exp (-J) := exp_le_exp.2 (neg_le_neg (le_abs_self J))
+  rw [h]
+  have hlow : Real.exp (-|J|) ≤ (1 + p) / 2 * Real.exp J + (1 - p) / 2 * Real.exp (-J) := by
+    nlinarith [mul_le_mul_of_nonneg_left h1 (show 0 ≤ (1 + p) / 2 by linarith),
+      mul_le_mul_of_nonneg_left h2 (show 0 ≤ (1 - p) / 2 by linarith)]
+  exact (exp_pos _).trans_le hlow
+
 /-- The partition function of a link, `cosh J + p sinh J` with `|p| ≤ 1`, has a logarithm
 bounded by `|J|`. -/
 theorem abs_log_cosh_add_mul_sinh_le {p : ℝ} (hp : |p| ≤ 1) (J : ℝ) :
@@ -333,8 +355,8 @@ theorem abs_log_cosh_add_mul_sinh_le {p : ℝ} (hp : |p| ≤ 1) (J : ℝ) :
   have hup : cosh J + p * sinh J ≤ Real.exp |J| := by
     rw [h]
     nlinarith [mul_le_mul_of_nonneg_left h3 ha, mul_le_mul_of_nonneg_left h4 hb]
-  have hpos := (exp_pos _).trans_le hlow
-  exact abs_le.2 ⟨(le_log_iff_exp_le hpos).2 hlow, (log_le_iff_le_exp hpos).2 hup⟩
+  exact abs_le.2 ⟨(le_log_iff_exp_le (cosh_add_mul_sinh_pos hp J)).2 hlow,
+    (log_le_iff_le_exp (cosh_add_mul_sinh_pos hp J)).2 hup⟩
 
 /-- `cosh J + p sinh J = cosh J (1 + p tanh J)`. -/
 theorem cosh_add_mul_sinh (J p : ℝ) : cosh J + p * sinh J = cosh J * (1 + p * tanh J) := by

@@ -249,6 +249,165 @@ theorem identDistrib_tsum_ranked_mul_marks (hζ0 : 0 < ζ) (hζ1 : ζ < 1) (hX :
   refine h1.trans (h2.symm.trans ?_)
   simp only [mul_comm, mul_assoc]
 
+/-- **Scaling of the pair intensity integral** for `zetaPoissonMeasure ζ`: multiplying `(x₁, x₂)`
+by `(c, c²)` multiplies the integral of `1 - exp(-(a x x₁ + b x² x₂))` by `c ^ ζ`. -/
+theorem lintegral_one_sub_exp_neg_pair_mul_zetaPoissonMeasure (hζ : 0 < ζ)
+    (a b c x₁ x₂ : ℝ≥0∞) :
+    ∫⁻ x, (1 - EReal.exp (-((a * (x * (c * x₁)) + b * (x ^ 2 * (c ^ 2 * x₂)) : ℝ≥0∞) : EReal)))
+        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal =
+      c ^ ζ * ∫⁻ x, (1 - EReal.exp (-((a * (x * x₁) + b * (x ^ 2 * x₂) : ℝ≥0∞) : EReal)))
+        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal := by
+  have hm : Measurable fun x : ℝ≥0∞ =>
+      1 - EReal.exp (-((a * (x * x₁) + b * (x ^ 2 * x₂) : ℝ≥0∞) : EReal)) :=
+    measurable_const.sub (EReal.measurable_exp_neg_coe_comp (by fun_prop))
+  have hpos : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal, 0 < x :=
+    (ae_map_iff (by fun_prop) measurableSet_Ioi).2
+      ((ae_pos_zetaPoissonMeasure ζ).mono fun t ht => ENNReal.ofReal_pos.2 ht)
+  have htop : (zetaPoissonMeasure ζ).map ENNReal.ofReal Set.univ = ∞ := by
+    rw [Measure.map_apply ENNReal.measurable_ofReal .univ]
+    exact top_le_iff.1 (zetaPoissonMeasure_Ioi_zero hζ ▸ measure_mono (Set.subset_univ _))
+  rcases eq_or_ne c 0 with rfl | hc0
+  · simp [ENNReal.zero_rpow_of_pos hζ]
+  rcases eq_or_ne c ∞ with rfl | hctop
+  · by_cases hzero : a * x₁ = 0 ∧ b * x₂ = 0
+    · rcases hzero with ⟨h1, h2⟩
+      have hL : ∀ x : ℝ≥0∞, a * (x * (∞ * x₁)) + b * (x ^ 2 * (∞ ^ 2 * x₂)) = 0 := fun x => by
+        have h1' : a * (x * (∞ * x₁)) = (a * x₁) * (x * ∞) := by ring
+        have h2' : b * (x ^ 2 * (∞ ^ 2 * x₂)) = (b * x₂) * (x ^ 2 * ∞ ^ 2) := by ring
+        rw [h1', h2', h1, h2]; simp
+      have hR : ∀ x : ℝ≥0∞, a * (x * x₁) + b * (x ^ 2 * x₂) = 0 := fun x => by
+        have h1' : a * (x * x₁) = (a * x₁) * x := by ring
+        have h2' : b * (x ^ 2 * x₂) = (b * x₂) * x ^ 2 := by ring
+        rw [h1', h2', h1, h2]; simp
+      simp_rw [hL, hR]; simp
+    · have hne : a * x₁ ≠ 0 ∨ b * x₂ ≠ 0 := not_and_or.1 hzero
+      have hK : ∫⁻ x, (1 - EReal.exp (-((a * (x * x₁) + b * (x ^ 2 * x₂) : ℝ≥0∞) : EReal)))
+          ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ≠ 0 := fun h => by
+        have h1 : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal, False := by
+          filter_upwards [(lintegral_eq_zero_iff hm).1 h, hpos] with x hx hx0
+          have harg : 0 < a * (x * x₁) + b * (x ^ 2 * x₂) := by
+            rcases hne with h1 | h2
+            · refine lt_of_lt_of_le ?_ le_self_add
+              rw [show a * (x * x₁) = (a * x₁) * x by ring]
+              exact ENNReal.mul_pos h1 hx0.ne'
+            · refine lt_of_lt_of_le ?_ le_add_self
+              rw [show b * (x ^ 2 * x₂) = (b * x₂) * x ^ 2 by ring]
+              exact ENNReal.mul_pos h2 (pow_ne_zero 2 hx0.ne')
+          have h2 : EReal.exp (-((a * (x * x₁) + b * (x ^ 2 * x₂) : ℝ≥0∞) : EReal)) < 1 := by
+            rw [← EReal.exp_zero]
+            have harg' : (0 : EReal) < ((a * (x * x₁) + b * (x ^ 2 * x₂) : ℝ≥0∞) : EReal) := by
+              exact_mod_cast harg
+            exact EReal.exp_strictMono (by simpa using EReal.neg_lt_neg_iff.2 harg')
+          exact (tsub_pos_of_lt h2).ne' hx
+        rw [ae_iff] at h1
+        simp [htop] at h1
+      rw [ENNReal.top_rpow_of_pos hζ, ENNReal.top_mul hK]
+      have h1 : ∀ᵐ x ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal,
+          1 - EReal.exp (-((a * (x * (∞ * x₁)) + b * (x ^ 2 * (∞ ^ 2 * x₂)) : ℝ≥0∞) : EReal)) =
+            1 := hpos.mono fun x hx => by
+        have harg : a * (x * (∞ * x₁)) + b * (x ^ 2 * (∞ ^ 2 * x₂)) = ∞ := by
+          rcases hne with h1 | h2
+          · rw [show a * (x * (∞ * x₁)) = ∞ * ((a * x₁) * x) by ring,
+              ENNReal.top_mul (ENNReal.mul_pos h1 hx.ne').ne', top_add]
+          · rw [show b * (x ^ 2 * (∞ ^ 2 * x₂)) = ∞ * (∞ * ((b * x₂) * x ^ 2)) by ring,
+              ENNReal.top_mul (ENNReal.mul_pos h2 (pow_ne_zero 2 hx.ne')).ne',
+              ENNReal.top_mul ENNReal.top_ne_zero, add_top]
+        rw [harg]; simp
+      rw [lintegral_congr_ae h1, lintegral_one, htop]
+  · have heq : ∀ x : ℝ≥0∞,
+        a * (x * (c * x₁)) + b * (x ^ 2 * (c ^ 2 * x₂)) =
+        a * ((x * c) * x₁) + b * ((x * c) ^ 2 * x₂) := fun x => by ring
+    simp_rw [heq]
+    rw [← lintegral_map (g := fun x : ℝ≥0∞ => x * c) hm (by fun_prop),
+      zetaPoissonMeasure_map_ofReal_map_mul hζ hc0.bot_lt hctop.lt_top, lintegral_smul_measure,
+      smul_eq_mul]
+
+/-- **Joint Laplace transform of `(∑' n, u n * X (Y n), ∑' n, u n ^ 2 * Z (Y n))`** for
+`(u, Y) ~ rankedZetaPoissonLaw ζ × τ^ℕ`. -/
+theorem lintegral_exp_neg_tsum_ranked_pair (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P)
+    {Z : T → ℝ≥0∞} (hX : Measurable X) (hZ : Measurable Z) (a b : ℝ≥0∞) :
+    ∫⁻ ω, EReal.exp (-((a * ∑' n, u ω n * X (Y ω n) +
+        b * ∑' n, u ω n ^ 2 * Z (Y ω n) : ℝ≥0∞) : EReal)) ∂P =
+      EReal.exp (-((∫⁻ t, ∫⁻ x,
+        (1 - EReal.exp (-((a * (x * X t) + b * (x ^ 2 * Z t) : ℝ≥0∞) : EReal)))
+        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ∂τ : ℝ≥0∞) : EReal)) := by
+  obtain ⟨hu, hY, huY⟩ := h.fst_snd_indepFun_of_prod
+  have := h.isProbabilityMeasure
+  have hpts := hasLaw_sum_dirac_marks hu.aemeasurable
+    (hu.sum_dirac_rankedZetaPoissonLaw hζ0 hζ1) hY huY
+  have hf : Measurable fun p : ℝ≥0∞ × T => a * (p.1 * X p.2) + b * (p.1 ^ 2 * Z p.2) := by
+    fun_prop
+  have hL := (hasLaw_poissonProcessLaw_iff hpts.aemeasurable).1 hpts _ hf
+  simp only [lintegral_sum_measure, lintegral_dirac' _ hf,
+    tsum_add, ENNReal.tsum_mul_left] at hL
+  rw [hL, lintegral_prod_symm
+    (fun p : ℝ≥0∞ × T =>
+      1 - EReal.exp (-((a * (p.1 * X p.2) + b * (p.1 ^ 2 * Z p.2) : ℝ≥0∞) : EReal)))
+    (measurable_const.sub (EReal.measurable_exp_neg_coe_comp hf)).aemeasurable]
+
+/-- **Pair equality in law for marked ranked points:** if `(X, Z)` and `(X', Z')` are pairs of
+measurable marks whose `ζ`-scaled pair Laplace exponents agree, then
+`(∑' n, u n * X (Y n), ∑' n, u n ^ 2 * Z (Y n))` has the same law as
+`(∑' n, u' n * X' (Y' n), ∑' n, u' n ^ 2 * Z' (Y' n))`. -/
+theorem identDistrib_tsum_ranked_pair {Ω' T' : Type*} [MeasurableSpace Ω'] [MeasurableSpace T']
+    {P' : Measure Ω'} {τ' : Measure T'} [IsProbabilityMeasure τ']
+    {u' : Ω' → ℕ → ℝ≥0∞} {Y' : Ω' → ℕ → T'}
+    (hζ0 : 0 < ζ) (hζ1 : ζ < 1)
+    (h : HasLaw (fun ω => (u ω, Y ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ)) P)
+    (h' : HasLaw (fun ω => (u' ω, Y' ω))
+      ((rankedZetaPoissonLaw ζ).prod (Measure.infinitePi fun _ : ℕ => τ')) P')
+    {Z : T → ℝ≥0∞} (hX : Measurable X) (hZ : Measurable Z)
+    {X' Z' : T' → ℝ≥0∞} (hX' : Measurable X') (hZ' : Measurable Z')
+    (heq : ∀ a b : ℝ≥0∞,
+      ∫⁻ t, ∫⁻ x, (1 - EReal.exp (-((a * (x * X t) + b * (x ^ 2 * Z t) : ℝ≥0∞) : EReal)))
+        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ∂τ =
+      ∫⁻ t, ∫⁻ x, (1 - EReal.exp (-((a * (x * X' t) + b * (x ^ 2 * Z' t) : ℝ≥0∞) : EReal)))
+        ∂(zetaPoissonMeasure ζ).map ENNReal.ofReal ∂τ') :
+    IdentDistrib
+      (fun ω => (∑' n, u ω n * X (Y ω n), ∑' n, u ω n ^ 2 * Z (Y ω n)))
+      (fun ω => (∑' n, u' ω n * X' (Y' ω n), ∑' n, u' ω n ^ 2 * Z' (Y' ω n))) P P' := by
+  have := h.isProbabilityMeasure
+  have := h'.isProbabilityMeasure
+  obtain ⟨hu, hY, -⟩ := h.fst_snd_indepFun_of_prod
+  obtain ⟨hu', hY', -⟩ := h'.fst_snd_indepFun_of_prod
+  have hum := hu.aemeasurable
+  have hYm := hY.aemeasurable
+  have hum' := hu'.aemeasurable
+  have hYm' := hY'.aemeasurable
+  have hm1 : AEMeasurable (fun ω => (∑' n, u ω n * X (Y ω n), ∑' n, u ω n ^ 2 * Z (Y ω n))) P := by
+    fun_prop
+  have hm2 : AEMeasurable (fun ω =>
+      (∑' n, u' ω n * X' (Y' ω n), ∑' n, u' ω n ^ 2 * Z' (Y' ω n))) P' := by
+    fun_prop
+  let toPi : ℝ≥0∞ × ℝ≥0∞ → (Bool → ℝ≥0∞) := fun p b => if b then p.1 else p.2
+  let ofPi : (Bool → ℝ≥0∞) → ℝ≥0∞ × ℝ≥0∞ := fun f => (f true, f false)
+  have htoPi : Measurable toPi := measurable_pi_iff.2 fun b => by cases b <;> fun_prop
+  have hofPi : Measurable ofPi := by fun_prop
+  have hpi : IdentDistrib
+      (fun ω => toPi (∑' n, u ω n * X (Y ω n), ∑' n, u ω n ^ 2 * Z (Y ω n)))
+      (fun ω => toPi (∑' n, u' ω n * X' (Y' ω n), ∑' n, u' ω n ^ 2 * Z' (Y' ω n))) P P' := by
+    have h1 : AEMeasurable (fun ω =>
+        toPi (∑' n, u ω n * X (Y ω n), ∑' n, u ω n ^ 2 * Z (Y ω n))) P :=
+      htoPi.comp_aemeasurable hm1
+    have h2 : AEMeasurable (fun ω =>
+        toPi (∑' n, u' ω n * X' (Y' ω n), ∑' n, u' ω n ^ 2 * Z' (Y' ω n))) P' :=
+      htoPi.comp_aemeasurable hm2
+    refine ⟨h1, h2, ?_⟩
+    have := (Measure.isProbabilityMeasure_map_iff h1).2 ‹_›
+    have := (Measure.isProbabilityMeasure_map_iff h2).2 ‹_›
+    refine Measure.ext_of_lintegral_exp_neg_sum_nat_mul fun n => ?_
+    have hn : Measurable fun x : Bool → ℝ≥0∞ =>
+        EReal.exp (-((∑ i : Bool, (n i : ℝ≥0∞) * x i : ℝ≥0∞) : EReal)) :=
+      EReal.measurable_exp_neg_coe_comp (by fun_prop)
+    rw [lintegral_map' hn.aemeasurable h1, lintegral_map' hn.aemeasurable h2]
+    simp only [toPi, Fintype.sum_bool, ↓reduceIte, Bool.false_eq_true]
+    rw [lintegral_exp_neg_tsum_ranked_pair hζ0 hζ1 h hX hZ (n true) (n false),
+      lintegral_exp_neg_tsum_ranked_pair hζ0 hζ1 h' hX' hZ' (n true) (n false), heq]
+  exact hpi.comp hofPi
+
 /-! ### The normalized points with marks -/
 
 /-- **Invariance of the Poisson-Dirichlet weights with their marks** (Panchenko, Eq. (2.26)). Let
@@ -353,19 +512,23 @@ theorem HasLaw.lintegral_tsum_rpow_lt_top (hu : HasLaw u (rankedZetaPoissonLaw �
     fun f hf => lintegral_lintegral_zeta_of_blocks ν r hlaw hμ (fun _ => rfl) hf).trans_lt
     (by simp [ENNReal.add_lt_top])
 
+/-- The logarithm of the sum of the points is in `L^p` for every `1 ≤ p < ∞`. -/
+theorem HasLaw.memLp_log_tsum (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) (hζ0 : 0 < ζ)
+    (hζ1 : ζ < 1) {p : ℝ≥0} (hp : 1 ≤ p) :
+    MemLp (fun ω => Real.log (∑' n, u ω n).toReal) p P := by
+  obtain ⟨ν, r, Q, _, _, hμ, hB, hlaw, hid⟩ := exists_blocks_identDistrib_tsum hu
+  exact (hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)).memLp_iff.2
+    (memLp_log_lintegral_of_blocks ν r hζ0 hζ1 hB hlaw hμ (fun _ => rfl) hp)
+
 /-- The logarithm of the sum of the points is integrable. -/
 theorem HasLaw.integrable_log_tsum (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) (hζ0 : 0 < ζ)
-    (hζ1 : ζ < 1) : Integrable (fun ω => Real.log (∑' n, u ω n).toReal) P := by
-  obtain ⟨ν, r, Q, _, _, hμ, hB, hlaw, hid⟩ := exists_blocks_identDistrib_tsum hu
-  exact (hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)).integrable_iff.2
-    (integrable_log_lintegral_of_blocks ν r hζ0 hζ1 hB hlaw hμ fun _ => rfl)
+    (hζ1 : ζ < 1) : Integrable (fun ω => Real.log (∑' n, u ω n).toReal) P :=
+  memLp_one_iff_integrable.1 (hu.memLp_log_tsum hζ0 hζ1 (p := 1) le_rfl)
 
 /-- The logarithm of the sum of the points is square-integrable. -/
 theorem HasLaw.memLp_two_log_tsum (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) (hζ0 : 0 < ζ)
-    (hζ1 : ζ < 1) : MemLp (fun ω => Real.log (∑' n, u ω n).toReal) 2 P := by
-  obtain ⟨ν, r, Q, _, _, hμ, hB, hlaw, hid⟩ := exists_blocks_identDistrib_tsum hu
-  exact (hid.comp (u := fun x : ℝ≥0∞ => Real.log x.toReal) (by fun_prop)).memLp_iff.2
-    (memLp_two_log_lintegral_of_blocks ν r hζ0 hζ1 hB hlaw hμ fun _ => rfl)
+    (hζ1 : ζ < 1) : MemLp (fun ω => Real.log (∑' n, u ω n).toReal) 2 P :=
+  hu.memLp_log_tsum hζ0 hζ1 (p := 2) one_le_two
 
 /-- The logarithm of the largest ranked point `u 0` is integrable. -/
 theorem HasLaw.integrable_log_zero (hu : HasLaw u (rankedZetaPoissonLaw ζ) P) (hζ0 : 0 < ζ)

@@ -158,6 +158,16 @@ private theorem abs_tanh_div_le (x y : ℝ) : |tanh x / y| ≤ 1 / |y| := by
   rw [abs_div]
   exact div_le_div_of_nonneg_right (abs_tanh_lt_one x).le (abs_nonneg _)
 
+private theorem abs_tanh_div_tanh_le (hJ : 0 < J) (x : ℝ) :
+    |tanh x / tanh J| ≤ 1 / tanh J := by
+  simpa only [abs_of_pos (Real.tanh_pos hJ)] using abs_tanh_div_le x (tanh J)
+
+private theorem measurable_tanh_recursion_div (hf : Measurable f) {V : Type*} [Fintype V]
+    (G : SimpleGraph V) (J b : ℝ) (l : ℕ) (v : V) :
+    Measurable fun ω : V → Ω => tanh rec[G, f, J, ω, b, l, v] / tanh J :=
+  (by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
+    (measurable_recursion hf G J b l v)
+
 /-- The expected value of the recursion from the boundary `b` converges as `n → ∞`. -/
 private theorem tendsto_integral_boundary (hf : Measurable f) (J b : ℝ) {c : ℝ≥0} {p : ℕ → I}
     (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) {m : ℕ} (e : ∀ n, Fin m → Fin (n + 1))
@@ -216,11 +226,9 @@ private theorem tendsto_integral_integral_bracket (hf : Measurable f) (hJ : 0 < 
   set bad : (n : ℕ) → Fin m → Set (SimpleGraph (Fin (n + 1))) :=
     fun n j => {G | ¬(G.induce {w | G.edist (e n j) w ≤ (l + 1 : ℕ)}).IsTree} with hbad
   have hBm : ∀ n G j, Measurable fun ω => B n G ω j := fun n G j =>
-    (by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J 0 _ _)
+    measurable_tanh_recursion_div hf G J 0 _ _
   have hUm : ∀ n G j, Measurable fun ω => U n G ω j := fun n G j =>
-    (by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J J _ _)
+    measurable_tanh_recursion_div hf G J J _ _
   set H : (n : ℕ) → SimpleGraph (Fin (n + 1)) → (Fin (n + 1) → Ω) → ℝ := fun n G ω =>
     K * (∑ j, (U n G ω j - B n G ω j)) + D * ∑ j, (bad n j).indicator 1 G with hH
   have herr : Tendsto (fun n =>
@@ -230,8 +238,7 @@ private theorem tendsto_integral_integral_bracket (hf : Measurable f) (hJ : 0 < 
     have hint : ∀ {n : ℕ} {g : (Fin (n + 1) → Ω) → ℝ}, Measurable g → (∀ ω, |g ω| ≤ 1 / tanh J) →
         Integrable g (Measure.pi fun _ => ρ) := fun hg hgC =>
       .of_bound hg.aestronglyMeasurable _ (.of_forall hgC)
-    have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := fun x => by
-      simpa only [abs_of_pos htJ] using abs_tanh_div_le x (tanh J)
+    have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := abs_tanh_div_tanh_le hJ
     have heq : ∀ n, ∫ G, ∫ ω, H n G ω ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1)) =
         K * ∑ j, ((∫ G, ∫ ω, U n G ω j ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) -
             ∫ G, ∫ ω, B n G ω j ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) +
@@ -319,17 +326,13 @@ theorem tendsto_integral_magnetization_binomialRandom (hf : Measurable f) (hf0 :
     fun n j => {G | ¬(G.induce {w | G.edist (e n j) w ≤ (l + 1 : ℕ)}).IsTree} with hbad
   have hBU : ∀ n G ω j, |U n G ω j - B n G ω j| ≤ 2 / tanh J := fun n G ω j => by
     refine (abs_sub _ _).trans ?_
-    have h1 := abs_tanh_div_le rec[G, f, J, ω, J, l + 1, e n j] (tanh J)
-    have h2 := abs_tanh_div_le rec[G, f, J, ω, 0, l + 1, e n j] (tanh J)
-    rw [abs_of_pos htJ] at h1 h2
-    calc _ ≤ 1 / tanh J + 1 / tanh J := add_le_add h1 h2
+    calc _ ≤ 1 / tanh J + 1 / tanh J :=
+          add_le_add (abs_tanh_div_tanh_le hJ _) (abs_tanh_div_tanh_le hJ _)
       _ = 2 / tanh J := by ring
   have hBm : ∀ n G j, Measurable fun ω => B n G ω j := fun n G j =>
-    (by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J 0 _ _)
+    measurable_tanh_recursion_div hf G J 0 _ _
   have hUm : ∀ n G j, Measurable fun ω => U n G ω j := fun n G j =>
-    (by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J J _ _)
+    measurable_tanh_recursion_div hf G J J _ _
   set H : (n : ℕ) → SimpleGraph (Fin (n + 1)) → (Fin (n + 1) → Ω) → ℝ := fun n G ω =>
     K * (∑ j, (U n G ω j - B n G ω j)) + D * ∑ j, (bad n j).indicator 1 G with hH
   have hsum : ∀ n G ω, |∑ j, (U n G ω j - B n G ω j)| ≤ m * (2 / tanh J) := fun n G ω =>
@@ -422,14 +425,9 @@ theorem exists_forall_eventually_integral_abs_magnetization_sub_lt (hf : Measura
     fun G ω => ⟪fun x => ((x 0 : ℤˣ) : ℝ)⟫[G, f, J, ω] with hM
   set bad : Set (SimpleGraph (Fin (n + 1))) :=
     {G | ¬(G.induce {w | G.edist 0 w ≤ (l + 1 : ℕ)}).IsTree} with hbad
-  have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := fun x => by
-    simpa only [abs_of_pos htJ] using abs_tanh_div_le x (tanh J)
-  have hBm : ∀ G, Measurable (B G) := fun G =>
-    (by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J 0 _ _)
-  have hUm : ∀ G, Measurable (U G) := fun G =>
-    (by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J J _ _)
+  have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := abs_tanh_div_tanh_le hJ
+  have hBm : ∀ G, Measurable (B G) := fun G => measurable_tanh_recursion_div hf G J 0 _ _
+  have hUm : ∀ G, Measurable (U G) := fun G => measurable_tanh_recursion_div hf G J J _ _
   have hMm : ∀ G, Measurable (M G) := fun G =>
     G.measurable_integral_tilted_isingEnergy
       (h := fun (ω : Fin (n + 1) → Ω) w => f (ω w)) (fun w => hf.comp (measurable_pi_apply w))
@@ -502,8 +500,7 @@ theorem tendsto_integral_covariance_binomialRandom (hf : Measurable f) (hf0 : �
             ⟪fun x => ((x (k n) : ℤˣ) : ℝ)⟫[G, f, J, ω])
           ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop (𝓝 0) := by
   have htJ : 0 < tanh J := Real.tanh_pos hJ
-  have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := fun x => by
-    simpa only [abs_of_pos htJ] using abs_tanh_div_le x (tanh J)
+  have habs : ∀ x, |tanh x / tanh J| ≤ 1 / tanh J := abs_tanh_div_tanh_le hJ
   refine Metric.tendsto_nhds.2 fun ε hε => ?_
   have hgap := (tendsto_boundary_gap (ρ := ρ) hf J c h).const_mul (2 : ℝ)
   rw [mul_zero] at hgap
@@ -538,11 +535,9 @@ theorem tendsto_integral_covariance_binomialRandom (hf : Measurable f) (hf0 : �
       Integrable g (Measure.pi fun _ => ρ) := fun hg hgC =>
     .of_bound hg.aestronglyMeasurable _ (.of_forall hgC)
   have hUi : ∀ n G, Integrable (U n G) (Measure.pi fun _ => ρ) := fun n G =>
-    hint ((by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J J _ _)) fun _ => habs _
+    hint (measurable_tanh_recursion_div hf G J J _ _) fun _ => habs _
   have hBi : ∀ n G, Integrable (B n G) (Measure.pi fun _ => ρ) := fun n G =>
-    hint ((by fun_prop : Measurable fun y : ℝ => tanh y / tanh J).comp
-      (measurable_recursion hf G J 0 _ _)) fun _ => habs _
+    hint (measurable_tanh_recursion_div hf G J 0 _ _) fun _ => habs _
   have herr : Tendsto (fun n => 2 * ((∫ G, ∫ ω, U n G ω ∂(Measure.pi fun _ => ρ)
           ∂G(Fin (n + 1), p (n + 1))) -
         ∫ G, ∫ ω, B n G ω ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) +
