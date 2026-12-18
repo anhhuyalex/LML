@@ -382,4 +382,20 @@ theorem Measure.ext_of_integral_prod_pow_eq {A : Type*} [Fintype A] {M M' : Meas
   rwa [Measure.map_congr (hcid hM), Measure.map_congr (hcid hM'), Measure.map_id',
     Measure.map_id'] at this
 
+/-- A finite measure on `ℝ`, carried by a bounded set, is determined by its moments. -/
+theorem Measure.ext_of_integral_pow_eq {M M' : Measure ℝ} [IsFiniteMeasure M]
+    [IsFiniteMeasure M'] {K : ℝ} (hM : ∀ᵐ x ∂M, |x| ≤ K) (hM' : ∀ᵐ x ∂M', |x| ≤ K)
+    (h : ∀ n : ℕ, ∫ x, x ^ n ∂M = ∫ x, x ^ n ∂M') : M = M' := by
+  set e := (MeasurableEquiv.funUnique Unit ℝ).symm with he
+  have hae : ∀ {m : Measure ℝ}, (∀ᵐ x ∂m, |x| ≤ K) → ∀ᵐ x ∂m.map e, ∀ a, |x a| ≤ K :=
+    fun hm => (e.measurableEmbedding.ae_map_iff).2 <| hm.mono fun x hx _ => hx
+  have hmom : ∀ (m : Measure ℝ) (k : Unit → ℕ),
+      ∫ x, ∏ a, x a ^ k a ∂m.map e = ∫ x, x ^ k () ∂m := fun m k => by
+    rw [integral_map_equiv]
+    exact integral_congr_ae (ae_of_all _ fun x => by simp [he])
+  have := Measure.ext_of_integral_prod_pow_eq (hae hM) (hae hM') fun k => by
+    rw [hmom, hmom, h]
+  simpa only [MeasurableEquiv.map_map_symm, MeasurableEquiv.map_symm_map] using
+    congrArg (Measure.map e.symm) this
+
 end MeasureTheory

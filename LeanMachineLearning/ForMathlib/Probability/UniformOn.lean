@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.BigOperators.HypercubeProduct
 public import Mathlib.Probability.UniformOn
 public import Mathlib.Algebra.BigOperators.Expect
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
@@ -71,7 +72,7 @@ theorem integral_pi_uniformOn_univ_eq_expect {ι Ω 𝕜 : Type*} [Fintype ι] [
 /-- **The uniform random sign** averages a function over `1` and `-1`. -/
 theorem integral_units_uniformOn_eq (f : ℤˣ → E) :
     ∫ u, f u ∂(uniformOn (univ : Set ℤˣ)) = (2 : ℝ)⁻¹ • (f 1 + f (-1)) := by
-  rw [integral_uniformOn_univ, Fintype.card_units_int, UnitsInt.univ, Finset.sum_pair (by decide)]
+  rw [integral_uniformOn_univ, Fintype.card_units_int, sum_units_int]
   norm_num
 
 /-- **Every bijection between finite types preserves the uniform law.** -/

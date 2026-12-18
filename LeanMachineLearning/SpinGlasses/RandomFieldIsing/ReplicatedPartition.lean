@@ -143,7 +143,7 @@ theorem rfimPartition_pow_eq_integral_prod {N : ℕ} {β : ℝ} (hβ : 0 ≤ β)
     ∏ a, (Real.exp (q * S (s a) * g a) * K (s a))
   have e1 : rfimPartition β h ^ n =
       ∑ s : Fin n → Fin N → ℤˣ, ∏ a, (Real.exp (β / (2 * N) * S (s a) ^ 2) * K (s a)) := by
-    rw [← Fin.prod_const, rfimPartition]
+    rw [← Fin.prod_const, rfimPartition_def]
     simp_rw [S, K, ← Real.exp_add]
     rw [Finset.prod_univ_sum (fun _ : Fin n => (Finset.univ : Finset (Fin N → ℤˣ)))
       (fun _ σ => Real.exp (β / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 +

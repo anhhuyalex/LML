@@ -50,6 +50,13 @@ noncomputable def cwMagLaw (ι : Type*) [Fintype ι] (β h₀ : ℝ) : Measure �
       β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ)).map
     fun σ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι
 
+theorem cwMagLaw_def (ι : Type*) [Fintype ι] (β h₀ : ℝ) :
+    cwMagLaw ι β h₀ =
+      letI : MeasurableSpace (ι → ℤˣ) := ⊤
+      (Measure.count.tilted fun σ : ι → ℤˣ =>
+          β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ)).map
+        fun σ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι := rfl
+
 private theorem isProbabilityMeasure_cwMagLaw (ι : Type*) [Fintype ι] (β h₀ : ℝ) :
     IsProbabilityMeasure (cwMagLaw ι β h₀) := by
   let _ : MeasurableSpace (ι → ℤˣ) := ⊤
@@ -124,7 +131,7 @@ theorem cwMagLaw_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (β h₀ : ℝ
   rw [← ENNReal.ofReal_toReal (measure_ne_top _ _)]
   congr 1
   change (cwMagLaw ι β h₀).real S = _
-  rw [cwMagLaw, Measure.real, Measure.map_apply (measurable_of_finite _) hS]
+  rw [cwMagLaw_def, Measure.real, Measure.map_apply (measurable_of_finite _) hS]
   have hreal := real_count_tilted_finset (α := ι → ℤˣ)
     (fun σ => β / (2 * Fintype.card ι) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2 + h₀ * ∑ i, ((σ i : ℤ) : ℝ))
     (Finset.univ.filter fun σ : ι → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card ι ∈ S)
@@ -305,7 +312,7 @@ theorem tendsto_inv_mul_log_integral_exp_mul_cwMagLaw (β h' : ℝ) :
     ((eventually_gt_atTop 0).mono fun N hN => by
       let _ : MeasurableSpace (Fin N → ℤˣ) := ⊤
       change cwMagLaw (Fin N) β 0 (Icc (-1 : ℝ) 1)ᶜ = 0
-      rw [cwMagLaw, Measure.map_apply (measurable_of_finite _) measurableSet_Icc.compl]
+      rw [cwMagLaw_def, Measure.map_apply (measurable_of_finite _) measurableSet_Icc.compl]
       have hempty : (fun σ : Fin N → ℤˣ => (∑ i, ((σ i : ℤ) : ℝ)) / Fintype.card (Fin N)) ⁻¹'
           (Icc (-1 : ℝ) 1)ᶜ = ∅ := by
         ext σ

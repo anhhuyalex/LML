@@ -18,12 +18,12 @@ public import Mathlib.Analysis.Calculus.MeanValue
 
 Krzakala--Zdeborová, Exercise 2.1, item 5.  For i.i.d. signs `ω_k` with `P (ω_k = ±1) = 1/2` on
 the sequence space `ℕ → ℤˣ`, the Efron--Stein bound for a function of the first `m + 1` signs
-(`variance_comp_signSum_le`) reads
+(`variance_comp_sum_rademacher_le`) reads
 `Var f(Z_{m+1}) ≤ (m+1)/4 𝔼 (f(Z_{m+1} - ω_m h + h) - f(Z_{m+1} - ω_m h - h))²`
 with `Z_n = n^{-1/2} ∑_{k<n} ω_k` and `h = (m+1)^{-1/2}`.  If `f'` is bounded and Lipschitz, the
 mean value theorem replaces the right side by `𝔼 f'(Z_{m+1})² + O(h)`
 (`abs_sq_slope_sub_sq_deriv_le`), and the central limit theorem
-(`tendstoInDistribution_normalizedSignSum`, from Mathlib) passes to the limit.
+(`tendstoInDistribution_inv_sqrt_mul_sum_rademacher`, from Mathlib) passes to the limit.
 
 * `variance_gaussianReal_le_integral_sq_deriv_of_bounded`: `Var f(X) ≤ 𝔼 f'(X)²` for
   `X ∼ N(0, 1)` and `f` bounded with bounded Lipschitz derivative.
@@ -76,21 +76,26 @@ section Rademacher
 /-- The Rademacher law on `ℤˣ`: `±1` with probability `1/2` each. -/
 noncomputable def rademacher : Measure ℤˣ := Ber((1 : ℤˣ), -1, ⟨1 / 2, by norm_num, by norm_num⟩)
 
-instance : IsProbabilityMeasure rademacher := by simp only [rademacher]; infer_instance
+theorem rademacher_def :
+    rademacher = Ber((1 : ℤˣ), -1, ⟨1 / 2, by norm_num, by norm_num⟩) := rfl
 
-/-- The partial sum `∑_{k < n} ω_k` of a sequence of signs. -/
-def signSum (n : ℕ) (ω : ℕ → ℤˣ) : ℝ := ∑ k ∈ Finset.range n, ((ω k : ℤ) : ℝ)
+instance : IsProbabilityMeasure rademacher := by rw [rademacher_def]; infer_instance
 
-theorem measurable_signSum (n : ℕ) : Measurable (signSum n) :=
-  Finset.measurable_sum _ fun k _ => (measurable_of_finite fun u : ℤˣ => ((u : ℤ) : ℝ)).comp
-    (measurable_pi_apply k)
+@[simp]
+theorem integral_rademacher (g : ℤˣ → ℝ) : ∫ u, g u ∂rademacher = (g 1 + g (-1)) / 2 := by
+  rw [rademacher_def, integral_bernoulliMeasure]
+  simp only [smul_eq_mul]
+  simp
+  ring
 
 /-- **Efron--Stein for the first `m + 1` signs of an infinite sequence** (Exercise 2.1, item 4,
 on one probability space): `Var f(a S_{m+1}) ≤ (m+1)/4 𝔼 (f(a S_m + a) - f(a S_m - a))²`. -/
-theorem variance_comp_signSum_le (f : ℝ → ℝ) (a : ℝ) (m : ℕ) :
-    Var[fun ω => f (a * signSum (m + 1) ω); Measure.infinitePi fun _ : ℕ => rademacher] ≤
-      (m + 1) / 4 * ∫ ω, (f (a * signSum m ω + a) - f (a * signSum m ω - a)) ^ 2
-        ∂Measure.infinitePi fun _ : ℕ => rademacher := by
+theorem variance_comp_sum_rademacher_le (f : ℝ → ℝ) (a : ℝ) (m : ℕ) :
+    Var[fun ω => f (a * ∑ k ∈ Finset.range (m + 1), ((ω k : ℤ) : ℝ));
+        Measure.infinitePi fun _ : ℕ => rademacher] ≤
+      (m + 1) / 4 * ∫ ω, (f (a * ∑ k ∈ Finset.range m, ((ω k : ℤ) : ℝ) + a) -
+        f (a * ∑ k ∈ Finset.range m, ((ω k : ℤ) : ℝ) - a)) ^ 2
+          ∂Measure.infinitePi fun _ : ℕ => rademacher := by
   have h := variance_comp_sum_pi_bernoulli_le (p := ⟨1 / 2, by norm_num, by norm_num⟩) f a m
   change Var[_; Measure.pi fun _ : Fin (m + 1) => rademacher] ≤ _ * ∫ τ : Fin m → ℤˣ, _
     ∂Measure.pi fun _ : Fin m => rademacher at h
@@ -98,92 +103,81 @@ theorem variance_comp_signSum_le (f : ℝ → ℝ) (a : ℝ) (m : ℕ) :
     ← (Measure.measurePreserving_prefixMap rademacher m).map_eq, variance_map, integral_map] at h
   · convert h using 2
     · funext ω
-      simp [signSum, Fin.sum_univ_eq_sum_range (fun i => ((ω i : ℤ) : ℝ)) (m + 1)]
+      simp [Fin.sum_univ_eq_sum_range (fun i => ((ω i : ℤ) : ℝ)) (m + 1)]
     · norm_num; ring
     · refine integral_congr_ae (ae_of_all _ fun x => ?_)
-      simp [signSum, Fin.sum_univ_eq_sum_range (fun i => ((x i : ℤ) : ℝ)) m]
+      simp [Fin.sum_univ_eq_sum_range (fun i => ((x i : ℤ) : ℝ)) m]
   all_goals first
     | exact (Measurable.of_eval fun i => measurable_pi_apply _).aemeasurable
     | exact (measurable_of_finite _).aestronglyMeasurable
     | exact (measurable_of_finite _).aemeasurable
 
-/-- The `k`-th sign as a real random variable. -/
-def signCoord (k : ℕ) (ω : ℕ → ℤˣ) : ℝ := ((ω k : ℤ) : ℝ)
-
-/-- The normalized sum `Z_n = n^{-1/2} ∑_{k<n} ω_k`. -/
-noncomputable def normalizedSignSum (n : ℕ) (ω : ℕ → ℤˣ) : ℝ := (√(n : ℝ))⁻¹ * signSum n ω
-
-theorem measurable_signCoord (k : ℕ) : Measurable (signCoord k) :=
-  (measurable_of_finite fun u : ℤˣ => ((u : ℤ) : ℝ)).comp (measurable_pi_apply k)
-
-theorem measurable_normalizedSignSum (n : ℕ) : Measurable (normalizedSignSum n) :=
-  measurable_const.mul (measurable_signSum n)
-
 /-- A function of one sign has the Rademacher mean. -/
-theorem integral_comp_signCoord (g : ℝ → ℝ) (k : ℕ) :
-    ∫ ω, g (signCoord k ω) ∂(Measure.infinitePi fun _ : ℕ => rademacher) =
-      (1 / 2) * g 1 + (1 / 2) * g (-1) := by
+theorem integral_comp_eval_rademacher (g : ℝ → ℝ) (k : ℕ) :
+    ∫ ω, g ((ω k : ℤ) : ℝ) ∂(Measure.infinitePi fun _ : ℕ => rademacher) =
+      (g 1 + g (-1)) / 2 := by
   have h := (measurePreserving_eval_infinitePi (fun _ : ℕ => rademacher) k).map_eq
   have := integral_map (μ := Measure.infinitePi fun _ : ℕ => rademacher)
     (measurable_pi_apply k).aemeasurable
     (measurable_of_finite fun u : ℤˣ => g ((u : ℤ) : ℝ)).aestronglyMeasurable
   rw [h] at this
-  simp only [signCoord]
-  rw [← this]
-  simp only [rademacher, integral_bernoulliMeasure, smul_eq_mul]
+  rw [← this, integral_rademacher]
   simp
-  norm_num
-
-theorem integral_signCoord (k : ℕ) :
-    ∫ ω, signCoord k ω ∂(Measure.infinitePi fun _ : ℕ => rademacher) = 0 := by
-  simpa using integral_comp_signCoord id k
-
-theorem variance_signCoord (k : ℕ) :
-    Var[signCoord k; Measure.infinitePi fun _ : ℕ => rademacher] = 1 := by
-  rw [variance_of_integral_eq_zero (measurable_signCoord k).aemeasurable (integral_signCoord k)]
-  have := integral_comp_signCoord (fun x => x ^ 2) k
-  rw [this]
-  norm_num
-
-theorem abs_signCoord (k : ℕ) (ω : ℕ → ℤˣ) : |signCoord k ω| = 1 :=
-  abs_unit_intCast _
 
 /-- **The central limit theorem for Rademacher sums:** `n^{-1/2} ∑_{k<n} ω_k → N(0, 1)` in
 distribution. -/
-theorem tendstoInDistribution_normalizedSignSum :
-    MeasureTheory.TendstoInDistribution normalizedSignSum atTop (id : ℝ → ℝ)
+theorem tendstoInDistribution_inv_sqrt_mul_sum_rademacher :
+    MeasureTheory.TendstoInDistribution
+      (fun (n : ℕ) (ω : ℕ → ℤˣ) => (√(n : ℝ))⁻¹ * ∑ k ∈ Finset.range n, ((ω k : ℤ) : ℝ))
+      atTop (id : ℝ → ℝ)
       (fun _ => Measure.infinitePi fun _ : ℕ => rademacher) (gaussianReal 0 1) := by
   set P : Measure (ℕ → ℤˣ) := Measure.infinitePi fun _ : ℕ => rademacher with hP
-  have hY : HasLaw (id : ℝ → ℝ) (gaussianReal 0 Var[signCoord 0; P].toNNReal)
-      (gaussianReal 0 1) := by
-    rw [variance_signCoord]
+  set X : ℕ → (ℕ → ℤˣ) → ℝ := fun k ω => ((ω k : ℤ) : ℝ) with hXdef
+  have hXm : ∀ k, Measurable (X k) := fun k => by fun_prop
+  have hX0 : ∫ ω, X 0 ω ∂P = 0 := by
+    have := integral_comp_eval_rademacher id 0
+    simpa [hXdef, hP] using this
+  have hvar : Var[X 0; P] = 1 := by
+    rw [variance_of_integral_eq_zero (hXm 0).aemeasurable hX0]
+    have := integral_comp_eval_rademacher (fun x => x ^ 2) 0
+    rw [hP]
+    simp only [hXdef]
+    rw [this]
+    norm_num
+  have hY : HasLaw (id : ℝ → ℝ) (gaussianReal 0 Var[X 0; P].toNNReal) (gaussianReal 0 1) := by
+    rw [hvar]
     simp
-  have hX : MemLp (signCoord 0) 2 P :=
-    MemLp.of_bound (measurable_signCoord 0).aestronglyMeasurable 1
-      (ae_of_all _ fun ω => by simp [abs_signCoord])
-  have hindep : iIndepFun signCoord P :=
+  have hX : MemLp (X 0) 2 P :=
+    MemLp.of_bound (hXm 0).aestronglyMeasurable 1
+      (ae_of_all _ fun ω => by simp [hXdef, abs_unit_intCast])
+  have hindep : iIndepFun X P :=
     iIndepFun_infinitePi (P := fun _ : ℕ => rademacher)
       (X := fun _ (u : ℤˣ) => ((u : ℤ) : ℝ)) fun _ => measurable_of_finite _
-  have hident : ∀ i, IdentDistrib (signCoord i) (signCoord 0) P P := fun i =>
+  have hident : ∀ i, IdentDistrib (X i) (X 0) P P := fun i =>
     identDistrib_comp_eval_infinitePi (f := fun u : ℤˣ => ((u : ℤ) : ℝ)) rademacher
       (measurable_of_finite _) i 0
   have := tendstoInDistribution_inv_sqrt_mul_sum_sub hY hX hindep hident
-  have hfun : normalizedSignSum = fun (n : ℕ) (ω : ℕ → ℤˣ) =>
-      (√(n : ℝ))⁻¹ * (∑ k ∈ Finset.range n, signCoord k ω - n * ∫ x, signCoord 0 x ∂P) := by
+  have hfun : (fun (n : ℕ) (ω : ℕ → ℤˣ) =>
+      (√(n : ℝ))⁻¹ * ∑ k ∈ Finset.range n, ((ω k : ℤ) : ℝ)) =
+      fun (n : ℕ) (ω : ℕ → ℤˣ) =>
+        (√(n : ℝ))⁻¹ * (∑ k ∈ Finset.range n, X k ω - n * ∫ x, X 0 x ∂P) := by
     funext n ω
-    rw [integral_signCoord]
-    simp [normalizedSignSum, signSum, signCoord]
+    rw [hX0]
+    simp [hXdef]
   rw [hfun]
   exact this
 
 /-- Weak convergence of the normalized Rademacher sums, for bounded continuous test functions. -/
-theorem tendsto_integral_comp_normalizedSignSum {g : ℝ → ℝ} (hg : Continuous g) {C : ℝ}
-    (hC : ∀ x, |g x| ≤ C) :
-    Tendsto (fun n => ∫ ω, g (normalizedSignSum n ω) ∂Measure.infinitePi fun _ : ℕ => rademacher)
+theorem tendsto_integral_comp_inv_sqrt_mul_sum_rademacher {g : ℝ → ℝ} (hg : Continuous g)
+    {C : ℝ} (hC : ∀ x, |g x| ≤ C) :
+    Tendsto (fun n : ℕ => ∫ ω, g ((√(n : ℝ))⁻¹ * ∑ k ∈ Finset.range n, ((ω k : ℤ) : ℝ))
+        ∂Measure.infinitePi fun _ : ℕ => rademacher)
       atTop (𝓝 (∫ x, g x ∂gaussianReal 0 1)) := by
   have := (tendstoInDistribution_iff_forall_integral_rclike_tendsto ℝ
-    (fun n => (measurable_normalizedSignSum n).aemeasurable) aemeasurable_id).1
-    tendstoInDistribution_normalizedSignSum
+    (fun n : ℕ => (show Measurable fun ω : ℕ → ℤˣ =>
+        (√(n : ℝ))⁻¹ * ∑ k ∈ Finset.range n, ((ω k : ℤ) : ℝ) by
+      fun_prop).aemeasurable) aemeasurable_id).1
+    tendstoInDistribution_inv_sqrt_mul_sum_rademacher
     (BoundedContinuousFunction.ofNormedAddCommGroup g hg C fun x => by simpa using hC x)
   simpa using this
 
@@ -198,6 +192,8 @@ theorem variance_gaussianReal_le_integral_sq_deriv_of_bounded {f : ℝ → ℝ}
   set P : Measure (ℕ → ℤˣ) := Measure.infinitePi fun _ : ℕ => rademacher with hP
   have hfc : Continuous f := hf.continuous
   have hdc : Continuous (deriv f) := hL.continuous
+  set S : ℕ → (ℕ → ℤˣ) → ℝ := fun n ω => ∑ k ∈ Finset.range n, ((ω k : ℤ) : ℝ) with hSdef
+  set Z : ℕ → (ℕ → ℤˣ) → ℝ := fun n ω => (√(n : ℝ))⁻¹ * S n ω with hZdef
   set h : ℕ → ℝ := fun m => (√((m + 1 : ℕ) : ℝ))⁻¹ with hh
   have hhpos : ∀ m, 0 < h m := fun m => by
     simp only [hh]; positivity
@@ -206,43 +202,43 @@ theorem variance_gaussianReal_le_integral_sq_deriv_of_bounded {f : ℝ → ℝ}
     rw [Real.sq_sqrt (by positivity)]
     push_cast
     simp
-  have hZ : ∀ m ω, normalizedSignSum (m + 1) ω = h m * signSum (m + 1) ω := fun m ω => rfl
-  have hmS : ∀ k, Measurable (signSum k) := measurable_signSum
-  have hmZ : ∀ n, Measurable (normalizedSignSum n) := measurable_normalizedSignSum
+  have hZ : ∀ m ω, Z (m + 1) ω = h m * S (m + 1) ω := fun m ω => rfl
+  have hmS : ∀ k, Measurable (S k) := fun k => by simp only [hSdef]; fun_prop
+  have hmZ : ∀ n, Measurable (Z n) := fun n => (hmS n).const_mul _
   -- the finite-`n` inequality
-  have key : ∀ m, Var[fun ω => f (normalizedSignSum (m + 1) ω); P] ≤
-      ∫ ω, deriv f (normalizedSignSum (m + 1) ω) ^ 2 ∂P + 4 * M * L * h m := by
+  have key : ∀ m, Var[fun ω => f (Z (m + 1) ω); P] ≤
+      ∫ ω, deriv f (Z (m + 1) ω) ^ 2 ∂P + 4 * M * L * h m := by
     intro m
-    have hv := variance_comp_signSum_le f (h m) m
+    have hv := variance_comp_sum_rademacher_le f (h m) m
     have hpt : ∀ ω, ((m : ℝ) + 1) / 4 *
-        (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2 ≤
-        deriv f (normalizedSignSum (m + 1) ω) ^ 2 + 4 * M * L * h m := by
+        (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2 ≤
+        deriv f (Z (m + 1) ω) ^ 2 + 4 * M * L * h m := by
       intro ω
-      have hS : signSum (m + 1) ω = signSum m ω + signCoord m ω := by
-        simp [signSum, signCoord, Finset.sum_range_succ]
-      have huv : |h m * signSum m ω - normalizedSignSum (m + 1) ω| ≤ h m := by
+      have hS : S (m + 1) ω = S m ω + ((ω m : ℤ) : ℝ) := by
+        simp [hSdef, Finset.sum_range_succ]
+      have huv : |h m * S m ω - Z (m + 1) ω| ≤ h m := by
         rw [hZ, hS]
-        calc |h m * signSum m ω - h m * (signSum m ω + signCoord m ω)|
-            = h m * |signCoord m ω| := by
+        calc |h m * S m ω - h m * (S m ω + ((ω m : ℤ) : ℝ))|
+            = h m * |((ω m : ℤ) : ℝ)| := by
               rw [← mul_sub, abs_mul, abs_of_pos (hhpos m)]
               simp [abs_neg]
-          _ = h m := by rw [abs_signCoord, mul_one]
+          _ = h m := by rw [abs_unit_intCast, mul_one]
           _ ≤ h m := le_rfl
       have h1 := abs_sq_slope_sub_sq_deriv_le hf hM hL (hhpos m) huv
       have e : ((m : ℝ) + 1) / 4 = 1 / (4 * h m ^ 2) := by
         rw [hhsq]; field_simp
       have h2 := (abs_le.1 h1).2
       calc ((m : ℝ) + 1) / 4 *
-            (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2
-          = (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2 / (4 * h m ^ 2) := by
+            (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2
+          = (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2 / (4 * h m ^ 2) := by
             rw [e]; ring
         _ ≤ _ := by linarith
-    have hmeas : ∀ c : ℝ, Measurable fun ω => f (h m * signSum m ω + c) :=
+    have hmeas : ∀ c : ℝ, Measurable fun ω => f (h m * S m ω + c) :=
       fun c => hfc.measurable.comp (((hmS m).const_mul _).add_const _)
-    have hmZm : Measurable fun ω => deriv f (normalizedSignSum (m + 1) ω) :=
+    have hmZm : Measurable fun ω => deriv f (Z (m + 1) ω) :=
       hdc.measurable.comp (hmZ _)
     have i1 : Integrable (fun ω => ((m : ℝ) + 1) / 4 *
-        (f (h m * signSum m ω + h m) - f (h m * signSum m ω - h m)) ^ 2) P := by
+        (f (h m * S m ω + h m) - f (h m * S m ω - h m)) ^ 2) P := by
       refine Integrable.of_bound (C := ((m : ℝ) + 1) / 4 * (2 * B) ^ 2)
         (measurable_const.mul
           (((hmeas _).sub (by simpa [sub_eq_add_neg] using hmeas (-h m))).pow_const 2)
@@ -250,27 +246,27 @@ theorem variance_gaussianReal_le_integral_sq_deriv_of_bounded {f : ℝ → ℝ}
         (ae_of_all _ fun ω => ?_)
       rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (by positivity), abs_pow]
       refine mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (abs_nonneg _) ?_ 2) (by positivity)
-      calc _ ≤ |f (h m * signSum m ω + h m)| + |f (h m * signSum m ω - h m)| := abs_sub _ _
-        _ ≤ 2 * B := by linarith [hB (h m * signSum m ω + h m), hB (h m * signSum m ω - h m)]
-    have i3 : Integrable (fun ω => deriv f (normalizedSignSum (m + 1) ω) ^ 2) P :=
+      calc _ ≤ |f (h m * S m ω + h m)| + |f (h m * S m ω - h m)| := abs_sub _ _
+        _ ≤ 2 * B := by linarith [hB (h m * S m ω + h m), hB (h m * S m ω - h m)]
+    have i3 : Integrable (fun ω => deriv f (Z (m + 1) ω) ^ 2) P :=
       Integrable.of_bound (C := (M : ℝ) ^ 2) (hmZm.pow_const 2).aestronglyMeasurable
         (ae_of_all _ fun ω => by
           rw [Real.norm_eq_abs, abs_pow]
           exact pow_le_pow_left₀ (abs_nonneg _) (hM _) 2)
-    calc Var[fun ω => f (normalizedSignSum (m + 1) ω); P]
-        ≤ ((m : ℝ) + 1) / 4 * ∫ ω, (f (h m * signSum m ω + h m) -
-            f (h m * signSum m ω - h m)) ^ 2 ∂P := hv
-      _ = ∫ ω, ((m : ℝ) + 1) / 4 * (f (h m * signSum m ω + h m) -
-            f (h m * signSum m ω - h m)) ^ 2 ∂P := (integral_const_mul _ _).symm
-      _ ≤ ∫ ω, (deriv f (normalizedSignSum (m + 1) ω) ^ 2 + 4 * M * L * h m) ∂P :=
+    calc Var[fun ω => f (Z (m + 1) ω); P]
+        ≤ ((m : ℝ) + 1) / 4 * ∫ ω, (f (h m * S m ω + h m) -
+            f (h m * S m ω - h m)) ^ 2 ∂P := hv
+      _ = ∫ ω, ((m : ℝ) + 1) / 4 * (f (h m * S m ω + h m) -
+            f (h m * S m ω - h m)) ^ 2 ∂P := (integral_const_mul _ _).symm
+      _ ≤ ∫ ω, (deriv f (Z (m + 1) ω) ^ 2 + 4 * M * L * h m) ∂P :=
           integral_mono i1 (i3.add (integrable_const _)) hpt
       _ = _ := by rw [integral_add i3 (integrable_const _)]; simp
   -- the limit
   have hshift : ∀ {g : ℝ → ℝ} (hg : Continuous g) {C : ℝ} (hC : ∀ x, |g x| ≤ C),
-      Tendsto (fun m : ℕ => ∫ ω, g (normalizedSignSum (m + 1) ω) ∂P) atTop
+      Tendsto (fun m : ℕ => ∫ ω, g (Z (m + 1) ω) ∂P) atTop
         (𝓝 (∫ x, g x ∂gaussianReal 0 1)) := fun {_} hg {_} hC =>
-    (tendsto_add_atTop_iff_nat 1).2 (tendsto_integral_comp_normalizedSignSum hg hC)
-  have hA : Tendsto (fun m : ℕ => Var[fun ω => f (normalizedSignSum (m + 1) ω); P]) atTop
+    (tendsto_add_atTop_iff_nat 1).2 (tendsto_integral_comp_inv_sqrt_mul_sum_rademacher hg hC)
+  have hA : Tendsto (fun m : ℕ => Var[fun ω => f (Z (m + 1) ω); P]) atTop
       (𝓝 Var[f; gaussianReal 0 1]) := by
     have e1 := hshift (g := fun x => f x ^ 2) (hfc.pow 2) (C := B ^ 2) fun x => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hB x) 2
@@ -286,7 +282,7 @@ theorem variance_gaussianReal_le_integral_sq_deriv_of_bounded {f : ℝ → ℝ}
   have hh0 : Tendsto h atTop (𝓝 0) :=
     tendsto_inv_atTop_zero.comp (Real.tendsto_sqrt_atTop.comp
       (tendsto_natCast_atTop_atTop.comp (tendsto_add_atTop_nat 1)))
-  have hC : Tendsto (fun m : ℕ => ∫ ω, deriv f (normalizedSignSum (m + 1) ω) ^ 2 ∂P +
+  have hC : Tendsto (fun m : ℕ => ∫ ω, deriv f (Z (m + 1) ω) ^ 2 ∂P +
       4 * M * L * h m) atTop (𝓝 (∫ x, deriv f x ^ 2 ∂gaussianReal 0 1 + 0)) := by
     have e := hshift (g := fun x => deriv f x ^ 2) (hdc.pow 2) (C := (M : ℝ) ^ 2) fun x => by
       rw [abs_pow]; exact pow_le_pow_left₀ (abs_nonneg _) (hM x) 2

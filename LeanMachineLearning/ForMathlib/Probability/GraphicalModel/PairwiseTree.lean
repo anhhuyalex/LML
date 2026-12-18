@@ -19,24 +19,29 @@ A pairwise model on a finite graph `G` has a state `x i : X i` at each vertex an
 measures (Krzakala–Zdeborová, Section 4.2.1; counting measures give the sums of the notes).
 
 The **message** `i → j` is a function on `X i`, and the belief propagation update is
-`bpStep`: `m i j s = ψ i s * ∏ k ∈ N i \ {j}, ∫ Ψ i k s t * m k i t ∂μ k t`.
+`m i j s = ψ i s * ∏ k ∈ N i \ {j}, ∫ Ψ i k s t * m k i t ∂μ k t`, the product `bpProduct`.
 
 ## Main results
+
+The belief propagation equations are `m i j = bpProduct ψ Ψ μ m i (N i \ {j})`.
 
 On a forest (`G.IsAcyclic`):
 
 * `SimpleGraph.IsAcyclic.lmarginal_pairWeight_branch`: after enough parallel sweeps, from any
   initialization, the message `i → j` is the partial partition function of the branch at `i`
   seen from `j`;
-* `SimpleGraph.IsAcyclic.lmarginal_pairWeight_eq_of_isFixedPt`: the same for a fixed point,
-  which is equation (4.4).
+* `SimpleGraph.IsAcyclic.lmarginal_pairWeight_eq_message`: the same for a solution of the
+  belief propagation equations, which is equation (4.4);
+* `SimpleGraph.IsAcyclic.iterate_normalized_bpProduct_eq`: the normalized algorithm converges to
+  its unique solution.
 
 On a tree (`G.IsTree`):
 
 * `SimpleGraph.IsTree.map_eval_withDensity_pairWeight`: the vertex marginal has density
   `bpProduct m i (N i)`, equation (4.5);
 * `SimpleGraph.IsTree.map_prod_withDensity_pairWeight`: the marginal of an edge has density
-  `m i j s * Ψ i j s t * m j i t`.
+  `m i j s * Ψ i j s t * m j i t`;
+* `SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex`: the Bethe formula `Z ∏ᵢⱼ zᵢⱼ = ∏ᵢ zᵢ`.
 -/
 
 @[expose] public section
@@ -56,15 +61,95 @@ noncomputable def pairWeight (B : Finset V) (x : ∀ i, X i) : ℝ≥0∞ :=
   (∏ v ∈ B, ψ v (x v)) * ∏ e ∈ G.edgeFinset with e ∈ B.sym2,
     Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨ i j _ _⟩ e
 
-/-- The belief propagation product at `i` over the neighbours `T`, from the messages `m`. -/
+/-- The belief propagation product at `i` over the neighbours `T`, from the messages `m`. The
+belief propagation equations (4.4) read `m i j = bpProduct ψ Ψ μ m i (N i \ {j})`, and the
+marginal (4.5) is the same product over all of `N i`. -/
 noncomputable def bpProduct (m : ∀ i _ : V, X i → ℝ≥0∞) (i : V) (T : Finset V) (s : X i) : ℝ≥0∞ :=
   ψ i s * ∏ k ∈ T, ∫⁻ t, Ψ i k s t * m k i t ∂μ k
 
-/-- One parallel sweep of belief propagation. -/
-noncomputable def bpStep (m : ∀ i _ : V, X i → ℝ≥0∞) (i j : V) (s : X i) : ℝ≥0∞ :=
-  bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j) s
-
 variable {G ψ Ψ hΨ μ}
+
+omit [∀ i, MeasurableSpace (X i)] in
+theorem pairWeight_apply (B : Finset V) (x : ∀ i, X i) :
+    G.pairWeight ψ Ψ hΨ B x = (∏ v ∈ B, ψ v (x v)) * ∏ e ∈ G.edgeFinset with e ∈ B.sym2,
+      Sym2.lift ⟨fun i j => Ψ i j (x i) (x j), fun i j => hΨ i j _ _⟩ e := rfl
+
+omit [∀ i, MeasurableSpace (X i)] in
+@[simp]
+theorem pairWeight_empty (x : ∀ i, X i) : G.pairWeight ψ Ψ hΨ ∅ x = 1 := by
+  simp [pairWeight_apply]
+
+omit [∀ i, MeasurableSpace (X i)] in
+@[simp]
+theorem pairWeight_singleton (i : V) (x : ∀ i, X i) :
+    G.pairWeight ψ Ψ hΨ {i} x = ψ i (x i) := by
+  rw [pairWeight_apply, prod_singleton, prod_eq_one, mul_one]
+  intro e he
+  rw [mem_filter, mem_edgeFinset] at he
+  induction e with
+  | _ a b =>
+    rw [mk_mem_sym2_iff, mem_singleton, mem_singleton] at he
+    obtain ⟨h, rfl, rfl⟩ := he
+    exact absurd h (G.irrefl)
+
+section bpProduct
+
+variable {m m' : ∀ i _ : V, X i → ℝ≥0∞} {i k : V} {T : Finset V} {s : X i}
+
+omit [Fintype V] [DecidableEq V]
+
+theorem bpProduct_apply :
+    bpProduct ψ Ψ μ m i T s = ψ i s * ∏ k ∈ T, ∫⁻ t, Ψ i k s t * m k i t ∂μ k := rfl
+
+@[simp]
+theorem bpProduct_empty : bpProduct ψ Ψ μ m i ∅ s = ψ i s := by simp [bpProduct_apply]
+
+@[simp]
+theorem bpProduct_singleton :
+    bpProduct ψ Ψ μ m i {k} s = ψ i s * ∫⁻ t, Ψ i k s t * m k i t ∂μ k := by
+  simp [bpProduct_apply]
+
+theorem bpProduct_insert [DecidableEq V] (hk : k ∉ T) :
+    bpProduct ψ Ψ μ m i (insert k T) s =
+      bpProduct ψ Ψ μ m i T s * ∫⁻ t, Ψ i k s t * m k i t ∂μ k := by
+  rw [bpProduct_apply, bpProduct_apply, prod_insert hk, mul_comm (∫⁻ _, _ ∂_), mul_assoc]
+
+/-- The belief propagation product at `i` only uses the messages `k → i`, `k ∈ T`. -/
+theorem bpProduct_congr (h : ∀ k ∈ T, m k i = m' k i) :
+    bpProduct ψ Ψ μ m i T = bpProduct ψ Ψ μ m' i T := by
+  funext s
+  rw [bpProduct_apply, bpProduct_apply, prod_congr rfl fun k hk => by rw [h k hk]]
+
+/-- Rescaling the messages rescales the belief propagation product. -/
+theorem bpProduct_mul_const (m : ∀ i _ : V, X i → ℝ≥0∞) {c : V → V → ℝ≥0∞}
+    (hc : ∀ i j, c i j ≠ ∞) (i : V) (T : Finset V) (s : X i) :
+    bpProduct ψ Ψ μ (fun i j s => m i j s * c i j) i T s =
+      bpProduct ψ Ψ μ m i T s * ∏ k ∈ T, c k i := by
+  rw [bpProduct_apply, bpProduct_apply, mul_assoc, ← prod_mul_distrib]
+  refine congrArg (ψ i s * ·) (prod_congr rfl fun k _ => ?_)
+  simp only [← mul_assoc]
+  rw [lintegral_mul_const' _ _ (hc k i)]
+
+end bpProduct
+
+/-- **Normalized belief propagation**, equations (4.6) and (4.8): normalizing a solution of the
+belief propagation equations solves the normalized ones. -/
+theorem normalized_bpProduct_eq {m : ∀ i _ : V, X i → ℝ≥0∞}
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
+    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0) (htop : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ ∞)
+    {η : ∀ i _ : V, X i → ℝ≥0∞} (hη : η = fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹)
+    (i j : V) :
+    η i j = fun s => bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) s /
+      ∫⁻ t, bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) t ∂μ i := by
+  set C : ℝ≥0∞ := ∏ k ∈ (G.neighborFinset i).erase j, (∫⁻ t, m k i t ∂μ k)⁻¹ with hC
+  have hC0 : C ≠ 0 := prod_ne_zero_iff.2 fun k _ => ENNReal.inv_ne_zero.2 (htop k i)
+  have hCt : C ≠ ∞ := ENNReal.prod_ne_top fun k _ => ENNReal.inv_ne_top.2 (h0 k i)
+  have hstep : ∀ t, bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) t = m i j t * C :=
+    fun t => by
+      rw [hη, bpProduct_mul_const m fun i j => ENNReal.inv_ne_top.2 (h0 i j), ← hC, ← hm i j]
+  funext s
+  simp only [hstep]
+  rw [lintegral_mul_const' _ _ hCt, ENNReal.mul_div_mul_right _ _ hC0 hCt, div_eq_mul_inv, hη]
 
 theorem measurable_pairWeight (hψ : ∀ i, Measurable (ψ i))
     (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (B : Finset V) :
@@ -77,7 +162,7 @@ theorem measurable_pairWeight (hψ : ∀ i, Measurable (ψ i))
 omit [∀ i, MeasurableSpace (X i)] in
 theorem dependsOn_pairWeight (B : Finset V) : DependsOn (G.pairWeight ψ Ψ hΨ B) B := by
   intro x y h
-  simp only [pairWeight]
+  simp only [pairWeight_apply]
   congr 1
   · exact prod_congr rfl fun v hv => by rw [h v hv]
   refine prod_congr rfl fun e he => ?_
@@ -96,13 +181,57 @@ theorem measurable_bpProduct [∀ i, SigmaFinite (μ i)] (hψ : ∀ i, Measurabl
   refine Measurable.lintegral_prod_right' (f := fun p : X i × X k => Ψ i k p.1 p.2 * m k i p.2) ?_
   exact (hΨm i k).mul ((hm k i).comp measurable_snd)
 
-/-- The update `i → j` only uses the messages `k → i` from the neighbours `k ≠ j`. -/
-theorem bpStep_congr {m m' : ∀ i _ : V, X i → ℝ≥0∞} {i j : V}
-    (h : ∀ k ∈ (G.neighborFinset i).erase j, m k i = m' k i) :
-    G.bpStep ψ Ψ μ m i j = G.bpStep ψ Ψ μ m' i j := by
+/-- **The belief propagation algorithm on a forest**: parallel sweeps of the normalized equations
+reach the solution from every initialization, after as many sweeps as there are vertices. In
+particular there is at most one solution. -/
+theorem IsAcyclic.iterate_normalized_bpProduct_eq (hG : G.IsAcyclic)
+    {η : ∀ i _ : V, X i → ℝ≥0∞}
+    (hη : ∀ i j, η i j = fun s => bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) s /
+      ∫⁻ t, bpProduct ψ Ψ μ η i ((G.neighborFinset i).erase j) t ∂μ i)
+    (η₀ : ∀ i _ : V, X i → ℝ≥0∞) {n : ℕ} (hn : Fintype.card V ≤ n) :
+    (fun m i j s => bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j) s /
+      ∫⁻ t, bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j) t ∂μ i)^[n] η₀ = η := by
+  refine funext fun i => funext fun j => ?_
+  refine hG.iterate_messagePassing_eq_of_isFixedPt (fun i j m m' h => ?_)
+    (funext₂ fun i j => (hη i j).symm) ((card_le_univ _).trans hn) η₀
   funext s
-  simp only [bpStep, bpProduct]
-  rw [prod_congr rfl fun k hk => by rw [h k hk]]
+  rw [bpProduct_congr h]
+
+/-- On a finite alphabet with positive finite weights and the counting measure, the messages of
+a forest are positive and finite. -/
+theorem IsAcyclic.message_ne_zero_ne_top [∀ i, Finite (X i)]
+    [∀ i, MeasurableSingletonClass (X i)] [∀ i, Nonempty (X i)] (hG : G.IsAcyclic)
+    (hψ : ∀ i s, ψ i s ≠ 0 ∧ ψ i s ≠ ∞) (hΨ' : ∀ i j s t, Ψ i j s t ≠ 0 ∧ Ψ i j s t ≠ ∞)
+    {m : ∀ i _ : V, X i → ℝ≥0∞}
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ (fun _ => Measure.count) m i ((G.neighborFinset i).erase j))
+    (i j : V) (s : X i) : m i j s ≠ 0 ∧ m i j s ≠ ∞ := by
+  have hsum : ∀ (i : V) (f : X i → ℝ≥0∞), (∀ s, f s ≠ 0 ∧ f s ≠ ∞) →
+      ∫⁻ s, f s ∂Measure.count ≠ 0 ∧ ∫⁻ s, f s ∂Measure.count ≠ ∞ := fun i f hf => by
+    have := Fintype.ofFinite (X i)
+    rw [lintegral_count, tsum_fintype]
+    refine ⟨fun h => ?_, ENNReal.sum_ne_top.2 fun s _ => (hf s).2⟩
+    obtain ⟨s⟩ := ‹∀ i, Nonempty (X i)› i
+    exact (hf s).1 (sum_eq_zero_iff.1 h s (mem_univ s))
+  set F := fun (m : ∀ i _ : V, X i → ℝ≥0∞) i j =>
+    bpProduct ψ Ψ (fun _ => Measure.count) m i ((G.neighborFinset i).erase j) with hF
+  have h : ∀ (n : ℕ) i j s,
+      F^[n] (fun _ _ _ => 1) i j s ≠ 0 ∧ F^[n] (fun _ _ _ => 1) i j s ≠ ∞ := by
+    intro n
+    induction n with
+    | zero => exact fun _ _ _ => ⟨one_ne_zero, ENNReal.one_ne_top⟩
+    | succ n ih =>
+      intro i j s
+      rw [iterate_succ_apply']
+      have hk : ∀ k, ∫⁻ t, Ψ i k s t * F^[n] (fun _ _ _ => 1) k i t ∂Measure.count ≠ 0 ∧
+          ∫⁻ t, Ψ i k s t * F^[n] (fun _ _ _ => 1) k i t ∂Measure.count ≠ ∞ :=
+        fun k => hsum k _ fun t => ⟨mul_ne_zero (hΨ' i k s t).1 (ih k i t).1,
+          ENNReal.mul_ne_top (hΨ' i k s t).2 (ih k i t).2⟩
+      exact ⟨mul_ne_zero (hψ i s).1 (prod_ne_zero_iff.2 fun k _ => (hk k).1),
+        ENNReal.mul_ne_top (hψ i s).2 (ENNReal.prod_ne_top fun k _ => (hk k).2)⟩
+  rw [← hG.iterate_messagePassing_eq_of_isFixedPt (F := F)
+    (fun _ _ _ _ h => bpProduct_congr h) (funext₂ fun i j => (hm i j).symm)
+    (le_refl (G.branch i j).card) fun _ _ _ => 1]
+  exact h _ _ _ _
 
 omit [∀ i, MeasurableSpace (X i)] in
 /-- **Factorization of the weight** of a vertex and the branches at some of its neighbours. -/
@@ -129,7 +258,7 @@ theorem IsAcyclic.pairWeight_insert_biUnion_branch (hG : G.IsAcyclic) {i : V} {T
     obtain ⟨l, hl, h⟩ := mem_biUnion.1 he'
     rw [mem_filter, mk_mem_sym2_iff] at h
     exact hG.notMem_branch (hT l hl).symm h.2.1
-  simp only [pairWeight]
+  simp only [pairWeight_apply]
   rw [prod_insert hi, prod_biUnion hdisj, hG.filter_edgeFinset_insert_biUnion_branch hT,
     prod_union hsep, prod_biUnion hE,
     prod_image fun a _ b _ h => Sym2.congr_right.1 h]
@@ -177,7 +306,7 @@ theorem IsAcyclic.lmarginal_pairWeight_insert [∀ i, SigmaFinite (μ i)] (hG : 
   · intro k hk l hl hkl
     refine Set.disjoint_insert_left.2 ⟨hi l hl, ?_⟩
     exact Finset.disjoint_coe.2 (hG.pairwiseDisjoint_branch hT hk hl hkl)
-  simp only [bpProduct]
+  simp only [bpProduct_apply]
   refine congrArg (ψ i (x i) * ·) (prod_congr rfl fun k hk => ?_)
   -- marginalize the root of the branch last
   have hins : insert k ((G.branch k i).erase k) = G.branch k i := insert_erase self_mem_branch
@@ -202,7 +331,7 @@ theorem IsAcyclic.lmarginal_pairWeight_branch [∀ i, SigmaFinite (μ i)] (hG : 
     (m : ∀ i _ : V, X i → ℝ≥0∞) {n : ℕ} {i j : V} (hn : (G.branch i j).card ≤ n)
     (x : ∀ i, X i) :
     (∫⋯∫⁻_(G.branch i j).erase i, G.pairWeight ψ Ψ hΨ (G.branch i j) ∂μ) x =
-      (G.bpStep ψ Ψ μ)^[n] m i j (x i) := by
+      (fun m i j => bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))^[n] m i j (x i) := by
   induction n generalizing i j x with
   | zero => exact absurd hn card_branch_pos.not_ge
   | succ n ih =>
@@ -224,19 +353,25 @@ theorem IsAcyclic.lmarginal_pairWeight_branch [∀ i, SigmaFinite (μ i)] (hG : 
 
 /-- **Equation (4.4):** any solution of the belief propagation equations on a forest consists of
 the partial partition functions. -/
-theorem IsAcyclic.lmarginal_pairWeight_eq_of_isFixedPt [∀ i, SigmaFinite (μ i)]
+theorem IsAcyclic.lmarginal_pairWeight_eq_message [∀ i, SigmaFinite (μ i)]
     (hG : G.IsAcyclic) (hψ : ∀ i, Measurable (ψ i))
     (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) {m : ∀ i _ : V, X i → ℝ≥0∞}
-    (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) (i j : V) (x : ∀ i, X i) :
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
+    (i j : V) (x : ∀ i, X i) :
     (∫⋯∫⁻_(G.branch i j).erase i, G.pairWeight ψ Ψ hΨ (G.branch i j) ∂μ) x = m i j (x i) := by
-  rw [hG.lmarginal_pairWeight_branch hψ hΨm m le_rfl x, (hm.iterate _).eq]
+  have hfix : IsFixedPt (fun m i j => bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) m :=
+    funext₂ fun i j => (hm i j).symm
+  rw [hG.lmarginal_pairWeight_branch hψ hΨm m le_rfl x, (hfix.iterate _).eq]
 
 /-- The solution of the belief propagation equations is measurable. -/
-theorem IsAcyclic.measurable_of_isFixedPt_bpStep [∀ i, SigmaFinite (μ i)] (hG : G.IsAcyclic)
+theorem IsAcyclic.measurable_message [∀ i, SigmaFinite (μ i)] (hG : G.IsAcyclic)
     (hψ : ∀ i, Measurable (ψ i)) (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
-    {m : ∀ i _ : V, X i → ℝ≥0∞} (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) (i j : V) :
-    Measurable (m i j) := by
-  have h : ∀ (n : ℕ) i j, Measurable ((G.bpStep ψ Ψ μ)^[n] (fun _ _ _ => 1) i j) := by
+    {m : ∀ i _ : V, X i → ℝ≥0∞}
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
+    (i j : V) : Measurable (m i j) := by
+  set F := fun (m : ∀ i _ : V, X i → ℝ≥0∞) i j =>
+    bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j) with hF
+  have h : ∀ (n : ℕ) i j, Measurable (F^[n] (fun _ _ _ => 1) i j) := by
     intro n
     induction n with
     | zero => exact fun _ _ => measurable_const
@@ -244,8 +379,9 @@ theorem IsAcyclic.measurable_of_isFixedPt_bpStep [∀ i, SigmaFinite (μ i)] (hG
       intro i j
       rw [iterate_succ_apply']
       exact measurable_bpProduct hψ hΨm ih _ _
-  rw [← hG.iterate_messagePassing_eq_of_isFixedPt (F := G.bpStep ψ Ψ μ)
-    (fun _ _ _ _ => bpStep_congr) hm (le_refl (G.branch i j).card) fun _ _ _ => 1]
+  rw [← hG.iterate_messagePassing_eq_of_isFixedPt (F := F)
+    (fun _ _ _ _ h => bpProduct_congr h) (funext₂ fun i j => (hm i j).symm)
+    (le_refl (G.branch i j).card) fun _ _ _ => 1]
   exact h _ _ _
 
 section Tree
@@ -256,7 +392,8 @@ omit [∀ i, Nonempty (X i)] in
 /-- **Equation (4.5):** on a tree, marginalizing all vertices but `i` gives the belief
 propagation product over all neighbours of `i`. -/
 theorem IsTree.lmarginal_pairWeight_univ (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
-    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) (i : V)
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) (i : V)
     (x : ∀ i, X i) :
     (∫⋯∫⁻_univ.erase i, G.pairWeight ψ Ψ hΨ univ ∂μ) x =
       bpProduct ψ Ψ μ m i (G.neighborFinset i) (x i) := by
@@ -269,12 +406,13 @@ theorem IsTree.lmarginal_pairWeight_univ (hG : G.IsTree) (hψ : ∀ i, Measurabl
     rw [← hG.insert_biUnion_branch i, erase_insert hi]
   rw [herase, ← hG.insert_biUnion_branch i]
   exact hG.isAcyclic.lmarginal_pairWeight_insert hψ hΨm hadj
-    (fun k _ y => hG.isAcyclic.lmarginal_pairWeight_eq_of_isFixedPt hψ hΨm hm k i y) x
+    (fun k _ y => hG.isAcyclic.lmarginal_pairWeight_eq_message hψ hΨm hm k i y) x
 
 /-- **Expectation of a function of one vertex**: it only sees the belief propagation product at
 that vertex. -/
 theorem IsTree.lintegral_mul_pairWeight (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
-    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) (i : V)
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) (i : V)
     {g : X i → ℝ≥0∞} (hg : Measurable g) :
     ∫⁻ x, g (x i) * G.pairWeight ψ Ψ hΨ univ x ∂Measure.pi μ =
       ∫⁻ s, g s * bpProduct ψ Ψ μ m i (G.neighborFinset i) s ∂μ i := by
@@ -294,7 +432,8 @@ theorem IsTree.lintegral_mul_pairWeight (hG : G.IsTree) (hψ : ∀ i, Measurable
 
 /-- The partition function from the marginal at any vertex: `Z = ∑ Z_i`. -/
 theorem IsTree.lintegral_pairWeight (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
-    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) (i : V) :
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) (i : V) :
     ∫⁻ x, G.pairWeight ψ Ψ hΨ univ x ∂Measure.pi μ =
       ∫⁻ s, bpProduct ψ Ψ μ m i (G.neighborFinset i) s ∂μ i := by
   simpa using hG.lintegral_mul_pairWeight (hΨ := hΨ) hψ hΨm hm i (g := fun _ => 1)
@@ -302,12 +441,13 @@ theorem IsTree.lintegral_pairWeight (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ
 
 /-- **The vertex marginal** of a tree model has density `bpProduct m i (N i)`. -/
 theorem IsTree.map_eval_withDensity_pairWeight (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
-    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) (i : V) :
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) (i : V) :
     ((Measure.pi μ).withDensity (G.pairWeight ψ Ψ hΨ univ)).map (fun x => x i) =
       (μ i).withDensity (bpProduct ψ Ψ μ m i (G.neighborFinset i)) := by
   refine Measure.ext_of_lintegral _ fun g hg => ?_
   have hW := measurable_pairWeight (G := G) (hΨ := hΨ) hψ hΨm univ
-  have hmm := hG.isAcyclic.measurable_of_isFixedPt_bpStep hψ hΨm hm
+  have hmm := hG.isAcyclic.measurable_message hψ hΨm hm
   have hb := measurable_bpProduct (μ := μ) hψ hΨm hmm i (G.neighborFinset i)
   rw [lintegral_map hg (measurable_pi_apply i),
     lintegral_withDensity_eq_lintegral_mul _ hW (g := fun x => g (x i))
@@ -337,7 +477,8 @@ theorem IsTree.pairWeight_univ_eq_mul (hG : G.IsTree) {i j : V} (h : G.Adj i j)
 omit [∀ i, Nonempty (X i)] in
 /-- Marginalizing all vertices but the two ends of an edge. -/
 theorem IsTree.lmarginal_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
-    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) {i j : V}
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) {i j : V}
     (h : G.Adj i j) (x : ∀ i, X i) :
     (∫⋯∫⁻_(univ.erase i).erase j, G.pairWeight ψ Ψ hΨ univ ∂μ) x =
       m i j (x i) * Ψ i j (x i) (x j) * m j i (x j) := by
@@ -390,17 +531,18 @@ theorem IsTree.lmarginal_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measurable
       fun x => (Ψ i j (x i) (x j) * m j i (x j)) * f x := by
     rw [hW, lmarginal_mul_of_dependsOn hgm h1]
     funext x
-    rw [hg, hB, hac.lmarginal_pairWeight_eq_of_isFixedPt hψ hΨm hm j i x]
+    rw [hg, hB, hac.lmarginal_pairWeight_eq_message hψ hΨm hm j i x]
     ring
   rw [hsplit, lmarginal_union μ _ (measurable_pairWeight hψ hΨm _) hAB, hB',
     lmarginal_mul_of_dependsOn hfm h2]
   simp only
-  rw [hf, hA, hac.lmarginal_pairWeight_eq_of_isFixedPt hψ hΨm hm i j x]
+  rw [hf, hA, hac.lmarginal_pairWeight_eq_message hψ hΨm hm i j x]
   ring
 
 /-- **Expectation of a function of the two ends of an edge.** -/
 theorem IsTree.lintegral_mul_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
-    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) {i j : V}
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) {i j : V}
     (h : G.Adj i j) {g : X i → X j → ℝ≥0∞} (hg : Measurable (uncurry g)) :
     ∫⁻ x, g (x i) (x j) * G.pairWeight ψ Ψ hΨ univ x ∂Measure.pi μ =
       ∫⁻ s, ∫⁻ t, g s t * (m i j s * Ψ i j s t * m j i t) ∂μ j ∂μ i := by
@@ -435,13 +577,14 @@ theorem IsTree.lintegral_mul_pairWeight_adj (hG : G.IsTree) (hψ : ∀ i, Measur
 
 /-- **The marginal of an edge** of a tree model has density `m i j s * Ψ i j s t * m j i t`. -/
 theorem IsTree.map_prod_withDensity_pairWeight (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
-    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hm : IsFixedPt (G.bpStep ψ Ψ μ) m) {i j : V}
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j)))
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j)) {i j : V}
     (h : G.Adj i j) :
     ((Measure.pi μ).withDensity (G.pairWeight ψ Ψ hΨ univ)).map (fun x => (x i, x j)) =
       ((μ i).prod (μ j)).withDensity fun p => m i j p.1 * Ψ i j p.1 p.2 * m j i p.2 := by
   refine Measure.ext_of_lintegral _ fun g hg => ?_
   have hW := measurable_pairWeight (G := G) (hΨ := hΨ) hψ hΨm univ
-  have hmm := hG.isAcyclic.measurable_of_isFixedPt_bpStep hψ hΨm hm
+  have hmm := hG.isAcyclic.measurable_message hψ hΨm hm
   have hd : Measurable fun p : X i × X j => m i j p.1 * Ψ i j p.1 p.2 * m j i p.2 :=
     (((hmm i j).comp measurable_fst).mul (hΨm i j)).mul ((hmm j i).comp measurable_snd)
   have hp : Measurable fun x : ∀ i, X i => (x i, x j) :=
@@ -455,5 +598,109 @@ theorem IsTree.map_prod_withDensity_pairWeight (hG : G.IsTree) (hψ : ∀ i, Mea
   simp_rw [mul_comm (g _)]
 
 end Tree
+
+section Bethe
+
+/-! ### The Bethe free energy on a tree
+
+`m` solves the belief propagation equations (4.4) with messages of positive finite mass, and
+`η i j = m i j / ∫ m i j` are the normalized messages of (4.6). The normalization constants are
+`z i = ∫ bpProduct η i (N i)` for a site and `z ij = ∫∫ η i j * Ψ i j * η j i` for an edge. -/
+
+variable [∀ i, SigmaFinite (μ i)] [∀ i, Nonempty (X i)] {m : ∀ i _ : V, X i → ℝ≥0∞}
+
+/-- `z i = Z / ∏ k ∈ N i, ∫ m k i`. -/
+theorem IsTree.lintegral_bpProduct_normalized (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
+    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0) (i : V) :
+    ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
+        (G.neighborFinset i) s ∂μ i =
+      (∫⁻ x, G.pairWeight ψ Ψ hΨs univ x ∂Measure.pi μ) *
+        ∏ k ∈ G.neighborFinset i, (∫⁻ t, m k i t ∂μ k)⁻¹ := by
+  simp only [bpProduct_mul_const m fun i j => ENNReal.inv_ne_top.2 (h0 i j)]
+  rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun k _ => ENNReal.inv_ne_top.2 (h0 k i)),
+    ← hG.lintegral_pairWeight (hΨ := hΨs) hψ hΨm hm i]
+
+/-- `z ij = Z / (∫ m i j * ∫ m j i)`. -/
+theorem IsTree.lintegral_edge_normalized (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
+    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0) {i j : V}
+    (h : G.Adj i j) :
+    ∫⁻ s, ∫⁻ t, (m i j s * (∫⁻ s, m i j s ∂μ i)⁻¹) * Ψ i j s t *
+        (m j i t * (∫⁻ t, m j i t ∂μ j)⁻¹) ∂μ j ∂μ i =
+      (∫⁻ x, G.pairWeight ψ Ψ hΨs univ x ∂Measure.pi μ) *
+        ((∫⁻ s, m i j s ∂μ i)⁻¹ * (∫⁻ t, m j i t ∂μ j)⁻¹) := by
+  have hZ := hG.lintegral_mul_pairWeight_adj (hΨ := hΨs) hψ hΨm hm h
+    (g := fun _ _ => 1) measurable_const
+  simp only [one_mul] at hZ
+  set a := (∫⁻ s, m i j s ∂μ i)⁻¹ with ha
+  set b := (∫⁻ t, m j i t ∂μ j)⁻¹ with hb
+  have hab : a * b ≠ ∞ :=
+    ENNReal.mul_ne_top (ENNReal.inv_ne_top.2 (h0 i j)) (ENNReal.inv_ne_top.2 (h0 j i))
+  have e : ∀ s t, m i j s * a * Ψ i j s t * (m j i t * b)
+      = m i j s * Ψ i j s t * m j i t * (a * b) := fun s t => by ring
+  simp only [e, lintegral_mul_const' _ _ hab]
+  rw [hZ]
+
+/-- `z ij * z (i → j) = z i`. -/
+theorem IsTree.edge_mul_bpProduct_normalized (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
+    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0)
+    (htop : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ ∞) {i j : V} (h : G.Adj i j) :
+    (∫⁻ s, ∫⁻ t, (m i j s * (∫⁻ s, m i j s ∂μ i)⁻¹) * Ψ i j s t *
+        (m j i t * (∫⁻ t, m j i t ∂μ j)⁻¹) ∂μ j ∂μ i) *
+      ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
+        ((G.neighborFinset i).erase j) s ∂μ i =
+    ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
+      (G.neighborFinset i) s ∂μ i := by
+  have hstep : ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
+      ((G.neighborFinset i).erase j) s ∂μ i = (∫⁻ s, m i j s ∂μ i) *
+        ∏ k ∈ (G.neighborFinset i).erase j, (∫⁻ t, m k i t ∂μ k)⁻¹ := by
+    simp only [bpProduct_mul_const m fun i j => ENNReal.inv_ne_top.2 (h0 i j)]
+    rw [lintegral_mul_const' _ _ (ENNReal.prod_ne_top fun k _ => ENNReal.inv_ne_top.2 (h0 k i))]
+    congr 1
+    exact lintegral_congr fun s => (congrFun (hm i j) s).symm
+  rw [hG.lintegral_edge_normalized hψ hΨm hΨs hm h0 h, hstep,
+    hG.lintegral_bpProduct_normalized hψ hΨm hΨs hm h0 i,
+    ← mul_prod_erase (G.neighborFinset i) _ ((mem_neighborFinset ..).2 h)]
+  have hc := ENNReal.inv_mul_cancel (h0 i j) (htop i j)
+  calc _ = (∫⁻ x, G.pairWeight ψ Ψ hΨs univ x ∂Measure.pi μ) *
+        ((∫⁻ t, m j i t ∂μ j)⁻¹ *
+          ∏ k ∈ (G.neighborFinset i).erase j, (∫⁻ t, m k i t ∂μ k)⁻¹) *
+        ((∫⁻ s, m i j s ∂μ i)⁻¹ * ∫⁻ s, m i j s ∂μ i) := by ring
+    _ = _ := by rw [hc, mul_one]
+
+/-- **The Bethe free energy on a tree**: `Z * ∏ ij, z ij = ∏ i, z i`, where the `z` are the
+normalization constants of the normalized belief propagation messages. -/
+theorem IsTree.mul_prod_bpEdge_eq_prod_bpVertex (hG : G.IsTree) (hψ : ∀ i, Measurable (ψ i))
+    (hΨm : ∀ i j, Measurable (uncurry (Ψ i j))) (hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s)
+    (hm : ∀ i j, m i j = bpProduct ψ Ψ μ m i ((G.neighborFinset i).erase j))
+    (h0 : ∀ i j, ∫⁻ s, m i j s ∂μ i ≠ 0)
+    {z : Sym2 V → ℝ≥0∞}
+    (hz : ∀ i j, G.Adj i j → z s(i, j) =
+      ∫⁻ s, ∫⁻ t, (m i j s * (∫⁻ s, m i j s ∂μ i)⁻¹) * Ψ i j s t *
+        (m j i t * (∫⁻ t, m j i t ∂μ j)⁻¹) ∂μ j ∂μ i) :
+    (∫⁻ x, G.pairWeight ψ Ψ hΨs univ x ∂Measure.pi μ) * ∏ e ∈ G.edgeFinset, z e =
+      ∏ i, ∫⁻ s, bpProduct ψ Ψ μ (fun i j s => m i j s * (∫⁻ t, m i j t ∂μ i)⁻¹) i
+        (G.neighborFinset i) s ∂μ i := by
+  set Z := ∫⁻ x, G.pairWeight ψ Ψ hΨs univ x ∂Measure.pi μ with hZ
+  set f : V → V → ℝ≥0∞ := fun i k => (∫⁻ t, m k i t ∂μ k)⁻¹ with hf
+  have hedge : ∀ e ∈ G.edgeFinset,
+      z e = Z * Sym2.lift ⟨fun i k => f i k * f k i, fun _ _ => mul_comm _ _⟩ e := by
+    intro e he
+    induction e with
+    | _ i j =>
+      have h : G.Adj i j := G.mem_edgeSet.1 (mem_edgeFinset.1 he)
+      rw [hz i j h, hG.lintegral_edge_normalized hψ hΨm hΨs hm h0 h, Sym2.lift_mk,
+        mul_comm ((∫⁻ s, m i j s ∂μ i)⁻¹)]
+  simp only [hG.lintegral_bpProduct_normalized hψ hΨm hΨs hm h0, ← hZ]
+  rw [prod_mul_distrib, G.prod_prod_neighborFinset_eq_prod_edgeFinset f, prod_congr rfl hedge,
+    prod_mul_distrib, prod_const, prod_const, card_univ, ← hG.card_edgeFinset, pow_succ']
+  ring
+
+end Bethe
 
 end SimpleGraph

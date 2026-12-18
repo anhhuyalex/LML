@@ -162,7 +162,7 @@ theorem exists_tendsto_maximizer_rfim_rs_potential_gaussianReal (Δ : ℝ≥0) :
       ∀ m : ℝ → ℝ, (∀ᶠ β in atTop, 0 ≤ m β ∧ IsMaxOn (fun x => -(β * x ^ 2 / 2) +
           ∫ h, Real.log (2 * Real.cosh (β * (h + x))) ∂gaussianReal 0 Δ) univ (m β)) →
         Tendsto m atTop (𝓝 m₀) := by
-  have hμ : Integrable id (gaussianReal 0 Δ) := memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
+  have hμ : Integrable id (gaussianReal 0 Δ) := IsGaussian.integrable_id
   have huniq : ∀ a b : ℝ, 0 ≤ a → 0 ≤ b →
       IsMaxOn (fun m => -(m ^ 2 / 2) + ∫ h, |h + m| ∂gaussianReal 0 Δ) univ a →
       IsMaxOn (fun m => -(m ^ 2 / 2) + ∫ h, |h + m| ∂gaussianReal 0 Δ) univ b → a = b := by

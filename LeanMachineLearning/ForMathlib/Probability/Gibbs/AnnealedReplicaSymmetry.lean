@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteReplicaTilted
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
 import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaEquivariance
@@ -50,8 +51,6 @@ over this law, so the energy can be replaced by a measurable version of it. -/
 theorem bind_infinitePi_count_tilted_eq_map_bind (hH : AEMeasurable H P) :
     (P.bind fun ω => infinitePi fun _ : ι => (count : Measure X).tilted (H ω)) =
       (P.map H).bind fun h => infinitePi fun _ : ι => (count : Measure X).tilted h := by
-  have hp : ∀ h : X → ℝ, IsProbabilityMeasure ((count : Measure X).tilted h) := fun h =>
-    isProbabilityMeasure_tilted .of_finite
   exact congrArg join (AEMeasurable.map_map_of_aemeasurable
     (measurable_infinitePi_const measurable_count_tilted_id).aemeasurable hH).symm
 
@@ -63,8 +62,6 @@ theorem integral_bind_infinitePi_count_tilted_comp [IsFiniteMeasure P] (hH : AEM
     ∫ σ, g (fun i => σ (e i))
         ∂(P.bind fun ω => infinitePi fun _ : ι => count.tilted (H ω)) =
       ∫ ω, ∫ σ, g σ ∂Measure.pi (fun _ : S => count.tilted (H ω)) ∂P := by
-  have hp : ∀ h : X → ℝ, IsProbabilityMeasure ((count : Measure X).tilted h) := fun h =>
-    isProbabilityMeasure_tilted .of_finite
   obtain ⟨C, hC⟩ := Finite.exists_le fun σ => ‖g σ‖
   rw [bind_infinitePi_count_tilted_eq_map_bind hH, integral_bind_infinitePi_comp
     measurable_count_tilted_id he .of_discrete hC]
@@ -78,8 +75,6 @@ theorem measurePreserving_comp_bind_infinitePi_count_tilted (hH : AEMeasurable H
     MeasurePreserving (fun σ : κ → X => σ ∘ f)
       (P.bind fun ω => infinitePi fun _ : κ => (count : Measure X).tilted (H ω))
       (P.bind fun ω => infinitePi fun _ : ι => (count : Measure X).tilted (H ω)) := by
-  have hp : ∀ h : X → ℝ, IsProbabilityMeasure ((count : Measure X).tilted h) := fun h =>
-    isProbabilityMeasure_tilted .of_finite
   rw [bind_infinitePi_count_tilted_eq_map_bind hH, bind_infinitePi_count_tilted_eq_map_bind hH]
   exact measurePreserving_comp_bind_infinitePi measurable_count_tilted_id hf
 
@@ -91,8 +86,6 @@ theorem measurePreserving_bind_infinitePi_count_tilted_of_identDistrib (T : X �
     MeasurePreserving (fun (σ : ι → X) i => T (σ i))
       (P.bind fun ω => infinitePi fun _ : ι => (count : Measure X).tilted (H ω))
       (P.bind fun ω => infinitePi fun _ : ι => (count : Measure X).tilted (H ω)) := by
-  have hp : ∀ h : X → ℝ, IsProbabilityMeasure ((count : Measure X).tilted h) := fun h =>
-    isProbabilityMeasure_tilted .of_finite
   have hT : Measurable T := .of_discrete
   have hm := measurable_count_tilted_id (X := X)
   refine ⟨by fun_prop, ?_⟩

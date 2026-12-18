@@ -81,25 +81,19 @@ theorem log_rfimPartition_snoc_eq (h : Fin N → ℝ) (h' : ℝ) :
       ∑ i, β * ((ρ i : ℤ) : ℝ) * h i)
     (fun ρ => β * (h' + (∑ i, ((ρ i : ℤ) : ℝ)) / ((N : ℝ) + 1)))
 
-/-- **The cavity average** `⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N` of the random field Ising
-model with `N` spins, `S̄ = ∑ ρᵢ / N`: the Gibbs average, in the system with fields `h`, of the
-effect of one added spin in the field `h'` (Krzakala--Zdeborová, Exercise 2.2 (1)). -/
-noncomputable def rfimCavityAverage (β : ℝ) (h : Fin N → ℝ) (h' : ℝ) : ℝ :=
-  (∑ ρ : Fin N → ℤˣ,
-      Real.exp (β / (2 * N) * (∑ i, ((ρ i : ℤ) : ℝ)) ^ 2 + ∑ i, β * ((ρ i : ℤ) : ℝ) * h i) *
-        (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
-          (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h'))))) / rfimPartition β h
-
 /-- **The cavity formula for the free entropy increment, with its error** (Krzakala--Zdeborová,
 Exercise 2.2 (1)). For `β ≥ 0`, `N ≥ 1` and all fields `h`, `h'`,
 `log Z_{N+1} - log Z_N` differs from `log ⟨e^{-β S̄² / 2} 2 cosh (β (S̄ + h'))⟩_N` by at most
-`2 β / (N + 1)`, where `S̄ = ∑ ρᵢ / N` and `⟨·⟩_N` is the Gibbs average of the `N`-spin system. -/
+`2 β / (N + 1)`, where `S̄ = ∑ ρᵢ / N` and `⟨·⟩_N` is the Gibbs average of the `N`-spin system, with
+weights `rfimGibbsWeight β h`. -/
 theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N ≠ 0) (h : Fin N → ℝ)
     (h' : ℝ) :
     |Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) -
-        Real.log (rfimPartition β h) - Real.log (rfimCavityAverage β h h')| ≤
+        Real.log (rfimPartition β h) - Real.log (∑ ρ, rfimGibbsWeight β h ρ *
+        (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+          (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h')))))| ≤
       2 * (β / ((N : ℝ) + 1)) := by
-  unfold rfimCavityAverage
+  rw [sum_rfimGibbsWeight_mul]
   have hN1 : (0 : ℝ) < (N : ℝ) + 1 := by positivity
   set c : ℝ := β / ((N : ℝ) + 1) with hc
   have hc0 : 0 ≤ c := div_nonneg hβ hN1.le
@@ -179,7 +173,7 @@ theorem abs_log_rfimPartition_snoc_sub_le {β : ℝ} (hβ : 0 ≤ β) (hN : N �
     have := Real.log_le_log hsumU hhi
     rw [Real.log_mul (Real.exp_pos _).ne' hsumT.ne', Real.log_exp] at this
     linarith
-  have hZ : 0 < rfimPartition β h := rfimPartition_pos h
+  have hZ : 0 < rfimPartition β h := rfimPartition_pos β h
   have hZ1 : rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h') = ∑ ρ, U ρ :=
     rfimPartition_snoc_eq β h h'
   change |Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) h h')) -
@@ -193,23 +187,25 @@ open MeasureTheory
 
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ]
 
-theorem measurable_rfimCavityAverage (β : ℝ) :
-    Measurable fun p : (Fin N → ℝ) × ℝ => rfimCavityAverage β p.1 p.2 := by
-  unfold rfimCavityAverage rfimPartition
-  fun_prop
-
 /-- The logarithm of the cavity average is integrable for i.i.d. fields with a finite first
 moment. -/
-theorem integrable_log_rfimCavityAverage (hμ : Integrable id μ) {β : ℝ} (hβ : 0 ≤ β)
+theorem integrable_log_rfim_cavity (hμ : Integrable id μ) {β : ℝ} (hβ : 0 ≤ β)
     (hN : N ≠ 0) :
-    Integrable (fun p : (Fin N → ℝ) × ℝ => Real.log (rfimCavityAverage β p.1 p.2))
+    Integrable (fun p : (Fin N → ℝ) × ℝ => Real.log (∑ ρ, rfimGibbsWeight β p.1 ρ *
+        (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+          (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + p.2))))))
       ((Measure.pi fun _ : Fin N => μ).prod μ) := by
   set P : Measure ((Fin N → ℝ) × ℝ) := (Measure.pi fun _ : Fin N => μ).prod μ with hP
   have hmp := (measurePreserving_finSuccProd μ N).symm
   set a : (Fin N → ℝ) × ℝ → ℝ := fun p =>
     Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) p.1 p.2)) with ha
   set b : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimPartition β p.1) with hb
-  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimCavityAverage β p.1 p.2) with hc
+  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (∑ ρ, rfimGibbsWeight β p.1 ρ *
+        (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+          (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + p.2))))) with hc
+  have hcm : Measurable c := by
+    refine Measurable.log ?_
+    fun_prop
   have ha_int : Integrable a P := by
     have := (hmp.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)).2
       (integrable_log_rfimPartition (β := β) hμ (N + 1))
@@ -220,7 +216,7 @@ theorem integrable_log_rfimCavityAverage (hμ : Integrable id μ) {β : ℝ} (h�
   have hbound : ∀ p, |a p - b p - c p| ≤ 2 * (β / ((N : ℝ) + 1)) := fun p =>
     abs_log_rfimPartition_snoc_sub_le hβ hN p.1 p.2
   refine ((ha_int.abs.add hb_int.abs).add (integrable_const (2 * (β / ((N : ℝ) + 1))))).mono'
-    (measurable_rfimCavityAverage β).log.aestronglyMeasurable (ae_of_all _ fun p => ?_)
+    hcm.aestronglyMeasurable (ae_of_all _ fun p => ?_)
   have h1 := abs_le.1 (hbound p)
   simp only [Real.norm_eq_abs, Pi.add_apply]
   rw [abs_le]
@@ -234,14 +230,18 @@ theorem abs_integral_log_rfimPartition_succ_sub_le (hμ : Integrable id μ) {β 
     (hN : N ≠ 0) :
     |∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => μ) -
         ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ) -
-        ∫ p, Real.log (rfimCavityAverage β p.1 p.2)
+        ∫ p, Real.log (∑ ρ, rfimGibbsWeight β p.1 ρ *
+          (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+            (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + p.2)))))
           ∂((Measure.pi fun _ : Fin N => μ).prod μ)| ≤ 2 * (β / ((N : ℝ) + 1)) := by
   set P : Measure ((Fin N → ℝ) × ℝ) := (Measure.pi fun _ : Fin N => μ).prod μ with hP
   have hmp := (measurePreserving_finSuccProd μ N).symm
   set a : (Fin N → ℝ) × ℝ → ℝ := fun p =>
     Real.log (rfimPartition β (Fin.snoc (α := fun _ => ℝ) p.1 p.2)) with ha
   set b : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimPartition β p.1) with hb
-  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimCavityAverage β p.1 p.2) with hc
+  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (∑ ρ, rfimGibbsWeight β p.1 ρ *
+      (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+        (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + p.2))))) with hc
   have ha_int : Integrable a P := by
     have := (hmp.integrable_comp_emb (MeasurableEquiv.measurableEmbedding _)).2
       (integrable_log_rfimPartition (β := β) hμ (N + 1))
@@ -259,7 +259,7 @@ theorem abs_integral_log_rfimPartition_succ_sub_le (hμ : Integrable id μ) {β 
     simp
   have hbound : ∀ p, |a p - b p - c p| ≤ 2 * (β / ((N : ℝ) + 1)) := fun p =>
     abs_log_rfimPartition_snoc_sub_le hβ hN p.1 p.2
-  have hc_int : Integrable c P := integrable_log_rfimCavityAverage hμ hβ hN
+  have hc_int : Integrable c P := integrable_log_rfim_cavity hμ hβ hN
   have hab : Integrable (fun p => a p - b p) P := ha_int.sub hb_int
   rw [hA, hB, ← integral_sub ha_int hb_int, ← integral_sub hab hc_int]
   have := norm_integral_le_of_norm_le_const (μ := P) (f := fun p => a p - b p - c p)

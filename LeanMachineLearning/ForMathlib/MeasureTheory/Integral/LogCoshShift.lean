@@ -30,58 +30,6 @@ model with random fields (Krzakala--Zdeborová, Section 2.2; Curie--Weiss is `μ
 
 open MeasureTheory Filter Topology
 
-namespace Real
-
-/-- The tangent line of `log (2 cosh)` at `x` lies below the graph. -/
-theorem log_two_mul_cosh_add_tanh_mul_sub_le (x y : ℝ) :
-    Real.log (2 * Real.cosh x) + Real.tanh x * (y - x) ≤ Real.log (2 * Real.cosh y) := by
-  simp only [Real.log_two_mul_cosh]
-  linarith [Real.log_cosh_add_tanh_mul_sub_le_log_cosh x y]
-
-/-- `log (2 cosh)` is `1`-Lipschitz. -/
-theorem abs_log_two_mul_cosh_sub_le (x y : ℝ) :
-    |Real.log (2 * Real.cosh x) - Real.log (2 * Real.cosh y)| ≤ |x - y| := by
-  have key (x y : ℝ) : Real.log (2 * Real.cosh x) - Real.log (2 * Real.cosh y) ≤ |x - y| := by
-    have h : |Real.tanh x * (x - y)| ≤ |x - y| := by
-      rw [abs_mul]
-      exact mul_le_of_le_one_left (abs_nonneg _) (Real.abs_tanh_lt_one x).le
-    linarith [log_two_mul_cosh_add_tanh_mul_sub_le x y, le_abs_self (Real.tanh x * (x - y))]
-  exact abs_sub_le_iff.2 ⟨key x y, abs_sub_comm x y ▸ key y x⟩
-
-/-- `log (2 cosh)` is `1`-Lipschitz, as a statement about the function. -/
-theorem lipschitzWith_log_two_mul_cosh :
-    LipschitzWith 1 fun x : ℝ => Real.log (2 * Real.cosh x) :=
-  .of_dist_le_mul fun x y => by simpa [Real.dist_eq] using abs_log_two_mul_cosh_sub_le x y
-
-/-- The function `log cosh` has the Lipschitz constant `1`. -/
-theorem lipschitzWith_log_cosh : LipschitzWith 1 fun x => Real.log (Real.cosh x) := by
-  have e : (fun x => Real.log (Real.cosh x)) = fun x => Real.log (2 * Real.cosh x) - Real.log 2 :=
-    funext fun x => by rw [Real.log_mul two_ne_zero (Real.cosh_pos x).ne']; ring
-  rw [e]
-  exact .of_dist_le_mul fun x y => by
-    simpa using lipschitzWith_log_two_mul_cosh.dist_le_mul x y
-
-theorem continuous_log_two_mul_cosh : Continuous fun x : ℝ => Real.log (2 * Real.cosh x) :=
-  (continuous_const.mul Real.continuous_cosh).log fun x => (mul_pos two_pos (Real.cosh_pos x)).ne'
-
-/-- `0 ≤ log (2 cosh x) ≤ log 2 + |x|`. -/
-theorem abs_log_two_mul_cosh_le (x : ℝ) : |Real.log (2 * Real.cosh x)| ≤ Real.log 2 + |x| := by
-  have h0 : 0 ≤ Real.log (2 * Real.cosh x) := by
-    rw [Real.log_two_mul_cosh]
-    exact add_nonneg (Real.log_nonneg one_le_two) (Real.log_cosh_nonneg x)
-  rw [abs_of_nonneg h0, Real.log_two_mul_cosh]
-  exact by linarith [Real.log_cosh_le_abs x]
-
-/-- `|x| ≤ log (2 cosh x)`. -/
-theorem abs_le_log_two_mul_cosh (x : ℝ) : |x| ≤ Real.log (2 * Real.cosh x) := by
-  have h2 : 0 < 2 * Real.cosh x := mul_pos two_pos (Real.cosh_pos x)
-  rw [Real.le_log_iff_exp_le h2, Real.cosh_eq]
-  have h3 := Real.exp_pos x
-  have h4 := Real.exp_pos (-x)
-  rcases abs_cases x with ⟨h, _⟩ | ⟨h, _⟩ <;> rw [h] <;> linarith
-
-end Real
-
 namespace MeasureTheory
 
 variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] {g : α → ℝ}

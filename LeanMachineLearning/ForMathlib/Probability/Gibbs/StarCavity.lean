@@ -28,6 +28,9 @@ exponential tilt of a product measure.
 ## Main results
 
 * `MeasureTheory.log_integral_exp_mul_units`: the message of one neighbour;
+* `MeasureTheory.integral_sum_units_exp_star`,
+  `MeasureTheory.integral_exp_mul_units_mul_units`: the site and link partition functions of the
+  cavity free entropy;
 * `MeasureTheory.map_fst_tilted_star_units`: the law of the new spin;
 * `MeasureTheory.integral_fst_tilted_star_units`: its magnetization;
 * `MeasureTheory.integral_fst_count_tilted_star`: equation (4.1) for the Ising model on a star.
@@ -38,6 +41,18 @@ exponential tilt of a product measure.
 open Real Finset
 
 namespace MeasureTheory
+
+/-- A spin of law `ν` and magnetization `m` in the field `J s` has partition function
+`cosh J + s m sinh J`. -/
+theorem integral_exp_mul_units (ν : Measure ℤˣ) [IsProbabilityMeasure ν] (J : ℝ) (s : ℤˣ) :
+    ∫ y : ℤˣ, exp (J * (s : ℝ) * (y : ℝ)) ∂ν =
+      cosh J + (s : ℝ) * (∫ y : ℤˣ, (y : ℝ) ∂ν) * sinh J := by
+  have hsign (y : ℤˣ) : (y : ℝ) = 1 ∨ (y : ℝ) = -1 := by
+    rcases Int.units_eq_one_or y with rfl | rfl <;> simp
+  rw [integral_exp_mul_of_eq_one_or_neg_one
+    (measurable_of_countable fun y : ℤˣ => (y : ℝ)).aestronglyMeasurable (ae_of_all _ hsign)]
+  rcases hsign s with h | h <;> rw [h] <;>
+    simp only [mul_one, mul_neg_one, cosh_neg, sinh_neg] <;> ring
 
 /-- **The message of one neighbour.** A spin of law `ν` and magnetization `m`, coupled by `J s y`
 to a spin frozen at `s`, contributes `s · artanh (m tanh J)` to the log partition function, up to
@@ -61,12 +76,9 @@ theorem log_integral_exp_mul_units (ν : Measure ℤˣ) [IsProbabilityMeasure ν
       constructor <;> linarith [(abs_lt.mp hx).1, (abs_lt.mp hx).2]
   have hZ : ∫ y : ℤˣ, exp (J * (s : ℝ) * (y : ℝ)) ∂ν =
       cosh J * (1 + (s : ℝ) * (m * tanh J)) := by
-    rw [integral_exp_mul_of_eq_one_or_neg_one
-      (measurable_of_countable fun y : ℤˣ => (y : ℝ)).aestronglyMeasurable (ae_of_all _ hsign),
-      ← hm, tanh_eq_sinh_div_cosh]
     have hc := (cosh_pos J).ne'
-    rcases hsign s with h | h <;> rw [h] <;>
-      simp only [mul_one, mul_neg_one, cosh_neg, sinh_neg] <;> field_simp
+    rw [integral_exp_mul_units, ← hm, tanh_eq_sinh_div_cosh]
+    field_simp
   have hsq : ((s : ℝ) * (m * tanh J)) ^ 2 = (m * tanh J) ^ 2 := by
     rcases hsign s with h | h <;> rw [h] <;> ring
   have hodd : artanh ((s : ℝ) * (m * tanh J)) = (s : ℝ) * artanh (m * tanh J) := by
@@ -75,7 +87,34 @@ theorem log_integral_exp_mul_units (ν : Measure ℤˣ) [IsProbabilityMeasure ν
     log_one_add_eq_log_one_sub_sq_div_two_add_artanh hsx, hsq, hodd]
   ring
 
+/-- **The partition function of a link** between two independent spins of magnetizations `m₁`
+and `m₂` (Krzakala–Zdeborová, Section 4.3.2). -/
+theorem integral_exp_mul_units_mul_units (ν₁ ν₂ : Measure ℤˣ) [IsProbabilityMeasure ν₁]
+    [IsProbabilityMeasure ν₂] (J : ℝ) :
+    ∫ p : ℤˣ × ℤˣ, exp (J * (p.1 : ℝ) * (p.2 : ℝ)) ∂ν₁.prod ν₂ =
+      cosh J + (∫ y : ℤˣ, (y : ℝ) ∂ν₁) * (∫ y : ℤˣ, (y : ℝ) ∂ν₂) * sinh J := by
+  have hi (f : ℤˣ → ℝ) (ν : Measure ℤˣ) [IsProbabilityMeasure ν] : Integrable f ν :=
+    .of_finite
+  rw [integral_prod _ .of_finite]
+  simp only [integral_exp_mul_units]
+  rw [integral_add (hi _ _) (hi _ _), integral_const, probReal_univ, one_smul,
+    integral_mul_const, integral_mul_const]
+
 variable {ι : Type*} [Fintype ι]
+
+/-- **The partition function of a site** of field `b` with independent neighbours of
+magnetizations `m i` (Krzakala–Zdeborová, Section 4.3.2). -/
+theorem integral_sum_units_exp_star (ν : ι → Measure ℤˣ) [∀ i, IsProbabilityMeasure (ν i)]
+    (b : ℝ) (J : ι → ℝ) :
+    ∫ y : ι → ℤˣ, ∑ s : ℤˣ, exp ((s : ℝ) * b + ∑ i, J i * (s : ℝ) * (y i : ℝ)) ∂Measure.pi ν =
+      ∑ s : ℤˣ, exp ((s : ℝ) * b) *
+        ∏ i, (cosh (J i) + (s : ℝ) * (∫ y : ℤˣ, (y : ℝ) ∂ν i) * sinh (J i)) := by
+  rw [integral_finsetSum _ fun _ _ => .of_finite]
+  refine sum_congr rfl fun s _ => ?_
+  simp_rw [exp_add, exp_sum]
+  rw [integral_const_mul, integral_fintype_prod_eq_prod (μ := ν) (𝕜 := ℝ)
+    fun i (y : ℤˣ) => exp (J i * (s : ℝ) * (y : ℝ))]
+  simp_rw [integral_exp_mul_units]
 
 /-- **The cavity recursion, as laws.** For neighbours with arbitrary independent laws `ν i`, the
 new spin (in the field `b`, coupled by `J i`) has the law of a single spin in the field

@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors, LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.Analysis.SpecialFunctions.Artanh
 public import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
@@ -131,5 +133,95 @@ theorem log_one_add_eq_log_one_sub_sq_div_two_add_artanh {x : ℝ} (hx : x ∈ I
   rw [artanh_eq_half_log (Ioo_subset_Icc_self hx), log_div h₂ h₁,
     show 1 - x ^ 2 = (1 - x) * (1 + x) by ring, log_mul h₁ h₂]
   ring
+
+@[fun_prop]
+theorem measurable_artanh : Measurable artanh :=
+  measurable_log.comp (((measurable_const.add measurable_id).div
+    (measurable_const.sub measurable_id)).sqrt)
+
+/-- `artanh (t * tanh x)` has argument in `(-1, 1)` when `|t| ≤ 1`. -/
+theorem mul_tanh_mem_Ioo {t : ℝ} (ht : |t| ≤ 1) (x : ℝ) : t * tanh x ∈ Ioo (-1 : ℝ) 1 := by
+  refine abs_lt.1 ?_
+  rw [abs_mul]
+  exact (mul_le_of_le_one_left (abs_nonneg _) ht).trans_lt (abs_tanh_lt_one x)
+
+/-- **The message function** `x ↦ artanh (t * tanh x)` of a coupling is `|t|`-Lipschitz. -/
+theorem lipschitzWith_artanh_mul_tanh {t : ℝ} (ht : |t| ≤ 1) :
+    LipschitzWith ‖t‖₊ fun x => artanh (t * tanh x) := by
+  have hd : ∀ x, HasDerivAt (fun x => artanh (t * tanh x))
+      ((1 - (t * tanh x) ^ 2)⁻¹ * (t * (1 - tanh x ^ 2))) x := fun x =>
+    HasDerivAt.comp (h₂ := artanh) x (hasDerivAt_artanh (mul_tanh_mem_Ioo ht x))
+      ((hasDerivAt_tanh x).const_mul t)
+  refine lipschitzWith_of_nnnorm_deriv_le (fun x => (hd x).differentiableAt) fun x => ?_
+  rw [(hd x).deriv, ← NNReal.coe_le_coe, coe_nnnorm, coe_nnnorm, Real.norm_eq_abs,
+    Real.norm_eq_abs]
+  have hy := mul_tanh_mem_Ioo ht x
+  have hpos : 0 < 1 - (t * tanh x) ^ 2 := by nlinarith [hy.1, hy.2]
+  have hnum : 0 ≤ 1 - tanh x ^ 2 := by
+    have := abs_lt.1 (abs_tanh_lt_one x)
+    nlinarith [this.1, this.2]
+  have hle : 1 - tanh x ^ 2 ≤ 1 - (t * tanh x) ^ 2 := by
+    have h1 : t ^ 2 ≤ 1 := by
+      rw [← sq_abs]
+      exact pow_le_one₀ (abs_nonneg _) ht
+    rw [mul_pow]
+    exact sub_le_sub_left (mul_le_of_le_one_left (sq_nonneg _) h1) _
+  rw [abs_mul, abs_mul, abs_of_nonneg (inv_nonneg.2 hpos.le), abs_of_nonneg hnum,
+    inv_mul_eq_div, div_le_iff₀ hpos]
+  exact mul_le_mul_of_nonneg_left hle (abs_nonneg _)
+
+/-- `artanh (tanh a tanh b) = ½ (log cosh (a + b) - log cosh (a - b))`. -/
+theorem artanh_tanh_mul_tanh (a b : ℝ) :
+    artanh (tanh a * tanh b) = (log (cosh (a + b)) - log (cosh (a - b))) / 2 := by
+  have h := mul_tanh_mem_Ioo (abs_tanh_lt_one a).le b
+  have ha := (cosh_pos a).ne'
+  have hb := (cosh_pos b).ne'
+  have hfrac : (1 + tanh a * tanh b) / (1 - tanh a * tanh b) = cosh (a + b) / cosh (a - b) := by
+    have h1 : 1 + tanh a * tanh b = cosh (a + b) / (cosh a * cosh b) := by
+      rw [cosh_add, tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh]
+      field_simp
+    have h2 : 1 - tanh a * tanh b = cosh (a - b) / (cosh a * cosh b) := by
+      rw [cosh_sub, tanh_eq_sinh_div_cosh, tanh_eq_sinh_div_cosh]
+      field_simp
+    rw [h1, h2, div_div_div_cancel_right₀ (mul_ne_zero ha hb)]
+  rw [artanh_eq_half_log (Ioo_subset_Icc_self h), hfrac,
+    log_div (cosh_pos _).ne' (cosh_pos _).ne']
+  ring
+
+/-- A message through a coupling `J` is no larger than `|J|`. -/
+theorem abs_artanh_tanh_mul_tanh_le (J x : ℝ) : |artanh (tanh J * tanh x)| ≤ |J| := by
+  have h := abs_log_cosh_sub_log_cosh_le (x + J) (x - J)
+  rw [add_sub_sub_cancel, ← two_mul, abs_mul, Nat.abs_ofNat] at h
+  rw [mul_comm, artanh_tanh_mul_tanh, abs_div, Nat.abs_ofNat, div_le_iff₀ two_pos, mul_comm |J|]
+  exact h
+
+/-- **The zero-temperature limit of a message** (Krzakala--Zdeborová, Exercise 4.2):
+`artanh (tanh (β J) tanh (β x(β))) / β → (|J + a| - |J - a|) / 2` as `β → ∞` when
+`x(β) → a`. -/
+theorem tendsto_artanh_tanh_mul_tanh_div_atTop (J : ℝ) {x : ℝ → ℝ} {a : ℝ}
+    (hx : Tendsto x atTop (𝓝 a)) :
+    Tendsto (fun β => artanh (tanh (β * J) * tanh (β * x β)) / β) atTop
+      (𝓝 ((|J + a| - |J - a|) / 2)) := by
+  refine (((tendsto_log_cosh_mul_div_atTop (tendsto_const_nhds.add hx)).sub
+    (tendsto_log_cosh_mul_div_atTop (tendsto_const_nhds.sub hx))).div_const 2).congr fun β => ?_
+  rw [artanh_tanh_mul_tanh, ← mul_add, ← mul_sub]
+  ring
+
+/-- `(|J + a| - |J - a|) / 2` is `a` clipped to `[-J, J]`. -/
+theorem abs_add_sub_abs_sub_div_two {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {J : K} (hJ : 0 ≤ J) (a : K) :
+    (|J + a| - |J - a|) / 2 = max (-J) (min a J) := by
+  rw [div_eq_iff two_ne_zero]
+  rcases le_total a (-J) with h | h
+  · rw [min_eq_left (h.trans (neg_le_self hJ)), max_eq_left h,
+      abs_of_nonpos (by linarith), abs_of_nonneg (by linarith)]
+    ring
+  rcases le_total a J with h' | h'
+  · rw [min_eq_left h', max_eq_right h, abs_of_nonneg (by linarith),
+      abs_of_nonneg (by linarith)]
+    ring
+  · rw [min_eq_right h', max_eq_right (neg_le_self hJ), abs_of_nonneg (by linarith),
+      abs_of_nonpos (by linarith)]
+    ring
 
 end Real

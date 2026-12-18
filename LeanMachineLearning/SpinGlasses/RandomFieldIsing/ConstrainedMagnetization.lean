@@ -43,6 +43,13 @@ noncomputable def rfimConstrainedPartition (β m t : ℝ) {N : ℕ} (h : Fin N �
 variable {N : ℕ} {β m : ℝ} {h : Fin N → ℝ}
 
 open scoped Classical in
+theorem rfimConstrainedPartition_def (β m t : ℝ) {N : ℕ} (h : Fin N → ℝ) :
+    rfimConstrainedPartition β m t h =
+      ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
+        Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * (h i + m * (1 - t)) +
+          β * t / (2 * N) * (∑ i, ((σ i : ℤ) : ℝ)) ^ 2) := rfl
+
+open scoped Classical in
 /-- **The constrained interpolation is explicit** (Krzakala--Zdeborová, Section 2.3.2): on the
 constraint set `∑ᵢ σᵢ = N m` the Gibbs weight is
 `exp (β N m² (1 - t / 2)) · exp (β ∑ᵢ σᵢ hᵢ)`. -/
@@ -50,7 +57,7 @@ theorem rfimConstrainedPartition_eq (t : ℝ) :
     rfimConstrainedPartition β m t h = Real.exp (β * N * m ^ 2 * (1 - t / 2)) *
       ∑ σ ∈ Finset.univ.filter (fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) = N * m),
         Real.exp (β * ∑ i, ((σ i : ℤ) : ℝ) * h i) := by
-  rw [rfimConstrainedPartition, Finset.mul_sum]
+  rw [rfimConstrainedPartition_def, Finset.mul_sum]
   refine Finset.sum_congr rfl fun σ hσ => ?_
   have hS : ∑ i, ((σ i : ℤ) : ℝ) = N * m := (Finset.mem_filter.1 hσ).2
   rw [← Real.exp_add, sum_mul_add_const, hS]

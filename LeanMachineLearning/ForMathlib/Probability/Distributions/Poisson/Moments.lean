@@ -23,6 +23,8 @@ Talagrand's Chapter 6 (the diluted SK model): `E r = λ`, `E r (r - 1) = λ²`, 
 * `ProbabilityTheory.lintegral_mul_poissonMeasure`: the Chen–Stein identity for functions with
   values in `ℝ≥0∞` (no integrability needed).
 * `ProbabilityTheory.integral_smul_poissonMeasure`: the Chen–Stein identity in a Banach space.
+* `ProbabilityTheory.withDensity_natCast_poissonMeasure`: the size-biased Poisson law is the law
+  shifted by one.
 * `ProbabilityTheory.integral_id_poissonMeasure`, `integral_descFactorial_two_poissonMeasure`,
   `integral_sq_poissonMeasure`, `integral_cube_poissonMeasure`,
   `variance_natCast_poissonMeasure`, `integral_pow_poissonMeasure`,
@@ -62,6 +64,16 @@ theorem lintegral_mul_poissonMeasure (r : ℝ≥0) (f : ℕ → ℝ≥0∞) :
     ENNReal.ofReal_coe_nnreal] at h
   rw [show ((n + 1 : ℕ) : ℝ≥0∞) = ENNReal.ofReal (n + 1) by
     rw [← ENNReal.ofReal_natCast]; push_cast; rfl, ← mul_assoc, h, mul_assoc]
+
+/-- **Size-biasing a Poisson law shifts it by one** (Krzakala--Zdeborová, Exercise 4.1: the
+excess degree of an Erdős–Rényi graph has again the Poisson law of the degree). -/
+theorem withDensity_natCast_poissonMeasure (r : ℝ≥0) :
+    (poissonMeasure r).withDensity (fun n => (n : ℝ≥0∞)) =
+      (r : ℝ≥0∞) • (poissonMeasure r).map (· + 1) := by
+  refine Measure.ext_of_lintegral _ fun f hf => ?_
+  rw [lintegral_withDensity_eq_lintegral_mul _ .of_discrete hf, lintegral_smul_measure,
+    lintegral_map hf .of_discrete]
+  exact lintegral_mul_poissonMeasure r f
 
 /-- **Chen–Stein identity** in a Banach space: if `n ↦ f (n + 1)` is integrable for `Po(λ)`, then
 so is `n ↦ n • f n`, and `∫ n • f n dPo(λ) = λ • ∫ f(n + 1) dPo(λ)`. -/

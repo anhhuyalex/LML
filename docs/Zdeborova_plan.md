@@ -7,6 +7,24 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
+### Duplicates found in the merge of `origin/main` at `0f11454f` (2026-12-17): done
+
+No declaration was added twice under one name. The overlaps in substance:
+
+- [x] One-root argument for strictly concave functions: `StrictConcaveOn.neg_of_mem_openSegment`
+      (`ForMathlib/Analysis/Convex/StrictConcaveSign.lean`, ordered modules), used in
+      `TanhFixedPoint.lean` and `StrictConcaveUniqueMaximizer.lean`.
+- [x] The `Real` facts about `log (2 cosh)` moved from `Integral/LogCoshShift.lean` to
+      `SpecialFunctions/Tanh.lean`. (The sandwich in `rfim_rs_potential_sub_mul_mem_Icc` already
+      used these lemmas; the first note about it was wrong.)
+- [x] The local `have htanh : Measurable tanh` lines are gone (`continuous_tanh` is `fun_prop`).
+- [x] The four `have hp` in `AnnealedReplicaSymmetry.lean` are gone: the instance for a tilted
+      counting measure is in `Integral/FiniteTilted.lean`.
+- [x] `IsGaussian.integrable_id` replaces `memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)`.
+- Kept: `integrable_tanh_add` is the case `k = 1` of `integrable_tanh_pow`; deriving it would import
+  `Integral/SqSub.lean` to save three lines. The first note, that several files prove it inline, was
+  overstated.
+
 ### Review of the new results (2026-12-15, up to merge `168b4dd8`)
 
 The work of Sections 1.5, 1.6, 2.1--2.3 and Appendices 1.A--1.C accords with this plan. The full report, with compiled Lean
@@ -25,7 +43,7 @@ for the items marked "A", is `docs/agent_reports/20261215_plan_conformance_revie
   `E ≤ ε + T j`. It is the tool for the convex interaction and Potts items of Section 2.3.
 - [x] **Lemma 5 in covariance form** *Done 2026-12-16: `abs_integral_mul_div_integral_sub_integral_le_sqrt_variance` (`ReweightedMean.lean`).*: `√Var(O) · √Var(W) / 𝔼 W`, without `|O| ≤ C`. Not compiled.
 - [x] **Energy density** *Done 2026-12-16: `tendsto_inv_mul_integral_curieWeiss_exponent_of_nonneg`.*: derive the hypothesis `hc` of `tendsto_inv_mul_integral_curieWeiss_exponent` for `β ≥ 0`. Not compiled.
-- [ ] *Still open: only the old runner prompt, which is not part of this chapter.* **Small repairs.** *Done 2026-12-15 except the old runner prompt.* Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
+- [x] *Closed 2026-12-17: the runner prompt is maintained again (changed 2026-12-16), so it stays.* **Small repairs.** *Done 2026-12-15 except the old runner prompt.* Delete `SpinGlasses.integrable_comp_eval_pi` (it is Mathlib's `MeasureTheory.integrable_comp_eval`).
   In `FreeEnergyDensity.lean`, correct the name of a missing theorem in the module text and the docstring of
   `hasDerivAt_log_partition`. Delete or replace by a pointer the old runner prompt `docs/portkey_autoformalization_prompt.md`.
 
@@ -429,13 +447,13 @@ Status of the generalization and duplicate list for Chapter 2 (2026-12-15, after
    Fubini step); `0 < β` and `N ≠ 0` in the magnetization bound (`K = β N` degenerates otherwise);
    `NullSingletonClass μ` for the sign map (an atom at `0` breaks continuity of the population
    map); `0 ≤ β` in the external-field limit (the sup over `m` of a concave function needs it); `0 < β`
-   in `integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` (`2 / (β N)`). Removed: the order
+   in `integral_abs_freeEntropyIncrement_sub_plugIn_le` (`2 / (β N)`). Removed: the order
    `B₁ ≤ B₂` in the field-variance bound; upper bound `d ≤ D` is the only condition on the base
-   energy; `Measurable f` in `variance_comp_signSum_le` (the domain is finite).
+   energy; `Measurable f` in `variance_comp_sum_rademacher_le` (the domain is finite).
 
 Exercise 2.1 item 5, done (`GaussianPoincareRademacher.lean`):
 `variance_gaussianReal_le_integral_sq_deriv` (`f` differentiable, `f'` bounded and Lipschitz, so
-`f` may grow linearly) from `variance_comp_signSum_le` (Efron--Stein for the first `m + 1` signs of
+`f` may grow linearly) from `variance_comp_sum_rademacher_le` (Efron--Stein for the first `m + 1` signs of
 an i.i.d. sequence on `ℕ → ℤˣ`), a mean value estimate `abs_sq_slope_sub_sq_deriv_le`, and
 Mathlib's central limit theorem for bounded `f`
 (`variance_gaussianReal_le_integral_sq_deriv_of_bounded`); the general case truncates with
@@ -447,9 +465,9 @@ is the literal proof of the notes.
 Exercise 2.2 (3), done (`PlugInLogMeanExp.lean`, `PlugInMagnetization.lean`,
 `PlugInFreeEntropy.lean`, `IntervalIntegralBound.lean`): `Gibbs.abs_log_sum_mul_exp_sub_le_sqrt`
 (for any finite probability vector, `|log ⟨e^{g(t)}⟩ - g(⟨t⟩)| ≤ L e^{2 L K} √Var t`),
-`abs_log_rfimCavityAverage_sub_le`, `abs_freeEntropyIncrement_sub_plugInIncrement_le` (one law),
-`integral_abs_freeEntropyIncrement_sub_plugInIncrement_le` and
-`tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement` (`L¹([B₁,B₂])` convergence). The
+`abs_log_rfim_cavity_sub_le`, `abs_freeEntropyIncrement_sub_plugIn_le` (one law),
+`integral_abs_freeEntropyIncrement_sub_plugIn_le` and
+`tendsto_integral_abs_freeEntropyIncrement_sub_plugIn` (`L¹([B₁,B₂])` convergence). The
 notes' ``almost everywhere in `B`'' is only obtained along a subsequence (convergence in measure);
 recorded in the blueprint remark. The generic Fubini step is
 `intervalIntegral_integral_le_of_forall_le` (any probability space, bounded jointly measurable).
@@ -903,19 +921,20 @@ concentration); `lambda < 0` is needed for `A - lambda` to be positive definite.
 
 ## Chapter 4, Sections 4.2 and 4.2.1 (trees, belief propagation): plan (2026-12-16)
 
-Source: notes lines 1959--2077. Section 4.3 is out of scope.
+Source: notes lines 1959--2077.
 
 - [x] D1. Lemmas on iterated marginals: `DependsOn.lmarginal`, factorization over disjoint blocks
       (`ForMathlib/MeasureTheory/Integral/MarginalProd.lean`, in the library).
 - [x] D2. Branches of a tree and finite convergence of message passing
       (`ForMathlib/Combinatorics/SimpleGraph/Branch.lean`, in the library).
-- [ ] D3. Pairwise models on a tree: the messages are the partial partition functions (4.4), (4.5),
-      vertex and edge marginals, normalized belief propagation (4.6)--(4.9), `Z` through
-      `z_i` and `z_ij` (Bethe free energy), the factorization of the measure.
-- [ ] D4. Ising model: (4.2) and (4.3), reusing `StarCavity.lean`.
-- [ ] D5. Zero field: nonzero fixed point of `m = tanh((c - 1) artanh(m tanh beta J))` if and only if
-      `(c - 1) tanh beta J > 1`, and the values of `beta_BP` for `c = 2 d`.
-- [ ] D6. Blueprint section 4.2 and errata (`d = 2 c` should read `c = 2 d`).
+- [x] D3. Pairwise models on a tree (`ForMathlib/Probability/GraphicalModel/PairwiseTree.lean`,
+      `ForMathlib/Combinatorics/SimpleGraph/ProdEdges.lean`): (4.4)--(4.9), vertex and edge
+      marginals, normalized belief propagation and its convergence, the Bethe formula.
+- [x] D4. Ising model: (4.2) on any graph and (4.3) on a tree
+      (`ForMathlib/Probability/Gibbs/TreeCavity.lean`), reusing `StarCavity.lean`.
+- [x] D5. Zero field: `Real.exists_ne_zero_tanh_mul_artanh_iff` (real degree parameter `n >= 0`,
+      any `|a| < 1`) and `Real.one_lt_mul_tanh_iff` (`TanhFixedPoint.lean`).
+- [x] D6. Blueprint section 4.2 and errata (`d = 2 c` should read `c = 2 d`).
 - [x] D7. Duplicates found on the way (both done, verified by a full build):
       `neZero_measure_pi` replaced by the instance `Measure.pi.instNeZero` (C6); the two special
       cases of the disjoint-block product theorem removed in favour of
@@ -924,3 +943,179 @@ Source: notes lines 1959--2077. Section 4.3 is out of scope.
 Not formalized, as the notes give no proof: the lattice values of `beta`, that `beta_BP` bounds the
 transition from above on every graph, the loopy belief propagation claims, the variational
 parametrization and the zero temperature ground state. Factor graphs belong to Section 5.2.
+
+### Thin wrappers removed (2026-12-17)
+
+Removed definitions, with statements now written in the underlying terms: `bpStep`, `bpNormStep`
+(the BP equations read `m i j = bpProduct ... (N i \ {j})`), `rfimCavityAverage`,
+`rfimMagnetizationVariance`, `rfimPlugInAverage`, `rfimFreeEntropyIncrement`,
+`rfimPlugInIncrement`, `signSum`, `signCoord`, `normalizedSignSum`, `lindebergReplace`,
+`lindebergLaw`. Kept, because each carries its own API: `pairWeight`, `bpProduct`,
+`SimpleGraph.branch`, `marchenkoPastur`, `rademacher`, `rfimPartition`, `rfimGibbsWeight`,
+`rfimMagnetization`, `rfimInterpolatedPartition`, `rfimConstrainedPartition`, `cwMagLaw`,
+`lindebergHybrid`, `lindebergSwap`. Definitions are opened through named lemmas
+(`bpProduct_apply`, `pairWeight_apply`, `rfimPartition_def`, ...) rather than `unfold`.
+
+## Chapter 4, Section 4.3 (cavity on random graphs): plan (2026-12-17)
+
+Source: notes lines 2078--2200.
+
+- [x] E1. Binomial random graph (`ForMathlib/Probability/Combinatorics/BinomialRandomGraph.lean`,
+      `Combinatorics/SimpleGraph/BallTree.lean`): probability of containing a given edge set, expected
+      number of edges, degree law and its Poisson limit, local tree structure.
+- [x] E2. Excess degree `P_e = P` for Poisson degrees:
+      `ProbabilityTheory.lintegral_mul_poissonMeasure` (`Poisson/Moments.lean`); blueprint only.
+- [x] E3. Site and link partition functions for independent neighbours (`Gibbs/StarCavity.lean`).
+- [x] E4. Population dynamics. General form in
+      `MeasureTheory/Measure/RecursiveDistributionalEquation.lean` (recursive distributional equations
+      contracting on average, any countable number of copies, compact invariant set); Ising in
+      `Gibbs/CavityPopulation.lean` (random couplings for the bias, fixed coupling for magnetizations).
+- [x] E5. Stationarity. General pairwise form in `Gibbs/PopulationFreeEntropy.lean` (any message
+      space, any link kernel, only the peeling property); Ising converse in
+      `Gibbs/CavityStationarity.lean`. Model-independent pieces: `Measure/PiMixture.lean`,
+      `Measure.ext_of_integral_pow_eq`, `Analysis/Analytic/PowerSeriesZero.lean`.
+- [x] E6. The fully connected limit (`MeasureTheory.tendsto_isingPopulationFreeEntropy_dirac`).
+- [x] E7. Blueprint section 4.3, erratum (the site term averages over `P`, not `P_e`), Octo searches.
+
+Kept and why: `populationFreeEntropy` is a definition (the functional which the section is about);
+the mixture derivative assumes a bounded link kernel and a linear growth of the site term (both hold
+for the Ising model; an unbounded kernel would need moment hypotheses, no caller); the fixed coupling
+in `existsUnique_isFixedPt_cavityMagnetization` is needed because with random couplings the law of
+the magnetization does not determine that of the bias.
+
+Not formalized, as the notes give no proof: the convergence of the cavity construction to the free
+entropy of the random graph, the factorization of the cavity marginals, the upper bound
+`Phi <= max_Q`, the lower bound of belief propagation for ferromagnets, Section 4.3.5.
+
+## Chapter 4, Section 4.4 (exercises): done (2026-12-17)
+
+Source: notes lines 2198--2282. Blueprint section 4.4.
+
+- [x] F1. Exercise 4.1 (1): `G(n, M)` as `uniformOn {G | G.edgeSet.ncard = M}` — edge probability,
+      hypergeometric degree law, Poisson limit
+      (`ForMathlib/Probability/Combinatorics/UniformRandomGraph.lean`). General limit theorem:
+      `ProbabilityTheory.tendsto_choose_mul_choose_div_choose`
+      (`Poisson/HypergeometricLimit.lean`), with `Real.tendsto_one_add_pow_exp_of_tendsto_mul`
+      (`Analysis/SpecialFunctions/OneAddPow.lean`).
+- [x] F2. Exercise 4.1 (2)--(3): first end of a random dart; size-biasing a Poisson law is the shift
+      (`ProbabilityTheory.withDensity_natCast_poissonMeasure`).
+- [x] F3. Exercise 4.2 (1): `δ₀` is the only invariant law at zero field iff `d tanh J ≤ 1`
+      (`Gibbs/CavityPopulation.lean`), criticality included.
+- [x] F4. Exercise 4.2 (3): `Real.artanh_tanh_mul_tanh`, zero-temperature limit of the message.
+- [x] F5. Errata: (4.11) normalization, the measurement loop of population dynamics.
+
+Unification done with F: `abs_le_log_two_mul_cosh` moved from `Integral/LogCoshShift.lean` and
+`cosh_add_mul_sinh`, `abs_log_cosh_add_mul_sinh_le` from `Gibbs/CavityStationarity.lean` to
+`Analysis/SpecialFunctions/Tanh.lean`; `abs_artanh_tanh_mul_tanh_le` now follows from
+`artanh_tanh_mul_tanh`.
+
+Not formalized: Exercise 4.2 (2) and (4) are numerical experiments.
+
+Kept and why: `tendsto_map_degree_binomialRandom` stays on `Fin (n + 1)` because Mathlib's Poisson
+limit theorem is indexed by `ℕ` (the `G(n, M)` limit is over arbitrary finite vertex sets).
+`ProbabilityTheory.cosh_add_mul_sinh_nonneg` (`Moments/TwoPointHoeffding.lean`) overlaps with the
+positivity step inside `Real.abs_log_cosh_add_mul_sinh_le`; it stays since the Talagrand blueprint
+cites it and its proof is three lines.
+
+## Chapter 4: the claims not yet formalized (plan, 2026-12-17)
+
+Scope: Exercise 4.2 (2) and (4), and the claims of Sections 4.2.1 and 4.3 that the notes state
+without proof. Notes lines 2066--2282.
+
+### What is already known
+
+- **The repository proves part of this for another model.** `SpinGlasses/Talagrand/DilutedSK` has
+  the pressure limit (6.4.13), the factorization of magnetizations (6.4.1) and the Franz--Leone
+  upper bound (`franzLeone_diluted_free_energy_le`, 6.5.1) on a Poisson multigraph. It has no
+  external field, so for pairwise Ising models all magnetizations vanish by spin flip symmetry, and
+  the limit is proved only at very high temperature. It does not give the statements of the notes.
+- **The direction of the upper bound depends on the sign of the couplings.** For symmetric or
+  antiferromagnetic couplings, Franz--Leone gives `Phi <= Phi_RS(Q)` for *every* `Q`, more than the
+  `max` of the notes (proved, zero field). For ferromagnets the interpolation has the wrong sign,
+  and `Phi <= sup_Q Phi_RS(Q)` will follow from the limit theorem (G5).
+- **Three regimes can be proved.** Here `c` is the mean number of children (`c` for Poisson
+  degrees, `c - 1` for a regular graph) and `f(x) = artanh(tanh J tanh x)`.
+  - R1, high temperature: `c tanh|J| < 1`, any signs of couplings and fields.
+  - R2: ferromagnet `J >= 0` with fields `h >= 0`, every `c` and `J`.
+  - R3: ferromagnet with fields of both signs and `c sup_x E f'(h + x) < 1` (large disorder).
+- **Not covered:** ferromagnets with fields of both signs outside R1 and R3, which is most of the
+  random field Ising phase diagram at low temperature, and spin glasses outside R1. I know of no
+  proof to follow there. Search the literature before planning any work on it.
+
+### Items, in order
+
+G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs G5.
+
+- [x] **G1. Belief propagation is a lower bound, fields of one sign** (done 2026-12-17).
+      `ForMathlib/Probability/Moments/PositiveMoments.lean`,
+      `ForMathlib/Probability/GraphicalModel/Bethe.lean`,
+      `ForMathlib/Probability/Gibbs/IsingBethe.lean`.
+  - Proved more generally than planned: any state spaces, under the hypothesis that each edge belief
+    is `beta_i beta_j (1 + r f_i f_j)` with `r >= 0` and nonnegative moments of the `f_i`. The loop
+    expansion is the expansion of the product. Binary attractive potentials (not only Ising) are a
+    corollary. `TreeCavity.lean`'s inline computation of the Ising weight became
+    `pairWeight_univ_ising_eq`, used by both.
+  - Kept: spins are `ℤˣ`, as in the Ising files. The existence theorem is stated for
+    `h >= 0`; `h <= 0` follows by flipping spins (no caller).
+    `IsTree.mul_prod_bpEdge_eq_prod_bpVertex` was not rederived from the reparametrization: it would
+    need a new leaf induction, longer than the present proof.
+
+- [ ] **G2. Exercise 4.2 (2), (4): proved bounds on the phase boundary** (small to medium).
+  - Weaken `hFL` in `existsUnique_isFixedPt_map_prod_infinitePi` to a Lipschitz bound after
+    averaging over `omega`. The present theorem becomes a corollary.
+  - Paramagnetic side: `c sup_x E f'(beta h + x) < 1` gives a unique invariant law, hence
+    `mbar = 0` for Gaussian fields. The supremum is at `x = 0` (symmetric unimodal functions; reuse
+    `Measure/ReflectionOrder.lean`). At zero temperature with `c = 3` the condition is
+    `3 erf(1 / sqrt(2 D)) < 1`, that is `D > 5.39`.
+  - Ordered side: the iteration from `delta_1` is monotone, so a law `rho0` with `rho0 <= T rho0`
+    stochastically and positive mean forces `mbar > 0`. Prove it for small `D` with atoms
+    `{-1, 0, 1}`. Floating point runs (not proofs) find such laws up to `D = 1.08` with 3 atoms,
+    `2.31` with 9 and `2.93` with 33. An explicit threshold in Lean needs verified bounds on the
+    Gaussian distribution function.
+  - Optional: error of population dynamics with a finite population in the contracting regime; a
+    script for the figure, outside Lean.
+
+- [ ] **G3. Correlation decay** (medium). The effect of the boundary at depth `l` on a message.
+  - R1: at most the sum over non-backtracking paths of `tanh^l |J|`.
+  - R2 with `h >= h_min > 0`: `f` is concave on `x >= 0`, so messages from the free and the plus
+    boundary satisfy `X_n >= lambda_n Y_n` with `1 - lambda_{n+1} <= (1 - lambda_n)(1 - a / J)`,
+    `a = f(h_min)`. Hence they differ by at most `J (1 - a / J)^l` on *every* graph. No GHS
+    inequality (which Dembo--Montanari 2010 use). This also gives a unique invariant law on
+    `[0, J]` and Lipschitz dependence on `J`. Remove `h_min` in G5 (`log Z` is Lipschitz in `h`).
+  - Monotonicity of magnetizations in the boundary (Mathlib `fkg`) and of correlations in the
+    couplings (GKS II; not found in Mathlib, physlib or LML).
+
+- [ ] **G4. Local limit of `G(N, c/N)` and factorization** (large; the main new infrastructure).
+  - The law of the depth-`l` message at a uniform vertex tends to `T^l delta`, by exploring the
+    neighbourhood (`Binomial -> Poisson`). No Galton--Watson tree object is needed: the limit is the
+    iterate of `RecursiveDistributionalEquation.lean`. Reuse `BallTree.lean` and
+    `binomialRandom_real_not_isTree_ball_le`.
+  - The same for `k` vertices, whose balls are disjoint with high probability and asymptotically
+    independent. With G3: the magnetizations of `k` random vertices tend to `Q^{tensor k}`, and
+    `E |cov(s_i, s_j)| -> 0`. This is the factorization that the notes assume.
+  - Transfer to `G(N, M)`: couple the two graphs; `log Z` changes by at most `|J|` per edge.
+
+- [ ] **G5. The limit of the free entropy** (medium, given G3 and G4):
+      `N^{-1} E log Z_N -> Phi_RS(Q*)` in R1, R2 and R3.
+  - Use the derivative in `J`, not the telescoping sum of the notes:
+    `N^{-1} E log Z_N(J) = E log 2 cosh h + integral_0^J N^{-1} sum_edges E <s_i s_j>`.
+    G3 and G4 give the limit of the integrand, the edge correlation on the tree.
+  - It equals `d/dJ Phi_RS(J, Q_J)`: by `hasDerivWithinAt_populationFreeEntropy` the variation in
+    the law vanishes towards every law, so the change of `Phi_RS` in the law is of second order in
+    the transport distance, and `Q_J` is Lipschitz in `J`.
+  - Corollary: `Phi <= sup_Q Phi_RS(Q)` for these ferromagnets.
+
+- [ ] **G6. Section 4.3.5, when belief propagation is correct** (small, given G5).
+  - In R1--R3: `E |m_i^{BP, l} - <s_i>| -> 0` as `N -> infinity`, then `l -> infinity`.
+  - Zero field, `c tanh J > 1`: two invariant laws besides `delta_0`, and the free entropy is the
+    value at either of them (fields `eps -> 0+` in G5).
+  - The paragraph on glasses and replica symmetry breaking states nothing precise; blueprint only.
+
+- [ ] **G7. Optional: the lower bound for fields of any sign** (large; Ruozzi 2012). Needs the
+      `2k` functions theorem (Mathlib has four functions), graph covers and Vontobel's description
+      of `Z_B` by covers.
+- [ ] **G8. Optional: random regular graphs** (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
+      it needs the configuration model.
+
+Outside this list: the zero temperature remark of Section 4.2.1 (belief propagation finds the
+ground state, Chertkov 2008).

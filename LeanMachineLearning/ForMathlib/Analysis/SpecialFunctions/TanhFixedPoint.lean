@@ -6,6 +6,7 @@ Authors: LML Contributors
 module
 
 public import Mathlib.Analysis.Convex.Deriv
+public import LeanMachineLearning.ForMathlib.Analysis.Convex.StrictConcaveSign
 public import Mathlib.Analysis.Calculus.MeanValue
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Artanh
@@ -24,6 +25,7 @@ This is the scalar calculus behind the Curie--Weiss fixed point equation
 @[expose] public section
 
 open Set
+open scoped Topology
 
 namespace Real
 
@@ -80,17 +82,10 @@ theorem tanh_mul_add_sub_self_pos_of_lt_of_root (hh : 0 ≤ h) (hm : 0 < m)
     0 < Real.tanh (β * z + h) - z := by
   rcases le_or_gt β 0 with hβ | hβ
   · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hzm
-  have hc := strictConcaveOn_tanh_mul_add_sub_self hβ hh
-  have hg0 : 0 ≤ Real.tanh h - 0 := by
-    simpa using strictMono_tanh.monotone hh
-  have key := hc.2 (mem_Ici.2 le_rfl) (mem_Ici.2 hm.le) hm.ne
-    (show 0 < 1 - z / m by rw [sub_pos, div_lt_one hm]; exact hzm)
-    (div_pos hz hm) (show 1 - z / m + z / m = 1 by ring)
-  simp only [smul_eq_mul, mul_zero, zero_add, hroot, sub_self, mul_zero, add_zero] at key
-  rw [show z / m * m = z by field_simp] at key
-  have : 0 ≤ (1 - z / m) * (Real.tanh h - 0) :=
-    mul_nonneg (by rw [sub_nonneg, div_le_one hm]; exact hzm.le) hg0
-  linarith
+  have hg0 : 0 ≤ Real.tanh (β * 0 + h) - 0 := by simpa using strictMono_tanh.monotone hh
+  exact (le_min hg0 (by rw [hroot, sub_self])).trans_lt
+    ((strictConcaveOn_tanh_mul_add_sub_self hβ hh).lt_on_openSegment self_mem_Ici
+      (mem_Ici.2 hm.le) hm.ne (by rw [openSegment_eq_Ioo hm]; exact ⟨hz, hzm⟩))
 
 /-- The residual is negative to the right of a positive root (`h ≥ 0`, any `β`). -/
 theorem tanh_mul_add_sub_self_neg_of_root_lt (hh : 0 ≤ h) (hm : 0 < m)
@@ -98,21 +93,10 @@ theorem tanh_mul_add_sub_self_neg_of_root_lt (hh : 0 ≤ h) (hm : 0 < m)
     Real.tanh (β * z + h) - z < 0 := by
   rcases le_or_gt β 0 with hβ | hβ
   · simpa [hroot] using strictAnti_tanh_mul_add_sub_self_of_nonpos hβ h hmz
-  by_contra hcon
-  rw [not_lt] at hcon
-  have hz : 0 < z := hm.trans hmz
-  have hc := strictConcaveOn_tanh_mul_add_sub_self hβ hh
-  have hg0 : 0 ≤ Real.tanh h - 0 := by
-    simpa using strictMono_tanh.monotone hh
-  have key := hc.2 (mem_Ici.2 le_rfl) (mem_Ici.2 hz.le) hz.ne
-    (show 0 < 1 - m / z by rw [sub_pos, div_lt_one hz]; exact hmz)
-    (div_pos hm hz) (show 1 - m / z + m / z = 1 by ring)
-  simp only [smul_eq_mul, mul_zero, zero_add] at key
-  rw [show m / z * z = m by field_simp, hroot, sub_self] at key
-  have h1 : 0 ≤ (1 - m / z) * (Real.tanh h - 0) :=
-    mul_nonneg (by rw [sub_nonneg, div_le_one hz]; exact hmz.le) hg0
-  have h2 : 0 ≤ m / z * (Real.tanh (β * z + h) - z) := mul_nonneg (div_pos hm hz).le hcon
-  linarith
+  have hz := hm.trans hmz
+  exact (strictConcaveOn_tanh_mul_add_sub_self hβ hh).neg_of_mem_openSegment self_mem_Ici
+    (mem_Ici.2 hz.le) hz.ne (by rw [openSegment_eq_Ioo hz]; exact ⟨hm, hmz⟩)
+    (by simpa using strictMono_tanh.monotone hh) (by rw [hroot, sub_self])
 
 /-- The derivative of the residual is negative at a positive root, i.e. `β (1 - m²) < 1`
 (`h ≥ 0`, any `β`: for `β ≤ 0` the left side is at most `-1`). -/
@@ -270,5 +254,98 @@ theorem tanh_mul_add_eq_and_mul_one_sub_sq_eq_one_iff {β h x : ℝ} (hβ : 0 < 
     rw [this, Real.tanh_artanh hx]
 
 end Spinodal
+
+section Tree
+
+/-- **The zero-field fixed point on a regular tree** (Krzakala--Zdeborová, Section 4.2): for
+`|a| < 1` (where `a = tanh (β J)`) and `n ≥ 0` (one less than the degree), the equation
+`m = tanh (n artanh (m a))` has a nonzero solution exactly when `1 < n a`. -/
+theorem exists_ne_zero_tanh_mul_artanh_iff {n a : ℝ} (hn : 0 ≤ n) (ha : |a| < 1) :
+    (∃ m ≠ 0, tanh (n * artanh (m * a)) = m) ↔ 1 < n * a := by
+  have ha1 := (abs_lt.1 ha).2
+  constructor
+  · rintro ⟨m, hm0, hm⟩
+    wlog hpos : 0 < m generalizing m
+    · refine this (-m) (neg_ne_zero.2 hm0) ?_ (neg_pos.2 ((not_lt.1 hpos).lt_of_ne hm0))
+      rw [neg_mul, artanh_neg_eq_neg_artanh, mul_neg, tanh_neg, hm]
+    have hm1 : m < 1 := hm ▸ tanh_lt_one _
+    have hart : artanh m = n * artanh (m * a) := by
+      conv_lhs => rw [← hm, artanh_tanh]
+    have hmart : 0 < artanh m := artanh_pos ⟨hpos, hm1⟩
+    have ha0 : 0 < a := by
+      by_contra h
+      have hma : m * a ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hpos.le (not_lt.1 h)
+      have : artanh (m * a) ≤ 0 := by
+        have h1 : 0 ≤ -(m * a) := neg_nonneg.2 hma
+        have h2 : -(m * a) < 1 := by
+          have := mul_lt_mul'' hm1 (by linarith [(abs_lt.1 ha).1] : -a < 1) hpos.le
+            (neg_nonneg.2 (not_lt.1 h))
+          linarith
+        have h3 : 0 ≤ artanh (-(m * a)) := by
+          rcases h1.eq_or_lt with h4 | h4
+          · rw [← h4, artanh_zero]
+          · exact (artanh_pos ⟨h4, h2⟩).le
+        rw [artanh_neg_eq_neg_artanh] at h3
+        linarith
+      linarith [mul_nonpos_of_nonneg_of_nonpos hn this]
+    have hma : m * a ∈ Ioo (0 : ℝ) 1 :=
+      ⟨mul_pos hpos ha0, (mul_le_of_le_one_left ha0.le hm1.le).trans_lt ha1⟩
+    have hslope := strictMonoOn_artanh_div hma ⟨hpos, hm1⟩
+      (by simpa using mul_lt_mul_of_pos_left ha1 hpos)
+    have hkey : artanh m / m = n * a * (artanh (m * a) / (m * a)) := by
+      rw [hart]
+      field_simp
+    have hR : 0 < artanh (m * a) / (m * a) := div_pos (artanh_pos hma) hma.1
+    by_contra h
+    have : artanh m / m ≤ artanh (m * a) / (m * a) :=
+      hkey ▸ mul_le_of_le_one_left hR.le (not_lt.1 h)
+    exact absurd hslope (not_lt.2 this)
+  · intro h
+    have ha0 : 0 < a := pos_of_mul_pos_right (one_pos.trans h) hn
+    set f := fun m => tanh (n * artanh (m * a)) - m with hf
+    have hmem : ∀ m ∈ Icc (0 : ℝ) 1, m * a ∈ Ioo (-1 : ℝ) 1 := fun m hm =>
+      ⟨by linarith [mul_nonneg hm.1 ha0.le], (mul_le_of_le_one_left ha0.le hm.2).trans_lt ha1⟩
+    have hderiv : ∀ m ∈ Icc (0 : ℝ) 1, HasDerivAt f
+        ((1 - tanh (n * artanh (m * a)) ^ 2) * (n * ((1 - (m * a) ^ 2)⁻¹ * a)) - 1) m :=
+      fun m hm => by
+        have h1 := ((hasDerivAt_artanh (hmem m hm)).comp m
+          (by simpa using (hasDerivAt_id m).mul_const a)).const_mul n
+        exact ((hasDerivAt_tanh _).comp m h1).sub (hasDerivAt_id m)
+    have hf0 : f 0 = 0 := by simp [hf]
+    have hd0 : HasDerivAt f (n * a - 1) 0 := by
+      simpa using hderiv 0 ⟨le_rfl, zero_le_one⟩
+    -- the residual is positive just to the right of `0` and negative at `1`
+    obtain ⟨m, hm, hfm⟩ : ∃ m ∈ Ioo (0 : ℝ) 1, 0 < f m := by
+      have hslope : ∀ᶠ m in 𝓝[>] (0 : ℝ), 0 < slope f 0 m :=
+        ((hasDerivAt_iff_tendsto_slope.1 hd0).mono_left
+          (nhdsGT_le_nhdsNE 0)).eventually_const_lt (by linarith)
+      obtain ⟨m, hm, hmI⟩ := (hslope.and (Ioo_mem_nhdsGT (zero_lt_one' ℝ))).exists
+      rw [slope_def_field, hf0, sub_zero, sub_zero] at hm
+      exact ⟨m, hmI, (div_pos_iff_of_pos_right hmI.1).1 hm⟩
+    have hf1 : f 1 < 0 := sub_neg.2 (tanh_lt_one _)
+    have hcont : ContinuousOn f (Icc m 1) := fun x hx =>
+      (hderiv x ⟨hm.1.le.trans hx.1, hx.2⟩).continuousAt.continuousWithinAt
+    obtain ⟨x, hx, hfx⟩ := intermediate_value_Icc' hm.2.le hcont ⟨hf1.le, hfm.le⟩
+    exact ⟨x, (hm.1.trans_le hx.1).ne', sub_eq_zero.1 hfx⟩
+
+/-- **The belief propagation critical temperature**: for `n > 1`, `1 < n tanh β` exactly when
+`β > ½ log ((n + 1) / (n - 1))`. For the degree `2 d` of the hypercubic lattice, `n = 2 d - 1`,
+the threshold is `½ log (d / (d - 1))`. -/
+theorem one_lt_mul_tanh_iff {n β : ℝ} (hn : 1 < n) :
+    1 < n * tanh β ↔ log ((n + 1) / (n - 1)) / 2 < β := by
+  have hn0 : 0 < n := one_pos.trans hn
+  have hmem : n⁻¹ ∈ Ioo (-1 : ℝ) 1 :=
+    ⟨by linarith [inv_pos.2 hn0], inv_lt_one_of_one_lt₀ hn⟩
+  have h : artanh n⁻¹ = log ((n + 1) / (n - 1)) / 2 := by
+    rw [artanh_eq_half_log (Ioo_subset_Icc_self hmem), one_div_mul_eq_div]
+    have : (1 + n⁻¹) / (1 - n⁻¹) = (n + 1) / (n - 1) := by
+      have := (sub_pos.2 hn).ne'
+      field_simp
+    rw [this]
+  rw [← h, mul_comm, ← div_lt_iff₀ hn0, one_div]
+  conv_lhs => rw [← tanh_artanh hmem]
+  exact strictMono_tanh.lt_iff_lt
+
+end Tree
 
 end Real

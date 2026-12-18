@@ -17,17 +17,17 @@ of the random field Ising model with i.i.d. fields `h_i + B`, and let
 `M_N(B) = E [-β ⟨S̄⟩² / 2 + log (2 cosh (β (⟨S̄⟩ + h' )))]` be the expression in which the Gibbs
 average inside the logarithm of the cavity formula has been replaced by its value at the mean
 magnetization.  The cavity formula (`abs_integral_log_rfimPartition_succ_sub_le`), the plug-in
-bound (`abs_log_rfimCavityAverage_sub_le`) and the field-integrated variance bound
+bound (`abs_log_rfim_cavity_sub_le`) and the field-integrated variance bound
 (`integral_gibbs_variance_magnetization_le`) give, for every `η > 0`,
 `∫_{B₁}^{B₂} |A_N(B) - M_N(B)| dB`
 `  ≤ (B₂ - B₁) 2 β / (N + 1) + 2 β e^{4 β} (η (B₂ - B₁) / 2 + 1 / (β N η))`,
 so `A_N(B) - M_N(B) → 0` in `L¹([B₁, B₂])`, hence in measure and almost everywhere in `B` along a
 subsequence.
 
-* `rfimPlugInAverage`: the integrand of `M_N`.
-* `abs_freeEntropyIncrement_sub_plugInIncrement_le`: the bound for a fixed law of the fields.
-* `integral_abs_freeEntropyIncrement_sub_plugInIncrement_le`: the bound integrated over the external
+* `abs_freeEntropyIncrement_sub_plugIn_le`: the bound for a fixed law of the fields.
+* `integral_abs_freeEntropyIncrement_sub_plugIn_le`: the bound integrated over the external
   field.
+* `tendsto_integral_abs_freeEntropyIncrement_sub_plugIn`: the limit `N → ∞`.
 -/
 
 @[expose] public section
@@ -38,45 +38,34 @@ namespace SpinGlasses
 
 variable {N : ℕ} {β : ℝ}
 
-/-- The cavity average with the Gibbs mean magnetization plugged in:
-`-β ⟨S̄⟩² / 2 + log (2 cosh (β (⟨S̄⟩ + h')))`. -/
-noncomputable def rfimPlugInAverage (β : ℝ) (h : Fin N → ℝ) (h' : ℝ) : ℝ :=
-  -(β / 2) * rfimMagnetization β h ^ 2 +
-    Real.log (2 * Real.cosh (β * (rfimMagnetization β h + h')))
-
-theorem measurable_rfimPlugInAverage (β : ℝ) :
-    Measurable fun p : (Fin N → ℝ) × ℝ => rfimPlugInAverage β p.1 p.2 := by
-  unfold rfimPlugInAverage
-  have hm : Measurable fun p : (Fin N → ℝ) × ℝ => rfimMagnetization β p.1 :=
-    (measurable_rfimMagnetization (N := N) β).comp measurable_fst
-  have hc : Measurable fun x : ℝ => Real.log (2 * Real.cosh (β * x)) :=
-    (Real.continuous_log_two_mul_cosh.comp (continuous_const.mul continuous_id)).measurable
-  exact (measurable_const.mul (hm.pow_const 2)).add (hc.comp (hm.add measurable_snd))
-
-/-- The pointwise plug-in bound, with the square root of the variance traded for
+/-- The pointwise plug-in bound, with the square root of the variance `V` traded for
 `η / 2 + V / (2 η)`. -/
-theorem abs_log_rfimCavityAverage_sub_plugIn_le (hβ : 0 ≤ β) {η : ℝ} (hη : 0 < η)
+theorem abs_log_rfim_cavity_sub_plugIn_le (hβ : 0 ≤ β) {η : ℝ} (hη : 0 < η)
     (h : Fin N → ℝ) (h' : ℝ) :
-    |Real.log (rfimCavityAverage β h h') - rfimPlugInAverage β h h'| ≤
-      2 * β * Real.exp (4 * β) * (η / 2 + rfimMagnetizationVariance β h / (2 * η)) := by
-  refine (abs_log_rfimCavityAverage_sub_le hβ h h').trans ?_
+    |Real.log (∑ ρ, rfimGibbsWeight β h ρ *
+      (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+        (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + h'))))) -
+        (-(β / 2) * rfimMagnetization β h ^ 2 +
+      Real.log (2 * Real.cosh (β * (rfimMagnetization β h + h'))))| ≤
+      2 * β * Real.exp (4 * β) * (η / 2 +
+        (∑ ρ, rfimGibbsWeight β h ρ * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2 -
+        rfimMagnetization β h ^ 2) / (2 * η)) := by
+  refine (abs_log_rfim_cavity_sub_le hβ h h').trans ?_
   refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-  have hV := rfimMagnetizationVariance_nonneg (β := β) h
-  have key : η / 2 + rfimMagnetizationVariance β h / (2 * η) =
-      (η ^ 2 + rfimMagnetizationVariance β h) / (2 * η) := by field_simp
+  have hV := rfimMagnetization_variance_nonneg (β := β) h
+  revert hV
+  generalize (∑ ρ, rfimGibbsWeight β h ρ * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2 -
+        rfimMagnetization β h ^ 2) = V
+  intro hV
+  have key : η / 2 + V / (2 * η) = (η ^ 2 + V) / (2 * η) := by field_simp
   rw [key, le_div_iff₀ (by positivity)]
-  nlinarith [Real.sq_sqrt hV, sq_nonneg (Real.sqrt (rfimMagnetizationVariance β h) - η)]
+  nlinarith [Real.sq_sqrt hV, sq_nonneg (Real.sqrt V - η)]
 
-/-- The increment `E log Z_{N+1} - E log Z_N` of the free entropy of the random field Ising model
-with i.i.d. fields of law `ν`. -/
-noncomputable def rfimFreeEntropyIncrement (β : ℝ) (N : ℕ) (ν : Measure ℝ) : ℝ :=
-  ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => ν) -
-    ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => ν)
-
-/-- The expected plug-in average `E [-β ⟨S̄⟩² / 2 + log (2 cosh (β (⟨S̄⟩ + h')))]` for i.i.d.
-fields of law `ν`, with `h'` an independent field of the same law. -/
-noncomputable def rfimPlugInIncrement (β : ℝ) (N : ℕ) (ν : Measure ℝ) : ℝ :=
-  ∫ p, rfimPlugInAverage β p.1 p.2 ∂((Measure.pi fun _ : Fin N => ν).prod ν)
+@[fun_prop]
+private theorem measurable_rfim_variance (β : ℝ) :
+    Measurable fun h : Fin N → ℝ => (∑ ρ, rfimGibbsWeight β h ρ * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2 -
+        rfimMagnetization β h ^ 2) := by
+  fun_prop
 
 variable {μ : Measure ℝ} [IsProbabilityMeasure μ]
 
@@ -84,41 +73,59 @@ variable {μ : Measure ℝ} [IsProbabilityMeasure μ]
 (Exercise 2.2 (3), for a fixed law of the fields). For `β ≥ 0`, `N ≠ 0` and `η > 0`,
 `|E log Z_{N+1} - E log Z_N - E [-β ⟨S̄⟩² / 2 + log (2 cosh (β (⟨S̄⟩ + h')))]|` is at most
 `2 β / (N + 1) + 2 β e^{4 β} (η / 2 + E Var(S̄) / (2 η))`. -/
-theorem abs_freeEntropyIncrement_sub_plugInIncrement_le (hμ : Integrable id μ) (hβ : 0 ≤ β)
+theorem abs_freeEntropyIncrement_sub_plugIn_le (hμ : Integrable id μ) (hβ : 0 ≤ β)
     (hN : N ≠ 0) {η : ℝ} (hη : 0 < η) :
-    |rfimFreeEntropyIncrement β N μ - rfimPlugInIncrement β N μ| ≤
+    |(∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => μ) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ)) -
+        ∫ p, (-(β / 2) * rfimMagnetization β p.1 ^ 2 +
+      Real.log (2 * Real.cosh (β * (rfimMagnetization β p.1 + p.2))))
+        ∂((Measure.pi fun _ : Fin N => μ).prod (μ))| ≤
       2 * (β / ((N : ℝ) + 1)) + 2 * β * Real.exp (4 * β) *
-        (η / 2 + (∫ h, rfimMagnetizationVariance β h ∂(Measure.pi fun _ : Fin N => μ)) /
-          (2 * η)) := by
+        (η / 2 + (∫ h, (∑ ρ, rfimGibbsWeight β h ρ * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2 -
+        rfimMagnetization β h ^ 2)
+          ∂(Measure.pi fun _ : Fin N => μ)) / (2 * η)) := by
   set ν : Measure (Fin N → ℝ) := Measure.pi fun _ : Fin N => μ with hν
   set P : Measure ((Fin N → ℝ) × ℝ) := ν.prod μ with hP
   set C : ℝ := 2 * β * Real.exp (4 * β) with hC
   have hC0 : 0 ≤ C := by positivity
-  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (rfimCavityAverage β p.1 p.2) with hc
-  set G : (Fin N → ℝ) × ℝ → ℝ := fun p => rfimPlugInAverage β p.1 p.2 with hG
-  set f : (Fin N → ℝ) → ℝ := fun h => C * (η / 2 + rfimMagnetizationVariance β h / (2 * η))
-    with hf
-  have hVm : Measurable (rfimMagnetizationVariance β : (Fin N → ℝ) → ℝ) :=
-    measurable_rfimMagnetizationVariance β
+  set c : (Fin N → ℝ) × ℝ → ℝ := fun p => Real.log (∑ ρ, rfimGibbsWeight β p.1 ρ *
+      (Real.exp (-(β / 2) * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2) *
+        (2 * Real.cosh (β * ((∑ i, ((ρ i : ℤ) : ℝ)) / N + p.2))))) with hc
+  set G : (Fin N → ℝ) × ℝ → ℝ := fun p => (-(β / 2) * rfimMagnetization β p.1 ^ 2 +
+      Real.log (2 * Real.cosh (β * (rfimMagnetization β p.1 + p.2)))) with hG
+  set V : (Fin N → ℝ) → ℝ := fun h => (∑ ρ, rfimGibbsWeight β h ρ * ((∑ i, ((ρ i : ℤ) : ℝ)) / N)
+      ^ 2 -
+        rfimMagnetization β h ^ 2) with hVdef
+  set f : (Fin N → ℝ) → ℝ := fun h => C * (η / 2 + V h / (2 * η)) with hf
+  have hVm : Measurable V := measurable_rfim_variance β
   have hfm : Measurable f :=
     measurable_const.mul (measurable_const.add (hVm.div_const _))
+  have hV0 : ∀ h, 0 ≤ V h := fun h => rfimMagnetization_variance_nonneg h
+  have hV1 : ∀ h, V h ≤ 1 := fun h => rfimMagnetization_variance_le_one h
+  have hcm : Measurable c := by
+    refine Measurable.log ?_
+    fun_prop
+  have hGm : Measurable G := by
+    have hmag : Measurable fun p : (Fin N → ℝ) × ℝ => rfimMagnetization β p.1 := by fun_prop
+    exact (measurable_const.mul (hmag.pow_const 2)).add
+      ((Real.continuous_log_two_mul_cosh.comp (continuous_const.mul continuous_id)).measurable.comp
+        (hmag.add measurable_snd))
   have hf_bd : ∀ h, ‖f h‖ ≤ C * (η / 2 + 1 / (2 * η)) := fun h => by
     rw [Real.norm_eq_abs, abs_of_nonneg (by
-      have := rfimMagnetizationVariance_nonneg (β := β) h
+      have := hV0 h
       positivity)]
     refine mul_le_mul_of_nonneg_left (add_le_add_right ?_ _) hC0
-    exact div_le_div_of_nonneg_right (rfimMagnetizationVariance_le_one h) (by positivity)
+    exact div_le_div_of_nonneg_right (hV1 h) (by positivity)
   have hf_int : Integrable f ν :=
     Integrable.of_bound hfm.aestronglyMeasurable _ (ae_of_all _ hf_bd)
   have hB_int : Integrable (fun p : (Fin N → ℝ) × ℝ => f p.1) P :=
     (measurePreserving_fst (μ := ν) (ν := μ)).integrable_comp_of_integrable hf_int
   have hcG : ∀ p, ‖c p - G p‖ ≤ f p.1 := fun p => by
     rw [Real.norm_eq_abs]
-    exact abs_log_rfimCavityAverage_sub_plugIn_le hβ hη p.1 p.2
-  have hc_int : Integrable c P := integrable_log_rfimCavityAverage hμ hβ hN
+    exact abs_log_rfim_cavity_sub_plugIn_le hβ hη p.1 p.2
+  have hc_int : Integrable c P := integrable_log_rfim_cavity hμ hβ hN
   have hcG_int : Integrable (fun p => c p - G p) P :=
-    hB_int.mono' ((((measurable_rfimCavityAverage β).log).sub
-      (measurable_rfimPlugInAverage β)).aestronglyMeasurable) (ae_of_all _ hcG)
+    hB_int.mono' (hcm.sub hGm).aestronglyMeasurable (ae_of_all _ hcG)
   have hG_int : Integrable G P :=
     (hc_int.sub hcG_int).congr (ae_of_all _ fun p => by simp)
   have hcav := abs_integral_log_rfimPartition_succ_sub_le hμ hβ hN
@@ -126,51 +133,25 @@ theorem abs_freeEntropyIncrement_sub_plugInIncrement_le (hμ : Integrable id μ)
     have := norm_integral_le_of_norm_le hB_int (ae_of_all _ hcG)
     rw [Real.norm_eq_abs, hP, integral_fun_fst f] at this
     simpa using this
-  have hVint : Integrable (fun h => rfimMagnetizationVariance β h) ν :=
+  have hVint : Integrable V ν :=
     Integrable.of_bound hVm.aestronglyMeasurable 1 (ae_of_all _ fun h => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (rfimMagnetizationVariance_nonneg h)]
-      exact rfimMagnetizationVariance_le_one h)
-  have hfint : ∫ h, f h ∂ν = C * (η / 2 +
-      (∫ h, rfimMagnetizationVariance β h ∂ν) / (2 * η)) := by
+      rw [Real.norm_eq_abs, abs_of_nonneg (hV0 h)]
+      exact hV1 h)
+  have hfint : ∫ h, f h ∂ν = C * (η / 2 + (∫ h, V h ∂ν) / (2 * η)) := by
     simp only [hf]
     rw [MeasureTheory.integral_const_mul, integral_add (integrable_const _) (hVint.div_const _),
       integral_const, integral_div]
     simp
   rw [integral_sub hc_int hG_int, hfint] at hnorm
-  have h1 : |rfimFreeEntropyIncrement β N μ - ∫ p, c p ∂P| ≤ 2 * (β / ((N : ℝ) + 1)) := by
-    simpa [rfimFreeEntropyIncrement, sub_sub] using hcav
-  calc |rfimFreeEntropyIncrement β N μ - rfimPlugInIncrement β N μ|
-      = |(rfimFreeEntropyIncrement β N μ - ∫ p, c p ∂P) +
-          ((∫ p, c p ∂P) - ∫ p, G p ∂P)| := by
-        simp only [rfimPlugInIncrement, hG, hP, hν]; ring_nf
+  have h1 : |(∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => μ) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ))
+            - ∫ p, c p ∂P| ≤ 2 * (β / ((N : ℝ) + 1)) := hcav
+  calc |(∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => μ) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ)) - ∫ p, G p ∂P|
+      = |((∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin (N + 1) => μ) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ)) - ∫ p, c p ∂P) +
+          ((∫ p, c p ∂P) - ∫ p, G p ∂P)| := by ring_nf
     _ ≤ _ := (abs_add_le _ _).trans (add_le_add h1 hnorm)
-
-/-- Shifting the law of the fields by `B` shifts the fields. -/
-theorem integral_rfimMagnetizationVariance_map_add (B : ℝ) :
-    ∫ h, rfimMagnetizationVariance β h ∂(Measure.pi fun _ : Fin N => μ.map (· + B)) =
-      ∫ h, rfimMagnetizationVariance β (fun i => h i + B) ∂(Measure.pi fun _ : Fin N => μ) := by
-  have : IsProbabilityMeasure (μ.map (· + B)) :=
-    (Measure.isProbabilityMeasure_map_iff (measurable_id.add_const B).aemeasurable).2 inferInstance
-  rw [← Measure.pi_map_pi (μ := fun _ : Fin N => μ) (f := fun _ x => x + B)
-    (fun _ => (measurable_id.add_const B).aemeasurable)]
-  exact integral_map (Measurable.of_eval fun i => (measurable_pi_apply i).add_const B).aemeasurable
-    (measurable_rfimMagnetizationVariance β).aestronglyMeasurable
-
-/-- The field-integrated variance bound for the fields `h i + B`
-(`integral_gibbs_variance_magnetization_le`), in terms of `rfimMagnetizationVariance`. -/
-theorem integral_rfimMagnetizationVariance_add_le (hN : N ≠ 0) (hβ : 0 < β) (h : Fin N → ℝ)
-    (B₁ B₂ : ℝ) :
-    ∫ B in B₁..B₂, rfimMagnetizationVariance β (fun i => h i + B) ≤ 2 / (β * N) := by
-  refine le_trans (le_of_eq (intervalIntegral.integral_congr fun B _ => ?_))
-    (integral_gibbs_variance_magnetization_le hN hβ h B₁ B₂)
-  simp only [rfimMagnetizationVariance, rfimMagnetization, rfimGibbsWeight, rfimPartition,
-    ← Finset.sum_div, div_mul_eq_mul_div]
-
-theorem measurable_rfimMagnetizationVariance_add (β : ℝ) :
-    Measurable (uncurry fun (B : ℝ) (h : Fin N → ℝ) =>
-      rfimMagnetizationVariance β (fun i => h i + B)) := by
-  unfold rfimMagnetizationVariance rfimMagnetization rfimGibbsWeight rfimPartition
-  fun_prop
 
 /-- **The free entropy increment is the plug-in value in `L¹` of the external field**
 (Krzakala--Zdeborová, Exercise 2.2 (3)). Let `μ` have a finite first moment, `β > 0`, `N ≠ 0`,
@@ -179,29 +160,42 @@ theorem measurable_rfimMagnetizationVariance_add (β : ℝ) :
 `  ≤ (B₂ - B₁) 2 β / (N + 1) + 2 β e^{4 β} (η (B₂ - B₁) / 2 + 1 / (β N η))`,
 where `A_N(B) = E log Z_{N+1} - E log Z_N` and `M_N(B) = E [-β ⟨S̄⟩² / 2 + log (2 cosh (β (⟨S̄⟩ +
 h')))]`.  Choosing `η = (β N)^{-1/2}` shows that the right side tends to `0` as `N → ∞`. -/
-theorem integral_abs_freeEntropyIncrement_sub_plugInIncrement_le (hμ : Integrable id μ)
+theorem integral_abs_freeEntropyIncrement_sub_plugIn_le (hμ : Integrable id μ)
     (hβ : 0 < β) (hN : N ≠ 0) {B₁ B₂ : ℝ} (hB : B₁ ≤ B₂) {η : ℝ} (hη : 0 < η) :
-    ∫ B in B₁..B₂, |rfimFreeEntropyIncrement β N (μ.map (· + B)) -
-        rfimPlugInIncrement β N (μ.map (· + B))| ≤
+    ∫ B in B₁..B₂, |(∫ h, Real.log (rfimPartition β h)
+        ∂(Measure.pi fun _ : Fin (N + 1) => μ.map (· + B)) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ.map (· + B))) -
+        ∫ p, (-(β / 2) * rfimMagnetization β p.1 ^ 2 +
+      Real.log (2 * Real.cosh (β * (rfimMagnetization β p.1 + p.2))))
+        ∂((Measure.pi fun _ : Fin N => μ.map (· + B)).prod (μ.map (· + B)))| ≤
       (B₂ - B₁) * (2 * (β / ((N : ℝ) + 1))) +
         2 * β * Real.exp (4 * β) * (η / 2 * (B₂ - B₁) + 1 / (β * N * η)) := by
   set C : ℝ := 2 * β * Real.exp (4 * β) with hC
   set a : ℝ := 2 * (β / ((N : ℝ) + 1)) with ha
-  set F : ℝ → (Fin N → ℝ) → ℝ := fun B h => rfimMagnetizationVariance β (fun i => h i + B)
-    with hF
+  set V : (Fin N → ℝ) → ℝ := fun h => (∑ ρ, rfimGibbsWeight β h ρ * ((∑ i, ((ρ i : ℤ) : ℝ)) / N)
+      ^ 2 -
+        rfimMagnetization β h ^ 2) with hVdef
+  have hVm : Measurable V := measurable_rfim_variance β
+  set F : ℝ → (Fin N → ℝ) → ℝ := fun B h => V (fun i => h i + B) with hF
   set W : ℝ → ℝ := fun B => ∫ h, F B h ∂(Measure.pi fun _ : Fin N => μ) with hW
-  have hFm : Measurable (uncurry F) := measurable_rfimMagnetizationVariance_add β
+  have hFm : Measurable (uncurry F) := hVm.comp (by fun_prop)
   have hFb : ∀ B h, |F B h| ≤ 1 := fun B h => by
-    rw [abs_of_nonneg (rfimMagnetizationVariance_nonneg _)]
-    exact rfimMagnetizationVariance_le_one _
+    rw [abs_of_nonneg (rfimMagnetization_variance_nonneg _)]
+    exact rfimMagnetization_variance_le_one _
   have hW_int : IntervalIntegrable W volume B₁ B₂ :=
     intervalIntegrable_integral_of_bounded hFm hFb _ _
   have hWle : ∫ B in B₁..B₂, W B ≤ 2 / (β * N) :=
-    intervalIntegral_integral_le_of_forall_le hFm hFb hB fun h =>
-      integral_rfimMagnetizationVariance_add_le hN hβ h B₁ B₂
+    intervalIntegral_integral_le_of_forall_le hFm hFb hB fun h => by
+      refine le_trans (le_of_eq (intervalIntegral.integral_congr fun B _ => ?_))
+        (integral_gibbs_variance_magnetization_le hN hβ h B₁ B₂)
+      simp only [hF, hVdef, rfimMagnetization_def, sum_rfimGibbsWeight_mul, rfimPartition_def]
   set R : ℝ → ℝ := fun B => (a + C * (η / 2)) + C / (2 * η) * W B with hR
-  have hpt : ∀ B, |rfimFreeEntropyIncrement β N (μ.map (· + B)) -
-      rfimPlugInIncrement β N (μ.map (· + B))| ≤ R B := fun B => by
+  have hpt : ∀ B, |(∫ h, Real.log (rfimPartition β h)
+      ∂(Measure.pi fun _ : Fin (N + 1) => μ.map (· + B)) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ.map (· + B))) -
+        ∫ p, (-(β / 2) * rfimMagnetization β p.1 ^ 2 +
+      Real.log (2 * Real.cosh (β * (rfimMagnetization β p.1 + p.2))))
+        ∂((Measure.pi fun _ : Fin N => μ.map (· + B)).prod (μ.map (· + B)))| ≤ R B := fun B => by
     have : IsProbabilityMeasure (μ.map (· + B)) :=
       (Measure.isProbabilityMeasure_map_iff
         (measurable_id.add_const B).aemeasurable).2 inferInstance
@@ -209,16 +203,30 @@ theorem integral_abs_freeEntropyIncrement_sub_plugInIncrement_le (hμ : Integrab
       (integrable_map_measure aestronglyMeasurable_id
         (measurable_id.add_const B).aemeasurable).2
         (show Integrable (fun x => x + B) μ from hμ.add (integrable_const B))
-    have h1 := abs_freeEntropyIncrement_sub_plugInIncrement_le hint hβ.le hN hη
-    rw [integral_rfimMagnetizationVariance_map_add B] at h1
+    have h1 := abs_freeEntropyIncrement_sub_plugIn_le (N := N) hint hβ.le hN hη
+    -- shifting the law of the fields by `B` shifts the fields
+    have hshift : ∫ h, V h ∂(Measure.pi fun _ : Fin N => μ.map (· + B)) = W B := by
+      rw [← Measure.pi_map_pi (μ := fun _ : Fin N => μ) (f := fun _ x => x + B)
+        (fun _ => (measurable_id.add_const B).aemeasurable)]
+      exact integral_map
+        (Measurable.of_eval fun i => (measurable_pi_apply i).add_const B).aemeasurable
+        hVm.aestronglyMeasurable
+    rw [show (∫ h, (∑ ρ, rfimGibbsWeight β h ρ * ((∑ i, ((ρ i : ℤ) : ℝ)) / N) ^ 2 -
+        rfimMagnetization β h ^ 2)
+      ∂(Measure.pi fun _ : Fin N => μ.map (· + B))) = W B from hshift] at h1
     refine h1.trans (le_of_eq ?_)
-    simp only [hR, hW, hF, ha, hC]
+    simp only [hR, ha, hC]
     field_simp
     ring
   have hR_int : IntervalIntegrable R volume B₁ B₂ :=
     intervalIntegrable_const.add (hW_int.const_mul _)
-  calc ∫ B in B₁..B₂, |rfimFreeEntropyIncrement β N (μ.map (· + B)) -
-        rfimPlugInIncrement β N (μ.map (· + B))| ≤ ∫ B in B₁..B₂, R B := by
+  calc ∫ B in B₁..B₂, |(∫ h, Real.log (rfimPartition β h)
+      ∂(Measure.pi fun _ : Fin (N + 1) => μ.map (· + B)) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ.map (· + B))) -
+        ∫ p, (-(β / 2) * rfimMagnetization β p.1 ^ 2 +
+      Real.log (2 * Real.cosh (β * (rfimMagnetization β p.1 + p.2))))
+        ∂((Measure.pi fun _ : Fin N => μ.map (· + B)).prod (μ.map (· + B)))|
+            ≤ ∫ B in B₁..B₂, R B := by
         rw [intervalIntegral.integral_of_le hB, intervalIntegral.integral_of_le hB]
         exact integral_mono_of_nonneg (ae_of_all _ fun B => abs_nonneg _)
           ((intervalIntegrable_iff_integrableOn_Ioc_of_le hB).1 hR_int) (ae_of_all _ hpt)
@@ -235,10 +243,14 @@ theorem integral_abs_freeEntropyIncrement_sub_plugInIncrement_le (hμ : Integrab
 /-- **Convergence in `L¹` of the external field** (Krzakala--Zdeborová, Exercise 2.2 (3)): for
 `β > 0` and `B₁ ≤ B₂`, `∫_{B₁}^{B₂} |A_N(B) - M_N(B)| dB → 0` as `N → ∞`. In particular
 `A_N(B) - M_N(B) → 0` in measure on `[B₁, B₂]`, and almost everywhere along a subsequence. -/
-theorem tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement (hμ : Integrable id μ)
+theorem tendsto_integral_abs_freeEntropyIncrement_sub_plugIn (hμ : Integrable id μ)
     (hβ : 0 < β) {B₁ B₂ : ℝ} (hB : B₁ ≤ B₂) :
-    Tendsto (fun N : ℕ => ∫ B in B₁..B₂, |rfimFreeEntropyIncrement β N (μ.map (· + B)) -
-        rfimPlugInIncrement β N (μ.map (· + B))|) atTop (𝓝 0) := by
+    Tendsto (fun N : ℕ => ∫ B in B₁..B₂, |(∫ h, Real.log (rfimPartition β h)
+        ∂(Measure.pi fun _ : Fin (N + 1) => μ.map (· + B)) -
+        ∫ h, Real.log (rfimPartition β h) ∂(Measure.pi fun _ : Fin N => μ.map (· + B))) -
+        ∫ p, (-(β / 2) * rfimMagnetization β p.1 ^ 2 +
+      Real.log (2 * Real.cosh (β * (rfimMagnetization β p.1 + p.2))))
+        ∂((Measure.pi fun _ : Fin N => μ.map (· + B)).prod (μ.map (· + B)))|) atTop (𝓝 0) := by
   set C : ℝ := 2 * β * Real.exp (4 * β) with hC
   set η : ℕ → ℝ := fun N => (Real.sqrt (β * N))⁻¹ with hη
   have h1 : Tendsto (fun N : ℕ => β / ((N : ℝ) + 1)) atTop (𝓝 0) := by
@@ -258,7 +270,7 @@ theorem tendsto_integral_abs_freeEntropyIncrement_sub_plugInIncrement (hμ : Int
   have hpos : 0 < β * N := mul_pos hβ (Nat.cast_pos.2 hN0)
   have hsq := Real.sq_sqrt hpos.le
   have hs : 0 < Real.sqrt (β * N) := Real.sqrt_pos.2 hpos
-  refine (integral_abs_freeEntropyIncrement_sub_plugInIncrement_le hμ hβ hN hB (η := η N)
+  refine (integral_abs_freeEntropyIncrement_sub_plugIn_le hμ hβ hN hB (η := η N)
     (inv_pos.2 hs)).trans (le_of_eq ?_)
   have : 1 / (β * N * η N) = η N := by
     simp only [hη]

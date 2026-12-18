@@ -56,6 +56,12 @@ noncomputable def marchenkoPastur (α : ℝ) : Measure ℝ :=
 
 variable {α : ℝ}
 
+/-- The atom at `0` plus the absolutely continuous part of the Marchenko–Pastur law. -/
+theorem marchenkoPastur_def (α : ℝ) :
+    marchenkoPastur α = ENNReal.ofReal (1 - α⁻¹) • Measure.dirac 0 +
+      volume.withDensity fun x =>
+        ENNReal.ofReal (√(((1 + √α) ^ 2 - x) * (x - (1 - √α) ^ 2)) / (2 * π * α * x)) := rfl
+
 /-- The density of the continuous part is nonnegative: it vanishes off `[λ₋, λ₊] ⊆ [0, ∞)`. -/
 private theorem density_nonneg (hα : 0 ≤ α) (x : ℝ) :
     0 ≤ √(((1 + √α) ^ 2 - x) * (x - (1 - √α) ^ 2)) / (2 * π * α * x) := by
@@ -161,7 +167,7 @@ theorem isProbabilityMeasure_marchenkoPastur (hα : 0 < α) :
     rw [h, integral_semicircle_div_affine hα]
   have hmin : 0 < min 1 α⁻¹ := lt_min one_pos (inv_pos.2 hα)
   refine ⟨?_⟩
-  rw [marchenkoPastur, add_apply, smul_apply, measure_univ, smul_eq_mul, mul_one,
+  rw [marchenkoPastur_def, add_apply, smul_apply, measure_univ, smul_eq_mul, mul_one,
     withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ,
     ← ofReal_integral_eq_lintegral_ofReal (Integrable.of_integral_ne_zero (hmass ▸ hmin.ne'))
       (Filter.Eventually.of_forall (density_nonneg hα.le)), hmass]
@@ -268,7 +274,7 @@ theorem resolventTransform_marchenkoPastur (hα : 0 < α) {z p : ℂ} (hz : z �
     (integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top
   rw [resolventTransform_def]
   dsimp only
-  rw [marchenkoPastur, integral_add_measure hdirac hwd, integral_smul_measure, integral_dirac,
+  rw [marchenkoPastur_def, integral_add_measure hdirac hwd, integral_smul_measure, integral_dirac,
     integral_withDensity_eq_integral_toReal_smul hdm
       (Filter.Eventually.of_forall fun _ => ENNReal.ofReal_lt_top), hatom]
   simp only [hd0]
@@ -368,7 +374,7 @@ theorem tendsto_inv_pi_mul_im_resolventTransform_marchenkoPastur (hα : 0 < α) 
     simpa using NNReal.coe_ne_zero.2 hε
   have hfin : IsFiniteMeasure (volume.withDensity fun y => ENNReal.ofReal (d y)) :=
     isFiniteMeasure_withDensity_ofReal hdi.hasFiniteIntegral
-  rw [marchenkoPastur, ← hδ, resolventTransform_add_measure _ _ hz, add_im]
+  rw [marchenkoPastur_def, ← hδ, resolventTransform_add_measure _ _ hz, add_im]
   ring
 
 /-- **Stability of the Marchenko–Pastur equation**: an approximate solution `S` of
@@ -441,7 +447,7 @@ theorem norm_sub_le_mul_norm_add_inv_marchenkoPastur (hα : 0 < α) {z p S : ℂ
 /-- The Marchenko–Pastur law is supported in `[0, (1 + √α)²]`. -/
 theorem ae_mem_Icc_marchenkoPastur (α : ℝ) :
     ∀ᵐ x ∂marchenkoPastur α, x ∈ Icc 0 ((1 + √α) ^ 2) := by
-  rw [marchenkoPastur, ae_add_measure_iff]
+  rw [marchenkoPastur_def, ae_add_measure_iff]
   refine ⟨Measure.ae_smul_measure (by simp [ae_dirac_eq, sq_nonneg]) _, ?_⟩
   refine (ae_withDensity_iff (by fun_prop)).2 (Eventually.of_forall fun x hx => ?_)
   by_contra h
