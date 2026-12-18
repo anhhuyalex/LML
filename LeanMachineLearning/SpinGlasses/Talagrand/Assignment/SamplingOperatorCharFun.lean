@@ -99,7 +99,7 @@ private lemma exists_eventually_inv_mul_sum_one_add_sq_le
 /-- The limit of the exponents: `n⁻¹ ∑ⱼ ψ(s u(j)) → c ∫ ψ(s y) dη(y)`, where
 `ψ(v) = ∫₀^∞ (exp (i v e^{-β x}) - 1) dx`, because `ψ` is Lipschitz. -/
 private lemma tendsto_inv_mul_sum_integral_cexp_exp_neg [∀ i, Nonempty (κ i)]
-    [IsProbabilityMeasure η] (hβ : 0 < β) (hη : Integrable (fun y => y) η)
+    (hβ : 0 < β) (hη : Integrable (fun y => y) η)
     (hc : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / n i) l (𝓝 c))
     (hu : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure (u i)) η)
       l (𝓝 0)) (s : ℝ) :
@@ -128,7 +128,7 @@ private lemma tendsto_inv_mul_sum_integral_cexp_exp_neg [∀ i, Nonempty (κ i)]
 /-- The sums of `charFun ρ (s u(j)) - 1`, where `ρ` is the law of one weight, have the same limit as
 the exponents in `tendsto_inv_mul_sum_integral_cexp_exp_neg`. -/
 private lemma tendsto_sum_charFun_weightLaw_sub_one [∀ i, Nonempty (κ i)]
-    [IsProbabilityMeasure η] (hβ : 0 < β) (hη : Integrable (fun y => y) η) (hn : Tendsto n l atTop)
+    (hβ : 0 < β) (hη : Integrable (fun y => y) η) (hn : Tendsto n l atTop)
     (hc : Tendsto (fun i => (Fintype.card (κ i) : ℝ) / n i) l (𝓝 c))
     (hu : Tendsto (fun i => transportCost (fun x y : ℝ => edist x y ^ 2) (empiricalMeasure (u i)) η)
       l (𝓝 0)) {K : ℝ} (hK : ∀ᶠ i in l, 0 ≤ n i → (n i)⁻¹ * ∑ j, (1 + u i j ^ 2) ≤ K) (s : ℝ) :

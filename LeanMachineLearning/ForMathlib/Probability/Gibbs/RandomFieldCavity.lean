@@ -10,7 +10,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.RadialAntito
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.MonotoneRecursiveDistributionalEquation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.RecursiveDistributionalEquation
 public import Mathlib.Analysis.Complex.ExponentialBounds
-public import Mathlib.Probability.Moments.SubGaussian
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 
 /-!
 # The cavity equation of the random field Ising model with Gaussian fields
@@ -300,20 +300,6 @@ theorem existsUnique_isFixedPt_positiveTemperature (v : ℝ≥0) (J : ℝ) {n : 
     rw [abs_mul, abs_mul, abs_of_nonneg (inv_nonneg.2 (hpos y).le),
       abs_of_nonneg (sub_nonneg.2 (hsq y).le)]
 
-/-- A centred Gaussian variable exceeds `1` with probability at most `exp (-1 / (2 v))`. -/
-private theorem measureReal_Ici_one_gaussianReal_le (v : ℝ≥0) :
-    (gaussianReal 0 v).real (Ici 1) ≤ rexp (-1 / (2 * v)) := by
-  have hmgf : ∀ t, mgf id (gaussianReal 0 v) t = rexp (v * t ^ 2 / 2) := fun t => by
-    rw [mgf_id_gaussianReal]
-    simp
-  have h : HasSubgaussianMGF id v (gaussianReal 0 v) := by
-    refine ⟨fun t => ?_, fun t => (hmgf t).le⟩
-    by_contra h
-    have h0 : mgf id (gaussianReal 0 v) t = 0 := integral_undef h
-    exact (exp_pos _).ne' ((hmgf t).symm.trans h0)
-  have := h.measure_ge_le zero_le_one
-  simpa [Ici_def] using this
-
 /-- **The ferromagnet at zero temperature** (Krzakala–Zdeborová, Exercise 4.2 (2)): with `n = 3`
 children and Gaussian fields of variance `v ≤ 1 / 8`, some invariant law of the messages has
 magnetization at least `4 / 5`. By the spin flip another has magnetization at most `-4 / 5`. -/
@@ -401,7 +387,8 @@ theorem exists_isFixedPt_zeroTemperature_magnetized {v : ℝ≥0} (hv0 : v ≠ 0
       ext x
       simp [le_neg]
     have h2 : γ.real (Ici 1) ≤ 1 / 50 := by
-      refine (measureReal_Ici_one_gaussianReal_le v).trans ?_
+      refine ((measureReal_Ici_gaussianReal_le v zero_le_one).trans_eq
+        (by rw [one_pow])).trans ?_
       have hv' : (v : ℝ) ≤ 1 / 8 := by exact_mod_cast hv
       have hvpos : (0 : ℝ) < v := by positivity
       have h4 : -1 / (2 * (v : ℝ)) ≤ -4 := by

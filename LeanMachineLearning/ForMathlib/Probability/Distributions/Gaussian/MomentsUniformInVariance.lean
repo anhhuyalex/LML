@@ -176,13 +176,6 @@ theorem exists_integral_gaussianReal_le {m : ℝ} {f : ℝ → ℝ} (hf : Contin
     (hint w hw) (ae_of_all _ hf0)]
   exact hle w hw
 
-/-- A centered real Gaussian of variance `w` has a sub-Gaussian moment generating function with
-parameter `w`. -/
-theorem hasSubgaussianMGF_id_gaussianReal (w : ℝ≥0) :
-    HasSubgaussianMGF id w (gaussianReal 0 w) where
-  integrable_exp_mul _ := integrable_exp_mul_gaussianReal _
-  mgf_le t := by rw [mgf_id_gaussianReal]; simp
-
 open scoped ContDiff in
 /-- **Gaussian moments of cut-offs, uniformly in the cut-off.**  Let `U` be smooth with every
 absolute moment of every derivative finite against every centered Gaussian (Talagrand's condition

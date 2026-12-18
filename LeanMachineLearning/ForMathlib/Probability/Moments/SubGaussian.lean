@@ -5,6 +5,7 @@ Authors: Rémy Degenne
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEstimates
 
@@ -21,6 +22,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
   sub-Gaussian variables is smaller than another one, when its mean is larger.
 * `HasSubgaussianMGF.integrable_and_integral_abs_comp_pow_le`: moments of `g ∘ X` for a
   sub-Gaussian `X` and `|g x| ≤ C exp (c |x|)`.
+* `hasSubgaussianMGF_id_gaussianReal`, `measureReal_Ici_gaussianReal_le`: a centered real Gaussian
+  of variance `v` is sub-Gaussian with parameter `v`, so `ℙ (X ≥ t) ≤ exp (-t² / (2 v))`.
 -/
 
 @[expose] public section
@@ -367,5 +370,18 @@ theorem HasSubgaussianMGF.integrable_and_integral_abs_comp_pow_le {X : Ω → �
         exact mul_le_mul_of_nonneg_left (by simpa using hle) (by positivity)
 
 end Moments
+
+/-- A centered real Gaussian of variance `w` has a sub-Gaussian moment generating function with
+parameter `w`. -/
+theorem hasSubgaussianMGF_id_gaussianReal (w : ℝ≥0) :
+    HasSubgaussianMGF id w (gaussianReal 0 w) where
+  integrable_exp_mul _ := integrable_exp_mul_gaussianReal _
+  mgf_le t := by rw [mgf_id_gaussianReal]; simp
+
+/-- **Gaussian tail bound**: a centered real Gaussian of variance `v` exceeds `t ≥ 0` with
+probability at most `exp (-t² / (2 v))`. -/
+theorem measureReal_Ici_gaussianReal_le (v : ℝ≥0) {t : ℝ} (ht : 0 ≤ t) :
+    (gaussianReal 0 v).real (Set.Ici t) ≤ exp (-t ^ 2 / (2 * v)) := by
+  simpa [Set.Ici_def] using (hasSubgaussianMGF_id_gaussianReal v).measure_ge_le ht
 
 end ProbabilityTheory

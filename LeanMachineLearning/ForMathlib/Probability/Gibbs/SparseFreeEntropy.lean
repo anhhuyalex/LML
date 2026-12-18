@@ -38,14 +38,16 @@ set_option quotPrecheck false in
 local notation "⟪" g "⟫[" G ", " f ", " J ", " ω "]" =>
   ∫ x, g x ∂Measure.count.tilted (SimpleGraph.isingEnergy G (fun w => f (ω w)) fun _ => J)
 
-omit [IsProbabilityMeasure ρ] in
-private theorem hX1 {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] (J : ℝ) (ω : Fin n → Ω)
-    (v : Fin n) : |⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
+omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
+/-- A Gibbs average of a spin lies in `[-1, 1]`. -/
+private theorem abs_gibbs_spin_le_one {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] (J : ℝ)
+    (ω : Fin n → Ω) (v : Fin n) : |⟪fun x => ((x v : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
   abs_integral_count_tilted_le_of_forall _ _ fun x => (abs_intCast_units _).le
 
-omit [IsProbabilityMeasure ρ] in
-private theorem hS1 {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] (J : ℝ)
-    (ω : Fin n → Ω) (a b : Fin n) :
+omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
+/-- A Gibbs average of a product of two spins lies in `[-1, 1]`. -/
+private theorem abs_gibbs_spin_mul_le_one {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet]
+    (J : ℝ) (ω : Fin n → Ω) (a b : Fin n) :
     |⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤ 1 :=
   abs_integral_count_tilted_le_of_forall _ _ fun x => by
     rw [abs_mul, abs_intCast_units, abs_intCast_units, one_mul]
@@ -73,10 +75,11 @@ private theorem abs_integral_sup_edge_sub_le {n : ℕ} {a b : Fin n} (hab : a �
       simpa using norm_integral_le_of_norm_le_const (μ := Measure.pi fun _ : Fin n => ρ)
         (C := 1) (.of_forall fun ω => (Real.norm_eq_abs _).trans_le (hu ω))
     have h2 := h1 (u := fun ω => ⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[
-      G ⊔ fromEdgeSet {s(a, b)}, f, J, ω]) fun ω => hS1 _ J ω a b
+      G ⊔ fromEdgeSet {s(a, b)}, f, J, ω]) fun ω => abs_gibbs_spin_mul_le_one _ J ω a b
     have h3 := h1 (u := fun ω => (⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] +
         tanh J) / (1 + ⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] * tanh J))
-      fun ω => abs_add_div_one_add_mul_le_one (hS1 (f := f) G J ω a b) (abs_tanh_lt_one J)
+      fun ω => abs_add_div_one_add_mul_le_one (abs_gibbs_spin_mul_le_one (f := f) G J ω a b)
+        (abs_tanh_lt_one J)
     exact (abs_sub _ _).trans (by linarith)
 
 open Classical in
@@ -116,18 +119,19 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
       |⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] -
           ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]| ≤
         2 := fun G ω => by
-    have h1 := hS1 (f := f) G J ω a b
+    have h1 := abs_gibbs_spin_mul_le_one (f := f) G J ω a b
     have h2 : |⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]|
         ≤ 1 := by
       rw [abs_mul]
-      exact mul_le_one₀ (hX1 (f := f) G J ω a) (abs_nonneg _) (hX1 (f := f) G J ω b)
+      exact mul_le_one₀ (abs_gibbs_spin_le_one (f := f) G J ω a) (abs_nonneg _)
+        (abs_gibbs_spin_le_one (f := f) G J ω b)
     exact (abs_sub _ _).trans (by linarith)
   have hmp : ∀ (G : SimpleGraph (Fin n)) (ω : Fin n → Ω),
       Φ (fun j => ⟪fun x => ((x (![a, b] j) : ℤˣ) : ℝ)⟫[G, f, J, ω]) =
         (⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] +
           tanh J) / (1 + ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] *
             ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] * tanh J) := fun G ω =>
-    hΦ _ (hX1 (f := f) G J ω a) (hX1 (f := f) G J ω b)
+    hΦ _ (abs_gibbs_spin_le_one (f := f) G J ω a) (abs_gibbs_spin_le_one (f := f) G J ω b)
   refine le_of_le_of_eq (abs_integral_integral_sub_le (ρ := ρ) p (C := 1 + 2 * ((1 + tanh J) /
     (1 - tanh J)))
     (F := fun G ω => (⟪fun x => ((x a : ℤˣ) : ℝ) * ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω] + tanh J) /
@@ -138,7 +142,7 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
         ⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]))
     (fun G => hgm.comp (hmeas G _)) (fun G => hΦm.comp (.of_eval fun j => hmeas G _))
     (fun G => (((hmeas G _).sub ((hmeas G _).mul (hmeas G _))).const_mul _))
-    (fun G ω => (abs_add_div_one_add_mul_le_one (hS1 (f := f) G J ω a b)
+    (fun G ω => (abs_add_div_one_add_mul_le_one (abs_gibbs_spin_mul_le_one (f := f) G J ω a b)
       (abs_tanh_lt_one J)).trans (by nlinarith))
     (fun G ω => (hΦb _).trans (by nlinarith))
     (fun G ω => by
@@ -146,11 +150,12 @@ private theorem abs_integral_pair_sub_le (hf : Measurable f) (hf0 : ∀ ω, 0 �
       nlinarith [hcov G ω])
     (fun G ω => ?_)) ?_
   · rw [hmp G ω]
-    have h1 := (abs_le.1 (hS1 (f := f) G J ω a b)).1
+    have h1 := (abs_le.1 (abs_gibbs_spin_mul_le_one (f := f) G J ω a b)).1
     have h2 : |⟪fun x => ((x a : ℤˣ) : ℝ)⟫[G, f, J, ω] * ⟪fun x => ((x b : ℤˣ) : ℝ)⟫[G, f, J, ω]|
         ≤ 1 := by
       rw [abs_mul]
-      exact mul_le_one₀ (hX1 (f := f) G J ω a) (abs_nonneg _) (hX1 (f := f) G J ω b)
+      exact mul_le_one₀ (abs_gibbs_spin_le_one (f := f) G J ω a) (abs_nonneg _)
+        (abs_gibbs_spin_le_one (f := f) G J ω b)
     refine (abs_add_div_one_add_mul_sub_le h1 (abs_le.1 h2).1 htJ.le htJ1).trans ?_
     rw [abs_of_nonneg (sub_nonneg.2 (hgks G ω))]
   · simp only [integral_const_mul]
