@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.Tanh
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Analysis.InnerProductSpace.Basic
 
 /-!
@@ -16,7 +17,8 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 
 For `RCLike`-valued functions `f`, `g` with `f²`, `g²` and `f g` integrable,
 `∫ (f - g)² = ∫ f² - 2 ∫ f g + ∫ g²`, and the analogue for squared distances in an inner product
-space. Also: integrability of powers of bounded functions, and three-term triangle inequalities in
+space. Also: integrability of powers of bounded functions (and of integrals of bounded functions,
+`integrable_pow_integral_of_abs_le`), and three-term triangle inequalities in
 `L²` and `L^{2k}`, stated for functions in a normed group with real corollaries.
 -/
 
@@ -104,6 +106,17 @@ theorem integrable_pow_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure
     (hC : ∀ ω, |f ω| ≤ C) : Integrable (fun ω => f ω ^ n) μ :=
   integrable_pow_of_ae_norm_le hf n
     (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hC ω)
+
+/-- **Powers of an integral of a bounded function.**  If `φ` is jointly strongly measurable and
+`|φ y a| ≤ B`, then every power of `y ↦ ∫ φ y a dν(a)` is integrable against a finite measure `P`,
+for every finite measure `ν`. -/
+theorem integrable_pow_integral_of_abs_le {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
+    {P : Measure Ω} [IsFiniteMeasure P] {ν : Measure α} [IsFiniteMeasure ν] {φ : Ω → α → ℝ}
+    (hφ : StronglyMeasurable (Function.uncurry φ)) {B : ℝ} (hB : ∀ y a, |φ y a| ≤ B) (m : ℕ) :
+    Integrable (fun y => (∫ a, φ y a ∂ν) ^ m) P :=
+  integrable_pow_of_abs_le hφ.integral_prod_right'.aestronglyMeasurable m fun y => by
+    simpa using norm_integral_le_of_norm_le_const (μ := ν) (C := B)
+      (ae_of_all _ fun a => (Real.norm_eq_abs _).trans_le (hB y a))
 
 /-- The square of a bounded real function is integrable for a finite measure. -/
 theorem integrable_sq_of_abs_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}

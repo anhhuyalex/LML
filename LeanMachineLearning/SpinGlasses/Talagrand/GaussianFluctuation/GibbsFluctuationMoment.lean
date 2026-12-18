@@ -167,7 +167,8 @@ theorem exists_gibbs_fluctuation_pow_le {k : ℕ} (hk : 1 ≤ k) (Cb : ℕ → �
   have hcont : Continuous (deriv^[j] V) := by
     rw [← iteratedDeriv_eq_iterate]
     exact hV.contDiff.continuous_iteratedDeriv j (by simp)
-  obtain ⟨hi, hle⟩ := integrable_and_integral_pow_le_of_abs_le_exp hcont hCb (hbd j hj) (2 * k) w
+  obtain ⟨hi, hle⟩ := (hasSubgaussianMGF_id_gaussianReal w).integrable_and_integral_abs_comp_pow_le
+    hcont.measurable hCb (hbd j hj) (2 * k)
   refine ⟨hi, hle.trans ?_⟩
   rw [← abs_of_nonneg hCb]
   refine (mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_)
@@ -183,45 +184,8 @@ theorem ExpTame.integrable_abs_iterate_deriv_pow {V : ℝ → ℝ} (hV : ExpTame
   have hcont : Continuous (deriv^[j] V) := by
     rw [← iteratedDeriv_eq_iterate]
     exact hV.contDiff.continuous_iteratedDeriv j (by simp)
-  exact (integrable_and_integral_pow_le_of_abs_le_exp hcont hC h n w).1
-
-/-- For a bounded continuous `g`, the powers `(∫ g (u a ⬝ y) dμ)^m` of a finite Gibbs average are
-integrable in `y` against every finite measure. -/
-theorem integrable_pow_integral_count_tilted_comp_dotProduct {α : Type*} [Finite α]
-    [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α] (f : α → ℝ) {g : ℝ → ℝ}
-    (hg : Continuous g)
-    {B : ℝ} (hB : ∀ x, |g x| ≤ B) {N : ℕ} (u : α → Fin N → ℝ) (m : ℕ)
-    (P : Measure (Fin N → ℝ)) [IsFiniteMeasure P] :
-    Integrable (fun y => (∫ a, g (u a ⬝ᵥ y) ∂(Measure.count.tilted f)) ^ m) P := by
-  have := Fintype.ofFinite α
-  have hcont : Continuous fun y : Fin N → ℝ =>
-      ∫ a, g (u a ⬝ᵥ y) ∂(Measure.count.tilted f) := by
-    have he : (fun y : Fin N → ℝ => ∫ a, g (u a ⬝ᵥ y) ∂(Measure.count.tilted f)) =
-        fun y => ∑ a, (Measure.count.tilted f).real {a} • g (u a ⬝ᵥ y) :=
-      funext fun y => integral_fintype Integrable.of_finite
-    rw [he]
-    simp only [dotProduct]
-    fun_prop
-  refine Integrable.of_bound (hcont.pow _).aestronglyMeasurable (B ^ m) (ae_of_all _ fun y => ?_)
-  rw [norm_pow]
-  refine pow_le_pow_left₀ (norm_nonneg _) ?_ _
-  simpa using norm_integral_le_of_norm_le_const (μ := Measure.count.tilted f) (C := B)
-    (f := fun a => g (u a ⬝ᵥ y)) (ae_of_all _ fun a => hB _)
-
-/-- Gibbs averages of the cut-offs converge: for a finite Gibbs measure `μ` and points `x a`,
-`∫ (χ (x a / (n + 1)) U (x a) - c n) dμ → ∫ U (x a) dμ - c` whenever `c n → c`. -/
-theorem tendsto_integral_count_tilted_cutoff_sub {α : Type*} [Finite α] [Nonempty α]
-    [MeasurableSpace α] [MeasurableSingletonClass α] (f : α → ℝ) {χ : ℝ → ℝ}
-    (hχm : Measurable χ) (hχ : ∀ x, |x| ≤ 1 → χ x = 1) {A : ℝ} (hA : ∀ x, |χ x| ≤ A)
-    (U : ℝ → ℝ) (x : α → ℝ) {c : ℕ → ℝ} {c' : ℝ} (hc : Tendsto c atTop (𝓝 c')) :
-    Tendsto (fun n : ℕ => ∫ a, (χ ((n + 1 : ℝ)⁻¹ * x a) * U (x a) - c n)
-      ∂(Measure.count.tilted f)) atTop (𝓝 ((∫ a, U (x a) ∂(Measure.count.tilted f)) - c')) := by
-  have h := (tendsto_integral_cutoff_mul (μ := Measure.count.tilted f) hχm hχ hA
-    (F := x) (G := fun a => U (x a)) (measurable_of_countable x).aemeasurable
-    Integrable.of_finite).sub hc
-  refine h.congr fun n => ?_
-  rw [integral_sub Integrable.of_finite (integrable_const _), integral_const, probReal_univ,
-    one_smul]
+  exact ((hasSubgaussianMGF_id_gaussianReal w).integrable_and_integral_abs_comp_pow_le
+    hcont.measurable hC h n).1
 
 open scoped ContDiff in
 /-- **The model-independent core of Theorem 1.7.11 under the book's condition (1.196).**  Let `U`
@@ -288,13 +252,18 @@ theorem exists_gibbs_fluctuation_pow_le_of_gaussian_moments {k : ℕ} (hk : 1 �
       ((hUn n).integral_sub_const_mul_gaussianReal v) N hN α ξ hξ2 f u hu
   have hlimc : Tendsto c atTop (𝓝 (∫ t, U (v * t) ∂(gaussianReal 0 1))) :=
     tendsto_integral_cutoff_mul hχ.continuous.measurable hχ1 hA0 (by fun_prop) hUv
-  refine integral_le_of_tendsto_of_integral_le (l := atTop) (fun n y => Even.pow_nonneg
-    ⟨k, by ring⟩ _) (fun n => ?_) (ae_of_all _ fun y => ((tendsto_integral_count_tilted_cutoff_sub f
-      hχ.continuous.measurable hχ1 hA0 U (fun a => u a ⬝ᵥ y) hlimc).pow (2 * k))) hbound
+  refine integral_le_of_tendsto_of_integral_le (l := atTop) (.of_forall fun n => ?_)
+    (.of_forall fun n => ae_of_all _ fun y => Even.pow_nonneg ⟨k, by ring⟩ _)
+    (ae_of_all _ fun y => ((tendsto_integral_cutoff_mul_sub (μ := Measure.count.tilted f)
+      hχ.continuous.measurable hχ1 hA0 (F := fun a => u a ⬝ᵥ y) (G := fun a => U (u a ⬝ᵥ y))
+      (measurable_of_countable _).aemeasurable Integrable.of_finite hlimc).pow (2 * k)))
+    (Eventually.of_forall hbound).frequently
   obtain ⟨B, hB⟩ := (hUn n).contDiff.continuous.bounded_above_of_compact_support
     (hχc.comp_mul_mul (inv_ne_zero (by positivity)) U)
-  exact integrable_pow_integral_count_tilted_comp_dotProduct f
-    (((hUn n).contDiff.continuous).sub continuous_const)
-    (fun x => (abs_sub _ _).trans (add_le_add (hB x) le_rfl)) u _ _
+  have hχm := hχ.continuous.measurable
+  have hUm := hU.continuous.measurable
+  exact integrable_pow_integral_of_abs_le (measurable_from_prod_countable_left fun a => by
+      simp only [Function.uncurry_apply_pair, dotProduct]; fun_prop).stronglyMeasurable
+    (fun y a => (abs_sub _ _).trans (add_le_add (hB _) le_rfl)) _
 
 end SpinGlasses

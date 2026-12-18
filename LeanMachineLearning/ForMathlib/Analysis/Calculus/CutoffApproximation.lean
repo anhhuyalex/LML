@@ -24,6 +24,8 @@ and the products converge to `U` pointwise and, under an integrable bound, in in
 * `HasCompactSupport.comp_mul_mul`: the cut-offs have compact support.
 * `abs_iteratedDeriv_comp_mul_mul_le`: the Leibniz bound for `χ (c x) U x` with `|c| ≤ 1`.
 * `tendsto_integral_cutoff_mul`: `∫ χ (F / (n + 1)) G → ∫ G` for integrable `G`.
+* `tendsto_integral_cutoff_mul_sub`: the same with constants `c n → c'` subtracted, for a
+  probability measure.
 -/
 
 @[expose] public section
@@ -87,4 +89,20 @@ theorem tendsto_integral_cutoff_mul {Ω : Type*} [MeasurableSpace Ω] {μ : Meas
       hG.aestronglyMeasurable) (hG.abs.const_mul A)
     (fun n => ae_of_all _ fun t => ?_) (ae_of_all _ fun t => tendsto_cutoff_mul hχ _ _)
   rw [Real.norm_eq_abs, abs_mul]
+  exact mul_le_mul_of_nonneg_right (hA _) (abs_nonneg _)
+
+/-- **Convergence of centered cut-off integrals.**  For a probability measure, a bounded measurable
+`χ` equal to `1` on `[-1, 1]`, an a.e.-measurable `F`, an integrable `G` and constants `c n → c'`,
+`∫ (χ (F / (n + 1)) G - c n) → ∫ G - c'`. -/
+theorem tendsto_integral_cutoff_mul_sub {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {χ : ℝ → ℝ} (hχm : Measurable χ) (hχ : ∀ x, |x| ≤ 1 → χ x = 1)
+    {A : ℝ} (hA : ∀ x, |χ x| ≤ A) {F G : Ω → ℝ} (hF : AEMeasurable F μ) (hG : Integrable G μ)
+    {c : ℕ → ℝ} {c' : ℝ} (hc : Tendsto c atTop (𝓝 c')) :
+    Tendsto (fun n : ℕ => ∫ t, (χ ((n + 1 : ℝ)⁻¹ * F t) * G t - c n) ∂μ) atTop
+      (𝓝 ((∫ t, G t ∂μ) - c')) := by
+  refine ((tendsto_integral_cutoff_mul hχm hχ hA hF hG).sub hc).congr fun n => ?_
+  rw [integral_sub ?_ (integrable_const _), integral_const, probReal_univ, one_smul]
+  refine (hG.abs.const_mul A).mono' (((hχm.comp_aemeasurable
+    (hF.const_mul _)).aestronglyMeasurable).mul hG.aestronglyMeasurable) (ae_of_all _ fun t => ?_)
+  rw [norm_mul, Real.norm_eq_abs, Real.norm_eq_abs]
   exact mul_le_mul_of_nonneg_right (hA _) (abs_nonneg _)

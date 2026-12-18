@@ -119,7 +119,8 @@ theorem HasCompactSupport.exists_norm_iteratedDeriv_le {𝕜 F : Type*}
   exact (hcs j).exists_bound_of_continuous (hf.continuous_iteratedDeriv j le_rfl)
 
 /-- Subtracting a constant does not change the derivatives of positive order. -/
-theorem iterate_deriv_sub_const {j : ℕ} (hj : 0 < j) (V : ℝ → ℝ) (c : ℝ) :
+theorem iterate_deriv_sub_const {𝕜 F : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup F] [NormedSpace 𝕜 F] {j : ℕ} (hj : 0 < j) (V : 𝕜 → F) (c : F) :
     deriv^[j] (fun y => V y - c) = deriv^[j] V := by
   obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_lt hj
   have hd : deriv (fun y => V y - c) = deriv V := funext fun y => deriv_sub_const c

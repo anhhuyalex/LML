@@ -25,8 +25,6 @@ of variances.
 * `ProbabilityTheory.lintegral_gaussianReal_le_of_two_mul_le`: the comparison of lower integrals.
 * `ProbabilityTheory.exists_integral_gaussianReal_le`: a bound on `∫ f d𝒩(0, w)` uniform in
   `w ≤ B`, for continuous `f ≥ 0` that is integrable against `𝒩(0, 2B)`.
-* `ProbabilityTheory.integrable_and_integral_pow_le_of_abs_le_exp`: Gaussian moments of an
-  exponentially bounded function.
 * `ProbabilityTheory.exists_integral_abs_iterate_deriv_cutoff_pow_le`: Gaussian moments of the
   derivatives of the cut-offs `χ (c x) U x - c₀` of a function `U` satisfying (1.196), uniform in
   the cut-off, in `|c| ≤ 1`, `|c₀| ≤ K` and in the variance `w ≤ B`.
@@ -37,7 +35,7 @@ of variances.
 open MeasureTheory Real
 open scoped ENNReal NNReal
 
-namespace ProbabilityTheory
+namespace Real
 
 /-- `√t ≤ exp t` for every real `t`. -/
 theorem sqrt_le_exp (t : ℝ) : √t ≤ exp t := by
@@ -47,6 +45,10 @@ theorem sqrt_le_exp (t : ℝ) : √t ≤ exp t := by
   · calc √t ≤ √((t + 1) ^ 2) := Real.sqrt_le_sqrt (by nlinarith)
       _ = t + 1 := Real.sqrt_sq (by linarith)
       _ ≤ exp t := add_one_le_exp t
+
+end Real
+
+namespace ProbabilityTheory
 
 /-- If `g` is integrable against `𝒩(0, v²)`, then `t ↦ g (v t)` is integrable against the standard
 Gaussian. -/
@@ -86,7 +88,7 @@ theorem gaussianPDFReal_le_two_mul_sqrt_mul {w b : ℝ≥0} (hw : 0 < w) (hwb : 
     have hs : √(1 / (4 * (w : ℝ))) = 1 / (2 * √(w : ℝ)) := by
       rw [Real.sqrt_div' _ (by positivity), Real.sqrt_one, Real.sqrt_mul (by norm_num),
         show (4 : ℝ) = 2 ^ 2 by norm_num, Real.sqrt_sq (by norm_num)]
-    have h := sqrt_le_exp (1 / (4 * w))
+    have h := Real.sqrt_le_exp (1 / (4 * w))
     rw [hs, div_le_iff₀ (by positivity)] at h
     rw [neg_div, exp_neg, inv_le_iff_one_le_mul₀ (exp_pos _)]
     linarith
@@ -175,27 +177,6 @@ theorem hasSubgaussianMGF_id_gaussianReal (w : ℝ≥0) :
     HasSubgaussianMGF id w (gaussianReal 0 w) where
   integrable_exp_mul _ := integrable_exp_mul_gaussianReal _
   mgf_le t := by rw [mgf_id_gaussianReal]; simp
-
-/-- **Moments of an exponentially bounded function.**  If `|g x| ≤ C exp (c |x|)`, then
-`|g|^m` is integrable against `𝒩(0, w)` with integral at most `C^m · 2 exp (w (m c)² / 2)`. -/
-theorem integrable_and_integral_pow_le_of_abs_le_exp {g : ℝ → ℝ} (hg : Continuous g) {C c : ℝ}
-    (hC : 0 ≤ C) (hb : ∀ x, |g x| ≤ C * exp (c * |x|)) (m : ℕ) (w : ℝ≥0) :
-    Integrable (fun x => |g x| ^ m) (gaussianReal 0 w) ∧
-      ∫ x, |g x| ^ m ∂gaussianReal 0 w ≤ C ^ m * (2 * exp (w * (m * c) ^ 2 / 2)) := by
-  obtain ⟨hi, hle⟩ := (hasSubgaussianMGF_id_gaussianReal w).integral_exp_abs_mul_le (m * c)
-  have hpt : ∀ x, |g x| ^ m ≤ C ^ m * exp (m * c * |x|) := fun x => by
-    calc |g x| ^ m ≤ (C * exp (c * |x|)) ^ m := pow_le_pow_left₀ (abs_nonneg _) (hb x) m
-      _ = C ^ m * exp (m * c * |x|) := by rw [mul_pow, ← exp_nat_mul]; ring_nf
-  have hi' : Integrable (fun x => C ^ m * exp (m * c * |x|)) (gaussianReal 0 w) :=
-    hi.const_mul _
-  refine ⟨hi'.mono' ((continuous_abs.comp hg).pow m).aestronglyMeasurable
-    (ae_of_all _ fun x => by
-      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]; exact hpt x), ?_⟩
-  calc ∫ x, |g x| ^ m ∂gaussianReal 0 w ≤ ∫ x, C ^ m * exp (m * c * |x|) ∂gaussianReal 0 w :=
-        integral_mono_of_nonneg (ae_of_all _ fun x => by positivity) hi' (ae_of_all _ hpt)
-    _ ≤ C ^ m * (2 * exp (w * (m * c) ^ 2 / 2)) := by
-        rw [integral_const_mul]
-        exact mul_le_mul_of_nonneg_left (by simpa using hle) (by positivity)
 
 open scoped ContDiff in
 /-- **Gaussian moments of cut-offs, uniformly in the cut-off.**  Let `U` be smooth with every

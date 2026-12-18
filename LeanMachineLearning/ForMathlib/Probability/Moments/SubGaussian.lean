@@ -19,6 +19,8 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
   tail bounds (**Hoeffding's inequality** for the lower tail).
 * `HasSubgaussianMGF.measure_sum_le_sum_le`: bound on the probability that a sum of independent
   sub-Gaussian variables is smaller than another one, when its mean is larger.
+* `HasSubgaussianMGF.integrable_and_integral_abs_comp_pow_le`: moments of `g ∘ X` for a
+  sub-Gaussian `X` and `|g x| ≤ C exp (c |x|)`.
 -/
 
 @[expose] public section
@@ -340,6 +342,29 @@ theorem HasSubgaussianMGF.integral_pow_abs_le {X : Ω → ℝ} {c : ℝ≥0}
     ((h.integral_exp_abs_mul_le w).1.const_mul (Nat.factorial k : ℝ)) (hpt w hw)).trans ?_
   rw [integral_const_mul]
   nlinarith [(h.integral_exp_abs_mul_le w).2, Nat.cast_nonneg (α := ℝ) (Nat.factorial k)]
+
+/-- **Moments of an exponentially bounded function of a sub-Gaussian variable.**  If `X` is
+sub-Gaussian with parameter `w` and `|g x| ≤ C exp (c |x|)` with `C ≥ 0`, then `|g ∘ X|^m` is
+integrable with `𝔼 |g X|^m ≤ C^m · 2 exp (w (m c)² / 2)`. -/
+theorem HasSubgaussianMGF.integrable_and_integral_abs_comp_pow_le {X : Ω → ℝ} {w : ℝ≥0}
+    (hX : HasSubgaussianMGF X w μ) {g : ℝ → ℝ} (hg : Measurable g) {C c : ℝ} (hC : 0 ≤ C)
+    (hb : ∀ x, |g x| ≤ C * exp (c * |x|)) (m : ℕ) :
+    Integrable (fun ω => |g (X ω)| ^ m) μ ∧
+      ∫ ω, |g (X ω)| ^ m ∂μ ≤ C ^ m * (2 * exp (w * (m * c) ^ 2 / 2)) := by
+  obtain ⟨hi, hle⟩ := hX.integral_exp_abs_mul_le (m * c)
+  have hpt : ∀ x, |g x| ^ m ≤ C ^ m * exp (m * c * |x|) := fun x => by
+    calc |g x| ^ m ≤ (C * exp (c * |x|)) ^ m := pow_le_pow_left₀ (abs_nonneg _) (hb x) m
+      _ = C ^ m * exp (m * c * |x|) := by rw [mul_pow, ← exp_nat_mul]; ring_nf
+  have hi' : Integrable (fun ω => C ^ m * exp (m * c * |X ω|)) μ := hi.const_mul _
+  refine ⟨hi'.mono' ((((continuous_abs.measurable.comp hg).pow_const m).comp_aemeasurable
+    hX.aemeasurable).aestronglyMeasurable) (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]; exact hpt (X ω)), ?_⟩
+  calc ∫ ω, |g (X ω)| ^ m ∂μ ≤ ∫ ω, C ^ m * exp (m * c * |X ω|) ∂μ :=
+        integral_mono_of_nonneg (ae_of_all _ fun ω => by positivity) hi'
+          (ae_of_all _ fun ω => hpt (X ω))
+    _ ≤ C ^ m * (2 * exp (w * (m * c) ^ 2 / 2)) := by
+        rw [integral_const_mul]
+        exact mul_le_mul_of_nonneg_left (by simpa using hle) (by positivity)
 
 end Moments
 

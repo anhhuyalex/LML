@@ -30,6 +30,8 @@ A centered Gaussian vector is determined in law by its covariance matrix
 * `ProbabilityTheory.identDistrib_dotProduct_prod`: the same for two independent
   blocks `(u, v) ~ 𝒩(0,1)^{K₁} ⊗ 𝒩(0,1)^{K₂}` and `r ↦ a₁ r ⬝ᵥ u + a₂ r ⬝ᵥ v`, with Gram matrix
   `a₁ r ⬝ᵥ a₁ s + a₂ r ⬝ᵥ a₂ s`.
+* `ProbabilityTheory.map_prod_add_gaussianReal`: for `X₁ ∼ 𝒩(m₁, v₁)` under `μ₁` and
+  `X₂ ∼ 𝒩(m₂, v₂)` under `μ₂`, `X₁ ω.1 + X₂ ω.2 ∼ 𝒩(m₁ + m₂, v₁ + v₂)` under `μ₁ ⊗ μ₂`.
 * `ProbabilityTheory.map_dotProduct_add_dotProduct_prod`: the single form
   `a₁ ⬝ᵥ u + a₂ ⬝ᵥ v` has law `𝒩(0, a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂)`.
 
@@ -204,22 +206,40 @@ theorem identDistrib_dotProduct_prod {X : A → Ω → ℝ} (a₁ : A → K₁ �
   funext ξ r
   exact sumElim_dotProduct_comp (a₁ r) (a₂ r) ξ
 
-/-- **The law of one linear form of two independent blocks:** for independent standard Gaussian
-vectors `u`, `v`, the variable `a₁ ⬝ᵥ u + a₂ ⬝ᵥ v` has law `𝒩(0, a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂)`. -/
+/-- **Independent Gaussians on a product space add.**  If `X₁` has law `𝒩(m₁, v₁)` under `μ₁`
+and `X₂` has law `𝒩(m₂, v₂)` under `μ₂`, then `ω ↦ X₁ ω.1 + X₂ ω.2` has law
+`𝒩(m₁ + m₂, v₁ + v₂)` under `μ₁ ⊗ μ₂`: its law is the convolution of the two laws. -/
+theorem map_prod_add_gaussianReal {Ω₁ Ω₂ : Type*} [MeasurableSpace Ω₁] [MeasurableSpace Ω₂]
+    {μ₁ : Measure Ω₁} {μ₂ : Measure Ω₂} [SFinite μ₂] {X₁ : Ω₁ → ℝ} {X₂ : Ω₂ → ℝ}
+    {m₁ m₂ : ℝ} {v₁ v₂ : NNReal} (h₁ : HasLaw X₁ (gaussianReal m₁ v₁) μ₁)
+    (h₂ : HasLaw X₂ (gaussianReal m₂ v₂) μ₂) :
+    (μ₁.prod μ₂).map (fun ω => X₁ ω.1 + X₂ ω.2) = gaussianReal (m₁ + m₂) (v₁ + v₂) := by
+  have hf : AEMeasurable (Prod.map X₁ X₂) (μ₁.prod μ₂) :=
+    h₁.aemeasurable.comp_fst.prodMk h₂.aemeasurable.comp_snd
+  have he : (fun ω : Ω₁ × Ω₂ => X₁ ω.1 + X₂ ω.2) =
+      (fun p : ℝ × ℝ => p.1 + p.2) ∘ Prod.map X₁ X₂ := rfl
+  rw [he, ← AEMeasurable.map_map_of_aemeasurable (by fun_prop) hf,
+    ← Measure.map_prod_map_of_aemeasurable μ₁ μ₂ h₁.aemeasurable h₂.aemeasurable, h₁.map_eq,
+    h₂.map_eq]
+  exact gaussianReal_conv_gaussianReal
+
+/-- The sum `a₁ ⬝ ξ₁ + a₂ ⬝ ξ₂` of projections of two independent standard Gaussian vectors has
+law `𝒩(0, a₁ ⬝ a₁ + a₂ ⬝ a₂)`. -/
 theorem map_dotProduct_add_dotProduct_prod (a₁ : K₁ → ℝ) (a₂ : K₂ → ℝ) :
     ((Measure.pi fun _ : K₁ => gaussianReal 0 1).prod
         (Measure.pi fun _ : K₂ => gaussianReal 0 1)).map (fun q => a₁ ⬝ᵥ q.1 + a₂ ⬝ᵥ q.2) =
       gaussianReal 0 (a₁ ⬝ᵥ a₁ + a₂ ⬝ᵥ a₂).toNNReal := by
-  have hmp := measurePreserving_sumPiEquivProdPi (fun _ : K₁ ⊕ K₂ => gaussianReal 0 1)
-  have hm : Measurable fun q : (K₁ → ℝ) × (K₂ → ℝ) => a₁ ⬝ᵥ q.1 + a₂ ⬝ᵥ q.2 := by
-    simp only [dotProduct]
-    fun_prop
-  rw [← hmp.map_eq, Measure.map_map hm hmp.measurable]
-  have h : (fun q : (K₁ → ℝ) × (K₂ → ℝ) => a₁ ⬝ᵥ q.1 + a₂ ⬝ᵥ q.2) ∘
-      MeasurableEquiv.sumPiEquivProdPi (fun _ : K₁ ⊕ K₂ => ℝ) = fun ξ => Sum.elim a₁ a₂ ⬝ᵥ ξ :=
-    funext fun ξ => (sumElim_dotProduct_comp a₁ a₂ ξ).symm
-  rw [h, map_dotProduct_pi_gaussianReal]
-  simp [dotProduct, Fintype.sum_sum_type]
+  have h₁ : HasLaw (fun ξ : K₁ → ℝ => a₁ ⬝ᵥ ξ) (gaussianReal 0 (a₁ ⬝ᵥ a₁).toNNReal)
+      (Measure.pi fun _ : K₁ => gaussianReal 0 1) :=
+    ⟨(by simp only [dotProduct]; fun_prop : Measurable _).aemeasurable,
+      map_dotProduct_pi_gaussianReal a₁⟩
+  have h₂ : HasLaw (fun ξ : K₂ → ℝ => a₂ ⬝ᵥ ξ) (gaussianReal 0 (a₂ ⬝ᵥ a₂).toNNReal)
+      (Measure.pi fun _ : K₂ => gaussianReal 0 1) :=
+    ⟨(by simp only [dotProduct]; fun_prop : Measurable _).aemeasurable,
+      map_dotProduct_pi_gaussianReal a₂⟩
+  rw [map_prod_add_gaussianReal h₁ h₂, add_zero,
+    ← Real.toNNReal_add (Finset.sum_nonneg fun i _ => mul_self_nonneg (a₁ i))
+      (Finset.sum_nonneg fun i _ => mul_self_nonneg (a₂ i))]
 
 /-- **Finite Gaussian two-block rotation.**  A coordinatewise linear combination of two
 independent standard Gaussian vectors has the same law as a scaled standard Gaussian vector
