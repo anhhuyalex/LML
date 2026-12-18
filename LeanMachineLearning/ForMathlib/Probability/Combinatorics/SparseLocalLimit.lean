@@ -7,6 +7,8 @@ module
 
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.SelfAvoidingRecursion
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.TotalVariationCountable
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
 public import Mathlib.Probability.Distributions.Poisson.Basic
 
@@ -74,23 +76,10 @@ private theorem rootMean_congr (hg : Measurable (uncurry g)) {V W α : Type*} [F
         (G.comap τ.toEmbedding).selfAvoidingRecursion (fun w => g (ω (τ w))) m₀ l ∅ w :=
     fun G ω w => G.selfAvoidingRecursion_eq_comap _ m₀ τ.toEmbedding l (A := ∅) (B := ∅)
       (fun x => by simpa using ⟨τ.symm x, τ.apply_symm_apply x⟩) (notMem_empty w)
-  set F : SimpleGraph W → ℝ := fun H => ∫ ω : W → Ω,
-    Φ (fun j => H.selfAvoidingRecursion (fun w => g (ω w)) m₀ l ∅ (e j))
-      ∂(Measure.pi fun _ => ρ) with hF
-  have hmarks := Measure.map_pi_comp_injective (fun _ : V => ρ) τ.injective
-  have hinner : ∀ G : SimpleGraph V, ∫ ω : V → Ω,
-      Φ (fun j => G.selfAvoidingRecursion (fun v => g (ω v)) m₀ l ∅ ((τ ∘ e) j))
-        ∂(Measure.pi fun _ => ρ) = F (G.comap τ.toEmbedding) := fun G => by
-    have hm : Measurable fun ω : V → Ω => fun w => ω (τ w) :=
-      .of_eval fun w => measurable_pi_apply (τ w)
-    simp only [hF, Function.comp_apply, hτ G]
-    rw [← hmarks]
-    exact (integral_map hm.aemeasurable
-      (hΦ.comp (measurable_values hg _ l e)).aestronglyMeasurable).symm
-  simp only [rootMean, hinner, ← hF]
-  rw [← map_comap_binomialRandom (p := p) τ.toEmbedding,
-    integral_map (measurable_of_countable _).aemeasurable
-      (measurable_of_countable F).aestronglyMeasurable]
+  simp only [rootMean, Function.comp_apply, hτ]
+  exact integral_integral_comap_equiv ρ τ p
+    (fun H ξ => Φ fun j => H.selfAvoidingRecursion (fun w => g (ξ w)) m₀ l ∅ (e j))
+    fun H => hΦ.comp (measurable_values hg H l e)
 
 /-- Any injectively placed roots can be taken as the left summand. -/
 private theorem rootMean_eq_inl (hg : Measurable (uncurry g)) {V : Type*} [Fintype V] {K : ℕ}
@@ -113,17 +102,10 @@ private theorem integrable_of_forall_abs_le {α : Type*} [MeasurableSpace α] {�
     Integrable f μ :=
   .of_bound hf.aestronglyMeasurable C (ae_of_all _ fun x => (Real.norm_eq_abs _).le.trans (h x))
 
-omit [MeasurableAdd₂ M] in
-/-- A bounded function has a bounded mean. -/
-private theorem abs_integral_le_of_forall_abs_le {α : Type*} [MeasurableSpace α] {μ : Measure α}
-    [IsProbabilityMeasure μ] {f : α → ℝ} {C : ℝ} (h : ∀ x, |f x| ≤ C) : |∫ x, f x ∂μ| ≤ C := by
-  simpa using norm_integral_le_of_norm_le_const (μ := μ) (f := f)
-    (ae_of_all _ fun x => (Real.norm_eq_abs _).le.trans (h x))
-
 omit [MeasurableSpace M] [MeasurableAdd₂ M] in
 private theorem abs_rootMean_le {V α : Type*} [Fintype V] (p : I) (l : ℕ) (e : α → V)
     {Φ : (α → M) → ℝ} {C : ℝ} (hC : ∀ y, |Φ y| ≤ C) : |rootMean ρ g m₀ p l e Φ| ≤ C :=
-  abs_integral_le_of_forall_abs_le fun _ => abs_integral_le_of_forall_abs_le fun _ => hC _
+  abs_integral_le_of_forall_abs_le _ fun _ => abs_integral_le_of_forall_abs_le _ fun _ => hC _
 
 /-- The test function seen by the neighbours of the roots when the root `j` has `d j` of them. -/
 private noncomputable def childTest (ρ : Measure Ω) (g : Ω → M → M) {m : ℕ}
@@ -148,7 +130,7 @@ private theorem measurable_childTest [IsFiniteMeasure ρ] (hg : Measurable (uncu
 omit [MeasurableSpace M] [MeasurableAdd₂ M] in
 private theorem abs_childTest_le {m : ℕ} {Φ : (Fin m → M) → ℝ} {C : ℝ} (hC : ∀ y, |Φ y| ≤ C)
     (d : Fin m → ℕ) (z : Fin (∑ j, d j) → M) : |childTest ρ g Φ d z| ≤ C :=
-  abs_integral_le_of_forall_abs_le fun _ => hC _
+  abs_integral_le_of_forall_abs_le _ fun _ => hC _
 
 /-- **One step of the limit recursion**, conditioned on the numbers of children. -/
 private theorem integral_pi_map_eq_tsum (hg : Measurable (uncurry g)) (c : ℝ≥0) (ν : Measure M)
@@ -263,12 +245,7 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
     intro p _ m Φ hΦ C _
     refine tendsto_const_nhds.congr fun n => ?_
     have h : (Measure.pi fun _ : Fin m => Measure.dirac m₀) = Measure.dirac fun _ => m₀ := by
-      classical
-      refine Measure.pi_eq fun s hs => ?_
-      rw [Measure.dirac_apply' _ (.univ_pi hs)]
-      simp_rw [Measure.dirac_apply' _ (hs _), Set.indicator_apply, Set.mem_univ_pi, Pi.one_apply]
-      rw [prod_boole]
-      simp
+      rw [← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
     rw [Function.iterate_zero_apply, h,
       integral_dirac' _ _ hΦ.stronglyMeasurable]
     simp [rootMean]
@@ -351,16 +328,12 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       with hw
     have hwsum : ∀ (μ : Measure (Fin m → ℕ)) [IsProbabilityMeasure μ],
         HasSum (fun d => μ.real {d}) 1 := fun μ _ => by
-      have h : ∑' d, μ {d} = 1 := by
-        have := μ.tsum_indicator_apply_singleton Set.univ MeasurableSet.univ
-        simpa using this
-      have h2 := ENNReal.hasSum_toReal (f := fun d => μ {d}) (by rw [h]; exact ENNReal.one_ne_top)
-      rwa [← ENNReal.tsum_toReal_eq fun d => measure_ne_top μ {d}, h, ENNReal.toReal_one] at h2
+      simpa using hasSum_measureReal_singleton μ
     have hsum : Tendsto (fun n => ∑' d, w n d * B n d) atTop
         (𝓝 (∑' d : Fin m → ℕ, (Measure.pi fun _ : Fin m => poissonMeasure c).real {d} *
           ∫ z, childTest ρ g Φ d z ∂Measure.pi fun _ => ν)) := by
-      refine tendsto_tsum_mul_of_tendsto_of_hasSum_one (C := C) (fun n d => measureReal_nonneg)
-        (fun n => hwsum _) (hwsum _) (fun d => ?_) hBC hBlim
+      refine tendsto_tsum_smul_of_tendsto_of_hasSum (C := C) (fun n d => measureReal_nonneg)
+        (fun n => hwsum _) (hwsum _) tendsto_const_nhds (fun d => ?_) hBC hBlim
       simp only [hw, measureReal_def, Measure.pi_singleton, ENNReal.toReal_prod]
       exact tendsto_finsetProd _ fun j _ => hbin_lim (d j)
     rw [iterate_succ_apply', ← hν, hT,
@@ -465,8 +438,8 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
       set T' : (Fin m × Fin n → Prop) × SimpleGraph (Fin n) → ℝ := fun q =>
         ∫ ω, Ψ q.1 q.2 ω ∂Measure.pi fun _ => ρ with hT'
       have hT'm : Measurable T' := measurable_of_countable _
-      have hT'C : ∀ q, |T' q| ≤ C := fun q => abs_integral_le_of_forall_abs_le fun _ => hC _
-      have hFC : ∀ X, |F X| ≤ C := fun X => abs_integral_le_of_forall_abs_le fun H => hT'C (X, H)
+      have hT'C : ∀ q, |T' q| ≤ C := fun q => abs_integral_le_of_forall_abs_le _ fun _ => hC _
+      have hFC : ∀ X, |F X| ≤ C := fun X => abs_integral_le_of_forall_abs_le _ fun H => hT'C (X, H)
       have h1 : |rootMean ρ g m₀ (V := Fin m ⊕ Fin n) (p n) (l + 1) Sum.inl Φ -
           ∫ X, F X ∂μX| ≤ 2 * C * G(Fin m ⊕ Fin n, p n).real (A n) := by
         have h2 : ∫ X, F X ∂μX =
@@ -481,7 +454,7 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
         · by_cases hG : G ∈ A n
           · rw [Set.indicator_of_mem hG, two_mul]
             exact (abs_sub _ _).trans (add_le_add
-              (abs_integral_le_of_forall_abs_le fun _ => hC _) (hT'C _))
+              (abs_integral_le_of_forall_abs_le _ fun _ => hC _) (hT'C _))
           · rw [Set.indicator_of_notMem hG]
             simp only [hT', hgood G hG, sub_self, abs_zero, le_refl]
         · rw [integral_indicator_const _ (Set.toFinite _).measurableSet, smul_eq_mul, mul_comm]
@@ -640,16 +613,16 @@ private theorem tendsto_rootMean_inl (hg : Measurable (uncurry g)) (c : ℝ≥0)
     simpa using hdiff.add hsum
 
 /-- **Sparse random graphs are locally Poisson Galton–Watson trees, independent at distinct
-vertices.** Let `n p n → c` and let `e n` place `m` distinct roots in `Fin n`. The values of the
-depth-`l` recursion at the roots converge to independent copies of the `l`-th iterate of the
-recursive distributional equation with `Poisson c` many children. -/
+vertices.** Let `n p n → c` and let `e n` place `m` distinct roots in `Fin (n + 1)`. The values of
+the depth-`l` recursion at the roots in `G(n + 1, p (n + 1))` converge to independent copies of the
+`l`-th iterate of the recursive distributional equation with `Poisson c` many children. -/
 theorem tendsto_integral_selfAvoidingRecursion_binomialRandom (hg : Measurable (uncurry g))
     {c : ℝ≥0} {p : ℕ → I} (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) {m : ℕ}
-    (e : ∀ n, Fin m → Fin n) (he : ∀ᶠ n in atTop, Injective (e n)) (l : ℕ)
+    (e : ∀ n, Fin m → Fin (n + 1)) (he : ∀ᶠ n in atTop, Injective (e n)) (l : ℕ)
     {Φ : (Fin m → M) → ℝ} (hΦ : Measurable Φ) {C : ℝ} (hC : ∀ y, |Φ y| ≤ C) :
-    Tendsto (fun n => ∫ G, ∫ ω : Fin n → Ω,
+    Tendsto (fun n => ∫ G, ∫ ω : Fin (n + 1) → Ω,
         Φ (fun j => G.selfAvoidingRecursion (fun v => g (ω v)) m₀ l ∅ (e n j))
-          ∂(Measure.pi fun _ => ρ) ∂G(Fin n, p n)) atTop
+          ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1))) atTop
       (𝓝 (∫ y, Φ y ∂Measure.pi fun _ : Fin m =>
         (fun ν : Measure M => (((poissonMeasure c).prod ρ).prod
           (Measure.infinitePi fun _ : ℕ => ν)).map
@@ -671,14 +644,19 @@ theorem tendsto_integral_selfAvoidingRecursion_binomialRandom (hg : Measurable (
     simp only [Function.comp_apply, Nat.cast_add]
     ring
   have hcore := tendsto_rootMean_inl (ρ := ρ) (m₀ := m₀) hg c l (fun k => p (k + m)) hpm m Φ hΦ C hC
-  have key : Tendsto (fun n => rootMean ρ g m₀ (V := Fin m ⊕ Fin (n - m)) (p n) l Sum.inl Φ)
-      atTop (𝓝 (∫ y, Φ y ∂Measure.pi fun _ : Fin m =>
+  have hshift : Tendsto (fun n : ℕ => n + 1 - m) atTop atTop :=
+    tendsto_atTop_atTop.2 fun b => ⟨b + m, fun n hn => by omega⟩
+  have key : Tendsto (fun n => rootMean ρ g m₀ (V := Fin m ⊕ Fin (n + 1 - m)) (p (n + 1)) l
+      Sum.inl Φ) atTop (𝓝 (∫ y, Φ y ∂Measure.pi fun _ : Fin m =>
         (fun ν : Measure M => (((poissonMeasure c).prod ρ).prod
           (Measure.infinitePi fun _ : ℕ => ν)).map
-            fun q => g q.1.2 (∑ i ∈ range q.1.1, q.2 i))^[l] (Measure.dirac m₀))) :=
-    (tendsto_add_atTop_iff_nat m).1 (hcore.congr fun k => by rw [Nat.add_sub_cancel])
+            fun q => g q.1.2 (∑ i ∈ range q.1.1, q.2 i))^[l] (Measure.dirac m₀))) := by
+    refine (hcore.comp hshift).congr' ?_
+    filter_upwards [eventually_ge_atTop (m + 1)] with n hn
+    simp only [Function.comp_apply]
+    rw [Nat.sub_add_cancel (by omega)]
   refine key.congr' (he.mono fun n hn => ?_)
-  have := rootMean_eq_inl (ρ := ρ) (m₀ := m₀) hg (⟨e n, hn⟩ : Fin m ↪ Fin n) (p n) l hΦ
+  have := rootMean_eq_inl (ρ := ρ) (m₀ := m₀) hg (⟨e n, hn⟩ : Fin m ↪ Fin (n + 1)) (p (n + 1)) l hΦ
   rw [Fintype.card_fin] at this
   exact this.symm
 

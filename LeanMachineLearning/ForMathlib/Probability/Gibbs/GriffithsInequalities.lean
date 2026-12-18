@@ -46,11 +46,11 @@ namespace MeasureTheory
 variable {Ω κ : Type*} [Group Ω] [Fintype κ] [MeasurableSpace Ω] {μ : Measure Ω}
   [IsFiniteMeasure μ] [μ.IsMulLeftInvariant] {χ : κ → Ω →* ℤˣ} {K K' : κ → ℝ}
 
-private theorem intCast_units_eq_one_or (u : ℤˣ) :
+theorem intCast_units_eq_one_or (u : ℤˣ) :
     ((u : ℤ) : ℝ) = 1 ∨ ((u : ℤ) : ℝ) = -1 := by
   rcases Int.units_eq_one_or u with rfl | rfl <;> simp
 
-private theorem abs_intCast_units (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 := by
+theorem abs_intCast_units (u : ℤˣ) : |((u : ℤ) : ℝ)| = 1 := by
   rcases intCast_units_eq_one_or u with h | h <;> simp [h]
 
 private theorem measurable_intCast_comp {α : Type*} [MeasurableSpace α] {f : α → ℤˣ}

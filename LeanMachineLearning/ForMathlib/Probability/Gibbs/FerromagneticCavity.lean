@@ -32,6 +32,7 @@ law supported on `[0, J]` which depends on `J` in a Lipschitz way, at every temp
 * `MeasureTheory.abs_iterate_cavity_sub_le`: decay at high temperature;
 * `MeasureTheory.iterate_cavity_sub_le_of_nonneg`: decay for ferromagnets in positive fields;
 * `MeasureTheory.existsUnique_isFixedPt_ferromagnet`: the invariant law on `[0, J]`;
+* `MeasureTheory.tendsto_transportCost_iterate_ferromagnet`: convergence to it;
 * `MeasureTheory.transportCost_le_of_isFixedPt_ferromagnet`: its dependence on `J`.
 -/
 
@@ -159,6 +160,46 @@ theorem existsUnique_isFixedPt_ferromagnet {J : ℝ} (hJ : 0 < J) (hmin0 : 0 < h
     fun_prop
   · rw [hqsum, lintegral_mul_const _ (by fun_prop)]
     exact ENNReal.mul_ne_top hdfin ENNReal.ofReal_ne_top
+
+/-- **From every law on `[0, J]` the cavity recursion converges to the invariant one**, in
+transport distance and at a geometric rate. -/
+theorem tendsto_transportCost_iterate_ferromagnet {J : ℝ} (hJ : 0 < J) (hmin0 : 0 < hmin)
+    (hhm : Measurable h) (hh : ∀ ω, hmin ≤ h ω) (hd : Measurable d) {μ ν : Measure ℝ}
+    [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] (hμ : μ (Icc 0 J) = 1)
+    (hν : ν (Icc 0 J) = 1) (hνfix : (ρ.prod (Measure.infinitePi fun _ : ℕ => ν)).map
+      (fun p => artanh (tanh J * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i))) = ν) :
+    Filter.Tendsto (fun n => transportCost (fun x y => edist x y)
+      ((fun κ => (ρ.prod (Measure.infinitePi fun _ : ℕ => κ)).map
+        fun p => artanh (tanh J * tanh (h p.1 + ∑ i ∈ range (d p.1), p.2 i)))^[n] μ) ν)
+      Filter.atTop (nhds 0) := by
+  set r := artanh (tanh J * tanh hmin) / J with hr
+  have hr0 : 0 < r := div_pos (artanh_tanh_mul_tanh_pos hJ hmin0) hJ
+  have hr1 : r ≤ 1 := (div_le_one hJ).2 <| (le_abs_self _).trans
+    ((abs_artanh_tanh_mul_tanh_le _ _).trans_eq (abs_of_pos hJ))
+  have hsm := measurable_sum_range_comp hd
+  have hlim : Filter.Tendsto (fun n => ENNReal.ofReal (2 * J * (1 - r) ^ n)) Filter.atTop
+      (nhds 0) := by
+    have := (tendsto_pow_atTop_nhds_zero_of_lt_one (sub_nonneg.2 hr1)
+      (sub_lt_self 1 hr0)).const_mul (2 * J)
+    rw [mul_zero] at this
+    simpa using ENNReal.tendsto_ofReal this
+  -- keep the node function opaque, so that unification does not unfold `artanh`
+  obtain ⟨g, hg⟩ : ∃ g : Ω → (ℕ → ℝ) → ℝ, g = fun ω u =>
+      artanh (tanh J * tanh (h ω + ∑ i ∈ range (d ω), u i)) := ⟨_, rfl⟩
+  have hF : IsMonotoneConcaveRecursion g J r := by
+    rw [hg]
+    exact isMonotoneConcaveRecursion_ferromagnet hJ.le le_rfl hJ hmin0.le hh
+  have hgm : Measurable fun p : Ω × (ℕ → ℝ) => g p.1 p.2 := by
+    rw [hg]
+    fun_prop
+  have hfix : (ρ.prod (Measure.infinitePi fun _ : ℕ => ν)).map (fun p => g p.1 p.2) = ν := by
+    simpa only [hg] using hνfix
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ => zero_le)
+    fun n => ?_
+  have := hF.transportCost_iterate_le (ρ := ρ) hgm hJ hr0.le n μ ν hμ hν
+  rw [iterate_fixed (f := fun κ => (ρ.prod (Measure.infinitePi fun _ : ℕ => κ)).map
+    fun p => g p.1 p.2) hfix n] at this
+  simpa only [hg] using this
 
 /-- **The invariant law depends on the coupling in a Lipschitz way**: for `J₁ ≤ J₂` the invariant
 laws are within `(J₂ - J₁) / r ^ 2`, where `r = artanh (tanh J₁ * tanh hmin) / J₂`. -/

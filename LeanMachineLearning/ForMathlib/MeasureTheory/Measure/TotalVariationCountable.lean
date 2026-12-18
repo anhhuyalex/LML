@@ -22,6 +22,7 @@ Adapted from `TauCeti/MeasureTheory/Measure/TotalVariation/Countable.lean` and
 
 ## Main statements
 
+* `MeasureTheory.hasSum_measureReal_singleton`
 * `MeasureTheory.etvDist_eq_tsum_enorm_singleton`
 * `MeasureTheory.summable_abs_measureReal_singleton_sub`
 * `MeasureTheory.tvDist_eq_tsum_abs_singleton`
@@ -42,6 +43,14 @@ section Countable
 
 variable {α : Type*} [MeasurableSpace α] [Countable α] [MeasurableSingletonClass α]
   {μ ν : Measure α} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
+
+/-- The singleton masses of a finite measure on a countable space sum to its total mass. -/
+theorem hasSum_measureReal_singleton (μ : Measure α) [IsFiniteMeasure μ] :
+    HasSum (fun x => μ.real {x}) (μ.real Set.univ) := by
+  have h : ∑' x, μ {x} = μ Set.univ := by
+    simpa using μ.tsum_indicator_apply_singleton Set.univ MeasurableSet.univ
+  have h2 := ENNReal.hasSum_toReal (f := fun x => μ {x}) (h ▸ measure_ne_top μ _)
+  rwa [← ENNReal.tsum_toReal_eq fun x => measure_ne_top μ {x}, h] at h2
 
 /-- On a countable space, extended total variation distance is the sum of the extended norms
 of the differences of singleton masses. -/

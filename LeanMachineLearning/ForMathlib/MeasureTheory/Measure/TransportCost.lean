@@ -29,6 +29,8 @@ Talagrand's Chapter 6 (the order parameter of the diluted SK model).
   symmetric cost.
 * `MeasureTheory.enorm_integral_sub_le_transportCost`: Lipschitz test functions valued in a
   normed space; `MeasureTheory.ofReal_abs_integral_sub_le_transportCost` is the real case.
+* `MeasureTheory.tendsto_integral_of_tendsto_transportCost`: vanishing transport cost gives
+  convergence of the integrals of Lipschitz functions.
 * `MeasureTheory.eq_of_transportCost_edist_eq_zero`: zero cost forces equal measures.
 * `MeasureTheory.transportCost_le_add`: the triangle inequality for a general cost, by gluing two
   couplings along the middle measure (`map_compProd_prodMkLeft_snd`);
@@ -156,6 +158,20 @@ theorem ofReal_abs_integral_sub_le_transportCost {g : α → ℝ} {K : NNReal} (
     ENNReal.ofReal |∫ x, g x ∂μ - ∫ x, g x ∂ν| ≤ K * transportCost (fun x y => edist x y) μ ν := by
   rw [← Real.enorm_eq_ofReal_abs]
   exact enorm_integral_sub_le_transportCost hK hg hμ hν
+
+/-- **Vanishing transport cost gives convergence on Lipschitz functions.** -/
+theorem tendsto_integral_of_tendsto_transportCost {ι : Type*} {l : Filter ι} {μs : ι → Measure α}
+    (h : Filter.Tendsto (fun i => transportCost (fun x y => edist x y) (μs i) ν) l (nhds 0))
+    {g : α → E} {K : NNReal} (hg : LipschitzWith K g) (hμ : ∀ i, Integrable g (μs i))
+    (hν : Integrable g ν) :
+    Filter.Tendsto (fun i => ∫ x, g x ∂μs i) l (nhds (∫ x, g x ∂ν)) := by
+  refine tendsto_iff_edist_tendsto_0.2 (tendsto_of_tendsto_of_tendsto_of_le_of_le
+    tendsto_const_nhds (g := fun _ => 0) (h := fun i => ((K + 1 : NNReal) : ℝ≥0∞) *
+      transportCost (fun x y => edist x y) (μs i) ν) ?_ (fun _ => zero_le) fun i => ?_)
+  · simpa using ENNReal.Tendsto.const_mul (a := ((K + 1 : NNReal) : ℝ≥0∞)) h
+      (Or.inr ENNReal.coe_ne_top)
+  · rw [edist_eq_enorm_sub]
+    exact enorm_integral_sub_le_transportCost (by simp) (hg.weaken le_self_add) (hμ i) hν
 
 /-- **Zero transport cost forces equality.** Two finite Borel measures on a pseudo-emetric space
 at transport cost zero for the distance are equal: they agree on the thickened indicators of every

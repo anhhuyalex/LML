@@ -7,6 +7,7 @@ module
 
 public import LeanMachineLearning.ForMathlib.Combinatorics.SimpleGraph.BallTree
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Constructions.Pi
+public import LeanMachineLearning.ForMathlib.Probability.Independence.InfinitePiCompInjective
 public import Mathlib.Probability.Combinatorics.BinomialRandomGraph.Defs
 public import Mathlib.Probability.Distributions.Poisson.PoissonLimitThm
 
@@ -457,5 +458,183 @@ theorem binomialRandom_real_edist_le {v w : V} (hvw : v ≠ w) (L : ℕ) :
     Nat.card_eq_fintype_card]
 
 end Independence
+
+section Integral
+
+variable [Fintype V]
+
+open Classical in
+/-- **Expectations in `G(V, p)` are sums over the sets of edges.** -/
+theorem integral_binomialRandom_eq_sum (F : SimpleGraph V → ℝ) :
+    ∫ G, F G ∂G(V, p) = ∑ S ∈ (⊤ : SimpleGraph V).edgeFinset.powerset,
+      (p : ℝ) ^ #S * (1 - p) ^ ((Fintype.card V).choose 2 - #S) * F (fromEdgeSet ↑S) := by
+  set E := (⊤ : SimpleGraph V).edgeFinset with hE
+  have hsub : ∀ S ⊆ E, ∀ {_ : Fintype (fromEdgeSet (S : Set (Sym2 V))).edgeSet},
+      (fromEdgeSet (S : Set (Sym2 V))).edgeFinset = S := fun S hS _ => by
+    rw [← coe_inj, coe_edgeFinset, edgeSet_fromEdgeSet, sdiff_eq_left, Set.disjoint_left]
+    intro e he
+    have := hS (mem_coe.1 he)
+    rwa [hE, mem_edgeFinset, edgeSet_top] at this
+  have hfrom : ∀ G : SimpleGraph V, fromEdgeSet (G.edgeFinset : Set (Sym2 V)) = G := fun G => by
+    rw [coe_edgeFinset, fromEdgeSet_edgeSet]
+  have hncard : ∀ G : SimpleGraph V, G.edgeSet.ncard = #G.edgeFinset := fun G => by
+    rw [← coe_edgeFinset, Set.ncard_coe_finset]
+  rw [integral_fintype .of_finite]
+  refine sum_bij' (fun G _ => G.edgeFinset) (fun S _ => fromEdgeSet ↑S)
+    (fun G _ => mem_powerset.2 (edgeFinset_mono le_top)) (fun _ _ => mem_univ _)
+    (fun G _ => hfrom G) (fun S hS => hsub S (mem_powerset.1 hS)) fun G _ => ?_
+  rw [smul_eq_mul, hfrom, measureReal_def, binomialRandom_singleton, hncard,
+    Nat.card_eq_fintype_card]
+  simp
+
+omit [Fintype V] in
+open Classical in
+/-- **An edge of `G(V, p)` is independent of the graph without it.** -/
+theorem integral_indicator_mem_edgeSet_binomialRandom {e : Sym2 V} (he : ¬e.IsDiag)
+    (f : SimpleGraph V → ℝ) :
+    ∫ G, {G : SimpleGraph V | e ∈ G.edgeSet}.indicator
+        (fun G => f (G \ fromEdgeSet {e})) G ∂G(V, p) =
+      p * ∫ G, f (G \ fromEdgeSet {e}) ∂G(V, p) := by
+  have := Fintype.ofFinite V
+  set E := (⊤ : SimpleGraph V).edgeFinset with hE
+  have heE : e ∈ E := by simpa [hE] using he
+  set E' := E.erase e with hE'
+  have hins : insert e E' = E := insert_erase heE
+  have hcard : #E = (Fintype.card V).choose 2 := card_edgeFinset_top_eq_card_choose_two
+  have hcard' : #E' + 1 = (Fintype.card V).choose 2 := by
+    rw [hE', card_erase_of_mem heE, ← hcard, Nat.sub_add_cancel (card_pos.2 ⟨e, heE⟩)]
+  have heS : ∀ S ∈ E'.powerset, e ∉ S := fun S hS he' =>
+    notMem_erase e E (mem_powerset.1 hS he')
+  have hmem : ∀ S : Finset (Sym2 V),
+      e ∈ (fromEdgeSet (S : Set (Sym2 V))).edgeSet ↔ e ∈ S := fun S => by
+    simp [he]
+  have hdiff : ∀ S ∈ E'.powerset, fromEdgeSet (S : Set (Sym2 V)) \ fromEdgeSet {e} =
+      fromEdgeSet ↑S := fun S hS => by
+    rw [← fromEdgeSet_sdiff, Set.sdiff_singleton_eq_self (by simpa using heS S hS)]
+  have hdiff' : ∀ S ∈ E'.powerset, fromEdgeSet (↑(insert e S) : Set (Sym2 V)) \
+      fromEdgeSet {e} = fromEdgeSet ↑S := fun S hS => by
+    rw [← fromEdgeSet_sdiff, coe_insert, Set.insert_sdiff_self_of_notMem (by simpa using heS S hS)]
+  rw [integral_binomialRandom_eq_sum, integral_binomialRandom_eq_sum, ← hE, ← hins,
+    sum_powerset_insert (notMem_erase e E), sum_powerset_insert (notMem_erase e E)]
+  have h0 : ∑ S ∈ E'.powerset, (p : ℝ) ^ #S * (1 - p) ^ ((Fintype.card V).choose 2 - #S) *
+      {G : SimpleGraph V | e ∈ G.edgeSet}.indicator (fun G => f (G \ fromEdgeSet {e}))
+        (fromEdgeSet ↑S) = 0 := sum_eq_zero fun S hS => by
+    rw [Set.indicator_of_notMem (s := {G : SimpleGraph V | e ∈ G.edgeSet})
+      (fun h => heS S hS ((hmem S).1 h)), mul_zero]
+  rw [h0, zero_add, ← sum_add_distrib, mul_sum]
+  refine sum_congr rfl fun S hS => ?_
+  have hS' := mem_powerset.1 hS
+  have hle : #S + 1 ≤ (Fintype.card V).choose 2 := by
+    rw [← hcard']
+    exact Nat.succ_le_succ (card_le_card hS')
+  rw [card_insert_of_notMem (heS S hS),
+    Set.indicator_of_mem (s := {G : SimpleGraph V | e ∈ G.edgeSet})
+      ((hmem _).2 (mem_insert_self _ _)), hdiff' S hS, hdiff S hS]
+  have h1 : (Fintype.card V).choose 2 - #S = ((Fintype.card V).choose 2 - (#S + 1)) + 1 := by
+    omega
+  rw [h1]
+  generalize (Fintype.card V).choose 2 - (#S + 1) = m
+  have key : (1 - (p : ℝ)) + p = 1 := by ring
+  linear_combination (-(p : ℝ) ^ (#S + 1) * (1 - p) ^ m * f (fromEdgeSet ↑S)) * key
+
+open Classical in
+/-- **The mean of a sum over the edges of `G(V, p)`.** If `F e G` does not see whether the pair
+`e` is an edge of `G`, then the mean of `∑_{e ∈ E(G)} F e G` is `p ∑_e 𝔼 F e G`, the sum over all
+pairs of distinct vertices. -/
+theorem integral_sum_edgeFinset_binomialRandom [DecidableEq V] (F : Sym2 V → SimpleGraph V → ℝ)
+    (hF : ∀ e G, F e (G ⊔ fromEdgeSet {e}) = F e G) :
+    ∫ G, ∑ e ∈ G.edgeFinset, F e G ∂G(V, p) =
+      p * ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset, ∫ G, F e G ∂G(V, p) := by
+  have hF' : ∀ e G, F e (G \ fromEdgeSet {e}) = F e G := fun e G => by
+    rw [← hF e (G \ fromEdgeSet {e}), ← hF e G, sdiff_sup_self]
+  have hfilter : ∀ G : SimpleGraph V,
+      G.edgeFinset = (⊤ : SimpleGraph V).edgeFinset.filter (· ∈ G.edgeSet) := fun G => by
+    ext e
+    simp only [mem_edgeFinset, mem_filter, edgeSet_top]
+    exact ⟨fun h => ⟨G.not_isDiag_of_mem_edgeSet h, h⟩, fun h => h.2⟩
+  have hpt : ∀ G : SimpleGraph V, ∑ e ∈ G.edgeFinset, F e G = ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset,
+      {G : SimpleGraph V | e ∈ G.edgeSet}.indicator (fun G => F e (G \ fromEdgeSet {e})) G :=
+    fun G => by
+    rw [hfilter G, sum_filter]
+    refine sum_congr rfl fun e _ => ?_
+    by_cases h : e ∈ G.edgeSet
+    · simp only [h, ↓reduceIte, Set.indicator_of_mem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) h, hF']
+    · simp only [h, ↓reduceIte, Set.indicator_of_notMem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) h]
+  calc ∫ G, ∑ e ∈ G.edgeFinset, F e G ∂G(V, p)
+      = ∫ G, ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset,
+        {G : SimpleGraph V | e ∈ G.edgeSet}.indicator (fun G => F e (G \ fromEdgeSet {e})) G
+          ∂G(V, p) := integral_congr_ae (ae_of_all _ hpt)
+    _ = ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset,
+        ∫ G, {G : SimpleGraph V | e ∈ G.edgeSet}.indicator
+          (fun G => F e (G \ fromEdgeSet {e})) G ∂G(V, p) :=
+      integral_finsetSum _ fun e _ => .of_finite
+    _ = ∑ e ∈ (⊤ : SimpleGraph V).edgeFinset, p * ∫ G, F e G ∂G(V, p) := by
+      refine sum_congr rfl fun e he => ?_
+      rw [integral_indicator_mem_edgeSet_binomialRandom (by simpa using he) (F e)]
+      simp only [hF']
+    _ = _ := (mul_sum _ _ _).symm
+
+/-- **Exchangeability of the random graph with i.i.d. marks**: relabelling the vertices along a
+bijection `τ` changes neither the law of the graph nor that of the marks. -/
+theorem integral_integral_comap_equiv {Ω W : Type*} [MeasurableSpace Ω] (ρ : Measure Ω)
+    [IsProbabilityMeasure ρ] [Fintype W] (τ : W ≃ V) (p : I)
+    (Y : SimpleGraph W → (W → Ω) → ℝ) (hY : ∀ H, Measurable (Y H)) :
+    ∫ G, ∫ ω : V → Ω, Y (G.comap τ.toEmbedding) (fun w => ω (τ w)) ∂(Measure.pi fun _ => ρ)
+        ∂G(V, p) = ∫ H, ∫ ξ : W → Ω, Y H ξ ∂(Measure.pi fun _ => ρ) ∂G(W, p) := by
+  have hmarks := Measure.map_pi_comp_injective (fun _ : V => ρ) τ.injective
+  have hm : Measurable fun ω : V → Ω => fun w => ω (τ w) :=
+    .of_eval fun w => measurable_pi_apply (τ w)
+  have hinner : ∀ G : SimpleGraph V, ∫ ω : V → Ω, Y (G.comap τ.toEmbedding) (fun w => ω (τ w))
+      ∂(Measure.pi fun _ => ρ) = ∫ ξ : W → Ω, Y (G.comap τ.toEmbedding) ξ
+        ∂(Measure.pi fun _ => ρ) := fun G => by
+    rw [← hmarks]
+    exact (integral_map hm.aemeasurable (hY _).aestronglyMeasurable).symm
+  simp only [hinner]
+  rw [← map_comap_binomialRandom (p := p) τ.toEmbedding,
+    integral_map (measurable_of_countable _).aemeasurable
+      (measurable_of_countable _).aestronglyMeasurable]
+
+omit [Fintype V] in
+/-- **A function of the graph which differs only when a given pair is an edge**: if `A` and `B`
+agree on the graphs without the pair `e` and differ by at most `C` everywhere, their means differ
+by at most `C p`. -/
+theorem abs_integral_sub_integral_le_of_forall_notMem {e : Sym2 V} (he : ¬e.IsDiag)
+    {A B : SimpleGraph V → ℝ} {C : ℝ} (hAB : ∀ G : SimpleGraph V, e ∉ G.edgeSet → A G = B G)
+    (hC : ∀ G, |A G - B G| ≤ C) :
+    |∫ G, A G ∂G(V, p) - ∫ G, B G ∂G(V, p)| ≤ C * p := by
+  have := Fintype.ofFinite V
+  classical
+  have h1 := integral_indicator_mem_edgeSet_binomialRandom (p := p) he fun _ => C
+  simp only [integral_const, probReal_univ, smul_eq_mul, one_mul] at h1
+  rw [← integral_sub .of_finite .of_finite]
+  refine (abs_integral_le_integral_abs).trans ?_
+  rw [mul_comm, ← h1]
+  refine integral_mono .of_finite .of_finite fun G => ?_
+  by_cases hG : e ∈ G.edgeSet
+  · rw [Set.indicator_of_mem (s := {G : SimpleGraph V | e ∈ G.edgeSet}) hG]
+    exact hC G
+  · rw [hAB G hG, sub_self, abs_zero, Set.indicator_of_notMem (s := {G : SimpleGraph V |
+      e ∈ G.edgeSet}) hG]
+
+/-- **Comparing two quenched averages** on `G(V, p)` with i.i.d. marks, through a bound on the
+integrands. -/
+theorem abs_integral_integral_sub_le {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω}
+    [IsProbabilityMeasure ρ] {V : Type*} [Finite V] (p : I)
+    {F F' H : SimpleGraph V → (V → Ω) → ℝ} (hF : ∀ G, Measurable (F G))
+    (hF' : ∀ G, Measurable (F' G)) (hH : ∀ G, Measurable (H G)) {C : ℝ}
+    (hFC : ∀ G ω, |F G ω| ≤ C) (hF'C : ∀ G ω, |F' G ω| ≤ C) (hHC : ∀ G ω, |H G ω| ≤ C)
+    [Fintype V] (h : ∀ G ω, |F G ω - F' G ω| ≤ H G ω) :
+    |(∫ G, ∫ ω, F G ω ∂(Measure.pi fun _ => ρ) ∂G(V, p)) -
+        ∫ G, ∫ ω, F' G ω ∂(Measure.pi fun _ => ρ) ∂G(V, p)| ≤
+      ∫ G, ∫ ω, H G ω ∂(Measure.pi fun _ => ρ) ∂G(V, p) := by
+  have hint : ∀ {g : (V → Ω) → ℝ}, Measurable g → (∀ ω, |g ω| ≤ C) →
+      Integrable g (Measure.pi fun _ => ρ) := fun hg hgC =>
+    .of_bound hg.aestronglyMeasurable C (.of_forall hgC)
+  rw [← integral_sub .of_finite .of_finite, ← Real.norm_eq_abs]
+  refine norm_integral_le_of_norm_le .of_finite (.of_forall fun G => ?_)
+  rw [← integral_sub (hint (hF G) (hFC G)) (hint (hF' G) (hF'C G))]
+  exact norm_integral_le_of_norm_le (hint (hH G) (hHC G)) (.of_forall (h G))
+
+end Integral
 
 end SimpleGraph

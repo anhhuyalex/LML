@@ -15,7 +15,8 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.MeasurableSpace.Units
 /-!
 # Integrals against the uniform law on a finite type
 
-* `integral_uniformOn_univ`: integrating against `uniformOn univ` on a finite type is averaging,
+* `integral_uniformOn_coe_finset`, `integral_uniformOn_univ`: integrating against `uniformOn
+  univ` on a finite type is averaging,
   `∫ f ∂(uniformOn univ) = (card Ω)⁻¹ • ∑ x, f x`, for functions with values in any real Banach
   space.
 * `integral_pi_uniformOn_univ`: the same for a product of uniform laws, which is the uniform law on
@@ -37,14 +38,22 @@ namespace ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
+/-- **Integration against the uniform law on a finite set is averaging.** -/
+theorem integral_uniformOn_coe_finset {Ω : Type*} [MeasurableSpace Ω]
+    [MeasurableSingletonClass Ω] (A : Finset Ω) (f : Ω → E) :
+    ∫ x, f x ∂(uniformOn (A : Set Ω)) = (A.card : ℝ)⁻¹ • ∑ x ∈ A, f x := by
+  have hint : IntegrableOn f (A : Set Ω) Measure.count := by
+    rw [← biUnion_of_singleton (A : Set Ω), integrableOn_finite_biUnion A.finite_toSet]
+    exact fun x _ => integrableOn_singleton (hx := by simp)
+  rw [uniformOn, cond, integral_smul_measure, Measure.count_apply_finset,
+    setIntegral_finset _ hint]
+  simp [Measure.real]
+
 /-- **Integration against the uniform law on a finite type is averaging.** -/
 theorem integral_uniformOn_univ {Ω : Type*} [Fintype Ω] [MeasurableSpace Ω]
     [MeasurableSingletonClass Ω] (f : Ω → E) :
     ∫ x, f x ∂(uniformOn (univ : Set Ω)) = (Fintype.card Ω : ℝ)⁻¹ • ∑ x, f x := by
-  rw [integral_fintype Integrable.of_finite, Finset.smul_sum]
-  refine Finset.sum_congr rfl fun x _ => ?_
-  rw [Measure.real, uniformOn_univ]
-  simp
+  rw [← Finset.coe_univ, integral_uniformOn_coe_finset, Finset.card_univ]
 
 /-- **Integration against a product of uniform laws is averaging over the product.** -/
 theorem integral_pi_uniformOn_univ {ι Ω : Type*} [Fintype ι] [DecidableEq ι] [Fintype Ω]

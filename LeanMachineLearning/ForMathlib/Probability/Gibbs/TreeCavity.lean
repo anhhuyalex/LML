@@ -6,14 +6,15 @@ Authors: LML Contributors
 module
 
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.FiniteTilted
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IsingEnergy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.StarCavity
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
 
 /-!
 # The cavity equations of the Ising model on a graph
 
-The Ising model on a finite graph `G`, with fields `h i` and couplings `J i j`, is the pairwise
-model with `ψ i s = exp (h i s)` and `Ψ i j s t = exp (J i j s t)` on `ℤˣ`
+The Ising model on a finite graph `G`, with fields `h i` and couplings `J s(i, j)`, is the pairwise
+model with `ψ i s = exp (h i s)` and `Ψ i j s t = exp (J s(i, j) s t)` on `ℤˣ`
 (Krzakala–Zdeborová, Section 4.2). The **cavity magnetization** of a message `m i j` is
 `(m i j 1 - m i j (-1)) / (m i j 1 + m i j (-1))`; it does not depend on the normalization of
 the message.
@@ -134,61 +135,51 @@ theorem cavityMagnetization_eq_tanh (hm0 : ∀ i j t, m i j t ≠ 0 ∧ m i j t 
   rw [hm, hbp, mul_assoc, ENNReal.ofReal_mul ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hc]
 
 /-- The weight of the Ising model, as a pairwise model, is the Boltzmann factor of its energy. -/
-theorem pairWeight_univ_ising_eq (hJ : ∀ i j, J i j = J j i)
-    (hΨs : ∀ (i j : V) (s t : ℤˣ), ENNReal.ofReal (exp (J i j * (s : ℝ) * (t : ℝ))) =
-      ENNReal.ofReal (exp (J j i * (t : ℝ) * (s : ℝ)))) (x : V → ℤˣ) :
+theorem pairWeight_univ_ising_eq {J : Sym2 V → ℝ}
+    (hΨs : ∀ (i j : V) (s t : ℤˣ), ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))) =
+      ENNReal.ofReal (exp (J s(j, i) * (t : ℝ) * (s : ℝ)))) (x : V → ℤˣ) :
     G.pairWeight (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-        (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J i j * (s : ℝ) * (t : ℝ)))) hΨs univ x =
-      ENNReal.ofReal (exp ((∑ v, h v * (x v : ℝ)) + ∑ e ∈ G.edgeFinset,
-        Sym2.lift ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ),
-          fun a b => by dsimp only; rw [hJ a b]; ring⟩ e)) := by
-  have hsym : ∀ a b, J a b * (x a : ℝ) * (x b : ℝ) = J b a * (x b : ℝ) * (x a : ℝ) :=
-    fun a b => by rw [hJ a b]; ring
+        (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ)))) hΨs univ x =
+      ENNReal.ofReal (exp (G.isingEnergy h J x)) := by
   have he : ∀ e ∈ G.edgeFinset, Sym2.lift ⟨fun a b =>
-        ENNReal.ofReal (exp (J a b * (x a : ℝ) * (x b : ℝ))), fun a b => hΨs a b _ _⟩ e =
-      ENNReal.ofReal (exp (Sym2.lift ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ), hsym⟩ e)) := by
+        ENNReal.ofReal (exp (J s(a, b) * (x a : ℝ) * (x b : ℝ))), fun a b => hΨs a b _ _⟩ e =
+      ENNReal.ofReal (exp (J e * (e.map fun v => (x v : ℝ)).mul)) := by
     intro e _
     induction e with
-    | _ a b => rfl
+    | _ a b => simp [mul_assoc]
   rw [pairWeight_apply, filter_true_of_mem fun e _ => by simp, prod_congr rfl he,
     ← ENNReal.ofReal_prod_of_nonneg fun _ _ => (exp_pos _).le,
     ← ENNReal.ofReal_prod_of_nonneg fun _ _ => (exp_pos _).le,
     ← ENNReal.ofReal_mul (prod_nonneg fun _ _ => (exp_pos _).le), ← exp_sum, ← exp_sum,
-    ← exp_add]
+    ← exp_add, isingEnergy_apply]
 
 /-- **Equation (4.3)**: on a tree, the magnetization of the Gibbs measure of the Ising model is
 `tanh (h i + ∑ k ∈ N i, artanh (a k i tanh J i k))`, where the `a k i` are the cavity
 magnetizations of any solution `m` of the belief propagation equations. -/
-theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) (hJ : ∀ i j, J i j = J j i)
+theorem IsTree.integral_tilted_ising_eq_tanh (hG : G.IsTree) {J : Sym2 V → ℝ}
     (hm : ∀ i j, m i j =
       bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-        (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J i j * (s : ℝ) * (t : ℝ))))
+        (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
         (fun _ => Measure.count) m i ((G.neighborFinset i).erase j)) (i : V) :
-    ∫ x : V → ℤˣ, ((x i : ℤˣ) : ℝ) ∂Measure.count.tilted (fun x : V → ℤˣ =>
-        (∑ v, h v * (x v : ℝ)) + ∑ e ∈ G.edgeFinset,
-          Sym2.lift ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ),
-            fun a b => by dsimp only; rw [hJ a b]; ring⟩ e) =
+    ∫ x : V → ℤˣ, ((x i : ℤˣ) : ℝ) ∂Measure.count.tilted (G.isingEnergy h J) =
       tanh (h i + ∑ k ∈ G.neighborFinset i,
         artanh (((m k i 1).toReal - (m k i (-1)).toReal) /
-          ((m k i 1).toReal + (m k i (-1)).toReal) * tanh (J i k))) := by
+          ((m k i 1).toReal + (m k i (-1)).toReal) * tanh (J s(i, k)))) := by
   set ψ := fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))) with hψ
-  set Ψ := fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J i j * (s : ℝ) * (t : ℝ))) with hΨ
+  set Ψ := fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))) with hΨ
   have hΨs : ∀ i j s t, Ψ i j s t = Ψ j i t s := fun i j s t => by
-    simp only [hΨ, hJ i j]
+    simp only [hΨ, Sym2.eq_swap (a := i)]
     rw [mul_right_comm]
-  have hsym : ∀ (x : V → ℤˣ) a b, J a b * (x a : ℝ) * (x b : ℝ) = J b a * (x b : ℝ) * (x a : ℝ) :=
-    fun x a b => by rw [hJ a b]; ring
-  set H := fun x : V → ℤˣ => (∑ v, h v * (x v : ℝ)) + ∑ e ∈ G.edgeFinset,
-    Sym2.lift ⟨fun a b => J a b * (x a : ℝ) * (x b : ℝ), hsym x⟩ e with hH
+  set H := G.isingEnergy h J with hH
   have hψm : ∀ i, Measurable (ψ i) := fun i => measurable_of_finite _
   have hΨm : ∀ i j, Measurable (uncurry (Ψ i j)) := fun i j => measurable_of_finite _
   have hW : ∀ x, G.pairWeight ψ Ψ hΨs univ x = ENNReal.ofReal (exp (H x)) :=
-    pairWeight_univ_ising_eq hJ hΨs
+    pairWeight_univ_ising_eq hΨs
   -- positivity of the messages and the effective field at `i`
   have hm0 : ∀ a b t, m a b t ≠ 0 ∧ m a b t ≠ ∞ :=
     hG.isAcyclic.message_ne_zero_ne_top (fun a s => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩)
       (fun a b s t => ⟨by simp [exp_pos], ENNReal.ofReal_ne_top⟩) hm
-  obtain ⟨C, hC, hbp⟩ := exists_bpProduct_ising_eq (h := h) (J := J) (i := i)
+  obtain ⟨C, hC, hbp⟩ := exists_bpProduct_ising_eq (h := h) (J := fun i k => J s(i, k)) (i := i)
     (T := G.neighborFinset i) fun k _ => hm0 k i
   set b := bpProduct ψ Ψ (fun _ => Measure.count) m i (G.neighborFinset i) with hb
   rw [← magnetization_units_eq_tanh hC (f := b) hbp]

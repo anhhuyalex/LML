@@ -235,6 +235,16 @@ theorem abs_artanh_tanh_mul_tanh_le (J x : ℝ) : |artanh (tanh J * tanh x)| ≤
   rw [mul_comm, artanh_tanh_mul_tanh, abs_div, Nat.abs_ofNat, div_le_iff₀ two_pos, mul_comm |J|]
   exact h
 
+/-- For a nonnegative coupling and a nonnegative field the message
+`artanh (tanh J * tanh x)` lies between `0` and `J`. -/
+theorem artanh_tanh_mul_tanh_mem_Icc {J x : ℝ} (hJ : 0 ≤ J) (hx : 0 ≤ x) :
+    artanh (tanh J * tanh x) ∈ Set.Icc 0 J := by
+  have h : ∀ y : ℝ, 0 ≤ y → 0 ≤ tanh y := fun y hy => by
+    rw [tanh_eq_sinh_div_cosh]
+    exact div_nonneg (sinh_nonneg_iff.2 hy) (cosh_pos y).le
+  exact ⟨artanh_nonneg (mul_nonneg (h J hJ) (h x hx)),
+    (le_abs_self _).trans ((abs_artanh_tanh_mul_tanh_le J x).trans_eq (abs_of_nonneg hJ))⟩
+
 /-- **The zero-temperature limit of a message** (Krzakala--Zdeborová, Exercise 4.2):
 `artanh (tanh (β J) tanh (β x(β))) / β → (|J + a| - |J - a|) / 2` as `β → ∞` when
 `x(β) → a`. -/

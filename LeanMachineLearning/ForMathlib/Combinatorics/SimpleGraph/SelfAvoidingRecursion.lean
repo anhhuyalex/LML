@@ -147,6 +147,7 @@ theorem selfAvoidingRecursion_congr {g' : V → M → M} (l : ℕ) (A : Finset V
     rw [edist_eq_one_iff_adj.2 hk.1, Nat.cast_add, Nat.cast_one, add_comm (l : ℕ∞)]
     exact (ENat.add_lt_add_iff_left ENat.one_ne_top).2 hx
 
+variable {G} in
 /-- **On a forest the recursion is parallel message passing**: the value at `i`, avoiding its
 neighbour `j`, is the message `i → j` after `n` sweeps from `m₀`. -/
 theorem IsAcyclic.selfAvoidingRecursion_eq_iterate [DecidableEq V] [DecidableRel G.Adj]

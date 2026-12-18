@@ -1092,24 +1092,53 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
   - Kept: the box `[0, b]` with scalar messages in the recursion theorem (only caller);
     `b > 0`, `J > 0` (the case `J = 0` is trivial).
 
-- [ ] **G4. Local limit of `G(N, c/N)` and factorization** (large; the main new infrastructure).
-  - The law of the depth-`l` message at a uniform vertex tends to `T^l delta`, by exploring the
-    neighbourhood (`Binomial -> Poisson`). No Galton--Watson tree object is needed: the limit is the
-    iterate of `RecursiveDistributionalEquation.lean`. Reuse `BallTree.lean` and
-    `binomialRandom_real_not_isTree_ball_le`.
-  - The same for `k` vertices, whose balls are disjoint with high probability and asymptotically
-    independent. With G3: the magnetizations of `k` random vertices tend to `Q^{tensor k}`, and
-    `E |cov(s_i, s_j)| -> 0`. This is the factorization that the notes assume.
-  - Transfer to `G(N, M)`: couple the two graphs; `log Z` changes by at most `|J|` per edge.
+- [x] **G4. Local limit of `G(N, c/N)` and factorization** (done 2026-12-17).
+      `Combinatorics/SimpleGraph/SelfAvoidingRecursion.lean`,
+      `Probability/Combinatorics/SparseLocalLimit.lean`, `.../FixedCardinalityTransfer.lean`,
+      `Probability/Gibbs/IsingEnergy.lean`, `IsingRecursionBounds.lean`, `SparseFerromagnet.lean`.
+  - Local limit for any measurable node function and any bounded measurable test function, without a
+    Galton--Watson tree object.
+  - Factorization (R2, `J > 0`, `f >= 0`): magnetizations of `m` distinct vertices become i.i.d. and
+    `E cov(s_i, s_k) -> 0`, whenever the recursion converges to one law from both boundaries;
+    proved for `f >= h_min > 0` at every `c`, `J`. This needs no bound on correlation decay.
+  - `G(N, M)`: a general transfer for functions changing boundedly with each edge
+    (`E_{G(n,p)} F - E_{G(n,M)} F = o(n)`).
+  - Kept: factorization is not transferred to `G(N, M)` (one edge can change many magnetizations,
+    so the transfer does not apply; it would need a monotone coupling; no caller); R1 and R3
+    factorization (the sandwich between the two boundaries uses `J >= 0`, `h >= 0`; no caller yet).
+    The `log Z` Lipschitz bound per edge is left to G5, where it is used.
 
-- [ ] **G5. The limit of the free entropy** (medium, given G3 and G4):
-      `N^{-1} E log Z_N -> Phi_RS(Q*)` in R1, R2 and R3.
-  - Use the derivative in `J`, not the telescoping sum of the notes:
-    `N^{-1} E log Z_N(J) = E log 2 cosh h + integral_0^J N^{-1} sum_edges E <s_i s_j>`.
-    G3 and G4 give the limit of the integrand, the edge correlation on the tree.
-  - It equals `d/dJ Phi_RS(J, Q_J)`: by `hasDerivWithinAt_populationFreeEntropy` the variation in
-    the law vanishes towards every law, so the change of `Phi_RS` in the law is of second order in
-    the transport distance, and `Q_J` is Lipschitz in `J`.
+- [ ] **G5. The limit of the free entropy** (large, given G3 and G4):
+      `N^{-1} E log Z_N -> Phi_RS(Q*)` in R1, R2 and R3. Split in two (2026-12-17):
+  - [x] **G5a. Thermodynamic integration** (done 2026-12-17; `tendsto_integral_integral_log_sum_exp_binomialRandom`) (new files `Probability/Gibbs/IsingPairCorrelation.lean`,
+        `SparseFreeEntropy.lean`; R2 with fields `f >= hmin > 0`). Statement: `N^{-1} E log Z_N(J)`
+        tends to `E log 2 cosh f + int_0^J (c/2) E g_{J'}(m m') dJ'`, with `m, m'` i.i.d. of law
+        `tanh z / tanh J'`, `z ~ nu_{J'}` the invariant law and `g_t(x) = (x + tanh t) / (1 + x tanh t)`.
+    Steps: (1) `d/dJ E log Z = E sum_{e in G} <s_i s_j>` and the fundamental theorem of calculus
+    (`hasDerivAt_integral_log_sum_exp_add_mul_random` exists); (2) for a non-edge `ij`,
+    `<s_i s_j>_{G + ij} = g_J(<s_i s_j>_G)` (a one-line tilting identity, no tree needed);
+    (3) the indicator of an edge of `G(V, p)` is independent of the graph without it, so
+    `E sum_{e in G} <.>_G = p sum_{pairs} E g_J(<s_i s_j>_{G - ij})`; (4) exchangeability reduces the
+    sum over pairs to the pair `(0, 1)`; (5) the covariance and magnetization theorems of G4 give
+    `E g_J(<s_0 s_1>) -> E g_J(m m')`, and removing the edge `01` changes the mean by at most `2 p`;
+    (6) dominated convergence in `J'`.
+    Done in `BinomialRandomGraph.lean` (`integral_sum_edgeFinset_binomialRandom`,
+    `integral_integral_comap_equiv`, `abs_integral_sub_integral_le_of_forall_notMem`),
+    `FiniteTilted.lean` (`integral_count_tilted_add_mul_sign`, `abs_integral_count_tilted_le_of_forall`),
+    `TanhAddition.lean` (Lipschitz bound for `g_t`), `IsingPairCorrelation.lean` (steps 1--4 and the
+    fundamental theorem of calculus `integral_integral_log_sum_exp_isingEnergy_eq`) and
+    `SparseFreeEntropy.lean` (steps 5--6, `tendsto_integral_pair_binomialRandom`).
+    Convention fixed when proving G5a: the vertex set is `Fin (n + 1)`, the edge probability `p (n + 1)`,
+    the hypothesis `n p n -> c`. The first G4 statements took `e : forall n, Fin m -> Fin n`, which is
+    vacuous (no such function at `n = 0`); `SparseLocalLimit.lean` and `SparseFerromagnet.lean` were
+    restated on `Fin (n + 1)`.
+    Kept: the family of laws `nu_x` is a hypothesis (existence for `f >= hmin > 0` is
+    `exists_isFixedPt_tendsto_iterate_of_pos`; the corollary joining the two is not stated, no caller).
+  - [ ] **G5b. Identification with `Phi_RS(J, Q_J)`**: `d/dJ Phi_RS(J, Q_J) = (c/2) E g_J(m m')`
+        and `Phi_RS(0) = E log 2 cosh f`. Needs the site term's `J`-derivative at a stationary law
+        (size-biasing of the Poisson degree) and a second-order bound for `Phi_RS` in the transport
+        distance (stationarity only gives vanishing first variation along mixtures; `Q_J` and
+        `Q_{J'}` can be mutually singular). The Lipschitz dependence of `Q_J` on `J` is G3.
   - Corollary: `Phi <= sup_Q Phi_RS(Q)` for these ferromagnets.
 
 - [ ] **G6. Section 4.3.5, when belief propagation is correct** (small, given G5).
@@ -1123,6 +1152,59 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
       of `Z_B` by covers.
 - [ ] **G8. Optional: random regular graphs** (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
       it needs the configuration model.
+
+### Duplicates and generalizations (to-do list, audit of 2026-12-17)
+
+Searched Octo (repository and Mathlib) and the source. Do these before going on with G4--G6.
+
+- [x] **R1. One Ising energy.** `SimpleGraph.isingEnergy` with couplings `J : Sym2 V → ℝ`
+      (`Probability/Gibbs/IsingEnergy.lean`). `pairWeight_univ_ising_eq`,
+      `IsTree.integral_tilted_ising_eq_tanh`, `exists_ising_bpFixedPoint` and `exists_ising_bethe_le`
+      use it and no longer assume symmetric couplings. Ginibre's comparison is stated for it (any
+      correlation function; fields, couplings and graph), and so are the boundary-field bound
+      `integral_tilted_isingEnergy_mul_le` (any couplings `J ≥ 0`, any vertex set) and the
+      restriction to an induced graph.
+- [x] **R2. Product of Dirac measures.** `SparseLocalLimit.lean` reproved it by hand; it follows
+      from `Measure.infinitePi_eq_pi` and `Measure.infinitePi_dirac`, as `CavityStationarity.lean`
+      already does.
+- [x] **R3. Scheffé for series.** `tendsto_tsum_mul_of_tendsto_of_hasSum_one`: values in any
+      Banach space, any convergent total mass instead of mass one. Not in Mathlib.
+- [x] **R4. Masses of singletons.** `HasSum (fun a => μ.real {a}) (μ.real univ)` on a countable
+      type is an inline `have`; make it a lemma.
+- [x] **R5. The message function.** `0 ≤ artanh (tanh J * tanh x) ≤ J` for `J, x ≥ 0` is used by
+      the ferromagnet arguments; state it once in `Artanh.lean`.
+
+- [x] **R6. Neighbours in an induced graph.** A private lemma written for the recursion bounds is
+      Mathlib's `map_neighborFinset_induce_of_neighborSet_subset`; removed.
+- [x] **R7. Coordinates the energy ignores.** `integral_count_tilted_prod_fst` in
+      `FiniteTilted.lean`, from `integral_count_tilted_fiber`.
+
+- [x] **R8. One convergence lemma for Lipschitz observables.**
+      `tendsto_integral_of_tendsto_transportCost` is now stated once, in `TransportCost.lean`, for
+      Banach-valued integrable observables; the `|G| <= 1`, real-valued copy in
+      `TransportCostMomentLimit.lean` is deleted and its two calls updated.
+- [x] **R9. Derive the quadratic version** `tendsto_integral_of_tendsto_transportCost_edist_sq` from
+      it (`W_1 ^ 2 <= Delta`).
+- [x] **R10. Uniform law on a finite set.** `integral_uniformOn_coe_finset` added;
+      `integral_uniformOn_univ` is now its corollary.
+
+Possible generalizations, not done (reason):
+
+- `selfAvoidingRecursion` with a function on each edge applied to the child's value (per-edge
+  couplings). No caller: the local limit would also need marks on the edges.
+- The local limit for other sparse graphs (configuration model, block model, hypergraphs) and
+  for Banach-valued test functions. No caller.
+- GKS for characters with values in the circle (Ginibre's clock models). A different duplication
+  argument; no caller.
+- Edge-dependent couplings in the recursion bounds (`IsingRecursionBounds.lean`): the comparison
+  and boundary-field lemmas already allow them; the recursion does not (first item).
+- Ferromagnets with other spins (XY, clock, Potts): the recursion bounds would need the matching
+  correlation inequality. No caller.
+- One cavity map for all three files (`IsingBethe.lean`, `FerromagneticCavity.lean`,
+  `IsingRecursionBounds.lean`): after R5 the shared part is two lines each, and they index messages
+  differently (directed edges, curried; arbitrary sites with sets of children). Kept.
+- Factorization with bounded continuous test functions: the bounded Lipschitz ones already
+  determine convergence in law.
 
 Outside this list: the zero temperature remark of Section 4.2.1 (belief propagation finds the
 ground state, Chertkov 2008).
