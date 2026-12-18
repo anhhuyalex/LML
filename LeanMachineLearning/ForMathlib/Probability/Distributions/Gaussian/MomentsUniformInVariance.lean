@@ -10,21 +10,22 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Analysis.Calculus.CutoffApproximation
 
 /-!
-# Comparing centered Gaussian laws of different variances
+# Comparing Gaussian laws of different variances
 
-A function integrable against the centered Gaussian law of variance `b` and bounded on `[-1, 1]`
-is integrable against every centered Gaussian law of variance `w ≤ b / 2`, with a bound uniform
-in `w`.  Away from `[-1, 1]` the density of `𝒩(0, w)` is at most `2 √b` times that of `𝒩(0, b)`;
-on `[-1, 1]` the function itself is bounded.  This is how a moment condition "for every Gaussian
-random variable" (Talagrand's condition (1.196)) gives moment bounds uniform over a bounded range
-of variances.
+A function integrable against the Gaussian law `𝒩(m, b)` and bounded on `[m - 1, m + 1]` is
+integrable against every Gaussian law `𝒩(m, w)` with `w ≤ b / 2`, with a bound uniform in `w`.
+Away from `[m - 1, m + 1]` the density of `𝒩(m, w)` is at most `2 √b` times that of `𝒩(m, b)`;
+on `[m - 1, m + 1]` the function itself is bounded.  This is how a moment condition "for every
+Gaussian random variable" (Talagrand's condition (1.196)) gives moment bounds uniform over a
+bounded range of variances.
 
 ## Main declarations
 
-* `ProbabilityTheory.gaussianPDFReal_le_two_mul_sqrt_mul`: the density comparison off `[-1, 1]`.
+* `ProbabilityTheory.gaussianPDFReal_le_two_mul_sqrt_mul`: the density comparison off
+  `[m - 1, m + 1]`, for Gaussian laws of the same mean `m`.
 * `ProbabilityTheory.lintegral_gaussianReal_le_of_two_mul_le`: the comparison of lower integrals.
-* `ProbabilityTheory.exists_integral_gaussianReal_le`: a bound on `∫ f d𝒩(0, w)` uniform in
-  `w ≤ B`, for continuous `f ≥ 0` that is integrable against `𝒩(0, 2B)`.
+* `ProbabilityTheory.exists_integral_gaussianReal_le`: a bound on `∫ f d𝒩(m, w)` uniform in
+  `w ≤ B`, for continuous `f ≥ 0` that is integrable against `𝒩(m, 2B)`.
 * `ProbabilityTheory.exists_integral_abs_iterate_deriv_cutoff_pow_le`: Gaussian moments of the
   derivatives of the cut-offs `χ (c x) U x - c₀` of a function `U` satisfying (1.196), uniform in
   the cut-off, in `|c| ≤ 1`, `|c₀| ≤ K` and in the variance `w ≤ B`.
@@ -61,25 +62,28 @@ theorem integrable_comp_mul_gaussianReal_of_integrable {g : ℝ → ℝ} (v : �
   rw [← hmap] at h
   exact (integrable_map_measure h.1 (measurable_const_mul v).aemeasurable).1 h
 
-/-- **Density comparison.**  If `0 < w` and `2 w ≤ b`, then for `|x| ≥ 1` the density of
-`𝒩(0, w)` at `x` is at most `2 √b` times the density of `𝒩(0, b)` at `x`. -/
-theorem gaussianPDFReal_le_two_mul_sqrt_mul {w b : ℝ≥0} (hw : 0 < w) (hwb : 2 * w ≤ b) {x : ℝ}
-    (hx : 1 ≤ |x|) : gaussianPDFReal 0 w x ≤ 2 * √b * gaussianPDFReal 0 b x := by
+/-- **Density comparison.**  If `0 < w` and `2 w ≤ b`, then for `|x - m| ≥ 1` the density of
+`𝒩(m, w)` at `x` is at most `2 √b` times the density of `𝒩(m, b)` at `x`. -/
+theorem gaussianPDFReal_le_two_mul_sqrt_mul {m : ℝ} {w b : ℝ≥0} (hw : 0 < w) (hwb : 2 * w ≤ b)
+    {x : ℝ} (hx : 1 ≤ |x - m|) : gaussianPDFReal m w x ≤ 2 * √b * gaussianPDFReal m b x := by
   have hw' : (0 : ℝ) < w := hw
   have hb' : (0 : ℝ) < b := by
     have : (2 : ℝ) * w ≤ b := by exact_mod_cast hwb
     linarith
-  have hx2 : 1 ≤ x ^ 2 := by nlinarith [sq_abs x, abs_nonneg x]
-  simp only [gaussianPDFReal, sub_zero]
+  have hx2 : 1 ≤ (x - m) ^ 2 := by nlinarith [sq_abs (x - m), abs_nonneg (x - m)]
+  simp only [gaussianPDFReal]
   -- the exponent of the ratio is at most `-x² / (4 w) ≤ -1 / (4 w)`
-  have hexp : exp (-x ^ 2 / (2 * w)) ≤ exp (-1 / (4 * w)) * exp (-x ^ 2 / (2 * b)) := by
+  have hexp :
+      exp (-(x - m) ^ 2 / (2 * w)) ≤ exp (-1 / (4 * w)) * exp (-(x - m) ^ 2 / (2 * b)) := by
     rw [← exp_add]
     refine exp_le_exp.2 ?_
-    have h1 : x ^ 2 / (2 * b) ≤ x ^ 2 / (4 * w) := by
+    have h1 : (x - m) ^ 2 / (2 * b) ≤ (x - m) ^ 2 / (4 * w) := by
       have : (2 : ℝ) * w ≤ b := by exact_mod_cast hwb
       exact div_le_div_of_nonneg_left (by positivity) (by positivity) (by linarith)
-    have h2 : 1 / (4 * w) ≤ x ^ 2 / (4 * w) := div_le_div_of_nonneg_right hx2 (by positivity)
-    have h3 : x ^ 2 / (2 * w) = x ^ 2 / (4 * w) + x ^ 2 / (4 * w) := by field_simp; ring
+    have h2 : 1 / (4 * w) ≤ (x - m) ^ 2 / (4 * w) :=
+      div_le_div_of_nonneg_right hx2 (by positivity)
+    have h3 : (x - m) ^ 2 / (2 * w) = (x - m) ^ 2 / (4 * w) + (x - m) ^ 2 / (4 * w) := by
+      field_simp; ring
     rw [neg_div, neg_div, neg_div, h3]
     linarith
   -- `exp (-1 / (4 w)) ≤ 2 √w`, from `√t ≤ exp t` at `t = 1 / (4 w)`
@@ -98,71 +102,72 @@ theorem gaussianPDFReal_le_two_mul_sqrt_mul {w b : ℝ≥0} (hw : 0 < w) (hwb : 
     have : 0 < √(w : ℝ) := Real.sqrt_pos.2 hw'
     have : 0 < √(b : ℝ) := Real.sqrt_pos.2 hb'
     field_simp
-  calc (√(2 * π * w))⁻¹ * exp (-x ^ 2 / (2 * w))
-      ≤ (√(2 * π * w))⁻¹ * (2 * √(w : ℝ) * exp (-x ^ 2 / (2 * b))) := by
+  calc (√(2 * π * w))⁻¹ * exp (-(x - m) ^ 2 / (2 * w))
+      ≤ (√(2 * π * w))⁻¹ * (2 * √(w : ℝ) * exp (-(x - m) ^ 2 / (2 * b))) := by
         refine mul_le_mul_of_nonneg_left (hexp.trans ?_) (by positivity)
         exact mul_le_mul_of_nonneg_right hsmall (exp_pos _).le
-    _ = 2 * √(b : ℝ) * ((√(2 * π * b))⁻¹ * exp (-x ^ 2 / (2 * b))) := by
+    _ = 2 * √(b : ℝ) * ((√(2 * π * b))⁻¹ * exp (-(x - m) ^ 2 / (2 * b))) := by
         rw [← mul_assoc, hnorm, mul_assoc]
 
-/-- **Comparison of lower integrals.**  If `2 w ≤ b` and `f ≤ S` on `[-1, 1]`, then
-`∫⁻ f d𝒩(0, w) ≤ S + 2 √b ∫⁻ f d𝒩(0, b)`. -/
-theorem lintegral_gaussianReal_le_of_two_mul_le {w b : ℝ≥0} (hwb : 2 * w ≤ b) {f : ℝ → ℝ≥0∞}
-    (hf : Measurable f) {S : ℝ≥0∞} (hS : ∀ x, |x| ≤ 1 → f x ≤ S) :
-    ∫⁻ x, f x ∂gaussianReal 0 w ≤
-      S + ENNReal.ofReal (2 * √b) * ∫⁻ x, f x ∂gaussianReal 0 b := by
+/-- **Comparison of lower integrals.**  If `2 w ≤ b` and `f ≤ S` on `[m - 1, m + 1]`, then
+`∫⁻ f d𝒩(m, w) ≤ S + 2 √b ∫⁻ f d𝒩(m, b)`. -/
+theorem lintegral_gaussianReal_le_of_two_mul_le {m : ℝ} {w b : ℝ≥0} (hwb : 2 * w ≤ b)
+    {f : ℝ → ℝ≥0∞} (hf : Measurable f) {S : ℝ≥0∞} (hS : ∀ x, |x - m| ≤ 1 → f x ≤ S) :
+    ∫⁻ x, f x ∂gaussianReal m w ≤
+      S + ENNReal.ofReal (2 * √b) * ∫⁻ x, f x ∂gaussianReal m b := by
   rcases eq_or_ne w 0 with rfl | hw0
   · rw [gaussianReal_zero_var, lintegral_dirac]
-    exact (hS 0 (by simp)).trans le_self_add
+    exact (hS m (by simp)).trans le_self_add
   have hw : 0 < w := pos_iff_ne_zero.2 hw0
   have hb0 : b ≠ 0 := (lt_of_lt_of_le (by positivity : 0 < 2 * w) hwb).ne'
   rw [gaussianReal_of_var_ne_zero _ hw0, gaussianReal_of_var_ne_zero _ hb0,
     lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hf,
     lintegral_withDensity_eq_lintegral_mul _ (measurable_gaussianPDF _ _) hf]
-  calc ∫⁻ x, (gaussianPDF 0 w * f) x
-      ≤ ∫⁻ x, (S * gaussianPDF 0 w x +
-          ENNReal.ofReal (2 * √b) * (gaussianPDF 0 b * f) x) := by
+  calc ∫⁻ x, (gaussianPDF m w * f) x
+      ≤ ∫⁻ x, (S * gaussianPDF m w x +
+          ENNReal.ofReal (2 * √b) * (gaussianPDF m b * f) x) := by
         refine lintegral_mono fun x => ?_
         simp only [Pi.mul_apply]
-        rcases le_or_gt |x| 1 with hx | hx
-        · calc gaussianPDF 0 w x * f x ≤ S * gaussianPDF 0 w x := by
+        rcases le_or_gt |x - m| 1 with hx | hx
+        · calc gaussianPDF m w x * f x ≤ S * gaussianPDF m w x := by
                 rw [mul_comm]; gcongr; exact hS x hx
             _ ≤ _ := le_self_add
-        · calc gaussianPDF 0 w x * f x ≤ ENNReal.ofReal (2 * √b) * gaussianPDF 0 b x * f x := by
+        · calc gaussianPDF m w x * f x ≤ ENNReal.ofReal (2 * √b) * gaussianPDF m b x * f x := by
                 gcongr
                 rw [gaussianPDF_def, gaussianPDF_def, ← ENNReal.ofReal_mul (by positivity)]
                 exact ENNReal.ofReal_le_ofReal
                   (gaussianPDFReal_le_two_mul_sqrt_mul hw hwb hx.le)
             _ ≤ _ := by rw [mul_assoc]; exact le_add_self
-    _ = S + ENNReal.ofReal (2 * √b) * ∫⁻ x, (gaussianPDF 0 b * f) x := by
+    _ = S + ENNReal.ofReal (2 * √b) * ∫⁻ x, (gaussianPDF m b * f) x := by
         rw [lintegral_add_left ((measurable_gaussianPDF _ _).const_mul S), lintegral_const_mul _
           (measurable_gaussianPDF _ _), lintegral_gaussianPDF_eq_one _ hw0, mul_one,
           lintegral_const_mul _ ((measurable_gaussianPDF _ _).mul hf)]
 
 /-- **Moments uniform in the variance.**  If `f ≥ 0` is continuous and integrable against
-`𝒩(0, 2B)`, then `f` is integrable against every `𝒩(0, w)` with `w ≤ B`, and these integrals are
+`𝒩(m, 2B)`, then `f` is integrable against every `𝒩(m, w)` with `w ≤ B`, and these integrals are
 bounded uniformly in `w`. -/
-theorem exists_integral_gaussianReal_le {f : ℝ → ℝ} (hf : Continuous f) (hf0 : ∀ x, 0 ≤ f x)
-    (B : ℝ≥0) (hi : Integrable f (gaussianReal 0 (2 * B))) :
+theorem exists_integral_gaussianReal_le {m : ℝ} {f : ℝ → ℝ} (hf : Continuous f) (hf0 : ∀ x, 0 ≤ f x)
+    (B : ℝ≥0) (hi : Integrable f (gaussianReal m (2 * B))) :
     ∃ M : ℝ, ∀ w : ℝ≥0, w ≤ B →
-      Integrable f (gaussianReal 0 w) ∧ ∫ x, f x ∂gaussianReal 0 w ≤ M := by
-  obtain ⟨C, hC⟩ := (isCompact_Icc (a := (-1 : ℝ)) (b := 1)).exists_bound_of_continuousOn
+      Integrable f (gaussianReal m w) ∧ ∫ x, f x ∂gaussianReal m w ≤ M := by
+  obtain ⟨C, hC⟩ := (isCompact_Icc (a := m - 1) (b := m + 1)).exists_bound_of_continuousOn
     hf.continuousOn
-  set M : ℝ := C + 2 * √(2 * B : ℝ≥0) * ∫ x, f x ∂gaussianReal 0 (2 * B) with hM
-  have hS : ∀ x, |x| ≤ 1 → ENNReal.ofReal (f x) ≤ ENNReal.ofReal C := fun x hx =>
+  set M : ℝ := C + 2 * √(2 * B : ℝ≥0) * ∫ x, f x ∂gaussianReal m (2 * B) with hM
+  have hS : ∀ x, |x - m| ≤ 1 → ENNReal.ofReal (f x) ≤ ENNReal.ofReal C := fun x hx =>
     ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (by
-      simpa [Real.norm_eq_abs] using hC x (abs_le.1 hx)))
+      simpa [Real.norm_eq_abs] using hC x
+        ⟨by linarith [(abs_le.1 hx).1], by linarith [(abs_le.1 hx).2]⟩))
   have hmeas : Measurable fun x => ENNReal.ofReal (f x) := hf.measurable.ennreal_ofReal
-  have hb : ∫⁻ x, ENNReal.ofReal (f x) ∂gaussianReal 0 (2 * B) =
-      ENNReal.ofReal (∫ x, f x ∂gaussianReal 0 (2 * B)) :=
+  have hb : ∫⁻ x, ENNReal.ofReal (f x) ∂gaussianReal m (2 * B) =
+      ENNReal.ofReal (∫ x, f x ∂gaussianReal m (2 * B)) :=
     (ofReal_integral_eq_lintegral_ofReal hi (ae_of_all _ hf0)).symm
-  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC 0 ⟨by norm_num, by norm_num⟩)
-  have hI0 : 0 ≤ ∫ x, f x ∂gaussianReal 0 (2 * B) := integral_nonneg hf0
+  have hC0 : 0 ≤ C := (norm_nonneg _).trans (hC m ⟨by linarith, by linarith⟩)
+  have hI0 : 0 ≤ ∫ x, f x ∂gaussianReal m (2 * B) := integral_nonneg hf0
   have hle : ∀ w : ℝ≥0, w ≤ B →
-      ∫⁻ x, ENNReal.ofReal (f x) ∂gaussianReal 0 w ≤ ENNReal.ofReal M := fun w hw => by
+      ∫⁻ x, ENNReal.ofReal (f x) ∂gaussianReal m w ≤ ENNReal.ofReal M := fun w hw => by
     refine (lintegral_gaussianReal_le_of_two_mul_le (b := 2 * B) (by gcongr) hmeas hS).trans_eq ?_
     rw [hb, ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_add hC0 (by positivity)]
-  have hint : ∀ w : ℝ≥0, w ≤ B → Integrable f (gaussianReal 0 w) := fun w hw => by
+  have hint : ∀ w : ℝ≥0, w ≤ B → Integrable f (gaussianReal m w) := fun w hw => by
     refine ⟨hf.aestronglyMeasurable, ?_⟩
     rw [hasFiniteIntegral_iff_ofReal (ae_of_all _ hf0)]
     exact (hle w hw).trans_lt ENNReal.ofReal_lt_top

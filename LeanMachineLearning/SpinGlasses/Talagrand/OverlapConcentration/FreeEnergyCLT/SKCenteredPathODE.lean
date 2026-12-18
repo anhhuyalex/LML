@@ -141,30 +141,37 @@ theorem abs_remainder_combination_le {ε b T₁ T₂ T₃ c₁ c₂ c₃ : ℝ} 
 
 /-- **The differential equation of the centered moments along the smart path** (Talagrand,
 Eq. (1.120)).  Let `β² < 1/4`, `q` a fixed point, `ψ_k(s) = 𝔼 (A_N(s) - SK(s))^k`.  There are
-constants `K_m` depending only on `β` such that for every `N > 0`: `ψ_0 = 1`; `ψ_k(0)` is the `k`-th
-moment about `rsFunctional β h q` of the SK free energy and `ψ_k(π/2)` that of the average of the
-i.i.d. centered variables `log cosh (β √q zᵢ + h) - 𝔼 log cosh (β √q z + h)`; and for every
+constants `K_m` depending only on `β` and `μ` such that for every `N > 0`: `ψ_0 = 1`; `ψ_k(0)` is
+the `k`-th moment about the replica-symmetric value `skPathRS β μ q 0` of the SK free energy with
+i.i.d. Gaussian fields `hᵢ ∼ μ`, and `ψ_k(π/2)` that of the average of the i.i.d. centered
+variables `log cosh (β √q zᵢ + hᵢ) - 𝔼 log cosh (β √q z + h)`; and for every
 `m ≥ 1` and `s`, `ψ_m'(s) = sin s cos s ((m (m-1) / 2) N⁻¹ β² q² ψ_{m-2}(s) + D)` with
 `|D| ≤ K_m N^{-(m+1)/2}` for `s ∈ [0, π/2]`. -/
-theorem exists_sk_centered_path_ode (β h q : ℝ)
-    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
+theorem exists_sk_centered_path_ode (β q : ℝ) (μ : Measure ℝ) [IsGaussian μ]
+    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q)
     (hβ : β ^ 2 < 1 / 4) :
     ∃ K : ℕ → ℝ, ∀ {N : ℕ}, 0 < N → ∃ ψ : ℕ → ℝ → ℝ,
       (∀ s, ψ 0 s = 1) ∧
-      (∀ k, ψ k 0 = ∫ g : FinPairs N → ℝ, ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
-          Real.exp (skGibbsEnergy N β h g σ)) - rsFunctional β h q) ^ k
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ∧
-      (∀ k, ψ k (Real.pi / 2) = ∫ z : Fin N → ℝ, ((N : ℝ)⁻¹ * ∑ i, (Real.log (Real.cosh
-          (β * Real.sqrt q * z i + h)) - ∫ x : ℝ, Real.log (Real.cosh (β * Real.sqrt q * x + h))
-            ∂(gaussianReal 0 1))) ^ k ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
+      (∀ k, ψ k 0 = ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ), ((N : ℝ)⁻¹ * Real.log
+          (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
+            ∑ p : FinPairs N, ω.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
+              ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) - skPathRS β μ q 0) ^ k
+          ∂((Measure.pi fun _ : Fin N => μ).prod
+            (Measure.pi fun _ : FinPairs N => gaussianReal 0 1))) ∧
+      (∀ k, ψ k (Real.pi / 2) = ∫ ω : (Fin N → ℝ) × (Fin N → ℝ), ((N : ℝ)⁻¹ * ∑ i,
+          (Real.log (Real.cosh (β * √q * ω.2 i + ω.1 i)) -
+            ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
+              ∂(μ.prod (gaussianReal 0 1)))) ^ k
+          ∂((Measure.pi fun _ : Fin N => μ).prod (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ∧
       ∀ m, 1 ≤ m → ∀ s, ∃ D, HasDerivAt (ψ m) (Real.sin s * Real.cos s *
         ((m : ℝ) * (m - 1) / 2 * ((Real.sqrt N)⁻¹) ^ 2 * (β ^ 2 * q ^ 2) * ψ (m - 2) s + D)) s ∧
         (s ∈ Set.Icc 0 (Real.pi / 2) → |D| ≤ K m * ((Real.sqrt N)⁻¹) ^ (m + 1)) := by
-  have hq1 := fixedPoint_mem_Icc hfix
+  have hq1 : q ∈ Set.Icc (0 : ℝ) 1 := hfix ▸ integral_tanh_sq_mem_Icc _
   have hq : 0 ≤ q := hq1.1
   have hs2 : 0 < 1 / 2 - 2 * β ^ 2 := by linarith
   set K1 : ℝ := (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2) with hK1_def
-  set Kv : ℕ → ℝ := fun j => 2 ^ (j - 1) * (2 * (Nat.factorial j : ℝ) * Real.exp (3 / 2 * β ^ 2) +
+  set Kv : ℕ → ℝ := fun j => 2 ^ (j - 1) *
+    (2 * (Nat.factorial j : ℝ) * Real.exp (3 / 2 * β ^ 2 + Var[id; μ]) +
     (β ^ 2 / 4 * K1) ^ j) with hKv_def
   have hKv : ∀ j, 0 < Kv j := fun j => mul_pos (by positivity)
     (add_pos_of_pos_of_nonneg (by positivity) (pow_nonneg (by positivity) _))
@@ -177,17 +184,15 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
   obtain ⟨F, G, A, Q, hF, hG, hA, hQ, hcen⟩ :=
-    exists_sk_smart_path_profile_centered hN β h q hq hq1.2
-  set P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-    (Measure.pi fun _ : Fin N => gaussianReal 0 1) with hP
+    exists_sk_smart_path_profile_centered hN β q hq hq1.2 μ
+  set P := (Measure.pi fun _ : Fin N => μ).prod
+    ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) with hP
   have : IsProbabilityMeasure P := by rw [hP]; infer_instance
   have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  refine ⟨fun m s => ∫ ω, (A s ω - skPathRS β h q s) ^ m ∂P, fun s => by simp, ?_, ?_, ?_⟩
+  refine ⟨fun m s => ∫ ω, (A s ω - skPathRS β μ q s) ^ m ∂P, fun s => by simp, ?_, ?_, ?_⟩
   · intro k
-    have e : ∀ g σ, skGibbsEnergy N β h g σ = F g σ + h * ∑ i, ((σ i : ℤ) : ℝ) := fun g σ => by
-      simp only [skGibbsEnergy, hF]
-    simp only [e]
-    simpa only [skPathRS_zero] using (hcen k).1
+    simpa only [hF] using (hcen k).1
   · intro k
     refine ((hcen k).2.1).trans (integral_congr_ae (ae_of_all _ fun z => ?_))
     dsimp only
@@ -205,17 +210,19 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
     simp only [← hε_def]
     intro m hm s
     have hint : ∀ (a : ℝ) (j : ℕ), Integrable (fun ω => (A s ω - a) ^ j) P := fun a j =>
-      integrable_smart_path_free_energy_sub_pow hN β h q hq hq1.2 hF hG hA s a j
-    have hAm : Measurable (A s) := measurable_smart_path_free_energy β h q hF hG hA s
-    have hEm : ∀ a : Fin N → ℤˣ, Measurable (fun ω : (FinPairs N → ℝ) × (Fin N → ℝ) =>
-        Real.cos s * F ω.1 a + Real.sin s * G ω.2 a + h * ∑ i, ((a i : ℤ) : ℝ)) := fun a => by
+      integrable_smart_path_free_energy_sub_pow hN β q hq hq1.2 μ hF hG hA s a j
+    have hAm : Measurable (A s) := measurable_smart_path_free_energy β q hF hG hA s
+    have hEm : ∀ a : Fin N → ℤˣ,
+        Measurable (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
+          Real.cos s * F ω.2.1 a + Real.sin s * G ω.2.2 a + ∑ i, ω.1 i * ((a i : ℤ) : ℝ)) :=
+        fun a => by
       simp only [hF, hG]
       fun_prop
     have hQm : AEMeasurable (Q s) P := by
       have e : Q s = fun ω => ∫ σ : Fin 2 → (Fin N → ℤˣ),
           (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun b =>
-            Real.cos s * F ω.1 b + Real.sin s * G ω.2 b + h * ∑ i, ((b i : ℤ) : ℝ)) :=
+            Real.cos s * F ω.2.1 b + Real.sin s * G ω.2.2 b + ∑ i, ω.1 i * ((b i : ℤ) : ℝ)) :=
         funext (hQ s)
       rw [e]
       exact aemeasurable_gibbs_overlap_sq q hEm
@@ -225,10 +232,11 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
     have hQL2 : MemLp (Q s) 2 P := MemLp.of_bound hQm.aestronglyMeasurable 4
       (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hQb ω)
     -- the integrals of the three terms
-    set V : (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ := fun ω => A s ω - skPathRS β h q s with hV_def
+    set V : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ :=
+      fun ω => A s ω - skPathRS β μ q s with hV_def
     have hVm : Measurable V := hAm.sub_const _
     have hQV : ∀ j, Integrable (fun ω => V ω ^ j * Q s ω) P := fun j => by
-      have := Integrable.bdd_mul (c := 4) (hint (skPathRS β h q s) j) hQm.aestronglyMeasurable
+      have := Integrable.bdd_mul (c := 4) (hint (skPathRS β μ q s) j) hQm.aestronglyMeasurable
         (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hQb ω)
       simpa only [mul_comm] using this
     set T0 := ∫ ω, V ω ^ (m - 1) ∂P with hT0
@@ -242,14 +250,14 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
       refine hder.congr_deriv ?_
       have hm1 : ((m - 1 : ℕ) : ℝ) = (m : ℝ) - 1 := by
         rw [Nat.cast_sub hm, Nat.cast_one]
-      have hI : ∫ ω, (((m : ℝ) * (A s ω - skPathRS β h q s) ^ (m - 1)) * (Q s ω - (1 - q) ^ 2) -
-          (N : ℝ)⁻¹ * ((m : ℝ) * ((m - 1 : ℕ) : ℝ) * (A s ω - skPathRS β h q s) ^ (m - 1 - 1)) *
+      have hI : ∫ ω, (((m : ℝ) * (A s ω - skPathRS β μ q s) ^ (m - 1)) * (Q s ω - (1 - q) ^ 2) -
+          (N : ℝ)⁻¹ * ((m : ℝ) * ((m - 1 : ℕ) : ℝ) * (A s ω - skPathRS β μ q s) ^ (m - 1 - 1)) *
             (Q s ω - q ^ 2 - (N : ℝ)⁻¹)) ∂P =
           (m : ℝ) * T1 - (m : ℝ) * (1 - q) ^ 2 * T0 -
             (N : ℝ)⁻¹ * ((m : ℝ) * ((m : ℝ) - 1)) * T2 +
             (N : ℝ)⁻¹ * ((m : ℝ) * ((m : ℝ) - 1)) * (q ^ 2 + (N : ℝ)⁻¹) * T3 := by
-        have e : ∀ ω, ((m : ℝ) * (A s ω - skPathRS β h q s) ^ (m - 1)) * (Q s ω - (1 - q) ^ 2) -
-            (N : ℝ)⁻¹ * ((m : ℝ) * ((m - 1 : ℕ) : ℝ) * (A s ω - skPathRS β h q s) ^ (m - 1 - 1)) *
+        have e : ∀ ω, ((m : ℝ) * (A s ω - skPathRS β μ q s) ^ (m - 1)) * (Q s ω - (1 - q) ^ 2) -
+            (N : ℝ)⁻¹ * ((m : ℝ) * ((m - 1 : ℕ) : ℝ) * (A s ω - skPathRS β μ q s) ^ (m - 1 - 1)) *
               (Q s ω - q ^ 2 - (N : ℝ)⁻¹) =
             (m : ℝ) * (V ω ^ (m - 1) * Q s ω) - (m : ℝ) * (1 - q) ^ 2 * V ω ^ (m - 1) -
               (N : ℝ)⁻¹ * ((m : ℝ) * ((m : ℝ) - 1)) * (V ω ^ (m - 2) * Q s ω) +
@@ -260,9 +268,9 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
             ring
         simp_rw [e]
         have i1 := (hQV (m - 1)).const_mul (m : ℝ)
-        have i2 := (hint (skPathRS β h q s) (m - 1)).const_mul ((m : ℝ) * (1 - q) ^ 2)
+        have i2 := (hint (skPathRS β μ q s) (m - 1)).const_mul ((m : ℝ) * (1 - q) ^ 2)
         have i3 := (hQV (m - 2)).const_mul ((N : ℝ)⁻¹ * ((m : ℝ) * ((m : ℝ) - 1)))
-        have i4 := (hint (skPathRS β h q s) (m - 2)).const_mul
+        have i4 := (hint (skPathRS β μ q s) (m - 2)).const_mul
           ((N : ℝ)⁻¹ * ((m : ℝ) * ((m : ℝ) - 1)) * (q ^ 2 + (N : ℝ)⁻¹))
         rw [integral_add (f := fun ω => (m : ℝ) * (V ω ^ (m - 1) * Q s ω) -
             (m : ℝ) * (1 - q) ^ 2 * V ω ^ (m - 1) -
@@ -273,18 +281,18 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
           integral_sub i1 i2]
         simp only [integral_const_mul, hT0, hT1, hT2, hT3, hV_def]
       rw [hI]
-      have e0 : ∫ ω, (A s ω - skPathRS β h q s) ^ (m - 1) ∂P = T0 := rfl
-      have e3 : ∫ ω, (A s ω - skPathRS β h q s) ^ (m - 2) ∂P = T3 := rfl
+      have e0 : ∫ ω, (A s ω - skPathRS β μ q s) ^ (m - 1) ∂P = T0 := rfl
+      have e3 : ∫ ω, (A s ω - skPathRS β μ q s) ^ (m - 2) ∂P = T3 := rfl
       rw [e0]
       change _ = Real.sin s * Real.cos s * ((m : ℝ) * ((m : ℝ) - 1) / 2 * ε ^ 2 * (β ^ 2 * q ^ 2) *
-        (∫ ω, (A s ω - skPathRS β h q s) ^ (m - 2) ∂P) + D)
+        (∫ ω, (A s ω - skPathRS β μ q s) ^ (m - 2) ∂P) + D)
       rw [e3, hD_def, ← hε2]
       have : ε ^ 4 = ε ^ 2 * ε ^ 2 := by ring
       rw [this]
       ring
     · -- the a priori bounds and the Cauchy-Schwarz estimates
       have hVb : ∀ j, ∫ ω, |V ω| ^ j ∂P ≤ Kv j * ε ^ j := fun j => by
-        obtain ⟨-, h1⟩ := integral_pow_abs_smart_path_V_le hN β h q hfix hβ hs j
+        obtain ⟨-, h1⟩ := integral_pow_abs_smart_path_V_le hN β q μ hfix hβ hs j
         have h2 : Real.sqrt N ^ j * ∫ ω, |V ω| ^ j ∂P ≤ Kv j := by
           simpa only [hV_def, hA, hF, hG, hK1_def, hKv_def] using h1
         have hp : 0 < Real.sqrt N ^ j := pow_pos (Real.sqrt_pos.2 hNpos) j
@@ -296,13 +304,13 @@ theorem exists_sk_centered_path_ode (β h q : ℝ)
         have e : ∫ ω, Q s ω ^ 2 ∂P = ∫ ω, (∫ σ : Fin 2 → (Fin N → ℤˣ),
             (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun b =>
-              Real.cos s * F ω.1 b + Real.sin s * G ω.2 b + h * ∑ i, ((b i : ℤ) : ℝ))) ^ 2
+              Real.cos s * F ω.2.1 b + Real.sin s * G ω.2.2 b + ∑ i, ω.1 i * ((b i : ℤ) : ℝ))) ^ 2
             ∂P := by simp only [hQ]
         rw [e]
         refine (integral_gibbs_overlap_sq_sq_le q (P := P) (E := fun b ω =>
-          Real.cos s * F ω.1 b + Real.sin s * G ω.2 b + h * ∑ i, ((b i : ℤ) : ℝ))
+          Real.cos s * F ω.2.1 b + Real.sin s * G ω.2.2 b + ∑ i, ω.1 i * ((b i : ℤ) : ℝ))
           (fun a => (hEm a).aemeasurable)).trans ?_
-        have hpo := sk_path_expected_pow_overlap_le hN β h q hfix hβ 2 hs
+        have hpo := sk_path_expected_pow_overlap_le_random_field hN β q hfix hβ 2 hs
         simp only [hF, hG]
         refine hpo.trans (le_of_eq ?_)
         rw [hC4_def, hε4]

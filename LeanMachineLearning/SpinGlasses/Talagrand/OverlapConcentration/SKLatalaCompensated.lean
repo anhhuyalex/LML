@@ -288,9 +288,14 @@ open scoped Real Matrix
 expected two-replica Gibbs average of `exp ((lam - 2 β² cos² t) N (R₁,₂ - q)²)` for the smart-path
 energy at time `t` (SK field `cos t · X`, cavity field `sin t · Y`) is at most the same average
 `𝔼⟨exp (lam N (R₁,₂ - q)²)⟩` in the decoupled model (`t = π / 2`).  In Talagrand's parametrization
-this is the monotonicity of `t ↦ ν_t (exp ((λ - 2 t β²) N (R₁,₂ - q)²))`. -/
-theorem sk_compensated_path_le_decoupled {N : ℕ} (hN : 0 < N) (β h q lam : ℝ) (hq : 0 ≤ q)
-    (hlam : 2 * β ^ 2 ≤ lam) {t : ℝ} (ht : t ∈ Set.Icc 0 (Real.pi / 2)) :
+this is the monotonicity of `t ↦ ν_t (exp ((λ - 2 t β²) N (R₁,₂ - q)²))`.
+
+The external field enters through an arbitrary deterministic energy `b σ`: the book's constant
+field is `b σ = h ∑ᵢ σᵢ`, and a site field `η` (Section 1.4, random external fields) is
+`b σ = ∑ᵢ ηᵢ σᵢ`.  Only the two Gaussian fields are interpolated. -/
+theorem sk_compensated_path_le_decoupled {N : ℕ} (hN : 0 < N) (β q lam : ℝ)
+    (b : (Fin N → ℤˣ) → ℝ) (hq : 0 ≤ q) (hlam : 2 * β ^ 2 ≤ lam) {t : ℝ}
+    (ht : t ∈ Set.Icc 0 (Real.pi / 2)) :
     ∫ ω : (FinPairs N → ℝ) × (Fin N → ℝ), ∫ σ : Fin 2 → (Fin N → ℤˣ),
         Real.exp ((N * (lam - 2 * β ^ 2 * Real.cos t ^ 2)) * (((N : ℝ)⁻¹ *
           ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
@@ -298,14 +303,14 @@ theorem sk_compensated_path_le_decoupled {N : ℕ} (hN : 0 < N) (β h q lam : �
             Real.cos t * ((Real.sqrt N)⁻¹ * β *
               ∑ p : FinPairs N, ω.1 p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
             Real.sin t * (β * Real.sqrt q * ∑ i, ω.2 i * ((a i : ℤ) : ℝ)) +
-            h * ∑ i, ((a i : ℤ) : ℝ))
+            b a)
         ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
           (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
       ∫ z : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
         Real.exp ((N * lam) * (((N : ℝ)⁻¹ *
           ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
-            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
+            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + b a)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
   have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
   obtain ⟨Pg, hPg⟩ : ∃ Pg : Measure (FinPairs N → ℝ),
@@ -323,7 +328,7 @@ theorem sk_compensated_path_le_decoupled {N : ℕ} (hN : 0 < N) (β h q lam : �
     (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ)
     (fun σ => (measurable_pi_apply σ |>.comp hFm).comp measurable_fst)
     (fun σ => (measurable_pi_apply σ |>.comp hGm).comp measurable_snd) hXG hX0 hY0 h0
-    (fun a => h * ∑ i, ((a i : ℤ) : ℝ)) (fun σ τ => (r σ τ - q) ^ 2) ((N : ℝ) * β ^ 2 / 2)
+    b (fun σ τ => (r σ τ - q) ^ 2) ((N : ℝ) * β ^ 2 / 2)
     (q ^ 2 + (N : ℝ)⁻¹) ((1 - q) ^ 2) ((N : ℝ) * lam)
     (fun σ τ => by simpa only [hr] using hcov σ τ) (fun σ τ => sq_nonneg _)
     (fun σ τ => by simp only [hr, dotProduct_comm (fun i => ((σ i : ℤ) : ℝ))])
@@ -341,7 +346,7 @@ theorem sk_compensated_path_le_decoupled {N : ℕ} (hN : 0 < N) (β h q lam : �
         Real.exp ((N * lam) * (((N : ℝ)⁻¹ *
           ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
-            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ)) :=
+            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + b a) :=
     ⟨_, fun _ => rfl⟩
   have e2 := integral_fun_snd (μ := Pg) (ν := Pz) Ψ
   simp only [hΨ, probReal_univ, one_smul] at e2
@@ -352,24 +357,25 @@ theorem sk_compensated_path_le_decoupled {N : ℕ} (hN : 0 < N) (β h q lam : �
 /-- **Corollary 1.4.7 at the endpoints of the SK smart path.**  For `s ≥ 0`, the Gibbs average
 `𝔼⟨exp (s N (R₁,₂ - q)²)⟩` of the SK model with `N` spins is at most the same average
 `𝔼⟨exp ((s + 2 β²) N (R₁,₂ - q)²)⟩` in the decoupled (Guerra cavity) model with site disorder
-`β √q zᵢ`, for every `q ≥ 0`.  Here `⟨·⟩` is the average over two independent replicas. -/
-theorem sk_compensated_le_decoupled {N : ℕ} (hN : 0 < N) (β h q s : ℝ) (hq : 0 ≤ q)
-    (hs : 0 ≤ s) :
+`β √q zᵢ`, for every `q ≥ 0`.  Here `⟨·⟩` is the average over two independent replicas, and the
+external field is any deterministic energy `b σ` (for instance `h ∑ᵢ σᵢ` or `∑ᵢ ηᵢ σᵢ`). -/
+theorem sk_compensated_le_decoupled {N : ℕ} (hN : 0 < N) (β q s : ℝ)
+    (b : (Fin N → ℤˣ) → ℝ) (hq : 0 ≤ q) (hs : 0 ≤ s) :
     ∫ g : FinPairs N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
         Real.exp ((N * s) * (((N : ℝ)⁻¹ *
           ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
             (Real.sqrt N)⁻¹ * β *
               (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
-              h * ∑ i, ((a i : ℤ) : ℝ))
+              b a)
         ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
       ∫ z : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
         Real.exp ((N * (s + 2 * β ^ 2)) * (((N : ℝ)⁻¹ *
           ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
-            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
+            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + b a)
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) := by
-  have hle := sk_compensated_path_le_decoupled hN β h q (s + 2 * β ^ 2) hq (by linarith)
+  have hle := sk_compensated_path_le_decoupled hN β q (s + 2 * β ^ 2) b hq (by linarith)
     (Set.left_mem_Icc.2 (by positivity))
   simp only [Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero, one_pow, mul_one,
     add_sub_cancel_right] at hle
@@ -380,7 +386,7 @@ theorem sk_compensated_le_decoupled {N : ℕ} (hN : 0 < N) (β h q s : ℝ) (hq 
           ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
             (Real.sqrt N)⁻¹ * β *
               (∑ p : FinPairs N, g p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
-              h * ∑ i, ((a i : ℤ) : ℝ)) := ⟨_, fun _ => rfl⟩
+              b a) := ⟨_, fun _ => rfl⟩
   have e1 := integral_fun_fst (μ := Measure.pi fun _ : FinPairs N => gaussianReal 0 1)
     (ν := Measure.pi fun _ : Fin N => gaussianReal 0 1) Ψ
   simp only [hΨ, probReal_univ, one_smul] at e1

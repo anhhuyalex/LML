@@ -19,6 +19,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 For independent standard Gaussians `g : E → ℝ` (law `Measure.pi fun _ => gaussianReal 0 1`) and
 coefficients `c : E → ℝ`, `m : ℝ`:
 
+* `integrable_pow_log_cosh_of_integrable_abs_pow`: `(log cosh Y)^j` is integrable when `|Y|^j` is;
 * `integral_exp_sum_mul_gaussianReal`: `𝔼 exp (∑ cₑ gₑ) = exp (∑ cₑ² / 2)`;
 * `integral_cosh_sum_mul_gaussianReal`: `𝔼 cosh (∑ cₑ gₑ + m) = cosh m * exp (∑ cₑ² / 2)`.
 * `integral_cosh_two_sum_mul_gaussianReal`: the corresponding formula for two independent
@@ -39,6 +40,17 @@ open MeasureTheory ProbabilityTheory
 open scoped BigOperators NNReal
 
 namespace ProbabilityTheory
+
+/-- Every power of `log cosh Y` is integrable when the same power of `|Y|` is, since
+`0 ≤ log cosh y ≤ |y|`. -/
+theorem integrable_pow_log_cosh_of_integrable_abs_pow {Ω : Type*} [MeasurableSpace Ω]
+    {P : Measure Ω} {Y : Ω → ℝ} (hY : AEStronglyMeasurable Y P) {j : ℕ}
+    (h : Integrable (fun ω => |Y ω| ^ j) P) :
+    Integrable (fun ω => Real.log (Real.cosh (Y ω)) ^ j) P :=
+  h.mono' ((Real.continuous_log_cosh.comp_aestronglyMeasurable hY).pow j)
+    (ae_of_all _ fun ω => by
+      rw [Real.norm_eq_abs, abs_of_nonneg (pow_nonneg (Real.log_cosh_nonneg _) j)]
+      exact pow_le_pow_left₀ (Real.log_cosh_nonneg _) (Real.log_cosh_le_abs _) j)
 
 /-- Every power of `log cosh (a x + b)` is integrable against any real Gaussian. -/
 theorem integrable_pow_log_cosh_affine_gaussianReal (a b : ℝ) (j : ℕ) {m : ℝ} {v : ℝ≥0} :

@@ -258,7 +258,8 @@ theorem variance_log_sum_exp_le_of_hasGaussianLaw [Nonempty α] {Ω : Type*} [Me
   obtain ⟨f, m, hf, hfm, hf0, hfv, hgf⟩ := hg.exists_measurable_centered
   rw [variance_congr (Y := fun ω => Real.log (∑ a, Real.exp (f a ω + (m a + h a))))
     (hgf.mono fun ω hω => by simp only [hω, add_assoc])]
-  exact variance_log_sum_exp_le_of_centered hf hfm hf0 (fun a => (hfv a).trans (hv a)) _
+  exact variance_log_sum_exp_le_of_centered hf hfm hf0
+    (fun a => (hfv a).trans_le (hg.variance_le_of_integral_sq_le hv a)) _
 
 /-- **The mean absolute deviation of the free energy of a Gaussian field** with `𝔼 g a² ≤ v` is at
 most `√v`, for every deterministic bias `h`. -/

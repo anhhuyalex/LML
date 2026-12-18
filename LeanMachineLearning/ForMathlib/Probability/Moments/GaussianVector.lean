@@ -37,6 +37,15 @@ For product test functions `y ↦ ∏ i, ϕ i (y i)` the partial derivatives are
 `fderiv_prod_comp_apply_pi_single`, which gives the multilinear Stein identity
 `integral_mul_prod_eq_sum_integral_prod_erase`. Linear images of a jointly Gaussian pair stay
 jointly Gaussian (`hasGaussianLaw_sumElim_lincomb`, `HasGaussianLaw.cos_sin_combination`).
+Adding an independent jointly Gaussian pair to a jointly Gaussian pair of fields keeps it jointly
+Gaussian (`HasGaussianLaw.sumElim_add_prod`).  For a Gaussian measure `ρ` on a separable Banach
+space with centered version `ρ₀`, `(ξ, ξ') ↦ ρ[id] + cos s • ξ + sin s • ξ'` maps `ρ₀ ⊗ ρ₀` to `ρ`
+(`IsGaussian.map_add_cos_smul_add_sin_smul`); two independent copies of a centered Gaussian vector
+are centered, uncorrelated and have equal covariances (`HasGaussianLaw.trig_data_prod_self`), and
+adding such a pair keeps these properties (`HasGaussianLaw.trig_data_add_prod`).
+Adding independent Gaussian site fields `x a ⬝ᵥ η` to a Gaussian family gives a Gaussian family
+(`HasGaussianLaw.add_dotProduct_pi`), whose variances are computed by
+`variance_add_dotProduct_pi`.
 -/
 
 @[expose] public section
@@ -783,6 +792,113 @@ theorem HasGaussianLaw.sumElim_prod_of_independent {Ω₁ Ω₂ κ₁ κ₂ : Ty
   convert hpair.map_fun L using 1
   ext z (a | b) <;> simp [L]
 
+/-- **Adding an independent pair to a jointly Gaussian pair of fields.**  If `(X, Y)` is jointly
+Gaussian under `P` and `(U, V)` under `P₂`, then `(X + U, Y + V)`, with the two pairs on the two
+factors of `P ⊗ P₂`, is jointly Gaussian. -/
+theorem HasGaussianLaw.sumElim_add_prod {κ Ω Ω₂ : Type*} [Finite κ] {mΩ : MeasurableSpace Ω}
+    {mΩ₂ : MeasurableSpace Ω₂} {P : Measure Ω} {P₂ : Measure Ω₂} {X Y : κ → Ω → ℝ}
+    {U V : κ → Ω₂ → ℝ} (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hUV : HasGaussianLaw (fun ω s => Sum.elim U V s ω) P₂) :
+    HasGaussianLaw (fun ω s => Sum.elim (fun l (ω : Ω × Ω₂) => X l ω.1 + U l ω.2)
+      (fun l ω => Y l ω.1 + V l ω.2) s ω) (P.prod P₂) := by
+  have := Fintype.ofFinite κ
+  have h := hXY.sumElim_prod_of_independent hUV
+  let L : ((κ ⊕ κ) ⊕ (κ ⊕ κ) → ℝ) →L[ℝ] (κ ⊕ κ → ℝ) := ContinuousLinearMap.pi fun s =>
+    ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : (κ ⊕ κ) ⊕ (κ ⊕ κ) => ℝ) (Sum.inl s) +
+      ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : (κ ⊕ κ) ⊕ (κ ⊕ κ) => ℝ) (Sum.inr s)
+  refine (h.map_fun L).congr (ae_of_all _ fun ω => funext fun s => ?_)
+  rcases s with l | l <;> simp [L]
+
+/-- **Centering a Gaussian measure**: `ρ.map (· - ρ[id])` has mean zero. -/
+theorem IsGaussian.integral_id_map_sub_integral_id {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] (ρ : Measure E) [IsGaussian ρ] :
+    (ρ.map (· - ρ[id]))[id] = 0 := by
+  rw [integral_map (by fun_prop) (by fun_prop)]
+  simp only [id_eq]
+  rw [integral_sub (f := fun x => x) (IsGaussian.integrable_id (μ := ρ)) (integrable_const _)]
+  simp
+
+/-- **Rotating two independent copies of a centered Gaussian measure.**  For a Gaussian measure
+`ρ` on a separable Banach space with mean `m = ρ[id]` and centered version `ρ₀ = ρ.map (· - m)`,
+`(ξ, ξ') ↦ m + cos s • ξ + sin s • ξ'` maps `ρ₀ ⊗ ρ₀` to `ρ` for every `s`. -/
+theorem IsGaussian.map_add_cos_smul_add_sin_smul {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [MeasurableSpace E] [BorelSpace E] [CompleteSpace E]
+    [SecondCountableTopology E] (ρ : Measure E) [IsGaussian ρ] (s : ℝ) :
+    ((ρ.map (· - ρ[id])).prod (ρ.map (· - ρ[id]))).map
+      (fun p => ρ[id] + Real.cos s • p.1 + Real.sin s • p.2) = ρ := by
+  have hc := IsGaussian.integral_id_map_sub_integral_id ρ
+  have hrot : ((ρ.map (· - ρ[id])).prod (ρ.map (· - ρ[id]))).map
+      (fun p : E × E => Real.cos s • p.1 + Real.sin s • p.2) = ρ.map (· - ρ[id]) := by
+    rw [show (fun p : E × E => Real.cos s • p.1 + Real.sin s • p.2) =
+        Prod.fst ∘ ContinuousLinearMap.rotation s from rfl,
+      ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation s).continuous.measurable,
+      IsGaussian.map_rotation_eq_self hc, Measure.map_fst_prod, measure_univ, one_smul]
+  rw [show (fun p : E × E => ρ[id] + Real.cos s • p.1 + Real.sin s • p.2) =
+      (ρ[id] + ·) ∘ fun p : E × E => Real.cos s • p.1 + Real.sin s • p.2 from
+      funext fun p => add_assoc _ _ _,
+    ← Measure.map_map (by fun_prop) (by fun_prop), hrot, Measure.map_map (by fun_prop)
+      (by fun_prop)]
+  simp [Function.comp_def]
+
+/-- **Two independent copies of a centered Gaussian vector** form centered, uncorrelated
+interpolation data with equal covariances: for a jointly Gaussian centered family `g` under `P`,
+the fields `g l ω.1` and `g l ω.2` under `P ⊗ P`. -/
+theorem HasGaussianLaw.trig_data_prod_self {κ Ω : Type*} [Finite κ] {mΩ : MeasurableSpace Ω}
+    {P : Measure Ω} {g : κ → Ω → ℝ} (hg : HasGaussianLaw (fun ω l => g l ω) P)
+    (hc : ∀ l, ∫ ω, g l ω ∂P = 0) :
+    HasGaussianLaw (fun ω s => Sum.elim (fun l (ω : Ω × Ω) => g l ω.1) (fun l ω => g l ω.2) s ω)
+      (P.prod P) ∧
+    (∀ l, ∫ ω, g l ω.1 ∂(P.prod P) = 0) ∧ (∀ l, ∫ ω, g l ω.2 ∂(P.prod P) = 0) ∧
+    (∀ l k, ∫ ω, g l ω.1 * g k ω.2 ∂(P.prod P) = 0) ∧
+    ∀ l k, ∫ ω, g l ω.1 * g k ω.1 ∂(P.prod P) = ∫ ω, g l ω.2 * g k ω.2 ∂(P.prod P) := by
+  have := hg.isProbabilityMeasure
+  refine ⟨(hg.sumElim_prod_of_independent hg).congr (ae_of_all _ fun ω => funext fun s => by
+    rcases s with l | l <;> rfl), fun l => ?_, fun l => ?_, fun l k => ?_, fun l k => ?_⟩
+  · rw [integral_fun_fst (g l), hc l, smul_zero]
+  · rw [integral_fun_snd (g l), hc l, smul_zero]
+  · rw [integral_prod_mul (g l) (g k), hc l, zero_mul]
+  · rw [integral_fun_fst (fun ω => g l ω * g k ω), integral_fun_snd (fun ω => g l ω * g k ω)]
+
+/-- **Adding an independent exchangeable pair to trigonometric interpolation data.**  Let `(X, Y)`
+be jointly Gaussian, centered and uncorrelated under `P`, and `(U, V)` jointly Gaussian, centered
+and uncorrelated under `P₂`, with `𝔼 U l U k = 𝔼 V l V k`.  Then `(X + U, Y + V)` on `P ⊗ P₂` is
+again jointly Gaussian, centered and uncorrelated, and the difference of the covariances of the
+two fields is unchanged. -/
+theorem HasGaussianLaw.trig_data_add_prod {κ Ω Ω₂ : Type*} [Finite κ] {mΩ : MeasurableSpace Ω}
+    {mΩ₂ : MeasurableSpace Ω₂} {P : Measure Ω} {P₂ : Measure Ω₂} {X Y : κ → Ω → ℝ}
+    {U V : κ → Ω₂ → ℝ} (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ l, ∫ ω, Y l ω ∂P = 0)
+    (h0 : ∀ l k, ∫ ω, X l ω * Y k ω ∂P = 0)
+    (hUV : HasGaussianLaw (fun ω s => Sum.elim U V s ω) P₂)
+    (hU : ∀ l, ∫ ω, U l ω ∂P₂ = 0) (hV : ∀ l, ∫ ω, V l ω ∂P₂ = 0)
+    (hUV0 : ∀ l k, ∫ ω, U l ω * V k ω ∂P₂ = 0)
+    (hUU : ∀ l k, ∫ ω, U l ω * U k ω ∂P₂ = ∫ ω, V l ω * V k ω ∂P₂) :
+    HasGaussianLaw (fun ω s => Sum.elim (fun l (ω : Ω × Ω₂) => X l ω.1 + U l ω.2)
+      (fun l ω => Y l ω.1 + V l ω.2) s ω) (P.prod P₂) ∧
+    (∀ l, ∫ ω, (X l ω.1 + U l ω.2) ∂(P.prod P₂) = 0) ∧
+    (∀ l, ∫ ω, (Y l ω.1 + V l ω.2) ∂(P.prod P₂) = 0) ∧
+    (∀ l k, ∫ ω, (X l ω.1 + U l ω.2) * (Y k ω.1 + V k ω.2) ∂(P.prod P₂) = 0) ∧
+    ∀ l k, (∫ ω, (Y l ω.1 + V l ω.2) * (Y k ω.1 + V k ω.2) ∂(P.prod P₂)) -
+      ∫ ω, (X l ω.1 + U l ω.2) * (X k ω.1 + U k ω.2) ∂(P.prod P₂) =
+      (∫ ω, Y l ω * Y k ω ∂P) - ∫ ω, X l ω * X k ω ∂P := by
+  have := hXY.isProbabilityMeasure
+  have := hUV.isProbabilityMeasure
+  have hXi : ∀ l, MemLp (X l) 2 P := fun l => (hXY.eval (Sum.inl l)).memLp_two
+  have hYi : ∀ l, MemLp (Y l) 2 P := fun l => (hXY.eval (Sum.inr l)).memLp_two
+  have hUi : ∀ l, MemLp (U l) 2 P₂ := fun l => (hUV.eval (Sum.inl l)).memLp_two
+  have hVi : ∀ l, MemLp (V l) 2 P₂ := fun l => (hUV.eval (Sum.inr l)).memLp_two
+  refine ⟨hXY.sumElim_add_prod hUV, fun l => ?_, fun l => ?_, fun l k => ?_, fun l k => ?_⟩
+  · rw [integral_add_prod ((hXi l).integrable one_le_two) ((hUi l).integrable one_le_two), hX l,
+      hU l, add_zero]
+  · rw [integral_add_prod ((hYi l).integrable one_le_two) ((hVi l).integrable one_le_two), hY l,
+      hV l, add_zero]
+  · rw [integral_add_mul_add_prod (hXi l) (hYi k) (hUi l) (hVi k) (hU l) (hV k), h0 l k,
+      hUV0 l k, add_zero]
+  · rw [integral_add_mul_add_prod (hYi l) (hYi k) (hVi l) (hVi k) (hV l) (hV k),
+      integral_add_mul_add_prod (hXi l) (hXi k) (hUi l) (hUi k) (hU l) (hU k), hUU l k]
+    ring
+
 /-- **Sums of coordinates of two independent Gaussian vectors are jointly Gaussian.** The vectors
 are functions on the two factors of a product space, and the two maps of indices are arbitrary. -/
 theorem HasGaussianLaw.add_prod {Ω₁ Ω₂ κ₁ κ₂ κ : Type*} {m₁ : MeasurableSpace Ω₁}
@@ -913,5 +1029,58 @@ theorem map_comp_multivariateGaussian {κ κ' : Type*} [Fintype κ] [DecidableEq
   congr 1
   ext i j
   exact covariance_eval_multivariateGaussian hS _ _
+
+section SiteFields
+
+/-! ### Independent Gaussian site fields added to a Gaussian family -/
+
+variable {ι : Type*} [Fintype ι] {μ : ι → Measure ℝ}
+
+/-- Independent Gaussian coordinates form a Gaussian vector. -/
+theorem hasGaussianLaw_pi_id [∀ i, IsGaussian (μ i)] :
+    HasGaussianLaw (fun η : ι → ℝ => η) (Measure.pi μ) :=
+  iIndepFun.hasGaussianLaw (P := Measure.pi μ) (X := fun i (η : ι → ℝ) => η i)
+    (fun i => (measurePreserving_eval μ i).hasLaw.hasGaussianLaw)
+    (iIndepFun_pi (X := fun _ x => x) fun _ => aemeasurable_id)
+
+/-- The variance of a linear form of independent coordinates. -/
+theorem variance_dotProduct_pi [∀ i, IsProbabilityMeasure (μ i)]
+    (hμ : ∀ i, MemLp id 2 (μ i)) (x : ι → ℝ) :
+    Var[fun η : ι → ℝ => x ⬝ᵥ η; Measure.pi μ] = ∑ i, x i ^ 2 * Var[id; μ i] := by
+  have e : (fun η : ι → ℝ => x ⬝ᵥ η) = ∑ i, fun η : ι → ℝ => x i * η i := by
+    ext η
+    simp [dotProduct]
+  rw [e, variance_sum_pi (X := fun i t => x i * t) fun i => (hμ i).const_mul (x i)]
+  exact Finset.sum_congr rfl fun i _ => variance_const_mul (x i) id (μ i)
+
+/-- **A Gaussian family plus independent Gaussian site fields.**  If `g` is a Gaussian family on
+`(Ω, P)` and the site fields `η` have independent Gaussian coordinates, independent of `g`,
+then `a ↦ g a + x a ⬝ᵥ η` is again a Gaussian family. -/
+theorem HasGaussianLaw.add_dotProduct_pi [∀ i, IsGaussian (μ i)] {α : Type*} [Finite α]
+    {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P) (x : α → ι → ℝ) :
+    HasGaussianLaw (fun p : (ι → ℝ) × Ω => fun a => g a p.2 + x a ⬝ᵥ p.1)
+      ((Measure.pi μ).prod P) := by
+  have := Fintype.ofFinite α
+  have h := (hasGaussianLaw_pi_id (μ := μ)).sumElim_prod_of_independent (κ₁ := ι) (κ₂ := α) hg
+  let L : (ι ⊕ α → ℝ) →L[ℝ] (α → ℝ) := ContinuousLinearMap.pi fun a =>
+    ContinuousLinearMap.proj (Sum.inr a) + ∑ i, x a i • ContinuousLinearMap.proj (Sum.inl i)
+  refine (h.map_fun L).congr (ae_of_all _ fun p => funext fun a => ?_)
+  simp [L, dotProduct]
+
+/-- **Variance of a field plus independent site fields.**
+`Var (g + x ⬝ᵥ η) = Var g + ∑ᵢ xᵢ² Var ηᵢ` when `η` has independent coordinates, independent
+of `g`. -/
+theorem variance_add_dotProduct_pi [IsProbabilityMeasure P] [∀ i, IsProbabilityMeasure (μ i)]
+    {g : Ω → ℝ} (hg : MemLp g 2 P) (hμ : ∀ i, MemLp id 2 (μ i)) (x : ι → ℝ) :
+    Var[fun p : (ι → ℝ) × Ω => g p.2 + x ⬝ᵥ p.1; (Measure.pi μ).prod P] =
+      Var[g; P] + ∑ i, x i ^ 2 * Var[id; μ i] := by
+  have hx : MemLp (fun η : ι → ℝ => x ⬝ᵥ η) 2 (Measure.pi μ) := by
+    simp only [dotProduct]
+    exact memLp_finsetSum _ fun i _ =>
+      ((hμ i).comp_measurePreserving (measurePreserving_eval μ i)).const_mul (x i)
+  simp_rw [add_comm (g _)]
+  rw [variance_add_prod hx hg, variance_dotProduct_pi hμ, add_comm]
+
+end SiteFields
 
 end ProbabilityTheory

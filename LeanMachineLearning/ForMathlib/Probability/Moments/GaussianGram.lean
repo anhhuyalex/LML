@@ -237,9 +237,9 @@ theorem map_dotProduct_add_dotProduct_prod (a₁ : K₁ → ℝ) (a₂ : K₂ �
       (Measure.pi fun _ : K₂ => gaussianReal 0 1) :=
     ⟨(by simp only [dotProduct]; fun_prop : Measurable _).aemeasurable,
       map_dotProduct_pi_gaussianReal a₂⟩
-  rw [map_prod_add_gaussianReal h₁ h₂, add_zero,
-    ← Real.toNNReal_add (Finset.sum_nonneg fun i _ => mul_self_nonneg (a₁ i))
-      (Finset.sum_nonneg fun i _ => mul_self_nonneg (a₂ i))]
+  have h0₁ : 0 ≤ a₁ ⬝ᵥ a₁ := Finset.sum_nonneg fun i _ => mul_self_nonneg (a₁ i)
+  have h0₂ : 0 ≤ a₂ ⬝ᵥ a₂ := Finset.sum_nonneg fun i _ => mul_self_nonneg (a₂ i)
+  rw [map_prod_add_gaussianReal h₁ h₂, add_zero, ← Real.toNNReal_add h0₁ h0₂]
 
 /-- **Finite Gaussian two-block rotation.**  A coordinatewise linear combination of two
 independent standard Gaussian vectors has the same law as a scaled standard Gaussian vector

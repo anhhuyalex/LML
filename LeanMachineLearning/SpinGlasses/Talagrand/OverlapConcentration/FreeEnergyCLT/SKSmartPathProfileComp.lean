@@ -23,7 +23,10 @@ central limit theorem for the free energy (Talagrand, Theorem 1.4.11).
 
 * `SpinGlasses.sum_hessian_comp_eq`: the finite algebra turning the double sum over the covariance
   difference into the overlap expression.
-* `SpinGlasses.exists_sk_smart_path_profile_comp`: the profile.
+* `SpinGlasses.exists_sk_smart_path_profile_comp_random_field`: the profile for i.i.d. Gaussian
+  external fields `hᵢ ∼ μ`.
+* `SpinGlasses.exists_sk_smart_path_profile_comp`: the profile for a constant field `h` (the case
+  `μ = δ_h`).
 
 ## References
 
@@ -109,6 +112,164 @@ theorem sum_freeEnergyCompHessian_eq {N : ℕ} (hN : 0 < N) (β q : ℝ) (W : �
   simp only [hQ, mul_assoc]
   field_simp
 
+/-- **Eq. (1.125) for the SK smart path with a random external field.**  As
+`exists_sk_smart_path_profile_comp`, with the constant field `h` replaced by i.i.d. fields
+`hᵢ ∼ μ` (`μ` Gaussian) independent of the disorder: the energy is
+`cos s · F + sin s · G + ∑ᵢ hᵢ σᵢ`, `ψ (π/2)` is the expectation of `W` at
+`log 2 + N⁻¹ ∑ᵢ log cosh (β √q zᵢ + hᵢ)`, and the derivative has the same form, with the Gibbs
+averages at the random field.  The field does not enter the covariance term: this is
+`hasDerivAt_integral_comp_log_sum_exp_trig_random_field` for the Gaussian field
+`σ ↦ ∑ᵢ hᵢ σᵢ`. -/
+theorem exists_sk_smart_path_profile_comp_random_field {N : ℕ} (hN : 0 < N) (β q : ℝ)
+    (hq : 0 ≤ q) (μ : Measure ℝ) [IsGaussian μ] :
+    ∃ (F : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ) (G : (Fin N → ℝ) → (Fin N → ℤˣ) → ℝ),
+      (∀ g σ, F g σ = (Real.sqrt N)⁻¹ * β *
+        ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) ∧
+      (∀ z σ, G z σ = β * Real.sqrt q * ∑ i, z i * ((σ i : ℤ) : ℝ)) ∧
+      ∀ {W : ℝ → ℝ}, ContDiff ℝ 2 W → ∀ {C₀ c₀ C₁ c₁ C₂ c₂ : ℝ},
+      (∀ x, |W x| ≤ C₀ * Real.exp (c₀ * |x|)) →
+      (∀ x, |deriv W x| ≤ C₁ * Real.exp (c₁ * |x|)) →
+      (∀ x, |deriv (deriv W) x| ≤ C₂ * Real.exp (c₂ * |x|)) →
+      ∃ ψ : ℝ → ℝ,
+      (∀ s, ψ s = ∫ ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)), W ((N : ℝ)⁻¹ *
+        Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * F ω.2.1 σ + Real.sin s * G ω.2.2 σ +
+          ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))))
+        ∂((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1)))) ∧
+      ψ 0 = ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ), W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (F ω.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))))
+        ∂((Measure.pi fun _ : Fin N => μ).prod
+          (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ∧
+      ψ (Real.pi / 2) = ∫ ω : (Fin N → ℝ) × (Fin N → ℝ), W (Real.log 2 + (N : ℝ)⁻¹ * ∑ i,
+        Real.log (Real.cosh (β * Real.sqrt q * ω.2 i + ω.1 i)))
+        ∂((Measure.pi fun _ : Fin N => μ).prod (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
+      ∀ t, HasDerivAt ψ (β ^ 2 / 2 * Real.sin t * Real.cos t *
+        ∫ ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)),
+          (deriv W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos t * F ω.2.1 σ +
+              Real.sin t * G ω.2.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) *
+            ((∫ σ : Fin 2 → (Fin N → ℤˣ),
+              (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
+                Real.cos t * F ω.2.1 a + Real.sin t * G ω.2.2 a + ∑ i, ω.1 i * ((a i : ℤ) : ℝ))) -
+              (1 - q) ^ 2) -
+          (N : ℝ)⁻¹ * deriv (deriv W) ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+              Real.exp (Real.cos t * F ω.2.1 σ + Real.sin t * G ω.2.2 σ +
+                ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) *
+            ((∫ σ : Fin 2 → (Fin N → ℤˣ),
+              (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
+                Real.cos t * F ω.2.1 a + Real.sin t * G ω.2.2 a + ∑ i, ω.1 i * ((a i : ℤ) : ℝ))) -
+              q ^ 2 - (N : ℝ)⁻¹))
+          ∂((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1)))) t ∧
+        Integrable (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) => β ^ 2 / 2 *
+          (deriv W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos t * F ω.2.1 σ +
+              Real.sin t * G ω.2.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) *
+            ((∫ σ : Fin 2 → (Fin N → ℤˣ),
+              (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
+                Real.cos t * F ω.2.1 a + Real.sin t * G ω.2.2 a + ∑ i, ω.1 i * ((a i : ℤ) : ℝ))) -
+              (1 - q) ^ 2) -
+          (N : ℝ)⁻¹ * deriv (deriv W) ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+              Real.exp (Real.cos t * F ω.2.1 σ + Real.sin t * G ω.2.2 σ +
+                ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) *
+            ((∫ σ : Fin 2 → (Fin N → ℤˣ),
+              (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
+              ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
+                Real.cos t * F ω.2.1 a + Real.sin t * G ω.2.2 a + ∑ i, ω.1 i * ((a i : ℤ) : ℝ))) -
+              q ^ 2 - (N : ℝ)⁻¹)))
+          ((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ∧
+        Integrable (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) => W ((N : ℝ)⁻¹ *
+          Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos t * F ω.2.1 σ + Real.sin t * G ω.2.2 σ +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))))
+          ((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1))) := by
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
+  obtain ⟨Pg, hPg⟩ : ∃ Pg : Measure (FinPairs N → ℝ),
+      Pg = Measure.pi fun _ : FinPairs N => gaussianReal 0 1 := ⟨_, rfl⟩
+  obtain ⟨Pz, hPz⟩ : ∃ Pz : Measure (Fin N → ℝ),
+      Pz = Measure.pi fun _ : Fin N => gaussianReal 0 1 := ⟨_, rfl⟩
+  obtain ⟨Pμ, hPμ⟩ : ∃ Pμ : Measure (Fin N → ℝ), Pμ = Measure.pi fun _ : Fin N => μ := ⟨_, rfl⟩
+  have : IsProbabilityMeasure Pg := by rw [hPg]; infer_instance
+  have : IsProbabilityMeasure Pz := by rw [hPz]; infer_instance
+  have : IsProbabilityMeasure Pμ := by rw [hPμ]; infer_instance
+  obtain ⟨F, G, hF, hG, hFm, hGm, hXG', hX0, hY0, h0, hCov'⟩ :=
+    exists_sk_smart_path_fields hN β q hq (P := Pg.prod Pz) (by rw [hPg, hPz])
+  have hH : HasGaussianLaw (fun (η : Fin N → ℝ) (σ : Fin N → ℤˣ) => ∑ i, η i * ((σ i : ℤ) : ℝ))
+      Pμ := by
+    rw [hPμ]
+    exact (hasGaussianLaw_pi_id (μ := fun _ : Fin N => μ)).map_fun
+      (ContinuousLinearMap.pi fun σ : Fin N → ℤˣ => ∑ i, ((σ i : ℤ) : ℝ) •
+        ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : Fin N => ℝ) i) |>.congr
+      (ae_of_all _ fun η => funext fun σ => by simp [mul_comm])
+  have hHm : Measurable fun (η : Fin N → ℝ) (σ : Fin N → ℤˣ) => ∑ i, η i * ((σ i : ℤ) : ℝ) := by
+    fun_prop
+  refine ⟨F, G, hF, hG, fun {W} hW {C₀ c₀ C₁ c₁ C₂ c₂} hW0 hW1 hW2 => ?_⟩
+  have hWm := hW.continuous.measurable
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ → ℝ, ∀ s, ψ s = ∫ ω, W ((N : ℝ)⁻¹ *
+      Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * F ω.2.1 σ + Real.sin s * G ω.2.2 σ +
+        ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) ∂(Pμ.prod (Pg.prod Pz)) := ⟨_, fun _ => rfl⟩
+  refine ⟨ψ, ?_, ?_, ?_, ?_⟩
+  · intro s
+    rw [hψ s, hPg, hPz, hPμ]
+  · have hT : MeasurePreserving (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
+        (ω.1, ω.2.1)) (Pμ.prod (Pg.prod Pz)) (Pμ.prod Pg) :=
+      (MeasurePreserving.id Pμ).prod (measurePreserving_fst (μ := Pg) (ν := Pz))
+    rw [hψ, ← hPμ, ← hPg, ← hT.map_eq, integral_map hT.aemeasurable]
+    · simp only [Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero]
+    · exact (hWm.comp (by fun_prop)).aestronglyMeasurable
+  · have hT : MeasurePreserving (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
+        (ω.1, ω.2.2)) (Pμ.prod (Pg.prod Pz)) (Pμ.prod Pz) :=
+      (MeasurePreserving.id Pμ).prod (measurePreserving_snd (μ := Pg) (ν := Pz))
+    rw [hψ, ← hPμ, ← hPz, ← hT.map_eq, integral_map hT.aemeasurable]
+    swap
+    · exact (hWm.comp (by fun_prop)).aestronglyMeasurable
+    simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_add]
+    refine integral_congr_ae (ae_of_all _ fun ω => ?_)
+    have hfield : ∀ σ : Fin N → ℤˣ, G ω.2.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ) =
+        ∑ i, ((σ i : ℤ) : ℝ) * (β * Real.sqrt q * ω.2.2 i + ω.1 i) := fun σ => by
+      rw [hG, Finset.mul_sum, ← Finset.sum_add_distrib]
+      exact Finset.sum_congr rfl fun i _ => by ring
+    simp only [hfield]
+    rw [log_decoupled_partition_function_eq (fun i => β * Real.sqrt q * ω.2.2 i + ω.1 i)]
+    simp only [Fintype.card_fin]
+    congr 1
+    field_simp
+  · intro t
+    have hψfun : ψ = fun s => ∫ ω, W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+        Real.exp (Real.cos s * F ω.2.1 σ + Real.sin s * G ω.2.2 σ +
+          ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) ∂(Pμ.prod (Pg.prod Pz)) := funext hψ
+    obtain ⟨hder, hint, hintW⟩ := hasDerivAt_integral_comp_log_sum_exp_trig_random_field
+      (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ) (P := Pg.prod Pz) hXG' hX0 hY0 h0
+      (fun σ => (hFm.comp measurable_fst).eval) (fun σ => (hGm.comp measurable_snd).eval)
+      hH hHm hW hW0 hW1 hW2 (N : ℝ)⁻¹ t
+    subst hPg hPz hPμ
+    have hpt : ∀ ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)),
+        ∑ σ : Fin N → ℤˣ, ∑ τ : Fin N → ℤˣ,
+          ((∫ ω', G ω'.2 σ * G ω'.2 τ ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+              (Measure.pi fun _ : Fin N => gaussianReal 0 1))) -
+            ∫ ω', F ω'.1 σ * F ω'.1 τ ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+              (Measure.pi fun _ : Fin N => gaussianReal 0 1))) *
+          freeEnergyCompHessian W (N : ℝ)⁻¹ (fun σ => ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))
+            (fun m => Real.cos t * F ω.2.1 m + Real.sin t * G ω.2.2 m) σ τ =
+        _ := fun ω => sum_freeEnergyCompHessian_eq hN β q W
+          (fun m => Real.cos t * F ω.2.1 m + Real.sin t * G ω.2.2 m)
+          (fun σ => ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)) _ hCov'
+    refine ⟨?_, ?_, hintW⟩
+    · rw [hψfun]
+      refine hder.congr_deriv ?_
+      rw [integral_congr_ae (ae_of_all _ hpt), integral_const_mul]
+      ring
+    · exact (integrable_finsetSum _ fun σ _ => integrable_finsetSum _ fun τ _ =>
+        (hint σ τ).const_mul _).congr (ae_of_all _ fun ω => (hpt ω).trans (by ring))
+
+
 /-- **Eq. (1.125) for the SK smart path.**  For `N > 0` and `q ≥ 0` there are the SK pair field `F`
 and the cavity field `G` such that, for every `C²` function `W` with `W`, `W'`, `W''` of
 exponential growth, the function `ψ s = 𝔼 W (N⁻¹ log Z_s)` (`Z_s` the smart-path partition
@@ -117,7 +278,8 @@ decoupled free energy `log 2 + N⁻¹ ∑ᵢ log cosh (β √q zᵢ + h)`, and
 `ψ' t = (β²/2) sin t cos t 𝔼 [W'(A_t) (Q_t - (1-q)²) - N⁻¹ W''(A_t) (Q_t - q² - N⁻¹)]` where
 `Q_t = ⟨(R_{1,2} - q)²⟩_t`.  The fields do not depend on `W`, so several test functions can be
 combined (`exists_sk_smart_path_profile_pow`).  For `W = id` the second term vanishes
-(`exists_sk_smart_path_profile`). -/
+(`exists_sk_smart_path_profile`).  It is the case `μ = δ_h` of
+`exists_sk_smart_path_profile_comp_random_field`. -/
 theorem exists_sk_smart_path_profile_comp {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq : 0 ≤ q) :
     ∃ (F : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ) (G : (Fin N → ℝ) → (Fin N → ℤˣ) → ℝ),
       (∀ g σ, F g σ = (Real.sqrt N)⁻¹ * β *
@@ -181,72 +343,13 @@ theorem exists_sk_smart_path_profile_comp {N : ℕ} (hN : 0 < N) (β h q : ℝ) 
             h * ∑ i, ((σ i : ℤ) : ℝ)))))
           ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
             (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  have hN0 : (N : ℝ) ≠ 0 := by positivity
-  obtain ⟨Pg, hPg⟩ : ∃ Pg : Measure (FinPairs N → ℝ),
-      Pg = Measure.pi fun _ : FinPairs N => gaussianReal 0 1 := ⟨_, rfl⟩
-  obtain ⟨Pz, hPz⟩ : ∃ Pz : Measure (Fin N → ℝ),
-      Pz = Measure.pi fun _ : Fin N => gaussianReal 0 1 := ⟨_, rfl⟩
-  have : IsProbabilityMeasure Pg := by rw [hPg]; infer_instance
-  have : IsProbabilityMeasure Pz := by rw [hPz]; infer_instance
-  obtain ⟨F, G, hF, hG, hFm, hGm, hXG', hX0, hY0, h0, hCov'⟩ :=
-    exists_sk_smart_path_fields hN β q hq (P := Pg.prod Pz) (by rw [hPg, hPz])
+  obtain ⟨F, G, hF, hG, hprof⟩ :=
+    exists_sk_smart_path_profile_comp_random_field hN β q hq (Measure.dirac h)
   refine ⟨F, G, hF, hG, fun {W} hW {C₀ c₀ C₁ c₁ C₂ c₂} hW0 hW1 hW2 => ?_⟩
-  obtain ⟨ψ, hψ⟩ : ∃ ψ : ℝ → ℝ, ∀ s, ψ s = ∫ ω, W ((N : ℝ)⁻¹ *
-      Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * F ω.1 σ + Real.sin s * G ω.2 σ +
-        h * ∑ i, ((σ i : ℤ) : ℝ)))) ∂(Pg.prod Pz) := ⟨_, fun _ => rfl⟩
-  refine ⟨ψ, ?_, ?_, ?_, ?_⟩
-  · intro s
-    rw [hψ s, hPg, hPz]
-  · rw [hψ]
-    simp only [Real.cos_zero, Real.sin_zero, one_mul, zero_mul, add_zero]
-    rw [integral_fun_fst (fun g : FinPairs N → ℝ => W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
-      Real.exp (F g σ + h * ∑ i, ((σ i : ℤ) : ℝ))))), probReal_univ, one_smul, hPg]
-  · rw [hψ]
-    simp only [Real.cos_pi_div_two, Real.sin_pi_div_two, zero_mul, one_mul, zero_add]
-    rw [integral_fun_snd (fun z : Fin N → ℝ => W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
-      Real.exp (G z σ + h * ∑ i, ((σ i : ℤ) : ℝ))))), probReal_univ, one_smul, hPz]
-    refine integral_congr_ae (ae_of_all _ fun z => ?_)
-    simp only [hG, decoupled_field_eq]
-    rw [log_decoupled_partition_function_eq (fun i => β * Real.sqrt q * z i + h)]
-    simp only [Fintype.card_fin]
-    congr 1
-    field_simp
-  · intro t
-    have hψfun : ψ = fun s => ∫ ω, W ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
-        Real.exp (Real.cos s * F ω.1 σ + Real.sin s * G ω.2 σ +
-          h * ∑ i, ((σ i : ℤ) : ℝ)))) ∂(Pg.prod Pz) := funext hψ
-    have hder := hasDerivAt_integral_comp_log_sum_exp_trig_integral
-      (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ) (P := Pg.prod Pz) hXG' hX0 hY0 h0
-      hW hW0 hW1 hW2 (N : ℝ)⁻¹ (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) t
-    subst hPg hPz
-    have hpt : ∀ ω : (FinPairs N → ℝ) × (Fin N → ℝ),
-        ∑ σ : Fin N → ℤˣ, ∑ τ : Fin N → ℤˣ,
-          ((∫ ω', G ω'.2 σ * G ω'.2 τ ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-              (Measure.pi fun _ : Fin N => gaussianReal 0 1))) -
-            ∫ ω', F ω'.1 σ * F ω'.1 τ ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-              (Measure.pi fun _ : Fin N => gaussianReal 0 1))) *
-          freeEnergyCompHessian W (N : ℝ)⁻¹ (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ))
-            (fun m => Real.cos t * F ω.1 m + Real.sin t * G ω.2 m) σ τ =
-        _ := fun ω => sum_freeEnergyCompHessian_eq hN β q W
-          (fun m => Real.cos t * F ω.1 m + Real.sin t * G ω.2 m)
-          (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) _ hCov'
-    refine ⟨?_, ?_, ?_⟩
-    · rw [hψfun]
-      refine hder.congr_deriv ?_
-      rw [integral_congr_ae (ae_of_all _ hpt), integral_const_mul]
-      ring
-    · have hint := fun σ τ => integrable_freeEnergyCompHessian (X := fun σ ω => F ω.1 σ)
-        (Y := fun σ ω => G ω.2 σ) (P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) hXG' hW hW1 hW2 (N : ℝ)⁻¹
-        (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) t σ τ
-      exact (integrable_finsetSum _ fun σ _ => integrable_finsetSum _ fun τ _ =>
-        (hint σ τ).const_mul _).congr (ae_of_all _ fun ω => (hpt ω).trans (by ring))
-    · exact integrable_comp_log_sum_exp_trig (X := fun σ ω => F ω.1 σ) (Y := fun σ ω => G ω.2 σ)
-        (P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) hXG' hW.continuous hW0
-        (N : ℝ)⁻¹ (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) t
+  obtain ⟨ψ, h1, h2, h3, h4⟩ := hprof hW hW0 hW1 hW2
+  simp only [Measure.pi_dirac (fun _ : Fin N => h), integral_dirac_prod, integrable_dirac_prod_iff,
+    ← Finset.mul_sum] at h1 h2 h3 h4
+  exact ⟨ψ, h1, h2, h3, h4⟩
 
 /-- `|x - a|^m ≤ m! exp |a| exp |x|`: powers have exponential growth. -/
 theorem abs_sub_pow_le (a x : ℝ) (m : ℕ) :
@@ -307,58 +410,67 @@ Gibbs average of the squared overlap, `ψ(t) = 𝔼 (A_t - a)^k` has the derivat
 `(β²/2) sin t cos t 𝔼 [k (A_t - a)^{k-1} (Q_t - (1-q)²) -
   N⁻¹ k (k-1) (A_t - a)^{k-2} (Q_t - q² - N⁻¹)]`,
 with `ψ 0` the `k`-th moment of `A_N - a` in the SK model and `ψ (π/2)` that of the decoupled
-system.  The fields and the functions `A`, `Q` do not depend on `a` and `k`, so moments of
-different degrees and centers can be combined. -/
-theorem exists_sk_smart_path_profile_pow {N : ℕ} (hN : 0 < N) (β h q : ℝ) (hq : 0 ≤ q) :
+system.  The external fields `hᵢ` are i.i.d. with a Gaussian law `μ` (a constant field is the
+case `μ = δ_h`).  The fields and the functions `A`, `Q` do not depend on `a` and `k`, so moments
+of different degrees and centers can be combined. -/
+theorem exists_sk_smart_path_profile_pow {N : ℕ} (hN : 0 < N) (β q : ℝ) (hq : 0 ≤ q)
+    (μ : Measure ℝ) [IsGaussian μ] :
     ∃ (F : (FinPairs N → ℝ) → (Fin N → ℤˣ) → ℝ) (G : (Fin N → ℝ) → (Fin N → ℤˣ) → ℝ)
-      (A Q : ℝ → (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ),
+      (A Q : ℝ → (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ),
       (∀ g σ, F g σ = (Real.sqrt N)⁻¹ * β *
         ∑ p : FinPairs N, g p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) ∧
       (∀ z σ, G z σ = β * Real.sqrt q * ∑ i, z i * ((σ i : ℤ) : ℝ)) ∧
       (∀ t ω, A t ω = (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
-        Real.exp (Real.cos t * F ω.1 σ + Real.sin t * G ω.2 σ + h * ∑ i, ((σ i : ℤ) : ℝ)))) ∧
+        Real.exp (Real.cos t * F ω.2.1 σ + Real.sin t * G ω.2.2 σ +
+          ∑ i, ω.1 i * ((σ i : ℤ) : ℝ)))) ∧
       (∀ t ω, Q t ω = ∫ σ : Fin 2 → (Fin N → ℤˣ),
         (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun b =>
-          Real.cos t * F ω.1 b + Real.sin t * G ω.2 b + h * ∑ i, ((b i : ℤ) : ℝ))) ∧
+          Real.cos t * F ω.2.1 b + Real.sin t * G ω.2.2 b + ∑ i, ω.1 i * ((b i : ℤ) : ℝ))) ∧
       ∀ (a : ℝ) (k : ℕ),
       (∫ ω, (A 0 ω - a) ^ k
-        ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) =
-        ∫ g : FinPairs N → ℝ, ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
-          Real.exp (F g σ + h * ∑ i, ((σ i : ℤ) : ℝ))) - a) ^ k
-          ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ∧
+        ∂((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1))) =
+        ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ), ((N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ,
+          Real.exp (F ω.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) - a) ^ k
+          ∂((Measure.pi fun _ : Fin N => μ).prod
+            (Measure.pi fun _ : FinPairs N => gaussianReal 0 1))) ∧
       (∫ ω, (A (Real.pi / 2) ω - a) ^ k
-        ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)) =
-        ∫ z : Fin N → ℝ, (Real.log 2 + (N : ℝ)⁻¹ * ∑ i,
-          Real.log (Real.cosh (β * Real.sqrt q * z i + h)) - a) ^ k
-          ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1)) ∧
+        ∂((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1))) =
+        ∫ ω : (Fin N → ℝ) × (Fin N → ℝ), (Real.log 2 + (N : ℝ)⁻¹ * ∑ i,
+          Real.log (Real.cosh (β * Real.sqrt q * ω.2 i + ω.1 i)) - a) ^ k
+          ∂((Measure.pi fun _ : Fin N => μ).prod (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ∧
       ∀ t, HasDerivAt (fun s => ∫ ω, (A s ω - a) ^ k
-        ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1)))
+        ∂((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1))))
         (β ^ 2 / 2 * Real.sin t * Real.cos t *
         ∫ ω, (((k : ℝ) * (A t ω - a) ^ (k - 1)) * (Q t ω - (1 - q) ^ 2) -
           (N : ℝ)⁻¹ * ((k : ℝ) * ((k - 1 : ℕ) : ℝ) * (A t ω - a) ^ (k - 1 - 1)) *
             (Q t ω - q ^ 2 - (N : ℝ)⁻¹))
-        ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1))) t := by
-  obtain ⟨F, G, hF, hG, hprof⟩ := exists_sk_smart_path_profile_comp hN β h q hq
-  obtain ⟨A, hA⟩ : ∃ A : ℝ → (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ, ∀ t ω, A t ω =
-      (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos t * F ω.1 σ +
-        Real.sin t * G ω.2 σ + h * ∑ i, ((σ i : ℤ) : ℝ))) := ⟨_, fun _ _ => rfl⟩
-  obtain ⟨Q, hQ⟩ : ∃ Q : ℝ → (FinPairs N → ℝ) × (Fin N → ℝ) → ℝ, ∀ t ω, Q t ω =
+        ∂((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1)))) t := by
+  obtain ⟨F, G, hF, hG, hprof⟩ := exists_sk_smart_path_profile_comp_random_field hN β q hq μ
+  obtain ⟨A, hA⟩ : ∃ A : ℝ → (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ, ∀ t ω, A t ω =
+      (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos t * F ω.2.1 σ +
+        Real.sin t * G ω.2.2 σ + ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) := ⟨_, fun _ _ => rfl⟩
+  obtain ⟨Q, hQ⟩ : ∃ Q : ℝ → (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ, ∀ t ω, Q t ω =
       ∫ σ : Fin 2 → (Fin N → ℤˣ),
         (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun b =>
-          Real.cos t * F ω.1 b + Real.sin t * G ω.2 b + h * ∑ i, ((b i : ℤ) : ℝ)) :=
+          Real.cos t * F ω.2.1 b + Real.sin t * G ω.2.2 b + ∑ i, ω.1 i * ((b i : ℤ) : ℝ)) :=
     ⟨_, fun _ _ => rfl⟩
   refine ⟨F, G, A, Q, hF, hG, hA, hQ, fun a k => ?_⟩
   obtain ⟨hW, hW0, hW1, hW2⟩ := sub_pow_growth a k
   obtain ⟨ψ, hψ, h0, hπ, hder⟩ := hprof hW hW0 hW1 hW2
   have hψA : ψ = fun s => ∫ ω, (A s ω - a) ^ k
-      ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-        (Measure.pi fun _ : Fin N => gaussianReal 0 1)) := by
+      ∂((Measure.pi fun _ : Fin N => μ).prod
+        ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1))) := by
     funext s
     rw [hψ s]
     simp only [hA]

@@ -26,7 +26,10 @@ All moments of a nonnegative variable `X` are controlled by its exponential mome
 `exp (-B) ≤ k! / B ^ k ≤ (k / B) ^ k` (`Real.exp_neg_le_factorial_div_pow`,
 `Real.exp_neg_le_natCast_div_pow`). An exponential moment of `X² / K` bounds the even moments,
 `∫ X ^ (2k) ≤ k! K ^ k ∫ exp (X² / K)`
-(`MeasureTheory.integral_pow_two_mul_le_of_integrable_exp_sq`).
+(`MeasureTheory.integral_pow_two_mul_le_of_integrable_exp_sq`), and for `X ≥ 0` and `c > 0`,
+`∫ X ^ r ≤ r! / c ^ r ∫ exp (c X)`
+(`MeasureTheory.integral_pow_le_factorial_div_pow_mul_integral_exp`, with a two-level version for
+random Gibbs averages).
 
 Conversely, `L^p` membership of `exp (c X)` follows from integrability of `exp (p c X)`, for any
 measure (`ProbabilityTheory.memLp_exp_mul_of_integrable_exp_mul`).
@@ -195,6 +198,54 @@ theorem one_add_mul_integral_integral_le {Ω Γ : Type*} {mΩ : MeasurableSpace 
     (hJexp : Integrable (fun ω => ∫ σ, Real.exp (c * X σ) ∂μ ω) P) :
     1 + c * ∫ ω, ∫ σ, X σ ∂μ ω ∂P ≤ ∫ ω, ∫ σ, Real.exp (c * X σ) ∂μ ω ∂P :=
   one_add_mul_integral_integral_le_of_ae c (ae_of_all _ hX) (ae_of_all _ hexp) hJX hJexp
+
+/-- **First moment from an exponential moment, two-level form.**  For probability measures,
+a nonnegative `X` and `0 < c₀ ≤ c`, the bound `𝔼 ∫ exp (c X) dμ ≤ C` gives
+`𝔼 ∫ X dμ ≤ (C - 1) / c₀`. -/
+theorem integral_integral_le_of_integral_integral_exp_le {Ω Γ : Type*} {mΩ : MeasurableSpace Ω}
+    {mΓ : MeasurableSpace Γ} {P : Measure Ω} [IsProbabilityMeasure P] {μ : Ω → Measure Γ}
+    [∀ ω, IsProbabilityMeasure (μ ω)] {X : Γ → ℝ} (hX0 : ∀ σ, 0 ≤ X σ) {c c₀ C : ℝ}
+    (hc₀ : 0 < c₀) (hc : c₀ ≤ c) (hX : ∀ ω, Integrable X (μ ω))
+    (hexp : ∀ ω, Integrable (fun σ => Real.exp (c * X σ)) (μ ω))
+    (hJX : Integrable (fun ω => ∫ σ, X σ ∂μ ω) P)
+    (hJexp : Integrable (fun ω => ∫ σ, Real.exp (c * X σ) ∂μ ω) P)
+    (hC : ∫ ω, ∫ σ, Real.exp (c * X σ) ∂μ ω ∂P ≤ C) :
+    ∫ ω, ∫ σ, X σ ∂μ ω ∂P ≤ (C - 1) / c₀ := by
+  have hint := one_add_mul_integral_integral_le c hX hexp hJX hJexp
+  have hnn : 0 ≤ ∫ ω, ∫ σ, X σ ∂μ ω ∂P := integral_nonneg fun ω => integral_nonneg fun σ => hX0 σ
+  rw [le_div_iff₀ hc₀]
+  nlinarith [mul_le_mul_of_nonneg_left hc hnn]
+
+/-- **Moments from an exponential moment, factorial form.**  For `X ≥ 0` a.e. and `c > 0`,
+`∫ X ^ r ≤ r! / c ^ r * ∫ exp (c X)` as soon as `exp (c X)` is integrable; the integrability of
+`X ^ r` is not needed. -/
+theorem integral_pow_le_factorial_div_pow_mul_integral_exp {Ω : Type*} {m : MeasurableSpace Ω}
+    {μ : Measure Ω} {X : Ω → ℝ} (hX0 : 0 ≤ᵐ[μ] X) {c : ℝ} (hc : 0 < c)
+    (hint : Integrable (fun ω => Real.exp (c * X ω)) μ) (r : ℕ) :
+    ∫ ω, X ω ^ r ∂μ ≤ r.factorial / c ^ r * ∫ ω, Real.exp (c * X ω) ∂μ := by
+  rw [← integral_const_mul]
+  refine integral_mono_of_nonneg (hX0.mono fun ω h => pow_nonneg h r) (hint.const_mul _)
+    (hX0.mono fun ω h => ?_)
+  have := Real.pow_div_factorial_le_exp (c * X ω) (mul_nonneg hc.le h) r
+  rw [mul_pow, div_le_iff₀ (by positivity)] at this
+  change X ω ^ r ≤ r.factorial / c ^ r * Real.exp (c * X ω)
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
+  linarith
+
+/-- **Two-level version:** for a family of measures `μ ω` and a nonnegative `X`,
+`𝔼 ∫ X ^ r dμ ≤ r! / c ^ r * 𝔼 ∫ exp (c X) dμ` for `c > 0`.  This passes from an exponential
+moment of a random Gibbs average to all its moments. -/
+theorem integral_integral_pow_le_factorial_div_pow_mul {Ω Γ : Type*} {mΩ : MeasurableSpace Ω}
+    {mΓ : MeasurableSpace Γ} {P : Measure Ω} {μ : Ω → Measure Γ} {X : Γ → ℝ}
+    (hX0 : ∀ σ, 0 ≤ X σ) {c : ℝ} (hc : 0 < c)
+    (hexp : ∀ ω, Integrable (fun σ => Real.exp (c * X σ)) (μ ω))
+    (hJexp : Integrable (fun ω => ∫ σ, Real.exp (c * X σ) ∂μ ω) P) (r : ℕ) :
+    ∫ ω, ∫ σ, X σ ^ r ∂μ ω ∂P ≤ r.factorial / c ^ r * ∫ ω, ∫ σ, Real.exp (c * X σ) ∂μ ω ∂P := by
+  rw [← integral_const_mul]
+  exact integral_mono_of_nonneg
+    (ae_of_all _ fun ω => integral_nonneg fun σ => pow_nonneg (hX0 σ) r) (hJexp.const_mul _)
+    (ae_of_all _ fun ω => integral_pow_le_factorial_div_pow_mul_integral_exp
+      (ae_of_all _ hX0) hc (hexp ω) r)
 
 /-- **Moments from the exponential moment** (Talagrand, Lemma 3.1.8, Eq. (3.29)): on a
 probability space, if `X ≥ 0` and `∫ exp X ≤ exp C`, then `∫ X ^ k ≤ 2 ^ k (k ^ k + C ^ k)`.

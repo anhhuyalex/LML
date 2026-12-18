@@ -19,6 +19,8 @@ public import Mathlib.Probability.Independence.InfinitePi
   product of probability measures along an injection of the index sets.
 * `measurePreserving_pi_comp_prod_compl`: the coordinates along an injection and the remaining
   coordinates are independent, with the product laws.
+* `Measure.pi_dirac`, `integral_dirac_prod`, `integrable_dirac_prod_iff`: products with Dirac
+  masses, used to specialize results for random parameters to deterministic ones.
 * `integral_pi_comp_prod_compl_le`: a bound for the integral, from a bound for the integral over
   some of the coordinates.
 -/
@@ -58,6 +60,25 @@ theorem Measure.pi_count {ι : Type*} [Fintype ι] {X : ι → Type*}
   apply Measure.ext_of_singleton
   intro x
   simp [Measure.pi_singleton]
+
+/-- A product of Dirac masses is the Dirac mass at the family of their points. -/
+theorem Measure.pi_dirac {ι : Type*} [Fintype ι] {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    (x : ∀ i, X i) : Measure.pi (fun i => dirac (x i)) = dirac x := by
+  rw [← Measure.infinitePi_eq_pi, Measure.infinitePi_dirac]
+
+/-- Integrating against `δ_x ⊗ ν` fixes the first coordinate at `x`. -/
+theorem integral_dirac_prod {α β E : Type*} [MeasurableSpace α] [MeasurableSingletonClass α]
+    [MeasurableSpace β] [NormedAddCommGroup E] [NormedSpace ℝ E] {ν : Measure β} [SFinite ν]
+    (x : α) (F : α × β → E) : ∫ w, F w ∂((Measure.dirac x).prod ν) = ∫ y, F (x, y) ∂ν := by
+  rw [Measure.dirac_prod, (measurableEmbedding_prodMk_left x).integral_map]
+
+/-- A function is integrable against `δ_x ⊗ ν` iff its section at `x` is `ν`-integrable. -/
+theorem integrable_dirac_prod_iff {α β E : Type*} [MeasurableSpace α]
+    [MeasurableSingletonClass α] [MeasurableSpace β] [NormedAddCommGroup E] {ν : Measure β}
+    [SFinite ν] (x : α) {F : α × β → E} :
+    Integrable F ((Measure.dirac x).prod ν) ↔ Integrable (fun y => F (x, y)) ν := by
+  rw [Measure.dirac_prod, (measurableEmbedding_prodMk_left x).integrable_map_iff]
+  rfl
 
 /-- The product of two counting measures is the counting measure on the product space. -/
 theorem Measure.count_prod_count {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]

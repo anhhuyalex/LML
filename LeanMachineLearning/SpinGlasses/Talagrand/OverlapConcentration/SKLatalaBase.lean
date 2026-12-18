@@ -214,64 +214,54 @@ section Decoupled
 
 open scoped Real Matrix
 
-/-- **Sub-Gaussian overlap of the decoupled model (Talagrand Eq. (1.105)).**  At the fixed point
-`q = 𝔼 tanh² (β √q z + h)` of the self-consistency equation,
+/-- **Sub-Gaussian overlap of a decoupled model with i.i.d. site fields.**  If the site fields
+`Y_i` are independent with law `ρ` and `q = 𝔼 tanh² Y`, then
 `𝔼 ⟨exp (u ∑ᵢ (σ¹ᵢ σ²ᵢ - q))⟩ ≤ exp (N u² / 2)` for every real `u`. -/
-theorem integral_decoupled_pair_exp_le {N : ℕ} (β h q : ℝ)
-    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) (u : ℝ) :
-    ∫ z : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
+theorem integral_decoupled_pair_exp_le_of_law {N : ℕ} {ρ : Measure ℝ} [IsProbabilityMeasure ρ]
+    {q : ℝ} (hfix : ∫ y, Real.tanh y ^ 2 ∂ρ = q) (u : ℝ) :
+    ∫ Y : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
         Real.exp (u * ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q))
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
-            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ Real.exp (N * u ^ 2 / 2) := by
-  have hqI : q ∈ Set.Icc (0 : ℝ) 1 := fixedPoint_mem_Icc hfix
-  have hq0 := hqI.1
-  have hq1 := hqI.2
-  simp_rw [decoupled_field_eq, integral_decoupled_pair_exp]
-  rw [integral_fintype_prod_eq_prod (E := fun _ : Fin N => ℝ)
-    (μ := fun _ : Fin N => gaussianReal 0 1)
-    (fun _ x => Real.exp (-(u * q)) *
-      (Real.cosh u + Real.tanh (β * Real.sqrt q * x + h) ^ 2 * Real.sinh u))]
-  have hone : ∫ x : ℝ, Real.exp (-(u * q)) * (Real.cosh u +
-      Real.tanh (β * Real.sqrt q * x + h) ^ 2 * Real.sinh u) ∂(gaussianReal 0 1) =
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a => ∑ i, ((a i : ℤ) : ℝ) * Y i)
+        ∂(Measure.pi fun _ : Fin N => ρ) ≤ Real.exp (N * u ^ 2 / 2) := by
+  have hqI : q ∈ Set.Icc (0 : ℝ) 1 := hfix ▸ integral_tanh_sq_mem_Icc _
+  simp_rw [integral_decoupled_pair_exp]
+  rw [integral_fintype_prod_eq_prod (E := fun _ : Fin N => ℝ) (μ := fun _ : Fin N => ρ)
+    (fun _ y => Real.exp (-(u * q)) * (Real.cosh u + Real.tanh y ^ 2 * Real.sinh u))]
+  have hone : ∫ y, Real.exp (-(u * q)) * (Real.cosh u + Real.tanh y ^ 2 * Real.sinh u) ∂ρ =
       (Real.cosh u + q * Real.sinh u) * Real.exp (-(q * u)) := by
     rw [integral_const_mul, integral_add (integrable_const _)
-      ((integrable_tanh_sq _ (by fun_prop)).mul_const _), integral_const, integral_mul_const,
-      hfix]
+      ((integrable_tanh_sq (fun y => y) aemeasurable_id').mul_const _), integral_const,
+      integral_mul_const, hfix]
     simp only [probReal_univ, smul_eq_mul, one_mul]
     rw [mul_comm u q, mul_comm]
   simp_rw [hone]
   rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin,
     show Real.exp (N * u ^ 2 / 2) = Real.exp (u ^ 2 / 2) ^ N by
       rw [← Real.exp_nat_mul]; ring_nf]
-  have hq : |q| ≤ 1 := abs_le.2 ⟨by linarith, hq1⟩
+  have hq : |q| ≤ 1 := abs_le.2 ⟨by linarith [hqI.1], hqI.2⟩
   exact pow_le_pow_left₀ (mul_nonneg (cosh_add_mul_sinh_nonneg q hq u) (Real.exp_pos _).le)
     (cosh_add_mul_sinh_mul_exp_neg_le q hq u) N
 
-/-- **Proposition 1.4.8 (base case at `t = 0`).**  At the fixed point `q = 𝔼 tanh² (β √q z + h)`,
-for `0 ≤ λ < 1 / 2` the decoupled model satisfies
+/-- **Proposition 1.4.8 for i.i.d. site fields.**  If the site fields are independent with law `ρ`
+and `q = 𝔼 tanh² Y`, then for `0 ≤ λ < 1 / 2` the decoupled model satisfies
 `𝔼 ⟨exp (λ N (R₁,₂ - q)²)⟩ ≤ (1 - 2 λ)^{-1/2}`. -/
-theorem integral_decoupled_exp_overlap_sq_le {N : ℕ} (hN : 0 < N) (β h q lam : ℝ)
-    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
+theorem integral_decoupled_exp_overlap_sq_le_of_law {N : ℕ} (hN : 0 < N) {ρ : Measure ℝ}
+    [IsProbabilityMeasure ρ] {q : ℝ} (hfix : ∫ y, Real.tanh y ^ 2 ∂ρ = q) {lam : ℝ}
     (hlam0 : 0 ≤ lam) (hlam : lam < 1 / 2) :
-    ∫ z : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
+    ∫ Y : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
         Real.exp ((N * lam) * (((N : ℝ)⁻¹ *
           ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
-          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
-            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
-        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ (Real.sqrt (1 - 2 * lam))⁻¹ := by
-  -- have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a => ∑ i, ((a i : ℤ) : ℝ) * Y i)
+        ∂(Measure.pi fun _ : Fin N => ρ) ≤ (Real.sqrt (1 - 2 * lam))⁻¹ := by
   have hN0 : (N : ℝ) ≠ 0 := by positivity
-  -- have hNpos : (0 : ℝ) < N := by positivity
   have hmain := integral_exp_sq_le_of_mgf_le (α := Fin N → ℤˣ) (R := Fin 2)
-    (P := Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    (f := fun (z : Fin N → ℝ) (a : Fin N → ℤˣ) =>
-      β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
-    (fun a => (by fun_prop : Measurable fun z : Fin N → ℝ =>
-      β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ)).aemeasurable)
+    (P := Measure.pi fun _ : Fin N => ρ)
+    (f := fun (Y : Fin N → ℝ) (a : Fin N → ℤˣ) => ∑ i, ((a i : ℤ) : ℝ) * Y i)
+    (fun a => (by fun_prop : Measurable fun Y : Fin N → ℝ =>
+      ∑ i, ((a i : ℤ) : ℝ) * Y i).aemeasurable)
     (fun σ => ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q)) (c := N) (θ := 2 * lam / N)
     (by positivity) (by field_simp; linarith)
-    (fun u => integral_decoupled_pair_exp_le β h q hfix u)
+    (fun u => integral_decoupled_pair_exp_le_of_law hfix u)
   refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun z => ?_)) (hmain.trans_eq ?_)
   · refine integral_congr_ae (ae_of_all _ fun σ => ?_)
     simp only
@@ -284,6 +274,107 @@ theorem integral_decoupled_exp_overlap_sq_le {N : ℕ} (hN : 0 < N) (β h q lam 
     rw [e]
     field_simp
   · rw [div_mul_cancel₀ _ hN0]
+
+/-- **Transport of a decoupled replica average to the site-field law.**  For i.i.d. data `x_i`
+of law `ν` and site fields `Y_i = φ (x_i)`, an average of `Θ` under the decoupled Gibbs measures
+with fields `Y` equals the same average with `Y` of law `φ_* ν`, i.i.d. -/
+theorem integral_decoupled_map {N : ℕ} {X : Type*} [MeasurableSpace X] {ν : Measure X}
+    [IsProbabilityMeasure ν] {φ : X → ℝ} (hφ : Measurable φ) {R : Type*} [Fintype R]
+    (Θ : (R → Fin N → ℤˣ) → ℝ) :
+    ∫ x : Fin N → X, ∫ σ : R → (Fin N → ℤˣ), Θ σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => ∑ i, ((a i : ℤ) : ℝ) * φ (x i))
+        ∂(Measure.pi fun _ : Fin N => ν) =
+      ∫ Y : Fin N → ℝ, ∫ σ : R → (Fin N → ℤˣ), Θ σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => ∑ i, ((a i : ℤ) : ℝ) * Y i)
+        ∂(Measure.pi fun _ : Fin N => ν.map φ) := by
+  have hm : Measurable fun (x : Fin N → X) (i : Fin N) => φ (x i) := by fun_prop
+  have hF := measurable_integral_pi_count_tilted (R := R)
+    (g := fun (Y : Fin N → ℝ) a => ∑ i, ((a i : ℤ) : ℝ) * Y i) (Θ := fun _ σ => Θ σ)
+    (fun a => by fun_prop) fun σ => measurable_const
+  rw [← Measure.pi_map_pi (fun _ => hφ.aemeasurable),
+    integral_map hm.aemeasurable hF.aestronglyMeasurable]
+
+/-- **Sub-Gaussian overlap of the decoupled model (Talagrand Eq. (1.105)).**  At the fixed point
+`q = 𝔼 tanh² (β √q z + h)` of the self-consistency equation,
+`𝔼 ⟨exp (u ∑ᵢ (σ¹ᵢ σ²ᵢ - q))⟩ ≤ exp (N u² / 2)` for every real `u`.  This is the case of the site
+fields `β √q z_i + h` of `integral_decoupled_pair_exp_le_of_law`. -/
+theorem integral_decoupled_pair_exp_le {N : ℕ} (β h q : ℝ)
+    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q) (u : ℝ) :
+    ∫ z : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
+        Real.exp (u * ∑ i, (((σ 0 i : ℤ) : ℝ) * ((σ 1 i : ℤ) : ℝ) - q))
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
+            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ Real.exp (N * u ^ 2 / 2) := by
+  have hφ : Measurable fun x : ℝ => β * Real.sqrt q * x + h := by fun_prop
+  simp_rw [decoupled_field_eq β h q]
+  refine (integral_decoupled_map (φ := fun x : ℝ => β * Real.sqrt q * x + h) hφ _).trans_le ?_
+  refine integral_decoupled_pair_exp_le_of_law ?_ u
+  rw [integral_map hφ.aemeasurable (by fun_prop)]
+  exact hfix
+
+/-- **Proposition 1.4.8 (base case at `t = 0`).**  At the fixed point `q = 𝔼 tanh² (β √q z + h)`,
+for `0 ≤ λ < 1 / 2` the decoupled model satisfies
+`𝔼 ⟨exp (λ N (R₁,₂ - q)²)⟩ ≤ (1 - 2 λ)^{-1/2}`.  This is the case of the site fields
+`β √q z_i + h` of `integral_decoupled_exp_overlap_sq_le_of_law`. -/
+theorem integral_decoupled_exp_overlap_sq_le {N : ℕ} (hN : 0 < N) (β h q lam : ℝ)
+    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
+    (hlam0 : 0 ≤ lam) (hlam : lam < 1 / 2) :
+    ∫ z : Fin N → ℝ, ∫ σ : Fin 2 → (Fin N → ℤˣ),
+        Real.exp ((N * lam) * (((N : ℝ)⁻¹ *
+          ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
+            β * Real.sqrt q * (∑ i, z i * ((a i : ℤ) : ℝ)) + h * ∑ i, ((a i : ℤ) : ℝ))
+        ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ≤ (Real.sqrt (1 - 2 * lam))⁻¹ := by
+  have hφ : Measurable fun x : ℝ => β * Real.sqrt q * x + h := by fun_prop
+  simp_rw [decoupled_field_eq β h q]
+  refine (integral_decoupled_map (φ := fun x : ℝ => β * Real.sqrt q * x + h) hφ _).trans_le ?_
+  refine integral_decoupled_exp_overlap_sq_le_of_law hN ?_ hlam0 hlam
+  rw [integral_map hφ.aemeasurable (by fun_prop)]
+  exact hfix
+
+/-- **Transport of a decoupled replica average with a random field.**  For a random field
+`η` with i.i.d. coordinates of law `μ`, independent of `z` with i.i.d. coordinates of law `ν`, the
+average of `Θ` under the decoupled Gibbs measures with site fields `c zᵢ + ηᵢ` equals the same
+average with i.i.d. site fields of law `(c z + η)_* (μ ⊗ ν)`. -/
+theorem integral_decoupled_random_field_map {N : ℕ} {μ ν : Measure ℝ} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] (c : ℝ) {R : Type*} [Fintype R] (Θ : (R → Fin N → ℤˣ) → ℝ) :
+    ∫ ω : (Fin N → ℝ) × (Fin N → ℝ), ∫ σ : R → (Fin N → ℤˣ), Θ σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a =>
+          c * (∑ i, ω.2 i * ((a i : ℤ) : ℝ)) + ∑ i, ω.1 i * ((a i : ℤ) : ℝ))
+        ∂((Measure.pi fun _ : Fin N => μ).prod (Measure.pi fun _ : Fin N => ν)) =
+      ∫ Y : Fin N → ℝ, ∫ σ : R → (Fin N → ℤˣ), Θ σ
+        ∂(Measure.pi fun _ : R => Measure.count.tilted fun a => ∑ i, ((a i : ℤ) : ℝ) * Y i)
+        ∂(Measure.pi fun _ : Fin N => (μ.prod ν).map fun p => c * p.2 + p.1) := by
+  have hφ : Measurable fun p : ℝ × ℝ => c * p.2 + p.1 := by fun_prop
+  have e (ω : (Fin N → ℝ) × (Fin N → ℝ)) (a : Fin N → ℤˣ) :
+      c * (∑ i, ω.2 i * ((a i : ℤ) : ℝ)) + ∑ i, ω.1 i * ((a i : ℤ) : ℝ) =
+        ∑ i, ((a i : ℤ) : ℝ) * (c * ω.2 i + ω.1 i) := by
+    rw [Finset.mul_sum, ← Finset.sum_add_distrib]
+    exact Finset.sum_congr rfl fun i _ => by ring
+  simp_rw [e]
+  rw [← (measurePreserving_arrowProdEquivProdArrow ℝ ℝ (Fin N) (fun _ => μ)
+    (fun _ => ν)).integral_comp']
+  exact integral_decoupled_map (ν := μ.prod ν) (φ := fun p => c * p.2 + p.1) hφ Θ
+
+/-- **Proposition 1.4.8 for a random external field.**  If the field `h` has law `μ` and
+`q = 𝔼 tanh² (β √q z + h)` with `z` standard Gaussian independent of `h`, then for `0 ≤ λ < 1 / 2`
+the decoupled model with i.i.d. site fields `β √q zᵢ + hᵢ` satisfies
+`𝔼 ⟨exp (λ N (R₁,₂ - q)²)⟩ ≤ (1 - 2 λ)^{-1/2}`. -/
+theorem integral_decoupled_exp_overlap_sq_le_random_field {N : ℕ} (hN : 0 < N) (β q : ℝ)
+    {μ : Measure ℝ} [IsProbabilityMeasure μ]
+    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q)
+    {lam : ℝ} (hlam0 : 0 ≤ lam) (hlam : lam < 1 / 2) :
+    ∫ ω : (Fin N → ℝ) × (Fin N → ℝ), ∫ σ : Fin 2 → (Fin N → ℤˣ),
+        Real.exp ((N * lam) * (((N : ℝ)⁻¹ *
+          ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2)
+          ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
+            β * √q * (∑ i, ω.2 i * ((a i : ℤ) : ℝ)) + ∑ i, ω.1 i * ((a i : ℤ) : ℝ))
+        ∂((Measure.pi fun _ : Fin N => μ).prod (Measure.pi fun _ : Fin N => gaussianReal 0 1)) ≤
+      (√(1 - 2 * lam))⁻¹ := by
+  rw [integral_decoupled_random_field_map]
+  refine integral_decoupled_exp_overlap_sq_le_of_law hN ?_ hlam0 hlam
+  rw [integral_map (by fun_prop) (by fun_prop)]
+  exact hfix
 
 end Decoupled
 

@@ -249,3 +249,17 @@ theorem integral_prod_le_integral_integral_of_nonneg {α β : Type*} [Measurable
     {F : α × β → ℝ} (hF0 : ∀ w, 0 ≤ F w) :
     ∫ w, F w ∂(μ.prod ν) ≤ ∫ x, ∫ y, F (x, y) ∂ν ∂μ :=
   integral_prod_le_integral_integral_of_ae_nonneg (ae_of_all _ hF0)
+
+/-- **Comparison of two product integrals fibre by fibre.**  If, for almost every `x`, the integral
+of `F (x, ·)` against `ν` is at most the integral of `G (x, ·)` against `ν'`, then the integral of
+`F` against `μ ⊗ ν` is at most that of `G` against `μ ⊗ ν'`.  Only `G` needs to be integrable,
+provided `F` is a.e. nonnegative. -/
+theorem integral_prod_le_integral_prod_of_ae_nonneg {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] {μ : Measure α} {ν : Measure β} {ν' : Measure γ}
+    [SFinite μ] [SFinite ν] [SFinite ν'] {F : α × β → ℝ} {G : α × γ → ℝ}
+    (hF0 : 0 ≤ᵐ[μ.prod ν] F) (hG : Integrable G (μ.prod ν'))
+    (hFG : ∀ᵐ x ∂μ, ∫ y, F (x, y) ∂ν ≤ ∫ y, G (x, y) ∂ν') :
+    ∫ w, F w ∂(μ.prod ν) ≤ ∫ w, G w ∂(μ.prod ν') :=
+  (integral_prod_le_integral_integral_of_ae_nonneg hF0).trans <|
+    (integral_mono_of_nonneg ((Measure.ae_ae_of_ae_prod hF0).mono fun _ hx =>
+      integral_nonneg_of_ae hx) hG.integral_prod_left hFG).trans_eq (integral_prod G hG).symm

@@ -1341,6 +1341,7 @@ SK form (Corollary~1.4.7 in the endpoint version used for Theorem~1.4.1): for $N
 \]
 where (notation of Remark~\ref{rem:sg-tal:nu-notation}) $\nu_{\mathrm{SK}}$ is the disorder-averaged two-replica Gibbs average of the SK model with field $h$ and $\nu_{\mathrm{dec}}$ that of the decoupled model with fields $\beta\sqrt q\, z_i + h$.
 Path form: for $\lambda\ge2\beta^2$ and $s\in[0,\pi/2]$, the average of $\exp\big(N(\lambda-2\beta^2\cos^2 s)(R_{1,2}-q)^2\big)$ under the smart-path Gibbs measure at time $s$ is at most $\nu_{\mathrm{dec}}(\exp \lambda N (R_{1,2}-q)^2)$.
+Both SK forms hold with the term $h\sum_i\sigma_i$ replaced by any deterministic energy $b(\sigma)$, in both models; for instance $b(\sigma)=\sum_i h_i\sigma_i$ with site-dependent fields. Only the two Gaussian fields are interpolated, so the proof does not use the form of $b$.
 \end{corollary}
 \begin{proof}
 \leanok
@@ -1374,7 +1375,13 @@ which gives the uniform moment bounds of Theorem~\ref{thm:sg-tal:overlap-conc}.
         SpinGlasses.integral_decoupled_pair_exp,
         SpinGlasses.decoupled_field_eq,
         SpinGlasses.integral_decoupled_pair_exp_le,
-        SpinGlasses.integral_decoupled_exp_overlap_sq_le}
+        SpinGlasses.integral_decoupled_exp_overlap_sq_le,
+        MeasureTheory.integral_tanh_sq_mem_Icc,
+        SpinGlasses.integral_decoupled_pair_exp_le_of_law,
+        SpinGlasses.integral_decoupled_exp_overlap_sq_le_of_law,
+        SpinGlasses.integral_decoupled_map,
+        SpinGlasses.integral_decoupled_random_field_map,
+        SpinGlasses.integral_decoupled_exp_overlap_sq_le_random_field}
   \leanok
 \talsource{Proposition~1.4.8, Eq.~(1.102), proved via Eqs.~(1.104)--(1.107)}
 Let $N\ge1$, $\beta,h\in\mathbb R$, and let $q$ satisfy the fixed-point equation $q = \mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$ (so $q\in[0,1]$).
@@ -1382,6 +1389,7 @@ For the decoupled model (non-interacting spins with fields $\beta\sqrt q\, z_i +
 \[
 \mathbb{E}[\big\langle \exp\big(\lambda N (R_{1,2} - q)^2\big)\big\rangle] \le \frac{1}{\sqrt{1 - 2\lambda}} .
 \]
+\emph{General form.} The same bound holds whenever the site fields $Y_1,\dots,Y_N$ are i.i.d.\ with an arbitrary law $\rho$ and $q=\mathbb{E}\tanh^2Y_1$. In particular it holds for a random external field: if $h_1,\dots,h_N$ are i.i.d.\ with law $\mu$, independent of $z$, and $q=\mathbb{E}\tanh^2(\beta\sqrt q\,z+h)$, then $Y_i=\beta\sqrt q\,z_i+h_i$ are i.i.d.\ with law the image of $\mu\otimes\mathcal N(0,1)$ under $(y,x)\mapsto\beta\sqrt q\,x+y$.
 \end{proposition}
 \begin{proof}
 \leanok
@@ -1404,6 +1412,7 @@ because $\sum_{s,t=\pm1}e^{(s+t)y+ust}=2e^u\cosh2y+2e^{-u}=4\cosh^2y\,(\cosh u+\
 \mathbb{E}\,\langle e^{\theta X^2/2}\rangle=\mathbb{E}_g\,\mathbb{E}\,\langle e^{\sqrt\theta\,gX}\rangle\le\mathbb{E}_g\,e^{N\theta g^2/2}=(1-N\theta)^{-1/2}\qquad(N\theta<1).
 \]
 \emph{Step 5.} With $\theta=2\lambda/N$ one has $\theta X^2/2=\lambda N(R_{1,2}-q)^2$ and $1-N\theta=1-2\lambda$, which is the claim.
+\emph{Step 6 (general form).} Steps 1--5 use only that the $Y_i$ are independent with $\mathbb{E}\tanh^2Y_i=q$, so they prove the general form directly (\texttt{integral\_decoupled\_exp\_overlap\_sq\_le\_of\_law}). The statement for $Y_i=\varphi(x_i)$ with i.i.d.\ data $x_i$ of law $\nu$ reduces to it by the image-measure formula $\nu^{\otimes N}\circ(\varphi^{\otimes N})^{-1}=(\nu\circ\varphi^{-1})^{\otimes N}$ (\texttt{integral\_decoupled\_map}); for a random external field the data are the pairs $(h_i,z_i)$, and $\mu^{\otimes N}\otimes\gamma^{\otimes N}$ is identified with $(\mu\otimes\gamma)^{\otimes N}$ (\texttt{integral\_decoupled\_random\_field\_map}).
 \emph{Formalization note.} The fixed-point equation is a hypothesis; only existence of a solution is formalized (Theorem~\ref{thm:sg-tal:fixed-point}, Remark~\ref{rem:sg-tal:fixed-point-scope}).
 Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKLatalaBase.lean}.
 \end{proof}
@@ -1412,10 +1421,17 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKLatalaBase.le
   \lean{SpinGlasses.sk_overlap_concentration_exp,
         MeasureTheory.one_add_mul_integral_le_integral,
         MeasureTheory.one_add_mul_integral_le_integral_exp,
-        SpinGlasses.sk_path_expected_sq_overlap_le}
+        SpinGlasses.sk_path_expected_sq_overlap_le,
+        SpinGlasses.sk_overlap_concentration_exp_random_field,
+        SpinGlasses.sk_expected_sq_overlap_le_random_field,
+        SpinGlasses.sk_path_expected_sq_overlap_le_random_field,
+        integral_prod_le_integral_prod_of_ae_nonneg,
+        MeasureTheory.Measure.pi_dirac,
+        MeasureTheory.integral_dirac_prod,
+        MeasureTheory.integral_integral_le_of_integral_integral_exp_le}
   \leanok
 \talsource{Theorem~1.4.1, Eq.~(1.87); moment bounds, Eqs.~(1.89) and (1.103)}
-Let $N\ge1$, $\beta,h\in\mathbb R$ and let $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$. Here $\nu(f)=\mathbb{E}\langle f\rangle$ is the disorder average of the two-replica Gibbs average and $\nu_s$ that along the smart path (see Remark~\ref{rem:sg-tal:nu-notation}).
+Let $N\ge1$ and $\beta\in\mathbb R$. The external fields $h_1,\dots,h_N$ are i.i.d.\ with an arbitrary law $\mu$ and independent of the couplings; the constant field $h$ is the case $\mu=\delta_h$. Let $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$, where $z$ is standard Gaussian and independent of $h\sim\mu$. Here $\nu(f)=\mathbb{E}\langle f\rangle$ is the disorder average of the two-replica Gibbs average and $\nu_s$ that along the smart path (see Remark~\ref{rem:sg-tal:nu-notation}).
 For $s\ge0$ with $2s+4\beta^2<1$ (Theorem~1.4.1):
 \[
 \nu\left(\exp s N (R_{1,2} - q)^2\right) \le \frac{1}{\sqrt{1 - 2s - 4\beta^2}} .
@@ -1427,11 +1443,12 @@ Moreover, if $\beta^2<1/4$ then for every $s\in[0,\pi/2]$ the expected squared o
 \end{theorem}
 \begin{proof}
 \leanok
-\emph{Step 1 (first claim).} Apply Corollary~\ref{cor:sg-tal:compensated-mono} with $\lambda=s+2\beta^2<1/2$ and then Proposition~\ref{prop:sg-tal:base-case}:
+\emph{Step 1 (first claim).} Fix the values of the fields $h_i$. Corollary~\ref{cor:sg-tal:compensated-mono} with $\lambda=s+2\beta^2<1/2$ and the deterministic energy $b(\sigma)=\sum_ih_i\sigma_i$ compares the average over the couplings with the average over $z$ in the decoupled model with fields $\beta\sqrt q\,z_i+h_i$. Integrating this inequality over the fields (\texttt{integral\_prod\_le\_integral\_prod\_of\_ae\_nonneg}: a fibrewise inequality between integrals over two product measures with the same first factor; only the right side has to be integrable, since the left side is nonnegative) and applying the general form of Proposition~\ref{prop:sg-tal:base-case} gives
 \[
 \nu\big(e^{sN(R_{1,2}-q)^2}\big)\le\nu_{\mathrm{dec}}\big(e^{\lambda N(R_{1,2}-q)^2}\big)\le(1-2\lambda)^{-1/2}=(1-2s-4\beta^2)^{-1/2}.
 \]
-\emph{Step 2 (compensated inequality at time $s$).} Take $\lambda=\frac14+\beta^2$ and $s\in[0,\pi/2]$. The compensated inequality at time $s$ reads
+For $\mu=\delta_h$ the product with $\delta_h^{\otimes N}=\delta_{(h,\dots,h)}$ only fixes the fields, which gives the statement for a constant field (\texttt{Measure.pi\_dirac}, \texttt{integral\_dirac\_prod}).
+\emph{Step 2 (compensated inequality at time $s$).} Take $\lambda=\frac14+\beta^2$ and $s\in[0,\pi/2]$. The compensated inequality at time $s$, integrated over the fields as in Step~1, reads
 \[
 \nu_s\big(e^{aN(R_{1,2}-q)^2}\big)\le(1-2\lambda)^{-1/2}=\Big(\tfrac12-2\beta^2\Big)^{-1/2},\qquad a=\lambda-2\beta^2\cos^2s\ge\tfrac14-\beta^2 .
 \]
@@ -1439,7 +1456,7 @@ Moreover, if $\beta^2<1/4$ then for every $s\in[0,\pi/2]$ the expected squared o
 \[
 1+aN\,\nu_s\big((R_{1,2}-q)^2\big)\le\nu_s\big(e^{aN(R_{1,2}-q)^2}\big)\le\Big(\tfrac12-2\beta^2\Big)^{-1/2}.
 \]
-Therefore
+Therefore (\texttt{integral\_integral\_le\_of\_integral\_integral\_exp\_le})
 \[
 \nu_s\big((R_{1,2}-q)^2\big)\le\frac{(1/2-2\beta^2)^{-1/2}-1}{aN}\le\frac{(1/2-2\beta^2)^{-1/2}-1}{(1/4-\beta^2)N}=\frac KN .
 \]
@@ -1462,7 +1479,11 @@ A single term $y^r/r!$ of the series $\sum_n y^n/n!=e^y$ with nonnegative terms 
 
 \begin{theorem}[All even moments of the overlap (Eq.~(1.88))]\label{thm:sg-tal:overlap-moments-all}
   \lean{SpinGlasses.sk_overlap_moment_le_of_exp,
-        SpinGlasses.sk_overlap_moment_le_of_exp_unif}
+        SpinGlasses.sk_overlap_moment_le_of_exp_unif,
+        SpinGlasses.sk_overlap_moment_le_of_exp_random_field,
+        SpinGlasses.sk_overlap_moment_le_of_exp_unif_random_field,
+        MeasureTheory.integral_pow_le_factorial_div_pow_mul_integral_exp,
+        MeasureTheory.integral_integral_pow_le_factorial_div_pow_mul}
   \leanok
 \talsource{Eq.~(1.88)}
 Let $\beta,h\in\mathbb R$ with $4\beta^2<1$ and let $q$ satisfy $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$. For every $r\in\mathbb N$ there is $K>0$ such that for every $N\ge1$, in the $N$-spin SK model at inverse temperature $\beta$ and field $h$ (with $\nu$ as in Remark~\ref{rem:sg-tal:nu-notation}: disorder average of the two-replica Gibbs average),
@@ -1472,6 +1493,7 @@ K=r!\,s^{-r}\,(1-2s-4\beta^2)^{-1/2},\quad s=\frac{1-4\beta^2}{4},
 \]
 so that $K=r!\,\bigl(\tfrac{4}{1-4\beta^2}\bigr)^{r}\bigl(\tfrac{2}{1-4\beta^2}\bigr)^{1/2}$ does not depend on $N$ (it is the book's ``$K$ depends on $r$ and $\beta$ only'').
 \emph{Uniform version.}  Let $\beta_0$ satisfy $4\beta_0^2<1$ and $r\in\mathbb N$.  The same constant with $\beta$ replaced by $\beta_0$, $K_0=r!\,s_0^{-r}(1-2s_0-4\beta_0^2)^{-1/2}$, $s_0=\frac{1-4\beta_0^2}{4}$, works for \emph{every} $\beta$ with $\beta^2\le\beta_0^2$, every $h$, and every fixed point $q$ at $\beta$: $\nu\big((R_{1,2}-q)^{2r}\big)\le K_0/N^r$.
+\emph{Random fields.} Both statements hold, with the same constants, when the fields are i.i.d.\ with an arbitrary law $\mu$ as in Theorem~\ref{thm:sg-tal:overlap-conc}, the uniform version holding for every $\mu$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1480,7 +1502,7 @@ Put $X=(R_{1,2}-q)^2\ge0$, so $(R_{1,2}-q)^{2r}=X^r$, and $s=\frac{1-4\beta^2}4$
 \[
 X^r\le r!\,(sN)^{-r}\,e^{sNX}.
 \]
-\emph{Step 2 (average).} Integrate against the two-replica Gibbs measure and then against the disorder, and use Theorem~\ref{thm:sg-tal:overlap-conc} (it applies because $2s+4\beta^2=\frac{1+4\beta^2}2<1$):
+\emph{Step 2 (average).} Integrate against the two-replica Gibbs measure and then against the disorder (\texttt{integral\_integral\_pow\_le\_factorial\_div\_pow\_mul}; only the exponential moment has to be integrable), and use Theorem~\ref{thm:sg-tal:overlap-conc} (it applies because $2s+4\beta^2=\frac{1+4\beta^2}2<1$):
 \[
 \nu(X^r)\le r!\,(sN)^{-r}\,\nu\big(e^{sNX}\big)\le r!\,s^{-r}\,(1-2s-4\beta^2)^{-1/2}\,N^{-r}=\frac K{N^{r}} .
 \]
@@ -1497,7 +1519,13 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKOverlapConcen
   \lean{SpinGlasses.ge_endpoint_of_trig_square_deriv,
         SpinGlasses.exists_sk_smart_path_profile,
         SpinGlasses.sk_free_energy_sub_rs_le,
-        SpinGlasses.tendsto_sk_free_energy_of_lt}
+        SpinGlasses.tendsto_sk_free_energy_of_lt,
+        SpinGlasses.exists_sk_smart_path_profile_site_field,
+        SpinGlasses.exists_sk_smart_path_profile_random_field,
+        SpinGlasses.sk_free_energy_sub_rs_le_random_field,
+        SpinGlasses.tendsto_sk_free_energy_of_lt_random_field,
+        SpinGlasses.integrable_log_cosh_affine_prod,
+        SpinGlasses.integral_inv_mul_sum_log_cosh_site_field}
   \leanok
 \talsource{Theorem~1.4.10, Eq.~(1.108)}
 For $\beta^2<1/4$ and $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$ (Theorem~1.4.10):
@@ -1505,6 +1533,7 @@ For $\beta^2<1/4$ and $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$ (Theorem~1.4.10
 \Big|p_N(\beta, h) - \Big(\log2+\mathbb{E}[\log\cosh(\beta z\sqrt q+h)]+\tfrac{\beta^2}{4}(1-q)^2\Big)\Big| \le \frac{\beta^2}{4}\cdot\frac{(1/2-2\beta^2)^{-1/2}-1}{(1/4-\beta^2)\,N}.
 \]
 Consequently $p_N(\beta,h)\to \log2+\mathbb{E}[\log\cosh(\beta z\sqrt q+h)]+\frac{\beta^2}{4}(1-q)^2$ as $N\to\infty$ (the book calls this limit $\operatorname{SK}(\beta,h)$; Lean does not define it, see Remark~\ref{rem:sg-tal:fixed-point-scope}).
+\emph{Random fields.} The same bound and limit hold when the external field is replaced by i.i.d.\ site fields $h_1,\dots,h_N$ of a law $\mu$ with a finite first moment, independent of the disorder: then $p_N$ is the expected free energy over both the couplings and the fields, $h$ is a random variable of law $\mu$ independent of $z$, and $q=\mathbb{E}[\tanh^2(\beta\sqrt q\,z+h)]$, $\mathbb{E}\log\cosh(\beta z\sqrt q+h)$ are expectations over the pair $(h,z)$. The constant field is the case $\mu=\delta_h$.
 \end{theorem}
 \begin{proof}
 \leanok
@@ -1532,7 +1561,16 @@ Hence $-\frac{\beta^2K}{4N}\le p_N-\big(\log2+\mathbb{E}\log\cosh(\beta z\sqrt q
 \emph{Formalization note.} This is done by monotonicity instead of integrating the derivative (same bound, no integrability to check).
 As in Theorem~\ref{thm:sg-tal:overlap-conc}, $q$ is a hypothesis (fixed-point equation) and $\beta<1/2$ is stated as $\beta^2<1/4$.
 \emph{Not formalized:} uniqueness of the minimizer of Guerra's bound (a minimizing fixed point exists, and for $h\ne0$ the unique fixed point is therefore a minimizer, but minimizers are not shown to be unique; the uniqueness of the fixed point is proved for $h\ne0$, Theorem~\ref{thm:sg-tal:fixed-point-unique}, and for $|\beta|<1$ including $h=0$, Theorem~\ref{thm:sg-tal:rs-critical}); the thermodynamic limit of the Guerra--Toninelli theorem is stated there for the full-matrix disorder without field, while the limit here is derived directly from the $O(1/N)$ bound for the pair disorder with field.
-Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKAizenmanLebowitzRuelle.lean}.
+\emph{Random fields.} Fix the site fields $\eta=(\eta_1,\dots,\eta_N)$.
+The smart path with these fields has the same derivative formula as in Step~2 (only the deterministic part of the energy changes), and its endpoint at $s=\pi/2$ is $\log 2+N^{-1}\sum_{i\le N}\mathbb{E}\log\cosh(\beta\sqrt q\,z+\eta_i)$.
+Now average the profile over $\eta$ with law $\mu^{\otimes N}$.
+\begin{enumerate}
+\item The derivative of the profile at fixed $\eta$ is bounded by a constant independent of $\eta$ and $s$, because $|R_{1,2}|\le1$; so differentiation passes under the integral over $\eta$.
+\item By the symmetry of the sites, the averaged endpoint is $\log2+\mathbb{E}\log\cosh(\beta\sqrt q\,z+h)$ with $h\sim\mu$ independent of $z$; integrability uses $|\log\cosh x|\le|x|$ and the first moment of $\mu$.
+\item The averaged $A(s)$ is still bounded by $K/N$, by the random-field form of Theorem~\ref{thm:sg-tal:overlap-conc}.
+\end{enumerate}
+Steps~3 and~4 then apply unchanged. The constant-field theorem is obtained by taking $\mu=\delta_h$ and rewriting $\delta_h^{\otimes N}=\delta_{(h,\dots,h)}$.
+Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKAizenmanLebowitzRuelle.lean}, with the profile in \texttt{GuerraReplicaSymmetric/SKSmartPathProfile.lean} and the endpoint averages in \texttt{GuerraReplicaSymmetric/SKRandomField.lean}.
 \end{proof}
 
 \begin{lemma}[The SK energy is a linear form of the disorder]\label{lem:sg-tal:sk-linear-data}
@@ -1553,36 +1591,38 @@ This replaces a hand-written computation of the same kind that was inside the tw
 
 \begin{theorem}[Moments of the free energy fluctuation (Lemma~1.4.12, Eq.~(1.113))]\label{thm:sg-tal:free-energy-moments}
   \lean{SpinGlasses.hasSubgaussianMGF_log_sum_exp_tilt,
-        SpinGlasses.integral_pow_abs_free_energy_sub_le}
+        SpinGlasses.integral_pow_abs_free_energy_sub_le_random_field,
+        SpinGlasses.integral_pow_abs_free_energy_sub_le,
+        ProbabilityTheory.hasGaussianLaw_pi_id,
+        ProbabilityTheory.variance_dotProduct_pi,
+        ProbabilityTheory.HasGaussianLaw.add_dotProduct_pi,
+        ProbabilityTheory.variance_add_dotProduct_pi,
+        MeasureTheory.integrable_dirac_prod_iff}
   \leanok
+  \uses{thm:sg:fecentration, lem:sg-tal:sk-linear-data}
 \talsource{Lemma~1.4.12, Eq.~(1.113)}
-Let $\beta,h\in\mathbb R$, $k\in\mathbb N$, $N\ge1$, $A_N=N^{-1}\log Z_N$ and $p_N=\mathbb{E}A_N$ for the $N$-spin SK model with deterministic field $h$ (disorder $g_{ij}$, $i<j$, i.i.d.\ standard Gaussian). Then $|A_N-p_N|^k$ is integrable and
+Let $\beta\in\mathbb R$, $k\in\mathbb N$ and $N\ge1$. Let the site fields $h_1,\dots,h_N$ be i.i.d.\ with a Gaussian law $\mu$, not necessarily centered, independent of the disorder $g_{ij}$, $i<j$, which is i.i.d.\ standard Gaussian. Let $A_N=N^{-1}\log Z_N$ for the $N$-spin SK model with these fields, and $p_N=\mathbb{E}A_N$, the expectation over the couplings and the fields. Then $|A_N-p_N|^k$ is integrable and
 \[
-\sqrt N^{\,k}\;\mathbb{E}\,|A_N-p_N|^k\;\le\;2\,k!\,e^{\beta^2/2},\qquad\text{i.e.}\qquad \mathbb{E}\,|A_N-p_N|^k\le \frac{K_k}{N^{k/2}},\ K_k=2k!\,e^{\beta^2/2}.
+\sqrt N^{\,k}\;\mathbb{E}\,|A_N-p_N|^k\;\le\;2\,k!\,e^{\beta^2/2+\operatorname{Var}h},\qquad\text{i.e.}\qquad \mathbb{E}\,|A_N-p_N|^k\le \frac{K_k}{N^{k/2}},\ K_k=2k!\,e^{\beta^2/2+\operatorname{Var}h}.
 \]
-The constant depends only on $k$ and $|\beta|$, not on $h$ or $N$.
+The constant depends only on $k$, $|\beta|$ and the variance of the field, not on its mean or on $N$, as the book states. For a deterministic field $h$ ($\mu=\delta_h$, $\operatorname{Var}h=0$) the constant is $2k!\,e^{\beta^2/2}$.
 \end{theorem}
 \begin{proof}
   \leanok
-Write $L=\log Z_N$, so $A_N-p_N=(L-\mathbb{E}L)/N$ and therefore
+Write $L=\log Z_N$, so $A_N-p_N=(L-\mathbb{E}L)/N$.
+\emph{Step 1 (Gaussian family).} By Lemma~\ref{lem:sg-tal:sk-linear-data},
 \[
-\sqrt N\,|A_N-p_N|=N^{-1/2}\,|L-\mathbb{E}L|=:y\ \ge0 .
+L=\log\sum_\sigma\exp\Big(\langle a(\sigma),g\rangle+\sum_{i\le N}h_i\sigma_i\Big),\qquad \langle a(\sigma),a(\sigma)\rangle\le\beta^2N/2 .
 \]
-\emph{Step 1 (Gaussian field).} By Lemma~\ref{lem:sg-tal:sk-linear-data}, $L=\log\sum_\sigma\exp\big(\langle a(\sigma),g\rangle+h\sum_i\sigma_i\big)$ with $\langle a(\sigma),a(\sigma)\rangle\le\beta^2N/2=:v$.
-\emph{Step 2 (concentration).} The Gaussian concentration engine (\texttt{hasSubgaussianMGF\_log\_sum\_exp}, the symmetrization argument of Panchenko's Theorem~1.2) says that $L-\mathbb{E}L$ is sub-Gaussian with parameter $2v=\beta^2N$:
+The vector $(h_1,\dots,h_N)$ has independent Gaussian coordinates, so it is a Gaussian vector, and it is independent of $g$. Hence $\sigma\mapsto\langle a(\sigma),g\rangle+\sum_ih_i\sigma_i$ is a Gaussian family (a linear image of the Gaussian vector $(h,g)$).
+\emph{Step 2 (variances).} By independence the variances add:
 \[
-\mathbb{E}\,e^{t(L-\mathbb{E}L)}\le e^{\beta^2Nt^2/2}\quad(t\in\mathbb R).
+\operatorname{Var}\Big(\langle a(\sigma),g\rangle+\sum_ih_i\sigma_i\Big)=\langle a(\sigma),a(\sigma)\rangle+\sum_i\sigma_i^2\operatorname{Var}h\le\Big(\frac{\beta^2}2+\operatorname{Var}h\Big)N=:v .
 \]
-Using $e^{|x|}\le e^x+e^{-x}$ and then $t=N^{-1/2}$,
-\[
-\mathbb{E}\,e^{y}\le\mathbb{E}\,e^{t(L-\mathbb{E}L)}+\mathbb{E}\,e^{-t(L-\mathbb{E}L)}\le 2e^{\beta^2Nt^2/2}=2e^{\beta^2/2}.
-\]
-\emph{Step 3 (moment).} Lemma~\ref{lem:sg-tal:pow-le-exp} gives $y^k\le k!\,e^{y}$, hence
-\[
-\sqrt N^{\,k}\,\mathbb{E}|A_N-p_N|^k=\mathbb{E}\,y^k\le k!\,\mathbb{E}\,e^{y}\le 2\,k!\,e^{\beta^2/2}.
-\]
-\emph{Deviation from the book.} The book proves (1.113) by integrating its tail bound (1.114) against $kt^{k-1}\,dt$; we bound the exponential moment instead, which gives the same $N^{-k/2}$ scaling with the explicit constant $2k!e^{\beta^2/2}$, and avoids a Gamma-function integral. Only the deterministic field ($c=0$ in the book's notation $h_i=cy_i+d$) is formalized; the Gaussian random field is not.
-Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKFreeEnergyMoments.lean}; the shared sub-Gaussian statement for a Gaussian field tilted by a deterministic observable (also used for the tail bound in Section~\ref{sec:sg-tal:beyond-at}) is \texttt{SpinGlasses.hasSubgaussianMGF\_log\_sum\_exp\_tilt}.
+\emph{Step 3 (concentration and moments).} Theorem~\ref{thm:sg:fecentration} needs only the variances, because the mean $\mathbb{E}h\sum_i\sigma_i$ can be moved into the deterministic part of the energy. Its moment bound with $v/N=\beta^2/2+\operatorname{Var}h$ is the claim.
+\emph{Step 4 (deterministic field).} For $\mu=\delta_h$ the product of the Dirac laws is the Dirac law at $(h,\dots,h)$, so the integrals and the integrability over the fields reduce to evaluation at $h_i=h$; and $\operatorname{Var}h=0$.
+\emph{Deviation from the book.} The book proves (1.113) by integrating its tail bound (1.114) against $kt^{k-1}\,dt$; we bound the exponential moment instead, which gives the same $N^{-k/2}$ scaling with the explicit constant $2k!e^{\beta^2/2+\operatorname{Var}h}$, and avoids a Gamma-function integral. With $c^2=\operatorname{Var}h$, the denominator $4c^2N+2\beta^2(N-1)$ of the book's tail bound (1.114) is the denominator $4v$ of the tail bound of Theorem~\ref{thm:sg:fecentration}, with $N-1$ in place of $N$ in the second term.
+Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKFreeEnergyMoments.lean}; the Gaussian-family lemmas are in \texttt{ForMathlib/Probability/Moments/GaussianVector.lean}. The shared sub-Gaussian statement for a Gaussian field tilted by a deterministic observable (also used for the tail bound in Section~\ref{sec:sg-tal:beyond-at}) is \texttt{SpinGlasses.hasSubgaussianMGF\_log\_sum\_exp\_tilt}.
 \end{proof}
 
 \begin{theorem}[A smooth function of the free energy along the smart path (Eq.~(1.125))]\label{thm:sg-tal:profile-comp}
@@ -1593,8 +1633,18 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/S
         ProbabilityTheory.integrable_freeEnergyCompHessian,
         ProbabilityTheory.hasDerivAt_integral_comp_log_sum_exp_trig,
         ProbabilityTheory.hasDerivAt_integral_comp_log_sum_exp_trig_integral,
+        ProbabilityTheory.freeEnergyCompHessian_congr,
+        ProbabilityTheory.measurable_freeEnergyCompHessian,
+        ProbabilityTheory.IsGaussian.integral_id_map_sub_integral_id,
+        ProbabilityTheory.IsGaussian.map_add_cos_smul_add_sin_smul,
+        ProbabilityTheory.HasGaussianLaw.sumElim_add_prod,
+        ProbabilityTheory.HasGaussianLaw.trig_data_prod_self,
+        ProbabilityTheory.HasGaussianLaw.trig_data_add_prod,
+        ProbabilityTheory.hasDerivAt_integral_comp_log_sum_exp_trig_gaussian_field,
+        ProbabilityTheory.hasDerivAt_integral_comp_log_sum_exp_trig_random_field,
         SpinGlasses.sum_hessian_comp_eq,
         SpinGlasses.sum_freeEnergyCompHessian_eq,
+        SpinGlasses.exists_sk_smart_path_profile_comp_random_field,
         SpinGlasses.exists_sk_smart_path_profile_comp,
         SpinGlasses.sub_pow_growth,
         SpinGlasses.exists_sk_smart_path_profile_pow}
@@ -1608,6 +1658,7 @@ with $\psi(0)=\mathbb{E}\,W(A_N)$ (SK model) and $\psi(\pi/2)=\mathbb{E}\,W\big(
 \[
 \psi'(t)=\frac{\beta^2}{2}\sin t\cos t\;\mathbb{E}\Big[k(A_t-a)^{k-1}\big(Q_t-(1-q)^2\big)-\frac{k(k-1)}N(A_t-a)^{k-2}\big(Q_t-q^2-\tfrac1N\big)\Big].
 \]
+\emph{Random fields.} The same holds when $h\sum_i\sigma_i$ is replaced by $\sum_ih_i\sigma_i$ with $h_1,\dots,h_N$ i.i.d.\ Gaussian (law $\mu$, any mean and variance) and independent of the disorder: the expectation is also over the $h_i$, the Gibbs averages $Q_t$ are taken at the random field, and $\psi(\pi/2)=\mathbb{E}\,W\big(\log2+N^{-1}\sum_i\log\cosh(\beta\sqrt q\,z_i+h_i)\big)$. The field does not enter the covariance term. The constant field is the case $\mu=\delta_h$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1648,12 +1699,22 @@ which is the displayed formula for $\psi'$.
 \emph{Step 5: powers.} For $W(x)=(x-a)^k$, $W'=k(x-a)^{k-1}$ and $W''=k(k-1)(x-a)^{k-2}$ give the last formula; the growth bounds follow from $y^m\le m!\,e^y$ (\texttt{sub\_pow\_growth}).
 
 \emph{Remarks.} For $W=\mathrm{id}$ the second term vanishes and this is the profile used for Theorem~\ref{thm:sg-tal:alr}; that profile is proved by a different route (Gaussian integration by parts on Gibbs averages), which does not apply to nonlinear $W$. The book writes the path with $t\mapsto\sin^2t$; the formula above is in the angle, and the conversion is a change of variable that is not yet done.
-Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/FunctionOfLogPartition.lean} (generic) and \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKSmartPathProfileComp.lean} (SK).
+\emph{Step 6: random fields.} Let the external field be a vector $\eta\in\mathbb R^\kappa$ with a Gaussian law $\rho$, independent of $(X,Y)$, with mean $m$, and let $\rho_0$ be the law of $\eta-m$. For independent $\xi,\xi'\sim\rho_0$ and every $s$,
+\begin{enumerate}
+\item $m+\cos s\,\xi+\sin s\,\xi'$ has law $\rho$, by the rotation invariance of $\rho_0\otimes\rho_0$ (\texttt{IsGaussian.map\_add\_cos\_smul\_add\_sin\_smul}, from Mathlib's \texttt{IsGaussian.map\_rotation\_eq\_self});
+\item hence $\cos s\,X+\sin s\,Y+\eta$ has the law of $\cos s\,(X+\xi)+\sin s\,(Y+\xi')+m$, a trigonometric path with the deterministic field $m$;
+\item the pair $(X+\xi,Y+\xi')$ is again jointly Gaussian, centered and uncorrelated, and $\mathbb E[\xi_l\xi_k]=\mathbb E[\xi'_l\xi'_k]$, so the covariance difference $C_{lk}$ is unchanged (\texttt{HasGaussianLaw.trig\_data\_prod\_self}, \texttt{HasGaussianLaw.trig\_data\_add\_prod});
+\item the Hessian $H_{lk}$ depends on the configuration and the field only through their sum (\texttt{freeEnergyCompHessian\_congr}), so Steps 1--2 for the deterministic field $m$, transported back by the measure-preserving map $(\omega,\xi,\xi')\mapsto(m+\cos s\,\xi+\sin s\,\xi',\omega)$, give the formula with the random field inside the expectation (\texttt{hasDerivAt\_integral\_comp\_log\_sum\_exp\_trig\_gaussian\_field}).
+\end{enumerate}
+A field $H(\eta)$ given by a jointly Gaussian family $H$ of an independent variable is the case $\rho=$ law of $H$ (\texttt{hasDerivAt\_integral\_comp\_log\_sum\_exp\_trig\_random\_field}). For the SK model $H(\eta)_\sigma=\sum_i\eta_i\sigma_i$ with $\eta_i$ i.i.d.\ of law $\mu$, and Steps 3--4 are unchanged, with $\beta\sqrt q\,z_i+h_i$ in place of $\beta\sqrt q\,z_i+h$ at $t=\pi/2$. The constant-field statement is the case $\mu=\delta_h$.
+Formalized in \texttt{ForMathlib/Probability/Distributions/Gaussian/Interpolation/FunctionOfLogPartition.lean} (generic), \texttt{ForMathlib/Probability/Moments/GaussianVector.lean} (rotation and Gaussian pairs) and \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKSmartPathProfileComp.lean} (SK).
 \end{proof}
 
 \begin{theorem}[Even overlap moments along the whole smart path (Eqs.~(1.88), (1.103))]\label{thm:sg-tal:path-overlap-moments}
   \lean{SpinGlasses.sk_path_expected_exp_overlap_le,
-        SpinGlasses.sk_path_expected_pow_overlap_le}
+        SpinGlasses.sk_path_expected_pow_overlap_le,
+        SpinGlasses.sk_path_expected_exp_overlap_le_random_field,
+        SpinGlasses.sk_path_expected_pow_overlap_le_random_field}
   \leanok
 \talsource{Eqs.~(1.88), (1.103); the fourth moment is used in Eq.~(1.121)}
 Let $\beta^2<1/4$, $q=\mathbb{E}\tanh^2(\beta\sqrt q\,z+h)$ and $t\in[0,\pi/2]$. With $a_t=\frac14+\beta^2-2\beta^2\cos^2t\ge\frac14-\beta^2$,
@@ -1661,7 +1722,7 @@ Let $\beta^2<1/4$, $q=\mathbb{E}\tanh^2(\beta\sqrt q\,z+h)$ and $t\in[0,\pi/2]$.
 \nu_t\big(\exp(N a_t(R_{1,2}-q)^2)\big)\le(\tfrac12-2\beta^2)^{-1/2},\qquad
 \nu_t\big((R_{1,2}-q)^{2r}\big)\le \frac{r!\,(\frac12-2\beta^2)^{-1/2}}{(\frac14-\beta^2)^r\,N^r}\quad(r\in\mathbb N).
 \]
-In particular the fourth moment ($r=2$) is at most $K/N^2$ uniformly in $t$.
+In particular the fourth moment ($r=2$) is at most $K/N^2$ uniformly in $t$. Both bounds hold, with the same constants, for i.i.d.\ external fields of an arbitrary law $\mu$ as in Theorem~\ref{thm:sg-tal:overlap-conc}.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1675,7 +1736,8 @@ Put $X=(R_{1,2}-q)^2\ge0$.
 X^r\le r!\,(Na_t)^{-r}e^{Na_tX}\le r!\,\big((\tfrac14-\beta^2)N\big)^{-r}e^{Na_tX}.
 \]
 Integrating against $\nu_t$ and using Step~1 gives $\nu_t(X^r)\le r!\,(\frac12-2\beta^2)^{-1/2}\,(\frac14-\beta^2)^{-r}N^{-r}$.
-Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKPathOverlapMoments.lean}. The endpoint version at $t=0$ is Theorem~\ref{thm:sg-tal:overlap-moments-all}; the second moment along the path was already used in Theorem~\ref{thm:sg-tal:alr}.
+For random fields, Step~1 is applied for each value of the fields and integrated over them, as in Theorem~\ref{thm:sg-tal:overlap-conc}.
+Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKOverlapConcentration.lean} (Step~1) and \texttt{SKPathOverlapMoments.lean} (Step~2). The endpoint version at $t=0$ is Theorem~\ref{thm:sg-tal:overlap-moments-all}; the second moment along the path was already used in Theorem~\ref{thm:sg-tal:alr}.
 \end{proof}
 
 \begin{theorem}[Centered moments along the smart path with the moving center $\mathrm{SK}(s)$ (Eqs.~(1.124)--(1.126))]\label{thm:sg-tal:centered-profile}
@@ -1686,7 +1748,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/SKPathOverlapMo
         SpinGlasses.measurable_smart_path_free_energy}
   \leanok
 \talsource{Proof of Theorem~1.4.11, Eqs.~(1.124)--(1.126)}
-Let $N>0$, $0\le q\le1$, $A_s$ the free energy of the smart path, $Q_s=\langle(R_{1,2}-q)^2\rangle_s$, $V_s=A_s-\mathrm{SK}(s)$ with $\mathrm{SK}(s)=\log 2+\mathbb E\log\cosh Y+\frac{\beta^2}4(1-q)^2\cos^2s$. Then $s\mapsto\mathbb E V_s^k$ has at every $t$ the derivative
+Let $N>0$, $0\le q\le1$, let the external fields $h_i$ be i.i.d.\ Gaussian with law $\mu$ (any mean and variance; a deterministic field is $\mu=\delta_h$) and independent of the disorder, $A_s$ the free energy of the smart path, $Q_s=\langle(R_{1,2}-q)^2\rangle_s$, $V_s=A_s-\mathrm{SK}(s)$ with $\mathrm{SK}(s)=\log 2+\mathbb E\log\cosh Y+\frac{\beta^2}4(1-q)^2\cos^2s$. Then $s\mapsto\mathbb E V_s^k$ has at every $t$ the derivative
 $\frac{\beta^2}2\sin t\cos t\big(\mathbb E[kV^{k-1}(Q-(1-q)^2)-N^{-1}k(k-1)V^{k-2}(Q-q^2-N^{-1})]+k(1-q)^2\,\mathbb E V^{k-1}\big)$;
 its value at $s=0$ is the $k$-th moment of $A_N-\mathrm{RS}(q)$ in the SK model and at $s=\pi/2$ that of the decoupled system.
 \end{theorem}
@@ -1719,7 +1781,7 @@ Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/S
         ProbabilityTheory.abs_integral_mul_le_of_integral_sq_le}
   \leanok
 \talsource{Proof of Theorem~1.4.11, $\psi'(t)=\mathrm I+\mathrm{II}$ and $\mathrm{II}=O(k+1)$}
-Let $\beta^2<1/4$, $q=\mathbb E\tanh^2(\beta\sqrt q z+h)$ and $\psi_k(s)=\mathbb E(A_N(s)-\mathrm{SK}(s))^k$. There are constants $K_m$, depending only on $\beta$, such that for every $N>0$: $\psi_0=1$; for $m\ge1$ and every $s$ there is $D$ with $\psi_m'(s)=\sin s\cos s\big(\frac{m(m-1)}2N^{-1}\beta^2q^2\psi_{m-2}(s)+D\big)$ and $|D|\le K_mN^{-(m+1)/2}$ if $s\in[0,\pi/2]$; $\psi_k(0)$ is the $k$-th moment of $A_N-\mathrm{rsFunctional}$ in the SK model and $\psi_k(\pi/2)$ that of $N^{-1}\sum_i(\log\cosh Y_i-\mathbb E\log\cosh Y)$.
+Let $\beta^2<1/4$, $q=\mathbb E\tanh^2(\beta\sqrt q z+h)$ and $\psi_k(s)=\mathbb E(A_N(s)-\mathrm{SK}(s))^k$. Let the fields $h_i$ be i.i.d.\ Gaussian with law $\mu$, independent of the disorder, with $Y=\beta\sqrt qz+h$, $z$ standard Gaussian and $h\sim\mu$ independent. There are constants $K_m$, depending only on $\beta$ and $\operatorname{Var}h$, such that for every $N>0$: $\psi_0=1$; for $m\ge1$ and every $s$ there is $D$ with $\psi_m'(s)=\sin s\cos s\big(\frac{m(m-1)}2N^{-1}\beta^2q^2\psi_{m-2}(s)+D\big)$ and $|D|\le K_mN^{-(m+1)/2}$ if $s\in[0,\pi/2]$; $\psi_k(0)$ is the $k$-th moment of $A_N-\mathrm{SK}(0)$ in the SK model and $\psi_k(\pi/2)$ that of $N^{-1}\sum_i(\log\cosh Y_i-\mathbb E\log\cosh Y)$ with $Y_i=\beta\sqrt qz_i+h_i$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1736,7 +1798,7 @@ and everything else is $\sin s\cos s\cdot D$ with
 \[
 D=\frac{\beta^2}2\Big[m\,\mathbb{E}V^{m-1}Q-\frac{m(m-1)}N\,\mathbb{E}V^{m-2}Q+\frac{m(m-1)}{N^2}\,\mathbb{E}V^{m-2}\Big]\qquad(\mathrm{II}).
 \]
-\emph{Step 3 (size of the error).} By Cauchy--Schwarz (with explicit scales), $\mathbb{E}V^{2j}\le K_{2j}N^{-j}$ (Lemma~1.4.12 and Theorem~1.4.10 along the path, \texttt{integral\_pow\_abs\_smart\_path\_V\_le}), and $\mathbb{E}Q^2\le\mathbb{E}\langle(R_{1,2}-q)^4\rangle\le C/N^2$ (Jensen for the Gibbs measure and Theorem~\ref{thm:sg-tal:path-overlap-moments} with $r=2$):
+\emph{Step 3 (size of the error).} By Cauchy--Schwarz (with explicit scales), $\mathbb{E}V^{2j}\le K_{2j}N^{-j}$ (Lemma~1.4.12 for Gaussian fields, Theorem~\ref{thm:sg-tal:free-energy-moments}, whose constant involves $\operatorname{Var}h$, and Theorem~1.4.10 along the path, \texttt{integral\_pow\_abs\_smart\_path\_V\_le}), and $\mathbb{E}Q^2\le\mathbb{E}\langle(R_{1,2}-q)^4\rangle\le C/N^2$ (Jensen for the Gibbs measure and Theorem~\ref{thm:sg-tal:path-overlap-moments} with $r=2$):
 \[
 \big|\mathbb{E}V^{m-1}Q\big|\le\big(\mathbb{E}V^{2(m-1)}\big)^{1/2}\big(\mathbb{E}Q^2\big)^{1/2}\le\big(K_{2m-2}N^{-(m-1)}\big)^{1/2}\big(C/N^2\big)^{1/2}=O\big(N^{-(m+1)/2}\big).
 \]
@@ -1781,16 +1843,17 @@ Formalized in \texttt{ForMathlib/Probability/Moments/IidSumMoments.lean} and \te
 \end{proof}
 
 \begin{theorem}[Central limit theorem for the SK free energy (Theorem~1.4.11, Eq.~(1.109))]\label{thm:sg-tal:free-energy-clt}
-  \lean{SpinGlasses.sk_free_energy_clt, Real.clt_induction, Real.abs_sub_ref_le_of_ode,
+  \lean{SpinGlasses.sk_free_energy_clt_random_field, SpinGlasses.sk_free_energy_clt,
+        ProbabilityTheory.integrable_pow_log_cosh_of_integrable_abs_pow, Real.clt_induction, Real.abs_sub_ref_le_of_ode,
         Real.exists_clt_const, Real.hasDerivAt_clt_ref,
         Nat.eq_zero_of_odd_of_two_step_mul,
         ProbabilityTheory.integrable_pow_log_cosh_affine_gaussianReal,
         ProbabilityTheory.integral_pow_add_two_gaussianReal}
   \leanok
 \talsource{Theorem~1.4.11, Eq.~(1.109); Lemma~1.4.12}
-Let $\beta^2<1/4$, let the field $h$ be deterministic, $q=\mathbb E\tanh^2(\beta\sqrt qz+h)$, $Y=\beta\sqrt qz+h$, $a(k)=\mathbb E g^k$ and $b=\mathbb E(\log\cosh Y)^2-(\mathbb E\log\cosh Y)^2-\frac{\beta^2q^2}2$. For every $k$ there is $C$ such that for all $N>0$,
+Let $\beta^2<1/4$, let the fields $h_i$ be i.i.d.\ Gaussian with law $\mu$ (any mean and variance, the book's $h_i=cy_i+d$) and independent of the disorder, $Y=\beta\sqrt qz+h$ with $z$ standard Gaussian and $h\sim\mu$ independent, $q=\mathbb E\tanh^2Y$, $a(k)=\mathbb E g^k$ and $b=\mathbb E(\log\cosh Y)^2-(\mathbb E\log\cosh Y)^2-\frac{\beta^2q^2}2$. For every $k$ there is $C$ such that for all $N>0$,
 $$\Big|\mathbb E\Big(\frac1N\log Z_N(\beta,h)-\mathrm{SK}(\beta,h)\Big)^k-\frac{a(k)\,b^{\lfloor k/2\rfloor}}{N^{k/2}}\Big|\le\frac{C}{N^{(k+1)/2}},$$
-where $\mathrm{SK}(\beta,h)=\mathrm{rsFunctional}(\beta,h,q)$.
+where the expectation is also over the fields and $\mathrm{SK}(\beta,h)=\log2+\mathbb E\log\cosh Y+\frac{\beta^2}4(1-q)^2$. For a deterministic field ($\mu=\delta_h$) this is $\mathrm{rsFunctional}(\beta,h,q)$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1800,17 +1863,18 @@ where $\mathrm{SK}(\beta,h)=\mathrm{rsFunctional}(\beta,h,q)$.
 \psi_m'=\sin s\cos s\Big(\frac{m(m-1)}{2N}\beta^2q^2\,\psi_{m-2}+D_m\Big),\qquad|D_m|\le K_mN^{-(m+1)/2},
 \]
 i.e.\ $\psi_m'=\frac{m(m-1)}{2N}\,b'(s)\,\psi_{m-2}+\sin s\cos s\,D_m$, which is the equation satisfied by the moments of a centered Gaussian of variance $b(s)/N$ up to an error of order $N^{-(m+1)/2}$.
-\emph{Step 3 (endpoint).} At $s=\pi/2$ the $\psi_m$ are the moments of an i.i.d.\ centered average, and Theorem~\ref{thm:sg-tal:iid-moments} gives
+\emph{Step 3 (endpoint).} At $s=\pi/2$ the $\psi_m$ are the moments of the average of the i.i.d.\ centered variables $\log\cosh(\beta\sqrt qz_i+h_i)-\mathbb E\log\cosh Y$, functions of the i.i.d.\ pairs $(h_i,z_i)$ of law $\mu\otimes\mathcal N(0,1)$; their powers are integrable because $0\le\log\cosh y\le|y|$ and Gaussian variables have all moments (\texttt{integrable\_pow\_log\_cosh\_of\_integrable\_abs\_pow}). Theorem~\ref{thm:sg-tal:iid-moments} gives
 \[
 \Big|\psi_m(\pi/2)-\frac{a(m)\,b(\pi/2)^{\lfloor m/2\rfloor}}{N^{m/2}}\Big|\le\frac C{N^{(m+1)/2}},\qquad b(\pi/2)=\mathrm{Var}(\log\cosh Y).
 \]
 \emph{Step 4 (integrate back).} The abstract induction \texttt{clt\_induction} (strong induction on $k$, integrating from $\pi/2$ to $s$ by \texttt{Real.abs\_sub\_le\_of\_exists\_hasDerivAt\_Icc}) gives the same estimate with $b(s)$ for all $s\in[0,\pi/2]$, with constants given by the recursion of \texttt{exists\_clt\_const}, which depends only on $\beta$, $q$ and the constants above. Take $s=0$. The case $k=1$ is Theorem~\ref{thm:sg-tal:alr} (centered at $\mathrm{SK}$).
+\emph{Step 5 (deterministic field).} For $\mu=\delta_h$ the product of the Dirac laws is the Dirac law at $(h,\dots,h)$, the integrals over the fields reduce to evaluation at $h_i=h$, and $\sum_ih\sigma_i=h\sum_i\sigma_i$; this gives \texttt{sk\_free\_energy\_clt}.
 Formalized in \texttt{SpinGlasses/Talagrand/OverlapConcentration/FreeEnergyCLT/SKFreeEnergyCLT.lean}.
 \end{proof}
 
 \begin{remark}[Scope of Theorem~1.4.11 in Lean]\label{rem:sg-tal:free-energy-clt-status}
 \talsource{Theorem~1.4.11, Eq.~(1.109); source lines 1660--1895}
-Theorem~1.4.11 is proved for a \emph{deterministic} field $h$, which is the case $c=0$ of the book's Gaussian field $h_i=cy_i+d$ (the book uses the Gaussian hypothesis only through Lemma~1.4.12, and notes that it can be weakened). Not formalized: the random Gaussian field ($c\ne0$), for which $q$, $\mathbb E\log\cosh Y$ and the path field also average over $h$, so that the fixed-point, profile and overlap-moment results of this chapter would need random-field versions. The change from the angle to the book's linear $t$ is not needed. The book states that Theorem~1.4.11 ``will not be used in the sequel''; its method (the a priori estimate for $V(s)$, the induction on $k$ and the i.i.d.\ base case) is reused in Theorem~2.5.3, and the abstract induction and the i.i.d.\ moment theorem are stated generally for that purpose.
+Theorem~1.4.11 is proved in the book's setting: i.i.d.\ Gaussian fields $h_i$ of any mean and variance (the book's $h_i=cy_i+d$), independent of the disorder; a deterministic field is the case $\mu=\delta_h$. The Gaussian hypothesis is used in two places: Lemma~1.4.12 (Gaussian concentration of the free energy, Theorem~\ref{thm:sg-tal:free-energy-moments}) and Eq.~(1.125) for random fields (the rotation $h=m+\cos s\,\xi+\sin s\,\xi'$ in Step~6 of Theorem~\ref{thm:sg-tal:profile-comp}). The book remarks that the Gaussian hypothesis can be weakened; that is not formalized. The overlap results that the proof uses hold for i.i.d.\ fields of an arbitrary law (Theorem~\ref{thm:sg-tal:overlap-conc}, Theorem~\ref{thm:sg-tal:overlap-moments-all}, Theorem~\ref{thm:sg-tal:path-overlap-moments}). The change from the angle to the book's linear $t$ is not needed. The book states that Theorem~1.4.11 ``will not be used in the sequel''; its method (the a priori estimate for $V(s)$, the induction on $k$ and the i.i.d.\ base case) is reused in Theorem~2.5.3, and the abstract induction and the i.i.d.\ moment theorem are stated generally for that purpose.
 \end{remark}
 
 \section{Spin Decorrelation, Asymptotic Product Measures and Projections (Talagrand Sections~1.4--1.5)}\label{sec:sg-tal:decorrelation}
@@ -4003,12 +4067,13 @@ Gibbs measure carrying $N$ bounded observables (Part~E needs $\xi_i^2=1$).  Only
 \begin{remark}[Conventions and deviations from the book in Section~1.7]
 \label{rem:sg-tal:dev-17}
 \begin{itemize}
-\item \emph{The hypothesis on $U$.}  The book assumes (1.196): $\mathbb E|U^{(\ell)}(z)|^k<\infty$ for every Gaussian $z$.
-  The formalization assumes that $U$ is \emph{exponentially tame} (Definition~\ref{def:sg-tal:exptame}): smooth with every derivative bounded by
-  $Ce^{c|x|}$.  This is a strengthening of the hypothesis.  It is what makes the Gaussian averages along the path
-  \emph{uniformly} bounded, in $N$ and in the Gibbs configuration, without H\"older's inequality (Lemma~\ref{lem:sg-tal:projpath-bound}),
-  and it covers every application of the section: $U(x)=e^{\varepsilon\beta x}$ and $U(x)=xe^{\varepsilon\beta x}$
-  in Corollary~1.7.13.
+\item \emph{The hypothesis on $U$.}  The book assumes (1.196): $\mathbb E|U^{(\ell)}(z)|^k<\infty$ for every centered Gaussian $z$ and all $\ell,k$, with $U$ implicitly smooth.
+  Theorem~1.7.11 is formalized under exactly this hypothesis, with $U$ of class $C^\infty$ (Theorem~\ref{thm:sg-tal:general-fluct}).  The book bounds the Gaussian factor along the path by
+  H\"older's inequality.  The formalization uses instead the inequality $|\int\prod_{\ell\le m}F_\ell|\le\frac1m\sum_\ell\int|F_\ell|^m$ (Lemma~\ref{lem:sg-tal:amgm-integral}) and the fact
+  that each coordinate of the path is a centered Gaussian of variance at most $B$ (Lemma~\ref{lem:sg-tal:projpath-law}), so that the bound depends on $U$ only through Gaussian moments of its
+  derivatives, uniformly in the variance (Lemma~\ref{lem:sg-tal:projpath-bound}).  The Taylor step differentiates under the integral, which is done for \emph{exponentially tame} functions
+  (Definition~\ref{def:sg-tal:exptame}); a general $U$ satisfying (1.196) is reached by smooth cut-offs $\chi(x/(n+1))U(x)$ and Fatou's lemma (Theorem~\ref{thm:sg-tal:gibbs-fluct-196}).
+  The exponential bounds are kept as an interface for the families $U(x)=e^{\varepsilon\beta x}$ and $U(x)=xe^{\varepsilon\beta x}$ of Corollary~1.7.13, whose constants must be uniform in $\beta$.
 \item \emph{Angle versus $t$; fencing instead of Taylor's theorem.}  The Gaussian path is differentiated in the angle $s$,
   $Z_s=\cos s\,(v\xi)+\sin s\,(u\cdot y)$, with derivative factor $\sin s\cos s$, exactly as in Sections~1.4 and~1.6.  The book's
   parameter is $t=\sin^2 s$, for which $\sqrt t\,\dot S+\sqrt{1-t}\,\xi\sqrt{1-q}$ is $Z_s$ with $u_{\ell}=N^{-1/2}\dot\sigma^{\ell}$ and
@@ -4042,7 +4107,7 @@ show that they are bounded uniformly in $N$, and evaluate them at $s=0$.
 \label{def:sg-tal:exptame}
   \lean{SpinGlasses.ExpTame}
   \leanok
-\talsource{replaces the integrability hypothesis (1.196) of Theorem~1.7.11}
+\talsource{no counterpart in the book; a sufficient condition for the hypothesis (1.196) of Theorem~1.7.11 (Lemma~\ref{lem:sg-tal:exptame-moments})}
 A function $V:\mathbb R\to\mathbb R$ is \emph{exponentially tame} if it is infinitely differentiable and for every $j\in\mathbb N$ there are
 constants $C_j,c_j\ge0$ with $|V^{(j)}(x)|\le C_je^{c_j|x|}$ for all $x\in\mathbb R$.
 \end{definition}
@@ -4058,6 +4123,61 @@ If $V$ is exponentially tame then so are $V'$ and every iterated derivative $V^{
 \begin{proof}
   \leanok
 The bound for the $j$-th derivative of $V^{(n)}$ is the bound for the $(j+n)$-th derivative of $V$.
+\end{proof}
+
+\begin{lemma}[Smooth cut-offs]
+\label{lem:sg-tal:smooth-cutoff}
+  \lean{exists_smooth_cutoff,
+        HasCompactSupport.exists_norm_iteratedDeriv_le,
+        HasCompactSupport.comp_mul_mul,
+        abs_iteratedDeriv_comp_mul_mul_le,
+        tendsto_cutoff_mul,
+        tendsto_integral_cutoff_mul,
+        tendsto_integral_cutoff_mul_sub,
+        iterate_deriv_sub_const,
+        abs_iterate_deriv_sub_const_le_add}
+  \leanok
+\talsource{no counterpart in the book}
+\begin{enumerate}
+\item There is a smooth compactly supported $\chi:\mathbb R\to\mathbb R$ with $\chi=1$ on $[-1,1]$.  Every derivative of a smooth compactly supported function (with values in any normed space) is bounded; write $|\chi^{(i)}|\le A_i$.
+\item For $c\ne0$ the function $x\mapsto\chi(cx)U(x)$ has compact support, and for smooth $U$ and $|c|\le1$,
+\[
+\Bigl|\frac{d^j}{dx^j}\bigl(\chi(cx)U(x)\bigr)\Bigr|\le\sum_{i\le j}\binom ji A_i\,\bigl|U^{(j-i)}(x)\bigr| .
+\]
+\item For all $x$ and $u$, $\chi(x/(n+1))\,u\to u$ as $n\to\infty$.
+\item Let $\mu$ be a measure, $\chi$ measurable with $|\chi|\le A$ and $\chi=1$ on $[-1,1]$, $F$ a.e.\ measurable and $G$ integrable.  Then $\int\chi(F/(n+1))\,G\,d\mu\to\int G\,d\mu$.  If $\mu$ is a probability measure and $c_n\to c$, then $\int\bigl(\chi(F/(n+1))\,G-c_n\bigr)d\mu\to\int G\,d\mu-c$.
+\item For $j\ge1$ the $j$-th derivative of $V-c_0$ is $V^{(j)}$ (for $V$ from a normed field to a normed space), and $|(V-c_0)^{(j)}|\le|V^{(j)}|+|c_0|$ for all $j$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+(a) Take a smooth bump function equal to $1$ on the ball of radius $1$ and supported in the ball of radius $2$.  The derivatives of a compactly supported $C^j$ function are continuous with compact support, hence bounded.
+(b) Leibniz's rule, with $\frac{d^i}{dx^i}\chi(cx)=c^i\chi^{(i)}(cx)$ and $|c|^i\le1$.
+(c) The sequence equals $u$ as soon as $n+1\ge|x|$.
+(d) Dominated convergence with the dominating function $A|G|$ and (c).  For the second statement, $\int(\chi(F/(n+1))G-c_n)\,d\mu=\int\chi(F/(n+1))G\,d\mu-c_n$ for a probability measure.
+(e) The derivative of a constant is zero.
+\end{proof}
+
+\begin{lemma}[Tame functions satisfy (1.196)]
+\label{lem:sg-tal:exptame-moments}
+  \uses{def:sg-tal:exptame, lem:sg-tal:exptame-deriv, lem:sg-tal:smooth-cutoff}
+  \lean{ProbabilityTheory.hasSubgaussianMGF_id_gaussianReal,
+        ProbabilityTheory.HasSubgaussianMGF.integrable_and_integral_abs_comp_pow_le,
+        SpinGlasses.ExpTame.integrable_abs_iterate_deriv_pow,
+        SpinGlasses.ExpTame.of_hasCompactSupport}
+  \leanok
+\talsource{no counterpart in the book}
+Let $X$ be a sub-Gaussian random variable with parameter $w$, i.e.\ $\mathbb Ee^{tX}\le e^{wt^2/2}$ for all $t$ (for example $X\sim\mathcal N(0,w)$), and let $g:\mathbb R\to\mathbb R$ be measurable with $|g(x)|\le Ce^{c|x|}$, $C\ge0$.  For every $m\in\mathbb N$, $|g(X)|^m$ is integrable and
+\[
+\mathbb E\,|g(X)|^m\le C^m\cdot2\exp\Bigl(\frac{w(mc)^2}{2}\Bigr).
+\]
+Consequently every exponentially tame $V$ satisfies (1.196): $\int|V^{(j)}|^n\,d\mathcal N(0,w)<\infty$ for all $j,n\in\mathbb N$ and $w\ge0$.  A smooth function with compact support is exponentially tame.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1.} $|g(x)|^m\le C^me^{mc|x|}$.
+\emph{Step 2.} For a sub-Gaussian $X$, $\mathbb Ee^{t|X|}\le\mathbb Ee^{tX}+\mathbb Ee^{-tX}\le2e^{wt^2/2}$; take $t=mc$.  The centered Gaussian of variance $w$ is sub-Gaussian with parameter $w$, since its moment generating function is $e^{wt^2/2}$.
+\emph{Step 3.} For $V$ exponentially tame apply Steps~1--2 to the continuous functions $g=V^{(j)}$ (Lemma~\ref{lem:sg-tal:exptame-deriv}).  A smooth compactly supported $V$ has bounded derivatives (Lemma~\ref{lem:sg-tal:smooth-cutoff}(a)), so it is exponentially tame with rate $0$.
 \end{proof}
 
 \begin{definition}[Products of derivatives, the covariance defect and the projection path]
@@ -4210,40 +4330,74 @@ the weights $1/m$.  For integrability, Lemma~\ref{lem:sg-tal:derivprod} bounds $
 the moment generating function with $b=\pm mc$.
 \end{proof}
 
+\begin{lemma}[A product under the integral]
+\label{lem:sg-tal:amgm-integral}
+  \lean{MeasureTheory.abs_integral_prod_le_sum_integral_pow_div}
+  \leanok
+\talsource{replaces H\"older's inequality in the proof of Theorem~1.7.11}
+Let $\mu$ be a measure and let $F_1,\dots,F_n$ ($n\ge1$) be real functions with $|F_i|^n$ integrable.  Then
+\[
+\Bigl|\int\prod_{i\le n}F_i\,d\mu\Bigr|\le\frac1n\sum_{i\le n}\int|F_i|^n\,d\mu .
+\]
+\end{lemma}
+\begin{proof}
+  \leanok
+Pointwise $\prod_i|F_i|\le\frac1n\sum_i|F_i|^n$ by the arithmetic--geometric mean inequality.  Integrate, using $|\int f|\le\int|f|$.
+\end{proof}
+
+\begin{lemma}[The law of one coordinate of the path]
+\label{lem:sg-tal:projpath-law}
+  \lean{ProbabilityTheory.map_prod_add_gaussianReal,
+        ProbabilityTheory.map_dotProduct_add_dotProduct_prod,
+        SpinGlasses.map_projPath_apply}
+  \leanok
+\talsource{implicit in the proof of Theorem~1.7.11 (each coordinate of the interpolating vector is Gaussian)}
+If $X_1$ has law $\mathcal N(m_1,v_1)$ under $\mu_1$ and $X_2$ has law $\mathcal N(m_2,v_2)$ under $\mu_2$, then $(\omega_1,\omega_2)\mapsto X_1(\omega_1)+X_2(\omega_2)$ has law
+$\mathcal N(m_1+m_2,v_1+v_2)$ under $\mu_1\otimes\mu_2$.  In particular, for $a_1\in\mathbb R^{K_1}$, $a_2\in\mathbb R^{K_2}$ and standard Gaussian vectors $\xi_1,\xi_2$, the law of
+$a_1\cdot\xi_1+a_2\cdot\xi_2$ is $\mathcal N(0,a_1\cdot a_1+a_2\cdot a_2)$, and the coordinate $Z_{s,\ell}$ of the projection path has law
+$\mathcal N\bigl(0,(\cos s\,v)^2+\sin^2s\,u_\ell\cdot u_\ell\bigr)$.
+\end{lemma}
+\begin{proof}
+  \leanok
+The law of $(X_1,X_2)$ under $\mu_1\otimes\mu_2$ is the product of the two laws, so the law of the sum is the convolution $\mathcal N(m_1,v_1)*\mathcal N(m_2,v_2)=\mathcal N(m_1+m_2,v_1+v_2)$.
+The law of $a\cdot\xi$ for a standard Gaussian vector $\xi$ is $\mathcal N(0,a\cdot a)$.  For $Z_{s,\ell}$ take $a_1=\cos s\,v\,e_\ell$ and $a_2=\sin s\,u_\ell$.
+\end{proof}
+
 \begin{lemma}[A bound on the path functional, uniform in $N$ and in the observable]
 \label{lem:sg-tal:projpath-bound}
-  \uses{lem:sg-tal:projpath-mgf}
+  \uses{lem:sg-tal:projpath-law, lem:sg-tal:amgm-integral}
   \lean{SpinGlasses.abs_integral_derivProd_projPath_le,
         abs_dotProduct_le_of_self_le,
         SpinGlasses.abs_projGram_le,
         SpinGlasses.pairCount_le,
-        SpinGlasses.exists_abs_projSum_le_of_bound}
+        SpinGlasses.abs_projSum_le}
   \leanok
 \talsource{the bound $|\varphi^{(r)}(t)|\le KN^{-r/2}$ in the proof of Theorem~1.7.11, here without the Gibbs average}
-Let $m\ge1$, $r\ge0$, $B\ge0$, and let $C_j\ge0$ ($j\le2r$) and $c\ge0$ be given.  There is $C\ge0$, depending only on $m,r,B,(C_j)_{j\le2r},c$ and \emph{not on $V$}, such that for every smooth $V$ with $|V^{(j)}(x)|\le C_je^{c|x|}$ ($j\le2r$), every $N$, all vectors $u_\ell\in\mathbb R^N$ with $u_\ell\cdot u_\ell\le B$, every $v$ with $v^2\le B$ and every $s\in\mathbb R$,
+Let $m\ge1$, $J,r\in\mathbb N$ and $B,M\in\mathbb R$.  Assume that for every $j\le J$ and every variance $0\le w\le B$ the function $|V^{(j)}|^m$ is integrable against $\mathcal N(0,w)$, with
+$\int|V^{(j)}|^m\,d\mathcal N(0,w)\le M$.  Then for every $N$, all $u_\ell\in\mathbb R^N$ with $u_\ell\cdot u_\ell\le B$, every $v$ with $v^2\le B$, every $s\in\mathbb R$ and every
+multi-index $a$ with all $a_\ell\le J$,
 \[
-\bigl|\mathrm{projSum}_r(s)\bigr|\le C\sum_{p}\bigl|\mathrm{pairProd}(p)\bigr|,
+\bigl|\mathbb E\,F^{(a)}(Z_s)\bigr|\le M .
 \]
-the sum over lists of $r$ pairs.  The single-multiindex ingredient is: if $|F^{(a)}(x)|\le C_0\exp(c'\sum_\ell|x_\ell|)$ then $|\mathbb E\,F^{(a)}(Z_s)|\le2C_0\exp(\frac{(mc')^2}{2}\max(B,0))$.  Moreover $|u_\ell\cdot u_k|\le B$ and $|T_{\ell k}|\le2B$.
+If the assumption holds with $J=2r$, then
+\[
+\bigl|\mathrm{projSum}_r(s)\bigr|\le M\sum_{p}\bigl|\mathrm{pairProd}(p)\bigr|,
+\]
+the sum over lists of $r$ pairs.  Moreover $|u_\ell\cdot u_k|\le B$ and $|T_{\ell k}|\le2B$.
 \end{lemma}
 \begin{proof}
   \leanok
-\emph{Step 1 (one multiindex).} Suppose $|F^{(a)}(x)|\le C_0\exp(c'\sum_\ell|x_\ell|)$, with $m$ coordinates and $b=mc'$. By Jensen's inequality (convexity of $\exp$) and $e^{|x|}\le e^{x}+e^{-x}$,
+\emph{Step 1 (one multi-index).} By Lemma~\ref{lem:sg-tal:amgm-integral} applied to the $m$ factors $V^{(a_\ell)}(Z_{s,\ell})$,
 \[
-|F^{(a)}(x)|\le C_0\,\frac1m\sum_{\ell\le m}e^{b|x_\ell|}\le C_0\,\frac1m\sum_{\ell\le m}\big(e^{bx_\ell}+e^{-bx_\ell}\big).
+\bigl|\mathbb E\,F^{(a)}(Z_s)\bigr|\le\frac1m\sum_{\ell\le m}\mathbb E\,\bigl|V^{(a_\ell)}(Z_{s,\ell})\bigr|^m .
 \]
-\emph{Step 2 (Gaussian moment generating function).} By Lemma~\ref{lem:sg-tal:projpath-mgf} each of the $2m$ expectations is
-\[
-\mathbb Ee^{\pm bZ_{s,\ell}}=\exp\Big(\frac{b^2}2\big(\cos^2s\,v^2+\sin^2s\,u_\ell\cdot u_\ell\big)\Big)\le\exp\Big(\frac{b^2B}2\Big),
-\]
-hence $|\mathbb E\,F^{(a)}(Z_s)|\le2C_0\exp\big(\tfrac{(mc')^2}2\max(B,0)\big)$, which depends on neither $N$ nor $s$.
+\emph{Step 2 (the law of one coordinate).} By Lemma~\ref{lem:sg-tal:projpath-law}, $Z_{s,\ell}$ is a centered Gaussian of variance $w_\ell=\cos^2s\,v^2+\sin^2s\,u_\ell\cdot u_\ell\le B$.  So
+$\mathbb E|V^{(a_\ell)}(Z_{s,\ell})|^m=\int|V^{(a_\ell)}|^m\,d\mathcal N(0,w_\ell)\le M$, and the assumption also gives the integrability needed in Step~1.  The average of $m$ numbers at most $M$ is at most $M$.
 \emph{Step 3 (overlaps).} $|u\cdot u'|\le\frac12(u\cdot u+u'\cdot u')\le B$, and $|T_{\ell\ell}|\le2B$ since $0\le u_\ell\cdot u_\ell\le B$ and $0\le v^2\le B$.
-\emph{Step 4 (the path functional).} Take absolute values term by term and apply Step~2 to each of the finitely many multiplicities $a=\mathrm{pairCount}(p)$. Each multiplicity is at most $2r$ (the total multiplicity of a list of $r$ pairs is $2r$), so only derivatives of order $\le2r$ enter, with $C_0=\prod_\ell C_{a_\ell}$ and $c'=mc$ (Lemma~\ref{lem:sg-tal:derivprod}). The resulting constant is the sum over the $(m^2)^r$ lists of
-\[
-2\prod_\ell C_{\mathrm{pairCount}(p)_\ell}\;\exp\Big(\frac{(m^2c)^2}2\max(B,0)\Big),
-\]
-which does not involve $V$.
-\emph{Design note.}  The book only needs a constant for one fixed $U$.  We keep the dependence on $V$ explicit through the bounds $C_j,c$ because Section~1.7 is applied to the families $U(x)=e^{\varepsilon\beta x}$, $xe^{\varepsilon\beta x}$ with $|\beta|\le\beta_0$ (Corollary~\ref{thm:sg-tal:cor-1713}), and the book's claim that the constants stay bounded as $\beta$ varies is exactly this uniformity.
+\emph{Step 4 (the path functional).} Take absolute values term by term in $\mathrm{projSum}_r$ and apply Steps~1--2 to each multiplicity $a=\mathrm{pairCount}(p)$.  Its entries are at most $2r$, because a list of $r$ pairs has total multiplicity $2r$.
+\emph{Design note.}  The bound depends on $V$ only through the moment bound $M$.  The book needs a constant for one fixed $U$.  The uniform version is used twice: for the cut-offs of $U$ in
+Theorem~\ref{thm:sg-tal:gibbs-fluct-196}, and for the families $U(x)=e^{\varepsilon\beta x}$, $xe^{\varepsilon\beta x}$ with $|\beta|\le\beta_0$ in Corollary~\ref{thm:sg-tal:cor-1713}, where the
+book's claim that the constants stay bounded as $\beta$ varies is exactly this uniformity.
 \end{proof}
 
 \begin{lemma}[Continuity and measurability of the path]
@@ -4474,19 +4628,22 @@ $\mathrm{projSum}_0$ has a single term, the empty list, so $\mathrm{projSum}_0(s
 \begin{theorem}[The Taylor step of Theorem~1.7.11]
 \label{thm:sg-tal:gibbs-taylor}
   \uses{lem:sg-tal:taylor-vanishing, lem:sg-tal:gibbs-chain, lem:sg-tal:gibbs-endpoint}
-  \lean{SpinGlasses.exists_gibbs_fluctuation_abs_le}
+  \lean{SpinGlasses.abs_gibbs_fluctuation_le}
   \leanok
 \talsource{proof of Theorem~1.7.11: $\varphi(1)$ is bounded by Taylor's formula from $\varphi^{(r)}(0)=0$ ($r<2k$) and $|\varphi^{(2k)}|\le KN^{-k}$}
-Let $m\ge1$ and let $(C_j)_{j\le2m}$, $c\ge0$ be given.  There is $C\ge0$, depending only on $m,(C_j),c$ (not on $N$, on $\alpha$, on the energy $f$ or on the observables), such that for every exponentially tame $V$ with $|V^{(j)}(x)|\le C_je^{c|x|}$ ($j\le2m$), every $v^2\le4$ with $\int V(vt)\,d\gamma_1(t)=0$, every Gibbs measure $\mu=G_f$ on a finite set $\alpha$ and every $u:\alpha\to\mathbb R^N$ with $u\cdot u\le4$ and Gibbs mean zero,
+Let $m\ge1$ and $M\in\mathbb R$.  Let $V$ be exponentially tame, with $\int V(vt)\,d\gamma_1(t)=0$ for some $v^2\le4$, such that for every $j\le2m$ and every variance $0\le w\le4$ the
+function $|V^{(j)}|^m$ is integrable against $\mathcal N(0,w)$ with $\int|V^{(j)}|^m\,d\mathcal N(0,w)\le M$.  Then for every Gibbs measure $\mu=G_f$ on a finite set $\alpha$ and every
+$u:\alpha\to\mathbb R^N$ with $u\cdot u\le4$ and Gibbs mean zero,
 \[
-\Bigl|\mathbb E_y\Bigl(\int V\bigl(u(a)\cdot y\bigr)d\mu(a)\Bigr)^m\Bigr|\le C\sum_{p}\int\bigl|\mathrm{pairProd}(T(u(\boldsymbol\sigma),v))(p)\bigr|\,d\mu^{\otimes m}(\boldsymbol\sigma),
+\Bigl|\mathbb E_y\Bigl(\int V\bigl(u(a)\cdot y\bigr)d\mu(a)\Bigr)^m\Bigr|\le\frac{M}{2^mm!}\sum_{p}\int\bigl|\mathrm{pairProd}(T(u(\boldsymbol\sigma),v))(p)\bigr|\,d\mu^{\otimes m}(\boldsymbol\sigma),
 \]
 the sum over all $m^{2m}$ lists $p$ of $m$ pairs of replicas.  For observables $|\xi_i|\le1$ one takes $u=N^{-1/2}(\xi-\langle\xi\rangle)$, by Lemma~\ref{lem:sg-tal:centered-mean} and Lemma~\ref{lem:sg-tal:gibbs-chain}(c).
 \end{theorem}
 \begin{proof}
   \leanok
 Apply Lemma~\ref{lem:sg-tal:taylor-vanishing} with $n=m$ to the chain $Q_r$ of Lemma~\ref{lem:sg-tal:gibbs-chain}: (a) is the chain relation, (b) gives $Q_r(0)=0$ for $r<m$, and (c) gives $|Q_m|\le M$ with
-$M=C_0\sum_p\int|\mathrm{pairProd}|$, uniformly in $s$.  Hence $|Q_0(\pi/2)|\le M/(2^mm!)$, and $Q_0(\pi/2)$ is the left side by Lemma~\ref{lem:sg-tal:gibbs-endpoint}; take $C=C_0/(2^mm!)$.  Here $C_0$ is the constant of Lemma~\ref{lem:sg-tal:projpath-bound} with $r=m$ and $B=4$, which is why the dependence on $V$ is only through the bounds $C_j$, $c$ (for a single tame $V$ such bounds exist: \texttt{ExpTame.exists\_bound\_upTo}).
+the bound $M\sum_p\int|\mathrm{pairProd}|$, uniformly in $s$ (Lemma~\ref{lem:sg-tal:projpath-bound} with $r=m$ and $B=4$).  Hence $|Q_0(\pi/2)|\le\frac{M}{2^mm!}\sum_p\int|\mathrm{pairProd}|$, and $Q_0(\pi/2)$ is the left side by Lemma~\ref{lem:sg-tal:gibbs-endpoint}.
+Exponential tameness is used only to differentiate under the integral in Lemma~\ref{lem:sg-tal:gibbs-chain}; the bound depends on $V$ only through $M$.
 \emph{Comparison with the book.}  The book takes $m=2k$, obtains $|\varphi^{(2k)}|\le KN^{-k}$ by H\"older's inequality and gets the same factor $1/(2k)!$ from Taylor's formula.
 Here the sum over lists is kept and estimated in Part~E.
 \end{proof}
@@ -4587,20 +4744,120 @@ on each of the $2k$ factors.  There are $((2k)^2)^{2k}$ lists.
 
 \begin{theorem}[The model-independent core of Theorem~1.7.11]
 \label{thm:sg-tal:gibbs-fluct-core}
-  \uses{thm:sg-tal:gibbs-taylor, thm:sg-tal:gram-moments, lem:sg-tal:amgm-pairprod}
+  \uses{thm:sg-tal:gibbs-taylor, thm:sg-tal:gram-moments, lem:sg-tal:amgm-pairprod, lem:sg-tal:exptame-moments}
   \lean{SpinGlasses.sub_integral_count_tilted_eq,
+        SpinGlasses.exists_gibbs_fluctuation_pow_le_of_moment,
         SpinGlasses.exists_gibbs_fluctuation_pow_le}
   \leanok
 \talsource{proof of Theorem~1.7.11, Eqs.~(1.200)--(1.205), before averaging over the disorder}
-Let $k\ge1$ and let $(C_j)_{j\le4k}$, $c\ge0$ be given.  There is $C\ge0$, depending only on $k,(C_j),c$, such that the following holds.  Let $V$ be exponentially tame with $|V^{(j)}(x)|\le C_je^{c|x|}$ ($j\le4k$), let $q\ge0$ and $v^2=1-q$ with $\int V(vt)\,d\gamma_1(t)=0$, let $\mu=G_f$ be a Gibbs measure on a finite set $\alpha$ with observables $\xi_i$ satisfying $\xi_i^2=1$, $N\ge1$, and $u=N^{-1/2}(\xi-\langle\xi\rangle)$.  Then
+Let $k\ge1$.  There is $C\ge0$, depending only on $k$, such that the following holds.  Let $M\in\mathbb R$ and let $V$ be exponentially tame, such that for every $j\le4k$ and every variance
+$0\le w\le4$ the function $|V^{(j)}|^{2k}$ is integrable against $\mathcal N(0,w)$ with integral at most $M$.  Let $q\ge0$ and $v^2=1-q$ with $\int V(vt)\,d\gamma_1(t)=0$, let $\mu=G_f$ be a
+Gibbs measure on a finite set $\alpha$ with observables $\xi_i$ satisfying $\xi_i^2=1$, $N\ge1$, and $u=N^{-1/2}(\xi-\langle\xi\rangle)$.  Then
 \[
-\mathbb E_y\Bigl(\int V\bigl(u(a)\cdot y\bigr)\,d\mu(a)\Bigr)^{2k}\le C\,J_k .
+\mathbb E_y\Bigl(\int V\bigl(u(a)\cdot y\bigr)\,d\mu(a)\Bigr)^{2k}\le C\,M\,J_k .
 \]
+\emph{Exponential form.}  Given numbers $(C_j)_{j\le4k}$ and $c$, there is $C'\ge0$ such that the same bound holds with $C'$ in place of $CM$ for every exponentially tame $V$ with
+$|V^{(j)}(x)|\le C_je^{c|x|}$ ($j\le4k$).
 Moreover $\int g\,d\mu-c_0=\int(g-c_0)\,d\mu$ for a probability measure $\mu$ (used to pass from $U$ to $V=U-c_0$).
 \end{theorem}
 \begin{proof}
   \leanok
-Theorem~\ref{thm:sg-tal:gibbs-taylor} with $m=2k$ applies: $v^2=1-q\le1\le4$, $|\xi_i|\le1$ because $\xi_i^2=1$, and $u$ has Gibbs mean zero and $u\cdot u\le4$ (Lemma~\ref{lem:sg-tal:centered-mean}, Lemma~\ref{lem:sg-tal:gibbs-chain}(c)).  It bounds the left side, which is $\le$ its absolute value, by $C_1\sum_p\int|\mathrm{pairProd}|\,d\mu^{\otimes2k}$, and Lemma~\ref{lem:sg-tal:amgm-pairprod} bounds the sum by $(2k)^{4k}\,2k\,4^{2k}J_k$.  Take $C=C_1(2k)^{4k}\,2k\,4^{2k}$.
+Theorem~\ref{thm:sg-tal:gibbs-taylor} with $m=2k$ applies: $v^2=1-q\le1\le4$, $|\xi_i|\le1$ because $\xi_i^2=1$, and $u$ has Gibbs mean zero and $u\cdot u\le4$ (Lemma~\ref{lem:sg-tal:centered-mean}, Lemma~\ref{lem:sg-tal:gibbs-chain}(c)).  It bounds the left side, which is at most its absolute value, by $\frac{M}{2^{2k}(2k)!}\sum_p\int|\mathrm{pairProd}|\,d\mu^{\otimes2k}$, and Lemma~\ref{lem:sg-tal:amgm-pairprod} bounds the sum by $(2k)^{4k}\,2k\,4^{2k}J_k$.
+For the exponential form, Lemma~\ref{lem:sg-tal:exptame-moments} gives, for $j\le4k$ and $w\le4$, $\int|V^{(j)}|^{2k}\,d\mathcal N(0,w)\le|C_j|^{2k}\cdot2e^{2(2kc)^2}$, so one may take $M=\sum_{j\le4k}|C_j|^{2k}\cdot2e^{2(2kc)^2}$ and $C'=CM$.
+\end{proof}
+
+\begin{lemma}[Gaussian moments uniform in the variance]
+\label{lem:sg-tal:gauss-moments-uniform}
+  \lean{Real.sqrt_le_exp,
+        ProbabilityTheory.gaussianPDFReal_le_two_mul_sqrt_mul,
+        ProbabilityTheory.lintegral_gaussianReal_le_of_two_mul_le,
+        ProbabilityTheory.exists_integral_gaussianReal_le,
+        ProbabilityTheory.integrable_comp_mul_gaussianReal_of_integrable}
+  \leanok
+\talsource{no counterpart in the book; this is how (1.196) enters the formalization}
+Let $m\in\mathbb R$, $0<w$ and $2w\le b$, and write $\varphi_{m,w}$ for the density of $\mathcal N(m,w)$.
+\begin{enumerate}
+\item For $|x-m|\ge1$, $\varphi_{m,w}(x)\le2\sqrt b\,\varphi_{m,b}(x)$.
+\item If $f\ge0$ is measurable and $f\le S$ on $[m-1,m+1]$, then $\int f\,d\mathcal N(m,w)\le S+2\sqrt b\int f\,d\mathcal N(m,b)$, also for $w=0$.
+\item If $f\ge0$ is continuous and integrable against $\mathcal N(m,2B)$, there is $M$ such that for every $0\le w\le B$, $f$ is integrable against $\mathcal N(m,w)$ and $\int f\,d\mathcal N(m,w)\le M$.
+\item If $g$ is integrable against $\mathcal N(0,v^2)$, then $t\mapsto g(vt)$ is integrable against $\mathcal N(0,1)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (density ratio).}  Since $\frac1w-\frac1b\ge\frac1{2w}$,
+\[
+\frac{\varphi_{m,w}(x)}{\varphi_{m,b}(x)}=\sqrt{\frac bw}\exp\Bigl(-\frac{(x-m)^2}{2}\Bigl(\frac1w-\frac1b\Bigr)\Bigr)\le\sqrt{\frac bw}\,e^{-(x-m)^2/(4w)} .
+\]
+For $|x-m|\ge1$ this is at most $\sqrt b\,w^{-1/2}e^{-1/(4w)}=2\sqrt b\,\sqrt t\,e^{-t}$ with $t=1/(4w)$, and $\sqrt t\le e^t$ for all real $t$.  This proves (a).
+\emph{Step 2.}  For (b), split $\mathbb R$ into $[m-1,m+1]$, where $f\le S$ and the Gaussian has mass at most $1$, and its complement, where (a) applies.  For $w=0$ the law is the point mass at $m$ and $f(m)\le S$.
+\emph{Step 3.}  For (c), $f$ is bounded on the compact interval $[m-1,m+1]$ by some $S$; apply (b) with $b=2B$.  A finite lower integral gives integrability.
+\emph{Step 4.}  For (d), the image of $\mathcal N(0,1)$ under $t\mapsto vt$ is $\mathcal N(0,v^2)$.
+\end{proof}
+
+\begin{lemma}[Gaussian moments of cut-offs, uniformly]
+\label{lem:sg-tal:cutoff-moments}
+  \uses{lem:sg-tal:gauss-moments-uniform, lem:sg-tal:smooth-cutoff}
+  \lean{ProbabilityTheory.exists_integral_abs_iterate_deriv_cutoff_pow_le}
+  \leanok
+\talsource{no counterpart in the book}
+Let $U$ be smooth and satisfy (1.196), let $\chi$ be smooth with $|\chi^{(i)}|\le A_i$, and let $J\in\mathbb N$, $p\ge1$, $B\ge0$ and $K\in\mathbb R$.  There is $M$ such that, with
+$U_{c,c_0}(x)=\chi(cx)U(x)-c_0$, for all $|c|\le1$, $|c_0|\le K$, $j\le J$ and $0\le w\le B$ the function $|U_{c,c_0}^{(j)}|^p$ is integrable against $\mathcal N(0,w)$ and
+$\int|U_{c,c_0}^{(j)}|^p\,d\mathcal N(0,w)\le M$.
+\end{lemma}
+\begin{proof}
+  \leanok
+\emph{Step 1 (one dominating function).}  By Lemma~\ref{lem:sg-tal:smooth-cutoff}(b) and (e), $|U_{c,c_0}^{(j)}|\le G_j$ with
+\[
+G_j(x)=\sum_{i\le j}\binom ji A_i\,|U^{(j-i)}(x)|+|K| ,
+\]
+which depends neither on $c$ nor on $c_0$.
+\emph{Step 2.}  $G_j^p$ is continuous and nonnegative.  It is integrable against $\mathcal N(0,2B)$: by (1.196) each $|U^{(j-i)}|^p$ is, and a finite sum of functions in $L^p$ is in $L^p$.
+Lemma~\ref{lem:sg-tal:gauss-moments-uniform}(c) gives $M_j$ with $\int G_j^p\,d\mathcal N(0,w)\le M_j$ for all $w\le B$.
+\emph{Step 3.}  Take $M=\max_{j\le J}M_j$ and use $|U_{c,c_0}^{(j)}|^p\le G_j^p$.
+\end{proof}
+
+\begin{lemma}[Fatou's lemma for real integrals]
+\label{lem:sg-tal:fatou-real}
+  \lean{ProbabilityTheory.lintegral_le_of_tendsto_of_lintegral_le,
+        ProbabilityTheory.lintegral_ofReal_le_of_tendsto_of_integral_le,
+        ProbabilityTheory.integral_le_of_tendsto_of_integral_le}
+  \leanok
+\talsource{no counterpart in the book; the statement and its form follow \href{https://github.com/TauCetiProject/TauCeti/blob/d9f46186f06f610d6009b27ece7567b9afb48889/TauCeti/MeasureTheory/Integral/Bochner/Fatou.lean}{TauCeti's Fatou lemma for real integrals}}
+Let $F_n\to f$ almost everywhere along a countably generated filter, where eventually $F_n$ is integrable and almost everywhere nonnegative, and frequently $\int F_n\,d\mu\le B$.  Then
+$\int f\,d\mu\le B$; no dominating function is needed.
+\end{lemma}
+\begin{proof}
+  \leanok
+Choose a sequence $n_k$ along which all three properties hold (the filter is countably generated).  Fatou's lemma for lower integrals gives $\int^-\max(f,0)\le\liminf_k\int F_{n_k}\le B$.  Since $f\ge0$ almost everywhere, as a limit of nonnegative functions, and is a.e.\ measurable, as a limit of measurable functions, $\int f$ is the real part of this lower integral.
+\end{proof}
+
+\begin{theorem}[The core of Theorem~1.7.11 under the book's hypothesis (1.196)]
+\label{thm:sg-tal:gibbs-fluct-196}
+  \uses{thm:sg-tal:gibbs-fluct-core, lem:sg-tal:cutoff-moments, lem:sg-tal:smooth-cutoff, lem:sg-tal:exptame-moments, lem:sg-tal:gauss-moments-uniform, lem:sg-tal:fatou-real}
+  \lean{SpinGlasses.ExpTame.sub_const,
+        SpinGlasses.ExpTame.integrable_comp_mul_gaussianReal,
+        SpinGlasses.ExpTame.integral_sub_const_mul_gaussianReal,
+        MeasureTheory.integrable_pow_integral_of_abs_le,
+        SpinGlasses.exists_gibbs_fluctuation_pow_le_of_gaussian_moments}
+  \leanok
+\talsource{proof of Theorem~1.7.11, Eqs.~(1.200)--(1.205), before averaging over the disorder, under (1.196)}
+Let $U$ be smooth and satisfy (1.196), let $k\ge1$ and $0\le q\le1$.  There is $C\ge0$ such that for every Gibbs measure $\mu=G_f$ on a finite set $\alpha$ with observables $\xi_i$,
+$\xi_i^2=1$, every $N\ge1$ and $u=N^{-1/2}(\xi-\langle\xi\rangle)$,
+\[
+\mathbb E_y\Bigl(\int U\bigl(u(a)\cdot y\bigr)\,d\mu(a)-\mathbb E_\xi U(\xi\sqrt{1-q})\Bigr)^{2k}\le C\,J_k .
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+Put $v=\sqrt{1-q}$ and fix the cut-off $\chi$ of Lemma~\ref{lem:sg-tal:smooth-cutoff}(a).  For $n\in\mathbb N$ let $U_n(x)=\chi(x/(n+1))U(x)$, $c_n=\mathbb E_\xi U_n(v\xi)$ and $V_n=U_n-c_n$.
+\emph{Step 1 (the cut-offs are tame).}  $U_n$ is smooth with compact support, so it is exponentially tame (Lemma~\ref{lem:sg-tal:exptame-moments}), and so is $V_n$.  Hence $U_n(v\,\cdot)$ is integrable against $\gamma_1$ and $\int V_n(vt)\,d\gamma_1(t)=0$.
+\emph{Step 2 (uniform moments).}  By (1.196) and Lemma~\ref{lem:sg-tal:gauss-moments-uniform}(d), $U(v\,\cdot)$ is integrable against $\gamma_1$, so $c_n\to c=\mathbb E_\xi U(v\xi)$ by
+Lemma~\ref{lem:sg-tal:smooth-cutoff}(d).  In particular $|c_n|\le K$ for some $K$.  Lemma~\ref{lem:sg-tal:cutoff-moments} with $c=1/(n+1)$, $c_0=c_n$, $J=4k$, $p=2k$ and $B=4$ gives $M$, independent
+of $n$, bounding the moments required in Theorem~\ref{thm:sg-tal:gibbs-fluct-core}.
+\emph{Step 3 (each cut-off).}  By Theorem~\ref{thm:sg-tal:gibbs-fluct-core}, $\mathbb E_y\bigl(\int V_n(u(a)\cdot y)\,d\mu(a)\bigr)^{2k}\le C_0MJ_k$ for every $n$, with $C_0$ depending only on $k$.
+\emph{Step 4 (limit).}  For fixed $y$, $\int V_n(u(a)\cdot y)\,d\mu(a)\to\int U(u(a)\cdot y)\,d\mu(a)-c$ by Lemma~\ref{lem:sg-tal:smooth-cutoff}(d), since $\mu$ is a probability measure.  The integrands are even
+powers, hence nonnegative, and integrable in $y$, being powers of averages of the bounded function $V_n$.  Lemma~\ref{lem:sg-tal:fatou-real} gives the claim with $C=C_0M$.
 \end{proof}
 
 \begin{definition}[The SK Gibbs energy and the spin observables]
@@ -4618,14 +4875,11 @@ For $g\in\mathbb R^{\mathrm{FinPairs}\,N}$ let $f_g(a)=\frac{\beta}{\sqrt N}\sum
 
 \begin{theorem}[General Gaussian fluctuation principle (Theorem~1.7.11)]
 \label{thm:sg-tal:general-fluct}
-  \uses{def:sg-tal:exptame, thm:sg-tal:gibbs-taylor, thm:sg-tal:gram-moments, lem:sg-tal:amgm-pairprod, thm:sg-tal:overlap-moments-all, def:sg-tal:sk-gibbs-energy}
-  \lean{SpinGlasses.ExpTame.sub_const,
-        SpinGlasses.ExpTame.integrable_comp_mul_gaussianReal,
-        SpinGlasses.ExpTame.integral_sub_const_mul_gaussianReal,
-        SpinGlasses.sk_general_gaussian_fluctuation}
+  \uses{thm:sg-tal:gibbs-fluct-196, thm:sg-tal:overlap-moments-all, def:sg-tal:sk-gibbs-energy}
+  \lean{SpinGlasses.sk_general_gaussian_fluctuation}
   \leanok
 \talsource{Theorem~1.7.11, Eq.~(1.197)}
-Let $\beta,h\in\mathbb R$ with $4\beta^2<1$, let $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, and let $U:\mathbb R\to\mathbb R$ be exponentially tame.  Let $y$ be a standard Gaussian vector independent of the disorder $g$, and
+Let $\beta,h\in\mathbb R$ with $4\beta^2<1$, let $q=\mathbb E\tanh^2(\beta\sqrt q\,z+h)$, and let $U:\mathbb R\to\mathbb R$ be smooth with $\mathbb E|U^{(j)}(z)|^n<\infty$ for every centered Gaussian $z$ and all $j,n\in\mathbb N$ (Eq.~(1.196)).  Let $y$ be a standard Gaussian vector independent of the disorder $g$, and
 $\dot\sigma_i=\sigma_i-\langle\sigma_i\rangle$ in the $N$-spin SK model at $(\beta,h)$.  For every $k\ge1$ there is $K>0$, depending on $k,U,\beta,h,q$ only, such that for all $N\ge1$
 \[
 \mathbb E\Bigl(\Bigl\langle U\Bigl(\frac1{\sqrt N}\sum_{i\le N}y_i\dot\sigma_i\Bigr)\Bigr\rangle-\mathbb E_\xi U(\xi\sqrt{1-q})\Bigr)^{2k}\le\frac K{N^k},
@@ -4634,26 +4888,18 @@ where $\mathbb E$ is the expectation over the disorder and over $y$, and $\mathb
 \end{theorem}
 \begin{proof}
   \leanok
-\emph{Step 1 (centering).} Put $c=\mathbb E_\xi U(\xi\sqrt{1-q})$, $V=U-c$ and $v=\sqrt{1-q}$. Here $q\in[0,1]$ because it is the integral of $\tanh^2\in[0,1]$ (\texttt{fixedPoint\_mem\_Icc}), so $v^2=1-q\le4$. The function $V$ is exponentially tame and, because $U(v\,\cdot\,)$ is integrable against a Gaussian,
-\[
-\int V(vt)\,d\gamma_1(t)=0\qquad\text{(Eq.~(1.199))}.
-\]
-\emph{Step 2 (fixed disorder).} Fix $g$ and let $\mu_g$ be the Gibbs measure of $f_g$. Since $\mu_g$ is a probability measure,
-\[
-\langle U(\dot S)\rangle-c=\int V(\dot S)\,d\mu_g .
-\]
-By Theorem~\ref{thm:sg-tal:gibbs-fluct-core} (the book's steps (1.200)--(1.205): Taylor's formula and (1.201)), with $C$ the constant for the explicit bounds of $V$ given by \texttt{ExpTame.exists\_bound\_upTo},
+\emph{Step 1 (fixed disorder).} Put $c=\mathbb E_\xi U(\xi\sqrt{1-q})$.  Here $q\in[0,1]$ because it is the integral of $\tanh^2\in[0,1]$ (\texttt{fixedPoint\_mem\_Icc}).  Fix $g$ and let $\mu_g$ be the Gibbs measure of $f_g$.  By Theorem~\ref{thm:sg-tal:gibbs-fluct-196} (the book's steps (1.200)--(1.205): Taylor's formula and (1.201)), with a constant $C$ that does not depend on $g$ or $N$,
 \[
 0\le\mathbb E_y\big(\langle U(\dot S)\rangle-c\big)^{2k}\le C\,J_k(g),
 \]
 where the left side is nonnegative as an even power.
-\emph{Step 3 (integrate over $g$).} $J_k(g)$ is integrable in $g$ (a Gibbs average of a bounded function), and $\mathbb E_gJ_k(g)\le K'/N^k$ by Theorem~\ref{thm:sg-tal:overlap-moments-all}. Hence
+\emph{Step 2 (integrate over $g$).} $J_k(g)$ is integrable in $g$ (a Gibbs average of a bounded function), and $\mathbb E_gJ_k(g)\le K'/N^k$ by Theorem~\ref{thm:sg-tal:overlap-moments-all}. Hence
 \[
 \mathbb E\Big(\langle U(\dot S)\rangle-c\Big)^{2k}\le C\,\mathbb E_gJ_k(g)\le\frac{C K'}{N^k}\le\frac K{N^k},\qquad K=CK'+1 .
 \]
-\emph{Deviations from the book.}  (i) The interpolation is carried out in the angle $s$, with $t=\sin^2s$ never introduced: the chain relation $Q_r'=\sin s\cos s\,Q_{r+1}$ (Theorem~\ref{thm:sg-tal:projsum-deriv}) and the fencing lemma replace the formula $\varphi^{(r)}=2^{-r}\sum\mathbb E\langle T\cdots T\,F^{(\mathbf s)}\rangle$ and Taylor's theorem.  (ii) The Gaussian factor is bounded uniformly (Lemma~\ref{lem:sg-tal:projpath-bound}) instead of by H\"older's inequality, which is why $U$ is assumed exponentially tame rather than satisfying (1.196).
+\emph{Deviations from the book.}  (i) The interpolation is carried out in the angle $s$, with $t=\sin^2s$ never introduced: the chain relation $Q_r'=\sin s\cos s\,Q_{r+1}$ (Theorem~\ref{thm:sg-tal:projsum-deriv}) and the fencing lemma replace the formula $\varphi^{(r)}=2^{-r}\sum\mathbb E\langle T\cdots T\,F^{(\mathbf s)}\rangle$ and Taylor's theorem.  (ii) The Gaussian factor is bounded by Lemma~\ref{lem:sg-tal:amgm-integral} and the Gaussian law of each path coordinate (Lemma~\ref{lem:sg-tal:projpath-bound}) instead of by H\"older's inequality.  The Taylor step is proved for exponentially tame functions, and the general case of (1.196) follows by smooth cut-offs and Fatou's lemma (Theorem~\ref{thm:sg-tal:gibbs-fluct-196}).
 (iii) The bound is deterministic in the Gibbs measure and model independent (Theorem~\ref{thm:sg-tal:gibbs-fluct-core}): for every disorder $g$, $\mathbb E_y(\cdot)^{2k}\le C\,J_k(g)$, and only the last step integrates over $g$.  (iv) The theorem is stated with the centered vector $(N^{-1/2}(\sigma_i-\langle\sigma_i\rangle))_i$ dotted with $y$.
-Formalized in \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianFluctuation.lean}, \texttt{GibbsFluctuationMoment.lean} (the core), \texttt{GibbsGramMoments.lean} and \texttt{GibbsProjectionBound.lean}; the three \texttt{ExpTame} lemmas used here (shift by a constant, integrability, Gaussian mean zero) live in \texttt{GaussianProjectionPath.lean} with the definition of \texttt{ExpTame}.
+Formalized in \texttt{SpinGlasses/Talagrand/GaussianFluctuation/SKGaussianFluctuation.lean}, \texttt{GibbsFluctuationMoment.lean} (the core), \texttt{GibbsGramMoments.lean} and \texttt{GibbsProjectionBound.lean}; the model-free tools (uniform Gaussian moments, cut-offs, Fatou's lemma) are in \texttt{ForMathlib}.
 \end{proof}
 
 \subsection{Fixed-point shift under parameter perturbation (Lemma~1.7.5)}

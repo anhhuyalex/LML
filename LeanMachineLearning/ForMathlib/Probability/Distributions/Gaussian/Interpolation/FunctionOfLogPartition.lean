@@ -25,6 +25,10 @@ Eq. (1.125) (the case `W(x) = (x - a)^k` in the proof of Theorem 1.4.11).
 * `ProbabilityTheory.fderiv_comp_log_sum_exp_single`,
   `ProbabilityTheory.fderiv_fderiv_comp_log_sum_exp_single`: gradient and Hessian of `F_W`.
 * `ProbabilityTheory.hasDerivAt_integral_comp_log_sum_exp_trig`: the derivative along the path.
+* `ProbabilityTheory.hasDerivAt_integral_comp_log_sum_exp_trig_gaussian_field`: the same with an
+  independent Gaussian external field `h` inside the expectation (random external fields), and
+  `hasDerivAt_integral_comp_log_sum_exp_trig_random_field` for a field `H η` given by a jointly
+  Gaussian family `H` of an independent variable `η`.
 -/
 
 @[expose] public section
@@ -367,5 +371,178 @@ theorem hasDerivAt_integral_comp_log_sum_exp_trig_integral
   exact Finset.sum_congr rfl fun k _ => (integral_const_mul _ _).symm
 
 end Trig
+
+section GaussianField
+
+variable {κ : Type*} [Fintype κ] [DecidableEq κ]
+
+/-- `freeEnergyCompHessian` depends on the field `h` and the configuration `y` only through
+`y + h`. -/
+theorem freeEnergyCompHessian_congr (W : ℝ → ℝ) (n : ℝ) {h y h' y' : κ → ℝ}
+    (hy : ∀ a, y a + h a = y' a + h' a) (l k : κ) :
+    freeEnergyCompHessian W n h y l k = freeEnergyCompHessian W n h' y' l k := by
+  simp only [freeEnergyCompHessian_def, hy]
+
+/-- `freeEnergyCompHessian` is jointly measurable in the field and the configuration. -/
+theorem measurable_freeEnergyCompHessian (W : ℝ → ℝ) (n : ℝ) (l k : κ) :
+    Measurable fun p : (κ → ℝ) × (κ → ℝ) => freeEnergyCompHessian W n p.1 p.2 l k := by
+  have h1 : Measurable (deriv W) := measurable_deriv W
+  have h2 : Measurable (deriv (deriv W)) := measurable_deriv _
+  simp only [freeEnergyCompHessian_def]
+  fun_prop
+
+/-- **Derivative of `𝔼 W (n log Z_s)` along the trigonometric path with a Gaussian external
+field.**  For a jointly Gaussian, centered, uncorrelated pair of fields `(X, Y)` under `P` and an
+independent external field `h` with Gaussian law `ρ` on `κ → ℝ`, the energy is
+`cos s · X a + sin s · Y a + h a`.  The derivative has the same form as for a deterministic field
+(`hasDerivAt_integral_comp_log_sum_exp_trig_integral`), with the field `h` inside the expectation:
+`h` does not contribute to the covariance term.  Proof: write `h = m + cos s • ξ + sin s • ξ'`
+with `ξ, ξ'` independent centered copies (`IsGaussian.map_add_cos_smul_add_sin_smul`), and move
+`ξ` into `X` and `ξ'` into `Y`. -/
+theorem hasDerivAt_integral_comp_log_sum_exp_trig_gaussian_field {Ω : Type*} [Nonempty κ]
+    {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X Y : κ → Ω → ℝ}
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ l, ∫ ω, Y l ω ∂P = 0)
+    (h0 : ∀ l k, ∫ ω, X l ω * Y k ω ∂P = 0) (hXm : ∀ l, Measurable (X l))
+    (hYm : ∀ l, Measurable (Y l)) (ρ : Measure (κ → ℝ)) [IsGaussian ρ]
+    {W : ℝ → ℝ} (hW : ContDiff ℝ 2 W)
+    {C₀ c₀ C₁ c₁ C₂ c₂ : ℝ} (hW0 : ∀ x, |W x| ≤ C₀ * Real.exp (c₀ * |x|))
+    (hW1 : ∀ x, |deriv W x| ≤ C₁ * Real.exp (c₁ * |x|))
+    (hW2 : ∀ x, |deriv (deriv W) x| ≤ C₂ * Real.exp (c₂ * |x|)) (n t : ℝ) :
+    HasDerivAt (fun s => ∫ ω : (κ → ℝ) × Ω, W (n * Real.log (∑ a, Real.exp (Real.cos s * X a ω.2 +
+        Real.sin s * Y a ω.2 + ω.1 a))) ∂(ρ.prod P))
+      (Real.sin t * Real.cos t * ∫ ω : (κ → ℝ) × Ω, ∑ l, ∑ k,
+        ((∫ ω', Y l ω' * Y k ω' ∂P) - ∫ ω', X l ω' * X k ω' ∂P) *
+          freeEnergyCompHessian W n ω.1 (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k
+        ∂(ρ.prod P)) t ∧
+    (∀ l k, Integrable (fun ω : (κ → ℝ) × Ω => freeEnergyCompHessian W n ω.1
+      (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k) (ρ.prod P)) ∧
+    Integrable (fun ω : (κ → ℝ) × Ω => W (n * Real.log (∑ a, Real.exp (Real.cos t * X a ω.2 +
+        Real.sin t * Y a ω.2 + ω.1 a)))) (ρ.prod P) := by
+  have hP := hXY.isProbabilityMeasure
+  set ρ₀ := ρ.map (· - ρ[id])
+  have hρ₀ : HasGaussianLaw (fun (h : κ → ℝ) (l : κ) => h l) ρ₀ := ⟨aemeasurable_id, by
+    change IsGaussian (ρ₀.map id)
+    rw [Measure.map_id]
+    infer_instance⟩
+  have hc : ∀ l, ∫ h, h l ∂ρ₀ = 0 := fun l => by
+    have := hρ₀.isProbabilityMeasure
+    rw [← eval_integral (fun l => (hρ₀.eval l).integrable) l]
+    exact congrFun (IsGaussian.integral_id_map_sub_integral_id ρ) l
+  obtain ⟨hUV, hU0, hV0, hUV0, hUU⟩ := hρ₀.trig_data_prod_self hc
+  obtain ⟨hXY', hX'0, hY'0, h0', hcov⟩ := hXY.trig_data_add_prod hX hY h0 hUV hU0 hV0 hUV0 hUU
+  set R : ℝ → Ω × ((κ → ℝ) × (κ → ℝ)) → (κ → ℝ) × Ω :=
+    fun s ω => (ρ[id] + Real.cos s • ω.2.1 + Real.sin s • ω.2.2, ω.1)
+  have hR : ∀ s, MeasurePreserving (R s) (P.prod (ρ₀.prod ρ₀)) (ρ.prod P) := fun s =>
+    ((⟨by fun_prop, IsGaussian.map_add_cos_smul_add_sin_smul ρ s⟩ : MeasurePreserving
+      (fun p : (κ → ℝ) × (κ → ℝ) => ρ[id] + Real.cos s • p.1 + Real.sin s • p.2)
+      (ρ₀.prod ρ₀) ρ).prod (MeasurePreserving.id P)).comp Measure.measurePreserving_swap
+  have htr : ∀ s (g : (κ → ℝ) × Ω → ℝ), AEStronglyMeasurable g (ρ.prod P) →
+      ∫ ω, g (R s ω) ∂(P.prod (ρ₀.prod ρ₀)) = ∫ ω, g ω ∂(ρ.prod P) := fun s g hg => by
+    rw [← (hR s).map_eq] at hg ⊢
+    exact (integral_map (hR s).aemeasurable hg).symm
+  have he : ∀ s ω a, Real.cos s * (X a ω.1 + ω.2.1 a) + Real.sin s * (Y a ω.1 + ω.2.2 a) +
+      ρ[id] a = Real.cos s * X a (R s ω).2 + Real.sin s * Y a (R s ω).2 + (R s ω).1 a :=
+    fun s ω a => by
+    simp only [R, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    ring
+  have hmW : ∀ s, Measurable fun ω : (κ → ℝ) × Ω => W (n * Real.log (∑ a, Real.exp
+      (Real.cos s * X a ω.2 + Real.sin s * Y a ω.2 + ω.1 a))) := fun s => by
+    have := fun a => hXm a
+    have := fun a => hYm a
+    exact hW.continuous.measurable.comp (by fun_prop)
+  have hmH : ∀ l k, Measurable fun ω : (κ → ℝ) × Ω => freeEnergyCompHessian W n ω.1
+      (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k := fun l k => by
+    have := fun a => hXm a
+    have := fun a => hYm a
+    have hp : Measurable fun ω : (κ → ℝ) × Ω =>
+        (ω.1, fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) := by
+      fun_prop
+    exact (measurable_freeEnergyCompHessian (κ := κ) W n l k).comp (f := fun ω : (κ → ℝ) × Ω =>
+      (ω.1, fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2)) hp
+  have hHR : ∀ ω l k, freeEnergyCompHessian W n ρ[id]
+      (fun a => Real.cos t * (X a ω.1 + ω.2.1 a) + Real.sin t * (Y a ω.1 + ω.2.2 a)) l k =
+      freeEnergyCompHessian W n (R t ω).1
+        (fun a => Real.cos t * X a (R t ω).2 + Real.sin t * Y a (R t ω).2) l k :=
+    fun ω l k => freeEnergyCompHessian_congr W n (fun a => he t ω a) l k
+  refine ⟨?_, fun l k => ?_, ?_⟩
+  · have hder := hasDerivAt_integral_comp_log_sum_exp_trig_integral hXY' hX'0 hY'0 h0' hW hW0 hW1
+      hW2 n ρ[id] t
+    have hψ : ∀ s, ∫ ω, W (n * Real.log (∑ a, Real.exp (Real.cos s * (X a ω.1 + ω.2.1 a) +
+        Real.sin s * (Y a ω.1 + ω.2.2 a) + ρ[id] a))) ∂(P.prod (ρ₀.prod ρ₀)) =
+        ∫ ω, W (n * Real.log (∑ a, Real.exp (Real.cos s * X a ω.2 +
+          Real.sin s * Y a ω.2 + ω.1 a))) ∂(ρ.prod P) := fun s => by
+      simp only [he]
+      exact htr s _ (hmW s).aestronglyMeasurable
+    rw [show (fun s => ∫ ω, W (n * Real.log (∑ a, Real.exp (Real.cos s * X a ω.2 +
+        Real.sin s * Y a ω.2 + ω.1 a))) ∂(ρ.prod P)) = _ from funext fun s => (hψ s).symm]
+    refine hder.congr_deriv ?_
+    simp only [hcov, hHR]
+    rw [htr t _ (Finset.measurable_sum _ fun l _ => Finset.measurable_sum _ fun k _ =>
+      (hmH l k).const_mul _).aestronglyMeasurable]
+  · have h := integrable_freeEnergyCompHessian hXY' hW hW1 hW2 n ρ[id] t l k
+    simp only [hHR] at h
+    exact ((hR t).integrable_comp (hmH l k).aestronglyMeasurable).1 h
+  · have h := integrable_comp_log_sum_exp_trig hXY' hW.continuous hW0 n ρ[id] t
+    simp only [he] at h
+    exact ((hR t).integrable_comp (hmW t).aestronglyMeasurable).1 h
+
+/-- **Derivative of `𝔼 W (n log Z_s)` along the trigonometric path with a random external
+field.**  The external field is `H η` for a jointly Gaussian family `H` of a variable `η`
+independent of `(X, Y)`; this is `hasDerivAt_integral_comp_log_sum_exp_trig_gaussian_field` for
+the law of `H`. -/
+theorem hasDerivAt_integral_comp_log_sum_exp_trig_random_field {Ω E : Type*} [Nonempty κ]
+    {mΩ : MeasurableSpace Ω} {mE : MeasurableSpace E} {P : Measure Ω} {X Y : κ → Ω → ℝ}
+    (hXY : HasGaussianLaw (fun ω s => Sum.elim X Y s ω) P)
+    (hX : ∀ l, ∫ ω, X l ω ∂P = 0) (hY : ∀ l, ∫ ω, Y l ω ∂P = 0)
+    (h0 : ∀ l k, ∫ ω, X l ω * Y k ω ∂P = 0) (hXm : ∀ l, Measurable (X l))
+    (hYm : ∀ l, Measurable (Y l)) {Q : Measure E} {H : E → κ → ℝ} (hH : HasGaussianLaw H Q)
+    (hHm : Measurable H) {W : ℝ → ℝ} (hW : ContDiff ℝ 2 W)
+    {C₀ c₀ C₁ c₁ C₂ c₂ : ℝ} (hW0 : ∀ x, |W x| ≤ C₀ * Real.exp (c₀ * |x|))
+    (hW1 : ∀ x, |deriv W x| ≤ C₁ * Real.exp (c₁ * |x|))
+    (hW2 : ∀ x, |deriv (deriv W) x| ≤ C₂ * Real.exp (c₂ * |x|)) (n t : ℝ) :
+    HasDerivAt (fun s => ∫ ω : E × Ω, W (n * Real.log (∑ a, Real.exp (Real.cos s * X a ω.2 +
+        Real.sin s * Y a ω.2 + H ω.1 a))) ∂(Q.prod P))
+      (Real.sin t * Real.cos t * ∫ ω : E × Ω, ∑ l, ∑ k,
+        ((∫ ω', Y l ω' * Y k ω' ∂P) - ∫ ω', X l ω' * X k ω' ∂P) *
+          freeEnergyCompHessian W n (H ω.1)
+            (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k ∂(Q.prod P)) t ∧
+    (∀ l k, Integrable (fun ω : E × Ω => freeEnergyCompHessian W n (H ω.1)
+      (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k) (Q.prod P)) ∧
+    Integrable (fun ω : E × Ω => W (n * Real.log (∑ a, Real.exp (Real.cos t * X a ω.2 +
+        Real.sin t * Y a ω.2 + H ω.1 a)))) (Q.prod P) := by
+  have := hH.isProbabilityMeasure
+  have := hXY.isProbabilityMeasure
+  have : IsGaussian (Q.map H) := hH.isGaussian_map
+  obtain ⟨hd, hi, hw⟩ := hasDerivAt_integral_comp_log_sum_exp_trig_gaussian_field hXY hX hY h0
+    hXm hYm (Q.map H) hW hW0 hW1 hW2 n t
+  have hT : MeasurePreserving (fun ω : E × Ω => (H ω.1, ω.2)) (Q.prod P) ((Q.map H).prod P) :=
+    (hHm.measurePreserving Q).prod (MeasurePreserving.id P)
+  have htr : ∀ g : (κ → ℝ) × Ω → ℝ, AEStronglyMeasurable g ((Q.map H).prod P) →
+      ∫ ω, g (H ω.1, ω.2) ∂(Q.prod P) = ∫ ω, g ω ∂((Q.map H).prod P) := fun g hg => by
+    rw [← hT.map_eq] at hg ⊢
+    exact (integral_map hT.aemeasurable hg).symm
+  have := fun a => hXm a
+  have := fun a => hYm a
+  have hmW : ∀ s, Measurable fun ω : (κ → ℝ) × Ω => W (n * Real.log (∑ a, Real.exp
+      (Real.cos s * X a ω.2 + Real.sin s * Y a ω.2 + ω.1 a))) := fun s =>
+    hW.continuous.measurable.comp (by fun_prop)
+  have hmH : ∀ l k, Measurable fun ω : (κ → ℝ) × Ω => freeEnergyCompHessian W n ω.1
+      (fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) l k := fun l k => by
+    have hp : Measurable fun ω : (κ → ℝ) × Ω =>
+        (ω.1, fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2) := by
+      fun_prop
+    exact (measurable_freeEnergyCompHessian (κ := κ) W n l k).comp (f := fun ω : (κ → ℝ) × Ω =>
+      (ω.1, fun a => Real.cos t * X a ω.2 + Real.sin t * Y a ω.2)) hp
+  refine ⟨?_, fun l k => (hT.integrable_comp (hmH l k).aestronglyMeasurable).2 (hi l k),
+    (hT.integrable_comp (hmW t).aestronglyMeasurable).2 hw⟩
+  rw [show (fun s => ∫ ω : E × Ω, W (n * Real.log (∑ a, Real.exp (Real.cos s * X a ω.2 +
+      Real.sin s * Y a ω.2 + H ω.1 a))) ∂(Q.prod P)) = _ from
+    funext fun s => htr _ (hmW s).aestronglyMeasurable,
+    htr _ (Finset.measurable_sum _ fun l _ => Finset.measurable_sum _ fun k _ =>
+      (hmH l k).const_mul _).aestronglyMeasurable]
+  exact hd
+
+end GaussianField
 
 end ProbabilityTheory

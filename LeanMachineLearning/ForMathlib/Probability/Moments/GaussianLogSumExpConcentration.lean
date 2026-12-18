@@ -9,6 +9,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.RpowTsum
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.SinCosEndpoint
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.JensenLog
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SecondMoment
+public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian
 public import LeanMachineLearning.ForMathlib.Probability.Moments.SubGaussian.Symmetrization
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianVector
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
@@ -30,9 +31,11 @@ spin-glass model.
 ## Main declarations
 
 * `ProbabilityTheory.integral_exp_mul_log_sum_exp_sub_le`: the exponential-moment bound.
-* `ProbabilityTheory.integral_prod_exp_mul_log_sum_exp_sub_le`: its form for two independent copies
-  on the product space.
-* `ProbabilityTheory.hasSubgaussianMGF_log_sum_exp`,
+* `ProbabilityTheory.integral_prod_exp_mul_log_sum_exp_sub_le_of_variance_le`: its form for two
+  independent copies on the product space, under a bound on the variances.
+* `ProbabilityTheory.hasSubgaussianMGF_log_sum_exp_of_variance_le`,
+  `ProbabilityTheory.hasSubgaussianMGF_log_sum_exp` (second moments),
+  `ProbabilityTheory.integral_pow_abs_sub_integral_log_sum_exp_le` (all moments),
   `ProbabilityTheory.measureReal_abs_sub_integral_ge_le_of_log_sum_exp`: the concentration bounds.
   The variance bound is `ProbabilityTheory.variance_log_sum_exp_le_of_hasGaussianLaw`.
 * `ProbabilityTheory.integral_log_sum_exp_le_of_hasSubgaussianMGF`: the expected log-sum-exp of
@@ -574,11 +577,12 @@ theorem integrable_exp_mul_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω)
   simpa using this
 
 /-- **Symmetrized exponential moment of the free energy:** for an independent copy `F'` of
-`F = log ∑ₐ exp (g a + h a)`, `𝔼 exp (t (F - F')) ≤ exp (v t²)` if `𝔼 g(a)² ≤ v`.  This is
+`F = log ∑ₐ exp (g a + h a)`, `𝔼 exp (t (F - F')) ≤ exp (v t²)` if `Var (g a) ≤ v`.  This is
 `integral_exp_mul_log_sum_exp_sub_le` for the two coordinate copies of the centered field on the
 product space; the mean of `g` is absorbed into the bias `h`. -/
-theorem integral_prod_exp_mul_log_sum_exp_sub_le (hg : HasGaussianLaw (fun ω a => g a ω) P)
-    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) (t : ℝ) :
+theorem integral_prod_exp_mul_log_sum_exp_sub_le_of_variance_le
+    (hg : HasGaussianLaw (fun ω a => g a ω) P) {v : ℝ} (hv : ∀ a, Var[g a; P] ≤ v) (h : α → ℝ)
+    (t : ℝ) :
     ∫ z, Real.exp (t * (Real.log (∑ a, Real.exp (g a z.1 + h a)) -
       Real.log (∑ a, Real.exp (g a z.2 + h a)))) ∂(P.prod P) ≤ Real.exp (t ^ 2 * v) := by
   have hP := hg.isProbabilityMeasure
@@ -594,29 +598,75 @@ theorem integral_prod_exp_mul_log_sum_exp_sub_le (hg : HasGaussianLaw (fun ω a 
     (C := fun a b => ∫ ω, f a ω * f b ω ∂P)
     (fun a b => by rw [integral_fun_fst (fun ω => f a ω * f b ω)]; simp)
     (fun a b => by rw [integral_fun_snd (fun ω => f a ω * f b ω)]; simp) (a := v)
-    (fun x y => by linarith [integral_mul_le_half_add (hfi x) (hfi y), (hfv x).trans (hv x),
-      (hfv y).trans (hv y)]) (fun a => m a + h a) t)
+    (fun x y => by linarith [integral_mul_le_half_add (hfi x) (hfi y), (hfv x).trans_le (hv x),
+      (hfv y).trans_le (hv y)]) (fun a => m a + h a) t)
   filter_upwards [Measure.quasiMeasurePreserving_fst.ae hgf,
     Measure.quasiMeasurePreserving_snd.ae hgf] with z h1 h2
   simp only [h1, h2, add_assoc]
 
+/-- `integral_prod_exp_mul_log_sum_exp_sub_le_of_variance_le` with a bound `𝔼 g(a)² ≤ v` on the
+second moments. -/
+theorem integral_prod_exp_mul_log_sum_exp_sub_le (hg : HasGaussianLaw (fun ω a => g a ω) P)
+    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) (t : ℝ) :
+    ∫ z, Real.exp (t * (Real.log (∑ a, Real.exp (g a z.1 + h a)) -
+      Real.log (∑ a, Real.exp (g a z.2 + h a)))) ∂(P.prod P) ≤ Real.exp (t ^ 2 * v) :=
+  integral_prod_exp_mul_log_sum_exp_sub_le_of_variance_le hg
+    (hg.variance_le_of_integral_sq_le hv) h t
+
 /-- **The free energy is sub-Gaussian** (Panchenko, Theorem 1.2, in the form of the moment
 generating function).  Let `g` be a Gaussian field on a finite set with
-`𝔼 g(a)² ≤ v`, and `h` a deterministic bias.  Then
+`Var (g a) ≤ v`, and `h` a deterministic bias.  Then
 `F = log ∑ₐ exp (g a + h a)` satisfies `𝔼 exp (t (F - 𝔼 F)) ≤ exp (v t²)`, i.e.
 `F - 𝔼 F` is sub-Gaussian with parameter `2 v`.  By symmetrization this follows from
-`integral_exp_mul_log_sum_exp_sub_le` for two independent copies of `g`. -/
-theorem hasSubgaussianMGF_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω) P)
-    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+`integral_exp_mul_log_sum_exp_sub_le` for two independent copies of `g`.  Only the variances
+enter, because the mean of `g` can be moved into `h`. -/
+theorem hasSubgaussianMGF_log_sum_exp_of_variance_le (hg : HasGaussianLaw (fun ω a => g a ω) P)
+    {v : ℝ} (hv : ∀ a, Var[g a; P] ≤ v) (h : α → ℝ) :
     HasSubgaussianMGF (fun ω => Real.log (∑ a, Real.exp (g a ω + h a)) -
       ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P) (2 * v.toNNReal) P := by
   have hP := hg.isProbabilityMeasure
-  have hv0 : 0 ≤ v := (integral_nonneg fun _ => sq_nonneg _).trans (hv (Classical.arbitrary α))
+  have hv0 : 0 ≤ v := (variance_nonneg _ _).trans (hv (Classical.arbitrary α))
   refine hasSubgaussianMGF_sub_integral_of_integral_exp_sub_le
     (integrable_exp_mul_log_sum_exp hg h) fun t => ?_
-  refine (integral_prod_exp_mul_log_sum_exp_sub_le hg hv h t).trans_eq ?_
+  refine (integral_prod_exp_mul_log_sum_exp_sub_le_of_variance_le hg hv h t).trans_eq ?_
   rw [show ((2 * v.toNNReal : ℝ≥0) : ℝ) * t ^ 2 / 2 = t ^ 2 * v by
     push_cast; rw [Real.coe_toNNReal _ hv0]; ring]
+
+/-- `hasSubgaussianMGF_log_sum_exp_of_variance_le` with a bound `𝔼 g(a)² ≤ v` on the second
+moments. -/
+theorem hasSubgaussianMGF_log_sum_exp (hg : HasGaussianLaw (fun ω a => g a ω) P)
+    {v : ℝ} (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (h : α → ℝ) :
+    HasSubgaussianMGF (fun ω => Real.log (∑ a, Real.exp (g a ω + h a)) -
+      ∫ ω', Real.log (∑ a, Real.exp (g a ω' + h a)) ∂P) (2 * v.toNNReal) P :=
+  hasSubgaussianMGF_log_sum_exp_of_variance_le hg (hg.variance_le_of_integral_sq_le hv) h
+
+/-- **Moments of a Gaussian log-sum-exp free energy.**  For any Gaussian field `g` on a
+finite configuration space `α` with variances bounded by `v`, the free energy
+`F = log ∑ₐ exp (g a + bias a)` has concentrated moments:
+`(√N)^k 𝔼 |N⁻¹ F - N⁻¹ 𝔼 F|^k ≤ 2 k! exp (v / N)` for every `N > 0`. -/
+theorem integral_pow_abs_sub_integral_log_sum_exp_le (hg : HasGaussianLaw (fun ω a => g a ω) P)
+    {v : ℝ} (hv : ∀ a, Var[g a; P] ≤ v) (bias : α → ℝ) (k : ℕ) {N : ℝ} (hN : 0 < N) :
+    Integrable (fun ω => |N⁻¹ * Real.log (∑ a, Real.exp (g a ω + bias a)) -
+      N⁻¹ * ∫ ω', Real.log (∑ a, Real.exp (g a ω' + bias a)) ∂P| ^ k) P ∧
+    Real.sqrt N ^ k * ∫ ω, |N⁻¹ * Real.log (∑ a, Real.exp (g a ω + bias a)) -
+      N⁻¹ * ∫ ω', Real.log (∑ a, Real.exp (g a ω' + bias a)) ∂P| ^ k ∂P ≤
+      2 * Nat.factorial k * Real.exp (v / N) := by
+  obtain ⟨hint, hexp⟩ :=
+    (hasSubgaussianMGF_log_sum_exp_of_variance_le hg hv bias).integral_pow_abs_le k (√N)⁻¹
+  have e : ∀ ω, |N⁻¹ * Real.log (∑ a, Real.exp (g a ω + bias a)) -
+      N⁻¹ * ∫ ω', Real.log (∑ a, Real.exp (g a ω' + bias a)) ∂P| ^ k =
+      ((√N)⁻¹ * (√N)⁻¹) ^ k * |Real.log (∑ a, Real.exp (g a ω + bias a)) -
+        ∫ ω', Real.log (∑ a, Real.exp (g a ω' + bias a)) ∂P| ^ k := fun ω => by
+    rw [Real.inv_sqrt_mul_self hN.le, ← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hN), mul_pow]
+  simp only [e]
+  refine ⟨hint.const_mul _, ?_⟩
+  have hv0 : 0 ≤ v := (variance_nonneg _ _).trans (hv (Classical.arbitrary α))
+  rw [integral_const_mul, ← mul_assoc, mul_pow, ← mul_assoc, ← mul_pow,
+    mul_inv_cancel₀ (Real.sqrt_pos.2 hN).ne', one_pow, one_mul]
+  refine hexp.trans (le_of_eq ?_)
+  push_cast
+  rw [Real.coe_toNNReal _ hv0, inv_pow, Real.sq_sqrt hN.le]
+  ring_nf
 
 /-- **Gaussian concentration of the free energy** ([Panchenko, 2013, Theorem 1.2, Eq. (1.41)]):
 for a Gaussian field `g` on a finite set with `𝔼 g(a)² ≤ v`,

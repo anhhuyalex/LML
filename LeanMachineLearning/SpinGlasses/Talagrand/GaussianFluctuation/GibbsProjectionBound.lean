@@ -191,7 +191,7 @@ theorem abs_gibbs_fluctuation_le {m : ℕ} (hm : 0 < m) {M : ℝ} {V : ℝ → �
       Integrable (fun x => |deriv^[j] V x| ^ m) (gaussianReal 0 w) ∧
         ∫ x, |deriv^[j] V x| ^ m ∂gaussianReal 0 w ≤ M)
     {v : ℝ} (hv : v ^ 2 ≤ 4) (hV0 : ∫ t, V (v * t) ∂(gaussianReal 0 1) = 0)
-    {N : ℕ} {α : Type*} [Finite α] [Nonempty α] [MeasurableSpace α]
+    {N : ℕ} {α : Type*} [Finite α] [MeasurableSpace α]
     [MeasurableSingletonClass α] (u : α → Fin N → ℝ) (hu4 : ∀ a, u a ⬝ᵥ u a ≤ 4) (f : α → ℝ)
     (hu0 : ∀ j, ∫ a, u a j ∂(Measure.count.tilted f) = 0) :
     |∫ y : Fin N → ℝ, (∫ a, V (u a ⬝ᵥ y) ∂(Measure.count.tilted f)) ^ m

@@ -214,6 +214,36 @@ theorem integrable_log_sk_partition_random_field (hμ : Integrable (fun x => x) 
       ((integrable_finsetSum _ fun i _ => ((measurePreserving_eval (fun _ : Fin N => μ)
         i).integrable_comp_of_integrable hμ).mul_const _).comp_fst _)
 
+/-- `log cosh (a z + h)` is integrable for a standard Gaussian `z` and an independent `h` with a
+finite first moment. -/
+theorem integrable_log_cosh_affine_prod (hμ : Integrable (fun x => x) μ) (a : ℝ) :
+    Integrable (fun p : ℝ × ℝ => Real.log (Real.cosh (a * p.2 + p.1)))
+      (μ.prod (gaussianReal 0 1)) := by
+  have hid : Integrable (fun x : ℝ => x) (gaussianReal 0 1) :=
+    memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
+  refine (((hid.const_mul a).abs.comp_snd μ).add (hμ.abs.comp_fst _)).mono'
+    (Real.continuous_log_cosh.comp (by fun_prop)).aestronglyMeasurable (ae_of_all _ fun p => ?_)
+  rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_cosh_nonneg _)]
+  exact (Real.log_cosh_le_abs _).trans (abs_add_le _ _)
+
+/-- **Averaging the decoupled free energy over i.i.d. site fields.**  For fields `hᵢ` i.i.d. of law
+`μ` with a finite first moment,
+`𝔼 N⁻¹ ∑ᵢ (log 2 + 𝔼_z log cosh (a z + hᵢ)) = log 2 + 𝔼 log cosh (a z + h)`. -/
+theorem integral_inv_mul_sum_log_cosh_site_field (hμ : Integrable (fun x => x) μ) {N : ℕ}
+    (hN : 0 < N) (a : ℝ) :
+    ∫ η : Fin N → ℝ, (N : ℝ)⁻¹ * ∑ i, (Real.log 2 +
+        ∫ x, Real.log (Real.cosh (a * x + η i)) ∂(gaussianReal 0 1))
+        ∂(Measure.pi fun _ : Fin N => μ) =
+      Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (a * p.2 + p.1))
+        ∂(μ.prod (gaussianReal 0 1)) := by
+  have hcosh := integrable_log_cosh_affine_prod μ hμ a
+  rw [integral_const_mul, integral_pi_sum_eval μ (fun y => Real.log 2 +
+      ∫ x, Real.log (Real.cosh (a * x + y)) ∂(gaussianReal 0 1))
+      ((integrable_const _).add hcosh.integral_prod_left),
+    integral_add (integrable_const _) hcosh.integral_prod_left, integral_const, probReal_univ,
+    one_smul, integral_prod _ hcosh, Fintype.card_fin, ← mul_assoc,
+    inv_mul_cancel₀ (Nat.cast_pos.2 hN).ne', one_mul]
+
 /-- **Guerra's replica-symmetric bound (Talagrand, Theorem 1.3.7) for i.i.d. external fields.**
 For every `N ≥ 1`, `β` and `q ≥ 0`, and every law `μ` of the field with a finite first moment,
 `p_N(β, h) ≤ log 2 + 𝔼 log cosh (β √q z + h) + (β²/4)(1 - q)²`, where `z` is a standard Gaussian
@@ -230,44 +260,22 @@ theorem integral_log_sk_partition_random_field_le (hμ : Integrable (fun x => x)
         ∂(μ.prod (gaussianReal 0 1)) + β ^ 2 / 4 * (1 - q) ^ 2 := by
   have hNr : (0 : ℝ) < N := Nat.cast_pos.2 hN
   have hint := integrable_log_sk_partition_random_field μ hμ N ((√N)⁻¹ * β)
-  have hcosh : Integrable (fun p : ℝ × ℝ => Real.log (Real.cosh (β * √q * p.2 + p.1)))
-      (μ.prod (gaussianReal 0 1)) := by
-    have hid : Integrable (fun x : ℝ => x) (gaussianReal 0 1) :=
-      memLp_one_iff_integrable.1 (memLp_id_gaussianReal 1)
-    refine (((hid.const_mul (β * √q)).abs.comp_snd μ).add
-      (hμ.abs.comp_fst _)).mono' (Real.continuous_log_cosh.comp (by fun_prop)).aestronglyMeasurable
-      (ae_of_all _ fun p => ?_)
-    rw [Real.norm_eq_abs, abs_of_nonneg (Real.log_cosh_nonneg _)]
-    exact (Real.log_cosh_le_abs _).trans (abs_add_le _ _)
-  have hsite : Integrable (fun y : ℝ => ∫ x, Real.log (Real.cosh (β * √q * x + y))
-      ∂(gaussianReal 0 1)) μ := hcosh.integral_prod_left
-  have hcoord : ∀ i : Fin N, Integrable (fun h : Fin N → ℝ => Real.log 2 +
-      ∫ x, Real.log (Real.cosh (β * √q * x + h i)) ∂(gaussianReal 0 1))
-      (Measure.pi fun _ : Fin N => μ) := fun i =>
-    (integrable_const _).add ((measurePreserving_eval (fun _ : Fin N => μ)
-      i).integrable_comp_of_integrable hsite)
-  have hmean : ∀ i : Fin N, ∫ h : Fin N → ℝ, (Real.log 2 +
-      ∫ x, Real.log (Real.cosh (β * √q * x + h i)) ∂(gaussianReal 0 1))
-        ∂(Measure.pi fun _ : Fin N => μ) =
-      Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
-        ∂(μ.prod (gaussianReal 0 1)) := fun i => by
-    rw [integral_comp_eval (μ := fun _ : Fin N => μ) (i := i) (f := fun y => Real.log 2 +
-      ∫ x, Real.log (Real.cosh (β * √q * x + y)) ∂(gaussianReal 0 1))
-      ((integrable_const _).add hsite).aestronglyMeasurable,
-      integral_add (integrable_const _) hsite, integral_const, probReal_univ, one_smul,
-      integral_prod _ hcosh]
-  rw [inv_mul_le_iff₀ hNr, integral_prod _ hint]
-  calc _ ≤ ∫ h : Fin N → ℝ, (∑ i, (Real.log 2 +
+  have hsite : Integrable (fun h : Fin N → ℝ => (N : ℝ)⁻¹ * ∑ i, (Real.log 2 +
+      ∫ x, Real.log (Real.cosh (β * √q * x + h i)) ∂(gaussianReal 0 1)))
+      (Measure.pi fun _ : Fin N => μ) :=
+    (integrable_finsetSum _ fun i _ => (integrable_const _).add
+      (integrable_comp_eval (μ := fun _ : Fin N => μ) (i := i)
+        (integrable_log_cosh_affine_prod μ hμ _).integral_prod_left)).const_mul _
+  rw [integral_prod _ hint, ← integral_const_mul,
+    ← integral_inv_mul_sum_log_cosh_site_field μ hμ hN]
+  calc _ ≤ ∫ h : Fin N → ℝ, ((N : ℝ)⁻¹ * ∑ i, (Real.log 2 +
           ∫ x, Real.log (Real.cosh (β * √q * x + h i)) ∂(gaussianReal 0 1)) +
-            N * (β ^ 2 / 4 * (1 - q) ^ 2)) ∂(Measure.pi fun _ : Fin N => μ) :=
-        integral_mono hint.integral_prod_left
-          ((integrable_finsetSum _ fun i _ => hcoord i).add (integrable_const _))
-          fun h => integral_log_sk_partition_site_field_le hN β hq h
+            β ^ 2 / 4 * (1 - q) ^ 2) ∂(Measure.pi fun _ : Fin N => μ) :=
+        integral_mono (hint.integral_prod_left.const_mul _) (hsite.add (integrable_const _))
+          fun h => (mul_le_mul_of_nonneg_left (integral_log_sk_partition_site_field_le hN β hq h)
+            (inv_nonneg.2 hNr.le)).trans_eq (by field_simp)
     _ = _ := by
-        rw [integral_add (integrable_finsetSum _ fun i _ => hcoord i) (integrable_const _),
-          integral_finsetSum _ fun i _ => hcoord i, integral_const, probReal_univ, one_smul]
-        simp only [hmean, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-        ring
+        rw [integral_add hsite (integrable_const _), integral_const, probReal_univ, one_smul]
 
 /-- **The Guerra–Toninelli theorem (Talagrand, Theorem 1.3.9, Eq. (1.77)) for i.i.d. external
 fields.**  With `N p_N(β, h) = 𝔼 log Z_N`, where the expectation is over the couplings and the

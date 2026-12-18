@@ -22,18 +22,24 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.AddPowEst
 /-!
 # Moments of the free-energy fluctuation of the SK model (Talagrand, Lemma 1.4.12)
 
-For the SK model with deterministic field `h`, put `A_N = N⁻¹ log Z_N` and
-`p_N = 𝔼 A_N`.  The free energy `log Z_N` is a Lipschitz function of the Gaussian disorder, hence
-sub-Gaussian (`hasSubgaussianMGF_log_sum_exp`), and this gives Eq. (1.113) of the book for `c = 0`:
-`𝔼 |A_N - p_N|^k ≤ K_k / N^{k/2}` with `K_k = 2 k! exp (β² / 2)`, for every `β` and `h`.
-More generally, this holds along the entire smart path `H_s = cos s · SK + sin s · cavity + h ∑ σᵢ`
-with `v / N ≤ (3/2) β²`.
+For the SK model put `A_N = N⁻¹ log Z_N` and `p_N = 𝔼 A_N`.  The free energy `log Z_N` is a
+log-sum-exp of a Gaussian family, hence sub-Gaussian with a parameter given by the variances of
+the family (`hasSubgaussianMGF_log_sum_exp_of_variance_le`), and this gives Eq. (1.113) of the
+book: `𝔼 |A_N - p_N|^k ≤ K_k / N^{k/2}`.  The book allows Gaussian site fields `hᵢ`, not
+necessarily centered; then the energy `∑ i, hᵢ σᵢ + (couplings)` is still a Gaussian family
+(`HasGaussianLaw.add_dotProduct_pi`), its variances are at most `(β² / 2 + Var h) N`, and
+`K_k = 2 k! exp (β² / 2 + Var h)`.  The mean of the field does not enter.  A constant field `h`
+is the Dirac case, `Var h = 0`.  The same holds along the smart path
+`H_s = cos s · SK + sin s · cavity + ∑ i, hᵢ σᵢ` with `(3/2) β²` in place of `β² / 2`.
 
 ## Main declarations
 
-* `SpinGlasses.integral_pow_abs_sub_integral_log_sum_exp_le`: general moment bound for a Gaussian
-  log-sum-exp free energy.
-* `SpinGlasses.integral_pow_abs_free_energy_sub_le`: `√N^k 𝔼 |A_N - p_N|^k ≤ 2 k! exp (β² / 2)`.
+* `SpinGlasses.integral_pow_abs_free_energy_sub_le_random_field`: Lemma 1.4.12 for Gaussian
+  fields; `SpinGlasses.integral_pow_abs_free_energy_sub_le` is the constant-field case.
+* `SpinGlasses.integral_pow_abs_smart_path_free_energy_sub_le_random_field` and its constant-field
+  case `SpinGlasses.integral_pow_abs_smart_path_free_energy_sub_le`: the same along the path.
+* `SpinGlasses.integral_pow_abs_smart_path_V_le`: moments of the path free energy around the
+  replica-symmetric value.
 
 ## References
 
@@ -47,52 +53,68 @@ open scoped BigOperators Matrix NNReal
 
 namespace SpinGlasses
 
-/-- **Moments of a Gaussian log-sum-exp free energy.**  For any Gaussian field `g` on a
-finite configuration space `α` with second moments bounded by `v`, the free energy
-`F = log ∑ₐ exp (g a + bias a)` has concentrated moments:
-`(√N)^k 𝔼 |N⁻¹ F - N⁻¹ 𝔼 F|^k ≤ 2 k! exp (v / N)`. -/
-theorem integral_pow_abs_sub_integral_log_sum_exp_le {α Ω : Type*} [Fintype α] [Nonempty α]
-    [MeasurableSpace Ω] {P : Measure Ω}
-    {g : α → Ω → ℝ} (hg : HasGaussianLaw (fun ω a => g a ω) P) {v : ℝ}
-    (hv : ∀ a, ∫ ω, g a ω ^ 2 ∂P ≤ v) (bias : α → ℝ)
+/-- **Lemma 1.4.12 (Talagrand, Eq. (1.113)) for Gaussian random fields.**  Let the site fields
+`h_i` be i.i.d. with a Gaussian law `μ` (not necessarily centered), independent of the couplings.
+Then the free energy `A_N = N⁻¹ log Z_N` satisfies
+`(√N)^k 𝔼 |A_N - 𝔼 A_N|^k ≤ 2 k! exp (β² / 2 + Var h)` for all `β` and `N > 0`.  The constant
+depends only on `β` and the variance of the field, as stated in the book.  The energy
+`∑ i, hᵢ σᵢ + (couplings)` is a Gaussian family (`HasGaussianLaw.add_dotProduct_pi`) with
+variances at most `(β² / 2 + Var h) N` (`variance_add_dotProduct_pi`). -/
+theorem integral_pow_abs_free_energy_sub_le_random_field (β : ℝ) (μ : Measure ℝ) [IsGaussian μ]
     (k : ℕ) {N : ℕ} (hN : 0 < N) :
-    let F : Ω → ℝ := fun ω => Real.log (∑ a, Real.exp (g a ω + bias a))
-    Integrable (fun ω => |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k) P ∧
-    Real.sqrt N ^ k * ∫ ω, |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k ∂P ≤
-      2 * Nat.factorial k * Real.exp (v / N) := by
-  intro F
-  have hN0 : (0 : ℝ) < N := Nat.cast_pos.2 hN
-  have hsub : HasSubgaussianMGF (fun ω => F ω - ∫ ω', F ω' ∂P) (2 * v.toNNReal) P :=
-    hasSubgaussianMGF_log_sum_exp hg hv bias
-  obtain ⟨hint, hexp⟩ := hsub.integral_pow_abs_le k (Real.sqrt N)⁻¹
-  have hN' : (N : ℝ)⁻¹ = (Real.sqrt N)⁻¹ * (Real.sqrt N)⁻¹ := by
-    rw [Real.inv_sqrt_mul_self hN0.le]
-  have e : ∀ ω, (Real.sqrt N) ^ k * |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k =
-      ((Real.sqrt N)⁻¹) ^ k * |F ω - ∫ ω', F ω' ∂P| ^ k := fun ω => by
-    have e1 : (Real.sqrt N) * |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| =
-        (Real.sqrt N)⁻¹ * |F ω - ∫ ω', F ω' ∂P| := by
-      rw [← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hN0), hN']
-      field_simp
-    rw [← mul_pow, e1, mul_pow]
-  have e2 : ∀ ω, |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k =
-      ((N : ℝ)⁻¹) ^ k * |F ω - ∫ ω', F ω' ∂P| ^ k := fun ω => by
-    rw [← mul_sub, abs_mul, abs_of_pos (inv_pos.2 hN0), mul_pow]
-  have hintF : Integrable (fun ω => |(N : ℝ)⁻¹ * F ω - (N : ℝ)⁻¹ * ∫ ω', F ω' ∂P| ^ k) P :=
-    Integrable.congr (hint.const_mul (((N : ℝ)⁻¹) ^ k))
-      (Filter.Eventually.of_forall fun ω => (e2 ω).symm)
-  refine ⟨hintF, ?_⟩
-  rw [← integral_const_mul]
-  simp_rw [e]
-  rw [integral_const_mul]
-  refine hexp.trans (le_of_eq ?_)
-  congr 1
-  congr 1
-  have hv0 : 0 ≤ v := by
-    obtain ⟨a₀⟩ := ‹Nonempty α›
-    exact (integral_nonneg fun _ => sq_nonneg _).trans (hv a₀)
-  push_cast
-  rw [Real.coe_toNNReal _ hv0, inv_pow, Real.sq_sqrt hN0.le]
-  ring
+    Integrable (fun ω : (Fin N → ℝ) × (FinPairs N → ℝ) =>
+      |(N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) -
+        (N : ℝ)⁻¹ * ∫ ω', Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω'.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
+            ∑ i, ω'.1 i * ((σ i : ℤ) : ℝ)))
+          ∂((Measure.pi fun _ : Fin N => μ).prod
+            (Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ^ k)
+      ((Measure.pi fun _ : Fin N => μ).prod
+        (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ∧
+    √N ^ k * ∫ ω : (Fin N → ℝ) × (FinPairs N → ℝ),
+      |(N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) -
+        (N : ℝ)⁻¹ * ∫ ω', Real.log (∑ σ : Fin N → ℤˣ, Real.exp ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω'.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
+            ∑ i, ω'.1 i * ((σ i : ℤ) : ℝ)))
+          ∂((Measure.pi fun _ : Fin N => μ).prod
+            (Measure.pi fun _ : FinPairs N => gaussianReal 0 1))| ^ k
+      ∂((Measure.pi fun _ : Fin N => μ).prod
+        (Measure.pi fun _ : FinPairs N => gaussianReal 0 1)) ≤
+      2 * Nat.factorial k * Real.exp (β ^ 2 / 2 + Var[id; μ]) := by
+  have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
+  obtain ⟨a, ha, hv⟩ := exists_sk_linear_data N β 0
+  set Pg : Measure (FinPairs N → ℝ) := Measure.pi fun _ => gaussianReal 0 1
+  have hg := (hasGaussianLaw_dotProduct_family a).add_dotProduct_pi
+    (μ := fun _ : Fin N => μ) fun σ i => ((σ i : ℤ) : ℝ)
+  have hvar : ∀ σ : Fin N → ℤˣ, Var[fun ω : (Fin N → ℝ) × (FinPairs N → ℝ) =>
+      a σ ⬝ᵥ ω.2 + (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ ω.1; (Measure.pi fun _ => μ).prod Pg] ≤
+      (β ^ 2 / 2 + Var[id; μ]) * N := fun σ => by
+    rw [variance_add_dotProduct_pi (memLp_dotProduct_pi_gaussianReal (a σ))
+      (fun _ => IsGaussian.memLp_two_id)]
+    have h1 : Var[fun ω => a σ ⬝ᵥ ω; Pg] ≤ β ^ 2 * N / 2 := by
+      refine (variance_le_expectation_sq (by fun_prop)).trans (le_of_eq_of_le ?_ (hv σ))
+      simp only [Pi.pow_apply, sq]
+      exact integral_dotProduct_mul_dotProduct_pi_gaussianReal _ _
+    have h2 : ∑ i, ((σ i : ℤ) : ℝ) ^ 2 * Var[id; μ] = N * Var[id; μ] := by
+      simp [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
+    rw [h2]
+    linarith
+  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hvar (fun _ => 0) k
+    (Nat.cast_pos.2 hN)
+  have heq : ∀ (ω : (Fin N → ℝ) × (FinPairs N → ℝ)) (σ : Fin N → ℤˣ),
+      a σ ⬝ᵥ ω.2 + (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ ω.1 + 0 = (√N)⁻¹ * β *
+        ∑ p : FinPairs N, ω.2 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ) +
+          ∑ i, ω.1 i * ((σ i : ℤ) : ℝ) := fun ω σ => by
+    have := ha σ ω.2
+    simp only [skGibbsEnergy_def, zero_mul, add_zero] at this
+    rw [← this, dotProduct_comm _ ω.1, add_zero]
+    rfl
+  simp only [heq] at hkey
+  rwa [mul_div_cancel_right₀ _ (Nat.cast_pos.2 hN).ne'] at hkey
 
 /-- **Lemma 1.4.12 (Talagrand, Eq. (1.113) with deterministic field).**  The free energy
 `A_N = N⁻¹ log Z_N` of the SK model has moments of every order `k` concentrated at scale
@@ -108,27 +130,10 @@ theorem integral_pow_abs_free_energy_sub_le (β h : ℝ) (k : ℕ) {N : ℕ} (hN
         Real.exp (skGibbsEnergy N β h g' σ)) ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1)|
         ^ k ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
       2 * Nat.factorial k * Real.exp (β ^ 2 / 2) := by
-  have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  obtain ⟨a, ha, hv⟩ := exists_sk_linear_data N β h
-  have hg : HasGaussianLaw (fun g σ => a σ ⬝ᵥ g)
-      (Measure.pi fun _ : FinPairs N => gaussianReal 0 1) :=
-    hasGaussianLaw_dotProduct_family a
-  have hv' : ∀ σ, ∫ g, (a σ ⬝ᵥ g) ^ 2 ∂(Measure.pi fun _ : FinPairs N => gaussianReal 0 1) ≤
-      β ^ 2 * N / 2 := by
-    intro σ
-    rw [show (fun g => (a σ ⬝ᵥ g) ^ 2) = fun g => (a σ ⬝ᵥ g) * (a σ ⬝ᵥ g) from funext fun g => sq _,
-      integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-    exact hv σ
-  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hv'
-    (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) k hN
-  have heq : ∀ g, (∑ σ : Fin N → ℤˣ, Real.exp (a σ ⬝ᵥ g + h * ∑ i, ((σ i : ℤ) : ℝ))) =
-      ∑ σ : Fin N → ℤˣ, Real.exp (skGibbsEnergy N β h g σ) := fun g =>
-    Finset.sum_congr rfl fun σ _ => by rw [ha]
-  simp_rw [heq] at hkey
-  have hc : (β ^ 2 * (N : ℝ) / 2) / (N : ℝ) = β ^ 2 / 2 := by
-    field_simp
-  rw [hc] at hkey
-  exact hkey
+  have := integral_pow_abs_free_energy_sub_le_random_field β (Measure.dirac h) k hN
+  rw [Measure.pi_dirac (fun _ : Fin N => h), integrable_dirac_prod_iff, integral_dirac_prod,
+    integral_dirac_prod, variance_dirac, add_zero] at this
+  simpa only [skGibbsEnergy_def, ← Finset.mul_sum] using this
 
 /-- **Variance bound for the smart path field of a fixed configuration.**
 `𝔼 (cos s F_σ + sin s G_σ)² ≤ β² N` uniformly in `s`, for the independent jointly Gaussian
@@ -199,6 +204,70 @@ theorem integral_smart_path_field_sq_le {N : ℕ} (hN : 0 < N) (β q : ℝ)
     _ = β ^ 2 * N := by
         rw [← add_mul, ← sq, ← sq, add_comm, Real.sin_sq_add_cos_sq, one_mul]
 
+/-- **Lemma 1.4.12 along the smart path, for Gaussian random fields.**  For i.i.d. site fields
+with a Gaussian law `μ`, independent of the couplings `ω.2.1` and of the cavity field `ω.2.2`,
+the free energy `A_N(s)` of `cos s · SK + sin s · cavity + ∑ i, hᵢ σᵢ` satisfies
+`(√N)^k 𝔼 |A_N(s) - 𝔼 A_N(s)|^k ≤ 2 k! exp ((3/2) β² + Var h)` uniformly in `s`. -/
+theorem integral_pow_abs_smart_path_free_energy_sub_le_random_field {N : ℕ} (hN : 0 < N)
+    (β q : ℝ) (hq : 0 ≤ q) (hq1 : q ≤ 1) (s : ℝ) (μ : Measure ℝ) [IsGaussian μ] (k : ℕ) :
+    Integrable (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
+      |(N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin s * (β * √q * ∑ i, ω.2.2 i * ((σ i : ℤ) : ℝ)) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) -
+        ∫ ω', (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω'.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin s * (β * √q * ∑ i, ω'.2.2 i * ((σ i : ℤ) : ℝ)) +
+            ∑ i, ω'.1 i * ((σ i : ℤ) : ℝ)))
+          ∂((Measure.pi fun _ : Fin N => μ).prod
+            ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+              (Measure.pi fun _ : Fin N => gaussianReal 0 1)))| ^ k)
+      ((Measure.pi fun _ : Fin N => μ).prod
+        ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ∧
+    √N ^ k * ∫ ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)),
+      |(N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin s * (β * √q * ∑ i, ω.2.2 i * ((σ i : ℤ) : ℝ)) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) -
+        ∫ ω', (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω'.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin s * (β * √q * ∑ i, ω'.2.2 i * ((σ i : ℤ) : ℝ)) +
+            ∑ i, ω'.1 i * ((σ i : ℤ) : ℝ)))
+          ∂((Measure.pi fun _ : Fin N => μ).prod
+            ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+              (Measure.pi fun _ : Fin N => gaussianReal 0 1)))| ^ k
+      ∂((Measure.pi fun _ : Fin N => μ).prod
+        ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ≤
+      2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2 + Var[id; μ]) := by
+  have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
+  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
+  set P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+    (Measure.pi fun _ : Fin N => gaussianReal 0 1)
+  obtain ⟨F, G, hF, hG, -, -, hXG', -, -, h0, -⟩ :=
+    exists_sk_smart_path_fields hN β q hq (P := P) rfl
+  have hg := (hXG'.cos_sin_combination s).add_dotProduct_pi
+    (μ := fun _ : Fin N => μ) fun σ i => ((σ i : ℤ) : ℝ)
+  have hvar : ∀ σ : Fin N → ℤˣ, Var[fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
+      Real.cos s * F ω.2.1 σ + Real.sin s * G ω.2.2 σ + (fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ ω.1;
+      (Measure.pi fun _ => μ).prod P] ≤ (3 / 2 * β ^ 2 + Var[id; μ]) * N := fun σ => by
+    rw [variance_add_dotProduct_pi (((hXG'.cos_sin_combination s).eval σ).memLp_two)
+      (fun _ => IsGaussian.memLp_two_id)]
+    have h1 := (variance_le_expectation_sq
+      ((hXG'.cos_sin_combination s).eval σ).aemeasurable.aestronglyMeasurable).trans
+      (integral_smart_path_field_sq_le hN β q hq hq1 s σ rfl F G hF hG hXG' h0)
+    have h2 : ∑ i, ((σ i : ℤ) : ℝ) ^ 2 * Var[id; μ] = N * Var[id; μ] := by
+      simp [← Int.cast_pow, ← Units.val_pow_eq_pow_val, Int.units_sq]
+    rw [h2]
+    nlinarith [sq_nonneg β, Nat.cast_nonneg (α := ℝ) N]
+  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hvar (fun _ => 0) k
+    (Nat.cast_pos.2 hN)
+  simp only [hF, hG, add_zero, dotProduct_comm _ (Prod.fst _)] at hkey
+  rw [mul_div_cancel_right₀ _ (Nat.cast_pos.2 hN).ne'] at hkey
+  simp only [integral_const_mul]
+  exact hkey
+
 /-- **Lemma 1.4.12 along the smart path (Talagrand, Eq. (1.113) along the path).**
 The free energy `A_N(s) = N⁻¹ log Z_N(s)` along the smart path has moments of every order `k`
 concentrated at scale `N^{-1/2}` uniformly in `s ∈ ℝ`:
@@ -218,218 +287,189 @@ theorem integral_pow_abs_smart_path_free_energy_sub_le {N : ℕ} (hN : 0 < N) (�
     Integrable (fun ω => |A_s ω - ∫ ω', A_s ω' ∂P| ^ k) P ∧
     Real.sqrt N ^ k * ∫ ω, |A_s ω - ∫ ω', A_s ω' ∂P| ^ k ∂P ≤
       2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2) := by
-  intro P energy A_s
-  have : Nonempty (Fin N → ℤˣ) := ⟨fun _ => 1⟩
-  have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
-  obtain ⟨F, G, hF, hG, hFm, hGm, hXG', hX0, hY0, h0, -⟩ :=
-    exists_sk_smart_path_fields hN β q hq (P := P) rfl
-  set g : (Fin N → ℤˣ) → ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ :=
-    fun σ ω => Real.cos s * F ω.1 σ + Real.sin s * G ω.2 σ
-  have hg : HasGaussianLaw (fun ω σ => g σ ω) P := hXG'.cos_sin_combination s
-  have hv : ∀ σ, ∫ ω, g σ ω ^ 2 ∂P ≤ 3 / 2 * β ^ 2 * N := fun σ =>
-    (integral_smart_path_field_sq_le hN β q hq hq1 s σ rfl F G hF hG hXG' h0).trans
-      (by nlinarith [sq_nonneg β, Nat.cast_nonneg (α := ℝ) N])
-  have hkey := integral_pow_abs_sub_integral_log_sum_exp_le hg hv
-    (fun σ => h * ∑ i, ((σ i : ℤ) : ℝ)) k hN
-  have heq : ∀ ω, (∑ σ : Fin N → ℤˣ, Real.exp (g σ ω + h * ∑ i, ((σ i : ℤ) : ℝ))) =
-      ∑ σ : Fin N → ℤˣ, Real.exp (energy ω σ) := fun ω =>
-    Finset.sum_congr rfl fun σ _ => by
-      congr 1
-      simp only [g, energy, hF, hG]
-  simp_rw [heq] at hkey
-  have hc : (3 / 2 * β ^ 2 * (N : ℝ)) / (N : ℝ) = 3 / 2 * β ^ 2 := by
-    have hN0 : (N : ℝ) ≠ 0 := by positivity
-    exact mul_div_cancel_right₀ _ hN0
-  rw [hc] at hkey
-  rw [integral_const_mul (N : ℝ)⁻¹]
-  exact hkey
+  have := integral_pow_abs_smart_path_free_energy_sub_le_random_field hN β q hq hq1 s
+    (Measure.dirac h) k
+  rw [Measure.pi_dirac (fun _ : Fin N => h), integrable_dirac_prod_iff, integral_dirac_prod,
+    integral_dirac_prod, variance_dirac, add_zero] at this
+  simpa only [← Finset.mul_sum] using this
 
-/-- **Replica-symmetric free energy along the smart path.**
-`skPathRS β h q s = log 2 + 𝔼 log cosh (β √q z + h) + (β² / 4) (1 - q)² cos² s`.
-At `s = 0` it equals the static RS bound `rsFunctional β h q`; at `s = π/2` it equals the
-decoupled free energy. -/
-noncomputable def skPathRS (β h q s : ℝ) : ℝ :=
-  Real.log 2 + ∫ x : ℝ, Real.log (Real.cosh (β * Real.sqrt q * x + h)) ∂(gaussianReal 0 1) +
+/-- **Replica-symmetric free energy along the smart path.**  For a law `μ` of the external field,
+`skPathRS β μ q s = log 2 + 𝔼 log cosh (β √q z + h) + (β² / 4) (1 - q)² cos² s` with `h ∼ μ` and
+`z ∼ 𝒩(0, 1)` independent.  At `s = 0` it is the replica-symmetric value of the free energy
+(`rsFunctional β h q` for `μ = δ_h`); at `s = π/2` it is the decoupled free energy. -/
+noncomputable def skPathRS (β : ℝ) (μ : Measure ℝ) (q s : ℝ) : ℝ :=
+  Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
+      ∂(μ.prod (gaussianReal 0 1)) +
     β ^ 2 / 4 * (1 - q) ^ 2 * Real.cos s ^ 2
 
-@[simp] theorem skPathRS_zero (β h q : ℝ) :
-    skPathRS β h q 0 = rsFunctional β h q := by
-  simp only [skPathRS, rsFunctional, Real.cos_zero, one_pow, mul_one]
-
-@[simp] theorem skPathRS_pi_div_two (β h q : ℝ) :
-    skPathRS β h q (Real.pi / 2) =
-      Real.log 2 + ∫ x : ℝ, Real.log (Real.cosh (β * Real.sqrt q * x + h)) ∂(gaussianReal 0 1) := by
+@[simp] theorem skPathRS_pi_div_two (β : ℝ) (μ : Measure ℝ) (q : ℝ) :
+    skPathRS β μ q (Real.pi / 2) = Real.log 2 + ∫ p : ℝ × ℝ,
+      Real.log (Real.cosh (β * √q * p.2 + p.1)) ∂(μ.prod (gaussianReal 0 1)) := by
   simp only [skPathRS, Real.cos_pi_div_two, sq, mul_zero, add_zero]
 
-theorem hasDerivAt_skPathRS (β h q s : ℝ) :
-    HasDerivAt (skPathRS β h q)
+theorem hasDerivAt_skPathRS (β : ℝ) (μ : Measure ℝ) (q s : ℝ) :
+    HasDerivAt (skPathRS β μ q)
       (-(β ^ 2 / 2 * (1 - q) ^ 2 * Real.sin s * Real.cos s)) s := by
   refine (((Real.hasDerivAt_cos_sq s).const_mul (β ^ 2 / 4 * (1 - q) ^ 2)).const_add
-    (Real.log 2 + ∫ x : ℝ, Real.log (Real.cosh (β * Real.sqrt q * x + h))
-      ∂(gaussianReal 0 1))).congr_deriv ?_
+    (Real.log 2 + ∫ p : ℝ × ℝ, Real.log (Real.cosh (β * √q * p.2 + p.1))
+      ∂(μ.prod (gaussianReal 0 1)))).congr_deriv ?_
   ring
 
 /-- **Deterministic bound on the expected smart path free energy.**
-For `β² < 1/4`, a fixed point `q`, and `s ∈ [0, π/2]`, the expected smart path free energy
-`φ(s) = 𝔼 A_N(s)` satisfies
-`|φ(s) - skPathRS β h q s| ≤ (β² / 4) * K₁ / N`, where
+For `β² < 1/4`, a fixed point `q = 𝔼 tanh² (β √q z + h)` with `h ∼ μ`, and `s ∈ [0, π/2]`, a
+function `φ` with the derivative of the expected smart-path free energy and the decoupled value
+at `π/2` satisfies `|φ(s) - skPathRS β μ q s| ≤ (β² / 4) K₁ / N`, where
 `K₁ = (1/2 - 2β²)^{-1/2} / (1/4 - β²)`. -/
-theorem sk_smart_path_free_energy_sub_rs_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
-    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
+theorem sk_smart_path_free_energy_sub_rs_le {N : ℕ} (hN : 0 < N) (β q : ℝ) {μ : Measure ℝ}
+    [IsProbabilityMeasure μ]
+    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q)
     (hβ : β ^ 2 < 1 / 4) {s : ℝ} (hs : s ∈ Set.Icc 0 (Real.pi / 2))
     {φ A : ℝ → ℝ}
-    (hpi : φ (Real.pi / 2) = Real.log 2 +
-      ∫ x : ℝ, Real.log (Real.cosh (β * Real.sqrt q * x + h)) ∂(gaussianReal 0 1))
+    (hpi : φ (Real.pi / 2) = Real.log 2 + ∫ p : ℝ × ℝ,
+      Real.log (Real.cosh (β * √q * p.2 + p.1)) ∂(μ.prod (gaussianReal 0 1)))
     (hderiv : ∀ t, HasDerivAt φ (β ^ 2 / 2 * Real.sin t * Real.cos t * (A t - (1 - q) ^ 2)) t)
     (hA : ∀ t ∈ Set.Icc 0 (Real.pi / 2),
-      A t = ∫ ω : (FinPairs N → ℝ) × (Fin N → ℝ), ∫ σ : Fin 2 → (Fin N → ℤˣ),
+      A t = ∫ ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)), ∫ σ : Fin 2 → (Fin N → ℤˣ),
         (((N : ℝ)⁻¹ * ((fun i => ((σ 0 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((σ 1 i : ℤ) : ℝ))) - q) ^ 2
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun a =>
-          Real.cos t * ((Real.sqrt N)⁻¹ * β *
-            ∑ p : FinPairs N, ω.1 p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
-          Real.sin t * (β * Real.sqrt q * ∑ i, ω.2 i * ((a i : ℤ) : ℝ)) +
-          h * ∑ i, ((a i : ℤ) : ℝ))
-        ∂((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-          (Measure.pi fun _ : Fin N => gaussianReal 0 1))) :
-    let K1 : ℝ := (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2)
-    |φ s - skPathRS β h q s| ≤ β ^ 2 / 4 * K1 / N := by
-  intro K1
+          Real.cos t * ((√N)⁻¹ * β *
+            ∑ p : FinPairs N, ω.2.1 p * ((a p.val.1 : ℤ) : ℝ) * ((a p.val.2 : ℤ) : ℝ)) +
+          Real.sin t * (β * √q * ∑ i, ω.2.2 i * ((a i : ℤ) : ℝ)) +
+          ∑ i, ω.1 i * ((a i : ℤ) : ℝ))
+        ∂((Measure.pi fun _ : Fin N => μ).prod
+          ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+            (Measure.pi fun _ : Fin N => gaussianReal 0 1)))) :
+    |φ s - skPathRS β μ q s| ≤
+      β ^ 2 / 4 * ((√(1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2)) / N := by
+  set K1 : ℝ := (√(1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2) with hK1
   have hA_le : ∀ t ∈ Set.Icc 0 (Real.pi / 2), |A t| ≤ K1 / N := fun t ht => by
-    have hpow := sk_path_expected_pow_overlap_le hN β h q hfix hβ 1 ht
-    have hr : 2 * 1 = 2 := rfl
-    rw [hr] at hpow
+    have hpow := sk_path_expected_pow_overlap_le_random_field hN β q hfix hβ 1 ht
+    rw [show 2 * 1 = 2 from rfl] at hpow
     have hAeq := hA t ht
     have hAnn : 0 ≤ A t := by
       rw [hAeq]
       exact integral_nonneg fun _ => integral_nonneg fun _ => sq_nonneg _
-    have hK1 : (Nat.factorial 1 : ℝ) * (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ /
+    have hK1' : (Nat.factorial 1 : ℝ) * (√(1 / 2 - 2 * β ^ 2))⁻¹ /
         ((1 / 4 - β ^ 2) ^ 1 * (N : ℝ) ^ 1) = K1 / N := by
       simp only [Nat.factorial_one, Nat.cast_one, one_mul, pow_one, K1, div_div]
-    rw [hK1] at hpow
+    rw [hK1'] at hpow
     rw [abs_of_nonneg hAnn, hAeq]
     exact hpow
   set K := β ^ 2 / 2 * K1 / N
-  have hhd : ∀ t, ∃ D, HasDerivAt (fun x => φ x - skPathRS β h q x)
+  have hhd : ∀ t, ∃ D, HasDerivAt (fun x => φ x - skPathRS β μ q x)
       (Real.sin t * Real.cos t * D) t ∧ (t ∈ Set.Icc 0 (Real.pi / 2) → |D| ≤ K) := fun t => by
     refine ⟨β ^ 2 / 2 * A t, ?_, fun ht => ?_⟩
-    · have hd := (hderiv t).sub (hasDerivAt_skPathRS β h q t)
-      have ed : (β ^ 2 / 2 * Real.sin t * Real.cos t * (A t - (1 - q) ^ 2) -
-          -(β ^ 2 / 2 * (1 - q) ^ 2 * Real.sin t * Real.cos t)) =
-          Real.sin t * Real.cos t * (β ^ 2 / 2 * A t) := by ring
-      rw [ed] at hd
-      exact hd
-    · have hAt := hA_le t ht
-      have hpos : 0 ≤ β ^ 2 / 2 := by positivity
+    · exact ((hderiv t).sub (hasDerivAt_skPathRS β μ q t)).congr_deriv (by ring)
+    · have hpos : 0 ≤ β ^ 2 / 2 := by positivity
       calc |β ^ 2 / 2 * A t| = β ^ 2 / 2 * |A t| := by
             rw [abs_mul, abs_of_nonneg hpos]
-        _ ≤ β ^ 2 / 2 * (K1 / N) := mul_le_mul_of_nonneg_left hAt hpos
+        _ ≤ β ^ 2 / 2 * (K1 / N) := mul_le_mul_of_nonneg_left (hA_le t ht) hpos
         _ = K := by ring
-  have hpi_sub : φ (Real.pi / 2) - skPathRS β h q (Real.pi / 2) = 0 := by
+  have hpi_sub : φ (Real.pi / 2) - skPathRS β μ q (Real.pi / 2) = 0 := by
     rw [hpi, skPathRS_pi_div_two, sub_self]
   have hsub := Real.abs_sub_le_of_exists_hasDerivAt_Icc hhd hs.1 hs.2 le_rfl
   rw [hpi_sub, zero_sub, abs_neg] at hsub
   refine hsub.trans ?_
   have hsin : Real.sin (Real.pi / 2) ^ 2 - Real.sin s ^ 2 ≤ 1 := by
-    have : Real.sin (Real.pi / 2) = 1 := Real.sin_pi_div_two
-    rw [this, one_pow]
+    rw [Real.sin_pi_div_two, one_pow]
     linarith [sq_nonneg (Real.sin s)]
-  have hK_nonneg : 0 ≤ K / 2 := by positivity
   calc K / 2 * (Real.sin (Real.pi / 2) ^ 2 - Real.sin s ^ 2)
-      ≤ K / 2 * 1 := mul_le_mul_of_nonneg_left hsin hK_nonneg
+      ≤ K / 2 * 1 := mul_le_mul_of_nonneg_left hsin (by positivity)
     _ = β ^ 2 / 4 * K1 / N := by ring
 
-/-- **Moments of the smart-path free energy around the RS value.**
-For `β² < 1/4`, a fixed point `q`, and `s ∈ [0, π/2]`,
-`V(s) = A_N(s) - skPathRS β h q s` satisfies
-`√N^k 𝔼 |V(s)|^k ≤ 2^{k-1} (2 k! exp ((3/2) β²) + ((β² / 4) * K₁)^k)`
-where `K₁ = (1/2 - 2β²)^{-1/2} / (1/4 - β²)`. -/
-theorem integral_pow_abs_smart_path_V_le {N : ℕ} (hN : 0 < N) (β h q : ℝ)
-    (hfix : ∫ x : ℝ, Real.tanh (β * Real.sqrt q * x + h) ^ 2 ∂(gaussianReal 0 1) = q)
+/-- **Moments of the smart-path free energy around the RS value, for Gaussian fields.**
+For `β² < 1/4`, i.i.d. fields `hᵢ ∼ μ` with `μ` Gaussian, a fixed point
+`q = 𝔼 tanh² (β √q z + h)` and `s ∈ [0, π/2]`, `V(s) = A_N(s) - skPathRS β μ q s` satisfies
+`√N^k 𝔼 |V(s)|^k ≤ 2^{k-1} (2 k! exp ((3/2) β² + Var h) + ((β² / 4) K₁)^k)` with
+`K₁ = (1/2 - 2β²)^{-1/2} / (1/4 - β²)`. -/
+theorem integral_pow_abs_smart_path_V_le {N : ℕ} (hN : 0 < N) (β q : ℝ) (μ : Measure ℝ)
+    [IsGaussian μ]
+    (hfix : ∫ p : ℝ × ℝ, Real.tanh (β * √q * p.2 + p.1) ^ 2 ∂(μ.prod (gaussianReal 0 1)) = q)
     (hβ : β ^ 2 < 1 / 4) {s : ℝ} (hs : s ∈ Set.Icc 0 (Real.pi / 2)) (k : ℕ) :
-    let P := (Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
-             (Measure.pi fun _ : Fin N => gaussianReal 0 1)
-    let energy : ((FinPairs N → ℝ) × (Fin N → ℝ)) → (Fin N → ℤˣ) → ℝ := fun ω σ =>
-      Real.cos s * ((Real.sqrt N)⁻¹ * β *
-        ∑ p : FinPairs N, ω.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
-      Real.sin s * (β * Real.sqrt q * ∑ i, ω.2 i * ((σ i : ℤ) : ℝ)) +
-      h * ∑ i, ((σ i : ℤ) : ℝ)
-    let A_s : ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ := fun ω =>
-      (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (energy ω σ))
-    let K1 : ℝ := (Real.sqrt (1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2)
-    Integrable (fun ω => |A_s ω - skPathRS β h q s| ^ k) P ∧
-    Real.sqrt N ^ k * ∫ ω, |A_s ω - skPathRS β h q s| ^ k ∂P ≤
-      2 ^ (k - 1) * (2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2) + (β ^ 2 / 4 * K1) ^ k) := by
-  intro P energy A_s K1
-  have hq_mem := fixedPoint_mem_Icc hfix
-  have hq : 0 ≤ q := hq_mem.1
-  have hq1 : q ≤ 1 := hq_mem.2
-  have hprobP : IsProbabilityMeasure P := by
-    dsimp [P]
-    infer_instance
+    Integrable (fun ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) =>
+      |(N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin s * (β * √q * ∑ i, ω.2.2 i * ((σ i : ℤ) : ℝ)) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) - skPathRS β μ q s| ^ k)
+      ((Measure.pi fun _ : Fin N => μ).prod
+        ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ∧
+    √N ^ k * ∫ ω : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)),
+      |(N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s * ((√N)⁻¹ * β *
+          ∑ p : FinPairs N, ω.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin s * (β * √q * ∑ i, ω.2.2 i * ((σ i : ℤ) : ℝ)) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) - skPathRS β μ q s| ^ k
+      ∂((Measure.pi fun _ : Fin N => μ).prod
+        ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+          (Measure.pi fun _ : Fin N => gaussianReal 0 1))) ≤
+      2 ^ (k - 1) * (2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2 + Var[id; μ]) +
+        (β ^ 2 / 4 * ((√(1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2))) ^ k) := by
+  have hq_mem : q ∈ Set.Icc (0 : ℝ) 1 := hfix ▸ integral_tanh_sq_mem_Icc _
+  set K1 : ℝ := (√(1 / 2 - 2 * β ^ 2))⁻¹ / (1 / 4 - β ^ 2) with hK1
+  set P := (Measure.pi fun _ : Fin N => μ).prod
+    ((Measure.pi fun _ : FinPairs N => gaussianReal 0 1).prod
+      (Measure.pi fun _ : Fin N => gaussianReal 0 1)) with hP
+  have : IsProbabilityMeasure P := by rw [hP]; infer_instance
+  obtain ⟨A_s, hA_s⟩ : ∃ A_s : (Fin N → ℝ) × ((FinPairs N → ℝ) × (Fin N → ℝ)) → ℝ,
+      ∀ ω, A_s ω = (N : ℝ)⁻¹ * Real.log (∑ σ : Fin N → ℤˣ, Real.exp (Real.cos s *
+        ((√N)⁻¹ * β * ∑ p : FinPairs N, ω.2.1 p * ((σ p.val.1 : ℤ) : ℝ) * ((σ p.val.2 : ℤ) : ℝ)) +
+          Real.sin s * (β * √q * ∑ i, ω.2.2 i * ((σ i : ℤ) : ℝ)) +
+            ∑ i, ω.1 i * ((σ i : ℤ) : ℝ))) := ⟨_, fun _ => rfl⟩
   obtain ⟨hint_cent, hmom_cent⟩ :=
-    integral_pow_abs_smart_path_free_energy_sub_le hN β h q hq hq1 s k
-  obtain ⟨φ, A, -, hpi, hderiv, -, hA, hφ⟩ := exists_sk_smart_path_profile hN β h q hq
-  have hsub := sk_smart_path_free_energy_sub_rs_le hN β h q hfix hβ hs hpi hderiv (fun t ht => hA t)
-  have hφ_eq : φ s = ∫ ω, A_s ω ∂P := by
-    rw [hφ s]
-    dsimp [A_s, energy]
-    rw [← integral_const_mul]
-  have hmean_sub : |∫ ω, A_s ω ∂P - skPathRS β h q s| ≤ β ^ 2 / 4 * K1 / N := by
-    rw [← hφ_eq]
+    integral_pow_abs_smart_path_free_energy_sub_le_random_field hN β q hq_mem.1 hq_mem.2 s μ k
+  simp only [← hA_s] at hint_cent hmom_cent
+  obtain ⟨φ, A, -, hpi, hderiv, -, hA, hφ⟩ :=
+    exists_sk_smart_path_profile_random_field hN β q hq_mem.1 (μ := μ) IsGaussian.integrable_id
+  have hsub := sk_smart_path_free_energy_sub_rs_le hN β q hfix hβ hs hpi hderiv (fun t _ => hA t)
+  have hmean_sub : |∫ ω, A_s ω ∂P - skPathRS β μ q s| ≤ β ^ 2 / 4 * K1 / N := by
+    simp only [hA_s]
+    rw [integral_const_mul, ← hφ s]
     exact hsub
+  simp only [← hA_s]
   set X := fun ω => A_s ω - ∫ ω', A_s ω' ∂P
-  set c := ∫ ω', A_s ω' ∂P - skPathRS β h q s
-  have hpoint : ∀ ω, |A_s ω - skPathRS β h q s| ^ k ≤
-      2 ^ (k - 1) * (|X ω| ^ k + |c| ^ k) := fun ω => by
-    have hid : A_s ω - skPathRS β h q s = X ω + c := by ring
-    rw [hid]
+  set c := ∫ ω', A_s ω' ∂P - skPathRS β μ q s
+  have hpoint : ∀ ω, |A_s ω - skPathRS β μ q s| ^ k ≤ 2 ^ (k - 1) * (|X ω| ^ k + |c| ^ k) :=
+    fun ω => by
+    rw [show A_s ω - skPathRS β μ q s = X ω + c by ring]
     exact abs_add_pow_le (X ω) c k
-  have hint_c : Integrable (fun _ : (FinPairs N → ℝ) × (Fin N → ℝ) => |c| ^ k) P :=
-    integrable_const (|c| ^ k)
   have hint_sum : Integrable (fun ω => 2 ^ (k - 1) * (|X ω| ^ k + |c| ^ k)) P :=
-    (hint_cent.add hint_c).const_mul (2 ^ (k - 1))
-  have hmeas : AEStronglyMeasurable (fun ω => |A_s ω - skPathRS β h q s| ^ k) P := by
-    refine Measurable.aestronglyMeasurable ?_
-    refine (Continuous.measurable (by fun_prop : Continuous fun x : ℝ =>
-      |x - skPathRS β h q s| ^ k)).comp ?_
-    dsimp [A_s]
-    refine Measurable.const_mul ?_ (N : ℝ)⁻¹
-    refine Real.measurable_log.comp ?_
-    refine Finset.measurable_sum _ fun σ _ => ?_
-    refine Real.measurable_exp.comp ?_
-    dsimp [energy]
-    fun_prop
-  have hint_V : Integrable (fun ω => |A_s ω - skPathRS β h q s| ^ k) P :=
-    Integrable.mono' hint_sum hmeas (ae_of_all _ fun ω => by
+    (hint_cent.add (integrable_const (|c| ^ k))).const_mul (2 ^ (k - 1))
+  have hmeas : AEStronglyMeasurable (fun ω => |A_s ω - skPathRS β μ q s| ^ k) P := by
+    refine ((Continuous.measurable (by fun_prop : Continuous fun x : ℝ =>
+      |x - skPathRS β μ q s| ^ k)).comp ?_).aestronglyMeasurable
+    rw [show A_s = _ from funext hA_s]
+    exact (Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ =>
+      Real.measurable_exp.comp (by fun_prop))).const_mul _
+  have hint_V : Integrable (fun ω => |A_s ω - skPathRS β μ q s| ^ k) P :=
+    hint_sum.mono' hmeas (ae_of_all _ fun ω => by
       rw [Real.norm_eq_abs, abs_of_nonneg (by positivity)]
       exact hpoint ω)
   refine ⟨hint_V, ?_⟩
-  have h_int_le : ∫ ω, |A_s ω - skPathRS β h q s| ^ k ∂P ≤
+  have h_int_le : ∫ ω, |A_s ω - skPathRS β μ q s| ^ k ∂P ≤
       2 ^ (k - 1) * (∫ ω, |X ω| ^ k ∂P + |c| ^ k) := by
     have h1 := integral_mono hint_V hint_sum hpoint
-    rw [integral_const_mul, integral_add hint_cent hint_c, integral_const,
+    rw [integral_const_mul, integral_add hint_cent (integrable_const _), integral_const,
       probReal_univ, one_smul] at h1
     exact h1
-  have hsqrt_nonneg : 0 ≤ Real.sqrt N := Real.sqrt_nonneg _
-  have hpow_nonneg : 0 ≤ Real.sqrt N ^ k := by positivity
-  have hmul := mul_le_mul_of_nonneg_left h_int_le hpow_nonneg
-  have hc_le : Real.sqrt N * |c| ≤ β ^ 2 / 4 * K1 := by
-    calc Real.sqrt N * |c| ≤ Real.sqrt N * (β ^ 2 / 4 * K1 / N) :=
-          mul_le_mul_of_nonneg_left hmean_sub hsqrt_nonneg
-      _ = (β ^ 2 / 4 * K1) * (Real.sqrt N / N) := by ring
+  have hc_le : √N * |c| ≤ β ^ 2 / 4 * K1 := by
+    calc √N * |c| ≤ √N * (β ^ 2 / 4 * K1 / N) :=
+          mul_le_mul_of_nonneg_left hmean_sub (Real.sqrt_nonneg _)
+      _ = (β ^ 2 / 4 * K1) * (√N / N) := by ring
       _ ≤ (β ^ 2 / 4 * K1) * 1 := by
         refine mul_le_mul_of_nonneg_left ?_ (by positivity)
         have hN1 : (1 : ℝ) ≤ N := Nat.one_le_cast.2 hN
-        have hle : Real.sqrt N ≤ N := Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
+        have hle : √N ≤ N := Real.sqrt_le_iff.2 ⟨by positivity, by nlinarith⟩
         exact div_le_one_of_le₀ hle (by positivity)
       _ = β ^ 2 / 4 * K1 := mul_one _
-  have hpow_c_le : Real.sqrt N ^ k * |c| ^ k ≤ (β ^ 2 / 4 * K1) ^ k := by
+  have hpow_c_le : √N ^ k * |c| ^ k ≤ (β ^ 2 / 4 * K1) ^ k := by
     rw [← mul_pow]
     exact pow_le_pow_left₀ (by positivity) hc_le k
-  calc Real.sqrt N ^ k * ∫ ω, |A_s ω - skPathRS β h q s| ^ k ∂P
-      ≤ Real.sqrt N ^ k * (2 ^ (k - 1) * (∫ ω, |X ω| ^ k ∂P + |c| ^ k)) := hmul
-    _ = 2 ^ (k - 1) * (Real.sqrt N ^ k * ∫ ω, |X ω| ^ k ∂P + Real.sqrt N ^ k * |c| ^ k) := by ring
-    _ ≤ 2 ^ (k - 1) * (2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2) + (β ^ 2 / 4 * K1) ^ k) := by
-      refine mul_le_mul_of_nonneg_left (add_le_add hmom_cent hpow_c_le) (by positivity)
+  calc √N ^ k * ∫ ω, |A_s ω - skPathRS β μ q s| ^ k ∂P
+      ≤ √N ^ k * (2 ^ (k - 1) * (∫ ω, |X ω| ^ k ∂P + |c| ^ k)) :=
+        mul_le_mul_of_nonneg_left h_int_le (by positivity)
+    _ = 2 ^ (k - 1) * (√N ^ k * ∫ ω, |X ω| ^ k ∂P + √N ^ k * |c| ^ k) := by ring
+    _ ≤ 2 ^ (k - 1) * (2 * Nat.factorial k * Real.exp (3 / 2 * β ^ 2 + Var[id; μ]) +
+        (β ^ 2 / 4 * K1) ^ k) :=
+      mul_le_mul_of_nonneg_left (add_le_add hmom_cent hpow_c_le) (by positivity)
 
 end SpinGlasses
