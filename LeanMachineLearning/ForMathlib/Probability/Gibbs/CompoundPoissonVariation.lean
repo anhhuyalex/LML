@@ -139,7 +139,7 @@ theorem integral_abs_mul_abs_infinitePi {i k : ℕ} (hik : i ≠ k) :
       (∫ y, |y.2 - y.1| ∂π) ^ 2 := by
   have hm : AEStronglyMeasurable (fun y : ℝ × ℝ => |y.2 - y.1|) π := by fun_prop
   rw [sq]
-  exact integral_infinitePi_mul_of_ne π hik hm hm
+  exact integral_infinitePi_mul_of_ne (fun _ => π) hik hm hm
 
 theorem integrable_sum_pairs_compound {r : ℝ≥0} {B : ℝ} (hπ : ∀ᵐ y ∂π, |y.2 - y.1| ≤ B) :
     Integrable (fun q : (ℕ × Ω) × (ℕ → ℝ × ℝ) => ∑ k ∈ range q.1.1, ∑ i ∈ range k,
@@ -608,8 +608,8 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
     rw [hmpP.map_eq, hwald.2] at this
     exact this.symm
   rw [e1, e2, ← integral_sub hI hψfP, ← Real.norm_eq_abs]
-  refine (norm_integral_le_of_norm_le (hsum_int.const_mul (L : ℝ)) (.of_forall fun q => ?_)).trans_eq
-    ?_
+  refine (norm_integral_le_of_norm_le (hsum_int.const_mul (L : ℝ))
+    (.of_forall fun q => ?_)).trans_eq ?_
   · refine (hψ.norm_sub_le _ _).trans ?_
     rw [Real.norm_eq_abs, add_sub_cancel_left]
     exact mul_le_mul_of_nonneg_left (Finset.abs_sum_le_sum_abs _ _) L.2

@@ -115,9 +115,11 @@ theorem abs_integral_site_sub_le {c : ℝ≥0} (hf : Measurable f) (hfi : Integr
   have hψ := Real.lipschitzWith_log_two_mul_cosh
   have hψc := Real.continuous_log_two_mul_cosh
   have hν0i : Integrable id (γ.map Prod.fst) :=
-    .of_bound aemeasurable_id.aestronglyMeasurable b (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
+    .of_bound aemeasurable_id.aestronglyMeasurable b
+      (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
   have hν1i : Integrable id (γ.map Prod.snd) :=
-    .of_bound aemeasurable_id.aestronglyMeasurable b (hν1.mono fun u hu => by rwa [Real.norm_eq_abs])
+    .of_bound aemeasurable_id.aestronglyMeasurable b
+      (hν1.mono fun u hu => by rwa [Real.norm_eq_abs])
   have hi0 := integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi hψ hν0i
   have hi1 := integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi hψ hν1i
   have hA := abs_integral_compoundLaw_sub_le (r := c) hf hψ (M := 1) zero_le_one
@@ -152,7 +154,7 @@ theorem abs_integral_edge_sub_le {t : ℝ} (ht : 0 < t) {γ : Measure (ℝ × �
         ∫ u, Real.log (1 + tanh y.1 * tanh u / t) ∂γ.map Prod.fst) ∂γ| ≤
     t⁻¹ * (∫ y, |y.2 - y.1| ∂γ) ^ 2 := by
   refine abs_integral_prod_sub_sub_le (F := fun a b => Real.log (1 + tanh a * tanh b / t))
-    (T := Icc 0 b) (C := Real.log (1 + t⁻¹)) (M := t⁻¹)
+    (T := Icc 0 b) (C := Real.log (1 + t⁻¹)) (M := t⁻¹) (d := fun a b => |b - a|)
     (Real.measurable_log.comp (by fun_prop)) (fun a b => by rw [mul_comm]) hb ?_ ?_
     (.of_bound (by fun_prop) b (hb.mono fun y hy => ?_))
   · intro a ha a' ha'
@@ -180,7 +182,8 @@ theorem integral_site_variation_eq {c : ℝ≥0} (hf : Measurable f) (hfi : Inte
   have hψc := Real.continuous_log_two_mul_cosh
   have hlc := Real.lipschitzWith_log_cosh
   have hν0i : Integrable id (γ.map Prod.fst) :=
-    .of_bound aemeasurable_id.aestronglyMeasurable b (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
+    .of_bound aemeasurable_id.aestronglyMeasurable b
+      (hν0.mono fun u hu => by rwa [Real.norm_eq_abs])
   have hint : ∀ v : ℝ, Integrable (fun w => Real.log (2 * Real.cosh (w + v)))
       (compoundLaw c ρ f (γ.map Prod.fst)) := fun v =>
     integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi

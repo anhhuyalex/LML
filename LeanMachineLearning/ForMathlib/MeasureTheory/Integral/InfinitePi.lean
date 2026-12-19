@@ -40,15 +40,17 @@ theorem integral_infinitePi_comp_equiv {ι ι' X V : Type*} [MeasurableSpace X]
   refine integral_congr_ae (.of_forall fun σ => congrArg G (funext fun i => ?_))
   simp [MeasurableEquiv.piCongrLeft, Equiv.piCongrLeft_apply_eq_cast]
 
-/-- **Two distinct coordinates of an i.i.d. family are independent.** For almost everywhere strongly
-measurable observables valued in an `RCLike` field. -/
-theorem integral_infinitePi_mul_of_ne {ι X 𝕜 : Type*} [MeasurableSpace X] [RCLike 𝕜]
-    (μ : Measure X) [IsProbabilityMeasure μ] {i j : ι} (hij : i ≠ j) {g g' : X → 𝕜}
-    (hg : AEStronglyMeasurable g μ) (hg' : AEStronglyMeasurable g' μ) :
-    ∫ x, g (x i) * g' (x j) ∂infinitePi (fun _ : ι => μ) = (∫ y, g y ∂μ) * ∫ y, g' y ∂μ := by
-  have hmp : MeasurePreserving (fun x : ι → X => (x i, x j)) (infinitePi fun _ : ι => μ)
-      (μ.prod μ) := ⟨by fun_prop, infinitePi_map_eval_prod hij⟩
+/-- **Two distinct coordinates of an independent family are independent.** For almost everywhere
+strongly measurable observables valued in an `RCLike` field; the coordinates may have different
+laws. -/
+theorem integral_infinitePi_mul_of_ne {ι 𝕜 : Type*} {X : ι → Type*} [∀ i, MeasurableSpace (X i)]
+    [RCLike 𝕜] (μ : ∀ i, Measure (X i)) [∀ i, IsProbabilityMeasure (μ i)] {i j : ι} (hij : i ≠ j)
+    {g : X i → 𝕜} {g' : X j → 𝕜} (hg : AEStronglyMeasurable g (μ i))
+    (hg' : AEStronglyMeasurable g' (μ j)) :
+    ∫ x, g (x i) * g' (x j) ∂infinitePi μ = (∫ y, g y ∂μ i) * ∫ y, g' y ∂μ j := by
+  have hmp : MeasurePreserving (fun x : ∀ k, X k => (x i, x j)) (infinitePi μ)
+      ((μ i).prod (μ j)) := ⟨by fun_prop, infinitePi_map_eval_prod hij⟩
   rw [hmp.integral_comp_of_aestronglyMeasurable
-    (g := fun p : X × X => g p.1 * g' p.2) (hg.comp_fst.mul hg'.comp_snd), integral_prod_mul]
+    (g := fun p : X i × X j => g p.1 * g' p.2) (hg.comp_fst.mul hg'.comp_snd), integral_prod_mul]
 
 end MeasureTheory
