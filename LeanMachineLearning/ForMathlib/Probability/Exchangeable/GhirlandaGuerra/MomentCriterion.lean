@@ -459,7 +459,8 @@ theorem ghirlandaGuerra_prod_of_integral_prod_pow_mul_pow {μ : Measure (ℕ →
           ∫ B, (∏ q, (offDiag[n, B] q).1 ^ m₁ q * (offDiag[n, B] q).2 ^ m₂ q) *
             ((B j l).1 ^ p₁ * (B j l).2 ^ p₂) ∂μ) :
     GhirlandaGuerra μ := by
-  let φ : (ℕ → ℕ → ℝ × ℝ) → (ℕ → ℕ → Bool → ℝ) := fun B l l' b => if b then (B l l').2 else (B l l').1
+  let φ : (ℕ → ℕ → ℝ × ℝ) → (ℕ → ℕ → Bool → ℝ) :=
+    fun B l l' b => if b then (B l l').2 else (B l l').1
   have hφ : Measurable φ := measurable_pi_iff.2 fun _ => measurable_pi_iff.2 fun _ =>
     measurable_pi_iff.2 fun b => by cases b <;> dsimp only [φ] <;> fun_prop
   have hgg : GhirlandaGuerra (μ.map φ) := by
@@ -519,7 +520,8 @@ theorem ghirlandaGuerra_prod_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
             ∫ B, (∏ q, (offDiag[n, B] q).1 ^ m₁ q * (offDiag[n, B] q).2 ^ m₂ q) *
               ((B j k).1 ^ p₁ * (B j k).2 ^ p₂) ∂(μ i).toMeasure)) l (𝓝 0)) :
     GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ × ℝ)) := by
-  let φ : (ℕ → ℕ → ℝ × ℝ) → (ℕ → ℕ → Bool → ℝ) := fun B k k' b => if b then (B k k').2 else (B k k').1
+  let φ : (ℕ → ℕ → ℝ × ℝ) → (ℕ → ℕ → Bool → ℝ) :=
+    fun B k k' b => if b then (B k k').2 else (B k k').1
   have hφc : Continuous φ := continuous_pi fun _ => continuous_pi fun _ => continuous_pi fun b => by
     cases b <;> simp only [φ, Bool.false_eq_true, ↓reduceIte] <;> fun_prop
   have hφm : Measurable φ := hφc.measurable
@@ -551,7 +553,8 @@ theorem ghirlandaGuerra_prod_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot]
       rw [hmap (μ i) _ (by fun_prop)]
       simp only [hrew, φ, Bool.false_eq_true, ↓reduceIte]
     have h1 : ∫ B, (∏ q, ∏ c : Bool, offDiag[n, B] q c ^ m q c) ∂((μ i).map φ).toMeasure =
-        ∫ B, ∏ q, (offDiag[n, B] q).1 ^ m q false * (offDiag[n, B] q).2 ^ m q true ∂(μ i).toMeasure := by
+        ∫ B, ∏ q, (offDiag[n, B] q).1 ^ m q false * (offDiag[n, B] q).2 ^ m q true
+          ∂(μ i).toMeasure := by
       rw [hmap (μ i) _ (by fun_prop)]
       simp only [hrew, φ, Bool.false_eq_true, ↓reduceIte]
     have h2 : ∫ B, (∏ c : Bool, B 0 1 c ^ p c) ∂((μ i).map φ).toMeasure =

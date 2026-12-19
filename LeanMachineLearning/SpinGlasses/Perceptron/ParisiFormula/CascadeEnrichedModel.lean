@@ -156,32 +156,13 @@ theorem tendsto_integral_neg_log_sum_cascadeWeight {r : ℕ} {ζ : ℕ → ℝ}
         ∫ u, -Real.log (∑ β ∈ L, cascadeWeight(r, u; β)) ∂cascadeLaw(ζ))
       atTop (𝓝 0) := by
   have hae := ae_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono (HasLaw.id (μ := cascadeLaw(ζ)))
-  have hlog0 := integrable_log_cascadeWeight_zero hζ0 hζ1 hmono
-  have hbound : ∀ᶠ L : Finset (Fin r → ℕ) in atTop, ∀ᵐ u ∂cascadeLaw(ζ),
-      ‖-Real.log (∑ β ∈ L, cascadeWeight(r, u; β))‖ ≤
-        |Real.log (cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ))))| := by
-    filter_upwards [eventually_ge_atTop ({(fun _ : Fin r => (0 : ℕ))} : Finset (Fin r → ℕ))]
-      with L hL
-    have h0L : (fun _ : Fin r => (0 : ℕ)) ∈ L := Finset.singleton_subset_iff.1 hL
-    filter_upwards [hae] with u ⟨hpos, hsum⟩
-    rw [Real.norm_eq_abs, abs_neg]
-    exact Real.abs_log_sum_le_abs_log_of_tsum_le_one (fun i => (hpos i).le) hsum.summable
-      hsum.tsum_eq.le h0L (hpos _)
-  have hlim : ∀ᵐ u ∂cascadeLaw(ζ),
-      Tendsto (fun L : Finset (Fin r → ℕ) => -Real.log (∑ β ∈ L, cascadeWeight(r, u; β)))
-        atTop (𝓝 0) := by
-    filter_upwards [hae] with u ⟨_, hsum⟩
-    have h1 : Tendsto (fun L : Finset (Fin r → ℕ) => Real.log (∑ β ∈ L, cascadeWeight(r, u; β)))
-        atTop (𝓝 (Real.log 1)) := hsum.log one_ne_zero
-    simpa [Real.log_one] using h1.neg
-  have hm : ∀ L : Finset (Fin r → ℕ),
-      AEStronglyMeasurable (fun u => -Real.log (∑ β ∈ L, cascadeWeight(r, u; β)))
-        cascadeLaw(ζ) := fun L =>
-    (by fun_prop : Measurable fun u : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
-      -Real.log (∑ β ∈ L, cascadeWeight(r, u; β))).aestronglyMeasurable
-  simpa using tendsto_integral_filter_of_dominated_convergence
-    (fun u => |Real.log (cascadeWeight(r, u; (fun _ : Fin r => (0 : ℕ))))|)
-    (Eventually.of_forall hm) hbound hlog0.abs hlim
+  have h := (tendsto_integral_log_sum_of_hasSum_one (a₀ := fun _ : Fin r => (0 : ℕ))
+    (fun β => (by fun_prop : Measurable fun u : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
+      cascadeWeight(r, u; β)).aemeasurable)
+    (hae.mono fun u h => ⟨fun β => (h.1 β).le, h.2⟩) (hae.mono fun u h => h.1 _)
+    (integrable_log_cascadeWeight_zero hζ0 hζ1 hmono)).neg
+  rw [neg_zero] at h
+  exact h.congr fun L => (integral_neg _).symm
 
 end TruncatedCascadeWeights
 

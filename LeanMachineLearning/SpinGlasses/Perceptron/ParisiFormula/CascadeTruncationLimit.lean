@@ -151,6 +151,18 @@ theorem measurePreserving_restrictPerturbDisorder (L : Finset (Fin r → ℕ)) :
       exact Prod.ext h.1 (injective_embedTreeGramIndex h.2))
   exact measurePreserving_piMap_infinitePi hcoord
 
+/-- Restricting the field and perturbation disorder to the leaves in `L` preserves the Gaussian
+laws, also jointly with any independent third component of law `μ`. -/
+theorem measurePreserving_restrictDisorder_prod (L : Finset (Fin r → ℕ)) {X : Type*}
+    [MeasurableSpace X] (μ : Measure X) [SFinite μ] :
+    MeasurePreserving
+      (fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × X =>
+        ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2))
+      (((fullFieldLaw[r, N]).prod (fullPerturbLaw[r, N])).prod μ)
+      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod μ) :=
+  ((measurePreserving_restrictFieldDisorder L).prod
+    (measurePreserving_restrictPerturbDisorder L)).prod (MeasurePreserving.id μ)
+
 /-- Full-tree perturbation term at `(σ, α)` for mode `p = (p₁, p₂)`:
 sum of the root term and the `r` vertex-increment terms along the path of `α`. -/
 noncomputable def fullPerturbTerm (p : ℕ × ℕ) (ξ : FullPerturbDisorder r N)
@@ -326,12 +338,7 @@ private theorem integral_enrichedLogPartition_eq_full_sub (hN : N ≠ 0)
   intro PX P
   have : Nonempty L := Finset.nonempty_coe_sort.2 hL
   have hS : 0 < ∑ β ∈ L, cascadeWeight(r, u_c; β) := Finset.sum_pos (fun β _ => hpos β) hL
-  have hmp : MeasurePreserving
-      (fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) =>
-        ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2))
-      P (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
-    ((measurePreserving_restrictFieldDisorder L).prod
-      (measurePreserving_restrictPerturbDisorder L)).prod (MeasurePreserving.id PX)
+  have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hmeas : Measurable fun ω' : (FieldDisorder N L × JointPerturbDisorder N L) ×
       (ℕ → Fin N → ℝ) => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω' := by
     unfold enrichedLogPartition
@@ -655,12 +662,7 @@ private theorem integral_gibbs_replica_eq_full_truncated
   intro PX P g
   have : Nonempty L := Finset.nonempty_coe_sort.2 hL
   have hS : 0 < ∑ β ∈ L, cascadeWeight(r, u_c; β) := Finset.sum_pos (fun β _ => hpos β) hL
-  have hmp : MeasurePreserving
-      (fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) =>
-        ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2))
-      P (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
-    ((measurePreserving_restrictFieldDisorder L).prod
-      (measurePreserving_restrictPerturbDisorder L)).prod (MeasurePreserving.id PX)
+  have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hmeas : Measurable fun ω' : (FieldDisorder N L × JointPerturbDisorder N L) ×
       (ℕ → Fin N → ℝ) =>
       ∫ τ : J → (Fin N → ℤˣ) × L, Φ (fun j => ((τ j).1, (τ j).2.1))
@@ -1219,12 +1221,7 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_full_n
     (ae_of_all _ fun ω => mul_pos (hpos _)
       (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty))
     hlog0).1
-  have hmp : MeasurePreserving
-      (fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) =>
-        ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2))
-      P (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
-    ((measurePreserving_restrictFieldDisorder L).prod
-      (measurePreserving_restrictPerturbDisorder L)).prod (MeasurePreserving.id PX)
+  have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hint_L : Integrable (fun ω => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
       ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2)) P := by
     have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
@@ -1546,12 +1543,7 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_mean_n
   rw [Real.dist_eq, sub_zero, abs_of_nonneg (add_nonneg
     (integral_nonneg fun _ => abs_nonneg _) (abs_nonneg _))] at hLε
   rw [Real.dist_eq]
-  have hmp : MeasurePreserving
-      (fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) =>
-        ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2))
-      P (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
-    ((measurePreserving_restrictFieldDisorder L).prod
-      (measurePreserving_restrictPerturbDisorder L)).prod (MeasurePreserving.id PX)
+  have hmp := measurePreserving_restrictDisorder_prod (N := N) L PX
   have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
     h0 hm hb hb0 hu n
   set F_L : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) → ℝ :=

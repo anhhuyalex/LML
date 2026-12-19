@@ -19,7 +19,8 @@ subsets. The finite sums are between one positive term `f a₀` and the whole se
 `log x ≤ x - 1`, so it is enough that the series of the means converges and that `log f a₀` is
 integrable. Inequalities for free energies can therefore be proved for finite sets and extended to
 countable ones. `Real.abs_log_sum_le_abs_log_add_tsum` is the pointwise bound behind this, and
-`Real.abs_log_sum_le_abs_log_of_tsum_le_one` the sharper one for subprobability weights.
+`Real.abs_log_sum_le_abs_log_of_tsum_le_one` the sharper one for subprobability weights, which gives
+`MeasureTheory.tendsto_integral_log_sum_of_hasSum_one` for random probability weights.
 -/
 
 @[expose] public section
@@ -123,5 +124,27 @@ theorem tendsto_integral_abs_log_sum_sub_log_tsum {A Ω : Type*} [Countable A]
       |Real.log (∑' a, f a ω)|) P := (hlog.abs.add hint).add hlog_tsum.abs
   simpa using tendsto_integral_filter_of_dominated_convergence _ (.of_forall hm)
     (hmem.mono fun F hF => hle.mono fun ω h => h F hF) hb hlim
+
+/-- **The mean logarithm of a partial sum of random probability weights tends to `0`.** If almost
+surely `w a ≥ 0` and `∑ a, w a = 1`, and one weight `w a₀` is almost surely positive with an
+integrable logarithm, then `𝔼 log ∑_{a ∈ F} w a → 0` along the finite sets `F`. -/
+theorem tendsto_integral_log_sum_of_hasSum_one {A Ω : Type*} [Countable A] [MeasurableSpace Ω]
+    {P : Measure Ω} {w : A → Ω → ℝ} (hm : ∀ a, AEMeasurable (w a) P)
+    (hw : ∀ᵐ ω ∂P, (∀ a, 0 ≤ w a ω) ∧ HasSum (fun a => w a ω) 1) {a₀ : A}
+    (ha₀ : ∀ᵐ ω ∂P, 0 < w a₀ ω) (hlog : Integrable (fun ω => Real.log (w a₀ ω)) P) :
+    Tendsto (fun F : Finset A => ∫ ω, Real.log (∑ a ∈ F, w a ω) ∂P) atTop (𝓝 0) := by
+  have hmem : ∀ᶠ F : Finset A in atTop, a₀ ∈ F :=
+    (eventually_ge_atTop {a₀}).mono fun F hF => singleton_subset_iff.1 hF
+  have hle : ∀ᵐ ω ∂P, ∀ F : Finset A, a₀ ∈ F →
+      ‖Real.log (∑ a ∈ F, w a ω)‖ ≤ |Real.log (w a₀ ω)| := by
+    filter_upwards [hw, ha₀] with ω ⟨h0, hs⟩ hpos F hF
+    exact Real.abs_log_sum_le_abs_log_of_tsum_le_one h0 hs.summable hs.tsum_eq.le hF hpos
+  have hlim : ∀ᵐ ω ∂P, Tendsto (fun F : Finset A => Real.log (∑ a ∈ F, w a ω)) atTop (𝓝 0) := by
+    filter_upwards [hw] with ω ⟨_, hs⟩
+    simpa using hs.log one_ne_zero
+  simpa using tendsto_integral_filter_of_dominated_convergence _
+    (.of_forall fun F => (Real.measurable_log.comp_aemeasurable
+      (F.aemeasurable_fun_sum fun a _ => hm a)).aestronglyMeasurable)
+    (hmem.mono fun F hF => hle.mono fun ω h => h F hF) hlog.abs hlim
 
 end MeasureTheory
