@@ -17,7 +17,9 @@ messages with respect to one incoming message is
 (`Potts.sum_stability_entry_mul`). The Kesten–Stigum value `(q-θ)²/θ²` tends to `(q-1)²` as
 `β → ∞` and, for `q = 3`, `4 = c_KS < c_ann` (`Potts.four_lt_annealed_three`), where
 `c_ann = -2 log q/log(1 - θ/q)` is the zero of the paramagnetic free entropy
-(`Potts.paramagnet_freeEntropy_eq_zero_iff`, (6.17)).
+(`Potts.paramagnet_freeEntropy_eq_zero_iff`, (6.17)). The book claims `c_KS > c_ann` for `q ≥ 4`;
+at `q = 4` it is the other way round (`Potts.nine_lt_annealed_four`), and the claim first holds
+at `q = 5` (`Potts.annealed_five_lt_sixteen`).
 -/
 
 @[expose] public section
@@ -133,6 +135,34 @@ theorem four_lt_annealed_three : (4 : ℝ) < -(2 * Real.log 3) / Real.log (1 - 1
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]; norm_num
   have h6 : Real.log 3 < Real.log 4 := Real.log_lt_log (by norm_num) (by norm_num)
   rw [h2]
+  linarith
+
+/-- **`c_KS(q = 4) = 9 < c_ann(q = 4)`** at `β → ∞` (`θ = 1`): `9 < -2 log 4/log (1 - 1/4)`.
+This disproves the claim of Section 6.6 that `c_KS > c_ann` for `q ≥ 4`: at `q = 4` the
+inequality is reversed, since `9 log (4/3) < 2 log 4` is `7 log 4 < 9 log 3`, i.e.
+`4⁷ = 16384 < 3⁹ = 19683`. -/
+theorem nine_lt_annealed_four : (9 : ℝ) < -(2 * Real.log 4) / Real.log (1 - 1 / 4) := by
+  have h1 : Real.log (1 - 1 / 4 : ℝ) < 0 := Real.log_neg (by norm_num) (by norm_num)
+  have h2 : Real.log (1 - 1 / 4 : ℝ) = Real.log 3 - Real.log 4 := by
+    rw [← Real.log_div (by norm_num) (by norm_num)]; norm_num
+  have h3 : 7 * Real.log 4 < 9 * Real.log 3 := by
+    have h := Real.log_lt_log (x := (4 : ℝ) ^ 7) (y := (3 : ℝ) ^ 9) (by norm_num) (by norm_num)
+    simpa only [Real.log_pow, Nat.cast_ofNat] using h
+  rw [lt_div_iff_of_neg h1, h2]
+  linarith
+
+/-- **`c_ann(q = 5) < c_KS(q = 5) = 16`** at `β → ∞` (`θ = 1`): `-2 log 5/log (1 - 1/5) < 16`,
+so `q = 5` is the first integer at which the inequality `c_KS > c_ann` of Section 6.6 holds:
+`2 log 5 < 16 log (5/4)` is `5 · 4⁸ = 327680 < 5⁸ = 390625`. -/
+theorem annealed_five_lt_sixteen : -(2 * Real.log 5) / Real.log (1 - 1 / 5) < (16 : ℝ) := by
+  have h1 : Real.log (1 - 1 / 5 : ℝ) < 0 := Real.log_neg (by norm_num) (by norm_num)
+  have h2 : Real.log (1 - 1 / 5 : ℝ) = Real.log 4 - Real.log 5 := by
+    rw [← Real.log_div (by norm_num) (by norm_num)]; norm_num
+  have h3 : Real.log 5 + 8 * Real.log 4 < 8 * Real.log 5 := by
+    have h := Real.log_lt_log (x := 5 * (4 : ℝ) ^ 8) (y := (5 : ℝ) ^ 8) (by norm_num) (by norm_num)
+    rwa [Real.log_mul (by norm_num) (by norm_num), Real.log_pow, Real.log_pow,
+      Nat.cast_ofNat] at h
+  rw [div_lt_iff_of_neg h1, h2]
   linarith
 
 /-- **The Kesten–Stigum value** `(q-θ)²/θ²` tends to `(q-1)²` as `β → ∞` (6.24). -/

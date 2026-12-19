@@ -63,6 +63,12 @@ namespace SpinGlasses
 
 section TruncatedCascadeWeights
 
+/-- The law of the site field: a standard Gaussian vector in `ℝ^N` at the root and an independent
+one at every vertex of the infinite tree. -/
+scoped notation "siteFieldLaw[" N "]" =>
+  (Measure.prod (Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    labelLaw(fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
+
 /-- Normalized truncated cascade weights on a finite nonempty set of leaves `L ⊆ Fin r → ℕ`,
 with a fallback uniform weight on the null event where the total weight on `L` is not positive. -/
 noncomputable def truncatedCascadeWeight {r : ℕ} (L : Finset (Fin r → ℕ))
@@ -249,7 +255,7 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_eq {r N : ℕ} {V : Type*} [Decid
   rw [enrichedMeanLogPartition, hPo0, integral_dirac]
   set PF := fieldLaw[N, L]
   set PJ := perturbLaw[N, L]
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
+  set PX := patternSeqLaw[N]
   have hpt : ∀ (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)),
       enrichedLogPartition f w h b 0 0 ω =
         Real.log (∑ x : (Fin N → ℤˣ) × L,
@@ -296,17 +302,16 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_eq {r N : ℕ} {V : Type*} [Decid
 
 theorem integral_hierarchicalField_eq_siteField {r N : ℕ} {L : Finset (Fin r → ℕ)} [Nonempty L]
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) (w : L → ℝ) :
-    let h_ext := extendFieldPath h
-    let PZ := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-      labelLaw(fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     ∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
         Real.exp (hierarchicalFieldVec h x ⬝ᵥ z + (-Real.log (2 ^ N) + Real.log (w x.2))))
       ∂fieldLaw[N, L] =
     ∫ z, Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (((√(h_ext 1) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ z.1 +
-          ∑ i : Fin r, (√(h_ext (i + 2) - h_ext (i + 1)) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ
-            leafLabel z.2 x.2.1 i) + (-Real.log (2 ^ N) + Real.log (w x.2)))) ∂PZ := by
-  intro h_ext PZ
+        Real.exp (((√(extendFieldPath h 1) • fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ z.1 +
+          ∑ i : Fin r, (√(extendFieldPath h (i + 2) - extendFieldPath h (i + 1)) •
+            fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ
+            leafLabel z.2 x.2.1 i) + (-Real.log (2 ^ N) + Real.log (w x.2)))) ∂siteFieldLaw[N] := by
+  set h_ext := extendFieldPath h
+  set PZ := siteFieldLaw[N]
   let X : ((Fin N → ℤˣ) × L) → FieldDisorder N L → ℝ :=
     fun x z => hierarchicalFieldVec h x ⬝ᵥ z
   let Y : ((Fin N → ℤˣ) × L) → ((Fin N → ℝ) × ((Σ p : ℕ, Fin p → ℕ) → ℕ → Fin N → ℝ)) → ℝ :=
@@ -375,17 +380,16 @@ theorem enrichedMeanLogPartition_zero_t_zero_u_le_siteField {r N : ℕ}
     {u : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞}
     (hpos : ∀ α : Fin r → ℕ, 0 < cascadeWeight(r, u; α))
     (hsum : HasSum (fun α : Fin r → ℕ => cascadeWeight(r, u; α)) 1) :
-    let h_ext := extendFieldPath h
-    let PZ := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-      labelLaw(fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
     enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u) b 0 h 0 ≤
       (∫ z, Real.log (∑' α : Fin r → ℕ, cascadeWeight(r, u; α) *
           ((2 ^ N : ℝ)⁻¹ * ∑ σ : Fin N → ℤˣ, Real.exp
-            ((√(h_ext 1) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
-              ∑ i : Fin r, (√(h_ext (i + 2) - h_ext (i + 1)) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
-                leafLabel z.2 α i))) ∂PZ) -
+            ((√(extendFieldPath h 1) • fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ z.1 +
+              ∑ i : Fin r, (√(extendFieldPath h (i + 2) - extendFieldPath h (i + 1)) •
+                fun i => ((σ i : ℤ) : ℝ)) ⬝ᵥ
+                leafLabel z.2 α i))) ∂siteFieldLaw[N]) -
         N * (h (Fin.last r) / 2) - Real.log (∑ β ∈ L, cascadeWeight(r, u; β)) := by
-  intro h_ext PZ
+  set h_ext := extendFieldPath h
+  set PZ := siteFieldLaw[N]
   have hL : L.Nonempty := Finset.nonempty_coe_sort.1 inferInstance
   have hS : 0 < ∑ β ∈ L, cascadeWeight(r, u; β) := Finset.sum_pos (fun β _ => hpos β) hL
   rw [enrichedMeanLogPartition_zero_t_zero_u_eq,
@@ -584,17 +588,15 @@ theorem measurable_enrichedMeanLogPartition_truncatedCascadeWeight {r N : ℕ}
   have : IsProbabilityMeasure (perturbLaw[N, L]) := inferInstance
   have : IsProbabilityMeasure (fieldLaw[N, L]) := inferInstance
   have : IsProbabilityMeasure
-      (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1) :=
+      patternSeqLaw[N] :=
     inferInstance
   have hinner : ∀ n : ℕ, Measurable fun u_c : (Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞ =>
       ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω
-        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-          (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+        ∂enrichedLaw[N, L] :=
     fun n => (hjoint n).stronglyMeasurable.integral_prod_right.measurable
   have hprod : Measurable fun p : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) × ℕ =>
       ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L p.1) h b u p.2 ω
-        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-          (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+        ∂enrichedLaw[N, L] :=
     measurable_from_prod_countable_left fun n => hinner n
   exact hprod.stronglyMeasurable.integral_prod_right.measurable
 
@@ -625,13 +627,13 @@ theorem cascadeTruncatedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy {r
     (f : ℝ → ℝ) (b : ℕ × ℕ → ℝ) (t : ℝ) :
     cascadeTruncatedMeanLogPartition (N := N) ζ L f b t 0 0 =
       ∫ n, ∫ x, perceptronFreeEnergy f (fun a : Fin n => x a)
-        ∂(Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+        ∂patternSeqLaw[N]
         ∂poissonMeasure (N * t).toNNReal := by
   unfold cascadeTruncatedMeanLogPartition
   have hae : (fun u_c =>
       enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t 0 0) =ᵐ[cascadeLaw(ζ)]
       fun _ => ∫ n, ∫ x, perceptronFreeEnergy f (fun a : Fin n => x a)
-        ∂(Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+        ∂patternSeqLaw[N]
         ∂poissonMeasure (N * t).toNNReal := by
     filter_upwards [ae_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono (HasLaw.id (μ := cascadeLaw(ζ)))]
       with u_c ⟨hpos, _⟩
@@ -745,8 +747,7 @@ theorem cascadeTruncatedMeanLogPartition_zero_t_zero_u_le {r N : ℕ} (hN : N �
       ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) := by
   have : Nonempty L := ⟨⟨fun _ => 0, h0L⟩⟩
   let h_ext := extendFieldPath h
-  let PZ := (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-    labelLaw(fun _ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+  let PZ := siteFieldLaw[N]
   have hhi : Integrable (fun u_c =>
       enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b 0 h 0) cascadeLaw(ζ) :=
     integrable_enrichedMeanLogPartition_truncatedCascadeWeight hN hζ0 hζ1 hmono hf hC h0 hm hb hb0
@@ -871,12 +872,11 @@ theorem hasDerivAt_cascadeTruncatedMeanLogPartition_t {r N : ℕ} (hN : N ≠ 0)
       (N * ∫ u_c, ∫ n, ∫ ω,
         (enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u (n + 1) ω -
           enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω)
-          ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-            (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
+          ∂enrichedLaw[N, L]
           ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ)) t := by
   set PF := fieldLaw[N, L]
   set PJ := perturbLaw[N, L]
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
+  set PX := patternSeqLaw[N]
   set P := (PF.prod PJ).prod PX
   set F : ℝ → ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) → ℝ := fun s u_c =>
     enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b s h u
@@ -932,10 +932,6 @@ theorem hasDerivWithinAt_Ici_enrichedMeanLogPartition_h {r N : ℕ} (hN : N ≠ 
     (hlam0 : 0 ≤ lam 0) (hlam_m : Monotone lam)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (t : ℝ) :
-    let rPo := (N * t).toNNReal
-    let P := (poissonMeasure rPo).prod
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
     HasDerivWithinAt
       (fun a : ℝ => enrichedMeanLogPartition (N := N) f w b t (fun i => h i + a * lam i) u)
       (-(2 : ℝ)⁻¹ * ∫ d, ∫ τ,
@@ -944,12 +940,14 @@ theorem hasDerivWithinAt_Ici_enrichedMeanLogPartition_h {r N : ℕ} (hN : N ≠ 
         ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
           enrichedBaseEnergy w h b u d.2.1 x +
             ∑ j ∈ Finset.range d.1,
-              f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j)) ∂P)
+              f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j))
+        ∂((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L]))
       (Set.Ici 0) 0 := by
-  intro rPo P
+  set rPo := (N * t).toNNReal
+  set P := (poissonMeasure rPo).prod enrichedLaw[N, L]
   set PF := fieldLaw[N, L]
   set PJ := perturbLaw[N, L]
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
+  set PX := patternSeqLaw[N]
   set P₀ := (poissonMeasure rPo).prod (PJ.prod PX)
   have : IsProbabilityMeasure PF := inferInstance
   have : IsProbabilityMeasure PJ := inferInstance
@@ -1152,10 +1150,6 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h {r N : ℕ} (hN 
     (hlam0 : 0 ≤ lam 0) (hlam_m : Monotone lam)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     {t : ℝ} (ht : 0 ≤ t) :
-    let rPo := (N * t).toNNReal
-    let P := (poissonMeasure rPo).prod
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
     HasDerivWithinAt
       (fun a : ℝ => cascadeTruncatedMeanLogPartition (N := N) ζ L f b t
         (fun i => h i + a * lam i) u)
@@ -1166,9 +1160,10 @@ theorem hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h {r N : ℕ} (hN 
           enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u d.2.1 x +
             ∑ j ∈ Finset.range d.1,
               f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j))
-        ∂P ∂cascadeLaw(ζ))
+        ∂((poissonMeasure ((N * t).toNNReal)).prod enrichedLaw[N, L]) ∂cascadeLaw(ζ))
       (Set.Ici 0) 0 := by
-  intro rPo P
+  set rPo := (N * t).toNNReal
+  set P := (poissonMeasure rPo).prod enrichedLaw[N, L]
   have hpoint_deriv := fun u_c =>
     hasDerivWithinAt_Ici_enrichedMeanLogPartition_h hN hf hC (truncatedCascadeWeight L u_c)
       h0 hm hlam0 hlam_m hb hb0 hu t
@@ -1278,11 +1273,9 @@ theorem continuousOn_cascadeComparisonFunctional {r N m : ℕ} (hN : N ≠ 0) {�
     (hC : ∀ y, |f y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
     (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ)
     {α H : ℝ} :
-    let S : Set (ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) :=
-      Set.Icc 0 α ×ˢ ({h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} ×ˢ
-        Set.pi Set.univ fun _ : Fin m => Set.Icc (1 : ℝ) 2)
-    ContinuousOn (cascadeComparisonFunctional (N := N) ζ L f b q S_q V_q δ enum pen) S := by
-  intro S
+    ContinuousOn (cascadeComparisonFunctional (N := N) ζ L f b q S_q V_q δ enum pen)
+      comparisonBox[r, m, α, H] := by
+  set S : Set (ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) := comparisonBox[r, m, α, H]
   set u_of : (Fin m → ℝ) → ℕ × ℕ → ℝ := fun v => Function.extend enum v (fun _ => (3 / 2 : ℝ))
   have hu_bound : ∀ v ∈ Set.pi Set.univ (fun _ : Fin m => Set.Icc (1 : ℝ) 2),
       ∀ p, |u_of v p| ≤ 2 := fun v hv =>

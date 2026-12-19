@@ -4487,10 +4487,16 @@ $e^{\beta_{\rm MF}/d}\,e^{\beta_{\rm MF}s_is_j/d}$, the Ising weight times a con
 \end{proof}
 
 \begin{remark}[Chapter 6: errata and what is not formalized]\label{rem:inference-zk:potts-errata}
+  \lean{Potts.nine_lt_annealed_four, Potts.annealed_five_lt_sixteen}
+  \leanok
 \zksource{Chapter 6, Sections~6.4--6.6 and Exercises~6.2--6.3}
-\emph{Printed.} Section~6.6 states $c_{\rm KS}>c_{\rm ann}$ for $q\ge4$ as $\beta\to\infty$. At $q=4$ this is false:
-$c_{\rm KS}=(q-1)^2=9$ while $c_{\rm ann}=2\log q/\log(q/(q-1))=2\log4/\log(4/3)\approx9.64$; the inequality holds from
-$q=5$ on ($16>14.43$). (6.25) has $\cosh\beta$ in the second numerator term; the free entropy $\Phi_{\rm anneal}$ of (6.16) is
+\emph{Printed.} Section~6.6 states $c_{\rm KS}>c_{\rm ann}$ for $q\ge4$ as $\beta\to\infty$. At $q=4$ this is false.
+\emph{Counterexample} ($q=4$, $\beta\to\infty$, so $\theta=1$): $c_{\rm KS}=(q-1)^2=9$ while
+$c_{\rm ann}=2\log q/\log(q/(q-1))=2\log4/\log(4/3)\approx9.64$. Indeed $9<2\log4/\log(4/3)$ is equivalent to
+$9\log(4/3)<2\log4$, i.e.\ $7\log4<9\log3$, i.e.\ $4^7=16384<3^9=19683$; this is proved in Lean
+(\texttt{Potts.nine\_lt\_annealed\_four}). The inequality first holds at $q=5$: $c_{\rm ann}=2\log5/\log(5/4)\approx14.43<16$,
+since $2\log5<16\log(5/4)$ is $5\cdot4^8=327680<5^8=390625$ (\texttt{Potts.annealed\_five\_lt\_sixteen}). That it
+holds for every $q\ge5$ is not formalized. (6.25) has $\cosh\beta$ in the second numerator term; the free entropy $\Phi_{\rm anneal}$ of (6.16) is
 written as $\mathbb E_G Z$ computed with edge probability $1/q$, valid only for balanced colorings.
 \emph{Correct.} The second term is $\cosh(\beta/2)$, as in the denominator and in (6.26); the expectation (6.16) is a
 heuristic (a saddle point over color fractions), so only the deterministic algebra of $c_{\rm ann}$ is stated
@@ -5939,4 +5945,12 @@ does not arise because there is one size, and (i) is a consequence, since the li
 $\mathbb E\,|S_N(z)-p|\to0$ for each $\operatorname{Im}z>0$; in particular $S_{N+1}+1/(z+S_N)\to0$ in mean, which is the
 printed recursion in its asymptotic form. Proposition~\ref{prop:inference-zk:recursion} remains the statement about the limiting
 map.
+\end{remark}
+
+\begin{remark}[Section~6.6: the Kesten--Stigum bound against the annealed threshold at $q=4$]
+\label{rem:inference-zk:potts-ks-q4}
+\zksource{Chapter 6, Section~6.6}
+\emph{Printed.} $c_{\rm KS}>c_{\rm ann}$ for $q\ge4$ as $\beta\to\infty$. \emph{Correct.} The inequality is reversed at
+$q=4$ ($9<2\log4/\log(4/3)\approx9.64$, because $4^7<3^9$) and first holds at $q=5$. The counterexample and its Lean proof
+are in Remark~\ref{rem:inference-zk:potts-errata}.
 \end{remark}

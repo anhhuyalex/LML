@@ -18,7 +18,10 @@ used to compute covariances of three independent blocks of coordinates.
 `MeasureTheory.Integrable.integral_prod_prod_swap` is Fubini's theorem for `(μ.prod ν).prod π` when
 the first variable is integrated last, and
 `MeasureTheory.Integrable.integral_prod_prod_right_comm` is the case where the middle variable is
-integrated first.
+integrated first. For `μ₁.prod (μ₂.prod μ₃)`,
+`MeasureTheory.Integrable.integral_integral_prod_left_comm` exchanges the outer variable with the
+first inner one, and `MeasureTheory.Integrable.integral_integral_prod_eq_integral_integral_integral`
+integrates the last variable last.
 -/
 
 @[expose] public section
@@ -79,5 +82,40 @@ theorem Integrable.integral_prod_prod_right_comm {E : Type*} [NormedAddCommGroup
   rw [← h.map_eq] at hf ⊢
   rw [integral_map h.aemeasurable hf.aestronglyMeasurable]
   exact integral_prod _ (hf.comp_measurable h.measurable)
+
+/-- The exchange of the first two factors in a product of three measures. -/
+theorem measurePreserving_prod_left_comm (μ₁ : Measure α₁) (μ₂ : Measure α₂) (μ₃ : Measure α₃)
+    [SFinite μ₁] [SFinite μ₂] [SFinite μ₃] :
+    MeasurePreserving (fun p : α₂ × α₁ × α₃ => (p.2.1, p.1, p.2.2)) (μ₂.prod (μ₁.prod μ₃))
+      (μ₁.prod (μ₂.prod μ₃)) :=
+  (measurePreserving_prodAssoc μ₁ μ₂ μ₃).comp
+    ((Measure.measurePreserving_swap.prod (MeasurePreserving.id μ₃)).comp
+      (measurePreserving_prodAssoc μ₂ μ₁ μ₃).symm)
+
+/-- **Fubini's theorem for three variables: exchanging the outer variable with the first inner
+one.** -/
+theorem Integrable.integral_integral_prod_left_comm {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {f : α₁ × α₂ × α₃ → E} (hf : Integrable f (μ₁.prod (μ₂.prod μ₃))) :
+    ∫ a, ∫ z, f (a, z) ∂(μ₂.prod μ₃) ∂μ₁ = ∫ b, ∫ z, f (z.1, b, z.2) ∂(μ₁.prod μ₃) ∂μ₂ := by
+  have h := measurePreserving_prod_left_comm μ₁ μ₂ μ₃
+  rw [← integral_prod _ hf]
+  rw [← h.map_eq] at hf ⊢
+  rw [integral_map h.aemeasurable hf.aestronglyMeasurable]
+  exact integral_prod _ (hf.comp_measurable h.measurable)
+
+/-- **Fubini's theorem for three variables: the last variable integrated last.** -/
+theorem Integrable.integral_integral_prod_eq_integral_integral_integral {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {f : α₁ × α₂ × α₃ → E}
+    (hf : Integrable f (μ₁.prod (μ₂.prod μ₃))) :
+    ∫ a, ∫ z, f (a, z) ∂(μ₂.prod μ₃) ∂μ₁ = ∫ c, ∫ a, ∫ b, f (a, b, c) ∂μ₂ ∂μ₁ ∂μ₃ := by
+  have h : MeasurePreserving (fun p : (α₃ × α₁) × α₂ => (p.1.2, p.2, p.1.1))
+      ((μ₃.prod μ₁).prod μ₂) (μ₁.prod (μ₂.prod μ₃)) :=
+    (measurePreserving_prodAssoc μ₁ μ₂ μ₃).comp
+      (Measure.measurePreserving_swap.comp (measurePreserving_prodAssoc μ₃ μ₁ μ₂))
+  rw [← integral_prod _ hf]
+  rw [← h.map_eq] at hf ⊢
+  rw [integral_map h.aemeasurable hf.aestronglyMeasurable]
+  have hi := hf.comp_measurable h.measurable
+  exact (integral_prod _ hi).trans (integral_prod _ hi.integral_prod_left)
 
 end MeasureTheory

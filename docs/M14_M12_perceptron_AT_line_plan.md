@@ -437,6 +437,21 @@ The statements of the last 25 commits were compared with the paper (Section 5). 
 - Kept, to be discharged at assembly: `integral_spin_mul_indicator_tree_ge_eq_tail_integral` assumes the law of `T` (`hT`), which the paper derives from (5.5); at assembly it comes from `fullCascade_treeOverlap_ge_eq` and `tendsto_cascade_integral_gibbs_replica`.
 - Talagrand (outside M14): `sk_coupled_limit_not_differentiableAt` and `exists_sk_coupled_limit_not_differentiableAt` take a fixed point `q` (`hfix`); for `h ≠ 0` it is unique (`existsUnique_fixedPoint`), so this is harmless; stating them with the canonical fixed point is optional.
 
+### Clean-up of the Section 5 files, second pass (2026-12-19)
+
+Done (all four files build without warnings):
+- C1: the private `abs_tsum_twoReplica_overlap_le_one` (60 lines) is gone; `fullCascade_treeOverlap_ge_eq` uses `abs_tsum_prod_div_mul_le_of_nonneg` (`PiProd.lean`), which also covers a total mass of 0.
+- C4: the inline `hfubini` and `hfubini2` are replaced by three new general lemmas in `ForMathlib/MeasureTheory/Integral/TripleProduct.lean`, for any s-finite measures and any Banach-space valued integrable f: `measurePreserving_prod_left_comm`, `Integrable.integral_integral_prod_left_comm` (orders (a, (b, c)) and (b, (a, c))) and `Integrable.integral_integral_prod_eq_integral_integral_integral` (order c, a, b).
+- C6 (the `FullCascadeInvariance.lean` part): joint measurability is proved once, `measurable_pathRandomField_uncurry` and `measurable_leafSpinPartition_uncurry`; `measurable_pathRandomField`, `measurable_leafSpinPartition`, the new `measurable_leafSpinPartition_leafLabel` (with the existing `measurable_leafLabel`) and the former blocks `hmeas_prod` and `hmeas_spin` (33 lines) follow by composition. `measurable_fullRandomField` is `simp only` plus `fun_prop`.
+- `let` in statements: removed from every theorem of `CascadeTruncationLimit.lean` and `FullCascadeInvariance.lean` and from all but three theorems of `EnrichedModel.lean` and `CascadeEnrichedModel.lean`. The measures are named by scoped notations: `patternSeqLaw[N]` (the pattern sequence, written out about 40 times before), `disorderLaw[N, L]`, `enrichedLaw[N, L]`, `fullDisorderLaw[r, N]`, `fullEnrichedLaw[r, N]`, `siteFieldLaw[N]` (root vector and labelled tree), and the parameter box `comparisonBox[r, m, α, H]` of (5.9). The proofs start with `set` in place of `intro`.
+- The four `unfold`s and eight long lines of `FullCascadeInvariance.lean` are gone; its module docstring no longer announces Lemma 5.2.
+- Pitfall met: `Measurable.aestronglyMeasurable` on these large product types, and `_`-arguments to a hypothesis about a `let`-bound function, can exhaust the heartbeats of a long proof. Use `.aemeasurable.aestronglyMeasurable` and give the arguments explicitly.
+
+Kept, with reasons:
+- Three statements keep a function-valued `let`: `hasGaussianLaw_enrichedField_add_perturb` (the field X is used unapplied in `HasGaussianLaw X P` and applied in the moments), `abs_enriched_ghirlandaGuerra_defect_le` (the Gibbs measures μ d and the overlap monomial M occur six times) and the theorem of `CascadeEnrichedModel.lean` with `ζ_ext`, `w_last`, `C_ζ`. Inlining them makes the statements unreadable; a scoped notation per object is the alternative if wanted.
+
+Still open from C1–C10: C2, C3, C5, C6 (pattern-sum measurability, 32 copies), C7, C8, C9, C10; the `unfold`s and `classical`s of the other three files; the long proofs.
+
 ## Sequencing, shared work and risks
 
 Start with the shared recursion layer (14.2) and M12 Route A at the same time. Route A has a Lean precedent and mostly reuses Talagrand chapter 1, so it should finish first. M14’s upper bound (14.4) is the critical path of the whole plan.

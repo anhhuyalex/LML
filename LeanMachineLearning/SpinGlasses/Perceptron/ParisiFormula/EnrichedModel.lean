@@ -282,6 +282,23 @@ scoped notation "fieldLaw[" N ", " L "]" =>
 scoped notation "perturbLaw[" N ", " L "]" =>
   gaussianField[fun p : ℕ × ℕ => (Fin p.1 → Fin N) × TreeGramIndex L]
 
+/-- Standard Gaussian law of a sequence of patterns `g j ∈ ℝ^N`, `j : ℕ`; the first `n` of them
+enter the energy, `n` being Poisson distributed. -/
+scoped notation "patternSeqLaw[" N "]" =>
+  (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+
+/-- The law of the Gaussian disorder (field and perturbation) of the finite-leaf model on `L`. -/
+scoped notation "disorderLaw[" N ", " L "]" => (Measure.prod fieldLaw[N, L] perturbLaw[N, L])
+
+/-- The law of the Gaussian disorder and of the pattern sequence of the finite-leaf model. -/
+scoped notation "enrichedLaw[" N ", " L "]" => (Measure.prod disorderLaw[N, L] patternSeqLaw[N])
+
+/-- The compact parameter box `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m` of OpenAI, Eq. (5.9). -/
+scoped notation "comparisonBox[" r ", " m ", " α ", " H "]" =>
+  (SProd.sprod (Set.Icc 0 α) (SProd.sprod
+    (Set.ofPred fun h : Fin (r + 1) → ℝ => 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H)
+    (Set.pi Set.univ fun _ : Fin m => Set.Icc (1 : ℝ) 2)))
+
 /-- **The base energy of the finite-leaf enriched model** (without patterns):
 `-log (2^N) + log (w γ) + z(γ) · σ + ∑' p, b p * u p * (jointMonomialVec (σ, γ) p ⬝ᵥ ξ p)`
 minus `N h_r / 2`. Here `w : L → ℝ` are positive leaf weights, `h` is the field path, `b` are
@@ -319,7 +336,7 @@ is a centered Gaussian field on `(Fin N → ℤˣ) × L` with variance at most `
 theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin r → V)}
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) :
-    let P := (fieldLaw[N, L]).prod (perturbLaw[N, L])
+    let P := disorderLaw[N, L]
     let X : (FieldDisorder N L × JointPerturbDisorder N L) → (Fin N → ℤˣ) × L → ℝ :=
       fun ω x => hierarchicalFieldVec h x ⬝ᵥ ω.1 +
         ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω.2 p
@@ -361,13 +378,12 @@ theorem variance_enrichedBaseEnergy_add_le (hN : N ≠ 0) {L : Finset (Fin r →
     (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (c : (Fin N → ℤˣ) × L → ℝ) :
-    let P := (fieldLaw[N, L]).prod (perturbLaw[N, L])
     MemLp (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (enrichedBaseEnergy w h b u ω x + c x))) 2 P ∧
+        Real.exp (enrichedBaseEnergy w h b u ω x + c x))) 2 disorderLaw[N, L] ∧
     Var[fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (enrichedBaseEnergy w h b u ω x + c x)); P] ≤
+        Real.exp (enrichedBaseEnergy w h b u ω x + c x)); disorderLaw[N, L]] ≤
       N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 := by
-  intro P
+  set P := disorderLaw[N, L]
   obtain ⟨hG, _, hV⟩ := hasGaussianLaw_enrichedField_add_perturb (L := L) hN h0 hm hb hb0 hu
   let det : (Fin N → ℤˣ) × L → ℝ := fun x =>
     -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 + c x
@@ -386,7 +402,7 @@ private theorem memLp_two_baseLogPartition (hN : N ≠ 0) {L : Finset (Fin r →
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) :
     MemLp (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
       Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω x))) 2
-      ((fieldLaw[N, L]).prod (perturbLaw[N, L])) := by
+      disorderLaw[N, L] := by
   simpa only [Pi.zero_apply, add_zero] using
     (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hu 0).1
 
@@ -394,8 +410,7 @@ private theorem aemeasurable_patternTerm {L : Finset (Fin r → V)} {f : ℝ →
     (j : ℕ) (x : (Fin N → ℤˣ) × L) :
     AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
       f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j))
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+      enrichedLaw[N, L] :=
   (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
     ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
 
@@ -407,11 +422,9 @@ theorem norm_integral_enrichedLogPartition_succ_sub_le (hN : N ≠ 0)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (n : ℕ) :
     ‖∫ ω, enrichedLogPartition f w h b u (n + 1) ω
-        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-          (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) -
+        ∂enrichedLaw[N, L] -
       ∫ ω, enrichedLogPartition f w h b u n ω
-        ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-          (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))‖ ≤ C :=
+        ∂enrichedLaw[N, L]‖ ≤ C :=
   (Real.norm_eq_abs _).trans_le
     (abs_integral_log_sum_exp_add_sum_range_succ_sub_le _
       (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
@@ -426,8 +439,7 @@ theorem memLp_two_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)}
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
     (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (n : ℕ) :
     MemLp (enrichedLogPartition f w h b u n) 2
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+      enrichedLaw[N, L] :=
   memLp_two_log_sum_exp_add_sum_range _
     (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
     (aemeasurable_patternTerm hf) (fun _ _ _ => hC _)
@@ -440,8 +452,7 @@ theorem integrable_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
     (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (n : ℕ) :
     Integrable (enrichedLogPartition f w h b u n)
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+      enrichedLaw[N, L] :=
   (memLp_two_enrichedLogPartition hN hf hC w h0 hm hb hb0 hu n).integrable one_le_two
 
 /-- **Variance of the finite-leaf enriched log-partition function with Poisson patterns**
@@ -454,13 +465,12 @@ theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin
     (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (rPo : ℝ≥0) :
-    let PB := (fieldLaw[N, L]).prod (perturbLaw[N, L])
-    let PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
     Var[fun p : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
         enrichedLogPartition f w h b u p.1 p.2;
-      (poissonMeasure rPo).prod (PB.prod PX)] ≤
+      (poissonMeasure rPo).prod enrichedLaw[N, L]] ≤
       N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo := by
-  intro PB PX
+  set PB := disorderLaw[N, L]
+  set PX := patternSeqLaw[N]
   have hB0 : MemLp (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
       Real.exp (enrichedBaseEnergy w h b u ω x))) 2 PB := by
     simpa only [Pi.zero_apply, add_zero] using
@@ -490,13 +500,11 @@ theorem hasDerivAt_integral_poissonMeasure_enrichedLogPartition (hN : N ≠ 0)
     {t : ℝ} (ht : 0 < t) :
     HasDerivAt (fun s : ℝ =>
         ∫ n, ∫ ω, enrichedLogPartition f w h b u n ω
-          ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-            (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
+          ∂enrichedLaw[N, L]
           ∂poissonMeasure (N * s).toNNReal)
       (N * ∫ n, ∫ ω, (enrichedLogPartition f w h b u (n + 1) ω -
           enrichedLogPartition f w h b u n ω)
-          ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-            (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
+          ∂enrichedLaw[N, L]
           ∂poissonMeasure (N * t).toNNReal) t := by
   have hcomp := (hasDerivAt_integral_poissonMeasure_log_sum_exp_add_sum_range _
     (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
@@ -681,13 +689,9 @@ functional `J`. -/
 theorem exists_isMinOn_enriched_box {r m : ℕ} {α H : ℝ} (hα : 0 ≤ α) (hH : 0 ≤ H)
     {J : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ) → ℝ}
     (hJ : ContinuousOn J
-      (Set.Icc 0 α ×ˢ ({h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} ×ˢ
-        Set.pi Set.univ fun _ : Fin m => Set.Icc (1 : ℝ) 2))) :
-    let S : Set (ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) :=
-      Set.Icc 0 α ×ˢ ({h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} ×ˢ
-        Set.pi Set.univ fun _ : Fin m => Set.Icc (1 : ℝ) 2)
-    ∃ x ∈ S, IsMinOn J S x := by
-  intro S
+      comparisonBox[r, m, α, H]) :
+    ∃ x ∈ (comparisonBox[r, m, α, H]), IsMinOn J (comparisonBox[r, m, α, H]) x := by
+  set S : Set (ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) := comparisonBox[r, m, α, H]
   have hH_closed : IsClosed {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} := by
     have h1 : IsClosed {h : Fin (r + 1) → ℝ | 0 ≤ h 0} :=
       isClosed_le continuous_const (continuous_apply 0)
@@ -717,8 +721,7 @@ field path `h`, and perturbation parameters `u`. -/
 noncomputable def enrichedMeanLogPartition {L : Finset (Fin r → V)} (f : ℝ → ℝ) (w : L → ℝ)
     (b : ℕ × ℕ → ℝ) (t : ℝ) (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) : ℝ :=
   ∫ n, ∫ ω, enrichedLogPartition f w h b u n ω
-    ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-      (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
+    ∂enrichedLaw[N, L]
     ∂poissonMeasure (N * t).toNNReal
 
 /-- **Lipschitz dependence of `enrichedMeanLogPartition` on `t`** (from the Poisson coupling
@@ -733,8 +736,7 @@ theorem abs_enrichedMeanLogPartition_sub_t_le (hN : N ≠ 0) {L : Finset (Fin r 
       enrichedMeanLogPartition (N := N) f w b t₂ h u| ≤ (C : ℝ) * N * |t₁ - t₂| := by
   have hlip := norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le
     (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω
-      ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)))
+      ∂enrichedLaw[N, L])
     (norm_integral_enrichedLogPartition_succ_sub_le hN hf hC w h0 hm hb hb0 hu)
     (N * t₁).toNNReal (N * t₂).toNNReal
   rw [Real.norm_eq_abs, Real.coe_toNNReal _ (by positivity),
@@ -755,7 +757,7 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
         (enrichedMeanLogPartition (N := N) f w b t h 0 + (K ^ 2 * ∑' p, b p ^ 2) / 2) := by
   set PF := fieldLaw[N, L]
   set PJ := perturbLaw[N, L]
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
+  set PX := patternSeqLaw[N]
   set P₀ := PF.prod PX
   set P := (PF.prod PJ).prod PX
   have hB0_zero : Integrable (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
@@ -885,8 +887,8 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
     |enrichedMeanLogPartition (N := N) f w b t h₁ u₁ -
       enrichedMeanLogPartition (N := N) f w b t h₂ u₂| ≤
       (3 / 2 : ℝ) * N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by
-  set PB := (fieldLaw[N, L]).prod (perturbLaw[N, L])
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
+  set PB := disorderLaw[N, L]
+  set PX := patternSeqLaw[N]
   set P := PB.prod PX
   have hK0 : 0 ≤ K := (abs_nonneg _).trans (hu₁ (0, 0))
   have hδu0 : 0 ≤ δu := (abs_nonneg _).trans (hδu (0, 0))
@@ -1143,10 +1145,10 @@ theorem enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy
     (b : ℕ × ℕ → ℝ) (t : ℝ) :
     enrichedMeanLogPartition (N := N) f w b t 0 0 =
       ∫ n, ∫ x, perceptronFreeEnergy f (fun a : Fin n => x a)
-        ∂(Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)
+        ∂patternSeqLaw[N]
         ∂poissonMeasure (N * t).toNNReal := by
-  set PB := (fieldLaw[N, L]).prod (perturbLaw[N, L])
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
+  set PB := disorderLaw[N, L]
+  set PX := patternSeqLaw[N]
   have hpoint : ∀ (n : ℕ) (ω₁ : FieldDisorder N L × JointPerturbDisorder N L) (y : ℕ → Fin N → ℝ),
       enrichedLogPartition f w 0 b 0 n (ω₁, y) =
         perceptronFreeEnergy f (fun a : Fin n => y a) := by
@@ -1217,8 +1219,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
     {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1) :
     let rPo := (N * t).toNNReal
     let P := (poissonMeasure rPo).prod
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
-        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1))
+      enrichedLaw[N, L]
     let μ := fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
       Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
         enrichedBaseEnergy w h b u d.2.1 x +
@@ -1238,7 +1239,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
   intro rPo P μ M
   set PF := fieldLaw[N, L]
   set PJ := perturbLaw[N, L]
-  set PX := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1
+  set PX := patternSeqLaw[N]
   set P₀ := (poissonMeasure rPo).prod (PF.prod PX)
   -- Reorder `P = Po × ((PF × PJ) × PX)` to `P₀ × PJ = (Po × (PF × PX)) × PJ`.
   let e : (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))) ≃ᵐ

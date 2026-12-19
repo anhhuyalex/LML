@@ -3647,6 +3647,8 @@ PiLp.norm_le_norm_of_forall_norm_le
 Polynomial.dense_span_range_toContinuousMapOn_X_pow
 Potts.ferromagnet_bp_iff
 Potts.four_lt_annealed_three
+Potts.nine_lt_annealed_four
+Potts.annealed_five_lt_sixteen
 Potts.hasDerivAt_bp_update_uniform
 Potts.hasDerivAt_ferromagnet_rhs
 Potts.hasDerivAt_paramagnet_freeEntropy
