@@ -426,7 +426,7 @@ section FullCascadeOverlapInvariance
 
 variable {r N : ℕ}
 
-/-- **Untitled cascade block-sum identity** (Panchenko, Eq. (2.82)):
+/-- **Untilted cascade block-sum identity** (Panchenko, Eq. (2.82)):
 the expected probability that two independent leaves of the depth-`r` Ruelle cascade share at
 least `k` ancestors equals `1` if `k = 0` and `1 - ζ (k - 1)` if `1 ≤ k ≤ r`. -/
 theorem integral_cascade_block_sq_div_eq {ζ : ℕ → ℝ}

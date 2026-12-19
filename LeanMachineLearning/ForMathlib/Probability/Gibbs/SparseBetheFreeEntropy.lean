@@ -55,13 +55,18 @@ theorem sparseBetheFreeEntropy_def (c : ℝ≥0) (ρ : Measure Ω) (f : Ω → �
 `𝔼 log 2 cosh (w + v) - log cosh v - 𝔼 log (1 + tanh v tanh u / tanh J) = 𝔼 log 2 cosh w`, so the
 first variation of `Φ (J, ·)` vanishes. -/
 theorem integral_log_two_mul_cosh_add_sub_eq {c : ℝ≥0} (hf : Measurable f) (hfi : Integrable f ρ)
-    {J : ℝ} (hJ : 0 < J) {ν : Measure ℝ} [IsProbabilityMeasure ν] (hν : Integrable id ν)
+    {J : ℝ} (hJ : 0 < J) {ν : Measure ℝ} [IsProbabilityMeasure ν]
     (hfix : (compoundLaw c ρ f ν).map (fun w => artanh (tanh J * tanh w)) = ν) (v : ℝ) :
     ∫ w, Real.log (2 * Real.cosh (w + v)) ∂compoundLaw c ρ f ν - Real.log (Real.cosh v) -
         ∫ u, Real.log (1 + tanh v * tanh u / tanh J) ∂ν =
       ∫ w, Real.log (2 * Real.cosh w) ∂compoundLaw c ρ f ν := by
   have htJ : 0 < tanh J := Real.tanh_pos hJ
   have := isProbabilityMeasure_compoundLaw (r := c) (ρ := ρ) hf ν
+  have hν : Integrable id ν := by
+    have hgm : Measurable fun w : ℝ => artanh (tanh J * tanh w) := by fun_prop
+    rw [← hfix, integrable_map_measure aestronglyMeasurable_id hgm.aemeasurable]
+    exact .of_bound hgm.aestronglyMeasurable |J| (.of_forall fun w => by
+      simpa only [Function.comp_apply, id, Real.norm_eq_abs] using abs_artanh_tanh_mul_tanh_le J w)
   have hψ := Real.lipschitzWith_log_two_mul_cosh
   have hψv := Real.lipschitzWith_log_two_mul_cosh_add v
   have hi := integrable_compoundLaw_of_lipschitz (r := c) (ρ := ρ) hf hfi hψ hν
@@ -193,8 +198,8 @@ theorem integral_site_variation_eq {c : ℝ≥0} (hf : Measurable f) (hfi : Inte
       (Real.log (Real.cosh y.2) - Real.log (Real.cosh y.1)) +
       (∫ u, Real.log (1 + tanh y.2 * tanh u / tanh J) ∂γ.map Prod.fst -
         ∫ u, Real.log (1 + tanh y.1 * tanh u / tanh J) ∂γ.map Prod.fst) := fun y => by
-    have e2 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hν0i hfix y.2
-    have e1 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hν0i hfix y.1
+    have e2 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hfix y.2
+    have e1 := integral_log_two_mul_cosh_add_sub_eq hf hfi hJ hfix y.1
     rw [integral_sub (hint y.2) (hint y.1)]
     linarith
   have hAm : StronglyMeasurable fun y : ℝ × ℝ => ∫ w, (Real.log (2 * Real.cosh (w + y.2)) -

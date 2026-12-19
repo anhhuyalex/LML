@@ -425,6 +425,18 @@ Scope: the perceptron, Poisson and cascade code of the last 25 commits (up to 39
 - `identDistrib_tsum_cascade_mul_pair_prod` and `integral_tilted_cascade_overlap_ge` are for `ℝ≥0∞`-valued Y and any label laws τ; this is the generality of the Bolthausen–Sznitman argument, nothing to weaken. `parisiRecursionENNReal_pos_and_lt_top` assumes Y\_r > 0 everywhere; an almost-everywhere version would need the measure of the zero set at every level, and no caller needs it.
 - Not done, left to the runner: the `let`s in statements and the notation `patternLaw[N]`, the 21 inline measurability proofs of the pattern sum (C6), the induction \|g n − g 0\| ≤ C n (C7), and the long proofs of `CascadeTruncationLimit.lean`.
 
+### Source audit of the hypotheses (2026-12-19)
+
+The statements of the last 25 commits were compared with the paper (Section 5). No statement contradicts it.
+- Fixed: the blueprint's Lemma 5.2 constant `2 C² r_Po` was smaller than the committed Lean bound (`3 C² r_Po`); the generality audit above sharpened the Lean bound to `2 C² r_Po`, so the two now agree (the paper's proof gives 3).
+- Fixed: stale text in the blueprint (`rem:pp:missing`, item "Finite leaves" of `rem:pp:enriched-model-diff`) now says what `CascadeTruncationLimit.lean` proves; the typo "untitled" (for "untilted") is corrected in three Lean docstrings and two blueprint sentences.
+- Open, and needed for Proposition 5.1: `tendsto_integral_abs_enrichedLogPartition_sub_mean` is at a fixed realization of the cascade and centred at the mean given that realization. The paper's (5.17)–(5.18) need the deviation from the full mean, cascade included (Lemma 5.2 has the cascade term `C_ζ`, paper lines 1660–1668). Averaging per-cascade Ghirlanda–Guerra defects gives `E_u[E⟨Φ⟩ E⟨M⟩]`, not `E⟨Φ⟩ E⟨M⟩`. See step (a)–(c) of the review above.
+- Open: `FullCascadeInvariance.lean` states (5.5) faithfully (`fullCascade_treeOverlap_ge_eq`), but its module docstring announces Lemma 5.2 (`variance_fullCascade_logPartition_le`), which is not in the file.
+- Kept: `cascadeComparisonFunctional_top_face_ge` takes `0 ≤ S_q` for a general parameter `S_q`. For the paper's `S_q = S_I(q).toReal` it is `EReal.toReal_nonneg (isingEntropy_nonneg _)`, named in the docstring; a separate corollary would be a one-line wrapper.
+- Kept: `(fun _ => 0) ∈ L` in the finite-leaf theorems (technical; the paper does not truncate). Weakening it to `L.Nonempty` needs the integrability of `log v_β` for every leaf, which only exists for the zero leaf (`integrable_log_cascadeWeight_zero`); `L` grows to the whole tree anyway.
+- Kept, to be discharged at assembly: `integral_spin_mul_indicator_tree_ge_eq_tail_integral` assumes the law of `T` (`hT`), which the paper derives from (5.5); at assembly it comes from `fullCascade_treeOverlap_ge_eq` and `tendsto_cascade_integral_gibbs_replica`.
+- Talagrand (outside M14): `sk_coupled_limit_not_differentiableAt` and `exists_sk_coupled_limit_not_differentiableAt` take a fixed point `q` (`hfix`); for `h ≠ 0` it is unique (`existsUnique_fixedPoint`), so this is harmless; stating them with the canonical fixed point is optional.
+
 ## Sequencing, shared work and risks
 
 Start with the shared recursion layer (14.2) and M12 Route A at the same time. Route A has a Lean precedent and mostly reuses Talagrand chapter 1, so it should finish first. M14’s upper bound (14.4) is the critical path of the whole plan.

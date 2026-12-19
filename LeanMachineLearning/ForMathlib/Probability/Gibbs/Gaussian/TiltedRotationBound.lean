@@ -108,7 +108,7 @@ theorem integrable_pi_tilted_prod_fst_abs_and_le
   exact ⟨hf_tilt, hcomp⟩
 
 /-- Tilted replica integral of `f(σ ∘ e).1 * H σ` bounded by `M_H * exp(2 |ι| B)` times the
-`L¹`-norm of `f` under the untitled product law `pi μ₀`. -/
+`L¹`-norm of `f` under the untilted product law `pi μ₀`. -/
 theorem abs_integral_pi_tilted_prod_fst_mul_le
     {α β R ι : Type*} [MeasurableSpace α] [MeasurableSpace β] [Fintype R] [Fintype ι]
     (μ₀ : Measure α) [IsProbabilityMeasure μ₀]

@@ -1436,7 +1436,8 @@ theorem cascadeComparisonFunctional_isingEntropy_zero_t_ge {r N m : ℕ} (hN : N
     _ ≤ _ := hle
 /-- **Uniform lower bound on `cascadeComparisonFunctional` on the top face `h r = H`** (OpenAI,
 Lemma 5.4, Eq. (5.11)): for any feasible `(t, h, v)` with `h (Fin.last r) = H`. The hypothesis
-`0 ≤ S_q` holds for the paper's `S_q = S_I(q).toReal` by `isingEntropy_nonneg`. The coefficient
+`0 ≤ S_q` holds for the paper's `S_q = S_I(q).toReal`: it is
+`EReal.toReal_nonneg (isingEntropy_nonneg _)`, so no separate corollary is stated. The coefficient
 `w_r (1 - q_r) / 2` of `H` is positive when `q_r < 1`, as the paper assumes;
 `J_N(t, h, v) ≥ w_r (1 - q_r) / 2 * H - √H 𝔼|G| - C_ζ - α (C + |V_q + δ|) -
   N⁻¹ (𝔼[-log ∑_{β ∈ L} v_β] + 2 ∑' p, b p ^ 2)`. -/

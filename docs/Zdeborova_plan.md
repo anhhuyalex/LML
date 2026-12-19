@@ -7,6 +7,17 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
+### Source audit of the hypotheses (2026-12-19)
+
+The statements of the last 25 commits were compared with the notes.
+- Fixed: `integral_log_two_mul_cosh_add_sub_eq` (`SparseBetheFreeEntropy.lean`) no longer assumes `Integrable id ν`; it follows from the fixed-point equation, because `|artanh (tanh J tanh w)| ≤ |J|` (`abs_artanh_tanh_mul_tanh_le`).
+- Fixed: `IsTree.potts_bethe` (`PottsBP.lean`) no longer assumes that the sums of the messages are nonzero and finite; on a tree the messages are positive and finite (`IsAcyclic.message_ne_zero_ne_top`), and the section already has `[Nonempty Λ]`. Blueprint wording updated.
+- Fixed: new `exists_forall_eventually_integral_abs_magnetization_sub_lt_of_pos` (`SparseFerromagnet.lean`): belief propagation is correct for fields `f ≥ h_min > 0` without the hypothesis on the iterates of the recursion, which `exists_isFixedPt_tendsto_iterate_of_pos` proves. Added to `thm:inference-zk:bp-correct`.
+- Recorded (erratum, `rem:inference-zk:potts-errata`): Section 6.6 claims `c_KS > c_ann` for `q ≥ 4` as `β → ∞`; at `q = 4`, `c_KS = 9 < c_ann = 2 log 4 / log(4/3) ≈ 9.64`. It holds from `q = 5` on. Lean lemmas for `q = 4` and `q ≥ 5` in the style of `four_lt_annealed_three` are an open, optional item.
+- Recorded (`rem:inference-zk:bethe-limit-scope`): the free-entropy limit assumes fields `f ≥ h_min > 0` and `G(n, p_n)`; the notes allow any field law and `G(n, M)`. The transfer to `G(n, M)` (`thm:inference-zk:fixed-edges`) is not formalized; `FixedCardinalityTransfer.lean`, cited by G4 above, does not exist.
+- Checked and not an erratum: the sign in `β = −2β_MF/d` of Exercise 6.2 (b) is right (it turns (6.26) into `m = tanh(β_MF m)`).
+- Open, optional: `hasDerivAt_betheFreeEntropy_psi` / `_chi` assume nonzero normalizations at every pair; only the differentiated pair needs it.
+
 ### Generality audit (2026-12-19)
 
 Scope: the factor-graph, Potts, sparse-ferromagnet and compound-Poisson code of the last 25 commits (up to 3924accb). Every new theorem was checked for concrete types and unneeded hypotheses; searches with Octo (`repo:anhhuyalex/LML` and Mathlib) and `grep`. The changes build (`lake build LeanMachineLearning`).

@@ -681,4 +681,22 @@ theorem exists_isFixedPt_tendsto_iterate_of_pos (hf : Measurable f) {hmin : ℝ}
       hmin0 hfm (fun q => hfmin q.2) measurable_fst hbI hνI hfix) hL (fun l => hint _)
     (hint _)
 
+
+open Classical in
+/-- **Belief propagation is correct on a sparse ferromagnet with positive fields**
+(Krzakala–Zdeborová, Section 4.3.5): if the fields are bounded below by a positive constant, the
+belief propagation magnetization of a vertex after `l + 1` iterations differs from its
+magnetization in `G(n, p n)` by at most `ε` in mean, for `n` large and then `l` large. This is
+`exists_forall_eventually_integral_abs_magnetization_sub_lt` with its hypothesis on the cavity
+recursion proved by `exists_isFixedPt_tendsto_iterate_of_pos`. -/
+theorem exists_forall_eventually_integral_abs_magnetization_sub_lt_of_pos (hf : Measurable f)
+    {hmin : ℝ} (hmin0 : 0 < hmin) (hfmin : ∀ ω, hmin ≤ f ω) (hJ : 0 < J) {c : ℝ≥0} {p : ℕ → I}
+    (hp : Tendsto (fun n : ℕ => (n : ℝ) * p n) atTop (𝓝 c)) {ε : ℝ} (hε : 0 < ε) :
+    ∃ L : ℕ, ∀ l ≥ L, ∀ᶠ n in atTop, ∫ G, ∫ ω : Fin (n + 1) → Ω,
+        |⟪fun x => ((x 0 : ℤˣ) : ℝ)⟫[G, f, J, ω] - tanh rec[G, f, J, ω, 0, l + 1, 0] / tanh J|
+          ∂(Measure.pi fun _ => ρ) ∂G(Fin (n + 1), p (n + 1)) < ε := by
+  obtain ⟨ν, hν, -, -, h⟩ := exists_isFixedPt_tendsto_iterate_of_pos (ρ := ρ) hf hmin0 hfmin hJ c
+  exact exists_forall_eventually_integral_abs_magnetization_sub_lt hf
+    (fun ω => hmin0.le.trans (hfmin ω)) hJ hp h hε
+
 end SimpleGraph

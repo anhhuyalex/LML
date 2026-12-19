@@ -174,12 +174,11 @@ theorem IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real (hG : G.IsTree) (W : Λ →
       (prod_nonneg fun i _ => sum_nonneg fun s _ => prod_nonneg (hC0 i s))] at hbethe
   exact hbethe
 
-/-- **The Bethe formula for the Potts model on a tree.** -/
+/-- **The Bethe formula for the Potts model on a tree.** The messages are positive and finite
+(`IsAcyclic.message_ne_zero_ne_top`), so their sums can be normalized. -/
 theorem IsTree.potts_bethe (hG : G.IsTree) (β : ℝ) (m : V → V → Λ → ℝ≥0∞)
     (hm : ∀ i j s, m i j s = ∏ k ∈ (G.neighborFinset i).erase j,
-      ∫⁻ t, ENNReal.ofReal (Real.exp (-(β * if s = t then 1 else 0))) * m k i t ∂Measure.count)
-    (h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂Measure.count ≠ 0)
-    (htop : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂Measure.count ≠ ∞) :
+      ∫⁻ t, ENNReal.ofReal (Real.exp (-(β * if s = t then 1 else 0))) * m k i t ∂Measure.count) :
     let χ : V → V → Λ → ℝ := fun i j s => (m i j s * (∫⁻ t, m i j t ∂Measure.count)⁻¹).toReal
     (∑ x : V → Λ, ∏ e ∈ G.edgeFinset, Sym2.lift ⟨fun i j => Real.exp (-(β *
         if x i = x j then 1 else 0)), fun i j => by simp only [eq_comm]⟩ e) *
@@ -187,6 +186,18 @@ theorem IsTree.potts_bethe (hG : G.IsTree) (β : ℝ) (m : V → V → Λ → �
         fun i j => by simp only [mul_comm]⟩ e =
       ∏ i, ∑ s, ∏ k ∈ G.neighborFinset i, (1 - (1 - Real.exp (-β)) * χ k i s) := by
   intro χ
+  have hmsg := hG.isAcyclic.message_ne_zero_ne_top (X := fun _ => Λ) (ψ := fun _ _ => 1)
+    (Ψ := fun _ _ s t => ENNReal.ofReal (Real.exp (-(β * if s = t then 1 else 0))))
+    (m := m) (fun _ _ => ⟨one_ne_zero, ENNReal.one_ne_top⟩)
+    (fun _ _ s => ⟨fun _ => ENNReal.ofReal_ne_top,
+      ⟨s, (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'⟩⟩)
+    (fun i j => funext fun s => by rw [hm, bpProduct_apply, one_mul])
+  have h0 : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂Measure.count ≠ 0 := fun i j _ => by
+    rw [lintegral_count_fintype]
+    exact fun h => (hmsg i j (Classical.arbitrary Λ)).1 (sum_eq_zero_iff.1 h _ (mem_univ _))
+  have htop : ∀ i j, G.Adj i j → ∫⁻ s, m i j s ∂Measure.count ≠ ∞ := fun i j _ => by
+    rw [lintegral_count_fintype]
+    exact ENNReal.sum_ne_top.2 fun s _ => (hmsg i j s).2
   have hmain := hG.mul_prod_bpEdge_eq_prod_bpVertex_real
     (fun s t => Real.exp (-(β * if s = t then 1 else 0)))
     (fun _ _ => (Real.exp_pos _).le) (fun _ _ => by simp only [eq_comm]) m hm h0 htop

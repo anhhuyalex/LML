@@ -693,7 +693,7 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
 under the hypotheses of `identDistrib_tsum_cascade_mul_pair_prod` with `0 < Y 0 Fin.elim0 < ∞`
 and strictly increasing `0 < ζ 0 < … < ζ (r - 1) < 1`, the expected probability that two
 independent leaves sampled from the tilted cascade weights `v α ∝ (∏ i, u_i(α)) * Y r (η α)`
-agree on their first `k` coordinates equals the untitled cascade probability. -/
+agree on their first `k` coordinates equals the untilted cascade probability. -/
 theorem integral_tilted_cascade_overlap_ge (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Set.Iio r))
     {Y : (l : ℕ) → (Fin l → T) → ℝ≥0∞} (hYr : Measurable (Y r))

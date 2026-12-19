@@ -4368,7 +4368,8 @@ of $e$ is the only other factor; for $\chi_{e\to v}$ it reads the second equatio
 \zksource{Chapter 6, Sections~6.2--6.3 and Exercise~6.1}
 Let $G$ be a tree, $\Lambda$ a finite set of $q$ colors, $P(s)\propto\prod_{(ij)\in E}e^{-\beta\mathbf 1[s_i=s_j]}$ and
 $\theta=1-e^{-\beta}$. For a normalized vector $\chi$ one has $\sum_te^{-\beta\mathbf 1[s=t]}\chi_t=1-\theta\chi_s$. If the
-positive messages $m_{j\to i}$ satisfy the belief propagation equations, then the normalized messages $\chi^{j\to i}$
+messages $m_{j\to i}$ satisfy the belief propagation equations (on a tree they are then positive and finite, so they can be
+normalized), then the normalized messages $\chi^{j\to i}$
 satisfy $\chi^{j\to i}_s\propto\prod_{k\in\partial j\setminus i}(1-\theta\chi^{k\to j}_s)$ and
 \[
 Z\prod_{(ij)\in E}Z^{(ij)}=\prod_iZ^{(i)},\qquad
@@ -4487,7 +4488,9 @@ $e^{\beta_{\rm MF}/d}\,e^{\beta_{\rm MF}s_is_j/d}$, the Ising weight times a con
 
 \begin{remark}[Chapter 6: errata and what is not formalized]\label{rem:inference-zk:potts-errata}
 \zksource{Chapter 6, Sections~6.4--6.6 and Exercises~6.2--6.3}
-\emph{Printed.} (6.25) has $\cosh\beta$ in the second numerator term; the free entropy $\Phi_{\rm anneal}$ of (6.16) is
+\emph{Printed.} Section~6.6 states $c_{\rm KS}>c_{\rm ann}$ for $q\ge4$ as $\beta\to\infty$. At $q=4$ this is false:
+$c_{\rm KS}=(q-1)^2=9$ while $c_{\rm ann}=2\log q/\log(q/(q-1))=2\log4/\log(4/3)\approx9.64$; the inequality holds from
+$q=5$ on ($16>14.43$). (6.25) has $\cosh\beta$ in the second numerator term; the free entropy $\Phi_{\rm anneal}$ of (6.16) is
 written as $\mathbb E_G Z$ computed with edge probability $1/q$, valid only for balanced colorings.
 \emph{Correct.} The second term is $\cosh(\beta/2)$, as in the denominator and in (6.26); the expectation (6.16) is a
 heuristic (a saddle point over color fractions), so only the deterministic algebra of $c_{\rm ann}$ is stated
@@ -5227,9 +5230,11 @@ transport distance.
 \end{proof}
 
 \begin{theorem}[Belief propagation is correct on the sparse ferromagnet; Section~4.3.5]\label{thm:inference-zk:bp-correct}
-  \lean{SimpleGraph.exists_forall_eventually_integral_abs_magnetization_sub_lt}
+  \lean{SimpleGraph.exists_forall_eventually_integral_abs_magnetization_sub_lt,
+        SimpleGraph.exists_forall_eventually_integral_abs_magnetization_sub_lt_of_pos}
   \leanok
-  \uses{thm:inference-zk:factorization, thm:inference-zk:recursion-bounds}
+  \uses{thm:inference-zk:factorization, thm:inference-zk:recursion-bounds,
+        thm:inference-zk:factorization-positive}
 \zksource{Chapter 4, Section~4.3.5}
 In the setting of Theorem~\ref{thm:inference-zk:factorization}, let $m^{{\rm BP},l+1}_0$ be the belief propagation
 magnetization of the vertex $0$ after $l+1$ iterations from the free boundary
@@ -5239,7 +5244,9 @@ every $l\ge L$ and all large $n$
 \mathbb E\,\big|m^{{\rm BP},l+1}_0-\langle s_0\rangle\big|<\varepsilon .
 \]
 That is, $\lim_{l\to\infty}\limsup_{n\to\infty}\mathbb E\,|m^{{\rm BP},l}_0-\langle s_0\rangle|=0$; the notes only
-``expect'' this (Section~4.3.5 states no result), so the statement is ours.
+``expect'' this (Section~4.3.5 states no result), so the statement is ours. When the fields are bounded below by a
+positive constant, the hypothesis on the recursion holds by Theorem~\ref{thm:inference-zk:factorization-positive}, so
+the statement holds without it (the second Lean name).
 \end{theorem}
 \begin{proof}
   \leanok
@@ -5366,6 +5373,16 @@ transport distance of the invariant laws being Lipschitz in the coupling
 \emph{Step 5.} A continuous function on $[0,J]$ with a nonnegative derivative inside has an integrable derivative
 and $F(J)-F(0)=\int_0^JF'$. Compare with Theorem~\ref{thm:inference-zk:sparse-free-entropy-limit}.
 \end{proof}
+
+\begin{remark}[What Theorem~\ref{thm:inference-zk:bethe-limit} does not cover]\label{rem:inference-zk:bethe-limit-scope}
+\zksource{Chapter 4, Sections~4.3.1--4.3.4}
+The notes state the limit for any law of the fields and for the ensemble $G(n,M)$ with $M/n\to c/2$ edges. The theorem
+assumes fields $f\ge h_{\min}>0$ and uses $G(n,p_n)$ with $np_n\to c$. Positive fields are what make the recursion
+contract in transport distance (Theorem~\ref{thm:inference-zk:factorization-positive}), which the second-order step
+and the Lipschitz dependence of $\nu_x$ on $x$ use; fields $f\ge0$, as in
+Theorem~\ref{thm:inference-zk:sparse-free-entropy-limit}, would need a perturbation argument. The passage from
+$G(n,p_n)$ to $G(n,M_n)$ is Theorem~\ref{thm:inference-zk:fixed-edges}, which is not formalized.
+\end{remark}
 
 \begin{theorem}[From independent edges to a fixed number of edges]\label{thm:inference-zk:fixed-edges}
   \lean{ProbabilityTheory.integral_uniformOn_coe_finset}
