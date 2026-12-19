@@ -357,6 +357,30 @@ Scope: the M14 commits ce171902, 18dc35a6, f9b5bb0f, c2399cd9, d2e8f318, 1567ea8
 3. Steps (a)–(c) of the gap paragraph above: Lemma 5.2 over all the disorder, the deviation over all the disorder, and the cascade-averaged defect bound.
 4. Then the choice of L\_N and Proposition 5.1. Do C2 and C6–C9 when the files are touched anyway.
 
+### Generality audit (2026-12-19)
+
+Scope: the perceptron, Poisson and cascade code of the last 25 commits (up to 3924accb). Every new theorem was checked for concrete types and hypotheses that the proof does not need, and the `have` blocks were compared with the repository (Octo, scope `repo:anhhuyalex/LML`, and Mathlib) and with `grep`. All changes below build (`lake build LeanMachineLearning`), and the blueprint checkers pass.
+
+**Generalized or deduplicated (old → new).**
+
+- Efron–Stein with leave-one-out comparisons, new general lemma `MeasureTheory.variance_pi_le_sum_sq_of_abs_sub_le` (`EfronStein.lean`): if ψ i does not depend on the coordinate i and \|φ − ψ i\| ≤ c i, then Var φ ≤ ∑ c\_i². It needs no integrability hypothesis, because the variance of a function that is not square integrable is 0 in Mathlib.
+- `variance_log_sum_exp_add_sum_le_of_abs_le` moved from `PoissonCloudLogPartition.lean` to `IndependentEnergyTerms.lean` (old item 6) and now follows from the lemma above, with the free energy without the term a as the comparison. The bound improves from 2C²\|ι\| to C²\|ι\|. Downstream, `variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le` gives C² n, `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` gives V\_B + 2C² r instead of V\_B + 3C² r, and the same change was made in `variance_enrichedLogPartition_poisson_le` and `abs_enriched_ghirlandaGuerra_defect_le` and in the blueprint (`lem:pp:poisson-variance`, whose proof now notes the paper's constant 3).
+- `Real.abs_log_sum_le_abs_log_of_hasSum_one` → `Real.abs_log_sum_le_abs_log_of_tsum_le_one`: it needs w ≥ 0, ∑ w ≤ 1 and w a > 0 only at the tested index, instead of w > 0 everywhere and ∑ w = 1. New `Real.abs_log_sum_le_abs_log_add_tsum` is the pointwise bound that `integrable_log_tsum_and_tendsto_integral_log_sum` and `tendsto_integral_abs_log_sum_sub_log_tsum` (`LogTsum.lean`) each proved inline.
+- Old item 11: new model-free `MeasureTheory.tendsto_integral_log_sum_of_hasSum_one` (`LogTsum.lean`): for random probability weights with one weight whose logarithm is integrable, 𝔼 log ∑\_{a ∈ F} w a → 0. `tendsto_integral_neg_log_sum_cascadeWeight` is now a five-line instance (it was a 35-line dominated-convergence proof).
+- Old item 13: the one-step `linarith` lemmas `penalty_le_of_min_and_abs_sub_le` and `second_difference_le_of_isMinOn_quadratic` had no caller and were deleted (also from the blueprint and `lean_decls`). The blueprint proof already says that (5.12) and (5.16) are rearrangements of minimality.
+- `CascadeTruncationLimit.lean`: the integrability of the enriched log-partition function was proved inline seven times (`hB0` with `hi`), and the one-pattern step bound three more times. New public lemmas `memLp_two_enrichedLogPartition` and `integrable_enrichedLogPartition` in `EnrichedModel.lean` (any leaf weights w, real C), and `norm_integral_enrichedLogPartition_succ_sub_le` is now public; all copies use them. The four copies of the measure-preserving restriction of the disorder are the new `measurePreserving_restrictDisorder_prod` (any third factor μ). About 120 lines fewer.
+- `ParisiRecursion.lean`: new `MeasureTheory.measurable_finSnoc` (`PiFinConsSnoc.lean`, dependent types) replaces an inline proof and is reused by `measurePreserving_finSnoc`; `ENNReal.rpow_rpow_inv` replaces a hand-written `hsimp`; `lintegral_pos_iff_support` replaces an eight-line contradiction argument; five `by_cases` measurability blocks for `if Fin.take k hk α = x then … else 0` are `Measurable.ite (.const _)`.
+- Three lines over 100 characters in `MomentCriterion.lean` were wrapped.
+
+**Kept, with reasons.**
+
+- `parisiRecursionENNReal` (second recursion next to `parisiRecursion`): its only users are `FullCascadeInvariance.lean`; see C10 above.
+- `hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le` keeps `FiniteDimensional ℝ E` (already recorded above).
+- `variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le` keeps `hB0` (recorded above). The constant 2C² r cannot be lowered with this proof: C² r comes from the conditional variances and C² r from the variance of the mean in the Poisson count.
+- `Fin N → ℤˣ` spins, `Fin r → ℕ` leaves and the standard Gaussian laws in `EnrichedModel.lean`, `CascadeEnrichedModel.lean` and `CascadeTruncationLimit.lean`: they are the model of the paper, and the model-free parts are already in `PoissonCloudLogPartition.lean`, `IndependentEnergyTerms.lean` and `LogTsum.lean`.
+- `identDistrib_tsum_cascade_mul_pair_prod` and `integral_tilted_cascade_overlap_ge` are for `ℝ≥0∞`-valued Y and any label laws τ; this is the generality of the Bolthausen–Sznitman argument, nothing to weaken. `parisiRecursionENNReal_pos_and_lt_top` assumes Y\_r > 0 everywhere; an almost-everywhere version would need the measure of the zero set at every level, and no caller needs it.
+- Not done, left to the runner: the `let`s in statements and the notation `patternLaw[N]`, the 21 inline measurability proofs of the pattern sum (C6), the induction \|g n − g 0\| ≤ C n (C7), and the long proofs of `CascadeTruncationLimit.lean`.
+
 ## Sequencing, shared work and risks
 
 Start with the shared recursion layer (14.2) and M12 Route A at the same time. Route A has a Lean precedent and mostly reuses Talagrand chapter 1, so it should finish first. M14’s upper bound (14.4) is the critical path of the whole plan.

@@ -7,6 +7,23 @@ Octo indexes only what is on GitHub, so always run `rg` too.
 
 ## To do
 
+### Generality audit (2026-12-19)
+
+Scope: the factor-graph, Potts, sparse-ferromagnet and compound-Poisson code of the last 25 commits (up to 3924accb). Every new theorem was checked for concrete types and unneeded hypotheses; searches with Octo (`repo:anhhuyalex/LML` and Mathlib) and `grep`. The changes build (`lake build LeanMachineLearning`).
+
+**Generalized (old → new).**
+
+- `abs_integral_prod_sub_sub_le` (`CouplingQuadratic.lean`), from M18: it held for couplings on `ℝ × ℝ` with the cost \|b − a\|. It now holds for couplings on any `X × X` and any cost `d : X → X → ℝ` that is integrable along the coupling (no sign or metric axiom is used). The caller `abs_integral_edge_sub_le` passes `d a b = |b - a|`.
+- `integral_infinitePi_mul_of_ne` (`Integral/InfinitePi.lean`), from M18: from an i.i.d. family to independent coordinates with a law `μ i` per coordinate, on dependent types `X i` (Mathlib's `infinitePi_map_eval_prod` already allows this). The caller in `CompoundPoissonVariation.lean` passes `fun _ => π`.
+- Three lines over 100 characters in `SparseBetheFreeEntropy.lean` and one in `CompoundPoissonVariation.lean` were wrapped.
+
+**Kept, with reasons (the rest of M18).**
+
+- The `SlopeNat` limits `tendsto_nat_succ_mul_div_add_one` and `tendsto_nat_mul_div_add_one` stay real-valued: the generalization to `𝕜 → F` changes `c * x` into `x • c`, and both callers (`PottsCurieWeiss.lean`, `PottsIsing.lean`) are real.
+- `abs_sub_sub_sum_le_of_second_difference` stays for `ψ : ℝ → ℝ`: a normed-group version needs `‖·‖` in the hypothesis, and its only caller (`CompoundPoissonVariation.lean`) is real.
+- The universes in the pairwise section of `FactorGraph.lean` were not changed (no caller needs `V : Type u`).
+- `blueprint/lean_decls` has five names that no `\lean{}` list mentions (`FactorGraph.card_scope_eq_degree`, `MeasureTheory.measurePreserving_piMap_infinitePi`, `SimpleGraph.IsRegularOfDegree.two_mul_card_edgeFinset`, `SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real`, `SimpleGraph.potts_ferromagnet_bethe_general`). CI regenerates `lean_decls` from the TeX files, so these entries disappear there; add them to the `\lean{}` lists if they should appear in the blueprint.
+
 ### Review of the commits up to 3924accb (2026-12-19)
 
 Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e (G3), 6e2f35ae (G4, G5a), 48c2330d and 4b7fbd33 (G9–G11), 7b1b0d6d (G5b, G6, G12–G21) and the clean-up M1–M17 in 3924accb. Read-only review with Octo (scope `repo:anhhuyalex/LML`, served revision 3924accb, and Mathlib) and `grep`; nothing was compiled.
@@ -111,7 +128,9 @@ Done / Open:
       `PairwiseTree` with `State` dependent types), `lintegral_count_inr` (used twice to bridge
       `State scope Λ (.inr a)` with `scope a → Λ`), and the small helper
       `Potts.tendsto_one_sub_one_sub_exp_mul` (used twice in `PottsCurieWeiss.lean`).
-- [ ] **M18. Optional generality.** `integral_infinitePi_mul_of_ne` builds by hand the map of
+- [x] **M18. Optional generality.** Settled 2026-12-19 (see "Generality audit (2026-12-19)" at the
+      top of this section): the first two items were done, the other three kept.
+      `integral_infinitePi_mul_of_ne` builds by hand the map of
       `measurePreserving_eval_pair_infinitePi` and could allow a measure `μ i` per coordinate;
       `CouplingQuadratic.abs_integral_prod_sub_sub_le` works for couplings on `X × X` with `dist`;
       the `SlopeNat` limits for `𝕜 → F`; `abs_sub_sub_sum_le_of_second_difference` for `ψ : E → F`;
