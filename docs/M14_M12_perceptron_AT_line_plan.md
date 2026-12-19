@@ -1,8 +1,8 @@
 # Plan for M14 and M12: Ising perceptron and AT line
 
-Dec 18, 2026 · @Alex Nguyen
+Dec 19, 2026 · @Alex Nguyen
 
-*Exported from the Claude Doc https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK on 18 December 2026. The last section, "Status of the Lean work", is kept from the previous repository version of this file (commit b46ed68c); it is not in the doc.*
+*Exported from the Claude Doc https://claude.ai/artifact/KVKLgjgjr8H4BunNq4KVNK on 19 December 2026 and merged with the repository version (mtime of 19 December): the reviews and audits under "How the code should be written" and the section "Status of the Lean work" come from the repository and are not in the doc.*
 
 ## Summary
 
@@ -13,9 +13,9 @@ Make M14, the Ising perceptron formula, the headline target. Run a shortened M12
 - **Shared first step (size M).** Both targets need the finite Parisi recursion with weights in \[0, 1\] (including 0), its first variations in the path, and explicit Gaussian heat-semigroup identities. Build this once, before either main proof.
 - **Hypothesis removals (each size S–M).** Seven Lean hypotheses are stronger than the mathematics needs (table below). The most valuable: the existence of Talagrand’s coupled limit ψ(λ) in Theorem 1.9.6, assumed in LML today, should follow from LML’s own Guerra–Toninelli superadditivity.
 
-## Progress, 18 December
+## Progress, 19 December
 
-M14 started on 17 December and its first three stages are done (LML commit fed0665f). The new blueprint chapter 30, *The Variational Formula of the Ising Perceptron*, has 68 statements, all formalized; the Lean files are in `SpinGlasses/Perceptron/ParisiFormula/` (18 files). The limit theorem itself is not stated yet. M12 has not started, but its ledger item (Talagrand Thm 1.9.6) is closed.
+M14 started on 17 December and its first three stages are done (LML commit fed0665f). The new blueprint chapter 30, *The Variational Formula of the Ising Perceptron*, has 80 statements, all formalized (commit d4416677, 19 Dec); the Lean files are in `SpinGlasses/Perceptron/ParisiFormula/` (22 files, about 10,500 lines). The limit theorem itself is not stated yet. M12 has not started, but its ledger item (Talagrand Thm 1.9.6) is closed.
 
 | Stage | Status | Main declarations or files |
 | --- | --- | --- |
@@ -24,13 +24,25 @@ M14 started on 17 December and its first three stages are done (LML commit fed06
 | 14.2 Recursions | Done. `parisiRecursion` now allows weight 0 (one object, as planned). First variation, tail order, L¹ continuity, independence of the partition, concavity of ℓ without second derivatives, extension to monotone paths, Cor. 3.3 | `WeightedGaussianRecursion.lean`, `StepPath*.lean`, `FieldFunctional*.lean`, `MonotonePath*.lean` |
 | 14.3 Arrays and cascades | Partly. Lemma 4.6 (cascades) and Lemma 4.8 (one fresh pattern, for measurable f of linear growth) done. The several-observable Lemma 4.7 is missing | `CascadeStepPath.lean`, `FreshPattern.lean`, `PatternIncrement.lean` |
 | Synchronization | Done for two overlaps (Lemma 5.6): ultrametricity of R, T and R + T rules out crossing, with no use of Panchenko’s general theorem | `GhirlandaGuerra.ae_prod_not_crossing`, `GhirlandaGuerra.map_prodMk_eq_of_monotoneOn` |
-| 14.4 Upper bound | Most steps done for a finite set L of cascade leaves (18 Dec): the enriched model, Lemma 5.2 for fixed leaf weights, (5.4) up to the truncation error, (5.7), (5.8), the minimizer, (5.11), (5.12), Lemma 5.5 (finite state spaces), Lemma 5.6. Since commit 3924accb (18 Dec, reviewed 19 Dec): the passage L ↑ ℕ^r at fixed N for the mean pressure, every bounded Gibbs average of finitely many replicas, the t-derivative and the L¹ deviation at a fixed cascade realization. (5.5) for the full cascade is written but has never been compiled. Missing: Lemma 5.2 over all the disorder (cascade included), the choice of L\_N and Proposition 5.1 | `EnrichedModel.lean`, `CascadeEnrichedModel.lean`, `CascadeTruncationLimit.lean`, `FullCascadeInvariance.lean` (unfinished), `ContactPointPerturbation.lean` |
+| 14.4 Upper bound | Most of the proof done (18–19 Dec) for a finite set L of cascade leaves. That covers the enriched model with a Poisson number of patterns, Lemma 5.2 for fixed leaf weights, (5.4) up to a truncation error, (5.7), (5.8), the comparison functional (5.9) with a minimizer, (5.11), (5.12), Lemma 5.5 and the end of Proposition 5.1. The limit L ↑ ℕ^r at fixed N is also done: mean pressure, bounded Gibbs averages, t-derivative, L¹ deviation at a fixed cascade. (5.5) for the full cascade is in `FullCascadeInvariance.lean`, registered 19 Dec, with no blueprint node yet. **Missing:** Lemma 5.2 over all the disorder, cascade included; the choice of L\_N; the assembly of Proposition 5.1 | `EnrichedModel.lean`, `CascadeEnrichedModel.lean`, `CascadeTruncationLimit.lean`, `FullCascadeInvariance.lean`, `ContactPointPerturbation.lean`; model-free Poisson lemmas in `PoissonCloudLogPartition.lean` |
 | 14.5–14.6 | Not started | — |
 | 14.7 General activations | Partly. Reduction to C\_c^∞ for measurable f of linear growth, by convexity of V\_f in f, so no bound on the density is needed | `StepPathApproximation.lean`, `exists_contDiff_forall_abs_perceptronFreeEnergy_sub_le` |
 | 14.8 Cross-checks | Partly. The constant-path link is done; the small-α corollary waits for the limit theorem | — |
 | M12 | Not started. Thm 1.9.6 is now unconditional | `SKCoupledLimit.lean` |
 
-The chapter’s errata section finds no false statement in the parts formalized (OpenAI §§2–3 and Lemmas 4.6, 4.8, 5.4–5.6, 8.1). It records where the Lean statements are stronger: linear growth instead of bounded f, a variance bound for unbounded f, and concavity proved by supermodularity instead of second derivatives. **Next:** the upper bound (14.4), then OpenAI §6 with Lemma 4.7 for several observables, then §7. The repository’s copy of this plan (\`docs/M14\_M12\_perceptron\_AT\_line\_plan.md\`, section “Status of the Lean work”) lists declarations, hypotheses and the planned Lean statement of the limit theorem. That statement allows α ≥ 0 and any M\_N with M\_N/(N + 1) → α; it type-checks but is not in the library. Its recommended design for 14.4 has been checked on paper only. It keeps finitely many leaves of the cascade for each N, so that Lemma 5.5 for finite state spaces applies, with an error that tends to 0. It also uses a Poisson number of patterns, so that the derivative in the mean count is exactly the fresh-pattern increment of Lemma 4.8.
+The chapter’s errata section finds no false statement in the parts formalized. A review on 19 December checked the signs and constants of (5.4) and (5.7)–(5.12) against the paper. It found one place where the code assumed a fact the paper derives, a bound on S\_q, which now comes from the definition of S\_I. It also relaxed the perturbation weights from b > 0 to b ≥ 0, which admits the paper’s own weights.
+
+**A design gap, now part of the plan.** The Ghirlanda–Guerra identities of the upper bound must hold for E⟨·⟩ averaged over all the disorder, the cascade included. The bounds proved so far fix the cascade realization, and averaging afterwards misses a covariance term. The fix needs no new theory. Put the cascade law into the base law of the model-free Lemma 5.5 (`abs_perturbation_defect_le_of_second_difference`). Then prove the cascade part of Lemma 5.2, E\[(L\_N − X₀)² | root\] ≤ C\_ζ, from the existing variance lemmas.
+
+**Next, in order** (detailed in the repository’s copy of this plan, with clean-up items C1–C10):
+
+1. Compile-check and blueprint `FullCascadeInvariance.lean`.
+2. Prove that the truncated tree-overlap law tends to 1 − ζ(k − 1).
+3. Prove Lemma 5.2 and the L¹ deviation over all the disorder, then the cascade-averaged defect bound.
+4. Choose L\_N and assemble Proposition 5.1.
+5. OpenAI §6 with Lemma 4.7, then §7.
+
+The repository copy (`docs/M14_M12_perceptron_AT_line_plan.md`, sections “Status of the Lean work” and the reviews of 18–19 December) is now the detailed status record, with declarations, hypotheses and the planned Lean statement of the limit theorem; this doc keeps the plan and the summary.
 
 ## What LML already has
 
@@ -234,6 +246,38 @@ Both targets follow LML’s conventions in `docs/portkey_autoformalization_promp
 - Extend `parisiRecursion` to weights in \[0, 1\] instead of adding a second recursion. Every caller is updated in the same change.
 - V\_f and ℓ are `parisiRecursion` with terminal functions f and log cosh x − h/2, so they are not new definitions.
 - New definitions are kept to objects with at least three users and a reason: S\_I, 𝒫\_f(α), the coupled two-replica pressure p⁽²⁾, the 1RSB functional 𝔓\_s.
+- The perceptron energy has no shared definition in LML today; ch. 2 writes it inline or through the smart path. 14.0 checks whether three users now exist (Talagrand ch. 2, M14, universality). If they do, it introduces one definition and migrates the ch. 2 callers. If they do not, it uses a scoped notation.
+
+**3. Files and names describe content.** Proposed layout under `SpinGlasses/`:
+
+- M14 in `Perceptron/ParisiFormula/`: `IsingEntropy.lean`, `VariationalFormula.lean`, `MarkedCascades.lean`, `ContactPointUpperBound.lean`, `RestoredPatterns.lean`, `CavityLowerBound.lean`, `BoundedActivations.lean`.
+- M12 in `ATLine/`: `CoupledPressureBound.lean`, `OneStepFlatness.lean`, `OverlapTailBound.lean`, `CavityBootstrap.lean`, `ReplicaSymmetricRegion.lean`.
+- Theorem names state the conclusion, never a paper number. For example, `tendsto_pressure_perceptronVariationalValue` for OpenAI Thm 2.3, and `freeEnergy_eq_replicaSymmetric_of_stabilityIndex_le_one` for Lopatto Thm 1.1. Paper numbers go in docstrings and in `\talsource`-style references.
+- Banned suffixes (`_main`, `_aux`, `_core`, …) also apply to anything adapted from RSAT, whose `strictAT_main` would need renaming.
+
+**4. Proofs read like the paper.** Each numbered step of OpenAI §§3–8, Kusuoka–Nakajima §§2–5 and Lopatto §§3–6 becomes its own lemma, with only the hypotheses it uses. Main proofs cite these steps and stay under about 50 lines. Computations are `calc` blocks. The two halves of OpenAI’s argument that mirror each other share one lemma, parameterized by the varying part. The same applies to Kusuoka–Nakajima’s two directions in s, which are proved by one Gronwall lemma.
+
+**5. Hypotheses audited against the source.** For every main theorem, the stage’s report and a blueprint remark answer the four questions of the conventions:
+
+1. Does the paper assume each Lean hypothesis?
+2. Is each one needed, or can it be weakened?
+3. Does Lean prove something stronger or shorter?
+4. Is every difference recorded, including normalization: uniform versus counting measure, N versus N + 1 spins, ⌊αN⌋, open versus closed ranges?
+
+The hypothesis table above is the starting list. Activation bounds such as `SmartPathPotential` appear only in corollaries. Integrability and positivity facts needed to make sense of a logarithm or integral are proved, not assumed. Findings about the papers go into an “Errata and differences” section kept last in each new chapter, as for Talagrand.
+
+**External code.**
+
+- RSAT and OpenAI’s Lean files are read as guides, never copied wholesale. Their definitions differ from LML’s (`Fin N → Bool` spins, a countable Gaussian product space, Brownian paths).
+- RSAT uses `native_decide`. That adds the `Lean.ofReduceBool` axiom, which LML’s audit (only `propext`, `Classical.choice`, `Quot.sound`) rejects. Replace those steps by `decide` or `norm_num`.
+- LML itself uses no `native_decide`: the word occurs only in comments in `Optimization/Renormalization/`.
+
+**Blueprint and verification.**
+
+- New chapters: `spinglasses_perceptron_parisi.tex` and `spinglasses_at_line.tex`. They are not Talagrand chapters, so the Typst book converter does not apply, but the proof style of the perceptron chapter does: named objects, numbered steps, a display per step, and only what the Lean proof does.
+- New proofs are developed in scratch `module` files outside `LeanMachineLearning/`, because the working tree is committed automatically. A library file is moved in only once it compiles without `sorry`.
+- Each stage ends with `lake build` of the touched modules, `#print axioms`, the two blueprint checkers and the naming grep. A `VerifyRepository` run comes once the stage’s Lean work is done. The status lines in this plan record declaration names, exact hypotheses, the Git revision and log paths.
+
 - Review of the thin definitions in `Perceptron/ParisiFormula/` (18 December 2026). Every helper lemma was kept.
   - Removed: `cascadePathWeight`. It was the one-line partition `0, ζ 0, …, ζ (r − 1), 1` of the step path of a cascade. Its 2 callers now write the `if` expression.
   - Kept: `stepPathRecursion` (V\_f) and its companion `stepPathDerivSecondMoment`. They do not rename anything: they turn a path (ζ, q, T) into the weights and the standard deviations √(q (p + 1) − q p) of `parisiRecursion`, with the last level of variance T − q k. Written out, this is `parisiRecursion f (k + 1) ζ (fun p => √(Function.update q (k + 1) T (p + 1) - q p)) 0`. It has about 80 uses, and along a segment q + a (q′ − q) the written-out form takes three lines inside a sum. This departs from the bullet on V\_f above.
