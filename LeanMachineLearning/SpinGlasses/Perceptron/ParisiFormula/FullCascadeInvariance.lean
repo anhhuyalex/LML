@@ -844,67 +844,6 @@ private theorem measurable_fullLeafEnergy {f : ℝ → ℝ} (hf : Measurable f)
     hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
       ((measurable_pi_apply j).comp measurable_snd))
 
-/-- Pointwise bound `0 ≤ ∑_τ (∏_j w(τ j) / Z) * 1{k ≤ overlap} ≤ 1` for any nonnegative
-weights `w` on `(Fin N → ℤˣ) × (Fin r → ℕ)`. -/
-private theorem abs_tsum_twoReplica_overlap_le_one
-    (w : (Fin N → ℤˣ) × (Fin r → ℕ) → ℝ) (hw : ∀ x, 0 ≤ w x) (k : ℕ) :
-    |∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
-        (∏ j : Fin 2, w (τ j) / ∑' x, w x) *
-        (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0)| ≤ 1 := by
-  set Z := ∑' x, w x
-  have hZ_nn : 0 ≤ Z := tsum_nonneg hw
-  by_cases hsum : Summable w
-  · by_cases hZ0 : Z = 0
-    · have h0 : ∀ τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
-          (∏ j : Fin 2, w (τ j) / Z) *
-            (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0) = 0 := fun τ => by
-        rw [hZ0, Fin.prod_univ_two]; simp
-      simp only [h0, tsum_zero, abs_zero, zero_le_one]
-    · have hZ_pos : 0 < Z := lt_of_le_of_ne hZ_nn (Ne.symm hZ0)
-      have hsum2 : Summable fun τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ) =>
-          (w (τ 0) / Z) * (w (τ 1) / Z) := by
-        have h := (hsum.div_const Z).mul_of_nonneg (hsum.div_const Z)
-          (fun x => div_nonneg (hw x) hZ_pos.le) (fun x => div_nonneg (hw x) hZ_pos.le)
-        exact h.comp_injective (finTwoArrowEquiv _).injective
-      have hle_pt : ∀ τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
-          (∏ j : Fin 2, w (τ j) / Z) *
-            (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0) ≤
-          (w (τ 0) / Z) * (w (τ 1) / Z) := fun τ => by
-        rw [Fin.prod_univ_two]
-        have hnn : 0 ≤ (w (τ 0) / Z) * (w (τ 1) / Z) :=
-          mul_nonneg (div_nonneg (hw _) hZ_pos.le) (div_nonneg (hw _) hZ_pos.le)
-        split_ifs
-        · rw [mul_one]
-        · rw [mul_zero]; exact hnn
-      have hnn_pt : ∀ τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
-          0 ≤ (∏ j : Fin 2, w (τ j) / Z) *
-            (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0) := fun τ => by
-        rw [Fin.prod_univ_two]
-        exact mul_nonneg (mul_nonneg (div_nonneg (hw _) hZ_pos.le) (div_nonneg (hw _) hZ_pos.le))
-          (by split_ifs <;> norm_num)
-      rw [abs_of_nonneg (tsum_nonneg hnn_pt)]
-      have hle := Summable.tsum_le_tsum hle_pt (Summable.of_nonneg_of_le hnn_pt hle_pt hsum2) hsum2
-      refine hle.trans_eq ?_
-      have h1 : ∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ), (w (τ 0) / Z) * (w (τ 1) / Z) =
-          (∑' x, w x / Z) * (∑' y, w y / Z) := by
-        have he2 : ∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ), (w (τ 0) / Z) * (w (τ 1) / Z) =
-            ∑' p : ((Fin N → ℤˣ) × (Fin r → ℕ)) × ((Fin N → ℤˣ) × (Fin r → ℕ)),
-              (w p.1 / Z) * (w p.2 / Z) :=
-          (finTwoArrowEquiv ((Fin N → ℤˣ) × (Fin r → ℕ))).tsum_eq
-            (fun p : ((Fin N → ℤˣ) × (Fin r → ℕ)) × ((Fin N → ℤˣ) × (Fin r → ℕ)) =>
-              (w p.1 / Z) * (w p.2 / Z))
-        rw [he2]
-        exact ((hsum.div_const Z).tsum_mul_tsum (hsum.div_const Z)
-          ((hsum.div_const Z).mul_of_nonneg (hsum.div_const Z)
-            (fun x => div_nonneg (hw x) hZ_pos.le) (fun x => div_nonneg (hw x) hZ_pos.le))).symm
-      rw [h1, tsum_div_const, div_self hZ0, one_mul]
-  · have hZ0 : Z = 0 := tsum_eq_zero_of_not_summable hsum
-    have h0 : ∀ τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
-        (∏ j : Fin 2, w (τ j) / Z) *
-          (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0) = 0 := fun τ => by
-      rw [hZ0, Fin.prod_univ_two]; simp
-    simp only [h0, tsum_zero, abs_zero, zero_le_one]
-
 /-- Pure `ℝ≥0∞` bound: `(∑' x, (∑' α, if take k α = x then a α else 0)^2) / (∑' α, a α)^2 ≤ 1`. -/
 private theorem ennreal_block_sq_div_le_one (a : (Fin r → ℕ) → ℝ≥0∞) (k : ℕ) (hk : k ≤ r) :
     ((∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0) ^ 2) /
@@ -1271,9 +1210,10 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
         ((hcw x.2).comp measurable_fst).mul
           (Real.measurable_exp.comp ((measurable_fullLeafEnergy hf h b u n x).comp measurable_snd)))
   have hF_bound : ∀ u_c n ω, |F u_c n ω| ≤ 1 := fun u_c n ω =>
-    abs_tsum_twoReplica_overlap_le_one
-      (fun x => cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x))
-      (fun x => mul_nonneg ENNReal.toReal_nonneg (Real.exp_pos _).le) k
+    abs_tsum_prod_div_mul_le_of_nonneg
+      (W := fun x => cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n ω x))
+      (fun x => mul_nonneg ENNReal.toReal_nonneg (Real.exp_pos _).le) zero_le_one
+      fun _ => by split_ifs <;> norm_num
   have hint_un : Integrable (fun p : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) × ℕ =>
       ∫ ω, F p.1 p.2 ω ∂P) (cascadeLaw(ζ).prod (poissonMeasure (N * t).toNNReal)) := by
     have hm : Measurable fun p : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) × ℕ => ∫ ω, F p.1 p.2 ω ∂P :=

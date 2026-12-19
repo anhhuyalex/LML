@@ -8577,7 +8577,6 @@ SpinGlasses.parisiRecursion_succ_congr
 SpinGlasses.parisiRecursion_succ_heat
 SpinGlasses.parisiRecursion_succ_of_eq_zero
 SpinGlasses.parisiRecursion_zero
-SpinGlasses.pathIndexFinset
 SpinGlasses.pathLabel
 SpinGlasses.pathLabel_apply
 SpinGlasses.pathLabel_comp
