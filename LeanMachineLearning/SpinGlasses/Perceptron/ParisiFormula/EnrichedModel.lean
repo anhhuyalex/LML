@@ -53,11 +53,10 @@ paper exactly when they hold for every `R^p (T + 1/k)^d`.
   (derivative in the Poisson pattern mean `t > 0`).
 * `SpinGlasses.hasDerivWithinAt_Ici_integral_hierarchicalField_sub`: Lemma 5.3, Eq. (5.7)
   (right directional derivative in the field path `h` with arbitrary independent random bias `B`).
-* `SpinGlasses.exists_fieldCap_coercive`, `SpinGlasses.exists_isMinOn_enriched_box`,
-  `SpinGlasses.penalty_le_of_min_and_abs_sub_le`,
-  `SpinGlasses.second_difference_le_of_isMinOn_quadratic`: Lemma 5.4, Eq. (5.9)–(5.12), and (5.16)
-  (coercivity on the field cap, existence of a minimizer on the compact parameter box, quadratic
-  penalty bound, and second-difference bound at a minimizer).
+* `SpinGlasses.exists_fieldCap_coercive`, `SpinGlasses.exists_isMinOn_enriched_box`: Lemma 5.4,
+  Eq. (5.9)–(5.11) (coercivity on the field cap, existence of a minimizer on the compact parameter
+  box). The penalty bound (5.12) and the second-difference bound (5.16) at a minimizer are one
+  `linarith` step each from minimality, so they are not separate lemmas.
 * `SpinGlasses.enrichedMeanLogPartition`, `SpinGlasses.abs_enrichedMeanLogPartition_sub_t_le`,
   `SpinGlasses.enrichedMeanLogPartition_mem_Icc_of_perturbation`,
   `SpinGlasses.abs_enrichedMeanLogPartition_sub_hu_le`,
@@ -400,7 +399,9 @@ private theorem aemeasurable_patternTerm {L : Finset (Fin r → V)} {f : ℝ →
   (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
     ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
 
-private theorem norm_integral_enrichedLogPartition_succ_sub_le (hN : N ≠ 0)
+/-- **One more pattern changes the mean enriched log-partition function by at most `C`**, for any
+fixed leaf weights `w` and `|f| ≤ C`. -/
+theorem norm_integral_enrichedLogPartition_succ_sub_le (hN : N ≠ 0)
     {L : Finset (Fin r → V)} [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
     (hC : ∀ y, |f y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
@@ -418,9 +419,34 @@ private theorem norm_integral_enrichedLogPartition_succ_sub_le (hN : N ≠ 0)
       (((memLp_two_baseLogPartition hN w h0 hm hb hb0 hu).integrable one_le_two).comp_fst _)
       (fun _ _ _ => hC _) n)
 
+/-- **Square integrability of the enriched log-partition function** with `n` patterns, for any
+fixed leaf weights `w` and bounded measurable `f`. -/
+theorem memLp_two_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
+    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ y, |f y| ≤ C) (w : L → ℝ)
+    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (n : ℕ) :
+    MemLp (enrichedLogPartition f w h b u n) 2
+      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
+        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+  memLp_two_log_sum_exp_add_sum_range _
+    (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
+    (aemeasurable_patternTerm hf) (fun _ _ _ => hC _)
+    ((memLp_two_baseLogPartition hN w h0 hm hb hb0 hu).comp_fst _) n
+
+/-- **Integrability of the enriched log-partition function** with `n` patterns, for any fixed leaf
+weights `w` and bounded measurable `f`. -/
+theorem integrable_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
+    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ} (hC : ∀ y, |f y| ≤ C) (w : L → ℝ)
+    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (n : ℕ) :
+    Integrable (enrichedLogPartition f w h b u n)
+      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod
+        (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin N => gaussianReal 0 1)) :=
+  (memLp_two_enrichedLogPartition hN hf hC w h0 hm hb hb0 hu n).integrable one_le_two
+
 /-- **Variance of the finite-leaf enriched log-partition function with Poisson patterns**
 (OpenAI, Lemma 5.2, for fixed leaf weights `w`):
-`Var[L_N] ≤ N h_r + K² ∑ b² + 3 C² r_Po`, where `|f| ≤ C` and `r_Po` is the Poisson pattern mean.
+`Var[L_N] ≤ N h_r + K² ∑ b² + 2 C² r_Po`, where `|f| ≤ C` and `r_Po` is the Poisson pattern mean.
 Dividing by `N²` gives `Var[P_N] ≤ C_H / N` whenever `h_r ≤ H`, `K² ∑ b² = O(N)`, and
 `r_Po = N t ≤ N α`. -/
 theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
@@ -433,7 +459,7 @@ theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin
     Var[fun p : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
         enrichedLogPartition f w h b u p.1 p.2;
       (poissonMeasure rPo).prod (PB.prod PX)] ≤
-      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 3 * (C : ℝ) ^ 2 * rPo := by
+      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo := by
   intro PB PX
   have hB0 : MemLp (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
       Real.exp (enrichedBaseEnergy w h b u ω x))) 2 PB := by
@@ -679,29 +705,6 @@ theorem exists_isMinOn_enriched_box {r m : ℕ} {α H : ℝ} (hα : 0 ≤ α) (h
     ⟨(0, fun _ => 0, fun _ => 1), ⟨⟨le_rfl, hα⟩, ⟨le_rfl, monotone_const, hH⟩,
       fun _ _ => ⟨le_rfl, by norm_num⟩⟩⟩
   exact hS_cpt.exists_isMinOn hS_ne hJ
-
-/-- **Quadratic penalty bound on the minimizer** (OpenAI, Eq. (5.12)):
-if `-F u + P u ≤ -F u₀ + P u₀`
-with `P u₀ = 0` and `|F u - F u₀| ≤ ε`, then `P u ≤ ε`. -/
-theorem penalty_le_of_min_and_abs_sub_le {α : Type*} {F P : α → ℝ} {u u₀ : α} {ε : ℝ}
-    (hmin : -F u + P u ≤ -F u₀ + P u₀) (hP0 : P u₀ = 0) (hF : |F u - F u₀| ≤ ε) :
-    P u ≤ ε := by
-  have := (abs_le.1 hF).2
-  linarith
-
-/-- **Second-difference bound at a minimizer of a quadratically penalized functional** (OpenAI,
-Eq. (5.16)): if `u ↦ -F(u) + ∑_j a_j (u_j - c)^2` achieves a minimum at `u`, then for any
-coordinate `p` and step `s` with `u p ± s` feasible, the second difference of `F` in direction `p`
-satisfies `F(u + s e_p) + F(u - s e_p) - 2 F(u) ≤ 2 a_p s^2`. -/
-theorem second_difference_le_of_isMinOn_quadratic {τ : Type*} [DecidableEq τ]
-    {F : (τ → ℝ) → ℝ} {a : τ → ℝ} {c : ℝ} {u : τ → ℝ} {p : τ} {s : ℝ}
-    (hplus : -F u + a p * (u p - c) ^ 2 ≤ -F (Function.update u p (u p + s)) +
-      a p * (u p + s - c) ^ 2)
-    (hminus : -F u + a p * (u p - c) ^ 2 ≤ -F (Function.update u p (u p - s)) +
-      a p * (u p - s - c) ^ 2) :
-    F (Function.update u p (u p + s)) + F (Function.update u p (u p - s)) - 2 * F u ≤
-      2 * a p * s ^ 2 := by
-  linarith
 
 end MinimizerBounds
 
@@ -1198,7 +1201,7 @@ variable {r N : ℕ} {V : Type*} [DecidableEq V]
 the second difference of `enrichedMeanLogPartition` in coordinate `p` with step `s > 0` is at most
 `κ` and `|u p ± s| ≤ K`, then for any `|Φ| ≤ 1` of `n` replicas, the Ghirlanda–Guerra defect for
 the mixed monomial `R^{p.1} T^{p.2}` under the Poissonized enriched Gibbs measure is at most
-`(Real.log 2 + κ + 3 * √(N * h r + K² * ∑ b² + 3 * C² * (N * t).toNNReal)) / (s * u p * b p²)`.
+`(Real.log 2 + κ + 3 * √(N * h r + K² * ∑ b² + 2 * C² * (N * t).toNNReal)) / (s * u p * b p²)`.
 -/
 theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
@@ -1231,7 +1234,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
       (∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => μ d) ∂P) *
       (∫ d, ∫ σ, M (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ d) ∂P)| ≤
       (Real.log 2 + κ + 3 * √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 +
-        3 * (C : ℝ) ^ 2 * rPo)) / (s * u p * b p ^ 2) := by
+        2 * (C : ℝ) ^ 2 * rPo)) / (s * u p * b p ^ 2) := by
   intro rPo P μ M
   set PF := fieldLaw[N, L]
   set PJ := perturbLaw[N, L]
@@ -1322,7 +1325,7 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
   have hv_bound : ∀ y0 ∈ ({u p - s, u p, u p + s} : Set ℝ),
       ∫ ω, |φ (Function.update u p y0) ω - ∫ ω', φ (Function.update u p y0) ω' ∂(P₀.prod PJ)|
         ∂(P₀.prod PJ) ≤
-      √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 3 * (C : ℝ) ^ 2 * rPo) := by
+      √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 2 * (C : ℝ) ^ 2 * rPo) := by
     intro y0 hy0
     have hyv : ∀ q, |Function.update u p y0 q| ≤ K := fun q => by
       by_cases hq : q = p

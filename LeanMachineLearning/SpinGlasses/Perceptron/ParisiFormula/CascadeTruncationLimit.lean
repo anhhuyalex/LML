@@ -368,23 +368,8 @@ private theorem integral_enrichedLogPartition_eq_full_sub (hN : N ≠ 0)
   have hint_sub : Integrable (fun ω => Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
       ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α))) -
       Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β))) P := by
-    have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-        (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-          Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x)))
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := by
-      have h1 := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-        hb hb0 hu 0).1.integrable one_le_two
-      simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
-    have hi : Integrable
-        (fun ω' => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω')
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
-      integrable_log_sum_exp_add_sum_range
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-        (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-          measurable_fst).aemeasurable)
-        (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-          ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-        (fun _ _ _ => hC _) hB0 n
+    have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+      h0 hm hb hb0 hu n
     exact (hmp.integrable_comp_of_integrable hi).congr (ae_of_all _ hpt)
   have hint_num : Integrable (fun ω => Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
       ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))) P :=
@@ -566,20 +551,7 @@ theorem tendsto_enrichedMeanLogPartition_truncatedCascadeWeight
             ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) -
           ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u k ω
             ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)| ≤ C := fun k => by
-      have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-          (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-            Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x)))
-          (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := by
-        have h1 := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-          hb hb0 hu 0).1.integrable one_le_two
-        simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
-      exact abs_integral_log_sum_exp_add_sum_range_succ_sub_le
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-        (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-          measurable_fst).aemeasurable)
-        (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-          ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-        hB0 (fun _ _ _ => hC _) k
+      exact norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu k
     have hdiff : |∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω
           ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) -
         ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω
@@ -1255,23 +1227,8 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_full_n
       (measurePreserving_restrictPerturbDisorder L)).prod (MeasurePreserving.id PX)
   have hint_L : Integrable (fun ω => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
       ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2)) P := by
-    have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-        (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-          Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x)))
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := by
-      have h1 := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-        hb hb0 hu 0).1.integrable one_le_two
-      simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
-    have hi : Integrable
-        (fun ω' => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω')
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
-      integrable_log_sum_exp_add_sum_range
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-        (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-          measurable_fst).aemeasurable)
-        (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-          ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-        (fun _ _ _ => hC _) hB0 n
+    have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+      h0 hm hb hb0 hu n
     exact hmp.integrable_comp_of_integrable hi
   have hint_num : Integrable (fun ω => Real.log (∑ α ∈ L, cascadeWeight(r, u_c; α) *
       ∑ σ : Fin N → ℤˣ, Real.exp (fullLeafEnergy f h b u n ω (σ, α)))) P :=
@@ -1413,23 +1370,8 @@ private theorem tendsto_integral_enrichedLogPartition_succ_sub_n
   filter_upwards [eventually_ge_atTop ({(fun _ : Fin r => (0 : ℕ))} : Finset (Fin r → ℕ))]
     with L hL
   have : Nonempty L := ⟨⟨fun _ => 0, Finset.singleton_subset_iff.1 hL⟩⟩
-  have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x)))
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := by
-    have h1' := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-      hb hb0 hu 0).1.integrable one_le_two
-    simpa only [Pi.zero_apply, add_zero] using h1'.comp_fst PX
-  have hi : ∀ m, Integrable
-      (fun ω' => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω')
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := fun m =>
-    integrable_log_sum_exp_add_sum_range
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-      (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-        measurable_fst).aemeasurable)
-      (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-        ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-      (fun _ _ _ => hC _) hB0 m
+  have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+    h0 hm hb hb0 hu
   exact (integral_sub (hi (n + 1)) (hi n)).symm
 
 /-- **Convergence of the `t`-derivative of `cascadeTruncatedMeanLogPartition`** as `L → atTop`
@@ -1482,32 +1424,10 @@ theorem tendsto_cascade_time_derivative
       with L hL
     have : Nonempty L := ⟨⟨fun _ => 0, Finset.singleton_subset_iff.1 hL⟩⟩
     refine ae_of_all _ fun n => ?_
-    rw [Real.norm_eq_abs]
-    have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-        (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-          Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x)))
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := by
-      have h1 := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-        hb hb0 hu 0).1.integrable one_le_two
-      simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
-    have hi : ∀ m, Integrable
-        (fun ω' => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω')
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := fun m =>
-      integrable_log_sum_exp_add_sum_range
-        (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-        (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-          measurable_fst).aemeasurable)
-        (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-          ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-        (fun _ _ _ => hC _) hB0 m
+    have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+      h0 hm hb hb0 hu
     rw [integral_sub (hi (n + 1)) (hi n)]
-    exact abs_integral_log_sum_exp_add_sum_range_succ_sub_le
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-      (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-        measurable_fst).aemeasurable)
-      (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-        ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-      hB0 (fun _ _ _ => hC _) n
+    exact norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu n
   have hmeas_uc : ∀ L : Finset (Fin r → ℕ),
       AEStronglyMeasurable (fun u_c =>
         ∫ n : ℕ, ∫ ω,
@@ -1569,32 +1489,10 @@ theorem tendsto_cascade_time_derivative
         enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω)
         ∂(((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)) (C := (C : ℝ))
       (ae_of_all _ fun n => by
-        rw [Real.norm_eq_abs]
-        have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-            (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-              Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x)))
-            (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := by
-          have h1 := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-            hb hb0 hu 0).1.integrable one_le_two
-          simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
-        have hi : ∀ m, Integrable
-            (fun ω' => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω')
-            (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := fun m =>
-          integrable_log_sum_exp_add_sum_range
-            (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-            (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-              measurable_fst).aemeasurable)
-            (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-              ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-            (fun _ _ _ => hC _) hB0 m
+        have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+          h0 hm hb hb0 hu
         rw [integral_sub (hi (n + 1)) (hi n)]
-        exact abs_integral_log_sum_exp_add_sum_range_succ_sub_le
-          (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-          (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-            measurable_fst).aemeasurable)
-          (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-            ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-          hB0 (fun _ _ _ => hC _) n)
+        exact norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu n)
     simpa [probReal_univ] using hle
   exact tendsto_integral_filter_of_dominated_convergence (fun _ => (C : ℝ))
     (Eventually.of_forall hmeas_uc) hbound_uc (integrable_const (C : ℝ)) hlim_uc
@@ -1654,23 +1552,8 @@ private theorem tendsto_integral_abs_enrichedLogPartition_sub_mean_n
       P (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
     ((measurePreserving_restrictFieldDisorder L).prod
       (measurePreserving_restrictPerturbDisorder L)).prod (MeasurePreserving.id PX)
-  have hB0 : Integrable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x)))
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) := by
-    have h1 := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-      hb hb0 hu 0).1.integrable one_le_two
-    simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
-  have hi : Integrable
-      (fun ω' => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω')
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX) :=
-    integrable_log_sum_exp_add_sum_range
-      (((fieldLaw[N, L]).prod (perturbLaw[N, L])).prod PX)
-      (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-        measurable_fst).aemeasurable)
-      (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-        ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-      (fun _ _ _ => hC _) hB0 n
+  have hi := integrable_enrichedLogPartition hN hf hC (truncatedCascadeWeight L u_c)
+    h0 hm hb hb0 hu n
   set F_L : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) → ℝ :=
     fun ω => enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n
       ((restrictFieldDisorder L ω.1.1, restrictPerturbDisorder L ω.1.2), ω.2)
@@ -1729,20 +1612,9 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
         enrichedMeanLogPartition (N := N) f (truncatedCascadeWeight L u_c) b t h u| ∂Q ≤
       (B_var + 2 * B_mean) + 3 * (C : ℝ) * n := by
   intro PX Q rPo B_var B_mean
-  have hB0_mem : MemLp (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ) => Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u ω.1 x))) 2 Q := by
-    have h1 := (variance_enrichedBaseEnergy_add_le hN (truncatedCascadeWeight L u_c) h0 hm
-      hb hb0 hu 0).1
-    simpa only [Pi.zero_apply, add_zero] using h1.comp_fst PX
   have hmem_n : MemLp (fun ω =>
       enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u n ω) 2 Q :=
-    memLp_two_log_sum_exp_add_sum_range Q
-      (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-        measurable_fst).aemeasurable)
-      (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-        ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-      (fun _ _ _ => hC _) hB0_mem n
+    memLp_two_enrichedLogPartition hN hf hC _ h0 hm hb hb0 hu n
   have hi_n := hmem_n.integrable one_le_two
   have h0b := abs_enrichedMeanLogPartition_le_of_prob (L := L) hN hf hC
     (truncatedCascadeWeight_pos hpos) (sum_truncatedCascadeWeight u_c) h0 hm hb hb0 hu le_rfl
@@ -1753,12 +1625,7 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
   have hstep : ∀ k : ℕ,
       |∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u (k + 1) ω ∂Q -
         ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u k ω ∂Q| ≤ C := fun k =>
-    abs_integral_log_sum_exp_add_sum_range_succ_sub_le Q
-      (fun x => ((measurable_enrichedBaseEnergy (truncatedCascadeWeight L u_c) h b u x).comp
-        measurable_fst).aemeasurable)
-      (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-        ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-      (hB0_mem.integrable one_le_two) (fun _ _ _ => hC _) k
+    norm_integral_enrichedLogPartition_succ_sub_le hN hf hC _ h0 hm hb hb0 hu k
   have hdiff_n : ∀ m : ℕ, |∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u m ω ∂Q -
       ∫ ω, enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω ∂Q| ≤ (C : ℝ) * m := by
     intro m
@@ -1854,7 +1721,7 @@ private theorem integral_abs_enrichedLogPartition_sub_mean_le_n
       simpa only [enrichedLogPartition, Finset.range_zero, Finset.sum_empty, add_zero] using h1
     have h0_int' : Integrable (fun ω =>
         enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω) Q :=
-      (hB0_mem.integrable one_le_two).congr (ae_of_all _ fun ω => by simp [enrichedLogPartition])
+      integrable_enrichedLogPartition hN hf hC _ h0 hm hb hb0 hu 0
     have hi_dev0 : Integrable (fun ω =>
         |enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω -
           ∫ ω', enrichedLogPartition f (truncatedCascadeWeight L u_c) h b u 0 ω' ∂Q|) Q :=

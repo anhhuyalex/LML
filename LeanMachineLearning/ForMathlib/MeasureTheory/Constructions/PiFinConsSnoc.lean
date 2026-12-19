@@ -34,17 +34,20 @@ theorem measurePreserving_finCons :
   congr 1 with p
   simp [Fin.forall_fin_succ]
 
+/-- `Fin.snoc` is measurable. -/
+theorem measurable_finSnoc :
+    Measurable
+      fun p : (∀ i : Fin n, α i.castSucc) × α (Fin.last n) => (Fin.snoc p.1 p.2 : ∀ i, α i) :=
+  measurable_pi_iff.2 <| Fin.lastCases (by simpa using measurable_snd) fun i => by
+    simpa [Function.comp_def] using (measurable_pi_apply i).comp measurable_fst
+
 /-- `Fin.snoc` preserves the product measures. -/
 theorem measurePreserving_finSnoc :
     MeasurePreserving
       (fun p : (∀ i : Fin n, α i.castSucc) × α (Fin.last n) => (Fin.snoc p.1 p.2 : ∀ i, α i))
       ((Measure.pi fun i : Fin n => μ i.castSucc).prod (μ (Fin.last n))) (Measure.pi μ) := by
-  have hm : Measurable
-      fun p : (∀ i : Fin n, α i.castSucc) × α (Fin.last n) => (Fin.snoc p.1 p.2 : ∀ i, α i) :=
-    measurable_pi_iff.2 <| Fin.lastCases (by simpa using measurable_snd) fun i => by
-      simpa [Function.comp_def] using (measurable_pi_apply i).comp measurable_fst
-  refine ⟨hm, (Measure.pi_eq fun s hs => ?_).symm⟩
-  rw [Measure.map_apply hm (.univ_pi hs), Fin.prod_univ_castSucc, ← Measure.pi_pi,
+  refine ⟨measurable_finSnoc, (Measure.pi_eq fun s hs => ?_).symm⟩
+  rw [Measure.map_apply measurable_finSnoc (.univ_pi hs), Fin.prod_univ_castSucc, ← Measure.pi_pi,
     ← Measure.prod_prod]
   congr 1 with p
   simp [Fin.forall_fin_succ']

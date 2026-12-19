@@ -20,6 +20,10 @@ public import Mathlib.Probability.Moments.Variance
 of probability spaces and any square integrable `ψ i` not depending on the coordinate `i`,
 `Var φ ≤ ∑_i ∫ (φ - ψ i)²` (the usual choice of `ψ i` integrates out the coordinate `i`).
 
+`MeasureTheory.variance_pi_le_sum_sq_of_abs_sub_le` is the bounded form: if `ψ i` does not depend on
+the coordinate `i` and `|φ - ψ i| ≤ c i`, then `Var φ ≤ ∑_i (c i)²`, with no integrability
+assumption.
+
 `MeasureTheory.integral_sq_sub_integral_le_half_sum_integral_update` is the form with an
 independent copy `X^{(i)}` of the `i`-th coordinate (Krzakala--Zdeborová, Theorem 8):
 `Var φ ≤ ½ ∑_i 𝔼 (φ(X) - φ(X^{(i)}))²`. The file `EfronSteinLindeberg.lean` proves it a second time,
@@ -292,6 +296,34 @@ theorem integral_sq_sub_integral_le_sum_update {Φ : (∀ i, Ω i) → ℝ} (hΦ
     (ψ := fun i ω => Φ (Function.update ω i (c i))) (fun i => ?_) (fun i => hmem _ ?_ fun ω => hB _)
   · exact (hΦ.comp (measurable_update_const i (c i))).stronglyMeasurable
   · exact hΦ.comp (measurable_update_left)
+
+/-- **Efron-Stein with leave-one-out approximations.** If, for every coordinate `i`, a measurable
+`ψ i` that does not depend on the coordinate `i` is uniformly within `c i` of `φ`, then
+`Var φ ≤ ∑_i (c i)²` under the product measure. No integrability is assumed: when `φ` is not square
+integrable, its variance is `0` by convention. -/
+theorem variance_pi_le_sum_sq_of_abs_sub_le {φ : (∀ i, Ω i) → ℝ} (hφ : Measurable φ)
+    {ψ : ι → (∀ i, Ω i) → ℝ} (hψ : ∀ i, Measurable (ψ i))
+    (hψi : ∀ i ω c, ψ i (Function.update ω i c) = ψ i ω) {c : ι → ℝ}
+    (hc : ∀ i ω, |φ ω - ψ i ω| ≤ c i) :
+    Var[φ; Measure.pi μ] ≤ ∑ i, c i ^ 2 := by
+  by_cases hL : MemLp φ 2 (Measure.pi μ)
+  swap
+  · rw [variance_of_not_memLp hφ.aestronglyMeasurable hL]
+    positivity
+  have hb : ∀ i, MemLp (fun ω => φ ω - ψ i ω) 2 (Measure.pi μ) := fun i =>
+    MemLp.of_bound (hφ.sub (hψ i)).aestronglyMeasurable (c i)
+      (ae_of_all _ fun ω => by simpa only [Real.norm_eq_abs] using hc i ω)
+  rw [variance_eq_integral hφ.aemeasurable]
+  refine (integral_sq_sub_integral_le_sum_pi μ hL (ψ := ψ) (fun i => ?_)
+    (fun i => (hL.sub (hb i)).ae_eq (ae_of_all _ fun ω => by simp))).trans
+    (Finset.sum_le_sum fun i _ => ?_)
+  · obtain ⟨c₀⟩ : Nonempty (Ω i) := (μ i).nonempty_of_neZero
+    rw [show ψ i = ψ i ∘ fun ω => Function.update ω i c₀ from funext fun ω => (hψi i ω c₀).symm]
+    exact ((hψ i).comp (measurable_update_const i c₀)).stronglyMeasurable
+  · refine (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _) (integrable_const (c i ^ 2))
+      (ae_of_all _ fun ω => ?_)).trans_eq (by simp)
+    rw [← sq_abs]
+    exact pow_le_pow_left₀ (abs_nonneg _) (hc i ω) 2
 
 /-- **Efron-Stein, coordinatewise form.** The variance of a bounded measurable `Φ` on a product of
 probability spaces is at most the sum over `i` of the average over the other coordinates of the

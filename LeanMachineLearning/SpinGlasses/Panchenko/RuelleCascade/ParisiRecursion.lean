@@ -576,17 +576,13 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
       have hX : Measurable X := Measurable.tsum fun β => Measurable.mul (by fun_prop)
         (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop))))
       have hZ : Measurable Z := Measurable.tsum fun y => (Measurable.tsum fun β => by
-        by_cases hy : Fin.take k hk' β = y
-        · simp only [hy, ↓reduceIte]
-          exact Measurable.mul (by fun_prop)
-            (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop))))
-        · simp only [hy, ↓reduceIte]; exact measurable_const).pow_const 2
+        exact .ite (.const _) (Measurable.mul (by fun_prop)
+          (hYr.comp (hcons.measurable.comp (measurable_fst.prodMk (by fun_prop)))))
+          measurable_const).pow_const 2
       have hX' : Measurable X' := by fun_prop
       have hZ' : Measurable Z' := Measurable.const_mul (Measurable.tsum fun y =>
         (Measurable.tsum fun β => by
-          by_cases hy : Fin.take k hk' β = y
-          · simp only [hy, ↓reduceIte]; fun_prop
-          · simp only [hy, ↓reduceIte]; exact measurable_const).pow_const 2) _
+          exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2) _
       have h0 := hζ0 0 r.succ_pos
       have h1 := hζ1 0 r.succ_pos
       have hrec : ∀ᵐ ξ ∂τ 0, ∀ l < r, ∀ᵐ θ ∂Measure.pi fun i : Fin l => τ (i + 1),
@@ -674,9 +670,7 @@ theorem identDistrib_tsum_cascade_mul_pair_prod (r : ℕ) (ζ : ℕ → ℝ)
             (∑' β : Fin r → ℕ, if Fin.take k hk' β = y then ∏ i, leafLabel s.1 β i else 0) ^ 2
         have hV₁ : Measurable V₁ := by fun_prop
         have hV₂ : Measurable V₂ := Measurable.tsum fun y => (Measurable.tsum fun β => by
-          by_cases hy : Fin.take k hk' β = y
-          · simp only [hy, ↓reduceIte]; fun_prop
-          · simp only [hy, ↓reduceIte]; exact measurable_const).pow_const 2
+          exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2
         have hψV : Measurable (fun s => ψ (V₁ s, V₂ s)) := hψ.comp (hV₁.prodMk hV₂)
         have hRHS : ∫⁻ ξ, ∫⁻ s, ψ (X' (ξ, s), Z' (ξ, s)) ∂κ ∂τ 0 =
             (∫⁻ ξ, Y 1 (Fin.cons ξ Fin.elim0) ^ ζ 0 ∂τ 0) * ∫⁻ s, ψ (V₁ s, V₂ s) ∂κ := by
@@ -727,10 +721,8 @@ theorem integral_tilted_cascade_overlap_ge (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : 
          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then
            (∏ i, leafLabel z.1 α i) * Y r (leafLabel z.2 α) else 0) ^ 2) := by
     refine Measurable.prodMk (by fun_prop) (Measurable.tsum fun x =>
-      (Measurable.tsum fun α => ?_).pow_const 2)
-    by_cases hx : Fin.take k hk α = x
-    · simp only [hx, ↓reduceIte]; fun_prop
-    · simp only [hx, ↓reduceIte]; exact measurable_const
+      (Measurable.tsum fun α => by
+        exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2)
   have hm2 : Measurable fun z : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
       ((Σ p : ℕ, Fin p → ℕ) → ℕ → T) =>
       (Y 0 Fin.elim0 * ∑' α : Fin r → ℕ, ∏ i, leafLabel z.1 α i,
@@ -738,10 +730,8 @@ theorem integral_tilted_cascade_overlap_ge (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : 
          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then
            ∏ i, leafLabel z.1 α i else 0) ^ 2) := by
     refine Measurable.prodMk (by fun_prop) (Measurable.const_mul (Measurable.tsum fun x =>
-      (Measurable.tsum fun α => ?_).pow_const 2) _)
-    by_cases hx : Fin.take k hk α = x
-    · simp only [hx, ↓reduceIte]; fun_prop
-    · simp only [hx, ↓reduceIte]; exact measurable_const
+      (Measurable.tsum fun α => by
+        exact .ite (.const _) (by fun_prop) measurable_const).pow_const 2) _)
   have hid : IdentDistrib
       (fun ω =>
         (∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) * Y r (leafLabel (η ω) α),
@@ -800,12 +790,8 @@ theorem measurable_parisiRecursionENNReal (ζ : ℕ → ℝ) (τ : ℕ → Measu
         (∫⁻ ξ, parisiRecursionENNReal ζ τ Y_r (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹ :=
       funext (parisiRecursionENNReal_lt ζ τ Y_r hl)
     rw [heq]
-    have hsnoc : Measurable (fun p : (Fin l → T) × T => Fin.snoc p.1 p.2 :
-        (Fin l → T) × T → Fin (l + 1) → T) := by
-      refine measurable_pi_iff.2 fun i => Fin.lastCases ?_ (fun j => ?_) i
-      · simp only [Fin.snoc_last]; exact measurable_snd
-      · simp only [Fin.snoc_castSucc]; exact (measurable_pi_apply j).comp measurable_fst
-    exact ((ih.comp hsnoc).pow_const (ζ l)).lintegral_prod_right'.pow_const (ζ l)⁻¹
+    exact ((ih.comp (measurable_finSnoc (α := fun _ : Fin (l + 1) => T))).pow_const
+      (ζ l)).lintegral_prod_right'.pow_const (ζ l)⁻¹
 
 /-- If `Y_r` is measurable, strictly positive, and has finite `L¹`-integral under `Measure.pi τ`,
 then for `0 < ζ p ≤ 1` the root value `parisiRecursionENNReal ζ τ Y_r 0 Fin.elim0` is strictly
@@ -840,24 +826,17 @@ theorem parisiRecursionENNReal_pos_and_lt_top (hζ0 : ∀ p < r, 0 < ζ p) (hζ1
         refine ENNReal.rpow_pos_of_nonneg ?_ (inv_nonneg.2 hζl0.le)
         have hm_sec : Measurable fun ξ => Y (l + 1) (Fin.snoc θ ξ) ^ ζ l :=
           (hmeas_prod.comp measurable_prodMk_left).pow_const (ζ l)
-        rw [pos_iff_ne_zero, ne_eq, lintegral_eq_zero_iff hm_sec]
-        intro hzero
-        have hne : ∀ᵐ ξ ∂τ l, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ≠ 0 := ae_of_all _ fun ξ =>
-          (ENNReal.rpow_pos_of_nonneg (ih_pos _) hζl0.le).ne'
-        have hfalse : ∀ᵐ _ξ ∂τ l, False := by
-          filter_upwards [hzero, hne] with ξ h1 h2
-          exact h2 h1
-        exact absurd hfalse (by simp [NeZero.ne (τ l)])
+        refine (lintegral_pos_iff_support hm_sec).2 ?_
+        rw [show Function.support (fun ξ => Y (l + 1) (Fin.snoc θ ξ) ^ ζ l) = Set.univ from
+          Set.eq_univ_of_forall fun ξ => (ENNReal.rpow_pos_of_nonneg (ih_pos _) hζl0.le).ne']
+        simp
       · have hle : ∀ θ, Y l θ ≤ ∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ∂τ l := fun θ => by
           rw [show Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹ from
             parisiRecursionENNReal_lt ζ τ Y_r hl θ]
           have hm_sec : AEMeasurable (fun ξ => Y (l + 1) (Fin.snoc θ ξ) ^ ζ l) (τ l) :=
             ((hmeas_prod.comp measurable_prodMk_left).pow_const (ζ l)).aemeasurable
-          have hjen := rpow_lintegral_le_lintegral_rpow hm_sec (one_le_inv₀ hζl0 |>.2 hζl1)
-          have hsimp : ∀ ξ, (Y (l + 1) (Fin.snoc θ ξ) ^ ζ l) ^ (ζ l)⁻¹ =
-              Y (l + 1) (Fin.snoc θ ξ) := fun ξ => by
-            rw [← ENNReal.rpow_mul, mul_inv_cancel₀ hζl0.ne', ENNReal.rpow_one]
-          simpa only [hsimp] using hjen
+          simpa only [ENNReal.rpow_rpow_inv hζl0.ne'] using
+            rpow_lintegral_le_lintegral_rpow hm_sec (one_le_inv₀ hζl0 |>.2 hζl1)
         calc ∫⁻ θ, Y l θ ∂(Measure.pi fun i : Fin l => τ i)
             ≤ ∫⁻ θ, ∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ∂τ l ∂(Measure.pi fun i : Fin l => τ i) :=
               lintegral_mono hle

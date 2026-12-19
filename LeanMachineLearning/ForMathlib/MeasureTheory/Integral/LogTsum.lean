@@ -18,27 +18,39 @@ A free energy `𝔼 log ∑ₐ f a` over a countable set is the limit of the fre
 subsets. The finite sums are between one positive term `f a₀` and the whole series, and
 `log x ≤ x - 1`, so it is enough that the series of the means converges and that `log f a₀` is
 integrable. Inequalities for free energies can therefore be proved for finite sets and extended to
-countable ones. `Real.abs_log_sum_le_abs_log_of_hasSum_one` is the pointwise bound behind this for
-probability weights.
+countable ones. `Real.abs_log_sum_le_abs_log_add_tsum` is the pointwise bound behind this, and
+`Real.abs_log_sum_le_abs_log_of_tsum_le_one` the sharper one for subprobability weights.
 -/
 
 @[expose] public section
 
 open Filter Topology Finset
 
-/-- **The logarithm of a partial sum of probability weights** is between the logarithm of one
-of its terms and `0`: if `w i > 0` and `∑ w = 1`, then `|log ∑_{i ∈ L} w i| ≤ |log w a|` for
-`a ∈ L`. -/
-theorem Real.abs_log_sum_le_abs_log_of_hasSum_one {ι : Type*} {w : ι → ℝ} (hpos : ∀ i, 0 < w i)
-    (hsum : HasSum w 1) {L : Finset ι} {a : ι} (ha : a ∈ L) :
+/-- **The logarithm of a partial sum of subprobability weights** is between the logarithm of one
+of its terms and `0`: if `w i ≥ 0`, `∑' w ≤ 1` and `w a > 0`, then
+`|log ∑_{i ∈ L} w i| ≤ |log w a|` for `a ∈ L`. -/
+theorem Real.abs_log_sum_le_abs_log_of_tsum_le_one {ι : Type*} {w : ι → ℝ} (h0 : ∀ i, 0 ≤ w i)
+    (hs : Summable w) (h1 : ∑' i, w i ≤ 1) {L : Finset ι} {a : ι} (ha : a ∈ L) (hpa : 0 < w a) :
     |Real.log (∑ i ∈ L, w i)| ≤ |Real.log (w a)| := by
-  have h2 : ∑ i ∈ L, w i ≤ 1 := hsum.tsum_eq ▸ hsum.summable.sum_le_tsum L fun i _ => (hpos i).le
   have hlog_le : Real.log (∑ i ∈ L, w i) ≤ 0 :=
-    Real.log_nonpos (Finset.sum_nonneg fun i _ => (hpos i).le) h2
+    Real.log_nonpos (Finset.sum_nonneg fun i _ => h0 i)
+      ((hs.sum_le_tsum L fun i _ => h0 i).trans h1)
   have hlog_ge : Real.log (w a) ≤ Real.log (∑ i ∈ L, w i) :=
-    Real.log_le_log (hpos a) (Finset.single_le_sum (fun i _ => (hpos i).le) ha)
+    Real.log_le_log hpa (Finset.single_le_sum (fun i _ => h0 i) ha)
   rw [abs_of_nonpos hlog_le]
   linarith [neg_abs_le (Real.log (w a))]
+
+/-- **The logarithm of a partial sum of a nonnegative series** is bounded by the logarithm of one
+positive term plus the whole series: `|log ∑_{i ∈ L} f i| ≤ |log f a| + ∑' f` for `a ∈ L`. -/
+theorem Real.abs_log_sum_le_abs_log_add_tsum {ι : Type*} {f : ι → ℝ} (h0 : ∀ i, 0 ≤ f i)
+    (hs : Summable f) {L : Finset ι} {a : ι} (ha : a ∈ L) (hpa : 0 < f a) :
+    |Real.log (∑ i ∈ L, f i)| ≤ |Real.log (f a)| + ∑' i, f i := by
+  have h1 : f a ≤ ∑ i ∈ L, f i := single_le_sum (fun i _ => h0 i) ha
+  have h2 : ∑ i ∈ L, f i ≤ ∑' i, f i := hs.sum_le_tsum L fun i _ => h0 i
+  have h3 := Real.log_le_log hpa h1
+  have h4 := Real.log_le_sub_one_of_pos (hpa.trans_le h1)
+  rw [abs_le]
+  constructor <;> linarith [neg_abs_le (Real.log (f a)), abs_nonneg (Real.log (f a))]
 
 namespace MeasureTheory
 
@@ -60,12 +72,7 @@ theorem integrable_log_tsum_and_tendsto_integral_log_sum {A Ω : Type*} [Countab
   have hle : ∀ᵐ ω ∂P, ∀ F : Finset A, a₀ ∈ F →
       ‖Real.log (∑ a ∈ F, f a ω)‖ ≤ |Real.log (f a₀ ω)| + ∑' a, f a ω := by
     filter_upwards [h0', ha₀, hsum] with ω hω hpos hsω F hF
-    have h1 : f a₀ ω ≤ ∑ a ∈ F, f a ω := single_le_sum (fun a _ => hω a) hF
-    have h2 : ∑ a ∈ F, f a ω ≤ ∑' a, f a ω := hsω.sum_le_tsum F fun a _ => hω a
-    have h3 := Real.log_le_log hpos h1
-    have h4 := Real.log_le_sub_one_of_pos (hpos.trans_le h1)
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [neg_abs_le (Real.log (f a₀ ω)), abs_nonneg (Real.log (f a₀ ω))]
+    exact Real.abs_log_sum_le_abs_log_add_tsum hω hsω hF hpos
   have hlim : ∀ᵐ ω ∂P, Tendsto (fun F : Finset A => Real.log (∑ a ∈ F, f a ω)) atTop
       (𝓝 (Real.log (∑' a, f a ω))) := by
     filter_upwards [h0', ha₀, hsum] with ω hω hpos hsω
@@ -98,15 +105,9 @@ theorem tendsto_integral_abs_log_sum_sub_log_tsum {A Ω : Type*} [Countable A]
       ‖|Real.log (∑ a ∈ F, f a ω) - Real.log (∑' a, f a ω)|‖ ≤
         |Real.log (f a₀ ω)| + ∑' a, f a ω + |Real.log (∑' a, f a ω)| := by
     filter_upwards [h0', ha₀, hsum] with ω hω hpos hsω F hF
-    have h1 : f a₀ ω ≤ ∑ a ∈ F, f a ω := single_le_sum (fun a _ => hω a) hF
-    have h2 : ∑ a ∈ F, f a ω ≤ ∑' a, f a ω := hsω.sum_le_tsum F fun a _ => hω a
-    have h3 := Real.log_le_log hpos h1
-    have h4 := Real.log_le_sub_one_of_pos (hpos.trans_le h1)
-    have hF_abs : |Real.log (∑ a ∈ F, f a ω)| ≤ |Real.log (f a₀ ω)| + ∑' a, f a ω := by
-      rw [abs_le]
-      constructor <;> linarith [neg_abs_le (Real.log (f a₀ ω)), abs_nonneg (Real.log (f a₀ ω))]
     rw [Real.norm_of_nonneg (abs_nonneg _)]
-    exact (abs_sub _ _).trans (add_le_add_left hF_abs _)
+    exact (abs_sub _ _).trans
+      (add_le_add_left (Real.abs_log_sum_le_abs_log_add_tsum hω hsω hF hpos) _)
   have hlim : ∀ᵐ ω ∂P, Tendsto
       (fun F : Finset A => |Real.log (∑ a ∈ F, f a ω) - Real.log (∑' a, f a ω)|)
       atTop (𝓝 0) := by

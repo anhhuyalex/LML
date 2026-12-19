@@ -9,7 +9,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.M
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.ParameterDerivative
 public import LeanMachineLearning.ForMathlib.Probability.ExchangeableMixture
-public import LeanMachineLearning.ForMathlib.MeasureTheory.ConditionalExpectation.EfronStein
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.IndependentEnergyTerms
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.LogSumExp
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
@@ -49,10 +49,11 @@ independence or identical distribution of the terms is needed here.
 * `MeasureTheory.memLp_two_log_sum_exp_add_sum_range`,
   `MeasureTheory.memLp_two_log_sum_exp_add_sum_range_prod`: square integrability for a fixed and
   for a Poisson number of terms.
-* `MeasureTheory.variance_log_sum_exp_add_sum_le_of_abs_le`,
-  `MeasureTheory.variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le`,
+* `MeasureTheory.variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le`,
   `MeasureTheory.variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le`: Efron–Stein and
-  Poissonized variance bounds for independent bounded terms added to a random base energy.
+  Poissonized variance bounds for independent bounded terms added to a random base energy (the
+  fixed-count bound is `variance_log_sum_exp_add_sum_le_of_abs_le` in
+  `IndependentEnergyTerms.lean`).
 * `MeasureTheory.integral_log_sum_exp_cloudEnergy_le_of_derivative_le`: the mean value step on
   `[0, 1]` (series form: the endpoints, where some mean vanishes, are included).
 
@@ -545,66 +546,6 @@ theorem memLp_two_log_sum_exp_add_sum_range_prod (P : Measure Ω) [IsProbability
   rw [Real.norm_eq_abs]
   linarith
 
-/-- **Efron-Stein bound for bounded independent terms added to a fixed base energy.**
-If `x : ∀ a, X a` has independent coordinates and `|g a σ t| ≤ C`, then
-`Var[log ∑_σ exp (b σ + ∑_a g a σ (x a))] ≤ 2 C² |ι|`. -/
-theorem variance_log_sum_exp_add_sum_le_of_abs_le {ι : Type*} [Fintype ι]
-    {X : ι → Type*} [∀ a, MeasurableSpace (X a)]
-    (μ : ∀ a, Measure (X a)) [∀ a, IsProbabilityMeasure (μ a)]
-    {g : ∀ a, A → X a → ℝ} (hg : ∀ a σ, Measurable (g a σ))
-    {C : ℝ} (hC : ∀ a σ t, |g a σ t| ≤ C) (b : A → ℝ) :
-    Var[fun x : ∀ a, X a => log (∑ σ, exp (b σ + ∑ a, g a σ (x a))); Measure.pi μ] ≤
-      2 * C ^ 2 * Fintype.card ι := by
-  classical
-  set F : (∀ a, X a) → ℝ := fun x => log (∑ σ, exp (b σ + ∑ a, g a σ (x a)))
-  have hFm : Measurable F := Real.measurable_log.comp (Finset.measurable_sum _ fun σ _ =>
-    Real.measurable_exp.comp (measurable_const.add
-      (Finset.measurable_sum _ fun a _ => (hg a σ).comp (measurable_pi_apply a))))
-  have hF_bound : ∀ x, |F x| ≤ |log (∑ σ, exp (b σ))| + Fintype.card ι * |C| := by
-    intro x
-    have h1 := abs_log_sum_exp_sub_le_of_forall b (fun σ => ∑ a, g a σ (x a)) (fun _ => 0)
-      (fun σ => by
-        simp only [sub_zero]
-        calc |∑ a, g a σ (x a)| ≤ ∑ a, |g a σ (x a)| := abs_sum_le_sum_abs _ _
-          _ ≤ ∑ _a : ι, |C| := sum_le_sum fun a _ => (hC a σ (x a)).trans (le_abs_self C)
-          _ = Fintype.card ι * |C| := by simp)
-    simp only [zero_add] at h1
-    have h2 := abs_sub_abs_le_abs_sub (F x) (log (∑ σ, exp (b σ)))
-    have h1' : |F x - log (∑ σ, exp (b σ))| ≤ Fintype.card ι * |C| := by
-      simpa only [F, add_comm] using h1
-    linarith
-  have hF2 : MemLp F 2 (Measure.pi μ) :=
-    MemLp.of_bound hFm.aestronglyMeasurable _ (ae_of_all _ fun x => by
-      simpa only [Real.norm_eq_abs] using hF_bound x)
-  rw [variance_eq_integral hFm.aemeasurable]
-  refine (integral_sq_sub_integral_le_half_sum_integral_update μ hFm hF2).trans ?_
-  have hdiff : ∀ (i : ι) (x : ∀ a, X a) (c : X i),
-      (F x - F (Function.update x i c)) ^ 2 ≤ (2 * C) ^ 2 := fun i x c => by
-    have h1 : |F x - F (Function.update x i c)| ≤ 2 * C := by
-      have hterm : ∀ σ, |(b σ + ∑ a, g a σ (x a)) -
-          (b σ + ∑ a, g a σ (Function.update x i c a))| ≤ 2 * C := fun σ => by
-        have : (b σ + ∑ a, g a σ (x a)) - (b σ + ∑ a, g a σ (Function.update x i c a)) =
-            g i σ (x i) - g i σ c := by
-          rw [add_sub_add_left_eq_sub, ← sum_sub_distrib, ← add_sum_erase _ _ (mem_univ i)]
-          have h0 : ∑ a ∈ univ.erase i, (g a σ (x a) - g a σ (Function.update x i c a)) = 0 :=
-            sum_eq_zero fun a ha => by rw [Function.update_of_ne (ne_of_mem_erase ha), sub_self]
-          rw [h0, add_zero, Function.update_self]
-        rw [this]
-        exact (abs_sub _ _).trans (by linarith [hC i σ (x i), hC i σ c])
-      simpa [F] using abs_log_sum_exp_sub_le_of_forall (fun _ => 0)
-        (fun σ => b σ + ∑ a, g a σ (x a))
-        (fun σ => b σ + ∑ a, g a σ (Function.update x i c a)) hterm
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) h1 2
-  calc 2⁻¹ * ∑ i, ∫ x, ∫ c, (F x - F (Function.update x i c)) ^ 2 ∂μ i ∂Measure.pi μ
-      ≤ 2⁻¹ * ∑ _i : ι, (2 * C) ^ 2 := by
-        refine mul_le_mul_of_nonneg_left (sum_le_sum fun i _ => ?_) (by norm_num)
-        refine (integral_mono_of_nonneg (ae_of_all _ fun _ => integral_nonneg fun _ => sq_nonneg _)
-          (integrable_const ((2 * C) ^ 2)) (ae_of_all _ fun x => ?_)).trans_eq (by simp)
-        exact (integral_mono_of_nonneg (ae_of_all _ fun _ => sq_nonneg _)
-          (integrable_const ((2 * C) ^ 2)) (ae_of_all _ fun c => hdiff i x c)).trans_eq (by simp)
-    _ = 2 * C ^ 2 * Fintype.card ι := by simp; ring
-
 /-- The Efron-Stein bound for the first `n` coordinates of an i.i.d. sequence
 `Measure.infinitePi (fun _ => ν)`. -/
 theorem variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le
@@ -613,7 +554,7 @@ theorem variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le
     {g : ℕ → A → X → ℝ} (hg : ∀ j σ, Measurable (g j σ))
     {C : ℝ} (hC : ∀ j σ t, |g j σ t| ≤ C) (b : A → ℝ) (n : ℕ) :
     Var[fun x : ℕ → X => log (∑ σ, exp (b σ + ∑ j ∈ range n, g j σ (x j)));
-      Measure.infinitePi fun _ : ℕ => ν] ≤ 2 * C ^ 2 * n := by
+      Measure.infinitePi fun _ : ℕ => ν] ≤ C ^ 2 * n := by
   let proj : (ℕ → X) → (Fin n → X) := fun x j => x j
   have hmp : MeasurePreserving proj (Measure.infinitePi fun _ : ℕ => ν)
       (Measure.pi fun _ : Fin n => ν) := Measure.measurePreserving_prefixMap ν n
@@ -629,14 +570,14 @@ theorem variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le
     congr 1; refine sum_congr rfl fun σ _ => congrArg exp (congrArg (b σ + ·) ?_)
     exact (Fin.sum_univ_eq_sum_range (fun j => g j σ (x j)) n).symm
   rw [heq, ← variance_map hψm.aemeasurable hmp.measurable.aemeasurable, hmp.map_eq]
-  simpa using variance_log_sum_exp_add_sum_le_of_abs_le (fun _ : Fin n => ν)
+  simpa using variance_log_sum_exp_add_sum_le_of_abs_le (μ := fun _ : Fin n => ν)
     (fun j σ => hg j σ) (fun j σ t => hC j σ t) b
 
 /-- **Variance of `log ∑_σ exp (B σ + ∑_{j < K} g j σ (x j))`** for a random base energy `B`
 independent of the i.i.d. bounded terms `g j σ (x j)` with `|g j σ t| ≤ C`, and a Poisson
 number of terms `K ~ Po(r)`:
 if `Var[log ∑_σ exp (B σ + c σ)] ≤ VB` for every deterministic `c`, then
-`Var[log ∑_σ exp (B σ + ∑_{j < K} g j σ (x j))] ≤ VB + 3 C² r`. -/
+`Var[log ∑_σ exp (B σ + ∑_{j < K} g j σ (x j))] ≤ VB + 2 C² r`. -/
 theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le
     {ΩB X : Type*} [MeasurableSpace ΩB] [MeasurableSpace X]
     (PB : Measure ΩB) [IsProbabilityMeasure PB]
@@ -650,7 +591,7 @@ theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le
     Var[fun p : ℕ × (ΩB × (ℕ → X)) =>
         log (∑ σ, exp (B p.2.1 σ + ∑ j ∈ range p.1, g j σ (p.2.2 j)));
       (poissonMeasure r).prod (PB.prod (Measure.infinitePi fun _ : ℕ => ν))] ≤
-      VB + 3 * (C : ℝ) ^ 2 * r := by
+      VB + 2 * (C : ℝ) ^ 2 * r := by
   let PX : Measure (ℕ → X) := Measure.infinitePi fun _ : ℕ => ν
   let P : Measure (ΩB × (ℕ → X)) := PB.prod PX
   have hB' : ∀ σ, Measurable (fun ω : ΩB × (ℕ → X) => B ω.1 σ) := fun σ =>
@@ -666,7 +607,7 @@ theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le
     memLp_two_log_sum_exp_add_sum_range_prod P hB' hε' hC' hB0' r
   have hV : ∀ n : ℕ, Var[fun ω : ΩB × (ℕ → X) =>
       log (∑ σ, exp (B ω.1 σ + ∑ j ∈ range n, g j σ (ω.2 j))); P] ≤
-      VB + 2 * (C : ℝ) ^ 2 * n := by
+      VB + (C : ℝ) ^ 2 * n := by
     intro n
     have hFn : MemLp (fun ω : ΩB × (ℕ → X) =>
         log (∑ σ, exp (B ω.1 σ + ∑ j ∈ range n, g j σ (ω.2 j)))) 2 P :=
@@ -675,7 +616,7 @@ theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le
     have hsub := variance_prod_le_add_integral_variance (μ := PB) (ν := PX) hFn
     have h1 : ∫ ωB, Var[fun x : ℕ → X =>
         log (∑ σ, exp (B ωB σ + ∑ j ∈ range n, g j σ (x j))); PX] ∂PB ≤
-        2 * (C : ℝ) ^ 2 * n :=
+        (C : ℝ) ^ 2 * n :=
       (integral_mono_of_nonneg (.of_forall fun _ => variance_nonneg _ _) (integrable_const _)
         (.of_forall fun ωB =>
           variance_log_sum_exp_add_sum_range_infinitePi_le_of_abs_le ν hg hC (B ωB) n)).trans_eq
@@ -693,8 +634,8 @@ theorem variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le
             log (∑ σ, exp (B ωB σ + ∑ j ∈ range n, g j σ (x j))); PX] ∂PB +
           ∫ x, Var[fun ωB =>
             log (∑ σ, exp (B ωB σ + ∑ j ∈ range n, g j σ (x j))); PB] ∂PX := hsub
-      _ ≤ 2 * (C : ℝ) ^ 2 * n + VB := add_le_add h1 h2
-      _ = VB + 2 * (C : ℝ) ^ 2 * n := add_comm _ _
+      _ ≤ (C : ℝ) ^ 2 * n + VB := add_le_add h1 h2
+      _ = VB + (C : ℝ) ^ 2 * n := add_comm _ _
   have hCmean : ∀ n : ℕ, |∫ ω : ΩB × (ℕ → X),
       log (∑ σ, exp (B ω.1 σ + ∑ j ∈ range (n + 1), g j σ (ω.2 j))) ∂P -
       ∫ ω : ΩB × (ℕ → X),

@@ -145,7 +145,8 @@ theorem integrable_neg_log_sum_cascadeWeight {r : ℕ} {ζ : ℕ → ℝ}
       -Real.log (∑ β ∈ L, cascadeWeight(r, u; β))).aestronglyMeasurable ?_
   filter_upwards [hae] with u ⟨hpos, hsum⟩
   rw [Real.norm_eq_abs, abs_neg]
-  exact Real.abs_log_sum_le_abs_log_of_hasSum_one hpos hsum h0L
+  exact Real.abs_log_sum_le_abs_log_of_tsum_le_one (fun i => (hpos i).le) hsum.summable
+      hsum.tsum_eq.le h0L (hpos _)
 
 /-- **The expected truncation penalty `𝔼[-log ∑_{β ∈ L} cascadeWeight(r, u; β)]` tends to `0`**
 as `L → atTop` in `Finset (Fin r → ℕ)`. -/
@@ -164,7 +165,8 @@ theorem tendsto_integral_neg_log_sum_cascadeWeight {r : ℕ} {ζ : ℕ → ℝ}
     have h0L : (fun _ : Fin r => (0 : ℕ)) ∈ L := Finset.singleton_subset_iff.1 hL
     filter_upwards [hae] with u ⟨hpos, hsum⟩
     rw [Real.norm_eq_abs, abs_neg]
-    exact Real.abs_log_sum_le_abs_log_of_hasSum_one hpos hsum h0L
+    exact Real.abs_log_sum_le_abs_log_of_tsum_le_one (fun i => (hpos i).le) hsum.summable
+      hsum.tsum_eq.le h0L (hpos _)
   have hlim : ∀ᵐ u ∂cascadeLaw(ζ),
       Tendsto (fun L : Finset (Fin r → ℕ) => -Real.log (∑ β ∈ L, cascadeWeight(r, u; β)))
         atTop (𝓝 0) := by
