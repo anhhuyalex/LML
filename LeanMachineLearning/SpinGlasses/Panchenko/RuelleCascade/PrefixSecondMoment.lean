@@ -357,7 +357,9 @@ theorem integral_leafLabel_mul_eq_prefixSecondMoment {r : ℕ} {h : (Fin r → E
           measurable_pi_iff.2 fun j => by
             cases j using Fin.cases with
             | zero => simp only [Fin.cons_zero]; exact measurable_fst
-            | succ j' => simp only [Fin.cons_succ]; exact (measurable_pi_apply j').comp measurable_snd
+            | succ j' =>
+              simp only [Fin.cons_succ]
+              exact (measurable_pi_apply j').comp measurable_snd
         have hcm_m : Measurable fun p : E × (Fin k.val → E) =>
             prefixCondMean τ r (fun v => h (Fin.cons p.1 v)) k p.2 :=
           (StronglyMeasurable.integral_prod_right
@@ -372,7 +374,7 @@ theorem integral_leafLabel_mul_eq_prefixSecondMoment {r : ℕ} {h : (Fin r → E
       have hroot_i := hroot.hasLaw.integral_comp hpsm_m.aestronglyMeasurable
       dsimp only [Function.comp_def, eval] at hroot_i
       rw [hroot_i]
-      -- Identify `∫ t, prefixSecondMoment τ r (h ∘ cons t) k` with `prefixSecondMoment τ (r+1) h (k+1)`
+      -- Split `Fin (k + 1)` into head `t` and tail `u`
       set k := Fin.prefixOverlap α' β'
       let econs : E × (Fin k.val → E) ≃ᵐ (Fin (k.val + 1) → E) :=
         (MeasurableEquiv.piFinSuccAbove (fun _ : Fin (k.val + 1) => E) 0).symm
@@ -454,7 +456,8 @@ theorem integral_leafLabel_mul_eq_prefixSecondMoment {r : ℕ} {h : (Fin r → E
           ∫ y, F (x, y) ∂(Measure.infinitePi fun _ : ℕ => labelLaw(fun _ => τ)) =
             (∫ v : Fin r → E, h (Fin.cons (x n) v) ∂(Measure.pi fun _ => τ)) *
             (∫ v : Fin r → E, h (Fin.cons (x m) v) ∂(Measure.pi fun _ => τ)) := fun x => by
-          have hcons_x : ∀ t : E, Measurable fun v : Fin r → E => (Fin.cons t v : Fin (r + 1) → E) :=
+          have hcons_x : ∀ t : E,
+              Measurable fun v : Fin r → E => (Fin.cons t v : Fin (r + 1) → E) :=
             fun t => measurable_pi_iff.2 fun j => by
               cases j using Fin.cases with
               | zero => simp only [Fin.cons_zero]; exact measurable_const
@@ -538,7 +541,7 @@ theorem integral_leafLabel_eq {r : ℕ} {h : (Fin r → E) → ℝ} (hh : Measur
 
 /-- The two components `c = 0, 1` of `labelLaw(fun _ => τ^Fin 2)` are independent copies of
 `labelLaw(fun _ => τ)`. -/
-private theorem hasLaw_labelLaw_pi_two_prod :
+theorem hasLaw_labelLaw_pi_two_prod :
     HasLaw
       (fun s : (Σ p : ℕ, Fin p → ℕ) → ℕ → Fin 2 → E =>
         ((fun v n => s v n 0), (fun v n => s v n 1)))
@@ -586,7 +589,8 @@ private theorem hasLaw_labelLaw_pi_two_prod :
             (Measure.infinitePi fun _ : ℕ => τ).prod (Measure.infinitePi fun _ : ℕ => τ) := by
           rw [← hz, Measure.map_map (by fun_prop) (by fun_prop)]
           exact Measure.map_id
-        have h1 := Measure.map_map (μ := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin 2 => τ)
+        have h1 := Measure.map_map
+          (μ := Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin 2 => τ)
           (g := fun g : ℕ → E × E => (fun n => (g n).1, fun n => (g n).2))
           (f := fun (x : ℕ → Fin 2 → E) n => (x n 0, x n 1))
           (by fun_prop) (by fun_prop)
@@ -614,7 +618,8 @@ private theorem hasLaw_labelLaw_pi_two_prod :
         exact Measure.map_id
       rw [← hinv]
       have hmp_v := Measure.infinitePi_map_pi
-        (fun _ : Σ p : ℕ, Fin p → ℕ => Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin 2 => τ)
+        (fun _ : Σ p : ℕ, Fin p → ℕ =>
+          Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin 2 => τ)
         (f := fun _ (x : ℕ → Fin 2 → E) => ((fun n => x n 0), (fun n => x n 1)))
         (fun _ => by fun_prop)
       have heq_v : (Measure.infinitePi fun _ : ℕ => Measure.pi fun _ : Fin 2 => τ).map

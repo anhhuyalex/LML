@@ -183,7 +183,11 @@ theorem exists_cascade_of_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m
       (∀ p < r, 0 < ζ p) ∧ (∀ p < r, ζ p < 1) ∧
       StrictMonoOn ζ (Iio r) ∧ StrictMonoOn q (Iic r) ∧ q 0 = 0 ∧ q r = 1 ∧
       IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)) ∧
-      ((Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) = (roundedCascadeMeasure μ m : Measure ℝ) := by
+      ((Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) = (roundedCascadeMeasure μ m : Measure ℝ) ∧
+      ((Γ : Measure (ℕ → ℕ → ℝ)).map fun R => R 0 1) =
+        Measure.sum (fun p : Fin (r + 1) => ENNReal.ofReal
+          ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
+            Measure.dirac (q p)) := by
   classical
   let G : Finset ℝ :=
     (Finset.range (m + 2)).image (fun k : ℕ => (k : ℝ) / ((m : ℝ) + 1))
@@ -260,7 +264,7 @@ theorem exists_cascade_of_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m
       (roundedCascadeMeasure μ m : Measure ℝ) := by
     rw [h01, hνp]
     exact congrArg Measure.sum (funext fun i => by rw [hqp i])
-  exact ⟨r, ζ, q, Γ, hζ0, hζ1, hmono, hq, hq0, hqr, hΓ, h01'⟩
+  exact ⟨r, ζ, q, Γ, hζ0, hζ1, hmono, hq, hq0, hqr, hΓ, h01', h01⟩
 
 /-- **Conditional-mean identification in `L²`.** If `R, B` are bounded measurable random variables
 on a probability space `(Ω, P)`, `a : ℝ → ℝ` is bounded measurable, `𝔼[D(R) B] = 𝔼[D(R) a(R)]` for

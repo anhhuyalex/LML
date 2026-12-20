@@ -78,7 +78,8 @@ theorem exists_subseq_monotoneOn_tendsto_ae {μ : Measure ℝ} [SigmaFinite μ]
       calc (F.card : ℝ≥0∞) * ((k : ℝ≥0∞) + 1)⁻¹
           = ∑ _x ∈ F, ((k : ℝ≥0∞) + 1)⁻¹ := by simp
         _ ≤ ∑ x ∈ F, ν {x} := Finset.sum_le_sum fun x hx => hF_sub hx
-        _ = ν (⋃ x ∈ F, {x}) := (measure_biUnion_finset hdisj fun _ _ => measurableSet_singleton _).symm
+        _ = ν (⋃ x ∈ F, {x}) :=
+          (measure_biUnion_finset hdisj fun _ _ => measurableSet_singleton _).symm
         _ ≤ ν univ := measure_mono (subset_univ _)
     have hsum_r : (F.card : ℝ) * ((k : ℝ) + 1)⁻¹ ≤ (ν univ).toReal := by
       have h1 := ENNReal.toReal_mono (measure_ne_top ν univ) hsum
