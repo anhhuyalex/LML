@@ -100,9 +100,6 @@ theorem tendsto_integral_log_integral_exp_patternField (hN : ∀ i, N i ≠ 0) (
           ∂(Measure.pi fun _ : Fin (N i) => gaussianReal 0 1)
             ∂(patternLaw[M i, N i].prod tensorField[N i])) l
       (𝓝 (monotonePathRecursion F 1 p)) := by
-  have hprob : ∀ i (z : (Fin (M i) → Fin (N i) → ℝ) × (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ)),
-    IsProbabilityMeasure (Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-      energy[N i, f, s i, y i, σ, z]) := fun i z => isProbabilityMeasure_tilted .of_finite
   have hHm : ∀ i (σ : Fin (N i) → ℤˣ), Measurable fun z : (Fin (M i) → Fin (N i) → ℝ) ×
       (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ) => energy[N i, f, s i, y i, σ, z] := fun i σ =>
     (Finset.measurable_fun_sum _ fun a _ => hf.comp (by fun_prop)).add

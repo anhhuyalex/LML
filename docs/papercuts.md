@@ -36,3 +36,13 @@ Replacing `open Classical in` by `[∀ G : SimpleGraph V, DecidableRel G.Adj]` m
   `PseudoEMetricSpace.edist_comm` for the extended distance of a metric space.
 - `hasDerivAt_integral_of_dominated_loc_of_deriv_le` is in `Mathlib.Analysis.Calculus.ParametricIntegral`,
   which `Mathlib.MeasureTheory.Integral...` does not import.
+- In a `notation`, projections `x.1`, `(σ l).2` fail the `quotPrecheck`; write `Prod.fst x`,
+  `Prod.snd (σ l)` and `Subtype.val`. A lambda in a notation needs a binder type
+  (`fun (σ : _ → (Fin N → ℤˣ) × _) l l' => …`), otherwise "Function expected".
+- `bash lean.sh File.lean` (one file against built oleans) does not see a name clash with a module
+  that the file does not import; only the root build does ("environment already contains"). Grep the
+  whole library for a new name before adding it.
+- The unused-instance linter of the build reports `[Fintype κ]`/`[DecidableEq κ]` that a statement
+  does not use; replace them by `[Finite κ]` and `have := Fintype.ofFinite κ` in the proof, but keep
+  `[Fintype R]` when the statement uses `Measure.pi` or `∏ r : R`.
+- `Monotone.IccExtend` and `IccExtend_of_mem` take `h : a ≤ b` implicitly: write `(h := hab)`.

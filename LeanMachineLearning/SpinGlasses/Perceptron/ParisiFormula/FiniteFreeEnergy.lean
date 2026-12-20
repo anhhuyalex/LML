@@ -333,10 +333,6 @@ private theorem isGhirlandaGuerraOverlapLaw_of_ghirlandaGuerra_perceptron {ι : 
         ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2] := fun i σ =>
     (Finset.measurable_fun_sum _ fun a _ => hf.comp (by fun_prop)).add
       ((measurable_tsum_dotProduct _).comp measurable_snd)
-  have hprob : ∀ i (z : (Fin (M i) → Fin (N i) → ℝ) × (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ)),
-    IsProbabilityMeasure (Measure.count.tilted fun σ : Fin (N i) → ℤˣ =>
-      ∑ a, f patternField[N i, σ, z.1 a] + perturbation[N i, s i, y i, σ, z.2]) := fun i z =>
-    isProbabilityMeasure_tilted .of_finite
   have hgram := fun i => annealed_gram_array (P := patternLaw[M i, N i].prod tensorField[N i])
     (measurable_count_tilted _ (hHm i)) (c := fun σ τ => overlap[N i, σ, τ])
     (measurable_of_finite _)
