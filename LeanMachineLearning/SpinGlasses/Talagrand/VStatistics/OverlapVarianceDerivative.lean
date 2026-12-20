@@ -200,7 +200,7 @@ theorem abs_pow_three_mul_sub_mul_le {a α D v rs ρ C E X Y m s L1 L Kc : ℝ} 
     _ ≤ (L1 * α ^ 2 * D * X * Y + Kc / s * X) + 9 / s * X + ρ * X := by gcongr
     _ ≤ _ := by
         have : (Kc + 9) / s * X = Kc / s * X + 9 / s * X := by ring
-        nlinarith [hLa, hρL, this]
+        linarith [hLa, hρL, this]
 
 /-- **(5.77) transported to a pair term of (5.80).** Let `ρ' : R → ι` be an injection of the `R`
 replicas of the observable `f` into the replicas `ι` of Proposition 5.5.2, `a = M/(N+1)` and

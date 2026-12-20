@@ -222,7 +222,7 @@ theorem sk_spin_covariance_even_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ 
             skCavityRectTrunc (N + 1) (2 * (2 * p)) p q pm u v ρ))
     rw [hW] at hder
     -- the reduced system
-    have hβ4 : 4 * β ^ 2 < 1 := lt_of_le_of_lt (by nlinarith) hβ₀
+    have hβ4 : 4 * β ^ 2 < 1 := lt_of_le_of_lt (by linarith) hβ₀
     obtain ⟨qm, hqm, hfixm, hshift⟩ := exists_fixedPoint_cavity_of_sq_lt β h q hβ4 hfix (N + 1)
     set θ : ℝ := ((N : ℝ) + 1) / ((N : ℝ) + 2) with hθ
     have hθ0 : 0 ≤ θ := by positivity
@@ -292,7 +292,7 @@ theorem sk_spin_covariance_even_moment_approx (β₀ : ℝ) (hβ₀ : 4 * β₀ 
       (card := (Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * p)))) : ℝ))
       (e2 := (Fintype.card (Finpartition.Pairing (univ : Finset (Fin (2 * p)))) : ℝ) *
         (2 ^ (((2 * p + 1 : ℕ) : ℝ) / 2) * K4 / ((N : ℝ) + 2) ^ (((2 * p + 1 : ℕ) : ℝ) / 2)))
-      (hb := sq_nonneg β) (hb4 := by nlinarith) (hJ := hJ) (hc := by positivity) (hc1 := hc1)
+      (hb := sq_nonneg β) (hb4 := by linarith) (hJ := hJ) (hc := by positivity) (hc1 := hc1)
       (hcard := Nat.cast_nonneg _) (h1 := hT) (h2 := hder) (h4 := hE5)
       (h3 := Finset.abs_sum_sub_card_mul_le_of_abs_sub_le _ _ _ fun P' => (hE4 P').trans hscale)
     have hTeq : a_2p * D_var ^ p * Jz ^ 2 = (2 : ℝ)⁻¹ ^ (2 * p) *

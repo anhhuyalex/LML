@@ -200,7 +200,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
     rw [Real.norm_eq_abs, probReal_univ, mul_one] at this
     exact this
   have hgrow : ∀ z : EuclideanSpace ℝ κ, ‖z‖ ≤ 1 * (1 + ‖z‖ ^ 2) := fun z => by
-    nlinarith [sq_nonneg (‖z‖ - 1), norm_nonneg z]
+    linarith [sq_nonneg (‖z‖ - 1), norm_nonneg z]
   refine ⟨?_, fun j => ?_⟩
   · -- (4.154), from Proposition 4.5.4
     have hl := hload_le L₁ (by linarith) (hcube L₁ hL₁ hL₁₃).1
@@ -214,7 +214,7 @@ theorem exists_const_integral_smoothedGibbs_overlap_sub_pow_le :
         dsimp only at hUj
         exact hUj.2) hk hkN).trans ?_
     · rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
-      exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans (by nlinarith [norm_nonneg z])
+      exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans (by linarith [norm_nonneg z])
     · rw [abs_of_nonneg (Finset.sum_nonneg fun j _ => sq_nonneg _)]
       exact (sum_filter_ne_sq_le_norm_sq k₀ z).trans (by nlinarith [norm_nonneg z])
     · gcongr; exact le_max_left _ _

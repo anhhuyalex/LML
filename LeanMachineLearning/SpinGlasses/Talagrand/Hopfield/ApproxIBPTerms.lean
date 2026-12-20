@@ -86,7 +86,7 @@ theorem sign_error_integrand_le {β t CΦ CΘ n Φv Θv W aj V c₂ c₃ g D : �
           have hX : 0 ≤ |β| * CΦ * (n * D) := by positivity
           have hY : 0 ≤ CΘ * D := by positivity
           have hZ : 0 ≤ |β| * CΘ * (n * D) := by positivity
-          nlinarith [mul_nonneg hX hG, mul_nonneg hY hG]
+          linarith [mul_nonneg hX hG, mul_nonneg hY hG]
   -- the cumulant factor
   have h2 : |V| ^ 3 + 3 * n * c₂ * |V| + n * |c₃| ≤
       lam ^ 3 * D ^ 3 * (n ^ 3 + 3 * n ^ 2 + 8 * n) := by
@@ -102,11 +102,11 @@ theorem sign_error_integrand_le {β t CΦ CΘ n Φv Θv W aj V c₂ c₃ g D : �
     have hV2 : V ^ 2 ≤ (lam * n * D) ^ 2 := by
       rw [← sq_abs]; exact pow_le_pow_left₀ (abs_nonneg _) hV 2
     have hb : V ^ 2 + n * c₂ ≤ lam ^ 2 * D ^ 2 * (n ^ 2 + n) := by
-      nlinarith [mul_le_mul_of_nonneg_left hc₂ hn]
+      linarith [mul_le_mul_of_nonneg_left hc₂ hn]
     have ha : |β * Θv * W * (√t * aj)| ≤ |β| * CΘ * (n * D) * (√t * D) := by
       rw [abs_mul, abs_mul, abs_mul, abs_mul, abs_of_nonneg hst]; gcongr
     have := mul_le_mul ha hb (by positivity) (by positivity)
-    nlinarith
+    linarith
   calc _ ≤ (|β| * CΦ * n + CΘ + |β| * CΘ * n) * D * (1 + |g|) *
         (lam ^ 3 * D ^ 3 * (n ^ 3 + 3 * n ^ 2 + 8 * n)) +
         3 * |β| * CΘ * (n * D) * (√t * D) * (lam ^ 2 * D ^ 2 * (n ^ 2 + n)) :=

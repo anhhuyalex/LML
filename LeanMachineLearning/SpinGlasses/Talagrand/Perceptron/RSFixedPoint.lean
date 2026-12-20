@@ -409,7 +409,9 @@ theorem exists_hasDerivAt_rhat_abs_le (D : ℝ) :
       intro i j hj
       have hne : j ≠ i := Finset.ne_of_mem_erase hj
       have her : (Finset.univ.erase i).erase j = ∅ := by
-        ext r; fin_cases i <;> fin_cases j <;> fin_cases r <;> simp_all
+        rw [← Finset.card_eq_zero, Finset.card_erase_of_mem hj,
+          Finset.card_erase_of_mem (Finset.mem_univ i)]
+        simp
       refine abs_integral_le_of_forall_abs_le γ_sh fun w =>
         abs_integral_le_of_forall_abs_le _ fun σ => ?_
       rw [her, Finset.prod_empty, mul_one, one_mul, abs_mul, abs_mul]

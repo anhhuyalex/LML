@@ -520,6 +520,7 @@ theorem measurable_overlapPair (hV : SmartPathFieldPotential V V' V'' B D D₂) 
   have hfieldp (i : Fin 2) : Measurable fun p : InterpDisorder N M × (Fin 2 → InterpState N M) =>
       fun k' => interpField N M q s p.1 (p.2 i) k' :=
     measurable_pi_iff.2 fun k' => (measurable_interpField_uncurry N M q s k').comp
+      (f := fun p : InterpDisorder N M × (Fin 2 → InterpState N M) => (p.1, p.2 i))
       (measurable_fst.prodMk ((measurable_pi_apply i).comp measurable_snd))
   have h0 := (hV.measurable_partial k).comp (hfieldp 0)
   have h1 := (hV.measurable_partial k).comp (hfieldp 1)

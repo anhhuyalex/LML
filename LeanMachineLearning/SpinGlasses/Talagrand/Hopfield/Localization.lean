@@ -329,7 +329,7 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_opNorm_le :
       have : 2 * ‖c‖ * ‖z - c‖ + ‖z - c‖ ^ 2 ≤ 2 * ‖c‖ * ρ + ρ ^ 2 := by gcongr
       linarith [mul_le_mul_of_nonneg_left this hθ0]
     rw [hq] at hQz
-    nlinarith [mul_le_mul_of_nonneg_left (hQz.trans hθ) hβ0.le]
+    linarith [mul_le_mul_of_nonneg_left (hQz.trans hθ) hβ0.le]
   have hcont : Continuous fun z : E => Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2)) := by
     fun_prop
   have hint : IntegrableOn (fun z : E => Real.exp (β / 2 *
@@ -351,7 +351,7 @@ theorem exists_const_measureReal_smoothedGibbs_le_of_opNorm_le :
       have hv2 : s * ‖z - c‖ ^ 2 ≤ s * ρ ^ 2 :=
         mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg _) hv 2) hs0.le
       have hsρ : s * ρ ^ 2 = β * T / 2048 := by rw [hs]; field_simp
-      nlinarith [hQ z hz]
+      linarith [hQ z hz]
   have hpref : 0 ≤ β * N / (2 * Real.pi) * (L * a) := by positivity
   calc (β * N / (2 * Real.pi) * (L * a)) ^ (d₀ / 2) * Real.exp (-(β * T / 512)) *
         ∫ z in A, Real.exp (β / 2 * (∑ i, ⟪η i, z⟫ ^ 2 - N * ‖z‖ ^ 2))

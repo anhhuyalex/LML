@@ -102,7 +102,9 @@ theorem measurable_integral_pi_dilutedGibbs {S : Type*} [Fintype S] [MeasurableS
         (S → ι → ℝ) => (z.1 s, z.2 s) :=
       ((measurable_pi_apply s).comp measurable_fst).prodMk ((measurable_pi_apply s).comp
         measurable_snd)
-    exact (measurable_dilutedEnergy_prod_disorder hθm).comp h1
+    -- elaborated before it is unified with the goal, which is much cheaper
+    have h := (measurable_dilutedEnergy_prod_disorder hθm).comp h1
+    exact h
   have hm := measurable_integral_tilted_disorder (μ₀ := Measure.pi fun _ : S =>
     Measure.pi fun _ : ι => gaussianReal 0 w) hE hg
   have e : (fun ω : S → {I : Finset ι // I.card = p} → ℕ × (ℕ → T) =>

@@ -299,13 +299,11 @@ theorem measurable_smartPathEnergyDerivY (s : ℝ) :
 /-- The energy for a fixed disorder is measurable in the configuration. -/
 theorem measurable_smartPathEnergy_slice {u : ℝ → ℝ} (hu : Measurable u) (s : ℝ)
     (ω : SmartPathDisorder N M) :
-    Measurable (smartPathEnergy u s ω) :=
-  (measurable_smartPathEnergy hu s).comp (measurable_const.prodMk measurable_id)
+    Measurable (smartPathEnergy u s ω) := by fun_prop
 
 theorem measurable_smartPathFieldEnergy_slice {V : (Fin M → ℝ) → ℝ} (hV : Measurable V) (s : ℝ)
     (ω : SmartPathDisorder N M) :
-    Measurable (smartPathFieldEnergy V s ω) :=
-  (measurable_smartPathFieldEnergy hV s).comp (measurable_const.prodMk measurable_id)
+    Measurable (smartPathFieldEnergy V s ω) := by fun_prop
 
 /-- The energy derivative `E'_a + E'_ξ + E'_Y` is jointly measurable in the disorder and the
 configuration. -/

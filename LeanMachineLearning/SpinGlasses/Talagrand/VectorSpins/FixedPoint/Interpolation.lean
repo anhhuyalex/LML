@@ -282,10 +282,10 @@ theorem hasDerivAt_skVectorFieldAverage_interpolation {d : ℕ} {Ω R : Type*} [
   have hsq2 : ∑ u, ∑ v, (ρ u v - ρ' u v - (q u v - q' u v)) ^ 2 ≤ (2 * ε) ^ 2 := by
     calc _ ≤ ∑ u, ∑ v, (2 * (ρ u v - ρ' u v) ^ 2 + 2 * (q u v - q' u v) ^ 2) :=
           Finset.sum_le_sum fun u _ => Finset.sum_le_sum fun v _ => by
-            nlinarith [sq_nonneg (ρ u v - ρ' u v + (q u v - q' u v))]
+            linarith [sq_nonneg (ρ u v - ρ' u v + (q u v - q' u v))]
       _ = 2 * ∑ u, ∑ v, (ρ u v - ρ' u v) ^ 2 + 2 * ∑ u, ∑ v, (q u v - q' u v) ^ 2 := by
           simp only [Finset.sum_add_distrib, Finset.mul_sum]
-      _ ≤ (2 * ε) ^ 2 := by nlinarith
+      _ ≤ (2 * ε) ^ 2 := by linarith
   have hA : |β ^ 2 / 2 * ∑ u, ∑ v, (q u v - q' u v) * E1 (Sum.inl u) (Sum.inl v)| ≤
       β ^ 2 / 2 * (M * (4 * n * (n + 1) * d * ε)) := by
     rw [abs_mul, abs_of_nonneg (by positivity)]

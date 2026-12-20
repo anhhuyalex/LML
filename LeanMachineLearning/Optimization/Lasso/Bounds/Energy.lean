@@ -326,8 +326,9 @@ private lemma energy_product_rule_identity
     _ = deriv φ τ * Δε τ + φ τ * T1_plus_T3_plus_T4b := by rw [h_core]
 
 /--
-Common core of `energy_complementarity_bound` and `energy_complementarity_bound_of_monotone`:
-the same a.e. bound, with the "Term 3" estimate `h3_bound` (the conclusion of
+**Energy complementarity bound from an upper bound on `-⟪z'(τ), mirror variable⟫`.** The a.e.
+bound behind `energy_complementarity_bound` and `energy_complementarity_bound_of_monotone`, with
+the "Term 3" estimate `h3_bound` (the conclusion of
 `pos_delta_bound_3` or `pos_delta_bound_3_of_monotone`) taken as a hypothesis.
 
 Helper lemma for `positive_energy_differential_inequality`.
@@ -344,7 +345,7 @@ in `positive_delta_differential_inequality`.
 -/
 -- `hdual` documents the dual-regularity assumption on `w`; the proof only needs the
 -- pointwise selection `hdual_selected`, so the linter flags it as unused.
-private lemma energy_complementarity_bound_core
+private lemma energy_complementarity_bound_of_neg_inner_mirror_le
     (M Mdagger : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
@@ -582,8 +583,8 @@ lemma energy_complementarity_bound
         ≤ C *
           (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact energy_complementarity_bound_core M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso w
-    hdual_selected h_regular h_lipschitz
+  exact energy_complementarity_bound_of_neg_inner_mirror_le M Mdagger r lambda β u hdata hβ hu
+    x_lasso hx_lasso w hdual_selected h_regular h_lipschitz
     (pos_delta_bound_3 M r lambda β u hdata hβ hu x_lasso h_regular
       fun τ' i' hτ' h_diff =>
         scaledPrimalPath_deriv_locally_constant x_lasso h_local_affine τ' i' hτ' h_diff)
@@ -631,8 +632,8 @@ lemma energy_complementarity_bound_of_monotone
         ≤ C *
           (1 / Real.log (1 / ε) * (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact energy_complementarity_bound_core M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso w
-    hdual_selected h_regular h_lipschitz
+  exact energy_complementarity_bound_of_neg_inner_mirror_le M Mdagger r lambda β u hdata hβ hu
+    x_lasso hx_lasso w hdual_selected h_regular h_lipschitz
     (pos_delta_bound_3_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso h_regular h_mono)
 
 /-- Common core of `positive_energy_differential_inequality` and

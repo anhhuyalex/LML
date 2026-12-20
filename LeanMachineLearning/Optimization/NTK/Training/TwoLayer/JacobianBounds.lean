@@ -264,7 +264,7 @@ lemma grad_single_neuron_sub_le (φ : ℝ → ℝ) (n d : ℕ) (x : Fin d → �
       have hcoeff2 : 2 * C₁ ^ 2 * Sx ≤
           2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 + 3 * C₁ ^ 2 * Sx := by
         have hpos1 : 0 ≤ 2 * R ^ 2 * C₂ ^ 2 * Sx ^ 2 := by positivity
-        have hpos2 : 2 * C₁ ^ 2 * Sx ≤ 3 * C₁ ^ 2 * Sx := by nlinarith [sq_nonneg C₁]
+        have hpos2 : 2 * C₁ ^ 2 * Sx ≤ 3 * C₁ ^ 2 * Sx := by linarith [sq_nonneg C₁]
         linarith
       have h1 := mul_le_mul_of_nonneg_right hcoeff1 hWdiff_nonneg
       have h2 := mul_le_mul_of_nonneg_right hcoeff2 hAdiff_nonneg

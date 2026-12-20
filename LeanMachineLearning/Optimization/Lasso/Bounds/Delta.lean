@@ -2866,12 +2866,13 @@ lemma positiveZ_ae_differentiable_of_monotone
   exact ⟨h_up_diff, h_down_diff⟩
 
 /--
-Common core of `positive_delta_complementarity_bound` and
-`positive_delta_complementarity_bound_of_monotone`: the same a.e. bound on `deriv Δᵋ`, with the
+**Derivative bound on `Δᵋ` from an upper bound on `-⟪z'(τ), mirror variable⟫`.** The a.e. bound
+on `deriv Δᵋ` behind `positive_delta_complementarity_bound` and
+`positive_delta_complementarity_bound_of_monotone`, with the
 "Term 3" estimate `h3_bound` (the conclusion of `pos_delta_bound_3` or
 `pos_delta_bound_3_of_monotone`) taken as a hypothesis.
 -/
-private lemma positive_delta_complementarity_bound_core
+private lemma positive_delta_complementarity_bound_of_neg_inner_mirror_le
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
@@ -3000,7 +3001,8 @@ lemma positive_delta_complementarity_bound
           (1 / Real.log (1 / ε) *
               (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact positive_delta_complementarity_bound_core M r lambda β u hdata hβ hu x_lasso hx_lasso
+  exact positive_delta_complementarity_bound_of_neg_inner_mirror_le M r lambda β u hdata hβ hu
+    x_lasso hx_lasso
     (pos_delta_bound_3 M r lambda β u hdata hβ hu x_lasso h_regular
       fun τ' i' hτ' h_diff =>
         scaledPrimalPath_deriv_locally_constant x_lasso h_local_affine τ' i' hτ' h_diff)
@@ -3041,7 +3043,8 @@ lemma positive_delta_complementarity_bound_of_monotone
           (1 / Real.log (1 / ε) *
               (1 + deriv (positiveZUpward x_lasso) τ) +
             deriv (positiveZDownward x_lasso) τ) + δ := by
-  exact positive_delta_complementarity_bound_core M r lambda β u hdata hβ hu x_lasso hx_lasso
+  exact positive_delta_complementarity_bound_of_neg_inner_mirror_le M r lambda β u hdata hβ hu
+    x_lasso hx_lasso
     (pos_delta_bound_3_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso h_regular h_mono)
     h_regular h_lipschitz
 

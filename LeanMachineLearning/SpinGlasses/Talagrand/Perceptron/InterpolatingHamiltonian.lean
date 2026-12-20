@@ -528,9 +528,11 @@ lemma measurable_interpField_slice {L M : ℕ} (s q : ℝ) (ω : ((Fin M → Fin
     (Fin L → ℝ)) (k : Fin M) :
     Measurable fun x : (Fin L → ℤˣ) × (Fin M → ℝ) =>
       Real.sqrt s * ((Real.sqrt (L : ℕ))⁻¹ * ∑ i, ω.1.1 k i * ((x.1 i : ℤ) : ℝ)) +
-        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k) :=
-  (measurable_interpField_joint (L := L) (M := M) s q k).comp
-    (measurable_const (a := ω) |>.prodMk measurable_id)
+        Real.sqrt (1 - s) * (Real.sqrt q * ω.1.2 k + Real.sqrt (1 - q) * x.2 k) := by
+  -- elaborated before it is unified with the goal, which is much cheaper
+  have h := (measurable_interpField_joint (L := L) (M := M) s q k).comp
+      (measurable_const (a := ω) |>.prodMk measurable_id)
+  exact h
 
 /-- The `k`-th interpolating field of replica `l` is jointly measurable in the disorder and the
 replica tuple. -/
@@ -539,8 +541,7 @@ lemma measurable_interpField_replica_joint {L M : ℕ} {R : Type*} (s q : ℝ) (
         (R → (Fin L → ℤˣ) × (Fin M → ℝ)) =>
       Real.sqrt s * ((Real.sqrt (L : ℕ))⁻¹ * ∑ i, p.1.1.1 k i * (((p.2 l).1 i : ℤ) : ℝ)) +
         Real.sqrt (1 - s) * (Real.sqrt q * p.1.1.2 k + Real.sqrt (1 - q) * (p.2 l).2 k) :=
-  (measurable_interpField_joint s q k).comp
-    (measurable_fst.prodMk ((measurable_pi_apply l).comp measurable_snd))
+  by fun_prop
 
 /-- The interpolating energy is jointly measurable in the disorder and the state. -/
 lemma measurable_interpEnergy_joint {L M : ℕ} {u : ℝ → ℝ} (hu : Measurable u)

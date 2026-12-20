@@ -35,10 +35,12 @@ environment `(ω, z)` (disorder first) and the configuration. -/
 theorem measurable_smartPathFieldEnergy_interpEff_prod {N M : ℕ} {V : (Fin M → ℝ) → ℝ}
     (hV : Measurable V) (s q t : ℝ) :
     Measurable fun p : (SmartPathDisorder N M × (Fin M → ℝ)) × SmartPathState N M =>
-      smartPathFieldEnergy interpEff[M, V, q, s, p.1.2] t p.1.1 p.2 :=
-  (measurable_smartPathFieldEnergy_interpEff (N := N) (Ω' := Fin M → ℝ) measurable_id hV s q
-    t).comp ((measurable_snd.comp measurable_fst).prodMk
+      smartPathFieldEnergy interpEff[M, V, q, s, p.1.2] t p.1.1 p.2 := by
+  -- elaborate the composition before comparing it with the goal (much cheaper unification)
+  have h := (measurable_smartPathFieldEnergy_interpEff (N := N) (Ω' := Fin M → ℝ) measurable_id hV
+    s q t).comp ((measurable_snd.comp measurable_fst).prodMk
       (measurable_fst.comp measurable_fst) |>.prodMk measurable_snd)
+  exact h
 
 /-- The Gibbs laws of the effective energy of the interpolating system are probability laws, for
 every finite nonzero spin law. -/

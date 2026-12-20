@@ -112,7 +112,7 @@ theorem abs_cube_mul_sum_sum_erase_sum_erase_sub_le {ι : Type*} [DecidableEq ι
     rw [abs_mul, abs_of_nonneg hc3]
     have h0 : 0 ≤ c * M * D := by positivity
     have : c ^ 3 * (M * (M - 1) * D ^ 2) ≤ c * (c * M * D) ^ 2 := by
-      have : M * (M - 1) ≤ M ^ 2 := by nlinarith
+      have : M * (M - 1) ≤ M ^ 2 := by linarith
       calc c ^ 3 * (M * (M - 1) * D ^ 2) ≤ c ^ 3 * (M ^ 2 * D ^ 2) := by
             gcongr
         _ = c * (c * M * D) ^ 2 := by ring

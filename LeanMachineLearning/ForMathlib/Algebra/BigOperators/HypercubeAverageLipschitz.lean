@@ -32,9 +32,9 @@ theorem sum_prod_mul_mem_Icc {x : ι → K} (hx : ∀ i, |x i| ≤ 1) {g : (ι �
   have h1 := sum_prod_one_add_mul_div_two x
   constructor
   · calc m = ∑ η, (∏ j, (1 + x j * ((η j : ℤ) : K)) / 2) * m := by rw [← sum_mul, h1, one_mul]
-      _ ≤ _ := sum_le_sum fun η _ => mul_le_mul_of_nonneg_left (hm η) (hw η)
+      _ ≤ _ := sum_le_sum fun η _ => by exact mul_le_mul_of_nonneg_left (hm η) (hw η)
   · calc _ ≤ ∑ η, (∏ j, (1 + x j * ((η j : ℤ) : K)) / 2) * M :=
-        sum_le_sum fun η _ => mul_le_mul_of_nonneg_left (hM η) (hw η)
+        sum_le_sum fun η _ => by exact mul_le_mul_of_nonneg_left (hM η) (hw η)
       _ = M := by rw [← sum_mul, h1, one_mul]
 
 /-- **The average of a function bounded by `M` is Lipschitz in the means, coordinate by

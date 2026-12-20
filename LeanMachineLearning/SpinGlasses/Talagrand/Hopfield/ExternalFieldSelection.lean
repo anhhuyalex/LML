@@ -314,7 +314,7 @@ theorem exists_const_integral_measureReal_spin_notNear_le :
         ≤ 2 * (Fintype.card ι : ℝ) * K₂ * Real.exp (-(c * Fintype.card ι)) := by gcongr
       _ = _ := rfl
   calc _ ≤ (K₁ + (2 + 2 * K₂) * (Fintype.card ι : ℝ)) * Real.exp (-(c * Fintype.card ι)) := by
-        nlinarith [e1, e2, e3]
+        linarith [e1, e2, e3]
     _ ≤ _ := hbd
 
 /-- **Theorem 4.4.4 (Talagrand) for the magnetization Gibbs measure `G'`.** The same bound for the

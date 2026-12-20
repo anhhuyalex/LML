@@ -324,14 +324,14 @@ theorem integral_sq_sub_le (hN : 0 < N) (x : α → Fin N → ℝ) {w : α → �
     have e : bb ⬝ᵥ bb + (ρ - q) - ρ = bb ⬝ᵥ bb - q := by ring
     rw [e] at h
     refine h.trans ?_
-    nlinarith [mul_le_mul_of_nonneg_left hβ (sq_nonneg M1),
+    linarith [mul_le_mul_of_nonneg_left hβ (sq_nonneg M1),
       mul_le_mul_of_nonneg_left hβ (mul_nonneg hM0 hM2)]
   have hM1sq : 0 ≤ M1 ^ 2 * ε2 := mul_nonneg (sq_nonneg _) hε2nn
   have hM02 : 0 ≤ M0 * M2 := mul_nonneg hM0 hM2
   have hlo1 := abs_le.1 hB1
   have hlo2 := abs_le.1 hB2
   have hlo3 := abs_le.1 hB3
-  nlinarith [hlo1.1, hlo1.2, hlo2.1, hlo2.2, hlo3.1, hlo3.2, hM1sq, mul_nonneg hM02 hε1nn,
+  linarith [hlo1.1, hlo1.2, hlo2.1, hlo2.2, hlo3.1, hlo3.2, hM1sq, mul_nonneg hM02 hε1nn,
     mul_nonneg hM02 hε2nn]
 
 end Gibbs

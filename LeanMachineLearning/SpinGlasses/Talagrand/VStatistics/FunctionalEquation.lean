@@ -248,7 +248,7 @@ theorem exists_integral_integral_sq_empiricalFieldBg_le :
     have hk1 : Cb * (α * D) * (c * (2 * (α * D))) ≤ 2 * Cb * c := by
       have : Cb * c * ((α * D) * (α * D)) ≤ Cb * c * 1 :=
         mul_le_mul_of_nonneg_left hp2 (mul_nonneg hCb0 hc0.le)
-      nlinarith
+      linarith
     have hk2 : 2 * (α * D) * (c * D) ≤ 2 * D * c := by nlinarith
     have hk3 : Cb * (α * D) * (√(𝔼Bg⟨Aemp[c, u, γ, K.erase k₀, x',
           cavityFieldVecBg ∅ t q φ φ p.1 p.2 a] ^ 2⟩[p, a; ρ, VK[c, u, K], ∅, t, q, φ, φ,

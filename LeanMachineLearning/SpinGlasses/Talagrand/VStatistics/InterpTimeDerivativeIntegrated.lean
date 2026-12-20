@@ -62,10 +62,12 @@ theorem measurable_smartPathFieldEnergy_interpEff {N M : ℕ} {Ω' : Type*} [Mea
     Measurable fun p : (Ω' × SmartPathDisorder N M) × SmartPathState N M =>
       smartPathFieldEnergy interpEff[M, V, q, s, z p.1.1] t p.1.2 p.2 := by
   have h1 : Measurable fun p : (Ω' × SmartPathDisorder N M) × SmartPathState N M =>
-      (z p.1.1, smartPathField t p.1.2 p.2) :=
-    (hz.comp (measurable_fst.comp measurable_fst)).prodMk
-      ((measurable_smartPathField_vec (N := N) (M := M) t).comp
-        ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
+      (z p.1.1, smartPathField t p.1.2 p.2) := by
+    -- elaborated before it is unified with the goal, which is much cheaper
+    have h := (hz.comp (measurable_fst.comp measurable_fst)).prodMk
+        ((measurable_smartPathField_vec (N := N) (M := M) t).comp
+          ((measurable_snd.comp measurable_fst).prodMk measurable_snd))
+    exact h
   have hEff := (measurable_interpEff hV q s).comp h1
   simp only [smartPathFieldEnergy_eq]
   refine Measurable.add ?_ hEff
@@ -117,9 +119,11 @@ theorem integrable_integral_integral_pi_interpEffective {N M : ℕ} {R : Type*} 
         rw [Real.norm_eq_abs]; exact hC _
   refine (hint.integral_prod_left (μ := P)).congr (ae_of_all _ fun a => ?_)
   refine integral_congr_ae (ae_of_all _ fun ω => ?_)
-  have hslice : Measurable (smartPathFieldEnergy interpEff[M, V, q, s, z a] t ω) :=
-    hEn.comp (measurable_const.prodMk measurable_id :
-      Measurable fun x : SmartPathState N M => ((a, ω), x))
+  have hslice : Measurable (smartPathFieldEnergy interpEff[M, V, q, s, z a] t ω) := by
+    -- elaborated before it is unified with the goal, which is much cheaper
+    have h := hEn.comp (measurable_const.prodMk measurable_id :
+        Measurable fun x : SmartPathState N M => ((a, ω), x))
+    exact h
   simp only [tilted_smartBase_extSpin (b a) hslice]
 
 /-- **Grönwall along the smart path for the interpolating system, averaged over the quenched

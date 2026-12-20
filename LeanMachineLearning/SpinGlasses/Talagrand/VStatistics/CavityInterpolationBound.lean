@@ -94,7 +94,7 @@ theorem abs_le_of_segment_speed_bound {L₁ K₁ D : ℝ} (hL₁ : 0 ≤ L₁) (
       have := mul_nonneg hx hy
       generalize A1 * n * a * √Q = x at *
       generalize A2 * n / √m = y at *
-      nlinarith
+      linarith
     refine hS.trans (le_trans ?_ hxy)
     have hx2 : (A1 * n * a * √Q) ^ 2 = 18 * Real.exp 1 ^ 2 * L₁ * n ^ 2 * a ^ 2 * Q := by
       rw [mul_pow, mul_pow, mul_pow, hA1sq, Real.sq_sqrt hQ]

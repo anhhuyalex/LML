@@ -155,11 +155,13 @@ private theorem monotoneOn_parisiRecursion_two_levels_sub (hf : Differentiable �
       parisiRecursion f 2 ζ (fun p => √(if p = 0 then u else b - u)) x) (Icc 0 b) := by
   have hL := hf.lipschitzWith_of_abs_deriv_le hD
   have hψ : ∀ x, Continuous fun u => parisiRecursion f 2 ζ
-      (fun p => √(if p = 0 then u else b - u)) x := fun x =>
-    (continuous_parisiRecursion (F := fun _ : ℝ => f) (hL.continuous.comp continuous_snd)
+      (fun p => √(if p = 0 then u else b - u)) x := fun x => by
+    -- elaborate the composition before comparing it with the goal (much cheaper unification)
+    have h := (continuous_parisiRecursion (F := fun _ : ℝ => f) (hL.continuous.comp continuous_snd)
       (fun _ => hL) 2 ζ (δ := fun u p => √(if p = 0 then u else b - u))
       (continuous_pi fun p => by split_ifs <;> fun_prop)).comp
         (by fun_prop : Continuous fun u : ℝ => (u, x))
+    exact h
   refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun u => (ζ 0 - ζ 1) / 2 *
       parisiDerivSecondMoment f 2 ζ (fun p => √(if p = 0 then u else b - u)) 1 x' -
         (ζ 0 - ζ 1) / 2 *

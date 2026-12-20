@@ -162,7 +162,7 @@ theorem integral_integral_prod_exp_abs_hopfieldCavityField_le [Fintype κ] [Deci
     have hk : ∀ k, |b σ k| ≤ (1 + B) / 2 := fun k => by
       have h1 : b σ k ^ 2 ≤ B := (Finset.single_le_sum (fun k _ => sq_nonneg (b σ k))
         (Finset.mem_univ k)).trans (hbsq σ)
-      nlinarith [sq_nonneg (|b σ k| - 1), sq_abs (b σ k)]
+      linarith [sq_nonneg (|b σ k| - 1), sq_abs (b σ k)]
     calc ∑ k ∈ J, |b σ k| ≤ ∑ _k ∈ J, (1 + B) / 2 := Finset.sum_le_sum fun k _ => hk k
       _ = _ := by rw [Finset.sum_const, nsmul_eq_mul]; ring
   -- the integrals
@@ -207,7 +207,7 @@ theorem integral_integral_prod_exp_abs_hopfieldCavityField_le [Fintype κ] [Deci
         refine Real.exp_le_exp.2 ?_
         have h2 : ∑ k, b σ k ^ 2 / 2 = (∑ k, b σ k ^ 2) / 2 := by rw [Finset.sum_div]
         rw [h2, hE]
-        nlinarith [hD σ, hl σ, hJ σ, hbsq σ]
+        linarith [hD σ, hl σ, hJ σ, hbsq σ]
     _ = _ := by
         rw [Finset.sum_const, Finset.card_univ, Fintype.card_fun, Fintype.card_units_int,
           nsmul_eq_mul, hE, hB, hn]

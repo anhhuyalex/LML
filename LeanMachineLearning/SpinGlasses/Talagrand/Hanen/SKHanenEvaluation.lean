@@ -213,7 +213,7 @@ theorem sk_hanen_truncated_rect_eval (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2 < 1) 
       (Filter.Eventually.of_forall hb)
     simpa [hZ] using this
   have hβm : (β ^ 2) ^ m ≤ 1 :=
-    pow_le_one₀ (sq_nonneg β) (by nlinarith [sq_nonneg β₀])
+    pow_le_one₀ (sq_nonneg β) (by linarith [sq_nonneg β₀])
   have hid : Z * (4 * β ^ 2 * A_sq / ((N : ℝ) + 1)) ^ m = β ^ (2 * m) * Z * T := by
     rw [hT, pow_mul, show 4 * β ^ 2 * A_sq / ((N : ℝ) + 1) = β ^ 2 * (4 * A_sq / ((N : ℝ) + 1))
       by ring, mul_pow]

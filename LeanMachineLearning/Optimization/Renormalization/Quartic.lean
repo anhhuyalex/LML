@@ -1243,8 +1243,6 @@ private lemma vertex_partner_wick_sum (A : QuarticCoupling ι) (K : Matrix ι ι
 -- The full sum-level collapse of the eighth-order Wick sum over `Sum (Fin 4) (Fin 4)`.
 -- Erase external leg `0` and split over its seven partners: three external legs reduce to the
 -- two-external sixth-order collapse, and four quartic legs reduce to the three-external collapse.
-set_option maxHeartbeats 800000 in
--- The nested eighth-order Wick recurrence and its finite coefficient sums exceed the default.
 omit [DecidableEq ι] in
 private lemma four_external_wick_sum (A : QuarticCoupling ι) (K : Matrix ι ι ℝ)
     (hKsymm : ∀ i j, K i j = K j i) (index : Fin 4 → ι) :

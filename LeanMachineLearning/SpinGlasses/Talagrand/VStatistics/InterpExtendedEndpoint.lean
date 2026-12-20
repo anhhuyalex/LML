@@ -223,6 +223,7 @@ theorem integrable_and_integral_cavityBg_one_eq_interp {R : Type*} [Fintype R]
     hG.comp (measurable_pi_iff.2 fun l =>
       (measurable_fst.comp ((measurable_pi_apply l).comp measurable_snd)).prodMk
         (measurable_pi_iff.2 fun k => (measurable_interpField_uncurry N M q s k).comp
+          (f := fun p : InterpDisorder N M × (R → InterpState N M) => (p.1, p.2 l))
           (measurable_fst.prodMk ((measurable_pi_apply l).comp measurable_snd))))
   have hγ := measurable_interpEnergy_uncurry N M hV q r s
   have hEn (w : (Fin (N + 1) → ℝ) × (SmartPathDisorder N M × (Fin M → ℝ))) :

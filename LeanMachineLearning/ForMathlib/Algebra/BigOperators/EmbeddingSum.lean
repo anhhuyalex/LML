@@ -388,7 +388,8 @@ theorem embeddingSum_nonneg [IsOrderedRing R] (ha : ∀ x ∈ S, ∀ y ∈ T, 0 
 `T ⊆ T'`. -/
 theorem embeddingSum_mono [IsOrderedRing R] (ha : ∀ x ∈ S, ∀ y ∈ T', 0 ≤ a x y)
     (h : T ⊆ T') : Z[a](S, T) ≤ Z[a](S, T') :=
-  Fintype.sum_embedding_comp_le (a := fun (x : {x // x ∈ S}) (y : {y // y ∈ T'}) => a x.1 y.1)
+  Fintype.sum_embedding_comp_le (α := {x // x ∈ S}) (β := {y // y ∈ T}) (β' := {y // y ∈ T'})
+    (a := fun x y => a x.1 y.1)
     (fun x y => ha x.1 x.2 y.1 y.2) ⟨fun y => ⟨y.1, h y.2⟩, fun _ _ hy =>
       Subtype.ext (Subtype.mk.inj hy)⟩
 

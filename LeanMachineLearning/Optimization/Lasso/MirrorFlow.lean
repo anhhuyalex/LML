@@ -1773,7 +1773,7 @@ theorem bregman_projection_fiber_norm_bound_fixed_initialization
     have hexp_le_one : Real.exp (-(‖ℓ‖ + 1)) ≤ 1 :=
       Real.exp_le_one_iff.mpr (by linarith [norm_nonneg ℓ])
     linarith [hεε₀, hexp_le_one]
-  have hlogε_le : Real.log ε ≤ -1 := by nlinarith [norm_nonneg ℓ, hL_ge]
+  have hlogε_le : Real.log ε ≤ -1 := by linarith [norm_nonneg ℓ, hL_ge]
   have hx_beta : entropyBregman x (ε • coordinateSquare α) ≤
       entropyBregman β (ε • coordinateSquare α) :=
     hx_min ⟨hβ_nonneg, hβ_eq⟩
@@ -1801,7 +1801,7 @@ theorem bregman_projection_fiber_norm_bound_fixed_initialization
       have hβ0 : (0 : ℝ) ≤ ‖β‖ := norm_nonneg _
       nlinarith [mul_le_mul_of_nonneg_right hratio (mul_nonneg hones_nonneg hβ0),
         mul_nonneg (norm_nonneg ℓ) hLm1, hβ0]
-    nlinarith [hterm1, hterm2, hterm3, hterm4]
+    linarith [hterm1, hterm2, hterm3, hterm4]
   have hxle : ‖x‖ ≤ (Fintype.card ι : ℝ) + ‖α‖ ^ 2 + ‖β‖ ^ 2 + K * ‖β‖ :=
     le_of_mul_le_mul_left (hstep.trans (by linarith [hcombine])) hpos
   have hβsq : ‖β‖ ^ 2 ≤ C₀ ^ 2 * ‖y‖ ^ 2 := by
@@ -1811,7 +1811,7 @@ theorem bregman_projection_fiber_norm_bound_fixed_initialization
       _ = C₀ ^ 2 * ‖y‖ ^ 2 := by ring
   have hβK : K * ‖β‖ ≤ K * C₀ * ‖y‖ :=
     mul_le_mul_of_nonneg_left hβ_norm hK0 |>.trans_eq (by ring)
-  have hamgm : ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := by nlinarith [sq_nonneg (‖y‖ - 1)]
+  have hamgm : ‖y‖ ≤ (1 + ‖y‖ ^ 2) / 2 := by linarith [sq_nonneg (‖y‖ - 1)]
   have hKC₀y : K * C₀ * ‖y‖ ≤ K * C₀ * ((1 + ‖y‖ ^ 2) / 2) :=
     mul_le_mul_of_nonneg_left hamgm (mul_nonneg hK0 hC₀0)
   have hy20 : (0 : ℝ) ≤ ‖y‖ ^ 2 := sq_nonneg _

@@ -235,13 +235,13 @@ theorem exists_integral_exp_half_sq_norm_shcherbinaTirozziCavity_le_exp
         split_ifs with hi
         · have h1 : (h * g₀ i + Real.sqrt (1 - t) * y) ^ 2 ≤
               2 * (h * g₀ i) ^ 2 + 2 * (Real.sqrt (1 - t) * y) ^ 2 := by
-            nlinarith [sq_nonneg (h * g₀ i - Real.sqrt (1 - t) * y)]
+            linarith [sq_nonneg (h * g₀ i - Real.sqrt (1 - t) * y)]
           have h2 : (Real.sqrt (1 - t) * y) ^ 2 ≤ y ^ 2 := by
             rw [mul_pow, Real.sq_sqrt (sub_nonneg.2 ht1)]
             exact mul_le_of_le_one_left (sq_nonneg y) (by linarith)
           linarith [show (h * g₀ i) ^ 2 = h ^ 2 * g₀ i ^ 2 by ring]
         · rw [add_zero, mul_zero, add_zero, mul_pow]
-          nlinarith [sq_nonneg (h * g₀ i)]
+          linarith [sq_nonneg (h * g₀ i)]
       calc ∑ i, a i ^ 2 ≤ ∑ i, (2 * h ^ 2 * g₀ i ^ 2 +
               2 * (if i = Fin.last N then y ^ 2 else 0)) := Finset.sum_le_sum fun i _ => hpt i
         _ = 2 * h ^ 2 * T + 2 * y ^ 2 := by

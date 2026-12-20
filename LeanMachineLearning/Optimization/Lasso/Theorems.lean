@@ -630,13 +630,13 @@ private lemma inner_diff_absolutelyContinuous
   convert absolutelyContinuousOnInterval_sum Finset.univ _ 0 s (fun i _ => h_coord_ac i) with τ
   simp [PiLp.inner_apply, PiLp.sub_apply, RCLike.inner_apply, mul_comm]
 /--
-Common core of `pathDelta_uniform_bound` and `pathDelta_uniform_bound_of_monotone`: the same
-uniform bound on `Δᵋ(τ)` over `[0,s]`, with the a.e. derivative bound `h_delta` (the conclusion of
-`positive_delta_complementarity_bound` or its monotone version) and the a.e. differentiability
-`h_pos_z` of `positiveZUpward`/`positiveZDownward` (`positiveZ_ae_differentiable` or its monotone
-version) taken as hypotheses.
+**Uniform bound on `Δᵋ` from an a.e. derivative bound.** The uniform bound on `Δᵋ(τ)` over
+`[0,s]` behind `pathDelta_uniform_bound` and `pathDelta_uniform_bound_of_monotone`, with the a.e.
+derivative bound `h_delta` (the conclusion of `positive_delta_complementarity_bound` or its
+monotone version) and the a.e. differentiability `h_pos_z` of `positiveZUpward`/`positiveZDownward`
+(`positiveZ_ae_differentiable` or its monotone version) taken as hypotheses.
 -/
-private lemma pathDelta_uniform_bound_core
+private lemma pathDelta_uniform_bound_of_deriv_bound
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ) (β : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
         (hu : ∀ ε > 0, posDlnGradientFlow M r lambda ε β (u ε))
@@ -781,7 +781,7 @@ private lemma pathDelta_uniform_bound
             (scaledPrimalPath x_lasso) τ
           ≤ C * (1 / Real.log (1 / ε) * (s + positiveZUpward x_lasso s) +
               positiveZDownward x_lasso s) + C * δ := by
-  exact pathDelta_uniform_bound_core M r lambda β u hu x_lasso
+  exact pathDelta_uniform_bound_of_deriv_bound M r lambda β u hu x_lasso
     (positive_delta_complementarity_bound M r lambda β u hdata hβ hu x_lasso hx_lasso
       h_local_affine h_regular h_lipschitz)
     (fun s hs => positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular)
@@ -816,7 +816,7 @@ private lemma pathDelta_uniform_bound_of_monotone
             (scaledPrimalPath x_lasso) τ
           ≤ C * (1 / Real.log (1 / ε) * (s + positiveZUpward x_lasso s) +
               positiveZDownward x_lasso s) + C * δ := by
-  exact pathDelta_uniform_bound_core M r lambda β u hu x_lasso
+  exact pathDelta_uniform_bound_of_deriv_bound M r lambda β u hu x_lasso
     (positive_delta_complementarity_bound_of_monotone M r lambda β u hdata hβ hu x_lasso
       hx_lasso h_mono h_regular h_lipschitz)
     (fun s hs => positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular)
@@ -928,7 +928,7 @@ private lemma positive_energy_deriv_bound_algebraic
       Real.sqrt (2 * C_D * δ_D) := by
     -- From h_D_tau, multiply by 2 and apply sqrt monotonicity
     have h_mul : 2 * pathDelta ≤ 2 * C_D * (1 / L * (s + z_up_s) + z_down_s) + 2 * C_D * δ_D := by
-      nlinarith
+      linarith
     have h_rhs_simp : 2 * C_D * (1 / L * (s + z_up_s) + z_down_s) + 2 * C_D * δ_D =
         2 * C_D / L * (s + z_up_s) + 2 * C_D * z_down_s + 2 * C_D * δ_D := by
       ring
@@ -984,13 +984,13 @@ private lemma positive_energy_deriv_bound_algebraic
         have h_cross_nonneg : 0 ≤ 2 * Real.sqrt A * Real.sqrt B +
             2 * Real.sqrt A * Real.sqrt C + 2 * Real.sqrt B * Real.sqrt C := by
           positivity
-        nlinarith
+        linarith
       -- From a² ≤ b² and a,b ≥ 0, deduce a ≤ b
       exact (sq_le_sq₀ h_nonneg_lhs h_nonneg_rhs).mp h_sq_le
     -- Rewrite √B as √(2·C_D)·√(z_down_s) using √(ab) = √a·√b (since 2·C_D ≥ 0)
     have h_sqrt_B : Real.sqrt B = Real.sqrt (2 * C_D) * Real.sqrt (z_down_s) := by
       rw [hB]
-      have h_nonneg_2CD : 0 ≤ 2 * C_D := by nlinarith
+      have h_nonneg_2CD : 0 ≤ 2 * C_D := by linarith
       rw [Real.sqrt_mul h_nonneg_2CD (z_down_s)]
     rw [h_sqrt_B] at h_sqrt_add
     -- Now combine: √(2·pathDelta) ≤ √(A+B+C) ≤ √A + √(2·C_D)·√(z_down_s) + √C
@@ -1035,12 +1035,13 @@ private lemma positive_energy_deriv_bound_algebraic
   linarith
 
 /--
-Common core of `positive_energy_deriv_bound` and `positive_energy_deriv_bound_of_monotone`: the
-same product-rule bound `deriv F τ ≤ deriv G τ`, with the a.e. differentiability `h_pos_z_diff`
-of `positiveZUpward`/`positiveZDownward` (from `positiveZ_ae_differentiable` or its monotone
-version) taken as a hypothesis.
+**Derivative bound, given the a.e. differentiability of `z↑` and `z↓`.** The product-rule bound
+`deriv F τ ≤ deriv G τ` for `F = E / (1 + τ λ)` and `G = K τ + (C_E / L) z↑ + C_E z↓`, with the
+a.e. differentiability `h_pos_z_diff` of `positiveZUpward`/`positiveZDownward` taken as a
+hypothesis. `positive_energy_deriv_bound` and `positive_energy_deriv_bound_of_monotone` supply it
+from `positiveZ_ae_differentiable` or its monotone version.
 -/
-private lemma positive_energy_deriv_bound_core
+private lemma positive_energy_deriv_bound_of_ae_differentiableAt
     {ι : Type*} [Fintype ι] {M : Matrix ι ι ℝ} {lambda : ℝ}
     (w zε z : ℝ → EuclideanSpace ℝ ι) (s C_E C_D L K δ_E δ_D : ℝ)
     (x_lasso : ℝ → EuclideanSpace ℝ ι)
@@ -1089,7 +1090,7 @@ private lemma positive_energy_deriv_bound_core
   set z_down' := deriv (positiveZDownward x_lasso) τ
   -- 1. φ is differentiable at τ
   have h_denom_pos : 0 < 1 + τ * lambda := by nlinarith
-  have h_denom_ne_zero : 1 + τ * lambda ≠ 0 := by nlinarith
+  have h_denom_ne_zero : 1 + τ * lambda ≠ 0 := by linarith
   have hφ_diff : DifferentiableAt ℝ φ τ := by
     have h_denom_diff : DifferentiableAt ℝ (fun τ' => 1 + τ' * lambda) τ :=
       ((differentiableAt_const (1 : ℝ)).add (differentiableAt_id.mul_const lambda))
@@ -1128,9 +1129,9 @@ private lemma positive_energy_deriv_bound_core
   -- 4. nonnegativity and upper bounds
   have hφ'_nonpos : deriv φ τ ≤ 0 := by
     rw [hφ'_formula]
-    have h_num_nonpos : -lambda ≤ 0 := by nlinarith
+    have h_num_nonpos : -lambda ≤ 0 := by linarith
     exact div_nonpos_of_nonpos_of_nonneg h_num_nonpos (by positivity)
-  have hφ_nonneg : 0 ≤ φ τ := div_nonneg (by norm_num) (by nlinarith)
+  have hφ_nonneg : 0 ≤ φ τ := div_nonneg (by norm_num) (by linarith)
   have hφ_le_one : φ τ ≤ 1 := (div_le_one (by nlinarith)).mpr (by nlinarith)
   have h_term1 : deriv φ τ * E τ ≤ 0 :=
     mul_nonpos_of_nonpos_of_nonneg hφ'_nonpos (hE_nonneg τ ⟨hτ0, hτs⟩)
@@ -1144,7 +1145,7 @@ private lemma positive_energy_deriv_bound_core
     refine Finset.sum_nonneg (fun i _ => ?_)
     refine intervalIntegral.integral_nonneg hs.le (fun u hu => ?_)
     have hu_nonneg : 0 ≤ u := hu.1
-    exact mul_nonneg (by nlinarith) (le_max_left 0 _)
+    exact mul_nonneg (by linarith) (le_max_left 0 _)
   have h_alg := positive_energy_deriv_bound_algebraic s C_E C_D L K δ_E δ_D
     z_up' z_down' (pathDelta M zε z τ) (positiveZUpward x_lasso s) (positiveZDownward x_lasso s)
     hL_pos hC_E_pos hC_D_nonneg hK_bound (h_D τ hτ_mem)
@@ -1162,9 +1163,9 @@ private lemma positive_energy_deriv_bound_core
       have h_zdn_nonneg : 0 ≤ z_down' := h_z_down_nn hτ_mem
       have h_inner_nonneg : 0 ≤ Real.sqrt (2 * pathDelta M zε z τ) +
           (1 / L) * (1 + z_up') + z_down' := by
-        have h1 : 0 ≤ 1 + z_up' := by nlinarith
+        have h1 : 0 ≤ 1 + z_up' := by linarith
         have h2 : 0 ≤ (1 / L) * (1 + z_up') := mul_nonneg h_one_div_L_nonneg h1
-        nlinarith
+        linarith
       nlinarith
     -- Since 0 ≤ φ τ ≤ 1 and RHS ≥ 0, we have φ τ * RHS ≤ RHS
     have h_φ_mul_RHS : φ τ * (C_E *
@@ -1228,8 +1229,8 @@ private lemma positive_energy_deriv_bound
     let G := fun (τ : ℝ) =>
       K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
     ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-  exact positive_energy_deriv_bound_core w zε z s C_E C_D L K δ_E δ_D x_lasso h_lambda_nonneg
-    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
+  exact positive_energy_deriv_bound_of_ae_differentiableAt w zε z s C_E C_D L K δ_E δ_D x_lasso
+    h_lambda_nonneg hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
     hE_diff_ae h_E h_D hC_E_pos
     (positiveZ_ae_differentiable x_lasso s hs h_local_affine h_regular) hs
 
@@ -1282,8 +1283,8 @@ private lemma positive_energy_deriv_bound_of_monotone
     let G := fun (τ : ℝ) =>
       K * τ + C_E / L * positiveZUpward x_lasso τ + C_E * positiveZDownward x_lasso τ
     ∀ᵐ τ ∂volume, τ ∈ Set.Icc (0 : ℝ) s → deriv F τ ≤ deriv G τ := by
-  exact positive_energy_deriv_bound_core w zε z s C_E C_D L K δ_E δ_D x_lasso h_lambda_nonneg
-    hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
+  exact positive_energy_deriv_bound_of_ae_differentiableAt w zε z s C_E C_D L K δ_E δ_D x_lasso
+    h_lambda_nonneg hL_pos hC_D_nonneg hE_nonneg hK_bound h_z_up_nonneg h_z_down_nonneg hδ_E_nonneg
     hE_diff_ae h_E h_D hC_E_pos
     (positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular) hs
 
@@ -1393,7 +1394,7 @@ private lemma positive_energy_G_bound
     simp only [positiveZDownward_def]
     exact Finset.sum_nonneg fun i _ =>
       intervalIntegral.integral_nonneg hs.le fun u hu =>
-        mul_nonneg (by nlinarith [hu.1]) (le_max_left 0 _)
+        mul_nonneg (by linarith [hu.1]) (le_max_left 0 _)
   have h_leading := leading_term_bound s lambda C_E C_D (positiveZDownward x_lasso s)
     hs h_lambda_nonneg hz_nonneg
   have h_delta_D := delta_D_bound s lambda C_E C_D δ δ_D
@@ -1403,18 +1404,18 @@ private lemma positive_energy_G_bound
     have h_eq : (1 + s * lambda) * s * (s * δ / (4 * (1 + s * lambda))) = s^2 * δ / 4 := by
       field_simp [show 1 + s * lambda ≠ 0 by nlinarith]
     rw [h_eq]
-  nlinarith [h_leading, h_delta_D, h_delta_E, hR]
+  linarith [h_leading, h_delta_D, h_delta_E, hR]
 
 /--
-Common core of `positive_energy_integrated_bound` and
-`positive_energy_integrated_bound_of_monotone`: the same integrated energy bound, with the three
-analytic inputs taken as hypotheses: the a.e. energy differential inequality `h_energy` (the
+**Integrated energy bound from the energy differential inequality.** The bound behind
+`positive_energy_integrated_bound` and `positive_energy_integrated_bound_of_monotone`, with the
+three analytic inputs taken as hypotheses: the a.e. energy differential inequality `h_energy` (the
 conclusion of `positive_energy_differential_inequality` or its monotone version), the uniform
 bound `h_delta` on `Δᵋ` (`pathDelta_uniform_bound` or its monotone version), and the a.e.
 differentiability `h_pos_z` of `positiveZUpward`/`positiveZDownward`
 (`positiveZ_ae_differentiable` or its monotone version).
 -/
-private lemma positive_energy_integrated_bound_core
+private lemma positive_energy_integrated_bound_of_differential_inequality
     (M Mdagger : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (β : EuclideanSpace ℝ ι)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
@@ -1639,7 +1640,7 @@ private lemma positive_energy_integrated_bound_core
       hD_τ
     have h_sqrt_le : Real.sqrt (2 * pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
         (scaledPrimalPath x_lasso) τ) ≤ Real.sqrt (2 * D) :=
-      Real.sqrt_le_sqrt (by nlinarith)
+      Real.sqrt_le_sqrt (by linarith)
     have h_bound := hτE_bound hτ_mem
     -- Expand the RHS of h_bound
     have h_expand : C_E * (Real.sqrt (2 * pathDelta M
@@ -1662,7 +1663,7 @@ private lemma positive_energy_integrated_bound_core
     bound_of_deriv_bound hs.le h_deriv_le hF0 hG0 hF_ac hG_ac
   -- Step 12: from F(s) ≤ G(s) to E(s) ≤ (1+sλ)·G(s)
   have h_denom_pos : 0 < 1 + s * lambda := by nlinarith
-  have h_denom_ne : 1 + s * lambda ≠ 0 := by nlinarith
+  have h_denom_ne : 1 + s * lambda ≠ 0 := by linarith
   have h_Es_eq : inner ℝ (w s) (posIntegratedTrajectoryRescaled ε (u ε) s -
       scaledPrimalPath x_lasso s) +
       pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
@@ -1783,8 +1784,8 @@ lemma positive_energy_integrated_bound
         pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
           (scaledPrimalPath x_lasso) s
       ≤ s^2 * (C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ) := by
-  exact positive_energy_integrated_bound_core M Mdagger r lambda β u hdata hu x_lasso w hdual
-    h_regular
+  exact positive_energy_integrated_bound_of_differential_inequality M Mdagger r lambda β u hdata hu
+    x_lasso w hdual h_regular
     (positive_energy_differential_inequality M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso w
       hdual hdual_selected h_regular h_lipschitz h_local_affine)
     (pathDelta_uniform_bound M r lambda β u hdata hβ hu x_lasso hx_lasso
@@ -1826,8 +1827,8 @@ lemma positive_energy_integrated_bound_of_monotone
         pathDelta M (fun ρ => posIntegratedTrajectoryRescaled ε (u ε) ρ)
           (scaledPrimalPath x_lasso) s
       ≤ s^2 * (C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ) := by
-  exact positive_energy_integrated_bound_core M Mdagger r lambda β u hdata hu x_lasso w hdual
-    h_regular
+  exact positive_energy_integrated_bound_of_differential_inequality M Mdagger r lambda β u hdata hu
+    x_lasso w hdual h_regular
     (positive_energy_differential_inequality_of_monotone M Mdagger r lambda β u hdata hβ hu
       x_lasso hx_lasso w hdual hdual_selected h_regular h_lipschitz h_mono)
     (pathDelta_uniform_bound_of_monotone M r lambda β u hdata hβ hu x_lasso hx_lasso
@@ -1835,11 +1836,12 @@ lemma positive_energy_integrated_bound_of_monotone
     (fun s hs => positiveZ_ae_differentiable_of_monotone x_lasso s hs h_mono h_regular)
 
 /--
-Common core of `positive_path_energy_bound` and `positive_path_energy_bound_of_monotone`: the same
-bound on the positive-lasso objective, with the integrated energy bound `h_int` (the conclusion of
-`positive_energy_integrated_bound` or its monotone version) taken as a hypothesis.
+**Positive-lasso suboptimality from the integrated energy bound.** The bound on the positive-lasso
+objective behind `positive_path_energy_bound` and `positive_path_energy_bound_of_monotone`, with
+the integrated energy bound `h_int` (the conclusion of `positive_energy_integrated_bound` or its
+monotone version) taken as a hypothesis.
 -/
-private theorem positive_path_energy_bound_core
+private theorem positive_path_energy_bound_of_integrated_bound
     (M : Matrix ι ι ℝ) (r : EuclideanSpace ℝ ι) (lambda : ℝ)
     (u : ℝ → ℝ → EuclideanSpace ℝ ι)
     (hdata : ProblemData M r lambda)
@@ -2021,7 +2023,8 @@ theorem positive_path_energy_bound
         (posAverageTrajectory (u ε) (posTimeFromRescaled ε s))
       ≤ posLassoMin M r lambda s +
         C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
-  exact positive_path_energy_bound_core M r lambda u hdata x_lasso hx_lasso w hdual_selected
+  exact positive_path_energy_bound_of_integrated_bound M r lambda u hdata x_lasso hx_lasso w
+    hdual_selected
     (positive_energy_integrated_bound M Mdagger r lambda β u hdata hβ hu x_lasso hx_lasso w
       hdual hdual_selected h_regular h_lipschitz h_local_affine)
 
@@ -2059,7 +2062,8 @@ theorem positive_path_energy_bound_of_monotone
         (posAverageTrajectory (u ε) (posTimeFromRescaled ε s))
       ≤ posLassoMin M r lambda s +
         C * suboptimalityGap lambda s (positiveZDownward x_lasso s) + δ := by
-  exact positive_path_energy_bound_core M r lambda u hdata x_lasso hx_lasso w hdual_selected
+  exact positive_path_energy_bound_of_integrated_bound M r lambda u hdata x_lasso hx_lasso w
+    hdual_selected
     (positive_energy_integrated_bound_of_monotone M Mdagger r lambda β u hdata hβ hu x_lasso
       hx_lasso w hdual hdual_selected h_regular h_lipschitz h_mono)
 
