@@ -508,7 +508,10 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
         3 * (√(N * H + 2 ^ 2 * ∑' p, b N p ^ 2 + 2 * (C : ℝ) ^ 2 * (N * α).toNNReal) +
           2 * √(Var[fun u_c => Real.log (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i).toReal;
             cascadeLaw(ζ)]) + ε N)) / (s N * b N p ^ 2)) atTop (𝓝 0)) :
-    ∃ L : ℕ → Finset (Fin r → ℕ), ∀ x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin (m N) → ℝ),
+    ∃ L : ℕ → Finset (Fin r → ℕ),
+      (∀ N, (fun _ : Fin r => (0 : ℕ)) ∈ L N ∧
+        (N ≠ 0 → ∫ u_c, -Real.log (∑ β ∈ L N, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1)) ∧
+      ∀ x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin (m N) → ℝ),
       (∀ N, x N ∈ comparisonBox[r, m N, α, H]) →
       (∀ N, IsMinOn (cascadeComparisonFunctional (N := N) ζ (L N) f (b N) (q N) (S_q N) (V_q N)
         (δ N) (enum N) (pen N ∘ enum N)) comparisonBox[r, m N, α, H] (x N)) →
@@ -530,32 +533,38 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
         ∀ᵐ B ∂(ν : Measure (ℕ → ℕ → ℝ × ℝ)), (Matrix.of fun l l' => (B l l').1).PosSemidef ∧
           (Matrix.of fun l l' => (B l l').2).PosSemidef ∧
           ∀ l, (B l l).1 ∈ ({1} : Set ℝ) ∧ (B l l).2 ∈ ({1} : Set ℝ) := by
-  have hex : ∀ N, ∃ L₀ : Finset (Fin r → ℕ), N ≠ 0 → (fun _ : Fin r => 0) ∈ L₀ ∧ _ ∧ _ :=
+  have hex : ∀ N, ∃ L₀ : Finset (Fin r → ℕ), (fun _ : Fin r => 0) ∈ L₀ ∧
+      (N ≠ 0 → (∫ u_c, -Real.log (∑ β ∈ L₀, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1) ∧ _ ∧ _) :=
     fun N => by
     rcases eq_or_ne N 0 with rfl | hN
-    · exact ⟨∅, fun h => absurd rfl h⟩
-    obtain ⟨L₀, hL₀⟩ := ((eventually_finset_mem_atTop (fun _ => 0)).and
+    · exact ⟨{fun _ => 0}, by simp, fun h => absurd rfl h⟩
+    have hpen_ev : ∀ᶠ L : Finset (Fin r → ℕ) in atTop,
+        ∫ u_c, -Real.log (∑ β ∈ L, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1 :=
+      (tendsto_integral_neg_log_sum_cascadeWeight hζ0 hζ1 hmono).eventually
+        (eventually_le_nhds one_pos)
+    obtain ⟨L₀, hL₀⟩ := ((eventually_finset_mem_atTop (fun _ => 0)).and (hpen_ev.and
       ((eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le (N := N) hN hζ0
         hζ1 hmono hf hC (hb N) (hb0 N) (q N) (S_q N) (V_q N) (δ N) (enum N)
         (pen := pen N ∘ enum N) (fun _ => hpen N _) (hε N) (α := α) (H := H)).and
       ((eventually_all_finite (Set.finite_Iic r)).2 fun k hk =>
         eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le hN hζ0 hζ1 hmono hf
           hC (hb N) (hb0 N) (enum N) (α := α) (H := H) (ε := 1 / ((N : ℝ) + 1)) (by positivity)
-          k hk))).exists
-    exact ⟨L₀, fun _ => hL₀⟩
+          k hk)))).exists
+    exact ⟨L₀, hL₀.1, fun _ => hL₀.2⟩
   choose L hL using hex
   have hne : ∀ᶠ N in atTop, (L N).Nonempty :=
-    (eventually_ne_atTop 0).mono fun N hN => ⟨_, (hL N hN).1⟩
-  refine ⟨L, fun x hx hmin μ hμ l _ hl ν hν => ⟨?_, map_treeOverlap_eq_stepPath_of_tendsto hζ0
-    hζ1 hmono hf hne (fun N => (x N).1) (fun N => (x N).2.1) b
-    (fun N => extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)) hμ (fun k hk => ?_) hl hν,
-    exchangeable_and_ae_posSemidef_of_tendsto_overlapArray hf b enum hne x hμ hl hν⟩⟩
+    .of_forall fun N => ⟨_, (hL N).1⟩
+  refine ⟨L, fun N => ⟨(hL N).1, fun hN => ((hL N).2 hN).1⟩, fun x hx hmin μ hμ l _ hl ν hν =>
+    ⟨?_, map_treeOverlap_eq_stepPath_of_tendsto hζ0
+      hζ1 hmono hf hne (fun N => (x N).1) (fun N => (x N).2.1) b
+      (fun N => extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ)) hμ (fun k hk => ?_) hl hν,
+      exchangeable_and_ae_posSemidef_of_tendsto_overlapArray hf b enum hne x hμ hl hν⟩⟩
   swap
   · refine tendsto_iff_norm_sub_tendsto_zero.2 (squeeze_zero_norm' ?_
       tendsto_one_div_add_atTop_nhds_zero_nat)
     filter_upwards [eventually_ne_atTop 0] with N hN
     rw [norm_norm]
-    exact (hL N hN).2.2 k hk (x N) (hx N)
+    exact ((hL N).2 hN).2.2 k hk (x N) (hx N)
   refine ghirlandaGuerra_prod_of_tendsto hν (K := 1) (.of_forall fun N k k' _ => ?_)
     fun n k m₁ m₂ p₁ p₂ hp => ?_
   · have hset : MeasurableSet {B : ℕ → ℕ → ℝ × ℝ | |(B k k').1| ≤ 1 ∧ |(B k k').2| ≤ 1} :=
@@ -574,7 +583,7 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
           abs_prefixOverlap_add_one_div_le_one _ _⟩)
   · refine squeeze_zero_norm' (hl (((hpair (p₁, p₂) hp).and (eventually_ne_atTop 0)).mono
       fun N ⟨⟨⟨j, hj⟩, hbp, hpp, hs0, hs2, hB⟩, hN⟩ => ?_)) ((hrate (p₁, p₂) hp).mono_left hl)
-    have h := (hL N hN).2.1 (x N) (hx N) (hmin N) j (hj ▸ hbp) (by simpa [hj] using hpp) (s N)
+    have h := ((hL N).2 hN).2.1 (x N) (hx N) (hmin N) j (hj ▸ hbp) (by simpa [hj] using hpp) (s N)
       hs0 hs2 (by simpa [hj] using hB) _ (hμ N) n k m₁ m₂
     rw [Function.comp_apply, hj] at h
     rw [Real.norm_eq_abs]
@@ -708,7 +717,10 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn_dyadic
     (has : Tendsto (fun N : ℕ => N * s N / a N ^ 2) atTop (𝓝 0))
     (hsa : Tendsto (fun N : ℕ => √N / (s N * a N ^ 2)) atTop (𝓝 0))
     (q : ℕ → Fin (r + 1) → ℝ) (S_q V_q δ : ℕ → ℝ) (α H : ℝ) :
-    ∃ L : ℕ → Finset (Fin r → ℕ), ∀ x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin N → ℝ),
+    ∃ L : ℕ → Finset (Fin r → ℕ),
+      (∀ N, (fun _ : Fin r => (0 : ℕ)) ∈ L N ∧
+        (N ≠ 0 → ∫ u_c, -Real.log (∑ β ∈ L N, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1)) ∧
+      ∀ x : ∀ N, ℝ × (Fin (r + 1) → ℝ) × (Fin N → ℝ),
       (∀ N, x N ∈ comparisonBox[r, N, α, H]) →
       (∀ N, IsMinOn (cascadeComparisonFunctional (N := N) ζ (L N) f (b N) (q N) (S_q N) (V_q N)
         (δ N) (enum N) (pen N ∘ enum N)) comparisonBox[r, N, α, H] (x N)) →

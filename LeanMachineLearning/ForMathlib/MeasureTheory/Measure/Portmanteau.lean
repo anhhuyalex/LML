@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Real.Cardinality
 public import Mathlib.MeasureTheory.Measure.Portmanteau
 public import Mathlib.MeasureTheory.Measure.Support
+public import Mathlib.Topology.TietzeExtension
 
 /-!
 # Continuity sets, null-boundary thickenings, and finite partitions
@@ -28,8 +29,12 @@ Adapted from TauCeti's `TauCeti/MeasureTheory/Measure/Portmanteau.lean` and `Sma
   `MeasureTheory.ProbabilityMeasure.exists_measure_nndist_ge_le_of_tendsto`,
   `MeasureTheory.ProbabilityMeasure.eventually_measure_pos_of_tendsto_of_mem_support`: tail mass
   outside large balls and positivity on neighborhoods of points in the support.
-* `MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_abs_le`: convergence of the integrals of
-  a continuous function that is almost surely bounded by a constant.
+* `MeasureTheory.ProbabilityMeasure.ae_mem_of_tendsto_of_isClosed`,
+  `MeasureTheory.ProbabilityMeasure.tendsto_integral_of_ae_abs_le`,
+  `MeasureTheory.ProbabilityMeasure.tendsto_integral_mul_comp_of_ae_mem_closed`,
+  `MeasureTheory.ProbabilityMeasure.tendsto_integral_mul_comp_of_ae_mem_finset`:
+  closed-support stability and convergence of integrals of continuous functions that are almost
+  surely bounded or multiplied by functions continuous on a closed or finite support.
 -/
 
 @[expose] public section
@@ -240,6 +245,18 @@ end Support
 
 section Integral
 
+/-- A closed set carrying `μ i` almost surely eventually also carries the weak limit `ν` almost
+surely. -/
+theorem ae_mem_of_tendsto_of_isClosed {X ι : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X] {l : Filter ι} [l.NeBot]
+    {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν)) {s : Set X}
+    (hs : IsClosed s) (hmem : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), x ∈ s) :
+    ∀ᵐ x ∂(ν : Measure X), x ∈ s := by
+  have h1 := limsup_measure_closed_le_of_tendsto h hs
+  rw [limsup_congr (hmem.mono fun i hi => (mem_ae_iff_prob_eq_one hs.measurableSet).1 hi),
+    limsup_const] at h1
+  exact (mem_ae_iff_prob_eq_one hs.measurableSet).2 (le_antisymm prob_le_one h1)
+
 /-- **Weak convergence and unbounded test functions on a bounded range.**  Let `μ i → ν` weakly and
 let `g` be a continuous function with `|g| ≤ K` almost surely for `μ i`, eventually in `i`.  Then
 `|g| ≤ K` almost surely for `ν`, and the integrals of `g` converge, although `g` need not be
@@ -250,12 +267,8 @@ theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
     (hg : Continuous g) {K : ℝ} (hK : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), |g x| ≤ K) :
     (∀ᵐ x ∂(ν : Measure X), |g x| ≤ K) ∧
       Tendsto (fun i => ∫ x, g x ∂(μ i : Measure X)) l (𝓝 (∫ x, g x ∂(ν : Measure X))) := by
-  have hcl : IsClosed {x | |g x| ≤ K} := isClosed_le hg.abs continuous_const
-  have hν : ∀ᵐ x ∂(ν : Measure X), |g x| ≤ K := by
-    have h1 := limsup_measure_closed_le_of_tendsto h hcl
-    rw [limsup_congr (hK.mono fun i hi => (mem_ae_iff_prob_eq_one hcl.measurableSet).1 hi),
-      limsup_const] at h1
-    exact (mem_ae_iff_prob_eq_one hcl.measurableSet).2 (le_antisymm prob_le_one h1)
+  have hν : ∀ᵐ x ∂(ν : Measure X), |g x| ≤ K :=
+    ae_mem_of_tendsto_of_isClosed h (isClosed_le hg.abs continuous_const) hK
   refine ⟨hν, ?_⟩
   -- the function `g`, cut off at `-K` and `K`
   let f : BoundedContinuousFunction X ℝ :=
@@ -270,6 +283,69 @@ theorem tendsto_integral_of_ae_abs_le {X ι : Type*} [TopologicalSpace X]
       rw [min_eq_right (abs_le.1 hx).2, max_eq_right (abs_le.1 hx).1]
   rw [← hf hν]
   exact (ProbabilityMeasure.tendsto_iff_forall_integral_tendsto.1 h f).congr' (hK.mono fun i => hf)
+
+/-- **Weak convergence with a factor continuous on a closed support.** Let `μ i → ν` weakly, let
+`g₁` be continuous and eventually bounded by `K` almost surely, and let `g₂` be continuous and
+eventually carried by a closed set `S` in a normal space. Then `S` carries `g₂` almost surely
+under `ν`, and for every `φ` that is continuous and bounded by `M` on `S`,
+`∫ g₁ * (φ ∘ g₂) d(μ i) → ∫ g₁ * (φ ∘ g₂) dν`. -/
+theorem tendsto_integral_mul_comp_of_ae_mem_closed {X Y ι : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X]
+    [TopologicalSpace Y] [NormalSpace Y] {l : Filter ι} [l.NeBot]
+    {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν))
+    {g₁ : X → ℝ} (hg₁ : Continuous g₁) {K : ℝ}
+    (hK : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), |g₁ x| ≤ K)
+    {g₂ : X → Y} (hg₂ : Continuous g₂) {S : Set Y} (hSc : IsClosed S)
+    (hS : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), g₂ x ∈ S)
+    {φ : Y → ℝ} (hφ : ContinuousOn φ S) {M : ℝ} (hM : ∀ y ∈ S, |φ y| ≤ M) :
+    (∀ᵐ x ∂(ν : Measure X), g₂ x ∈ S) ∧
+      Tendsto (fun i => ∫ x, g₁ x * φ (g₂ x) ∂(μ i : Measure X)) l
+        (𝓝 (∫ x, g₁ x * φ (g₂ x) ∂(ν : Measure X))) := by
+  have hνS : ∀ᵐ x ∂(ν : Measure X), g₂ x ∈ S :=
+    ae_mem_of_tendsto_of_isClosed h (hSc.preimage hg₂) hS
+  let φS : BoundedContinuousFunction S ℝ :=
+    .ofNormedAddCommGroup (fun y => φ y.1) (continuousOn_iff_continuous_domRestrict.1 hφ) M
+      fun y => by simpa [Real.norm_eq_abs] using hM y.1 y.2
+  obtain ⟨Φ, hΦn, hΦeq⟩ := BoundedContinuousFunction.exists_norm_eq_domRestrict_eq_of_closed φS hSc
+  have hΦS : ∀ y ∈ S, Φ y = φ y := fun y hy => by
+    have h := congrArg (fun f : BoundedContinuousFunction S ℝ => f ⟨y, hy⟩) hΦeq
+    exact h
+  have hΦb : ∀ y : Y, |Φ y| ≤ max M 0 := fun y =>
+    calc |Φ y| = ‖Φ y‖ := (Real.norm_eq_abs _).symm
+      _ ≤ ‖Φ‖ := Φ.norm_coe_le_norm y
+      _ = ‖φS‖ := hΦn
+      _ ≤ max M 0 := (BoundedContinuousFunction.norm_le (le_max_right M 0)).2 fun z => by
+          change |φ z.1| ≤ max M 0
+          exact (hM z.1 z.2).trans (le_max_left M 0)
+  have hmain := tendsto_integral_of_ae_abs_le h (hg₁.mul (Φ.continuous.comp hg₂))
+    (K := max K 0 * max M 0) (hK.mono fun i hi => hi.mono fun x hx => by
+      simp only [Pi.mul_apply, Function.comp_apply, abs_mul]
+      exact mul_le_mul (hx.trans (le_max_left K 0)) (hΦb (g₂ x)) (abs_nonneg _) (le_max_right K 0))
+  refine ⟨hνS, ?_⟩
+  rw [integral_congr_ae (g := fun x => g₁ x * φ (g₂ x)) (hνS.mono fun x hx => by
+    simp only [Pi.mul_apply, Function.comp_apply, hΦS (g₂ x) hx])] at hmain
+  exact hmain.2.congr' (hS.mono fun i hi =>
+    integral_congr_ae (hi.mono fun x hx => by
+      simp only [Pi.mul_apply, Function.comp_apply, hΦS (g₂ x) hx]))
+
+/-- **Weak convergence with a factor on a finite support.** In a normal `T1` space, every function
+`φ : Y → ℝ` is continuous and bounded on any finite set `S : Finset Y`, so
+`tendsto_integral_mul_comp_of_ae_mem_closed` applies with no regularity or bound on `φ`. -/
+theorem tendsto_integral_mul_comp_of_ae_mem_finset {X Y ι : Type*} [TopologicalSpace X]
+    [MeasurableSpace X] [OpensMeasurableSpace X] [HasOuterApproxClosed X]
+    [TopologicalSpace Y] [T1Space Y] [NormalSpace Y] {l : Filter ι} [l.NeBot]
+    {μ : ι → ProbabilityMeasure X} {ν : ProbabilityMeasure X} (h : Tendsto μ l (𝓝 ν))
+    {g₁ : X → ℝ} (hg₁ : Continuous g₁) {K : ℝ}
+    (hK : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), |g₁ x| ≤ K)
+    {g₂ : X → Y} (hg₂ : Continuous g₂) {S : Finset Y}
+    (hS : ∀ᶠ i in l, ∀ᵐ x ∂(μ i : Measure X), g₂ x ∈ (S : Set Y)) (φ : Y → ℝ) :
+    (∀ᵐ x ∂(ν : Measure X), g₂ x ∈ (S : Set Y)) ∧
+      Tendsto (fun i => ∫ x, g₁ x * φ (g₂ x) ∂(μ i : Measure X)) l
+        (𝓝 (∫ x, g₁ x * φ (g₂ x) ∂(ν : Measure X))) := by
+  have hM : ∀ y ∈ (S : Set Y), |φ y| ≤ ∑ z ∈ S, |φ z| := fun y hy =>
+    Finset.single_le_sum (fun z _ => abs_nonneg (φ z)) hy
+  exact tendsto_integral_mul_comp_of_ae_mem_closed h hg₁ hK hg₂ S.finite_toSet.isClosed hS
+    (continuousOn_iff_continuous_domRestrict.2 continuous_of_discreteTopology) hM
 
 end Integral
 

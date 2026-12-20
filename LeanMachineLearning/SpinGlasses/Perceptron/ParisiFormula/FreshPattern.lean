@@ -67,6 +67,28 @@ theorem exists_isQuantilePath {Γ : Measure (ℕ → ℕ → ℝ)} [IsProbabilit
   obtain ⟨p, h1, h2, h3⟩ := exists_monotoneOn_map_restrict_Ioo_eq hae
   exact ⟨p, ⟨h1, h2⟩, h3⟩
 
+/-- **The first component of a joint overlap law satisfies the Ghirlanda–Guerra overlap law.**
+If a probability law `μ` of arrays of pairs satisfies the joint Ghirlanda–Guerra identities, is
+invariant under the permutations of finitely many replicas, and its first component is almost surely
+positive semidefinite with diagonal `1`, then the law of the first component is a
+Ghirlanda–Guerra overlap law with diagonal `1`. -/
+theorem isGhirlandaGuerraOverlapLaw_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure μ]
+    (hgg : GhirlandaGuerra μ)
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      μ.map (fun B l l' => B (e l) (e l')) = μ)
+    (hR : ∀ᵐ B ∂μ, (Matrix.of fun l l' => (B l l').1).PosSemidef ∧ ∀ l, (B l l).1 = 1) :
+    IsGhirlandaGuerraOverlapLaw 1 (μ.map fun B l l' => (B l l').1) := by
+  have hm : Measurable fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1 := by fun_prop
+  have hS := (Matrix.isCompact_setOf_posSemidef_diag_mem (ι := ℕ) (𝕜 := ℝ)
+    (B := fun _ => {1}) fun _ => isCompact_singleton).isClosed.measurableSet
+  have hae := (ae_map_iff hm.aemeasurable hS).2 (hR.mono fun B hB => ⟨hB.1, fun l => hB.2 l⟩)
+  refine ⟨hgg.map measurable_fst, fun e he => ?_,
+    hae.mono fun R hR => hR.1, hae.mono fun R hR l => hR.2 l⟩
+  calc _ = (μ.map fun B l l' => B (e l) (e l')).map fun B l l' => (B l l').1 := by
+        rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
+        rfl
+    _ = _ := by rw [hexch e he]
+
 /-- **The first component of a joint overlap law has a quantile path.** If a law `μ` of arrays of
 pairs satisfies the joint Ghirlanda–Guerra identities, is invariant under the permutations of
 finitely many replicas, and its first component is almost surely positive semidefinite with
@@ -80,15 +102,7 @@ theorem exists_isQuantilePath_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)
   have hm : Measurable fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1 := by fun_prop
   have : IsProbabilityMeasure (μ.map fun B l l' => (B l l').1) :=
     (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
-  have hS := (Matrix.isCompact_setOf_posSemidef_diag_mem (ι := ℕ) (𝕜 := ℝ)
-    (B := fun _ => {1}) fun _ => isCompact_singleton).isClosed.measurableSet
-  have hae := (ae_map_iff hm.aemeasurable hS).2 (hR.mono fun B hB => ⟨hB.1, fun l => hB.2 l⟩)
-  refine exists_isQuantilePath ⟨hgg.map measurable_fst, fun e he => ?_,
-    hae.mono fun R hR => hR.1, hae.mono fun R hR l => hR.2 l⟩
-  calc _ = (μ.map fun B l l' => B (e l) (e l')).map fun B l l' => (B l l').1 := by
-        rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
-        rfl
-    _ = _ := by rw [hexch e he]
+  exact exists_isQuantilePath (isGhirlandaGuerraOverlapLaw_map_fst hgg hexch hR)
 
 /-- The quantile path is unique up to null sets. -/
 theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ → ℝ} (h : IsQuantilePath Γ p)
