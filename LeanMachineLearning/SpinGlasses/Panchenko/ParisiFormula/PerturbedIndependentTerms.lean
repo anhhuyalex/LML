@@ -102,6 +102,27 @@ variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Finite (α i)]
   {g : ∀ i k, α i → X i k → ℝ} {ρ : ι → ℕ → Type*} [∀ i p, Fintype (ρ i p)]
   {c : ∀ i, α i → ∀ p, ρ i p → ℝ} {K : ∀ i, α i → α i → ℝ}
 
+/-- Shared concentration-rate bound for independent energy terms with perturbation weights
+`s i * (1 / 2) ^ (p + 1)`. -/
+private theorem tendsto_root_independent_terms {S : ι → ℝ} {s : ι → ℝ}
+    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hSs : Tendsto (fun i => S i / s i ^ 4) l (𝓝 0)) :
+    Tendsto (fun i => √(√(3 ^ 2 * (s i ^ 2 / 3)) + √(S i)) / s i) l (𝓝 0) := by
+  have h1 := (((tendsto_inv_atTop_zero.comp hst).const_mul (√3)).add hSs.sqrt).sqrt
+  simp only [mul_zero, Real.sqrt_zero, add_zero] at h1
+  refine h1.congr fun i => ?_
+  have hs := hs0 i
+  have e1 : √(3 ^ 2 * (s i ^ 2 / 3)) = √3 * s i := by
+    rw [show (3 : ℝ) ^ 2 * (s i ^ 2 / 3) = 3 * s i ^ 2 by ring, Real.sqrt_mul zero_le_three,
+      Real.sqrt_sq hs.le]
+  have e2 : √(S i / s i ^ 4) = √(S i) / s i ^ 2 := by
+    rw [show s i ^ 4 = (s i ^ 2) ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg _),
+      Real.sqrt_sq (sq_nonneg _)]
+  have e3 : √3 * (s i)⁻¹ + √(S i) / s i ^ 2 = (√3 * s i + √(S i)) / s i ^ 2 := by
+    field_simp
+  simp only [comp_apply]
+  rw [e1, e2, e3, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq hs.le]
+
 /-- **The Ghirlanda–Guerra identities for energies with independent terms.** This is
 `exists_parameters_forall_ghirlandaGuerra` for the random energies `h i a + ∑ k, g i k a (x k)` with
 independent points `x k`, where `𝔼 exp |g i k a (x k)| ≤ C i k` for all configurations `a`, and for
@@ -139,22 +160,7 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_independent_terms
   have hc1 : ∀ i a p, c i a p ⬝ᵥ c i a p = 1 := fun i a p => by rw [hc, hK, one_pow]
   have hb : ∀ i, Summable fun p => s i * (1 / 2 : ℝ) ^ (p + 1) := fun i =>
     ((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _
-  have hroot : Tendsto (fun i => √(√(3 ^ 2 * (s i ^ 2 / 3)) + √(∑ k, C i k)) / s i) l (𝓝 0) := by
-    have h1 := (((tendsto_inv_atTop_zero.comp hst).const_mul (√3)).add hCs.sqrt).sqrt
-    simp only [mul_zero, Real.sqrt_zero, add_zero] at h1
-    refine h1.congr fun i => ?_
-    have hs := hs0 i
-    have e1 : √(3 ^ 2 * (s i ^ 2 / 3)) = √3 * s i := by
-      rw [show (3 : ℝ) ^ 2 * (s i ^ 2 / 3) = 3 * s i ^ 2 by ring, Real.sqrt_mul zero_le_three,
-        Real.sqrt_sq hs.le]
-    have e2 : √((∑ k, C i k) / s i ^ 4) = √(∑ k, C i k) / s i ^ 2 := by
-      rw [show s i ^ 4 = (s i ^ 2) ^ 2 by ring, Real.sqrt_div' _ (sq_nonneg _),
-        Real.sqrt_sq (sq_nonneg _)]
-    have e3 : √3 * (s i)⁻¹ + √(∑ k, C i k) / s i ^ 2 =
-        (√3 * s i + √(∑ k, C i k)) / s i ^ 2 := by
-      field_simp
-    simp only [comp_apply]
-    rw [e1, e2, e3, Real.sqrt_div' _ (sq_nonneg _), Real.sqrt_sq hs.le]
+  have hroot := tendsto_root_independent_terms hs0 hst hCs
   refine exists_parameters_forall_ghirlandaGuerra
     (H := fun i (ω : ∀ k, X i k) a => h i a + ∑ k, g i k a (ω k))
     (b := fun i p => s i * (1 / 2) ^ (p + 1))
@@ -163,6 +169,53 @@ theorem exists_parameters_forall_ghirlandaGuerra_of_independent_terms
       (hg i k a).comp (measurable_pi_apply k))) (fun i => ?_) hb
     (fun i p => mul_pos (hs0 i) (by positivity)) hc hK hG (fun _ _ _ => rfl) (fun i y hy => ?_)
     (fun p => hst.atTop_mul_const (by positivity)) (fun p => ?_) hA hm hM
+  · exact integrable_log_sum_exp fun a => (integrable_const _).add (integrable_finsetSum _
+      fun k _ => (memLp_two_comp_eval_of_integrable_exp_abs (hg i) (hgi i) k a).integrable
+        one_le_two)
+  · have := integral_abs_log_sum_exp_independent_terms_perturbation_sub_le (hg i) (hgi i) (hC i)
+      (h i) (hb i) (fun p => mul_nonneg (hs0 i).le (by positivity)) (hc1 i) (y := y) (K := 3)
+      (fun p => abs_le.2 ⟨by linarith [(hy p).1], (hy p).2⟩) fun _ => rfl
+    rwa [(hasSum_sq_mul_half_pow_succ (s i)).tsum_eq] at this
+  · simpa only [div_mul_eq_div_div, zero_div] using hroot.div_const ((1 / 2 : ℝ) ^ (p + 1))
+
+/-- **Uniform good parameter sets for energies with independent terms** (OpenAI Lemma 6.1,
+independent-terms form). Under the same assumptions as
+`exists_parameters_forall_ghirlandaGuerra_of_independent_terms`, there exist measurable sets
+`S i ⊆ [1, 2]^ℕ` with product uniform measure tending to `1` such that for *every* sequence `x i`
+eventually lying in `S i`, every weak limit of the overlap arrays satisfies the Ghirlanda–Guerra
+identities. -/
+theorem exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms
+    (hg : ∀ i k a, Measurable (g i k a))
+    (hgi : ∀ i k a, Integrable (fun t => Real.exp |g i k a t|) (μ i k)) {C : ∀ i, κ i → ℝ}
+    (hC : ∀ i k a, ∫ t, Real.exp |g i k a t| ∂μ i k ≤ C i k) (h : ∀ i, α i → ℝ) {s : ι → ℝ}
+    (hs0 : ∀ i, 0 < s i) (hst : Tendsto s l atTop)
+    (hCs : Tendsto (fun i => (∑ k, C i k) / s i ^ 4) l (𝓝 0))
+    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ i a, K i a a = 1)
+    {G : ∀ i, (ℕ → ℝ) → ((∀ k, X i k) × ∀ p, ρ i p → ℝ) → Measure (α i)}
+    (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a => h i a + ∑ k, g i k a (ω.1 k) +
+      ∑' q, ((s i * (1 / 2) ^ (q + 1) * y q) • c i a q) ⬝ᵥ ω.2 q) :
+    ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
+      (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Set.Icc 1 2) ∧
+      Tendsto (fun i => uniformParameters[ℕ].real (S i)) l (𝓝 1) ∧
+      ∀ (x : ι → ℕ → ℝ), (∀ᶠ i in l, x i ∈ S i) →
+        ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+          {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+          (∀ i, (Λ i).toMeasure = (((Measure.pi (μ i)).prod gaussianField[ρ i]).bind fun ω =>
+            Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
+          GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  have := fun i => Fintype.ofFinite (α i)
+  have hc1 : ∀ i a p, c i a p ⬝ᵥ c i a p = 1 := fun i a p => by rw [hc, hK, one_pow]
+  have hb : ∀ i, Summable fun p => s i * (1 / 2 : ℝ) ^ (p + 1) := fun i =>
+    ((summable_nat_add_iff 1).2 summable_geometric_two).mul_left _
+  have hroot := tendsto_root_independent_terms hs0 hst hCs
+  refine exists_good_parameters_forall_ghirlandaGuerra
+    (H := fun i (ω : ∀ k, X i k) a => h i a + ∑ k, g i k a (ω k))
+    (b := fun i p => s i * (1 / 2) ^ (p + 1))
+    (v := fun i => √(3 ^ 2 * (s i ^ 2 / 3)) + √(∑ k, C i k))
+    (fun i a => measurable_const.add (Finset.measurable_fun_sum _ fun k _ =>
+      (hg i k a).comp (measurable_pi_apply k))) (fun i => ?_) hb
+    (fun i p => mul_pos (hs0 i) (by positivity)) hc hK hG (fun _ _ _ => rfl) (fun i y hy => ?_)
+    (fun p => hst.atTop_mul_const (by positivity)) (fun p => ?_)
   · exact integrable_log_sum_exp fun a => (integrable_const _).add (integrable_finsetSum _
       fun k _ => (memLp_two_comp_eval_of_integrable_exp_abs (hg i) (hgi i) k a).integrable
         one_le_two)

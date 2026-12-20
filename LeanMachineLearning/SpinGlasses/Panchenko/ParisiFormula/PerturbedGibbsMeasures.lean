@@ -48,6 +48,92 @@ variable {ι : Type*} {l : Filter ι} {α : ι → Type*} [∀ i, Fintype (α i)
   {c : ∀ i, α i → ∀ p, ρ i p → ℝ} {b : ι → ℕ → ℝ} {H : ∀ i, Ω₀ i → α i → ℝ}
   {K : ∀ i, α i → α i → ℝ} {v : ι → ℝ}
 
+/-- Common defect family, measurability, integrability, mean convergence, and Ghirlanda–Guerra
+implication for perturbed Gibbs measures. -/
+private theorem perturbation_defect_ghirlandaGuerra
+    (hH : ∀ i a, Measurable fun ω => H i ω a)
+    (hZ : ∀ i, Integrable (fun ω => Real.log (∑ a, Real.exp (H i ω a))) (P₀ i))
+    (hb : ∀ i, Summable (b i)) (hb0 : ∀ i p, 0 < b i p)
+    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ i a, K i a a = 1)
+    {G : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → Measure (α i)}
+    (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a =>
+      H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)
+    {φ : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → ℝ} (hφ : ∀ i y ω, φ i y ω =
+      Real.log (∑ a, Real.exp (H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)))
+    (hv : ∀ i, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
+      ∫ ω, |φ i y ω - ∫ ω', φ i y ω' ∂((P₀ i).prod gaussianField[ρ i])|
+        ∂((P₀ i).prod gaussianField[ρ i]) ≤ v i)
+    (hbt : ∀ p, Tendsto (fun i => b i p) l atTop)
+    (hvb : ∀ p, Tendsto (fun i => √(v i) / b i p) l (𝓝 0)) :
+    ∃ (J : Type) (_ : Countable J) (D : J → ∀ i : ι, (ℕ → ℝ) → ℝ),
+      (∀ j i, Measurable (D j i)) ∧
+      (∀ j i, Integrable (D j i) uniformParameters[ℕ]) ∧
+      (∀ j, Tendsto (fun i => ∫ y, |D j i y| ∂uniformParameters[ℕ]) l (𝓝 0)) ∧
+      ∀ (x : ι → ℕ → ℝ), (∀ j, Tendsto (fun i => D j i (x i)) l (𝓝 0)) →
+        ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+          {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+          (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
+            Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
+          GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  have hGp : ∀ i y ω, IsProbabilityMeasure (G i y ω) := fun i y ω => by
+    rw [hG]
+    exact isProbabilityMeasure_tilted .of_finite
+  have hc1 : ∀ i a p, c i a p ⬝ᵥ c i a p = 1 := fun i a p => by rw [hc, hK, one_pow]
+  have hKle : ∀ i a a', |K i a a'| ≤ 1 := fun i =>
+    Matrix.abs_le_one_of_dotProduct_eq (c := fun a => c i a 0) (fun a a' => by simp [hc]) (hK i)
+  let J := Σ n : ℕ, Fin n × ({p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) × ℕ
+  let Φ : ∀ (j : J) (i : ι), (Fin j.1 → α i) → ℝ := fun j i σ =>
+    ∏ q, K i (σ q.1.1) (σ q.1.2) ^ j.2.2.1 q
+  have hΦ : ∀ j i σ, |Φ j i σ| ≤ 1 := fun j i σ =>
+    abs_prod_pow_le_one _ (fun _ _ => hKle i _ _) _
+  let D : J → ∀ i : ι, (ℕ → ℝ) → ℝ := fun j i y =>
+    (∫ ω, ∫ σ, Φ j i (fun r => σ (some r)) *
+        (∑ r ∈ univ.erase j.2.1, c i (σ (some j.2.1)) j.2.2.2 ⬝ᵥ c i (σ (some r)) j.2.2.2 -
+          Fintype.card (Fin j.1) * (c i (σ (some j.2.1)) j.2.2.2 ⬝ᵥ c i (σ none) j.2.2.2))
+            ∂(Measure.pi fun _ : Option (Fin j.1) => G i y ω) ∂((P₀ i).prod gaussianField[ρ i])) +
+      (∫ ω, ∫ σ, Φ j i σ ∂(Measure.pi fun _ : Fin j.1 => G i y ω)
+        ∂((P₀ i).prod gaussianField[ρ i])) *
+      ∫ ω, ∫ σ, c i (σ 0) j.2.2.2 ⬝ᵥ c i (σ 1) j.2.2.2 ∂(Measure.pi fun _ : Fin 2 => G i y ω)
+        ∂((P₀ i).prod gaussianField[ρ i])
+  have hDm : ∀ j i, Measurable (D j i) := fun j i => by
+    have hHa : ∀ a, AEMeasurable (fun ω => H i ω a) (P₀ i) := fun a => (hH i a).aemeasurable
+    exact (measurable_integral_gibbs_perturbation hHa (hG i) _).add
+      ((measurable_integral_gibbs_perturbation hHa (hG i) _).mul
+        (measurable_integral_gibbs_perturbation hHa (hG i) _))
+  have hDi : ∀ j i, Integrable (D j i) uniformParameters[ℕ] := fun j i =>
+    integrable_perturbation_defect (fun a => (hH i a).aemeasurable) (hG i) _ _ _ _
+  have hlim : ∀ j, Tendsto (fun i => ∫ y, |D j i y| ∂uniformParameters[ℕ]) l (𝓝 0) := fun j => by
+    have hlim' : Tendsto (fun i => (1 + √(v i)) / b i j.2.2.2) l (𝓝 0) := by
+      simpa only [add_div, add_zero] using ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop
+        (hbt j.2.2.2)).add (hvb j.2.2.2)
+    refine squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => abs_nonneg _) ?_
+      (by simpa only [mul_div_assoc, mul_zero] using hlim'.const_mul 15)
+    filter_upwards [hlim'.eventually_le_const one_pos] with i hi
+    exact (integral_abs_perturbation_defect_le (hH i) (hZ i) (hb i) (hb0 i) (hc1 i) (hG i) (hφ i)
+      (hv i) ((div_le_one (hb0 i _)).1 hi) j.2.1 (hΦ j i) fun _ => rfl).trans_eq
+        (mul_div_assoc _ _ _)
+  refine ⟨J, inferInstance, D, hDm, hDi, hlim, fun x hDx {l' _ Λ Λ'} hl hΛ' hΛ => ?_⟩
+  have hGm : ∀ i y, Measurable (G i y) := fun i y => by
+    simp only [funext (hG i y)]
+    exact measurable_count_tilted _ fun a => ((hH i a).comp measurable_fst).add
+      ((measurable_tsum_dotProduct _).comp measurable_snd)
+  refine ghirlandaGuerra_of_tendsto hΛ' (K := 1) (.of_forall fun i k k' _ => ?_)
+    fun n j m p hp => ?_
+  · rw [hΛ]
+    exact (ae_map_iff (measurable_array_of_uncurry (measurable_of_finite _)).aemeasurable
+      (measurableSet_le (by fun_prop) measurable_const)).2 (ae_of_all _ fun σ => hKle i _ _)
+  · have h := ((hDx ⟨n, j, m, p - 1⟩).mono_left hl).neg
+    rw [neg_zero] at h
+    refine h.congr fun i => ?_
+    have e := integral_pi_ghirlandaGuerra_defect_eq (hGm i (x i))
+      (measurable_of_finite (uncurry (K i))) (hΛ i) j
+      (f := fun R => ∏ q, R q ^ m q) (ψ := fun r => r ^ p) (by fun_prop) (by fun_prop) (C := 1)
+      (D := 1) (hΦ ⟨n, j, m, p⟩ i) fun a a' => by
+        rw [abs_pow]
+        exact pow_le_one₀ (abs_nonneg _) (hKle i _ _)
+    simp only [D, Φ, hc, Nat.sub_add_cancel hp, Fintype.card_fin]
+    rw [e, neg_neg]
+
 /-- **A choice of the parameters of the perturbation** (Panchenko, Section 3.2). For every `i` let
 `H i` be a random energy on a finite set `α i`, and let `K i` be a kernel with `K i a a = 1` such
 that `K i ^ (p + 1)` is the kernel of the scalar products of the vectors `c i a p`. Let the free
@@ -86,63 +172,61 @@ theorem exists_parameters_forall_ghirlandaGuerra
         (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
           Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
         GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
-  have hGp : ∀ i y ω, IsProbabilityMeasure (G i y ω) := fun i y ω => by
-    rw [hG]
-    exact isProbabilityMeasure_tilted .of_finite
-  have hc1 : ∀ i a p, c i a p ⬝ᵥ c i a p = 1 := fun i a p => by rw [hc, hK, one_pow]
-  have hKle : ∀ i a a', |K i a a'| ≤ 1 := fun i =>
-    Matrix.abs_le_one_of_dotProduct_eq (c := fun a => c i a 0) (fun a a' => by simp [hc]) (hK i)
-  -- the index set of the identities: the size of the sample, a replica, a monomial, a power
-  let J := Σ n : ℕ, Fin n × ({p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) × ℕ
-  let Φ : ∀ (j : J) (i : ι), (Fin j.1 → α i) → ℝ := fun j i σ =>
-    ∏ q, K i (σ q.1.1) (σ q.1.2) ^ j.2.2.1 q
-  have hΦ : ∀ j i σ, |Φ j i σ| ≤ 1 := fun j i σ =>
-    abs_prod_pow_le_one _ (fun _ _ => hKle i _ _) _
-  let D : J → ∀ i : ι, (ℕ → ℝ) → ℝ := fun j i y =>
-    (∫ ω, ∫ σ, Φ j i (fun r => σ (some r)) *
-        (∑ r ∈ univ.erase j.2.1, c i (σ (some j.2.1)) j.2.2.2 ⬝ᵥ c i (σ (some r)) j.2.2.2 -
-          Fintype.card (Fin j.1) * (c i (σ (some j.2.1)) j.2.2.2 ⬝ᵥ c i (σ none) j.2.2.2))
-            ∂(Measure.pi fun _ : Option (Fin j.1) => G i y ω) ∂((P₀ i).prod gaussianField[ρ i])) +
-      (∫ ω, ∫ σ, Φ j i σ ∂(Measure.pi fun _ : Fin j.1 => G i y ω)
-        ∂((P₀ i).prod gaussianField[ρ i])) *
-      ∫ ω, ∫ σ, c i (σ 0) j.2.2.2 ⬝ᵥ c i (σ 1) j.2.2.2 ∂(Measure.pi fun _ : Fin 2 => G i y ω)
-        ∂((P₀ i).prod gaussianField[ρ i])
-  have hlim : ∀ j, Tendsto (fun i => ∫ y, |D j i y| ∂uniformParameters[ℕ]) l
-      (𝓝 0) := fun j => by
-    have hlim' : Tendsto (fun i => (1 + √(v i)) / b i j.2.2.2) l (𝓝 0) := by
-      simpa only [add_div, add_zero] using ((tendsto_const_nhds (x := (1 : ℝ))).div_atTop
-        (hbt j.2.2.2)).add (hvb j.2.2.2)
-    refine squeeze_zero' (.of_forall fun i => integral_nonneg fun _ => abs_nonneg _) ?_
-      (by simpa only [mul_div_assoc, mul_zero] using hlim'.const_mul 15)
-    filter_upwards [hlim'.eventually_le_const one_pos] with i hi
-    exact (integral_abs_perturbation_defect_le (hH i) (hZ i) (hb i) (hb0 i) (hc1 i) (hG i) (hφ i)
-      (hv i) ((div_le_one (hb0 i _)).1 hi) j.2.1 (hΦ j i) fun _ => rfl).trans_eq
-        (mul_div_assoc _ _ _)
-  obtain ⟨x, δ, hδ, hx, hDx⟩ := exists_forall_tendsto_of_tendsto_integral_abs hA hm hM (D := D)
-    (fun j i => integrable_perturbation_defect (fun a => (hH i a).aemeasurable) (hG i) _ _ _ _) hlim
+  obtain ⟨J, _, D, -, hDi, hlim, hGG⟩ :=
+    perturbation_defect_ghirlandaGuerra hH hZ hb hb0 hc hK hG hφ hv hbt hvb
+  obtain ⟨x, δ, hδ, hx, hDx⟩ := exists_forall_tendsto_of_tendsto_integral_abs hA hm hM hDi hlim
     (p := fun _ y => ∀ p, y p ∈ Set.Icc 1 2) fun i =>
       Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
-  refine ⟨x, δ, hδ, hx, fun {l' _ Λ Λ'} hl hΛ' hΛ => ?_⟩
-  have hGm : ∀ i y, Measurable (G i y) := fun i y => by
-    simp only [funext (hG i y)]
-    exact measurable_count_tilted _ fun a => ((hH i a).comp measurable_fst).add
-      ((measurable_tsum_dotProduct _).comp measurable_snd)
-  refine ghirlandaGuerra_of_tendsto hΛ' (K := 1) (.of_forall fun i k k' _ => ?_)
-    fun n j m p hp => ?_
-  · rw [hΛ]
-    exact (ae_map_iff (measurable_array_of_uncurry (measurable_of_finite _)).aemeasurable
-      (measurableSet_le (by fun_prop) measurable_const)).2 (ae_of_all _ fun σ => hKle i _ _)
-  · have h := ((hDx ⟨n, j, m, p - 1⟩).mono_left hl).neg
-    rw [neg_zero] at h
-    refine h.congr fun i => ?_
-    have e := integral_pi_ghirlandaGuerra_defect_eq (hGm i (x i))
-      (measurable_of_finite (uncurry (K i))) (hΛ i) j
-      (f := fun R => ∏ q, R q ^ m q) (ψ := fun r => r ^ p) (by fun_prop) (by fun_prop) (C := 1)
-      (D := 1) (hΦ ⟨n, j, m, p⟩ i) fun a a' => by
-        rw [abs_pow]
-        exact pow_le_one₀ (abs_nonneg _) (hKle i _ _)
-    simp only [D, Φ, hc, Nat.sub_add_cancel hp, Fintype.card_fin]
-    rw [e, neg_neg]
+  exact ⟨x, δ, hδ, hx, fun {l' _ Λ Λ'} hl hΛ' hΛ => hGG x hDx hl hΛ' hΛ⟩
+
+/-- **Uniform good parameter sets for the Ghirlanda–Guerra identities** (OpenAI Lemma 6.1,
+general form). Under the same concentration assumptions as
+`exists_parameters_forall_ghirlandaGuerra`, there exist measurable sets `S i ⊆ [1, 2]^ℕ` whose
+product uniform measure tends to `1` such that for *every* sequence `x i` eventually lying in
+`S i`, every weak limit of the overlap arrays satisfies the Ghirlanda–Guerra identities. -/
+theorem exists_good_parameters_forall_ghirlandaGuerra
+    (hH : ∀ i a, Measurable fun ω => H i ω a)
+    (hZ : ∀ i, Integrable (fun ω => Real.log (∑ a, Real.exp (H i ω a))) (P₀ i))
+    (hb : ∀ i, Summable (b i)) (hb0 : ∀ i p, 0 < b i p)
+    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ i a, K i a a = 1)
+    {G : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → Measure (α i)}
+    (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a =>
+      H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)
+    {φ : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → ℝ} (hφ : ∀ i y ω, φ i y ω =
+      Real.log (∑ a, Real.exp (H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)))
+    (hv : ∀ i, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
+      ∫ ω, |φ i y ω - ∫ ω', φ i y ω' ∂((P₀ i).prod gaussianField[ρ i])|
+        ∂((P₀ i).prod gaussianField[ρ i]) ≤ v i)
+    (hbt : ∀ p, Tendsto (fun i => b i p) l atTop)
+    (hvb : ∀ p, Tendsto (fun i => √(v i) / b i p) l (𝓝 0)) :
+    ∃ S : ι → Set (ℕ → ℝ), (∀ i, MeasurableSet (S i)) ∧
+      (∀ i, ∀ y ∈ S i, ∀ p, y p ∈ Set.Icc 1 2) ∧
+      Tendsto (fun i => uniformParameters[ℕ].real (S i)) l (𝓝 1) ∧
+      ∀ (x : ι → ℕ → ℝ), (∀ᶠ i in l, x i ∈ S i) →
+        ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+          {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+          (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
+            Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
+          GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  obtain ⟨J, _, D, hDm, hDi, hlim, hGG⟩ :=
+    perturbation_defect_ghirlandaGuerra hH hZ hb hb0 hc hK hG hφ hv hbt hvb
+  obtain ⟨S₀, hS₀m, hS₀lim, hS₀good⟩ :=
+    exists_measurableSet_tendsto_one_and_forall_tendsto_of_tendsto_integral_abs hDm hDi hlim
+  let B : Set (ℕ → ℝ) := {y | ∀ p, y p ∈ Set.Icc 1 2}
+  have hBm : MeasurableSet B := by
+    have : B = ⋂ p : ℕ, (fun y : ℕ → ℝ => y p) ⁻¹' Set.Icc 1 2 := by
+      ext y; simp [B]
+    rw [this]
+    exact MeasurableSet.iInter fun p => measurableSet_Icc.preimage (measurable_pi_apply p)
+  have hBae : ∀ᵐ y ∂uniformParameters[ℕ], y ∈ B :=
+    Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
+  refine ⟨fun i => S₀ i ∩ B, fun i => (hS₀m i).inter hBm, fun i y hy => hy.2, ?_,
+    fun x hx {l' _ Λ Λ'} hl hΛ' hΛ =>
+      hGG x (hS₀good x (hx.mono fun _ h => h.1)) hl hΛ' hΛ⟩
+  refine hS₀lim.congr fun i => ?_
+  have heq : (S₀ i ∩ B : Set (ℕ → ℝ)) =ᵐ[uniformParameters[ℕ]] S₀ i :=
+    hBae.mono fun y hy => propext (and_iff_left hy)
+  exact measureReal_congr heq.symm
 
 /-- **A choice of the parameters for Gaussian Hamiltonians.** This is
 `exists_parameters_forall_ghirlandaGuerra` with the coefficients `b i p = 2^{-(p + 1)} s i` of the
