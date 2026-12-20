@@ -372,7 +372,8 @@ scoped notation "enrichedOverlap[" N ", " r "]" =>
 `enrichedOverlap[N, r] (σ l) (σ l')`, written out so that it is a plain lambda term. -/
 scoped notation "enrichedOverlapArray[" N ", " r "]" =>
   fun (σ : _ → (Fin N → ℤˣ) × _) l l' =>
-    ((N : ℝ)⁻¹ * ((fun i => ((Prod.fst (σ l) i : ℤ) : ℝ)) ⬝ᵥ fun i => ((Prod.fst (σ l') i : ℤ) : ℝ)),
+    ((N : ℝ)⁻¹ * ((fun i => ((Prod.fst (σ l) i : ℤ) : ℝ)) ⬝ᵥ
+      fun i => ((Prod.fst (σ l') i : ℤ) : ℝ)),
       ((Fin.prefixOverlap (Subtype.val (Prod.snd (σ l))) (Subtype.val (Prod.snd (σ l'))) : ℕ) +
         1 : ℝ) / (r + 1))
 

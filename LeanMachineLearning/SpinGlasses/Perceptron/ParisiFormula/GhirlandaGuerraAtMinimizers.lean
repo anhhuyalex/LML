@@ -332,6 +332,25 @@ theorem eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le {N : �
     linarith
 
 /-- Gibbs replica averages of the enriched model, averaged over the product of the law `P` of the
+leaf weights and the joint law of the pattern count and the disorder, are iterated averages over
+`P` and that joint law. -/
+theorem integral_prod_enrichedGibbs_replica_eq_integral_integral {N : ℕ} {V : Type*}
+    [DecidableEq V] {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
+    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
+    {R : Type*} [Fintype R] (Φ : (R → (Fin N → ℤˣ) × L) → ℝ) :
+    ∫ q, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
+        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L])) =
+      ∫ c, ∫ d, ∫ τ, Φ τ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w c, h, b, u, d.1, d.2])
+        ∂((poissonMeasure a).prod enrichedLaw[N, L]) ∂P := by
+  have hm := measurable_integral_pi_count_tilted (R := R) (Θ := fun _ => Φ)
+    (fun x => measurable_enrichedEnergy_uncurry hf hw h b u x) fun _ => measurable_const
+  obtain ⟨M, hM⟩ := Finite.exists_le fun σ => |Φ σ|
+  exact integral_prod _ (.of_bound hm.aestronglyMeasurable M (ae_of_all _ fun q =>
+    (Real.norm_eq_abs _).trans_le (abs_integral_pi_count_tilted_le _ hM)))
+
+/-- Gibbs replica averages of the enriched model, averaged over the product of the law `P` of the
 leaf weights, the Poisson law of the pattern count and the law of the disorder, are the iterated
 averages. -/
 theorem integral_prod_enrichedGibbs_replica_eq {N : ℕ} {V : Type*} [DecidableEq V]
@@ -348,14 +367,34 @@ theorem integral_prod_enrichedGibbs_replica_eq {N : ℕ} {V : Type*} [DecidableE
   have hm := measurable_integral_pi_count_tilted (R := R) (Θ := fun _ => Φ)
     (fun x => measurable_enrichedEnergy_uncurry hf hw h b u x) fun _ => measurable_const
   obtain ⟨M, hM⟩ := Finite.exists_le fun σ => |Φ σ|
-  have hb : ∀ q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ))), ‖∫ τ, Φ τ ∂(Measure.pi fun _ : R =>
-        enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])‖ ≤ M := fun q =>
-    (Real.norm_eq_abs _).trans_le (abs_integral_pi_count_tilted_le _ hM)
-  rw [integral_prod _ (.of_bound hm.aestronglyMeasurable M (ae_of_all _ hb))]
+  rw [integral_prod_enrichedGibbs_replica_eq_integral_integral hf hw h b u a Φ]
   exact integral_congr_ae (ae_of_all _ fun c => integral_prod _
     (.of_bound (hm.comp measurable_prodMk_left).aestronglyMeasurable M
-      (ae_of_all _ fun p => hb (c, p))))
+      (ae_of_all _ fun p => (Real.norm_eq_abs _).trans_le (abs_integral_pi_count_tilted_le _ hM))))
+
+/-- **Two-replica averages under the overlap-array law at a fixed `N`.** Under the law `Λ` of the
+overlap arrays of the enriched model, the mean of any measurable function `g` of the entry
+`B 0 1` is the annealed Gibbs average of `g` at the overlaps of two replicas. -/
+theorem integral_overlapArray_eq_integral_replica_pair {N : ℕ} {V : Type*} [DecidableEq V]
+    {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {w : Ω → L → ℝ}
+    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (a : ℝ≥0)
+    {Λ : Measure (ℕ → ℕ → ℝ × ℝ)} (hΛ : Λ = ((P.prod ((poissonMeasure a).prod
+      enrichedLaw[N, L])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+        enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2]).map
+      enrichedOverlapArray[N, r])
+    {g : ℝ × ℝ → ℝ} (hg : Measurable g) :
+    ∫ B, g (B 0 1) ∂Λ = ∫ q, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
+        g (enrichedOverlap[N, r] (τ 0) (τ 1))
+        ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
+        ∂(P.prod ((poissonMeasure a).prod enrichedLaw[N, L])) := by
+  subst hΛ
+  rw [integral_map (f := fun B : ℕ → ℕ → ℝ × ℝ => g (B 0 1))
+    measurable_enrichedOverlapArray.aemeasurable (hg.comp (by fun_prop)).aestronglyMeasurable]
+  exact Measure.integral_bind_infinitePi_count_tilted_comp
+    (Measurable.of_eval fun x => measurable_enrichedEnergy_uncurry hf hw h b u x).aemeasurable
+    Fin.val_injective (fun τ : Fin 2 → (Fin N → ℤˣ) × L => g (enrichedOverlap[N, r] (τ 0) (τ 1)))
 
 /-- **The law of the tree overlap of two replicas at a fixed `N`**: under the law `Λ` of the overlap
 arrays `(R, T)` of the enriched model, with the leaf weights `w ω_c` for `ω_c ~ P` and the pattern

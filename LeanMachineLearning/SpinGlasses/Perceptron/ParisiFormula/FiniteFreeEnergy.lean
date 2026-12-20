@@ -202,6 +202,30 @@ theorem abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le (hf : Measurable
       continuous_id).measurable.comp (hx j))).aemeasurable) (integrable_const _) (fun _ _ _ => hC _)
     r m
 
+/-- **The Poissonization error per spin** (OpenAI, proof of Proposition 5.1). With `N > 0` spins,
+replacing the `M` patterns by a Poisson number of patterns of mean `N α` changes the mean free
+energy per spin by at most `C (√α / √N + |α - M / N|)`. -/
+theorem abs_inv_mul_integral_poissonMeasure_perceptronFreeEnergy_sub_le (hN : N ≠ 0)
+    (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C) (hx : ∀ j, Measurable (x j))
+    (hα : 0 ≤ α) (M : ℕ) :
+    |(N : ℝ)⁻¹ * (∫ ξ, perceptronFreeEnergy f (fun a : Fin M => x a ξ) ∂P -
+        ∫ n, ∫ ξ, perceptronFreeEnergy f (fun a : Fin n => x a ξ) ∂P
+          ∂poissonMeasure ((N : ℝ) * α).toNNReal)| ≤
+      C * (√α / √N + |α - (M : ℝ) / N|) := by
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
+  have hcp := abs_integral_poissonMeasure_perceptronFreeEnergy_sub_le P hf hC hx
+    ((N : ℝ) * α).toNNReal M
+  rw [Real.coe_toNNReal _ (by positivity), abs_sub_comm,
+    show (N : ℝ) * α - M = N * (α - M / N) by field_simp, abs_mul, abs_of_pos hNpos,
+    Real.sqrt_mul hNpos.le] at hcp
+  have hinv : (N : ℝ)⁻¹ * √N = (√N)⁻¹ := eq_inv_of_mul_eq_one_left (by
+    rw [mul_assoc, Real.mul_self_sqrt hNpos.le, inv_mul_cancel₀ hNpos.ne'])
+  rw [abs_mul, abs_of_pos (inv_pos.2 hNpos)]
+  calc _ ≤ (N : ℝ)⁻¹ * (C * (√N * √α + N * |α - M / N|)) := by gcongr
+    _ = C * ((N : ℝ)⁻¹ * √N * √α + (N : ℝ)⁻¹ * N * |α - M / N|) := by ring
+    _ = C * (√α / √N + |α - (M : ℝ) / N|) := by
+      rw [hinv, inv_mul_cancel₀ hNpos.ne', div_eq_inv_mul]; ring
+
 /-- **The derivative in the mean number of patterns** (OpenAI, Lemma 5.3, Eq. (5.8)). With a
 Poisson number of patterns with mean `t > 0`, the derivative of the mean free energy in `t` is the
 mean increment from one more pattern. For patterns with any joint law and bounded `f`. -/
