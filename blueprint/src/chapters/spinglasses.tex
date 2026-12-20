@@ -2742,6 +2742,7 @@ matrix $\Sigma$. By Lemma~\ref{lem:sg:gram} its law is $\mathcal N(0,\Sigma)$.
 
 \begin{lemma}[Continuity of Gaussian integrals in the covariance matrix]\label{lem:sg:gausscont}
   \lean{ProbabilityTheory.continuousOn_integral_multivariateGaussian,
+        ProbabilityTheory.continuousOn_integral_multivariateGaussian_prod,
         ProbabilityTheory.continuousOn_integral_multivariateGaussian_of_bcf,
         ProbabilityTheory.continuousOn_integral_prod_multivariateGaussian,
         ProbabilityTheory.abs_integral_prod_multivariateGaussian_le}
@@ -2749,6 +2750,9 @@ matrix $\Sigma$. By Lemma~\ref{lem:sg:gram} its law is $\mathcal N(0,\Sigma)$.
 \pansource{(1.67)}
 Let $f$ be a bounded continuous function on $\mathbb R^k$ with values in a real normed space. Then
 $\Sigma\mapsto\int f\,d\mathcal N(0,\Sigma)$ is continuous on the set of positive semidefinite matrices.
+More generally, if $f$ is a bounded continuous function on $P\times\mathbb R^k$ for a first countable
+space $P$, then $(p,\Sigma)\mapsto\int f(p,x)\,d\mathcal N(0,\Sigma)(x)$ is continuous on
+$P\times\{\Sigma\succeq0\}$; the first statement is the case where $P$ is a point.
 Consequently, let $\psi:\mathbb R\to\mathbb R$ be continuous with $|\psi|\le M$, let $C:\mathcal
 X\to\mathbb R$ be continuous on a topological space $\mathcal X$, and for an array $Q\in\mathcal
 X^{k\times k}$ put

@@ -18,8 +18,10 @@ activation function, and `p` is the quantile path of the limiting overlap.
 
 ## Main results
 
-* `SpinGlasses.tendsto_integral_log_integral_exp_patternField`: the mean free energy of a fresh
-  pattern converges to the value of the recursion.
+* `SpinGlasses.tendsto_integral_log_integral_exp_patternField_comp`: the mean free energy of a
+  fresh pattern converges to the value of the recursion, for spins with extra coordinates.
+* `SpinGlasses.tendsto_integral_log_integral_exp_patternField`: the same for the perturbed
+  perceptron.
 * `SpinGlasses.tendsto_integral_log_sum_exp_add_pattern_sub`: the same statement for the increment
   of the free energy.
 
@@ -43,6 +45,43 @@ local notation "energy[" N ", " f ", " s ", " y ", " σ ", " z "]" =>
 
 variable {f F : ℝ → ℝ} {ι : Type*} {l : Filter ι} {N M : ι → ℕ} {s : ι → ℝ} {y : ι → ℕ → ℝ}
   {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)} {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} {p : ℝ → ℝ}
+
+/-- **The mean free energy of a fresh pattern for spins with extra coordinates** (OpenAI,
+Lemma 4.8). Let `G i a` be random probability measures on a finite type `S i` whose points carry
+the Ising spins `spin i s : Fin (N i) → ℤˣ` (for example spins with a label, with
+`spin i = Prod.fst`). If the laws `Λ i` of the spin-overlap arrays of i.i.d. samples converge to a
+Ghirlanda–Guerra law `Γ` with quantile path `p`, then the mean of
+`log ⟨exp F(N^{-1/2} spin(s) · x)⟩` for an independent standard Gaussian pattern `x` converges to
+the value of the recursion with the terminal function `F` at `p`. -/
+theorem tendsto_integral_log_integral_exp_patternField_comp (hN : ∀ i, N i ≠ 0)
+    (hF : Measurable F) (hFO : F =O[⊤] fun x => 1 + |x|) {S A : ι → Type} [∀ i, Finite (S i)]
+    [∀ i, MeasurableSpace (S i)] [∀ i, MeasurableSingletonClass (S i)]
+    [∀ i, MeasurableSpace (A i)] {μ : ∀ i, Measure (A i)} [∀ i, IsProbabilityMeasure (μ i)]
+    {G : ∀ i, A i → Measure (S i)} [∀ i a, IsProbabilityMeasure (G i a)]
+    (hG : ∀ i, Measurable (G i)) (spin : ∀ i, S i → Fin (N i) → ℤˣ)
+    (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
+      ((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a).map
+        fun σ k k' => overlap[N i, spin i (σ k), spin i (σ k')])
+    (hlim : Tendsto Λ l (𝓝 Γ)) (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ)))
+    (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
+    Tendsto (fun i => ∫ a, ∫ x, Real.log (∫ s, Real.exp (F patternField[N i, spin i s, x])
+        ∂G i a) ∂(Measure.pi fun _ : Fin (N i) => gaussianReal 0 1) ∂μ i) l
+      (𝓝 (monotonePathRecursion F 1 p)) :=
+  tendsto_integral_log_integral_exp_monotonePathRecursion hF hFO
+    (q := fun i σ τ => overlap[N i, spin i σ, spin i τ])
+    (g := fun i σ x => patternField[N i, spin i σ, x]) (fun _ => measurable_of_finite _)
+    (fun i σ => inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)) (spin i σ))
+    hG (fun i => measurable_from_prod_countable_right fun σ => by
+      simp only [Function.uncurry]; fun_prop)
+    (fun i => ⟨fun I => hasGaussianLaw_dotProduct_family
+      fun (σ : I) (j : Fin (N i)) => (√(N i : ℝ))⁻¹ * ((spin i σ.1 j : ℤ) : ℝ)⟩)
+    (fun i σ => integral_dotProduct_pi_gaussianReal _)
+    (fun i σ τ => by
+      rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
+      simp only [dotProduct, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)])
+    hΛ hlim hΓ hp
 
 /-- **The mean free energy of a fresh pattern in the perturbed perceptron.** Let the laws of the
 overlap arrays of perceptrons with `N i` spins and `M i` patterns converge weakly to a law with the
@@ -68,22 +107,8 @@ theorem tendsto_integral_log_integral_exp_patternField (hN : ∀ i, N i ≠ 0) (
       (∀ q : ℕ, (Fin (q + 1) → Fin (N i)) → ℝ) => energy[N i, f, s i, y i, σ, z] := fun i σ =>
     (Finset.measurable_fun_sum _ fun a _ => hf.comp (by fun_prop)).add
       ((measurable_tsum_dotProduct _).comp measurable_snd)
-  have hcov : ∀ i (σ τ : Fin (N i) → ℤˣ), ∫ x, patternField[N i, σ, x] * patternField[N i, τ, x]
-      ∂(Measure.pi fun _ : Fin (N i) => gaussianReal 0 1) = overlap[N i, σ, τ] := fun i σ τ => by
-    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-    simp only [dotProduct, Finset.mul_sum]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)]
-  exact tendsto_integral_log_integral_exp_monotonePathRecursion hF hFO
-    (S := fun i => Fin (N i) → ℤˣ) (q := fun i σ τ => overlap[N i, σ, τ])
-    (g := fun i σ x => patternField[N i, σ, x]) (fun i => measurable_of_finite _)
-    (fun i σ => inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)) σ)
-    (fun i => measurable_count_tilted _ (hHm i))
-    (fun i => measurable_from_prod_countable_right fun σ => by
-      simp only [Function.uncurry]; fun_prop)
-    (fun i => ⟨fun I => hasGaussianLaw_dotProduct_family
-      fun (σ : I) (j : Fin (N i)) => (√(N i : ℝ))⁻¹ * ((σ.1 j : ℤ) : ℝ)⟩)
-    (fun i σ => integral_dotProduct_pi_gaussianReal _) hcov hΛ hlim hΓ hp
+  exact tendsto_integral_log_integral_exp_patternField_comp hN hF hFO
+    (fun i => measurable_count_tilted _ (hHm i)) (fun _ => id) hΛ hlim hΓ hp
 
 /-- **The increment of the free energy in the number of patterns.** In the situation of
 `tendsto_integral_log_integral_exp_patternField`, the mean increment of

@@ -11,6 +11,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpd
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.PatternIncrement
 
 /-!
 # The upper bound for the Ising perceptron (Proposition 5.1)
@@ -544,47 +545,6 @@ theorem ae_map_enrichedOverlapArray_mem {r N : ℕ} {V : Type*} [DecidableEq V]
     (ae_of_all _ fun σ => ⟨(abs_enrichedOverlap_le_one (σ l) (σ l')).1, ?_⟩)
   exact ⟨Fin.prefixOverlap (σ l).2.1 (σ l').2.1, by push_cast; rfl⟩
 
-/-- **Lemma 4.8 for spins with labels and Gaussian patterns** (OpenAI, Lemma 4.8). Let `G i a` be
-random probability measures on labelled spin configurations `(Fin (N i) → ℤˣ) × X i`, `N i ≠ 0`.
-If the laws `Λ i` of the spin-overlap arrays `N⁻¹ σˡ · σˡ'` of i.i.d. samples converge to a
-Ghirlanda-Guerra law `Γ` with quantile path `p`, then the mean of `log ⟨exp f (N^{-1/2} σ · g)⟩`
-for a fresh standard Gaussian pattern `g` converges to `V_f(p)`. -/
-theorem tendsto_integral_log_integral_exp_patternField {f : ℝ → ℝ} (hf : Measurable f)
-    (hO : f =O[⊤] fun x => 1 + |x|) {ι : Type*} {l : Filter ι} {N : ι → ℕ} (hN : ∀ i, N i ≠ 0)
-    {X A : ι → Type} [∀ i, Finite (X i)] [∀ i, MeasurableSpace (X i)]
-    [∀ i, MeasurableSingletonClass (X i)] [∀ i, MeasurableSpace (A i)]
-    {μ : ∀ i, Measure (A i)} [∀ i, IsProbabilityMeasure (μ i)]
-    {G : ∀ i, A i → Measure ((Fin (N i) → ℤˣ) × X i)} [∀ i a, IsProbabilityMeasure (G i a)]
-    (hG : ∀ i, Measurable (G i)) {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
-    (hΛ : ∀ i, (Λ i : Measure (ℕ → ℕ → ℝ)) =
-      ((μ i).bind fun a => Measure.infinitePi fun _ : ℕ => G i a).map
-        fun σ l l' => (N i : ℝ)⁻¹ * ((fun j => (((σ l).1 j : ℤ) : ℝ)) ⬝ᵥ
-          fun j => (((σ l').1 j : ℤ) : ℝ)))
-    {Γ : ProbabilityMeasure (ℕ → ℕ → ℝ)} (hlim : Tendsto Λ l (𝓝 Γ))
-    (hΓ : IsGhirlandaGuerraOverlapLaw 1 (Γ : Measure (ℕ → ℕ → ℝ))) {p : ℝ → ℝ}
-    (hp : IsQuantilePath (Γ : Measure (ℕ → ℕ → ℝ)) p) :
-    Tendsto (fun i => ∫ a, ∫ ω, Real.log (∫ s, Real.exp (f patternField[N i, s.1, ω]) ∂G i a)
-      ∂(Measure.pi fun _ : Fin (N i) => gaussianReal 0 1) ∂μ i) l
-      (𝓝 (monotonePathRecursion f 1 p)) :=
-  tendsto_integral_log_integral_exp_monotonePathRecursion hf hO
-    (S := fun i => (Fin (N i) → ℤˣ) × X i) (Ω := fun i => Fin (N i) → ℝ)
-    (q := fun i x y => (N i : ℝ)⁻¹ * ((fun j => ((x.1 j : ℤ) : ℝ)) ⬝ᵥ fun j => ((y.1 j : ℤ) : ℝ)))
-    (fun _ => measurable_of_finite _)
-    (fun i σ => inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 (hN i)) σ.1)
-    hG (P := fun i => Measure.pi fun _ : Fin (N i) => gaussianReal 0 1)
-    (g := fun i σ z => patternField[N i, σ.1, z])
-    (fun i => measurable_from_prod_countable_right fun σ => by
-      simp only [Function.uncurry]; fun_prop)
-    (fun i => ⟨fun I => hasGaussianLaw_dotProduct_family
-      fun (σ : I) (j : Fin (N i)) => (√(N i : ℝ))⁻¹ * ((σ.1.1 j : ℤ) : ℝ)⟩)
-    (fun i σ => integral_dotProduct_pi_gaussianReal _)
-    (fun i σ τ => by
-      rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal]
-      simp only [dotProduct, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [mul_mul_mul_comm, ← mul_inv, Real.mul_self_sqrt (Nat.cast_nonneg _)])
-    hΛ hlim hΓ hp
-
 /-- **The comparison functional has a minimizer** on the compact box `comparisonBox[r, m, α, H]`.
 For `N = 0` the functional is an explicit affine function of the parameters. -/
 theorem exists_isMinOn_cascadeComparisonFunctional {r N m : ℕ} {ζ : ℕ → ℝ}
@@ -782,13 +742,13 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
       rw [tail_sum_eq_integral_stepPath hζ0 hζ1 hmono q0 hqm jf] at hle_lim
       exact hle_lim.trans_eq (htail j hj)
   -- Step 2: pass the `t`-derivative (5.8) to the limit using Lemma 4.8 to get `V_q + δ ≤ V_f(p)`
-  have hfresh := tendsto_integral_log_integral_exp_patternField hf
-    (isBigO_one_add_abs_of_forall_abs_le hC) (l := atTop) hidx_ne
+  have hfresh := tendsto_integral_log_integral_exp_patternField_comp (l := atTop) hidx_ne hf
+    (isBigO_one_add_abs_of_forall_abs_le hC)
     (μ := fun k => cascadeLaw(ζ).prod ((poissonMeasure ((idx k : ℝ) * (x (idx k)).1).toNNReal).prod
       enrichedLaw[idx k, L (idx k)]))
     (G := fun k a => enrichedGibbs[idx k, f, truncatedCascadeWeight (L (idx k)) a.1,
       (x (idx k)).2.1, b (idx k), extend (enum (idx k)) (x (idx k)).2.2 fun _ => (3 / 2 : ℝ),
-      a.2.1, a.2.2]) (fun k => hGm (idx k))
+      a.2.1, a.2.2]) (fun k => hGm (idx k)) (fun _ => Prod.fst)
     (Λ := fun k => (μ (idx k)).map fun B l l' => (B l l').1)
     (fun k => by
       change (μ (idx k) : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B l l' => (B l l').1) = _

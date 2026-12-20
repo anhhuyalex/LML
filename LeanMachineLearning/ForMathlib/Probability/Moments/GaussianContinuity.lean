@@ -16,8 +16,9 @@ The map `S ↦ multivariateGaussian 0 S` is weakly continuous on the cone of pos
 matrices (`continuousOn_integral_multivariateGaussian`): if `g` is bounded and continuous with
 values in a real normed space, then `S ↦ ∫ g d(multivariateGaussian 0 S)` is continuous on
 `{S | S.PosSemidef}`. More generally `g` may depend continuously on a parameter, and the integral is
-jointly continuous (`continuousOn_integral_multivariateGaussian_prod`).  The law is the image of the standard Gaussian under `√S`, the square root
-is continuous on the cone, and one applies dominated convergence.
+jointly continuous (`continuousOn_integral_multivariateGaussian_prod`). The law is the image of the
+standard Gaussian under `√S`, the square root is continuous on the cone, and one applies dominated
+convergence.
 
 (Off the cone `multivariateGaussian 0 S` is the Dirac mass at `0`, so no global statement holds.)
 -/
