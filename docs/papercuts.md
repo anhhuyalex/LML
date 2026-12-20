@@ -13,7 +13,6 @@
   protected `Nat.sum_div` first.
 * `HasDerivAt.fun_finsetProd` (not `finset_prod`) is the product rule over a `Finset`.
 * `SimpleGraph` fields `symm`/`loopless` are `Std.Symm`/`Std.Irrefl` structures: write `⟨…⟩`.
-* `lake exe mk_all` must be rerun after adding files; never run two `lake build`s at once.
 
 ## macOS `sed -i ''` with the `i\` command
 
@@ -36,12 +35,11 @@ Replacing `open Classical in` by `[∀ G : SimpleGraph V, DecidableRel G.Adj]` m
   `PseudoEMetricSpace.edist_comm` for the extended distance of a metric space.
 - `hasDerivAt_integral_of_dominated_loc_of_deriv_le` is in `Mathlib.Analysis.Calculus.ParametricIntegral`,
   which `Mathlib.MeasureTheory.Integral...` does not import.
-- In a `notation`, projections `x.1`, `(σ l).2` fail the `quotPrecheck`; write `Prod.fst x`,
-  `Prod.snd (σ l)` and `Subtype.val`. A lambda in a notation needs a binder type
-  (`fun (σ : _ → (Fin N → ℤˣ) × _) l l' => …`), otherwise "Function expected".
-- `bash lean.sh File.lean` (one file against built oleans) does not see a name clash with a module
-  that the file does not import; only the root build does ("environment already contains"). Grep the
-  whole library for a new name before adding it.
+- In a `notation`, projections `x.1`, `(σ l).2` and `if … then … else` fail the `quotPrecheck`;
+  write `Prod.fst x`, `Prod.snd (σ l)`, `Subtype.val` and `ite c a b`. A lambda in a notation needs
+  a binder type (`fun (σ : _ → (Fin N → ℤˣ) × _) l l' => …`), otherwise "Function expected".
+- Compiling one file or module does not detect a name clash with a module it does not import; only
+  the root build does ("environment already contains"). Grep the library for a new name first.
 - The unused-instance linter of the build reports `[Fintype κ]`/`[DecidableEq κ]` that a statement
   does not use; replace them by `[Finite κ]` and `have := Fintype.ofFinite κ` in the proof, but keep
   `[Fintype R]` when the statement uses `Measure.pi` or `∏ r : R`.

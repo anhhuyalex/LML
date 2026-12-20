@@ -9,137 +9,113 @@ public import Mathlib.MeasureTheory.Measure.HasOuterApproxClosed
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
 /-!
 # Identifying a random variable as a function of another from test functions
 
-`ae_eq_comp_of_forall_integral_mul_eq`: if `R, B` are bounded random variables, `a` is bounded
-measurable, `𝔼[D(R) B] = 𝔼[D(R) a(R)]` for every bounded continuous `D`, and
-`𝔼[B²] = 𝔼[a(R)²]`, then `B = a(R)` almost surely. The first condition says that `a(R)` is the
-conditional mean of `B` given `R`; the second that `B` has no variance left around it.
+* `ProbabilityTheory.integral_comp_mul_eq_of_forall_boundedContinuousFunction`: if `B, C` are
+  integrable and `∫ D(R) B = ∫ D(R) C` for every bounded continuous `D`, then the same holds for
+  every bounded measurable `D`. The random variable `R` may take values in any Borel space where
+  bounded continuous functions determine finite measures (`HasOuterApproxClosed`).
+* `ProbabilityTheory.ae_eq_comp_of_forall_integral_mul_eq`: if `B` is square integrable, `a` is
+  bounded measurable, `𝔼[D(R) B] = 𝔼[D(R) a(R)]` for every bounded continuous `D`, and
+  `𝔼[B²] = 𝔼[a(R)²]`, then `B = a(R)` almost surely. The first condition says that `a(R)` is the
+  conditional mean of `B` given `R`; the second that `B` has no variance left around it.
 -/
 
 @[expose] public section
 
-open MeasureTheory Set
+open MeasureTheory
 open scoped ENNReal BoundedContinuousFunction
 
 namespace ProbabilityTheory
 
-/-- **Conditional-mean identification in `L²`.** If `R, B` are bounded measurable random variables
-on a probability space `(Ω, P)`, `a : ℝ → ℝ` is bounded measurable, `𝔼[D(R) B] = 𝔼[D(R) a(R)]` for
-every bounded continuous `D : ℝ →ᵇ ℝ`, and `𝔼[B²] = 𝔼[a(R)²]`, then `B = a(R)` almost surely. -/
-theorem ae_eq_comp_of_forall_integral_mul_eq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
-    [IsProbabilityMeasure P] {R B : Ω → ℝ} (hRm : Measurable R) (hBm : Measurable B)
-    {a : ℝ → ℝ} (ham : Measurable a) {M : ℝ} (hM0 : 0 ≤ M) (hB : ∀ ω, |B ω| ≤ M)
-    (ha : ∀ r, |a r| ≤ M)
-    (hmul : ∀ D : ℝ →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ ω, D (R ω) * a (R ω) ∂P)
-    (hsq : ∫ ω, B ω ^ 2 ∂P = ∫ ω, a (R ω) ^ 2 ∂P) :
-    B =ᵐ[P] fun ω => a (R ω) := by
-  -- Split `B` and `a` into nonnegative parts `B + M ≥ 0` and `a + M ≥ 0` to compare finite measures
-  let μ₁ : Measure ℝ := (P.withDensity fun ω => ENNReal.ofReal (B ω + M)).map R
-  let μ₂ : Measure ℝ := (P.withDensity fun ω => ENNReal.ofReal (a (R ω) + M)).map R
-  have hBm' : ∀ ω, 0 ≤ B ω + M := fun ω => by linarith [(abs_le.1 (hB ω)).1]
-  have ham' : ∀ ω, 0 ≤ a (R ω) + M := fun ω => by linarith [(abs_le.1 (ha (R ω))).1]
-  have hμ₁_fin : IsFiniteMeasure μ₁ := ⟨by
-    rw [Measure.map_apply hRm MeasurableSet.univ, preimage_univ,
-      withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    calc ∫⁻ ω, ENNReal.ofReal (B ω + M) ∂P
-        ≤ ∫⁻ _ω, ENNReal.ofReal (2 * M) ∂P := lintegral_mono fun ω =>
-          ENNReal.ofReal_le_ofReal (by linarith [(abs_le.1 (hB ω)).2])
-      _ < ∞ := by rw [lintegral_const, measure_univ, mul_one]; exact ENNReal.ofReal_lt_top⟩
-  have hμ₂_fin : IsFiniteMeasure μ₂ := ⟨by
-    rw [Measure.map_apply hRm MeasurableSet.univ, preimage_univ,
-      withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ]
-    calc ∫⁻ ω, ENNReal.ofReal (a (R ω) + M) ∂P
-        ≤ ∫⁻ _ω, ENNReal.ofReal (2 * M) ∂P := lintegral_mono fun ω =>
-          ENNReal.ofReal_le_ofReal (by linarith [(abs_le.1 (ha (R ω))).2])
-      _ < ∞ := by rw [lintegral_const, measure_univ, mul_one]; exact ENNReal.ofReal_lt_top⟩
-  have hint_wd : ∀ {g f : Ω → ℝ}, Measurable g → Measurable f → (∀ ω, 0 ≤ f ω) →
-      ∫ ω, g ω ∂(P.withDensity fun ω => ENNReal.ofReal (f ω)) = ∫ ω, g ω * f ω ∂P :=
-    fun {g f} _ hfm hf0 => by
-      have h := integral_withDensity_eq_integral_toReal_smul (μ := P)
-        (f := fun ω => ENNReal.ofReal (f ω)) (g := g)
-        (ENNReal.measurable_ofReal.comp hfm) (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)
-      rw [h]
+variable {Ω X : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+  [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X] [HasOuterApproxClosed X] {R : Ω → X}
+
+/-- **Bounded continuous tests of `R` determine all bounded measurable tests.** If `B, C` are
+integrable and `∫ D(R) B = ∫ D(R) C` for every bounded continuous `D` on
+a space where such functions determine finite measures (`HasOuterApproxClosed`), then
+`∫ g(R) B = ∫ g(R) C` for every bounded measurable `g`. -/
+theorem integral_comp_mul_eq_of_forall_boundedContinuousFunction (hR : Measurable R)
+    {B C : Ω → ℝ} (hB : Integrable B P) (hC : Integrable C P)
+    (h : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ ω, D (R ω) * C ω ∂P)
+    {g : X → ℝ} (hg : Measurable g) {K : ℝ} (hgK : ∀ x, |g x| ≤ K) :
+    ∫ ω, g (R ω) * B ω ∂P = ∫ ω, g (R ω) * C ω ∂P := by
+  -- two nonnegative integrable densities with `f₁ - f₂ = B - C`
+  let f₁ : Ω → ℝ := fun ω => max (B ω) 0 + max (-C ω) 0
+  let f₂ : Ω → ℝ := fun ω => max (C ω) 0 + max (-B ω) 0
+  have hf₁ : Integrable f₁ P := hB.pos_part.add hC.neg_part
+  have hf₂ : Integrable f₂ P := hC.pos_part.add hB.neg_part
+  have hf₁₂ : ∀ ω, f₁ ω - f₂ ω = B ω - C ω := fun ω => by
+    simp only [f₁, f₂]
+    rcases le_total (B ω) 0 with hb | hb <;> rcases le_total (C ω) 0 with hc | hc <;>
+      simp [hb, hc] <;> linarith
+  let μ : (Ω → ℝ) → Measure X := fun f => (P.withDensity fun ω => ENNReal.ofReal (f ω)).map R
+  have hμfin : ∀ f : Ω → ℝ, Integrable f P → IsFiniteMeasure (μ f) := fun f hf =>
+    have := isFiniteMeasure_withDensity_ofReal hf.2
+    Measure.isFiniteMeasure_map _ _
+  -- the difference of the integrals of a bounded measurable test against `μ f₁` and `μ f₂`
+  have hdiff : ∀ φ : X → ℝ, Measurable φ → (∃ L, ∀ x, |φ x| ≤ L) →
+      ∫ x, φ x ∂μ f₁ - ∫ x, φ x ∂μ f₂ =
+        ∫ ω, φ (R ω) * B ω ∂P - ∫ ω, φ (R ω) * C ω ∂P := by
+    rintro φ hφ ⟨L, hL⟩
+    have hbd : ∀ᵐ ω ∂P, ‖φ (R ω)‖ ≤ L := ae_of_all _ fun ω => hL _
+    have hφR : AEStronglyMeasurable (fun ω => φ (R ω)) P := (hφ.comp hR).aestronglyMeasurable
+    have hint : ∀ f : Ω → ℝ, Integrable f P → (∀ ω, 0 ≤ f ω) →
+        ∫ x, φ x ∂μ f = ∫ ω, φ (R ω) * f ω ∂P := fun f hf hf0 => by
+      rw [integral_map hR.aemeasurable hφ.aestronglyMeasurable,
+        integral_withDensity_eq_integral_toReal_smul₀ (f := fun ω => ENNReal.ofReal (f ω))
+          (ENNReal.measurable_ofReal.comp_aemeasurable hf.aemeasurable)
+          (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
       exact integral_congr_ae (ae_of_all _ fun ω => by
         simp [ENNReal.toReal_ofReal (hf0 ω), mul_comm])
-  have hμ_eq : μ₁ = μ₂ := ext_of_forall_integral_eq_of_IsFiniteMeasure fun D => by
-    have hD_i : Integrable (fun ω => D (R ω)) P :=
-      .of_bound (D.continuous.measurable.comp hRm).aestronglyMeasurable ‖D‖
-        (ae_of_all _ fun ω => D.norm_coe_le_norm _)
-    have hDB : Integrable (fun ω => D (R ω) * B ω) P :=
-      .of_bound ((D.continuous.measurable.comp hRm).mul hBm).aestronglyMeasurable (‖D‖ * M)
-        (ae_of_all _ fun ω => by
-          rw [norm_mul, Real.norm_eq_abs]; exact mul_le_mul (D.norm_coe_le_norm _) (hB ω)
-            (abs_nonneg _) (norm_nonneg _))
-    have hDa : Integrable (fun ω => D (R ω) * a (R ω)) P :=
-      .of_bound ((D.continuous.measurable.comp hRm).mul (ham.comp hRm)).aestronglyMeasurable
-        (‖D‖ * M) (ae_of_all _ fun ω => by
-          rw [norm_mul, Real.norm_eq_abs]; exact mul_le_mul (D.norm_coe_le_norm _) (ha _)
-            (abs_nonneg _) (norm_nonneg _))
-    have h1 : ∫ r, D r ∂μ₁ = ∫ ω, D (R ω) * (B ω + M) ∂P := by
-      rw [integral_map hRm.aemeasurable D.continuous.aestronglyMeasurable]
-      exact hint_wd (D.continuous.measurable.comp hRm) (hBm.add_const M) hBm'
-    have h2 : ∫ r, D r ∂μ₂ = ∫ ω, D (R ω) * (a (R ω) + M) ∂P := by
-      rw [integral_map hRm.aemeasurable D.continuous.aestronglyMeasurable]
-      exact hint_wd (D.continuous.measurable.comp hRm) ((ham.comp hRm).add_const M) ham'
-    rw [h1, h2]
-    simp_rw [mul_add]
-    rw [integral_add hDB (hD_i.mul_const M), integral_add hDa (hD_i.mul_const M), hmul D]
-  -- Evaluate both equal measures on the bounded measurable function `a`
-  have ha_cross : ∫ ω, a (R ω) * B ω ∂P = ∫ ω, a (R ω) ^ 2 ∂P := by
-    have h1 : ∫ r, a r ∂μ₁ = ∫ ω, a (R ω) * (B ω + M) ∂P := by
-      rw [integral_map hRm.aemeasurable ham.aestronglyMeasurable]
-      exact hint_wd (ham.comp hRm) (hBm.add_const M) hBm'
-    have h2 : ∫ r, a r ∂μ₂ = ∫ ω, a (R ω) * (a (R ω) + M) ∂P := by
-      rw [integral_map hRm.aemeasurable ham.aestronglyMeasurable]
-      exact hint_wd (ham.comp hRm) ((ham.comp hRm).add_const M) ham'
-    have heq : ∫ ω, a (R ω) * (B ω + M) ∂P = ∫ ω, a (R ω) * (a (R ω) + M) ∂P := by
-      rw [← h1, hμ_eq, h2]
-    have ha_i : Integrable (fun ω => a (R ω)) P :=
-      .of_bound (ham.comp hRm).aestronglyMeasurable M (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs]; exact ha _)
-    have haB : Integrable (fun ω => a (R ω) * B ω) P :=
-      .of_bound ((ham.comp hRm).mul hBm).aestronglyMeasurable (M ^ 2) (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs, abs_mul, sq]
-        exact mul_le_mul (ha _) (hB _) (abs_nonneg _) hM0)
-    have ha2 : Integrable (fun ω => a (R ω) ^ 2) P :=
-      .of_bound ((ham.comp hRm).pow_const 2).aestronglyMeasurable (M ^ 2) (ae_of_all _ fun ω => by
-        rw [Real.norm_eq_abs, abs_pow, sq, sq]
-        exact mul_le_mul (ha _) (ha _) (abs_nonneg _) hM0)
-    simp_rw [mul_add] at heq
-    rw [integral_add haB (ha_i.mul_const M), integral_add (by simpa only [sq] using ha2)
-      (ha_i.mul_const M)] at heq
-    simpa only [sq] using add_right_cancel heq
-  -- Conclude `∫ (B - a(R))^2 = 0`
-  have hB2 : Integrable (fun ω => B ω ^ 2) P :=
-    .of_bound (hBm.pow_const 2).aestronglyMeasurable (M ^ 2) (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_pow, sq, sq]
-      exact mul_le_mul (hB _) (hB _) (abs_nonneg _) hM0)
-  have ha2 : Integrable (fun ω => a (R ω) ^ 2) P :=
-    .of_bound ((ham.comp hRm).pow_const 2).aestronglyMeasurable (M ^ 2) (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_pow, sq, sq]
-      exact mul_le_mul (ha _) (ha _) (abs_nonneg _) hM0)
-  have haB : Integrable (fun ω => a (R ω) * B ω) P :=
-    .of_bound ((ham.comp hRm).mul hBm).aestronglyMeasurable (M ^ 2) (ae_of_all _ fun ω => by
-      rw [Real.norm_eq_abs, abs_mul, sq]
-      exact mul_le_mul (ha _) (hB _) (abs_nonneg _) hM0)
-  have hdiff_i : Integrable (fun ω => (B ω - a (R ω)) ^ 2) P :=
-    ((hB2.sub (haB.const_mul 2)).add ha2).congr (ae_of_all _ fun ω => by
-      simp only [Pi.add_apply, Pi.sub_apply]; ring)
+    rw [hint f₁ hf₁ fun ω => by positivity, hint f₂ hf₂ fun ω => by positivity,
+      ← integral_sub (hf₁.bdd_mul hφR hbd) (hf₂.bdd_mul hφR hbd),
+      ← integral_sub (hB.bdd_mul hφR hbd) (hC.bdd_mul hφR hbd)]
+    exact integral_congr_ae (ae_of_all _ fun ω => by
+      simp only [← mul_sub, hf₁₂])
+  have := hμfin f₁ hf₁
+  have := hμfin f₂ hf₂
+  have hμ : μ f₁ = μ f₂ := ext_of_forall_integral_eq_of_IsFiniteMeasure fun D => by
+    have h0 := hdiff D D.continuous.measurable ⟨‖D‖, fun x => D.norm_coe_le_norm x⟩
+    rw [h D, sub_self] at h0
+    exact sub_eq_zero.1 h0
+  have h0 := hdiff g hg ⟨K, hgK⟩
+  rw [hμ, sub_self] at h0
+  exact sub_eq_zero.1 h0.symm
+
+/-- **Identifying a conditional mean in `L²`.** Let `B` be square integrable on a finite measure
+space, `R` a random variable with values in a space where bounded continuous functions determine
+finite measures, and `a` bounded measurable. If `𝔼[D(R) B] = 𝔼[D(R) a(R)]` for every bounded
+continuous `D` (so `a(R)` is the conditional mean of `B` given `R`) and `𝔼[B²] = 𝔼[a(R)²]`, then
+`B = a(R)` almost surely: `𝔼[(B - a(R))²] = 𝔼[B²] - 2 𝔼[a(R) B] + 𝔼[a(R)²] = 0`. -/
+theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : Measurable R) {B : Ω → ℝ}
+    (hB : MemLp B 2 P) {a : X → ℝ} (ha : Measurable a) {M : ℝ} (haM : ∀ x, |a x| ≤ M)
+    (hmul : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ ω, D (R ω) * a (R ω) ∂P)
+    (hsq : ∫ ω, B ω ^ 2 ∂P = ∫ ω, a (R ω) ^ 2 ∂P) :
+    B =ᵐ[P] fun ω => a (R ω) := by
+  have haR : AEStronglyMeasurable (fun ω => a (R ω)) P := (ha.comp hR).aestronglyMeasurable
+  have hbd : ∀ᵐ ω ∂P, ‖a (R ω)‖ ≤ M := ae_of_all _ fun ω => haM _
+  have haRi : Integrable (fun ω => a (R ω)) P := .of_bound haR M hbd
+  have hBi : Integrable B P := hB.integrable one_le_two
+  have haB : Integrable (fun ω => a (R ω) * B ω) P := hBi.bdd_mul haR hbd
+  have ha2 : Integrable (fun ω => a (R ω) * a (R ω)) P := haRi.bdd_mul haR hbd
+  have hcross := integral_comp_mul_eq_of_forall_boundedContinuousFunction hR hBi haRi hmul ha haM
   have hzero : ∫ ω, (B ω - a (R ω)) ^ 2 ∂P = 0 := by
     have : (fun ω => (B ω - a (R ω)) ^ 2) =
-        fun ω => (B ω ^ 2 - 2 * (a (R ω) * B ω)) + a (R ω) ^ 2 :=
-      funext fun ω => by ring
-    rw [this, integral_add (f := fun ω => B ω ^ 2 - 2 * (a (R ω) * B ω)) (g := fun ω => a (R ω) ^ 2)
-        (hB2.sub (haB.const_mul 2)) ha2,
+        fun ω => B ω ^ 2 - 2 * (a (R ω) * B ω) + a (R ω) * a (R ω) := funext fun ω => by ring
+    rw [this, integral_add (f := fun ω => B ω ^ 2 - 2 * (a (R ω) * B ω))
+        (g := fun ω => a (R ω) * a (R ω)) (hB.integrable_sq.sub (haB.const_mul 2)) ha2,
       integral_sub (f := fun ω => B ω ^ 2) (g := fun ω => 2 * (a (R ω) * B ω))
-        hB2 (haB.const_mul 2),
-      integral_const_mul, hsq, ha_cross]
+        hB.integrable_sq (haB.const_mul 2), integral_const_mul, hcross, hsq]
+    simp only [sq]
     ring
-  have hae := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hdiff_i).1 hzero
+  have hint : Integrable (fun ω => (B ω - a (R ω)) ^ 2) P := 
+    (hB.sub (MemLp.of_bound haR M hbd)).integrable_sq
+  have hae := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint).1 hzero
   exact hae.mono fun ω hω => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)
 
 end ProbabilityTheory

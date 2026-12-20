@@ -273,11 +273,12 @@ theorem exists_fieldCap_of_isMinOn {r : ℕ} {ζ : ℕ → ℝ}
       linarith [hface]
     linarith [hface', hH_val, htop, (lt_min_iff.1 hpen_le).2]
 
-/-- **The field-derivative inequality at a minimizer** (OpenAI, (5.7) and (5.20) before the
-limit): if `x` minimizes `cascadeComparisonFunctional` on `comparisonBox[r, m, α, H]` with
-`x.2.1 (Fin.last r) < H`, then for every `j : Fin (r + 1)`, the tail sum of `q` from `j` is at
-most the integral of `R₀₁ · 1{T₀₁ ≥ (j + 1) / (r + 1)}` under the overlap-array law. -/
-theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
+/-- **The field-derivative inequality at a minimizer** (OpenAI, (5.7)): if `x` minimizes
+`cascadeComparisonFunctional` on `comparisonBox[r, m, α, H]` with `x.2.1 (Fin.last r) < H`, then
+for every nondecreasing `λ` with `0 ≤ λ 0`, `∑ (ζ_{i+1} - ζ_i) q_i λ_i` is at most the integral of
+`R₀₁ · g(T₀₁)` under the overlap-array law, where `g` is any measurable function equal to `λ k` at
+the tree-overlap value `(k + 1) / (r + 1)`. -/
+theorem sum_mul_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
     {L : Finset (Fin r → ℕ)} [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
     (hC : ∀ y, |f y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
@@ -286,7 +287,9 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
     (hx : x ∈ comparisonBox[r, m, α, H])
     (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ζ L f b q S_q V_q δ enum pen)
       comparisonBox[r, m, α, H] x)
-    (hhH : x.2.1 (Fin.last r) < H) (j : Fin (r + 1))
+    (hhH : x.2.1 (Fin.last r) < H) {lam : Fin (r + 1) → ℝ} (hlam0 : 0 ≤ lam 0)
+    (hlam_m : Monotone lam) {g : ℝ → ℝ} (hg : Measurable g)
+    (hgl : ∀ k : Fin (r + 1), g (((k : ℕ) + 1 : ℝ) / (r + 1)) = lam k)
     {μ : Measure (ℕ → ℕ → ℝ × ℝ)} (hμ : μ =
       (((cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod
         enrichedLaw[N, L])).bind fun q => Measure.infinitePi fun _ : ℕ =>
@@ -294,19 +297,9 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
             extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
         enrichedOverlapArray[N, r])) :
     ∑ i : Fin (r + 1), (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
-        q i * (if j ≤ i then 1 else 0) ≤
-      ∫ B, (B 0 1).1 * (if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂μ := by
-  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
-  set lam : Fin (r + 1) → ℝ := fun i => if j ≤ i then 1 else 0
+        q i * lam i ≤ ∫ B, (B 0 1).1 * g (B 0 1).2 ∂μ := by
   set u : ℕ × ℕ → ℝ := extend enum x.2.2 fun _ => (3 / 2 : ℝ)
   have hu : ∀ p, |u p| ≤ 2 := abs_extend_perturbation_le_two enum fun i => hx.2.2 i (Set.mem_univ _)
-  have hlam0 : 0 ≤ lam 0 := by dsimp [lam]; split_ifs <;> norm_num
-  have hlam_m : Monotone lam := fun a b hab => by
-    dsimp [lam]; split_ifs with h1 h2
-    · exact le_rfl
-    · exact absurd (h1.trans hab) h2
-    · norm_num
-    · exact le_rfl
   set Φ : ℝ → ℝ := fun a =>
     cascadeComparisonFunctional (N := N) ζ L f b q S_q V_q δ enum pen
       (x.1, fun i => x.2.1 i + a * lam i, x.2.2)
@@ -343,31 +336,28 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
       Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
       Nat.add_sub_cancel]; ring
   have hlocal : IsLocalMinOn Φ (Set.Ici 0) 0 := by
-    refine Filter.mem_of_superset (Ico_mem_nhdsGE (sub_pos.2 hhH)) fun a ha => ?_
-    have hlam1 : lam (Fin.last r) ≤ 1 := by dsimp [lam]; split_ifs <;> norm_num
-    have hmul : a * lam (Fin.last r) ≤ a * 1 := mul_le_mul_of_nonneg_left hlam1 ha.1
+    have hcont : Tendsto (fun a : ℝ => x.2.1 (Fin.last r) + a * lam (Fin.last r)) (𝓝[≥] 0)
+        (𝓝 (x.2.1 (Fin.last r))) := by
+      have h := ((by fun_prop : Continuous fun a : ℝ =>
+        x.2.1 (Fin.last r) + a * lam (Fin.last r)).tendsto 0).mono_left
+          (nhdsWithin_le_nhds (s := Set.Ici 0))
+      simpa using h
+    filter_upwards [hcont.eventually (gt_mem_nhds hhH), self_mem_nhdsWithin] with a haH ha
     have hmem : (x.1, fun i => x.2.1 i + a * lam i, x.2.2) ∈ comparisonBox[r, m, α, H] :=
-      ⟨hx.1, ⟨add_nonneg hx.2.1.1 (mul_nonneg ha.1 hlam0),
-        hx.2.1.2.1.add (hlam_m.const_mul ha.1), by linarith [ha.2]⟩, hx.2.2⟩
+      ⟨hx.1, ⟨add_nonneg hx.2.1.1 (mul_nonneg ha hlam0),
+        hx.2.1.2.1.add (hlam_m.const_mul ha), haH.le⟩, hx.2.2⟩
     change Φ 0 ≤ Φ a
     simpa [Φ] using hmin hmem
   have hnonneg := hlocal.hasDerivWithinAt_Ici_nonneg hder_Φ
-  have hμ_eq : ∫ B, (B 0 1).1 * (if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0)
-      ∂μ = (N : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
+  have hμ_eq : ∫ B, (B 0 1).1 * g (B 0 1).2 ∂μ = (N : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
           lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
         ∂(Measure.pi fun _ : Fin 2 =>
             enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1, b, u, d.1, d.2])
         ∂((poissonMeasure ((N * x.1).toNNReal)).prod enrichedLaw[N, L]) ∂cascadeLaw(ζ) := by
-    have hcmp : ∀ k : Fin (r + 1), ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤
-        ((k : ℕ) + 1 : ℝ) / (r + 1 : ℝ) ↔ j ≤ k := fun k => by
-      rw [div_le_div_iff_of_pos_right (by positivity : (0 : ℝ) < r + 1)]
-      exact_mod_cast (by omega : j.val + 1 ≤ k.val + 1 ↔ j ≤ k)
     refine (integral_overlapArray_eq_integral_replica_pair hf (measurable_truncatedCascadeWeight L)
-      x.2.1 b u _ hμ
-      (g := fun z => z.1 * if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ z.2 then 1 else 0)
-      (measurable_fst.mul (Measurable.ite (measurableSet_le measurable_const measurable_snd)
-        measurable_const measurable_const))).trans ?_
+      x.2.1 b u _ hμ (g := fun z => z.1 * g z.2)
+      (measurable_fst.mul (hg.comp measurable_snd))).trans ?_
     rw [integral_prod_enrichedGibbs_replica_eq_integral_integral hf
       (measurable_truncatedCascadeWeight L), ← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun u_c => ?_)
@@ -377,9 +367,43 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
     dsimp only
     rw [← integral_const_mul]
     refine integral_congr_ae (ae_of_all _ fun τ => ?_)
-    simp only [lam, if_congr (hcmp (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)) rfl rfl]
+    simp only [hgl]
     ring
+  have hNpos : (0 : ℝ) < N := Nat.cast_pos.2 (Nat.pos_of_ne_zero hN)
   linarith [hnonneg, hμ_eq]
+
+/-- **(5.7) for the tail directions** `λ = 1{· ≥ j}` (OpenAI, (5.20) before the limit): the tail
+sum of `q` from `j` is at most the integral of `R₀₁ · 1{T₀₁ ≥ (j + 1) / (r + 1)}`. -/
+theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {L : Finset (Fin r → ℕ)} [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
+    (hC : ∀ y, |f y| ≤ C) {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p)
+    (q : Fin (r + 1) → ℝ) (S_q V_q δ : ℝ) (enum : Fin m ↪ ℕ × ℕ) (pen : Fin m → ℝ)
+    {α H : ℝ} {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)}
+    (hx : x ∈ comparisonBox[r, m, α, H])
+    (hmin : IsMinOn (cascadeComparisonFunctional (N := N) ζ L f b q S_q V_q δ enum pen)
+      comparisonBox[r, m, α, H] x)
+    (hhH : x.2.1 (Fin.last r) < H) (j : Fin (r + 1))
+    {μ : Measure (ℕ → ℕ → ℝ × ℝ)} (hμ : μ =
+      (((cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod
+        enrichedLaw[N, L])).bind fun q => Measure.infinitePi fun _ : ℕ =>
+          enrichedGibbs[N, f, truncatedCascadeWeight L q.1, x.2.1, b,
+            extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
+        enrichedOverlapArray[N, r])) :
+    ∑ i : Fin (r + 1), (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
+        q i * (if j ≤ i then 1 else 0) ≤
+      ∫ B, (B 0 1).1 * (if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂μ :=
+  sum_mul_le_integral_overlap_of_isMinOn hN hζ0 hζ1 hmono hf hC hb hb0 q S_q V_q δ enum pen hx
+    hmin hhH (by split_ifs <;> norm_num) (fun a b hab => by
+      split_ifs with h1 h2
+      · exact le_rfl
+      · exact absurd (h1.trans hab) h2
+      · norm_num
+      · exact le_rfl)
+    (Measurable.ite (measurableSet_le measurable_const measurable_id) measurable_const
+      measurable_const)
+    (fun k => if_congr ((div_le_div_iff_of_pos_right (by positivity : (0 : ℝ) < r + 1)).trans
+      (by exact_mod_cast (by omega : j.val + 1 ≤ k.val + 1 ↔ j ≤ k))) rfl rfl) hμ
 
 /-- **The time-derivative inequality at a minimizer** (OpenAI, (5.8) and the end of the proof of
 Proposition 5.1): if `x` minimizes `cascadeComparisonFunctional` on `comparisonBox[r, m, α, H]`
@@ -583,6 +607,103 @@ theorem tendsto_inv_mul_one_add_two_mul_tsum_sq {ι : Type*} {a : ℕ → ℝ} {
           gcongr; exact hb N
       _ = (N : ℝ)⁻¹ + 2 * c * (a N ^ 2 / N) := by ring
 
+section MinimizerLimits
+
+/-! ### The two limits along a sequence of minimizers
+
+Along any filter, let `x i` minimize the comparison functional with `N i ≠ 0` spins on the box,
+and let the laws `μ i` of the overlap arrays at the minimizers converge weakly to `ν`. Passing
+(5.7) and (5.8) to the limit gives the two inequalities that contradict each other in the proof of
+Proposition 5.1. -/
+
+variable {ι : Type*} {l : Filter ι} {r : ℕ} {N m : ι → ℕ} {ζ : ℕ → ℝ}
+  {L : ι → Finset (Fin r → ℕ)} [∀ i, Nonempty (L i)] {f : ℝ → ℝ} {C : ℝ≥0}
+  {b : ι → ℕ × ℕ → ℝ} {q : Fin (r + 1) → ℝ} {S_q V_q δ : ℝ} {enum : ∀ i, Fin (m i) ↪ ℕ × ℕ}
+  {pen : ∀ i, Fin (m i) → ℝ} {α H : ℝ} {x : ∀ i, ℝ × (Fin (r + 1) → ℝ) × (Fin (m i) → ℝ)}
+  {μ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)} {ν : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)}
+  {p : ℝ → ℝ}
+
+variable (hN : ∀ i, N i ≠ 0) (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
+  (hmono : StrictMonoOn ζ (Set.Iio r)) (hf : Measurable f) (hC : ∀ y, |f y| ≤ C)
+  (hb : ∀ i, Summable (b i)) (hb0 : ∀ i p, 0 ≤ b i p)
+  (hx : ∀ i, x i ∈ comparisonBox[r, m i, α, H])
+  (hmin : ∀ i, IsMinOn (cascadeComparisonFunctional (N := N i) ζ (L i) f (b i) q S_q V_q δ
+    (enum i) (pen i)) comparisonBox[r, m i, α, H] (x i))
+  (hμ : ∀ i, (μ i : Measure (ℕ → ℕ → ℝ × ℝ)) =
+    ((cascadeLaw(ζ).prod ((poissonMeasure (N i * (x i).1).toNNReal).prod
+      enrichedLaw[N i, L i])).bind fun q' => Measure.infinitePi fun _ : ℕ =>
+        enrichedGibbs[N i, f, truncatedCascadeWeight (L i) q'.1, (x i).2.1, b i,
+          extend (enum i) (x i).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2]).map
+      enrichedOverlapArray[N i, r])
+  (hlim : Tendsto μ l (𝓝 ν))
+include hN hζ0 hζ1 hmono hf hC hb hb0 hx hmin hμ hlim
+
+/-- **(5.7) in the limit gives `V_f(p) ≤ V_q`** (OpenAI, (5.20) and the tail order of Theorem
+3.5). If `h_r < H` eventually at the minimizers, `p` is a quantile path of the first marginal of
+the limit `ν`, and the tail integrals of `ν` are those of `p` (the identity of Lemma 5.5), then the
+value of the recursion at `p` is at most its value at the step path `q`. -/
+theorem monotonePathRecursion_le_of_isMinOn_tendsto (q0 : 0 ≤ q 0) (hqm : Monotone q)
+    (hql : q (Fin.last r) < 1) (hH : ∀ᶠ i in l, (x i).2.1 (Fin.last r) < H) [l.NeBot]
+    (hp : IsQuantilePath ((ν : Measure (ℕ → ℕ → ℝ × ℝ)).map fun B k k' => (B k k').1) p)
+    (htail : ∀ j ≤ r + 1, ∫ B : ℕ → ℕ → ℝ × ℝ,
+      (B 0 1).1 * (if ((j + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂ν =
+        ∫ u in cascadePartition[r, ζ] j..1, p u)
+    (hVq : V_q = stepPathRecursion f 1 (r + 1) cascadePartition[r, ζ] (extendFieldPath q)) :
+    monotonePathRecursion f 1 p ≤ V_q := by
+  rw [hVq]
+  have hlast_le : extendFieldPath q (r + 1) ≤ 1 := by
+    simpa [Fin.last] using (extendFieldPath_succ q (Fin.last r)).trans_le hql.le
+  refine monotonePathRecursion_le_stepPathRecursion_of_forall_node hf
+    (isBigO_one_add_abs_of_forall_abs_le hC) (isStepPath_extendFieldPath hζ0 hζ1 hmono q0 hqm)
+    hlast_le hp.isMonotonePath fun j hj => ?_
+  rcases hj.eq_or_lt with rfl | hjlt
+  · simp
+  let jf : Fin (r + 1) := ⟨j, hjlt⟩
+  let Sfin : Finset ℝ := univ.image fun i : Fin (r + 1) => ((i.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ)
+  have hconv := (ProbabilityMeasure.tendsto_integral_mul_comp_of_ae_mem_finset hlim
+    (g₁ := fun B : ℕ → ℕ → ℝ × ℝ => (B 0 1).1) (by fun_prop) (K := 1)
+    (.of_forall fun i => by
+      simpa [hμ i] using (ae_map_enrichedOverlapArray_mem _ 0 1).mono fun _ h => h.1)
+    (g₂ := fun B : ℕ → ℕ → ℝ × ℝ => (B 0 1).2) (by fun_prop) (S := Sfin)
+    (.of_forall fun i => by
+      simpa [hμ i, Sfin] using (ae_map_enrichedOverlapArray_mem _ 0 1).mono fun _ h => h.2)
+    (fun y => if ((j + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ y then 1 else 0)).2
+  have hle_lim := ge_of_tendsto hconv (hH.mono fun i hi =>
+    sum_tail_le_integral_overlap_of_isMinOn (hN i) hζ0 hζ1 hmono hf hC (hb i) (hb0 i) q S_q V_q
+      δ (enum i) (pen i) (hx i) (hmin i) hi jf (hμ i))
+  rw [tail_sum_eq_integral_stepPath hζ0 hζ1 hmono q0 hqm jf] at hle_lim
+  exact hle_lim.trans_eq (htail j hj)
+
+/-- **(5.8) in the limit gives `V_q + δ ≤ V_f(p)`** (OpenAI, end of the proof of Proposition 5.1,
+with Lemma 4.8). If `t > 0` eventually at the minimizers and the first marginal of the limit `ν`
+satisfies the Ghirlanda–Guerra identities with quantile path `p`, then `V_q + δ ≤ V_f(p)`. -/
+theorem le_monotonePathRecursion_of_isMinOn_tendsto (ht : ∀ᶠ i in l, 0 < (x i).1) [l.NeBot]
+    (hΓ : IsGhirlandaGuerraOverlapLaw 1
+      ((ν : Measure (ℕ → ℕ → ℝ × ℝ)).map fun B k k' => (B k k').1))
+    (hp : IsQuantilePath ((ν : Measure (ℕ → ℕ → ℝ × ℝ)).map fun B k k' => (B k k').1) p) :
+    V_q + δ ≤ monotonePathRecursion f 1 p := by
+  have hfresh := tendsto_integral_log_integral_exp_patternField_comp (l := l) hN hf
+    (isBigO_one_add_abs_of_forall_abs_le hC)
+    (μ := fun i => cascadeLaw(ζ).prod ((poissonMeasure ((N i : ℝ) * (x i).1).toNNReal).prod
+      enrichedLaw[N i, L i]))
+    (G := fun i a => enrichedGibbs[N i, f, truncatedCascadeWeight (L i) a.1, (x i).2.1, b i,
+      extend (enum i) (x i).2.2 fun _ => (3 / 2 : ℝ), a.2.1, a.2.2])
+    (fun i => measurable_enrichedGibbs_uncurry (N := N i) hf
+      (measurable_truncatedCascadeWeight (L i)) (x i).2.1 (b i)
+      (extend (enum i) (x i).2.2 fun _ => (3 / 2 : ℝ))) (fun _ => Prod.fst)
+    (Λ := fun i => (μ i).map fun B l l' => (B l l').1)
+    (fun i => by
+      change (μ i : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B l l' => (B l l').1) = _
+      rw [hμ i, Measure.map_map (by fun_prop) measurable_enrichedOverlapArray]
+      rfl)
+    (((ProbabilityMeasure.continuous_map (by fun_prop :
+      Continuous fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1)).tendsto ν).comp hlim) hΓ hp
+  exact ge_of_tendsto hfresh (ht.mono fun i hi =>
+    le_freshPattern_of_isMinOn_t (hN i) hζ0 hζ1 hmono hf hC (hb i) (hb0 i) q S_q V_q δ (enum i)
+      (pen i) (hx i) (hmin i) hi)
+
+end MinimizerLimits
+
 /-- **Proposition 5.1 for a step path on a cascade partition** (OpenAI, (5.1)): for every bounded
 measurable `f`, every `α > 0`, every sequence `M N` with `M N / N → α`, every step path `q` on a
 cascade partition with `q (Fin.last r) < 1` and finite entropy, and every `η > 0`, eventually
@@ -711,59 +832,21 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
     exact hcap (hidx_ne k) (hL0 (idx k)).1 ((hL0 (idx k)).2 (hidx_ne k)) hf hC
       (hb_sum (idx k)).1 (hb0 (idx k)) (enum (idx k)) (fun _ => by dsimp [pen]; positivity) hsm hte
       (x (idx k)) (hx (idx k)) (hmin (idx k))
-  -- Step 1: pass (5.7) to the limit to get (5.20) and `V_f(p) ≤ V_q`
-  have hVp_le : monotonePathRecursion f 1 p ≤ V_q := by
-    have hstep := isStepPath_extendFieldPath hζ0 hζ1 hmono q0 hqm
-    have hlast_le : extendFieldPath q (r + 1) ≤ 1 := by
-      simpa [Fin.last] using (extendFieldPath_succ q (Fin.last r)).trans_le hql.le
-    refine monotonePathRecursion_le_stepPathRecursion_of_forall_node hf
-      (isBigO_one_add_abs_of_forall_abs_le hC) hstep hlast_le
-      hp.isMonotonePath fun j hj => ?_
-    rcases hj.eq_or_lt with rfl | hjlt
-    · simp
-    · let jf : Fin (r + 1) := ⟨j, hjlt⟩
-      let Sfin : Finset ℝ := univ.image fun i : Fin (r + 1) => ((i.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ)
-      have hconv := (ProbabilityMeasure.tendsto_integral_mul_comp_of_ae_mem_finset hν_lim
-        (g₁ := fun B : ℕ → ℕ → ℝ × ℝ => (B 0 1).1) (by fun_prop) (K := 1)
-        (.of_forall fun k => (ae_map_enrichedOverlapArray_mem _ 0 1).mono fun _ h => h.1)
-        (g₂ := fun B : ℕ → ℕ → ℝ × ℝ => (B 0 1).2) (by fun_prop) (S := Sfin)
-        (.of_forall fun k => (ae_map_enrichedOverlapArray_mem _ 0 1).mono fun _ h => by
-          simpa [Sfin] using h.2)
-        (fun y => if ((j + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ y then 1 else 0)).2
-      have hle_lim : ∑ i : Fin (r + 1),
-          (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
-            q i * (if jf ≤ i then 1 else 0) ≤
-          ∫ B : ℕ → ℕ → ℝ × ℝ,
-            (B 0 1).1 * (if ((j + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂ν :=
-        ge_of_tendsto hconv (hint_ev.mono fun k hk => by
-          exact sum_tail_le_integral_overlap_of_isMinOn (hidx_ne k) hζ0 hζ1 hmono hf hC
-            (hb_sum (idx k)).1 (hb0 (idx k)) q S_q V_q δ (enum (idx k)) (pen (idx k) ∘ enum (idx k))
-            (hx (idx k)) (hmin (idx k)) hk.2 jf (hμ_eq (idx k)))
-      rw [tail_sum_eq_integral_stepPath hζ0 hζ1 hmono q0 hqm jf] at hle_lim
-      exact hle_lim.trans_eq (htail j hj)
-  -- Step 2: pass the `t`-derivative (5.8) to the limit using Lemma 4.8 to get `V_q + δ ≤ V_f(p)`
-  have hfresh := tendsto_integral_log_integral_exp_patternField_comp (l := atTop) hidx_ne hf
-    (isBigO_one_add_abs_of_forall_abs_le hC)
-    (μ := fun k => cascadeLaw(ζ).prod ((poissonMeasure ((idx k : ℝ) * (x (idx k)).1).toNNReal).prod
-      enrichedLaw[idx k, L (idx k)]))
-    (G := fun k a => enrichedGibbs[idx k, f, truncatedCascadeWeight (L (idx k)) a.1,
-      (x (idx k)).2.1, b (idx k), extend (enum (idx k)) (x (idx k)).2.2 fun _ => (3 / 2 : ℝ),
-      a.2.1, a.2.2]) (fun k => hGm (idx k)) (fun _ => Prod.fst)
-    (Λ := fun k => (μ (idx k)).map fun B l l' => (B l l').1)
-    (fun k => by
-      change (μ (idx k) : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B l l' => (B l l').1) = _
-      rw [hμ_eq (idx k), Measure.map_map (by fun_prop) measurable_enrichedOverlapArray]
-      rfl)
-    (((ProbabilityMeasure.continuous_map (by fun_prop :
-      Continuous fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1)).tendsto ν).comp hν_lim)
+  -- (5.7) and (5.8) in the limit give `V_f(p) ≤ V_q` and `V_q + δ ≤ V_f(p)`
+  have hlim' : Tendsto (fun k => μ (idx k)) atTop (𝓝 ν) := hν_lim
+  have hVp_le := monotonePathRecursion_le_of_isMinOn_tendsto (μ := fun k => μ (idx k))
+    (x := fun k => x (idx k)) (L := fun k => L (idx k)) (b := fun k => b (idx k))
+    (enum := fun k => enum (idx k)) (pen := fun k => pen (idx k) ∘ enum (idx k)) hidx_ne hζ0 hζ1
+    hmono hf hC (fun k => (hb_sum (idx k)).1) (fun k => hb0 (idx k)) (fun k => hx (idx k))
+    (fun k => hmin (idx k)) (fun k => hμ_eq (idx k)) hlim' q0 hqm hql
+    (hint_ev.mono fun _ hk => hk.2) hp htail rfl
+  have hle_Vp := le_monotonePathRecursion_of_isMinOn_tendsto (μ := fun k => μ (idx k))
+    (x := fun k => x (idx k)) (L := fun k => L (idx k)) (b := fun k => b (idx k))
+    (enum := fun k => enum (idx k)) (pen := fun k => pen (idx k) ∘ enum (idx k)) hidx_ne hζ0 hζ1
+    hmono hf hC (fun k => (hb_sum (idx k)).1) (fun k => hb0 (idx k)) (fun k => hx (idx k))
+    (fun k => hmin (idx k)) (fun k => hμ_eq (idx k)) hlim' (hint_ev.mono fun _ hk => hk.1)
     (isGhirlandaGuerraOverlapLaw_map_fst hgg hexch
-      (hpsd.mono fun B h => ⟨h.1, fun l => (h.2.2 l).1⟩))
-    hp
-  have hle_Vp : V_q + δ ≤ monotonePathRecursion f 1 p :=
-    ge_of_tendsto hfresh (hint_ev.mono fun k hk => by
-      exact le_freshPattern_of_isMinOn_t (hidx_ne k) hζ0 hζ1 hmono hf hC
-        (hb_sum (idx k)).1 (hb0 (idx k)) q S_q V_q δ (enum (idx k)) (pen (idx k) ∘ enum (idx k))
-        (hx (idx k)) (hmin (idx k)) hk.1)
+      (hpsd.mono fun B h => ⟨h.1, fun l => (h.2.2 l).1⟩)) hp
   linarith
 
 /-- **Proposition 5.1 for an arbitrary step path** `q` with `q k < 1` and finite entropy. -/
