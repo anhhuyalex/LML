@@ -1322,15 +1322,21 @@ Theorem~\ref{thm:pp:convex-approximation}.
 
 \begin{theorem}[Estimates for the free energy of the perceptron]\label{thm:pp:finite-estimates}
   \lean{SpinGlasses.integral_perceptronFreeEnergy_mem_Icc,
-        SpinGlasses.variance_perceptronFreeEnergy_le}
+        SpinGlasses.variance_perceptronFreeEnergy_le,
+        SpinGlasses.abs_inv_mul_integral_poissonMeasure_perceptronFreeEnergy_sub_le}
   \leanok
-  \uses{def:pp:free-energy, thm:pp:independent-terms}
+  \uses{def:pp:free-energy, thm:pp:independent-terms, lem:pp:poisson-number}
 Let $N\ge1$ and $M\ge0$.
 \begin{enumerate}
 \item If $f(G)$ and $e^{f(G)}$ are integrable, then $M\,\mathbb E f(G)\le\mathbb E F_{N,M}(f)\le M\log\mathbb E\,e^{f(G)}$.
 \item If $f$ is measurable and $\mathbb E\,e^{|f(G)|}<\infty$, then $F_{N,M}(f)$ is square integrable and $\operatorname{Var}F_{N,M}(f)\le M\,\mathbb E\,e^{|f(G)|}$.
 \end{enumerate}
 By (2), $\operatorname{Var}p_N(f)\le(M/N^2)\,\mathbb E\,e^{|f(G)|}$. If $M=O(N)$, then $p_N(f)-\mathbb E p_N(f)\to0$ in probability.
+
+(3) \textbf{[A Poisson number of patterns, per spin]} If $|f|\le C$ and $\alpha\ge0$, then for every $M$,
+\[
+ \frac1N\Big|\mathbb E F_{N,M}(f)-\mathbb E F_{N,\operatorname{Po}(N\alpha)}(f)\Big|\le C\Big(\frac{\sqrt\alpha}{\sqrt N}+\Big|\alpha-\frac MN\Big|\Big).
+\]
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1360,9 +1366,14 @@ paths $q$ and all large $n$. Hence the numbers $\alpha V(q)+S_I(q)$ for $f_n$ an
   \lean{MeasureTheory.integral_abs_sub_integral_prod_le_add,
         ProbabilityTheory.integral_abs_log_sum_exp_independent_terms_perturbation_sub_le,
         ProbabilityTheory.exists_parameters_forall_ghirlandaGuerra_of_independent_terms,
-        SpinGlasses.exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron}
+        SpinGlasses.exists_parameters_forall_isGhirlandaGuerraOverlapLaw_perceptron,
+        MeasureTheory.exists_measurableSet_tendsto_one_and_forall_tendsto_of_tendsto_integral_abs,
+        ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra,
+        ProbabilityTheory.exists_good_parameters_forall_ghirlandaGuerra_of_independent_terms,
+        SpinGlasses.exists_good_parameters_forall_ghirlandaGuerra_perceptron}
   \leanok
-  \uses{thm:pp:independent-terms, def:pp:free-energy}
+  \uses{thm:pp:independent-terms, def:pp:free-energy, lem:sg:parameter-selection,
+    thm:sg:gg-parameters}
 Let $f$ be measurable with $\mathbb E\,e^{|f(G)|}<\infty$. Let $(N_i,M_i)$ be a family of sizes with $N_i\ge1$, indexed by a set with a filter, and let $s_i>0$ with $s_i\to\infty$ and
 $M_i/s_i^4\to0$. Add to the energy $\sum_af(N_i^{-1/2}\sigma\cdot x_a)$ the perturbation
 \[
@@ -1371,6 +1382,8 @@ $M_i/s_i^4\to0$. Add to the energy $\sum_af(N_i^{-1/2}\sigma\cdot x_a)$ the pert
 with independent standard Gaussian variables $\xi$. Then there are parameters $y_{i,p}\in[1,2]$ with the following property. Let $\Lambda_i$ be the law of the array
 $(N_i^{-1}\sigma^k\cdot\sigma^{k'})_{k,k'\ge1}$ for independent samples $\sigma^1,\sigma^2,\dots$ from the Gibbs measure with the parameters $y_i$, averaged over the patterns and $\xi$. Then every weak limit of the
 $\Lambda_i$, along every finer filter, is the law of a positive semidefinite array with the diagonal $1$ that is invariant under finite permutations and satisfies the Ghirlanda--Guerra identities.
+
+\textbf{[Lemma~6.1, good parameter sets]} More precisely, there are measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ whose probability under the product of the uniform laws on $[1,2]$ tends to $1$, such that the conclusion holds for \emph{every} choice of parameters $y_i$ with $y_i\in S_i$ for all large $i$. The general form behind it: if $D_j$, $j$ in a countable set, are integrable functions on probability spaces $(X_i,\mu_i)$ with $\int|D_{j,i}|\,d\mu_i\to0$ for each $j$, then there are measurable $G_i\subseteq X_i$ with $\mu_i(G_i)\to1$ such that $D_{j,i}(x_i)\to0$ for every $j$ and every sequence with $x_i\in G_i$ eventually.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -1379,6 +1392,8 @@ For fixed patterns, the deviation in $\xi$ is at most $\sqrt{3s_i^2}$, by the Ga
 Theorem~\ref{thm:pp:independent-terms}(1) bounds the deviation in the patterns by $(M_i\,\mathbb E\,e^{|f(G)|})^{1/2}$. So $\mathbb E|\varphi-\mathbb E\varphi|\le v_i$ with
 $v_i=\sqrt3\,s_i+(M_i\,\mathbb E\,e^{|f(G)|})^{1/2}$, and $\sqrt{v_i}/s_i\to0$. This concentration is the only property of the energy that the general theorem of the Parisi-formula chapter needs (Panchenko, Section 3.2):
 it gives the parameters. Positivity, the diagonal and the invariance pass to weak limits, because they define a compact set of laws.
+
+For the good parameter sets, enumerate the Ghirlanda--Guerra defects $D_j$ (one for each power, test function with rational data and number of replicas). Their means over the parameters tend to $0$ by the same estimate. Choose weights $w_j>0$ with $\sum_jw_j<\infty$ and put $E_i=\sum_jw_j\min(1,|D_{j,i}|)$, so that $\int E_i\,d\mu_i\to0$. The sets $G_i=\{E_i\le\varepsilon_i\}$ with $\varepsilon_i=(\int E_i\,d\mu_i)^{1/2}$ (or $1/i$ if this is $0$) have $\mu_i(G_i)\ge1-\varepsilon_i$ by Markov's inequality, and on $G_i$ every $|D_{j,i}|\le\varepsilon_i/w_j$ once $\varepsilon_i<w_j$.
 \end{proof}
 
 \section{The mean free energy of a fresh pattern}\label{sec:pp:fresh-pattern}
@@ -1506,13 +1521,14 @@ Tietze.
 \end{proof}
 
 \begin{theorem}[The increment of the free energy for one more pattern]\label{thm:pp:pattern-increment}
-  \lean{SpinGlasses.tendsto_integral_log_integral_exp_patternField,
+  \lean{SpinGlasses.tendsto_integral_log_integral_exp_patternField_comp,
+        SpinGlasses.tendsto_integral_log_integral_exp_patternField,
         SpinGlasses.tendsto_integral_log_sum_exp_add_pattern_sub}
   \leanok
   \uses{thm:pp:fresh-pattern, def:pp:free-energy, thm:pp:finite-gg}
 Let $f$ be a measurable function of linear growth. Consider perceptrons with $N_i\ge1$ spins, $M_i$ patterns and the perturbation of Theorem~\ref{thm:pp:finite-gg}, with arbitrary parameters $s_i$, $y_{i,p}$. Suppose that the laws $\Lambda_i$ of the
 overlap arrays converge weakly to a law $\Gamma$ that satisfies the Ghirlanda--Guerra identities and has the diagonal $1$. Let $p$ be the quantile path of $\Gamma$. Then the mean increment of the free energy for one more independent pattern converges to $V_f(p)$.
-More generally, for every measurable $g$ of linear growth, $\mathbb E\log\langle e^{g(N_i^{-1/2}\sigma\cdot x)}\rangle\to V_g(p)$ for an independent pattern $x$.
+More generally, for every measurable $g$ of linear growth, $\mathbb E\log\langle e^{g(N_i^{-1/2}\sigma\cdot x)}\rangle\to V_g(p)$ for an independent pattern $x$. This holds for any random Gibbs measures on finite sets $S_i$ whose points $s$ carry Ising spins $\sigma(s)\in\{-1,1\}^{N_i}$ (for example spins with a label from a finite set), when the $\Lambda_i$ are the laws of the arrays $N_i^{-1}\sigma(s^k)\cdot\sigma(s^{k'})$.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2181,6 +2197,10 @@ under $\Lambda_{N,L}(x)$, with $p=\mathrm{enum}(j)$, is at most the bound of (4)
         SpinGlasses.abs_integral_poisson_gibbs_replica_sub_le_mul_dist,
         SpinGlasses.eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le,
         SpinGlasses.integral_prod_enrichedGibbs_replica_eq,
+        SpinGlasses.integral_prod_enrichedGibbs_replica_eq_integral_integral,
+        SpinGlasses.integral_overlapArray_eq_integral_replica_pair,
+        SpinGlasses.measurable_enrichedOverlapArray,
+        SpinGlasses.abs_enrichedOverlap_le_one,
         MeasureTheory.Measure.integral_bind_infinitePi_count_tilted_pair_eq_sum,
         SpinGlasses.integral_overlapArray_treeOverlap_eq_sum,
         MeasureTheory.ProbabilityMeasure.map_eq_sum_dirac_of_tendsto,
@@ -2236,6 +2256,11 @@ Once $a_N^2\le N$, the square root in the bound is at most $\sqrt N\sqrt{|H|+6+2
         SpinGlasses.cascadeComparisonFunctional_test_le,
         SpinGlasses.exists_fieldCap_of_isMinOn,
         SpinGlasses.sum_tail_le_integral_overlap_of_isMinOn,
+        SpinGlasses.ae_map_enrichedOverlapArray_mem,
+        SpinGlasses.exists_isMinOn_cascadeComparisonFunctional,
+        SpinGlasses.tendsto_inv_mul_one_add_two_mul_tsum_sq,
+        IsLocalMinOn.hasDerivWithinAt_Ici_nonneg,
+        IsLocalMinOn.hasDerivWithinAt_Iic_nonpos,
         SpinGlasses.le_freshPattern_of_isMinOn_t,
         SpinGlasses.eventually_integral_perceptronFreeEnergy_le_cascade_stepPath,
         SpinGlasses.eventually_integral_perceptronFreeEnergy_le_stepPath,
@@ -2246,8 +2271,8 @@ Once $a_N^2\le N$, the square root in the bound is at most $\sqrt N\sqrt{|H|+6+2
         MeasureTheory.ProbabilityMeasure.tendsto_integral_mul_comp_of_ae_mem_finset}
   \leanok
   \uses{thm:pp:gg-at-minimizers, thm:pp:cascade-enriched, thm:pp:enriched-model,
-    thm:pp:fresh-pattern, thm:pp:monotone-formula, thm:pp:finite-estimates,
-    def:pp:quantile-path}
+    thm:pp:fresh-pattern, thm:pp:pattern-increment, thm:pp:monotone-formula,
+    thm:pp:finite-estimates, def:pp:quantile-path}
 \textbf{[Proposition~5.1]} Let $f:\mathbb R\to\mathbb R$ be measurable with $|f|\le C$, let $\alpha\ge0$, and let $M_N$ be any sequence of natural numbers with $M_N/N\to\alpha$. Then for every $\varepsilon>0$, for all sufficiently large $N$,
 \[
  \frac1N\,\mathbb E\log\Big(2^{-N}\sum_{\sigma\in\{-1,1\}^N}\exp\sum_{j<M_N}f\Big(\frac1{\sqrt N}\sum_{i=1}^N g_{j,i}\sigma_i\Big)\Big)\le\mathscr P_f(\alpha)+\varepsilon,
@@ -2259,6 +2284,107 @@ and hence the $\limsup$ as $N\to\infty$ is at most $\mathscr P_f(\alpha)$.
 For $\alpha=0$ the variational value is $0$ and the left-hand side is at most $CM_N/N\to0$. For $\alpha>0$, approximate $\mathscr P_f(\alpha)$ from above by a step path $q$ on a partition $0=\zeta_0<\zeta_1<\dots<\zeta_k=1$ with $q_k<1$ and $S_I(q)<\infty$, using the infimum over such paths. Suppose for contradiction that the inequality fails with margin $\eta>0$ along a subsequence. Choose $\delta=\eta/(8\alpha)$, the dyadic perturbation scaling $a_N=\sqrt N\,N^{-1/16}$ and $s_N=N^{-1/4}$ of Theorem~\ref{thm:pp:gg-at-minimizers}(2)--(3), and the leaf sets $L_N$ given by Theorem~\ref{thm:pp:gg-at-minimizers}(1) with $0\in L_N$ and truncation penalty at most $1$ for $N\ge1$. By Theorem~\ref{thm:pp:cascade-enriched} and the Poisson comparison bound, the comparison functional at the test point $(\alpha,0,\frac32)$ is at most $-\eta/2$ for all large $N$ along the subsequence. By the coercivity bound of Lemma~5.4 (proved here directly from the comparison functional and the truncation penalty bound $\le1$), there is $H>0$ such that every minimizer $x_N$ on the compact box satisfies $t_N>0$ and $h_{N,r}<H$ for all large $N$ along the subsequence.
 
 Pass to a further weakly convergent subsequence of the overlap-array laws $\Lambda_{N,L_N}(x_N)$, with limit $\nu$. By Theorem~\ref{thm:pp:gg-at-minimizers}, $\nu$ satisfies the joint Ghirlanda--Guerra identities, is exchangeable, is carried by positive semidefinite pair arrays with unit diagonal, and has tree-overlap marginal~(5.5). Thus $R_{01}$ has a quantile path $p$ with the tail identity~(5.20). For each level $j\le r$, differentiating the comparison functional in $h$ along the nondecreasing direction $\mathbf 1\{i\ge j\}$ at the minimizer gives~(5.7). Since $T_{01}$ takes values in the finite set $\{(i+1)/(r+1):0\le i\le r\}$, the indicator $\mathbf 1\{T_{01}\ge c\}$ agrees on the support with a bounded continuous function (by Tietze extension), so (5.7) passes to the limit and yields $\int_{\zeta_{j-1}}^1 q(u)\,du\le\int_{\zeta_{j-1}}^1 p(u)\,du$ for all $j$; by the tail-order theorem for $V_f$, this gives $V_f(p)\le V_f(q)$. On the other hand, since $t_N>0$, differentiating in $t$ from the left at the minimizer gives~(5.8), whose right-hand side is the mean free-energy increment of one fresh independent pattern. Passing to the limit along the further subsequence via Lemma~4.8 gives $V_f(q)+\delta\le V_f(p)$, contradicting $V_f(p)\le V_f(q)$ since $\delta>0$.
+\end{proof}
+
+\section{Ingredients for restoring a pattern}\label{sec:pp:restore-ingredients}
+
+The proof of the lower bound (Sections~6 and~7 of the paper) restores one pattern and compares the result with a Ruelle cascade. The results of this section are the general tools for that step. They are proved, but the restoration (Proposition~6.2) and the lower bound are not yet assembled; see Remark~\ref{rem:pp:missing}.
+
+\begin{theorem}[Bounded reweighting of overlap laws]\label{thm:pp:bounded-reweighting}
+  \lean{ProbabilityTheory.continuous_blockMatrix,
+        ProbabilityTheory.exists_boundedContinuousFunction_gaussianExpectation,
+        ProbabilityTheory.integral_pi_gaussian_eq_integral_multivariateGaussian,
+        ProbabilityTheory.posSemidef_blockMatrix_of_isGaussianProcess,
+        ProbabilityTheory.exists_continuousMap_integral_pi_gaussian,
+        ProbabilityTheory.exists_continuousMap_integral_pow_mul_integral_pi_gaussian,
+        ProbabilityTheory.exists_continuousMap_integral_mul_integral_pi_gaussian,
+        ProbabilityTheory.exists_continuousMap_integral_tilted_pi_gaussian,
+        ProbabilityTheory.exists_continuousMap_integral_log_integral_gaussian}
+  \leanok
+  \uses{lem:sg:gausscont}
+\textbf{[Lemma~4.7]} Let $X$ be a separable metrizable space with its Borel sets and $O$ a second countable space, let $\mathrm{obs}:X\to O$ and $K:X\to\mathbb R^{\kappa\times\kappa}$ be continuous, with $\kappa$ finite. Let $G$ be a random probability measure on a measurable space $S$ (a measurable kernel from a probability space $(D,\mu)$), let $q:S\times S\to X$ be measurable, and let $g:S\times\kappa\to\mathbb R$ be a jointly measurable centered Gaussian process independent of $G$ with $\mathbb E\,g(s,i)g(s',j)=K(q(s,s'))_{ij}$. Let $\Lambda$ be the law of the array $(q(\sigma^l,\sigma^{l'}))_{l,l'}$ for an i.i.d.\ sample from $G$.
+\begin{enumerate}
+\item For a finite set $R$ of replicas and a bounded continuous $F$ of the observables $\mathrm{obs}(q(\sigma^r,\sigma^{r'}))$ and the fields $g(\sigma^r,\cdot)$, $r\in R$, there is a continuous function $\Phi$ on the probability measures on $X^{\mathbb N\times\mathbb N}$, not depending on $S,G,q,g$, with $\mathbb E\langle F\rangle=\Phi(\Lambda)$.
+\item Let $A:\mathbb R^\kappa\to\mathbb R$ be continuous with $0<c\le A\le C$, and $\varphi$ continuous on $[c,C]$. Then
+\[
+ \mathbb E\Big[\varphi\Big(\int A(g(s,\cdot))\,dG(s)\Big)\int F\prod_{r\in R}A(g(\sigma^r,\cdot))\,dG^{\otimes R}(\sigma)\Big]=\Psi(\Lambda)
+\]
+for a continuous $\Psi$. With $\varphi(z)=z^{-|R|}$ this is the mean Gibbs average of $F$ under $G$ reweighted by $A$; with $R=\emptyset$, $F=1$ and $\varphi=\log$ it is $\mathbb E\log\int A\,dG$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+  \leanok
+For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is centered Gaussian with the block covariance $K(q(\sigma^r,\sigma^{r'}))$, which is positive semidefinite. So $\mathbb E_g F$ is the integral of $F$ against $\mathcal N(0,\Sigma)$, a bounded function of the finite array $(q(\sigma^r,\sigma^{r'}))$ that is continuous on the positive semidefinite cone (Lemma~\ref{lem:sg:gausscont}). By Tietze's theorem it extends to a bounded continuous function on all arrays, and integrating against $\Lambda$ gives a continuous function of $\Lambda$, by the definition of weak convergence. For (2), expand the power $(\int A\,dG)^k$ as $k$ extra replicas; this gives a continuous function for each $k$. On $[c,C]$ the function $\varphi$ is a uniform limit of polynomials (Weierstrass), and the bounds $c\le\int A\,dG\le C$ make the limit uniform in $\Lambda$, so the limit is continuous.
+\end{proof}
+
+\begin{lemma}[Helly's selection theorem]\label{lem:pp:helly}
+  \lean{exists_subseq_tendsto_of_countable,
+        exists_subseq_monotone_tendsto,
+        exists_subseq_monotoneOn_tendsto}
+  \leanok
+Let $d_m:[a,b]\to[c,B]$ be nondecreasing functions. Then there is a subsequence that converges at every point of $[a,b]$. The same holds for nondecreasing functions on all of $\mathbb R$ with values in $[c,B]$.
+\end{lemma}
+\begin{proof}
+  \leanok
+A diagonal argument gives a subsequence that converges at every rational point, since a countable product of compact metrizable spaces is sequentially compact. Let $F(x)$ be the supremum of the limits at the rationals $\le x$. Then $F$ is nondecreasing, and at each point where $F$ is continuous the subsequence converges to $F(x)$, by squeezing between rational points. A nondecreasing function has at most countably many discontinuities, and a second diagonal extraction makes the subsequence converge there too. On $[a,b]$, extend each $d_m$ by constants outside $[a,b]$.
+\end{proof}
+
+\begin{theorem}[Rounding an overlap law to a cascade]\label{thm:pp:rounded-cascade}
+  \lean{SpinGlasses.monotone_floor_div_grid,
+        SpinGlasses.abs_floor_div_grid_sub_le,
+        SpinGlasses.floor_div_grid_mem_finset,
+        SpinGlasses.roundedCascadeMeasure,
+        SpinGlasses.integral_roundedCascadeMeasure,
+        SpinGlasses.tendsto_roundedCascadeMeasure,
+        SpinGlasses.exists_cascade_of_roundedCascadeMeasure}
+  \leanok
+  \uses{def:sg:cascade-overlap}
+For a probability measure $\mu$ on $\mathbb R$ and $m\in\mathbb N$, let $\mu_m$ be the mixture, with weights $1-2/(m+4)\cdot\ldots$, more precisely proportional to $1$, $\frac1{m+2}$ and $\frac1{m+2}$, of the image of $\mu$ under $x\mapsto\max(0,\min(1,\lfloor(m+1)x\rfloor/(m+1)))$ and of $\delta_0$ and $\delta_1$. Then:
+\begin{enumerate}
+\item $\mu_m$ is the law of the overlap $R_{01}$ of a Ruelle cascade with finitely many levels, parameters $0<\zeta_0<\dots<\zeta_{r-1}<1$ and values $0=q_0<\dots<q_r=1$, whose overlap array satisfies the Ghirlanda--Guerra identities; its law is $\sum_{p\le r}(\zeta_p-\zeta_{p-1})\delta_{q_p}$ with $\zeta_{-1}=0$, $\zeta_r=1$.
+\item If $\mu$ is carried by $[0,1]$, then $\mu_m\to\mu$ weakly.
+\end{enumerate}
+The rounding is nondecreasing and moves each point of $[0,1]$ by at most $1/(m+1)$, so it does not split atoms of $\mu$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass. List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: the rounding moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\mathrm{round}\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
+\end{proof}
+
+\begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
+  \lean{SpinGlasses.joinPrefixSuffix,
+        SpinGlasses.prefixCondMean,
+        SpinGlasses.prefixSecondMoment,
+        SpinGlasses.prefixSecondMoment_nonneg,
+        SpinGlasses.prefixSecondMoment_le,
+        SpinGlasses.prefixSecondMoment_last,
+        SpinGlasses.monotone_prefixSecondMoment,
+        SpinGlasses.integral_leafLabel_mul_eq_prefixSecondMoment,
+        SpinGlasses.integral_leafLabel_eq,
+        SpinGlasses.hasLaw_labelLaw_pi_two_prod,
+        SpinGlasses.integral_leafLabel_pi_two_mul_eq_sq,
+        SpinGlasses.integral_leafLabel_pi_two_eq_sq}
+  \leanok
+  \uses{def:sg:leaf-label, def:sg:cascade-overlap}
+Let $(E,\tau)$ be a probability space and $h:E^r\to\mathbb R$ measurable with $|h|\le M$. For $i\le r$ let $h_i(u)=\int h(u,v)\,d\tau^{r-i}(v)$ be the conditional mean given the first $i$ coordinates, and $m_i=\int h_i^2\,d\tau^i$. Then $0\le m_0\le m_1\le\dots\le m_r=\int h^2\,d\tau^r\le M^2$. If the edges of the tree $\mathbb N^{\le r}$ carry i.i.d.\ labels with law $\tau$ and $\alpha,\beta$ are leaves whose paths share exactly $i$ edges, then
+\[
+ \mathbb E\big[h(\text{labels on the path to }\alpha)\,h(\text{labels on the path to }\beta)\big]=m_i.
+\]
+For two independent label families the corresponding mean of the product is the square of the one-family mean.
+\end{theorem}
+\begin{proof}
+  \leanok
+The two paths share the labels on their common prefix of length $i$ and have independent labels after it. Integrating first over the independent suffixes replaces each factor by $h_i$ of the common prefix, which gives $m_i$. Monotonicity is Jensen's inequality for conditional expectations: $h_i$ is the mean of $h_{i+1}$ over the next coordinate, so $h_i^2\le\int h_{i+1}^2\,d\tau$.
+\end{proof}
+
+\begin{lemma}[Identifying a conditional mean]\label{lem:pp:conditional-mean}
+  \lean{ProbabilityTheory.ae_eq_comp_of_forall_integral_mul_eq}
+  \leanok
+Let $R,B$ be random variables on a probability space with $|B|\le M$, and let $a:\mathbb R\to\mathbb R$ be measurable with $|a|\le M$. If $\mathbb E[D(R)B]=\mathbb E[D(R)a(R)]$ for every bounded continuous $D$, and $\mathbb E B^2=\mathbb E\,a(R)^2$, then $B=a(R)$ almost surely.
+\end{lemma}
+\begin{proof}
+  \leanok
+The first hypothesis for all bounded continuous $D$ identifies the finite measures $\mathbb E[(B+M);R\in\cdot]$ and $\mathbb E[(a(R)+M);R\in\cdot]$, so it holds for all bounded measurable $D$, in particular for $D=a$. Then $\mathbb E(B-a(R))^2=\mathbb EB^2-2\mathbb E[a(R)B]+\mathbb Ea(R)^2=0$.
 \end{proof}
 
 \section{The planned limit theorem}\label{sec:pp:planned}
@@ -2283,7 +2409,7 @@ The following parts of the proof are formalized: the reduction to $f\in C_c^\inf
 (Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
 \begin{enumerate}
 \item \emph{Upper bound} (Section~5 of the paper). \textbf{Formalized} (Proposition~\ref{prop:pp:upper-bound}, built on Theorems~\ref{thm:pp:enriched-model}, \ref{thm:pp:cascade-enriched}, \ref{thm:pp:cascade-truncation-limit}, \ref{thm:pp:full-cascade-overlap}, \ref{thm:pp:full-cascade-variance}, \ref{thm:pp:truncated-deviation}, \ref{thm:pp:cascade-gg-defect}, and~\ref{thm:pp:gg-at-minimizers}). It holds for every bounded measurable $f$, every $\alpha\ge0$, and every sequence $M_N$ with $M_N/N\to\alpha$.
-\item \emph{Restoring a pattern} (Section~6). The law of two overlaps after one pattern has been added, and the identity for the second moment of the pattern derivative.
+\item \emph{Restoring a pattern} (Section~6). The law of two overlaps after one pattern has been added, and the identity for the second moment of the pattern derivative. The general tools are proved (Section~\ref{sec:pp:restore-ingredients} and the good parameter sets of Lemma~6.1 in Theorem~\ref{thm:pp:finite-gg}); Proposition~6.2 itself is not yet assembled.
 \item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
 \end{enumerate}
 \end{remark}

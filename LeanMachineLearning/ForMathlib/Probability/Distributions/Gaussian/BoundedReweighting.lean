@@ -116,8 +116,10 @@ theorem exists_boundedContinuousFunction_gaussianExpectation {O : Type*}
   exact congrArg (fun f : S_closed →ᵇ ℝ => f ⟨(Q, K), hK⟩) hΦ_eq
 
 private theorem hasGaussianLaw_comp_of_isGaussianProcess {T ι Ω : Type*} [MeasurableSpace Ω]
-    [Fintype ι] [DecidableEq T] {P : Measure Ω} {g : T → Ω → ℝ} (hg : IsGaussianProcess g P)
+    [Finite ι] {P : Measure Ω} {g : T → Ω → ℝ} (hg : IsGaussianProcess g P)
     (f : ι → T) : HasGaussianLaw (fun ω i => g (f i) ω) P := by
+  have := Fintype.ofFinite ι
+  classical
   let I : Finset T := Finset.univ.image f
   have hI : HasGaussianLaw (fun ω => I.restrict fun t => g t ω) P := hg.hasGaussianLaw I
   let L : (I → ℝ) →L[ℝ] (ι → ℝ) :=
@@ -180,13 +182,16 @@ theorem integral_pi_gaussian_eq_integral_multivariateGaussian {S Ω X O : Type*}
     (hF.comp (continuous_const.prodMk (continuous_pi fun r => continuous_pi fun i =>
       (EuclideanSpace.proj (r, i)).continuous))).aestronglyMeasurable]
 
-omit [DecidableEq R] in
+omit [Fintype R] [Fintype κ] [DecidableEq R] [DecidableEq κ] in
 /-- Block covariance matrix of a Gaussian process at finitely many replicas is PSD. -/
-theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [MeasurableSpace Ω]
+theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [Finite R] [Finite κ]
+    [MeasurableSpace Ω]
     {q : S → S → X} {covK : X → κ → κ → ℝ} {P : Measure Ω} {g : S × κ → Ω → ℝ}
     (hg : IsGaussianProcess g P) (hg0 : ∀ x, ∫ ω, g x ω ∂P = 0)
     (hgK : ∀ s s' i j, ∫ ω, g (s, i) ω * g (s', j) ω ∂P = covK (q s s') i j) (σ : R → S) :
     (Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2).PosSemidef := by
+  have := Fintype.ofFinite R
+  have := Fintype.ofFinite κ
   classical
   have hP := hg.isProbabilityMeasure
   have hgl : HasGaussianLaw (fun ω (p : R × κ) => g (σ p.1, p.2) ω) P :=
@@ -206,7 +211,7 @@ end MatrixHelpers
 
 section ContinuousFunctionals
 
-variable {X O κ : Type*} [Fintype κ] [DecidableEq κ]
+variable {X O κ : Type*} [Finite κ]
   [MeasurableSpace κ]
   [TopologicalSpace X] [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X]
@@ -218,7 +223,7 @@ omit [TopologicalSpace.MetrizableSpace X] in
 For any finite replica type `R` and any bounded continuous test function `F` of the base
 observables and field evaluations on `R` replicas, there is a continuous functional `Φ` on the law
 of the infinite array `q` such that `𝔼_{G, g} ⟨F(obs(q|_σ), g|_σ)⟩ = Φ(Λ)`. -/
-theorem exists_continuousMap_integral_pi_gaussian {R : Type*} [Fintype R] [DecidableEq R]
+theorem exists_continuousMap_integral_pi_gaussian {R : Type*} [Fintype R]
     {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ} (hcovK : Continuous covK)
     {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {M : ℝ} (hM0 : 0 ≤ M)
     (hM : ∀ p, |F p| ≤ M) :
@@ -237,6 +242,8 @@ theorem exists_continuousMap_integral_pi_gaussian {R : Type*} [Fintype R] [Decid
           Φ Λ = ∫ d, ∫ ω, ∫ σ : R → S,
             F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω)
               ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
+  have := Fintype.ofFinite κ
+  classical
   obtain ⟨φ, -, hφ_eq⟩ :=
     exists_boundedContinuousFunction_gaussianExpectation (R := R) (κ := κ) (O := O) hF hM0 hM
   let e : R ↪ ℕ := (Fintype.equivFin R).toEmbedding.trans Fin.valEmbedding
@@ -285,7 +292,7 @@ omit [TopologicalSpace.MetrizableSpace X] in
 is a continuous functional of the law of the infinite array `q`, obtained by applying
 `exists_continuousMap_integral_pi_gaussian` to `R ⊕ Fin k` replicas. -/
 theorem exists_continuousMap_integral_pow_mul_integral_pi_gaussian {R : Type*} [Fintype R]
-    [DecidableEq R] {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
+    {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
     (hcovK : Continuous covK) {A : (κ → ℝ) → ℝ} (hA : Continuous A) {C : ℝ} (hC0 : 0 ≤ C)
     (hA_bd : ∀ x, |A x| ≤ C) {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {M : ℝ}
     (hM0 : 0 ≤ M) (hM : ∀ p, |F p| ≤ M) (k : ℕ) :
@@ -305,6 +312,8 @@ theorem exists_continuousMap_integral_pow_mul_integral_pi_gaussian {R : Type*} [
             (∫ s, A (fun i => g (s, i) ω) ∂G d) ^ k *
               ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
                 ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
+  have := Fintype.ofFinite κ
+  classical
   let Fk : ((R ⊕ Fin k) → (R ⊕ Fin k) → O) × ((R ⊕ Fin k) → κ → ℝ) → ℝ := fun p =>
     F (fun r r' => p.1 (Sum.inl r) (Sum.inl r'), fun r => p.2 (Sum.inl r)) *
       ∏ t : R ⊕ Fin k, A (p.2 t)
@@ -360,7 +369,7 @@ continuous `F` on `R` replicas, the expectation
 `𝔼_{G, g} [φ(∫ A(g(s, ·)) dG(s)) · ∫ F(obs(q|_σ), g|_σ) · ∏_r A(g(σ_r, ·)) dG^R(σ)]`
 is a continuous functional of the law of the infinite array `q`. -/
 theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fintype R]
-    [DecidableEq R] {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
+    {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
     (hcovK : Continuous covK) {A : (κ → ℝ) → ℝ} (hA : Continuous A) {c C : ℝ} (hc : 0 < c)
     (hAc : ∀ x, c ≤ A x) (hAC : ∀ x, A x ≤ C) {φ : ℝ → ℝ} (hφ : ContinuousOn φ (Icc c C))
     {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {M : ℝ} (hM0 : 0 ≤ M)
@@ -381,6 +390,8 @@ theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fint
             φ (∫ s, A (fun i => g (s, i) ω) ∂G d) *
               ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
                 ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
+  have := Fintype.ofFinite κ
+  classical
   have hcC : c ≤ C := le_trans (hAc 0) (hAC 0)
   have hC0 : 0 ≤ C := hc.le.trans hcC
   have hA_bd : ∀ x, |A x| ≤ C := fun x => (abs_of_pos (hc.trans_le (hAc x))).trans_le (hAC x)
@@ -528,7 +539,7 @@ theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fint
 
 /-- **Lemma 4.7, part (2): reweighted `R`-replica expectations** under `G` tilted by `A`. -/
 theorem exists_continuousMap_integral_tilted_pi_gaussian {R : Type*} [Fintype R]
-    [DecidableEq R] {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
+    {obs : X → O} (hobs : Continuous obs) {covK : X → κ → κ → ℝ}
     (hcovK : Continuous covK) {A : (κ → ℝ) → ℝ} (hA : Continuous A) {c C : ℝ} (hc : 0 < c)
     (hAc : ∀ x, c ≤ A x) (hAC : ∀ x, A x ≤ C)
     {F : (R → R → O) × (R → κ → ℝ) → ℝ} (hF : Continuous F) {M : ℝ} (hM0 : 0 ≤ M)
