@@ -33,7 +33,9 @@ nonincreasing.
   `t 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩`.
 * `ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance`,
   `ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance`: right
-  derivative at `0` along `C + a K` (`a ≥ 0`) for a deterministic or random bias.
+  derivative at `0` along `C + a K` (`a ≥ 0`) for a deterministic or random bias;
+  `ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag`:
+  the same when `K` has a constant diagonal `c`, with the derivative `½ (c - 𝔼⟨K(σ¹, σ²)⟩)`.
 * `ProbabilityTheory.concaveOn_integral_log_sum_exp_sub_of_covariance`: it is semiconcave in `t`.
 * `ProbabilityTheory.tendsto_mul_integral_covariance_sub_deriv`: if the free energies converge to a
   differentiable function, then `t 𝔼⟨K(σ¹, σ¹) - K(σ¹, σ²)⟩` converges to its derivative.
@@ -458,6 +460,48 @@ theorem hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance
   rw [← hconst]
   refine hgoal.congr fun a => ?_
   simp only [slope_def_field, sub_zero, f]
+
+/-- **Random-bias right derivative for an increment with a constant diagonal**: if, in
+`hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance`, moreover `K s s = c` for
+every `s`, then the right derivative at `0` is `½ (c - ∫ ω₀, ∫ ω, ⟨K(σ¹, σ²)⟩ ∂P 0 ∂P₀)`. -/
+theorem hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag
+    {Ω₀ : Type*} [MeasurableSpace Ω₀] (P₀ : Measure Ω₀) [IsProbabilityMeasure P₀]
+    (hC : C.PosSemidef) (hK : K.PosSemidef)
+    (hZ : ∀ a ≥ 0, HasGaussianLaw (fun ω s => Z a s ω) (P a))
+    (hZ0 : ∀ a ≥ 0, ∀ s, ∫ ω, Z a s ω ∂P a = 0)
+    (hZc : ∀ a ≥ 0, ∀ s s', ∫ ω, Z a s ω * Z a s' ω ∂P a = C s s' + a * K s s')
+    {B : Ω₀ → α → ℝ} (hBm : ∀ s, Measurable (fun ω₀ => B ω₀ s))
+    (hB0 : Integrable (fun ω₀ => ∫ ω, Real.log (∑ s, Real.exp (Z 0 s ω + B ω₀ s)) ∂P 0) P₀)
+    {c : ℝ} (hKdiag : ∀ s, K s s = c) :
+    HasDerivWithinAt
+      (fun a => ∫ ω₀, ∫ ω, Real.log (∑ s, Real.exp (Z a s ω + B ω₀ s)) ∂P a ∂P₀)
+      ((2 : ℝ)⁻¹ * (c - ∫ ω₀, ∫ ω, ∫ σ, K (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 =>
+        Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) ∂P 0 ∂P₀)) (Ici 0) 0 := by
+  refine (hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance P₀ hC hK hZ hZ0 hZc
+    hBm hB0).congr_deriv ?_
+  have := (hZ 0 le_rfl).isProbabilityMeasure
+  have hZm := (hZ 0 le_rfl).aemeasurable
+  have hinner : ∀ ω₀ ω, ∫ σ, (K (σ 0) (σ 0) - K (σ 0) (σ 1)) ∂(Measure.pi fun _ : Fin 2 =>
+      Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) = c - ∫ σ, K (σ 0) (σ 1)
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) :=
+    fun ω₀ ω => by
+      have : IsProbabilityMeasure (Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) :=
+        isProbabilityMeasure_tilted .of_finite
+      simp_rw [hKdiag]
+      rw [integral_sub (integrable_const _) .of_finite, integral_const, probReal_univ, one_smul]
+  have houter : ∀ ω₀, ∫ ω, (c - ∫ σ, K (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 =>
+      Measure.count.tilted fun s => Z 0 s ω + B ω₀ s)) ∂P 0 = c - ∫ ω, ∫ σ, K (σ 0) (σ 1)
+        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) ∂P 0 :=
+    fun ω₀ => by
+      rw [integral_sub (integrable_const _) (integrable_integral_pi_count_tilted_det
+        (fun s => (hZm.eval s).add_const (B ω₀ s)) _), integral_const, probReal_univ, one_smul]
+  have hint : Integrable (fun ω₀ => ∫ ω, ∫ σ, K (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 =>
+      Measure.count.tilted fun s => Z 0 s ω + B ω₀ s) ∂P 0) P₀ :=
+    (integrable_integral_pi_count_tilted_det (P := P₀.prod (P 0))
+      (fun s => (hZm.eval s).comp_snd.add (hBm s).aemeasurable.comp_fst)
+      fun σ : Fin 2 → α => K (σ 0) (σ 1)).integral_prod_left
+  simp_rw [hinner, houter]
+  rw [integral_sub (integrable_const _) hint, integral_const, probReal_univ, one_smul]
 
 end Path
 

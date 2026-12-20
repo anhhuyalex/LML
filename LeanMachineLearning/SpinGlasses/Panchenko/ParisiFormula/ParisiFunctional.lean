@@ -12,6 +12,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianStein
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.WeightedGaussianRecursion
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.BolthausenSznitman
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TruncatedCascadeWeight
 
 /-!
 # The Parisi functional
@@ -167,23 +168,6 @@ noncomputable def parisiFunctional (ξ' θ : ℝ → ℝ) (r : ℕ) (ζ q : ℕ 
   ∫ x, parisiRecursion (fun y => Real.log (2 * Real.cosh y)) r ζ
       (fun p => √(ξ' (q (p + 1)) - ξ' (q p))) (√(ξ' (q 0)) * x) ∂gaussianReal 0 1 -
     (∑ p ∈ Finset.range r, ζ p * (θ (q (p + 1)) - θ (q p))) / 2
-
-/-- **The normalized weights of a cascade are a positive probability vector,** almost surely. -/
-theorem ae_cascadeWeight_pos_and_hasSum (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
-    (hmono : StrictMonoOn ζ (Set.Iio r)) (hu : HasLaw u cascadeLaw(ζ) P) :
-    ∀ᵐ ω ∂P, (∀ α, 0 < cascadeWeight(r, u ω; α)) ∧
-      HasSum (fun α => cascadeWeight(r, u ω; α)) 1 := by
-  filter_upwards [ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono hu] with ω ⟨h1, h2⟩
-  have h0 : ∑' α : Fin r → ℕ, ∏ i, leafLabel (u ω) α i ≠ 0 := fun h =>
-    h1 _ (tsum_eq_zero_iff.1 h fun _ => 0)
-  have hsum : ∑' α : Fin r → ℕ, (∏ i, leafLabel (u ω) α i) /
-      (∑' β : Fin r → ℕ, ∏ i, leafLabel (u ω) β i) = 1 := by
-    simp only [div_eq_mul_inv, ENNReal.tsum_mul_right]
-    exact ENNReal.mul_inv_cancel h0 h2.ne
-  have hne (α : Fin r → ℕ) := ne_top_of_tsum_ne_top (hsum ▸ ENNReal.one_ne_top) α
-  refine ⟨fun α => ENNReal.toReal_pos (ENNReal.div_pos (h1 α) h2.ne).ne' (hne α), ?_⟩
-  have h := (ENNReal.summable_toReal (hsum ▸ ENNReal.one_ne_top)).hasSum
-  rwa [← ENNReal.tsum_toReal_eq hne, hsum, ENNReal.toReal_one] at h
 
 section Root
 

@@ -19,7 +19,9 @@ fixed compact set `K` has a weakly convergent subsequence whose limit still give
 in the form that the probability measures concentrated on `K` form a compact set.
 
 A continuous map `T` that fixes every `μ n` also fixes the limit
-(`ProbabilityMeasure.map_eq_of_tendsto`): symmetries pass to weak limits. A weak limit of product
+(`ProbabilityMeasure.map_eq_of_tendsto`): symmetries pass to weak limits. If the law of `T` under
+`μ n` is carried by a fixed finite set of points with converging masses, the law under the limit has
+the limiting masses (`ProbabilityMeasure.map_eq_sum_dirac_of_tendsto`). A weak limit of product
 laws is a product law (`ProbabilityMeasure.eq_prod_of_tendsto`): independence passes to weak limits.
 
 On a countable product of countable discrete spaces, weak convergence is the convergence of the
@@ -58,6 +60,33 @@ theorem map_eq_of_tendsto {ι : Type*} {l : Filter ι} [l.NeBot] {μ : ι → Pr
     {ν : ProbabilityMeasure E} {T : E → E} (hT : Continuous T) (hinv : ∀ᶠ n in l, (μ n).map T = μ n)
     (hlim : Tendsto μ l (𝓝 ν)) : ν.map T = ν :=
   tendsto_nhds_unique ((tendsto_map_of_tendsto_of_continuous μ ν hlim hT).congr' hinv) hlim
+
+omit [PseudoMetrizableSpace E] [SeparableSpace E] [T2Space E] in
+open scoped _root_.BoundedContinuousFunction in
+/-- **Finitely supported laws pass to weak limits.** Let `μ i → ν` weakly and let `T` be a
+continuous map into a space where bounded continuous functions determine finite measures. If,
+eventually, the law of `T` under `μ i` gives the mass `w i k` to the point `c k`, `k ∈ s` (tested
+against bounded continuous functions), and `w i k → w' k ≥ 0`, then the law of `T` under `ν` gives
+the mass `w' k` to `c k`. -/
+theorem map_eq_sum_dirac_of_tendsto {ι κ Y : Type*} {l : Filter ι} [l.NeBot]
+    [TopologicalSpace Y] [MeasurableSpace Y] [HasOuterApproxClosed Y] [BorelSpace Y]
+    {μ : ι → ProbabilityMeasure E} {ν : ProbabilityMeasure E} (hμ : Tendsto μ l (𝓝 ν))
+    {T : E → Y} (hT : Continuous T) {s : Finset κ} {c : κ → Y} {w : ι → κ → ℝ} {w' : κ → ℝ}
+    (hw : ∀ k ∈ s, Tendsto (fun i => w i k) l (𝓝 (w' k))) (hw' : ∀ k ∈ s, 0 ≤ w' k)
+    (hint : ∀ᶠ i in l, ∀ φ : Y →ᵇ ℝ, ∫ x, φ (T x) ∂(μ i : Measure E) = ∑ k ∈ s, w i k * φ (c k)) :
+    (ν : Measure E).map T = ∑ k ∈ s, ENNReal.ofReal (w' k) • Measure.dirac (c k) := by
+  have : IsFiniteMeasure (∑ k ∈ s, ENNReal.ofReal (w' k) • Measure.dirac (c k)) :=
+    ⟨by simp [ENNReal.sum_lt_top]⟩
+  refine ext_of_forall_integral_eq_of_IsFiniteMeasure fun φ => ?_
+  rw [integral_map hT.measurable.aemeasurable φ.continuous.aestronglyMeasurable,
+    integral_finsetSum_measure fun k _ =>
+      (φ.integrable (Measure.dirac (c k))).smul_measure ENNReal.ofReal_ne_top]
+  simp only [integral_smul_measure, integral_dirac' _ _ φ.continuous.stronglyMeasurable,
+    smul_eq_mul]
+  refine tendsto_nhds_unique (tendsto_iff_forall_integral_tendsto.1 hμ
+    (φ.compContinuous ⟨T, hT⟩)) ((tendsto_finsetSum _ fun k hk => (hw k hk).mul_const _).congr'
+      (hint.mono fun i hi => (hi φ).symm)) |>.trans (Finset.sum_congr rfl fun k hk => ?_)
+  rw [ENNReal.toReal_ofReal (hw' k hk)]
 
 /-- **Independence passes to weak limits:** a weak limit of product laws is the product of its
 marginals. -/

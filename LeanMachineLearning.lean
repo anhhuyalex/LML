@@ -190,6 +190,7 @@ public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TanhSigmo
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TrigSquareParam
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TruncatedSquare
 public import LeanMachineLearning.ForMathlib.Analysis.SpecialFunctions.TwentyFivePowExp
+public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.GeometricPairing
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.NatFloorMul
 public import LeanMachineLearning.ForMathlib.Analysis.SpecificLimits.Scheffe
 public import LeanMachineLearning.ForMathlib.Analysis.SqrtQuadratic
@@ -220,6 +221,7 @@ public import LeanMachineLearning.ForMathlib.Data.Nat.ChooseLowerBound
 public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 public import LeanMachineLearning.ForMathlib.Data.Option.ElimAddIte
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
+public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.ChainRule
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.Convex
@@ -947,6 +949,7 @@ public import LeanMachineLearning.ForMathlib.Probability.UniformOn
 public import LeanMachineLearning.ForMathlib.Probability.UniformOnDirac
 public import LeanMachineLearning.ForMathlib.Probability.VaradhanLDP
 public import LeanMachineLearning.ForMathlib.Probability.WeightedFieldCoefficients
+public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.FiberSquares
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.NatCast
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProd
 public import LeanMachineLearning.ForMathlib.Topology.Algebra.InfiniteSum.PiProdENNReal
@@ -957,6 +960,7 @@ public import LeanMachineLearning.ForMathlib.Topology.DenseRangeCodRestrict
 public import LeanMachineLearning.ForMathlib.Topology.Instances.ENNReal.Lemmas
 public import LeanMachineLearning.ForMathlib.Topology.LipschitzSubsequence
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.DyadicCover
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.EventuallyUniformOnCompact
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.OpenUnionBalls
 public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
 public import LeanMachineLearning.ForMathlib.Topology.Order.CountableThresholds
@@ -1223,6 +1227,8 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafPermut
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PathLabel
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TruncatedCascadeWeight
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TwoLeafOverlap
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CascadeCavityCoordinates
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityCoordinates
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CavityOverlapFunctional
@@ -1246,6 +1252,8 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FieldSeco
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FiniteFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FreshPattern
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeInvariance
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.FullCascadeVariance
+public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.GhirlandaGuerraAtMinimizers
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.InfimumBelowOne
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePath
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.MonotonePathFormula

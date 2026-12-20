@@ -493,4 +493,45 @@ theorem abs_tsum_prod_div_mul_le_of_nonneg (hW : ∀ a, 0 ≤ W a)
       simp_rw [this, tsum_zero, abs_zero]; exact hM
   · exact abs_tsum_prod_div_mul_le hW h0 hΦ
 
+/-- Replica sums against weights supported on a finite set `s` are finite sums over the replica
+configurations in `s`. -/
+theorem tsum_prod_pi_ite_mem_mul {R : Type*} [CommSemiring R] [TopologicalSpace R]
+    [DecidableEq K] (s : Finset α) [DecidablePred (· ∈ s)] (v : α → R) (Φ : (K → α) → R) :
+    ∑' σ : K → α, (∏ k, if σ k ∈ s then v (σ k) else 0) * Φ σ =
+      ∑ σ ∈ Fintype.piFinset fun _ => s, (∏ k, v (σ k)) * Φ σ := by
+  rw [tsum_eq_sum (s := Fintype.piFinset fun _ => s)]
+  · refine Finset.sum_congr rfl fun σ hσ => ?_
+    rw [Finset.prod_congr rfl fun k _ => ite_eq_left (Fintype.mem_piFinset.1 hσ k)]
+  · intro σ hσ
+    obtain ⟨k, hk⟩ := not_forall.1 (mt Fintype.mem_piFinset.2 hσ)
+    rw [Finset.prod_eq_zero (Finset.mem_univ k) (ite_eq_right hk), zero_mul]
+
+/-- **Replica sums over an embedded finite type.** If `e : B → α` is injective with image `s`, a
+replica sum over `K → B` is the series over `K → α` against the weights restricted to `s`. -/
+theorem sum_prod_pi_comp_eq_tsum_ite_mem {B R : Type*} [Fintype B] [CommSemiring R]
+    [TopologicalSpace R] [DecidableEq K] {e : B → α} (he : Function.Injective e) (s : Finset α)
+    [DecidablePred (· ∈ s)] (hs : ∀ a, a ∈ s ↔ a ∈ Set.range e) (v : α → R)
+    (Φ : (K → α) → R) :
+    ∑ τ : K → B, (∏ k, v (e (τ k))) * Φ (fun k => e (τ k)) =
+      ∑' σ : K → α, (∏ k, if σ k ∈ s then v (σ k) else 0) * Φ σ := by
+  rw [tsum_prod_pi_ite_mem_mul]
+  refine Finset.sum_bij (fun τ _ k => e (τ k))
+    (fun τ _ => Fintype.mem_piFinset.2 fun k => (hs _).2 ⟨τ k, rfl⟩)
+    (fun τ₁ _ τ₂ _ h => funext fun k => he (congrFun h k)) (fun σ hσ => ?_) (fun τ _ => rfl)
+  choose b hb using fun k => (hs (σ k)).1 (Fintype.mem_piFinset.1 hσ k)
+  exact ⟨b, Finset.mem_univ _, funext hb⟩
+
+/-- The Gibbs average of a bounded observable for the weights `W` restricted to a finite set `s`
+and normalized there is bounded by the same constant (`abs_tsum_prod_div_mul_le_of_nonneg` for
+the weights `W` times the indicator of `s`). No positivity of the mass of `s` is needed. -/
+theorem abs_tsum_prod_ite_mem_div_mul_le (hW : ∀ a, 0 ≤ W a) (s : Finset α)
+    [DecidablePred (· ∈ s)] {Φ : (K → α) → ℝ} {M : ℝ} (hM : 0 ≤ M) (hΦ : ∀ σ, |Φ σ| ≤ M) :
+    |∑' σ : K → α, (∏ k, if σ k ∈ s then W (σ k) / ∑ b ∈ s, W b else 0) * Φ σ| ≤ M := by
+  have hZ : ∑' b, (if b ∈ s then W b else 0) = ∑ b ∈ s, W b := by
+    rw [tsum_eq_sum (s := s) fun b hb => ite_eq_right hb]
+    exact Finset.sum_congr rfl fun b hb => ite_eq_left hb
+  have h := abs_tsum_prod_div_mul_le_of_nonneg (K := K) (W := fun b => if b ∈ s then W b else 0)
+    (fun b => by split_ifs; exacts [hW b, le_rfl]) hM hΦ
+  simpa only [hZ, ite_div, zero_div] using h
+
 end Normalized

@@ -20,7 +20,9 @@ arbitrary values of the other coordinates in a set `s`) satisfies
 `dist (f x) (f y) ≤ ∑ i, c i * dist (x i) (y i)`
 (`dist_le_sum_of_dist_update_le`). This is the step "replacing `Y_j` by `X_j` one at a time" of
 Talagrand's proof of Lemma 6.6.2. A bound of this shape at one point `x₀` already gives continuity
-at `x₀` (`continuousAt_of_dist_le_sum_mul_dist`), whatever the signs of the constants.
+at `x₀` (`continuousAt_of_dist_le_sum_mul_dist`), whatever the signs of the constants. Extending
+functions from the image of an injective map by a common default is `1`-Lipschitz in each value
+(`Function.Injective.dist_extend_le`).
 -/
 
 @[expose] public section
@@ -76,3 +78,16 @@ theorem dist_le_sum_of_dist_update_le {s : Set E} {f : (ι → E) → F} {c : ι
           rwa [hza] at this
         _ = _ := add_comm _ _
   simpa using key Finset.univ
+
+omit [DecidableEq ι] in
+/-- Extending functions from the image of an injective map by a common default moves each value
+at most by the sup distance of the functions. -/
+theorem Function.Injective.dist_extend_le {κ : Type*} {e : ι → κ} (he : Injective e)
+    (v₁ v₂ : ι → E) (g : κ → E) (p : κ) :
+    dist (extend e v₁ g p) (extend e v₂ g p) ≤ dist v₁ v₂ := by
+  by_cases h : ∃ j, e j = p
+  · obtain ⟨j, rfl⟩ := h
+    rw [he.extend_apply, he.extend_apply]
+    exact dist_le_pi_dist v₁ v₂ j
+  · rw [extend_apply' _ _ _ h, extend_apply' _ _ _ h, dist_self]
+    exact dist_nonneg

@@ -753,7 +753,18 @@ theorem integral_tilted_cascade_overlap_ge (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : 
   rw [ENNReal.mul_div_mul_left _ _ (pow_ne_zero 2 h0) (ENNReal.pow_ne_top htop)]
 
 /-- Backward `ℝ≥0∞`-valued Parisi recursion `Y l θ = (∫⁻ ξ, Y (l + 1) (θ, ξ) ^ ζ l ∂τ l) ^ (ζ l)⁻¹`
-starting from a terminal function `Y_r : (Fin r → T) → ℝ≥0∞`. -/
+starting from a terminal function `Y_r : (Fin r → T) → ℝ≥0∞`.
+
+This is the multiplicative form of the recursion of Theorem 2.9, for arbitrary measures `τ p` on
+the labels and values in `[0, ∞]`, so it needs no integrability. The real recursion
+`parisiRecursion` (`ParisiFormula/WeightedGaussianRecursion.lean`, built from `logMeanExp`) is its
+logarithm in the Gaussian case: for `τ p = gaussianReal 0 1`, `0 < ζ p` and
+`Y_r θ = exp (f (x + ∑ i, δ i * θ i))`, the value `Y_l θ` is the exponential of
+`parisiRecursion f (r - l) ζ' δ' x'` with the shifted
+parameters `ζ' p = ζ (l + p)`, `δ' p = δ (l + p)` and `x' = x + ∑ i : Fin l, δ i * θ i`
+(compare `parisiRecursion_path`) when the exponential moments are finite. That identification is
+not formalized, because no result needs it: the callers in `FullCascadeInvariance.lean` take the
+recursion as a hypothesis. -/
 noncomputable def parisiRecursionENNReal (ζ : ℕ → ℝ) (τ : ℕ → Measure T)
     (Y_r : (Fin r → T) → ℝ≥0∞) : (l : ℕ) → (Fin l → T) → ℝ≥0∞
   | l, θ =>

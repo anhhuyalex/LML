@@ -5,9 +5,10 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.TsumNonneg
 public import LeanMachineLearning.ForMathlib.Probability.InfinitePiZip
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.GhirlandaGuerra
-public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TwoLeafOverlap
 public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTruncationLimit
 
 /-!
@@ -16,7 +17,7 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeTr
 For the full-tree enriched model introduced in `CascadeTruncationLimit.lean`, the hierarchical
 magnetic field `z(γ)` and the vertex-indexed joint-monomial perturbations `Y_p(σ, γ)` factor
 into a root Gaussian mark `η₀ : VertexMark N` and an independent tree of non-root vertex marks
-`η : (Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N` with law `labelLaw(fun _ => vertexMarkLaw N)`.
+`η : (Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N` with law `labelLaw(fun _ => vertexMarkLaw[N])`.
 
 Conditioning on the root data `(n, η₀, g)` (pattern count, root mark, and patterns), the leaf
 spin partition function `Z_spin(α) = ∑_σ exp(fullLeafEnergy ... (σ, α))` depends only on the
@@ -53,14 +54,9 @@ abbrev VertexMark (N : ℕ) : Type :=
   (Fin N → ℝ) × (∀ p : ℕ × ℕ, (Fin p.1 → Fin N) → ℝ)
 
 /-- Standard Gaussian law on a single `VertexMark N`. -/
-noncomputable def vertexMarkLaw (N : ℕ) : Measure (VertexMark N) :=
-  (Measure.pi fun _ : Fin N => gaussianReal 0 1).prod
-    (Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N => gaussianReal 0 1)
-
-instance instIsProbabilityMeasure_vertexMarkLaw (N : ℕ) :
-    IsProbabilityMeasure (vertexMarkLaw N) := by
-  rw [vertexMarkLaw]
-  infer_instance
+scoped notation "vertexMarkLaw[" N "]" =>
+  (Measure.prod (Measure.pi fun _ : Fin N => gaussianReal 0 1)
+    (Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N => gaussianReal 0 1))
 
 /-- Reconstruct `(FullFieldDisorder r N × FullPerturbDisorder r N)` from the root mark
 `η₀ : VertexMark N` and the tree of non-root vertex marks `η`. -/
@@ -74,11 +70,86 @@ def assembleFullDisorder (r N : ℕ)
       | none => p.1.2 m a
       | some ⟨q, x⟩ => (p.2 ⟨q.val, Fin.init x⟩ (x (Fin.last q.val))).2 m a)
 
-/-- `assembleFullDisorder r N` pushes `vertexMarkLaw N ⊗ labelLaw(fun _ => vertexMarkLaw N)`
+/-- Unzipping a tree of vertex marks into the tree of field marks and the tree of perturbation
+marks preserves the laws. -/
+private theorem measurePreserving_unzipVertexMarks (r N : ℕ) : MeasurePreserving
+    (fun g : FullTreeIndex r → VertexMark N => (fun k => (g k).1, fun k => (g k).2))
+    (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw[N])
+    ((fullFieldLaw[r, N]).prod
+      (Measure.infinitePi fun _ : FullTreeIndex r =>
+        Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
+          gaussianReal 0 1)) := by
+  have hzip : MeasurePreserving
+      (fun p : FullFieldDisorder r N ×
+          (FullTreeIndex r → ∀ p : ℕ × ℕ, (Fin p.1 → Fin N) → ℝ) =>
+        fun k => (p.1 k, p.2 k))
+      ((fullFieldLaw[r, N]).prod
+        (Measure.infinitePi fun _ : FullTreeIndex r =>
+          Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
+            gaussianReal 0 1))
+      (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw[N]) :=
+    ⟨by fun_prop, Measure.infinitePi_prod_map_zip _ _⟩
+  exact hzip.of_leftInverse (by fun_prop) fun _ => rfl
+
+/-- Moving the tree vertex from the outer to the inner index of the perturbation disorder
+preserves the law. -/
+private theorem measurePreserving_swapPerturbIndex (r N : ℕ) : MeasurePreserving
+    (fun g : FullTreeIndex r → ∀ p : ℕ × ℕ, (Fin p.1 → Fin N) → ℝ =>
+      fun (p : ℕ × ℕ) (q : (Fin p.1 → Fin N) × FullTreeIndex r) => g q.2 p q.1)
+    (Measure.infinitePi fun _ : FullTreeIndex r =>
+      Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
+        gaussianReal 0 1)
+    (fullPerturbLaw[r, N]) := by
+  let I₁ := FullTreeIndex r × (Σ p : ℕ × ℕ, Fin p.1 → Fin N)
+  let I₂ := Σ p : ℕ × ℕ, (Fin p.1 → Fin N) × FullTreeIndex r
+  have h1 : MeasurePreserving
+      (fun f : I₁ → ℝ => fun k p a => f (k, ⟨p, a⟩))
+      (Measure.infinitePi fun _ : I₁ => gaussianReal 0 1)
+      (Measure.infinitePi fun _ : FullTreeIndex r =>
+        Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
+          gaussianReal 0 1) := by
+    have ha : MeasurePreserving
+        (fun f : (Σ p : ℕ × ℕ, Fin p.1 → Fin N) → ℝ => fun p a => f ⟨p, a⟩)
+        (Measure.infinitePi fun _ : Σ p : ℕ × ℕ, Fin p.1 → Fin N => gaussianReal 0 1)
+        (Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
+          gaussianReal 0 1) := by
+      have := Measure.infinitePi_map_piCurry
+        (μ := fun (p : ℕ × ℕ) (_ : Fin p.1 → Fin N) => gaussianReal 0 1)
+      simp only [Measure.infinitePi_eq_pi] at this
+      exact ⟨by fun_prop, this⟩
+    have hb : MeasurePreserving
+        (fun f : I₁ → ℝ => fun k s => f (k, s))
+        (Measure.infinitePi fun _ : I₁ => gaussianReal 0 1)
+        (Measure.infinitePi fun _ : FullTreeIndex r =>
+          Measure.infinitePi fun _ : Σ p : ℕ × ℕ, Fin p.1 → Fin N => gaussianReal 0 1) :=
+      ⟨by fun_prop, Measure.infinitePi_map_curry (fun _ _ => gaussianReal 0 1)⟩
+    exact (measurePreserving_piMap_infinitePi (fun _ => ha)).comp hb
+  have h2 : MeasurePreserving
+      (fun f : I₂ → ℝ => fun p q => f ⟨p, q⟩)
+      (Measure.infinitePi fun _ : I₂ => gaussianReal 0 1)
+      (fullPerturbLaw[r, N]) :=
+    ⟨by fun_prop, Measure.infinitePi_map_piCurry
+      (μ := fun (p : ℕ × ℕ) (_ : (Fin p.1 → Fin N) × FullTreeIndex r) => gaussianReal 0 1)⟩
+  have heq : MeasurePreserving
+      (fun f : I₁ → ℝ => fun s : I₂ => f (s.2.2, ⟨s.1, s.2.1⟩))
+      (Measure.infinitePi fun _ : I₁ => gaussianReal 0 1)
+      (Measure.infinitePi fun _ : I₂ => gaussianReal 0 1) :=
+    Measure.measurePreserving_comp_infinitePi (gaussianReal 0 1)
+      (f := fun s : I₂ => ((s.2.2, ⟨s.1, s.2.1⟩) : I₁)) (by
+        rintro ⟨p₁, a₁, k₁⟩ ⟨p₂, a₂, k₂⟩ h
+        simp only [Prod.mk.injEq] at h
+        obtain ⟨rfl, hs⟩ := h
+        have hp : p₁ = p₂ := congrArg Sigma.fst hs
+        subst hp
+        have ha : a₁ = a₂ := eq_of_heq (Sigma.mk.inj hs).2
+        subst ha; rfl)
+  exact h1.of_comp (h2.comp heq) (by fun_prop)
+
+/-- `assembleFullDisorder r N` pushes `vertexMarkLaw[N] ⊗ labelLaw(fun _ => vertexMarkLaw[N])`
 to `fullFieldLaw[r, N] ⊗ fullPerturbLaw[r, N]`. -/
 theorem measurePreserving_assembleFullDisorder (r N : ℕ) :
     MeasurePreserving (assembleFullDisorder r N)
-      ((vertexMarkLaw N).prod labelLaw(fun _ => vertexMarkLaw N))
+      (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N]))
       fullDisorderLaw[r, N] := by
   let toTree : VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N) →
       FullTreeIndex r → VertexMark N :=
@@ -86,21 +157,21 @@ theorem measurePreserving_assembleFullDisorder (r N : ℕ) :
       | none => p.1
       | some ⟨q, x⟩ => p.2 ⟨q.val, Fin.init x⟩ (x (Fin.last q.val))
   have hmp_toTree : MeasurePreserving toTree
-      ((vertexMarkLaw N).prod labelLaw(fun _ => vertexMarkLaw N))
-      (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw N) := by
+      (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N]))
+      (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw[N]) := by
     have hcurry : MeasurePreserving
         (fun f : (Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N =>
           fun v : Σ q : Fin r, Fin (q.val + 1) → ℕ =>
             f ⟨v.1.val, Fin.init v.2⟩ (v.2 (Fin.last v.1.val)))
-        labelLaw(fun _ => vertexMarkLaw N)
-        (Measure.infinitePi fun _ : Σ q : Fin r, Fin (q.val + 1) → ℕ => vertexMarkLaw N) := by
+        labelLaw(fun _ => vertexMarkLaw[N])
+        (Measure.infinitePi fun _ : Σ q : Fin r, Fin (q.val + 1) → ℕ => vertexMarkLaw[N]) := by
       have h1 : MeasurePreserving
           (fun f : (Σ l : ℕ, Fin l → ℕ) × ℕ → VertexMark N =>
             fun (v : Σ l : ℕ, Fin l → ℕ) (n : ℕ) => f (v, n))
-          (Measure.infinitePi fun _ : (Σ l : ℕ, Fin l → ℕ) × ℕ => vertexMarkLaw N)
-          labelLaw(fun _ => vertexMarkLaw N) :=
-        ⟨by fun_prop, Measure.infinitePi_map_curry (fun _ _ => vertexMarkLaw N)⟩
-      have h2 := Measure.measurePreserving_comp_infinitePi (vertexMarkLaw N)
+          (Measure.infinitePi fun _ : (Σ l : ℕ, Fin l → ℕ) × ℕ => vertexMarkLaw[N])
+          labelLaw(fun _ => vertexMarkLaw[N]) :=
+        ⟨by fun_prop, Measure.infinitePi_map_curry (fun _ _ => vertexMarkLaw[N])⟩
+      have h2 := Measure.measurePreserving_comp_infinitePi vertexMarkLaw[N]
         (f := fun v : Σ q : Fin r, Fin (q.val + 1) → ℕ =>
           ((⟨v.1.val, Fin.init v.2⟩ : Σ l : ℕ, Fin l → ℕ), v.2 (Fin.last v.1.val)))
         (by
@@ -113,17 +184,15 @@ theorem measurePreserving_assembleFullDisorder (r N : ℕ) :
           congr 1
           ext i
           refine Fin.lastCases hlast (fun j => congrFun hinit' j) i)
-      refine ⟨by fun_prop, ?_⟩
-      rw [← h1.map_eq, Measure.map_map (by fun_prop) h1.measurable]
-      exact h2.map_eq
+      exact h1.of_comp h2 (by fun_prop)
     have hopt : MeasurePreserving
         (fun p : VertexMark N × ((Σ q : Fin r, Fin (q.val + 1) → ℕ) → VertexMark N) =>
           fun k : FullTreeIndex r => match k with
             | none => p.1
             | some v => p.2 v)
-        ((vertexMarkLaw N).prod
-          (Measure.infinitePi fun _ : Σ q : Fin r, Fin (q.val + 1) → ℕ => vertexMarkLaw N))
-        (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw N) := by
+        (vertexMarkLaw[N].prod
+          (Measure.infinitePi fun _ : Σ q : Fin r, Fin (q.val + 1) → ℕ => vertexMarkLaw[N]))
+        (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw[N]) := by
       have hmeas_opt : Measurable fun p : VertexMark N ×
           ((Σ q : Fin r, Fin (q.val + 1) → ℕ) → VertexMark N) =>
           fun k : FullTreeIndex r => match k with
@@ -133,112 +202,30 @@ theorem measurePreserving_assembleFullDisorder (r N : ℕ) :
         cases k with
         | none => exact measurable_fst
         | some v => exact (measurable_pi_apply v).comp measurable_snd
-      refine ⟨hmeas_opt, ?_⟩
       have hsplit := Measure.map_infinitePi_pair_of_disjoint
-        (ν := fun _ : FullTreeIndex r => vertexMarkLaw N)
+        (ν := fun _ : FullTreeIndex r => vertexMarkLaw[N])
         (f := fun _ : Unit => (none : FullTreeIndex r))
         (g := (Option.some : (Σ q : Fin r, Fin (q.val + 1) → ℕ) → FullTreeIndex r))
         (fun _ _ _ => rfl) (Option.some_injective _)
         (Set.disjoint_range_iff.2 fun _ _ => by simp)
       have hunit : MeasurePreserving (fun f : Unit → VertexMark N => f ())
-          (Measure.infinitePi fun _ : Unit => vertexMarkLaw N) (vertexMarkLaw N) :=
+          (Measure.infinitePi fun _ : Unit => vertexMarkLaw[N]) vertexMarkLaw[N] :=
         ⟨measurable_pi_apply (), (hasLaw_eval_infinitePi _ ()).map_eq⟩
       have hpair : MeasurePreserving
           (fun g : FullTreeIndex r → VertexMark N => (g none, fun v => g (some v)))
-          (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw N)
-          ((vertexMarkLaw N).prod
-            (Measure.infinitePi fun _ : Σ q : Fin r, Fin (q.val + 1) → ℕ => vertexMarkLaw N)) :=
+          (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw[N])
+          (vertexMarkLaw[N].prod
+            (Measure.infinitePi fun _ : Σ q : Fin r, Fin (q.val + 1) → ℕ => vertexMarkLaw[N])) :=
         (hunit.prod (MeasurePreserving.id _)).comp ⟨by fun_prop, hsplit⟩
-      rw [← hpair.map_eq, Measure.map_map hmeas_opt hpair.measurable]
-      have hid : (fun p : VertexMark N × ((Σ q : Fin r, Fin (q.val + 1) → ℕ) → VertexMark N) =>
-          fun k : FullTreeIndex r => match k with | none => p.1 | some v => p.2 v) ∘
-          (fun g : FullTreeIndex r → VertexMark N => (g none, fun v => g (some v))) = id := by
-        funext g k; cases k <;> rfl
-      rw [hid, Measure.map_id]
+      exact hpair.of_leftInverse hmeas_opt fun g => by funext k; cases k <;> rfl
     have hcomp := hopt.comp ((MeasurePreserving.id _).prod hcurry)
     have hfun : ((fun p : VertexMark N × ((Σ q : Fin r, Fin (q.val + 1) → ℕ) → VertexMark N) =>
         fun k : FullTreeIndex r => match k with | none => p.1 | some v => p.2 v) ∘
         Prod.map id (fun f v => f ⟨v.1.val, Fin.init v.2⟩ (v.2 (Fin.last v.1.val)))) = toTree := by
       funext p k; cases k <;> rfl
     rwa [hfun] at hcomp
-  have hunzip : MeasurePreserving
-      (fun g : FullTreeIndex r → VertexMark N => (fun k => (g k).1, fun k => (g k).2))
-      (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw N)
-      ((fullFieldLaw[r, N]).prod
-        (Measure.infinitePi fun _ : FullTreeIndex r =>
-          Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
-            gaussianReal 0 1)) := by
-    have hzip : MeasurePreserving
-        (fun p : FullFieldDisorder r N ×
-            (FullTreeIndex r → ∀ p : ℕ × ℕ, (Fin p.1 → Fin N) → ℝ) =>
-          fun k => (p.1 k, p.2 k))
-        ((fullFieldLaw[r, N]).prod
-          (Measure.infinitePi fun _ : FullTreeIndex r =>
-            Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
-              gaussianReal 0 1))
-        (Measure.infinitePi fun _ : FullTreeIndex r => vertexMarkLaw N) :=
-      ⟨by fun_prop, Measure.infinitePi_prod_map_zip _ _⟩
-    refine ⟨by fun_prop, ?_⟩
-    rw [← hzip.map_eq, Measure.map_map (by fun_prop) hzip.measurable]
-    have hid : (fun g : FullTreeIndex r → VertexMark N => (fun k => (g k).1, fun k => (g k).2)) ∘
-        (fun p : FullFieldDisorder r N ×
-            (FullTreeIndex r → ∀ p : ℕ × ℕ, (Fin p.1 → Fin N) → ℝ) =>
-          fun k => (p.1 k, p.2 k)) = id := by
-      funext ⟨_, _⟩; rfl
-    rw [hid, Measure.map_id]
-  have hswap : MeasurePreserving
-      (fun g : FullTreeIndex r → ∀ p : ℕ × ℕ, (Fin p.1 → Fin N) → ℝ =>
-        fun (p : ℕ × ℕ) (q : (Fin p.1 → Fin N) × FullTreeIndex r) => g q.2 p q.1)
-      (Measure.infinitePi fun _ : FullTreeIndex r =>
-        Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
-          gaussianReal 0 1)
-      (fullPerturbLaw[r, N]) := by
-    let I₁ := FullTreeIndex r × (Σ p : ℕ × ℕ, Fin p.1 → Fin N)
-    let I₂ := Σ p : ℕ × ℕ, (Fin p.1 → Fin N) × FullTreeIndex r
-    have h1 : MeasurePreserving
-        (fun f : I₁ → ℝ => fun k p a => f (k, ⟨p, a⟩))
-        (Measure.infinitePi fun _ : I₁ => gaussianReal 0 1)
-        (Measure.infinitePi fun _ : FullTreeIndex r =>
-          Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
-            gaussianReal 0 1) := by
-      have ha : MeasurePreserving
-          (fun f : (Σ p : ℕ × ℕ, Fin p.1 → Fin N) → ℝ => fun p a => f ⟨p, a⟩)
-          (Measure.infinitePi fun _ : Σ p : ℕ × ℕ, Fin p.1 → Fin N => gaussianReal 0 1)
-          (Measure.infinitePi fun p : ℕ × ℕ => Measure.pi fun _ : Fin p.1 → Fin N =>
-            gaussianReal 0 1) := by
-        have := Measure.infinitePi_map_piCurry
-          (μ := fun (p : ℕ × ℕ) (_ : Fin p.1 → Fin N) => gaussianReal 0 1)
-        simp only [Measure.infinitePi_eq_pi] at this
-        exact ⟨by fun_prop, this⟩
-      have hb : MeasurePreserving
-          (fun f : I₁ → ℝ => fun k s => f (k, s))
-          (Measure.infinitePi fun _ : I₁ => gaussianReal 0 1)
-          (Measure.infinitePi fun _ : FullTreeIndex r =>
-            Measure.infinitePi fun _ : Σ p : ℕ × ℕ, Fin p.1 → Fin N => gaussianReal 0 1) :=
-        ⟨by fun_prop, Measure.infinitePi_map_curry (fun _ _ => gaussianReal 0 1)⟩
-      exact (measurePreserving_piMap_infinitePi (fun _ => ha)).comp hb
-    have h2 : MeasurePreserving
-        (fun f : I₂ → ℝ => fun p q => f ⟨p, q⟩)
-        (Measure.infinitePi fun _ : I₂ => gaussianReal 0 1)
-        (fullPerturbLaw[r, N]) :=
-      ⟨by fun_prop, Measure.infinitePi_map_piCurry
-        (μ := fun (p : ℕ × ℕ) (_ : (Fin p.1 → Fin N) × FullTreeIndex r) => gaussianReal 0 1)⟩
-    have heq : MeasurePreserving
-        (fun f : I₁ → ℝ => fun s : I₂ => f (s.2.2, ⟨s.1, s.2.1⟩))
-        (Measure.infinitePi fun _ : I₁ => gaussianReal 0 1)
-        (Measure.infinitePi fun _ : I₂ => gaussianReal 0 1) :=
-      Measure.measurePreserving_comp_infinitePi (gaussianReal 0 1)
-        (f := fun s : I₂ => ((s.2.2, ⟨s.1, s.2.1⟩) : I₁)) (by
-          rintro ⟨p₁, a₁, k₁⟩ ⟨p₂, a₂, k₂⟩ h
-          simp only [Prod.mk.injEq] at h
-          obtain ⟨rfl, hs⟩ := h
-          have hp : p₁ = p₂ := congrArg Sigma.fst hs
-          subst hp
-          have ha : a₁ = a₂ := eq_of_heq (Sigma.mk.inj hs).2
-          subst ha; rfl)
-    refine ⟨by fun_prop, ?_⟩
-    rw [← h1.map_eq, Measure.map_map (by fun_prop) h1.measurable]
-    exact (h2.comp heq).map_eq
+  have hunzip := measurePreserving_unzipVertexMarks r N
+  have hswap := measurePreserving_swapPerturbIndex r N
   have hcomp := ((MeasurePreserving.id _).prod hswap).comp (hunzip.comp hmp_toTree)
   have hfun : ((Prod.map id fun g p q => g q.2 p q.1) ∘
       (fun g : FullTreeIndex r → VertexMark N => (fun k => (g k).1, fun k => (g k).2)) ∘
@@ -288,7 +275,7 @@ noncomputable def leafSpinPartition (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ) 
   ENNReal.ofReal (∑ σ : Fin N → ℤˣ,
     Real.exp (-Real.log (2 ^ N) - N * h (Fin.last r) / 2 +
       pathRandomField h b u η₀ θ σ +
-      ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ g j)))
+      ∑ j ∈ Finset.range n, f patternField[N, σ, g j]))
 
 /-- The random field at spin `σ` is jointly measurable in the root mark and the path marks. -/
 theorem measurable_pathRandomField_uncurry (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
@@ -335,52 +322,50 @@ theorem leafSpinPartition_pos (f : ℝ → ℝ) (h : Fin (r + 1) → ℝ) (b u :
     0 < leafSpinPartition f h b u n η₀ g θ :=
   ENNReal.ofReal_pos.2 (Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty)
 
-/-- For almost every root mark `η₀` (under `vertexMarkLaw N`), the leaf spin partition function
-has finite `L¹`-integral over the path marks `θ ~ (vertexMarkLaw N)^r`. -/
+/-- For almost every root mark `η₀` (under `vertexMarkLaw[N]`), the leaf spin partition function
+has finite `L¹`-integral over the path marks `θ ~ vertexMarkLaw[N]^r`. -/
 theorem ae_lintegral_leafSpinPartition_lt_top (hN : N ≠ 0) {f : ℝ → ℝ}
     {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
     (n : ℕ) (g : ℕ → Fin N → ℝ) :
-    ∀ᵐ η₀ ∂vertexMarkLaw N,
+    ∀ᵐ η₀ ∂vertexMarkLaw[N],
       ∫⁻ θ, leafSpinPartition f h b u n η₀ g θ
-        ∂(Measure.pi fun _ : Fin r => vertexMarkLaw N) < ∞ := by
-  -- Use Tonelli on `vertexMarkLaw N ⊗ (vertexMarkLaw N)^r` and compare with the Gaussian
+        ∂(Measure.pi fun _ : Fin r => vertexMarkLaw[N]) < ∞ := by
+  -- Use Tonelli on `vertexMarkLaw[N] ⊗ vertexMarkLaw[N]^r` and compare with the Gaussian
   -- exponential moment of `fullRandomField` at leaf `α₀ = fun _ => 0`!
   let α₀ : Fin r → ℕ := fun _ => 0
   have hmp_path : MeasurePreserving
       (fun p : VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N) =>
         (p.1, leafLabel p.2 α₀))
-      ((vertexMarkLaw N).prod labelLaw(fun _ => vertexMarkLaw N))
-      ((vertexMarkLaw N).prod (Measure.pi fun _ : Fin r => vertexMarkLaw N)) := by
+      (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N]))
+      (vertexMarkLaw[N].prod (Measure.pi fun _ : Fin r => vertexMarkLaw[N])) := by
     have h1 : MeasurePreserving
         (fun η : (Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N => leafLabel η α₀)
-        labelLaw(fun _ => vertexMarkLaw N)
-        (Measure.pi fun _ : Fin r => vertexMarkLaw N) := by
+        labelLaw(fun _ => vertexMarkLaw[N])
+        (Measure.pi fun _ : Fin r => vertexMarkLaw[N]) := by
       have ha : MeasurePreserving
           (fun f : (Σ l : ℕ, Fin l → ℕ) × ℕ → VertexMark N =>
             fun (v : Σ l : ℕ, Fin l → ℕ) (m : ℕ) => f (v, m))
-          (Measure.infinitePi fun _ : (Σ l : ℕ, Fin l → ℕ) × ℕ => vertexMarkLaw N)
-          labelLaw(fun _ => vertexMarkLaw N) :=
-        ⟨by fun_prop, Measure.infinitePi_map_curry (fun _ _ => vertexMarkLaw N)⟩
-      have hb' := Measure.measurePreserving_restrict_infinitePi (vertexMarkLaw N)
+          (Measure.infinitePi fun _ : (Σ l : ℕ, Fin l → ℕ) × ℕ => vertexMarkLaw[N])
+          labelLaw(fun _ => vertexMarkLaw[N]) :=
+        ⟨by fun_prop, Measure.infinitePi_map_curry (fun _ _ => vertexMarkLaw[N])⟩
+      have hb' := Measure.measurePreserving_restrict_infinitePi vertexMarkLaw[N]
         (f := fun q : Fin r => ((⟨q.val, Fin.take q.val q.isLt.le α₀⟩ : Σ l : ℕ, Fin l → ℕ), α₀ q))
         (by
           intro q₁ q₂ hq
           simp only [Prod.mk.injEq, Sigma.mk.inj_iff] at hq
           exact Fin.ext hq.1.1)
-      refine ⟨by fun_prop, ?_⟩
-      rw [← ha.map_eq, Measure.map_map (by fun_prop) ha.measurable]
-      exact hb'.map_eq
+      exact ha.of_comp hb' (by fun_prop)
     exact (MeasurePreserving.id _).prod h1
   have hmeas_prod := measurable_leafSpinPartition_uncurry f h b u n g
   -- Show the double lintegral is `< ∞`, then use `ae_lt_top`!
   have htot : ∫⁻ η₀, ∫⁻ θ, leafSpinPartition f h b u n η₀ g θ
-      ∂(Measure.pi fun _ : Fin r => vertexMarkLaw N) ∂vertexMarkLaw N < ∞ := by
+      ∂(Measure.pi fun _ : Fin r => vertexMarkLaw[N]) ∂vertexMarkLaw[N] < ∞ := by
     rw [← lintegral_prod _ hmeas_prod.aemeasurable, ← hmp_path.map_eq,
       lintegral_map hmeas_prod hmp_path.measurable]
     have hpat_le : ∀ σ : Fin N → ℤˣ,
         ∑ j ∈ Finset.range n,
-          f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ g j) ≤ n * (C : ℝ) :=
+          f patternField[N, σ, g j] ≤ n * (C : ℝ) :=
       fun σ => (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (hC _)).trans (by simp)
     let c₀ : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2 + n * (C : ℝ)
     have hpt : ∀ p : VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N),
@@ -398,7 +383,7 @@ theorem ae_lintegral_leafSpinPartition_lt_top (hN : N ≠ 0) {f : ℝ → ℝ}
     have hmp := measurePreserving_assembleFullDisorder r N
     have hint_σ : ∀ σ : Fin N → ℤˣ, Integrable (fun p => Real.exp (fullRandomField h b u
         (assembleFullDisorder r N p) (σ, α₀)))
-        ((vertexMarkLaw N).prod labelLaw(fun _ => vertexMarkLaw N)) := fun σ => by
+        (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N])) := fun σ => by
       have hG := (hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu (σ, α₀)).1
       have hint := integrable_exp_mul_of_hasGaussianLaw hG 1
       simp only [one_mul] at hint
@@ -417,192 +402,6 @@ end VertexMarkDecomposition
 section FullCascadeOverlapInvariance
 
 variable {r N : ℕ}
-
-/-- **Untilted cascade block-sum identity** (Panchenko, Eq. (2.82)):
-the expected probability that two independent leaves of the depth-`r` Ruelle cascade share at
-least `k` ancestors equals `1` if `k = 0` and `1 - ζ (k - 1)` if `1 ≤ k ≤ r`. -/
-theorem integral_cascade_block_sq_div_eq {ζ : ℕ → ℝ}
-    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
-    (k : ℕ) (hk : k ≤ r) :
-    ∫ u_c,
-      ((∑' x : Fin k → ℕ,
-          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then
-            ∏ i, leafLabel u_c α i else 0) ^ 2) /
-        (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i) ^ 2).toReal ∂cascadeLaw(ζ) =
-      if k = 0 then 1 else 1 - ζ (k - 1) := by
-  obtain ⟨G, hG_markov, hG_eq⟩ := exists_kernel_cascade (r := r) hζ0 hζ1 hmono
-  let Λ : Measure (ℕ → ℕ → Fin (r + 1)) :=
-    (cascadeLaw(ζ).bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
-      fun σ l l' => Fin.prefixOverlap (σ l) (σ l')
-  have htsum := integral_cascade_array_eq_tsum r G.measurable hG_eq (Λ := Λ) rfl (m := 2)
-    (fun M => if k ≤ (M 0 1).val then (1 : ℝ) else 0)
-  have hLHS_eq : ∫ R, (if k ≤ (R 0 1).val then (1 : ℝ) else 0) ∂Λ =
-      if k = 0 then 1 else 1 - ζ (k - 1) := by
-    have : IsProbabilityMeasure Λ := isProbabilityMeasure_of_eq_map_bind G.measurable rfl
-    rcases eq_or_ne k 0 with rfl | hk0
-    · simp [probReal_univ]
-    · simp only [hk0, ↓reduceIte]
-      have hk' : k - 1 < r := by omega
-      have h1 := measureReal_cascade_lt_overlap r G.measurable hG_eq (Λ := Λ) rfl hζ0 hζ1 hmono
-        HasLaw.id ⟨k - 1, hk'⟩
-      rw [← h1, ← integral_indicator_one]
-      · refine integral_congr_ae (.of_forall fun R => ?_)
-        simp only [Set.indicator, Set.mem_ofPred_eq]
-        have : k ≤ (R 0 1).val ↔ k - 1 < (R 0 1).val := by omega
-        simp [this]
-      · exact (measurable_of_countable fun m : Fin (r + 1) => m.val).comp
-          (f := fun R : ℕ → ℕ → Fin (r + 1) => R 0 1) (by fun_prop) measurableSet_Ioi
-  simp only [Fin.val_zero, Fin.val_one] at htsum
-  rw [← hLHS_eq, htsum]
-  refine integral_congr_ae ?_
-  filter_upwards [ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono (HasLaw.id (μ := cascadeLaw(ζ)))]
-    with u_c ⟨hpos, hlt⟩
-  set w : (Fin r → ℕ) → ℝ≥0∞ := fun α => ∏ i, leafLabel u_c α i
-  set W : ℝ≥0∞ := ∑' α : Fin r → ℕ, w α
-  have hW0 : W ≠ 0 := fun h => hpos 0 (tsum_eq_zero_iff.1 h 0)
-  have hWtop : W ≠ ∞ := hlt.ne
-  let e2 : (Fin 2 → Fin r → ℕ) ≃ (Fin r → ℕ) × (Fin r → ℕ) :=
-    finTwoArrowEquiv (Fin r → ℕ)
-  have hnn : (∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α else 0) ^ 2) /
-      W ^ 2 =
-      ∑' σ : Fin 2 → Fin r → ℕ,
-        (w (σ 0) / W) * (w (σ 1) / W) *
-          if k ≤ (Fin.prefixOverlap (σ 0) (σ 1)).val then (1 : ℝ≥0∞) else 0 := by
-    have h1 : ∀ α β : Fin r → ℕ,
-        (if k ≤ (Fin.prefixOverlap α β).val then (1 : ℝ≥0∞) else 0) =
-        if Fin.take k hk α = Fin.take k hk β then 1 else 0 := fun α β => by
-      simp [Fin.take_eq_take_iff_le_prefixOverlap hk α β]
-    have hprod : ∑' σ : Fin 2 → Fin r → ℕ,
-        (w (σ 0) / W) * (w (σ 1) / W) *
-          (if k ≤ (Fin.prefixOverlap (σ 0) (σ 1)).val then (1 : ℝ≥0∞) else 0) =
-        ∑' p : (Fin r → ℕ) × (Fin r → ℕ),
-          (w p.1 / W) * (w p.2 / W) *
-            (if Fin.take k hk p.1 = Fin.take k hk p.2 then (1 : ℝ≥0∞) else 0) := by
-      rw [← e2.tsum_eq]
-      refine tsum_congr fun σ => ?_
-      simp [e2, h1]
-    rw [hprod]
-    have hsplit : ∑' x : Fin k → ℕ,
-        (∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α / W else 0) ^ 2 =
-        (∑' x : Fin k → ℕ,
-          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α else 0) ^ 2) / W ^ 2 := by
-      simp_rw [ENNReal.div_eq_inv_mul, ← ENNReal.tsum_mul_left]
-      refine tsum_congr fun x => ?_
-      have hsq : (∑' α : Fin r → ℕ, if Fin.take k hk α = x then W⁻¹ * w α else 0) =
-          W⁻¹ * ∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α else 0 := by
-        rw [← ENNReal.tsum_mul_left]
-        refine tsum_congr fun α => by split_ifs <;> simp
-      rw [hsq, mul_pow, ENNReal.inv_pow]
-    rw [← hsplit]
-    calc ∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α / W else 0) ^ 2
-        = ∑' x : Fin k → ℕ,
-            (∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α / W else 0) *
-            (∑' β : Fin r → ℕ, if Fin.take k hk β = x then w β / W else 0) := by
-          simp_rw [sq]
-      _ = ∑' x : Fin k → ℕ, ∑' α : Fin r → ℕ, ∑' β : Fin r → ℕ,
-            (if Fin.take k hk α = x then w α / W else 0) *
-            (if Fin.take k hk β = x then w β / W else 0) := by
-          refine tsum_congr fun x => ?_
-          rw [← ENNReal.tsum_mul_right]
-          refine tsum_congr fun α => ?_
-          rw [← ENNReal.tsum_mul_left]
-      _ = ∑' p : (Fin r → ℕ) × (Fin r → ℕ), ∑' x : Fin k → ℕ,
-            (if Fin.take k hk p.1 = x then w p.1 / W else 0) *
-            (if Fin.take k hk p.2 = x then w p.2 / W else 0) := by
-          rw [tsum_prod', tsum_comm]
-          refine tsum_congr fun α => ?_
-          rw [tsum_comm]
-      _ = ∑' p : (Fin r → ℕ) × (Fin r → ℕ),
-            (w p.1 / W) * (w p.2 / W) *
-              (if Fin.take k hk p.1 = Fin.take k hk p.2 then (1 : ℝ≥0∞) else 0) := by
-          refine tsum_congr fun ⟨α, β⟩ => ?_
-          rw [tsum_eq_single (Fin.take k hk α)]
-          · by_cases h : Fin.take k hk α = Fin.take k hk β
-            · simp [h]
-            · have h' : Fin.take k hk β ≠ Fin.take k hk α := Ne.symm h
-              simp [h, h']
-          · intro x hx
-            simp [Ne.symm hx]
-  rw [hnn]
-  have hsum_le : ∑' σ : Fin 2 → Fin r → ℕ,
-      (w (σ 0) / W) * (w (σ 1) / W) *
-        (if k ≤ (Fin.prefixOverlap (σ 0) (σ 1)).val then (1 : ℝ≥0∞) else 0) ≠ ∞ := by
-    refine ne_top_of_le_ne_top (by simp : (1 : ℝ≥0∞) ≠ ∞) ?_
-    calc ∑' σ : Fin 2 → Fin r → ℕ,
-          (w (σ 0) / W) * (w (σ 1) / W) *
-            (if k ≤ (Fin.prefixOverlap (σ 0) (σ 1)).val then (1 : ℝ≥0∞) else 0)
-        ≤ ∑' σ : Fin 2 → Fin r → ℕ, (w (σ 0) / W) * (w (σ 1) / W) :=
-          tsum_le_tsum (fun σ => by split_ifs <;> simp)
-      _ = ∑' p : (Fin r → ℕ) × (Fin r → ℕ), (w p.1 / W) * (w p.2 / W) := by
-          rw [← e2.tsum_eq]; rfl
-      _ = (∑' α : Fin r → ℕ, w α / W) * (∑' β : Fin r → ℕ, w β / W) := by
-          rw [tsum_prod']
-          simp_rw [ENNReal.tsum_mul_left]
-          rw [ENNReal.tsum_mul_right]
-      _ = 1 := by
-          have h1 : ∑' α : Fin r → ℕ, w α / W = 1 := by
-            simp_rw [ENNReal.div_eq_inv_mul]
-            rw [ENNReal.tsum_mul_left]
-            exact ENNReal.inv_mul_cancel hW0 hWtop
-          rw [h1, mul_one]
-  rw [ENNReal.tsum_toReal_eq (fun σ => ne_top_of_le_ne_top hsum_le (le_tsum _ σ))]
-  refine tsum_congr fun σ => ?_
-  rw [Fin.prod_univ_two, ENNReal.toReal_mul, ENNReal.toReal_mul]
-  split_ifs <;> simp [w, W]
-
-/-- Pure `ℝ≥0∞` block-sum identity: for any weights `a : (Fin r → ℕ) → ℝ≥0∞` with `A = ∑' α, a α`,
-`(∑' x : Fin k → ℕ, (∑' α, if take k α = x then a α else 0)^2) / A^2` equals the two-replica sum
-`∑' p, (a p.1 / A) * (a p.2 / A) * 1{k ≤ prefixOverlap p.1 p.2}`. -/
-private theorem ennreal_block_sq_div_eq_tsum_overlap (a : (Fin r → ℕ) → ℝ≥0∞)
-    (k : ℕ) (hk : k ≤ r) :
-    (∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0) ^ 2) /
-      (∑' α : Fin r → ℕ, a α) ^ 2 =
-    ∑' p : (Fin r → ℕ) × (Fin r → ℕ),
-      (a p.1 / ∑' α, a α) * (a p.2 / ∑' α, a α) *
-        if k ≤ (Fin.prefixOverlap p.1 p.2).val then (1 : ℝ≥0∞) else 0 := by
-  set A : ℝ≥0∞ := ∑' α : Fin r → ℕ, a α
-  have hsplit : ∑' x : Fin k → ℕ,
-      (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α / A else 0) ^ 2 =
-      (∑' x : Fin k → ℕ,
-        (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0) ^ 2) / A ^ 2 := by
-    simp_rw [ENNReal.div_eq_inv_mul, ← ENNReal.tsum_mul_left]
-    refine tsum_congr fun x => ?_
-    have hsq : (∑' α : Fin r → ℕ, if Fin.take k hk α = x then A⁻¹ * a α else 0) =
-        A⁻¹ * ∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0 := by
-      rw [← ENNReal.tsum_mul_left]
-      refine tsum_congr fun α => by split_ifs <;> simp
-    rw [hsq, mul_pow, ENNReal.inv_pow]
-  rw [← hsplit]
-  calc ∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α / A else 0) ^ 2
-      = ∑' x : Fin k → ℕ,
-          (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α / A else 0) *
-          (∑' β : Fin r → ℕ, if Fin.take k hk β = x then a β / A else 0) := by
-        simp_rw [sq]
-    _ = ∑' x : Fin k → ℕ, ∑' α : Fin r → ℕ, ∑' β : Fin r → ℕ,
-          (if Fin.take k hk α = x then a α / A else 0) *
-          (if Fin.take k hk β = x then a β / A else 0) := by
-        refine tsum_congr fun x => ?_
-        rw [← ENNReal.tsum_mul_right]
-        refine tsum_congr fun α => ?_
-        rw [← ENNReal.tsum_mul_left]
-    _ = ∑' p : (Fin r → ℕ) × (Fin r → ℕ), ∑' x : Fin k → ℕ,
-          (if Fin.take k hk p.1 = x then a p.1 / A else 0) *
-          (if Fin.take k hk p.2 = x then a p.2 / A else 0) := by
-        rw [tsum_prod', tsum_comm]
-        refine tsum_congr fun α => ?_
-        rw [tsum_comm]
-    _ = ∑' p : (Fin r → ℕ) × (Fin r → ℕ),
-          (a p.1 / A) * (a p.2 / A) *
-            (if k ≤ (Fin.prefixOverlap p.1 p.2).val then (1 : ℝ≥0∞) else 0) := by
-        refine tsum_congr fun ⟨α, β⟩ => ?_
-        rw [tsum_eq_single (Fin.take k hk α)]
-        · by_cases h : k ≤ (Fin.prefixOverlap α β).val
-          · simp [h, (Fin.take_eq_take_iff_le_prefixOverlap hk α β).2 h]
-          · have hne : Fin.take k hk β ≠ Fin.take k hk α := fun heq =>
-              h ((Fin.take_eq_take_iff_le_prefixOverlap hk α β).1 heq.symm)
-            simp [h, hne]
-        · intro x hx
-          simp [Ne.symm hx]
 
 /-- Summing out a finite coordinate `s : S` in a nonnegative two-replica `tsum` over
 `Fin 2 → S × A` when the test `φ : A → A → ℝ` depends only on `A`. -/
@@ -644,63 +443,56 @@ private theorem tsum_twoReplica_prod_eq {S A : Type*} [Fintype S]
         Finset.sum_congr rfl fun σ₁ _ => (Finset.mul_sum _ _ _).symm
     _ = (∑ σ₁ : S, a (σ₁, α)) * (∑ σ₂ : S, a (σ₂, β)) := (Finset.sum_mul _ _ _).symm
 
-/-- Summing out the finite spins `(σ₀, σ₁)` in the two-replica Gibbs tree-overlap average. -/
+/-- Summing out the finite spins `(σ₀, σ₁)` in the two-replica Gibbs tree-overlap average, for
+any normalization `Z ≥ 0` (in the application `Z` is the partition function). -/
 private theorem fullCascade_gibbs_overlap_ge_eq_pair_tsum
-    {v : (Fin r → ℕ) → ℝ} (hv_pos : ∀ α, 0 < v α)
+    {v : (Fin r → ℕ) → ℝ} (hv : ∀ α, 0 ≤ v α)
     {E : (Fin N → ℤˣ) × (Fin r → ℕ) → ℝ}
     (hsumE : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) => v x.2 * Real.exp (E x))
-    (k : ℕ) :
-    let Z := ∑' x : (Fin N → ℤˣ) × (Fin r → ℕ), v x.2 * Real.exp (E x)
-    let S : (Fin r → ℕ) → ℝ := fun α => ∑ σ : Fin N → ℤˣ, Real.exp (E (σ, α))
+    {Z : ℝ} (hZ : 0 ≤ Z) (k : ℕ) :
     (∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
       (∏ j : Fin 2, (v (τ j).2 * Real.exp (E (τ j))) / Z) *
       (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0)) =
     ∑' p : (Fin r → ℕ) × (Fin r → ℕ),
-      ((v p.1 * S p.1) / Z) * ((v p.2 * S p.2) / Z) *
+      ((v p.1 * ∑ σ : Fin N → ℤˣ, Real.exp (E (σ, p.1))) / Z) *
+        ((v p.2 * ∑ σ : Fin N → ℤˣ, Real.exp (E (σ, p.2))) / Z) *
       (if k ≤ (Fin.prefixOverlap p.1 p.2).val then (1 : ℝ) else 0) := by
-  intro Z S
-  have hZ_pos : 0 < Z := by
-    have h0 : 0 < v (fun _ => 0) * Real.exp (E (fun _ => 1, fun _ => 0)) :=
-      mul_pos (hv_pos _) (Real.exp_pos _)
-    exact h0.trans_le (hsumE.le_tsum (fun _ => 1, fun _ => 0) fun _ _ =>
-      mul_nonneg (hv_pos _).le (Real.exp_pos _).le)
   rw [tsum_twoReplica_prod_eq
     (a := fun x : (Fin N → ℤˣ) × (Fin r → ℕ) => v x.2 * Real.exp (E x) / Z)
-    (fun x => div_nonneg (mul_nonneg (hv_pos _).le (Real.exp_pos _).le) hZ_pos.le)
+    (fun x => div_nonneg (mul_nonneg (hv _) (Real.exp_pos _).le) hZ)
     (hsumE.div_const Z)
     (φ := fun α β => if k ≤ (Fin.prefixOverlap α β).val then (1 : ℝ) else 0)
     (fun _ _ => by split_ifs <;> norm_num) (fun _ _ => by split_ifs <;> norm_num)]
   refine tsum_congr fun ⟨α, β⟩ => ?_
-  simp only [S, ← Finset.sum_div, ← Finset.mul_sum]
+  simp only [← Finset.sum_div, ← Finset.mul_sum]
 
 /-- Pure `ℝ≥0∞`-to-`ℝ` conversion of the two-replica overlap sum for positive weights `w` and
-`S`. -/
+`S`. The normalization `W ∈ (0, ∞)` of `w` is arbitrary (it cancels; in the application it is
+`∑' β, w β`), and `Z` is the matching partition function. -/
 private theorem pair_tsum_overlap_eq_ennreal_ratio
     {w : (Fin r → ℕ) → ℝ≥0∞} (hw_pos : ∀ α, w α ≠ 0) (hw_lt : ∑' α, w α < ∞)
+    {W : ℝ≥0∞} (hW0 : W ≠ 0) (hWtop : W ≠ ∞)
     {S : (Fin r → ℕ) → ℝ} (hS_pos : ∀ α, 0 < S α)
-    (hsum : Summable fun α : Fin r → ℕ => (w α / ∑' β, w β).toReal * S α)
+    (hsum : Summable fun α : Fin r → ℕ => (w α / W).toReal * S α)
+    {Z : ℝ} (hZ : Z = ∑' α : Fin r → ℕ, (w α / W).toReal * S α)
     (k : ℕ) (hk : k ≤ r) :
-    let W := ∑' β : Fin r → ℕ, w β
-    let Z := ∑' α : Fin r → ℕ, (w α / W).toReal * S α
     (∑' p : (Fin r → ℕ) × (Fin r → ℕ),
       (((w p.1 / W).toReal * S p.1) / Z) * (((w p.2 / W).toReal * S p.2) / Z) *
       (if k ≤ (Fin.prefixOverlap p.1 p.2).val then (1 : ℝ) else 0)) =
     ((∑' x : Fin k → ℕ,
         (∑' α : Fin r → ℕ, if Fin.take k hk α = x then w α * ENNReal.ofReal (S α) else 0) ^ 2) /
       (∑' α : Fin r → ℕ, w α * ENNReal.ofReal (S α)) ^ 2).toReal := by
-  intro W Z
-  have hW0 : W ≠ 0 := fun h => hw_pos 0 (tsum_eq_zero_iff.1 h 0)
-  have hWtop : W ≠ ∞ := hw_lt.ne
-  have hw_top : ∀ α, w α ≠ ∞ := fun α => ne_top_of_le_ne_top hWtop (le_tsum w α)
+  have hw_top : ∀ α, w α ≠ ∞ := fun α => ne_top_of_le_ne_top hw_lt.ne (le_tsum w α)
   have hv_pos : ∀ α, 0 < (w α / W).toReal := fun α =>
     ENNReal.toReal_pos (ENNReal.div_pos (hw_pos α) hWtop).ne' (ENNReal.div_lt_top (hw_top α) hW0).ne
-  have hZ_pos : 0 < Z :=
+  have hZ_pos : 0 < Z := hZ ▸
     (mul_pos (hv_pos (fun _ => 0)) (hS_pos (fun _ => 0))).trans_le
       (hsum.le_tsum (fun _ => 0) fun _ _ => mul_nonneg (hv_pos _).le (hS_pos _).le)
   let a : (Fin r → ℕ) → ℝ≥0∞ := fun α => w α * ENNReal.ofReal (S α)
   let A : ℝ≥0∞ := ∑' α : Fin r → ℕ, a α
   have hA_eq : A = W * ENNReal.ofReal Z := by
-    dsimp only [A, a, Z]
+    dsimp only [A, a]
+    rw [hZ]
     rw [ENNReal.ofReal_tsum_of_nonneg (fun α => mul_nonneg (hv_pos α).le (hS_pos α).le) hsum,
       ← ENNReal.tsum_mul_left]
     refine tsum_congr fun α => ?_
@@ -792,57 +584,13 @@ private theorem fullCascade_gibbs_overlap_ge_eq_ennreal_ratio
     ENNReal.toReal_pos (ENNReal.div_pos (hpos α) hlt.ne).ne'
       (ENNReal.div_lt_top (ne_top_of_le_ne_top hlt.ne (le_tsum w α)) hW0).ne
   obtain ⟨hZ_eq, hsum_α⟩ := tsum_prod_fin_exp_eq (v := v) hsumE
-  rw [fullCascade_gibbs_overlap_ge_eq_pair_tsum (v := v) hcw_pos hsumE k]
-  rw [← pair_tsum_overlap_eq_ennreal_ratio (w := w) hpos hlt
+  rw [fullCascade_gibbs_overlap_ge_eq_pair_tsum (v := v) (fun α => (hcw_pos α).le) hsumE
+    (Z := ∑' x, v x.2 * Real.exp (E x))
+    (tsum_nonneg fun x => mul_nonneg (hcw_pos x.2).le (Real.exp_pos _).le) k]
+  rw [← pair_tsum_overlap_eq_ennreal_ratio (w := w) hpos hlt hW0 hlt.ne
     (S := fun α => ∑ σ : Fin N → ℤˣ, Real.exp (E (σ, α)))
-    (fun _ => Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty) hsum_α k hk]
+    (fun _ => Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty) hsum_α rfl k hk]
   exact tsum_congr fun p => by dsimp only [v]; rw [hZ_eq]
-
-/-- Measurability of `fullRandomField` in `ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N`. -/
-private theorem measurable_fullRandomField (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
-    (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
-    Measurable fun ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N =>
-      fullRandomField h b u ω₁ x := by
-  simp only [fullRandomField, fullHierarchicalField, fullPerturbTerm, dotProduct]
-  refine Measurable.add (by fun_prop) (Measurable.tsum fun m => ?_)
-  fun_prop
-
-/-- Measurability of `fullLeafEnergy` in `(ω₁, g)`. -/
-private theorem measurable_fullLeafEnergy {f : ℝ → ℝ} (hf : Measurable f)
-    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (n : ℕ) (x : (Fin N → ℤˣ) × (Fin r → ℕ)) :
-    Measurable fun ω : (FullFieldDisorder r N × FullPerturbDisorder r N) × (ℕ → Fin N → ℝ) =>
-      fullLeafEnergy f h b u n ω x := by
-  simp only [fullLeafEnergy]
-  refine (measurable_const.add ((measurable_fullRandomField h b u x).comp measurable_fst)).add ?_
-  exact Finset.measurable_sum _ fun j _ =>
-    hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-      ((measurable_pi_apply j).comp measurable_snd))
-
-/-- Pure `ℝ≥0∞` bound: `(∑' x, (∑' α, if take k α = x then a α else 0)^2) / (∑' α, a α)^2 ≤ 1`. -/
-private theorem ennreal_block_sq_div_le_one (a : (Fin r → ℕ) → ℝ≥0∞) (k : ℕ) (hk : k ≤ r) :
-    ((∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0) ^ 2) /
-      (∑' α : Fin r → ℕ, a α) ^ 2).toReal ≤ 1 := by
-  have hnum : (∑' x : Fin k → ℕ,
-      (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0) ^ 2) ≤
-      (∑' α : Fin r → ℕ, a α) ^ 2 := by
-    let b : (Fin k → ℕ) → ℝ≥0∞ := fun x => ∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0
-    have hsum_b : ∑' x : Fin k → ℕ, b x = ∑' α : Fin r → ℕ, a α := by
-      dsimp [b]
-      rw [tsum_comm]
-      refine tsum_congr fun α => ?_
-      rw [tsum_eq_single (Fin.take k hk α)]
-      · simp
-      · intro x hx; simp [Ne.symm hx]
-    rw [← hsum_b]
-    calc ∑' x : Fin k → ℕ, b x ^ 2
-        = ∑' x : Fin k → ℕ, b x * b x := by simp_rw [sq]
-      _ ≤ ∑' x : Fin k → ℕ, b x * ∑' y : Fin k → ℕ, b y :=
-          tsum_le_tsum fun x => mul_le_mul_right (le_tsum b x) (b x)
-      _ = (∑' x : Fin k → ℕ, b x) ^ 2 := by rw [ENNReal.tsum_mul_right, sq]
-  have hdiv : ((∑' x : Fin k → ℕ, (∑' α : Fin r → ℕ, if Fin.take k hk α = x then a α else 0) ^ 2) /
-      (∑' α : Fin r → ℕ, a α) ^ 2) ≤ 1 :=
-    ENNReal.div_le_of_le_mul (by simpa only [one_mul] using hnum)
-  exact ENNReal.toReal_le_of_le_ofReal zero_le_one (by simpa only [ENNReal.ofReal_one] using hdiv)
 
 /-- Almost-sure summability of `x ↦ cascadeWeight(u_c; x.2) * exp(fullLeafEnergy ... x)` for
 fixed `u_c`, `n`, `g`. -/
@@ -860,27 +608,27 @@ private theorem ae_summable_cascadeWeight_mul_exp_fullLeafEnergy (hN : N ≠ 0)
   let P1 := fullDisorderLaw[r, N]
   have hpat_le : ∀ σ : Fin N → ℤˣ,
       ∑ j ∈ Finset.range n,
-        f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ g j) ≤ n * (C : ℝ) :=
+        f patternField[N, σ, g j] ≤ n * (C : ℝ) :=
     fun σ => (Finset.sum_le_sum fun j _ => (le_abs_self _).trans (hC _)).trans (by simp)
   set V := N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2
   let shift : ℝ := -Real.log (2 ^ N) - N * h (Fin.last r) / 2
   have hG := fun x => hasGaussianLaw_fullRandomField (r := r) hN h0 hm hb hb0 hu x
+  have hint_exp : ∀ x, Integrable (fun ω₁ => Real.exp (fullRandomField h b u ω₁ x)) P1 :=
+    fun x => by simpa using integrable_exp_mul_of_hasGaussianLaw (hG x).1 1
+  have hE_le : ∀ x ω₁, fullLeafEnergy f h b u n (ω₁, g) x ≤
+      shift + n * (C : ℝ) + fullRandomField h b u ω₁ x := fun x ω₁ => by
+    simp only [fullLeafEnergy, shift]; linarith [hpat_le x.1]
   have hint_x : ∀ x : (Fin N → ℤˣ) × (Fin r → ℕ),
       Integrable (fun ω₁ => cascadeWeight(r, u_c; x.2) *
         Real.exp (fullLeafEnergy f h b u n (ω₁, g) x)) P1 := fun x => by
-    have h1 : Integrable (fun ω₁ => Real.exp (fullRandomField h b u ω₁ x)) P1 := by
-      simpa using integrable_exp_mul_of_hasGaussianLaw (hG x).1 1
-    have hmeas_E : Measurable fun ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N =>
-        fullLeafEnergy f h b u n (ω₁, g) x := by
-      simp only [fullLeafEnergy]
-      exact (measurable_const.add (measurable_fullRandomField h b u x)).add measurable_const
-    refine (h1.const_mul (cascadeWeight(r, u_c; x.2) * Real.exp (shift + n * (C : ℝ)))).mono'
+    have hmeas_E := measurable_fullLeafEnergy_of_patterns f h b u n g x
+    refine ((hint_exp x).const_mul
+      (cascadeWeight(r, u_c; x.2) * Real.exp (shift + n * (C : ℝ)))).mono'
       (measurable_const.mul (Real.measurable_exp.comp hmeas_E)).aestronglyMeasurable
       (ae_of_all _ fun ω₁ => ?_)
     rw [Real.norm_of_nonneg (mul_nonneg (hcw_pos _).le (Real.exp_pos _).le), mul_assoc,
       ← Real.exp_add]
-    refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (hcw_pos _).le
-    simp only [fullLeafEnergy, shift]; linarith [hpat_le x.1]
+    exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hE_le x ω₁)) (hcw_pos _).le
   have hsumm_int : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) =>
       ∫ ω₁, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n (ω₁, g) x) ∂P1 := by
     let B : ℝ := Real.exp (shift + n * (C : ℝ)) * Real.exp (√V + V / 2)
@@ -891,44 +639,20 @@ private theorem ae_summable_cascadeWeight_mul_exp_fullLeafEnergy (hN : N ≠ 0)
     refine .of_nonneg_of_le
       (fun _ => integral_nonneg fun _ => mul_nonneg (hcw_pos _).le (Real.exp_pos _).le)
       (fun x => ?_) hsumm_prod
-    have h1 : Integrable (fun ω₁ => Real.exp (fullRandomField h b u ω₁ x)) P1 := by
-      simpa using integrable_exp_mul_of_hasGaussianLaw (hG x).1 1
     calc ∫ ω₁, cascadeWeight(r, u_c; x.2) * Real.exp (fullLeafEnergy f h b u n (ω₁, g) x) ∂P1
         ≤ ∫ ω₁, cascadeWeight(r, u_c; x.2) * Real.exp (shift + n * (C : ℝ)) *
             Real.exp (fullRandomField h b u ω₁ x) ∂P1 := by
-          refine integral_mono (hint_x x) (h1.const_mul _) fun ω₁ => ?_
+          refine integral_mono (hint_x x) ((hint_exp x).const_mul _) fun ω₁ => ?_
           rw [mul_assoc, ← Real.exp_add]
-          refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) (hcw_pos _).le
-          simp only [fullLeafEnergy, shift]; linarith [hpat_le x.1]
+          exact mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 (hE_le x ω₁)) (hcw_pos _).le
       _ = cascadeWeight(r, u_c; x.2) * Real.exp (shift + n * (C : ℝ)) *
             ∫ ω₁, Real.exp (fullRandomField h b u ω₁ x) ∂P1 := integral_const_mul _ _
       _ ≤ cascadeWeight(r, u_c; x.2) * B := by
           rw [mul_assoc]
           exact mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left
             ((hG x).1.integral_exp_le (hG x).2.2) (Real.exp_pos _).le) (hcw_pos _).le
-  have hlint : ∫⁻ ω₁, ∑' x : (Fin N → ℤˣ) × (Fin r → ℕ),
-      ENNReal.ofReal (cascadeWeight(r, u_c; x.2) *
-        Real.exp (fullLeafEnergy f h b u n (ω₁, g) x)) ∂P1 < ∞ := by
-    rw [lintegral_tsum fun x => (hint_x x).aemeasurable.ennreal_ofReal]
-    have hrew : ∀ x : (Fin N → ℤˣ) × (Fin r → ℕ),
-        (∫⁻ ω₁, ENNReal.ofReal (cascadeWeight(r, u_c; x.2) *
-          Real.exp (fullLeafEnergy f h b u n (ω₁, g) x)) ∂P1) =
-        ENNReal.ofReal (∫ ω₁, cascadeWeight(r, u_c; x.2) *
-          Real.exp (fullLeafEnergy f h b u n (ω₁, g) x) ∂P1) := fun x =>
-      (ofReal_integral_eq_lintegral_ofReal (hint_x x)
-        (ae_of_all _ fun _ => mul_nonneg (hcw_pos _).le (Real.exp_pos _).le)).symm
-    simp_rw [hrew, ← ENNReal.ofReal_tsum_of_nonneg
-      (fun _ => integral_nonneg fun _ => mul_nonneg (hcw_pos _).le (Real.exp_pos _).le)
-      hsumm_int]
-    exact ENNReal.ofReal_lt_top
-  refine (ae_lt_top' (AEMeasurable.tsum fun x => (hint_x x).aemeasurable.ennreal_ofReal)
-    hlint.ne).mono fun ω₁ hlt => ?_
-  have hsum_nn : Summable fun x : (Fin N → ℤˣ) × (Fin r → ℕ) =>
-      (ENNReal.ofReal (cascadeWeight(r, u_c; x.2) *
-        Real.exp (fullLeafEnergy f h b u n (ω₁, g) x))).toReal :=
-    ENNReal.summable_toReal hlt.ne
-  refine hsum_nn.congr fun x =>
-    ENNReal.toReal_ofReal (mul_nonneg (hcw_pos _).le (Real.exp_pos _).le)
+  exact (ae_summable_and_integrable_tsum_of_nonneg
+    (fun _ _ => mul_nonneg (hcw_pos _).le (Real.exp_pos _).le) hint_x hsumm_int).1
 
 /-- For every fixed `n : ℕ` and `g : ℕ → Fin N → ℝ`, the cascade-and-disorder average of the
 full-cascade tree-overlap indicator `1{k ≤ prefixOverlap}` equals `1` if `k = 0` and
@@ -949,7 +673,7 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
       if k = 0 then 1 else 1 - ζ (k - 1) := by
   let μ_casc : Measure (((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
       ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N)) :=
-    cascadeLaw(ζ).prod labelLaw(fun _ => vertexMarkLaw N)
+    cascadeLaw(ζ).prod labelLaw(fun _ => vertexMarkLaw[N])
   let R : VertexMark N →
       (((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
         ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N)) → ℝ :=
@@ -964,20 +688,15 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
   have hmeas_R : Measurable fun q : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
       (VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N)) =>
       R q.2.1 (q.1, q.2.2) := by
-    refine ENNReal.measurable_toReal.comp (Measurable.div ?_ ?_)
-    · refine Measurable.tsum fun x => (Measurable.tsum fun α => ?_).pow_const 2
-      by_cases hx : Fin.take k hk α = x
-      · simp only [hx, ↓reduceIte]
-        exact (Finset.measurable_prod _ fun i _ =>
-          ((measurable_pi_apply (α i)).comp
-            ((measurable_pi_apply (⟨i.val, Fin.take i.val i.isLt.le α⟩ : Σ l : ℕ, Fin l → ℕ)).comp
-              measurable_fst))).mul ((hmeas_spin α).comp measurable_snd)
-      · simp only [hx, ↓reduceIte]; exact measurable_const
-    · refine (Measurable.tsum fun α => ?_).pow_const 2
-      exact (Finset.measurable_prod _ fun i _ =>
-        ((measurable_pi_apply (α i)).comp
-          ((measurable_pi_apply (⟨i.val, Fin.take i.val i.isLt.le α⟩ : Σ l : ℕ, Fin l → ℕ)).comp
-            measurable_fst))).mul ((hmeas_spin α).comp measurable_snd)
+    have hterm : ∀ α : Fin r → ℕ, Measurable fun q : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) ×
+        (VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N)) =>
+        (∏ i, leafLabel q.1 α i) * leafSpinPartition f h b u n q.2.1 g (leafLabel q.2.2 α) :=
+      fun α => (by fun_prop : Measurable fun u_c : (Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞ =>
+        ∏ i, leafLabel u_c α i).comp measurable_fst |>.mul ((hmeas_spin α).comp measurable_snd)
+    refine ENNReal.measurable_toReal.comp (Measurable.div ?_ ((Measurable.tsum hterm).pow_const 2))
+    refine Measurable.tsum fun x => (Measurable.tsum fun α => ?_).pow_const 2
+    split_ifs
+    exacts [hterm α, measurable_const]
   have hR_le : ∀ η₀ z, |R η₀ z| ≤ 1 := fun η₀ ⟨u_c, η⟩ => by
     rw [abs_of_nonneg ENNReal.toReal_nonneg]
     exact ennreal_block_sq_div_le_one
@@ -992,14 +711,14 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
           (if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then (1 : ℝ) else 0)
         ∂fullDisorderLaw[r, N]) =
       ∫ p : VertexMark N × ((Σ l : ℕ, Fin l → ℕ) → ℕ → VertexMark N), R p.1 (u_c, p.2)
-        ∂((vertexMarkLaw N).prod labelLaw(fun _ => vertexMarkLaw N)) := by
+        ∂(vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N])) := by
     filter_upwards [ae_cascade_pos_and_tsum_lt_top hζ0 hζ1 hmono (HasLaw.id (μ := cascadeLaw(ζ))),
-      ae_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono (HasLaw.id (μ := cascadeLaw(ζ)))]
+      ae_cascadeLaw_cascadeWeight_pos_and_hasSum hζ0 hζ1 hmono]
       with u_c ⟨hpos_u, hlt_u⟩ ⟨hcw_pos, hcw_sum⟩
     dsimp only [id_eq] at hpos_u hlt_u hcw_pos hcw_sum
     have hsum_ae := ae_summable_cascadeWeight_mul_exp_fullLeafEnergy hN hC h0 hm hb hb0 hu
       hcw_pos hcw_sum n g
-    have hpt_ae : ∀ᵐ p ∂((vertexMarkLaw N).prod labelLaw(fun _ => vertexMarkLaw N)),
+    have hpt_ae : ∀ᵐ p ∂(vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N])),
         (∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
           (∏ j : Fin 2,
             (cascadeWeight(r, u_c; (τ j).2) *
@@ -1011,11 +730,7 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
       filter_upwards [hmp.quasiMeasurePreserving.ae hsum_ae] with ⟨η₀, η⟩ hsum_p
       rw [fullCascade_gibbs_overlap_ge_eq_ennreal_ratio hpos_u hlt_u hsum_p k hk]
       simp only [R, leafSpinPartition, fullLeafEnergy, fullRandomField_assembleFullDisorder]
-    have hmeas_E : ∀ x : (Fin N → ℤˣ) × (Fin r → ℕ),
-        Measurable fun ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N =>
-          fullLeafEnergy f h b u n (ω₁, g) x := fun x => by
-      simp only [fullLeafEnergy]
-      exact (measurable_const.add (measurable_fullRandomField h b u x)).add measurable_const
+    have hmeas_E := measurable_fullLeafEnergy_of_patterns f h b u n g
     have hR_aem : AEStronglyMeasurable
         (fun ω₁ : FullFieldDisorder r N × FullPerturbDisorder r N =>
           ∑' τ : Fin 2 → (Fin N → ℤˣ) × (Fin r → ℕ),
@@ -1034,26 +749,26 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
     exact integral_congr_ae hpt_ae
   rw [integral_congr_ae hstep_uc]
   have hR_int : Integrable (fun q => R q.2.1 (q.1, q.2.2))
-      (cascadeLaw(ζ).prod ((vertexMarkLaw N).prod labelLaw(fun _ => vertexMarkLaw N))) :=
+      (cascadeLaw(ζ).prod (vertexMarkLaw[N].prod labelLaw(fun _ => vertexMarkLaw[N]))) :=
     .of_bound hmeas_R.aemeasurable.aestronglyMeasurable 1 (ae_of_all _ fun q =>
       (Real.norm_eq_abs (R q.2.1 (q.1, q.2.2))).trans_le (hR_le q.2.1 (q.1, q.2.2)))
   have hswap := hR_int.integral_integral_prod_left_comm
   simp only at hswap
   rw [hswap]
-  have hinner : ∀ᵐ η₀ ∂vertexMarkLaw N,
+  have hinner : ∀ᵐ η₀ ∂vertexMarkLaw[N],
       ∫ z, R η₀ z ∂μ_casc = if k = 0 then 1 else 1 - ζ (k - 1) := by
     filter_upwards [ae_lintegral_leafSpinPartition_lt_top hN hC h0 hm hb hb0 hu n g] with η₀ hfin
-    let Y := parisiRecursionENNReal ζ (fun _ => vertexMarkLaw N) (leafSpinPartition f h b u n η₀ g)
+    let Y := parisiRecursionENNReal ζ (fun _ => vertexMarkLaw[N]) (leafSpinPartition f h b u n η₀ g)
     have hYr : Measurable (Y r) := by
       have heq : Y r = leafSpinPartition f h b u n η₀ g :=
         funext (parisiRecursionENNReal_self _ _ _)
       rw [heq]
       exact measurable_leafSpinPartition f h b u n η₀ g
-    have hYrec : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun _ : Fin l => vertexMarkLaw N,
-        Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂vertexMarkLaw N) ^ (ζ l)⁻¹ :=
+    have hYrec : ∀ l < r, ∀ᵐ θ ∂Measure.pi fun _ : Fin l => vertexMarkLaw[N],
+        Y l θ = (∫⁻ ξ, Y (l + 1) (Fin.snoc θ ξ) ^ ζ l ∂vertexMarkLaw[N]) ^ (ζ l)⁻¹ :=
       fun l hl => ae_of_all _ fun θ => parisiRecursionENNReal_lt _ _ _ hl θ
     have ⟨hY0_pos, hY0_top⟩ := parisiRecursionENNReal_pos_and_lt_top
-      (τ := fun _ => vertexMarkLaw N) hζ0
+      (τ := fun _ => vertexMarkLaw[N]) hζ0
       (fun p hp => (hζ1 p hp).le) (measurable_leafSpinPartition f h b u n η₀ g)
       (leafSpinPartition_pos f h b u n η₀ g) hfin
     have htilted := integral_tilted_cascade_overlap_ge (r := r) hζ0 hζ1 hmono hYr hYrec
@@ -1068,7 +783,7 @@ private theorem fullCascade_treeOverlap_ge_eq_fixed (hN : N ≠ 0) {ζ : ℕ →
               ∏ i, leafLabel u_c α i else 0) ^ 2) /
           (∑' α : Fin r → ℕ, ∏ i, leafLabel u_c α i) ^ 2).toReal ∂cascadeLaw(ζ) := by
       refine htilted.trans ?_
-      have h1 := integral_fun_fst (μ := cascadeLaw(ζ)) (ν := labelLaw(fun _ => vertexMarkLaw N))
+      have h1 := integral_fun_fst (μ := cascadeLaw(ζ)) (ν := labelLaw(fun _ => vertexMarkLaw[N]))
         (f := fun u_c : (Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞ =>
           ((∑' x : Fin k → ℕ,
               (∑' α : Fin r → ℕ, if Fin.take k hk α = x then ∏ i, leafLabel u_c α i else 0) ^ 2) /
@@ -1111,12 +826,7 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
     refine Measurable.tsum fun τ => (Finset.measurable_prod _ fun j _ => ?_).mul measurable_const
     have hcw : ∀ α : Fin r → ℕ,
         Measurable fun u_c : (Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞ => cascadeWeight(r, u_c; α) :=
-      fun α => ENNReal.measurable_toReal.comp ((Finset.measurable_prod _ fun i _ =>
-        (measurable_pi_apply (α i)).comp
-          (measurable_pi_apply (⟨i.val, Fin.take i.val i.isLt.le α⟩ : Σ l : ℕ, Fin l → ℕ))).div
-        (Measurable.tsum fun β => Finset.measurable_prod _ fun i _ =>
-          (measurable_pi_apply (β i)).comp
-            (measurable_pi_apply (⟨i.val, Fin.take i.val i.isLt.le β⟩ : Σ l : ℕ, Fin l → ℕ))))
+      fun α => by fun_prop
     exact (((hcw (τ j).2).comp measurable_fst).mul
       (Real.measurable_exp.comp ((measurable_fullLeafEnergy hf h b u n (τ j)).comp
         measurable_snd))).div
@@ -1133,10 +843,9 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
     have hm : Measurable fun p : ((Σ l : ℕ, Fin l → ℕ) → ℕ → ℝ≥0∞) × ℕ => ∫ ω, F p.1 p.2 ω ∂P :=
       measurable_from_prod_countable_left fun n =>
         (hmeas_F n).stronglyMeasurable.integral_prod_right.measurable
-    refine Integrable.of_bound hm.aestronglyMeasurable 1 (ae_of_all _ fun p => ?_)
-    have := norm_integral_le_of_norm_le_const (μ := P) (f := F p.1 p.2) (C := 1)
-      (ae_of_all _ fun ω => by rw [Real.norm_eq_abs]; exact hF_bound _ _ _)
-    simpa [probReal_univ] using this
+    exact .of_bound hm.aemeasurable.aestronglyMeasurable 1 (ae_of_all _ fun p =>
+      norm_integral_le_of_forall_norm_le zero_le_one fun ω =>
+        (Real.norm_eq_abs (F p.1 p.2 ω)).trans_le (hF_bound p.1 p.2 ω))
   change (∫ u_c, ∫ n : ℕ, ∫ ω, F u_c n ω ∂P ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ)) = _
   rw [integral_integral_swap hint_un]
   have hstep_n : ∀ n : ℕ, ∫ u_c, ∫ ω, F u_c n ω ∂P ∂cascadeLaw(ζ) =
@@ -1149,6 +858,29 @@ theorem fullCascade_treeOverlap_ge_eq (hN : N ≠ 0) {ζ : ℕ → ℝ}
     rw [integral_const, probReal_univ, one_smul]
   refine (integral_congr_ae (ae_of_all _ hstep_n)).trans ?_
   rw [integral_const, probReal_univ, one_smul]
+
+/-- **Tree-overlap law of the finite-leaf enriched model** (OpenAI 2026, Eq. (5.5), up to the
+truncation): as the leaf set `L` grows to `ℕ^r`, the expected Gibbs probability that two replicas
+of the model with the truncated cascade weights share at least `k` ancestors tends to `1` if
+`k = 0` and to `1 - ζ (k - 1)` if `k ≥ 1`. -/
+theorem tendsto_cascade_treeOverlap_ge (hN : N ≠ 0) {ζ : ℕ → ℝ}
+    (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Set.Iio r))
+    {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C)
+    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
+    (t : ℝ) (k : ℕ) (hk : k ≤ r) :
+    Tendsto (fun L : Finset (Fin r → ℕ) =>
+        ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
+            (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1).val then (1 : ℝ) else 0)
+          ∂(Measure.pi fun _ : Fin 2 =>
+              enrichedGibbs[N, f, truncatedCascadeWeight L u_c, h, b, u, n, ω])
+          ∂enrichedLaw[N, L] ∂poissonMeasure (N * t).toNNReal ∂cascadeLaw(ζ))
+      atTop (𝓝 (if k = 0 then 1 else 1 - ζ (k - 1))) := by
+  have hlim := tendsto_cascade_integral_gibbs_replica (J := Fin 2) hN hζ0 hζ1 hmono hf hC h0 hm
+    hb hb0 hu t (Φ := fun τ => if k ≤ (Fin.prefixOverlap (τ 0).2 (τ 1).2).val then 1 else 0)
+    (M := 1) fun _ => by split_ifs <;> norm_num
+  rw [fullCascade_treeOverlap_ge_eq hN hζ0 hζ1 hmono hf hC h0 hm hb hb0 hu t k hk] at hlim
+  exact hlim
 
 end FullCascadeOverlapInvariance
 

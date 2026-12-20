@@ -13,11 +13,40 @@ public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 
 For nonnegative `x i`, `∏ i, x i ^ k i ≤ 1 + ∑ i, x i ^ K` with `K = ∑ i, k i`. This reduces the
 moments of a product of powers to the moments of the single factors.
+
+A monomial in numbers of absolute value at most one has absolute value at most one
+(`Finset.abs_prod_pow_le_one`, and `Finset.abs_prod_pow_mul_pow_le_one` for monomials in pairs, such
+as the joint monomials of two overlaps).
 -/
 
 @[expose] public section
 
+/-- `|x ^ m₁ * y ^ m₂| ≤ 1` when `|x| ≤ 1` and `|y| ≤ 1`. -/
+theorem abs_pow_mul_pow_le_one {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    {x y : R} (hx : |x| ≤ 1) (hy : |y| ≤ 1) (m₁ m₂ : ℕ) : |x ^ m₁ * y ^ m₂| ≤ 1 := by
+  rw [abs_mul, abs_pow, abs_pow]
+  calc |x| ^ m₁ * |y| ^ m₂ ≤ 1 * |y| ^ m₂ :=
+        mul_le_mul_of_nonneg_right (pow_le_one₀ (abs_nonneg _) hx) (pow_nonneg (abs_nonneg _) _)
+    _ ≤ 1 := by rw [one_mul]; exact pow_le_one₀ (abs_nonneg _) hy
+
 namespace Finset
+
+/-- A monomial in numbers of absolute value at most one has absolute value at most one. -/
+theorem abs_prod_pow_le_one {ι R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+    (s : Finset ι) {x : ι → R} (hx : ∀ i ∈ s, |x i| ≤ 1) (m : ι → ℕ) :
+    |∏ i ∈ s, x i ^ m i| ≤ 1 := by
+  rw [abs_prod]
+  exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun i hi => by
+    rw [abs_pow]; exact pow_le_one₀ (abs_nonneg _) (hx i hi)
+
+/-- A monomial in pairs `(x i, y i)` of numbers of absolute value at most one has absolute value at
+most one. -/
+theorem abs_prod_pow_mul_pow_le_one {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsStrictOrderedRing R] (s : Finset ι) {x y : ι → R} (hx : ∀ i ∈ s, |x i| ≤ 1)
+    (hy : ∀ i ∈ s, |y i| ≤ 1) (m₁ m₂ : ι → ℕ) : |∏ i ∈ s, x i ^ m₁ i * y i ^ m₂ i| ≤ 1 := by
+  rw [abs_prod]
+  exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun i hi =>
+    abs_pow_mul_pow_le_one (hx i hi) (hy i hi) _ _
 
 /-- A monomial is at most one plus the sum of the powers of its total degree. -/
 theorem prod_pow_le_one_add_sum_pow {ι R : Type*} [CommSemiring R] [LinearOrder R]

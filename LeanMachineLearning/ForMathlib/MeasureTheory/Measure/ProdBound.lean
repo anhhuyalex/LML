@@ -23,7 +23,10 @@ Two small tools for conditioning arguments on a product `μ ⊗ ν` of probabili
   form);
 * `MeasureTheory.lintegral_min_one_ofReal_le`: a truncated integrand `min 1 (ofReal (f x))` that
   is at most `c` off an event `E` has integral at most `μ E + ofReal c`. This turns the integrated
-  Chebyshev bounds of `NTK/Initialization/GaussianConditioning.lean` into probability bounds.
+  Chebyshev bounds of `NTK/Initialization/GaussianConditioning.lean` into probability bounds;
+* `MeasureTheory.Measure.ae_prod_of_forall_ae`: on a product whose first factor is countable, a
+  property that holds almost everywhere in every section holds almost everywhere, with no
+  measurability hypothesis.
 -/
 
 @[expose] public section
@@ -94,6 +97,19 @@ theorem measure_prod_swap_le {α β : Type*} [MeasurableSpace α] [MeasurableSpa
     (μ : Measure α) [SFinite μ] (ν : Measure β) [SFinite ν] (E : Set (β × α)) :
     (μ.prod ν) {x | x.swap ∈ E} ≤ (ν.prod μ) E :=
   (measure_prod_preimage_swap μ ν E).le
+
+/-- On a product whose first factor is countable, a property that holds almost everywhere in the
+second variable for every value of the first holds almost everywhere on the product. No
+measurability of the property is needed. -/
+theorem Measure.ae_prod_of_forall_ae {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [Countable α] {μ : Measure α} {ν : Measure β} [SFinite ν] {p : α × β → Prop}
+    (h : ∀ a, ∀ᵐ b ∂ν, p (a, b)) : ∀ᵐ x ∂μ.prod ν, p x := by
+  rw [ae_iff]
+  refine measure_mono_null (t := ⋃ a, {a} ×ˢ {b | ¬p (a, b)}) ?_
+    (measure_iUnion_null fun a => ?_)
+  · rintro ⟨a, b⟩ hx
+    exact Set.mem_iUnion.2 ⟨a, rfl, hx⟩
+  · rw [Measure.prod_prod, ae_iff.1 (h a), mul_zero]
 
 end MeasureTheory
 

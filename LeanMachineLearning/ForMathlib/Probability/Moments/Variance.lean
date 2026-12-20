@@ -24,7 +24,13 @@ public import Mathlib.MeasureTheory.Integral.Prod
   identities `MeasureTheory.integral_prod_sum_mul_eq_sum_sq_integral(_of_integrable)` and the
   bounds `MeasureTheory.integral_prod_sum_mul_nonneg_and_le(_of_memLp)` (general measure; finite
   space);
+* `ProbabilityTheory.ae_memLp_two_and_memLp_two_integral_prod_right` and its converse
+  `ProbabilityTheory.memLp_two_prod_of_ae_variance_le`: square integrability on a product space
+  and of the sections;
 * `ProbabilityTheory.variance_prod_eq`: the law of total variance on a product space;
+* `ProbabilityTheory.variance_integral_prod_right_le`,
+  `ProbabilityTheory.variance_integral_prod_right_le_variance`: averaging out a variable does not
+  increase the variance;
 * `ProbabilityTheory.variance_prod_le_add_integral_variance`: subadditivity of variance on a
   product space;
 * `ProbabilityTheory.variance_le_integral_sub_const_sq`: the variance is the least mean square
@@ -204,6 +210,25 @@ theorem ae_memLp_two_and_memLp_two_integral_prod_right {α β : Type*} [Measurab
       simpa only [Real.norm_eq_abs, sq_abs] using sq_norm_integral_le_integral_sq_norm ha)
   exact ⟨hsec, (memLp_two_iff_integrable_sq hm).2 hmsq⟩
 
+/-- **Square integrability on a product from the sections**: if almost every section `F (a, ·)` is
+square integrable, with variance at most `V` and mean at most `B` in absolute value, then `F` is
+square integrable on `μ ⊗ ν`. A converse of `ae_memLp_two_and_memLp_two_integral_prod_right`. -/
+theorem memLp_two_prod_of_ae_variance_le {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [IsFiniteMeasure μ] [IsProbabilityMeasure ν]
+    {F : α × β → ℝ} (hF : AEStronglyMeasurable F (μ.prod ν)) {V B : ℝ}
+    (h : ∀ᵐ a ∂μ, MemLp (fun b => F (a, b)) 2 ν ∧ Var[fun b => F (a, b); ν] ≤ V ∧
+      |∫ b, F (a, b) ∂ν| ≤ B) :
+    MemLp F 2 (μ.prod ν) := by
+  refine (memLp_two_iff_integrable_sq hF).2 ((integrable_prod_iff (hF.pow 2)).2
+    ⟨h.mono fun a ha => ha.1.integrable_sq, ?_⟩)
+  refine Integrable.of_bound (hF.pow 2).norm.integral_prod_right' (V + B ^ 2)
+    (h.mono fun a ⟨hmem, hvar, hmean⟩ => ?_)
+  have heq := variance_eq_sub hmem
+  simp only [Pi.pow_apply] at heq
+  simp only [Pi.pow_apply, Real.norm_eq_abs, abs_pow, sq_abs]
+  rw [abs_of_nonneg (integral_nonneg fun _ => sq_nonneg _)]
+  nlinarith [sq_abs (∫ b, F (a, b) ∂ν), abs_nonneg (∫ b, F (a, b) ∂ν)]
+
 /-- **The law of total variance on a product space**: the variance of a square-integrable `F` is
 the mean variance of its sections plus the variance of their means. TauCeti proves the
 extended-variance form without square integrability (`TauCeti.Probability.evariance_prod_eq`). -/
@@ -222,18 +247,14 @@ theorem variance_prod_eq {α β : Type*} [MeasurableSpace α] [MeasurableSpace �
   rw [integral_prod _ hF2, integral_prod _ (hF.integrable one_le_two)]
   ring
 
-/-- **Subadditivity of variance on a product space**: for `F ∈ L²(μ ⊗ ν)`,
-`Var_{μ ⊗ ν} F ≤ ∫ a, Var_ν (F (a, ·)) ∂μ + ∫ b, Var_μ (F (·, b)) ∂ν`.
-It combines the law of total variance `variance_prod_eq` with Jensen's inequality for the variance
-of `a ↦ ∫ b, F (a, b) ∂ν`. TauCeti proves the extended-variance form
-(`TauCeti.Probability.evariance_prod_le`). -/
-theorem variance_prod_le_add_integral_variance {α β : Type*} [MeasurableSpace α]
+/-- **Averaging out a variable does not increase the variance**: for `F ∈ L²(μ ⊗ ν)`, the variance
+of the partial mean `a ↦ ∫ b, F (a, b) ∂ν` is at most the mean over `b` of the variances of the
+sections `F (·, b)`. The proof is Jensen's inequality for
+`(∫ b, (F (a, b) - ∫ a', F (a', b) ∂μ) ∂ν)²`. -/
+theorem variance_integral_prod_right_le {α β : Type*} [MeasurableSpace α]
     [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
     [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : MemLp F 2 (μ.prod ν)) :
-    Var[F; μ.prod ν] ≤
-      ∫ a, Var[fun b => F (a, b); ν] ∂μ + ∫ b, Var[fun a => F (a, b); μ] ∂ν := by
-  rw [variance_prod_eq hF]
-  refine add_le_add le_rfl ?_
+    Var[fun a => ∫ b, F (a, b) ∂ν; μ] ≤ ∫ b, Var[fun a => F (a, b); μ] ∂ν := by
   obtain ⟨hsec_a, hmL⟩ := ae_memLp_two_and_memLp_two_integral_prod_right hF
   have hF_swap : MemLp (fun p : β × α => F (p.2, p.1)) 2 (ν.prod μ) :=
     hF.comp_measurePreserving Measure.measurePreserving_swap
@@ -268,6 +289,28 @@ theorem variance_prod_le_add_integral_variance {α β : Type*} [MeasurableSpace 
     _ = ∫ b, Var[fun a => F (a, b); μ] ∂ν :=
         integral_congr_ae (hsec_b.mono fun b hb =>
           (variance_eq_integral hb.aestronglyMeasurable.aemeasurable).symm)
+
+/-- **Averaging out a variable of a product space does not increase the variance**: the variance
+of the partial mean `a ↦ ∫ b, F (a, b) ∂ν` is at most the variance of `F` on `μ ⊗ ν`. This is the
+law of total variance `variance_prod_eq` without its first term. -/
+theorem variance_integral_prod_right_le_variance {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : MemLp F 2 (μ.prod ν)) :
+    Var[fun a => ∫ b, F (a, b) ∂ν; μ] ≤ Var[F; μ.prod ν] := by
+  rw [variance_prod_eq hF]
+  exact le_add_of_nonneg_left (integral_nonneg fun _ => variance_nonneg _ _)
+
+/-- **Subadditivity of variance on a product space**: for `F ∈ L²(μ ⊗ ν)`,
+`Var_{μ ⊗ ν} F ≤ ∫ a, Var_ν (F (a, ·)) ∂μ + ∫ b, Var_μ (F (·, b)) ∂ν`.
+It combines the law of total variance `variance_prod_eq` with `variance_integral_prod_right_le`.
+TauCeti proves the extended-variance form (`TauCeti.Probability.evariance_prod_le`). -/
+theorem variance_prod_le_add_integral_variance {α β : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] {μ : Measure α} {ν : Measure β} [IsProbabilityMeasure μ]
+    [IsProbabilityMeasure ν] {F : α × β → ℝ} (hF : MemLp F 2 (μ.prod ν)) :
+    Var[F; μ.prod ν] ≤
+      ∫ a, Var[fun b => F (a, b); ν] ∂μ + ∫ b, Var[fun a => F (a, b); μ] ∂ν := by
+  rw [variance_prod_eq hF]
+  exact add_le_add le_rfl (variance_integral_prod_right_le hF)
 
 /-- If the first two moments approximate those of a constant, the mean-square error is small.
 No sign hypotheses on the target or the stated error bounds are needed. -/

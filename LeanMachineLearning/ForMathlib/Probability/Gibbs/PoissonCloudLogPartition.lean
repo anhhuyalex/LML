@@ -418,16 +418,10 @@ omit [MeasurableSpace Ω] in
 theorem abs_log_sum_exp_add_sum_range_sub_zero_le (hC : ∀ j ω σ, |ε j ω σ| ≤ C) (n : ℕ)
     (ω : Ω) :
     |log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)) - log (∑ σ, exp (B ω σ))| ≤ (n : ℝ) * C := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h1 := abs_log_sum_exp_add_sum_range_succ_sub_le (B := B) hC n ω
-    have htri := abs_sub_le
-      (log (∑ σ, exp (B ω σ + ∑ j ∈ range (n + 1), ε j ω σ)))
-      (log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
-      (log (∑ σ, exp (B ω σ)))
-    push_cast
-    linarith
+  rw [mul_comm]
+  simpa using abs_sub_zero_le_of_abs_succ_sub_le
+    (g := fun n => log (∑ σ, exp (B ω σ + ∑ j ∈ range n, ε j ω σ)))
+    (fun n => abs_log_sum_exp_add_sum_range_succ_sub_le (B := B) hC n ω) n
 
 variable (P : Measure Ω) [IsProbabilityMeasure P]
 

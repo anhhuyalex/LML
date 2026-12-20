@@ -57,11 +57,11 @@ namespace SpinGlasses
 open scoped IsingPerturbation
 
 /-- The standard Gaussian law of `M` patterns in `ℝ^N`. -/
-local notation "patternLaw[" M ", " N "]" =>
+scoped notation "patternLaw[" M ", " N "]" =>
   Measure.pi fun _ : Fin M => Measure.pi fun _ : Fin N => gaussianReal 0 1
 
 /-- The field `N^{-1/2} σ · x` of a pattern `x` at the configuration `σ`. -/
-local notation "patternField[" N ", " σ ", " x "]" =>
+scoped notation "patternField[" N ", " σ ", " x "]" =>
   (fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ x
 
 /-- **The free energy of the Ising perceptron** with the activation function `f` and the patterns

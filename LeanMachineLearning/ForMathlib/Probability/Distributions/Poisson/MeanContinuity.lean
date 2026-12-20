@@ -17,6 +17,8 @@ proof of Talagrand's Lemma 6.7.12 (`E r' = α' p → α p`).
 ## Main declarations
 
 * `ProbabilityTheory.norm_integral_poissonMeasure_sub_le`
+* `ProbabilityTheory.norm_integral_integral_poissonMeasure_sub_le`: the same for a mixture over an
+  independent parameter, combined with a uniform change of the function.
 -/
 
 @[expose] public section
@@ -85,5 +87,34 @@ theorem norm_integral_poissonMeasure_sub_le (g : ℕ → E) {C : ℝ} (hg : ∀ 
     simpa using norm_integral_poissonMeasure_add_mean_sub_le g hg a d
   · obtain ⟨d, rfl⟩ := le_iff_exists_add.1 hab
     simpa using norm_integral_poissonMeasure_add_mean_sub_le g hg b d
+
+/-- **Poisson mixtures of bounded families are Lipschitz in the mean and in the family.** If
+`‖g₁ ω n‖, ‖g₂ ω n‖ ≤ C` and `‖g₁ ω n - g₂ ω n‖ ≤ D` everywhere, then averaging over `n ~ Po(a)`,
+respectively `Po(b)`, and then over `ω ~ P` gives values at distance at most
+`D + 2 C |a - b|`. -/
+theorem norm_integral_integral_poissonMeasure_sub_le [MeasurableSpace E] [BorelSpace E]
+    [SecondCountableTopology E] {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {g₁ g₂ : Ω → ℕ → E} (hg₁ : ∀ n, Measurable fun ω => g₁ ω n)
+    (hg₂ : ∀ n, Measurable fun ω => g₂ ω n) {C D : ℝ} (hC₁ : ∀ ω n, ‖g₁ ω n‖ ≤ C)
+    (hC₂ : ∀ ω n, ‖g₂ ω n‖ ≤ C) (hD : ∀ ω n, ‖g₁ ω n - g₂ ω n‖ ≤ D) (a b : ℝ≥0) :
+    ‖∫ ω, ∫ n, g₁ ω n ∂poissonMeasure a ∂P - ∫ ω, ∫ n, g₂ ω n ∂poissonMeasure b ∂P‖ ≤
+      D + 2 * C * |(a : ℝ) - b| := by
+  have hn : ∀ (g : Ω → ℕ → E) ω, (∀ n, ‖g ω n‖ ≤ C) → ∀ a : ℝ≥0,
+      Integrable (g ω) (poissonMeasure a) := fun g ω hg a =>
+    .of_bound Measurable.of_discrete.aestronglyMeasurable C (ae_of_all _ hg)
+  have hi : ∀ g : Ω → ℕ → E, (∀ n, Measurable fun ω => g ω n) → (∀ ω n, ‖g ω n‖ ≤ C) →
+      ∀ a : ℝ≥0, Integrable (fun ω => ∫ n, g ω n ∂poissonMeasure a) P := fun g hg hC a =>
+    .of_bound ((measurable_from_prod_countable_left (f := fun p : Ω × ℕ => g p.1 p.2) hg
+      ).stronglyMeasurable.integral_prod_right'.aestronglyMeasurable) C
+      (ae_of_all _ fun ω => (norm_integral_le_of_norm_le_const (ae_of_all _ (hC ω))).trans_eq
+        (by rw [probReal_univ, mul_one]))
+  rw [← integral_sub (hi g₁ hg₁ hC₁ a) (hi g₂ hg₂ hC₂ b)]
+  refine (norm_integral_le_of_norm_le_const (ae_of_all _ fun ω => ?_)).trans_eq
+    (by rw [probReal_univ, mul_one])
+  refine (norm_sub_le_norm_sub_add_norm_sub _ (∫ n, g₂ ω n ∂poissonMeasure a) _).trans
+    (add_le_add ?_ (norm_integral_poissonMeasure_sub_le (g₂ ω) (hC₂ ω) a b))
+  rw [← integral_sub (hn g₁ ω (hC₁ ω) a) (hn g₂ ω (hC₂ ω) a)]
+  exact (norm_integral_le_of_norm_le_const (ae_of_all _ (hD ω))).trans_eq
+    (by rw [probReal_univ, mul_one])
 
 end ProbabilityTheory

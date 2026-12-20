@@ -161,7 +161,7 @@ theorem exists_forall_integral_log_sum_exp_add_integral_log_tsum_le {δ : ℝ} (
     (fun a => (hw0 a).le) hw (hw0 a₀)
   simp only [univ_unique, sum_singleton] at hlW
   exact le_of_tendsto_of_tendsto (hlW.2.const_add _) ((hlX.2.add_const _).add_const _)
-    ((eventually_ge_atTop {a₀}).mono fun F hF => hfin F ⟨a₀, singleton_subset_iff.1 hF⟩)
+    ((eventually_finset_mem_atTop a₀).mono fun F hF => hfin F ⟨a₀, hF⟩)
 
 section Subgradient
 

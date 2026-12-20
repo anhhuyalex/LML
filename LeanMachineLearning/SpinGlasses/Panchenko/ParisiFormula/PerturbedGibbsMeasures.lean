@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ParameterSelection
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
@@ -95,10 +96,8 @@ theorem exists_parameters_forall_ghirlandaGuerra
   let J := Σ n : ℕ, Fin n × ({p : Fin n × Fin n // p.1 ≠ p.2} → ℕ) × ℕ
   let Φ : ∀ (j : J) (i : ι), (Fin j.1 → α i) → ℝ := fun j i σ =>
     ∏ q, K i (σ q.1.1) (σ q.1.2) ^ j.2.2.1 q
-  have hΦ : ∀ j i σ, |Φ j i σ| ≤ 1 := fun j i σ => by
-    simp only [Φ, abs_prod, abs_pow]
-    exact prod_le_one₀ (fun _ _ => by positivity) fun _ _ =>
-      pow_le_one₀ (abs_nonneg _) (hKle i _ _)
+  have hΦ : ∀ j i σ, |Φ j i σ| ≤ 1 := fun j i σ =>
+    abs_prod_pow_le_one _ (fun _ _ => hKle i _ _) _
   let D : J → ∀ i : ι, (ℕ → ℝ) → ℝ := fun j i y =>
     (∫ ω, ∫ σ, Φ j i (fun r => σ (some r)) *
         (∑ r ∈ univ.erase j.2.1, c i (σ (some j.2.1)) j.2.2.2 ⬝ᵥ c i (σ (some r)) j.2.2.2 -

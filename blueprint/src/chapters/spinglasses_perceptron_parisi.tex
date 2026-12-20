@@ -325,6 +325,7 @@ $k+1$ weights $\zeta_0,\dots,\zeta_k$ and the variances $\delta_p^2=q_{p+1}-q_p$
         SpinGlasses.eventually_stepPath_eq,
         SpinGlasses.stepPath_eq_of_ae_eq,
         SpinGlasses.isStepPath_const,
+        SpinGlasses.isStepPath_natCast_div,
         SpinGlasses.isStepPath_zero,
         SpinGlasses.stepPath_const_zero}
   \leanok
@@ -1464,6 +1465,7 @@ weights $\zeta_i$ and the variances $q_{i+1}-q_i$. The theorem of the Parisi-for
 \begin{definition}[The quantile path of the overlap]\label{def:pp:quantile-path}
   \lean{SpinGlasses.IsQuantilePath,
         SpinGlasses.exists_isQuantilePath,
+        SpinGlasses.exists_isQuantilePath_map_fst,
         SpinGlasses.IsQuantilePath.ae_eq,
         SpinGlasses.isQuantilePath_cascade}
   \leanok
@@ -1638,6 +1640,8 @@ the step path $q$ the value is the value of its recursion. The paper argues in t
         LipschitzWith.norm_integral_sub_le_integral_dist,
         lipschitzWith_of_dist_succ_le,
         lipschitzWith_of_norm_succ_sub_le,
+        norm_sub_zero_le_of_norm_succ_sub_le,
+        abs_sub_zero_le_of_abs_succ_sub_le,
         ProbabilityTheory.norm_integral_poissonMeasure_sub_le_of_norm_succ_sub_le,
         ProbabilityTheory.integrable_poissonMeasure_of_norm_succ_sub_le,
         ProbabilityTheory.hasDerivAt_integral_poissonMeasure_of_norm_succ_sub_le,
@@ -1666,6 +1670,9 @@ For the first claim, $\|g(x)\|\le\|g(x_0)\|+C\,d(x,x_0)$, and $\|\int g\,d\mu-g(
 \begin{lemma}[Variance at a Poisson number of steps and subadditivity]\label{lem:pp:poisson-variance}
   \lean{ProbabilityTheory.evariance_le_mul_evariance_of_abs_sub_le,
         ProbabilityTheory.variance_prod_eq,
+        ProbabilityTheory.variance_integral_prod_right_le,
+        ProbabilityTheory.variance_integral_prod_right_le_variance,
+        ProbabilityTheory.memLp_two_prod_of_ae_variance_le,
         ProbabilityTheory.variance_prod_le_add_integral_variance,
         ProbabilityTheory.variance_le_mul_variance_natCast_of_abs_succ_sub_le,
         ProbabilityTheory.variance_prod_le_of_abs_succ_sub_le,
@@ -1728,6 +1735,7 @@ The lower tail $\mathbb P(W<s)\le s^\zeta$ and the finiteness of $\mathbb E W^{\
 \begin{theorem}[Right derivative in a linear covariance increment and the enriched model at $t=0$]\label{thm:pp:enriched-ingredients}
   \lean{ProbabilityTheory.hasDerivWithinAt_Ici_integral_log_sum_exp_of_covariance,
         ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance,
+        ProbabilityTheory.hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag,
         SpinGlasses.integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctional}
   \leanok
   \uses{thm:pp:cascade-path, thm:pp:field-functional}
@@ -1781,21 +1789,36 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.dotProduct_weightedTreeVec,
         SpinGlasses.treeGramVec,
         SpinGlasses.dotProduct_treeGramVec,
+        SpinGlasses.abs_prefixOverlap_add_one_div_le_one,
         SpinGlasses.jointMonomialVec,
         SpinGlasses.dotProduct_jointMonomialVec,
         SpinGlasses.dotProduct_jointMonomialVec_self,
+        SpinGlasses.abs_dotProduct_jointMonomialVec_le_one,
         SpinGlasses.hierarchicalFieldVec,
         SpinGlasses.dotProduct_hierarchicalFieldVec,
         SpinGlasses.dotProduct_hierarchicalFieldVec_self,
         SpinGlasses.enrichedBaseEnergy,
         SpinGlasses.enrichedLogPartition,
+        SpinGlasses.measurable_enrichedBaseEnergy_uncurry,
+        SpinGlasses.measurable_enrichedBaseEnergy,
+        SpinGlasses.measurable_enrichedEnergy_uncurry,
+        SpinGlasses.measurable_enrichedLogPartition_uncurry,
+        SpinGlasses.measurable_enrichedGibbs_uncurry,
         SpinGlasses.hasGaussianLaw_enrichedField_add_perturb,
         SpinGlasses.variance_enrichedBaseEnergy_add_le,
         SpinGlasses.variance_enrichedLogPartition_poisson_le,
+        SpinGlasses.memLp_two_enrichedLogPartition_poisson,
+        SpinGlasses.integral_abs_enrichedLogPartition_sub_le_poisson,
+        SpinGlasses.integrable_integral_enrichedLogPartition_poissonMeasure,
         SpinGlasses.hasDerivAt_integral_poissonMeasure_enrichedLogPartition,
         SpinGlasses.hasDerivWithinAt_Ici_integral_hierarchicalField_sub,
         SpinGlasses.exists_fieldCap_coercive,
         SpinGlasses.exists_isMinOn_enriched_box,
+        SpinGlasses.isCompact_comparisonBox,
+        SpinGlasses.update_mem_comparisonBox,
+        Function.Injective.dist_extend_le,
+        SpinGlasses.abs_extend_perturbation_le_two,
+        SpinGlasses.abs_enrichedMeanLogPartition_sub_le_mul_dist,
         ProbabilityTheory.norm_integral_poissonMeasure_sub_integral_poissonMeasure_le_of_norm_succ_sub_le,
         SpinGlasses.enrichedMeanLogPartition,
         SpinGlasses.abs_enrichedMeanLogPartition_sub_t_le,
@@ -1835,6 +1858,7 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
 \begin{theorem}[Cascade-averaged finite-leaf enriched model and zero-time truncation bound]\label{thm:pp:cascade-enriched}
   \lean{ProbabilityTheory.HasLaw.integrable_log_zero,
         SpinGlasses.truncatedCascadeWeight,
+        SpinGlasses.truncatedCascadeWeight_of_pos,
         SpinGlasses.integrable_log_cascadeWeight_zero,
         SpinGlasses.integrable_neg_log_sum_cascadeWeight,
         SpinGlasses.tendsto_integral_neg_log_sum_cascadeWeight,
@@ -1856,10 +1880,15 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
         SpinGlasses.hasDerivWithinAt_Ici_enrichedMeanLogPartition_h,
         SpinGlasses.hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h,
         SpinGlasses.cascadeComparisonFunctional,
+        SpinGlasses.abs_cascadeTruncatedMeanLogPartition_sub_le_mul_dist,
         SpinGlasses.continuousOn_cascadeComparisonFunctional,
         SpinGlasses.cascadeComparisonFunctional_zero_t_ge,
         SpinGlasses.cascadeComparisonFunctional_isingEntropy_zero_t_ge,
-        SpinGlasses.cascadeComparisonFunctional_top_face_ge}
+        SpinGlasses.cascadeComparisonFunctional_top_face_ge,
+        SpinGlasses.cascadeComparisonFunctional_perturbation_sub,
+        SpinGlasses.cascadeComparisonFunctional_update_sub,
+        SpinGlasses.second_difference_cascadeTruncatedMeanLogPartition_le,
+        SpinGlasses.sum_penalty_le_of_le_cascadeComparisonFunctional}
   \leanok
   \uses{thm:pp:enriched-model, thm:pp:enriched-ingredients, thm:pp:field-growth}
 \textbf{[Section~5.1--5.2, Eqs.~(5.4), (5.7)--(5.9), (5.11) with finite-leaf truncation]} Fix a depth $r\ge0$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, and a finite set of leaves $L\subset\mathbb N^r$ containing $0$. For each realization $u_c$ of the cascade, let $w_L(u_c)$ be the normalized restriction of the cascade weights $v_\alpha$ to $L$, and let $\bar L_{N,L}(t,h,u)=\mathbb E_{u_c}[\mathbb E L_N(t,h,u;w_L(u_c))]$ be the cascade-averaged finite-leaf enriched mean log-partition function.
@@ -1876,6 +1905,12 @@ Flatten the finite collection of pairs $((R_{l,l'},T_{l,l'})_{l\ne l'<n},(R_{j,n
  J_{N,L}(0,h,v)\ge -N^{-1}\Bigl(\mathbb E\Bigl[-\log\sum_{\beta\in L}v_\beta\Bigr]+2\sum_p b_p^2\Bigr)
 \]
 whenever $\ell(h)+\frac12\sum_i w_i q_i h_i\le S_q$. For the paper's value $S_q=S_I(q)$, with $q$ nondecreasing, $q_0\ge0$ and $S_I(q)<\infty$, this condition holds for every admissible $h$, by the definition of $S_I$ as a supremum and $\int_0^1 h\,q=\sum_i w_iq_ih_i$. On the top face $h_r=H$, if $q\le1$ and $S_q\ge0$ (true for $S_q=S_I(q)$), $J_{N,L}$ satisfies the coercive lower bound~(5.11) with linear coefficient $\frac12 w_r(1-q_r)$, which is positive when $q_r<1$, as the paper assumes.
+\item \textbf{[(5.16)]} Write $x=(t,h,v)$ and $e_j$ for the $j$-th coordinate vector of $v$. If $J_{N,L}(x)\le J_{N,L}(t,h,v\pm s e_j)$ for both signs (for example, at a minimizer of $J_{N,L}$ on the box when $1\le v_j-s$ and $v_j+s\le2$), then the second difference of $\bar L_{N,L}$ along $e_j$ satisfies
+\[
+ \bar L_{N,L}(t,h,v+se_j)+\bar L_{N,L}(t,h,v-se_j)-2\bar L_{N,L}(t,h,v)\le 2N\,\mathrm{pen}_j\,s^2 .
+\]
+Here $\bar L_{N,L}(t,h,v)$ stands for $\bar L_{N,L}$ at the perturbation equal to $v_j$ at the coordinate $\mathrm{enum}(j)$ and to $3/2$ elsewhere, and $\mathrm{pen}_j$ is the penalty weight (the paper's $2^{-j}$). Moreover, $\bar L_{N,L}$ is Lipschitz on the box with constant $CN+\frac32N+4\sum_pb_p^2$.
+\item \textbf{[(5.12)]} If $x=(t,h,v)$ is in the box and $J_{N,L}(x)\le J_{N,L}(t,h,\tfrac32\mathbf 1)$ (for example, at a minimizer), then $\sum_j\mathrm{pen}_j(v_j-\frac32)^2\le 2N^{-1}\sum_pb_p^2$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -1885,6 +1920,8 @@ whenever $\ell(h)+\frac12\sum_i w_i q_i h_i\le S_q$. For the paper's value $S_q=
 (3) At $t=0,u=0$, the hierarchical field on $\{-1,1\}^N\times L$ has the same Gaussian covariance as the site-field realization of Theorem~\ref{thm:pp:enriched-ingredients}(2). Restricting the positive series $\sum_\alpha v_\alpha Z_\alpha$ to $L$ and dividing by $\sum_{\beta\in L} v_\beta$ gives $\log\sum_{\alpha\in L} w_L(\alpha) Z_\alpha\le\log\sum_\alpha v_\alpha Z_\alpha-\log\sum_{\beta\in L} v_\beta$ pointwise; integrating over the Gaussian field and $u_c$ and applying Theorem~\ref{thm:pp:enriched-ingredients}(2) yields the bound.
 (4) Differentiate under the integral over $u_c$ using the uniform Lipschitz bounds in $t$ and $h$ of Theorem~\ref{thm:pp:enriched-model}(7) together with the fixed-weight derivatives Theorem~\ref{thm:pp:enriched-model}(4)--(5).
 (5) Continuity on the compact box follows from the Lipschitz bounds in~(2). The $t=0$ lower bound combines~(3) with the perturbation upper bound in~(2); for $S_q=S_I(q)$ the extended path of $h$ is a step path on the cascade partition, so $\ell(h)+\frac12\int_0^1hq\le S_I(q)$ is the definition of $S_I$, and the integral of the product of two step paths on the same partition is the weighted sum; the top-face lower bound combines~(2)--(3) with Theorem~\ref{thm:pp:field-growth} and retains the last-interval term $\frac12 w_r(1-q_r)H$.
+(6) Only the mean and the $j$-th penalty term change when $v_j$ moves, so $J_{N,L}(t,h,v\pm se_j)-J_{N,L}(x)=-N^{-1}\Delta_\pm+\mathrm{pen}_j((v_j\pm s-3/2)^2-(v_j-3/2)^2)$, where $\Delta_\pm$ is the change of the mean. Both are nonnegative. Adding them cancels the linear terms $\pm2s(v_j-3/2)$ and leaves $N^{-1}(\Delta_++\Delta_-)\le2\,\mathrm{pen}_j s^2$. The paper also uses the convexity of the mean in $v_j$ for the lower bound $0\le\Delta_++\Delta_-$; the defect bound needs only the upper bound. The Lipschitz bound follows from Theorem~\ref{thm:pp:enriched-model}(7), applied at every cascade realization: moving the free coordinates moves the perturbation vector by at most the same distance.
+(7) The comparison gives $\sum_j\mathrm{pen}_j(v_j-\frac32)^2\le N^{-1}(\bar L_{N,L}(x)-\bar L_{N,L}(t,h,\frac32\mathbf 1))$. Both perturbation vectors have entries of absolute value at most $2$, so by (2) the two means lie between the unperturbed mean and the unperturbed mean plus $2\sum_pb_p^2$.
 \end{proof}
 
 \begin{theorem}[Overlap invariance for tilted Ruelle cascades]\label{thm:pp:tilted-cascade-overlap}
@@ -1937,8 +1974,17 @@ Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the
         SpinGlasses.jointMonomialVec_dotProduct_restrictPerturbDisorder,
         SpinGlasses.fullRandomField,
         SpinGlasses.fullLeafEnergy,
+        SpinGlasses.measurable_fullRandomField,
+        SpinGlasses.measurable_fullLeafEnergy,
+        SpinGlasses.measurable_fullLeafEnergy_of_patterns,
+        tsum_prod_pi_ite_mem_mul,
+        sum_prod_pi_comp_eq_tsum_ite_mem,
+        MeasureTheory.integral_abs_sub_integral_le_of_ae_abs_sub_le,
+        ProbabilityTheory.norm_integral_poissonMeasure_le_of_norm_le,
+        abs_tsum_prod_ite_mem_div_mul_le,
         SpinGlasses.enrichedBaseEnergy_restrict,
         SpinGlasses.enrichedLogPartition_restrict,
+        SpinGlasses.enrichedLogPartition_restrict_truncatedCascadeWeight,
         SpinGlasses.hasGaussianLaw_fullRandomField,
         SpinGlasses.tendsto_enrichedMeanLogPartition_truncatedCascadeWeight,
         SpinGlasses.tendsto_cascadeTruncatedMeanLogPartition,
@@ -1966,6 +2012,224 @@ Scaling $(x_1,x_2)\mapsto(c x_1,c^2 x_2)$ changes variables $x\mapsto cx$ in the
 \emph{Step 4 (Time derivative and $L^1$ deviations).} For each $(u_c,n)$, the one-pattern increment $\mathbb E[L_{N,L}(n+1)-L_{N,L}(n)]$ is the difference of two convergent means and is uniformly bounded by $C$, so dominated convergence over $n\sim\mathrm{Po}(Nt)$ and $u_c\sim\mathrm{cascadeLaw}(\zeta)$ gives convergence of the time derivative. For the $L^1$ deviation at fixed $u_c$, `tendsto_integral_abs_log_sum_sub_log_tsum` gives $L^1$ convergence at each fixed $n$, and dominated convergence over $n\sim\mathrm{Po}(Nt)$ with an affine-in-$n$ bound (from the $n=0$ Gaussian variance bound plus the $C$-Lipschitz bound in $n$) gives convergence of $\mathbb E_{n,\omega}|L_{N,L}-\mathbb E L_{N,L}|$.
 \end{proof}
 
+\begin{theorem}[The tree-overlap law of the enriched model with the whole cascade]\label{thm:pp:full-cascade-overlap}
+  \lean{SpinGlasses.measurePreserving_assembleFullDisorder,
+        MeasureTheory.MeasurePreserving.of_comp,
+        MeasureTheory.MeasurePreserving.of_leftInverse,
+        SpinGlasses.fullRandomField_assembleFullDisorder,
+        SpinGlasses.measurable_leafSpinPartition_uncurry,
+        SpinGlasses.ae_lintegral_leafSpinPartition_lt_top,
+        ENNReal.tsum_sq_tsum_ite_fiber,
+        ENNReal.tsum_sq_tsum_ite_fiber_le,
+        ENNReal.tsum_sq_tsum_ite_fiber_div,
+        SpinGlasses.ennreal_block_sq_div_eq_tsum_overlap,
+        SpinGlasses.integral_cascade_block_sq_div_eq,
+        MeasureTheory.Integrable.integral_integral_prod_left_comm,
+        MeasureTheory.Integrable.integral_integral_prod_eq_integral_integral_integral,
+        SpinGlasses.fullCascade_treeOverlap_ge_eq,
+        SpinGlasses.tendsto_cascade_treeOverlap_ge}
+  \leanok
+  \uses{thm:pp:tilted-cascade-overlap, thm:pp:cascade-truncation-limit}
+\textbf{[Section~5.1, Eq.~(5.5)]} Fix $N\ge1$, cascade weights $0<\zeta_0<\dots<\zeta_{r-1}<1$, a measurable $f$ with $|f|\le C$, a nondecreasing field path with $h_0\ge0$, summable $b\ge0$, $|u_p|\le K$ and $t\in\mathbb R$. For the enriched model with the whole cascade (the leaves $\mathbb N^r$, the hierarchical field and the perturbation on the full tree, and $n\sim\mathrm{Po}(Nt)$ patterns), and for every $0\le k\le r$,
+\[
+ \mathbb E\,\big\langle \mathbf 1\{\gamma^1\wedge\gamma^2\ge k\}\big\rangle=\begin{cases}1,&k=0,\\ 1-\zeta_{k-1},&1\le k\le r,\end{cases}
+\]
+where $\gamma^1\wedge\gamma^2$ is the number of common ancestors of the leaves of two replicas and $\mathbb E$ averages over the cascade, the disorder and $n$. The value does not depend on $(t,h,u)$. Consequently, for the model with the leaves restricted to a finite set $L$ (the truncated cascade weights), the same expected Gibbs probability tends to this value as $L\uparrow\mathbb N^r$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (Vertex marks).} The field and the perturbation on the full tree are the image of a root mark $\eta_0$ and an independent family of vertex marks $\eta$, one per non-root vertex, each a standard Gaussian vector in $\mathbb R^N$ with an independent family of perturbation tensors. The map is measure preserving, and at the leaf $\alpha$ the random field depends only on $\eta_0$ and on the marks along the branch to $\alpha$. So, given the root data $(n,\eta_0,g)$, the leaf spin partition function is $Y_r(\eta(\alpha))$ for a measurable $Y_r$ of the $r$ branch marks.
+
+\emph{Step 2 (Tilting).} Define $Y_l$ for $l<r$ by the Parisi recursion of Theorem~\ref{thm:pp:tilted-cascade-overlap}. For almost every root mark, $\int Y_r\,d\tau^{\otimes r}<\infty$, so $0<Y_0<\infty$, and the theorem says that the Gibbs probability of $\{\gamma^1\wedge\gamma^2\ge k\}$, averaged over the cascade and the vertex marks, equals the same probability for the untilted cascade weights.
+
+\emph{Step 3 (The untilted value).} For weights $a$ on any set and a map $g$, the normalized sum of the squared masses of the fibers of $g$ is the probability that two independent draws from $a/\sum a$ lie in the same fiber. With $g$ the ancestor at depth $k$, this is the probability that two leaves share at least $k$ ancestors, and its mean over the cascade is $1-\zeta_{k-1}$ by the overlap law of the Ruelle cascade (Panchenko, Eq.~(2.82)). The integrands are bounded by $1$, which justifies the exchanges of the integrals over the cascade, the root data and the vertex marks.
+
+\emph{Step 4 (Finitely many leaves).} The indicator is a bounded function of two replicas, so part~(2) of Theorem~\ref{thm:pp:cascade-truncation-limit} gives the convergence of the finite-leaf averages to the full-cascade average computed in Steps 1--3.
+\end{proof}
+
+\begin{theorem}[Lemma 5.2 for the enriched model with the whole cascade]\label{thm:pp:full-cascade-variance}
+  \lean{MeasureTheory.Measure.ae_prod_of_forall_ae,
+        SpinGlasses.integrable_fullCascade_leafWeights,
+        SpinGlasses.memLp_two_and_variance_log_tsum_fullLeafEnergy_le,
+        SpinGlasses.abs_integral_log_tsum_fullLeafEnergy_le,
+        SpinGlasses.memLp_two_cascade_log_tsum_fullLeafEnergy,
+        SpinGlasses.ae_lintegral_leafSpinPartition_lt_top_prod,
+        SpinGlasses.memLp_two_and_variance_log_tsum_fullLeafEnergy_assemble_le,
+        SpinGlasses.variance_integral_log_tsum_fullLeafEnergy_le,
+        SpinGlasses.memLp_two_and_variance_cascade_log_tsum_fullLeafEnergy_le}
+  \leanok
+  \uses{lem:pp:poisson-variance, lem:pp:cascade-variance, thm:pp:enriched-model, thm:pp:cascade-truncation-limit, thm:pp:full-cascade-overlap}
+\textbf{[Lemma~5.2]} Fix $N\ge1$, cascade parameters $0<\zeta_0<\dots<\zeta_{r-1}<1$, a measurable $f$ with $|f|\le C$, a nondecreasing field path with $h_0\ge0$, summable $b\ge0$, $|u_p|\le K$ and $t\ge0$. Let
+\[
+ L_N=\log\sum_{\alpha\in\mathbb N^r}v_\alpha\sum_{\sigma}\exp H_{\mathrm{full}}(\sigma,\alpha)
+\]
+be the log-partition function of the enriched model with the whole cascade and $n\sim\mathrm{Po}(Nt)$ patterns, and let $W=\sum_\alpha\prod_{i<r}u_i(\alpha)$ be the unnormalized mass of the cascade. Then $L_N$ is square integrable over the cascade, the pattern count, the Gaussian disorder and the patterns, and
+\[
+ \operatorname{Var}(L_N)\le N h_r+K^2\sum_p b_p^2+2C^2Nt+4\operatorname{Var}(\log W).
+\]
+More precisely, at a fixed cascade realization with positive weights summing to $1$, the conditional variance of $L_N$ is at most $N h_r+K^2\sum_p b_p^2+2C^2Nt$ and the absolute value of its conditional mean is at most $CNt+\frac32Nh_r+2K^2\sum_pb_p^2$; the variance over the cascade of the conditional mean is at most $4\operatorname{Var}(\log W)$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (Fixed cascade).} For a finite leaf set $L$, the logarithm of the partial sum over $L$ is the log-partition function of the finite-leaf model with the weights $v_\alpha$, $\alpha\in L$, on the restricted disorder, which has the same law. So the variance bound of Theorem~\ref{thm:pp:enriched-model} applies; it needs no normalization of the weights. The expectations of the terms of the series are summable, so the series converges almost surely, and the partial logarithms converge almost surely as $L\uparrow\mathbb N^r$. The extended variance is lower semicontinuous under almost sure convergence (Fatou's lemma on two independent copies), which gives the bound and the square integrability. The mean is the limit of the finite-leaf means (Theorem~\ref{thm:pp:cascade-truncation-limit}), which satisfy the stated bound.
+
+\emph{Step 2 (Square integrability).} At almost every cascade realization the conditional second moment is the conditional variance plus the squared conditional mean, which is bounded uniformly by Step 1.
+
+\emph{Step 3 (The cascade part).} Write the disorder through the root mark and the marks of the other vertices (Step 1 of Theorem~\ref{thm:pp:full-cascade-overlap}). Given the root data $(n,\eta_0,g)$, $L_N=\log\sum_\alpha v_\alpha Y_r(\eta(\alpha))$ with $Y_r$ the leaf spin partition function. For almost every root datum $\int Y_r\,d\tau^{\otimes r}<\infty$, so Lemma~\ref{lem:pp:cascade-variance} bounds the variance over the cascade and the vertex marks by $4\operatorname{Var}(\log W)$. Averaging out a variable does not increase the variance (Lemma~\ref{lem:pp:poisson-variance}, part 2: Jensen's inequality for the root data, and the law of total variance for the vertex marks), so the variance over the cascade of the conditional mean has the same bound.
+
+\emph{Step 4.} The law of total variance over the cascade and the rest of the disorder adds the bounds of Steps 1 and 3.
+\end{proof}
+
+\begin{theorem}[The $L^1$ deviation of the finite-leaf model over all the disorder]\label{thm:pp:truncated-deviation}
+  \lean{MeasureTheory.tendsto_integral_norm_sub_integral_of_ae_tendsto,
+        MeasureTheory.integral_norm_sub_integral_prod_le,
+        SpinGlasses.integral_abs_integral_log_tsum_fullLeafEnergy_sub_le,
+        SpinGlasses.memLp_two_cascade_enrichedLogPartition_truncatedCascadeWeight,
+        SpinGlasses.integral_cascade_enrichedLogPartition_truncatedCascadeWeight,
+        SpinGlasses.integral_abs_cascade_enrichedLogPartition_sub_le_add,
+        SpinGlasses.eventually_integral_abs_cascade_enrichedMeanLogPartition_sub_le,
+        SpinGlasses.eventually_integral_abs_cascade_enrichedLogPartition_sub_le,
+        IsCompact.eventually_forall_le_add,
+        SpinGlasses.integral_abs_cascade_enrichedMeanLogPartition_sub_le_add_mul_dist,
+        SpinGlasses.eventually_forall_comparisonBox_integral_abs_cascade_enrichedMeanLogPartition_sub_le}
+  \leanok
+  \uses{lem:pp:poisson-variance, thm:pp:enriched-model, thm:pp:cascade-enriched, thm:pp:cascade-truncation-limit, thm:pp:full-cascade-variance}
+\textbf{[Proof of Proposition~5.1, the input of Lemma~5.3]} Under the hypotheses of Theorem~\ref{thm:pp:full-cascade-variance}, let $L_{N,L}$ be the log-partition function of the model with the normalized cascade weights truncated to a finite leaf set $L\subset\mathbb N^r$ (Theorem~\ref{thm:pp:cascade-enriched}), and let $\bar L_{N,L}$ be its mean over the cascade, the pattern count, the Gaussian disorder and the patterns. Then $L_{N,L}$ is square integrable over all of this disorder, $\bar L_{N,L}$ is its joint mean, and for every $\varepsilon>0$, for all large enough finite $L$,
+\[
+ \mathbb E\,|L_{N,L}-\bar L_{N,L}|\le\sqrt{N h_r+K^2\sum_p b_p^2+2C^2Nt}+2\sqrt{\operatorname{Var}(\log W)}+\varepsilon .
+\]
+The threshold for $L$ can be taken uniform over the comparison box $[0,\alpha]\times\{0\le h_0\le\dots\le h_r\le H\}\times[1,2]^m$ of Theorem~\ref{thm:pp:cascade-enriched}(5), with $K=2$: for every $\varepsilon>0$ there is a finite $L_0$ such that the bound holds for all finite $L\supseteq L_0$ and all parameters of the box at once. This matters because the minimizers of the comparison functional depend on $L$.
+\end{theorem}
+\begin{proof}
+  \leanok
+\emph{Step 1 (Split).} The mean absolute deviation on a product space is at most the mean deviation of the sections plus the deviation of the section means. Here the sections are the fixed cascade realizations.
+
+\emph{Step 2 (Fixed cascade).} At a fixed cascade realization, the mean absolute deviation is at most the standard deviation, so the variance bound of Theorem~\ref{thm:pp:enriched-model} bounds the first term by $\sqrt{N h_r+K^2\sum_p b_p^2+2C^2Nt}$ for every $L$. The same bound with the bound on the conditional mean gives the square integrability.
+
+\emph{Step 3 (The cascade part).} At almost every cascade realization the conditional mean converges, as $L\uparrow\mathbb N^r$, to the conditional mean $m$ of the model with the whole cascade (Theorem~\ref{thm:pp:cascade-truncation-limit}), and it is bounded uniformly in $L$. So, by dominated convergence, the mean absolute deviation over the cascade of the conditional means converges to $\mathbb E\,|m-\mathbb E\,m|\le\sqrt{\operatorname{Var}(m)}\le2\sqrt{\operatorname{Var}(\log W)}$ (Theorem~\ref{thm:pp:full-cascade-variance}). For large $L$ it is therefore at most $2\sqrt{\operatorname{Var}(\log W)}+\varepsilon$.
+
+\emph{Step 4 (Uniformity on the box).} Only Step 3 depends on $L$. Call its quantity $D_L(x)$, the mean absolute deviation over the cascade of the conditional mean at the parameter $x$. By the Lipschitz bound of Theorem~\ref{thm:pp:cascade-enriched}(6), applied at each cascade realization and to the cascade mean, $D_L(x)\le D_L(y)+2(CN+\frac32N+4\sum_pb_p^2)\,|x-y|$ on the box, with a constant independent of $L$. Cover the compact box by finitely many balls of radius $\varepsilon/(2(\cdots)+1)$; for large $L$ the pointwise bound holds at the finitely many centers with $\varepsilon/2$, and hence everywhere on the box with $\varepsilon$.
+\end{proof}
+
+\begin{theorem}[The Ghirlanda--Guerra defect averaged over the cascade]\label{thm:pp:cascade-gg-defect}
+  \lean{SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le_of_random_weights,
+        SpinGlasses.abs_cascade_enriched_ghirlandaGuerra_defect_le,
+        SpinGlasses.eventually_abs_cascade_enriched_ghirlandaGuerra_defect_le,
+        SpinGlasses.eventually_forall_comparisonBox_abs_cascade_enriched_ghirlandaGuerra_defect_le,
+        SpinGlasses.eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le,
+        SpinGlasses.eventually_forall_isMinOn_abs_cascade_enriched_ghirlandaGuerra_defect_le_of_penalty,
+        abs_pow_mul_pow_le_one,
+        Finset.abs_prod_pow_le_one,
+        Finset.abs_prod_pow_mul_pow_le_one,
+        SpinGlasses.eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le}
+  \leanok
+  \uses{thm:pp:contact-point, thm:pp:enriched-model, thm:pp:cascade-enriched, thm:pp:truncated-deviation, lem:pp:joint-gg-moments}
+\textbf{[Lemma~5.5, with the cascade averaged]} (1) Let the leaf weights $w=w(\omega_c)$ of the finite-leaf model depend measurably on an independent random parameter $\omega_c$, and take all means and deviations over $\omega_c$ and the rest of the disorder jointly. Fix a coordinate $p$ with $b_p>0$ and $u_p>0$, a step $s>0$, and $|u_q|\le K$ for all $q$. If the second difference in $u_p$ with step $s$ of the joint mean of $L_N$ is at most $\kappa$, and the joint mean absolute deviation of $L_N$ at $u_p$ and $u_p\pm s$ is at most $v$, then for every function $\Phi$ of $n$ replicas with $|\Phi|\le1$ the joint Ghirlanda--Guerra defect for the mixed monomial $R^{p_1}T^{p_2}$ is at most
+\[
+ \frac{\log2+\kappa+3v}{s\,u_p\,b_p^2}.
+\]
+For constant weights this is the bound of Theorem~\ref{thm:pp:enriched-model}, with $v=\sqrt{N h_r+K^2\sum_q b_q^2+2C^2Nt}$.
+
+(2) For the model with the normalized cascade weights truncated to a finite leaf set $L$, and $|u_p\pm s|\le K$: for every $\varepsilon>0$ and all large enough finite $L$, the defect averaged over the cascade is at most
+\[
+ \frac{\log2+\Delta^2_L+3\big(\sqrt{N h_r+K^2\sum_q b_q^2+2C^2Nt}+2\sqrt{\operatorname{Var}(\log W)}+\varepsilon\big)}{s\,u_p\,b_p^2},
+\]
+where $\Delta^2_L$ is the second difference in $u_p$ with step $s$ of the cascade-averaged mean $\bar L_{N,L}$. At a fixed $L$, the same bound holds with any joint deviation bound $D$ in place of the term in parentheses.
+
+(3) \textbf{[Uniformity]} For every $\varepsilon>0$ there is a finite $L_0$ such that for every finite $L\supseteq L_0$, every point $x=(t,h,v)$ of the comparison box, every $j$ with $b_{\mathrm{enum}(j)}>0$, and every $s>0$ with $1\le v_j-s$ and $v_j+s\le2$, the bound of (2) holds at $u=\mathrm{extend}(v)$ and $p=\mathrm{enum}(j)$, with $K=2$ and $u_p=v_j$.
+
+(4) \textbf{[At minimizers]} If moreover $x$ minimizes $J_{N,L}$ on the box, then $\Delta^2_L\le2N\,\mathrm{pen}_js^2$, so the defect is at most
+\[
+ \frac{\log2+2N\,\mathrm{pen}_js^2+3\big(\sqrt{N h_r+4\sum_q b_q^2+2C^2Nt}+2\sqrt{\operatorname{Var}(\log W)}+\varepsilon\big)}{s\,v_j\,b_{\mathrm{enum}(j)}^2}.
+\]
+The threshold $L_0$ does not depend on the minimizer. If all penalty weights are nonnegative, the conditions $1\le v_j-s$ and $v_j+s\le2$ may be replaced by $\mathrm{pen}_j>0$, $s\le\frac12$ and $2N^{-1}\sum_pb_p^2\le\mathrm{pen}_j(\frac12-s)^2$, which do not refer to the minimizer.
+
+(5) \textbf{[The law of the overlap arrays]} Let $\Lambda_{N,L}(x)$ be the law of the array of pairs $(R(\sigma^l,\sigma^{l'}),T(\gamma^l,\gamma^{l'}))_{l,l'\ge0}$ for an i.i.d.\ sample $(\sigma^l,\gamma^l)$ from the Gibbs measure at $x$, averaged over the cascade and the rest of the disorder. Under the conditions of (4), for every $n$, every $k<n$ and every monomial $F$ in the off-diagonal entries of the first $n$ replicas,
+\[
+ \Big|n\,\mathbb E\big[F\,R_{k,n}^{p_1}T_{k,n}^{p_2}\big]-\mathbb E F\,\mathbb E\big[R_{0,1}^{p_1}T_{0,1}^{p_2}\big]-\sum_{k'<n,\,k'\ne k}\mathbb E\big[F\,R_{k,k'}^{p_1}T_{k,k'}^{p_2}\big]\Big|
+\]
+under $\Lambda_{N,L}(x)$, with $p=\mathrm{enum}(j)$, is at most the bound of (4). The threshold $L_0$ is the same for all $n$, $k$ and $F$. This is the form of the hypothesis of the criterion for the joint identities in the limit (Lemma~\ref{lem:pp:joint-gg-moments}).
+\end{theorem}
+\begin{proof}
+  \leanok
+(1) Reorder the disorder as (cascade parameter, pattern count, hierarchical field, patterns) times the Gaussian perturbation, and put the leaf weights into the base energy. This is the setting of Theorem~\ref{thm:pp:contact-point}, whose two hypotheses are the deviation and second-difference bounds. Its proof does not need the weights to be deterministic. For constant weights, take the parameter space to be a point.
+
+(2) The deviation bound of Theorem~\ref{thm:pp:truncated-deviation} holds for each of the three parameter vectors $u$ and $u$ with $u_p$ replaced by $u_p\pm s$, so it holds for all three for large $L$. The joint means are $\bar L_{N,L}$ at these vectors. Apply (1) with the cascade as the parameter.
+
+(3) Use the uniform deviation bound of Theorem~\ref{thm:pp:truncated-deviation} at the three points $x$ and $(t,h,v\pm se_j)$ of the box. Since $\mathrm{enum}$ is injective, the extension of $v\pm se_j$ is the extension of $v$ with the coordinate $\mathrm{enum}(j)$ moved by $\pm s$.
+
+(4) Combine (3) with Theorem~\ref{thm:pp:cascade-enriched}(6). For the last form, Theorem~\ref{thm:pp:cascade-enriched}(7) gives $\mathrm{pen}_j(v_j-\frac32)^2\le\mathrm{pen}_j(\frac12-s)^2$, hence $|v_j-\frac32|\le\frac12-s$.
+(5) The defect of (4) with $n$ replicas, $r_0=k$ and $\Phi=F$ is, up to the sign, the expression in (5): integrating out the unused replicas of the infinite sample turns each average under $\Lambda_{N,L}(x)$ into a Gibbs average of finitely many replicas. Here $|R|\le1$ and $0<T\le1$, so every monomial is at most one in absolute value.
+\end{proof}
+
+\begin{theorem}[The joint identities at the minimizers]\label{thm:pp:gg-at-minimizers}
+  \lean{SpinGlasses.overlapArray_ae_mem_and_exchangeable,
+        ProbabilityTheory.isCompact_setOf_posSemidef_pair_diag_mem,
+        SpinGlasses.exchangeable_and_ae_posSemidef_of_tendsto_overlapArray,
+        SpinGlasses.exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn,
+        SpinGlasses.eventually_dyadic_perturbation_conditions,
+        SpinGlasses.tendsto_dyadic_defect_bound,
+        SpinGlasses.exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn_dyadic,
+        SpinGlasses.tendsto_rpow_perturbation_scaling,
+        Nat.one_le_pair,
+        summable_and_tsum_sq_le_of_abs_le_pow_pair,
+        abs_le_of_eq_ite_pow_pair,
+        SpinGlasses.abs_integral_gibbs_replica_sub_hu_le,
+        ProbabilityTheory.norm_integral_integral_poissonMeasure_sub_le,
+        SpinGlasses.abs_integral_poisson_gibbs_replica_sub_le,
+        SpinGlasses.abs_integral_poisson_gibbs_replica_sub_le_mul_dist,
+        SpinGlasses.eventually_forall_comparisonBox_abs_cascade_treeOverlap_ge_sub_le,
+        SpinGlasses.integral_prod_enrichedGibbs_replica_eq,
+        MeasureTheory.Measure.integral_bind_infinitePi_count_tilted_pair_eq_sum,
+        SpinGlasses.integral_overlapArray_treeOverlap_eq_sum,
+        MeasureTheory.ProbabilityMeasure.map_eq_sum_dirac_of_tendsto,
+        SpinGlasses.map_treeOverlap_eq_stepPath_of_tendsto,
+        SpinGlasses.exists_isQuantilePath_integral_spin_mul_indicator_eq}
+  \leanok
+  \uses{thm:pp:cascade-gg-defect, lem:pp:joint-gg-moments, thm:sg:annealed-gram,
+    thm:pp:full-cascade-overlap, thm:pp:cascade-path, thm:pp:enriched-model, def:pp:quantile-path}
+\textbf{[Lemma~5.5]} (0) \textbf{[Exchangeable Gram laws]} For any $N\ge1$, any nonempty finite leaf sets and any parameters, the law of the overlap arrays $(R,T)$ of the enriched model, averaged over the cascade and the rest of the disorder, is invariant under all injective re-indexings of the replicas and is carried by the arrays of pairs whose two components are positive semidefinite with diagonal $1$. The arrays of pairs with positive semidefinite components and diagonals in compact sets form a compact set, so every weak limit of such laws along $N\to\infty$ has the same properties.
+
+(1) Let the data of the comparison functional $J_N$ (the amplitudes $b_N$, the penalty weights $\mathrm{pen}_N$ and the list $\mathrm{enum}_N$ of perturbed exponent pairs) depend on $N$, and let $s_N>0$ and $\varepsilon_N>0$. Assume that for every pair $p=(p_1,p_2)$ with $p_1+p_2>0$ and all large $N$: $p=\mathrm{enum}_N(j)$ for some $j$, $b_N(p)>0$, $\mathrm{pen}_N(p)>0$, $s_N\le\frac12$ and $2N^{-1}\sum_qb_N(q)^2\le\mathrm{pen}_N(p)(\frac12-s_N)^2$. Assume also that the bound of Theorem~\ref{thm:pp:cascade-gg-defect}(4) at $p$, with $h_r$, $t$ and $v_j$ replaced by $H$, $\alpha$ and $1$ and with $\varepsilon=\varepsilon_N$, tends to $0$. Then there are finite leaf sets $L_N$ with the following property. If $x_N$ minimizes $J_{N,L_N}$ on the box for every $N$, then every weak subsequential limit of the laws $\Lambda_{N,L_N}(x_N)$ of the overlap arrays satisfies the joint Ghirlanda--Guerra identities, and in it $T_{01}$ has the law (5.5) of the cascade: the law of $u\mapsto(i+1)/(r+1)$ on $[\zeta_{i-1},\zeta_i)$, $0\le i\le r$, for $u$ uniform on $(0,1)$, with $\zeta_{-1}=0$ and $\zeta_r=1$. By (0) it is also invariant under the permutations of finitely many replicas, and almost surely both arrays $R$ and $T$ are positive semidefinite with diagonal $1$. These are the hypotheses of Lemma~5.6 in the form used in Theorem~\ref{thm:pp:enriched-model}, except the quantile path of $R_{01}$, which is defined from the limit.
+
+(2) \textbf{[The perturbation of the paper]} Index the pairs by the bijective pairing $j=\langle p_1,p_2\rangle$ of $\mathbb N^2$ with $\mathbb N$ (\texttt{Nat.pair}), so that $j\ge1$ exactly when $p_1+p_2>0$. Let $b_N(p)=a_N2^{-j}$ for $1\le j\le N$ and $b_N(p)=0$ otherwise, let $\mathrm{pen}_N(p)=2^{-j}$, and let $\mathrm{enum}_N(i)$ be the pair with index $i+1$, for $i<N$. Assume that $a_N\ge0$, that $a_N>0$ and $s_N>0$ for large $N$, and that
+\[
+ s_N\to0,\qquad \frac{a_N^2}{N}\to0,\qquad\frac{Ns_N}{a_N^2}\to0,\qquad\frac{\sqrt N}{s_Na_N^2}\to0.
+\]
+Then the hypotheses of (1) hold with $\varepsilon_N=1$, so the conclusion of (1) holds.
+
+(3) \textbf{[Scalings]} The four limits hold for $a_N=\sqrt N\,N^{-\gamma}$ and $s_N=N^{-\beta}$ whenever $0<\gamma$, $2\gamma<\beta$ and $\beta+2\gamma<\frac12$. The paper takes $e_N=N^{-1/16}$ and $s_N=N^{-1/4}$, that is, $\gamma=\frac1{16}$ and $\beta=\frac14$. The defect is then of order $N^{-1/8}$.
+
+(4) \textbf{[The tree-overlap law, uniformly on the box]} For $N\ge1$ and $n$ replicas, the mean Gibbs average of an observable $|\Phi|\le M$ of the model with any measurable random leaf weights, with $\operatorname{Po}(Nt)$ patterns, changes by at most
+\[
+ n(2n+1)M\big(N\delta_h+2K\delta_u\textstyle\sum_pb_p^2\big)+2MN|t-t'|
+\]
+when $(t,h,u)$ changes to $(t',h',u')$ with $|h_i-h'_i|\le\delta_h$, $|u_p-u'_p|\le\delta_u$ and $|u|,|u'|\le K$. The constant does not depend on the leaves. Consequently, for every $\varepsilon>0$, $k\le r$ and all large finite leaf sets $L$, at every point of the box, the mean Gibbs probability that two replicas of the truncated model share at least $k$ ancestors is within $\varepsilon$ of $1$ if $k=0$ and of $1-\zeta_{k-1}$ if $k\ge1$. At a fixed $N$, the law of $T_{01}$ under the law of the overlap arrays gives the value $(k+1)/(r+1)$ the mass $Q_k-Q_{k+1}$, where $Q_k$ is this probability. If $Q_k$ converges to its cascade value along a sequence of leaf sets and parameters, then $T_{01}$ has the law (5.5) in every weak limit.
+
+(5) \textbf{[The tail identity in the limit]} In every limit $\nu$ of (1), $R_{01}$ has a quantile path $p$, and for every $j\le r+1$,
+\[
+ \mathbb E_\nu\big[R_{01}\mathbf 1\{T_{01}\ge(j+1)/(r+1)\}\big]=\int_{\zeta_{j-1}}^1p(u)\,du,\qquad\zeta_{-1}=0,\ \zeta_r=1.
+\]
+\end{theorem}
+\begin{proof}
+  \leanok
+(0) Both $R(\sigma,\sigma')=N^{-1}\sigma\cdot\sigma'$ and $T(\gamma,\gamma')=(\gamma\wedge\gamma'+1)/(r+1)$ are Gram kernels: the second is the scalar product of the unit tree vectors of Theorem~\ref{thm:pp:enriched-model}. Apply Theorem~\ref{thm:sg:annealed-gram} in its general form, with the set of arrays of pairs with positive semidefinite components and unit diagonal. This set is the image of the product of two compact sets of positive semidefinite arrays under the continuous map $(M_1,M_2)\mapsto(M_1(l,l'),M_2(l,l'))_{l,l'}$, so it is compact. Limits of exchangeable laws carried by a compact set of arrays are exchangeable and carried by it.
+
+(1) For each $N\ge1$, Theorem~\ref{thm:pp:cascade-gg-defect}(5) with $\varepsilon=\varepsilon_N$ gives a finite $L_N$, which may be taken to contain the leaf $0$, for which the bound holds at every minimizer, for every $j$ and every test monomial. Choose such an $L_N$, and any $L_0$. The entries of the arrays are bounded by $1$, since $|R|\le1$ and $0<T\le1$. Fix $n$, $k<n$, a monomial $F$ and $p$ with $p_1+p_2>0$. For large $N$, $p=\mathrm{enum}_N(j)$, and the defect of $\Lambda_{N,L_N}(x_N)$ for $p$ is at most the bound of Theorem~\ref{thm:pp:cascade-gg-defect}(4) at $x_N$. Since $x_N$ lies in the box, $h_{N,r}\le H$, $t_N\le\alpha$ and $v_{N,j}\ge1$, so this bound is at most the bound in the hypothesis, which tends to $0$. The criterion of Lemma~\ref{lem:pp:joint-gg-moments} gives the identities in the limit.
+
+(2) Since the pairing is a bijection, $\sum_qb_N(q)^2\le a_N^2\sum_{k\ge0}4^{-k}=\frac43a_N^2$, and $b_N$ is summable. Fix $p$ with index $j\ge1$ and let $N\ge j$. Then $p=\mathrm{enum}_N(j-1)$ and $b_N(p)=a_N2^{-j}>0$. Once $s_N\le\frac14$ and $a_N^2/N\le\frac3{128}2^{-j}$, the penalty condition holds:
+\[
+ \frac2N\sum_qb_N(q)^2\le\frac83\cdot\frac{a_N^2}N\le\frac{2^{-j}}{16}\le2^{-j}\Big(\frac12-s_N\Big)^2.
+\]
+Once $a_N^2\le N$, the square root in the bound is at most $\sqrt N\sqrt{|H|+6+2C^2|\alpha|}$, so the numerator is at most $2N2^{-j}s_N^2+K\sqrt N$ for a constant $K$, while the denominator is $s_Na_N^24^{-j}$. The bound is therefore at most $4^j\big(2\cdot2^{-j}Ns_N/a_N^2+K\sqrt N/(s_Na_N^2)\big)$, which tends to $0$.
+
+(3) For $x>0$, $a^2=x^{1-2\gamma}$, so $a^2/x=x^{-2\gamma}$, $xs/a^2=x^{2\gamma-\beta}$ and $\sqrt x/(sa^2)=x^{\beta+2\gamma-1/2}$. Negative powers of $N$ tend to $0$.
+
+(4) Write the Gibbs measure as a tilt by the centered Gaussian field plus a deterministic part. Gibbs averages of $n$ replicas move by at most $n(2n+1)M$ times the sup-distance of the covariances (Theorem~\ref{thm:pp:enriched-model}), and the covariance moves by at most $N\delta_h+2K\delta_u\sum b^2$. Averaging over a Poisson number of patterns adds $2M$ times the change of the Poisson mean, by coupling $\operatorname{Po}(a+d)$ with $\operatorname{Po}(a)+\operatorname{Po}(d)$. On the box, $K=2$ and all three distances are at most the sup-distance of the parameters. The tree-overlap probabilities converge for each parameter as $L\uparrow\mathbb N^r$ (Theorem~\ref{thm:pp:full-cascade-overlap}). A family that is Lipschitz with a constant independent of $L$ and converges pointwise converges uniformly on the compact box. For the law at fixed $N$, integrate out all but two replicas and write $f(\gamma\wedge\gamma')=\sum_{k\le r}(\mathbf 1\{\gamma\wedge\gamma'\ge k\}-\mathbf 1\{\gamma\wedge\gamma'\ge k+1\})f(k)$. In the limit, the integral of every bounded continuous function of $T_{01}$ converges to its integral against the limit weights, so the law of $T_{01}$ in the limit is the measure with these weights. That is the law of the step path, by Theorem~\ref{thm:pp:cascade-path}. In (1), the leaf sets $L_N$ are chosen so that the bound holds with $\varepsilon=1/(N+1)$ as well.
+
+(5) The identities pass to the array of first components, which is exchangeable and almost surely a Gram array with diagonal $1$. By the positivity principle its off-diagonal entries lie in $[0,1]$, so the law of $R_{01}$ has a nondecreasing quantile path with values in $[0,1]$. The identity is then Theorem~\ref{thm:pp:enriched-model} (synchronization), with the step law of (1).
+\end{proof}
+
 \section{The planned limit theorem}\label{sec:pp:planned}
 
 \begin{remark}[The theorem that is not proved here]\label{rem:pp:planned-limit}
@@ -1987,7 +2251,7 @@ in the mean and in probability. Three normalizations matter.
 The following parts of the proof are formalized: the reduction to $f\in C_c^\infty(\mathbb R)$ and the concentration of $p_N$ (Theorems~\ref{thm:pp:finite-estimates} and~\ref{thm:pp:smooth-reduction}), the Ghirlanda--Guerra identities for the perturbed perceptron
 (Theorem~\ref{thm:pp:finite-gg}), the limit for one fresh pattern (Theorem~\ref{thm:pp:fresh-pattern}), and the steps in Section~\ref{sec:pp:upper-bound-steps}. The following parts are not formalized.
 \begin{enumerate}
-\item \emph{Upper bound} (Section~5 of the paper). The model with finitely many cascade leaves, its derivatives, its value without patterns up to the truncation error, and the bounds on the faces of the parameter box are formalized (Theorems~\ref{thm:pp:enriched-model} and~\ref{thm:pp:cascade-enriched}). The passage $L\uparrow\mathbb N^r$ at fixed $N$ is formalized for the mean pressure, its $t$-derivative, every bounded Gibbs average of finitely many replicas, and the $L^1$ deviation at a fixed realization of the cascade (Theorem~\ref{thm:pp:cascade-truncation-limit}); (5.5) holds exactly for a tilted cascade (Theorem~\ref{thm:pp:tilted-cascade-overlap}). Missing are Lemma~5.2 for the whole cascade (the concentration of the pressure including the cascade weights, which the Ghirlanda--Guerra step needs, since the identities average over the cascade as well), (5.5) for the enriched model with the whole cascade (written but not yet in the blueprint), the choice of $L_N$, and the comparison at a minimizer.
+\item \emph{Upper bound} (Section~5 of the paper). The model with finitely many cascade leaves, its derivatives, its value without patterns up to the truncation error, and the bounds on the faces of the parameter box are formalized (Theorems~\ref{thm:pp:enriched-model} and~\ref{thm:pp:cascade-enriched}). The passage $L\uparrow\mathbb N^r$ at fixed $N$ is formalized for the mean pressure, its $t$-derivative, every bounded Gibbs average of finitely many replicas, and the $L^1$ deviation at a fixed realization of the cascade (Theorem~\ref{thm:pp:cascade-truncation-limit}); (5.5) holds exactly for a tilted cascade (Theorem~\ref{thm:pp:tilted-cascade-overlap}). (5.5) holds exactly for the enriched model with the whole cascade (Theorem~\ref{thm:pp:full-cascade-overlap}). Lemma~5.2 holds for the whole cascade, with the variance taken over the cascade as well (Theorem~\ref{thm:pp:full-cascade-variance}). The $L^1$ deviation of the finite-leaf model over all the disorder is bounded uniformly in large $L$ (Theorem~\ref{thm:pp:truncated-deviation}). The Ghirlanda--Guerra defect averaged over the cascade is bounded at every minimizer of the comparison functional, for all large $L$ at once (Theorem~\ref{thm:pp:cascade-gg-defect}). The bound (5.12) at fixed $N$ is formalized as well (Theorem~\ref{thm:pp:cascade-enriched}(7)). The defect is also bounded in the form that the criterion for the joint identities in the limit takes as input (Theorem~\ref{thm:pp:cascade-gg-defect}(5)), for all test monomials at once. With the paper's scaling of the perturbation, the joint identities hold in every subsequential limit of the overlap arrays at the minimizers, these limits are exchangeable Gram laws with unit diagonal, and in them $T_{01}$ has the law (5.5) (Lemma~5.5, Theorem~\ref{thm:pp:gg-at-minimizers}). In these limits $R_{01}$ has a quantile path $p$ with the tail identity behind (5.20). Missing is the assembly of Proposition~5.1: the passage of the minimality condition (5.7) to the limit, which gives (5.20) and the order of the tails, and the derivative contradiction.
 \item \emph{Restoring a pattern} (Section~6). The law of two overlaps after one pattern has been added, and the identity for the second moment of the pattern derivative.
 \item \emph{Lower bound} (Section~7). The expansion in one cavity spin, its evaluation along the cascades, and the sum over the number of spins.
 \end{enumerate}

@@ -258,6 +258,23 @@ theorem lipschitzWith_of_norm_succ_sub_le {E : Type*} [SeminormedAddCommGroup E]
     {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) : LipschitzWith C g :=
   lipschitzWith_of_dist_succ_le fun n => by rw [dist_comm, dist_eq_norm]; exact hg n
 
+/-- **Telescoping bound**: if consecutive terms of `g : ℕ → E` differ by at most `C`, then
+`‖g n - g 0‖ ≤ C n`. -/
+theorem norm_sub_zero_le_of_norm_succ_sub_le {E : Type*} [SeminormedAddCommGroup E]
+    {g : ℕ → E} {C : ℝ≥0} (hg : ∀ n, ‖g (n + 1) - g n‖ ≤ C) (n : ℕ) :
+    ‖g n - g 0‖ ≤ C * n := by
+  have h := (lipschitzWith_of_norm_succ_sub_le hg).dist_le_mul n 0
+  have hd : dist n 0 = (n : ℝ) := by simp [Nat.dist_eq]
+  rwa [dist_eq_norm, hd] at h
+
+/-- The real form of `norm_sub_zero_le_of_norm_succ_sub_le`, with a real constant. -/
+theorem abs_sub_zero_le_of_abs_succ_sub_le {g : ℕ → ℝ} {C : ℝ}
+    (hg : ∀ n, |g (n + 1) - g n| ≤ C) (n : ℕ) : |g n - g 0| ≤ C * n := by
+  have hC : 0 ≤ C := (abs_nonneg _).trans (hg 0)
+  have h := norm_sub_zero_le_of_norm_succ_sub_le (C := C.toNNReal) (g := g) (fun n => by
+    rw [Real.coe_toNNReal C hC, Real.norm_eq_abs]; exact hg n) n
+  rwa [Real.coe_toNNReal C hC, Real.norm_eq_abs] at h
+
 namespace ProbabilityTheory
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]

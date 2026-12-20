@@ -75,11 +75,16 @@ theorem IsStepPath.map_stepPath (h : IsStepPath k ζ q) :
   rw [← key k le_rfl, h.weight_last]
   exact congrArg (Measure.map _) (Measure.restrict_congr_set Ioo_ae_eq_Ico)
 
+/-- The partition `0, ζ 0, …, ζ (r - 1), 1` of a cascade with the parameters `ζ`, extended by
+`1` after the index `r`: the weights of the step path of the cascade. -/
+scoped notation "cascadePartition[" r ", " ζ "]" =>
+  (fun i => ite (i = 0) 0 (ite (i ≤ r) (ζ (i - 1)) 1))
+
 /-- **The step path of the parameters of a cascade.** Its partition is `0`, then
 `ζ 0, …, ζ (r - 1)`, then `1`, and it has the value `q p` on `[ζ (p - 1), ζ p)`. -/
 theorem isStepPath_cascade (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1)
     (hmono : StrictMonoOn ζ (Iio r)) (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) :
-    IsStepPath (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+    IsStepPath (r + 1) cascadePartition[r, ζ]
       fun i => q (i - 1) where
   weight_zero := by simp
   weight_last := by simp
@@ -108,7 +113,7 @@ the variance `0`. -/
 theorem stepPathRecursion_cascade (hf : Measurable f) (hO : f =O[⊤] fun x => 1 + |x|)
     (hζ0 : ∀ p < r, 0 < ζ p) (hζ1 : ∀ p < r, ζ p < 1) (hmono : StrictMonoOn ζ (Iio r))
     (hq : MonotoneOn q (Iic r)) (hq0 : q 0 = 0) :
-    stepPathRecursion f (q r) (r + 1) (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+    stepPathRecursion f (q r) (r + 1) cascadePartition[r, ζ]
         (fun i => q (i - 1)) =
       parisiRecursion f r ζ (fun p => √(q (p + 1) - q p)) 0 := by
   rw [stepPathRecursion_def]
@@ -141,7 +146,7 @@ theorem integral_integral_log_integral_exp_cascade (hζ0 : ∀ p < r, 0 < ζ p)
     ∫ u, ∫ ℓ, Real.log (∫ α, Real.exp (f (∑ i : Fin r, √(q (i + 1) - q i) *
         leafLabel ℓ α i)) ∂G u) ∂labelLaw(fun _ => gaussianReal 0 1) ∂cascadeLaw(ζ) =
       stepPathRecursion f (q r) (r + 1)
-        (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1)
+        cascadePartition[r, ζ]
         fun i => q (i - 1) := by
   have h := integral_log_tsum_cascadeWeight_mul_exp hζ0 hζ1 hmono hf (fun p => √(q (p + 1) - q p))
     (HasLaw.id (μ := cascadeLaw(ζ).prod labelLaw(fun _ => gaussianReal 0 1))) 0
@@ -172,8 +177,8 @@ theorem integral_log_tsum_cascadeWeight_mul_siteField_sub_eq_isingFieldFunctiona
         labelLaw(fun _ => Measure.pi fun _ : ι => gaussianReal 0 1)) ∂cascadeLaw(ζ)) -
         Fintype.card ι * (h (r + 1) / 2) =
       Fintype.card ι * isingFieldFunctional (r + 1)
-        (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1) h := by
-  let ζ_ext : ℕ → ℝ := fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1
+        cascadePartition[r, ζ] h := by
+  let ζ_ext : ℕ → ℝ := cascadePartition[r, ζ]
   let a : ℝ := √(h 1)
   let b : ℕ → ℝ := fun p => √(h (p + 2) - h (p + 1))
   have hL : LipschitzWith 1 (fun y => Real.log (Real.cosh y)) := Real.lipschitzWith_log_cosh

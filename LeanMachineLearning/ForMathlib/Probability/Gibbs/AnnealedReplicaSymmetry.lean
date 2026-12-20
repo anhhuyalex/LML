@@ -21,6 +21,8 @@ family `σ` is the annealed law `P.bind fun ω => infinitePi fun _ => count.tilt
   over the law of the energy.
 * `MeasureTheory.Measure.integral_bind_infinitePi_count_tilted_comp`: averages of functions of
   finitely many replicas under the annealed law.
+* `MeasureTheory.Measure.integral_bind_infinitePi_count_tilted_pair_eq_sum`: the annealed law of a
+  statistic of two replicas with finitely many values, from its tail probabilities.
 * `MeasureTheory.Measure.measurePreserving_comp_bind_infinitePi_count_tilted`: the annealed law
   does not change if the replicas are permuted.
 * `MeasureTheory.Measure.measurePreserving_bind_infinitePi_count_tilted_of_identDistrib`: a
@@ -67,6 +69,40 @@ theorem integral_bind_infinitePi_count_tilted_comp [IsFiniteMeasure P] (hH : AEM
     measurable_count_tilted_id he .of_discrete hC]
   exact integral_map hH (measurable_integral_pi_count_tilted measurable_pi_apply
     (Θ := fun _ => g) fun _ => measurable_const).aestronglyMeasurable
+
+/-- **The annealed law of a finitely-valued pair statistic, from its tail probabilities.** Let
+`t x y` take values in `{0, …, n - 1}`. The average of `f (t (σ 0) (σ 1))` for two replicas under
+the annealed law is `∑_{k < n} (Q k - Q (k + 1)) f k`, where `Q k` is the annealed probability that
+`t (σ 0) (σ 1) ≥ k`. -/
+theorem integral_bind_infinitePi_count_tilted_pair_eq_sum [IsFiniteMeasure P]
+    (hH : AEMeasurable H P) {n : ℕ} (t : X → X → Fin n) (f : ℕ → ℝ) :
+    ∫ σ, f (t (σ 0) (σ 1)) ∂(P.bind fun ω => infinitePi fun _ : ℕ => count.tilted (H ω)) =
+      ∑ k ∈ Finset.range n,
+        (∫ ω, ∫ τ, (if k ≤ (t (τ 0) (τ 1) : ℕ) then (1 : ℝ) else 0)
+            ∂Measure.pi (fun _ : Fin 2 => count.tilted (H ω)) ∂P -
+          ∫ ω, ∫ τ, (if k + 1 ≤ (t (τ 0) (τ 1) : ℕ) then (1 : ℝ) else 0)
+            ∂Measure.pi (fun _ : Fin 2 => count.tilted (H ω)) ∂P) * f k := by
+  refine (integral_bind_infinitePi_count_tilted_comp hH Fin.val_injective
+    (fun τ : Fin 2 → X => f (t (τ 0) (τ 1)))).trans ?_
+  have hsum : ∀ m : Fin n, f m = ∑ k ∈ Finset.range n,
+      ((if k ≤ (m : ℕ) then (1 : ℝ) else 0) - (if k + 1 ≤ (m : ℕ) then (1 : ℝ) else 0)) * f k :=
+    fun m => by
+    rw [Finset.sum_congr rfl fun k _ => show
+      ((if k ≤ (m : ℕ) then (1 : ℝ) else 0) - (if k + 1 ≤ (m : ℕ) then (1 : ℝ) else 0)) * f k =
+        if (m : ℕ) = k then f k else 0 by split_ifs <;> first | omega | ring,
+      Finset.sum_ite_eq]
+    simp [m.isLt]
+  have hi : ∀ (ω : Ω) (Ψ : (Fin 2 → X) → ℝ),
+      Integrable Ψ (Measure.pi fun _ : Fin 2 => count.tilted (H ω)) := fun _ _ => .of_finite
+  have ho : ∀ Ψ : (Fin 2 → X) → ℝ,
+      Integrable (fun ω => ∫ τ, Ψ τ ∂Measure.pi (fun _ : Fin 2 => count.tilted (H ω))) P :=
+    fun Ψ => integrable_integral_pi_count_tilted_det (g := fun a ω => H ω a)
+      (fun a => (measurable_pi_apply a).comp_aemeasurable hH) Ψ
+  simp_rw [hsum, integral_finsetSum _ fun k _ => hi _ _]
+  rw [integral_finsetSum _ fun k _ => ho _]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  simp_rw [integral_mul_const, integral_sub (hi _ _) (hi _ _)]
+  rw [integral_sub (ho _) (ho _)]
 
 /-- **The replicas are exchangeable:** for an injective map `f`, for example a permutation, the
 family `σ (f i)` of replicas has the same annealed law as the family `σ i`. -/

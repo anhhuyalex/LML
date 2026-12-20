@@ -92,8 +92,8 @@ theorem concaveOn_integral_log_tsum_mul_sum_exp_sub_of_covariance {A S : Type*} 
           (sq_nonneg t)))
       (fun a => (hw0 a).le) hw (hw0 a₀)).2.sub_const _
   refine isClosed_setOfPred_concaveOn.mem_of_tendsto (tendsto_pi_nhds.2 hlim) ?_
-  filter_upwards [eventually_ge_atTop {a₀}] with F hF
-  have : Nonempty F := ⟨a₀, Finset.singleton_subset_iff.1 hF⟩
+  filter_upwards [eventually_finset_mem_atTop a₀] with F hF
+  have : Nonempty F := ⟨a₀, hF⟩
   let : MeasurableSpace (F × S) := ⊤
   have : DiscreteMeasurableSpace (F × S) := ⟨fun _ => trivial⟩
   let e : F × S → A × S := fun x => (x.1, x.2)

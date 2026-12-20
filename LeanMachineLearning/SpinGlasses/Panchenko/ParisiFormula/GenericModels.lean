@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 public import LeanMachineLearning.ForMathlib.Analysis.Normed.Group.SummableNormConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentConvergence
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.RandomMeasure
@@ -290,9 +291,8 @@ private theorem exists_tendsto_overlap_array_of_measurable (hG : Dense (Submodul
       (g := fun R => R 0 1 ^ p) (Measurable.stronglyMeasurable (by fun_prop)) (C := 1)
       fun σ => hpow p _ _).symm
   · have hprod : ∀ N (σ : Fin n → Fin N → ℤˣ),
-        |∏ q, overlap[N, σ q.1.1, σ q.1.2] ^ m q| ≤ 1 := fun N σ => by
-      rw [Finset.abs_prod]
-      exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) fun q _ => hpow _ _ _
+        |∏ q, overlap[N, σ q.1.1, σ q.1.2] ^ m q| ≤ 1 := fun N σ =>
+      Finset.abs_prod_pow_le_one _ (fun q _ => abs_le.2 (overlap_mem_Icc _ _)) _
     have h := ((key hp0 (hp.resolve_left hp0)).2 j
       (Φ := fun N σ => ∏ q, overlap[N, σ q.1.1, σ q.1.2] ^ m q) hprod).neg
     rw [neg_zero] at h

@@ -5,12 +5,14 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Algebra.Order.BigOperators.MonomialBound
 public import LeanMachineLearning.ForMathlib.LinearAlgebra.Matrix.PosSemidef
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.MomentCriterion
 public import LeanMachineLearning.ForMathlib.Probability.Exchangeable.GhirlandaGuerra.Synchronization
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.Gaussian.CovarianceDependence
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.PoissonCloudLogPartition
 public import LeanMachineLearning.ForMathlib.Probability.Moments.GaussianLogSumExpVariance
+public import LeanMachineLearning.ForMathlib.Topology.MetricSpace.PiCoordinatewiseLipschitz
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.ContactPointPerturbation
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.PerturbedFreeEnergy
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.CascadePoint
@@ -45,10 +47,14 @@ paper exactly when they hold for every `R^p (T + 1/k)^d`.
   field `z(γ) · σ` with covariance `(σ · σ') h(γ ∧ η)` and constant diagonal `N h_r`.
 * `SpinGlasses.enrichedBaseEnergy` and `SpinGlasses.enrichedLogPartition`: the base energy and
   log-partition function of the finite-leaf enriched model with `n` patterns, hierarchical field
-  `h`, and countable joint-monomial perturbation `u`.
-* `SpinGlasses.variance_enrichedBaseEnergy_add_le` and
-  `SpinGlasses.variance_enrichedLogPartition_poisson_le`: Lemma 5.2 (for fixed leaf weights `w`,
-  combining Gaussian Poincaré, Efron–Stein, and Poisson variance).
+  `h`, and countable joint-monomial perturbation `u`;
+  `SpinGlasses.measurable_enrichedBaseEnergy_uncurry` and
+  `SpinGlasses.measurable_enrichedLogPartition_uncurry`: joint measurability for weights that
+  depend measurably on a parameter.
+* `SpinGlasses.variance_enrichedBaseEnergy_add_le`,
+  `SpinGlasses.variance_enrichedLogPartition_poisson_le` and
+  `SpinGlasses.integral_abs_enrichedLogPartition_sub_le_poisson`: Lemma 5.2 (for fixed leaf weights
+  `w`, combining Gaussian Poincaré, Efron–Stein, and Poisson variance), and its `L¹` form.
 * `SpinGlasses.hasDerivAt_integral_poissonMeasure_enrichedLogPartition`: Lemma 5.3, Eq. (5.8)
   (derivative in the Poisson pattern mean `t > 0`).
 * `SpinGlasses.hasDerivWithinAt_Ici_integral_hierarchicalField_sub`: Lemma 5.3, Eq. (5.7)
@@ -63,9 +69,11 @@ paper exactly when they hold for every `R^p (T + 1/k)^d`.
   `SpinGlasses.enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy`: continuity in
   `(t, h, u)`, the `O(K² ∑ b²)` perturbation bound, and the `h = 0, u = 0` reduction to the
   Poissonized perceptron free energy.
-* `SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le`,
+* `SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le_of_random_weights`,
+  `SpinGlasses.abs_enriched_ghirlandaGuerra_defect_le`,
   `SpinGlasses.integral_spin_mul_indicator_tree_ge_eq_tail_integral`: finite-size joint
-  Ghirlanda–Guerra defect bound (Lemma 5.5) and the synchronized tail-integral identity (5.20).
+  Ghirlanda–Guerra defect bound (Lemma 5.5), for leaf weights depending on an independent random
+  parameter and for fixed weights, and the synchronized tail-integral identity (5.20).
 
 ## References
 
@@ -143,6 +151,13 @@ theorem dotProduct_treeGramVec {L : Finset (Fin r → V)} (α β : L) :
   rw [hcard, div_eq_mul_inv]
   ring
 
+/-- The shifted tree overlap `(α ∧ β + 1) / (r + 1)` is at most `1` in absolute value, since the
+common prefix of two leaves has length at most `r`. -/
+theorem abs_prefixOverlap_add_one_div_le_one (α β : Fin r → V) :
+    |((Fin.prefixOverlap α β : ℕ) + 1 : ℝ) / (r + 1)| ≤ 1 := by
+  rw [abs_of_nonneg (by positivity), div_le_one (by positivity)]
+  exact_mod_cast Nat.succ_le_succ (Nat.lt_succ_iff.1 (Fin.prefixOverlap α β).isLt)
+
 /-- **Vertex-indexed Gram vectors for mixed monomials `R(σ, σ') ^ p₁ * T(γ, γ') ^ p₂`.**
 For `T(γ, γ') = (γ ∧ γ' + 1) / (r + 1)`, the increments of `T ^ p₂` along the tree are
 `w₀² = ((0 + 1)/(r + 1)) ^ p₂` at the root `none`, and
@@ -160,11 +175,18 @@ noncomputable def jointMonomialVec {N : ℕ} {L : Finset (Fin r → V)}
         √((((q.val + 2 : ℕ) : ℝ) / (r + 1 : ℝ)) ^ p.2 -
           (((q.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ)) ^ p.2)) x.2 idx.2
 
+/-- The mixed overlap monomial `R(σ, σ') ^ p.1 * T(γ, γ') ^ p.2` of `x = (σ, γ)` and
+`y = (σ', γ')`, with the spin overlap `R(σ, σ') = N⁻¹ σ · σ'` and the tree overlap
+`T(γ, γ') = (γ ∧ γ' + 1) / (r + 1)`. -/
+scoped notation "overlapMonomial[" N ", " r ", " p ", " x ", " y "]" =>
+  ((N : ℝ)⁻¹ * (fun i => ((Prod.fst x i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((Prod.fst y i : ℤ) : ℝ))) ^
+      Prod.fst p *
+    (((Fin.prefixOverlap (Subtype.val (Prod.snd x)) (Subtype.val (Prod.snd y)) : ℕ) + 1 : ℝ) /
+      (r + 1 : ℝ)) ^ Prod.snd p
+
 theorem dotProduct_jointMonomialVec {N : ℕ} {L : Finset (Fin r → V)}
     (x y : (Fin N → ℤˣ) × L) (p : ℕ × ℕ) :
-    jointMonomialVec x p ⬝ᵥ jointMonomialVec y p =
-      ((N : ℝ)⁻¹ * (fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) ^ p.1 *
-        (((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)) ^ p.2 := by
+    jointMonomialVec x p ⬝ᵥ jointMonomialVec y p = overlapMonomial[N, r, p, x, y] := by
   let g : Fin (r + 1) → ℝ := fun j => (((j.val : ℝ) + 1) / (r + 1 : ℝ)) ^ p.2
   have hg0 : 0 ≤ g 0 := by dsimp [g]; positivity
   have hgm : Monotone g := fun i j hij => by
@@ -212,6 +234,15 @@ theorem dotProduct_jointMonomialVec_self {N : ℕ} (hN : N ≠ 0) {L : Finset (F
   rw [dotProduct_jointMonomialVec, Fin.prefixOverlap_self, Fin.val_last,
     div_self (by positivity : (r + 1 : ℝ) ≠ 0), one_pow, mul_one]
   rw [inv_mul_units_dotProduct_self (by simp) (Nat.cast_ne_zero.2 hN) x.1, one_pow]
+
+/-- The joint monomials of two configurations have scalar product at most `1` in absolute value:
+it is a product of powers of the normalized spin overlap and of `(γ ∧ γ' + 1) / (r + 1)`. -/
+theorem abs_dotProduct_jointMonomialVec_le_one {N : ℕ} {L : Finset (Fin r → V)}
+    (x y : (Fin N → ℤˣ) × L) (p : ℕ × ℕ) :
+    |jointMonomialVec x p ⬝ᵥ jointMonomialVec y p| ≤ 1 := by
+  rw [dotProduct_jointMonomialVec]
+  exact abs_pow_mul_pow_le_one (abs_inv_mul_units_dotProduct_le_one (by simp) x.1 y.1)
+    (abs_prefixOverlap_add_one_div_le_one x.2.1 y.2.1) _ _
 
 /-- Coefficient vector for the hierarchical magnetic field `z(γ) · σ` on `(Fin N → ℤˣ) × L` with
 field values `0 ≤ h 0 ≤ h 1 ≤ … ≤ h r`. Its Gram matrix is `(σ · σ') * h (γ ∧ γ')`. -/
@@ -318,32 +349,104 @@ noncomputable def enrichedLogPartition {L : Finset (Fin r → V)} (f : ℝ → �
     (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) : ℝ :=
   Real.log (∑ x : (Fin N → ℤˣ) × L,
     Real.exp (enrichedBaseEnergy w h b u ω.1 x +
-      ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j)))
+      ∑ j ∈ Finset.range n, f patternField[N, x.1, ω.2 j]))
+
+/-- **The Gibbs measure of the finite-leaf enriched model** with `n` patterns at the disorder
+`ω = (base disorder, patterns)`: the counting measure on `(σ, γ)` tilted by the energy inside
+`enrichedLogPartition f w h b u n ω`. -/
+scoped notation "enrichedGibbs[" N ", " f ", " w ", " h ", " b ", " u ", " n ", " ω "]" =>
+  Measure.count.tilted fun x : (Fin N → ℤˣ) × _ =>
+    enrichedBaseEnergy w h b u (Prod.fst ω) x +
+      ∑ j ∈ Finset.range n, f patternField[N, Prod.fst x, Prod.snd ω j]
+
+/-- The base energy is jointly measurable in the disorder and in weights `w ω_c` that depend
+measurably on a parameter `ω_c`. -/
+theorem measurable_enrichedBaseEnergy_uncurry {L : Finset (Fin r → V)} {Ω : Type*}
+    [MeasurableSpace Ω] {w : Ω → L → ℝ} (hw : ∀ α, Measurable fun ω => w ω α)
+    (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L) :
+    Measurable fun p : Ω × (FieldDisorder N L × JointPerturbDisorder N L) =>
+      enrichedBaseEnergy (w p.1) h b u p.2 x := by
+  simp only [enrichedBaseEnergy]
+  refine (((measurable_const.add (Real.measurable_log.comp ((hw x.2).comp measurable_fst))).sub
+    measurable_const).add ?_).add ?_
+  · simp only [dotProduct]
+    exact (Finset.measurable_sum _ fun (k : TreeGramIndex L × Fin N) _ =>
+      measurable_const.mul (measurable_pi_apply k)).comp (measurable_fst.comp measurable_snd)
+  · exact (measurable_tsum_dotProduct _).comp (measurable_snd.comp measurable_snd)
 
 theorem measurable_enrichedBaseEnergy {L : Finset (Fin r → V)} (w : L → ℝ)
     (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L) :
     Measurable fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-      enrichedBaseEnergy w h b u ω x := by
-  unfold enrichedBaseEnergy
-  refine (((measurable_const.add ?_)).add ?_)
-  · simp only [dotProduct]
-    exact (Finset.measurable_sum _ fun (k : TreeGramIndex L × Fin N) _ =>
-      measurable_const.mul (measurable_pi_apply k)).comp measurable_fst
-  · exact (measurable_tsum_dotProduct _).comp measurable_snd
+      enrichedBaseEnergy w h b u ω x :=
+  (measurable_enrichedBaseEnergy_uncurry (w := fun _ : Unit => w) (fun _ => measurable_const)
+    h b u x).comp (measurable_const (a := ()).prodMk measurable_id)
+
+/-- The energy of the enriched model at a configuration `x` is jointly measurable in the pattern
+count, the disorder and weights `w ω_c` that depend measurably on a parameter `ω_c`. -/
+theorem measurable_enrichedEnergy_uncurry {L : Finset (Fin r → V)} {f : ℝ → ℝ}
+    (hf : Measurable f) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → L → ℝ}
+    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    (x : (Fin N → ℤˣ) × L) :
+    Measurable fun q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ))) => enrichedBaseEnergy (w q.1) h b u q.2.2.1 x +
+        ∑ j ∈ Finset.range q.2.1, f patternField[N, x.1, q.2.2.2 j] := by
+  have hjoint : ∀ n : ℕ, Measurable fun p : Ω × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ)) => enrichedBaseEnergy (w p.1) h b u p.2.1 x +
+        ∑ j ∈ Finset.range n, f patternField[N, x.1, p.2.2 j] := fun n =>
+    ((measurable_enrichedBaseEnergy_uncurry hw h b u x).comp
+      (measurable_fst.prodMk measurable_snd.fst)).add (by fun_prop)
+  have h2 := measurable_from_prod_countable_right (f := fun q : ℕ × (Ω ×
+      ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))) =>
+      enrichedBaseEnergy (w q.2.1) h b u q.2.2.1 x +
+        ∑ j ∈ Finset.range q.1, f patternField[N, x.1, q.2.2.2 j]) hjoint
+  have hg : Measurable fun q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ))) => (q.2.1, (q.1, q.2.2)) := by fun_prop
+  have h3 := h2.comp hg
+  simp only [Function.comp_def] at h3
+  exact h3
+
+/-- The enriched log-partition function is jointly measurable in the pattern count, the disorder and
+weights `w ω_c` that depend measurably on a parameter `ω_c`. -/
+theorem measurable_enrichedLogPartition_uncurry {L : Finset (Fin r → V)} {f : ℝ → ℝ}
+    (hf : Measurable f) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → L → ℝ}
+    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ) :
+    Measurable fun q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ))) => enrichedLogPartition f (w q.1) h b u q.2.1 q.2.2 :=
+  Real.measurable_log.comp (Finset.measurable_sum _ fun x _ => Real.measurable_exp.comp
+    (measurable_enrichedEnergy_uncurry hf hw h b u x))
+
+/-- The Gibbs measure of the enriched model depends measurably on the pattern count, the disorder
+and weights `w ω_c` that depend measurably on a parameter `ω_c`. -/
+theorem measurable_enrichedGibbs_uncurry {L : Finset (Fin r → V)} {f : ℝ → ℝ}
+    (hf : Measurable f) {Ω : Type*} [MeasurableSpace Ω] {w : Ω → L → ℝ}
+    (hw : ∀ α, Measurable fun ω => w ω α) (h : Fin (r + 1) → ℝ) (b u : ℕ × ℕ → ℝ)
+    [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] :
+    Measurable fun q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ))) => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2] :=
+  measurable_count_tilted _ fun x => measurable_enrichedEnergy_uncurry hf hw h b u x
+
+/-- The random part of `enrichedBaseEnergy`: the hierarchical field plus the joint-monomial
+perturbation, as a function of the disorder `ω` and of the configuration `x = (σ, α)`. -/
+scoped notation "enrichedField[" h ", " b ", " u "]" =>
+  (fun (ω : FieldDisorder _ _ × JointPerturbDisorder _ _) (x : (Fin _ → ℤˣ) × _) =>
+    hierarchicalFieldVec h x ⬝ᵥ Prod.fst ω +
+      ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ Prod.snd ω p)
 
 /-- The random part of `enrichedBaseEnergy` (hierarchical field plus joint-monomial perturbation)
-is a centered Gaussian field on `(Fin N → ℤˣ) × L` with variance at most `N h_r + K² ∑ b²`. -/
+is a centered Gaussian field on `(Fin N → ℤˣ) × L` with covariance
+`(σ · σ') h(α ∧ α') + ∑ p, (b p u p)² (J x p · J y p)` and variance at most `N h_r + K² ∑ b²`. -/
 theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin r → V)}
     {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
     {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) :
-    let P := disorderLaw[N, L]
-    let X : (FieldDisorder N L × JointPerturbDisorder N L) → (Fin N → ℤˣ) × L → ℝ :=
-      fun ω x => hierarchicalFieldVec h x ⬝ᵥ ω.1 +
-        ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω.2 p
-    HasGaussianLaw X P ∧
-    (∀ x, ∫ ω, X ω x ∂P = 0) ∧
-    (∀ x, ∫ ω, X ω x ^ 2 ∂P ≤ N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) := by
-  intro P X
+    HasGaussianLaw enrichedField[h, b, u] disorderLaw[N, L] ∧
+    (∀ x, ∫ ω, enrichedField[h, b, u] ω x ∂disorderLaw[N, L] = 0) ∧
+    (∀ x y : (Fin N → ℤˣ) × L,
+      ∫ ω, enrichedField[h, b, u] ω x * enrichedField[h, b, u] ω y ∂disorderLaw[N, L] =
+        ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
+          h (Fin.prefixOverlap x.2.1 y.2.1) +
+        ∑' p : ℕ × ℕ, (b p * u p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p)) ∧
+    (∀ x, ∫ ω, enrichedField[h, b, u] ω x ^ 2 ∂disorderLaw[N, L] ≤
+      N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2) := by
   have h1 : HasGaussianLaw (fun (ω : FieldDisorder N L) (x : (Fin N → ℤˣ) × L) =>
       hierarchicalFieldVec h x ⬝ᵥ ω) (fieldLaw[N, L]) :=
     hasGaussianLaw_dotProduct_family (hierarchicalFieldVec h)
@@ -359,16 +462,24 @@ theorem hasGaussianLaw_enrichedField_add_perturb (hN : N ≠ 0) {L : Finset (Fin
       ∫ ω, ∑' p : ℕ × ℕ, ((b p * u p) • jointMonomialVec x p) ⬝ᵥ ω p ∂perturbLaw[N, L] = 0 :=
     fun x => integral_tsum_dotProduct_eq_zero (hs x)
   obtain ⟨hG, hG0, hGcov⟩ := h1.add_prod_of_centered h2 h1_0 h2_0 id id
-  refine ⟨hG, hG0, fun x => ?_⟩
-  have hsq : ∫ ω, X ω x ^ 2 ∂P = ∫ ω, X ω x * X ω x ∂P := by simp_rw [sq]
-  rw [hsq]
-  have hcov_x := hGcov x x
-  simp only [id] at hcov_x
-  refine hcov_x.trans_le ?_
-  rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal,
-    dotProduct_hierarchicalFieldVec_self h0 hm x,
-    integral_tsum_dotProduct_mul_tsum_dotProduct (hs x) (hs x)]
-  exact add_le_add_right (tsum_smul_dotProduct_self_le hb hc1 hu x) _
+  refine ⟨hG, hG0, fun x y => ?_, fun x => ?_⟩
+  · have hcov := hGcov x y
+    simp only [id] at hcov
+    rw [hcov, integral_dotProduct_mul_dotProduct_pi_gaussianReal,
+      dotProduct_hierarchicalFieldVec h0 hm,
+      integral_tsum_dotProduct_mul_tsum_dotProduct (hs x) (hs y)]
+    congr 1
+    refine tsum_congr fun p => ?_
+    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
+    ring
+  · refine (integral_congr_ae (ae_of_all _ fun ω => sq _)).trans_le ?_
+    have hcov_x := hGcov x x
+    simp only [id] at hcov_x
+    refine hcov_x.trans_le ?_
+    rw [integral_dotProduct_mul_dotProduct_pi_gaussianReal,
+      dotProduct_hierarchicalFieldVec_self h0 hm x,
+      integral_tsum_dotProduct_mul_tsum_dotProduct (hs x) (hs x)]
+    exact add_le_add_right (tsum_smul_dotProduct_self_le hb hc1 hu x) _
 
 /-- **Variance of the base log-partition function with arbitrary deterministic shift `c`**
 (Gaussian Poincaré part of Lemma 5.2): for fixed leaf weights `w` and any deterministic shift
@@ -384,7 +495,7 @@ theorem variance_enrichedBaseEnergy_add_le (hN : N ≠ 0) {L : Finset (Fin r →
         Real.exp (enrichedBaseEnergy w h b u ω x + c x)); disorderLaw[N, L]] ≤
       N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 := by
   set P := disorderLaw[N, L]
-  obtain ⟨hG, _, hV⟩ := hasGaussianLaw_enrichedField_add_perturb (L := L) hN h0 hm hb hb0 hu
+  obtain ⟨hG, -, -, hV⟩ := hasGaussianLaw_enrichedField_add_perturb (L := L) hN h0 hm hb hb0 hu
   let det : (Fin N → ℤˣ) × L → ℝ := fun x =>
     -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 + c x
   have heq : (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
@@ -409,10 +520,9 @@ private theorem memLp_two_baseLogPartition (hN : N ≠ 0) {L : Finset (Fin r →
 private theorem aemeasurable_patternTerm {L : Finset (Fin r → V)} {f : ℝ → ℝ} (hf : Measurable f)
     (j : ℕ) (x : (Fin N → ℤˣ) × L) :
     AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-      f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j))
-      enrichedLaw[N, L] :=
-  (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-    ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
+      f patternField[N, x.1, ω.2 j])
+      enrichedLaw[N, L] := by
+  fun_prop
 
 /-- **One more pattern changes the mean enriched log-partition function by at most `C`**, for any
 fixed leaf weights `w` and `|f| ≤ C`. -/
@@ -455,6 +565,35 @@ theorem integrable_enrichedLogPartition (hN : N ≠ 0) {L : Finset (Fin r → V)
       enrichedLaw[N, L] :=
   (memLp_two_enrichedLogPartition hN hf hC w h0 hm hb hb0 hu n).integrable one_le_two
 
+/-- **Integrability of the mean enriched log-partition function in the Poisson pattern count**:
+one more pattern changes the mean by at most `C`, so it grows at most linearly. -/
+theorem integrable_integral_enrichedLogPartition_poissonMeasure (hN : N ≠ 0)
+    {L : Finset (Fin r → V)} [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0}
+    (hC : ∀ y, |f y| ≤ C) (w : L → ℝ) {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h)
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K)
+    (s : ℝ≥0) :
+    Integrable (fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂enrichedLaw[N, L])
+      (poissonMeasure s) :=
+  integrable_poissonMeasure_of_norm_succ_sub_le
+    (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂enrichedLaw[N, L])
+    (norm_integral_enrichedLogPartition_succ_sub_le hN hf hC w h0 hm hb hb0 hu) s
+
+/-- **Square integrability of the enriched log-partition function with Poisson patterns**: with a
+`Po(r_Po)` number of patterns, independent of the disorder, `L_N` is in `L²`. -/
+theorem memLp_two_enrichedLogPartition_poisson (hN : N ≠ 0) {L : Finset (Fin r → V)}
+    [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C) (w : L → ℝ)
+    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (rPo : ℝ≥0) :
+    MemLp (fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
+      enrichedLogPartition f w h b u d.1 d.2) 2
+      ((poissonMeasure rPo).prod enrichedLaw[N, L]) :=
+  memLp_two_log_sum_exp_add_sum_range_prod enrichedLaw[N, L]
+    (B := fun ω x => enrichedBaseEnergy w h b u ω.1 x)
+    (ε := fun j ω x => f patternField[N, x.1, ω.2 j])
+    (fun x => (measurable_enrichedBaseEnergy w h b u x).comp measurable_fst)
+    (fun j _ => by fun_prop) (fun _ _ _ => hC _)
+    ((memLp_two_baseLogPartition hN w h0 hm hb hb0 hu).comp_fst _) rPo
+
 /-- **Variance of the finite-leaf enriched log-partition function with Poisson patterns**
 (OpenAI, Lemma 5.2, for fixed leaf weights `w`):
 `Var[L_N] ≤ N h_r + K² ∑ b² + 2 C² r_Po`, where `|f| ≤ C` and `r_Po` is the Poisson pattern mean.
@@ -482,13 +621,28 @@ theorem variance_enrichedLogPartition_poisson_le (hN : N ≠ 0) {L : Finset (Fin
     (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hu c).2
   have hεm : ∀ (j : ℕ) (x : (Fin N → ℤˣ) × L),
       Measurable fun y : Fin N → ℝ =>
-        f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ y) := fun _ x =>
-    hf.comp (continuous_const.dotProduct continuous_id).measurable
+        f patternField[N, x.1, y] := fun _ _ => by
+    fun_prop
   exact variance_prod_poissonMeasure_log_sum_exp_add_sum_range_le
     (A := (Fin N → ℤˣ) × L) PB (Measure.pi fun _ : Fin N => gaussianReal 0 1)
     (B := enrichedBaseEnergy w h b u) (measurable_enrichedBaseEnergy w h b u)
-    (g := fun _ x y => f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ y))
+    (g := fun _ x y => f patternField[N, x.1, y])
     hεm (fun _ _ _ => hC _) hB0 hVB rPo
+
+/-- **Mean absolute deviation of the finite-leaf enriched log-partition function with Poisson
+patterns**: the `L¹` form of `variance_enrichedLogPartition_poisson_le`,
+`𝔼 |L_N - 𝔼 L_N| ≤ √(N h_r + K² ∑ b² + 2 C² r_Po)`. -/
+theorem integral_abs_enrichedLogPartition_sub_le_poisson (hN : N ≠ 0) {L : Finset (Fin r → V)}
+    [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C) (w : L → ℝ)
+    {h : Fin (r + 1) → ℝ} (h0 : 0 ≤ h 0) (hm : Monotone h) {b u : ℕ × ℕ → ℝ} (hb : Summable b)
+    (hb0 : ∀ p, 0 ≤ b p) {K : ℝ} (hu : ∀ p, |u p| ≤ K) (rPo : ℝ≥0) :
+    ∫ d, |enrichedLogPartition f w h b u d.1 d.2 -
+        ∫ d', enrichedLogPartition f w h b u d'.1 d'.2 ∂(poissonMeasure rPo).prod enrichedLaw[N, L]|
+      ∂(poissonMeasure rPo).prod enrichedLaw[N, L] ≤
+      √(N * h (Fin.last r) + K ^ 2 * ∑' p, b p ^ 2 + 2 * (C : ℝ) ^ 2 * rPo) :=
+  (integral_abs_sub_integral_le_sqrt_variance (memLp_two_enrichedLogPartition_poisson hN hf hC w
+    h0 hm hb hb0 hu rPo)).trans
+    (Real.sqrt_le_sqrt (variance_enrichedLogPartition_poisson_le hN hf hC w h0 hm hb hb0 hu rPo))
 
 /-- **Time derivative of the finite-leaf enriched free energy** (OpenAI, Lemma 5.3, Eq. (5.8)):
 for `t > 0`, the derivative in `t` of the expected enriched log-partition function with
@@ -580,17 +734,6 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
     funext ω₀; refine integral_congr_ae (ae_of_all _ fun z => congrArg Real.log ?_)
     refine Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_
     simp only [Z, zero_mul, add_zero]
-  have hd_main := hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance
-    (P := fun _ => PF) (Z := Z) P₀ hCpsd hKpsd hZ hZ0 hZc hBm (hZ0eq ▸ hB0)
-  have hd_sub : HasDerivWithinAt (fun a : ℝ => a * (N * lam (Fin.last r) / 2))
-      (1 * (N * lam (Fin.last r) / 2)) (Set.Ici 0) 0 :=
-    ((hasDerivAt_id (0 : ℝ)).mul_const (N * lam (Fin.last r) / 2)).hasDerivWithinAt
-  have hd_diff := hd_main.sub hd_sub
-  refine hd_diff.congr_deriv ?_
-  have htilted : ∀ ω₀ z,
-      (fun x : (Fin N → ℤˣ) × L => Z 0 x z + B ω₀ x) =
-      (fun x : (Fin N → ℤˣ) × L => hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x) := fun ω₀ z => by
-    funext x; simp only [Z, zero_mul, add_zero]
   have hKdiag : ∀ x : (Fin N → ℤˣ) × L, Kmat x x = N * lam (Fin.last r) := fun x => by
     change 1 * (hierarchicalFieldVec lam x ⬝ᵥ hierarchicalFieldVec lam x) = N * lam (Fin.last r)
     rw [one_mul, dotProduct_hierarchicalFieldVec_self hlam0 hlam_m]
@@ -599,56 +742,13 @@ theorem hasDerivWithinAt_Ici_integral_hierarchicalField_sub
         lam (Fin.prefixOverlap x.2.1 y.2.1) := fun x y => by
     change 1 * (hierarchicalFieldVec lam x ⬝ᵥ hierarchicalFieldVec lam y) = _
     rw [one_mul, dotProduct_hierarchicalFieldVec hlam0 hlam_m]
-  have hE : ∀ x : (Fin N → ℤˣ) × L,
-      AEMeasurable (fun p : Ω₀ × FieldDisorder N L =>
-        hierarchicalFieldVec h x ⬝ᵥ p.2 + B p.1 x) (P₀.prod PF) := fun x =>
-    ((by simp only [dotProduct]; fun_prop :
-      Measurable fun z : FieldDisorder N L =>
-        hierarchicalFieldVec h x ⬝ᵥ z).comp measurable_snd |>.add
-      ((hBm x).comp measurable_fst)).aemeasurable
-  have hint_K : Integrable (fun ω₀ => ∫ z, ∫ τ,
-      ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-        lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-      ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-          hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x) ∂PF) P₀ :=
-    (integrable_integral_pi_count_tilted_det (P := P₀.prod PF) hE _).integral_prod_left
-  have hinner : ∀ ω₀ z,
-      ∫ τ, (Kmat (τ 0) (τ 0) - Kmat (τ 0) (τ 1))
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-            Z 0 x z + B ω₀ x) =
-      N * lam (Fin.last r) - ∫ τ,
-        ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-            hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x) := fun ω₀ z => by
-    simp_rw [htilted ω₀ z, hKdiag, hKoff]
-    have : IsProbabilityMeasure (Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-        hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x) := isProbabilityMeasure_tilted .of_finite
-    rw [integral_sub (integrable_const _) .of_finite, integral_const, probReal_univ, one_smul]
-  simp_rw [hinner]
-  have houter : ∀ ω₀,
-      ∫ z, (N * lam (Fin.last r) - ∫ τ,
-        ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-            hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x)) ∂PF =
-      N * lam (Fin.last r) - ∫ z, ∫ τ,
-        ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-            hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x) ∂PF := fun ω₀ => by
-    have hi : Integrable (fun z => ∫ τ,
-        ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-        ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-            hierarchicalFieldVec h x ⬝ᵥ z + B ω₀ x)) PF :=
-      integrable_integral_pi_count_tilted_det
-        (fun x => ((by simp only [dotProduct]; fun_prop :
-          Measurable fun z : FieldDisorder N L =>
-            hierarchicalFieldVec h x ⬝ᵥ z).add measurable_const).aemeasurable) _
-    rw [integral_sub (integrable_const _) hi, integral_const, probReal_univ, one_smul]
-  simp_rw [houter]
-  rw [integral_sub (integrable_const _) hint_K, integral_const, probReal_univ, one_smul]
+  have hd_main := hasDerivWithinAt_Ici_integral_integral_log_sum_exp_of_covariance_of_diag
+    (P := fun _ => PF) (Z := Z) P₀ hCpsd hKpsd hZ hZ0 hZc hBm (hZ0eq ▸ hB0) hKdiag
+  have hd_sub : HasDerivWithinAt (fun a : ℝ => a * (N * lam (Fin.last r) / 2))
+      (1 * (N * lam (Fin.last r) / 2)) (Set.Ici 0) 0 :=
+    ((hasDerivAt_id (0 : ℝ)).mul_const (N * lam (Fin.last r) / 2)).hasDerivWithinAt
+  refine (hd_main.sub hd_sub).congr_deriv ?_
+  simp only [hKoff, Z, zero_mul, add_zero]
   ring
 
 end EnrichedModel
@@ -683,32 +783,33 @@ theorem exists_fieldCap_coercive {c : ℝ} (hc : 0 < c) (C₀ : ℝ) :
     le_mul_of_one_le_right (by positivity) hsq1
   nlinarith
 
+/-- **The comparison box** `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m` is compact. -/
+theorem isCompact_comparisonBox {r m : ℕ} {α H : ℝ} : IsCompact comparisonBox[r, m, α, H] := by
+  have hH_closed : IsClosed {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} :=
+    (isClosed_le continuous_const (continuous_apply 0)).inter
+      (isClosed_monotone.inter (isClosed_le (continuous_apply (Fin.last r)) continuous_const))
+  have hH_sub : {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} ⊆
+      Set.pi Set.univ fun _ : Fin (r + 1) => Set.Icc (0 : ℝ) H := fun h hh i _ =>
+    ⟨hh.1.trans (hh.2.1 (Fin.zero_le i)), (hh.2.1 (Fin.le_last i)).trans hh.2.2⟩
+  exact isCompact_Icc.prod (((isCompact_univ_pi fun _ => isCompact_Icc).of_isClosed_subset
+    hH_closed hH_sub).prod (isCompact_univ_pi fun _ => isCompact_Icc))
+
+/-- Moving one perturbation coordinate of a point of the comparison box to a value in `[1, 2]`
+stays in the box. -/
+theorem update_mem_comparisonBox {r m : ℕ} {α H : ℝ} {x : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)}
+    (hx : x ∈ comparisonBox[r, m, α, H]) (j : Fin m) {a : ℝ} (ha : a ∈ Set.Icc (1 : ℝ) 2) :
+    (x.1, x.2.1, Function.update x.2.2 j a) ∈ comparisonBox[r, m, α, H] :=
+  ⟨hx.1, hx.2.1, (Set.update_mem_pi_iff_of_mem hx.2.2).2 fun _ => ha⟩
+
 /-- **Existence of a minimizer on the compact parameter box**
 `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m` (OpenAI, Eq. (5.9)) for any continuous comparison
 functional `J`. -/
 theorem exists_isMinOn_enriched_box {r m : ℕ} {α H : ℝ} (hα : 0 ≤ α) (hH : 0 ≤ H)
     {J : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ) → ℝ}
-    (hJ : ContinuousOn J
-      comparisonBox[r, m, α, H]) :
-    ∃ x ∈ (comparisonBox[r, m, α, H]), IsMinOn J (comparisonBox[r, m, α, H]) x := by
-  set S : Set (ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)) := comparisonBox[r, m, α, H]
-  have hH_closed : IsClosed {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} := by
-    have h1 : IsClosed {h : Fin (r + 1) → ℝ | 0 ≤ h 0} :=
-      isClosed_le continuous_const (continuous_apply 0)
-    have h3 : IsClosed {h : Fin (r + 1) → ℝ | h (Fin.last r) ≤ H} :=
-      isClosed_le (continuous_apply (Fin.last r)) continuous_const
-    exact h1.inter (isClosed_monotone.inter h3)
-  have hH_sub : {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} ⊆
-      Set.pi Set.univ fun _ : Fin (r + 1) => Set.Icc (0 : ℝ) H := fun h hh i _ =>
-    ⟨hh.1.trans (hh.2.1 (Fin.zero_le i)), (hh.2.1 (Fin.le_last i)).trans hh.2.2⟩
-  have hH_cpt : IsCompact {h : Fin (r + 1) → ℝ | 0 ≤ h 0 ∧ Monotone h ∧ h (Fin.last r) ≤ H} :=
-    (isCompact_univ_pi fun _ => isCompact_Icc).of_isClosed_subset hH_closed hH_sub
-  have hS_cpt : IsCompact S :=
-    isCompact_Icc.prod (hH_cpt.prod (isCompact_univ_pi fun _ => isCompact_Icc))
-  have hS_ne : S.Nonempty :=
-    ⟨(0, fun _ => 0, fun _ => 1), ⟨⟨le_rfl, hα⟩, ⟨le_rfl, monotone_const, hH⟩,
-      fun _ _ => ⟨le_rfl, by norm_num⟩⟩⟩
-  exact hS_cpt.exists_isMinOn hS_ne hJ
+    (hJ : ContinuousOn J comparisonBox[r, m, α, H]) :
+    ∃ x ∈ (comparisonBox[r, m, α, H]), IsMinOn J (comparisonBox[r, m, α, H]) x :=
+  isCompact_comparisonBox.exists_isMinOn ⟨(0, fun _ => 0, fun _ => 1),
+    ⟨⟨le_rfl, hα⟩, ⟨le_rfl, monotone_const, hH⟩, fun _ _ => ⟨le_rfl, by norm_num⟩⟩⟩ hJ
 
 end MinimizerBounds
 
@@ -760,40 +861,10 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
   set PX := patternSeqLaw[N]
   set P₀ := PF.prod PX
   set P := (PF.prod PJ).prod PX
-  have hB0_zero : Integrable (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b 0 ω x)))
-      (PF.prod PJ) := by
-    have h1 := (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 (u := 0)
-      (K := 0) (fun _ => by simp) 0).1.integrable one_le_two
-    simpa only [Pi.zero_apply, add_zero] using h1
-  have hB0_u : Integrable (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω x)))
-      (PF.prod PJ) := by
-    have h1 := (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hu 0).1.integrable one_le_two
-    simpa only [Pi.zero_apply, add_zero] using h1
-  have hBm : ∀ (v : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L),
-      AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-        enrichedBaseEnergy w h b v ω.1 x) P := fun v x =>
-    ((measurable_enrichedBaseEnergy w h b v x).comp measurable_fst).aemeasurable
-  have hεm : ∀ (j : ℕ) (x : (Fin N → ℤˣ) × L),
-      AEMeasurable (fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
-        f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j)) P := fun j x =>
-    (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-      ((measurable_pi_apply j).comp measurable_snd))).aemeasurable
-  have hinc_u : ∀ n : ℕ, ‖∫ ω, enrichedLogPartition f w h b u (n + 1) ω ∂P -
-      ∫ ω, enrichedLogPartition f w h b u n ω ∂P‖ ≤ C := fun n =>
-    (Real.norm_eq_abs _).trans_le
-      (abs_integral_log_sum_exp_add_sum_range_succ_sub_le P (hBm u) hεm (hB0_u.comp_fst PX)
-        (fun _ _ _ => hC _) n)
-  have hinc_0 : ∀ n : ℕ, ‖∫ ω, enrichedLogPartition f w h b 0 (n + 1) ω ∂P -
-      ∫ ω, enrichedLogPartition f w h b 0 n ω ∂P‖ ≤ C := fun n =>
-    (Real.norm_eq_abs _).trans_le
-      (abs_integral_log_sum_exp_add_sum_range_succ_sub_le P (hBm 0) hεm (hB0_zero.comp_fst PX)
-        (fun _ _ _ => hC _) n)
-  have hint_u := integrable_poissonMeasure_of_norm_succ_sub_le
-    (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂P) hinc_u (N * t).toNNReal
-  have hint_0 := integrable_poissonMeasure_of_norm_succ_sub_le
-    (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b 0 n ω ∂P) hinc_0 (N * t).toNNReal
+  have hint_u := integrable_integral_enrichedLogPartition_poissonMeasure hN hf hC w h0 hm hb hb0 hu
+    (N * t).toNNReal
+  have hint_0 := integrable_integral_enrichedLogPartition_poissonMeasure hN hf hC w h0 hm hb hb0
+    (u := 0) (K := 0) (fun _ => by simp) (N * t).toNNReal
   -- For each fixed pattern count `n`, swap the last two factors and apply
   -- `integral_log_sum_exp_perturbation_mem_Icc`.
   let e : ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) ≃ᵐ
@@ -813,15 +884,14 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
     let H : (FieldDisorder N L × (ℕ → Fin N → ℝ)) → ((Fin N → ℤˣ) × L) → ℝ := fun ω₀ x =>
       -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
         hierarchicalFieldVec h x ⬝ᵥ ω₀.1 +
-        ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω₀.2 j)
+        ∑ j ∈ Finset.range n, f patternField[N, x.1, ω₀.2 j]
     have hHm : ∀ x, AEMeasurable (fun ω₀ => H ω₀ x) P₀ := fun x => by
       have h1 : Measurable fun z : FieldDisorder N L => hierarchicalFieldVec h x ⬝ᵥ z := by
         simp only [dotProduct]
         exact Finset.measurable_sum _ fun k _ => measurable_const.mul (measurable_pi_apply k)
       have h2 : Measurable fun y : ℕ → Fin N → ℝ => ∑ j ∈ Finset.range n,
-          f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ y j) :=
-        Finset.measurable_sum _ fun j _ => hf.comp
-          ((continuous_const.dotProduct continuous_id).measurable.comp (measurable_pi_apply j))
+          f patternField[N, x.1, y j] := by
+        fun_prop
       exact (((measurable_const.add (h1.comp measurable_fst)).add
         (h2.comp measurable_snd))).aemeasurable
     have h0eq : ∀ ω, enrichedLogPartition f w h b 0 n ω =
@@ -830,8 +900,8 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
         zero_smul, zero_dotProduct, tsum_zero, add_zero]
     have hHZ : Integrable (fun ω₀ => Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (H ω₀ x))) P₀ := by
       have hi0 : Integrable (fun ω => enrichedLogPartition f w h b 0 n ω) P :=
-        integrable_log_sum_exp_add_sum_range P (hBm 0) hεm (fun _ _ _ => hC _)
-          (hB0_zero.comp_fst PX) n
+        integrable_enrichedLogPartition hN hf hC w h0 hm hb hb0 (u := 0) (K := 0)
+          (fun _ => by simp) n
       have hi0' : Integrable (fun ω => Real.log (∑ x, Real.exp (H (e ω).1 x))) P :=
         hi0.congr (ae_of_all _ h0eq)
       have hi1 : Integrable (fun ω : (FieldDisorder N L × (ℕ → Fin N → ℝ)) ×
@@ -870,6 +940,98 @@ theorem enrichedMeanLogPartition_mem_Icc_of_perturbation (hN : N ≠ 0) {L : Fin
           rw [integral_add hint_0 (integrable_const _), integral_const, probReal_univ, one_smul]
           rfl
 
+/-- **The covariances of the enriched field for two parameter choices are close:** changing
+`(h, u)` by at most `δh` and `δu` coordinatewise changes the covariance
+`(σ · σ') h(α ∧ α') + ∑ p, (b p u p)² (J x p · J y p)` by at most `N δh + 2 K δu ∑ b²`. -/
+theorem abs_enrichedCovariance_sub_le {N : ℕ} {L : Finset (Fin r → V)}
+    {h₁ h₂ : Fin (r + 1) → ℝ} {b u₁ u₂ : ℕ × ℕ → ℝ} (hb : Summable b) {K : ℝ}
+    (hu₁ : ∀ p, |u₁ p| ≤ K) (hu₂ : ∀ p, |u₂ p| ≤ K) {δh δu : ℝ}
+    (hδh : ∀ i : Fin (r + 1), |h₁ i - h₂ i| ≤ δh) (hδu : ∀ p : ℕ × ℕ, |u₁ p - u₂ p| ≤ δu)
+    (x y : (Fin N → ℤˣ) × L) :
+    |(((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
+          h₁ (Fin.prefixOverlap x.2.1 y.2.1) +
+        ∑' p : ℕ × ℕ, (b p * u₁ p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p)) -
+      (((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
+          h₂ (Fin.prefixOverlap x.2.1 y.2.1) +
+        ∑' p : ℕ × ℕ, (b p * u₂ p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p))| ≤
+      N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by
+  have hδu0 : 0 ≤ δu := (abs_nonneg _).trans (hδu (0, 0))
+  have hb2 : Summable fun p => b p ^ 2 := hb.pow two_pos
+  have hdot_le : |(fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ≤ N := by
+    simpa [dotProduct] using Int.abs_sum_units_mul_units_le (R := ℝ) x.1 y.1
+  have hJ_le := abs_dotProduct_jointMonomialVec_le_one (L := L) x y
+  have hsum_term : ∀ p : ℕ × ℕ,
+      |((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
+        (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)| ≤
+      2 * K * δu * b p ^ 2 := fun p => by
+    rw [abs_mul]
+    refine (mul_le_of_le_one_right (abs_nonneg _) (hJ_le p)).trans ?_
+    have hsq : (b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2 =
+        b p ^ 2 * ((u₁ p - u₂ p) * (u₁ p + u₂ p)) := by ring
+    rw [hsq, abs_mul, abs_of_nonneg (sq_nonneg _), abs_mul]
+    have hadd : |u₁ p + u₂ p| ≤ 2 * K :=
+      (abs_add_le _ _).trans (by linarith [hu₁ p, hu₂ p])
+    have hprod : |u₁ p - u₂ p| * |u₁ p + u₂ p| ≤ δu * (2 * K) :=
+      mul_le_mul (hδu p) hadd (abs_nonneg _) hδu0
+    nlinarith [sq_nonneg (b p)]
+  have hs : ∀ v : ℕ × ℕ → ℝ, (∀ p, |v p| ≤ K) → Summable fun p : ℕ × ℕ =>
+      (b p * v p) ^ 2 * (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p) :=
+    fun v hv => by
+      refine Summable.of_norm_bounded (hb2.mul_left (K ^ 2)) fun p => ?_
+      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg _)]
+      refine (mul_le_of_le_one_right (sq_nonneg _) (hJ_le p)).trans ?_
+      rw [mul_pow, mul_comm (b p ^ 2)]
+      exact mul_le_mul_of_nonneg_right (sq_le_sq' (abs_le.1 (hv p)).1 (abs_le.1 (hv p)).2)
+        (sq_nonneg _)
+  have htsum_le :
+      |(∑' p, (b p * u₁ p) ^ 2 *
+          (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)) -
+        (∑' p, (b p * u₂ p) ^ 2 *
+          (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p))| ≤
+      2 * K * δu * ∑' p, b p ^ 2 := by
+    rw [← (hs u₁ hu₁).tsum_sub (hs u₂ hu₂)]
+    have hrew : (fun p : ℕ × ℕ =>
+        (b p * u₁ p) ^ 2 * (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p) -
+        (b p * u₂ p) ^ 2 * (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)) =
+      fun p => ((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
+        (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p) := by
+      funext p; ring
+    rw [hrew, ← tsum_mul_left]
+    have hdom : Summable fun p : ℕ × ℕ => 2 * K * δu * b p ^ 2 := hb2.mul_left (2 * K * δu)
+    have hnorm : Summable fun p : ℕ × ℕ =>
+        ‖((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
+          (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)‖ :=
+      hdom.of_nonneg_of_le (fun _ => norm_nonneg _) fun p => by
+        rw [Real.norm_eq_abs]; exact hsum_term p
+    calc |∑' p, ((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
+            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)|
+        = ‖∑' p, ((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
+            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)‖ :=
+          (Real.norm_eq_abs _).symm
+      _ ≤ ∑' p, ‖((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
+            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)‖ :=
+          norm_tsum_le_tsum_norm hnorm
+      _ ≤ ∑' p, 2 * K * δu * b p ^ 2 :=
+          hnorm.tsum_le_tsum (fun p => by rw [Real.norm_eq_abs]; exact hsum_term p) hdom
+  have hfield_le :
+      |((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
+          h₁ (Fin.prefixOverlap x.2.1 y.2.1) -
+        ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
+          h₂ (Fin.prefixOverlap x.2.1 y.2.1)| ≤ N * δh := by
+    rw [← mul_sub, abs_mul]
+    exact mul_le_mul hdot_le (hδh _) (abs_nonneg _) (Nat.cast_nonneg N)
+  calc |(_ + _) - (_ + _)|
+      = |((((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
+            h₁ (Fin.prefixOverlap x.2.1 y.2.1) -
+          ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
+            h₂ (Fin.prefixOverlap x.2.1 y.2.1)) +
+        ((∑' p, (b p * u₁ p) ^ 2 *
+            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)) -
+          (∑' p, (b p * u₂ p) ^ 2 *
+            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p))))| := by
+        congr 1; ring
+    _ ≤ _ := (abs_add_le _ _).trans (add_le_add hfield_le htsum_le)
+
 /-- **Lipschitz dependence of `enrichedMeanLogPartition` on `(h, u)`:** if `0 ≤ h₁ 0, h₂ 0`,
 `h₁, h₂` are monotone, and `|u₁ p|, |u₂ p| ≤ K`, then changing `(h₁, u₁)` to `(h₂, u₂)` changes
 `enrichedMeanLogPartition` by at most
@@ -907,27 +1069,9 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
           h (Fin.prefixOverlap x.2.1 y.2.1) +
         ∑' p : ℕ × ℕ, (b p * u p) ^ 2 * (jointMonomialVec x p ⬝ᵥ jointMonomialVec y p) := by
     intro h u hh0 hhm hu
-    have h1 := hasGaussianLaw_dotProduct_family (hierarchicalFieldVec (N := N) (L := L) h)
-    have h1_0 : ∀ x,
-        ∫ ω, hierarchicalFieldVec (N := N) (L := L) h x ⬝ᵥ ω ∂fieldLaw[N, L] = 0 :=
-      fun _ => integral_dotProduct_pi_gaussianReal _
-    have hc1 : ∀ x p, jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec x p = 1 :=
-      fun x p => dotProduct_jointMonomialVec_self hN x p
-    have hs := summable_sqrt_smul_dotProduct hb hb0 hc1 hu
-    have h2 := hasGaussianLaw_tsum_dotProduct hs
-    have h2_0 : ∀ x, ∫ ω, ∑' p, ((b p * u p) • jointMonomialVec (N := N) (L := L) x p) ⬝ᵥ ω p
-        ∂perturbLaw[N, L] = 0 := fun x => integral_tsum_dotProduct_eq_zero (hs x)
-    obtain ⟨hG, hG0, hGcov⟩ := h1.add_prod_of_centered h2 h1_0 h2_0 id id
-    refine ⟨hG, hG0, fun x y => ?_⟩
-    have hcov := hGcov x y
-    simp only [id] at hcov
-    rw [hcov, integral_dotProduct_mul_dotProduct_pi_gaussianReal,
-      dotProduct_hierarchicalFieldVec hh0 hhm,
-      integral_tsum_dotProduct_mul_tsum_dotProduct (hs x) (hs y)]
-    congr 1
-    refine tsum_congr fun p => ?_
-    rw [smul_dotProduct, dotProduct_smul, smul_eq_mul, smul_eq_mul]
-    ring
+    obtain ⟨hG, hG0, hcov, -⟩ :=
+      hasGaussianLaw_enrichedField_add_perturb (L := L) hN hh0 hhm hb hb0 hu
+    exact ⟨hG, hG0, hcov⟩
   obtain ⟨hG₁, h0₁, hcov₁⟩ := hGauss h₁ u₁ h₁0 hm₁ hu₁
   obtain ⟨hG₂, h0₂, hcov₂⟩ := hGauss h₂ u₂ h₂0 hm₂ hu₂
   -- Bound the covariance difference between `X h₁ u₁` and `X h₂ u₂`
@@ -936,107 +1080,7 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
         N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by
     intro x y
     rw [hcov₁ x y, hcov₂ x y]
-    have hdot_le : |(fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ≤ N := by
-      simp only [dotProduct]
-      calc |∑ i : Fin N, ((x.1 i : ℤ) : ℝ) * ((y.1 i : ℤ) : ℝ)|
-          ≤ ∑ i : Fin N, |((x.1 i : ℤ) : ℝ) * ((y.1 i : ℤ) : ℝ)| := Finset.abs_sum_le_sum_abs _ _
-        _ = ∑ _i : Fin N, (1 : ℝ) := Finset.sum_congr rfl fun i _ => by
-            rw [abs_mul, abs_unit_intCast, abs_unit_intCast, mul_one]
-        _ = N := by simp
-    have hJ_le : ∀ p : ℕ × ℕ,
-        |jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p| ≤ 1 := by
-      intro p
-      rw [dotProduct_jointMonomialVec, abs_mul, abs_pow, abs_pow]
-      have hR : |(N : ℝ)⁻¹ *
-          (fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ≤ 1 :=
-        abs_inv_mul_units_dotProduct_le_one (by simp) x.1 y.1
-      have hT : |((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)| ≤ 1 := by
-        rw [abs_of_nonneg (by positivity), div_le_one (by positivity)]
-        exact_mod_cast Nat.succ_le_succ (Nat.lt_succ_iff.1 (Fin.prefixOverlap x.2.1 y.2.1).isLt)
-      calc |(N : ℝ)⁻¹ *
-              (fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))| ^ p.1 *
-              |((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)| ^ p.2
-          ≤ 1 * 1 := mul_le_mul (pow_le_one₀ (abs_nonneg _) hR) (pow_le_one₀ (abs_nonneg _) hT)
-            (pow_nonneg (abs_nonneg _) _) zero_le_one
-        _ = 1 := one_mul 1
-    have hsum_term : ∀ p : ℕ × ℕ,
-        |((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
-          (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)| ≤
-        2 * K * δu * b p ^ 2 := fun p => by
-      rw [abs_mul]
-      refine (mul_le_of_le_one_right (abs_nonneg _) (hJ_le p)).trans ?_
-      have hsq : (b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2 =
-          b p ^ 2 * ((u₁ p - u₂ p) * (u₁ p + u₂ p)) := by ring
-      rw [hsq, abs_mul, abs_of_nonneg (sq_nonneg _), abs_mul]
-      have hadd : |u₁ p + u₂ p| ≤ 2 * K :=
-        (abs_add_le _ _).trans (by linarith [hu₁ p, hu₂ p])
-      have hprod : |u₁ p - u₂ p| * |u₁ p + u₂ p| ≤ δu * (2 * K) :=
-        mul_le_mul (hδu p) hadd (abs_nonneg _) hδu0
-      nlinarith [sq_nonneg (b p)]
-    have hs1 : Summable fun p : ℕ × ℕ =>
-        (b p * u₁ p) ^ 2 * (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p) := by
-      refine Summable.of_norm_bounded (hb2.mul_left (K ^ 2)) fun p => ?_
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg _)]
-      refine (mul_le_of_le_one_right (sq_nonneg _) (hJ_le p)).trans ?_
-      rw [mul_pow, mul_comm (b p ^ 2)]
-      exact mul_le_mul_of_nonneg_right (sq_le_sq' (abs_le.1 (hu₁ p)).1 (abs_le.1 (hu₁ p)).2)
-        (sq_nonneg _)
-    have hs2 : Summable fun p : ℕ × ℕ =>
-        (b p * u₂ p) ^ 2 * (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p) := by
-      refine Summable.of_norm_bounded (hb2.mul_left (K ^ 2)) fun p => ?_
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (sq_nonneg _)]
-      refine (mul_le_of_le_one_right (sq_nonneg _) (hJ_le p)).trans ?_
-      rw [mul_pow, mul_comm (b p ^ 2)]
-      exact mul_le_mul_of_nonneg_right (sq_le_sq' (abs_le.1 (hu₂ p)).1 (abs_le.1 (hu₂ p)).2)
-        (sq_nonneg _)
-    have htsum_le :
-        |(∑' p, (b p * u₁ p) ^ 2 *
-            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)) -
-          (∑' p, (b p * u₂ p) ^ 2 *
-            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p))| ≤
-        2 * K * δu * ∑' p, b p ^ 2 := by
-      rw [← hs1.tsum_sub hs2]
-      have hrew : (fun p : ℕ × ℕ =>
-          (b p * u₁ p) ^ 2 * (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p) -
-          (b p * u₂ p) ^ 2 * (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)) =
-        fun p => ((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
-          (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p) := by
-        funext p; ring
-      rw [hrew, ← tsum_mul_left]
-      have hdom : Summable fun p : ℕ × ℕ => 2 * K * δu * b p ^ 2 := hb2.mul_left (2 * K * δu)
-      have hnorm : Summable fun p : ℕ × ℕ =>
-          ‖((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
-            (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)‖ :=
-        hdom.of_nonneg_of_le (fun _ => norm_nonneg _) fun p => by
-          rw [Real.norm_eq_abs]; exact hsum_term p
-      calc |∑' p, ((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
-              (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)|
-          = ‖∑' p, ((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
-              (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)‖ :=
-            (Real.norm_eq_abs _).symm
-        _ ≤ ∑' p, ‖((b p * u₁ p) ^ 2 - (b p * u₂ p) ^ 2) *
-              (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)‖ :=
-            norm_tsum_le_tsum_norm hnorm
-        _ ≤ ∑' p, 2 * K * δu * b p ^ 2 :=
-            hnorm.tsum_le_tsum (fun p => by rw [Real.norm_eq_abs]; exact hsum_term p) hdom
-    have hfield_le :
-        |((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-            h₁ (Fin.prefixOverlap x.2.1 y.2.1) -
-          ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-            h₂ (Fin.prefixOverlap x.2.1 y.2.1)| ≤ N * δh := by
-      rw [← mul_sub, abs_mul]
-      exact mul_le_mul hdot_le (hδh _) (abs_nonneg _) (Nat.cast_nonneg N)
-    calc |(_ + _) - (_ + _)|
-        = |((((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-              h₁ (Fin.prefixOverlap x.2.1 y.2.1) -
-            ((fun i : Fin N => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) *
-              h₂ (Fin.prefixOverlap x.2.1 y.2.1)) +
-          ((∑' p, (b p * u₁ p) ^ 2 *
-              (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p)) -
-            (∑' p, (b p * u₂ p) ^ 2 *
-              (jointMonomialVec (N := N) (L := L) x p ⬝ᵥ jointMonomialVec y p))))| := by
-          congr 1; ring
-      _ ≤ _ := (abs_add_le _ _).trans (add_le_add hfield_le htsum_le)
+    exact abs_enrichedCovariance_sub_le hb hu₁ hu₂ hδh hδu x y
   -- For each fixed pattern count `n` and pattern realization `y`, compare via Gaussian covariance
   -- comparison plus the deterministic diagonal shift `-N (h₁_r - h₂_r) / 2`.
   have hpoint : ∀ n : ℕ,
@@ -1044,20 +1088,8 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
         ∫ ω, enrichedLogPartition f w h₂ b u₂ n ω ∂P| ≤
       (3 / 2 : ℝ) * N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by
     intro n
-    have hint : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ), 0 ≤ h 0 → Monotone h →
-        (∀ p, |u p| ≤ K) →
-        Integrable (fun ω => enrichedLogPartition f w h b u n ω) P := fun h u hh0 hhm hu => by
-      have hB0 : Integrable (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-          Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω x))) PB := by
-        simpa only [Pi.zero_apply, add_zero] using
-          (variance_enrichedBaseEnergy_add_le hN w hh0 hhm hb hb0 hu 0).1.integrable one_le_two
-      exact integrable_log_sum_exp_add_sum_range P
-        (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
-        (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-          ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-        (fun _ _ _ => hC _) (hB0.comp_fst PX) n
-    have hi₁ := hint h₁ u₁ h₁0 hm₁ hu₁
-    have hi₂ := hint h₂ u₂ h₂0 hm₂ hu₂
+    have hi₁ := integrable_enrichedLogPartition hN hf hC w h₁0 hm₁ hb hb0 hu₁ n
+    have hi₂ := integrable_enrichedLogPartition hN hf hC w h₂0 hm₂ hb hb0 hu₂ n
     rw [integral_prod_symm _ hi₁, integral_prod_symm _ hi₂,
       ← integral_sub hi₁.integral_prod_right hi₂.integral_prod_right]
     refine (abs_integral_le_integral_abs).trans ?_
@@ -1067,7 +1099,7 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
     -- Pull out the deterministic diagonal shift `-N h_r / 2` from each log-partition function.
     let det : (Fin N → ℤˣ) × L → ℝ := fun x =>
       -Real.log (2 ^ N) + Real.log (w x.2) +
-        ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ y j)
+        ∑ j ∈ Finset.range n, f patternField[N, x.1, y j]
     have hshift : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ)
         (ω₁ : FieldDisorder N L × JointPerturbDisorder N L),
         enrichedLogPartition f w h b u n (ω₁, y) =
@@ -1077,7 +1109,7 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
         Finset.sum_pos (fun _ _ => Real.exp_pos _) Finset.univ_nonempty
       have hexp : ∑ x : (Fin N → ℤˣ) × L,
           Real.exp (enrichedBaseEnergy w h b u ω₁ x +
-            ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ y j)) =
+            ∑ j ∈ Finset.range n, f patternField[N, x.1, y j]) =
           Real.exp (-(N * h (Fin.last r) / 2)) *
             ∑ x : (Fin N → ℤˣ) × L, Real.exp (X h u ω₁ x + det x) := by
         rw [Finset.mul_sum]
@@ -1111,26 +1143,10 @@ theorem abs_enrichedMeanLogPartition_sub_hu_le (hN : N ≠ 0) {L : Finset (Fin r
           (abs_add_le _ _).trans (add_le_add hcmp hdiag)
       _ = (3 / 2 : ℝ) * N * δh + 2 * K * δu * ∑' p, b p ^ 2 := by ring
   -- Integrate over the Poisson pattern count `n ~ Po(N t)`.
-  have hint_Po : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ), 0 ≤ h 0 → Monotone h →
-      (∀ p, |u p| ≤ K) →
-      Integrable (fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂P)
-        (poissonMeasure (N * t).toNNReal) := fun h u hh0 hhm hu => by
-    have hB0 : Integrable (fun ω : FieldDisorder N L × JointPerturbDisorder N L =>
-        Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (enrichedBaseEnergy w h b u ω x))) PB := by
-      simpa only [Pi.zero_apply, add_zero] using
-        (variance_enrichedBaseEnergy_add_le hN w hh0 hhm hb hb0 hu 0).1.integrable one_le_two
-    have hinc : ∀ n : ℕ, ‖∫ ω, enrichedLogPartition f w h b u (n + 1) ω ∂P -
-        ∫ ω, enrichedLogPartition f w h b u n ω ∂P‖ ≤ C := fun n =>
-      (Real.norm_eq_abs _).trans_le
-        (abs_integral_log_sum_exp_add_sum_range_succ_sub_le P
-          (fun x => ((measurable_enrichedBaseEnergy w h b u x).comp measurable_fst).aemeasurable)
-          (fun j x => (hf.comp ((continuous_const.dotProduct continuous_id).measurable.comp
-            ((measurable_pi_apply j).comp measurable_snd))).aemeasurable)
-          (hB0.comp_fst PX) (fun _ _ _ => hC _) n)
-    exact integrable_poissonMeasure_of_norm_succ_sub_le
-      (g := fun n : ℕ => ∫ ω, enrichedLogPartition f w h b u n ω ∂P) hinc (N * t).toNNReal
   rw [enrichedMeanLogPartition, enrichedMeanLogPartition,
-    ← integral_sub (hint_Po h₁ u₁ h₁0 hm₁ hu₁) (hint_Po h₂ u₂ h₂0 hm₂ hu₂)]
+    ← integral_sub
+      (integrable_integral_enrichedLogPartition_poissonMeasure hN hf hC w h₁0 hm₁ hb hb0 hu₁ _)
+      (integrable_integral_enrichedLogPartition_poissonMeasure hN hf hC w h₂0 hm₂ hb hb0 hu₂ _)]
   exact (abs_integral_le_integral_abs).trans
     ((integral_mono_of_nonneg (ae_of_all _ fun _ => abs_nonneg _) (integrable_const _)
       (ae_of_all _ hpoint)).trans_eq (by rw [integral_const, probReal_univ, one_smul]))
@@ -1170,15 +1186,15 @@ theorem enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy
     refine Finset.sum_congr rfl fun σ _ => ?_
     have hfac : ∀ γ : L,
         Real.exp (enrichedBaseEnergy w 0 b 0 ω₁ (σ, γ) +
-          ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ y j)) =
+          ∑ j ∈ Finset.range n, f patternField[N, σ, y j]) =
         w γ * Real.exp (-Real.log (2 ^ N) +
-          ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ y j)) := by
+          ∑ j ∈ Finset.range n, f patternField[N, σ, y j]) := by
       intro γ
       rw [hbase (σ, γ),
         show -Real.log (2 ^ N) + Real.log (w γ) +
-          ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ y j) =
+          ∑ j ∈ Finset.range n, f patternField[N, σ, y j] =
           Real.log (w γ) + (-Real.log (2 ^ N) +
-            ∑ j ∈ Finset.range n, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((σ i : ℤ) : ℝ)) ⬝ᵥ y j))
+            ∑ j ∈ Finset.range n, f patternField[N, σ, y j])
           by ring,
         Real.exp_add, Real.exp_log (hw γ)]
     simp_rw [hfac, ← Finset.sum_mul, hwsum, one_mul]
@@ -1192,11 +1208,185 @@ theorem enrichedMeanLogPartition_zero_eq_poisson_perceptronFreeEnergy
   rw [← hfst]
   exact integral_congr_ae (ae_of_all _ fun ⟨ω₁, y⟩ => hpoint n ω₁ y)
 
+/-- The perturbation `Function.extend enum v 3/2` with `v ∈ [1, 2]^m` is bounded by `2`. -/
+theorem abs_extend_perturbation_le_two {m : ℕ} (enum : Fin m ↪ ℕ × ℕ)
+    {v : Fin m → ℝ} (hv : ∀ j, v j ∈ Set.Icc (1 : ℝ) 2) (p : ℕ × ℕ) :
+    |Function.extend enum v (fun _ => (3 / 2 : ℝ)) p| ≤ 2 := by
+  by_cases h : ∃ j : Fin m, enum j = p
+  · obtain ⟨j, rfl⟩ := h
+    rw [enum.injective.extend_apply]
+    exact abs_le.2 ⟨by linarith [(hv j).1], (hv j).2⟩
+  · rw [Function.extend_apply' _ _ _ h]
+    norm_num
+
+/-- **Lipschitz bound for the mean enriched log-partition function on the comparison box**, for
+any fixed leaf weights: on `[0, α] × {0 ≤ h_0 ≤ … ≤ h_r ≤ H} × [1, 2]^m`, with the free
+perturbation coordinates `enum j` and the others at `3/2`, the Lipschitz constant (for the sup
+distance) is `C N + 3/2 N + 4 ∑ b²`. -/
+theorem abs_enrichedMeanLogPartition_sub_le_mul_dist (hN : N ≠ 0) {L : Finset (Fin r → V)}
+    [Nonempty L] {f : ℝ → ℝ} (hf : Measurable f) {C : ℝ≥0} (hC : ∀ y, |f y| ≤ C) (w : L → ℝ)
+    {b : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ p, 0 ≤ b p) {m : ℕ} (enum : Fin m ↪ ℕ × ℕ)
+    {α H : ℝ} {x y : ℝ × (Fin (r + 1) → ℝ) × (Fin m → ℝ)} (hx : x ∈ comparisonBox[r, m, α, H])
+    (hy : y ∈ comparisonBox[r, m, α, H]) :
+    |enrichedMeanLogPartition (N := N) f w b x.1 x.2.1 (extend enum x.2.2 fun _ => (3 / 2 : ℝ)) -
+      enrichedMeanLogPartition (N := N) f w b y.1 y.2.1 (extend enum y.2.2 fun _ => (3 / 2 : ℝ))| ≤
+      ((C : ℝ) * N + (3 / 2 : ℝ) * N + 4 * ∑' p, b p ^ 2) * dist x y := by
+  have hxu : ∀ p, |extend enum x.2.2 (fun _ => (3 / 2 : ℝ)) p| ≤ 2 :=
+    abs_extend_perturbation_le_two enum fun j => hx.2.2 j (Set.mem_univ j)
+  have hyu : ∀ p, |extend enum y.2.2 (fun _ => (3 / 2 : ℝ)) p| ≤ 2 :=
+    abs_extend_perturbation_le_two enum fun j => hy.2.2 j (Set.mem_univ j)
+  have h1 := abs_enrichedMeanLogPartition_sub_t_le (L := L) hN hf hC w hx.2.1.1 hx.2.1.2.1 hb hb0
+    hxu hx.1.1 hy.1.1
+  have h2 := abs_enrichedMeanLogPartition_sub_hu_le (L := L) hN hf hC w hx.2.1.1 hx.2.1.2.1
+    hy.2.1.1 hy.2.1.2.1 hb hb0 hxu hyu (δh := dist x.2.1 y.2.1)
+    (fun i => (Real.dist_eq _ _).symm.le.trans (dist_le_pi_dist _ _ i)) (δu := dist x.2.2 y.2.2)
+    (fun p => (Real.dist_eq _ _).symm.le.trans (enum.injective.dist_extend_le _ _ _ p)) y.1
+  have htri := abs_sub_le
+    (enrichedMeanLogPartition (N := N) f w b x.1 x.2.1 (extend enum x.2.2 fun _ => (3 / 2 : ℝ)))
+    (enrichedMeanLogPartition (N := N) f w b y.1 x.2.1 (extend enum x.2.2 fun _ => (3 / 2 : ℝ)))
+    (enrichedMeanLogPartition (N := N) f w b y.1 y.2.1 (extend enum y.2.2 fun _ => (3 / 2 : ℝ)))
+  have hd1 : |x.1 - y.1| ≤ dist x y := by
+    rw [← Real.dist_eq, Prod.dist_eq]; exact le_max_left _ _
+  have hd2 : dist x.2.1 y.2.1 ≤ dist x y := by
+    rw [Prod.dist_eq, Prod.dist_eq]; exact (le_max_left _ _).trans (le_max_right _ _)
+  have hd3 : dist x.2.2 y.2.2 ≤ dist x y := by
+    rw [Prod.dist_eq, Prod.dist_eq]; exact (le_max_right _ _).trans (le_max_right _ _)
+  have hsq : 0 ≤ ∑' p, b p ^ 2 := tsum_nonneg fun p => sq_nonneg _
+  calc _ ≤ (C : ℝ) * N * |x.1 - y.1| +
+          ((3 / 2 : ℝ) * N * dist x.2.1 y.2.1 + 2 * 2 * dist x.2.2 y.2.2 * ∑' p, b p ^ 2) := by
+        linarith
+    _ ≤ (C : ℝ) * N * dist x y +
+          ((3 / 2 : ℝ) * N * dist x y + 2 * 2 * dist x y * ∑' p, b p ^ 2) := by gcongr
+    _ = _ := by ring
+
+
 end EnrichedContinuityAndBounds
 
 section EnrichedGhirlandaGuerra
 
 variable {r N : ℕ} {V : Type*} [DecidableEq V]
+
+/-- **Joint Ghirlanda–Guerra defect bound for the finite-leaf enriched model with random leaf
+weights** (OpenAI, Lemma 5.5, finite-`N` estimate): the weights `w ω_c` depend measurably on an
+independent parameter `ω_c` with law `μ`, and all the means and deviations are taken over `ω_c`
+and the rest of the disorder jointly. If the second difference in coordinate `p` with step `s > 0`
+of the joint mean is at most `κ`, and the joint mean absolute deviation at `u p` and `u p ± s` is
+at most `v`, then for any `|Φ| ≤ 1` of `n` replicas the defect for the mixed monomial
+`R^{p.1} T^{p.2}` is at most `(log 2 + κ + 3 v) / (s u_p b_p²)`. -/
+theorem abs_enriched_ghirlandaGuerra_defect_le_of_random_weights (hN : N ≠ 0)
+    {L : Finset (Fin r → V)} [Nonempty L] [MeasurableSpace ((Fin N → ℤˣ) × L)]
+    [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] {f : ℝ → ℝ} (hf : Measurable f)
+    {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} [IsProbabilityMeasure μ] {w : Ω → L → ℝ}
+    (hw : ∀ α, Measurable fun ω => w ω α) {h : Fin (r + 1) → ℝ}
+    {b u : ℕ × ℕ → ℝ} (hb : Summable b) (hb0 : ∀ q, 0 ≤ b q) {K : ℝ} (hu : ∀ q, |u q| ≤ K)
+    {p : ℕ × ℕ} (hbp : 0 < b p) (hup : 0 < u p) {s κ v : ℝ} (hs : 0 < s) (rPo : ℝ≥0)
+    (hint : ∀ y : ℕ × ℕ → ℝ, (∀ q, |y q| ≤ K) → Integrable (fun q : Ω × (ℕ ×
+      ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))) =>
+        enrichedLogPartition f (w q.1) h b y q.2.1 q.2.2)
+      (μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L])))
+    (hv : ∀ y0 ∈ ({u p - s, u p, u p + s} : Set ℝ),
+      ∫ q, |enrichedLogPartition f (w q.1) h b (update u p y0) q.2.1 q.2.2 -
+        ∫ q', enrichedLogPartition f (w q'.1) h b (update u p y0) q'.2.1 q'.2.2
+          ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L]))|
+        ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L])) ≤ v)
+    (hκ : ∫ q, enrichedLogPartition f (w q.1) h b (update u p (u p + s)) q.2.1 q.2.2
+          ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L])) +
+        ∫ q, enrichedLogPartition f (w q.1) h b (update u p (u p - s)) q.2.1 q.2.2
+          ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L])) -
+        2 * ∫ q, enrichedLogPartition f (w q.1) h b u q.2.1 q.2.2
+          ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L])) ≤ κ)
+    {R : Type*} [Fintype R] [DecidableEq R] (r₀ : R)
+    {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1) :
+    |(∫ q, ∫ σ, Φ (fun i => σ (some i)) *
+        (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, p, σ (some r₀), σ (some i)] -
+          Fintype.card R * overlapMonomial[N, r, p, σ (some r₀), σ none])
+        ∂(Measure.pi fun _ : Option R => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
+        ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L]))) +
+      (∫ q, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
+        ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L]))) *
+      (∫ q, ∫ σ, overlapMonomial[N, r, p, σ 0, σ 1]
+        ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2])
+        ∂(μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L])))| ≤
+      (Real.log 2 + κ + 3 * v) / (s * u p * b p ^ 2) := by
+  set P := μ.prod ((poissonMeasure rPo).prod enrichedLaw[N, L])
+  set PF := fieldLaw[N, L]
+  set PJ := perturbLaw[N, L]
+  set PX := patternSeqLaw[N]
+  set P₀ := μ.prod ((poissonMeasure rPo).prod (PF.prod PX))
+  -- Reorder `μ × (Po × ((PF × PJ) × PX))` to `(μ × (Po × (PF × PX))) × PJ`.
+  let e : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))) ≃ᵐ
+      (Ω × (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ)))) × JointPerturbDisorder N L :=
+    ((MeasurableEquiv.refl Ω).prodCongr (((MeasurableEquiv.refl ℕ).prodCongr
+      ((MeasurableEquiv.prodAssoc.trans ((MeasurableEquiv.refl _).prodCongr
+        MeasurableEquiv.prodComm)).trans MeasurableEquiv.prodAssoc.symm)).trans
+      MeasurableEquiv.prodAssoc.symm)).trans MeasurableEquiv.prodAssoc.symm
+  have he_apply : ∀ q : Ω × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ))), e q = ((q.1, (q.2.1, (q.2.2.1.1, q.2.2.2))), q.2.2.1.2) := fun _ => rfl
+  have he_mp : MeasurePreserving e P (P₀.prod PJ) :=
+    (measurePreserving_prodAssoc μ ((poissonMeasure rPo).prod (PF.prod PX)) PJ).symm.comp
+      ((MeasurePreserving.id μ).prod
+        ((measurePreserving_prodAssoc (poissonMeasure rPo) (PF.prod PX) PJ).symm.comp
+          ((MeasurePreserving.id (poissonMeasure rPo)).prod
+            (measurePreserving_prod_right_comm PF PJ PX))))
+  let H : (Ω × (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ)))) → ((Fin N → ℤˣ) × L) → ℝ :=
+    fun ω₀ x => -Real.log (2 ^ N) + Real.log (w ω₀.1 x.2) - N * h (Fin.last r) / 2 +
+      hierarchicalFieldVec h x ⬝ᵥ ω₀.2.2.1 +
+      ∑ j ∈ Finset.range ω₀.2.1, f patternField[N, x.1, ω₀.2.2.2 j]
+  have hHm : ∀ x, Measurable fun ω₀ : Ω × (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ))) =>
+      H ω₀ x := fun x => by
+    have hn : Measurable fun ω₀ : ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ)) =>
+        ∑ j ∈ Finset.range ω₀.1, f patternField[N, x.1, ω₀.2.2 j] :=
+      measurable_from_prod_countable_right fun n => by dsimp only; simp only [dotProduct]; fun_prop
+    exact ((((measurable_const.add (Real.measurable_log.comp ((hw x.2).comp measurable_fst))).sub
+      measurable_const).add (by simp only [dotProduct]; fun_prop)).add (hn.comp measurable_snd))
+  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hu (0, 0))
+  have h0eq : ∀ q, enrichedLogPartition f (w q.1) h b 0 q.2.1 q.2.2 =
+      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (H (e q).1 x)) := fun q => by
+    simp only [enrichedLogPartition, enrichedBaseEnergy, H, he_apply, Pi.zero_apply, mul_zero,
+      zero_smul, zero_dotProduct, tsum_zero, add_zero]
+  have hHZ : Integrable (fun ω₀ => Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (H ω₀ x))) P₀ := by
+    have hi1 : Integrable (fun ω : (Ω × (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ)))) ×
+        JointPerturbDisorder N L => Real.log (∑ x, Real.exp (H ω.1 x))) (P₀.prod PJ) :=
+      (he_mp.integrable_comp_emb e.measurableEmbedding).1
+        ((hint 0 fun _ => by simpa using hK0).congr (ae_of_all _ h0eq))
+    exact hi1.integral_prod_left.congr (ae_of_all _ fun ω₀ => by
+      simp only [integral_const, probReal_univ, one_smul])
+  let φ : (ℕ × ℕ → ℝ) → ((Ω × (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ)))) ×
+      JointPerturbDisorder N L) → ℝ :=
+    fun y ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
+      Real.exp (H ω.1 x + ∑' q : ℕ × ℕ, ((b q * y q) • jointMonomialVec x q) ⬝ᵥ ω.2 q))
+  let G : (ℕ × ℕ → ℝ) → ((Ω × (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ)))) ×
+      JointPerturbDisorder N L) → Measure ((Fin N → ℤˣ) × L) :=
+    fun y ω => Measure.count.tilted fun x =>
+      H ω.1 x + ∑' q : ℕ × ℕ, ((b q * y q) • jointMonomialVec x q) ⬝ᵥ ω.2 q
+  have hφ_comp : ∀ y q, φ y (e q) = enrichedLogPartition f (w q.1) h b y q.2.1 q.2.2 :=
+    fun y q => by
+      simp only [φ, enrichedLogPartition, enrichedBaseEnergy, H, he_apply]
+      congr 1; refine Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_; ring
+  have hG_comp : ∀ q, G u (e q) = enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2] := fun q => by
+    simp only [G, enrichedBaseEnergy, H, he_apply]
+    congr 1; funext x; ring
+  have hmean : ∀ y, ∫ ω, φ y ω ∂(P₀.prod PJ) =
+      ∫ q, enrichedLogPartition f (w q.1) h b y q.2.1 q.2.2 ∂P := fun y => by
+    rw [← he_mp.integral_comp' (φ y)]
+    simp_rw [hφ_comp y]
+  have hv' : ∀ y0 ∈ ({u p - s, u p, u p + s} : Set ℝ),
+      ∫ ω, |φ (update u p y0) ω - ∫ ω', φ (update u p y0) ω' ∂(P₀.prod PJ)| ∂(P₀.prod PJ) ≤ v :=
+    fun y0 hy0 => by
+      rw [hmean, ← he_mp.integral_comp' (fun ω => |φ (update u p y0) ω -
+        ∫ q, enrichedLogPartition f (w q.1) h b (update u p y0) q.2.1 q.2.2 ∂P|)]
+      simp_rw [hφ_comp]
+      exact hv y0 hy0
+  have hκ' : ∫ ω, φ (update u p (u p + s)) ω ∂(P₀.prod PJ) +
+      ∫ ω, φ (update u p (u p - s)) ω ∂(P₀.prod PJ) - 2 * ∫ ω, φ u ω ∂(P₀.prod PJ) ≤ κ := by
+    rw [hmean, hmean, hmean]
+    exact hκ
+  have hdef := abs_perturbation_defect_le_of_second_difference (P₀ := P₀) (H := H)
+    (c := jointMonomialVec (N := N) (L := L)) (b := b) (G := G) (φ := φ)
+    hHm hHZ hb hb0 (fun x q => dotProduct_jointMonomialVec_self hN x q)
+    (fun _ _ => rfl) (fun _ _ => rfl) hu hbp hup hs hv' hκ' r₀ hΦ
+  rw [← he_mp.integral_comp', ← he_mp.integral_comp', ← he_mp.integral_comp'] at hdef
+  simpa only [hG_comp, dotProduct_jointMonomialVec] using hdef
 
 /-- **Fixed-size joint Ghirlanda–Guerra defect bound for the finite-leaf enriched model**
 (OpenAI, Lemma 5.5, finite-`N` estimate): at a parameter `u` bounded by `K` with `u p > 0`, if
@@ -1204,6 +1394,7 @@ the second difference of `enrichedMeanLogPartition` in coordinate `p` with step 
 `κ` and `|u p ± s| ≤ K`, then for any `|Φ| ≤ 1` of `n` replicas, the Ghirlanda–Guerra defect for
 the mixed monomial `R^{p.1} T^{p.2}` under the Poissonized enriched Gibbs measure is at most
 `(Real.log 2 + κ + 3 * √(N * h r + K² * ∑ b² + 2 * C² * (N * t).toNNReal)) / (s * u p * b p²)`.
+The case of constant weights of `abs_enriched_ghirlandaGuerra_defect_le_of_random_weights`.
 -/
 theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r → V)} [Nonempty L]
     [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
@@ -1217,181 +1408,42 @@ theorem abs_enriched_ghirlandaGuerra_defect_le (hN : N ≠ 0) {L : Finset (Fin r
       2 * enrichedMeanLogPartition (N := N) f w b t h u ≤ κ)
     {R : Type*} [Fintype R] [DecidableEq R] (r₀ : R)
     {Φ : (R → (Fin N → ℤˣ) × L) → ℝ} (hΦ : ∀ σ, |Φ σ| ≤ 1) :
-    let rPo := (N * t).toNNReal
-    let P := (poissonMeasure rPo).prod
-      enrichedLaw[N, L]
-    let μ := fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
-      Measure.count.tilted fun x : (Fin N → ℤˣ) × L =>
-        enrichedBaseEnergy w h b u d.2.1 x +
-          ∑ j ∈ Finset.range d.1,
-            f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ d.2.2 j)
-    let M := fun x y : (Fin N → ℤˣ) × L =>
-      ((N : ℝ)⁻¹ * (fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => ((y.1 i : ℤ) : ℝ))) ^ p.1 *
-        (((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1 : ℝ)) ^ p.2
     |(∫ d, ∫ σ, Φ (fun i => σ (some i)) *
-        (∑ i ∈ univ.erase r₀, M (σ (some r₀)) (σ (some i)) -
-          Fintype.card R * M (σ (some r₀)) (σ none))
-        ∂(Measure.pi fun _ : Option R => μ d) ∂P) +
-      (∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => μ d) ∂P) *
-      (∫ d, ∫ σ, M (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ d) ∂P)| ≤
+        (∑ i ∈ univ.erase r₀, overlapMonomial[N, r, p, σ (some r₀), σ (some i)] -
+          Fintype.card R * overlapMonomial[N, r, p, σ (some r₀), σ none])
+        ∂(Measure.pi fun _ : Option R => enrichedGibbs[N, f, w, h, b, u, d.1, d.2])
+        ∂(poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L]) +
+      (∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => enrichedGibbs[N, f, w, h, b, u, d.1, d.2])
+        ∂(poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L]) *
+      (∫ d, ∫ σ, overlapMonomial[N, r, p, σ 0, σ 1]
+        ∂(Measure.pi fun _ : Fin 2 => enrichedGibbs[N, f, w, h, b, u, d.1, d.2])
+        ∂(poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L])| ≤
       (Real.log 2 + κ + 3 * √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 +
-        2 * (C : ℝ) ^ 2 * rPo)) / (s * u p * b p ^ 2) := by
-  intro rPo P μ M
-  set PF := fieldLaw[N, L]
-  set PJ := perturbLaw[N, L]
-  set PX := patternSeqLaw[N]
-  set P₀ := (poissonMeasure rPo).prod (PF.prod PX)
-  -- Reorder `P = Po × ((PF × PJ) × PX)` to `P₀ × PJ = (Po × (PF × PX)) × PJ`.
-  let e : (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))) ≃ᵐ
-      ((ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ))) × JointPerturbDisorder N L) :=
-    ((MeasurableEquiv.refl ℕ).prodCongr
-      ((MeasurableEquiv.prodAssoc.trans
-        ((MeasurableEquiv.refl _).prodCongr MeasurableEquiv.prodComm)).trans
-          MeasurableEquiv.prodAssoc.symm)).trans
-      MeasurableEquiv.prodAssoc.symm
-  have he_apply : ∀ d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)),
-      e d = ((d.1, (d.2.1.1, d.2.2)), d.2.1.2) := fun _ => rfl
-  have he_mp : MeasurePreserving e P (P₀.prod PJ) :=
-    (measurePreserving_prodAssoc (poissonMeasure rPo) (PF.prod PX) PJ).symm.comp
-      ((MeasurePreserving.id (poissonMeasure rPo)).prod
-        (measurePreserving_prod_right_comm PF PJ PX))
-  let H : (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ))) → ((Fin N → ℤˣ) × L) → ℝ := fun ω₀ x =>
-    -Real.log (2 ^ N) + Real.log (w x.2) - N * h (Fin.last r) / 2 +
-      hierarchicalFieldVec h x ⬝ᵥ ω₀.2.1 +
-      ∑ j ∈ Finset.range ω₀.1, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω₀.2.2 j)
-  have hHm : ∀ x, Measurable fun ω₀ : ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ)) => H ω₀ x := by
-    intro x
-    have h1 : Measurable fun z : FieldDisorder N L => hierarchicalFieldVec h x ⬝ᵥ z := by
-      simp only [dotProduct]
-      exact Finset.measurable_sum _ fun k _ => measurable_const.mul (measurable_pi_apply k)
-    have h2 : Measurable fun p : ℕ × (ℕ → Fin N → ℝ) =>
-        ∑ j ∈ Finset.range p.1, f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ p.2 j) :=
-      measurable_from_prod_countable_right fun n =>
-        Finset.measurable_sum (Finset.range n) fun j _ => hf.comp
-          ((continuous_const.dotProduct continuous_id).measurable.comp (measurable_pi_apply j))
-    exact (measurable_const.add (h1.comp (measurable_fst.comp measurable_snd))).add
-      (h2.comp (measurable_fst.prodMk (measurable_snd.comp measurable_snd)))
-  -- Integrability of the unperturbed log-partition function `log ∑ exp H` under `P₀`.
-  have hmemLp_u : ∀ (v : ℕ × ℕ → ℝ), (∀ q, |v q| ≤ K) →
-      MemLp (fun d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)) =>
-        enrichedLogPartition f w h b v d.1 d.2) 2 P := by
-    intro v hv
-    have hB0 : MemLp (fun ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
-        Real.exp (enrichedBaseEnergy w h b v ω x))) 2 (PF.prod PJ) := by
-      simpa only [Pi.zero_apply, add_zero] using
-        (variance_enrichedBaseEnergy_add_le hN w h0 hm hb hb0 hv 0).1
-    exact memLp_two_log_sum_exp_add_sum_range_prod ((PF.prod PJ).prod PX)
-      (B := fun ω x => enrichedBaseEnergy w h b v ω.1 x)
-      (ε := fun j ω x => f ((fun i : Fin N => (√(N : ℝ))⁻¹ * ((x.1 i : ℤ) : ℝ)) ⬝ᵥ ω.2 j))
-      (fun x => (measurable_enrichedBaseEnergy w h b v x).comp measurable_fst)
-      (fun j _ => (hf.comp (continuous_const.dotProduct continuous_id).measurable).comp
-        ((measurable_pi_apply j).comp measurable_snd))
-      (fun _ _ _ => hC _) (hB0.comp_fst PX) rPo
-  have hK0 : 0 ≤ K := (abs_nonneg _).trans (hu (0, 0))
-  have h0eq : ∀ d, enrichedLogPartition f w h b 0 d.1 d.2 =
-      Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (H (e d).1 x)) := fun d => by
-    simp only [enrichedLogPartition, enrichedBaseEnergy, H, he_apply, Pi.zero_apply, mul_zero,
-      zero_smul, zero_dotProduct, tsum_zero, add_zero]
-  have hHZ : Integrable (fun ω₀ => Real.log (∑ x : (Fin N → ℤˣ) × L, Real.exp (H ω₀ x))) P₀ := by
-    have hi0 : Integrable (fun d => enrichedLogPartition f w h b 0 d.1 d.2) P :=
-      (hmemLp_u 0 (fun _ => by simpa using hK0)).integrable one_le_two
-    have hi1 : Integrable (fun ω : (ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ))) ×
-        JointPerturbDisorder N L => Real.log (∑ x, Real.exp (H ω.1 x))) (P₀.prod PJ) :=
-      (he_mp.integrable_comp_emb e.measurableEmbedding).1 (hi0.congr (ae_of_all _ h0eq))
-    exact hi1.integral_prod_left.congr (ae_of_all _ fun ω₀ => by
-      simp only [integral_const, probReal_univ, one_smul])
-  -- Define `φ` and `G` on `P₀ × PJ` matching `abs_perturbation_defect_le_of_second_difference`.
-  let φ : (ℕ × ℕ → ℝ) →
-      ((ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ))) × JointPerturbDisorder N L) → ℝ :=
-    fun y ω => Real.log (∑ x : (Fin N → ℤˣ) × L,
-      Real.exp (H ω.1 x + ∑' q : ℕ × ℕ, ((b q * y q) • jointMonomialVec x q) ⬝ᵥ ω.2 q))
-  let G : (ℕ × ℕ → ℝ) → ((ℕ × (FieldDisorder N L × (ℕ → Fin N → ℝ))) × JointPerturbDisorder N L) →
-      Measure ((Fin N → ℤˣ) × L) :=
-    fun y ω => Measure.count.tilted fun x =>
-      H ω.1 x + ∑' q : ℕ × ℕ, ((b q * y q) • jointMonomialVec x q) ⬝ᵥ ω.2 q
-  have hφ_comp : ∀ (y : ℕ × ℕ → ℝ) (d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ))), φ y (e d) = enrichedLogPartition f w h b y d.1 d.2 := fun y d => by
-    simp only [φ, enrichedLogPartition, enrichedBaseEnergy, H, he_apply]
-    congr 1; refine Finset.sum_congr rfl fun x _ => congrArg Real.exp ?_; ring
-  have hG_comp : ∀ (d : ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
-      (ℕ → Fin N → ℝ))), G u (e d) = μ d := fun d => by
-    simp only [G, μ, enrichedBaseEnergy, H, he_apply]
-    congr 1; funext x; ring
-  have hmean_eq : ∀ (y : ℕ × ℕ → ℝ), (∀ q, |y q| ≤ K) →
-      ∫ ω, φ y ω ∂(P₀.prod PJ) = enrichedMeanLogPartition (N := N) f w b t h y := fun y hy => by
-    rw [← he_mp.integral_comp' (φ y)]
-    simp_rw [hφ_comp y]
-    exact integral_prod _ ((hmemLp_u y hy).integrable one_le_two)
-  -- Verify `hv` and `hκ` for `abs_perturbation_defect_le_of_second_difference`.
-  have hv_bound : ∀ y0 ∈ ({u p - s, u p, u p + s} : Set ℝ),
-      ∫ ω, |φ (Function.update u p y0) ω - ∫ ω', φ (Function.update u p y0) ω' ∂(P₀.prod PJ)|
-        ∂(P₀.prod PJ) ≤
-      √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 2 * (C : ℝ) ^ 2 * rPo) := by
-    intro y0 hy0
-    have hyv : ∀ q, |Function.update u p y0 q| ≤ K := fun q => by
-      by_cases hq : q = p
-      · subst hq
-        simp only [Function.update_self]
-        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hy0
-        rcases hy0 with h1 | h2 | h3
-        · rw [h1]; exact hminusK
-        · rw [h2]; exact hu q
-        · rw [h3]; exact hplusK
-      · simp only [Function.update_of_ne hq]; exact hu q
-    have hmemP := hmemLp_u (Function.update u p y0) hyv
-    have hvar := variance_enrichedLogPartition_poisson_le hN hf hC w h0 hm hb
-      hb0 hyv rPo
-    have hL1 := (integral_abs_sub_integral_le_sqrt_variance hmemP).trans (Real.sqrt_le_sqrt hvar)
-    have h1 : ∫ ω, |φ (Function.update u p y0) ω -
-          ∫ ω', φ (Function.update u p y0) ω' ∂(P₀.prod PJ)| ∂(P₀.prod PJ) =
-        ∫ d, |enrichedLogPartition f w h b (Function.update u p y0) d.1 d.2 -
-          ∫ d', enrichedLogPartition f w h b (Function.update u p y0) d'.1 d'.2 ∂P| ∂P := by
-      rw [← he_mp.integral_comp' (fun ω => |φ (Function.update u p y0) ω -
-          ∫ ω', φ (Function.update u p y0) ω' ∂(P₀.prod PJ)|),
-        ← he_mp.integral_comp' (φ (Function.update u p y0))]
-      simp_rw [hφ_comp]
-    rw [h1]
-    exact hL1
-  have hu_plus : ∀ q, |Function.update u p (u p + s) q| ≤ K := fun q => by
-    rcases eq_or_ne q p with rfl | hq
-    · simpa using hplusK
-    · simpa [hq] using hu q
-  have hu_minus : ∀ q, |Function.update u p (u p - s) q| ≤ K := fun q => by
-    rcases eq_or_ne q p with rfl | hq
-    · simpa using hminusK
-    · simpa [hq] using hu q
-  have hκ' : ∫ ω, φ (Function.update u p (u p + s)) ω ∂(P₀.prod PJ) +
-      ∫ ω, φ (Function.update u p (u p - s)) ω ∂(P₀.prod PJ) -
-      2 * ∫ ω, φ u ω ∂(P₀.prod PJ) ≤ κ := by
-    rw [hmean_eq _ hu_plus, hmean_eq _ hu_minus, hmean_eq u hu]
-    exact hκ
-  -- Apply `abs_perturbation_defect_le_of_second_difference` and transport back along `e`.
-  have hdef := abs_perturbation_defect_le_of_second_difference (P₀ := P₀) (H := H)
-    (c := jointMonomialVec (N := N) (L := L)) (b := b) (G := G) (φ := φ)
-    hHm hHZ hb hb0 (fun x q => dotProduct_jointMonomialVec_self hN x q)
-    (fun _ _ => rfl) (fun _ _ => rfl) hu hbp hup hs hv_bound hκ' r₀ hΦ
-  have hrew1 : ∫ ω, ∫ σ, Φ (fun i => σ (some i)) *
-        (∑ i ∈ univ.erase r₀, jointMonomialVec (σ (some r₀)) p ⬝ᵥ jointMonomialVec (σ (some i)) p -
-          Fintype.card R * (jointMonomialVec (σ (some r₀)) p ⬝ᵥ jointMonomialVec (σ none) p))
-        ∂(Measure.pi fun _ : Option R => G u ω) ∂(P₀.prod PJ) =
-      ∫ d, ∫ σ, Φ (fun i => σ (some i)) *
-        (∑ i ∈ univ.erase r₀, M (σ (some r₀)) (σ (some i)) -
-          Fintype.card R * M (σ (some r₀)) (σ none))
-        ∂(Measure.pi fun _ : Option R => μ d) ∂P := by
-    rw [← he_mp.integral_comp']
-    simp_rw [hG_comp, dotProduct_jointMonomialVec]
-    rfl
-  have hrew2 : ∫ ω, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => G u ω) ∂(P₀.prod PJ) =
-      ∫ d, ∫ σ, Φ σ ∂(Measure.pi fun _ : R => μ d) ∂P := by
-    rw [← he_mp.integral_comp']
-    simp_rw [hG_comp]
-  have hrew3 : ∫ ω, ∫ σ, jointMonomialVec (σ 0) p ⬝ᵥ jointMonomialVec (σ 1) p
-        ∂(Measure.pi fun _ : Fin 2 => G u ω) ∂(P₀.prod PJ) =
-      ∫ d, ∫ σ, M (σ 0) (σ 1) ∂(Measure.pi fun _ : Fin 2 => μ d) ∂P := by
-    rw [← he_mp.integral_comp']
-    simp_rw [hG_comp, dotProduct_jointMonomialVec]
-    rfl
-  rw [hrew1, hrew2, hrew3] at hdef
+        2 * (C : ℝ) ^ 2 * (N * t).toNNReal)) / (s * u p * b p ^ 2) := by
+  have hsnd := fun g : Unit × (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) ×
+      (ℕ → Fin N → ℝ))) → ℝ => (Measure.dirac_prod (ν := (poissonMeasure (N * t).toNNReal).prod
+        enrichedLaw[N, L]) ()) ▸ (measurableEmbedding_prodMk_left ()).integral_map
+          (μ := (poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L]) g
+  have hupd : ∀ y0, |y0| ≤ K → ∀ q, |update u p y0 q| ≤ K := fun y0 hy0 =>
+    (Function.forall_update_iff u fun _ z => |z| ≤ K).2 ⟨hy0, fun q _ => hu q⟩
+  have hmemLp := fun (y : ℕ × ℕ → ℝ) (hy : ∀ q, |y q| ≤ K) =>
+    memLp_two_enrichedLogPartition_poisson hN hf hC w h0 hm hb hb0 hy (N * t).toNNReal
+  have hmean : ∀ y, (∀ q, |y q| ≤ K) → ∫ q : Unit × _, enrichedLogPartition f w h b y q.2.1 q.2.2
+      ∂(Measure.dirac ()).prod ((poissonMeasure (N * t).toNNReal).prod enrichedLaw[N, L]) =
+      enrichedMeanLogPartition (N := N) f w b t h y := fun y hy => by
+    rw [hsnd]
+    exact integral_prod _ ((hmemLp y hy).integrable one_le_two)
+  have hdef := abs_enriched_ghirlandaGuerra_defect_le_of_random_weights hN hf
+    (μ := Measure.dirac ()) (w := fun _ => w) (κ := κ) (fun _ => measurable_const) hb hb0 hu hbp
+    hup hs
+    (N * t).toNNReal (fun y hy => ((hmemLp y hy).integrable one_le_two).comp_snd _)
+    (v := √(N * h (Fin.last r) + K ^ 2 * ∑' q, b q ^ 2 + 2 * (C : ℝ) ^ 2 * (N * t).toNNReal))
+    (fun y0 hy0 => by
+      have hy := hupd y0 (by rcases hy0 with rfl | rfl | rfl <;> first | assumption | exact hu p)
+      rw [hsnd, hsnd]
+      exact integral_abs_enrichedLogPartition_sub_le_poisson hN hf hC w h0 hm hb hb0 hy _)
+    (by rw [hmean _ (hupd _ hplusK), hmean _ (hupd _ hminusK), hmean _ hu]; exact hκ) r₀ hΦ
+  rw [hsnd, hsnd, hsnd] at hdef
   exact hdef
 
 /-- **Synchronization of spin and tree overlaps gives the block averages of the quantile**
@@ -1414,24 +1466,12 @@ theorem integral_spin_mul_indicator_tree_ge_eq_tail_integral {r : ℕ} {ζ : ℕ
     (hdiag : ∀ᵐ B ∂μ, (B 0 0).1 ≤ 1 ∧ (B 0 0).2 ≤ 1)
     {p : ℝ → ℝ} (hp : IsQuantilePath (μ.map fun B l l' => (B l l').1) p)
     (hT : (volume.restrict (Set.Ioo (0 : ℝ) 1)).map
-      (stepPath (r + 1) ζ fun i => if i = 0 then 0 else (i : ℝ) / (r + 1 : ℝ)) =
+      (stepPath (r + 1) ζ fun i => (i : ℝ) / (r + 1 : ℝ)) =
       μ.map fun B => (B 0 1).2) (j : ℕ) (hj : j ≤ r + 1) :
     ∫ B, (B 0 1).1 * (if ((j + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂μ =
       ∫ u in ζ j..1, p u := by
-  let qT : ℕ → ℝ := fun i => if i = 0 then 0 else (i : ℝ) / (r + 1 : ℝ)
-  have hstepT : IsStepPath (r + 1) ζ qT := {
-    weight_zero := hζ0
-    weight_last := hζlast
-    strictMonoOn_weight := hζmono
-    value_zero := by simp [qT]
-    monotoneOn_value := fun a _ b _ hab => by
-      simp only [qT]
-      split_ifs with ha hb
-      · exact le_rfl
-      · positivity
-      · omega
-      · exact div_le_div_of_nonneg_right (Nat.cast_le.2 hab) (by positivity)
-  }
+  let qT : ℕ → ℝ := fun i => (i : ℝ) / (r + 1 : ℝ)
+  have hstepT : IsStepPath (r + 1) ζ qT := isStepPath_natCast_div hζ0 hζlast hζmono (by positivity)
   have hR_map : (volume.restrict (Set.Ioo (0 : ℝ) 1)).map p = μ.map fun B => (B 0 1).1 := by
     rw [hp.map_eq, Measure.map_map (by fun_prop) (by fun_prop)]
     rfl
@@ -1465,9 +1505,8 @@ theorem integral_spin_mul_indicator_tree_ge_eq_tail_integral {r : ℕ} {ζ : ℕ
       g (p u, stepPath (r + 1) ζ qT u) = Set.indicator (Set.Ico (ζ j) 1) p u := by
     intro u hu
     obtain ⟨i, hi, hui⟩ := hstepT.exists_mem_Ico ⟨hu.1.le, hu.2⟩
-    have hval : stepPath (r + 1) ζ qT u = ((i + 1 : ℕ) : ℝ) / (r + 1 : ℝ) := by
-      rw [hstepT.stepPath_of_mem_Ico hi hui]
-      simp [qT]
+    have hval : stepPath (r + 1) ζ qT u = ((i + 1 : ℕ) : ℝ) / (r + 1 : ℝ) :=
+      hstepT.stepPath_of_mem_Ico hi hui
     have hge : ((j + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ ((i + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ↔ j ≤ i := by
       rw [div_le_div_iff_of_pos_right (by positivity : (0 : ℝ) < (r + 1 : ℝ))]
       exact_mod_cast Nat.succ_le_succ_iff

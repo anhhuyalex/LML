@@ -3212,7 +3212,8 @@ Formalized in \texttt{ForMathlib/MeasureTheory/Measure/TiltedMeasurable.lean}.
 
 \begin{theorem}[The annealed overlap array is exchangeable and positive semidefinite]
   \label{thm:sg:annealed-gram}
-  \lean{ProbabilityTheory.annealed_gram_array, SpinGlasses.posSemidef_overlap_and_self_eq_one,
+  \lean{ProbabilityTheory.annealed_array,
+        ProbabilityTheory.annealed_gram_array, SpinGlasses.posSemidef_overlap_and_self_eq_one,
         SpinGlasses.sk_annealed_gram_array,
         MeasureTheory.measurable_count_tilted}
   \leanok
@@ -3231,6 +3232,11 @@ $\omega$, the $\sigma^l$, $l\in T$, are i.i.d.\ with law $\nu_\omega$:
 Then $\Lambda$ is a probability measure, $\Lambda$-almost every $A$ is positive semidefinite with
 $A_{l,l}\in B$ for all $l$, and $\Lambda$ is invariant under $A\mapsto(A_{e(l),e(l')})_{l,l'}$ for every
 injection $e:T\to T$.
+
+More generally, for a measurable kernel $c$ with values in any measurable space $E$, $\Lambda$ is
+a probability measure, invariant under all injections, and carried by every measurable set of
+arrays that contains all the arrays $(c(\sigma^l,\sigma^{l'}))_{l,l'}$; the statement above is the
+case of the positive semidefinite arrays with diagonal in $B$.
 
 This applies to the SK model with $N\ge1$: take $X=\Sigma_N$, $c(\sigma,\tau)=N^{-1}\sigma\cdot\tau$ and
 the Gibbs measures $\nu_\omega(\sigma)\propto e^{f(\omega,\sigma)}$, where every $f(\cdot,\sigma)$ is
@@ -9576,6 +9582,7 @@ if $\zeta_l\ne0$, and $f_l(x)=x+c$ if $\zeta_l=0$.
 
 \begin{theorem}[The recursion as a free energy of the cascade]\label{thm:sg:parisi-recursion-cascade}
   \lean{SpinGlasses.ae_cascadeWeight_pos_and_hasSum,
+        SpinGlasses.ae_cascadeLaw_cascadeWeight_pos_and_hasSum,
         SpinGlasses.toReal_tsum_cascade_mul_ofReal,
         SpinGlasses.integral_log_tsum_cascadeWeight_mul_exp,
         SpinGlasses.integral_log_tsum_cascadeWeight_mul_exp_linear,

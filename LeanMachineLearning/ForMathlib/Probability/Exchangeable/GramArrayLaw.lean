@@ -31,10 +31,15 @@ its entries lie in `[-1, 1]`.
 
 ## Main declarations
 
+* `ProbabilityTheory.annealed_array`: the law of the array `c (σˡ) (σˡ')` of an i.i.d. sample from
+  a random measure, for any kernel `c`, is exchangeable and carried by every measurable set of
+  arrays that contains all the arrays of the kernel.
 * `ProbabilityTheory.annealed_gram_array`: the law of `(c (σˡ) (σˡ'))` is a probability measure,
   concentrated on positive semidefinite arrays, and exchangeable.
 * `ProbabilityTheory.isCompact_setOf_exchangeable_arrays`: the laws of exchangeable arrays with
   values in a compact set form a compact set.
+* `ProbabilityTheory.isCompact_setOf_posSemidef_pair_diag_mem`: the arrays of pairs with positive
+  semidefinite components and diagonals in compact sets form a compact set.
 * `ProbabilityTheory.exists_tendsto_exchangeable_arrays`: a sequence of exchangeable laws on a
   compact set of arrays has a weakly convergent subsequence, with an exchangeable limit on the same
   set.
@@ -57,6 +62,31 @@ section Annealed
 
 variable {Ω α : Type*} [MeasurableSpace Ω] [MeasurableSpace α]
 
+/-- **The annealed law of the array of a sample.** Let `ν ω` be a measurable family of probability
+measures on `α` (random Gibbs measures, with disorder `ω ~ P`) and `c` a measurable kernel on `α`
+with values in any measurable space `E`. Then the law `Λ` of the array `(c (σˡ) (σˡ'))_{l,l'}` of
+i.i.d. replicas `σˡ ~ ν ω`, averaged over `ω`, is a probability measure on arrays, carried by every
+measurable set `S` of arrays that contains all the arrays `(c (σ l) (σ l'))`, and invariant under
+every injective re-indexing of the replicas. The index type `T` of the replicas is arbitrary. -/
+theorem annealed_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω → Measure α}
+    [∀ ω, IsProbabilityMeasure (ν ω)] (hν : Measurable ν) {E : Type*} [MeasurableSpace E]
+    {c : α → α → E} (hc : Measurable fun p : α × α => c p.1 p.2) {T : Type*}
+    {S : Set (T → T → E)} (hS : MeasurableSet S)
+    (hcS : ∀ σ : T → α, (fun l l' => c (σ l) (σ l')) ∈ S) {Λ : Measure (T → T → E)}
+    (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : T => ν ω).map
+      fun σ l l' => c (σ l) (σ l')) :
+    IsProbabilityMeasure Λ ∧ (∀ᵐ A ∂Λ, A ∈ S) ∧
+      ∀ e : T → T, Injective e → Λ.map (fun A l l' => A (e l) (e l')) = Λ := by
+  have hR : Measurable fun (σ : T → α) (l l' : T) => c (σ l) (σ l') :=
+    measurable_array_of_uncurry hc
+  have hbind : IsProbabilityMeasure (P.bind fun ω => Measure.infinitePi fun _ : T => ν ω) :=
+    isProbabilityMeasure_bind (Measure.measurable_infinitePi_const hν).aemeasurable
+      (ae_of_all _ fun ω => inferInstance)
+  subst hΛ
+  exact ⟨inferInstance, (ae_map_iff hR.aemeasurable hS).2 (ae_of_all _ hcS), fun e he =>
+    (Measure.measurePreserving_array_comp (Measure.measurePreserving_comp_bind_infinitePi hν he) hR
+      hR fun _ _ _ => rfl).map_eq⟩
+
 /-- **The annealed law of the overlap array** (Panchenko Eq. (1.74)).  Let `ν ω` be a measurable
 family of probability measures on `α` (random Gibbs measures, with disorder `ω ~ P`) and `c` a
 measurable positive semidefinite kernel on `α` whose diagonal has values in a measurable set `B`.
@@ -75,22 +105,13 @@ theorem annealed_gram_array {P : Measure Ω} [IsProbabilityMeasure P] {ν : Ω �
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : T => ν ω).map
       fun σ l l' => c (σ l) (σ l')) :
     IsProbabilityMeasure Λ ∧ (∀ᵐ A ∂Λ, (Matrix.of A).PosSemidef ∧ ∀ l, A l l ∈ B) ∧
-      ∀ e : T → T, Injective e → Λ.map (fun A l l' => A (e l) (e l')) = Λ := by
-  have hR : Measurable fun (σ : T → α) (l l' : T) => c (σ l) (σ l') :=
-    measurable_array_of_uncurry hc
-  have hbind : IsProbabilityMeasure (P.bind fun ω => Measure.infinitePi fun _ : T => ν ω) :=
-    isProbabilityMeasure_bind (Measure.measurable_infinitePi_const hν).aemeasurable
-      (ae_of_all _ fun ω => inferInstance)
-  have hmeas : MeasurableSet {A : T → T → ℝ | (Matrix.of A).PosSemidef ∧ ∀ l, A l l ∈ B} := by
-    simp only [ofPred_and, ofPred_forall]
-    exact (isClosed_setOfPred_posSemidef.preimage
-      (continuous_id : Continuous fun A : T → T → ℝ => A)).measurableSet.inter
-      (MeasurableSet.iInter fun l => hB.preimage (by fun_prop))
-  subst hΛ
-  exact ⟨inferInstance, (ae_map_iff hR.aemeasurable hmeas).2
-    (ae_of_all _ fun σ => ⟨hpsd.submatrix σ, fun l => hdiag _⟩), fun e he =>
-    (Measure.measurePreserving_array_comp (Measure.measurePreserving_comp_bind_infinitePi hν he) hR
-      hR fun _ _ _ => rfl).map_eq⟩
+      ∀ e : T → T, Injective e → Λ.map (fun A l l' => A (e l) (e l')) = Λ :=
+  annealed_array hν hc (S := {A | (Matrix.of A).PosSemidef ∧ ∀ l, A l l ∈ B}) (by
+      simp only [ofPred_and, ofPred_forall]
+      exact (isClosed_setOfPred_posSemidef.preimage
+        (continuous_id : Continuous fun A : T → T → ℝ => A)).measurableSet.inter
+        (MeasurableSet.iInter fun l => hB.preimage (by fun_prop)))
+    (fun σ => ⟨hpsd.submatrix σ, fun l => hdiag _⟩) hΛ
 
 end Annealed
 
@@ -136,6 +157,26 @@ theorem isCompact_setOf_exchangeable_arrays {T E : Type*} [Countable T] [Topolog
   simp only [Set.ofPred_and, Set.ofPred_forall]
   exact h1.inter_right (isClosed_iInter fun e => isClosed_iInter fun _ => isClosed_eq
     (ProbabilityMeasure.continuous_map (by fun_prop)) continuous_id)
+
+/-- The arrays of pairs whose two component arrays are positive semidefinite, with diagonal entries
+in given compact sets, form a compact set. -/
+theorem isCompact_setOf_posSemidef_pair_diag_mem {T : Type*} {B₁ B₂ : T → Set ℝ}
+    (h₁ : ∀ l, IsCompact (B₁ l)) (h₂ : ∀ l, IsCompact (B₂ l)) :
+    IsCompact {A : T → T → ℝ × ℝ | (Matrix.of fun l l' => (A l l').1).PosSemidef ∧
+      (Matrix.of fun l l' => (A l l').2).PosSemidef ∧
+      ∀ l, (A l l).1 ∈ B₁ l ∧ (A l l).2 ∈ B₂ l} := by
+  convert ((Matrix.isCompact_setOf_posSemidef_diag_mem h₁).prod
+    (Matrix.isCompact_setOf_posSemidef_diag_mem h₂)).image
+    (f := fun M : Matrix T T ℝ × Matrix T T ℝ => fun l l' => (M.1 l l', M.2 l l')) (by fun_prop)
+    using 1
+  ext A
+  simp only [Set.mem_ofPred_eq, Set.mem_image, Set.mem_prod, Prod.exists]
+  constructor
+  · rintro ⟨h1, h2, hd⟩
+    exact ⟨Matrix.of fun l l' => (A l l').1, Matrix.of fun l l' => (A l l').2,
+      ⟨⟨h1, fun l => (hd l).1⟩, h2, fun l => (hd l).2⟩, rfl⟩
+  · rintro ⟨M₁, M₂, ⟨⟨h1, hd1⟩, h2, hd2⟩, rfl⟩
+    exact ⟨h1, h2, fun l => ⟨hd1 l, hd2 l⟩⟩
 
 /-- **Limits of exchangeable arrays.** If the laws of exchangeable arrays with values in a compact
 set `K` of arrays converge weakly, then the limit gives mass one to `K`, and it is invariant under

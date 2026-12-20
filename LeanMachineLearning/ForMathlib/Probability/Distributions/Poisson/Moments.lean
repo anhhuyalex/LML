@@ -112,6 +112,15 @@ theorem integrable_natCast_poissonMeasure (r : ℝ≥0) :
     Integrable (fun n : ℕ => (n : ℝ)) (poissonMeasure r) := by
   simpa using integrable_smul_poissonMeasure (r := r) (f := fun _ => (1 : ℝ)) (integrable_const _)
 
+/-- **The Poisson mean of a linearly bounded sequence:** if `‖g n‖ ≤ B + C n` for every `n`, then
+`‖∫ g dPo(r)‖ ≤ B + C r`. -/
+theorem norm_integral_poissonMeasure_le_of_norm_le {g : ℕ → E} {B C : ℝ}
+    (hg : ∀ n, ‖g n‖ ≤ B + C * n) (r : ℝ≥0) : ‖∫ n, g n ∂poissonMeasure r‖ ≤ B + C * r := by
+  have hlin := (integrable_natCast_poissonMeasure r).const_mul C
+  refine (norm_integral_le_of_norm_le ((integrable_const B).add hlin) (ae_of_all _ hg)).trans_eq ?_
+  rw [Pi.add_def, integral_add (integrable_const _) hlin, integral_const, probReal_univ, one_smul,
+    integral_const_mul, integral_natCast_poissonMeasure]
+
 /-- The second factorial moment (A.64): `∫ n (n - 1) dPo(λ) = λ²`. -/
 theorem integral_descFactorial_two_poissonMeasure (r : ℝ≥0) :
     ∫ n, (n : ℝ) * (n - 1) ∂poissonMeasure r = (r : ℝ) ^ 2 := by

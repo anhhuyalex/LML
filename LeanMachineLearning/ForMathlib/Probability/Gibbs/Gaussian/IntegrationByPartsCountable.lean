@@ -68,20 +68,8 @@ theorem integral_pi_count_tilted_subtype [Fintype J] [DecidableEq α]
   have hZ : ∑ b : A, Real.exp (f b) = ∑ b ∈ A, g b := by
     simp_rw [hf]; exact Finset.sum_coe_sort A g
   simp_rw [hZ, hf]
-  rw [tsum_eq_sum (s := Fintype.piFinset fun _ : J => A)]
-  · refine Finset.sum_bij (fun σ _ => fun j => (σ j).1) (fun σ _ => ?_) (fun σ _ τ _ h => ?_)
-      (fun τ hτ => ?_) (fun σ _ => ?_)
-    · exact Fintype.mem_piFinset.2 fun j => (σ j).2
-    · exact funext fun j => Subtype.ext (congrFun h j)
-    · refine ⟨fun j => ⟨τ j, Fintype.mem_piFinset.1 hτ j⟩, Finset.mem_univ _, rfl⟩
-    · congr 1
-      refine Finset.prod_congr rfl fun j _ => ?_
-      simp [(σ j).2]
-  · intro σ hσ
-    rw [Fintype.mem_piFinset] at hσ
-    push Not at hσ
-    obtain ⟨j, hj⟩ := hσ
-    rw [Finset.prod_eq_zero (Finset.mem_univ j) (by simp [hj]), zero_mul]
+  exact sum_prod_pi_comp_eq_tsum_ite_mem Subtype.val_injective A
+    (fun a => by simp) (fun a => g a / ∑ b ∈ A, g b) Ψ
 
 /-- **Truncated Gibbs weights:** for positive summable `g`, the normalized weights
 `g a / ∑_{b ∈ A} g b` of a finite set `A` (zero off `A`) are dominated by `g a / g a₀` if `a₀ ∈ A`,

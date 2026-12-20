@@ -306,6 +306,16 @@ theorem isStepPath_const {r : ℝ} (hr : 0 ≤ r) :
     · simp only [ite_true]; split_ifs <;> [exact le_rfl; exact hr]
     · simp only [hp.ne', (hp.trans_le hpp').ne', ite_false, le_refl]
 
+/-- The path with the values `i / d`, for `d ≥ 0`, on the partition `0 = ζ 0 < … < ζ k = 1`: it
+has the value `(i + 1) / d` on `[ζ i, ζ (i + 1))`. -/
+theorem isStepPath_natCast_div (hζ0 : ζ 0 = 0) (hζk : ζ k = 1) (hζ : StrictMonoOn ζ (Iic k))
+    {d : ℝ} (hd : 0 ≤ d) : IsStepPath k ζ fun i => (i : ℝ) / d where
+  weight_zero := hζ0
+  weight_last := hζk
+  strictMonoOn_weight := hζ
+  value_zero := by simp
+  monotoneOn_value := fun _ _ _ _ hij => div_le_div_of_nonneg_right (Nat.cast_le.2 hij) hd
+
 /-- The value of the path with all the weights replaced by `t`. -/
 private theorem parisiRecursion_const_weight_eq (hf : Measurable f)
     (hO : f =O[⊤] fun x => 1 + |x|) (h : IsStepPath k ζ q) (hT : q k ≤ T) (t : ℝ) :

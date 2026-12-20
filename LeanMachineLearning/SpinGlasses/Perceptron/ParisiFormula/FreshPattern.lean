@@ -22,6 +22,8 @@ whose covariance is the overlap. This file computes the limit of the mean of thi
 
 * `SpinGlasses.IsQuantilePath`: the nondecreasing path `p` on `(0, 1)` whose law at a uniform point
   is the law of the overlap of two replicas.
+* `SpinGlasses.exists_isQuantilePath_map_fst`: the spin component of a joint law of arrays `(R, T)`
+  with the joint identities, exchangeability and Gram structure has a quantile path.
 * `SpinGlasses.exists_continuousMap_eq_monotonePathRecursion`: for a measurable function `f` of
   linear growth, one continuous function of the law of the overlap array gives the mean free energy
   of a fresh pattern and, at the laws with the Ghirlanda–Guerra identities, the value of the pattern
@@ -65,6 +67,29 @@ theorem exists_isQuantilePath {Γ : Measure (ℕ → ℕ → ℝ)} [IsProbabilit
   obtain ⟨p, h1, h2, h3⟩ := exists_monotoneOn_map_restrict_Ioo_eq hae
   exact ⟨p, ⟨h1, h2⟩, h3⟩
 
+/-- **The first component of a joint overlap law has a quantile path.** If a law `μ` of arrays of
+pairs satisfies the joint Ghirlanda–Guerra identities, is invariant under the permutations of
+finitely many replicas, and its first component is almost surely positive semidefinite with
+diagonal `1`, then the law of the first component has a quantile path. -/
+theorem exists_isQuantilePath_map_fst {μ : Measure (ℕ → ℕ → ℝ × ℝ)} [IsProbabilityMeasure μ]
+    (hgg : GhirlandaGuerra μ)
+    (hexch : ∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
+      μ.map (fun B l l' => B (e l) (e l')) = μ)
+    (hR : ∀ᵐ B ∂μ, (Matrix.of fun l l' => (B l l').1).PosSemidef ∧ ∀ l, (B l l).1 = 1) :
+    ∃ p, IsQuantilePath (μ.map fun B l l' => (B l l').1) p := by
+  have hm : Measurable fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1 := by fun_prop
+  have : IsProbabilityMeasure (μ.map fun B l l' => (B l l').1) :=
+    (Measure.isProbabilityMeasure_map_iff hm.aemeasurable).2 inferInstance
+  have hS := (Matrix.isCompact_setOf_posSemidef_diag_mem (ι := ℕ) (𝕜 := ℝ)
+    (B := fun _ => {1}) fun _ => isCompact_singleton).isClosed.measurableSet
+  have hae := (ae_map_iff hm.aemeasurable hS).2 (hR.mono fun B hB => ⟨hB.1, fun l => hB.2 l⟩)
+  refine exists_isQuantilePath ⟨hgg.map measurable_fst, fun e he => ?_,
+    hae.mono fun R hR => hR.1, hae.mono fun R hR l => hR.2 l⟩
+  calc _ = (μ.map fun B l l' => B (e l) (e l')).map fun B l l' => (B l l').1 := by
+        rw [Measure.map_map (by fun_prop) hm, Measure.map_map hm (by fun_prop)]
+        rfl
+    _ = _ := by rw [hexch e he]
+
 /-- The quantile path is unique up to null sets. -/
 theorem IsQuantilePath.ae_eq {Γ : Measure (ℕ → ℕ → ℝ)} {p p' : ℝ → ℝ} (h : IsQuantilePath Γ p)
     (h' : IsQuantilePath Γ p') : p =ᵐ[volume.restrict (Ioo 0 1)] p' :=
@@ -82,9 +107,9 @@ theorem isQuantilePath_cascade {r : ℕ} {ζ q : ℕ → ℝ} (hζ0 : ∀ p < r,
       ((if p.val < r then ζ p.val else 1) - (if p.val = 0 then 0 else ζ (p.val - 1))) •
         Measure.dirac (q p)) :
     IsQuantilePath Γ (stepPath (r + 1)
-      (fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1) fun i => q (i - 1)) := by
+      cascadePartition[r, ζ] fun i => q (i - 1)) := by
   have h := isStepPath_cascade hζ0 hζ1 hmono hq hq0
-  set w : ℕ → ℝ := fun i => if i = 0 then 0 else if i ≤ r then ζ (i - 1) else 1 with hw
+  set w : ℕ → ℝ := cascadePartition[r, ζ] with hw
   refine ⟨h.isMonotonePath (by simp [hqr]), ?_⟩
   rw [h01, h.map_stepPath, Measure.sum_fintype, ← Fin.sum_univ_eq_sum_range
     (fun i => ENNReal.ofReal (w (i + 1) - w i) •
@@ -136,7 +161,7 @@ private theorem exists_continuousMap_eq_monotonePathRecursion_of_lipschitzWith
     (hq0 n) (hqr n) (h01 n)
   -- the values at the cascades
   have hval : ∀ n, Φ (Γ' n) = stepPathRecursion f 1 (r n + 1)
-      (fun i => if i = 0 then 0 else if i ≤ r n then ζ n (i - 1) else 1)
+      cascadePartition[r n, ζ n]
       fun i => q n (i - 1) := fun n => by
     obtain ⟨G, hGp, hG⟩ := exists_kernel_cascade (r n) (hζ0 n) (hζ1 n) (hmono n)
     have hqm := (hq n).monotoneOn
