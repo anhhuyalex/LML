@@ -145,6 +145,7 @@ theorem hasDerivAt_betheFreeEntropy_psi {i : ι} {a : F} (ha : i ∈ scope a) (s
     simp only [and_self, ite_true]
   · rfl
 
+omit [Fintype ι] [Fintype F] in
 /-- The factor partition function `Zᵃ'` as a function of the message `χ j a t`: its derivative is
 the sum over the configurations with `y j = t` for `a' = a`, and zero otherwise. -/
 private theorem hasDerivAt_factorPartition_chi {j : ι} {a : F} (ha : j ∈ scope a) (t : Λ) (a' : F) :
@@ -181,6 +182,7 @@ private theorem hasDerivAt_factorPartition_chi {j : ι} {a : F} (ha : j ∈ scop
     simp_rw [e]
     exact hasDerivAt_const _ _
 
+omit [Fintype ι] [Fintype F] in
 /-- The edge partition function `Zⁱ'ᵇ` as a function of the message `χ j a t`: its derivative is
 `ψ a j t` for `(i', b) = (j, a)` and zero otherwise. -/
 private theorem hasDerivAt_edgePartition_chi {j : ι} {a : F} (t : Λ) (i' : ι) (b : F) :

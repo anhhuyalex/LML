@@ -277,17 +277,17 @@ theorem integrable_sub_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : ℝ≥0}
 /-- **Chen–Stein for exchangeable summands**: if `a n k` does not depend on `k < n` (it equals
 `a n (n - 1)`), the mean over a Poisson number `n` of `∑_{k < n} a n k` is `r` times the mean of
 `a (n + 1) n`. -/
-theorem integral_sum_range_poissonMeasure_of_swap {r : ℝ≥0} {a : ℕ → ℕ → ℝ}
+theorem integral_sum_range_poissonMeasure_of_swap {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {r : ℝ≥0} {a : ℕ → ℕ → E}
     (hb : Integrable (fun n => a (n + 1) (n + 1 - 1)) (poissonMeasure r))
     (hswap : ∀ n k, k < n → a n k = a n (n - 1)) :
     ∫ n, ∑ k ∈ range n, a n k ∂poissonMeasure r =
-      r * ∫ n, a (n + 1) (n + 1 - 1) ∂poissonMeasure r := by
-  have h := integral_smul_poissonMeasure (r := r) (f := fun n => a n (n - 1)) hb
-  simp only [smul_eq_mul] at h
-  rw [← h]
+      (r : ℝ) • ∫ n, a (n + 1) (n + 1 - 1) ∂poissonMeasure r := by
+  rw [← integral_smul_poissonMeasure (r := r) (f := fun n => a n (n - 1)) hb]
   refine integral_congr_ae (.of_forall fun n => ?_)
   simp only
-  rw [sum_congr rfl fun k hk => hswap n k (mem_range.1 hk), sum_const, card_range, nsmul_eq_mul]
+  rw [sum_congr rfl fun k hk => hswap n k (mem_range.1 hk), sum_const, card_range,
+    Nat.cast_smul_eq_nsmul]
 
 /-- **Exchangeability of the replaced summand**: the mean effect of replacing the `k`-th of `n`
 i.i.d. summands does not depend on `k < n` (swap coordinates `k` and `n - 1`). Here `t n k` is

@@ -4364,7 +4364,8 @@ of $e$ is the only other factor; for $\chi_{e\to v}$ it reads the second equatio
   \lean{Finpartition.Pairing.card_eq_of_card_eq, Finpartition.Pairing.card_partner_eq,
         Finpartition.Pairing.card_mul_card_partner_eq, Finpartition.Pairing.card_insert_subset_parts,
         Finpartition.Pairing.card_subset_parts, Finpartition.Pairing.card_mul_card_mem_parts,
-        Finpartition.Pairing.card_sub_one_mul_sum_sum_parts}
+        Finpartition.Pairing.card_sub_one_mul_sum_sum_parts, Finset.card_filter_powersetCard_two_eq_sum_choose,
+        Finpartition.Pairing.card_sub_one_mul_sum_card_loops}
   \leanok
 \zksource{Chapter 4, Exercise~4.2 and Chapter 6, Exercise~6.3 (c): random regular graphs}
 Let $H$ be a finite set (the half-edges, $d$ at each vertex), and take a uniform pairing of $H$. The number of pairings
@@ -4374,7 +4375,9 @@ a fraction $(|H|-2k-1)!!/(|H|-1)!!$. For any weight $f$ of the pairs,
 \[
 (|H|-1)\sum_{P}\sum_{B\in P}f(B)=\#\{P\}\sum_{B\subseteq H,\ |B|=2}f(B),
 \]
-the linearity of expectation that gives the expected numbers of loops, double edges and short cycles.
+the linearity of expectation that gives the expected numbers of loops, double edges and short cycles. With a map $v$ from
+half-edges to vertices, a block is a loop if both half-edges have the same vertex, and
+$(|H|-1)\sum_P\#\mathrm{loops}(P)=\#\{P\}\sum_x\binom{d_x}{2}$, with $d_x$ the number of half-edges at $x$.
 \end{lemma}
 \begin{proof}
   \leanok

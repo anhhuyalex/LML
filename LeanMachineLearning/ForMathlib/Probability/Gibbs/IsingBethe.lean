@@ -44,7 +44,8 @@ otherwise (Knaster–Tarski on the monotone cavity map of `[0, max J 0]`). -/
 theorem exists_nonneg_isFixedPt_ising_cavity (hJ0 : ∀ e ∈ G.edgeSet, 0 ≤ J e)
     (hh : ∀ i, 0 ≤ h i) :
     ∃ w : V → V → ℝ, 0 ≤ w ∧ ∀ i j, w i j = if G.Adj i j then
-      artanh (tanh (J s(i, j)) * tanh (h i + ∑ k ∈ (G.neighborFinset i).erase j, w k i)) else 0 := by
+      artanh (tanh (J s(i, j)) *
+        tanh (h i + ∑ k ∈ (G.neighborFinset i).erase j, w k i)) else 0 := by
   set θ : (V → V → ℝ) → V → V → ℝ :=
     fun w i j => h i + ∑ k ∈ (G.neighborFinset i).erase j, w k i with hθ
   set U : V → V → ℝ := fun i j => max (J s(i, j)) 0 with hU

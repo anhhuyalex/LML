@@ -43,12 +43,12 @@ Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e 
 
 **Open to-dos found in this review.** For each item: the file and declaration, what to do, the existing lemma to reuse, and the effort.
 
-- [ ] **Z1. `set_option quotPrecheck false` and duplicated notations.** `SparseFerromagnet.lean` (three notations) and `SparseFreeEntropy.lean` (two) each declare a `local notation` under `set_option quotPrecheck false in`, a check that is switched off. This goes against the rule not to disable hygiene or checks in new code. The notations `𝒯[c, ρ, f, J]` (the Poisson cavity map) and `⟪g⟫[G, f, J, ω]` (the Gibbs average) are copied word for word in both files, and `SparseFreeEntropy.lean` imports `SparseFerromagnet.lean`. Declare each notation once, as a `scoped notation` in `SparseFerromagnet.lean`, with fully qualified names (`Finset.range`, `Real.tanh`, `Real.artanh`, `MeasureTheory.Measure.count.tilted`), so that the check passes. If it still fails, record the reason in `docs/papercuts.md`. `SparseBetheFreeEntropyLimit.lean` (line 270) writes the same cavity map out; use the notation there too. Effort S.
-- [ ] **Z2. Proofs longer than 80 lines.** `RandomFieldCavity.exists_isFixedPt_zeroTemperature_magnetized` (275 lines), `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` (194), `Bethe.prod_lintegral_bpProduct_le_of_correlation` (191) and `prod_sum_bpProduct_le_of_attractive` (142), `SparseFerromagnet.tendsto_integral_covariance_binomialRandom` (164) and `tendsto_integral_magnetization_binomialRandom` (110), `SparseFreeEntropy.tendsto_integral_pair_binomialRandom` (126), `IsingEnergy.integral_tilted_isingEnergy_mul_le` (121), `PottsBP.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` (103), `IsingBethe.exists_ising_bpFixedPoint` (101), `CompoundPoissonVariation.integral_sum_replace_compound` (91), `BetheFreeEntropy.hasDerivAt_betheFreeEntropy_chi` (89), `SparseBetheFreeEntropy.hasDerivAt_sparseBetheFreeEntropy` (81). Split them along the numbered steps of the notes. The first and the fixed-point step of the second have the most self-contained pieces. Effort M.
-- [ ] **Z3. `classical`.** `IsingPairCorrelation.lean` (13 occurrences, `open Classical in`, kept in R15), `SparseFerromagnet.lean` (6), `IsingRecursionBounds.lean` (5), `IsingEnergy.lean` and `SparseFreeEntropy.lean` (4 each), `FactorGraphMatching.lean` (2), `SparseBetheFreeEntropyLimit.lean` (1). R15 explains the theorems quantified over all graphs of G(V, p). For the other files, delete each occurrence, rebuild, and keep only those whose proofs fail. Effort S.
-- [ ] **Z4. Rest of M12.** `MeasureTheory.integral_pi_fin_two_eq_integral_prod` (`Constructions/Pi.lean`) is used once outside its file. The same two-replica step is still written through `measurePreserving_finTwoArrow` in `FreeEnergyComparison.lean` (line 119), `GaussianSmoothingPath.lean` (188), `DovbyshSudakovLimit.lean` (159, 271) and `RandomParameterCounterexample.lean` (56). Use the lemma where the integrand has the form g (x 0) (x 1). Effort S.
-- [ ] **Z5. `unfold` outside the new files.** `IsingEnergy.lean` line 159 (`by unfold isingEnergy; fun_prop`): add `isingEnergy_def` or teach `fun_prop` the definition. Effort S.
-- [ ] **Z6. `let` in statements.** `SimpleGraph.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` and `SimpleGraph.IsTree.potts_bethe` (`PottsBP.lean`) bind the normalized messages with `let χ := …` in the statement. Take `χ` as an argument with the hypothesis `hχ : ∀ i j s, χ i j s = …`, as `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` already does. Effort S.
+- [x] **Z1. `set_option quotPrecheck false` and duplicated notations (done 2026-12-20).** The three notations `𝒯[c, ρ, f, J]`, `rec[…]` and `⟪g⟫[G, f, J, ω]` are now declared once, as `scoped notation` in `SparseFerromagnet.lean`, with fully qualified names and no `quotPrecheck` override. The check rejects dot notation (`μ.prod ν`, `.map`) and numeric projections (`q.1.2`) in the right-hand side, so the notation uses `Measure.prod`, `Measure.map`, `Prod.fst`/`Prod.snd` and the ascription `(Prod.snd q : ℕ → ℝ) i`. The two copies in `SparseFreeEntropy.lean` are deleted, and `SparseBetheFreeEntropyLimit.lean` states its fixed point as `𝒯[c, ρ, f, J] ν = ν`.
+- [x] **Z2. Proofs longer than 80 lines (3 of 13 split 2026-12-20; the rest kept).** Split: `CompoundPoissonVariation.integral_sum_replace_compound` (91 → 66 lines) through the generic `integral_sum_range_poissonMeasure_of_swap` (Chen–Stein for exchangeable summands) and the private `integral_replace_term_swap`; `BetheFreeEntropy.hasDerivAt_betheFreeEntropy_chi` through `hasDerivAt_factorPartition_chi` and `hasDerivAt_edgePartition_chi`; `IsingBethe.exists_ising_bpFixedPoint` through `exists_nonneg_isFixedPt_ising_cavity` (the least fixed point of the cavity map, Knaster–Tarski). Kept, with the reason: `RandomFieldCavity.exists_isFixedPt_zeroTemperature_magnetized` (275), `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` (194), `Bethe.prod_lintegral_bpProduct_le_of_correlation` (191) and `prod_sum_bpProduct_le_of_attractive` (142), `SparseFerromagnet.tendsto_integral_covariance_binomialRandom` (164) and `tendsto_integral_magnetization_binomialRandom` (110), `SparseFreeEntropy.tendsto_integral_pair_binomialRandom` (126), `IsingEnergy.integral_tilted_isingEnergy_mul_le` (121), `PottsBP.IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` (about 100) and `SparseBetheFreeEntropy.hasDerivAt_sparseBetheFreeEntropy` (81). Each one is a chain of `have`s sharing a dozen local definitions (`set`), so a split needs five or more lemmas with long explicit signatures and no new mathematics; the first split above shows the pattern when a step has a nameable statement.
+- [x] **Z3. `classical` (checked 2026-12-20; all occurrences are needed).** The `classical` tactic lines of `IsingRecursionBounds.lean` (5), `IsingEnergy.lean` (4) and `FactorGraphMatching.lean` (2) and the `open Classical in` lines of `SparseFerromagnet.lean` were deleted and the files rebuilt: every one fails (`DecidableEq V` for an arbitrary finite `V`; `Fintype G.edgeSet` for a graph `G` that varies in `∫ G, …`, which cannot carry a `DecidableRel` instance; `Fintype (incidence scope).edgeSet`). They stay, as R15 records for `IsingPairCorrelation.lean`; `SparseFreeEntropy.lean` (4) and `SparseBetheFreeEntropyLimit.lean` (1) have the same cause as `SparseFerromagnet.lean`.
+- [x] **Z4. Rest of M12 (done 2026-12-20).** `integral_pi_fin_two_eq_integral_prod` now replaces `measurePreserving_finTwoArrow …integral_comp'` in `FreeEnergyComparison.lean` and `GaussianSmoothingPath.lean`. The other three call sites (`DovbyshSudakovLimit.lean` twice, `RandomParameterCounterexample.lean`) use the `MeasurePreserving` structure itself (integrability transfer, composition with `restrict_infinitePi`), not an equality of integrals, so the lemma does not apply.
+- [x] **Z5. `unfold` outside the new files (done 2026-12-20).** `IsingEnergy.lean` now uses `simp only [isingEnergy_apply]; fun_prop`.
+- [x] **Z6. `let` in statements (done 2026-12-20).** `IsTree.mul_prod_bpEdge_eq_prod_bpVertex_real` and `IsTree.potts_bethe` take `χ` and `hχ : ∀ i j s, χ i j s = (m i j s * (∫⁻ t, m i j t ∂count)⁻¹).toReal`, as `FactorGraph.prod_edge_bethe_eq_prod_vertex_bethe` does.
 
 Two Octo searches (the Potts edge weight against a normalized message; the Bethe formula on a tree factor graph) returned only the declarations themselves and the pairwise theorems they are derived from, so no new duplicate was found there.
 
@@ -1350,9 +1350,12 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
       * `Pairing.card_insert_subset_parts`, `Pairing.card_subset_parts`: the pairings containing
         `k` prescribed disjoint pairs are in number `#Pairing t` for `|t| + 2k = |s|`, i.e. the
         probability is `(|s|-2k-1)!!/(|s|-1)!!` (with `Pairing.card_eq_factorial_div`).
-      Open (each a separate step, in this order): (1) the graph of a pairing, with the degree
-      sequence fixed by the half-edge to vertex map, and expected counts of loops and double
-      edges (`O(1)` by the two lemmas above); (2) expected number of short cycles and the local
+      * `Finset.card_filter_powersetCard_two_eq_sum_choose` and
+        `Pairing.card_sub_one_mul_sum_card_loops` (`ConfigurationModel.lean`): the mean number of
+        loops of the configuration model is `(∑_v C(d_v, 2)) / (|H| - 1)`.
+      Open (each a separate step, in this order): (1) expected double edges (four half-edges: the
+        pairs `{a, b}`, `{a', b'}` with `vert a = vert a'`, `vert b = vert b'`, by
+        `Pairing.card_subset_parts`); (2) expected number of short cycles and the local
       convergence to the `d`-regular tree, mirroring `BinomialRandomGraph.lean` and
       `SparseFerromagnet.lean`; (3) the Bethe free-entropy limit with deterministic degree,
       mirroring `SparseBetheFreeEntropy*.lean`; (4) comparison of the limit with
@@ -1622,6 +1625,20 @@ ground state, Chertkov 2008).
       or `integral_pi_fin_two_thermodynamic`. Kept: `indepFun_sum_range_infinitePi` (no finite twin). (iii) `Poisson/CompoundSecondMoment`
       bounds the second moment of a compound sum and is related to, not a duplicate of,
       `abs_integral_compoundLaw_sub_le` (a first-order bound in `L^1` for Lipschitz test functions).
+- [x] **R24. Duplicate and generalization sweep of 2026-12-20 (Octo, scopes `repo:anhhuyalex/LML`
+      and Mathlib; math-only queries).** (i) Pairings of half-edges: `Finpartition.Pairing` with
+      `eraseEquiv`, `card_erase` and `card_eq_factorial_div` already existed, so the
+      configuration-model counts of G8 extend `PairingCardinality.lean` and add no definition.
+      (ii) The first-moment formula `card_sub_one_mul_sum_sum_parts` and the pair count per fiber
+      `card_filter_powersetCard_two_eq_sum_choose` have no twin in the repository or Mathlib
+      (Mathlib has `Finset.sum_powersetCard`, which sums a function of the size only).
+      (iii) `Pairing.card_eq_of_card_eq` states that the count depends on `|s|` only; kept for
+      finsets (a `Fintype` version has no caller).
+      (iv) `exists_nonneg_isFixedPt_ising_cavity` and `integral_sum_range_poissonMeasure_of_swap`
+      are the generic statements extracted from long proofs (Z2).
+      (v) Generalization audit of the new theorems: `integral_sum_range_poissonMeasure_of_swap`
+      was first written for `ℝ`-valued `a`; the proof only uses `integral_smul_poissonMeasure`, so it
+      is now stated for any complete normed space `E` (the conclusion is `r • ∫ …`).
 - [x] **R18. Difference quotients along `1/(n+1)`.** `HasDerivAt.tendsto_slope_one_div_add_one` lived in a
       measurability file; moved to `ForMathlib/Analysis/Calculus/SlopeNat.lean` next to the new scaling
       limit `HasDerivAt.tendsto_nat_mul_div_add_one`.

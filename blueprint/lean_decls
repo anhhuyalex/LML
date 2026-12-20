@@ -10336,6 +10336,8 @@ Finpartition.Pairing.card_insert_subset_parts
 Finpartition.Pairing.card_subset_parts
 Finpartition.Pairing.card_mul_card_mem_parts
 Finpartition.Pairing.card_sub_one_mul_sum_sum_parts
+Finset.card_filter_powersetCard_two_eq_sum_choose
+Finpartition.Pairing.card_sub_one_mul_sum_card_loops
 Potts.sum_exp_neg_mul_ite_mul
 Potts.one_sub_mul_nonneg
 Potts.lintegral_exp_neg_mul_ite_mul
