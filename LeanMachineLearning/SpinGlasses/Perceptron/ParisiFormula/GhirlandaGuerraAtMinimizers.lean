@@ -74,9 +74,7 @@ theorem overlapArray_ae_mem_and_exchangeable {N : ℕ} (hN : N ≠ 0) {V : Type*
     {P : Measure Ω} [IsProbabilityMeasure P] {G : Ω → Measure ((Fin N → ℤˣ) × L)}
     [∀ ω, IsProbabilityMeasure (G ω)] (hG : Measurable G) {Λ : Measure (ℕ → ℕ → ℝ × ℝ)}
     (hΛ : Λ = (P.bind fun ω => Measure.infinitePi fun _ : ℕ => G ω).map
-      fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-        fun i => (((σ l').1 i : ℤ) : ℝ)),
-        ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))) :
+      enrichedOverlapArray[N, r]) :
     IsProbabilityMeasure Λ ∧
       (∀ᵐ A ∂Λ, (Matrix.of fun l l' => (A l l').1).PosSemidef ∧
         (Matrix.of fun l l' => (A l l').2).PosSemidef ∧
@@ -87,9 +85,7 @@ theorem overlapArray_ae_mem_and_exchangeable {N : ℕ} (hN : N ≠ 0) {V : Type*
   have hT := Matrix.posSemidef_of_const_mul_dotProduct
     (fun a : (Fin N → ℤˣ) × L => treeGramVec a.2) zero_le_one
   simp only [one_mul, dotProduct_treeGramVec] at hT
-  refine annealed_array hG (c := fun a a' : (Fin N → ℤˣ) × L =>
-      ((N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-        ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1))) (measurable_of_finite _)
+  refine annealed_array hG (c := enrichedOverlap[N, r]) (measurable_of_finite _)
     ((isCompact_setOf_posSemidef_pair_diag_mem (fun _ => isCompact_singleton)
       fun _ => isCompact_singleton).isClosed.measurableSet) (fun σ => ⟨hR.submatrix σ,
         hT.submatrix σ, fun l =>
@@ -111,9 +107,7 @@ theorem exchangeable_and_ae_posSemidef_of_tendsto_overlapArray {ζ : ℕ → ℝ
         enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
           enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
             extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-        fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))))
+        enrichedOverlapArray[N, r]))
     {l : Filter ℕ} [l.NeBot] (hl : l ≤ atTop) {ν : ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ)}
     (hν : Tendsto μ l (𝓝 ν)) :
     (∀ e : Equiv.Perm ℕ, {l | e l ≠ l}.Finite →
@@ -376,9 +370,7 @@ theorem integral_overlapArray_treeOverlap_eq_sum {N : ℕ} {V : Type*} [Decidabl
     {Λ : Measure (ℕ → ℕ → ℝ × ℝ)} (hΛ : Λ = ((P.prod ((poissonMeasure a).prod
       enrichedLaw[N, L])).bind fun q => Measure.infinitePi fun _ : ℕ =>
         enrichedGibbs[N, f, w q.1, h, b, u, q.2.1, q.2.2]).map
-      fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-        fun i => (((σ l').1 i : ℤ) : ℝ)),
-        ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1)))
+      enrichedOverlapArray[N, r])
     {φ : ℝ → ℝ} (hφ : Measurable φ) :
     ∫ B, φ (B 0 1).2 ∂Λ = ∑ k ∈ Finset.range (r + 1),
       (∫ c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L,
@@ -391,10 +383,7 @@ theorem integral_overlapArray_treeOverlap_eq_sum {N : ℕ} {V : Type*} [Decidabl
           ∂enrichedLaw[N, L] ∂poissonMeasure a ∂P) * φ (((k : ℝ) + 1) / (r + 1)) := by
   subst hΛ
   rw [integral_map (f := fun B : ℕ → ℕ → ℝ × ℝ => φ (B 0 1).2)
-    (measurable_array_of_uncurry (K := fun x y : (Fin N → ℤˣ) × L =>
-      ((N : ℝ)⁻¹ * ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((y.1 i : ℤ) : ℝ)),
-        ((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-      (measurable_of_finite _)).aemeasurable
+    measurable_enrichedOverlapArray.aemeasurable
     (hφ.comp (measurable_snd.comp ((measurable_pi_apply 1).comp
       (measurable_pi_apply 0)))).aestronglyMeasurable]
   refine (Measure.integral_bind_infinitePi_count_tilted_pair_eq_sum
@@ -418,9 +407,7 @@ theorem map_treeOverlap_eq_stepPath_of_tendsto {ζ : ℕ → ℝ} (hζ0 : ∀ p 
       (((cascadeLaw(ζ).prod ((poissonMeasure (N * t N).toNNReal).prod
         enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
           enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, h N, b N, u N, q.2.1, q.2.2]).map
-        fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))))
+        enrichedOverlapArray[N, r]))
     (hQ : ∀ k ≤ r, Tendsto (fun N => ∫ u_c, ∫ n : ℕ, ∫ ω, ∫ τ : Fin 2 → (Fin N → ℤˣ) × L N,
         (if k ≤ (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1 : ℕ) then (1 : ℝ) else 0)
         ∂(Measure.pi fun _ : Fin 2 =>
@@ -511,9 +498,7 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
           enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
             enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
               extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-          fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-            fun i => (((σ l').1 i : ℤ) : ℝ)),
-            ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1)))) →
+          enrichedOverlapArray[N, r])) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →
         GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
         (volume.restrict (Set.Ioo (0 : ℝ) 1)).map
@@ -565,14 +550,8 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
         (measurableSet_le (f := fun B : ℕ → ℕ → ℝ × ℝ => |(B k k').2|) (by fun_prop)
           measurable_const)
     rw [hμ N]
-    exact (ae_map_iff (measurable_array_of_uncurry (K := fun a a' :
-      (Fin N → ℤˣ) × L N =>
-        ((N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-      (measurable_of_finite _)).aemeasurable
-      hset).2 (ae_of_all _ fun σ =>
-        ⟨abs_inv_mul_units_dotProduct_le_one (by simp) _ _,
-          abs_prefixOverlap_add_one_div_le_one _ _⟩)
+    exact (ae_map_iff measurable_enrichedOverlapArray.aemeasurable
+      hset).2 (ae_of_all _ fun σ => abs_enrichedOverlap_le_one (σ k) (σ k'))
   · refine squeeze_zero_norm' (hl (((hpair (p₁, p₂) hp).and (eventually_ne_atTop 0)).mono
       fun N ⟨⟨⟨j, hj⟩, hbp, hpp, hs0, hs2, hB⟩, hN⟩ => ?_)) ((hrate (p₁, p₂) hp).mono_left hl)
     have h := ((hL N).2 hN).2.1 (x N) (hx N) (hmin N) j (hj ▸ hbp) (by simpa [hj] using hpp) (s N)
@@ -721,9 +700,7 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn_dyadic
           enrichedLaw[N, L N])).bind fun q => Measure.infinitePi fun _ : ℕ =>
             enrichedGibbs[N, f, truncatedCascadeWeight (L N) q.1, (x N).2.1, b N,
               extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-          fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-            fun i => (((σ l').1 i : ℤ) : ℝ)),
-            ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1)))) →
+          enrichedOverlapArray[N, r])) →
       ∀ (l : Filter ℕ) [l.NeBot], l ≤ atTop → ∀ ν, Tendsto μ l (𝓝 ν) →
         GhirlandaGuerra (ν : Measure (ℕ → ℕ → ℝ × ℝ)) ∧
         (volume.restrict (Set.Ioo (0 : ℝ) 1)).map

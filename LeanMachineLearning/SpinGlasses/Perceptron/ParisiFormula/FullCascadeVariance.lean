@@ -996,9 +996,7 @@ theorem eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le
       Λ = (((cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L])).bind
         fun q => Measure.infinitePi fun _ : ℕ => enrichedGibbs[N, f, truncatedCascadeWeight L q.1,
           x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-        fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))) →
+        enrichedOverlapArray[N, r]) →
       ∀ (n : ℕ) (k : Fin n) (m₁ m₂ : {p : Fin n × Fin n // p.1 ≠ p.2} → ℕ),
       |n * ∫ B, (∏ e, (offDiag[n, B] e).1 ^ m₁ e * (offDiag[n, B] e).2 ^ m₂ e) *
             ((B k n).1 ^ (enum j).1 * (B k n).2 ^ (enum j).2) ∂Λ -
@@ -1016,34 +1014,25 @@ theorem eventually_forall_isMinOn_abs_overlapArray_ghirlandaGuerra_defect_le
       hmono hf hC hb hb0 q S_q V_q δ enum hpen hε (α := α) (H := H)] with L hL0 hL x hx hmin j hbj
     hpj s hs hs2 hB Λ hΛ n k m₁ m₂
   have : Nonempty L := ⟨⟨_, hL0⟩⟩
-  have hK1 : ∀ a a' : (Fin N → ℤˣ) × L,
-      |(N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ))| ≤ 1 ∧
-      |((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)| ≤ 1 := fun a a' =>
-    ⟨abs_inv_mul_units_dotProduct_le_one (by simp) _ _,
-      abs_prefixOverlap_add_one_div_le_one a.2.1 a'.2.1⟩
-  have hGp : ∀ q' : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-      (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))),
-      IsProbabilityMeasure (enrichedGibbs[N, f, truncatedCascadeWeight L q'.1,
-      x.2.1, b, extend enum x.2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2] :
-      Measure ((Fin N → ℤˣ) × L)) := fun _ => isProbabilityMeasure_tilted .of_finite
   have e := integral_pi_ghirlandaGuerra_defect_eq
     (measurable_enrichedGibbs_uncurry hf (measurable_truncatedCascadeWeight L) x.2.1 b
       (extend enum x.2.2 fun _ => (3 / 2 : ℝ)))
-    (K := fun a a' : (Fin N → ℤˣ) × L =>
-      ((N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-        ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
+    (K := enrichedOverlap[N, r])
     (measurable_of_finite _) hΛ k (f := fun z => ∏ e, (z e).1 ^ m₁ e * (z e).2 ^ m₂ e)
     (ψ := fun z : ℝ × ℝ => z.1 ^ (enum j).1 * z.2 ^ (enum j).2) (by fun_prop) (by fun_prop)
     (C := 1) (D := 1)
-    (fun σ => abs_prod_pow_mul_pow_le_one _ (fun e _ => (hK1 _ _).1) (fun e _ => (hK1 _ _).2) _ _)
-    (fun a a' => abs_pow_mul_pow_le_one (hK1 a a').1 (hK1 a a').2 _ _)
+    (fun σ => abs_prod_pow_mul_pow_le_one _ (fun e _ => (abs_enrichedOverlap_le_one _ _).1)
+      (fun e _ => (abs_enrichedOverlap_le_one _ _).2) _ _)
+    (fun a a' => abs_pow_mul_pow_le_one (abs_enrichedOverlap_le_one a a').1
+      (abs_enrichedOverlap_le_one a a').2 _ _)
   rw [← abs_neg, ← e]
   have h := hL x hx hmin j hbj hpj s hs hs2 hB (Fin n) k
     (fun σ => ∏ e : {p : Fin n × Fin n // p.1 ≠ p.2},
       ((N : ℝ)⁻¹ * ((fun i => (((σ e.1.1).1 i : ℤ) : ℝ)) ⬝ᵥ
         fun i => (((σ e.1.2).1 i : ℤ) : ℝ))) ^ m₁ e *
       (((Fin.prefixOverlap (σ e.1.1).2.1 (σ e.1.2).2.1 : ℕ) + 1 : ℝ) / (r + 1)) ^ m₂ e)
-    (fun σ => abs_prod_pow_mul_pow_le_one _ (fun e _ => (hK1 _ _).1) (fun e _ => (hK1 _ _).2) _ _)
+    (fun σ => abs_prod_pow_mul_pow_le_one _ (fun e _ => (abs_enrichedOverlap_le_one _ _).1)
+      (fun e _ => (abs_enrichedOverlap_le_one _ _).2) _ _)
   simp only [Fintype.card_fin] at h
   exact h
 

@@ -291,9 +291,7 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
         enrichedLaw[N, L])).bind fun q => Measure.infinitePi fun _ : ℕ =>
           enrichedGibbs[N, f, truncatedCascadeWeight L q.1, x.2.1, b,
             extend enum x.2.2 fun _ => (3 / 2 : ℝ), q.2.1, q.2.2]).map
-        fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1)))) :
+        enrichedOverlapArray[N, r])) :
     ∑ i : Fin (r + 1), (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
         q i * (if j ≤ i then 1 else 0) ≤
       ∫ B, (B 0 1).1 * (if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0) ∂μ := by
@@ -389,17 +387,9 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
         (Measurable.ite (measurableSet_le measurable_const
           (by fun_prop : Measurable fun B : ℕ → ℕ → ℝ × ℝ => (B 0 1).2))
           measurable_const measurable_const)
-    have hmeas_arr : Measurable (fun (σ : ℕ → (Fin N → ℤˣ) × L) (l l' : ℕ) =>
-        ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))) :=
-      measurable_array_of_uncurry (K := fun a a' : (Fin N → ℤˣ) × L =>
-        ((N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-        (measurable_of_finite _)
-    rw [hμ, integral_map (φ := fun (σ : ℕ → (Fin N → ℤˣ) × L) (l l' : ℕ) =>
-        ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-      hmeas_arr.aemeasurable hmeas_int.aestronglyMeasurable]
+    rw [hμ, integral_map (φ := (enrichedOverlapArray[N, r] :
+        (ℕ → (Fin N → ℤˣ) × L) → ℕ → ℕ → ℝ × ℝ))
+      measurable_enrichedOverlapArray.aemeasurable hmeas_int.aestronglyMeasurable]
     have hrew : (fun σ : ℕ → (Fin N → ℤˣ) × L =>
         ((N : ℝ)⁻¹ * ((fun i => (((σ 0).1 i : ℤ) : ℝ)) ⬝ᵥ fun i => (((σ 1).1 i : ℤ) : ℝ))) *
           (if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤
@@ -656,9 +646,7 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
         enrichedLaw[N, L N])).bind fun q' => Measure.infinitePi fun _ : ℕ =>
           enrichedGibbs[N, f, truncatedCascadeWeight (L N) q'.1, (x N).2.1, b N,
             extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2]).map
-        fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))) := fun N => by
+        enrichedOverlapArray[N, r]) := fun N => by
     have : Nonempty (L N) := ⟨⟨_, (hL0 N).1⟩⟩
     have hGm := measurable_enrichedGibbs_uncurry (N := N) hf
       (measurable_truncatedCascadeWeight (L N))
@@ -672,19 +660,14 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
       rw [Measure.bind_apply .univ (Measure.measurable_infinitePi_const hGm).aemeasurable]
       simp
     exact (Measure.isProbabilityMeasure_map_iff
-      (measurable_array_of_uncurry (K := fun a a' : (Fin N → ℤˣ) × L N =>
-        ((N : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-        (measurable_of_finite _)).aemeasurable).2 hprob_b
+      measurable_enrichedOverlapArray.aemeasurable).2 hprob_b
   let μ : ℕ → ProbabilityMeasure (ℕ → ℕ → ℝ × ℝ) := fun N => ⟨_, hμ_prob N⟩
   have hμ_eq : ∀ N, (μ N : Measure (ℕ → ℕ → ℝ × ℝ)) =
       (((cascadeLaw(ζ).prod ((poissonMeasure (N * (x N).1).toNNReal).prod
         enrichedLaw[N, L N])).bind fun q' => Measure.infinitePi fun _ : ℕ =>
           enrichedGibbs[N, f, truncatedCascadeWeight (L N) q'.1, (x N).2.1, b N,
             extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2]).map
-        fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))) := fun _ => rfl
+        enrichedOverlapArray[N, r]) := fun _ => rfl
   -- extract a weakly convergent subsequence along `φ`
   have hK := isCompact_setOf_posSemidef_pair_diag_mem (T := ℕ)
     (B₁ := fun _ => ({1} : Set ℝ)) (B₂ := fun _ => ({1} : Set ℝ))
@@ -697,9 +680,7 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
         enrichedLaw[N, L N])).bind fun q' => Measure.infinitePi fun _ : ℕ =>
           enrichedGibbs[N, f, truncatedCascadeWeight (L N) q'.1, (x N).2.1, b N,
             extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2]).map
-        fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-          fun i => (((σ l').1 i : ℤ) : ℝ)),
-          ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))),
+        enrichedOverlapArray[N, r]),
         (Matrix.of fun l l' => (A l l').1).PosSemidef ∧
         (Matrix.of fun l l' => (A l l').2).PosSemidef ∧
         ∀ l, (A l l).1 ∈ ({1} : Set ℝ) ∧ (A l l).2 ∈ ({1} : Set ℝ)) ∧
@@ -708,9 +689,7 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
           enrichedLaw[N, L N])).bind fun q' => Measure.infinitePi fun _ : ℕ =>
             enrichedGibbs[N, f, truncatedCascadeWeight (L N) q'.1, (x N).2.1, b N,
               extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2]).map
-          fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => (((σ l).1 i : ℤ) : ℝ)) ⬝ᵥ
-            fun i => (((σ l').1 i : ℤ) : ℝ)),
-            ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))).map
+          enrichedOverlapArray[N, r]).map
           fun A l l' => A (e l) (e l')) = _ := fun N hN => by
     have : Nonempty (L N) := ⟨⟨_, (hL0 N).1⟩⟩
     exact (overlapArray_ae_mem_and_exchangeable hN
@@ -819,11 +798,7 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
           have : Nonempty (L (idx k)) := ⟨⟨_, (hL0 (idx k)).1⟩⟩
           change ∀ᵐ B ∂(μ (idx k) : Measure (ℕ → ℕ → ℝ × ℝ)), |(B 0 1).1| ≤ 1
           rw [hμ_eq (idx k)]
-          exact (ae_map_iff (measurable_array_of_uncurry
-              (K := fun a a' : (Fin (idx k) → ℤˣ) × L (idx k) =>
-              ((idx k : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-                ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-              (measurable_of_finite _)).aemeasurable
+          exact (ae_map_iff measurable_enrichedOverlapArray.aemeasurable
             (measurableSet_le (f := fun B : ℕ → ℕ → ℝ × ℝ => |(B 0 1).1|) (by fun_prop)
               measurable_const)).2
             (ae_of_all _ fun σ : ℕ → (Fin (idx k) → ℤˣ) × L (idx k) =>
@@ -833,11 +808,7 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
           have : Nonempty (L (idx k)) := ⟨⟨_, (hL0 (idx k)).1⟩⟩
           change ∀ᵐ B ∂(μ (idx k) : Measure (ℕ → ℕ → ℝ × ℝ)), (B 0 1).2 ∈ (Sfin : Set ℝ)
           rw [hμ_eq (idx k)]
-          exact (ae_map_iff (measurable_array_of_uncurry
-              (K := fun a a' : (Fin (idx k) → ℤˣ) × L (idx k) =>
-              ((idx k : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-                ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-              (measurable_of_finite _)).aemeasurable
+          exact (ae_map_iff measurable_enrichedOverlapArray.aemeasurable
             (Sfin.finite_toSet.isClosed.measurableSet.preimage
               (by fun_prop : Measurable fun B : ℕ → ℕ → ℝ × ℝ => (B 0 1).2))).2
             (ae_of_all _ fun σ : ℕ → (Fin (idx k) → ℤˣ) × L (idx k) => by
@@ -895,10 +866,7 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
       change (μ (idx k) : Measure (ℕ → ℕ → ℝ × ℝ)).map (fun B l l' => (B l l').1) = _
       rw [hμ_eq (idx k),
         Measure.map_map (by fun_prop)
-          (measurable_array_of_uncurry (K := fun a a' : (Fin (idx k) → ℤˣ) × L (idx k) =>
-            ((idx k : ℝ)⁻¹ * ((fun i => ((a.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((a'.1 i : ℤ) : ℝ)),
-              ((Fin.prefixOverlap a.2.1 a'.2.1 : ℕ) + 1 : ℝ) / (r + 1)))
-            (measurable_of_finite _))]
+          measurable_enrichedOverlapArray]
       rfl)
     (((ProbabilityMeasure.continuous_map (by fun_prop :
       Continuous fun (B : ℕ → ℕ → ℝ × ℝ) l l' => (B l l').1)).tendsto ν).comp hν_lim)
