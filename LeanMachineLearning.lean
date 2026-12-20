@@ -298,6 +298,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpProductDen
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.LpSectionMeasurable
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneCoupling
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneLawConvergence
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.MonotoneSelection
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Function.UnitVectorField
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.Arithmetic
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Group.ConvNormMoment
@@ -1226,8 +1227,10 @@ public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafField
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafLabel
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.LeafPermutation
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawExistence
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.OverlapLawRounding
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.ParisiRecursion
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PathLabel
+public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.PrefixSecondMoment
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TruncatedCascadeWeight
 public import LeanMachineLearning.SpinGlasses.Panchenko.RuelleCascade.TwoLeafOverlap
 public import LeanMachineLearning.SpinGlasses.Panchenko.SpinDistributions.CascadeCavityCoordinates

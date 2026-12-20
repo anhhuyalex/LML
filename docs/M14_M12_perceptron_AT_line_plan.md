@@ -666,3 +666,12 @@ The whole library builds and passes `lake lint` with this code. The main theorem
 - The field functional ℓ is extended to bounded monotone paths, as in the paper.
 - The theorems on fresh patterns use spaces in `Type`, because the functional theorem of the library fixes the universe levels.
 - The recursion is for functions on ℝ. The order in \|x\| is used only there.
+
+**Refactoring & generalization to-do list (spotted during Stage 14.5 searches, 20 Dec).**
+
+- `BoundedReweighting.lean`: drop unused `[DecidableEq κ]`/`[DecidableEq R]` and weaken `[Fintype κ]` → `[Finite κ]` in the 5 `ContinuousFunctionals` theorem signatures (and re-run `#print axioms`).
+- `PerturbedGibbsMeasures.lean` / `PerturbedIndependentTerms.lean`: unify the shared `b i p = s i * (1 / 2) ^ (p + 1)` / `hroot` setup between `exists_parameters_forall_ghirlandaGuerra_of_hasGaussianLaw` and `tendsto_root_independent_terms` (only `V i` vs `√(∑ k, C i k)` differs).
+- `ForMathlib` (`MonotoneSelection.lean`, in scratch): Helly monotone subsequence selection with atom diagonalization for any `[SigmaFinite μ]` on `[a, b]` and values in `[c, B]`.
+- `ForMathlib` / `RestoredCascade.lean` (in scratch): generalize `prefixCondMean` / `prefixSecondMoment` from `unitInterval` to an arbitrary probability space `(E, τ)`.
+- `OverlapLawExistence.lean`: consider exposing the atom-preserving monotone grid rounding cascade approximation alongside `exists_tendsto_sum_dirac_parameters`, since `roundGrid` preserves atoms for conditional-expectation limits (Proposition 6.2).
+- `FieldOverlapPath.lean` / `StepPathFirstVariation.lean` (pre-existing note): unify `fieldDerivSecondMoment k ζ h (p + 1)` with `fieldOverlapPath k ζ h (ζ p)`.
