@@ -156,7 +156,7 @@ theorem isingEnergy_comap {W : Type*} [Fintype W] (τ : W ≃ V) (h : V → ℝ)
 theorem measurable_integral_tilted_isingEnergy {Ω : Type*} [MeasurableSpace Ω] {h : Ω → V → ℝ}
     (hh : ∀ v, Measurable fun ω => h ω v) (J : Sym2 V → ℝ) (g : (V → ℤˣ) → ℝ) :
     Measurable fun ω => ∫ x, g x ∂Measure.count.tilted (G.isingEnergy (h ω) J) :=
-  measurable_integral_count_tilted _ (fun x => by unfold isingEnergy; fun_prop) g
+  measurable_integral_count_tilted _ (fun x => by simp only [isingEnergy_apply]; fun_prop) g
 
 /-- The edges of a graph lie inside `S`, or join `S` to its complement, or lie outside `S`. -/
 private theorem sum_edgeFinset_eq_inside_add_crossing_add_outside {M : Type*} [AddCommMonoid M]

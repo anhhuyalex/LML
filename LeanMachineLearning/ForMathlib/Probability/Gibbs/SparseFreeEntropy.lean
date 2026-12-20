@@ -26,18 +26,6 @@ namespace SimpleGraph
 variable {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsProbabilityMeasure ρ] {f : Ω → ℝ}
   {J : ℝ}
 
-set_option quotPrecheck false in
-/-- The cavity recursion on a Poisson(`c`) number of messages. -/
-local notation "𝒯[" c ", " ρ ", " f ", " J "]" =>
-  fun ν : Measure ℝ => (((poissonMeasure c).prod ρ).prod
-    (Measure.infinitePi fun _ : ℕ => ν)).map
-      fun q => artanh (tanh J * tanh (f q.1.2 + ∑ i ∈ range q.1.1, q.2 i))
-
-set_option quotPrecheck false in
-/-- The Gibbs average of `g` in the Ising model on `G` with the fields `f (ω ·)`. -/
-local notation "⟪" g "⟫[" G ", " f ", " J ", " ω "]" =>
-  ∫ x, g x ∂Measure.count.tilted (SimpleGraph.isingEnergy G (fun w => f (ω w)) fun _ => J)
-
 omit [MeasurableSpace Ω] [IsProbabilityMeasure ρ] in
 /-- A Gibbs average of a spin lies in `[-1, 1]`. -/
 private theorem abs_gibbs_spin_le_one {n : ℕ} (G : SimpleGraph (Fin n)) [Fintype G.edgeSet] (J : ℝ)

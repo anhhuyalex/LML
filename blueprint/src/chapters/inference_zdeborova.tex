@@ -4360,6 +4360,31 @@ of $e$ is the only other factor; for $\chi_{e\to v}$ it reads the second equatio
 \texttt{Finset.sum\_pi\_bool\_card\_le\_one\_pin}.
 \end{proof}
 
+\begin{lemma}[The configuration model: pairings of half-edges (first step towards random regular graphs)]\label{lem:inference-zk:pairing-moments}
+  \lean{Finpartition.Pairing.card_eq_of_card_eq, Finpartition.Pairing.card_partner_eq,
+        Finpartition.Pairing.card_mul_card_partner_eq, Finpartition.Pairing.card_insert_subset_parts,
+        Finpartition.Pairing.card_subset_parts, Finpartition.Pairing.card_mul_card_mem_parts,
+        Finpartition.Pairing.card_sub_one_mul_sum_sum_parts}
+  \leanok
+\zksource{Chapter 4, Exercise~4.2 and Chapter 6, Exercise~6.3 (c): random regular graphs}
+Let $H$ be a finite set (the half-edges, $d$ at each vertex), and take a uniform pairing of $H$. The number of pairings
+depends only on $|H|$; a given half-edge $a$ is paired with each other half-edge $b$ in the fraction $1/(|H|-1)$ of the
+pairings; $k$ prescribed pairwise disjoint pairs are all present in $\#\mathrm{Pairing}(H')$ pairings with $|H'|=|H|-2k$,
+a fraction $(|H|-2k-1)!!/(|H|-1)!!$. For any weight $f$ of the pairs,
+\[
+(|H|-1)\sum_{P}\sum_{B\in P}f(B)=\#\{P\}\sum_{B\subseteq H,\ |B|=2}f(B),
+\]
+the linearity of expectation that gives the expected numbers of loops, double edges and short cycles.
+\end{lemma}
+\begin{proof}
+  \leanok
+Fibering over the partner $b$ of $a$ by the equivalence $\mathrm{Pairing}(H)\simeq\Sigma_b\mathrm{Pairing}(H\setminus\{a,b\})$
+(\texttt{Pairing.eraseEquiv}) identifies the pairings in which $a$ is paired with $b$ with the pairings of $H\setminus\{a,b\}$,
+whose number depends only on its size. Induction on the number of prescribed pairs removes them one at a time. The first moment
+interchanges the two sums and uses that each pair is a block of exactly $\#\{P\}/(|H|-1)$ pairings.
+This is the first step of the configuration model; the graph of a pairing, the local limit and the Bethe limit are not formalized.
+\end{proof}
+
 \begin{theorem}[Chapter 6, (6.2)--(6.3): belief propagation and the Bethe formula for the Potts model]\label{thm:inference-zk:potts-bethe}
   \lean{Potts.sum_exp_neg_mul_ite_mul, Potts.one_sub_mul_nonneg, Potts.lintegral_exp_neg_mul_ite_mul,
         SimpleGraph.IsTree.potts_bethe}

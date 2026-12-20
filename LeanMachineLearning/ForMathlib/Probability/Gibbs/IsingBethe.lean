@@ -37,29 +37,14 @@ namespace SimpleGraph
 variable {V : Type*} [Fintype V] [DecidableEq V] {G : SimpleGraph V} [DecidableRel G.Adj]
   {h : V → ℝ} {J : Sym2 V → ℝ}
 
-/-- **A ferromagnet in a nonnegative field has a belief propagation fixed point with nonnegative
-magnetizations**, on every finite graph. The messages sent on each edge are the least solution of
-`w i j = artanh (tanh J s(i, j) * tanh (h i + ∑ k ∈ N i \ {j}, w k i))`. -/
-theorem exists_ising_bpFixedPoint (hJ0 : ∀ e ∈ G.edgeSet, 0 ≤ J e) (hh : ∀ i, 0 ≤ h i) :
-    ∃ (η : V → V → ℤˣ → ℝ≥0∞) (c : V → V → ℝ≥0∞),
-      (∀ i j, G.Adj i j → ∀ s,
-        bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
-            (fun _ => Measure.count) η i ((G.neighborFinset i).erase j) s = c i j * η i j s) ∧
-      (∀ i s,
-        bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
-            (fun _ => Measure.count) η i (G.neighborFinset i) s ≠ 0 ∧
-          bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
-            (fun _ => Measure.count) η i (G.neighborFinset i) s ≠ ∞) ∧
-      ∀ i,
-        bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
-            (fun _ => Measure.count) η i (G.neighborFinset i) (-1) ≤
-          bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
-            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
-            (fun _ => Measure.count) η i (G.neighborFinset i) 1 := by
+/-- **The cavity map of a ferromagnet in a nonnegative field has a nonnegative fixed point**, the
+least one, on every finite graph:
+`w i j = artanh (tanh J s(i, j) * tanh (h i + ∑ k ∈ N i \ {j}, w k i))` for `i ~ j` and `0`
+otherwise (Knaster–Tarski on the monotone cavity map of `[0, max J 0]`). -/
+theorem exists_nonneg_isFixedPt_ising_cavity (hJ0 : ∀ e ∈ G.edgeSet, 0 ≤ J e)
+    (hh : ∀ i, 0 ≤ h i) :
+    ∃ w : V → V → ℝ, 0 ≤ w ∧ ∀ i j, w i j = if G.Adj i j then
+      artanh (tanh (J s(i, j)) * tanh (h i + ∑ k ∈ (G.neighborFinset i).erase j, w k i)) else 0 := by
   set θ : (V → V → ℝ) → V → V → ℝ :=
     fun w i j => h i + ∑ k ∈ (G.neighborFinset i).erase j, w k i with hθ
   set U : V → V → ℝ := fun i j => max (J s(i, j)) 0 with hU
@@ -93,9 +78,38 @@ theorem exists_ising_bpFixedPoint (hJ0 : ∀ e ∈ G.edgeSet, 0 ≤ J e) (hh : �
             (mul_le_mul_of_nonneg_left (monotone_tanh ?_) (htanh0 (hJ0 s(i, j) hij)))
           exact add_le_add le_rfl (sum_le_sum fun k _ => hww k i)
         · exact le_rfl }
-  set w : V → V → ℝ := (OrderHom.lfp Φ).1 with hw
-  have hw0 : 0 ≤ w := (OrderHom.lfp Φ).2.1
-  have hfix : F w = w := congrArg Subtype.val Φ.map_lfp
+  refine ⟨(OrderHom.lfp Φ).1, (OrderHom.lfp Φ).2.1, fun i j => ?_⟩
+  exact (congrFun (congrFun (congrArg Subtype.val Φ.map_lfp) i) j).symm
+
+/-- **A ferromagnet in a nonnegative field has a belief propagation fixed point with nonnegative
+magnetizations**, on every finite graph. The messages sent on each edge are the least solution of
+`w i j = artanh (tanh J s(i, j) * tanh (h i + ∑ k ∈ N i \ {j}, w k i))`. -/
+theorem exists_ising_bpFixedPoint (hJ0 : ∀ e ∈ G.edgeSet, 0 ≤ J e) (hh : ∀ i, 0 ≤ h i) :
+    ∃ (η : V → V → ℤˣ → ℝ≥0∞) (c : V → V → ℝ≥0∞),
+      (∀ i j, G.Adj i j → ∀ s,
+        bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
+            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
+            (fun _ => Measure.count) η i ((G.neighborFinset i).erase j) s = c i j * η i j s) ∧
+      (∀ i s,
+        bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
+            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
+            (fun _ => Measure.count) η i (G.neighborFinset i) s ≠ 0 ∧
+          bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
+            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
+            (fun _ => Measure.count) η i (G.neighborFinset i) s ≠ ∞) ∧
+      ∀ i,
+        bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
+            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
+            (fun _ => Measure.count) η i (G.neighborFinset i) (-1) ≤
+          bpProduct (fun i (s : ℤˣ) => ENNReal.ofReal (exp (h i * (s : ℝ))))
+            (fun i j (s t : ℤˣ) => ENNReal.ofReal (exp (J s(i, j) * (s : ℝ) * (t : ℝ))))
+            (fun _ => Measure.count) η i (G.neighborFinset i) 1 := by
+  obtain ⟨w, hw0, hfix'⟩ := exists_nonneg_isFixedPt_ising_cavity (G := G) hJ0 hh
+  set θ : (V → V → ℝ) → V → V → ℝ :=
+    fun w i j => h i + ∑ k ∈ (G.neighborFinset i).erase j, w k i with hθ
+  set F : (V → V → ℝ) → V → V → ℝ := fun w i j =>
+    if G.Adj i j then artanh (tanh (J s(i, j)) * tanh (θ w i j)) else 0 with hF
+  have hfix : F w = w := funext fun i => funext fun j => (hfix' i j).symm
   set η : V → V → ℤˣ → ℝ≥0∞ :=
     fun i j s => ENNReal.ofReal (exp ((s : ℝ) * θ w i j)) with hη
   -- each message is the Boltzmann factor of the field `θ w i j`

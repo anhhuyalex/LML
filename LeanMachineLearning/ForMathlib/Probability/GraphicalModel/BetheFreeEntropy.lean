@@ -145,6 +145,67 @@ theorem hasDerivAt_betheFreeEntropy_psi {i : ι} {a : F} (ha : i ∈ scope a) (s
     simp only [and_self, ite_true]
   · rfl
 
+/-- The factor partition function `Zᵃ'` as a function of the message `χ j a t`: its derivative is
+the sum over the configurations with `y j = t` for `a' = a`, and zero otherwise. -/
+private theorem hasDerivAt_factorPartition_chi {j : ι} {a : F} (ha : j ∈ scope a) (t : Λ) (a' : F) :
+    HasDerivAt (fun x => ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
+      Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x)) k a' (y k))
+      (if a' = a then ∑ y : scope a → Λ, if y ⟨j, ha⟩ = t then
+          f a y * ∏ k ∈ (univ : Finset (scope a)).erase ⟨j, ha⟩, χ k a (y k) else 0 else 0)
+      (χ j a t) := by
+  have hcoord := update_update_update_apply χ j a t
+  by_cases hi : a' = a
+  · subst hi
+    simp only [ite_true]
+    have e : ∀ x, ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
+        Function.update χ j (Function.update (χ j) a' (Function.update (χ j a') t x)) k a'
+          (y k) = ∑ y : scope a' → Λ, f a' y *
+            ((if y ⟨j, ha⟩ = t then x else χ j a' (y ⟨j, ha⟩)) *
+            ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k)) := by
+      intro x
+      refine sum_congr rfl fun y _ => ?_
+      rw [← mul_prod_erase _ _ (mem_univ (⟨j, ha⟩ : scope a'))]
+      simp only [hcoord, true_and]
+      rw [prod_congr rfl (g := fun k : scope a' => χ k a' (y k)) fun k hk => by
+        have hk' : (k : ι) ≠ j := fun h => ne_of_mem_erase hk (Subtype.ext h)
+        simp [hk']]
+    simp_rw [e]
+    exact hasDerivAt_sum_mul_ite_pred_mul (fun y : scope a' → Λ => y ⟨j, ha⟩ = t) (f a')
+      (fun y => χ j a' (y ⟨j, ha⟩))
+      (fun y => ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k)) (χ j a' t)
+  · simp only [hi, ite_false]
+    have e : ∀ x, ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
+        Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x)) k a'
+          (y k) = ∑ y : scope a' → Λ, f a' y * ∏ k : scope a', χ k a' (y k) := fun x => by
+      simp [hcoord, hi]
+    simp_rw [e]
+    exact hasDerivAt_const _ _
+
+/-- The edge partition function `Zⁱ'ᵇ` as a function of the message `χ j a t`: its derivative is
+`ψ a j t` for `(i', b) = (j, a)` and zero otherwise. -/
+private theorem hasDerivAt_edgePartition_chi {j : ι} {a : F} (t : Λ) (i' : ι) (b : F) :
+    HasDerivAt (fun x => ∑ s',
+      Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x)) i' b s' *
+        ψ b i' s') (if i' = j ∧ b = a then ψ a j t else 0) (χ j a t) := by
+  have hcoord := update_update_update_apply χ j a t
+  by_cases hib : i' = j ∧ b = a
+  · obtain ⟨rfl, rfl⟩ := hib
+    simp only [and_self, ite_true]
+    have e : ∀ x, ∑ s', Function.update χ i' (Function.update (χ i') b
+        (Function.update (χ i' b) t x)) i' b s' * ψ b i' s' =
+        ∑ s', (if s' = t then x else χ i' b s') * ψ b i' s' := fun x =>
+      sum_congr rfl fun s' _ => by simp [hcoord]
+    simp_rw [e]
+    simpa using hasDerivAt_sum_mul_ite_mul (fun _ => 1) (χ i' b) (ψ b i') t (χ i' b t)
+  · simp only [hib, ite_false]
+    have e : ∀ x, ∑ s', Function.update χ j (Function.update (χ j) a
+        (Function.update (χ j a) t x)) i' b s' * ψ b i' s' = ∑ s', χ i' b s' * ψ b i' s' :=
+      fun x => sum_congr rfl fun s' _ => by
+        simp only [hcoord, show ¬(i' = j ∧ b = a ∧ s' = t) from fun h => hib ⟨h.1, h.2.1⟩,
+          ite_false]
+    simp_rw [e]
+    exact hasDerivAt_const _ _
+
 /-- **The partial derivative of the Bethe free entropy** with respect to the message `χ j a t`. -/
 theorem hasDerivAt_betheFreeEntropy_chi {j : ι} {a : F} (ha : j ∈ scope a) (t : Λ)
     (hZ : ∀ a, ∑ y : scope a → Λ, f a y * ∏ k : scope a, χ k a (y k) ≠ 0)
@@ -159,60 +220,8 @@ theorem hasDerivAt_betheFreeEntropy_chi {j : ι} {a : F} (ha : j ∈ scope a) (t
   have hx0 : Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t (χ j a t))) =
       χ := by simp
   -- the factor partition functions `Zᵃ'`
-  have h1 : ∀ a', HasDerivAt (fun x => ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
-      Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x)) k a' (y k))
-      (if a' = a then ∑ y : scope a → Λ, if y ⟨j, ha⟩ = t then
-          f a y * ∏ k ∈ (univ : Finset (scope a)).erase ⟨j, ha⟩, χ k a (y k) else 0 else 0)
-      (χ j a t) := by
-    intro a'
-    by_cases hi : a' = a
-    · subst hi
-      simp only [ite_true]
-      have e : ∀ x, ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
-          Function.update χ j (Function.update (χ j) a' (Function.update (χ j a') t x)) k a'
-            (y k) = ∑ y : scope a' → Λ, f a' y *
-              ((if y ⟨j, ha⟩ = t then x else χ j a' (y ⟨j, ha⟩)) *
-              ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k)) := by
-        intro x
-        refine sum_congr rfl fun y _ => ?_
-        rw [← mul_prod_erase _ _ (mem_univ (⟨j, ha⟩ : scope a'))]
-        simp only [hcoord, true_and]
-        rw [prod_congr rfl (g := fun k : scope a' => χ k a' (y k)) fun k hk => by
-          have hk' : (k : ι) ≠ j := fun h => ne_of_mem_erase hk (Subtype.ext h)
-          simp [hk']]
-      simp_rw [e]
-      exact hasDerivAt_sum_mul_ite_pred_mul (fun y : scope a' → Λ => y ⟨j, ha⟩ = t) (f a')
-        (fun y => χ j a' (y ⟨j, ha⟩))
-        (fun y => ∏ k ∈ (univ : Finset (scope a')).erase ⟨j, ha⟩, χ k a' (y k)) (χ j a' t)
-    · simp only [hi, ite_false]
-      have e : ∀ x, ∑ y : scope a' → Λ, f a' y * ∏ k : scope a',
-          Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x)) k a'
-            (y k) = ∑ y : scope a' → Λ, f a' y * ∏ k : scope a', χ k a' (y k) := fun x => by
-        simp [hcoord, hi]
-      simp_rw [e]
-      exact hasDerivAt_const _ _
-  -- the edge partition functions `Zⁱ'ᵇ`
-  have h2 : ∀ i' b, i' ∈ scope b → HasDerivAt (fun x => ∑ s', 
-      Function.update χ j (Function.update (χ j) a (Function.update (χ j a) t x)) i' b s' *
-        ψ b i' s') (if i' = j ∧ b = a then ψ a j t else 0) (χ j a t) := by
-    intro i' b _
-    by_cases hib : i' = j ∧ b = a
-    · obtain ⟨rfl, rfl⟩ := hib
-      simp only [and_self, ite_true]
-      have e : ∀ x, ∑ s', Function.update χ i' (Function.update (χ i') b
-          (Function.update (χ i' b) t x)) i' b s' * ψ b i' s' =
-          ∑ s', (if s' = t then x else χ i' b s') * ψ b i' s' := fun x =>
-        sum_congr rfl fun s' _ => by simp [hcoord]
-      simp_rw [e]
-      simpa using hasDerivAt_sum_mul_ite_mul (fun _ => 1) (χ i' b) (ψ b i') t (χ i' b t)
-    · simp only [hib, ite_false]
-      have e : ∀ x, ∑ s', Function.update χ j (Function.update (χ j) a
-          (Function.update (χ j a) t x)) i' b s' * ψ b i' s' = ∑ s', χ i' b s' * ψ b i' s' :=
-        fun x => sum_congr rfl fun s' _ => by
-          simp only [hcoord, show ¬(i' = j ∧ b = a ∧ s' = t) from fun h => hib ⟨h.1, h.2.1⟩,
-            ite_false]
-      simp_rw [e]
-      exact hasDerivAt_const _ _
+  have h1 := hasDerivAt_factorPartition_chi f χ ha t
+  have h2 := fun i' b (_ : i' ∈ scope b) => hasDerivAt_edgePartition_chi χ ψ (j := j) (a := a) t i' b
   have hA := HasDerivAt.fun_sum (u := univ) fun a' _ => (h1 a').log (by
     simpa only [hx0] using hZ a')
   have hB := HasDerivAt.fun_sum (u := univ) fun i' _ => HasDerivAt.fun_sum

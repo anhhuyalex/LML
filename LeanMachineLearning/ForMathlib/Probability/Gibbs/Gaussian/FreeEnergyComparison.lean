@@ -116,7 +116,7 @@ theorem integral_log_sum_exp_sub_le_of_forall_integral_le [IsProbabilityMeasure 
       have hd : ∀ x, ∫ p : α × α, d p.1 p.2 ∂((Measure.count.tilted (E s x)).prod
           (Measure.count.tilted (E s x))) = ∫ σ, d (σ 0) (σ 1)
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x)) := fun x =>
-        ((measurePreserving_finTwoArrow _).integral_comp' fun p : α × α => d p.1 p.2).symm
+        (integral_pi_fin_two_eq_integral_prod _ fun p : α × α => d p.1 p.2).symm
       calc _ = Real.sin s * Real.cos s * ∫ x, ∫ σ, d (σ 0) (σ 1)
             ∂(Measure.pi fun _ : Fin 2 => Measure.count.tilted (E s x))
               ∂(P₀.prod (P₁.prod P₂)) := by

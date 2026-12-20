@@ -266,8 +266,7 @@ theorem tendsto_integral_integral_log_sum_exp_binomialRandom_eq_sparseBetheFreeE
     have hu := existsUnique_isFixedPt_ferromagnet (ρ := ρ') (h := fun q => f q.2) (d := Prod.fst)
       hJ hmin0 hfm (fun q => hh q.2) measurable_fst hd
     have := hprob J hJ
-    have hfix' : (ρ'.prod (Measure.infinitePi fun _ : ℕ => ν)).map
-        (fun p => artanh (tanh J * tanh (f p.1.2 + ∑ i ∈ range p.1.1, p.2 i))) = ν :=
+    have hfix' : 𝒯[c, ρ, f, J] ν = ν :=
       ((map_compoundLaw hf (hm J) ν).symm.trans hfix)
     exact hu.unique ⟨⟨inferInstance, hνI⟩, hfix'⟩ ⟨⟨hprob J hJ, hIν J hJ⟩, hfixd J hJ⟩
   have hlim := tendsto_integral_integral_log_sum_exp_binomialRandom hf hfi

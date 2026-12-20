@@ -274,6 +274,45 @@ theorem integrable_sub_compound {r : ℝ≥0} {ψ : ℝ → ℝ} {L : ℝ≥0}
         sum_le_sum fun i _ => hq i
     _ = B * q.1.1 := by simp; ring
 
+/-- **Chen–Stein for exchangeable summands**: if `a n k` does not depend on `k < n` (it equals
+`a n (n - 1)`), the mean over a Poisson number `n` of `∑_{k < n} a n k` is `r` times the mean of
+`a (n + 1) n`. -/
+theorem integral_sum_range_poissonMeasure_of_swap {r : ℝ≥0} {a : ℕ → ℕ → ℝ}
+    (hb : Integrable (fun n => a (n + 1) (n + 1 - 1)) (poissonMeasure r))
+    (hswap : ∀ n k, k < n → a n k = a n (n - 1)) :
+    ∫ n, ∑ k ∈ range n, a n k ∂poissonMeasure r =
+      r * ∫ n, a (n + 1) (n + 1 - 1) ∂poissonMeasure r := by
+  have h := integral_smul_poissonMeasure (r := r) (f := fun n => a n (n - 1)) hb
+  simp only [smul_eq_mul] at h
+  rw [← h]
+  refine integral_congr_ae (.of_forall fun n => ?_)
+  simp only
+  rw [sum_congr rfl fun k hk => hswap n k (mem_range.1 hk), sum_const, card_range, nsmul_eq_mul]
+
+/-- **Exchangeability of the replaced summand**: the mean effect of replacing the `k`-th of `n`
+i.i.d. summands does not depend on `k < n` (swap coordinates `k` and `n - 1`). Here `t n k` is
+the effect of replacing the `k`-th summand `(z.2 k).1` by `(z.2 k).2`. -/
+private theorem integral_replace_term_swap {ψ : ℝ → ℝ} {t : ℕ → ℕ → Ω × (ℕ → ℝ × ℝ) → ℝ}
+    (ht : t = fun n k z => ψ (f z.1 + ∑ i ∈ range n, (z.2 i).1 + ((z.2 k).2 - (z.2 k).1)) -
+      ψ (f z.1 + ∑ i ∈ range n, (z.2 i).1)) {n k : ℕ} (hk : k < n)
+    (h₁ : Integrable (t n k) (ρ.prod (infinitePi fun _ : ℕ => π)))
+    (h₂ : Integrable (t n (n - 1)) (ρ.prod (infinitePi fun _ : ℕ => π))) :
+    ∫ z, t n k z ∂(ρ.prod (infinitePi fun _ : ℕ => π)) =
+      ∫ z, t n (n - 1) z ∂(ρ.prod (infinitePi fun _ : ℕ => π)) := by
+  rw [integral_prod _ h₁, integral_prod _ h₂]
+  refine integral_congr_ae (.of_forall fun ω => ?_)
+  beta_reduce
+  have hs := integral_infinitePi_comp_equiv π (Equiv.swap k (n - 1)) (fun x => t n k (ω, x))
+  refine hs.trans (integral_congr_ae (.of_forall fun x => ?_))
+  have hsum : ∑ i ∈ range n, (x (Equiv.swap k (n - 1) i)).1 = ∑ i ∈ range n, (x i).1 :=
+    Equiv.Perm.sum_comp (Equiv.swap k (n - 1)) (range n) (fun i => (x i).1) fun i hi => by
+      by_contra hne
+      rw [mem_coe, mem_range, not_lt] at hne
+      have hi' : Equiv.swap k (n - 1) i ≠ i := hi
+      rw [Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)] at hi'
+      exact hi' rfl
+  simp only [ht, hsum, Equiv.swap_apply_left]
+
 /-- **Replacing one term of a Poisson sum**: the mean of the sum over `k < K` of the effect of
 replacing the `k`-th summand `u k` by `u' k` is `λ` times the effect of replacing the independent
 `K`-th summand (Chen–Stein identity and exchangeability). -/
@@ -311,32 +350,12 @@ theorem integral_sum_replace_compound {r : ℝ≥0} (hf : Measurable f) {ψ : �
       have := integral_mono_ae (hti n k).abs (integrable_const (L * B)) (htb n k)
       simpa using this)
   have hswap : ∀ n k, k < n → a n k = a n (n - 1) := fun n k hk => by
-    have hn1 : n - 1 < n := by omega
     simp only [ha]
-    rw [integral_prod _ (hti n k), integral_prod _ (hti n (n - 1))]
-    refine integral_congr_ae (.of_forall fun ω => ?_)
-    beta_reduce
-    have hs := integral_infinitePi_comp_equiv π (Equiv.swap k (n - 1)) (fun x => t n k (ω, x))
-    refine hs.trans (integral_congr_ae (.of_forall fun x => ?_))
-    have hsum : ∑ i ∈ range n, (x (Equiv.swap k (n - 1) i)).1 = ∑ i ∈ range n, (x i).1 :=
-      Equiv.Perm.sum_comp (Equiv.swap k (n - 1)) (range n) (fun i => (x i).1) fun i hi => by
-        by_contra hne
-        rw [mem_coe, mem_range, not_lt] at hne
-        have hi' : Equiv.swap k (n - 1) i ≠ i := hi
-        rw [Equiv.swap_apply_of_ne_of_ne (by omega) (by omega)] at hi'
-        exact hi' rfl
-    simp only [ht, hsum, Equiv.swap_apply_left]
+    exact integral_replace_term_swap ht hk (hti n k) (hti n (n - 1))
   have hb : Integrable (fun n => a (n + 1) (n + 1 - 1)) (poissonMeasure r) :=
     .of_bound .of_discrete (L * B) (.of_forall fun n => by
       rw [Real.norm_eq_abs]; exact hab _ _)
-  have hCS : ∫ n, ∑ k ∈ range n, a n k ∂poissonMeasure r =
-      r * ∫ n, a (n + 1) (n + 1 - 1) ∂poissonMeasure r := by
-    have h := integral_smul_poissonMeasure (r := r) (f := fun n => a n (n - 1)) hb
-    simp only [smul_eq_mul] at h
-    rw [← h]
-    refine integral_congr_ae (.of_forall fun n => ?_)
-    simp only
-    rw [sum_congr rfl fun k hk => hswap n k (mem_range.1 hk), sum_const, card_range, nsmul_eq_mul]
+  have hCS := integral_sum_range_poissonMeasure_of_swap hb hswap
   have hTi := integrable_sum_replace_compound f (ρ := ρ) (r := r) hψ hπ hf
   have hFi := integrable_replace_last_compound f (ρ := ρ) (r := r) hψ hπ hf
   rw [integral_prod_prod hTi, integral_prod_prod hFi]

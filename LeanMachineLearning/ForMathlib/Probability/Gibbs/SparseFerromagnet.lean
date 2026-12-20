@@ -47,22 +47,25 @@ namespace SimpleGraph
 variable {Ω : Type*} [MeasurableSpace Ω] {ρ : Measure Ω} [IsProbabilityMeasure ρ] {f : Ω → ℝ}
   {J : ℝ}
 
-set_option quotPrecheck false in
 /-- The cavity recursion on a Poisson(`c`) number of messages. -/
-local notation "𝒯[" c ", " ρ ", " f ", " J "]" =>
-  fun ν : Measure ℝ => (((poissonMeasure c).prod ρ).prod
-    (Measure.infinitePi fun _ : ℕ => ν)).map
-      fun q => artanh (tanh J * tanh (f q.1.2 + ∑ i ∈ range q.1.1, q.2 i))
+scoped notation "𝒯[" c ", " ρ ", " f ", " J "]" =>
+  fun ν : MeasureTheory.Measure ℝ => MeasureTheory.Measure.map
+    (fun q => Real.artanh (Real.tanh J *
+      Real.tanh (f (Prod.snd (Prod.fst q)) +
+        Finset.sum (Finset.range (Prod.fst (Prod.fst q))) fun i => (Prod.snd q : ℕ → ℝ) i)))
+    (MeasureTheory.Measure.prod
+      (MeasureTheory.Measure.prod (ProbabilityTheory.poissonMeasure c) ρ)
+      (MeasureTheory.Measure.infinitePi fun _ : ℕ => ν))
 
-set_option quotPrecheck false in
 /-- The depth `l` recursion at `v` from the boundary value `b`. -/
-local notation "rec[" G ", " f ", " J ", " ω ", " b ", " l ", " v "]" =>
-  SimpleGraph.selfAvoidingRecursion G (fun w y => artanh (tanh J * tanh (f (ω w) + y))) b l ∅ v
+scoped notation "rec[" G ", " f ", " J ", " ω ", " b ", " l ", " v "]" =>
+  SimpleGraph.selfAvoidingRecursion G
+    (fun w y => Real.artanh (Real.tanh J * Real.tanh (f (ω w) + y))) b l ∅ v
 
-set_option quotPrecheck false in
 /-- The Gibbs average of `g` in the Ising model on `G` with the fields `f (ω ·)`. -/
-local notation "⟪" g "⟫[" G ", " f ", " J ", " ω "]" =>
-  ∫ x, g x ∂Measure.count.tilted (SimpleGraph.isingEnergy G (fun w => f (ω w)) fun _ => J)
+scoped notation "⟪" g "⟫[" G ", " f ", " J ", " ω "]" =>
+  ∫ x, g x ∂MeasureTheory.Measure.count.tilted
+    (SimpleGraph.isingEnergy G (fun w => f (ω w)) fun _ => J)
 
 omit [IsProbabilityMeasure ρ] in
 private theorem measurable_cavityNode (hf : Measurable f) (J : ℝ) :

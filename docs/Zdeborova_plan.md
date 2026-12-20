@@ -39,7 +39,7 @@ Scope: the factor-graph, Potts, sparse-ferromagnet and compound-Poisson code of 
 
 Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e (G3), 6e2f35ae (G4, G5a), 48c2330d and 4b7fbd33 (G9–G11), 7b1b0d6d (G5b, G6, G12–G21) and the clean-up M1–M17 in 3924accb. Read-only review with Octo (scope `repo:anhhuyalex/LML`, served revision 3924accb, and Mathlib) and `grep`; nothing was compiled.
 
-**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason: G7 and G8, (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
+**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason: G7 (G8 is open, with its first counting lemmas done), (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
 
 **Open to-dos found in this review.** For each item: the file and declaration, what to do, the existing lemma to reuse, and the effort.
 
@@ -1340,11 +1340,25 @@ G1, G2 and G3 are independent. G4 does not need G3. G5 needs G3 and G4. G6 needs
       of `Z_B` by covers.
       Reason closed: the chapter's own statements (G5, G5b, G6) only need nonnegative fields; the
       any-sign bound is a cited theorem of the Notes' bibliography, with no use below it.
-- [x] **G8. Optional, decided: not formalized (closed 2026-12-18).** Random regular graphs (large). Exercise 4.2 is stated on `R(N, c)`; G4 for
-      it needs the configuration model.
-      Reason closed: the configuration model is a separate development (pairings of half-edges);
-      Exercise 4.2 and Exercise 6.3(c) (a numerical drawing on `d`-regular graphs) are the only
-      consumers, and the tree/`G(N, c/N)` statements of the chapter do not depend on it.
+- [ ] **G8. Random regular graphs (configuration model), in progress (reopened 2026-12-20).**
+      Exercise 4.2 is stated on `R(N, c)`; G4 for it needs the configuration model.
+      Done (reuse, no new definition: the existing `Finpartition.Pairing` of the half-edge set
+      is the pairing model, with its partner/erase equivalence `Pairing.eraseEquiv`):
+      * `Pairing.card_eq_of_card_eq`: `#Pairing s` depends only on `|s|`;
+      * `Pairing.card_partner_eq`, `Pairing.card_mul_card_partner_eq`: `a` is paired with each
+        other half-edge in exactly `1/(|s|-1)` of the pairings;
+      * `Pairing.card_insert_subset_parts`, `Pairing.card_subset_parts`: the pairings containing
+        `k` prescribed disjoint pairs are in number `#Pairing t` for `|t| + 2k = |s|`, i.e. the
+        probability is `(|s|-2k-1)!!/(|s|-1)!!` (with `Pairing.card_eq_factorial_div`).
+      Open (each a separate step, in this order): (1) the graph of a pairing, with the degree
+      sequence fixed by the half-edge to vertex map, and expected counts of loops and double
+      edges (`O(1)` by the two lemmas above); (2) expected number of short cycles and the local
+      convergence to the `d`-regular tree, mirroring `BinomialRandomGraph.lean` and
+      `SparseFerromagnet.lean`; (3) the Bethe free-entropy limit with deterministic degree,
+      mirroring `SparseBetheFreeEntropy*.lean`; (4) comparison of the limit with
+      `betheFreeEntropy_matching_regular` (Exercise 6.3(c)).
+      Consumers: Exercise 4.2 and the random-graph part of Exercise 6.3(c); nothing in the
+      chapter's `G(N, c/N)` statements depends on it.
 
 ## Chapter 5: graphical models and the Bethe free entropy (plan, 2026-12-17)
 
