@@ -38,6 +38,8 @@ public import Mathlib.MeasureTheory.Integral.Prod
 * `ProbabilityTheory.variance_le_of_moment_errors`,
   `ProbabilityTheory.integral_sub_const_sq_le_of_moment_errors`: control of the variance and of
   the mean square deviation from two moment errors;
+* `ProbabilityTheory.ae_eq_const_of_integral_sq_eq_sq`: with no moment error the variable is
+  almost surely constant;
 * `ProbabilityTheory.integral_prod_inner_sub_mean_pow_le`,
   `ProbabilityTheory.integral_integral_sub_pow_le_of_center`: even moments around a moving center.
 -/
@@ -410,6 +412,19 @@ theorem variance_le_of_moment_errors {Ω : Type*} [MeasurableSpace Ω]
     variance X μ ≤ ε₂ + 2 * |G| * ε₁ :=
   (variance_le_integral_sub_const_sq hX.aestronglyMeasurable G).trans
     (integral_sub_const_sq_le_of_moment_errors hX h₁ h₂)
+
+/-- **A random variable with the moments of a constant is that constant.** If `𝔼B = m` and
+`𝔼B² = m²` for a square integrable `B` on a probability space, then `B = m` almost surely: its
+variance `𝔼B² - (𝔼B)²` is zero. -/
+theorem ae_eq_const_of_integral_sq_eq_sq {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+    [IsProbabilityMeasure P] {B : Ω → ℝ}
+    (hB : MemLp B 2 P) {m : ℝ} (h1 : ∫ ω, B ω ∂P = m) (h2 : ∫ ω, B ω ^ 2 ∂P = m ^ 2) :
+    B =ᵐ[P] fun _ => m := by
+  have hv : evariance B P = 0 := by
+    rw [← hB.ofReal_variance_eq, variance_eq_sub hB]
+    simp [Pi.pow_apply, h1, h2]
+  have h := (evariance_eq_zero_iff hB.aestronglyMeasurable.aemeasurable).1 hv
+  rwa [h1] at h
 
 section
 

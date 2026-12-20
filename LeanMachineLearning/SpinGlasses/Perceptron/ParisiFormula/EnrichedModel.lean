@@ -389,6 +389,17 @@ theorem abs_enrichedOverlap_le_one {L : Finset (Fin r → V)} (x y : (Fin N → 
     |(enrichedOverlap[N, r] x y).1| ≤ 1 ∧ |(enrichedOverlap[N, r] x y).2| ≤ 1 :=
   ⟨abs_inv_mul_units_dotProduct_le_one (by simp) _ _, abs_prefixOverlap_add_one_div_le_one _ _⟩
 
+/-- Under the image of any law of samples, every entry of the overlap array lies almost surely in
+each measurable set that contains all values of the overlap kernel. -/
+theorem ae_map_enrichedOverlapArray_mem_of_forall {L : Finset (Fin r → V)}
+    [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)]
+    (Q : Measure (ℕ → (Fin N → ℤˣ) × L)) {P : Set (ℝ × ℝ)} (hP : MeasurableSet P)
+    (h : ∀ x y : (Fin N → ℤˣ) × L, enrichedOverlap[N, r] x y ∈ P) (l l' : ℕ) :
+    ∀ᵐ B ∂Q.map enrichedOverlapArray[N, r], B l l' ∈ P :=
+  (ae_map_iff measurable_enrichedOverlapArray.aemeasurable
+    (hP.preimage (by fun_prop : Measurable fun B : ℕ → ℕ → ℝ × ℝ => B l l'))).2
+    (ae_of_all _ fun σ => h (σ l) (σ l'))
+
 /-- The base energy is jointly measurable in the disorder and in weights `w ω_c` that depend
 measurably on a parameter `ω_c`. -/
 theorem measurable_enrichedBaseEnergy_uncurry {L : Finset (Fin r → V)} {Ω : Type*}

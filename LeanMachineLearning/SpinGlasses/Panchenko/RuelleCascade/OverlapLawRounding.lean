@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.CountableSupport
 public import LeanMachineLearning.SpinGlasses.Panchenko.ParisiFormula.OverlapLawFunctional
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
@@ -234,19 +235,9 @@ theorem exists_cascade_of_roundedCascadeMeasure (μ : ProbabilityMeasure ℝ) (m
         eq_empty_iff_forall_notMem.2 fun x hx => hx (floor_div_grid_mem_finset m x)
       simp [this]
     simp [hmap, h0G, h1G]
-  have haeS : ∀ᵐ x ∂(roundedCascadeMeasure μ m : Measure ℝ), x ∈ (S : Set ℝ) := by
-    have hnull : (roundedCascadeMeasure μ m : Measure ℝ) ((G : Set ℝ) \ (S : Set ℝ)) = 0 := by
-      have hfin : ((G : Set ℝ) \ (S : Set ℝ)).Countable :=
-        (G.finite_toSet.sdiff).countable
-      have heq : (G : Set ℝ) \ (S : Set ℝ) = ⋃ x ∈ (G : Set ℝ) \ (S : Set ℝ), {x} := by
-        ext x; simp
-      rw [heq, measure_biUnion_null_iff hfin]
-      intro x hx
-      by_contra hne
-      exact hx.2 (Finset.mem_filter.2 ⟨hx.1, hne⟩)
-    filter_upwards [haeG, compl_mem_ae_iff.2 hnull] with x hxG hxD
-    by_contra hxS
-    exact hxD ⟨hxG, hxS⟩
+  have haeS : ∀ᵐ x ∂(roundedCascadeMeasure μ m : Measure ℝ), x ∈ (S : Set ℝ) :=
+    (ae_mem_and_measure_singleton_ne_zero G.countable_toSet haeG).mono fun _ hx =>
+      Finset.mem_filter.2 hx
   obtain ⟨r, ζ, p, hζ0, hζ1, hmono, hp, hp0, hp1, hνp⟩ :=
     exists_parameters_eq_sum_dirac h0S h1S hSI haeS (fun x hx => (Finset.mem_filter.1 hx).2)
   let q : ℕ → ℝ := fun i => if h : i < r + 1 then p ⟨i, h⟩ else 1

@@ -22,6 +22,11 @@ The asymptotic version treats countably many functions at once, along any filter
 ## Main declarations
 
 * `MeasureTheory.exists_le_integral_add_sqrt_and_le`: one function `Δ`.
+* `MeasureTheory.exists_measurableSet_tendsto_one_and_forall_tendsto_of_tendsto_integral_abs`:
+  sets of almost full measure on which countably many functions with small absolute means are
+  small.
+* `MeasureTheory.exists_eventually_mem_of_tendsto_measureReal_one`: points in such sets at which a
+  given function is near its mean.
 * `MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs`: a family of probability spaces
   and countably many functions whose absolute means tend to zero.
 
@@ -172,6 +177,44 @@ theorem exists_measurableSet_tendsto_one_and_forall_tendsto_of_tendsto_integral_
     ring
   rw [heq]
   simpa using tendsto_const_nhds.sub hcompl
+
+/-- **A choice of parameters in sets of almost full measure.**  For every `i` let `A i` be a
+function on a probability space `X i`, bounded below by `m` and with mean at most `M`, and let
+`S i` be measurable sets whose measures tend to `1` along `l`.  Then there are points `x i` that
+eventually lie in `S i` and at which `A i` exceeds its mean by at most `δ i → 0`.  The points can be
+chosen in sets `{x | p i x}` of full measure.  This is `exists_le_integral_add_sqrt_and_le` for the
+indicator of the complement of `S i`. -/
+theorem exists_eventually_mem_of_tendsto_measureReal_one {ι : Type*} {l : Filter ι}
+    {X : ι → Type*} [∀ i, MeasurableSpace (X i)] {μ : ∀ i, Measure (X i)}
+    [∀ i, IsProbabilityMeasure (μ i)] {A : ∀ i, X i → ℝ} (hA : ∀ i, Integrable (A i) (μ i))
+    {m M : ℝ} (hm : ∀ i, ∀ᵐ x ∂μ i, m ≤ A i x) (hM : ∀ i, ∫ x, A i x ∂μ i ≤ M)
+    {S : ∀ i, Set (X i)} (hS : ∀ i, MeasurableSet (S i))
+    (hSlim : Tendsto (fun i => (μ i).real (S i)) l (𝓝 1)) {p : ∀ i, X i → Prop}
+    (hp : ∀ i, ∀ᵐ x ∂μ i, p i x) :
+    ∃ (x : ∀ i, X i) (δ : ι → ℝ), Tendsto δ l (𝓝 0) ∧
+      (∀ i, p i (x i) ∧ A i (x i) ≤ (∫ y, A i y ∂μ i) + δ i) ∧ ∀ᶠ i in l, x i ∈ S i := by
+  have hΔ : ∀ i, ∫ y, (S i)ᶜ.indicator (fun _ => (1 : ℝ)) y ∂μ i = 1 - (μ i).real (S i) :=
+    fun i => by
+      rw [integral_indicator_const _ (hS i).compl, smul_eq_mul, mul_one,
+        probReal_compl_eq_one_sub (hS i)]
+  choose x hpx hx1 hx2 using fun i => exists_le_integral_add_sqrt_and_le (hA i)
+    ((integrable_const (1 : ℝ)).indicator (hS i).compl)
+    (ae_of_all _ (Set.indicator_nonneg fun _ _ => zero_le_one)) (hm i) (hp i)
+  simp only [hΔ] at hx1 hx2
+  have hε : Tendsto (fun i => 1 - (μ i).real (S i)) l (𝓝 0) := by
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hSlim
+  refine ⟨x, _, by simpa using hε.sqrt, fun i => ⟨hpx i, hx1 i⟩, ?_⟩
+  have hlim := hε.add (hε.sqrt.const_mul (M - m))
+  rw [Real.sqrt_zero, mul_zero, add_zero] at hlim
+  filter_upwards [hlim.eventually_lt_const one_pos] with i hi
+  by_contra hxS
+  have h2 := hx2 i
+  rw [Set.indicator_of_mem (Set.mem_compl hxS)] at h2
+  have h3 : ((∫ y, A i y ∂μ i) - m) * √(1 - (μ i).real (S i)) ≤
+      (M - m) * √(1 - (μ i).real (S i)) := by
+    gcongr
+    exact hM i
+  linarith
 
 /-- **A choice of parameters, countably many functions** (Panchenko, Lemma 3.3).  For every `i` let
 `A i` be a function on a probability space `X i`, bounded below by `m` and with mean at most `M`,

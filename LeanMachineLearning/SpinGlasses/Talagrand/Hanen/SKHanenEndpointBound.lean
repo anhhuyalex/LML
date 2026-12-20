@@ -72,22 +72,8 @@ theorem sk_hanen_endpoint_derivative_bound (β₀ : ℝ) (hβ₀ : 4 * β₀ ^ 2
       (fun v : Fin s => ε (pm v).2)
   have hspin (t : T) : |∫ z : ℝ, ∫ ε : Fin n' → ℤˣ, G t ε
       ∂(Measure.pi fun _ : Fin n' => Measure.count.tilted
-        fun r : ℤˣ => (r : ℝ) * (β * z * Real.sqrt q + h)) ∂gaussianReal 0 1| ≤ 2 ^ s := by
-    have hinner (z : ℝ) : |∫ ε : Fin n' → ℤˣ, G t ε
-        ∂(Measure.pi fun _ : Fin n' => Measure.count.tilted
-          fun r : ℤˣ => (r : ℝ) * (β * z * Real.sqrt q + h))| ≤ 2 ^ s := by
-      have he := norm_integral_le_of_norm_le_const
-        (μ := Measure.pi fun _ : Fin n' => Measure.count.tilted
-          fun r : ℤˣ => (r : ℝ) * (β * z * Real.sqrt q + h))
-        (f := G t) (C := (2 : ℝ) ^ s)
-        (Filter.Eventually.of_forall fun ε => by simpa only [Real.norm_eq_abs] using hG t ε)
-      simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using he
-    have he := norm_integral_le_of_norm_le_const (μ := gaussianReal 0 1)
-      (f := fun z : ℝ => ∫ ε : Fin n' → ℤˣ, G t ε
-        ∂(Measure.pi fun _ : Fin n' => Measure.count.tilted
-          fun r : ℤˣ => (r : ℝ) * (β * z * Real.sqrt q + h))) (C := (2 : ℝ) ^ s)
-      (Filter.Eventually.of_forall fun z => by simpa only [Real.norm_eq_abs] using hinner z)
-    simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using he
+        fun r : ℤˣ => (r : ℝ) * (β * z * Real.sqrt q + h)) ∂gaussianReal 0 1| ≤ 2 ^ s :=
+    abs_integral_le_of_forall_abs_le _ fun _ => abs_integral_le_of_forall_abs_le _ (hG t)
   have hprod (t : T) :
       |skCavityPathMean (N + 1) n' β q h 0 (fun σ =>
         F t (fun r i => σ r i.castSucc) * G t (fun r => σ r (Fin.last (N + 1))))| ≤

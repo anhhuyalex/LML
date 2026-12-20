@@ -2259,6 +2259,7 @@ Once $a_N^2\le N$, the square root in the bound is at most $\sqrt N\sqrt{|H|+6+2
         SpinGlasses.sum_tail_le_integral_overlap_of_isMinOn,
         SpinGlasses.monotonePathRecursion_le_of_isMinOn_tendsto,
         SpinGlasses.le_monotonePathRecursion_of_isMinOn_tendsto,
+        SpinGlasses.ae_map_enrichedOverlapArray_mem_of_forall,
         SpinGlasses.ae_map_enrichedOverlapArray_mem,
         SpinGlasses.exists_isMinOn_cascadeComparisonFunctional,
         SpinGlasses.tendsto_inv_mul_one_add_two_mul_tsum_sq,
@@ -2301,6 +2302,8 @@ The proof of the lower bound (Sections~6 and~7 of the paper) restores one patter
         ProbabilityTheory.exists_continuousMap_integral_pi_gaussian,
         ProbabilityTheory.exists_continuousMap_integral_pow_mul_integral_pi_gaussian,
         ProbabilityTheory.exists_continuousMap_integral_mul_integral_pi_gaussian,
+        MeasureTheory.integrable_comp_smul_of_continuousOn,
+        MeasureTheory.norm_integral_comp_smul_sub_sum_coeff_smul_le,
         ProbabilityTheory.exists_continuousMap_integral_tilted_pi_gaussian,
         ProbabilityTheory.exists_continuousMap_integral_log_integral_gaussian}
   \leanok
@@ -2317,7 +2320,7 @@ for a continuous $\Psi$. With $\varphi(z)=z^{-|R|}$ this is the mean Gibbs avera
 \end{theorem}
 \begin{proof}
   \leanok
-For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is centered Gaussian with the block covariance $K(q(\sigma^r,\sigma^{r'}))$, which is positive semidefinite. So $\mathbb E_g F$ is the integral of $F$ against $\mathcal N(0,\Sigma)$, a bounded function of the finite array $(q(\sigma^r,\sigma^{r'}))$ that is continuous on the positive semidefinite cone (Lemma~\ref{lem:sg:gausscont}). By Tietze's theorem it extends to a bounded continuous function on all arrays, and integrating against $\Lambda$ gives a continuous function of $\Lambda$, by the definition of weak convergence. For (2), expand the power $(\int A\,dG)^k$ as $k$ extra replicas; this gives a continuous function for each $k$. On $[c,C]$ the function $\varphi$ is a uniform limit of polynomials (Weierstrass), and the bounds $c\le\int A\,dG\le C$ make the limit uniform in $\Lambda$, so the limit is continuous.
+For fixed replicas $\sigma\in S^R$, the vector $(g(\sigma^r,i))_{r,i}$ is centered Gaussian with the block covariance $K(q(\sigma^r,\sigma^{r'}))$, which is positive semidefinite. So $\mathbb E_g F$ is the integral of $F$ against $\mathcal N(0,\Sigma)$, a bounded function of the finite array $(q(\sigma^r,\sigma^{r'}))$ that is continuous on the positive semidefinite cone (Lemma~\ref{lem:sg:gausscont}). By Tietze's theorem it extends to a bounded continuous function on all arrays, and integrating against $\Lambda$ gives a continuous function of $\Lambda$, by the definition of weak convergence. For (2), expand the power $(\int A\,dG)^k$ as $k$ extra replicas; this gives a continuous function for each $k$. On $[c,C]$ the function $\varphi$ is a uniform limit of polynomials (Weierstrass), and the bounds $c\le\int A\,dG\le C$ make the limit uniform in $\Lambda$, so the limit is continuous. The uniformity is a general fact: if $Z$ takes values in $[c,C]$, $\|W\|\le B$ ($W$ with values in any real normed space) and $|p-\varphi|\le\varepsilon$ on $[c,C]$, then $\|\mathbb E\,\varphi(Z)W-\sum_kp_k\,\mathbb E\,Z^kW\|\le\varepsilon B$.
 \end{proof}
 
 \begin{lemma}[Helly's selection theorem]\label{lem:pp:helly}
@@ -2339,6 +2342,7 @@ A diagonal argument gives a subsequence that converges at every rational point, 
         SpinGlasses.roundedCascadeMeasure,
         SpinGlasses.integral_roundedCascadeMeasure,
         SpinGlasses.tendsto_roundedCascadeMeasure,
+        MeasureTheory.ae_mem_and_measure_singleton_ne_zero,
         SpinGlasses.exists_cascade_of_roundedCascadeMeasure}
   \leanok
   \uses{def:sg:cascade-overlap}
@@ -2355,7 +2359,7 @@ The rounding $\rho_m$ is nondecreasing and moves each point of $[0,1]$ by at mos
 \end{theorem}
 \begin{proof}
   \leanok
-The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass. List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: $\rho_m$ moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\rho_m\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
+The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass (almost every point of a countable set carrying a measure is an atom of positive mass). List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: $\rho_m$ moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\rho_m\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
 \end{proof}
 
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
@@ -2370,16 +2374,18 @@ The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and hav
         SpinGlasses.integral_leafLabel_eq,
         SpinGlasses.hasLaw_labelLaw_pi_two_prod,
         MeasureTheory.Measure.infinitePi_prod_map_unzip,
+        MeasureTheory.Measure.infinitePi_pi_map_transpose,
         MeasureTheory.Measure.infinitePi_pi_two_map_unzip,
         SpinGlasses.integral_leafLabel_pi_two_mul_eq_sq,
-        SpinGlasses.integral_leafLabel_pi_two_eq_sq}
+        SpinGlasses.integral_leafLabel_pi_two_eq_sq,
+        SpinGlasses.exists_integral_pathMark_mul_eq_prefixSecondMoment}
   \leanok
   \uses{def:sg:leaf-label, def:sg:cascade-overlap}
 Let $(E,\tau)$ be a probability space and $h:E^r\to\mathbb R$ measurable with $|h|\le M$. For $i\le r$ let $h_i(u)=\int h(u,v)\,d\tau^{r-i}(v)$ be the conditional mean given the first $i$ coordinates, and $m_i=\int h_i^2\,d\tau^i$. Then $0\le m_0\le m_1\le\dots\le m_r=\int h^2\,d\tau^r\le M^2$. If the edges of the tree $\mathbb N^{\le r}$ carry i.i.d.\ labels with law $\tau$ and $\alpha,\beta$ are leaves whose paths share exactly $i$ edges, then
 \[
  \mathbb E\big[h(\text{labels on the path to }\alpha)\,h(\text{labels on the path to }\beta)\big]=m_i.
 \]
-For two independent label families the corresponding mean of the product is the square of the one-family mean.
+At a single leaf $\alpha$ the mean of $h(\text{labels on the path to }\alpha)$ is $\int h\,d\tau^r$, the same for every leaf. For two independent label families the corresponding mean of the product is the square of the one-family mean, both for a pair of leaves and for a single leaf. The same holds for marks generated along the paths by measurable functions of the marks above and of i.i.d.\ labels, with $h$ replaced by the composition of $h$ with the map from labels to marks; this covers the tilted mark kernels of Lemma~4.6, which after a change of density are again of this form with uniform labels on $[0,1]$. In the proof of Proposition~6.2 the pair means are the values $d_i$, and the single-leaf means, with the final residual of the visit integrated into $h$, are the constants $d_d$ and $e$; the squares are the product means $d_i^2$, $d_d^2$ and $e^2$ of the two restored mark components.
 \end{theorem}
 \begin{proof}
   \leanok
@@ -2388,17 +2394,77 @@ The two paths share the labels on their common prefix of length $i$ and have ind
 
 \begin{lemma}[Identifying a conditional mean]\label{lem:pp:conditional-mean}
   \lean{ProbabilityTheory.integral_comp_mul_eq_of_forall_boundedContinuousFunction,
-        ProbabilityTheory.ae_eq_comp_of_forall_integral_mul_eq}
+        ProbabilityTheory.ae_eq_comp_of_forall_integral_mul_eq,
+        ProbabilityTheory.ae_eq_const_of_integral_sq_eq_sq,
+        ProbabilityTheory.ae_eq_of_moments_and_add_eq_integral}
   \leanok
 Let $R$ be a random variable with values in a Borel space $X$ in which bounded continuous functions determine finite measures (for example a metrizable space).
 \begin{enumerate}
 \item If $B,C$ are integrable and $\mathbb E[D(R)B]=\mathbb E[D(R)C]$ for every bounded continuous $D$, then the same holds for every bounded measurable $D$.
 \item On a finite measure space, let $B$ be square integrable and $a:X\to\mathbb R$ bounded and measurable. If $\mathbb E[D(R)B]=\mathbb E[D(R)a(R)]$ for every bounded continuous $D$, and $\mathbb EB^2=\mathbb E\,a(R)^2$, then $B=a(R)$ almost surely.
+\item On a probability space, if $B$ is square integrable with $\mathbb EB=m$ and $\mathbb EB^2=m^2$, then $B=m$ almost surely.
+\item \emph{(Identification step of Proposition~6.2.)} On a probability space, let $\mu$ be the law of $R$, let $B,B_d,C$ be square integrable, and let $a$ be bounded and measurable. Suppose $\mathbb E[D(R)B]=\int D\,a\,d\mu$ for every bounded continuous $D$ and $\mathbb EB^2=\int a^2\,d\mu$; $\mathbb EB_d=a_d$, $\mathbb EB_d^2=a_d^2$, $\mathbb EC=c$, $\mathbb EC^2=c^2$; and $\mathbb E[C+B_d]=\mathbb E[\rho(R)B]$ for a measurable $\rho$. Then $B=a(R)$, $B_d=a_d$ and $C=c$ almost surely, and $c+a_d=\int\rho\,a\,d\mu$.
 \end{enumerate}
+In Proposition~6.2, $R=R_{12}$, $B=B_{12}$, $B_d=B_{11}$, $C=C_1$ are entries of a limiting array, $\rho(r)=r$, and the hypothesis $\mathbb E[C+B_d]=\mathbb E[R\,B]$ is the limit of Lemma~\ref{lem:pp:pattern-ibp}~(3); the conclusion is (6.13) for one pair of replicas together with (6.14).
 \end{lemma}
 \begin{proof}
   \leanok
-(1) Write $B-C=f_1-f_2$ with the nonnegative integrable functions $f_1=B^++C^-$ and $f_2=C^++B^-$. The images under $R$ of the finite measures with densities $f_1$ and $f_2$ have the same integrals of bounded continuous functions, so they are equal, and then they have the same integrals of bounded measurable functions. (2) By (1) with $D=a$, $\mathbb E[a(R)B]=\mathbb E\,a(R)^2$. Then $\mathbb E(B-a(R))^2=\mathbb EB^2-2\mathbb E[a(R)B]+\mathbb Ea(R)^2=0$.
+(1) Write $B-C=f_1-f_2$ with the nonnegative integrable functions $f_1=B^++C^-$ and $f_2=C^++B^-$. The images under $R$ of the finite measures with densities $f_1$ and $f_2$ have the same integrals of bounded continuous functions, so they are equal, and then they have the same integrals of bounded measurable functions. (2) By (1) with $D=a$, $\mathbb E[a(R)B]=\mathbb E\,a(R)^2$. Then $\mathbb E(B-a(R))^2=\mathbb EB^2-2\mathbb E[a(R)B]+\mathbb Ea(R)^2=0$. (3) The variance $\mathbb EB^2-(\mathbb EB)^2$ is zero. (4) (2) gives $B=a(R)$ and (3) gives $B_d=a_d$, $C=c$. Then $c+a_d=\mathbb E[C+B_d]=\mathbb E[\rho(R)B]=\mathbb E[\rho(R)a(R)]=\int\rho\,a\,d\mu$.
+\end{proof}
+
+\begin{lemma}[Pattern exchangeability]\label{lem:pp:pattern-exchangeability}
+  \lean{MeasureTheory.integral_integral_pi_tilted_comp_perm,
+        MeasureTheory.integral_integral_pi_tilted_comp_injective,
+        MeasureTheory.sum_integral_integral_pi_tilted_eq_card_smul,
+        MeasureTheory.sum_sum_integral_integral_pi_tilted_eq,
+        SpinGlasses.integral_sum_pattern_eq_card_mul,
+        SpinGlasses.integral_sum_sum_pattern_eq}
+  \leanok
+\begin{enumerate}
+\item Let the disorder be $(y,q)$ with $y=(y_i)_{i\in I}$ i.i.d.\ over a finite set $I$ and $q$ independent, and let the energy of a Gibbs measure be invariant under every permutation of the coordinates of $y$. Then the expected replica average of any observable is unchanged when $y$ is replaced by $y\circ\pi$. Hence an observable of the coordinates $y_{f(k)}$, $k\in K$, has the same expected replica average for any two injective $f,g:K\to I$, and
+\[
+ \sum_{a\in I}\mathbb E\langle G(y_a,q)\rangle=|I|\,\mathbb E\langle G(y_{a_0},q)\rangle,\qquad
+ \sum_{a,b\in I}\mathbb E\langle G(y_a,y_b,q)\rangle=|I|(|I|-1)\,\mathbb E\langle G(y_{a_0},y_{a_1},q)\rangle+|I|\,\mathbb E\langle G(y_{a_0},y_{a_0},q)\rangle
+\]
+for $a_0\ne a_1$.
+\item For the perceptron energy $\sum_{b\le M}u(b_b(\sigma))+H(q,\sigma)$ and bounded observables $\Phi,\Psi$, measurable in the patterns,
+$\mathbb E\langle\sum_a\Phi(\tau,x_a)\rangle=M\,\mathbb E\langle\Phi(\tau,x_{a_0})\rangle$ and
+$\mathbb E\langle\sum_{a,b}\Psi(\tau,x_a,x_b)\rangle=M(M-1)\,\mathbb E\langle\Psi(\tau,x_{a_0},x_{a_1})\rangle+M\,\mathbb E\langle\Psi(\tau,x_{a_0},x_{a_0})\rangle$.
+\end{enumerate}
+With $A_a=u'(b_a(\sigma^1))u'(b_a(\sigma^2))$ these give the two identities of the identification step of Proposition~6.2: $\mathbb E\langle D(R_{12})B_N(\sigma^1,\sigma^2)\rangle=\frac MN\mathbb E\langle D(R_{12})A_{a_0}\rangle$ and $\mathbb E\langle B_N(\sigma^1,\sigma^2)^2\rangle=\frac{M(M-1)}{N^2}\mathbb E\langle A_{a_0}A_{a_1}\rangle+O(N^{-1})$.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Permuting the i.i.d.\ coordinates preserves the law of the disorder and leaves the energy unchanged, so it transports the expected replica average. Two injections $f,g$ of a finite set differ by a permutation $\pi$ with $\pi\circ f=g$. For the sums, every term with $a=b$ equals the one with $a=b=a_0$, and every term with $a\ne b$ equals the one with $(a_0,a_1)$. (2) The perceptron energy is symmetric in the patterns; take the sums out of the finite averages, which is allowed for bounded observables, and apply (1).
+\end{proof}
+
+\begin{lemma}[Gaussian integration by parts in the patterns]\label{lem:pp:pattern-ibp}
+  \lean{hasDerivAt_dotProduct_update,
+        ProbabilityTheory.integral_integral_tilted_field_mul_deriv_eq,
+        SpinGlasses.integral_patternField_mul_deriv_eq,
+        ProbabilityTheory.integral_sum_mul_mul_eq_sum_mul_integral,
+        ProbabilityTheory.integrable_integral_tilted_field_mul,
+        SpinGlasses.integral_patternCorrection_add_patternCovariance_eq}
+  \leanok
+\begin{enumerate}
+\item Let $c_1,\dots,c_k$ be standard Gaussian coordinates of a disorder law $P$, let $S(\omega,a)=\sum_ic_i(\omega)w_i(a)$ with bounded $w_i$, and let the energy $E(\omega,a)$ of a Gibbs measure $\langle\cdot\rangle_\omega$ on a finite measure space move with slope $w_i(a)\,u'(S(\omega,a))$ along $c_i$, where $u'$ has a bounded derivative $u''$ and $E$ is bounded above along each coordinate line. Then
+\[
+ \mathbb E\langle S\,u'(S)\rangle=\mathbb E\Big[\Big\langle\textstyle\sum_iw_i^2\,\big(u''(S)+u'(S)^2\big)\Big\rangle-\sum_i\langle w_i\,u'(S)\rangle^2\Big].
+\]
+\item For the perceptron, let $x_1,\dots,x_M\in\mathbb R^N$ be independent standard Gaussian patterns, $b_k(\sigma)=N^{-1/2}\sigma\cdot x_k$, and let the energy of $\sigma\in\{\pm1\}^N$ be $\sum_{k\le M}u(b_k(\sigma))+H(q,\sigma)$ with $q$ independent of the patterns. If $u$ is bounded above and $u',u''$ are bounded, then for every pattern $k$
+\[
+ \mathbb E\langle b_k\,u'(b_k)\rangle=\mathbb E\langle u''(b_k)+u'(b_k)^2\rangle-\mathbb E\big\langle R_{12}\,u'(b_k(\sigma^1))\,u'(b_k(\sigma^2))\big\rangle .
+\]
+\item With $B_N(\sigma,\sigma')=N^{-1}\sum_{k\le M}u'(b_k(\sigma))u'(b_k(\sigma'))$ and $C_N(\sigma)=N^{-1}\sum_{k\le M}\big(u''(b_k(\sigma))-b_k(\sigma)u'(b_k(\sigma))\big)$, the paper's (6.4) and (6.5) with $u=f$, under the hypotheses of (2),
+\[
+ \mathbb E\langle C_N(\sigma^1)+B_N(\sigma^1,\sigma^1)\rangle=\mathbb E\langle R_{12}\,B_N(\sigma^1,\sigma^2)\rangle .
+\]
+\end{enumerate}
+The paper takes $u=f\in C_c^\infty$ and the perturbation in $q$. (3) is the exact finite-size identity in the proof of Proposition~6.2, which gives (6.14) in the limit.
+\end{lemma}
+\begin{proof}
+  \leanok
+(1) Stein's identity in the coordinate $c_i$, applied to the Gibbs average $\langle w_i\,u'(S)\rangle$, gives $\mathbb E[c_i\langle w_iu'(S)\rangle]=\mathbb E[\langle w_i^2(u''(S)+u'(S)^2)\rangle-\langle w_iu'(S)\rangle^2]$; the derivative of the Gibbs average contributes the covariance of $w_iu'(S)$ with the slope $w_iu'(S)$ of the energy. Sum over $i$ and use $S=\sum_ic_iw_i$. (2) Take $c_i=x_{k,i}$ and $w_i(\sigma)=N^{-1/2}\sigma_i$; moving $x_{k,i}$ changes only the term $u(b_k)$ of the energy, with slope $w_i\,u'(b_k)$. Then $\sum_iw_i^2=1$, and $\sum_i\langle w_iu'(b_k)\rangle^2$ is the two-replica average of $\sum_iw_i(\sigma^1)w_i(\sigma^2)\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))=R_{12}\,u'(b_k(\sigma^1))u'(b_k(\sigma^2))$. (3) Sum (2) over $k$ and divide by $N$. The exchange of the sum with $\mathbb E$ needs each term to be integrable: $\langle u''(b_k)+u'(b_k)^2\rangle$ and $\langle R_{12}u'(b_k(\sigma^1))u'(b_k(\sigma^2))\rangle$ are bounded, and $\langle b_k u'(b_k)\rangle=\sum_i x_{k,i}\langle w_iu'(b_k)\rangle$ is a finite sum of integrable coordinates times bounded averages.
 \end{proof}
 
 \section{The planned limit theorem}\label{sec:pp:planned}

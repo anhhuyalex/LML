@@ -561,13 +561,13 @@ theorem ae_map_enrichedOverlapArray_mem {r N : ℕ} {V : Type*} [DecidableEq V]
     {L : Finset (Fin r → V)} [MeasurableSpace ((Fin N → ℤˣ) × L)]
     [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] (Q : Measure (ℕ → (Fin N → ℤˣ) × L)) (l l' : ℕ) :
     ∀ᵐ B ∂Q.map enrichedOverlapArray[N, r], |(B l l').1| ≤ 1 ∧
-      (B l l').2 ∈ Set.range fun i : Fin (r + 1) => ((i.val + 1 : ℕ) : ℝ) / (r + 1) := by
-  refine (ae_map_iff measurable_enrichedOverlapArray.aemeasurable
-    ((measurableSet_le (f := fun B : ℕ → ℕ → ℝ × ℝ => |(B l l').1|) (by fun_prop)
-      measurable_const).inter ((Set.finite_range _).isClosed.measurableSet.preimage
-        (by fun_prop : Measurable fun B : ℕ → ℕ → ℝ × ℝ => (B l l').2)))).2
-    (ae_of_all _ fun σ => ⟨(abs_enrichedOverlap_le_one (σ l) (σ l')).1, ?_⟩)
-  exact ⟨Fin.prefixOverlap (σ l).2.1 (σ l').2.1, by push_cast; rfl⟩
+      (B l l').2 ∈ Set.range fun i : Fin (r + 1) => ((i.val + 1 : ℕ) : ℝ) / (r + 1) :=
+  ae_map_enrichedOverlapArray_mem_of_forall Q
+    (P := {z | |z.1| ≤ 1 ∧ z.2 ∈ Set.range fun i : Fin (r + 1) => ((i.val + 1 : ℕ) : ℝ) / (r + 1)})
+    ((measurableSet_le (f := fun z : ℝ × ℝ => |z.1|) (by fun_prop) measurable_const).inter
+      ((Set.finite_range _).isClosed.measurableSet.preimage measurable_snd))
+    (fun x y => ⟨(abs_enrichedOverlap_le_one x y).1, Fin.prefixOverlap x.2.1 y.2.1,
+      by push_cast; rfl⟩) l l'
 
 /-- **The comparison functional has a minimizer** on the compact box `comparisonBox[r, m, α, H]`.
 For `N = 0` the functional is an explicit affine function of the parameters. -/

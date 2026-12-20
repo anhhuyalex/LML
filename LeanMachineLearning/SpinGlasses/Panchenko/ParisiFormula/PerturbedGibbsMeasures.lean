@@ -134,51 +134,6 @@ private theorem perturbation_defect_ghirlandaGuerra
     simp only [D, Φ, hc, Nat.sub_add_cancel hp, Fintype.card_fin]
     rw [e, neg_neg]
 
-/-- **A choice of the parameters of the perturbation** (Panchenko, Section 3.2). For every `i` let
-`H i` be a random energy on a finite set `α i`, and let `K i` be a kernel with `K i a a = 1` such
-that `K i ^ (p + 1)` is the kernel of the scalar products of the vectors `c i a p`. Let the free
-energy of `H i` and the perturbation `∑' q, b i q y q (c i a q ⬝ᵥ ω q)` be concentrated on a scale
-`v i`, for all parameters `y` in `[0, 3]`, and let `b i p → ∞` and `√(v i) / b i p → 0` for every
-`p`. Let `A i` be functions of the parameters that are bounded below and have bounded means.
-
-Then there are parameters `x i` in `[1, 2]` such that `A i (x i)` exceeds the mean of `A i` by at
-most `δ i → 0`, and such that every weak limit of the laws `Λ i` of the arrays `K i (σᵏ) (σᵏ')`, for
-a sample `σ` from the Gibbs measure with the parameters `x i`, satisfies the Ghirlanda–Guerra
-identities. The parameters do not depend on the subsequence along which the limit is taken. -/
-theorem exists_parameters_forall_ghirlandaGuerra
-    (hH : ∀ i a, Measurable fun ω => H i ω a)
-    (hZ : ∀ i, Integrable (fun ω => Real.log (∑ a, Real.exp (H i ω a))) (P₀ i))
-    (hb : ∀ i, Summable (b i)) (hb0 : ∀ i p, 0 < b i p)
-    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ i a, K i a a = 1)
-    {G : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → Measure (α i)}
-    (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a =>
-      H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)
-    {φ : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → ℝ} (hφ : ∀ i y ω, φ i y ω =
-      Real.log (∑ a, Real.exp (H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)))
-    (hv : ∀ i, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
-      ∫ ω, |φ i y ω - ∫ ω', φ i y ω' ∂((P₀ i).prod gaussianField[ρ i])|
-        ∂((P₀ i).prod gaussianField[ρ i]) ≤ v i)
-    (hbt : ∀ p, Tendsto (fun i => b i p) l atTop)
-    (hvb : ∀ p, Tendsto (fun i => √(v i) / b i p) l (𝓝 0))
-    {A : ι → (ℕ → ℝ) → ℝ}
-    (hA : ∀ i, Integrable (A i) uniformParameters[ℕ]) {m M : ℝ}
-    (hm : ∀ i, ∀ᵐ y ∂uniformParameters[ℕ], m ≤ A i y)
-    (hM : ∀ i, ∫ y, A i y ∂uniformParameters[ℕ] ≤ M) :
-    ∃ (x : ι → ℕ → ℝ) (δ : ι → ℝ), Tendsto δ l (𝓝 0) ∧
-      (∀ i, (∀ p, x i p ∈ Set.Icc 1 2) ∧
-        A i (x i) ≤ (∫ y, A i y ∂uniformParameters[ℕ]) + δ i) ∧
-      ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
-        {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
-        (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
-          Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
-        GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
-  obtain ⟨J, _, D, -, hDi, hlim, hGG⟩ :=
-    perturbation_defect_ghirlandaGuerra hH hZ hb hb0 hc hK hG hφ hv hbt hvb
-  obtain ⟨x, δ, hδ, hx, hDx⟩ := exists_forall_tendsto_of_tendsto_integral_abs hA hm hM hDi hlim
-    (p := fun _ y => ∀ p, y p ∈ Set.Icc 1 2) fun i =>
-      Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
-  exact ⟨x, δ, hδ, hx, fun {l' _ Λ Λ'} hl hΛ' hΛ => hGG x hDx hl hΛ' hΛ⟩
-
 /-- **Uniform good parameter sets for the Ghirlanda–Guerra identities** (OpenAI Lemma 6.1,
 general form). Under the same concentration assumptions as
 `exists_parameters_forall_ghirlandaGuerra`, there exist measurable sets `S i ⊆ [1, 2]^ℕ` whose
@@ -227,6 +182,53 @@ theorem exists_good_parameters_forall_ghirlandaGuerra
   have heq : (S₀ i ∩ B : Set (ℕ → ℝ)) =ᵐ[uniformParameters[ℕ]] S₀ i :=
     hBae.mono fun y hy => propext (and_iff_left hy)
   exact measureReal_congr heq.symm
+
+/-- **A choice of the parameters of the perturbation** (Panchenko, Section 3.2). For every `i` let
+`H i` be a random energy on a finite set `α i`, and let `K i` be a kernel with `K i a a = 1` such
+that `K i ^ (p + 1)` is the kernel of the scalar products of the vectors `c i a p`. Let the free
+energy of `H i` and the perturbation `∑' q, b i q y q (c i a q ⬝ᵥ ω q)` be concentrated on a scale
+`v i`, for all parameters `y` in `[0, 3]`, and let `b i p → ∞` and `√(v i) / b i p → 0` for every
+`p`. Let `A i` be functions of the parameters that are bounded below and have bounded means.
+
+Then there are parameters `x i` in `[1, 2]` such that `A i (x i)` exceeds the mean of `A i` by at
+most `δ i → 0`, and such that every weak limit of the laws `Λ i` of the arrays `K i (σᵏ) (σᵏ')`, for
+a sample `σ` from the Gibbs measure with the parameters `x i`, satisfies the Ghirlanda–Guerra
+identities. The parameters do not depend on the subsequence along which the limit is taken. They
+are chosen in the sets of `exists_good_parameters_forall_ghirlandaGuerra`, by
+`exists_eventually_mem_of_tendsto_measureReal_one`. -/
+theorem exists_parameters_forall_ghirlandaGuerra
+    (hH : ∀ i a, Measurable fun ω => H i ω a)
+    (hZ : ∀ i, Integrable (fun ω => Real.log (∑ a, Real.exp (H i ω a))) (P₀ i))
+    (hb : ∀ i, Summable (b i)) (hb0 : ∀ i p, 0 < b i p)
+    (hc : ∀ i a a' p, c i a p ⬝ᵥ c i a' p = K i a a' ^ (p + 1)) (hK : ∀ i a, K i a a = 1)
+    {G : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → Measure (α i)}
+    (hG : ∀ i y ω, G i y ω = Measure.count.tilted fun a =>
+      H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)
+    {φ : ∀ i, (ℕ → ℝ) → (Ω₀ i × ∀ p, ρ i p → ℝ) → ℝ} (hφ : ∀ i y ω, φ i y ω =
+      Real.log (∑ a, Real.exp (H i ω.1 a + ∑' q, ((b i q * y q) • c i a q) ⬝ᵥ ω.2 q)))
+    (hv : ∀ i, ∀ y : ℕ → ℝ, (∀ q, y q ∈ Set.Icc 0 3) →
+      ∫ ω, |φ i y ω - ∫ ω', φ i y ω' ∂((P₀ i).prod gaussianField[ρ i])|
+        ∂((P₀ i).prod gaussianField[ρ i]) ≤ v i)
+    (hbt : ∀ p, Tendsto (fun i => b i p) l atTop)
+    (hvb : ∀ p, Tendsto (fun i => √(v i) / b i p) l (𝓝 0))
+    {A : ι → (ℕ → ℝ) → ℝ}
+    (hA : ∀ i, Integrable (A i) uniformParameters[ℕ]) {m M : ℝ}
+    (hm : ∀ i, ∀ᵐ y ∂uniformParameters[ℕ], m ≤ A i y)
+    (hM : ∀ i, ∫ y, A i y ∂uniformParameters[ℕ] ≤ M) :
+    ∃ (x : ι → ℕ → ℝ) (δ : ι → ℝ), Tendsto δ l (𝓝 0) ∧
+      (∀ i, (∀ p, x i p ∈ Set.Icc 1 2) ∧
+        A i (x i) ≤ (∫ y, A i y ∂uniformParameters[ℕ]) + δ i) ∧
+      ∀ {l' : Filter ι} [l'.NeBot] {Λ : ι → ProbabilityMeasure (ℕ → ℕ → ℝ)}
+        {Λ' : ProbabilityMeasure (ℕ → ℕ → ℝ)}, l' ≤ l → Tendsto Λ l' (𝓝 Λ') →
+        (∀ i, (Λ i).toMeasure = (((P₀ i).prod gaussianField[ρ i]).bind fun ω =>
+          Measure.infinitePi fun _ : ℕ => G i (x i) ω).map fun σ k k' => K i (σ k) (σ k')) →
+        GhirlandaGuerra (Λ' : Measure (ℕ → ℕ → ℝ)) := by
+  obtain ⟨S, hSm, -, hSlim, hGG⟩ :=
+    exists_good_parameters_forall_ghirlandaGuerra hH hZ hb hb0 hc hK hG hφ hv hbt hvb
+  obtain ⟨x, δ, hδ, hx, hxS⟩ := exists_eventually_mem_of_tendsto_measureReal_one hA hm hM hSm hSlim
+    (p := fun _ y => ∀ p, y p ∈ Set.Icc 1 2) fun i =>
+      Measure.ae_forall_infinitePi fun _ => ae_restrict_mem measurableSet_Icc
+  exact ⟨x, δ, hδ, hx, fun {l' _ Λ Λ'} hl hΛ' hΛ => hGG x hxS hl hΛ' hΛ⟩
 
 /-- **A choice of the parameters for Gaussian Hamiltonians.** This is
 `exists_parameters_forall_ghirlandaGuerra` with the coefficients `b i p = 2^{-(p + 1)} s i` of the

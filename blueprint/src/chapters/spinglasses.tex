@@ -9919,7 +9919,8 @@ Average over the other parameters with Fubini's theorem. The function $D$ is bou
 
 \begin{lemma}[Lemma 3.3: a choice of the parameters]\label{lem:sg:parameter-selection}
   \lean{MeasureTheory.exists_le_integral_add_sqrt_and_le,
-        MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs}
+        MeasureTheory.exists_forall_tendsto_of_tendsto_integral_abs,
+        MeasureTheory.exists_eventually_mem_of_tendsto_measureReal_one}
   \leanok
 \pansource{Lemma~3.3, (3.75)--(3.77)}
 \begin{enumerate}
@@ -9932,6 +9933,7 @@ There are points $x_i\in X_i$, in prescribed sets of full measure, and numbers $
 \[
  A_i(x_i)\le\mathbb EA_i+\delta_i\ \text{ for all }i,\qquad D_{j,i}(x_i)\to0\ \text{ for all }j\in J .
 \]
+\item Let $A_i$ be as in (2), and let $S_i\subseteq X_i$ be measurable sets with $P(S_i)\to1$. There are points $x_i$, in prescribed sets of full measure, and numbers $\delta_i\to0$ such that $A_i(x_i)\le\mathbb EA_i+\delta_i$ for all $i$ and $x_i\in S_i$ for all $i$ far enough along the filter.
 \end{enumerate}
 \end{lemma}
 \begin{proof}
@@ -9943,6 +9945,8 @@ There are points $x_i\in X_i$, in prescribed sets of full measure, and numbers $
 If $I=0$, then $\Delta=0$ almost surely, and a point with $A(x)\le\mathbb EA$ will do.
 
 (2) Choose $w_j>0$ with $\sum_jw_j<\infty$ and apply (1) to $\Delta_i=\sum_jw_j\min(1,|D_{j,i}|)$. By dominated convergence for the series, $\mathbb E\Delta_i\to0$. So $\Delta_i(x_i)\to0$, and hence $D_{j,i}(x_i)\to0$ for all $j$.
+
+(3) Apply (1) to the indicator $\Delta_i$ of the complement of $S_i$, with $\varepsilon_i=\mathbb E\Delta_i=1-P(S_i)\to0$. Then $A_i(x_i)\le\mathbb EA_i+\sqrt{\varepsilon_i}$ and $\Delta_i(x_i)\le\varepsilon_i+(M-m)\sqrt{\varepsilon_i}$, which is less than $1$ for $i$ far enough; there $\Delta_i(x_i)=0$, that is, $x_i\in S_i$.
 \end{proof}
 
 \begin{lemma}[Monomials suffice for the Ghirlanda--Guerra identities]\label{lem:sg:gg-moment-criterion}
@@ -9995,7 +9999,7 @@ For the general statement let $D_{f,j,p,i}(y)$ be the defect of Theorem~\ref{thm
 \[
  \int|D_{f,j,p,i}|\,d\mathcal U\le\frac{15(1+\sqrt{v_i})}{b_{i,p}}\to0 .
 \]
-Lemma~\ref{lem:sg:parameter-selection}(2) gives points $x_i$ with (1) and $D_{f,j,p,i}(x_i)\to0$ for all triples, and (2) is Lemma~\ref{lem:sg:gg-moment-criterion}(3). In the Gaussian case $b_{i,p}=2^{-p}s_i$, and Theorem~\ref{thm:sg:perturbation-free-energy}(2) with $M=3$ allows
+Lemma~\ref{lem:sg:parameter-selection}(2) gives points $x_i$ with (1) and $D_{f,j,p,i}(x_i)\to0$ for all triples, and (2) is Lemma~\ref{lem:sg:gg-moment-criterion}(3). The Lean proof takes the points in two steps: first measurable sets $S_i\subseteq[1,2]^{\mathbb N}$ with $\mathcal U(S_i)\to1$ such that $D_{f,j,p,i}(x_i)\to0$ for all triples whenever $x_i\in S_i$ for all $i$ far enough (\texttt{exists\_good\_parameters\_forall\_ghirlandaGuerra}), then points in these sets with (1), by Lemma~\ref{lem:sg:parameter-selection}(3). In the Gaussian case $b_{i,p}=2^{-p}s_i$, and Theorem~\ref{thm:sg:perturbation-free-energy}(2) with $M=3$ allows
 \[
  v_i=\big(V_i+3s_i^2\big)^{1/2},\qquad \frac{\sqrt{v_i}}{s_i}=\Big(\frac{V_i}{s_i^4}+\frac3{s_i^2}\Big)^{1/4}\to0 .
 \]

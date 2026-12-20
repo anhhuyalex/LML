@@ -13,12 +13,12 @@ public import Mathlib.Topology.Order.ProjIcc
 /-!
 # Polynomial approximation under an integral
 
-Let `Z` be a random variable with values in `[c, C]` and `W` a bounded random vector in a real normed
-space. For a function `φ` continuous on `[c, C]` and a polynomial `p` within `ε` of `φ` on `[c, C]`,
-the integral `∫ φ(Z) • W` is within `ε B ν(Y)` of the combination `∑ₖ pₖ • ∫ Zᵏ • W` of the
-weighted moments of `Z` (`MeasureTheory.norm_integral_comp_smul_sub_sum_coeff_smul_le`). Together
-with the Weierstrass theorem (`exists_polynomial_near_of_continuousOn`) this turns statements about
-the moments `∫ Zᵏ • W` into statements about `∫ φ(Z) • W`.
+Let `Z` be a random variable with values in `[c, C]` and `W` a bounded random vector in a real
+normed space. For a function `φ` continuous on `[c, C]` and a polynomial `p` within `ε` of `φ` on
+`[c, C]`, the integral `∫ φ(Z) • W` is within `ε B ν(Y)` of the combination `∑ₖ pₖ • ∫ Zᵏ • W` of
+the weighted moments of `Z` (`MeasureTheory.norm_integral_comp_smul_sub_sum_coeff_smul_le`).
+Together with the Weierstrass theorem (`exists_polynomial_near_of_continuousOn`) this turns
+statements about the moments `∫ Zᵏ • W` into statements about `∫ φ(Z) • W`.
 -/
 
 @[expose] public section
@@ -30,8 +30,8 @@ namespace MeasureTheory
 variable {Y E : Type*} [MeasurableSpace Y] [NormedAddCommGroup E] [NormedSpace ℝ E]
   {ν : Measure Y} [IsFiniteMeasure ν] {Z : Y → ℝ} {W : Y → E} {c C B : ℝ}
 
-/-- A function `ψ` continuous on `[c, C]`, evaluated at a variable `Z` with values in `[c, C]`, times
-a bounded vector `W`, is integrable on a finite measure space. -/
+/-- A function `ψ` continuous on `[c, C]`, evaluated at a variable `Z` with values in `[c, C]`,
+times a bounded vector `W`, is integrable on a finite measure space. -/
 theorem integrable_comp_smul_of_continuousOn (hcC : c ≤ C) (hZ : AEStronglyMeasurable Z ν)
     (hW : AEStronglyMeasurable W ν) (hZcC : ∀ y, Z y ∈ Icc c C) (hWB : ∀ y, ‖W y‖ ≤ B)
     {ψ : ℝ → ℝ} (hψ : ContinuousOn ψ (Icc c C)) : Integrable (fun y => ψ (Z y) • W y) ν := by

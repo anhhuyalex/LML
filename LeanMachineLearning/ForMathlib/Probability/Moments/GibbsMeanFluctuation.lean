@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.IteratedBound
 public import LeanMachineLearning.ForMathlib.Probability.Moments.DerivativeFluctuationCGF
 
 /-!
@@ -139,11 +140,8 @@ theorem integral_sq_sub_integral_gibbs_mean_le {E : Ω → α → ℝ}
     refine MemLp.of_bound (((hφ x).sub (integrable_const _)).aestronglyMeasurable)
       (2 * (|w| * (|x| * C))) (ae_of_all _ fun ω => ?_)
     have h1 := hφb x ω
-    have h2 : |∫ ω', w * cgf X (μ₀.tilted (E ω')) x ∂P| ≤ |w| * (|x| * C) := by
-      simpa only [Real.norm_eq_abs, probReal_univ, mul_one] using
-        norm_integral_le_of_norm_le_const (μ := P)
-          (f := fun ω' => w * cgf X (μ₀.tilted (E ω')) x) (C := |w| * (|x| * C))
-          (ae_of_all _ fun ω' => by simpa only [Real.norm_eq_abs] using hφb x ω')
+    have h2 : |∫ ω', w * cgf X (μ₀.tilted (E ω')) x ∂P| ≤ |w| * (|x| * C) :=
+      abs_integral_le_of_forall_abs_le P (hφb x)
     rw [Real.norm_eq_abs]
     calc _ ≤ |w * cgf X (μ₀.tilted (E ω)) x| +
           |∫ ω', w * cgf X (μ₀.tilted (E ω')) x ∂P| := abs_sub _ _

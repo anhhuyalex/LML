@@ -583,14 +583,11 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
     exact ((hL N).2 hN).2.2 k hk (x N) (hx N)
   refine ghirlandaGuerra_prod_of_tendsto hν (K := 1) (.of_forall fun N k k' _ => ?_)
     fun n k m₁ m₂ p₁ p₂ hp => ?_
-  · have hset : MeasurableSet {B : ℕ → ℕ → ℝ × ℝ | |(B k k').1| ≤ 1 ∧ |(B k k').2| ≤ 1} :=
-      (measurableSet_le (f := fun B : ℕ → ℕ → ℝ × ℝ => |(B k k').1|) (by fun_prop)
-        measurable_const).inter
-        (measurableSet_le (f := fun B : ℕ → ℕ → ℝ × ℝ => |(B k k').2|) (by fun_prop)
-          measurable_const)
-    rw [hμ N]
-    exact (ae_map_iff measurable_enrichedOverlapArray.aemeasurable
-      hset).2 (ae_of_all _ fun σ => abs_enrichedOverlap_le_one (σ k) (σ k'))
+  · rw [hμ N]
+    exact ae_map_enrichedOverlapArray_mem_of_forall _ (P := {z | |z.1| ≤ 1 ∧ |z.2| ≤ 1})
+      ((measurableSet_le (f := fun z : ℝ × ℝ => |z.1|) (by fun_prop) measurable_const).inter
+        (measurableSet_le (f := fun z : ℝ × ℝ => |z.2|) (by fun_prop) measurable_const))
+      abs_enrichedOverlap_le_one k k'
   · refine squeeze_zero_norm' (hl (((hpair (p₁, p₂) hp).and (eventually_ne_atTop 0)).mono
       fun N ⟨⟨⟨j, hj⟩, hbp, hpp, hs0, hs2, hB⟩, hN⟩ => ?_)) ((hrate (p₁, p₂) hp).mono_left hl)
     have h := ((hL N).2 hN).2.1 (x N) (hx N) (hmin N) j (hj ▸ hbp) (by simpa [hj] using hpp) (s N)

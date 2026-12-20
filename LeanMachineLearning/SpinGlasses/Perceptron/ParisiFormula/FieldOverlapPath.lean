@@ -150,6 +150,7 @@ theorem fieldOverlapPath_le_one (hh : IsStepPath k ζ h) (u : ℝ) : fieldOverla
     split_ifs
     exacts [zero_le_one, (fieldDerivSecondMoment_mem_Icc k ζ h k).2])
 
+/-- On the step `[ζ i, ζ (i + 1))` the overlap path is the second moment of level `i + 1`. -/
 theorem fieldOverlapPath_of_mem_Ico (hh : IsStepPath k ζ h) {i : ℕ} (hi : i < k)
     (hu : u ∈ Ico (ζ i) (ζ (i + 1))) :
     fieldOverlapPath k ζ h u = fieldDerivSecondMoment k ζ h (i + 1) := by

@@ -9,6 +9,9 @@ public import Mathlib.Analysis.Calculus.Deriv.Comp
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.Deriv.Add
 public import Mathlib.Analysis.Calculus.Deriv.Shift
+public import Mathlib.Analysis.Calculus.Deriv.Pi
+public import Mathlib.Analysis.Calculus.Deriv.Prod
+public import Mathlib.Data.Matrix.Mul
 
 /-!
 # Derivatives along an affine path in one coordinate
@@ -20,7 +23,7 @@ move one field at a time along such paths. `hasDerivAt_comp_of_eq_update` is the
 path `F τ = update S₀ k (A + b τ)` given by a pointwise identity; it is how the interpolated
 fields of Talagrand's Chapter 5 move along the Gaussian coordinates of the disorder.
 `hasDerivAt_comp_add_mul_ite` is the derivative of one entry `L (y a)` when one coordinate of `y`
-moves.
+moves. `hasDerivAt_dotProduct_update` is the case of a linear form `v ⬝ᵥ x`.
 -/
 
 @[expose] public section
@@ -103,3 +106,11 @@ theorem hasDerivAt_sum_mul_ite_mul {α : Type*} [Fintype α] [DecidableEq α] (w
     (s : α) (z : ℝ) :
     HasDerivAt (fun x => ∑ a, w a * ((if a = s then x else c a) * P a)) (w s * P s) z := by
   simpa [Finset.sum_ite_eq'] using hasDerivAt_sum_mul_ite_pred_mul (· = s) w c P z
+
+/-- Moving one coordinate `i` of `x` moves the linear form `v ⬝ᵥ x` with slope `v i`. -/
+theorem hasDerivAt_dotProduct_update {ι 𝕜 : Type*} [Fintype ι] [DecidableEq ι]
+    [NontriviallyNormedField 𝕜] (v x : ι → 𝕜) (i : ι) (q : 𝕜) :
+    HasDerivAt (fun q => v ⬝ᵥ update x i q) (v i) q := by
+  have h := HasDerivAt.fun_sum (u := Finset.univ) fun j _ =>
+    ((hasDerivAt_pi.1 (hasDerivAt_update x i q)) j).const_mul (v j)
+  simpa [Pi.single_apply, dotProduct] using h

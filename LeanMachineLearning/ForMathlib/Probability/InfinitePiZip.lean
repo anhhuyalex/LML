@@ -15,9 +15,9 @@ The product of two infinite product measures `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)`
 pairing `(x, y) ↦ (xᵢ, yᵢ)ᵢ` to the infinite product `⊗ᵢ (μᵢ ⊗ νᵢ)`. Mathlib has the finite
 version (`measurePreserving_arrowProdEquivProdArrow`) and the cylinder criterion
 `Measure.eq_infinitePi`, which we combine. Conversely, splitting the coordinates of `⊗ᵢ (μᵢ ⊗ νᵢ)`
-gives `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)` (`MeasureTheory.Measure.infinitePi_prod_map_unzip`); in particular the two
-components of i.i.d. pairs `x_i : Fin 2 → X` give two independent i.i.d. families
-(`MeasureTheory.Measure.infinitePi_pi_two_map_unzip`).
+gives `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)` (`MeasureTheory.Measure.infinitePi_prod_map_unzip`). Similarly the
+replicas `r ∈ R` of independent vectors `x_i : R → X` with i.i.d. coordinates are independent
+copies of `⊗ᵢ μᵢ` (`MeasureTheory.Measure.infinitePi_pi_map_transpose`).
 
 A sequence of independent variables can also be cut into finite blocks, with one more independent
 variable for every block (`MeasureTheory.Measure.infinitePi_prod_map_blocks`).
@@ -68,16 +68,31 @@ theorem infinitePi_prod_map_unzip (μ : ι → Measure X) (ν : ι → Measure Y
   rw [← infinitePi_prod_map_zip, Measure.map_map (by fun_prop) (by fun_prop)]
   exact Measure.map_id
 
+/-- **Transposing replicas.** Let `x_i : R → X`, `i ∈ ι`, be independent, each with `|R|` i.i.d.
+coordinates of law `μ i`. Then the `|R|` families `(x_i r)_i`, `r ∈ R`, are independent copies of
+the product `⊗ᵢ μ i`. -/
+theorem infinitePi_pi_map_transpose {R : Type*} [Fintype R] (μ : ι → Measure X)
+    [∀ i, IsProbabilityMeasure (μ i)] :
+    (infinitePi fun i => Measure.pi fun _ : R => μ i).map (fun x r i => x i r) =
+      Measure.pi fun _ : R => infinitePi μ := by
+  have h1 := infinitePi_map_curry (ι := ι) (κ := R) fun i _ => μ i
+  have h2 := infinitePi_map_curry (ι := R) (κ := ι) fun _ i => μ i
+  have h3 := infinitePi_map_piCongrLeft (X := fun _ : R × ι => X) (fun p : R × ι => μ p.2)
+    (Equiv.prodComm ι R)
+  simp only [infinitePi_eq_pi] at h1 h2
+  rw [← h1, ← h2, ← h3, Measure.map_map (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
+
 /-- An infinite family of independent pairs `(x_i 0, x_i 1)` with i.i.d. components gives two
-independent infinite product families `(x_i 0)_i` and `(x_i 1)_i`. -/
+independent infinite product families `(x_i 0)_i` and `(x_i 1)_i`: the case `R = Fin 2` of
+`infinitePi_pi_map_transpose`. -/
 theorem infinitePi_pi_two_map_unzip (μ : ι → Measure X) [∀ i, IsProbabilityMeasure (μ i)] :
     (infinitePi fun i => Measure.pi fun _ : Fin 2 => μ i).map
         (fun x => (fun i => x i 0, fun i => x i 1)) =
       (infinitePi μ).prod (infinitePi μ) := by
-  have h := infinitePi_map_pi (fun i => Measure.pi fun _ : Fin 2 => μ i)
-    (f := fun _ => MeasurableEquiv.finTwoArrow) fun _ => MeasurableEquiv.measurable _
-  simp only [fun i => (measurePreserving_finTwoArrow (μ i)).map_eq] at h
-  rw [← infinitePi_prod_map_unzip, ← h, Measure.map_map (by fun_prop) (by fun_prop)]
+  rw [← (measurePreserving_finTwoArrow (infinitePi μ)).map_eq, ← infinitePi_pi_map_transpose,
+    Measure.map_map (by fun_prop) (by fun_prop)]
   rfl
 
 /-- **Blocks of a sequence of independent variables.** Let `e` be an injective map of `ι × R` to

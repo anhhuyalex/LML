@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.WithDensity
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import Mathlib.MeasureTheory.Function.L2Space
+public import LeanMachineLearning.ForMathlib.Probability.Moments.Variance
 public import Mathlib.Topology.ContinuousMap.Bounded.Basic
 
 /-!
@@ -23,6 +24,14 @@ public import Mathlib.Topology.ContinuousMap.Bounded.Basic
   bounded measurable, `𝔼[D(R) B] = 𝔼[D(R) a(R)]` for every bounded continuous `D`, and
   `𝔼[B²] = 𝔼[a(R)²]`, then `B = a(R)` almost surely. The first condition says that `a(R)` is the
   conditional mean of `B` given `R`; the second that `B` has no variance left around it.
+* `ProbabilityTheory.ae_eq_of_moments_and_add_eq_integral`: the identification step of
+  Proposition 6.2 of OpenAI's perceptron paper. Moments identify an off-diagonal covariance `B`
+  as `a(R)` and a diagonal `B_d` and correction `C` as constants `a_d`, `c`; then an exact identity
+  `𝔼[C + B_d] = 𝔼[ρ(R) B]` becomes `c + a_d = ∫ ρ a dμ` for the law `μ` of `R`.
+
+## References
+
+* OpenAI, *The free energy of the Ising random perceptron*, 2026, proof of Proposition 6.2.
 -/
 
 @[expose] public section
@@ -117,5 +126,33 @@ theorem ae_eq_comp_of_forall_integral_mul_eq [IsFiniteMeasure P] (hR : Measurabl
     (hB.sub (MemLp.of_bound haR M hbd)).integrable_sq
   have hae := (integral_eq_zero_iff_of_nonneg (fun ω => sq_nonneg _) hint).1 hzero
   exact hae.mono fun ω hω => sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 hω)
+
+/-- **Identification of covariances by their moments** (OpenAI, proof of Proposition 6.2). Let
+`R` have law `μ`, and let `B`, `B_d`, `C` be square integrable. Suppose that
+`𝔼[D(R) B] = ∫ D a dμ` for every bounded continuous `D` and `𝔼B² = ∫ a² dμ`, with `a` bounded
+measurable; that `B_d` and `C` have the first two moments of constants `a_d` and `c`; and that
+`𝔼[C + B_d] = 𝔼[ρ(R) B]` for a measurable `ρ`. Then `B = a(R)`, `B_d = a_d` and `C = c` almost
+surely, and `c + a_d = ∫ ρ a dμ`. In the paper `R = R₁₂`, `B = B₁₂`, `B_d = B₁₁`, `C = C₁`,
+`ρ = id`, and the last identity is (6.14). -/
+theorem ae_eq_of_moments_and_add_eq_integral [IsProbabilityMeasure P] (hR : Measurable R)
+    {B Bd C : Ω → ℝ} (hB : MemLp B 2 P) (hBd : MemLp Bd 2 P) (hC : MemLp C 2 P)
+    {a : X → ℝ} (ha : Measurable a) {M : ℝ} (haM : ∀ x, |a x| ≤ M) {ad c : ℝ}
+    (hmul : ∀ D : X →ᵇ ℝ, ∫ ω, D (R ω) * B ω ∂P = ∫ x, D x * a x ∂P.map R)
+    (hsq : ∫ ω, B ω ^ 2 ∂P = ∫ x, a x ^ 2 ∂P.map R)
+    (hd : ∫ ω, Bd ω ∂P = ad) (hd2 : ∫ ω, Bd ω ^ 2 ∂P = ad ^ 2)
+    (hc : ∫ ω, C ω ∂P = c) (hc2 : ∫ ω, C ω ^ 2 ∂P = c ^ 2) {ρ : X → ℝ} (hρ : Measurable ρ)
+    (hexact : ∫ ω, (C ω + Bd ω) ∂P = ∫ ω, ρ (R ω) * B ω ∂P) :
+    (B =ᵐ[P] fun ω => a (R ω)) ∧ (Bd =ᵐ[P] fun _ => ad) ∧ (C =ᵐ[P] fun _ => c) ∧
+      c + ad = ∫ x, ρ x * a x ∂P.map R := by
+  have hBa : B =ᵐ[P] fun ω => a (R ω) := ae_eq_comp_of_forall_integral_mul_eq hR hB ha haM
+    (fun D => by rw [hmul, integral_map (f := fun x => D x * a x) hR.aemeasurable
+      (D.continuous.measurable.mul ha).aestronglyMeasurable])
+    (by rw [hsq, integral_map (f := fun x => a x ^ 2) hR.aemeasurable
+      (ha.pow_const 2).aestronglyMeasurable])
+  refine ⟨hBa, ae_eq_const_of_integral_sq_eq_sq hBd hd hd2,
+    ae_eq_const_of_integral_sq_eq_sq hC hc hc2, ?_⟩
+  rw [← hc, ← hd, ← integral_add (hC.integrable one_le_two) (hBd.integrable one_le_two), hexact,
+    integral_congr_ae (hBa.mono fun ω h => by rw [h]),
+    integral_map (f := fun x => ρ x * a x) hR.aemeasurable (hρ.mul ha).aestronglyMeasurable]
 
 end ProbabilityTheory
