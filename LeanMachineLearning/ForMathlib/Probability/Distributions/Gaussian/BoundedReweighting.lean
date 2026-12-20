@@ -192,7 +192,6 @@ theorem posSemidef_blockMatrix_of_isGaussianProcess {S Ω X : Type*} [Finite R] 
     (Matrix.of fun p p' : R × κ => covK (q (σ p.1) (σ p'.1)) p.2 p'.2).PosSemidef := by
   have := Fintype.ofFinite R
   have := Fintype.ofFinite κ
-  classical
   have hP := hg.isProbabilityMeasure
   have hgl : HasGaussianLaw (fun ω (p : R × κ) => g (σ p.1, p.2) ω) P :=
     hasGaussianLaw_comp_of_isGaussianProcess hg fun (p : R × κ) => (σ p.1, p.2)
@@ -313,7 +312,6 @@ theorem exists_continuousMap_integral_pow_mul_integral_pi_gaussian {R : Type*} [
               ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
                 ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
   have := Fintype.ofFinite κ
-  classical
   let Fk : ((R ⊕ Fin k) → (R ⊕ Fin k) → O) × ((R ⊕ Fin k) → κ → ℝ) → ℝ := fun p =>
     F (fun r r' => p.1 (Sum.inl r) (Sum.inl r'), fun r => p.2 (Sum.inl r)) *
       ∏ t : R ⊕ Fin k, A (p.2 t)
@@ -391,7 +389,6 @@ theorem exists_continuousMap_integral_mul_integral_pi_gaussian {R : Type*} [Fint
               ∫ σ : R → S, F (fun r r' => obs (q (σ r) (σ r')), fun r i => g (σ r, i) ω) *
                 ∏ r : R, A (fun i => g (σ r, i) ω) ∂(Measure.pi fun _ => G d) ∂P ∂μ := by
   have := Fintype.ofFinite κ
-  classical
   have hcC : c ≤ C := le_trans (hAc 0) (hAC 0)
   have hC0 : 0 ≤ C := hc.le.trans hcC
   have hA_bd : ∀ x, |A x| ≤ C := fun x => (abs_of_pos (hc.trans_le (hAc x))).trans_le (hAC x)

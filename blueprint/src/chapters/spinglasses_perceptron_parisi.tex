@@ -2339,16 +2339,20 @@ A diagonal argument gives a subsequence that converges at every rational point, 
         SpinGlasses.exists_cascade_of_roundedCascadeMeasure}
   \leanok
   \uses{def:sg:cascade-overlap}
-For a probability measure $\mu$ on $\mathbb R$ and $m\in\mathbb N$, let $\mu_m$ be the mixture, with weights $1-2/(m+4)\cdot\ldots$, more precisely proportional to $1$, $\frac1{m+2}$ and $\frac1{m+2}$, of the image of $\mu$ under $x\mapsto\max(0,\min(1,\lfloor(m+1)x\rfloor/(m+1)))$ and of $\delta_0$ and $\delta_1$. Then:
+For a probability measure $\mu$ on $\mathbb R$ and $m\in\mathbb N$, let $\rho_m(x)=\max(0,\min(1,\lfloor(m+1)x\rfloor/(m+1)))$, put $\varepsilon=\frac1{m+2}$, and let
+\[
+ \mu_m=\frac1{1+2\varepsilon}\big((\rho_m)_*\mu+\varepsilon\,\delta_0+\varepsilon\,\delta_1\big).
+\]
+Then:
 \begin{enumerate}
 \item $\mu_m$ is the law of the overlap $R_{01}$ of a Ruelle cascade with finitely many levels, parameters $0<\zeta_0<\dots<\zeta_{r-1}<1$ and values $0=q_0<\dots<q_r=1$, whose overlap array satisfies the Ghirlanda--Guerra identities; its law is $\sum_{p\le r}(\zeta_p-\zeta_{p-1})\delta_{q_p}$ with $\zeta_{-1}=0$, $\zeta_r=1$.
 \item If $\mu$ is carried by $[0,1]$, then $\mu_m\to\mu$ weakly.
 \end{enumerate}
-The rounding is nondecreasing and moves each point of $[0,1]$ by at most $1/(m+1)$, so it does not split atoms of $\mu$.
+The rounding $\rho_m$ is nondecreasing and moves each point of $[0,1]$ by at most $1/(m+1)$, so it does not split atoms of $\mu$.
 \end{theorem}
 \begin{proof}
   \leanok
-The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass. List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: the rounding moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\mathrm{round}\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
+The atoms of $\mu_m$ lie on the grid $\{k/(m+1)\}$, include $0$ and $1$, and have positive mass. List them increasingly as $q_0=0<\dots<q_r=1$ and let $\zeta_p$ be the mass of $[0,q_p]$; the Ruelle cascade with these parameters has the required overlap law. For (2), integrate a bounded continuous $\varphi$: $\rho_m$ moves points of $[0,1]$ by at most $1/(m+1)$, so $\int\varphi\circ\rho_m\,d\mu\to\int\varphi\,d\mu$ by dominated convergence, and the extra atoms have weight $O(1/m)$.
 \end{proof}
 
 \begin{theorem}[Second moments of prefix conditional means on a cascade]\label{thm:pp:prefix-second-moment}
