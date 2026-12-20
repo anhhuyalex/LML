@@ -96,45 +96,16 @@ theorem exists_boundedContinuousFunction_gaussianExpectation {O : Type*}
       (f := fun x => F (p.1, fun r i => x (r, i))) (ae_of_all _ fun x => by
         rw [Real.norm_eq_abs]; exact hM _)
     simpa using this
-  have hG_cont : ContinuousOn G S_closed := by
-    have hsqrt : ContinuousOn (fun S : Matrix (R × κ) (R × κ) ℝ => CFC.sqrt S)
-        {S | S.PosSemidef} :=
-      CFC.continuousOn_sqrt.mono fun S hS => Matrix.nonneg_iff_posSemidef.2 hS
-    have hrep_fun : G = fun p =>
-        ∫ y, F (p.1, fun r i =>
-          Matrix.toEuclideanCLM (𝕜 := ℝ)
-            (CFC.sqrt (Matrix.of fun q q' : R × κ => p.2 q.1 q'.1 q.2 q'.2)) y (r, i))
-          ∂(stdGaussian (EuclideanSpace ℝ (R × κ))) := funext fun p => by
-      dsimp only [G]
-      rw [multivariateGaussian, integral_map
-        (f := fun x : EuclideanSpace ℝ (R × κ) => F (p.1, fun r i => x.ofLp (r, i)))
-        (by fun_prop)
-        (hF.comp (continuous_const.prodMk (continuous_pi fun r => continuous_pi fun i =>
-          (EuclideanSpace.proj (r, i)).continuous))).aestronglyMeasurable]
-      simp only [zero_add]
-    have happ : ∀ y : EuclideanSpace ℝ (R × κ),
-        Continuous fun A : Matrix (R × κ) (R × κ) ℝ => Matrix.toEuclideanCLM (𝕜 := ℝ) A y :=
-      fun y => by
-        let L : Matrix (R × κ) (R × κ) ℝ →ₗ[ℝ] EuclideanSpace ℝ (R × κ) :=
-          { toFun := fun A => Matrix.toEuclideanCLM (𝕜 := ℝ) A y
-            map_add' := fun A B => by rw [map_add]; rfl
-            map_smul' := fun c A => by rw [map_smul]; rfl }
-        exact L.continuous_of_finiteDimensional
-    rw [hrep_fun]
-    refine continuousOn_of_dominated (bound := fun _ => M)
-      (fun p _ => (hF.comp (continuous_const.prodMk (continuous_pi fun r => continuous_pi fun i =>
-        (EuclideanSpace.proj (r, i)).continuous.comp
-          (Matrix.toEuclideanCLM (𝕜 := ℝ)
-            (CFC.sqrt (Matrix.of fun q q' : R × κ => p.2 q.1 q'.1 q.2 q'.2))).continuous)))
-        |>.aestronglyMeasurable)
-      (fun p _ => ae_of_all _ fun y => by rw [Real.norm_eq_abs]; exact hM _)
-      (integrable_const _) (ae_of_all _ fun y => ?_)
-    have hc : ContinuousOn (fun p : (R → R → O) × (R → R → κ → κ → ℝ) =>
-        CFC.sqrt (Matrix.of fun q q' : R × κ => p.2 q.1 q'.1 q.2 q'.2)) S_closed :=
-      hsqrt.comp (continuous_blockMatrix.comp continuous_snd).continuousOn (fun _ h => h)
-    refine hF.comp_continuousOn (continuousOn_fst.prodMk ?_)
-    refine continuousOn_pi.2 fun r => continuousOn_pi.2 fun i => ?_
-    exact ((EuclideanSpace.proj (r, i)).continuous.comp (happ y)).comp_continuousOn hc
+  have hG_cont : ContinuousOn G S_closed :=
+    (continuousOn_integral_multivariateGaussian_prod
+      (g := fun z : (R → R → O) × EuclideanSpace ℝ (R × κ) => F (z.1, fun r i => z.2 (r, i)))
+      (hF.comp (continuous_fst.prodMk (continuous_pi fun r => continuous_pi fun i =>
+        (EuclideanSpace.proj (r, i)).continuous.comp continuous_snd)))
+      fun z => (Real.norm_eq_abs _).trans_le (hM _)).comp
+      (f := fun p : (R → R → O) × (R → R → κ → κ → ℝ) =>
+        (p.1, Matrix.of fun q q' : R × κ => p.2 q.1 q'.1 q.2 q'.2))
+      (continuous_fst.prodMk (continuous_blockMatrix.comp continuous_snd)).continuousOn
+      fun _ hp => ⟨Set.mem_univ _, hp⟩
   let g_res : S_closed →ᵇ ℝ :=
     BoundedContinuousFunction.ofNormedAddCommGroup (S_closed.domRestrict G)
       (continuousOn_iff_continuous_domRestrict.1 hG_cont) M (fun p => hG_bd p.1)
