@@ -158,7 +158,7 @@ private theorem hasGaussianLaw_comp_of_isGaussianProcess {T ι Ω : Type*} [Meas
 
 /-- Express the joint Gaussian integral over `R` replicas using `multivariateGaussian`. -/
 theorem integral_pi_gaussian_eq_integral_multivariateGaussian {S Ω X O : Type*}
-    [MeasurableSpace S] [MeasurableSpace Ω] [MeasurableSpace κ] [DiscreteMeasurableSpace κ]
+    [MeasurableSpace S] [MeasurableSpace Ω] [MeasurableSpace κ]
     [TopologicalSpace X] [MeasurableSpace X] [BorelSpace X]
     [TopologicalSpace O] [SecondCountableTopology O] [MeasurableSpace O] [BorelSpace O]
     (G : Measure S) [IsProbabilityMeasure G] {q : S → S → X} (hq : Measurable (uncurry q))
@@ -236,7 +236,7 @@ end MatrixHelpers
 section ContinuousFunctionals
 
 variable {X O κ : Type*} [Fintype κ] [DecidableEq κ]
-  [MeasurableSpace κ] [DiscreteMeasurableSpace κ]
+  [MeasurableSpace κ]
   [TopologicalSpace X] [TopologicalSpace.MetrizableSpace X] [SecondCountableTopology X]
   [MeasurableSpace X] [BorelSpace X]
   [TopologicalSpace O] [TopologicalSpace.MetrizableSpace O] [SecondCountableTopology O]

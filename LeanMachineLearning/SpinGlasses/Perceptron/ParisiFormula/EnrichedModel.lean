@@ -359,6 +359,24 @@ scoped notation "enrichedGibbs[" N ", " f ", " w ", " h ", " b ", " u ", " n ", 
     enrichedBaseEnergy w h b u (Prod.fst ω) x +
       ∑ j ∈ Finset.range n, f patternField[N, Prod.fst x, Prod.snd ω j]
 
+/-- **The overlap array of a sample of the enriched model.** For replicas `σ l = (σˡ, γˡ)`, the
+entry `(l, l')` pairs the spin overlap `N⁻¹ σˡ · σˡ'` with the leaf overlap
+`(|γˡ ∧ γˡ'| + 1) / (r + 1)`, where `|γˡ ∧ γˡ'|` is the length of the common prefix. -/
+scoped notation "enrichedOverlapArray[" N ", " r "]" =>
+  fun σ l l' => ((N : ℝ)⁻¹ * ((fun i => ((Prod.fst (σ l) i : ℤ) : ℝ)) ⬝ᵥ
+    fun i => ((Prod.fst (σ l') i : ℤ) : ℝ)),
+    ((Fin.prefixOverlap (Subtype.val (Prod.snd (σ l))) (Subtype.val (Prod.snd (σ l'))) : ℕ) +
+      1 : ℝ) / (r + 1))
+
+/-- The overlap array of a sample of the enriched model is a measurable function of the sample,
+for any index set of the replicas. -/
+theorem measurable_enrichedOverlapArray {L : Finset (Fin r → V)} {ι : Type*}
+    [MeasurableSpace ((Fin N → ℤˣ) × L)] [MeasurableSingletonClass ((Fin N → ℤˣ) × L)] :
+    Measurable (enrichedOverlapArray[N, r] : (ι → (Fin N → ℤˣ) × L) → ι → ι → ℝ × ℝ) :=
+  measurable_array_of_uncurry (K := fun x y : (Fin N → ℤˣ) × L =>
+    ((N : ℝ)⁻¹ * ((fun i => ((x.1 i : ℤ) : ℝ)) ⬝ᵥ fun i => ((y.1 i : ℤ) : ℝ)),
+      ((Fin.prefixOverlap x.2.1 y.2.1 : ℕ) + 1 : ℝ) / (r + 1))) (measurable_of_finite _)
+
 /-- The base energy is jointly measurable in the disorder and in weights `w ω_c` that depend
 measurably on a parameter `ω_c`. -/
 theorem measurable_enrichedBaseEnergy_uncurry {L : Finset (Fin r → V)} {Ω : Type*}

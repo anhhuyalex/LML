@@ -65,7 +65,7 @@ private theorem perturbation_defect_ghirlandaGuerra
         ∂((P₀ i).prod gaussianField[ρ i]) ≤ v i)
     (hbt : ∀ p, Tendsto (fun i => b i p) l atTop)
     (hvb : ∀ p, Tendsto (fun i => √(v i) / b i p) l (𝓝 0)) :
-    ∃ (J : Type) (_ : Countable J) (D : J → ∀ i : ι, (ℕ → ℝ) → ℝ),
+    ∃ (J : Type) (_ : Countable J) (D : J → ι → (ℕ → ℝ) → ℝ),
       (∀ j i, Measurable (D j i)) ∧
       (∀ j i, Integrable (D j i) uniformParameters[ℕ]) ∧
       (∀ j, Tendsto (fun i => ∫ y, |D j i y| ∂uniformParameters[ℕ]) l (𝓝 0)) ∧

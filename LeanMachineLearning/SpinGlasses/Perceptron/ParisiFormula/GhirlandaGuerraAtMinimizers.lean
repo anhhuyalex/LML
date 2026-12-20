@@ -127,11 +127,6 @@ theorem exchangeable_and_ae_posSemidef_of_tendsto_overlapArray {ζ : ℕ → ℝ
     (hl ((hL.and (eventually_ne_atTop 0)).mono fun N ⟨hne, hN⟩ => ?_))
   · exact ⟨fun e _ => h.2 e e.injective, h.1⟩
   have : Nonempty (L N) := hne.to_subtype
-  have hGp : ∀ q' : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-      (ℕ × ((FieldDisorder N (L N) × JointPerturbDisorder N (L N)) × (ℕ → Fin N → ℝ))),
-      IsProbabilityMeasure (enrichedGibbs[N, f, truncatedCascadeWeight (L N) q'.1,
-      (x N).2.1, b N, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2] :
-      Measure ((Fin N → ℤˣ) × L N)) := fun _ => isProbabilityMeasure_tilted .of_finite
   obtain ⟨-, hae, hex⟩ := overlapArray_ae_mem_and_exchangeable hN
     (measurable_enrichedGibbs_uncurry hf (measurable_truncatedCascadeWeight (L N)) (x N).2.1
       (b N) (extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ))) (hμ N)
@@ -180,10 +175,6 @@ theorem abs_integral_gibbs_replica_sub_hu_le {N : ℕ} (hN : N ≠ 0) {V : Type*
     funext x
     simp only [enrichedBaseEnergy, X]
     ring
-  have : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ)
-      (ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ)),
-      IsProbabilityMeasure (enrichedGibbs[N, f, w, h, b, u, n, ω] :
-        Measure ((Fin N → ℤˣ) × L)) := fun _ _ _ => isProbabilityMeasure_tilted .of_finite
   have hm : ∀ (h : Fin (r + 1) → ℝ) (u : ℕ × ℕ → ℝ) (x : (Fin N → ℤˣ) × L),
       Measurable fun ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ) =>
         enrichedBaseEnergy w h b u ω.1 x + ∑ j ∈ range n, f patternField[N, x.1, ω.2 j] :=
@@ -534,7 +525,8 @@ theorem exists_ghirlandaGuerra_overlapArray_limit_of_isMinOn
           (Matrix.of fun l l' => (B l l').2).PosSemidef ∧
           ∀ l, (B l l).1 ∈ ({1} : Set ℝ) ∧ (B l l).2 ∈ ({1} : Set ℝ) := by
   have hex : ∀ N, ∃ L₀ : Finset (Fin r → ℕ), (fun _ : Fin r => 0) ∈ L₀ ∧
-      (N ≠ 0 → (∫ u_c, -Real.log (∑ β ∈ L₀, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1) ∧ _ ∧ _) :=
+      (N ≠ 0 → (∫ u_c, -Real.log (∑ β ∈ L₀, cascadeWeight(r, u_c; β)) ∂cascadeLaw(ζ) ≤ 1) ∧
+        _ ∧ _) :=
     fun N => by
     rcases eq_or_ne N 0 with rfl | hN
     · exact ⟨{fun _ => 0}, by simp, fun h => absurd rfl h⟩

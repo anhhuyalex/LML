@@ -15,6 +15,9 @@ public import Mathlib.Analysis.Convex.Deriv
 * `deriv_sub_deriv_gt_of_convex`: for a convex function vanishing at `0`, a lower bound on `ψ λ` or
   on `ψ (-λ)` separates the derivatives at `λ` and `-λ` (Talagrand, last line of the proof of
   Proposition 1.9.7).
+* `IsLocalMinOn.hasDerivWithinAt_Ici_nonneg`, `IsLocalMinOn.hasDerivWithinAt_Iic_nonpos`: the
+  one-sided first-derivative test at a minimum. Current Mathlib has both under these names and
+  with these statements; the pinned version does not, so drop them at the next Mathlib update.
 -/
 
 @[expose] public section
@@ -51,3 +54,27 @@ theorem deriv_sub_deriv_gt_of_convex {ψ : ℝ → ℝ} {lam c dm d0 dp : ℝ} (
   rw [div_le_iff₀ hlam] at s2 s4
   rw [le_div_iff₀ hlam] at s3
   rcases h with h | h <;> nlinarith
+
+open Filter Topology Set in
+/-- **One-sided first-derivative test on the right.** If `f` has a local minimum on `[a, ∞)` at
+`a`, its right derivative at `a` is nonnegative. -/
+theorem IsLocalMinOn.hasDerivWithinAt_Ici_nonneg {f : ℝ → ℝ} {f' a : ℝ}
+    (h : IsLocalMinOn f (Ici a) a) (hf : HasDerivWithinAt f f' (Ici a) a) : 0 ≤ f' := by
+  have hs := hasDerivWithinAt_iff_tendsto_slope.1 hf
+  rw [Ici_sdiff_left] at hs
+  refine ge_of_tendsto hs ?_
+  filter_upwards [nhdsWithin_mono a Ioi_subset_Ici_self h, self_mem_nhdsWithin] with y hy hya
+  rw [slope_def_field]
+  exact div_nonneg (sub_nonneg.2 hy) (sub_nonneg.2 (le_of_lt hya))
+
+open Filter Topology Set in
+/-- **One-sided first-derivative test on the left.** If `f` has a local minimum on `(-∞, a]` at
+`a`, its left derivative at `a` is nonpositive. -/
+theorem IsLocalMinOn.hasDerivWithinAt_Iic_nonpos {f : ℝ → ℝ} {f' a : ℝ}
+    (h : IsLocalMinOn f (Iic a) a) (hf : HasDerivWithinAt f f' (Iic a) a) : f' ≤ 0 := by
+  have hs := hasDerivWithinAt_iff_tendsto_slope.1 hf
+  rw [Iic_sdiff_right] at hs
+  refine le_of_tendsto hs ?_
+  filter_upwards [nhdsWithin_mono a Iio_subset_Iic_self h, self_mem_nhdsWithin] with y hy hya
+  rw [slope_def_field]
+  exact div_nonpos_of_nonneg_of_nonpos (sub_nonneg.2 hy) (sub_nonpos.2 (le_of_lt hya))

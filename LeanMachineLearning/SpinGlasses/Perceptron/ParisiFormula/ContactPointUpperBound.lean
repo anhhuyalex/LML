@@ -5,6 +5,7 @@ Authors: LML Contributors
 -/
 module
 
+public import LeanMachineLearning.ForMathlib.Analysis.Calculus.DerivSign
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.BoundedTilted
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.InfinitePiUpdate
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Measure.Portmanteau
@@ -99,9 +100,6 @@ theorem integral_enrichedLogPartition_succ_sub_eq_freshPattern {r N : ℕ} {V : 
       ∫ ω, ∫ z, Real.log (∫ x, Real.exp (f patternField[N, x.1, z])
           ∂enrichedGibbs[N, f, w, h, b, u, n, ω])
         ∂(Measure.pi fun _ : Fin N => gaussianReal 0 1) ∂enrichedLaw[N, L] := by
-  have : ∀ ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ),
-      IsProbabilityMeasure (enrichedGibbs[N, f, w, h, b, u, n, ω] :
-        Measure ((Fin N → ℤˣ) × L)) := fun _ => isProbabilityMeasure_tilted .of_finite
   have hpt : ∀ ω : (FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ),
       enrichedLogPartition f w h b u (n + 1) ω - enrichedLogPartition f w h b u n ω =
         Real.log (∫ x, Real.exp (f patternField[N, x.1, ω.2 n])
@@ -319,18 +317,11 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
       (∑ i : Fin (r + 1),
         (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i * lam i)
       (Set.Ici 0) 0 := by
-    have hsum : HasDerivWithinAt (fun a : ℝ => ∑ i : Fin (r + 1),
-        (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) *
-          q i * (x.2.1 i + a * lam i))
-        (∑ i : Fin (r + 1),
-          (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i * lam i)
-        (Set.Ici 0) 0 := by
-      have h0 := HasDerivWithinAt.fun_sum (u := univ) (s := Set.Ici (0 : ℝ)) (x := (0 : ℝ))
-        fun i _ => ((((hasDerivWithinAt_id (0 : ℝ) (Set.Ici (0 : ℝ))).mul_const (lam i)).const_add
-          (x.2.1 i)).const_mul
-            ((cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i))
-      simpa only [id_eq, one_mul] using h0
-    exact hsum
+    have h0 := HasDerivWithinAt.fun_sum (u := univ) (s := Set.Ici (0 : ℝ)) (x := (0 : ℝ))
+      fun i _ => ((((hasDerivWithinAt_id (0 : ℝ) (Set.Ici (0 : ℝ))).mul_const (lam i)).const_add
+        (x.2.1 i)).const_mul
+          ((cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i))
+    simpa only [id_eq, one_mul] using h0
   have hder_L := hasDerivWithinAt_Ici_cascadeTruncatedMeanLogPartition_h (N := N) (L := L) hN
     hζ0 hζ1 hmono hf hC hx.2.1.1 hx.2.1.2.1 hlam0 hlam_m hb hb0 hu hx.1.1
   have hder_Φ : HasDerivWithinAt Φ
@@ -352,27 +343,16 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
     simp only [Φ, cascadeComparisonFunctional, u, Pi.sub_apply, zero_mul, add_zero, neg_mul,
       Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
       Nat.add_sub_cancel]; ring
-  have hnonneg : 0 ≤ -(N : ℝ)⁻¹ * (-(2 : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
-        ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
-          lam (Fin.prefixOverlap (τ 0).2.1 (τ 1).2.1)
-        ∂(Measure.pi fun _ : Fin 2 =>
-            enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1, b, u, d.1, d.2])
-        ∂((poissonMeasure ((N * x.1).toNNReal)).prod enrichedLaw[N, L]) ∂cascadeLaw(ζ)) -
-      (2 : ℝ)⁻¹ * ∑ i : Fin (r + 1),
-        (cascadePartition[r, ζ] (i.val + 1) - cascadePartition[r, ζ] i.val) * q i * lam i := by
-    have hst := hasDerivWithinAt_iff_tendsto_slope.1 hder_Φ
-    rw [Set.Ici_sdiff_left] at hst
-    refine ge_of_tendsto hst ?_
-    filter_upwards [Ioo_mem_nhdsGT (sub_pos.2 hhH)] with a ha
+  have hlocal : IsLocalMinOn Φ (Set.Ici 0) 0 := by
+    refine Filter.mem_of_superset (Ico_mem_nhdsGE (sub_pos.2 hhH)) fun a ha => ?_
+    have hlam1 : lam (Fin.last r) ≤ 1 := by dsimp [lam]; split_ifs <;> norm_num
+    have hmul : a * lam (Fin.last r) ≤ a * 1 := mul_le_mul_of_nonneg_left hlam1 ha.1
     have hmem : (x.1, fun i => x.2.1 i + a * lam i, x.2.2) ∈ comparisonBox[r, m, α, H] :=
-      ⟨hx.1, ⟨add_nonneg hx.2.1.1 (mul_nonneg ha.1.le hlam0),
-        hx.2.1.2.1.add (hlam_m.const_mul ha.1.le),
-        by have hlam1 : lam (Fin.last r) ≤ 1 := by dsimp [lam]; split_ifs <;> norm_num
-           have hmul : a * lam (Fin.last r) ≤ a * 1 := mul_le_mul_of_nonneg_left hlam1 ha.1.le
-           linarith [ha.2]⟩, hx.2.2⟩
-    have hle : Φ 0 ≤ Φ a := by simpa [Φ] using hmin hmem
-    rw [slope_def_field, sub_zero]
-    exact div_nonneg (sub_nonneg.2 hle) ha.1.le
+      ⟨hx.1, ⟨add_nonneg hx.2.1.1 (mul_nonneg ha.1 hlam0),
+        hx.2.1.2.1.add (hlam_m.const_mul ha.1), by linarith [ha.2]⟩, hx.2.2⟩
+    change Φ 0 ≤ Φ a
+    simpa [Φ] using hmin hmem
+  have hnonneg := hlocal.hasDerivWithinAt_Ici_nonneg hder_Φ
   have hμ_eq : ∫ B, (B 0 1).1 * (if ((j.val + 1 : ℕ) : ℝ) / (r + 1 : ℝ) ≤ (B 0 1).2 then 1 else 0)
       ∂μ = (N : ℝ)⁻¹ * ∫ u_c, ∫ d, ∫ τ,
         ((fun i : Fin N => (((τ 0).1 i : ℤ) : ℝ)) ⬝ᵥ (fun i => (((τ 1).1 i : ℤ) : ℝ))) *
@@ -381,11 +361,6 @@ theorem sum_tail_le_integral_overlap_of_isMinOn {r N m : ℕ} (hN : N ≠ 0) {ζ
             enrichedGibbs[N, f, truncatedCascadeWeight L u_c, x.2.1, b, u, d.1, d.2])
         ∂((poissonMeasure ((N * x.1).toNNReal)).prod enrichedLaw[N, L]) ∂cascadeLaw(ζ) := by
     set P0 := cascadeLaw(ζ).prod ((poissonMeasure (N * x.1).toNNReal).prod enrichedLaw[N, L])
-    have : ∀ q' : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-        (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))),
-        IsProbabilityMeasure (enrichedGibbs[N, f, truncatedCascadeWeight L q'.1,
-          x.2.1, b, u, q'.2.1, q'.2.2] : Measure ((Fin N → ℤˣ) × L)) :=
-      fun _ => isProbabilityMeasure_tilted .of_finite
     have hGm := measurable_enrichedGibbs_uncurry (N := N) hf (measurable_truncatedCascadeWeight L)
       x.2.1 b u
     let Ψ : ((Fin N → ℤˣ) × L) × ((Fin N → ℤˣ) × L) → ℝ := fun p =>
@@ -501,22 +476,10 @@ theorem le_freshPattern_of_isMinOn_t {r N m : ℕ} (hN : N ≠ 0) {ζ : ℕ → 
       simp only [Ψ, cascadeComparisonFunctional, u, Pi.add_apply, id_eq, neg_mul,
         Nat.add_eq_zero_iff, one_ne_zero, and_false, ↓reduceIte,
         Nat.add_sub_cancel]; ring)
-  have hnonpos : -d + (V_q + δ) ≤ 0 := by
-    refine le_of_tendsto hder_Ψ.tendsto_slope_zero_left ?_
-    filter_upwards [Ioo_mem_nhdsLT (neg_lt_zero.2 ht0)] with s hs
-    have hmem : (x.1 + s, x.2.1, x.2.2) ∈ comparisonBox[r, m, α, H] :=
-      ⟨⟨by linarith [hs.1], by linarith [hs.2, hx.1.2]⟩, hx.2.1, hx.2.2⟩
-    have hle : Ψ x.1 ≤ Ψ (x.1 + s) := hmin hmem
-    have hinv : (s)⁻¹ ≤ 0 := inv_nonpos.2 hs.2.le
-    have hsub : 0 ≤ Ψ (x.1 + s) - Ψ x.1 := sub_nonneg.2 hle
-    change s⁻¹ • (Ψ (x.1 + s) - Ψ x.1) ≤ 0
-    rw [smul_eq_mul]
-    exact mul_nonpos_of_nonpos_of_nonneg hinv hsub
-  have : ∀ a : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-      (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))),
-      IsProbabilityMeasure (enrichedGibbs[N, f, truncatedCascadeWeight L a.1,
-        x.2.1, b, u, a.2.1, a.2.2] : Measure ((Fin N → ℤˣ) × L)) :=
-    fun _ => isProbabilityMeasure_tilted .of_finite
+  have hlocal : IsLocalMinOn Ψ (Set.Iic x.1) x.1 := by
+    refine Filter.mem_of_superset (Ioc_mem_nhdsLE (sub_lt_self x.1 ht0)) fun s hs => ?_
+    exact hmin ⟨⟨by linarith [hs.1], hs.2.trans hx.1.2⟩, hx.2.1, hx.2.2⟩
+  have hnonpos := hlocal.hasDerivWithinAt_Iic_nonpos hder_Ψ.hasDerivWithinAt
   set F : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
       (ℕ × ((FieldDisorder N L × JointPerturbDisorder N L) × (ℕ → Fin N → ℝ))) → ℝ := fun a =>
     ∫ z, Real.log (∫ σ, Real.exp (f patternField[N, σ.1, z])
@@ -697,11 +660,6 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
           fun i => (((σ l').1 i : ℤ) : ℝ)),
           ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))) := fun N => by
     have : Nonempty (L N) := ⟨⟨_, (hL0 N).1⟩⟩
-    have : ∀ q' : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-        (ℕ × ((FieldDisorder N (L N) × JointPerturbDisorder N (L N)) × (ℕ → Fin N → ℝ))),
-        IsProbabilityMeasure (enrichedGibbs[N, f, truncatedCascadeWeight (L N) q'.1,
-          (x N).2.1, b N, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2] :
-          Measure ((Fin N → ℤˣ) × L N)) := fun _ => isProbabilityMeasure_tilted .of_finite
     have hGm := measurable_enrichedGibbs_uncurry (N := N) hf
       (measurable_truncatedCascadeWeight (L N))
       (x N).2.1 (b N) (extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ))
@@ -755,11 +713,6 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
             ((Fin.prefixOverlap (σ l).2.1 (σ l').2.1 : ℕ) + 1 : ℝ) / (r + 1))).map
           fun A l l' => A (e l) (e l')) = _ := fun N hN => by
     have : Nonempty (L N) := ⟨⟨_, (hL0 N).1⟩⟩
-    have : ∀ q' : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-        (ℕ × ((FieldDisorder N (L N) × JointPerturbDisorder N (L N)) × (ℕ → Fin N → ℝ))),
-        IsProbabilityMeasure (enrichedGibbs[N, f, truncatedCascadeWeight (L N) q'.1,
-          (x N).2.1, b N, extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ), q'.2.1, q'.2.2] :
-          Measure ((Fin N → ℤˣ) × L N)) := fun _ => isProbabilityMeasure_tilted .of_finite
     exact (overlapArray_ae_mem_and_exchangeable hN
       (measurable_enrichedGibbs_uncurry hf (measurable_truncatedCascadeWeight (L N))
         (x N).2.1 (b N) (extend (enum N) (x N).2.2 fun _ => (3 / 2 : ℝ))) rfl).2
@@ -906,13 +859,6 @@ theorem eventually_integral_perceptronFreeEnergy_le_cascade_stepPath {r : ℕ} {
       exact hle_lim.trans_eq (htail j hj)
   -- Step 2: pass the `t`-derivative (5.8) to the limit using Lemma 4.8 to get `V_q + δ ≤ V_f(p)`
   have : ∀ k, Nonempty (L (idx k)) := fun k => ⟨⟨_, (hL0 (idx k)).1⟩⟩
-  have : ∀ k (a : ((Σ p : ℕ, Fin p → ℕ) → ℕ → ℝ≥0∞) ×
-      (ℕ × ((FieldDisorder (idx k) (L (idx k)) × JointPerturbDisorder (idx k) (L (idx k))) ×
-        (ℕ → Fin (idx k) → ℝ)))),
-      IsProbabilityMeasure (enrichedGibbs[idx k, f, truncatedCascadeWeight (L (idx k)) a.1,
-        (x (idx k)).2.1, b (idx k), extend (enum (idx k)) (x (idx k)).2.2 fun _ => (3 / 2 : ℝ),
-        a.2.1, a.2.2] : Measure ((Fin (idx k) → ℤˣ) × L (idx k))) :=
-    fun _ _ => isProbabilityMeasure_tilted .of_finite
   have hfresh := tendsto_integral_log_integral_exp_monotonePathRecursion hf
     (isBigO_one_add_abs_of_forall_abs_le hC)
     (ι := ℕ) (l := atTop)

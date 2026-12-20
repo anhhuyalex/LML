@@ -13,19 +13,16 @@ public import LeanMachineLearning.SpinGlasses.Perceptron.ParisiFormula.CascadeSt
 /-!
 # Restored Gaussian pattern moments on Ruelle cascades (OpenAI, Proposition 6.2)
 
-This file provides two general ingredients for Proposition 6.2:
+This file provides the prefix conditional second moments used in Proposition 6.2
+(`prefixCondMean`, `prefixSecondMoment`), over an arbitrary probability space `(E, τ)`. For any
+bounded measurable `h : (Fin r → E) → ℝ`, the sequence `i ↦ prefixSecondMoment τ r h i`
+(`i : Fin (r + 1)`) is nondecreasing, nonnegative, bounded by `‖h‖_∞^2`, equals `∫ h^2 dτ^r` at
+`i = Fin.last r`, and gives the exact expectation of `h (label α) * h (label β)` under i.i.d.
+tree-edge labels when `prefixOverlap α β = i`. For two independent components (`ι = Fin 2`) the
+product expectation is its square.
 
-1. **Prefix conditional second moments (`prefixCondMean`, `prefixSecondMoment`)** over an
-   arbitrary probability space `(E, τ)`. For any bounded measurable `h : (Fin r → E) → ℝ`, the
-   sequence `i ↦ prefixSecondMoment τ r h i` (`i : Fin (r + 1)`) is nondecreasing, nonnegative,
-   bounded by `‖h‖_∞^2`, equals `∫ h^2 dτ^r` at `i = Fin.last r`, and gives the exact expectation
-   of `h (label α) * h (label β)` under i.i.d. tree-edge labels when `prefixOverlap α β = i`.
-   For two independent components (`ι = Fin 2`) the product expectation is its square.
-
-2. **Atom-preserving monotone grid rounding (`roundGrid`, `roundedCascadeMeasure`)**: for any
-   probability measure `μ` on `[0, 1]`, the rounded probability measures converge weakly to `μ`,
-   are exact overlap laws of finite Ruelle cascades with `0 < ζ 0 < … < ζ (r - 1) < 1` and
-   `0 = q 0 < … < q r = 1`, and never split atoms of `μ`.
+The atom-preserving grid rounding of overlap laws (`roundedCascadeMeasure`), the other ingredient
+of Proposition 6.2, is in `OverlapLawRounding.lean`.
 -/
 
 @[expose] public section
