@@ -390,6 +390,7 @@ public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiLogIntegra
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiOptionMul
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiSnoc
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PiUpdateNormalizedAverage
+public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PolynomialApproximation
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.PowSum
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductDensityL1
 public import LeanMachineLearning.ForMathlib.MeasureTheory.Integral.ProductTiltedFiber

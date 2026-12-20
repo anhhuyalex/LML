@@ -14,7 +14,10 @@ public import Mathlib.Probability.ProductMeasure
 The product of two infinite product measures `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)` is carried by the coordinatewise
 pairing `(x, y) ↦ (xᵢ, yᵢ)ᵢ` to the infinite product `⊗ᵢ (μᵢ ⊗ νᵢ)`. Mathlib has the finite
 version (`measurePreserving_arrowProdEquivProdArrow`) and the cylinder criterion
-`Measure.eq_infinitePi`, which we combine.
+`Measure.eq_infinitePi`, which we combine. Conversely, splitting the coordinates of `⊗ᵢ (μᵢ ⊗ νᵢ)`
+gives `(⊗ᵢ μᵢ) ⊗ (⊗ᵢ νᵢ)` (`MeasureTheory.Measure.infinitePi_prod_map_unzip`); in particular the two
+components of i.i.d. pairs `x_i : Fin 2 → X` give two independent i.i.d. families
+(`MeasureTheory.Measure.infinitePi_pi_two_map_unzip`).
 
 A sequence of independent variables can also be cut into finite blocks, with one more independent
 variable for every block (`MeasureTheory.Measure.infinitePi_prod_map_blocks`).
@@ -55,6 +58,27 @@ theorem infinitePi_prod_map_zip (μ : ι → Measure X) (ν : ι → Measure Y)
       (MeasurableEquiv.arrowProdEquivProdArrow X Y s)).measure_preimage hbox.nullMeasurableSet,
     Measure.pi_pi]
   exact Finset.prod_coe_sort s fun i => ((μ i).prod (ν i)) (t i)
+
+/-- **Unzipping.** Splitting the coordinates of an infinite product of product measures gives the
+product of the two infinite products: the first and the second components are independent. -/
+theorem infinitePi_prod_map_unzip (μ : ι → Measure X) (ν : ι → Measure Y)
+    [∀ i, IsProbabilityMeasure (μ i)] [∀ i, IsProbabilityMeasure (ν i)] :
+    (infinitePi fun i => (μ i).prod (ν i)).map (fun g => (fun i => (g i).1, fun i => (g i).2)) =
+      (infinitePi μ).prod (infinitePi ν) := by
+  rw [← infinitePi_prod_map_zip, Measure.map_map (by fun_prop) (by fun_prop)]
+  exact Measure.map_id
+
+/-- An infinite family of independent pairs `(x_i 0, x_i 1)` with i.i.d. components gives two
+independent infinite product families `(x_i 0)_i` and `(x_i 1)_i`. -/
+theorem infinitePi_pi_two_map_unzip (μ : ι → Measure X) [∀ i, IsProbabilityMeasure (μ i)] :
+    (infinitePi fun i => Measure.pi fun _ : Fin 2 => μ i).map
+        (fun x => (fun i => x i 0, fun i => x i 1)) =
+      (infinitePi μ).prod (infinitePi μ) := by
+  have h := infinitePi_map_pi (fun i => Measure.pi fun _ : Fin 2 => μ i)
+    (f := fun _ => MeasurableEquiv.finTwoArrow) fun _ => MeasurableEquiv.measurable _
+  simp only [fun i => (measurePreserving_finTwoArrow (μ i)).map_eq] at h
+  rw [← infinitePi_prod_map_unzip, ← h, Measure.map_map (by fun_prop) (by fun_prop)]
+  rfl
 
 /-- **Blocks of a sequence of independent variables.** Let `e` be an injective map of `ι × R` to
 `κ`. The blocks `(x (e (i, r)))_r` of an independent family `x` with the law `μ`, each with one
