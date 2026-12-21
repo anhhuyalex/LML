@@ -245,7 +245,7 @@ theorem exists_uniform_tendsto_dilutedPressure_eq_dilutedPressureFormula
         dilutedPressure (Fin N) (0 + 1) θ ν γ = dilutedPressureFormula θ ν γ μ := by
       have : Nonempty (Fin N) := ⟨⟨0, hN⟩⟩
       exact dilutedPressure_eq_dilutedPressureFormula_unary
-        (fun s => hθm.comp (measurable_id.prodMk measurable_const)) hSm hθ ν
+        (fun s => hθm.comp (measurable_id.prodMk measurable_const)) hθ ν
         (integrable_of_integrable_mul_exp hSm.aemeasurable (ae_of_all _ hS0) zero_le_two hU2) γ μ
     refine ⟨μ, ⟨hμ.1.1, hμ.1.2, hμ.2⟩, tendsto_const_nhds.congr' ?_, fun N hN => ?_⟩
     · filter_upwards [eventually_ge_atTop 1] with N hN

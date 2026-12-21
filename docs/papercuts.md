@@ -89,3 +89,25 @@ compares statements.
 
 A script that deletes a declaration with its docstring must also delete the `open … in` line above
 it, or the file ends with "unexpected end of input".
+
+## `.gitignore` swallows files whose name starts with `fix`
+
+`.gitignore:58` contains `fix*`. A new file `FixedCardinalityTransfer.lean` is therefore ignored by
+git, never committed, and absent from CI, yet it builds locally. Symptoms: `lake exe mk_all
+--check` reports `LeanMachineLearning.lean` out of date locally but not in CI, and a plan item
+that says the file does not exist. Check with `git check-ignore -v <file>` before concluding that a
+file is tracked. Not changed in this pass: the file is not registered in `LeanMachineLearning.lean`,
+and registering it without un-ignoring the pattern would break CI.
+
+## `set φ := fun B => ...` before `exact (hc.comp hp)` can time out in `isDefEq`
+
+Unifying a `set`-bound function with `g ∘ f` of a `regularBethe`-valued map hit the heartbeat limit.
+Introduce the function with `obtain ⟨φ, hφ⟩ : ∃ φ, ∀ B, φ B = ... := ⟨_, fun _ => rfl⟩` and finish
+with `Tendsto.congr`. Inside `namespace SimpleGraph`, `dist` resolves to `SimpleGraph.dist`: write
+`Dist.dist` and `Real.dist_eq`.
+
+## Dual copyright headers fail `linter.style.header`
+
+A file adapted from Tau Ceti with two `Copyright` lines is rejected ("Second copyright line should
+be Released under ..."). Use one line: `Copyright (c) 2026 The Tau Ceti contributors and LML
+Contributors. All rights reserved.` and keep `Authors:` on one line.

@@ -13,7 +13,7 @@ The statements of the last 25 commits were compared with the notes.
 - Fixed: `integral_log_two_mul_cosh_add_sub_eq` (`SparseBetheFreeEntropy.lean`) no longer assumes `Integrable id ν`; it follows from the fixed-point equation, because `|artanh (tanh J tanh w)| ≤ |J|` (`abs_artanh_tanh_mul_tanh_le`).
 - Fixed: `IsTree.potts_bethe` (`PottsBP.lean`) no longer assumes that the sums of the messages are nonzero and finite; on a tree the messages are positive and finite (`IsAcyclic.message_ne_zero_ne_top`), and the section already has `[Nonempty Λ]`. Blueprint wording updated.
 - Fixed: new `exists_forall_eventually_integral_abs_magnetization_sub_lt_of_pos` (`SparseFerromagnet.lean`): belief propagation is correct for fields `f ≥ h_min > 0` without the hypothesis on the iterates of the recursion, which `exists_isFixedPt_tendsto_iterate_of_pos` proves. Added to `thm:inference-zk:bp-correct`.
-- Recorded (erratum, `rem:inference-zk:potts-errata`): Section 6.6 claims `c_KS > c_ann` for `q ≥ 4` as `β → ∞`; at `q = 4`, `c_KS = 9 < c_ann = 2 log 4 / log(4/3) ≈ 9.64`. It holds from `q = 5` on. Done 2026-12-19: the counterexample is proved in Lean as `Potts.nine_lt_annealed_four` (`4⁷ < 3⁹`), and `Potts.annealed_five_lt_sixteen` shows the claim holds at `q = 5`; both are cited in the remark. The claim for every `q ≥ 5` is not formalized (no caller).
+- Recorded (erratum, `rem:inference-zk:potts-errata`): Section 6.6 claims `c_KS > c_ann` for `q ≥ 4` as `β → ∞`; at `q = 4`, `c_KS = 9 < c_ann = 2 log 4 / log(4/3) ≈ 9.64`. It holds from `q = 5` on. Done 2026-12-19: the counterexample is proved in Lean as `Potts.nine_lt_annealed_four` (`4⁷ < 3⁹`), and `Potts.annealed_lt_sq_sub_one` shows the claim holds for every `q ≥ 5` (it was `annealed_five_lt_sixteen` at `q = 5`); both are cited in the remark. The claim for every `q ≥ 5` is not formalized (no caller).
 - Recorded (`rem:inference-zk:bethe-limit-scope`): the free-entropy limit assumes fields `f ≥ h_min > 0` and `G(n, p_n)`; the notes allow any field law and `G(n, M)`. The transfer to `G(n, M)` (`thm:inference-zk:fixed-edges`) is not formalized; `FixedCardinalityTransfer.lean`, cited by G4 above, does not exist.
 - Checked and not an erratum: the sign in `β = −2β_MF/d` of Exercise 6.2 (b) is right (it turns (6.26) into `m = tanh(β_MF m)`).
 - Open, optional: `hasDerivAt_betheFreeEntropy_psi` / `_chi` assume nonzero normalizations at every pair; only the differentiated pair needs it.
@@ -39,7 +39,7 @@ Scope: the factor-graph, Potts, sparse-ferromagnet and compound-Poisson code of 
 
 Scope: the Krzakala–Zdeborová commits 87e2fb49 (G1), 0e552605 (G2), 378ca70e (G3), 6e2f35ae (G4, G5a), 48c2330d and 4b7fbd33 (G9–G11), 7b1b0d6d (G5b, G6, G12–G21) and the clean-up M1–M17 in 3924accb. Read-only review with Octo (scope `repo:anhhuyalex/LML`, served revision 3924accb, and Mathlib) and `grep`; nothing was compiled.
 
-**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason (G7 and G8 have been done since): (6.16) of G17, the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
+**Plan conformance.** The work follows this plan in its order. R1–R10 were done before G4–G6, as the plan asks. Chapter 5 reuses Chapter 4 through the incidence graph, as planned (G9, G10), instead of redoing the branch decomposition. Each item that was not formalized has a recorded reason (G7 and G8 have been done since): the exact `E_G[Z]` after (6.16) in G17 (now G27, two-sided), the mean recursion of G18, and the numerical curves of G20. The merge list M1–M17 is done as described; M18 is open and optional. The commits contain no `sorry`, no heartbeat override and no `unfold` in the factor-graph and Potts files. No new definition is a one-line wrapper (`compoundLaw`, `betheFreeEntropy` and `sparseBetheFreeEntropy` are kept, with reasons, in M6, G11 and M17).
 
 **Open to-dos found in this review.** For each item: the file and declaration, what to do, the existing lemma to reuse, and the effort.
 
@@ -87,7 +87,7 @@ Done / Open:
       `LipschitzWith.integrable_comp`.
 - [x] **M4. Weaker hypothesis for the first-order compound bound.** Weakened
       `integrable_compoundLaw_of_lipschitz` and `abs_integral_compoundLaw_sub_le_of_lipschitz` to
-      `Integrable id ν` via Wald's identity (`integrable_and_integral_sum_range_poisson_infinitePi`),
+      `Integrable id ν` via Wald's identity (`integrable_and_integral_sum_range_infinitePi`),
       with bound `L * r * ∫ u, |u| ∂ν`. Updated callers in `SparseBetheFreeEntropy.lean`.
 - [x] **M5. One-use or over-specific lemmas in `CompoundPoissonVariation.lean`.** Removed
       `sum_range_natCast_eq` (used `Finset.sum_range_id_mul_two`) and
@@ -1596,7 +1596,7 @@ Write `theta = 1 - exp(-beta)` in statements only where it shortens them (no wra
       distinct edges), `c_ann(beta) = -2 log q / log(1 - theta/q)`, `Phi_anneal = Phi_Bethe(1/q)`,
       and Jensen: `E log Z <= log E Z` (`Phi_quench <= Phi_anneal`) on any finite probability space.
       Reuse `SimpleGraph.binomialRandom`.
-      **Done** (partly, in `PottsStability.lean`): the deterministic algebra `paramagnet_freeEntropy_eq_zero_iff` (`c_ann`, (6.17)). **Not formalized, recorded:** the exact formula `E_G[Z]` of (6.16) (the edge probability `1/q` holds only for balanced colorings, so (6.16) is a saddle-point heuristic, not an identity); `Phi_quench <= Phi_anneal` is the existing Jensen lemma `integral_log_le_log_integral` (used in `SKFirstMoment`, `FieldLogPartition`, `FreeEnergyAnnealedBound`), no new statement is needed.
+      **Done** (partly, in `PottsStability.lean`): the deterministic algebra `paramagnet_freeEntropy_eq_zero_iff` (`c_ann`, (6.17)). **Not formalized, recorded:** the exact formula `E_G[Z]` after (6.16) (the edge probability `1/q` holds only for balanced colorings; it is an upper bound; the two-sided bounds and the free entropy limit are G27 below, and (6.16) itself is the self-averaging of G26); `Phi_quench <= Phi_anneal` is the existing Jensen lemma `integral_log_le_log_integral` (used in `SKFirstMoment`, `FieldLogPartition`, `FreeEnergyAnnealedBound`), no new statement is needed.
 - [x] **G18. Linear stability of the paramagnetic fixed point (6.18)--(6.24).** The derivative of the
       BP map at `1/q` is `T = -theta/(q-theta) (I - J/q)` (entries `a`, `b` of (6.19)), eigenvalue
       `lambda_max = -theta/(q-theta)` on mean-zero vectors and `0` on the constants; the mean
@@ -1643,29 +1643,37 @@ closed the chapter without these. In the source, `(6.16)` is the self-averaging 
 `Pr(|Φ_G - E Φ_G| > ε) → 0`; the formula for `E[Z_G]` after it is unnumbered. G17 and
 `rem:inference-zk:potts-errata` label the latter `(6.16)`, so self-averaging was never treated.
 
-- [ ] **G22. §6.1, `(6.2)`--`(6.6)`: energy levels.** For a finite state space and an energy `H`:
+- [x] **G22. §6.1, `(6.2)`--`(6.6)`: energy levels.** For a finite state space and an energy `H`:
       `log Z(β)` is within `log #(energy levels)` of `max_e (log N(e) - β e)`, and
       `d log Z / dβ = -⟨H⟩`. Reuse `hasDerivAt_log_sum_exp_path`; for `(6.5)`,
       `hasDerivAt_comp_prodMk_of_stationary`.
-- [ ] **G23. Exercise 6.1 on a general graph.** The reduction of the factor-graph Bethe sum to
+      **Done** (2026-12-21): `log_sum_mem_Icc_sup'_log` and `log_sum_exp_comp_mem_Icc` (`LogSumExp.lean`); `d log Z / dβ = -⟨H⟩` is the existing `MeasureTheory.hasDerivAt_log_sum_exp` (no new statement; a wrapper would only rename it).
+- [x] **G23. Exercise 6.1 on a general graph.** The reduction of the factor-graph Bethe sum to
       `∑ log Z^(i) - ∑ log Z^(ij)` is an identity at any fixed point, not only on trees. Check
       `SimpleGraph.sum_bethe_terms_eq_sum_log_sub` first.
-- [ ] **G24. §6.5: the ferromagnetic free entropy as a function of `a`.** Its derivative is a
+      **Done** (2026-12-21) with G36: `FactorGraph.betheFreeEntropy_coloring` (`PottsFactorGraph.lean`) for any factor graph with nonempty scopes and normalized messages, coefficient `|scope a| - 1` (`1` for graphs). `sum_bethe_terms_eq_sum_log_sub` is a different statement (functional of beliefs), kept.
+- [x] **G24. §6.5: the ferromagnetic free entropy as a function of `a`.** Its derivative is a
       positive factor times `RHS(a) - a`, so stable fixed points are local maxima; for `q ≥ 3` a
       fixed point `a > 1/q` with larger free entropy exists already at `β_stab` (first order);
       for `q = 2` `a = 1/2` is the only fixed point iff `β ≥ β_stab` (second order; reuse
       `Real.exists_ne_zero_tanh_mul_artanh_iff`).
-- [ ] **G25. `(6.14)` for `q = 2` on random `d`-regular graphs, `β < 0`** (Dembo--Montanari): zero
+      **Done** (2026-12-21): `PottsTransition.lean` (`ferromagnetFreeEntropy`, `hasDerivAt_ferromagnetFreeEntropy`, `eventually_exists_fixedPt_ferromagnetFreeEntropy_lt`) and `PottsIsingTransition.lean` (`exists_ising_fixedPt_ne_zero_iff`, `q = 2`). `q` and `θ` are real parameters. Kept: `ferromagnetFreeEntropy` is a definition with three users (derivative, transition, two-color identity).
+- [x] **G25. `(6.14)` for `q = 2` on random `d`-regular graphs, `β < 0`** (Dembo--Montanari): zero
       field, from the `B > 0` theorem and `B → 0+`.
-- [ ] **G26. `(6.16)`: self-averaging on `G(N, c/N)`.** Efron--Stein over the pairs of vertices:
+      **Done** (2026-12-21): `Real.exists_isGreatest_fixedPt_regularCavity`, `SimpleGraph.exists_tendsto_sum_isRegularOfDegree_log_partition_zero_field` (`RegularZeroField.lean`) and `tendsto_sum_isRegularOfDegree_log_potts_two_div` (`PottsRegular.lean`); `continuous_regularBethe` and `one_add_tanh_mul_sq_pos` moved to `RegularBethe.lean`.
+- [x] **G26. `(6.16)`: self-averaging on `G(N, c/N)`.** Efron--Stein over the pairs of vertices:
       `Var (log Z) ≤ N c β² / 2`. Reuse `variance_le_half_sum_integral_sq_sub`.
-- [ ] **G27. §6.6: the annealed free entropy.** `(1/N) log E[Z] → log q + (c/2) log (1 - θ/q)`
+      **Done** (2026-12-21) through G32/G34: `SimpleGraph.variance_binomialRandom_le` and `tendsto_binomialRandom_real_free_entropy_sub` (`BinomialRandomGraphConcentration.lean`), for any filter of finite vertex types and any finite state spaces.
+- [x] **G27. §6.6: the annealed free entropy.** `(1/N) log E[Z] → log q + (c/2) log (1 - θ/q)`
       for `β ≥ 0` on a random graph with `c N / 2` edges, i.e. `Φ_anneal = Φ_Bethe` at `1/q`.
-- [ ] **G28. §6.6, `(6.21)`, `(6.23)` and `c_KS > c_ann`.** Mean and variance of a sum of a random
+      **Done** (2026-12-21): `PottsAnnealed.lean` (`expect_sum_prod_eq` via `Finset.expect_pow`, two-sided `annealed_partition_mem_Icc`, `tendsto_log_annealed_partition_div`). The model is `M` independent uniform ordered pairs, as the factorization needs; the comparison with `G(N, c/N)` is not formalized (recorded in `rem:inference-zk:chapter6-comparison`).
+- [x] **G28. §6.6, `(6.21)`, `(6.23)` and `c_KS > c_ann`.** Mean and variance of a sum of a random
       number of i.i.d. messages (Wald identities); `2 log q / log (q/(q-1)) < (q-1)²` for all
       `q ≥ 5` (the erratum remark says this is not formalized).
-- [ ] **G29. Split the two proofs over 80 lines** (`tendsto_sum_log_partition_graph_div`,
+      **Done** (2026-12-21): `integrable_and_integral_sum_range_infinitePi` and `memLp_and_variance_sum_range_infinitePi` (`Distributions/RandomSum.lean`), and `Potts.annealed_lt_sq_sub_one` for every real `q ≥ 5`.
+- [x] **G29. Split the two proofs over 80 lines** (`tendsto_sum_log_partition_graph_div`,
       `ncard_subset_edgeSet_graph_mul_le`).
+      **Done** (2026-12-21): `abs_sum_integral_tilted_units_div_le_one` and `card_filter_subset_parts_mul_le` extracted; both proofs now under 80 lines.
 - [ ] **G30. Recheck after the merge of 2026-12-20** (Lean v4.38.0-rc2, Statlib): build, lint,
       declaration checks, and duplicates of our lemmas in Statlib and the new Mathlib.
 
@@ -1723,20 +1731,33 @@ with the pinned Tau Ceti, at revision `a7a9ff35`. These come before the items ab
       `EfronStein.lean` and derive G26 from it. `variance_pi_le_sum_sq_of_abs_sub_le` is the case
       of a constant cost up to the factor. `variance_comp_sum_pi_bernoulli_le` cannot use it: its
       cost depends on the other coordinates.
-- [ ] **G33. `log` of a finite sum of nonnegative terms** lies within `[m, m + log #s]`, `m` the
+- [x] **G33. `log` of a finite sum of nonnegative terms** lies within `[m, m + log #s]`, `m` the
       largest `log`. G22's statement about energy levels is one instance.
-- [ ] **G34. Self-averaging along a filter** of finite vertex types with `card → ∞`, not only
+      **Done** (2026-12-21): `log_sum_mem_Icc_sup'_log` in `LogSumExp.lean`; `log_sum_exp_comp_mem_Icc` is derived from it. `max_le_inv_mul_log_sum_exp` and `inv_mul_log_sum_exp_le` (`LogSumExpMax.lean`) are kept: they are stated with `f.max` and an inverse temperature and are not shorter when derived.
+- [x] **G34. Self-averaging along a filter** of finite vertex types with `card → ∞`, not only
       `Fin N`.
-- [ ] **G35. Limits of fixed points, without a model.** For `K` compact and `T` continuous in
+      **Done** (2026-12-21): see G26.
+- [x] **G35. Limits of fixed points, without a model.** For `K` compact and `T` continuous in
       `(b, x)`: if `u b ∈ K` are fixed points of `T b` near `b₀`, `v ≤ u b`, and `v` is the
       greatest fixed point of `T b₀` in `K`, then `u b → v`. G25 is one instance.
-- [ ] **G36. Exercise 6.1 should specialize `FactorGraph.betheFreeEntropy`**, not spell out its
+      **Done** (2026-12-21): `tendsto_of_isGreatest_isFixedPt` and `IsFixedPt.of_mapClusterPt_of_tendstoUniformlyOn` (`Dynamics/FixedPoints/Limit.lean`), for a metric space with a closed order and a filter on the parameter; used by G25.
+- [x] **G36. Exercise 6.1 should specialize `FactorGraph.betheFreeEntropy`**, not spell out its
       three sums again.
-- [ ] **G37. `𝔼_{f : Fin M → E} ∏_k w (f k) = (𝔼 w)^M` is `Finset.expect_pow`**; use it in G27.
-- [ ] **G38. Replace special cases by the general results:** the Poisson compound-mean lemma
-      `integrable_and_integral_sum_range_poisson_infinitePi` by Wald's identity for any law of the
-      number of terms (G28), and `Potts.annealed_five_lt_sixteen` by the statement for all
-      `q ≥ 5`.
+      **Done** (2026-12-21): see G23.
+- [x] **G37. `𝔼_{f : Fin M → E} ∏_k w (f k) = (𝔼 w)^M` is `Finset.expect_pow`**; use it in G27.
+      **Done** (2026-12-21): `expect_sum_prod_eq` is `Finset.expect_pow` summed over the colorings.
+- [x] **G38. Replace special cases by the general results:** (a) [x] the Poisson compound-mean
+      lemma `integrable_and_integral_sum_range_poisson_infinitePi` is replaced by Wald's identity
+      `integrable_and_integral_sum_range_infinitePi` for any law of the number of terms and any
+      Banach-space valued summand (new `Distributions/RandomSum.lean`, with the variance
+      `memLp_and_variance_sum_range_infinitePi`); callers in `CompoundMean`,
+      `CompoundPoissonVariation` and `DilutedPressureUnary` migrated, and the measurability
+      hypotheses of `dilutedPressure_unary` and
+      `dilutedPressure_eq_dilutedPressureFormula_unary` dropped (no longer needed). (b) [x]
+      `Potts.annealed_five_lt_sixteen` is replaced by `Potts.annealed_lt_sq_sub_one` for all `q ≥ 5`. (c) [x] The second moment
+      `Poisson/CompoundSecondMoment` bounds the second moment by lower integrals with no
+      integrability and for measurable `b` only, which `memLp_and_variance_sum_range_infinitePi`
+      (square integrable `b`, probability law for the number of terms) does not give: kept.
 
 ### Duplicates and generalizations found while doing Chapter 5 (audit of 2026-12-17, later)
 
@@ -1855,7 +1876,7 @@ ground state, Chertkov 2008).
       `AEStronglyMeasurable`) in the new `MeasureTheory/Integral/InfinitePi.lean`, replacing the
       `ℕ`-only, real-valued, `Measurable` versions. No duplicate was found for the tanh second
       differences, `abs_integral_prod_sub_sub_le`, `compoundLaw` (the Wald identity
-      `integrable_and_integral_sum_range_poisson_infinitePi` is the mean, `compoundLaw` the law),
+      `integrable_and_integral_sum_range_infinitePi` is the mean, `compoundLaw` the law),
       or `integral_pi_fin_two_thermodynamic`. Kept: `indepFun_sum_range_infinitePi` (no finite twin). (iii) `Poisson/CompoundSecondMoment`
       bounds the second moment of a compound sum and is related to, not a duplicate of,
       `abs_integral_compoundLaw_sub_le` (a first-order bound in `L^1` for Lipschitz test functions).

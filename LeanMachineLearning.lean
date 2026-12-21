@@ -231,6 +231,7 @@ public import LeanMachineLearning.ForMathlib.Data.Nat.Recurrence
 public import LeanMachineLearning.ForMathlib.Data.Option.ElimAddIte
 public import LeanMachineLearning.ForMathlib.Data.Sym.Sym2
 public import LeanMachineLearning.ForMathlib.Dynamics.Ergodic.MeasurePreserving
+public import LeanMachineLearning.ForMathlib.Dynamics.FixedPoints.Limit
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.CompProd
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.DataProcessing
 public import LeanMachineLearning.ForMathlib.InformationTheory.KullbackLeibler.GibbsVariational
@@ -537,6 +538,7 @@ public import LeanMachineLearning.ForMathlib.Order.StrictSaddle
 public import LeanMachineLearning.ForMathlib.Order.SupermodularSandwich
 public import LeanMachineLearning.ForMathlib.Probability.CDFDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraph
+public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.BinomialRandomGraphConcentration
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModel
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelAverage
 public import LeanMachineLearning.ForMathlib.Probability.Combinatorics.ConfigurationModelCycles
@@ -616,6 +618,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.R
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Shift
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.SumCountable
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Poisson.Thinning
+public import LeanMachineLearning.ForMathlib.Probability.Distributions.RandomSum
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.Semicircle
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.SpinMeasure
 public import LeanMachineLearning.ForMathlib.Probability.Distributions.UniformMinimumCoupling
@@ -711,6 +714,7 @@ public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RandomFieldCavity
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularBethe
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularFreeEntropy
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularMatching
+public import LeanMachineLearning.ForMathlib.Probability.Gibbs.RegularZeroField
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAffineDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageLogDerivative
 public import LeanMachineLearning.ForMathlib.Probability.Gibbs.ReplicaAverageSecondDerivative
@@ -787,12 +791,17 @@ public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGr
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.FactorGraphMatchingRegular
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.LogSupermodularBethe
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PairwiseTree
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsAnnealed
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsBP
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsCurieWeiss
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFactorGraph
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsFerromagnet
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsIsing
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsIsingTransition
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsParamagnet
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsRegular
 public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsStability
+public import LeanMachineLearning.ForMathlib.Probability.GraphicalModel.PottsTransition
 public import LeanMachineLearning.ForMathlib.Probability.HasCondDistrib
 public import LeanMachineLearning.ForMathlib.Probability.HasLaw
 public import LeanMachineLearning.ForMathlib.Probability.IdentDistrib

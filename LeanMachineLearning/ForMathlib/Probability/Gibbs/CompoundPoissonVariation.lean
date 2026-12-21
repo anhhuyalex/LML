@@ -565,8 +565,8 @@ theorem integrable_compoundLaw_of_lipschitz {r : ℝ≥0} (hf : Measurable f) (h
   have hs : Measurable fun q : (ℕ × Ω) × (ℕ → ℝ) => f q.1.2 + ∑ i ∈ range q.1.1, q.2 i :=
     measurable_of_countable_prod fun n => by dsimp only; fun_prop
   rw [compoundLaw, integrable_map_measure hψm.aestronglyMeasurable hs.aemeasurable]
-  have hwald := (integrable_and_integral_sum_range_poisson_infinitePi ν
-    (b := fun u : ℝ => |u|) continuous_abs.measurable hν.abs r).1
+  have hwald := (integrable_and_integral_sum_range_infinitePi (ν := ν)
+    (b := fun u : ℝ => |u|) hν.abs (integrable_natCast_poissonMeasure r)).1
   have hsum_int : Integrable (fun q : (ℕ × Ω) × (ℕ → ℝ) => ∑ i ∈ range q.1.1, |q.2 i|)
       (((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν)) :=
     (measurePreserving_proj_compound (ρ := ρ) (r := r) ν).integrable_comp_of_integrable hwald
@@ -594,8 +594,8 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
     (measurePreserving_snd (μ := poissonMeasure r) (ν := ρ)).comp
       (measurePreserving_fst (μ := (poissonMeasure r).prod ρ) (ν := infinitePi fun _ : ℕ => ν))
   have hmpP := measurePreserving_proj_compound (ρ := ρ) (r := r) ν
-  have hwald := integrable_and_integral_sum_range_poisson_infinitePi ν
-    (b := fun u : ℝ => |u|) continuous_abs.measurable hν.abs r
+  have hwald := integrable_and_integral_sum_range_infinitePi (ν := ν)
+    (b := fun u : ℝ => |u|) hν.abs (integrable_natCast_poissonMeasure r)
   have hsum_int : Integrable (fun q : (ℕ × Ω) × (ℕ → ℝ) => ∑ i ∈ range q.1.1, |q.2 i|)
       (((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν)) :=
     hmpP.integrable_comp_of_integrable hwald.1
@@ -624,7 +624,7 @@ theorem abs_integral_compoundLaw_sub_le_of_lipschitz {r : ℝ≥0} (hf : Measura
         fun_prop
     have := integral_map (μ := ((poissonMeasure r).prod ρ).prod (infinitePi fun _ : ℕ => ν))
       hmpP.measurable.aemeasurable hsm.aestronglyMeasurable
-    rw [hmpP.map_eq, hwald.2] at this
+    rw [hmpP.map_eq, hwald.2, integral_natCast_poissonMeasure, smul_eq_mul] at this
     exact this.symm
   rw [e1, e2, ← integral_sub hI hψfP, ← Real.norm_eq_abs]
   refine (norm_integral_le_of_norm_le (hsum_int.const_mul (L : ℝ))

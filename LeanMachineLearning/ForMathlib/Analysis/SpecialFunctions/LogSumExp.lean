@@ -25,6 +25,9 @@ This module contains uniform Lipschitz and absolute bounds on `log ∑ exp`:
 * `abs_log_sum_exp_le_of_forall`: bound on `|log ∑ exp u|` by `log (card α) + sup |u|`.
 * `log_sum_exp_le_add_log_sum_sum_exp`: the finite-cover bound, comparing one energy with a finite
   family of energies.
+* `log_sum_mem_Icc_sup'_log`: the logarithm of a sum of positive terms is within `log #terms` of
+  the logarithm of its largest term; `log_sum_exp_comp_mem_Icc` applies it to the energy levels
+  of a partition function.
 -/
 
 @[expose] public section
@@ -101,6 +104,44 @@ theorem log_sum_exp_le_add_log_sum_sum_exp {ι : Type*} [Fintype ι] [Nonempty �
   calc log (∑ a, exp (E a)) ≤ log (exp ε * ∑ j, ∑ a, exp (T j a)) :=
         log_le_log (sum_pos (fun _ _ => exp_pos _) univ_nonempty) hle
     _ = _ := by rw [log_mul (exp_pos _).ne' hpos.ne', log_exp]
+
+/-- **The logarithm of a finite sum of positive terms** lies between the logarithm of its largest
+term and that plus the logarithm of the number of terms. -/
+theorem log_sum_mem_Icc_sup'_log {ι : Type*} {s : Finset ι} (hs : s.Nonempty) {y : ι → ℝ}
+    (hy : ∀ i ∈ s, 0 < y i) :
+    log (∑ i ∈ s, y i) ∈
+      Set.Icc (s.sup' hs fun i => log (y i)) (s.sup' hs (fun i => log (y i)) + log #s) := by
+  have hpos : 0 < ∑ i ∈ s, y i := sum_pos hy hs
+  refine ⟨sup'_le _ _ fun i hi => log_le_log (hy i hi) ?_, ?_⟩
+  · exact single_le_sum (f := y) (fun j hj => (hy j hj).le) hi
+  · have hn : (0 : ℝ) < #s := by exact_mod_cast hs.card_pos
+    rw [log_le_iff_le_exp hpos, exp_add, exp_log hn, mul_comm, ← nsmul_eq_mul]
+    refine sum_le_card_nsmul _ _ _ fun i hi => ?_
+    rw [← exp_log (hy i hi), exp_le_exp]
+    exact le_sup' (fun i => log (y i)) hi
+
+/-- **The logarithm of a partition function is the largest term of its sum over energy levels**, up
+to the logarithm of the number of levels: if `N e` configurations have the energy level `e`,
+`log ∑ₐ exp (f (H a))` lies in `[M, M + log #levels]` for `M = max_e (log N e + f e)`. -/
+theorem log_sum_exp_comp_mem_Icc {κ : Type*} [DecidableEq κ] (H : α → κ) (f : κ → ℝ) :
+    log (∑ a, exp (f (H a))) ∈ Set.Icc
+      ((univ.image H).sup' (univ_nonempty.image H) fun e => log #{a | H a = e} + f e)
+      ((univ.image H).sup' (univ_nonempty.image H) (fun e => log #{a | H a = e} + f e) +
+        log #(univ.image H)) := by
+  have hcard {e : κ} (he : e ∈ univ.image H) : (0 : ℝ) < #{a | H a = e} := by
+    obtain ⟨a, -, ha⟩ := mem_image.1 he
+    exact_mod_cast card_pos.2 ⟨a, by simpa using ha⟩
+  have hsum : ∑ a, exp (f (H a)) = ∑ e ∈ univ.image H, #{a | H a = e} * exp (f e) := by
+    rw [← sum_fiberwise_of_maps_to (g := H) (t := univ.image H) (by simp)]
+    refine sum_congr rfl fun e _ => ?_
+    rw [sum_congr rfl fun a ha => by rw [(mem_filter.1 ha).2], sum_const, nsmul_eq_mul]
+  have := log_sum_mem_Icc_sup'_log (univ_nonempty.image H)
+    (y := fun e => #{a | H a = e} * exp (f e)) fun e he => mul_pos (hcard he) (exp_pos _)
+  have hsup : (univ.image H).sup' (univ_nonempty.image H)
+        (fun e => log (#{a | H a = e} * exp (f e))) =
+      (univ.image H).sup' (univ_nonempty.image H) fun e => log #{a | H a = e} + f e :=
+    sup'_congr _ rfl fun e he => by rw [log_mul (hcard he).ne' (exp_pos _).ne', log_exp]
+  rwa [hsup, ← hsum] at this
 
 namespace MeasureTheory
 

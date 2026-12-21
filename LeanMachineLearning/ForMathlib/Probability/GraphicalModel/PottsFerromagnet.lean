@@ -16,7 +16,7 @@ Krzakala–Zdeborová, Section 6.5. On a graph where every vertex has degree `d`
 (`Potts.ferromagnet_bp_iff`, (6.9)--(6.11)). The derivative of the right hand side at the
 paramagnetic point `a = 1/q` is `-(d-1)θ/(exp(-β) + q - 1)`
 (`Potts.hasDerivAt_ferromagnet_rhs`, (6.13)) and it equals `1` iff
-`β = -log(1 + q/(d-2))` (`Potts.deriv_ferromagnet_rhs_eq_one_iff`).
+`β = -log(1 + q/(d-2))` (`Potts.neg_div_eq_one_iff`).
 -/
 
 @[expose] public section

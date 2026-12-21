@@ -29,6 +29,9 @@ independent copy `X^{(i)}` of the `i`-th coordinate (Krzakala--Zdeborová, Theor
 `Var φ ≤ ½ ∑_i 𝔼 (φ(X) - φ(X^{(i)}))²`. The file `EfronSteinLindeberg.lean` proves it a second time,
 with the Lindeberg replacement of the notes.
 
+`MeasureTheory.integral_sq_sub_integral_le_half_sum_of_sq_sub_le` is the form with a pointwise
+cost: if `(φ ω - φ (update ω i c))² ≤ D i (ω i) c`, then `Var φ ≤ ½ ∑_i ∫ D i d(μ i × μ i)`.
+
 The proof goes through the martingale form `integral_sq_sub_integral_le_sum_of_condExp_eq`: for an
 increasing family `F m` of σ-algebras, `F 0 = ⊥`, with `φ` measurable for `F n`, and `ψ m` whose
 conditional expectations given `F (m + 1)` and `F m` agree, `Var φ ≤ ∑_{m < n} ∫ (φ - ψ m)²`. It
@@ -435,6 +438,40 @@ theorem integral_sq_sub_integral_le_half_sum_integral_update {φ : (∀ i, Ω i)
       (measurable_update_const i c₀)).stronglyMeasurable
   · rw [Finset.mul_sum]
     exact Finset.sum_congr rfl fun i _ => integral_sq_sub_integral_update_eq μ hφm hφ i
+
+/-- A pointwise cost `D (ω i) c` of resetting the coordinate `i` to `c` bounds the mean square
+change `∫ ω, ∫ c, (φ ω - φ (update ω i c))² ∂μ i ∂Measure.pi μ` by `∫ D d(μ i × μ i)`. -/
+private theorem integral_integral_sq_sub_update_le {φ : (∀ i, Ω i) → ℝ} {i : ι}
+    {D : Ω i → Ω i → ℝ}
+    (hD : ∀ ω c, (φ ω - φ (Function.update ω i c)) ^ 2 ≤ D (ω i) c)
+    (hDi : Integrable (fun p : Ω i × Ω i => D p.1 p.2) ((μ i).prod (μ i))) :
+    ∫ ω, ∫ c, (φ ω - φ (Function.update ω i c)) ^ 2 ∂μ i ∂Measure.pi μ ≤
+      ∫ p, D p.1 p.2 ∂(μ i).prod (μ i) := by
+  have hmp := measurePreserving_eval μ i
+  have hG : Integrable (fun x => ∫ c, D x c ∂μ i) (μ i) := hDi.integral_prod_left
+  calc ∫ ω, ∫ c, (φ ω - φ (Function.update ω i c)) ^ 2 ∂μ i ∂Measure.pi μ
+      ≤ ∫ ω, ∫ c, D (ω i) c ∂μ i ∂Measure.pi μ := by
+        refine integral_mono_of_nonneg (ae_of_all _ fun ω => integral_nonneg fun c => sq_nonneg _)
+          (hmp.integrable_comp_of_integrable hG) ?_
+        filter_upwards [hmp.quasiMeasurePreserving.ae hDi.prod_right_ae] with ω hω
+        exact integral_mono_of_nonneg (ae_of_all _ fun c => sq_nonneg _) hω
+          (ae_of_all _ fun c => hD ω c)
+    _ = ∫ x, ∫ c, D x c ∂μ i ∂μ i := by
+        exact integral_comp_eval (μ := μ) (f := fun x => ∫ c, D x c ∂μ i) hG.aestronglyMeasurable
+    _ = ∫ p, D p.1 p.2 ∂(μ i).prod (μ i) := (integral_prod _ hDi).symm
+
+/-- **Efron-Stein with a pointwise cost.** If resetting the coordinate `i` of `ω` to `c` changes
+`φ` by a square at most `D i (ω i) c`, which depends only on the old and the new value of that
+coordinate, then `Var φ ≤ ½ ∑_i ∫ D i d(μ i × μ i)`. -/
+theorem integral_sq_sub_integral_le_half_sum_of_sq_sub_le {φ : (∀ i, Ω i) → ℝ}
+    (hφm : Measurable φ) (hφ : MemLp φ 2 (Measure.pi μ)) {D : ∀ i, Ω i → Ω i → ℝ}
+    (hD : ∀ i ω c, (φ ω - φ (Function.update ω i c)) ^ 2 ≤ D i (ω i) c)
+    (hDi : ∀ i, Integrable (fun p : Ω i × Ω i => D i p.1 p.2) ((μ i).prod (μ i))) :
+    ∫ ω, (φ ω - ∫ x, φ x ∂Measure.pi μ) ^ 2 ∂Measure.pi μ ≤
+      2⁻¹ * ∑ i, ∫ p, D i p.1 p.2 ∂(μ i).prod (μ i) := by
+  refine (integral_sq_sub_integral_le_half_sum_integral_update μ hφm hφ).trans ?_
+  gcongr with i
+  exact integral_integral_sq_sub_update_le μ (hD i) (hDi i)
 
 end Independent
 

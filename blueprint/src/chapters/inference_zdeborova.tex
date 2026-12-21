@@ -4731,7 +4731,7 @@ $e^{\beta_{\rm MF}/d}\,e^{\beta_{\rm MF}s_is_j/d}$, the Ising weight times a con
 \end{proof}
 
 \begin{remark}[Chapter 6: errata and what is not formalized]\label{rem:inference-zk:potts-errata}
-  \lean{Potts.nine_lt_annealed_four, Potts.annealed_five_lt_sixteen}
+  \lean{Potts.nine_lt_annealed_four, Potts.annealed_lt_sq_sub_one}
   \leanok
 \zksource{Chapter 6, Sections~6.4--6.6 and Exercises~6.2--6.3}
 \emph{Printed.} Section~6.6 states $c_{\rm KS}>c_{\rm ann}$ for $q\ge4$ as $\beta\to\infty$. At $q=4$ this is false.
@@ -4739,12 +4739,16 @@ $e^{\beta_{\rm MF}/d}\,e^{\beta_{\rm MF}s_is_j/d}$, the Ising weight times a con
 $c_{\rm ann}=2\log q/\log(q/(q-1))=2\log4/\log(4/3)\approx9.64$. Indeed $9<2\log4/\log(4/3)$ is equivalent to
 $9\log(4/3)<2\log4$, i.e.\ $7\log4<9\log3$, i.e.\ $4^7=16384<3^9=19683$; this is proved in Lean
 (\texttt{Potts.nine\_lt\_annealed\_four}). The inequality first holds at $q=5$: $c_{\rm ann}=2\log5/\log(5/4)\approx14.43<16$,
-since $2\log5<16\log(5/4)$ is $5\cdot4^8=327680<5^8=390625$ (\texttt{Potts.annealed\_five\_lt\_sixteen}). That it
-holds for every $q\ge5$ is not formalized. (6.25) has $\cosh\beta$ in the second numerator term; the free entropy $\Phi_{\rm anneal}$ of (6.16) is
-written as $\mathbb E_G Z$ computed with edge probability $1/q$, valid only for balanced colorings.
-\emph{Correct.} The second term is $\cosh(\beta/2)$, as in the denominator and in (6.26); the expectation (6.16) is a
-heuristic (a saddle point over color fractions), so only the deterministic algebra of $c_{\rm ann}$ is stated
-(Theorem~\ref{thm:inference-zk:potts-stability}); the inequality $\Phi_{\rm quench}\le\Phi_{\rm anneal}$ is Jensen's
+since $2\log5<16\log(5/4)$ is $5\cdot4^8=327680<5^8=390625$. More generally $c_{\rm ann}<(q-1)^2$ for every real
+$q\ge5$ (\texttt{Potts.annealed\_lt\_sq\_sub\_one}): $\log(1-1/q)\le-2/(2q-1)$ and $\log q\le q/5+16/25$ give
+$(2q-1)\log q<(q-1)^2$. (6.25) has $\cosh\beta$ in the second numerator term. In the source (6.16) is the self-averaging statement
+$\Pr(|\Phi_G-\mathbb E\Phi_G|>\varepsilon)\to0$; the formula for $\mathbb E[Z_G]$ after it is unnumbered, it is written with edge
+probability $1/q$ and is exact only for balanced colorings, and the free entropy $\Phi_{\rm anneal}$ derived from it is correct on the
+exponential scale only as an upper bound for finite $N$.
+\emph{Correct.} The second term is $\cosh(\beta/2)$, as in the denominator and in (6.26); the unnumbered formula for $\mathbb E[Z_G]$ after (6.16) is exactly
+$q^N(1-\theta/q)^M$ only as an upper bound; Theorem~\ref{thm:inference-zk:potts-annealed} proves two-sided bounds with the same
+exponential rate, and (6.16) itself is Theorem~\ref{thm:inference-zk:potts-self-averaging}. The deterministic algebra of $c_{\rm ann}$ is
+Theorem~\ref{thm:inference-zk:potts-stability}; the inequality $\Phi_{\rm quench}\le\Phi_{\rm anneal}$ is Jensen's
 inequality for $\log$, which exists in the library (\texttt{integral\_log\_le\_log\_integral}). The sign of
 $\lambda_{\max}=-\theta/(q-\theta)$ is negative for $\beta>0$ (its modulus is the stability criterion). The numerical
 statements (the ordering $\beta_{\rm stab}<\beta_c<\beta_s$, and the curves of the number of matchings against their
@@ -5888,6 +5892,178 @@ Counting pairs of an $(m+1)$-subset and one of its elements shows that the avera
 $L$-Lipschitz in $m$. The graph $G(n,p)$ conditioned on having $m$ edges is uniform, so the two expectations differ by at
 most $L\,\mathbb E|{\rm Bin}(\binom n2,p)-M|$, which is $o(n)$.
 \end{proof}
+
+\subsection*{6.7 Completing Chapter 6: energy levels, the first order transition, self-averaging, the annealed free entropy}\label{sec:inference-zk:chapter6-further}
+
+\begin{lemma}[Chapter 6, Section~6.1, (6.2)--(6.6): a partition function and its energy levels]\label{lem:inference-zk:energy-levels}
+  \lean{log_sum_mem_Icc_sup'_log, log_sum_exp_comp_mem_Icc, MeasureTheory.hasDerivAt_log_sum_exp}
+  \leanok
+\zksource{Chapter 6, Section~6.1, (6.2)--(6.6)}
+Let $y_i>0$ for $i$ in a nonempty finite set $s$. Then $\max_i\log y_i\le\log\sum_{i\in s}y_i\le\max_i\log y_i+\log|s|$.
+For a finite state space with energy $H$ and $N(e)=|\{a:H(a)=e\}|$ the number of states of energy $e$,
+$\log\sum_ae^{f(H(a))}\in\bigl[M,\,M+\log\#\{\text{levels}\}\bigr]$ with $M=\max_e\bigl(\log N(e)+f(e)\bigr)$; for
+$f(e)=-\beta e$ this is the saddle point form of (6.3). Moreover $\frac{d}{db}\log\sum_ae^{bH(a)}=\mathbb E_{b}[H]$,
+which is $\partial_\beta\log Z=-\langle H\rangle$ (6.5) at $b=-\beta$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Each term is at most the sum, and the sum is at most $|s|$ times the largest term; group the states by energy for the second
+statement. The derivative is the derivative of the logarithm of a finite sum of exponentials.
+\end{proof}
+
+\begin{theorem}[Exercise 6.1 on any factor graph: the Bethe free entropy of the coloring problem]\label{thm:inference-zk:potts-coloring-bethe}
+  \lean{FactorGraph.sum_exp_neg_mul_ite_const_mul_prod, FactorGraph.betheFreeEntropy_coloring}
+  \leanok
+  \uses{thm:inference-zk:potts-bethe}
+\zksource{Chapter 6, Exercise~6.1}
+Let every factor $a$ of a factor graph (nonempty scope) have the weight $e^{-\beta}$ if all variables of its scope take the
+same color and $1$ otherwise, $\theta=1-e^{-\beta}$, and let the messages $\chi^{i\to a}$ be normalized with
+$\psi^{a\to i}_s=1-\theta\prod_{j\in\partial a\setminus i}\chi^{j\to a}_s$. Then the Bethe free entropy
+$\sum_i\log Z^i+\sum_a\log Z^a-\sum_{i\in a}\log Z^{ia}$ equals
+$\sum_i\log Z^{(i)}-\sum_a(|\partial a|-1)\log Z^{(a)}$ with $Z^{(i)}=\sum_s\prod_{a\ni i}\psi^{a\to i}_s$ and
+$Z^{(a)}=1-\theta\sum_s\prod_{j\in\partial a}\chi^{j\to a}_s$. For a graph, where the factors are the edges, the coefficient is $1$.
+\end{theorem}
+\begin{proof}
+  \leanok
+The weight is $1-\theta\mathbf 1[\text{all colors equal}]$; the sum over colorings of the scope of $\prod_j\chi^{j\to a}$ is
+$1$ and the sum over the constant colorings is $\sum_s\prod_j\chi^{j\to a}_s$, so $Z^a=Z^{(a)}$. Also
+$Z^{ia}=\sum_s\chi^{i\to a}_s\psi^{a\to i}_s=1-\theta\sum_s\prod_{j\in\partial a}\chi^{j\to a}_s=Z^{(a)}$, because
+$\chi^{i\to a}\prod_{j\ne i}\chi^{j\to a}=\prod_j\chi^{j\to a}$. The factor term and the $|\partial a|$ terms $Z^{ia}$ combine to
+$(1-|\partial a|)\log Z^{(a)}$.
+\end{proof}
+
+\begin{theorem}[Chapter 6, Section~6.5: the first order transition and the second order transition for $q=2$]\label{thm:inference-zk:potts-first-order}
+  \lean{Potts.ferromagnetFreeEntropy, Potts.hasDerivAt_ferromagnetFreeEntropy,
+        Potts.eventually_exists_fixedPt_ferromagnetFreeEntropy_lt, Potts.exists_ising_fixedPt_ne_zero_iff}
+  \leanok
+  \uses{thm:inference-zk:potts-ferromagnet, thm:inference-zk:potts-ising}
+\zksource{Chapter 6, Section~6.5, (6.12) and the discussion of the transitions}
+With $A=1-\theta a$, $B=1-\theta(1-a)/(q-1)$, $n=d-1$, $r=A^n/(A^n+(q-1)B^n)$ and
+$\Phi(a)=\log\bigl(A^d+(q-1)B^d\bigr)-\frac d2\log\bigl(1-\theta(a^2+(1-a)^2/(q-1))\bigr)$ (6.12), $q\ge2$, $\theta<1$,
+$$\Phi'(a)=-\frac{d\,\theta\,(q-\theta)\,(r-a)}{(q-1)\,\bigl(aA+(1-a)B\bigr)\,\bigl(rA+(1-r)B\bigr)}.$$
+For a ferromagnet ($\theta<0$) the free entropy increases exactly where $a<r$, so the stable fixed points are its local maxima.
+For $q\ge3$ and $d\ge3$, for every $\theta$ in a neighbourhood of the stability threshold $\theta=-q/(d-2)$ of the
+paramagnet there is a fixed point $a>1/q$ of (6.11) with $\Phi(1/q)<\Phi(a)$: the transition is of first order. For $q=2$
+the equation $m=-\tanh\bigl(n\operatorname{artanh}(m\tanh\frac\beta2)\bigr)$ (6.26) has a solution $m\ne0$ if and only if
+$\beta<-\log\bigl(1+2/(n-1)\bigr)=\beta_{\rm stab}$, so the transition is of second order.
+\end{theorem}
+\begin{proof}
+  \leanok
+The derivative is the quotient rule; the numerator factors through $r-a$ because $(qr-1)(aA+(1-a)B)-(qa-1)(rA+(1-r)B)=
+(r-a)(q-\theta)$ and $q-\theta=A+(q-1)B$. At $\theta_0=-q/(n-1)$ the logarithmic form of $a<r$ has a derivative whose
+numerator factors as $K\,q\,(n+1)(a-1/q)(e-a)$, with $e=1/q+(q-2)n/(q(n+1))$, so $a<r$ on $(1/q,e]$ and $\Phi$ increases there; by
+continuity of $\Phi$ in $\theta$ this persists near $\theta_0$, and $\Phi$ decreases at $a=1$, which therefore is not
+a maximizer, so a maximizer on $[1/q,1]$ is an interior fixed point. For $q=2$ apply the criterion for $m=\tanh(n\operatorname{artanh}(m x))$
+(\texttt{Real.exists\_ne\_zero\_tanh\_mul\_artanh\_iff}) with $x=\tanh(-\beta/2)$.
+\end{proof}
+
+\begin{theorem}[Chapter 6, (6.14): the free entropy of the two-color ferromagnet on random regular graphs]\label{thm:inference-zk:potts-two-colors}
+  \lean{Real.exists_isGreatest_fixedPt_regularCavity, SimpleGraph.abs_log_sum_exp_isingEnergy_field_sub_le,
+        SimpleGraph.abs_sum_log_sum_exp_isingEnergy_field_sub_le,
+        SimpleGraph.exists_tendsto_sum_isRegularOfDegree_log_partition_zero_field,
+        Real.continuous_regularBethe, Potts.ferromagnetFreeEntropy_two,
+        SimpleGraph.sum_potts_weight_eq_exp_mul_sum_isingEnergy,
+        SimpleGraph.tendsto_sum_isRegularOfDegree_log_potts_two_div,
+        IsFixedPt.of_mapClusterPt_of_tendstoUniformlyOn, tendsto_of_isGreatest_isFixedPt}
+  \leanok
+  \uses{thm:inference-zk:regular-bethe, thm:inference-zk:potts-first-order}
+\zksource{Chapter 6, Section~6.5, (6.14), after Dembo and Montanari}
+Let $\beta<0$ (a ferromagnet) and $d\ge1$. Over uniformly random $d$-regular graphs on $n\to\infty$ vertices
+($nd$ even), the average of $\frac1n\log Z_{\rm Potts}$ for two colors tends to $\Phi(a)$ of (6.12) at a belief propagation
+fixed point $a=A^{d-1}/(A^{d-1}+B^{d-1})$ of (6.11). In detail: for two colors the Potts partition function is $e^{-\beta|E|/2}$
+times the Ising partition function of coupling $J=-\beta/2>0$ and no field; the field $B$ changes $\frac1n\log Z$ by at most
+$|B|$; the fixed points of the cavity equation in a positive field converge, as $B\to0^+$, to the largest fixed point $u\ge0$ of
+$y=\operatorname{artanh}\bigl(\tanh J\tanh((d-1)y)\bigr)$; and $\Phi$ at $a=(1+\tanh((d-1)u))/2$ is the Ising Bethe free entropy
+$\Phi_{\rm Ising}(J,0,(d-1)u)-\beta d/4$.
+\end{theorem}
+\begin{proof}
+  \leanok
+By Theorem~\ref{thm:inference-zk:regular-bethe} the limit exists in a positive field $B$ and equals the Bethe free entropy at
+the fixed point $u_B$. Write $F_B$ for the average of $\frac1n\log Z$. Then $|F_B-F_0|\le B$ (the field enters the energy
+linearly with $|{\sum_v x_v}|\le n$, and $\log\sum e^{\cdot}$ is $1$-Lipschitz in the sup norm). The maps
+$T_B(y)=\operatorname{artanh}(\tanh J\tanh(B+(d-1)y))$ converge to $T_0$ uniformly on $[0,J]$ (they differ by at most $B$,
+since $\operatorname{artanh}(\tanh J\tanh\cdot)$ is $1$-Lipschitz), the fixed points $u_B\in[0,J]$ lie above the largest fixed
+point $v$ of $T_0$ (iterate the monotone $T_B$ from $v\le T_B(v)$), and every limit point of $u_B$ is a fixed point of $T_0$ by
+uniform convergence and continuity, hence at most $v$; this is the general Lemma \texttt{tendsto\_of\_isGreatest\_isFixedPt}.
+The Bethe free entropy is continuous in $(B,h)$, so $\Phi(B,B+(d-1)u_B)\to\Phi(0,(d-1)v)$; a $3\varepsilon$ argument gives the limit at
+$B=0$. The two-color identity is $\mathbf 1[s_i=s_j]=(1+x_ix_j)/2$ with $x=\pm1$; the value of (6.12) is computed from
+$1-\theta(1\pm m)/2=\bigl(e^{J}\cosh J/\cosh u\bigr)e^{\pm u}$ with $u=\operatorname{artanh}(\tanh J\tanh h)$.
+\end{proof}
+
+\begin{theorem}[Chapter 6, (6.16): self-averaging of the free entropy of a sparse random graph]\label{thm:inference-zk:potts-self-averaging}
+  \lean{MeasureTheory.integral_sq_sub_integral_le_half_sum_of_sq_sub_le,
+        SimpleGraph.variance_binomialRandom_le, SimpleGraph.abs_log_sum_exp_sup_edge_sub_le,
+        SimpleGraph.tendsto_binomialRandom_real_free_entropy_sub}
+  \leanok
+\zksource{Chapter 6, Section~6.6, (6.16)}
+Let $F$ be a function of the graph on a finite vertex set $V$ that changes by at most $L$ when a pair of vertices is joined. Then
+$\operatorname{Var}F(G(V,p))\le\binom{|V|}2p(1-p)L^2$. A pairwise model $Z(G)=\sum_a\exp(h_0(a)+\sum_{e\in G}h_e(a))$ with
+$|h_e(a)|\le L$ has $|\log Z(G\cup\{uv\})-\log Z(G)|\le L$. Hence, for vertex sets $V_i$ with $|V_i|\to\infty$ along a filter and
+$|V_i|p_i\le c$, the free entropy per vertex $\frac1{|V_i|}\log Z$ of $G(V_i,p_i)$ satisfies, for every $\varepsilon>0$,
+$\Pr\bigl(|\Phi_G-\mathbb E\Phi_G|\ge\varepsilon\bigr)\to0$ (6.16).
+\end{theorem}
+\begin{proof}
+  \leanok
+The Efron--Stein inequality with a pointwise cost: if $(\varphi(\omega)-\varphi(\omega^{i\to c}))^2\le D_i(\omega_i,c)$ then
+$\operatorname{Var}\varphi\le\frac12\sum_i\int D_i\,d(\mu_i\otimes\mu_i)$. Here the coordinates are the $\binom{|V|}2$ pairs, independent
+Bernoulli($p$); a resampled coordinate changes $F$ by at most $L$ and only when it differs from the old one, which has
+probability $2p(1-p)$; this gives $\binom{|V|}2p(1-p)L^2$. The change of $\log Z$ is bounded by $L$ because $\log\sum e^{\cdot}$ is
+$1$-Lipschitz for the sup norm. For the free entropy per vertex $L$ becomes $L/|V|$, the variance is at most $cL^2/(2|V|)$,
+and Chebyshev's inequality gives $cL^2/(2\varepsilon^2|V|)\to0$.
+\end{proof}
+
+\begin{theorem}[Chapter 6, Section~6.6: the annealed free entropy]\label{thm:inference-zk:potts-annealed}
+  \lean{Potts.expect_sum_prod_eq, Potts.annealed_partition_mem_Icc, Potts.tendsto_log_annealed_partition_div}
+  \leanok
+  \uses{thm:inference-zk:potts-paramagnet}
+\zksource{Chapter 6, Section~6.6, the formula for $\mathbb E[Z]$ after (6.16)}
+Let $M$ edges be independent uniform ordered pairs of the $N$ vertices, $q$ colors, $\beta\ge0$, $\theta=1-e^{-\beta}$. Then
+$$q^N\Bigl(1-\theta\bigl(\tfrac1q+\tfrac{1-1/q}N\bigr)\Bigr)^M\le\mathbb E[Z]\le q^N\bigl(1-\theta/q\bigr)^M .$$
+If $M_N/N\to c/2$, then $\frac1N\log\mathbb E[Z]\to\log q+\frac c2\log(1-\theta/q)$, which is the Bethe free entropy of the
+paramagnetic fixed point (6.8).
+\end{theorem}
+\begin{proof}
+  \leanok
+The average over the $M$ edges of $\prod_ke^{-\beta\mathbf 1[s_{u_k}=s_{v_k}]}$ factorizes as the $M$-th power of the average
+$1-\theta\,S(s)$ of one edge, $S(s)$ the fraction of monochromatic ordered pairs (\texttt{Finset.expect\_pow}). Always $S(s)\ge1/q$ by the
+Cauchy--Schwarz inequality for the color class sizes, which gives the upper bound. The sum over colorings of $S(s)$ is
+$q^N\bigl(1/q+(1-1/q)/N\bigr)$ (the pairs $u\ne v$ are monochromatic for $q^{N-1}$ colorings and the $N$ diagonal pairs for all), and
+Jensen's inequality for $x\mapsto x^M$ on the uniform average over colorings gives the lower bound. Take $\log/N$.
+\end{proof}
+
+\begin{lemma}[Chapter 6, Section~6.6, (6.21) and (6.23): Wald's identity and the variance of a random sum]\label{lem:inference-zk:random-sum}
+  \lean{ProbabilityTheory.integrable_and_integral_sum_range_infinitePi,
+        ProbabilityTheory.memLp_and_variance_sum_range_infinitePi}
+  \leanok
+\zksource{Chapter 6, Section~6.6, (6.21) and (6.23)}
+Let $n\sim\rho$ be a number of terms and $t_0,t_1,\dots\sim\nu$ i.i.d., independent of $n$, and $b$ a function of the marks. If
+$\mathbb E n<\infty$ and $b$ is integrable, then $\sum_{k<n}b(t_k)$ is integrable with mean $\mathbb E[n]\,\mathbb E[b]$ (any
+Banach space valued $b$). If $\mathbb E n^2<\infty$ and $b\in L^2$, its variance is
+$\mathbb E[n]\operatorname{Var}b+\operatorname{Var}(n)(\mathbb E b)^2$.
+\end{lemma}
+\begin{proof}
+  \leanok
+Condition on $n$: the conditional mean is $n\,\mathbb E b$ and the conditional variance is $n\operatorname{Var}b$; the law of total
+variance gives $\mathbb E[n]\operatorname{Var}b+\operatorname{Var}(n\,\mathbb E b)$. The integrability follows from
+$\mathbb E\sum_{k<n}|b(t_k)|=\mathbb E[n]\,\mathbb E|b|$.
+\end{proof}
+
+\begin{remark}[Comparison with the source, Sections~6.1--6.6 and Exercise~6.1]\label{rem:inference-zk:chapter6-comparison}
+\zksource{Chapter 6}
+\emph{Hypotheses.} (6.2)--(6.6): none beyond a finite nonempty state space; $q$ is the cardinality of any finite set of colors, not
+$\mathrm{Fin}\,q$. Exercise 6.1 is stated for any factor graph with nonempty scopes, not only for the graph of a tree; normalization of the
+messages is the only hypothesis. The first order transition needs $q>2$, $d\ge3$ real parameters $q,\theta$ (the notes take integers $q$) and holds
+on a neighbourhood of the stability threshold, as the notes say informally. The two-color theorem takes $\beta<0$ and $nd$ even. The
+self-averaging bound allows any finite set of states $\alpha_i$ and any bounded pairwise interaction on the pairs of a vertex type $V_i$, and any filter
+along which $|V_i|\to\infty$; the notes treat the Potts model on $G(N,c/N)$. The annealed bounds hold for every $N$ and $M$.
+\emph{Stronger conclusions.} The annealed value is two-sided, $q^N(1-\theta(1/q+(1-1/q)/N))^M\le\mathbb E Z\le q^N(1-\theta/q)^M$, rather
+than the formula up to $e^{o(N)}$; $c_{\rm ann}<c_{\rm KS}$ is proved for every real $q\ge5$, not only for $q=5$.
+\emph{Not formalized.} The heuristic that the annealed and quenched free entropies agree for $c<c_{\rm ann}$, the numerical statements
+about $\beta_{\rm stab}<\beta_c<\beta_s$, and the identification of the metastable branches are not formalized; (6.14) is proved only for two colors
+(the case with a known proof), as in the notes. The expectation of $Z$ is over $M$ uniform ordered pairs (loops and repeated edges are allowed), as
+the factorization needs, not over the Erd\H os--R\'enyi graph; the two models differ by $o(N)$ in free entropy, which is not formalized.
+\emph{Differences} are listed in the errata. \href{https://sphinxteam.github.io/EPFLDoctoralLecture2021/Notes.pdf}{Source}.
+\end{remark}
 
 \section*{Errata and differences from the notes}\label{sec:inference-zk:errata}
 
